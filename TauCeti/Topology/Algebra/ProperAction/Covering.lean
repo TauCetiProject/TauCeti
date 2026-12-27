@@ -133,10 +133,11 @@ theorem isQuotientCoveringMap_map_of_le_orbitRel [(H.subgroupOf K).Normal] (hHK 
       ← MulAction.coe_orbitRelQuotientSubgroupOfHomeomorph_symm]
     exact (isQuotientCoveringMap_map_of_le_orbitRel_subgroup_le X hH hstab).isCoveringMap
       |>.comp_homeomorph _
-  · obtain ⟨k, rfl⟩ := QuotientGroup.mk_surjective γ
-    exact isQuotientMap_quot_mk.continuous_iff.mpr <|
-      (continuous_quot_mk.comp (continuous_const_smul k)).congr fun x ↦
-        (MulAction.orbitRelQuotientSubgroupOf_smul_mk hHK k x).symm
+  · let e := MulAction.orbitRelQuotientSubgroupOfHomeomorph (X := X) hHK
+    exact e.isQuotientMap.continuous_iff.mpr <|
+      (e.continuous.comp (continuous_const_smul γ)).congr fun q ↦ by
+        simpa only [e, Function.comp_apply, MulAction.coe_orbitRelQuotientSubgroupOfHomeomorph]
+          using MulAction.orbitRelQuotientSubgroupOfEquiv_smul hHK γ q
 
 /-- **The projection to the orbit space of a larger subgroup is a finite cover.** Let `H ≤ K` be
 subgroups of `G`, with `H` open and of finite index in `K`. If `K` acts properly on `X` and `H`

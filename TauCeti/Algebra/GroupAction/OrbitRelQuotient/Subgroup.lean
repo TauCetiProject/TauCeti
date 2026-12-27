@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.GroupAction.OrbitRelQuotient.Map
 public import TauCeti.Algebra.GroupAction.OrbitRelQuotient.Normalizer
+import TauCeti.GroupTheory.GroupAction.Hom
 import TauCeti.GroupTheory.GroupAction.Orbit.Basic
 
 /-!
@@ -148,20 +149,19 @@ theorem MulAction.map_of_le_eq_map_of_le_iff_mem_orbit (hHK : H ≤ K) [(H.subgr
         Setoid.map_of_le (MulAction.orbitRel_le_of_subgroup_le hHK) q' ↔
       q ∈ MulAction.orbit (K ⧸ H.subgroupOf K) q' := by
   let := MulAction.orbitRelQuotientSubgroupOfMulAction (X := X) hHK
-  induction q using Quotient.inductionOn with | h x => ?_
-  induction q' using Quotient.inductionOn with | h y => ?_
-  rw [TauCeti.Setoid.map_of_le_mk, TauCeti.Setoid.map_of_le_mk, Quotient.eq'',
-    MulAction.orbitRel_apply]
-  constructor
-  · rintro ⟨k, rfl⟩
-    exact ⟨k, MulAction.orbitRelQuotientSubgroupOf_smul_mk hHK k y⟩
-  · rintro ⟨γ, hγ⟩
-    obtain ⟨k, rfl⟩ := QuotientGroup.mk_surjective γ
-    dsimp only at hγ
-    rw [MulAction.orbitRelQuotientSubgroupOf_smul_mk, Quotient.eq'', MulAction.orbitRel_apply] at hγ
-    exact MulAction.mem_orbit_trans
-      (MulAction.mem_orbit_symm.mp (MulAction.orbit_subgroup_mono hHK x hγ))
-      (MulAction.mem_orbit y k)
+  let e := MulAction.orbitRelQuotientSubgroupOfEquiv (X := X) hHK
+  obtain ⟨r, rfl⟩ := e.surjective q
+  obtain ⟨r', rfl⟩ := e.surjective q'
+  induction r using Quotient.inductionOn with | h x => ?_
+  induction r' using Quotient.inductionOn with | h y => ?_
+  simp only [e, MulAction.orbitRelQuotientSubgroupOfEquiv_mk, TauCeti.Setoid.map_of_le_mk]
+  rw [← Subgroup.orbitRelQuotientEquiv_mk (H.subgroupOf K) x,
+    ← Subgroup.orbitRelQuotientEquiv_mk (H.subgroupOf K) y, Equiv.apply_eq_iff_eq, Quotient.eq'',
+    MulAction.orbitRel_apply, ← MulAction.orbitRelQuotientSubgroupOfEquiv_mk hHK x,
+    ← MulAction.orbitRelQuotientSubgroupOfEquiv_mk hHK y]
+  refine exists_congr fun γ ↦ ?_
+  dsimp only
+  rw [← MulAction.orbitRelQuotientSubgroupOfEquiv_smul, Equiv.apply_eq_iff_eq]
 
 /-- **The action of `K ⧸ H` on the space of `H`-orbits is free if `H` contains the stabilizers in
 `K` of all points of `X`**, for subgroups `H ≤ K` of `G` with `H` normal in `K`. If `K` acts freely
@@ -171,20 +171,15 @@ theorem MulAction.isCancelSMul_orbitRelQuotientSubgroupOf (hHK : H ≤ K) [(H.su
     letI := MulAction.orbitRelQuotientSubgroupOfMulAction (X := X) hHK
     IsCancelSMul (K ⧸ H.subgroupOf K) (MulAction.orbitRel.Quotient H X) := by
   let := MulAction.orbitRelQuotientSubgroupOfMulAction (X := X) hHK
-  refine isCancelSMul_iff_eq_one_of_smul_eq.mpr fun γ q hγ ↦ ?_
-  obtain ⟨k, rfl⟩ := QuotientGroup.mk_surjective γ
-  induction q using Quotient.inductionOn with | h x => ?_
-  rw [MulAction.orbitRelQuotientSubgroupOf_smul_mk, Quotient.eq'', MulAction.orbitRel_apply] at hγ
-  obtain ⟨h, hh⟩ := hγ
-  have hmem : Subgroup.inclusion hHK h ∈ H.subgroupOf K := by
-    rw [Subgroup.mem_subgroupOf, Subgroup.coe_inclusion]
-    exact h.property
-  -- `h` and `k` move `x` to the same point, so `h⁻¹ * k` fixes `x`.
-  have hfix : (Subgroup.inclusion hHK h)⁻¹ * k ∈ MulAction.stabilizer K x := by
-    rw [MulAction.mem_stabilizer_iff, mul_smul, inv_smul_eq_iff]
-    simpa only [Subgroup.smul_def, Subgroup.coe_inclusion] using hh.symm
-  exact (QuotientGroup.eq_one_iff k).mpr
-    (((H.subgroupOf K).mul_mem_cancel_left (inv_mem hmem)).mp (hstab x hfix))
+  refine isCancelSMul_iff_stabilizer_eq_bot.mpr fun q ↦ ?_
+  let e := MulAction.orbitRelQuotientSubgroupOfEquiv (X := X) hHK
+  obtain ⟨r, rfl⟩ := e.surjective q
+  induction r using Quotient.inductionOn with | h x => ?_
+  rw [TauCeti.MulAction.stabilizer_eq_of_injective e e.injective
+      fun γ ↦ MulAction.orbitRelQuotientSubgroupOfEquiv_smul hHK γ _,
+    Subgroup.stabilizer_quotientGroup_orbitRelQuotient_mk, Subgroup.map_eq_bot_iff,
+    QuotientGroup.ker_mk']
+  exact hstab x
 
 end TauCeti
 
