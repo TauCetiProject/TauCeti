@@ -7,10 +7,11 @@ module
 
 public import Mathlib.Analysis.LocallyConvex.WeakOperatorTopology
 public import TauCeti.Analysis.Normed.Operator.RBounded.Basic
+import TauCeti.Probability.RandomSums.Norm.Dual
 import TauCeti.Probability.RandomSums.Norm.Semicontinuity
 
 /-!
-# Family bounds under weak operator limits
+# Family bounds under weak and weak-star operator limits
 
 A bound `TauCeti.RBounded.familyBound ν p q` on operator families passes to weak operator
 limits whenever the output moment satisfies `1 ≤ p`. The coefficient law `ν` and the input
@@ -25,10 +26,23 @@ moment `q` are arbitrary, and neither completeness nor a finite moment of `ν` i
 * `TauCeti.RBounded.familyBound_insert_of_tendsto`: adjoining a weak operator limit of a net
   eventually in the family does not change its bound.
 
+For operators into a dual space `Y⋆` it is enough that the limits are weak-star operator limits,
+tested only against the vectors of `Y`. More generally, operators into `Y →L[𝕜] Z` may converge
+pointwise on `X × Y`. Here the output moment is arbitrary as well.
+
+* `TauCeti.RBounded.familyBound_range_le_of_tendsto_apply`: a common bound of indexed families
+  passes to their weak-star operator limit.
+* `TauCeti.RBounded.familyBound_weakStarOperatorClosure`: closing a family in the weak-star
+  operator topology does not change its bound.
+* `TauCeti.RBounded.familyBound_insert_of_tendsto_apply`: adjoining a weak-star operator limit of a
+  net eventually in the family does not change its bound.
+
 For a fixed finite test, the tuple of outputs converges weakly in a finite product of copies of
 the target space. The random norm is weakly lower semicontinuous there
 (`MeasureTheory.Measure.lawNorm_le_liminf_of_tendsto_dual`), since its sublevel sets are closed
-and convex.
+and convex. It is also weak-star lower semicontinuous
+(`MeasureTheory.Measure.lawNorm_le_liminf_of_tendsto_apply`), since finitely many vectors of `Y`
+almost norm a finite-dimensional space of operators on `Y`.
 
 ## References
 
@@ -48,6 +62,55 @@ variable {𝕜 : Type*} [RCLike 𝕜] [MeasurableSpace 𝕜] [OpensMeasurableSpa
   [NormedAddCommGroup Y] [NormedSpace 𝕜 Y]
   {ν : Measure 𝕜} {p q : ℝ≥0∞} {S : Set (X →L[𝕜] Y)}
 
+omit [OpensMeasurableSpace 𝕜] in
+/-- A common bound passes to a limit along which the random norms of all finite tests are lower
+semicontinuous. -/
+private theorem familyBound_range_le_of_lawNorm_le_liminf {ι J : Type*} {l : Filter ι} [l.NeBot]
+    {F : ι → J → X →L[𝕜] Y} {G : J → X →L[𝕜] Y} {C : ℝ≥0∞}
+    (hF : ∀ᶠ i in l, familyBound ν p q (range (F i)) ≤ C)
+    (hG : ∀ (k : ℕ) (j : Fin k → J) (x : Fin k → X), lawNorm ν p (fun m ↦ G (j m) (x m)) ≤
+      l.liminf fun i ↦ lawNorm ν p (fun m ↦ F i (j m) (x m))) :
+    familyBound ν p q (range G) ≤ C := by
+  rcases eq_or_ne C ∞ with rfl | hC
+  · exact le_top
+  refine familyBound_le_of_forall_of_ne_top fun k T hT x hx ↦ ?_
+  -- Each operator of the test is the limit `G (j m)` of the operators `F i (j m)`.
+  choose j hj using hT
+  obtain rfl : T = G ∘ j := (funext hj).symm
+  refine (hG k j x).trans (liminf_le_of_frequently_le' (hF.mono fun i hi ↦ ?_).frequently)
+  rw [← ENNReal.div_le_iff_le_mul (.inr hC) (.inl hx)]
+  exact (div_le_familyBound (S := range (F i)) (fun m ↦ ⟨j m, rfl⟩) x).trans hi
+
+omit [OpensMeasurableSpace 𝕜] in
+/-- Closing a family of operators in the topology induced by a map `Φ` does not change its bound
+if the random norms of all finite tests are lower semicontinuous along `Φ`. -/
+private theorem familyBound_preimage_closure {τ : Type*} [TopologicalSpace τ]
+    (Φ : (X →L[𝕜] Y) → τ)
+    (hΦ : ∀ (k : ℕ) (T : Fin k → X →L[𝕜] Y) (x : Fin k → X) (l : Filter (Fin k → X →L[𝕜] Y)),
+      (∀ m, Tendsto (fun A ↦ Φ (A m)) l (𝓝 (Φ (T m)))) →
+        lawNorm ν p (fun m ↦ T m (x m)) ≤ l.liminf fun A ↦ lawNorm ν p (fun m ↦ A m (x m)))
+    (S : Set (X →L[𝕜] Y)) :
+    familyBound ν p q (Φ ⁻¹' closure (Φ '' S)) = familyBound ν p q S := by
+  refine le_antisymm ?_ (familyBound_mono fun T hT ↦ subset_closure (mem_image_of_mem _ hT))
+  rcases eq_or_ne (familyBound ν p q S) ∞ with hS | hS
+  · exact hS ▸ le_top
+  refine familyBound_le_of_forall_of_ne_top fun k T hT x hx ↦ ?_
+  -- Approximate all operators of the test at once, along the product of the filters of
+  -- approximations from `S` to each of them.
+  let L : Fin k → Filter (X →L[𝕜] Y) := fun m ↦ comap Φ (𝓝 (Φ (T m))) ⊓ 𝓟 S
+  have : ∀ m, (L m).NeBot := fun m ↦ by
+    refine (inf_principal_neBot_iff).2 fun U ⟨V, hV, hVU⟩ ↦ ?_
+    obtain ⟨_, hV', A, hA, rfl⟩ := mem_closure_iff_nhds.1 (hT m) V hV
+    exact ⟨A, hVU hV', hA⟩
+  have hL : ∀ᶠ A in Filter.pi L, ∀ m, A m ∈ S :=
+    Filter.eventually_pi (p := fun _ A ↦ A ∈ S) fun _ ↦ mem_inf_of_right (mem_principal_self S)
+  refine (hΦ k T x (Filter.pi L) fun m ↦ ?_).trans
+    (liminf_le_of_frequently_le' (hL.mono fun A hA ↦ ?_).frequently)
+  · exact tendsto_comap.comp ((tendsto_eval_pi L m).mono_right inf_le_left)
+  · exact lawNorm_le_familyBound_mul hS hA hx
+
+/-! ### Weak operator limits -/
+
 /-- A common bound for indexed operator families passes to their pointwise weak operator limit:
 if `F i j → G j` in the weak operator topology for every `j` along a common nontrivial filter,
 and eventually the whole family `F i` has bound at most `C`, then the family `G` has bound at
@@ -56,50 +119,18 @@ theorem familyBound_range_le_of_tendsto {ι J : Type*} {l : Filter ι} [l.NeBot]
     {F : ι → J → X →L[𝕜] Y} {G : J → X →L[𝕜] Y} {C : ℝ≥0∞}
     (hF : ∀ᶠ i in l, familyBound ν p q (range (F i)) ≤ C)
     (hw : ∀ j x (y : StrongDual 𝕜 Y), Tendsto (fun i ↦ y (F i j x)) l (𝓝 (y (G j x)))) :
-    familyBound ν p q (range G) ≤ C := by
-  rw [familyBound_def]
-  refine iSup_le fun k ↦ iSup_le fun T ↦ iSup_le fun hT ↦ iSup_le fun x ↦ ?_
-  -- Each operator of the test is the limit `G (j m)` of the operators `F i (j m)`.
-  choose j hj using hT
-  obtain rfl : T = G ∘ j := (funext hj).symm
-  rcases eq_or_ne (lawNorm ν q x) ∞ with hx | hx
-  · rw [hx, ENNReal.div_top]
-    exact zero_le
-  rcases eq_or_ne C ∞ with rfl | hC
-  · exact le_top
-  rw [ENNReal.div_le_iff_le_mul (.inr hC) (.inl hx)]
-  calc lawNorm ν p (fun m ↦ (G ∘ j) m (x m))
-      ≤ l.liminf fun i ↦ lawNorm ν p (fun m ↦ F i (j m) (x m)) :=
-        lawNorm_le_liminf_of_tendsto_dual hp fun m y ↦ hw (j m) (x m) y
-    _ ≤ C * lawNorm ν q x := by
-        refine liminf_le_of_frequently_le' (hF.mono fun i hi ↦ ?_).frequently
-        rw [← ENNReal.div_le_iff_le_mul (.inr hC) (.inl hx)]
-        exact (div_le_familyBound (S := range (F i)) (fun m ↦ ⟨j m, rfl⟩) x).trans hi
+    familyBound ν p q (range G) ≤ C :=
+  familyBound_range_le_of_lawNorm_le_liminf hF fun _ j x ↦
+    lawNorm_le_liminf_of_tendsto_dual hp fun m y ↦ hw (j m) (x m) y
 
 /-- Closing a family of operators in the weak operator topology does not change its bound,
 whenever the output moment satisfies `1 ≤ p`. -/
 theorem familyBound_weakOperatorClosure (hp : 1 ≤ p) (S : Set (X →L[𝕜] Y)) :
     familyBound ν p q
         (ContinuousLinearMapWOT.ofCLM ⁻¹' closure (ContinuousLinearMapWOT.ofCLM '' S)) =
-      familyBound ν p q S := by
-  refine le_antisymm ?_ (familyBound_mono fun T hT ↦ subset_closure (mem_image_of_mem _ hT))
-  rw [familyBound_def]
-  refine iSup_le fun k ↦ iSup_le fun T ↦ iSup_le fun hT ↦ iSup_le fun x ↦ ?_
-  -- Approximate all operators of the test at once, along the product of the filters of
-  -- approximations from `S` to each of them.
-  let L : Fin k → Filter (X →WOT[𝕜] Y) := fun m ↦
-    𝓝[ContinuousLinearMapWOT.ofCLM '' S] ContinuousLinearMapWOT.ofCLM (T m)
-  have : ∀ m, (L m).NeBot := fun m ↦ mem_closure_iff_nhdsWithin_neBot.1 (hT m)
-  have hS : ∀ᶠ A in Filter.pi L, ∀ m, (A m).toCLM ∈ S :=
-    Filter.eventually_pi (p := fun _ (A : X →WOT[𝕜] Y) ↦ A.toCLM ∈ S) fun _ ↦
-      mem_of_superset self_mem_nhdsWithin
-        (image_subset_preimage_of_inverse ContinuousLinearMapWOT.toCLM_ofCLM S)
-  refine (div_le_familyBound (S := range T) (fun m ↦ ⟨m, rfl⟩) x).trans ?_
-  refine familyBound_range_le_of_tendsto (l := Filter.pi L)
-    (F := fun A m ↦ (A m).toCLM) hp
-    (hS.mono fun A hA ↦ familyBound_mono (range_subset_iff.2 hA)) fun m v y ↦ ?_
-  exact ((ContinuousLinearMapWOT.continuous_dual_apply v y).tendsto _).comp
-    ((tendsto_eval_pi L m).mono_right nhdsWithin_le_nhds)
+      familyBound ν p q S :=
+  familyBound_preimage_closure _ (fun _ _ x _ h ↦ lawNorm_le_liminf_of_tendsto_dual hp fun m y ↦
+    ((ContinuousLinearMapWOT.continuous_dual_apply (x m) y).tendsto _).comp (h m)) S
 
 /-- Adjoining a weak operator limit of a net eventually in a family does not change the bound of
 the family, whenever the output moment satisfies `1 ≤ p`. -/
@@ -113,5 +144,49 @@ theorem familyBound_insert_of_tendsto {ι : Type*} {l : Filter ι} [l.NeBot] (hp
   refine mem_closure_of_tendsto (f := fun i ↦ ContinuousLinearMapWOT.ofCLM (F i))
     (ContinuousLinearMapWOT.tendsto_iff_forall_dual_apply_tendsto.2 hw) ?_
   exact hF.mono fun i hi ↦ mem_image_of_mem _ hi
+
+/-! ### Weak-star operator limits -/
+
+section WeakStar
+
+variable {Z : Type*} [NormedAddCommGroup Z] [NormedSpace 𝕜 Z] {S : Set (X →L[𝕜] Y →L[𝕜] Z)}
+
+/-- A common bound for indexed families of operators into `Y →L[𝕜] Z` passes to their pointwise
+limit: if `F i j x y → G j x y` for all `j`, `x` and `y` along a common nontrivial filter, and
+eventually the whole family `F i` has bound at most `C`, then the family `G` has bound at most
+`C`. For scalar `Z` these are weak-star operator limits of operators into the dual of `Y`, tested
+only against `Y`. The coefficient law and both moments are arbitrary. -/
+theorem familyBound_range_le_of_tendsto_apply {ι J : Type*} {l : Filter ι} [l.NeBot]
+    {F : ι → J → X →L[𝕜] Y →L[𝕜] Z} {G : J → X →L[𝕜] Y →L[𝕜] Z} {C : ℝ≥0∞}
+    (hF : ∀ᶠ i in l, familyBound ν p q (range (F i)) ≤ C)
+    (hw : ∀ j x y, Tendsto (fun i ↦ F i j x y) l (𝓝 (G j x y))) :
+    familyBound ν p q (range G) ≤ C :=
+  familyBound_range_le_of_lawNorm_le_liminf hF fun _ j x ↦
+    lawNorm_le_liminf_of_tendsto_apply ν p fun m y ↦ hw (j m) (x m) y
+
+/-- Closing a family of operators into `Y →L[𝕜] Z` in the topology of pointwise convergence of
+`(x, y) ↦ T x y` does not change its bound. For scalar `Z` this is the weak-star operator topology
+on the operators into the dual of `Y`. The coefficient law and both moments are arbitrary. -/
+theorem familyBound_weakStarOperatorClosure (S : Set (X →L[𝕜] Y →L[𝕜] Z)) :
+    familyBound ν p q ((fun (T : X →L[𝕜] Y →L[𝕜] Z) x y ↦ T x y) ⁻¹'
+        closure ((fun (T : X →L[𝕜] Y →L[𝕜] Z) x y ↦ T x y) '' S)) = familyBound ν p q S :=
+  familyBound_preimage_closure _ (fun _ _ x _ h ↦ lawNorm_le_liminf_of_tendsto_apply ν p fun m y ↦
+    tendsto_pi_nhds.1 (tendsto_pi_nhds.1 (h m) (x m)) y) S
+
+/-- Adjoining to a family of operators into `Y →L[𝕜] Z` a pointwise limit `G x y = lim F i x y` of
+a net eventually in the family does not change its bound. For scalar `Z` these are weak-star
+operator limits of operators into the dual of `Y`, tested only against `Y`. The coefficient law and
+both moments are arbitrary. -/
+theorem familyBound_insert_of_tendsto_apply {ι : Type*} {l : Filter ι} [l.NeBot]
+    {F : ι → X →L[𝕜] Y →L[𝕜] Z} (hF : ∀ᶠ i in l, F i ∈ S) {G : X →L[𝕜] Y →L[𝕜] Z}
+    (hw : ∀ x y, Tendsto (fun i ↦ F i x y) l (𝓝 (G x y))) :
+    familyBound ν p q (insert G S) = familyBound ν p q S := by
+  refine le_antisymm ?_ (familyBound_mono (subset_insert G S))
+  rw [← familyBound_weakStarOperatorClosure S]
+  refine familyBound_mono (insert_subset ?_ fun T hT ↦ subset_closure (mem_image_of_mem _ hT))
+  exact mem_closure_of_tendsto (tendsto_pi_nhds.2 fun x ↦ tendsto_pi_nhds.2 (hw x))
+    (hF.mono fun i hi ↦ mem_image_of_mem _ hi)
+
+end WeakStar
 
 end TauCeti.RBounded
