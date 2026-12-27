@@ -358,7 +358,8 @@ theorem card_le_card_pos_eigenvalues_add_one (hG : G.IsHermitian) (v : ι)
     (h : ∀ x : ι → 𝕜, x v = 0 → x ≠ 0 → 0 < RCLike.re (star x ⬝ᵥ G *ᵥ x)) :
     Fintype.card ι ≤ #{i | 0 < hG.eigenvalues i} + 1 := by
   let p : (ι → 𝕜) →ₗ[𝕜] 𝕜 := LinearMap.proj v
-  have hW := hG.finrank_le_card_pos_eigenvalues (W := LinearMap.ker p) h
+  have hW := hG.finrank_le_card_pos_eigenvalues (W := LinearMap.ker p) fun x hx ↦
+    h x (by simpa [p] using hx)
   have hp : p ≠ 0 := LinearMap.ne_zero_of_surjective (LinearMap.proj_surjective v)
   simpa only [Module.Dual.finrank_ker_add_one_of_ne_zero hp, finrank_fintype_fun_eq_card] using
     Nat.add_le_add_right hW 1

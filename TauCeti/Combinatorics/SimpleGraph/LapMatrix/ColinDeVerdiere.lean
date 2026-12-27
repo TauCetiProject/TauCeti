@@ -105,9 +105,8 @@ theorem HasStrongArnold.submatrix {M : Matrix W W ℝ} (hM : H.HasStrongArnold M
       rw [← hMe]
       -- `e.symm.toEquiv` coerces to the function `e.symm`
       simpa using (submatrix_mul_equiv _ _ _ e.symm.toEquiv _).trans h')
-  apply Matrix.submatrix_injective e.symm.toEquiv.surjective e.symm.toEquiv.surjective
-  change X.submatrix e.symm e.symm = (0 : Matrix V V ℝ).submatrix e.symm e.symm
-  simpa only [Matrix.submatrix_zero, Pi.zero_apply] using key
+  ext x y
+  simpa using congrFun (congrFun key (e x)) (e y)
 
 /-- A diagonal matrix satisfies the strong Arnold hypothesis relative to the edgeless graph exactly
 when it has at most one zero on the diagonal. -/
@@ -120,8 +119,8 @@ theorem hasStrongArnold_bot_diagonal_iff [DecidableEq V] {d : V → ℝ} :
       (fun z ↦ by
         rw [← Matrix.diag_apply (single x y (1 : ℝ) + single y x 1) z, diag_add,
           diag_single_of_ne _ _ _ hxy,
-          diag_single_of_ne _ _ _ (Ne.symm hxy), add_zero]
-        rfl) (by simp) (by simp [Matrix.mul_add, TauCeti.diagonal_mul_single, hx, hy])
+          diag_single_of_ne _ _ _ (Ne.symm hxy), add_zero, Pi.zero_apply])
+      (by simp) (by simp [Matrix.mul_add, TauCeti.diagonal_mul_single, hx, hy])
     simpa [single_apply, hxy, Ne.symm hxy] using congrFun (congrFun h0 x) y
   · intro h X hX hd _ h0
     have hz (x y : V) (hx : d x ≠ 0) : X x y = 0 := by
@@ -241,10 +240,9 @@ theorem colinDeVerdiereMatrices_nonempty [Nonempty V] (G : SimpleGraph V) :
       rcases eq_or_ne y v with rfl | hy
       · simp [mulVec_diagonal, hxv]
       · simp [mulVec_diagonal, d, hy]
-    rw [hMdef, add_mulVec, hd, dotProduct_add]
+    rw [hMdef, add_mulVec, hd, dotProduct_add, map_add]
     exact add_pos_of_nonneg_of_pos
-      (by simpa using (G.posSemidef_lapMatrix ℝ).dotProduct_mulVec_nonneg x)
-      ((dotProduct_self_pos_iff (v := x)).2 hx)
+      ((G.posSemidef_lapMatrix ℝ).re_dotProduct_nonneg x) (by simpa using hx)
   -- At most one eigenvalue is not positive and at least one is negative, so none is zero.
   have hsplit := card_filter_add_card_filter_not (s := univ) fun i ↦ 0 < hM.eigenvalues i
   rw [card_univ] at hsplit
@@ -306,7 +304,8 @@ theorem colinDeVerdiere_bot [Nontrivial V] : (⊥ : SimpleGraph V).colinDeVerdie
     rw [Matrix.rank_diagonal, ← Fintype.card_subtype_compl]
     simp only [Fintype.card_subtype, not_ne_iff]
   refine le_antisymm (colinDeVerdiere_le_iff.2 fun M hM ↦ ?_) ?_
-  · obtain ⟨d, rfl⟩ := isGeneralizedLaplacian_bot_iff.1 hM.1
+  · obtain ⟨d, rfl⟩ := isGeneralizedLaplacian_bot_iff.1
+      (isGeneralizedLaplacian_of_mem_colinDeVerdiereMatrices hM)
     rw [hcorank, card_le_one]
     simpa using fun x hx y hy ↦ (diagonal_mem_colinDeVerdiereMatrices_bot_iff.1 hM).2 x y hx hy
   · obtain ⟨a, b, hab⟩ := exists_pair_ne V
