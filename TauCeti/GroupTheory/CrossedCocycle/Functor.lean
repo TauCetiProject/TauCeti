@@ -28,6 +28,8 @@ crossed cocycles for the pulled-back actions `φ_X ∘ η`, with its value on a 
 * `TauCeti.crossedCocycleFunctor P φ hφ`: the functor `X ↦ CrossedCocycle (φ X)`.
 * `TauCeti.crossedCocycleFunctorComap P φ hφ η`: restriction along `η : Δ →* Γ`, as a natural
   transformation.
+* `TauCeti.crossedCocycleFunctor.comapHom E E' f h`: restriction along `f`, as a morphism of the
+  corepresenting objects.
 
 ## Main results
 
@@ -41,6 +43,13 @@ crossed cocycles for the pulled-back actions `φ_X ∘ η`, with its value on a 
   restriction along `f` of the universal crossed cocycle, then `t ≫ p` classifies the restriction
   of the crossed cocycle of `p`.
 * `TauCeti.crossedCocycleFunctorComap_app_apply`: the restriction at `X` sends `c` to `c.comap η`.
+* `TauCeti.crossedCocycleFunctor.homEquiv_comapHom_apply`,
+  `TauCeti.crossedCocycleFunctor.homEquiv_comapHom_comp`,
+  `TauCeti.crossedCocycleFunctor.comapHom_comp_homEquiv_symm` and
+  `TauCeti.crossedCocycleFunctor.map_comapHom_homEquiv_id_apply`: precomposition with `comapHom`
+  restricts the classified crossed cocycles along `f`.
+* `TauCeti.crossedCocycleFunctor.comapHom_id` and
+  `TauCeti.crossedCocycleFunctor.comapHom_comp_comapHom`: `comapHom` is functorial in `f`.
 
 ## References
 
@@ -149,5 +158,92 @@ lemma crossedCocycleFunctorComap_app_apply (X : C) (c : CrossedCocycle (φ X)) :
   (rfl)
 
 end Comap
+
+section ComapHom
+
+namespace crossedCocycleFunctor
+
+variable {P φ hφ} {Δ : Type w'} [Monoid Δ] {ψ : ∀ X, Δ →* MulAut (P.obj X)}
+  {hψ : ∀ ⦃X Y : C⦄ (g : X ⟶ Y) (δ : Δ) (n : P.obj X), P.map g (ψ X δ n) = ψ Y δ (P.map g n)}
+  {D D' : C} (E : (crossedCocycleFunctor P ψ hψ).CorepresentableBy D)
+  (E' : (crossedCocycleFunctor P φ hφ).CorepresentableBy D')
+  (f : Δ →* Γ) (h : ∀ X, (φ X).comp f = ψ X)
+
+/-- Restriction of crossed cocycles along `f : Δ →* Γ`, as a morphism from the object that
+corepresents the crossed cocycles of `Δ` to the object that corepresents those of `Γ`. It classifies
+the restriction of the universal crossed cocycle of `Γ`. The groups can be in different universes,
+where `crossedCocycleFunctorComap` is not available. -/
+def comapHom : D ⟶ D' :=
+  (E.homEquiv (Y := D')).symm
+    ((E'.homEquiv (𝟙 D') : CrossedCocycle (φ D')).comapOfEq f (h D') : CrossedCocycle (ψ D'))
+
+/-- The morphism `comapHom` classifies the restriction of the universal crossed cocycle. -/
+@[simp]
+theorem homEquiv_comapHom :
+    (E.homEquiv (comapHom E E' f h) : CrossedCocycle (ψ D')) =
+      (E'.homEquiv (𝟙 D') : CrossedCocycle (φ D')).comapOfEq f (h D') :=
+  (E.homEquiv (Y := D')).apply_symm_apply _
+
+/-- The crossed cocycle that `comapHom` classifies takes at `δ` the value of the universal crossed
+cocycle of `Γ` at `f δ`. This is the hypothesis on `t` in
+`homEquiv_comp_apply_of_homEquiv_apply_eq`. -/
+theorem homEquiv_comapHom_apply (δ : Δ) :
+    DFunLike.coe (F := CrossedCocycle (ψ D')) (E.homEquiv (comapHom E E' f h)) δ =
+      DFunLike.coe (F := CrossedCocycle (φ D')) (E'.homEquiv (𝟙 D')) (f δ) :=
+  (DFunLike.congr_fun (F := CrossedCocycle (ψ D')) (homEquiv_comapHom E E' f h) δ).trans
+    (CrossedCocycle.comapOfEq_apply _ f _ δ)
+
+/-- The crossed cocycle that `comapHom ≫ g` classifies is the restriction along `f` of the crossed
+cocycle that `g` classifies. -/
+@[simp]
+theorem homEquiv_comapHom_comp {X : C} (g : D' ⟶ X) :
+    (E.homEquiv (comapHom E E' f h ≫ g) : CrossedCocycle (ψ X)) =
+      (E'.homEquiv g : CrossedCocycle (φ X)).comapOfEq f (h X) :=
+  CrossedCocycle.ext fun δ ↦
+    (homEquiv_comp_apply_of_homEquiv_apply_eq P ψ hψ φ hφ E E'
+      (homEquiv_comapHom_apply E E' f h) g δ).trans (CrossedCocycle.comapOfEq_apply _ f _ δ).symm
+
+/-- The morphism that classifies a crossed cocycle `c` of `Γ`, after `comapHom`, classifies the
+restriction of `c` along `f`. -/
+@[reassoc (attr := simp)]
+theorem comapHom_comp_homEquiv_symm {X : C} (c : CrossedCocycle (φ X)) :
+    comapHom E E' f h ≫ (E'.homEquiv (Y := X)).symm c =
+      (E.homEquiv (Y := X)).symm (c.comapOfEq f (h X)) := by
+  refine (Equiv.eq_symm_apply (E.homEquiv (Y := X))).mpr
+    ((homEquiv_comapHom_comp E E' f h _).trans ?_)
+  exact congrArg (fun c : CrossedCocycle (φ X) ↦ c.comapOfEq f (h X))
+    ((E'.homEquiv (Y := X)).apply_symm_apply c)
+
+/-- The map of groups that `comapHom` induces sends the value at `δ` of the universal crossed
+cocycle of `Δ` to the value at `f δ` of that of `Γ`. -/
+@[simp]
+theorem map_comapHom_homEquiv_id_apply (δ : Δ) :
+    P.map (comapHom E E' f h)
+        (DFunLike.coe (F := CrossedCocycle (ψ D)) (E.homEquiv (𝟙 D)) δ) =
+      DFunLike.coe (F := CrossedCocycle (φ D')) (E'.homEquiv (𝟙 D')) (f δ) := by
+  refine (homEquiv_comp_apply P ψ hψ E (𝟙 D) (comapHom E E' f h) δ).symm.trans ?_
+  rw [Category.id_comp]
+  exact homEquiv_comapHom_apply E E' f h δ
+
+/-- Restriction along the identity is the identity. -/
+@[simp]
+theorem comapHom_id :
+    comapHom E' E' (MonoidHom.id Γ) (fun X ↦ MonoidHom.comp_id (φ X)) = 𝟙 D' :=
+  (Equiv.symm_apply_eq (E'.homEquiv (Y := D'))).mpr (CrossedCocycle.comapOfEq_id _ _)
+
+/-- Restriction along a composite of homomorphisms is the composite of the restrictions. -/
+@[reassoc (attr := simp)]
+theorem comapHom_comp_comapHom {Θ : Type w''} [Monoid Θ] {χ : ∀ X, Θ →* MulAut (P.obj X)}
+    {hχ : ∀ ⦃X Y : C⦄ (g : X ⟶ Y) (θ : Θ) (n : P.obj X), P.map g (χ X θ n) = χ Y θ (P.map g n)}
+    {D'' : C} (E'' : (crossedCocycleFunctor P χ hχ).CorepresentableBy D'')
+    (f' : Γ →* Θ) (h' : ∀ X, (χ X).comp f' = φ X) :
+    comapHom E E' f h ≫ comapHom E' E'' f' h' =
+      comapHom E E'' (f'.comp f) (fun X ↦ by rw [← MonoidHom.comp_assoc, h', h]) :=
+  (comapHom_comp_homEquiv_symm E E' f h _).trans
+    (congrArg (E.homEquiv (Y := D'')).symm (CrossedCocycle.comapOfEq_comapOfEq _ f' _ f _))
+
+end crossedCocycleFunctor
+
+end ComapHom
 
 end TauCeti

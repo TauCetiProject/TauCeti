@@ -5,8 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.CategoryTheory.Monoidal.Pivotal.Spherical
 public import TauCeti.CategoryTheory.Monoidal.Pivotal.Torsor
-public import TauCeti.CategoryTheory.Monoidal.Pivotal.Trace
 
 /-!
 # Traces for a twisted pivotal structure
@@ -21,6 +21,11 @@ The two trace formulas are the comparisons `TauCeti.rightTrace_eq_rightTrace_com
 and `P`. The pivotal isomorphisms of `u • P` are given by
 `TauCeti.PivotalCategory.smul_pivotalIsoApp`. The dimension formulas follow by taking the trace of
 the identity.
+
+If `P` is spherical and `u` is an involution, then `u • P` is spherical
+(`TauCeti.PivotalCategory.sphericalCategory_smul`). Whenever both are spherical, the trace of `f`
+for `u • P` is the trace of `u ≫ f` for `P`, and the quantum dimension of `X` is the trace of `u_X`
+(`TauCeti.PivotalCategory.trace_smul`, `TauCeti.PivotalCategory.quantumDim_smul`).
 -/
 
 public section
@@ -72,5 +77,37 @@ theorem leftDim_smul (X : C) :
       leftTrace (X := X) ((LaxMonoidalFunctor.forgetAut (𝟭 C) u).asIso.inv.app X) :=
   (@leftTrace_id C _ _ _ (u • P) X).symm.trans <|
     (leftTrace_smul P u (𝟙 X)).trans (congrArg leftTrace (Category.comp_id _))
+
+/-! ### Spherical structures -/
+
+variable {u} in
+/-- **The twist of a spherical pivotal structure by an involution is spherical.** -/
+theorem sphericalCategory_smul [SphericalCategory C] (hu : u * u = 1) :
+    @SphericalCategory C _ _ _ (u • P) :=
+  @SphericalCategory.mk C _ _ _ (u • P) fun f => by
+    have h : (LaxMonoidalFunctor.forgetAut (𝟭 C) u).asIso.inv =
+        (LaxMonoidalFunctor.forgetAut (𝟭 C) u).asIso.hom := by
+      rw [← Iso.symm_hom, ← Aut.inv_asIso, ← map_inv, inv_eq_of_mul_eq_one_left hu]
+    rw [leftTrace_smul, rightTrace_smul, h, ← trace_eq_leftTrace, ← trace_eq_rightTrace]
+
+variable [SphericalCategory C] [h : @SphericalCategory C _ _ _ (u • P)]
+
+/-- If `P` and `u • P` are spherical, then the trace of `f` for `u • P` is the trace of `u_X ≫ f`
+for `P`. -/
+@[simp low]
+theorem trace_smul {X : C} (f : X ⟶ X) :
+    @trace C _ _ _ (u • P) h X f =
+      trace (X := X) ((LaxMonoidalFunctor.forgetAut (𝟭 C) u).asIso.hom.app X ≫ f) :=
+  (@trace_eq_rightTrace C _ _ _ (u • P) h X f).trans <|
+    (rightTrace_smul P u f).trans (trace_eq_rightTrace _).symm
+
+/-- If `P` and `u • P` are spherical, then the quantum dimension of `X` for `u • P` is the trace of
+`u_X` for `P`. -/
+@[simp low]
+theorem quantumDim_smul (X : C) :
+    @quantumDim C _ _ _ (u • P) h X =
+      trace (X := X) ((LaxMonoidalFunctor.forgetAut (𝟭 C) u).asIso.hom.app X) :=
+  (@quantumDim_eq_rightDim C _ _ _ (u • P) h X).trans <|
+    (rightDim_smul P u X).trans (trace_eq_rightTrace _).symm
 
 end TauCeti.PivotalCategory
