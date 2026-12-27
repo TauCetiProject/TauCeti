@@ -41,6 +41,7 @@ open CategoryTheory Bicategory Opposite TauCeti.Bicategory SemistrictMonoidal
 variable (B : Type u₁) [Bicategory.{w₁, v₁} B] [SemistrictMonoidal B]
 
 /-- Wrap objects and both cell dimensions twice, preserving the full Gray structure. -/
+@[expose]
 def toDoubleCo : SemistrictMonoidalFunctor B (Co (Co B)) where
   toStrictPseudofunctor := .mk''
     { obj a := Co.co (Co.co a)
@@ -52,12 +53,12 @@ def toDoubleCo : SemistrictMonoidalFunctor B (Co (Co B)) where
       map_comp _ _ := rfl
       map₂_whisker_left := by
         intro a b c f g g' η
-        apply Co.hom₂_ext
+        apply Co.hom₂_ext (B := Co B) (a := Co.co (Co.co a)) (b := Co.co (Co.co c))
         simp
         rfl
       map₂_whisker_right := by
         intro a b c f f' η g
-        apply Co.hom₂_ext
+        apply Co.hom₂_ext (B := Co B) (a := Co.co (Co.co a)) (b := Co.co (Co.co c))
         simp
         rfl }
   obj_tensorObj _ _ := rfl
@@ -69,6 +70,7 @@ def toDoubleCo : SemistrictMonoidalFunctor B (Co (Co B)) where
   map₂_tensorator_hom _ _ := HEq.rfl
 
 /-- Unwrap objects and both cell dimensions twice, restoring the forward tensorator. -/
+@[expose]
 def fromDoubleCo : SemistrictMonoidalFunctor (Co (Co B)) B where
   toStrictPseudofunctor := .mk''
     { obj a := a.unco.unco
@@ -113,35 +115,55 @@ theorem fromDoubleCo_map₂ {a b : Co (Co B)} {f g : a ⟶ b} (η : f ⟶ g) :
 /-- Wrapping and then unwrapping is the identity, including strict comparison data. -/
 @[simp]
 theorem toDoubleCo_comp_fromDoubleCo :
-    (toDoubleCo B).comp (fromDoubleCo B) = id B :=
-  ext (StrictPseudofunctor.hext (fun _ ↦ rfl) (fun _ ↦ HEq.rfl) (fun _ ↦ HEq.rfl))
+    (toDoubleCo B).comp (fromDoubleCo B) = id B := by
+  apply ext
+  simp only [comp_toStrictPseudofunctor, id_toStrictPseudofunctor]
+  exact StrictPseudofunctor.hext (fun _ ↦ rfl) (fun _ ↦ HEq.rfl) (fun _ ↦ HEq.rfl)
 
 /-- Unwrapping and then wrapping is the identity, including strict comparison data. -/
 @[simp]
 theorem fromDoubleCo_comp_toDoubleCo :
-    (fromDoubleCo B).comp (toDoubleCo B) = id (Co (Co B)) :=
-  ext (StrictPseudofunctor.hext (fun _ ↦ rfl) (fun _ ↦ HEq.rfl) (fun _ ↦ HEq.rfl))
+    (fromDoubleCo B).comp (toDoubleCo B) = id (Co (Co B)) := by
+  apply ext
+  simp only [comp_toStrictPseudofunctor, id_toStrictPseudofunctor]
+  exact StrictPseudofunctor.hext (fun _ ↦ rfl) (fun _ ↦ HEq.rfl) (fun _ ↦ HEq.rfl)
 
 variable {B} {C : Type u₂} [Bicategory.{w₂, v₂} C] [SemistrictMonoidal C]
 
 /-- Double wrapping commutes with every structure-preserving map. -/
 theorem toDoubleCo_naturality (F : SemistrictMonoidalFunctor B C) :
-    F.comp (toDoubleCo C) = (toDoubleCo B).comp F.co.co :=
-  ext (StrictPseudofunctor.hext (fun _ ↦ rfl) (fun _ ↦ HEq.rfl) (fun _ ↦ HEq.rfl))
+    F.comp (toDoubleCo C) = (toDoubleCo B).comp F.co.co := by
+  apply ext
+  simp only [comp_toStrictPseudofunctor, co_toStrictPseudofunctor]
+  apply StrictPseudofunctor.hext <;> intros <;>
+    simp only [StrictPseudofunctor.co_toPseudofunctor, Pseudofunctor.co_obj,
+      Pseudofunctor.co_map, Pseudofunctor.co_map₂] <;> rfl
 
 /-- Double unwrapping commutes with every structure-preserving map. -/
 theorem fromDoubleCo_naturality (F : SemistrictMonoidalFunctor B C) :
-    F.co.co.comp (fromDoubleCo C) = (fromDoubleCo B).comp F :=
-  ext (StrictPseudofunctor.hext (fun _ ↦ rfl) (fun _ ↦ HEq.rfl) (fun _ ↦ HEq.rfl))
+    F.co.co.comp (fromDoubleCo C) = (fromDoubleCo B).comp F := by
+  apply ext
+  simp only [comp_toStrictPseudofunctor, co_toStrictPseudofunctor]
+  apply StrictPseudofunctor.hext <;> intros <;>
+    simp only [StrictPseudofunctor.co_toPseudofunctor, Pseudofunctor.co_obj,
+      Pseudofunctor.co_map, Pseudofunctor.co_map₂] <;> rfl
 
 variable (B)
 
 /-- Reversing the wrapping map agrees with wrapping the 2-cell dual. -/
-theorem toDoubleCo_co : (toDoubleCo B).co = toDoubleCo (Co B) :=
-  ext (StrictPseudofunctor.hext (fun _ ↦ rfl) (fun _ ↦ HEq.rfl) (fun _ ↦ HEq.rfl))
+theorem toDoubleCo_co : (toDoubleCo B).co = toDoubleCo (Co B) := by
+  apply ext
+  rw [co_toStrictPseudofunctor]
+  apply StrictPseudofunctor.hext <;> intros <;>
+    simp only [StrictPseudofunctor.co_toPseudofunctor, Pseudofunctor.co_obj,
+      Pseudofunctor.co_map, Pseudofunctor.co_map₂] <;> rfl
 
 /-- Reversing the unwrapping map agrees with unwrapping the 2-cell dual. -/
-theorem fromDoubleCo_co : (fromDoubleCo B).co = fromDoubleCo (Co B) :=
-  ext (StrictPseudofunctor.hext (fun _ ↦ rfl) (fun _ ↦ HEq.rfl) (fun _ ↦ HEq.rfl))
+theorem fromDoubleCo_co : (fromDoubleCo B).co = fromDoubleCo (Co B) := by
+  apply ext
+  rw [co_toStrictPseudofunctor]
+  apply StrictPseudofunctor.hext <;> intros <;>
+    simp only [StrictPseudofunctor.co_toPseudofunctor, Pseudofunctor.co_obj,
+      Pseudofunctor.co_map, Pseudofunctor.co_map₂] <;> rfl
 
 end TauCeti.SemistrictMonoidalFunctor
