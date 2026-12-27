@@ -111,6 +111,7 @@ variable [CompactSpace M] (a : H²(M; ℤ)) (c : IsoClass F V n)
 manifold, `c₁(a +ᵥ 𝔰) = c₁(𝔰) + 2 ε a`, for the universal sign
 `ε = TauCeti.circleBundleTransitionSign` relating transition classes of circle bundles, through
 which `H²(M; ℤ)` acts, to first Chern classes. -/
+@[simp]
 theorem firstChernClass_vadd :
     letI := isoClassAddAction IM (F := F) (V := V) (n := n)
     (a +ᵥ c).firstChernClass = c.firstChernClass +
