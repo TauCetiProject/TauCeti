@@ -293,11 +293,9 @@ noncomputable def ofCenterForgetIso :
     ofCenter C ⋙ forget C ≅ Center.forget C ⋙ tensoringRight C :=
   Iso.refl _
 
-/-- The unit comparison for tensoring on the right, lifted to bimodule endofunctors. -/
-noncomputable def ofCenterUnitIso :
-    𝟙_ (RegularBimoduleFunctor C) ≅ (ofCenter C).obj (𝟙_ (Center C)) :=
-  let e := (rightUnitorNatIso C).symm
-  @isoMk C _ _ _ _ e
+/-- The existing natural comparison commutes with the regular left lineators. -/
+private instance ofCenterUnitIso_leftLinear :
+    NatTrans.IsLeftLinear (rightUnitorNatIso C).symm.hom C :=
     { μₗ_comp_app := by
         intro c m
         -- Expose the copied monoidal-structure projection under the inducing functor.
@@ -306,7 +304,14 @@ noncomputable def ofCenterUnitIso :
           c ◁ (ρ_ m).inv ≫ μₗ (tensorRight (𝟙_ C)) c m
         simp only [Functor.LaxLeftLinear.id_μₗ, tensorRight_μₗ]
         dsimp only [selfLeftAction_actionObj, selfLeftAction_actionHomRight]
-        simp } (by
+        simp }
+
+/-- The unit comparison for tensoring on the right, lifted to bimodule endofunctors. -/
+noncomputable def ofCenterUnitIso :
+    𝟙_ (RegularBimoduleFunctor C) ≅ (ofCenter C).obj (𝟙_ (Center C)) :=
+  let e := (rightUnitorNatIso C).symm
+  @isoMk C _ _ _ _ e
+    inferInstance (by
     intro m d
     -- Expose only the regular-action and natural-isomorphism projections for the lineator law.
     change μᵣ (Functor.id C) m d ≫ (ρ_ (m ⊗ d)).inv =
@@ -319,11 +324,9 @@ noncomputable def ofCenterUnitIso :
     dsimp only [selfRightAction_actionObj, Functor.flip_obj_obj, curriedTensor_obj_obj]
     monoidal)
 
-/-- The tensor comparison for tensoring on the right, lifted to bimodule endofunctors. -/
-noncomputable def ofCenterTensorIso (X Y : Center C) :
-    (ofCenter C).obj X ⊗ (ofCenter C).obj Y ≅ (ofCenter C).obj (X ⊗ Y) :=
-  let e := (tensorRightTensor X.1 Y.1).symm
-  @isoMk C _ _ _ _ e
+/-- The existing natural comparison commutes with the regular left lineators. -/
+private instance ofCenterTensorIso_leftLinear (X Y : Center C) :
+    NatTrans.IsLeftLinear (tensorRightTensor X.1 Y.1).symm.hom C :=
     { μₗ_comp_app := by
         intro c m
         -- Expose the copied monoidal-structure projection under the inducing functor.
@@ -335,7 +338,14 @@ noncomputable def ofCenterTensorIso (X Y : Center C) :
         dsimp only [selfLeftAction_actionObj, selfLeftAction_actionHomRight,
           Functor.flip_obj_obj, curriedTensor_obj_obj, Functor.flip_obj_map,
           curriedTensor_map_app]
-        simp } (by
+        simp }
+
+/-- The tensor comparison for tensoring on the right, lifted to bimodule endofunctors. -/
+noncomputable def ofCenterTensorIso (X Y : Center C) :
+    (ofCenter C).obj X ⊗ (ofCenter C).obj Y ≅ (ofCenter C).obj (X ⊗ Y) :=
+  let e := (tensorRightTensor X.1 Y.1).symm
+  @isoMk C _ _ _ _ e
+    inferInstance (by
     intro m d
     -- Expose only the regular-action and natural-isomorphism projections for the lineator law.
     change μᵣ (tensorObj ((ofCenter C).obj X) ((ofCenter C).obj Y)).toFunctor m d ≫
@@ -413,8 +423,10 @@ private theorem ofCenterUnitIso_image :
     ε (forget C) ≫ (forget C).map (ofCenterUnitIso (C := C)).hom ≫
         (ofCenterForgetIso (C := C)).hom.app (𝟙_ (Center C)) =
       ε (Center.forget C ⋙ tensoringRight C) := by
-  ext m
-  simp [Functor.LaxMonoidal.comp_ε, ofCenterForgetIso, NatTrans.comp_app]
+  simp only [Functor.LaxMonoidal.comp_ε, forget_ε, forget_map,
+    ofCenterForgetIso, Iso.refl_hom, NatTrans.id_app, Category.id_comp, Category.comp_id,
+    Functor.map_id, Center.forget_ε, ofCenterUnitIso_hom_hom]
+  rfl
 
 /-- The forgetful image of the tensor comparison is the tensor comparison of tensoring right. -/
 private theorem ofCenterTensorIso_image (X Y : Center C) :
@@ -423,8 +435,12 @@ private theorem ofCenterTensorIso_image (X Y : Center C) :
       ((ofCenterForgetIso (C := C)).hom.app X ⊗ₘ
         (ofCenterForgetIso (C := C)).hom.app Y) ≫
         μ (Center.forget C ⋙ tensoringRight C) X Y := by
+  simp only [Functor.LaxMonoidal.comp_μ, forget_μ, forget_map,
+    ofCenterForgetIso, Iso.refl_hom, NatTrans.id_app, Category.id_comp, Category.comp_id,
+    Functor.map_id, Center.forget_μ, ofCenterTensorIso_hom_hom]
   ext m
-  simp [Functor.LaxMonoidal.comp_μ, ofCenterForgetIso, NatTrans.comp_app]
+  simp only [id_tensorHom_id, Category.id_comp, MonoidalCategory.tensoringRight_μ,
+    tensorRightTensor_inv_app]
 
 /-- Tensoring on the right is monoidal, with coherence lifted along the faithful forgetful
 functor. The tensorator applies tensoring by `X` first and tensoring by `Y` second. -/
@@ -437,33 +453,25 @@ noncomputable instance ofCenterMonoidal : (ofCenter C).Monoidal :=
 @[simp]
 theorem ofCenter_ε_hom_app (m : C) :
     (Hom.hom (ε (ofCenter C))).app m = (ρ_ m).inv := by
-  simp only [Functor.LaxMonoidal.ε, ofCenterMonoidal,
-    Functor.CoreMonoidal.toMonoidal_toLaxMonoidal, Functor.CoreMonoidal.toLaxMonoidal_ε,
-    Functor.CoreMonoidal.ofFaithful_εIso]
+  simp only [Functor.LaxMonoidal.ε, Functor.CoreMonoidal.ofFaithful_εIso]
   exact ofCenterUnitIso_hom_hom_app m
 
 @[simp]
 theorem ofCenter_η_hom_app (m : C) :
     (Hom.hom (η (ofCenter C))).app m = (ρ_ m).hom := by
-  simp only [Functor.OplaxMonoidal.η, ofCenterMonoidal,
-    Functor.CoreMonoidal.toMonoidal_toOplaxMonoidal, Functor.CoreMonoidal.toOplaxMonoidal_η,
-    Functor.CoreMonoidal.ofFaithful_εIso]
+  simp only [Functor.OplaxMonoidal.η, Functor.CoreMonoidal.ofFaithful_εIso]
   exact ofCenterUnitIso_inv_hom_app m
 
 @[simp]
 theorem ofCenter_μ_hom_app (X Y : Center C) (m : C) :
     (Hom.hom (μ (ofCenter C) X Y)).app m = (α_ m X.1 Y.1).hom := by
-  simp only [Functor.LaxMonoidal.μ, ofCenterMonoidal,
-    Functor.CoreMonoidal.toMonoidal_toLaxMonoidal, Functor.CoreMonoidal.toLaxMonoidal_μ,
-    Functor.CoreMonoidal.ofFaithful_μIso]
+  simp only [Functor.LaxMonoidal.μ, Functor.CoreMonoidal.ofFaithful_μIso]
   exact ofCenterTensorIso_hom_hom_app X Y m
 
 @[simp]
 theorem ofCenter_δ_hom_app (X Y : Center C) (m : C) :
     (Hom.hom (δ (ofCenter C) X Y)).app m = (α_ m X.1 Y.1).inv := by
-  simp only [Functor.OplaxMonoidal.δ, ofCenterMonoidal,
-    Functor.CoreMonoidal.toMonoidal_toOplaxMonoidal, Functor.CoreMonoidal.toOplaxMonoidal_δ,
-    Functor.CoreMonoidal.ofFaithful_μIso]
+  simp only [Functor.OplaxMonoidal.δ, Functor.CoreMonoidal.ofFaithful_μIso]
   exact ofCenterTensorIso_inv_hom_app X Y m
 
 noncomputable instance centerEquivalenceFunctorMonoidal :
