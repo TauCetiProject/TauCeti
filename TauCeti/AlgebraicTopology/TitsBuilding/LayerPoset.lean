@@ -231,7 +231,7 @@ lemma homologyMap_map_homologyIsoSteinbergModule_hom {L : Type*} {W : Type v} [D
 
 /-- The identification of the homology of the poset of layers with the Steinberg module is natural
 in the coefficients. -/
-@[reassoc]
+@[reassoc (attr := simp)]
 lemma homologyIsoSteinbergModule_hom_coefficientMap {R R' : A} (φ : R ⟶ R') {n : ℕ}
     (h : finrank K V = n + 1) :
     (homologyIsoSteinbergModule R h).hom ≫ steinbergModule.coefficientMap K V φ =

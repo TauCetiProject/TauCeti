@@ -98,39 +98,21 @@ theorem shortExact_mayerVietoris (sqL : IsPushout t.left l.left r.left b.left)
       (MorphismProperty.Arrow.Hom.ext sqL.w sqR.w))).ShortExact := by
   -- `t.left` is mono since `t.left ≫ P₂.hom = P₁.hom ≫ t.right` is.
   have : Mono t.left := mono_of_mono_fac (h := P₁.hom ≫ t.right) t.w
-  -- The absolute Mayer–Vietoris short exact sequences of the subobjects and of the ambient
-  -- simplicial sets.
-  let L₁ := ShortComplex.mk (biprod.lift (SSet.chainComplexMap t.left R)
-    (-SSet.chainComplexMap l.left R)) (biprod.desc (SSet.chainComplexMap r.left R)
-    (SSet.chainComplexMap b.left R))
-    (sqL.map ((SSet.chainComplexFunctor C).obj R)).shortComplex.zero
-  let L₂ := ShortComplex.mk (biprod.lift (SSet.chainComplexMap t.right R)
-    (-SSet.chainComplexMap l.right R)) (biprod.desc (SSet.chainComplexMap r.right R)
-    (SSet.chainComplexMap b.right R))
-    (sqR.map ((SSet.chainComplexFunctor C).obj R)).shortComplex.zero
-  -- The morphism between them given by the inclusions of the subobjects.
-  let v : L₁ ⟶ L₂ :=
-    { τ₁ := SSet.chainComplexMap P₁.hom R
-      τ₂ := biprod.map (SSet.chainComplexMap P₂.hom R) (SSet.chainComplexMap P₃.hom R)
-      τ₃ := SSet.chainComplexMap P₄.hom R
-      comm₁₂ := by
-        apply biprod.hom_ext <;>
-          simp [L₁, L₂, chainComplexMap_left_comp_chainComplexMap_hom]
-      comm₂₃ := by
-        apply biprod.hom_ext' <;>
-          simp [L₁, L₂, chainComplexMap_left_comp_chainComplexMap_hom] }
+  let F := (SSet.chainComplexFunctor C).obj R
+  let sq : CommSq t l r b := ⟨MorphismProperty.Arrow.Hom.ext sqL.w sqR.w⟩
+  -- The morphism from the absolute Mayer–Vietoris short exact sequence of the subobjects to that of
+  -- the ambient simplicial sets, given by the inclusions of the subobjects.
+  let v : (sqL.map F).shortComplex ⟶ (sqR.map F).shortComplex :=
+    (sqL.map F).shortComplexMap (sqR.map F).toCommSq
+      (chainComplexMap_left_comp_chainComplexMap_hom R t)
+      (chainComplexMap_left_comp_chainComplexMap_hom R l)
+      (chainComplexMap_left_comp_chainComplexMap_hom R r)
+      (chainComplexMap_left_comp_chainComplexMap_hom R b)
   -- The quotient maps from ambient to relative chains.
-  let π : L₂ ⟶ ShortComplex.mk _ _ (mayerVietoris_chainComplex_zero R t l r b
-      (MorphismProperty.Arrow.Hom.ext sqL.w sqR.w)) :=
-    { τ₁ := P₁.chainComplexπ R
-      τ₂ := biprod.map (P₂.chainComplexπ R) (P₃.chainComplexπ R)
-      τ₃ := P₄.chainComplexπ R
-      comm₁₂ := by
-        apply biprod.hom_ext <;>
-          simp [L₂, chainComplexπ_naturality]
-      comm₂₃ := by
-        apply biprod.hom_ext' <;>
-          simp [L₂, chainComplexπ_naturality] }
+  let π : (sqR.map F).shortComplex ⟶ (sq.map ((chainComplexFunctor C).obj R)).shortComplex :=
+    (sqR.map F).shortComplexMap (sq.map ((chainComplexFunctor C).obj R))
+      (chainComplexπ_naturality R t) (chainComplexπ_naturality R l)
+      (chainComplexπ_naturality R r) (chainComplexπ_naturality R b)
   have hw : v ≫ π = 0 := by
     refine ShortComplex.hom_ext _ _ ?_ ?_ ?_
     · simp [v, π]
