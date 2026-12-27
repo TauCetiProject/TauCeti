@@ -7,7 +7,8 @@ module
 
 public import TauCeti.NumberTheory.ClassFieldTheory.Real.NormOne
 public import TauCeti.RepresentationTheory.Langlands.RealNormOneTorus.Basic
-public import TauCeti.Algebra.Module.CharacterModule.ZPowers
+public import TauCeti.Algebra.Module.CharacterModule.Cyclic
+import Mathlib.RingTheory.RootsOfUnity.PrimitiveRoots
 import TauCeti.Algebra.Group.Subgroup.ZPowers
 
 /-!
@@ -42,7 +43,15 @@ def dualityEquiv :
     groupCohomology Complex.conjAe.unitsInvRep 1 ≃+
       (Additive (Subgroup.zpowers (-1 : ℂˣ)) →+ AddCircle (1 : ℚ)) :=
   (realNormOneSignEquiv 1 odd_one).trans
-    isPrimitiveRoot_neg_one.zmodEquivZPowersChar
+    (CharacterModule.zmodEquivOfGenerator
+      (g := Additive.ofMul ⟨-1, Subgroup.mem_zpowers (-1 : ℂˣ)⟩)
+      (by
+        intro x
+        obtain ⟨k, hk⟩ := x.toMul.property
+        exact ⟨k, congrArg Additive.ofMul (Subtype.ext hk)⟩)
+      (by
+        change Nat.card (Subgroup.zpowers (-1 : ℂˣ)) = 2
+        rw [Nat.card_zpowers, isPrimitiveRoot_neg_one.eq_orderOf.symm]))
 
 /-- On the nonidentity component, a negative real unit pairs to a half modulo ℤ. -/
 @[simp]
@@ -50,10 +59,8 @@ theorem dualityEquiv_unitsInvClass_neg_one (a : ℝˣ) :
     dualityEquiv (Complex.conjAe.unitsInvClass 1 odd_one (Additive.ofMul a))
       (Additive.ofMul ⟨-1, Subgroup.mem_zpowers _⟩) =
         if 0 < (a : ℝ) then 0 else ((1 / 2 : ℚ) : AddCircle (1 : ℚ)) := by
-  have h := isPrimitiveRoot_neg_one.zmodEquivZPowers_apply_natCast 1
-  simp only [pow_one, Nat.cast_one] at h
-  rw [← h, dualityEquiv, AddEquiv.trans_apply, realNormOneSignEquiv_unitsInvClass,
-    IsPrimitiveRoot.zmodEquivZPowersChar_apply, mul_one]
+  rw [dualityEquiv, AddEquiv.trans_apply, realNormOneSignEquiv_unitsInvClass,
+    CharacterModule.zmodEquivOfGenerator_apply_generator]
   split <;> simp
 
 end TauCeti.Langlands.RealNormOneTorus
