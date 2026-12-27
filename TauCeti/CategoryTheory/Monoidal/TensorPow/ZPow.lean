@@ -98,6 +98,7 @@ theorem tensorPowIntAddCommIso_negSucc_negSucc (m n : ℕ) (h : 0 ≤ Int.negSuc
 theorem tensorPowIntAddCommIso_zero_left_hom (n : ℤ) (h : 0 ≤ 0 * n) :
     (tensorPowIntAddCommIso X 0 n h).hom =
       (λ_ (tensorPowInt X n)).hom ≫ (ρ_ (tensorPowInt X n)).inv := by
+  -- The exponent `0 : ℤ` reduces to the cast of `0 : ℕ`, so the cases of the definition apply.
   match n with
   | (n : ℕ) => exact tensorPowAddCommIso_zero_left_hom X n
   | Int.negSucc n => rfl
@@ -106,6 +107,7 @@ theorem tensorPowIntAddCommIso_zero_left_hom (n : ℤ) (h : 0 ≤ 0 * n) :
 theorem tensorPowIntAddCommIso_zero_right_hom (m : ℤ) (h : 0 ≤ m * 0) :
     (tensorPowIntAddCommIso X m 0 h).hom =
       (ρ_ (tensorPowInt X m)).hom ≫ (λ_ (tensorPowInt X m)).inv := by
+  -- The exponent `0 : ℤ` reduces to the cast of `0 : ℕ`, so the cases of the definition apply.
   match m with
   | (m : ℕ) => exact tensorPowAddCommIso_zero_right_hom X m
   | Int.negSucc m => rfl

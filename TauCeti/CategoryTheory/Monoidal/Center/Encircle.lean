@@ -265,17 +265,17 @@ theorem coencircle_tensor {A B M N : C} (g : B ⊗ X.1 ⟶ M ⊗ B) (h : A ⊗ M
     _ = _ := by monoidal
 
 /-- The diagram of `encircle` for an arbitrary right dual `D` of the strand `B`, with exact pairing
-`p`: open `D ⊗ B` with the coevaluation of the reversed pairing `pivotalFlip p` and close it with
+`p`: open `D ⊗ B` with the coevaluation of the swapped pairing `p.pivotalSwap` and close it with
 the evaluation of `p`. -/
 theorem encircle_eq_of_exactPairing {B D N : C} (p : ExactPairing B D) (g : X.1 ⊗ B ⟶ B ⊗ N) :
     encircle X g = (ρ_ X.1).inv ≫
-      X.1 ◁ @ExactPairing.coevaluation C _ _ D B (pivotalFlip p) ≫
+      X.1 ◁ @ExactPairing.coevaluation C _ _ D B p.pivotalSwap ≫
         (α_ X.1 D B).inv ≫ (X.2.β D).hom ▷ B ≫ (α_ D X.1 B).hom ≫ D ◁ g ≫
           (α_ D B N).inv ≫ @ExactPairing.evaluation C _ _ B D p ▷ N ≫ (λ_ N).hom := by
   let d := rightDualIso p (HasRightDual.exact : ExactPairing B Bᘁ)
   have hd : d.inv ▷ B ≫ @ExactPairing.evaluation C _ _ B D p = ε_ B Bᘁ :=
     rightDualIso_inv_whiskerRight_evaluation _ _
-  rw [encircle_eq_coevaluation_comp, pivotalFlip_coevaluation, ← hd]
+  rw [encircle_eq_coevaluation_comp, pivotalSwap_coevaluation, ← hd]
   -- Slide the comparison `d.inv : Bᘁ ⟶ D` from the coevaluation to the evaluation.
   have hβ : X.1 ◁ d.inv ▷ B ≫ (α_ X.1 D B).inv ≫ (X.2.β D).hom ▷ B =
       (α_ X.1 (Bᘁ : C) B).inv ≫ (X.2.β Bᘁ).hom ▷ B ≫ d.inv ▷ X.1 ▷ B := by
@@ -287,15 +287,15 @@ theorem encircle_eq_of_exactPairing {B D N : C} (p : ExactPairing B D) (g : X.1 
 
 /-- The diagram of `coencircle` for an arbitrary right dual `D` of the strand `B`, with exact
 pairing `p`: open `B ⊗ D` with the coevaluation of `p` and close it with the evaluation of the
-reversed pairing `pivotalFlip p`. -/
+swapped pairing `p.pivotalSwap`. -/
 theorem coencircle_eq_of_exactPairing {B D N : C} (p : ExactPairing B D) (g : B ⊗ X.1 ⟶ N ⊗ B) :
     coencircle X g = 𝟙 _ ⊗≫ X.1 ◁ @ExactPairing.coevaluation C _ _ B D p ⊗≫
       (X.2.β B).hom ▷ D ⊗≫ g ▷ D ⊗≫
-        N ◁ @ExactPairing.evaluation C _ _ D B (pivotalFlip p) ⊗≫ 𝟙 _ := by
+        N ◁ @ExactPairing.evaluation C _ _ D B p.pivotalSwap ⊗≫ 𝟙 _ := by
   let d := rightDualIso p (HasRightDual.exact : ExactPairing B Bᘁ)
   have h := coencircle_comp_whiskerLeft_eq X d.inv
-    (@ExactPairing.evaluation C _ _ D B (pivotalFlip p)) (𝟙 B)
-    (by rw [pivotalFlip_evaluation, whiskerLeft_inv_hom_assoc, id_whiskerRight, Category.id_comp]) g
+    (@ExactPairing.evaluation C _ _ D B p.pivotalSwap) (𝟙 B)
+    (by rw [pivotalSwap_evaluation, whiskerLeft_inv_hom_assoc, id_whiskerRight, Category.id_comp]) g
   rw [MonoidalCategory.whiskerLeft_id, Category.comp_id] at h
   have hc : η_ B Bᘁ ≫ B ◁ d.inv = @ExactPairing.coevaluation C _ _ B D p := by
     simp only [d, rightDualIso_inv, coevaluation_comp_rightMate, id_whiskerRight, Category.comp_id]
@@ -307,8 +307,8 @@ theorem encircle_whiskerRight_unit_eq_coencircle {B D : C} (p : ExactPairing B D
     (f : X.1 ⟶ 𝟙_ C) :
     encircle X (f ▷ B ≫ (λ_ B).hom ≫ (ρ_ B).inv) =
       coencircle X (D ◁ f ≫ (ρ_ D).hom ≫ (λ_ D).inv) := by
-  rw [encircle_eq_of_exactPairing X p, coencircle_eq_of_exactPairing X (pivotalFlip p),
-    pivotalFlip_pivotalFlip]
+  rw [encircle_eq_of_exactPairing X p, coencircle_eq_of_exactPairing X p.pivotalSwap,
+    pivotalSwap_pivotalSwap]
   monoidal
 
 /-- **Encircling `f : X.1 ⟶ B` by `B` itself** precomposes `f` with the inverse twist of `X`, for
