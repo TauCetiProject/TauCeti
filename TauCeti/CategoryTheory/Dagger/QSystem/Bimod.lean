@@ -10,6 +10,7 @@ public import TauCeti.CategoryTheory.Dagger.QSystem.Basic
 public import TauCeti.CategoryTheory.Monoidal.Bimod
 public import TauCeti.CategoryTheory.Monoidal.Bimod.Enrichment
 import Mathlib.Tactic.CategoryTheory.Monoidal.Basic
+import TauCeti.CategoryTheory.Linear.FullSubcategory
 
 /-!
 # Bimodules between Q-systems
@@ -53,6 +54,8 @@ Frobenius equations on each side are the daggers of one another, so the class
   exactly when it identifies the two actions of `Q`.
 * `Bimod.balancedProjector_comp_balancedProjector`, `Bimod.dagger_balancedProjector`: the projector
   is idempotent, and self-adjoint for dagger Frobenius bimodules.
+* `Bimod.whiskerRight_hom_comp_balancedProjector`, `Bimod.whiskerLeft_hom_comp_balancedProjector`:
+  the projector is natural in both bimodules.
 * `Bimod.isSplitCoequalizerOfBalancedProjector`: a splitting of the projector is a split
   coequalizer of the two actions, and `Bimod.isoTensorBimodXOfBalancedProjector` compares it with
   Mathlib's relative tensor product.
@@ -267,22 +270,16 @@ instance [Preadditive C] [MonoidalPreadditive C] [DaggerPreadditive C] :
     DaggerPreadditive
       (ObjectProperty.FullSubcategory (DaggerFrobeniusBimod (P := P) (Q := Q))) where
   dagger_add f g := by
-    -- Addition in a full subcategory is addition of the underlying morphisms.
-    have h₁ : (f + g).hom = f.hom + g.hom := rfl
-    have h₂ : (dagger f + dagger g).hom = (dagger f).hom + (dagger g).hom := rfl
     ext
-    simp [h₁, h₂]
+    simp
 
 /-- The dagger on dagger Frobenius bimodules is conjugate-linear. -/
 instance {S : Type*} [Semiring S] [Star S] [Preadditive C] [MonoidalPreadditive C] [Linear S C]
     [MonoidalLinear S C] [DaggerLinear S C] :
     DaggerLinear S (ObjectProperty.FullSubcategory (DaggerFrobeniusBimod (P := P) (Q := Q))) where
   dagger_smul r f := by
-    -- Scalar multiplication in a full subcategory is that of the underlying morphisms.
-    have h₁ : (r • f).hom = r • f.hom := rfl
-    have h₂ : (star r • dagger f).hom = star r • (dagger f).hom := rfl
     ext
-    simp [h₁, h₂]
+    simp
 
 end DaggerFrobeniusBimod
 
@@ -420,6 +417,28 @@ theorem whiskerLeft_actRight_comp_balancedProjector :
       rw [balancedProjector_eq_coactLeft]
       monoidal
 
+/-- The balanced projector is natural in the `P`-`Q`-bimodule `X`: it commutes with `f ⊗ 1` for a
+morphism of bimodules `f : X ⟶ X'`. -/
+@[reassoc]
+theorem whiskerRight_hom_comp_balancedProjector {M' : Bimod P Q} (f : M ⟶ M') :
+    f.hom ▷ N.X ≫ balancedProjector M' N = balancedProjector M N ≫ f.hom ▷ N.X := by
+  rw [whiskerRight_comp_balancedProjector, ← Hom.right_act_hom, comp_whiskerRight,
+    balancedProjector_eq_coactLeft]
+  simp only [Category.assoc]
+
+/-- The balanced projector is natural in the `Q`-`R`-bimodule `Y`: it commutes with `1 ⊗ g` for a
+morphism of bimodules `g : Y ⟶ Y'`. -/
+@[reassoc]
+theorem whiskerLeft_hom_comp_balancedProjector {N' : Bimod Q R} (g : N ⟶ N') :
+    M.X ◁ g.hom ≫ balancedProjector M N' = balancedProjector M N ≫ M.X ◁ g.hom := by
+  have h : g.hom ≫ coactLeft N' = coactLeft N ≫ Q.X ◁ g.hom := by
+    rw [comp_coactLeft, ← Hom.left_act_hom, coactLeft]
+    simp only [Category.assoc, MonoidalCategory.whiskerLeft_comp]
+  rw [balancedProjector_eq_coactLeft, balancedProjector_eq_coactLeft,
+    ← MonoidalCategory.whiskerLeft_comp_assoc, h, MonoidalCategory.whiskerLeft_comp_assoc,
+    associator_inv_naturality_right_assoc, whisker_exchange]
+  simp only [Category.assoc]
+
 /-- A splitting `r ≫ s = p`, `s ≫ r = 1` of the balanced projector over a Q-system is a split
 coequalizer of the right action of `Q` on `X` and its left action on `Y`: the range of the
 projector is the relative tensor product `X ⊗_Q Y`. -/
@@ -438,6 +457,22 @@ def isSplitCoequalizerOfBalancedProjector [DaggerMonoidalCategory C] [IsQSystem 
       coactLeft_comp_actLeft, MonoidalCategory.whiskerLeft_id]
   leftSection_top := by
     rw [hrs, balancedProjector_eq_coactLeft, Category.assoc]
+
+/-- The right section of `Bimod.isSplitCoequalizerOfBalancedProjector` is the given `s`. -/
+@[simp]
+theorem isSplitCoequalizerOfBalancedProjector_rightSection [DaggerMonoidalCategory C]
+    [IsQSystem Q.X] {W : C} (r : M.X ⊗ N.X ⟶ W) (s : W ⟶ M.X ⊗ N.X) (hsr : s ≫ r = 𝟙 W)
+    (hrs : r ≫ s = balancedProjector M N) :
+    (isSplitCoequalizerOfBalancedProjector M N r s hsr hrs).rightSection = s := (rfl)
+
+/-- The left section of `Bimod.isSplitCoequalizerOfBalancedProjector` is
+`1 ⊗ (1 ⊗ λ_Y)(m_Q†i_Q ⊗ 1)`, the balanced projector before the right action of `Q` on `X`. -/
+theorem isSplitCoequalizerOfBalancedProjector_leftSection [DaggerMonoidalCategory C]
+    [IsQSystem Q.X] {W : C} (r : M.X ⊗ N.X ⟶ W) (s : W ⟶ M.X ⊗ N.X) (hsr : s ≫ r = 𝟙 W)
+    (hrs : r ≫ s = balancedProjector M N) :
+    (isSplitCoequalizerOfBalancedProjector M N r s hsr hrs).leftSection =
+      M.X ◁ ((λ_ N.X).inv ≫ (η[Q.X] ≫ dagger μ[Q.X]) ▷ N.X ≫ (α_ Q.X Q.X N.X).hom ≫
+        Q.X ◁ N.actLeft) ≫ (α_ M.X Q.X N.X).inv := (rfl)
 
 /-- The range of a splitting `r ≫ s = p`, `s ≫ r = 1` of the balanced projector over a Q-system is
 isomorphic to the coequalizer `X ⊗_Q Y` underlying Mathlib's `Bimod.tensorBimod`, by `s` followed by
