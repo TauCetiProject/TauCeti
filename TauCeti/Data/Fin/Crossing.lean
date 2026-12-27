@@ -5,7 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Data.Fintype.Card
 public import Mathlib.Order.Fin.Basic
+import Mathlib.Combinatorics.Pigeonhole
+import Mathlib.Data.Finset.Max
+import Mathlib.Order.Interval.Finset.Fin
 
 /-!
 # Steps of a tuple across a value
@@ -62,33 +66,26 @@ theorem Monotone.eq_of_castSucc_le_and_lt_succ {α : Type*} [Preorder α] {k : �
   · exact lt_irrefl c ((h.2.trans_le (hf (Fin.succ_le_castSucc_iff.mpr hlt))).trans_le h'.1)
   · exact lt_irrefl c ((h'.2.trans_le (hf (Fin.succ_le_castSucc_iff.mpr hlt))).trans_le h.1)
 
+open Finset in
 /-- **A long monotone path is constant along a window.** A monotone path of length at least
-`(m + 1) * K` in the `m + 1` values `0, …, m` takes the same value at `K + 1` consecutive points. -/
-theorem Monotone.exists_forall_apply_add_eq {k m K : ℕ} {f : Fin (k + 1) → Fin (m + 1)}
-    (hf : Monotone f) (hk : (m + 1) * K ≤ k) :
+`card α * K` in a finite partial order `α` takes the same value at `K + 1` consecutive points. -/
+theorem Monotone.exists_forall_apply_add_eq {α : Type*} [PartialOrder α] [Fintype α] {k K : ℕ}
+    {f : Fin (k + 1) → α} (hf : Monotone f) (hk : Fintype.card α * K ≤ k) :
     ∃ (s : ℕ) (hs : s + K ≤ k), ∀ (l : ℕ) (hl : l ≤ K),
       f ⟨s + l, by omega⟩ = f ⟨s, by omega⟩ := by
-  by_contra! h
-  have hbound (j : ℕ) (hj : j ≤ m + 1) :
-      j ≤ (f ⟨j * K, by have := Nat.mul_le_mul_right K hj; omega⟩ : ℕ) := by
-    induction j with
-    | zero => exact Nat.zero_le _
-    | succ j ih =>
-      have hjK : j * K + K ≤ k := by
-        have := Nat.mul_le_mul_right K hj
-        rw [Nat.succ_mul] at this
-        omega
-      obtain ⟨l, hl, hne⟩ := h (j * K) hjK
-      have h₁ : f ⟨j * K, by omega⟩ < f ⟨j * K + l, by omega⟩ :=
-        lt_of_le_of_ne (hf (Fin.le_def.mpr (by simp))) hne.symm
-      have h₂ : f ⟨j * K + l, by omega⟩ ≤ f ⟨(j + 1) * K, by rw [Nat.succ_mul]; omega⟩ :=
-        hf (Fin.le_def.mpr (by simp only [Nat.succ_mul]; omega))
-      have := ih (by omega)
-      rw [Fin.lt_def] at h₁
-      rw [Fin.le_def] at h₂
-      omega
-  have := hbound (m + 1) le_rfl
-  have := (f ⟨(m + 1) * K, by omega⟩).isLt
+  classical
+  -- Some value is taken at more than `K` points, so the first and last of them are `K` apart.
+  obtain ⟨y, hy⟩ := Fintype.exists_lt_card_fiber_of_mul_lt_card f (n := K)
+    (by rw [Fintype.card_fin]; omega)
+  have hne : ({x | f x = y} : Finset _).Nonempty := card_pos.mp (by omega)
+  have hst := (card_le_card (t := Icc (min' _ hne) (max' _ hne)) fun x hx => mem_Icc.mpr
+    ⟨min'_le _ x hx, le_max' _ x hx⟩).trans_lt' hy
+  rw [Fin.card_Icc] at hst
+  have heq := (mem_filter.mp (min'_mem _ hne)).2.trans (mem_filter.mp (max'_mem _ hne)).2.symm
+  generalize min' _ hne = s, max' _ hne = t at hst heq
+  refine ⟨s, by omega, fun l hl =>
+    hf.eq_of_ge_of_le heq (Fin.le_def.mpr (Nat.le_add_right _ _)) (Fin.le_def.mpr ?_)⟩
+  simp only
   omega
 
 namespace Fin

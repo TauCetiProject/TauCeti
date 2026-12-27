@@ -355,24 +355,6 @@ private theorem map_blockMatrix_mem_twistMatrices {n : ℕ} (a : Fin n → A) :
   · rw [P.blockMatrix_apply_of_lt a h, map_zero]
   · rw [P.blockMatrix_self, LinearMap.mapMatrix_apply]
 
-/-- The diagonal entries of the curvature of the block matrix vanish, by the structure equation of
-the type `D` structure underlying `P`. -/
-private theorem curvature_mem_twistMatrices {n : ℕ} (a : Fin n → A) :
-    (dB.mapMatrix.mapMatrix : Matrix (Fin (n + 1)) (Fin (n + 1)) (Matrix Y Y B) →ₗ[R] _)
-      (P.blockMatrix a) + P.blockMatrix a * P.blockMatrix a ∈ P.twistMatrices n := by
-  have hzero {x x' y : Fin (n + 1)} (h : x' < x ∨ x' = x ∧ y ≠ x) :
-      P.blockMatrix a x y * P.blockMatrix a y x' = 0 := by
-    by_cases hxy : y < x
-    · rw [P.blockMatrix_apply_of_lt a hxy, Matrix.zero_mul]
-    · rw [P.blockMatrix_apply_of_lt a (x := y) (x' := x') (by grind), Matrix.mul_zero]
-  refine ⟨fun x x' h => ?_, fun x => Or.inl ?_⟩
-  · rw [Matrix.add_apply, (P.map_blockMatrix_mem_twistMatrices a).1 x x' h, zero_add,
-      Matrix.mul_apply]
-    exact sum_eq_zero fun y _ => hzero (Or.inl h)
-  · rw [Matrix.add_apply, LinearMap.mapMatrix_apply, Matrix.map_apply, Matrix.mul_apply,
-      Fintype.sum_eq_single x fun y hy => hzero (Or.inr ⟨rfl, hy⟩), P.blockMatrix_self,
-      LinearMap.mapMatrix_apply, P.toTypeD.map_coeff_add_coeff_mul_coeff]
-
 variable [DecidableEq Y]
 
 /-- **Long path sums meet a run of empty blocks.** If the iterate `δ^K` of the type `D` structure
@@ -392,7 +374,7 @@ private theorem ungradedMatrixAct_eq_zero_of_mem_twistMatrices {M M' : Type*}
   suffices h : ungradedMatrixAct Y k f (fun l => F l (x l.castSucc) (x l.succ)) = 0 by
     rw [h, LinearMap.zero_apply, ite_self]
   by_cases hx : Monotone x
-  · obtain ⟨s, hs, hconst⟩ := hx.exists_forall_apply_add_eq hk
+  · obtain ⟨s, hs, hconst⟩ := hx.exists_forall_apply_add_eq (by rwa [Fintype.card_fin])
     refine ungradedMatrixAct_eq_zero_of_window hs (fun g => ?_) f
     have hdiag (l : Fin K) : F ⟨s + l, by omega⟩ (x (Fin.castSucc ⟨s + l, by omega⟩))
         (x (Fin.succ ⟨s + l, by omega⟩)) = F ⟨s + l, by omega⟩ (x ⟨s, by omega⟩)
@@ -906,6 +888,23 @@ private theorem mulMatrix_apply {m : ℕ} (a : Fin (m + 1) → A) (x x' : Fin (m
   · rw [mulMatrix, dite_eq_left h, P.ungradedStasheffMul_block a h]
   · rw [mulMatrix, dite_eq_right h]
     exact (Finset.sum_eq_zero fun i _ => dite_eq_right (by omega)).symm
+
+omit [DecidableEq Y] in
+/-- The curvature of the block matrix lies in `twistMatrices`: its entries on and below the
+diagonal vanish, by the structure relations of `P` (`curvature_blockMatrix`). -/
+private theorem curvature_mem_twistMatrices [CharP R 2] {n : ℕ} (a : Fin n → A) :
+    (dB.mapMatrix.mapMatrix : Matrix (Fin (n + 1)) (Fin (n + 1)) (Matrix Y Y B) →ₗ[R] _)
+      (P.blockMatrix a) + P.blockMatrix a * P.blockMatrix a ∈ P.twistMatrices n := by
+  rw [P.curvature_blockMatrix a]
+  have h {x x' : Fin (n + 1)} (h : (x' : ℕ) ≤ x) : (P.diffMatrix a + P.mulMatrix a) x x' = 0 := by
+    rw [Matrix.add_apply, P.diffMatrix_apply,
+      Finset.sum_eq_zero fun i _ => ite_eq_right (by omega), zero_add]
+    cases n with
+    | zero => rw [P.mulMatrix_eq_zero, Matrix.zero_apply]
+    | succ m =>
+      exact (P.mulMatrix_apply a x x').trans
+        (Finset.sum_eq_zero fun i _ => dite_eq_right (by omega))
+  exact ⟨fun x x' hx => h hx.le, fun x => Or.inl (h le_rfl)⟩
 
 /-- The values of the embedding of `0, …, m` into `0, …, m + 1` skipping `i + 1`. -/
 private theorem val_succAbove_of_val_eq {m : ℕ} (i : Fin m) {p : Fin (m + 2)}
