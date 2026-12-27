@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.InnerProductSpace.Basic
 public import TauCeti.Topology.CellularSet.Basic
 import Mathlib.Geometry.Manifold.Instances.Sphere
 import TauCeti.AlgebraicTopology.Singular.JordanBrouwer
@@ -172,7 +171,8 @@ end OneInverseSet
 
 section TwoInverseSets
 
-variable [InnerProductSpace ℝ F] {g : sphere (0 : F) 1 → sphere (0 : F) 1} {p q : sphere (0 : F) 1}
+/-! The lemmas of this section are private and each takes the inner product on `F` itself: a
+`variable` line would need the inner product space import to be public. -/
 
 /-- **Trading one inverse set for a point.** Let `g` be a continuous surjection of the unit sphere
 onto itself, injective off the fibres `A = g⁻¹(p)` and `B = g⁻¹(q)` over two points `p ≠ q`. Let
@@ -180,7 +180,8 @@ onto itself, injective off the fibres `A = g⁻¹(p)` and `B = g⁻¹(q)` over t
 map `φ` of the sphere, continuous on `Q`, whose fibre over some point `w'` within `Q` is exactly `B`
 and which is injective on `Q \ B`. It is `g⁻¹ ∘ k ∘ g` for a map `k`, continuous and injective off
 `g w`, which is the identity near `p` and pushes `g(Q)` off `q`; near `A` it is the identity. -/
-private theorem exists_continuousOn_injOn_preimage_singleton [FiniteDimensional ℝ F]
+private theorem exists_continuousOn_injOn_preimage_singleton [InnerProductSpace ℝ F]
+    [FiniteDimensional ℝ F] {g : sphere (0 : F) 1 → sphere (0 : F) 1} {p q : sphere (0 : F) 1}
     (hg : Continuous g) (hgs : Surjective g) (hpq : p ≠ q) (hinj : InjOn g (g ⁻¹' {p, q})ᶜ)
     {Q : Set (sphere (0 : F) 1)} (hQ : IsCompact Q) (hBQ : g ⁻¹' {q} ⊆ Q)
     {w : sphere (0 : F) 1} (hw : g w ∉ ({p, q} : Set (sphere (0 : F) 1))) (hwQ : w ∉ Q) :
@@ -230,7 +231,8 @@ private theorem exists_continuousOn_injOn_preimage_singleton [FiniteDimensional 
 omit [FiniteDimensional ℝ E] in
 /-- The fibre over `q` is cellular when `n ≥ 1`, `p ≠ q` and the ambient space has an inner
 product. -/
-private theorem isCellularSet_preimage_singleton_of_injOn_of_ne (hn : 1 ≤ finrank ℝ E)
+private theorem isCellularSet_preimage_singleton_of_injOn_of_ne [InnerProductSpace ℝ F]
+    {g : sphere (0 : F) 1 → sphere (0 : F) 1} {p q : sphere (0 : F) 1} (hn : 1 ≤ finrank ℝ E)
     (hEF : finrank ℝ F = finrank ℝ E + 1) (hg : Continuous g) (hgs : Surjective g) (hpq : p ≠ q)
     (hinj : InjOn g (g ⁻¹' {p, q})ᶜ) : IsCellularSet E (g ⁻¹' {q}) := by
   have : FiniteDimensional ℝ E := .of_finrank_pos hn
