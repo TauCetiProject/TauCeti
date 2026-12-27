@@ -9,8 +9,6 @@ public import TauCeti.Probability.Percolation.TimeConstant
 import Mathlib.MeasureTheory.Integral.Lebesgue.DominatedConvergence
 import Mathlib.MeasureTheory.Integral.Lebesgue.Markov
 import Mathlib.MeasureTheory.OuterMeasure.BorelCantelli
-import Mathlib.Probability.Independence.Integration
-import Mathlib.Probability.Independence.InfinitePi
 import Mathlib.Analysis.SpecialFunctions.Exp
 import Mathlib.Analysis.SpecificLimits.Basic
 import Mathlib.Algebra.Order.BigOperators.Group.List
@@ -151,54 +149,10 @@ end Walk
 
 variable (ν : Measure ℝ≥0)
 
-/-- Chernoff's bound from below for a sum of distinct weights:
-`P(∑_{e ∈ s} τ e < a) ≤ exp(λ a) (E exp(-λ τ)) ^ #s` for `λ ≥ 0`. -/
-private theorem measure_sum_lt_le [IsProbabilityMeasure ν] {lam : ℝ} (hlam : 0 ≤ lam)
-    (s : Finset (Fin d × (Fin d → ℤ))) (a : ℝ≥0) :
-    Measure.infinitePi (fun _ ↦ ν) {τ | ∑ e ∈ s, τ e < a} ≤
-      ENNReal.ofReal (Real.exp (lam * a)) *
-        (∫⁻ t, ENNReal.ofReal (Real.exp (-(lam * t))) ∂ν) ^ s.card := by
-  set μ := Measure.infinitePi fun _ : Fin d × (Fin d → ℤ) ↦ ν
-  set g : ℝ≥0 → ℝ≥0∞ := fun t ↦ ENNReal.ofReal (Real.exp (-(lam * t)))
-  have hg : Measurable g := by fun_prop
-  set F : (Fin d × (Fin d → ℤ) → ℝ≥0) → ℝ≥0∞ := fun τ ↦ ∏ e ∈ s, g (τ e)
-  have hF (τ) : F τ = ENNReal.ofReal (Real.exp (-(lam * ∑ e ∈ s, τ e))) := by
-    simp only [F, g]
-    rw [← ENNReal.ofReal_prod_of_nonneg fun _ _ ↦ (Real.exp_pos _).le, ← Real.exp_sum]
-    push_cast
-    rw [Finset.mul_sum, Finset.sum_neg_distrib]
-  -- The weights are independent with law `ν`, so `E F = (E exp(-λ τ)) ^ #s`.
-  have hint : ∫⁻ τ, F τ ∂μ = (∫⁻ t, g t ∂ν) ^ s.card := by
-    have hind : iIndepFun (fun e (τ : Fin d × (Fin d → ℤ) → ℝ≥0) ↦ g (τ e)) μ :=
-      iIndepFun_infinitePi (P := fun _ ↦ ν) (X := fun _ ↦ g) fun _ ↦ hg
-    rw [lintegral_prod_eq_prod_lintegral_of_indepFun s _ hind
-      fun e ↦ hg.comp (measurable_pi_apply e)]
-    rw [Finset.prod_congr rfl fun e _ ↦
-      (measurePreserving_eval_infinitePi (fun _ ↦ ν) e).lintegral_comp hg, Finset.prod_const]
-  have hFm : Measurable F := Finset.measurable_prod _ fun e _ ↦ hg.comp (measurable_pi_apply e)
-  have hsub : {τ | ∑ e ∈ s, τ e < a} ⊆ {τ | ENNReal.ofReal (Real.exp (-(lam * a))) ≤ F τ} := by
-    intro τ hτ
-    rw [Set.mem_ofPred_eq, hF]
-    refine ENNReal.ofReal_le_ofReal (Real.exp_le_exp.2 (neg_le_neg ?_))
-    exact mul_le_mul_of_nonneg_left (by exact_mod_cast le_of_lt hτ) hlam
-  have hε : ENNReal.ofReal (Real.exp (lam * a)) * ENNReal.ofReal (Real.exp (-(lam * a))) = 1 := by
-    rw [← ENNReal.ofReal_mul (Real.exp_pos _).le, ← Real.exp_add, add_neg_cancel, Real.exp_zero,
-      ENNReal.ofReal_one]
-  -- Markov's inequality for `F`.
-  have hmarkov := mul_meas_ge_le_lintegral₀ (μ := μ) hFm.aemeasurable
-    (ENNReal.ofReal (Real.exp (-(lam * a))))
-  rw [hint] at hmarkov
-  calc μ {τ | ∑ e ∈ s, τ e < a} ≤ μ {τ | ENNReal.ofReal (Real.exp (-(lam * a))) ≤ F τ} :=
-        measure_mono hsub
-    _ = ENNReal.ofReal (Real.exp (lam * a)) * (ENNReal.ofReal (Real.exp (-(lam * a))) *
-          μ {τ | ENNReal.ofReal (Real.exp (-(lam * a))) ≤ F τ}) := by
-        rw [← mul_assoc, hε, one_mul]
-    _ ≤ _ := by gcongr
-
 /-- Chernoff's bound for the weight of a self-avoiding walk of length `m`: its edges carry
 distinct coordinates, so its weight is below `c m` with probability at most
 `exp(λ c) ^ m φ(λ) ^ m`. -/
-private theorem measure_sum_edges_lt_le [NeZero d] [IsProbabilityMeasure ν] {lam : ℝ}
+private theorem measure_sum_edges_lt_le [NeZero d] {lam : ℝ}
     (hlam : 0 ≤ lam) (c : ℝ≥0) {x y : Fin d → ℤ} {q : (latticeGraph d).Walk x y}
     (hq : q.IsPath) :
     Measure.infinitePi (fun _ ↦ ν)
@@ -216,14 +170,14 @@ private theorem measure_sum_edges_lt_le [NeZero d] [IsProbabilityMeasure ν] {la
     rw [Set.mem_ofPred_eq, Set.mem_ofPred_eq, List.sum_toFinset _ hnd, List.map_map,
       Function.comp_def]
   rw [hset]
-  refine (measure_sum_lt_le ν hlam _ _).trans_eq ?_
+  refine (infinitePi_setOf_sum_lt_le_exp_mul_lintegral_pow ν hlam _ _).trans_eq ?_
   rw [hcard, ← ENNReal.ofReal_pow (Real.exp_pos _).le, ← Real.exp_natCast_mul]
   push_cast
   ring_nf
 
 /-- The self-avoiding walks of length `m ≥ 1` from `0` whose weight is below `c m` contribute
 at most `2d r ^ m`, when `r` bounds `(2d - 1) exp(λ c) φ(λ)`. -/
-private theorem measure_iUnion_isPath_sum_edges_lt_le [NeZero d] [IsProbabilityMeasure ν]
+private theorem measure_iUnion_isPath_sum_edges_lt_le [NeZero d]
     {lam : ℝ} (hlam : 0 ≤ lam) (c : ℝ≥0) {r : ℝ≥0∞}
     (hr : ((2 * d - 1 : ℕ) : ℝ≥0∞) * ENNReal.ofReal (Real.exp (lam * c)) *
       ∫⁻ t, ENNReal.ofReal (Real.exp (-(lam * t))) ∂ν ≤ r) {m : ℕ} (hm : m ≠ 0) :
@@ -269,10 +223,6 @@ theorem measure_passageTime_lt_le {lam : ℝ} (hlam : 0 ≤ lam) (c : ℝ≥0) {
     simp [hN]
   obtain ⟨i, -, -⟩ := Finset.exists_ne_zero_of_sum_ne_zero hN.ne'
   have : NeZero d := NeZero.of_pos (Fin.pos i)
-  by_cases hν : IsProbabilityMeasure ν
-  swap
-  · rw [TauCeti.MeasureTheory.Measure.infinitePi_of_not_isProbabilityMeasure fun h ↦ hν (h (i, 0))]
-    exact zero_le
   -- A path from `0` to `y` faster than `c N` gives a fast self-avoiding walk of length `≥ N`.
   have hsub : {τ | passageTime τ 0 y < c * N} ⊆
       ⋃ k : ℕ, ⋃ q ∈ {q : Σ z, (latticeGraph d).Walk 0 z | q.2.IsPath ∧ q.2.length = N + k},
@@ -423,17 +373,14 @@ theorem timeConstantAt_pos [IsProbabilityMeasure ν] (h0 : ((2 * d - 1 : ℕ) : 
   refine lt_of_lt_of_le (b := (c : ℝ≥0∞) * 2⁻¹) (by simpa using hc)
     ((le_timeConstantAt_iff ν).2 fun n hn ↦ ?_)
   set N' := max N 1
-  have hN' : (N' : ℝ≥0∞) ≠ 0 := by simp [N']
-  rw [ENNReal.le_div_iff_mul_le (.inl (by exact_mod_cast hn.ne')) (.inl (ENNReal.natCast_ne_top _)),
-    ← ENNReal.mul_le_mul_iff_right hN' (ENNReal.natCast_ne_top _)]
-  calc (N' : ℝ≥0∞) * ((c : ℝ≥0∞) * 2⁻¹ * n) = ((c * (N' * n : ℕ) : ℝ≥0) : ℝ≥0∞) * 2⁻¹ := by
+  refine le_trans ?_ (div_meanPassageTime_mul_le ν x N' n)
+  rw [ENNReal.le_div_iff_mul_le (.inl (by simpa [N'] using hn.ne'))
+    (.inl (ENNReal.natCast_ne_top _))]
+  calc (c : ℝ≥0∞) * 2⁻¹ * ↑(N' * n) = ((c * (N' * n : ℕ) : ℝ≥0) : ℝ≥0∞) * 2⁻¹ := by
         push_cast
         ring
     _ ≤ meanPassageTime ν ((N' * n) • x) := coe_mul_inv_two_le_meanPassageTime ν
         (hN _ (le_mul_of_le_of_one_le (le_max_left _ _) hn))
-    _ ≤ N' * meanPassageTime ν (n • x) := by
-        rw [mul_smul]
-        exact meanPassageTime_nsmul_le ν _ _
 
 /-- **Positivity of the time constant.** If `(2d - 1) ν{0} < 1`, the time constant is positive, and
 there is `c > 0` such that almost surely `T(0, n e₀) ≥ c n` for all large `n`. No moment

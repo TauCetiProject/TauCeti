@@ -379,7 +379,9 @@ theorem meanPassageTime_nsmul_le [Countable ι] (k : ℕ) (x : ι → ℤ) :
     · have h := mt (exists_pathEnd_zero_nsmul_iff (Nat.succ_ne_zero k)).1 hx
       exact (meanPassageTime_eq_zero_of_not_exists_pathEnd ν h).trans_le zero_le
 
-private theorem div_meanPassageTime_mul_le [Countable ι] (x : ι → ℤ) (k : ℕ)
+/-- For countable `ι`, passing from `n` to the multiple `k n` does not increase the normalized
+mean passage time: `E T(0, k n x) / (k n) ≤ E T(0, n x) / n`. -/
+theorem div_meanPassageTime_mul_le [Countable ι] (x : ι → ℤ) (k : ℕ)
     (n : ℕ) :
     meanPassageTime ν ((k * n) • x) / ↑(k * n) ≤ meanPassageTime ν (n • x) / n := by
   rcases k.eq_zero_or_pos with rfl | hk
