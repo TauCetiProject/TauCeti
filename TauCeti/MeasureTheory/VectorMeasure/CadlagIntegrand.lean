@@ -57,10 +57,9 @@ The grids become fine in the sense that every `[c, d)` with `a ≤ c < d ≤ b` 
 grid point. On the real line, this holds as soon as the mesh tends to `0`.
 
 By `TauCeti.eventually_exists_mem_of_forall_mem_Ico`, the grids then become fine in `[a, b]` in the
-sense of `TauCeti.Topology.Order.GridCell`. The convergence of the step functions at a fixed time is
-an application of `TauCeti.tendsto_map_coe_Iio_atTop_of_mem_Ioc` from that file. The condition on
-the grids and the description of left values by limits along `atTop` on `Iio s` are also used in
-TauCeti PR #66272, on limits of sums along grids of a càdlàg path.
+sense of `TauCeti.Topology.Order.GridCell`, which is stated with right neighbourhoods. The file
+`TauCeti.Topology.Order.Cadlag.PartitionSum`, on sums of a second-order remainder along the grids of
+a càdlàg path, uses that form of the condition and the same description of left values.
 
 ## Main results
 
