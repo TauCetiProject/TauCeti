@@ -8,6 +8,7 @@ module
 public import TauCeti.AlgebraicGeometry.LineBundle.RelativelyAmple
 public import TauCeti.AlgebraicGeometry.LineBundle.GlobalGeneration.Ample
 public import TauCeti.AlgebraicGeometry.LineBundle.Semiample.Relative
+import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.HomExt
 
 /-!
 # Generation by high relatively ample twists
@@ -22,6 +23,11 @@ quasi-compact base every sufficiently high relatively ample twist of any line bu
 globally generated. Taking the trivial bundle shows that relatively ample bundles are relatively
 semiample. Quasi-compactness of the base is used only to obtain a uniform exponent, rather than
 separate bounds on its affine opens.
+
+High twists also detect zero morphisms: if `φ : F ⟶ G` is a morphism with `F` quasi-coherent and the
+direct images of its high twists vanish, then `φ = 0`. Here `F` need not be of finite type, since
+only one section of `F` has to be extended at a time. Applied to the cokernel of a morphism, this
+proves epimorphisms onto quasi-coherent modules that are not of finite type.
 
 The proofs use the absolute Serre generation theorem
 `InvertibleSheaf.eventually_exists_generatingSections_tensor_tensorPow_of_isAmple` and the locality
@@ -70,6 +76,58 @@ theorem eventually_exists_generatingSections_pullback_tensor_tensorPow_of_isRela
     (Functor.Monoidal.μIso (Scheme.Modules.pullback j) _ _).symm ≪≫
       whiskerLeftIso _ ((Scheme.Modules.pullback j).mapTensorPowIso L.obj n)
   exact ⟨_, _root_.SheafOfModules.GeneratingSections.isFiniteType_equivOfIso e.symm σ⟩
+
+/-- Let `t` be a section of an invertible module `K` over a quasi-compact quasi-separated open `W`,
+and let `φ : F ⟶ G` be a morphism with `F` quasi-coherent. If `φ ⊗ Kⁿ` vanishes on the sections over
+`W` for arbitrarily large `n`, then `φ` vanishes on the sections over the nonvanishing locus of
+`t`. -/
+private theorem app_nonvanishingLocus_eq_zero {K F G : X.Modules}
+    [SheafOfModules.isInvertible X K] [F.IsQuasicoherent] (φ : F ⟶ G) {W : X.Opens}
+    (hW : IsCompact (W : Set X)) (hW' : IsQuasiSeparated (W : Set X)) (t : Γ(K, W))
+    (h : ∃ᶠ n : ℕ in Filter.atTop, (φ ▷ TauCeti.tensorPow K n).app W = 0) :
+    φ.app (K.nonvanishingLocus t) = 0 := by
+  ext s
+  obtain ⟨n, hn, s', hs'⟩ := (h.and_eventually
+    (eventually_exists_map_eq_tmulRight_tensorPowSection F hW hW' t s)).exists
+  refine (bijective_tmulRight_tensorPowSection_of_le_nonvanishingLocus G
+    (K.presheaf.map (homOfLE (K.nonvanishingLocus_le t)).op t)
+    (by rw [nonvanishingLocus_map]; exact le_inf le_rfl le_rfl) n).injective ?_
+  rw [← whiskerRight_app_tmulRight, ← hs', Hom.naturality_apply, hn]
+  simp
+
+/-- **Direct images of high relatively ample twists detect zero morphisms.** Let `L` be relatively
+ample for `f : X ⟶ S` and `φ : F ⟶ G` a morphism of modules with `F` quasi-coherent, not necessarily
+of finite type. If `f_*(φ ⊗ Lⁿ) = 0` for all large `n`, then `φ = 0`. No condition is imposed on
+`G`, and the base need not be quasi-compact. -/
+theorem eq_zero_of_eventually_pushforward_map_whiskerRight_tensorPow_eq_zero
+    (L : InvertibleSheaf X) (hL : (LineBundleClass.mk L).IsRelativelyAmple f)
+    {F G : X.Modules} [F.IsQuasicoherent] (φ : F ⟶ G)
+    (h : ∀ᶠ n : ℕ in Filter.atTop, (pushforward f).map (φ ▷ TauCeti.tensorPow L.obj n) = 0) :
+    φ = 0 := by
+  have := hL.quasiCompact
+  have := hL.quasiSeparated
+  choose D hD I _ U hU hUV ht using fun V : S.affineOpens ↦
+    L.exists_nonvanishingLocus_eq_of_dvd_of_isAmple_pullback_ι (f ⁻¹ᵁ V)
+      (hL.isAmple_pullback V V.property)
+  refine hom_ext_of_iSup_eq_top_of_isAffineOpen (U := fun p : Σ V, I V ↦ U p.1 p.2) ?_
+    (fun p ↦ hU p.1 p.2) fun ⟨V, i⟩ ↦ ?_
+  · rw [iSup_sigma]
+    simp_rw [hUV]
+    rw [← Scheme.Hom.preimage_iSup, iSup_affineOpens_eq_top, Scheme.Hom.preimage_top]
+  obtain ⟨t, hts⟩ := ht V (D V) dvd_rfl (hD V) i
+  rw [← hts]
+  refine app_nonvanishingLocus_eq_zero φ (f.isCompact_preimage V.property.isCompact)
+    (f.isQuasiSeparated_preimage V.property.isQuasiSeparated) t ?_
+  have hmul : Filter.Tendsto (D V * ·) Filter.atTop Filter.atTop :=
+    Filter.tendsto_id.const_mul_atTop' (hD V)
+  refine ((hmul.eventually h).mono fun n hn ↦ ?_).frequently
+  have e : φ ▷ TauCeti.tensorPow (TauCeti.tensorPow L.obj (D V)) n =
+      F ◁ (TauCeti.tensorPowMulIso L.obj (D V) n).hom ≫ φ ▷ TauCeti.tensorPow L.obj (D V * n) ≫
+        G ◁ (TauCeti.tensorPowMulIso L.obj (D V) n).inv := by
+    rw [whisker_exchange_assoc, whiskerLeft_hom_inv, Category.comp_id]
+  have hz : (pushforward f).map (φ ▷ TauCeti.tensorPow (TauCeti.tensorPow L.obj (D V)) n) = 0 := by
+    rw [e, Functor.map_comp, Functor.map_comp, hn, Limits.zero_comp, Limits.comp_zero]
+  exact congr(($hz).app V)
 
 end TauCeti.AlgebraicGeometry.InvertibleSheaf
 
