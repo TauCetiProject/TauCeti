@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Geometry.Manifold.Diffeomorph
 public import Mathlib.Geometry.Manifold.Instances.Icc
 public import Mathlib.Geometry.Manifold.Algebra.Monoid
 public import Mathlib.Topology.UnitInterval
@@ -19,7 +20,8 @@ import TauCeti.Geometry.Manifold.VectorBundle.Tangent.Basic
 # Smooth time maps into the unit interval
 
 The reflection `t ↦ 1 - t` and the multiplication `(s, t) ↦ s t` are smooth for the
-manifold-with-boundary structure of the unit interval. The smooth transition function also gives
+manifold-with-boundary structure of the unit interval, and the reflection is a diffeomorphism
+(`unitInterval.symmDiffeomorph`). The smooth transition function also gives
 smooth interval-valued maps: `unitInterval.smoothTransition`, the smooth transition function
 itself as a map into the unit interval, is smooth (`ContMDiff.smoothTransition`), and so is the
 collared transition
@@ -70,6 +72,18 @@ theorem contMDiff_symm {n : ℕ∞ω} : ContMDiff (𝓡∂ 1) (𝓡∂ 1) n symm
   refine ⟨continuous_symm, ?_⟩
   simpa only [Function.comp_def, coe_symm_eq] using
     (contMDiff_const.sub (contMDiff_subtypeVal_Icc (x := 0) (y := 1) (n := n)))
+
+/-- The reflection `t ↦ 1 - t` as a `C^n` diffeomorphism of the unit interval. -/
+def symmDiffeomorph (n : ℕ∞ω) : I ≃ₘ^n⟮𝓡∂ 1, 𝓡∂ 1⟯ I where
+  toEquiv := symmHomeomorph.toEquiv
+  contMDiff_toFun := contMDiff_symm
+  contMDiff_invFun := contMDiff_symm
+
+@[simp]
+theorem coe_symmDiffeomorph (n : ℕ∞ω) : ⇑(symmDiffeomorph n) = symm := (rfl)
+
+@[simp]
+theorem symm_symmDiffeomorph (n : ℕ∞ω) : (symmDiffeomorph n).symm = symmDiffeomorph n := (rfl)
 
 /-- Multiplication `(s, t) ↦ s t` of the unit interval is analytic, including at the boundary, so
 it is `C^n` for every `n` (`contMDiff_mul`). -/

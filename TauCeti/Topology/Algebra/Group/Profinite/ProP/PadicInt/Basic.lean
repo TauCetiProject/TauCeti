@@ -15,6 +15,7 @@ public import TauCeti.Topology.Algebra.Group.Profinite.ProP.Product
 public import TauCeti.Topology.Algebra.Group.Profinite.Rank
 public import TauCeti.NumberTheory.Padics.RingHoms
 public import Mathlib.Topology.MetricSpace.Ultra.TotallySeparated
+import TauCeti.GroupTheory.SpecificGroups.Cyclic.Basic
 import TauCeti.NumberTheory.Padics.Module
 import Mathlib.Topology.Separation.Connected
 
@@ -257,19 +258,10 @@ theorem topologicallyGenerates_ofAdd_one_padicInt (p : ℕ) [Fact p.Prime] :
     (Subgroup.closure ({Multiplicative.ofAdd (1 : ℤ_[p])} : Set _)).topologicalClosure = ⊤ := by
   let f : Multiplicative ℤ →* Multiplicative ℤ_[p] :=
     (Int.castAddHom ℤ_[p]).toMultiplicative
-  have hclosure :
-      Subgroup.closure ({Multiplicative.ofAdd (1 : ℤ)} : Set (Multiplicative ℤ)) = ⊤ := by
-    apply top_unique
-    intro x _
-    rw [Subgroup.mem_closure_singleton]
-    refine ⟨x.toAdd, ?_⟩
-    cases x
-    rw [← ofAdd_zsmul]
-    simp
   have hgen :
       (Subgroup.closure
         ({Multiplicative.ofAdd (1 : ℤ)} : Set (Multiplicative ℤ))).topologicalClosure = ⊤ := by
-    rw [hclosure]
+    rw [Int.closure_ofAdd_one]
     exact top_unique (Subgroup.le_topologicalClosure ⊤)
   have hf : Continuous f := continuous_of_discreteTopology
   have hdense : DenseRange f := PadicInt.denseRange_intCast

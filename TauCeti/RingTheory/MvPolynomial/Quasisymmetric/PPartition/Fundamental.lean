@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RingTheory.MvPolynomial.Quasisymmetric.Fundamental
 public import TauCeti.RingTheory.MvPolynomial.Quasisymmetric.PPartition
+public import TauCeti.Combinatorics.Enumerative.PPartition.Chain
 
 /-!
 # P-partition enumerators in the fundamental quasisymmetric polynomials
@@ -28,9 +29,18 @@ the `m` positions of `u` with the `n` positions of `v`, keeping the order within
 `Sum.elim u v ∘ w` is the shuffled word. The product of the `F` of the descent compositions of `u`
 and `v` is the sum of the `F` of the descent compositions of the shuffles.
 
+For a permutation `w` of `Fin n`, the words `i : Fin n → σ` with standardization `w` are, read along
+`w⁻¹`, the P-partitions of the chain labelled by `w⁻¹` (`Tuple.standardize_eq_iff_isPPartition`).
+So the sum of the monomials of these words is the `F_α` of the descent composition of `w⁻¹`
+(`TauCeti.sum_prod_X_filter_standardize_eq`). Evaluated at a probability vector, it is Stanley's
+law of a biased riffle shuffle: the probability that a random word with independent letters
+standardizes to `w`.
+
 ## Main results
 
 * `TauCeti.pPartitionEnumerator_fin`: the P-partition enumerator of a labelled chain.
+* `TauCeti.sum_prod_X_filter_standardize_eq`: the words with a given standardization sum to a
+  fundamental quasisymmetric polynomial.
 * `TauCeti.pPartitionEnumerator_eq_sum_fundamentalQuasisymmetric`: the expansion of `K_(P,γ)` in
   fundamental quasisymmetric polynomials.
 * `TauCeti.fundamentalQuasisymmetric_mul`: the product of two fundamental
@@ -42,6 +52,8 @@ and `v` is the sum of the `F` of the descent compositions of the shuffles.
   Contemporary Mathematics 34 (1984).
 * R. P. Stanley, *Enumerative Combinatorics*, Volume 2, §7.19.
 * D. Grinberg and V. Reiner, *Hopf algebras in combinatorics*, §5.2.
+* R. P. Stanley, *Generalized riffle shuffles and quasisymmetric functions*,
+  arXiv:math/9912025v4; Annals of Combinatorics 5 (2001), 479–491, Theorem 2.1.
 -/
 
 public section
@@ -62,6 +74,23 @@ theorem pPartitionEnumerator_fin {n : ℕ} (u : Fin n → L) :
   rw [pPartitionEnumerator_def, fundamentalQuasisymmetric_ofDescentSet]
   refine Finset.sum_congr (Finset.ext fun f => ?_) fun _ _ => rfl
   simp only [Finset.mem_filter, Finset.mem_univ, true_and, isPPartition_fin_iff_monotone_descentSet]
+
+/-- **Standardization classes sum to fundamental quasisymmetric polynomials**: for a permutation
+`w` of `Fin n`, the sum of the monomials `x_(i 0) ⋯ x_(i (n-1))` over the words `i : Fin n → σ`
+with standardization `w` is the fundamental quasisymmetric polynomial `F_α` of the descent
+composition `α` of `w⁻¹`, the sum of the monomials of the weakly increasing words that increase
+strictly after every descent of `w⁻¹`. Evaluated at a probability vector, the left side is the
+probability that a random word with independent letters standardizes to `w`. -/
+theorem sum_prod_X_filter_standardize_eq (w : Equiv.Perm (Fin n)) :
+    ∑ i : Fin n → σ with Tuple.standardize i = w, ∏ j, X (i j) =
+      fundamentalQuasisymmetric σ R (Composition.ofDescentSet n (descentSet ⇑w⁻¹)) := by
+  rw [← pPartitionEnumerator_fin, pPartitionEnumerator_def]
+  -- Reading a word along `w⁻¹` turns the standardization class of `w` into the P-partitions of
+  -- the chain labelled by `w⁻¹`, and permutes the factors of the monomial.
+  refine Finset.sum_equiv (Equiv.arrowCongr w (Equiv.refl σ)) (fun i => ?_) fun i _ => ?_
+  · simp only [Finset.mem_filter, Finset.mem_univ, true_and]
+    exact Tuple.standardize_eq_iff_isPPartition_arrowCongr
+  · exact (Equiv.prod_comp w.symm fun j => X (i j)).symm
 
 /-- **P-partition enumerators expand in fundamental quasisymmetric polynomials**: for a poset `P`
 with `n` elements and an injective labelling `γ`, `K_(P,γ)` is the sum, over the linear extensions

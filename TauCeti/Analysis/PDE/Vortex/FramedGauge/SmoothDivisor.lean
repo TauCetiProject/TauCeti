@@ -530,10 +530,10 @@ theorem exists_contDiffAt_eventually_coeffEquiv_sobolevVortexDivisor_eq (hk : 3 
         Sym.coeffEquiv ℂ m
           (sobolevVortexDivisor ⟨_, toFramedFieldSpace_mem_sobolevVortices hk he⟩) = F e := by
   -- `Q` is continuous at `e₀`, being smooth in the real chart of `A_m^k`.
-  have hQcont : ContinuousAt Q e₀ := by
-    have h := (continuous_ofRealSubRef (f := f) (m := m) (by exact_mod_cast (by omega : 1 < k))
-      (h := Nat.cast_nonneg k)).continuousAt.comp hQ.continuousAt
-    simpa only [Function.comp_def, ofRealSubRef_realSubRef] using h
+  have hQcont : ContinuousAt Q e₀ :=
+    ((realSubRefHomeomorph (Nat.one_lt_cast.2 (by omega : 1 < k))
+      (h := Nat.cast_nonneg k)).comp_continuousAt_iff Q e₀).1 <| by
+        simpa only [Function.comp_def, coe_realSubRefHomeomorph] using hQ.continuousAt
   obtain ⟨Φ, hΦ, hΦev⟩ := exists_contDiffAt_coeffEquiv_sobolevVortexDivisor hk (Q e₀)
   exact ⟨fun e ↦ Φ ((Q e).realSubRef (Nat.cast_nonneg k)), hΦ.comp e₀ hQ,
     hQcont.eventually hΦev⟩

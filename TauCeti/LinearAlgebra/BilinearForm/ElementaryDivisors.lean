@@ -14,7 +14,7 @@ import Mathlib.RingTheory.Noetherian.Defs
 import Mathlib.Tactic.LinearCombination
 import TauCeti.LinearAlgebra.BilinearForm.Orthogonal
 import TauCeti.Data.Fin.Sum
-import TauCeti.LinearAlgebra.BilinearMap.GramCongruence
+import TauCeti.LinearAlgebra.BilinearMap.Gram.Congruence
 import TauCeti.LinearAlgebra.Matrix.Determinant.FromBlocks
 import TauCeti.LinearAlgebra.Matrix.SmithNormalForm.Int
 import TauCeti.LinearAlgebra.SymplecticGroup

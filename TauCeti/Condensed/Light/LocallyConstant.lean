@@ -12,6 +12,7 @@ public import Mathlib.Condensed.Discrete.Module
 
 The section comparison identifies the section module of the locally constant realization
 with locally constant functions. Restriction is precomposition and coefficient maps act pointwise.
+In particular the locally constant realization is an additive functor.
 -/
 
 public section
@@ -51,3 +52,11 @@ lemma lightLocallyConstantSectionsEquiv_map_app_apply {N : ModuleCat.{u} R} (f :
     (fun _ _ f ↦ (LightProfinite.effectiveEpi_iff_surjective f).mp) f (op S) s x
 
 end ModuleCat
+
+/-- The locally constant realization of modules is additive, being isomorphic to the constant
+sheaf functor. -/
+instance LightCondMod.LocallyConstant.additive_functor (R : Type u) [Ring R] :
+    (LightCondMod.LocallyConstant.functor R).Additive :=
+  have : (LightCondensed.discrete (ModuleCat.{u} R)).Additive :=
+    inferInstanceAs (constantSheaf (coherentTopology LightProfinite.{u}) (ModuleCat.{u} R)).Additive
+  Functor.additive_of_iso (LightCondMod.LocallyConstant.functorIsoDiscrete R).symm

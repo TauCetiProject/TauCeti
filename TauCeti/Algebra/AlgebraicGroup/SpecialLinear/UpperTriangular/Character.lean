@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.CharacterValue
-public import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.StandardComodule
+public import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.Standard.Comodule
 public import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.UpperTriangular.Basic
 public import TauCeti.Algebra.Coalgebra.Comodule.Induced.LeftRegular
 import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.Triangular

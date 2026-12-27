@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Topology.Covering.Quotient
 public import TauCeti.Topology.Algebra.ConstMulAction
+import TauCeti.GroupTheory.GroupAction.Hom
 
 /-!
 # The free locus of a properly discontinuous group action
@@ -43,6 +44,19 @@ def freeLocus : SubMulAction G X where
 @[simp]
 theorem mem_freeLocus {x : X} : x ∈ freeLocus G X ↔ MulAction.stabilizer G x = ⊥ :=
   Iff.rfl
+
+/-- An injective equivariant map carries the free locus onto the part of the free locus in its
+range. -/
+theorem image_freeLocus_of_injective {Y : Type*} [MulAction G Y] {f : X → Y}
+    (hf : Function.Injective f) (hfG : ∀ (g : G) (x : X), f (g • x) = g • f x) :
+    f '' freeLocus G X = Set.range f ∩ freeLocus G Y := by
+  ext y
+  refine ⟨?_, ?_⟩
+  · rintro ⟨x, hx, rfl⟩
+    exact ⟨Set.mem_range_self x,
+      (MulAction.stabilizer_eq_of_injective f hf (hfG · x)).trans hx⟩
+  · rintro ⟨⟨x, rfl⟩, hx⟩
+    exact ⟨x, (MulAction.stabilizer_eq_of_injective f hf (hfG · x)).symm.trans hx, rfl⟩
 
 /-- A nonidentity element of a group moves every point in the free locus. -/
 theorem smul_ne_of_ne_one {x : X} (hx : x ∈ freeLocus G X) {g : G} (hg : g ≠ 1) :

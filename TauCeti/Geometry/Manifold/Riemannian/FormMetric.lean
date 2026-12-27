@@ -13,6 +13,7 @@ public import Mathlib.Geometry.Manifold.VectorBundle.Tangent
 import TauCeti.Analysis.InnerProductSpace.Comass
 import TauCeti.Analysis.InnerProductSpace.Covector
 import TauCeti.Analysis.InnerProductSpace.Orthonormal.Wedge
+import TauCeti.Geometry.Manifold.ContMDiff.Sqrt
 
 /-!
 # Regularity of the pointwise metric on differential forms
@@ -36,6 +37,8 @@ those fibres.
 * `TauCeti.IsSmoothForm.contMDiff_alternatingFormInner`,
   `TauCeti.IsSmoothForm.continuous_alternatingFormInner`: the Gram pairing of `C^n` forms is `C^n`,
   and that of continuous forms is continuous for a continuous metric.
+* `TauCeti.IsSmoothForm.contMDiff_sqrt_alternatingFormInner_add`: the regularized norm
+  `√(|α|² + ε)` of a `C^n` form is `C^n`.
 * `TauCeti.continuous_alternatingFormInner_of_continuous`: for a continuous metric, the Gram
   pairing of continuous families of forms over a parameter space is continuous.
 * `TauCeti.formMetric_eq_toContinuousRiemannianMetric`: for a `C^n` metric, `TauCeti.formMetric`
@@ -140,6 +143,18 @@ theorem IsSmoothForm.contMDiff_alternatingFormInner {α β : RoughForm I M ℝ k
   let : ContMDiffVectorBundle n E (TangentSpace I : M → Type _) I :=
     TangentBundle.contMDiffVectorBundle
   exact hα.contMDiff.alternatingFormInner_bundle hβ.contMDiff
+
+/-- The regularized norm `√(|α|² + ε)`, `ε > 0`, of a `C^n` real form on a manifold with a `C^n`
+Riemannian metric is `C^n`, also at the zeros of the form. -/
+theorem IsSmoothForm.contMDiff_sqrt_alternatingFormInner_add {α : RoughForm I M ℝ k}
+    (hα : IsSmoothForm I n α) {ε : ℝ} (hε : 0 < ε) :
+    ContMDiff I 𝓘(ℝ) n
+      (fun x ↦ √(alternatingFormInner (TangentSpace I x) k (α x) (α x) + ε)) := by
+  have h : ContMDiff I 𝓘(ℝ) n
+      (fun x ↦ alternatingFormInner (TangentSpace I x) k (α x) (α x) + ε) := by
+    simpa only [Pi.add_def] using
+      (hα.contMDiff_alternatingFormInner hα).add (contMDiff_const (c := ε))
+  exact h.sqrt fun x ↦ (add_pos_of_nonneg_of_pos (alternatingFormInner_self_nonneg _) hε).ne'
 
 /-- For a `C^n` Riemannian metric, the continuous fibre metric `TauCeti.formMetric` on `k`-forms is
 the underlying continuous metric of the `C^n` Riemannian metric

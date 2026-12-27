@@ -20,6 +20,8 @@ are traces, and its range consists of the column-stacked matrices `U * X * Vᵀ`
 ## Main results
 
 * `Matrix.vecLinearEquiv`: vectorization as a linear equivalence.
+* `Matrix.star_dotProduct_eq_sum_trace`: the sesquilinear dot product of two families of matrices
+  is a sum of traces.
 * `Matrix.kronecker_mulVec_uncurry`: the Kronecker action on matrices read in row-major order.
 * `Matrix.mulVec_mulVec_apply_eq_sum_kronecker_mulVec_vec`: if `X * X' = 1`, then `A (M y)` is
   the matrix with entries `(A ⊗ₖ Xᵀ) (vec Mᵀ)` times `X' y`.
@@ -37,6 +39,8 @@ are traces, and its range consists of the column-stacked matrices `U * X * Vᵀ`
   the affine subspace through `vec M` with direction the range of `toLpLin a b (V ⊗ₖ U)`.
 * `Matrix.eq_of_star_vec_dotProduct_mulVec_vec`: a matrix acting on column-stacked matrices is
   determined by its sesquilinear form on column-stacked matrices.
+* `Matrix.star_vec_one`, `Matrix.star_vec_one_dotProduct_vec_one`: the vector
+  `vec 1 = ∑ i, e_i ⊗ e_i` is fixed by the involution, and its squared norm is `n`.
 -/
 
 public section
@@ -73,6 +77,16 @@ theorem vec_vecLinearEquiv_symm (v : n × m → R) : ((vecLinearEquiv S).symm v)
 theorem vecLinearEquiv_symm_vec (A : Matrix m n R) : (vecLinearEquiv S).symm A.vec = A := (rfl)
 
 end LinearEquiv
+
+/-- The sesquilinear dot product of two families `x`, `y` of matrices, read as functions of the
+index of the family and the two matrix indices, is the sum of the traces of `x_iᴴ y_i`. -/
+theorem star_dotProduct_eq_sum_trace {ι m n R : Type*} [Fintype ι] [Fintype m] [Fintype n]
+    [AddCommMonoid R] [Mul R] [Star R] (x y : ι × m × n → R) :
+    star x ⬝ᵥ y =
+      ∑ i, ((of fun j k ↦ x (i, j, k))ᴴ * of fun j k ↦ y (i, j, k)).trace := by
+  simp only [dotProduct, Fintype.sum_prod_type, trace, diag_apply, Matrix.mul_apply,
+    conjTranspose_apply, of_apply, Pi.star_apply]
+  exact Finset.sum_congr rfl fun _ _ ↦ Finset.sum_comm
 
 section Kronecker
 
@@ -175,5 +189,21 @@ theorem eq_of_star_vec_dotProduct_mulVec_vec [NonAssocSemiring R] [InvolutiveSta
 end Forms
 
 end Kronecker
+
+section One
+
+variable {n R : Type*} [DecidableEq n] [NonAssocSemiring R] [StarRing R]
+
+/-- The vector `vec 1 = ∑ i, e_i ⊗ e_i` is fixed by the involution. -/
+@[simp]
+theorem star_vec_one : star (1 : Matrix n n R).vec = (1 : Matrix n n R).vec := by
+  rw [star_vec, Matrix.map_one _ (star_zero R) (star_one R)]
+
+/-- The sesquilinear square `star (vec 1) ⬝ᵥ vec 1` of `vec 1 = ∑ i, e_i ⊗ e_i` is `n`. -/
+theorem star_vec_one_dotProduct_vec_one [Fintype n] :
+    star (1 : Matrix n n R).vec ⬝ᵥ (1 : Matrix n n R).vec = Fintype.card n := by
+  rw [star_vec_dotProduct_vec, conjTranspose_one, Matrix.mul_one, trace_one]
+
+end One
 
 end Matrix

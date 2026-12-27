@@ -8,6 +8,7 @@ module
 public import Mathlib.Order.KrullDimension
 
 import Mathlib.Data.Nat.Cast.Order.Basic
+import TauCeti.Order.Interval.Set.OrdConnected
 
 /-!
 # Catenary orders
@@ -136,8 +137,7 @@ theorem of_forall_exists_ordConnected
     let res (u : RelSeries {(x, y) : α × α | x ⋖ y}) (hua : u.head = s.head)
         (hub : u.last = s.last) : RelSeries {(x, y) : S × S | x ⋖ y} :=
       ⟨u.length, fun i => ⟨u i, hmem (u := toLT u) hS (hua ▸ ha) (hub ▸ hb) i⟩, fun i =>
-        (Set.OrdConnected.apply_covBy_apply_iff (OrderEmbedding.subtype (· ∈ S))
-          (by rwa [OrderEmbedding.coe_subtype, Subtype.range_coe])).1 (u.step i)⟩
+        Set.OrdConnected.coe_covBy_coe.1 (u.step i)⟩
     exact hcat.length_eq_of_covBy (s := res s rfl rfl) (t := res t hst.symm hst'.symm)
       (Subtype.ext hst) (Subtype.ext hst')
 

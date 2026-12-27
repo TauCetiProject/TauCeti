@@ -10,6 +10,7 @@ public import TauCeti.GroupTheory.SpecificGroups.Quaternion.Basic
 public import TauCeti.RepresentationTheory.ProjectiveRepresentation.PGL.Basic
 -- Non-public: `Matrix.GeneralLinearGroup.coe_mul_scalar` is used only in proofs.
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Scalar
+import TauCeti.Algebra.Ring.Units
 
 /-!
 # The Klein-four subgroup of `PGL₂` has no linear lift, but its pullback to `Q₈` has one
@@ -198,7 +199,7 @@ theorem det_quaternionLift (i : k) (hi : i * i = -1) (g : QuaternionGroup 2) :
 `k`, `quaternionLift i hi` lifts `q ∘ π`; its values lie in `SL₂(k)` by `det_quaternionLift`. -/
 theorem mk_comp_quaternionLift (i : k) (hi : i * i = -1) :
     Matrix.ProjGenLinGroup.mk.comp (quaternionLift i hi) = q.comp quaternionProj := by
-  have hu : IsUnit i := IsUnit.of_mul_eq_one (-i) (by rw [mul_neg, hi, neg_neg])
+  have hu : IsUnit i := TauCeti.isUnit_of_mul_self_eq_neg_one hi
   have h1 : ((1 : ZMod 4).val : ZMod 2) = 1 := by decide
   refine QuaternionGroup.monoidHom_ext ?_ ?_ <;> refine (mk_eq_q_iff _ _).2 ⟨hu.unit, ?_⟩
   · rw [coe_quaternionLift_a_one, quaternionProj_a, h1, M_a]

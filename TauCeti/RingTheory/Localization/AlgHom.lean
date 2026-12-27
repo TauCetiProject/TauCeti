@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.Localization.Away.Basic
+public import Mathlib.RingTheory.Localization.Saturation
 
 /-!
 # Algebra homomorphisms out of a localization
@@ -18,6 +19,11 @@ to a unit. In the language of points, the `R`-points of the basic open `Spec A_f
 the `R`-points of `Spec A` at which `f` takes a unit value. It also records the tower-composition
 law for `IsLocalization.liftAlgHom`.
 
+If every element of a submonoid `S` divides an element of `T`, that is, `S` is contained in the
+saturation of `T`, then the elements of `S` are units in any localization at `T`. This gives a
+canonical map from the localization at `S` to the localization at `T`, although `S` need not be
+contained in `T`.
+
 ## Main results
 
 * `IsLocalization.range_comp_toAlgHom`: the image of restriction along `A → B` for a localization
@@ -28,6 +34,8 @@ law for `IsLocalization.liftAlgHom`.
   `A → B → C` agrees with lifting directly from `A` to `C`.
 * `AlgHom.extendScalarsOfIsLocalizationEquiv`: scalar extension and restriction give a bijection
   `(A →ₐ[R] B) ≃ (A →ₐ[S] B)` whenever `S` is a localization of `R` at a submonoid `M`.
+* `TauCeti.localizationLift`: the canonical map `S⁻¹A → T⁻¹A` if every element of `S` divides an
+  element of `T`.
 -/
 
 public section
@@ -105,3 +113,25 @@ theorem AlgHom.extendScalarsOfIsLocalizationEquiv_symm_apply (f : A →ₐ[S] B)
   rfl
 
 end ExtendScalars
+
+namespace TauCeti
+
+/-- If every element of `S` divides an element of `T`, the canonical map `S⁻¹A → L` of `A`-algebras
+to a localization `L` of `A` at `T`. -/
+noncomputable def localizationLift {A : Type*} [CommRing A] {S T : Submonoid A} (L : Type*)
+    [CommRing L] [Algebra A L] [IsLocalization T L] (h : S ≤ T.saturation.toSubmonoid) :
+    Localization S →ₐ[A] L :=
+  IsLocalization.liftAlgHom (M := S) (f := Algebra.ofId A L) fun s ↦
+    (IsLocalization.mem_saturation_iff_isUnit_algebraMap T L).1 (h s.property)
+
+/-- The canonical map `S⁻¹A → L` sends `a / s` to an element whose product with `s` is `a`. As `s`
+is a unit in `L`, this determines its value. -/
+@[simp]
+theorem localizationLift_mk'_mul_algebraMap {A : Type*} [CommRing A] {S T : Submonoid A} (L : Type*)
+    [CommRing L] [Algebra A L] [IsLocalization T L] (h : S ≤ T.saturation.toSubmonoid)
+    (a : A) (s : S) :
+    localizationLift L h (IsLocalization.mk' (Localization S) a s) * algebraMap A L s =
+      algebraMap A L a := by
+  rw [← (localizationLift L h).commutes, ← map_mul, IsLocalization.mk'_spec, AlgHom.commutes]
+
+end TauCeti

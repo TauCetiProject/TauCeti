@@ -20,7 +20,8 @@ homomorphisms on the points of a monoid object. When `L/K` is a field extension 
 Galois action on field-valued points.
 For a scheme locally of finite type and an algebraic extension, every point has a locally
 constant orbit map for the Krull topology: on an affine neighbourhood it is determined by
-finitely many coordinates in `L`. The affine neighbourhood comes from
+finitely many coordinates in `L` (`CategoryTheory.Over.exists_finset_specOverMap_comp_eq`). The
+affine neighbourhood comes from
 `CategoryTheory.Over.exists_finiteType_spec_map_comp_eq`, and local constancy uses
 `IsLocallyConstant.of_mul_eq_of_fixes`.
 -/
@@ -114,23 +115,16 @@ theorem isLocallyConstant_pointGaloisAction [LocallyOfFiniteType X.hom]
     [Algebra.IsIntegral K L]
     (x : Over.mk (Spec.map (CommRingCat.ofHom (algebraMap K L))) ⟶ X) :
     IsLocallyConstant fun σ : L ≃ₐ[K] L ↦ σ • x := by
-  classical
-  -- The point factors through `Spec A` for a finitely generated `K`-algebra `A`, so every
-  -- automorphism fixing the images of finitely many generators of `A` fixes the point.
-  obtain ⟨A, _, _, hA, φ, f, -, hfactor⟩ := exists_finiteType_spec_map_comp_eq X x
-  obtain ⟨generators, hgen⟩ := hA.out
-  refine IsLocallyConstant.of_mul_eq_of_fixes (generators.image φ)
+  obtain ⟨s, hs⟩ := exists_finset_specOverMap_comp_eq X x
+  refine IsLocallyConstant.of_mul_eq_of_fixes s
     (fun a _ ↦ Algebra.IsIntegral.isIntegral a) fun σ τ hτ ↦ ?_
-  have hfix : τ.toAlgHom.comp φ = φ := by
-    apply AlgHom.ext_of_adjoin_eq_top hgen
-    intro a ha
-    exact hτ (φ a) (Finset.mem_image_of_mem φ ha)
   have hτx : τ • x = x := by
+    have h := congrArg Over.Hom.left (hs τ.toAlgHom (AlgHom.id K L) hτ)
     apply Over.OverMorphism.ext
-    have hring : (τ : L →+* L).comp φ.toRingHom = φ.toRingHom :=
-      congrArg AlgHom.toRingHom hfix
-    rw [pointGaloisAction_smul_left, ← hfactor, ← Category.assoc, ← Spec.map_comp,
-      ← CommRingCat.ofHom_comp, hring]
+    rw [pointGaloisAction_smul_left]
+    rwa [TauCeti.AlgebraicGeometry.specOverMap_id, Category.id_comp, Over.comp_left,
+      TauCeti.AlgebraicGeometry.specOverMap_left, AlgHom.toRingHom_eq_coe,
+      AlgEquiv.toAlgHom_toRingHom] at h
   rw [mul_smul, hτx]
 
 end Krull

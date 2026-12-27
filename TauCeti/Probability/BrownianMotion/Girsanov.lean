@@ -6,8 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.BrownianMotion.Tilted
-import Mathlib.Probability.Independence.Integration
+public import TauCeti.Probability.BrownianMotion.WienerMeasure
 import TauCeti.Probability.Independence.Filtration
+import TauCeti.Probability.Independence.WithDensity
 
 /-!
 # Girsanov's theorem for a constant drift
@@ -34,6 +35,8 @@ almost surely continuous paths of `W^Q`, which is then a Brownian motion under `
   theorem** for a constant drift.
 * `TauCeti.Probability.IsFilteredPreBrownianReal.isBrownianReal_sub_mul_min_tilted_mul_eval`:
   the same statement for a Brownian motion with continuous paths.
+* `TauCeti.tilted_mul_eval_wienerMeasure`: on path space, tilting Wiener measure by `θ ω_T` is
+  translating it by the path `t ↦ θ min(t, T)` (`TauCeti.stoppedDrift`).
 
 ## References
 
@@ -61,36 +64,13 @@ theorem tilted_mul_eval_inter_preimage_of_horizon_le (hW : IsFilteredPreBrownian
     P.tilted (fun ω ↦ θ * W T ω) (A ∩ (W t - W s) ⁻¹' B) =
       P.tilted (fun ω ↦ θ * W T ω) A * gaussianReal 0 (t - s) B := by
   have hD : Measurable (W t - W s) := hW.adapted.measurable.sub hW.adapted.measurable
-  have hA' : MeasurableSet A := ℱ.le s A hA
-  have hlaw : HasLaw (W t - W s) (gaussianReal 0 (t - s)) P := hW.hasLaw_sub_of_le hst
-  let f : Ω → ℝ≥0∞ := A.indicator fun ω ↦ ENNReal.ofReal (exponentialMartingale θ W T ω)
-  let g : Ω → ℝ≥0∞ := ((W t - W s) ⁻¹' B).indicator 1
-  have hf : Measurable[ℱ s] f :=
+  -- The density is `ℱ s`-measurable, hence independent of the increment.
+  have hf : Measurable[ℱ s] fun ω ↦ ENNReal.ofReal (exponentialMartingale θ W T ω) :=
     ((hW.adapted.stronglyAdapted_exponentialMartingale θ T).measurable.mono (ℱ.mono hTs)
-      le_rfl).ennreal_ofReal.indicator hA
-  have hg : Measurable[.comap (W t - W s) inferInstance] g :=
-    Measurable.indicator (f := 1) measurable_const ⟨B, hB, rfl⟩
-  have hfg : (A ∩ (W t - W s) ⁻¹' B).indicator
-      (fun ω ↦ ENNReal.ofReal (exponentialMartingale θ W T ω)) = fun ω ↦ f ω * g ω := by
-    ext ω
-    by_cases ha : ω ∈ A <;> by_cases hb : ω ∈ (W t - W s) ⁻¹' B <;> simp [f, g, ha, hb]
-  have hAB : MeasurableSet (A ∩ (W t - W s) ⁻¹' B) := hA'.inter (hB.preimage hD)
-  rw [hW.tilted_mul_eval_eq_withDensity]
-  calc P.withDensity (fun ω ↦ ENNReal.ofReal (exponentialMartingale θ W T ω))
-        (A ∩ (W t - W s) ⁻¹' B)
-      = ∫⁻ ω, f ω * g ω ∂P := by
-        rw [withDensity_apply _ hAB, ← lintegral_indicator hAB, hfg]
-    -- `f` is `ℱ s`-measurable and `g` is a function of the increment, independent of `ℱ s`
-    _ = (∫⁻ ω, f ω ∂P) * ∫⁻ ω, g ω ∂P :=
-        lintegral_mul_eq_lintegral_mul_lintegral_of_independent_measurableSpace (ℱ.le s)
-          hD.comap_le (hW.indep_sub hst).symm hf hg
-    _ = P.withDensity (fun ω ↦ ENNReal.ofReal (exponentialMartingale θ W T ω)) A *
-          P ((W t - W s) ⁻¹' B) := by
-        rw [withDensity_apply _ hA', lintegral_indicator hA',
-          lintegral_indicator_one (hB.preimage hD)]
-    _ = P.withDensity (fun ω ↦ ENNReal.ofReal (exponentialMartingale θ W T ω)) A *
-          gaussianReal 0 (t - s) B := by
-        rw [← hlaw.map_eq, Measure.map_apply hD hB]
+      le_rfl).ennreal_ofReal
+  rw [hW.tilted_mul_eval_eq_withDensity, inter_comm,
+    (hW.indep_sub hst).withDensity_inter hD.comap_le (ℱ.le s) hf ⟨B, hB, rfl⟩ hA,
+    ← Measure.map_apply hD hB, (hW.hasLaw_sub_of_le hst).map_eq, mul_comm]
 
 /-- An increment of `W` starting at or after the tilting horizon keeps its centered Gaussian law
 under the tilted measure. -/
@@ -184,3 +164,42 @@ theorem isBrownianReal_sub_mul_min_tilted_mul_eval (hW : IsFilteredPreBrownianRe
     fun_prop
 
 end TauCeti.Probability.IsFilteredPreBrownianReal
+
+namespace TauCeti
+
+/-- The path `t ↦ θ min(t, T)`: a drift of slope `θ` that stops at time `T`. -/
+noncomputable def stoppedDrift (θ : ℝ) (T : ℝ≥0) : C(ℝ≥0, ℝ) where
+  toFun t := θ * (min t T : ℝ≥0)
+  continuous_toFun := by fun_prop
+
+@[simp]
+theorem stoppedDrift_apply (θ : ℝ) (T t : ℝ≥0) : stoppedDrift θ T t = θ * (min t T : ℝ≥0) := (rfl)
+
+/-- A drift of slope `0` is the zero path. -/
+@[simp]
+theorem stoppedDrift_zero_left (T : ℝ≥0) : stoppedDrift 0 T = 0 := by
+  ext t
+  simp
+
+/-- A drift that stops at time `0` is the zero path. -/
+@[simp]
+theorem stoppedDrift_zero_right (θ : ℝ) : stoppedDrift θ 0 = 0 := by
+  ext t
+  simp
+
+/-- **Girsanov's theorem on path space.** Tilting Wiener measure by `θ ω_T` gives the law of
+Brownian motion with the drift `θ min(t, T)`. -/
+theorem tilted_mul_eval_wienerMeasure (θ : ℝ) (T : ℝ≥0) :
+    wienerMeasure.tilted (fun ω ↦ θ * ω T) = wienerMeasure.map (· + stoppedDrift θ T) := by
+  have hW := isPreBrownianReal_eval_wienerMeasure.isFilteredPreBrownianReal_natural
+    fun t ↦ (ContinuousMap.measurable_eval t).stronglyMeasurable
+  have hB : IsPreBrownianReal (fun t (ω : C(ℝ≥0, ℝ)) ↦ (ω - stoppedDrift θ T) t)
+      (wienerMeasure.tilted fun ω ↦ θ * ω T) := by
+    simpa only [sub_apply, stoppedDrift_apply] using
+      (hW.sub_mul_min_tilted_mul_eval θ T).toIsPreBrownianReal
+  have hsub : (wienerMeasure.tilted fun ω ↦ θ * ω T).map (· - stoppedDrift θ T) = wienerMeasure :=
+    hB.map_eq_wienerMeasure
+  conv_rhs => rw [← hsub, Measure.map_map (by fun_prop) (by fun_prop)]
+  simp [Function.comp_def]
+
+end TauCeti

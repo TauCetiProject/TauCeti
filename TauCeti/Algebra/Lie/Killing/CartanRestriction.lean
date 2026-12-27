@@ -52,6 +52,8 @@ functions on the weights `H*`, the restriction evaluates a polynomial on `L*` at
 * `TauCeti.killingCartanProjection_coe` and
   `TauCeti.killingCartanProjection_eq_zero_of_mem_rootSpace`: the projection is the identity on `H`
   and vanishes on the root spaces of nonzero roots.
+* `TauCeti.killingCartanProjection_lie`: `π ⁅x, z⁆ = κ(x, z) t_χ` for a root vector `x` of root `χ`,
+  where `t_χ ∈ H` represents `χ`.
 * `TauCeti.killingCartanProjection_eq_zero_of_mem_negativeNilradical` and
   `TauCeti.killingCartanProjection_eq_zero_of_mem_positiveNilradical`: for a base `b` of the root
   system, the projection vanishes on both nilradicals.
@@ -131,6 +133,19 @@ theorem eq_killingCartanProjection_iff {x : L} {y : H} :
 @[simp]
 theorem killingCartanProjection_coe (h : H) : killingCartanProjection H (h : L) = h :=
   ((eq_killingCartanProjection_iff H).mpr fun _ ↦ rfl).symm
+
+variable {H} in
+/-- **The Cartan part of a bracket with a root vector.** If `⁅h, x⁆ = χ(h) x` for all `h ∈ H`, then
+`π ⁅x, z⁆ = κ(x, z) t_χ` for every `z`, where `t_χ ∈ H` represents `χ` under the Killing form. -/
+theorem killingCartanProjection_lie {χ : Dual K H} {x : L} (hx : ∀ h : H, ⁅(h : L), x⁆ = χ h • x)
+    (z : L) : killingCartanProjection H ⁅x, z⁆ =
+      killingForm K L x z • (cartanEquivDual H).symm χ := by
+  refine ((eq_killingCartanProjection_iff H).mpr fun h ↦ ?_).symm
+  have hz : killingForm K L ⁅x, z⁆ h = χ h * killingForm K L x z := by
+    rw [traceForm_comm, ← traceForm_apply_lie_apply, hx, map_smul, LinearMap.smul_apply,
+      smul_eq_mul]
+  rw [hz, ← cartanEquivDual_apply_apply_eq_killingForm]
+  simp [mul_comm]
 
 /-- The projection is a retraction of the inclusion `H → L`. -/
 @[simp]

@@ -37,6 +37,7 @@ values there.
 
 Near `0`, the product `‖x‖ * R` is eventually less than any positive bound. Eventual bounds
 `‖g i‖ < r` for every `r > s` pass to `f` along a filter on which `‖f i - g i‖ → 0`.
+If `‖f a b - ξ b‖ + ‖g a b‖ → 0` uniformly in `b`, then `f a b → ξ b` for every `b`.
 
 A sum `z + a` with `‖a‖ < ‖z‖` is nonzero. A point `x = n • y` has `‖x‖ / n ≤ ‖y‖`.
 
@@ -71,6 +72,7 @@ nonzero bounded function into a normed additive group attains a peak (`TauCeti.e
 * `TauCeti.eNorm_sub_le_eNorm_sub_add_eNorm_sub` -- the triangle inequality for the extended norm.
 * `TauCeti.mem_eball_iff_eNorm` -- `b ∈ eball a r ↔ ‖b - a‖ₑ < r`.
 * `TauCeti.eNorm_lt_ofReal_iff` -- `‖x‖ₑ < ENNReal.ofReal r ↔ ‖x‖ < r`.
+* `TauCeti.ofReal_lt_eNorm_iff` -- `ENNReal.ofReal r < ‖x‖ₑ ↔ r < ‖x‖` for `0 ≤ r`.
 * `TauCeti.coe_le_ofReal_div_eNorm_iff` -- `r ≤ ENNReal.ofReal g / ‖ψ‖ₑ ↔ r * ‖ψ‖ ≤ g` for
   `g > 0`.
 * `TauCeti.eNorm_mul_eNorm_le_coe_iff` -- `‖a‖ₑ * ‖b‖ₑ ≤ C ↔ ‖a‖ * ‖b‖ ≤ C` for `C : ℝ≥0`.
@@ -86,13 +88,21 @@ nonzero bounded function into a normed additive group attains a peak (`TauCeti.e
 * `TauCeti.eventually_norm_mul_lt` -- eventually near `0`, `‖x‖ * R < ρ` for any `ρ > 0`.
 * `Filter.Tendsto.eventually_norm_lt_of_eventually_norm_lt` -- eventual bounds `‖g i‖ < r` for
   all `r > s` pass to `f` when `‖f i - g i‖ → 0`.
+* `TauCeti.tendsto_of_forall_eventually_norm_sub_add_norm_le` -- `f a b → ξ b` for every `b`
+  when `‖f a b - ξ b‖ + ‖g a b‖ → 0` uniformly in `b`.
 * `TauCeti.add_ne_zero_of_norm_lt` -- `z + a ≠ 0` when `‖a‖ < ‖z‖`.
 * `TauCeti.norm_div_le_of_nsmul_eq` -- `‖x‖ / n ≤ ‖y‖` when `n • y = x`.
 * `TauCeti.sum_norm_sq_pos` -- `0 < ∑ i, ‖v i‖ ^ 2` for a nonzero finite family `v`.
+* `TauCeti.ne_zero_of_strictAnti_norm_of_not_isMax` -- in a family with strictly decreasing norms,
+  only a term at a maximal index can vanish.
 * `TauCeti.ne_zero_of_strictAnti_norm` -- the terms of a family with strictly decreasing norms,
   indexed without a maximum, are nonzero.
 * `TauCeti.nonneg_of_forall_norm_lt` -- a constant bound on `‖f x‖` over a ball of positive radius
   is nonnegative.
+* `TauCeti.subsingleton_or_nonneg_of_norm_le` -- a bound `‖g v‖ ≤ ε * ‖v‖` for every `v` has
+  `0 ≤ ε`, unless the domain is a subsingleton.
+* `TauCeti.preimage_norm_sq_Icc` -- the squared norm lies in `[a², b²]` exactly when the norm
+  lies in `[a, b]`, for nonnegative endpoints.
 * `TauCeti.setOf_exists_norm_sub_le_eq_preimage` -- `{t | ∃ s ∈ S, ‖f t - s‖ ≤ ε}` is the
   preimage under `f` of the union of the closed `ε`-balls about the points of `S`.
 * `Set.Finite.eventually_not_exists_norm_sub_le` -- a point `z` off a finite set `S` satisfies
@@ -183,6 +193,12 @@ theorem eNorm_lt_ofReal_iff {E : Type*} [SeminormedAddGroup E] {x : E} {r : ℝ}
     ‖x‖ₑ < ENNReal.ofReal r ↔ ‖x‖ < r := by
   simpa using edist_lt_ofReal (x := x) (y := 0)
 
+/-- A nonnegative threshold is below the extended norm exactly when it is below the norm. -/
+@[simp]
+theorem ofReal_lt_eNorm_iff {E : Type*} [SeminormedAddGroup E] {x : E} {r : ℝ} (hr : 0 ≤ r) :
+    ENNReal.ofReal r < ‖x‖ₑ ↔ r < ‖x‖ := by
+  rw [← ofReal_norm, ENNReal.ofReal_lt_ofReal_iff_of_nonneg hr]
+
 /-- For `g > 0`, a radius `r` is at most `ENNReal.ofReal g / ‖ψ‖ₑ` exactly when `r * ‖ψ‖ ≤ g`;
 a vector `ψ` of norm zero gives the bound `⊤`. -/
 theorem coe_le_ofReal_div_eNorm_iff {E : Type*} [SeminormedAddGroup E] {g : ℝ} (hg : 0 < g)
@@ -269,6 +285,16 @@ theorem _root_.Filter.Tendsto.eventually_norm_lt_of_eventually_norm_lt {ι : Typ
     hfg.eventually_lt_const (by linarith : (0 : ℝ) < (r - s) / 2)] with i hgi hfgi
   exact (norm_le_norm_sub_add (f i) (g i)).trans_lt ((add_lt_add hfgi hgi).trans_eq (by ring))
 
+/-- If `‖f a b - ξ b‖ + ‖g a b‖` tends to zero along `l` uniformly in `b`, then `f a b` tends to
+`ξ b` for every `b`, whatever the error term `g`. -/
+theorem tendsto_of_forall_eventually_norm_sub_add_norm_le {α β V W : Type*}
+    [SeminormedAddCommGroup V] [SeminormedAddGroup W] {l : Filter α} {f : α → β → V}
+    {g : α → β → W} {ξ : β → V} (h : ∀ ε > 0, ∀ᶠ a in l, ∀ b, ‖f a b - ξ b‖ + ‖g a b‖ ≤ ε)
+    (b : β) : Tendsto (fun a ↦ f a b) l (𝓝 (ξ b)) :=
+  Metric.tendsto_nhds.2 fun ε hε ↦ (h (ε / 2) (half_pos hε)).mono fun a ha ↦ by
+    rw [dist_eq_norm]
+    linarith [ha b, norm_nonneg (g a b)]
+
 /-- A sum `z + a` with `‖a‖ < ‖z‖` is nonzero. -/
 theorem add_ne_zero_of_norm_lt {E : Type*} [SeminormedAddGroup E] {a z : E} (h : ‖a‖ < ‖z‖) :
     z + a ≠ 0 :=
@@ -290,12 +316,18 @@ theorem sum_norm_sq_pos {ι E : Type*} [Fintype ι] [NormedAddGroup E] {v : ι �
   exact Finset.sum_pos' (fun j _ ↦ by positivity)
     ⟨i, Finset.mem_univ _, pow_pos (norm_pos_iff.2 hi) 2⟩
 
+/-- If the norms of a family `d` decrease strictly, every term `d i` at an index `i` that is not
+maximal is nonzero: its norm exceeds the nonnegative norm of a later term. -/
+theorem ne_zero_of_strictAnti_norm_of_not_isMax {ι E : Type*} [Preorder ι] [SeminormedAddGroup E]
+    {d : ι → E} (hdec : StrictAnti fun i ↦ ‖d i‖) {i : ι} (hi : ¬ IsMax i) : d i ≠ 0 :=
+  have ⟨_, hj⟩ := not_isMax_iff.1 hi
+  ne_zero_of_norm_ne_zero ((norm_nonneg _).trans_lt (hdec hj)).ne'
+
 /-- If the norms of a family `d` indexed by an order without maximum decrease strictly, every
-term of `d` is nonzero: its norm exceeds the nonnegative norm of a later term. -/
+term of `d` is nonzero. -/
 theorem ne_zero_of_strictAnti_norm {ι E : Type*} [Preorder ι] [NoMaxOrder ι]
     [SeminormedAddGroup E] {d : ι → E} (hdec : StrictAnti fun i ↦ ‖d i‖) (i : ι) : d i ≠ 0 :=
-  have ⟨_, hj⟩ := exists_gt i
-  ne_zero_of_norm_ne_zero ((norm_nonneg _).trans_lt (hdec hj)).ne'
+  ne_zero_of_strictAnti_norm_of_not_isMax hdec (not_isMax i)
 
 /-- Families of vectors joined by a chain of related indices are uniformly close, if the vectors at
 related indices are: if `‖a k j - a k i‖ₑ ≤ D * G k` for related `i j` and all `k`, then the
@@ -322,6 +354,24 @@ theorem nonneg_of_forall_norm_lt {E F : Type*} [SeminormedAddGroup E] [Seminorme
     {f : E → F} {δ B : ℝ} (hδ : 0 < δ) (hf : ∀ x : E, ‖x‖ < δ → ‖f x‖ ≤ B) :
     0 ≤ B :=
   (norm_nonneg _).trans <| hf 0 (by simpa using hδ)
+
+/-- A bound `‖g v‖ ≤ ε * ‖v‖` for every `v` has `0 ≤ ε`, unless the domain is a subsingleton. -/
+theorem subsingleton_or_nonneg_of_norm_le {E F : Type*} [NormedAddGroup E] [SeminormedAddGroup F]
+    {g : E → F} {ε : ℝ} (hε : ∀ v, ‖g v‖ ≤ ε * ‖v‖) : Subsingleton E ∨ 0 ≤ ε := by
+  rcases subsingleton_or_nontrivial E with h | h
+  · exact .inl h
+  · obtain ⟨v, hv⟩ := exists_ne (0 : E)
+    exact .inr (nonneg_of_mul_nonneg_left ((norm_nonneg _).trans (hε v)) (norm_pos_iff.2 hv))
+
+open Set in
+/-- For `0 ≤ a` and `0 ≤ b`, the preimage of `[a², b²]` under `x ↦ ‖x‖²` is the set of
+points `x` with `a ≤ ‖x‖ ≤ b`. -/
+theorem preimage_norm_sq_Icc {V : Type*} [SeminormedAddGroup V] {a b : ℝ}
+    (ha : 0 ≤ a) (hb : 0 ≤ b) :
+    (fun x : V ↦ ‖x‖ ^ 2) ⁻¹' Icc (a ^ 2) (b ^ 2) = {x | ‖x‖ ∈ Icc a b} := by
+  ext x
+  simp only [mem_preimage, mem_ofPred_eq, mem_Icc, sq_le_sq₀ ha (norm_nonneg x),
+    sq_le_sq₀ (norm_nonneg x) hb]
 
 /-- The set of points at which `f` comes within `ε` of some point of `S` is the preimage under `f`
 of the union of the closed `ε`-balls about the points of `S`. -/

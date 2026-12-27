@@ -12,6 +12,7 @@ public import Mathlib.Topology.Homotopy.TopCat.Basic
 public import Mathlib.Topology.Connected.PathConnected
 public import Mathlib.Topology.Path
 public import TauCeti.Topology.Category.TopCat.Fiber
+import TauCeti.Topology.Constructions.Basic
 
 /-!
 # Pullbacks in `TopCat`
@@ -159,15 +160,7 @@ variable {E B B' : TopCat.{u}}
 `g b'`. -/
 def fiberPullbackFstIso (p : E ⟶ B) (g : B' ⟶ B) (b' : B') :
     (TopCat.pullbackFst g p).fiber b' ≅ p.fiber (g b') :=
-  TopCat.isoOfHomeo
-    { toFun x := ⟨x.val.val.2, by
-        rw [Set.mem_preimage, Set.mem_singleton_iff, ← x.val.property]
-        exact congrArg g x.property⟩
-      invFun e := ⟨⟨(b', e.val), e.property.symm⟩, rfl⟩
-      left_inv x := Subtype.ext (Subtype.ext (Prod.ext x.property.symm rfl))
-      right_inv _ := rfl
-      continuous_toFun := by fun_prop
-      continuous_invFun := by fun_prop }
+  TopCat.isoOfHomeo (Function.Pullback.fstPreimageHomeomorph (f := g) (g := p) b')
 
 @[reassoc (attr := simp)]
 lemma fiberPullbackFstIso_hom_comp_fiberι (p : E ⟶ B) (g : B' ⟶ B) (b' : B') :
@@ -175,17 +168,21 @@ lemma fiberPullbackFstIso_hom_comp_fiberι (p : E ⟶ B) (g : B' ⟶ B) (b' : B'
       (TopCat.pullbackFst g p).fiberι b' ≫ TopCat.pullbackSnd g p := by
   ext x
   rw [ConcreteCategory.comp_apply, ConcreteCategory.comp_apply, fiberι_apply, fiberι_apply]
-  rfl
+  exact Function.Pullback.fstPreimageHomeomorph_apply_coe (f := g) (g := p) b' x
 
 -- Not `@[simp]`: the reducible `TopCat.pullbackFst` in the fibre's type is unfolded when
 -- indexing, so `simp` never matches the left-hand sides of these two lemmas; use `rw` instead.
 lemma fiberPullbackFstIso_hom_apply_coe (p : E ⟶ B) (g : B' ⟶ B) (b' : B')
     (x : (TopCat.pullbackFst g p).fiber b') :
-    ((p.fiberPullbackFstIso g b').hom x : E) = x.val.val.2 := (rfl)
+    ((p.fiberPullbackFstIso g b').hom x : E) = x.val.val.2 :=
+  Function.Pullback.fstPreimageHomeomorph_apply_coe (f := g) (g := p) b' x
 
 lemma fiberPullbackFstIso_inv_apply_coe (p : E ⟶ B) (g : B' ⟶ B) (b' : B') (x : p.fiber (g b')) :
     ((p.fiberPullbackFstIso g b').inv x : ↑(TopCat.of { q : B' × E // g q.1 = p q.2 })) =
-      ⟨(b', x.val), x.property.symm⟩ := (rfl)
+      ⟨(b', x.val), x.property.symm⟩ :=
+  Subtype.ext <| Prod.ext
+    (Function.Pullback.fst_fstPreimageHomeomorph_symm_apply (f := g) (g := p) b' x)
+    (Function.Pullback.snd_fstPreimageHomeomorph_symm_apply (f := g) (g := p) b' x)
 
 /-- The inclusion `e ↦ (k, e)` of the fibre of `p` over `b` into the base change
 `{(k, e) | g k = p e}` of `p` along `g : K ⟶ B`, at a point `k` of `K` over `b`. For `b = g k` it
@@ -253,9 +250,11 @@ lemma fiberPullbackFstIso_hom_naturality {E' : TopCat.{u}} {p : E ⟶ B} {p' : E
   -- `rw` cannot see through the base point `(𝟙 B') b'` of the fibre map, so compare the points of
   -- `E'` directly: both sides send `x` to `f x.1.1.2`.
   ext x
-  exact (congrArg (fun y : TopCat.of { x : B' × E' // g x.1 = p' x.2 } ↦ y.val.2)
-    (sq'.fiberMap_apply_coe b' x)).trans
-    (sq.fiberMap_apply_coe (g b') ((p.fiberPullbackFstIso g b').hom x)).symm
+  exact (fiberPullbackFstIso_hom_apply_coe p' g b' (sq'.fiberMap b' x)).trans <|
+    (congrArg (fun y : TopCat.of { x : B' × E' // g x.1 = p' x.2 } ↦ y.val.2)
+      (sq'.fiberMap_apply_coe b' x)).trans <|
+    (congrArg f (fiberPullbackFstIso_hom_apply_coe p g b' x).symm).trans
+      (sq.fiberMap_apply_coe (g b') ((p.fiberPullbackFstIso g b').hom x)).symm
 
 /-- The identifications `TopCat.Hom.fiberPullbackFstIso` of the fibres of base changes are natural
 in maps over the base, in the form of restrictions to preimages: on the fibre over `b'`, the map of

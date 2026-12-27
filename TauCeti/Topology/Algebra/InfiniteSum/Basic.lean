@@ -37,6 +37,8 @@ the defining predicates.
   the factors (summands).
 * `tprod_subtype_int_le`, `tsum_subtype_int_le`: a product (sum) over the integers up to `n` is
   the product (sum) over `ℕ` of the factors (summands) at `n - i`.
+* `hasProd_ite_dvd_iff`, `hasSum_ite_dvd_iff`: a product (sum) reindexed by left multiplication
+  by a nonzero divisor agrees with the product (sum) extended by one (zero) away from its multiples.
 * `tprod_ite_and_eq`, `tsum_ite_and_eq`: a product (sum) of the terms selected by `p ∧ b = x`
   is the term at `x` if `p` holds, and one (zero) otherwise.
 * `tprod_not_disjoint_singleton_and_mem`, `tsum_not_disjoint_singleton_and_mem`: the finite sets
@@ -103,6 +105,22 @@ theorem tprod_subtype_ite {α β : Type*} [CommMonoid β] [TopologicalSpace β]
     ((Equiv.subtypeSubtypeEquivSubtypeInter (· ∈ A) p).tprod_eq fun x ↦ g x.val))
   refine tprod_congr fun x ↦ ?_
   by_cases h : p x.val <;> simp [Set.mulIndicator, h]
+
+/-- A product over the multiples of a nonzero divisor, indexed by left multiplication,
+agrees with the product of the same factors extended by one outside those multiples. -/
+@[to_additive (dont_translate := ι) /-- A sum over the multiples of a nonzero divisor,
+indexed by left multiplication, agrees with the sum of the same terms extended by zero
+outside those multiples. -/]
+theorem hasProd_ite_dvd_iff {ι A : Type*} [Semigroup ι] [Zero ι]
+    [IsLeftCancelMulZero ι] [CommMonoid A] [TopologicalSpace A]
+    {d : ι} [DecidablePred (d ∣ ·)] (hd : d ≠ 0) (F : ι → A) (s : A) :
+    HasProd (fun j ↦ F (d * j)) s ↔ HasProd (fun m ↦ if d ∣ m then F m else 1) s := by
+  have houtside : ∀ x ∉ Set.range (fun j : ι ↦ d * j),
+      (if d ∣ x then F x else 1) = 1 := by
+    intro x hx
+    exact ite_eq_right fun ⟨j, hj⟩ ↦ hx ⟨j, hj.symm⟩
+  rw [← (mul_right_injective₀ hd).hasProd_iff houtside]
+  simp only [Function.comp_def, dvd_mul_right, ite_true]
 
 /-- A product of the factors selected by `p ∧ b = x` is the factor at `x` if `p` holds, and `1`
 otherwise. -/

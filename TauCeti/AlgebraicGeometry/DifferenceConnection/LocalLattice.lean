@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.DifferenceConnection.Basic
-public import TauCeti.AlgebraicGeometry.VectorBundle.LocalLattice
+public import TauCeti.AlgebraicGeometry.VectorBundle.LocalLattice.Basic
 
 /-!
 # Local lattices and regular extension for rational difference connections
@@ -17,11 +17,14 @@ generic-fiber map sends `E.bundle.localLattice x` into (resp. onto) `F.bundle.lo
 every point `x : X`, and in dimension at most one it suffices to check codimension-one points. The
 local lattice conditions on `E.connectionIso` also translate directly to conditions on the
 semilinear operator `Φ = A⁻¹ ∘ σ_X` of `E.toFrobeniusModule`.
+
+The inverse image of the pullback lattice under the connection is the Frobenius image of
+the lattice at `σ.hom x` (`coe_modifiedLattice_connectionIso`).
 -/
 
 public section
 
-open CategoryTheory
+open CategoryTheory TopologicalSpace
 open scoped AlgebraicGeometry
 
 namespace TauCeti.AlgebraicGeometry.RationalDifferenceConnection
@@ -97,6 +100,13 @@ private theorem frobenius_eq_comp (E : RationalDifferenceConnection σ) :
     ⇑E.toFrobeniusModule.obj.frobenius =
       E.connectionIso.inv.hom ∘ pullbackGenericSemilinear σ.hom E.bundle :=
   funext (toFrobeniusModule_frobenius_apply_eq_connectionIso_inv_pullbackGenericSemilinear E)
+
+/-- In the original generic fibre the inverse image of the pullback lattice under the
+connection is the Frobenius image of the lattice at the shifted point. -/
+theorem coe_modifiedLattice_connectionIso (A : RationalDifferenceConnection σ) (x : X) :
+    (modifiedLattice A.connectionIso x : Set _) =
+      A.toFrobeniusModule.obj.frobenius '' (A.bundle.localLattice (σ.hom x) : Set _) := by
+  rw [coe_modifiedLattice, localLattice_pullback_set, frobenius_eq_comp, Set.image_comp]
 
 /-- `A⁻¹` preserves local lattices iff `Φ` sends `localLattice (σ x)` into `localLattice x`. -/
 theorem mapsTo_connectionIso_inv_localLattice_iff_mapsTo_frobenius

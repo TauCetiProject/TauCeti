@@ -67,7 +67,7 @@ theorem exists_contDiff_neg_laplacian_eq_and_holderWith_and_not_holderOnWith [No
     funext fun x ↦ iteratedFDeriv_const_smul_apply hf.contDiffAt
   refine ⟨c • f, hf.const_smul c, fun x ↦ ?_, ⟨30 * ‖c‖₊, ?_⟩, fun β hβ C s hs hH ↦ ?_⟩
   · rw [laplacian_smul c hf.contDiffAt, hf_def,
-      laplacian_norm_rpow_of_two_lt (by linarith : 2 < 2 + (α : ℝ)) x, smul_eq_mul, hc_def,
+      laplacian_norm_rpow, smul_eq_mul, hc_def,
       show 2 + (α : ℝ) - 2 = α by ring]
     field_simp
     ring

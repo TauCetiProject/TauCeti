@@ -22,11 +22,11 @@ functions. It still behaves like one locally:
   (`HasCompactSupport.ae_convolutionExistsAt_right`) and is locally integrable
   (`HasCompactSupport.locallyIntegrable_convolution_right`);
 * if `f ∈ Lᵖ`, `1 ≤ p`, then `K ⋆ f` lies in `Lᵖ` on every bounded set
-  (`HasCompactSupport.memLp_convolution_right_of_isBounded`); quantitatively, on `ball 0 R` and
-  for `f` vanishing off `ball 0 R'`, `‖K ⋆ f‖_{Lᵖ(ball 0 R)}` is at most `‖L‖` times the `L¹` norm
-  of `K` on `ball 0 (R + R')` times `‖f‖_{Lᵖ(ball 0 R')}`
+  (`HasCompactSupport.memLp_convolution_right_of_isBounded`); quantitatively, on `ball c R` and
+  for `f` vanishing off `ball c' R'`, `‖K ⋆ f‖_{Lᵖ(ball c R)}` is at most `‖L‖` times the `L¹` norm
+  of `K` on `ball (c - c') (R + R')` times `‖f‖_{Lᵖ(ball c' R')}`
   (`MeasureTheory.eLpNorm_convolution_restrict_ball_le`), so `f ↦ K ⋆ f` is bounded from
-  `Lᵖ(ball 0 R')` to `Lᵖ(ball 0 R)`
+  `Lᵖ(ball c' R')` to `Lᵖ(ball c R)`
   (`MeasureTheory.LocallyIntegrable.exists_eLpNorm_convolution_restrict_ball_le`);
 * `K ⋆ (f - f') = K ⋆ f - K ⋆ f'` almost everywhere for `f`, `f'` integrable with compact support
   (`HasCompactSupport.ae_convolution_sub_right`).
@@ -143,42 +143,42 @@ theorem _root_.HasCompactSupport.memLp_convolution_right_of_isBounded (hfc : Has
   exact (ae_restrict_iff' measurableSet_closedBall).2 (.of_forall fun x hx ↦
     indicator_convolution_eq_of_forall_sub_mem L (mem_image_sub_closedBall_prod hx))
 
-/-- **Young's inequality on a ball.** On `ball 0 R`, the convolution of `K` with a function `f`
-vanishing off `ball 0 R'` only sees `K` on `ball 0 R''` for `R + R' ≤ R''`, so for `1 ≤ p`
+/-- **Young's inequality on a ball.** On `ball c R`, the convolution of `K` with a function `f`
+vanishing off `ball c' R'` only sees `K` on `ball (c - c') R''` for `R + R' ≤ R''`, so for `1 ≤ p`
 
-`‖K ⋆ f‖_{Lᵖ(ball 0 R)} ≤ ‖L‖ ‖1_{ball 0 R''} K‖₁ ‖f‖_{Lᵖ(ball 0 R')}`. -/
-theorem eLpNorm_convolution_restrict_ball_le {R R' R'' : ℝ} (hR : R + R' ≤ R'')
+`‖K ⋆ f‖_{Lᵖ(ball c R)} ≤ ‖L‖ ‖1_{ball (c - c') R''} K‖₁ ‖f‖_{Lᵖ(ball c' R')}`. -/
+theorem eLpNorm_convolution_restrict_ball_le {c c' : G} {R R' R'' : ℝ} (hR : R + R' ≤ R'')
     (hK : AEStronglyMeasurable K μ) (hf : AEStronglyMeasurable f μ)
-    (hfs : ∀ y ∉ ball (0 : G) R', f y = 0) {p : ENNReal} (hp : 1 ≤ p) :
-    eLpNorm (K ⋆[L, μ] f) p (μ.restrict (ball 0 R)) ≤
-      ‖L‖ₑ * eLpNorm ((ball (0 : G) R'').indicator K) 1 μ *
-        eLpNorm f p (μ.restrict (ball 0 R')) := by
-  have hsupp : Function.support f ⊆ ball 0 R' := fun y hy ↦ by_contra fun h ↦ hy (hfs y h)
-  calc eLpNorm (K ⋆[L, μ] f) p (μ.restrict (ball 0 R))
-      = eLpNorm ((ball (0 : G) R'').indicator K ⋆[L, μ] f) p (μ.restrict (ball 0 R)) := by
+    (hfs : ∀ y ∉ ball c' R', f y = 0) {p : ENNReal} (hp : 1 ≤ p) :
+    eLpNorm (K ⋆[L, μ] f) p (μ.restrict (ball c R)) ≤
+      ‖L‖ₑ * eLpNorm ((ball (c - c') R'').indicator K) 1 μ *
+        eLpNorm f p (μ.restrict (ball c' R')) := by
+  have hsupp : Function.support f ⊆ ball c' R' := fun y hy ↦ by_contra fun h ↦ hy (hfs y h)
+  calc eLpNorm (K ⋆[L, μ] f) p (μ.restrict (ball c R))
+      = eLpNorm ((ball (c - c') R'').indicator K ⋆[L, μ] f) p (μ.restrict (ball c R)) := by
         refine eLpNorm_congr_ae ((ae_restrict_iff' measurableSet_ball).2 (ae_of_all _ fun x hx ↦
           (indicator_convolution_eq_of_forall_sub_mem L fun t ht ↦ ?_).symm))
-        have hxt := mem_ball_zero_iff.1 (hsupp ht)
-        rw [mem_ball_zero_iff] at hx ⊢
-        calc ‖t‖ = ‖x - (x - t)‖ := by rw [sub_sub_cancel]
-          _ ≤ ‖x‖ + ‖x - t‖ := norm_sub_le _ _
+        have hxt := mem_ball_iff_norm.1 (hsupp ht)
+        rw [mem_ball_iff_norm] at hx ⊢
+        calc ‖t - (c - c')‖ = ‖(x - c) - (x - t - c')‖ := by congr 1; abel
+          _ ≤ ‖x - c‖ + ‖x - t - c'‖ := norm_sub_le _ _
           _ < R'' := (add_lt_add hx hxt).trans_le hR
-    _ ≤ eLpNorm ((ball (0 : G) R'').indicator K ⋆[L, μ] f) p μ := eLpNorm_restrict_le _ _ _ _
+    _ ≤ eLpNorm ((ball (c - c') R'').indicator K ⋆[L, μ] f) p μ := eLpNorm_restrict_le _ _ _ _
     _ ≤ _ := by
         rw [eLpNorm_restrict_eq_of_support_subset hf hsupp]
         exact eLpNorm_convolution_le L (hK.indicator measurableSet_ball) hf hp
 
 /-- **Convolution with a locally integrable kernel is bounded on `Lᵖ` of a ball.** For `1 ≤ p` there
-is a finite `C` with `‖K ⋆ f‖_{Lᵖ(ball 0 R)} ≤ C ‖f‖_{Lᵖ(ball 0 R')}` for every a.e.-strongly
-measurable `f` vanishing off `ball 0 R'`. -/
+is a finite `C` with `‖K ⋆ f‖_{Lᵖ(ball c R)} ≤ C ‖f‖_{Lᵖ(ball c' R')}` for every a.e.-strongly
+measurable `f` vanishing off `ball c' R'`. -/
 theorem LocallyIntegrable.exists_eLpNorm_convolution_restrict_ball_le (hK : LocallyIntegrable K μ)
-    (R R' : ℝ) {p : ENNReal} (hp : 1 ≤ p) :
+    (c c' : G) (R R' : ℝ) {p : ENNReal} (hp : 1 ≤ p) :
     ∃ C : ENNReal, C ≠ ⊤ ∧ ∀ {f : G → E'}, AEStronglyMeasurable f μ →
-      (∀ y ∉ ball (0 : G) R', f y = 0) →
-      eLpNorm (K ⋆[L, μ] f) p (μ.restrict (ball 0 R)) ≤ C * eLpNorm f p (μ.restrict (ball 0 R')) :=
-  ⟨‖L‖ₑ * eLpNorm ((ball (0 : G) (R + R')).indicator K) 1 μ,
+      (∀ y ∉ ball c' R', f y = 0) →
+      eLpNorm (K ⋆[L, μ] f) p (μ.restrict (ball c R)) ≤ C * eLpNorm f p (μ.restrict (ball c' R')) :=
+  ⟨‖L‖ₑ * eLpNorm ((ball (c - c') (R + R')).indicator K) 1 μ,
     ENNReal.mul_ne_top eNorm_ne_top (memLp_one_iff_integrable.2
-      (((hK.integrableOn_isCompact (isCompact_closedBall 0 (R + R'))).mono_set
+      (((hK.integrableOn_isCompact (isCompact_closedBall (c - c') (R + R'))).mono_set
         ball_subset_closedBall).integrable_indicator measurableSet_ball)).eLpNorm_ne_top,
     fun hf hfs ↦ eLpNorm_convolution_restrict_ball_le L le_rfl hK.aestronglyMeasurable hf hfs hp⟩
 

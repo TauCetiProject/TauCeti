@@ -23,10 +23,15 @@ valuative ring totally separated, hence totally disconnected. A division ring wi
 topology is Hausdorff (`IsValuativeTopology.instT2Space`), so in particular a nonarchimedean local
 field is a totally disconnected space.
 
+If `R` is a field, the closed balls `{x | v x ≤ v d}` for `d ≠ 0` are open as well and cover `R`,
+so every compact subset of `R` lies in one of them.
+
 ## Main declarations
 
 * `TauCeti.instNonarchimedeanRingOfIsValuativeTopology`: a ring with a valuative topology is a
   nonarchimedean ring.
+* `IsCompact.exists_ne_zero_forall_valuation_le`: a compact subset of a field with a valuative
+  topology is bounded.
 -/
 
 public section
@@ -42,3 +47,24 @@ instance (priority := low) instNonarchimedeanRingOfIsValuativeTopology : Nonarch
   exact ValuativeRel.nonarchimedeanRing R
 
 end TauCeti
+
+open ValuativeRel in
+/-- A compact subset of a field with the topology of a valuation is bounded. -/
+theorem IsCompact.exists_ne_zero_forall_valuation_le {E : Type*} [Field E] [ValuativeRel E]
+    [TopologicalSpace E] [IsValuativeTopology E] {C : Set E} (hC : IsCompact C) :
+    ∃ d : E, d ≠ 0 ∧ ∀ y ∈ C, valuation E y ≤ valuation E d := by
+  have : Nonempty {d : E // d ≠ 0} := ⟨⟨1, one_ne_zero⟩⟩
+  let B (d : {d : E // d ≠ 0}) : Set E := {y | valuation E y ≤ valuation E d}
+  have hB (d) : IsOpen (B d) := by
+    simpa [B, Valuation.restrict_le_iff] using (valuation E).isOpen_closedBall
+      (r := (valuation E).restrict d) (by simpa using d.property)
+  have hCB : C ⊆ ⋃ d, B d := fun y _ ↦ Set.mem_iUnion.2 <| by
+    obtain rfl | hy := eq_or_ne y 0
+    · exact ⟨⟨1, one_ne_zero⟩, by simp [B]⟩
+    · exact ⟨⟨y, hy⟩, le_refl (valuation E y)⟩
+  have hmono {d e : {d : E // d ≠ 0}} (h : valuation E d ≤ valuation E e) : B d ⊆ B e :=
+    Set.ofPred_subset_ofPred.2 fun _ hy ↦ hy.trans h
+  obtain ⟨d, hd⟩ := hC.elim_directed_cover B hB hCB fun d e ↦
+    (le_total (valuation E d) (valuation E e)).elim (fun h ↦ ⟨e, hmono h, subset_rfl⟩)
+      fun h ↦ ⟨d, subset_rfl, hmono h⟩
+  exact ⟨d, d.property, fun y hy ↦ hd hy⟩
