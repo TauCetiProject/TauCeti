@@ -27,8 +27,8 @@ ambient boundary and the coordinate sphere.
 ## References
 
 * `TauCeti/Geometry/Manifold/Boundary/BallExterior.lean`, especially the polar-coordinate
-  construction `TauCeti.isLocalDiffeomorph_sphereBicollar`, which is adapted here to an ambient
-  manifold with boundary.
+  construction `TauCeti.isLocalDiffeomorph_sphereBicollar`, used here with the half-space target
+  model.
 -/
 
 public section
@@ -52,99 +52,18 @@ private abbrev S (E : Type*) [NormedAddCommGroup E] := Metric.sphere (0 : E) 1
 
 private abbrev f (φ : E → X) (r : ℝ) : S E → X := fun u ↦ φ (r • (u : E))
 
-include n in
-omit [ChartedSpace (EuclideanHalfSpace (n + 1)) X] in
-private theorem isOpen_offSphere (hφ : IsOpenEmbedding φ) (hr : 0 < r) :
-    IsOpen (C φ r \ range (f φ r)) := by
-  have : FiniteDimensional ℝ E := .of_fact_finrank_eq_succ n
-  rw [show range (f φ r) = φ '' sphere 0 r by
-    rw [range_comp' φ, range_smul_coe_sphere hr], TauCeti.ballExterior_sdiff_image_sphere]
-  exact ((isCompact_closedBall 0 r).image hφ.continuous).isClosed.isOpen_compl
-
 omit [T2Space X] in
 private theorem preimage_bicollar (hφ : IsOpenEmbedding φ) (hr : 0 < r) :
     TauCeti.sphereBicollar φ r ⁻¹' C φ r = univ ×ˢ Ici 0 :=
   TauCeti.preimage_sphereBicollar_ballExterior hφ.injective hr
 
-private def collarPiece' (hφ : IsOpenEmbedding φ) (hr : 0 < r)
-    (p : S E × EuclideanHalfSpace 1) : C φ r :=
-  ⟨TauCeti.sphereBicollar φ r (p.1, p.2.val 0), by
-    have hp : (p.1, p.2.val 0) ∈ TauCeti.sphereBicollar φ r ⁻¹' C φ r := by
-      rw [preimage_bicollar hφ hr]
-      exact ⟨mem_univ _, p.2.property⟩
-    exact hp⟩
-
-omit [T2Space X] in
-private theorem coe_collarPiece (hφ : IsOpenEmbedding φ) (hr : 0 < r)
-    (p : S E × EuclideanHalfSpace 1) :
-    (collarPiece' hφ hr p : X) = TauCeti.sphereBicollar φ r (p.1, p.2.val 0) := rfl
-
-omit [T2Space X] in
-private theorem isOpenEmbedding_collarPiece (hφ : IsOpenEmbedding φ) (hr : 0 < r) :
-    IsOpenEmbedding (collarPiece' hφ hr) := by
-  have hcoord : IsEmbedding fun s : EuclideanHalfSpace 1 ↦ s.val 0 :=
-    Function.LeftInverse.isEmbedding EuclideanHalfSpace.normalRay_normalCoord
-      EuclideanHalfSpace.continuous_normalRay (by fun_prop)
-  refine ⟨(((hφ.isBicollar_sphereBicollar hr).isOpenEmbedding.isEmbedding.comp
-    (IsEmbedding.id.prodMap hcoord)).codRestrict (C φ r) _), ?_⟩
-  have hrange : range (collarPiece' hφ hr) =
-      Subtype.val ⁻¹' range (TauCeti.sphereBicollar φ r) := by
-    ext x
-    refine ⟨?_, fun ⟨p, hp⟩ ↦ ?_⟩
-    · rintro ⟨p, rfl⟩
-      exact ⟨_, (coe_collarPiece hφ hr p).symm⟩
-    · have hp' : p ∈ TauCeti.sphereBicollar φ r ⁻¹' C φ r := by
-        rw [mem_preimage, hp]
-        exact x.property
-      rw [preimage_bicollar hφ hr] at hp'
-      refine ⟨(p.1, EuclideanHalfSpace.normalRay p.2), Subtype.ext ?_⟩
-      rw [coe_collarPiece, EuclideanHalfSpace.normalRay_coe_apply, max_eq_left hp'.2, ← hp]
-  rw [hrange]
-  exact (hφ.isBicollar_sphereBicollar hr).isOpenEmbedding.isOpen_range.preimage
-    continuous_subtypeVal
-
-omit [T2Space X] in
-private theorem collarPiece_apply_zero (hφ : IsOpenEmbedding φ) (hr : 0 < r) (u : S E) :
-    (collarPiece' hφ hr (u, 0) : X) = f φ r u := by
-  rw [coe_collarPiece, EuclideanHalfSpace.val_zero_apply,
-    (hφ.isBicollar_sphereBicollar hr).apply_zero]
-
-private def radialChart (hφ : IsOpenEmbedding φ) (hr : 0 < r) (u : S E) :
-    OpenPartialHomeomorph (C φ r) (EuclideanHalfSpace (n + 1)) :=
-  haveI : Nonempty (S E × EuclideanHalfSpace 1) := ⟨(u, 0)⟩
-  ((isOpenEmbedding_collarPiece hφ hr).toOpenPartialHomeomorph _).symm.trans
-    (((chartAt (EuclideanSpace ℝ (Fin n)) u).prod (OpenPartialHomeomorph.refl _)).trans
-      (EuclideanHalfSpace.collarDiffeomorph (k := ⊤) n).toHomeomorph.toOpenPartialHomeomorph)
-
-omit [ChartedSpace (EuclideanHalfSpace (n + 1)) X] [T2Space X] in
-private theorem radialChart_spec (hφ : IsOpenEmbedding φ) (hr : 0 < r) (u : S E)
-    {x : C φ r} (hx : (x : X) = f φ r u) :
-    x ∈ (radialChart (n := n) hφ hr u).source ∧
-      (radialChart (n := n) hφ hr u x).val 0 = 0 := by
-  have : Nonempty (S E × EuclideanHalfSpace 1) := ⟨(u, 0)⟩
-  have hxu : x = collarPiece' hφ hr (u, 0) := Subtype.ext (by
-    rw [hx, collarPiece_apply_zero hφ hr])
-  have hsymm : ((isOpenEmbedding_collarPiece hφ hr).toOpenPartialHomeomorph _).symm x =
-      (u, 0) := by
-    rw [hxu, IsOpenEmbedding.toOpenPartialHomeomorph_left_inv]
-  refine ⟨?_, ?_⟩
-  · simp only [radialChart, OpenPartialHomeomorph.trans_source,
-      OpenPartialHomeomorph.symm_source, IsOpenEmbedding.toOpenPartialHomeomorph_target,
-      OpenPartialHomeomorph.prod_source, OpenPartialHomeomorph.refl_source,
-      Homeomorph.toOpenPartialHomeomorph_source, preimage_univ, inter_univ, mem_inter_iff,
-      mem_preimage, hsymm, mem_prod, mem_univ, and_true]
-    exact ⟨⟨_, hxu.symm⟩, mem_chart_source _ u⟩
-  · simp only [radialChart, OpenPartialHomeomorph.coe_trans, Function.comp_apply, hsymm,
-      OpenPartialHomeomorph.prod_apply, OpenPartialHomeomorph.refl_apply, id_eq,
-      Homeomorph.toOpenPartialHomeomorph_apply, Diffeomorph.coe_toHomeomorph,
-      EuclideanHalfSpace.collarDiffeomorph_apply_zero, EuclideanHalfSpace.val_zero_apply]
-
 include n in
 omit [ChartedSpace (EuclideanHalfSpace (n + 1)) X] in
 private theorem isOpenEmbedding_inclusion_offSphere (hφ : IsOpenEmbedding φ) (hr : 0 < r) :
-    IsOpenEmbedding (inclusion (sdiff_subset : C φ r \ range (f φ r) ⊆ C φ r)) :=
-  IsOpenEmbedding.inclusion sdiff_subset
-    ((isOpen_offSphere (n := n) hφ hr).preimage continuous_subtypeVal)
+    IsOpenEmbedding (inclusion (sdiff_subset : C φ r \ range (f φ r) ⊆ C φ r)) := by
+  have : FiniteDimensional ℝ E := .of_fact_finrank_eq_succ n
+  exact IsOpenEmbedding.inclusion sdiff_subset
+    ((hφ.isOpen_ballExterior_sdiff_range hr).preimage continuous_subtypeVal)
 
 include n in
 omit [ChartedSpace (EuclideanHalfSpace (n + 1)) X] in
@@ -159,10 +78,11 @@ private theorem inclusion_offSphere_symm_apply (hφ : IsOpenEmbedding φ) (hr : 
 private def ambientChart (hφ : IsOpenEmbedding φ) (hr : 0 < r) (x : C φ r)
     (hx : (x : X) ∉ range (f φ r)) : OpenPartialHomeomorph (C φ r)
       (EuclideanHalfSpace (n + 1)) :=
+  have : FiniteDimensional ℝ E := .of_fact_finrank_eq_succ n
   haveI : Nonempty ↥(C φ r \ range (f φ r)) := ⟨⟨x, x.property, hx⟩⟩
   ((isOpenEmbedding_inclusion_offSphere (n := n) hφ hr).toOpenPartialHomeomorph _).symm.trans
-    (((isOpen_offSphere (n := n) hφ hr).isOpenEmbedding_subtypeVal.toOpenPartialHomeomorph _).trans
-      (chartAt (EuclideanHalfSpace (n + 1)) (x : X)))
+    (((hφ.isOpen_ballExterior_sdiff_range hr).isOpenEmbedding_subtypeVal.toOpenPartialHomeomorph
+      _).trans (chartAt (EuclideanHalfSpace (n + 1)) (x : X)))
 
 private theorem ambientChart_apply (hφ : IsOpenEmbedding φ) (hr : 0 < r) (x : C φ r)
     (hx : (x : X) ∉ range (f φ r)) {y : C φ r} (hy : (y : X) ∉ range (f φ r)) :
@@ -197,8 +117,10 @@ private theorem ambientChart_spec (hφ : IsOpenEmbedding φ) (hr : 0 < r) (x : C
 open Classical in
 private def exteriorChart (hφ : IsOpenEmbedding φ) (hr : 0 < r) (x : C φ r) :
     OpenPartialHomeomorph (C φ r) (EuclideanHalfSpace (n + 1)) :=
-  if h : (x : X) ∈ range (f φ r) then radialChart (n := n) hφ hr h.choose
-    else ambientChart (n := n) hφ hr x h
+  if h : (x : X) ∈ range (f φ r) then
+    IsBicollar.collarChart (n := n) (preimage_bicollar hφ hr)
+      (hφ.isBicollar_sphereBicollar hr) h.choose
+  else ambientChart (n := n) hφ hr x h
 
 private theorem exteriorChart_spec (hφ : IsOpenEmbedding φ) (hr : 0 < r) (x : C φ r) :
     x ∈ (exteriorChart (n := n) hφ hr x).source ∧
@@ -206,7 +128,8 @@ private theorem exteriorChart_spec (hφ : IsOpenEmbedding φ) (hr : 0 < r) (x : 
         (x : X) ∈ range (f φ r) ∪ (𝓡∂ (n + 1)).boundary X) := by
   by_cases h : (x : X) ∈ range (f φ r)
   · rw [exteriorChart, dite_eq_left h]
-    exact (radialChart_spec hφ hr _ h.choose_spec.symm).imp_right fun h0 ↦
+    exact (IsBicollar.collarChart_spec (hφ.isBicollar_sphereBicollar hr)
+      (preimage_bicollar hφ hr) _ h.choose_spec.symm).imp_right fun h0 ↦
       iff_of_true h0 (mem_union_left _ h)
   · rw [exteriorChart, dite_eq_right h]
     refine ⟨(ambientChart_spec hφ hr x h).1, (ambientChart_spec hφ hr x h).2.trans ?_⟩
@@ -216,58 +139,6 @@ private theorem exteriorChart_spec (hφ : IsOpenEmbedding φ) (hr : 0 < r) (x : 
 section Smooth
 
 variable {k : WithTop ℕ∞}
-
-omit [ChartedSpace (EuclideanHalfSpace (n + 1)) X] [T2Space X] in
-private theorem radialChart_apply_collarPiece (hφ : IsOpenEmbedding φ) (hr : 0 < r)
-    (u : S E) (q : S E × EuclideanHalfSpace 1) :
-    radialChart (n := n) hφ hr u (collarPiece' hφ hr q) =
-      EuclideanHalfSpace.collarDiffeomorph (k := ⊤) n
-        (chartAt (EuclideanSpace ℝ (Fin n)) u q.1, q.2) := by
-  have : Nonempty (S E × EuclideanHalfSpace 1) := ⟨(u, 0)⟩
-  simp only [radialChart, OpenPartialHomeomorph.coe_trans, Function.comp_apply,
-    IsOpenEmbedding.toOpenPartialHomeomorph_left_inv, OpenPartialHomeomorph.prod_apply,
-    OpenPartialHomeomorph.refl_apply, id_eq, Homeomorph.toOpenPartialHomeomorph_apply,
-    Diffeomorph.coe_toHomeomorph]
-
-omit [ChartedSpace (EuclideanHalfSpace (n + 1)) X] [T2Space X] in
-private theorem radialChart_symm_apply (hφ : IsOpenEmbedding φ) (hr : 0 < r)
-    (u : S E) (z : EuclideanHalfSpace (n + 1)) :
-    (radialChart (n := n) hφ hr u).symm z = collarPiece' hφ hr
-      ((chartAt (EuclideanSpace ℝ (Fin n)) u).symm
-          ((EuclideanHalfSpace.collarDiffeomorph (k := ⊤) n).symm z).1,
-        ((EuclideanHalfSpace.collarDiffeomorph (k := ⊤) n).symm z).2) := by
-  simp only [radialChart, OpenPartialHomeomorph.coe_trans_symm,
-    OpenPartialHomeomorph.symm_symm, Function.comp_apply,
-    IsOpenEmbedding.toOpenPartialHomeomorph_apply,
-    Homeomorph.toOpenPartialHomeomorph_symm_apply, OpenPartialHomeomorph.prod_symm,
-    OpenPartialHomeomorph.refl_symm, OpenPartialHomeomorph.prod_apply,
-    OpenPartialHomeomorph.refl_apply, id_eq, Diffeomorph.coe_toHomeomorph_symm]
-
-omit [ChartedSpace (EuclideanHalfSpace (n + 1)) X] [T2Space X] in
-private theorem mem_radialChart_target (hφ : IsOpenEmbedding φ) (hr : 0 < r)
-    (u : S E) {z : EuclideanHalfSpace (n + 1)} (hz : z ∈ (radialChart (n := n) hφ hr u).target) :
-    ((EuclideanHalfSpace.collarDiffeomorph (k := ⊤) n).symm z).1 ∈
-      (chartAt (EuclideanSpace ℝ (Fin n)) u).target := by
-  simpa only [radialChart, OpenPartialHomeomorph.trans_target,
-    OpenPartialHomeomorph.symm_target, IsOpenEmbedding.toOpenPartialHomeomorph_source,
-    Homeomorph.toOpenPartialHomeomorph_target, preimage_univ, inter_univ,
-    OpenPartialHomeomorph.prod_target, OpenPartialHomeomorph.refl_target,
-    Homeomorph.toOpenPartialHomeomorph_symm_apply, Diffeomorph.coe_toHomeomorph_symm,
-    mem_inter_iff, mem_preimage, mem_prod, mem_univ, true_and, and_true] using hz
-
-omit [ChartedSpace (EuclideanHalfSpace (n + 1)) X] [T2Space X] in
-private theorem exists_of_mem_radialChart_source (hφ : IsOpenEmbedding φ) (hr : 0 < r)
-    (u : S E) {x : C φ r} (hx : x ∈ (radialChart (n := n) hφ hr u).source) :
-    ∃ q, collarPiece' hφ hr q = x ∧
-      q.1 ∈ (chartAt (EuclideanSpace ℝ (Fin n)) u).source := by
-  simp only [radialChart, OpenPartialHomeomorph.trans_source,
-    OpenPartialHomeomorph.symm_source, IsOpenEmbedding.toOpenPartialHomeomorph_target,
-    mem_inter_iff, mem_preimage, OpenPartialHomeomorph.prod_source,
-    OpenPartialHomeomorph.refl_source, mem_prod] at hx
-  obtain ⟨⟨q, rfl⟩, ⟨hq, -⟩, -⟩ := hx
-  have : Nonempty (S E × EuclideanHalfSpace 1) := ⟨q⟩
-  rw [IsOpenEmbedding.toOpenPartialHomeomorph_left_inv] at hq
-  exact ⟨q, rfl, hq⟩
 
 private theorem mem_ambientChart_source (hφ : IsOpenEmbedding φ) (hr : 0 < r) (x : C φ r)
     (hx : (x : X) ∉ range (f φ r)) {y : C φ r}
@@ -288,6 +159,7 @@ private theorem mem_ambientChart_target (hφ : IsOpenEmbedding φ) (hr : 0 < r) 
     z ∈ (chartAt (EuclideanHalfSpace (n + 1)) (x : X)).target ∧
       ((ambientChart (n := n) hφ hr x hx).symm z : X) =
         (chartAt (EuclideanHalfSpace (n + 1)) (x : X)).symm z := by
+  have : FiniteDimensional ℝ E := .of_fact_finrank_eq_succ n
   have : Nonempty ↥(C φ r \ range (f φ r)) := ⟨⟨x, x.property, hx⟩⟩
   simp only [ambientChart, OpenPartialHomeomorph.trans_target,
     OpenPartialHomeomorph.symm_target, OpenPartialHomeomorph.coe_trans_symm,
@@ -297,53 +169,8 @@ private theorem mem_ambientChart_target (hφ : IsOpenEmbedding φ) (hr : 0 < r) 
   simp only [ambientChart, OpenPartialHomeomorph.coe_trans_symm,
     OpenPartialHomeomorph.symm_symm, IsOpenEmbedding.toOpenPartialHomeomorph_apply,
     Function.comp_apply, coe_inclusion]
-  exact
-    (isOpen_offSphere (n := n) hφ hr).isOpenEmbedding_subtypeVal.toOpenPartialHomeomorph_right_inv
-    _ hval
-
-private theorem contMDiffAt_radialChart_symm_pair [IsManifold (𝓡 n) k (S E)] (u : S E)
-    {z : EuclideanHalfSpace (n + 1)}
-    (hz : ((EuclideanHalfSpace.collarDiffeomorph (k := ⊤) n).symm z).1 ∈
-      (chartAt (EuclideanSpace ℝ (Fin n)) u).target) :
-    ContMDiffAt (𝓡∂ (n + 1)) ((𝓡 n).prod (𝓡∂ 1)) k (fun z ↦
-      ((chartAt (EuclideanSpace ℝ (Fin n)) u).symm
-          ((EuclideanHalfSpace.collarDiffeomorph (k := ⊤) n).symm z).1,
-        ((EuclideanHalfSpace.collarDiffeomorph (k := ⊤) n).symm z).2)) z := by
-  have hcd : ContMDiff (𝓡∂ (n + 1)) ((𝓡 n).prod (𝓡∂ 1)) k
-      (EuclideanHalfSpace.collarDiffeomorph (k := ⊤) n).symm :=
-    (EuclideanHalfSpace.collarDiffeomorph (k := ⊤) n).symm.contMDiff.of_le le_top
-  exact ((contMDiffAt_symm_of_mem_maximalAtlas (IsManifold.chart_mem_maximalAtlas u) hz).comp z
-    (contMDiff_fst.comp hcd).contMDiffAt).prodMk (contMDiff_snd.comp hcd).contMDiffAt
-
-omit [T2Space X] in
-private theorem contMDiffAt_radialChart_symm_coe [IsManifold (𝓡 n) k (S E)]
-    (hbd : ContMDiff ((𝓡 n).prod 𝓘(ℝ)) (𝓡∂ (n + 1)) k (TauCeti.sphereBicollar φ r))
-    (u : S E) {z : EuclideanHalfSpace (n + 1)}
-    (hz : ((EuclideanHalfSpace.collarDiffeomorph (k := ⊤) n).symm z).1 ∈
-      (chartAt (EuclideanSpace ℝ (Fin n)) u).target) :
-    ContMDiffAt (𝓡∂ (n + 1)) (𝓡∂ (n + 1)) k (fun z ↦ TauCeti.sphereBicollar φ r
-      ((chartAt (EuclideanSpace ℝ (Fin n)) u).symm
-          ((EuclideanHalfSpace.collarDiffeomorph (k := ⊤) n).symm z).1,
-        ((EuclideanHalfSpace.collarDiffeomorph (k := ⊤) n).symm z).2.val 0)) z := by
-  have hp := contMDiffAt_radialChart_symm_pair (k := k) u hz
-  have hq : ContMDiff ((𝓡 n).prod (𝓡∂ 1)) ((𝓡 n).prod 𝓘(ℝ)) k
-      (fun p : S E × EuclideanHalfSpace 1 ↦ (p.1, p.2.val 0)) :=
-    contMDiff_fst.prodMk ((contDiff_piLp_apply 2).contMDiff.comp
-      ((𝓡∂ 1).contMDiff.comp contMDiff_snd))
-  exact hbd.contMDiffAt.comp z (hq.contMDiffAt.comp z hp)
-
-private theorem contMDiffAt_collarDiffeomorph_chartAt [IsManifold (𝓡 n) k (S E)] (u : S E)
-    {g : EuclideanHalfSpace (n + 1) → S E × EuclideanHalfSpace 1}
-    {z : EuclideanHalfSpace (n + 1)}
-    (hg : ContMDiffAt (𝓡∂ (n + 1)) ((𝓡 n).prod (𝓡∂ 1)) k g z)
-    (hgz : (g z).1 ∈ (chartAt (EuclideanSpace ℝ (Fin n)) u).source) :
-    ContMDiffAt (𝓡∂ (n + 1)) (𝓡∂ (n + 1)) k (fun z ↦
-      EuclideanHalfSpace.collarDiffeomorph (k := ⊤) n
-        (chartAt (EuclideanSpace ℝ (Fin n)) u (g z).1, (g z).2)) z :=
-  ((EuclideanHalfSpace.collarDiffeomorph (k := ⊤) n).contMDiff.of_le
-    le_top).contMDiffAt.comp z
-    (((contMDiffAt_of_mem_maximalAtlas (IsManifold.chart_mem_maximalAtlas u) hgz).comp z
-      (contMDiffAt_fst.comp z hg)).prodMk (contMDiffAt_snd.comp z hg))
+  exact (hφ.isOpen_ballExterior_sdiff_range hr).isOpenEmbedding_subtypeVal
+    |>.toOpenPartialHomeomorph_right_inv _ hval
 
 omit [T2Space X] in
 private theorem contMDiffAt_ambient_chartAt [IsManifold (𝓡∂ (n + 1)) k X] (x : X)
@@ -354,50 +181,21 @@ private theorem contMDiffAt_ambient_chartAt [IsManifold (𝓡∂ (n + 1)) k X] (
       (fun z ↦ chartAt (EuclideanHalfSpace (n + 1)) x (σ z)) z :=
   (contMDiffAt_of_mem_maximalAtlas (IsManifold.chart_mem_maximalAtlas x) hσz).comp z hσ
 
-omit [ChartedSpace (EuclideanHalfSpace (n + 1)) X] [T2Space X] in
-private theorem radialChart_symm_mem_radialChart_source (hφ : IsOpenEmbedding φ) (hr : 0 < r)
-    (u u' : S E) {z : EuclideanHalfSpace (n + 1)}
-    (hz : (radialChart (n := n) hφ hr u).symm z ∈ (radialChart (n := n) hφ hr u').source) :
-    (chartAt (EuclideanSpace ℝ (Fin n)) u).symm
-        ((EuclideanHalfSpace.collarDiffeomorph (k := ⊤) n).symm z).1 ∈
-      (chartAt (EuclideanSpace ℝ (Fin n)) u').source := by
-  obtain ⟨q, hq, hq'⟩ := exists_of_mem_radialChart_source (n := n) hφ hr u' hz
-  rw [radialChart_symm_apply] at hq
-  rwa [(isOpenEmbedding_collarPiece hφ hr).injective hq] at hq'
-
-omit [ChartedSpace (EuclideanHalfSpace (n + 1)) X] [T2Space X] in
-private theorem contMDiffOn_radial_symm_trans_radial [IsManifold (𝓡 n) k (S E)]
-    (hφ : IsOpenEmbedding φ) (hr : 0 < r) (u u' : S E) :
-    ContMDiffOn (𝓡∂ (n + 1)) (𝓡∂ (n + 1)) k
-      ((radialChart (n := n) hφ hr u).symm ≫ₕ radialChart (n := n) hφ hr u')
-      ((radialChart (n := n) hφ hr u).symm ≫ₕ radialChart (n := n) hφ hr u').source := by
-  intro z hz
-  obtain ⟨hzt, hzs⟩ := mem_target_and_mem_source_of_mem_symm_trans_source hz
-  have hF : ⇑((radialChart (n := n) hφ hr u).symm ≫ₕ radialChart (n := n) hφ hr u') =
-      fun w ↦
-      EuclideanHalfSpace.collarDiffeomorph (k := ⊤) n
-        (chartAt (EuclideanSpace ℝ (Fin n)) u' ((chartAt (EuclideanSpace ℝ (Fin n)) u).symm
-          ((EuclideanHalfSpace.collarDiffeomorph (k := ⊤) n).symm w).1),
-          ((EuclideanHalfSpace.collarDiffeomorph (k := ⊤) n).symm w).2) := by
-    ext1 w
-    rw [OpenPartialHomeomorph.coe_trans, Function.comp_apply, radialChart_symm_apply,
-      radialChart_apply_collarPiece]
-  rw [hF]
-  exact (contMDiffAt_collarDiffeomorph_chartAt u'
-    (contMDiffAt_radialChart_symm_pair u (mem_radialChart_target hφ hr u hzt))
-    (radialChart_symm_mem_radialChart_source hφ hr u u' hzs)).contMDiffWithinAt
-
 private theorem contMDiffOn_radial_symm_trans_ambient [IsManifold (𝓡∂ (n + 1)) k X]
     [IsManifold (𝓡 n) k (S E)] (hφ : IsOpenEmbedding φ) (hr : 0 < r)
     (hbd : IsLocalDiffeomorph ((𝓡 n).prod 𝓘(ℝ)) (𝓡∂ (n + 1)) k
       (TauCeti.sphereBicollar φ r)) (u : S E) (x : C φ r)
     (hx : (x : X) ∉ range (f φ r)) :
     ContMDiffOn (𝓡∂ (n + 1)) (𝓡∂ (n + 1)) k
-      ((radialChart (n := n) hφ hr u).symm ≫ₕ ambientChart (n := n) hφ hr x hx)
-      ((radialChart (n := n) hφ hr u).symm ≫ₕ ambientChart (n := n) hφ hr x hx).source := by
-  have hF : ∀ w ∈ ((radialChart (n := n) hφ hr u).symm ≫ₕ
+      ((IsBicollar.collarChart (n := n) (preimage_bicollar hφ hr)
+        (hφ.isBicollar_sphereBicollar hr) u).symm ≫ₕ ambientChart (n := n) hφ hr x hx)
+      ((IsBicollar.collarChart (n := n) (preimage_bicollar hφ hr)
+        (hφ.isBicollar_sphereBicollar hr) u).symm ≫ₕ ambientChart (n := n) hφ hr x hx).source := by
+  have hF : ∀ w ∈ ((IsBicollar.collarChart (n := n) (preimage_bicollar hφ hr)
+        (hφ.isBicollar_sphereBicollar hr) u).symm ≫ₕ
       ambientChart (n := n) hφ hr x hx).source,
-      ((radialChart (n := n) hφ hr u).symm ≫ₕ ambientChart (n := n) hφ hr x hx) w =
+      ((IsBicollar.collarChart (n := n) (preimage_bicollar hφ hr)
+        (hφ.isBicollar_sphereBicollar hr) u).symm ≫ₕ ambientChart (n := n) hφ hr x hx) w =
         chartAt (EuclideanHalfSpace (n + 1)) (x : X) (TauCeti.sphereBicollar φ r
           ((chartAt (EuclideanSpace ℝ (Fin n)) u).symm
             ((EuclideanHalfSpace.collarDiffeomorph (k := ⊤) n).symm w).1,
@@ -405,15 +203,17 @@ private theorem contMDiffOn_radial_symm_trans_ambient [IsManifold (𝓡∂ (n + 
     intro w hw
     replace hw := (mem_target_and_mem_source_of_mem_symm_trans_source hw).2
     rw [OpenPartialHomeomorph.coe_trans, Function.comp_apply, ambientChart_apply hφ hr x hx
-      (mem_ambientChart_source hφ hr x hx hw).1, radialChart_symm_apply, coe_collarPiece]
+      (mem_ambientChart_source hφ hr x hx hw).1, IsBicollar.collarChart_symm_apply,
+      IsBicollar.coe_collarPiece]
   refine ContMDiffOn.congr ?_ hF
   intro z hz
   obtain ⟨hzt, hzs⟩ := mem_target_and_mem_source_of_mem_symm_trans_source hz
   have hzs' := (mem_ambientChart_source hφ hr x hx hzs).2
-  rw [radialChart_symm_apply, coe_collarPiece] at hzs'
+  rw [IsBicollar.collarChart_symm_apply, IsBicollar.coe_collarPiece] at hzs'
   exact (contMDiffAt_ambient_chartAt (x : X)
-    (contMDiffAt_radialChart_symm_coe hbd.contMDiff u (mem_radialChart_target hφ hr u hzt))
-    hzs').contMDiffWithinAt
+    (IsBicollar.contMDiffAt_collarChart_symm_coe hbd.contMDiff u
+      (IsBicollar.mem_collarChart_target (hφ.isBicollar_sphereBicollar hr)
+        (preimage_bicollar hφ hr) u hzt)) hzs').contMDiffWithinAt
 
 private theorem contMDiffOn_ambient_symm_trans_ambient [IsManifold (𝓡∂ (n + 1)) k X]
     (hφ : IsOpenEmbedding φ) (hr : 0 < r) (x : C φ r) (hx : (x : X) ∉ range (f φ r))
@@ -445,19 +245,22 @@ private theorem exists_collarPiece_eq_ambientChart_symm (hφ : IsOpenEmbedding �
     (x : C φ r) (hx : (x : X) ∉ range (f φ r)) (u : S E)
     {w : EuclideanHalfSpace (n + 1)}
     (hw : w ∈ ((ambientChart (n := n) hφ hr x hx).symm ≫ₕ
-      radialChart (n := n) hφ hr u).source) :
-    ∃ q, collarPiece' hφ hr q = (ambientChart (n := n) hφ hr x hx).symm w ∧
+      IsBicollar.collarChart (n := n) (preimage_bicollar hφ hr)
+        (hφ.isBicollar_sphereBicollar hr) u).source) :
+    ∃ q, IsBicollar.collarPiece (preimage_bicollar hφ hr) q =
+      (ambientChart (n := n) hφ hr x hx).symm w ∧
       q.1 ∈ (chartAt (EuclideanSpace ℝ (Fin n)) u).source ∧ 0 < q.2.val 0 ∧
       (chartAt (EuclideanHalfSpace (n + 1)) (x : X)).symm w =
         TauCeti.sphereBicollar φ r (q.1, q.2.val 0) := by
   obtain ⟨hwt, hws⟩ := mem_target_and_mem_source_of_mem_symm_trans_source hw
-  obtain ⟨q, hq, hq1⟩ := exists_of_mem_radialChart_source (n := n) hφ hr u hws
+  obtain ⟨q, hq, hq1⟩ := IsBicollar.exists_of_mem_collarChart_source (n := n)
+    (hφ.isBicollar_sphereBicollar hr) (preimage_bicollar hφ hr) u hws
   refine ⟨q, hq, hq1, lt_of_le_of_ne q.2.property fun h ↦ ?_, ?_⟩
   · refine (mem_ambientChart_source hφ hr x hx
       ((ambientChart (n := n) hφ hr x hx).map_target hwt)).1 ⟨q.1, ?_⟩
-    rw [← hq, coe_collarPiece, ← h, (hφ.isBicollar_sphereBicollar hr).apply_zero]
+    rw [← hq, IsBicollar.coe_collarPiece, ← h, (hφ.isBicollar_sphereBicollar hr).apply_zero]
   · exact ((mem_ambientChart_target hφ hr x hx hwt).2.symm.trans (by
-      rw [← hq, coe_collarPiece]))
+      rw [← hq, IsBicollar.coe_collarPiece]))
 
 open Function in
 private theorem contMDiffOn_ambient_symm_trans_radial [IsManifold (𝓡∂ (n + 1)) k X]
@@ -465,8 +268,12 @@ private theorem contMDiffOn_ambient_symm_trans_radial [IsManifold (𝓡∂ (n + 
     (hbd : IsLocalDiffeomorph ((𝓡 n).prod 𝓘(ℝ)) (𝓡∂ (n + 1)) k
       (TauCeti.sphereBicollar φ r)) (x : C φ r) (hx : (x : X) ∉ range (f φ r)) (u : S E) :
     ContMDiffOn (𝓡∂ (n + 1)) (𝓡∂ (n + 1)) k
-      ((ambientChart (n := n) hφ hr x hx).symm ≫ₕ radialChart (n := n) hφ hr u)
-      ((ambientChart (n := n) hφ hr x hx).symm ≫ₕ radialChart (n := n) hφ hr u).source := by
+      ((ambientChart (n := n) hφ hr x hx).symm ≫ₕ
+        IsBicollar.collarChart (n := n) (preimage_bicollar hφ hr)
+        (hφ.isBicollar_sphereBicollar hr) u)
+      ((ambientChart (n := n) hφ hr x hx).symm ≫ₕ
+        IsBicollar.collarChart (n := n) (preimage_bicollar hφ hr)
+        (hφ.isBicollar_sphereBicollar hr) u).source := by
   have : Nonempty (S E × ℝ) := ⟨(u, 0)⟩
   let b := TauCeti.sphereBicollar φ r
   have hbinv (q : S E × ℝ) : invFunOn b univ (b q) = q :=
@@ -475,8 +282,11 @@ private theorem contMDiffOn_ambient_symm_trans_radial [IsManifold (𝓡∂ (n + 
   let σ : EuclideanHalfSpace (n + 1) → X := fun w ↦
     (chartAt (EuclideanHalfSpace (n + 1)) (x : X)).symm w
   have hF : ∀ w ∈ ((ambientChart (n := n) hφ hr x hx).symm ≫ₕ
-      radialChart (n := n) hφ hr u).source,
-      ((ambientChart (n := n) hφ hr x hx).symm ≫ₕ radialChart (n := n) hφ hr u) w =
+      IsBicollar.collarChart (n := n) (preimage_bicollar hφ hr)
+        (hφ.isBicollar_sphereBicollar hr) u).source,
+      ((ambientChart (n := n) hφ hr x hx).symm ≫ₕ
+        IsBicollar.collarChart (n := n) (preimage_bicollar hφ hr)
+        (hφ.isBicollar_sphereBicollar hr) u) w =
         EuclideanHalfSpace.collarDiffeomorph (k := ⊤) n
           (chartAt (EuclideanSpace ℝ (Fin n)) u (invFunOn b univ (σ w)).1,
             EuclideanHalfSpace.normalRay (invFunOn b univ (σ w)).2) := by
@@ -484,7 +294,7 @@ private theorem contMDiffOn_ambient_symm_trans_radial [IsManifold (𝓡∂ (n + 
     obtain ⟨q, hq, -, -, hσ⟩ := exists_collarPiece_eq_ambientChart_symm hφ hr x hx u hw
     replace hσ : σ w = b (q.1, q.2.val 0) := hσ
     rw [OpenPartialHomeomorph.coe_trans, Function.comp_apply, ← hq,
-      radialChart_apply_collarPiece, hσ, hbinv, EuclideanHalfSpace.normalRay_normalCoord]
+      IsBicollar.collarChart_apply_collarPiece, hσ, hbinv, EuclideanHalfSpace.normalRay_normalCoord]
   refine ContMDiffOn.congr ?_ hF
   intro z hz
   obtain ⟨q, -, hq1, hq2, hσz⟩ := exists_collarPiece_eq_ambientChart_symm hφ hr x hx u hz
@@ -500,35 +310,13 @@ private theorem contMDiffOn_ambient_symm_trans_radial [IsManifold (𝓡∂ (n + 
         (IsManifold.chart_mem_maximalAtlas (x : X)) hzt')
     simpa only [image_univ] using
       (hφ.isBicollar_sphereBicollar hr).isOpenEmbedding.isOpen_range.mem_nhds ⟨_, hσz.symm⟩
-  refine (contMDiffAt_collarDiffeomorph_chartAt u (g := fun w ↦
+  refine (IsBicollar.contMDiffAt_collarDiffeomorph_chartAt u (g := fun w ↦
     ((invFunOn b univ (σ w)).1, EuclideanHalfSpace.normalRay (invFunOn b univ (σ w)).2))
     ((contMDiffAt_fst.comp z hB).prodMk ?_) (by simpa [hσz, hbinv] using
       hq1)).contMDiffWithinAt
   refine (EuclideanHalfSpace.contMDiffOn_normalRay.contMDiffAt (Ici_mem_nhds ?_)).comp z
     (contMDiffAt_snd.comp z hB)
   simpa [hσz, hbinv] using hq2
-
-open scoped ContDiff in
-omit [T2Space X] in
-private theorem isLocalDiffeomorph_bicollar
-    (hφd : IsLocalDiffeomorph 𝓘(ℝ, E) (𝓡∂ (n + 1)) k φ) (hk : k ≤ ∞)
-    (hr : r ≠ 0) :
-    IsLocalDiffeomorph ((𝓡 n).prod 𝓘(ℝ)) (𝓡∂ (n + 1)) k
-      (TauCeti.sphereBicollar φ r) := by
-  have : FiniteDimensional ℝ E := .of_fact_finrank_eq_succ n
-  let L : E ≃L[ℝ] E := (LinearEquiv.smulOfNeZero ℝ E (r * Real.exp 1)
-    (mul_ne_zero hr (Real.exp_pos 1).ne')).toContinuousLinearEquiv
-  have h : TauCeti.sphereBicollar φ r = φ ∘ L ∘ TauCeti.polar := by
-    funext p
-    simp only [TauCeti.sphereBicollar_apply, Function.comp_apply, TauCeti.polar_apply, L,
-      LinearEquiv.coe_toContinuousLinearEquiv', LinearEquiv.smulOfNeZero_apply, smul_smul]
-    rw [mul_assoc, ← Real.exp_add, add_sub_cancel]
-  have hL : IsLocalDiffeomorph 𝓘(ℝ, E) 𝓘(ℝ, E) k L := fun x ↦ by
-    simpa using (L.toPartialDiffeomorph (n := k)).isLocalDiffeomorphAt _ _ _ (x := x) (by simp)
-  rw [h]
-  exact fun p ↦ IsLocalDiffeomorphAt.comp (hg := hφd _)
-    (hf := IsLocalDiffeomorphAt.comp (hg := hL _)
-      (hf := (TauCeti.isLocalDiffeomorph_polar.of_le hk) p))
 
 end Smooth
 
@@ -555,13 +343,14 @@ theorem isManifold_chartedSpace {k : WithTop ℕ∞} [IsManifold (𝓡∂ (n + 1
     IsManifold (𝓡∂ (n + 1)) k (TauCeti.ballExterior φ r) := by
   let := chartedSpace (n := n) hφ hr
   have : IsManifold (𝓡 n) k (S E) := IsManifold.of_le le_top
-  have hbd := isLocalDiffeomorph_bicollar hφd hk hr.ne'
+  have hbd := TauCeti.isLocalDiffeomorph_sphereBicollar (n := n) hφd hk hr.ne'
   have key (x x' : C φ r) : ContMDiffOn (𝓡∂ (n + 1)) (𝓡∂ (n + 1)) k
       ((exteriorChart (n := n) hφ hr x).symm ≫ₕ exteriorChart (n := n) hφ hr x')
       ((exteriorChart (n := n) hφ hr x).symm ≫ₕ exteriorChart (n := n) hφ hr x').source := by
     unfold exteriorChart
     split_ifs
-    · exact contMDiffOn_radial_symm_trans_radial hφ hr _ _
+    · exact IsBicollar.contMDiffOn_collarChart_symm_trans_collarChart
+        (hφ.isBicollar_sphereBicollar hr) (preimage_bicollar hφ hr) _ _
     · exact contMDiffOn_radial_symm_trans_ambient hφ hr hbd _ _ _
     · exact contMDiffOn_ambient_symm_trans_radial hφ hr hbd _ _ _
     · exact contMDiffOn_ambient_symm_trans_ambient hφ hr _ _ _ _
@@ -588,7 +377,7 @@ theorem contMDiff_subtypeVal_chartedSpace {k : WithTop ℕ∞} [IsManifold (𝓡
       (Subtype.val : TauCeti.ballExterior φ r → X) := by
   let := chartedSpace (n := n) hφ hr
   have : IsManifold (𝓡 n) k (S E) := IsManifold.of_le le_top
-  have hbd := (isLocalDiffeomorph_bicollar hφd hk hr.ne').contMDiff
+  have hbd := (TauCeti.isLocalDiffeomorph_sphereBicollar (n := n) hφd hk hr.ne').contMDiff
   intro x
   have hx := (exteriorChart (n := n) hφ hr x).map_source (exteriorChart_spec hφ hr x).1
   have key : ContMDiffAt (𝓡∂ (n + 1)) (𝓡∂ (n + 1)) k
@@ -598,10 +387,11 @@ theorem contMDiff_subtypeVal_chartedSpace {k : WithTop ℕ∞} [IsManifold (𝓡
     unfold exteriorChart
     split_ifs
     · intro hx
-      refine (contMDiffAt_radialChart_symm_coe hbd _
-        (mem_radialChart_target hφ hr _ hx)).congr_of_eventuallyEq
+      refine (IsBicollar.contMDiffAt_collarChart_symm_coe hbd _
+        (IsBicollar.mem_collarChart_target (hφ.isBicollar_sphereBicollar hr)
+          (preimage_bicollar hφ hr) _ hx)).congr_of_eventuallyEq
         (Filter.Eventually.of_forall fun z ↦ ?_)
-      simp only [radialChart_symm_apply, coe_collarPiece]
+      simp only [IsBicollar.collarChart_symm_apply, IsBicollar.coe_collarPiece]
     · intro hx
       obtain ⟨hzt, -⟩ := mem_ambientChart_target hφ hr x _ hx
       refine (contMDiffAt_symm_of_mem_maximalAtlas
@@ -647,8 +437,9 @@ private theorem mem_exterior_of_mem_boundary (hφi : range φ ⊆ (𝓡∂ (n + 
 omit [T2Space X] in
 private theorem mem_exterior_radial (hφ : IsOpenEmbedding φ) (hr : 0 < r) (u : S E) :
     f φ r u ∈ C φ r := by
-  have h := (collarPiece' hφ hr (u, 0)).property
-  rwa [collarPiece_apply_zero hφ hr] at h
+  have h := (IsBicollar.collarPiece (preimage_bicollar hφ hr) (u, 0)).property
+  rwa [IsBicollar.collarPiece_apply_zero (hφ.isBicollar_sphereBicollar hr)
+    (preimage_bicollar hφ hr)] at h
 
 omit [Fact (Module.finrank ℝ E = n + 1)] [T2Space X] in
 private theorem not_mem_radial_of_mem_boundary (hφi : range φ ⊆ (𝓡∂ (n + 1)).interior X)
@@ -811,12 +602,16 @@ private theorem boundaryProj_collarDiffeomorph (u : S E) (q : S E × EuclideanHa
 
 private theorem radial_normal_eq_zero (hφ : IsOpenEmbedding φ) (hr : 0 < r)
     (q : letI := chartedSpace (n := n) hφ hr; (𝓡∂ (n + 1)).boundary (C φ r))
-    (u : S E) (v : S E × EuclideanHalfSpace 1) (hv : collarPiece' hφ hr v = q.val)
-    (hu : q.val ∈ (radialChart (n := n) hφ hr u).source) : v.2 = 0 := by
+    (u : S E) (v : S E × EuclideanHalfSpace 1)
+    (hv : IsBicollar.collarPiece (preimage_bicollar hφ hr) v = q.val)
+    (hu : q.val ∈ (IsBicollar.collarChart (n := n) (preimage_bicollar hφ hr)
+        (hφ.isBicollar_sphereBicollar hr) u).source) : v.2 = 0 := by
   let := chartedSpace (n := n) hφ hr
   have hz := (ModelWithCorners.mem_boundary_euclideanHalfSpace_iff
-    (e := radialChart (n := n) hφ hr u) (x := q.val) hu).1 q.property
-  rw [← hv, radialChart_apply_collarPiece, EuclideanHalfSpace.collarDiffeomorph_apply_zero] at hz
+    (e := IsBicollar.collarChart (n := n) (preimage_bicollar hφ hr)
+        (hφ.isBicollar_sphereBicollar hr) u) (x := q.val) hu).1 q.property
+  rw [← hv, IsBicollar.collarChart_apply_collarPiece,
+    EuclideanHalfSpace.collarDiffeomorph_apply_zero] at hz
   apply EuclideanHalfSpace.ext_of_boundaryProj (n := 0) _ hz
   ext i
   exact Fin.elim0 i
@@ -831,18 +626,23 @@ private theorem chartAt_homeomorph_of_mem_radial (hφ : IsOpenEmbedding φ) (hr 
   let := chartedSpace (n := n) hφ hr
   rw [TauCeti.boundaryChartedSpace_chartAt_source, mem_preimage] at hq
   have hpr : chartAt (EuclideanHalfSpace (n + 1)) p.val =
-      radialChart (n := n) hφ hr hp.choose := by
+      IsBicollar.collarChart (n := n) (preimage_bicollar hφ hr)
+    (hφ.isBicollar_sphereBicollar hr) hp.choose := by
     rw [chartedSpace_chartAt, exteriorChart, dite_eq_left hp]
   rw [hpr] at hq
-  obtain ⟨v, hv, -⟩ := exists_of_mem_radialChart_source (n := n) hφ hr hp.choose hq
+  obtain ⟨v, hv, -⟩ := IsBicollar.exists_of_mem_collarChart_source (n := n)
+    (hφ.isBicollar_sphereBicollar hr) (preimage_bicollar hφ hr) hp.choose hq
   have hv0 := radial_normal_eq_zero hφ hr q hp.choose v hv hq
   have hqv : f φ r v.1 = q.val.val := by
-    rw [← hv, show v = (v.1, 0) from Prod.ext rfl hv0, collarPiece_apply_zero]
+    rw [← hv, show v = (v.1, 0) from Prod.ext rfl hv0,
+      IsBicollar.collarPiece_apply_zero (hφ.isBicollar_sphereBicollar hr)
+        (preimage_bicollar hφ hr)]
   have hqr : (q.val.val : X) ∈ range (f φ r) := ⟨v.1, hqv⟩
-  have hformula : radialChart (n := n) hφ hr hp.choose q.val =
+  have hformula : IsBicollar.collarChart (n := n) (preimage_bicollar hφ hr)
+    (hφ.isBicollar_sphereBicollar hr) hp.choose q.val =
       EuclideanHalfSpace.collarDiffeomorph (k := ⊤) n
         (chartAt (EuclideanSpace ℝ (Fin n)) hp.choose v.1, v.2) := by
-    rw [← hv, radialChart_apply_collarPiece]
+    rw [← hv, IsBicollar.collarChart_apply_collarPiece]
   have hvc : v.1 = hqr.choose := injective_radial hφ hr (hqv.trans hqr.choose_spec.symm)
   have hpmap : boundarySumHomeomorph hφ hr hφi p = .inr hp.choose := by
     rw [boundarySumHomeomorph_apply, boundarySplit_of_mem_radial hφ hr p hp]
@@ -853,7 +653,8 @@ private theorem chartAt_homeomorph_of_mem_radial (hφ : IsOpenEmbedding φ) (hr 
         (boundarySumHomeomorph hφ hr hφi q) = chartAt (EuclideanSpace ℝ (Fin n))
           hp.choose hqr.choose := by rw [hpmap, hqmap, sum_chartAt_inr_apply]
     _ = chartAt (EuclideanSpace ℝ (Fin n)) hp.choose v.1 := by rw [hvc]
-    _ = EuclideanHalfSpace.boundaryProj n (radialChart (n := n) hφ hr hp.choose q.val) := by
+    _ = EuclideanHalfSpace.boundaryProj n (IsBicollar.collarChart (n := n) (preimage_bicollar hφ hr)
+    (hφ.isBicollar_sphereBicollar hr) hp.choose q.val) := by
       rw [hformula, boundaryProj_collarDiffeomorph]
     _ = EuclideanHalfSpace.boundaryProj n (chartAt (EuclideanHalfSpace (n + 1)) p.val q.val) := by
       rw [hpr]

@@ -87,9 +87,10 @@ variable {n : ℕ} {M N : Type*} [TopologicalSpace M] [TopologicalSpace N]
 
 namespace IsBicollar
 
+omit [ChartedSpace (EuclideanSpace ℝ (Fin (n + 1))) M] in
 /-- The nonnegative half of a bicollar, read in the half-space model of the normal direction and
 viewed in the side `C`. -/
-private def collarPiece (hC : b ⁻¹' C = univ ×ˢ Ici 0) : N × EuclideanHalfSpace 1 → C :=
+def collarPiece (hC : b ⁻¹' C = univ ×ˢ Ici 0) : N × EuclideanHalfSpace 1 → C :=
   codRestrict (fun p => b (p.1, p.2.val 0)) C fun p => by
     have hp : (p.1, p.2.val 0) ∈ b ⁻¹' C := by
       rw [hC]
@@ -97,11 +98,15 @@ private def collarPiece (hC : b ⁻¹' C = univ ×ˢ Ici 0) : N × EuclideanHalf
     exact hp
 
 omit [TopologicalSpace M] [TopologicalSpace N] in
-private theorem coe_collarPiece (hC : b ⁻¹' C = univ ×ˢ Ici 0) (p : N × EuclideanHalfSpace 1) :
+/-- The coercion of a collar piece to the ambient type is the bicollar applied to its
+normal coordinate. -/
+theorem coe_collarPiece (hC : b ⁻¹' C = univ ×ˢ Ici 0) (p : N × EuclideanHalfSpace 1) :
     (collarPiece hC p : M) = b (p.1, p.2.val 0) :=
   (rfl)
 
-private theorem isOpenEmbedding_collarPiece (hb : IsBicollar f b)
+omit [ChartedSpace (EuclideanSpace ℝ (Fin (n + 1))) M] in
+/-- The nonnegative half of a bicollar is an open embedding into its side. -/
+theorem isOpenEmbedding_collarPiece (hb : IsBicollar f b)
     (hC : b ⁻¹' C = univ ×ˢ Ici 0) : IsOpenEmbedding (collarPiece hC) := by
   have hcoord : IsEmbedding fun s : EuclideanHalfSpace 1 => s.val 0 :=
     Function.LeftInverse.isEmbedding EuclideanHalfSpace.normalRay_normalCoord
@@ -122,14 +127,17 @@ private theorem isOpenEmbedding_collarPiece (hb : IsBicollar f b)
   rw [hrange]
   exact hb.isOpenEmbedding.isOpen_range.preimage continuous_subtypeVal
 
-private theorem collarPiece_apply_zero (hb : IsBicollar f b) (hC : b ⁻¹' C = univ ×ˢ Ici 0)
+omit [ChartedSpace (EuclideanSpace ℝ (Fin (n + 1))) M] in
+/-- At normal coordinate zero, a collar piece is the bicollared hypersurface. -/
+theorem collarPiece_apply_zero (hb : IsBicollar f b) (hC : b ⁻¹' C = univ ×ˢ Ici 0)
     (y : N) : (collarPiece hC (y, 0) : M) = f y := by
   rw [coe_collarPiece, EuclideanHalfSpace.val_zero_apply, hb.apply_zero]
 
+omit [ChartedSpace (EuclideanSpace ℝ (Fin (n + 1))) M] in
 /-- The chart of a side of a bicollar at a point `f y`: read the point through the bicollar, take
 the chart of `N` at `y` on the first coordinate, and assemble the result with the normal
 coordinate into a point of the half-space. -/
-private def collarChart (hC : b ⁻¹' C = univ ×ˢ Ici 0) (hb : IsBicollar f b) (y : N) :
+def collarChart (hC : b ⁻¹' C = univ ×ˢ Ici 0) (hb : IsBicollar f b) (y : N) :
     OpenPartialHomeomorph C (EuclideanHalfSpace (n + 1)) :=
   haveI : Nonempty (N × EuclideanHalfSpace 1) := ⟨(y, 0)⟩
   ((isOpenEmbedding_collarPiece hb hC).toOpenPartialHomeomorph _).symm.trans
@@ -137,7 +145,8 @@ private def collarChart (hC : b ⁻¹' C = univ ×ˢ Ici 0) (hb : IsBicollar f b
       (EuclideanHalfSpace.collarDiffeomorph (k := ⊤) n).toHomeomorph.toOpenPartialHomeomorph)
 
 omit [ChartedSpace (EuclideanSpace ℝ (Fin (n + 1))) M] in
-private theorem collarChart_spec (hb : IsBicollar f b) (hC : b ⁻¹' C = univ ×ˢ Ici 0) (y : N)
+/-- A collar chart contains its base point and sends it to the boundary hyperplane. -/
+theorem collarChart_spec (hb : IsBicollar f b) (hC : b ⁻¹' C = univ ×ˢ Ici 0) (y : N)
     {x : C} (hx : (x : M) = f y) :
     x ∈ (collarChart (n := n) hC hb y).source ∧ (collarChart (n := n) hC hb y x).val 0 = 0 := by
   have : Nonempty (N × EuclideanHalfSpace 1) := ⟨(y, 0)⟩
@@ -255,7 +264,8 @@ theorem interior_sideChartedSpace (hb : IsBicollar f b) (hC : b ⁻¹' C = univ 
 section Smooth
 
 omit [ChartedSpace (EuclideanSpace ℝ (Fin (n + 1))) M] in
-private theorem collarChart_apply_collarPiece (hb : IsBicollar f b)
+/-- Applying a collar chart to a collar piece reads its two coordinates. -/
+theorem collarChart_apply_collarPiece (hb : IsBicollar f b)
     (hC : b ⁻¹' C = univ ×ˢ Ici 0) (y : N) (q : N × EuclideanHalfSpace 1) :
     collarChart (n := n) hC hb y (collarPiece hC q) =
       EuclideanHalfSpace.collarDiffeomorph (k := ⊤) n
@@ -267,7 +277,8 @@ private theorem collarChart_apply_collarPiece (hb : IsBicollar f b)
     Diffeomorph.coe_toHomeomorph]
 
 omit [ChartedSpace (EuclideanSpace ℝ (Fin (n + 1))) M] in
-private theorem collarChart_symm_apply (hb : IsBicollar f b) (hC : b ⁻¹' C = univ ×ˢ Ici 0)
+/-- The inverse of a collar chart is computed by the inverse charts on the two coordinates. -/
+theorem collarChart_symm_apply (hb : IsBicollar f b) (hC : b ⁻¹' C = univ ×ˢ Ici 0)
     (y : N) (z : EuclideanHalfSpace (n + 1)) :
     (collarChart (n := n) hC hb y).symm z = collarPiece hC
       ((chartAt (EuclideanSpace ℝ (Fin n)) y).symm
@@ -276,14 +287,18 @@ private theorem collarChart_symm_apply (hb : IsBicollar f b) (hC : b ⁻¹' C = 
   simp [collarChart]
 
 omit [ChartedSpace (EuclideanSpace ℝ (Fin (n + 1))) M] in
-private theorem mem_collarChart_target (hb : IsBicollar f b) (hC : b ⁻¹' C = univ ×ˢ Ici 0)
+/-- A point in a collar chart's target has its first coordinate in the corresponding chart
+target. -/
+theorem mem_collarChart_target (hb : IsBicollar f b) (hC : b ⁻¹' C = univ ×ˢ Ici 0)
     (y : N) {z : EuclideanHalfSpace (n + 1)} (hz : z ∈ (collarChart (n := n) hC hb y).target) :
     ((EuclideanHalfSpace.collarDiffeomorph (k := ⊤) n).symm z).1 ∈
       (chartAt (EuclideanSpace ℝ (Fin n)) y).target := by
   simpa [collarChart] using hz
 
 omit [ChartedSpace (EuclideanSpace ℝ (Fin (n + 1))) M] in
-private theorem exists_of_mem_collarChart_source (hb : IsBicollar f b)
+/-- A point in a collar chart's source is a collar piece whose first coordinate lies in the
+corresponding chart source. -/
+theorem exists_of_mem_collarChart_source (hb : IsBicollar f b)
     (hC : b ⁻¹' C = univ ×ˢ Ici 0) (y : N) {c : C}
     (hc : c ∈ (collarChart (n := n) hC hb y).source) :
     ∃ q, collarPiece hC q = c ∧ q.1 ∈ (chartAt (EuclideanSpace ℝ (Fin n)) y).source := by
@@ -343,9 +358,10 @@ private theorem mem_interiorChart_target (hCo : IsOpen (C \ range f)) (x : C)
 
 variable {k : WithTop ℕ∞}
 
+omit [ChartedSpace (EuclideanSpace ℝ (Fin (n + 1))) M] in
 /-- Read through the inverse of a collar chart, the point of `N × [0, ∞)` depends smoothly on
 the chart coordinates. -/
-private theorem contMDiffAt_collarChart_symm_pair [IsManifold (𝓡 n) k N] (y : N)
+theorem contMDiffAt_collarChart_symm_pair [IsManifold (𝓡 n) k N] (y : N)
     {z : EuclideanHalfSpace (n + 1)}
     (hz : ((EuclideanHalfSpace.collarDiffeomorph (k := ⊤) n).symm z).1 ∈
       (chartAt (EuclideanSpace ℝ (Fin n)) y).target) :
@@ -359,14 +375,16 @@ private theorem contMDiffAt_collarChart_symm_pair [IsManifold (𝓡 n) k N] (y :
   exact ((contMDiffAt_symm_of_mem_maximalAtlas (IsManifold.chart_mem_maximalAtlas y) hz).comp z
     (contMDiff_fst.comp hcd).contMDiffAt).prodMk (contMDiff_snd.comp hcd).contMDiffAt
 
+omit [ChartedSpace (EuclideanSpace ℝ (Fin (n + 1))) M] in
 /-- Read through the inverse of a collar chart, the point of `M` depends smoothly on the chart
-coordinates. -/
-private theorem contMDiffAt_collarChart_symm_coe [IsManifold (𝓡 n) k N]
-    (hbd : ContMDiff ((𝓡 n).prod 𝓘(ℝ)) (𝓡 (n + 1)) k b) (y : N)
+coordinates, for any target model. -/
+theorem contMDiffAt_collarChart_symm_coe {F H : Type*} [NormedAddCommGroup F]
+    [NormedSpace ℝ F] [TopologicalSpace H] {I : ModelWithCorners ℝ F H} [ChartedSpace H M]
+    [IsManifold (𝓡 n) k N] (hbd : ContMDiff ((𝓡 n).prod 𝓘(ℝ)) I k b) (y : N)
     {z : EuclideanHalfSpace (n + 1)}
     (hz : ((EuclideanHalfSpace.collarDiffeomorph (k := ⊤) n).symm z).1 ∈
       (chartAt (EuclideanSpace ℝ (Fin n)) y).target) :
-    ContMDiffAt (𝓡∂ (n + 1)) (𝓡 (n + 1)) k (fun z ↦ b
+    ContMDiffAt (𝓡∂ (n + 1)) I k (fun z ↦ b
       ((chartAt (EuclideanSpace ℝ (Fin n)) y).symm
           ((EuclideanHalfSpace.collarDiffeomorph (k := ⊤) n).symm z).1,
         ((EuclideanHalfSpace.collarDiffeomorph (k := ⊤) n).symm z).2.val 0)) z := by
@@ -393,8 +411,9 @@ private theorem contMDiffAt_interiorChart_symm_coe [IsManifold (𝓡 (n + 1)) k 
     ((EuclideanHalfSpace.contMDiffOn_interiorEmbedding_symm n).contMDiffAt
       ((isOpen_lt continuous_const (by fun_prop)).mem_nhds hz))
 
+omit [ChartedSpace (EuclideanSpace ℝ (Fin (n + 1))) M] in
 /-- Reading a smooth family of points of `N × [0, ∞)` in a collar chart is smooth. -/
-private theorem contMDiffAt_collarDiffeomorph_chartAt [IsManifold (𝓡 n) k N] (y : N)
+theorem contMDiffAt_collarDiffeomorph_chartAt [IsManifold (𝓡 n) k N] (y : N)
     {g : EuclideanHalfSpace (n + 1) → N × EuclideanHalfSpace 1} {z : EuclideanHalfSpace (n + 1)}
     (hg : ContMDiffAt (𝓡∂ (n + 1)) ((𝓡 n).prod (𝓡∂ 1)) k g z)
     (hgz : (g z).1 ∈ (chartAt (EuclideanSpace ℝ (Fin n)) y).source) :
@@ -416,7 +435,7 @@ private theorem contMDiffAt_interiorEmbedding_chartAt [IsManifold (𝓡 (n + 1))
 
 omit [ChartedSpace (EuclideanSpace ℝ (Fin (n + 1))) M] in
 /-- A point of a collar chart's target read in a second collar chart. -/
-private theorem collarChart_symm_mem_collarChart_source (hb : IsBicollar f b)
+theorem collarChart_symm_mem_collarChart_source (hb : IsBicollar f b)
     (hC : b ⁻¹' C = univ ×ˢ Ici 0) (y y' : N) {z : EuclideanHalfSpace (n + 1)}
     (hz : (collarChart (n := n) hC hb y).symm z ∈ (collarChart (n := n) hC hb y').source) :
     (chartAt (EuclideanSpace ℝ (Fin n)) y).symm
@@ -428,7 +447,7 @@ private theorem collarChart_symm_mem_collarChart_source (hb : IsBicollar f b)
 
 omit [ChartedSpace (EuclideanSpace ℝ (Fin (n + 1))) M] in
 /-- Transitions between two collar charts are smooth. -/
-private theorem contMDiffOn_collarChart_symm_trans_collarChart [IsManifold (𝓡 n) k N]
+theorem contMDiffOn_collarChart_symm_trans_collarChart [IsManifold (𝓡 n) k N]
     (hb : IsBicollar f b) (hC : b ⁻¹' C = univ ×ˢ Ici 0) (y y' : N) :
     ContMDiffOn (𝓡∂ (n + 1)) (𝓡∂ (n + 1)) k
       ((collarChart (n := n) hC hb y).symm ≫ₕ collarChart (n := n) hC hb y')

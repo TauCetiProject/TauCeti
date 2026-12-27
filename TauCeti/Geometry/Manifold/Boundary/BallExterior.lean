@@ -180,7 +180,7 @@ theorem isBicollar_sphereBicollar (hφ : IsOpenEmbedding φ) (hr : 0 < r) :
 
 /-- The exterior of a ball, with its boundary sphere removed, is open: it is the complement of the
 compact image of the closed ball. -/
-private theorem isOpen_ballExterior_sdiff_range [ProperSpace E] [T2Space X]
+theorem isOpen_ballExterior_sdiff_range [ProperSpace E] [T2Space X]
     (hφ : IsOpenEmbedding φ) (hr : 0 < r) :
     IsOpen (ballExterior φ r \ range fun u : sphere (0 : E) 1 => φ (r • (u : E))) := by
   rw [range_comp' φ, range_smul_coe_sphere hr, ballExterior_sdiff_image_sphere]
@@ -239,13 +239,15 @@ theorem _root_.TauCeti.contMDiff_sphereBicollar {k : WithTop ℕ∞}
     (contMDiff_coe_sphere.comp contMDiff_fst))
 
 open scoped ContDiff in
-omit [T2Space X] in
+omit [T2Space X] [ChartedSpace (EuclideanSpace ℝ (Fin (n + 1))) X] in
 /-- If `φ : E → X` is a `C^k` local diffeomorphism, for some `k ≤ ∞`, then so is the bicollar
 `TauCeti.sphereBicollar φ r` of the sphere of radius `r ≠ 0`: it is the exponential polar
 coordinates `TauCeti.polar` followed by a dilation by `r * exp 1` and `φ`. -/
-theorem _root_.TauCeti.isLocalDiffeomorph_sphereBicollar {k : WithTop ℕ∞}
-    (hφd : IsLocalDiffeomorph 𝓘(ℝ, E) (𝓡 (n + 1)) k φ) (hk : k ≤ ∞) (hr : r ≠ 0) :
-    IsLocalDiffeomorph ((𝓡 n).prod 𝓘(ℝ)) (𝓡 (n + 1)) k (sphereBicollar φ r) := by
+theorem _root_.TauCeti.isLocalDiffeomorph_sphereBicollar {F H : Type*}
+    [NormedAddCommGroup F] [NormedSpace ℝ F] [TopologicalSpace H]
+    {I : ModelWithCorners ℝ F H} [ChartedSpace H X] {k : WithTop ℕ∞}
+    (hφd : IsLocalDiffeomorph 𝓘(ℝ, E) I k φ) (hk : k ≤ ∞) (hr : r ≠ 0) :
+    IsLocalDiffeomorph ((𝓡 n).prod 𝓘(ℝ)) I k (sphereBicollar φ r) := by
   have : FiniteDimensional ℝ E := .of_fact_finrank_eq_succ n
   let L : E ≃L[ℝ] E := (LinearEquiv.smulOfNeZero ℝ E (r * Real.exp 1)
     (mul_ne_zero hr (Real.exp_pos 1).ne')).toContinuousLinearEquiv
