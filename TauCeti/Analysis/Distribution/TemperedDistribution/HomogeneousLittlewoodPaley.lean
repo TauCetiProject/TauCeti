@@ -27,6 +27,7 @@ import TauCeti.Data.ENNReal.Finrank
 import TauCeti.MeasureTheory.Function.Lp.MixedNorm
 import TauCeti.Topology.Algebra.InfiniteSum.Basic
 import TauCeti.Topology.Algebra.InfiniteSum.NatInt
+import TauCeti.Topology.Algebra.Module.Spaces.PointwiseConvergenceCLM
 
 /-!
 # The homogeneous Littlewood–Paley decomposition of a tempered distribution
@@ -113,6 +114,9 @@ carrying `ψⱼ`, the form in which Bernstein's inequalities on annuli apply.
   commute with every Fourier multiplier.
 * `TemperedDistribution.homogeneousLittlewoodPaleyBlock_comm`: the blocks of two bump functions
   commute.
+* `TemperedDistribution.homogeneousLittlewoodPaleyBlock_postcomp` and
+  `TemperedDistribution.homogeneousLittlewoodPaleyBlock_postcomp_eq_compLp`: the blocks commute with
+  a continuous linear map applied to the values.
 * `homogeneousLittlewoodPaleyBlock_compL_homogeneousLittlewoodPaleyBlock_eq_zero_of_mul_eq_zero`,
   in the `TemperedDistribution` namespace: blocks whose cutoffs have disjoint supports compose to
   zero.
@@ -411,6 +415,14 @@ theorem homogeneousLittlewoodPaleyBlock_fourierMultiplierCLM_comm (g : E → ℂ
       fourierMultiplierCLM F g (homogeneousLittlewoodPaleyBlock F φ j u) := by
   rw [homogeneousLittlewoodPaleyBlock_eq_fourierMultiplierCLM,
     fourierMultiplierCLM_fourierMultiplierCLM_comm]
+
+/-- The homogeneous Littlewood–Paley blocks commute with a continuous linear map applied to the
+values of a tempered distribution. -/
+theorem homogeneousLittlewoodPaleyBlock_postcomp {G : Type*} [NormedAddCommGroup G]
+    [NormedSpace ℂ G] (j : ℤ) (L : F →L[ℂ] G) (u : 𝓢'(E, F)) :
+    homogeneousLittlewoodPaleyBlock G φ j (PointwiseConvergenceCLM.postcomp 𝓢(E, ℂ) L u) =
+      PointwiseConvergenceCLM.postcomp 𝓢(E, ℂ) L (homogeneousLittlewoodPaleyBlock F φ j u) := by
+  simp only [homogeneousLittlewoodPaleyBlock_apply, fourierMultiplierCLM_postcomp]
 
 /-- **The homogeneous blocks commute.** For two bump functions `φ` and `φ'`, `Pⱼ P'ₖ u = P'ₖ Pⱼ u`,
 where `P` and `P'` are the homogeneous blocks built from `φ` and `φ'`. -/
@@ -962,6 +974,19 @@ theorem exists_tendsto_sum_homogeneousLittlewoodPaleyBlock_of_summable {u : 𝓢
         (Lp.toTemperedDistributionCLM F volume ∞).continuous
   have hlim := hlow.tendsto_sum_Ioc_atBot.sum_Ioc_prod_atBot_atTop hhigh
   exact ⟨_, hlim, isVanishingOn_fourier_sub_of_tendsto_sum_homogeneousLittlewoodPaleyBlock φ hlim⟩
+
+variable {φ} in
+/-- If the `j`-th homogeneous Littlewood–Paley block of `u` is the `Lᵖ` function `f`, then the
+`j`-th block of `L ∘ u` is `L.compLp f`. -/
+theorem homogeneousLittlewoodPaleyBlock_postcomp_eq_compLp {G : Type*} [NormedAddCommGroup G]
+    [NormedSpace ℂ G] [CompleteSpace G] {j : ℤ} {p : ℝ≥0∞} [Fact (1 ≤ p)]
+    (L : F →L[ℂ] G) {u : 𝓢'(E, F)} {f : Lp F p (volume : Measure E)}
+    (hf : homogeneousLittlewoodPaleyBlock F φ j u = f) :
+    homogeneousLittlewoodPaleyBlock G φ j (PointwiseConvergenceCLM.postcomp 𝓢(E, ℂ) L u) =
+      (L.compLp f : 𝓢'(E, G)) := by
+  rw [homogeneousLittlewoodPaleyBlock_postcomp, hf]
+  ext ψ
+  rw [PointwiseConvergenceCLM.postcomp_apply_apply, Lp.toTemperedDistribution_compLp_apply]
 
 end Lp
 
