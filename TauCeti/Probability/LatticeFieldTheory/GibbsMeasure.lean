@@ -45,8 +45,7 @@ admissible single-site measure makes every coupling stable, with
 * `TauCeti.LatticeFieldTheory.partitionFunction J ρ`: the partition function, in `ℝ≥0∞`.
   It is positive for a nonzero σ-finite `ρ` (`partitionFunction_pos`), finite exactly when
   `exp (-H)` is integrable (`partitionFunction_ne_top_iff`), and its real part is the Bochner
-  integral of `exp (-H)` (`toReal_partitionFunction`), positive for an admissible nonzero `ρ`
-  (`IsAdmissible.toReal_partitionFunction_pos`).
+  integral of `exp (-H)` (`toReal_partitionFunction`).
 * `TauCeti.LatticeFieldTheory.gibbsMeasure J ρ`: the tilt of `ρ^{⊗V}` by `-H`; it has density
   `exp (-H) / Z` (`gibbsMeasure_eq_withDensity`), so that real expectations are the ratios
   `⟨F⟩ = (∫ F exp (-H) dρ^{⊗V}) / Z` (`integral_gibbsMeasure_eq_div`), and it is a probability
@@ -324,13 +323,6 @@ theorem IsAdmissible.partitionFunction_ne_top (hρ : IsAdmissible ρ) (J : Sym2 
 theorem partitionFunction_zero_left [SigmaFinite ρ] :
     partitionFunction (0 : Sym2 V → ℝ) ρ = ρ Set.univ ^ Fintype.card V := by
   simp [partitionFunction_def, Measure.pi_univ]
-
-/-- The partition function of an admissible nonzero single-site measure is positive as a real
-number. -/
-theorem IsAdmissible.toReal_partitionFunction_pos (hρ : IsAdmissible ρ) [NeZero ρ]
-    (J : Sym2 V → ℝ) : 0 < (partitionFunction J ρ).toReal := by
-  have := hρ.isFiniteMeasure
-  exact ENNReal.toReal_pos partitionFunction_pos.ne' (hρ.partitionFunction_ne_top J)
 
 /-- On at most one site, the partition function is the total mass of the product measure. -/
 theorem partitionFunction_of_subsingleton [Subsingleton V] [SigmaFinite ρ] (J : Sym2 V → ℝ) :

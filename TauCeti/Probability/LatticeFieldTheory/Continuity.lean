@@ -176,7 +176,7 @@ theorem tendsto_integral_gibbsMeasure (hlim : Tendsto ρs l (𝓝 ρ))
   have htop := (isAdmissible_of_tendsto hlim hbound).partitionFunction_ne_top J
   have hZ := (ENNReal.tendsto_toReal htop).comp (tendsto_partitionFunction hlim hbound J)
   simp_rw [integral_gibbsMeasure_eq_div]
-  exact hnum.div hZ ((isAdmissible_of_tendsto hlim hbound).toReal_partitionFunction_pos J).ne'
+  exact hnum.div hZ (ENNReal.toReal_pos partitionFunction_pos.ne' htop).ne'
 
 /-- **Weak convergence of the Gibbs measures.** If admissible probability measures `ρ_i` converge
 weakly to an admissible `ρ`, and `∫ exp (c φ²) dρ_i` is eventually bounded for every real `c`, then

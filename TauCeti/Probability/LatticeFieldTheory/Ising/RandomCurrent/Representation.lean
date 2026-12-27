@@ -155,7 +155,8 @@ theorem toReal_partitionFunction_eq_sourcePartitionFunction (J : Sym2 V → ℝ)
 the Ising partition function. -/
 theorem sourcePartitionFunction_empty_pos (J : Sym2 V → ℝ) : 0 < sourcePartitionFunction J ∅ := by
   rw [← toReal_partitionFunction_eq_sourcePartitionFunction]
-  exact isAdmissible_rademacherMeasure.toReal_partitionFunction_pos J
+  exact ENNReal.toReal_pos partitionFunction_pos.ne'
+    (isAdmissible_rademacherMeasure.partitionFunction_ne_top J)
 
 /-- The Ising correlations as quotients of sums over currents: `⟨σ_A⟩ = Z_A / Z_∅`. -/
 theorem integral_prod_gibbsMeasure_rademacherMeasure (J : Sym2 V → ℝ) (A : Finset V) :
