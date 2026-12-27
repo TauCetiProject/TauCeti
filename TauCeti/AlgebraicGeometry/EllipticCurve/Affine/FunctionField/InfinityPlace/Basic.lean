@@ -35,6 +35,10 @@ the other three axioms are the norm's multiplicativity and Mathlib's place at in
 * `WeierstrassCurve.Affine.infinityPlace_genericX` and
   `WeierstrassCurve.Affine.infinityPlace_genericY`: the same pole values for the generic-point
   coordinates, in `@[simp]` form.
+* `WeierstrassCurve.Affine.infinityPlace_genericX_sub_algebraMap` and
+  `WeierstrassCurve.Affine.infinityPlace_genericX_add_algebraMap`: `x - c` and `x + c` have a double
+  pole at infinity too, for every constant `c`;
+  `WeierstrassCurve.Affine.infinityPlace_genericY_sub_algebraMap`: `y - c` has a triple pole.
 * `WeierstrassCurve.Affine.infinityPlace_neg_genericX_div_genericY`: the local parameter `-x/y`
   has value `exp (-1)`, a simple zero at infinity.
 * `WeierstrassCurve.Affine.infinityPlace.algebraMap_eq_sq`: restricting along
@@ -328,6 +332,29 @@ instance : (infinityPlace W).IsNontrivial :=
   ⟨algebraMap W.CoordinateRing W.FunctionField (algebraMap F[X] W.CoordinateRing Polynomial.X),
     infinityPlace.X W ▸ ⟨WithZero.exp_ne_zero, by simp⟩⟩
 
+/-- The function `x - c`, for a constant `c`, has a double pole at infinity. -/
+@[simp]
+theorem infinityPlace_genericX_sub_algebraMap (c : F) :
+    W.infinityPlace (W.genericX - algebraMap F W.FunctionField c) = WithZero.exp 2 := by
+  rw [← infinityPlace_genericX W]
+  refine Valuation.map_sub_eq_of_lt_left _ ?_
+  rw [infinityPlace_genericX]
+  exact (Valuation.IsTrivialOn.valuation_algebraMap_le_one _ c).trans_lt (by decide)
+
+/-- The function `x + c`, for a constant `c`, has a double pole at infinity. -/
+@[simp]
+theorem infinityPlace_genericX_add_algebraMap (c : F) :
+    W.infinityPlace (W.genericX + algebraMap F W.FunctionField c) = WithZero.exp 2 := by
+  rw [← infinityPlace_genericX_sub_algebraMap W (-c), map_neg, sub_neg_eq_add]
+
+/-- The function `y - c`, for a constant `c`, has a triple pole at infinity. -/
+@[simp]
+theorem infinityPlace_genericY_sub_algebraMap (c : F) :
+    W.infinityPlace (W.genericY - algebraMap F W.FunctionField c) = WithZero.exp 3 := by
+  rw [← infinityPlace_genericY W]
+  refine Valuation.map_sub_eq_of_lt_left _ ?_
+  rw [infinityPlace_genericY]
+  exact (Valuation.IsTrivialOn.valuation_algebraMap_le_one _ c).trans_lt (by decide)
 
 /-- The simp-normal form of `infinityPlace.X`, stated for `AdjoinRoot.of`, which is what simp
 rewrites the coordinate function to. -/

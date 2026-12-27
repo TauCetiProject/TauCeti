@@ -191,7 +191,7 @@ theorem exists_pos_forall_tendstoLocallyUniformlyOn_fderiv_off_finset_cappedExch
   set S₁ := {z : ℝ × ℝ | equivRealProdCLM.symm z ≠ 1}
   have hS₁ : IsOpen S₁ := isOpen_ne_fun equivRealProdCLM.symm.continuous continuous_const
   have hX (w : ℂ) (α : M) :=
-    contDiffOn_hamiltonianVectorFieldInChartAt_cappedExchangePerturbation hω hH hHs hL w α
+    contDiffOn_hamiltonianVectorFieldInChartAt_cappedExchangePerturbation (n := 2) hω hH hHs hL w α
   obtain ⟨δ, hδ, h0⟩ := exists_pos_forall_tendstoLocallyUniformlyOn_off_finset_cappedExchange_ne_one
     hω hH hHs hB hL hW hC hC₀₁ hCW hJ hJt hJc hJe hJe' he he_inj
   refine ⟨δ, hδ, fun c u x₁ xinf A hcC hu hfl hx₁ hxinf harea htop ↦ ?_⟩
@@ -323,7 +323,7 @@ theorem
   set S₁ := {z : ℝ × ℝ | equivRealProdCLM.symm z ≠ 1}
   have hS₁ : IsOpen S₁ := isOpen_ne_fun equivRealProdCLM.symm.continuous continuous_const
   have hX (w : ℂ) (α : M) :=
-    contDiffOn_hamiltonianVectorFieldInChartAt_cappedExchangePerturbation hω hH hHs hL w α
+    contDiffOn_hamiltonianVectorFieldInChartAt_cappedExchangePerturbation (n := 2) hω hH hHs hL w α
   obtain ⟨δ, hδ, h0⟩ :=
     exists_pos_forall_tendstoLocallyUniformlyOn_fderiv_off_finset_cappedExchange_ne_one hω hH hHs
       hB hL hW hC hC₀₁ hCW hJ hJt hJc hJe hJe' he he_inj

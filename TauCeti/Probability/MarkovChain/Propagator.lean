@@ -26,9 +26,9 @@ matrices.
 For a time-inhomogeneous continuous-time Markov chain with jump rates `Q`, rows index the
 starting state and, for `s ≤ t`, `propagator Q s t` is the transition matrix from time `s` to
 time `t`: a row vector of masses `p` solving `p' = p ᵥ* Q` on an interval `[a, b]` is
-`p t = p a ᵥ* propagator Q a t` there. For `t < s` the propagator is defined as well: for
-continuous rates it is the inverse `P(t, s)⁻¹` of the forward propagator, and it is not a
-transition matrix.
+`p t = p a ᵥ* propagator Q a t` there. For `t < s` the propagator is defined as well: for continuous
+rates it is the inverse `P(t, s)⁻¹` of the forward propagator, and in general it is not a transition
+matrix.
 
 ## Main definitions
 

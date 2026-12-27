@@ -90,6 +90,15 @@ theorem CoarseLipschitzWith.quasiIsometricEmbeddingWith {f : X → Y}
   ⟨hf, fun x y ↦ sub_le_iff_le_add.mpr
     ((inv_mul_le_iff₀ (zero_lt_one.trans_le hf.one_le)).mpr (h x y))⟩
 
+/-- A map within distance `E ≥ 0` of an `(L, C)`-quasi-isometric embedding is an
+`(L, C + 2 * E)`-quasi-isometric embedding. -/
+theorem QuasiIsometricEmbeddingWith.of_closeWith {f f' : X → Y}
+    (hf : QuasiIsometricEmbeddingWith L C f) (hff' : CloseWith E f f') (hE : 0 ≤ E) :
+    QuasiIsometricEmbeddingWith L (C + 2 * E) f' := by
+  refine ⟨hf.toCoarseLipschitzWith.of_closeWith hff' hE, fun x y ↦ ?_⟩
+  linarith [hf.le_dist x y, dist_triangle4 (f x) (f' x) (f' y) (f y),
+    closeWith_iff.mp hff' x, closeWith_iff.mp hff'.symm y]
+
 /-- The constants of a quasi-isometric embedding may be enlarged. -/
 theorem QuasiIsometricEmbeddingWith.weaken {f : X → Y} (hf : QuasiIsometricEmbeddingWith L C f)
     (hLM : L ≤ M) (hCD : C ≤ D) : QuasiIsometricEmbeddingWith M D f := by
@@ -256,10 +265,8 @@ theorem QuasiIsometryWith.of_closeWith {f f' : X → Y} (hf : QuasiIsometryWith 
   refine (CoarseInverseWith.quasiIsometryWith (g := g)
     ⟨((hg.comp_closeWith hff'.symm).trans hfg.left_inv).weaken (by linarith),
       ((hff'.symm.comp_right g).trans hfg.right_inv).weaken (by linarith)⟩
-    ⟨hL, by positivity, fun x y ↦ ?_⟩ (hg.weaken le_rfl (by linarith)))
-  have h₁ := hf.dist_le x y
-  have h₂ := closeWith_iff.mp hff' y
-  linarith [dist_triangle4 (f' x) (f x) (f y) (f' y), closeWith_iff.mp hff'.symm x]
+    ((hf.toCoarseLipschitzWith.of_closeWith hff' hE).weaken le_rfl (by linarith))
+    (hg.weaken le_rfl (by linarith)))
 
 /-- Composites of quasi-isometries are quasi-isometries. -/
 theorem QuasiIsometryWith.comp {f : X → Y} {h : Y → Z} (hh : QuasiIsometryWith M D h)

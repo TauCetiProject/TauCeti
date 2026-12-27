@@ -63,6 +63,9 @@ The pushforward and integral proofs use the abstract density transport lemmas in
 
 * `ApproximatesLinearOn.measure_image_closedBall_eq_mul_of_isUltrametricDist`: the measure of the
   image of an ultrametric closed ball under a map approximating a linear equivalence.
+* `HasStrictFDerivAt.exists_measure_image_closedBall_eq_mul_of_isUltrametricDist`: a map with an
+  invertible strict derivative at `x` scales the measure of small closed balls around `x` as its
+  derivative does.
 * `MeasureTheory.lintegral_eq_addHaar_image_of_isUltrametricDist`: the change of variables
   formula for a map injective on a Borel set, with invertible strict derivatives on it.
 * `MeasureTheory.lintegral_eq_addHaar_image_of_isUltrametricDist_of_analyticOnNhd`: the same
@@ -383,5 +386,19 @@ theorem integral_image_eq_integral_toReal_smul_of_isUltrametricDist {G : Type*}
     (map_withDensity_eq_addHaar_of_isUltrametricDist μ ν hs hf' hinj hJ) g
 
 end ChangeOfVariables
+
+/-- **Haar measure of the images of small ultrametric balls.** If `f` has the invertible strict
+derivative `A` at `x`, and `A` multiplies the Haar measure of closed balls around `0` by `J`, then
+`f` multiplies the Haar measure of all sufficiently small closed balls around `x` by `J`. -/
+theorem _root_.HasStrictFDerivAt.exists_measure_image_closedBall_eq_mul_of_isUltrametricDist
+    [IsUltrametricDist E] [CompleteSpace E] (μ : Measure E) [μ.IsAddLeftInvariant] (ν : Measure F)
+    [ν.IsAddLeftInvariant] {f : E → F} {A : E ≃L[𝕜] F} {x : E}
+    (hf : HasStrictFDerivAt f (A : E →L[𝕜] F) x) {J : ℝ≥0∞}
+    (hJ : ∀ t, ν (A '' closedBall 0 t) = J * μ (closedBall 0 t)) :
+    ∃ r > 0, ∀ t ≤ r, ν (f '' closedBall x t) = J * μ (closedBall x t) := by
+  obtain ⟨r, hr, c, hc, hfr⟩ := exists_isGoodBall (f' := fun _ ↦ A) hf
+  exact ⟨r, hr, fun t ht ↦ (hfr.mono_set
+    (closedBall_subset_closedBall ht)).measure_image_closedBall_eq_mul_of_isUltrametricDist
+      μ ν hc (hJ t)⟩
 
 end MeasureTheory

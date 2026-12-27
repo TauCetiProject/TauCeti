@@ -11,6 +11,8 @@ public import TauCeti.RingTheory.Huber.Completion.Basic
 public import TauCeti.RingTheory.Huber.Normed
 public import TauCeti.RingTheory.WittVector.Ramified.GaussNorm.Bounded
 
+import TauCeti.RingTheory.Localization.Completion
+
 /-!
 # The ring of functions on a relative period annulus
 
@@ -52,9 +54,13 @@ uniform and its power-bounded elements form the unit ball.
 * `TauCeti.RamifiedWittVector.norm_algebraMap_intervalRing`: the norm of `B_[r,s]` on bounded
   vectors.
 * `TauCeti.RamifiedWittVector.norm_algebraMap_self_mul_intervalRing`: `‖π x‖ = c ‖x‖`.
+* `TauCeti.RamifiedWittVector.norm_verschiebung_pow_teichmuller_intervalRing`: the norm of
+  `V ^ n [a]`.
 * `TauCeti.RamifiedWittVector.isPseudoUniformizer_algebraMap_self_intervalRing`,
   `TauCeti.RamifiedWittVector.isPseudoUniformizer_teichmuller_intervalRing`: `π` and `[a]` are
   pseudouniformizers.
+* `TauCeti.RamifiedWittVector.intervalRing_ringHom_ext`: continuous ring homomorphisms out of
+  `B_[r,s]` are determined by their values on bounded vectors.
 * `TauCeti.RamifiedWittVector.isPowMul_norm_intervalRing`: the norm is power-multiplicative.
 * `TauCeti.RamifiedWittVector.coe_powerBoundedSubring_intervalRing`,
   `TauCeti.RamifiedWittVector.isUniform_intervalRing`: the power-bounded subring is the unit ball,
@@ -159,6 +165,13 @@ theorem norm_algebraMap_self_mul (x : L) : ‖algebraMap O L π * x‖ = c * ‖
   exact RingSeminorm.localization_algebraMap_mul _ _
     (boundedSeminormIcc_algebraMap_self_mul _ _ hπ hpow hc.1 hc.2.le hr hs) x
 
+/-- Multiplication by `πⁿ` multiplies the norm by `cⁿ`. -/
+@[simp]
+theorem norm_algebraMap_self_pow_mul (n : ℕ) (x : L) :
+    ‖algebraMap O L π ^ n * x‖ = c ^ n * ‖x‖ :=
+  RingSeminorm.map_pow_mul_of_forall_map_mul_eq (p := normRingSeminorm L)
+    (norm_algebraMap_self_mul hpow hπ hc hr hs) n x
+
 instance : IsUltrametricDist L :=
   IsUltrametricDist.isUltrametricDist_of_isNonarchimedean_norm
     (RingSeminorm.isNonarchimedean_localization _ _
@@ -232,6 +245,21 @@ theorem norm_algebraMap_self_mul_intervalRing (x : B) : ‖algebraMap O B π * x
   | ih x => rw [Completion.algebraMap_def, ← Completion.coe_mul, Completion.norm_coe,
       Completion.norm_coe, IntervalLocalization.norm_algebraMap_self_mul]
 
+/-- Multiplication by `πⁿ` multiplies the norm of `B_[r,s]` by `cⁿ`. -/
+@[simp]
+theorem norm_algebraMap_self_pow_mul_intervalRing (n : ℕ) (x : B) :
+    ‖algebraMap O B π ^ n * x‖ = c ^ n * ‖x‖ :=
+  RingSeminorm.map_pow_mul_of_forall_map_mul_eq (p := normRingSeminorm B)
+    (norm_algebraMap_self_mul_intervalRing hpow hπ hc hr hs) n x
+
+/-- Continuous ring homomorphisms out of `B_[r,s]` are determined by their values on bounded
+vectors. -/
+theorem intervalRing_ringHom_ext {S : Type*} [Semiring S] [TopologicalSpace S] [T2Space S]
+    {g h : B →+* S} (hg : Continuous g) (hh : Continuous h)
+    (H : ∀ x, g (algebraMap Wᵇ B x) = h (algebraMap Wᵇ B x)) : g = h :=
+  completion_localization_ringHom_ext_of_continuous (.powers (algebraMap O Wᵇ π)) hg hh <|
+    RingHom.ext fun x ↦ by simpa [Completion.algebraMap_def] using H x
+
 /-- **`π` is a pseudouniformizer of `B_[r,s]`.** -/
 theorem isPseudoUniformizer_algebraMap_self_intervalRing :
     IsPseudoUniformizer (algebraMap O B π) := by
@@ -246,11 +274,28 @@ theorem norm_teichmuller_intervalRing (a : A) :
     ‖algebraMap Wᵇ B (boundedTeichmuller _ _ hπ a)‖ = max (f a ^ r) (f a ^ s) := by
   simp [hr, hs]
 
+/-- The norm in `B_[r,s]` of `V ^ n [a]`, which is `πⁿ` times the Teichmüller representative of the
+`qⁿ`-th root of `a` if `A` is perfect. -/
+theorem norm_verschiebung_pow_teichmuller_intervalRing (n : ℕ) (a : A) :
+    ‖algebraMap Wᵇ B ((boundedVerschiebung _ _ hπ ^ n) (boundedTeichmuller _ _ hπ a))‖ =
+      c ^ n * max (f a ^ (r / (Nat.card (ResidueField O) : ℝ) ^ n))
+        (f a ^ (s / (Nat.card (ResidueField O) : ℝ) ^ n)) := by
+  have hq : (0 : ℝ) < Nat.card (ResidueField O) := Nat.cast_pos.2 Nat.card_pos
+  rw [norm_algebraMap_intervalRing, coe_boundedVerschiebung_pow, coe_boundedTeichmuller,
+    gaussNorm_verschiebung_pow hc.1.le hr, gaussNorm_verschiebung_pow hc.1.le hs,
+    gaussNorm_teichmuller (by positivity), gaussNorm_teichmuller (by positivity),
+    mul_max_of_nonneg _ _ (pow_nonneg hc.1.le n)]
+
+/-- Teichmüller representatives of units are units of `B_[r,s]`. -/
+theorem isUnit_teichmuller_intervalRing {a : A} (ha : IsUnit a) :
+    IsUnit (algebraMap Wᵇ B (boundedTeichmuller _ _ hπ a)) :=
+  (ha.map (boundedTeichmuller _ _ hπ)).map (algebraMap Wᵇ B)
+
 /-- **Teichmüller representatives of pseudouniformizers are pseudouniformizers**: if `a` is a unit
 of `A` with `f(a) < 1`, then `[a]` is a pseudouniformizer of `B_[r,s]`. -/
 theorem isPseudoUniformizer_teichmuller_intervalRing {a : A} (ha : IsUnit a) (ha1 : f a < 1) :
     IsPseudoUniformizer (algebraMap Wᵇ B (boundedTeichmuller _ _ hπ a)) := by
-  refine .of_norm_lt_one ((ha.map (boundedTeichmuller _ _ hπ)).map (algebraMap Wᵇ B)) ?_
+  refine .of_norm_lt_one (isUnit_teichmuller_intervalRing hpow hπ hc hr hs ha) ?_
   rw [norm_teichmuller_intervalRing]
   exact max_lt (Real.rpow_lt_one (apply_nonneg f a) ha1 hr)
     (Real.rpow_lt_one (apply_nonneg f a) ha1 hs)

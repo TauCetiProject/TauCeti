@@ -155,6 +155,8 @@ so the cross product of two local orientations is a local orientation
 
 * `TauCeti.IsFundamentalClass.singularHomologyCross`: the cross product of fundamental classes of
   closed connected manifolds is a fundamental class of their product.
+* `TauCeti.isFundamentalClass_leftUnitor_singularHomologyCross`: the same with coefficients `k`,
+  for the cross product read through `k ⊗ k ≅ k`.
 * `TauCeti.IsFundamentalClass.singularHomologyTopCatSphereGenerator_singularHomologyCross`: the
   cross product of the standard generator of `Hᵈ⁺¹(Sᵈ⁺¹; k)` with a fundamental class of `N` is a
   fundamental class of `Sᵈ⁺¹ × N`.
@@ -284,6 +286,27 @@ theorem IsFundamentalClass.singularHomologyCross
   exact f.span_singleton_apply_eq_top_of_leftInverse eT
     (localHomologySingletonLinearEquiv (R ⊗ S) hmn eRS z) hgf
     (eT.span_singleton_eq_top_iff_isUnit.2 heT)
+
+/-- **The cross product of fundamental classes with coefficients `k`.** For fundamental classes
+`μ ∈ Hₘ(M; k)` and `ν ∈ Hₙ(N; k)` over a principal ideal domain `k`, the cross product
+`μ × ν ∈ Hₘ₊ₙ(M × N; k ⊗ k)` read with coefficients `k` through the left unitor `k ⊗ k ≅ k` is a
+fundamental class of `M × N`. This is the bilinear cross product
+`TopCat.singularHomologyCrossBilinear` (`TopCat.singularHomologyCrossBilinear_apply`). -/
+theorem isFundamentalClass_leftUnitor_singularHomologyCross
+    (hm : finrank ℝ E = m) (hn : finrank ℝ F = n) {d : ℕ} (h : m + n = d)
+    {μ : ((TopCat.toSSet.obj (TopCat.of M)).homology (𝟙_ (ModuleCat.{w} k)) m : ModuleCat.{w} k)}
+    {ν : ((TopCat.toSSet.obj (TopCat.of N)).homology (𝟙_ (ModuleCat.{w} k)) n : ModuleCat.{w} k)}
+    (hμ : IsFundamentalClass μ) (hν : IsFundamentalClass ν) :
+    IsFundamentalClass (M := M × N)
+      (((AlgebraicTopology.singularHomologyFunctor (ModuleCat.{w} k) d).map (λ_ (𝟙_ _)).hom).app
+        (TopCat.of M ⊗ TopCat.of N)
+        ((TopCat.singularHomologyCross (C := ModuleCat.{w} k) (TopCat.of M) (TopCat.of N) (𝟙_ _)
+          (𝟙_ _) m n d h).hom
+          (μ ⊗ₜ ν))) := by
+  subst h
+  exact (isFundamentalClass_singularHomologyFunctor_map_app_iff (λ_ (𝟙_ _)) _).2
+    (IsFundamentalClass.singularHomologyCross (LinearEquiv.refl k k) (LinearEquiv.refl k k) hm hn
+      hμ hν)
 
 end Cross
 
@@ -543,10 +566,9 @@ theorem mapsTo_compl_singleton_of_mapsTo_prodSubspace (f : X₁ ⊗ X₂ ⟶ Top
   by_cases hzP : z ∈ (TopPair.ofSubset (range j₁)ᶜ).prodSubspace (TopPair.ofSubset (range j₂)ᶜ)
   · exact h hzP hfz
   · -- Off the boundary of the product, both coordinates are interior points.
-    obtain ⟨s₁, hs₁⟩ : z.1 ∈ range j₁ := not_not.1 fun hc ↦ hzP (Or.inl
-      ((range_ofSubset_map (B := (range j₁)ᶜ)).symm ▸ hc))
-    obtain ⟨s₂, hs₂⟩ : z.2 ∈ range j₂ := not_not.1 fun hc ↦ hzP (Or.inr
-      ((range_ofSubset_map (B := (range j₂)ᶜ)).symm ▸ hc))
+    rw [prodSubspace_ofSubset] at hzP
+    obtain ⟨s₁, hs₁⟩ : z.1 ∈ range j₁ := not_not.1 fun hc ↦ hzP (Or.inl hc)
+    obtain ⟨s₂, hs₂⟩ : z.2 ∈ range j₂ := not_not.1 fun hc ↦ hzP (Or.inr hc)
     obtain rfl : (s₁, s₂) = r := hf (by
       dsimp only
       rw [hs₁, hs₂]
@@ -567,7 +589,7 @@ theorem mapsTo_prodSubspace_compl_range [T2Space X₁] [T2Space X₂]
     MapsTo f ((TopPair.ofSubset (range j₁)ᶜ).prodSubspace (TopPair.ofSubset (range j₂)ᶜ))
       (range fun r : N₁ × N₂ ↦ f (j₁ r.1, j₂ r.2))ᶜ := by
   rintro b hb ⟨r, hr⟩
-  rw [TopPair.prodSubspace, TopPair.range_ofSubset_map, TopPair.range_ofSubset_map] at hb
+  rw [TopPair.prodSubspace_ofSubset] at hb
   let j : N₁ × N₂ → X₁ × X₂ := Prod.map j₁ j₂
   have hj : Continuous j := hj₁.prodMap hj₂
   obtain ⟨K, hKc, hK⟩ := exists_compact_mem_nhds r

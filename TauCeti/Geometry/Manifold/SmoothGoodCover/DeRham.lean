@@ -34,10 +34,13 @@ cohomology in every degree
 statement that a manifold with a finite good cover has finite-dimensional de Rham cohomology.
 
 Every compact subset `K` of a Hausdorff boundaryless manifold, second countable or not, lies in
-such a finite union for a good cover of a second countable open neighbourhood of `K`. So `K` has a
-second countable open neighbourhood whose de Rham cohomology is finite-dimensional in every degree
+such a finite union for a good cover of a second countable open neighbourhood of `K`. So every
+neighbourhood of `K` contains a second countable open neighbourhood of `K` whose de Rham cohomology
+is finite-dimensional in every degree
 (`TauCeti.exists_opens_finiteDimensional_deRhamCohomology`), although the cohomology of `M` itself
-need not be.
+need not be. If `M` is `σ`-compact, it is therefore the union of an increasing sequence of
+relatively compact open sets of this kind
+(`TauCeti.exists_monotone_opens_finiteDimensional_deRhamCohomology`).
 
 ## Main results
 
@@ -45,8 +48,10 @@ need not be.
   nonempty finite intersection of members of a smooth good cover is finite-dimensional.
 * `TauCeti.SmoothGoodCover.finiteDimensional_deRhamCohomology_finsetSup`: so is the de Rham
   cohomology of a finite union of members.
-* `TauCeti.exists_opens_finiteDimensional_deRhamCohomology`: every compact set has a second
-  countable open neighbourhood with finite-dimensional de Rham cohomology.
+* `TauCeti.exists_opens_finiteDimensional_deRhamCohomology`: every neighbourhood of a compact set
+  contains a second countable open neighbourhood with finite-dimensional de Rham cohomology.
+* `TauCeti.exists_monotone_opens_finiteDimensional_deRhamCohomology`: a `σ`-compact manifold has an
+  exhaustion by relatively compact open sets with finite-dimensional de Rham cohomology.
 
 ## References
 
@@ -169,32 +174,36 @@ private theorem exists_opens_finiteDimensional_deRhamCohomology_of_secondCountab
   obtain ⟨i, hi, hxi⟩ := mem_iUnion₂.mp (ht hx)
   exact Finset.le_sup (f := C.openSet) hi hxi
 
-/-- **Finite-dimensional neighbourhoods of compact sets.** Every compact subset `K` of a Hausdorff
-boundaryless manifold has a second countable open neighbourhood whose de Rham cohomology is
-finite-dimensional in every degree. The manifold need not be second countable: `K` lies in a
-second countable open set, a finite union of chart domains, and there in a finite union of members
+/-- **Finite-dimensional neighbourhoods of compact sets.** In a Hausdorff boundaryless manifold,
+every neighbourhood `V` of a compact set `K` contains a second countable open neighbourhood of `K`
+whose de Rham cohomology is finite-dimensional in every degree. The manifold need not be second
+countable: `K` lies in a second countable open subset of `V`, and there in a finite union of members
 of a smooth good cover. -/
 theorem exists_opens_finiteDimensional_deRhamCohomology [T2Space M] [I.Boundaryless] {K : Set M}
-    (hK : IsCompact K) :
-    ∃ W : Opens M, K ⊆ W ∧ SecondCountableTopology W ∧
+    (hK : IsCompact K) {V : Opens M} (hKV : K ⊆ V) :
+    ∃ W : Opens M, K ⊆ W ∧ W ≤ V ∧ SecondCountableTopology W ∧
       ∀ k, FiniteDimensional ℝ (deRhamCohomology I W k) := by
   have : SecondCountableTopology H := I.secondCountableTopology
-  -- A finite union `U` of chart domains covering `K` is second countable.
+  -- A finite union `U₀` of chart domains covering `K` is second countable, and so is `U₀ ∩ V`.
   obtain ⟨t, ht⟩ := hK.elim_finite_subcover (fun x : M ↦ (chartAt H x).source)
     (fun x ↦ (chartAt H x).open_source) fun x _ ↦ mem_iUnion.mpr ⟨x, mem_chart_source H x⟩
-  let U : Opens M := ⨆ x ∈ t, ⟨(chartAt H x).source, (chartAt H x).open_source⟩
-  have hKU : K ⊆ U := by simpa [U] using ht
-  have : SecondCountableTopology U := by
+  let U₀ : Opens M := ⨆ x ∈ t, ⟨(chartAt H x).source, (chartAt H x).open_source⟩
+  have hKU₀ : K ⊆ U₀ := by simpa [U₀] using ht
+  have : SecondCountableTopology U₀ := by
     refine ChartedSpace.secondCountable_of_countable_cover H (s := Subtype.val ⁻¹' (t : Set M))
       ?_ ((t.countable_toSet.preimage Subtype.val_injective))
     refine eq_univ_of_forall fun y ↦ ?_
     obtain ⟨x, hx, hyx⟩ : ∃ x ∈ t, (y : M) ∈ (chartAt H x).source := by
-      simpa [U] using y.property
+      simpa [U₀] using y.property
     refine mem_iUnion₂.mpr ⟨⟨x, ?_⟩, hx, ?_⟩
     · exact (le_iSup₂ (f := fun x (_ : x ∈ t) ↦
         (⟨(chartAt H x).source, (chartAt H x).open_source⟩ : Opens M)) x hx)
         (mem_chart_source H x)
     · simpa [Opens.chartAt_eq] using hyx
+  let U : Opens M := U₀ ⊓ V
+  have hKU : K ⊆ U := fun x hx ↦ ⟨hKU₀ hx, hKV hx⟩
+  have : SecondCountableTopology U :=
+    (Topology.IsEmbedding.inclusion (inf_le_left : U ≤ U₀)).secondCountableTopology
   -- A neighbourhood of `K` in `U` with finite-dimensional cohomology, read as an open set of `M`.
   obtain ⟨W₀, hKW₀, hW₀⟩ := exists_opens_finiteDimensional_deRhamCohomology_of_secondCountable
     (M := U) (I := I) (K := Subtype.val ⁻¹' K)
@@ -206,11 +215,37 @@ theorem exists_opens_finiteDimensional_deRhamCohomology [T2Space M] [I.Boundaryl
       (hg := isLocalDiffeomorph_subtype_val (U := U) (y : U))
   have hinj : Function.Injective f := Subtype.val_injective.comp Subtype.val_injective
   let Φ : W₀ ≃ₘ⟮I, I⟯ hf.image := hf.diffeomorphOfInjective hinj
-  refine ⟨hf.image, fun x hx ↦ ?_, Φ.symm.toHomeomorph.secondCountableTopology, fun k ↦
-    have := hW₀ k
-    Module.Finite.equiv (deRhamCohomology.equivOfDiffeomorph Φ.symm k)⟩
-  have hx' : x ∈ range f := ⟨⟨⟨x, hKU hx⟩, hKW₀ hx⟩, rfl⟩
-  rw [← hf.image_coe] at hx'
-  exact hx'
+  refine ⟨hf.image, fun x hx ↦ ?_, fun x hx ↦ ?_, Φ.symm.toHomeomorph.secondCountableTopology,
+    fun k ↦
+      have := hW₀ k
+      Module.Finite.equiv (deRhamCohomology.equivOfDiffeomorph Φ.symm k)⟩
+  · have hx' : x ∈ range f := ⟨⟨⟨x, hKU hx⟩, hKW₀ hx⟩, rfl⟩
+    rw [← hf.image_coe] at hx'
+    exact hx'
+  · obtain ⟨y, rfl⟩ : x ∈ range f := by rw [← hf.image_coe]; exact hx
+    exact (y : U).property.2
+
+/-- **Exhaustions with finite-dimensional cohomology.** A Hausdorff boundaryless `σ`-compact
+manifold is the union of an increasing sequence of relatively compact open subsets whose de Rham
+cohomology is finite-dimensional in every degree, although the cohomology of the manifold itself
+need not be. Every compact set lies in some member of the sequence. -/
+theorem exists_monotone_opens_finiteDimensional_deRhamCohomology [T2Space M] [I.Boundaryless]
+    [SigmaCompactSpace M] :
+    ∃ W : ℕ → Opens M, Monotone W ∧ (∀ n, IsCompact (closure (W n : Set M))) ∧
+      (∀ K : Set M, IsCompact K → ∃ n, K ⊆ W n) ∧
+      ∀ n k, FiniteDimensional ℝ (deRhamCohomology I (W n) k) := by
+  have : LocallyCompactSpace H := I.locallyCompactSpace
+  have : LocallyCompactSpace M := ChartedSpace.locallyCompactSpace H M
+  let K := CompactExhaustion.choice M
+  -- Choose `W n` between `K n` and the interior of `K (n + 1)`.
+  choose W hKW hWK _ hW using fun n ↦ exists_opens_finiteDimensional_deRhamCohomology (I := I)
+    (K.isCompact n) (V := ⟨interior (K (n + 1)), isOpen_interior⟩) (K.subset_interior_succ n)
+  have hWK' (n : ℕ) : (W n : Set M) ⊆ K (n + 1) :=
+    subset_trans (hWK n) interior_subset
+  refine ⟨W, monotone_nat_of_le_succ fun n ↦ (hWK' n).trans (hKW (n + 1)),
+    fun n ↦ (K.isCompact (n + 1)).of_isClosed_subset isClosed_closure
+      (closure_minimal (hWK' n) (K.isCompact (n + 1)).isClosed), fun L hL ↦ ?_, hW⟩
+  obtain ⟨n, hn⟩ := K.exists_superset_of_isCompact hL
+  exact ⟨n, hn.trans (hKW n)⟩
 
 end TauCeti

@@ -52,6 +52,8 @@ and the points of a fibre product over `Spec K` are the product manifold.
   to `X(K)` are analytic families of points.
 * `TauCeti.SchemePointTopology.contMDiff_map`: morphisms of smooth schemes are analytic on points.
 * `TauCeti.SchemePointTopology.contMDiffAt_sectionValue`: regular functions are analytic.
+* `TauCeti.SchemePointTopology.contMDiff_homEquivAlgHom_apply`: elements of `A` are analytic
+  functions on the points of `Spec A`.
 
 ## References
 
@@ -248,6 +250,16 @@ theorem contMDiffAt_sectionValue {U : X.Opens} (s : Γ(X, U)) {x : Points (R := 
     contMDiffAt_iff_contDiffAt]
   refine (isAnalyticFamilyAt_iff.1 h U ?_ s).contDiffAt
   rwa [Function.comp_apply, extChartAt_to_inv]
+
+/-- **Elements of `A` are analytic functions on the points of `Spec A`.** -/
+theorem contMDiff_homEquivAlgHom_apply {A : Type u} [CommRing A] [Algebra K A]
+    [SmoothOfRelativeDimension n (Spec.algebraMap K A)] (a : A) :
+    ContMDiff 𝓘(K, Fin n → K) 𝓘(K) ω
+      (fun y : Points (R := K) (Spec.algebraMap K A) ↦ Spec.homEquivAlgHom y a) := fun x ↦
+  (contMDiffAt_sectionValue (U := ⊤) ((Scheme.ΓSpecIso (.of A)).inv a) (x := x)
+    trivial).congr_of_eventuallyEq (.of_forall fun y ↦ by
+      obtain ⟨p, rfl⟩ := Spec.homEquivAlgHom.symm.surjective y
+      simp)
 
 /-! ### Products -/
 

@@ -378,6 +378,28 @@ theorem homologyMap_bijective_of_bijective (f : M →ₛₗ[σ] N) (hd : d ∘�
   · obtain ⟨m, rfl⟩ := hb.2 n
     exact ⟨m, hb.1 (by rw [hfd, mem_ker.mp hn, map_zero]), by simp⟩
 
+/-- Between zero endomorphisms, the map induced on homology is `f` itself, transported along the
+identifications `LinearMap.homologyEquivOfEqZero` of the homology with the module. -/
+theorem homologyEquivOfEqZero_homologyMap (f : M →ₛₗ[σ] N) (hd : d ∘ₗ d = 0)
+    (he : e ∘ₗ e = 0) (hf : f ∘ₛₗ d = e ∘ₛₗ f) (hd0 : d = 0) (he0 : e = 0) (c : d.homology hd) :
+    e.homologyEquivOfEqZero he he0 (homologyMap f hd he hf c) =
+      f (d.homologyEquivOfEqZero hd hd0 c) :=
+  Submodule.Quotient.induction_on _ c fun z ↦ by
+    rw [homologyMap_mk, homologyEquivOfEqZero_mk, homologyEquivOfEqZero_mk]
+
+/-- Between zero endomorphisms, the map induced by `f` on homology is bijective exactly when `f`
+is. -/
+theorem homologyMap_bijective_iff_of_eq_zero (f : M →ₛₗ[σ] N) (hd : d ∘ₗ d = 0)
+    (he : e ∘ₗ e = 0) (hf : f ∘ₛₗ d = e ∘ₛₗ f) (hd0 : d = 0) (he0 : e = 0) :
+    Function.Bijective (homologyMap f hd he hf) ↔ Function.Bijective f := by
+  set eM := d.homologyEquivOfEqZero hd hd0
+  set eN := e.homologyEquivOfEqZero he he0
+  have h : ⇑(homologyMap f hd he hf) = eN.symm ∘ f ∘ eM := funext fun c ↦ by
+    rw [Function.comp_apply, Function.comp_apply,
+      ← homologyEquivOfEqZero_homologyMap f hd he hf hd0 he0, LinearEquiv.symm_apply_apply]
+  rw [h, ← LinearEquiv.coe_toEquiv, ← LinearEquiv.coe_toEquiv eM, Equiv.comp_bijective,
+    Equiv.bijective_comp]
+
 variable (d) in
 /-- The identity chain map induces the identity map on homology. -/
 @[simp]

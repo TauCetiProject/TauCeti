@@ -12,6 +12,7 @@ import Mathlib.Data.Fintype.EquivFin
 import Mathlib.RingTheory.SimpleRing.Field
 import Mathlib.Tactic.Abel
 import Mathlib.Tactic.FieldSimp
+import Mathlib.Tactic.LinearCombination
 import Mathlib.Tactic.Ring
 import TauCeti.Algebra.Ring.Parity
 
@@ -26,14 +27,20 @@ their product as a difference of reciprocals.
 In a division ring, a nonzero `a` is separated from its inverse unless it is a square root of `1`:
 `a - a⁻¹` vanishes exactly when `a ^ 2 = 1` (`TauCeti.sub_inv_eq_zero_iff`). In a field, two
 nonzero elements have the same value of `t ↦ t + t⁻¹` exactly when they are equal or inverse to
-each other (`TauCeti.add_inv_eq_add_inv_iff`). This sum is the coefficient `a` for which
-`x² - a x + 1 = 0`, with discriminant `a² - 4 = (x - x⁻¹)²`. Two square roots
+each other (`TauCeti.add_inv_eq_add_inv_iff`), the case `q = 1` of the same statement for
+`t ↦ t + q / t` (`TauCeti.add_div_eq_add_div_iff`). This sum is the coefficient `a` for which
+`x² - a x + 1 = 0`, with discriminant `a² - 4 = (x - x⁻¹)²`, which vanishes exactly when
+`x = x⁻¹`, that is when `x ^ 2 = 1` (`TauCeti.sq_eq_four_iff_eq_inv`,
+`TauCeti.sq_eq_four_iff_sq_eq_one`). Two square roots
 `x`, `u` of `-1` in a division ring are conjugate by the unit `1 - u * x` unless `u = -x`, that is
 unless `u * x = 1` (`TauCeti.exists_unit_conj_of_mul_ne_one`). The rational functions
 `x / (1 - x)²`, `x² / (1 - x)³` and `x / (1 - x)³` of the Tate coordinates satisfy the linear
 relation `TauCeti.div_one_sub_sq_add_sq_div_one_sub_cube`. A square root in a field extension of a
 non-square of the base field does not lie in the base field
-(`TauCeti.notMem_range_algebraMap_of_sq_eq_of_not_isSquare`). For `c ≠ 0` and `d ≠ 0` in a field,
+(`TauCeti.notMem_range_algebraMap_of_sq_eq_of_not_isSquare`); together with `1` it is linearly
+independent over the base field (`TauCeti.algebraMap_add_algebraMap_mul_eq_zero_iff`), and over a
+field `p² - a q²` vanishes only at `p = q = 0` when `a` is not a square
+(`TauCeti.sq_sub_mul_sq_eq_zero_iff`). For `c ≠ 0` and `d ≠ 0` in a field,
 cancelling `c` in `1 - c * (x / (c * d))` yields `(d - x) / d` (`TauCeti.one_sub_mul_div_mul`) and
 the nonvanishing equivalence `1 - c * (x / (c * d)) ≠ 0 ↔ x ≠ d`
 (`TauCeti.one_sub_mul_div_mul_ne_zero_iff`). Away from `1`, `1 - x⁻¹` is nonzero
@@ -60,31 +67,43 @@ theorem sub_inv_eq_zero_iff {K : Type*} [DivisionRing K] {a : K} (ha : a ≠ 0) 
     a - a⁻¹ = 0 ↔ a ^ 2 = 1 := by
   rw [sub_eq_zero, ← mul_eq_one_iff_eq_inv₀ ha, sq]
 
-/-- **`t ↦ t + t⁻¹` identifies exactly `t` and `t⁻¹`.** Two nonzero elements `x`, `y` of a field
-satisfy `y + y⁻¹ = x + x⁻¹` exactly when `y = x` or `y = x⁻¹`, since
-`(y - x) (y x - 1) = y x ((y + y⁻¹) - (x + x⁻¹))`. -/
-theorem add_inv_eq_add_inv_iff {K : Type*} [Field K] {x y : K} (hx : x ≠ 0) (hy : y ≠ 0) :
-    y + y⁻¹ = x + x⁻¹ ↔ y = x ∨ y = x⁻¹ := by
+/-- **`t ↦ t + q / t` identifies exactly `t` and `q / t`.** Two nonzero elements `x`, `y` of a
+field satisfy `y + q / y = x + q / x` exactly when `y = x` or `y * x = q`, since
+`(y - x) (y x - q) = y x ((y + q / y) - (x + q / x))`. -/
+theorem add_div_eq_add_div_iff {K : Type*} [Field K] {q x y : K} (hx : x ≠ 0) (hy : y ≠ 0) :
+    y + q / y = x + q / x ↔ y = x ∨ y * x = q := by
   refine ⟨fun h ↦ ?_, ?_⟩
-  · have hprod : (y - x) * (y * x - 1) = y * x * ((y + y⁻¹) - (x + x⁻¹)) := by
+  · have hprod : (y - x) * (y * x - q) = y * x * ((y + q / y) - (x + q / x)) := by
       field_simp
       ring
     rw [h, sub_self, mul_zero] at hprod
     rcases mul_eq_zero.1 hprod with h | h
     · exact .inl (sub_eq_zero.1 h)
-    · exact .inr (eq_inv_of_mul_eq_one_left (sub_eq_zero.1 h))
+    · exact .inr (sub_eq_zero.1 h)
   · rintro (rfl | rfl)
     · rfl
-    · rw [inv_inv, add_comm]
+    · rw [mul_div_cancel_left₀ _ hy, mul_div_cancel_right₀ _ hx, add_comm]
+
+/-- **`t ↦ t + t⁻¹` identifies exactly `t` and `t⁻¹`.** Two nonzero elements `x`, `y` of a field
+satisfy `y + y⁻¹ = x + x⁻¹` exactly when `y = x` or `y = x⁻¹`: the case `q = 1` of
+`TauCeti.add_div_eq_add_div_iff`. -/
+theorem add_inv_eq_add_inv_iff {K : Type*} [Field K] {x y : K} (hx : x ≠ 0) (hy : y ≠ 0) :
+    y + y⁻¹ = x + x⁻¹ ↔ y = x ∨ y = x⁻¹ := by
+  simpa only [one_div, mul_eq_one_iff_eq_inv₀ hx] using add_div_eq_add_div_iff (q := 1) hx hy
+
+/-- For `q ≠ 0`, a root of `x ^ 2 - a * x + q` is a nonzero element `x` with `a = x + q / x`. -/
+theorem sq_sub_mul_add_eq_zero_iff {K : Type*} [DivisionRing K] {a q x : K} (hq : q ≠ 0) :
+    x ^ 2 - a * x + q = 0 ↔ x ≠ 0 ∧ a = x + q / x := by
+  by_cases hx : x = 0
+  · simp [hx, hq]
+  rw [and_iff_right hx, ← mul_left_inj' (a := a) hx, add_mul, div_mul_cancel₀ q hx, sq,
+    sub_add_eq_add_sub, sub_eq_zero, eq_comm]
 
 /-- A root of the reciprocal quadratic with coefficient `a` is a nonzero element
 whose sum with its inverse is `a`. -/
 theorem sq_sub_mul_add_one_eq_zero_iff {K : Type*} [DivisionRing K] {a x : K} :
     x ^ 2 - a * x + 1 = 0 ↔ x ≠ 0 ∧ a = x + x⁻¹ := by
-  by_cases hx : x = 0
-  · simp [hx]
-  rw [and_iff_right hx, ← mul_left_inj' (a := a) hx, add_mul, inv_mul_cancel₀ hx, sq,
-    sub_add_eq_add_sub, sub_eq_zero, eq_comm]
+  rw [sq_sub_mul_add_eq_zero_iff one_ne_zero, one_div]
 
 /-- The discriminant of a reciprocal quadratic is the squared difference of a root
 and its inverse. -/
@@ -94,6 +113,19 @@ theorem sq_sub_four_eq_sub_inv_sq {K : Type*} [DivisionRing K] {a x : K}
   have hc : Commute x x⁻¹ := (mul_inv_cancel₀ hx).trans (inv_mul_cancel₀ hx).symm
   rw [hc.add_sq, hc.sub_sq, mul_assoc, mul_inv_cancel₀ hx, mul_one, ← two_add_two_eq_four]
   abel
+
+/-- **The discriminant of a reciprocal quadratic vanishes at a self-inverse root.** For a root `x`
+of `X² - a X + 1`, `a ^ 2 = 4` exactly when `x = x⁻¹`, since `a² - 4 = (x - x⁻¹)²`. -/
+theorem sq_eq_four_iff_eq_inv {K : Type*} [DivisionRing K] {a x : K}
+    (h : x ^ 2 - a * x + 1 = 0) : a ^ 2 = 4 ↔ x = x⁻¹ := by
+  rw [← sub_eq_zero, sq_sub_four_eq_sub_inv_sq h, sq_eq_zero_iff, sub_eq_zero]
+
+/-- **The discriminant of a reciprocal quadratic vanishes at a square root of unity.** For a root
+`x` of `X² - a X + 1`, `a ^ 2 = 4` exactly when `x ^ 2 = 1`. -/
+theorem sq_eq_four_iff_sq_eq_one {K : Type*} [DivisionRing K] {a x : K}
+    (h : x ^ 2 - a * x + 1 = 0) : a ^ 2 = 4 ↔ x ^ 2 = 1 := by
+  rw [← sub_eq_zero, sq_sub_four_eq_sub_inv_sq h, sq_eq_zero_iff,
+    sub_inv_eq_zero_iff (sq_sub_mul_add_one_eq_zero_iff.mp h).1]
 
 /-- **Two square roots of `-1` in a division ring that are not negatives of one another are
 conjugate.** The conjugating element is `1 - u * x`: it satisfies
@@ -114,6 +146,31 @@ theorem notMem_range_algebraMap_of_sq_eq_of_not_isSquare {K L : Type*} [Field K]
   rintro ⟨y, rfl⟩
   rw [← map_pow, (algebraMap K L).injective.eq_iff] at hx2
   exact hsq ⟨y, by simpa only [sq] using hx2.symm⟩
+
+/-- `1` and a square root of a non-square are linearly independent over the base field: if
+`x² = u` with `u` not a square in `K`, then `A + B x = 0` for `A, B ∈ K` only when `A = B = 0`. -/
+theorem algebraMap_add_algebraMap_mul_eq_zero_iff {K L : Type*} [Field K] [Field L] [Algebra K L]
+    {u : K} (hsq : ¬IsSquare u) {x : L} (hx2 : x ^ 2 = algebraMap K L u) {A B : K} :
+    algebraMap K L A + algebraMap K L B * x = 0 ↔ A = 0 ∧ B = 0 := by
+  refine ⟨fun h ↦ ?_, fun ⟨hA, hB⟩ ↦ by simp [hA, hB]⟩
+  have hB : B = 0 := by
+    by_contra hB
+    refine notMem_range_algebraMap_of_sq_eq_of_not_isSquare hsq hx2 ⟨-A / B, ?_⟩
+    have : algebraMap K L B ≠ 0 := (_root_.map_ne_zero _).mpr hB
+    rw [map_div₀, map_neg]
+    field_simp
+    linear_combination -h
+  subst hB
+  exact ⟨by simpa using h, rfl⟩
+
+/-- Over a field, `p² - a q²` vanishes only at `p = q = 0` when `a` is not a square. -/
+theorem sq_sub_mul_sq_eq_zero_iff {K : Type*} [Field K] {a : K} (ha : ¬IsSquare a) {p q : K} :
+    p ^ 2 - a * q ^ 2 = 0 ↔ p = 0 ∧ q = 0 := by
+  refine ⟨fun h => ?_, fun ⟨hp, hq⟩ => by simp [hp, hq]⟩
+  by_cases hq : q = 0
+  · subst hq
+    exact ⟨by simpa using h, rfl⟩
+  · exact (ha ⟨p / q, by field_simp; linear_combination -h⟩).elim
 
 /-- Cancelling a nonzero factor `c` in `1 - c * (x / (c * d))` gives `(d - x) / d` when
 `d ≠ 0`. -/

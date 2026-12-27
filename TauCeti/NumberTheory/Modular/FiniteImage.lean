@@ -100,10 +100,8 @@ variable {G : Type*} [Monoid G] {ρ : SL(2, ℤ) →* G} {L : ℕ}
 /-- A homomorphism out of `SL(2, ℤ)` killing `Γ(L)` sends the translation `T` to an element `B`
 with `B ^ L = 1`, since `T ^ L ∈ Γ(L)`. -/
 theorem pow_T_eq_one_of_Gamma_le_ker (h : Gamma L ≤ ρ.ker) : ρ T ^ L = 1 := by
-  have hT := ModularGroup_T_pow_mem_Gamma L L dvd_rfl
-  rw [Int.natAbs_natCast, zpow_natCast] at hT
   rw [← map_pow]
-  exact h hT
+  exact h (T_pow_mem_Gamma L)
 
 /-- **A congruence kernel gives a factorization through `SL(2, ℤ/L)`.** A homomorphism out of
 `SL(2, ℤ)` killing `Γ(L)` is the composite of reduction modulo `L` with a homomorphism out of

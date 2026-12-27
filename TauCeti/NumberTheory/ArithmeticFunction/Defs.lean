@@ -18,7 +18,8 @@ Dirichlet convolution. This file adds the consequence for convolution powers. It
 over a semiring without zero divisors, arithmetic functions have no zero divisors either: if `m`
 and `n` are the least indices at which `f` and `g` do not vanish, then `(f * g)(m n) = f(m) g(n)`.
 Finally, Dirichlet convolution keeps the support in a set of indices closed under multiplication,
-such as the numbers coprime to a given one.
+such as the numbers coprime to a given one; in particular, if `f` vanishes below `M` and `g`
+vanishes below `N`, then `f * g` vanishes below `M * N`, and `g ^ K` vanishes below `N ^ K`.
 
 ## Main results
 
@@ -28,6 +29,10 @@ such as the numbers coprime to a given one.
   divisors have no zero divisors.
 * `ArithmeticFunction.support_mul_subset`: if `F` and `G` are supported on a set of indices closed
   under multiplication, so is `F * G`.
+* `ArithmeticFunction.mul_apply_eq_zero_of_lt_mul`: if `f` vanishes below `M` and `g` vanishes
+  below `N`, then `f * g` vanishes below `M * N`.
+* `ArithmeticFunction.pow_apply_eq_zero_of_lt_pow`: if `g` vanishes below `N`, then its `K`-th
+  convolution power `g ^ K` vanishes below `N ^ K`.
 * `ArithmeticFunction.IsMultiplicative.of_factorization_prod`: an arithmetic function that is a
   product of local factors over the factorization of each `n ≠ 0` is multiplicative.
 * `ArithmeticFunction.IsMultiplicative.abs_apply_le_of_prime_pow`: a bound
@@ -100,6 +105,32 @@ theorem support_mul_subset {R : Type*} [Semiring R] {T : Set ℕ}
   obtain ⟨⟨d, e⟩, hde, hne⟩ := exists_ne_zero_of_sum_ne_zero hn
   rw [← (Nat.mem_divisorsAntidiagonal.mp hde).1]
   exact hT d (hF (left_ne_zero_of_mul hne)) e (hG (right_ne_zero_of_mul hne))
+
+/-- If `f` vanishes below `M` and `g` vanishes below `N`, then `f * g` vanishes below `M * N`. -/
+theorem mul_apply_eq_zero_of_lt_mul {R : Type*} [Semiring R] {f g : ArithmeticFunction R}
+    {M N n : ℕ} (hf : ∀ m < M, f m = 0) (hg : ∀ m < N, g m = 0) (hn : n < M * N) :
+    (f * g) n = 0 := by
+  rw [ArithmeticFunction.mul_apply]
+  refine sum_eq_zero fun ⟨a, b⟩ hab ↦ ?_
+  rcases lt_or_ge a M with ha | ha
+  · rw [hf a ha, zero_mul]
+  · rcases lt_or_ge b N with hb | hb
+    · rw [hg b hb, mul_zero]
+    · exact absurd ((Nat.mul_le_mul ha hb).trans_eq (Nat.mem_divisorsAntidiagonal.mp hab).1)
+        hn.not_ge
+
+/-- If `g` vanishes below `N`, then its `K`-th Dirichlet convolution power vanishes below
+`N ^ K`. -/
+theorem pow_apply_eq_zero_of_lt_pow {R : Type*} [Semiring R] {g : ArithmeticFunction R}
+    {N K n : ℕ} (hg : ∀ m < N, g m = 0) (hn : n < N ^ K) :
+    (g ^ K) n = 0 := by
+  induction K generalizing n with
+  | zero =>
+    rw [pow_zero] at hn
+    simp [Nat.lt_one_iff.mp hn]
+  | succ K ih =>
+    rw [pow_succ'] at hn ⊢
+    exact mul_apply_eq_zero_of_lt_mul hg (fun _ hm ↦ ih hm) hn
 
 /-- **A product of local factors over the factorization is multiplicative**: if
 `f n = ∏ p ∈ n.primeFactors, g p (v_p(n))` for each `n ≠ 0`, then `f` is multiplicative. -/

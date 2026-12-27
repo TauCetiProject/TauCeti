@@ -8,6 +8,7 @@ module
 public import Mathlib.RepresentationTheory.Homological.GroupCohomology.Functoriality
 public import Mathlib.RepresentationTheory.Homological.GroupCohomology.Shapiro
 public import TauCeti.RepresentationTheory.Homological.Resolution
+import TauCeti.RepresentationTheory.Homological.GroupCohomology.Functoriality
 import TauCeti.RepresentationTheory.Homological.GroupCohomology.Resolution
 
 public import TauCeti.RepresentationTheory.Coinduced
@@ -148,8 +149,7 @@ theorem map_resCoindToHom_comp_coindIso_hom {B : Rep.{u} k G} (f : res S.subtype
   rw [coindIso_hom, ← map_comp]
   -- The adjunct followed by the counit is `f` again.
   congr 1
-  exact ((resCoindAdjunction k S.subtype).homEquiv_counit _ _ _).symm.trans
-    ((resCoindHomEquiv.{u} S.subtype B A).toEquiv.symm_apply_apply f)
+  exact resMap_resCoindToHom_comp_counit S.subtype B A f
 
 /-- **Restriction through Shapiro's lemma.** For a `G`-representation `B`, the map induced by the
 unit `B ⟶ Coind_S^G Res_S B` of restriction–coinduction, followed by Shapiro's isomorphism, is
@@ -268,10 +268,7 @@ theorem map_id_eq_zero_iff_of_comp_eq_resCoindToHom {Γ : Type u} [Group Γ] {X 
     (coindIso (res f B) n).toLinearEquiv.injective
   have he : Function.Injective (map (MonoidHom.id G) e.hom n) :=
     ((functor k G n).mapIso e).toLinearEquiv.injective
-  -- the map along the bijection `f` is the `hom` of Mathlib's `mapIso` for the inverse of `f`
-  have hd : Function.Injective (map f (𝟙 (res f B)) n) :=
-    (mapIso (MulEquiv.ofBijective f hf).symm (LinearEquiv.refl k B.V)
-      (fun _ ↦ LinearMap.ext fun _ ↦ by simp) n (A := res f B)).toLinearEquiv.injective
+  have hd := (map_bijective hf (φ := 𝟙 (res f B)) Function.bijective_id n).injective
   refine (map_eq_zero_iff _ he).symm.trans <| (map_eq_zero_iff _ hc).symm.trans ?_
   rw [← hS, hD]
   exact map_eq_zero_iff _ hd

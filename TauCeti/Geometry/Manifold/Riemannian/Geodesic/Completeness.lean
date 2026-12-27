@@ -89,14 +89,8 @@ theorem lipschitzOnWith_maximalGeodesic :
 /-- **The exponential map does not increase the distance from the base point.**  The extended
 distance from `p` to `exp_p v` is at most `‖v‖ₑ`, for every tangent vector `v` at `p`. -/
 theorem edist_riemannianExp_le (p : M) (v : TangentSpace I p) :
-    edist p (riemannianExp I M p v) ≤ ‖v‖ₑ := by
-  by_cases hv : v ∈ expDomain I M p
-  · have h := lipschitzOnWith_maximalGeodesic (I := I) (M := M) (p := p) (v := v)
-      zero_mem_geodesicInterval (mem_expDomain_iff.1 hv)
-    rw [(isGeodesicCurveOnFrom_maximalGeodesic (I := I) (M := M) p v).base_eq] at h
-    have h01 : edist (0 : ℝ) 1 = 1 := by simp [edist_dist, Real.dist_eq]
-    simpa [riemannianExp_def, eNorm_eq_nnNorm, h01] using h
-  · simp [hv]
+    edist p (riemannianExp I M p v) ≤ ‖v‖ₑ :=
+  (IsRiemannianManifold.out _ _).trans_le (riemannianEDist_riemannianExp_le p v)
 
 section Metric
 
