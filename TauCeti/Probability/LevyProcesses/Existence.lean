@@ -12,11 +12,11 @@ import Mathlib.MeasureTheory.Constructions.KolmogorovExtension
 import Mathlib.Probability.HasLawExists
 import Mathlib.Probability.Independence.CharacteristicFunction
 import TauCeti.Algebra.Order.BigOperators.Sum.Spacings
+import TauCeti.MeasureTheory.Function.ConvergenceInMeasure.CharFun
 import TauCeti.Probability.Independence.Process.HasIndepIncrements
 import TauCeti.Probability.Independence.Process.PartialSums
 import TauCeti.Probability.InfinitelyDivisible.Existence
 import TauCeti.Probability.InfinitelyDivisible.Representation
-import TauCeti.Probability.LevyProcesses.CharFun
 
 /-!
 # Existence in law of Lévy processes

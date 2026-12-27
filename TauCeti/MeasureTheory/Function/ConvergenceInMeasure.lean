@@ -383,19 +383,6 @@ theorem prodMk {α ι E₁ E₂ : Type*} [MeasurableSpace α] {μ : Measure α}
   simpa only [Prod.edist_eq, le_max_iff, Set.ofPred_or] using
     measure_union_le {x | ε ≤ edist (f₁ i x) (g₁ x)} {x | ε ≤ edist (f₂ i x) (g₂ x)}
 
-/-- Finite families converge in measure as soon as each component does, without measurability or
-finiteness assumptions on the measure, and along an arbitrary filter. -/
-theorem pi {α ι κ : Type*} [Fintype κ] {E : κ → Type*} [MeasurableSpace α] {μ : Measure α}
-    [∀ k, PseudoEMetricSpace (E k)] {l : Filter ι} {f : ι → ∀ k, α → E k} {g : ∀ k, α → E k}
-    (h : ∀ k, TendstoInMeasure μ (fun i ↦ f i k) l (g k)) :
-    TendstoInMeasure μ (fun i x k ↦ f i k x) l (fun x k ↦ g k x) := by
-  intro ε hε
-  have hsum := tendsto_finsetSum Finset.univ fun k _ ↦ h k ε hε
-  rw [Finset.sum_const_zero] at hsum
-  refine tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds hsum
-    (fun _ ↦ zero_le) fun i ↦ (measure_mono fun x hx ↦ ?_).trans (measure_biUnion_finset_le _ _)
-  simpa [edist_pi_def, Finset.le_sup_iff hε] using hx
-
 /-- A continuous transformation preserves convergence in measure on a finite measure space
 along an arbitrary filter, provided the transformed functions are eventually almost everywhere
 strongly measurable. The transformation need not be uniformly continuous or bounded. -/
@@ -1192,6 +1179,15 @@ theorem tendsto_measure_of_subset_biUnion_finset {ι J : Type*} {Ω : ι → Typ
     (by simpa using tendsto_finsetSum s hA) (Eventually.of_forall fun _ ↦ zero_le) ?_
   filter_upwards [hB] with i hi
   exact (measure_mono hi).trans (measure_biUnion_finset_le s _)
+
+/-- Finite families converge in measure as soon as each component does, without measurability or
+finiteness assumptions on the measure, and along an arbitrary filter. -/
+theorem TendstoInMeasure.pi {α ι κ : Type*} [Fintype κ] {E : κ → Type*} [MeasurableSpace α]
+    {μ : Measure α} [∀ k, PseudoEMetricSpace (E k)] {l : Filter ι} {f : ι → ∀ k, α → E k}
+    {g : ∀ k, α → E k} (h : ∀ k, TendstoInMeasure μ (fun i ↦ f i k) l (g k)) :
+    TendstoInMeasure μ (fun i x k ↦ f i k x) l (fun x k ↦ g k x) := fun ε hε ↦
+  tendsto_measure_of_subset_biUnion_finset Finset.univ (fun k _ ↦ h k ε hε) <|
+    .of_forall fun i x hx ↦ by simpa [edist_pi_def, Finset.le_sup_iff hε] using hx
 
 /-- Moving-threshold tail-measure transfer along an arbitrary filter: if `E k x ≤ F k x`
 eventually outside exceptional sets `B k` of vanishing measure, `rate k ≤ δ k` eventually, and
