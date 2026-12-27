@@ -54,9 +54,10 @@ section exactly when `(Q - Ψ(d)) (w 0) = E f`. Hence:
   equivalence from the cokernel of `L` onto the cokernel of `Q - Ψ(d)`
   (`TauCeti.quotientRangeMonodromyLinearOperatorEquiv`).
 
-In finite dimension the kernel and cokernel of `L` therefore have the same dimension
-(`TauCeti.finrank_ker_monodromyLinearOperator_eq_finrank_quotient_range`), and `L` is bijective
-exactly when `det (Q - Ψ(d)) ≠ 0` (`TauCeti.bijective_monodromyLinearOperator_iff_det_ne_zero`).
+In finite dimension, for `d > 0` and `Q` bijective, the kernel and cokernel of `L` therefore have
+the same dimension (`TauCeti.finrank_ker_monodromyLinearOperator_eq_finrank_quotient_range`). In
+finite dimension, for every `d` and `Q`, `L` is bijective exactly when `det (Q - Ψ(d)) ≠ 0`
+(`TauCeti.bijective_monodromyLinearOperator_iff_det_ne_zero`).
 The two identifications identify the determinant line `det L = det (ker L) ⊗ (det (coker L))^*`
 with that of `Q - Ψ(d)` (`TauCeti.detLineMonodromyLinearOperatorEquiv`), with no assumption on the
 kernel: when `Q - Ψ(d)` is not invertible, the whole determinant line of its kernel and cokernel is
@@ -552,15 +553,18 @@ theorem range_monodromyLinearOperator_eq_top_iff_det_ne_zero (hM : Continuous M)
     LinearMap.injective_iff_surjective]
 
 omit [CompleteSpace X] in
-/-- **Fredholm alternative, bijectivity.** In finite dimension, for `d > 0` and a bijective
-monodromy `Q`, `L` is bijective exactly when `det (Q - Ψ(d)) ≠ 0`. -/
+/-- **Fredholm alternative, bijectivity.** In finite dimension, `L` is bijective exactly when
+`det (Q - Ψ(d)) ≠ 0`. -/
 theorem bijective_monodromyLinearOperator_iff_det_ne_zero (hM : Continuous M)
-    (hMQ : ∀ t x, M (t + d) (Q x) = Q (M t x)) (hd : 0 < d) (hQ : Function.Bijective Q) :
+    (hMQ : ∀ t x, M (t + d) (Q x) = Q (M t x)) :
     Function.Bijective (monodromyLinearOperator hM hMQ) ↔
       LinearMap.det ((Q : X →ₗ[ℝ] X) - (↑(dysonSeriesLeft M d) : X →ₗ[ℝ] X)) ≠ 0 := by
   have := FiniteDimensional.completeSpace ℝ X
-  rw [bijective_monodromyLinearOperator_iff hM hMQ hd hQ, ← Module.End.isUnit_iff,
-    LinearMap.isUnit_iff_isUnit_det, isUnit_iff_ne_zero]
+  rw [← ker_monodromyLinearOperator_eq_bot_iff_det_ne_zero hM hMQ, LinearMap.ker_eq_bot]
+  refine ⟨And.left, fun h ↦ ⟨h, fun f ↦ ?_⟩⟩
+  rw [← LinearMap.ker_eq_bot, ker_monodromyLinearOperator_eq_bot_iff, LinearMap.ker_eq_bot,
+    LinearMap.injective_iff_surjective] at h
+  exact (mem_range_monodromyLinearOperator_iff hM hMQ f).2 (LinearMap.mem_range.2 (h _))
 
 end FiniteDimensional
 

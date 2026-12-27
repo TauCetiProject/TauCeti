@@ -264,8 +264,8 @@ private theorem finrank_quotient_range_loopOperator_le :
           (AddCircle.periodic_comp_coe S) 1)) := by
   have hindex := index_loopOperator T S
   rw [ContinuousLinearMap.index_eq_finrank_sub, sub_eq_zero, Nat.cast_inj] at hindex
-  rw [← hindex, ← finrank_ker_twistedLinearOperator_eq_finrank_quotient_range _ _ hT.out
-    one_ne_zero, (LinearMap.kerEquivOfRegular (toH0_comp_twistedLinearOperator T S)
+  rw [← hindex, ← finrank_ker_twistedLinearOperator_eq_finrank_quotient_range _ _ hT.out,
+    (LinearMap.kerEquivOfRegular (toH0_comp_twistedLinearOperator T S)
       (toH1_injective T) (toH0_injective T) (mem_range_toH1 T S)).finrank_eq]
 
 private theorem sup_range_eq_top :

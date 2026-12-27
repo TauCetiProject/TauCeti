@@ -400,15 +400,33 @@ instance finiteDimensional_ker_twistedLinearOperator (hM : Continuous M)
   finiteDimensional_ker_monodromyLinearOperator hM _
 
 omit [CompleteSpace X] in
-/-- **Index zero.** In finite dimension, for `d > 0` and `ε ≠ 0`, the kernel and the cokernel of
+/-- In finite dimension, the cokernel of `L = d/dt - M` on maps twisted by `ε` is
+finite-dimensional. -/
+instance finiteDimensional_quotient_range_twistedLinearOperator (hM : Continuous M)
+    (hper : Function.Periodic M d) :
+    FiniteDimensional ℝ
+      (twistedContinuous X d ε ⧸ LinearMap.range (twistedLinearOperator hM hper ε)) :=
+  finiteDimensional_quotient_range_monodromyLinearOperator hM _
+
+omit [CompleteSpace X] in
+/-- **Index zero.** In finite dimension, for `d > 0`, the kernel and the cokernel of
 `L = d/dt - M` on maps twisted by `ε` have the same dimension. -/
 theorem finrank_ker_twistedLinearOperator_eq_finrank_quotient_range (hM : Continuous M)
-    (hper : Function.Periodic M d) (hd : 0 < d) (hε : ε ≠ 0) :
+    (hper : Function.Periodic M d) (hd : 0 < d) :
     Module.finrank ℝ (LinearMap.ker (twistedLinearOperator hM hper ε)) =
       Module.finrank ℝ
-        (twistedContinuous X d ε ⧸ LinearMap.range (twistedLinearOperator hM hper ε)) :=
-  finrank_ker_monodromyLinearOperator_eq_finrank_quotient_range hM _ hd
-    (isUnit_iff_ne_zero.2 hε).smul_bijective
+        (twistedContinuous X d ε ⧸ LinearMap.range (twistedLinearOperator hM hper ε)) := by
+  obtain rfl | hε := eq_or_ne ε 0
+  · -- A map twisted by `0` vanishes.
+    have : Subsingleton (twistedContinuous X d (0 : ℝ)) :=
+      subsingleton_of_forall_eq 0 fun f ↦ Subtype.ext <| funext fun t ↦ by
+        simpa using (mem_twistedContinuous.1 f.property).2 (t - d)
+    have : Subsingleton (twistedContDiff X d (0 : ℝ)) :=
+      subsingleton_of_forall_eq 0 fun w ↦ Subtype.ext <| funext fun t ↦ by
+        simpa using (mem_twistedContDiff.1 w.property).2 (t - d)
+    simp only [Module.finrank_zero_of_subsingleton]
+  · exact finrank_ker_monodromyLinearOperator_eq_finrank_quotient_range hM _ hd
+      (isUnit_iff_ne_zero.2 hε).smul_bijective
 
 end FiniteDimensional
 
