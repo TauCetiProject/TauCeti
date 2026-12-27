@@ -30,13 +30,15 @@ The integral differs from the sample by a multiple of the Laplacian of `φ` itse
 
 `∫ ψ_x^m φ dμ = (2/3) 3^(-m) φ(x) - (4/45) 5^(-m) (L_m φ)(x)`
 
-(`FollowsRuleFrom.integral_tentFunction_mul`). So the solution of the sampled system with the same
-corner values as `g` is, on `V_m`,
+(`FollowsRuleFrom.integral_tentFunction_mul`). So if `g` solves the system of level `m` with
+integrated right-hand side, the solution of the sampled system with the same corner values is,
+on `V_m`,
 
 `s = g - (4/45) 5^(-m) (φ - h)`,
 
 where `h` has the corner values of `φ` and is harmonic in the level-`m` network outside the corners,
 for example the harmonic function with these corner values
+(`FollowsRuleFrom.eqOn_sub_smul_of_sampled`). This applies to the solutions `g` of `Δg = φ`
 (`IsLaplacianOn.eqOn_sub_smul_of_sampled`). In particular the two right-hand sides, and the two
 solutions, coincide when `φ` is harmonic (`IsHarmonic.integral_tentFunction_mul`). Conversely, the
 correction depends on the level `m`, so if the sampled solutions of two levels agree on the
@@ -49,8 +51,10 @@ for every other piecewise harmonic `φ` the integrals cannot be replaced by samp
   function against a piecewise harmonic function.
 * `TauCeti.SierpinskiGasket.IsHarmonic.integral_tentFunction_mul`: for a harmonic function it is the
   sample.
+* `TauCeti.SierpinskiGasket.FollowsRuleFrom.eqOn_sub_smul_of_sampled`: the solution of the sampled
+  system in terms of the solution of the system of the same level with integrated right-hand side.
 * `TauCeti.SierpinskiGasket.IsLaplacianOn.eqOn_sub_smul_of_sampled`: the solution of the sampled
-  system.
+  system in terms of the solution of Poisson's equation.
 * `TauCeti.SierpinskiGasket.FollowsRuleFrom.eqOn_sampled_iff_isHarmonic`: the sampled systems of
   different levels are consistent only for harmonic right-hand sides.
 
@@ -105,23 +109,24 @@ theorem IsHarmonic.integral_tentFunction_mul (hK : sierpinskiIFS.IsAttractor K)
     (ElectricalNetwork.harmonicAt_iff_laplacian_mulVec_apply_eq_zero _).1
       (isHarmonic_def.1 hφ m x hx), mul_zero, sub_zero]
 
-end Integral
-
-/-- **The solution of the sampled system.** Let `Δg = φ` on the gasket, where `φ` follows the
-`(2/5, 2/5, 1/5)` rule from level `m`, and let `h` have the same corner values as `φ` and be
-harmonic in the level-`m` network at the vertices outside the corners. If `s` has the same corner
-values as `g` and solves the sampled system `-(3/2) 3^m (L_m s)(x) = φ(x)` at the vertices `x` of
-level `m` outside the corners, then `s = g - (4/45) 5^(-m) (φ - h)` on the vertices of level `m`. -/
-theorem IsLaplacianOn.eqOn_sub_smul_of_sampled (hK : sierpinskiIFS.IsAttractor K)
-    {g h s : Plane → ℝ} (hg : IsLaplacianOn K g φ) (hφ : FollowsRuleFrom m φ)
+/-- **The solution of the sampled system.** Let `φ` be continuous on the gasket and follow the
+`(2/5, 2/5, 1/5)` rule from level `m`, and let `g` solve the level-`m` system with integrated
+right-hand side, `-(L_m g)(x) = ∫ ψ_x^m φ dμ` at the vertices `x` of level `m` outside the corners.
+Let `h` have the same corner values as `φ` and be harmonic in the level-`m` network at the vertices
+outside the corners. If `s` has the same corner values as `g` and solves the sampled system
+`-(3/2) 3^m (L_m s)(x) = φ(x)` at the vertices `x` of level `m` outside the corners, then
+`s = g - (4/45) 5^(-m) (φ - h)` on the vertices of level `m`. -/
+theorem FollowsRuleFrom.eqOn_sub_smul_of_sampled (hK : sierpinskiIFS.IsAttractor K)
+    (hμ : sierpinskiIFS.IsSelfSimilarMeasure (fun _ ↦ 3⁻¹) μ) (hφ : FollowsRuleFrom m φ)
+    (hφc : ContinuousOn φ K) {g h s : Plane → ℝ}
+    (hg : ∀ x : ↥(vertices m), (x : Plane) ∉ vertices 0 →
+      ((levelNetwork m).laplacian *ᵥ fun y ↦ g y) x = -∫ y, tentFunction m x y * φ y ∂μ)
     (hh : ∀ x : ↥(vertices m), (x : Plane) ∉ vertices 0 →
       (levelNetwork m).HarmonicAt (fun y ↦ h y) x)
     (hhφ : EqOn h φ (vertices 0)) (hs₀ : EqOn s g (vertices 0))
     (hs : ∀ x : ↥(vertices m), (x : Plane) ∉ vertices 0 →
       -(3 / 2 * 3 ^ m) * ((levelNetwork m).laplacian *ᵥ fun y ↦ s y) x = φ x) :
     EqOn s (g - (4 / 45 * (5 ^ m : ℝ)⁻¹) • (φ - h)) (vertices m) := by
-  obtain ⟨μ, ⟨hμ, hμs⟩, -⟩ := hK.existsUnique_isSelfSimilarMeasure (p := fun _ ↦ 3⁻¹)
-    (by simp [ENNReal.mul_inv_cancel])
   refine eqOn_vertices_of_levelNetwork_laplacian_mulVec_eq
     (fun x hx ↦ by simp [hs₀ hx, hhφ hx]) fun x hx ↦ ?_
   have hsx : ((levelNetwork m).laplacian *ᵥ fun y ↦ s y) x = -(2 / 3 * (3 ^ m : ℝ)⁻¹ * φ x) := by
@@ -134,11 +139,31 @@ theorem IsLaplacianOn.eqOn_sub_smul_of_sampled (hK : sierpinskiIFS.IsAttractor K
     simp only [Pi.sub_apply, Pi.smul_apply]
   rw [hfun, Matrix.mulVec_sub, Matrix.mulVec_smul, Matrix.mulVec_sub]
   simp only [Pi.sub_apply, Pi.smul_apply, smul_eq_mul]
-  rw [hsx, hg.levelNetwork_laplacian_mulVec_eq_neg_integral hK hμs x hx,
-    hφ.integral_tentFunction_mul hK hμs hg.continuousOn_laplacian x hx,
+  rw [hsx, hg x hx, hφ.integral_tentFunction_mul hK hμ hφc x hx,
     (ElectricalNetwork.harmonicAt_iff_laplacian_mulVec_apply_eq_zero _).1
       (hh x hx)]
   ring
+
+end Integral
+
+/-- **The solution of the sampled system and Poisson's equation.** Let `Δg = φ` on the gasket, where
+`φ` follows the `(2/5, 2/5, 1/5)` rule from level `m`, and let `h` have the same corner values as
+`φ` and be harmonic in the level-`m` network at the vertices outside the corners. If `s` has the
+same corner values as `g` and solves the sampled system `-(3/2) 3^m (L_m s)(x) = φ(x)` at the
+vertices `x` of level `m` outside the corners, then `s = g - (4/45) 5^(-m) (φ - h)` on the vertices
+of level `m`. -/
+theorem IsLaplacianOn.eqOn_sub_smul_of_sampled (hK : sierpinskiIFS.IsAttractor K)
+    {g h s : Plane → ℝ} (hg : IsLaplacianOn K g φ) (hφ : FollowsRuleFrom m φ)
+    (hh : ∀ x : ↥(vertices m), (x : Plane) ∉ vertices 0 →
+      (levelNetwork m).HarmonicAt (fun y ↦ h y) x)
+    (hhφ : EqOn h φ (vertices 0)) (hs₀ : EqOn s g (vertices 0))
+    (hs : ∀ x : ↥(vertices m), (x : Plane) ∉ vertices 0 →
+      -(3 / 2 * 3 ^ m) * ((levelNetwork m).laplacian *ᵥ fun y ↦ s y) x = φ x) :
+    EqOn s (g - (4 / 45 * (5 ^ m : ℝ)⁻¹) • (φ - h)) (vertices m) := by
+  obtain ⟨μ, ⟨hμ, hμs⟩, -⟩ := hK.existsUnique_isSelfSimilarMeasure (p := fun _ ↦ 3⁻¹)
+    (by simp [ENNReal.mul_inv_cancel])
+  exact hφ.eqOn_sub_smul_of_sampled hK hμs hg.continuousOn_laplacian
+    (hg.levelNetwork_laplacian_mulVec_eq_neg_integral hK hμs) hh hhφ hs₀ hs
 
 /-- **Sampling is consistent only for harmonic functions.** Let `φ` follow the `(2/5, 2/5, 1/5)`
 rule from level `m`, and let `s` and `t` have the same corner values and solve the sampled systems

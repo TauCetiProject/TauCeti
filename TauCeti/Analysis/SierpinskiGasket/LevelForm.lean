@@ -7,7 +7,6 @@ module
 
 public import Mathlib.LinearAlgebra.Matrix.SesquilinearForm
 public import TauCeti.Analysis.SierpinskiGasket.Renormalisation
-import TauCeti.Algebra.BigOperators.Fin
 import TauCeti.Combinatorics.SimpleGraph.LapMatrix.QuadraticForm
 
 /-!

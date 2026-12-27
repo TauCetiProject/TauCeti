@@ -26,10 +26,11 @@ tent function of level `1` at one of them, `qⱼ`: it is `1` at `qⱼ`, `0` at t
 level `1`, and harmonic on each cell of level `1`.
 
 * The integrals of the products of the tent functions of level `1` are `14/135` on the diagonal and
-  `4/135` off it (`integral_tentFunction_mul_tentFunction`), and the solution of `Δf = φ` with zero
-  corner values has the value `-1/45` at `qⱼ` (`apply_sideMidpoint_of_isLaplacianOn`). It solves all
-  the systems with integrated right-hand sides, so these have the same value `-1/45` at every level
-  `m ≥ 1`.
+  `4/135` off it (`integral_tentFunction_mul_tentFunction`). The solutions with zero corner values
+  of the systems with integrated right-hand side have the same value `-1/45` at `qⱼ` at every level
+  `m ≥ 1` (`apply_sideMidpoint_of_levelNetwork_laplacian_mulVec_eq_neg_integral`). This is also the
+  value of the solution of `Δf = φ` (`apply_sideMidpoint_of_isLaplacianOn`), which solves all these
+  systems.
 * The sampled system of level `m ≥ 1` has a solution (`exists_isSampledSolution`), and its value at
   `qⱼ` is `-1/45 - (4/45) 5^(-m)` (`IsSampledSolution.apply_sideMidpoint`). For `m = 1, 2, 3, 4`
   this is `-1/25`, `-29/1125`, `-43/1875` and `-629/28125`
@@ -207,6 +208,25 @@ theorem mul_integral_tentFunction_sideMidpoint (hK : sierpinskiIFS.IsAttractor K
   field_simp
   ring
 
+/-- **The solutions of the integrated systems at `qⱼ`.** Let `φ` be the tent function of level `1`
+at `qⱼ`. If `g` vanishes at the corners and solves the system `-(L_m g)(x) = ∫ ψ_x φ dμ` of one
+level `m ≥ 1`, then `g` has the value `-1/45` at `qⱼ`, whatever `m` is. -/
+theorem apply_sideMidpoint_of_levelNetwork_laplacian_mulVec_eq_neg_integral
+    (hK : sierpinskiIFS.IsAttractor K)
+    (hμ : sierpinskiIFS.IsSelfSimilarMeasure (fun _ ↦ 3⁻¹) μ) (hm : 1 ≤ m)
+    (hg : ∀ x : ↥(vertices m), (x : Plane) ∉ vertices 0 →
+      ((levelNetwork m).laplacian *ᵥ fun y ↦ g y) x =
+        -∫ y, tentFunction m x y * tentFunction 1 (sideMidpoint j) y ∂μ)
+    (hg₀ : ∀ i, g (corner i) = 0) : g (sideMidpoint j) = -1 / 45 := by
+  -- By consistency `g` also solves the system of level `1`, whose integrals are known.
+  have h (i : Fin 3) := (levelNetwork_laplacian_mulVec_eq_neg_integral_of_le hK (hK.ae_mem hμ)
+    (hK.integrable_of_continuousOn hμ (continuousOn_tentFunction hK 1 (sideMidpoint j))) hm hg
+    ⟨sideMidpoint i, sideMidpoint_mem_vertices i⟩ (sideMidpoint_notMem_vertices_zero i)).trans
+      (congrArg _ (integral_tentFunction_mul_tentFunction hK hμ i j))
+  rw [apply_sideMidpoint_eq hg₀]
+  simp only [h, Fin.sum_univ_three]
+  fin_cases j <;> norm_num
+
 end Integral
 
 /-- **The solution of Poisson's equation at `qⱼ`.** The solution of `Δg = φ` with zero corner
@@ -216,12 +236,8 @@ theorem apply_sideMidpoint_of_isLaplacianOn {K : Set Plane} (hK : sierpinskiIFS.
     g (sideMidpoint j) = -1 / 45 := by
   obtain ⟨μ, ⟨hμ, hμs⟩, -⟩ := hK.existsUnique_isSelfSimilarMeasure (p := fun _ ↦ 3⁻¹)
     (by simp [ENNReal.mul_inv_cancel])
-  have h (i : Fin 3) := (hg.levelNetwork_laplacian_mulVec_eq_neg_integral hK hμs
-    ⟨sideMidpoint i, sideMidpoint_mem_vertices i⟩ (sideMidpoint_notMem_vertices_zero i)).trans
-      (congrArg _ (integral_tentFunction_mul_tentFunction hK hμs i j))
-  rw [apply_sideMidpoint_eq hg₀]
-  simp only [h, Fin.sum_univ_three]
-  fin_cases j <;> norm_num
+  exact apply_sideMidpoint_of_levelNetwork_laplacian_mulVec_eq_neg_integral hK hμs le_rfl
+    (hg.levelNetwork_laplacian_mulVec_eq_neg_integral hK hμs) hg₀
 
 namespace IsSampledSolution
 
