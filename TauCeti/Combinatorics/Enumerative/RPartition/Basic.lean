@@ -9,6 +9,8 @@ public import Mathlib.Order.RelIso.Set
 public import TauCeti.Order.Hom.Set
 public import TauCeti.Order.Partition.Balanced
 
+import TauCeti.Order.Pi
+
 /-!
 # `r`-partitions
 
@@ -148,9 +150,7 @@ theorem nonempty_orderIso_Iic (π : RPartition r α) (j : Fin r) :
     Finpartition.nonempty_orderIso_isBalanced_of_card_prodSlice_eq
       (β := Fin #(B.val.prodSlice j)) fun i => by
         rw [Fintype.card_fin, Finpartition.isBalanced_def.1 π.property B B.property i j]
-  exact ⟨π.property.iicOrderIso.trans
-    { Equiv.piCongrRight fun B => (e B).toEquiv with
-      map_rel_iff' := forall_congr' fun B => (e B).le_iff_le }⟩
+  exact ⟨π.property.iicOrderIso.trans (.piCongrRight e)⟩
 
 /-- The `1`-partitions of `α` are the partitions of `α`: taking the only slice partition is an
 isomorphism for the refinement order. -/

@@ -104,23 +104,26 @@ private theorem normalEpigraphExtensionLp_ae_eq_comp (φ : C(E, ℝ))
   exact Lp.coeFn_compMeasurePreserving _ (measurePreserving_graphFlattening φ φ.continuous)
 
 /-- The extension of `u` is `u` above the graph and `u (2 φ y - t, y)` at a point `(t, y)` below
-it, almost everywhere. -/
+it, almost everywhere, for any function `g` representing `u` above the graph. -/
 theorem coeFn_normalEpigraphExtensionLp (φ : C(E, ℝ))
-    (u : Lp X p (volume.restrict (normalEpigraph φ : Set (WithLp 2 (ℝ × E))))) :
+    {u : Lp X p (volume.restrict (normalEpigraph φ : Set (WithLp 2 (ℝ × E))))}
+    {g : WithLp 2 (ℝ × E) → X} (hg : u =ᵐ[volume.restrict (normalEpigraph φ : Set _)] g) :
     normalEpigraphExtensionLp 𝕜 φ u =ᵐ[volume] fun x ↦
-      (normalEpigraph φ : Set (WithLp 2 (ℝ × E))).indicator u x +
-        (normalEpigraph φ : Set (WithLp 2 (ℝ × E))).indicator u
+      (normalEpigraph φ : Set (WithLp 2 (ℝ × E))).indicator g x +
+        (normalEpigraph φ : Set (WithLp 2 (ℝ × E))).indicator g
           (WithLp.toLp 2 (2 * φ x.snd - x.fst, x.snd)) := by
   set Φ := graphFlattening φ φ.continuous
   set v := Lp.compMeasurePreserving Φ.symm (measurePreserving_graphFlattening_symm_restrict φ) u
   have hΦ := measurePreserving_graphFlattening φ φ.continuous
   have hρ := measurePreserving_normalReflection (E := E) 0
-  -- On the half-space, the flattened class is the extension by zero of `u`, flattened.
+  -- On the half-space, the flattened class is the extension by zero of `g`, flattened.
   have hv : (normalHalfSpace (E := E) 0 : Set (WithLp 2 (ℝ × E))).indicator v =ᵐ[volume]
-      (normalEpigraph φ : Set (WithLp 2 (ℝ × E))).indicator u ∘ Φ.symm := by
+      (normalEpigraph φ : Set (WithLp 2 (ℝ × E))).indicator g ∘ Φ.symm := by
     refine ((ae_eq_restrict_iff_indicator_ae_eq
       (normalHalfSpace (E := E) 0).isOpen.measurableSet).mp
-      (Lp.coeFn_compMeasurePreserving u _)).trans (Eventually.of_forall fun x ↦ ?_)
+      ((Lp.coeFn_compMeasurePreserving u _).trans
+        ((measurePreserving_graphFlattening_symm_restrict φ).quasiMeasurePreserving.ae_eq_comp
+          hg))).trans (Eventually.of_forall fun x ↦ ?_)
     rw [coe_normalHalfSpace_eq_preimage_graphFlattening_symm φ]
     exact indicator_comp_right _
   -- Unflattening is precomposition with `Φ`; then expand the reflection and the flattening.
@@ -141,12 +144,11 @@ is `u` almost everywhere: it is a right inverse of restriction. -/
 theorem coeFn_normalEpigraphExtensionLp_restrict (φ : C(E, ℝ))
     (u : Lp X p (volume.restrict (normalEpigraph φ : Set (WithLp 2 (ℝ × E))))) :
     normalEpigraphExtensionLp 𝕜 φ u =ᵐ[volume.restrict (normalEpigraph φ : Set _)] u := by
-  filter_upwards [ae_restrict_of_ae (coeFn_normalEpigraphExtensionLp 𝕜 φ u),
+  filter_upwards [ae_restrict_of_ae (coeFn_normalEpigraphExtensionLp 𝕜 φ (u := u) .rfl),
     ae_restrict_mem (normalEpigraph φ).isOpen.measurableSet] with x h hx
   have hx' : WithLp.toLp 2 (2 * φ x.snd - x.fst, x.snd) ∉ normalEpigraph φ := by
-    have := (mem_normalEpigraph φ x).1 hx
-    simp only [mem_normalEpigraph, WithLp.toLp_fst, WithLp.toLp_snd, not_lt]
-    linarith
+    rw [toLp_two_mul_sub_mem_normalEpigraph_iff, not_lt]
+    exact ((mem_normalEpigraph φ x).1 hx).le
   rw [h, indicator_of_mem hx, indicator_of_notMem hx', add_zero]
 
 /-- The extension above a graph at most doubles the `Lᵖ` norm. -/

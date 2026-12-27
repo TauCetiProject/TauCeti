@@ -189,15 +189,16 @@ theorem map_injective_of_fullyFaithful_patchingFunctor [HasZeroObject C]
 of `C` patch, that idempotents split in `C`, that `T'` is full and that every object of `C'` is a
 direct summand of an object in the image of `F`. Then the induced map `K₀(T) → K₀(T')` is
 surjective. -/
-theorem map_surjective_of_fullyFaithful_patchingFunctor [HasZeroObject C'] [IsIdempotentComplete C]
+theorem map_surjective_of_fullyFaithful_patchingFunctor [IsIdempotentComplete C]
     (h : (patchingFunctor e).FullyFaithful) : Function.Surjective (map.{w, w'} F G e) := by
-  intro z
-  obtain ⟨⟨A, B, σ⟩, rfl⟩ := exists_eq_of z
+  rw [← AddMonoidHom.range_eq_top, ← top_le_iff, ← closure_range_of (T := T'),
+    AddSubgroup.closure_le]
+  rintro _ ⟨⟨A, B, σ⟩, rfl⟩
   -- Add an identity triple so that the second object is in the image of `F`.
   obtain ⟨S, Q, ⟨g⟩⟩ := Functor.IsSummandDense.exists_biprod_iso F B
   obtain ⟨S', R, ⟨k⟩⟩ := Functor.IsSummandDense.exists_biprod_iso F (A ⊞ S)
-  obtain ⟨x, ⟨f⟩⟩ := exists_tripleMap_iso h (T'.mapBiprod A S ≪≫ biprod.mapIso σ (Iso.refl _) ≪≫
-    (T'.mapBiprod B S).symm ≪≫ T'.mapIso g)
+  obtain ⟨x, ⟨f⟩⟩ := exists_tripleMap_iso h (Functor.mapBiprodIso σ
+    (Iso.refl (T'.obj S)) ≪≫ T'.mapIso g)
       ((BinaryBiproduct.bicone (A ⊞ S) S').retract_left.trans (.ofIso k))
   exact ⟨of x, (map_of F G e x).trans ((of_congr f).trans (of_biprod_refl_trans_mapIso σ S g))⟩
 
