@@ -7,7 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.Frobenius.Relative
 public import TauCeti.AlgebraicGeometry.Modules.Differentials.Pullback
-import TauCeti.RingTheory.Derivation.Basic
+import TauCeti.Algebra.Category.ModuleCat.Differentials.Presheaf
 
 /-!
 # Derivations kill the functions from the Frobenius twist
@@ -23,8 +23,6 @@ functions from `Spec R`. The proof uses instead that `Ω¹` of the twist is the 
 
 ## Main results
 
-* `AlgebraicGeometry.Scheme.Modules.Derivation.d_pow_eq_zero`: a derivation kills `p`-th powers if
-  `p` vanishes on the scheme.
 * `AlgebraicGeometry.Scheme.Modules.Derivation.d_relativeFrobenius_app_eq_zero`: a derivation kills
   the functions pulled back along the relative Frobenius.
 
@@ -46,24 +44,13 @@ variable {R : Type u} [CommRing R] {X : Scheme.{u}} [X.Over (Spec (.of R))] {M :
 
 local notation "π" => X ↘ Spec (CommRingCat.of R)
 
-/-- If the integer `p` vanishes on the `R`-scheme `X`, then every derivation of `𝒪_X` kills the
-`p`-th powers of functions. -/
-theorem _root_.AlgebraicGeometry.Scheme.Modules.Derivation.d_pow_eq_zero (D : M.Derivation R)
-    {p : ℕ} (hX : (p : Γ(X, ⊤)) = 0) (U : X.Opens) (a : Γ(X, U)) :
-    D.d (X := op U) (a ^ p) = 0 := by
-  let δ : Derivation ℤ Γ(X, U) Γ(M, U) :=
-    .mk' (D.d (X := op U)).toIntLinearMap fun a b ↦ D.d_mul a b
-  have hδ (b : Γ(X, U)) : δ b = D.d (X := op U) b :=
-    congr_fun (Derivation.coe_mk' _ _) b
-  rw [← hδ]
-  exact δ.map_pow_eq_zero_of_natCast_eq_zero (natCast_app_eq_zero hX U) a
-
 private lemma d_app_eq_zero_of_eq_frobenius (D : M.Derivation R) {p : ℕ} [Fact p.Prime]
     (hX : (p : Γ(X, ⊤)) = 0) {φ : X ⟶ X} (hφ : φ = X.frobenius p hX) (U : X.Opens) (a : Γ(X, U)) :
     D.d (X := op (φ ⁻¹ᵁ U)) (φ.app U a) = 0 := by
   subst hφ
   rw [Hom.app_eq_appLE, frobenius_appLE_apply]
-  exact D.d_pow_eq_zero hX _ _
+  exact PresheafOfModulesOfCommRing.Derivation.d_pow_eq_zero_of_natCast_eq_zero D
+    (natCast_app_eq_zero hX _) _
 
 /-- Let the prime `p` vanish in `R`. Every derivation of `𝒪_X` over `R` kills the functions pulled
 back from the Frobenius twist of `X` along the relative Frobenius. For the universal derivation this
