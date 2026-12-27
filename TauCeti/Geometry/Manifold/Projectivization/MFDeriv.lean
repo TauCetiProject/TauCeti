@@ -373,11 +373,12 @@ variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace 𝕜 E] [Topologica
 /-- The native tangent vector given by the derivative of projectivization has the quotient-rule
 coordinates in the standard affine chart. In a representative normalized at `i` these are
 `a (i.succAbove k) - v (i.succAbove k) * a i`. -/
-theorem mfderiv_affineChart_mfderivMk_apply {v : Fin (n + 1) → 𝕜} (hv : v ≠ 0)
+theorem mfderiv_affineChart_mfderivMk_apply {v : Fin (n + 1) → 𝕜}
     (hi : v i ≠ 0) (a : Fin (n + 1) → 𝕜) (k : Fin n) :
     mfderiv 𝓘(𝕜, Fin n → 𝕜) 𝓘(𝕜, Fin n → 𝕜) (affineChart (K := 𝕜) i)
-        (mk 𝕜 v hv) (mfderivMk v a) k =
+        (mk 𝕜 v (fun h ↦ hi (congrFun h i))) (mfderivMk v a) k =
       (v i)⁻¹ * a (i.succAbove k) - (v i ^ 2)⁻¹ * v (i.succAbove k) * a i := by
+  have hv : v ≠ 0 := fun h ↦ hi (congrFun h i)
   have hx : mk 𝕜 v hv ∈ affineOpen i := (mk_mem_affineOpen_iff i v hv).2 hi
   have hchart : MDifferentiableAt 𝓘(𝕜, Fin n → 𝕜) 𝓘(𝕜, Fin n → 𝕜)
       (affineChart (K := 𝕜) i) (mk 𝕜 v hv) :=

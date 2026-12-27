@@ -193,8 +193,8 @@ theorem mfderiv_affineChart_eulerQuotient_apply {x : ℙ ℂ (Fin (n + 1) → �
       (((eulerMiddle n).localTriv j ⟨x, a⟩).2) (j.succAbove k) -
         affineChart j x k * (((eulerMiddle n).localTriv j ⟨x, a⟩).2) j := by
   have h := mfderiv_affineChart_mfderivMk_apply
-    (i := j) (Fin.insertNth_one_ne_zero j (affineChart (K := ℂ) j x))
-      (by simp) (((eulerMiddle n).localTriv j ⟨x, a⟩).2) k
+    (i := j) (v := j.insertNth 1 (affineChart (K := ℂ) j x))
+    (by simp) (((eulerMiddle n).localTriv j ⟨x, a⟩).2) k
   rw [mk_insertNth_affineChart hj] at h
   rw [eulerQuotient_localTriv hj]
   simpa only [Fin.insertNth_apply_same, Fin.insertNth_apply_succAbove, inv_one, one_pow,

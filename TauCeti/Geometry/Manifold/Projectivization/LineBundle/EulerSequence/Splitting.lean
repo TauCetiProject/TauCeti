@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.Projectivization.LineBundle.EulerSequence
 import Mathlib.Analysis.Calculus.ContDiff.Operations
+import Mathlib.Analysis.InnerProductSpace.PiL2
 
 /-!
 # Hermitian splitting of the Euler sequence
@@ -29,61 +30,49 @@ namespace Projectivization
 
 variable {n : ℕ}
 
-private def radialPairing {m : ℕ} (v a : Fin m → ℂ) : ℂ :=
-  ∑ k, star (v k) * a k
+local notation3 "⟪" v ", " a "⟫ₑ" => inner ℂ (WithLp.toLp 2 v) (WithLp.toLp 2 a)
 
-private theorem radialPairing_smul_smul {m : ℕ} (c : ℂ) (v a : Fin m → ℂ) :
-    radialPairing (c • v) (c • a) = (star c * c) * radialPairing v a := by
-  simp only [radialPairing, Pi.smul_apply, smul_eq_mul, star_mul, Finset.mul_sum]
-  apply Finset.sum_congr rfl
-  intro k _
-  ring
+private theorem euclideanInner_eq_sum {m : ℕ} (v a : Fin m → ℂ) :
+    ⟪v, a⟫ₑ = ∑ k, star (v k) * a k := by
+  simp only [PiLp.inner_apply, RCLike.inner_apply, starRingEnd_apply, mul_comm]
+
+private theorem euclideanInner_smul_smul {m : ℕ} (c : ℂ) (v a : Fin m → ℂ) :
+    ⟪c • v, c • a⟫ₑ = (star c * c) * ⟪v, a⟫ₑ := by
+  change inner ℂ (c • WithLp.toLp 2 v) (c • WithLp.toLp 2 a) = _
+  rw [inner_smul_left, inner_smul_right, starRingEnd_apply, mul_assoc]
 
 private theorem radialScalar_smul_smul {m : ℕ} {c : ℂ} (hc : c ≠ 0) (v a : Fin m → ℂ) :
-    radialPairing (c • v) (c • a) / radialPairing (c • v) (c • v) =
-      radialPairing v a / radialPairing v v := by
-  rw [radialPairing_smul_smul, radialPairing_smul_smul, mul_div_mul_left]
+    ⟪c • v, c • a⟫ₑ / ⟪c • v, c • v⟫ₑ =
+      ⟪v, a⟫ₑ / ⟪v, v⟫ₑ := by
+  rw [euclideanInner_smul_smul, euclideanInner_smul_smul, mul_div_mul_left]
   exact mul_ne_zero (by simpa using hc) hc
 
 /-- The Hermitian radial coefficient of `a` relative to the homogeneous vector `v`. -/
 def radialScalar {m : ℕ} (v a : Fin m → ℂ) : ℂ :=
-  radialPairing v a / radialPairing v v
+  ⟪v, a⟫ₑ / ⟪v, v⟫ₑ
 
-private theorem radialPairing_self_eq_normSq_sum {m : ℕ} (v : Fin m → ℂ) :
-    radialPairing v v = (↑(∑ k, Complex.normSq (v k)) : ℂ) := by
-  simp only [radialPairing, Complex.ofReal_sum, Complex.normSq_eq_conj_mul_self, starRingEnd_apply]
+private theorem euclideanInner_self_eq_normSq_sum {m : ℕ} (v : Fin m → ℂ) :
+    ⟪v, v⟫ₑ = (↑(∑ k, Complex.normSq (v k)) : ℂ) := by
+  simp only [euclideanInner_eq_sum, Complex.ofReal_sum, Complex.normSq_eq_conj_mul_self, starRingEnd_apply]
 
 /-- The coefficient is the Hermitian pairing divided by the squared length. -/
 theorem radialScalar_eq_sum {m : ℕ} (v a : Fin m → ℂ) :
-    radialScalar v a = (∑ k, star (v k) * a k) / (↑(∑ k, Complex.normSq (v k)) : ℂ) :=
-  congrArg ((∑ k, star (v k) * a k) / ·) (radialPairing_self_eq_normSq_sum v)
+    radialScalar v a = (∑ k, star (v k) * a k) / (↑(∑ k, Complex.normSq (v k)) : ℂ) := by
+  rw [radialScalar, euclideanInner_self_eq_normSq_sum, euclideanInner_eq_sum]
 
-private theorem radialPairing_self_ne_zero {m : ℕ} {v : Fin m → ℂ} (hv : v ≠ 0) :
-    radialPairing v v ≠ 0 := by
-  rw [radialPairing_self_eq_normSq_sum, Complex.ofReal_ne_zero]
-  obtain ⟨k, hk⟩ := Function.ne_iff.mp hv
-  exact (Finset.sum_pos' (fun j _ ↦ Complex.normSq_nonneg _)
-    ⟨k, Finset.mem_univ k, Complex.normSq_pos.mpr hk⟩).ne'
-
-private theorem radialPairing_sub {m : ℕ} (v a b : Fin m → ℂ) :
-    radialPairing v (a - b) = radialPairing v a - radialPairing v b := by
-  simp only [radialPairing, Pi.sub_apply, mul_sub, Finset.sum_sub_distrib]
-
-private theorem radialPairing_smul {m : ℕ} (v a : Fin m → ℂ) (c : ℂ) :
-    radialPairing v (c • a) = c * radialPairing v a := by
-  simp only [radialPairing, Pi.smul_apply, smul_eq_mul, Finset.mul_sum]
-  apply Finset.sum_congr rfl
-  intro k _
-  ring
+private theorem euclideanInner_self_ne_zero {m : ℕ} {v : Fin m → ℂ} (hv : v ≠ 0) :
+    ⟪v, v⟫ₑ ≠ 0 := by
+  exact inner_self_ne_zero.mpr (fun h ↦ hv (congrArg WithLp.ofLp h))
 
 /-- The component of the vector orthogonal to the given homogeneous representative. -/
 def orthogonalPart {m : ℕ} (v a : Fin m → ℂ) : Fin m → ℂ :=
   a - radialScalar v a • v
 
-private theorem radialPairing_orthogonalPart {m : ℕ} {v : Fin m → ℂ} (hv : v ≠ 0)
-    (a : Fin m → ℂ) : radialPairing v (orthogonalPart v a) = 0 := by
-  rw [orthogonalPart, radialPairing_sub, radialPairing_smul, radialScalar,
-    div_mul_cancel₀ _ (radialPairing_self_ne_zero hv), sub_self]
+private theorem euclideanInner_orthogonalPart {m : ℕ} {v : Fin m → ℂ} (hv : v ≠ 0)
+    (a : Fin m → ℂ) : ⟪v, orthogonalPart v a⟫ₑ = 0 := by
+  change inner ℂ (WithLp.toLp 2 v) (WithLp.toLp 2 a - radialScalar v a • WithLp.toLp 2 v) = 0
+  rw [inner_sub_right, inner_smul_right, radialScalar,
+    div_mul_cancel₀ _ (euclideanInner_self_ne_zero hv), sub_self]
 
 private theorem orthogonalPart_smul_smul {m : ℕ} {c : ℂ} (hc : c ≠ 0) (v a : Fin m → ℂ) :
     orthogonalPart (c • v) (c • a) = c • orthogonalPart v a := by
@@ -94,18 +83,25 @@ private theorem orthogonalPart_smul_smul {m : ℕ} {c : ℂ} (hc : c ≠ 0) (v a
 
 private theorem orthogonalPart_eq_of_eq_add_radial {m : ℕ} {v : Fin m → ℂ} (hv : v ≠ 0)
     {a b : Fin m → ℂ} {c : ℂ} (h : a - b = c • v)
-    (ha : radialPairing v a = 0) (hb : radialPairing v b = 0) : a = b := by
-  have hvanish : c * radialPairing v v = 0 := by
-    rw [← radialPairing_smul, ← h, radialPairing_sub, ha, hb, sub_self]
-  have hc := (mul_eq_zero.mp hvanish).resolve_right (radialPairing_self_ne_zero hv)
+    (ha : ⟪v, a⟫ₑ = 0) (hb : ⟪v, b⟫ₑ = 0) : a = b := by
+  have hvanish : c * ⟪v, v⟫ₑ = 0 := by
+    rw [← inner_smul_right]
+    change ⟪v, c • v⟫ₑ = 0
+    rw [← h]
+    change inner ℂ (WithLp.toLp 2 v) (WithLp.toLp 2 a - WithLp.toLp 2 b) = 0
+    rw [inner_sub_right, ha, hb, sub_self]
+  have hc := (mul_eq_zero.mp hvanish).resolve_right (euclideanInner_self_ne_zero hv)
   exact sub_eq_zero.mp (by simpa [hc] using h)
 
 private def radialScalarLinear {m : ℕ} (v : Fin m → ℂ) : (Fin m → ℂ) →ₗ[ℂ] ℂ where
   toFun := radialScalar v
   map_add' a b := by
-    simp only [radialScalar, radialPairing, Pi.add_apply, mul_add, Finset.sum_add_distrib, add_div]
+    change inner ℂ (WithLp.toLp 2 v) (WithLp.toLp 2 a + WithLp.toLp 2 b) / ⟪v, v⟫ₑ =
+      radialScalar v a + radialScalar v b
+    rw [inner_add_right, add_div, radialScalar, radialScalar]
   map_smul' c a := by
-    simp only [radialScalar, radialPairing_smul, smul_eq_mul, RingHom.id_apply, mul_div_assoc]
+    change inner ℂ (WithLp.toLp 2 v) (c • WithLp.toLp 2 a) / ⟪v, v⟫ₑ = c * radialScalar v a
+    rw [inner_smul_right, mul_div_assoc, radialScalar]
 
 /-- The coefficient of the radial projection, in the trivial summand of the Euler sequence. -/
 def eulerRadialCoefficient (x : ℙ ℂ (Fin (n + 1) → ℂ)) :
@@ -115,9 +111,11 @@ def eulerRadialCoefficient (x : ℙ ℂ (Fin (n + 1) → ℂ)) :
 /-- Orthogonal projection onto the original radial injection recovers its scalar. -/
 theorem eulerRadialCoefficient_radial (x : ℙ ℂ (Fin (n + 1) → ℂ)) (c : ℂ) :
     eulerRadialCoefficient x (eulerRadial x c) = c := by
-  change radialPairing (eulerRepresentative x) (eulerRadial x c) /
-    radialPairing (eulerRepresentative x) (eulerRepresentative x) = c
-  rw [eulerRadial_apply, radialPairing_smul, mul_div_cancel_right₀ _ (radialPairing_self_ne_zero
+  let v := eulerRepresentative x
+  change ⟪v, eulerRadial x c⟫ₑ / ⟪v, v⟫ₑ = c
+  rw [eulerRadial_apply]
+  change inner ℂ (WithLp.toLp 2 v) (c • WithLp.toLp 2 v) / ⟪v, v⟫ₑ = c
+  rw [inner_smul_right, mul_div_cancel_right₀ _ (euclideanInner_self_ne_zero
     (eulerRepresentative_ne_zero x))]
 
 private theorem eulerQuotient_radial (x : ℙ ℂ (Fin (n + 1) → ℂ)) (c : ℂ) :
@@ -272,8 +270,8 @@ theorem eulerOrthogonalLift_localTriv {x : ℙ ℂ (Fin (n + 1) → ℂ)} {j : F
       _ = (b j + radialScalar v z) • v := by
         have hd : b - z = b j • v := by rw [hz, sub_sub_cancel]
         rw [hd, add_smul]
-  · exact (div_eq_zero_iff.mp hb).resolve_right (radialPairing_self_ne_zero hv)
-  · exact radialPairing_orthogonalPart hv z
+  · exact (div_eq_zero_iff.mp hb).resolve_right (euclideanInner_self_ne_zero hv)
+  · exact euclideanInner_orthogonalPart hv z
 
 /-- In an affine chart the inverse splitting adds the normalized radial vector and the
 orthogonal lift of the native tangent. -/
@@ -298,29 +296,31 @@ section RealSmooth
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] {r : WithTop ℕ∞}
   {m : ℕ} {v a : E → Fin m → ℂ}
 
-private theorem contDiff_radialPairing (hv : ContDiff ℝ r v) (ha : ContDiff ℝ r a) :
-    ContDiff ℝ r (fun x ↦ radialPairing (v x) (a x)) := by
-  unfold radialPairing
+private theorem contDiff_euclideanInner (hv : ContDiff ℝ r v) (ha : ContDiff ℝ r a) :
+    ContDiff ℝ r (fun x ↦ ⟪v x, a x⟫ₑ) := by
+  simp only [euclideanInner_eq_sum]
   exact ContDiff.sum fun k _ ↦
     (Complex.conjCLE.contDiff.comp ((contDiff_apply ℝ (fun _ ↦ ℂ) k).comp hv)).mul
       ((contDiff_apply ℝ (fun _ ↦ ℂ) k).comp ha)
 
 private theorem contDiff_radialScalar (hv : ContDiff ℝ r v) (ha : ContDiff ℝ r a)
     (hnz : ∀ x, v x ≠ 0) : ContDiff ℝ r (fun x ↦ radialScalar (v x) (a x)) := by
-  have realNorm : ContDiff ℝ r (fun x ↦ (radialPairing (v x) (v x)).re) :=
-    Complex.reCLM.contDiff.comp (contDiff_radialPairing hv hv)
-  have realNorm_ne_zero (x) : (radialPairing (v x) (v x)).re ≠ 0 := by
-    have h := radialPairing_self_ne_zero (hnz x)
-    rw [radialPairing_self_eq_normSq_sum, Complex.ofReal_re]
-    rwa [radialPairing_self_eq_normSq_sum, Complex.ofReal_ne_zero] at h
-  have invNorm : ContDiff ℝ r (fun x ↦ ((radialPairing (v x) (v x)).re)⁻¹) := by
+  have realNorm : ContDiff ℝ r (fun x ↦ (⟪v x, v x⟫ₑ).re) :=
+    Complex.reCLM.contDiff.comp (contDiff_euclideanInner hv hv)
+  have realNorm_ne_zero (x) : (⟪v x, v x⟫ₑ).re ≠ 0 := by
+    have h := euclideanInner_self_ne_zero (hnz x)
+    rw [euclideanInner_self_eq_normSq_sum, Complex.ofReal_re]
+    rwa [euclideanInner_self_eq_normSq_sum, Complex.ofReal_ne_zero] at h
+  have invNorm : ContDiff ℝ r (fun x ↦ ((⟪v x, v x⟫ₑ).re)⁻¹) := by
     have h := (contDiff_const (c := (1 : ℝ))).div realNorm realNorm_ne_zero
-    change ContDiff ℝ r (fun x ↦ 1 / (radialPairing (v x) (v x)).re) at h
+    change ContDiff ℝ r (fun x ↦ 1 / (⟪v x, v x⟫ₑ).re) at h
     simpa only [one_div] using h
-  have h := (contDiff_radialPairing hv ha).mul (Complex.ofRealCLM.contDiff.comp invNorm)
+  have h := (contDiff_euclideanInner hv ha).mul (Complex.ofRealCLM.contDiff.comp invNorm)
   convert h using 1
   funext x
-  simp [radialScalar, radialPairing_self_eq_normSq_sum, div_eq_mul_inv]
+  change ⟪v x, a x⟫ₑ / ⟪v x, v x⟫ₑ =
+    ⟪v x, a x⟫ₑ * (↑((⟪v x, v x⟫ₑ).re)⁻¹)
+  rw [euclideanInner_self_eq_normSq_sum, Complex.ofReal_re, Complex.ofReal_inv, div_eq_mul_inv]
 
 private theorem contDiff_orthogonalPart (hv : ContDiff ℝ r v) (ha : ContDiff ℝ r a)
     (hnz : ∀ x, v x ≠ 0) : ContDiff ℝ r (fun x ↦ orthogonalPart (v x) (a x)) :=
