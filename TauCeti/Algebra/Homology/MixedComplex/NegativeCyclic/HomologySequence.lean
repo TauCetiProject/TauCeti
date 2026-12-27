@@ -36,8 +36,6 @@ surjective onto `HC⁻_{n - 2}(M)` when `HH_{n - 2}(M)` vanishes, and an isomorp
   in degree `n`, the restriction of `CC⁻(M)` along the renumbering `n ↦ n + 2`.
 * `TauCeti.MixedComplex.negativeCyclicU`: the chain map `CC⁻(M)[-2] ⟶ CC⁻(M)`, multiplication
   by `u`.
-* `TauCeti.MixedComplex.negativeCyclicιZero`: the inclusion `M_n ⟶ CC⁻(M)_n` of the
-  `u ^ 0`-coefficient.
 * `TauCeti.MixedComplex.fromNegativeCyclic`: the projection `CC⁻(M) ⟶ (M, b)` onto the
   `u ^ 0`-coefficient.
 * `TauCeti.MixedComplex.negativeCyclicShortComplex`: the short complex
@@ -128,25 +126,6 @@ lemma negativeCyclicU_f_π_succ (n : ℤ) (i : ℕ) :
       M.negativeCyclicπ (n + 2) i ≫ (M.complex.XIsoOfEq (by omega)).hom :=
   M.negativeCyclicLift_π _ _ _
 
-/-- The inclusion `M_n ⟶ CC⁻(M)_n` of the `u ^ 0`-coefficient: the family with `u ^ 0`-coefficient
-the given element and all other coefficients zero. -/
-noncomputable def negativeCyclicιZero (n : ℤ) : M.complex.X n ⟶ M.negativeCyclic.X n :=
-  M.negativeCyclicLift _ fun i ↦ match i with
-    | 0 => (M.complex.XIsoOfEq (by simp)).hom
-    | _ + 1 => 0
-
-/-- The `u ^ 0`-coefficient of `negativeCyclicιZero` is the identity. -/
-@[reassoc (attr := simp)]
-lemma negativeCyclicιZero_π_zero (n : ℤ) :
-    M.negativeCyclicιZero n ≫ M.negativeCyclicπ n 0 = (M.complex.XIsoOfEq (by simp)).hom :=
-  M.negativeCyclicLift_π _ _ _
-
-/-- The coefficients of `negativeCyclicιZero` at `u ^ (i + 1)` vanish. -/
-@[reassoc (attr := simp)]
-lemma negativeCyclicιZero_π_succ (n : ℤ) (i : ℕ) :
-    M.negativeCyclicιZero n ≫ M.negativeCyclicπ n (i + 1) = 0 :=
-  M.negativeCyclicLift_π _ _ _
-
 /-- The boundary of the family with `u ^ 0`-coefficient `x` and all other coefficients zero is `b x`
 in the `u ^ 0`-coefficient plus `u` times `B x`. -/
 @[reassoc]
@@ -155,15 +134,6 @@ lemma negativeCyclicιZero_d (n m : ℤ) :
       M.complex.d n m ≫ M.negativeCyclicιZero m +
         M.B n (m + 2) ≫ M.negativeCyclicιZero (m + 2) ≫ M.negativeCyclicU.f m := by
   ext (_ | _ | i) <;> simp [negativeCyclic_d_π_succ]
-
-/-- Transporting along an equality of degrees commutes with the inclusion of the
-`u ^ 0`-coefficient. -/
-@[reassoc]
-lemma negativeCyclicιZero_XIsoOfEq_hom {n n' : ℤ} (h : n = n') :
-    M.negativeCyclicιZero n ≫ (M.negativeCyclic.XIsoOfEq h).hom =
-      (M.complex.XIsoOfEq h).hom ≫ M.negativeCyclicιZero n' := by
-  subst h
-  simp
 
 /-- The projection `CC⁻(M) ⟶ (M, b)` onto the `u ^ 0`-coefficient, a chain map since the
 `u ^ 0`-coefficient of `b + u B` is `b`. -/
