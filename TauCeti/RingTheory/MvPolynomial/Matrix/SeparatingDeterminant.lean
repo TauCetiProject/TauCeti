@@ -46,7 +46,8 @@ theorem exists_separating_semiInvariant {U : Subgroup G} {g : G}
       eval (matrixCoordinates ρ g⁻¹) q ≠ 0 := by
     by_contra! he
     exact hg (U.inv_mem_iff.mp (isAlgebraicSet_iff.mp hU g⁻¹ he))
-  obtain ⟨V, hv, hy, hz, hr, hp⟩ := exists_vanishing_translation_space hq hne
+  obtain ⟨V, hv, hy, hz, hr, hp⟩ :=
+    exists_vanishing_translation_space (U := U.toSubmonoid) hq hne
   obtain ⟨d, x, b, ⟨i₀, hi₀⟩, hb, hi⟩ := V.exists_interpolation_at hy
   let M (a : G) : Matrix (Fin d) (Fin d) K := Matrix.of fun i j ↦ (b j).val (x i * a)
   obtain ⟨p, -, he⟩ := mem_polynomialsDegLEVia_iff.mp

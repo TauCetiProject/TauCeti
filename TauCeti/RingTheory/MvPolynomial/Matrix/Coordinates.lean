@@ -9,8 +9,8 @@ public import TauCeti.RingTheory.MvPolynomial.AlgebraicSet
 public import TauCeti.RingTheory.MvPolynomial.Evaluation.BoundedDegree
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
 
-import Mathlib.Data.Matrix.Basis
-import Mathlib.LinearAlgebra.Dual.Lemmas
+import TauCeti.LinearAlgebra.Matrix.StdBasis
+import TauCeti.RingTheory.MvPolynomial.AlgebraicSet.Submodule
 
 /-!
 # Translations of algebraic sets in matrix coordinates
@@ -104,27 +104,17 @@ theorem hasAlgebraicTranslates_matrixCoordinates [CommSemiring R]
       (coord_mem_polynomialsDegLEVia (c := matrixCoordinates ρ) (i, j)) a b)
   exact ⟨p, hp⟩
 
-open Set MvPolynomial in
+open MvPolynomial in
 /-- A linear constraint on a matrix of polynomial functions is algebraic. -/
 theorem isAlgebraicSet_eval_matrix_mem {A σ K : Type*} [Field K] (c : A → σ → K)
     (P : Matrix ι ι (MvPolynomial σ K)) (V : Submodule K (Matrix ι ι K)) :
     IsAlgebraicSet c {a | (eval (c a)).mapMatrix P ∈ V} := by
-  apply isAlgebraicSet_iff.mpr
-  intro a ha
-  by_contra hn
-  obtain ⟨f, hf, hv⟩ := Submodule.exists_dual_map_eq_bot_of_notMem
-    (show (eval (c a)).mapMatrix P ∉ V from hn) inferInstance
-  let p : MvPolynomial σ K := ∑ i, ∑ j, P i j * C (f (Matrix.single i j 1))
-  have he (x : A) : eval (c x) p = f ((eval (c x)).mapMatrix P) := by
-    rw [Matrix.matrix_eq_sum_single ((eval (c x)).mapMatrix P)]
-    simp only [p, map_sum, map_mul, eval_C, RingHom.mapMatrix_apply, Matrix.map_apply]
-    refine Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun j _ ↦ ?_
-    rw [← smul_eq_mul, ← map_smul, Matrix.smul_single, smul_eq_mul, mul_one]
-  apply hf
-  rw [← he]
-  apply ha
-  intro x hx
-  rw [he, ← Submodule.mem_bot K, ← hv]
-  exact ⟨_, hx, rfl⟩
+  let deg := fun ij : ι × ι ↦ (P ij.1 ij.2).totalDegree
+  refine isAlgebraicSet_mem_submodule_of_basis (d := Finset.univ.sup deg)
+    (Matrix.stdBasis K ι ι) ?_ V
+  rintro ⟨i, j⟩
+  simp only [Matrix.stdBasis_repr_apply, RingHom.mapMatrix_apply, Matrix.map_apply]
+  exact polynomialsDegLEVia_mono c (Finset.le_sup (f := deg) (Finset.mem_univ (i, j)))
+    ((P i j).eval_mem_polynomialsDegLEVia c)
 
 end TauCeti

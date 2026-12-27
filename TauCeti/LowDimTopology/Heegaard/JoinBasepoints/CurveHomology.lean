@@ -40,8 +40,7 @@ two systems have the same `ε`-classes
 diagrams the `ε`-classes are the spin^c structures represented by generators, and these
 statements are the incidence-level form of the correspondence `s ↦ s # s₀` between the spin^c
 structures of `Y` and those of `Y_b` that restrict to the torsion structure `s₀` on each
-`S¹ × S²` summand, along which Ozsváth, Stipsicz and Szabó compare the sectors of the
-multipointed and the twisted complexes.
+`S¹ × S²` summand.
 
 ## Main definitions
 
@@ -67,8 +66,9 @@ multipointed and the twisted complexes.
   three-manifolds*, Ann. of Math. **159** (2004),
   [arXiv:math/0101206](https://arxiv.org/abs/math/0101206), §2.4 (the classes `ε(x, y)`).
 * P. Ozsváth, A. Stipsicz and Z. Szabó, *Combinatorial Heegaard Floer homology and nice Heegaard
-  diagrams*, Adv. Math. **231** (2012), [arXiv:0912.0830](https://arxiv.org/abs/0912.0830), §10
-  (the comparison of a multipointed diagram with `Y # (S¹ × S²) # ⋯ # (S¹ × S²)`).
+  diagrams*, Adv. Math. **231** (2012), [arXiv:0912.0830](https://arxiv.org/abs/0912.0830), §9
+  (joining the basepoint regions of a multipointed diagram to obtain a diagram for
+  `Y # (S¹ × S²) # ⋯ # (S¹ × S²)`).
 -/
 
 public section

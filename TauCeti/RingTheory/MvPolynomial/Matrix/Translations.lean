@@ -13,9 +13,9 @@ import Mathlib.RingTheory.Noetherian.Basic
 # A finite-dimensional translation space for a polynomial
 
 The right translates of a polynomial in matrix coordinates lie in a fixed
-finitely generated module. Restrict the translations to a subgroup on which
+finitely generated module. Restrict the translations to a submonoid on which
 the polynomial vanishes. Their span is stable under right translation by
-the subgroup, and each function in the span vanishes on the subgroup.
+the submonoid, and each function in the span vanishes on the submonoid.
 
 ## References
 
@@ -29,14 +29,14 @@ open MvPolynomial Set TauCeti
 
 namespace TauCeti
 
-variable {G ι 𝕜 : Type*} [Group G] [Fintype ι] [DecidableEq ι]
+variable {G ι 𝕜 : Type*} [Monoid G] [Fintype ι] [DecidableEq ι]
 
 variable [CommRing 𝕜] [IsNoetherianRing 𝕜] {ρ : G →* Matrix.GeneralLinearGroup ι 𝕜}
 
 /-- There is a finite submodule of functions that vanish on `U`. It is stable under
 right translation by `U` and contains a function nonzero at `y`. All left translates
 are polynomial of degree at most `p.totalDegree`. -/
-theorem exists_vanishing_translation_space {U : Subgroup G} {y : G}
+theorem exists_vanishing_translation_space {U : Submonoid G} {y : G}
     {p : MvPolynomial (ι × ι) 𝕜}
     (hp : ∀ u ∈ U, eval (matrixCoordinates ρ u) p = 0)
     (hy : eval (matrixCoordinates ρ y) p ≠ 0) :
@@ -72,7 +72,7 @@ theorem exists_vanishing_translation_space {U : Subgroup G} {y : G}
     induction hf using Submodule.span_induction with
     | mem _ h =>
       obtain ⟨v, rfl⟩ := h
-      simpa only [R, Subgroup.coe_mul, mul_assoc] using hR (⟨u, hu⟩ * v)
+      simpa only [R, Submonoid.coe_mul, mul_assoc] using hR (⟨u, hu⟩ * v)
     | zero => exact V.zero_mem
     | add _ _ _ _ h k => exact V.add_mem h k
     | smul r _ _ h => exact V.smul_mem r h

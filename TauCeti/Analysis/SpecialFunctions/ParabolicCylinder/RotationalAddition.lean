@@ -80,12 +80,8 @@ private theorem normalizedU_eq_integral (s : ℂ) (hs : 0 < s.re) (z : ℂ) :
   have hs' : -1 / 2 < (s - 1 / 2).re := by
     simp only [sub_re, div_ofNat_re, one_re]
     linarith
-  have he : cexp (z ^ 2 / 4) * cexp (-z ^ 2 / 4) = 1 := by
-    rw [← Complex.exp_add, neg_div, add_neg_cancel, Complex.exp_zero]
-  rw [normalizedU, parabolicCylinderU_eq_integral hs', show s - 1 / 2 - 1 / 2 = s - 1 by ring,
-    add_sub_cancel]
-  linear_combination (Gamma s)⁻¹ *
-    (∫ u in Ioi (0 : ℝ), (u : ℂ) ^ (s - 1) * cexp (-(u : ℂ) ^ 2 / 2 - z * u)) * he
+  rw [normalizedU, exp_sq_div_four_mul_parabolicCylinderU_eq_integral hs',
+    show s - 1 / 2 - 1 / 2 = s - 1 by ring, add_sub_cancel]
 
 /-! ### Change of variables from the ratio to the angle -/
 
