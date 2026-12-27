@@ -131,8 +131,11 @@ theorem eq_zero_of_mem_span_coroot {S : Set (Dual K t)} {x : t}
       LinearMap.ker ((B.restrict t).flip x) := by
     refine Submodule.span_le.2 ?_
     rintro _ ⟨γ, hγ, rfl⟩
-    exact coroot_apply_eq_zero_of_apply_eq_zero (hB := hB) (h γ hγ)
-  exact hB x (key hx)
+    rw [SetLike.mem_coe, LinearMap.mem_ker, flip_apply, restrict_apply]
+    exact coroot_apply_eq_zero_of_apply_eq_zero (h γ hγ)
+  refine hB x ?_
+  rw [LinearMap.BilinMap.toQuadraticMap_apply]
+  exact LinearMap.mem_ker.1 (key hx)
 
 /-- **The coroot is determined by its value and orthogonality.** A vector `h` of `t` with `γ(h) = 2`
 and `B(h, X) = 0` for every vector `X` of `t` on which `γ` vanishes is the coroot of `γ`. -/

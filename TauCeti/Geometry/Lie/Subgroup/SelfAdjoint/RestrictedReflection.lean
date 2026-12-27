@@ -14,6 +14,7 @@ public import TauCeti.Topology.Algebra.Group.Connected
 import TauCeti.Algebra.Lie.CartanInvolution.RestrictedRoot.Basic
 import TauCeti.Geometry.Lie.Adjoint.OperatorExponential
 import TauCeti.Geometry.Lie.Subgroup.Unitary.Basic
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Unitary
 import TauCeti.LinearAlgebra.Matrix.Symmetric
 import TauCeti.LinearAlgebra.Matrix.Trace.Basic
 import TauCeti.LinearAlgebra.Matrix.Trace.Positive
@@ -44,6 +45,8 @@ action of `N_K(𝔞)` can be larger than `W(Σ)` when `G` is not connected.
 
 ## Main results
 
+* `Subgroup.reTraceForm_orthogonalNormalizerRepresentation`: `N_K(𝔞)` acts on `𝔞` by isometries of
+  the trace form.
 * `Subgroup.IsMaximalAbelianSymmetric.exists_orthogonalNormalizerRepresentation_eq_reflection`: the
   reflection in a restricted root with root vector `X` is the action of an element
   `exp (c (X - Xᵀ))` of `N_K(𝔞) ∩ K⁰`.
@@ -85,6 +88,17 @@ def restrictedWeylGroup (G : Subgroup (GL m ℝ)) (𝔞 : Submodule ℝ (Matrix 
         (hB := (TauCeti.posDef_reTraceForm_restrict 𝔞).anisotropic) hμ)}
 
 variable {G : Subgroup (GL m ℝ)} {𝔞 : Submodule ℝ (Matrix m m ℝ)}
+
+/-- The action of `N_K(𝔞)` on `𝔞` preserves the trace form. -/
+theorem reTraceForm_orthogonalNormalizerRepresentation (k : G.orthogonalNormalizer 𝔞)
+    (A B : 𝔞) :
+    TauCeti.reTraceForm ℝ m m (G.orthogonalNormalizerRepresentation 𝔞 k A)
+      (G.orthogonalNormalizerRepresentation 𝔞 k B) = TauCeti.reTraceForm ℝ m m A B := by
+  have h := TauCeti.reTraceForm_unitary_conj ⟨((k : GL m ℝ) : Matrix m m ℝ),
+    TauCeti.mem_unitarySubgroup_GL_iff_mem_unitaryGroup.1
+      (mem_orthogonalNormalizer.1 k.property).2.1⟩ (A : Matrix m m ℝ) B
+  simpa only [coe_orthogonalNormalizerRepresentation_apply,
+    conjTranspose_eq_transpose_of_trivial] using h
 
 /-- The reflection in a restricted root `μ`, along the coroot of `μ` for the trace form, lies in the
 restricted Weyl group. -/

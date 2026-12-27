@@ -288,6 +288,11 @@ theorem ker_orthogonalNormalizerToLinearEquiv (G : Subgroup (GL m ℝ))
   rw [MonoidHom.mem_ker, MonoidHom.mem_ker, ← coe_orthogonalNormalizerToLinearEquiv,
     ← LinearEquiv.toLinearMap_inj, LinearEquiv.coe_toLinearMap_one, Module.End.one_eq_id]
 
+/-- An element of `N_K(𝔞)` acts trivially on `𝔞` if and only if it lies in `M = Z_K(𝔞)`. -/
+theorem orthogonalNormalizerToLinearEquiv_eq_one_iff {k : G.orthogonalNormalizer 𝔞} :
+    G.orthogonalNormalizerToLinearEquiv 𝔞 k = 1 ↔ (k : GL m ℝ) ∈ G.orthogonalCentralizer 𝔞 := by
+  rw [← MonoidHom.mem_ker, ker_orthogonalNormalizerToLinearEquiv, mem_subgroupOf]
+
 /-- `M = Z_K(𝔞)` is a normal subgroup of `N_K(𝔞)`. -/
 instance normal_orthogonalCentralizer_subgroupOf (G : Subgroup (GL m ℝ))
     (𝔞 : Submodule ℝ (Matrix m m ℝ)) :

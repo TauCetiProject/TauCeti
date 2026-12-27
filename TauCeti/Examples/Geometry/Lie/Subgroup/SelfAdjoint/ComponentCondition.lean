@@ -12,6 +12,7 @@ import TauCeti.Examples.Geometry.Lie.Subgroup.SelfAdjoint.GeneralLinear
 import TauCeti.Geometry.Lie.Subgroup.SelfAdjoint.ParabolicConjugacy
 import TauCeti.LinearAlgebra.Matrix.Diagonal
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Unitary
+import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.GLPos.Basic
 import TauCeti.Topology.Algebra.Matrix.UnitaryGroup.Basic
 
 /-!
@@ -98,8 +99,10 @@ theorem linearComponentCondition_top {m : Type*} [Fintype m] [DecidableEq m]
     simpa using h1
   have hdd : d' = d := by
     let _ : LinearOrder m := LinearOrder.lift' d hd
-    have h1 : StrictMono d := fun _ _ h ↦ h
-    have h2 : StrictMono d' := fun i j hij ↦ hlt j i hij
+    -- The order on `m` is pulled back along `d`.
+    have hlt_iff {i j : m} : i < j ↔ d i < d j := Iff.rfl
+    have h1 : StrictMono d := fun _ _ hij ↦ hlt_iff.1 hij
+    have h2 : StrictMono d' := fun i j hij ↦ hlt j i (hlt_iff.1 hij)
     exact (h2.range_inj_of_wellFoundedLT h1).1 hr
   rw [← mul_mul_transpose_eq_iff_commute_of_mem_unitarySubgroup hkU, ← hd', hdd]
 
@@ -147,12 +150,8 @@ theorem not_linearComponentCondition_unitaryGroupOf {𝔞 : Submodule ℝ (Matri
     simp [det_fin_two, h01, h10, h1]
   -- The determinant is positive on the identity component, and `det g = -1`.
   have hpos : 0 < ((k⁻¹ * g : GL (Fin 2) ℝ) : Matrix (Fin 2) (Fin 2) ℝ).det := by
-    have hc := G.isPreconnected_ambientConnectedComponentOfOne.image
-      (fun x : GL (Fin 2) ℝ ↦ (x : Matrix (Fin 2) (Fin 2) ℝ).det)
-      (Units.continuous_val.matrix_det).continuousOn
-    by_contra! hle
-    obtain ⟨x, -, hx⟩ := hc.Icc_subset ⟨_, hkg, rfl⟩ ⟨1, one_mem _, rfl⟩ ⟨hle, by simp⟩
-    exact (GeneralLinearGroup.det_ne_zero x) hx
+    simpa using det_mul_det_pos_of_mem_connectedComponent
+      (G.isPreconnected_ambientConnectedComponentOfOne.subset_connectedComponent (one_mem _) hkg)
   rw [Units.val_mul, det_mul, coe_units_inv, det_nonsing_inv, hdk] at hpos
   simp [g, GeneralLinearGroup.mkOfDetNeZero, det_fin_two] at hpos
   norm_num at hpos

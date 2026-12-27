@@ -165,14 +165,10 @@ theorem linearComponentCondition_iff_range_eq (hG : IsClosed (G : Set (GL m ℝ)
   have hstar' (X : Matrix m m ℝ) (hX : X ∈ G.linearLieAlgebra) :=
     transpose_mem_linearLieAlgebra_l2_opNorm hstar hX
   set φ := G.orthogonalNormalizerToLinearEquiv 𝔞
-  have hW : G.restrictedWeylGroup 𝔞 ≤ φ.range := fun w hw ↦ by
-    obtain ⟨k, -, rfl⟩ := (h𝔞.mem_restrictedWeylGroup_iff_exists hstar').1 hw
-    exact ⟨k, rfl⟩
-  have hker {k : G.orthogonalNormalizer 𝔞} :
-      φ k = 1 ↔ (k : GL m ℝ) ∈ G.orthogonalCentralizer 𝔞 := by
-    rw [← MonoidHom.mem_ker, ker_orthogonalNormalizerToLinearEquiv, mem_subgroupOf]
   rw [linearComponentCondition_iff_forall_exists_inv_mul_mem]
-  refine ⟨fun h ↦ hW.antisymm' ?_, fun h g hg ↦ ?_⟩
+  refine ⟨fun h ↦
+    (h𝔞.restrictedWeylGroup_le_range_orthogonalNormalizerToLinearEquiv hstar').antisymm' ?_,
+    fun h g hg ↦ ?_⟩
   · -- `k = a * k₁` with `a ∈ M` and `k₁ ∈ G⁰ ∩ K = K⁰`, and `k₁` acts as `k`.
     rintro _ ⟨k, rfl⟩
     obtain ⟨a, ha, hak⟩ := h k (mem_orthogonalNormalizer.1 k.property).1
@@ -181,14 +177,15 @@ theorem linearComponentCondition_iff_range_eq (hG : IsClosed (G : Set (GL m ℝ)
       (by
       rw [← ambientConnectedComponentOfOne_inf_unitarySubgroup hstar hexp]
       exact mem_inf.2 ⟨hak, (mem_orthogonalNormalizer.1 (a'⁻¹ * k).property).2.1⟩)
-    rwa [map_mul, map_inv, hker.2 ha, inv_one, one_mul] at h1
+    rwa [map_mul, map_inv, orthogonalNormalizerToLinearEquiv_eq_one_iff.2 ha, inv_one,
+      one_mul] at h1
   · -- `g = n * g₁` with `n ∈ N_K(𝔞)` and `g₁ ∈ G⁰`, and `n` acts as an element of `K⁰`.
     obtain ⟨n, hn, g₁, hg₁, rfl⟩ := h𝔞.exists_orthogonalNormalizer_mul_eq hG hstar hexp hg
     obtain ⟨k, hk, hkn⟩ := (h𝔞.mem_restrictedWeylGroup_iff_exists hstar').1
       (h.le ⟨⟨n, hn⟩, rfl⟩)
     refine ⟨n * (k : GL m ℝ)⁻¹, ?_, ?_⟩
     · have h1 : φ (⟨n, hn⟩ * k⁻¹) = 1 := by rw [map_mul, map_inv, ← hkn, mul_inv_cancel]
-      exact hker.1 h1
+      exact orthogonalNormalizerToLinearEquiv_eq_one_iff.1 h1
     · have hk' := le_ambientConnectedComponentOfOne
         ((ambientConnectedComponentOfOne_le _).trans inf_le_left) hk
       convert mul_mem hk' hg₁ using 1
@@ -210,16 +207,12 @@ theorem linearComponentCondition_iff (hG : IsClosed (G : Set (GL m ℝ)))
     transpose_mem_linearLieAlgebra_l2_opNorm hstar hX
   lift H₀ to 𝔞 using hH₀.mem
   set φ := G.orthogonalNormalizerToLinearEquiv 𝔞
-  have hker {k : G.orthogonalNormalizer 𝔞} :
-      φ k = 1 ↔ ∀ H ∈ 𝔞, Commute ((k : GL m ℝ) : Matrix m m ℝ) H := by
-    rw [← MonoidHom.mem_ker, ker_orthogonalNormalizerToLinearEquiv, mem_subgroupOf,
-      mem_orthogonalCentralizer]
-    have h := mem_orthogonalNormalizer.1 k.property
-    exact ⟨fun h1 ↦ h1.2.2, fun h1 ↦ ⟨h.1, h.2.1, h1⟩⟩
   rw [h𝔞.linearComponentCondition_iff_range_eq hG hstar hexp]
-  refine ⟨fun h k hk hkN ↦ ?_, fun h ↦ le_antisymm ?_ fun w hw ↦ ?_⟩
+  refine ⟨fun h k hk hkN ↦ ?_, fun h ↦ le_antisymm ?_
+    (h𝔞.restrictedWeylGroup_le_range_orthogonalNormalizerToLinearEquiv hstar')⟩
   · -- `k` acts by an element of `W(Σ)` preserving a chamber, so trivially.
-    refine (hker (k := ⟨k, hk⟩)).1 (h𝔞.eq_one_of_forall_pos hstar' hH₀ (h.le ⟨_, rfl⟩) ?_)
+    refine (mem_orthogonalCentralizer.1 (orthogonalNormalizerToLinearEquiv_eq_one_iff (k := ⟨k, hk⟩)
+      |>.1 (h𝔞.eq_one_of_forall_pos hstar' hH₀ (h.le ⟨_, rfl⟩) ?_))).2.2
     simpa only [φ, orthogonalNormalizerToLinearEquiv_apply] using
       (h𝔞.smul_dynamicUnipotent_le_iff hG H₀ ⟨k, hk⟩).1 hkN
   · -- If `w ∈ W(Σ)`, the action of `k₁`, moves `k H₀ kᵀ` to the chamber of `H₀`, then `k₁ * k`
@@ -229,10 +222,11 @@ theorem linearComponentCondition_iff (hG : IsClosed (G : Set (GL m ℝ)))
       hH₀ fun w hw hwk ↦ ?_
     obtain ⟨k₁, -, rfl⟩ := (h𝔞.mem_restrictedWeylGroup_iff_exists hstar').1 hw
     rw [← map_mul]
-    refine hker.2 (h _ (k₁ * k).property ((h𝔞.smul_dynamicUnipotent_le_iff hG H₀ _).2 ?_))
+    have hk₁k := mem_orthogonalNormalizer.1 (k₁ * k).property
+    refine orthogonalNormalizerToLinearEquiv_eq_one_iff.2 (mem_orthogonalCentralizer.2
+      ⟨hk₁k.1, hk₁k.2.1, h _ (k₁ * k).property
+        ((h𝔞.smul_dynamicUnipotent_le_iff hG H₀ _).2 ?_)⟩)
     simpa using hwk
-  · obtain ⟨k, -, rfl⟩ := (h𝔞.mem_restrictedWeylGroup_iff_exists hstar').1 hw
-    exact ⟨k, rfl⟩
 
 /-- **The component condition says that `P` is its own normalizer in a strong sense**: let `G` be a
 closed transpose-stable subgroup of `GL m ℝ` that contains `exp (t x)` for every real `t` whenever

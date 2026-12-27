@@ -11,6 +11,8 @@ public import TauCeti.Geometry.Lie.Exponential.Units.Basic
 public import TauCeti.Topology.Algebra.UnitaryGroup
 public import TauCeti.Topology.Algebra.Group.Connected
 import TauCeti.Analysis.Matrix.Cartan.Basic
+import TauCeti.Analysis.SpecialFunctions.ContinuousFunctionalCalculus.Cartan
+import TauCeti.Analysis.SpecialFunctions.ContinuousFunctionalCalculus.Polar.Continuity
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Unitary
 
 /-!
@@ -58,27 +60,18 @@ theorem ambientConnectedComponentOfOne_inf_unitarySubgroup (hstar : ∀ g ∈ G,
     (le_ambientConnectedComponentOfOne ((ambientConnectedComponentOfOne_le _).trans inf_le_left))
     ((ambientConnectedComponentOfOne_le _).trans inf_le_right))
   -- `f` takes the unitary factor of the polar decomposition.
-  let f : GL m 𝕜 → GL m 𝕜 := fun g ↦ ((unitaryCartanHomeomorph m 𝕜).symm g).1
-  have hf : Continuous f := continuous_subtypeVal.comp
-    (continuous_fst.comp (unitaryCartanHomeomorph m 𝕜).symm.continuous)
-  have hfk {k : GL m 𝕜} (hk : k ∈ unitarySubgroup (GL m 𝕜)) {X : Matrix m m 𝕜}
-      (hX : IsSelfAdjoint X) : f (k * TauCeti.expUnit X) = k := by
-    have h : unitaryCartanHomeomorph m 𝕜 (⟨k, hk⟩, ⟨X, hX⟩) = k * TauCeti.expUnit X :=
-      Units.ext (by rw [val_unitaryCartanHomeomorph_apply, Units.val_mul, TauCeti.expUnit_coe])
-    rw [← h]
-    simp only [f, Homeomorph.symm_apply_apply]
+  let f : GL m 𝕜 → GL m 𝕜 := fun g ↦ Unitary.toUnits g.polarUnitary
+  have hf : Continuous f := Unitary.continuous_toUnits.comp Units.continuous_polarUnitary
   have hf1 {k : GL m 𝕜} (hk : k ∈ unitarySubgroup (GL m 𝕜)) : f k = k := by
-    simpa using hfk hk (X := 0) (.zero _)
-  have hfG : Set.MapsTo f G (G ⊓ unitarySubgroup (GL m 𝕜) : Subgroup (GL m 𝕜)) := by
-    intro g hg
-    obtain ⟨⟨u, X⟩, hg', -⟩ := G.existsUnique_unitary_mul_exp hstar hexp hg
-    have hu : Unitary.toUnits (u : unitary (Matrix m m 𝕜)) ∈ unitarySubgroup (GL m 𝕜) :=
-      TauCeti.mem_unitarySubgroup_GL_iff_mem_unitaryGroup.2 u.val.property
-    have h : g =
-        Unitary.toUnits (u : unitary (Matrix m m 𝕜)) * TauCeti.expUnit (X : Matrix m m 𝕜) :=
-      Units.ext (by simpa [TauCeti.expUnit_coe] using hg')
-    rw [h, hfk hu X.val.property]
-    exact mem_inf.2 ⟨u.property, hu⟩
+    obtain ⟨u, rfl⟩ : ∃ u : unitary (Matrix m m 𝕜), Unitary.toUnits u = k :=
+      ⟨⟨k, TauCeti.mem_unitarySubgroup_GL_iff_mem_unitaryGroup.1 hk⟩, Units.ext rfl⟩
+    exact congrArg Unitary.toUnits (Units.polarUnitary_toUnits u)
+  have hfG : Set.MapsTo f G (G ⊓ unitarySubgroup (GL m 𝕜) : Subgroup (GL m 𝕜)) := fun g hg ↦ by
+    have h := ((TauCeti.cartanHomeomorph_mem_iff hstar hexp
+      ((TauCeti.cartanHomeomorph _).symm g)).1 (by simpa using hg)).1
+    rw [TauCeti.cartanHomeomorph_symm_apply_fst] at h
+    exact mem_inf.2 ⟨h, TauCeti.mem_unitarySubgroup_GL_iff_mem_unitaryGroup.2
+      g.polarUnitary.property⟩
   have h := (hf.continuousOn.mapsTo_connectedComponentIn G.one_mem).mono_right
     (connectedComponentIn_mono _ (Set.mapsTo_iff_image_subset.1 hfG))
   rw [hf1 (one_mem _), ← coe_ambientConnectedComponentOfOne,

@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.InnerProductSpace.Projection.Minimal
+public import Mathlib.LinearAlgebra.QuadraticForm.Basic
+import Mathlib.Topology.Algebra.Module.FiniteDimension
 
 /-!
 # Fixed points in a convex set of maps that do not increase the norm
@@ -17,9 +19,14 @@ preserving `K`, fixes this point. No continuity is assumed.
 Convexity is needed: `x ↦ -x` has no fixed point in the unit sphere. So is completeness: on the
 half-open interval `(0, 1]` in `ℝ`, `x ↦ x / 2` has none.
 
+As an application, let a linear isometry `g` of a finite-dimensional space with a positive definite
+form permute a finite set `S` of linear forms. If the open chamber where all of `S` is positive is
+nonempty, then `g` fixes a point of it: the shortest vector `x` with `1 ≤ γ(x)` for `γ ∈ S`.
+
 ## Main results
 
 * `Convex.exists_mem_apply_eq_self_of_norm_le`: the fixed point.
+* `LinearMap.BilinForm.exists_apply_eq_self_forall_pos`: the fixed point in an open chamber.
 -/
 
 public section
@@ -43,3 +50,56 @@ theorem Convex.exists_mem_apply_eq_self_of_norm_le (hK : Convex ℝ K) (hne : K.
   have h2 := pow_le_pow_left₀ (norm_nonneg _) (hn v hv) 2
   rw [← sub_eq_zero, ← norm_eq_zero, ← sq_eq_zero_iff]
   nlinarith [sq_nonneg ‖f v - v‖]
+
+/-! ### Fixed points in open chambers -/
+
+namespace LinearMap.BilinForm
+
+open Module
+
+variable {V : Type*} [AddCommGroup V] [Module ℝ V] {B : LinearMap.BilinForm ℝ V}
+
+/-- **An isometry preserving an open chamber fixes a point of it.** Let `B` be positive
+definite on `V`, finite-dimensional over `ℝ`, `S` a finite set of linear forms and `g` a linear map
+with `B(g x, g x) = B(x, x)` such that `γ ∘ g ∈ S` for `γ ∈ S`. If all `γ ∈ S` are positive at some
+point, then they are positive at a point fixed by `g`. -/
+theorem exists_apply_eq_self_forall_pos [FiniteDimensional ℝ V] {S : Set (Dual ℝ V)}
+    (hB : B.toQuadraticMap.PosDef) (hS : S.Finite) {g : V →ₗ[ℝ] V}
+    (hg : ∀ x, B (g x) (g x) = B x x) (hgS : ∀ γ ∈ S, γ ∘ₗ g ∈ S) {x₀ : V}
+    (hx₀ : ∀ γ ∈ S, 0 < γ x₀) : ∃ x, g x = x ∧ ∀ γ ∈ S, 0 < γ x := by
+  let core : InnerProductSpace.Core ℝ V :=
+    { inner x y := (B x y + B y x) / 2
+      conj_inner_symm x y := by simp [add_comm]
+      re_inner_nonneg x := by simpa using hB.nonneg x
+      add_left x y z := by simp only [map_add, LinearMap.add_apply]; ring
+      smul_left x y r := by simp; ring
+      definite x hx := hB.anisotropic x (by simpa using hx) }
+  let _ : NormedAddCommGroup V := core.toNormedAddCommGroup
+  let _ : InnerProductSpace ℝ V := .ofCore core.toCore
+  -- `InnerProductSpace.ofCore` takes its inner product from `core`.
+  have hinner (x : V) : inner ℝ x x = B x x := add_self_div_two (B x x)
+  have hnorm (x : V) : ‖g x‖ ≤ ‖x‖ := by
+    refine le_of_eq ((sq_eq_sq₀ (norm_nonneg _) (norm_nonneg _)).1 ?_)
+    rw [← real_inner_self_eq_norm_sq, ← real_inner_self_eq_norm_sq, hinner, hinner, hg]
+  -- `K = {x | 1 ≤ γ x for γ ∈ S}` is closed, convex, preserved by `g`, and contains a multiple of
+  -- `x₀`.
+  set K : Set V := ⋂ γ ∈ S, {x | 1 ≤ γ x}
+  have hKmem {x : V} : x ∈ K ↔ ∀ γ ∈ S, 1 ≤ γ x := by simp [K]
+  have hKc : IsClosed K := isClosed_biInter fun γ _ ↦
+    isClosed_le continuous_const γ.continuous_of_finiteDimensional
+  have hKconv : Convex ℝ K := convex_iInter₂ fun γ _ ↦ convex_halfSpace_ge γ.isLinear 1
+  have hne : K.Nonempty := by
+    obtain ⟨c, hc0, hc⟩ : ∃ c : ℝ, 0 < c ∧ ∀ γ ∈ S, c ≤ γ x₀ := by
+      rcases S.eq_empty_or_nonempty with rfl | hSne
+      · exact ⟨1, one_pos, by simp⟩
+      · obtain ⟨γ, hγ, hmin⟩ := Set.exists_min_image S (fun γ ↦ γ x₀) hS hSne
+        exact ⟨γ x₀, hx₀ γ hγ, hmin⟩
+    refine ⟨c⁻¹ • x₀, hKmem.2 fun γ hγ ↦ ?_⟩
+    rw [map_smul, smul_eq_mul, inv_mul_eq_div, one_le_div hc0]
+    exact hc γ hγ
+  have : CompleteSpace V := FiniteDimensional.completeSpace ℝ V
+  obtain ⟨x, hx, hgx⟩ := hKconv.exists_mem_apply_eq_self_of_norm_le hne hKc.isComplete (f := g)
+    (fun x hx ↦ hKmem.2 fun γ hγ ↦ hKmem.1 hx _ (hgS γ hγ)) fun x _ ↦ hnorm x
+  exact ⟨x, hgx, fun γ hγ ↦ zero_lt_one.trans_le (hKmem.1 hx γ hγ)⟩
+
+end LinearMap.BilinForm

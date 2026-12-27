@@ -10,7 +10,6 @@ public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Orthogonal.Normali
 public import TauCeti.Topology.Algebra.Group.Connected
 import TauCeti.Analysis.Matrix.Frobenius
 import TauCeti.Geometry.Lie.Subgroup.Conjugation
-import TauCeti.Geometry.Lie.Subgroup.SelfAdjoint.Basic
 import TauCeti.Geometry.Lie.Subgroup.Torus.Centralizer.Units
 import TauCeti.Geometry.Lie.Subgroup.Unitary.Basic
 import TauCeti.LinearAlgebra.BilinearForm.Coroot

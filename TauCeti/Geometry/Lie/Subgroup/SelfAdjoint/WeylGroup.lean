@@ -7,9 +7,10 @@ module
 
 public import TauCeti.Geometry.Lie.Subgroup.SelfAdjoint.RestrictedReflection
 public import TauCeti.Geometry.Lie.Subgroup.SelfAdjoint.RestrictedRoot
+public import TauCeti.LinearAlgebra.BilinearForm.Coroot.ReflectionGroup
+import TauCeti.Analysis.InnerProductSpace.Projection.FixedPoint
 import TauCeti.Geometry.Lie.Subgroup.SelfAdjoint.Conjugacy
 import TauCeti.Geometry.Lie.Subgroup.SelfAdjoint.RegularCentralizer
-import TauCeti.LinearAlgebra.BilinearForm.Coroot.Chamber
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Unitary
 import TauCeti.RepresentationTheory.ReflectingHyperplane.FundamentalDomain
 
@@ -42,6 +43,8 @@ and `H` is regular, so
 
 ## Main results
 
+* `Subgroup.restrictedWeylGroup_eq_reflectionGroup`: `W(Σ)` is the group
+  `LinearMap.BilinForm.reflectionGroup` of the restricted roots.
 * `Subgroup.IsMaximalAbelianSymmetric.finite_restrictedWeylGroup`: `W(Σ)` is finite.
 * `Subgroup.IsMaximalAbelianSymmetric.comp_restrictedWeylGroup_mem_restrictedRoots_iff` and
   `Subgroup.IsMaximalAbelianSymmetric.isRegularElement_restrictedWeylGroup_apply`: `W(Σ)` permutes
@@ -80,16 +83,20 @@ namespace Subgroup
 variable {m : Type*} [Fintype m] [DecidableEq m] {G : Subgroup (GL m ℝ)}
   {𝔞 : Submodule ℝ (Matrix m m ℝ)}
 
-/-- The action of `N_K(𝔞)` on `𝔞` preserves the trace form. -/
-private theorem reTraceForm_orthogonalNormalizerRepresentation (k : G.orthogonalNormalizer 𝔞)
-    (A B : 𝔞) :
-    TauCeti.reTraceForm ℝ m m (G.orthogonalNormalizerRepresentation 𝔞 k A)
-      (G.orthogonalNormalizerRepresentation 𝔞 k B) = TauCeti.reTraceForm ℝ m m A B := by
-  have h := TauCeti.reTraceForm_unitary_conj ⟨((k : GL m ℝ) : Matrix m m ℝ),
-    TauCeti.mem_unitarySubgroup_GL_iff_mem_unitaryGroup.1
-      (mem_orthogonalNormalizer.1 k.property).2.1⟩ (A : Matrix m m ℝ) B
-  simpa only [coe_orthogonalNormalizerRepresentation_apply,
-    conjTranspose_eq_transpose_of_trivial] using h
+/-- **The restricted Weyl group is the reflection group of the restricted roots**, for the trace
+form on `𝔞`. -/
+theorem restrictedWeylGroup_eq_reflectionGroup (G : Subgroup (GL m ℝ))
+    (𝔞 : Submodule ℝ (Matrix m m ℝ)) : G.restrictedWeylGroup 𝔞 =
+      LinearMap.BilinForm.reflectionGroup (TauCeti.posDef_reTraceForm_restrict 𝔞).anisotropic
+        (G.restrictedRoots 𝔞) := by
+  refine le_antisymm (restrictedWeylGroup_le_iff.2 ?_)
+    (LinearMap.BilinForm.reflectionGroup_le_iff.2 fun μ hμ hμR ↦ ?_)
+  · rintro μ hμ ⟨Z, hZ, hZ0, hZμ⟩
+    exact LinearMap.BilinForm.reflection_mem_reflectionGroup hμ (mem_restrictedRoots_iff_exists.2
+      ⟨hμ, Z, mem_restrictedRootSpace.2 ⟨hZ, hZμ⟩, hZ0⟩)
+  · obtain ⟨-, Z, hZ, hZ0⟩ := mem_restrictedRoots_iff_exists.1 hμR
+    obtain ⟨hZG, hZμ⟩ := mem_restrictedRootSpace.1 hZ
+    exact reflection_mem_restrictedWeylGroup hμ hZG hZ0 hZμ
 
 namespace IsMaximalAbelianSymmetric
 
@@ -103,23 +110,18 @@ transposition: it is determined by its permutation of the finitely many restrict
 theorem finite_restrictedWeylGroup
     (hstar : ∀ X ∈ G.linearLieAlgebra, Xᵀ ∈ G.linearLieAlgebra) :
     Finite (G.restrictedWeylGroup 𝔞) := by
-  have hfin := LinearMap.BilinForm.finite_reflectionGroup
-    (hB := (TauCeti.posDef_reTraceForm_restrict 𝔞).anisotropic) (G.finite_restrictedRoots 𝔞)
+  rw [restrictedWeylGroup_eq_reflectionGroup]
+  refine LinearMap.BilinForm.finite_reflectionGroup (G.finite_restrictedRoots 𝔞)
     fun γ hγ hγ0 δ hδ ↦ ?_
-  · refine Set.Finite.subset (Set.finite_coe_iff.1 hfin)
-      (SetLike.coe_subset_coe.2 (restrictedWeylGroup_le_iff.2 ?_))
-    rintro μ hμ ⟨Z, hZ, hZ0, hZμ⟩
-    exact LinearMap.BilinForm.reflection_mem_reflectionGroup hμ (mem_restrictedRoots_iff_exists.2
-      ⟨hμ, Z, mem_restrictedRootSpace.2 ⟨hZ, hZμ⟩, hZ0⟩)
-  · -- The reflection in `γ` is the action of an element of `N_K(𝔞)`, which permutes the roots.
-    obtain ⟨-, X, hX, hX0⟩ := mem_restrictedRoots_iff_exists.1 hγ
-    obtain ⟨hXG, hXγ⟩ := mem_restrictedRootSpace.1 hX
-    obtain ⟨-, k, -, -, hk⟩ := h𝔞.exists_orthogonalNormalizerRepresentation_eq_reflection hγ0
-      hXG (hstar X hXG) hX0 hXγ
-    convert (comp_orthogonalNormalizerRepresentation_mem_restrictedRoots_iff k).2 hδ using 1
-    rw [hk]
-    ext H
-    simp [reflection_apply, mul_comm]
+  -- The reflection in `γ` is the action of an element of `N_K(𝔞)`, which permutes the roots.
+  obtain ⟨-, X, hX, hX0⟩ := mem_restrictedRoots_iff_exists.1 hγ
+  obtain ⟨hXG, hXγ⟩ := mem_restrictedRootSpace.1 hX
+  obtain ⟨-, k, -, -, hk⟩ := h𝔞.exists_orthogonalNormalizerRepresentation_eq_reflection hγ0
+    hXG (hstar X hXG) hX0 hXγ
+  convert (comp_orthogonalNormalizerRepresentation_mem_restrictedRoots_iff k).2 hδ using 1
+  rw [hk]
+  ext H
+  simp [reflection_apply, mul_comm]
 
 /-- **`W(Σ)` permutes the restricted roots**: for `w ∈ W(Σ)`, `μ ∘ w` is a restricted root if and
 only if `μ` is one. -/
@@ -152,13 +154,13 @@ theorem exists_mem_restrictedWeylGroup_forall_pos_iff
     (α := fun γ : G.restrictedRoots 𝔞 ↦ (γ : Dual ℝ 𝔞))
     (B := (TauCeti.reTraceForm ℝ m m).restrict 𝔞) (TauCeti.posDef_reTraceForm_restrict 𝔞)
     (fun ⟨γ, hγ⟩ ↦ by
-      obtain ⟨hγ0, X, hX, hX0⟩ := mem_restrictedRoots_iff_exists.1 hγ
-      obtain ⟨hXG, hXγ⟩ := mem_restrictedRootSpace.1 hX
+      have hγ0 := (mem_restrictedRoots_iff_exists.1 hγ).1
       exact ⟨_, LinearMap.BilinForm.apply_coroot
         (hB := (TauCeti.posDef_reTraceForm_restrict 𝔞).anisotropic) hγ0,
         fun _ ↦ LinearMap.BilinForm.apply_coroot_eq_zero_of_apply_eq_zero
           (TauCeti.isSymm_reTraceForm ℝ m m),
-        ⟨_, reflection_mem_restrictedWeylGroup hγ0 hXG hX0 hXγ⟩, by simp⟩) y x
+        ⟨_, (restrictedWeylGroup_eq_reflectionGroup G 𝔞).ge
+          (LinearMap.BilinForm.reflection_mem_reflectionGroup hγ0 hγ)⟩, by simp⟩) y x
   have hreg := isRegularElement_iff_forall_restrictedRoots_apply_ne_zero h𝔞.isSymm h𝔞.commute
     h𝔞.mem_linearLieAlgebra
   refine ⟨w, hw, fun μ hμ ↦ ?_⟩
@@ -227,9 +229,7 @@ theorem eq_one_of_forall_pos
   obtain ⟨k, hk, hkw⟩ := h𝔞.exists_orthogonalNormalizerRepresentation_eq hstar hw
   have h1 := h𝔞.mem_orthogonalCentralizer_of_forall_pos hH₀ hk fun μ hμ h ↦ by
     rw [hkw]; exact hpos μ hμ h
-  have h2 : k ∈ (G.orthogonalNormalizerToLinearEquiv 𝔞).ker := by
-    rwa [ker_orthogonalNormalizerToLinearEquiv, mem_subgroupOf]
-  rw [← MonoidHom.mem_ker.1 h2]
+  rw [← orthogonalNormalizerToLinearEquiv_eq_one_iff.2 h1]
   exact LinearEquiv.toLinearMap_injective (hkw.symm.trans (by simp))
 
 /-- **Correcting an element of `N_K(𝔞)` by the Weyl group.** Let `H₀ ∈ 𝔞` be regular and
@@ -264,7 +264,7 @@ theorem orthogonalNormalizerToLinearEquiv_mem_restrictedWeylGroup
   have hφ : G.orthogonalNormalizerToLinearEquiv 𝔞 k₁ = w :=
     LinearEquiv.toLinearMap_injective (by simpa using hk₁w)
   rw [← hφ] at h ⊢
-  rw [← map_mul, ← MonoidHom.mem_ker, ker_orthogonalNormalizerToLinearEquiv, mem_subgroupOf]
+  rw [← map_mul, orthogonalNormalizerToLinearEquiv_eq_one_iff]
   refine h𝔞.mem_orthogonalCentralizer_of_forall_pos hH₀ (by rw [coe_mul]; exact mul_mem hk₁ hk) ?_
   simpa using h
 
@@ -282,6 +282,14 @@ theorem mem_restrictedWeylGroup_iff_exists
     exact ⟨k, hk, LinearEquiv.toLinearMap_injective (by simpa using hkw)⟩
   · rintro ⟨k, hk, rfl⟩
     exact h𝔞.orthogonalNormalizerToLinearEquiv_mem_restrictedWeylGroup hstar hk
+
+/-- **Every element of `W(Σ)` is the action of an element of `N_K(𝔞)`**, if the Lie algebra of `G`
+is stable under transposition. -/
+theorem restrictedWeylGroup_le_range_orthogonalNormalizerToLinearEquiv
+    (hstar : ∀ X ∈ G.linearLieAlgebra, Xᵀ ∈ G.linearLieAlgebra) :
+    G.restrictedWeylGroup 𝔞 ≤ (G.orthogonalNormalizerToLinearEquiv 𝔞).range := fun _ hw ↦
+  let ⟨k, _, hk⟩ := (h𝔞.mem_restrictedWeylGroup_iff_exists hstar).1 hw
+  ⟨k, hk⟩
 
 /-- The image of `N_{K⁰}(𝔞)` in the linear automorphisms of `𝔞` is `W(Σ)`, where `N_{K⁰}(𝔞)` is the
 normalizer of `𝔞` in the identity component `K⁰` of `G ⊓ unitarySubgroup (GL m ℝ)`. -/
