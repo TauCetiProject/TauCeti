@@ -102,6 +102,13 @@ theorem muPowIso_inv (a : (ZMod N)ˣ) : (muPowIso S N a).inv = muPow S N ↑a⁻
 instance isIso_muPow_left (a : (ZMod N)ˣ) : IsIso (muPow S N a).hom.hom.left :=
   inferInstanceAs <| IsIso ((Grp.forget _ ⋙ Over.forget _).map (muPowIso S N a).hom)
 
+/-- Precomposing a closed immersion from `μ_N` with a unit power preserves closed immersions. -/
+instance isClosedImmersion_muPow_comp_left (a : (ZMod N)ˣ) {H : Over S}
+    (α : (mu S N).X ⟶ H) [IsClosedImmersion α.left] :
+    IsClosedImmersion ((muPow S N a).hom.hom ≫ α).left := by
+  rw [Over.comp_left]
+  infer_instance
+
 section Points
 
 variable {S S' S'' : Scheme.{u}} {N : ℕ} [NeZero N]
