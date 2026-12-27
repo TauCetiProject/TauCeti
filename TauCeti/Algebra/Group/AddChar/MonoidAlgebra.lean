@@ -116,9 +116,21 @@ theorem ker_addMonoidAlgebraBilinForm :
       LinearMap.ker (AddMonoidAlgebra.mapDomainLinearMap R R β) :=
     Submodule.ext fun x => addMonoidAlgebraBilinForm_eq_zero_iff β x
   have hmap : LinearMap.ker (AddMonoidAlgebra.mapDomainLinearMap R R β) =
-      (RingHom.ker (AddMonoidAlgebra.mapDomainRingHom R β.toAddMonoidHom)).restrictScalars R :=
-    Submodule.ext fun _ => Iff.rfl
-  rw [hker, hmap, TauCeti.AddMonoidAlgebra.ker_mapDomainRingHom_eq_span, Set.image_eq_range]
+      (RingHom.ker (AddMonoidAlgebra.mapDomainRingHom R β.toAddMonoidHom)).restrictScalars R := by
+    ext x
+    rw [LinearMap.mem_ker, Submodule.restrictScalars_mem, RingHom.mem_ker,
+      ← AddMonoidAlgebra.coeff_eq_zero, ← AddMonoidAlgebra.coeff_eq_zero,
+      AddMonoidAlgebra.coeff_mapDomainLinearMap, AddMonoidAlgebra.mapDomainRingHom_apply,
+      AddMonoidAlgebra.coeff_mapDomain, AddChar.coe_toAddMonoidHom, Finsupp.mapDomain_comp]
+    simpa only [Finsupp.mapDomain_zero] using
+      ((Finsupp.mapDomain_injective Additive.ofMul.injective).eq_iff
+        (a := x.coeff.mapDomain β) (b := 0)).symm
+  have hindices : (β.toAddMonoidHom.ker : Set A) = {r | β r = 1} := by
+    ext r
+    simp only [SetLike.mem_coe, Set.mem_ofPred_eq, AddMonoidHom.mem_ker,
+      AddChar.toAddMonoidHom_apply, ofMul_eq_zero]
+  rw [hker, hmap, TauCeti.AddMonoidAlgebra.ker_mapDomainRingHom_eq_span,
+    ← hindices, Set.image_eq_range]
   rfl
 
 /-- **The right radical of the form of a bicharacter `β` on a group**, over an integral domain, is

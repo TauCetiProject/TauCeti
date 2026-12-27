@@ -96,11 +96,11 @@ section Nonsingular
 variable (D) [Fintype ι] [DecidableEq ι]
 
 /-- If the Cartan matrix is nonsingular, any toral form acquires the central coweights as its
-radical after composing both arguments with the determinant-scaled coroot projection. -/
+radical after composing both arguments with the integral coroot Cramer map. -/
 private theorem exists_toralForm_ker_eq_centralCoweights (hdet : D.cartan.det ≠ 0) :
     ∃ T : D.ToralForm, LinearMap.ker T.form = D.centralCoweights := by
   obtain ⟨T⟩ : Nonempty D.ToralForm := inferInstance
-  let P := corootProj D
+  let P := corootCramerMap D
   let T' : D.ToralForm :=
     { form := T.form.compl₁₂ P P
       scale := D.cartan.det.natAbs ^ 2 * T.scale
@@ -109,11 +109,11 @@ private theorem exists_toralForm_ker_eq_centralCoweights (hdet : D.cartan.det �
       form_simpleTorus i y := by
         have h : T.form (P (D.simpleTorus i)) (P y) =
             D.cartan.det * (T.scale * (D.cartan.det * D.pairing (D.root i) y)) := by
-          simp [P, corootProj_simpleTorus, pairing_root_corootProj]
+          simp [P, corootCramerMap_simpleTorus, pairing_root_corootCramerMap]
         rw [LinearMap.compl₁₂_apply, h, Nat.cast_mul, Nat.cast_pow, Int.natCast_natAbs, sq_abs]
         ring }
   refine ⟨T', le_antisymm T'.ker_form_le_centralCoweights fun y hy => ?_⟩
-  have hP : P y = 0 := D.corootProj_eq_zero_of_mem_centralCoweights hy
+  have hP : P y = 0 := D.corootCramerMap_eq_zero_of_mem_centralCoweights hy
   ext z
   simp [T', hP]
 
