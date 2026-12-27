@@ -8,7 +8,7 @@ module
 public import TauCeti.Analysis.CStarAlgebra.CStarMatrix
 public import TauCeti.Analysis.CStarAlgebra.FiniteDimensional.KZero
 public import TauCeti.LinearAlgebra.Matrix.ProjectionMonoid.Unitization.Scale
-import TauCeti.Algebra.Star.MatrixUnitaryConjugacy
+import TauCeti.Algebra.Star.Matrix.UnitaryConjugacy
 import TauCeti.Algebra.Star.Pi
 import TauCeti.Data.Matrix.StarLift
 
@@ -134,14 +134,14 @@ theorem exists_map_eq_iff_mapsTo_scale (h : HasProjectionCancellation B)
   simp_rw [orderUnit_eq_sum_of_mk_single, map_sum, hαq] at hs
   obtain ⟨w, hw, hne, hqw⟩ := exists_mul_star_eq_of_mem_scale h hq hs
   -- The matrix units `star (w a) * w b` define the lift.
-  let φ := ((isStarMatrixUnits_star_mul hw hne hqw).lift ℂ).comp
+  let φ := ((isPiStarMatrixUnits_star_mul hw hne hqw).lift ℂ).comp
     (NonUnitalStarAlgHom.ofClass (StarAlgEquiv.piCongrRight fun i ↦
       (CStarMatrix.ofMatrixStarAlgEquiv (n := n i) (A := ℂ)).symm))
   have hφ (i : ι) (a : n i) : φ (Pi.single i (CStarMatrix.ofMatrix (Matrix.single a a 1))) =
       star (w ⟨i, a⟩) * w ⟨i, a⟩ := by
     simp only [φ, NonUnitalStarAlgHom.comp_apply, NonUnitalStarAlgHom.coe_ofClass,
       StarAlgEquiv.piCongrRight_single, CStarMatrix.ofMatrixStarAlgEquiv_symm_apply,
-      Equiv.symm_apply_apply, IsStarMatrixUnits.lift_single, one_smul]
+      Equiv.symm_apply_apply, IsPiStarMatrixUnits.lift_single, one_smul]
   refine ⟨φ, cstarMatrixPi_addMonoidHom_ext fun i a ↦ ?_⟩
   rw [hαq, map_of_mk, of_mk_eq_of_mk_iff_of_hasProjectionCancellation h,
     Matrix.map_single _ _ _ (NonUnitalStarRingHom.ofClass φ), NonUnitalStarRingHom.coe_ofClass,
@@ -305,7 +305,7 @@ theorem exists_map_eq_iff_mapsTo_scale (h : HasProjectionCancellation (Unitizati
     exists_ofProjectionKZero_eq ProjectionKZero.closure_scale_cstarMatrixPi h hα
   obtain ⟨φ, rfl⟩ := (ProjectionKZero.exists_map_eq_iff_mapsTo_scale (.of_unitization ℂ h)).2 hβs
   refine ⟨φ, DFunLike.ext _ _ fun x ↦ ?_⟩
-  rw [← ofProjectionKZero_unitalEquiv ℂ x, map_ofProjectionKZero, hβ]
+  rw [← ofProjectionKZero_unitalEquiv x, map_ofProjectionKZero, hβ]
 
 /-- **Uniqueness, for possibly nonunital targets.** Let the unitization `B⁺` of `B` have projection
 cancellation. Two `⋆`-homomorphisms `(∀ i, CStarMatrix (n i) (n i) ℂ) → B` induce the same map on

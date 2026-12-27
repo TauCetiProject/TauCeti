@@ -140,9 +140,9 @@ end Unital
 
 section OfProjectionKZero
 
-variable {R A B : Type*} [CommRing R] [StarRing R]
-  [NonUnitalRing A] [StarRing A] [Module R A] [IsScalarTower R A A] [SMulCommClass R A A]
-  [StarModule R A] [NonUnitalRing B] [StarRing B] [Module R B] [IsScalarTower R B B]
+variable {R A B : Type*} [CommSemiring R] [StarRing R]
+  [NonUnitalSemiring A] [StarRing A] [Module R A] [IsScalarTower R A A] [SMulCommClass R A A]
+  [StarModule R A] [NonUnitalSemiring B] [StarRing B] [Module R B] [IsScalarTower R B B]
   [SMulCommClass R B B] [StarModule R B]
 
 variable (R A) in

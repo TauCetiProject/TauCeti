@@ -14,10 +14,11 @@ import TauCeti.Algebra.Algebra.Unitization
 
 Let `A` be a star algebra over a commutative star ring `R`, possibly without unit, with unitization
 `A⁺ = Unitization R A` and `K₀(A) = ker (K₀(A⁺) → K₀(R))` (`TauCeti.UnitizationKZero R A`). A matrix
-projection over `A` is one over `A⁺` with zero scalar part, so it has a class in `K₀(A)`. This gives
-a natural homomorphism `K₀ᵖ(A) → K₀(A)` from the Grothendieck group `TauCeti.ProjectionKZero A` of
-the projection monoid `V(A)`, an isomorphism for unital `A` but not in general. The *scale* `Σ(A)`
-is the set of classes in `K₀(A)` of the projections of `A` itself.
+projection over `A` is one over `A⁺` with zero scalar part, so it has a class in `K₀(A)`. This is
+the natural homomorphism `K₀ᵖ(A) → K₀(A)`, `TauCeti.UnitizationKZero.ofProjectionKZero`, from the
+Grothendieck group `TauCeti.ProjectionKZero A` of the projection monoid `V(A)`, an isomorphism for
+unital `A` but not in general. The *scale* `Σ(A)` is the set of classes in `K₀(A)` of the
+projections of `A` itself.
 
 Two matrix projections over `A` that are equivalent over `A⁺` are equivalent over `A`: if `v`
 implements the equivalence, then the entries of `v p` lie in the ideal `A`. So `V(A) → V(A⁺)` is
@@ -25,7 +26,6 @@ injective, projection cancellation passes from `A⁺` to `A`, and then `K₀ᵖ(
 
 ## Main definitions
 
-* `TauCeti.UnitizationKZero.ofProjectionKZero R A`: the homomorphism `K₀ᵖ(A) →+ K₀(A)`.
 * `TauCeti.UnitizationKZero.scale R A`: the scale `Σ(A) ⊆ K₀(A)`.
 
 ## Main statements
@@ -35,9 +35,8 @@ injective, projection cancellation passes from `A⁺` to `A`, and then `K₀ᵖ(
   does `A`.
 * `TauCeti.UnitizationKZero.ofProjectionKZero_injective`: if `A⁺` has projection cancellation, then
   `K₀ᵖ(A) → K₀(A)` is injective.
-* `TauCeti.UnitizationKZero.unitalEquiv_ofProjectionKZero` and
-  `TauCeti.UnitizationKZero.mem_scale_iff_unitalEquiv_mem_scale`: for unital `A`, the homomorphism
-  is the inverse of `K₀(A) ≃+ K₀ᵖ(A)`, and the scale is `TauCeti.ProjectionKZero.scale A`.
+* `TauCeti.UnitizationKZero.mem_scale_iff_unitalEquiv_mem_scale`: for unital `A`, the isomorphism
+  `K₀(A) ≃+ K₀ᵖ(A)` identifies the scale with `TauCeti.ProjectionKZero.scale A`.
 * `TauCeti.UnitizationKZero.map_mem_scale`: star homomorphisms preserve the scale.
 * `TauCeti.UnitizationKZero.map_eq_map_iff`: for unital `A`, star homomorphisms `A → B` agree on
   `K₀` exactly when their composites with `B → B⁺` agree on `K₀ᵖ`.
@@ -82,29 +81,7 @@ theorem HasProjectionCancellation.of_unitization
 
 namespace UnitizationKZero
 
-/-- The homomorphism `K₀ᵖ(A) → K₀(A)` from the Grothendieck group of the matrix projections over a
-nonunital star algebra `A` to its `K₀`-group, induced by the inclusion of `A` in its
-unitization. -/
-noncomputable def ofProjectionKZero : ProjectionKZero A →+ UnitizationKZero R A :=
-  (ProjectionKZero.map (NonUnitalStarRingHom.ofClass
-    (Unitization.inrNonUnitalStarAlgHom R A))).codRestrict _ fun x ↦ by
-      have h : (NonUnitalStarRingHom.ofClass (Unitization.fstStarAlgHom R A)).comp
-          (NonUnitalStarRingHom.ofClass (Unitization.inrNonUnitalStarAlgHom R A)) = 0 :=
-        NonUnitalStarRingHom.ext fun a ↦ by simp
-      rw [mem_iff, augmentation_def, ProjectionKZero.map_map, h,
-        ProjectionKZero.map_eq_zero_of_forall_eq_zero NonUnitalStarRingHom.zero_apply,
-        zero_apply]
-
 variable {A}
-
-/-- On the underlying elements of `K₀(A⁺)`, the homomorphism `K₀ᵖ(A) → K₀(A)` is induced by the
-inclusion of `A` in its unitization. -/
-@[simp]
-theorem coe_ofProjectionKZero (x : ProjectionKZero A) :
-    (ofProjectionKZero R A x : ProjectionKZero (Unitization R A)) =
-      ProjectionKZero.map (NonUnitalStarRingHom.ofClass
-        (Unitization.inrNonUnitalStarAlgHom R A)) x :=
-  (rfl)
 
 /-- If the unitization of `A` has projection cancellation, then `K₀ᵖ(A) → K₀(A)` is injective. -/
 theorem ofProjectionKZero_injective (h : HasProjectionCancellation (Unitization R A)) :
@@ -118,22 +95,6 @@ theorem ofProjectionKZero_injective (h : HasProjectionCancellation (Unitization 
     (hasProjectionCancellation_iff_grothendieckAddGroupOf_injective.1 h).eq_iff,
     (ProjectionMonoid.map_inr_injective R A).eq_iff] at hx'
   rw [hx', sub_self]
-
-variable {R} in
-/-- **Naturality.** Star homomorphisms commute with `K₀ᵖ(A) → K₀(A)`. -/
-theorem map_ofProjectionKZero {B : Type*} [NonUnitalSemiring B] [StarRing B] [Module R B]
-    [IsScalarTower R B B] [SMulCommClass R B B] [StarModule R B] (φ : A →⋆ₙₐ[R] B)
-    (x : ProjectionKZero A) :
-    map φ (ofProjectionKZero R A x) =
-      ofProjectionKZero R B (ProjectionKZero.map (NonUnitalStarRingHom.ofClass φ) x) := by
-  have h : (NonUnitalStarRingHom.ofClass (Unitization.starMap φ)).comp
-      (NonUnitalStarRingHom.ofClass (Unitization.inrNonUnitalStarAlgHom R A)) =
-      (NonUnitalStarRingHom.ofClass (Unitization.inrNonUnitalStarAlgHom R B)).comp
-        (NonUnitalStarRingHom.ofClass φ) :=
-    NonUnitalStarRingHom.ext fun a ↦ by simp
-  ext
-  rw [coe_map, coe_ofProjectionKZero, coe_ofProjectionKZero, ProjectionKZero.map_map,
-    ProjectionKZero.map_map, h]
 
 variable (A) in
 /-- The **scale** `Σ(A)` of the `K₀`-group of a nonunital star algebra `A`: the classes of the
@@ -164,28 +125,7 @@ theorem map_mem_scale {B : Type*} [NonUnitalSemiring B] [StarRing B] [Module R B
 
 section Unital
 
-variable (R) {U : Type*} [Ring U] [StarRing U] [Algebra R U] [StarModule R U]
-
--- Not `@[simp]`: `TauCeti.UnitizationKZero.unitalEquiv_apply` rewrites the left-hand side.
-/-- For a unital star algebra `A`, the homomorphism `K₀ᵖ(A) → K₀(A)` is inverse to
-`TauCeti.UnitizationKZero.unitalEquiv`. -/
-theorem unitalEquiv_ofProjectionKZero (x : ProjectionKZero U) :
-    unitalEquiv R U (ofProjectionKZero R U x) = x := by
-  have h : (NonUnitalStarRingHom.ofClass
-      (Unitization.starLift (NonUnitalStarAlgHom.id R U))).comp
-      (NonUnitalStarRingHom.ofClass (Unitization.inrNonUnitalStarAlgHom R U)) =
-      NonUnitalStarRingHom.id U :=
-    NonUnitalStarRingHom.ext fun a ↦ by simp
-  rw [unitalEquiv_apply_eq_map, coe_ofProjectionKZero, ProjectionKZero.map_map, h,
-    ProjectionKZero.map_id, AddMonoidHom.id_apply]
-
-/-- For a unital star algebra `A`, the homomorphism `K₀ᵖ(A) → K₀(A)` is the inverse of
-`TauCeti.UnitizationKZero.unitalEquiv`. -/
-theorem ofProjectionKZero_unitalEquiv (x : UnitizationKZero R U) :
-    ofProjectionKZero R U (unitalEquiv R U x) = x :=
-  (unitalEquiv R U).injective (unitalEquiv_ofProjectionKZero R _)
-
-variable {R}
+variable {U : Type*} [Ring U] [StarRing U] [Algebra R U] [StarModule R U]
 
 /-- For a unital star algebra, `K₀(A) ≃+ K₀ᵖ(A)` identifies the scale of `K₀(A)` with that of
 `K₀ᵖ(A)`. -/
@@ -194,7 +134,7 @@ theorem mem_scale_iff_unitalEquiv_mem_scale {x : UnitizationKZero R U} :
   refine ⟨fun hx ↦ ?_, fun hx ↦ ?_⟩
   · obtain ⟨y, hy, rfl⟩ := mem_scale_iff.1 hx
     rwa [unitalEquiv_ofProjectionKZero]
-  · exact mem_scale_iff.2 ⟨_, hx, ofProjectionKZero_unitalEquiv R x⟩
+  · exact mem_scale_iff.2 ⟨_, hx, ofProjectionKZero_unitalEquiv x⟩
 
 variable {B : Type*} [NonUnitalSemiring B] [StarRing B] [Module R B] [IsScalarTower R B B]
   [SMulCommClass R B B] [StarModule R B]
@@ -215,7 +155,7 @@ theorem map_eq_map_iff {φ ψ : U →⋆ₙₐ[R] B} :
     rfl
   refine ⟨fun hφψ ↦ DFunLike.ext _ _ fun x ↦ by rw [h, h, hφψ],
     fun hφψ ↦ DFunLike.ext _ _ fun x ↦ Subtype.ext ?_⟩
-  rw [← ofProjectionKZero_unitalEquiv R x, ← h, ← h, hφψ]
+  rw [← ofProjectionKZero_unitalEquiv x, ← h, ← h, hφψ]
 
 end Unital
 
