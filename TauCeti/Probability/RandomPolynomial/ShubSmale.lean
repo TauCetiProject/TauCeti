@@ -7,9 +7,9 @@ module
 
 public import Mathlib.Data.Set.Card
 public import TauCeti.Analysis.InnerProductSpace.FubiniStudy.Volume
+public import TauCeti.Analysis.PDE.PoissonIntegral.Euclidean
 public import TauCeti.Probability.RandomPolynomial.Kostlan
 import TauCeti.MeasureTheory.Measure.Haar.InnerProductSpace
-import TauCeti.Probability.RandomPolynomial.Nonvanishing
 
 /-!
 # The Shub–Smale intensity of common real zeros
@@ -24,11 +24,12 @@ real zeros of the system have intensity
 on `ℝᵐ`, so that their mean number is `(d₁ ⋯ dₘ)^{1/2}`, the square root of the Bézout number.
 
 This file is about that intensity. It is a multiple of the volume density of the Fubini–Study
-metric of real projective space, and its integral over `ℝᵐ` is `(d₁ ⋯ dₘ)^{1/2}`. The file also
-proves that the intensity gives the mean number of common zeros in the two degenerate cases, where
-no Kac–Rice formula applies: when some polynomial has degree `0`, so that it is almost surely a
-nonzero constant, and when there are no variables and no polynomials. The mean number of common
-zeros is not computed here for systems of positive degrees.
+metric of real projective space. It is also `(d₁ ⋯ dₘ)^{1/2}` times the Euclidean Poisson kernel at
+height `1`, so its integral over `ℝᵐ` is `(d₁ ⋯ dₘ)^{1/2}`. The file also proves that the intensity
+gives the mean number of common zeros in two degenerate cases, which are treated directly, without
+a Kac–Rice formula: when some polynomial has degree `0`, so that it is almost surely a nonzero
+constant, and when there are no variables and no polynomials. The mean number of common zeros is
+not computed here for systems of positive degrees.
 
 ## Main definitions
 
@@ -36,8 +37,10 @@ zeros is not computed here for systems of positive degrees.
 
 ## Main results
 
-* `TauCeti.shubSmaleIntensity_eq_sqrt_prod_mul_det`: in terms of the Fubini–Study metric `M`, the
-  intensity is `π^{-(m+1)/2} Γ((m+1)/2) (d₁ ⋯ dₘ det M(t))^{1/2}`.
+* `TauCeti.shubSmaleIntensity_eq_mul_sqrt_prod_mul_det`: in terms of the Fubini–Study metric `M`,
+  the intensity is `π^{-(m+1)/2} Γ((m+1)/2) (d₁ ⋯ dₘ det M(t))^{1/2}`.
+* `TauCeti.shubSmaleIntensity_eq_sqrt_prod_mul_euclideanPoissonKernel`: it is `(d₁ ⋯ dₘ)^{1/2}`
+  times the Euclidean Poisson kernel at height `1`.
 * `TauCeti.lintegral_shubSmaleIntensity`: its integral over `ℝᵐ` is `(d₁ ⋯ dₘ)^{1/2}`.
 * `TauCeti.shubSmaleIntensity_fin_one`: for `m = 1` it is `d^{1/2} / (π (1 + t²))`, the zero
   intensity of a Kostlan polynomial of degree `d`.
@@ -79,18 +82,27 @@ theorem shubSmaleIntensity_def (d : Fin m → ℕ) (t : EuclideanSpace ℝ (Fin 
 
 /-- The Shub–Smale intensity is a multiple of the volume density of the Fubini–Study metric `M`:
 it is `π^{-(m+1)/2} Γ((m+1)/2) (d₁ ⋯ dₘ det M(t))^{1/2}`. -/
-theorem shubSmaleIntensity_eq_sqrt_prod_mul_det (d : Fin m → ℕ) (t : EuclideanSpace ℝ (Fin m)) :
+theorem shubSmaleIntensity_eq_mul_sqrt_prod_mul_det (d : Fin m → ℕ)
+    (t : EuclideanSpace ℝ (Fin m)) :
     shubSmaleIntensity d t = π ^ (-((m : ℝ) + 1) / 2) * Gamma (((m : ℝ) + 1) / 2) *
       √((∏ i, (d i : ℝ)) * (fubiniStudyMetric t).det) := by
-  rw [sqrt_mul (by positivity), sqrt_det_fubiniStudyMetric, Fintype.card_fin,
+  rw [sqrt_mul (by positivity), EuclideanSpace.sqrt_det_fubiniStudyMetric, Fintype.card_fin,
     shubSmaleIntensity_def, mul_assoc _ √_]
+
+/-- The Shub–Smale intensity is `(d₁ ⋯ dₘ)^{1/2}` times the Euclidean Poisson kernel at height
+`1`. -/
+theorem shubSmaleIntensity_eq_sqrt_prod_mul_euclideanPoissonKernel (d : Fin m → ℕ)
+    (t : EuclideanSpace ℝ (Fin m)) :
+    shubSmaleIntensity d t = √(∏ i, (d i : ℝ)) * euclideanPoissonKernel 1 t := by
+  rw [shubSmaleIntensity_def, euclideanPoissonKernel_def, neg_div, rpow_neg pi_nonneg,
+    rpow_neg (by positivity), one_pow]
+  ring
 
 /-- The Shub–Smale intensity is nonnegative. -/
 theorem shubSmaleIntensity_nonneg (d : Fin m → ℕ) (t : EuclideanSpace ℝ (Fin m)) :
     0 ≤ shubSmaleIntensity d t := by
-  have : 0 < Gamma (((m : ℝ) + 1) / 2) := Gamma_pos_of_pos (by positivity)
-  rw [shubSmaleIntensity_def]
-  positivity
+  rw [shubSmaleIntensity_eq_sqrt_prod_mul_euclideanPoissonKernel]
+  exact mul_nonneg (sqrt_nonneg _) (euclideanPoissonKernel_nonneg zero_le_one t)
 
 /-- If some degree is `0`, the Shub–Smale intensity vanishes. -/
 theorem shubSmaleIntensity_eq_zero {d : Fin m → ℕ} {i : Fin m} (hi : d i = 0)
@@ -101,10 +113,8 @@ theorem shubSmaleIntensity_eq_zero {d : Fin m → ℕ} {i : Fin m} (hi : d i = 0
 /-- The Shub–Smale intensity is continuous. -/
 @[fun_prop]
 theorem continuous_shubSmaleIntensity (d : Fin m → ℕ) : Continuous (shubSmaleIntensity d) := by
-  have h (t : EuclideanSpace ℝ (Fin m)) : 1 + ‖t‖ ^ 2 ≠ 0 := by positivity
-  simp_rw [funext (shubSmaleIntensity_def d)]
-  exact continuous_const.mul ((by fun_prop : Continuous fun t : EuclideanSpace ℝ (Fin m) ↦
-    1 + ‖t‖ ^ 2).rpow_const fun t ↦ .inl (h t))
+  simp_rw [funext (shubSmaleIntensity_eq_sqrt_prod_mul_euclideanPoissonKernel d)]
+  fun_prop
 
 /-- With no variables and no polynomials the Shub–Smale intensity is `1`. -/
 @[simp]
@@ -124,21 +134,15 @@ theorem shubSmaleIntensity_fin_one (d : Fin 1 → ℕ) (t : EuclideanSpace ℝ (
 
 /-- The Shub–Smale intensity is integrable. -/
 theorem integrable_shubSmaleIntensity (d : Fin m → ℕ) : Integrable (shubSmaleIntensity d) := by
-  have h := (integrable_sqrt_det_fubiniStudyMetric (ι := Fin m)).const_mul
-    (π ^ (-((m : ℝ) + 1) / 2) * Gamma (((m : ℝ) + 1) / 2) * √(∏ i, (d i : ℝ)))
-  simpa only [sqrt_det_fubiniStudyMetric, Fintype.card_fin, ← shubSmaleIntensity_def] using h
+  simp_rw [funext (shubSmaleIntensity_eq_sqrt_prod_mul_euclideanPoissonKernel d)]
+  exact (integrable_euclideanPoissonKernel 1).const_mul _
 
 /-- **The total mass of the Shub–Smale intensity** is `(d₁ ⋯ dₘ)^{1/2}`, the square root of the
 Bézout number of the system. -/
 theorem integral_shubSmaleIntensity (d : Fin m → ℕ) :
     ∫ t, shubSmaleIntensity d t = √(∏ i, (d i : ℝ)) := by
-  have hΓ : Gamma (((m : ℝ) + 1) / 2) ≠ 0 := (Gamma_pos_of_pos (by positivity)).ne'
-  have hπ : π ^ (((m : ℝ) + 1) / 2) ≠ 0 := (rpow_pos_of_pos pi_pos _).ne'
-  have h := integral_sqrt_det_fubiniStudyMetric (ι := Fin m)
-  simp only [sqrt_det_fubiniStudyMetric, Fintype.card_fin] at h
-  simp_rw [shubSmaleIntensity_def]
-  rw [integral_const_mul, h, neg_div, rpow_neg pi_nonneg]
-  field_simp
+  simp_rw [shubSmaleIntensity_eq_sqrt_prod_mul_euclideanPoissonKernel]
+  rw [integral_const_mul, integral_euclideanPoissonKernel one_pos, mul_one]
 
 /-- The total mass of the Shub–Smale intensity, as a lower integral. -/
 theorem lintegral_shubSmaleIntensity (d : Fin m → ℕ) :
@@ -152,21 +156,6 @@ section Degenerate
 
 variable {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω}
 
-/-- A Kostlan polynomial of degree `0` almost surely has no zeros: it is a nonzero constant. -/
-theorem ae_forall_sum_mul_monomial_ne_zero_of_degree_eq_zero {d : ℕ} (hd : d = 0)
-    {a : Ω → EuclideanSpace ℝ (MultiIndex m d)}
-    (ha : HasLaw a (multivariateGaussian 0 (diagonal kostlanWeight)) P) :
-    ∀ᵐ ω ∂P, ∀ t, ∑ j, a ω j * j.monomial t ≠ 0 := by
-  subst hd
-  have hj (j : MultiIndex m 0) (t : EuclideanSpace ℝ (Fin m)) : j.monomial t = 1 := by
-    simp [MultiIndex.monomial_apply]
-  have hne : Nonempty (MultiIndex m 0) := ⟨⟨0, by simp⟩⟩
-  have h := ae_forall_mem_sum_mul_ne_zero (B := Set.univ) (φ := fun j ↦ j.monomial) (v := 1)
-    (PosSemidef.diagonal fun j ↦ (kostlanWeight_pos j).le) ha (fun j t _ ↦ hj j t) (by
-      simpa [dotProduct, mulVec_diagonal] using
-        Finset.sum_pos (fun j _ ↦ kostlanWeight_pos j) Finset.univ_nonempty)
-  simpa using h
-
 /-- **The Shub–Smale theorem when some degree is `0`.** If the polynomial `i` of the system is a
 Kostlan polynomial of degree `d i = 0`, then in every set both the mean number of common zeros and
 the integral of the Shub–Smale intensity are `0`. Nothing is assumed about the other
@@ -178,7 +167,7 @@ theorem lintegral_encard_commonZeros_kostlan_of_degree_eq_zero {d : Fin m → �
     ∫⁻ ω, {t ∈ B | ∀ i, ∑ j, a i ω j * j.monomial t = 0}.encard ∂P =
       ∫⁻ t in B, ENNReal.ofReal (shubSmaleIntensity d t) := by
   simp only [shubSmaleIntensity_eq_zero hi, ENNReal.ofReal_zero, lintegral_zero]
-  rw [lintegral_congr_ae (g := fun _ ↦ 0), lintegral_zero]
+  apply lintegral_eq_zero_of_ae_eq_zero
   filter_upwards [ae_forall_sum_mul_monomial_ne_zero_of_degree_eq_zero hi ha] with ω hω
   simpa [Set.eq_empty_iff_forall_notMem] using fun t _ ↦ ⟨i, hω t⟩
 

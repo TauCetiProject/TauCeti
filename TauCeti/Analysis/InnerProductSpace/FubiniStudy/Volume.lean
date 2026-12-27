@@ -20,12 +20,12 @@ density of the Fubini–Study metric `M(t)` (`TauCeti.fubiniStudyMetric`) is
 half the area of the unit sphere of `ℝ^{n+1}`. Since the chart misses only a hyperplane, this is
 the volume of real projective space.
 
-The mean numbers of common real zeros of Gaussian systems of polynomials that are invariant under
-the orthogonal group are multiples of this density, and the integral is what normalizes them.
+The Shub–Smale intensity of the common real zeros of a system of independent Kostlan polynomials,
+as many as there are variables, is a constant multiple of this density.
 
 ## Main results
 
-* `TauCeti.sqrt_det_fubiniStudyMetric`: the volume density is `(1 + ‖t‖²)^{-(n+1)/2}`.
+* `EuclideanSpace.sqrt_det_fubiniStudyMetric`: the volume density is `(1 + ‖t‖²)^{-(n+1)/2}`.
 * `TauCeti.integrable_sqrt_det_fubiniStudyMetric` and
   `TauCeti.integral_sqrt_det_fubiniStudyMetric`: it is integrable, with integral
   `π^{(n+1)/2} / Γ((n+1)/2)`.
@@ -41,7 +41,7 @@ variable {ι : Type*} [Fintype ι] [DecidableEq ι]
 
 /-- The volume density of the Fubini–Study metric in the affine chart is
 `(1 + ‖t‖²)^{-(n+1)/2}`, `n` being the dimension. -/
-theorem sqrt_det_fubiniStudyMetric (t : EuclideanSpace ℝ ι) :
+theorem _root_.EuclideanSpace.sqrt_det_fubiniStudyMetric (t : EuclideanSpace ℝ ι) :
     √(fubiniStudyMetric t).det = (1 + ‖t‖ ^ 2) ^ (-((Fintype.card ι : ℝ) + 1) / 2) := by
   have h : 0 ≤ 1 + ‖t‖ ^ 2 := by positivity
   rw [det_fubiniStudyMetric, sqrt_eq_rpow, ← rpow_natCast, ← rpow_neg h, ← rpow_mul h]
@@ -51,7 +51,7 @@ theorem sqrt_det_fubiniStudyMetric (t : EuclideanSpace ℝ ι) :
 /-- The volume density of the Fubini–Study metric in the affine chart is integrable. -/
 theorem integrable_sqrt_det_fubiniStudyMetric :
     Integrable fun t : EuclideanSpace ℝ ι ↦ √(fubiniStudyMetric t).det := by
-  simp_rw [sqrt_det_fubiniStudyMetric]
+  simp_rw [EuclideanSpace.sqrt_det_fubiniStudyMetric]
   exact integrable_rpow_neg_one_add_norm_sq (by simp)
 
 /-- **The total volume of the Fubini–Study metric** in the affine chart `t ↦ [1 : t]`: the volume
@@ -59,7 +59,7 @@ density has integral `π^{(n+1)/2} / Γ((n+1)/2)`, `n` being the dimension. -/
 theorem integral_sqrt_det_fubiniStudyMetric :
     ∫ t : EuclideanSpace ℝ ι, √(fubiniStudyMetric t).det =
       π ^ (((Fintype.card ι : ℝ) + 1) / 2) / Gamma (((Fintype.card ι : ℝ) + 1) / 2) := by
-  simp_rw [sqrt_det_fubiniStudyMetric]
+  simp_rw [EuclideanSpace.sqrt_det_fubiniStudyMetric]
   rw [integral_rpow_neg_one_add_norm_sq (by simp), finrank_euclideanSpace, add_sub_cancel_left,
     Gamma_one_half_eq, sqrt_eq_rpow, ← rpow_add pi_pos, add_div]
 
