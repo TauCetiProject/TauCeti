@@ -33,7 +33,8 @@ involves no radius: the multiplicity at `x` is the same for every radius `r ≥ 
 restricted.
 
 At a radius `r > 0`, Weierstrass preparation over `L` writes `f = e * P` with `e` a unit of the
-ring of series restricted at `r` and `P` a polynomial. Taylor translation by a point `x` of the closed disc is multiplicative, and
+ring of series restricted at `r` and `P` a polynomial. Taylor translation by a point `x` of the
+closed disc is multiplicative, and
 the translate of `e` has the nonzero constant term `e(x)`, so the multiplicity of `f` at `x` is the
 root multiplicity of `x` as a root of `P`. Hence the zeros of `f` in the closed disc of `L`,
 counted with multiplicity, form a finite multiset, the zero multiset of `f` on that disc: it
@@ -409,7 +410,8 @@ theorem _root_.IsUnit.zeroMultiset_eq_filter_roots_map (he : IsUnit e)
 
 /-- **The zero multiset is the root multiset.** Let `f = e * P` over an ultrametric normed field,
 with `e` a unit of the ring of series restricted at `r ≥ 0` and `P` of degree at most the
-distinguished degree `d` of `f` at `r`. In any complete normed field extension `L`, the zero multiset of `f` on
+distinguished degree `d` of `f` at `r`. In any complete normed field extension `L`, the zero
+multiset of `f` on
 the closed disc of radius `r` is the multiset of roots of `P` in `L`. -/
 theorem IsDistinguished.zeroMultiset_eq_roots_map (hd : IsDistinguished r d f) (hr : 0 ≤ r)
     (he : IsUnit e) (hP : P.natDegree ≤ d) (hf : (e : PowerSeries K) * P = f) :
@@ -493,7 +495,8 @@ theorem _root_.PowerSeries.IsRestricted.order_taylor_eq_count_zeroMultiset [Deci
   obtain ⟨d, hd⟩ := exists_isDistinguished hr hfr hf0
   obtain ⟨e, P, he, hP, hf⟩ := hd.exists_isUnit_isMonicOfDegree_mul_eq_map (L := L) hr hfr
   have hd' := hd.map (algebraMap K L) (norm_algebraMap' L)
-  rw [← _root_.PowerSeries.zeroMultiset_map (K' := L), hd'.zeroMultiset_eq_roots_map hr.le he hP.natDegree_eq.le hf,
+  rw [← _root_.PowerSeries.zeroMultiset_map (K' := L),
+    hd'.zeroMultiset_eq_roots_map hr.le he hP.natDegree_eq.le hf,
     Algebra.algebraMap_self, Polynomial.map_id, Polynomial.count_roots]
   simpa using order_taylor_map_eq_rootMultiplicity (L := L) he hP.ne_zero hf hx
 
