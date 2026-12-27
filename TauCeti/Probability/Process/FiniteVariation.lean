@@ -22,27 +22,37 @@ every one, so that it is preserved by operations on paths without any measurabil
 with adaptedness, it defines the class `𝒱` of adapted processes of finite variation: the
 finite-variation parts of semimartingales, and the integrators of the pathwise Stieltjes integral.
 
-This file gives the basic API of the class.
+This file gives the basic API of the class. Unless stated otherwise, the results hold for values in
+a `WeakPseudoEMetricSpace` and any topology on the index order.
 
-* *Examples.* Constant processes, processes constant in time, real processes with nondecreasing
-  right-continuous paths, and, on a locally finite order such as `ℕ`, all processes with values
-  in a pseudometric space have finite variation
-  (`TauCeti.hasFiniteVariation_const`, `TauCeti.hasFiniteVariation_const_fun`,
-  `TauCeti.hasFiniteVariation_of_monotone`, `TauCeti.hasFiniteVariation_of_locallyFiniteOrder`).
-* *Paths.* For complete values, the paths of a process of finite variation are càdlàg
+* *Examples.* Constant processes and processes constant in time have finite variation
+  (`TauCeti.hasFiniteVariation_const`, `TauCeti.hasFiniteVariation_const_fun`), and so do real
+  processes with nondecreasing right-continuous paths (`TauCeti.hasFiniteVariation_of_monotone`).
+  On a locally finite order with its order topology, such as `ℕ`, every process with values in a
+  pseudometric space has finite variation (`TauCeti.hasFiniteVariation_of_locallyFiniteOrder`).
+* *Paths.* For the order topology on the index and values in a complete extended pseudometric
+  space, the paths of a process of finite variation are càdlàg
   (`TauCeti.HasFiniteVariation.isCadlag`).
-* *Operations.* The class is preserved by composition with Lipschitz maps, in particular with
-  continuous linear maps, and is a vector space when the values are in a normed space
-  (`LipschitzWith.comp_hasFiniteVariation`, `TauCeti.HasFiniteVariation.continuousLinearMap_comp`,
-  `TauCeti.HasFiniteVariation.add`, `TauCeti.HasFiniteVariation.finset_sum`,
-  `TauCeti.HasFiniteVariation.const_smul`, ...).
-* *Stopping.* Stopping at any random time and killing the paths where the time is `⊥` preserves
-  finite variation (`TauCeti.HasFiniteVariation.stopIndicator`), so the class and the class `𝒱`
-  are stable in the sense of `ProbabilityTheory.IsStable` (`TauCeti.isStable_hasFiniteVariation`,
-  `TauCeti.isStable_stronglyAdapted_hasFiniteVariation`).
-* *Variation processes.* The variation process of a process of finite variation, from any starting
-  time, has finite variation, and so do the positive and negative variation processes of a real one
-  (`TauCeti.HasFiniteVariation.variationProcess`, `TauCeti.HasFiniteVariation.posVariationProcess`,
+* *Operations.* For values in extended pseudometric spaces, the class is preserved by composition
+  with Lipschitz maps (`LipschitzWith.comp_hasFiniteVariation`), in particular by continuous linear
+  maps between seminormed spaces (`TauCeti.HasFiniteVariation.continuousLinearMap_comp`) and by
+  bounded scalar multiplication in pseudometric spaces
+  (`TauCeti.HasFiniteVariation.const_smul`). When translations are isometries and addition is
+  continuous, it is closed under sums, finite sums, negation and differences
+  (`TauCeti.HasFiniteVariation.add`, `TauCeti.HasFiniteVariation.finset_sum`,
+  `TauCeti.HasFiniteVariation.neg`, `TauCeti.HasFiniteVariation.sub`,
+  `TauCeti.HasFiniteVariation.sub_const`); this covers every seminormed group.
+* *Stopping.* For an order-closed topology on an index with a least element, stopping at any random
+  time and killing the paths where the time is `⊥` preserves finite variation
+  (`TauCeti.HasFiniteVariation.stopIndicator`), so the class is stable in the sense of
+  `ProbabilityTheory.IsStable` (`MeasureTheory.Filtration.isStable_hasFiniteVariation`). For a
+  second-countable order topology and pseudometrizable values, so is the class `𝒱`
+  (`MeasureTheory.Filtration.isStable_stronglyAdapted_hasFiniteVariation`).
+* *Variation processes.* For the order topology on the index, the variation process of a process
+  of finite variation with values in an extended pseudometric space, from any starting time, has
+  finite variation (`TauCeti.HasFiniteVariation.variationProcess`). If the index also has a least
+  element, so do the positive and negative variation processes of a real process of finite
+  variation (`TauCeti.HasFiniteVariation.posVariationProcess`,
   `TauCeti.HasFiniteVariation.negVariationProcess`).
 
 ## References
@@ -55,9 +65,10 @@ This file gives the basic API of the class.
 ## Provenance
 
 The definition of `HasFiniteVariation` and the statements of `HasFiniteVariation.isCadlag` and
-`isStable_hasFiniteVariation` follow brownian-motion (https://github.com/RemyDegenne/brownian-motion),
-commit `3d15729500be9c7306cd6afa050b24e05d0d98f5`, Apache 2.0, Copyright (c) 2026 Rémy Degenne:
-file `BrownianMotion/FiniteVariation/Process.lean` by Rémy Degenne. The proofs here are written on
+`Filtration.isStable_hasFiniteVariation` follow brownian-motion
+(https://github.com/RemyDegenne/brownian-motion), commit
+`3d15729500be9c7306cd6afa050b24e05d0d98f5`, Apache 2.0, Copyright (c) 2026 Rémy Degenne: file
+`BrownianMotion/FiniteVariation/Process.lean` by Rémy Degenne. The proofs here are written on
 top of Tau Ceti's path-level results on locally bounded variation.
 -/
 
@@ -154,48 +165,51 @@ end Lipschitz
 section Normed
 
 variable {ι Ω E F : Type*} [LinearOrder ι] [TopologicalSpace ι] [SeminormedAddCommGroup E]
-  [SeminormedAddCommGroup F] {X Y : ι → Ω → E}
-
-namespace HasFiniteVariation
+  [SeminormedAddCommGroup F] {X : ι → Ω → E}
 
 /-- The image of a process of finite variation by a continuous linear map has finite variation. -/
-theorem continuousLinearMap_comp {𝕜 𝕜₂ : Type*} [NontriviallyNormedField 𝕜]
+theorem HasFiniteVariation.continuousLinearMap_comp {𝕜 𝕜₂ : Type*} [NontriviallyNormedField 𝕜]
     [NontriviallyNormedField 𝕜₂] [NormedSpace 𝕜 E] [NormedSpace 𝕜₂ F] {σ : 𝕜 →+* 𝕜₂}
     [RingHomIsometric σ] (hX : HasFiniteVariation X) (L : E →SL[σ] F) :
     HasFiniteVariation (fun t ω ↦ L (X t ω)) :=
   L.lipschitzWith.comp_hasFiniteVariation hX
 
+end Normed
+
+section Algebra
+
+variable {ι Ω E : Type*} [LinearOrder ι] [TopologicalSpace ι] [PseudoEMetricSpace E]
+  {X Y : ι → Ω → E}
+
+namespace HasFiniteVariation
+
 /-- The sum of two processes of finite variation has finite variation. -/
-protected theorem add (hX : HasFiniteVariation X) (hY : HasFiniteVariation Y) :
-    HasFiniteVariation (X + Y) where
+protected theorem add [Add E] [IsIsometricVAdd E E] [IsIsometricVAdd Eᵃᵒᵖ E] [ContinuousAdd E]
+    (hX : HasFiniteVariation X) (hY : HasFiniteVariation Y) : HasFiniteVariation (X + Y) where
   isRightContinuous ω := (hX.isRightContinuous ω).add (hY.isRightContinuous ω)
   locallyBoundedVariationOn ω :=
     (hX.locallyBoundedVariationOn ω).add (hY.locallyBoundedVariationOn ω)
 
+/-- A finite sum of processes of finite variation has finite variation. -/
+protected theorem finset_sum [AddCommMonoid E] [IsIsometricVAdd E E] [IsIsometricVAdd Eᵃᵒᵖ E]
+    [ContinuousAdd E] {κ : Type*} {s : Finset κ} {X : κ → ι → Ω → E}
+    (hX : ∀ i ∈ s, HasFiniteVariation (X i)) : HasFiniteVariation (∑ i ∈ s, X i) :=
+  Finset.sum_induction X HasFiniteVariation (fun _ _ ↦ .add) hasFiniteVariation_zero hX
+
+section AddGroup
+
+variable [AddGroup E] [IsIsometricVAdd E E] [IsIsometricVAdd Eᵃᵒᵖ E]
+
 /-- The negation of a process of finite variation has finite variation. -/
 protected theorem neg (hX : HasFiniteVariation X) : HasFiniteVariation (-X) :=
-  LipschitzWith.id.neg.comp_hasFiniteVariation hX
+  isometry_neg.lipschitzWith.comp_hasFiniteVariation hX
+
+variable [ContinuousAdd E]
 
 /-- The difference of two processes of finite variation has finite variation. -/
 protected theorem sub (hX : HasFiniteVariation X) (hY : HasFiniteVariation Y) :
     HasFiniteVariation (X - Y) := by
   simpa only [sub_eq_add_neg] using hX.add hY.neg
-
-/-- A finite sum of processes of finite variation has finite variation. -/
-protected theorem finset_sum {κ : Type*} {s : Finset κ} {X : κ → ι → Ω → E}
-    (hX : ∀ i ∈ s, HasFiniteVariation (X i)) : HasFiniteVariation (∑ i ∈ s, X i) := by
-  classical
-  induction s using Finset.induction_on with
-  | empty => simp
-  | insert i s hi ih =>
-    rw [Finset.sum_insert hi]
-    exact (hX i (Finset.mem_insert_self i s)).add
-      (ih fun j hj ↦ hX j (Finset.mem_insert_of_mem hj))
-
-/-- A scalar multiple of a process of finite variation has finite variation. -/
-protected theorem const_smul {𝕜 : Type*} [SeminormedRing 𝕜] [Module 𝕜 E] [IsBoundedSMul 𝕜 E]
-    (hX : HasFiniteVariation X) (c : 𝕜) : HasFiniteVariation (c • X) :=
-  (lipschitzWith_smul c).comp_hasFiniteVariation hX
 
 /-- Subtracting a random variable `c`, constant in time, from a process of finite variation gives
 a process of finite variation. With `c = X a` the result vanishes at the time `a`, and for
@@ -204,9 +218,24 @@ theorem sub_const (hX : HasFiniteVariation X) (c : Ω → E) :
     HasFiniteVariation (fun t ω ↦ X t ω - c ω) :=
   hX.sub (hasFiniteVariation_const_fun c)
 
+end AddGroup
+
 end HasFiniteVariation
 
-end Normed
+end Algebra
+
+section SMul
+
+variable {ι Ω 𝕜 E : Type*} [LinearOrder ι] [TopologicalSpace ι] [PseudoMetricSpace 𝕜]
+  [PseudoMetricSpace E] [Zero 𝕜] [Zero E] [SMul 𝕜 E] [IsBoundedSMul 𝕜 E] {X : ι → Ω → E}
+
+/-- A scalar multiple of a process of finite variation has finite variation. -/
+protected theorem HasFiniteVariation.const_smul (hX : HasFiniteVariation X) (c : 𝕜) :
+    HasFiniteVariation (c • X) :=
+  (LipschitzWith.of_dist_le_mul (K := nnDist c 0) fun _ _ ↦
+    dist_smul_pair c _ _).comp_hasFiniteVariation hX
+
+end SMul
 
 section Stopping
 
@@ -220,6 +249,17 @@ theorem HasFiniteVariation.stopIndicator [OrderClosedTopology ι] (hX : HasFinit
   isRightContinuous ω := (hX.isRightContinuous ω).stopIndicator
   locallyBoundedVariationOn ω := (hX.locallyBoundedVariationOn ω).stopIndicator
 
+end Stopping
+
+end TauCeti
+
+namespace MeasureTheory.Filtration
+
+open TauCeti
+
+variable {ι Ω E : Type*} [LinearOrder ι] [OrderBot ι] [TopologicalSpace ι] [TopologicalSpace E]
+  [WeakPseudoEMetricSpace E] [Zero E]
+
 /-- The processes of finite variation form a stable class. -/
 theorem isStable_hasFiniteVariation [OrderClosedTopology ι] {mΩ : MeasurableSpace Ω}
     (𝓕 : Filtration ι mΩ) : IsStable 𝓕 (HasFiniteVariation : (ι → Ω → E) → Prop) :=
@@ -232,7 +272,9 @@ theorem isStable_stronglyAdapted_hasFiniteVariation [OrderTopology ι] [SecondCo
   isStable_iff_stopIndicator.2 fun _ hX τ hτ ↦
     ⟨hX.1.stopIndicator hX.2.isRightContinuous hτ, hX.2.stopIndicator τ⟩
 
-end Stopping
+end MeasureTheory.Filtration
+
+namespace TauCeti
 
 section VariationProcess
 
