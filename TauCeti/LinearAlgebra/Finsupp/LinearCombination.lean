@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Algebra.Basic
-public import Mathlib.Data.Finsupp.Weight
 public import Mathlib.LinearAlgebra.Finsupp.LinearCombination
 import Mathlib.Algebra.Module.BigOperators
 public import Mathlib.LinearAlgebra.LinearIndependent.Basic
@@ -140,12 +139,6 @@ theorem _root_.LinearIndependent.mem_span_range_iff_existsUnique {v : ι → M}
     apply h.finsuppLinearCombination_injective
     simpa only [Finsupp.linearCombination_apply] using hb.trans ha.symm
   · exact ExistsUnique.exists
-
-/-- A linear combination of constant ones is the degree (sum of coefficients). -/
-@[simp]
-theorem Finsupp.linearCombination_one_apply (l : ι →₀ R) :
-    Finsupp.linearCombination R (1 : ι → R) l = l.degree := by
-  simp [Finsupp.linearCombination_apply, Finsupp.degree_apply, Finsupp.sum, smul_eq_mul]
 
 /-- A linear combination depends only on the vectors indexed by the support of its
 coefficients. -/

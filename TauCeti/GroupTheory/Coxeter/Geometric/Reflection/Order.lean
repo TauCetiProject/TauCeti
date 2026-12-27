@@ -8,7 +8,7 @@ module
 public import TauCeti.GroupTheory.Coxeter.Geometric.Reflection.Basic
 import Mathlib.Analysis.Convex.Segment
 import Mathlib.Data.Finsupp.Lex
-import TauCeti.LinearAlgebra.Finsupp.LinearCombination
+import TauCeti.Data.Finsupp.Weight
 import TauCeti.Order.Extension.Refine
 
 /-!
@@ -62,9 +62,13 @@ theorem IsReflectionOrder.dual {o : LinearOrder cs.posGeometricRoots}
 private noncomputable def rootHeight : (I →₀ ℝ) →ₗ[ℝ] ℝ :=
   Finsupp.linearCombination ℝ (1 : I → ℝ)
 
+private theorem rootHeight_apply (v : I →₀ ℝ) :
+    rootHeight v = v.sum (fun _ a ↦ a) := by
+  rw [rootHeight, ← Finsupp.weight_eq_linearCombination, Pi.one_def,
+    ← Finsupp.degree_eq_weight_one, Finsupp.degree_apply, Finsupp.sum]
+
 private theorem rootHeight_pos (α : cs.posGeometricRoots) : 0 < rootHeight α.val := by
-  rw [rootHeight, Finsupp.linearCombination_one_apply]
-  change 0 < α.val.sum (fun _ a ↦ a)
+  rw [rootHeight_apply]
   have hpos := (cs.mem_posGeometricRoots.mp α.property).2
   exact Finsupp.sum_pos (fun i hi ↦ lt_of_le_of_ne (hpos.le i)
     (Finsupp.mem_support_iff.mp hi).symm) hpos.ne'
@@ -139,9 +143,8 @@ private theorem apply_lt_rootHeight (i : I) (β : cs.posGeometricRoots)
   obtain ⟨j, hji, hjpos⟩ := cs.exists_ne_pos_of_mem_geometricRoots hroot hpos
     (fun heq ↦ hβ (Subtype.ext (by simpa using heq)))
   have hmem := Finsupp.mem_support_iff.mpr hjpos.ne'
-  rw [rootHeight, Finsupp.linearCombination_one_apply]
-  change β.val i < β.val.sum (fun _ a ↦ a)
-  rw [Finsupp.sum_of_support_subset _ (Finset.subset_insert i β.val.support) _ (fun _ _ ↦ rfl)]
+  rw [rootHeight_apply,
+    Finsupp.sum_of_support_subset _ (Finset.subset_insert i β.val.support) _ (fun _ _ ↦ rfl)]
   exact Finset.single_lt_sum hji (Finset.mem_insert_self _ _)
     (Finset.mem_insert_of_mem hmem) hjpos (fun k _ _ ↦ hpos.le k)
 

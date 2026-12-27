@@ -304,59 +304,52 @@ private theorem simpleReflection_mapsTo_compl (i : I) {β : cs.posGeometricRoots
     ⟨hroot, hpos, fun heq ↦ hβ (Subtype.ext (heq.trans (cs.coe_simplePositiveRoot i).symm))⟩
   exact ⟨cs.mem_posGeometricRoots.mpr ⟨h.1, h.2.1⟩, h.2.2⟩
 
-private noncomputable def simpleConjRoot (i : I) (β : cs.posGeometricRoots) :
-    cs.posGeometricRoots := by
-  classical
-  exact if h : β = cs.simplePositiveRoot i then cs.simplePositiveRoot i
-    else ⟨_, (simpleReflection_mapsTo_compl i h).1⟩
+private noncomputable def simpleConjRootCompl (i : I)
+    (β : {β : cs.posGeometricRoots // β ≠ cs.simplePositiveRoot i}) :
+    {β : cs.posGeometricRoots // β ≠ cs.simplePositiveRoot i} := by
+  obtain ⟨hpos, hne⟩ := simpleReflection_mapsTo_compl i β.property
+  exact ⟨⟨_, hpos⟩, fun h ↦ hne (by simpa using congrArg Subtype.val h)⟩
 
-private theorem simpleConjRoot_simplePositiveRoot (i : I) :
-    simpleConjRoot i (cs.simplePositiveRoot i) = cs.simplePositiveRoot i := by
-  simp [simpleConjRoot]
-
-private theorem coe_simpleConjRoot_of_ne (i : I) {β : cs.posGeometricRoots}
-    (hβ : β ≠ cs.simplePositiveRoot i) :
-    (simpleConjRoot i β).val = M.geometricReflection i β.val := by
-  simp [simpleConjRoot, hβ]
+private noncomputable def simpleConjRootComplEquiv (i : I) :
+    Equiv.Perm {β : cs.posGeometricRoots // β ≠ cs.simplePositiveRoot i} :=
+  Function.Involutive.toPerm (f := simpleConjRootCompl i) fun β ↦
+    Subtype.ext (Subtype.ext (LinearMap.congr_fun (M.geometricReflection_mul_self i) β.val.val))
 
 /-- The action of a simple reflection on positive roots, with its own root fixed. Under the
 root/reflection bijection this is conjugation by the simple reflection. -/
 noncomputable def simpleConjRootEquiv (cs : CoxeterSystem M W) (i : I) :
-    Equiv.Perm cs.posGeometricRoots :=
-  Function.Involutive.toPerm (f := simpleConjRoot i) fun β ↦ by
-    by_cases hβ : β = cs.simplePositiveRoot i
-    · simp [hβ, simpleConjRoot_simplePositiveRoot]
-    · have hne : simpleConjRoot i β ≠ cs.simplePositiveRoot i := by
-        intro h
-        exact (simpleReflection_mapsTo_compl i hβ).2 (by
-          simpa [coe_simpleConjRoot_of_ne i hβ] using congrArg Subtype.val h)
-      apply Subtype.ext
-      rw [coe_simpleConjRoot_of_ne i hne, coe_simpleConjRoot_of_ne i hβ]
-      exact LinearMap.congr_fun (M.geometricReflection_mul_self i) β.val
+    Equiv.Perm cs.posGeometricRoots := by
+  classical
+  exact Equiv.Perm.ofSubtype (simpleConjRootComplEquiv i)
 
 /-- The positive-root permutation fixes the root of the conjugating simple reflection. -/
 @[simp]
 theorem simpleConjRootEquiv_simplePositiveRoot (i : I) :
-    cs.simpleConjRootEquiv i (cs.simplePositiveRoot i) = cs.simplePositiveRoot i :=
-  simpleConjRoot_simplePositiveRoot i
+    cs.simpleConjRootEquiv i (cs.simplePositiveRoot i) = cs.simplePositiveRoot i := by
+  classical
+  exact Equiv.Perm.ofSubtype_apply_of_not_mem (simpleConjRootComplEquiv i) (not_not_intro rfl)
 
 /-- Away from the fixed simple root the permutation acts by the geometric reflection. -/
 theorem coe_simpleConjRootEquiv_of_ne (i : I) {β : cs.posGeometricRoots}
     (hβ : β ≠ cs.simplePositiveRoot i) :
-    (cs.simpleConjRootEquiv i β).val = M.geometricReflection i β.val :=
-  coe_simpleConjRoot_of_ne i hβ
-
-/-- Conjugating twice by the same simple reflection recovers the original positive root. -/
-@[simp]
-theorem simpleConjRootEquiv_apply_apply (i : I) (β : cs.posGeometricRoots) :
-    cs.simpleConjRootEquiv i (cs.simpleConjRootEquiv i β) = β :=
-  (cs.simpleConjRootEquiv i).left_inv β
+    (cs.simpleConjRootEquiv i β).val = M.geometricReflection i β.val := by
+  classical
+  exact congrArg Subtype.val
+    (Equiv.Perm.ofSubtype_apply_of_mem (simpleConjRootComplEquiv i) hβ)
 
 /-- The inverse of the simple-reflection permutation on positive roots is itself. -/
 @[simp]
 theorem simpleConjRootEquiv_symm (i : I) :
-    (cs.simpleConjRootEquiv i).symm = cs.simpleConjRootEquiv i :=
-  Function.Involutive.symm_eq_self_of_involutive _ (simpleConjRootEquiv_apply_apply i)
+    (cs.simpleConjRootEquiv i).symm = cs.simpleConjRootEquiv i := by
+  classical
+  rw [simpleConjRootEquiv, ← Equiv.Perm.inv_def, ← map_inv]
+  rfl
+
+/-- Conjugating twice by the same simple reflection recovers the original positive root. -/
+@[simp]
+theorem simpleConjRootEquiv_apply_apply (i : I) (β : cs.posGeometricRoots) :
+    cs.simpleConjRootEquiv i (cs.simpleConjRootEquiv i β) = β := by
+  simpa only [simpleConjRootEquiv_symm] using (cs.simpleConjRootEquiv i).symm_apply_apply β
 
 /-- The positive-root permutation maps a root to the simple root exactly when it already is
 that simple root. -/
