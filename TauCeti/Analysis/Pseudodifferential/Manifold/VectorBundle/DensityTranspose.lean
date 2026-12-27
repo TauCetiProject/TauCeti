@@ -749,7 +749,8 @@ functional `t ↦ u (ϕ t)` on the tests of `E`, transpose it by `Q`, and read t
 `ψ⁻¹`. This is the converse of
 `TauCeti.BundleTest.exists_extendBundleDistributionCLM_sectionPseudodifferentialCLM_eq`, with `ϕ`
 and `ψ` chosen before `Q`: they are `v ↦ ⟪v, ·⟫ ρ` for chosen fibre metrics and Riemannian
-density `ρ`, and `P` is the formal adjoint of `Q`. -/
+density `ρ`, and `P` is the formal adjoint of `Q`. Both isomorphisms are conjugate-linear for the
+complex structure `τ ↦ τ ∘ i` of the dual-density bundles. -/
 theorem exists_forall_exists_extendBundleDistributionCLM_sectionPseudodifferentialCLM_eq :
     ∃ (ϕ : ∀ x, E x ≃L[ℝ] (E x →L[ℝ] DensityBundle 𝓘(ℝ, CoordinateSpace n) M x))
       (hϕ : ContMDiff (𝓘(ℝ, CoordinateSpace n).prod 𝓘(ℝ, V))
@@ -763,6 +764,8 @@ theorem exists_forall_exists_extendBundleDistributionCLM_sectionPseudodifferenti
           TotalSpace.mk' (W →L[ℝ] ℝ)
             (E := fun x ↦ F x →L[ℝ] DensityBundle 𝓘(ℝ, CoordinateSpace n) M x) p.proj
             (ψ p.proj p.snd)),
+      (∀ x v w, ϕ x (Complex.I • v) w = -ϕ x v (Complex.I • w)) ∧
+      (∀ x v w, ψ x (Complex.I • v) w = -ψ x v (Complex.I • w)) ∧
       ∀ (Q : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯)
         (hQ : Q ∈ sectionClassicalPseudodifferentialOperators m),
         ∃ P : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯,
@@ -776,10 +779,10 @@ theorem exists_forall_exists_extendBundleDistributionCLM_sectionPseudodifferenti
             (sectionPseudodifferentialDualCLM Q hQ (localOperatorDualCLM
               (ContMDiffSection.mapLinearMap (fun x ↦ (ϕ x).toLinearMap) hϕ)
               (fun _ _ ↦ ContMDiffSection.mapLinearMap_apply_eq_zero_of_eventuallyEq _ _) u)) := by
-  obtain ⟨ϕ, hϕ, ψ, hψ, -, -, h⟩ :=
+  obtain ⟨ϕ, hϕ, ψ, hψ, hϕI, hψI, h⟩ :=
     exists_forall_extendBundleDistributionCLM_sectionPseudodifferentialCLM_eq (n := n) (M := M)
       (V := V) (E := E) (W := W) (F := F) (m := m)
-  exact ⟨ϕ, hϕ, ψ, hψ, h.2⟩
+  exact ⟨ϕ, hϕ, ψ, hψ, hϕI, hψI, h.2⟩
 
 /-! ### Transposes for pairings -/
 
