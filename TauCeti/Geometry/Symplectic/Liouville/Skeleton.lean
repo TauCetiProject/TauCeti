@@ -174,6 +174,31 @@ theorem mem_liouvilleSkeleton_of_flowOf_eq (hZ : ContMDiff I I.tangent 1 (T% Z))
   ⟨range fun s ↦ flowOf Z s x, (periodic_flowOf_of_flowOf_eq hZ ht hx).compact_of_continuous ht₀
     (continuous_flowOf_of_flowOf_eq hZ ht hx ht₀), fun s _ ↦ mem_range_self s⟩
 
+/-- A point lies in the skeleton exactly when any given translate along its complete
+trajectory does. Only continuity along individual trajectories is required. -/
+theorem flowOf_mem_liouvilleSkeleton_iff (hZ : ContMDiff I I.tangent 1 (T% Z))
+    (hc : IsCompleteVectorField Z) (s : ℝ) :
+    flowOf Z s x ∈ liouvilleSkeleton Z ↔ x ∈ liouvilleSkeleton Z := by
+  have back (y : M) (r : ℝ) (hy : flowOf Z r y ∈ liouvilleSkeleton Z) :
+      y ∈ liouvilleSkeleton Z := by
+    by_contra hn
+    obtain ⟨K, hK, htrap⟩ := mem_liouvilleSkeleton.mp hy
+    have hcont := (hc.isMIntegralCurve_flowOf hZ y).continuous
+    obtain ⟨t, ht, hnot⟩ :=
+      hcont.continuousOn.exists_flowOf_notMem_of_notMem_liouvilleSkeleton r hn hK
+    apply hnot
+    simpa only [flowOf_flowOf hZ hc, sub_add_cancel] using htrap (t - r) (sub_nonneg.mpr ht)
+  refine ⟨back x s, fun hx ↦ back _ (-s) ?_⟩
+  rwa [flowOf_flowOf hZ hc, neg_add_cancel, flowOf_zero]
+
+/-- The flow of a complete `C¹` vector field maps its skeleton onto itself. -/
+theorem image_flowOf_liouvilleSkeleton (hZ : ContMDiff I I.tangent 1 (T% Z))
+    (hc : IsCompleteVectorField Z) (s : ℝ) :
+    flowOf Z s '' liouvilleSkeleton Z = liouvilleSkeleton Z := by
+  have h : flowOf Z s ⁻¹' liouvilleSkeleton Z = liouvilleSkeleton Z :=
+    Set.ext fun _ ↦ flowOf_mem_liouvilleSkeleton_iff hZ hc s
+  simpa only [h] using Set.image_preimage_eq (liouvilleSkeleton Z) (flowOf_surjective hZ hc s)
+
 variable [CompleteSpace E] [BoundarylessManifold I M]
 
 /-- **The forward trajectory of a point of the skeleton is defined for all `t ≥ 0`.** A trajectory
@@ -187,36 +212,8 @@ theorem mem_flowDomain_of_mem_liouvilleSkeleton (hZ : ContMDiff I I.tangent 1 (T
 /-- The skeleton of a complete `C¹` vector field is invariant under its global flow. -/
 theorem isInvariant_liouvilleSkeleton (hZ : ContMDiff I I.tangent 1 (T% Z))
     (hc : IsCompleteVectorField Z) : IsInvariant (globalFlow Z hZ hc) (liouvilleSkeleton Z) := by
-  intro s x ⟨K, hK, hxK⟩
-  have hψ := flowOf_eq_globalFlow hZ hc
-  set ψ := globalFlow Z hZ hc
-  rw [hψ] at hxK
-  -- The forward trajectory of `ψ_s x` is that of `x` from time `s` on; before time `0` it runs
-  -- through the compact arc `ψ_{[s, 0]} x`.
-  refine ⟨K ∪ (fun t ↦ ψ t x) '' Icc s 0,
-    hK.union (isCompact_Icc.image (ψ.continuous continuous_id continuous_const)), fun t _ ↦ ?_⟩
-  rw [hψ, ← ψ.map_add]
-  by_cases hts : 0 ≤ t + s
-  · exact Or.inl (hxK _ hts)
-  · exact Or.inr ⟨t + s, ⟨by linarith, by linarith⟩, rfl⟩
-
-/-- The flow of a complete `C¹` vector field maps its skeleton onto itself. -/
-theorem image_flowOf_liouvilleSkeleton (hZ : ContMDiff I I.tangent 1 (T% Z))
-    (hc : IsCompleteVectorField Z) (s : ℝ) :
-    flowOf Z s '' liouvilleSkeleton Z = liouvilleSkeleton Z := by
-  rw [flowOf_eq_globalFlow hZ hc]
-  exact (Flow.isInvariant_iff_image_eq _ _).1 (isInvariant_liouvilleSkeleton hZ hc) s
-
-/-- **The skeleton of a complete `C¹` vector field is invariant under its flow**: `ψ_s x` lies in
-the skeleton exactly when `x` does. -/
-theorem flowOf_mem_liouvilleSkeleton_iff (hZ : ContMDiff I I.tangent 1 (T% Z))
-    (hc : IsCompleteVectorField Z) (s : ℝ) :
-    flowOf Z s x ∈ liouvilleSkeleton Z ↔ x ∈ liouvilleSkeleton Z := by
-  -- `ψ_{-s}(𝔠) = ψ_s⁻¹(𝔠)`.
-  have := image_flowOf_liouvilleSkeleton hZ hc (-s)
-  rw [flowOf_eq_globalFlow hZ hc, Flow.image_eq_preimage_symm, neg_neg,
-    ← flowOf_eq_globalFlow hZ hc] at this
-  exact Set.ext_iff.1 this x
+  rw [← flowOf_eq_globalFlow hZ hc]
+  exact fun s _ hx ↦ (flowOf_mem_liouvilleSkeleton_iff hZ hc s).2 hx
 
 end Flow
 

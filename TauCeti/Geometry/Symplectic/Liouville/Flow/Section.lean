@@ -166,7 +166,7 @@ end Projection
 
 section Flow
 
-variable [IsManifold I 1 M] [T2Space M] [BoundarylessManifold I M]
+variable [IsManifold I 1 M] [T2Space M]
   (hσ : IsLiouvilleSection J Z ι) (hσ' : IsLiouvilleSection J' Z ι')
   (hZ : ContMDiff I I.tangent 1 (T% Z)) (hc : IsCompleteVectorField Z)
 
@@ -174,7 +174,6 @@ include hσ hZ hc in
 /-- **The flow is free along a section**: the flow-out `(t, s) ↦ ψₜ(ι s)` of a section is
 injective. -/
 theorem injective_flowOf_comp : Injective fun p : ℝ × S ↦ flowOf Z p.1 (ι p.2) := by
-  have := hσ.finiteDimensional
   rintro ⟨t, s⟩ ⟨t', s'⟩ hp
   dsimp only at hp
   obtain rfl := (hσ.existsUnique_flowOf_eq ((flowOf_mem_liouvilleSkeleton_iff hZ hc t).not.2
@@ -190,7 +189,6 @@ include hσ hZ hc in
 /-- **The complement of the skeleton is the flow-out of a section.** -/
 theorem range_flowOf_comp :
     range (fun p : ℝ × S ↦ flowOf Z p.1 (ι p.2)) = (liouvilleSkeleton Z)ᶜ := by
-  have := hσ.finiteDimensional
   refine Subset.antisymm (range_subset_iff.2 fun p ↦ ?_) fun x hx ↦
     ⟨(hσ.crossingTime ⟨x, hx⟩, hσ.projection ⟨x, hx⟩), hσ.flowOf_crossingTime_projection ⟨x, hx⟩⟩
   exact (flowOf_mem_liouvilleSkeleton_iff hZ hc p.1).not.2 (hσ.notMem_liouvilleSkeleton p.2)
@@ -204,7 +202,6 @@ theorem flowOf_eq_iff {x : ↥(liouvilleSkeleton Z)ᶜ} {t : ℝ} {s : S} :
     (hσ.injective_flowOf_comp hZ hc).eq_iff (a := (_, _)) (b := (t, s)), Prod.mk.injEq]
 
 include hZ hc in
-omit [BoundarylessManifold I M] in
 /-- Flowing `x` back for its crossing time gives the point of the section on its trajectory. -/
 theorem flowOf_neg_crossingTime (x : ↥(liouvilleSkeleton Z)ᶜ) :
     flowOf Z (-hσ.crossingTime x) x = ι (hσ.projection x) := by
@@ -212,7 +209,6 @@ theorem flowOf_neg_crossingTime (x : ↥(liouvilleSkeleton Z)ᶜ) :
   exact flowOf_neg_flowOf hZ (hc.mem_flowDomain _ _)
 
 include hZ hc in
-omit [BoundarylessManifold I M] in
 /-- **The projection to a section is constant along the flow.** -/
 theorem projection_flowOf (x : ↥(liouvilleSkeleton Z)ᶜ) {t : ℝ}
     (hx : flowOf Z t x ∉ liouvilleSkeleton Z) :
@@ -242,14 +238,14 @@ the ratio of the contact forms `ι'^* α` and `ι^* α`
 noncomputable def transitionFactor (s : S) : ℝ :=
   Real.exp (-hσ'.crossingTime ⟨ι s, hσ.notMem_liouvilleSkeleton s⟩)
 
-omit [IsManifold I 1 M] [T2Space M] [BoundarylessManifold I M] in
+omit [IsManifold I 1 M] [T2Space M] in
 /-- The transition factor is `e^{-c'}`, for the crossing time `c'` of the second section. -/
 theorem transitionFactor_def (s : S) :
     hσ.transitionFactor hσ' s =
       Real.exp (-hσ'.crossingTime ⟨ι s, hσ.notMem_liouvilleSkeleton s⟩) :=
   (rfl)
 
-omit [IsManifold I 1 M] [T2Space M] [BoundarylessManifold I M] in
+omit [IsManifold I 1 M] [T2Space M] in
 /-- The transition factor is positive. -/
 theorem transitionFactor_pos (s : S) : 0 < hσ.transitionFactor hσ' s :=
   Real.exp_pos _

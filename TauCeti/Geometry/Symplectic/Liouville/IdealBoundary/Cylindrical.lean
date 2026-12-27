@@ -73,7 +73,7 @@ theorem mem_liouvilleBoundaryAtInfinity_iff {q : IdealContactBoundary Z} :
 
 /-- For a complete C¹ field, the tail condition can be tested on any representative. -/
 theorem mk_mem_liouvilleBoundaryAtInfinity_iff [IsManifold I 1 M] [T2Space M]
-    [BoundarylessManifold I M] (hZ : ContMDiff I I.tangent 1 (T% Z))
+    (hZ : ContMDiff I I.tangent 1 (T% Z))
     (hc : IsCompleteVectorField Z) (x : ↥(liouvilleSkeleton Z)ᶜ) :
     IdealContactBoundary.mk x ∈ liouvilleBoundaryAtInfinity Z s ↔
       ∀ᶠ t in atTop, flowOf Z t x ∈ s := by
@@ -87,7 +87,7 @@ theorem mk_mem_liouvilleBoundaryAtInfinity_iff [IsManifold I 1 M] [T2Space M]
 
 /-- If forward flow preserves membership at a point, the point itself tests its direction. -/
 theorem mk_mem_liouvilleBoundaryAtInfinity_iff_of_invariant [IsManifold I 1 M] [T2Space M]
-    [BoundarylessManifold I M] (hZ : ContMDiff I I.tangent 1 (T% Z))
+    (hZ : ContMDiff I I.tangent 1 (T% Z))
     (hc : IsCompleteVectorField Z) (x : ↥(liouvilleSkeleton Z)ᶜ)
     (hs : ∀ t : ℝ, 0 ≤ t → (flowOf Z t x ∈ s ↔ (x : M) ∈ s)) :
     IdealContactBoundary.mk x ∈ liouvilleBoundaryAtInfinity Z s ↔ (x : M) ∈ s := by
@@ -96,7 +96,7 @@ theorem mk_mem_liouvilleBoundaryAtInfinity_iff_of_invariant [IsManifold I 1 M] [
 
 /-- A trajectory eventually lies in an intersection exactly when it does so in each set. -/
 theorem liouvilleBoundaryAtInfinity_inter [IsManifold I 1 M] [T2Space M]
-    [BoundarylessManifold I M] (hZ : ContMDiff I I.tangent 1 (T% Z))
+    (hZ : ContMDiff I I.tangent 1 (T% Z))
     (hc : IsCompleteVectorField Z) :
     liouvilleBoundaryAtInfinity Z (s ∩ u) =
       liouvilleBoundaryAtInfinity Z s ∩ liouvilleBoundaryAtInfinity Z u := by
@@ -108,7 +108,7 @@ theorem liouvilleBoundaryAtInfinity_inter [IsManifold I 1 M] [T2Space M]
 It suffices that points of the set starting outside the exceptional region stay in the set
 for all forward time. The exceptional region may be any subset of a compact set. -/
 theorem liouvilleBoundaryAtInfinity_eq_image [IsManifold I 1 M] [T2Space M]
-    [BoundarylessManifold I M] (hZ : ContMDiff I I.tangent 1 (T% Z))
+    (hZ : ContMDiff I I.tangent 1 (T% Z))
     (hc : IsCompleteVectorField Z) {K : Set M} (hK : Kᶜ ∈ cocompact M)
     (hs : ∀ x ∈ s \ K, ∀ t : ℝ, 0 ≤ t → flowOf Z t x ∈ s) :
     liouvilleBoundaryAtInfinity Z s =
@@ -122,13 +122,7 @@ theorem liouvilleBoundaryAtInfinity_eq_image [IsManifold I 1 M] [T2Space M]
     have hcont := (hc.isMIntegralCurve_flowOf hZ x).continuous
     obtain ⟨t, hat, ht⟩ :=
       hcont.continuousOn.exists_flowOf_notMem_of_notMem_liouvilleSkeleton a x.property hC
-    have hy : flowOf Z t x ∉ liouvilleSkeleton Z := by
-      intro hy
-      obtain ⟨B, hB, htrap⟩ := mem_liouvilleSkeleton.mp hy
-      obtain ⟨u, hu, hnot⟩ :=
-        hcont.continuousOn.exists_flowOf_notMem_of_notMem_liouvilleSkeleton t x.property hB
-      apply hnot
-      simpa only [flowOf_flowOf hZ hc, sub_add_cancel] using htrap (u - t) (sub_nonneg.mpr hu)
+    have hy := (flowOf_mem_liouvilleSkeleton_iff hZ hc t).not.2 x.property
     exact ⟨⟨flowOf Z t x, hy⟩, ⟨ha t hat, hCK ht⟩,
       (IdealContactBoundary.mk_eq_mk_of_flowOf_eq (x := x) (t := t) rfl).symm⟩
   · rintro ⟨x, hx, rfl⟩
@@ -156,7 +150,7 @@ end IsLiouvilleCompletion
 
 section
 
-variable [IsManifold I 1 M] [T2Space M] [BoundarylessManifold I M]
+variable [IsManifold I 1 M] [T2Space M]
   (hZ : ContMDiff I I.tangent 1 (T% Z)) (hc : IsCompleteVectorField Z)
 include hZ hc
 
