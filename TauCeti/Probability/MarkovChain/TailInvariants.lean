@@ -50,6 +50,8 @@ All declarations are in the namespace `ProbabilityTheory.Kernel`.
 * `exists_measurableSet_invariants_ae_eq_of_lazy`: the case of a lazy kernel.
 * `pathTail_trivial_iff_invariants_trivial_of_tendsto_tvDist`: then the tail σ-algebra is trivial
   exactly when the invariant σ-algebra is.
+* `hasLiouvilleProperty_of_pathTail_trivial`: an irreducible kernel, lazy or not, whose tail
+  σ-algebra is trivial from some state has the Liouville property.
 * `hasLiouvilleProperty_iff_pathTail_trivial_of_tendsto_tvDist`: for an irreducible kernel whose
   consecutive laws merge, the Liouville property holds exactly when the tail σ-algebra is trivial.
 * `hasLiouvilleProperty_iff_pathTail_lazyKernel_trivial`: an irreducible kernel has the Liouville
@@ -190,6 +192,17 @@ theorem pathTail_trivial_iff_invariants_trivial_of_tendsto_tvDist
   obtain ⟨B, hB, hAB⟩ := exists_measurableSet_invariants_ae_eq_of_tendsto_tvDist hκ hA
   rw [measure_congr (hAB ν)]
   exact h B hB
+
+/-- **A trivial tail σ-algebra gives the Liouville property.** If the Markov kernel `κ` is
+irreducible with respect to the counting measure and every tail event has probability `0` or `1` for
+the chain started at `o`, then every bounded measurable harmonic function of `κ` is constant. No
+laziness is needed for this implication. -/
+theorem hasLiouvilleProperty_of_pathTail_trivial [IsIrreducible Measure.count κ] (o : α)
+    (htriv : ∀ A, MeasurableSet[pathTail α] A →
+      markovChainLaw (Measure.dirac o) κ A = 0 ∨ markovChainLaw (Measure.dirac o) κ A = 1) :
+    κ.HasLiouvilleProperty :=
+  hasLiouvilleProperty_of_invariants_trivial o fun A hA =>
+    htriv A (invariants_shift_le_pathTail A hA)
 
 /-- **Liouville property and the tail σ-algebra.** Let `κ` be a Markov kernel, irreducible with
 respect to the counting measure, whose laws after `m` and `m + 1` steps merge in total variation

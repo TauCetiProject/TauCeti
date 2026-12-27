@@ -7,6 +7,7 @@ module
 
 public import TauCeti.MeasureTheory.Group.Convolution.Subadditive
 import Mathlib.Analysis.Subadditive
+import TauCeti.MeasureTheory.Group.Convolution.Integrable
 
 /-!
 # The speed of a random walk
@@ -35,6 +36,8 @@ The subadditivity of the expected lengths comes from
   the greatest lower bound of `E ℓ(X_n) / n` over `n ≠ 0`.
 * `MeasureTheory.Measure.walkSpeed_nonneg`, `MeasureTheory.Measure.walkSpeed_le_integral`:
   `0 ≤ l(μ, ℓ) ≤ ∫ ℓ ∂μ`.
+* `MeasureTheory.Measure.abs_integral_le_walkSpeed`: `|∫ φ ∂μ| ≤ l(μ, ℓ)` for every additive `φ`
+  with `|φ| ≤ ℓ`, so a walk that drifts along an additive function has positive speed.
 
 ## References
 
@@ -109,6 +112,26 @@ theorem walkSpeed_le_integral [MeasurableMul₂ M] (hℓ0 : ∀ x, 0 ≤ ℓ x) 
     rw [show μ.mconvolutionPower 1 = 0 from mconvolutionPower_succ_of_not_sfinite hμ 0,
       integral_zero_measure, zero_div]
     exact integral_nonneg hℓ0
+
+/-- **The drift of an additive function bounds the speed from below.** Let `φ` be a measurable
+function with `φ (x * y) = φ x + φ y` and `|φ| ≤ ℓ`, for a length `ℓ` integrable for the probability
+measure (or zero measure) `μ`. Then the speed for `ℓ` is at least the absolute value of the mean
+`∫ φ ∂μ`. -/
+theorem abs_integral_le_walkSpeed [MeasurableMul₂ M] [IsZeroOrProbabilityMeasure μ]
+    {φ : M → ℝ} (hℓm : Measurable ℓ) (hℓ : ∀ x y, ℓ (x * y) ≤ ℓ x + ℓ y) (hint : Integrable ℓ μ)
+    (hφm : Measurable φ) (hφ : ∀ x y, φ (x * y) = φ x + φ y) (hφℓ : ∀ x, |φ x| ≤ ℓ x) :
+    |∫ x, φ x ∂μ| ≤ μ.walkSpeed ℓ := by
+  have hℓ0 (x : M) : 0 ≤ ℓ x := (abs_nonneg _).trans (hφℓ x)
+  refine (le_walkSpeed_iff hℓ0).2 fun n hn ↦ ?_
+  have hn' : (0 : ℝ) < n := Nat.cast_pos.2 (Nat.pos_of_ne_zero hn)
+  rw [le_div_iff₀ hn', mul_comm]
+  calc n * |∫ x, φ x ∂μ| = |∫ x, φ x ∂μ.mconvolutionPower n| := by
+        rw [integral_mconvolutionPower_eq_mul hφm hφ
+          (hint.mono' hφm.aestronglyMeasurable (ae_of_all _ hφℓ)), abs_mul, Nat.abs_cast]
+    _ ≤ ∫ x, ℓ x ∂μ.mconvolutionPower n := by
+        rw [← Real.norm_eq_abs]
+        exact norm_integral_le_of_norm_le
+          (integrable_mconvolutionPower_of_le_add hℓm hℓ0 hℓ hint n) (ae_of_all _ hφℓ)
 
 /-- **The speed of a random walk is a limit.** For a probability measure `μ` (or the zero
 measure) and a measurable, nonnegative, subadditive, `μ`-integrable length `ℓ`, the expected length

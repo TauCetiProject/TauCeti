@@ -7,6 +7,7 @@ module
 
 public import TauCeti.MeasureTheory.Group.Convolution.Power
 import TauCeti.MeasureTheory.Group.Convolution.Integrable
+import Mathlib.MeasureTheory.Group.IntegralConvolution
 
 /-!
 # Subadditive observables under convolution powers
@@ -28,6 +29,8 @@ nonnegative real-valued observables, such as the lengths used for the speed of a
   `MeasureTheory.Measure.integral_mconvolutionPower_le_mul`: for a `μ`-integrable, measurable,
   nonnegative, subadditive `ℓ : M → ℝ`, `n ↦ ∫ ℓ ∂μ^{*n}` is subadditive and
   `∫ ℓ ∂μ^{*n} ≤ n * ∫ ℓ ∂μ` for `n ≠ 0`.
+* `MeasureTheory.Measure.integral_mconvolutionPower_eq_mul`: for a `μ`-integrable, measurable
+  additive `φ : M → ℝ`, `φ (x * y) = φ x + φ y`, the integral is `∫ φ ∂μ^{*n} = n * ∫ φ ∂μ`.
 
 The integrability of such `ℓ` under every convolution power is
 `MeasureTheory.Measure.integrable_mconvolutionPower_of_le_add`, in
@@ -128,6 +131,33 @@ theorem integral_mconvolutionPower_le_mul (hℓm : Measurable ℓ) (hℓ0 : ∀ 
     (fun k : ℕ ↦ ∫ x, ℓ x ∂μ.mconvolutionPower k)
     (integral_mconvolutionPower_add_le hℓm hℓ0 hℓ hint) (Finset.nonempty_range_iff.2 hn)
     (fun _ ↦ 1)
+
+/-- For a measurable additive function `φ`, that is, `φ (x * y) = φ x + φ y`, integrable for the
+probability measure or zero measure `μ`, the integral of `φ` against the `n`-th convolution power
+of `μ` is `n * ∫ φ ∂μ`. The counterpart on an additive monoid is
+`MeasureTheory.Measure.integral_addMonoidHom_convolutionPower`. -/
+theorem integral_mconvolutionPower_eq_mul {φ : M → ℝ} (hφm : Measurable φ)
+    (hφ : ∀ x y, φ (x * y) = φ x + φ y) (hint : Integrable φ μ) (n : ℕ) :
+    ∫ x, φ x ∂μ.mconvolutionPower n = n * ∫ x, φ x ∂μ := by
+  have hpow (k : ℕ) : Integrable φ (μ.mconvolutionPower k) := by
+    refine (integrable_norm_iff hφm.aestronglyMeasurable).1 ?_
+    exact integrable_mconvolutionPower_of_le_add hφm.norm (fun _ ↦ norm_nonneg _)
+      (fun x y ↦ hφ x y ▸ norm_add_le _ _) hint.norm k
+  induction n with
+  | zero =>
+    have h1 : φ 1 = 0 := by simpa using hφ 1 1
+    simp [integral_dirac' _ _ hφm.stronglyMeasurable, h1]
+  | succ n ih =>
+    rcases eq_zero_or_isProbabilityMeasure μ with rfl | _
+    · simp [mconvolutionPower_succ]
+    have h := hpow (n + 1)
+    rw [mconvolutionPower_succ] at h ⊢
+    have hinner (x : M) : ∫ y, φ (x * y) ∂μ = φ x + ∫ y, φ y ∂μ := by
+      simp_rw [hφ]
+      simp [integral_add (integrable_const _) hint]
+    simp_rw [integral_mconv h, hinner]
+    rw [integral_add (hpow n) (integrable_const _), ih]
+    simp [add_mul]
 
 end Integral
 
