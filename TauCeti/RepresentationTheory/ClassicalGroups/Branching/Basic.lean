@@ -19,15 +19,15 @@ upper-left block and fixes the last basis vector, so restricting the standard re
 
 `Res (stdRep k (n + 1)) ≅ stdRep k n ⊕ 1`,
 
-as `TauCeti.stdRepBlockSuccEquiv`, and records the resulting character identity
-`TauCeti.char_stdRep_glBlockSucc`.
+as `TauCeti.stdRepBlockSuccEquiv` over a commutative semiring. Over a commutative ring it also
+records the resulting character identity `TauCeti.char_stdRep_glBlockSucc`.
 
 This is the branching problem `GL (n + 1) ↓ GL n` for the standard representation: the restriction
 of the standard representation splits off a trivial summand and leaves the standard representation
-of the smaller group.  The corresponding decomposition of the other irreducible representations
-needs the highest-weight classification and is not proved here; what is proved here is the
-restriction formula `TauCeti.stdRep_glBlockSucc_apply` that any such computation starts from,
-together with this one splitting.
+of the smaller group.  The general branching rule for irreducible representations needs the
+highest-weight classification and is not proved here; what is proved here is the restriction
+formula `TauCeti.stdRep_glBlockSucc_apply` that any such computation starts from, together with
+this one splitting.
 
 The splitting is `LinearEquiv.piFinSnoc`: a vector of `Fin (n + 1) → k` is its first `n`
 coordinates together with its last, and that linear isomorphism is what carries the restricted
@@ -60,9 +60,9 @@ namespace TauCeti
 
 variable (k : Type u) (n : ℕ)
 
-section CommRing
+section CommSemiring
 
-variable [CommRing k]
+variable [CommSemiring k]
 
 /-- **The standard action, restricted along the block inclusion**: `g` multiplies the first `n`
 coordinates and the last one is fixed. -/
@@ -99,22 +99,27 @@ theorem stdRep_comp_glBlockSucc_injective :
     Function.Injective ((stdRep k (n + 1)).comp (glBlockSucc k n)) :=
   (stdRep_injective k (n + 1)).comp (glBlockSucc_injective k n)
 
+end CommSemiring
+
+section CommRing
+
+variable [CommRing k]
+
+/-- The fixed last coordinate contributes `1` to the restricted standard character. -/
+theorem char_stdRep_glBlockSucc (g : GL (Fin n) k) :
+    (stdRep k (n + 1)).character (glBlockSucc k n g) = (stdRep k n).character g + 1 := by
+  rw [char_stdRep, char_stdRep, coe_glBlockSucc, trace_blockSucc]
+
 end CommRing
 
 section Field
 
 variable [Field k]
 
-/-- The character of the restricted standard representation is the character of the standard
-representation of the smaller group plus one, the dimension of the trivial summand. -/
-theorem char_stdRep_glBlockSucc (g : GL (Fin n) k) :
-    (stdRep k (n + 1)).character (glBlockSucc k n g) = (stdRep k n).character g + 1 := by
-  rw [char_stdRep, char_stdRep, coe_glBlockSucc, trace_blockSucc]
-
 /-- The character identity for the bundled standard representation. -/
 theorem char_stdFDRep_glBlockSucc (g : GL (Fin n) k) :
-    (stdFDRep k (n + 1)).character (glBlockSucc k n g) = (stdFDRep k n).character g + 1 := by
-  rw [char_stdFDRep, char_stdFDRep, coe_glBlockSucc, trace_blockSucc]
+    (stdFDRep k (n + 1)).character (glBlockSucc k n g) = (stdFDRep k n).character g + 1 :=
+  char_stdRep_glBlockSucc k n g
 
 end Field
 

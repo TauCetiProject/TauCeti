@@ -26,11 +26,11 @@ summand and to that of the plane `k²` on the second
 identity `TauCeti.char_stdSymplecticRep_symplecticBlockSucc`.
 
 This is the branching problem `Sp(2(n+1)) ↓ Sp(2n)` for the standard representation, the symplectic
-counterpart of `TauCeti.stdOrthogonalRepBlockSuccEquiv`.  Unlike the orthogonal case, the
-complement of the smaller standard module is not a line but a plane, because a nondegenerate
-alternating form lives only on even-dimensional spaces; the trivial summand is two-dimensional.  The
-decomposition of the other irreducible representations along this chain is type-specific and needs
-the symplectic highest-weight classification, so it is not proved here.
+counterpart of `TauCeti.stdOrthogonalRepBlockSuccEquiv`.  Unlike the orthogonal case, this
+inclusion fixes two coordinates, the last in each copy of `Fin (n + 1)`.  The identity on this
+plane contributes `2` to the trace over any commutative ring.  The general branching rule for
+irreducible representations along this chain needs the symplectic highest-weight classification
+and is not proved here.
 
 The splitting is the linear isomorphism that reads a vector of `(Fin (n + 1) ⊕ Fin (n + 1)) → k`
 through `TauCeti.finSuccSumFinSuccEquiv` and separates its coordinates on `k^{2n}` from those on the
@@ -157,26 +157,24 @@ theorem stdSymplecticRep_comp_symplecticBlockSucc_injective :
     Function.Injective ((stdSymplecticRep k (n + 1)).comp (symplecticBlockSucc n k)) :=
   (stdSymplecticRep_injective k (n + 1)).comp (symplecticBlockSucc_injective n k)
 
+/-- The fixed last hyperbolic plane contributes `2` to the restricted standard symplectic
+character. -/
+theorem char_stdSymplecticRep_symplecticBlockSucc (g : symplecticGroup (Fin n) k) :
+    (stdSymplecticRep k (n + 1)).character (symplecticBlockSucc n k g) =
+      (stdSymplecticRep k n).character g + 2 := by
+  rw [char_stdSymplecticRep, char_stdSymplecticRep, coe_symplecticBlockSucc, trace_sumBlockSucc]
+
 end CommRing
 
 section Field
 
 variable [Field k]
 
-/-- The character of the restricted standard symplectic representation is the character of the
-standard representation of the smaller symplectic group plus two, the dimension of the trivial
-summand. -/
-theorem char_stdSymplecticRep_symplecticBlockSucc (g : symplecticGroup (Fin n) k) :
-    (stdSymplecticRep k (n + 1)).character (symplecticBlockSucc n k g) =
-      (stdSymplecticRep k n).character g + 2 := by
-  rw [char_stdSymplecticRep, char_stdSymplecticRep, coe_symplecticBlockSucc, trace_sumBlockSucc]
-
 /-- The character identity for the bundled standard representation of the symplectic group. -/
 theorem char_stdSymplecticFDRep_symplecticBlockSucc (g : symplecticGroup (Fin n) k) :
     (stdSymplecticFDRep k (n + 1)).character (symplecticBlockSucc n k g) =
-      (stdSymplecticFDRep k n).character g + 2 := by
-  rw [char_stdSymplecticFDRep, char_stdSymplecticFDRep, coe_symplecticBlockSucc,
-    trace_sumBlockSucc]
+      (stdSymplecticFDRep k n).character g + 2 :=
+  char_stdSymplecticRep_symplecticBlockSucc k n g
 
 end Field
 
