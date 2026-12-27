@@ -138,8 +138,8 @@ theorem kroneckerPi_mul {R : Type*} [CommSemiring R] [DecidableEq S]
     (B : ∀ s : S, Matrix (b s) (c s) R) :
     kroneckerPi (fun s : S ↦ A s * B s) = kroneckerPi A * kroneckerPi B := by
   ext β α
-  simp only [kroneckerPi_apply, mul_apply']
-  exact (prod_dotProduct_prod (fun s ↦ A s (β s)) fun s j ↦ B s j (α s)).symm
+  simpa only [kroneckerPi_apply, Matrix.mul_apply, dotProduct] using
+    (prod_dotProduct_prod (fun s ↦ A s (β s)) fun s j ↦ B s j (α s)).symm
 
 /-- A Kronecker product acts on a pure tensor by acting in each coordinate factor. -/
 theorem kroneckerPi_mulVec_prod {R : Type*} [CommSemiring R] [DecidableEq S] [∀ s, Fintype (b s)]
