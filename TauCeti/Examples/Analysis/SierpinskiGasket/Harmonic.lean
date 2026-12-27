@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.SierpinskiGasket.CornerValues
 public import TauCeti.Analysis.SierpinskiGasket.Energy.Limit
+import TauCeti.Algebra.Order.Group.Finset
 import TauCeti.Analysis.SierpinskiGasket.Dirichlet
 import TauCeti.Examples.Analysis.SierpinskiGasket.Energy
 
@@ -160,13 +161,10 @@ theorem not_isHarmonic_indicator (hh : IsHarmonic h) (hb : h ∘ corner = ![1, 0
 /-- The oscillation of the vector `(c + r, c, c)` is `|r|`. -/
 private theorem sup'_sub_inf'_cons_eq_abs (c r : ℝ) :
     univ.sup' univ_nonempty ![c + r, c, c] - univ.inf' univ_nonempty ![c + r, c, c] = |r| := by
-  have hs : univ.sup' univ_nonempty ![c + r, c, c] = max (c + r) c :=
-    le_antisymm (sup'_le _ _ fun j _ ↦ by fin_cases j <;> simp)
-      (max_le (le_sup' ![c + r, c, c] (mem_univ 0)) (le_sup' ![c + r, c, c] (mem_univ 1)))
-  have hi : univ.inf' univ_nonempty ![c + r, c, c] = min (c + r) c :=
-    le_antisymm (le_min (inf'_le ![c + r, c, c] (mem_univ 0)) (inf'_le ![c + r, c, c] (mem_univ 1)))
-      (le_inf' _ _ fun j _ ↦ by fin_cases j <;> simp)
-  rw [hs, hi, max_sub_min_eq_abs', add_sub_cancel_left]
+  have h : univ.image ![c + r, c, c] = {c + r, c} := by
+    ext x
+    simp [Fin.exists_fin_succ, eq_comm]
+  rw [sup'_sub_inf'_eq_abs_of_image_eq_pair univ_nonempty h, add_sub_cancel_left]
 
 /-- If a function following the rule takes the value `c + r` at `p₀` and `c` at `p₁` and `p₂`, where
 `r ≠ 0`, its oscillation on the corners of a cell of level `m` is `(3/5)^m |r|` exactly for the cell
