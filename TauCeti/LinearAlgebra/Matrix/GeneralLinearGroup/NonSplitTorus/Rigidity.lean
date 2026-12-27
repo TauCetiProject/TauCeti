@@ -47,6 +47,30 @@ end TauCeti.GL2NonSplitTorus
 
 namespace Subgroup
 
+private theorem exists_unit_notMem_and_map_mem_of_relIndex_eq_two
+    {E G : Type*} [Field E] [Group G] {K : Subfield E} {x : E} (hx : x ∉ K)
+    {C H : Subgroup G} (f : Eˣ →* G) (hf : ∀ u, f u ∈ H) (hi : C.relIndex H = 2) :
+    ∃ u : Eˣ, (u : E) ∉ K ∧ f u ∈ C := by
+  -- The three nonscalars x, x⁻¹ + 1 and their product x + 1 cannot all lie outside C.
+  have hadd {y : E} (hy : y ∉ K) : y + 1 ∉ K :=
+    mt (add_mem_cancel_right (y := y) K.one_mem).mp hy
+  have hinv : x⁻¹ ∉ K := inv_mem_iff.not.mpr hx
+  have hx0 : x ≠ 0 := fun h ↦ hx (h ▸ K.zero_mem)
+  let a := Units.mk0 x hx0
+  let d := Units.mk0 (x⁻¹ + 1) (fun h ↦ hadd hinv (h ▸ K.zero_mem))
+  by_cases ha : f a ∈ C
+  · exact ⟨a, hx, ha⟩
+  by_cases hd : f d ∈ C
+  · exact ⟨d, hadd hinv, hd⟩
+  have had : (a : E) * d = x + 1 := by
+    simp only [a, d, Units.val_mk0]
+    rw [mul_add, mul_inv_cancel₀ hx0, mul_one, add_comm]
+  refine ⟨a * d, ?_, ?_⟩
+  · rw [Units.val_mul, had]
+    exact hadd hx
+  · rw [map_mul, mul_mem_iff_of_relIndex_eq_two hi (hf a) (hf d)]
+    exact iff_of_false ha hd
+
 variable {F : Type*} [Field F] {C H : Subgroup (GL (Fin 2) F)}
   {b : GL (Fin 2) F}
 
@@ -61,29 +85,9 @@ theorem map_conj_gl2NonSplitTorus_eq_of_relIndex_eq_two
   let f := (MulAut.conj b).toMonoidHom.comp (GL2NonSplitTorusHom F E)
   have hf (u : Eˣ) : f u ∈ H :=
     hle (mem_map_of_mem _ (GL2NonSplitTorus.mem_iff.mpr ⟨u, rfl⟩))
-  let K := (algebraMap F E).fieldRange
-  obtain ⟨u, hu, hm⟩ : ∃ u : Eˣ, (u : E) ∉ K ∧ f u ∈ C := by
-    obtain ⟨x, hx⟩ := Algebra.IsQuadraticExtension.exists_notMem_range_algebraMap F E
-    rw [← RingHom.mem_fieldRange'] at hx
-    -- The three nonscalars x, x⁻¹ + 1 and their product x + 1 cannot all lie outside C.
-    have hadd {y : E} (hy : y ∉ K) : y + 1 ∉ K :=
-      mt (add_mem_cancel_right (y := y) K.one_mem).mp hy
-    have hinv : x⁻¹ ∉ K := fun h ↦ hx (by simpa only [inv_inv] using K.inv_mem h)
-    have hx0 : x ≠ 0 := fun h ↦ hx (h ▸ K.zero_mem)
-    let a := Units.mk0 x hx0
-    let d := Units.mk0 (x⁻¹ + 1) (fun h ↦ hadd hinv (h ▸ K.zero_mem))
-    by_cases ha : f a ∈ C
-    · exact ⟨a, hx, ha⟩
-    by_cases hd : f d ∈ C
-    · exact ⟨d, hadd hinv, hd⟩
-    have had : (a : E) * d = x + 1 := by
-      simp only [a, d, Units.val_mk0]
-      rw [mul_add, mul_inv_cancel₀ hx0, mul_one, add_comm]
-    refine ⟨a * d, ?_, ?_⟩
-    · rw [Units.val_mul, had]
-      exact hadd hx
-    · rw [map_mul, mul_mem_iff_of_relIndex_eq_two hi (hf a) (hf d)]
-      exact iff_of_false ha hd
+  obtain ⟨x, hx⟩ := Algebra.IsQuadraticExtension.exists_notMem_range_algebraMap F E
+  rw [← RingHom.mem_fieldRange'] at hx
+  obtain ⟨u, hu, hm⟩ := exists_unit_notMem_and_map_mem_of_relIndex_eq_two hx f hf hi
   rw [RingHom.mem_fieldRange'] at hu
   apply eq_of_centralizer_eq_self_of_le_of_isMulCommutative hC
   rw [← GL2NonSplitTorus.centralizer_gl2NonSplitTorusHom (x := u) hu,
