@@ -9,7 +9,7 @@ public import Mathlib.Analysis.Fourier.AddCircle
 public import Mathlib.MeasureTheory.Function.LpSeminorm.Basic
 public import Mathlib.MeasureTheory.Group.Circle
 public import Mathlib.MeasureTheory.Group.Measure
-public import Mathlib.Probability.Independence.Basic
+public import Mathlib.Probability.Independence.InfinitePi
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.Periodic
 import Mathlib.MeasureTheory.Measure.Haar.Unique
 import TauCeti.Analysis.Complex.Circle.Basic
@@ -41,6 +41,8 @@ independent phases (`TauCeti.IndependentPhases.map_mul_eq`).
 * `TauCeti.IndependentPhases`: independent, rotation-invariant unit-circle variables.
 * `TauCeti.independentPhases_pi`: the coordinates of a finite product of a left-invariant
   probability measure on the circle are independent phases.
+* `TauCeti.independentPhases_infinitePi_addCircle`: coordinate phases on an arbitrary product
+  of period-one circles are independent phases.
 * `TauCeti.independentPhases_addCircle`: the coordinate phases `ω ↦ (ω i).toCircle` on a finite
   torus `ι → AddCircle (1 : ℝ)` with product Haar measure are independent phases.
 * `TauCeti.IndependentPhases.map_mul_eq`: rotating independent phases coordinatewise preserves
@@ -102,18 +104,25 @@ theorem independentPhases_pi [Fintype ι] (ν : Measure Circle) [IsProbabilityMe
       _ = (Measure.pi fun _ : ι => ν).map (Function.eval i) := by
           rw [he, map_mul_left_eq_self]
 
+/-- Coordinate phases on an arbitrary product of period-one circles with product
+Haar probability. -/
+theorem independentPhases_infinitePi_addCircle :
+    IndependentPhases (Measure.infinitePi fun _ : ι ↦ (volume : Measure (AddCircle (1 : ℝ))))
+      (fun i ω ↦ (ω i).toCircle) where
+  measurable i := by fun_prop
+  independent :=
+    iIndepFun_infinitePi (X := fun _ (z : AddCircle (1 : ℝ)) ↦ z.toCircle) fun _ ↦ by fun_prop
+  map_mul i a :=
+    (measurePreserving_eval_infinitePi
+      (fun _ : ι ↦ (volume : Measure (AddCircle (1 : ℝ)))) i).map_mul_toCircle a
+
 /-- The coordinate phases `ω ↦ (ω i).toCircle` on a finite torus `ι → AddCircle (1 : ℝ)` with
 product Haar measure are independent phases. -/
 theorem independentPhases_addCircle [Fintype ι] :
     IndependentPhases (volume : Measure (ι → AddCircle (1 : ℝ)))
-      (fun i ω => (ω i).toCircle) where
-  measurable i := by fun_prop
-  independent :=
-    iIndepFun_pi (X := fun _ (z : AddCircle (1 : ℝ)) => z.toCircle) fun _ =>
-      (by fun_prop : Measurable _).aemeasurable
-  map_mul i a :=
-    (measurePreserving_eval
-      (fun _ : ι ↦ (volume : Measure (AddCircle (1 : ℝ)))) i).map_mul_toCircle a
+      (fun i ω => (ω i).toCircle) := by
+  rw [volume_pi, ← Measure.infinitePi_eq_pi]
+  exact independentPhases_infinitePi_addCircle
 
 /-- Rotating independent phases coordinatewise by fixed points of the circle does not change
 their joint law. -/

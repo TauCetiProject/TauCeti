@@ -39,14 +39,14 @@ namespace ProjectionFamily
 /-- Adjoining a distinguished projection to a family with two-sided finite phase
 bounds costs at most its operator norm in each direction. This covers the central
 projection in an inhomogeneous frequency decomposition. -/
-theorem steinhausMoment_bounds_of_ne (D : ProjectionFamily ι ℂ E) {p : ℝ} (hp : 1 ≤ p)
-    (j : ι) {A : ℝ≥0} {C : ℝ} (hC : ‖D.component j‖ ≤ C)
+theorem steinhausMoment_bounds_of_forall_ne (D : ProjectionFamily ι ℂ E) {p : ℝ} (hp : 1 ≤ p)
+    (j : ι) {A B : ℝ≥0} {C : ℝ} (hC : ‖D.component j‖ ≤ C)
     (h : ∀ {m : ℕ} (b : Fin m → ι), Function.Injective b → (∀ i, b i ≠ j) → ∀ f,
       steinhausMoment p (fun i ↦ D.component (b i) f) ≤ A * ‖f‖ ∧
-      ‖∑ i, D.component (b i) f‖ ≤ A * steinhausMoment p (fun i ↦ D.component (b i) f))
+      ‖∑ i, D.component (b i) f‖ ≤ B * steinhausMoment p (fun i ↦ D.component (b i) f))
     {n : ℕ} (b : Fin n → ι) (hb : Function.Injective b) (f : E) :
     steinhausMoment p (fun i ↦ D.component (b i) f) ≤ (C + A) * ‖f‖ ∧
-      ‖∑ i, D.component (b i) f‖ ≤ (C + A) * steinhausMoment p (fun i ↦ D.component (b i) f) := by
+      ‖∑ i, D.component (b i) f‖ ≤ (C + B) * steinhausMoment p (fun i ↦ D.component (b i) f) := by
   classical
   have hc := (norm_nonneg _).trans hC
   by_cases hj : ∃ i, b i = j
@@ -75,7 +75,7 @@ theorem steinhausMoment_bounds_of_ne (D : ProjectionFamily ι ℂ E) {p : ℝ} (
     exact ⟨ht.trans (add_le_add (hle f) H.1), (norm_add_le _ _).trans (add_le_add
       (hlow.trans (mul_le_mul_of_nonneg_left (norm_le_steinhausMoment hp x i) hc))
       (H.2.trans (mul_le_mul_of_nonneg_left
-        (steinhausMoment_comp_embedding_le hp x e) A.coe_nonneg)))⟩
+        (steinhausMoment_comp_embedding_le hp x e) B.coe_nonneg)))⟩
 
 variable [Fact (1 ≤ ENNReal.ofReal p)]
 

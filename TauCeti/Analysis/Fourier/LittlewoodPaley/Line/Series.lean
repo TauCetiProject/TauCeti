@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Analysis.Fourier.LittlewoodPaley.Line
 public import TauCeti.Analysis.Normed.Module.ProjectionFamily.Steinhaus
-public import TauCeti.Probability.Distributions.Steinhaus.InfinitePi
 import TauCeti.Analysis.Fourier.Haar.UMDBound
 import TauCeti.Analysis.Fourier.Multiplier.OperatorNorm
 import TauCeti.Analysis.Fourier.RieszTransform.Hilbert.ProjectionFamily
@@ -122,7 +121,7 @@ theorem FourierMultiplierBound.steinhausMoment_bounds_inhomogeneousLineBand
     simpa only [toReal_eNorm, ENNReal.coe_toReal] using
       ENNReal.toReal_mono ENNReal.coe_ne_top (he.trans_le hI.norm_le)
   rw [show 19 * (C : ℝ) * B = C * B + ↑(18 * C * B : ℝ≥0) by push_cast; ring]
-  refine D.steinhausMoment_bounds_of_ne hp.le none hlow ?_ b hb f
+  refine D.steinhausMoment_bounds_of_forall_ne hp.le none hlow ?_ b hb f
   intro m c hc hne y
   choose t ht using fun i ↦ Option.ne_none_iff_exists'.mp (hne i)
   have ht' : Injective (fun i ↦ ((t i).1, ((t i).2 : ℤ))) := by
@@ -140,7 +139,7 @@ the inhomogeneous bands with a single low interval both give unconditional proje
 decompositions on the whole Bochner space. With one independent phase for each band,
 the randomized series converges over all finite subsets in the product Lᵖ norm and
 satisfies both estimates with constants `18 h β` and `19 h β`, respectively. -/
-theorem exists_unconditional_dyadicLineBand_and_inhomogeneousLineBand
+theorem exists_unconditional_and_hasPhaseSeriesBounds_lineBand
     (hp : 1 < p) (hX : UMD.beta ℝ X (.ofReal p) ≠ ∞) :
     let K := (fourierMultiplierNorm (.ofReal p)
       (fun ξ ↦ rieszSymbol (1 : ℝ) ξ • ContinuousLinearMap.id ℂ X)).toNNReal *

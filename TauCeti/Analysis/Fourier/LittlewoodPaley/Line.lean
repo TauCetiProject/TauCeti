@@ -28,6 +28,11 @@ Banach-valued functions with integrable frequency data. Randomizing the bands by
 uniform phases costs at most `18 h β` in either direction, where `h` is the line Hilbert
 transform norm and `β` is the complex UMD constant at the same exponent.
 
+The inhomogeneous family `inhomogeneousLineBand` consists of the central interval `(-1, 1)`
+and the signed bands at nonnegative scales. Finitely many bands cover almost all of any
+compact set in the inhomogeneous case, and of any compact set avoiding zero in the
+homogeneous case. These covers yield density of finite sums of projection ranges.
+
 Each half-line uses distinct dilates of the even Haar correlation. The deterministic
 generation multiplier estimate controls their sum for every choice of phases. Removing
 the Haar factors by
@@ -154,7 +159,7 @@ theorem inhomogeneousLineBand_none : inhomogeneousLineBand none = Ioo (-1) 1 := 
 theorem inhomogeneousLineBand_some (b : Bool × ℕ) :
     inhomogeneousLineBand (some b) = dyadicLineBand (b.1, b.2) := by cases b; rfl
 
-/-- The central interval is disjoint from all retained signed bands. -/
+/-- The central interval and the signed bands at nonnegative scales are pairwise disjoint. -/
 theorem pairwise_disjoint_inhomogeneousLineBand :
     Pairwise (Disjoint on inhomogeneousLineBand) := by
   have h (b : Bool × ℕ) : Disjoint (Ioo (-1 : ℝ) 1) (dyadicLineBand (b.1, b.2)) := by
