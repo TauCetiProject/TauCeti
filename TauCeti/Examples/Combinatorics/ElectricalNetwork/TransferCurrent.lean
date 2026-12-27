@@ -218,6 +218,11 @@ theorem graph_weightedTriangle : weightedTriangle.graph = ⊤ := by
 theorem weightedTriangle_preconnected : weightedTriangle.graph.Preconnected :=
   graph_preconnected_of_adj (by simp [weightedTriangle_cond]) (by simp [weightedTriangle_cond])
 
+/-- The weights of the vertices of the weighted triangle are `4`, `3` and `5`. -/
+theorem weight_weightedTriangle (r : Fin 3) : weightedTriangle.weight r = ![4, 3, 5] r := by
+  rw [weight_eq_sum, Fin.sum_univ_three]
+  fin_cases r <;> norm_num [weightedTriangle_cond]
+
 /-- On the weighted triangle, the voltage of the unit current from `0` to `1` is
 `(5/11, 0, 3/11)`. -/
 theorem voltage_weightedTriangle_zero_one :
