@@ -329,8 +329,9 @@ private theorem eq_listQuot {f₀ g : (ι → ℂ) → E} (hf₀ : Differentiabl
       ext z
       simp [h z, hGdef, mul_smul]
     have hdiv : partialDslope i f ζ = fun z ↦ partialDslope i f₀ ζ z + G z := by
-      refine (eq_partialDslope
-        ((differentiable_partialDslope hf₀ i ζ).continuous.add hG.continuous) fun z ↦ ?_).symm
+      refine (eq_partialDslope (fun z _ ↦
+        (((differentiable_partialDslope hf₀ i ζ).continuous.add hG.continuous).comp
+          (continuous_const.update i continuous_id)).continuousAt) fun z ↦ ?_).symm
       rw [hf]
       simp only [update_self, sub_self, zero_smul, add_zero, Pi.add_apply, smul_add]
       rw [← add_assoc, add_sub_smul_partialDslope]

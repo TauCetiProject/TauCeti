@@ -226,7 +226,7 @@ theorem hasFDerivAt_spectralFunction (hM : ∀ x, (M x).IsHermitian)
   set y : Fin (Fintype.card n) → ℝ := fun j ↦ fderiv ℝ f μ₀ (Pi.single j 1)
   -- The linear part: the partial derivatives of the symmetric `f` agree on eigenvalue clusters.
   have hg := hasFDerivAt_sum_mul_eigenvalues₀ hM hMd (y := y)
-    (fun i j hij ↦ fderiv_apply_single_eq_of_comp_swap (fun μ ↦ hf _ μ) hij 1) u hu
+    (fun i j hij ↦ fderiv_apply_single_eq_of_comp_swap (.of_forall fun μ ↦ hf _ μ) hij 1) u hu
   -- The remainder `f(λ(M x)) - ∑ⱼ yⱼ λⱼ(M x)` has vanishing derivative, since `λ ∘ M` is
   -- `O(‖x - x₀‖)` and `f` is differentiable at `λ(M x₀)`.
   have hR : HasFDerivAt (fun x ↦ f (hM x).eigenvalues₀ - ∑ j, y j * (hM x).eigenvalues₀ j)

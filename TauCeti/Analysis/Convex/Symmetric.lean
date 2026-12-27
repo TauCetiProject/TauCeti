@@ -75,4 +75,4 @@ theorem ConcaveOn.monotone_fderiv_apply_single [Preorder ι] (hf : ConcaveOn ℝ
   intro i j hij
   rcases (hanti hij).lt_or_eq with hlt | heq
   · exact hf.fderiv_apply_single_le_of_lt hΓσ (fun σ ν _ ↦ hfσ σ ν) hμ hlt
-  · exact (fderiv_apply_single_eq_of_comp_swap (fun ν ↦ hfσ _ ν) heq.symm 1).le
+  · exact (fderiv_apply_single_eq_of_comp_swap (.of_forall fun ν ↦ hfσ _ ν) heq.symm 1).le

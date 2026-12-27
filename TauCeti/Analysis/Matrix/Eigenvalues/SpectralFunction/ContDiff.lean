@@ -129,7 +129,7 @@ private theorem continuousAt_fderiv_spectralFunction
   -- The weights are constant on the eigenvalue clusters of `A`, so they jump only at its gaps.
   have hgap {k : Fin (Fintype.card ι)} (hc : Y k - Y (k + 1) ≠ 0) :=
     A.property.isHermitian.eigenvalues₀_lt_of_extend_sub_ne_zero
-      (fun i j hij ↦ fderiv_apply_single_eq_of_comp_swap (fun μ ↦ hf _ μ) hij 1) hc
+      (fun i j hij ↦ fderiv_apply_single_eq_of_comp_swap (.of_forall fun μ ↦ hf _ μ) hij 1) hc
   have heig : ContinuousAt (fun B : selfAdjoint.submodule ℝ (Matrix ι ι 𝕜) ↦
       B.property.isHermitian.eigenvalues₀) A := continuous_eigenvalues₀_selfAdjoint.continuousAt
   -- Near `A`, `f` is differentiable at `λ(B)` and the spectral gaps of `A` persist.

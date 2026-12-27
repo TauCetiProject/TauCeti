@@ -46,7 +46,7 @@ the `i`-th variable the separated product with the `i`-th factor replaced by its
   of a separated product `z ↦ ∏ i, φ i (z i)`, whose partial derivative in the `i`-th variable
   replaces the `i`-th factor by its derivative.
 * `TauCeti.fderiv_prod_apply_single`: the partial derivatives of the coordinate product.
-* `TauCeti.fderiv_apply_single_eq_of_comp_swap`: a function invariant under swapping two
+* `TauCeti.fderiv_apply_single_eq_of_comp_swap`: a function locally invariant under swapping two
   coordinates has equal partial derivatives in them at points where these coordinates agree.
 * `TauCeti.fderiv_comp_perm_apply_single`, `TauCeti.prod_fderiv_comp_perm_apply_single`: the
   partial derivatives of a function locally invariant under a permutation of coordinates permute
@@ -69,9 +69,8 @@ section Update
 
 variable {𝕜 ι : Type*} [NontriviallyNormedField 𝕜] [DecidableEq ι] {E : ι → Type*}
   [∀ i, AddCommGroup (E i)] [∀ i, Module 𝕜 (E i)] [∀ i, TopologicalSpace (E i)]
-  [∀ i, ContinuousAdd (E i)] [∀ i, ContinuousSMul 𝕜 (E i)]
-  {F : Type*} [AddCommGroup F] [Module 𝕜 F] [TopologicalSpace F] [ContinuousAdd F]
-  [ContinuousSMul 𝕜 F] {f : (∀ i, E i) → F} {y : ∀ i, E i}
+  {F : Type*} [AddCommGroup F] [Module 𝕜 F] [TopologicalSpace F]
+  {f : (∀ i, E i) → F} {y : ∀ i, E i}
 
 /-- A function differentiable within `s` at `y` is differentiable in its `i`-th variable: the slice
 `x ↦ f (update y i x)` is differentiable at `y i` within any set `t` that `update y i` maps into
@@ -80,14 +79,20 @@ theorem _root_.DifferentiableWithinAt.comp_update {s : Set (∀ i, E i)}
     (h : DifferentiableWithinAt 𝕜 f s y) (i : ι) {t : Set (E i)}
     (hst : Set.MapsTo (update y i) t s) :
     DifferentiableWithinAt 𝕜 (fun x => f (update y i x)) t (y i) := by
-  have hu : update y i = fun x ↦ y - Pi.single i (y i) + ContinuousLinearMap.single 𝕜 E i x :=
-    funext fun x ↦ by
-      rw [ContinuousLinearMap.single_apply]
-      exact Pi.update_eq_sub_add_single i y x
-  refine DifferentiableWithinAt.comp (y i) (by rwa [update_eq_self]) ?_ hst
-  rw [hu]
-  exact ((ContinuousLinearMap.single 𝕜 E i).hasFDerivAt.const_add _).differentiableAt
-    |>.differentiableWithinAt
+  obtain ⟨f', hf'⟩ := h
+  have hsub (x : E i) : update y i x - y = ContinuousLinearMap.single 𝕜 E i (x - y i) := by
+    rw [ContinuousLinearMap.single_apply, Pi.update_eq_sub_add_single i y x, Pi.single_sub]
+    abel
+  have hlim : Tendsto (update y i) (𝓝[t] (y i)) (𝓝[s] y) := by
+    refine tendsto_nhdsWithin_iff.2 ⟨?_, eventually_mem_nhdsWithin.mono fun _ hx ↦ hst hx⟩
+    have hc : Continuous (update y i) := continuous_const.update i continuous_id
+    simpa using (hc.tendsto (y i)).mono_left nhdsWithin_le_nhds
+  refine (?_ : HasFDerivWithinAt (fun x => f (update y i x))
+    (f'.comp (ContinuousLinearMap.single 𝕜 E i)) t (y i)).differentiableWithinAt
+  rw [hasFDerivWithinAt_iff_isLittleOTVS]
+  refine (((hf'.isLittleOTVS.comp_tendsto hlim).congr_left fun x ↦ ?_).congr_right hsub)
+    |>.trans_isBigOTVS (ContinuousLinearMap.single 𝕜 E i).isBigOTVS_comp
+  rw [Function.comp_apply, hsub, update_eq_self, ContinuousLinearMap.comp_apply]
 
 /-- A function differentiable at `y` is differentiable in its `i`-th variable: the slice
 `x ↦ f (update y i x)` is differentiable at `y i`. -/
@@ -226,24 +231,22 @@ theorem fderiv_comp_perm_apply_single {f : (ι → E) → F} {σ : Equiv.Perm ι
   simp [Pi.single_apply, σ.injective.eq_iff]
 
 /-- **Partial derivatives of a function invariant under a transposition of coordinates.** If `f`
-is invariant under swapping the `i`-th and `j`-th coordinates and `μ i = μ j`, then the partial
-derivatives of `f` at `μ` in the `i`-th and `j`-th coordinates agree. Where `f` is not
+is invariant near `μ` under swapping the `i`-th and `j`-th coordinates and `μ i = μ j`, then the
+partial derivatives of `f` at `μ` in the `i`-th and `j`-th coordinates agree. Where `f` is not
 differentiable both sides vanish, so no differentiability is assumed. -/
-theorem fderiv_apply_single_eq_of_comp_swap {f : (ι → E) → F} {i j : ι}
-    (hf : ∀ μ, f (μ ∘ Equiv.swap i j) = f μ) {μ : ι → E} (hμ : μ i = μ j) (c : E) :
+theorem fderiv_apply_single_eq_of_comp_swap {f : (ι → E) → F} {i j : ι} {μ : ι → E}
+    (hf : (fun ν ↦ f (ν ∘ Equiv.swap i j)) =ᶠ[𝓝 μ] f) (hμ : μ i = μ j) (c : E) :
     fderiv 𝕜 f μ (Pi.single i c) = fderiv 𝕜 f μ (Pi.single j c) := by
   have hμσ : μ ∘ Equiv.swap i j = μ := by
     funext k
     rw [Function.comp_apply, Equiv.swap_apply_def]
     split_ifs <;> simp_all
-  have h := fderiv_comp_perm_apply_single (𝕜 := 𝕜) (σ := Equiv.swap i j) (μ := μ)
-    (.of_forall hf) i c
+  have h := fderiv_comp_perm_apply_single (𝕜 := 𝕜) (σ := Equiv.swap i j) hf i c
   rwa [hμσ, Equiv.swap_apply_left] at h
 
 /-- The product of the partial derivatives of a function locally invariant under a permutation `σ`
 of coordinates near `μ` is the same at `μ ∘ σ` as at `μ`. -/
-theorem prod_fderiv_comp_perm_apply_single [Fintype ι] {R : Type*} [CommRing R] [Algebra 𝕜 R]
-    [TopologicalSpace R] [ContinuousAdd R] [ContinuousSMul 𝕜 R] [T2Space R] {f : (ι → E) → R}
+theorem prod_fderiv_comp_perm_apply_single [Fintype ι] [CommMonoid F] {f : (ι → E) → F}
     {σ : Equiv.Perm ι} {μ : ι → E} (hf : (fun ν ↦ f (ν ∘ σ)) =ᶠ[𝓝 μ] f) (c : E) :
     ∏ j, fderiv 𝕜 f (μ ∘ σ) (Pi.single j c) = ∏ j, fderiv 𝕜 f μ (Pi.single j c) := by
   simp_rw [fderiv_comp_perm_apply_single hf]
@@ -257,15 +260,16 @@ end TauCeti
 coordinate-valued function is obtained by replacing that row of the identity derivative. -/
 theorem HasFDerivAt.update_self {𝕜 : Type*} [NontriviallyNormedField 𝕜]
     {ι : Type*} [DecidableEq ι] {E : ι → Type*} [∀ j, AddCommGroup (E j)] [∀ j, Module 𝕜 (E j)]
-    [∀ j, TopologicalSpace (E j)] [∀ j, ContinuousSMul 𝕜 (E j)]
+    [∀ j, TopologicalSpace (E j)]
     (i : ι) {w : (∀ j, E j) → E i} {w' : (∀ j, E j) →L[𝕜] E i} {x : ∀ j, E j}
     (hw : HasFDerivAt w w' x) :
     HasFDerivAt (fun x ↦ Function.update x i (w x))
       (ContinuousLinearMap.pi (Function.update (fun j ↦
         (ContinuousLinearMap.proj j : (∀ k, E k) →L[𝕜] E j)) i w')) x := by
-  rw [hasFDerivAt_iff_isLittleOTVS, Asymptotics.isLittleOTVS_pi]
-  intro j
+  rw [hasFDerivAt_iff_isLittleOTVS]
+  refine ((ContinuousLinearMap.single 𝕜 E i).isBigOTVS_comp.trans_isLittleOTVS
+    hw.isLittleOTVS).congr_left fun x' ↦ ?_
+  funext j
   rcases eq_or_ne j i with rfl | hj
-  · simpa using hw.isLittleOTVS
-  · simpa [hj] using
-      ((ContinuousLinearMap.proj j : (∀ k, E k) →L[𝕜] E j).hasFDerivAt (x := x)).isLittleOTVS
+  · simp
+  · simp [hj]

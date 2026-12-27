@@ -214,7 +214,7 @@ theorem spectralGradientWeights_eq_of_eigenvalues_eq (hA : A.IsHermitian)
     (hf : ∀ σ : Equiv.Perm (Fin (Fintype.card ι)), ∀ μ, f (μ ∘ σ) = f μ) {i j : ι}
     (h : hA.eigenvalues i = hA.eigenvalues j) :
     hA.spectralGradientWeights f i = hA.spectralGradientWeights f j :=
-  TauCeti.fderiv_apply_single_eq_of_comp_swap (hf _) h 1
+  TauCeti.fderiv_apply_single_eq_of_comp_swap (.of_forall (hf _)) h 1
 
 /-- **The gradient acts on every eigenvector by its weight.** For a symmetric `f`, if `u` is an
 eigenvector of `A` for the sorted eigenvalue `λₖ(A)`, then `∇F_f(A) u = ∂ₖ f(λ(A)) u`. The vector

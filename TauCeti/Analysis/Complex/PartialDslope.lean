@@ -53,8 +53,9 @@ degree:
 * `TauCeti.partialDslope_comp_update`: `g` only sees `f` on lines parallel to the `i`-th axis.
 * `TauCeti.partialDslope_of_ne`, `TauCeti.partialDslope_of_eq`: the values of `g` off and on the
   hyperplane `zᵢ = ζ`.
-* `TauCeti.eq_partialDslope`: a continuous function with the property of `g` in
-  `TauCeti.add_sub_smul_partialDslope` is `g`.
+* `TauCeti.eq_partialDslope`: a function with the property of `g` in
+  `TauCeti.add_sub_smul_partialDslope`, continuous along the `i`-th coordinate on the hyperplane
+  `zᵢ = ζ`, is `g`.
 * `TauCeti.partialDslope_eq_integral`: the integral representation of `g`.
 * `TauCeti.differentiable_partialDslope`: `g` is entire when `f` is.
 * `TauCeti.norm_apply_update_le`, `TauCeti.norm_partialDslope_le`: the bounds `‖f₀‖ ≤ M` and
@@ -135,15 +136,17 @@ theorem partialDslope_zero_fun (i : ι) (ζ : ℂ) : partialDslope i (0 : (ι �
     simp
   · simp [partialDslope_of_ne h]
 
-/-- **Uniqueness of the divided difference.** A continuous function `g` with
-`f z = f (update z i ζ) + (z i - ζ) • g z` for every `z` is the divided difference of `f`. -/
-theorem eq_partialDslope {g : (ι → ℂ) → E} (hg : Continuous g)
+/-- **Uniqueness of the divided difference.** A function `g` with
+`f z = f (update z i ζ) + (z i - ζ) • g z` for every `z`, which is continuous along the `i`-th
+coordinate at the points of the hyperplane `z i = ζ`, is the divided difference of `f`. -/
+theorem eq_partialDslope {g : (ι → ℂ) → E}
+    (hg : ∀ z, z i = ζ → ContinuousAt (fun w ↦ g (update z i w)) ζ)
     (hfg : ∀ z, f (update z i ζ) + (z i - ζ) • g z = f z) :
     g = partialDslope i f ζ := by
   ext z
   rw [partialDslope_apply]
   exact (eventuallyEq_dslope_update_of_factorization (x := z)
-    (.of_forall fun w _ ↦ (hg.comp (continuous_const.update i continuous_id)).continuousAt)
+    (.of_forall hg)
     (.of_forall fun w ↦ sub_eq_of_eq_add' (hfg w).symm)).eq_of_nhds.symm
 
 /-- **Integral representation of the divided difference.** For an entire `f`,

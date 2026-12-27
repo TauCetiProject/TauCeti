@@ -127,9 +127,7 @@ theorem iterate_partialDeriv_const_smul (c : ℂ) (i : ι) (k : ℕ) :
 @[simp]
 theorem iterate_partialDeriv_const_mul {f : (ι → ℂ) → ℂ} (c : ℂ) (i : ι) (k : ℕ) :
     (partialDeriv i)^[k] (fun z ↦ c * f z) = fun z ↦ c * (partialDeriv i)^[k] f z := by
-  have h : Function.Commute (partialDeriv i) (fun (g : (ι → ℂ) → ℂ) z ↦ c * g z) :=
-    fun _ ↦ partialDeriv_const_mul c i
-  exact h.iterate_left k f
+  simpa only [Pi.smul_def, smul_eq_mul] using iterate_partialDeriv_const_smul (f := f) c i k
 
 /-- Replacing the `i`-th variable by a constant kills the partial derivative `∂ᵢ`. This needs no
 differentiability of `f`, as `∂ᵢ` vanishes by convention where a function is not differentiable. -/
