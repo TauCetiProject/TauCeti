@@ -11,6 +11,7 @@ public import TauCeti.NumberTheory.SatoTate.Rationality
 import Mathlib.Algebra.Star.UnitaryStarAlgAut
 import TauCeti.Algebra.Group.Center
 import TauCeti.NumberTheory.SatoTate.Hodge.WeightOne
+import TauCeti.NumberTheory.SatoTate.Torus
 
 /-!
 # The Sato–Tate axioms and the Lefschetz condition
@@ -46,8 +47,8 @@ that commutes with `G⁰` form the *Lefschetz group* `lefschetzGroup G`, the ele
 fixing `End(ℂ^d)^{G⁰}` under conjugation; it always contains `-1`
 (`neg_one_mem_lefschetzGroup`) and it contains `G⁰` as soon as `G⁰ ≤ USp(d)`. The condition
 `IsLefschetz G` asks that it be exactly `G⁰`. It is invariant under conjugation by `USp(d)`
-(`isLefschetz_conj_iff`), forces `-1 ∈ G⁰` (`IsLefschetz.neg_one_mem`), and holds for
-`USp(2)` (`isLefschetz_uSpClosed_two`).
+(`isLefschetz_conj_iff`), forces `-1 ∈ G⁰` (`IsLefschetz.neg_one_mem`), and holds for the
+connected groups `USp(g + g)` (`isLefschetz_uSpClosed`).
 
 ## Main definitions
 
@@ -200,23 +201,18 @@ variable (G) in
 commute with every matrix commuting with the identity component `G⁰`, that is, the elements of
 `USp(d)` lying in the double commutant of `G⁰`. They are the elements of `USp(d)` fixing the
 algebra `End(ℂ^d)^{G⁰}` of `G⁰`-equivariant endomorphisms under conjugation. -/
-def lefschetzGroup : Subgroup (U d) where
-  carrier := {x | x ∈ USp d ∧ (x : Matrix (Fin d) (Fin d) ℂ) ∈
-    (((↑) : U d → Matrix (Fin d) (Fin d) ℂ) ''
-      G.toSubgroup.ambientConnectedComponentOfOne).centralizer.centralizer}
-  mul_mem' hx hy := ⟨mul_mem hx.1 hy.1, Set.mul_mem_centralizer hx.2 hy.2⟩
-  one_mem' := ⟨one_mem _, Set.one_mem_centralizer⟩
-  -- Centralizing `x` is `Commute m x`, and `x` is the unit `Unitary.toUnits x`, with inverse `x⁻¹`.
-  inv_mem' {x} hx :=
-    ⟨inv_mem hx.1, fun m hm ↦ Commute.units_inv_right (u := Unitary.toUnits x) (hx.2 m hm)⟩
+noncomputable def lefschetzGroup : Subgroup (U d) :=
+  USp d ⊓ (Submonoid.centralizer (((↑) : U d → Matrix (Fin d) (Fin d) ℂ) ''
+    G.toSubgroup.ambientConnectedComponentOfOne).centralizer).units.comap Unitary.toUnits
 
 /-- An element of `U(d)` lies in the Lefschetz group of `G` exactly when it lies in `USp(d)` and in
 the double centralizer of `G⁰` in the matrix algebra. -/
 theorem mem_lefschetzGroup_iff_mem_centralizer {x : U d} :
     x ∈ lefschetzGroup G ↔ x ∈ USp d ∧ (x : Matrix (Fin d) (Fin d) ℂ) ∈
       (((↑) : U d → Matrix (Fin d) (Fin d) ℂ) ''
-        G.toSubgroup.ambientConnectedComponentOfOne).centralizer.centralizer :=
-  Iff.rfl
+        G.toSubgroup.ambientConnectedComponentOfOne).centralizer.centralizer := by
+  rw [lefschetzGroup, Subgroup.mem_inf, Subgroup.mem_comap, Submonoid.mem_units_centralizer_iff]
+  rfl
 
 /-- An element of `U(d)` lies in the Lefschetz group of `G` exactly when it lies in `USp(d)` and
 commutes with every matrix commuting with all of `G⁰`. -/
@@ -274,12 +270,15 @@ theorem isLefschetz_of_ambientConnectedComponentOfOne_eq_USp
     (h : G.toSubgroup.ambientConnectedComponentOfOne = USp d) : IsLefschetz G :=
   isLefschetz_iff.2 ⟨h.le, h ▸ lefschetzGroup_le_USp G⟩
 
-/-- `USp(2) = SU(2)` satisfies the Lefschetz condition: it is connected. -/
-theorem isLefschetz_uSpClosed_two : IsLefschetz (uSpClosed 2) := by
-  have := (numComponents_eq_one_iff (uSpClosed 2)).mp numComponents_uSpClosed_two
+variable (g : ℕ) in
+/-- `USp(g + g)` satisfies the Lefschetz condition: it is connected, so it is its own identity
+component. -/
+theorem isLefschetz_uSpClosed : IsLefschetz (uSpClosed (g + g)) := by
   refine isLefschetz_of_ambientConnectedComponentOfOne_eq_USp ?_
-  rw [Subgroup.ambientConnectedComponentOfOne_eq_map, Subgroup.connectedComponentOfOne_eq_top,
-    ← MonoidHom.range_eq_map, Subgroup.range_subtype, toSubgroup_uSpClosed]
+  rw [toSubgroup_uSpClosed]
+  refine le_antisymm (Subgroup.ambientConnectedComponentOfOne_le _) fun x hx ↦ ?_
+  rw [← SetLike.mem_coe, Subgroup.coe_ambientConnectedComponentOfOne]
+  exact (isConnected_USp g).isPreconnected.subset_connectedComponentIn (one_mem _) subset_rfl hx
 
 /-- Conjugation by `g ∈ USp(d)` carries the Lefschetz group of `G` onto that of its conjugate
 `K`. -/
