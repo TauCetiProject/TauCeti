@@ -40,8 +40,8 @@ theorem cycleType_swap_mul_swap_mul_swap_of_nodup [DecidableEq α] [Fintype α]
     (disjoint_swap_swap (by simp [*, Ne.symm])).mul_left
       (disjoint_swap_swap (by simp [*, Ne.symm]))
   rw [hd.cycleType_mul, cycleType_swap_mul_swap_of_nodup (by simp [*, Ne.symm]),
-    isSwap_iff_cycleType.mp ⟨u, v, h.2.2.2.2.1, rfl⟩]
-  rfl
+    isSwap_iff_cycleType.mp ⟨u, v, by simp [*], rfl⟩]
+  simp
 
 /-- An involution of at most six letters is the identity, a transposition, a double transposition
 or a triple transposition. -/
