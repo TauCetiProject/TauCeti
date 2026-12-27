@@ -232,6 +232,8 @@ theorem Base.exists_sub_mem_span_coroot_of_hodgeSharp_eq [Finite ι] {b : P.Base
   have hsum : ∑ i ∈ Finset.range (n * m), (T ^ i) (T z - z) = (T ^ (n * m)) z - z := by
     simpa [LinearMap.sum_apply] using congr($(geom_sum_mul T (n * m)) z)
   simp_rw [map_sub _ (x - y), Finset.sum_sub_distrib, hsum] at hQ
+  have : Module.IsReflexive ℤ N := .of_isPerfPair P.flip.toLinearMap
+  have : HasUniqueDiv N := .of_isTorsionFree ℤ N
   have hfix : (T ^ (n * m)) z = z := Equiv.pow_coweightEquiv_symm_apply_eq_self
     (by rw [mul_comm, pow_mul, hφm, one_pow]) <| by
       have hle : QJ ≤ P.corootSpan ℤ := Submodule.span_mono <| by

@@ -10,7 +10,6 @@ public import TauCeti.LinearAlgebra.AffineSpace.NewtonPoint
 public import TauCeti.LinearAlgebra.RootSystem.BaseChange.Hom
 public import TauCeti.LinearAlgebra.RootSystem.HodgeInvariants
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.ExtendedAffine.FiniteWeyl
-import TauCeti.Algebra.Module.Torsion.Localization
 import TauCeti.LinearAlgebra.RootSystem.Indivisible
 import TauCeti.LinearAlgebra.RootSystem.Reduced
 import TauCeti.LinearAlgebra.TensorProduct.Torsion
@@ -62,7 +61,8 @@ fixed by that element.
   the finite part of `w`, if `σ` is conjugation by `δ`.
 * `RootPairing.twistedNorm_apply_zero_sub_sum_mem_corootSpan`: if `σ` acts on the translation parts
   modulo `ℤΦ^∨` as an automorphism `δ` of `P`, the translation part of the `n`-th twisted norm of
-  `w` is, modulo `ℤΦ^∨`, the sum of the translates `δⁱ (w 0)` for `i < n`.
+  `w` is, modulo `ℤΦ^∨`, the sum of the translates `δⁱ (w 0)` for `i < n`. This holds in the
+  extended affine Weyl group of a root pairing over any commutative ring.
 * `MonoidHom.IsNormTranslation.coweightEquiv_symm_eq_and_linear_eq`: let `σ` be conjugation by an
   automorphism `δ` of `P` which preserves the base. If the twisted norm of `w` for an admissible
   exponent is the translation by a dominant `y`, then `y` is fixed by `δ` and by the linear part
@@ -94,6 +94,47 @@ public section
 open Function Representation Set TensorProduct
 
 namespace RootPairing
+
+/-! ### The translation part of a twisted norm -/
+
+section TwistedNorm
+
+variable {ι R M N : Type*} [CommRing R] [AddCommGroup M] [Module R M] [AddCommGroup N] [Module R N]
+  {P : RootPairing ι R M N}
+
+/-- **The translation part of a twisted norm.** If `σ` acts on the translation parts modulo the
+coroot lattice as `δ`, the translation part of `w · σ w ⋯ σ^(n-1) w` is, modulo the coroot lattice,
+the sum of the translates `δⁱ (w 0)` for `i < n`. The assumption holds for conjugation by `δ`, and
+for the action of Frobenius for an inner form
+(`RootPairing.IsInnerFrobenius.map_apply_zero_sub_mem_corootSpan`). -/
+theorem twistedNorm_apply_zero_sub_sum_mem_corootSpan
+    {σ : P.extendedAffineWeylGroup →* P.extendedAffineWeylGroup} {δ : P.Aut}
+    (hσ : ∀ f, (σ f).val 0 - δ.coweightEquiv.symm (f.val 0) ∈ P.corootSpan ℤ)
+    (w : P.extendedAffineWeylGroup) (n : ℕ) :
+    (σ.twistedNorm n w).val 0 -
+      ∑ i ∈ Finset.range n, ((δ.coweightEquiv.symm : N →ₗ[R] N) ^ i) (w.val 0) ∈
+        P.corootSpan ℤ := by
+  induction n with
+  | zero => simp
+  | succ n ih =>
+    set S := ∑ i ∈ Finset.range n, ((δ.coweightEquiv.symm : N →ₗ[R] N) ^ i) (w.val 0)
+    set u := (σ (σ.twistedNorm n w)).val 0
+    have hu : (σ.twistedNorm (n + 1) w).val 0 = w.val.linear u + w.val 0 := by
+      rw [MonoidHom.twistedNorm_succ, Subgroup.coe_mul, AffineEquiv.coe_mul, comp_apply,
+        AffineEquiv.apply_eq_linear_add]
+    have hS : ∑ i ∈ Finset.range (n + 1), ((δ.coweightEquiv.symm : N →ₗ[R] N) ^ i) (w.val 0) =
+        δ.coweightEquiv.symm S + w.val 0 := by
+      simp [Finset.sum_range_succ', S, pow_succ']
+    have h1 := P.sub_mem_corootSpan_of_mem_closure_range_coreflection
+      (P.mem_extendedAffineWeylGroup_iff.mp w.property).1 (x := u)
+      (P.mem_extendedAffineWeylGroup_iff.mp (σ (σ.twistedNorm n w)).property).2
+    have h2 := δ.coweightEquiv_symm_apply_mem_corootSpan ih
+    rw [hu, hS]
+    convert add_mem (add_mem h1 (hσ (σ.twistedNorm n w))) h2 using 1
+    rw [map_sub]
+    abel
+
+end TwistedNorm
 
 variable {ι M N : Type*} [AddCommGroup M] [AddCommGroup N] {P : RootPairing ι ℤ M N}
 
@@ -128,37 +169,6 @@ theorem twistedNorm_eq_cocharacterTranslation
     (h : P.extendedAffineWeylGroup.subtype.IsNormTranslation σ w n x) :
     σ.twistedNorm n w = P.cocharacterTranslation (.ofAdd x) :=
   Subtype.ext (by simpa using h.map_twistedNorm_eq)
-
-/-- **The translation part of a twisted norm.** If `σ` acts on the translation parts modulo the
-coroot lattice as `δ`, the translation part of `w · σ w ⋯ σ^(n-1) w` is, modulo the coroot lattice,
-the sum of the translates `δⁱ (w 0)` for `i < n`. The assumption holds for conjugation by `δ`, and
-for the action of Frobenius for an inner form
-(`RootPairing.IsInnerFrobenius.map_apply_zero_sub_mem_corootSpan`). -/
-theorem twistedNorm_apply_zero_sub_sum_mem_corootSpan
-    {δ : P.Aut} (hσ : ∀ f, (σ f).val 0 - δ.coweightEquiv.symm (f.val 0) ∈ P.corootSpan ℤ)
-    (w : P.extendedAffineWeylGroup) (n : ℕ) :
-    (σ.twistedNorm n w).val 0 -
-      ∑ i ∈ Finset.range n, ((δ.coweightEquiv.symm : N →ₗ[ℤ] N) ^ i) (w.val 0) ∈
-        P.corootSpan ℤ := by
-  induction n with
-  | zero => simp
-  | succ n ih =>
-    set S := ∑ i ∈ Finset.range n, ((δ.coweightEquiv.symm : N →ₗ[ℤ] N) ^ i) (w.val 0)
-    set u := (σ (σ.twistedNorm n w)).val 0
-    have hu : (σ.twistedNorm (n + 1) w).val 0 = w.val.linear u + w.val 0 := by
-      rw [MonoidHom.twistedNorm_succ, Subgroup.coe_mul, AffineEquiv.coe_mul, comp_apply,
-        AffineEquiv.apply_eq_linear_add]
-    have hS : ∑ i ∈ Finset.range (n + 1), ((δ.coweightEquiv.symm : N →ₗ[ℤ] N) ^ i) (w.val 0) =
-        δ.coweightEquiv.symm S + w.val 0 := by
-      simp [Finset.sum_range_succ', S, pow_succ']
-    have h1 := P.sub_mem_corootSpan_of_mem_closure_range_coreflection
-      (P.mem_extendedAffineWeylGroup_iff.mp w.property).1 (x := u)
-      (P.coweightLattice_eq_top ▸ Submodule.mem_top)
-    have h2 := δ.coweightEquiv_symm_apply_mem_corootSpan ih
-    rw [hu, hS]
-    convert add_mem (add_mem h1 (hσ (σ.twistedNorm n w))) h2 using 1
-    rw [map_sub]
-    abel
 
 /-- **The linear part of an element with dominant norm.** Let `σ` be conjugation by the based
 automorphism `δ`. Let `n` be an admissible exponent for `w`, that is, `n ≠ 0` and `σⁿ w = w`, and
@@ -288,11 +298,10 @@ theorem dominantNewtonPoint_eq_dominantNewtonPoint_iff {v : P.extendedAffineWeyl
       P.flip.dominantRepresentative b.flip x = P.flip.dominantRepresentative b.flip y := by
   rw [b.dominantNewtonPoint_eq_tmul hv, b.dominantNewtonPoint_eq_tmul hw]
   refine ⟨fun h ↦ ?_, fun h ↦ by rw [h]⟩
-  have : Module.IsReflexive ℤ N := .of_isPerfPair P.flip.toLinearMap
   have hn : (n : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr hv.ne_zero
   have h1 (z : N) : (1 : ℚ) ⊗ₜ[ℤ] z = (n : ℚ) • (n : ℚ)⁻¹ ⊗ₜ z := by
     rw [smul_tmul', smul_eq_mul, mul_inv_cancel₀ hn]
-  refine Module.IsTorsionFree.mk_one_injective_of_isFractionRing (R := ℤ) ℚ ?_
+  refine P.flip.tensorProduct_mk_injective ℚ ?_
   rw [TensorProduct.mk_apply, TensorProduct.mk_apply, h1, h, ← h1]
 
 /-- An element without admissible exponent has dominant Newton point `0`. -/

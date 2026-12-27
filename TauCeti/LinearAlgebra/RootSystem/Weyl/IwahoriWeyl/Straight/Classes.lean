@@ -29,16 +29,19 @@ length-zero elements, which the Kottwitz class classifies. The general case is r
 for the centralizer of the Newton point.
 
 An exponent `n ≠ 0` is *admissible* for an element `w` of `N ⋊ W` if `σⁿ w = w` and the `n`-th
-twisted norm `w · σ w ⋯ σ^(n-1) w` is a translation (`MonoidHom.IsNormTranslation`). All the twisted
-norms below are for admissible exponents, and two elements are compared at a common admissible
-exponent.
+twisted norm `w · σ w ⋯ σ^(n-1) w` is a translation (`MonoidHom.IsNormTranslation`). The argument
+below uses twisted norms for admissible exponents, and it compares two elements at a common
+admissible exponent. Only its conjugacy step in a Levi subgroup,
+`RootPairing.Base.mk_leviInclusion_eq_mk_leviInclusion`, is stated for an arbitrary exponent
+`n ≠ 0`.
 
 * A straight element `w` has an admissible exponent. Let its norm be the translation by `x`. Let `y`
   be the dominant element of the Weyl orbit of `x`, and let `J` be the set of simple roots vanishing
-  on `y`. Then `w` is `σ`-conjugate to an element of the Iwahori–Weyl group `N ⋊ W_J` of the Levi
-  subgroup `M_J`, of length zero for `M_J`. Here the conjugating element is the element `v` of `W`
-  with `v x = y` which inverts no root vanishing on `x`, and the length is zero because a straight
-  element does not shift the fundamental alcove along the roots vanishing on `x`.
+  on `y`. The automorphism `δ` fixes `y`, so it preserves `J`. Then `w` is `σ`-conjugate to an
+  element of the Iwahori–Weyl group `N ⋊ W_J` of the Levi subgroup `M_J`, of length zero for `M_J`.
+  Here the conjugating element is the element `v` of `W` with `v x = y` which inverts no root
+  vanishing on `x`, and the length is zero because a straight element does not shift the fundamental
+  alcove along the roots vanishing on `x`.
 * If two such elements have the same twisted norm for a common admissible exponent, their Kottwitz
   classes for `M_J` agree as soon as those for `P` do
   (`RootPairing.Base.exists_sub_mem_span_coroot_of_hodgeSharp_eq`), because `δ` permutes the simple
@@ -49,9 +52,10 @@ exponent.
 
 * `RootPairing.Base.exists_leviInclusion_eq_of_isStraight`: the normal form of a straight element in
   the centralizer of its dominant Newton point.
-* `RootPairing.Base.mk_leviInclusion_eq_mk_leviInclusion`: two length-zero elements of a Levi
-  subgroup are `σ`-conjugate in `N ⋊ W` if their `n`-th twisted norms have the same translation part
-  for some `n ≠ 0` and they have the same Kottwitz class for `P`.
+* `RootPairing.Base.mk_leviInclusion_eq_mk_leviInclusion`: let `M_J` be a standard Levi subgroup
+  whose roots are permuted by `δ`. Two elements of `N ⋊ W_J` of length zero for `M_J` are
+  `σ`-conjugate in `N ⋊ W` if their `n`-th twisted norms have the same translation part for some
+  `n ≠ 0`, admissible or not, and they have the same Kottwitz class for `P`.
 * `RootPairing.Base.twistedConjClasses_mk_eq_mk_iff_of_isStraight`: **two straight elements are
   `σ`-conjugate exactly when they have the same dominant Newton point and the same Kottwitz class**.
 * `RootPairing.Base.injOn_twistedConjClassesNewtonPoint_twistedConjClassesToCoinvariants`: the same
@@ -212,11 +216,9 @@ theorem mk_leviInclusion_eq_mk_leviInclusion {Γ : Type*} [Monoid Γ] {μ : Γ �
     rw [hψ]
     exact ⟨γ.toAdd, by simp [ψ]⟩
   refine ((b.leviBase J).twistedConjClasses_mk_eq_mk_iff_of_mem_componentAlcoveStabilizer
-    (μ := ψ) (φ := .ofAdd 1) (fun u hu ↦ ?_) hψz (fun u ↦ ?_) ((hΩ f).mpr hf)
-    ((hΩ g).mpr hg)).mpr ?_
-  · rw [hΩ] at hu ⊢
-    intro i
-    rw [hτ, alcoveShift_conjExtendedAffineWeylGroup _ (leviAut_mem_basedAut hJ hb), hu]
+    (μ := ψ) (φ := .ofAdd 1)
+    (fun _ ↦ (b.leviBase J).conjExtendedAffineWeylGroup_mem_componentAlcoveStabilizer
+      (leviAut_mem_basedAut hJ hb)) hψz (fun u ↦ ?_) ((hΩ f).mpr hf) ((hΩ g).mpr hg)).mpr ?_
   · rw [hτ, hψ, conjExtendedAffineWeylGroup_apply_zero, sub_self]
     exact zero_mem _
   · obtain ⟨z, hz⟩ := exists_sub_mem_span_coroot_of_hodgeSharp_eq hφ hb hn (J := J) h <| by

@@ -8,7 +8,6 @@ module
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.Levi.Basic
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.ParabolicQuotient
 import TauCeti.LinearAlgebra.RootSystem.Base.CorootBasis
-import TauCeti.LinearAlgebra.RootSystem.CoweightLattice.Automorphism
 
 /-!
 # The faces of the closed dominant chamber
