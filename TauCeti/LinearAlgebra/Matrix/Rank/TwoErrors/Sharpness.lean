@@ -49,8 +49,9 @@ the entries of `G` in `a ℤ` and those of `E` at most `|a|⁻¹` in absolute va
 * `Matrix.rank_blockDiagonal_zpowSub`, `Matrix.exists_blockDiagonal_zpowSub_apply_eq_intCast_div`
   and `Matrix.exists_blockDiagonal_zpowSub_add_add_eq_one`: the same for the block diagonal matrix
   with `k` blocks `zpowSub a m`, of rank `k`.
-* `Matrix.tendsto_bound_le_rank_of_add_add_eq_one`: if the entries of the errors are bounded, the
-  bound of `Matrix.le_rank_of_add_add_eq_one` with `b = q (m - 1)` tends to `N / m` as `q → ∞`.
+* `Matrix.tendsto_mul_card_sub_sum_abs_mul_logb_div_atTop`: if the entries of the errors are
+  bounded, the bound of `Matrix.le_rank_of_add_add_eq_one` with `b = q (m - 1)` tends to `N / m` as
+  `q → ∞`.
 
 ## References
 
@@ -221,7 +222,7 @@ blocks `zpowSub (p ^ q) m` have such errors, with entries at most `p ^ (-q) ≤ 
 (`Matrix.exists_blockDiagonal_zpowSub_add_add_eq_one`), entries in `p ^ (-b) ℤ`
 (`Matrix.exists_blockDiagonal_zpowSub_apply_eq_intCast_div`), and rank exactly `N / m`
 (`Matrix.rank_blockDiagonal_zpowSub`). -/
-theorem tendsto_bound_le_rank_of_add_add_eq_one {n : Type*} [Fintype n] (p : ℕ) {m : ℕ}
+theorem tendsto_mul_card_sub_sum_abs_mul_logb_div_atTop {n : Type*} [Fintype n] (p : ℕ) {m : ℕ}
     (hm : 0 < m) {E : ℕ → Matrix n n ℝ} {C : ℝ} (hE : ∀ q i j, |E q i j| ≤ C) :
     Tendsto (fun q : ℕ ↦ ((q : ℝ) * Fintype.card n -
         (∑ i, ∑ j, |E q i j|) * Real.logb p (Real.exp 1)) / (q + (q * (m - 1) : ℕ)))
