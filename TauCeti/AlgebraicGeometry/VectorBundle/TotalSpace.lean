@@ -52,6 +52,7 @@ Hartshorne's exercise describes only sections over open subsets of `X`.
 
 * `TauCeti.AlgebraicGeometry.totalSpaceScheme X`: the functor `E ↦ Spec_X (Sym E^∨)` from finite
   locally free sheaves on `X` to affine schemes over `X`;
+* `TauCeti.AlgebraicGeometry.totalSpaceProj E`: the projection `𝕍(E) ⟶ X`;
 * `TauCeti.AlgebraicGeometry.totalSpaceHomEquiv E T`: morphisms `T ⟶ Spec_X (Sym E^∨)` over `X`
   are global sections of `q^* E`;
 * `TauCeti.AlgebraicGeometry.totalSpaceHomEquiv_symm_apply`: the morphism of a section `s` is the
@@ -117,6 +118,13 @@ theorem totalSpaceScheme_map {E F : FiniteLocallyFreeSheaf X} (a : E ⟶ F) :
       (relativeSpec X).map ((symmetricAlgebra X).map
         ((toQuasicoherent X).map (dualFunctor.map a.op : dual F ⟶ dual E))).op :=
   (rfl)
+
+/-- The projection `𝕍(E) ⟶ X` of the total space of `E`: the structure morphism of
+`(totalSpaceScheme X).obj E`, typed as a morphism from the scheme `𝕍(E)` to `X`, so that instances
+on its source and target, such as structures of schemes over a base field, apply to it. -/
+abbrev totalSpaceProj (E : FiniteLocallyFreeSheaf X) :
+    ((totalSpaceScheme X).obj E).left ⟶ X :=
+  ((totalSpaceScheme X).obj E).hom
 
 /-- **Points of the total space of a vector bundle are sections.** For a finite locally free
 sheaf `E` on `X` and a scheme `q : T ⟶ X` over `X`, morphisms `T ⟶ Spec_X (Sym E^∨)` over `X`

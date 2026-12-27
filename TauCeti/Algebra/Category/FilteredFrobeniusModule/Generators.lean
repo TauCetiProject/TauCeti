@@ -9,7 +9,7 @@ public import TauCeti.Algebra.Category.FilteredFrobeniusModule.Basic
 public import Mathlib.LinearAlgebra.Span.Basic
 
 /-!
-# Testing filtered Frobenius morphisms on generators
+# Testing generation and filtered Frobenius morphisms on generators
 
 For generators adapted to the filtration, one need only check the divided Frobenius at
 one weight per generator. This is the reduction to a system of coordinate equations used in
@@ -39,6 +39,34 @@ theorem span_range_eq_top_of_fil_eq_span
   refine top_le_iff.mp (M.iSup_fil ▸ iSup_le fun i => ?_)
   rw [hspan]
   exact Submodule.span_mono (Set.image_subset_range _ _)
+
+/-- Generation can be tested using only the divided Frobenius at each generator's weight.
+No surjectivity of the scalar endomorphism is needed. -/
+theorem isGenerating_iff_of_fil_eq_span
+    (hspan : ∀ i, M.fil i = Submodule.span W (e '' {t | i ≤ w t})) :
+    M.IsGenerating ↔ Submodule.span W (Set.range fun t =>
+      M.phi (w t) ⟨e t, mem_fil_of_fil_eq_span hspan t⟩) = ⊤ := by
+  rw [isGenerating_iff]
+  apply iff_of_eq
+  congr 1
+  apply le_antisymm
+  · refine Submodule.span_le.mpr ?_
+    rintro _ hx
+    obtain ⟨i, x, rfl⟩ := Set.mem_iUnion.mp hx
+    let P := Submodule.span W (Set.range fun t =>
+      M.phi (w t) ⟨e t, mem_fil_of_fil_eq_span hspan t⟩)
+    suffices ⊤ ≤ P.comap (M.phi i) from this (Submodule.mem_top (x := x))
+    have htop : Submodule.span W ((↑) ⁻¹' (e '' {t | i ≤ w t}) : Set (M.fil i)) = ⊤ := by
+      rw [hspan]
+      exact Submodule.span_span_coe_preimage
+    rw [← htop, Submodule.span_le]
+    rintro ⟨y, hy⟩ ⟨t, ht, rfl⟩
+    rw [SetLike.mem_coe, Submodule.mem_comap,
+      M.phi_eq_pow_toNat_smul ht (mem_fil_of_fil_eq_span hspan t)]
+    exact P.smul_mem _ (Submodule.subset_span ⟨t, rfl⟩)
+  · apply Submodule.span_mono
+    rintro _ ⟨t, rfl⟩
+    exact Set.mem_iUnion.mpr ⟨w t, _, rfl⟩
 
 /-- Filtered Frobenius morphisms agreeing on a spanning family are equal. -/
 theorem hom_ext_of_span_range_eq_top (hspan : Submodule.span W (Set.range e) = ⊤)

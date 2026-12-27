@@ -83,8 +83,9 @@ half-plane. The open-half-plane restriction, centred at an arbitrary point of `�
 * `TauCeti.boundaryCayley`: the boundary Cayley map from `ℝ` to `Circle`.
 * `TauCeti.cayleyAngle`: the angle `θ = π + 2 arctan x`, with `e^{iθ} = (x - i) / (x + i)`
   (`TauCeti.exp_cayleyAngle` in `Circle`, `TauCeti.exp_cayleyAngle_mul_I` in `ℂ`), derivative
-  `2 / (1 + x ^ 2)` (`TauCeti.hasDerivAt_cayleyAngle`) and range `(0, 2π)`
-  (`TauCeti.range_cayleyAngle`).
+  `2 / (1 + x ^ 2)` (`TauCeti.hasDerivAt_cayleyAngle`), range `(0, 2π)`
+  (`TauCeti.range_cayleyAngle`) and chordal distances in
+  `TauCeti.norm_exp_cayleyAngle_mul_I_sub_sq`.
 * `TauCeti.I_mul_one_add_div_one_sub_ofReal_mul_sub_I_div_add_I` and
   `TauCeti.re_I_mul_one_add_div_one_sub_ofReal_mul_sub_I_div_add_I`: the inverse transform on the
   radius `r ↦ r (x - i) / (x + i)` of the disc, in closed form, and its real part in terms of its
@@ -100,6 +101,8 @@ half-plane. The open-half-plane restriction, centred at an arbitrary point of `�
   closed upper half-plane, with inverse `w ↦ ζ (i - w) / (w + i)`.
 * `TauCeti.contDiffAt_I_mul_sub_div_add` and `TauCeti.contDiffAt_mul_I_sub_div_add_I`: these
   two maps are analytic away from their poles `-ζ` and `-i`.
+* `TauCeti.re_sub_div_add_neg`: `(z - ζ) / (z + ζ)` lies in the open left half-plane for
+  `‖z‖ < ‖ζ‖`.
 * `Complex.inverseCayleyCoord`: the inverse transform `w ↦ i (1 + w) / (1 - w)` read as a real
   number, which inverts the transform (`Complex.inverseCayleyCoord_cayley`,
   `Complex.cayley_inverseCayleyCoord`) and agrees with the complex expression on the unit circle
@@ -118,7 +121,7 @@ The real inverse coordinate API is adapted from Kitware DKPS
 public section
 
 open Bornology Complex Filter Metric Set Topology
-open scoped ContDiff
+open scoped ComplexConjugate ContDiff
 
 namespace TauCeti
 
@@ -131,6 +134,12 @@ theorem add_I_ne_zero_of_im_nonneg {z : ℂ} (hz : 0 ≤ z.im) : z + I ≠ 0 := 
 /-- The squared distances from `z` to `-i` and to `i` differ by `4 * z.im`. -/
 theorem norm_add_I_sq (z : ℂ) : ‖z + I‖ ^ 2 = ‖z - I‖ ^ 2 + 4 * z.im := by
   simp only [Complex.sq_norm, normSq_apply, add_re, add_im, sub_re, sub_im, I_re, I_im]
+  ring
+
+/-- The distance from `i` to `conj z` is the distance from `z` to `-i`. -/
+theorem norm_I_sub_conj (z : ℂ) : ‖I - conj z‖ = ‖z + I‖ := by
+  rw [← RCLike.norm_conj, map_sub, conj_conj, conj_I, ← norm_neg]
+  congr 1
   ring
 
 /-- On the closed upper half-plane, the denominator of the Cayley transform has norm at least
@@ -568,6 +577,20 @@ theorem exp_cayleyAngle_mul_I (x : ℝ) :
     exp (cayleyAngle x * I) = ((x : ℂ) - I) / ((x : ℂ) + I) := by
   rw [← Circle.coe_exp, exp_cayleyAngle, coe_boundaryCayley]
 
+/-- **The chordal distance in Cayley angles**: the points `e^{iθ}` and `e^{iψ}` of the circle at the
+Cayley angles `θ` of `x` and `ψ` of `y` satisfy
+`|e^{iθ} - e^{iψ}|² = 4 (x - y)² / ((1 + x²) (1 + y²))`. -/
+theorem norm_exp_cayleyAngle_mul_I_sub_sq (x y : ℝ) :
+    ‖exp (cayleyAngle x * I) - exp (cayleyAngle y * I)‖ ^ 2 =
+      4 * (x - y) ^ 2 / ((1 + x ^ 2) * (1 + y ^ 2)) := by
+  have hx : (x : ℂ) + I ≠ 0 := add_I_ne_zero_of_im_nonneg (by simp)
+  have hy : (y : ℂ) + I ≠ 0 := add_I_ne_zero_of_im_nonneg (by simp)
+  rw [exp_cayleyAngle_mul_I, exp_cayleyAngle_mul_I, sub_I_div_add_I_sub_sub_I_div_add_I hx hy,
+    ← ofReal_sub]
+  simp only [norm_div, norm_mul, norm_ofNat, norm_I, norm_real, Real.norm_eq_abs, div_pow, mul_pow,
+    sq_abs, norm_ofReal_add_I_sq]
+  norm_num
+
 /-- The derivative of the Cayley angle `π + 2 arctan x` is `2 / (1 + x ^ 2)`. -/
 theorem hasDerivAt_cayleyAngle (x : ℝ) : HasDerivAt cayleyAngle (2 * (1 + x ^ 2)⁻¹) x := by
   unfold cayleyAngle
@@ -656,6 +679,16 @@ theorem im_I_mul_sub_div_add_nonneg {ζ z : ℂ} (hz : ‖z‖ ≤ ‖ζ‖) :
     0 ≤ (I * (ζ - z) / (ζ + z)).im := by
   rw [im_I_mul_sub_div_add, normSq_eq_norm_sq, normSq_eq_norm_sq]
   exact div_nonneg (sub_nonneg.2 (pow_le_pow_left₀ (norm_nonneg _) hz 2)) (normSq_nonneg _)
+
+/-- For `‖z‖ < ‖ζ‖` the quotient `(z - ζ) / (z + ζ)` lies in the open left half-plane; for `ζ = 1`
+this is the Cayley transform of the open unit disc. -/
+theorem re_sub_div_add_neg {ζ z : ℂ} (hz : ‖z‖ < ‖ζ‖) : ((z - ζ) / (z + ζ)).re < 0 := by
+  have h0 : ζ + z ≠ 0 := fun h0 ↦ by simp [eq_neg_of_add_eq_zero_right h0] at hz
+  have h : (I * (ζ - z) / (ζ + z)).im = -((z - ζ) / (z + ζ)).re := by
+    rw [mul_div_assoc, I_mul_im, ← neg_sub z ζ, neg_div, neg_re, add_comm ζ z]
+  rw [← neg_pos, ← h, im_I_mul_sub_div_add]
+  simp only [normSq_eq_norm_sq]
+  exact div_pos (sub_pos.2 (by gcongr)) (pow_pos (norm_pos_iff.2 h0) 2)
 
 /-- For `‖ζ‖ ≤ 1`, the map `w ↦ ζ (i - w) / (w + i)` sends the closed upper half-plane into the
 closed unit disc. -/

@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.Fourier.FourierTransform
 public import TauCeti.Analysis.LaplaceTransform.Basic
+import TauCeti.Analysis.Fourier.Decay
 
 /-!
 # Laplace transforms on vertical lines as Fourier integrals
@@ -23,10 +24,14 @@ Mathlib's Fourier API, for instance its Fubini identity
 `VectorFourier.integral_fourierIntegral_smul_eq_flip` and its continuity theorem
 `VectorFourier.fourierIntegral_continuous`.
 
+Bromwich integrals on a vertical line likewise reduce to Fourier transforms.
+
 ## Main results
 
 * `TauCeti.HasLaplace.fourierIntegral_probChar_eq`: if `f` has Laplace transform `z` at `s + i y`,
   then the Fourier integral of `t ↦ exp (-s t) • f t` at `y` is `z`.
+* `TauCeti.integral_bromwich_eq_fourier` gives
+  `∫ e^{t(c+iy)} • D(y) dy = e^{ct} • 𝓕 D (-t/(2π))`.
 -/
 
 public section
@@ -49,6 +54,22 @@ theorem HasLaplace.fourierIntegral_probChar_eq {E : Type*} [NormedAddCommGroup E
   rw [VectorFourier.fourierIntegral_probChar, ← h.integral_eq]
   refine integral_congr_ae (.of_forall fun t ↦ ?_)
   simp only [LinearMap.mul_apply']
+  congr 2
+  push_cast
+  ring
+
+open scoped Real FourierTransform
+
+/-- The integral against the Bromwich kernel on `Re z = c` is the Fourier transform
+at frequency `-t / (2π)` multiplied by `exp (ct)`. -/
+theorem integral_bromwich_eq_fourier {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
+    {c : ℝ} (D : ℝ → E) (t : ℝ) :
+    ∫ y : ℝ, cexp (t * (c + y * I)) • D y = cexp (c * t) • 𝓕 D (-((2 * π)⁻¹ * t)) := by
+  have h := integral_exp_smul_eq_fourier D (-t)
+  rw [smul_eq_mul, mul_neg] at h
+  rw [← h, ← integral_smul]
+  refine integral_congr_ae (.of_forall fun y ↦ ?_)
+  simp only [smul_smul, ← Complex.exp_add, RCLike.inner_apply, conj_trivial]
   congr 2
   push_cast
   ring

@@ -6,9 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Group.IsApply
+public import Mathlib.Algebra.Module.CharacterModule
 public import TauCeti.Analysis.SpecialFunctions.Complex.Circle.Basic
 
 import Mathlib.Analysis.Fourier.FiniteAbelian.PontryaginDuality
+import TauCeti.LinearAlgebra.Span.AddMonoidHom
 
 /-!
 # Character modules of abelian groups
@@ -18,6 +20,10 @@ points, and when `M` is finite its character module is finite with as many eleme
 `M` is infinite, so is its character module:
 
 * `TauCeti.CharacterModule.eval_injective`: evaluation embeds `M` in its double character module;
+* `TauCeti.CharacterModule.evalLinearMap`: evaluation as an `A`-linear map to the double
+  character module of a module over a commutative ring `A`;
+* `TauCeti.CharacterModule.evalLinearEquiv`: for a finite module `M` over a commutative ring `A`,
+  evaluation is an isomorphism `M ≃ₗ[A] CharacterModule (CharacterModule M)`;
 * instances `Finite (CharacterModule M)` and `Finite (M →+ AddCircle (1 : ℚ))` for finite `M`;
 * `TauCeti.natCard_characterModule`: `Nat.card (CharacterModule M) = Nat.card M` for every abelian
   group `M`; when `M` is infinite both sides are `0`;
@@ -44,11 +50,22 @@ computed pointwise. The `IsZeroApply`, `IsAddApply`, `IsNegApply`, `IsSubApply` 
 `add_apply`, `neg_apply`, `sub_apply` and `smul_apply`, and lemmas such as `sum_apply`, evaluate
 characters.
 
+Over a commutative ring `O`, a symmetric family of characters indexed by a spanning family of an
+`O`-module `X` defines an `O`-linear map `X → CharacterModule X`:
+
+* `TauCeti.CharacterModule.exists_linearMap_apply_eq_of_span_eq_top`: for `z : ι → X` spanning
+  `X` and `w : ι → CharacterModule X` with `w j (t • z i) = w i (t • z j)`, some
+  `η : X →ₗ[O] CharacterModule X` has `η (z i) = w i`.
+
 ## Provenance
 
 The finite multiplicative evaluation argument is adapted from `New.QZChar.exists_eval_eq_on_finset`
 in `src/Lib/General/Groups/ProfiniteCharacters.lean` of grh-lean
 (https://github.com/lsernau/grh-lean, commit `72fead1`, Apache 2.0, Copyright 2026 Anthropic, PBC).
+`TauCeti.CharacterModule.exists_linearMap_apply_eq_of_span_eq_top` is adapted from
+`New.Selmer.exists_linearMap_characterModule_of_span` in
+`src/New/Congruences/Selmer/Mirror.lean` of leanprover-community/riemann-hypothesis at
+`bc0e48a9c6` (Apache 2.0; descends from lsernau/grh-lean, Copyright 2026 Anthropic, PBC).
 
 -/
 
@@ -141,7 +158,62 @@ theorem CharacterModule.eval_bijective (M : Type*) [AddCommGroup M] [Finite M] :
     ((natCard_characterModule (CharacterModule M)).trans
       (natCard_characterModule M)).le
 
+/-- Evaluation `m ↦ (y ↦ y m)`, Mathlib's `AddMonoidHom.eval`, as an `A`-linear map from a module
+to its double character module. -/
+def CharacterModule.evalLinearMap (A M : Type*) [CommRing A] [AddCommGroup M] [Module A M] :
+    M →ₗ[A] CharacterModule (CharacterModule M) where
+  toFun := AddMonoidHom.eval
+  map_add' := map_add AddMonoidHom.eval
+  map_smul' _ _ := rfl
+
+/-- As a function, `TauCeti.CharacterModule.evalLinearMap` is Mathlib's `AddMonoidHom.eval`. -/
+theorem CharacterModule.coe_evalLinearMap (A M : Type*) [CommRing A] [AddCommGroup M]
+    [Module A M] : ⇑(CharacterModule.evalLinearMap A M) = AddMonoidHom.eval :=
+  (rfl)
+
+/-- Evaluation `m ↦ (y ↦ y m)` from a finite module to its double character module, as an
+isomorphism of `A`-modules. -/
+noncomputable def CharacterModule.evalLinearEquiv (A M : Type*) [CommRing A] [AddCommGroup M]
+    [Module A M] [Finite M] : M ≃ₗ[A] CharacterModule (CharacterModule M) :=
+  LinearEquiv.ofBijective (CharacterModule.evalLinearMap A M) (CharacterModule.eval_bijective M)
+
+/-- The underlying linear map of `TauCeti.CharacterModule.evalLinearEquiv` is
+`TauCeti.CharacterModule.evalLinearMap`. -/
+@[simp]
+theorem CharacterModule.evalLinearEquiv_toLinearMap (A M : Type*) [CommRing A] [AddCommGroup M]
+    [Module A M] [Finite M] :
+    (CharacterModule.evalLinearEquiv A M).toLinearMap = CharacterModule.evalLinearMap A M :=
+  (rfl)
+
 end TauCeti
+
+namespace CharacterModule
+
+open TauCeti.CharacterModule
+
+/-- `TauCeti.CharacterModule.evalLinearMap` evaluates characters. -/
+@[simp]
+theorem evalLinearMap_apply_apply (A : Type*) {M : Type*} [CommRing A] [AddCommGroup M]
+    [Module A M] (m : M) (y : CharacterModule M) : evalLinearMap A M m y = y m :=
+  (rfl)
+
+/-- `TauCeti.CharacterModule.evalLinearEquiv` evaluates characters. -/
+@[simp]
+theorem evalLinearEquiv_apply_apply (A : Type*) {M : Type*} [CommRing A]
+    [AddCommGroup M] [Module A M] [Finite M] (m : M) (y : CharacterModule M) :
+    evalLinearEquiv A M m y = y m :=
+  (rfl)
+
+/-- The inverse of `e = TauCeti.CharacterModule.evalLinearEquiv` recovers the point at which a
+character `ψ` of the character module evaluates: `y (e⁻¹ ψ) = ψ y`. -/
+@[simp]
+theorem apply_evalLinearEquiv_symm (A : Type*) {M : Type*} [CommRing A]
+    [AddCommGroup M] [Module A M] [Finite M] (ψ : CharacterModule (CharacterModule M))
+    (y : CharacterModule M) : y ((evalLinearEquiv A M).symm ψ) = ψ y :=
+  (evalLinearEquiv_apply_apply A _ y).symm.trans
+    (DFunLike.congr_fun ((evalLinearEquiv A M).apply_symm_apply ψ) y)
+
+end CharacterModule
 
 /-- Pulling a character back along a homomorphism from the character module of a finite
 abelian group gives evaluation at a point of that group. -/
@@ -265,5 +337,35 @@ theorem CharacterModule.exists_apply_eq_inv_addOrderOf {A : Type*} [AddCommGroup
   change χ a = CharacterModule.ofSpanSingleton a
     ⟨a, Submodule.mem_span_singleton_self a⟩ at hχa
   rw [hχa, ofSpanSingleton_apply_self a ha]
+
+/-- Let `z : ι → X` be a family spanning an `O`-module `X` and `w : ι → CharacterModule X` a family
+of characters with `w j (t • z i) = w i (t • z j)` for all `t : O` and `i, j`. Then some `O`-linear
+`η : X → CharacterModule X` has `η (z i) = w i` for all `i`: the linear combinations of the `w i`
+vanish where those of the `z i` do. -/
+theorem CharacterModule.exists_linearMap_apply_eq_of_span_eq_top {O X ι : Type*} [CommRing O]
+    [AddCommGroup X] [Module O X] {z : ι → X} {w : ι → CharacterModule X}
+    (hz : Submodule.span O (Set.range z) = ⊤)
+    (hw : ∀ (t : O) (i j : ι), w j (t • z i) = w i (t • z j)) :
+    ∃ η : X →ₗ[O] CharacterModule X, ∀ i, η (z i) = w i := by
+  let π : (ι →₀ O) →ₗ[O] X := Finsupp.linearCombination O z
+  let θ : (ι →₀ O) →ₗ[O] CharacterModule X := Finsupp.linearCombination O w
+  have hπ : Function.Surjective π :=
+    (span_range_eq_top_iff_surjective_finsuppLinearCombination O).1 hz
+  -- the symmetry relation, extended linearly in the first argument
+  have hpair (c : ι →₀ O) (t : O) (j : ι) : θ c (t • z j) = w j (t • π c) := by
+    induction c using Finsupp.induction_linear with
+    | zero => simp
+    | add c₁ c₂ h₁ h₂ => simp [h₁, h₂]
+    | single i r => simpa [π, θ, smul_smul, mul_comm r] using (hw (t * r) i j).symm
+  -- if `π c = 0`, then `θ c` kills all multiples of the `z j`, and these span
+  have hker : LinearMap.ker π ≤ LinearMap.ker θ := by
+    intro c hc
+    have h (t : O) : ∀ u ∈ Set.range z, θ c (t • u) = 0 := by
+      rintro _ ⟨j, rfl⟩
+      rw [hpair c t j, LinearMap.mem_ker.1 hc, smul_zero, map_zero]
+    -- this one step reads `CharacterModule X` as `X →+ AddCircle (1 : ℚ)`
+    exact LinearMap.mem_ker.2 (AddMonoidHom.ext_of_span_eq_top (g := 0) hz h)
+  refine ⟨π.liftOfSurjective hπ ⟨θ, hker⟩, fun i ↦ ?_⟩
+  simpa [π, θ] using LinearMap.equivOfSurjective_apply hπ hker (m := Finsupp.single i 1)
 
 end TauCeti

@@ -129,15 +129,6 @@ theorem resolutionMap_id_succ_apply (f : X ⟶ Y) (n : ℕ)
       (resolutionResMap (ContinuousMonoidHom.id G) f n).hom (F x) :=
   (rfl)
 
-/-- The level maps of the coinduced resolution induced by an inducing coefficient map are
-inducing. -/
-theorem isInducing_resolutionMap_id {f : X ⟶ Y} (hf : IsInducing f.hom) :
-    ∀ n, IsInducing (resolutionResMap (ContinuousMonoidHom.id G) f n).hom
-  | 0 => hf
-  | n + 1 => ContinuousMap.isInducing_postcomp (X := G)
-      ⟨_, (resolutionResMap (ContinuousMonoidHom.id G) f n).hom.continuous⟩
-      (isInducing_resolutionMap_id hf n)
-
 /-- **Exactness of the coinduced resolution in the middle.** If `X → Y → Z` is exact and the first
 map is inducing, then so is every level `C(G, …, C(G, X)) → C(G, …, C(G, Y)) → C(G, …, C(G, Z))`:
 a continuous function killed by the second map factors pointwise through the first, and the
@@ -158,7 +149,7 @@ theorem resolutionMap_id_exact {f : X ⟶ Y} {g : Y ⟶ Z} (hf : IsInducing f.ho
           rfl
       choose φ hφ using hx
       have hφc : Continuous φ :=
-        (isInducing_resolutionMap_id hf n).continuous_iff.2 <| by
+        (hf.resolutionMap_id n).continuous_iff.2 <| by
           simpa only [Function.comp_def, hφ] using ψ.continuous
       exact ⟨(⟨φ, hφc⟩ : C(G, (TopRep.resolutionX X n).V)), ContinuousMap.ext hφ⟩
     · rintro ⟨F, rfl⟩

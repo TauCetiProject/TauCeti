@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RepresentationTheory.Homological.GroupCohomology.Cocycle.Selmer.Basic
+public import TauCeti.LinearAlgebra.Dual.RelationLength
 
 /-!
 # The cocycle rule and the coboundaries against relations
@@ -13,7 +14,7 @@ public import TauCeti.RepresentationTheory.Homological.GroupCohomology.Cocycle.S
 A *relation* on maps `c : G → V` is a finitely supported `R : G →₀ A`, for an `O`-algebra `A`
 acting on `V`, and `c` *obeys* `R` when `∑_g R(g) • c(g) = 0`, that is when
 `Finsupp.linearCombination A c R = 0`; a relation *holds on* a set of maps when each of them obeys
-it. This file records two facts about relations and the Selmer modules of cocycles
+it. This file records three facts about relations and the Selmer modules of cocycles
 `TauCeti.cocycleSelmerModule O V ρ X L`.
 
 * The instances `δ_{gh} - δ_g - ρ(g) δ_h` of the cocycle rule hold on every Selmer module of
@@ -22,6 +23,10 @@ it. This file records two facts about relations and the Selmer modules of cocycl
   satisfies the operator identity `∑_g f(g) (ρ(g) - 1) = 0` on `V`. For multiplicative `ρ`, the
   coboundaries lie in the Selmer module without conditions
   (`TauCeti.smul_sub_mem_cocycleSelmerModule`).
+* Over a principal ideal domain `O`, a Selmer module of cocycles `G → Bⁿ` whose relations contain
+  those of a finitely generated module `Z` of maps `G → Oⁿ` (`TauCeti.relationsOn`) has length at
+  most `rk Z · ℓ(B)`. This bounds a local Selmer condition, given by a module `Z` of local cocycles
+  with values in `Oⁿ`, by the rank of `Z`.
 
 With `Submodule.mem_sup_smul_top_iff_forall_linearCombination_mem`, which cuts out a finitely
 generated saturated module of maps `Γ → X` modulo `a` by the relations that hold on it, the first
@@ -35,6 +40,15 @@ fact says that the cocycle rule is among those relations when the module consist
   `cocycleSelmerModule O V ρ X L` obeys `δ_{gh} - δ_g - ρ(g) δ_h`.
 * `TauCeti.sum_mul_sub_one_smul_eq_zero_iff`: the coboundary `g ↦ ρ(g) • v - v` obeys a relation
   `f` if and only if `(∑_g f(g) (ρ(g) - 1)) • v = 0`.
+* `Submodule.length_cocycleSelmerModule_le_finrank_mul_length`: the length bound `rk Z · ℓ(B)`.
+
+## Provenance
+
+`Submodule.length_cocycleSelmerModule_le_finrank_mul_length` is adapted from
+leanprover-community/riemann-hypothesis at `bc0e48a9c6` (Apache 2.0; descends from
+lsernau/grh-lean, Copyright 2026 Anthropic, PBC), `New.length_obeying_relationsOn_le` in
+`src/Lib/General/Algebra/FittingIdealsAndLengths.lean`, through
+`Submodule.length_le_finrank_mul_length_of_forall_mem_relationsOn`.
 
 ## References
 
@@ -80,5 +94,26 @@ theorem sum_mul_sub_one_smul_eq_zero_iff (ρ : G → A) (f : G →₀ A) (v : V)
       Finsupp.linearCombination A (fun g ↦ ρ g • v - v) f = 0 := by
   simp [Finsupp.linearCombination_apply, Finsupp.sum, Finset.sum_smul, mul_smul, sub_smul,
     smul_sub]
+
+section Length
+
+open Module
+open scoped Matrix.Module
+
+variable {n B : Type*} [CommRing O] [Fintype n] [DecidableEq n] [AddCommGroup B] [Module O B]
+
+/-- **The length bound for Selmer modules.** Over a principal ideal domain `O`, a Selmer module
+of cocycles `G → Bⁿ` whose relations contain those of a finitely generated `O`-module `Z` of maps
+`G → Oⁿ` has length at most `rk Z · ℓ(B)`. -/
+theorem _root_.Submodule.length_cocycleSelmerModule_le_finrank_mul_length [IsDomain O]
+    [IsPrincipalIdealRing O] [Mul G] [TopologicalSpace G] (Z : Submodule O (G → n → O))
+    [Module.Finite O Z]
+    (ρ : G → Matrix n n O) (X : Set G) {L : Set (G →₀ Matrix n n O)}
+    (hL : (relationsOn (Matrix n n O) (Z : Set (G → n → O)) : Set (G →₀ Matrix n n O)) ⊆ L) :
+    length O (cocycleSelmerModule O (n → B) ρ X L) ≤ finrank O Z * length O B :=
+  Z.length_le_finrank_mul_length_of_forall_mem_relationsOn fun _ hc R hR ↦
+    (mem_cocycleSelmerModule_iff.mp hc).2.2.2 R (hL hR)
+
+end Length
 
 end TauCeti

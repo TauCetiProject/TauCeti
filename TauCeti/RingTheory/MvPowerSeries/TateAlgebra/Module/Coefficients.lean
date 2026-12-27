@@ -20,7 +20,9 @@ the coefficient seminorm is a norm, and it is complete when the coefficient spac
 
 The coefficient comparison is linearly isometric for every bounded coefficient-module action,
 and sends single-coefficient families to the corresponding coordinate vectors. For ring-valued
-coefficients this norm agrees with the existing unit Gauss norm.
+coefficients this norm agrees with the existing unit Gauss norm. In one variable, reindexing the
+exponents by `ℕ` identifies the carrier with the null sequences `C₀(ℕ, E)`
+(`IsRestrictedFamily.Gauss.coeffNatLinearIsometryEquiv`).
 
 The scalar coefficient comparison in `TauCeti.RingTheory.MvPowerSeries.TateAlgebra.Coefficients`
 specializes this construction; `IsRestrictedFamily.Gauss.norm_subringLinearEquiv` identifies its
@@ -136,6 +138,36 @@ theorem coeffLinearIsometryEquiv_symm_apply (f : C₀(WithDiscreteTopology (σ �
     (t : σ →₀ ℕ) :
     ((coeffLinearIsometryEquiv (σ := σ) (E := E) R).symm f) t = f (.toTopology ⊥ t) :=
   coeffAddEquiv_symm_apply f t
+
+/-- **One-variable coefficient model.** In one variable, taking the coefficient of `Xⁿ`
+identifies unit-radius restricted series with the null sequences `C₀(ℕ, E)`, preserving the
+scalar action and the sup seminorm. It is `coeffLinearIsometryEquiv` followed by reindexing the
+exponents `Unit →₀ ℕ` by `ℕ`. -/
+noncomputable def coeffNatLinearIsometryEquiv :
+    Gauss (fun _ : Unit ↦ 1) E ≃ₗᵢ[R] C₀(ℕ, E) :=
+  (coeffLinearIsometryEquiv R).trans <| ZeroAtInftyContinuousMap.congrLeft R E <|
+    Homeomorph.ofDiscrete ((WithTopology.equiv _ ⊥).trans (Finsupp.uniqueEquiv ()))
+
+/-- The one-variable coefficient model sends a series to its sequence of coefficients. -/
+@[simp]
+theorem coeffNatLinearIsometryEquiv_apply (a : Gauss (fun _ : Unit ↦ 1) E) (n : ℕ) :
+    coeffNatLinearIsometryEquiv (E := E) R a n = a (Finsupp.single () n) := by
+  simp only [coeffNatLinearIsometryEquiv, LinearIsometryEquiv.trans_apply,
+    ZeroAtInftyContinuousMap.congrLeft_apply, ← Homeomorph.coe_symm_toEquiv,
+    Homeomorph.ofDiscrete, Equiv.symm_trans_apply, Finsupp.uniqueEquiv_symm_apply]
+  rw [← WithTopology.toTopology_ofTopology _ ((WithTopology.equiv _ ⊥).symm _),
+    WithTopology.equiv_symm_apply_ofTopology, coeffLinearIsometryEquiv_apply]
+
+/-- The inverse one-variable coefficient model gives the monomial `t` the coefficient of index
+`t ()`. -/
+@[simp]
+theorem coeffNatLinearIsometryEquiv_symm_apply (f : C₀(ℕ, E)) (t : Unit →₀ ℕ) :
+    ((coeffNatLinearIsometryEquiv (E := E) R).symm f) t = f (t ()) := by
+  simp only [coeffNatLinearIsometryEquiv, LinearIsometryEquiv.symm_trans,
+    ZeroAtInftyContinuousMap.congrLeft_symm, LinearIsometryEquiv.trans_apply,
+    coeffLinearIsometryEquiv_symm_apply, ZeroAtInftyContinuousMap.congrLeft_apply,
+    Homeomorph.symm_symm, ← Homeomorph.coe_toEquiv, Homeomorph.ofDiscrete, Equiv.trans_apply,
+    WithTopology.equiv_apply, Finsupp.uniqueEquiv_apply]
 
 variable [DecidableEq (WithDiscreteTopology (σ →₀ ℕ))]
 

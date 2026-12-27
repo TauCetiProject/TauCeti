@@ -42,6 +42,10 @@ only if each of its coordinates `z ↦ φ z a` is
   at `w` for the point topology.
 * `TauCeti.SchemePointTopology.IsAnalyticFamilyAt.comp_analyticAt`: an analytic family composed
   with an analytic map of parameter spaces is analytic.
+* `TauCeti.SchemePointTopology.IsAnalyticFamilyAt.analyticAt_comp_of_eqOn_sectionValue`,
+  `TauCeti.SchemePointTopology.IsAnalyticFamilyAt.analyticAt_comp_of_eqOn_sectionValue_pi`: a
+  function agreeing on an open set with the value of a regular function, or with a tuple of such
+  values, is analytic along analytic families of points through that set.
 * `TauCeti.SchemePointTopology.IsAnalyticFamilyAt.map`: the image of an analytic family under a
   morphism of schemes over `k` is analytic.
 * `TauCeti.SchemePointTopology.isAnalyticFamilyAt_iff_of_isAffineOpen`: analyticity at `w` is
@@ -120,6 +124,32 @@ theorem congr (hφ : IsAnalyticFamilyAt φ w) (h : φ =ᶠ[𝓝 w] ψ) : IsAnaly
 theorem comp_analyticAt {Q : Type*} [NormedAddCommGroup Q] [NormedSpace 𝕜 Q] {g : Q → P} {q : Q}
     (hφ : IsAnalyticFamilyAt φ (g q)) (hg : AnalyticAt 𝕜 g q) : IsAnalyticFamilyAt (φ ∘ g) q :=
   fun U hU s ↦ (hφ U hU s).comp hg
+
+/-- **Functions given by a regular function are analytic along analytic families.** Let `F` be a
+function on the `𝕜`-points of `X` that agrees, on an open set `S`, with the value of a regular
+function `s` on an open `U`. If `φ` is a family of points analytic at `w`, with `φ w` in `S` and its
+underlying point in `U`, then `F ∘ φ` is analytic at `w`: near `w` it is the value of `s`
+along `φ`. -/
+theorem analyticAt_comp_of_eqOn_sectionValue {S : Set (Points (R := 𝕜) f)} {U : X.Opens}
+    {F : Points (R := 𝕜) f → 𝕜} {s : Γ(X, U)} (hφ : IsAnalyticFamilyAt φ w) (hS : IsOpen S)
+    (hw : φ w ∈ S) (hU : (φ w).val (closedPoint 𝕜) ∈ U)
+    (hF : Set.EqOn F (fun p ↦ p.val.sectionValue s) S) :
+    AnalyticAt 𝕜 (fun z ↦ F (φ z)) w :=
+  (isAnalyticFamilyAt_iff.mp hφ U hU s).congr
+    ((hF.eventuallyEq_of_mem (hS.mem_nhds hw)).comp_tendsto hφ.continuousAt).symm
+
+/-- **Functions given by tuples of regular functions are analytic along analytic families.** Let
+`F` be a function on the `𝕜`-points of `X` with values in `𝕜` to the power `ι` that agrees, on an
+open set `S`, with the tuple of values of regular functions `s i` on an open `U`. If `φ` is a family
+of points analytic at `w`, with `φ w` in `S` and its underlying point in `U`, then `F ∘ φ` is
+analytic at `w`. -/
+theorem analyticAt_comp_of_eqOn_sectionValue_pi {S : Set (Points (R := 𝕜) f)} {U : X.Opens}
+    {ι : Type*} [Fintype ι] {F : Points (R := 𝕜) f → ι → 𝕜} {s : ι → Γ(X, U)}
+    (hφ : IsAnalyticFamilyAt φ w) (hS : IsOpen S) (hw : φ w ∈ S)
+    (hU : (φ w).val (closedPoint 𝕜) ∈ U) (hF : Set.EqOn F (fun p i ↦ p.val.sectionValue (s i)) S) :
+    AnalyticAt 𝕜 (fun z ↦ F (φ z)) w :=
+  analyticAt_pi_iff.mpr fun i ↦
+    hφ.analyticAt_comp_of_eqOn_sectionValue hS hw hU fun _ hp ↦ congrFun (hF hp) i
 
 /-- The image of a family of points analytic at `w` under a morphism of schemes over `k` is
 analytic at `w`. -/

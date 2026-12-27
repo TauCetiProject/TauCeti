@@ -56,7 +56,8 @@ of the action, which smoothness implies (`ContMDiffSMul.continuousSMul`).
 
 ## Main results
 
-* `exists_forall_ne_zero_mul_eq_zero_and_exists_singularCohomologyAlgHom_eq_fst_mul_of_contMDiffSMul'`,
+*
+  `exists_forall_ne_zero_mul_eq_zero_and_exists_singularCohomologyAlgHom_eq_fst_mul_of_contMDiffSMul'`,
   in the namespace `TauCeti.ComplexProjectiveSpace`: the localization theorem for a smooth torus
   action on a compact manifold, relative to its fixed locus, at the finite Borel stages.
 

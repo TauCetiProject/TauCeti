@@ -73,9 +73,8 @@ theorem walk_one (h : G.Active d) :
 
 @[simp]
 theorem length_walk (h : G.Active d) (n : ℕ) : (walk h n).length = n := by
-  induction n with
-  | zero => rw [walk_zero, Path.length_nil]
-  | succ n ih => rw [walk_succ, Path.length_cons, ih]
+  unfold walk
+  exact Path.length_ofFn _ _
 
 /-- A full turn about the incident graph vertex for a periodic dart, or the empty path
 on an infinite rotation orbit. -/

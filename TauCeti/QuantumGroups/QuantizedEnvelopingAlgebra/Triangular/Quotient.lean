@@ -9,6 +9,7 @@ public import Mathlib.RingTheory.TwoSidedIdeal.Kernel
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Triangular.Ideal
 
 import Mathlib.LinearAlgebra.TensorProduct.RightExactness
+import TauCeti.RingTheory.TensorProduct.TriangularLift
 
 /-!
 # Triangular decomposition after imposing half-algebra relations
@@ -50,11 +51,8 @@ def triangularQuotientMap (π : WithoutSerre D q →ₐ[K] A)
   have hpos : ∀ z ∈ Hp, (π.comp (positiveAlgHom D q)) z = 0 := fun z hz =>
     (AlgHom.comp_apply _ _ _).trans
       ((TwoSidedIdeal.mem_ker π).1 (hπ (TwoSidedIdeal.subset_span (.inr ⟨z, hz, rfl⟩))))
-  LinearMap.mul' K A ∘ₗ TensorProduct.map
-    (Ideal.Quotient.liftₐ Hm (π.comp (negativeAlgHom D q)) hneg).toLinearMap
-    (LinearMap.mul' K A ∘ₗ
-      TensorProduct.map (π.comp (torusAlgHom D q)).toLinearMap
-        (Ideal.Quotient.liftₐ Hp (π.comp (positiveAlgHom D q)) hpos).toLinearMap)
+  (Ideal.Quotient.liftₐ Hm (π.comp (negativeAlgHom D q)) hneg).triangularMap
+    (π.comp (torusAlgHom D q)) (Ideal.Quotient.liftₐ Hp (π.comp (positiveAlgHom D q)) hpos)
 
 /-- On free representatives the triangular quotient map is the original triangular map
 followed by the quotient homomorphism. -/
@@ -70,8 +68,7 @@ theorem triangularQuotientMap_tmul_mk (π : WithoutSerre D q →ₐ[K] A)
       Ideal.Quotient.liftₐ I f hf (Ideal.Quotient.mk I a) = f a := by
     simpa only [AlgHom.comp_apply, Ideal.Quotient.mkₐ_eq_mk] using
       AlgHom.congr_fun (Ideal.Quotient.liftₐ_comp I f hf) a
-  simp only [triangularQuotientMap, LinearMap.comp_apply, TensorProduct.map_tmul,
-    LinearMap.mul'_apply, AlgHom.toLinearMap_apply, lift_mk, AlgHom.comp_apply,
+  simp only [triangularQuotientMap, AlgHom.triangularMap_tmul, lift_mk, AlgHom.comp_apply,
     triangularMap_tmul, map_mul]
 
 /-- For `q ≠ 0`, if the quotient of the algebra without Serre relations imposes exactly the

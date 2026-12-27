@@ -10,6 +10,7 @@ public import Mathlib.Topology.Algebra.Monoid
 import Mathlib.Algebra.Order.BigOperators.Group.Finset
 import Mathlib.Data.Nat.Find
 import Mathlib.Topology.Algebra.Module.Basic
+import TauCeti.Data.Fin.Basic
 
 /-!
 # Meshes and one-step methods
@@ -36,6 +37,9 @@ nonnegative steps.
 ## Main results
 
 * `TauCeti.monotoneOn_meshNode`: with nonnegative steps the nodes are nondecreasing.
+* `TauCeti.exists_mem_Icc_meshNode`, `TauCeti.exists_continuousOn_eqOn_meshNode`: the intervals of
+  a mesh with `N > 0` steps cover `[t₀, t_N]`, and on a mesh with nonnegative steps, curves
+  continuous on the intervals and agreeing at the nodes glue to a continuous curve.
 * `TauCeti.oneStepDefect_meshNode`: inserting the values `y (t_n)` of a curve into one step of
   the method leaves exactly the defect of `y`.
 * `TauCeti.meshNode_congr`, `TauCeti.oneStepSeq_congr`: the `n`-th node and the `n`-th value of
@@ -126,24 +130,73 @@ theorem meshNode_mem_Icc {t₀ c : ℝ} {h : ℕ → ℝ} {N n : ℕ} (hh : ∀ 
     (hN : meshNode t₀ h N ≤ c) (hn : n ≤ N) : meshNode t₀ h n ∈ Set.Icc t₀ c :=
   ⟨self_le_meshNode hh hn, (meshNode_le_meshNode_of_le hh hn).trans hN⟩
 
+/-- Every time `t ∈ [t₀, t_N]` of a mesh with `N > 0` steps lies in one of its intervals
+`[t_n, t_(n+1)]` with `n < N`. -/
+theorem exists_mem_Icc_meshNode {t₀ t : ℝ} {h : ℕ → ℝ} {N : ℕ} (hN : 0 < N)
+    (ht : t ∈ Set.Icc t₀ (meshNode t₀ h N)) :
+    ∃ n < N, t ∈ Set.Icc (meshNode t₀ h n) (meshNode t₀ h (n + 1)) := by
+  obtain ⟨i, hi⟩ := exists_mem_Icc_castSucc_succ (fun i : Fin (N + 1) ↦ meshNode t₀ h i)
+    hN.ne' (by simpa [meshNode_zero] using ht)
+  exact ⟨i, i.isLt, by simpa using hi⟩
+
 /-- If the steps are bounded by `δ ≥ 0`, every time `t ∈ [t₀, t_N]` lies at most `δ` to the right
 of some node `t_n` with `n ≤ N`. -/
 theorem exists_meshNode_le_sub_le {t₀ δ t : ℝ} {h : ℕ → ℝ} {N : ℕ} (hh : ∀ k < N, h k ≤ δ)
     (hδ : 0 ≤ δ) (ht : t ∈ Set.Icc t₀ (meshNode t₀ h N)) :
     ∃ n ≤ N, meshNode t₀ h n ≤ t ∧ t - meshNode t₀ h n ≤ δ := by
-  -- The last node at most `t`.
-  set n := Nat.findGreatest (fun n : ℕ ↦ meshNode t₀ h n ≤ t) N
-  have hn : meshNode t₀ h n ≤ t := Nat.findGreatest_spec (P := fun n : ℕ ↦ meshNode t₀ h n ≤ t)
-    (Nat.zero_le N) (by simpa using ht.1)
-  have hnle : n ≤ N := Nat.findGreatest_le N
-  refine ⟨n, hnle, hn, ?_⟩
-  rcases hnle.lt_or_eq with hnN | hnN
-  · have hlt := Nat.findGreatest_is_greatest (P := fun n : ℕ ↦ meshNode t₀ h n ≤ t)
-      n.lt_succ_self hnN
-    rw [not_le, meshNode_succ] at hlt
-    linarith [hh n hnN]
-  · have : meshNode t₀ h n = t := le_antisymm hn (hnN ▸ ht.2)
-    linarith
+  rcases N.eq_zero_or_pos with rfl | hN
+  · rw [meshNode_zero] at ht
+    exact ⟨0, le_rfl, (meshNode_zero t₀ h).symm ▸ ht.1, by rw [meshNode_zero]; linarith [ht.2]⟩
+  obtain ⟨n, hn, htn⟩ := exists_mem_Icc_meshNode hN ht
+  refine ⟨n, hn.le, htn.1, ?_⟩
+  have := htn.2
+  rw [meshNode_succ] at this
+  linarith [hh n hn]
+
+/-- **Gluing along a mesh.** Curves `U n` continuous on the intervals `[t_n, t_(n+1)]` of a mesh
+with nonnegative steps, consecutive ones agreeing at their common node, glue to a curve that is
+continuous on `[t₀, t_N]` and equal to `U n` on each interval. -/
+theorem exists_continuousOn_eqOn_meshNode {X : Type*} [TopologicalSpace X] {t₀ : ℝ}
+    {h : ℕ → ℝ} {N : ℕ} {U : ℕ → ℝ → X} (hh : ∀ n < N, 0 ≤ h n)
+    (hU : ∀ n < N, ContinuousOn (U n) (Set.Icc (meshNode t₀ h n) (meshNode t₀ h (n + 1))))
+    (hjoin : ∀ n, n + 1 < N → U (n + 1) (meshNode t₀ h (n + 1)) = U n (meshNode t₀ h (n + 1))) :
+    ∃ V : ℝ → X, ContinuousOn V (Set.Icc t₀ (meshNode t₀ h N)) ∧
+      ∀ n < N, Set.EqOn V (U n) (Set.Icc (meshNode t₀ h n) (meshNode t₀ h (n + 1))) := by
+  -- At `t`, use the curve of the last left node at most `t`.
+  let k : ℝ → ℕ := fun t ↦ Nat.findGreatest (fun n : ℕ ↦ meshNode t₀ h n ≤ t) (N - 1)
+  have hmono := monotoneOn_meshNode (t₀ := t₀) hh
+  have heq : ∀ n < N, Set.EqOn (fun t ↦ U (k t) t) (U n)
+      (Set.Icc (meshNode t₀ h n) (meshNode t₀ h (n + 1))) := by
+    intro n hn t ht
+    have hnk : n ≤ k t := Nat.le_findGreatest (by omega) ht.1
+    have hkN : k t ≤ N - 1 := Nat.findGreatest_le _
+    have hkt : meshNode t₀ h (k t) ≤ t :=
+      Nat.findGreatest_spec (P := fun n : ℕ ↦ meshNode t₀ h n ≤ t) (by omega) ht.1
+    -- Between `n + 1` and `k t` all nodes equal `t`, so the curves agree at `t` by `hjoin`.
+    have hchain : ∀ i, n + i ≤ k t → U (n + i) t = U n t := by
+      intro i
+      induction i with
+      | zero => simp
+      | succ i ih =>
+        intro hi
+        have hnode : meshNode t₀ h (n + i + 1) = t := by
+          refine le_antisymm ((hmono (Set.mem_Iic.2 (by omega)) (Set.mem_Iic.2 (by omega))
+            hi).trans hkt) ((ht.2).trans (hmono (Set.mem_Iic.2 (by omega))
+            (Set.mem_Iic.2 (by omega)) (by omega)))
+        rw [← add_assoc, ← ih (by omega), ← hnode, hjoin _ (by omega)]
+    simpa [Nat.add_sub_cancel' hnk] using hchain (k t - n) (by omega)
+  refine ⟨fun t ↦ U (k t) t, ?_, heq⟩
+  rcases N.eq_zero_or_pos with rfl | hN
+  · simp only [meshNode_zero, Set.Icc_self]
+    exact continuousOn_singleton _ _
+  -- The finitely many closed intervals of the mesh cover `[t₀, t_N]`.
+  have hcont : ContinuousOn (fun t ↦ U (k t) t)
+      (⋃ i : Fin N, Set.Icc (meshNode t₀ h i) (meshNode t₀ h (i + 1))) :=
+    (locallyFinite_of_finite _).continuousOn_iUnion (fun _ ↦ isClosed_Icc)
+      fun i ↦ (hU i i.isLt).congr (heq i i.isLt)
+  refine hcont.mono fun t ht ↦ ?_
+  obtain ⟨n, hn, htn⟩ := exists_mem_Icc_meshNode hN ht
+  exact Set.mem_iUnion.2 ⟨⟨n, hn⟩, htn⟩
 
 /-- The `n`-th node is continuous in the steps, for the product topology on step sequences. -/
 @[fun_prop]

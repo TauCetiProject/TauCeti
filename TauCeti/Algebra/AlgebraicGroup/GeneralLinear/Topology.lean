@@ -36,8 +36,6 @@ subspace of `M_n(R)` (`TauCeti.GeneralLinear.isOpenEmbedding_coe_pointsMulEquiv`
   topological groups between the points of `GL_n` and `GL (Fin n) R`.
 * `TauCeti.GeneralLinear.isOpenEmbedding_coe_pointsMulEquiv`: over a ring with open units, the
   points of `GL_n` form an open subspace of the matrices.
-* `TauCeti.GeneralLinear.isOpen_ker_map_quotientMk`: the kernel of reduction modulo an open
-  ideal is open in `GL_n`.
 * `TauCeti.GeneralLinear.hasBasis_nhds_one_ker_map_quotientMk`: when ideals form a basis of
   neighbourhoods of `0`, the kernels of reduction modulo them form a basis of neighbourhoods of
   the identity of `GL_m`, for every finite index type `m`.
@@ -88,18 +86,15 @@ private theorem isEmbedding_pointsMulEquiv :
     rw [Set.Sum.elim_range]
     exact adjoin_coordinateHopfAlgebra_X_union_antipode_X k n
   -- Their values are the entries of the matrix and of its inverse.
-  let g (M : Matrix.GeneralLinearGroup (Fin n) R) : (Fin n × Fin n) ⊕ (Fin n × Fin n) → R :=
-    Sum.elim (fun ij ↦ (M : Matrix (Fin n) (Fin n) R) ij.1 ij.2)
-      fun ij ↦ (↑M⁻¹ : Matrix (Fin n) (Fin n) R) ij.1 ij.2
-  have hg : Continuous g := continuous_pi fun
-    | .inl ij => Units.continuous_val.matrix_elem ij.1 ij.2
-    | .inr ij => Units.continuous_coe_inv.matrix_elem ij.1 ij.2
-  have hcomp : g ∘ pointsMulEquiv n = (fun x i ↦ x (a i)) ∘ WithConv.ofConv := by
+  have hcomp : Matrix.GeneralLinearGroup.entriesAndInv ∘ pointsMulEquiv (R := k) (A := R) n =
+      (fun x i ↦ x (a i)) ∘ WithConv.ofConv := by
     funext x i
     cases i with
-    | inl ij => simp [g, a]
-    | inr ij => simp only [Function.comp_apply, g, a, Sum.elim_inr, coe_inv_pointsMulEquiv_apply]
-  refine .of_comp (continuous_pointsMulEquiv n) hg ?_
+    | inl ij => simp [a]
+    | inr ij => simp only [Function.comp_apply, Matrix.GeneralLinearGroup.entriesAndInv_inr, a,
+        Sum.elim_inr, coe_inv_pointsMulEquiv_apply]
+  refine .of_comp (continuous_pointsMulEquiv n)
+    Matrix.GeneralLinearGroup.continuous_entriesAndInv ?_
   rw [hcomp]
   exact (isEmbedding_eval_generators ha).comp isHomeomorph_ofConv.isEmbedding
 
@@ -140,15 +135,6 @@ theorem isOpenEmbedding_coe_pointsMulEquiv [IsOpenUnits R] :
     IsOpenEmbedding fun x : WithConv (coordinateHopfAlgebra k n →ₐ[k] R) ↦
       (pointsMulEquiv n x : Matrix (Fin n) (Fin n) R) :=
   IsOpenUnits.isOpenEmbedding_unitsVal.comp (pointsContinuousMulEquiv n).isOpenEmbedding
-
-/-- The kernel of reduction `GL_n(R) → GL_n(R ⧸ I)` modulo an open ideal `I` is open: it is the
-image of the congruence subgroup of level `I` under the homeomorphism `pointsContinuousMulEquiv`.
--/
-theorem isOpen_ker_map_quotientMk {I : Ideal R} (hI : IsOpen (I : Set R)) :
-    IsOpen ((Matrix.GeneralLinearGroup.map (n := Fin n) (Ideal.Quotient.mk I)).ker :
-      Set (Matrix.GeneralLinearGroup (Fin n) R)) := by
-  rw [← map_congruenceSubgroup (R := ℤ), ← coe_pointsContinuousMulEquiv, Subgroup.coe_map]
-  exact (pointsContinuousMulEquiv (k := ℤ) n).isOpenMap _ (HopfAlgebra.isOpen_congruenceSubgroup hI)
 
 /-- **Principal congruence subgroups form a neighbourhood basis of the identity.** If ideals `J i`
 of `R` form a basis of neighbourhoods of `0`, then for every finite index type `m` the kernels of

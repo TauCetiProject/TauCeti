@@ -1,0 +1,72 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.Algebra.Module.Projective
+public import TauCeti.RingTheory.PruferDomain.Basic
+import TauCeti.RingTheory.FractionalIdeal.FiniteProjective
+import TauCeti.RingTheory.PruferDomain.Flat
+
+/-!
+# Projective modules over Prüfer domains
+
+A domain `R` is a Prüfer domain exactly when every finitely generated torsion-free `R`-module is
+projective. Over a Prüfer domain this holds for modules in every universe, as an instance; the
+converse only needs the ideals of `R` with two generators to be projective, since projective
+modules are flat and a domain whose ideals with two generators are flat is a Prüfer domain.
+
+Finite generation cannot be dropped: `ℚ` is a torsion-free `ℤ`-module that is flat but not
+projective.
+
+## Main statements
+
+* `TauCeti.projective_of_isPruferDomain`: a finitely generated torsion-free module over a Prüfer
+  domain is projective.
+* `TauCeti.IsPruferDomain.of_forall_projective_span_pair`: if every ideal of `R` with two
+  generators is projective, then `R` is a Prüfer domain.
+* `TauCeti.isPruferDomain_iff_projective_of_finite_isTorsionFree`: `R` is a Prüfer domain exactly
+  when every finitely generated torsion-free `R`-module in the universe of `R` is projective.
+
+## References
+
+* H. Lombardi and C. Quitté, *Commutative algebra: constructive methods. Finite projective
+  modules*, [arXiv:1605.04832v4](https://arxiv.org/abs/1605.04832v4): Theorems XII-4.1 and
+  XII-4.5 (pp. 698–699).
+-/
+
+public section
+
+universe u
+
+namespace TauCeti
+
+variable {R : Type u} [CommRing R] [IsDomain R]
+
+/-- Every finitely generated torsion-free module over a Prüfer domain is projective, in any
+universe. -/
+instance (priority := 100) projective_of_isPruferDomain [IsPruferDomain R] {M : Type*}
+    [AddCommMonoid M] [Module R M] [Module.Finite R M] [Module.IsTorsionFree R M] :
+    Module.Projective R M :=
+  projective_of_finite_isTorsionFree_of_isUnit_fg_ideals IsPruferDomain.isUnit_coeIdeal M
+
+/-- If every ideal of `R` with two generators is projective, then `R` is a Prüfer domain. -/
+theorem IsPruferDomain.of_forall_projective_span_pair
+    (h : ∀ a b : R, Module.Projective R (Ideal.span ({a, b} : Set R))) : IsPruferDomain R :=
+  IsPruferDomain.of_forall_flat_span_pair fun a b ↦ have := h a b; inferInstance
+
+variable (R) in
+/-- A domain `R` is a Prüfer domain if and only if every finitely generated torsion-free
+`R`-module in the universe of `R` is projective. -/
+theorem isPruferDomain_iff_projective_of_finite_isTorsionFree :
+    IsPruferDomain R ↔
+      ∀ (M : Type u) [AddCommMonoid M] [Module R M] [Module.Finite R M]
+        [Module.IsTorsionFree R M], Module.Projective R M :=
+  ⟨fun _ _ _ _ _ _ ↦ inferInstance, fun h ↦ IsPruferDomain.of_forall_projective_span_pair
+    fun a b ↦ have : Module.Finite R (Ideal.span ({a, b} : Set R)) :=
+      Module.Finite.iff_fg.2 (Submodule.fg_span (Set.toFinite _))
+    h _⟩
+
+end TauCeti

@@ -8,6 +8,7 @@ module
 public import TauCeti.CategoryTheory.Exact.Functor
 public import Mathlib.CategoryTheory.Adjunction.Limits
 public import Mathlib.CategoryTheory.Limits.Preserves.Shapes.Square
+import TauCeti.CategoryTheory.MorphismProperty.Limits
 
 /-!
 # Transporting exact structures along equivalences
@@ -193,14 +194,6 @@ private theorem inverseImageHasPullbacks (P : MorphismProperty C) [P.HasPullback
     hasLimit_of_iso (cospanCompIso e.inverse f g).symm
   exact CategoryTheory.Adjunction.hasLimit_of_comp_equivalence (cospan f g) e.inverse
 
-private theorem inverseImageIsStableUnderBaseChange (P : MorphismProperty C)
-    [P.IsStableUnderBaseChange] (e : C ≌ D) :
-    (P.inverseImage e.inverse).IsStableUnderBaseChange := by
-  constructor
-  intro X Y Y' S f g f' g' sq hf
-  exact MorphismProperty.IsStableUnderBaseChange.of_isPullback (P := P)
-    (sq.map e.inverse) hf
-
 end MorphismProperty
 
 variable [Category.{v₁} C] [Preadditive C] [HasZeroObject C] [HasBinaryBiproducts C]
@@ -235,7 +228,7 @@ noncomputable def transport (E : ExactStructure C) (e : C ≌ D) [e.functor.Addi
     exact inverseImageHasPullbacks E.deflations e
   isStableUnderBaseChange_deflations := by
     rw [transportConflationClass_deflations]
-    exact inverseImageIsStableUnderBaseChange E.deflations e
+    infer_instance
 
 /-- A short complex is a conflation in the transported exact structure exactly when its image
 under the inverse equivalence is a conflation in the source. -/

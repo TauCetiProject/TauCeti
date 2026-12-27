@@ -69,7 +69,8 @@ the argument principle above all — into a statement about how often an image c
   across the winding developments, so it is factored here.
 * the `_of_le` forms of the slit-plane and upper comparisons — the ordered-interval versions
   callers usually have: `a ≤ b`, hypotheses read on `Set.Icc a b` and `Set.Ioo a b` rather than
-  through `min` and `max`, and integrability derived from a continuous derivative.
+  through `min` and `max`, and integrability derived from that of the
+  derivative.
 * `TauCeti.Contour.integral_index_eq_log_sub_log` — the winding-integral integrand
   `(γ t - s)⁻¹ * deriv γ t` of a curve agreeing with a slit-plane comparison curve integrates to a
   difference of principal logarithms.
@@ -355,9 +356,9 @@ has interval-integrable logarithmic derivative, and for a `g` agreeing with `h` 
 interval and at both endpoints, the logarithmic integral of `g` is integrable and evaluates
 to the difference of its endpoint logarithms.
 
-Integrability of `deriv h / h` is assumed rather than derived: callers that have a continuous
-derivative and nonvanishing `h` get it from `ContinuousOn.div` plus
-`ContinuousOn.intervalIntegrable`.
+Integrability of `deriv h / h` is assumed rather than derived: callers that have an integrable
+derivative and nonvanishing `h` get it from `IntervalIntegrable.mul_continuousOn` and
+`ContinuousOn.inv₀`.
 
 This is the sibling of the two half-plane forms above: there the comparison may touch the
 branch cut at an endpoint and is held off it by a half-plane condition, whereas here it is
@@ -378,7 +379,7 @@ theorem intervalIntegrable_deriv_div_and_integral_deriv_div_eq_log_sub_log_of_me
 
 /-- **The comparison logarithmic FTC on the slit plane, ordered-interval form.** The form
 callers actually have to hand: an oriented interval `a ≤ b`, a comparison function `h`
-continuous with continuous derivative on `Icc a b`, slit-plane-valued there and
+continuous on `Icc a b` with integrable derivative, slit-plane-valued there and
 differentiable strictly inside, and a `g` agreeing with `h` on `Ioo a b` and at both
 endpoints.
 
@@ -387,12 +388,12 @@ already forces `h` to be nonvanishing — and the interval hypotheses read on `S
 and `Set.Ioo a b` instead of through `min` and `max`. Everything else is
 `intervalIntegrable_deriv_div_and_integral_deriv_div_eq_log_sub_log_of_mem_slitPlane`, which
 remains the general statement to reach for when the interval is unoriented, the
-exceptional set is nonempty, or integrability comes from somewhere other than a continuous
+exceptional set is nonempty, or integrability comes from somewhere other than an integrable
 derivative. -/
 theorem intervalIntegrable_deriv_div_and_integral_deriv_div_eq_log_sub_log_of_mem_slitPlane_of_le
     (hab : a ≤ b) (hh_cont : ContinuousOn h (Set.Icc a b))
     (hh_diff : ∀ t ∈ Set.Ioo a b, DifferentiableAt ℝ h t)
-    (hh_deriv_cont : ContinuousOn (deriv h) (Set.Icc a b))
+    (hh_deriv_int : IntervalIntegrable (deriv h) volume a b)
     (hh_slit : ∀ t ∈ Set.Icc a b, h t ∈ Complex.slitPlane)
     (heq : Set.EqOn g h (Set.Ioo a b)) (heq_a : g a = h a) (heq_b : g b = h b) :
     IntervalIntegrable (fun t ↦ deriv g t / g t) volume a b ∧
@@ -400,19 +401,20 @@ theorem intervalIntegrable_deriv_div_and_integral_deriv_div_eq_log_sub_log_of_me
   have hu : Set.uIcc a b = Set.Icc a b := uIcc_of_le hab
   have ho : Set.Ioo (min a b) (max a b) = Set.Ioo a b := by
     rw [min_eq_left hab, max_eq_right hab]
-  have hne : ∀ t ∈ Set.Icc a b, h t ≠ 0 := fun t ht ↦ Complex.slitPlane_ne_zero (hh_slit t ht)
+  have hinv : ContinuousOn (fun t ↦ (h t)⁻¹) (Set.Icc a b) :=
+    hh_cont.inv₀ fun t ht ↦ Complex.slitPlane_ne_zero (hh_slit t ht)
   exact intervalIntegrable_deriv_div_and_integral_deriv_div_eq_log_sub_log_of_mem_slitPlane
     countable_empty (hu ▸ hh_cont) (fun t ht ↦ hh_diff t (ho ▸ ht.1))
-    ((hh_deriv_cont.div hh_cont hne).mono (hu ▸ Set.Subset.rfl)).intervalIntegrable
+    (by simpa only [div_eq_mul_inv] using hh_deriv_int.mul_continuousOn (hu ▸ hinv))
     (fun t ht ↦ hh_slit t (hu ▸ ht)) (fun t ht ↦ heq (ho ▸ ht)) heq_a heq_b
 
 /-- **The boundary-tolerant logarithmic FTC on an ordered interval, upper form.** The form
-callers usually have: an oriented interval `a ≤ b`, a comparison function `h` continuous with
-continuous derivative and nonvanishing on `Icc a b`, confined to the closed upper half-plane
-there and slit-plane-valued strictly inside, and a `g` agreeing with `h` on `Ioo a b` and at
-both endpoints.
+callers usually have: an oriented interval `a ≤ b`, a comparison function `h` continuous on
+`Icc a b` with integrable derivative, nonvanishing at the endpoints, confined to the closed upper
+half-plane on `Icc a b` and slit-plane-valued strictly inside, and a `g` agreeing with `h` on
+`Ioo a b` and at both endpoints.
 
-Integrability of `deriv h / h` is derived from the continuous derivative and the
+Integrability of `deriv h / h` is derived from that of the derivative and the
 nonvanishing rather than assumed, and the interval hypotheses read on `Set.Icc a b` and
 `Set.Ioo a b` instead of through `min` and `max`. Everything else is
 `intervalIntegrable_deriv_div_and_integral_deriv_div_eq_log_sub_log_of_im_nonneg`, which
@@ -420,8 +422,8 @@ stays the statement to reach for on an unoriented interval or a nonempty excepti
 theorem intervalIntegrable_deriv_div_and_integral_deriv_div_eq_log_sub_log_of_im_nonneg_of_le
     (hab : a ≤ b) (hh_cont : ContinuousOn h (Set.Icc a b))
     (hh_diff : ∀ t ∈ Set.Ioo a b, DifferentiableAt ℝ h t)
-    (hh_deriv_cont : ContinuousOn (deriv h) (Set.Icc a b))
-    (hh_ne : ∀ t ∈ Set.Icc a b, h t ≠ 0)
+    (hh_deriv_int : IntervalIntegrable (deriv h) volume a b)
+    (ha_ne : h a ≠ 0) (hb_ne : h b ≠ 0)
     (hh_im_nn : ∀ t ∈ Set.Icc a b, 0 ≤ (h t).im)
     (hh_slit : ∀ t ∈ Set.Ioo a b, h t ∈ Complex.slitPlane)
     (heq : Set.EqOn g h (Set.Ioo a b)) (heq_a : g a = h a) (heq_b : g b = h b) :
@@ -430,11 +432,12 @@ theorem intervalIntegrable_deriv_div_and_integral_deriv_div_eq_log_sub_log_of_im
   have hu : Set.uIcc a b = Set.Icc a b := uIcc_of_le hab
   have ho : Set.Ioo (min a b) (max a b) = Set.Ioo a b := by
     rw [min_eq_left hab, max_eq_right hab]
+  have hinv : ContinuousOn (fun t ↦ (h t)⁻¹) (Set.uIcc a b) :=
+    (hu ▸ hh_cont).inv₀ (ne_zero_on_uIcc ha_ne hb_ne fun t ht ↦ hh_slit t (ho ▸ ht))
   exact intervalIntegrable_deriv_div_and_integral_deriv_div_eq_log_sub_log_of_im_nonneg
     countable_empty (hu ▸ hh_cont) (fun t ht ↦ hh_diff t (ho ▸ ht.1))
-    ((hh_deriv_cont.div hh_cont hh_ne).mono (hu ▸ Set.Subset.rfl)).intervalIntegrable
-    (fun t ht ↦ hh_im_nn t (hu ▸ ht))
-    (hh_ne a (left_mem_Icc.mpr hab)) (hh_ne b (right_mem_Icc.mpr hab))
+    (by simpa only [div_eq_mul_inv] using hh_deriv_int.mul_continuousOn hinv)
+    (fun t ht ↦ hh_im_nn t (hu ▸ ht)) ha_ne hb_ne
     (fun t ht ↦ hh_slit t (ho ▸ ht)) (fun t ht ↦ heq (ho ▸ ht)) heq_a heq_b
 
 end BoundaryTolerant
@@ -447,7 +450,7 @@ The comparison shape is what makes this usable at a corner: a piecewise curve ne
 differentiable at a junction, but it may agree with a smooth piece on each side of it. -/
 theorem integral_index_eq_log_sub_log {γ h : ℝ → ℂ} {a b : ℝ} {s : ℂ} (hab : a ≤ b)
     (hcont : ContinuousOn h (Icc a b)) (hdiff : ∀ t ∈ Ioo a b, DifferentiableAt ℝ h t)
-    (hderiv : ContinuousOn (deriv h) (Icc a b))
+    (hderiv : IntervalIntegrable (deriv h) volume a b)
     (hslit : ∀ t ∈ Icc a b, h t - s ∈ slitPlane)
     (heq : EqOn γ h (Ioo a b)) (ha : γ a = h a) (hb : γ b = h b) :
     (∫ t in a..b, (γ t - s)⁻¹ * deriv γ t)

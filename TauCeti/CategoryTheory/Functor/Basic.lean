@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors, Axel Delaval, Jie Xu, Shitan Xu
 -/
 module
 
+public import Mathlib.CategoryTheory.Functor.FullyFaithful
 public import Mathlib.CategoryTheory.NatIso
 public import Mathlib.CategoryTheory.Types.Basic
 
@@ -16,6 +17,8 @@ commuting squares of functors, `CategoryTheory.Functor.map_id_comp_eq_comp_map_i
 composing with images of identities, and `CategoryTheory.Functor.map_eq_map_iff_of_iso`:
 naturally isomorphic functors identify the same pairs of parallel morphisms.
 `CategoryTheory.Functor.map_natTrans_naturality` expresses naturality on presheaf sections.
+`CategoryTheory.Functor.FullyFaithful.nonempty_iso_obj_iff`: a fully faithful functor preserves and
+reflects whether two objects are isomorphic.
 `CategoryTheory.NatIso.naturality_conj_iff` transports a naturality square along isomorphisms.
 -/
 
@@ -60,6 +63,12 @@ lemma map_eq_map_iff_of_iso {C D : Type*} [Category* C] [Category* D] {F G : C �
     (e : F ≅ G) {X Y : C} {f g : X ⟶ Y} : F.map f = F.map g ↔ G.map f = G.map g where
   mp h := by rw [← NatIso.naturality_1 e f, ← NatIso.naturality_1 e g, h]
   mpr h := by rw [← NatIso.naturality_2 e f, ← NatIso.naturality_2 e g, h]
+
+/-- Under a fully faithful functor, two objects have isomorphic images exactly when they are
+isomorphic. -/
+theorem FullyFaithful.nonempty_iso_obj_iff {C D : Type*} [Category* C] [Category* D] {F : C ⥤ D}
+    (hF : F.FullyFaithful) {X Y : C} : Nonempty (F.obj X ≅ F.obj Y) ↔ Nonempty (X ≅ Y) :=
+  hF.isoEquiv.nonempty_congr.symm
 
 end CategoryTheory.Functor
 

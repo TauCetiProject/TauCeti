@@ -16,6 +16,7 @@ public import Mathlib.SetTheory.Cardinal.ENat
 import Mathlib.CategoryTheory.MorphismProperty.Retract
 import Mathlib.LinearAlgebra.Dimension.StrongRankCondition
 import TauCeti.Algebra.Category.ModuleCat.Products
+import TauCeti.Algebra.Category.ModuleCat.Projective.Basic
 import TauCeti.CategoryTheory.Limits.FunctorCategory.Shapes.Products
 import TauCeti.LinearAlgebra.Dimension.DirectSum
 import TauCeti.LinearAlgebra.Dimension.LinearMap
@@ -122,6 +123,12 @@ variable {V W : PersistenceModule R} {s s' t t' : ℝ}
 
 /-- Unfolding `IsPFD`. -/
 theorem isPFD_iff : IsPFD V ↔ ∀ t, Module.Finite R (V.obj t) := Iff.rfl
+
+/-- Pointwise finite generation passes to retracts of persistence modules. -/
+theorem IsPFD.of_retract (hV : IsPFD V) (r : Retract W V) : IsPFD W :=
+  isPFD_iff.mpr fun t ↦
+    have := isPFD_iff.mp hV t
+    (r.app t).moduleFinite
 
 /-- Unfolding `rankInv`. -/
 theorem rankInv_def (V : PersistenceModule R) (s t : ℝ) :

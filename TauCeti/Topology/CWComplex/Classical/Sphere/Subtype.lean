@@ -24,8 +24,9 @@ in the `0`-skeleton (`TauCeti.spherePolePoint_mem_skeletonLT_one`).
 ## Main definitions
 
 * `TauCeti.sphereSpaceCWComplex h`: the CW structure on the sphere as a space, with one `0`-cell
-  at the pole and one `n`-cell; it is finite (`TauCeti.finite_sphereSpaceCWComplex`) with no cells
-  of dimension greater than `n` (`TauCeti.isEmpty_cell_sphereSpaceCWComplex`).
+  at the pole and one `n`-cell (`TauCeti.nat_card_cell_sphereSpaceCWComplex`); it is finite
+  (`TauCeti.finite_sphereSpaceCWComplex`) with no cells of dimension greater than `n`
+  (`TauCeti.isEmpty_cell_sphereSpaceCWComplex`).
 -/
 
 public section
@@ -63,6 +64,15 @@ theorem isEmpty_cell_sphereSpaceCWComplex {m : ℕ} (hm : n + 1 ≤ m) :
     IsEmpty (cell (univ : Set (sphere (0 : EuclideanSpace ℝ ι) 1)) m) :=
   letI := sphereCWComplex h
   (cwComplexUnivCellEquiv _ m).isEmpty_congr.2 (isEmpty_cell_sphereCWComplex h hm)
+
+/-- The CW structure on the sphere as a space has one cell in dimension `0` and one in dimension
+`n` (two `0`-cells when `n = 0`). -/
+theorem nat_card_cell_sphereSpaceCWComplex (m : ℕ) :
+    letI := sphereSpaceCWComplex h
+    Nat.card (cell (univ : Set (sphere (0 : EuclideanSpace ℝ ι) 1)) m) =
+      (if m = 0 then 1 else 0) + if m = n then 1 else 0 :=
+  letI := sphereCWComplex h
+  (Nat.card_congr (cwComplexUnivCellEquiv _ m)).trans (nat_card_cell_sphereCWComplex h m)
 
 /-- For `1 ≤ k ≤ n`, `skeletonLT k` of the CW structure on the sphere as a space, the
 `(k - 1)`-skeleton, is the pole. -/

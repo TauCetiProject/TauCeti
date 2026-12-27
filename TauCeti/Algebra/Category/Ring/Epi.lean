@@ -33,6 +33,9 @@ This file identifies the epimorphisms and the regular epimorphisms of `CommSemiR
   kernel pair.
 * `CommSemiRingCat.isRegularEpi_iff_surjective`: the regular epimorphisms are exactly the
   surjective morphisms.
+* `AlgHom.epi_ofHom_of_comp_injective`: an `R`-algebra map of commutative rings is an epimorphism
+  of commutative rings as soon as `R`-algebra maps out of its target are determined by their
+  composites with it.
 
 Surjective morphisms are epimorphisms by `ConcreteCategory.epi_of_surjective`, and epimorphisms
 are stable under composition and pushout in any category; for algebra maps these are
@@ -206,3 +209,27 @@ theorem epi_ofHom_polynomial_to_quotient_X_add_X :
 end Examples
 
 end CommSemiRingCat
+
+namespace AlgHom
+
+/-- An `R`-algebra map `f : A → B` is an epimorphism of commutative rings as soon as `R`-algebra
+maps out of `B` are determined by their composites with `f`. The ring maps out of `B` are compared
+as algebra maps for the `R`-algebra structure that one of them induces on the target. -/
+theorem epi_ofHom_of_comp_injective {R : Type*} {A B : Type u} [CommRing R] [CommRing A]
+    [CommRing B] [Algebra R A] [Algebra R B] (f : A →ₐ[R] B)
+    (h : ∀ (C : Type u) [CommRing C] [Algebra R C],
+      Function.Injective fun g : B →ₐ[R] C ↦ g.comp f) :
+    Epi (CommRingCat.ofHom f.toRingHom) := by
+  refine ⟨fun {C} a b hab ↦ ?_⟩
+  have hab (x : A) : a.hom (f x) = b.hom (f x) := congr($(hab).hom x)
+  let : Algebra R C := (a.hom.comp (algebraMap R B)).toAlgebra
+  let a₀ : B →ₐ[R] C := { a.hom with commutes' := fun _ ↦ rfl }
+  let b₀ : B →ₐ[R] C :=
+    { b.hom with
+      commutes' := fun r ↦ by
+        have hr := hab (algebraMap R A r)
+        rw [AlgHom.commutes] at hr
+        exact hr.symm }
+  exact CommRingCat.hom_ext (congrArg AlgHom.toRingHom (h C (a₁ := a₀) (a₂ := b₀) (AlgHom.ext hab)))
+
+end AlgHom

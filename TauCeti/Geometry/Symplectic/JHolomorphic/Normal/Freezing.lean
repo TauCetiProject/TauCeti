@@ -59,7 +59,8 @@ read through `e` for base points `z₀ i x` within `σ i` of `(φ x).1`, where `
   structures `Jₐ a x`, `‖Jₐ a x v - J_fr a x v‖ ≤ C (|a| + σ a) ‖v‖`
   (`TauCeti.exists_eventually_norm_sub_le_mul_add_of_normalDilation`);
 * **cone defects**: if a field of two-vectors `Ω x` tames `J_N x` with constant `c₀ > 0` and
-  `‖Ω x‖ ≤ B`, then for every field `ξ`
+  `‖Ω x‖ ≤ B`, then for every field `ξ` whose norm and whose distance to the cones of `J_fr i x`
+  are integrable
 
   `∫ dist(ξ, cone(J_N)) ≤ (1 + C σ i) ∫ dist(ξ, cone(J_fr i)) + C σ i ∫ ‖ξ‖`
 
@@ -277,11 +278,12 @@ theorem exists_eventually_norm_sub_le_mul_add_of_normalDilation
 variable [FiniteDimensional ℝ V] [MeasurableSpace X] {μ : Measure X}
 
 open AlmostComplexStructure in
-/-- **The cone defect for the normal linearization through that for frozen structures.** Under
-the hypotheses of `TauCeti.exists_eventually_norm_sub_le_mul_of_normalLinearization`, let
-two-vectors `Ω x` tame `J_N x` with constant `c₀ > 0`, `Ω x (v, J_N x v) ≥ c₀ ‖v‖²`, with
-`‖Ω x‖ ≤ B` and `B ≥ 0`. Then there is a constant `C` such that eventually, for every field `ξ` of
-two-vectors,
+/-- **The cone defect for the normal linearization through that for frozen structures.** Under the
+hypotheses of `TauCeti.exists_eventually_norm_sub_le_mul_of_normalLinearization`, let two-vectors
+`Ω x` tame `J_N x` with constant `c₀ > 0`, `Ω x (v, J_N x v) ≥ c₀ ‖v‖²`, with `‖Ω x‖ ≤ B`, both
+almost everywhere. Then there is a constant `C` such that eventually, for every field `ξ` of
+two-vectors whose norm and whose distance to the cones of complex lines of `J_fr i x` are
+integrable,
 
 `∫ dist(ξ, cone(J_N)) ≤ (1 + C σ i) ∫ dist(ξ, cone(J_fr i)) + C σ i ∫ ‖ξ‖`. -/
 theorem exists_eventually_integral_infDist_complexLineCone_le_of_normalLinearization
@@ -290,23 +292,21 @@ theorem exists_eventually_integral_infDist_complexLineCone_le_of_normalLineariza
     (hσ : Tendsto σ l (𝓝 0)) (hz₀ : ∀ᶠ i in l, ∀ x, ‖z₀ i x - (φ x).1‖ ≤ σ i)
     (hJ_fr : ∀ᶠ i in l, ∀ x v,
       e (J_fr i x v) = normalLinearization J (z₀ i x, (φ x).2) (e v))
-    {Ω : X → ⋀[ℝ]^2 V} {c₀ B : ℝ} (hc₀ : 0 < c₀) (hB₀ : 0 ≤ B)
-    (hΩ : ∀ x v, c₀ * ‖v‖ ^ 2 ≤ ⟪Ω x, ιMulti ℝ 2 ![v, J_N x v]⟫) (hB : ∀ x, ‖Ω x‖ ≤ B) :
+    {Ω : X → ⋀[ℝ]^2 V} {c₀ B : ℝ} (hc₀ : 0 < c₀)
+    (hΩ : ∀ᵐ x ∂μ, ∀ v, c₀ * ‖v‖ ^ 2 ≤ ⟪Ω x, ιMulti ℝ 2 ![v, J_N x v]⟫)
+    (hB : ∀ᵐ x ∂μ, ‖Ω x‖ ≤ B) :
     ∃ C, ∀ᶠ i in l, ∀ ξ : X → ⋀[ℝ]^2 V,
       Integrable (fun x ↦ infDist (ξ x) ((J_fr i x).complexLineCone : Set (⋀[ℝ]^2 V))) μ →
       Integrable (fun x ↦ ‖ξ x‖) μ →
       ∫ x, infDist (ξ x) ((J_N x).complexLineCone : Set (⋀[ℝ]^2 V)) ∂μ ≤
         (1 + C * σ i) * ∫ x, infDist (ξ x) ((J_fr i x).complexLineCone : Set (⋀[ℝ]^2 V)) ∂μ +
           C * σ i * ∫ x, ‖ξ x‖ ∂μ := by
-  rcases isEmpty_or_nonempty X with hX | hX
-  · exact ⟨0, .of_forall fun i ξ _ _ ↦ by simp [integral_of_isEmpty]⟩
-  obtain ⟨C, hC₀, hC⟩ :=
+  obtain ⟨C, -, hC⟩ :=
     exists_eventually_norm_sub_le_mul_of_normalLinearization hU hJ hK hKU hφ hJ_N hσ hz₀ hJ_fr
   refine ⟨2 * B / c₀ * C, ?_⟩
+  filter_upwards [hC] with i hi ξ hD hξ
   simpa only [mul_assoc] using
-    eventually_integral_infDist_complexLineCone_le_add_mul_integral_norm (μ := μ) hc₀ hB₀ hΩ hB
-      (by simpa using hσ.const_mul C)
-      ((hz₀.mono fun _ h ↦ (norm_nonneg _).trans (h hX.some)).mono fun i hi ↦ by positivity) hC
+    integral_infDist_complexLineCone_le_add_mul_integral_norm hc₀ hΩ hB (.of_forall hi) hD hξ
 
 end Identification
 

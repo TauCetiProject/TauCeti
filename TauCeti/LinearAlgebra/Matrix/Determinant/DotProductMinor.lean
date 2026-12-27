@@ -28,7 +28,9 @@ condition for Grothendieck symbols. Transposing yields the dual column dot-produ
 * `Matrix.sum_neg_one_pow_mul_dotProduct_mul_det_submatrix_succAbove_id_eq_zero`: vanishing of
   the dot-product-weighted alternating sum of `d × d` maximal minors of a `(d + 1) × d` matrix.
 * `Matrix.sum_neg_one_pow_mul_det_submatrix_succAbove_id_eq_zero_of_dotProduct_eq_one`:
-  vanishing of the alternating sum of maximal minors when every row has dot product `1` with `f`.
+  vanishing of the alternating sum of maximal minors when every row has dot product `1` with `f`,
+  and its `ℤ`-scalar form
+  `Matrix.sum_neg_one_pow_zsmul_det_submatrix_succAbove_id_eq_zero_of_dotProduct_eq_one`.
 * `Matrix.sum_neg_one_pow_mul_vecMul_mul_det_submatrix_succAbove`,
   `Matrix.sum_neg_one_pow_mul_vecMul_mul_det_submatrix_id_succAbove_eq_zero`,
   `Matrix.sum_neg_one_pow_mul_det_submatrix_id_succAbove_eq_zero_of_vecMul_eq_one`:
@@ -100,6 +102,17 @@ theorem sum_neg_one_pow_mul_det_submatrix_succAbove_id_eq_zero_of_dotProduct_eq_
     ∑ j : Fin (d + 1), (-1 : R) ^ (j : ℕ) * (B.submatrix j.succAbove id).det = 0 := by
   simpa only [h, mul_one] using
     sum_neg_one_pow_mul_dotProduct_mul_det_submatrix_succAbove_id_eq_zero B f
+
+/-- `ℤ`-scalar form of
+`sum_neg_one_pow_mul_det_submatrix_succAbove_id_eq_zero_of_dotProduct_eq_one`: if every row of
+a `(d + 1) × d` matrix `B` has dot product `1` with `f`, then
+`∑ j, (-1) ^ j • det (B without row j) = 0`. -/
+theorem sum_neg_one_pow_zsmul_det_submatrix_succAbove_id_eq_zero_of_dotProduct_eq_one
+    (B : Matrix (Fin (d + 1)) (Fin d) R) (f : Fin d → R)
+    (h : ∀ j : Fin (d + 1), B j ⬝ᵥ f = 1) :
+    ∑ j : Fin (d + 1), (-1 : ℤ) ^ (j : ℕ) • (B.submatrix j.succAbove id).det = 0 := by
+  simpa only [zsmul_eq_mul, Int.cast_pow, Int.cast_neg, Int.cast_one] using
+    sum_neg_one_pow_mul_det_submatrix_succAbove_id_eq_zero_of_dotProduct_eq_one B f h
 
 /-- Column-dual weighted cofactor-minor identity: summing the `(i, j)`-cofactors of `A` weighted
 by `(f ᵥ* A) j` yields `f i * A.det`. -/

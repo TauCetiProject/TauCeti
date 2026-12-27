@@ -10,6 +10,7 @@ public import Mathlib.Analysis.Normed.Module.Complemented
 public import Mathlib.Analysis.Normed.Module.ContinuousInverse
 public import TauCeti.Algebra.Star.Projection.Idempotent
 public import TauCeti.Analysis.Calculus.ContDiff.Adjoint
+import TauCeti.Analysis.InnerProductSpace.Projection.Basic
 public import TauCeti.Analysis.Normed.Operator.Splitting.RangeComplement
 
 /-!
@@ -206,6 +207,23 @@ theorem isStarProjection_comp_orthogonalLeftInverse :
   · rw [orthogonalLeftInverse_of_not_hasLeftInverse h, comp_zero]
     exact .zero _
 
+/-- The orthogonal left inverse vanishes on the orthogonal complement of the range. This holds
+also when `L` has no continuous left inverse, as the orthogonal left inverse is then `0`. -/
+theorem orthogonalLeftInverse_apply_eq_zero {f : F} (hf : ∀ x, ⟪L x, f⟫_𝕜 = 0) :
+    L.orthogonalLeftInverse f = 0 := by
+  by_cases h : L.HasLeftInverse
+  · exact (orthogonalLeftInverse_spec h).2.1 f hf
+  · rw [orthogonalLeftInverse_of_not_hasLeftInverse h, zero_apply]
+
+/-- The orthogonal left inverse only sees the component in the range: it is unchanged by the
+orthogonal projection onto the range of `L`. -/
+@[simp]
+theorem orthogonalLeftInverse_starProjection_range [L.range.HasOrthogonalProjection] (f : F) :
+    L.orthogonalLeftInverse (L.range.starProjection f) = L.orthogonalLeftInverse f :=
+  L.range.apply_starProjection_eq_of_forall_mem_orthogonal (fun _ hg ↦
+    orthogonalLeftInverse_apply_eq_zero fun x ↦
+      Submodule.inner_right_of_mem_orthogonal (LinearMap.mem_range_self _ x) hg) f
+
 variable (h : L.HasLeftInverse)
 include h
 
@@ -217,11 +235,6 @@ theorem orthogonalLeftInverse_comp_self : L.orthogonalLeftInverse ∘L L = .id �
 @[simp]
 theorem orthogonalLeftInverse_apply_self (x : E) : L.orthogonalLeftInverse (L x) = x := by
   rw [← comp_apply _ L, orthogonalLeftInverse_comp_self h, id_apply]
-
-/-- The orthogonal left inverse vanishes on the orthogonal complement of the range. -/
-theorem orthogonalLeftInverse_apply_eq_zero {f : F} (hf : ∀ x, ⟪L x, f⟫_𝕜 = 0) :
-    L.orthogonalLeftInverse f = 0 :=
-  (orthogonalLeftInverse_spec h).2.1 f hf
 
 /-- The star projection `L ∘ R` has the range of `L`. -/
 theorem range_comp_orthogonalLeftInverse : (L ∘L L.orthogonalLeftInverse).range = L.range := by
@@ -240,7 +253,7 @@ theorem ker_orthogonalLeftInverse : L.orthogonalLeftInverse.ker = L.rangeᗮ := 
   ext f
   simp only [LinearMap.mem_ker, coe_coe, Submodule.mem_orthogonal, LinearMap.mem_range,
     forall_exists_index, forall_apply_eq_imp_iff]
-  refine ⟨fun hf x ↦ ?_, orthogonalLeftInverse_apply_eq_zero h⟩
+  refine ⟨fun hf x ↦ ?_, fun hf ↦ orthogonalLeftInverse_apply_eq_zero hf⟩
   simpa [hf] using inner_apply_sub_apply_orthogonalLeftInverse_eq_zero h x f
 
 /-- The range of an operator into a Hilbert space with a continuous left inverse is closed, so it
@@ -261,14 +274,6 @@ theorem comp_orthogonalLeftInverse_eq_starProjection [L.range.HasOrthogonalProje
   rintro _ ⟨x, rfl⟩
   rw [inner_eq_zero_symm]
   exact inner_apply_sub_apply_orthogonalLeftInverse_eq_zero h x f
-
-/-- The orthogonal left inverse only sees the component in the range: it is unchanged by the
-orthogonal projection onto the range of `L`. -/
-@[simp]
-theorem orthogonalLeftInverse_starProjection_range [L.range.HasOrthogonalProjection] (f : F) :
-    L.orthogonalLeftInverse (L.range.starProjection f) = L.orthogonalLeftInverse f := by
-  rw [← comp_orthogonalLeftInverse_eq_starProjection h, comp_apply,
-    orthogonalLeftInverse_apply_self h]
 
 /-- **`1 - L ∘ R` is the orthogonal projection onto the orthogonal complement of the range of
 `L`**, the cokernel of `L`. -/
@@ -291,7 +296,7 @@ theorem orthogonalLeftInverse_apply_of_apply_eq {E' F' : Type*} [NormedAddCommGr
       L' (Λ (L.orthogonalLeftInverse f)) + G (f - L (L.orthogonalLeftInverse f)) := by
     rw [hΛ, ← map_add, add_sub_cancel]
   rw [hsplit, map_add, orthogonalLeftInverse_apply_self hL',
-    orthogonalLeftInverse_apply_eq_zero hL' fun x ↦ ?_, add_zero]
+    orthogonalLeftInverse_apply_eq_zero (L := L') fun x ↦ ?_, add_zero]
   obtain ⟨y, rfl⟩ := Λ.surjective x
   rw [hΛ, LinearIsometryEquiv.inner_map_map,
     inner_apply_sub_apply_orthogonalLeftInverse_eq_zero hL]

@@ -9,6 +9,7 @@ public import TauCeti.AlgebraicGeometry.Modules.Differentials.Rank
 public import TauCeti.AlgebraicGeometry.Modules.Differentials.Ramification
 public import TauCeti.AlgebraicGeometry.VectorBundle.Determinant.Pullback
 public import TauCeti.AlgebraicGeometry.VectorBundle.Determinant.ShortExact.Basic
+public import TauCeti.AlgebraicGeometry.VectorBundle.Determinant.ShortExact.LocallyConstantRank
 import TauCeti.AlgebraicGeometry.Modules.Sections
 import TauCeti.AlgebraicGeometry.VectorBundle.Affine.Basic
 import TauCeti.RingTheory.Kaehler.BaseChange
@@ -58,7 +59,9 @@ base canonical line.
 * `TauCeti.AlgebraicGeometry.determinantCotangentIso`: the canonical line comparison
   `f^* (det Ω_{Y/R}) ⊗ det Ω_{X/Y} ≅ det Ω_{X/R}`, and
   `TauCeti.AlgebraicGeometry.LineBundleClass.mk_determinant_relativeDifferentials`, its
-  consequence in the Picard group.
+  consequence in the Picard group;
+* `TauCeti.AlgebraicGeometry.detCotangentIso`: the same comparison in locally constant rank,
+  between the determinants `FiniteLocallyFreeSheaf.det` that define the canonical line.
 
 ## References
 
@@ -139,7 +142,7 @@ theorem shortExact_cotangentMap :
 
 /-- The cotangent sequence of a smooth morphism remains short exact after replacing its terms by
 equal `𝒪_X`-modules, such as the underlying sheaves of bundled finite locally free sheaves. -/
-private lemma shortExact_cotangentMap_of_eq {A B C : X.Modules}
+lemma shortExact_cotangentMap_of_eq {A B C : X.Modules}
     (hA : A = (Scheme.Modules.pullback f).obj (Y.relativeDifferentials R))
     (hB : B = X.relativeDifferentials R) (hC : C = cokernel (cotangentMap R f)) :
     (ShortComplex.mk (eqToHom hA ≫ cotangentMap R f ≫ eqToHom hB.symm)
@@ -189,6 +192,43 @@ theorem FiniteLocallyFreeSheaf.rank_relativeDifferentials_apply_eq_add
       FiniteLocallyFreeSheaf.relativeDifferentials_obj])
     (FiniteLocallyFreeSheaf.relativeDifferentials_obj R X)
     (FiniteLocallyFreeSheaf.cotangentCokernel_obj R f)) x
+
+/-- **The canonical line comparison of a smooth morphism, in locally constant rank.** For a smooth
+morphism `f : X ⟶ Y` over `Spec R`, with `X` and `Y` smooth over `Spec R`, the determinant of the
+cotangent sequence `0 ⟶ f^* Ω_{Y/R} ⟶ Ω_{X/R} ⟶ Ω_{X/Y} ⟶ 0` gives
+`f^* (det Ω_{Y/R}) ⊗ det Ω_{X/Y} ≅ det Ω_{X/R}`, with the base factor first, between the
+determinants `FiniteLocallyFreeSheaf.det` through which the canonical line `det Ω_{X/R}` is
+defined: the pullback of the determinant (`FiniteLocallyFreeSheaf.pullbackDetIso`) followed by the
+determinant of an extension (`FiniteLocallyFreeSheaf.detShortExactIso`). Unlike
+`determinantCotangentIso`, no relative dimensions are fixed. -/
+def detCotangentIso [Smooth (X ↘ Spec (.of R))] [Smooth (Y ↘ Spec (.of R))] :
+    InvertibleSheaf.tensorProduct
+        ((InvertibleSheaf.pullback f).obj (FiniteLocallyFreeSheaf.relativeDifferentials R Y).det)
+        (FiniteLocallyFreeSheaf.cotangentCokernel R f).det ≅
+      (FiniteLocallyFreeSheaf.relativeDifferentials R X).det :=
+  InvertibleSheaf.tensorProductCongrLeft
+      (FiniteLocallyFreeSheaf.pullbackDetIso f
+        (FiniteLocallyFreeSheaf.relativeDifferentials R Y)) ≪≫
+    FiniteLocallyFreeSheaf.detShortExactIso (shortExact_cotangentMap_of_eq R f
+      (by rw [FiniteLocallyFreeSheaf.pullback_obj_obj,
+        FiniteLocallyFreeSheaf.relativeDifferentials_obj])
+      (FiniteLocallyFreeSheaf.relativeDifferentials_obj R X)
+      (FiniteLocallyFreeSheaf.cotangentCokernel_obj R f))
+
+/-- `detCotangentIso` is the pullback comparison for the determinant of `Ω_{Y/R}` on the first
+factor, followed by the determinant of the cotangent sequence, written between the bundled finite
+locally free sheaves. -/
+lemma detCotangentIso_def [Smooth (X ↘ Spec (.of R))] [Smooth (Y ↘ Spec (.of R))] :
+    detCotangentIso R f =
+      InvertibleSheaf.tensorProductCongrLeft
+          (FiniteLocallyFreeSheaf.pullbackDetIso f
+            (FiniteLocallyFreeSheaf.relativeDifferentials R Y)) ≪≫
+        FiniteLocallyFreeSheaf.detShortExactIso (shortExact_cotangentMap_of_eq R f
+          (by rw [FiniteLocallyFreeSheaf.pullback_obj_obj,
+            FiniteLocallyFreeSheaf.relativeDifferentials_obj])
+          (FiniteLocallyFreeSheaf.relativeDifferentials_obj R X)
+          (FiniteLocallyFreeSheaf.cotangentCokernel_obj R f)) :=
+  (rfl)
 
 section FixedRank
 

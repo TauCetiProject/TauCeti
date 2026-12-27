@@ -51,7 +51,8 @@ In characteristic `p`, `Polynomial.cyclotomic_mul_prime_pow_eq_pow_of_dvd` gives
 `Φ_{n p ^ (e + 1)}`. Such identities over `ℤ / p` become
 congruences modulo `p` over every ring by `Polynomial.C_dvd_cyclotomic_sub_pow_of_zmod_eq`. Modulo
 an ideal of `R[X]` containing `Φ_k`, the class of `X` is a root of `Φ_k`
-(`Polynomial.isRoot_cyclotomic_mk_X`).
+(`Polynomial.isRoot_cyclotomic_mk_X`), and every ring homomorphism sends roots of `Φ_n` to roots
+of `Φ_n` (`Polynomial.IsRoot.map_cyclotomic`).
 
 Over any ring, `Polynomial.monic_cyclotomic_comp_X_add_one` and
 `Polynomial.natDegree_cyclotomic_comp_X_add_one` record that the shifted cyclotomic polynomial
@@ -296,6 +297,11 @@ theorem isRoot_cyclotomic_mk_X {R : Type*} [CommRing R] {M : Ideal R[X]} {k : �
   rw [IsRoot.def, ← map_cyclotomic k (algebraMap R (R[X] ⧸ M)), eval_map]
   simpa [Ideal.Quotient.eq_zero_iff_mem.2 hk] using
     eval₂_algebraMap_X (cyclotomic k R) (Ideal.Quotient.mkₐ R M)
+
+/-- A ring homomorphism sends the roots of the cyclotomic polynomial `Φ_n` to roots of `Φ_n`. -/
+theorem IsRoot.map_cyclotomic {R S : Type*} [Ring R] [Ring S] {n : ℕ} {ζ : R}
+    (h : (cyclotomic n R).IsRoot ζ) (ψ : R →+* S) : (cyclotomic n S).IsRoot (ψ ζ) := by
+  rw [IsRoot.def, ← Polynomial.map_cyclotomic n ψ, eval_map_apply, h.eq_zero, map_zero]
 
 /-- Over a commutative `ℚ`-algebra, the cyclotomic polynomials `Φ_m` and `Φ_n` are coprime for
 `m ≠ n`. -/

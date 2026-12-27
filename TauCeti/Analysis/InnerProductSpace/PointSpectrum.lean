@@ -90,6 +90,9 @@ spectrum from that of its orthogonal complement.
   `Module.End.finrank_pointSpectralSubspace_Iio_eq_add`: in finite dimension, these dimensions are
   additive over disjoint unions, so the eigenvalues below `b` are those below `a` and those in
   `[a, b)`.
+* `LinearMap.IsSymmetric.sum_eq_zero_of_mem_pointSpectralSubspace`: if a symmetric operator on
+  `EuclideanSpace 𝕜 ι` kills the all-ones vector, the entries of a vector in a point-spectral
+  subspace avoiding `0` sum to `0`.
 * `LinearMap.IsSymmetric.orthogonal_pointSpectralSubspace`: for symmetric `A` in finite dimension,
   `(A.pointSpectralSubspace Ω)ᗮ = A.pointSpectralSubspace Ωᶜ`.
 * `LinearMap.IsSymmetric.finrank_pointSpectralSubspace_add_finrank_pointSpectralSubspace_compl`:
@@ -107,6 +110,10 @@ spectrum from that of its orthogonal complement.
   `LinearMap.IsSymmetric.re_inner_apply_self_pos_of_mem_pointSpectralSubspace`: the quadratic form
   of a symmetric operator is negative definite on its point-spectral subspaces selected by negative
   reals, and positive definite on those selected by positive reals.
+* `LinearMap.IsSymmetric.lt_re_inner_apply_self_of_mem_pointSpectralSubspace`: more generally,
+  `a ‖v‖² < re ⟪A v, v⟫` for nonzero `v` in a point-spectral subspace selected by reals above `a`.
+* `LinearMap.IsSymmetric.disjoint_pointSpectralSubspace_of_re_inner_apply_self_le`: a subspace on
+  which `re ⟪A x, x⟫ ≤ a ‖x‖²` meets such a point-spectral subspace only in `0`.
 * `LinearMap.IsSymmetric.eq_starProjection_pointSpectralSubspace_Iio_zero`: for injective
   symmetric `A`, an idempotent commuting with `A`, with the form of `A` negative definite on its
   range and positive definite on its kernel, is the orthogonal projection onto the negative
@@ -544,6 +551,18 @@ theorem isOrtho_pointSpectralSubspace (hA : A.IsSymmetric) {Ω Ω' : Set ℝ} (h
   rintro rfl
   exact Set.disjoint_left.mp h hμ hν
 
+/-- If a symmetric operator on `EuclideanSpace 𝕜 ι` kills the all-ones vector, for instance the
+Laplacian of a graph, then the entries of every vector in a point-spectral subspace avoiding `0`
+sum to `0`: such a vector is orthogonal to the kernel. -/
+theorem sum_eq_zero_of_mem_pointSpectralSubspace {ι : Type*} [Fintype ι]
+    {T : Module.End 𝕜 (EuclideanSpace 𝕜 ι)} (hT : T.IsSymmetric) (h1 : T (WithLp.toLp 2 1) = 0)
+    {Ω : Set ℝ} (hΩ : 0 ∉ Ω) {x : EuclideanSpace 𝕜 ι} (hx : x ∈ T.pointSpectralSubspace Ω) :
+    ∑ i, x i = 0 := by
+  have h1' : WithLp.toLp 2 1 ∈ T.pointSpectralSubspace {0} := by
+    rw [pointSpectralSubspace_singleton, mem_eigenspace_iff, h1, RCLike.ofReal_zero, zero_smul]
+  simpa [PiLp.inner_apply] using
+    (hT.isOrtho_pointSpectralSubspace (Set.disjoint_singleton_left.2 hΩ)).inner_eq h1' hx
+
 variable [FiniteDimensional 𝕜 E]
 
 /-- For a symmetric operator on a finite-dimensional space, the point-spectral subspaces selected by
@@ -704,6 +723,32 @@ theorem re_inner_apply_self_pos_of_mem_pointSpectralSubspace (hA : A.IsSymmetric
     (fun x hx ↦ by simpa using hΩ (Set.mem_neg.mp hx)) hneg hv0
   simpa only [LinearMap.neg_apply, inner_neg_left, map_neg, neg_lt_zero] using this
 
+/-- **A strict lower form bound on a point-spectral subspace.** If every point of `Ω` exceeds `a`,
+then `a ‖v‖² < re ⟪A v, v⟫` for every nonzero `v` in the point-spectral subspace of a symmetric
+operator `A` selected by `Ω`. -/
+theorem lt_re_inner_apply_self_of_mem_pointSpectralSubspace (hA : A.IsSymmetric)
+    {Ω : Set ℝ} {a : ℝ} (hΩ : Ω ⊆ Set.Ioi a) {v : E} (hv : v ∈ A.pointSpectralSubspace Ω)
+    (hv0 : v ≠ 0) :
+    a * ‖v‖ ^ 2 < RCLike.re ⟪A v, v⟫_𝕜 := by
+  -- Shift by `a`: the form of `A - a` is positive definite on the subspace selected by `Ω - a`.
+  have hB : (A - (a : 𝕜) • LinearMap.id).IsSymmetric :=
+    hA.sub (LinearMap.IsSymmetric.id.smul (RCLike.conj_ofReal a))
+  have hv' : v ∈ (A - (a : 𝕜) • LinearMap.id).pointSpectralSubspace (Set.Ioi 0) := by
+    rw [Module.End.pointSpectralSubspace_sub_smul_id]
+    exact Module.End.pointSpectralSubspace_mono (fun μ hμ ↦ sub_pos.2 (hΩ hμ)) hv
+  have := hB.re_inner_apply_self_pos_of_mem_pointSpectralSubspace le_rfl hv' hv0
+  simpa [inner_sub_left, inner_smul_left, inner_self_eq_norm_sq_to_K, sub_pos] using this
+
+/-- **A form bound below a point-spectral subspace forces disjointness.** If the form of a
+symmetric operator `A` is at most `a ‖x‖²` on a subspace `U`, then `U` meets the point-spectral
+subspace of `A` selected by any `Ω` above `a` only in `0`. -/
+theorem disjoint_pointSpectralSubspace_of_re_inner_apply_self_le (hA : A.IsSymmetric)
+    {Ω : Set ℝ} {a : ℝ} (hΩ : Ω ⊆ Set.Ioi a) {U : Submodule 𝕜 E}
+    (hU : ∀ x ∈ U, RCLike.re ⟪A x, x⟫_𝕜 ≤ a * ‖x‖ ^ 2) :
+    Disjoint (A.pointSpectralSubspace Ω) U :=
+  Submodule.disjoint_def.2 fun x hx hxU ↦ by_contra fun hx0 ↦
+    (hA.lt_re_inner_apply_self_of_mem_pointSpectralSubspace hΩ hx hx0).not_ge (hU x hxU)
+
 /-- **Characterization of the negative spectral projection of an injective symmetric
 operator.** An idempotent `p` commuting with `A`, such that the quadratic form of `A` is negative
 definite on the range of `p` and positive definite on its kernel, is the orthogonal projection onto
@@ -840,19 +885,17 @@ namespace LinearMap.IsSymmetric
 variable {𝕜 E : Type*} [RCLike 𝕜] [NormedAddCommGroup E] [InnerProductSpace 𝕜 E]
   {T : Module.End 𝕜 E} {U : Submodule 𝕜 E} [FiniteDimensional 𝕜 U] {c r : ℝ}
 
-/-- `‖T x - c x‖²` and `‖x‖²` in an ordered eigenbasis of a symmetric `T`. -/
+/-- `‖T x - c x‖²` in an ordered eigenbasis of a symmetric `T`. -/
 private theorem sq_norm_apply_sub_smul_eq_sum [FiniteDimensional 𝕜 E] (hT : T.IsSymmetric) (c : ℝ)
     (x : E) :
     ‖T x - (c : 𝕜) • x‖ ^ 2 = ∑ i, (hT.eigenvalues rfl i - c) ^ 2 *
-      ‖(hT.eigenvectorBasis rfl).repr x i‖ ^ 2 ∧
-    ‖x‖ ^ 2 = ∑ i, ‖(hT.eigenvectorBasis rfl).repr x i‖ ^ 2 := by
+      ‖(hT.eigenvectorBasis rfl).repr x i‖ ^ 2 := by
   have hw (i) : (T - (c : 𝕜) • LinearMap.id : E →ₗ[𝕜] E) (hT.eigenvectorBasis rfl i) =
       ((hT.eigenvalues rfl i - c : ℝ) : 𝕜) • hT.eigenvectorBasis rfl i := by
     simp [sub_smul]
   have h := LinearMap.sq_norm_apply_eq_sum_of_eigenbasis _ _ hw x
   simp only [RCLike.norm_ofReal, sq_abs] at h
-  refine ⟨by simpa using h, ?_⟩
-  rw [← (hT.eigenvectorBasis rfl).repr.norm_map, EuclideanSpace.norm_sq_eq]
+  simpa using h
 
 /-- **Norm bound from point spectrum.** If `U` is a finite-dimensional subspace invariant under a
 symmetric operator `T`, and every eigenvalue of `T` on `U` lies within `r` of `c`, then
@@ -866,7 +909,8 @@ theorem norm_apply_sub_smul_le_of_pointSpectrumIn (hT : T.IsSymmetric) (hU : ∀
   generalize (⟨x, hxU⟩ : U) = x
   have hev (i) : |hB.eigenvalues rfl i - c| ≤ r := by
     simpa [Real.dist_eq] using h (hT.eigenvalues_restrict_mem hU i)
-  obtain ⟨hTx, hx⟩ := hB.sq_norm_apply_sub_smul_eq_sum c x
+  have hTx := hB.sq_norm_apply_sub_smul_eq_sum c x
+  have hx := (hB.eigenvectorBasis rfl).norm_sq_eq_sum_sq_norm_repr x
   -- Without eigenvalues the space is trivial; otherwise `r ≥ 0`.
   have hr : 0 ≤ r * ‖x‖ := by
     rcases isEmpty_or_nonempty (Fin (Module.finrank 𝕜 U)) with hι | hι
@@ -893,7 +937,8 @@ theorem mul_norm_le_norm_apply_sub_smul_of_pointSpectrumIn (hT : T.IsSymmetric)
   generalize (⟨x, hxU⟩ : U) = x
   have hev (i) : r ≤ |hB.eigenvalues rfl i - c| := by
     simpa [Real.dist_eq] using h (hT.eigenvalues_restrict_mem hU i)
-  obtain ⟨hTx, hx⟩ := hB.sq_norm_apply_sub_smul_eq_sum c x
+  have hTx := hB.sq_norm_apply_sub_smul_eq_sum c x
+  have hx := (hB.eigenvectorBasis rfl).norm_sq_eq_sum_sq_norm_repr x
   refine (pow_le_pow_iff_left₀ (by positivity) (norm_nonneg _) two_ne_zero).mp ?_
   rw [hTx, mul_pow, hx, Finset.mul_sum]
   refine Finset.sum_le_sum fun i _ ↦ mul_le_mul_of_nonneg_right ?_ (sq_nonneg _)

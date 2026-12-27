@@ -5,9 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Field.Subfield.Basic
 public import Mathlib.RingTheory.Localization.Integer
 public import Mathlib.RingTheory.UniqueFactorizationDomain.Defs
 public import TauCeti.RingTheory.HahnSeries.Map
+import Mathlib.RingTheory.Int.Basic
+import TauCeti.Algebra.Field.Subfield.Basic
 
 /-!
 # Bounded denominators of Hahn and Laurent series
@@ -43,6 +46,11 @@ The proof clears one prime factor `p` of the denominator at a time: reducing an 
 modulo `p` lands in the Hahn series over the domain `R ⧸ (p)`, which have no nonzero nilpotent
 elements (`HahnSeries.coeff_mem_of_coeff_pow_mem`).
 
+A power series `f`, read as a Hahn or Laurent series through `HahnSeries.ofPowerSeries`, has
+bounded denominators exactly when one non-zero-divisor clears the denominators of all its
+coefficients (`HahnSeries.hasBoundedDenominators_ofPowerSeries_iff`), so the root property applies
+to power series too.
+
 ## Main definitions
 
 * `HahnSeries.HasBoundedDenominators R x`: some non-zero-divisor of `R` makes every coefficient of
@@ -56,7 +64,20 @@ elements (`HahnSeries.coeff_mem_of_coeff_pow_mem`).
   exponents.
 * `HahnSeries.hasBoundedDenominators_int_iff`: over `ℤ`, one positive integer clears every
   denominator.
+* `HahnSeries.hasBoundedDenominators_single_iff`: a monomial has bounded denominators exactly when
+  its coefficient has a denominator.
+* `HahnSeries.hasBoundedDenominators_single_of_mem_bot`: over `ℤ`, a monomial with coefficient in
+  the prime subfield, such as a rational constant, has bounded denominators.
+* `HahnSeries.HasBoundedDenominators.coeff_mem_bot`: over `ℤ`, a series with bounded denominators
+  has coefficients in the prime subfield.
 * `HahnSeries.HasBoundedDenominators.isInteger_coeff_of_isInteger_coeff_pow`: the root property.
+* `HahnSeries.hasBoundedDenominators_ofPowerSeries_iff`: bounded denominators of a power series,
+  read as a Hahn series, in terms of its coefficients.
+* `HahnSeries.hasBoundedDenominators_ofPowerSeries_iff_of_isInteger_coeff_pow`: the root property
+  for power series: a power series some power of which is integral has bounded denominators
+  exactly when it is integral.
+* `HahnSeries.hasBoundedDenominators_ofPowerSeries_iff_of_pow_eq_map`: the root property over `ℤ`,
+  for a power series some power of which is the image of an integer power series.
 
 ## References
 
@@ -128,6 +149,17 @@ theorem hasBoundedDenominators_embDomain_iff [PartialOrder Γ'] (f : Γ ↪o Γ'
     · rw [embDomain_of_notMem_range hb, smul_zero]
       exact isInteger_zero
 
+/-- A monomial `c X ^ g` has bounded denominators over `R` exactly when some non-zero-divisor `d`
+of `R` makes `d • c` integral. For `g = 0` this is the constant series `HahnSeries.C c`. -/
+theorem hasBoundedDenominators_single_iff {g : Γ} {c : A} :
+    (single g c).HasBoundedDenominators R ↔ ∃ d ∈ nonZeroDivisors R, IsInteger R (d • c) := by
+  classical
+  refine exists_congr fun d ↦ and_congr_right fun _ ↦ ⟨fun h ↦ by simpa using h g, fun h g' ↦ ?_⟩
+  rw [coeff_single]
+  split_ifs
+  · exact h
+  · simpa using isInteger_zero
+
 end CommSemiring
 
 section Ring
@@ -163,6 +195,25 @@ theorem hasBoundedDenominators_int_iff {x : A⟦Γ⟧} :
     exact ⟨z, by rw [Int.cast_natCast, hz]⟩
 
 end Ring
+
+/-- Over `ℤ`, a monomial `c X ^ g` whose coefficient `c` lies in the prime subfield of the
+coefficient field has bounded denominators. For `g = 0` this is the constant series
+`HahnSeries.C c`. -/
+theorem hasBoundedDenominators_single_of_mem_bot [PartialOrder Γ] {K : Type*} [Field K] (g : Γ)
+    {c : K} (hc : c ∈ (⊥ : Subfield K)) : (single g c).HasBoundedDenominators ℤ := by
+  obtain ⟨a, b, -, hb, h⟩ := Subfield.exists_isCoprime_of_mem_bot hc
+  exact hasBoundedDenominators_single_iff.mpr
+    ⟨b, mem_nonZeroDivisors_of_ne_zero fun h0 ↦ hb (by simp [h0]),
+      a, by rw [algebraMap_int_eq, eq_intCast, zsmul_eq_mul, mul_comm, h]⟩
+
+/-- Over a field of characteristic zero, the coefficients of a series with bounded denominators over
+`ℤ` lie in the prime subfield. -/
+theorem HasBoundedDenominators.coeff_mem_bot [PartialOrder Γ] {K : Type*} [Field K] [CharZero K]
+    {x : K⟦Γ⟧} (hx : x.HasBoundedDenominators ℤ) (g : Γ) : x.coeff g ∈ (⊥ : Subfield K) := by
+  obtain ⟨D, hD, h⟩ := hasBoundedDenominators_int_iff.mp hx
+  obtain ⟨a, ha⟩ := h g
+  rw [eq_div_of_mul_eq (Nat.cast_ne_zero.mpr hD.ne') ((mul_comm _ _).trans ha)]
+  exact div_mem (intCast_mem _ a) (natCast_mem _ D)
 
 section OrderedCancel
 
@@ -238,5 +289,51 @@ theorem HasBoundedDenominators.isInteger_coeff_of_isInteger_coeff_pow {x : A⟦�
     rw [← map_mul, this]
 
 end Domain
+
+section PowerSeries
+
+variable [Semiring Γ] [PartialOrder Γ] [IsStrictOrderedRing Γ]
+
+/-- A power series, read as a Hahn series, has bounded denominators exactly when one
+non-zero-divisor `d` makes all its coefficients `d • coeff n f` integral. -/
+theorem hasBoundedDenominators_ofPowerSeries_iff [CommSemiring R] [CommSemiring A] [Algebra R A]
+    {f : PowerSeries A} : (ofPowerSeries Γ A f).HasBoundedDenominators R ↔
+      ∃ d ∈ nonZeroDivisors R, ∀ n, IsInteger R (d • PowerSeries.coeff n f) := by
+  rw [ofPowerSeries_apply, hasBoundedDenominators_embDomain_iff, hasBoundedDenominators_iff]
+  simp only [coeff_toPowerSeries_symm]
+
+/-- **The root property for power series.** Over a unique factorization domain `R`, let `f` be a
+power series some power `f ^ n`, `n ≠ 0`, of which has integral coefficients. Then `f` has bounded
+denominators exactly when it has integral coefficients. -/
+theorem hasBoundedDenominators_ofPowerSeries_iff_of_isInteger_coeff_pow [CommRing R] [IsDomain R]
+    [UniqueFactorizationMonoid R] [CommRing A] [IsDomain A] [Algebra R A] [FaithfulSMul R A]
+    {f : PowerSeries A} {n : ℕ} (hn : n ≠ 0)
+    (hfn : ∀ k, IsInteger R (PowerSeries.coeff k (f ^ n))) :
+    (ofPowerSeries Γ A f).HasBoundedDenominators R ↔ ∀ k, IsInteger R (PowerSeries.coeff k f) := by
+  refine ⟨fun hf ↦ ?_, fun hf ↦ hasBoundedDenominators_ofPowerSeries_iff.mpr
+    ⟨1, one_mem _, fun k ↦ by simpa using hf k⟩⟩
+  rw [ofPowerSeries_apply, hasBoundedDenominators_embDomain_iff] at hf
+  intro k
+  simpa only [coeff_toPowerSeries_symm] using
+    hf.isInteger_coeff_of_isInteger_coeff_pow hn (fun k ↦ by simpa [← map_pow] using hfn k) k
+
+/-- **The root property over `ℤ`.** Let `A` be a domain of characteristic zero, for instance `ℚ`
+or `ℂ`, and `f` a power series over `A` some power `f ^ n`, `n ≠ 0`, of which is the image of an
+integer power series `g`. Then `f` has bounded denominators over `ℤ` exactly when it has integer
+coefficients. -/
+theorem hasBoundedDenominators_ofPowerSeries_iff_of_pow_eq_map [CommRing A] [IsDomain A]
+    [CharZero A] {f : PowerSeries A} {g : PowerSeries ℤ} {n : ℕ} (hn : n ≠ 0)
+    (hfg : f ^ n = PowerSeries.map (Int.castRingHom A) g) :
+    (ofPowerSeries Γ A f).HasBoundedDenominators ℤ ↔
+      ∀ k, PowerSeries.coeff k f ∈ (Int.castRingHom A).range := by
+  -- `IsInteger ℤ x` is membership in the range of `algebraMap ℤ A = Int.castRingHom A`
+  have hint (x : A) : IsInteger ℤ x ↔ x ∈ (Int.castRingHom A).range := by
+    rw [IsInteger, algebraMap_int_eq, RingHom.mem_rangeS, RingHom.mem_range]
+  refine (hasBoundedDenominators_ofPowerSeries_iff_of_isInteger_coeff_pow hn
+    fun k ↦ ?_).trans (forall_congr' fun k ↦ hint _)
+  rw [hint, hfg, PowerSeries.coeff_map]
+  exact RingHom.mem_range_self _ _
+
+end PowerSeries
 
 end HahnSeries

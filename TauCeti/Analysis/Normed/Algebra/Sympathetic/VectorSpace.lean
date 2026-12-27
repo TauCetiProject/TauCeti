@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Category.ModuleCat.Abelian
 public import Mathlib.Algebra.Category.ModuleCat.ChangeOfRings
 public import Mathlib.CategoryTheory.Abelian.FunctorCategory
+public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
 public import Mathlib.NumberTheory.Padics.PadicNumbers
 public import TauCeti.Analysis.Normed.Algebra.Sympathetic.Basic
 public import TauCeti.LinearAlgebra.Pi
@@ -15,6 +16,7 @@ public import TauCeti.LinearAlgebra.Pi
 import Mathlib.CategoryTheory.Limits.Preserves.Shapes.Biproducts
 import Mathlib.CategoryTheory.Preadditive.AdditiveFunctor
 import Mathlib.CategoryTheory.Preadditive.Biproducts
+import Mathlib.RingTheory.SimpleModule.Rank
 
 /-!
 # Sympathetic Vector Spaces
@@ -45,6 +47,13 @@ the `C`-structure of `Λ^d` is not part of the functor.
   `TauCeti.SympatheticVectorSpace.affineAddIso_hom_app_snd`,
   `TauCeti.SympatheticVectorSpace.inl_app_affineAddIso_inv_app` and
   `TauCeti.SympatheticVectorSpace.inr_app_affineAddIso_inv_app`.
+* `TauCeti.SympatheticVectorSpace.app_ne_zero_of_app_ne_zero`: a value of a map from a constant
+  Vector Space into `𝕍^d` that is nonzero over one sympathetic algebra is nonzero over every
+  other one: transport it through a `C`-valued point and the structure map.
+* `TauCeti.SympatheticVectorSpace.mono_of_injective_app`: so a map from a constant Vector Space
+  into `𝕍^d` that is injective over one sympathetic algebra is a monomorphism.
+* `TauCeti.SympatheticVectorSpace.mono_of_finrank_eq_one`: in particular, a nonzero map from a
+  constant line into `𝕍^d` is a monomorphism.
 
 ## References
 
@@ -192,6 +201,62 @@ theorem inr_app_affineAddIso_inv_app (d e : ℕ) (Λ : SympatheticAlgebra.{u, v}
           ((LinearEquiv.piFinAppend C Λ d e).symm.toLinearMap ∘ₗ LinearMap.inr C _ _)) := by
   rw [← NatTrans.comp_app]
   simp [affineAddIso]
+
+section ConstantLine
+
+variable {p C}
+
+/-- A natural map from a constant Vector Space into `𝕍^d` that does not vanish at a vector `x` over
+one sympathetic algebra does not vanish at `x` over any sympathetic algebra. -/
+theorem app_ne_zero_of_app_ne_zero {d : ℕ} {V : ModuleCat.{v} ℚ_[p]}
+    (f : (Functor.const (SympatheticAlgebra.{u, v} p C)).obj V ⟶
+      SympatheticVectorSpace.affine p C d)
+    {Λ₀ : SympatheticAlgebra.{u, v} p C} {x : V} (hx : (f.app Λ₀).hom x ≠ 0)
+    (Λ : SympatheticAlgebra.{u, v} p C) : (f.app Λ).hom x ≠ 0 := by
+  obtain ⟨i, hi⟩ : ∃ i, ((f.app Λ₀).hom x : Fin d → Λ₀) i ≠ 0 :=
+    not_forall.mp fun h ↦ hx (funext h)
+  obtain ⟨φ, hφ⟩ := Λ₀.isSympathetic.exists_apply_ne_zero _ hi
+  have : Nontrivial Λ := Λ.isSympathetic.nontrivial
+  -- The continuous algebra map `Λ₀ → C → Λ` through the point `φ` and the structure map.
+  let u : Λ₀ ⟶ Λ := SympatheticAlgebra.ofHom
+    ((⟨Algebra.ofId C Λ, continuous_algebraMap C Λ⟩ : C →A[C] Λ).comp φ)
+  have hnat :
+      (f.app Λ).hom x = ((SympatheticVectorSpace.affine p C d).map u).hom ((f.app Λ₀).hom x) := by
+    simpa using NatTrans.naturality_apply f u x
+  intro h
+  have h0 : u.hom (((f.app Λ₀).hom x : Fin d → Λ₀) i) = 0 := by
+    refine (affine_map_apply d u ((f.app Λ₀).hom x) i).symm.trans ?_
+    rw [← hnat]
+    exact congrFun (h : ((f.app Λ).hom x : Fin d → Λ) = 0) i
+  exact hφ ((algebraMap C Λ).injective (by simpa [u] using h0))
+
+/-- **A map from a constant Vector Space into `𝕍^d` that is injective over one sympathetic
+algebra is a monomorphism.** -/
+theorem mono_of_injective_app {d : ℕ} {V : ModuleCat.{v} ℚ_[p]}
+    (f : (Functor.const (SympatheticAlgebra.{u, v} p C)).obj V ⟶
+      SympatheticVectorSpace.affine p C d)
+    {Λ₀ : SympatheticAlgebra.{u, v} p C} (h : Function.Injective (f.app Λ₀).hom) : Mono f := by
+  have (Λ : SympatheticAlgebra.{u, v} p C) : Mono (f.app Λ) := by
+    refine (ModuleCat.mono_iff_injective _).mpr
+      ((injective_iff_map_eq_zero (f.app Λ).hom).mpr fun x hx ↦ ?_)
+    by_contra hx0
+    exact app_ne_zero_of_app_ne_zero f ((map_ne_zero_iff _ h).mpr hx0) Λ hx
+  exact NatTrans.mono_of_mono_app f
+
+/-- **A nonzero map from a constant line into `𝕍^d` is a monomorphism.** -/
+theorem mono_of_finrank_eq_one {d : ℕ} {V : ModuleCat.{v} ℚ_[p]} (hV : Module.finrank ℚ_[p] V = 1)
+    (f : (Functor.const (SympatheticAlgebra.{u, v} p C)).obj V ⟶
+      SympatheticVectorSpace.affine p C d)
+    (hf : f ≠ 0) : Mono f := by
+  have : IsSimpleModule ℚ_[p] V := isSimpleModule_iff_finrank_eq_one.mpr hV
+  obtain ⟨Λ₀, hΛ₀⟩ : ∃ Λ₀, f.app Λ₀ ≠ 0 := by
+    by_contra! h
+    exact hf (NatTrans.ext (funext h))
+  exact mono_of_injective_app f
+    ((LinearMap.injective_or_eq_zero (M := V) (f.app Λ₀).hom).resolve_right
+      fun h ↦ hΛ₀ (ModuleCat.hom_ext h))
+
+end ConstantLine
 
 end SympatheticVectorSpace
 

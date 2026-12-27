@@ -48,36 +48,29 @@ theorem exists_leftInverse_prod_probability :
   let D := lebesgue ℝ E (μ.prod ν) 1 ∞
   let P₀ : Lp E 1 (μ.prod ν) →L[ℝ] Lp E 1 μ := Lp.averageProduct ℝ
   let P₁ : Lp E ∞ (μ.prod ν) →L[ℝ] Lp E ∞ μ := Lp.averageProduct ℝ
+  let hfst := measurePreserving_fst (μ := μ) (ν := ν)
   let I₀ : Lp E 1 μ →L[ℝ] Lp E 1 (μ.prod ν) :=
-    (Lp.compMeasurePreservingₗᵢ ℝ Prod.fst (measurePreserving_fst (ν := ν))).toContinuousLinearMap
+    (Lp.compMeasurePreservingₗᵢ ℝ Prod.fst hfst).toContinuousLinearMap
   let I₁ : Lp E ∞ μ →L[ℝ] Lp E ∞ (μ.prod ν) :=
-    (Lp.compMeasurePreservingₗᵢ ℝ Prod.fst (measurePreserving_fst (ν := ν))).toContinuousLinearMap
+    (Lp.compMeasurePreservingₗᵢ ℝ Prod.fst hfst).toContinuousLinearMap
   have hP (x : D.inter) : C.fstToSum (P₀ (D.interFst x)) = C.sndToSum (P₁ (D.interSnd x)) :=
     lebesgue_fstToSum_eq_sndToSum P₀ P₁ (fun f g hfg => Lp.coeFn_averageProduct_ae_eq ℝ f g hfg) x
-  have hI (x : C.inter) : D.fstToSum (I₀ (C.interFst x)) = D.sndToSum (I₁ (C.interSnd x)) := by
-    refine lebesgue_fstToSum_eq_sndToSum I₀ I₁ (fun f g hfg => ?_) x
-    let hfst := measurePreserving_fst (μ := μ) (ν := ν)
-    have hfg' : (⇑f ∘ Prod.fst) =ᵐ[μ.prod ν] (⇑g ∘ Prod.fst) :=
-      hfst.quasiMeasurePreserving.ae hfg
-    exact (Lp.coeFn_compMeasurePreserving f hfst).trans
-      (hfg'.trans (Lp.coeFn_compMeasurePreserving g hfst).symm)
   let P := (D.sumLift (C.fstToSum.comp P₀) (C.sndToSum.comp P₁) hP).toLinearMap
-  let I := (C.sumLift (D.fstToSum.comp I₀) (D.sndToSum.comp I₁) hI).toLinearMap
+  let I : C.SumSpace →ₗ[ℝ] D.SumSpace := hfst.lebesgueSumCompMeasurePreserving.toLinearMap
   have hp₀ (x : Lp E 1 (μ.prod ν)) : P (D.fstToSum x) = C.fstToSum (P₀ x) :=
     D.sumLift_fstToSum _ _ hP x
   have hp₁ (x : Lp E ∞ (μ.prod ν)) : P (D.sndToSum x) = C.sndToSum (P₁ x) :=
     D.sumLift_sndToSum _ _ hP x
   have hi₀ (x : Lp E 1 μ) : I (C.fstToSum x) = D.fstToSum (I₀ x) :=
-    C.sumLift_fstToSum _ _ hI x
+    hfst.lebesgueSumCompMeasurePreserving_fstToSum x
   have hi₁ (x : Lp E ∞ μ) : I (C.sndToSum x) = D.sndToSum (I₁ x) :=
-    C.sumLift_sndToSum _ _ hI x
+    hfst.lebesgueSumCompMeasurePreserving_sndToSum x
   have hPI : Function.LeftInverse P I :=
-    leftInverse_sumLift I₀ I₁ hI P₀ P₁ hP
+    leftInverse_of_leftInverse hi₀ hi₁ hp₀ hp₁
       (Lp.averageProduct_compMeasurePreserving_fst ℝ)
       (Lp.averageProduct_compMeasurePreserving_fst ℝ)
-  let PW : WeakLp E p (μ.prod ν) →L[ℝ] WeakLp E p μ := KMethodSpace.map P hp₀ hp₁
-  let IW : WeakLp E p μ →L[ℝ] WeakLp E p (μ.prod ν) := KMethodSpace.map I hi₀ hi₁
-  exact ⟨PW, IW, KMethodSpace.leftInverse_map I hi₀ hi₁ P hp₀ hp₁ hPI⟩
+  exact ⟨KMethodSpace.map P hp₀ hp₁, KMethodSpace.map I hi₀ hi₁,
+    KMethodSpace.leftInverse_map I hi₀ hi₁ P hp₀ hp₁ hPI⟩
 
 /-- The Grothendieck property of weak Lebesgue space descends along a probability factor. -/
 theorem isGrothendieck_of_prod_probability (h : IsGrothendieck ℝ (WeakLp E p (μ.prod ν))) :

@@ -25,7 +25,8 @@ neighbourhood of the centres.
 At the critical exponent `p = d`, the dimension, the `Lᵈ` norm of the gradient on a ball bounds
 the mean oscillation of a Sobolev function there independently of the radius, so this uniform
 smallness makes the mean oscillation of a `W^{1,d}_loc` function on small balls uniformly small
-on compact sets.
+on compact sets. `TauCeti.MemLpLoc.exists_pos_forall_eLpNorm_finrank_restrict_ball_le` states it at
+this exponent, in every dimension.
 -/
 
 public section
@@ -70,5 +71,20 @@ theorem MemLpLoc.exists_pos_forall_eLpNorm_restrict_ball_le (hf : MemLpLoc p U f
   have h := hηf _ hB.nullMeasurableSet hBη
   rwa [eLpNorm_indicator_eq_eLpNorm_restrict hB.nullMeasurableSet, Measure.restrict_restrict hB,
     inter_eq_left.2 hBV] at h
+
+omit [Nontrivial E] in
+/-- **Local `Lᵈ` norms on small balls are uniformly small**, where `d` is the dimension. In
+dimension zero the exponent is `0` and the norm vanishes. -/
+theorem MemLpLoc.exists_pos_forall_eLpNorm_finrank_restrict_ball_le
+    (hf : MemLpLoc (Module.finrank ℝ E) U f μ) (hU : IsOpen U) (hS : IsCompact S) (hSU : S ⊆ U)
+    {ε : ℝ≥0∞} (hε : 0 < ε) :
+    ∃ r₀ > 0, ∀ x ∈ S, ∀ r ≤ r₀, eLpNorm f (Module.finrank ℝ E) (μ.restrict (ball x r)) ≤ ε := by
+  rcases subsingleton_or_nontrivial E with hE | hE
+  · refine ⟨1, one_pos, fun x _ r _ => ?_⟩
+    rw [Module.finrank_zero_of_subsingleton, Nat.cast_zero, eLpNorm_exponent_zero
+      (StronglyMeasurable.of_subsingleton_dom).aestronglyMeasurable]
+    exact zero_le
+  · exact hf.exists_pos_forall_eLpNorm_restrict_ball_le (by exact_mod_cast Module.finrank_pos)
+      (ENNReal.natCast_ne_top _) hU hS hSU hε
 
 end TauCeti

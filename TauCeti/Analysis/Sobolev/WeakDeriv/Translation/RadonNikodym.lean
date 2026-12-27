@@ -18,11 +18,12 @@ import TauCeti.Analysis.Sobolev.WeakDeriv.LinearSurjection
 import TauCeti.Analysis.Sobolev.WeakDeriv.MeasurePreserving
 import TauCeti.Analysis.Sobolev.WeakDeriv.Translation.DifferenceQuotient
 import TauCeti.MeasureTheory.Function.Lp.Dual
+import TauCeti.MeasureTheory.Function.Lp.FiniteDimensional
 import TauCeti.MeasureTheory.VectorMeasure.RadonNikodymProperty.L1Operator
 import TauCeti.MeasureTheory.VectorMeasure.RadonNikodymProperty.LipschitzCurve
 import TauCeti.MeasureTheory.VectorMeasure.RadonNikodymProperty.Universal
 import TauCeti.Topology.Algebra.Support
-import TauCeti.Topology.MetricSpace.Lipschitz.CompactSupport
+import TauCeti.Topology.MetricSpace.Lipschitz.Compact
 
 /-!
 # Bounded difference quotients and the Radon–Nikodým property
@@ -317,18 +318,8 @@ theorem HasRNP.exists_hasWeakFDerivOn_of_frequently_eLpNorm_inv_smul_sub_le {ι 
   choose C hC using hC
   choose g hg _ hfg using fun i =>
     hX.exists_hasWeakLineDerivOn_of_frequently_eLpNorm_inv_smul_sub_le hp hf (b i) (C i) (hC i)
-  -- The candidate `Df x` is the linear map sending `b i` to `g i x`.
-  refine ⟨fun x => b.constrL fun i => g i x, ?_,
-    b.hasWeakFDerivOn_of_forall (hf.locallyIntegrableOn _) fun i =>
-      (hfg i).congr_ae_deriv (Eventually.of_forall fun x => by simp)⟩
-  -- In `Lᵖ`, since `b.constrL (g · x) = ∑ i, b.coord i ⊗ g i x`.
-  set c : ι → E →L[ℝ] ℝ := fun i => LinearMap.toContinuousLinearMap (b.coord i)
-  have hD : (fun x => b.constrL fun i => g i x) = fun x => ∑ i, (c i).smulRight (g i x) := by
-    ext x e
-    simp [c, Module.Basis.constrL_apply]
-  rw [hD]
-  refine memLp_finsetSum (f := fun i x => (c i).smulRight (g i x)) Finset.univ fun i _ => ?_
-  exact (ContinuousLinearMap.smulRightL ℝ ℝ ℝ E X (c i)).comp_memLp' (hg i)
+  exact ⟨_, b.memLp_sum_smulRight hg,
+    b.hasWeakFDerivOn_sum_smulRight (hf.locallyIntegrableOn _) hfg⟩
 
 open scoped ContDiff in
 /-- If every compactly supported Lipschitz function `E → X` is weakly differentiable, then for

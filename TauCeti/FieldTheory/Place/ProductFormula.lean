@@ -6,10 +6,17 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.BigOperators.Finprod
+public import Mathlib.FieldTheory.AlgebraicClosure
+public import TauCeti.Analysis.AbsoluteValue.ResidueField
 public import TauCeti.FieldTheory.Place.Basic
 
+import Mathlib.Analysis.Normed.Field.Ultra
+import Mathlib.RingTheory.IntegralClosure.IsIntegralClosure.Basic
 import TauCeti.Algebra.BigOperators.Finprod
+import TauCeti.Analysis.AbsoluteValue.FiniteOrder
 import TauCeti.Analysis.SpecialFunctions.Pow.Real
+import TauCeti.FieldTheory.Place.Rat
+import TauCeti.RingTheory.IntegralClosure.IsIntegral.Basic
 
 /-!
 # Product formula families
@@ -31,8 +38,10 @@ members are required to be discrete.
 This file develops the elementary theory of these families, uniformly for all fields: their
 invariance under reindexing and under the changes of representative `(v i, e i) ↦ (w i, f i)`
 with `w i` equivalent to `v i` and `w i ^ f i = v i ^ e i`, the field of constants of a family of
-nonarchimedean absolute values, and the restriction of a family to a subfield, which is how the
-characterization of global fields reduces to the rational function fields `ℚ` and `𝔽_p(t)`.
+nonarchimedean absolute values, which is finite when some member has finite residue field, the
+finiteness of the set of archimedean members, and the restriction of a family to a subfield,
+which is how the characterization of global fields reduces to the rational function fields `ℚ`
+and `𝔽_p(t)`.
 
 ## Main definitions
 
@@ -54,6 +63,18 @@ characterization of global fields reduces to the rational function fields `ℚ` 
 * `TauCeti.IsProductFormulaFamily.mem_constants_iff_eq_zero_or`: the field of constants is
   `{0} ∪ {x | ∀ i, v i x = 1}`, and `TauCeti.IsProductFormulaFamily.constants_eq_top_iff`: it is
   all of `K` only for the empty family.
+* `TauCeti.IsProductFormulaFamily.finite_constants`: the field of constants is finite as soon as
+  one member has finite residue field (`AbsoluteValue.HasFiniteResidueField`), and
+  `TauCeti.IsProductFormulaFamily.constants_eq_algebraicClosure`: it is then the algebraic closure
+  in `K` of any finite subfield.
+* `TauCeti.IsProductFormulaFamily.mem_constants_iff_isIntegral`: a finite field of constants is the
+  integral closure of `ℤ` in `K`, that is, the relative algebraic closure of the prime field in
+  `K`; it is also the integral closure of every finite ring
+  (`TauCeti.IsProductFormulaFamily.mem_constants_iff_isIntegral_of_finite`).
+* `TauCeti.IsProductFormulaFamily.exists_not_isNonarchimedean`: in characteristic zero, a family
+  with a member of finite residue field has an archimedean member.
+* `TauCeti.IsProductFormulaFamily.finite_setOf_not_isNonarchimedean`: a product formula family has
+  only finitely many archimedean members.
 * `TauCeti.IsProductFormulaFamily.exists_isProductFormulaFamily_comap`: the restriction of a
   product formula family on `K` to a field `K₀ → K`. Its members are the places `p` of `K₀` below
   some member, and the valuation at `p` is the product of the valuations of the members above `p`;
@@ -237,6 +258,90 @@ theorem constants_eq_top_iff : h.constants hv = ⊤ ↔ IsEmpty ι := by
     exact (((h.mem_constants_iff hv).1 (htop ▸ Subfield.mem_top x)) i).not_gt hx
   · exact eq_top_iff.2 fun x _ ↦ (h.mem_constants_iff hv).2 isEmptyElim
 
+/-- If some member of a product formula family has finite residue field, the field of constants
+is finite: distinct constants are at distance `1` for that member
+(`TauCeti.IsProductFormulaFamily.apply_sub_eq_one_of_mem_constants`), so they lie in distinct
+residue classes. -/
+theorem finite_constants {i : ι} (hi : (v i).HasFiniteResidueField) :
+    Finite (h.constants hv) := by
+  obtain ⟨s, hs⟩ := AbsoluteValue.hasFiniteResidueField_iff.1 hi
+  choose g hgs hg using fun c : h.constants hv ↦ hs c ((h.mem_constants_iff hv).1 c.property i)
+  refine Finite.of_injective (fun c ↦ (⟨g c, hgs c⟩ : s)) fun c d hcd ↦ ?_
+  have hcd : g c = g d := congrArg Subtype.val hcd
+  by_contra hne
+  -- `c - d = (c - g c) + (g d - d)` is a sum of two elements of value less than `1`.
+  have hlt : v i ((c : K) - d) < 1 := by
+    calc v i ((c : K) - d) = v i (((c : K) - g c) + (g d - d)) := by
+          rw [hcd, sub_add_sub_cancel]
+      _ ≤ max (v i ((c : K) - g c)) (v i (g d - d)) := hv i _ _
+      _ < 1 := max_lt (hg c) (by rw [AbsoluteValue.map_sub]; exact hg d)
+  exact hlt.ne (h.apply_sub_eq_one_of_mem_constants hv c.property d.property
+    (Subtype.coe_ne_coe.2 hne) i)
+
+/-- An element of `K` algebraic over a finite subfield `F` is a constant: it is `0` or has finite
+order (`IsIntegral.isOfFinOrder`), and every absolute value is `1` at an element of finite
+order. -/
+theorem mem_constants_of_isAlgebraic (F : Type*) [Field F] [Finite F] [Algebra F K] {x : K}
+    (hx : IsAlgebraic F x) : x ∈ h.constants hv := by
+  rcases eq_or_ne x 0 with rfl | hx0
+  · exact zero_mem _
+  · exact (h.mem_constants_iff hv).2 fun i ↦
+      ((v i).map_eq_one_of_isOfFinOrder (hx.isIntegral.isOfFinOrder hx0)).le
+
+/-- **The field of constants is the algebraic closure of a finite subfield.** If `F` is a finite
+subfield of `K` and some member of a product formula family has finite residue field, the field
+of constants consists of the elements of `K` algebraic over `F`. Indeed it is then a finite field
+(`TauCeti.IsProductFormulaFamily.finite_constants`), so its nonzero elements have finite order and
+are algebraic over `F`; the converse is
+`TauCeti.IsProductFormulaFamily.mem_constants_of_isAlgebraic`. -/
+theorem constants_eq_algebraicClosure (F : Type*) [Field F] [Finite F] [Algebra F K] {i : ι}
+    (hi : (v i).HasFiniteResidueField) :
+    h.constants hv = (algebraicClosure F K).toSubfield := by
+  have := h.finite_constants hv hi
+  ext x
+  rw [IntermediateField.mem_toSubfield, mem_algebraicClosure_iff]
+  refine ⟨fun hx ↦ ?_, h.mem_constants_of_isAlgebraic hv F⟩
+  rcases eq_or_ne x 0 with rfl | hx0
+  · exact isAlgebraic_zero
+  · have hfin : IsOfFinOrder (⟨x, hx⟩ : h.constants hv) :=
+      (isUnit_iff_ne_zero.2 fun h0 ↦ hx0 (congrArg Subtype.val h0)).isOfFinOrder
+    exact ((h.constants hv).subtype.toMonoidHom.isOfFinOrder hfin).isAlgebraic F
+
+/-- An element integral over `ℤ` lies in the field of constants. -/
+theorem mem_constants_of_isIntegral {x : K} (hx : IsIntegral ℤ x) : x ∈ h.constants hv :=
+  (h.mem_constants_iff hv).2 fun i ↦ AbsoluteValue.apply_le_one_of_isIntegral_int (hv i) hx
+
+/-- **A finite field of constants is the integral closure of `ℤ`**: in characteristic `p` it is
+the relative algebraic closure of the prime field in `K`. The field of constants is finite as soon
+as one member has finite residue field (`TauCeti.IsProductFormulaFamily.finite_constants`). -/
+theorem mem_constants_iff_isIntegral [Finite (h.constants hv)] {x : K} :
+    x ∈ h.constants hv ↔ IsIntegral ℤ x :=
+  ⟨fun hx ↦ (Algebra.IsIntegral.isIntegral (R := ℤ) (⟨x, hx⟩ : h.constants hv)).algebraMap,
+    h.mem_constants_of_isIntegral hv⟩
+
+/-- **A finite field of constants is the integral closure of every finite ring**, for instance of
+the prime field `ZMod p` or of the field of constants itself. The field of constants is finite as
+soon as one member has finite residue field
+(`TauCeti.IsProductFormulaFamily.finite_constants`). -/
+theorem mem_constants_iff_isIntegral_of_finite (R : Type*) [CommRing R] [Finite R] [Algebra R K]
+    [Finite (h.constants hv)] {x : K} : x ∈ h.constants hv ↔ IsIntegral R x := by
+  rw [h.mem_constants_iff_isIntegral hv]
+  exact ⟨IsIntegral.tower_top, isIntegral_trans x⟩
+
+/-- In characteristic zero, a product formula family with a member of finite residue field has
+an archimedean member. Otherwise every member is at most `1` at the natural numbers, which would
+then all lie in the field of constants, a finite field
+(`TauCeti.IsProductFormulaFamily.finite_constants`). -/
+theorem exists_not_isNonarchimedean [CharZero K] {i : ι} (hi : (v i).HasFiniteResidueField) :
+    ∃ j, ¬ IsNonarchimedean (v j) := by
+  by_contra! hv
+  have := h.finite_constants hv hi
+  have hmem (n : ℕ) : (n : K) ∈ h.constants hv := (h.mem_constants_iff hv).2 fun j ↦
+    AbsoluteValue.isNonarchimedean_iff_forall_natCast_le_one.1 (hv j) n
+  have : Finite ℕ := Finite.of_injective (fun n ↦ (⟨n, hmem n⟩ : h.constants hv))
+    fun m n hmn ↦ Nat.cast_injective (congrArg Subtype.val hmn)
+  exact not_finite ℕ
+
 /-! ### Restriction to a subfield -/
 
 section Comap
@@ -345,6 +450,22 @@ theorem exists_isProductFormulaFamily_comap :
     exact h.finprod_finprod_mem_isEquiv_comp_eq_one σ hx
 
 end Comap
+
+/-! ### Archimedean members -/
+
+/-- A product formula family has only finitely many archimedean members. In characteristic zero
+these are the members whose restriction to `ℚ` is equivalent to the real absolute value
+(`AbsoluteValue.not_isNonarchimedean_iff_under_isEquiv_real`), that is, the members above the real
+place of `ℚ`, of which there are finitely many
+(`TauCeti.IsProductFormulaFamily.finite_setOf_isEquiv_comp`). In positive characteristic every
+absolute value is nonarchimedean. -/
+theorem finite_setOf_not_isNonarchimedean : {i | ¬ IsNonarchimedean (v i)}.Finite := by
+  by_cases hK : CharZero K
+  · refine (h.finite_setOf_isEquiv_comp (algebraMap ℚ K) Field.Place.realPlace).subset
+      fun i hi ↦ ?_
+    exact (AbsoluteValue.not_isNonarchimedean_iff_under_isEquiv_real.1 hi).trans
+      Field.Place.isEquiv_rep_realPlace.symm
+  · exact Set.finite_empty.subset fun i hi ↦ hK (AbsoluteValue.charZero_of_not_isNonarchimedean hi)
 
 end IsProductFormulaFamily
 
