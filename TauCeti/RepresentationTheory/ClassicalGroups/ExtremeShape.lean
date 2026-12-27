@@ -154,12 +154,12 @@ end YoungTableau
 
 /-! ### A shape with at most one row: the symmetric power -/
 
-section OneRow
+section Symmetrization
 
-variable (k : Type u) [CommRing k] [Algebra ℚ k] (n : ℕ) {μ : YoungDiagram}
+variable (k : Type u) [CommSemiring k] (n : ℕ)
 
-/-- The symmetrization, as an intertwining map of the symmetric power of the standard
-representation with its tensor power. -/
+/-- Symmetrization intertwines the symmetric and tensor powers of the standard representation
+over a commutative semiring, without requiring the factorial to be a unit. -/
 noncomputable def symPowerToTensorPower (d : ℕ) :
     Representation.IntertwiningMap (symPowerRep k n d) (tensorPowerRep k n d) where
   toLinearMap := SymmetricPower.toTensorPower k (Fin d) (Fin n → k)
@@ -167,12 +167,17 @@ noncomputable def symPowerToTensorPower (d : ℕ) :
     rw [Representation.symmetricPower_apply, Representation.tensorPower_apply]
     exact SymmetricPower.toTensorPower_comp_map (stdRep k n g)
 
-omit [Algebra ℚ k] in
 @[simp]
 theorem symPowerToTensorPower_toLinearMap (d : ℕ) :
     (symPowerToTensorPower k n d).toLinearMap =
       SymmetricPower.toTensorPower k (Fin d) (Fin n → k) :=
   (rfl)
+
+end Symmetrization
+
+section OneRow
+
+variable (k : Type u) [CommRing k] [Algebra ℚ k] (n : ℕ) {μ : YoungDiagram}
 
 /-- **The symmetric power is the Weyl module of a shape with at most one row**, by the
 symmetrization `SymmetricPower.toTensorPower`.

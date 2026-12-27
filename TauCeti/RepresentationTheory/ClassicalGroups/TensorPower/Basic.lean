@@ -58,14 +58,15 @@ namespace TauCeti
 
 variable (k : Type u) (n d : ℕ)
 
-section CommRing
-
-variable [CommRing k]
-
+variable [CommSemiring k] in
 /-- The diagonal action of `GL n k` on the `d`-fold tensor power of its standard representation. -/
 noncomputable abbrev tensorPowerRep :
     Representation k (GL (Fin n) k) (⨂[k]^d (Fin n → k)) :=
   (stdRep k n).tensorPower d
+
+section CommRing
+
+variable [CommRing k]
 
 /-- The tensor power of the standard representation, bundled as an object of `FDRep`. -/
 noncomputable abbrev tensorPowerFDRep : FDRep k (GL (Fin n) k) :=
