@@ -38,7 +38,7 @@ variable {X : Scheme.{u}} [IsIntegral X] (E F : FiniteLocallyFreeSheaf X)
 noncomputable section
 
 /-- The local lattice of a direct sum is the product in generic fiber coordinates. -/
-@[simp] theorem localLattice_biprod (x : X) :
+@[simp] theorem map_localLattice_biprod (x : X) :
     ((E ⊞ F).localLattice x).map
         ((genericFiberBiprodEquiv E F).toLinearMap.restrictScalars (X.stalkSubring x)) =
       (E.localLattice x).prod (F.localLattice x) := by
@@ -57,11 +57,11 @@ noncomputable section
 
 /-- A vector lies in the lattice of a direct sum exactly when both projections lie in
 the corresponding lattices. -/
-@[simp high] theorem mem_localLattice_biprod_iff (x : X) (w : ((genericFiber X).obj (E ⊞ F)).obj) :
+@[simp↓] theorem mem_localLattice_biprod_iff (x : X) (w : ((genericFiber X).obj (E ⊞ F)).obj) :
     w ∈ (E ⊞ F).localLattice x ↔
       (genericFiberBiprodEquiv E F w).1 ∈ E.localLattice x ∧
         (genericFiberBiprodEquiv E F w).2 ∈ F.localLattice x := by
-  rw [← Submodule.mem_prod, ← localLattice_biprod, ← LinearEquiv.restrictScalars_toLinearMap,
+  rw [← Submodule.mem_prod, ← map_localLattice_biprod, ← LinearEquiv.restrictScalars_toLinearMap,
     Submodule.mem_map_equiv, LinearEquiv.restrictScalars_symm_apply, LinearEquiv.symm_apply_apply]
 
 variable {E F} {E' F' : FiniteLocallyFreeSheaf X}
@@ -69,7 +69,7 @@ variable {E F} {E' F' : FiniteLocallyFreeSheaf X}
     (h : (genericFiber X).obj F ≅ (genericFiber X).obj F')
 
 /-- The pullback of a direct sum lattice by a direct sum map splits componentwise. -/
-@[simp] theorem modifiedLattice_biprodGenericIso (x : X) :
+@[simp] theorem map_modifiedLattice_biprodGenericIso (x : X) :
     (modifiedLattice (biprodGenericIso g h) x).map
         ((genericFiberBiprodEquiv E F).toLinearMap.restrictScalars (X.stalkSubring x)) =
       (modifiedLattice g x).prod (modifiedLattice h x) := by
@@ -91,7 +91,8 @@ theorem lengthIndex_biprodGenericIso (x : X)
         (F.localLattice x).lengthIndex (modifiedLattice h x) := by
   rw [← Submodule.lengthIndex_map
     (f := (genericFiberBiprodEquiv E F).toLinearMap.restrictScalars (X.stalkSubring x))
-    (genericFiberBiprodEquiv E F).injective, localLattice_biprod, modifiedLattice_biprodGenericIso]
+    (genericFiberBiprodEquiv E F).injective, map_localLattice_biprod,
+    map_modifiedLattice_biprodGenericIso]
   exact hg.lengthIndex_prod hh
 
 /-- A direct sum identifies the local lattices exactly when each summand does. -/
@@ -101,7 +102,7 @@ theorem lengthIndex_biprodGenericIso (x : X)
   have hi : Function.Injective ((genericFiberBiprodEquiv E F).toLinearMap.restrictScalars
       (X.stalkSubring x)) := (genericFiberBiprodEquiv E F).injective
   rw [← (Submodule.map_injective_of_injective hi).eq_iff,
-    modifiedLattice_biprodGenericIso, localLattice_biprod]
+    map_modifiedLattice_biprodGenericIso, map_localLattice_biprod]
   simp only [le_antisymm_iff, Submodule.prod_le_prod_iff]
   exact and_and_and_comm
 
@@ -124,8 +125,8 @@ including exponents of either sign and their multiplicities. -/
     (genericFiberBiprodEquiv E F), smithExponents_def, smithExponents_def,
     ← Submodule.latticeElementaryDivisors_prod]
   congr 1
-  · exact modifiedLattice_biprodGenericIso g h x
-  · exact localLattice_biprod E F x
+  · exact map_modifiedLattice_biprodGenericIso g h x
+  · exact map_localLattice_biprod E F x
 
 variable [NoetherianSpace X]
 

@@ -939,6 +939,18 @@ theorem genericFiberBiprodEquiv_symm_apply
       ((genericFiber X).map biprod.inl).hom p.1 + ((genericFiber X).map biprod.inr).hom p.2 :=
   (genericFiber X ⋙ (finiteProjectiveModules _).ι).mapBiprodLinearEquiv_symm_apply E F p
 
+/-- The first inclusion has zero second coordinate on generic fibers. -/
+@[simp↓] theorem genericFiberBiprodEquiv_map_inl (v : ((genericFiber X).obj E).obj) :
+    genericFiberBiprodEquiv E F (((genericFiber X).map biprod.inl).hom v) = (v, 0) := by
+  apply (genericFiberBiprodEquiv E F).symm.injective
+  rw [LinearEquiv.symm_apply_apply, genericFiberBiprodEquiv_symm_apply, map_zero, add_zero]
+
+/-- The second inclusion has zero first coordinate on generic fibers. -/
+@[simp↓] theorem genericFiberBiprodEquiv_map_inr (v : ((genericFiber X).obj F).obj) :
+    genericFiberBiprodEquiv E F (((genericFiber X).map biprod.inr).hom v) = (0, v) := by
+  apply (genericFiberBiprodEquiv E F).symm.injective
+  rw [LinearEquiv.symm_apply_apply, genericFiberBiprodEquiv_symm_apply, map_zero, zero_add]
+
 variable {E F} {E' F' : FiniteLocallyFreeSheaf X}
     (g : (genericFiber X).obj E ≅ (genericFiber X).obj E')
     (h : (genericFiber X).obj F ≅ (genericFiber X).obj F')
