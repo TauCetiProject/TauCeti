@@ -11,7 +11,6 @@ import Mathlib.MeasureTheory.Integral.Prod
 import Mathlib.Probability.Kernel.Composition.MapComap
 import TauCeti.MeasureTheory.Function.ConditionalExpectation
 import TauCeti.MeasureTheory.Measure.Typeclasses.Finite
-import TauCeti.Probability.Process.Filtration.Progressive
 
 /-!
 # Progressive time integrals
@@ -26,9 +25,11 @@ The integral is the ordinary Bochner integral, including its zero value for noni
 sections. Path regularity requires pathwise integrability; measurability alone makes no
 continuity assertion.
 
-For nonnegative times, a strongly progressive process whose conditional expectations relax
-exponentially towards `0` is integrable jointly in the outcome and in the time in `[0, t]`
-(`MeasureTheory.IsStronglyProgressive.integrable_uncurry_of_condExp_ae_eq`). This justifies the use
+The last result concerns a fixed s-finite measure on the outcomes and a fixed measure on `ℝ≥0`
+which is finite on compact sets. For their product, a jointly a.e. strongly measurable process `Z`
+such that the conditional expectations of `Z t` relax exponentially towards `0` is integrable
+jointly in the outcome and in the time in `[0, t]`
+(`MeasureTheory.AEStronglyMeasurable.integrable_uncurry_of_condExp_ae_eq`). This justifies the use
 of Fubini's theorem for its time integrals.
 
 ## References
@@ -100,25 +101,27 @@ theorem IsStronglyProgressive.integral_Ioc (hH : IsStronglyProgressive F H)
   rw [heq]
   infer_instance
 
-/-- Let `Z` be a strongly progressive process whose conditional expectations relax exponentially at
-rate `a` towards `0`: for `s ≤ t`, almost surely, `E[Z t | F s] = exp (-a (t - s)) Z s`. Then `Z` is
-integrable on `Ω × [0, t]` for the product of the s-finite measure `P` with any measure `μ` on
-`ℝ≥0` which is finite on compact sets, for instance Lebesgue measure. The sign of `a` is arbitrary.
-The hypothesis for `s = t` says that the values of `Z` are integrable, since the conditional
-expectation of a function which is not integrable is `0` by convention. -/
-theorem IsStronglyProgressive.integrable_uncurry_of_condExp_ae_eq {Ω E : Type*}
+/-- Let `P` be an s-finite measure on `Ω`, and let `μ` be a measure on `ℝ≥0` which is finite on
+compact sets, for instance Lebesgue measure. Let `Z` be a process which is a.e. strongly measurable
+on `Ω × [0, t]` for the product of `P` and `μ`, and such that the conditional expectations of `Z t`
+relax exponentially at rate `a` towards `0`: for `s ≤ t`, almost surely,
+`E[Z t | F s] = exp (-a (t - s)) Z s`. Then `Z` is integrable on `Ω × [0, t]` for this product. The
+process need not be adapted: the σ-algebras `F s` only enter through the relaxation, and they need
+not form a filtration. The sign of `a` is arbitrary. The relaxation implies that `Z s` is integrable
+for `s ≤ t`, since conditional expectations are. -/
+theorem AEStronglyMeasurable.integrable_uncurry_of_condExp_ae_eq {Ω E : Type*}
     {mΩ : MeasurableSpace Ω} [NormedAddCommGroup E] [NormedSpace ℝ E]
-    {P : Measure Ω} [SFinite P] {F : Filtration ℝ≥0 mΩ} {Z : ℝ≥0 → Ω → E}
-    (hZ : IsStronglyProgressive F Z) (μ : Measure ℝ≥0) [IsFiniteMeasureOnCompacts μ] (a : ℝ)
-    (h : ∀ ⦃s t : ℝ≥0⦄, s ≤ t → P[Z t | F s] =ᵐ[P] fun ω ↦ Real.exp (-(a * (t - s))) • Z s ω)
-    (t : ℝ≥0) : Integrable (uncurry fun ω s ↦ Z s ω) (P.prod (μ.restrict (Iic t))) := by
-  have hm := hZ.stronglyMeasurable_uncurry.comp_measurable (measurable_swap (α := Ω) (β := ℝ≥0))
-  have hi (t : ℝ≥0) : Integrable (Z t) P := by
-    simpa using integrable_condExp'.congr (h (le_refl t))
+    {P : Measure Ω} [SFinite P] {F : ℝ≥0 → MeasurableSpace Ω} {Z : ℝ≥0 → Ω → E} {μ : Measure ℝ≥0}
+    [IsFiniteMeasureOnCompacts μ] {t : ℝ≥0}
+    (hZ : AEStronglyMeasurable (uncurry fun ω s ↦ Z s ω) (P.prod (μ.restrict (Iic t)))) (a : ℝ)
+    (h : ∀ ⦃s : ℝ≥0⦄, s ≤ t → P[Z t | F s] =ᵐ[P] fun ω ↦ Real.exp (-(a * (t - s))) • Z s ω) :
+    Integrable (uncurry fun ω s ↦ Z s ω) (P.prod (μ.restrict (Iic t))) := by
+  have hi (u : ℝ≥0) (hu : u ≤ t) : Integrable (Z u) P :=
+    (integrable_fun_smul_iff (Real.exp_ne_zero _) _).1 (integrable_condExp'.congr (h hu))
   -- The conditional expectation is a contraction in `L¹`, so the `L¹` norms at times `u ≤ t` are
   -- controlled by the one at time `t`.
-  refine (integrable_prod_iff' hm.aestronglyMeasurable).2 ⟨ae_of_all _ hi, ?_⟩
-  refine IntegrableOn.of_bound measure_Iic_lt_top hm.norm.integral_prod_left'.aestronglyMeasurable
+  refine (integrable_prod_iff' hZ).2 ⟨ae_restrict_of_forall_mem measurableSet_Iic hi, ?_⟩
+  refine IntegrableOn.of_bound measure_Iic_lt_top hZ.norm.prod_swap.integral_prod_right'
     (Real.exp (|a| * t) * ∫ ω, ‖Z t ω‖ ∂P) (ae_restrict_of_forall_mem measurableSet_Iic
       fun u (hu : u ≤ t) ↦ ?_)
   have hut : (0 : ℝ) ≤ t - u := sub_nonneg.2 (mod_cast hu)

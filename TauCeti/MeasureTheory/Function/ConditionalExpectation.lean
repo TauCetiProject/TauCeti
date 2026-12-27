@@ -62,6 +62,8 @@ import TauCeti.MeasureTheory.Integral.Bochner.Basic
   over the events `{X ∈ A}`.
 - `MeasureTheory.condExp_ae_eq_zero_of_not_completeSpace`: in an incomplete space, `μ[f | m]`
   vanishes a.e. unless `f` is strongly `m`-measurable.
+- `MeasureTheory.integrable_and_condExp_ae_eq_or_ae_eq_zero_of_not_completeSpace`: in an incomplete
+  space, `μ[f | m]` agrees a.e. with an integrable `f`, or vanishes a.e.
 - `MeasureTheory.integrable_condExp'` and `MeasureTheory.integral_norm_condExp_le'`: `μ[f | m]` is
   integrable and `∫ ‖μ[f | m]‖ ≤ ∫ ‖f‖`, also when the space of values is not complete.
 - `condExp_sub_condExp`: the residual `f - μ[f | m]` has conditional expectation `0`.
@@ -528,11 +530,12 @@ theorem _root_.MeasureTheory.condExp_ae_eq_zero_of_not_completeSpace {Ω E : Typ
     exact Lp.coeFn_zero E 1 μ
   · rfl
 
-/-- In an incomplete space, Mathlib's conditional expectation `μ[f | m]` agrees almost everywhere
-with an integrable `f`, or vanishes almost everywhere. -/
-private theorem integrable_and_condExp_ae_eq_or_ae_eq_zero {Ω E : Type*} [NormedAddCommGroup E]
-    [NormedSpace ℝ E] {m m₀ : MeasurableSpace Ω} {μ : Measure Ω} (hE : ¬CompleteSpace E)
-    (f : Ω → E) : (Integrable f μ ∧ μ[f | m] =ᵐ[μ] f) ∨ μ[f | m] =ᵐ[μ] 0 := by
+/-- In an incomplete space, either `f` is integrable and Mathlib's conditional expectation
+`μ[f | m]` agrees with `f` almost everywhere, or `μ[f | m]` vanishes almost everywhere. -/
+theorem _root_.MeasureTheory.integrable_and_condExp_ae_eq_or_ae_eq_zero_of_not_completeSpace
+    {Ω E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] {m m₀ : MeasurableSpace Ω}
+    {μ : Measure Ω} (hE : ¬CompleteSpace E) (f : Ω → E) :
+    (Integrable f μ ∧ μ[f | m] =ᵐ[μ] f) ∨ μ[f | m] =ᵐ[μ] 0 := by
   by_cases hf : StronglyMeasurable[m] f
   swap
   · exact .inr (condExp_ae_eq_zero_of_not_completeSpace hE hf)
@@ -548,12 +551,14 @@ private theorem integrable_and_condExp_ae_eq_or_ae_eq_zero {Ω E : Type*} [Norme
 
 /-- The conditional expectation `μ[f | m]` is integrable. Unlike Mathlib's `integrable_condExp`,
 this does not assume that the space of values is complete. -/
+@[fun_prop]
 theorem _root_.MeasureTheory.integrable_condExp' {Ω E : Type*} [NormedAddCommGroup E]
     [NormedSpace ℝ E] {m m₀ : MeasurableSpace Ω} {μ : Measure Ω} {f : Ω → E} :
     Integrable (μ[f | m]) μ := by
   by_cases hE : CompleteSpace E
   · exact integrable_condExp
-  obtain ⟨hf, h⟩ | h := integrable_and_condExp_ae_eq_or_ae_eq_zero (m := m) (μ := μ) hE f
+  obtain ⟨hf, h⟩ | h :=
+    integrable_and_condExp_ae_eq_or_ae_eq_zero_of_not_completeSpace (m := m) (μ := μ) hE f
   · exact hf.congr h.symm
   · exact (integrable_zero _ _ _).congr h.symm
 
@@ -564,7 +569,8 @@ theorem _root_.MeasureTheory.integral_norm_condExp_le' {Ω E : Type*} [NormedAdd
     ∫ ω, ‖(μ[f | m]) ω‖ ∂μ ≤ ∫ ω, ‖f ω‖ ∂μ := by
   by_cases hE : CompleteSpace E
   · exact integral_norm_condExp_le f
-  obtain ⟨-, h⟩ | h := integrable_and_condExp_ae_eq_or_ae_eq_zero (m := m) (μ := μ) hE f
+  obtain ⟨-, h⟩ | h :=
+    integrable_and_condExp_ae_eq_or_ae_eq_zero_of_not_completeSpace (m := m) (μ := μ) hE f
   · exact (integral_congr_ae (h.mono fun ω hω ↦ congrArg norm hω)).le
   · rw [integral_congr_ae (h.mono fun ω hω ↦ congrArg norm hω)]
     simpa using integral_nonneg fun ω ↦ norm_nonneg (f ω)

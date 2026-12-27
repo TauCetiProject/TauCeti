@@ -22,15 +22,16 @@ import TauCeti.Probability.Process.StoppedValue
 Let `M` be a process with values in `ℕ`, the *clock*, measurable at every time, and let
 `ξ 0, ξ 1, …` be independent random variables, the *marks*, independent of `M` and such that
 `ξ 1, ξ 2, …` have the same law `ν`. The process `X t = ξ (M t)` keeps its value as long as the
-clock does, and takes the value of a new mark whenever the clock increases.
+clock does. If the paths of the clock are nondecreasing, then it takes the value of a new mark, not
+used before, whenever the clock increases.
 
 If `M r ≤ M s` almost surely for every `r ≤ s`, then on the event `M s < M t` the value `X t` has
 law `ν` and is independent of the past of `X` up to time `s`
 (`ProbabilityTheory.iIndepFun.hasLaw_restrict_comp_mark`). The clock need not be a Poisson process.
 
 If `M` is a Poisson process of rate `α`, then `M s = M t` has probability `exp (-α (t - s))` for
-`s ≤ t`. Hence, for every strongly measurable function `f` such that `f (ξ 0)` is integrable and `f`
-is integrable for `ν`,
+`s ≤ t`. Hence, for every strongly measurable function `f` with values in a real Banach space such
+that `f (ξ 0)` is integrable and `f` is integrable for `ν`,
 
 `E[f (X t) | X r, r ≤ s] = exp (-α (t - s)) f (X s) + (1 - exp (-α (t - s))) ∫ f dν`
 
@@ -194,8 +195,9 @@ theorem iIndepFun.hasLaw_restrict_comp_mark [Preorder ι] (hind : iIndepFun ξ P
 have law `ν`. If `f (ξ 0)` is integrable and `f` is integrable for `ν`, then `f (ξ K)` is
 integrable. The marks need not be independent of each other, and `K` and `ξ 0` need not be
 independent. -/
-theorem _root_.MeasureTheory.Integrable.comp_mark {G : Type*} [NormedAddCommGroup G] {f : E → G}
-    (hf₀ : Integrable (fun ω ↦ f (ξ 0 ω)) P) (hfν : Integrable f ν) {K : Ω → ℕ}
+theorem _root_.MeasureTheory.Integrable.comp_mark {G : Type*} [TopologicalSpace G]
+    [ESeminormedAddMonoid G] {f : E → G} (hf₀ : Integrable (fun ω ↦ f (ξ 0 ω)) P)
+    (hfν : Integrable f ν) {K : Ω → ℕ}
     (hK : AEMeasurable K P) (hKξ : ∀ k, IndepFun K (ξ (k + 1)) P)
     (hlaw : ∀ k, HasLaw (ξ (k + 1)) ν P) : Integrable (fun ω ↦ f (ξ (K ω) ω)) P := by
   have hpred : Measurable fun k : ℕ ↦ k - 1 := measurable_of_countable _
@@ -257,10 +259,10 @@ private theorem indep_comap_clock_sub
 
 /-- **The Markov property of a process resampled at the increments of a Poisson process.** Let
 `X t = ξ (M t)`, where `M` is a natural-valued Poisson process of rate `α`, the marks `ξ 0, ξ 1, …`
-are independent, and independent of `M`, and `ξ 1, ξ 2, …` have law `ν`. For `s ≤ t` and `f`
-strongly measurable, integrable for `ν` and such that `f (ξ 0)` is integrable, the conditional
-expectation of `f (X t)` given the past of `X` up to time `s` is almost surely
-`exp (-α (t - s)) f (X s) + (1 - exp (-α (t - s))) ∫ f dν`. -/
+are independent, and independent of `M`, and `ξ 1, ξ 2, …` have law `ν`. For `s ≤ t` and a strongly
+measurable function `f` with values in a real Banach space, integrable for `ν` and such that
+`f (ξ 0)` is integrable, the conditional expectation of `f (X t)` given the past of `X` up to time
+`s` is almost surely `exp (-α (t - s)) f (X s) + (1 - exp (-α (t - s))) ∫ f dν`. -/
 theorem condExp_comp_mark {G : Type*} [NormedAddCommGroup G] [NormedSpace ℝ G] [CompleteSpace G]
     (h : IsFilteredPoissonProcess ℱ α (fun t ω ↦ (M t ω : ℝ)) P)
     (hξ : ∀ k, Measurable (ξ k)) (hind : iIndepFun ξ P)

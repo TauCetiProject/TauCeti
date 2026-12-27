@@ -17,6 +17,7 @@ import TauCeti.MeasureTheory.Function.ConditionalExpectation
 import TauCeti.MeasureTheory.Function.ConvergenceInMeasure.Slutsky
 import TauCeti.MeasureTheory.Function.TendstoInDistribution
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.NNReal
+import TauCeti.MeasureTheory.Measure.Tight.ProperMap
 import TauCeti.MeasureTheory.Measure.Typeclasses.Finite
 import TauCeti.Probability.Moments.PaleyZygmund
 import TauCeti.Probability.Process.Poisson.Existence
@@ -679,32 +680,24 @@ theorem not_isTightMeasureSet_map (h : ∀ n, IsTwoStateChain n (F n) (P n) (X n
   exact hlim0.not_gt (by positivity)
 
 /-- For every function `f` with `f 0 ≠ f 1`, the laws of the paths `f (X_n)` are not tight for the
-J1 topology, since the path of the chain is an affine function of the path of `f (X_n)`. -/
+J1 topology, since the paths of `f (X_n)` are the images of those of the chain under an affine
+homeomorphism. -/
 theorem not_isTightMeasureSet_map_comp (h : ∀ n, IsTwoStateChain n (F n) (P n) (X n)) {f : ℝ → ℝ}
     (h01 : f 0 ≠ f 1) :
     ¬IsTightMeasureSet (range fun n ↦ (P n).map fun ω ↦ Cadlag.map f (X n ω)) := by
-  intro htight
-  let a (x : ℝ) : ℝ := f 0 + (f 1 - f 0) * x
-  let g (y : ℝ) : ℝ := (y - f 0) / (f 1 - f 0)
-  have ha : Continuous a := by fun_prop
-  have hg : Continuous g := by fun_prop
-  have hX (n : ℕ) : Measurable (X n) := measurable_iff_eval.2 (h n).measurable_apply
-  have hfa (n : ℕ) (ω : Ω n) : Cadlag.map f (X n ω) = Cadlag.map a (X n ω) := by
-    rw [map_eq_ofFun, map_eq_ofFun]
-    exact congrArg ofFun (funext ((h n).comp_eq f ω))
-  have hga (n : ℕ) (ω : Ω n) : Cadlag.map g (Cadlag.map a (X n ω)) = X n ω := by
-    ext t
-    rw [map_apply _ hg, map_apply _ ha]
-    simp [g, a, mul_div_cancel_left₀ _ (sub_ne_zero.2 h01.symm)]
+  let e : ℝ ≃ₜ ℝ := affineHomeomorph (f 1 - f 0) (f 0) (sub_ne_zero.2 h01.symm)
   have hmap (n : ℕ) :
-      ((P n).map fun ω ↦ Cadlag.map f (X n ω)).map (Cadlag.map g) = (P n).map (X n) := by
-    simp only [hfa]
-    refine (Measure.map_map hg.cadlagMap.measurable
-      (ha.cadlagMap.measurable.comp (hX n))).trans ?_
-    exact congrArg (Measure.map · (P n)) (funext (hga n))
-  have hrange := htight.map hg.cadlagMap
-  rw [← range_comp] at hrange
-  exact not_isTightMeasureSet_map h (by simpa only [comp_def, hmap] using hrange)
+      (P n).map (fun ω ↦ Cadlag.map f (X n ω)) = ((P n).map (X n)).map e.cadlagMap := by
+    rw [Measure.map_map e.cadlagMap.measurable (measurable_iff_eval.2 (h n).measurable_apply),
+      e.coe_cadlagMap]
+    refine congrArg (Measure.map · (P n)) (funext fun ω ↦ ?_)
+    rw [comp_apply, map_eq_ofFun, map_eq_ofFun]
+    refine congrArg ofFun (funext fun t ↦ ((h n).comp_eq f ω t).trans ?_)
+    simp [e, add_comm]
+  simp only [hmap]
+  rw [range_comp' (Measure.map e.cadlagMap) fun n ↦ (P n).map (X n),
+    e.cadlagMap.isProperMap.isTightMeasureSet_image_map_iff]
+  exact not_isTightMeasureSet_map h
 
 -- The exponent `p = 1` does not suffice in the tightness theorem: for every bounded continuous
 -- function `f` with `f 0 ≠ f 1`, the processes `f (X n)` have martingale drifts whose `L¹` norms on

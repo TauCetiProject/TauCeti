@@ -185,17 +185,18 @@ theorem HasMartingaleDrift.of_condExp_ae_eq [SigmaFiniteFiltration μ F]
       Real.exp (-(a * (t - s))) * (a * (b - Y s ω)) := by
     have hsub := condExp_sub hc ((hi t).smul a) (F s)
     rw [condExp_of_stronglyMeasurable (F.le s) stronglyMeasurable_const hc] at hsub
-    have hW : (fun ω ↦ a * (b - Y t ω)) = (fun _ ↦ a * b) - a • Y t := by
-      ext ω
-      simp [mul_sub]
+    have hW : (fun ω ↦ a * (b - Y t ω)) = (fun _ ↦ a * b) - a • Y t :=
+      funext fun ω ↦ by simp [mul_sub]
     rw [hW]
     filter_upwards [hsub, condExp_smul (μ := μ) a (Y t) (F s), h hst] with ω h1 h2 h3
     rw [h1, Pi.sub_apply, h2, Pi.smul_apply, h3, smul_eq_mul]
     ring
   have hZ : IsStronglyProgressive F fun t ω ↦ a * (b - Y t ω) := fun t ↦
     (stronglyMeasurable_const.sub (hY t)).const_mul a
-  refine .of_setIntegral_sub_eq hY.stronglyAdapted hi hZ
-    (hZ.integrable_uncurry_of_condExp_ae_eq nnvolume a hcond) fun s t hst A hA ↦ ?_
+  have hZm : StronglyMeasurable (uncurry fun ω t ↦ a * (b - Y t ω)) :=
+    hZ.stronglyMeasurable_uncurry.comp_measurable measurable_swap
+  refine .of_setIntegral_sub_eq hY.stronglyAdapted hi hZ (fun t ↦ hZm.aestronglyMeasurable
+    |>.integrable_uncurry_of_condExp_ae_eq a fun _ ↦ @hcond _ t) fun s t hst A hA ↦ ?_
   have hAm := F.le s A hA
   have hmean (u : ℝ≥0) (hu : s ≤ u) : ∫ ω in A, a * (b - Y u ω) ∂μ =
       -a • Real.exp (-a * (u - s)) • ∫ ω in A, Y s ω - b ∂μ := by
