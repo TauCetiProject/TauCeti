@@ -25,11 +25,12 @@ kernels are preserved by composition with a homomorphism out of the codomain
 (`MonoidHom.isOpen_ker_comp_left`, with its additive form) and by taking integer multiples of
 additive homomorphisms into an additive commutative group. On a compact group a homomorphism with
 open kernel has finite range (`MonoidHom.finite_range_of_isOpen_ker`), and when its codomain is a
-commutative monoid it has finite order (`MonoidHom.isOfFinOrder_of_isOpen_ker`). The image of a compact subgroup is finite
-when the kernel is open relative to it (`MonoidHom.finite_image_of_isOpen_preimage_ker`).
-Conversely, a continuous homomorphism to a `T₁` space with finite range has open kernel
-(`MonoidHom.isOpen_ker_of_finite_range`), so on a compact group the kernel is open exactly when the
-range is finite (`MonoidHom.isOpen_ker_iff_finite_range`). These criteria also have additive forms.
+commutative monoid it has finite order (`MonoidHom.isOfFinOrder_of_isOpen_ker`). The image of a
+compact subgroup is finite when the kernel is open relative to it
+(`MonoidHom.finite_image_of_isOpen_preimage_ker`). Conversely, a continuous homomorphism to a
+`T₁` space with finite range has open kernel (`MonoidHom.isOpen_ker_of_finite_range`), so on a
+compact group the kernel is open exactly when the range is finite
+(`MonoidHom.isOpen_ker_iff_finite_range`). These criteria also have additive forms.
 The pointwise inverse of a locally constant homomorphism to a commutative group is locally constant
 (`IsLocallyConstant.monoidHom_inv`). If a character becomes locally constant after extending
 scalars, it stays locally constant under further algebra maps (`IsLocallyConstant.map_algebraMap`).

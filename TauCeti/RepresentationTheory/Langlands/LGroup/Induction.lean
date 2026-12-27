@@ -77,36 +77,6 @@ variable {K : Type u} [CommRing K] [Algebra k K] [Module.Flat k H]
   {W W' : Type*} [Group W] [Group W'] {φ : W →* LGroup ρ K} {φ' : W' →* LGroup (ρ.comp j) K}
   {ψ : W' →* W}
 
-omit [Module.Flat k H] in
-/-- Every point of `G ⋊ Γ` is the product of a point of `G ⋊ Δ` and a value of `φ`. -/
-private theorem IsRestriction.exists_mapDomain_mul_eq [PreconnectedSpace (PrimeSpectrum K)]
-    (h : IsRestriction φ φ' ψ) (g : WithConv ((action ρ).coordinateHopfAlgebra →ₐ[k] K)) :
-    ∃ x w, BialgHom.mapDomain (restrictActing ρ j).hom x * ((semidirectPoint ρ K).comp φ) w =
-      g := by
-  obtain ⟨⟨n, γ⟩, rfl⟩ := semidirectPoint_surjective ρ g
-  obtain ⟨δ, w, hw⟩ := h.exists_mul_eq γ
-  let y : LGroup ρ K := ⟨n, γ⟩ * (φ w)⁻¹
-  refine ⟨semidirectPoint (ρ.comp j) K ⟨y.left, δ⟩, w, ?_⟩
-  rw [mapDomain_restrictActing_semidirectPoint, MonoidHom.comp_apply, ← map_mul]
-  refine congrArg _ (eq_mul_inv_iff_mul_eq.mp ?_)
-  exact SemidirectProduct.ext rfl (by simp [← hw])
-
-omit [Module.Flat k H] in
-/-- If `φ w` is the image of a point `x` of `G ⋊ Δ`, then `w` is the image of some `w'` in `W'` with
-`φ' w' = x`. -/
-private theorem IsRestriction.exists_eq_of_eq_mapDomain [ConnectedSpace (PrimeSpectrum K)]
-    (hj : Function.Injective j) (h : IsRestriction φ φ' ψ) (w : W)
-    (x : WithConv ((action (ρ.comp j)).coordinateHopfAlgebra →ₐ[k] K))
-    (hw : ((semidirectPoint ρ K).comp φ) w = BialgHom.mapDomain (restrictActing ρ j).hom x) :
-    ∃ w', ψ w' = w ∧ ((semidirectPoint (ρ.comp j) K).comp φ') w' = x := by
-  have := nontrivial_of_connectedSpace_primeSpectrum (R := K)
-  obtain ⟨⟨n, δ⟩, rfl⟩ := semidirectPoint_surjective (ρ.comp j) x
-  rw [mapDomain_restrictActing_semidirectPoint] at hw
-  have hw' : φ w = ⟨n, j δ⟩ := semidirectPoint_injective ρ hw
-  obtain ⟨w', rfl⟩ := h.mem_range w (by rw [hw']; exact ⟨δ, rfl⟩)
-  exact ⟨w', rfl, congrArg _ (SemidirectProduct.ext (by rw [h.map_left, hw'])
-    (hj (by rw [h.map_right, hw'])))⟩
-
 /-- **Induction of algebraic representations and restriction to `W`.** Let `Δ → Γ` be injective, let
 the spectrum of `K` be connected, let `M` be an algebraic representation of `G ⋊ Δ`, and let
 `φ' : W' → G(K) ⋊ Δ` be the restriction of `φ : W → G(K) ⋊ Γ` along `ψ : W' → W`. The composite with
@@ -119,11 +89,12 @@ def inducedCompEquiv [ConnectedSpace (PrimeSpectrum K)] (hj : Function.Injective
       (Representation.coind ψ ((representation (ρ.comp j) K M).comp φ')) :=
   -- By the definition of `representation`, the two sides are composites with the points `φ` and
   -- `φ'` of `G ⋊ Γ` and `G ⋊ Δ`; composition of homomorphisms is associative by definition.
+  haveI := nontrivial_of_connectedSpace_primeSpectrum (R := K)
   inducedPointsCompEquiv (φ := (semidirectPoint ρ K).comp φ)
     (φ' := (semidirectPoint (ρ.comp j) K).comp φ')
     (isRightTransversal_restrictActing_of_isComplement ρ hj
       (j.range.exists_isComplement_right 1).choose_spec.1)
-    h.mapDomain_comp (h.exists_mapDomain_mul_eq ρ) (h.exists_eq_of_eq_mapDomain ρ hj)
+    h.mapDomain_comp h.exists_mapDomain_mul_eq (h.exists_eq_of_eq_mapDomain hj)
 
 -- The next two lemmas are not `@[simp]`: `simp` rewrites the carrier of `coordinateHopfAlgebra` in
 -- the types of their left-hand sides.

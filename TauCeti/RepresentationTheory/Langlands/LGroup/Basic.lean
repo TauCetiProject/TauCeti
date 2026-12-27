@@ -50,6 +50,7 @@ trivially, the L-group is the product `G(K) × W`, by `SemidirectProduct.continu
 
 * `TauCeti.Langlands.LGroup.isTopologicalGroup`: the L-group is a topological group if an open
   subgroup of `W` acts trivially.
+* `TauCeti.Langlands.LGroup.map_injective`: functoriality preserves injectivity.
 * `TauCeti.Langlands.LGroup.ker_toFiniteForm`: the kernel of the comparison with a finite form is
   the kernel of `W → Q`.
 * `TauCeti.Langlands.LGroup.continuous_toFiniteForm`: the comparison with a finite form is
@@ -130,6 +131,15 @@ theorem map_inl (g : WithConv (H →ₐ[k] K)) :
 @[simp]
 theorem map_inr (w : W) : map φ f h K (inr w) = inr (f w) :=
   SemidirectProduct.map_inr ..
+
+/-- The homomorphism of L-groups is injective if `f` is injective and the homomorphism of affine
+groups is a closed immersion. -/
+theorem map_injective (hφ : Function.Surjective φ.hom) (hf : Function.Injective f) :
+    Function.Injective (map φ f h K) := fun x y hxy ↦
+  SemidirectProduct.ext
+    (BialgHom.mapDomain_injective_of_surjective φ.hom hφ <| by
+      simpa using congrArg SemidirectProduct.left hxy)
+    (hf <| by simpa using congrArg SemidirectProduct.right hxy)
 
 /-- The identities of `G` and `W` induce the identity of the L-group. -/
 @[simp]
@@ -235,6 +245,14 @@ abbrev representation {Q : Type u} [Group Q] [Finite Q] (ρ : Q →* Aut H) (K :
     [Comodule k (action ρ).coordinateHopfAlgebra V] :
     Representation K (LGroup ρ K) (K ⊗[k] V) :=
   (pointsRepresentation (A := K) V : Representation K _ _).comp (semidirectPoint ρ K)
+
+/-- An element of `G(K) ⋊ Q` acts through the corresponding point of `G ⋊ Q`. -/
+@[simp]
+theorem representation_apply {Q : Type u} [Group Q] [Finite Q] (ρ : Q →* Aut H) {K : Type u}
+    [CommRing K] [Algebra k K] (V : Type*) [AddCommMonoid V] [Module k V]
+    [Comodule k (action ρ).coordinateHopfAlgebra V] (x : LGroup ρ K) :
+    representation ρ K V x = pointsRepresentation V (semidirectPoint ρ K x) :=
+  MonoidHom.comp_apply ..
 
 end Representation
 

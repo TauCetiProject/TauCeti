@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.ConstantGroup.SemidirectProduct.RestrictActing
 public import TauCeti.RepresentationTheory.Langlands.LGroup.Basic
+import TauCeti.Algebra.Group.Hom.Lift
 import TauCeti.GroupTheory.Index.Basic
 
 /-!
@@ -38,6 +39,10 @@ of the affine groups `G ⋊ Δ` and `G ⋊ Γ`.
   L-groups given by `j`, on the points of `G ⋊ Δ` and `G ⋊ Γ`.
 * `TauCeti.Langlands.LGroup.IsRestriction.mapDomain_comp`: a homomorphism and its restriction agree
   as families of points of `G ⋊ Γ`.
+* `TauCeti.Langlands.LGroup.IsRestriction.exists_mapDomain_mul_eq` and
+  `TauCeti.Langlands.LGroup.IsRestriction.exists_eq_of_eq_mapDomain`: if the spectrum of `K` is
+  connected, then every point of `G ⋊ Γ` is the product of a point of `G ⋊ Δ` and a value of `φ`,
+  and `W'` maps onto the fibre product of `W` and the points of `G ⋊ Δ`.
 
 ## References
 
@@ -110,8 +115,8 @@ theorem finiteIndex_range [j.range.FiniteIndex] (h : IsRestriction φ φ' ψ) :
 /-- If `j` is injective, then `φ` has at most one restriction along `ψ`. -/
 theorem unique (hj : Function.Injective j) {φ₁ φ₂ : W' →* LGroup (ρ.comp j) K}
     (h₁ : IsRestriction φ φ₁ ψ) (h₂ : IsRestriction φ φ₂ ψ) : φ₁ = φ₂ :=
-  MonoidHom.ext fun w ↦ SemidirectProduct.ext ((h₁.map_left w).trans (h₂.map_left w).symm)
-    (hj ((h₁.map_right w).trans (h₂.map_right w).symm))
+  (MonoidHom.cancel_left (map_injective _ _ _ K Function.surjective_id hj)).mp
+    (h₁.map_comp.trans h₂.map_comp.symm)
 
 end IsRestriction
 
@@ -121,16 +126,12 @@ theorem exists_isRestriction (hj : Function.Injective j) (hψ : Function.Injecti
     (hrange : ψ.range = j.range.comap (rightHom.comp φ))
     (hφ : ∀ γ : Γ, ∃ (δ : Δ) (w : W), j δ * (φ w).right = γ) :
     ∃ φ' : W' →* LGroup (ρ.comp j) K, IsRestriction φ φ' ψ := by
-  have h (w : W') : ψ w ∈ j.range.comap (rightHom.comp φ) := hrange ▸ ⟨w, rfl⟩
-  have h' (w : W') : ∃ δ, j δ = (φ (ψ w)).right := h w
-  choose δ hδ using h'
-  refine ⟨⟨⟨fun w ↦ ⟨(φ (ψ w)).left, δ w⟩, ?_⟩, fun w w' ↦ ?_⟩, hψ, ?_, fun w hw ↦ ?_, hφ⟩
-  · exact SemidirectProduct.ext (by simp) (hj (by simp [hδ]))
-  · refine SemidirectProduct.ext ?_ (hj (by simp [hδ]))
-    simp [pointsAction_comp, hδ]
-  · ext1 w
-    exact SemidirectProduct.ext (by simp) (by simp [hδ])
-  · exact hrange ▸ Subgroup.mem_comap.mpr hw
+  have hmem (w : W') : (φ.comp ψ) w ∈
+      (map (σ := ρ.comp j) (𝟙 H) j (fun _ ↦ by simp) K).range := by
+    obtain ⟨δ, hδ⟩ : ψ w ∈ j.range.comap (rightHom.comp φ) := hrange ▸ ⟨w, rfl⟩
+    exact ⟨⟨(φ (ψ w)).left, δ⟩, SemidirectProduct.ext (by simp) (by simpa using hδ)⟩
+  exact ⟨(φ.comp ψ).codLift _ (map_injective _ _ _ K Function.surjective_id hj) hmem, hψ,
+    MonoidHom.comp_codLift .., fun w hw ↦ hrange ▸ Subgroup.mem_comap.mpr hw, hφ⟩
 
 /-- On points, restriction of functions to `G ⋊ Δ` is the homomorphism of L-groups given by `j`. -/
 theorem mapDomain_restrictActing_semidirectPoint_eq_map {Γ Δ K : Type u} [Group Γ] [Finite Γ]
@@ -151,5 +152,49 @@ theorem IsRestriction.mapDomain_comp {Γ Δ K : Type u} [Group Γ] [Finite Γ] [
   ext1 w
   exact (mapDomain_restrictActing_semidirectPoint_eq_map ρ (φ' w)).trans
     (congrArg _ (DFunLike.congr_fun h.map_comp w))
+
+/-- Let the spectrum of `K` be connected or empty, and let `φ` have a restriction to `G(K) ⋊ Δ`.
+Then every point of `G ⋊ Γ` in `K` is the product of a point of `G ⋊ Δ` and a value of `φ`. -/
+theorem IsRestriction.exists_mapDomain_mul_eq {Γ Δ K : Type u} [Group Γ] [Finite Γ] [Group Δ]
+    [Finite Δ] [CommRing K] [Algebra k K] [PreconnectedSpace (PrimeSpectrum K)] {ρ : Γ →* Aut H}
+    {j : Δ →* Γ} {φ : W →* LGroup ρ K} {φ' : W' →* LGroup (ρ.comp j) K} (h : IsRestriction φ φ' ψ)
+    (g : WithConv ((action ρ).coordinateHopfAlgebra →ₐ[k] K)) :
+    ∃ x w, BialgHom.mapDomain (restrictActing ρ j).hom x * ((semidirectPoint ρ K).comp φ) w =
+      g := by
+  obtain ⟨⟨n, γ⟩, rfl⟩ := semidirectPoint_surjective ρ g
+  obtain ⟨δ, w, hw⟩ := h.exists_mul_eq γ
+  let y : LGroup ρ K := ⟨n, γ⟩ * (φ w)⁻¹
+  refine ⟨semidirectPoint (ρ.comp j) K ⟨y.left, δ⟩, w, ?_⟩
+  rw [mapDomain_restrictActing_semidirectPoint, MonoidHom.comp_apply, ← map_mul]
+  refine congrArg _ (eq_mul_inv_iff_mul_eq.mp ?_)
+  exact SemidirectProduct.ext rfl (by simp [← hw])
+
+/-- Let `K` be nontrivial, let `j` be injective, and let `φ'` be the restriction of `φ` along `ψ`.
+If `φ w` is the image of a point `x` of `G ⋊ Δ`, then `w` is the image of some `w'` in `W'` with
+`φ' w' = x`. -/
+theorem IsRestriction.exists_eq_of_eq_mapDomain {Γ Δ K : Type u} [Group Γ] [Finite Γ] [Group Δ]
+    [Finite Δ] [CommRing K] [Algebra k K] [Nontrivial K] {ρ : Γ →* Aut H} {j : Δ →* Γ}
+    {φ : W →* LGroup ρ K} {φ' : W' →* LGroup (ρ.comp j) K} (hj : Function.Injective j)
+    (h : IsRestriction φ φ' ψ) (w : W)
+    (x : WithConv ((action (ρ.comp j)).coordinateHopfAlgebra →ₐ[k] K))
+    (hw : ((semidirectPoint ρ K).comp φ) w = BialgHom.mapDomain (restrictActing ρ j).hom x) :
+    ∃ w', ψ w' = w ∧ ((semidirectPoint (ρ.comp j) K).comp φ') w' = x := by
+  classical
+  have hr : (φ w).right ∈ j.range := by
+    by_contra hr
+    -- Otherwise the characteristic function of the component of `φ w` vanishes on `G ⋊ Δ`.
+    let c := (semidirectProductAlgEquiv ρ).symm (Pi.single (φ w).right 1)
+    have hc : (restrictActing ρ j).hom c = 0 := by
+      apply (semidirectProductAlgEquiv (ρ.comp j)).injective
+      ext δ
+      rw [semidirectProductAlgEquiv_restrictActing, AlgEquiv.apply_symm_apply, map_zero,
+        Pi.single_eq_of_ne fun hδ ↦ hr ⟨δ, hδ⟩, Pi.zero_apply]
+    have hwc : (semidirectPoint ρ K (φ w)).ofConv c = 0 := by
+      rw [← MonoidHom.comp_apply, hw, BialgHom.mapDomain_apply_apply, hc, map_zero]
+    rw [ofConv_semidirectPoint_apply, AlgEquiv.apply_symm_apply, Pi.single_eq_same, map_one] at hwc
+    exact one_ne_zero hwc
+  obtain ⟨w', rfl⟩ := h.mem_range w hr
+  refine ⟨w', rfl, BialgHom.mapDomain_injective_of_surjective _ (restrictActing_surjective ρ hj) ?_⟩
+  exact (DFunLike.congr_fun h.mapDomain_comp w').trans hw
 
 end TauCeti.Langlands.LGroup
