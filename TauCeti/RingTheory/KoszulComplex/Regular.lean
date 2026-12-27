@@ -274,11 +274,10 @@ theorem exists_eq_sum_sub_mul_of_sum_mul_eq_zero {ι : Type*} [Fintype ι] {n : 
   induction hz using Submodule.span_induction with
   | mem w hw =>
     obtain ⟨a, b, rfl⟩ := hw
-    refine ⟨fun i j ↦ if i = e a then (if j = e b then 1 else 0) else 0, fun j ↦ ?_⟩
-    simp only [Pi.basisFun_apply, Fintype.linearCombination_apply_single, Function.comp_apply,
-      Pi.sub_apply, Pi.smul_apply, Pi.single_apply, smul_eq_mul, sub_mul, Finset.sum_sub_distrib,
-      ite_mul, one_mul, zero_mul, Finset.sum_ite_eq', Finset.mem_univ, ite_true, e.symm_apply_eq]
-    split_ifs <;> simp_all
+    -- `x_{e a} e_b - x_{e b} e_a` comes from `c` equal to `1` at `(e a, e b)` and `0` elsewhere:
+    -- its coordinate at `j` is `[j = e b] x_{e a} - [j = e a] x_{e b} = ∑ᵢ (cᵢⱼ - cⱼᵢ) xᵢ`
+    refine ⟨Pi.single (e a) (Pi.single (e b) 1), fun j ↦ ?_⟩
+    simp [Pi.single_apply, e.symm_apply_eq, ite_apply, sub_mul, ite_mul]
   | zero => exact ⟨0, by simp⟩
   | add z₁ z₂ _ _ h₁ h₂ =>
     obtain ⟨c₁, hc₁⟩ := h₁

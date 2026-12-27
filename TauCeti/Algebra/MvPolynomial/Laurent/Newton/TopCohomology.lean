@@ -99,13 +99,6 @@ theorem NewtonGraded.basis_repr_newtonEulerForm (i : K) (m : newtonConeMonoid φ
         ((m : K →₀ ℤ) i : R) * φ.coeff m else 0 := by
   simp [newtonEulerForm, coeff_eulerDerivation]
 
-/-- The symbol map does not depend on how the degree is written. -/
-private theorem newtonSymbol_congr {a b : ℝ} (h : a = b) (f : LaurentRing R K)
-    (ha : f ∈ newtonFiltration φ a) (hb : f ∈ newtonFiltration φ b) :
-    newtonSymbol φ a ⟨f, ha⟩ = newtonSymbol φ b ⟨f, hb⟩ := by
-  subst h
-  rfl
-
 /-- **The symbol of a twisted Euler operator**: for `f ∈ F_a`, the symbol of
 `(θ_i + θ_i(φ)) f ∈ F_{a+1}` is the leading form of `θ_i φ` times the symbol of `f`. The term
 `θ_i f` lies in `F_a`, so it does not contribute. -/
@@ -127,12 +120,6 @@ theorem newtonSymbol_twistedEuler (i : K) {a : ℝ} (f : newtonFiltration φ a) 
     newtonSymbol_congr (add_comm a 1) _ h₂ (mul_mem_newtonFiltration hθ f.property)]
   exact newtonSymbol_mul (φ := φ) ⟨_, hθ⟩ f
 
-/-- The twisted Euler operators preserve the cone algebra `⋃_a F_a`. -/
-theorem twistedEuler_mem_iSup_newtonFiltration (i : K) {f : LaurentRing R K}
-    (hf : f ∈ ⨆ a, newtonFiltration φ a) : twistedEuler φ i f ∈ ⨆ a, newtonFiltration φ a := by
-  obtain ⟨a, ha⟩ := mem_iSup_newtonFiltration_iff.1 hf
-  exact Submodule.mem_iSup_of_mem (a + 1) (twistedEuler_mem_newtonFiltration i ha)
-
 variable (φ) in
 /-- The twisted Euler operator `θ_i + θ_i(φ)` acting on the cone algebra `⋃_a F_a`, the span of
 the monomials whose exponents lie in the cone over the Newton polytope. These operators define the
@@ -148,16 +135,15 @@ theorem coe_newtonConeTwistedEuler_apply (i : K) (f : ↥(⨆ a, newtonFiltratio
 /-- The twisted Euler operators on the cone algebra commute, as they do on the Laurent ring. -/
 theorem commute_newtonConeTwistedEuler (i j : K) :
     Commute (newtonConeTwistedEuler φ i) (newtonConeTwistedEuler φ j) :=
-  LinearMap.ext fun f ↦ Subtype.ext <| LinearMap.congr_fun (commute_twistedEuler φ i j).eq f
+  LinearMap.restrict_commute (commute_twistedEuler φ i j) _ _
 
 /-- The range of a twisted Euler operator on the cone algebra, viewed in the Laurent ring, is the
 image of the cone algebra under the twisted Euler operator. -/
 theorem map_subtype_range_newtonConeTwistedEuler (i : K) :
     (LinearMap.range (newtonConeTwistedEuler φ i)).map (⨆ a, newtonFiltration φ a).subtype =
       (⨆ a, newtonFiltration φ a).map (twistedEuler φ i) := by
-  have h : (⨆ a, newtonFiltration φ a).subtype ∘ₗ newtonConeTwistedEuler φ i =
-      twistedEuler φ i ∘ₗ (⨆ a, newtonFiltration φ a).subtype := LinearMap.ext fun _ ↦ rfl
-  rw [← LinearMap.range_comp, h, LinearMap.range_comp, Submodule.range_subtype]
+  rw [← LinearMap.range_comp, newtonConeTwistedEuler, LinearMap.subtype_comp_restrict,
+    LinearMap.range_domRestrict]
 
 /-- The sum of the ranges of the twisted Euler operators on the cone algebra, viewed in the Laurent
 ring, is the sum of the images of the cone algebra under the twisted Euler operators. -/
@@ -516,7 +502,7 @@ private theorem IsConvenient.nonempty_linearEquiv_quotient (hφ : IsConvenient �
   refine ⟨Submodule.Quotient.equiv _ _ (LinearEquiv.ofTop _ hA) ?_⟩
   have h : ((LinearEquiv.ofTop _ hA : ↥(⨆ a, newtonFiltration φ a) ≃ₗ[k] LaurentRing k K) :
       ↥(⨆ a, newtonFiltration φ a) →ₗ[k] LaurentRing k K) = (⨆ a, newtonFiltration φ a).subtype :=
-    LinearMap.ext fun _ ↦ rfl
+    LinearMap.ext fun _ ↦ LinearEquiv.ofTop_apply _ _
   rw [h, map_subtype_iSup_range_newtonConeTwistedEuler, hA]
   simp only [Submodule.map_top]
 

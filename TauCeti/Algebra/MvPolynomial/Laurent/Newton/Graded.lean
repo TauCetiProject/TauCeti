@@ -366,6 +366,13 @@ theorem newtonSymbol_mul {a b : ℝ} (f : newtonFiltration φ a) (g : newtonFilt
   exact symbolAux_single_mul_single (mem_newtonConeMonoid.2 hm) ha
     (mem_newtonConeMonoid.2 hm') hb
 
+/-- The symbol map does not depend on how the degree is written. -/
+theorem newtonSymbol_congr {a b : ℝ} (h : a = b) (f : LaurentRing R K)
+    (ha : f ∈ newtonFiltration φ a) (hb : f ∈ newtonFiltration φ b) :
+    newtonSymbol φ a ⟨f, ha⟩ = newtonSymbol φ b ⟨f, hb⟩ := by
+  subst h
+  rfl
+
 /-- The kernel of the symbol map `σ_a : F_a → gr` is `F_{<a}`. -/
 theorem ker_newtonSymbol (a : ℝ) :
     LinearMap.ker (newtonSymbol φ a) =

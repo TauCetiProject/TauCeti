@@ -203,6 +203,12 @@ theorem twistedEuler_mem_newtonFiltration (i : K) (hf : f ∈ newtonFiltration �
   rw [add_comm a]
   exact mul_mem_newtonFiltration (eulerDerivation_self_mem_newtonFiltration_one φ i) hf
 
+/-- The twisted Euler operators preserve the cone algebra `⋃_a F_a`. -/
+theorem twistedEuler_mem_iSup_newtonFiltration (i : K) (hf : f ∈ ⨆ a, newtonFiltration φ a) :
+    twistedEuler φ i f ∈ ⨆ a, newtonFiltration φ a := by
+  obtain ⟨a, ha⟩ := mem_iSup_newtonFiltration_iff.1 hf
+  exact Submodule.mem_iSup_of_mem (a + 1) (twistedEuler_mem_newtonFiltration i ha)
+
 
 /-! ### The twisted de Rham differential preserves the Newton filtration -/
 

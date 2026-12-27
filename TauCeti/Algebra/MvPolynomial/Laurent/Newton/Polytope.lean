@@ -417,16 +417,12 @@ theorem exists_forall_mem_newtonFiltration_of_mem_iSup {ι : Type*} [Finite ι]
 /-- An element lies in `F_{<a}` exactly when it lies in some `F_b` with `b < a`. -/
 theorem mem_newtonFiltrationLT_iff_exists_lt :
     f ∈ newtonFiltrationLT φ a ↔ ∃ b < a, f ∈ newtonFiltration φ b := by
-  refine ⟨fun hf => ?_, fun ⟨_, hb, hf⟩ =>
-    IsFiltration.is_le (F := newtonFiltration φ) hb hf⟩
-  -- the largest height `b` of an exponent is still less than `a`
-  have h := mem_newtonFiltrationLT_iff.1 hf
-  rcases f.coeff.support.eq_empty_or_nonempty with h₀ | hne
-  · exact ⟨a - 1, by linarith, mem_newtonFiltration_iff.2 fun m hm => by simp [h₀] at hm⟩
-  · exact ⟨f.coeff.support.sup' hne fun m => gauge (newtonPolytope φ) (latticePoint m),
-      (Finset.sup'_lt_iff hne).2 fun m hm => (h m hm).2, mem_newtonFiltration_iff.2
-        fun m hm => ⟨(h m hm).1,
-          Finset.le_sup' (fun m => gauge (newtonPolytope φ) (latticePoint m)) hm⟩⟩
+  -- `F_{<a}` is the union of the directed family `F_b`, `b < a`
+  have : Nonempty {b // b < a} := ⟨⟨a - 1, by linarith⟩⟩
+  rw [newtonFiltrationLT_def, iSup_subtype', Submodule.mem_iSup_of_directed
+    (fun b : {b // b < a} ↦ newtonFiltration φ b)
+    ((newtonFiltration_mono φ).comp (Subtype.val_monotone _)).directed_le, Subtype.exists]
+  simp only [exists_prop]
 
 /-- A finite family in `F_{<a}` lies in a common `F_b` with `b < a`. -/
 theorem exists_lt_forall_mem_newtonFiltration {ι : Type*} [Finite ι] {x : ι → LaurentRing R K}
@@ -442,8 +438,7 @@ every exponent lies in the cone over the Newton polytope. -/
 theorem IsConvenient.iSup_newtonFiltration_eq_top (hφ : IsConvenient φ) :
     ⨆ a, newtonFiltration φ a = ⊤ := by
   rw [iSup_newtonFiltration, hφ.hull_newtonPolytope_eq_top]
-  simp only [ConvexCone.mem_top, Set.ofPred_true, supported, Finsupp.supported_univ,
-    Submodule.comap_top]
+  exact eq_top_iff.2 fun f _ ↦ mem_supported.2 fun _ _ ↦ ⟨⟩
 
 end Filtration
 
