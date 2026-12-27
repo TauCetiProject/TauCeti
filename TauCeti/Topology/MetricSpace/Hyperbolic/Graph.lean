@@ -33,7 +33,9 @@ is the identification of the group with its copy carrying the word metric.
 
 ## Main results
 
-* `SimpleGraph.Iso.isRipsHyperbolicWith_iff`: isomorphic graphs have the same constants.
+* `SimpleGraph.IsRipsHyperbolicWith.of_dist_eq`: the constant is inherited along graph homomorphisms
+  that preserve distances. So isomorphic graphs have the same constants
+  (`SimpleGraph.Iso.isRipsHyperbolicWith_iff`).
 * `SimpleGraph.IsAcyclic.isRipsHyperbolicWith_zero`: acyclic graphs are Rips `0`-hyperbolic.
 * `SimpleGraph.isRipsHyperbolicWith_three_mul_add`: if some map `f : V → X` carries the graph
   distance to the distance of a `δ`-hyperbolic space `X`, then the graph is Rips
@@ -90,22 +92,26 @@ theorem IsRipsHyperbolicWith.nonneg [Nonempty V] (h : Γ.IsRipsHyperbolicWith δ
     (by simp) (by simp) (by simp) x (by simp)
   exact (Nat.cast_nonneg _).trans hb
 
-/-- A graph isomorphic to a Rips `δ`-hyperbolic graph is Rips `δ`-hyperbolic. -/
-theorem IsRipsHyperbolicWith.of_iso {W : Type*} {Γ' : SimpleGraph W}
-    (h : Γ'.IsRipsHyperbolicWith δ) (e : Γ ≃g Γ') : Γ.IsRipsHyperbolicWith δ := by
+/-- If a graph homomorphism to a Rips `δ`-hyperbolic graph preserves distances, then its source is
+Rips `δ`-hyperbolic. -/
+theorem IsRipsHyperbolicWith.of_dist_eq {W : Type*} {Γ' : SimpleGraph W}
+    (h : Γ'.IsRipsHyperbolicWith δ) (g : Γ →g Γ')
+    (hg : ∀ x y, Γ'.dist (g x) (g y) = Γ.dist x y) : Γ.IsRipsHyperbolicWith δ := by
   have hmap {x y : V} {p : Γ.Walk x y} (hp : p.length = Γ.dist x y) :
-      (p.map e.toHom).length = Γ'.dist (e.toHom x) (e.toHom y) :=
-    (p.length_map _).trans (hp.trans (e.dist_eq x y).symm)
+      (p.map g).length = Γ'.dist (g x) (g y) :=
+    (p.length_map _).trans (hp.trans (hg x y).symm)
   refine isRipsHyperbolicWith_iff.2 fun x y z p q r hp hq hr a ha ↦ ?_
-  obtain ⟨b, hb, hab⟩ :=
-    isRipsHyperbolicWith_iff.1 h (hmap hp) (hmap hq) (hmap hr) (e a) (by simpa using ha)
-  obtain ⟨b, rfl⟩ := e.surjective b
-  exact ⟨b, by simpa using hb, by rwa [e.dist_eq] at hab⟩
+  obtain ⟨b, hb, hab⟩ := isRipsHyperbolicWith_iff.1 h (hmap hp) (hmap hq) (hmap hr) (g a)
+    (p.support_map g ▸ List.mem_map_of_mem ha)
+  simp only [Walk.support_map, List.mem_map] at hb
+  obtain ⟨b, hb, rfl⟩ | ⟨b, hb, rfl⟩ := hb
+  · exact ⟨b, .inl hb, by rwa [hg] at hab⟩
+  · exact ⟨b, .inr hb, by rwa [hg] at hab⟩
 
 /-- Isomorphic graphs are Rips hyperbolic with the same constants. -/
 theorem Iso.isRipsHyperbolicWith_iff {W : Type*} {Γ' : SimpleGraph W} (e : Γ ≃g Γ') :
     Γ.IsRipsHyperbolicWith δ ↔ Γ'.IsRipsHyperbolicWith δ :=
-  ⟨fun h ↦ h.of_iso e.symm, fun h ↦ h.of_iso e⟩
+  ⟨fun h ↦ h.of_dist_eq e.symm.toHom e.symm.dist_eq, fun h ↦ h.of_dist_eq e.toHom e.dist_eq⟩
 
 /-- An acyclic graph is Rips `0`-hyperbolic: in a triangle of shortest walks, each vertex of a side
 lies on one of the other two sides. -/
