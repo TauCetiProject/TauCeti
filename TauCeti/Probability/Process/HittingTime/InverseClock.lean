@@ -48,8 +48,9 @@ On a densely ordered time axis:
 
 * `Monotone.coe_le_hittingAfter_Ioi_iff`: `t ≤ T s ↔ A t ≤ s` for left-continuous clocks and levels
   `s ≥ A t₀`.
-* `Continuous.apply_eq_of_hittingAfter_Ioi_eq`: `A (T s) = s` for continuous clocks and levels
-  `s ≥ A t₀` with `T s ≠ ⊤`. The function `A` need not be monotone.
+* `IsCadlag.apply_eq_of_hittingAfter_Ioi_eq`, `Continuous.apply_eq_of_hittingAfter_Ioi_eq`:
+  `A (T s) = s` for levels `s ≥ A t₀` with `T s ≠ ⊤`, if `A` is continuous, or if `A` is càdlàg and
+  does not jump upwards at the time `T s`. The function `A` need not be monotone.
 * `Monotone.coe_le_hittingAfter_Ioi_apply_iff`: for left-continuous clocks and `t ≥ t₀`, `T (A t)`
   is the end of the interval on which the clock keeps the value `A t`.
 * `StrictMono.hittingAfter_Ioi_apply`, `StrictMono.continuous_hittingAfter_Ioi`: if there is no
@@ -101,15 +102,28 @@ theorem IsRightContinuous.le_apply_of_hittingAfter_Ioi_eq [Preorder α] [ClosedI
   obtain rfl : u = t := WithTop.coe_injective (hu.symm.trans h)
   exact closure_minimal Ioi_subset_Ici_self isClosed_Ici hmem
 
+/-- **A càdlàg function `A` has the value `s` at the time `t = inf {t ≥ t₀ | s < A t}`** if it does
+not jump upwards at `t`, for every level `s ≥ A t₀` at which this time is finite, on a densely
+ordered time axis. -/
+theorem IsCadlag.apply_eq_of_hittingAfter_Ioi_eq [DenselyOrdered ι] [LinearOrder α]
+    [OrderClosedTopology α] (hc : IsCadlag A) (hA : A t ≤ leftLim A t) (h0 : A t₀ ≤ s)
+    (h : hittingAfter A (Ioi s) t₀ = t) : A t = s := by
+  refine le_antisymm ?_ (hc.isRightContinuous.le_apply_of_hittingAfter_Ioi_eq h)
+  rcases (WithTop.coe_le_coe.1 (h ▸ start_le_hittingAfter A _ t₀) : t₀ ≤ t).eq_or_lt with rfl | ht
+  · exact h0
+  have : (𝓝[<] t).NeBot := nhdsLT_neBot_of_exists_lt ⟨t₀, ht⟩
+  -- Before the time `t` the function is at most `s`, so its left limit at `t` is too.
+  refine hA.trans (le_of_tendsto (hc.tendsto_nhdsLT_leftLim t) ?_)
+  filter_upwards [Ioo_mem_nhdsLT ht] with u hu
+  exact notMem_Ioi.1 (notMem_of_lt_hittingAfter hu.1.le (h ▸ WithTop.coe_lt_coe.2 hu.2))
+
 /-- **A continuous function `A` has the value `s` at the time `inf {t ≥ t₀ | s < A t}`**, for every
 level `s ≥ A t₀` at which this time is finite, on a densely ordered time axis. For a clock `A` with
 inverse `T` this is the identity `A (T s) = s`. -/
 theorem Continuous.apply_eq_of_hittingAfter_Ioi_eq [DenselyOrdered ι] [LinearOrder α]
     [OrderClosedTopology α] (hc : Continuous A) (h0 : A t₀ ≤ s)
     (h : hittingAfter A (Ioi s) t₀ = t) : A t = s :=
-  (hc.isLeftContinuous.apply_le_of_le_hittingAfter_Ioi h0
-    (WithTop.coe_le_coe.1 (h ▸ start_le_hittingAfter A _ t₀)) h.ge).antisymm
-    (hc.isRightContinuous.le_apply_of_hittingAfter_Ioi_eq h)
+  hc.isCadlag.apply_eq_of_hittingAfter_Ioi_eq hc.continuousWithinAt.leftLim_eq.ge h0 h
 
 end FirstPassage
 
