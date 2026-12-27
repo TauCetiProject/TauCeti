@@ -11,6 +11,7 @@ public import Mathlib.Algebra.Group.Subgroup.Defs
 public import Mathlib.Algebra.Regular.SMul
 
 import Mathlib.Algebra.GroupWithZero.Regular
+import TauCeti.Algebra.Algebra.Subalgebra.Centralizer
 import TauCeti.Algebra.Divisibility.PowCancel
 
 /-!
@@ -69,6 +70,11 @@ variable (R : Type*) {B : Type*} [CommSemiring R] [Semiring B] [Algebra R B]
 `R`-linear endomorphism in `ℱ`. -/
 def lmulCentralizer (ℱ : Set (Module.End R B)) : Subalgebra R B :=
   (centralizer R ℱ).comap (Algebra.lmul R B)
+
+/-- The left-multiplication centralizer is the preimage of the endomorphism centralizer. -/
+theorem lmulCentralizer_def (ℱ : Set (Module.End R B)) :
+    lmulCentralizer R ℱ = (centralizer R ℱ).comap (Algebra.lmul R B) :=
+  (rfl)
 
 /-- An element `y : B` lies in `lmulCentralizer R ℱ` if and only if `G (y * x) = y * G x` for
 every `G ∈ ℱ` and `x : B`. -/
@@ -143,6 +149,19 @@ theorem mem_lmulCentralizer_of_forall_smul_mem {A : Set B}
   rw [← G.map_smul, ← mul_smul_comm, hy G hG _ hrx, G.map_smul, mul_smul_comm]
 
 end Semiring
+
+/-- In a commutative algebra, left multiplications centralizing a family also centralize
+any additional set of left multiplications. -/
+theorem map_lmulCentralizer_le_centralizer_union {R B : Type*} [CommSemiring R]
+    [CommSemiring B] [Algebra R B] {ℱ s : Set (Module.End R B)}
+    (hs : s ⊆ Set.range (Algebra.lmul R B)) :
+    (lmulCentralizer R ℱ).map (Algebra.lmul R B) ≤ centralizer R (s ∪ ℱ) := by
+  rw [lmulCentralizer_def, map_comap_eq]
+  intro f hf
+  rw [← SetLike.mem_coe, coe_centralizer, Set.centralizer_union]
+  refine ⟨Set.centralizer_subset hs ?_, hf.1⟩
+  obtain ⟨p, rfl⟩ := hf.2
+  exact apply_mem_centralizer_range R (Algebra.lmul R B) p
 
 section Ring
 
