@@ -285,13 +285,13 @@ theorem ungradedMatrixAct_succ_apply_eq_sum_curryLeft (n : ℕ)
     ungradedMatrixAct X (n + 1) f F φ z = ∑ y, ∑ y',
       ungradedMatrixAct X n (f.curryLeft (F 0 y y')) (Fin.tail F) (Pi.single y' (φ y)) z := by
   simp only [ungradedMatrixAct_apply]
-  rw [← (Fin.consEquiv fun _ => X).sum_comp, Fintype.sum_prod_type]
+  rw [Fintype.sum_piFinSucc]
   refine sum_congr rfl fun y _ => ?_
   rw [sum_comm]
   refine sum_congr rfl fun x _ => ?_
   rw [Fintype.sum_eq_single (x 0) fun y' hy' => by simp [Pi.single_eq_of_ne hy'.symm]]
-  simp only [Fin.consEquiv_apply, ← Fin.succ_last, Fin.cons_succ, Fin.cons_zero,
-    Pi.single_eq_same, MultilinearMap.curryLeft_apply]
+  simp only [← Fin.succ_last, Fin.cons_succ, Fin.cons_zero, Pi.single_eq_same,
+    MultilinearMap.curryLeft_apply]
   congr 3
   funext l
   refine Fin.cases ?_ (fun l => ?_) l <;> simp [Fin.tail]
@@ -306,15 +306,15 @@ theorem ungradedMatrixAct_succ_apply_eq_sum_curryRight (n : ℕ)
       ungradedMatrixAct X n ((LinearMap.applyₗ (F (Fin.last n) y z)).compMultilinearMap
         f.curryRight) (Fin.init F) φ y := by
   simp only [ungradedMatrixAct_apply]
-  rw [← (Fin.snocEquiv fun _ => X).sum_comp, Fintype.sum_prod_type,
-    Fintype.sum_eq_single z fun y' hy' => by simp [Fin.snocEquiv, hy'], sum_comm]
+  rw [Fintype.sum_piFinSuccAbove (Fin.last _), sum_comm (s := univ (α := X))]
   refine sum_congr rfl fun x _ => ?_
+  simp only [Fin.insertNth_last']
+  rw [Fintype.sum_eq_single z fun y' hy' => by simp [hy']]
   rw [Fintype.sum_eq_single (x (Fin.last n)) fun y' hy' => by simp [hy'.symm]]
   have h0 : Fin.snoc (α := fun _ => X) x z 0 = x 0 := by
     rw [← Fin.castSucc_zero, Fin.snoc_castSucc]
-  simp only [Fin.snocEquiv, Equiv.coe_fn_mk, Fin.snoc_last, ite_true, h0,
-    LinearMap.compMultilinearMap_apply, LinearMap.applyₗ_apply_apply,
-    MultilinearMap.curryRight_apply]
+  simp only [Fin.snoc_last, ite_true, h0, LinearMap.compMultilinearMap_apply,
+    LinearMap.applyₗ_apply_apply, MultilinearMap.curryRight_apply]
   congr 2
   funext l
   refine Fin.lastCases ?_ (fun l => ?_) l
