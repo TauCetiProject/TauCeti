@@ -7,6 +7,8 @@ module
 
 public import Mathlib.Analysis.InnerProductSpace.GramMatrix
 public import Mathlib.LinearAlgebra.Matrix.Rank
+import TauCeti.LinearAlgebra.Dimension.Submodule
+import TauCeti.LinearAlgebra.Trace.Idempotent
 
 /-!
 # The kernel and the rank of a Gram matrix
@@ -101,5 +103,38 @@ theorem rank_gram [Finite n] (v : n → E) :
   rw [finrank_range_mulVecLin, ker_mulVecLin_gram] at h
   rw [Fintype.range_linearCombination] at h'
   omega
+
+/-- If the Gram matrix of a finite family `v` of vectors satisfies `G * G = c • G`, then `c` times
+the dimension of `span v` equals the sum of squared norms `∑ i, ‖v i‖ ^ 2`. -/
+theorem mul_finrank_span_eq_sum_norm_sq_of_gram_mul_gram {v : n → E} {c : 𝕜}
+    (hG : gram 𝕜 v * gram 𝕜 v = c • gram 𝕜 v) :
+    c * finrank 𝕜 (Submodule.span 𝕜 (Set.range v)) = ((∑ i, ‖v i‖ ^ 2 : ℝ) : 𝕜) := by
+  classical
+  have htr := TauCeti.LinearMap.trace_eq_mul_finrank_range (f := (gram 𝕜 v).mulVecLin) (a := c) (by
+    rw [Module.End.mul_eq_comp, ← mulVecLin_mul, hG]
+    exact map_smul (mulVecBilin 𝕜 𝕜) c (gram 𝕜 v))
+  rw [trace_mulVecLin_eq, finrank_range_mulVecLin, rank_gram] at htr
+  have htrace : (gram 𝕜 v).trace = ((∑ i, ‖v i‖ ^ 2 : ℝ) : 𝕜) := by
+    simp [trace, diag, gram, inner_self_eq_norm_sq_to_K]
+  exact htr.symm.trans htrace
+
+/-- If the Gram matrix of a finite family `v` of unit vectors satisfies `G * G = c • G`, then
+`card n = c * finrank (span v)`. -/
+theorem card_eq_mul_finrank_span_of_gram_mul_gram {v : n → E} (hv : ∀ i, ‖v i‖ = 1) {c : 𝕜}
+    (hG : gram 𝕜 v * gram 𝕜 v = c • gram 𝕜 v) :
+    (Fintype.card n : 𝕜) = c * finrank 𝕜 (Submodule.span 𝕜 (Set.range v)) := by
+  have h := mul_finrank_span_eq_sum_norm_sq_of_gram_mul_gram hG
+  simpa [hv] using h.symm
+
+/-- If the Gram matrix of a nonempty finite family `v` of unit vectors satisfies `G * G = c • G`,
+then `c = card n / finrank (span v)`. -/
+theorem eq_card_div_finrank_span_of_gram_mul_gram [Nonempty n] {v : n → E} (hv : ∀ i, ‖v i‖ = 1)
+    {c : 𝕜} (hG : gram 𝕜 v * gram 𝕜 v = c • gram 𝕜 v) :
+    c = (Fintype.card n : 𝕜) / finrank 𝕜 (Submodule.span 𝕜 (Set.range v)) := by
+  obtain ⟨i⟩ := ‹Nonempty n›
+  have hne : v i ≠ 0 := fun h ↦ by simpa [h] using hv i
+  have hr : (finrank 𝕜 (Submodule.span 𝕜 (Set.range v)) : 𝕜) ≠ 0 :=
+    Nat.cast_ne_zero.mpr (TauCeti.finrank_span_range_pos_of_ne_zero hne).ne'
+  exact eq_div_of_mul_eq hr (card_eq_mul_finrank_span_of_gram_mul_gram hv hG).symm
 
 end Matrix

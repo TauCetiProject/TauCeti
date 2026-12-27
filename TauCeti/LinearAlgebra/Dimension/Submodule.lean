@@ -801,6 +801,16 @@ theorem exists_submodule_le_finrank_inf : ∀ {k : ℕ} {V W : Fin k → Submodu
           exact hjm (hmax j (Finset.mem_filter.2 ⟨Finset.mem_univ _, hcon⟩))
         exact (hS j).trans (Submodule.finrank_mono (le_inf (hSU.trans le_sup_left) inf_le_right))
 
+/-- A finite family of vectors in a vector space over a division ring containing at least one
+nonzero vector spans a subspace of positive dimension. -/
+theorem finrank_span_range_pos_of_ne_zero {K V ι : Type*} [DivisionRing K] [AddCommGroup V]
+    [Module K V] [Finite ι] {v : ι → V} {i : ι} (hi : v i ≠ 0) :
+    0 < finrank K (Submodule.span K (Set.range v)) := by
+  have : FiniteDimensional K (Submodule.span K (Set.range v)) :=
+    FiniteDimensional.span_of_finite K (Set.finite_range v)
+  exact Module.finrank_pos_iff_exists_ne_zero.mpr
+    ⟨⟨v i, Submodule.subset_span ⟨i, rfl⟩⟩, fun h ↦ hi (congrArg Subtype.val h)⟩
+
 end TauCeti
 
 end

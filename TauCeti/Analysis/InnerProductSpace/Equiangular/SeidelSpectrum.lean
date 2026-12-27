@@ -6,7 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.InnerProductSpace.Equiangular.Basic
+import TauCeti.Analysis.InnerProductSpace.Gram.Rank
 import TauCeti.Combinatorics.SimpleGraph.SeidelMatrix.Integrality
+import TauCeti.LinearAlgebra.Dimension.Submodule
 import TauCeti.LinearAlgebra.Eigenspace.Quadratic
 
 /-!
@@ -15,7 +17,7 @@ import TauCeti.LinearAlgebra.Eigenspace.Quadratic
 Let `x` be a real equiangular family of `n` unit vectors with nonzero angle `α`, spanning a
 subspace of dimension `r`, and suppose its Gram matrix `G = I + α S` is essentially idempotent:
 `G * G = c • G` for some real scalar `c`. Taking traces and using `rank G = r` gives `c = n / r`
-whenever `n > 0` (`TauCeti.IsEquiangular.eq_card_div_finrank_span_of_gram_mul_gram`). Rewriting
+whenever `n > 0` (`Matrix.eq_card_div_finrank_span_of_gram_mul_gram`). Rewriting
 `G * (G - c I) = 0` in terms of the Seidel matrix `S` of the sign graph yields the quadratic
 relation `(S - ρ I)(S + α⁻¹ I) = 0` with `ρ = (n - r) / (α r)`.
 
@@ -68,9 +70,11 @@ theorem IsEquiangular.seidelMatrix_sub_mul_add_inv_eq_zero_of_gram_mul_gram
       ((signGraph x).seidelMatrix ℝ + α⁻¹ • 1) = 0 := by
   rcases isEmpty_or_nonempty ι with _ | _
   · exact Subsingleton.elim _ _
+  obtain ⟨i⟩ := ‹Nonempty ι›
+  have hne : x i ≠ 0 := fun h ↦ by simpa [h] using hx.norm_eq_one i
   have hr : (finrank ℝ (Submodule.span ℝ (Set.range x)) : ℝ) ≠ 0 :=
-    Nat.cast_ne_zero.mpr hx.finrank_span_pos.ne'
-  have hc := hx.eq_card_div_finrank_span_of_gram_mul_gram hG
+    Nat.cast_ne_zero.mpr (finrank_span_range_pos_of_ne_zero hne).ne'
+  have hc := eq_card_div_finrank_span_of_gram_mul_gram hx.norm_eq_one hG
   have hρ : ((Fintype.card ι : ℝ) - finrank ℝ (Submodule.span ℝ (Set.range x))) /
       (α * finrank ℝ (Submodule.span ℝ (Set.range x))) = (c - 1) / α := by
     rw [hc]
@@ -103,8 +107,10 @@ theorem IsEquiangular.finrank_eigenspace_seidelMatrix_of_gram_mul_gram
       finrank ℝ (Submodule.span ℝ (Set.range x)) := by
   rcases isEmpty_or_nonempty ι with _ | _
   · rw [Set.range_eq_empty, Submodule.span_empty, finrank_bot, finrank_eq_zero_of_subsingleton]
+  obtain ⟨i⟩ := ‹Nonempty ι›
+  have hne : x i ≠ 0 := fun h ↦ by simpa [h] using hx.norm_eq_one i
   have hr : (finrank ℝ (Submodule.span ℝ (Set.range x)) : ℝ) ≠ 0 :=
-    Nat.cast_ne_zero.mpr hx.finrank_span_pos.ne'
+    Nat.cast_ne_zero.mpr (finrank_span_range_pos_of_ne_zero hne).ne'
   have hne : ((Fintype.card ι : ℝ) - finrank ℝ (Submodule.span ℝ (Set.range x))) /
       (α * finrank ℝ (Submodule.span ℝ (Set.range x))) ≠ -α⁻¹ := by
     intro heq

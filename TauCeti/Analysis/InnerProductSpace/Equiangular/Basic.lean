@@ -14,7 +14,6 @@ import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
 import Mathlib.LinearAlgebra.Matrix.PosDef
 import TauCeti.Analysis.InnerProductSpace.Gram.Rank
 import TauCeti.Analysis.Matrix.Spectrum
-import TauCeti.LinearAlgebra.Trace.Idempotent
 
 /-!
 # Equiangular families of vectors and their Seidel matrices
@@ -68,10 +67,6 @@ switching, and its spectrum is determined (`SimpleGraph.charpoly_seidelMatrix_sw
 * `TauCeti.IsEquiangular.trace_gram` and `TauCeti.IsEquiangular.trace_gram_mul_gram`: the Gram
   matrix of an equiangular family of `n` vectors has trace `n`, and its square has trace
   `n + n (n - 1) α ^ 2`.
-* `TauCeti.IsEquiangular.finrank_span_pos`,
-  `TauCeti.IsEquiangular.card_eq_mul_finrank_span_of_gram_mul_gram`, and
-  `TauCeti.IsEquiangular.eq_card_div_finrank_span_of_gram_mul_gram`: a nonempty equiangular family
-  has span of positive dimension, and `G * G = c • G` implies `n = c * r` and `c = n / r`.
 * `TauCeti.IsEquiangular.ne_zero_of_finrank_span_lt_card` and
   `TauCeti.IsEquiangular.hasEigenvalue_seidelMatrix_neg_inv`: a family with more members than
   the dimension of its span has `α ≠ 0`, and `-1/α` is an eigenvalue of `S`.
@@ -365,47 +360,7 @@ theorem IsEquiangular.ne_zero_of_finrank_span_lt_card (hx : IsEquiangular 𝕜 x
     ⟨hx.norm_eq_one, fun i j hij ↦ norm_eq_zero.mp (hx.norm_inner_eq hij)⟩
   exact h.ne (finrank_span_eq_card ho.linearIndependent)
 
-omit [Fintype ι] in
-/-- A nonempty finite equiangular family spans a subspace of positive dimension, since its members
-are unit vectors. -/
-theorem IsEquiangular.finrank_span_pos [Finite ι] [Nonempty ι] (hx : IsEquiangular 𝕜 x α) :
-    0 < finrank 𝕜 (Submodule.span 𝕜 (Set.range x)) := by
-  have : FiniteDimensional 𝕜 (Submodule.span 𝕜 (Set.range x)) :=
-    FiniteDimensional.span_of_finite 𝕜 (Set.finite_range x)
-  obtain ⟨i⟩ := ‹Nonempty ι›
-  have hne : x i ≠ 0 := fun h ↦ by simpa [h] using hx.norm_eq_one i
-  exact finrank_pos_iff_exists_ne_zero.mpr
-    ⟨⟨x i, Submodule.subset_span ⟨i, rfl⟩⟩, fun h ↦ hne (congrArg Subtype.val h)⟩
-
 end Trace
-
-section IdempotentGram
-
-variable [RCLike 𝕜] [NormedAddCommGroup E] [InnerProductSpace 𝕜 E] [Fintype ι] {x : ι → E} {α : ℝ}
-
-/-- If the Gram matrix of an equiangular family of `n` unit vectors spanning a subspace of
-dimension `r` satisfies `G * G = c • G`, then `n = c * r`. -/
-theorem IsEquiangular.card_eq_mul_finrank_span_of_gram_mul_gram (hx : IsEquiangular 𝕜 x α) {c : 𝕜}
-    (hG : gram 𝕜 x * gram 𝕜 x = c • gram 𝕜 x) :
-    (Fintype.card ι : 𝕜) = c * finrank 𝕜 (Submodule.span 𝕜 (Set.range x)) := by
-  classical
-  -- The trace of an essentially idempotent map is its scalar times the rank of its range.
-  have htr := LinearMap.trace_eq_mul_finrank_range (f := (gram 𝕜 x).mulVecLin) (a := c) (by
-    rw [Module.End.mul_eq_comp, ← mulVecLin_mul, hG]
-    -- `Matrix.mulVecLin` abbreviates `mulVecBilin R R`, so scalar linearity applies.
-    exact map_smul (mulVecBilin 𝕜 𝕜) c (gram 𝕜 x))
-  rwa [trace_mulVecLin_eq, finrank_range_mulVecLin, rank_gram, hx.trace_gram] at htr
-
-/-- If the Gram matrix of a nonempty equiangular family of `n` unit vectors spanning a subspace of
-dimension `r` satisfies `G * G = c • G`, then `c = n / r`. -/
-theorem IsEquiangular.eq_card_div_finrank_span_of_gram_mul_gram [Nonempty ι]
-    (hx : IsEquiangular 𝕜 x α) {c : 𝕜} (hG : gram 𝕜 x * gram 𝕜 x = c • gram 𝕜 x) :
-    c = (Fintype.card ι : 𝕜) / finrank 𝕜 (Submodule.span 𝕜 (Set.range x)) := by
-  have hr : (finrank 𝕜 (Submodule.span 𝕜 (Set.range x)) : 𝕜) ≠ 0 :=
-    Nat.cast_ne_zero.mpr hx.finrank_span_pos.ne'
-  exact eq_div_of_mul_eq hr (hx.card_eq_mul_finrank_span_of_gram_mul_gram hG).symm
-
-end IdempotentGram
 
 section RelativeBound
 
@@ -487,7 +442,7 @@ theorem IsEquiangular.card_mul_eq_finrank_span_mul_of_ncard_eigenvalues_seidelMa
     rwa [hc, trace_smul, hx.trace_gram, smul_eq_mul] at h
   have hc' : c = 1 + (Fintype.card ι - 1) * α ^ 2 :=
     mul_right_cancel₀ hn0.ne' (by rw [htr]; ring)
-  have hnd := hx.card_eq_mul_finrank_span_of_gram_mul_gram hc
+  have hnd := card_eq_mul_finrank_span_of_gram_mul_gram hx.norm_eq_one hc
   rw [hc'] at hnd
   linear_combination hnd
 
