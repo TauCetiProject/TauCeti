@@ -50,6 +50,8 @@ topology on `S`.
 * `TauCeti.CurrentAlgebra.affinePoisson`: the affine Poisson bracket.
 * `TauCeti.CurrentAlgebra.evalConnection`: evaluation of functions at `d + A dt`, where `A` may have
   coefficients in any commutative `k`-algebra.
+* `TauCeti.CurrentAlgebra.genericConnection`: the connection over the stage `A_N` of the coordinate
+  algebra whose coordinates form the generic tuple.
 * `TauCeti.CurrentAlgebra.evalFirstOrder`: evaluation at the first-order deformation
   `d + (A + ε B) dt`.
 
@@ -69,6 +71,7 @@ topology on `S`.
   with the connections over algebras with a square-zero element.
 * `TauCeti.CurrentAlgebra.connectionCoordinates_bijective`: connections are tuples of Laurent
   series, if `κ` identifies `L` with its dual.
+* `TauCeti.CurrentAlgebra.map_genericConnection`: connections are images of the generic one.
 * `TauCeti.CurrentAlgebra.evalConnection_bijective`: if `κ` identifies `L` with its dual, the
   connections over a commutative `k`-algebra `S` are the characters with values in `S` which are
   continuous for the discrete topology on `S`.
@@ -403,6 +406,18 @@ theorem connectionCoordinates_bijective (hκb : Function.Bijective κ) :
   rw [_root_.funext hc]
   exact c.equivFun.bijective
 
+variable {κ} in
+/-- **The generic connection** over the stage `A_N` of the coordinate algebra, if `κ` identifies `L`
+with its dual: the connection whose coordinates form the generic tuple. -/
+def genericConnection (hκb : Function.Bijective κ) (N : ℕ) : (Stage ι k N)⸨X⸩ ⊗[k] L :=
+  ((connectionCoordinates_bijective b hκb).surjective (genericTuple ι k N)).choose
+
+variable {κ} in
+@[simp]
+theorem connectionCoordinates_genericConnection (hκb : Function.Bijective κ) (N : ℕ) :
+    connectionCoordinates b κ (genericConnection b hκb N) = genericTuple ι k N :=
+  ((connectionCoordinates_bijective b hκb).surjective (genericTuple ι k N)).choose_spec
+
 /-- **Evaluation at the connection `d + A dt`**, the character of the coordinate algebra which sends
 `q_(i,j)` to the coefficient of order `j` of `κ(A, b i)`. Here `A` is a current over a commutative
 `k`-algebra `S`, and the values are in `S`. For `S = k` the value of `q_(i,j)` is `κ(A_j, b i)`. No
@@ -508,6 +523,19 @@ theorem connectionCoordinates_map (A : S⸨X⸩ ⊗[k] L) (i : ι) :
   induction A using TensorProduct.inductionOn with
   | add A B hA hB => simp only [map_add, Pi.add_apply, hA, hB]
   | tmul f x => simp
+
+variable {b κ} in
+/-- A connection over `S` is the image of the generic connection over the stage `N` under a
+homomorphism `F` if its coordinates are the images of the generic tuple. For a connection whose
+coordinates have poles bounded by `N`, this holds for the evaluation homomorphism
+(`TauCeti.LaurentCoordinateAlgebra.map_stageEval_genericTuple`). -/
+theorem map_genericConnection (hκb : Function.Bijective κ) {N : ℕ} (F : Stage ι k N →ₐ[k] S)
+    {A : S⸨X⸩ ⊗[k] L}
+    (h : ∀ i, (genericTuple ι k N i).map F = connectionCoordinates b κ A i) :
+    LieAlgebra.ExtendScalars.map (HahnSeries.mapAlgHom F) LieHom.id (genericConnection b hκb N) =
+      A := by
+  refine (connectionCoordinates_bijective b hκb).injective (_root_.funext fun i ↦ ?_)
+  rw [connectionCoordinates_map, connectionCoordinates_genericConnection, h]
 
 /-- **Evaluation at a connection is natural in the coefficient algebra**: the value at the image of
 a connection is the image of the value. -/

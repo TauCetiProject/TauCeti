@@ -77,8 +77,8 @@ decomposition `𝔤 = [f, 𝔤] ⊕ ker (ad e)`, bracketing with `f` takes the p
   `x ↦ ⁅x, f⁆ - δ x - c x`, for every derivation `δ` of `B` and every scalar `c`.
 * `IsSl2Triple.existsUnique_mem_layer_two_expGauge_sub_mem_ker_ad_e`: the normal form for an
   arbitrary `sl₂` triple.
-* `IsSl2Triple.existsUnique_mem_layer_two_expGauge_eq_add_sum_tmul` and
-  `IsSl2Triple.existsUnique_mem_positiveNilradical_expGauge_eq_add_sum_tmul`: the normal form
+* `IsSl2Triple.existsUnique_mem_layer_two_expGauge_eq_sliceConnection` and
+  `IsSl2Triple.existsUnique_mem_positiveNilradical_expGauge_eq_sliceConnection`: the normal form
   `δ + f + ∑ i, q i ⊗ p i` in coordinates for a basis `p` of `ker (ad e)`, with unique
   coefficients `q i`.
 * `IsSl2Triple.eq_of_expGauge_sub_expGauge_mem_ker_ad_e`: two gauge transforms of a connection that
@@ -336,14 +336,15 @@ theorem existsUnique_mem_layer_two_expGauge_sub_mem_ker_ad_e (t : IsSl2Triple h 
 every connection `δ + a` with `a - f` of nonnegative weight there are exactly one `x` of weight at
 least `2` and one family `q` of elements of `B` such that the exponential gauge transformation of
 `x` carries `δ + a` to `δ + f + ∑ i, q i ⊗ p i`. -/
-theorem existsUnique_mem_layer_two_expGauge_eq_add_sum_tmul (t : IsSl2Triple h e f) {B : Type*}
+theorem existsUnique_mem_layer_two_expGauge_eq_sliceConnection (t : IsSl2Triple h e f) {B : Type*}
     [CommRing B] [Algebra K B] (δ : Derivation K B B) {a : B ⊗[K] 𝔤}
     (ha : a - 1 ⊗ₜ f ∈ ((LieFiltration.ofEigenspaceAd K h).layer 0).baseChange B)
     {ι : Type*} [Fintype ι] (p : Module.Basis ι K (ad K 𝔤 e).ker) :
     ∃! xq : (B ⊗[K] 𝔤) × (ι → B),
       xq.1 ∈ ((LieFiltration.ofEigenspaceAd K h).layer 2).baseChange B ∧
         (Lie.Derivation.ofDerivation 𝔤 δ).expGauge xq.1 a =
-          1 ⊗ₜ f + ∑ i, xq.2 i ⊗ₜ (p i : 𝔤) := by
+          sliceConnection f (fun i ↦ (p i : 𝔤)) xq.2 := by
+  simp only [sliceConnection_def]
   obtain ⟨x, ⟨hx, hxa⟩, huniq⟩ := t.existsUnique_mem_layer_two_expGauge_sub_mem_ker_ad_e δ ha
   obtain ⟨q, hq, hquniq⟩ := Submodule.existsUnique_eq_sum_tmul_of_mem_baseChange p hxa
   refine ⟨(x, q), ⟨hx, eq_add_of_sub_eq' hq⟩, ?_⟩
@@ -706,17 +707,17 @@ variable {b} in
 of `ker (ad e)`. Every connection `δ + f + v` with `v ∈ B ⊗ 𝔟` is carried to a connection
 `δ + f + ∑ i, q i ⊗ p i` by the exponential gauge transformation of an `x ∈ B ⊗ 𝔫`, for exactly
 one `x` and one family `q` of elements of `B`. -/
-theorem _root_.IsSl2Triple.existsUnique_mem_positiveNilradical_expGauge_eq_add_sum_tmul
+theorem _root_.IsSl2Triple.existsUnique_mem_positiveNilradical_expGauge_eq_sliceConnection
     (t : IsSl2Triple ((twoWeylVector (rootSystem H).flip b.flip : H) : 𝔤) e f) {B : Type*}
     [CommRing B] [Algebra K B] (δ : Derivation K B B) {a : B ⊗[K] 𝔤}
     (ha : a - 1 ⊗ₜ f ∈ (borelSubalgebra H b).toSubmodule.baseChange B)
     {ι : Type*} [Fintype ι] (p : Module.Basis ι K (ad K 𝔤 e).ker) :
     ∃! xq : (B ⊗[K] 𝔤) × (ι → B), xq.1 ∈ (positiveNilradical H b).toSubmodule.baseChange B ∧
       (Lie.Derivation.ofDerivation 𝔤 δ).expGauge xq.1 a =
-        1 ⊗ₜ f + ∑ i, xq.2 i ⊗ₜ (p i : 𝔤) := by
+        sliceConnection f (fun i ↦ (p i : 𝔤)) xq.2 := by
   rw [← ofEigenspaceAd_twoWeylVector_flip_layer_zero_eq_borelSubalgebra] at ha
   rw [← ofEigenspaceAd_twoWeylVector_flip_layer_two_eq_positiveNilradical]
-  exact t.existsUnique_mem_layer_two_expGauge_eq_add_sum_tmul δ ha p
+  exact t.existsUnique_mem_layer_two_expGauge_eq_sliceConnection δ ha p
 
 variable {B : Type*} [CommRing B] [Algebra K B]
 

@@ -187,21 +187,6 @@ end Projection
 
 variable {c : Basis ι K 𝔤} {κ : LinearMap.BilinForm K 𝔤} (hκb : Function.Bijective κ)
 
-/-- The generic connection over the stage `N`: the one whose coordinates form the generic tuple. -/
-private def genericConnection (N : ℕ) : (Stage ι K N)⸨X⸩ ⊗[K] 𝔤 :=
-  ((connectionCoordinates_bijective c hκb).surjective (genericTuple ι K N)).choose
-
-private theorem connectionCoordinates_genericConnection (N : ℕ) :
-    connectionCoordinates c κ (genericConnection (c := c) hκb N) = genericTuple ι K N :=
-  ((connectionCoordinates_bijective c hκb).surjective (genericTuple ι K N)).choose_spec
-
-private theorem map_genericConnection {N : ℕ} (F : Stage ι K N →ₐ[K] S) {a : S⸨X⸩ ⊗[K] 𝔤}
-    (h : ∀ i, (genericTuple ι K N i).map F = connectionCoordinates c κ a i) :
-    ExtendScalars.map (HahnSeries.mapAlgHom F) LieHom.id (genericConnection (c := c) hκb N) =
-      a := by
-  refine (connectionCoordinates_bijective c hκb).injective (funext fun i ↦ ?_)
-  rw [connectionCoordinates_map, connectionCoordinates_genericConnection, h]
-
 variable [CharZero K] [FiniteDimensional K 𝔤] {h e f : 𝔤} (t : IsSl2Triple h e f) [Fintype ν]
   (p : Basis ν K (ad K 𝔤 e).ker)
 
@@ -214,11 +199,11 @@ has nonnegative weight for `ad h`, is the value of `u` at the Drinfeld–Sokolov
 by composing with a linear projection of `𝔤` onto the part of nonnegative weight. -/
 def extendSlice : LaurentCoordinateAlgebra ν K →ₐ[K] LaurentCoordinateAlgebra ι K :=
   pullback (fun N ↦ t.normalFormCoordinates (relativeLaurentSeriesDerivation K _) p
-      (projSlice ((LieFiltration.ofEigenspaceAd K h).layer 0) f (genericConnection (c := c) hκb N)))
+      (projSlice ((LieFiltration.ofEigenspaceAd K h).layer 0) f (genericConnection c hκb N)))
     (fun _ ↦ exists_isPoleBound _) fun N j ↦ by
       rw [← HahnSeries.mapAlgHom_apply, ← congrFun (t.normalFormCoordinates_map p _
           (relativeLaurentSeriesDerivation_mapAlgHom _) (projSlice_sub_mem _ _ _)) j,
-        map_projSlice, map_genericConnection hκb _ (a := genericConnection (c := c) hκb N)]
+        map_projSlice, map_genericConnection hκb _ (A := genericConnection c hκb N)]
       simp [connectionCoordinates_genericConnection]
 
 variable (c) in
