@@ -9,7 +9,6 @@ public import TauCeti.Algebra.Category.FiniteHopfModuleCat.RestrictScalars.Basic
 public import TauCeti.Algebra.Module.GradedModule.Coarsen
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.Functoriality
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.TypeOne.Category
-import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.Generators
 
 /-!
 # Change of root datum for the categories `Rep_q(G)`
@@ -39,8 +38,6 @@ these are the images of those of `U_k(D)`.
 
 * `TauCeti.QuantizedEnvelopingAlgebra.SatisfiesWeightLaws.comap_coarsenGrading`: the weight laws for
   the restriction of a module.
-* `TauCeti.QuantizedEnvelopingAlgebra.SatisfiesWeightLaws.map_smul_of_map_mem`: a `k`-linear map
-  that preserves weights and commutes with the divided powers is `U_k`-linear.
 * `TauCeti.QuantizedEnvelopingAlgebra.TypeOneModuleCat.mem_grading_changeOfDatum`: the weight
   grading of the restriction of `M`.
 
@@ -64,8 +61,6 @@ variable {ι X Y X' Y' : Type*} [AddCommGroup X] [AddCommGroup Y] [AddCommGroup 
   [DecidableEq ι] {D : CartanDatum ι X Y} {D' : CartanDatum ι X' Y'}
   {k : Type*} [Field k] [Algebra ℤ[T;T⁻¹] k]
   {M N : Type*} [AddCommGroup M] [Module k M] [AddCommGroup N] [Module k N]
-
-section Restriction
 
 variable [Module (IntegralFormBaseChange D' k) M] [IsScalarTower k (IntegralFormBaseChange D' k) M]
   [Module (IntegralFormBaseChange D k) N] [IsScalarTower k (IntegralFormBaseChange D k) N]
@@ -121,35 +116,6 @@ theorem SatisfiesWeightLaws.map_coarsen [DecidableEq X] [DecidableEq X']
   ext μ n
   rw [InternalGrading.mem_map_piece_iff, LinearEquiv.symm_symm, InternalGrading.coarsen_piece,
     Submodule.mem_comap, LinearEquiv.coe_toLinearMap]
-
-end Restriction
-
-variable [Module (IntegralFormBaseChange D k) M] [IsScalarTower k (IntegralFormBaseChange D k) M]
-  [Module (IntegralFormBaseChange D k) N] [IsScalarTower k (IntegralFormBaseChange D k) N]
-
-/-- **A `k`-linear map between type-1 modules that preserves weights and commutes with the divided
-powers `Eᵢ^(r)` and `Fᵢ^(r)` is `U_k`-linear.** The target only needs a family of subspaces that
-satisfies the weight laws. -/
-theorem SatisfiesWeightLaws.map_smul_of_map_mem [DecidableEq X] {G : InternalGrading k M X}
-    (h : SatisfiesWeightLaws D M G.piece) {w : X → Submodule k N} (h' : SatisfiesWeightLaws D N w)
-    (f : M →ₗ[k] N) (hf : ∀ μ, ∀ m ∈ G.piece μ, f m ∈ w μ)
-    (hE : ∀ i r m, f (specializedDividedE D k i r • m) = specializedDividedE D k i r • f m)
-    (hF : ∀ i r m, f (specializedDividedF D k i r • m) = specializedDividedF D k i r • f m)
-    (x : IntegralFormBaseChange D k) (m : M) : f (x • m) = x • f m := by
-  induction x using integralFormBaseChange_induction generalizing m with
-  | dividedE i r => exact hE i r m
-  | dividedF i r => exact hF i r m
-  | toralBinomial y c n =>
-    have hm : m ∈ ⨆ μ, G.piece μ := by
-      rw [G.isInternal.submodule_iSup_eq_top]
-      exact Submodule.mem_top
-    induction hm using Submodule.iSup_induction' with
-    | mem μ m hm => rw [h.toralBinomial_smul hm, map_smul, h'.toralBinomial_smul (hf μ m hm)]
-    | zero => rw [smul_zero, map_zero, smul_zero]
-    | add m m' _ _ hm hm' => rw [smul_add, map_add, map_add, smul_add, hm, hm']
-  | scalar r => rw [algebraMap_smul, algebraMap_smul, map_smul]
-  | add x y hx hy => rw [add_smul, map_add, hx, hy, add_smul]
-  | mul x y hx hy => rw [mul_smul, hx, hy, mul_smul]
 
 end Module
 
@@ -213,7 +179,14 @@ theorem changeOfDatumEquiv_map {M N : TypeOneModuleCat D' k} (f : M ⟶ N)
       f.hom.hom.hom (changeOfDatumEquiv k φ M m) :=
   restrictScalarsEquiv_map _ f.hom m
 
-/-- `changeOfDatumCompιIso` is the identity on the underlying vector spaces. -/
+/-- The inverse identifications carry a morphism to its image under change of root datum. -/
+@[simp]
+theorem changeOfDatumEquiv_symm_map {M N : TypeOneModuleCat D' k} (f : M ⟶ N) (m : M.obj) :
+    (changeOfDatumEquiv k φ N).symm (f.hom.hom.hom m) =
+      ((changeOfDatum k φ).map f).hom.hom.hom ((changeOfDatumEquiv k φ M).symm m) := by
+  rw [LinearEquiv.symm_apply_eq, changeOfDatumEquiv_map, LinearEquiv.apply_symm_apply]
+
+/-- The components of `changeOfDatumCompιIso` are the identity on the underlying vector spaces. -/
 @[simp]
 theorem restrictScalarsEquiv_changeOfDatumCompιIso_hom_app (M : TypeOneModuleCat D' k)
     (m : ((changeOfDatum k φ).obj M).obj) :
@@ -222,6 +195,17 @@ theorem restrictScalarsEquiv_changeOfDatumCompιIso_hom_app (M : TypeOneModuleCa
           (B := ((restrictScalars (specializedFormMap k φ)).obj M.obj).obj)
           ((changeOfDatumCompιIso k φ).hom.app M).hom m) =
       changeOfDatumEquiv k φ M m := (rfl)
+
+/-- The components of the inverse of `changeOfDatumCompιIso` are the identity on the underlying
+vector spaces. -/
+@[simp]
+theorem changeOfDatumEquiv_changeOfDatumCompιIso_inv_app (M : TypeOneModuleCat D' k)
+    (m : (restrictScalars (specializedFormMap k φ)).obj M.obj) :
+    changeOfDatumEquiv k φ M
+        (ModuleCat.Hom.hom (A := ((restrictScalars (specializedFormMap k φ)).obj M.obj).obj)
+          (B := ((changeOfDatum k φ).obj M).obj.obj)
+          ((changeOfDatumCompιIso k φ).inv.app M).hom m) =
+      restrictScalarsEquiv (specializedFormMap k φ) M.obj m := (rfl)
 
 /-- The weight grading of the restriction of `M` is the grading of `M`, with a vector of weight `μ`
 given the weight `φ^* μ`. -/
@@ -233,6 +217,7 @@ theorem grading_changeOfDatum (M : TypeOneModuleCat D' k) :
 
 /-- The weight space of weight `μ` of the restriction of `M` is the sum of the weight spaces of `M`
 of the weights `ν` with `φ^* ν = μ`. -/
+@[simp]
 theorem mem_grading_changeOfDatum {M : TypeOneModuleCat D' k} {μ : X}
     {m : ((changeOfDatum k φ).obj M).obj} :
     m ∈ ((changeOfDatum k φ).obj M).grading.piece μ ↔
@@ -268,10 +253,9 @@ theorem full_changeOfDatum (hφ : Function.Injective φ.weightMap) : (changeOfDa
   map_surjective {M N} f := by
     let eM := changeOfDatumEquiv k φ M
     let eN := changeOfDatumEquiv k φ N
-    let g : M.obj →ₗ[k] N.obj :=
-      eN.toLinearMap ∘ₗ f.hom.hom.hom.restrictScalars k ∘ₗ eM.symm.toLinearMap
-    have hg (m : ((changeOfDatum k φ).obj M).obj) : g (eM m) = eN (f.hom.hom.hom m) :=
-      congrArg (fun m => eN (f.hom.hom.hom m)) (eM.symm_apply_apply m)
+    let g : M.obj →ₗ[k] N.obj := eM.arrowCongr eN (f.hom.hom.hom.restrictScalars k)
+    have hg (m : ((changeOfDatum k φ).obj M).obj) : g (eM m) = eN (f.hom.hom.hom m) := by
+      simp [g]
     -- `g` commutes with the image of `U_k(D)`.
     have hsmul (x : IntegralFormBaseChange D k) (m : M.obj) :
         g (specializedFormMap k φ x • m) = specializedFormMap k φ x • g m := by
