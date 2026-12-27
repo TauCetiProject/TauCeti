@@ -12,6 +12,7 @@ public import TauCeti.Algebra.AlgebraicGroup.Symplectic.Similitude
 public import TauCeti.LinearAlgebra.SymplecticOLattice.Matrix
 public import TauCeti.LinearAlgebra.SymplecticOLattice.Similitude
 import TauCeti.Algebra.Group.Subgroup.Map
+import TauCeti.Algebra.AlgebraicGroup.Hopf.IntPoints
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Order
 import TauCeti.LinearAlgebra.Matrix.ToLin
 import TauCeti.LinearAlgebra.TensorProduct.Basis
@@ -41,7 +42,9 @@ algebras (`SymplecticOLattice.coordinateIso`).
   kernel of the multiplier, representing the `O`-linear isometries, naturally in the ring
   (`isometryCoordinatePoints_mapValue`).
 * `SymplecticOLattice.coordinateIso` and `SymplecticOLattice.isometryCoordinateIso`: independence of
-  the basis, compatibly with the multiplier and with the inclusion of the isometries.
+  the basis, compatibly with the multiplier and with the inclusion of the isometries. The
+  isomorphisms `coordinateIso` are compatible with each other (`coordinateIso_refl`,
+  `coordinateIso_symm`, `coordinateIso_trans`).
 * `SymplecticOLattice.definingHopfIdeal_eq_symplecticSimilitude_definingHopfIdeal`: for `O = ℤ` and
   a lattice with standard Gram matrix, the similitude group scheme is `GSp₂ₘ`, as a closed subgroup
   scheme of `GL₂ₘ × 𝔾_m`. Its isometry group scheme is then `Sp₂ₘ`
@@ -310,6 +313,54 @@ theorem coordinatePoints_coordinateIso {R : Type*} [CommRing R]
       LinearMap.toMatrix_id_eq_basis_toMatrix]
   rw [Units.val_mul, Units.val_mul, hP, Module.Basis.coe_toGL, Module.Basis.coe_toGL,
     linearMap_toMatrix_mul_basis_toMatrix, basis_toMatrix_mul_linearMap_toMatrix]
+
+/-- **The change of basis is determined by its action on points**: a morphism of coordinate Hopf
+algebras that induces the identity on similitudes is that of `coordinateIso`. -/
+theorem eq_coordinateIso_hom_of_forall_coordinatePoints {φ : L.coordinate b' ⟶ L.coordinate b}
+    (hφ : ∀ (R : Type) [CommRing R]
+      (f : HopfAlgebra.points (R := ℤ) (H := L.coordinate b) (CommAlgCat.of ℤ R)),
+      L.coordinatePoints b' R
+          ((CommHopfAlgCat.Hom.mapPointsFunctor φ).app (CommAlgCat.of ℤ R) f) =
+        L.coordinatePoints b R f) :
+    φ = (L.coordinateIso b b').hom := by
+  have key (R : Type) [CommRing R]
+      (f : HopfAlgebra.points (R := ℤ) (H := L.coordinate b) (CommAlgCat.of ℤ R)) :
+      (CommHopfAlgCat.Hom.mapPointsFunctor φ).app (CommAlgCat.of ℤ R) f =
+        (CommHopfAlgCat.Hom.mapPointsFunctor (L.coordinateIso b b').hom).app
+          (CommAlgCat.of ℤ R) f :=
+    (L.coordinatePoints b' R).injective
+      ((hφ R f).trans (L.coordinatePoints_coordinateIso b b' f).symm)
+  refine CommHopfAlgCat.Hom.ext (DFunLike.ext _ _ fun h ↦ ?_)
+  -- Evaluate at the generic point, the identity of the coordinate ring. `coordinatePoints` uses the
+  -- `ℤ`-algebra structure that the target has as a ring, so the identity is transported to it.
+  have := DFunLike.congr_fun (congrArg ofConv (key (L.coordinate b)
+    (AlgHom.intPointsCongr _ _ (toConv (AlgHom.id ℤ (L.coordinate b)))))) h
+  rwa [CommHopfAlgCat.Hom.mapPointsFunctor_app_apply_apply,
+    CommHopfAlgCat.Hom.mapPointsFunctor_app_apply_apply, AlgHom.intPointsCongr_apply,
+    AlgHom.intPointsCongr_apply] at this
+
+/-- The change of basis from a basis to itself is the identity. -/
+@[simp]
+theorem coordinateIso_refl : L.coordinateIso b b = Iso.refl (L.coordinate b) :=
+  Iso.ext <| Eq.symm <| L.eq_coordinateIso_hom_of_forall_coordinatePoints b b fun R _ f ↦ by
+    refine congrArg (L.coordinatePoints b R) (ofConv_injective (AlgHom.ext fun h ↦ ?_))
+    exact CommHopfAlgCat.Hom.mapPointsFunctor_app_apply_apply (𝟙 _) _ f h
+
+/-- Changes of basis compose. -/
+theorem coordinateIso_trans (b'' : Module.Basis (Fin n) ℤ L.lattice) :
+    L.coordinateIso b' b'' ≪≫ L.coordinateIso b b' = L.coordinateIso b b'' :=
+  Iso.ext <| L.eq_coordinateIso_hom_of_forall_coordinatePoints b b'' fun R _ f ↦
+    (congrArg (L.coordinatePoints b'' R)
+      (CommHopfAlgCat.Hom.mapPointsFunctor_comp_app_apply _ _ _ f)).trans <|
+    (L.coordinatePoints_coordinateIso b' b'' _).trans (L.coordinatePoints_coordinateIso b b' f)
+
+/-- The inverse of a change of basis is the change of basis in the other direction. -/
+@[simp]
+theorem coordinateIso_symm : (L.coordinateIso b b').symm = L.coordinateIso b' b :=
+  Iso.ext <| by
+    -- Cancel `coordinateIso b b'` on the left of both sides.
+    rw [Iso.symm_hom, ← cancel_epi (L.coordinateIso b b').hom, Iso.hom_inv_id, ← Iso.trans_hom,
+      coordinateIso_trans, coordinateIso_refl, Iso.refl_hom]
 
 /-- **The multiplier character does not depend on the basis.** -/
 @[reassoc (attr := simp)]

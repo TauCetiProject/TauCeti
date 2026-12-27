@@ -60,6 +60,7 @@ public section
 
 noncomputable section
 
+open CategoryTheory (Iso)
 open IsDedekindDomain IsDedekindDomain.FiniteAdeleRing TauCeti.AdelicPoints WithConv
 open scoped TensorProduct
 
@@ -259,7 +260,9 @@ variable (b' : Module.Basis (Fin n) ℤ L.lattice)
 /-- **The finite adelic points do not depend on the basis**: the isomorphism of topological groups
 between the finite adelic points of the similitude group for two bases, induced by
 `SymplecticOLattice.coordinateIso`. It is the identity on integral similitudes
-(`finiteAdelicPointsCongr_integralSimilitudeEmbedding`). -/
+(`finiteAdelicPointsCongr_integralSimilitudeEmbedding`), and these isomorphisms are compatible with
+each other (`finiteAdelicPointsCongr_refl`, `finiteAdelicPointsCongr_symm`,
+`finiteAdelicPointsCongr_trans`). -/
 def finiteAdelicPointsCongr : FiniteAdelicPoints ℤ ℚ (L.genericFiber b) ≃ₜ*
     FiniteAdelicPoints ℤ ℚ (L.genericFiber b') :=
   BialgEquiv.mapDomainContinuousMulEquiv (_root_.CommHopfAlgCat.ofIso
@@ -279,16 +282,50 @@ theorem finiteAdelicPointsCongr_apply_one_tmul (g : FiniteAdelicPoints ℤ ℚ (
   refine (BialgHom.mapDomain_apply_apply _ g _).trans (congrArg g.ofConv ?_)
   exact CommHopfAlgCat.baseChangeMap_apply_tmul (K := ℚ) (L.coordinateIso b b').hom 1 h
 
+-- See the comment on `finiteAdelicPointsCongr_apply_one_tmul`.
+attribute [-instance] AddCommGroup.toIntModule in
+/-- A finite adelic point is determined by its values on the coordinate ring over `ℤ`. -/
+private theorem finiteAdelicPoints_ext {g g' : FiniteAdelicPoints ℤ ℚ (L.genericFiber b)}
+    (h : ∀ a : L.coordinate b, g.ofConv (1 ⊗ₜ[ℤ] a) = g'.ofConv (1 ⊗ₜ[ℤ] a)) : g = g' := by
+  apply (AlgHom.baseChangePointsMulEquiv (k := ℤ) (K := ℚ) (A := L.coordinate b)).symm.injective
+  refine ofConv_injective (AlgHom.ext fun a ↦ ?_)
+  rw [AlgHom.baseChangePointsMulEquiv_symm_apply, AlgHom.baseChangePointsMulEquiv_symm_apply, h]
+
+/-- The change of basis from a basis to itself is the identity. -/
+@[simp]
+theorem finiteAdelicPointsCongr_refl : L.finiteAdelicPointsCongr b b =
+    ContinuousMulEquiv.refl (FiniteAdelicPoints ℤ ℚ (L.genericFiber b)) :=
+  ContinuousMulEquiv.ext fun g ↦ L.finiteAdelicPoints_ext b fun h ↦ by
+    have hid : (Iso.refl (L.coordinate b)).hom.hom h = h := _root_.CommHopfAlgCat.id_apply _ h
+    rw [finiteAdelicPointsCongr_apply_one_tmul, coordinateIso_refl, hid,
+      ContinuousMulEquiv.refl_apply]
+
+/-- Changes of basis compose. -/
+theorem finiteAdelicPointsCongr_trans (b'' : Module.Basis (Fin n) ℤ L.lattice) :
+    (L.finiteAdelicPointsCongr b b').trans (L.finiteAdelicPointsCongr b' b'') =
+      L.finiteAdelicPointsCongr b b'' :=
+  ContinuousMulEquiv.ext fun g ↦ L.finiteAdelicPoints_ext b'' fun h ↦ by
+    rw [ContinuousMulEquiv.trans_apply, finiteAdelicPointsCongr_apply_one_tmul,
+      finiteAdelicPointsCongr_apply_one_tmul, finiteAdelicPointsCongr_apply_one_tmul,
+      ← L.coordinateIso_trans b b' b'', Iso.trans_hom, _root_.CommHopfAlgCat.hom_comp,
+      BialgHom.comp_apply]
+
+/-- The inverse of a change of basis is the change of basis in the other direction. -/
+@[simp]
+theorem finiteAdelicPointsCongr_symm :
+    (L.finiteAdelicPointsCongr b b').symm = L.finiteAdelicPointsCongr b' b :=
+  ContinuousMulEquiv.ext fun g ↦ (L.finiteAdelicPointsCongr b b').symm_apply_eq.mpr <| by
+    rw [← ContinuousMulEquiv.trans_apply, finiteAdelicPointsCongr_trans,
+      finiteAdelicPointsCongr_refl, ContinuousMulEquiv.refl_apply]
+
 /-- Change of basis is the identity on the similitudes over the integral finite adeles. -/
 @[simp]
 theorem finiteAdelicPointsCongr_integralSimilitudeEmbedding
     (p : L.similitudePoints (integralAdeles ℤ ℚ)) :
     L.finiteAdelicPointsCongr b b' (L.integralSimilitudeEmbedding b p) =
       L.integralSimilitudeEmbedding b' p := by
-  apply (AlgHom.baseChangePointsMulEquiv (k := ℤ) (K := ℚ) (A := L.coordinate b')).symm.injective
-  refine ofConv_injective (AlgHom.ext fun h ↦ ?_)
-  rw [AlgHom.baseChangePointsMulEquiv_symm_apply, AlgHom.baseChangePointsMulEquiv_symm_apply,
-    finiteAdelicPointsCongr_apply_one_tmul, integralSimilitudeEmbedding_apply_one_tmul,
+  refine L.finiteAdelicPoints_ext b' fun h ↦ ?_
+  rw [finiteAdelicPointsCongr_apply_one_tmul, integralSimilitudeEmbedding_apply_one_tmul,
     integralSimilitudeEmbedding_apply_one_tmul]
   -- The point attached to `p` in the basis `b'` is that in the basis `b`, composed with the change
   -- of basis.
