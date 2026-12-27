@@ -20,11 +20,12 @@ A current given by integrals over parameter sets `Bᵢ ⊆ ℝᵏ`,
 
 `T ω = ∑ᵢ ∫_{Bᵢ} mᵢ(u) ω_{gᵢ(u)}(Dgᵢ(u) e₁, …, Dgᵢ(u) eₖ) du`,
 
-with integer multiplicities `mᵢ` and maps `gᵢ` differentiable almost everywhere on `Bᵢ`, is
-integer-rectifiable when the total Jacobian mass `∑ᵢ ∫_{Bᵢ} |mᵢ| J gᵢ` is finite
-(`Distribution.IsIntegerRectifiable.of_hasSum_integral`). No map is assumed injective or
-Lipschitz, and the images may overlap: the points where the Jacobian vanishes contribute nothing,
-and the others are cut into countably many pieces on which `gᵢ` is bi-Lipschitz and `mᵢ` constant.
+with measurable integer multiplicities `mᵢ`, is integer-rectifiable when the total Jacobian mass
+`∑ᵢ ∫_{Bᵢ} |mᵢ| J gᵢ` is finite (`Distribution.IsIntegerRectifiable.of_hasSum_integral`). No map is
+assumed injective or Lipschitz, and the images may overlap: the points where the Jacobian vanishes
+contribute nothing, and the others are cut into countably many pieces on which `gᵢ` is bi-Lipschitz
+and `mᵢ` constant. Points where `gᵢ` is not differentiable are among the former, since `Dgᵢ` is
+zero there by convention.
 
 ## Main results
 
@@ -49,6 +50,16 @@ variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDim
   [MeasurableSpace V] [BorelSpace V] {Ω : Opens V} {k : ℕ}
 
 local notation "D" => EuclideanSpace ℝ (Fin k)
+
+omit [FiniteDimensional ℝ V] [MeasurableSpace V] [BorelSpace V] in
+/-- A map with nonzero Jacobian is differentiable: elsewhere its derivative is zero by convention. -/
+private theorem differentiableAt_of_normDet_fderiv_ne_zero {g : D → V} {u : D}
+    (h : (fderiv ℝ g u).normDet ≠ 0) : DifferentiableAt ℝ g u := by
+  by_contra hd
+  have hinj := ((fderiv ℝ g u).toLinearMap.normDet_ne_zero_tfae.out 1 5).mp h
+  rw [fderiv_zero_of_not_differentiableAt hd] at hinj
+  have : Subsingleton D := ⟨fun x y ↦ hinj (by simp)⟩
+  exact hd (differentiable_of_subsingleton u)
 
 /-- The points of `B` at which `g` is differentiable with nonzero Jacobian are cut into countably
 many disjoint measurable pieces on which `g` is bi-Lipschitz and the multiplicity `m` constant. -/
@@ -124,7 +135,7 @@ private theorem exists_isIntegerRectifiable_mass_le {P : Set D} (hP : Measurable
 pieces of constant multiplicity which exhaust the points of `B` where the parametrization is
 differentiable with nonzero Jacobian. -/
 private theorem hasSum_setIntegral_of_iUnion_eq {B : Set D} (hB : MeasurableSet B) {m : D → ℤ}
-    (hm : Measurable m) {g : D → V} (hg : ∀ᵐ u ∂volume.restrict B, DifferentiableAt ℝ g u)
+    (hm : Measurable m) {g : D → V}
     (hfin : ∫⁻ u in B, ENNReal.ofReal (fderiv ℝ g u).normDet * ‖(m u : ℝ)‖ₑ ≠ ∞)
     {ι : Type*} [Countable ι] {P : ι → Set D} {c : ι → ℤ} (hPm : ∀ j, MeasurableSet (P j))
     (hPd : Pairwise (Disjoint on P))
@@ -135,11 +146,10 @@ private theorem hasSum_setIntegral_of_iUnion_eq {B : Set D} (hB : MeasurableSet 
       (∫ u in B, (m u : ℝ) * ω (g u) (fderiv ℝ g u ∘ EuclideanSpace.basisFun (Fin k) ℝ)) := by
   let I (u : D) : ℝ := (m u : ℝ) * ω (g u) (fderiv ℝ g u ∘ EuclideanSpace.basisFun (Fin k) ℝ)
   have hUB : (⋃ j, P j) ⊆ B := hPU ▸ inter_subset_left
-  have hzero : ∀ᵐ u, u ∈ B \ ⋃ j, P j → I u = 0 := by
-    filter_upwards [(ae_restrict_iff' hB).1 hg] with u hu huB
+  have hzero (u : D) (hu : u ∈ B \ ⋃ j, P j) : I u = 0 := by
     have h0 : (fderiv ℝ g u).normDet = 0 := by
       by_contra h0
-      exact huB.2 (hPU ▸ ⟨huB.1, hu huB.1, h0⟩)
+      exact hu.2 (hPU ▸ ⟨hu.1, differentiableAt_of_normDet_fderiv_ne_zero h0, h0⟩)
     simpa [I, h0] using enorm_mul_apply_fderiv_le ω g (m u) u
   have hcont : ContinuousOn g (⋃ j, P j) := fun u hu ↦
     ((hPU ▸ hu : u ∈ B ∩ _).2.1).continuousAt.continuousWithinAt
@@ -155,19 +165,18 @@ private theorem hasSum_setIntegral_of_iUnion_eq {B : Set D} (hB : MeasurableSet 
     exact ENNReal.mul_lt_top eNorm_lt_top ((lintegral_mono_set hUB).trans_lt hfin.lt_top)
   -- Name the integrand, to pass from `B` to the union of the pieces.
   change HasSum _ (∫ u in B, I u)
-  rw [setIntegral_eq_of_subset_of_ae_sdiff_eq_zero hB.nullMeasurableSet hUB hzero]
+  rw [setIntegral_eq_of_subset_of_ae_sdiff_eq_zero hB.nullMeasurableSet hUB (ae_of_all _ hzero)]
   refine (hasSum_integral_iUnion hPm hPd hIi).congr_fun fun j ↦ ?_
   rw [← integral_const_mul]
   exact setIntegral_congr_fun (hPm j) fun u hu ↦ by simp [I, hPc j u hu]
 
 /-- **A current parametrized by countably many patches is integer-rectifiable.** Let `gᵢ : ℝᵏ → V`
-be differentiable almost everywhere on the measurable sets `Bᵢ`, with integer multiplicities `mᵢ`
-and finite total Jacobian mass. If `T ω` is the sum of the integrals over `Bᵢ` of `mᵢ` times the
+be maps on the measurable sets `Bᵢ`, with integer multiplicities `mᵢ` and finite total Jacobian
+mass. If `T ω` is the sum of the integrals over `Bᵢ` of `mᵢ` times the
 pullback of `ω` by `gᵢ`, then `T` is integer-rectifiable. The `gᵢ` need not be injective. -/
 theorem IsIntegerRectifiable.of_hasSum_integral {T : 𝓓(Ω, V [⋀^Fin k]→L[ℝ] ℝ) →L[ℝ] ℝ}
     {ι : Type*} [Countable ι] {B : ι → Set D} {m : ι → D → ℤ} {g : ι → D → V}
     (hB : ∀ i, MeasurableSet (B i)) (hm : ∀ i, Measurable (m i))
-    (hg : ∀ i, ∀ᵐ u ∂volume.restrict (B i), DifferentiableAt ℝ (g i) u)
     (hfin : ∑' i, ∫⁻ u in B i,
       ENNReal.ofReal (fderiv ℝ (g i) u).normDet * ‖(m i u : ℝ)‖ₑ ≠ ∞)
     (hT : ∀ ω : 𝓓(Ω, V [⋀^Fin k]→L[ℝ] ℝ), HasSum (fun i ↦
@@ -213,7 +222,7 @@ theorem IsIntegerRectifiable.of_hasSum_integral {T : 𝓓(Ω, V [⋀^Fin k]→L[
     simpa using ENNReal.summable_toReal this
   refine (hsum.hasSum.prod_fiberwise fun i ↦ ?_).unique (hT ω) ▸ hsum.hasSum
   have hfin' := ne_top_of_le_ne_top hfin (le_tsum (fun i ↦ ∫⁻ u in B i, w i u) i)
-  refine (hasSum_setIntegral_of_iUnion_eq (hB i) (hm i) (hg i) hfin' (hPm i) (hPd i) (hPU i)
+  refine (hasSum_setIntegral_of_iUnion_eq (hB i) (hm i) hfin' (hPm i) (hPd i) (hPU i)
     (hPc i) ω).congr_fun fun j ↦ ?_
   simp [F, hSω]
 

@@ -39,7 +39,7 @@ to under `TauCeti.Current.euclideanEquiv`
 
 ## References
 
-* H. Federer, *Geometric Measure Theory*, §4.1.7 (currents on manifolds and their pushforward).
+* H. Federer, *Geometric Measure Theory*, §4.1.7 (pushforward of currents).
 -/
 
 public section

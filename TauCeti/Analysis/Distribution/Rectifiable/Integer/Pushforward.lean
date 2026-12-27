@@ -37,7 +37,7 @@ In particular integer rectifiability does not depend on the smooth coordinates u
 
 ## References
 
-* H. Federer, *Geometric Measure Theory*, §4.1.28 and §4.1.30 (images of rectifiable currents).
+* H. Federer, *Geometric Measure Theory*, §4.1.28 (rectifiable currents).
 * L. Simon, *Introduction to Geometric Measure Theory*, Chapter 6, §3.
 -/
 
@@ -69,8 +69,7 @@ private theorem IsIntegerRectifiable.comp_pullbackCLM_of_mass_ne_top
     obtain ⟨K, L, hK, -⟩ := hf i
     filter_upwards [ae_restrict_mem (hB i), ae_restrict_of_ae hK.ae_differentiableAt] with u hu hd
     exact ⟨(hmaps i hu).1, hd⟩
-  refine .of_hasSum_integral (B := B) (m := m) (g := fun i ↦ Φ ∘ f i) hB hm
-    (fun i ↦ (hfd i).mono fun u hu ↦ (hΦd hu.1).comp u hu.2) ?_ fun ω ↦ ?_
+  refine .of_hasSum_integral (B := B) (m := m) (g := fun i ↦ Φ ∘ f i) hB hm ?_ fun ω ↦ ?_
   · refine ne_top_of_le_ne_top (ENNReal.mul_ne_top (ENNReal.ofReal_ne_top (r := C ^ k)) hTm) ?_
     rw [hmass, ← ENNReal.tsum_mul_left]
     refine tsum_le_tsum fun i ↦ ?_

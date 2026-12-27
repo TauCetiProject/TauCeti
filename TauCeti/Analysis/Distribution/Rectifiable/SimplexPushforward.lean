@@ -8,7 +8,6 @@ module
 public import TauCeti.Analysis.Distribution.Rectifiable.Integral.Basic
 public import TauCeti.Analysis.Distribution.Flat.Simplex.Pushforward
 public import TauCeti.Analysis.Distribution.TestFunction.CubicalGrid
-import Mathlib.Analysis.Calculus.Rademacher
 import TauCeti.Topology.Algebra.Module.Alternating.TopDegree
 import TauCeti.Analysis.Distribution.Rectifiable.CubicalGrid
 import TauCeti.Analysis.Distribution.Rectifiable.Integer.Parametrized
@@ -160,7 +159,7 @@ theorem isIntegerRectifiable_lipschitzPushforward_simplexCurrent
     fun x hx ↦ hgf (dsupport_simplexCurrent_subset ⊤ hx)]
   refine .of_hasSum_integral (ι := Unit) (B := fun _ ↦ fullSimplex k) (m := fun _ _ ↦ 1)
     (g := fun _ ↦ g) (fun _ ↦ (isCompact_fullSimplex k).measurableSet)
-    (fun _ ↦ measurable_const) (fun _ ↦ ae_restrict_of_ae hg.ae_differentiableAt) ?_ fun ω ↦ ?_
+    (fun _ ↦ measurable_const) ?_ fun ω ↦ ?_
   · have hle (u : EuclideanSpace ℝ (Fin k)) : (fderiv ℝ g u).normDet ≤ _ :=
       LinearMap.normDet_le_pow_finrank_of_norm_le _ fun v ↦
         (fderiv ℝ g u).le_of_opNorm_le (norm_fderiv_le_of_lipschitz ℝ hg) v
