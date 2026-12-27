@@ -81,21 +81,31 @@ theorem homEquivCommGrp_symm_comp (f : CommGrp.mk A.toOver ⟶ CommGrp.mk B.toOv
 
 /-- An isomorphism of the commutative group objects of two commutative abelian schemes is an
 isomorphism of abelian schemes. -/
-@[expose, simps]
 def isoOfCommGrpIso (e : CommGrp.mk A.toOver ≅ CommGrp.mk B.toOver) : A ≅ B where
   hom := (homEquivCommGrp A B).symm e.hom
   inv := (homEquivCommGrp B A).symm e.inv
   hom_inv_id := by rw [← homEquivCommGrp_symm_comp, e.hom_inv_id, homEquivCommGrp_symm_id]
   inv_hom_id := by rw [← homEquivCommGrp_symm_comp, e.inv_hom_id, homEquivCommGrp_symm_id]
 
+@[simp] theorem isoOfCommGrpIso_hom (e : CommGrp.mk A.toOver ≅ CommGrp.mk B.toOver) :
+    (isoOfCommGrpIso e).hom = (homEquivCommGrp A B).symm e.hom := (rfl)
+
+@[simp] theorem isoOfCommGrpIso_inv (e : CommGrp.mk A.toOver ≅ CommGrp.mk B.toOver) :
+    (isoOfCommGrpIso e).inv = (homEquivCommGrp B A).symm e.inv := (rfl)
+
 /-- An isomorphism of commutative abelian schemes is an isomorphism of their commutative group
 objects. -/
-@[expose, simps]
 def commGrpIsoOfIso (e : A ≅ B) : CommGrp.mk A.toOver ≅ CommGrp.mk B.toOver where
   hom := homEquivCommGrp A B e.hom
   inv := homEquivCommGrp B A e.inv
   hom_inv_id := by rw [← homEquivCommGrp_comp, e.hom_inv_id, homEquivCommGrp_id]
   inv_hom_id := by rw [← homEquivCommGrp_comp, e.inv_hom_id, homEquivCommGrp_id]
+
+@[simp] theorem commGrpIsoOfIso_hom (e : A ≅ B) :
+    (commGrpIsoOfIso e).hom = homEquivCommGrp A B e.hom := (rfl)
+
+@[simp] theorem commGrpIsoOfIso_inv (e : A ≅ B) :
+    (commGrpIsoOfIso e).inv = homEquivCommGrp B A e.inv := (rfl)
 
 @[simp]
 theorem isoOfCommGrpIso_commGrpIsoOfIso (e : A ≅ B) : isoOfCommGrpIso (commGrpIsoOfIso e) = e :=

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Module.Opposite
+public import Mathlib.CategoryTheory.CommSq
 public import TauCeti.CategoryTheory.Preadditive.Endomorphism
 
 /-!
@@ -90,8 +91,7 @@ def postcomp (β : BalancedHom ρ M Y) (Z : D) : (Y ⟶ Z) →+ BalancedHom ρ M
 
 @[simp]
 theorem postcomp_apply_val_apply (β : BalancedHom ρ M Y) (g : Y ⟶ Z) (m : M) :
-    (β.postcomp Z g).val m = β.val m ≫ g :=
-  (rfl)
+    (β.postcomp Z g).val m = β.val m ≫ g := (rfl)
 
 @[simp]
 theorem postcomp_id (β : BalancedHom ρ M Y) : β.postcomp Y (𝟙 Y) = β := by
@@ -118,13 +118,7 @@ def precomp (f : M →ₗ[Rᵐᵒᵖ] M') (u : X ⟶ X') (hu : ∀ r, (ρ r).asH
 @[simp]
 theorem precomp_apply_val_apply (f : M →ₗ[Rᵐᵒᵖ] M') (u : X ⟶ X')
     (hu : ∀ r, (ρ r).asHom ≫ u = u ≫ (ρ' r).asHom) (β : BalancedHom ρ' M' Y) (m : M) :
-    (precomp f u hu β).val m = u ≫ β.val (f m) :=
-  (rfl)
-
-/-- The inverse of an equivariant isomorphism is equivariant. -/
-theorem asHom_comp_inv_eq (u : X ≅ X') (hu : ∀ r, (ρ r).asHom ≫ u.hom = u.hom ≫ (ρ' r).asHom)
-    (r : R) : (ρ' r).asHom ≫ u.inv = u.inv ≫ (ρ r).asHom := by
-  rw [Iso.eq_inv_comp, ← reassoc_of% hu r, u.hom_inv_id, Category.comp_id]
+    (precomp f u hu β).val m = u ≫ β.val (f m) := (rfl)
 
 variable (ρ) in
 /-- The balanced map `m ↦ ρ (φ m)` given by a linear form `φ : M → R` on the right module `M`. -/
@@ -134,8 +128,7 @@ def ofLinearForm (φ : M →ₗ[Rᵐᵒᵖ] R) : BalancedHom ρ M X :=
 
 @[simp]
 theorem ofLinearForm_val_apply (φ : M →ₗ[Rᵐᵒᵖ] R) (m : M) :
-    (ofLinearForm ρ φ).val m = (ρ (φ m)).asHom :=
-  (rfl)
+    (ofLinearForm ρ φ).val m = (ρ (φ m)).asHom := (rfl)
 
 section Functor
 
@@ -152,8 +145,7 @@ def functorMap : BalancedHom ρ M Y →+ BalancedHom τ M (F.obj Y) where
 
 @[simp]
 theorem functorMap_apply_val_apply (β : BalancedHom ρ M Y) (m : M) :
-    (functorMap F hτ β).val m = F.map (β.val m) :=
-  (rfl)
+    (functorMap F hτ β).val m = F.map (β.val m) := (rfl)
 
 end Functor
 
@@ -175,8 +167,7 @@ noncomputable def homEquiv (h : β.IsUniversal) (Y : D) : (B ⟶ Y) ≃+ Balance
   .ofBijective (β.postcomp Y) (h.bijective_postcomp Y)
 
 @[simp]
-theorem homEquiv_apply (h : β.IsUniversal) (g : B ⟶ Y) : h.homEquiv Y g = β.postcomp Y g :=
-  (rfl)
+theorem homEquiv_apply (h : β.IsUniversal) (g : B ⟶ Y) : h.homEquiv Y g = β.postcomp Y g := (rfl)
 
 /-- The morphism out of `M ⊗_R X` induced by a balanced map. -/
 noncomputable def desc (h : β.IsUniversal) (γ : BalancedHom ρ M Y) : B ⟶ Y :=
@@ -184,8 +175,7 @@ noncomputable def desc (h : β.IsUniversal) (γ : BalancedHom ρ M Y) : B ⟶ Y 
 
 @[simp]
 theorem homEquiv_symm_apply (h : β.IsUniversal) (γ : BalancedHom ρ M Y) :
-    (h.homEquiv Y).symm γ = h.desc γ :=
-  (rfl)
+    (h.homEquiv Y).symm γ = h.desc γ := (rfl)
 
 @[simp]
 theorem postcomp_desc (h : β.IsUniversal) (γ : BalancedHom ρ M Y) :
@@ -237,13 +227,18 @@ theorem postcomp_iso (h : β.IsUniversal) (e : B ≅ Y) : (β.postcomp Y e.hom).
 
 /-- **The tensor product is unique up to a unique isomorphism**: the comparison of two universal
 balanced maps for the same action and the same module. -/
-@[expose, simps]
 noncomputable def uniqueUpToIso (h : β.IsUniversal) {γ : BalancedHom ρ M B'} (h' : γ.IsUniversal) :
     B ≅ B' where
   hom := h.desc γ
   inv := h'.desc β
   hom_inv_id := h.hom_ext fun m ↦ by simp
   inv_hom_id := h'.hom_ext fun m ↦ by simp
+
+@[simp] theorem uniqueUpToIso_hom (h : β.IsUniversal) {γ : BalancedHom ρ M B'}
+    (h' : γ.IsUniversal) : (h.uniqueUpToIso h').hom = h.desc γ := (rfl)
+
+@[simp] theorem uniqueUpToIso_inv (h : β.IsUniversal) {γ : BalancedHom ρ M B'}
+    (h' : γ.IsUniversal) : (h.uniqueUpToIso h').inv = h'.desc β := (rfl)
 
 /-- The comparison isomorphism is the only morphism compatible with the universal balanced maps. -/
 theorem existsUnique_iso (h : β.IsUniversal) {γ : BalancedHom ρ M B'} (h' : γ.IsUniversal) :
@@ -311,13 +306,21 @@ theorem uniqueUpToIso_hom_comp_map (h : β.IsUniversal) {γ : BalancedHom ρ M B
 
 /-- An isomorphism of right modules and an equivariant isomorphism of objects induce an isomorphism
 of the tensor products. -/
-@[expose, simps]
 noncomputable def mapIso (h : β.IsUniversal) (h' : β'.IsUniversal) (f : M ≃ₗ[Rᵐᵒᵖ] M')
     (u : X ≅ X') (hu : ∀ r, (ρ r).asHom ≫ u.hom = u.hom ≫ (ρ' r).asHom) : B ≅ B' where
   hom := h.map β' f.toLinearMap u.hom hu
-  inv := h'.map β f.symm.toLinearMap u.inv (asHom_comp_inv_eq u hu)
+  inv := h'.map β f.symm.toLinearMap u.inv (fun r ↦ (CommSq.vert_inv ⟨hu r⟩).w)
   hom_inv_id := h.hom_ext fun m ↦ by simp
   inv_hom_id := h'.hom_ext fun m ↦ by simp
+
+@[simp] theorem mapIso_hom (h : β.IsUniversal) (h' : β'.IsUniversal) (f : M ≃ₗ[Rᵐᵒᵖ] M')
+    (u : X ≅ X') (hu : ∀ r, (ρ r).asHom ≫ u.hom = u.hom ≫ (ρ' r).asHom) :
+    (h.mapIso h' f u hu).hom = h.map β' f.toLinearMap u.hom hu := (rfl)
+
+@[simp] theorem mapIso_inv (h : β.IsUniversal) (h' : β'.IsUniversal) (f : M ≃ₗ[Rᵐᵒᵖ] M')
+    (u : X ≅ X') (hu : ∀ r, (ρ r).asHom ≫ u.hom = u.hom ≫ (ρ' r).asHom) :
+    (h.mapIso h' f u hu).inv =
+      h'.map β f.symm.toLinearMap u.inv (fun r ↦ (CommSq.vert_inv ⟨hu r⟩).w) := (rfl)
 
 /-- **The endomorphisms of the module act on the tensor product**: `f ↦ f ⊗ 1` is a ring
 homomorphism from the `R`-linear endomorphisms of `M` to the endomorphisms of `M ⊗_R X`. -/
@@ -330,8 +333,7 @@ noncomputable def mapEnd (h : β.IsUniversal) : Module.End Rᵐᵒᵖ M →+* En
 
 @[simp]
 theorem mapEnd_apply_asHom (h : β.IsUniversal) (f : Module.End Rᵐᵒᵖ M) :
-    (h.mapEnd f).asHom = h.map β f (𝟙 X) (by simp) :=
-  (rfl)
+    (h.mapEnd f).asHom = h.map β f (𝟙 X) (by simp) := (rfl)
 
 end IsUniversal
 

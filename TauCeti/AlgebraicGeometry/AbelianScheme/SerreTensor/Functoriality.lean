@@ -157,16 +157,18 @@ def serreTensorMapIso (f : M ≃ₗ[Rᵐᵒᵖ] M') (u : A ≅ A')
 theorem serreTensorMapIso_hom (f : M ≃ₗ[Rᵐᵒᵖ] M') (u : A ≅ A')
     (hu : ∀ r, (ρ r).asHom ≫ homEquivCommGrp A A' u.hom =
       homEquivCommGrp A A' u.hom ≫ (ρ' r).asHom) :
-    (serreTensorMapIso ρ ρ' f u hu).hom = serreTensorMap ρ ρ' f.toLinearMap u.hom hu :=
-  (rfl)
+    (serreTensorMapIso ρ ρ' f u hu).hom = serreTensorMap ρ ρ' f.toLinearMap u.hom hu := by
+  simp [serreTensorMapIso, serreTensorMap]
 
 @[simp]
 theorem serreTensorMapIso_inv (f : M ≃ₗ[Rᵐᵒᵖ] M') (u : A ≅ A')
     (hu : ∀ r, (ρ r).asHom ≫ homEquivCommGrp A A' u.hom =
       homEquivCommGrp A A' u.hom ≫ (ρ' r).asHom) :
     (serreTensorMapIso ρ ρ' f u hu).inv = serreTensorMap ρ' ρ f.symm.toLinearMap u.inv
-      (by simpa using BalancedHom.asHom_comp_inv_eq (commGrpIsoOfIso u) (by simpa using hu)) :=
-  (rfl)
+      (fun r ↦ by simpa using
+        (CommSq.vert_inv (h := commGrpIsoOfIso u) (g := commGrpIsoOfIso u)
+          ⟨by simpa using hu r⟩).w) := by
+  simp [serreTensorMapIso, serreTensorMap]
 
 end Map
 

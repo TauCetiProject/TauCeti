@@ -49,8 +49,7 @@ noncomputable def pointsPrecomp {T T' : C} (t : T' ⟶ T) :
 
 @[simp]
 theorem pointsPrecomp_apply {T T' : C} (t : T' ⟶ T) (f : Additive (T ⟶ G.X)) :
-    pointsPrecomp G t f = .ofMul (t ≫ f.toMul) :=
-  (rfl)
+    pointsPrecomp G t f = .ofMul (t ≫ f.toMul) := (rfl)
 
 /-- A homomorphism `g : G ⟶ H` of commutative group objects acts on `T`-valued points by
 postcomposition, additively in the homomorphism and in the point. -/
@@ -62,8 +61,7 @@ noncomputable def pointsPostcomp (T : C) :
 
 @[simp]
 theorem pointsPostcomp_apply {T : C} (g : G ⟶ H) (x : Additive (T ⟶ G.X)) :
-    pointsPostcomp T g x = .ofMul (x.toMul ≫ g.hom.hom.hom) :=
-  (rfl)
+    pointsPostcomp T g x = .ofMul (x.toMul ≫ g.hom.hom.hom) := (rfl)
 
 theorem pointsPostcomp_id {T : C} (x : Additive (T ⟶ G.X)) : pointsPostcomp T (𝟙 G) x = x :=
   Additive.toMul.injective <| by simp
@@ -107,8 +105,7 @@ theorem pointsModuleEquiv_smul {T : Cᵒᵖ} (r : R) (x : (pointsModule ρ).obj 
 @[simp]
 theorem toMul_pointsModuleEquiv_map {T T' : Cᵒᵖ} (t : T ⟶ T') (x : (pointsModule ρ).obj T) :
     (pointsModuleEquiv ρ T' ((pointsModule ρ).map t x)).toMul =
-      t.unop ≫ (pointsModuleEquiv ρ T x).toMul :=
-  (rfl)
+      t.unop ≫ (pointsModuleEquiv ρ T x).toMul := (rfl)
 
 section Functor
 
@@ -130,22 +127,27 @@ noncomputable def pointsModuleMap (T : C) :
       (pointsModuleEquiv ρ (op T) y).toMul
   map_smul' r x := by
     rw [AddEquiv.symm_apply_eq, RingHom.id_apply, pointsModuleEquiv_smul, pointsModuleEquiv_smul,
-      hτ]
-    exact congrArg Additive.ofMul (F.map_comp _ _)
+      AddEquiv.apply_symm_apply, hτ, pointsPostcomp_apply, pointsPostcomp_apply,
+      Functor.mapCommGrp_map_hom_hom_hom, toMul_ofMul, F.map_comp]
+    -- The two sides now differ only in their types, by `unop (op T) = T` and
+    -- `(F.mapCommGrp.obj G).X = F.obj G.X`, which hold by definition.
+    rfl
 
 @[simp]
 theorem toMul_pointsModuleEquiv_pointsModuleMap {T : C} (x : (pointsModule ρ).obj (op T)) :
     (pointsModuleEquiv τ (op (F.obj T)) (pointsModuleMap F hτ T x)).toMul =
-      F.map (pointsModuleEquiv ρ (op T) x).toMul :=
-  (rfl)
+      F.map (pointsModuleEquiv ρ (op T) x).toMul := (rfl)
 
 /-- Applying `F` to points commutes with precomposition. -/
 theorem pointsModuleMap_map {T T' : C} (t : T' ⟶ T) (x : (pointsModule ρ).obj (op T)) :
     pointsModuleMap F hτ T' ((pointsModule ρ).map t.op x) =
       (pointsModule τ).map (F.map t).op (pointsModuleMap F hτ T x) :=
   (pointsModuleEquiv τ _).injective <| Additive.toMul.injective <| by
-    rw [toMul_pointsModuleEquiv_pointsModuleMap, toMul_pointsModuleEquiv_map]
-    exact F.map_comp _ _
+    rw [toMul_pointsModuleEquiv_pointsModuleMap, toMul_pointsModuleEquiv_map,
+      toMul_pointsModuleEquiv_map, toMul_pointsModuleEquiv_pointsModuleMap, Quiver.Hom.unop_op,
+      Quiver.Hom.unop_op, F.map_comp]
+    -- As in `pointsModuleMap`, the two sides now differ only in their types, by definition.
+    rfl
 
 end Functor
 
