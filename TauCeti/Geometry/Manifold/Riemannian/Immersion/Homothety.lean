@@ -10,23 +10,25 @@ public import TauCeti.Geometry.Manifold.Riemannian.Immersion.SourceIsometry
 public import TauCeti.Geometry.Manifold.Riemannian.Sphere.Radius
 public import TauCeti.Geometry.Manifold.Riemannian.WithMetric.Basic
 public import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.Conformal
-import TauCeti.Geometry.Manifold.VectorField.Regularity
+import TauCeti.Geometry.Manifold.Riemannian.WithMetric.Isometry
 
 /-!
 # Immersions into a Euclidean space under a homothety
 
 Let `f : M → F` be a map into a finite-dimensional inner product space `F` with its flat
-Levi-Civita connection, and let `c ≠ 0`. The map `c • f` has the same normal spaces as `f`
-(`TauCeti.orthogonalNormalSpace_const_smul`), and its second fundamental form is `c` times that of
-`f` (`TauCeti.immersionSecondFundamentalFormAt_const_smul`): the derivative of `df` scales by `c`.
+Levi-Civita connection. The second fundamental form of `c • f` is `c` times that of `f`
+(`TauCeti.immersionSecondFundamentalFormAt_const_smul`): the derivative of `df` scales by `c`, and
+for `c ≠ 0` the map `c • f` has the same normal spaces as `f`
+(`TauCeti.orthogonalNormalSpace_const_smul`). For `c = 0` both sides vanish.
 
 For the same metric on `M`, the mean curvature vector of `c • f` is `c H`
 (`TauCeti.immersionMeanCurvatureVector_const_smul`). Rescaling the metric `g` of `M` by a smooth
 function `u > 0` multiplies the mean curvature vector at `x` by `(u x)⁻¹`
 (`TauCeti.immersionMeanCurvatureVector_rescale`): an orthonormal basis of `T_x M` for `u g` is
-`(√(u x))⁻¹` times one for `g`. The metric that `c • f` induces from a metric `g` induced by `f`
-is `c² g`, so on the copy `TauCeti.WithMetric` of `M` carrying `c² g` the map `c • f` has mean
-curvature vector `c⁻¹ H` (`TauCeti.immersionMeanCurvatureVector_const_smul_rescale`).
+`(√(u x))⁻¹` times one for `g`. For `c ≠ 0`, the metric that `c • f` induces from
+a metric `g` induced by `f` is `c² g`, so on the copy `TauCeti.WithMetric` of `M` carrying `c² g`
+the map `c • f` has mean curvature vector `c⁻¹ H`
+(`TauCeti.immersionMeanCurvatureVector_const_smul_rescale`).
 
 For `r > 0`, the sphere of radius `r` in a Euclidean space `E`, `dim E = n + 1`, is the image of
 the unit sphere `Sⁿ` under `x ↦ r x`, which induces the round metric of radius `r`,
@@ -52,7 +54,7 @@ public section
 noncomputable section
 
 open Bundle Manifold Module
-open scoped InnerProductSpace Manifold ContDiff Topology
+open scoped InnerProductSpace Manifold ContDiff
 
 namespace TauCeti
 
@@ -72,56 +74,57 @@ theorem orthogonalNormalSpace_const_smul {f : M → F} {x : M} {c : ℝ} (hc : c
 
 variable [FiniteDimensional ℝ E] [FiniteDimensional ℝ F] [IsManifold I 2 M]
 
-/-- **The second fundamental form under a homothety**: for `c ≠ 0`,
-`B^{c • f}_x(v, w) = c B^f_x(v, w)`. -/
-theorem immersionSecondFundamentalFormAt_const_smul {f : M → F} {x : M} {c : ℝ} (hc : c ≠ 0)
+/-- `TauCeti.immersionSecondFundamentalFormAt_const` for a map given by an equation. The type of the
+form depends on the map, so a map cannot be rewritten to a constant one inside the form. -/
+private theorem immersionSecondFundamentalFormAt_eq_zero_of_eq_const {f : M → F} {a : F}
+    (h : f = fun _ ↦ a) (x : M) (v w : TangentSpace I x) :
+    immersionSecondFundamentalFormAt (leviCivitaConnection 𝓘(ℝ, F) F) f x v w = 0 := by
+  subst h
+  simp
+
+/-- The case of `TauCeti.immersionSecondFundamentalFormAt_const_smul` where `f` is `C²` at `x` and
+`c ≠ 0`. -/
+private theorem immersionSecondFundamentalFormAt_const_smul_of_contMDiffAt {f : M → F} {x : M}
+    (hf : ContMDiffAt I 𝓘(ℝ, F) 2 f x) {c : ℝ} (hc : c ≠ 0) (v w : TangentSpace I x) :
+    immersionSecondFundamentalFormAt (leviCivitaConnection 𝓘(ℝ, F) F) (fun y ↦ c • f y) x v
+        w =
+      c • immersionSecondFundamentalFormAt (leviCivitaConnection 𝓘(ℝ, F) F) f x v w := by
+  have hcf : ContMDiffAt I 𝓘(ℝ, F) 2 (fun y ↦ c • f y) x :=
+    (contDiff_const_smul c).contMDiff.contMDiffAt.comp x hf
+  have hV := FiberBundle.mdifferentiableAt_extend I E v
+  have hW := FiberBundle.mdifferentiableAt_extend I E w
+  have h := immersionSecondFundamentalFormAt_model_space hf hV hW
+  have h' := immersionSecondFundamentalFormAt_model_space hcf hV hW
+  -- The field `y ↦ df_y (W y)`, as an `F`-valued map. That of `c • f` is `c • U`.
+  let U : M → F := fun y ↦ mfderiv I 𝓘(ℝ, F) f y (FiberBundle.extend E w y)
+  have hU : (fun y ↦ (mfderiv I 𝓘(ℝ, F) (fun z ↦ c • f z) y (FiberBundle.extend E w y) : F)) =
+      fun y ↦ c • U y := funext fun _ ↦ DFunLike.congr_fun (mfderiv_fun_const_smul_field c) _
+  rw [hU] at h'
+  simp only [FiberBundle.extend_apply_self, orthogonalNormalSpace_const_smul hc] at h h'
+  rw [h, h']
+  -- The two sides lie in the tangent spaces of `F` at `c • f x` and `f x`. Both are `F` by
+  -- definition, but not syntactically, so the last steps are applied by `exact`.
+  exact (congrArg _ (DFunLike.congr_fun (mfderiv_fun_const_smul_field c) v)).trans (map_smul _ c _)
+
+/-- **The second fundamental form under a homothety**: `B^{c • f}_x(v, w) = c B^f_x(v, w)`. For
+`c = 0` both sides vanish. -/
+theorem immersionSecondFundamentalFormAt_const_smul (f : M → F) (x : M) (c : ℝ)
     (v w : TangentSpace I x) :
     immersionSecondFundamentalFormAt (leviCivitaConnection 𝓘(ℝ, F) F) (fun y ↦ c • f y) x v
         w =
       c • immersionSecondFundamentalFormAt (leviCivitaConnection 𝓘(ℝ, F) F) f x v w := by
+  -- The two sides lie in the tangent spaces of `F` at `c • f x` and `f x`. Both are `F` by
+  -- definition, but not syntactically, so the zero cases are closed by `exact`.
+  rcases eq_or_ne c 0 with rfl | hc
+  · exact (immersionSecondFundamentalFormAt_eq_zero_of_eq_const (a := 0)
+      (funext fun y ↦ zero_smul ℝ (f y)) x v w).trans (zero_smul ℝ _).symm
   by_cases hf : ContMDiffAt I 𝓘(ℝ, F) 2 f x
-  swap
+  · exact immersionSecondFundamentalFormAt_const_smul_of_contMDiffAt hf hc v w
   · -- Both forms vanish, as `c • f` is not `C²` either.
     rw [immersionSecondFundamentalFormAt_of_not_contMDiffAt hf,
       immersionSecondFundamentalFormAt_of_not_contMDiffAt
         ((contMDiffAt_const_smul_iff₀ hc).not.2 hf)]
     exact (smul_zero c).symm
-  have hcf : ContMDiffAt I 𝓘(ℝ, F) 2 (fun y ↦ c • f y) x := (contMDiffAt_const_smul_iff₀ hc).2 hf
-  let V : Π y : M, TangentSpace I y := FiberBundle.extend E v
-  let W : Π y : M, TangentSpace I y := FiberBundle.extend E w
-  have hV : MDiffAt (T% V) x := FiberBundle.mdifferentiableAt_extend I E v
-  have hW : MDiffAt (T% W) x := FiberBundle.mdifferentiableAt_extend I E w
-  have hVx : V x = v := FiberBundle.extend_apply_self E v
-  have hWx : W x = w := FiberBundle.extend_apply_self E w
-  -- The field `y ↦ df_y (W y)` along `f`, and its version for `c • f`.
-  have hdW : MDifferentiableAt I 𝓘(ℝ, F) (fun y ↦ (mfderiv I 𝓘(ℝ, F) f y (W y) : F)) x := by
-    simpa only [mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply,
-      NormedSpace.fromTangentSpace_apply] using mdifferentiableAt_mvfderiv_apply hf le_rfl hW
-  have heq : (fun y ↦ (mfderiv I 𝓘(ℝ, F) (fun y ↦ c • f y) y (W y) : F)) =ᶠ[𝓝 x]
-      fun y ↦ c • (mfderiv I 𝓘(ℝ, F) f y (W y) : F) :=
-    Filter.Eventually.of_forall fun y ↦
-      congrArg (fun L ↦ (L (W y) : F)) (mfderiv_fun_const_smul_field (g := f) (x := y) c)
-  have hdcW : MDifferentiableAt I 𝓘(ℝ, F)
-      (fun y ↦ (mfderiv I 𝓘(ℝ, F) (fun y ↦ c • f y) y (W y) : F)) x :=
-    (hdW.const_smul c).congr_of_eventuallyEq heq
-  -- The fields `y ↦ d(c • f)_y (W y)` and `y ↦ df_y (W y)`, as `F`-valued maps.
-  set U₁ : M → F := fun y ↦ mfderiv I 𝓘(ℝ, F) (fun y ↦ c • f y) y (W y)
-  set U₂ : M → F := fun y ↦ mfderiv I 𝓘(ℝ, F) f y (W y)
-  have hD : mfderiv I 𝓘(ℝ, F) U₁ x = c • mfderiv I 𝓘(ℝ, F) U₂ x := by
-    rw [heq.mfderiv_eq]
-    exact (hdW.hasMFDerivAt.const_smul c).mfderiv
-  rw [← hVx, ← hWx, immersionSecondFundamentalFormAt_apply hcf hV hW,
-    immersionSecondFundamentalFormAt_apply hf hV hW,
-    immersionSecondFundamentalForm_model_space (hcf.mdifferentiableAt two_ne_zero) hdcW,
-    immersionSecondFundamentalForm_model_space (hf.mdifferentiableAt two_ne_zero) hdW]
-  -- The rewrites leave the fields as `F`-valued maps whose values are typed in the tangent spaces
-  -- of `F` at `c • f y` and `f y`; these are `F` by definition, so `set` does not recognise `U₁`
-  -- and `U₂` there, and `change` restates the goal with them.
-  change (orthogonalNormalSpace I 𝓘(ℝ, F) (fun y ↦ c • f y) x).starProjection
-      (mfderiv I 𝓘(ℝ, F) U₁ x (V x)) =
-    c • (orthogonalNormalSpace I 𝓘(ℝ, F) f x).starProjection (mfderiv I 𝓘(ℝ, F) U₂ x (V x))
-  simp only [hD, orthogonalNormalSpace_const_smul hc]
-  exact map_smul _ c _
 
 /-! ### The mean curvature vector for the induced metric -/
 
@@ -129,14 +132,14 @@ section MeanCurvature
 
 variable [RiemannianBundle (fun y : M ↦ TangentSpace I y)]
 
-/-- **The mean curvature vector under a homothety of the target**: for `c ≠ 0`,
-`H^{c • f}_x = c H^f_x` for the same metric on `M`. -/
-theorem immersionMeanCurvatureVector_const_smul {f : M → F} {x : M} {c : ℝ} (hc : c ≠ 0) :
+/-- **The mean curvature vector under a homothety of the target**: `H^{c • f}_x = c H^f_x` for the
+same metric on `M`. -/
+theorem immersionMeanCurvatureVector_const_smul (f : M → F) (x : M) (c : ℝ) :
     immersionMeanCurvatureVector (I := I) (leviCivitaConnection 𝓘(ℝ, F) F) (fun y ↦ c • f y) x =
       c • immersionMeanCurvatureVector (I := I) (leviCivitaConnection 𝓘(ℝ, F) F) f x := by
   let b := stdOrthonormalBasis ℝ (TangentSpace I x)
   rw [immersionMeanCurvatureVector_eq_sum b, immersionMeanCurvatureVector_eq_sum b]
-  simp only [immersionSecondFundamentalFormAt_const_smul hc]
+  simp only [immersionSecondFundamentalFormAt_const_smul]
   -- The two sides lie in the tangent spaces of `F` at `c • f x` and `f x`, which are `F` by
   -- definition but carry different instance terms, so the last steps are applied by `exact`.
   exact (congrArg (_ • ·) Finset.smul_sum.symm).trans (smul_comm _ _ _)
@@ -154,44 +157,23 @@ theorem immersionMeanCurvatureVector_rescale
         (fun q : WithMetric (g.rescale u hu hu_pos) ↦ f q.ofWithMetric) p =
       (u p.ofWithMetric)⁻¹ • immersionMeanCurvatureVector (I := I)
         (leviCivitaConnection 𝓘(ℝ, F) F) f p.ofWithMetric := by
-  set a := u p.ofWithMetric
-  have ha : 0 < a := hu_pos _
-  set b := stdOrthonormalBasis ℝ (TangentSpace I p.ofWithMetric)
-  set s := (√a)⁻¹
-  have hs : s * s = a⁻¹ := by rw [← mul_inv, Real.mul_self_sqrt ha.le]
-  -- The vectors `(√a)⁻¹ bᵢ`, read in the tangent space of the copy carrying `a g`: they form an
-  -- orthonormal basis of `T_x M` for `a g`, as `b` does for `g`.
-  let e : Fin (finrank ℝ (TangentSpace I p.ofWithMetric)) → TangentSpace I p := fun i ↦ s • b i
-  have hon : Orthonormal ℝ e := by
-    rw [orthonormal_iff_ite]
-    intro i j
-    rw [WithMetric.inner_def, WithMetric.mfderiv_ofWithMetric_apply,
-      WithMetric.mfderiv_ofWithMetric_apply, Bundle.ContMDiffRiemannianMetric.rescale_inner]
-    simp only [map_smul, smul_apply, smul_eq_mul, hg, ← orthonormal_iff_ite.1 b.orthonormal i j]
-    rw [← mul_assoc s, hs, mul_inv_cancel_left₀ ha.ne']
-  have hsp : ⊤ ≤ Submodule.span ℝ (Set.range e) :=
-    (Basis.units_smul_span_eq_top (w := fun _ ↦ Units.mk0 s (inv_ne_zero (Real.sqrt_pos.2 ha).ne'))
-      b.toBasis.span_eq).ge
-  let b' := OrthonormalBasis.mk hon hsp
-  -- Each term of the trace: `B^{f}(s bᵢ, s bᵢ) = s² B^f(bᵢ, bᵢ)` read through `ofWithMetric`.
+  obtain ⟨x⟩ := p
+  -- An orthonormal basis `b` of `T_x M` for `g`, read on the copy carrying `g`, on `M`, and
+  -- rescaled on the copy carrying `u g`.
+  set b := stdOrthonormalBasis ℝ (TangentSpace I (WithMetric.toWithMetric g x))
+  obtain ⟨e, he⟩ := WithMetric.exists_linearIsometryEquiv_eq_mfderiv_ofWithMetric g
+    (fun y v w ↦ (hg y v w).symm) x
+  obtain ⟨b', hb'⟩ := exists_orthonormalBasis_rescale_immersionSecondFundamentalFormAt
+    (cov := leviCivitaConnection 𝓘(ℝ, F) F) (hu := hu) (hu_pos := hu_pos) f b
   have hterm (i) : immersionSecondFundamentalFormAt (leviCivitaConnection 𝓘(ℝ, F) F)
-      (fun q : WithMetric (g.rescale u hu hu_pos) ↦ f q.ofWithMetric) p (e i) (e i) =
-      a⁻¹ • immersionSecondFundamentalFormAt (leviCivitaConnection 𝓘(ℝ, F) F) f p.ofWithMetric
-        (b i) (b i) := by
-    have hψ : IsLocalDiffeomorphAt I I 2
-        (WithMetric.ofWithMetric : WithMetric (g.rescale u hu hu_pos) → M) p := by
-      simpa only [WithMetric.coe_diffeomorph] using
-        (WithMetric.diffeomorph (g.rescale u hu hu_pos) 2).isLocalDiffeomorph p
-    have h := hψ.immersionSecondFundamentalFormAt_comp (cov := leviCivitaConnection 𝓘(ℝ, F) F)
-      (f := f) (e i) (e i)
-    have h2 : mfderiv I I WithMetric.ofWithMetric p (e i) =
-        (s • b i : TangentSpace I p.ofWithMetric) :=
-      WithMetric.mfderiv_ofWithMetric_apply p (e i)
-    refine h.trans ?_
-    rw [h2]
-    simp only [map_smul, smul_apply, smul_smul, hs]
-  rw [immersionMeanCurvatureVector_eq_sum b', immersionMeanCurvatureVector_eq_sum b]
-  simp only [b', OrthonormalBasis.coe_mk, hterm, ← Finset.smul_sum, smul_comm a⁻¹]
+      (fun q : WithMetric (g.rescale u hu hu_pos) ↦ f q.ofWithMetric)
+        (WithMetric.toWithMetric _ x) (b' i) (b' i) =
+      (u x)⁻¹ • immersionSecondFundamentalFormAt (leviCivitaConnection 𝓘(ℝ, F) F) f x
+        (b.map e i) (b.map e i) := by
+    refine (hb' i i).trans ?_
+    rw [immersionSecondFundamentalFormAt_comp_ofWithMetric, OrthonormalBasis.map_apply, he]
+  rw [immersionMeanCurvatureVector_eq_sum b', immersionMeanCurvatureVector_eq_sum (b.map e)]
+  simp only [hterm, ← Finset.smul_sum, smul_comm (u x)⁻¹]
 
 /-- **The mean curvature vector under a homothety.** Let `g` be the metric of `M` and `c ≠ 0`. On
 the copy of `M` carrying `c² g`, the metric induced by `c • f` when `f` induces `g`, the map
@@ -206,7 +188,7 @@ theorem immersionMeanCurvatureVector_const_smul_rescale
         p.ofWithMetric := by
   have hc' : (c ^ 2)⁻¹ * c = c⁻¹ := by field_simp
   rw [immersionMeanCurvatureVector_rescale hg _ _ (f := fun y ↦ c • f y) p,
-    immersionMeanCurvatureVector_const_smul hc]
+    immersionMeanCurvatureVector_const_smul]
   -- `H^{c • f}` and `c H^f` lie in the tangent spaces of `F` at `c • f x` and `f x`, which are
   -- both `F`, so `smul_smul` is applied by `exact` rather than by `rw`.
   exact (smul_smul _ _ _).trans (congrArg (· • _) hc')

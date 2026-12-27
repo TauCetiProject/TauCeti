@@ -46,9 +46,9 @@ theorem rankOne_E_wronskianInteriorMass {k : ℕ} (hk : 3 ≤ k) (hkEven : Even 
         (fun _ => (ModularForm.E hk).holo') hρ = (k : ℚ) / 12 := by
   have hfne : (ModularForm.E hk : ℍ → ℂ) ≠ 0 := by
     simpa only [ne_eq, FunLike.coe_zero_iff] using EisensteinSeries.E_ne_zero hk hkEven
-  simpa only [ModularForm.qExpansionOrderAtCusp_E hk hkEven, Int.cast_zero, sub_zero,
+  simpa only [ModularForm.qExpansionOrderAtCusp_E hk, Int.cast_zero, sub_zero,
     Int.cast_natCast] using
-    (ModularForm.E hk).rankOne_wronskianInteriorMass hfne
+    _root_.ModularForm.rankOne_wronskianInteriorMass (ModularForm.E hk) hfne
 
 /-- The rank-one `E₄` family has covariance and interior mass `1/3`. -/
 theorem rankOne_E₄_wronskianInteriorMass :
@@ -81,8 +81,8 @@ theorem rankOne_invDiscriminant_cuspMass :
     wronskianCuspMass (-12)
       (fun _ : Fin 1 => (ModularForm.discriminant⁻¹ : ℍ → ℂ)) = -1 := by
   have hΔ : MeromorphicAt (cuspFunction 1 ModularForm.discriminant) 0 :=
-    (ModularFormClass.analyticAt_cuspFunction_zero CuspForm.discriminant one_pos
-      one_mem_strictPeriods_SL).meromorphicAt
+    by simpa only [Nat.cast_one] using
+      (ModularForm.analyticAt_cuspFunction_discriminant (N := 1)).meromorphicAt
   rw [rankOne_cuspMass_of_meromorphicAt _ _
     (TauCeti.UpperHalfPlane.meromorphicAt_cuspFunction_inv hΔ)]
   have hinv : (fun z : ℍ ↦ ModularForm.discriminant z ^ (-1 : ℤ)) =

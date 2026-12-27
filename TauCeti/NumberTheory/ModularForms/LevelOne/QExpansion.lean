@@ -635,8 +635,7 @@ namespace TauCeti.ModularForm
 @[simp] theorem meromorphicOrderAt_cuspFunction_discriminant :
     meromorphicOrderAt (cuspFunction 1 ModularForm.discriminant) 0 = 1 := by
   have hΔ : AnalyticAt ℂ (cuspFunction 1 ModularForm.discriminant) 0 :=
-    ModularFormClass.analyticAt_cuspFunction_zero CuspForm.discriminant one_pos
-      one_mem_strictPeriods_SL
+    by simpa only [Nat.cast_one] using (analyticAt_cuspFunction_discriminant (N := 1))
   rw [hΔ.meromorphicOrderAt_eq,
     ← qExpansion_order_eq_analyticOrderAt_cuspFunction hΔ,
     ModularForm.discriminant_qExpansion_order, ENat.map_one, Nat.cast_one, WithTop.coe_one]
@@ -646,22 +645,26 @@ namespace TauCeti.ModularForm
     meromorphicOrderAt (UpperHalfPlane.cuspFunction 1
       (fun z : ℍ => ModularForm.discriminant z ^ n)) 0 = n := by
   have hΔ : MeromorphicAt (UpperHalfPlane.cuspFunction 1 ModularForm.discriminant) 0 :=
-    (ModularFormClass.analyticAt_cuspFunction_zero CuspForm.discriminant one_pos
-      one_mem_strictPeriods_SL).meromorphicAt
+    by simpa only [Nat.cast_one] using
+      (analyticAt_cuspFunction_discriminant (N := 1)).meromorphicAt
   rw [meromorphicOrderAt_congr
     (UpperHalfPlane.cuspFunction_map_eventuallyEq (· ^ n) ModularForm.discriminant)]
   rw [← Pi.pow_def]
   rw [meromorphicOrderAt_zpow hΔ, meromorphicOrderAt_cuspFunction_discriminant]
   simp
 
-/-- An even Eisenstein series of weight at least three has cusp order zero. -/
-theorem qExpansionOrderAtCusp_E {k : ℕ} (hk : 3 ≤ k) (hkEven : Even k) :
+/-- An Eisenstein series of weight at least three has cusp order zero.
+For odd weight the series vanishes, so this is the finite-part value at the zero germ. -/
+theorem qExpansionOrderAtCusp_E {k : ℕ} (hk : 3 ≤ k) :
     TauCeti.qExpansionOrderAtCusp 1 (ModularForm.E hk : ℍ → ℂ) = 0 := by
-  apply TauCeti.qExpansionOrderAtCusp_eq_zero_of_cuspFunction_ne_zero
-  have h0 : UpperHalfPlane.cuspFunction 1 (ModularForm.E hk : ℍ → ℂ) 0 = 1 := by
-    simpa [UpperHalfPlane.qExpansion_coeff] using
-      (EisensteinSeries.E_qExpansion_coeff_zero hk hkEven)
-  rw [h0]
-  exact one_ne_zero
+  rcases Nat.even_or_odd k with hkEven | hkOdd
+  · apply TauCeti.qExpansionOrderAtCusp_eq_zero_of_cuspFunction_ne_zero
+    have h0 : UpperHalfPlane.cuspFunction 1 (ModularForm.E hk : ℍ → ℂ) 0 = 1 := by
+      simpa [UpperHalfPlane.qExpansion_coeff] using
+        EisensteinSeries.E_qExpansion_coeff_zero hk hkEven
+    rw [h0]
+    exact one_ne_zero
+  · rw [levelOne_odd_weight_eq_zero hkOdd.natCast (ModularForm.E hk), FunLike.coe_zero,
+      TauCeti.qExpansionOrderAtCusp_zero]
 
 end TauCeti.ModularForm

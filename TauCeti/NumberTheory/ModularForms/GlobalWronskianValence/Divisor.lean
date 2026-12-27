@@ -15,11 +15,10 @@ The Wronskian itself has a determinant multiplier, so it is not silently coerced
 modular form.  Its pointwise vanishing order nevertheless descends to the level-one orbit space:
 the multiplier is nonzero and hence does not alter local order.
 
-The general family results use component growth uniform over all real parts at `atImInfty`,
-not merely on a fundamental strip. For covariant linearly independent families this restricts
-them to semisimple translation with unit-circle eigenvalues; arbitrary logarithmic and nonunitary
-translation families are not claimed. The scalar rank-one formula uses the native boundedness of
-a bundled modular form and subtracts its actual cusp order, without a separate growth premise. -/
+The global results assume an exponential bound on the Wronskian, uniform in the real part
+at `atImInfty`. For component rates `C`, apply the identities with
+`hW := isBigO_modularWronskian_exp k F hF C hgrowth`. The scalar rank-one formula uses
+the modular form's boundedness and subtracts its actual cusp order. -/
 
 public noncomputable section
 
@@ -30,7 +29,7 @@ namespace TauCeti.GlobalWronskianValence
 
 /-- An invertible constant change of a holomorphic component family preserves the Wronskian's
 vanishing order at every point of the upper half-plane. -/
-theorem orderOfVanishingAt_wronskian_linear_change {r : ℕ} (k : ℤ)
+theorem orderOfVanishingAt_wronskian_linear_change {r : ℕ} (k : ℂ)
     (A : GL (Fin r) ℂ) (F : Fin r → ℍ → ℂ)
     (hF : ∀ i, MDifferentiable 𝓘(ℂ) 𝓘(ℂ, ℂ) (F i))
     (z : ℍ) :
@@ -42,13 +41,14 @@ theorem orderOfVanishingAt_wronskian_linear_change {r : ℕ} (k : ℤ)
   rw [hW]
   exact orderOfVanishingAt_const_mul _ (Matrix.GeneralLinearGroup.det_ne_zero A) _ z
 
-/-- The local order of the actual Wronskian is constant along every `SL₂(ℤ)` orbit. -/
+/-- The local order of the actual Wronskian is unchanged by an element with component covariance. -/
 theorem wronskian_order_smul {r : ℕ} (k : ℤ)
     (ρ : SL(2, ℤ) →* GL (Fin r) ℂ) (F : Fin r → ℍ → ℂ)
     (hF : ∀ i, MDifferentiable 𝓘(ℂ) 𝓘(ℂ, ℂ) (F i))
-    (hρ : ∀ γ i, (F i) ∣[k] γ =
+    (γ : SL(2, ℤ))
+    (hρ : ∀ i, (F i) ∣[k] γ =
       fun τ => ∑ j, (ρ γ : Matrix (Fin r) (Fin r) ℂ) i j * F j τ)
-    (γ : SL(2, ℤ)) (z : ℍ) :
+    (z : ℍ) :
     orderOfVanishingAt (modularWronskian k F) (γ • z) =
       orderOfVanishingAt (modularWronskian k F) z := by
   have hdet : 0 < (Matrix.SpecialLinearGroup.mapGL ℝ γ).val.det :=
@@ -57,11 +57,8 @@ theorem wronskian_order_smul {r : ℕ} (k : ℤ)
     ← orderOfVanishingAt_slash (k := modularWronskianWeight r k) (modularWronskian k F) hdet z]
   rw [← Matrix.SpecialLinearGroup.coe_GL_eq_mapGL, ← ModularForm.SL_slash,
     modularWronskianWeight_def, modularWronskian_slash hF (fun i ↦ by
-      simpa only [Finset.sum_fn, Pi.smul_def, smul_eq_mul] using hρ γ i)]
-  have hW := modularWronskian_sum_smul hF (ρ γ : Matrix (Fin r) (Fin r) ℂ) k
-  simp only [Finset.sum_fn, Pi.smul_def, smul_eq_mul] at hW
-  rw [← hW]
-  exact orderOfVanishingAt_wronskian_linear_change k (ρ γ) F hF z
+      simpa only [Finset.sum_fn, Pi.smul_def, smul_eq_mul] using hρ i)]
+  exact orderOfVanishingAt_const_mul _ (Matrix.GeneralLinearGroup.det_ne_zero (ρ γ)) _ z
 
 /-- Vanishing order of the actual Wronskian on the `SL₂(ℤ)` orbit space.
 An identically zero Wronskian contributes zero at every orbit by the inherited finite-part
@@ -74,7 +71,7 @@ def wronskianOrderOnOrbit {r : ℕ} (k : ℤ)
     (q : MulAction.orbitRel.Quotient SL(2, ℤ) ℍ) : ℤ :=
   Quotient.liftOn' q (orderOfVanishingAt (modularWronskian k F)) fun _ b ⟨g, hg⟩ => by
     have hg' : g • b = _ := hg
-    rw [← hg', wronskian_order_smul k ρ F hF hρ g b]
+    rw [← hg', wronskian_order_smul k ρ F hF g (hρ g) b]
 
 /-- Evaluation of the orbit divisor at the orbit represented by `z`. -/
 @[simp] theorem wronskianOrderOnOrbit_mk {r : ℕ} (k : ℤ)
@@ -309,24 +306,21 @@ theorem hasFiniteSupport_weightedWronskianOrderOnOrbit {r : ℕ} {k : ℤ}
       (ModularForm.hasFiniteSupport_weightedOrderOfVanishingOnOrbit d.form) (by simp)
 
 /-- The complete weighted global divisor identity for the actual modular Wronskian.
-The component-growth premise is uniform over all real parts at `atImInfty`, not merely on a
-fundamental strip. For covariant linearly independent families this restricts the result to families
-with semisimple translation and unit-circle eigenvalues; arbitrary logarithmic and nonunitary
-translation families are not claimed. -/
+The Wronskian's exponential bound is uniform in the real part at `atImInfty`. -/
 theorem wronskian_valence_weighted {r : ℕ} {k : ℤ}
     {ρ : SL(2, ℤ) →* GL (Fin r) ℂ} {F : Fin r → ℍ → ℂ}
     (hF : ∀ i, MDifferentiable 𝓘(ℂ) 𝓘(ℂ, ℂ) (F i))
     (hli : LinearIndependent ℂ F)
     (hρ : ∀ γ i, (F i) ∣[k] γ =
       fun τ => ∑ j, (ρ γ : Matrix (Fin r) (Fin r) ℂ) i j * F j τ)
-    (C : Fin r → ℝ)
-    (hgrowth : ∀ i, F i =O[UpperHalfPlane.atImInfty]
-      fun z => Real.exp (C i * z.im)) :
+    {C : ℝ}
+    (hW : modularWronskian k F =O[UpperHalfPlane.atImInfty]
+      fun z => Real.exp (C * z.im)) :
     (∑ᶠ q : MulAction.orbitRel.Quotient SL(2, ℤ) ℍ,
         weightedWronskianOrderOnOrbit k ρ F hF hρ q) +
       wronskianCuspMass k F = (modularWronskianWeight r k : ℚ) / 12 := by
   obtain ⟨m, ⟨d⟩⟩ :=
-    (eventually_nonempty_wronskianClearingData k ρ F hF hρ C hgrowth).exists
+    (eventually_nonempty_wronskianClearingData k ρ F hF hρ hW).exists
   have hsum :
       (∑ᶠ q : MulAction.orbitRel.Quotient SL(2, ℤ) ℍ,
           ModularForm.weightedOrderOfVanishingOnOrbit d.form q) =
@@ -350,48 +344,42 @@ theorem wronskian_valence_weighted {r : ℕ} {k : ℤ}
 
 /-- The complete orbifold divisor identity written directly with the Laurent order of the
 actual Wronskian in its derived period-twelve cusp coordinate.
-The component-growth premise is uniform over all real parts at `atImInfty`, not merely on a
-fundamental strip. For covariant linearly independent families this restricts the result to families
-with semisimple translation and unit-circle eigenvalues; arbitrary logarithmic and nonunitary
-translation families are not claimed. -/
+The Wronskian's exponential bound is uniform in the real part at `atImInfty`. -/
 theorem wronskian_valence_native_cusp {r : ℕ} {k : ℤ}
     {ρ : SL(2, ℤ) →* GL (Fin r) ℂ} {F : Fin r → ℍ → ℂ}
     (hF : ∀ i, MDifferentiable 𝓘(ℂ) 𝓘(ℂ, ℂ) (F i))
     (hli : LinearIndependent ℂ F)
     (hρ : ∀ γ i, (F i) ∣[k] γ =
       fun τ => ∑ j, (ρ γ : Matrix (Fin r) (Fin r) ℂ) i j * F j τ)
-    (C : Fin r → ℝ)
-    (hgrowth : ∀ i, F i =O[UpperHalfPlane.atImInfty]
-      fun z => Real.exp (C i * z.im)) :
+    {C : ℝ}
+    (hW : modularWronskian k F =O[UpperHalfPlane.atImInfty]
+      fun z => Real.exp (C * z.im)) :
     (∑ᶠ q : MulAction.orbitRel.Quotient SL(2, ℤ) ℍ,
         weightedWronskianOrderOnOrbit k ρ F hF hρ q) +
       (wronskianCuspOrderTwelve k F : ℚ) / 12 =
         (modularWronskianWeight r k : ℚ) / 12 := by
-  rw [← wronskianCuspMass_eq_orderTwelve_div k ρ F hF hρ C hgrowth]
-  exact wronskian_valence_weighted hF hli hρ C hgrowth
+  rw [← wronskianCuspMass_eq_orderTwelve_div k ρ F hF hρ hW]
+  exact wronskian_valence_weighted hF hli hρ hW
 
 /-- Textbook level-one form of the actual Wronskian divisor identity, with weights `1/2`
 at `i`, `1/3` at `ρ`, and weight one on the nonelliptic orbits.
-The component-growth premise is uniform over all real parts at `atImInfty`, not merely on a
-fundamental strip. For covariant linearly independent families this restricts the result to families
-with semisimple translation and unit-circle eigenvalues; arbitrary logarithmic and nonunitary
-translation families are not claimed. -/
+The Wronskian's exponential bound is uniform in the real part at `atImInfty`. -/
 theorem wronskian_valence_textbook {r : ℕ} {k : ℤ}
     {ρrep : SL(2, ℤ) →* GL (Fin r) ℂ} {F : Fin r → ℍ → ℂ}
     (hF : ∀ i, MDifferentiable 𝓘(ℂ) 𝓘(ℂ, ℂ) (F i))
     (hli : LinearIndependent ℂ F)
     (hρ : ∀ γ i, (F i) ∣[k] γ =
       fun τ => ∑ j, (ρrep γ : Matrix (Fin r) (Fin r) ℂ) i j * F j τ)
-    (C : Fin r → ℝ)
-    (hgrowth : ∀ i, F i =O[UpperHalfPlane.atImInfty]
-      fun z => Real.exp (C i * z.im)) :
+    {C : ℝ}
+    (hW : modularWronskian k F =O[UpperHalfPlane.atImInfty]
+      fun z => Real.exp (C * z.im)) :
     ((∑ᶠ q : ModularForm.NonEllipticOrbit,
         wronskianOrderOnOrbit k ρrep F hF hρ q.val : ℤ) : ℂ) +
         1 / 2 * ((orderOfVanishingAt (modularWronskian k F) UpperHalfPlane.I : ℤ) : ℂ) +
         1 / 3 * ((orderOfVanishingAt (modularWronskian k F) UpperHalfPlane.ρ : ℤ) : ℂ) +
         (wronskianCuspMass k F : ℂ) = (modularWronskianWeight r k : ℂ) / 12 := by
   obtain ⟨m, ⟨d⟩⟩ :=
-    (eventually_nonempty_wronskianClearingData k ρrep F hF hρ C hgrowth).exists
+    (eventually_nonempty_wronskianClearingData k ρrep F hF hρ hW).exists
   have hnon :
       (∑ᶠ q : ModularForm.NonEllipticOrbit,
           ModularForm.orderOfVanishingOnOrbit d.form q.val) =
@@ -413,23 +401,20 @@ theorem wronskian_valence_textbook {r : ℕ} {k : ℤ}
   linear_combination (1 / 12) * hval
 
 /-- Exact total interior zero mass of the actual Wronskian.
-The component-growth premise is uniform over all real parts at `atImInfty`, not merely on a
-fundamental strip. For covariant linearly independent families this restricts the result to families
-with semisimple translation and unit-circle eigenvalues; arbitrary logarithmic and nonunitary
-translation families are not claimed. -/
+The Wronskian's exponential bound is uniform in the real part at `atImInfty`. -/
 theorem wronskianInteriorMass_eq {r : ℕ} {k : ℤ}
     {ρ : SL(2, ℤ) →* GL (Fin r) ℂ} {F : Fin r → ℍ → ℂ}
     (hF : ∀ i, MDifferentiable 𝓘(ℂ) 𝓘(ℂ, ℂ) (F i))
     (hli : LinearIndependent ℂ F)
     (hρ : ∀ γ i, (F i) ∣[k] γ =
       fun τ => ∑ j, (ρ γ : Matrix (Fin r) (Fin r) ℂ) i j * F j τ)
-    (C : Fin r → ℝ)
-    (hgrowth : ∀ i, F i =O[UpperHalfPlane.atImInfty]
-      fun z => Real.exp (C i * z.im)) :
+    {C : ℝ}
+    (hW : modularWronskian k F =O[UpperHalfPlane.atImInfty]
+      fun z => Real.exp (C * z.im)) :
     wronskianInteriorMass k ρ F hF hρ =
       (modularWronskianWeight r k : ℚ) / 12 - wronskianCuspMass k F := by
   unfold wronskianInteriorMass
-  linarith [wronskian_valence_weighted hF hli hρ C hgrowth]
+  linarith [wronskian_valence_weighted hF hli hρ hW]
 
 /-- The total interior mass of the actual Wronskian divisor is nonnegative. -/
 theorem wronskianInteriorMass_nonneg {r : ℕ} (k : ℤ)
@@ -465,34 +450,31 @@ theorem wronskian_zeroFree_iff_orders_zero {r : ℕ} (k : ℤ)
 
 /-- Vanishing of the whole interior divisor is equivalent to the cusp carrying the entire
 Wronskian mass.
-The component-growth premise is uniform over all real parts at `atImInfty`, not merely on a
-fundamental strip. For covariant linearly independent families this restricts the result to families
-with semisimple translation and unit-circle eigenvalues; arbitrary logarithmic and nonunitary
-translation families are not claimed. -/
+The Wronskian's exponential bound is uniform in the real part at `atImInfty`. -/
 theorem wronskian_orders_zero_iff_cuspMass_eq {r : ℕ} {k : ℤ}
     {ρ : SL(2, ℤ) →* GL (Fin r) ℂ} {F : Fin r → ℍ → ℂ}
     (hF : ∀ i, MDifferentiable 𝓘(ℂ) 𝓘(ℂ, ℂ) (F i))
     (hli : LinearIndependent ℂ F)
     (hρ : ∀ γ i, (F i) ∣[k] γ =
       fun τ => ∑ j, (ρ γ : Matrix (Fin r) (Fin r) ℂ) i j * F j τ)
-    (C : Fin r → ℝ)
-    (hgrowth : ∀ i, F i =O[UpperHalfPlane.atImInfty]
-      fun z => Real.exp (C i * z.im)) :
+    {C : ℝ}
+    (hW : modularWronskian k F =O[UpperHalfPlane.atImInfty]
+      fun z => Real.exp (C * z.im)) :
     (∀ q, wronskianOrderOnOrbit k ρ F hF hρ q = 0) ↔
       wronskianCuspMass k F = (modularWronskianWeight r k : ℚ) / 12 := by
   obtain ⟨m, ⟨d⟩⟩ :=
-    (eventually_nonempty_wronskianClearingData k ρ F hF hρ C hgrowth).exists
+    (eventually_nonempty_wronskianClearingData k ρ F hF hρ hW).exists
   constructor
   · intro horders
     have hmass : wronskianInteriorMass k ρ F hF hρ = 0 := by
       unfold wronskianInteriorMass weightedWronskianOrderOnOrbit
       simp_rw [horders]
       simp
-    rw [wronskianInteriorMass_eq hF hli hρ C hgrowth] at hmass
+    rw [wronskianInteriorMass_eq hF hli hρ hW] at hmass
     linarith
   · intro hcusp q
     have hmass : wronskianInteriorMass k ρ F hF hρ = 0 := by
-      rw [wronskianInteriorMass_eq hF hli hρ C hgrowth, hcusp]
+      rw [wronskianInteriorMass_eq hF hli hρ hW, hcusp]
       ring
     have hsingle := single_le_finsum q
       (hasFiniteSupport_weightedWronskianOrderOnOrbit d hF hρ)
@@ -509,59 +491,52 @@ theorem wronskian_orders_zero_iff_cuspMass_eq {r : ℕ} {k : ℤ}
     exact_mod_cast hord
 
 /-- Actual jet-determinant zero-free criterion in terms of the complete cusp mass.
-The component-growth premise is uniform over all real parts at `atImInfty`, not merely on a
-fundamental strip. For covariant linearly independent families this restricts the result to families
-with semisimple translation and unit-circle eigenvalues; arbitrary logarithmic and nonunitary
-translation families are not claimed. -/
+The Wronskian's exponential bound is uniform in the real part at `atImInfty`. -/
 theorem wronskian_zeroFree_iff_cuspMass_eq {r : ℕ} {k : ℤ}
     {ρ : SL(2, ℤ) →* GL (Fin r) ℂ} {F : Fin r → ℍ → ℂ}
     (hF : ∀ i, MDifferentiable 𝓘(ℂ) 𝓘(ℂ, ℂ) (F i))
     (hli : LinearIndependent ℂ F)
     (hρ : ∀ γ i, (F i) ∣[k] γ =
       fun τ => ∑ j, (ρ γ : Matrix (Fin r) (Fin r) ℂ) i j * F j τ)
-    (C : Fin r → ℝ)
-    (hgrowth : ∀ i, F i =O[UpperHalfPlane.atImInfty]
-      fun z => Real.exp (C i * z.im)) :
+    {C : ℝ}
+    (hW : modularWronskian k F =O[UpperHalfPlane.atImInfty]
+      fun z => Real.exp (C * z.im)) :
     (∀ z, modularWronskian k F z ≠ 0) ↔
       wronskianCuspMass k F = (modularWronskianWeight r k : ℚ) / 12 := by
   rw [wronskian_zeroFree_iff_orders_zero k ρ F hF hli hρ]
-  exact wronskian_orders_zero_iff_cuspMass_eq hF hli hρ C hgrowth
+  exact wronskian_orders_zero_iff_cuspMass_eq hF hli hρ hW
 
 /-- Actual jet-determinant consumer: saturation by the native period-twelve cusp order forces
 the determinant to be zero-free throughout the upper half-plane.
-The component-growth premise is uniform over all real parts at `atImInfty`, not merely on a
-fundamental strip. For covariant linearly independent families this restricts the result to families
-with semisimple translation and unit-circle eigenvalues; arbitrary logarithmic and nonunitary
-translation families are not claimed. -/
+The Wronskian's exponential bound is uniform in the real part at `atImInfty`. -/
 theorem wronskian_zeroFree_of_native_cusp_order {r : ℕ} {k : ℤ}
     {ρ : SL(2, ℤ) →* GL (Fin r) ℂ} {F : Fin r → ℍ → ℂ}
     (hF : ∀ i, MDifferentiable 𝓘(ℂ) 𝓘(ℂ, ℂ) (F i))
     (hli : LinearIndependent ℂ F)
     (hρ : ∀ γ i, (F i) ∣[k] γ =
       fun τ => ∑ j, (ρ γ : Matrix (Fin r) (Fin r) ℂ) i j * F j τ)
-    (C : Fin r → ℝ)
-    (hgrowth : ∀ i, F i =O[UpperHalfPlane.atImInfty]
-      fun z => Real.exp (C i * z.im))
+    {C : ℝ}
+    (hW : modularWronskian k F =O[UpperHalfPlane.atImInfty]
+      fun z => Real.exp (C * z.im))
     (hcusp : (wronskianCuspOrderTwelve k F : ℚ) / 12 =
       (modularWronskianWeight r k : ℚ) / 12) :
     ∀ z, modularWronskian k F z ≠ 0 := by
-  apply (wronskian_zeroFree_iff_cuspMass_eq hF hli hρ C hgrowth).mpr
-  rw [wronskianCuspMass_eq_orderTwelve_div k ρ F hF hρ C hgrowth]
+  apply (wronskian_zeroFree_iff_cuspMass_eq hF hli hρ hW).mpr
+  rw [wronskianCuspMass_eq_orderTwelve_div k ρ F hF hρ hW]
   exact hcusp
 
 /-- Every nonzero level-one modular form supplies covariance and interior mass equal to
 its weight divided by twelve minus its cusp order. -/
 theorem _root_.ModularForm.rankOne_wronskianInteriorMass {k : ℤ}
-    (f : ModularForm
-      (Matrix.SpecialLinearGroup.mapGL ℝ : SL(2, ℤ) →* GL (Fin 2) ℝ).range k)
+    {M : Type*} [FunLike M ℍ ℂ] [ModularFormClass M 𝒮ℒ k] (f : M)
     (hfne : (f : ℍ → ℂ) ≠ 0) :
     ∃ hρ : ∀ γ i, ((fun _ : Fin 1 => (f : ℍ → ℂ)) i) ∣[k] γ =
         fun τ => ∑ j, ((1 : SL(2, ℤ) →* GL (Fin 1) ℂ) γ :
           Matrix (Fin 1) (Fin 1) ℂ) i j * f τ,
       wronskianInteriorMass k 1 (fun _ : Fin 1 => (f : ℍ → ℂ))
-        (fun _ => (f).holo') hρ = (k : ℚ) / 12 - qExpansionOrderAtCusp 1 (f : ℍ → ℂ) := by
+        (fun _ => ModularFormClass.holo f) hρ = (k : ℚ) / 12 - qExpansionOrderAtCusp 1 (f : ℍ → ℂ) := by
   let F : Fin 1 → ℍ → ℂ := fun _ => f
-  have hF : ∀ i, MDiff (F i) := fun _ => (f).holo'
+  have hF : ∀ i, MDiff (F i) := fun _ => ModularFormClass.holo f
   have hli : LinearIndependent ℂ F := by
     rw [linearIndependent_unique_iff]
     exact hfne
@@ -570,23 +545,20 @@ theorem _root_.ModularForm.rankOne_wronskianInteriorMass {k : ℤ}
         Matrix (Fin 1) (Fin 1) ℂ) i j * F j τ := by
     intro γ i
     fin_cases i
-    have hs := SlashInvariantForm.slash_action_eqn (f)
-      (Matrix.SpecialLinearGroup.mapGL ℝ γ) (by simp)
-    simpa [ModularForm.SL_slash, Matrix.SpecialLinearGroup.mapGL, F,
-      one_apply, Matrix.GeneralLinearGroup.coe_one] using hs
-  have hgrowth : ∀ i, F i =O[UpperHalfPlane.atImInfty]
+    have hs := (f : ModularForm 𝒮ℒ k).isWeakForm_top.slash_eq γ (Subgroup.mem_top γ)
+    simpa [F, one_apply, Matrix.GeneralLinearGroup.coe_one] using hs
+  have hW : modularWronskian k F =O[UpperHalfPlane.atImInfty]
       fun z => Real.exp ((0 : ℝ) * z.im) := by
-    intro i
+    rw [modularWronskian_fin_one]
     simpa only [IsBoundedAtImInfty, Filter.BoundedAtFilter, F, zero_mul, Real.exp_zero,
-      Pi.one_def] using
-      ModularFormClass.bdd_at_infty (f)
+      Pi.one_def] using ModularFormClass.bdd_at_infty f
   have han := ModularFormClass.analyticAt_cuspFunction_zero (f)
     one_pos one_mem_strictPeriods_SL
   have hmass : wronskianCuspMass k F = (qExpansionOrderAtCusp 1 (f : ℍ → ℂ) : ℚ) :=
     rankOne_cuspMass k (f : ℍ → ℂ) han
   refine ⟨hρ, ?_⟩
   have hval := wronskianInteriorMass_eq (k := k) (ρ := 1)
-    hF hli hρ (fun _ => 0) hgrowth
+    hF hli hρ hW
   rw [hmass] at hval
   simpa [modularWronskianWeight_def] using hval
 

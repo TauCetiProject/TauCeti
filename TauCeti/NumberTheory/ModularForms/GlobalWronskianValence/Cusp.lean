@@ -24,10 +24,8 @@ The twelfth power is a scalar weak form (`isWeakForm_modularWronskian_pow_twelve
   power of the discriminant. The clearing form and cusp mass enter the valence identity in
   `GlobalWronskianValence.Divisor`.
 
-The component-growth premise is uniform over all real parts at `atImInfty`, not merely on a
-fundamental strip. For covariant linearly independent families this restricts the result to families
-with semisimple translation and unit-circle eigenvalues; arbitrary logarithmic and nonunitary
-translation families are not claimed. -/
+The cusp results use an exponential bound on the Wronskian itself, uniform over all real
+parts at `atImInfty`. Component bounds imply this bound by summing their rates. -/
 
 public noncomputable section
 
@@ -36,117 +34,70 @@ open scoped BigOperators Manifold MatrixGroups ModularForm Topology
 
 namespace TauCeti.GlobalWronskianValence
 
-/-- The actual Serre-jet determinant preserves the sum of the original component rates,
-including exponential decay. No determinant-growth premise is needed. -/
-theorem isBigO_modularWronskian_exp {r : ℕ} (k : ℤ) (F : Fin r → ℍ → ℂ)
-    (hF : ∀ i, MDifferentiable 𝓘(ℂ) 𝓘(ℂ, ℂ) (F i)) (C : Fin r → ℝ)
-    (hgrowth : ∀ i, F i =O[UpperHalfPlane.atImInfty]
-      fun z => Real.exp (C i * z.im)) :
-    modularWronskian k F =O[UpperHalfPlane.atImInfty]
-      fun z => Real.exp ((∑ i, C i) * z.im) := by
-  classical
-  let T : Equiv.Perm (Fin r) → ℍ → ℂ := fun σ z =>
-    ((Equiv.Perm.sign σ : ℤ) : ℂ) * ∏ i, serreIter k i.val (F (σ i)) z
-  have hterm (σ : Equiv.Perm (Fin r)) :
-      T σ =O[UpperHalfPlane.atImInfty] fun z => Real.exp ((∑ i, C i) * z.im) := by
-    have hp : (fun z => ∏ i : Fin r, serreIter k i.val (F (σ i)) z) =O[
-        UpperHalfPlane.atImInfty] fun z => Real.exp ((∑ i, C (σ i)) * z.im) := by
-      simpa only [← Real.exp_sum, ← Finset.sum_mul, Finset.prod_apply] using
-        Asymptotics.IsBigO.finsetProd
-          (fun (i : Fin r) (_ : i ∈ Finset.univ) =>
-            serreIter_isBigO_exp k i.val (hF (σ i)) (hgrowth (σ i)))
-    rw [Equiv.sum_comp σ C] at hp
-    simpa [T] using hp.const_mul_left (((Equiv.Perm.sign σ : ℤ) : ℂ))
-  have hsum := Asymptotics.IsBigO.fun_sum (s := Finset.univ) (fun σ _ => hterm σ)
-  apply hsum.congr_left
-  intro z
-  simp [modularWronskian_apply, T, Matrix.det_apply']
+/-- Raising the Wronskian to the twelfth power multiplies its exponential rate by twelve. -/
+theorem isBigO_modularWronskian_pow_twelve_exp {r : ℕ} {k : ℂ} {F : Fin r → ℍ → ℂ}
+    {C : ℝ} (hW : modularWronskian k F =O[atImInfty] fun z => Real.exp (C * z.im)) :
+    (fun z => modularWronskian k F z ^ 12) =O[atImInfty]
+      fun z => Real.exp ((12 * C) * z.im) := by
+  simpa only [← Real.exp_natCast_mul, Nat.cast_ofNat, mul_assoc] using hW.pow 12
 
-/-- The character-killing twelfth power preserves twelve times the sum of the component rates. -/
-theorem isBigO_modularWronskian_pow_twelve_exp {r : ℕ} (k : ℤ) (F : Fin r → ℍ → ℂ)
-    (hF : ∀ i, MDifferentiable 𝓘(ℂ) 𝓘(ℂ, ℂ) (F i)) (C : Fin r → ℝ)
-    (hgrowth : ∀ i, F i =O[UpperHalfPlane.atImInfty]
-      fun z => Real.exp (C i * z.im)) :
-    (fun z => modularWronskian k F z ^ 12) =O[UpperHalfPlane.atImInfty]
-      fun z => Real.exp ((12 * ∑ i, C i) * z.im) := by
-  have hpow := (isBigO_modularWronskian_exp k F hF C hgrowth).pow 12
-  simpa only [← Real.exp_natCast_mul, Nat.cast_ofNat, mul_assoc] using hpow
-
-/-- For a holomorphic level-one covariant family with exponential component bounds, the
-twelfth power of the Wronskian is a scalar weak form of twelve times the Wronskian weight.
-The component-growth premise is uniform over all real parts at `atImInfty`, not merely on a
-fundamental strip. For covariant linearly independent families this restricts the result to families
-with semisimple translation and unit-circle eigenvalues; arbitrary logarithmic and nonunitary
-translation families are not claimed. -/
+/-- For a holomorphic level-one covariant family whose Wronskian is exponentially bounded, the
+twelfth power of the Wronskian is a scalar weak form of twelve times the Wronskian weight. -/
 theorem isWeakForm_modularWronskian_pow_twelve {r : ℕ} (k : ℤ)
     (ρ : SL(2, ℤ) →* GL (Fin r) ℂ) (F : Fin r → ℍ → ℂ)
     (hF : ∀ i, MDifferentiable 𝓘(ℂ) 𝓘(ℂ, ℂ) (F i))
     (hρ : ∀ γ i, (F i) ∣[k] γ =
       fun τ => ∑ j, (ρ γ : Matrix (Fin r) (Fin r) ℂ) i j * F j τ)
-    (C : Fin r → ℝ)
-    (hgrowth : ∀ i, F i =O[UpperHalfPlane.atImInfty]
-      fun z => Real.exp (C i * z.im)) :
+    {C : ℝ} (hW : modularWronskian k F =O[atImInfty] fun z => Real.exp (C * z.im)) :
     IsWeakForm (⊤ : Subgroup SL(2, ℤ)) (12 * modularWronskianWeight r k)
       (fun z => modularWronskian k F z ^ 12) := by
-  have hW := isBigO_modularWronskian_pow_twelve_exp k F hF C hgrowth
+  have hW12 := isBigO_modularWronskian_pow_twelve_exp hW
+  have hslash (γ : SL(2, ℤ)) :=
+    wronskian_pow_twelve_slash k ρ F hF γ (fun i ↦ by
+      simpa only [Finset.sum_fn, Pi.smul_def, smul_eq_mul] using hρ γ i)
   rw [← Pi.pow_def]
   refine
     { mdifferentiable := (mdifferentiable_modularWronskian hF k).pow 12
-      slash_eq := fun γ _ => ?_
-      exists_isBigO_exp := fun γ => ⟨12 * ∑ i, C i, ?_⟩ }
-  · exact wronskian_pow_twelve_slash k ρ F hF hρ γ
-  · rw [wronskian_pow_twelve_slash k ρ F hF hρ γ]
-    rw [← Pi.pow_def] at hW
-    exact hW
+      slash_eq := fun γ _ => hslash γ
+      exists_isBigO_exp := fun γ => ⟨12 * C, ?_⟩ }
+  rw [hslash γ]
+  simpa only [Pi.pow_def] using hW12
 
-/-- The actual scalar twelfth power has a meromorphic germ at the width-one cusp.
-The component-growth premise is uniform over all real parts at `atImInfty`, not merely on a
-fundamental strip. For covariant linearly independent families this restricts the result to families
-with semisimple translation and unit-circle eigenvalues; arbitrary logarithmic and nonunitary
-translation families are not claimed. -/
+/-- The actual scalar twelfth power has a meromorphic germ at the width-one cusp. -/
 theorem meromorphicAt_wronskian_pow_twelve_cusp {r : ℕ} (k : ℤ)
     (ρ : SL(2, ℤ) →* GL (Fin r) ℂ) (F : Fin r → ℍ → ℂ)
     (hF : ∀ i, MDifferentiable 𝓘(ℂ) 𝓘(ℂ, ℂ) (F i))
     (hρ : ∀ γ i, (F i) ∣[k] γ =
       fun τ => ∑ j, (ρ γ : Matrix (Fin r) (Fin r) ℂ) i j * F j τ)
-    (C : Fin r → ℝ)
-    (hgrowth : ∀ i, F i =O[UpperHalfPlane.atImInfty]
-      fun z => Real.exp (C i * z.im)) :
+    {C : ℝ} (hW : modularWronskian k F =O[atImInfty] fun z => Real.exp (C * z.im)) :
     MeromorphicAt
       (cuspFunction 1 fun z => modularWronskian k F z ^ 12) 0 := by
   have h := IsWeakForm.meromorphicAt_cuspFunction_slash
-    (isWeakForm_modularWronskian_pow_twelve k ρ F hF hρ C hgrowth) 1
+    (isWeakForm_modularWronskian_pow_twelve k ρ F hF hρ hW) 1
   simpa only [Subgroup.strictLevel_top, Nat.cast_one, SlashAction.slash_one] using h
 
-/-- For a holomorphic level-one covariant family with exponential component bounds, the
-Wronskian is meromorphic at the cusp in the width-twelve coordinate.
-The component-growth premise is uniform over all real parts at `atImInfty`, not merely on a
-fundamental strip. For covariant linearly independent families this restricts the result to families
-with semisimple translation and unit-circle eigenvalues; arbitrary logarithmic and nonunitary
-translation families are not claimed. -/
+/-- For a holomorphic level-one covariant family whose Wronskian is exponentially bounded, the
+Wronskian is meromorphic at the cusp in the width-twelve coordinate. -/
 theorem meromorphicAt_wronskian_cusp_twelve {r : ℕ} (k : ℤ)
     (ρ : SL(2, ℤ) →* GL (Fin r) ℂ) (F : Fin r → ℍ → ℂ)
     (hF : ∀ i, MDifferentiable 𝓘(ℂ) 𝓘(ℂ, ℂ) (F i))
-    (hρ : ∀ γ i, (F i) ∣[k] γ =
-      fun τ => ∑ j, (ρ γ : Matrix (Fin r) (Fin r) ℂ) i j * F j τ)
-    (C : Fin r → ℝ)
-    (hgrowth : ∀ i, F i =O[UpperHalfPlane.atImInfty]
-      fun z => Real.exp (C i * z.im)) :
+    (hρ : ∀ i, F i ∣[k] (ModularGroup.T ^ (12 : ℤ)) =
+      ∑ j, (ρ (ModularGroup.T ^ (12 : ℤ)) : Matrix (Fin r) (Fin r) ℂ) i j • F j)
+    {C : ℝ} (hW : modularWronskian k F =O[atImInfty] fun z => Real.exp (C * z.im)) :
     MeromorphicAt (cuspFunction 12 (modularWronskian k F)) 0 := by
-  have hW := isBigO_modularWronskian_exp k F hF C hgrowth
   exact UpperHalfPlane.meromorphicAt_cuspFunction_of_isBigO_exp (by norm_num)
     (periodic_modularWronskian_comp_ofComplex k ρ F hF hρ)
     (.of_forall fun z => mdifferentiable_modularWronskian hF k z) hW
 
 /-- Finite-part order of the width-one cusp function of `W¹²`. The native meromorphic order is
 zero for nonmeromorphic germs and `⊤` for the identically-zero germ; `untop₀` sends `⊤` to zero.
-Covariance and component growth establish the meromorphic periodic interpretation, and linear
+Covariance and Wronskian growth establish the meromorphic periodic interpretation, and linear
 independence excludes the identically-zero case in the divisor identities. -/
-def wronskianCuspOrder {r : ℕ} (k : ℤ) (F : Fin r → ℍ → ℂ) : ℤ :=
+def wronskianCuspOrder {r : ℕ} (k : ℂ) (F : Fin r → ℍ → ℂ) : ℤ :=
   (meromorphicOrderAt (cuspFunction 1 fun z => modularWronskian k F z ^ 12) 0).untop₀
 
 /-- The supported cross-module expansion of the actual Wronskian cusp order. -/
-theorem wronskianCuspOrder_def {r : ℕ} (k : ℤ) (F : Fin r → ℍ → ℂ) :
+theorem wronskianCuspOrder_def {r : ℕ} (k : ℂ) (F : Fin r → ℍ → ℂ) :
     wronskianCuspOrder k F =
       (meromorphicOrderAt (cuspFunction 1 fun z => modularWronskian k F z ^ 12) 0).untop₀ := by
   unfold wronskianCuspOrder
@@ -154,8 +105,8 @@ theorem wronskianCuspOrder_def {r : ℕ} (k : ℤ) (F : Fin r → ℍ → ℂ) :
 
 /-- Finite-part order of the width-twelve cusp function of `W`. Nonmeromorphic and
 identically-zero germs yield zero by the native meromorphic-order and `untop₀` conventions.
-Covariance derives period twelve; component growth supplies cusp meromorphy. -/
-def wronskianCuspOrderTwelve {r : ℕ} (k : ℤ) (F : Fin r → ℍ → ℂ) : ℤ :=
+Translation covariance yields period twelve and Wronskian growth supplies cusp meromorphy. -/
+def wronskianCuspOrderTwelve {r : ℕ} (k : ℂ) (F : Fin r → ℍ → ℂ) : ℤ :=
   (meromorphicOrderAt (cuspFunction 12 (modularWronskian k F)) 0).untop₀
 
 private theorem periodic_modularWronskian_pow_twelve_comp_ofComplex {r : ℕ} (k : ℤ)
@@ -166,7 +117,8 @@ private theorem periodic_modularWronskian_pow_twelve_comp_ofComplex {r : ℕ} (k
     Function.Periodic (((modularWronskian k F) ^ 12) ∘ ofComplex) 1 := by
   simpa using TauCeti.periodic_slash_comp_ofComplex
     (Γ := (⊤ : Subgroup SL(2, ℤ)))
-    (fun γ _ => wronskian_pow_twelve_slash k ρ F hF hρ γ) 1
+    (fun γ _ => wronskian_pow_twelve_slash k ρ F hF γ (fun i ↦ by
+      simpa only [Finset.sum_fn, Pi.smul_def, smul_eq_mul] using hρ γ i)) 1
 
 /-- Passing from the width-one parameter for `W¹²` to the native width-twelve parameter for
 `W` preserves the meromorphic order in `WithTop ℤ`, including `⊤` for an identically
@@ -176,77 +128,65 @@ theorem meromorphicOrderAt_wronskian_cusp_twelve {r : ℕ} (k : ℤ)
     (hF : ∀ i, MDifferentiable 𝓘(ℂ) 𝓘(ℂ, ℂ) (F i))
     (hρ : ∀ γ i, (F i) ∣[k] γ =
       fun τ => ∑ j, (ρ γ : Matrix (Fin r) (Fin r) ℂ) i j * F j τ)
-    (C : Fin r → ℝ)
-    (hgrowth : ∀ i, F i =O[UpperHalfPlane.atImInfty]
-      fun z => Real.exp (C i * z.im)) :
+    {C : ℝ} (hW : modularWronskian k F =O[atImInfty] fun z => Real.exp (C * z.im)) :
     meromorphicOrderAt (cuspFunction 12 (modularWronskian k F)) 0 =
       meromorphicOrderAt (cuspFunction 1 fun z => modularWronskian k F z ^ 12) 0 := by
   have heq : (modularWronskian k F) ^ 12 = fun z => modularWronskian k F z ^ 12 :=
     Pi.pow_def _ _
-  have hW12 := meromorphicAt_wronskian_pow_twelve_cusp k ρ F hF hρ C hgrowth
+  have hW12 := meromorphicAt_wronskian_pow_twelve_cusp k ρ F hF hρ hW
   rw [← heq] at hW12
   have hord := UpperHalfPlane.meromorphicOrderAt_cuspFunction_pnat_mul_eq_pow
     (h := 1) (12 : ℕ+) (modularWronskian k F)
-    (by simpa using meromorphicAt_wronskian_cusp_twelve k ρ F hF hρ C hgrowth)
+    (by
+      simpa using meromorphicAt_wronskian_cusp_twelve k ρ F hF (fun i ↦ by
+        simpa only [Finset.sum_fn, Pi.smul_def, smul_eq_mul] using hρ (ModularGroup.T ^ (12 : ℤ)) i) hW)
     hW12
     (periodic_modularWronskian_pow_twelve_comp_ofComplex k ρ F hF hρ)
   simpa [Pi.pow_def] using hord
 
 /-- The defining finite-part convention for the width-twelve Wronskian cusp order. -/
-theorem wronskianCuspOrderTwelve_def {r : ℕ} (k : ℤ) (F : Fin r → ℍ → ℂ) :
+theorem wronskianCuspOrderTwelve_def {r : ℕ} (k : ℂ) (F : Fin r → ℍ → ℂ) :
     wronskianCuspOrderTwelve k F =
       (meromorphicOrderAt (cuspFunction 12 (modularWronskian k F)) 0).untop₀ :=
   wronskianCuspOrderTwelve.eq_def k F
 
-/-- The native width-twelve order of `W` is the integer used in the normalized cusp mass.
-The component-growth premise is uniform over all real parts at `atImInfty`, not merely on a
-fundamental strip. For covariant linearly independent families this restricts the result to families
-with semisimple translation and unit-circle eigenvalues; arbitrary logarithmic and nonunitary
-translation families are not claimed. -/
+/-- The native width-twelve order of `W` is the integer used in the normalized cusp mass. -/
 theorem wronskianCuspOrderTwelve_eq {r : ℕ} (k : ℤ)
     (ρ : SL(2, ℤ) →* GL (Fin r) ℂ) (F : Fin r → ℍ → ℂ)
     (hF : ∀ i, MDifferentiable 𝓘(ℂ) 𝓘(ℂ, ℂ) (F i))
     (hρ : ∀ γ i, (F i) ∣[k] γ =
       fun τ => ∑ j, (ρ γ : Matrix (Fin r) (Fin r) ℂ) i j * F j τ)
-    (C : Fin r → ℝ)
-    (hgrowth : ∀ i, F i =O[UpperHalfPlane.atImInfty]
-      fun z => Real.exp (C i * z.im)) :
+    {C : ℝ} (hW : modularWronskian k F =O[atImInfty] fun z => Real.exp (C * z.im)) :
     wronskianCuspOrderTwelve k F = wronskianCuspOrder k F := by
   unfold wronskianCuspOrderTwelve wronskianCuspOrder
-  rw [meromorphicOrderAt_wronskian_cusp_twelve k ρ F hF hρ C hgrowth]
+  rw [meromorphicOrderAt_wronskian_cusp_twelve k ρ F hF hρ hW]
 
 /-- One twelfth of the finite-part width-one order of `W¹²`. Nonmeromorphic and identically-zero
-germs yield zero by the order conventions. Covariance and component growth identify this with
+germs yield zero by the order conventions. Covariance and Wronskian growth identify this with
 the width-twelve cusp contribution of `W`. -/
-def wronskianCuspMass {r : ℕ} (k : ℤ) (F : Fin r → ℍ → ℂ) : ℚ :=
+def wronskianCuspMass {r : ℕ} (k : ℂ) (F : Fin r → ℍ → ℂ) : ℚ :=
   (wronskianCuspOrder k F : ℚ) / 12
 
 /-- The supported cross-module expansion of the normalized actual Wronskian cusp mass. -/
-theorem wronskianCuspMass_def {r : ℕ} (k : ℤ) (F : Fin r → ℍ → ℂ) :
+theorem wronskianCuspMass_def {r : ℕ} (k : ℂ) (F : Fin r → ℍ → ℂ) :
     wronskianCuspMass k F = (wronskianCuspOrder k F : ℚ) / 12 := by
   unfold wronskianCuspMass
   rfl
 
 /-- The normalized cusp mass is one twelfth of the order in the Wronskian's native
-period-twelve parameter.
-The component-growth premise is uniform over all real parts at `atImInfty`, not merely on a
-fundamental strip. For covariant linearly independent families this restricts the result to families
-with semisimple translation and unit-circle eigenvalues; arbitrary logarithmic and nonunitary
-translation families are not claimed. -/
+period-twelve parameter. -/
 theorem wronskianCuspMass_eq_orderTwelve_div {r : ℕ} (k : ℤ)
     (ρ : SL(2, ℤ) →* GL (Fin r) ℂ) (F : Fin r → ℍ → ℂ)
     (hF : ∀ i, MDifferentiable 𝓘(ℂ) 𝓘(ℂ, ℂ) (F i))
     (hρ : ∀ γ i, (F i) ∣[k] γ =
       fun τ => ∑ j, (ρ γ : Matrix (Fin r) (Fin r) ℂ) i j * F j τ)
-    (C : Fin r → ℝ)
-    (hgrowth : ∀ i, F i =O[UpperHalfPlane.atImInfty]
-      fun z => Real.exp (C i * z.im)) :
+    {C : ℝ} (hW : modularWronskian k F =O[atImInfty] fun z => Real.exp (C * z.im)) :
     wronskianCuspMass k F = (wronskianCuspOrderTwelve k F : ℚ) / 12 := by
-  rw [wronskianCuspMass, wronskianCuspOrderTwelve_eq k ρ F hF hρ C hgrowth]
+  rw [wronskianCuspMass, wronskianCuspOrderTwelve_eq k ρ F hF hρ hW]
 
 /-- The normalized cusp contribution is independent of an invertible constant change of the
 ordered component family. -/
-theorem wronskianCuspMass_linear_change {r : ℕ} (k : ℤ)
+theorem wronskianCuspMass_linear_change {r : ℕ} (k : ℂ)
     (A : GL (Fin r) ℂ) (F : Fin r → ℍ → ℂ)
     (hF : ∀ i, MDifferentiable 𝓘(ℂ) 𝓘(ℂ, ℂ) (F i)) :
     wronskianCuspMass k
@@ -278,13 +218,13 @@ theorem wronskianCuspMass_linear_change {r : ℕ} (k : ℤ)
 
 /-- The scalar twelfth power remains nonzero when the original analytic component family is
 linearly independent. -/
-theorem wronskian_pow_twelve_ne_zero {r : ℕ} (k : ℤ) (F : Fin r → ℍ → ℂ)
+theorem wronskian_pow_twelve_ne_zero {r : ℕ} (k : ℂ) (F : Fin r → ℍ → ℂ)
     (hF : ∀ i, MDifferentiable 𝓘(ℂ) 𝓘(ℂ, ℂ) (F i))
     (hli : LinearIndependent ℂ F) :
     (fun z => modularWronskian k F z ^ 12) ≠ 0 := by
   simpa only [Pi.pow_def] using pow_ne_zero 12 (modularWronskian_ne_zero hF hli k)
 
-/-- A native modular form equal to `W¹²Δᵐ`. These data require no component-growth premise;
+/-- A native modular form equal to `W¹²Δᵐ`. These data require no growth premise;
 that premise is used by the existence theorem to supply sufficiently large clearing exponents. -/
 structure WronskianClearingData {r : ℕ} (k : ℤ) (F : Fin r → ℍ → ℂ) (m : ℕ) where
   /-- The native modular form representing `W¹²Δᵐ`. -/
@@ -298,12 +238,10 @@ theorem eventually_nonempty_wronskianClearingData {r : ℕ} (k : ℤ)
     (hF : ∀ i, MDifferentiable 𝓘(ℂ) 𝓘(ℂ, ℂ) (F i))
     (hρ : ∀ γ i, (F i) ∣[k] γ =
       fun τ => ∑ j, (ρ γ : Matrix (Fin r) (Fin r) ℂ) i j * F j τ)
-    (C : Fin r → ℝ)
-    (hgrowth : ∀ i, F i =O[UpperHalfPlane.atImInfty]
-      fun z => Real.exp (C i * z.im)) :
+    {C : ℝ} (hW : modularWronskian k F =O[atImInfty] fun z => Real.exp (C * z.im)) :
     ∀ᶠ m : ℕ in atTop, Nonempty (WronskianClearingData k F m) := by
   filter_upwards [(isWeakForm_modularWronskian_pow_twelve k ρ F hF
-    hρ C hgrowth).eventually_exists_modularForm_coe_eq_mul_discriminant_pow] with m hm
+    hρ hW).eventually_exists_modularForm_coe_eq_mul_discriminant_pow] with m hm
   rw [Subgroup.map_top] at hm
   obtain ⟨G, hG⟩ := hm
   exact ⟨⟨G, hG⟩⟩
@@ -342,24 +280,20 @@ theorem WronskianClearingData.meromorphicOrderAt_cuspFunction {r : ℕ} {k : ℤ
     {F : Fin r → ℍ → ℂ} {m : ℕ} (d : WronskianClearingData k F m) :
     meromorphicOrderAt (cuspFunction 1 (⇑d.form : ℍ → ℂ)) 0 =
       m + meromorphicOrderAt (cuspFunction 1 fun z => modularWronskian k F z ^ 12) 0 := by
-  have hΔ : MeromorphicAt (cuspFunction 1 ModularForm.discriminant) 0 :=
-    (ModularFormClass.analyticAt_cuspFunction_zero CuspForm.discriminant one_pos
-      one_mem_strictPeriods_SL).meromorphicAt
-  have hΔpow := UpperHalfPlane.meromorphicAt_cuspFunction_pow hΔ m
   have hW := d.meromorphicAt_cuspFunction
-  have heq :
-      cuspFunction 1 (⇑d.form : ℍ → ℂ) =ᶠ[𝓝[≠] 0]
-        cuspFunction 1 (fun z => modularWronskian k F z ^ 12) *
-          cuspFunction 1 (ModularForm.discriminant ^ m) := by
-    rw [d.coe_form]
-    exact UpperHalfPlane.cuspFunction_map₂_eventuallyEq (· * ·)
-      (fun z => modularWronskian k F z ^ 12) (ModularForm.discriminant ^ m)
-  have hΔpowOrder :
-      meromorphicOrderAt (cuspFunction 1 (ModularForm.discriminant ^ m)) 0 = m := by
-    rw [← UpperHalfPlane.orderTop_laurentQExpansion hΔpow]
-    simpa using ModularForm.orderTop_laurentQExpansion_discriminant_pow (N := 1) m
-  rw [meromorphicOrderAt_congr heq, meromorphicOrderAt_mul hW hΔpow, hΔpowOrder]
-  exact add_comm _ _
+  have hform : MeromorphicAt (cuspFunction 1 (⇑d.form : ℍ → ℂ)) 0 :=
+    (ModularFormClass.analyticAt_cuspFunction_zero d.form one_pos
+      (by simpa only [Subgroup.map_top] using one_mem_strictPeriods_SL)).meromorphicAt
+  have hGauge : MeromorphicAt
+      (cuspFunction (1 : ℕ) (UpperHalfPlane.exponentGauge (1 : ℕ) (0 : ℂ)
+        (fun z => modularWronskian k F z ^ 12))) 0 := by
+    simpa only [Nat.cast_one, UpperHalfPlane.exponentGauge_zero_exponent] using hW
+  have hshift := ModularForm.orderTop_laurentQExpansion_exponentGauge_discriminant_pow_mul
+    (N := 1) (r := 0) m hGauge
+  rw [← UpperHalfPlane.orderTop_laurentQExpansion hform,
+    ← UpperHalfPlane.orderTop_laurentQExpansion hW, d.coe_form]
+  simpa only [Nat.cast_one, UpperHalfPlane.exponentGauge_zero_exponent, mul_one, mul_comm]
+    using hshift
 
 /-- Integer form of the exact clearing relation.  In particular, subtracting the clearing
 exponent recovers the actual cusp order and is therefore independent of the chosen `m`.
@@ -422,7 +356,7 @@ theorem WronskianClearingData.qExpansionOrderAtCusp_sub_exponent_eq {r : ℕ} {k
     e.qExpansionOrderAtCusp_sub_exponent he]
 
 /-- The rank-zero Wronskian is the constant `1`, so its cusp mass is zero. -/
-@[simp] theorem rankZero_cuspMass (k : ℤ) (F : Fin 0 → ℍ → ℂ) :
+@[simp] theorem rankZero_cuspMass (k : ℂ) (F : Fin 0 → ℍ → ℂ) :
     wronskianCuspMass k F = 0 := by
   rw [wronskianCuspMass_def]
   rw [wronskianCuspOrder_def]
@@ -431,7 +365,7 @@ theorem WronskianClearingData.qExpansionOrderAtCusp_sub_exponent_eq {r : ℕ} {k
 
 /-- The cusp mass of a rank-one Wronskian with meromorphic cusp germ is the finite part of
 the original function's meromorphic cusp order. -/
-theorem rankOne_cuspMass_of_meromorphicAt (k : ℤ) (f : ℍ → ℂ)
+theorem rankOne_cuspMass_of_meromorphicAt (k : ℂ) (f : ℍ → ℂ)
     (hf : MeromorphicAt (cuspFunction 1 f) 0) :
     wronskianCuspMass k (fun _ : Fin 1 ↦ f) =
       ((meromorphicOrderAt (cuspFunction 1 f) 0).untop₀ : ℚ) := by
@@ -442,8 +376,9 @@ theorem rankOne_cuspMass_of_meromorphicAt (k : ℤ) (f : ℍ → ℂ)
   push_cast
   ring
 
-/-- An analytic rank-one family has normalized cusp mass equal to its original cusp order. -/
-theorem rankOne_cuspMass (k : ℤ) (f : ℍ → ℂ)
+/-- For a rank-one family whose width-one cusp germ is analytic at zero, the normalized
+cusp mass equals the original function's `qExpansionOrderAtCusp 1 f`. -/
+theorem rankOne_cuspMass (k : ℂ) (f : ℍ → ℂ)
     (hf : AnalyticAt ℂ (cuspFunction 1 f) 0) :
     wronskianCuspMass k (fun _ : Fin 1 => f) = (qExpansionOrderAtCusp 1 f : ℚ) := by
   rw [qExpansionOrderAtCusp_eq_meromorphicOrderAt_untop₀ hf]

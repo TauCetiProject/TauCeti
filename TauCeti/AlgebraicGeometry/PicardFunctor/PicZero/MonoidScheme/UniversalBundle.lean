@@ -82,7 +82,7 @@ universal family with its rigidification preserved. -/
 theorem nonempty_rigidifiedIso_pullback_rigidifiedPicardZeroBidualMap :
     letI := CommGrpObj.ofRepresentableBy P _ hP
     Nonempty (RigidifiedIso (RigidifiedLineBundle.pullback
-      (baseChangeSection_comp_pullback_map P.hom η[P].left _
+      (baseChangeSection_comp_baseChangeMap P.hom η[P].left _
         (hP.rigidifiedPicardZeroBidualMap hQ)) hQ.rigidifiedPicardZeroUniversalBundle)
       Lₛ) := by
   simpa only [rigidifiedPicardZeroBidualMap] using
@@ -96,7 +96,7 @@ theorem eq_rigidifiedPicardZeroBidualMap_iff (d : G ⟶ Q) :
     letI := CommGrpObj.ofRepresentableBy P _ hP
     d = hP.rigidifiedPicardZeroBidualMap hQ ↔
       Nonempty (RigidifiedIso (RigidifiedLineBundle.pullback
-        (baseChangeSection_comp_pullback_map P.hom η[P].left _ d)
+        (baseChangeSection_comp_baseChangeMap P.hom η[P].left _ d)
         hQ.rigidifiedPicardZeroUniversalBundle) Lₛ) := by
   simpa only [rigidifiedPicardZeroBidualMap] using
     hP.eq_universalRigidifiedLineBundleSwapMap_iff (rigidifiedPicardZeroFunctorι G)

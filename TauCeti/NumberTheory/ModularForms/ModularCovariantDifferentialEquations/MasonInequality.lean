@@ -13,6 +13,7 @@ public import TauCeti.NumberTheory.ModularForms.Derivative.Serre.ShiftedQExpansi
 import TauCeti.Analysis.Complex.Periodic.Basic
 import TauCeti.Analysis.SpecialFunctions.Exp.Periodic
 import TauCeti.NumberTheory.ModularForms.Cusps.Basic
+import TauCeti.NumberTheory.ModularForms.GlobalWronskianValence.Character
 import TauCeti.NumberTheory.ModularForms.MulDiscriminant
 
 /-!
@@ -413,18 +414,6 @@ end SemisimpleCuspExpansion
 
 variable {k : ℤ}
 
-private theorem modularWronskian_pow_slash (ρ : SL(2, ℤ) →* GL (Fin s) ℂ) {F : Fin s → ℍ → ℂ}
-    (hF : ∀ i, MDiff (F i))
-    (hρ : ∀ (γ : SL(2, ℤ)) i, F i ∣[k] γ = ∑ l, (ρ γ : Matrix (Fin s) (Fin s) ℂ) i l • F l)
-    (γ : SL(2, ℤ)) :
-    (modularWronskian k F ^ 12) ∣[12 * ((s : ℤ) * (k + s - 1))] γ =
-      modularWronskian k F ^ 12 := by
-  have h := _root_.ModularForm.pow_slash_SL2 12 ((s : ℤ) * (k + s - 1)) γ (modularWronskian k F)
-  rw [Nat.cast_ofNat] at h
-  rw [h, modularWronskian_slash hF (hρ γ)]
-  funext τ
-  simp [mul_pow, ModularGroup.det_apply_pow_twelve_eq_one ρ γ]
-
 private theorem isBoundedAtImInfty_modularWronskian_pow_mul {F : Fin s → ℍ → ℂ}
     (E : SemisimpleCuspExpansion F) {m : ℤ} (hm : (m : ℂ) = 12 * ∑ i, E.shift i) {N : ℕ}
     (hN : 0 ≤ m + N) :
@@ -449,7 +438,8 @@ private theorem modularWronskian_pow_mul_slash (ρ : SL(2, ℤ) →* GL (Fin s) 
     (modularWronskian k F ^ 12 * _root_.ModularForm.discriminant ^ N) ∣[
         12 * ((s : ℤ) * (k + s - 1)) + 12 * N] γ =
       modularWronskian k F ^ 12 * _root_.ModularForm.discriminant ^ N := by
-  rw [_root_.ModularForm.mul_slash_SL2, modularWronskian_pow_slash ρ hF hρ γ,
+  rw [_root_.ModularForm.mul_slash_SL2, ← modularWronskianWeight_def,
+    GlobalWronskianValence.wronskian_pow_twelve_slash k ρ F hF γ (hρ γ),
     _root_.ModularForm.discriminant_pow_slash N γ]
 
 /-- For a family `F` transforming under a representation `ρ` of `SL(2, ℤ)` with a semisimple cusp
