@@ -11,6 +11,7 @@ public import Mathlib.RingTheory.Grassmannian
 public import Mathlib.Topology.Algebra.ConstMulAction
 public import Mathlib.Topology.ContinuousMap.Basic
 public import Mathlib.Topology.Homeomorph.Quotient
+import Mathlib.LinearAlgebra.Dimension.Constructions
 import TauCeti.LinearAlgebra.Matrix.Module
 
 /-!
@@ -200,12 +201,28 @@ theorem frameSpan_eq_frameSpan_iff {f g : finiteFullRankFrame 𝕜 r N} :
   · rintro ⟨A, rfl⟩
     exact (frameSpan_smul A f).symm
 
+variable (𝕜) in
+/-- The standard plane spanned by the first `r` coordinate vectors of the ambient space. -/
+noncomputable def standardPlane (h : r ≤ N) : finiteGrassmannian 𝕜 r N :=
+  ⟨Pi.spanSubset 𝕜 (Set.range (Fin.castLE h)), by
+    rw [Pi.dim_spanSubset, Set.ncard_range_of_injective (Fin.castLE_injective h)]
+    simp⟩
+
+/-- The standard plane is the coordinate subspace supported on the first `r` indices. -/
+theorem coe_standardPlane (h : r ≤ N) :
+    (standardPlane 𝕜 h).val = Pi.spanSubset 𝕜 {i : Fin N | i.val < r} :=
+  congrArg (Pi.spanSubset 𝕜) (Fin.range_castLE h)
+
+/-- A vector belongs to the standard plane exactly when its remaining coordinates vanish. -/
+@[simp]
+theorem mem_standardPlane (h : r ≤ N) (x : Fin N → 𝕜) :
+    x ∈ (standardPlane 𝕜 h).val ↔ ∀ j : Fin N, r ≤ j.val → x j = 0 := by
+  simp only [coe_standardPlane, Pi.mem_spanSubset_iff, Set.mem_ofPred_eq, not_lt]
+
 /-- There is an `r`-dimensional subspace of `Fin N → 𝕜` exactly when `r ≤ N`. -/
 theorem nonempty_iff_le : Nonempty (finiteGrassmannian 𝕜 r N) ↔ r ≤ N := by
-  refine ⟨fun ⟨V⟩ => ?_, fun h => ⟨frameSpan ⟨fun i => Pi.single (Fin.castLE h i) 1, ?_⟩⟩⟩
-  · simpa [V.property] using Submodule.finrank_le V.val
-  · simpa [Function.comp_def] using
-      (Pi.basisFun 𝕜 (Fin N)).linearIndependent.comp _ (Fin.castLE_injective h)
+  refine ⟨fun ⟨V⟩ ↦ ?_, fun h ↦ ⟨standardPlane 𝕜 h⟩⟩
+  simpa [V.property] using Submodule.finrank_le V.val
 
 /-- There is no `r`-dimensional subspace of `Fin N → 𝕜` exactly when `N < r`. -/
 theorem isEmpty_iff_lt : IsEmpty (finiteGrassmannian 𝕜 r N) ↔ N < r := by
