@@ -10,6 +10,7 @@ public import Mathlib.MeasureTheory.Measure.Haar.Basic
 public import TauCeti.MeasureTheory.Integral.Kernel.ContinuousMap
 import TauCeti.MeasureTheory.Integral.ContinuousMap
 import TauCeti.MeasureTheory.Integral.DistRpow
+import TauCeti.MeasureTheory.Measure.Prod.Diagonal
 import TauCeti.MeasureTheory.Measure.Typeclasses.Finite
 import TauCeti.Topology.MetricSpace.BallCutoff
 
@@ -32,6 +33,8 @@ as for the boundary integral operators of potential theory (Kress, Theorem 2.30)
 * `TauCeti.exists_isCompactOperator_of_weaklySingular_of_measure_closedBall_le`: under the growth
   bound a weakly singular kernel has integrable sections and is the kernel of a compact operator
   on `C(X, 𝕜)`.
+* `TauCeti.integrable_uncurry_of_weaklySingular_of_measure_closedBall_le`: under the growth bound
+  a weakly singular kernel is integrable on the product `X × X`.
 * `TauCeti.exists_isCompactOperator_of_weaklySingular`: the volume case.
 
 The proof cuts the kernel off near the diagonal: `kᵣ(x, y) = χ(|x - y| / r) k(x, y)` with a
@@ -223,6 +226,31 @@ theorem exists_isCompactOperator_of_weaklySingular_of_measure_closedBall_le
     fun n x ↦ integral_norm_sub_truncKernel_le_of_measure_closedBall_le hμ hd hk hα hM (hr n) x
   exact ⟨fun φ x ↦ (hint x).mul_bdd φ.continuous.aestronglyMeasurable
     (ae_of_all _ φ.norm_coe_le_norm), A, hA, hAc⟩
+
+/-- **Weakly singular kernels are integrable on the product.** Let `X` be a compact metric space
+with a measure `μ` such that `μ (closedBall x r) ≤ C r^d` for all `x` and `r > 0`, where `d > 0`.
+A kernel `k` on `X` that is continuous off the diagonal and satisfies
+`|k(x, y)| ≤ M dist x y ^ (α - d)` for `x ≠ y`, with `α > 0`, is integrable for `μ × μ`. -/
+theorem integrable_uncurry_of_weaklySingular_of_measure_closedBall_le
+    (hμ : ∀ (x : X) r, 0 < r → μ (closedBall x r) ≤ C * ENNReal.ofReal (r ^ d)) (hd : 0 < d)
+    (hk : ContinuousOn (uncurry k) {p | p.1 ≠ p.2}) (hα : 0 < α)
+    (hM : ∀ x y, x ≠ y → ‖k x y‖ ≤ M * dist x y ^ (α - d)) :
+    Integrable (uncurry k) (μ.prod μ) := by
+  have := isCompact_univ.isFiniteMeasure_of_measure_closedBall_le (μ := μ) (by simp)
+    ENNReal.coe_ne_top one_pos fun x _ r hr _ ↦ hμ x r hr
+  -- The growth bound leaves no atoms, so the diagonal is null and the kernel is measurable.
+  have : NullSingletonClass μ := ⟨fun x ↦ measure_singleton_eq_zero_of_measure_closedBall_le
+    ENNReal.coe_ne_top hd one_pos fun r hr _ ↦ hμ x r hr⟩
+  have hmeas : AEStronglyMeasurable (uncurry k) (μ.prod μ) :=
+    hk.aestronglyMeasurable_prod_of_fst_ne_snd
+  -- The integral of `|k(x, ·)|` is the value at `x` of the operator of `|k|` on the constant `1`.
+  obtain ⟨-, A, hA, -⟩ := exists_isCompactOperator_of_weaklySingular_of_measure_closedBall_le
+    (k := fun x y ↦ ‖k x y‖) hμ hd hk.norm hα (by simpa using hM)
+  refine (integrable_prod_iff hmeas).2
+    ⟨.of_forall (integrable_of_measure_closedBall_le hμ hd hk hα hM), ?_⟩
+  have hcont : Continuous fun x ↦ ∫ y, ‖k x y‖ ∂μ :=
+    (A 1).continuous.congr fun x ↦ by simp [isKernelOperator_iff.1 hA 1 x]
+  exact hcont.integrable_of_compactSpace
 
 end Growth
 

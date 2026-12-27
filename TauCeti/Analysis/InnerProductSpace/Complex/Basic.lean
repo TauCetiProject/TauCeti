@@ -22,7 +22,8 @@ equal to `Re ⟪·, ·⟫_ℂ`. For `𝕜 = ℂ` the imaginary part is then `Im 
 `𝕜`-inner product by `‖ζ‖ ^ 2` (`TauCeti.inner_smul_smul`), so it preserves it when `‖ζ‖ = 1`
 (`TauCeti.inner_smul_smul_of_norm_eq_one`), and on a space with a compatible real inner product it
 scales the real inner product by `‖ζ‖ ^ 2` too (`TauCeti.real_inner_smul_smul`), preserving it
-when `‖ζ‖ = 1` (`TauCeti.real_inner_smul_smul_of_norm_eq_one`).
+when `‖ζ‖ = 1` (`TauCeti.real_inner_smul_smul_of_norm_eq_one`). On such a space the real inner
+product of `x` with `ζ • x` is `re ζ * ‖x‖ ^ 2` (`TauCeti.real_inner_smul_self_right`).
 
 On any complex inner product space, Hermitian symmetry gives `Im ⟪x, x⟫_ℂ = 0`, so pairwise
 vanishing of `Im ⟪·, ·⟫_ℂ` on a generating set `s` extends by `ℝ`-bilinearity to all pairs in
@@ -49,16 +50,21 @@ a finite Parseval frame `(vᵢ)` for the real inner product, such as a real orth
   (for `[RCLike 𝕜]`) and a real inner product share the same seminormed group structure.
 * `TauCeti.im_inner_eq_real_inner_I_smul`: `Im ⟪x, y⟫_ℂ = ⟪i x, y⟫_ℝ` on such a space for `𝕜 = ℂ`.
 * `TauCeti.inner_smul_smul`: `⟪ζ • x, ζ • y⟫_𝕜 = ‖ζ‖ ^ 2 * ⟪x, y⟫_𝕜` for `ζ : 𝕜`.
+* `TauCeti.inner_lsmul_lsmul`: scalar multiplication, as a bilinear map, multiplies inner products:
+  `⟪r • y, r' • y'⟫_𝕜 = ⟪r, r'⟫_𝕜 * ⟪y, y'⟫_𝕜`.
 * `TauCeti.inner_smul_smul_of_norm_eq_one`: `⟪ζ • x, ζ • y⟫_𝕜 = ⟪x, y⟫_𝕜` when `‖ζ‖ = 1`.
 * `LinearMap.inner_inv_sqrt_smul_apply_eq_div`: scaling a linear map by `(√c)⁻¹` divides the
   pairings of its images by `c` when `0 ≤ c`.
 * `TauCeti.real_inner_smul_smul`: `⟪ζ • x, ζ • y⟫_ℝ = ‖ζ‖ ^ 2 * ⟪x, y⟫_ℝ` for `ζ : 𝕜` on such a
   space.
 * `TauCeti.real_inner_smul_smul_of_norm_eq_one`: `⟪ζ • x, ζ • y⟫_ℝ = ⟪x, y⟫_ℝ` when `‖ζ‖ = 1`.
+* `TauCeti.real_inner_smul_self_right`: `⟪x, ζ • x⟫_ℝ = re ζ * ‖x‖ ^ 2` for `ζ : 𝕜` on such a
+  space.
 * `Set.Pairwise.im_inner_eq_zero_of_mem_span`: if `Im ⟪x, y⟫_ℂ` vanishes for distinct elements of
   `s`, then `Im ⟪x, y⟫_ℂ = 0` for all `x, y ∈ Submodule.span ℝ s`.
 * `TauCeti.real_inner_smul_left_eq_real_inner_smul_right`: multiplication by a real complex number
   is symmetric for a real inner product.
+* `TauCeti.eq_zero_of_forall_real_inner_I_smul`: if `⟪a, i t⟫ = ⟪i a, t⟫` for all `a`, then `t = 0`.
 * `TauCeti.extendRCLike_innerₗ_smul_left`, `TauCeti.conj_extendRCLike_innerₗ`: for an `i`-invariant
   real inner product, `⟪v, w⟫ - i ⟪v, i w⟫` is a Hermitian form.
 * `TauCeti.extendRCLike_innerₗ_apply_eq_of_isSymmetric`: a complex-linear map symmetric for the
@@ -108,6 +114,15 @@ theorem inner_smul_smul {𝕜 E : Type*} [RCLike 𝕜] [SeminormedAddCommGroup E
     ⟪ζ • x, ζ • y⟫_𝕜 = (‖ζ‖ : 𝕜) ^ 2 * ⟪x, y⟫_𝕜 := by
   rw [inner_smul_left, inner_smul_right, ← mul_assoc, RCLike.conj_mul]
 
+/-- Scalar multiplication, as a bilinear map, multiplies inner products. -/
+theorem inner_lsmul_lsmul {𝕜 F : Type*} [RCLike 𝕜] [SeminormedAddCommGroup F]
+    [InnerProductSpace 𝕜 F] (r r' : 𝕜) (y y' : F) :
+    ⟪ContinuousLinearMap.lsmul 𝕜 𝕜 r y, ContinuousLinearMap.lsmul 𝕜 𝕜 r' y'⟫_𝕜 =
+      ⟪r, r'⟫_𝕜 * ⟪y, y'⟫_𝕜 := by
+  simp only [ContinuousLinearMap.lsmul_apply, inner_smul_left, inner_smul_right,
+    RCLike.inner_apply]
+  ring
+
 /-- Multiplying both vectors by a scalar `ζ : 𝕜` of norm one, such as a unit complex number,
 does not change their `𝕜`-inner product. -/
 theorem inner_smul_smul_of_norm_eq_one {𝕜 E : Type*} [RCLike 𝕜] [SeminormedAddCommGroup E]
@@ -131,6 +146,15 @@ theorem real_inner_smul_smul_of_norm_eq_one {𝕜 E : Type*} [RCLike 𝕜] [Semi
     [InnerProductSpace 𝕜 E] [InnerProductSpace ℝ E] {ζ : 𝕜} (hζ : ‖ζ‖ = 1) (x y : E) :
     ⟪ζ • x, ζ • y⟫_ℝ = ⟪x, y⟫_ℝ := by
   rw [real_inner_smul_smul, hζ, one_pow, one_mul]
+
+/-- On any seminormed space carrying both a `𝕜`-inner product (for an `RCLike` field `𝕜`) and a
+real inner product for the same norm, the real inner product of `x` with `ζ • x`, for `ζ : 𝕜`, is
+`re ζ * ‖x‖ ^ 2`. Mathlib's root `real_inner_smul_self_right` is the case of a real scalar. -/
+theorem real_inner_smul_self_right {𝕜 E : Type*} [RCLike 𝕜] [SeminormedAddCommGroup E]
+    [InnerProductSpace 𝕜 E] [InnerProductSpace ℝ E] (ζ : 𝕜) (x : E) :
+    ⟪x, ζ • x⟫_ℝ = RCLike.re ζ * ‖x‖ ^ 2 := by
+  rw [inner_real_eq_re_inner 𝕜, inner_smul_right, inner_self_eq_norm_sq_to_K,
+    ← RCLike.ofReal_pow, RCLike.re_mul_ofReal]
 
 end TauCeti
 
@@ -224,6 +248,17 @@ theorem real_inner_I_smul_left (hE : ∀ v w : E, ⟪Complex.I • v, Complex.I 
     (v w : E) : ⟪Complex.I • v, w⟫_ℝ = -⟪v, Complex.I • w⟫_ℝ := by
   have h := hE (Complex.I • v) w
   rwa [smul_smul, Complex.I_mul_I, neg_smul, one_smul, inner_neg_left, eq_comm] at h
+
+/-- A vector `t` with `⟪a, i t⟫ = ⟪i a, t⟫` for all `a` vanishes: for `a = i t` this says
+`‖i t‖² = -‖t‖²`. The real inner product need not be preserved by multiplication by `i`. -/
+theorem eq_zero_of_forall_real_inner_I_smul {E : Type*} [NormedAddCommGroup E]
+    [InnerProductSpace ℝ E] [Module ℂ E] {t : E}
+    (h : ∀ a : E, ⟪a, Complex.I • t⟫_ℝ = ⟪Complex.I • a, t⟫_ℝ) : t = 0 := by
+  have ht := h (Complex.I • t)
+  rw [smul_smul, Complex.I_mul_I, neg_smul, one_smul, inner_neg_left] at ht
+  have h0 : ⟪t, t⟫_ℝ = 0 :=
+    le_antisymm (by linarith [real_inner_self_nonneg (x := Complex.I • t)]) real_inner_self_nonneg
+  exact inner_self_eq_zero.1 h0
 
 /-- If multiplication by `i` preserves a real inner product, then the complex-linear extension
 `⟪v, w⟫ - i ⟪v, i w⟫` of `⟪v, ·⟫` is conjugate-linear in `v`. -/

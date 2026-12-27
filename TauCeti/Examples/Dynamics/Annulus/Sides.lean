@@ -17,6 +17,10 @@ Checks for `TauCeti.IsRotationalInvariantCurve`, `TauCeti.lowerSide` and `TauCet
 
 * The hypotheses of `TauCeti.lowerSide_horizontal` are met by the annulus `AddCircle 1 × ℝ`: there
   the lower side of the horizontal circle `{y = c}` is `{y < c}`.
+* In `AddCircle 1 × [0, 1]`, the hypotheses of
+  `TauCeti.IsRotationalInvariantCurve.nonempty_homeomorph_lowerSide_addCircle_prod_Ico` are met by
+  `{y = 1/2}`, whose lower side is `{y < 1/2}`; so this region, with the lower boundary circle, is a
+  half-open annulus.
 * A small circle around a point of the annulus is not a rotational invariant curve of any map.
 * The union of two horizontal circles is not a Jordan curve, so it is not a rotational invariant
   curve.
@@ -37,6 +41,21 @@ namespace TauCeti.Examples.AnnulusSides
 example (c : ℝ) : lowerSide {z : AddCircle (1 : ℝ) × ℝ | z.2 = c} = {z | z.2 < c} :=
   lowerSide_horizontal (j := RelEmbedding.refl _) one_ne_zero (by simpa using ordConnected_univ)
     (not_isMin c) (not_isMax c)
+
+/-- The region `{y < 1/2}` of `AddCircle 1 × [0, 1]` is a half-open annulus. -/
+example : Nonempty ({z : AddCircle (1 : ℝ) × Icc (0 : ℝ) 1 | (z.2 : ℝ) < 1 / 2} ≃ₜ
+    AddCircle (1 : ℝ) × Ico (0 : ℝ) 1) := by
+  let c : Icc (0 : ℝ) 1 := ⟨1 / 2, by norm_num⟩
+  have hj : (range (OrderEmbedding.subtype (· ∈ Icc (0 : ℝ) 1))).OrdConnected := by
+    rw [OrderEmbedding.coe_subtype, Subtype.range_coe]
+    exact ordConnected_Icc
+  have hmin : ¬ IsMin c := not_isMin_iff.2 ⟨⟨0, by norm_num⟩, Subtype.mk_lt_mk.2 (by norm_num)⟩
+  have hmax : ¬ IsMax c := not_isMax_iff.2 ⟨⟨1, by norm_num⟩, Subtype.mk_lt_mk.2 (by norm_num)⟩
+  have hC : IsRotationalInvariantCurve id {z : AddCircle (1 : ℝ) × Icc (0 : ℝ) 1 | z.2 = c} :=
+    isRotationalInvariantCurve_horizontal one_ne_zero (image_id _)
+  have h := hC.nonempty_homeomorph_lowerSide_addCircle_prod_Ico one_ne_zero hj
+    (fun z hz ↦ (mem_ofPred.1 hz).symm ▸ hmin) (fun z hz ↦ (mem_ofPred.1 hz).symm ▸ hmax)
+  rwa [lowerSide_horizontal one_ne_zero hj hmin hmax] at h
 
 /-- The union of two horizontal circles is not a Jordan curve, since it is not connected. -/
 example : ¬ IsJordanCurve {z : AddCircle (1 : ℝ) × ℝ | z.2 = 0 ∨ z.2 = 1} := by

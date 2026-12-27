@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Geometry.Manifold.FiberBundle.Principal.Curvature.Center.Integration
 public import TauCeti.Geometry.Manifold.FiberBundle.Principal.TensorialForm.Pointwise
-import TauCeti.Geometry.Lie.Subgroup.Center
 import TauCeti.Geometry.Manifold.ContMDiff.Parametrization
 import TauCeti.Geometry.Manifold.DeRham.Integration.Localization
 import TauCeti.Geometry.Manifold.FiberBundle.Principal.AdPairing.LocalFrame
@@ -47,8 +46,9 @@ the frames are obtained are shared with it
   model space, with a frame `v ↦ ζ_v` of `𝔷_P` over `U`: over each point `x` above `U`,
   `ζ_v(x) = Ad(g) (p_𝔷 v)` for some `g ∈ K`. It is read off a local section `s` of `P`, as the
   central parts of the sections with `ζ_v(s b · g) = Ad(g⁻¹) v`. The identity component of `K`
-  acts trivially on the centre and `K` has finitely many components, so the adjoint orbit of a
-  central vector is finite, and `ζ_v` is locally constant over `U`, hence closed there.
+  acts trivially on the centre, so `ζ_v` is locally constant over `U`
+  (`TauCeti.PrincipalBundle.eventually_apply_eq_of_apply_op_smul_preferredSection`), hence closed
+  there.
 * **Local exactness.** For a real top form `f` supported in `U`, `d((π^* b) ζ_v) = (π^* db) ζ_v`
   when `b` is supported in `U` (`TauCeti.PrincipalBundle.mextDerivₗ_coe_baseFormSMul`), so
   `(π^* f) ζ_v` is exact central as soon as `∫_B f = 0`. So `λ((π^* f) ζ_v) = (∫_B f) κ(w, v)` for
@@ -128,8 +128,7 @@ private structure CentralChart where
 omit [CompactSpace B] in
 /-- **Central charts exist.** Every point of the base has central charts inside any of its
 neighbourhoods. The frame is read off the preferred local section `s` of `P`: the sections with
-`ζ_v(s b · g) = Ad(g⁻¹) (p_𝔷 v)` take values in the adjoint orbit of `p_𝔷 v`, which is finite, so
-they are locally constant. -/
+`ζ_v(s b · g) = Ad(g⁻¹) (p_𝔷 v)`, which are locally constant as `p_𝔷 v` is central. -/
 private theorem exists_centralChart [T2Space B] (b₀ : B) {N : Set B} (hN : N ∈ 𝓝 b₀) :
     ∃ C : CentralChart G IB IG P, b₀ ∈ C.U ∧ (C.U : Set B) ⊆ N := by
   -- Sections `ζ_v` of `ad P` with `ζ_v(s b · g) = Ad(g⁻¹) v` for `b` in an open set `U₀`.
@@ -153,26 +152,11 @@ private theorem exists_centralChart [T2Space B] (b₀ : B) {N : Set B} (hN : N �
   refine ⟨⟨W, (toEuclidean (E := EB)).toDiffeomorph.trans Ψ.symm, Z,
     fun v ↦ adCenterProjection_adCenterProjection _, fun x hx ↦ hZ x (hWU hx).1,
     fun v x hx ↦ ?_⟩, hb₀W, fun b hb ↦ interior_subset (hWU hb).2⟩
-  -- Near `x` the values of `ζ_v` lie in the finite adjoint orbit `S` of `p_𝔷 v`, and they are
-  -- continuous, so they stay off the closed set `S ∖ {ζ_v(x)}`.
-  let _ : IsTopologicalGroup G := topologicalGroup_of_lieGroup IG ∞
-  have : T2Space G := IG.t2Space_of_lieGroup (G := G) ∞
-  have : LocallyConnectedSpace HG := IG.toHomeomorph.locallyConnectedSpace
-  have : LocallyConnectedSpace G := ChartedSpace.locallyConnectedSpace HG G
-  set f : ManifoldTotalSpace G P → EG := fun y ↦
-    (Z v : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 0).val y 0
-  have hS := Lie.finite_range_adjointContinuousLinearMap_apply_of_mem_center (I := IG)
-    (Lie.centerProjection_apply_mem_center (I := IG) (G := G) v)
-  have ho : IsOpen (Set.range (fun g : G ↦ Lie.adjointContinuousLinearMap (I := IG) g
-      (Lie.centerProjection IG G v)) \ {f x})ᶜ :=
-    (hS.subset sdiff_subset).isClosed.isOpen_compl
-  filter_upwards [(hU₀.preimage (ManifoldTotalSpace.contMDiff_proj ∞ G P IB IG).continuous).mem_nhds
-    (hWU hx).1, (SmoothForm.contMDiff_apply_zero (Z v : SmoothForm (IB.prod IG)
-      (ManifoldTotalSpace G P) EG 0)).continuous.continuousAt.preimage_mem_nhds
-        (ho.mem_nhds fun h ↦ h.2 rfl)] with y hy hy'
-  obtain ⟨g, hg⟩ := hZ y hy
-  by_contra hne
-  exact hy' ⟨⟨g, (hg v).symm⟩, hne⟩
+  -- The central vector `p_𝔷 v` has a locally constant frame section.
+  refine eventually_apply_eq_of_apply_op_smul_preferredSection (EG := EG) b₀ hU₀ hU₀V
+    (Lie.centerProjection_apply_mem_center (I := IG) (G := G) v) (fun b hb g ↦ ?_) (hWU hx).1
+  rw [LinearMap.comp_apply, adCenterProjection_val_apply, hZ₀ v b hb g]
+  exact Lie.centerProjection_adjointContinuousLinearMap (I := IG) g⁻¹ v
 
 omit [FiniteDimensional ℝ EB] [PrincipalBundle G P] [CompactSpace B] [IB.Boundaryless]
   [IG.Boundaryless] in

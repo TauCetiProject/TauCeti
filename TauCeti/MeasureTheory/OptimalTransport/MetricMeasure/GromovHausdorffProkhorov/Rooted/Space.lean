@@ -7,6 +7,7 @@ module
 
 public import TauCeti.MeasureTheory.OptimalTransport.MetricMeasure.GromovHausdorffProkhorov.Rooted.Distance
 public import TauCeti.MeasureTheory.OptimalTransport.MetricMeasure.GromovHausdorffProkhorov.Space
+import TauCeti.MeasureTheory.Measure.Dirac
 import TauCeti.MeasureTheory.OptimalTransport.MetricMeasure.GromovHausdorffProkhorov.Rooted.Separation
 
 /-!
@@ -30,7 +31,8 @@ measure-preserving isometries that send root to root.
 
 ## Main definitions
 
-* `TauCeti.RootedGHPSpace`: the space of rooted classes, with its `MetricSpace` instance.
+* `TauCeti.RootedGHPSpace`: the space of rooted classes, with its `MetricSpace` instance and its
+  Borel σ-algebra.
 * `TauCeti.toRootedGHPSpace X x₀ μ`: the class of a rooted compact metric probability space.
 * `TauCeti.RootedGHPSpace.Rep`, `TauCeti.RootedGHPSpace.root`, `TauCeti.RootedGHPSpace.measure`: a
   rooted compact metric probability space in a given class.
@@ -40,10 +42,17 @@ measure-preserving isometries that send root to root.
 
 * `TauCeti.toRootedGHPSpace_eq_toRootedGHPSpace_iff`: two rooted spaces have the same class exactly
   when a measure-preserving isometry of one whole carrier onto the other sends root to root.
+* `TauCeti.toRootedGHPSpace_eq_of_subsingleton`: all rooted one-point probability spaces have the
+  same class.
 * `TauCeti.dist_toRootedGHPSpace`: the distance of two classes is the rooted
   Gromov–Hausdorff–Prokhorov distance of the spaces.
+* `TauCeti.tendsto_toRootedGHPSpace_iff_tendsto_rootedGHPEDist`: convergence of classes is
+  convergence to `0` of the rooted Gromov–Hausdorff–Prokhorov distances of the spaces.
 * `TauCeti.RootedGHPSpace.forgetRoot_toRootedGHPSpace`: the class of `(X, x₀, μ)` is sent to the
   unrooted class of `(X, μ)`.
+* `TauCeti.isOpenPosMeasure_measure_toRootedGHPSpace_iff`: the measure of the chosen space in the
+  class of `(X, x₀, μ)` has full support exactly when `μ` has. Forgetting the root does not change
+  this property (`TauCeti.RootedGHPSpace.isOpenPosMeasure_measure_forgetRoot_iff`).
 * `TauCeti.RootedGHPSpace.toGHSpace_forgetRoot_eq_iff`: the rooted classes with carrier isometric to
   `X` are the classes of `X` with all its roots and all its probability measures.
 
@@ -60,7 +69,7 @@ public section
 
 noncomputable section
 
-open MeasureTheory TopologicalSpace
+open MeasureTheory TopologicalSpace Filter Topology
 
 universe u v
 
@@ -152,6 +161,18 @@ theorem toRootedGHPSpace_eq_toRootedGHPSpace_iff {x₀ : X} {μ : ProbabilityMea
 
 end Class
 
+/-- Any two rooted one-point probability spaces have the same class. -/
+theorem toRootedGHPSpace_eq_of_subsingleton {X : Type u} [MetricSpace X] [Subsingleton X]
+    [MeasurableSpace X] {Y : Type v} [MetricSpace Y] [Subsingleton Y] [MeasurableSpace Y] (x₀ : X)
+    (μ : ProbabilityMeasure X) (y₀ : Y) (ν : ProbabilityMeasure Y) :
+    toRootedGHPSpace X x₀ μ = toRootedGHPSpace Y y₀ ν := by
+  let _ := uniqueOfSubsingleton x₀
+  let _ := uniqueOfSubsingleton y₀
+  let e : X ≃ᵢ Y := ⟨.ofUnique X Y, isometry_subsingleton⟩
+  exact toRootedGHPSpace_eq_toRootedGHPSpace_iff.2 ⟨e, ⟨e.continuous.measurable,
+    (Measure.eq_dirac_of_subsingleton _ y₀).trans (Measure.eq_dirac_of_subsingleton _ y₀).symm⟩,
+    Subsingleton.elim _ _⟩
+
 namespace RootedGHPSpace
 
 /-- The carrier of a rooted compact metric probability space in the class `p`. Its root is
@@ -208,6 +229,16 @@ theorem exists_isometryEquiv_rep_toRootedGHPSpace (x₀ : X) (μ : ProbabilityMe
         e (toRootedGHPSpace X x₀ μ).root = x₀ :=
   toRootedGHPSpace_eq_toRootedGHPSpace_iff.1 (toRootedGHPSpace X x₀ μ).toRootedGHPSpace_rep
 
+/-- The measure of the chosen space in the class of `(X, x₀, μ)` has full support exactly when `μ`
+has. -/
+@[simp]
+theorem isOpenPosMeasure_measure_toRootedGHPSpace_iff (x₀ : X) (μ : ProbabilityMeasure X) :
+    ((toRootedGHPSpace X x₀ μ).measure : Measure (toRootedGHPSpace X x₀ μ).Rep).IsOpenPosMeasure ↔
+      (μ : Measure X).IsOpenPosMeasure := by
+  obtain ⟨e, he, -⟩ := exists_isometryEquiv_rep_toRootedGHPSpace x₀ μ
+  have h := areMeasuredIsometric_iff.2 ⟨e, he⟩
+  exact ⟨fun _ ↦ h.isOpenPosMeasure, fun _ ↦ h.symm.isOpenPosMeasure⟩
+
 /-- The rooted Gromov–Hausdorff–Prokhorov metric on rooted classes: the rooted distance of the
 chosen spaces, which is the rooted distance of any two spaces in the classes
 (`TauCeti.dist_toRootedGHPSpace`). -/
@@ -251,9 +282,28 @@ theorem edist_toRootedGHPSpace (x₀ : X) (μ : ProbabilityMeasure X) (y₀ : Y)
   rw [edist_dist, dist_toRootedGHPSpace,
     ofReal_rootedGHPDist (rootedGHPEDist_ne_top (by simp) _ _)]
 
+/-- Classes `toRootedGHPSpace (X i) (x i) (μ i)` converge to the class of `(Y, y, ν)` exactly when
+the rooted Gromov–Hausdorff–Prokhorov distance of `(X i, x i, μ i)` and `(Y, y, ν)` tends to
+`0`. -/
+theorem tendsto_toRootedGHPSpace_iff_tendsto_rootedGHPEDist {ι : Type*} {l : Filter ι}
+    {X : ι → Type*} [∀ i, MetricSpace (X i)] [∀ i, CompactSpace (X i)]
+    [∀ i, MeasurableSpace (X i)] [∀ i, BorelSpace (X i)] {x : ∀ i, X i}
+    {μ : ∀ i, ProbabilityMeasure (X i)} {y : Y} {ν : ProbabilityMeasure Y} :
+    Tendsto (fun i ↦ toRootedGHPSpace (X i) (x i) (μ i)) l (𝓝 (toRootedGHPSpace Y y ν)) ↔
+      Tendsto (fun i ↦ rootedGHPEDist (μ i : Measure (X i)) (ν : Measure Y) (x i) y) l (𝓝 0) := by
+  simp only [tendsto_iff_edist_tendsto_0, edist_toRootedGHPSpace]
+
 end Presentation
 
 namespace RootedGHPSpace
+
+/-- The rooted Gromov–Hausdorff–Prokhorov space has its Borel σ-algebra. So a random rooted compact
+metric probability space is a measurable map to it, whose law is a probability measure on it. -/
+instance : MeasurableSpace RootedGHPSpace :=
+  borel RootedGHPSpace
+
+instance : BorelSpace RootedGHPSpace :=
+  ⟨rfl⟩
 
 /-- The unrooted class of the chosen space of a rooted class, which forgets the root. -/
 def forgetRoot (p : RootedGHPSpace) : GHPSpace :=
@@ -262,6 +312,13 @@ def forgetRoot (p : RootedGHPSpace) : GHPSpace :=
 /-- Forgetting the root of a rooted class gives the unrooted class of its chosen space. -/
 theorem forgetRoot_def (p : RootedGHPSpace) : p.forgetRoot = toGHPSpace p.Rep p.measure :=
   (rfl)
+
+/-- Forgetting the root of a class does not change whether its measure has full support. -/
+@[simp]
+theorem isOpenPosMeasure_measure_forgetRoot_iff (p : RootedGHPSpace) :
+    (p.forgetRoot.measure : Measure p.forgetRoot.Rep).IsOpenPosMeasure ↔
+      (p.measure : Measure p.Rep).IsOpenPosMeasure := by
+  rw [forgetRoot_def, ProbabilityMeasure.isOpenPosMeasure_measure_toGHPSpace_iff]
 
 variable {X : Type u} [MetricSpace X] [CompactSpace X] [Nonempty X] [MeasurableSpace X]
   [BorelSpace X]

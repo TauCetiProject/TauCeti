@@ -256,7 +256,7 @@ theorem absoluteLogHeightAff_eq_sum_iSup_log_normAbs {n : ℕ}
       (le_ciSup (Set.finite_range (fun i ↦ normalizedAbsValue v (y i))).bddAbove 0)
   have hsup (v : Place K) :
       (⨆ i, Real.log (normAbs v (y i))) = Real.log (f v) / Module.finrank ℚ K := by
-    simp_rw [normAbs_apply, Real.log_rpow (normalizedAbsValue_pos _ (hy _)), one_div_mul_eq_div]
+    simp_rw [log_normAbs]
     symm
     exact Finite.map_iSup_of_monotoneOn (s := Set.Ioi 0)
       (fun _ ha _ _ hab ↦ div_le_div_of_nonneg_right (Real.log_le_log ha hab) (by positivity))

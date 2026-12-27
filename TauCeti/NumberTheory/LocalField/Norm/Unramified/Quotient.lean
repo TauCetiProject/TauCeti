@@ -40,11 +40,10 @@ open ValuativeRel
 
 namespace TauCeti
 
-variable (K : Type) [Field K] [ValuativeRel K] [TopologicalSpace K]
+variable (K : Type*) [Field K] [ValuativeRel K] [TopologicalSpace K]
   [IsNonarchimedeanLocalField K]
-variable (L : Type) [Field L] [ValuativeRel L] [TopologicalSpace L]
+variable (L : Type*) [Field L] [ValuativeRel L] [TopologicalSpace L]
   [IsNonarchimedeanLocalField L] [Algebra K L] [ValuativeExtension K L]
-  [FiniteDimensional K L]
 
 /-- Normalized valuation modulo `n`, written as a multiplicative homomorphism. -/
 private def normalizedValuationModMul (n : ℕ) : Kˣ →* Multiplicative (ZMod n) :=

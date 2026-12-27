@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Geometry.Convex.ConvexSpace.WeightVector
 public import TauCeti.Probability.Distributions.Dirichlet.Basic
 public import TauCeti.MeasureTheory.Constructions.BorelSpace.StdSimplex
 import TauCeti.Probability.Distributions.Gamma.Measurability
@@ -21,10 +22,12 @@ The result covers the totalized family: the measure is zero when the coordinate 
 concentration parameter is nonpositive, while on the valid region it is the normalized image of a
 finite product of Gamma laws.
 
-## Main result
+## Main results
 
 * `TauCeti.Probability.measurable_dirichletMeasure` gives joint measurability in every
   concentration coordinate.
+* `TauCeti.Probability.ae_weightVector_extendWeights_dirichletMeasure`: almost every point for a
+  Dirichlet law is the weight vector of the simplex point it is read as.
 -/
 
 public section
@@ -85,6 +88,17 @@ theorem ae_extendWeights_dirichletMeasure {a : ι → ℝ}
   have hp := congrFun (p.weights_extendWeights_of_mem_range hw) i
   rw [hp]
   exact Real.coe_toNNReal _ (hx i).le
+
+open scoped NNReal in
+/-- Almost every point `x` for a Dirichlet law is the weight vector of the simplex point that `x`
+is read as, whatever the fallback point `p₀`. -/
+theorem ae_weightVector_extendWeights_dirichletMeasure (p₀ : Convexity.StdSimplex ℝ≥0 ι)
+    (a : ι → ℝ) :
+    ∀ᵐ x ∂dirichletMeasure a,
+      (p₀.extendWeights fun c => (x c).toNNReal).weightVector = x := by
+  filter_upwards [ae_extendWeights_dirichletMeasure (a := a) p₀] with x hx
+  ext c
+  rw [Convexity.StdSimplex.weightVector_apply, hx]
 
 end Probability
 
