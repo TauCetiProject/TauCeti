@@ -30,7 +30,7 @@ Such an `f` vanishes at every *algebraic point* `x` of `S` of size `B` with `|I|
 a vector of algebraic integers of a number field `F` all of whose conjugates `σ ∘ x` lie in `S` and
 have coordinates of absolute value at most `B`. Indeed the coordinate vectors `c_k` of `x` in an
 integral basis `ω_k` of `F` are integer points of `S`, because they are combinations of the
-conjugates of `x` (`Module.Basis.algebraMap_repr_mem_of_forall_algHom_mem`). So
+conjugates of `x` (`Matrix.span_row_map_algHom_eq_span_row_map_basisCoord`). So
 `f ⬝ x = ∑ k, (f ⬝ c_k) ω_k` lies in `Q D 𝓞_F`, while its conjugates `σ (f ⬝ x) = g ⬝ σ (x)` have
 absolute value at most `|I| Q H B < Q D`. A nonzero algebraic integer has a conjugate of absolute
 value at least `1` (`NumberField.exists_conjugate_one_le_norm`), so `f ⬝ x = 0`

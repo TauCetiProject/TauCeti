@@ -8,7 +8,7 @@ module
 public import Mathlib.Analysis.Complex.Basic
 public import Mathlib.NumberTheory.NumberField.Basic
 import Mathlib.NumberTheory.NumberField.House
-import TauCeti.RingTheory.Trace.EmbeddingsMatrix
+import TauCeti.LinearAlgebra.Matrix.BasisCoord
 
 /-!
 # Integral forms vanishing on algebraic integers with small conjugates
@@ -16,10 +16,11 @@ import TauCeti.RingTheory.Trace.EmbeddingsMatrix
 Let `V` be a complex subspace of `ℂ^I` and `f : I → ℤ` a form that agrees with a complex form `g`
 on the integer points of `V` and is divisible by `N` there. If every conjugate `σ ∘ x` of a vector
 `x` of algebraic integers of a number field `F` lies in `V`, the coordinate vectors of `x` in an
-integral basis are integer points of `V` (`Module.Basis.algebraMap_repr_mem_of_forall_algHom_mem`),
-so `f ⬝ x` lies in `N 𝓞 F`, and its conjugates are the values `g ⬝ σ (x)`. If these all have
-absolute value less than `|N|`, then `f ⬝ x = 0`, since a nonzero algebraic integer has a conjugate
-of absolute value at least `1` (`NumberField.exists_conjugate_one_le_norm`).
+integral basis are integer points of `V`, since they lie in the span of the conjugates
+(`Matrix.span_row_map_algHom_eq_span_row_map_basisCoord`). So `f ⬝ x` lies in `N 𝓞 F`, and its
+conjugates are the values `g ⬝ σ (x)`. If these all have absolute value less than `|N|`, then
+`f ⬝ x = 0`, since a nonzero algebraic integer has a conjugate of absolute value at least `1`
+(`NumberField.exists_conjugate_one_le_norm`).
 
 ## Main results
 
@@ -49,14 +50,21 @@ theorem sum_smul_eq_zero_of_forall_dvd_of_forall_norm_lt {F : Type*} [Field F] [
     (hxN : ∀ σ : F →+* ℂ, ‖∑ i, g i * σ (x i)‖ < |N|) :
     ∑ i, f i • x i = 0 := by
   set b := RingOfIntegers.basis F
-  -- The coordinate vectors `c k` of `x` in the integral basis are integer points of `V`.
+  -- The coordinate vectors `c k` of `x` in the integral basis are integer points of `V`, as they
+  -- lie in the span of the conjugates of `x`, the rows of the one-row matrix `A` under embeddings.
   set c : Free.ChooseBasisIndex ℤ (𝓞 F) → I → ℤ := fun k i ↦ b.repr (x i) k
   have hcV (k) : (fun i ↦ (c k i : ℂ)) ∈ V := by
-    have h := (integralBasis F).algebraMap_repr_mem_of_forall_algHom_mem (C := ℂ) (V := V)
-      (x := fun i ↦ (x i : F)) (fun σ ↦ hxV σ.toRingHom) k
-    convert h using 2 with i
-    rw [RingOfIntegers.coe_eq_algebraMap, integralBasis_repr_apply]
-    simp [c, b]
+    let A : Matrix Unit I F := .of fun _ i ↦ x i
+    have hA : Submodule.span ℂ
+        (Set.range fun p : Unit × (F →ₐ[ℚ] ℂ) ↦ (A.map p.2).row p.1) ≤ V := by
+      refine Submodule.span_le.2 (Set.range_subset_iff.2 fun p ↦ ?_)
+      have hrow : (A.map p.2).row p.1 = fun i ↦ p.2.toRingHom (x i) := by ext i; simp [A]
+      simpa only [SetLike.mem_coe, hrow] using hxV p.2.toRingHom
+    rw [A.span_row_map_algHom_eq_span_row_map_basisCoord (integralBasis F)
+      fun _ ↦ IsAlgClosed.splits _] at hA
+    convert hA (Submodule.subset_span (Set.mem_range_self ((), k))) using 1
+    ext i
+    simp [A, c, b, RingOfIntegers.coe_eq_algebraMap, integralBasis_repr_apply]
   choose m hm using fun k ↦ hN (c k) (hcV k)
   have hx (i : I) : x i = ∑ k, c k i • b k := (b.sum_repr (x i)).symm
   -- `f ⬝ x = ∑ k, (f ⬝ c k) ω_k = N β`.

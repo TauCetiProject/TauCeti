@@ -29,10 +29,9 @@ values in the range of an injective linear map `j` on a direct summand agrees th
 a linear map `f` on the ambient module, by lifting it through `j` on the summand and extending the
 lift. In the other direction, a linear map out of a finitely generated projective module along which
 every linear form extends has a left inverse, found by writing the module as a retract of `Rⁿ` and
-extending the `n` coordinate forms. Similarly, a
-linear map from a finitely generated module into a projective module is fixed by an endomorphism
-of the target factoring through `Rⁿ`, since its image lies in finitely many coordinates of a free
-module of which the target is a retract.
+extending the `n` coordinate forms. Similarly, a linear map from a finitely generated module into a
+projective module is fixed by an endomorphism of the target factoring through `Rⁿ`, since its image
+lies in finitely many coordinates of a free module of which the target is a retract.
 
 ## Main results
 
