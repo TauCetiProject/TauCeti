@@ -6,8 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.BinaryQuartic.Action
+public import TauCeti.RingTheory.LocalRing.Hessian
 import Mathlib.Tactic.FinCases
-import Mathlib.Tactic.LinearCombination
 import Mathlib.Tactic.Ring
 
 /-!
@@ -49,6 +49,7 @@ double root of the transformed quartic.
 
 ## Main results
 
+* `TauCeti.BinaryQuartic.coeff_g₆`: the seven coefficients of the sextic covariant.
 * `TauCeti.BinaryQuartic.g₄_subst`, `TauCeti.BinaryQuartic.g₆_subst`: covariance for every
   matrix substitution, with weights two and three.
 * `TauCeti.BinaryQuartic.g₄_twistedSMul`, `TauCeti.BinaryQuartic.g₆_twistedSMul`: covariance for
@@ -125,22 +126,18 @@ theorem g₄_smul_generalLinearGroup (γ : GL (Fin 2) R) (f : BinaryQuartic R) :
 @[simp]
 theorem g₄_twistedSMul (γ : GL (Fin 2) R) (f : BinaryQuartic R) :
     g₄ (twistedSMul γ f) = twistedSMul γ (g₄ f) := by
-  set u : R := (((GeneralLinearGroup.det γ)⁻¹ : Rˣ) : R)
-  have hu : u * (GeneralLinearGroup.det γ : R) = 1 := Units.inv_mul _
-  rw [twistedSMul_def, twistedSMul_def, g₄_smul, g₄_smul_generalLinearGroup, smul_smul]
-  congr 1
-  linear_combination u ^ 2 * (u * (GeneralLinearGroup.det γ : R) + 1) * hu
+  rw [twistedSMul_def, twistedSMul_def, g₄_smul, g₄_smul_generalLinearGroup, smul_smul,
+    pow_two (_ ^ 2), mul_assoc, ← mul_pow, Units.inv_mul, one_pow, mul_one]
 
 /-- **The Hessian relation** `3 g₄ = −(g_xx g_yy − g_xy²)` between the quartic covariant and the
 Hessian determinant of `g`, an identity of binary forms over every commutative ring. -/
 theorem three_mul_toMvPolynomial_g₄ (f : BinaryQuartic R) :
-    3 * toMvPolynomial (g₄ f) =
-      -(pderiv 0 (pderiv 0 (toMvPolynomial f)) * pderiv 1 (pderiv 1 (toMvPolynomial f)) -
-        pderiv 1 (pderiv 0 (toMvPolynomial f)) ^ 2) := by
-  simp only [toMvPolynomial_def, eval_def, g₄_def, Function.comp_apply, pow_succ, pow_zero,
-    one_mul, map_add, Derivation.leibniz, smul_eq_mul, pderiv_C, pderiv_X_self,
-    pderiv_X_of_ne one_ne_zero, pderiv_X_of_ne zero_ne_one, mul_zero, add_zero, zero_add,
-    mul_one, cons_val_zero, cons_val_one, cons_val, map_sub, map_mul, map_ofNat]
+    3 * toMvPolynomial (g₄ f) = -(hessian pderiv (toMvPolynomial f)).det := by
+  simp only [det_fin_two, hessian_apply, toMvPolynomial_def, eval_def, g₄_def,
+    Function.comp_apply, pow_succ, pow_zero, one_mul, map_add, Derivation.leibniz, smul_eq_mul,
+    pderiv_C, pderiv_X_self, pderiv_X_of_ne one_ne_zero, pderiv_X_of_ne zero_ne_one, mul_zero,
+    add_zero, zero_add, mul_one, cons_val_zero, cons_val_one, cons_val, map_sub, map_mul,
+    map_ofNat]
   ring
 
 /-! ### The sextic covariant -/
@@ -174,6 +171,21 @@ theorem g₆_def (f : BinaryQuartic R) :
           X 0 * X 1 ^ 5 -
         C (f 3 ^ 3 + 8 * f 1 * f 4 ^ 2 - 4 * f 2 * f 3 * f 4) * X 1 ^ 6 :=
   (rfl)
+
+/-- The coefficient of `x^(6-i) y^i` in the sextic covariant. -/
+@[simp]
+theorem coeff_g₆ (f : BinaryQuartic R) (i : Fin 7) :
+    (g₆ f).coeff (Finsupp.single 0 6 - Finsupp.single 0 i.val + Finsupp.single 1 i.val) =
+      ![f 1 ^ 3 + 8 * f 0 ^ 2 * f 3 - 4 * f 0 * f 1 * f 2,
+        2 * (16 * f 0 ^ 2 * f 4 + 2 * f 0 * f 1 * f 3 - 4 * f 0 * f 2 ^ 2 + f 1 ^ 2 * f 2),
+        5 * (8 * f 0 * f 1 * f 4 + f 1 ^ 2 * f 3 - 4 * f 0 * f 2 * f 3),
+        20 * (f 1 ^ 2 * f 4 - f 0 * f 3 ^ 2),
+        -(5 * (8 * f 0 * f 3 * f 4 + f 1 * f 3 ^ 2 - 4 * f 1 * f 2 * f 4)),
+        -(2 * (16 * f 0 * f 4 ^ 2 + 2 * f 1 * f 3 * f 4 - 4 * f 2 ^ 2 * f 4 + f 2 * f 3 ^ 2)),
+        -(f 3 ^ 3 + 8 * f 1 * f 4 ^ 2 - 4 * f 2 * f 3 * f 4)] i := by
+  simp only [g₆_def, X_pow_eq_monomial]
+  simp only [X, C_mul_monomial, monomial_mul_monomial]
+  fin_cases i <;> simp [coeff_monomial, Finsupp.ext_iff, Fin.forall_fin_two]
 
 /-- The sextic covariant evaluated at a point `x = (x₀, x₁)`. -/
 theorem eval_g₆ (f : BinaryQuartic R) (x : Fin 2 → R) :
@@ -241,12 +253,8 @@ theorem g₆_twistedSMul (γ : GL (Fin 2) R) (f : BinaryQuartic R) :
     g₆ (twistedSMul γ f) =
       (((GeneralLinearGroup.det γ)⁻¹ : Rˣ) : R) ^ 3 •
         polynomialAction (γ : Matrix _ _ R) (g₆ f) := by
-  set u : R := (((GeneralLinearGroup.det γ)⁻¹ : Rˣ) : R)
-  have hu : u * (GeneralLinearGroup.det γ : R) = 1 := Units.inv_mul _
-  rw [twistedSMul_def, g₆_smul, g₆_smul_generalLinearGroup, smul_smul]
-  congr 1
-  linear_combination
-    u ^ 3 * (u ^ 2 * (GeneralLinearGroup.det γ : R) ^ 2 + u * GeneralLinearGroup.det γ + 1) * hu
+  rw [twistedSMul_def, g₆_smul, g₆_smul_generalLinearGroup, smul_smul, pow_right_comm,
+    pow_two, mul_assoc, ← mul_pow, Units.inv_mul, one_pow, mul_one]
 
 /-! ### The syzygy -/
 
@@ -272,9 +280,7 @@ theorem syzygy_eval (f : BinaryQuartic R) (x y : R) :
 /-! ### Common zeros of `g` and `g₆` -/
 
 /-- Over a ring without zero divisors, `g₆` does not vanish at a zero of `g` in `ℙ¹` when
-`Δ(g) ≠ 0`. Moving the zero to `(1 : 0)` by a substitution of nonzero determinant, the value of
-`g₆` there becomes the cube of the coefficient of `x³y`, so a common zero would be a double root
-of a transformed quartic. -/
+`Δ(g) ≠ 0`. -/
 theorem eval_g₆_ne_zero [NoZeroDivisors R] {f : BinaryQuartic R} (hf : f.disc ≠ 0) {x y : R}
     (hxy : x ≠ 0 ∨ y ≠ 0) (h : eval f x y = 0) : MvPolynomial.eval ![x, y] (g₆ f) ≠ 0 := by
   intro h₆
