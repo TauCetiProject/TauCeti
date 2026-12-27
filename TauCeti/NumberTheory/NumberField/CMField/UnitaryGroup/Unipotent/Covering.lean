@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Matrix.UnitaryGroup.RadicalElem
 public import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.RadicalElem
 public import Mathlib.RingTheory.DedekindDomain.Different
+public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AdelicFrame.CentralPhase
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.KernelBound
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.PrincipalLevel
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Unipotent.Radical
@@ -15,8 +16,10 @@ import TauCeti.Analysis.Matrix.EntrywiseOpNorm
 import TauCeti.Analysis.Matrix.L2OpNorm
 import TauCeti.LinearAlgebra.Matrix.ConjTranspose
 import TauCeti.LinearAlgebra.Matrix.Diagonal
+import TauCeti.LinearAlgebra.Matrix.InnerInverse
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.ArchimedeanCoordinates
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.ShortBasis.Standard
+import TauCeti.NumberTheory.NumberField.Global.Adeles.CompactQuotient
 
 /-!
 # Covering the adelic unipotent radical by rational points
@@ -39,6 +42,9 @@ short.
   `TauCeti.finiteAdelicUnitaryGroup.mem_principalUnitaryLevel_of_coe_eq_radicalElem`: a radical
   element `Matrix.radicalElem J' T` is within `6 t` of `1` at an infinite place where `‖T‖ ≤ t ≤ 1`,
   and lies in `K(M)` at the finite places when `T` is `M` times an integral matrix.
+* `TauCeti.FramedHermitianSpace.exists_isCompact_rationalPoints_subgroupOf_adelicUnipotentRadical_mul_eq_univ`:
+  for any rational isotropic matrix `X` (`Xᴴ J X = 0`), the rational points `Γ_V ∩ N_X` are
+  cocompact in the adelic unipotent radical `N_X`.
 
 ## Implementation notes
 
@@ -51,17 +57,18 @@ isotropy conditions nor the unipotent radical of `x⁻¹ X`.
 
 ## Attribution
 
-Adapted from `New.Space.CuspFrame.radicalCovered` and `New.exists_isIntBounded_sub_map` in
-`src/Lib/Adelic/AutomorphicForms/Cuspidality.lean` of leanprover-community/riemann-hypothesis at
-`bc0e48a9c6` (Apache 2.0, descended from https://github.com/lsernau/grh-lean). There the
-hypotheses are packaged as a cusp frame (`New.Space.CuspFrame`) and the bound is
-`δ / (M · cuspConst E n N)`; here they are stated separately, with the explicit constant.
+Adapted from `New.Space.CuspFrame.radicalCovered`, `New.exists_isIntBounded_sub_map` and
+`New.Space.isCocompact_radical` in `src/Lib/Adelic/AutomorphicForms/Cuspidality.lean` of
+leanprover-community/riemann-hypothesis at `bc0e48a9c6` (Apache 2.0, descended from
+https://github.com/lsernau/grh-lean). There the hypotheses are packaged as a cusp frame
+(`New.Space.CuspFrame`) and the bound is `δ / (M · cuspConst E n N)`; here they are stated
+separately, with the explicit constant.
 -/
 
 public section
 
 open IsDedekindDomain Matrix Module NumberField
-open scoped NumberField.AdeleRing Matrix.Norms.L2Operator nonZeroDivisors
+open scoped NumberField.AdeleRing Matrix.Norms.L2Operator nonZeroDivisors Pointwise
 
 namespace TauCeti
 
@@ -315,6 +322,177 @@ theorem exists_mem_rationalPoints_mul_mem_levelBox {N : ℕ} (hN : N ≠ 0)
   · refine V.mem_principalUnitaryLevel_of_coe_eq_radicalElem hXL hYL hP₂ hQ₂ ?_
     rw [adelicUnitaryGroup.coe_finitePart, Subgroup.coe_mul, Prod.snd_mul, hγ, Units.val_mul,
       hg₂_mul, hsE, Matrix.mul_smul, Matrix.mul_one, Matrix.smul_mul]
+
+/-- Continuity of `adelicUnitaryGroup.ofMatrix` from continuous matrix-valued families preserving
+the infinite and finite forms. -/
+private theorem continuous_ofMatrix {α : Type*} [TopologicalSpace α]
+    {M : α → Matrix ι ι (InfiniteAdeleRing E)}
+    (hM : ∀ q, star (M q) * diagonal (fun i ↦ ((s i : ℤ) : InfiniteAdeleRing E)) * M q =
+      diagonal (fun i ↦ ((s i : ℤ) : InfiniteAdeleRing E)))
+    {N : α → Matrix ι ι 𝔸ᶠ[E]} (hN : ∀ q, star (N q) * N q = 1)
+    (hcM : Continuous M) (hcN : Continuous N) :
+    Continuous fun q ↦ adelicUnitaryGroup.ofMatrix (M q) (hM q) (N q) (hN q) := by
+  let J₁ : Matrix ι ι (InfiniteAdeleRing E) := diagonal fun i ↦ ((s i : ℤ) : InfiniteAdeleRing E)
+  have hJ₁_sq : J₁ * J₁ = 1 := by
+    ext i j
+    simp only [J₁, diagonal_mul_diagonal, Matrix.one_apply, diagonal_apply]
+    split_ifs with h
+    · rcases Int.units_eq_one_or (s i) with hs | hs <;> simp [hs]
+    · rfl
+  refine Continuous.subtype_mk (Continuous.prodMk ?_ ?_) _
+  · refine Units.continuous_iff.2 ⟨hcM.congr fun q ↦ (adelicUnitaryGroup.val_fst_ofMatrix ..).symm,
+      Continuous.congr (f := fun q ↦ J₁ * star (M q) * J₁) (by fun_prop) fun q ↦ ?_⟩
+    have hmul : (J₁ * star (M q) * J₁) *
+        (((adelicUnitaryGroup.ofMatrix (M q) (hM q) (N q) (hN q) :
+          GL ι (InfiniteAdeleRing E) × GL ι 𝔸ᶠ[E]).1 : Matrix ι ι (InfiniteAdeleRing E))) = 1 := by
+      rw [adelicUnitaryGroup.val_fst_ofMatrix, Matrix.mul_assoc J₁, Matrix.mul_assoc J₁, hM q,
+        hJ₁_sq]
+    symm
+    calc (((adelicUnitaryGroup.ofMatrix (M q) (hM q) (N q) (hN q) :
+            GL ι (InfiniteAdeleRing E) × GL ι 𝔸ᶠ[E]).1⁻¹ : GL ι (InfiniteAdeleRing E)) :
+            Matrix ι ι (InfiniteAdeleRing E))
+        = (J₁ * star (M q) * J₁) * (((adelicUnitaryGroup.ofMatrix (M q) (hM q) (N q) (hN q) :
+            GL ι (InfiniteAdeleRing E) × GL ι 𝔸ᶠ[E]).1 : Matrix ι ι (InfiniteAdeleRing E)) *
+          (((adelicUnitaryGroup.ofMatrix (M q) (hM q) (N q) (hN q) :
+            GL ι (InfiniteAdeleRing E) × GL ι 𝔸ᶠ[E]).1⁻¹ : GL ι (InfiniteAdeleRing E)) :
+            Matrix ι ι (InfiniteAdeleRing E))) := by
+          rw [← Matrix.mul_assoc, hmul, Matrix.one_mul]
+      _ = J₁ * star (M q) * J₁ := by
+          rw [← Units.val_mul, mul_inv_cancel, Units.val_one, Matrix.mul_one]
+  · refine Units.continuous_iff.2 ⟨hcN.congr fun q ↦ (adelicUnitaryGroup.val_snd_ofMatrix ..).symm,
+      Continuous.congr (f := fun q ↦ star (N q)) (by fun_prop) fun q ↦ ?_⟩
+    have hmul : star (N q) * (((adelicUnitaryGroup.ofMatrix (M q) (hM q) (N q) (hN q) :
+        GL ι (InfiniteAdeleRing E) × GL ι 𝔸ᶠ[E]).2 : Matrix ι ι 𝔸ᶠ[E])) = 1 := by
+      rw [adelicUnitaryGroup.val_snd_ofMatrix, hN q]
+    symm
+    calc (((adelicUnitaryGroup.ofMatrix (M q) (hM q) (N q) (hN q) :
+            GL ι (InfiniteAdeleRing E) × GL ι 𝔸ᶠ[E]).2⁻¹ : GL ι 𝔸ᶠ[E]) : Matrix ι ι 𝔸ᶠ[E])
+        = star (N q) * (((adelicUnitaryGroup.ofMatrix (M q) (hM q) (N q) (hN q) :
+            GL ι (InfiniteAdeleRing E) × GL ι 𝔸ᶠ[E]).2 : Matrix ι ι 𝔸ᶠ[E]) *
+          (((adelicUnitaryGroup.ofMatrix (M q) (hM q) (N q) (hN q) :
+            GL ι (InfiniteAdeleRing E) × GL ι 𝔸ᶠ[E]).2⁻¹ : GL ι 𝔸ᶠ[E]) : Matrix ι ι 𝔸ᶠ[E])) := by
+          rw [← Matrix.mul_assoc, hmul, Matrix.one_mul]
+      _ = star (N q) := by rw [← Units.val_mul, mul_inv_cancel, Units.val_one, Matrix.mul_one]
+
+/-- Continuous parametrisation of reduced radical elements in `G(s)` from adelic parameter
+matrices. -/
+private theorem continuous_radicalElem_param
+    {X Y' : Matrix ι ι E} (hX : Xᴴ * V.gram * X = 0) (hXY : Xᴴ * (V.gram * Y') = 0) :
+    ∃ φ : (Matrix ι ι (InfiniteAdeleRing E) × Matrix ι ι 𝔸ᶠ[E]) ×
+        (Matrix ι ι (InfiniteAdeleRing E) × Matrix ι ι 𝔸ᶠ[E]) → adelicUnitaryGroup E s,
+      Continuous φ ∧
+      ∀ q, (((φ q : GL ι (InfiniteAdeleRing E) × GL ι 𝔸ᶠ[E]).1 :
+          Matrix ι ι (InfiniteAdeleRing E)) =
+        radicalElem (diagonal fun i ↦ ((s i : ℤ) : InfiniteAdeleRing E))
+          (((↑V.frame.1⁻¹ : Matrix ι ι (InfiniteAdeleRing E)) *
+              Y'.map (algebraMap E (InfiniteAdeleRing E)) * q.1.1 -
+            (↑V.frame.1⁻¹ : Matrix ι ι (InfiniteAdeleRing E)) *
+              X.map (algebraMap E (InfiniteAdeleRing E)) * q.2.1) *
+            ((↑V.frame.1⁻¹ : Matrix ι ι (InfiniteAdeleRing E)) *
+              X.map (algebraMap E (InfiniteAdeleRing E)))ᴴ)) ∧
+      (((φ q : GL ι (InfiniteAdeleRing E) × GL ι 𝔸ᶠ[E]).2 : Matrix ι ι 𝔸ᶠ[E]) =
+        radicalElem 1
+          (((↑V.frame.2⁻¹ : Matrix ι ι 𝔸ᶠ[E]) * Y'.map (algebraMap E 𝔸ᶠ[E]) * q.1.2 -
+            (↑V.frame.2⁻¹ : Matrix ι ι 𝔸ᶠ[E]) * X.map (algebraMap E 𝔸ᶠ[E]) * q.2.2) *
+            ((↑V.frame.2⁻¹ : Matrix ι ι 𝔸ᶠ[E]) * X.map (algebraMap E 𝔸ᶠ[E]))ᴴ)) := by
+  let A₁ := (↑V.frame.1⁻¹ : Matrix ι ι (InfiniteAdeleRing E)) *
+    X.map (algebraMap E (InfiniteAdeleRing E))
+  let A₂ := (↑V.frame.2⁻¹ : Matrix ι ι 𝔸ᶠ[E]) * X.map (algebraMap E 𝔸ᶠ[E])
+  let Y₁ := (↑V.frame.1⁻¹ : Matrix ι ι (InfiniteAdeleRing E)) *
+    Y'.map (algebraMap E (InfiniteAdeleRing E))
+  let Y₂ := (↑V.frame.2⁻¹ : Matrix ι ι 𝔸ᶠ[E]) * Y'.map (algebraMap E 𝔸ᶠ[E])
+  let J₁ : Matrix ι ι (InfiniteAdeleRing E) := diagonal fun i ↦ ((s i : ℤ) : InfiniteAdeleRing E)
+  have hA₁_iso : A₁ᴴ * (J₁ * A₁) = 0 := by
+    rw [← Matrix.mul_assoc, V.pairing_rationalFrameCoords_fst, hX, Matrix.map_zero _ (map_zero _)]
+  have hA₂_iso : A₂ᴴ * ((1 : Matrix ι ι 𝔸ᶠ[E]) * A₂) = 0 := by
+    rw [Matrix.one_mul, V.pairing_rationalFrameCoords_snd, hX, Matrix.map_zero _ (map_zero _)]
+  have hAY₁ : A₁ᴴ * (J₁ * Y₁) = 0 := by
+    rw [← Matrix.mul_assoc, V.pairing_rationalFrameCoords_fst, Matrix.mul_assoc, hXY,
+      Matrix.map_zero _ (map_zero _)]
+  have hAY₂ : A₂ᴴ * ((1 : Matrix ι ι 𝔸ᶠ[E]) * Y₂) = 0 := by
+    rw [Matrix.one_mul, V.pairing_rationalFrameCoords_snd, Matrix.mul_assoc, hXY,
+      Matrix.map_zero _ (map_zero _)]
+  have hgram₁ (q : (Matrix ι ι (InfiniteAdeleRing E) × Matrix ι ι 𝔸ᶠ[E]) ×
+      (Matrix ι ι (InfiniteAdeleRing E) × Matrix ι ι 𝔸ᶠ[E])) :
+      star (radicalElem J₁ ((Y₁ * q.1.1 - A₁ * q.2.1) * A₁ᴴ)) * J₁ *
+        radicalElem J₁ ((Y₁ * q.1.1 - A₁ * q.2.1) * A₁ᴴ) = J₁ :=
+    star_radicalElem_mul_mul_radicalElem (by simp [J₁, IsHermitian, diagonal_conjTranspose]) hA₁_iso
+      (by rw [Matrix.mul_sub, Matrix.mul_sub,
+        conjTranspose_mul_mul_mul_eq_zero_of_conjTranspose_mul_mul_eq_zero hAY₁ q.1.1,
+        conjTranspose_mul_mul_mul_eq_zero_of_conjTranspose_mul_mul_eq_zero hA₁_iso q.2.1, sub_zero])
+  have hgram₂ (q : (Matrix ι ι (InfiniteAdeleRing E) × Matrix ι ι 𝔸ᶠ[E]) ×
+      (Matrix ι ι (InfiniteAdeleRing E) × Matrix ι ι 𝔸ᶠ[E])) :
+      star (radicalElem 1 ((Y₂ * q.1.2 - A₂ * q.2.2) * A₂ᴴ)) *
+        radicalElem 1 ((Y₂ * q.1.2 - A₂ * q.2.2) * A₂ᴴ) = 1 := by
+    have hz : A₂ᴴ * ((1 : Matrix ι ι 𝔸ᶠ[E]) * (Y₂ * q.1.2 - A₂ * q.2.2)) = 0 := by
+      rw [Matrix.mul_sub, Matrix.mul_sub,
+        conjTranspose_mul_mul_mul_eq_zero_of_conjTranspose_mul_mul_eq_zero hAY₂ q.1.2,
+        conjTranspose_mul_mul_mul_eq_zero_of_conjTranspose_mul_mul_eq_zero hA₂_iso q.2.2,
+        sub_zero]
+    simpa only [Matrix.mul_one] using
+      star_radicalElem_mul_mul_radicalElem isHermitian_one hA₂_iso hz
+  exact ⟨fun q ↦ adelicUnitaryGroup.ofMatrix _ (hgram₁ q) _ (hgram₂ q),
+    continuous_ofMatrix hgram₁ hgram₂ (by simp only [radicalElem_def]; fun_prop)
+      (by simp only [radicalElem_def]; fun_prop),
+    fun q ↦ ⟨adelicUnitaryGroup.val_fst_ofMatrix .., adelicUnitaryGroup.val_snd_ofMatrix ..⟩⟩
+
+/-- **The rational points are cocompact in the unipotent radical of any rational isotropic
+matrix.** For any matrix `X` over `E` with `Xᴴ * V.gram * X = 0`, there is a compact subset `C` of
+the adelic unipotent radical `N = adelicUnipotentRadical s (V.adelicFrameInvMul X)` such that
+`(Γ_V ∩ N) * C = N`. -/
+theorem exists_isCompact_rationalPoints_subgroupOf_adelicUnipotentRadical_mul_eq_univ
+    {X : Matrix ι ι E} (hX : Xᴴ * V.gram * X = 0) :
+    ∃ C : Set (adelicUnipotentRadical s (V.adelicFrameInvMul X)), IsCompact C ∧
+      (V.rationalPoints.subgroupOf (adelicUnipotentRadical s (V.adelicFrameInvMul X)) :
+        Set (adelicUnipotentRadical s (V.adelicFrameInvMul X))) * C = Set.univ := by
+  obtain ⟨D, hD⟩ := exists_mul_mul_eq_self (Xᴴ * V.gram)
+  let Y : Matrix ι ι E := 1 - D * (Xᴴ * V.gram)
+  have hX' : Xᴴ * (V.gram * X) = 0 := by rwa [← Matrix.mul_assoc]
+  have hXY : Xᴴ * (V.gram * Y) = 0 := by
+    rw [← Matrix.mul_assoc, Matrix.mul_sub, Matrix.mul_one, ← Matrix.mul_assoc, hD, sub_self]
+  have h_split : Y * 1 + 2 * (((2⁻¹ : E) • D) * (1 : Matrix ι ι E) * Xᴴ * V.gram) = 1 := by
+    have h2 : ((2⁻¹ : E) • D) + ((2⁻¹ : E) • D) = D := by rw [← add_smul]; norm_num
+    rw [Matrix.mul_one, Matrix.mul_one, two_mul, ← Matrix.add_mul, ← Matrix.add_mul, h2,
+      Matrix.mul_assoc D, sub_add_cancel]
+  obtain ⟨C₀, hC₀, hcover⟩ := GlobalNumberFields.exists_isCompact_forall_exists_add_map_mem E ι ι
+  obtain ⟨φ, hφ, hφ_eq⟩ := V.continuous_radicalElem_param hX hXY
+  refine ⟨Subtype.val ⁻¹' (φ '' (C₀ ×ˢ C₀)),
+    isClosed_adelicUnipotentRadical.isClosedEmbedding_subtypeVal.isCompact_preimage
+      ((hC₀.prod hC₀).image hφ), Set.eq_univ_of_forall fun u ↦ ?_⟩
+  have hu := u.property
+  rw [mem_adelicUnipotentRadical_iff, V.map_fst_adelicFrameInvMul,
+    V.map_snd_adelicFrameInvMul] at hu
+  obtain ⟨c₁, hc₁⟩ := exists_inv_mul_radicalElem_map_mul_mul_eq _ (fun x ↦ algebraMap_star_comm x)
+    V.star_inv_frame_fst_mul_diagonal (by simp [IsHermitian, diagonal_conjTranspose])
+    (isUnit_diagonal_intCast_units s) hX' hXY h_split hu.1
+  obtain ⟨c₂, hc₂⟩ := exists_inv_mul_radicalElem_map_mul_mul_eq _ (fun x ↦ algebraMap_star_comm x)
+    (by rw [Matrix.mul_one]; exact V.star_inv_frame_snd) isHermitian_one isUnit_one hX' hXY
+    h_split hu.2
+  obtain ⟨P, hP⟩ := hcover (c₁, c₂)
+  obtain ⟨d₁, hd₁⟩ := hc₁ (-P); obtain ⟨d₂, hd₂⟩ := hc₂ (-P)
+  obtain ⟨Q, hQ⟩ := hcover (d₁, d₂)
+  obtain ⟨g₁, hg₁, hg₁_eq, hg₁_mul⟩ := hd₁ (-Q); obtain ⟨g₂, hg₂, hg₂_eq, hg₂_mul⟩ := hd₂ (-Q)
+  have hw := conjTranspose_mul_mul_mul_eq_zero_of_conjTranspose_mul_mul_eq_zero
+    (Y := X * (-Q) - Y * (-P)) (by rw [Matrix.mul_sub, Matrix.mul_sub,
+      conjTranspose_mul_mul_mul_eq_zero_of_conjTranspose_mul_mul_eq_zero hX' (-Q),
+      conjTranspose_mul_mul_mul_eq_zero_of_conjTranspose_mul_mul_eq_zero hXY (-P), sub_zero])
+    (1 : Matrix ι ι E)
+  let γ₀ : unitaryGroupOf V.gram := unitaryGroupOf.ofMatrix V.isUnit_gram _
+    (star_radicalElem_mul_mul_radicalElem V.isHermitian_gram hX' hw)
+  have hγ : (V.rationalEmbedding γ₀ : GL ι (InfiniteAdeleRing E) × GL ι 𝔸ᶠ[E]) = (g₁, g₂) := by
+    rw [coe_rationalEmbedding]
+    refine Prod.ext (Units.ext ?_) (Units.ext ?_) <;>
+      simp [hg₁_eq, hg₂_eq, γ₀, unitaryGroupOf.val_ofMatrix]
+  let γ : adelicUnipotentRadical s (V.adelicFrameInvMul X) := ⟨V.rationalEmbedding γ₀, by
+    rw [mem_adelicUnipotentRadical_iff, hγ, V.map_fst_adelicFrameInvMul,
+      V.map_snd_adelicFrameInvMul]; exact ⟨hg₁, hg₂⟩⟩
+  refine Set.mem_mul.2 ⟨γ⁻¹, inv_mem (Subgroup.mem_subgroupOf.2 (V.rationalPoints_def ▸ ⟨γ₀, rfl⟩)),
+    γ * u, ⟨_, Set.mk_mem_prod hP hQ, (Subtype.ext (Prod.ext (Units.ext ?_) (Units.ext ?_))).symm⟩,
+    inv_mul_cancel_left γ u⟩
+  · rw [Subgroup.coe_mul, Subgroup.coe_mul, Prod.fst_mul, hγ, Units.val_mul, hg₁_mul, (hφ_eq _).1]
+    simp [Matrix.map_neg, sub_neg_eq_add, Matrix.map_one _ (map_zero _) (map_one _)]
+  · rw [Subgroup.coe_mul, Subgroup.coe_mul, Prod.snd_mul, hγ, Units.val_mul, hg₂_mul, (hφ_eq _).2]
+    simp [Matrix.map_neg, sub_neg_eq_add, Matrix.map_one _ (map_zero _) (map_one _)]
 
 end FramedHermitianSpace
 
