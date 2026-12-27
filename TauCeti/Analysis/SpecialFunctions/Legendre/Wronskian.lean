@@ -48,8 +48,9 @@ nonzero value of the Wronskian, only apply when `V` contains neither `1` nor `-1
   derivative `((ν₁ - ν₂) (ν₁ + ν₂ + 1) - (μ₁² - μ₂²) / (1 - z²)) f g`.
 * `TauCeti.one_sub_sq_mul_wronskian_eq_of_legendreEquation`: Abel's identity: for two solutions
   with the same `(ν, μ)` on a preconnected open set, `(1 - z²) 𝒲{f, g}` is constant.
-* `TauCeti.one_sub_sq_mul_wronskian_ne_zero_of_legendreEquation`: on a preconnected open set, `(1 - z²)` times
-  the Wronskian of two solutions is nowhere zero as soon as the Wronskian is nonzero at one point.
+* `TauCeti.one_sub_sq_mul_wronskian_ne_zero_of_legendreEquation`: on a preconnected open set,
+  `(1 - z²)` times the Wronskian of two solutions is nowhere zero as soon as the Wronskian is
+  nonzero at one point.
 * `TauCeti.exists_eq_mul_add_mul_of_legendreEquation`: the span criterion: on a preconnected
   open set, two solutions whose Wronskian is nonzero at one point span all solutions.
 
@@ -130,7 +131,8 @@ theorem one_sub_sq_mul_wronskian_eq_of_legendreEquation {ν μ : ℂ} (hV : IsOp
 Legendre equation with the same degree `ν` and order `μ` is nonzero at one point `z₀ ∈ V`, then
 `(1 - z²) 𝒲{f, g}(z)` vanishes nowhere on `V`. In particular such a `V` contains neither `1` nor
 `-1`: if it contains one of them, the Wronskian of any two solutions is identically zero. -/
-theorem one_sub_sq_mul_wronskian_ne_zero_of_legendreEquation {ν μ : ℂ} (hV : IsOpen V) (hVc : IsPreconnected V)
+theorem one_sub_sq_mul_wronskian_ne_zero_of_legendreEquation {ν μ : ℂ} (hV : IsOpen V)
+    (hVc : IsPreconnected V)
     (hf : DifferentiableOn ℂ f V) (hg : DifferentiableOn ℂ g V)
     (hfe : ∀ z ∈ V, 1 - z ^ 2 ≠ 0 → (1 - z ^ 2) * deriv^[2] f z - 2 * z * deriv f z +
       (ν * (ν + 1) - μ ^ 2 / (1 - z ^ 2)) * f z = 0)
