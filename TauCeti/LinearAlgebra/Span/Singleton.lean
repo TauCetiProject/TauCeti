@@ -20,6 +20,7 @@ public section
 namespace Submodule
 
 /-- The vector `m`, regarded as an element of `R ∙ m`, generates `R ∙ m`. -/
+@[simp]
 theorem span_singleton_mk_eq_top (R : Type*) {M : Type*} [Semiring R] [AddCommMonoid M] [Module R M]
     (m : M) : span R {(⟨m, mem_span_singleton_self m⟩ : span R {m})} = ⊤ := by
   rw [← span_span_coe_preimage (R := R) (s := {m})]
