@@ -92,8 +92,8 @@ lemma modApp_comp_restrictIso_hom {h h' : ofPresheaf.{w'} P ⟶ H} (m : h ⟶ h'
       (restrictIso hP h f).hom ≫
         (H.map f.op.toLoc).toFunctor.map (modApp m (a := .mk (op U)) (hP.homEquiv (𝟙 U))) := by
   have p : hP.homEquiv f = P.map f.op.toLoc.as (hP.homEquiv (𝟙 U)) := hP.homEquiv_eq f
-  rw [restrictIso_hom hP h f p, restrictIso_hom hP h' f p, modApp_comp_objAppMap_assoc, Category.assoc,
-    modApp_comp_objAppIso_hom]
+  rw [restrictIso_hom hP h f p, restrictIso_hom hP h' f p, modApp_comp_objAppMap_assoc,
+    Category.assoc, modApp_comp_objAppIso_hom]
 
 /-- The isomorphisms `restrictIso` are compatible with composition: the comparison along
 `gf = g ≫ f` is the comparison of `h` with restriction along `g`, followed by the restriction along
