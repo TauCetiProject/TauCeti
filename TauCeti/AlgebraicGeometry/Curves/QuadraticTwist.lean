@@ -9,18 +9,20 @@ public import TauCeti.AlgebraicGeometry.Curves.BaseChange
 public import TauCeti.AlgebraicGeometry.Curves.Normalization
 public import TauCeti.AlgebraicGeometry.Curves.TwoChartModel.AntiEquivalence
 public import TauCeti.RingTheory.TensorProduct.QuadraticTwist
-import TauCeti.AlgebraicGeometry.Curves.Genus.ConstantExtension
+import TauCeti.AlgebraicGeometry.Curves.Genus.Birational
+import TauCeti.AlgebraicGeometry.Geometrically.FunctionField
 import TauCeti.AlgebraicGeometry.Morphisms.Smooth.GeometricallyReduced
 import TauCeti.FieldTheory.FunctionField.ConstantExtension.QuadraticTwist
 
 /-!
 # Quadratic twists of curves with an involution
 
-Let `X` be a geometrically integral regular proper curve over a perfect field `k`, let `w` be an
-involution of `X` over `k`, and let `δ` be a sign character of a finite Galois extension `M / k`.
+Let `X` be a geometrically integral regular proper curve over a field `k`, let `w` be an involution
+of `X` over `k`, and let `δ` be a sign character of a finite Galois extension `M / k`.
 Since `w` is defined over `k` and `w ^ 2 = 1`, the map with value `1` or `w` at `g`, according as
-`δ g` is `1` or `-1`, is a cocycle. The *quadratic twist* `X^δ` is the twist of `X` by this cocycle:
-a geometrically integral regular proper curve over `k`, hence smooth, with an isomorphism
+`δ g` is `1` or `-1`, is a cocycle. The *quadratic twist* `X^δ` is the twist of `X` by this cocycle,
+a regular proper curve over `k` of the same genus as `X`. If `k` is perfect, which is assumed for
+what follows, `X^δ` is smooth and geometrically integral, with an isomorphism
 `φ : X^δ_M ≅ X_M` over `M` carrying the conjugation by `g` on `X^δ_M` to the conjugation by `g` on
 `X_M` preceded by `1` or `w`.
 
@@ -189,11 +191,15 @@ end TwistedConj
 
 /-! ### The twist -/
 
-variable [PerfectField k] [GeometricallyIntegral (X.toScheme ↘ Spec (.of k))]
+variable [GeometricallyIntegral (X.toScheme ↘ Spec (.of k))]
   [GeometricallyIntegral (Y.toScheme ↘ Spec (.of k))]
   [GeometricallyIntegral (Z.toScheme ↘ Spec (.of k))]
   (w : X ⟶ X) (hw : w ≫ w = 𝟙 X) (v : Y ⟶ Y) (hv : v ≫ v = 𝟙 Y)
   {M : Type u} [Field M] [Algebra k M] [FiniteDimensional k M] (δ : (M ≃ₐ[k] M) →* ℤˣ)
+
+section Construction
+
+variable [Algebra.IsSeparable k M]
 
 /-- The function field of the quadratic twist, as an object of `FunctionFieldCat k`. -/
 private noncomputable def twistField : FunctionFieldCat k :=
@@ -210,9 +216,9 @@ private noncomputable def twistFieldEquiv :
   .refl
 
 /-- **The quadratic twist `X^δ` of a curve `X` with an involution `w`** along a sign character `δ`
-of the finite extension `M / k`: the regular proper curve over `k` whose function field is the
-quadratic twist of `k(X)` by `w` along `δ` (`quadraticTwistFunctionFieldEquiv`). When `M / k` is
-Galois it is characterized by `existsUnique_iso_quadraticTwist`. -/
+of the finite separable extension `M / k`: the regular proper curve over `k` whose function field is the
+quadratic twist of `k(X)` by `w` along `δ` (`quadraticTwistFunctionFieldEquiv`). When `k` is perfect
+and `M / k` is Galois it is characterized by `existsUnique_iso_quadraticTwist`. -/
 noncomputable def quadraticTwist : RegularProperCurveCat k :=
   (twoChartModelFunctor k).obj (op (twistField w hw δ))
 
@@ -223,7 +229,21 @@ noncomputable def quadraticTwistFunctionFieldEquiv :
   (twoChartModel.functionFieldEquiv (transcendental_modelGenerator (twistField w hw δ))).trans
     (twistFieldEquiv w hw δ)
 
+end Construction
+
 variable [IsGalois k M]
+
+/-- **Quadratic twists preserve the genus.** -/
+theorem genus_quadraticTwist :
+    (quadraticTwist w hw δ).toScheme.genus k = X.toScheme.genus k := by
+  have hX := isIntegrallyClosedIn_functionField_of_geometricallyIntegral (k := k) (X := X.toScheme)
+  have e := quadraticTwistFunctionFieldEquiv w hw δ
+  rw [← Scheme.normalizationGenus_eq_genus, ← Scheme.normalizationGenus_eq_genus,
+    Scheme.normalizationGenus_eq_genus_functionField (.of_algEquiv_quadraticTwist _ _ δ e hX),
+    Scheme.normalizationGenus_eq_genus_functionField hX]
+  exact genus_eq_of_algEquiv_quadraticTwist _ _ δ e Scheme.IsCurveOver.isFunctionField hX
+
+variable [PerfectField k]
 
 /-- **The twist of a geometrically integral curve is geometrically integral.** -/
 instance : GeometricallyIntegral ((quadraticTwist w hw δ).toScheme ↘ Spec (.of k)) :=
@@ -231,13 +251,6 @@ instance : GeometricallyIntegral ((quadraticTwist w hw δ).toScheme ↘ Spec (.o
   Scheme.geometricallyIntegral_of_isIntegrallyClosedIn_functionField _ <|
     .of_algEquiv_quadraticTwist _ _ δ (quadraticTwistFunctionFieldEquiv w hw δ)
       isIntegrallyClosedIn_functionField_of_geometricallyIntegral
-
-/-- **Quadratic twists preserve the genus.** -/
-theorem genus_quadraticTwist :
-    (quadraticTwist w hw δ).toScheme.genus k = X.toScheme.genus k := by
-  rw [Scheme.genus_eq_genus_functionField_of_smooth, Scheme.genus_eq_genus_functionField_of_smooth]
-  exact genus_eq_of_algEquiv_quadraticTwist _ _ δ (quadraticTwistFunctionFieldEquiv w hw δ)
-    Scheme.IsCurveOver.isFunctionField isIntegrallyClosedIn_functionField_of_geometricallyIntegral
 
 attribute [local instance] Algebra.TensorProduct.rightAlgebra
 
@@ -304,9 +317,8 @@ theorem functionFieldBaseChangeEquiv_quadraticTwistFunctionFieldEquiv
     X.functionFieldBaseChangeEquiv M (quadraticTwistFunctionFieldEquiv w hw δ a) =
       (quadraticTwistBaseChangeIso w hw δ).inv.hom.functionFieldMap
         ((quadraticTwist w hw δ).functionFieldBaseChangeEquiv M (a ⊗ₜ 1)) := by
-  rw [functionFieldMap_quadraticTwistBaseChangeIso_inv, Algebra.TensorProduct.congr_apply,
-    Algebra.TensorProduct.map_tmul, map_one, AlgEquiv.quadraticTwistBaseChangeEquiv_tmul,
-    ← Algebra.TensorProduct.one_def, mul_one, AlgEquiv.coe_toAlgHom]
+  rw [functionFieldMap_quadraticTwistBaseChangeIso_inv]
+  simp [Algebra.TensorProduct.congr_apply, ← Algebra.TensorProduct.one_def]
 
 /-! ### The cocycle -/
 
@@ -409,13 +421,13 @@ theorem quadraticTwistFunctionFieldEquiv_functionFieldMap_quadraticTwistMap (f :
   have h' := DFunLike.congr_fun (congrArg (fun g ↦ Scheme.Hom.functionFieldAlgHom M (Hom.hom g)) h)
     ((quadraticTwist v hv δ).functionFieldBaseChangeEquiv M (a ⊗ₜ 1))
   simp only [comp_hom, Scheme.Hom.functionFieldAlgHom_comp, AlgHom.comp_apply,
-    Scheme.Hom.functionFieldAlgHom_apply] at h'
+    Scheme.Hom.functionFieldAlgHom_apply, functionFieldMap_baseChangeMap,
+    Algebra.TensorProduct.map_tmul, map_one] at h'
   refine Subtype.ext ((X.functionFieldBaseChangeEquiv M).injective ?_)
   rw [functionFieldBaseChangeEquiv_quadraticTwistFunctionFieldEquiv,
     AlgEquiv.coe_quadraticTwistMap_apply, ← functionFieldMap_baseChangeMap,
-    functionFieldBaseChangeEquiv_quadraticTwistFunctionFieldEquiv, ← h',
-    functionFieldMap_baseChangeMap, Algebra.TensorProduct.map_tmul,
-    Scheme.Hom.functionFieldAlgHom_apply, map_one]
+    functionFieldBaseChangeEquiv_quadraticTwistFunctionFieldEquiv]
+  exact h'
 
 variable {w hw v hv δ} in
 /-- Morphisms into a twist agree if they agree over `M`, read in `Y_M`. -/

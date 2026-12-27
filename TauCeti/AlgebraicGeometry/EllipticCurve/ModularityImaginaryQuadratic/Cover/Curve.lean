@@ -7,29 +7,32 @@ module
 
 public import TauCeti.AlgebraicGeometry.Curves.QuadraticTwist
 public import TauCeti.AlgebraicGeometry.EllipticCurve.ModularityImaginaryQuadratic.Cover.RationalPoint
-import TauCeti.AlgebraicGeometry.Curves.Genus.ConstantExtension
+import TauCeti.AlgebraicGeometry.Curves.Genus.Birational
 import TauCeti.AlgebraicGeometry.Curves.TwoChartModel.Equivariance
+import TauCeti.AlgebraicGeometry.Geometrically.FunctionField
 import TauCeti.AlgebraicGeometry.Morphisms.Smooth.GeometricallyReduced
+import TauCeti.FieldTheory.FunctionField.RiemannRoch.Equiv
 
 /-!
 # The elliptic cyclic cover and its reflection twist as smooth proper curves
 
-Let `W` be an elliptic curve over a perfect field `F`, let `R` be a rational point and `n` an
+Let `W` be an elliptic curve over a field `F`, let `R` be a rational point and `n` an
 integer, and put `S = n • R`, assumed distinct from `-S`, `R` and `-R`. Let `f` be the normalized
 cover function and `L = F(W)(y)`, `y ^ m = f`, the function field of the cyclic cover `C_m`. This
-file constructs `C_m` as a smooth proper curve over `F`, with its reflection `w(P, Y) = (-P, Y⁻¹)`.
-If `m` is invertible in `F`, the curve is geometrically integral, it has the rational point
-`(O, 1)`, which the reflection fixes, and it has genus `m` if moreover `m ∣ n`.
+file constructs `C_m` as a regular proper curve over `F`, with its reflection
+`w(P, Y) = (-P, Y⁻¹)`. If `m` is invertible in `F`, it has the rational point `(O, 1)`, which the
+reflection fixes, and it has genus `m` if moreover `m ∣ n`. If in addition `F` is perfect, then `C_m`
+is smooth and geometrically integral.
 
-Suppose moreover that `m` is invertible in `F` and that `F` contains `ξ + ξ⁻¹` for a primitive
-`N`-th root of unity `ξ` of a finite Galois extension `M / F`, with `N > 2`. The *reflection twist*
-`C_m^δ` is the quadratic twist of `C_m` by `w` along the character `δ` of `M / F` recording whether
-an automorphism fixes or inverts `ξ`. It is a smooth proper geometrically integral curve over `F`,
-of genus `m` if `m ∣ n`, with an isomorphism `φ : C_m^δ ⊗ M ≅ C_m ⊗ M`. On `C_m^δ ⊗ M` the
-conjugation by `g` corresponds under `φ` to the conjugation by `g` on `C_m ⊗ M`, preceded by `w` if
-`g` inverts `ξ`. The function field of `C_m^δ` is `WeierstrassCurve.Affine.coverReflectionTwist`,
-and the point `(O, 1)` of `C_m` gives a rational point of `C_m^δ`. The general facts on twists, such
-as uniqueness, are in
+Suppose moreover that `F` is perfect, that `m` is invertible in `F`, and that `F` contains `ξ + ξ⁻¹`
+for a primitive `N`-th root of unity `ξ` of a finite Galois extension `M / F`, with `N > 2`. The
+*reflection twist* `C_m^δ` is the quadratic twist of `C_m` by `w` along the character `δ` of `M / F`
+recording whether an automorphism fixes or inverts `ξ`. It is a smooth proper geometrically integral
+curve over `F`, of genus `m` if `m ∣ n`, with an isomorphism `φ : C_m^δ ⊗ M ≅ C_m ⊗ M`. On `C_m^δ ⊗
+M` the conjugation by `g` corresponds under `φ` to the conjugation by `g` on `C_m ⊗ M`, preceded by
+`w` if `g` inverts `ξ`. The function field of `C_m^δ` is
+`WeierstrassCurve.Affine.coverReflectionTwist`, and the point `(O, 1)` of `C_m` gives a rational
+point of `C_m^δ`. The general facts on twists, such as uniqueness, are in
 `TauCeti.AlgebraicGeometry.Curves.QuadraticTwist`.
 
 ## Main definitions
@@ -228,6 +231,22 @@ theorem coverCurveOrigin_coverCurveReflection : coverCurveOrigin hgen hy hS hR h
       rw [Scheme.Hom.comp_apply, coverCurveOrigin_apply,
         coverCurveReflection_coverCurveOriginPoint]
 
+/-- The field `F` is the exact constant field of the function field of `C_m`. -/
+private theorem isIntegrallyClosedIn_functionField_coverCurve :
+    IsIntegrallyClosedIn F (coverCurve hgen hy hS hR hnegR).toScheme.functionField :=
+  (coverCurveFunctionFieldEquiv hgen hy hS hR hnegR).symm.isIntegrallyClosedIn.mp
+    (isIntegrallyClosedIn_of_pow_eq_coverFunction hgen hy (NeZero.ne _) hS hR hnegR)
+
+/-- **The curve `C_m` has genus `m`**, for `m` invertible in `F` and `m ∣ n`. -/
+theorem genus_coverCurve (hmn : (m : ℤ) ∣ n) :
+    (coverCurve hgen hy hS hR hnegR).toScheme.genus F = m := by
+  rw [← Scheme.normalizationGenus_eq_genus, Scheme.normalizationGenus_eq_genus_functionField
+      (isIntegrallyClosedIn_functionField_coverCurve hgen hy hS hR hnegR),
+    ← genus_eq_of_ringEquiv (RingEquiv.refl F)
+      (coverCurveFunctionFieldEquiv hgen hy hS hR hnegR).toRingEquiv
+      (coverCurveFunctionFieldEquiv hgen hy hS hR hnegR).commutes]
+  exact genus_eq_of_pow_eq_coverFunction hgen hy (NeZero.ne _) hmn hS hR hnegR
+
 variable [PerfectField F]
 
 /-- **The curve `C_m` is geometrically integral** if `m` is invertible in `F`. -/
@@ -235,17 +254,7 @@ instance : GeometricallyIntegral ((coverCurve hgen hy hS hR hnegR).toScheme ↘ 
   have := SmoothOfRelativeDimension.smooth 1
     ((coverCurve hgen hy hS hR hnegR).toScheme ↘ Spec (.of F))
   Scheme.geometricallyIntegral_of_isIntegrallyClosedIn_functionField _ <|
-    (coverCurveFunctionFieldEquiv hgen hy hS hR hnegR).symm.isIntegrallyClosedIn.mp
-      (isIntegrallyClosedIn_of_pow_eq_coverFunction hgen hy (NeZero.ne _) hS hR hnegR)
-
-/-- **The curve `C_m` has genus `m`**, for `m` invertible in `F` and `m ∣ n`. -/
-theorem genus_coverCurve (hmn : (m : ℤ) ∣ n) :
-    (coverCurve hgen hy hS hR hnegR).toScheme.genus F = m := by
-  rw [Scheme.genus_eq_genus_functionField_of_smooth,
-    ← genus_eq_of_ringEquiv (RingEquiv.refl F)
-      (coverCurveFunctionFieldEquiv hgen hy hS hR hnegR).toRingEquiv
-      (coverCurveFunctionFieldEquiv hgen hy hS hR hnegR).commutes]
-  exact genus_eq_of_pow_eq_coverFunction hgen hy (NeZero.ne _) hmn hS hR hnegR
+    isIntegrallyClosedIn_functionField_coverCurve hgen hy hS hR hnegR
 
 end Cover
 

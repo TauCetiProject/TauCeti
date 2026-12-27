@@ -202,18 +202,15 @@ theorem baseChangeConj_over (g : K ≃ₐ[k] K) :
 @[simp]
 theorem baseChangeConj_one : X.baseChangeConj (1 : K ≃ₐ[k] K) = 𝟙 _ :=
   baseChange_hom_ext (by simp) (by
-    -- The ring homomorphism underlying `1 : K ≃ₐ[k] K` is the identity, by definition.
-    rw [baseChangeConj_over, Category.id_comp]
-    exact (congrArg _ (Spec.map_id _)).trans (Category.comp_id _))
+    rw [baseChangeConj_over, AlgEquiv.aut_one, AlgEquiv.refl_toRingHom, CommRingCat.ofHom_id,
+      Spec.map_id, Category.comp_id, Category.id_comp])
 
 /-- The conjugation by `g * h` is the conjugation by `g` followed by the conjugation by `h`. -/
 theorem baseChangeConj_mul (g h : K ≃ₐ[k] K) :
     X.baseChangeConj (g * h) = X.baseChangeConj g ≫ X.baseChangeConj h :=
   baseChange_hom_ext (by simp) (by
     rw [Category.assoc, baseChangeConj_over, baseChangeConj_over, baseChangeConj_over_assoc,
-      ← Spec.map_comp, ← CommRingCat.ofHom_comp]
-    -- `g * h` is the composite of `g` and `h`, by definition.
-    rfl)
+      ← Spec.map_comp, ← CommRingCat.ofHom_comp, AlgEquiv.aut_mul, AlgEquiv.toRingHom_trans])
 
 instance (g : K ≃ₐ[k] K) : IsIso (X.baseChangeConj g) :=
   ⟨X.baseChangeConj g⁻¹, by simp [← baseChangeConj_mul], by simp [← baseChangeConj_mul]⟩
@@ -303,9 +300,8 @@ theorem functionFieldMap_baseChangeMap (f : X ⟶ Y) (z : Y.toScheme.functionFie
         (X.baseChangeFst K).functionFieldMap (f.hom.functionFieldMap a) := by
       simp only [← ConcreteCategory.comp_apply, ← Scheme.Hom.functionFieldMap_comp,
         baseChangeMap_hom_baseChangeFst]
-    rw [functionFieldBaseChangeEquiv_tmul, map_mul, h, Algebra.TensorProduct.map_tmul,
-      functionFieldBaseChangeEquiv_tmul, Scheme.Hom.functionFieldAlgHom_apply, AlgHom.id_apply,
-      ← Scheme.Hom.functionFieldAlgHom_apply K _ (algebraMap K _ c), AlgHom.commutes]
+    rw [functionFieldBaseChangeEquiv_tmul, map_mul, h, Scheme.Hom.functionFieldMap_algebraMap]
+    simp
 
 /-- The pullback of rational functions along the conjugation by `g` is `1 ⊗ g`. -/
 @[simp]
