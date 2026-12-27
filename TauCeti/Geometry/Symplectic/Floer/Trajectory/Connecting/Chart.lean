@@ -19,6 +19,7 @@ import TauCeti.Analysis.Fredholm.Criteria
 import TauCeti.Analysis.Fredholm.LevelSet.Compact
 import TauCeti.Analysis.Sobolev.Cylinder.Regularity
 import TauCeti.Analysis.Sobolev.Cylinder.WeakDeriv
+import TauCeti.Geometry.Manifold.ChartedSpace
 import TauCeti.Geometry.Symplectic.Floer.Linearization.Truncation
 import TauCeti.Geometry.Symplectic.Floer.Sobolev.Section
 import TauCeti.Geometry.Symplectic.Floer.Sobolev.ZeroSet
@@ -516,10 +517,6 @@ theorem nonempty_chartedSpace_connectingModuliSpace (hq : 2 < q) (hqt : q ≠ �
     obtain ⟨K₀, hK₀, hK₀K, hwK₀⟩ := hconf _ hw
     exact exists_openPartialHomeomorph_connectingModuliSpace hq hqt hH hHper hJ hJper hK hJt hL hnd
       hK₀ hK₀K hx₀ hx₁ hne w hwK₀ (hreg _ hw).1 (hreg _ hw).2
-  choose φ hφ using h
-  exact ⟨{ atlas := range φ
-           chartAt := φ
-           mem_chart_source := hφ
-           chart_mem_atlas := mem_range_self }⟩
+  exact nonempty_chartedSpace_of_forall_exists_mem_source h
 
 end TauCeti.SymplecticForm
