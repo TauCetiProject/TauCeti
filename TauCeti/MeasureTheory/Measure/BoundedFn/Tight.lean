@@ -11,7 +11,10 @@ public import TauCeti.Probability.RandomField.CanonicalDist
 
 import Mathlib.Topology.ContinuousMap.Compact
 import Mathlib.Topology.MetricSpace.PiNat
+import Mathlib.Topology.MetricSpace.UniformConvergence
+import TauCeti.Data.Fintype.Lattice
 import TauCeti.Probability.Moments.Chebyshev
+import TauCeti.Topology.ContinuousMap.Ascoli
 import TauCeti.Topology.MetricSpace.Bounded
 
 /-!
@@ -114,19 +117,15 @@ theorem exists_semimetric_of_isTightMeasureSet {L : Measure (BoundedFn T)}
   let : PseudoMetricSpace T := PseudoMetricSpace.induced φ inferInstance
   have hdist (s t : T) : dist s t = dist (φ s) (φ t) := rfl
   refine ⟨dist, dist_self, dist_comm, dist_triangle, fun δ hδ ↦ ?_, ?_⟩
-  · have htb_fac (n : ℕ) : TotallyBounded (range fun t : T ↦ φ t n) :=
-      Metric.totallyBounded_range_iff.2 fun r hr ↦ by
-        obtain ⟨S, hS⟩ := exists_finset_forall_abs_sub_lt_of_totallyBounded (hKc n).totallyBounded
-          (half_pos hr)
-        refine ⟨(S : Set T), S.finite_toSet, fun t ↦ ?_⟩
-        obtain ⟨s, hsS, hst⟩ := hS t
-        refine ⟨s, hsS, ((ContinuousMap.dist_le (half_pos hr).le).2 fun z ↦ ?_).trans_lt
-          (half_lt_self hr)⟩
-        rw [Real.dist_eq, hφ, hφ, abs_sub_comm]
-        exact (hst z.val z.property).le
-    have htb_range : TotallyBounded (range φ) := by
-      refine (isCompact_univ_pi fun n ↦ isCompact_iff_totallyBounded_isComplete.2
-        ⟨(htb_fac n).closure, isClosed_closure.isComplete⟩).totallyBounded.subset ?_
+  · have htb_range : TotallyBounded (range φ) := by
+      refine (isCompact_univ_pi fun n ↦
+        ArzelaAscoli.isCompact_closure_range_of_equicontinuous (f := fun t ↦ φ t n)
+          (LipschitzWith.uniformEquicontinuous (fun t (z : K n) ↦ z.val t) 1 fun t ↦ by
+            simpa only [mul_one, Function.comp_def] using
+              (lp.lipschitzWith_one_eval ∞ t).comp (LipschitzWith.subtypeVal (K n))).equicontinuous
+          fun z ↦ ⟨Metric.closedBall 0 ‖z.val‖, isCompact_closedBall 0 ‖z.val‖, fun t ↦ by
+            simpa only [Metric.mem_closedBall, dist_zero_right, Real.norm_eq_abs, hφ] using
+              lp.infty_abs_apply_le_norm z.val t⟩).totallyBounded.subset ?_
       rintro _ ⟨t, rfl⟩ n _
       exact subset_closure ⟨t, rfl⟩
     obtain ⟨u, hufin, hcov⟩ := Metric.totallyBounded_range_iff.1 htb_range δ hδ
@@ -189,13 +188,7 @@ private theorem measure_inter_not_exists_pos_abs_sub_lt_eq_zero
     have hnot : ¬near p.1 p.2 := (Finset.mem_filter.1 hp).2
     simpa [near] using hnot
   choose δg hδg_pos hδg_le using fun p : good ↦ hgood p.val p.property
-  let D : Finset ℝ := insert 1 (good.attach.image fun p ↦ δg p)
-  have hδ₀_pos : 0 < D.min' (Finset.insert_nonempty _ _) :=
-    (Finset.lt_min'_iff _ _).2 fun r hr ↦ by
-      rcases Finset.mem_insert.1 hr with rfl | hr
-      · exact one_pos
-      · obtain ⟨p, -, rfl⟩ := Finset.mem_image.1 hr
-        exact hδg_pos p
+  obtain ⟨δ₀, hδ₀_pos, hδ₀_le⟩ := TauCeti.Finite.exists_pos_forall_le_of_pos δg
   have hbad_null (p : T × T) (hp : p ∈ bad) : L {z ∈ K | ε / 2 ≤ |z p.1 - z p.2|} = 0 := by
     refine nonpos_iff_eq_zero.1 (le_of_forall_pos_le_add fun η hη ↦ ?_)
     rw [zero_add]
@@ -209,16 +202,14 @@ private theorem measure_inter_not_exists_pos_abs_sub_lt_eq_zero
   refine measure_mono_null (fun z ⟨hzK, hzbad⟩ ↦ ?_)
     ((measure_biUnion_null_iff bad.countable_toSet).2 hbad_null)
   by_contra hz
-  refine hzbad ⟨D.min' (Finset.insert_nonempty _ _), hδ₀_pos, fun s t hρst ↦ ?_⟩
+  refine hzbad ⟨δ₀, hδ₀_pos, fun s t hρst ↦ ?_⟩
   obtain ⟨a, haS, hsa⟩ := hS s
   obtain ⟨b, hbS, htb⟩ := hS t
   have hab_bad : (a, b) ∈ bad := by
     refine Finset.mem_filter.2 ⟨Finset.mem_product.2 ⟨haS, hbS⟩, ?_⟩
     by_contra hnot
     have hp : (a, b) ∈ good := Finset.mem_filter.2 ⟨Finset.mem_product.2 ⟨haS, hbS⟩, hnot⟩
-    have hle : D.min' (Finset.insert_nonempty _ _) ≤ δg ⟨(a, b), hp⟩ :=
-      Finset.min'_le _ _
-        (Finset.mem_insert_of_mem (Finset.mem_image_of_mem _ (Finset.mem_attach _ _)))
+    have hle : δ₀ ≤ δg ⟨(a, b), hp⟩ := hδ₀_le ⟨(a, b), hp⟩ (hδg_pos _)
     exact (hρst.trans_le (hle.trans (hδg_le ⟨(a, b), hp⟩ s hsa t htb))).false
   have hlt : |z a - z b| < ε / 2 := by
     by_contra! hge
