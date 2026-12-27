@@ -33,6 +33,8 @@ It also describes bases of `ι → k` as translates of the standard basis by inv
 ## Main statements
 
 * `LinearEquiv.toMatrixGL_trans`: the matrix of a composite is the product of the matrices.
+* `LinearEquiv.symm_apply_eq_sum_inv_toMatrix_mulVec_smul`: in two finite bases over a
+  commutative ring, the inverse equivalence is reconstructed from the inverse representing matrix.
 * `LinearMap.coe_unitsMap_toMatrixAlgEquiv`: the invertible matrix of an invertible endomorphism.
 * `Matrix.GeneralLinearGroup.coe_smul_basisFun`: the translate of the standard basis by an
   invertible matrix consists of the columns of the matrix, and
