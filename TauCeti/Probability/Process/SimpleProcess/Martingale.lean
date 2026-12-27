@@ -25,6 +25,9 @@ exactly when `X` is a martingale. In terms of gambling, a game is fair exactly w
 predictable strategy trading at finitely many deterministic dates has a nonzero expected gain at a
 deterministic time.
 
+All the main statements assume that the measure `P` is σ-finite on each σ-algebra of the filtration
+(`SigmaFiniteFiltration P 𝓕`), for example that it is finite.
+
 ## Main statements
 
 * `TauCeti.SimpleProcess.martingale_integral`: the elementary integral of a simple process against

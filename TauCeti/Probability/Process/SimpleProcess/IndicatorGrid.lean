@@ -6,10 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.Process.SimpleProcess.ElementaryPredictableSet
+public import TauCeti.Probability.Process.SimpleProcess.NormalForm
+import TauCeti.MeasureTheory.Integral.Bochner.LevelSet
 import TauCeti.Order.Interval.Finite
 import TauCeti.Order.Interval.Set.Subdivision
 import TauCeti.Order.Monotone.Basic
-import TauCeti.Probability.Process.SimpleProcess.NormalForm
 
 /-!
 # Elementary predictable sets on a grid
@@ -25,6 +26,15 @@ intervals on which the section of the set does not depend on time. So a statemen
 elementary integrals at time `t` of the indicators of all elementary predictable sets is the same as
 a statement about the sums `∑_{k < n} 1_{A k} (X (s (k + 1)) - X (s k))` along all grids before `t`.
 
+A bound on the expected elementary integrals of these indicators also bounds the ones of all real
+simple processes `V` with values in `[-1, 1]`: if `E[(1_S ● X)_t] ≤ C` for every `S`, then
+`E[(V ● X)_t] ≤ 2 C - E[X_t - X_⊥]`. Let `W` be equal to `(V + 1) / 2` on `(⊥, t]` and to `0`
+elsewhere. Along a grid adapted to `V`, the integral of `W` at time `t` is a sum of products of
+weights with values in `[0, 1]` and increments of `X`. Each weight is an average of indicators of
+its level sets, up to a uniform error `δ`, so replacing it by the best of them decreases the
+expectation of its product with an increment `Z` by at most `δ E[|Z|]`, which is arbitrarily small.
+This uses neither conditional expectations nor any finiteness of the measure.
+
 ## Main definitions
 
 * `TauCeti.ElementaryPredictableSet.ofGridSeq τ n A`: the set `⋃_{k < n} (τ k, τ (k + 1)] × A k`.
@@ -37,6 +47,8 @@ a statement about the sums `∑_{k < n} 1_{A k} (X (s (k + 1)) - X (s k))` along
   integral of the indicator of an elementary predictable set is a sum along a grid.
 * `TauCeti.ElementaryPredictableSet.forall_integral_integral_indicator_le_iff`: a bound on the
   expected elementary integrals of all indicators is a bound on the expected sums along all grids.
+* `TauCeti.SimpleProcess.integral_integral_le_two_mul_sub`: it also bounds the expected elementary
+  integrals of all real simple processes with values in `[-1, 1]`.
 -/
 
 public section
@@ -89,17 +101,26 @@ variable (hτ : MonotoneOn τ (Set.Iic n)) (hA : ∀ k < n, MeasurableSet[𝓕 (
 @[simp] theorem setBot_ofGridSeq : (ofGridSeq τ n A hτ hA).setBot = ∅ := (rfl)
 
 /-- The index of `ofGridSeq τ n A` consists of the nonempty intervals of the grid. -/
+@[simp, grind =]
 theorem mem_I_ofGridSeq {p : ι × ι} : p ∈ (ofGridSeq τ n A hτ hA).I ↔
     ∃ k < n, τ k < τ (k + 1) ∧ (τ k, τ (k + 1)) = p := by
   simp [ofGridSeq, and_assoc]
 
 /-- The set of `ofGridSeq τ n A` over a nonempty interval `(τ k, τ (k + 1)]` is `A k`. -/
+@[simp]
 theorem set_ofGridSeq {k : ℕ} (hk : k < n) (hk' : τ k < τ (k + 1)) :
     (ofGridSeq τ n A hτ hA).set (τ k, τ (k + 1)) = A k := by
   refine Set.Subset.antisymm (Set.iUnion₂_subset ?_)
     (Set.subset_biUnion_of_mem (u := A) ⟨hk, hk', rfl⟩)
   rintro j ⟨hj, hj', h⟩
   rw [hτ.injOn_prodMk_succ ⟨hj, hj'⟩ ⟨hk, hk'⟩ h]
+
+/-- The elementary predictable set of the empty grid is empty. -/
+@[simp]
+theorem ofGridSeq_zero (τ : ℕ → ι) (A : ℕ → Set Ω) (hτ : MonotoneOn τ (Set.Iic 0))
+    (hA : ∀ k < 0, MeasurableSet[𝓕 (τ k)] (A k)) :
+    ofGridSeq τ 0 A hτ hA = ∅ := by
+  ext <;> simp [ofGridSeq]
 
 /-- A sum over the index of `ofGridSeq τ n A`, of a function vanishing on empty intervals, is a sum
 over the grid. -/
@@ -132,6 +153,15 @@ theorem coe_ofGridSeq : (ofGridSeq τ n A hτ hA : Set (ι × Ω)) =
     have hk' : τ k < τ (k + 1) := ht.1.trans_le ht.2
     exact ⟨_, ⟨k, hk, hk', rfl⟩, ht, by rwa [set_ofGridSeq hτ hA hk hk']⟩
 
+/-- The endpoints of the indicator of an elementary predictable set are endpoints of its
+intervals. -/
+theorem endpoints_indicator_subset {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    [DecidableEq ι] (S : ElementaryPredictableSet 𝓕) (e : E) :
+    (S.indicator e).endpoints ⊆ S.I.image Prod.fst ∪ S.I.image Prod.snd := by
+  rw [SimpleProcess.endpoints_def]
+  have h := S.support_value_indicator_subset e
+  exact union_subset_union (image_subset_image h) (image_subset_image h)
+
 end Defs
 
 section Integral
@@ -158,14 +188,6 @@ theorem integral_indicator_ofGridSeq_apply {τ : ℕ → ι} {n : ℕ} {A : ℕ 
   · rw [set_ofGridSeq hτ hA (mem_range.1 hk) hk']
   · simp [h0 k (mem_range.1 hk) hk']
 
-/-- The endpoints of the indicator of an elementary predictable set are endpoints of its
-intervals. -/
-private theorem endpoints_indicator_subset [DecidableEq ι] (S : ElementaryPredictableSet 𝓕)
-    (e : E) : (S.indicator e).endpoints ⊆ S.I.image Prod.fst ∪ S.I.image Prod.snd := by
-  rw [SimpleProcess.endpoints_def]
-  have h := S.support_value_indicator_subset e
-  exact union_subset_union (image_subset_image h) (image_subset_image h)
-
 /-- **Grid presentation of the elementary integral of an indicator.** For an elementary predictable
 set `S` and a time `t`, there are a nondecreasing grid `s` from `s 0 = ⊥` to `s n = t` and events
 `A k` known at time `s k` such that the elementary integral at time `t` of `1_S e`, against every
@@ -186,20 +208,21 @@ theorem exists_monotone_integral_indicator_apply_eq_sum (S : ElementaryPredictab
     refine (congrArg _ (Set.ext fun ω ↦ ?_)).mp h
     by_cases hω : (τ (k + 1), ω) ∈ (S : Set (ι × Ω)) <;> simp [hω]
   have hmin (k : ℕ) (hk : k ≤ n) : min k n = k := min_eq_left hk
-  refine ⟨n, fun k ↦ τ (min k n), fun k ↦ if k < n then {ω | (τ (k + 1), ω) ∈ (S : Set (ι × Ω))}
-    else ∅, hτ.monotoneOn.comp_inf_right, by simp [hτ0], by simp [hτn], fun k ↦ ?_,
-    fun e B X ω ↦ ?_⟩
-  · change MeasurableSet[𝓕 (τ (min k n))] (if k < n then _ else _)
+  have hmeas' (k : ℕ) : MeasurableSet[𝓕 (τ (min k n))]
+      (if k < n then {ω | (τ (k + 1), ω) ∈ (S : Set (ι × Ω))} else ∅) := by
     split_ifs with hk
     · rw [hmin k hk.le]
       exact hmeas k hk
     · exact @MeasurableSet.empty _ (𝓕 _)
-  · rw [← hτn, SimpleProcess.integral_apply_eq_sum _ X hτ.monotoneOn hτ0 fun k hk x hx ↦
-      havoid k hk x (S.endpoints_indicator_subset e hx)]
-    refine sum_congr rfl fun k hk ↦ ?_
-    have hk := mem_range.1 hk
-    simp only [hk, ite_true, hmin k hk.le, hmin (k + 1) hk, S.indicator_apply]
-    by_cases hω : (τ (k + 1), ω) ∈ (S : Set (ι × Ω)) <;> simp [hω]
+  refine ⟨n, fun k ↦ τ (min k n), fun k ↦ if k < n then {ω | (τ (k + 1), ω) ∈ (S : Set (ι × Ω))}
+    else ∅, hτ.monotoneOn.comp_inf_right, by simp [hτ0], by simp [hτn], hmeas',
+    fun e B X ω ↦ ?_⟩
+  rw [← hτn, SimpleProcess.integral_apply_eq_sum _ X hτ.monotoneOn hτ0 fun k hk x hx ↦
+    havoid k hk x (S.endpoints_indicator_subset e hx)]
+  refine sum_congr rfl fun k hk ↦ ?_
+  have hk := mem_range.1 hk
+  simp only [hk, ite_true, hmin k hk.le, hmin (k + 1) hk, S.indicator_apply]
+  by_cases hω : (τ (k + 1), ω) ∈ (S : Set (ι × Ω)) <;> simp [hω]
 
 /-- The expected elementary integrals at time `t` of the indicators of all elementary predictable
 sets are at most `C` if and only if the expected gains
@@ -224,3 +247,68 @@ theorem forall_integral_integral_indicator_le_iff {P : Measure Ω} {X : ι → �
 end Integral
 
 end TauCeti.ElementaryPredictableSet
+
+/-! ### From elementary predictable sets to bounded simple processes -/
+
+namespace TauCeti.SimpleProcess
+
+variable {ι Ω : Type*} [LinearOrder ι] [OrderBot ι] {mΩ : MeasurableSpace Ω} {𝓕 : Filtration ι mΩ}
+  {X : ι → Ω → ℝ} {P : Measure Ω} {t : ι} {C : ℝ}
+
+/-- **From indicators to bounded simple processes.** If the expected elementary integrals at time
+`t` of the indicators of elementary predictable sets are at most `C`, then the expected elementary
+integral at time `t` of a real simple process, whose value at each time in `(⊥, t]` is almost surely
+in `[-1, 1]`, is at most `2 C - E[X_t - X_⊥]`. If `C` is the supremum over the sets `S`, this
+constant is the best possible, as the processes `V` equal to `2 1_S - 1` on `(⊥, t]` and to `0`
+elsewhere show. -/
+theorem integral_integral_le_two_mul_sub (hX : ∀ s ≤ t, Integrable (X s) P)
+    (hC : ∀ S : ElementaryPredictableSet 𝓕, ∫ ω, (S.indicator (1 : ℝ) ● X) t ω ∂P ≤ C)
+    (V : SimpleProcess ℝ 𝓕) (hV : ∀ s ∈ Set.Ioc ⊥ t, ∀ᵐ ω ∂P, |V s ω| ≤ 1) :
+    ∫ ω, (V ● X) t ω ∂P ≤ 2 * C - (∫ ω, X t ω ∂P - ∫ ω, X ⊥ ω ∂P) := by
+  obtain ⟨n, τ, hτ, hτ0, rfl, havoid⟩ :=
+    V.endpoints.exists_strictMonoOn_Iic_forall_notMem_Ioo (bot_le (a := t))
+  -- freeze the grid after `n`
+  set s : ℕ → ι := fun k ↦ τ (min k n)
+  have hsk (k : ℕ) (hk : k ≤ n) : s k = τ k := by simp only [s, min_eq_left hk]
+  have hs : Monotone s := hτ.monotoneOn.comp_inf_right
+  have hsn (k : ℕ) : s k ≤ τ n := (hs (le_max_left k n)).trans_eq (by simp [s])
+  let Z (k : ℕ) (ω : Ω) : ℝ := X (s (k + 1)) ω - X (s k) ω
+  have hZ (k : ℕ) : Integrable (Z k) P := (hX _ (hsn _)).sub (hX _ (hsn _))
+  let w (k : ℕ) (ω : Ω) : ℝ := (V (τ (k + 1)) ω + 1) / 2
+  have hw (k : ℕ) (hk : k < n) : Measurable[𝓕 (s k)] (w k) := by
+    rw [hsk k hk.le]
+    exact ((V.stronglyMeasurable_apply_of_notMem_Ioo (havoid k hk)).measurable.add_const 1
+      ).div_const 2
+  have hw1 (k : ℕ) (hk : k < n) : ∀ᵐ ω ∂P, 0 ≤ w k ω ∧ w k ω ≤ 1 := by
+    filter_upwards [hV _ ⟨hτ0 ▸ hτ n.zero_le hk k.succ_pos,
+      hτ.monotoneOn hk Set.self_mem_Iic hk⟩] with ω hω
+    constructor <;> simp only [w] <;> linarith [abs_le.1 hω]
+  have hwZ (k : ℕ) (hk : k ∈ range n) : Integrable (fun ω ↦ w k ω * Z k ω) P :=
+    (hZ k).bdd_mul (c := 1) ((hw k (mem_range.1 hk)).mono (𝓕.le _) le_rfl).aestronglyMeasurable
+      ((hw1 k (mem_range.1 hk)).mono fun ω h ↦ abs_le.2 ⟨by linarith [h.1], h.2⟩)
+  have hle : ∑ k ∈ range n, ∫ ω, w k ω * Z k ω ∂P ≤ C := by
+    refine sum_integral_mul_le_of_forall_sum_setIntegral_le (fun k _ ↦ 𝓕.le (s k))
+      (fun k _ ↦ hZ k) (fun A hA ↦ ?_) (fun k hk ↦ hw k (mem_range.1 hk))
+      (fun k hk ↦ (hw1 k (mem_range.1 hk)).mono fun _ h ↦ h.1)
+      fun k hk ↦ (hw1 k (mem_range.1 hk)).mono fun _ h ↦ h.2
+    have h := ElementaryPredictableSet.forall_integral_integral_indicator_le_iff.1 hC n s A hs
+      (hsn n) hA
+    rw [integral_finsetSum _ fun k _ ↦ (hZ k).indicator (𝓕.le _ _ (hA k))] at h
+    simpa only [integral_indicator (𝓕.le _ _ (hA _))] using h
+  -- `V = 2 w - 1` on the grid, and the increments of `X` add up to `X t - X ⊥`
+  have hVX (ω : Ω) : (V ● X) (τ n) ω =
+      2 * ∑ k ∈ range n, w k ω * Z k ω - (X (τ n) ω - X ⊥ ω) := by
+    have htel := sum_range_sub (fun k ↦ X (s k) ω) n
+    rw [hsk n le_rfl, hsk 0 n.zero_le, hτ0] at htel
+    rw [V.integral_apply_eq_sum X hτ.monotoneOn hτ0 havoid, ← htel, mul_sum, ← sum_sub_distrib]
+    refine sum_congr rfl fun k hk ↦ ?_
+    have hk := mem_range.1 hk
+    simp only [Z, w, hsk k hk.le, hsk (k + 1) hk, ContinuousLinearMap.mul_apply']
+    ring
+  have hXX : Integrable (fun ω ↦ X (τ n) ω - X ⊥ ω) P := (hX _ le_rfl).sub (hX _ bot_le)
+  simp only [hVX]
+  rw [integral_sub ((integrable_finsetSum _ hwZ).const_mul 2) hXX,
+    integral_const_mul, integral_finsetSum _ hwZ, integral_sub (hX _ le_rfl) (hX _ bot_le)]
+  linarith
+
+end TauCeti.SimpleProcess

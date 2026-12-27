@@ -7,14 +7,9 @@ module
 
 public import TauCeti.Probability.Martingale.Quasimartingale.Basic
 public import TauCeti.Probability.Process.Alternation
-import TauCeti.MeasureTheory.Integral.Bochner.LevelSet
-import TauCeti.Order.Interval.Finite
-import TauCeti.Order.Monotone.Basic
-import TauCeti.Probability.Martingale.Basic
 import TauCeti.Probability.Martingale.Quasimartingale
 import TauCeti.Probability.Process.SimpleProcess.IndicatorGrid
 import TauCeti.Probability.Process.SimpleProcess.Map
-import TauCeti.Probability.Process.SimpleProcess.NormalForm
 
 /-!
 # Real quasimartingales and elementary predictable sets
@@ -28,18 +23,18 @@ predictable sets `S` (`TauCeti.isQuasimartingale_iff_integral_indicator_le`). Th
 
 The bound is quantitative: if `E[(1_S ● X)_t] ≤ C` for every `S`, then
 `E[(V ● X)_t] ≤ 2 C - E[X_t - X_⊥]` for every simple process `V` with values in `[-1, 1]`
-(`TauCeti.SimpleProcess.integral_integral_le_two_mul_sub`). Along a grid adapted to `V`, the
-integral of `W = (V + 1) / 2` is a sum of products of weights with values in `[0, 1]` and increments
-of `X`. Each weight is an average of indicators of its level sets, up to a small uniform error, so
-replacing it by the best of them does not decrease the expectation by more than this error. This
-uses neither conditional expectations nor any finiteness of the measure.
+(`TauCeti.SimpleProcess.integral_integral_le_two_mul_sub`). The proof uses neither conditional
+expectations nor any finiteness of the measure, so the characterization holds for every measure `P`.
 
-The variation bound vanishes at every time exactly for supermartingales, and it is
-`E[X_t] - E[X_⊥]` for a submartingale. So real submartingales and supermartingales are
-quasimartingales. Applied to grids, the bound on mean gains is the hypothesis of the upcrossing and
-maximal inequalities for real processes, so that along a countable set of times almost every path of
-a real quasimartingale is bounded up to each time and has finitely many alternations between any two
-rational numbers (`TauCeti.IsQuasimartingale.ae_mem_regularitySet`).
+The comparison with martingales assumes that `P` is σ-finite on each σ-algebra of the filtration
+(`SigmaFiniteFiltration P 𝓕`). Then the variation bound of an adapted integrable process vanishes at
+every time exactly for supermartingales, and it is `E[X_t] - E[X_⊥]` for a submartingale. So real
+submartingales and supermartingales are quasimartingales.
+
+Applied to grids, the bound on mean gains is the hypothesis of the upcrossing and maximal
+inequalities for real processes. So, if `P` is finite, along a countable set of times almost every
+path of a real quasimartingale is bounded up to each time and has finitely many alternations between
+any two rational numbers (`TauCeti.IsQuasimartingale.ae_mem_regularitySet`).
 
 ## Main definitions
 
@@ -50,17 +45,18 @@ rational numbers (`TauCeti.IsQuasimartingale.ae_mem_regularitySet`).
 
 * `TauCeti.isQuasimartingale_iff_integral_indicator_le`,
   `TauCeti.isQuasimartingale_iff_variationBound_ne_top`: the characterizations of real
-  quasimartingales by elementary predictable sets.
+  quasimartingales by elementary predictable sets, for every measure.
 * `TauCeti.IsQuasimartingale.exists_integral_sum_indicator_sub_le`: the bound on the mean gains of a
   real quasimartingale along grids of times.
 * `MeasureTheory.StronglyAdapted.supermartingale_iff_variationBound_eq_zero`: the supermartingales
-  are the adapted integrable processes with zero variation bound.
-* `MeasureTheory.Submartingale.variationBound_eq`: the case of a submartingale.
+  are the adapted integrable processes with zero variation bound, for a σ-finite filtration.
+* `MeasureTheory.Submartingale.variationBound_eq`: the variation bound of a submartingale, for a
+  σ-finite filtration.
 * `MeasureTheory.Submartingale.isQuasimartingale`,
   `MeasureTheory.Supermartingale.isQuasimartingale`: real submartingales and supermartingales are
-  quasimartingales.
+  quasimartingales, for a σ-finite filtration.
 * `TauCeti.IsQuasimartingale.ae_mem_regularitySet`: regularity of the paths of a real
-  quasimartingale along a countable set of times.
+  quasimartingale along a countable set of times, for a finite measure.
 
 ## References
 
@@ -121,18 +117,40 @@ theorem variationBound_congr_ae (h : ∀ s ≤ t, X s =ᵐ[P] Y s) :
   iSup_congr fun S ↦ congrArg ENNReal.ofReal <|
     integral_congr_ae ((S.indicator (1 : ℝ)).integral_apply_congr_ae h)
 
+/-- The variation bound is at most `b : ℝ≥0∞` if and only if all the expected elementary integrals
+of indicators of elementary predictable sets, truncated below at zero, are at most `b`. -/
+theorem variationBound_le_iff {b : ℝ≥0∞} : variationBound X 𝓕 P t ≤ b ↔
+    ∀ S : ElementaryPredictableSet 𝓕,
+      ENNReal.ofReal (∫ ω, (S.indicator (1 : ℝ) ● X) t ω ∂P) ≤ b :=
+  iSup_le_iff
+
 /-- The variation bound is at most `C ≥ 0` if and only if all the expected elementary integrals of
 indicators of elementary predictable sets are at most `C`. -/
 theorem variationBound_le_ofReal_iff (hC : 0 ≤ C) :
     variationBound X 𝓕 P t ≤ ENNReal.ofReal C ↔
       ∀ S : ElementaryPredictableSet 𝓕, ∫ ω, (S.indicator (1 : ℝ) ● X) t ω ∂P ≤ C := by
-  simp only [variationBound, iSup_le_iff, ENNReal.ofReal_le_ofReal_iff hC]
+  simp only [variationBound_le_iff, ENNReal.ofReal_le_ofReal_iff hC]
 
 /-- The variation bound vanishes if and only if all the expected elementary integrals of indicators
 of elementary predictable sets are nonpositive. -/
 theorem variationBound_eq_zero_iff : variationBound X 𝓕 P t = 0 ↔
     ∀ S : ElementaryPredictableSet 𝓕, ∫ ω, (S.indicator (1 : ℝ) ● X) t ω ∂P ≤ 0 := by
   rw [← nonpos_iff_eq_zero, ← ENNReal.ofReal_zero, variationBound_le_ofReal_iff le_rfl]
+
+/-- The variation bound vanishes at time `⊥`. -/
+@[simp]
+theorem variationBound_bot : variationBound X 𝓕 P ⊥ = 0 := by
+  simp [variationBound_eq_zero_iff]
+
+/-- The variation bound of a process constant in time vanishes. -/
+@[simp]
+theorem variationBound_const (ξ : Ω → ℝ) : variationBound (fun _ ↦ ξ) 𝓕 P t = 0 := by
+  simp [variationBound_eq_zero_iff]
+
+/-- The variation bound of the zero process vanishes. -/
+@[simp]
+theorem variationBound_zero : variationBound (0 : ι → Ω → ℝ) 𝓕 P t = 0 :=
+  variationBound_const 0
 
 /-- If the variation bound is finite, it bounds the expected elementary integrals of indicators of
 elementary predictable sets. -/
@@ -166,70 +184,12 @@ bounds. -/
 theorem variationBound_add_le (hX : ∀ s ≤ t, Integrable (X s) P)
     (hY : ∀ s ≤ t, Integrable (Y s) P) :
     variationBound (X + Y) 𝓕 P t ≤ variationBound X 𝓕 P t + variationBound Y 𝓕 P t := by
-  refine iSup_le fun S ↦ ?_
+  refine variationBound_le_iff.2 fun S ↦ ?_
   rw [SimpleProcess.integral_add_right, Pi.add_apply,
     integral_add' (SimpleProcess.integrable_integral_apply _ hX)
       (SimpleProcess.integrable_integral_apply _ hY)]
   exact ENNReal.ofReal_add_le.trans (add_le_add (ofReal_integral_indicator_le_variationBound S)
     (ofReal_integral_indicator_le_variationBound S))
-
-/-! ### From elementary predictable sets to bounded simple processes -/
-
-/-- **From indicators to bounded simple processes.** If the expected elementary integrals at time
-`t` of the indicators of elementary predictable sets are at most `C`, then the expected elementary
-integral at time `t` of a real simple process with values in `[-1, 1]` is at most
-`2 C - E[X_t - X_⊥]`. If `C` is the supremum over the sets `S`, this constant is the best possible,
-as the processes `V = 2 1_S - 1` show. -/
-theorem SimpleProcess.integral_integral_le_two_mul_sub (hX : ∀ s ≤ t, Integrable (X s) P)
-    (hC : ∀ S : ElementaryPredictableSet 𝓕, ∫ ω, (S.indicator (1 : ℝ) ● X) t ω ∂P ≤ C)
-    (V : SimpleProcess ℝ 𝓕) (hV : ∀ s ω, |V s ω| ≤ 1) :
-    ∫ ω, (V ● X) t ω ∂P ≤ 2 * C - (∫ ω, X t ω ∂P - ∫ ω, X ⊥ ω ∂P) := by
-  obtain ⟨n, τ, hτ, hτ0, rfl, havoid⟩ :=
-    V.endpoints.exists_strictMonoOn_Iic_forall_notMem_Ioo (bot_le (a := t))
-  -- freeze the grid after `n`
-  set s : ℕ → ι := fun k ↦ τ (min k n)
-  have hsk (k : ℕ) (hk : k ≤ n) : s k = τ k := by simp only [s, min_eq_left hk]
-  have hs : Monotone s := hτ.monotoneOn.comp_inf_right
-  have hsn (k : ℕ) : s k ≤ τ n := (hs (le_max_left k n)).trans_eq (by simp [s])
-  let Z (k : ℕ) (ω : Ω) : ℝ := X (s (k + 1)) ω - X (s k) ω
-  have hZ (k : ℕ) : Integrable (Z k) P := (hX _ (hsn _)).sub (hX _ (hsn _))
-  let w (k : ℕ) (ω : Ω) : ℝ := (V (τ (k + 1)) ω + 1) / 2
-  have hw (k : ℕ) (hk : k < n) : Measurable[𝓕 (s k)] (w k) := by
-    rw [hsk k hk.le]
-    exact ((V.stronglyMeasurable_apply_of_notMem_Ioo (havoid k hk)).measurable.add_const 1
-      ).div_const 2
-  have hwZ (k : ℕ) (hk : k ∈ range n) : Integrable (fun ω ↦ w k ω * Z k ω) P :=
-    (hZ k).bdd_mul (c := 1) ((hw k (mem_range.1 hk)).mono (𝓕.le _) le_rfl).aestronglyMeasurable
-      (ae_of_all _ fun ω ↦ by
-        have h := abs_le.1 (hV (τ (k + 1)) ω)
-        exact abs_le.2 ⟨by simp only [w]; linarith, by simp only [w]; linarith⟩)
-  have hle : ∑ k ∈ range n, ∫ ω, w k ω * Z k ω ∂P ≤ C := by
-    refine sum_integral_mul_le_of_forall_sum_setIntegral_le (fun k _ ↦ 𝓕.le (s k))
-      (fun k _ ↦ hZ k) (fun A hA ↦ ?_) (fun k hk ↦ hw k (mem_range.1 hk)) (fun k _ ω ↦ ?_)
-      fun k _ ω ↦ ?_
-    · have h := ElementaryPredictableSet.forall_integral_integral_indicator_le_iff.1 hC n s A hs
-        (hsn n) hA
-      rw [integral_finsetSum _ fun k _ ↦ (hZ k).indicator (𝓕.le _ _ (hA k))] at h
-      simpa only [integral_indicator (𝓕.le _ _ (hA _))] using h
-    · have h := abs_le.1 (hV (τ (k + 1)) ω)
-      simp only [w, Pi.zero_apply]; linarith
-    · have h := abs_le.1 (hV (τ (k + 1)) ω)
-      simp only [w, Pi.one_apply]; linarith
-  -- `V = 2 w - 1` on the grid, and the increments of `X` add up to `X t - X ⊥`
-  have hVX (ω : Ω) : (V ● X) (τ n) ω =
-      2 * ∑ k ∈ range n, w k ω * Z k ω - (X (τ n) ω - X ⊥ ω) := by
-    have htel := sum_range_sub (fun k ↦ X (s k) ω) n
-    rw [hsk n le_rfl, hsk 0 n.zero_le, hτ0] at htel
-    rw [V.integral_apply_eq_sum X hτ.monotoneOn hτ0 havoid, ← htel, mul_sum, ← sum_sub_distrib]
-    refine sum_congr rfl fun k hk ↦ ?_
-    have hk := mem_range.1 hk
-    simp only [Z, w, hsk k hk.le, hsk (k + 1) hk, ContinuousLinearMap.mul_apply']
-    ring
-  have hXX : Integrable (fun ω ↦ X (τ n) ω - X ⊥ ω) P := (hX _ le_rfl).sub (hX _ bot_le)
-  simp only [hVX]
-  rw [integral_sub ((integrable_finsetSum _ hwZ).const_mul 2) hXX,
-    integral_const_mul, integral_finsetSum _ hwZ, integral_sub (hX _ le_rfl) (hX _ bot_le)]
-  linarith
 
 /-! ### The indicator form of real quasimartingales -/
 
@@ -264,7 +224,8 @@ theorem IsQuasimartingale.of_integral_indicator_le (hX : StronglyAdapted 𝓕 X)
       ext φ
       simp
     rw [hVX]
-    refine SimpleProcess.integral_integral_le_two_mul_sub (fun s _ ↦ hint s) hC _ fun s ω ↦ ?_
+    refine SimpleProcess.integral_integral_le_two_mul_sub (fun s _ ↦ hint s) hC _
+      fun s _ ↦ ae_of_all _ fun ω ↦ ?_
     simpa using (V s ω).le_of_opNorm_le (hV s ω) 1
 
 /-- **Indicator form of real quasimartingales.** A real process is a quasimartingale if and only if
@@ -336,7 +297,7 @@ theorem StronglyAdapted.supermartingale_iff_variationBound_eq_zero (hX : Strongl
 strategy is to hold one unit up to time `t`. -/
 theorem Submartingale.variationBound_eq (hX : Submartingale X 𝓕 P) (t : ι) :
     variationBound X 𝓕 P t = ENNReal.ofReal (∫ ω, X t ω ∂P - ∫ ω, X ⊥ ω ∂P) := by
-  refine le_antisymm (iSup_le fun S ↦ ENNReal.ofReal_le_ofReal
+  refine le_antisymm (variationBound_le_iff.2 fun S ↦ ENNReal.ofReal_le_ofReal
     (hX.integral_elementaryPredictableSet_indicator_le S t)) ?_
   refine (ENNReal.ofReal_le_ofReal ?_).trans
     (ofReal_integral_indicator_le_variationBound (.IocProd ⊥ t MeasurableSet.univ))

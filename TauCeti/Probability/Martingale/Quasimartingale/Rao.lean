@@ -14,7 +14,8 @@ import TauCeti.Probability.Process.SimpleProcess.NormalForm
 /-!
 # Rao's decomposition of quasimartingales
 
-Let `X` be a quasimartingale with values in a real normed space `F`, and let `T` be a time. The
+Let `X` be a quasimartingale with values in a real normed space `F`, for a measure which is σ-finite
+on each σ-algebra of the filtration (`SigmaFiniteFiltration P 𝓕`), and let `T` be a time. The
 drifts of all the real processes `φ ∘ X`, for `φ` in the unit ball of the dual, are dominated up to
 time `T` by those of one supermartingale: there is a nonnegative supermartingale `U` such that
 `U + φ (X (min · T))` is a supermartingale for every `φ` with `‖φ‖ ≤ 1`
@@ -22,9 +23,10 @@ time `T` by those of one supermartingale: there is a nonnegative supermartingale
 `φ` nor on a basis of `F`, which is what makes it possible to control the drift of a process with
 values in an infinite-dimensional space. For a real quasimartingale, it gives **Rao's
 decomposition** of `X` stopped at `T` into a difference of two nonnegative supermartingales
-(`TauCeti.IsQuasimartingale.exists_supermartingale_sub`). Conversely, real supermartingales are
-quasimartingales, so this decomposition characterizes the real quasimartingales among the adapted
-processes (`MeasureTheory.StronglyAdapted.isQuasimartingale_iff_exists_supermartingale_sub`).
+(`TauCeti.IsQuasimartingale.exists_supermartingale_sub`). Conversely, still for a σ-finite
+filtration, real supermartingales are quasimartingales, so this decomposition characterizes the real
+quasimartingales among the adapted processes
+(`MeasureTheory.StronglyAdapted.isQuasimartingale_iff_exists_supermartingale_sub`).
 
 At time `t`, the variable `U t` is the essential supremum of the conditional expectations
 `P[(V ●L X) T | 𝓕 t]` over the simple processes `V`, with values in the unit ball of the dual, whose
