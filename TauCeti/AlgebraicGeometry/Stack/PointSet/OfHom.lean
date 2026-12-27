@@ -135,6 +135,7 @@ theorem pointSetOfHom_id (u : U) :
 
 /-- The map `U → |X|` induced by `a` is the map `|h_U| → |X|`, under the identification of the
 points of `U` with those of its stack. -/
+@[simp]
 theorem pointSetMap_schemeEquivPointSet (a : (ofScheme U).toSchPseudofunctor ⟶ X) (u : U) :
     pointSetMap a (schemeEquivPointSet U u) = pointSetOfHom a u := by
   rw [← pointSetOfHom_id, pointSetMap_pointSetOfHom, pointSetOfHom_eq_toPoint,
@@ -144,6 +145,7 @@ theorem pointSetMap_schemeEquivPointSet (a : (ofScheme U).toSchPseudofunctor ⟶
 
 /-- The map on points of a morphism of schemes `g` is `g`, under the identification of the points of
 a scheme with those of its stack. -/
+@[simp]
 theorem pointSetOfHom_ofSheafMap_yoneda_map (g : V ⟶ U) (v : V) :
     pointSetOfHom (X := (ofScheme U).toSchPseudofunctor) (U := V)
       (ofSheafMap (Scheme.fppfTopology.yoneda.map g)) v = schemeEquivPointSet U (g v) := by

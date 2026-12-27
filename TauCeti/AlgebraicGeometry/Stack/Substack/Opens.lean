@@ -184,6 +184,10 @@ theorem IsOpen.prop_iff {Z : Substack X} (hZ : Z.IsOpen) {T : Scheme.{u}}
       have hw : w.fst = (ofScheme.objEquiv T T).symm (𝟙 T) := by
         have h' := congrArg (fun m ↦ (m.app (.mk (op T))).toFunctor.obj
           ((ofScheme.objEquiv U T).symm (inv g))) hφ
+        -- The left-hand side of `h'` is the component at `T` of the composite of `φ` with the first
+        -- projection of the fibre product, which sends an object to its first component.
+        simp only [Pseudofunctor.StrongTrans.comp_app, Cat.Hom.comp_toFunctor,
+          Stack.twoFiberProduct.fst_app_toFunctor] at h'
         refine Eq.trans h' ((ofScheme.objEquiv T T).injective ?_)
         rw [Equiv.apply_symm_apply, ofScheme.objEquiv_def]
         refine (ofSheaf.objEquiv_ofSheafMap_app_toFunctor_obj _ _ _).trans ?_

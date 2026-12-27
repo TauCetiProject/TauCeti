@@ -9,7 +9,6 @@ public import TauCeti.AlgebraicGeometry.Sites.ContinuousMapGroup
 public import TauCeti.AlgebraicGeometry.Sites.Fppf.Covering
 public import TauCeti.AlgebraicGeometry.Stack.LocallyEssSurj
 public import TauCeti.AlgebraicGeometry.Stack.PointSet.FiberProduct
-public import TauCeti.AlgebraicGeometry.Stack.PointSet.Gerbe
 public import TauCeti.AlgebraicGeometry.Stack.PointSet.Topology
 public import TauCeti.CategoryTheory.Sites.Descent.GroupoidObject.Quotient.Classifying
 
