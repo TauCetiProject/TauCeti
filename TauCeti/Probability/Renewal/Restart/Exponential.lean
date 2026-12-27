@@ -57,15 +57,6 @@ namespace TauCeti.Probability
 variable {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω}
   {T : ℕ → Ω → ℝ≥0} {r : ℝ≥0}
 
-/-- Prepend a value to a sequence: the sequence `p.1, p.2 0, p.2 1, …`. -/
-private def consSeq (p : ℝ≥0 × (ℕ → ℝ≥0)) : ℕ → ℝ≥0
-  | 0 => p.1
-  | n + 1 => p.2 n
-
-private lemma measurable_consSeq : Measurable consSeq := by
-  refine Measurable.of_eval fun n ↦ ?_
-  cases n <;> simp only [consSeq] <;> fun_prop
-
 /-- The entire restarted waiting-time sequence has the original i.i.d. exponential law.
 In particular the residual first gap is independent of all the unused gaps. -/
 theorem identDistrib_renewalRestart_of_expMeasure
@@ -95,7 +86,7 @@ theorem identDistrib_renewalRestart_of_expMeasure
       measurable_id measurable_snd).symm
   convert (hE.prodMk hU hEU (hindep.indepFun_zero_succ hT)).comp measurable_consSeq using 1 <;>
     (funext ω n; cases n <;>
-      simp [consSeq, renewalRestart_succ, renewalUnusedTail_apply, Nat.add_right_comm])
+      simp [renewalRestart_succ, renewalUnusedTail_apply, Nat.add_right_comm])
 
 /-- The whole future count process of an exponential renewal has its original law.
 This is a process-law assertion over all nonnegative times, not just a marginal identity. -/
@@ -196,9 +187,9 @@ theorem map_renewalRestart_restrict_prefix_count_of_expMeasure
     filter_upwards [ae_restrict_mem hH] with ω hω
     funext n
     cases n with
-    | zero => simp [g, consSeq]
+    | zero => simp [g]
     | succ k =>
-      simp only [renewalRestart_succ, Function.comp_apply, g, Prod.map, consSeq, id,
+      simp only [renewalRestart_succ, Function.comp_apply, g, Prod.map, consSeq_succ, id,
         renewalUnusedTail_apply, hω.2]
       congr 1
       omega
@@ -206,9 +197,9 @@ theorem map_renewalRestart_restrict_prefix_count_of_expMeasure
       g ∘ fun ω ↦ ((T m ω : ℝ), fun k ↦ T (m + 1 + k) ω) := by
     funext ω n
     cases n with
-    | zero => simp [g, consSeq]
+    | zero => simp [g]
     | succ k =>
-      simp only [Function.comp_apply, g, Prod.map, consSeq, id]
+      simp only [Function.comp_apply, g, Prod.map, consSeq_succ, id]
       congr 1
       omega
   -- `T m` is independent of the later increments, so the shifted sequence splits the same way.

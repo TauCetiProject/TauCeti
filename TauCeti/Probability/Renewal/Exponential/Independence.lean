@@ -8,6 +8,8 @@ module
 public import TauCeti.Probability.Renewal.UnusedTail
 public import TauCeti.Probability.Renewal.Excess.Memoryless
 import TauCeti.MeasureTheory.Measure.Restrict
+import TauCeti.Probability.Independence.Basic
+import TauCeti.Probability.Independence.InfinitePi
 import TauCeti.Probability.Renewal.History
 import TauCeti.Probability.Renewal.Restart.Basic
 
@@ -115,7 +117,7 @@ theorem indepFun_renewalExcess_renewalUnusedTail_history_of_expMeasure
       P (A ∩ Y ⁻¹' C) = P A * L C := by
     apply measure_inter_eq_mul_of_renewal_prefix_slices hT t (hY hC) _ ?_ hA
     intro n B hB
-    simpa only [inter_comm, and_comm, L, map_add_eq_infinitePi hindep hid n] using
+    simpa only [inter_comm, and_comm, L, hindep.map_shift_eq_infinitePi hid (n + 1)] using
       measure_preimage_inter_eq_of_map_restrict_eq_smul hY hC
         (map_renewalExcess_renewalUnusedTail_restrict_prefix_count_of_expMeasure
           hT hindep (ae_tendsto_arrival_atTop_of_expMeasure_of_le hlaw fun _ ↦ le_rfl) n
@@ -135,15 +137,13 @@ theorem indepFun_renewalCountNat_future_history_of_expMeasure
     (hlaw : ∀ n, HasLaw (fun ω ↦ (T n ω : ℝ)) (expMeasure r) P) (t : ℝ≥0) :
     IndepFun (fun ω (s : ℝ≥0) ↦ renewalCountNat T (t + s) ω - renewalCountNat T t ω)
       (fun ω (s : Iic t) ↦ renewalCountNat T s ω) P := by
-  let R (y : ℝ × (ℕ → ℝ≥0)) : ℕ → ℝ≥0
-    | 0 => y.1.toNNReal
-    | n + 1 => y.2 n
+  let R : ℝ × (ℕ → ℝ≥0) → ℕ → ℝ≥0 := consSeq ∘ Prod.map Real.toNNReal id
+  have hRm : Measurable R :=
+    measurable_consSeq.comp (measurable_real_toNNReal.prodMap measurable_id)
   let count (y : ℝ × (ℕ → ℝ≥0)) (s : ℝ≥0) :=
     renewalCountNat (fun n y ↦ R y n) s y
-  have hcount : Measurable count := by
-    refine Measurable.of_eval fun s ↦ measurable_renewalCountNat ?_ s
-    intro n
-    cases n <;> dsimp only [R] <;> fun_prop
+  have hcount : Measurable count :=
+    Measurable.of_eval fun s ↦ measurable_renewalCountNat (fun n ↦ hRm.eval) s
   have hi := (indepFun_renewalExcess_renewalUnusedTail_history_of_expMeasure
     hT hindep hlaw t).comp
     hcount measurable_id

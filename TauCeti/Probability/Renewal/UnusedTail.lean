@@ -8,6 +8,7 @@ module
 public import TauCeti.Probability.Renewal.Excess.Basic
 public import TauCeti.Probability.Independence.DisjointBlocks
 import TauCeti.MeasureTheory.Measure.Restrict
+import TauCeti.Probability.Independence.InfinitePi
 
 /-!
 # Unused increments at a renewal observation time
@@ -116,18 +117,6 @@ theorem map_renewalUnusedTail_restrict_renewalCountNat (hT : ∀ n, Measurable (
     smul_apply, smul_eq_mul, Measure.map_apply (by fun_prop) hB, inter_comm]
   exact (Indep_iff _ _ P).1 hI _ _ hE (htail hB)
 
-/-- For independent, identically distributed increments, the increments `T (n + 1), T (n + 2), …`
-have the original i.i.d. product law. -/
-theorem map_add_eq_infinitePi (hindep : iIndepFun T P)
-    (hid : ∀ n, IdentDistrib (T n) (T 0) P P) (n : ℕ) :
-    P.map (fun ω k ↦ T (n + 1 + k) ω) = Measure.infinitePi (fun _ : ℕ ↦ P.map (T 0)) := by
-  have := hindep.isProbabilityMeasure
-  rw [(iIndepFun_iff_map_fun_eq_infinitePi_map₀' fun k ↦ (hid (n + 1 + k)).aemeasurable_fst).mp
-    (hindep.precomp (add_right_injective (n + 1)))]
-  congr 1
-  funext k
-  exact (hid (n + 1 + k)).map_eq
-
 /-- The unused infinite increment sequence at a deterministic observation time has the
 original i.i.d. product law. Neither strict positivity nor a finite mean is required. -/
 theorem hasLaw_renewalUnusedTail (hT : ∀ n, Measurable (T n))
@@ -147,7 +136,7 @@ theorem hasLaw_renewalUnusedTail (hT : ∀ n, Measurable (T n))
       rw [Measure.map_sum hU.aemeasurable]
       congr 1
       funext n
-      simpa [map_add_eq_infinitePi hindep hid n] using
+      simpa [hindep.map_shift_eq_infinitePi hid (n + 1)] using
         map_renewalUnusedTail_restrict_renewalCountNat hT hindep
           (ae_tendsto_arrival_atTop hindep hid hzero) t n (A := univ) MeasurableSet.univ
     _ = Measure.infinitePi (fun _ : ℕ ↦ P.map (T 0)) := by
@@ -182,7 +171,7 @@ private theorem measure_renewalUnusedTail_inter_slice (hT : ∀ n, Measurable (T
     (measurable_renewalUnusedTail hT t) hB
     (map_renewalUnusedTail_restrict_renewalCountNat hT hindep
       (ae_tendsto_arrival_atTop hindep hid hzero) t n hA)
-  simpa only [inter_assoc, heq, map_add_eq_infinitePi hindep hid n] using h
+  simpa only [inter_assoc, heq, hindep.map_shift_eq_infinitePi hid (n + 1)] using h
 
 /-- The increments strictly after the straddling increment are independent of both the
 observed count and the excess. This statement does not assert memorylessness of the excess. -/
