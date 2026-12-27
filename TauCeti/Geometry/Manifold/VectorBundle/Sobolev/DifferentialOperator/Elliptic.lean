@@ -82,6 +82,10 @@ points of conjugation in complex ones, are studied in
   `TauCeti.IsSectionElliptic.exists_ofContMDiffSection_eq`: elliptic regularity.
 * `TauCeti.IsSectionElliptic.exists_norm_le_mul_norm_sobolevDifferentialOperatorCLM_add`: the
   elliptic estimate.
+* `TauCeti.IsSectionElliptic.injective_sobolevDifferentialOperatorCLM_iff`,
+  `TauCeti.IsSectionElliptic.surjective_sobolevDifferentialOperatorCLM_iff`,
+  `TauCeti.IsSectionElliptic.bijective_sobolevDifferentialOperatorCLM_iff`: an elliptic operator is
+  injective, surjective or bijective on Sobolev spaces exactly when it is on smooth sections.
 * `TauCeti.IsSectionElliptic.isCompl_range_sobolevDifferentialOperatorCLM`: the Fredholm alternative
   on Sobolev spaces.
 * `TauCeti.IsSectionElliptic.isFredholm_sobolevDifferentialOperatorCLM`: elliptic operators are
@@ -271,6 +275,45 @@ theorem isClosed_range_sobolevDifferentialOperatorCLM (hDe : IsSectionElliptic �
   obtain ⟨C', K, hK, hbound⟩ := ContinuousLinearMap.exists_compact_estimate_of_norm_le_mul_add_norm
     (A.isCompactOperator_inclusion (sub_one_lt s)) hC
   exact ContinuousLinearMap.isClosed_range_of_compact_estimate _ hK hbound
+
+/-- **Injectivity does not depend on the Sobolev order.** An elliptic operator `D` is injective on
+`H^s` exactly when it is injective on smooth sections. -/
+theorem injective_sobolevDifferentialOperatorCLM_iff (hDe : IsSectionElliptic ⟨D, hD⟩)
+    (h : t + m ≤ s) :
+    Function.Injective (A.sobolevDifferentialOperatorCLM B hD h) ↔ Function.Injective D := by
+  rw [← LinearMap.ker_eq_bot (f := D), ← ContinuousLinearMap.coe_coe, ← LinearMap.ker_eq_bot,
+    hDe.ker_sobolevDifferentialOperatorCLM A B h]
+  exact (Submodule.map_injective_of_injective (A.ofContMDiffSection_injective s)).eq_iff'
+    (Submodule.map_bot _)
+
+/-- **Surjectivity does not depend on the Sobolev order.** An elliptic operator `D` of order at most
+`m` is surjective as an operator `H^(t + m) → H^t` exactly when it is surjective on smooth
+sections. -/
+theorem surjective_sobolevDifferentialOperatorCLM_iff (hDe : IsSectionElliptic ⟨D, hD⟩)
+    (h : t + m = s) :
+    Function.Surjective (A.sobolevDifferentialOperatorCLM B hD h.le) ↔ Function.Surjective D := by
+  refine ⟨fun hs f ↦ ?_, fun hs ↦ ?_⟩
+  · obtain ⟨u, hu⟩ := hs (B.ofContMDiffSection t f)
+    obtain ⟨v, -, hv⟩ := hDe.exists_ofContMDiffSection_eq A B h.le hu
+    exact ⟨v, hv⟩
+  · -- The range is closed and contains the smooth sections, which are dense.
+    have hdense : Dense (range (A.sobolevDifferentialOperatorCLM B hD h.le)) :=
+      (B.denseRange_ofContMDiffSection t).mono <| by
+        rintro _ ⟨f, rfl⟩
+        obtain ⟨v, rfl⟩ := hs f
+        exact ⟨A.ofContMDiffSection s v, by simp⟩
+    exact range_eq_univ.1 <|
+      (hDe.isClosed_range_sobolevDifferentialOperatorCLM A B h).closure_eq.symm.trans
+        hdense.closure_eq
+
+/-- **Invertibility does not depend on the Sobolev order.** An elliptic operator `D` of order at
+most `m` is bijective as an operator `H^(t + m) → H^t` exactly when it is bijective on smooth
+sections. -/
+theorem bijective_sobolevDifferentialOperatorCLM_iff (hDe : IsSectionElliptic ⟨D, hD⟩)
+    (h : t + m = s) :
+    Function.Bijective (A.sobolevDifferentialOperatorCLM B hD h.le) ↔ Function.Bijective D :=
+  and_congr (hDe.injective_sobolevDifferentialOperatorCLM_iff A B h.le)
+    (hDe.surjective_sobolevDifferentialOperatorCLM_iff A B h)
 
 end Regularity
 

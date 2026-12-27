@@ -192,6 +192,11 @@ instance : ContinuousSMul SpinC (selfDual o hQ b) where
   continuous_smul := by
     exact (continuous_fst.smul (continuous_subtypeVal.comp continuous_snd)).subtype_mk _
 
+/-- The restricted `SpinC` action is isometric, like the action on the model two-vectors. -/
+instance : IsIsometricSMul SpinC (selfDual o hQ b) where
+  isometry_smul g := Isometry.of_dist_eq fun a a' ↦ by
+    simp only [Subtype.dist_eq, coe_smul_selfDual, dist_smul]
+
 /-- The restricted `SpinC` action is smooth, as a continuous linear action on a finite-dimensional
 space. -/
 instance : ContMDiffSMul (𝓘(ℝ, realSpinLieModel 4).prod (𝓡 1)) 𝓘(ℝ, selfDual o hQ b) ∞ SpinC
