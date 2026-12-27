@@ -24,7 +24,6 @@ import TauCeti.Analysis.InnerProductSpace.Isometry
 import TauCeti.MeasureTheory.Function.ConditionalExpectation.AEMeasurable
 import TauCeti.Probability.Distributions.Gaussian.IsGaussianProcess.Basic
 import TauCeti.Probability.Distributions.Gaussian.Multivariate
-import TauCeti.Probability.Distributions.Gaussian.Symmetry
 import TauCeti.Probability.Independence.Limit
 import TauCeti.Probability.RandomField.GaussianField.Basic
 
@@ -52,8 +51,6 @@ of measurable random variables on a probability space `(Ω, P)` that is jointly 
 * `TauCeti.blockSigma_le_isonormalSigma`: the σ-algebra of a block of indices lies below
   `isonormalSigma W`.
 * `TauCeti.IsIsonormal.hasLaw`: `W h` has law `N(0, ‖h‖²)`.
-* `TauCeti.IsIsonormal.not_ae_eq_const_indicator_pos`: for `h ≠ 0`, the indicator of `W h > 0` is
-  not almost surely constant.
 * `TauCeti.IsIsonormal.covariance_eq`: the covariance of `W h` and `W g` is `⟪h, g⟫`.
 * `TauCeti.IsIsonormal.isLinearRandomField`: `W` is a linear random field indexed by `H`
   (`TauCeti.IsLinearRandomField`), that is, `W (a • h + b • g) = a * W h + b * W g` almost surely.
@@ -221,22 +218,6 @@ theorem hasLaw (hW : IsIsonormal W P) (h : H) :
     congr 1
     rw [← NNReal.coe_inj, Real.coe_toNNReal _ (by positivity)]
     simp
-
-/-- A nonzero variable `W k` of an isonormal process is positive with probability neither zero nor
-one, so the indicator of this event is not almost surely constant. -/
-theorem not_ae_eq_const_indicator_pos (hW : IsIsonormal W P) {k : H} (hk : k ≠ 0) (c : ℝ) :
-    ¬ ({ω | 0 < W k ω}.indicator 1 : Ω → ℝ) =ᵐ[P] fun _ ↦ c := fun h ↦ by
-  have hv : ‖k‖₊ ^ 2 ≠ 0 := by simpa using hk
-  have h₂ : (2⁻¹ : ℝ≥0∞) ≠ 0 := by simp
-  by_cases hc : c = 0
-  · refine h₂ ((Probability.gaussianReal_zero_Ioi_zero hv).symm.trans ?_)
-    rw [← (hW.hasLaw k).map_eq, Measure.map_apply (hW.measurable k) measurableSet_Ioi]
-    exact measure_eq_zero_iff_ae_notMem.2 <| h.mono fun ω hω (hlt : 0 < W k ω) ↦ by
-      simp [hlt, hc] at hω
-  · refine h₂ ((Probability.gaussianReal_zero_Iio_zero hv).symm.trans ?_)
-    rw [← (hW.hasLaw k).map_eq, Measure.map_apply (hW.measurable k) measurableSet_Iio]
-    refine measure_eq_zero_iff_ae_notMem.2 <| h.mono fun ω hω (hlt : W k ω < 0) ↦ hc ?_
-    simpa [hlt.not_gt] using hω.symm
 
 /-- The `L²` classes of the coordinates of an isonormal process preserve inner products. -/
 theorem inner_toLp (hW : IsIsonormal W P) (h g : H) :

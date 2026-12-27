@@ -55,7 +55,7 @@ private theorem exists_mem_timeSlab_of_mem_elementaryWalsh_bot (hW : IsIsonormal
     (hp : p ∈ elementaryWalsh (⊥ : Filtration ℝ≥0 mΩ) t₀ W) (T : ℝ≥0) :
     ∃ φ ∈ timeSlab ν (Ioc t₀ (t₀ + T)), p.2 T =ᵐ[P] W φ ∧ ∀ ω,
       ∀ᵐ z ∂(Probability.timeMeasure T).prod ν, p.1 z.1 z.2 ω = φ (t₀ + z.1, z.2) := by
-  have hq := quasiMeasurePreserving_add_timeMeasure_prod ν t₀ T
+  have hq := Probability.quasiMeasurePreserving_add_timeMeasure_prod ν t₀ T
   induction hp using elementaryWalsh.induction_on with
   | step r r' hr a _ ha A hA hνA =>
     obtain ⟨c, rfl⟩ := eq_const_of_measurable_bot ha
@@ -106,7 +106,8 @@ theorem IsIsonormal.isWalshIntegral_deterministic [SigmaFinite ν] (hW : IsIsono
       (hh : ∀ᵐ z ∂(Probability.timeMeasure T).prod ν, h z.1 z.2 ω = ψ (t₀ + z.1, z.2)) :
       ν.fieldEnergy h T ω = ‖ψ‖ₑ ^ 2 := by
     rw [← eLpNorm_add_timeMeasure_prod hψ,
-      eLpNorm_two_sq_eq_lintegral (memLp_add_timeMeasure_prod ψ t₀ T).aestronglyMeasurable,
+      eLpNorm_two_sq_eq_lintegral
+        ((Lp.memLp ψ).comp_add_timeMeasure_prod t₀ T).aestronglyMeasurable,
       Measure.fieldEnergy_def]
     exact lintegral_congr_ae (hh.mono fun z hz ↦ by simp only [hz])
   obtain ⟨p, hp, hpg⟩ := elementaryWalsh.exists_seq_tendsto_lintegral_fieldEnergy_sub W t₀ hg
@@ -115,8 +116,9 @@ theorem IsIsonormal.isWalshIntegral_deterministic [SigmaFinite ν] (hW : IsIsono
   have hd (n : ℕ) (ω : Ω) :
       ν.fieldEnergy ((p n).1 - fun s y _ ↦ f s y) T ω = ‖ψ n - φ‖ₑ ^ 2 := by
     refine hen (sub_mem (hψ n) hφ) ?_
-    filter_upwards [hψ₂ n ω, hfφ, (quasiMeasurePreserving_add_timeMeasure_prod ν t₀ T).ae
-      (Lp.coeFn_sub (ψ n) φ)] with z h₁ h₂ h₃
+    filter_upwards [hψ₂ n ω, hfφ,
+      (Probability.quasiMeasurePreserving_add_timeMeasure_prod ν t₀ T).ae
+        (Lp.coeFn_sub (ψ n) φ)] with z h₁ h₂ h₃
     simp only [h₃, Pi.sub_apply, h₁, h₂]
   have hlim : Tendsto ψ atTop (𝓝 φ) := by
     have h := ((ENNReal.continuous_rpow_const (y := ((2 : ℕ) : ℝ)⁻¹)).tendsto 0).comp hpg

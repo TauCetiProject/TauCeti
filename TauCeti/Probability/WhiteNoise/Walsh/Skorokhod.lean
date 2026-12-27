@@ -12,6 +12,7 @@ import TauCeti.MeasureTheory.Function.Lp.Duality
 import TauCeti.MeasureTheory.Function.Lp.LIntegralRpow
 import TauCeti.MeasureTheory.Function.LpSeminorm.CompareExp
 import TauCeti.MeasureTheory.Function.LpSeminorm.Lintegral
+import TauCeti.Probability.Distributions.Gaussian.Symmetry
 import TauCeti.Probability.WhiteNoise.Walsh.Deterministic
 import TauCeti.Probability.WhiteNoise.Walsh.Existence
 
@@ -98,7 +99,7 @@ private theorem integrable_mul_of_fieldEnergy_lt_top (hg : IsPredictableField �
   have hm : AEStronglyMeasurable (fun z : ℝ≥0 × E ↦ g z.1 z.2 ω)
     ((Probability.timeMeasure T).prod ν) := (hg.measurable_section ω).aestronglyMeasurable
   rw [Measure.fieldEnergy_def] at hω
-  exact (memLp_add_timeMeasure_prod ψ t₀ T).integrable_mul
+  exact ((Lp.memLp ψ).comp_add_timeMeasure_prod t₀ T).integrable_mul
     (hm.memLp_two_iff_lintegral_enorm_sq_lt_top.2 hω)
 
 /-- The coordinate of a predictable field against a fixed function is known at the horizon. -/
@@ -228,7 +229,7 @@ theorem isSkorokhodIntegral [SigmaFinite ν] (hI : IsWalshIntegral ℱ t₀ W P 
       (fun i ↦ isWalshIntegral_of_mem (hp i) T) hpg))
   have hlim := ENNReal.Tendsto.const_mul (tendsto_eLpNorm_sub_of_tendsto_lintegral_fieldEnergy
     (.of_forall fun i ↦ ((hpm i).sub hg).measurable.aemeasurable) hpg)
-    (.inr (memLp_add_timeMeasure_prod (e n) t₀ T).eLpNorm_ne_top)
+    (.inr ((Lp.memLp (e n)).comp_add_timeMeasure_prod t₀ T).eLpNorm_ne_top)
   rw [mul_zero] at hlim
   refine tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds hlim
     (fun _ ↦ zero_le) fun i ↦ ?_
@@ -279,7 +280,7 @@ theorem ae_eq_of_isSkorokhodIntegral_mul [SigmaFinite ν] {a : ℝ≥0} {F : Ω 
     ((Lp.stronglyMeasurable φ).measurable.comp (g := φ) (f := fun z : ℝ≥0 × E ↦ (t₀ + z.1, z.2))
       (by fun_prop)).indicator (measurable_fst measurableSet_Ioi)
   have hfφ : ∀ᵐ z ∂(Probability.timeMeasure T).prod ν, f z.1 z.2 = φ (t₀ + z.1, z.2) := by
-    filter_upwards [(quasiMeasurePreserving_add_timeMeasure_prod ν t₀ T).ae
+    filter_upwards [(Probability.quasiMeasurePreserving_add_timeMeasure_prod ν t₀ T).ae
       (mem_timeSlab_iff.1 hφ)] with z hz
     exact indicator_apply_eq_self.2 fun h ↦ hz fun h' ↦ h (by simpa using h'.1)
   have hFf := hW.isWalshIntegral_mul_deterministic hF
@@ -337,7 +338,7 @@ theorem IsSpaceTimeWhiteNoise.not_isWalshIntegral_of_ae_eq_indicator_mul
     ¬ IsWalshIntegral ℱ t₀ W P T g I := by
   refine hW.not_isWalshIntegral_of_ae_eq_mul hφ hφ₀ (.indicator ?_
     (Probability.measurable_blockSigma_of_mem hk measurableSet_Ioi))
-    (hW.toIsIsonormal.not_ae_eq_const_indicator_pos hk₀) hg
+    ((hW.hasLaw k).not_ae_eq_const_indicator_pos (by simpa using hk₀)) hg
   exact measurable_const
 
 end TauCeti
