@@ -53,6 +53,9 @@ index.
   product of a tuple in a monoid, split at its first or its last entry.
 * `Fin.partialProd_last_eq_prod_ofFn` and `Fin.partialSum_last_eq_sum_ofFn`: the final partial
   product (sum) is the ordered product (sum) of all the entries, in any monoid.
+* `Fin.last_eq_prod_ofFn_of_succ_eq_mul`, `Fin.last_eq_sum_ofFn_of_succ_eq_add`: a tuple which
+  starts at `1` (`0`) and whose `i`-th step multiplies by (adds) `f i` on the right ends at the
+  ordered product (sum) of the entries of `f`.
 * `Fin.partialProd_last`: the final partial product is the product of all the entries.
 * `Fin.partialSum_last`: the final partial sum is the sum of all the entries.
 * `Fin.last_mul_partialProd`: the last entry times the final partial product of the initial
@@ -145,6 +148,15 @@ theorem partialProd_eq_prod_range {M : Type*} [CommMonoid M] {n : ℕ} (f : ℕ 
 theorem partialProd_last_eq_prod_ofFn {M : Type*} [Monoid M] {n : ℕ} (f : Fin n → M) :
     partialProd f (last n) = (List.ofFn f).prod := by
   rw [partialProd, val_last, (List.take_eq_self_iff _).mpr (by simp)]
+
+/-- If a tuple `p` starts at `1` and each successive term is the previous one times the
+corresponding entry of `f`, then its last term is the ordered product of the entries of `f`. -/
+@[to_additive /-- If a tuple `p` starts at `0` and each successive term is the previous one plus the
+corresponding entry of `f`, then its last term is the ordered sum of the entries of `f`. -/]
+theorem last_eq_prod_ofFn_of_succ_eq_mul {M : Type*} [Monoid M] {n : ℕ} {p : Fin (n + 1) → M}
+    {f : Fin n → M} (h₀ : p 0 = 1) (h : ∀ i : Fin n, p i.succ = p i.castSucc * f i) :
+    p (last n) = (List.ofFn f).prod := by
+  rw [eq_partialProd_iff.2 ⟨h₀, h⟩, partialProd_last_eq_prod_ofFn]
 
 /-- The final partial product is the product of all the entries. -/
 @[to_additive /-- The final partial sum is the sum of all the entries. -/]

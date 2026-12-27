@@ -112,6 +112,14 @@ theorem frechetPower_smul_measure {R : Type*} [SMul R ℝ≥0∞] [IsScalarTower
     frechetPower p (c • μ) x = c • frechetPower p μ x := by
   simp only [frechetPower_def, lintegral_smul_measure]
 
+/-- The Fréchet power functional of an image measure is an integral over the source. -/
+theorem frechetPower_map [OpensMeasurableSpace X] {Ω : Type*} [MeasurableSpace Ω] {ν : Measure Ω}
+    {φ : Ω → X} (hφ : AEMeasurable φ ν) (p : ℝ≥0∞) (x : X) :
+    frechetPower p (ν.map φ) x = ∫⁻ ω, edist x (φ ω) ^ p.toReal ∂ν := by
+  have hm : Measurable fun y ↦ edist x y ^ p.toReal :=
+    (continuous_const.edist continuous_id).measurable.pow_const _
+  rw [frechetPower_def, lintegral_map' hm.aemeasurable hφ]
+
 /-- The Fréchet power functional of the zero measure vanishes. -/
 @[simp]
 theorem frechetPower_zero_measure (p : ℝ≥0∞) (x : X) :

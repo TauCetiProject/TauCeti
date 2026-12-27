@@ -386,44 +386,21 @@ theorem exists_analyticOnNhd_ball (hF : IsPolylogTowerGerm N F w) {r : ℝ}
 `c : I → ℂ` avoiding `0` (and `1` when `N ≠ 0`). -/
 theorem continuesAlong {c : I → ℂ} (hF : IsPolylogTowerGerm N F (c 0)) (hc : Continuous c)
     (hc0 : ∀ t, c t ≠ 0) (hc1 : N ≠ 0 → ∀ t, c t ≠ 1) : ContinuesAlong F c := by
-  let S : Set I := {b | ∃ f : I → ℂ → Fin (N + 1) → ℂ,
-    IsAnalyticContinuationAlong f c (Iic b) ∧ f 0 =ᶠ[𝓝 (c 0)] F}
-  have h0S : (0 : I) ∈ S := ⟨fun _ => F, .const hc.continuousOn fun t ht =>
-    (Subtype.ext (le_antisymm (Subtype.coe_le_coe.mpr (mem_Iic.mp ht)) t.property.left)) ▸
-      hF.analyticAt, .rfl⟩
-  let b₀ : I := sSup S
-  obtain ⟨r, hr, h0_b₀, h1_b₀⟩ := exists_pos_radius_avoiding (hc0 b₀) (fun hN => hc1 hN b₀)
-  obtain ⟨δ, hδ, hδc⟩ := Metric.continuousAt_iff.mp hc.continuousAt (r / 3) (by positivity)
-  have hcoe_sup : (b₀ : ℝ) = sSup ((↑) '' S : Set ℝ) := Set.Icc.coe_sSup zero_le_one ⟨0, h0S⟩
-  obtain ⟨_, ⟨t₁, ⟨f₁, hf₁, hf₁0⟩, rfl⟩, ht₁_gt⟩ :=
-    exists_lt_of_lt_csSup (Set.Nonempty.image _ ⟨0, h0S⟩) (hcoe_sup ▸ sub_lt_self (b₀ : ℝ) hδ)
-  have ht₁_le : t₁ ≤ b₀ := le_csSup (OrderTop.bddAbove S) ⟨f₁, hf₁, hf₁0⟩
-  have hdist_t₁ : dist (c t₁) (c b₀) < r / 3 := hδc <| by
-    rw [Subtype.dist_eq, Real.dist_eq, abs_of_nonpos (by linarith [Subtype.coe_le_coe.mpr ht₁_le])]
-    linarith
-  have hsub_ball : ball (c t₁) (2 * r / 3) ⊆ ball (c b₀) r := ball_subset_ball' (by linarith)
-  have hFt₁ : IsPolylogTowerGerm N (f₁ t₁) (c t₁) :=
-    of_isAnalyticContinuationAlong isPreconnected_Iic (mem_Iic.mpr bot_le) (mem_Iic.mpr le_rfl)
-      hf₁ hf₁0 hF
-  obtain ⟨G, hGan, hGeq, -⟩ := hFt₁.exists_analyticOnNhd_ball
-    (fun h => h0_b₀ (hsub_ball h)) (fun hN h => h1_b₀ hN (hsub_ball h))
-  let t₂ : I := projIcc 0 1 zero_le_one ((b₀ : ℝ) + δ / 2)
-  have hGan_Icc : ∀ t ∈ Icc t₁ t₂, AnalyticAt ℂ G (c t) := fun t ht => hGan _ <| mem_ball.mpr <| by
-    have ht_dist : dist t b₀ < δ := by
-      rw [Subtype.dist_eq, Real.dist_eq, abs_lt]
-      have ht2 : (t : ℝ) ≤ (b₀ : ℝ) + δ / 2 := (Subtype.coe_le_coe.mpr ht.2).trans
-        (by rw [coe_projIcc]; exact max_le (by linarith [b₀.property.left]) (min_le_right _ _))
-      exact ⟨by linarith [Subtype.coe_le_coe.mpr ht.1], by linarith⟩
-    linarith [dist_triangle (c t) (c b₀) (c t₁), hδc ht_dist, dist_comm (c t₁) (c b₀)]
-  have hf_ext := hf₁.extend_Iic (.const hc.continuousOn hGan_Icc) hGeq.symm
-  have hf_ext0 : (if (0 : I) ≤ t₁ then f₁ 0 else G) =ᶠ[𝓝 (c 0)] F := by simpa [bot_le] using hf₁0
-  have ht₂_one : t₂ = 1 := Subtype.ext <| by
-    have hle := Subtype.coe_le_coe.mpr (le_csSup (OrderTop.bddAbove S) ⟨_, hf_ext, hf_ext0⟩)
-    rw [coe_projIcc, max_eq_right (le_min zero_le_one (by linarith [b₀.property.left]))] at hle ⊢
-    by_contra hne; rw [min_eq_right (le_of_not_ge fun h => hne (min_eq_left h))] at hle; linarith
-  exact continuesAlong_iff_exists.mpr
-    ⟨_, hf_ext.mono fun t _ => ht₂_one ▸ mem_Iic.mpr (Subtype.coe_le_coe.mp t.property.right),
-      hf_ext0⟩
+  have hext : ∀ z ∈ {z : ℂ | z ≠ 0 ∧ (N ≠ 0 → z ≠ 1)}, ∃ V ∈ 𝓝 z, ∀ w ∈ V, ∀ f,
+      IsPolylogTowerGerm N f w → ∃ g, g =ᶠ[𝓝 w] f ∧ ∀ w' ∈ V, IsPolylogTowerGerm N g w' := by
+    intro z hz
+    obtain ⟨r, hr, h0, h1⟩ := exists_pos_radius_avoiding hz.1 hz.2
+    refine ⟨ball z (r / 3), ball_mem_nhds z (by positivity), fun w hw f hf => ?_⟩
+    have hsub : ball w (2 * r / 3) ⊆ ball z r :=
+      ball_subset_ball' (by linarith [mem_ball.mp hw])
+    obtain ⟨g, -, hgf, hg⟩ :=
+      hf.exists_analyticOnNhd_ball (fun h => h0 (hsub h)) (fun hN h => h1 hN (hsub h))
+    exact ⟨g, hgf, fun w' hw' => hg w' <| mem_ball.mpr <| by
+      linarith [dist_triangle_right w' w z, mem_ball.mp hw, mem_ball.mp hw']⟩
+  obtain ⟨f, hf, hf0, -⟩ := exists_isAnalyticContinuationAlong_of_forall_exists_nhds
+    (P := fun z f => IsPolylogTowerGerm N f z) (fun _ _ h => h.analyticAt) hext hc
+    (fun t => ⟨hc0 t, fun hN => hc1 hN t⟩) hF
+  exact continuesAlong_iff_exists.mpr ⟨f, hf, hf0⟩
 
 /-- Any `IsPolylogTowerGerm N F w` continues inside `{z : ℂ | z ≠ 0 ∧ z ≠ 1}`. -/
 theorem continuesInside (hF : IsPolylogTowerGerm N F w) :

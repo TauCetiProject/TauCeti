@@ -143,6 +143,15 @@ noncomputable def decreasingFiltrationSpectralSequencePageXIso (r r' : ℤ) (hr 
         (by lia)).X (a, b) :=
   SpectralSequence.reindexPageXIso _ _ _ _ _ r r' hr hr' (p, q) (a, b) (by simp [ha, hb])
 
+/-- The spectral sequence of a decreasing filtration `F` degenerates at page `r` if and only if
+that of the increasing filtration `t ↦ F^{-t}` degenerates at page `r + 1`. -/
+lemma decreasingFiltrationSpectralSequence_degeneratesAt_iff (r r' : ℤ) (hr : 1 ≤ r)
+    (hr' : r + 1 = r') :
+    (decreasingFiltrationSpectralSequence F hF).DegeneratesAt r hr ↔
+      (spectralSequence (filtrationFunctor _ (hF.comp fun _ _ h ↦ neg_le_neg h))).DegeneratesAt
+        r' (by lia) :=
+  SpectralSequence.degeneratesAt_reindex_iff _ _ _ _ _ r r' hr hr'
+
 /-- Under the identifications `CochainComplex.decreasingFiltrationSpectralSequencePageXIso`, the
 differentials of the spectral sequence of a decreasing filtration are those of
 `CochainComplex.spectralSequence`. -/
@@ -449,6 +458,15 @@ noncomputable def homologicalFiltrationSpectralSequencePageXIso (r r' : ℤ) (hr
     ((homologicalFiltrationSpectralSequence F hF).page r).X (p, q) ≅
       ((spectralSequence (filtrationFunctor F hF)).page r' (by lia)).X (a, b) :=
   SpectralSequence.reindexPageXIso _ _ _ _ _ r r' hr hr' (p, q) (a, b) (by simp [ha, hb])
+
+/-- The homological spectral sequence of an increasing filtration `F` degenerates at page `r` if
+and only if its spectral sequence in the indexing of `CochainComplex.spectralSequence` degenerates
+at page `r + 1`. -/
+lemma homologicalFiltrationSpectralSequence_degeneratesAt_iff (r r' : ℤ) (hr : 1 ≤ r)
+    (hr' : r + 1 = r') :
+    (homologicalFiltrationSpectralSequence F hF).DegeneratesAt r hr ↔
+      (spectralSequence (filtrationFunctor F hF)).DegeneratesAt r' (by lia) :=
+  SpectralSequence.degeneratesAt_reindex_iff _ _ _ _ _ r r' hr hr'
 
 /-- **The first page of the homological spectral sequence of an increasing filtration.** The
 object at `(p, q)` is the homology `H_{p+q}(F_p/F_{p-1})` of the graded piece `F_p/F_{p-1}`, that

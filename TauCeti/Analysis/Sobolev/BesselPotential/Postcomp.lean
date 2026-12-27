@@ -54,7 +54,9 @@ Hilbert-space values with Plancherel's theorem transfer to any finite-dimensiona
   `TemperedDistribution.postcomp_coord_sum_postcomp_toSpanSingleton`: the coordinates of
   `∑ᵢ e_i u_i` are the `u_i`.
 * `TemperedDistribution.MemSobolev.compLp`: applying `L` to the values of an `Lᵖ` function in
-  `H^{s,p}` gives an `Lᵖ` function in `H^{s,p}`.
+  `H^{s,p}` gives an `Lᵖ` function in `H^{s,p}`; its element of `H^{s,p}` is the image under the
+  operator induced by `L` (`TemperedDistribution.MemSobolev.toBesselPotentialSpace_compLp`), and
+  the Bessel potential commutes with applying `L` (`TemperedDistribution.besselPotential_compLp`).
 * `TemperedDistribution.MemSobolev.exists_component_norm_le`: if the complexification of a real
   `L²` field `f` lies in `Hˢ`, so does the complexification of `⟪e, f⟫`, with norm at most that of
   `f` when `‖e‖ ≤ 1`.
@@ -259,6 +261,39 @@ theorem MemSobolev.compLp {s : ℝ} {p : ℝ≥0∞} [Fact (1 ≤ p)] {u : Lp F 
   convert h using 1
   ext φ
   rw [BesselPotentialSpace.toDistr_postcomp_apply, MemSobolev.toBesselPotentialSpace_toDistr,
+    Lp.toTemperedDistribution_compLp_apply]
+
+/-- The element of `H^{s,p}` defined by `L` applied to the values of an `Lᵖ` function `u` is the
+operator induced by `L` applied to the element defined by `u`. -/
+@[simp]
+theorem MemSobolev.toBesselPotentialSpace_compLp {s : ℝ} {p : ℝ≥0∞} [Fact (1 ≤ p)]
+    {u : Lp F p (volume : Measure E)} (hu : MemSobolev s p (u : 𝓢'(E, F))) (L : F →L[ℂ] G) :
+    (hu.compLp L).toBesselPotentialSpace =
+      BesselPotentialSpace.postcomp E s p L hu.toBesselPotentialSpace := by
+  refine BesselPotentialSpace.ext ?_
+  ext φ
+  rw [MemSobolev.toBesselPotentialSpace_toDistr, BesselPotentialSpace.toDistr_postcomp_apply,
+    MemSobolev.toBesselPotentialSpace_toDistr, Lp.toTemperedDistribution_compLp_apply]
+
+/-- Applying `L` to the values of an `Lᵖ` function in `H^{s,p}` multiplies its `H^{s,p}` norm by
+at most `‖L‖`. -/
+theorem MemSobolev.norm_toBesselPotentialSpace_compLp_le {s : ℝ} {p : ℝ≥0∞} [Fact (1 ≤ p)]
+    {u : Lp F p (volume : Measure E)} (hu : MemSobolev s p (u : 𝓢'(E, F))) (L : F →L[ℂ] G) :
+    ‖(hu.compLp L).toBesselPotentialSpace‖ ≤ ‖L‖ * ‖hu.toBesselPotentialSpace‖ := by
+  rw [hu.toBesselPotentialSpace_compLp L]
+  exact ((BesselPotentialSpace.postcomp E s p L).le_opNorm _).trans
+    (by gcongr; exact BesselPotentialSpace.norm_postcomp_le L)
+
+/-- **The Bessel potential commutes with applying `L` to the values.** If the Bessel potential
+`J^r u` of an `Lᵖ` function `u` is the `L^q` function `v`, then `J^r (L ∘ u)` is `L ∘ v`. -/
+theorem besselPotential_compLp {p q : ℝ≥0∞} [Fact (1 ≤ p)] [Fact (1 ≤ q)] (r : ℝ)
+    {u : Lp F p (volume : Measure E)} {v : Lp F q (volume : Measure E)}
+    (huv : besselPotential E F r (u : 𝓢'(E, F)) = v) (L : F →L[ℂ] G) :
+    besselPotential E G r ((L.compLp u : Lp G p volume) : 𝓢'(E, G)) =
+      ((L.compLp v : Lp G q volume) : 𝓢'(E, G)) := by
+  ext φ
+  rw [Lp.toTemperedDistribution_compLp_apply, ← huv]
+  simp only [besselPotential, fourierMultiplierCLM_apply_apply,
     Lp.toTemperedDistribution_compLp_apply]
 
 section Complexification
