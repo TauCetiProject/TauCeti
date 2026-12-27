@@ -534,8 +534,7 @@ partitions can cut arbitrarily close to the jumps. This is the converse of
 `TauCeti.isCadlag_of_forall_cadlagModulus_zero_eq_zero`. -/
 theorem _root_.IsCadlag.cadlagModulus_zero_eq_zero (hf : IsCadlag f) (hT : 0 < T) :
     cadlagModulus f 0 T = 0 :=
-  tendsto_nhds_unique (tendsto_pure_nhds _ _)
-    ((hf.tendsto_cadlagModulus hT).mono_left (pure_le_nhds 0))
+  eq_of_tendsto_nhds (f := (cadlagModulus f · T)) (hf.tendsto_cadlagModulus hT)
 
 /-- **Càdlàg functions are characterised by their modulus.** For complete `E`, a function
 `f : ℝ≥0 → E` is càdlàg iff `w'(f, δ, T) → 0` as `δ ↓ 0` for every `T > 0`. -/

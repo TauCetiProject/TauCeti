@@ -57,11 +57,9 @@ namespace TauCeti.Examples.SkorokhodModulus
 
 /-- A function with values in `[0, 1]` has modulus at most `1` at every positive horizon. -/
 private theorem cadlagModulus_le_one {f : ℝ≥0 → ℝ} (hf : ∀ t, f t ∈ Icc 0 1) {δ T : ℝ≥0}
-    (hT : 0 < T) : cadlagModulus f δ T ≤ 1 := by
-  refine (cadlagModulus_le_ediam_range hT).trans (ediam_le ?_)
-  rintro _ ⟨s, rfl⟩ _ ⟨r, rfl⟩
-  rw [edist_dist, Real.dist_eq, ENNReal.ofReal_le_one, abs_sub_le_iff]
-  constructor <;> linarith [(hf s).1, (hf s).2, (hf r).1, (hf r).2]
+    (hT : 0 < T) : cadlagModulus f δ T ≤ 1 :=
+  (cadlagModulus_le_ediam_range hT).trans
+    ((ediam_mono (range_subset_iff.2 hf)).trans (by simp [Real.ediam_Icc]))
 
 /-! ### The unit step -/
 
