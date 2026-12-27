@@ -9,8 +9,8 @@ public import Mathlib.InformationTheory.KullbackLeibler.Basic
 public import Mathlib.Analysis.Convex.Function
 public import Mathlib.Topology.Semicontinuity.Defs
 public import TauCeti.MeasureTheory.OptimalTransport.Coupling
-import Mathlib.Analysis.MeanInequalitiesPow
-import Mathlib.Topology.Semicontinuity.Basic
+import TauCeti.Analysis.Convex.ENNReal
+import TauCeti.Analysis.Convex.Function.Basic
 import TauCeti.InformationTheory.KullbackLeibler.Basic
 import TauCeti.InformationTheory.KullbackLeibler.ChainRule
 import TauCeti.InformationTheory.KullbackLeibler.Pinsker
@@ -21,13 +21,14 @@ import TauCeti.MeasureTheory.Measure.TotalVariation.Coupling
 import TauCeti.MeasureTheory.OptimalTransport.Disintegration
 import TauCeti.MeasureTheory.OptimalTransport.Kernel
 import TauCeti.Probability.Kernel.Composition.MeasureCompProd
+import TauCeti.Topology.Semicontinuity.Basic
 
 /-!
 # Tensorization of transport inequalities and Marton's inequality
 
 Let `φ i` be convex and lower semicontinuous on `[0, ∞]`. For each factor and each target law,
 assume a bound on the infimum of `φ i` of the mean cost over their couplings. The product bound
-`sum_comp_lintegral_pi_le` takes the infimum over a single coupling of the product law with an
+`sum_comp_transport_pi_le` takes the infimum over a single coupling of the product law with an
 arbitrary joint law, with the sum over the coordinates *inside* the infimum. The infimum need not
 be attained. The proof uses measurable selection of conditional couplings, Jensen's inequality and
 the chain rule for relative entropy.
@@ -146,26 +147,6 @@ private theorem iInf_add_comp_lintegral_prod_le (hφ : ConvexOn ℝ≥0 Set.univ
 
 end Step
 
-/-- The function `t ↦ C * t ^ 2` on `[0, ∞]` is convex. -/
-private theorem convexOn_const_mul_sq (C : ℝ≥0∞) :
-    ConvexOn ℝ≥0 Set.univ fun t : ℝ≥0∞ ↦ C * t ^ 2 := by
-  refine ⟨convex_univ, fun x _ y _ a b _ _ hab ↦ ?_⟩
-  have h := ENNReal.rpow_arith_mean_le_arith_mean2_rpow a b x y (by exact_mod_cast hab) one_le_two
-  simp only [ENNReal.rpow_two] at h
-  simp only [ENNReal.smul_def, smul_eq_mul]
-  exact (mul_le_mul_right h C).trans_eq (by ring)
-
-/-- The function `t ↦ C * t ^ 2` on `[0, ∞]` is lower semicontinuous. For `C = ∞` it is not
-continuous at `0`. -/
-private theorem lowerSemicontinuous_const_mul_sq (C : ℝ≥0∞) :
-    LowerSemicontinuous fun t : ℝ≥0∞ ↦ C * t ^ 2 := by
-  have hc {c : ℝ≥0∞} (h : c ≠ ∞) : LowerSemicontinuous fun t : ℝ≥0∞ ↦ c * t ^ 2 :=
-    ((ENNReal.continuous_const_mul h).comp (ENNReal.continuous_pow 2)).lowerSemicontinuous
-  rcases eq_or_ne C ∞ with rfl | h
-  · simp only [← ENNReal.iSup_natCast, ENNReal.iSup_mul]
-    exact lowerSemicontinuous_iSup fun n ↦ hc (ENNReal.natCast_ne_top n)
-  · exact hc h
-
 universe u
 
 variable {ι : Type u} [fi : Fintype ι] {α : ι → Type*} [∀ i, MeasurableSpace (α i)]
@@ -176,7 +157,7 @@ variable {ι : Type u} [fi : Fintype ι] {α : ι → Type*} [∀ i, MeasurableS
 over their couplings is at most `c` times the relative entropy of the target with respect to the
 factor. The same bound holds for the infimum over a single coupling of the product law and `Q`,
 with the sum over the coordinates inside the infimum. -/
-theorem sum_comp_lintegral_pi_le {w : ∀ i, α i × α i → ℝ≥0∞} {φ : ι → ℝ≥0∞ → ℝ≥0∞} {c : ℝ≥0∞}
+theorem sum_comp_transport_pi_le {w : ∀ i, α i × α i → ℝ≥0∞} {φ : ι → ℝ≥0∞ → ℝ≥0∞} {c : ℝ≥0∞}
     (hφ : ∀ i, ConvexOn ℝ≥0 Set.univ (φ i)) (hlsc : ∀ i, LowerSemicontinuous (φ i))
     (hw : ∀ i, Measurable (w i))
     (h : ∀ i (ν : Measure (α i)), IsProbabilityMeasure ν →
@@ -229,7 +210,7 @@ theorem sum_comp_lintegral_pi_le {w : ∀ i, α i × α i → ℝ≥0∞} {φ : 
     · simp only [Prod.map_fst, Prod.map_snd]
     · exact (hv (some i)).comp (hi.prodMap hi)
 
-/-- **Tensorization of quadratic transport inequalities.** This is `sum_comp_lintegral_pi_le` for
+/-- **Tensorization of quadratic transport inequalities.** This is `sum_comp_transport_pi_le` for
 `φ i t = C i * t ^ 2`. The constants `C i` may differ between the factors. -/
 theorem sum_sq_transport_pi_le {w : ∀ i, α i → α i → ℝ≥0∞} {C : ι → ℝ≥0∞}
     (hw : ∀ i, Measurable (Function.uncurry (w i)))
@@ -238,8 +219,9 @@ theorem sum_sq_transport_pi_le {w : ∀ i, α i → α i → ℝ≥0∞} {C : ι
     (Q : Measure (∀ i, α i)) [IsProbabilityMeasure Q] :
     ⨅ π, ⨅ _ : IsCoupling π (Measure.pi P) Q,
       ∑ i, C i * (∫⁻ z, w i (z.1 i) (z.2 i) ∂π) ^ 2 ≤ klDiv Q (Measure.pi P) := by
-  simpa only [one_mul, Function.uncurry_apply_pair] using sum_comp_lintegral_pi_le (c := 1)
-    (fun i ↦ convexOn_const_mul_sq (C i)) (fun i ↦ lowerSemicontinuous_const_mul_sq (C i)) hw
+  simpa only [one_mul, Function.uncurry_apply_pair] using sum_comp_transport_pi_le (c := 1)
+    (fun i ↦ (ENNReal.convexOn_pow 2).const_mul (c := C i) zero_le)
+    (fun i ↦ (ENNReal.continuous_pow 2).lowerSemicontinuous.ennreal_const_mul (C i)) hw
     (fun i ν hν ↦ (h i ν hν).trans_eq (one_mul _).symm) Q
 
 /-- **Marton's inequality.** Take the infimum over a single coupling of the product law and
