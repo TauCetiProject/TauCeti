@@ -25,6 +25,10 @@ two coefficient systems define the same series.
 The natural-valued coefficients also show that the totalized series is real at every real
 argument (`TauCeti.dedekindZeta_ofReal_re`), whether or not it converges.
 
+Transporting the trivial weight along a field isomorphism preserves these counts, including
+the zero ideal (`RingEquiv.dedekindZetaCoeff_eq`). Thus the Dirichlet series agree as
+functions (`RingEquiv.dedekindZeta_eq`).
+
 Since `1 * 1 = 1` pointwise, the same identification shows that regrouping has no
 pointwise-product formula as soon as some norm is attained by two ideals
 (`TauCeti.not_forall_normCoeff_mul_eq_pmul`): the coefficient of the product is the ideal count,
