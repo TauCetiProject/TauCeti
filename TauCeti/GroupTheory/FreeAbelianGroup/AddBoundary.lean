@@ -32,29 +32,31 @@ public section
 
 namespace FreeAddCommGroup
 
-variable {A : Type*} {B : Type*} [AddCommGroup A] [AddCommGroup B]
+variable {A : Type*} {B : Type*}
 
 /-- The boundary of a pair of elements, given by the two projections and the addition map. -/
-def addBoundary (A : Type*) [AddCommGroup A] : FreeAddCommGroup (A × A) →+ FreeAddCommGroup A :=
+def addBoundary (A : Type*) [Add A] : FreeAddCommGroup (A × A) →+ FreeAddCommGroup A :=
   map Prod.fst + map Prod.snd - map (fun p ↦ p.1 + p.2)
 
 /-- The boundary is the sum of the two projection maps minus the map induced by addition. -/
-lemma addBoundary_def (A : Type*) [AddCommGroup A] :
+lemma addBoundary_def (A : Type*) [Add A] :
     addBoundary A = map Prod.fst + map Prod.snd - map (fun p ↦ p.1 + p.2) :=
   (rfl)
 
 /-- The boundary on a generator records the additive relation. -/
 @[simp]
-lemma addBoundary_of (a b : A) :
+lemma addBoundary_of [Add A] (a b : A) :
     addBoundary A (of (a, b)) = of a + of b - of (a + b) := by
   simp [addBoundary]
 
 /-- The boundary commutes with the maps induced by an additive homomorphism. -/
-lemma addBoundary_naturality (f : A →+ B) :
+lemma addBoundary_naturality [AddZeroClass A] [AddZeroClass B] (f : A →+ B) :
     (map f).comp (addBoundary A) = (addBoundary B).comp (map (Prod.map f f)) := by
   apply lift_ext
   rintro ⟨a, b⟩
   simp
+
+variable {A : Type*} {B : Type*} [AddCommGroup A] [AddCommGroup B]
 
 /-- Evaluation commutes with additive homomorphisms. -/
 lemma lift_id_naturality (f : A →+ B) :
