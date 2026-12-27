@@ -12,7 +12,7 @@ public import TauCeti.RingTheory.Huber.WeightedEval.Map
 public import TauCeti.RingTheory.Huber.WeightedRestrictedSeries.PDeriv
 public import TauCeti.RingTheory.MvPowerSeries.Derivative
 import TauCeti.LinearAlgebra.Matrix.Adjugate.Basic
-import TauCeti.LinearAlgebra.Matrix.Determinant.Basic
+import TauCeti.LinearAlgebra.Matrix.ScalarFactorLift
 import TauCeti.RingTheory.Subsemiring.SpanSingleton
 
 /-!
@@ -314,38 +314,36 @@ private theorem exists_mul_eq_pow_smul_one_of_matrix_dvd [T0Space C]
       J₂.map ((↑) : P.ringOfDefinition → C) * M'.map ((↑) : P.ringOfDefinition → C) =
         (ϖ : C) ^ k • (1 : Matrix (Fin N) (Fin N) C) := by
   have := P.isAdicComplete_span_singleton ϖ hϖ
-  -- Stage 1: Perturbation `J₂ = J₁ + ϖ ^ (k + 1) • Δ`, so `M * J₂ = ϖ ^ k • U`.
+  -- The product has an error divisible by one more power than its scalar term.
   choose Δ hΔ using hJdiff
   have hJ₂_eq : J₂ = J₁ + ϖ ^ (k + 1) • Matrix.of Δ := by
     apply Matrix.ext; intro i j
     simp only [Matrix.add_apply, Matrix.smul_apply, Matrix.of_apply, smul_eq_mul]
     linear_combination hΔ i j
-  let U : Matrix (Fin N) (Fin N) P.ringOfDefinition := 1 + ϖ • (M * Matrix.of Δ)
-  have hMJ₂ : M * J₂ = ϖ ^ k • U := by
-    dsimp only [U]
-    rw [hJ₂_eq, Matrix.mul_add, hJ₁, Matrix.mul_smul, pow_succ, mul_comm (ϖ ^ k) ϖ,
-      ← smul_smul, smul_add]; simp [smul_smul, mul_comm]
-  -- Stage 2: Invertibility of `U` over the `ϖ`-adically complete ring `A₀`.
-  have hUdet : IsUnit U.det :=
-    Matrix.isUnit_det_one_add_smul
-      (IsAdicComplete.le_jacobson (Ideal.span ({ϖ} : Set P.ringOfDefinition))
-        (Ideal.mem_span_singleton_self ϖ)) _
-  -- Stage 3: Corrected left inverse `M' := U⁻¹ * M` and congruence `M' ≡ M mod ϖ`.
-  let M' : Matrix (Fin N) (Fin N) P.ringOfDefinition := U⁻¹ * M
-  have hUM' : U * M' = M := by
-    rw [← Matrix.mul_assoc, Matrix.mul_nonsing_inv _ hUdet, Matrix.one_mul]
-  have hM'mod (i j) : ϖ ∣ M' i j - M i j := ⟨-((M * Matrix.of Δ * M') i j), by
-    have hij := congrFun (congrFun hUM' i) j
-    simp only [U, Matrix.add_mul, Matrix.smul_mul, Matrix.one_mul,
-      Matrix.add_apply, Matrix.smul_apply, smul_eq_mul] at hij
-    linear_combination hij⟩
+  have hMJ₂ : M * J₂ = ϖ ^ k • 1 + ϖ ^ (k + 1) • (M * Matrix.of Δ) := by
+    rw [hJ₂_eq, Matrix.mul_add, hJ₁, Matrix.mul_smul]
+  -- Transpose to correct the left factor while keeping the Jacobian fixed.
+  have ht := congrArg Matrix.transpose hMJ₂
+  simp only [Matrix.transpose_mul, Matrix.transpose_add, Matrix.transpose_smul,
+    Matrix.transpose_one] at ht
+  have hj := IsAdicComplete.le_jacobson (Ideal.span ({ϖ} : Set P.ringOfDefinition))
+    (Ideal.mem_span_singleton_self ϖ)
+  obtain ⟨D, hD, E, hE⟩ :=
+    Matrix.exists_mul_eq_pow_smul_one_of_mem_jacobson hj (Nat.lt_succ_self k) ht
+  let M' := D.transpose
   have hM'J₂ : M' * J₂ = ϖ ^ k • (1 : Matrix (Fin N) (Fin N) P.ringOfDefinition) := by
-    rw [Matrix.mul_assoc, hMJ₂, Matrix.mul_smul, Matrix.nonsing_inv_mul _ hUdet]
+    simpa only [M', Matrix.transpose_mul, Matrix.transpose_transpose, Matrix.transpose_smul,
+      Matrix.transpose_one] using congrArg Matrix.transpose hD
+  have hM'mod (i j) : ϖ ∣ M' i j - M i j := by
+    refine ⟨E j i, ?_⟩
+    simpa only [M', Matrix.sub_apply, Matrix.transpose_apply, Nat.succ_eq_add_one,
+      Nat.add_sub_cancel_left, pow_one,
+      Matrix.smul_apply, smul_eq_mul] using congrArg (fun A ↦ A j i) hE
   have hleft : M'.map ((↑) : P.ringOfDefinition → C) * J₂.map ((↑) : P.ringOfDefinition → C) =
       (ϖ : C) ^ k • (1 : Matrix (Fin N) (Fin N) C) := by
     simpa only [Subring.coe_subtype, map_pow] using
       Matrix.map_mul_eq_smul_one P.ringOfDefinition.subtype hM'J₂
-  -- Stage 4: Two-sidedness of the `ϖ ^ k`-scaled inverse.
+  -- Over C the scalar is regular, so the scaled inverse is two-sided.
   exact ⟨M', hM'mod, hleft,
     (Matrix.mul_eq_smul_one_comm
       (isRegular_iff_mem_nonZeroDivisors.mp (hϖ.isUnit.pow k).isRegular)).mp hleft⟩

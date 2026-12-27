@@ -7,10 +7,11 @@ module
 
 public import Mathlib.AlgebraicGeometry.Fiber
 public import Mathlib.AlgebraicGeometry.Morphisms.Flat
+public import TauCeti.AlgebraicGeometry.Fibers.Composition
 public import TauCeti.AlgebraicGeometry.Fibers.SubsetOpen
 public import TauCeti.AlgebraicGeometry.Morphisms.Smooth.Locus.Basic
 import Mathlib.RingTheory.Smooth.Fiber
-import TauCeti.AlgebraicGeometry.Fibers.Composition
+import TauCeti.AlgebraicGeometry.Fibers.Basic
 
 /-!
 # Smoothness along a fibre
@@ -30,6 +31,11 @@ generizations of `s`, because the image of the non-smooth locus is closed; so (1
 For the same reason, over a quasi-compact base a universally closed `f` is smooth as soon as it is
 smooth along its closed fibres.
 
+The criterion also has a form in which the fibre may have singular points: for flat `f`, the smooth
+locus of the fibre `X_s` over `κ(s)` is the part of the smooth locus of `f` in `X_s`. It follows by
+applying the criterion to an open subscheme of `X` whose fibre over `s` is the smooth locus of
+`X_s`.
+
 These are the local forms of good reduction for models over a Dedekind scheme: a model is smooth
 near a closed point exactly when its special fibre there is smooth, and exactly when it is smooth
 over the local ring.
@@ -42,6 +48,8 @@ over the local ring.
   restrict to the affine charts `Spec Γ(X, V) ⟶ Spec Γ(S, U)`.
 * `AlgebraicGeometry.Scheme.Hom.smooth_fiberToSpecResidueField_iff`: for flat `f`, the fibre over
   `s` is smooth exactly when `f` is smooth along it.
+* `AlgebraicGeometry.Scheme.Hom.preimage_fiberι_smoothLocus`: for flat `f`, the smooth locus of a
+  fibre is the inverse image of the smooth locus of `f`.
 * `AlgebraicGeometry.Scheme.Hom.smooth_pullback_snd_of_range_subset_smoothLocus`: a base change
   landing in the smooth locus is smooth.
 * `AlgebraicGeometry.Scheme.Hom.mem_smoothLocus_of_specializes`: for universally closed `f`,
@@ -161,6 +169,36 @@ theorem smooth_fiberToSpecResidueField_iff (f : X ⟶ S) [LocallyOfFinitePresent
   obtain rfl : f x = s := hx
   exact f.mem_smoothLocus_of_smooth_fiberToSpecResidueField h
 
+/-- **The smooth locus of a fibre.** Let `f : X ⟶ S` be flat and locally of finite presentation.
+For every point `s` of `S`, the smooth locus of the fibre `X_s` over the residue field `κ(s)` is
+the inverse image of the smooth locus of `f` under the embedding `X_s ⟶ X`. -/
+theorem preimage_fiberι_smoothLocus (f : X ⟶ S) [LocallyOfFinitePresentation f] [Flat f] (s : S) :
+    f.fiberι s ⁻¹ᵁ f.smoothLocus = (f.fiberToSpecResidueField s).smoothLocus := by
+  -- By definition the fibre is the base change to `Spec κ(s)`, which gives one inclusion.
+  refine le_antisymm
+    (preimage_smoothLocus_le_smoothLocus_pullback_snd f (S.fromSpecResidueField s)) fun z hz ↦ ?_
+  -- For the other, take an open `U` of `X` whose fibre over `s` is the smooth locus of `X_s`.
+  obtain ⟨U, hUV⟩ : ∃ U : X.Opens,
+      f.fiberι s ⁻¹ᵁ U = (f.fiberToSpecResidueField s).smoothLocus :=
+    let hι := (f.fiberι s).isEmbedding.isInducing
+    ⟨hι.functorObj _, hι.map_functorObj _⟩
+  obtain ⟨u, hu⟩ : f.fiberι s z ∈ Set.range U.ι := by
+    rwa [Scheme.Opens.range_ι, SetLike.mem_coe, ← Scheme.Hom.mem_preimage, hUV]
+  have H := isPullback_fiberCompMap U.ι f s
+  have : IsOpenImmersion (U.ι.fiberCompMap f s) :=
+    MorphismProperty.of_isPullback H.flip inferInstance
+  -- The fibre of `U` lands in the smooth locus of `X_s`, so it is smooth.
+  have htop : U.ι.fiberCompMap f s ⁻¹ᵁ (f.fiberToSpecResidueField s).smoothLocus = ⊤ := by
+    simpa only [Scheme.Hom.comp_preimage, Scheme.Opens.ι_preimage_self, Scheme.Hom.preimage_top,
+      hUV] using congrArg (· ⁻¹ᵁ U) H.w
+  have hsm : Smooth ((U.ι ≫ f).fiberToSpecResidueField s) := by
+    rw [← fiberCompMap_fiberToSpecResidueField, ← smoothLocus_eq_top_iff,
+      ← preimage_smoothLocus_eq, htop]
+  have hs : (U.ι ≫ f) u = s := by rw [Scheme.Hom.comp_apply, hu, f.apply_fiberι]
+  have h : u ∈ (U.ι ≫ f).smoothLocus :=
+    mem_smoothLocus_of_smooth_fiberToSpecResidueField (U.ι ≫ f) (hs.symm ▸ hsm)
+  rwa [← preimage_smoothLocus_eq, Scheme.Hom.mem_preimage, hu, ← Scheme.Hom.mem_preimage] at h
+
 /-- For a universally closed `f`, smoothness along the fibre over `s` spreads to the fibres over
 all generizations of `s`. -/
 theorem mem_smoothLocus_of_specializes (f : X ⟶ S) [LocallyOfFinitePresentation f]
@@ -216,5 +254,15 @@ theorem smooth_restrict_iff_le_fiberSubsetOpen (f : X ⟶ S) [LocallyOfFinitePre
     [UniversallyClosed f] (U : S.Opens) :
     Smooth (f ∣_ U) ↔ U ≤ f.fiberSubsetOpen f.smoothLocus := by
   rw [smooth_restrict_iff_preimage_le_smoothLocus, le_fiberSubsetOpen_iff]
+
+/-- **Smoothness along fibres is invariant under isomorphisms of the source.** For an isomorphism
+`e : Y ⟶ X`, the composite `e ≫ f` is smooth at every point over a set `t ⊆ S` exactly when `f`
+is. -/
+theorem preimage_subset_smoothLocus_comp_iff_of_isIso {Y : Scheme.{u}} (e : Y ⟶ X) [IsIso e]
+    (f : X ⟶ S) [LocallyOfFinitePresentation f] (t : Set S) :
+    (e ≫ f) ⁻¹' t ⊆ (e ≫ f).smoothLocus ↔ f ⁻¹' t ⊆ f.smoothLocus := by
+  rw [← preimage_smoothLocus_eq, Scheme.Hom.comp_base, TopCat.coe_comp, Set.preimage_comp,
+    Scheme.Hom.coe_preimage]
+  exact Set.preimage_subset_preimage_iff (by simp [e.surjective.range_eq])
 
 end AlgebraicGeometry.Scheme.Hom

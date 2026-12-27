@@ -10,6 +10,7 @@ public import Mathlib.Algebra.Category.Grp.EpiMono
 public import Mathlib.Algebra.Category.Grp.Preadditive
 public import Mathlib.CategoryTheory.Abelian.GrothendieckAxioms.Basic
 public import Mathlib.CategoryTheory.Center.Linear
+public import Mathlib.CategoryTheory.Limits.FunctorCategory.BinaryBiproducts
 public import Mathlib.CategoryTheory.Limits.FunctorCategory.EpiMono
 public import Mathlib.CategoryTheory.ObjectProperty.ContainsZero
 public import Mathlib.CategoryTheory.ObjectProperty.FiniteLimits
@@ -75,6 +76,9 @@ target is different.
   morphisms.
 * `CategoryTheory.Functor.additive_biproduct`, `CategoryTheory.Functor.additive_sigma`: finite
   biproducts and finite coproducts of additive functors are additive.
+* `CategoryTheory.Functor.additive_biprod`,
+  `CategoryTheory.Functor.additive_pointwiseBinaryBicone_pt`: the biproduct of two additive
+  functors, and their pointwise biproduct, are additive.
 * `CategoryTheory.Functor.additive_of_epi_app` and `CategoryTheory.Functor.additive_of_mono`:
   quotients of additive functors by pointwise epimorphisms, and subfunctors of additive functors,
   are additive; `CategoryTheory.Functor.additive_of_epi` is the case of an epimorphism of functors
@@ -255,6 +259,24 @@ instance : (additiveFunctor D A).IsClosedUnderFiniteProducts where
 end Closure
 
 end TauCeti
+
+namespace CategoryTheory.Functor
+
+variable {C D : Type*} [Category* C] [Category* D] [Preadditive C] [Preadditive D] (F G : C ⥤ D)
+  [F.Additive] [G.Additive]
+
+/-- The pointwise biproduct `X ↦ F X ⊞ G X` of two additive functors is additive. -/
+instance additive_pointwiseBinaryBicone_pt [HasBinaryBiproducts D] :
+    (pointwiseBinaryBicone F G).pt.Additive :=
+  (additiveFunctor C D).prop_of_isLimit (pointwiseBinaryBicone.isBilimit F G).isLimit
+    (by rintro ⟨_ | _⟩ <;> assumption)
+
+/-- The biproduct of two additive functors is additive, whenever it exists in `C ⥤ D`. -/
+instance additive_biprod [HasBinaryBiproduct F G] : (F ⊞ G).Additive :=
+  (additiveFunctor C D).prop_of_isLimit (BinaryBiproduct.isLimit F G)
+    (by rintro ⟨_ | _⟩ <;> assumption)
+
+end CategoryTheory.Functor
 
 namespace CategoryTheory.AdditiveFunctor
 

@@ -1,0 +1,186 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.Algebra.Homology.DerivedCategory.Ext.Map
+public import Mathlib.CategoryTheory.Abelian.Projective.Ext
+import TauCeti.Algebra.Homology.DerivedCategory.Functoriality
+import TauCeti.Algebra.Homology.Embedding.MapExtend
+import TauCeti.Algebra.Homology.Ext.Projective.Resolution
+
+/-!
+# Exact functors and classes of cocycles of projective resolutions
+
+Let `F : C ⥤ D` be an exact functor between abelian categories, `R` a projective resolution of
+`X : C` and `R'` a projective resolution of `F(X)`. The complex `F(R)` is a resolution of `F(X)`,
+in general not by projective objects, and there is a chain map `α : R' ⟶ F(R)` over the identity of
+`F(X)`. Mathlib's `CategoryTheory.ProjectiveResolution.extMk` attaches a class in `Extⁿ(X, Y)` to a
+cocycle `f : Rₙ ⟶ Y`. This file shows that `F` sends the class of `f` to the class of the cocycle
+`R'ₙ ⟶ F(Rₙ) ⟶ F(Y)`, the composite of `α` and `F(f)`
+(`CategoryTheory.ProjectiveResolution.mapExactFunctor_extMk`). The proof compares both classes
+in the derived category, where the class of a cocycle becomes the morphism of complexes `R ⟶ Y[n]`
+that it defines (`CategoryTheory.ProjectiveResolution.Q_map_π'_comp_extMk_hom`).
+
+For the restriction of representations along a group homomorphism, this computes the restriction
+of `Ext` groups on cocycles. The analogous statement for resolutions of the second variable is
+`CochainComplex.mapExactFunctor_extMk`.
+
+## References
+
+* C. A. Weibel, *An introduction to homological algebra*, Cambridge Studies in Advanced Mathematics
+  38, Cambridge University Press (1994), §2.2 and §10.7.
+-/
+
+public section
+
+open CategoryTheory CategoryTheory.Abelian CategoryTheory.Limits CochainComplex HomComplex
+
+universe w w' v v' u u'
+
+namespace CategoryTheory.ProjectiveResolution
+
+variable {C : Type u} [Category.{v} C] [Abelian C] {D : Type u'} [Category.{v'} D] [Abelian D]
+  {X Y : C} (R : ProjectiveResolution X)
+
+section Cochain
+
+variable (F : C ⥤ D) [F.Additive] (R' : ProjectiveResolution (F.obj X))
+  (α : R'.complex ⟶ (F.mapHomologicalComplex _).obj R.complex)
+
+/-- The chain map `α : R' ⟶ F(R)`, extended by zero to complexes indexed by `ℤ`. -/
+private noncomputable def mapComparison :
+    R'.cochainComplex ⟶ (F.mapHomologicalComplex _).obj R.cochainComplex :=
+  HomologicalComplex.extendMap α _ ≫ (HomologicalComplex.mapExtendIso F R.complex _).inv
+
+private lemma mapComparison_f (n : ℕ) (i : ℤ) (h : -n = i) : (mapComparison R F R' α).f i =
+    (R'.cochainComplexXIso i n h).hom ≫ α.f n ≫ F.map (R.cochainComplexXIso i n h).inv := by
+  refine (HomologicalComplex.comp_f _ _ _).trans ?_
+  rw [HomologicalComplex.extendMap_f _ _ (i := n) (by simpa using h),
+    HomologicalComplex.mapExtendIso_inv_f _ _ _ (j := n) (by simpa using h)]
+  -- `cochainComplexXIso` is by definition the isomorphism `extendXIso`.
+  exact (Category.assoc _ _ _).trans (congrArg (_ ≫ ·) ((Category.assoc _ _ _).trans
+    (congrArg (α.f n ≫ ·) (Iso.inv_hom_id_assoc _ _))))
+
+/-- If `α` lies over the identity of `F(X)`, then so does its extension. -/
+private lemma mapComparison_comp_π' (hα : α.f 0 ≫ F.map (R.π.f 0) = R'.π.f 0) :
+    mapComparison R F R' α ≫ (F.mapHomologicalComplex _).map R.π' ≫
+      (F.mapCochainComplexSingleFunctor 0).hom.app X = R'.π' := by
+  refine HomologicalComplex.to_single_hom_ext ?_
+  refine (HomologicalComplex.comp_f _ _ _).trans
+    ((congrArg (_ ≫ ·) (HomologicalComplex.comp_f _ _ _)).trans ?_)
+  rw [mapComparison_f R F R' α 0 0 (by simp), Functor.mapCochainComplexSingleFunctor,
+    HomologicalComplex.singleMapHomologicalComplex_hom_app_self,
+    Functor.mapHomologicalComplex_map_f, π'_f_zero, π'_f_zero, ← hα]
+  simp only [Functor.map_comp, Category.assoc, Iso.inv_hom_id_map_assoc]
+
+/-- The extension of `α` carries the morphism to a shifted single complex given by a cocycle `f`
+to the one given by the composite of `α` and `F(f)`. -/
+private lemma mapComparison_comp_map {n m : ℕ} (f : R.complex.X n ⟶ Y) (h₁ h₂ h₃ h₄) :
+    mapComparison R F R' α ≫ (F.mapHomologicalComplex _).map (Cocycle.equivHomShift.symm
+        (Cocycle.toSingleMk ((R.cochainComplexXIso (-n) n rfl).hom ≫ f) (n := n) h₁ (-m) h₂ h₃)) ≫
+      ((F.mapHomologicalComplex _).commShiftIso (n : ℤ)).hom.app _ ≫
+      ((F.mapCochainComplexSingleFunctor 0).hom.app Y)⟦(n : ℤ)⟧' =
+    Cocycle.equivHomShift.symm (Cocycle.toSingleMk
+      ((R'.cochainComplexXIso (-n) n rfl).hom ≫ α.f n ≫ F.map f) (n := n) h₁ (-m) h₂ h₄) := by
+  ext i
+  by_cases hi : i = -n
+  · subst hi
+    simp only [Functor.comp_obj, shiftFunctor_obj_X', Cocycle.equivHomShift_symm_apply,
+      HomologicalComplex.comp_f, Functor.mapHomologicalComplex_obj_X,
+      mapComparison_f R F R' α n _ rfl, Functor.mapHomologicalComplex_map_f, Cocycle.homOf_f,
+      Cocycle.rightShift_coe, Cocycle.toSingleMk_coe,
+      Cochain.rightShift_v _ _ _ (zero_add (n : ℤ)) (-n) (-n) (add_zero _) 0 (by simp),
+      shiftFunctor_obj_X, Cochain.toSingleMk_v, Category.assoc, shiftFunctorObjXIso,
+      Functor.map_comp, Functor.mapHomologicalComplex_commShiftIso_hom_app_f,
+      shiftFunctor_map_f', Category.id_comp, Iso.inv_hom_id_map_assoc, Iso.cancel_iso_hom_left]
+    congr 2
+    have key (j : ℤ) (hj : j = 0) :
+        F.map (HomologicalComplex.XIsoOfEq ((singleFunctor C 0).obj Y) hj).inv ≫
+          ((F.mapCochainComplexSingleFunctor 0).hom.app Y).f j =
+        F.map (HomologicalComplex.singleObjXSelf (.up ℤ) 0 Y).hom ≫
+        (HomologicalComplex.singleObjXSelf (.up ℤ) 0 (F.obj Y)).inv ≫
+          (HomologicalComplex.XIsoOfEq ((singleFunctor D 0).obj (F.obj Y)) hj).inv := by
+      subst hj
+      simp [Functor.mapCochainComplexSingleFunctor]
+    rw [key]
+    exact Iso.inv_hom_id_map_assoc _ _ _
+  · exact (HomologicalComplex.isZero_single_obj_X (.up ℤ) 0 (F.obj Y) (i + n) (by lia)).eq_of_tgt
+      _ _
+
+end Cochain
+
+section Derived
+
+variable (F : C ⥤ D) [F.Additive] [PreservesFiniteLimits F] [PreservesFiniteColimits F]
+
+/-- The class of `f` under `F`, computed on the complex `F(R)`, which need not consist of projective
+objects: after precomposition with `F(R) ⟶ F(X)`, it is the image in the derived category of the
+morphism of complexes `F(R) ⟶ F(Y)[n]` that the cocycle `f` defines. -/
+private lemma Q_map_map_π'_comp_mapExactFunctor_extMk_hom [HasExt.{w} C] [HasExt.{w'} D]
+    [HasDerivedCategory C] [HasDerivedCategory D] {n : ℕ} (f : R.complex.X n ⟶ Y) (m : ℕ)
+    (hm : n + 1 = m) (hf : R.complex.d m n ≫ f = 0) :
+    DerivedCategory.Q.map ((F.mapHomologicalComplex _).map R.π' ≫
+        (F.mapCochainComplexSingleFunctor 0).hom.app X) ≫
+          (DerivedCategory.singleFunctorIsoCompQ D 0).inv.app _ ≫
+            ((R.extMk f m hm hf).mapExactFunctor F).hom =
+      ShiftedHom.map ((F.mapHomologicalComplex _).map (Cocycle.equivHomShift.symm
+          (Cocycle.toSingleMk ((R.cochainComplexXIso (-n) n rfl).hom ≫ f) (by simp) (-m)
+            (by lia) (by simpa [cochainComplex_d _ _ _ _ _ rfl rfl]))) ≫
+        ((F.mapHomologicalComplex _).commShiftIso (n : ℤ)).hom.app _ ≫
+          ((F.mapCochainComplexSingleFunctor 0).hom.app Y)⟦(n : ℤ)⟧') DerivedCategory.Q ≫
+        ((DerivedCategory.singleFunctorIsoCompQ D 0).inv.app _)⟦(n : ℤ)⟧' := by
+  let G := F.mapDerivedCategory
+  let fac := F.mapDerivedCategoryFactors
+  -- `hz`: the class of `f`, precomposed with `R ⟶ X`, is given by the morphism of complexes `z`.
+  have hz := congrArg G.map (R.Q_map_π'_comp_extMk_hom f m hm hf)
+  set z : ShiftedHom R.cochainComplex ((singleFunctor C 0).obj Y) (n : ℤ) :=
+    Cocycle.equivHomShift.symm
+      (Cocycle.toSingleMk ((R.cochainComplexXIso (-n) n rfl).hom ≫ f) _ (-m) _ _)
+  -- `hπ`, `hfac`: naturality of the comparison `fac` of `Q ⋙ G` with `F ⋙ Q` for `R.π'` and `z`.
+  have hπ : DerivedCategory.Q.map ((F.mapHomologicalComplex _).map R.π') ≫ fac.inv.app _ =
+      fac.inv.app _ ≫ G.map (DerivedCategory.Q.map R.π') := fac.inv.naturality R.π'
+  have hfac := ShiftedHom.map_naturality z fac.hom
+  -- `hs`: the shift commutes with `Q` on the identification of `F(Y[0])` with `F(Y)[0]`.
+  have hs := (DerivedCategory.Q.commShiftIso_hom_naturality
+    ((F.mapCochainComplexSingleFunctor 0).hom.app Y) (n : ℤ)).symm
+  simp only [ShiftedHom.mk₀_comp, ShiftedHom.comp_mk₀, ShiftedHom.map, Functor.map_comp,
+    Category.assoc, Functor.commShiftIso_comp_hom_app, Functor.comp_map,
+    Functor.comp_obj] at hz hfac hs ⊢
+  -- Rewrite the left side as `Q(F(R)) ⟶ G(Q(R))`, then `G` of the class of `f`, given by `z`.
+  rw [Ext.mapExactFunctor_hom, ShiftedHom.map, Category.assoc,
+    F.Q_map_comp_mapDerivedCategorySingleFunctor_inv_app_assoc, reassoc_of% hπ, reassoc_of% hz,
+    -- Identify the two placements of `F(Y)` in degree zero, after the shift.
+    Functor.commShiftIso_hom_naturality_assoc, ← Functor.map_comp,
+    F.mapDerivedCategory_map_comp_mapDerivedCategorySingleFunctor_hom_app]
+  simp only [Functor.map_comp]
+  -- Replace `G(Q(z))` by `Q(F(z))`, and move the shift past `Q`.
+  rw [reassoc_of% hfac, Iso.inv_hom_id_app_assoc, reassoc_of% hs]
+
+variable [HasExt.{w} C] [HasExt.{w'} D] (R' : ProjectiveResolution (F.obj X))
+  (α : R'.complex ⟶ (F.mapHomologicalComplex _).obj R.complex)
+
+attribute [local instance] HasDerivedCategory.standard in
+/-- **Exact functors on classes of cocycles.** Let `R` be a projective resolution of `X`, `R'` a
+projective resolution of `F(X)`, for an exact functor `F`, and `α : R' ⟶ F(R)` a chain map over the
+identity of `F(X)`. Then `F` sends the class in `Extⁿ(X, Y)` of a cocycle `f : Rₙ ⟶ Y` to the class
+in `Extⁿ(F(X), F(Y))` of the cocycle `R'ₙ ⟶ F(Rₙ) ⟶ F(Y)`. -/
+theorem mapExactFunctor_extMk (hα : α.f 0 ≫ F.map (R.π.f 0) = R'.π.f 0) {n : ℕ}
+    (f : R.complex.X n ⟶ Y) (m : ℕ) (hm : n + 1 = m) (hf : R.complex.d m n ≫ f = 0) :
+    (R.extMk f m hm hf).mapExactFunctor F = R'.extMk (α.f n ≫ F.map f) m hm (by
+      simp [← α.comm_assoc, ← F.map_comp, hf]) := by
+  ext
+  -- Both sides are compared after precomposition with the isomorphism `R' ⟶ F(X)` of the derived
+  -- category, which factors as `α : R' ⟶ F(R)` followed by `F(R) ⟶ F(X)`.
+  rw [← cancel_epi (DerivedCategory.Q.map R'.π' ≫
+    (DerivedCategory.singleFunctorIsoCompQ D 0).inv.app _), Q_map_π'_comp_extMk_hom,
+    ← mapComparison_comp_π' R F R' α hα, Functor.map_comp, Category.assoc, Category.assoc,
+    Q_map_map_π'_comp_mapExactFunctor_extMk_hom,
+    ← mapComparison_comp_map R F R' α f _ _ (by simpa [cochainComplex_d _ _ _ m n rfl rfl])]
+  simp only [ShiftedHom.map, Functor.map_comp, Category.assoc, Functor.comp_obj]
+
+end Derived
+
+end CategoryTheory.ProjectiveResolution

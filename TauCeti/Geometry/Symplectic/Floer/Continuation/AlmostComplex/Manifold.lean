@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Symplectic.Floer.Continuation.AlmostComplex
+public import TauCeti.Geometry.Symplectic.Manifold.AlmostComplex.Cayley.Covector
 public import TauCeti.Geometry.Symplectic.Manifold.AlmostComplex.Cayley.Segment
 
 /-!
@@ -51,6 +52,9 @@ compactness of `M` is used.
   `TauCeti.SmoothTwoForm.Compatible.continuationAlmostComplex_of_one_le`: its two ends.
 * `TauCeti.SmoothTwoForm.Compatible.contMDiffAt_continuationAlmostComplex`,
   `TauCeti.SmoothTwoForm.Compatible.contMDiff_continuationAlmostComplex`: joint smoothness.
+* `TauCeti.SmoothTwoForm.Compatible.mvfderiv_continuationAlmostComplex_apply_eq_neg`: if `J₀`
+  and the end structures are of contact type for a function `ρ` and a one-form `α` at a point,
+  that is `dρ ∘ J = -α` there, then so is the continuation homotopy.
 
 ## References
 
@@ -144,6 +148,23 @@ theorem continuationAlmostComplex_self (z : ℝ × ℝ) :
 theorem periodic_continuationAlmostComplex (hJ₁p : Periodic J₁ 1) (hJ₂p : Periodic J₂ 1)
     (s : ℝ) : Periodic (fun t => h₀.continuationAlmostComplex J₁ J₂ hJ₁ hJ₂ (s, t)) 1 :=
   fun t => h₀.cayleySegment_congr _ _ _ _ (hJ₁p t) (hJ₂p t) s
+
+/-- **Continuation homotopies of structures of contact type are of contact type.** Let `J₀` be
+`σ`-compatible and `J₁ t`, `J₂ t` be `σ`-tame. If `J₀` and every `J₁ t` and `J₂ t` are of contact
+type for the function `ρ` and the one-form `α` at the point `x`, that is `dρ ∘ J = -α` there, then
+so is the continuation homotopy at every `z = (s, t)`. -/
+theorem mvfderiv_continuationAlmostComplex_apply_eq_neg {α : SmoothForm I M ℝ 1} {ρ : M → ℝ}
+    {x : M} (h₀c : ∀ v, mvfderiv I ρ x (J₀ x v) = -α.val x ![v])
+    (h₁c : ∀ t v, mvfderiv I ρ x (J₁ t x v) = -α.val x ![v])
+    (h₂c : ∀ t v, mvfderiv I ρ x (J₂ t x v) = -α.val x ![v]) (z : ℝ × ℝ)
+    (v : TangentSpace I x) :
+    mvfderiv I ρ x (h₀.continuationAlmostComplex J₁ J₂ hJ₁ hJ₂ z x v) = -α.val x ![v] := by
+  rw [h₀.eq_cayleySegment_of_cayley_eq (hJ₁ z.2) (hJ₂ z.2)
+    (h₀.tames_continuationAlmostComplex J₁ J₂ hJ₁ hJ₂ z)
+    (h₀.cayley_continuationAlmostComplex J₁ J₂ hJ₁ hJ₂ z), ← h₀c v]
+  exact h₀.apply_cayleySegment_apply (hJ₁ z.2) (hJ₂ z.2)
+    (a := (mvfderiv I ρ x : TangentSpace I x →ₗ[ℝ] ℝ))
+    (fun w ↦ by simp [h₁c z.2, h₀c]) (fun w ↦ by simp [h₂c z.2, h₀c]) z.1 v
 
 /-! ### Smoothness -/
 

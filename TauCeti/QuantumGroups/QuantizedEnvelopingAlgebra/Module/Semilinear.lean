@@ -24,6 +24,9 @@ these properties.
   `x u_λ ↦ σ(x) u_λ`, for a ring endomorphism `σ` preserving the left ideal which defines `V(λ)`.
 * `TauCeti.QuantizedEnvelopingAlgebra.span_integrableRelations_le_comap`: a criterion for `σ` to
   preserve this ideal.
+* `TauCeti.QuantizedEnvelopingAlgebra.IrreducibleIntegrable.semilinear_ext_of_f_smul`: a map of
+  `V(λ)` which is semilinear over `K` is determined by its value on `u_λ` and by its behaviour
+  under the `Fᵢ` on weight vectors.
 
 ## References
 
@@ -90,6 +93,20 @@ theorem semilinearMap_semilinearMap (hσ : Function.Involutive σ)
     (w : IrreducibleIntegrable D q lam) : semilinearMap h (semilinearMap h w) = w := by
   obtain ⟨x, rfl⟩ := exists_smul_highestVector_eq w
   rw [semilinearMap_smul_highestVector, semilinearMap_smul_highestVector, hσ]
+
+/-- Two maps of `V(λ)`, semilinear along a ring homomorphism of the field, are equal if they agree
+at `u_λ` and if, whenever they agree at a weight vector `w`, they agree at every `Fᵢ w`. -/
+theorem semilinear_ext_of_f_smul {R N : Type*} [Semiring R] [AddCommMonoid N] [Module R N]
+    {τ : K →+* R} {g g' : IrreducibleIntegrable D q lam →ₛₗ[τ] N}
+    (hu : g (highestVector D q lam) = g' (highestVector D q lam))
+    (hf : ∀ (i : ι) (mu : X), ∀ w ∈ weightSpace D q (IrreducibleIntegrable D q lam) mu,
+      g w = g' w → g (f D q i • w) = g' (f D q i • w)) : g = g' := by
+  refine LinearMap.ext_on_range span_list_prod_f_smul_highestVector_eq_top fun l => ?_
+  induction l with
+  | nil => simpa using hu
+  | cons i l ih =>
+    simp only [List.map_cons, List.prod_cons, mul_smul]
+    exact hf i _ _ (list_prod_f_smul_mem_weightSpace highestVector_mem_weightSpace l) ih
 
 end IrreducibleIntegrable
 

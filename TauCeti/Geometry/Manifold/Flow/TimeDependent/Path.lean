@@ -99,7 +99,7 @@ theorem timeDependentFlowPathHomeomorph_const_eq_orbitLoop (r : ℝ)
   ContinuousMap.ext fun t ↦ by
     rw [timeDependentFlowPathHomeomorph_apply, ContinuousMap.const_apply, Path.coe_toContinuousMap,
       orbitLoop_apply]
-    exact timeDependentFlowOf_eq_of_forall_hasMFDerivAt hX
+    exact timeDependentFlowOf_eq_of_forall_hasMFDerivAt (fun _ ↦ hX.contMDiffAt)
       (mem_periodicSolutions.1 (contractiblePeriodicSolutions_subset x.property)).1 r t
 
 end TauCeti

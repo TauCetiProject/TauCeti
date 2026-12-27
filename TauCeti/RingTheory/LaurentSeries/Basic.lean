@@ -68,10 +68,18 @@ by `φ.order.toNat`, and in particular preserves the residue when `φ.order = 1`
   structure acts coefficientwise.
 * `TauCeti.LaurentSeries.mem_range_ofPowerSeries_iff`: the Laurent series coming from power series
   are those with no negative exponents.
+* `LaurentSeries.sub_truncLT_zero_mem_range_ofPowerSeries`: removing the polar part of a
+  Laurent series leaves a power series.
 * `TauCeti.LaurentSeries.ringHom_ext` and `TauCeti.LaurentSeries.algHom_ext`: homomorphisms out of
   `R⸨X⸩` are determined by their values on power series.
 * `TauCeti.LaurentSeries.unitX` and `TauCeti.LaurentSeries.val_unitX_zpow`: the variable `X` is a
   unit of `R⸨X⸩`, whose integer powers are the monomials `Xⁿ`.
+* `TauCeti.LaurentSeries.map_mapRingHom_unitX`, `TauCeti.LaurentSeries.mapRingHom_comp_algebraMap`:
+  coefficientwise maps preserve the unit `X` and commute with `R⟦X⟧ → R⸨X⸩`.
+* `TauCeti.LaurentSeries.map_mapRingHom_map_algebraMap`: the same compatibility with
+  `R⟦X⟧ → R⸨X⸩` for invertible matrices.
+* `TauCeti.LaurentSeries.val_unitX_mem_range_ofPowerSeries`: the variable `X` of `R⸨X⸩` is the
+  image of a power series.
 * `TauCeti.LaurentSeries.isUnit_powerSeriesPart_iff` and
   `TauCeti.LaurentSeries.exists_eq_unitX_zpow_mul`: the power series part of `f` is a unit exactly
   when the coefficient of the order of `f` is, and over an integral domain every unit of `R⸨X⸩`
@@ -207,6 +215,14 @@ theorem mem_range_ofPowerSeries_iff {R : Type*} [Semiring R] {f : R⸨X⸩} :
   · exact (hf n hn).symm
   · rw [PowerSeries.coeff_mk, Int.natCast_natAbs, abs_of_nonneg (not_lt.mp hn)]
 
+/-- Removing the polar part, the terms of negative exponent, from a Laurent series leaves a power
+series. -/
+theorem _root_.LaurentSeries.sub_truncLT_zero_mem_range_ofPowerSeries {R : Type*} [Ring R]
+    (f : R⸨X⸩) :
+    f - HahnSeries.truncLT 0 f ∈ Set.range (HahnSeries.ofPowerSeries ℤ R) :=
+  mem_range_ofPowerSeries_iff.2 fun n hn ↦ by
+    rw [HahnSeries.coeff_sub, HahnSeries.coeff_truncLT_of_lt hn, sub_self]
+
 /-- The image of the power series consists of the Laurent series of nonnegative order.
 The zero series is included because its `order` is zero. -/
 theorem mem_range_ofPowerSeries_iff_zero_le_order {R : Type*} [Semiring R] {f : R⸨X⸩} :
@@ -260,6 +276,17 @@ theorem val_unitX_zpow (n : ℤ) :
   rcases n.eq_nat_or_neg with ⟨m, rfl | rfl⟩
   · simp [unitX, HahnSeries.single_pow]
   · simp [unitX, HahnSeries.single_pow, ← inv_pow]
+
+/-- A coefficientwise map of Laurent series sends the unit `X` to the unit `X`. -/
+@[simp]
+theorem map_mapRingHom_unitX {S : Type*} [Semiring S] (f : R →+* S) :
+    Units.map ((HahnSeries.mapRingHom f : R⸨X⸩ →+* S⸨X⸩) : R⸨X⸩ →* S⸨X⸩) unitX = unitX :=
+  Units.ext (by simp)
+
+/-- The variable `X` of `R⸨X⸩` is the image of a power series. -/
+theorem val_unitX_mem_range_ofPowerSeries {R : Type*} [Ring R] :
+    ((unitX : R⸨X⸩ˣ) : R⸨X⸩) ∈ (HahnSeries.ofPowerSeries ℤ R).range :=
+  ⟨PowerSeries.X, by rw [HahnSeries.ofPowerSeries_X, val_unitX]⟩
 
 /-- Over a nontrivial semiring, a power `Xⁿ` of the unit `X` is the image of a unit power series
 only for `n = 0`, and then the unit power series is `1`: `Xⁿ` has its only nonzero coefficient in
@@ -327,6 +354,24 @@ noncomputable def unitOrderHom (R : Type*) [Semiring R] [NoZeroDivisors R] :
 @[simp] theorem unitOrderHom_apply {R : Type*} [Semiring R] [NoZeroDivisors R] (u : R⸨X⸩ˣ) :
     unitOrderHom R u = Multiplicative.ofAdd (u : R⸨X⸩).order :=
   (rfl)
+
+/-- Coefficientwise maps commute with the structure maps `R⟦X⟧ → R⸨X⸩`. -/
+theorem mapRingHom_comp_algebraMap {R S : Type*} [CommSemiring R] [CommSemiring S] (f : R →+* S) :
+    (HahnSeries.mapRingHom f).comp (algebraMap R⟦X⟧ R⸨X⸩) =
+      (algebraMap S⟦X⟧ S⸨X⸩).comp (PowerSeries.map f) :=
+  RingHom.ext fun p ↦ by simp [HahnSeries.mapRingHom_apply]
+
+open Matrix in
+/-- Coefficientwise maps commute with the maps `GLₙ(R⟦X⟧) → GLₙ(R⸨X⸩)`. -/
+@[simp]
+theorem map_mapRingHom_map_algebraMap {R S n : Type*} [CommRing R] [CommRing S] [Fintype n]
+    [DecidableEq n] (f : R →+* S) (g : GL n R⟦X⟧) :
+    GeneralLinearGroup.map (HahnSeries.mapRingHom f)
+        (GeneralLinearGroup.map (algebraMap R⟦X⟧ R⸨X⸩) g) =
+      GeneralLinearGroup.map (algebraMap S⟦X⟧ S⸨X⸩)
+        (GeneralLinearGroup.map (PowerSeries.map f) g) := by
+  simp only [← GeneralLinearGroup.map_comp_apply, ← GeneralLinearGroup.map_comp,
+    mapRingHom_comp_algebraMap]
 
 /-- The unit `X` of `R⸨X⸩`, the localization of `R⟦X⟧` at the powers of `X`, is `unitX`. -/
 -- Rewrite before simp normalizes the algebra-map expression indexing `IsUnit.unit`.

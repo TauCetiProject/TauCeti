@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.Birational.RationalMap.ValuationRing
 public import TauCeti.CategoryTheory.Comma.Over.OverClass
+public import TauCeti.AlgebraicGeometry.Morphisms.IsoLocus
 public import TauCeti.AlgebraicGeometry.Morphisms.Modification.Basic
 public import TauCeti.AlgebraicGeometry.Morphisms.Modification.FunctionField
 import TauCeti.AlgebraicGeometry.Morphisms.Modification.IsoLocus
@@ -78,6 +79,13 @@ theorem isDominant_of_isDominant_comp (h : X ⟶ Y') [IsDominant (h ≫ p)] : Is
   have hres : IsDominant ((h ∣_ (p ⁻¹ᵁ U) ≫ p ∣_ U) ≫ inv (p ∣_ U)) := inferInstance
   rw [Category.assoc, IsIso.hom_inv_id, Category.comp_id] at hres
   exact (isDominant_morphismRestrict_iff h hpre).mp hres
+
+/-- The lift through a modification of a dominant morphism into its iso locus is dominant. -/
+instance isDominant_liftOfRangeSubsetIsoLocus (j : X ⟶ Y) [IsDominant j]
+    (hj : Set.range j ⊆ p.isoLocus) : IsDominant (p.liftOfRangeSubsetIsoLocus j hj) :=
+  have : IsDominant (p.liftOfRangeSubsetIsoLocus j hj ≫ p) :=
+    (p.liftOfRangeSubsetIsoLocus_comp j hj).symm ▸ ‹IsDominant j›
+  isDominant_of_isDominant_comp p _
 
 /-- **Morphisms are determined after a modification**: for a modification `p : Y' ⟶ Y`, two
 morphisms `h₁ h₂ : X ⟶ Y'` from an integral scheme with `h₁ ≫ p = h₂ ≫ p` dominant are equal. -/

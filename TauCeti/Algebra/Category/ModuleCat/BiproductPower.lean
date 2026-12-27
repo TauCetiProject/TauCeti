@@ -13,17 +13,12 @@ public import TauCeti.Algebra.Category.ModuleCat.Biproducts
 # The diagonal action on the fibre of a finite power
 
 Let `ω : C ⥤ ModuleCat R` be an additive functor on a preadditive category with finite
-biproducts, let `X : C` and let `ι` be a finite type. This file records how elements of
-`ω (⨁ fun _ : ι ↦ X)` interact with the images under `ω` of the biproduct projections and
-inclusions, and defines the diagonal action of `Module.End R (ω X)` on `ω (⨁ fun _ : ι ↦ X)`.
+biproducts, let `X : C` and let `ι` be a finite type. This file defines the diagonal action of
+`Module.End R (ω X)` on `ω (⨁ fun _ : ι ↦ X)`. The images under `ω` of the biproduct projections
+and inclusions are described on elements in `TauCeti.Algebra.Category.ModuleCat.Biproducts`.
 
 ## Main definitions and results
 
-* `CategoryTheory.Functor.map_π_map_ι_apply`: the biproduct identity `ιₖ ≫ πⱼ = δₖⱼ` on elements
-  of the fibre; the identity `∑ j, πⱼ ≫ ιⱼ = 𝟙` is `CategoryTheory.Functor.sum_map_ι_map_π_apply`
-  in `TauCeti.Algebra.Category.ModuleCat.Biproducts`.
-* `CategoryTheory.Functor.ext_map_π_apply`: an element of the fibre of a finite biproduct `⨁ F`
-  is determined by its images under the projections.
 * `CategoryTheory.Functor.powerAlgHom`: the diagonal action of `Module.End R (ω X)` on
   `ω (⨁ fun _ : ι ↦ X)`, characterized by `CategoryTheory.Functor.eq_powerAlgHom_iff`.
 -/
@@ -40,30 +35,6 @@ variable {R : Type u'} [CommRing R] {C : Type u} [Category.{v} C]
   [Preadditive C] [HasFiniteBiproducts C] (ω : C ⥤ ModuleCat.{w} R) [ω.Additive]
   (X : C) (ι : Type*)
 
-/-- The identity `ιₖ ≫ πⱼ = δₖⱼ` of a finite power of `X`, on elements of the fibre of an
-additive functor to modules. -/
-theorem map_π_map_ι_apply [DecidableEq ι] [Finite ι] (j k : ι) (x : ω.obj X) :
-    (ω.map (biproduct.π (fun _ : ι ↦ X) j)).hom ((ω.map (biproduct.ι (fun _ : ι ↦ X) k)).hom x) =
-      if k = j then x else 0 := by
-  have h := congrArg (fun φ ↦ (ω.map φ).hom x)
-    (biproduct.ι_π (fun _ : ι ↦ X) k j)
-  simp only [Functor.map_comp, ModuleCat.hom_comp, LinearMap.comp_apply] at h
-  rw [h]
-  split_ifs with hkj
-  · subst hkj
-    simp
-  · simp
-
-variable {ι} in
-/-- An element of the fibre `ω (⨁ F)` of a finite biproduct is determined by its images under
-the projections. -/
-theorem ext_map_π_apply [Finite ι] {F : ι → C} {v v' : ω.obj (⨁ F)}
-    (h : ∀ j, (ω.map (biproduct.π F j)).hom v = (ω.map (biproduct.π F j)).hom v') :
-    v = v' := by
-  have := Fintype.ofFinite ι
-  rw [← sum_map_ι_map_π_apply ω F v, ← sum_map_ι_map_π_apply ω F v']
-  simp only [h]
-
 variable [Fintype ι]
 
 /-- The underlying linear map of `powerAlgHom`. -/
@@ -77,7 +48,7 @@ private lemma map_π_powerEnd_apply (f : Module.End R (ω.obj X)) (j : ι)
     (ω.map (biproduct.π (fun _ : ι ↦ X) j)).hom (powerEnd ω X ι f v) =
       f ((ω.map (biproduct.π (fun _ : ι ↦ X) j)).hom v) := by
   classical
-  simp [powerEnd, map_π_map_ι_apply]
+  simp [powerEnd, map_π_map_ι_apply, Pi.single_apply]
 
 /-- The diagonal action of an endomorphism `f` of `ω X` on `ω (⨁ fun _ : ι ↦ X)`, namely
 `∑ j, ω(ιⱼ) ∘ f ∘ ω(πⱼ)`. -/
@@ -118,7 +89,8 @@ theorem powerAlgHom_map_ι_apply (f : Module.End R (ω.obj X)) (j : ι) (x : ω.
       (ω.map (biproduct.ι (fun _ : ι ↦ X) j)).hom (f x) := by
   classical
   refine ext_map_π_apply ω fun k ↦ ?_
-  rw [map_π_powerAlgHom_apply, map_π_map_ι_apply, map_π_map_ι_apply]
+  rw [map_π_powerAlgHom_apply, map_π_map_ι_apply, map_π_map_ι_apply, Pi.single_apply,
+    Pi.single_apply]
   split_ifs <;> simp
 
 /-- The diagonal action of `f` is the unique endomorphism of `ω (⨁ fun _ : ι ↦ X)` intertwining

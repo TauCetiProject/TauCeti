@@ -9,7 +9,10 @@ public import TauCeti.RepresentationTheory.Inflation
 public import TauCeti.RepresentationTheory.Smooth.Invariants
 public import TauCeti.RepresentationTheory.Smooth.Res
 public import TauCeti.Topology.Algebra.Group.Profinite.UnitProOrder
+import TauCeti.CategoryTheory.Adjunction.Restrict
+import TauCeti.CategoryTheory.Linear.LinearFunctor
 import TauCeti.RepresentationTheory.Smooth.Invariants.Exact
+import TauCeti.Topology.Algebra.Group.OpenQuotient
 
 /-!
 # Inflation of smooth representations and invariants under the kernel
@@ -102,35 +105,49 @@ instance additive_kerInvariantsFunctor : (kerInvariantsFunctor.{w} A φ hφ).Add
     infer_instance
   Functor.additive_of_comp_faithful _ (ι A Q)
 
+/-- Taking invariants of smooth representations is `A`-linear. -/
+instance linear_kerInvariantsFunctor : (kerInvariantsFunctor.{w} A φ hφ).Linear A :=
+  have : (kerInvariantsFunctor.{w} A φ hφ ⋙ ι A Q).Linear A := by
+    rw [kerInvariantsFunctor_comp_ι]
+    infer_instance
+  Functor.linear_of_comp_faithful A _ (ι A Q)
+
 /-- **Inflation of smooth representations is left adjoint to invariants under the kernel.** This is
 the adjunction `Rep.resKerInvariantsAdjunction` for all representations, restricted to the smooth
 ones. -/
 noncomputable def resKerInvariantsAdjunction :
     resFunctor.{w} A φ ⊣ kerInvariantsFunctor A φ hφ :=
-  -- Both functors commute with the inclusion into all representations by definition.
-  (Rep.resKerInvariantsAdjunction A (φ : G →* Q) hφ.surjective).restrictFullyFaithful
-    (ObjectProperty.fullyFaithfulι _) (ObjectProperty.fullyFaithfulι _) (Iso.refl _) (Iso.refl _)
+  -- By definition both functors are the lifts of the ambient functors that `fullSubcategory` needs.
+  (Rep.resKerInvariantsAdjunction A (φ : G →* Q) hφ.surjective).fullSubcategory _ _
 
 /-- The unit of the adjunction views `m : M` as an invariant vector of the inflation of `M`. -/
 theorem coe_resKerInvariantsAdjunction_unit_app_hom_hom_apply (M : SmoothRep.{w} A Q) (m : M.obj) :
     Subtype.val (((resKerInvariantsAdjunction A φ hφ).unit.app M).hom.hom m) = m := by
-  have h := Adjunction.map_restrictFullyFaithful_unit_app (L := resFunctor.{w} A φ)
-    (R := kerInvariantsFunctor A φ hφ)
-    (Rep.resKerInvariantsAdjunction A (φ : G →* Q) hφ.surjective) (ObjectProperty.fullyFaithfulι _)
-    (ObjectProperty.fullyFaithfulι _) (Iso.refl _) (Iso.refl _) M
-  -- The comparison isomorphisms of the restricted adjunction are identities.
+  have h : ((resKerInvariantsAdjunction A φ hφ).unit.app M).hom =
+      (Rep.resKerInvariantsAdjunction A (φ : G →* Q) hφ.surjective).unit.app M.obj := by
+    rw [resKerInvariantsAdjunction]
+    exact Adjunction.fullSubcategory_unit_app_hom _ _ _ M
   exact (congrArg (fun f ↦ Subtype.val (f.hom m)) h).trans
     (Rep.coe_resKerInvariantsAdjunction_unit_app_hom_apply (φ : G →* Q) hφ.surjective M.obj m)
+
+/-- Under the adjunction, a `G`-map `f : M → V` from an inflated representation corresponds to the
+map `M → V^{ker φ}` with the same values. -/
+@[simp]
+theorem coe_resKerInvariantsAdjunction_homEquiv_apply_hom_hom_apply {M : SmoothRep.{w} A Q}
+    {V : SmoothRep.{w} A G} (f : (resFunctor A φ).obj M ⟶ V) (m : M.obj) :
+    Subtype.val (((resKerInvariantsAdjunction A φ hφ).homEquiv M V f).hom.hom m) = f.hom.hom m := by
+  rw [Adjunction.homEquiv_unit]
+  exact (coe_kerInvariantsFunctor_map_hom_hom_apply A φ hφ f _).trans
+    (congrArg f.hom.hom (coe_resKerInvariantsAdjunction_unit_app_hom_hom_apply A φ hφ M m))
 
 /-- The counit of the adjunction is the inclusion `V^{ker φ} → V`. -/
 theorem resKerInvariantsAdjunction_counit_app_hom_hom_apply (V : SmoothRep.{w} A G)
     (v : invariants (V.obj.ρ.comp (φ : G →* Q).ker.subtype)) :
     ((resKerInvariantsAdjunction A φ hφ).counit.app V).hom.hom v = (v : V.obj) := by
-  have h := Adjunction.map_restrictFullyFaithful_counit_app (L := resFunctor.{w} A φ)
-    (R := kerInvariantsFunctor A φ hφ)
-    (Rep.resKerInvariantsAdjunction A (φ : G →* Q) hφ.surjective) (ObjectProperty.fullyFaithfulι _)
-    (ObjectProperty.fullyFaithfulι _) (Iso.refl _) (Iso.refl _) V
-  -- The comparison isomorphisms of the restricted adjunction are identities.
+  have h : ((resKerInvariantsAdjunction A φ hφ).counit.app V).hom =
+      (Rep.resKerInvariantsAdjunction A (φ : G →* Q) hφ.surjective).counit.app V.obj := by
+    rw [resKerInvariantsAdjunction]
+    exact Adjunction.fullSubcategory_counit_app_hom _ _ _ V
   exact (congrArg (fun f ↦ f.hom v) h).trans
     (Rep.resKerInvariantsAdjunction_counit_app_hom_apply (φ : G →* Q) hφ.surjective V.obj v)
 
@@ -152,9 +169,10 @@ variable {A φ}
 pro-order in `A`: the functor `V ↦ V^{ker φ}` preserves finite colimits. It preserves finite limits
 without a condition on the kernel. -/
 theorem preservesFiniteColimits_kerInvariantsFunctor [SeparatelyContinuousMul G]
-    [SeparatelyContinuousMul Q] [CompactSpace (φ : G →* Q).ker]
+    [CompactSpace (φ : G →* Q).ker]
     (hU : HasUnitProOrder A (φ : G →* Q).ker) :
     PreservesFiniteColimits (kerInvariantsFunctor.{w} A φ hφ) := by
+  have : SeparatelyContinuousMul Q := hφ.isQuotientMap.separatelyContinuousMul
   have : (kerInvariantsFunctor.{w} A φ hφ).PreservesEpimorphisms :=
     ⟨fun f _ ↦ (epi_iff_surjective _).2
       (invariantsFunctor_map_surjective (φ : G →* Q).ker hU f ((epi_iff_surjective f).1 ‹_›))⟩

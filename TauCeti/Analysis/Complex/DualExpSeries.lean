@@ -43,6 +43,9 @@ logarithmic coordinates `u = log z₁`, `v = log z₂` the terms are `exp (a i *
 * `TauCeti.hasDerivAt_tsum_cexp_add_smul_of_re_lt`: termwise differentiation of
   `∑ i, exp (a i * u + b i * v) • c i` along two functions `u`, `v` that are complex-differentiable
   at a point where `re v < re u`.
+* `TauCeti.differentiableOn_of_hasSum_mul_cexp`: a series `∑ i, a i * exp (l i * z)` converging on
+  an open set has a holomorphic sum there; for example `∑ n, aₙ e^{-nz}` on a half-plane of
+  convergence.
 * `TauCeti.hasDerivAt_tsum_cpow_smul`: termwise differentiation of `∑ i, z ^ a i • c i` on the
   slit plane, for the principal branch of the powers.
 * `TauCeti.hasDerivAt_tsum_one_add_cpow_smul`, `TauCeti.hasDerivAt_tsum_one_add_ofReal_cpow_smul`:
@@ -144,6 +147,27 @@ theorem hasDerivAt_tsum_cexp_add_smul_of_re_lt {a b : ι → ℂ}
   simpa using (hf.prodMk hg).tsum_cexp_comp_smul (c := c)
     (ℓ := fun i ↦ a i • ContinuousLinearMap.fst ℂ ℂ ℂ + b i • ContinuousLinearMap.snd ℂ ℂ ℂ)
     (hU.mono fun p hp ↦ by simpa using h p.1 p.2 hp)
+
+/-- **Holomorphy of exponential series.** If `f z = ∑ i, a i * exp (l i * z)` at every point `z`
+of an open set `U`, then `f` is holomorphic on `U`. No condition on the exponents `l i` is needed.
+For example, a series `∑ n, aₙ e^{-nz}` is holomorphic on any open half-plane `σ < re z` where it
+converges (take `l n = -n` and rewrite with `Complex.exp_natCast_mul`). -/
+theorem differentiableOn_of_hasSum_mul_cexp {a l : ι → ℂ} {f : ℂ → ℂ} {U : Set ℂ}
+    (hU : IsOpen U) (hf : ∀ z ∈ U, HasSum (fun i ↦ a i * cexp (l i * z)) (f z)) :
+    DifferentiableOn ℂ f U := by
+  have hterm (i : ι) (w : ℂ) :
+      cexp ((l i • ContinuousLinearMap.id ℂ ℂ) w) • a i = a i * cexp (l i * w) := by
+    rw [smul_apply, ContinuousLinearMap.id_apply, smul_eq_mul, smul_eq_mul, mul_comm]
+  intro z hz
+  -- A convergent series of complex numbers converges absolutely, so absolute convergence on the
+  -- open set `U` makes the series termwise differentiable at `z`.
+  have key := (hasDerivAt_id z).tsum_cexp_comp_smul (c := a)
+    (ℓ := fun i ↦ l i • ContinuousLinearMap.id ℂ ℂ) <| by
+      filter_upwards [hU.mem_nhds hz] with w hw
+      simpa only [id, hterm] using summable_norm_iff.2 (hf w hw).summable
+  refine (key.2.congr_of_eventuallyEq ?_).differentiableAt.differentiableWithinAt
+  filter_upwards [hU.mem_nhds hz] with w hw
+  simpa only [id, hterm] using (hf w hw).tsum_eq.symm
 
 /-- If the series `∑ i, z ^ a i • c i` of principal powers with complex exponents converges
 absolutely at every `z` near a point `z₀` of the slit plane, then it can be differentiated termwise

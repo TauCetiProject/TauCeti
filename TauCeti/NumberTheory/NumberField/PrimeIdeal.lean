@@ -137,6 +137,16 @@ theorem liesOver_span_natCast_iff {𝔭 : Ideal (𝓞 K)} (h𝔭 : 𝔭 ≠ ⊤)
   simpa using liesOver_span_iff h𝔭 (Nat.prime_iff_prime_int.mp hp.out)
 
 omit [NumberField K] in
+/-- Two proper ideals containing the rational prime `p`, of `𝓞 L` and of `𝓞 K`, lie over the same
+ideal of `ℤ`: the first lies over the contraction of the second. -/
+theorem liesOver_under_int_of_natCast_mem {L : Type*} [Field L] {𝔓 : Ideal (𝓞 L)}
+    {𝔭 : Ideal (𝓞 K)} (h𝔓 : 𝔓 ≠ ⊤) (h𝔭 : 𝔭 ≠ ⊤) (hp𝔓 : (p : 𝓞 L) ∈ 𝔓) (hp𝔭 : (p : 𝓞 K) ∈ 𝔭) :
+    𝔓.LiesOver (𝔭.under ℤ) := by
+  have := (liesOver_span_natCast_iff h𝔭).mpr hp𝔭
+  rw [← Ideal.over_def 𝔭 (span {(p : ℤ)})]
+  exact (liesOver_span_natCast_iff h𝔓).mpr hp𝔓
+
+omit [NumberField K] in
 /-- A finite set of height-one primes containing the primes above `p` contains every height-one
 prime to which `p` belongs. -/
 theorem mem_of_natCast_mem_asIdeal {T : Finset (HeightOneSpectrum (𝓞 K))}
