@@ -11,6 +11,7 @@ public import Mathlib.RingTheory.Idempotents
 public import Mathlib.RingTheory.Ideal.Colon
 public import Mathlib.RingTheory.Ideal.Quotient.Operations
 public import TauCeti.RingTheory.GradedAlgebra.DirectSum
+import TauCeti.RingTheory.GradedAlgebra.Homogeneous.Submodule
 import TauCeti.RingTheory.Idempotents.Primitive.Decomposition
 
 /-!
@@ -150,10 +151,11 @@ theorem IsHomogeneous.isTwoSided_of_forall_homogeneous (hI : I.IsHomogeneous �
     (h : ∀ x y, SetLike.IsHomogeneousElem 𝒜 x → SetLike.IsHomogeneousElem 𝒜 y → x ∈ I →
       x * y ∈ I) : I.IsTwoSided where
   mul_mem_of_left {x} y hx := by
-    classical
-    rw [← sum_support_decompose 𝒜 x, ← sum_support_decompose 𝒜 y, Finset.sum_mul_sum]
-    exact I.sum_mem fun m _ ↦ I.sum_mem fun n _ ↦
-      h _ _ ⟨m, SetLike.coe_mem _⟩ ⟨n, SetLike.coe_mem _⟩ (hI m hx)
+    -- Right multiplication is the action of the opposite ring.
+    rw [← op_smul_eq_mul]
+    refine Submodule.IsHomogeneous.op_smul_mem (𝒜 := 𝒜) hI (fun m a ha n b hb hbI ↦ ?_) y hx
+    rw [op_smul_eq_mul]
+    exact h b a ⟨n, hb⟩ ⟨m, ha⟩ hbI
 
 variable {𝒜} in
 /-- **Maximal homogeneous ideals disjoint from a multiplicative set are homogeneous primes.** If
