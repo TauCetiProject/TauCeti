@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Combinatorics.ElectricalNetwork.CommuteTime
+public import TauCeti.Combinatorics.ElectricalNetwork.Dirichlet.Eigenvalue
 public import TauCeti.Combinatorics.ElectricalNetwork.Energy
 public import TauCeti.Probability.MarkovChain.DirichletForm
 import TauCeti.Data.ENNReal.Operations
@@ -29,6 +30,12 @@ inequality `∑ x, c x * (f x - m) ^ 2 ≤ (max_y E_y τ_z) * D(f)`, and hence
 move, `γ` is the junk value `0` and the bound fails.
 
 In the other direction `γ * π(B) * ∑ x, c x * f x ^ 2 ≤ D(f)` for every `f` vanishing on `B`.
+Applied to an eigenfunction of the principal Dirichlet eigenvalue `λ_B`, the least energy of such
+an `f` with `∑ x, c x * f x ^ 2 = 1`, this gives `γ * π(B) ≤ λ_B`, that is, `γ ≤ λ_B / π(B)` for
+nonempty `B`, whenever some vertex of positive weight lies outside `B`. On a preconnected network
+it is enough that some vertex lies outside `B`. Connectivity cannot be dropped: if `B` is a
+component that carries all the weight and the vertices outside `B` are isolated without loops,
+then `π(B) = 1`, the gap can be positive, and `λ_B` is the junk value `0`.
 
 ## Main results
 
@@ -42,6 +49,9 @@ In the other direction `γ * π(B) * ∑ x, c x * f x ^ 2 ≤ D(f)` for every `f
   `1 ≤ γ * max_y E_y τ_z`.
 * `TauCeti.ElectricalNetwork.spectralGap_mul_measureReal_mul_sum_weight_mul_sq_le_dirichletEnergy`:
   `γ * π(B) * ∑ x, c x * f x ^ 2 ≤ D(f)` for `f` vanishing on `B`.
+* `TauCeti.ElectricalNetwork.spectralGap_mul_measureReal_le_dirichletEigenvalue` and
+  `TauCeti.ElectricalNetwork.spectralGap_mul_measureReal_le_dirichletEigenvalue_of_preconnected`:
+  `γ * π(B) ≤ λ_B`.
 
 ## References
 
@@ -168,5 +178,31 @@ theorem spectralGap_mul_measureReal_mul_sum_weight_mul_sq_le_dirichletEnergy
     (π := N.stationaryMeasure) hf
   rwa [integral_stationaryMeasure, dirichletForm_walk, ← mul_div_assoc,
     div_le_div_iff_of_pos_right hpos] at h
+
+/-- **The spectral gap and the principal Dirichlet eigenvalue.** If some vertex outside `B` has
+positive weight, then the spectral gap `γ` of the walk and its stationary measure `π` satisfy
+`γ * π(B) ≤ λ_B`, where `λ_B` is the principal Dirichlet eigenvalue. -/
+theorem spectralGap_mul_measureReal_le_dirichletEigenvalue {B : Finset V}
+    (hB : ∃ x ∉ B, 0 < N.weight x) :
+    N.walk.spectralGap N.stationaryMeasure * N.stationaryMeasure.real B ≤
+      N.dirichletEigenvalue B := by
+  obtain ⟨f, hf, h1, hE⟩ := exists_dirichletEnergy_eq_dirichletEigenvalue hB
+  have h := N.spectralGap_mul_measureReal_mul_sum_weight_mul_sq_le_dirichletEnergy
+    (B := (B : Set V)) hf
+  rwa [h1, hE, mul_one] at h
+
+/-- **The spectral gap and the principal Dirichlet eigenvalue on a preconnected network.** If some
+vertex lies outside `B`, then the spectral gap `γ` of the walk and its stationary measure `π`
+satisfy `γ * π(B) ≤ λ_B`, that is, `γ ≤ λ_B / π(B)` when `B` is also nonempty. -/
+theorem spectralGap_mul_measureReal_le_dirichletEigenvalue_of_preconnected
+    (hN : N.graph.Preconnected) {B : Finset V} (hBc : ∃ x, x ∉ B) :
+    N.walk.spectralGap N.stationaryMeasure * N.stationaryMeasure.real B ≤
+      N.dirichletEigenvalue B := by
+  rcases B.eq_empty_or_nonempty with rfl | ⟨b, hb⟩
+  · simp
+  obtain ⟨x, hx⟩ := hBc
+  have : Nontrivial V := ⟨b, x, ne_of_mem_of_not_mem hb hx⟩
+  exact N.spectralGap_mul_measureReal_le_dirichletEigenvalue
+    ⟨x, hx, N.weight_pos_of_preconnected hN x⟩
 
 end TauCeti.ElectricalNetwork
