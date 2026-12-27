@@ -11,10 +11,10 @@ public import Mathlib.LinearAlgebra.Basis.Defs
 public import Mathlib.LinearAlgebra.Pi
 public import Mathlib.RingTheory.Ideal.Maps
 import TauCeti.Algebra.Algebra.Hom
-import TauCeti.Algebra.Module.LocalizedModule.Submodule
 import TauCeti.Algebra.Module.Torsion.Basic
 import TauCeti.LinearAlgebra.Eigenspace.JointEigenspace
 import TauCeti.RingTheory.Ideal.IsAugmentation
+import TauCeti.RingTheory.Localization.Module
 
 /-!
 # Congruence modules of augmented algebras
@@ -262,11 +262,7 @@ theorem bijective_localizedMap_of_congruenceIdeal_ne_bot (h : φ.congruenceIdeal
         (torsionBySet A M (RingHom.ker (φ : A →+* O))).subtype.restrictScalars O)) := by
   refine ⟨?_, (φ.isTorsion_congruenceModule_iff_surjective M).mp
     (φ.isTorsion_congruenceModule_of_congruenceIdeal_ne_bot M h)⟩
-  rw [LinearMap.localizedMap_injective_iff_subsingleton_localized_ker,
-    LocalizedModule.subsingleton_iff]
-  intro m
-  obtain ⟨c, hc⟩ := (mem_torsion_iff _).mp (φ.ker_mkQ_comp_subtype_le_torsion M h m.property)
-  exact ⟨c, c.property, Subtype.ext hc⟩
+  exact LocalizedModule.map_injective_of_ker_le_torsion O⁰ _ (φ.ker_mkQ_comp_subtype_le_torsion M h)
 
 /-- If the congruence ideal is nonzero, passage to the torsion-free augmentation quotient
 loses exactly the base torsion in the eigenspace. -/
