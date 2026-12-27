@@ -133,16 +133,15 @@ theorem map_killingSymmetricEquiv_lieInvariants :
 polynomial functions `S(L*)^L`, the restriction of `TauCeti.killingSymmetricEquiv`. -/
 noncomputable def killingLieInvariantsEquiv :
     lieInvariants K L L ≃ₐ[K] lieInvariants K L (Dual K L) :=
-  ((killingSymmetricEquiv K L).subalgebraMap _).trans
-    (Subalgebra.equivOfEq _ _ (map_killingSymmetricEquiv_lieInvariants K L))
+  (killingDuality K L).lieInvariantsEquiv
 
 /-- `TauCeti.killingLieInvariantsEquiv` is the restriction of `TauCeti.killingSymmetricEquiv`. -/
 @[simp]
 theorem coe_killingLieInvariantsEquiv_apply (p : lieInvariants K L L) :
     (killingLieInvariantsEquiv K L p : SymmetricAlgebra K (Dual K L)) =
       killingSymmetricEquiv K L p := by
-  rw [killingLieInvariantsEquiv, AlgEquiv.trans_apply, Subalgebra.equivOfEq_apply,
-    AlgEquiv.subalgebraMap_apply_coe]
+  rw [killingLieInvariantsEquiv, LieModuleEquiv.coe_lieInvariantsEquiv_apply,
+    killingSymmetricEquiv, mapEquiv_apply]
 
 /-- The inverse of `TauCeti.killingLieInvariantsEquiv` is the restriction of the inverse of
 `TauCeti.killingSymmetricEquiv`. -/
@@ -150,7 +149,8 @@ theorem coe_killingLieInvariantsEquiv_apply (p : lieInvariants K L L) :
 theorem coe_killingLieInvariantsEquiv_symm_apply (q : lieInvariants K L (Dual K L)) :
     ((killingLieInvariantsEquiv K L).symm q : SymmetricAlgebra K L) =
       (killingSymmetricEquiv K L).symm q := by
-  rw [AlgEquiv.eq_symm_apply, ← coe_killingLieInvariantsEquiv_apply, AlgEquiv.apply_symm_apply]
+  rw [killingLieInvariantsEquiv, LieModuleEquiv.coe_lieInvariantsEquiv_symm_apply,
+    killingSymmetricEquiv]
 
 /-! ### The quadratic symmetric Casimir -/
 
