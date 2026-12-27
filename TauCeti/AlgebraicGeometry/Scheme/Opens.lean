@@ -77,6 +77,8 @@ This file records general-purpose facts about open subsets of schemes.
   affine charts `Spec R ⟶ X` and their precomposites with `Spec.map φ`.
 * `AlgebraicGeometry.Spec.map_appLE_basicOpen_algebraMap`: the section map of a spectral
   morphism on principal opens sends a numerator to its ring-map image.
+* `CategoryTheory.CommSq.appLE_comp_appLE_eq`: restriction along either path of a
+  commutative square gives the same map for compatible opens.
 * `AlgebraicGeometry.Scheme.Hom.congr_appLE`: equal scheme morphisms induce equal section maps.
 * `AlgebraicGeometry.Scheme.Hom.resLE_appTop_topIso_inv`: on global sections, the restriction
   `f.resLE U V e` of a morphism to open subschemes is the section map `f.appLE U V e`.
@@ -1068,6 +1070,16 @@ theorem CommSq.preimage_preimage_eq {W X Y Z : Scheme.{u}}
     (h : CommSq i j f g) (U : Z.Opens) : i ⁻¹ᵁ f ⁻¹ᵁ U = j ⁻¹ᵁ g ⁻¹ᵁ U := by
   rw [← Scheme.Hom.comp_preimage, ← Scheme.Hom.comp_preimage, h.w]
 
+/-- The two paths around a commutative square induce the same map between
+sections on any compatible choices of opens. -/
+theorem CommSq.appLE_comp_appLE_eq {P Q S T : Scheme.{u}}
+    {a : P ⟶ Q} {b : Q ⟶ T} {c : P ⟶ S} {d : S ⟶ T}
+    (h : CommSq a c b d) (U : T.Opens) (V : Q.Opens) (V' : S.Opens) (L : P.Opens)
+    (ha hb hc hd) :
+    b.appLE U V hb ≫ a.appLE V L ha = d.appLE U V' hd ≫ c.appLE V' L hc := by
+  rw [Scheme.Hom.appLE_comp_appLE, Scheme.Hom.appLE_comp_appLE]
+  exact Scheme.Hom.congr_appLE _ h.w _ _ _ _
+
 /-- The two paths around a commutative square give the same pullback of sections, with
 `appLE` presenting the second composite on the first path's inverse-image open. -/
 theorem CommSq.app_comp_app_eq_app_comp_appLE {W X Y Z : Scheme.{u}}
@@ -1075,10 +1087,9 @@ theorem CommSq.app_comp_app_eq_app_comp_appLE {W X Y Z : Scheme.{u}}
     (h : CommSq i j f g) (U : Z.Opens) :
     f.app U ≫ i.app (f ⁻¹ᵁ U) =
       g.app U ≫ j.appLE (g ⁻¹ᵁ U) (i ⁻¹ᵁ f ⁻¹ᵁ U) (h.preimage_preimage_eq U).le := by
-  have e := Scheme.Hom.congr_appLE _ h.w U (i ⁻¹ᵁ f ⁻¹ᵁ U)
-    (by rw [Scheme.Hom.comp_preimage])
-    (by rw [Scheme.Hom.comp_preimage]; exact (h.preimage_preimage_eq U).le)
-  simpa only [Scheme.Hom.comp_appLE, Scheme.Hom.appLE_eq_app] using e
+  simpa only [Scheme.Hom.appLE_eq_app] using
+    h.appLE_comp_appLE_eq U (f ⁻¹ᵁ U) (g ⁻¹ᵁ U) (i ⁻¹ᵁ f ⁻¹ᵁ U)
+      le_rfl le_rfl (h.preimage_preimage_eq U).le le_rfl
 
 variable {W X Y Z : Scheme.{u}}
     {i : W ⟶ X} {j : W ⟶ Y} {f : X ⟶ Z} {g : Y ⟶ Z}

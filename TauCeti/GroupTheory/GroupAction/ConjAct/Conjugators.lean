@@ -9,9 +9,12 @@ public import Mathlib.GroupTheory.GroupAction.ConjAct
 public import TauCeti.GroupTheory.GroupAction.Stabilizer.Basic
 
 /-!
-# Conjugators between two elements
+# Conjugators between two elements or two families
 
-Given one conjugator, the centralizer parametrizes all the others.
+Given one conjugator, the centralizer parametrizes all the others. For two elements this is
+`TauCeti.centralizerEquivConjugators`. For two families `f g : ι → H`, a conjugator conjugates
+`f i` to `g i` for every `i`, and the centralizer of the range of `f` parametrizes the conjugators
+(`TauCeti.centralizerRangeEquivConjugators`).
 -/
 
 public section
@@ -69,5 +72,42 @@ theorem coe_centralizerEquivConjugators_symm_apply (h : y * x * y⁻¹ = w)
   have he := coe_centralizerEquivConjugators_apply h ((centralizerEquivConjugators h).symm z)
   rw [Equiv.apply_symm_apply] at he
   exact (inv_mul_eq_iff_eq_mul.mpr he).symm
+
+section Family
+
+variable {ι : Sort*} {f g : ι → H}
+
+/-- Let `y` conjugate `f i` to `g i` for every `i`. Then `y * u` does the same if and only if `u`
+centralizes the range of `f`. -/
+theorem forall_mul_conj_eq_iff_mem_centralizer_range (h : ∀ i, y * f i * y⁻¹ = g i) (u : H) :
+    (∀ i, y * u * f i * (y * u)⁻¹ = g i) ↔ u ∈ Subgroup.centralizer (Set.range f) := by
+  simp only [Subgroup.mem_centralizer_iff, Set.forall_mem_range]
+  refine forall_congr' fun i ↦ ?_
+  have hu : y * u * f i * (y * u)⁻¹ = y * (u * f i * u⁻¹) * y⁻¹ := by
+    simp only [mul_inv_rev, mul_assoc]
+  rw [hu, ← h i, mul_left_inj, mul_right_inj, mul_inv_eq_iff_eq_mul]
+  exact eq_comm
+
+/-- If `y` conjugates `f i` to `g i` for every `i`, then `u ↦ y * u` identifies the centralizer of
+the range of `f` with all elements that do so. -/
+def centralizerRangeEquivConjugators (h : ∀ i, y * f i * y⁻¹ = g i) :
+    Subgroup.centralizer (Set.range f) ≃ {z : H // ∀ i, z * f i * z⁻¹ = g i} :=
+  (Equiv.mulLeft y).subtypeEquiv fun u ↦ by
+    simpa only [Equiv.coe_mulLeft] using (forall_mul_conj_eq_iff_mem_centralizer_range h u).symm
+
+@[simp]
+theorem coe_centralizerRangeEquivConjugators_apply (h : ∀ i, y * f i * y⁻¹ = g i)
+    (u : Subgroup.centralizer (Set.range f)) :
+    (centralizerRangeEquivConjugators h u : H) = y * u := by
+  simp only [centralizerRangeEquivConjugators, Equiv.subtypeEquiv_apply, Equiv.coe_mulLeft]
+
+@[simp]
+theorem coe_centralizerRangeEquivConjugators_symm_apply (h : ∀ i, y * f i * y⁻¹ = g i)
+    (z : {z : H // ∀ i, z * f i * z⁻¹ = g i}) :
+    ((centralizerRangeEquivConjugators h).symm z : H) = y⁻¹ * z := by
+  simp only [centralizerRangeEquivConjugators, Equiv.subtypeEquiv_symm, Equiv.subtypeEquiv_apply,
+    Equiv.mulLeft_symm_apply]
+
+end Family
 
 end TauCeti
