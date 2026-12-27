@@ -202,9 +202,6 @@ theorem tensorAdjunction_unit_eq (af : f ⊣ f') (ag : g ⊣ g') :
           (f ≫ f', g ≫ g')) ≫
       (tensorMapComp f f' g g').hom := by
   rw [tensorAdjunction_unit, tensorAdjunctionCell_eq]
-  rw [whiskerRight_congr (tensorRightMap_id a c) (tensorLeftMap₂ a ag.unit),
-    whiskerRight_id,
-    congr_whiskerLeft (tensorLeftMap_comp a g g') (tensorRightMap₂ af.unit c)]
   unfold tensorAdjunctionComposite
   dsimp only [Adjunction.comp, Adjunction.compUnit]
   rw [StrictPseudofunctor.mapAdjunction_unit', StrictPseudofunctor.mapAdjunction_unit']
@@ -213,6 +210,9 @@ theorem tensorAdjunction_unit_eq (af : f ⊣ f') (ag : g ⊣ g') :
         (eqToHom (tensorRightMap_id a d).symm ≫ tensorRightMap₂ af.unit d ≫
           eqToHom (tensorRightMap_comp f f' d)) ▷ tensorLeftMap a g' ⊗≫ 𝟙 _) ≫
       (tensorLeftMap a g ≫ tensorRightMap f d) ◁ (tensorator f' g').inv = _
+  rw [whiskerRight_congr (tensorRightMap_id a c) (tensorLeftMap₂ a ag.unit),
+    whiskerRight_id,
+    congr_whiskerLeft (tensorLeftMap_comp a g g') (tensorRightMap₂ af.unit c)]
   apply eq_of_heq
   dsimp only [bicategoricalComp, BicategoricalCoherence.iso, BicategoricalCoherence.refl,
     BicategoricalCoherence.whiskerLeft, BicategoricalCoherence.whiskerRight,
@@ -232,6 +232,24 @@ theorem tensorAdjunction_unit_eq (af : f ⊣ f') (ag : g ⊣ g') :
     eqToHom_comp_heq_iff, comp_eqToHom_heq_iff,
     heq_eqToHom_comp_iff, heq_comp_eqToHom_iff]
 
+  let p : tensorLeftMap a (g ≫ g') =
+      tensorLeftMap a g ≫ (tensorRightMap (𝟙 a) d ≫ tensorLeftMap a g') := by
+    rw [tensorLeftMap_comp, tensorRightMap_id, Strict.id_comp]
+  let q : tensorLeftMap a g ≫
+      (tensorRightMap f d ≫ (tensorLeftMap b g' ≫ tensorRightMap f' c)) =
+        (tensorLeftMap a g ≫ tensorRightMap f d) ≫
+          (tensorLeftMap b g' ≫ tensorRightMap f' c) := (Strict.assoc _ _ _).symm
+  have h := congrArg
+    (fun η => (eqToHom (tensorLeftMap_id a c).symm ≫ tensorLeftMap₂ a ag.unit ≫
+      eqToHom p) ≫ tensorLeftMap a g ◁ η ≫ eqToHom q)
+    (tensorAdjunction_unit_slide (g' := g') af)
+  have hh := heq_of_eq h
+  simpa only [tensorator_inv_id_left, whiskerLeft_comp, whisker_assoc,
+    Strict.associator_eqToIso, eqToIso.hom, eqToIso.inv, whiskerLeft_eqToHom,
+    eqToHom_whiskerRight, Category.assoc, eqToHom_trans_assoc,
+    eqToHom_comp_heq_iff, comp_eqToHom_heq_iff,
+    heq_eqToHom_comp_iff, heq_comp_eqToHom_iff] using hh
+
 /-- The transported counit is the inverse compositor followed by the tensor of the counits.
 The identity comparison has the forward direction. -/
 theorem tensorAdjunction_counit_eq (af : f ⊣ f') (ag : g ⊣ g') :
@@ -241,10 +259,6 @@ theorem tensorAdjunction_counit_eq (af : f ⊣ f') (ag : g ⊣ g') :
           ((f' ≫ f, g' ≫ g) : (b ⟶ b) × (d ⟶ d)) ⟶ (𝟙 b, 𝟙 d)) ≫
       (tensorMapId b d).hom := by
   rw [tensorAdjunction_counit, tensorAdjunctionCell_eq]
-  rw [whiskerRight_congr (tensorRightMap_comp f' f d) (tensorLeftMap₂ b ag.counit),
-    whiskerRight_comp,
-    congr_whiskerLeft (tensorLeftMap_id b d) (tensorRightMap₂ af.counit d),
-    id_whiskerLeft]
   unfold tensorAdjunctionComposite
   dsimp only [Adjunction.comp, Adjunction.compCounit]
   rw [StrictPseudofunctor.mapAdjunction_counit', StrictPseudofunctor.mapAdjunction_counit']
@@ -254,6 +268,10 @@ theorem tensorAdjunction_counit_eq (af : f ⊣ f') (ag : g ⊣ g') :
         eqToHom (tensorLeftMap_id a d)) ▷ tensorRightMap f d ⊗≫
       (eqToHom (tensorRightMap_comp f' f d).symm ≫ tensorRightMap₂ af.counit d ≫
         eqToHom (tensorRightMap_id b d))) = _
+  rw [whiskerRight_congr (tensorRightMap_comp f' f d) (tensorLeftMap₂ b ag.counit),
+    whiskerRight_comp,
+    congr_whiskerLeft (tensorLeftMap_id b d) (tensorRightMap₂ af.counit d),
+    id_whiskerLeft]
   apply eq_of_heq
   dsimp only [bicategoricalComp, BicategoricalCoherence.iso, BicategoricalCoherence.refl,
     BicategoricalCoherence.whiskerLeft, BicategoricalCoherence.whiskerRight,
