@@ -30,6 +30,7 @@ they are false.
 
 * `TauCeti.Prism.IsBounded.nonempty_iso_singleFunctor_homology`: completely flat complexes are
   modules.
+* `TauCeti.Prism.IsBounded.isCompletelyFlatModule_homology`: these modules are completely flat.
 * `TauCeti.Prism.IsBounded.isAdicComplete_of_isCompletelyFlatModule`,
   `TauCeti.Prism.IsBounded.eq_zero_of_forall_mem_pow_smul_eq_zero`,
   `TauCeti.Prism.IsBounded.exists_forall_pow_smul_mem_pow_smul_top`: the properties of these
@@ -77,20 +78,29 @@ theorem isZero_homology [HasDerivedCategory.{w} (ModuleCat.{u} A)]
 
 /-- **Completely flat complexes over a bounded prism are modules** (Bhatt and Scholze,
 Lemma 3.7 (2)). A derived `(p, I)`-complete and `(p, I)`-completely flat object `M` of `D(A)` is the
-module `H⁰(M)` placed in degree zero, which is derived `(p, I)`-complete and `(p, I)`-completely
-flat, so that the results below apply to it. -/
+module `H⁰(M)` placed in degree zero. -/
 theorem nonempty_iso_singleFunctor_homology [HasDerivedCategory.{w} (ModuleCat.{u} A)]
     [HasDerivedCategory.{w'} (ModuleCat.{u} (A ⧸ (Ideal.span {(p : A)} ⊔ P.ideal)))]
     (hP : P.IsBounded) {M : DerivedCategory (ModuleCat.{u} A)}
     (h : IsCompletelyFlat.{w, w'} (Ideal.span {(p : A)} ⊔ P.ideal) M)
     (hM : derivedComplete (Ideal.span {(p : A)} ⊔ P.ideal) M) :
-    Nonempty (M ≅ (singleFunctor _ 0).obj ((homologyFunctor (ModuleCat.{u} A) 0).obj M)) ∧
-      IsDerivedComplete (Ideal.span {(p : A)} ⊔ P.ideal)
-        ((homologyFunctor (ModuleCat.{u} A) 0).obj M) ∧
-      IsCompletelyFlatModule A (Ideal.span {(p : A)} ⊔ P.ideal)
-        ((homologyFunctor (ModuleCat.{u} A) 0).obj M) :=
+    Nonempty (M ≅ (singleFunctor _ 0).obj ((homologyFunctor (ModuleCat.{u} A) 0).obj M)) :=
   have ⟨_, hk⟩ := P.isBounded_iff_exists_forall_pow_mul_mem.1 hP
   h.nonempty_iso_singleFunctor_homology hM hk
+
+/-- The cohomology `H⁰(M)` of a derived `(p, I)`-complete and `(p, I)`-completely flat object `M` of
+`D(A)` over a bounded prism `(A, I)` is a `(p, I)`-completely flat module. It is also derived
+`(p, I)`-complete (`TauCeti.derivedComplete_iff_isDerivedComplete_homology`), so the results below
+apply to it. -/
+theorem isCompletelyFlatModule_homology [HasDerivedCategory.{w} (ModuleCat.{u} A)]
+    [HasDerivedCategory.{w'} (ModuleCat.{u} (A ⧸ (Ideal.span {(p : A)} ⊔ P.ideal)))]
+    (hP : P.IsBounded) {M : DerivedCategory (ModuleCat.{u} A)}
+    (h : IsCompletelyFlat.{w, w'} (Ideal.span {(p : A)} ⊔ P.ideal) M)
+    (hM : derivedComplete (Ideal.span {(p : A)} ⊔ P.ideal) M) :
+    IsCompletelyFlatModule A (Ideal.span {(p : A)} ⊔ P.ideal)
+      ((homologyFunctor (ModuleCat.{u} A) 0).obj M) :=
+  have ⟨_, hk⟩ := P.isBounded_iff_exists_forall_pow_mul_mem.1 hP
+  h.isCompletelyFlatModule_homology hM hk
 
 variable (hP : P.IsBounded) {M : ModuleCat.{u} A}
   (h : IsCompletelyFlatModule A (Ideal.span {(p : A)} ⊔ P.ideal) M)

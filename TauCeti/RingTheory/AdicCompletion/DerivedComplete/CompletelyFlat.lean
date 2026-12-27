@@ -49,11 +49,14 @@ with `I` in place of `r`, `Hⁱ(M) = 0`. The source reduces to a principal ideal
 
 * `TauCeti.DerivedDeRham.IsCompletelyFlat.nonempty_iso_singleFunctor_homology`: `M` is the module
   `H⁰(M)` in degree zero.
+* `TauCeti.DerivedDeRham.IsCompletelyFlat.isCompletelyFlatModule_homology`: `H⁰(M)` is a completely
+  flat module.
 * `TauCeti.DerivedDeRham.IsCompletelyFlatModule.isAdicComplete`,
   `TauCeti.DerivedDeRham.IsCompletelyFlatModule.lTensor_subtype_injective`,
   `TauCeti.DerivedDeRham.IsCompletelyFlatModule.pow_smul_mem_pow_smul_top`: completeness,
-  injectivity of `M ⊗ I → M` and the torsion bound, for modules. The first
-  statement gives them for `H⁰(M)`.
+  injectivity of `M ⊗ I → M` and the torsion bound, for modules. They apply to `H⁰(M)`, which is
+  completely flat by the previous statement and derived complete by
+  `TauCeti.derivedComplete_iff_isDerivedComplete_homology`.
 * `TauCeti.DerivedDeRham.IsCompletelyFlatModule.eq_zero_of_forall_mem_pow_smul_eq_zero`: absence of
   `I ^ n`-torsion, for `I` invertible.
 
@@ -201,20 +204,24 @@ theorem IsCompletelyFlat.isZero_homology
 /-- **Completely flat complexes are modules** (Bhatt and Scholze, Lemma 3.7 (2)). Let `I` be a
 finitely generated projective ideal of `A` such that `r ^ k` kills the `r`-power torsion of `A ⧸ I`.
 A derived `(r, I)`-complete and `(r, I)`-completely flat object `M` of `D(A)` is the module `H⁰(M)`
-placed in degree zero, and `H⁰(M)` is a derived `(r, I)`-complete and `(r, I)`-completely flat
-module. -/
+placed in degree zero. -/
 theorem IsCompletelyFlat.nonempty_iso_singleFunctor_homology
     (h : IsCompletelyFlat.{w, w'} (Ideal.span {r} ⊔ I) M)
     (hM : derivedComplete (Ideal.span {r} ⊔ I) M) (hk : ∀ m x, r ^ m * x ∈ I → r ^ k * x ∈ I) :
-    Nonempty (M ≅ (singleFunctor _ 0).obj ((homologyFunctor (ModuleCat.{u} A) 0).obj M)) ∧
-      IsDerivedComplete (Ideal.span {r} ⊔ I) ((homologyFunctor (ModuleCat.{u} A) 0).obj M) ∧
-      IsCompletelyFlatModule A (Ideal.span {r} ⊔ I)
-        ((homologyFunctor (ModuleCat.{u} A) 0).obj M) := by
+    Nonempty (M ≅ (singleFunctor _ 0).obj ((homologyFunctor (ModuleCat.{u} A) 0).obj M)) := by
   have : M.IsLE 0 := (isLE_iff _ _).2 fun i hi ↦ h.isZero_homology hM hk (by lia)
   have : M.IsGE 0 := (isGE_iff _ _).2 fun i hi ↦ h.isZero_homology hM hk (by lia)
-  have e := isoSingleFunctorHomology M 0
-  exact ⟨⟨e⟩, derivedComplete_iff_isDerivedComplete_homology.1 hM 0,
-    (ModuleCat.isCompletelyFlat_single_iff _).1 (h.of_iso e)⟩
+  exact ⟨isoSingleFunctorHomology M 0⟩
+
+/-- Let `I` be a finitely generated projective ideal of `A` such that `r ^ k` kills the `r`-power
+torsion of `A ⧸ I`. The cohomology `H⁰(M)` of a derived `(r, I)`-complete and `(r, I)`-completely
+flat object `M` of `D(A)` is a `(r, I)`-completely flat module. -/
+theorem IsCompletelyFlat.isCompletelyFlatModule_homology
+    (h : IsCompletelyFlat.{w, w'} (Ideal.span {r} ⊔ I) M)
+    (hM : derivedComplete (Ideal.span {r} ⊔ I) M) (hk : ∀ m x, r ^ m * x ∈ I → r ^ k * x ∈ I) :
+    IsCompletelyFlatModule A (Ideal.span {r} ⊔ I) ((homologyFunctor (ModuleCat.{u} A) 0).obj M) :=
+  have ⟨e⟩ := h.nonempty_iso_singleFunctor_homology hM hk
+  (ModuleCat.isCompletelyFlat_single_iff _).1 (h.of_iso e)
 
 end Derived
 
