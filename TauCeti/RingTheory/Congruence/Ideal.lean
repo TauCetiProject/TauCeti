@@ -131,10 +131,10 @@ congruence of the image ideal, even when the homomorphism is not surjective. -/
 /-- An equality after adding elements of `I` gives a relation in `I.toRingCon`. This direction
 does not require `I` to be two-sided. -/
 theorem Ideal.toRingCon_of_add_eq_add (I : Ideal R) {a b i j : R}
-    (hi : i ∈ I) (hj : j ∈ I) (h : a + i = b + j) : I.toRingCon a b := by
-  have hadd (x : R) {k : R} (hk : k ∈ I) : I.toRingCon (x + k) x := by
-    simpa only [add_zero] using I.toRingCon.add (I.toRingCon.refl x) (I.toRingCon_of_mem hk)
-  exact I.toRingCon.trans (I.toRingCon.symm (hadd a hi)) (h.symm ▸ hadd b hj)
+    (hi : i ∈ I) (hj : j ∈ I) (h : a + i = b + j) : I.toRingCon a b :=
+  AddSubmonoid.quotientAddCon_le_iff (S := I.toAddSubmonoid) (c := I.toRingCon.toAddCon) |>.2
+    (fun _ hx ↦ I.toRingCon_of_mem hx) (AddSubmonoid.quotientAddCon_rel_iff.2 ⟨i, hi, j, hj, h⟩)
+
 /-- The Bourne congruence of a two-sided ideal, defined by equality after adding
 possibly different elements of the ideal. See Bourne, *On the homomorphism theorem
 for semirings* (1952). -/

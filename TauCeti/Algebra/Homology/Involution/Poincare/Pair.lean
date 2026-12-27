@@ -7,9 +7,9 @@ module
 
 public import TauCeti.Algebra.Homology.Involution.Poincare.Basic
 public import TauCeti.Algebra.Homology.Involution.RelativeDuality
-public import TauCeti.CategoryTheory.Preadditive.Comma
 import TauCeti.Algebra.Homology.ModuleCat.Biprod
 import TauCeti.Algebra.Homology.ShortComplex.Splitting
+import TauCeti.CategoryTheory.Preadditive.Comma
 
 /-!
 # Symmetric Poincaré pairs
@@ -46,8 +46,6 @@ nonsingular pairing of `Q` with `DC'`
 ## Main definitions
 
 * `TauCeti.ModuleWithInvolution.IsRelativePoincare`: the relative Poincaré condition.
-* `TauCeti.ModuleWithInvolution.relativeOrthogonalSum`: the orthogonal sum of relative symmetric
-  structures.
 * `TauCeti.ModuleWithInvolution.SymmetricPoincarePair`: symmetric Poincaré pairs, with their zero
   object, negatives and orthogonal sums.
 
@@ -144,49 +142,7 @@ theorem isRelativePoincare_iff_of_splitting {Q : ChainComplex (ModuleCat.{v} R) 
 
 section Sum
 
-variable {C₁ C₁' C₂ C₂' : ChainComplex (ModuleCat.{v} R) ℤ}
-
-variable {f₁ : C₁ ⟶ C₁'} {f₂ : C₂ ⟶ C₂'}
-
-/-- The **orthogonal sum** of relative symmetric structures on `f₁` and `f₂`, a relative symmetric
-structure on `f₁ ⊞ f₂`. -/
-def relativeOrthogonalSum
-    (η₁ : (J.relativeSymmetricPairingComplex (J.formDualComplexMap f₁)).homology m)
-    (η₂ : (J.relativeSymmetricPairingComplex (J.formDualComplexMap f₂)).homology m) :
-    (J.relativeSymmetricPairingComplex (J.formDualComplexMap (biprod.map f₁ f₂))).homology m :=
-  (homologyMap (J.relativeSymmetricPairingComplexMap (Arrow.biprodInl f₁ f₂)) m).hom η₁ +
-    (homologyMap (J.relativeSymmetricPairingComplexMap (Arrow.biprodInr f₁ f₂)) m).hom η₂
-
-/-- The orthogonal sum of `η₁` and `η₂` is the sum of their images under the maps of relative
-complexes induced by the inclusions of `f₁` and `f₂` into `f₁ ⊞ f₂`. -/
-theorem relativeOrthogonalSum_def
-    (η₁ : (J.relativeSymmetricPairingComplex (J.formDualComplexMap f₁)).homology m)
-    (η₂ : (J.relativeSymmetricPairingComplex (J.formDualComplexMap f₂)).homology m) :
-    relativeOrthogonalSum η₁ η₂ =
-      (homologyMap (J.relativeSymmetricPairingComplexMap (Arrow.biprodInl f₁ f₂)) m).hom η₁ +
-        (homologyMap (J.relativeSymmetricPairingComplexMap (Arrow.biprodInr f₁ f₂)) m).hom η₂ :=
-  (rfl)
-
-/-- The boundary of an orthogonal sum is the orthogonal sum of the boundaries. -/
-theorem homologyδ_relativeOrthogonalSum (hmn : (down ℤ).Rel m n)
-    (η₁ : (J.relativeSymmetricPairingComplex (J.formDualComplexMap f₁)).homology m)
-    (η₂ : (J.relativeSymmetricPairingComplex (J.formDualComplexMap f₂)).homology m) :
-    (homotopyCofiber.homologyδ (J.symmetricPairingComplexMap (J.formDualComplexMap
-        (biprod.map f₁ f₂))) (fun j ↦ ⟨j + 1, rfl⟩) m n hmn).hom (relativeOrthogonalSum η₁ η₂) =
-      (homologyMap (J.symmetricPairingComplexMap (J.formDualComplexMap biprod.inl)) n).hom
-          ((homotopyCofiber.homologyδ (J.symmetricPairingComplexMap (J.formDualComplexMap f₁))
-            (fun j ↦ ⟨j + 1, rfl⟩) m n hmn).hom η₁) +
-        (homologyMap (J.symmetricPairingComplexMap (J.formDualComplexMap biprod.inr)) n).hom
-          ((homotopyCofiber.homologyδ (J.symmetricPairingComplexMap (J.formDualComplexMap f₂))
-            (fun j ↦ ⟨j + 1, rfl⟩) m n hmn).hom η₂) := by
-  rw [relativeOrthogonalSum_def, map_add]
-  -- The components on the sources of `Arrow.biprodInl` and `Arrow.biprodInr` are `biprod.inl` and
-  -- `biprod.inr` by definition.
-  exact congrArg₂ (· + ·)
-    congr($(J.homologyMap_relativeSymmetricPairingComplexMap_comp_homologyδ
-      (Arrow.biprodInl f₁ f₂) hmn).hom η₁)
-    congr($(J.homologyMap_relativeSymmetricPairingComplexMap_comp_homologyδ
-      (Arrow.biprodInr f₁ f₂) hmn).hom η₂)
+variable {C₁ C₁' C₂ C₂' : ChainComplex (ModuleCat.{v} R) ℤ} {f₁ : C₁ ⟶ C₁'} {f₂ : C₂ ⟶ C₂'}
 
 /-- **Orthogonal sums.** The orthogonal sum of two relative symmetric structures satisfies the
 relative Poincaré condition if and only if both do. -/

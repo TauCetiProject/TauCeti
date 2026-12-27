@@ -52,6 +52,7 @@ instance instHasFiniteBiproducts {C ι : Type*} [Category* C] [Preadditive C]
   HasFiniteBiproducts.of_hasFiniteProducts
 
 /-- A term of the binary biproduct `A ⊞ B` is zero if and only if those of `A` and `B` both are. -/
+@[simp]
 lemma isZero_X_biprod_iff {C ι : Type*} [Category* C] [Preadditive C] {c : ComplexShape ι}
     (A B : HomologicalComplex C c) [∀ i, HasBinaryBiproduct (A.X i) (B.X i)] (i : ι) :
     IsZero ((A ⊞ B).X i) ↔ IsZero (A.X i) ∧ IsZero (B.X i) :=

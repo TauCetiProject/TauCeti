@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.Homology.HomotopyCofiber.HomologySequence
 public import TauCeti.Algebra.Homology.Involution.WuClass
+public import TauCeti.CategoryTheory.Preadditive.Comma
 import TauCeti.Algebra.Homology.ModuleCat.HomotopyCofiber
 
 /-!
@@ -48,6 +49,8 @@ for even complexes to have a cobordism relation of their own.
 * `TauCeti.ModuleWithInvolution.relativeSymmetricPairingComplex`: the mapping cone of
   `S(K) ⟶ S(K')`, and `TauCeti.ModuleWithInvolution.relativeSymmetricPairingComplexMap`: its
   functoriality for the duals of maps of pairs.
+* `TauCeti.ModuleWithInvolution.relativeOrthogonalSum`: the orthogonal sum of relative symmetric
+  structures.
 * `TauCeti.ModuleWithInvolution.symmetricThomMap`: the algebraic Thom construction.
 * `TauCeti.ModuleWithInvolution.relativeWuClass`: the relative Wu class.
 
@@ -66,6 +69,8 @@ for even complexes to have a cobordism relation of their own.
 * `TauCeti.ModuleWithInvolution.homologyMap_relativeSymmetricPairingComplexMap_comp_homologyδ`,
   `TauCeti.ModuleWithInvolution.relativeWuClass_homologyMap_relativeSymmetricPairingComplexMap`:
   naturality of the boundary and of the relative Wu class in the pair.
+* `TauCeti.ModuleWithInvolution.homologyδ_relativeOrthogonalSum`: the boundary of an orthogonal sum
+  is the orthogonal sum of the boundaries.
 
 ## References
 
@@ -532,5 +537,54 @@ theorem relativeWuClass_homologyMap_relativeSymmetricPairingComplexMap
     relativeSymmetricPairingComplexMap_comp_symmetricThomMap J α]
 
 end Relative
+
+/-! ### Orthogonal sums -/
+
+section OrthogonalSum
+
+variable {J} {C₁ C₁' C₂ C₂' : ChainComplex (ModuleCat.{v} R) ℤ} {f₁ : C₁ ⟶ C₁'} {f₂ : C₂ ⟶ C₂'}
+  {m n : ℤ}
+
+/-- The **orthogonal sum** of relative symmetric structures on `f₁` and `f₂`, a relative symmetric
+structure on `f₁ ⊞ f₂`. -/
+def relativeOrthogonalSum
+    (η₁ : (J.relativeSymmetricPairingComplex (J.formDualComplexMap f₁)).homology m)
+    (η₂ : (J.relativeSymmetricPairingComplex (J.formDualComplexMap f₂)).homology m) :
+    (J.relativeSymmetricPairingComplex (J.formDualComplexMap (biprod.map f₁ f₂))).homology m :=
+  (homologyMap (J.relativeSymmetricPairingComplexMap (Arrow.biprodInl f₁ f₂)) m).hom η₁ +
+    (homologyMap (J.relativeSymmetricPairingComplexMap (Arrow.biprodInr f₁ f₂)) m).hom η₂
+
+/-- The orthogonal sum of `η₁` and `η₂` is the sum of their images under the maps of relative
+complexes induced by the inclusions of `f₁` and `f₂` into `f₁ ⊞ f₂`. -/
+theorem relativeOrthogonalSum_def
+    (η₁ : (J.relativeSymmetricPairingComplex (J.formDualComplexMap f₁)).homology m)
+    (η₂ : (J.relativeSymmetricPairingComplex (J.formDualComplexMap f₂)).homology m) :
+    relativeOrthogonalSum η₁ η₂ =
+      (homologyMap (J.relativeSymmetricPairingComplexMap (Arrow.biprodInl f₁ f₂)) m).hom η₁ +
+        (homologyMap (J.relativeSymmetricPairingComplexMap (Arrow.biprodInr f₁ f₂)) m).hom η₂ :=
+  (rfl)
+
+/-- The boundary of an orthogonal sum is the orthogonal sum of the boundaries. -/
+theorem homologyδ_relativeOrthogonalSum (hmn : (down ℤ).Rel m n)
+    (η₁ : (J.relativeSymmetricPairingComplex (J.formDualComplexMap f₁)).homology m)
+    (η₂ : (J.relativeSymmetricPairingComplex (J.formDualComplexMap f₂)).homology m) :
+    (homotopyCofiber.homologyδ (J.symmetricPairingComplexMap (J.formDualComplexMap
+        (biprod.map f₁ f₂))) (fun j ↦ ⟨j + 1, rfl⟩) m n hmn).hom (relativeOrthogonalSum η₁ η₂) =
+      (homologyMap (J.symmetricPairingComplexMap (J.formDualComplexMap biprod.inl)) n).hom
+          ((homotopyCofiber.homologyδ (J.symmetricPairingComplexMap (J.formDualComplexMap f₁))
+            (fun j ↦ ⟨j + 1, rfl⟩) m n hmn).hom η₁) +
+        (homologyMap (J.symmetricPairingComplexMap (J.formDualComplexMap biprod.inr)) n).hom
+          ((homotopyCofiber.homologyδ (J.symmetricPairingComplexMap (J.formDualComplexMap f₂))
+            (fun j ↦ ⟨j + 1, rfl⟩) m n hmn).hom η₂) := by
+  rw [relativeOrthogonalSum_def, map_add]
+  -- The components on the sources of `Arrow.biprodInl` and `Arrow.biprodInr` are `biprod.inl` and
+  -- `biprod.inr` by definition.
+  exact congrArg₂ (· + ·)
+    congr($(J.homologyMap_relativeSymmetricPairingComplexMap_comp_homologyδ
+      (Arrow.biprodInl f₁ f₂) hmn).hom η₁)
+    congr($(J.homologyMap_relativeSymmetricPairingComplexMap_comp_homologyδ
+      (Arrow.biprodInr f₁ f₂) hmn).hom η₂)
+
+end OrthogonalSum
 
 end TauCeti.ModuleWithInvolution
