@@ -102,6 +102,8 @@ for the tensor of the extended ideal inclusion.
   `R ⧸ P`, the kernel of `J ⊗[R] M → M` comes from `(J ⊓ P) ⊗[R] M`.
 * `RingHom.injective_comp_include_of_disjoint_nonZeroDivisors`: a ring map out of a tensor product
   of flat domains whose kernel contains no nonzerodivisor is injective on both factors.
+* `Module.Flat.comap_lTensor_smul_top_le`: tensoring with a flat module preserves bounds
+  `f⁻¹(J N) ≤ L M` on the filtrations induced by a linear map `f : M → N`.
 -/
 
 public section
@@ -712,3 +714,33 @@ theorem _root_.Ideal.map_subtype_lTensor_injective (p : Ideal R₀)
   rw [this, LinearMap.lTensor_comp, LinearMap.comp_apply, hσ, map_zero]
 
 end Module
+
+namespace Module.Flat
+
+open TensorProduct
+
+/-- **Flatness preserves bounds on induced filtrations.** Let `f : M → N` be a linear map with
+`f⁻¹(J N) ≤ L M` for ideals `J` and `L`. Tensoring with a flat module `V` preserves this bound:
+`(V ⊗ f)⁻¹(J (V ⊗ N)) ≤ L (V ⊗ M)`. With the Artin–Rees lemma this bounds the filtration that a
+submodule of a finite module tensored with `V` inherits. -/
+theorem comap_lTensor_smul_top_le {R M N V : Type*} [CommRing R] [AddCommGroup M] [Module R M]
+    [AddCommGroup N] [Module R N] [AddCommGroup V] [Module R V] [Module.Flat R V]
+    {f : M →ₗ[R] N} {J L : Ideal R} (h : (J • ⊤ : Submodule R N).comap f ≤ L • ⊤) :
+    (J • ⊤ : Submodule R (V ⊗[R] N)).comap (f.lTensor V) ≤ L • ⊤ := by
+  set g := (J • ⊤ : Submodule R N).mkQ ∘ₗ f
+  have hker : LinearMap.ker g ≤ L • ⊤ := by
+    rwa [LinearMap.ker_comp, Submodule.ker_mkQ]
+  intro x hx
+  have hgx : g.lTensor V x = 0 := by
+    rw [LinearMap.lTensor_comp_apply, ← AlgebraTensorModule.coe_lTensor (A := R),
+      ← LinearMap.mem_ker, AlgebraTensorModule.ker_lTensor_mkQ_ideal_smul_top,
+      Algebra.algebraMap_self, Ideal.map_id]
+    exact hx
+  -- By flatness, the kernel of `V ⊗ g` is the image of `V ⊗ ker g`.
+  obtain ⟨y, rfl⟩ := (Module.Flat.lTensor_exact V (LinearMap.exact_subtype_ker_map g) x).mp hgx
+  rw [← Submodule.subtype_comp_inclusion _ _ hker, LinearMap.lTensor_comp_apply,
+    ← AlgebraTensorModule.coe_lTensor (A := R)]
+  exact AlgebraTensorModule.range_lTensor_subtype_smul_top_le (S := R)
+    (by rw [Algebra.algebraMap_self, Ideal.map_id]) (LinearMap.mem_range_self _ _)
+
+end Module.Flat
