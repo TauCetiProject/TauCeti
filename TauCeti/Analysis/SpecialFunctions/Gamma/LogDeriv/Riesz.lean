@@ -10,6 +10,7 @@ public import Mathlib.Analysis.SpecialFunctions.ImproperIntegrals
 import TauCeti.Analysis.SpecialFunctions.Gamma.Basic
 import TauCeti.Analysis.SpecialFunctions.Gamma.GaussSeries
 import Mathlib.MeasureTheory.Integral.DominatedConvergence
+import TauCeti.Analysis.SpecialFunctions.Log.MulLog
 
 /-!
 # The gamma contribution to the first Riesz explicit formula
@@ -91,6 +92,55 @@ theorem exists_norm_rieszGammaCorrection_le {a d : ℝ} (ha : 0 < a) (hd : 0 < d
     ((summable_gammaWeight ha hd).abs.mul_right _)
   intro n
   simpa [gammaWeight, div_eq_mul_inv, mul_comm] using norm_gammaTerm_le (a := a) hd.le hy n
+
+/-- When the first negative pole is at most `-1`, both the gamma correction and its
+unit increment multiplied by the cutoff are uniformly bounded for cutoffs above one. -/
+theorem exists_norm_rieszGammaCorrection_unit_step_le {a d : ℝ} (ha : 1 ≤ a) (hd : 0 < d) :
+    ∃ B ≥ (0 : ℝ), ∀ y ≥ (1 : ℝ),
+      y * ‖rieszGammaCorrection a d (y + 1) - rieszGammaCorrection a d y‖ +
+        ‖rieszGammaCorrection a d y‖ ≤ B := by
+  obtain ⟨A, hA⟩ := exists_norm_rieszGammaCorrection_le (zero_lt_one.trans_le ha) hd
+  have hA₀ : 0 ≤ A := by simpa using (norm_nonneg _).trans (hA 1 le_rfl)
+  have hg (u : ℝ) (hu : 1 ≤ u) : u * ‖rieszGammaCorrection a d u‖ ≤ A := by
+    have hu₀ := zero_lt_one.trans_le hu
+    calc
+      _ ≤ u * (A * u ^ (-a)) := mul_le_mul_of_nonneg_left (hA u hu) hu₀.le
+      _ ≤ u * (A * u ^ (-(1 : ℝ))) := by gcongr
+      _ = _ := by rw [Real.rpow_neg hu₀.le, Real.rpow_one]; field_simp
+  refine ⟨3 * A, by positivity, fun y hy ↦ ?_⟩
+  have h := hg y hy
+  have h' := hg (y + 1) (by linarith)
+  have he := (le_mul_of_one_le_left (norm_nonneg _) hy).trans h
+  refine (add_le_add_left (mul_le_mul_of_nonneg_left (norm_sub_le ..)
+    (zero_le_one.trans hy)) _).trans ?_
+  linarith [norm_nonneg (rieszGammaCorrection a d (y + 1))]
+
+/-- Adding the constant and logarithmic terms from the origin to the gamma correction
+costs at most one logarithm in the unit finite difference estimate. -/
+theorem exists_norm_rieszGammaCorrection_add_log_unit_step_le {a d : ℝ} (ha : 1 ≤ a)
+    (hd : 0 < d) (b c : ℂ) :
+    let f (t : ℝ) := rieszGammaCorrection a d t + (b + c * Real.log t)
+    ∃ B ≥ (0 : ℝ), ∀ y ≥ (1 : ℝ),
+      y * ‖f (y + 1) - f y‖ + ‖f y‖ ≤ B * (1 + Real.log y) := by
+  intro f
+  obtain ⟨D, hD, hg⟩ := exists_norm_rieszGammaCorrection_unit_step_le ha hd
+  refine ⟨D + ‖b‖ + ‖c‖, by positivity, fun y hy ↦ ?_⟩
+  have hy₀ := zero_le_one.trans hy
+  have hl := Real.log_nonneg hy
+  have h₁ : y * ‖f (y + 1) - f y‖ ≤
+      y * ‖rieszGammaCorrection a d (y + 1) - rieszGammaCorrection a d y‖ + ‖c‖ := by
+    dsimp only [f]
+    rw [add_sub_add_comm, add_sub_add_left_eq_sub, ← mul_sub]
+    refine (mul_le_mul_of_nonneg_left (norm_add_le ..) hy₀).trans ?_
+    rw [mul_add, norm_mul, mul_left_comm y ‖c‖]
+    have hs := Real.mul_abs_log_sub_log_le (a := y + 1) (b := y) (m := y)
+      (le_add_of_nonneg_right zero_le_one) le_rfl
+    rw [← ofReal_sub, norm_real, Real.norm_eq_abs]
+    exact add_le_add_right (mul_le_of_le_one_right (norm_nonneg _) (by simpa using hs)) _
+  have h₂ : ‖f y‖ ≤ ‖rieszGammaCorrection a d y‖ + (‖b‖ + ‖c‖ * Real.log y) := by
+    refine norm_add_le_of_le le_rfl ((norm_add_le ..).trans ?_)
+    rw [norm_mul, norm_real, Real.norm_eq_abs, abs_of_nonneg hl]
+  linarith [hg y hy, mul_nonneg (add_nonneg hD (norm_nonneg b)) hl]
 
 /-- The gamma correction is continuous up to the endpoint `y = 1`. -/
 theorem continuousOn_rieszGammaCorrection {a d : ℝ} (ha : 0 < a) (hd : 0 < d) :
