@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.Modules.ExteriorPower.Pullback.Basic
-public import TauCeti.AlgebraicGeometry.Modules.Pullback.Sections
 public import TauCeti.AlgebraicGeometry.VectorBundle.Determinant.ShortExact.Basic
 import TauCeti.AlgebraicGeometry.Modules.ExteriorPower.Pullback.Sections
 import TauCeti.AlgebraicGeometry.Modules.Pullback.TensorSections
@@ -38,10 +37,7 @@ it is the naturality `FiniteLocallyFreeSheaf.exteriorPowerShortExactIso_naturali
 ## Main results
 
 * `TauCeti.AlgebraicGeometry.FiniteLocallyFreeSheaf.pullback_map_exteriorPowerShortExactIso_hom`:
-  the commutative square;
-* `TauCeti.AlgebraicGeometry.FiniteLocallyFreeSheaf.pullback_exteriorPower_tensor_hom_ext`: a
-  morphism out of `g^* (⋀ᵃ A ⊗ ⋀ᵇ B)` is determined by its values on the pullbacks of the sections
-  `(v₁ ∧ ⋯ ∧ vₐ) ⊗ (w₁ ∧ ⋯ ∧ w_b)`.
+  the commutative square.
 
 ## References
 
@@ -67,26 +63,6 @@ local notation "D[" d "," A "]" =>
 local notation "D'[" d "," A "]" =>
   (Functor.obj (_root_.SheafOfModules.exteriorPower Y.sheaf d) A : Y.Modules)
 
-variable {g} in
-/-- A morphism out of `g^* (⋀ᵃ A ⊗ ⋀ᵇ B)`, for finitely presented `A` and `B`, is determined by its
-values on the pullbacks of the sections `(v₁ ∧ ⋯ ∧ vₐ) ⊗ (w₁ ∧ ⋯ ∧ w_b)` over the affine opens. -/
-theorem pullback_exteriorPower_tensor_hom_ext {A B : X.Modules}
-    [A.IsFinitePresentation] [B.IsFinitePresentation] {a b : ℕ} {T : Y.Modules}
-    {φ ψ : (Scheme.Modules.pullback g).obj (D[a,A] ⊗ D[b,B]) ⟶ T}
-    (h : ∀ U : X.Opens, IsAffineOpen U → ∀ (v : Fin a → Γ(A, U)) (w : Fin b → Γ(B, U)),
-      φ.app (g ⁻¹ᵁ U) (g.pullbackSections _ U (tmulRight D[a,A] (L := D[b,B])
-        (B.exteriorPowerSections U b (ModuleCat.exteriorPower.mk w))
-        (A.exteriorPowerSections U a (ModuleCat.exteriorPower.mk v)))) =
-      ψ.app (g ⁻¹ᵁ U) (g.pullbackSections _ U (tmulRight D[a,A] (L := D[b,B])
-        (B.exteriorPowerSections U b (ModuleCat.exteriorPower.mk w))
-        (A.exteriorPowerSections U a (ModuleCat.exteriorPower.mk v))))) :
-    φ = ψ := by
-  apply ((Scheme.Modules.pullbackPushforwardAdjunction g).homEquiv _ _).injective
-  refine exteriorPower_tensor_hom_ext fun U hU v w ↦ ?_
-  rw [pullbackPushforwardAdjunction_homEquiv_app_apply,
-    pullbackPushforwardAdjunction_homEquiv_app_apply]
-  exact h U hU v w
-
 /-- For a commutative square `α ≫ b = g^* a ≫ β`, applying `a` to sections before pulling them back
 and applying `β` is pulling them back and applying `α` and `b`. -/
 private theorem app_comp_pullbackSections_comp {A B : X.Modules} {A' B' : Y.Modules} {a : A ⟶ B}
@@ -98,18 +74,6 @@ private theorem app_comp_pullbackSections_comp {A B : X.Modules} {A' B' : Y.Modu
   simp only [Function.comp_apply, ← ConcreteCategory.comp_apply (α.app (g ⁻¹ᵁ U)),
     ← Hom.comp_app, h]
   rw [Hom.comp_app, ConcreteCategory.comp_apply, Scheme.Hom.pullbackSections_naturality]
-
-/-- The comparison `g^* (⋀ᵖ A) ⟶ ⋀ᵖ (g^* A)` followed by `⋀ᵖ φ`, on the pullback of a wedge. -/
-private theorem comparison_comp_map_app_pullbackSections_mk {A : X.Modules} {B : Y.Modules}
-    (φ : (Scheme.Modules.pullback g).obj A ⟶ B) (U : X.Opens) {p : ℕ} (m : Fin p → Γ(A, U)) :
-    ((Scheme.Modules.pullbackExteriorPowerComparison g p).app A ≫
-        (SheafOfModules.exteriorPower Y.sheaf p).map φ).app (g ⁻¹ᵁ U)
-        (g.pullbackSections _ U (A.exteriorPowerSections U p (ModuleCat.exteriorPower.mk m))) =
-      B.exteriorPowerSections (g ⁻¹ᵁ U) p
-        (ModuleCat.exteriorPower.mk (φ.app (g ⁻¹ᵁ U) ∘ g.pullbackSections A U ∘ m)) :=
-  -- A composite acts on sections by definition.
-  (congrArg _ (pullbackExteriorPowerComparison_app_pullbackSections_mk A g U m)).trans
-    (exteriorPower_map_app_exteriorPowerSections_mk _ φ _ _)
 
 variable {n r : ℕ} {E : FixedRank X n} {G : FixedRank X r} {M : X.Modules}
   {f : E.obj.obj ⟶ M} {q : M ⟶ G.obj.obj} {hz : f ≫ q = 0}
@@ -149,7 +113,7 @@ theorem pullback_map_exteriorPowerShortExactIso_hom
       (SheafOfModules.exteriorPower Y.sheaf (n + r)).map φ₂).app (g ⁻¹ᵁ U))
     ((g.pullbackSections_naturality _ U (exteriorPowerShortExactIso h).hom _).trans
       (congrArg _ (exteriorPowerShortExactIso_hom_app h v z)))).trans
-    (comparison_comp_map_app_pullbackSections_mk g φ₂ U _)
+    (pullbackExteriorPowerComparison_comp_map_app_pullbackSections_mk φ₂ U _)
   have hδ := g.δ_app_pullbackSections_tmulRight D[n,E.obj.obj] D[r,G.obj.obj]
     (G.obj.obj.exteriorPowerSections U r (ModuleCat.exteriorPower.mk (q.app U ∘ z)))
     (E.obj.obj.exteriorPowerSections U n (ModuleCat.exteriorPower.mk v))
@@ -159,10 +123,10 @@ theorem pullback_map_exteriorPowerShortExactIso_hom
     ((Scheme.Modules.pullbackExteriorPowerComparison g r).app G.obj.obj ≫
       (SheafOfModules.exteriorPower Y.sheaf r).map φ₃) _ _).trans
     (congrArg₂ (fun a b ↦ tmulRight D'[n,E'.obj.obj] a b)
-      ((comparison_comp_map_app_pullbackSections_mk g φ₃ U _).trans (congrArg (fun u ↦
-        G'.obj.obj.exteriorPowerSections (g ⁻¹ᵁ U) r (ModuleCat.exteriorPower.mk u))
+      ((pullbackExteriorPowerComparison_comp_map_app_pullbackSections_mk φ₃ U _).trans (congrArg
+        (fun u ↦ G'.obj.obj.exteriorPowerSections (g ⁻¹ᵁ U) r (ModuleCat.exteriorPower.mk u))
           (app_comp_pullbackSections_comp g h₂₃ z)))
-      (comparison_comp_map_app_pullbackSections_mk g φ₁ U _)))
+      (pullbackExteriorPowerComparison_comp_map_app_pullbackSections_mk φ₁ U _)))
   have happ : φ₂.app (g ⁻¹ᵁ U) ∘ g.pullbackSections M U ∘ Fin.append (f.app U ∘ v) z =
       Fin.append (f'.app (g ⁻¹ᵁ U) ∘ v') z' := by
     rw [Fin.comp_append, Fin.comp_append, app_comp_pullbackSections_comp g h₁₂ v]

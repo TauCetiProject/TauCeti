@@ -71,6 +71,7 @@ theorem δ_app_pullbackSectionsLE_tmulRight (V : Y.Opens) (hV : V ≤ g ⁻¹ᵁ
 
 /-- The comparison `g^* (F ⊗ L) ⟶ g^* F ⊗ g^* L` sends the pull-back of the product `t ⊗ e` of two
 sections over `U` to the product of the pull-backs of `t` and `e`. -/
+@[simp]
 theorem δ_app_pullbackSections_tmulRight (e : Γ(L, U)) (t : Γ(F, U)) :
     (Functor.OplaxMonoidal.δ (pullback g) F L).app (g ⁻¹ᵁ U)
         (g.pullbackSections (F ⊗ L) U (tmulRight F e t)) =
