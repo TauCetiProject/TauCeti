@@ -105,7 +105,7 @@ end Diagonal
 
 section SymmetricPower
 
-variable {R : Type} {G H V W : Type*} [CommRing R] [Monoid G] [Monoid H]
+variable {R G H V W : Type*} [CommRing R] [Monoid G] [Monoid H]
   [AddCommGroup V] [Module R V] [AddCommGroup W] [Module R W]
 
 /-- Symmetrize and then separate the tensor factors to identify the symmetric power of an
