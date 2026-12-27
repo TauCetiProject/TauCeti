@@ -17,7 +17,7 @@ import TauCeti.RingTheory.Spectrum.Prime.ValuationRing
 
 The openness criterion for a valuation domain only requires comparability of prime ideals.
 For a domain that is not a field and whose primes form a chain,
-`TauCeti.PrimeSpectrum.isOpen_singleton_bot_iff_exists_height_one` characterizes openness of the
+`TauCeti.PrimeSpectrum.isOpen_singleton_bot_iff_exists_height_eq_one` characterizes openness of the
 singleton generic point by the existence of a prime of height one.
 
 ## References
@@ -37,7 +37,7 @@ variable {R : Type*} [CommRing R] [IsDomain R]
 
 /-- Openness of the generic point in a nonfield domain implies the existence of
 a height-one prime, without any comparability hypothesis. -/
-theorem exists_height_one_of_isOpen_singleton_bot (hR : ¬ IsField R)
+theorem exists_height_eq_one_of_isOpen_singleton_bot (hR : ¬ IsField R)
     (hopen : IsOpen ({⊥} : Set (PrimeSpectrum R))) :
     ∃ p : PrimeSpectrum R, p.asIdeal.height = 1 := by
   obtain ⟨_, ⟨f, rfl⟩, hf, hsub⟩ :=
@@ -66,10 +66,10 @@ theorem exists_height_one_of_isOpen_singleton_bot (hR : ¬ IsField R)
 
 /-- In a domain that is not a field and whose prime ideals are totally ordered by inclusion,
 the singleton of the generic point is open if and only if a prime of height one exists. -/
-theorem isOpen_singleton_bot_iff_exists_height_one (hR : ¬ IsField R)
+theorem isOpen_singleton_bot_iff_exists_height_eq_one (hR : ¬ IsField R)
     (hchain : ∀ p q : PrimeSpectrum R, p ≤ q ∨ q ≤ p) :
     IsOpen ({⊥} : Set (PrimeSpectrum R)) ↔ ∃ p : PrimeSpectrum R, p.asIdeal.height = 1 := by
-  refine ⟨exists_height_one_of_isOpen_singleton_bot hR, ?_⟩
+  refine ⟨exists_height_eq_one_of_isOpen_singleton_bot hR, ?_⟩
   rintro ⟨p, hp⟩
   obtain ⟨f, hf, hf0⟩ := exists_mem_notMem_of_lt
     (bot_lt_iff_ne_bot.mpr (Ideal.ne_bot_of_height_eq_one hp))
@@ -91,7 +91,7 @@ theorem isOpen_singleton_bot_iff_exists_height_one (hR : ¬ IsField R)
 
 example [ValuationRing R] (hR : ¬ IsField R) :
     IsOpen ({⊥} : Set (PrimeSpectrum R)) ↔ ∃ p : PrimeSpectrum R, p.asIdeal.height = 1 :=
-  isOpen_singleton_bot_iff_exists_height_one hR le_total
+  isOpen_singleton_bot_iff_exists_height_eq_one hR le_total
 
 example (hR : IsField R) : IsOpen ({⊥} : Set (PrimeSpectrum R)) := by
   have := subsingleton_iff_isField_of_isReduced.mpr hR
