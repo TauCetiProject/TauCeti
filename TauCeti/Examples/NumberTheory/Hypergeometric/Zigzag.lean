@@ -45,6 +45,10 @@ theorem zigzagLegendre_α :
     zigzagLegendre.α = {((1 / 2 : ℚ) : AddCircle (1 : ℚ)), ((1 / 2 : ℚ) : AddCircle (1 : ℚ))} :=
   (rfl)
 
+theorem zigzagLegendre_β :
+    zigzagLegendre.β = {((1 : ℚ) : AddCircle (1 : ℚ)), ((1 : ℚ) : AddCircle (1 : ℚ))} :=
+  (rfl)
+
 theorem rep_half : rep ((1 / 2 : ℚ) : AddCircle (1 : ℚ)) = 1 / 2 :=
   rep_coe_of_mem (by norm_num)
 

@@ -9,6 +9,7 @@ public import TauCeti.Algebra.Homology.DerivedCategory.RightDerivedFunctor.Plus.
 public import TauCeti.Algebra.Homology.EulerCharacteristic.HomologicalFunctor
 import TauCeti.Algebra.BigOperators.Finprod
 import TauCeti.Algebra.Homology.DerivedCategory.RightDerivedFunctor.Plus.Comp.Basic
+import TauCeti.Algebra.Homology.DerivedCategory.RightDerivedFunctor.Plus.TStructure
 import TauCeti.Algebra.Homology.EulerCharacteristic.DerivedCategory
 
 /-!

@@ -63,6 +63,8 @@ function alone, which is what the random walk and the voltage problem depend on.
   conductances (automatic on a finite vertex type) has positive weight.
 * `SimpleGraph.graph_unitNetwork` and `SimpleGraph.weight_unitNetwork`: the graph of the unit
   network of `G` is `G`, and the weight of a vertex is its degree.
+* `SimpleGraph.edgeFinset_graph_unitNetwork` and `SimpleGraph.edgeCond_unitNetwork_of_mem_edgeSet`:
+  the edges of the unit network of `G` are those of `G`, and each has conductance `1`.
 * `SimpleGraph.totalWeight_unitNetwork`: the total weight is twice the number of edges.
 
 ## References
@@ -409,6 +411,19 @@ theorem graph_unitNetwork : G.unitNetwork.graph = G := by
   split_ifs with h
   · simp [h, h.ne]
   · simp [h]
+
+/-- The edges of the unit network of `G` are those of `G`. -/
+@[simp]
+theorem edgeFinset_graph_unitNetwork [Fintype G.edgeSet] [Fintype G.unitNetwork.graph.edgeSet] :
+    G.unitNetwork.graph.edgeFinset = G.edgeFinset := by
+  ext; simp
+
+/-- Every edge of `G` has conductance `1` in the unit network of `G`. -/
+@[simp]
+theorem edgeCond_unitNetwork_of_mem_edgeSet {e : Sym2 V} (he : e ∈ G.edgeSet) :
+    G.unitNetwork.edgeCond e = 1 := by
+  induction e with | _ x y
+  simpa using he
 
 /-- The induced network of a unit network is the unit network of the induced subgraph. -/
 @[simp]

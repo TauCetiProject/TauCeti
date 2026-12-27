@@ -14,10 +14,10 @@ import TauCeti.RingTheory.Polynomial.Ideal
 
 When Tate's algorithm stops on an integral Weierstrass equation `W` over a discrete valuation ring
 `R` with uniformiser `ϖ` and residue field `k`, it reads off the stopping equation, besides the
-reduction symbol, the **local index** `c`, or Tamagawa number. For complete `R` it is the index
-`[E(K) : E₀(K)]` of the points with nonsingular reduction, and geometrically it counts the
-components of multiplicity one of the special fibre of the minimal regular model that are defined
-over `k` (Silverman, *Advanced Topics*, IV.9, Table 4.1). At the symbols `I₀`, `II`,
+reduction symbol, the **local index** `c`, or Tamagawa number. For complete `R` with finite residue
+field it is the index `[E(K) : E₀(K)]` of the points with nonsingular reduction, and geometrically
+it counts the components of multiplicity one of the special fibre of the minimal regular model that
+are defined over `k` (Silverman, *Advanced Topics*, IV.9, Table 4.1). At the symbols `I₀`, `II`,
 `III`, `III*` and `II*` it is determined by the symbol. At the others it depends on whether a
 polynomial over `k` read off the stopping equation has roots in `k`:
 

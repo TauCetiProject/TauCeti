@@ -10,6 +10,7 @@ public import TauCeti.MeasureTheory.Integral.CalderonZygmund.StandardKernel.Pair
 import Mathlib.Analysis.Calculus.ContDiff.Operations
 import Mathlib.Analysis.Calculus.MeanValue
 import TauCeti.Analysis.Distribution.SchwartzSpace.Basic
+import TauCeti.Analysis.Distribution.SchwartzSpace.Cutoff
 import TauCeti.MeasureTheory.Function.LpSeminorm.Support
 import TauCeti.MeasureTheory.Integral.Bochner.Set
 import TauCeti.MeasureTheory.Integral.Prod.CompactSupport
@@ -413,17 +414,6 @@ theorem sub (h₁ : HasOffDiagKernel B₁ K₁ μ) (h₂ : HasOffDiagKernel B₂
 
 end HasOffDiagKernel
 
-/-- Let `η` have compact support and be `1` on `ball x (2 * r)`, and let `tsupport g ⊆ ball x r`.
-Then `g = 0` or `V` is finite-dimensional. -/
-private theorem eq_zero_or_finiteDimensional_of_tsupport_subset_ball {x : V} {r : ℝ}
-    {η g : 𝓢(V, ℂ)} (hηc : HasCompactSupport η) (hη : ∀ y ∈ ball x (2 * r), η y = 1)
-    (hg : tsupport g ⊆ ball x r) : g = 0 ∨ FiniteDimensional ℝ V := by
-  -- In infinite dimension `η = 0`, so `ball x r` is empty.
-  refine (hηc.eq_zero_or_finiteDimensional ℝ η.continuous).imp_left fun h0 ↦
-    SchwartzMap.ext fun u ↦ by_contra fun hu ↦ ?_
-  have h := hg (subset_tsupport g hu)
-  simpa [h0] using hη u (ball_subset_ball (by linarith [pos_of_mem_ball h]) h)
-
 variable [MeasurableSpace V]
 
 /-- The pairing `⟨T1, g⟩` for a bilinear form `B f g = ⟨Tf, g⟩` with off-diagonal kernel `K`,
@@ -609,7 +599,8 @@ theorem HasOffDiagKernel.pairingOne_eq_pairingOne [OpensMeasurableSpace V]
     (hη₂ : ∀ y ∈ ball x₂ (2 * r₂), η₂ y = 1) (hg₂ : tsupport g ⊆ ball x₂ r₂)
     (hg0 : ∫ x, g x ∂μ = 0) :
     pairingOne B K μ x₁ η₁ g = pairingOne B K μ x₂ η₂ g := by
-  obtain rfl | hV := eq_zero_or_finiteDimensional_of_tsupport_subset_ball hc₁ hη₁ hg₁
+  obtain rfl | hV :=
+    SchwartzMap.eq_zero_or_finiteDimensional_of_tsupport_subset_ball hc₁ hη₁ hg₁
   · rw [pairingOne_zero_right, pairingOne_zero_right]
   have := μ.isLocallyFiniteMeasure_of_measure_closedBall_lt_top fun ρ hρ ↦
     (hμ x₁ ρ hρ).trans_lt (by finiteness)
@@ -765,7 +756,8 @@ theorem add (h₁ : HasPairingOneBMO B₁ K₁ μ A₁) (h₂ : HasPairingOneBMO
     (hμ : ∀ x ρ, 0 < ρ → μ (closedBall x ρ) ≤ D * ENNReal.ofReal (ρ ^ n)) :
     HasPairingOneBMO (B₁ + B₂) (K₁ + K₂) μ (A₁ + A₂) := by
   refine hasPairingOneBMO_iff.2 fun {x r η g} hηc hη hg hg0 ↦ ?_
-  obtain rfl | hV := eq_zero_or_finiteDimensional_of_tsupport_subset_ball hηc hη hg
+  obtain rfl | hV :=
+    SchwartzMap.eq_zero_or_finiteDimensional_of_tsupport_subset_ball hηc hη hg
   · simp
   have := μ.isLocallyFiniteMeasure_of_measure_closedBall_lt_top fun ρ hρ ↦
     (hμ x ρ hρ).trans_lt (by finiteness)
