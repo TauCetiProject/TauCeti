@@ -53,6 +53,10 @@ next coordinate, and the two halves of a family indexed by a sum type.
   σ-algebras of disjoint blocks of an independent family are independent;
 * `ProbabilityTheory.iIndepFun.indepFun_compl_singleton` — the remaining coordinates are
   independent of a selected coordinate;
+* `ProbabilityTheory.iIndepFun.update_const` — replacing one coordinate by a constant preserves
+  independence of the family;
+* `ProbabilityTheory.iIndepFun.indepFun_update_const` — the family with one coordinate replaced by a
+  constant is independent of that coordinate;
 * `ProbabilityTheory.iIndepFun.indepFun_none_some` — for a family indexed by `Option ι`, the
   coordinate at `none` is independent of the coordinates at `some i`;
 * `ProbabilityTheory.iIndepFun.indepFun_finset_of_aemeasurable` — disjoint finite blocks of
@@ -235,6 +239,37 @@ theorem iIndepFun.indepFun_compl_singleton {Ω ι : Type*} [MeasurableSpace Ω]
   have hdisj : Disjoint {j | j ≠ i} {i} := by simp [Set.disjoint_singleton_right]
   exact (hind.indepFun_set₀ hdisj hX).comp measurable_id
     (measurable_pi_apply ⟨i, Set.mem_singleton i⟩)
+
+/-- Replacing one coordinate of an independent family by a constant preserves independence. -/
+theorem iIndepFun.update_const {Ω ι : Type*} [MeasurableSpace Ω] [DecidableEq ι]
+    {β : ι → Type*} [∀ i, MeasurableSpace (β i)] {μ : Measure Ω} {X : ∀ i, Ω → β i}
+    (hind : iIndepFun X μ) (i : ι) (c : β i) :
+    iIndepFun (Function.update X i fun _ ↦ c) μ := by
+  convert hind.comp (fun j ↦ Function.update (fun j (x : β j) ↦ x) i (fun _ ↦ c) j) fun j ↦ ?_
+    using 2 with j
+  · rcases eq_or_ne j i with rfl | hj
+    · ext; simp
+    · ext; simp [hj]
+  · rcases eq_or_ne j i with rfl | hj
+    · simp
+    · simpa [hj] using measurable_id'
+
+/-- An independent family in which the coordinate at `i` is replaced by a constant is, as a tuple,
+independent of the original coordinate at `i`, even when the coordinates are only almost everywhere
+measurable. -/
+theorem iIndepFun.indepFun_update_const {Ω ι : Type*} [MeasurableSpace Ω] [DecidableEq ι]
+    {β : ι → Type*} [∀ i, MeasurableSpace (β i)] {μ : Measure Ω} {X : ∀ i, Ω → β i}
+    (hind : iIndepFun X μ) (hX : ∀ i, AEMeasurable (X i) μ) (i : ι) (c : β i) :
+    IndepFun (fun ω j ↦ Function.update X i (fun _ ↦ c) j ω) (X i) μ := by
+  have h := (hind.indepFun_compl_singleton hX i).comp
+    (φ := fun z j ↦ if h : j = i then h ▸ c else z ⟨j, h⟩) (ψ := id)
+    (.of_eval fun j ↦ by split_ifs <;> fun_prop) measurable_id
+  convert h using 1
+  · ext ω j
+    rcases eq_or_ne j i with rfl | hj
+    · simp
+    · simp [hj]
+  · rfl
 
 /-- For an independent family indexed by `Option ι`, the coordinate at `none` is independent of the
 tuple of coordinates at `some i`, even when the coordinates are only almost everywhere

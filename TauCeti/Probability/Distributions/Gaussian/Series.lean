@@ -20,6 +20,7 @@ import TauCeti.Probability.Distributions.Gaussian.IsGaussianProcess.Basic
 import TauCeti.Probability.Distributions.Gaussian.Limit
 import TauCeti.Probability.Distributions.Gaussian.Moments
 import TauCeti.Probability.Distributions.Gaussian.Sum.Real
+import TauCeti.Probability.Independence.Sign
 import TauCeti.Probability.Moments.Covariance.Basic
 import TauCeti.Probability.Moments.Variance
 
@@ -37,7 +38,9 @@ of its terms:
 * `TauCeti.Probability.hasSum_variance_tsum_mul`: the variance of the sum is
   `∑ k, Var[a k] * b k ^ 2`;
 * `TauCeti.Probability.hasSum_covariance_tsum_mul`: the covariance of two such sums is
-  `∑ k, Var[a k] * b k * b' k`.
+  `∑ k, Var[a k] * b k * b' k`;
+* `TauCeti.Probability.integral_tsum_mul_eq_zero`: if the `a k` are independent and centred, the
+  mean of `∑' k, a k * b k` is `0`, whether or not the series converges.
 
 No moment assumption is made on the sums: almost sure limits of Gaussian variables are Gaussian,
 and their variances are the limits of the variances
@@ -210,6 +213,22 @@ theorem hasSum_covariance_tsum_mul [Countable ι] (ha : ∀ k, HasGaussianLaw (a
     ring
   · rw [hadd]
     ring
+
+/-- **The mean of a centred Gaussian series.** If the `a k` are independent centred Gaussian
+variables, then `∑' k, a k * b k` has mean `0` for all coefficients `b k`: changing the signs of all
+the `a k` does not change their joint law. No convergence is assumed; where the series diverges, its
+value is `0`. -/
+theorem integral_tsum_mul_eq_zero [Countable ι] {c : ι → ℝ≥0}
+    (ha : ∀ k, HasLaw (a k) (gaussianReal 0 (c k)) P) (hind : iIndepFun a P) (b : ι → ℝ) :
+    ∫ ω, ∑' k, a k ω * b k ∂P = 0 := by
+  have hs (k : ι) : IdentDistrib (fun ω ↦ -a k ω) (a k) P P :=
+    ⟨(ha k).aemeasurable.neg, (ha k).aemeasurable, by
+      rw [(ha k).map_eq]
+      simpa [Pi.neg_def] using (gaussianReal_neg (ha k)).map_eq⟩
+  have h := ((hind.identDistrib_pi_neg_ite hs fun _ ↦ True).comp
+    (by fun_prop : Measurable fun x : ι → ℝ ↦ ∑' k, x k * b k)).integral_eq
+  simp only [Function.comp_def, ite_true, neg_mul, tsum_neg, integral_neg] at h
+  linarith
 
 end Series
 
