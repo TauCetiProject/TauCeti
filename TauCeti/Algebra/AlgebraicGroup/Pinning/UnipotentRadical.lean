@@ -155,7 +155,8 @@ theorem IsPositiveRoot.cotangentLinearEquiv_mem_lieSubalgebra_unipotentRadical
   have : IsReduced (FiniteTypeCommHopfAlgCat.quotient (FiniteTypeCommHopfAlgCat.of k H) B) :=
     HopfAlgebra.isReduced_of_charZero k _
   have hsup := HopfIdeal.IsMaximalTorus.lieSubalgebra_unipotentRadical_sup_eq_lieSubalgebra
-    (G := FiniteTypeCommHopfAlgCat.of k H) T.isMaximalTorus_definingIdeal hBT
+    (G := FiniteTypeCommHopfAlgCat.of k H) (HopfIdeal.IsMaximalTorus.map_of_le
+      (H := FiniteTypeCommHopfAlgCat.of k H) T.isMaximalTorus_definingIdeal hBT) hBT
   -- Write the root vector as `n + t`; then `α(τ) • x = [τ, n]` since the torus is abelian.
   obtain ⟨n, hn, t, ht, hnt⟩ := Submodule.mem_sup.mp (hsup.ge (hαB x hx))
   rw [← hnt, lie_add, T.lie_eq_zero_of_mem_lieSubalgebra_definingIdeal hτ ht, add_zero, hnt] at hbr
@@ -228,7 +229,8 @@ theorem lieSubalgebra_unipotentRadical
   · have : IsReduced (FiniteTypeCommHopfAlgCat.quotient (FiniteTypeCommHopfAlgCat.of k H) B) :=
       HopfAlgebra.isReduced_of_charZero k _
     rw [HopfIdeal.IsMaximalTorus.lieSubalgebra_unipotentRadical_sup_eq_lieSubalgebra
-      (G := FiniteTypeCommHopfAlgCat.of k H) T.isMaximalTorus_definingIdeal hBT,
+      (G := FiniteTypeCommHopfAlgCat.of k H) (HopfIdeal.IsMaximalTorus.map_of_le
+        (H := FiniteTypeCommHopfAlgCat.of k H) T.isMaximalTorus_definingIdeal hBT) hBT,
       T.lieSubalgebra_eq_sup_iSup_isPositiveRoot hH hBT, sup_comm]
 
 end SplitMaximalTorus

@@ -24,6 +24,8 @@ root spaces commute with scalar extension. In particular, the negative of a root
 
 ## Main declarations
 
+* `TauCeti.SplitMaximalTorus.killingForm_eq_zero_of_mem_adjointWeightSpace`: weight spaces of
+  weights that are not opposite are orthogonal for the Killing form.
 * `TauCeti.SplitMaximalTorus.exists_mem_adjointWeightSpace_neg_lie_ne_zero`: a nonzero root vector
   of the root `α` has a nonzero bracket with some vector of the root space of `-α`.
 * `TauCeti.SplitMaximalTorus.ofAdd_neg_mem_nontrivialAdjointWeights_iff`: the negative of a root
@@ -47,6 +49,41 @@ universe u
 variable {k : Type u} [Field k] [CharZero k] {H : CommHopfAlgCat.{u} k}
   [Algebra.FiniteType k H] {r : ℕ}
 
+omit [CharZero k] in
+/-- The tangent vector of the `i`-th coordinate cocharacter of `T` acts on the weight space of `χ`
+by the `i`-th exponent of `χ`. -/
+private theorem exists_forall_lie_eq_smul (T : SplitMaximalTorus k H r) (i : ULift.{u} (Fin r)) :
+    ∃ t : Dual k (Bialgebra.CotangentSpace k H), ∀ {χ : ULift.{u} (Fin r) →₀ ℤ}
+      {z : Dual k (Bialgebra.CotangentSpace k H)},
+      z ∈ Derivation.adjointWeightSpace T.coordinateMap.hom (Multiplicative.ofAdd χ) →
+        ⁅t, z⁆ = (χ i : k) • z := by
+  refine ⟨Derivation.cotangentDualLieEquiv.symm (derivationComp (B := k) T.coordinateMap.hom
+    (SplitTorus.tangentBasis (R := k) (B := k) i)), fun {χ z} hz ↦ ?_⟩
+  rw [Derivation.lie_cotangentDualLieEquiv_symm_derivationComp_of_mem_adjointWeightSpace _ hz]
+  exact congrArg (· • z) (SplitTorus.algEquivSelf_tangentBasis_single i (Multiplicative.ofAdd χ))
+
+/-- **Adjoint weight spaces are orthogonal for the Killing form** unless their weights are
+opposite: over a field of characteristic zero, the Killing form of `Lie G` pairs the weight spaces
+of the characters `α` and `β` of a split maximal torus to zero when `α + β ≠ 0`. The group `G` need
+not be reductive. -/
+theorem killingForm_eq_zero_of_mem_adjointWeightSpace (T : SplitMaximalTorus k H r)
+    {α β : ULift.{u} (Fin r) →₀ ℤ} (hαβ : α + β ≠ 0)
+    {x y : Dual k (Bialgebra.CotangentSpace k H)}
+    (hx : x ∈ Derivation.adjointWeightSpace T.coordinateMap.hom (Multiplicative.ofAdd α))
+    (hy : y ∈ Derivation.adjointWeightSpace T.coordinateMap.hom (Multiplicative.ofAdd β)) :
+    killingForm k (Dual k (Bialgebra.CotangentSpace k H)) x y = 0 := by
+  obtain ⟨j, hj⟩ := DFunLike.ne_iff.mp hαβ
+  obtain ⟨t, ht⟩ := T.exists_forall_lie_eq_smul j
+  let κ := killingForm k (Dual k (Bialgebra.CotangentSpace k H))
+  -- Invariance under the torus gives `(α j + β j) κ(x, y) = 0`.
+  have h : κ ⁅x, t⁆ y = κ x ⁅t, y⁆ := LieModule.traceForm_apply_lie_apply _ _ _ x t y
+  rw [← lie_skew, ht hx, ht hy] at h
+  simp only [map_neg, map_smul, LinearMap.neg_apply, LinearMap.smul_apply, smul_eq_mul] at h
+  have hmul : ((α j + β j : ℤ) : k) * κ x y = 0 := by
+    push_cast
+    linear_combination -h
+  exact (mul_eq_zero.mp hmul).resolve_left (Int.cast_ne_zero.mpr hj)
+
 private theorem exists_mem_adjointWeightSpace_neg_lie_ne_zero_of_isAlgClosed [IsAlgClosed k]
     (hH : reductiveCommHopfAlgProperty k (FiniteTypeCommHopfAlgCat.of k H))
     (T : SplitMaximalTorus k H r) {α : ULift.{u} (Fin r) →₀ ℤ} (hα : α ≠ 0)
@@ -57,22 +94,14 @@ private theorem exists_mem_adjointWeightSpace_neg_lie_ne_zero_of_isAlgClosed [Is
       ⁅x, y⁆ ≠ 0 := by
   have := hH.hasCentralRadical_dual_cotangentSpace
   let κ := killingForm k (Dual k (Bialgebra.CotangentSpace k H))
-  -- The tangent vector `t i` of `T` acts on the weight space of `χ` by the `i`-th exponent of `χ`.
-  let t (i : ULift.{u} (Fin r)) : Dual k (Bialgebra.CotangentSpace k H) :=
-    Derivation.cotangentDualLieEquiv.symm (derivationComp (B := k) T.coordinateMap.hom
-      (SplitTorus.tangentBasis (R := k) (B := k) i))
-  have ht (i) {χ : ULift.{u} (Fin r) →₀ ℤ} {z : Dual k (Bialgebra.CotangentSpace k H)}
-      (hz : z ∈ Derivation.adjointWeightSpace T.coordinateMap.hom (Multiplicative.ofAdd χ)) :
-      ⁅t i, z⁆ = (χ i : k) • z := by
-    rw [Derivation.lie_cotangentDualLieEquiv_symm_derivationComp_of_mem_adjointWeightSpace _ hz]
-    exact congrArg (· • z) (SplitTorus.algEquivSelf_tangentBasis_single i (Multiplicative.ofAdd χ))
   obtain ⟨i, hi⟩ := DFunLike.ne_iff.mp hα
+  obtain ⟨t, ht⟩ := T.exists_forall_lie_eq_smul i
   have hi' : (α i : k) ≠ 0 := Int.cast_ne_zero.mpr hi
   -- A root vector is not central, so it is not in the radical of the Killing form.
   have hxκ : x ∉ LieIdeal.killingCompl k (Dual k (Bialgebra.CotangentSpace k H)) ⊤ := by
     rw [killingCompl_top_eq_center]
     exact fun h ↦ smul_ne_zero hi' hx₀
-      ((ht i hx).symm.trans ((LieModule.mem_maxTrivSubmodule _ _ _ x).mp h _))
+      ((ht hx).symm.trans ((LieModule.mem_maxTrivSubmodule _ _ _ x).mp h _))
   obtain ⟨β, y, hy, hyx⟩ : ∃ β : ULift.{u} (Fin r) →₀ ℤ, ∃ y ∈
       Derivation.adjointWeightSpace T.coordinateMap.hom (Multiplicative.ofAdd β), κ y x ≠ 0 := by
     by_contra! h
@@ -84,20 +113,12 @@ private theorem exists_mem_adjointWeightSpace_neg_lie_ne_zero_of_isAlgClosed [Is
       exact Submodule.mem_top
     exact (iSup_le fun β y hy ↦ h (Multiplicative.toAdd β) y hy :
       (⨆ β, Derivation.adjointWeightSpace T.coordinateMap.hom β) ≤ LinearMap.ker (κ.flip x)) hz
-  -- By invariance under `T`, the two weights are opposite.
-  obtain rfl : β = -α := by
-    refine eq_neg_of_add_eq_zero_left (Finsupp.ext fun j ↦ ?_)
-    have h : κ ⁅y, t j⁆ x = κ y ⁅t j, x⁆ := LieModule.traceForm_apply_lie_apply _ _ _ y (t j) x
-    rw [← lie_skew, ht j hy, ht j hx] at h
-    simp only [map_neg, map_smul, LinearMap.neg_apply, LinearMap.smul_apply, smul_eq_mul] at h
-    have hmul : ((β j + α j : ℤ) : k) * κ y x = 0 := by
-      push_cast
-      linear_combination -h
-    have h' := (mul_eq_zero.mp hmul).resolve_right hyx
-    exact_mod_cast h'
+  -- The Killing form pairs the two weight spaces nontrivially, so the weights are opposite.
+  obtain rfl : β = -α := eq_neg_of_add_eq_zero_left <| by_contra fun h ↦
+    hyx (T.killingForm_eq_zero_of_mem_adjointWeightSpace h hy hx)
   refine ⟨y, hy, fun h ↦ smul_ne_zero hi' hyx ?_⟩
-  have h' : κ ⁅t i, x⁆ y = κ (t i) ⁅x, y⁆ := LieModule.traceForm_apply_lie_apply _ _ _ (t i) x y
-  rwa [ht i hx, h, map_zero, map_smul, LinearMap.smul_apply, LieModule.traceForm_comm] at h'
+  have h' : κ ⁅t, x⁆ y = κ t ⁅x, y⁆ := LieModule.traceForm_apply_lie_apply _ _ _ t x y
+  rwa [ht hx, h, map_zero, map_smul, LinearMap.smul_apply, LieModule.traceForm_comm] at h'
 
 /-- In a reductive group over a field of characteristic zero, a nonzero vector of the weight
 space of a nonzero character of a split maximal torus has a nonzero bracket with some vector of

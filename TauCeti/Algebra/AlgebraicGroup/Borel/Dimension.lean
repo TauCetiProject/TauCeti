@@ -10,6 +10,8 @@ public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.IdentityComponent
 public import TauCeti.Algebra.AlgebraicGroup.Representation.ProjectiveOrbit.Scheme
 public import TauCeti.Algebra.AlgebraicGroup.Representation.Stabilizer
 public import Mathlib.RingTheory.KrullDimension.Basic
+public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Tangent
+import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Dimension
 import TauCeti.Algebra.AlgebraicGroup.Representation.ProjectiveOrbit.Solvability
 import TauCeti.Algebra.AlgebraicGroup.Representation.ProjectiveOrbit.StabilizerDimension
 import TauCeti.Algebra.AlgebraicGroup.Smooth.PerfectField
@@ -40,6 +42,8 @@ the solvable base case of the completeness of `G/B`
 
 * `TauCeti.HopfIdeal.IsBorelOverAlgClosed.ringKrullDim_quotient_le`: the dimension bound for
   arbitrary closed subgroups with solvable rational points.
+* `TauCeti.HopfIdeal.IsBorelOverAlgClosed.finrank_lieSubalgebra_eq`: the Lie algebras of any two
+  Borel subgroups have the same dimension.
 * `TauCeti.HopfIdeal.IsBorelOverAlgClosed.isProper_projectiveOrbitToSpec_of_forall_mem_isSolvable`:
   an orbit whose stabilizer contains a Borel subgroup, inside a closed set of lines with solvable
   stabilizers, is proper.
@@ -106,6 +110,22 @@ theorem IsBorelOverAlgClosed.ringKrullDim_quotient_le {B : HopfIdeal k H}
       ringKrullDim_le_of_surjective
         (CommHopfAlgCat.quotientMapOfLe H.obj hg).hom.toAlgHom.toRingHom
         (CommHopfAlgCat.quotientMapOfLe_surjective H.obj hg)
+
+omit [IsAlgClosed k] in
+/-- The Lie algebras of any two Borel subgroups have the same dimension. -/
+theorem IsBorelOverAlgClosed.finrank_lieSubalgebra_eq {B C : HopfIdeal k H}
+    (hB : IsBorelOverAlgClosed k H B) (hC : IsBorelOverAlgClosed k H C) :
+    Module.finrank k (B.lieSubalgebra (B := k)) = Module.finrank k (C.lieSubalgebra (B := k)) := by
+  obtain ⟨_, hB'⟩ := (isBorelOverAlgClosed_iff ..).mp hB
+  have hC' := ((isBorelOverAlgClosed_iff ..).mp hC).2
+  have := hB'.1.geometricallySolvable.isSolvable
+  have := hC'.1.geometricallySolvable.isSolvable
+  have : Algebra.Smooth k (H ⧸ B.toIdeal) := (smoothCommHopfAlgProperty_iff _).mp hB'.1.smooth
+  have : Algebra.Smooth k (H ⧸ C.toIdeal) := (smoothCommHopfAlgProperty_iff _).mp hC'.1.smooth
+  have h := (hC.ringKrullDim_quotient_le B).antisymm (hB.ringKrullDim_quotient_le C)
+  rw [ringKrullDim_quotient_eq_finrank_lieSubalgebra_of_smooth,
+    ringKrullDim_quotient_eq_finrank_lieSubalgebra_of_smooth] at h
+  exact_mod_cast h
 
 /-- **An orbit with a Borel subgroup in its stabilizer is proper.** Let `B` be a Borel subgroup of
 a reduced affine group of finite type over an algebraically closed field, and let `D` cut out the
