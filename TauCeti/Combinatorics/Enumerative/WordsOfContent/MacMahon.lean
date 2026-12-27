@@ -26,9 +26,9 @@ counted `∏ a, m_a!` times. For the major index it follows from Foata's map `Tu
 bijection of the words with content `M` and turns the major index into the number of inversions
 (`Tuple.card_univ_inversions_foata`).
 
-Standardization carries the first sum over to permutations: the same coefficient counts by
-inversions the permutations of `Fin n` whose descents are positions where the increasing list of `M`
-goes up.
+Sending a word to the inverse of its standardization carries the first sum over to permutations: the
+same coefficient counts by inversions the permutations of `Fin n` whose descents are positions where
+the increasing list of `M` goes up.
 
 ## Main results
 
