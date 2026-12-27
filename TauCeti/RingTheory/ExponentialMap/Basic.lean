@@ -359,11 +359,14 @@ theorem iterate_derivation_apply (n : ℕ) (a : A) :
   have h : ⇑φ.derivation = ⇑(φ.coeff 1) := funext φ.derivation_apply
   rw [h, ← pow_apply_eq_iterate, coeff_one_pow, LinearMap.smul_apply]
 
+/-- Iterates beyond the degree of the image vanish in every characteristic. -/
+theorem iterate_derivation_eq_zero_of_natDegree_lt {a : A} {n : ℕ}
+    (h : (φ a).natDegree < n) : φ.derivation^[n] a = 0 := by
+  rw [iterate_derivation_apply, coeff_apply, coeff_eq_zero_of_natDegree_lt h, smul_zero]
+
 /-- The derivation of an exponential map is locally nilpotent in every characteristic. -/
-theorem exists_iterate_derivation_eq_zero (a : A) : ∃ n, φ.derivation^[n] a = 0 := by
-  refine ⟨(φ a).natDegree + 1, ?_⟩
-  rw [iterate_derivation_apply, coeff_apply, coeff_eq_zero_of_natDegree_lt (Nat.lt_succ_self _),
-    smul_zero]
+theorem exists_iterate_derivation_eq_zero (a : A) : ∃ n, φ.derivation^[n] a = 0 :=
+  ⟨_, φ.iterate_derivation_eq_zero_of_natDegree_lt (Nat.lt_succ_self _)⟩
 
 end ExponentialMap
 

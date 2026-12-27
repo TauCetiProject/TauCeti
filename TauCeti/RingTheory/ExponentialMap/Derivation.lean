@@ -93,18 +93,21 @@ section TorsionFree
 
 variable [HasUniqueDiv A]
 
+/- Statement reference for Taylor degree: the order of an orbit in OpenAI's openai/math,
+commit 25d68c071b4859f800ddbe07a3d51f37830104d2,
+lean/OAI/Algebra/AffineCancellation/Order.lean, lines 18–44. -/
+
 /-- The degree of an element is the least `n` for which its derivative of order `n + 1` vanishes. -/
 theorem natDegree_le_iff_iterate_derivation_eq_zero (a : A) (n : ℕ) :
     φ.natDegree a ≤ n ↔ φ.derivation^[n + 1] a = 0 := by
-  rw [natDegree_def, Polynomial.natDegree_le_iff_coeff_eq_zero]
-  constructor
-  · intro h
-    rw [iterate_derivation_apply, coeff_apply, h _ (Nat.lt_succ_self n), smul_zero]
-  · intro h i hi
-    have hz := iterate_map_eq_zero_of_le φ.derivation h (Nat.succ_le_of_lt hi)
-    rw [iterate_derivation_apply, coeff_apply,
-      nsmul_eq_zero_iff_right (Nat.factorial_ne_zero i)] at hz
-    exact hz
+  rw [natDegree_def]
+  refine ⟨fun h ↦ φ.iterate_derivation_eq_zero_of_natDegree_lt (Nat.lt_succ_of_le h), ?_⟩
+  rw [Polynomial.natDegree_le_iff_coeff_eq_zero]
+  intro h i hi
+  have hz := iterate_map_eq_zero_of_le φ.derivation h (Nat.succ_le_of_lt hi)
+  rw [iterate_derivation_apply, coeff_apply,
+    nsmul_eq_zero_iff_right (Nat.factorial_ne_zero i)] at hz
+  exact hz
 
 /-- Invariants are precisely the elements killed by the derivation. -/
 theorem invariants_eq_kerSubalgebra : φ.invariants = φ.derivation.kerSubalgebra := by
@@ -125,6 +128,11 @@ theorem natDegree_eq_one_iff (a : A) :
   rw [show φ.natDegree a = 1 ↔ ¬φ.natDegree a ≤ 0 ∧ φ.natDegree a ≤ 1 by omega,
     natDegree_le_iff_iterate_derivation_eq_zero, natDegree_le_iff_iterate_derivation_eq_zero]
   simp [Function.iterate_succ_apply]
+
+/- Adapted from the last-nonzero-iterate argument of OpenAI's `last_nonzero` and
+`exists_slice` (openai/math, commit 25d68c071b4859f800ddbe07a3d51f37830104d2,
+lean/OAI/Algebra/AffineCancellation/RationalSlice.lean, lines 17–45).
+Here the degree determines the last nonzero iterate. -/
 
 /-- A nontrivial exponential map on an additively torsion-free ring attains degree one. -/
 theorem exists_natDegree_eq_one (h : φ.invariants ≠ ⊤) : ∃ a, φ.natDegree a = 1 := by
