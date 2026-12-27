@@ -53,7 +53,7 @@ tight exactly when the laws of the carriers are.
   particular the preimage of a compact set of classes is compact (`IsCompact.preimage_forgetRoot`).
 * `TauCeti.RootedGHPSpace.isProperMap_toGHSpace_forgetRoot`: forgetting the root and the measure is
   a proper map. In particular the rooted classes whose carrier lies in a compact subset of the
-  Gromov–Hausdorff space form a compact set (`IsCompact.preimage_toGHSpace_forgetRoot`).
+  Gromov–Hausdorff space form a compact set (`IsProperMap.isCompact_preimage`).
 * `TauCeti.isCompact_closure_range_toRootedGHPSpace_of_uniform_finite_cover`: the classes of a
   family of rooted compact metric probability spaces with uniformly bounded diameters and uniform
   finite covers form a set with compact closure, whatever the roots and the measures.
@@ -238,16 +238,11 @@ theorem RootedGHPSpace.isProperMap_forgetRoot : IsProperMap RootedGHPSpace.forge
   isProperMap_iff_isCompact_preimage.2
     ⟨RootedGHPSpace.continuous_forgetRoot, fun _ ↦ .preimage_forgetRoot⟩
 
-/-- **Compactness is read on the carriers.** The classes of rooted compact metric probability spaces
-whose carrier lies in a compact subset of the Gromov–Hausdorff space form a compact set, with no
-condition on the roots and the probability measures. -/
-theorem _root_.IsCompact.preimage_toGHSpace_forgetRoot {A : Set GromovHausdorff.GHSpace}
-    (hA : IsCompact A) : IsCompact ((fun p : RootedGHPSpace ↦ p.forgetRoot.toGHSpace) ⁻¹' A) :=
-  hA.preimage_toGHSpace.preimage_forgetRoot
-
-/-- **Forgetting the root and the measure is a proper map** to the Gromov–Hausdorff space. In
-particular, a set of rooted classes has compact closure exactly when its set of carriers has
-(`IsProperMap.isCompact_closure_image_iff`). -/
+/-- **Forgetting the root and the measure is a proper map** to the Gromov–Hausdorff space. So
+compactness is read on the carriers, with no condition on the roots and the probability measures:
+the rooted classes whose carrier lies in a compact set form a compact set
+(`IsProperMap.isCompact_preimage`), and a set of rooted classes has compact closure exactly when its
+set of carriers has (`IsProperMap.isCompact_closure_image_iff`). -/
 theorem RootedGHPSpace.isProperMap_toGHSpace_forgetRoot :
     IsProperMap fun p : RootedGHPSpace ↦ p.forgetRoot.toGHSpace :=
   GHPSpace.isProperMap_toGHSpace.comp RootedGHPSpace.isProperMap_forgetRoot
