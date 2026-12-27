@@ -9,11 +9,12 @@ public import TauCeti.NumberTheory.SelbergSieve.Combinatorial
 public import TauCeti.NumberTheory.SieveDimension.Product
 import Mathlib.Algebra.BigOperators.Group.Finset.Powerset
 import Mathlib.Algebra.CharP.Two
-import Mathlib.Algebra.Order.Field.GeomSum
 import Mathlib.Analysis.Complex.ExponentialBounds
 import Mathlib.Analysis.SpecialFunctions.Stirling
+import TauCeti.Analysis.SpecialFunctions.Exp.SeriesTail
 import TauCeti.Analysis.SpecialFunctions.Log.NegLogOneSub
 import TauCeti.Data.Finset.Basic
+import TauCeti.Data.Finset.Powerset
 import TauCeti.Data.Fintype.Card.Embedding
 import TauCeti.Data.Nat.Squarefree
 import TauCeti.NumberTheory.ArithmeticFunction.Moebius
@@ -31,9 +32,10 @@ remainder mass `∑_{d ∣ P, d < y} |R_d|` (`BoundingSieve.remainderMass`), Bru
 turns those bounds into Brun's fundamental estimate
 `(1 - δ) V X - ∑_{d ∣ P, d < y} |R_d| ≤ S ≤ (1 + δ) V X + ∑_{d ∣ P, d < y} |R_d|`.
 
-Here the density has Euler-product sieve dimension `κ > 0` with constant `K`
-(`TauCeti.HasProductSieveDimension`), `β = 9κ + 1`, every prime of `P` is below `y ^ (1 / u)`
-with `u ≥ β`, and `δ = exp(β - u) K ^ 10`. The estimate is useful when `u` is large: then `δ` is
+Here the level satisfies `1 < y`, the approximate mass satisfies `0 ≤ X`, the density has
+Euler-product sieve dimension `κ > 0` with constant `K` (`TauCeti.HasProductSieveDimension`),
+`β = 9κ + 1`, every prime of `P` is below `y ^ (1 / u)` with `u ≥ β`, and
+`δ = exp(β - u) K ^ 10`. The estimate is useful when `u` is large: then `δ` is
 small, and a sieve of level `y` determines the sifted sum up to a factor `1 ± δ` and the
 remainders below `y`.
 
@@ -43,6 +45,8 @@ remainders below `y`.
   products over the sets of primes violating Brun's prefix conditions regroup by the set `T` of
   their largest primes up to and including the first violation; the smaller primes then contribute
   `∏_{p < min T} (1 - f(p))`.
+* `TauCeti.natCast_card_eq_of_not_isBrunAdmissible`: a first failure of parity `ε` has `ε (mod 2)`
+  elements, which determines the signs in the identity.
 * `BoundingSieve.prod_sub_mainSum_brunCoeff_eq`: the first-failure identity for a sieve, which
   writes `V - mainSum(λ_ε)` as a sum over the first failures `T` of
   `±ν(T) ∏_{p ∣ P, p < min T} (1 - ν(p))`.
@@ -176,16 +180,15 @@ theorem sum_powerset_filter_not_isBrunAdmissible {R : Type*} [CommRing R] (y β 
 
 /-- A first failure of parity `ε` has a number of elements congruent to `ε` modulo two: the
 condition it violates is the one at its least element, which is imposed only in parity `ε`. -/
-private theorem card_cast_eq_of_brunFailure {T : Finset ℕ}
-    (h : ¬IsBrunAdmissible y β ε T ∧ IsBrunAdmissible y β ε {p ∈ T | ∃ t ∈ T, t < p}) :
-    ((#T : ℕ) : ZMod 2) = ε := by
+theorem natCast_card_eq_of_not_isBrunAdmissible {T : Finset ℕ} (h : ¬IsBrunAdmissible y β ε T)
+    (h' : IsBrunAdmissible y β ε {p ∈ T | ∃ t ∈ T, t < p}) : (#T : ZMod 2) = ε := by
   rcases T.eq_empty_or_nonempty with rfl | hne
-  · exact absurd (isBrunAdmissible_empty y β ε) h.1
+  · exact absurd (isBrunAdmissible_empty y β ε) h
   obtain ⟨q, S, hq, rfl⟩ := hne.exists_forall_lt_insert_eq
-  rw [filter_exists_lt_insert_of_forall_lt hq, isBrunAdmissible_insert hq] at h
-  rw [card_insert_of_notMem fun h ↦ (hq q h).false]
+  rw [filter_exists_lt_insert_of_forall_lt hq] at h'
+  rw [card_insert_of_notMem fun hqS ↦ (hq q hqS).false]
   by_contra hpar
-  exact h.1 ⟨h.2, fun h' ↦ absurd h' hpar⟩
+  exact h ((isBrunAdmissible_insert hq).2 ⟨h', fun hpar' ↦ absurd hpar' hpar⟩)
 
 /-- The logarithm of the product `q ^ β * (q * ∏ S)` in a prefix condition. -/
 private theorem log_rpow_mul_mul_prod {q : ℕ} {S : Finset ℕ} (hq : 0 < q) (hS : ∀ p ∈ S, 0 < p) :
@@ -304,7 +307,7 @@ private theorem brunFailure_bounds {u : ℝ} (hy : 1 < y) (hβ : 1 < β) (hu : �
   · exact absurd (isBrunAdmissible_empty y β ε) h.1
   obtain ⟨q, S, hq, rfl⟩ := hne.exists_forall_lt_insert_eq
   have hqS : q ∉ S := fun h ↦ (hq q h).false
-  have hpar := card_cast_eq_of_brunFailure h
+  have hpar := natCast_card_eq_of_not_isBrunAdmissible h.1 h.2
   rw [filter_exists_lt_insert_of_forall_lt hq] at h
   rw [card_insert_of_notMem hqS] at hpar ⊢
   have hfail : y ≤ (q : ℝ) ^ β * (q * ∏ p ∈ S, (p : ℝ)) := by
@@ -394,7 +397,8 @@ theorem mainSum_brunCoeff_zero_le_prod (s : BoundingSieve) (y β : ℝ) :
   rw [← sub_nonneg, prod_sub_mainSum_brunCoeff_eq]
   refine sum_nonneg fun T hT ↦ ?_
   obtain ⟨hT, hfail⟩ := mem_filter.1 hT
-  have heven : Even #T := ZMod.natCast_eq_zero_iff_even.1 (card_cast_eq_of_brunFailure hfail)
+  have heven : Even #T :=
+    ZMod.natCast_eq_zero_iff_even.1 (natCast_card_eq_of_not_isBrunAdmissible hfail.1 hfail.2)
   rw [heven.neg_one_pow, one_mul]
   exact s.prod_nu_mul_prod_nonneg (mem_powerset.1 hT)
 
@@ -406,7 +410,8 @@ theorem prod_le_mainSum_brunCoeff_one (s : BoundingSieve) (y β : ℝ) :
   rw [← sub_nonpos, prod_sub_mainSum_brunCoeff_eq]
   refine sum_nonpos fun T hT ↦ ?_
   obtain ⟨hT, hfail⟩ := mem_filter.1 hT
-  have hodd : Odd #T := ZMod.natCast_eq_one_iff_odd.1 (card_cast_eq_of_brunFailure hfail)
+  have hodd : Odd #T :=
+    ZMod.natCast_eq_one_iff_odd.1 (natCast_card_eq_of_not_isBrunAdmissible hfail.1 hfail.2)
   rw [hodd.neg_one_pow, neg_one_mul, neg_mul, neg_nonpos]
   exact s.prod_nu_mul_prod_nonneg (mem_powerset.1 hT)
 
@@ -459,36 +464,14 @@ private theorem exp_ten_div_nine_div_nine_le : Real.exp (10 / 9) / 9 ≤ Real.ex
   rw [this, div_le_iff₀ (by norm_num)]
   nlinarith [Real.exp_pos (-1)]
 
-/-- The geometric tail `∑_{n > t} a ^ n` with `0 ≤ a ≤ exp (-1)` and `0 ≤ t` is at most
-`2 exp (-t)`. -/
-private theorem sum_range_ite_lt_pow_le {a t : ℝ} (ha0 : 0 ≤ a) (ha : a ≤ Real.exp (-1))
-    (ht : 0 ≤ t) (N : ℕ) :
-    ∑ n ∈ range N, (if t < n then a ^ n else 0) ≤ 2 * Real.exp (-t) := by
-  set n₀ := ⌊t⌋₊ + 1
-  have hIco : (range N).filter (fun n : ℕ ↦ t < n) = Ico n₀ N := by
-    ext n
-    simp only [mem_filter, mem_range, mem_Ico, n₀, ← Nat.floor_lt ht]
-    omega
-  rw [← sum_filter, hIco]
-  have ha2 : a ≤ 1 / 2 := ha.trans Real.exp_neg_one_lt_half.le
-  have ha1 : a < 1 := by linarith
-  calc ∑ n ∈ Ico n₀ N, a ^ n ≤ a ^ n₀ / (1 - a) := geom_sum_Ico_le_of_lt_one ha0 ha1
-    _ ≤ 2 * a ^ n₀ := by
-        rw [div_le_iff₀ (by linarith)]
-        nlinarith [pow_nonneg ha0 n₀]
-    _ ≤ 2 * Real.exp (-1) ^ n₀ := by gcongr
-    _ = 2 * Real.exp (-n₀) := by rw [← Real.exp_natCast_mul]; ring_nf
-    _ ≤ 2 * Real.exp (-t) := by
-        gcongr
-        simpa [n₀] using (Nat.lt_floor_add_one t).le
-
 /-- The numerical bound for the first failures with `n ≥ 1` elements: if `1 ≤ D ≤ K exp(n / 9)`
 and `0 ≤ L ≤ log D`, then `D L ^ n / n! ≤ (K ^ 10 / 2) (exp (10 / 9) / 9) ^ n`. -/
-private theorem mul_pow_div_factorial_le {K D L : ℝ} {n : ℕ} (hn : 1 ≤ n) (hK : 1 ≤ K)
+private theorem mul_pow_div_factorial_le {K D L : ℝ} {n : ℕ} (hn : 1 ≤ n)
     (hD1 : 1 ≤ D) (hD : D ≤ K * Real.exp (n / 9)) (hL0 : 0 ≤ L) (hL : L ≤ Real.log D) :
     D * (L ^ n / n.factorial) ≤ K ^ 10 / 2 * (Real.exp (10 / 9) / 9) ^ n := by
   have hn0 : (0 : ℝ) < n := by exact_mod_cast hn
-  have hK0 : 0 < K := by linarith
+  have hK0 : 0 < K :=
+    pos_of_mul_pos_left (zero_lt_one.trans_le (hD1.trans hD)) (Real.exp_pos _).le
   -- `L ≤ log K + n / 9 ≤ (n / 9) exp (9 log K / n)`.
   have hL' : L ≤ n / 9 * Real.exp (9 * Real.log K / n) := by
     have h1 : L ≤ Real.log K + n / 9 := by
@@ -536,8 +519,9 @@ open TauCeti
 private theorem prod_filter_inv_one_sub_nu_le (s : BoundingSieve) {κ K w z : ℝ} (n : ℕ)
     (hκ : 0 < κ) (hdim : HasProductSieveDimension {p | p ∈ s.prodPrimes.primeFactors} s.nu κ K)
     (hP : ∀ p ∈ s.prodPrimes.primeFactors, (p : ℝ) < z) (hw : 2 ≤ w) (hwz : w ≤ z)
-    (hz : 0 < Real.log z) (hlogw : (1 - 1 / (9 * κ + 1)) ^ n * Real.log z ≤ Real.log w) :
+    (hlogw : (1 - 1 / (9 * κ + 1)) ^ n * Real.log z ≤ Real.log w) :
     ∏ p ∈ s.prodPrimes.primeFactors with w ≤ (p : ℕ), (1 - s.nu p)⁻¹ ≤ K * Real.exp (n / 9) := by
+  have hz : 0 < Real.log z := Real.log_pos (by linarith)
   set c := 1 - 1 / (9 * κ + 1) with hcdef
   have hc : c = 9 * κ / (9 * κ + 1) := by
     rw [hcdef]
@@ -604,10 +588,8 @@ private theorem sum_powersetCard_ite_le (s : BoundingSieve) {F : Finset ℕ → 
             hnu p ((mem_powersetCard.1 hT).1 hp))
           refine s.prod_filter_forall_lt_le hBA fun p hp ⟨t, ht, htp⟩ ↦ ?_
           exact mem_filter.2 ⟨hp, (hF T hT hFT t ht).trans (Nat.cast_le.2 htp)⟩
-        · intro T hT
-          obtain ⟨hT, hFT⟩ := mem_filter.1 hT
-          exact mem_powersetCard.2 ⟨fun t ht ↦ mem_filter.2 ⟨(mem_powersetCard.1 hT).1 ht,
-            hF T hT hFT t ht⟩, (mem_powersetCard.1 hT).2⟩
+        · rw [powersetCard_filter]
+          exact monotone_filter_right _ hF
         · intro T hT _
           exact mul_nonneg (prod_nonneg fun p hp ↦ hnu p (hBA ((mem_powersetCard.1 hT).1 hp)))
             (mul_nonneg hV0 hD0)
@@ -619,24 +601,26 @@ private theorem sum_powersetCard_ite_le (s : BoundingSieve) {F : Finset ℕ → 
           (factorial_mul_sum_powersetCard_prod_le_sum_pow B (fun p hp ↦ hnu p (hBA hp)) n) hfac.le)
           hD0) hV0
 
-/-- The primes of a first failure `T` of parity `ε` among the primes of `P` are at least
-`max 2 (exp ((1 - 1 / β) ^ #T log y / u))`, for `β = 9κ + 1`, under the hypotheses of
+/-- A first failure `T` of parity `ε` among the primes of `P` has more than `u - β` elements, each
+at least `max 2 (exp ((1 - 1 / β) ^ #T log y / u))`, for `β = 9κ + 1`, under the hypotheses of
 `BoundingSieve.abs_mainSum_brunCoeff_sub_prod_le`. -/
-private theorem max_le_of_mem_brunFailure (s : BoundingSieve) {κ y u : ℝ} {ε : ZMod 2}
+private theorem brunFailure_primeFactors_bounds (s : BoundingSieve) {κ y u : ℝ} {ε : ZMod 2}
     (hκ : 0 < κ) (hy : 1 < y) (hu : 9 * κ + 1 ≤ u)
     (hP : ∀ p ∈ s.prodPrimes.primeFactors, (p : ℝ) < y ^ (1 / u)) {T : Finset ℕ}
     (hT : T ⊆ s.prodPrimes.primeFactors) (hfail : ¬IsBrunAdmissible y (9 * κ + 1) ε T ∧
-      IsBrunAdmissible y (9 * κ + 1) ε {p ∈ T | ∃ t ∈ T, t < p}) {t : ℕ} (ht : t ∈ T) :
-    max 2 (Real.exp ((1 - 1 / (9 * κ + 1)) ^ #T * (Real.log y / u))) ≤ t := by
+      IsBrunAdmissible y (9 * κ + 1) ε {p ∈ T | ∃ t ∈ T, t < p}) :
+    u < #T + (9 * κ + 1) ∧
+      ∀ t ∈ T, max 2 (Real.exp ((1 - 1 / (9 * κ + 1)) ^ #T * (Real.log y / u))) ≤ t := by
   have hlogz : Real.log (y ^ (1 / u)) = Real.log y / u := by
     rw [Real.log_rpow (by linarith)]
     ring
   have hpos : ∀ p ∈ T, 0 < p := fun p hp ↦ (Nat.prime_of_mem_primeFactors (hT hp)).pos
-  obtain ⟨-, hlow⟩ := brunFailure_bounds hy (by linarith) hu (fun p hp ↦ ⟨hpos p hp,
+  obtain ⟨hcard, hlow⟩ := brunFailure_bounds hy (by linarith) hu (fun p hp ↦ ⟨hpos p hp,
     hlogz ▸ Real.log_lt_log (Nat.cast_pos.2 (hpos p hp)) (hP p (hT hp))⟩) hfail
-  refine max_le (by exact_mod_cast (Nat.prime_of_mem_primeFactors (hT ht)).two_le) ?_
-  rw [← Real.exp_log (Nat.cast_pos.2 (hpos t ht))]
-  exact Real.exp_le_exp.2 (hlow t ht)
+  refine ⟨hcard, fun t ht ↦ max_le ?_ ?_⟩
+  · exact_mod_cast (Nat.prime_of_mem_primeFactors (hT ht)).two_le
+  · rw [← Real.exp_log (Nat.cast_pos.2 (hpos t ht))]
+    exact Real.exp_le_exp.2 (hlow t ht)
 
 open scoped Classical in
 /-- **The first failures with `n` elements.** Under the hypotheses of
@@ -668,9 +652,7 @@ private theorem sum_powersetCard_brunFailure_le (s : BoundingSieve) {κ K y u : 
     · exact le_rfl
   obtain ⟨T₀, hT₀, hfail₀⟩ := hex
   obtain ⟨hT₀A, hT₀n⟩ := mem_powersetCard.1 hT₀
-  obtain ⟨hn, -⟩ := brunFailure_bounds hy (by linarith) hu (fun p hp ↦
-    ⟨(Nat.prime_of_mem_primeFactors (hT₀A hp)).pos, hlogz ▸ Real.log_lt_log
-      (Nat.cast_pos.2 (Nat.prime_of_mem_primeFactors (hT₀A hp)).pos) (hP p (hT₀A hp))⟩) hfail₀
+  have hn := (s.brunFailure_primeFactors_bounds hκ hy hu hP hT₀A hfail₀).1
   rw [hT₀n] at hn
   rw [ite_eq_left (by linarith)]
   have hn1 : 1 ≤ n := by
@@ -685,18 +667,17 @@ private theorem sum_powersetCard_brunFailure_le (s : BoundingSieve) {κ K y u : 
       IsBrunAdmissible y (9 * κ + 1) ε {p ∈ T | ∃ t ∈ T, t < p}) → ∀ t ∈ T, w ≤ t :=
     fun T hT hfail t ht ↦ by
       simpa only [(mem_powersetCard.1 hT).2] using
-        s.max_le_of_mem_brunFailure hκ hy hu hP (mem_powersetCard.1 hT).1 hfail ht
+        (s.brunFailure_primeFactors_bounds hκ hy hu hP (mem_powersetCard.1 hT).1 hfail).2 t ht
   obtain ⟨t₀, ht₀⟩ : T₀.Nonempty := card_pos.1 (hT₀n ▸ hn1)
   have hlogw : (1 - 1 / (9 * κ + 1)) ^ n * Real.log (y ^ (1 / u)) ≤ Real.log w := by
     rw [hlogz, ← Real.log_exp ((1 - 1 / (9 * κ + 1)) ^ n * (Real.log y / u))]
     exact Real.log_le_log (Real.exp_pos _) (le_max_right _ _)
   have hD := s.prod_filter_inv_one_sub_nu_le n hκ hdim hP (le_max_left _ _)
-    ((hF T₀ hT₀ hfail₀ t₀ ht₀).trans (hP t₀ (hT₀A ht₀)).le)
-    (hlogz ▸ div_pos (Real.log_pos hy) (by linarith)) hlogw
+    ((hF T₀ hT₀ hfail₀ t₀ ht₀).trans (hP t₀ (hT₀A ht₀)).le) hlogw
   have hν : ∀ p ∈ A.filter (fun p : ℕ ↦ w ≤ (p : ℝ)), 0 < s.nu p ∧ s.nu p < 1 :=
     fun p hp ↦ s.nu_bounds_of_mem_primeFactors dvd_rfl (mem_filter.1 hp).1
   refine (s.sum_powersetCard_ite_le hF).trans (mul_le_mul_of_nonneg_left ?_ hV0)
-  exact mul_pow_div_factorial_le hn1 hdim.one_le (one_le_prod₀ fun p hp ↦
+  exact mul_pow_div_factorial_le hn1 (one_le_prod₀ fun p hp ↦
     (one_le_inv₀ (sub_pos.2 (hν p hp).2)).2 (sub_le_self _ (hν p hp).1.le)) hD
     (sum_nonneg fun p hp ↦ (hν p hp).1.le)
     (Real.sum_le_log_prod_inv_one_sub fun p hp ↦ (hν p hp).2)
@@ -728,7 +709,7 @@ theorem abs_mainSum_brunCoeff_sub_prod_le (s : BoundingSieve) {κ K y u : ℝ} (
           IsBrunAdmissible y β ε {p ∈ T | ∃ t ∈ T, t < p},
         (∏ p ∈ T, s.nu p) * ∏ p ∈ A with ∀ t ∈ T, p < t, (1 - s.nu p) := by
         refine (abs_sum_le_sum_abs _ _).trans_eq (sum_congr rfl fun T hT ↦ ?_)
-        rw [mul_assoc, abs_mul, abs_pow, abs_neg, abs_one, one_pow, one_mul,
+        rw [mul_assoc, abs_mul, abs_neg_one_pow, one_mul,
           abs_of_nonneg (s.prod_nu_mul_prod_nonneg (mem_powerset.1 (mem_filter.1 hT).1))]
     _ = ∑ n ∈ range (#A + 1), ∑ T ∈ A.powersetCard n,
           (if ¬IsBrunAdmissible y β ε T ∧ IsBrunAdmissible y β ε {p ∈ T | ∃ t ∈ T, t < p} then
@@ -744,8 +725,8 @@ theorem abs_mainSum_brunCoeff_sub_prod_le (s : BoundingSieve) {κ K y u : ℝ} (
         split_ifs <;> ring
     _ ≤ V * (K ^ 10 / 2) * (2 * Real.exp (-(u - β))) := by
         gcongr
-        exact sum_range_ite_lt_pow_le (by positivity) exp_ten_div_nine_div_nine_le
-          (by linarith) _
+        rw [← sum_filter]
+        exact sum_range_filter_lt_pow_le (by positivity) exp_ten_div_nine_div_nine_le _ _
     _ = Real.exp (β - u) * K ^ 10 * V := by
         rw [neg_sub]
         ring
