@@ -40,14 +40,10 @@ theorem propagation_mapCLM [PseudoEMetricSpace X] {E : X → Type*}
 @[simp]
 theorem propagation_diagonalCLM [PseudoEMetricSpace X] (d : ℓ^∞(X, 𝕜)) :
     (diagonalCLM (p := p) d).propagation = 0 := by
-  have hb (i : X) : ‖d i • ContinuousLinearMap.id 𝕜 𝕜‖ ≤ ‖d‖ := by
-    rw [norm_smul, ContinuousLinearMap.norm_id, mul_one]
-    exact norm_apply_le_norm ENNReal.top_ne_zero d i
-  have he : diagonalCLM (p := p) d =
-      mapCLM p (fun i ↦ d i • ContinuousLinearMap.id 𝕜 𝕜) (norm_nonneg d) hb := by
-    ext x i
-    simp
-  rw [he, propagation_mapCLM]
+  classical
+  refine nonpos_iff_eq_zero.mp (ContinuousLinearMap.propagation_le_iff.mpr fun x y v h => ?_)
+  rw [diagonalCLM_single]
+  exact lp.single_apply_ne _ _ _ fun e => by simp [e] at h
 
 end lp
 
@@ -76,8 +72,9 @@ theorem propagation_eq_zero_iff_existsUnique_diagonalCLM [EMetricSpace X]
         intro j hj
         obtain rfl := edist_eq_zero.mp (nonpos_iff_eq_zero.mp hj)
         simp [u]
-      rw [lp.diagonalCLM_apply]
-      simpa [sub_eq_zero, mul_comm] using he
+      rw [lp.diagonalCLM_apply, mul_comm]
+      suffices T f i - f i * T (u i) i = 0 from sub_eq_zero.mp this
+      simpa using he
     · intro d hd
       ext i
       simp [hd, u]
