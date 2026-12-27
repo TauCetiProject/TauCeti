@@ -10,6 +10,7 @@ public import Mathlib.Algebra.DirectSum.Module
 public import Mathlib.CategoryTheory.Preadditive.AdditiveFunctor
 public import Mathlib.RingTheory.Finiteness.Defs
 import Mathlib.RingTheory.Finiteness.Basic
+import TauCeti.CategoryTheory.Limits.Preserves.Shapes.Biproducts
 
 /-!
 # The carrier of a biproduct in `ModuleCat`
@@ -62,6 +63,8 @@ finitely generated modules over an arbitrary ring is finitely generated
   finite biproduct of objects with finitely generated values.
 * `CategoryTheory.Functor.map_biproductDesc_map_ι_apply`: for a functor to modules,
   `biproduct.desc g` after the `j`-th inclusion acts on values as `g j`.
+* `CategoryTheory.Functor.component_mapBiproductDirectSumEquiv`: the `i`-th component of
+  `mapBiproductDirectSumEquiv` is the value on the `i`-th biproduct projection.
 * `CategoryTheory.Functor.map_biproductDesc_comp_mapBiproductDirectSumEquiv_symm`: under
   `mapBiproductDirectSumEquiv`, the value on `biproduct.desc g` is the sum of the values on the
   components `g j`.
@@ -379,6 +382,18 @@ noncomputable def mapBiproductDirectSumEquiv :
     F.obj (⨁ f) ≃ₗ[R] DirectSum ι fun i ↦ F.obj (f i) :=
   (F.mapBiproduct f).toLinearEquiv.trans (TauCeti.biproductDirectSumEquiv fun i ↦ F.obj (f i))
 
+/-- The `i`-th component of `mapBiproductDirectSumEquiv` is the image of the `i`-th biproduct
+projection. -/
+@[simp]
+theorem component_mapBiproductDirectSumEquiv (v : F.obj (⨁ f)) (i : ι) :
+    DirectSum.component R ι (fun i ↦ F.obj (f i)) i (F.mapBiproductDirectSumEquiv f v) =
+      F.map (biproduct.π f i) v := by
+  have h : (F.mapBiproduct f).hom ≫ biproduct.π (fun i ↦ F.obj (f i)) i =
+      F.map (biproduct.π f i) := by
+    rw [mapBiproduct_hom, biproduct.lift_π]
+  rw [mapBiproductDirectSumEquiv, LinearEquiv.trans_apply, Iso.toLinearEquiv_apply,
+    TauCeti.component_biproductDirectSumEquiv, ← h, ModuleCat.comp_apply]
+
 variable [DecidableEq ι]
 
 /-- `mapBiproductDirectSumEquiv` carries the image of the `i`-th biproduct inclusion to the `i`-th
@@ -387,10 +402,11 @@ direct-sum inclusion. -/
 theorem mapBiproductDirectSumEquiv_map_ι (i : ι) (x : F.obj (f i)) :
     F.mapBiproductDirectSumEquiv f (F.map (biproduct.ι f i) x) =
       DirectSum.lof R ι (fun i ↦ F.obj (f i)) i x := by
-  have h : F.map (biproduct.ι f i) ≫ (F.mapBiproduct f).hom = biproduct.ι (F.obj ∘ f) i :=
-    (Iso.eq_comp_inv _).mp (by rw [mapBiproduct_inv, biproduct.ι_desc])
-  rw [← TauCeti.biproductDirectSumEquiv_ι]
-  exact congrArg (TauCeti.biproductDirectSumEquiv _) (ConcreteCategory.congr_hom h x)
+  have h : F.map (biproduct.ι f i) ≫ (F.mapBiproduct f).hom =
+      biproduct.ι (fun i ↦ F.obj (f i)) i :=
+    F.map_ι_mapBiproduct_hom f i
+  rw [mapBiproductDirectSumEquiv, LinearEquiv.trans_apply, Iso.toLinearEquiv_apply,
+    ← ModuleCat.comp_apply, h, TauCeti.biproductDirectSumEquiv_ι]
 
 /-- The inverse of `mapBiproductDirectSumEquiv` is the `i`-th biproduct inclusion on the `i`-th
 summand. -/

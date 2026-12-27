@@ -16,6 +16,7 @@ public import TauCeti.CategoryTheory.Preadditive.Mat.Karoubi
 public import TauCeti.CategoryTheory.Preadditive.ModCat.FiniteFree
 public import TauCeti.CategoryTheory.Preadditive.Projective.FiniteProducts
 import TauCeti.CategoryTheory.Idempotents.Karoubi
+import TauCeti.CategoryTheory.Limits.Preserves.Shapes.Biproducts
 
 /-!
 # Finitely generated projectives over a preadditive category
@@ -111,10 +112,7 @@ theorem ι_hom_liftToBiproductsObjIso_inv_hom_liftToBiproductsYonedaObjIsoCoprod
   simp only [liftToBiproductsYonedaObjIsoCoproduct, Iso.trans_hom, Functor.mapIso_hom,
     Category.assoc, ← Functor.map_comp_assoc, Iso.inv_hom_id, Category.comp_id]
   rw [← Category.assoc]
-  have hi : (inclusion C).map (biproduct.ι F i) ≫ ((inclusion C).mapBiproduct F).hom =
-      biproduct.ι ((inclusion C).obj ∘ F) i := by
-    rw [← Iso.eq_comp_inv, Functor.mapBiproduct_inv, biproduct.ι_desc]
-  rw [hi, biproduct.isoCoproduct_hom, biproduct.ι_desc]
+  rw [(inclusion C).map_ι_mapBiproduct_hom F i, biproduct.isoCoproduct_hom, biproduct.ι_desc]
   -- The underlying functors of the additive Yoneda objects are the representables.
   rfl
 
