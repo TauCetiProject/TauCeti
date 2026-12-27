@@ -131,17 +131,6 @@ theorem signature_zero : signature (0 : Matrix ι ι 𝕜) = 0 := by
   simp only [neg_zero] at h
   omega
 
-/-- A matrix indexed by an empty type has signature zero. -/
-@[simp]
-theorem signature_of_isEmpty [IsEmpty ι] (A : Matrix ι ι 𝕜) : signature A = 0 := by
-  classical
-  have h : Module.finrank 𝕜 (ι → 𝕜) = 0 := by simp
-  have hpos := _root_.sigPos_le_finrank A.toQuadraticForm'
-  have hneg := _root_.sigPos_le_finrank (-A.toQuadraticForm')
-  rw [h] at hpos hneg
-  rw [signature_def, ← sigPos_neg]
-  omega
-
 /-- The signature of a matrix is at most its size in absolute value. -/
 theorem abs_signature_le_card (A : Matrix ι ι 𝕜) : |signature A| ≤ Fintype.card ι := by
   classical
@@ -151,6 +140,11 @@ theorem abs_signature_le_card (A : Matrix ι ι 𝕜) : |signature A| ≤ Fintyp
   rw [Module.finrank_fintype_fun_eq_card] at hpos hneg
   rw [signature_def, abs_le]
   omega
+
+/-- A matrix indexed by an empty type has signature zero. -/
+@[simp]
+theorem signature_of_isEmpty [IsEmpty ι] (A : Matrix ι ι 𝕜) : signature A = 0 := by
+  simpa using abs_signature_le_card A
 
 section StrictOrdered
 
