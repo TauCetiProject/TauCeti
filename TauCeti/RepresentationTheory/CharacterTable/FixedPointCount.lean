@@ -8,31 +8,40 @@ module
 public import TauCeti.GroupTheory.AlmostConjugate
 public import TauCeti.RepresentationTheory.CharacterTable.Determined
 public import TauCeti.RepresentationTheory.Induction.Permutation
+import TauCeti.GroupTheory.GroupAction.Burnside
+import TauCeti.LinearAlgebra.Matrix.DotProduct
+import TauCeti.RepresentationTheory.Invariants
+import TauCeti.RepresentationTheory.OfMulAction
 
 /-!
-# Permutation representations in characteristic zero are classified by fixed-point counts
+# Fixed-point counts and equivalence of permutation representations
 
-Let `G` be a group acting on finite types `X` and `Y`, and let `k` be a field of
-characteristic zero. The character of the permutation representation `k[X]` at `g` is the number
-of points of `X` fixed by `g`, cast into `k` (`TauCeti.char_ofMulAction`), and over a field of
-characteristic zero a finite-dimensional representation of a finite group is determined by its
-character (`Representation.nonempty_equiv_of_character_eq`). The two actions factor through a
-finite group, namely the image of `G` in `Perm X × Perm Y`, and the characteristic-zero hypothesis
-makes the cast injective, so the two statements combine into an exact criterion:
+Let `G` be a group acting on finite types `X` and `Y`. Over any nontrivial commutative ring `k`,
+an equivalence of the permutation representations `k[X]` and `k[Y]` implies `#X^g = #Y^g` for
+every `g : G`. The character alone sees only the count cast into `k`: in characteristic two,
+the identity and the transposition on two points have the same trace.
 
-`k[X] ≃ k[Y]` as representations of `G` **if and only if** `#X^g = #Y^g` for every `g : G`.
+Both actions factor through the finite image of `G` in `Perm X × Perm Y`. For this image the
+numbers of orbits on `X × X`, `X × Y` and `Y × Y` agree: they are the ranks of the invariants
+of three equivalent tensor products, by the orbit-sum basis. Burnside's lemma identifies these
+numbers times the order of the image with the three dot products of the fixed-point count
+vectors over `ℤ`. Thus the difference of the vectors has squared length zero.
 
-Both directions need the characteristic-zero hypothesis, for different reasons. Without it the
-fixed-point counts are only visible modulo the characteristic, so an isomorphism says less; and
-without it a representation of a finite group is not determined by its character at all.
+Over a field of characteristic zero the converse holds: equal fixed-point counts give equal
+characters (`TauCeti.char_ofMulAction`), which determine the representations of the finite image
+(`Representation.nonempty_equiv_of_character_eq`). The converse can fail in characteristic two.
+For the Klein four-group, the regular action plus two fixed points and the disjoint union of the
+three two-point coset spaces both have six points, with two fixed by each nonidentity element.
+The group sum acts nontrivially on the regular summand but vanishes on each two-point coset
+space, where every stabilizer has order two.
 
-The criterion is strictly weaker than an equivalence of `G`-sets: an equivariant equivalence
-`X ≃ Y` gives an equivalence of permutation representations
-(`TauCeti.ofMulActionEquivCongr`), but the converse fails, and the subgroup form below is exactly
-where it fails. Taking `X = G ⧸ H` and `Y = G ⧸ K` for subgroups `H` and `K`, the criterion says
-that the trivial representations of `H` and of `K` induce to equivalent representations of `G`
-precisely when every element of `G` fixes as many cosets of `H` as of `K` — the classical condition
-of Gassmann, satisfied by non-conjugate subgroups, so that `G ⧸ H` and `G ⧸ K` need not be
+The characteristic-zero criterion is strictly weaker than an equivalence of `G`-sets:
+an equivariant equivalence `X ≃ Y` gives an equivalence of permutation representations
+(`TauCeti.ofMulActionEquivCongr`), but the converse fails. Taking `X = G ⧸ H` and `Y = G ⧸ K`
+for subgroups `H` and `K` of a finite group `G`, the criterion says that their trivial
+representations induce to equivalent representations of `G` precisely when every element of `G`
+fixes as many cosets of `H` as of `K` — the classical condition of Gassmann, satisfied by
+non-conjugate subgroups, so that `G ⧸ H` and `G ⧸ K` need not be
 isomorphic `G`-sets. By the fixed-coset identity `Subgroup.natCard_fixedBy_mul_natCard` the
 condition says that `H` and `K` are almost conjugate, meeting every conjugacy class of `G` in the
 same number of elements (`Subgroup.almostConjugate_iff_forall_natCard_fixedBy_eq`). Nothing about
@@ -41,7 +50,7 @@ Gassmann's examples is proved here; what is proved is the criterion they are exa
 ## Main statements
 
 * `TauCeti.natCard_fixedBy_eq_of_nonempty_equiv_ofMulAction`: equivalent permutation representations
-  have equal fixed-point counts.
+  over a nontrivial commutative ring have equal fixed-point counts as natural numbers.
 * `TauCeti.nonempty_equiv_ofMulAction_iff_forall_natCard_fixedBy_eq`: **the classification** —
   over a field of characteristic zero, two permutation representations of a group on finite sets are
   equivalent exactly when the fixed-point counts of the underlying `G`-sets agree.
@@ -66,25 +75,69 @@ open MulAction Representation
 
 namespace TauCeti
 
-universe u v w
+universe u v w w'
+
+section FixedPointCounts
+
+variable (k : Type u) (G : Type v) (X : Type w) (Y : Type w') [Group G]
+  [MulAction G X] [MulAction G Y]
+
+/-- Both sides of the classification can be tested on the joint permutation image. -/
+private theorem exists_perm_subgroup [Semiring k] :
+    ∃ (H : Subgroup (Equiv.Perm X × Equiv.Perm Y)) (_ : MulAction H X) (_ : MulAction H Y),
+      (Nonempty ((ofMulAction k G X).Equiv (ofMulAction k G Y)) ↔
+        Nonempty ((ofMulAction k H X).Equiv (ofMulAction k H Y))) ∧
+      ((∀ q : H, Nat.card (fixedBy X q) = Nat.card (fixedBy Y q)) ↔
+        ∀ g : G, Nat.card (fixedBy X g) = Nat.card (fixedBy Y g)) := by
+  let f := (toPermHom G X).prod (toPermHom G Y)
+  letI : MulAction f.range X := compHom X ((MonoidHom.fst _ _).comp f.range.subtype)
+  letI : MulAction f.range Y := compHom Y ((MonoidHom.snd _ _).comp f.range.subtype)
+  exact ⟨f.range, inferInstance, inferInstance,
+    Representation.nonempty_equiv_comp_iff_of_surjective (ρ := ofMulAction k f.range X)
+      (σ := ofMulAction k f.range Y) f.rangeRestrict f.rangeRestrict_surjective,
+    f.rangeRestrict_surjective.forall⟩
+
+variable [CommRing k] [Nontrivial k] [Finite X]
+
+/-- Compute the integral dot product by counting orbits, without taking traces in `k`. -/
+private theorem dotProduct_natCard_fixedBy [Fintype G] [Finite Y] :
+    (fun g : G ↦ (Nat.card (fixedBy X g) : ℤ)) ⬝ᵥ (fun g : G ↦ (Nat.card (fixedBy Y g) : ℤ)) =
+      (Module.finrank k ((ofMulAction k G X).tprod (ofMulAction k G Y)).invariants : ℤ) *
+        Nat.card G := by
+  let e : (ofMulAction k G (X × Y)).Equiv ((ofMulAction k G X).tprod (ofMulAction k G Y)) :=
+    .mk (MonoidAlgebra.tensorEquiv k).symm fun _ ↦
+      (MonoidAlgebra.basis (X × Y) k).ext fun _ ↦ by
+        simp [MonoidAlgebra.tensorEquiv_symm_single_eq_single_one_tmul]
+  rw [← e.invariantsLinearEquiv.finrank_eq,
+    Module.finrank_eq_nat_card_basis (invariantOrbitSumBasis k G (X × Y)), dotProduct]
+  exact_mod_cast sum_card_fixedBy_mul_card_fixedBy_eq_card_orbits_mul_card_group (G := G) X Y
+
+variable {G X Y} in
+/-- **Equivalent permutation representations have equal fixed-point counts.** Over a nontrivial
+commutative ring the counts agree as natural numbers, even in positive characteristic.
+Finiteness of `X` implies that of `Y` by the underlying linear equivalence. -/
+theorem natCard_fixedBy_eq_of_nonempty_equiv_ofMulAction
+    (h : Nonempty ((ofMulAction k G X).Equiv (ofMulAction k G Y))) (g : G) :
+    Nat.card (fixedBy X g) = Nat.card (fixedBy Y g) := by
+  obtain ⟨H, _, _, he, hf⟩ := exists_perm_subgroup k G X Y
+  obtain ⟨e⟩ := he.mp h
+  have : Finite Y :=
+    Module.Finite.finite_basis ((MonoidAlgebra.basis Y k).map e.toLinearEquiv.symm)
+  letI := Fintype.ofFinite H
+  have hXX := dotProduct_natCard_fixedBy k H X X
+  have hXY := dotProduct_natCard_fixedBy k H X Y
+  rw [(e.tprod e).invariantsLinearEquiv.finrank_eq] at hXX
+  rw [(e.tprod (.refl (ofMulAction k H Y))).invariantsLinearEquiv.finrank_eq] at hXY
+  have hEq := Matrix.eq_of_dotProduct_eq_self hXX (dotProduct_natCard_fixedBy k H Y Y) hXY
+  exact hf.mp (fun q ↦ Nat.cast_injective (congrFun hEq q)) g
+
+end FixedPointCounts
 
 variable (k : Type u) [Field k] {G : Type v} [Group G] [Finite G]
 
 section Classification
 
 variable {X Y : Type w} [MulAction G X] [MulAction G Y] [Finite X] [Finite Y]
-
-omit [Finite G] in
-/-- **Equivalent permutation representations have equal fixed-point counts.** Equivalent
-representations have equal characters, the character of `k[X]` at `g` is `#X^g` cast into `k`, and
-in characteristic zero that cast is injective. -/
-theorem natCard_fixedBy_eq_of_nonempty_equiv_ofMulAction [CharZero k]
-    (h : Nonempty ((ofMulAction k G X).Equiv (ofMulAction k G Y))) (g : G) :
-    Nat.card (fixedBy X g) = Nat.card (fixedBy Y g) := by
-  obtain ⟨φ⟩ := h
-  have hchar := congrFun (Representation.char_iso φ) g
-  rw [char_ofMulAction, char_ofMulAction] at hchar
-  exact Nat.cast_injective hchar
 
 omit [Finite G] in
 /-- **Permutation representations in characteristic zero are classified by fixed-point counts.**
@@ -95,27 +148,10 @@ theorem nonempty_equiv_ofMulAction_iff_forall_natCard_fixedBy_eq [CharZero k] :
     Nonempty ((ofMulAction k G X).Equiv (ofMulAction k G Y)) ↔
       ∀ g : G, Nat.card (fixedBy X g) = Nat.card (fixedBy Y g) := by
   refine ⟨fun h g ↦ natCard_fixedBy_eq_of_nonempty_equiv_ofMulAction k h g, fun h ↦ ?_⟩
-  -- Backward direction: factor both actions through the finite group `Perm X × Perm Y`, read the
-  -- fixed-point counts as permutation characters of the image of `G`, and compare characters there.
-  let f : G →* Equiv.Perm X × Equiv.Perm Y :=
-    (MulAction.toPermHom G X).prod (MulAction.toPermHom G Y)
-  let ρX : Representation k f.range (MonoidAlgebra k X) :=
-    (ofMulAction k (Equiv.Perm X) X).comp ((MonoidHom.fst _ _).comp f.range.subtype)
-  let ρY : Representation k f.range (MonoidAlgebra k Y) :=
-    (ofMulAction k (Equiv.Perm Y) Y).comp ((MonoidHom.snd _ _).comp f.range.subtype)
-  have hX : ∀ g, ofMulAction k G X g = ρX (f.rangeRestrict g) := fun g ↦
-    MonoidAlgebra.lhom_ext' fun x ↦ LinearMap.ext_ring (by simp [ρX, f])
-  have hY : ∀ g, ofMulAction k G Y g = ρY (f.rangeRestrict g) := fun g ↦
-    MonoidAlgebra.lhom_ext' fun x ↦ LinearMap.ext_ring (by simp [ρY, f])
-  obtain ⟨φ⟩ := Representation.nonempty_equiv_of_character_eq ρX ρY (funext fun q ↦ by
-    obtain ⟨g, rfl⟩ := f.rangeRestrict_surjective q
-    have hc : (ofMulAction k G X).character g = (ofMulAction k G Y).character g := by
-      rw [char_ofMulAction, char_ofMulAction]
-      exact congrArg Nat.cast (h g)
-    simpa [Representation.character, hX, hY] using hc)
-  refine ⟨.mk φ.toLinearEquiv fun g ↦ ?_⟩
-  rw [hX, hY]
-  exact φ.isIntertwining' _
+  obtain ⟨H, _, _, he, hf⟩ := exists_perm_subgroup k G X Y
+  refine he.mpr (Representation.nonempty_equiv_of_character_eq _ _ (funext fun q ↦ ?_))
+  rw [char_ofMulAction, char_ofMulAction]
+  exact congrArg Nat.cast (hf.mpr h q)
 
 omit [Finite G] in
 /-- **The classification in `Rep k G`.** The permutation representations of two finite `G`-sets are
