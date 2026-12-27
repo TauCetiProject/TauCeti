@@ -30,7 +30,9 @@ Complements to `Mathlib.CategoryTheory.Limits.Shapes.FunctorToTypes`:
   pullback if for all `x` and `y` with the same image there is exactly one `g` with `a (x, g) = y`
   (`CategoryTheory.FunctorToTypes.isPullback_prod_fst_of_existsUnique`).
 * **Indexed products**: the functor of tuples of values `CategoryTheory.FunctorToTypes.pi`,
-  with its reindexing `CategoryTheory.FunctorToTypes.piReindex` along maps of index types.
+  with its projections `CategoryTheory.FunctorToTypes.pi.π`, the entrywise maps
+  `CategoryTheory.FunctorToTypes.piMap`, and its reindexing
+  `CategoryTheory.FunctorToTypes.piReindex` along maps of index types.
 * **Indexed coproducts**: the pointwise disjoint union (sigma) functor
   `CategoryTheory.FunctorToTypes.sigma`, its canonical inclusions
   `CategoryTheory.FunctorToTypes.sigma.ι`, and
@@ -113,6 +115,45 @@ lemma isPullback_prod_fst_of_existsUnique {F' E : C ⥤ Type w} {a : prod F G �
 def pi {I : Type w'} (F : I → C ⥤ Type w) : C ⥤ Type (max w w') where
   obj A := ∀ i, (F i).obj A
   map g := ↾fun x i => (F i).map g (x i)
+
+/-- The functor of tuples acts entrywise. -/
+lemma pi_map_apply {I : Type w'} (F : I → C ⥤ Type w) {A B : C} (g : A ⟶ B)
+    (x : (pi F).obj A) (i : I) : (pi F).map g x i = (F i).map g (x i) :=
+  (rfl)
+
+/-- The projection of the functor of tuples to the entry `i`. The values of the `F i` lie in a
+universe containing `I`, so that they lie in the same universe as the tuples. -/
+@[expose, simps]
+def pi.π {I : Type w'} (F : I → C ⥤ Type (max w w')) (i : I) : pi F ⟶ F i where
+  app _ := ↾fun x ↦ x i
+
+/-- The entrywise map of tuples given by a family of morphisms of functors. -/
+@[expose, simps]
+def piMap {I : Type w'} {F G : I → C ⥤ Type w} (α : ∀ i, F i ⟶ G i) : pi F ⟶ pi G where
+  app _ := ↾fun x i ↦ (α i).app _ (x i)
+  naturality _ _ f := by
+    apply ConcreteCategory.hom_ext
+    exact fun x ↦ funext fun i ↦ NatTrans.naturality_apply (α i) f (x i)
+
+/-- The entrywise map, evaluated at an entry. -/
+lemma piMap_app_apply {I : Type w'} {F G : I → C ⥤ Type w} (α : ∀ i, F i ⟶ G i) {A : C}
+    (x : (pi F).obj A) (i : I) : (piMap α).app A x i = (α i).app A (x i) :=
+  (rfl)
+
+@[simp] lemma piMap_id {I : Type w'} (F : I → C ⥤ Type w) : piMap (fun i ↦ 𝟙 (F i)) = 𝟙 _ := (rfl)
+
+@[reassoc (attr := simp)]
+lemma piMap_comp {I : Type w'} {F G H : I → C ⥤ Type w} (α : ∀ i, F i ⟶ G i)
+    (β : ∀ i, G i ⟶ H i) : piMap α ≫ piMap β = piMap fun i ↦ α i ≫ β i := (rfl)
+
+@[reassoc (attr := simp)]
+lemma piMap_π {I : Type w'} {F G : I → C ⥤ Type (max w w')} (α : ∀ i, F i ⟶ G i) (i : I) :
+    piMap α ≫ pi.π G i = pi.π F i ≫ α i := (rfl)
+
+/-- A family of isomorphisms gives an isomorphism of the functors of tuples. -/
+instance {I : Type w'} {F G : I → C ⥤ Type w} (α : ∀ i, F i ⟶ G i) [∀ i, IsIso (α i)] :
+    IsIso (piMap α) :=
+  ⟨piMap fun i ↦ inv (α i), by simp, by simp⟩
 
 /-- Reindexing of tuples along a map `ζ : I → J`: it sends `(y_j)_{j ∈ J}` to `(y_{ζ i})_{i ∈ I}`.
 The universes of `I` and `J` agree so that both functors have the same target. -/

@@ -9,6 +9,7 @@ public import TauCeti.Algebra.Category.CommAlgCat.Perfect
 public import TauCeti.AlgebraicGeometry.AffineGrassmannian.Witt.Perfect
 public import TauCeti.AlgebraicGeometry.AffineGrassmannian.Witt.RelativePosition
 public import TauCeti.NumberTheory.HeckeStacks.ADLV.Basic
+import TauCeti.Algebra.CharP.Lemmas
 import TauCeti.RingTheory.WittVector.FractionRing
 import TauCeti.RingTheory.WittVector.Frobenius.Basic
 import TauCeti.RingTheory.WittVector.MapEquiv
@@ -36,6 +37,7 @@ to the category of perfect `k`-algebras of characteristic `p`.
 * `TauCeti.ADLV.wittFrobeniusTwist`: the lattice `bσ(Λ)`.
 * `TauCeti.ADLV.wittMapGL`: base change of `b ∈ GL_ι(W(k)[1/p])` to `GL_ι(W(S)[1/p])`.
 * `TauCeti.ADLV.wittFrobeniusTwistHom`: the endomorphism `Λ ↦ bσ(Λ)` of the affine Grassmannian.
+* `TauCeti.ADLV.wittTranslateHom`: the translation `Λ ↦ h Λ` of the affine Grassmannian.
 * `TauCeti.ADLV.wittBoundedSphericalLocus`: the bounded locus `X_{≤μ}(b)`.
 * `TauCeti.ADLV.wittSphericalLocus`: the exact locus `X_μ(b)`.
 
@@ -59,6 +61,11 @@ to the category of perfect `k`-algebras of characteristic `p`.
   `g⁻¹ b σ(g) ∈ K p^μ K`, comparing with `TauCeti.ADLV.affineDeligneLusztigPoints`.
 * `TauCeti.ADLV.smul_mem_wittSphericalLocus_twistedConj_iff`: changing `b` within its
   `σ`-conjugacy class translates the loci.
+* `TauCeti.ADLV.wittFrobeniusTwist_wittFrobeniusTwist`: the composition of two Frobenius twists.
+* `TauCeti.ADLV.wittFrobeniusTwist_bijective`: over a perfect ring with `p = 0`, the Frobenius
+  twist is a bijection on lattices, so `TauCeti.ADLV.wittFrobeniusTwistHom` is an isomorphism.
+* `TauCeti.ADLV.hasWittRelativePositionLE_wittFrobeniusTwist_iff`: it preserves the bounds on
+  relative positions.
 
 ## Examples
 
@@ -170,12 +177,13 @@ theorem mapsTo_wittFrobeniusGL_range {r : ℕ} : Set.MapsTo (wittFrobeniusGL p �
   ext i j
   simp
 
-/-- Replacing `b` by its `σ`-conjugate `h b σ(h)⁻¹` and `Λ` by `h Λ` translates `bσ(Λ)` by `h`. -/
+/-- Replacing `b` by `h b σ(h')⁻¹` and `Λ` by `h' Λ` translates `bσ(Λ)` by `h`. For `h' = h` this
+is the effect of `σ`-conjugation. -/
 theorem wittFrobeniusTwist_twistedConj_smul (r : ℕ)
-    (b h : GL ι (Localization.Away (p : 𝕎 A)))
+    (b h h' : GL ι (Localization.Away (p : 𝕎 A)))
     (Λ : ProjectiveLattice (𝕎 A) (Localization.Away (p : 𝕎 A))
       (ι → Localization.Away (p : 𝕎 A))) :
-    wittFrobeniusTwist r (h * b * (wittFrobeniusGL p ι r A h)⁻¹) (h • Λ) =
+    wittFrobeniusTwist r (h * b * (wittFrobeniusGL p ι r A h')⁻¹) (h' • Λ) =
       h • wittFrobeniusTwist r b Λ := by
   rw [wittFrobeniusTwist_smul, inv_mul_cancel_right, mul_smul, wittFrobeniusTwist]
 
@@ -191,7 +199,94 @@ theorem awayNatCastBaseChange_wittFrobeniusTwist (r : ℕ) (f : A →+* A')
   rw [wittFrobeniusTwist, wittFrobeniusTwist, awayNatCastBaseChange_GL_smul,
     ← awayNatCastBaseChange_comp, ← awayNatCastBaseChange_comp, WittVector.map_comp_frobenius_pow]
 
+omit [FaithfulSMul (WittVector p A) (Localization.Away (p : WittVector p A))] in
+/-- The zeroth power of the Frobenius acts trivially on `GL_ι(W(A)[1/p])`. -/
+@[simp]
+theorem wittFrobeniusGL_zero : wittFrobeniusGL p ι 0 A = MonoidHom.id _ := by
+  ext g i j
+  simp [RingHom.one_def, Localization.awayNatCastMap_id]
+
+omit [FaithfulSMul (WittVector p A) (Localization.Away (p : WittVector p A))] in
+/-- The action of `φ ^ (r + s)` on `GL_ι(W(A)[1/p])` is that of `φ ^ s` followed by that of
+`φ ^ r`. -/
+theorem wittFrobeniusGL_add (r s : ℕ) :
+    wittFrobeniusGL p ι (r + s) A = (wittFrobeniusGL p ι r A).comp (wittFrobeniusGL p ι s A) := by
+  ext g i j
+  simp [pow_add, RingHom.mul_def, Localization.awayNatCastMap_comp]
+
+omit [FaithfulSMul (WittVector p A) (Localization.Away (p : WittVector p A))] in
+/-- The `j`-th iterate of the action of `σ = φ ^ r` on `GL_ι(W(A)[1/p])` is the action of
+`σ ^ j = φ ^ (r * j)`. -/
+theorem iterate_wittFrobeniusGL (r j : ℕ) :
+    (⇑(wittFrobeniusGL p ι r A))^[j] = wittFrobeniusGL p ι (r * j) A := by
+  induction j with
+  | zero => ext1 g; simp
+  | succ j ih =>
+    ext1 g
+    rw [Function.iterate_succ_apply', ih, mul_add_one, add_comm, wittFrobeniusGL_add,
+      MonoidHom.comp_apply]
+
+/-- The Frobenius twist for `σ = φ ^ 0` and `b = 1` is the identity. -/
+@[simp]
+theorem wittFrobeniusTwist_zero_one (Λ : ProjectiveLattice (𝕎 A) (Localization.Away (p : 𝕎 A))
+    (ι → Localization.Away (p : 𝕎 A))) : wittFrobeniusTwist 0 1 Λ = Λ := by
+  rw [wittFrobeniusTwist_def, one_smul, pow_zero, RingHom.one_def, awayNatCastBaseChange_id]
+
+/-- **Composition of Frobenius twists.** For `σ = φ ^ r` and `τ = φ ^ s`, one has
+`b σ(c τ(Λ)) = b σ(c) (σ τ)(Λ)`. -/
+theorem wittFrobeniusTwist_wittFrobeniusTwist (r s : ℕ)
+    (b c : GL ι (Localization.Away (p : 𝕎 A)))
+    (Λ : ProjectiveLattice (𝕎 A) (Localization.Away (p : 𝕎 A))
+      (ι → Localization.Away (p : 𝕎 A))) :
+    wittFrobeniusTwist r b (wittFrobeniusTwist s c Λ) =
+      wittFrobeniusTwist (r + s) (b * wittFrobeniusGL p ι r A c) Λ := by
+  rw [wittFrobeniusTwist_def s, wittFrobeniusTwist_smul, ← awayNatCastBaseChange_comp,
+    wittFrobeniusTwist_def, pow_add, RingHom.mul_def]
+
+/-- Over a perfect ring with `p = 0`, the Frobenius twist `Λ ↦ bσ(Λ)` is a bijection on
+lattices. -/
+theorem wittFrobeniusTwist_bijective [PerfectRing A p] (hA : (p : A) = 0) (r : ℕ)
+    (b : GL ι (Localization.Away (p : 𝕎 A))) :
+    Function.Bijective (wittFrobeniusTwist r b) := by
+  have hφ : Function.Bijective (WittVector.frobenius : 𝕎 A →+* 𝕎 A) := by
+    obtain _ | _ := subsingleton_or_charP_of_natCast_eq_zero (Fact.out : p.Prime) hA
+    · exact Function.bijective_of_subsingleton _
+    · exact WittVector.frobenius_bijective p A
+  have hφr : Function.Bijective ((WittVector.frobenius : 𝕎 A →+* 𝕎 A) ^ r : 𝕎 A →+* 𝕎 A) := by
+    rw [RingHom.coe_pow]
+    exact hφ.iterate r
+  simpa only [Function.comp_def, ← wittFrobeniusTwist_def] using
+    (MulAction.bijective (β := ProjectiveLattice (𝕎 A) (Localization.Away (p : 𝕎 A))
+      (ι → Localization.Away (p : 𝕎 A))) b).comp (awayNatCastBaseChange_bijective _ hφr)
+
 end FrobeniusTwist
+
+/-- The Frobenius twist `Λ ↦ bσ(Λ)` neither creates nor destroys a bound on the relative position of
+two lattices. -/
+@[simp]
+theorem hasWittRelativePositionLE_wittFrobeniusTwist_iff {ι : Type*} [Fintype ι] [DecidableEq ι]
+    {A : Type u} [CommRing A]
+    [FaithfulSMul (WittVector p A) (Localization.Away (p : WittVector p A))] {μ : ι → ℤ} (r : ℕ)
+    (b : GL ι (Localization.Away (p : 𝕎 A)))
+    {Λ Λ' : ProjectiveLattice (WittVector p A) (Localization.Away (p : WittVector p A))
+      (ι → Localization.Away (p : WittVector p A))} :
+    HasWittRelativePositionLE μ (wittFrobeniusTwist r b Λ) (wittFrobeniusTwist r b Λ') ↔
+      HasWittRelativePositionLE μ Λ Λ' := by
+  rw [wittFrobeniusTwist_def, wittFrobeniusTwist_def, hasWittRelativePositionLE_smul_iff,
+    hasWittRelativePositionLE_awayNatCastBaseChange_frobenius_pow_iff]
+
+/-- The Frobenius twist `Λ ↦ bσ(Λ)` does not change the relative position of two lattices. -/
+@[simp]
+theorem hasWittRelativePosition_wittFrobeniusTwist_iff {ι : Type*} [Fintype ι] [DecidableEq ι]
+    {A : Type u} [CommRing A]
+    [FaithfulSMul (WittVector p A) (Localization.Away (p : WittVector p A))] {μ : ι → ℤ} (r : ℕ)
+    (b : GL ι (Localization.Away (p : 𝕎 A)))
+    {Λ Λ' : ProjectiveLattice (WittVector p A) (Localization.Away (p : WittVector p A))
+      (ι → Localization.Away (p : WittVector p A))} :
+    HasWittRelativePosition μ (wittFrobeniusTwist r b Λ) (wittFrobeniusTwist r b Λ') ↔
+      HasWittRelativePosition μ Λ Λ' := by
+  rw [wittFrobeniusTwist_def, wittFrobeniusTwist_def, hasWittRelativePosition_smul_iff,
+    hasWittRelativePosition_awayNatCastBaseChange_frobenius_pow_iff]
 
 variable {ι : Type*} [Fintype ι] [DecidableEq ι] {k : Type u} [CommRing k]
 
@@ -270,6 +365,81 @@ noncomputable def wittFrobeniusTwistHom :
 theorem wittFrobeniusTwistHom_app : (wittFrobeniusTwistHom r b).app S =
     ↾fun Λ ↦ wittFrobeniusTwist r (wittMapGL S.obj b) Λ :=
   (rfl)
+
+/-- The Frobenius twist `Λ ↦ bσ(Λ)` is an automorphism of the Witt vector affine Grassmannian on
+perfect `k`-algebras of characteristic `p`. -/
+instance : IsIso (wittFrobeniusTwistHom.{w, u} r b) := by
+  refine (NatTrans.isIso_iff_isIso_app _).mpr fun S ↦ (isIso_iff_bijective _).mpr ?_
+  have := S.property.perfectRing
+  rw [wittFrobeniusTwistHom_app]
+  exact wittFrobeniusTwist_bijective S.property.natCast_eq_zero r (wittMapGL S.obj b)
+
+/-- The component of `TauCeti.ADLV.wittFrobeniusTwistHom` at `S`, applied to a lattice. -/
+theorem wittFrobeniusTwistHom_app_apply (Λ : (perfectAlgebraWittLatticeFunctor p n k).obj S) :
+    (wittFrobeniusTwistHom r b).app S Λ = wittFrobeniusTwist r (wittMapGL S.obj b) Λ :=
+  (rfl)
+
+/-- The translation `Λ ↦ h Λ` of the Witt vector affine Grassmannian over perfect `k`-algebras by an
+element `h` of `GL_n(W(k)[1/p])`. -/
+noncomputable def wittTranslateHom (h : GL (Fin n) (Localization.Away (p : 𝕎 k))) :
+    perfectAlgebraWittLatticeFunctor.{u, w} p n k ⟶ perfectAlgebraWittLatticeFunctor p n k where
+  app S := ↾fun Λ : ProjectiveLattice (𝕎 S.obj) (Localization.Away (p : 𝕎 S.obj))
+      (Fin n → Localization.Away (p : 𝕎 S.obj)) ↦
+    wittMapGL S.obj h • Λ
+  naturality S T f := by
+    apply ConcreteCategory.hom_ext
+    intro Λ
+    simp only [ConcreteCategory.comp_apply, TypeCat.hom_ofHom, TypeCat.Fun.coe_mk]
+    rw [perfectAlgebraWittLatticeFunctor_map_apply, perfectAlgebraWittLatticeFunctor_map_apply,
+      awayNatCastBaseChange_GL_smul, map_wittMapGL]
+
+/-- The translation by `h` sends `Λ` to `h Λ`. -/
+@[simp]
+theorem wittTranslateHom_app (h : GL (Fin n) (Localization.Away (p : 𝕎 k))) :
+    (wittTranslateHom h).app S =
+      ↾fun Λ : ProjectiveLattice (𝕎 S.obj) (Localization.Away (p : 𝕎 S.obj))
+        (Fin n → Localization.Away (p : 𝕎 S.obj)) ↦
+        wittMapGL S.obj h • Λ :=
+  (rfl)
+
+/-- The component of `TauCeti.ADLV.wittTranslateHom` at `S`, applied to a lattice. -/
+theorem wittTranslateHom_app_apply (h : GL (Fin n) (Localization.Away (p : 𝕎 k)))
+    (Λ : ProjectiveLattice (𝕎 S.obj) (Localization.Away (p : 𝕎 S.obj))
+      (Fin n → Localization.Away (p : 𝕎 S.obj))) :
+    (wittTranslateHom h).app S Λ = wittMapGL S.obj h • Λ :=
+  (rfl)
+
+/-- The translation by `1` is the identity. -/
+@[simp]
+theorem wittTranslateHom_one :
+    wittTranslateHom.{w} (1 : GL (Fin n) (Localization.Away (p : 𝕎 k))) = 𝟙 _ := by
+  refine NatTrans.ext (funext fun S ↦ ConcreteCategory.hom_ext _ _ fun Λ ↦ ?_)
+  rw [wittTranslateHom_app_apply, map_one, one_smul, NatTrans.id_app, ConcreteCategory.id_apply]
+
+/-- The translation by `h` followed by the translation by `g` is the translation by `g h`. -/
+@[reassoc (attr := simp)]
+theorem wittTranslateHom_comp (g h : GL (Fin n) (Localization.Away (p : 𝕎 k))) :
+    wittTranslateHom.{w} h ≫ wittTranslateHom g = wittTranslateHom (g * h) := by
+  refine NatTrans.ext (funext fun S ↦ ConcreteCategory.hom_ext _ _ fun Λ ↦ ?_)
+  rw [NatTrans.comp_app, ConcreteCategory.comp_apply, wittTranslateHom_app_apply,
+    wittTranslateHom_app_apply, wittTranslateHom_app_apply, map_mul, mul_smul]
+
+/-- Translations are automorphisms of the affine Grassmannian. -/
+instance (h : GL (Fin n) (Localization.Away (p : 𝕎 k))) : IsIso (wittTranslateHom.{w} h) :=
+  ⟨wittTranslateHom h⁻¹, by simp, by simp⟩
+
+/-- The translations by `h'` and `h` intertwine the Frobenius twists by `b` and by
+`h b σ(h')⁻¹`. -/
+theorem wittTranslateHom_comp_wittFrobeniusTwistHom
+    (h h' b : GL (Fin n) (Localization.Away (p : 𝕎 k))) :
+    wittTranslateHom.{w} h' ≫
+        wittFrobeniusTwistHom r (h * b * (wittFrobeniusGL p (Fin n) r k h')⁻¹) =
+      wittFrobeniusTwistHom r b ≫ wittTranslateHom h := by
+  refine NatTrans.ext (funext fun S ↦ ConcreteCategory.hom_ext _ _ fun Λ ↦ ?_)
+  rw [NatTrans.comp_app, NatTrans.comp_app, ConcreteCategory.comp_apply,
+    ConcreteCategory.comp_apply, wittTranslateHom_app_apply, wittFrobeniusTwistHom_app_apply,
+    wittFrobeniusTwistHom_app_apply, wittTranslateHom_app_apply, map_mul, map_mul, map_inv,
+    wittMapGL_wittFrobeniusGL, wittFrobeniusTwist_twistedConj_smul]
 
 variable (r b μ) in
 /-- The bounded spherical locus `X_{≤μ}(b)`: the lattices `Λ` such that the relative position of
