@@ -18,6 +18,10 @@ point. The common source is open and straddles the seam, and each chart maps the
 `0 ≤ ρ` onto `0 ≤ σ` and the seam onto the seam. The ambient inverse jets converge on one common
 target across the seam. Side preservation is stated with `OpenPartialHomeomorph.IsImage`, so
 `IsImage.symm_apply_mem_iff` gives it for the inverses on their targets.
+
+For a single map sending the seam into the seam with injective derivative and positive
+transverse derivative, `exists_openPartialHomeomorph_apply_eq_of_flatSeam` straightens it: some
+side-preserving `Cⁿ` chart of the target turns it into a linear inclusion near the seam point.
 -/
 
 public section
@@ -120,5 +124,104 @@ theorem exists_openPartialHomeomorph_tendstoContDiffAt_symm_of_flatSeam [Complet
       (0 ≤ σ (e i x) ↔ 0 ≤ ρ x) ∧ (σ (e i x) = 0 ↔ ρ x = 0) :=
     fun x hx => by rw [show e i x = Φ i x from congrFun hei x]; exact hi x (hEU (his ▸ hx))
   exact ⟨hei, his, hiT, hi₀, hic, fun x hx => (hfi x hx).1, fun x hx => (hfi x hx).2⟩
+
+/-! ### Immersion normal form at a flat seam -/
+
+/-- A map sending the seam `ρ = 0` near `x₀` into the seam `σ = 0` has a transverse derivative
+proportional to `ρ`: `σ (Df w) = σ (Df v) ρ w`, where `ρ v = 1`. -/
+private theorem apply_fderiv_eq_mul_of_flatSeam {ρ : E →L[ℝ] ℝ} {σ : F →L[ℝ] ℝ} {v x₀ : E}
+    (hv : ρ v = 1) {s : Set E} (hs : s ∈ 𝓝 x₀) (hρ₀ : ρ x₀ = 0) {f : E → F} {D : E →L[ℝ] F}
+    (hf : HasFDerivAt f D x₀) (hseam : ∀ x ∈ s, ρ x = 0 → σ (f x) = 0) (w : E) :
+    σ (D w) = σ (D v) * ρ w := by
+  -- Along the seam direction `w' = w - ρ w • v`, the function `t ↦ σ (f (x₀ + t w'))` vanishes
+  -- near `0`, so its derivative `σ (D w')` there vanishes.
+  set w' := w - ρ w • v
+  have hw' : ρ w' = 0 := by simp [w', hv]
+  have hline : HasDerivAt (fun t : ℝ ↦ x₀ + t • w') w' 0 := by
+    simpa using ((hasDerivAt_id (0 : ℝ)).smul_const w').const_add x₀
+  have hd : HasDerivAt (fun t : ℝ ↦ σ (f (x₀ + t • w'))) (σ (D w')) 0 :=
+    σ.hasFDerivAt.comp_hasDerivAt (0 : ℝ) (hf.comp_hasDerivAt_of_eq (0 : ℝ) hline (by simp))
+  have hzero : (fun t : ℝ ↦ σ (f (x₀ + t • w'))) =ᶠ[𝓝 0] fun _ ↦ 0 := by
+    filter_upwards [hline.continuousAt.preimage_mem_nhds (by simpa using hs)] with t ht
+    exact hseam _ ht (by simp [hρ₀, hw'])
+  have h0 : σ (D w') = 0 :=
+    hd.unique ((hasDerivAt_const (0 : ℝ) (0 : ℝ)).congr_of_eventuallyEq hzero)
+  have hw : w = w' + ρ w • v := by simp [w']
+  rw [hw, map_add, map_add, h0, map_smul, map_smul, smul_eq_mul, map_add, map_smul, hw', hv]
+  ring
+
+/-- If `σ (D v) ≠ 0`, the range of `D` and the hyperplane `ker σ` together span the space. -/
+private theorem codisjoint_ker_range_of_apply_ne_zero {σ : F →L[ℝ] ℝ} {D : E →L[ℝ] F} {v : E}
+    (hv : σ (D v) ≠ 0) : Codisjoint σ.ker D.range := by
+  rw [codisjoint_iff, Submodule.eq_top_iff']
+  intro y
+  refine Submodule.mem_sup.2 ⟨y - (σ y / σ (D v)) • D v, ?_, (σ y / σ (D v)) • D v,
+    ⟨(σ y / σ (D v)) • v, by simp⟩, by simp⟩
+  simp only [LinearMap.mem_ker, ContinuousLinearMap.coe_coe, map_sub, map_smul, smul_eq_mul,
+    div_mul_cancel₀ _ hv, sub_self]
+
+/-- **Immersion normal form at a flat seam.** Let `f : E → F` be `Cⁿ`, `n ≥ 1`, on an open set
+`s`, into a finite-dimensional space, and send the seam `ρ = 0` in `s` into the seam `σ = 0`.
+At a seam point `x₀` where `Df` is injective with positive transverse derivative `σ (Df v)`,
+`ρ v = 1`, there are a complement `C` of `E` in `F`, a continuous linear equivalence
+`L : E × C ≃ F` and a `Cⁿ` chart `κ` of `F` with `Cⁿ` inverse, preserving the closed side
+`0 ≤ σ`, in which `f` is the inclusion `x ↦ L (x, 0)` near `x₀`. -/
+theorem exists_openPartialHomeomorph_apply_eq_of_flatSeam [FiniteDimensional ℝ F] {n : ℕ∞}
+    (hn : 1 ≤ n) {ρ : E →L[ℝ] ℝ} {σ : F →L[ℝ] ℝ} {v x₀ : E} (hv : ρ v = 1) {s : Set E}
+    (hs : IsOpen s) (hx₀ : x₀ ∈ s) (hρ₀ : ρ x₀ = 0) {f : E → F} (hf : ContDiffOn ℝ n f s)
+    (hseam : ∀ x ∈ s, ρ x = 0 → σ (f x) = 0) (hinj : Function.Injective (fderiv ℝ f x₀))
+    (hpos : 0 < σ (fderiv ℝ f x₀ v)) :
+    ∃ (C : Submodule ℝ F) (L : (E × C) ≃L[ℝ] F) (κ : OpenPartialHomeomorph F F),
+      κ.IsImage {y | 0 ≤ σ y} {y | 0 ≤ σ y} ∧ ContDiffOn ℝ n κ κ.source ∧
+        ContDiffOn ℝ n κ.symm κ.target ∧ ∀ᶠ x in 𝓝 x₀, f x ∈ κ.source ∧ κ (f x) = L (x, 0) := by
+  have hn' : (n : WithTop ℕ∞) ≠ 0 := by exact_mod_cast (zero_lt_one.trans_le hn).ne'
+  have : FiniteDimensional ℝ E := FiniteDimensional.of_injective (fderiv ℝ f x₀).toLinearMap hinj
+  set D := fderiv ℝ f x₀
+  have hfd : HasFDerivAt f D x₀ :=
+    ((hf.differentiableOn hn').differentiableAt (hs.mem_nhds hx₀)).hasFDerivAt
+  have hD := apply_fderiv_eq_mul_of_flatSeam hv (hs.mem_nhds hx₀) hρ₀ hfd hseam
+  -- A complement `C` of the range of `D` inside the hyperplane `ker σ`.
+  obtain ⟨C, hCK, hC⟩ := (codisjoint_ker_range_of_apply_ne_zero hpos.ne').exists_isCompl
+  have hσC (c : C) : σ c = 0 := LinearMap.mem_ker.1 (hCK c.property)
+  let L := D.coprodSubtypeLEquivOfIsCompl hC.symm
+    (LinearMap.ker_eq_bot (f := (D : E →ₗ[ℝ] F)).2 hinj)
+  have hL (p : E × C) : L p = D p.1 + p.2 := by
+    simp [L, ContinuousLinearMap.coprodSubtypeLEquivOfIsCompl]
+  -- The map `Ψ (x, c) = f x + c` has invertible derivative `L` at `(x₀, 0)`.
+  let Ψ : E × C → F := fun p ↦ f p.1 + p.2
+  have hΨ : ContDiffOn ℝ n Ψ (Prod.fst ⁻¹' s) :=
+    (hf.comp contDiffOn_fst fun _ h ↦ h).add (C.subtypeL.contDiff.comp contDiff_snd).contDiffOn
+  have hΨd : HasFDerivAt Ψ (L : E × C →L[ℝ] F) (x₀, 0) := by
+    convert (hfd.comp (x₀, (0 : C)) hasFDerivAt_fst).add
+      (C.subtypeL.hasFDerivAt.comp (x₀, (0 : C)) hasFDerivAt_snd) using 1
+    · rfl
+    · exact ContinuousLinearMap.ext fun p ↦ by simp [hL]
+  obtain ⟨e, -, -, -, -, -, he, hxe, hes, -, hsymm, hside, -, -, -⟩ :=
+    exists_openPartialHomeomorph_tendstoContDiffAt_symm_of_flatSeam (l := (⊤ : Filter Unit))
+      (ρ := ρ.comp (ContinuousLinearMap.fst ℝ E C)) (σ := σ) (v := (v, 0)) (by simpa using hv)
+      (hs.preimage continuous_fst) hx₀ (by simpa using hρ₀) hn (Φ := fun _ ↦ Ψ)
+      (Eventually.of_forall fun _ ↦ hΨ) hΨ
+      (Eventually.of_forall fun _ p _ hp ↦ by simpa [Ψ, hσC] using hseam p.1 ‹_› hp)
+      (fun p hp ↦
+        (hΨ.contDiffAt ((hs.preimage continuous_fst).mem_nhds hp)).tendstoContDiffAt_const)
+      ⟨L, hΨd.fderiv.symm⟩ (by simpa [hΨd.fderiv, hL] using hpos)
+  -- The chart is the inverse of `Ψ` followed by `L`, which reads the side `0 ≤ ρ` as `0 ≤ σ`.
+  refine ⟨C, L, e.symm.transHomeomorph L.toHomeomorph, fun y hy ↦ ?_, ?_, ?_, ?_⟩
+  · have hy' : y ∈ e.target := hy
+    rw [OpenPartialHomeomorph.transHomeomorph_apply, Function.comp_apply,
+      ContinuousLinearEquiv.coe_toHomeomorph, mem_ofPred_eq, hL, map_add, hσC, add_zero, hD,
+      ← hside.symm_apply_mem_iff hy']
+    exact mul_nonneg_iff_of_pos_left hpos
+  · exact L.contDiff.comp_contDiffOn hsymm
+  · rw [OpenPartialHomeomorph.transHomeomorph_symm_apply,
+      OpenPartialHomeomorph.transHomeomorph_target, OpenPartialHomeomorph.symm_symm,
+      OpenPartialHomeomorph.symm_target, he]
+    exact (hΨ.mono hes).comp L.symm.contDiff.contDiffOn fun _ hy ↦ hy
+  · have hcont : Continuous fun x : E ↦ ((x, 0) : E × C) := by fun_prop
+    filter_upwards [hcont.continuousAt.preimage_mem_nhds (e.open_source.mem_nhds hxe)] with x hx
+    have hfx : e (x, 0) = f x := by simp [he, Ψ]
+    refine ⟨hfx ▸ e.map_source hx, ?_⟩
+    rw [OpenPartialHomeomorph.transHomeomorph_apply, Function.comp_apply, ← hfx, e.left_inv hx]
+    rfl
 
 end TauCeti
