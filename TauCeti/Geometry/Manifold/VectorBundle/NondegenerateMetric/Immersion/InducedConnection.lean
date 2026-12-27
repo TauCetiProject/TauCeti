@@ -166,7 +166,7 @@ end InducedConnection
 
 section Local
 
-variable [CompleteSpace E] [IsManifold I ∞ M]
+variable [FiniteDimensional ℝ E] [IsManifold I ∞ M]
   {gM : ContMDiffNondegenerateMetric (I := I) (M := M) l}
   {covM : CovariantDerivative I E (fun x : M ↦ TangentSpace I x)}
 
@@ -234,7 +234,7 @@ theorem IsLeviCivitaConnection.apply_eq_tangentialPart_alongMap
 /-- **The Gauss formula.** Let `f` be `C²` at `x`, let `gM` be a nondegenerate metric on `M` given
 near `x` by the forms induced from `g`, and let `∇^M` and `∇` be Levi-Civita connections
 of `gM` and `g`. Then `∇_v (df Y) = df (∇^M_v Y) + B (v, Y)` at `x`. -/
-theorem IsLeviCivitaConnection.alongMap_mfderiv_eq [FiniteDimensional ℝ E]
+theorem IsLeviCivitaConnection.alongMap_mfderiv_eq
     (hM : gM.IsLeviCivitaConnection covM) (hcov : g.IsLeviCivitaConnection cov)
     (hk : k ≠ 0) (hf : ContMDiffAt I J 2 f x)
     (hgM : ∀ᶠ y in 𝓝 x, gM y = g.inducedFormL I f y)

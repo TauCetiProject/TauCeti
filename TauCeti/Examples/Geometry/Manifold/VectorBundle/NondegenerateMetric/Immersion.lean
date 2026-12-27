@@ -190,8 +190,7 @@ theorem signature_timeAxis (t : ℝ) :
   have : FiniteDimensional ℝ (TangentSpace 𝓘(ℝ, ℝ) t) := inferInstanceAs (FiniteDimensional ℝ ℝ)
   have h : (-((minkowskiMetric V ∞).val.inducedForm 𝓘(ℝ, ℝ)
       (ContinuousLinearMap.inl ℝ ℝ V) t).toQuadraticMap).PosDef := fun a ha ↦ by
-    rw [neg_apply, LinearMap.BilinMap.toQuadraticMap_apply,
-      ContinuousLinearMap.toBilinForm_apply, inducedForm_timeAxis, neg_neg]
+    rw [neg_apply, LinearMap.BilinMap.toQuadraticMap_apply, inducedForm_timeAxis, neg_neg]
     exact mul_self_pos.2 ha
   have h1 := sigNeg_eq_zero_of_posDef h
   have h2 := sigPos_eq_finrank_of_posDef h
@@ -208,8 +207,7 @@ theorem signature_spaceAxis (x : V) :
   have : FiniteDimensional ℝ (TangentSpace 𝓘(ℝ, V) x) := inferInstanceAs (FiniteDimensional ℝ V)
   have h : ((minkowskiMetric V ∞).val.inducedForm 𝓘(ℝ, V)
       (ContinuousLinearMap.inr ℝ ℝ V) x).toQuadraticMap.PosDef := fun v hv ↦ by
-    rw [LinearMap.BilinMap.toQuadraticMap_apply, ContinuousLinearMap.toBilinForm_apply,
-      inducedForm_spaceAxis]
+    rw [LinearMap.BilinMap.toQuadraticMap_apply, inducedForm_spaceAxis]
     exact real_inner_self_pos.2 hv
   rw [sigNeg_eq_zero_of_posDef h, sigPos_eq_finrank_of_posDef h, finrank_tangentSpace]
 
@@ -238,10 +236,11 @@ theorem scalarSecondFundamentalForm_spaceAxis
     (minkowskiMetric V ∞).val.scalarSecondFundamentalForm 𝓘(ℝ, V) cov
       (ContinuousLinearMap.inr ℝ ℝ V)
       (fun _ ↦ (tangentSpaceCastModel 𝓘(ℝ, ℝ × V) _).symm (1, 0)) x = 0 := by
-  ext v w
+  refine ContinuousLinearMap.ext fun v ↦ ContinuousLinearMap.ext fun w ↦ ?_
   rw [scalarSecondFundamentalForm_apply,
     hcov.alongMap_const_of_forall_apply_eq minkowskiMetric_apply_eq_lorentzForm
-      (ContinuousLinearMap.differentiableAt _).mdifferentiableAt, zero_apply, map_zero]
+      (ContinuousLinearMap.differentiableAt _).mdifferentiableAt, zero_apply, map_zero, zero_apply,
+    zero_apply, zero_apply]
 
 /-- The time axis has vanishing second fundamental form for every constant normal `(0, n)`. -/
 theorem scalarSecondFundamentalForm_timeAxis
@@ -250,10 +249,11 @@ theorem scalarSecondFundamentalForm_timeAxis
     (minkowskiMetric V ∞).val.scalarSecondFundamentalForm 𝓘(ℝ, ℝ) cov
       (ContinuousLinearMap.inl ℝ ℝ V)
       (fun _ ↦ (tangentSpaceCastModel 𝓘(ℝ, ℝ × V) _).symm (0, n)) t = 0 := by
-  ext
+  refine ContinuousLinearMap.ext fun v ↦ ContinuousLinearMap.ext fun w ↦ ?_
   rw [scalarSecondFundamentalForm_apply,
     hcov.alongMap_const_of_forall_apply_eq minkowskiMetric_apply_eq_lorentzForm
-      (ContinuousLinearMap.differentiableAt _).mdifferentiableAt, zero_apply, map_zero]
+      (ContinuousLinearMap.differentiableAt _).mdifferentiableAt, zero_apply, map_zero, zero_apply,
+    zero_apply, zero_apply]
 
 end Axes
 

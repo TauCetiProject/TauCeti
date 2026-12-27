@@ -256,7 +256,6 @@ theorem IsLeviCivitaConnection.apply_curvatureTensor_self_eq_add_scalarSecondFun
             g.scalarSecondFundamentalForm I cov f ν x v v -
           g.scalarSecondFundamentalForm I cov f ν x u v ^ 2) := by
   have : IsManifold I 2 M := .of_le (n := ∞) (by norm_cast)
-  have hx : (g.inducedFormL I f x).IsInvertible := hgM.self_of_nhds ▸ gM.isStrong.isInvertible x
   rw [hM.apply_curvatureTensor_eq_add_scalarSecondFundamentalForm hdim hcov hk hf hgM hν hνn
     hε hνε, scalarSecondFundamentalForm_comm hcov hk (hf.of_le (by norm_num)) hν hνn v u,
     sq]
