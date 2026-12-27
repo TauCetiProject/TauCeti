@@ -237,14 +237,14 @@ theorem exists_isUniformizer_integralElements :
 
 end DivisionAlgebra
 
-/-- **Maximal orders of division algebras have uniformizers.** This is the case of a
-finite-dimensional division algebra over the fraction field of a complete discrete valuation ring.
--/
+/-- **Maximal orders of division algebras have uniformizers.** This is the case of a division
+algebra over the fraction field of a complete discrete valuation ring. The algebra is
+finite-dimensional, because it contains an order. -/
 theorem IsMaximalOrder.exists_isUniformizer {R K D : Type*} [CommRing R] [IsDomain R]
     [IsDiscreteValuationRing R] [IsAdicComplete (maximalIdeal R) R] [Field K] [Algebra R K]
     [IsFractionRing R K] [Ring D] [IsDomain D] [Algebra K D] [Algebra R D] [IsScalarTower R K D]
-    [FiniteDimensional K D] {Λ : Subalgebra R D} (h : IsMaximalOrder K Λ) :
-    ∃ ϖ, IsUniformizer Λ ϖ := by
+    {Λ : Subalgebra R D} (h : IsMaximalOrder K Λ) : ∃ ϖ, IsUniformizer Λ ϖ := by
+  have := h.isOrder.finiteDimensional
   obtain rfl := (isMaximalOrder_iff_eq_integralElements K).1 h
   exact exists_isUniformizer_integralElements R K D
 

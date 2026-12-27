@@ -19,6 +19,8 @@ as semilinear families of maps out of `Λ ↦ M_Λ`, which is how they are const
 ## Main definitions
 
 * `TauCeti.ELDatum.PeriodicSystem.Hom`: homomorphisms of periodic systems.
+* `TauCeti.ELDatum.PeriodicSystem.Hom.ofTransition`: a homomorphism from its compatibility with the
+  transition maps and the periodicity isomorphisms.
 * `TauCeti.ELDatum.PeriodicSystem.Iso.ofBijective`: a bijective homomorphism as an isomorphism.
 * `TauCeti.ELDatum.PeriodicSystem.Hom.baseChange`: extension of scalars of homomorphisms.
 * `TauCeti.ELDatum.PeriodicSystem.Hom.liftBaseChange`: the homomorphism out of an extension of
@@ -62,6 +64,19 @@ variable {P : PeriodicSystem.{u, w} D R} {Q : PeriodicSystem.{u, w'} D R}
   {T : PeriodicSystem.{u, w''} D R}
 
 attribute [simp] hom_map
+
+/-- A family of `R`-linear and `O_B`-linear maps which commutes with the transition maps and with
+the periodicity isomorphisms is a homomorphism of periodic systems. -/
+@[expose, simps]
+def ofTransition (hom : ∀ Λ, (P.rep Λ).IntertwiningMap (Q.rep Λ))
+    (hom_transition : ∀ {Λ Λ' : D.Lattice} (h : Λ ≤ Λ') (m : P.obj Λ),
+      hom Λ' (P.transition h m) = Q.transition h (hom Λ m))
+    (hom_periodicity : ∀ (b : D.normalizer) (Λ : D.Lattice) (m : P.obj Λ),
+      hom (b • Λ) (P.periodicity b Λ m) = Q.periodicity b Λ (hom Λ m)) : P.Hom Q where
+  hom := hom
+  hom_map b Λ Λ' h m := by
+    rw [map_eq_transition_periodicity, map_eq_transition_periodicity, hom_transition,
+      hom_periodicity]
 
 /-- The components of a homomorphism of periodic systems are linear over `O_B`. -/
 @[simp]

@@ -23,8 +23,9 @@ interval `ϖ Λ₀ ≤ Λ ≤ Λ₀`.
 
 ## Main results
 
-* The instance `LocallyFiniteOrder D.Lattice`: intervals in `𝓛` are finite. So a lattice strictly
-  containing another one has an immediate predecessor containing it, by `exists_le_covBy_of_lt`.
+* The instance `LocallyFiniteOrder D.Lattice`: intervals in `𝓛` are finite, more generally if
+  `O` is a noetherian domain of dimension at most `1`. So a lattice strictly containing another one
+  has an immediate predecessor containing it, by `exists_le_covBy_of_lt`.
 * `TauCeti.ELDatum.Lattice.exists_pow_smul_le`: `ϖ ^ n Λ ≤ Λ'` for some `n`.
 * `TauCeti.ELDatum.Lattice.exists_zpow_smul_mem_Icc`: every lattice has a multiple `ϖ ^ k Λ` with
   `ϖ Λ₀ ≤ ϖ ^ k Λ ≤ Λ₀`.
@@ -45,14 +46,9 @@ variable {O K B V : Type*} [CommRing O] [Field K] [Algebra O K] [Ring B] [Algebr
   [Algebra O B] [IsScalarTower O K B] [AddCommGroup V] [Module O V] [Module K V] [Module B V]
   [IsScalarTower O K V] [IsScalarTower O B V] {D : ELDatum O K B V}
 
-variable [IsDomain O] [IsDiscreteValuationRing O]
-
-section Finite
-
-variable [IsFractionRing O K]
-
 /-- There are only finitely many lattices of an EL datum between two given ones. -/
-noncomputable instance : LocallyFiniteOrder D.Lattice := .ofFiniteIcc fun Λ Λ' ↦ by
+noncomputable instance [IsNoetherianRing O] [Ring.KrullDimLE 1 O] [IsFractionRing O K] :
+    LocallyFiniteOrder D.Lattice := .ofFiniteIcc fun Λ Λ' ↦ by
   rcases le_or_gt Λ Λ' with h | h
   swap
   · exact Set.Icc_eq_empty_of_lt h ▸ Set.finite_empty
@@ -71,18 +67,16 @@ noncomputable instance : LocallyFiniteOrder D.Lattice := .ofFiniteIcc fun Λ Λ'
   have := hf.wellFoundedGT
   exact Finite.of_wellFoundedLT_of_wellFoundedGT (Set.Icc Λ Λ')
 
-end Finite
-
-variable {ϖ : D.normalizer} (hϖ : IsUniformizer D.order ϖ)
-include hϖ
-
-/-- The lattices `ϖ ^ k Λ` decrease with `k`. -/
-theorem zpow_smul_antitone (Λ : D.Lattice) : Antitone fun k : ℤ ↦ ϖ ^ k • Λ :=
+/-- The lattices `b ^ k Λ` decrease with `k` if `b` lies in `O_B`. -/
+theorem zpow_smul_antitone {b : D.normalizer} (hb : ((b : Bˣ) : B) ∈ D.order) (Λ : D.Lattice) :
+    Antitone fun k : ℤ ↦ b ^ k • Λ :=
   antitone_int_of_succ_le fun k ↦ by
     rw [zpow_add_one, mul_smul, smul_le_smul_iff]
-    exact smul_le_self hϖ.mem Λ
+    exact smul_le_self hb Λ
 
-variable [IsFractionRing O K]
+variable [IsDomain O] [IsDiscreteValuationRing O] [IsFractionRing O K] {ϖ : D.normalizer}
+  (hϖ : IsUniformizer D.order ϖ)
+include hϖ
 
 /-- The lattices `ϖ ^ n Λ` become arbitrarily small. -/
 theorem exists_pow_smul_le (Λ Λ' : D.Lattice) : ∃ n : ℕ, ϖ ^ n • Λ ≤ Λ' := by
@@ -117,7 +111,7 @@ theorem exists_least_zpow_smul_le {L : D.Lattice} (hL : ϖ • L < L) (Λ : D.La
   obtain ⟨m, hm⟩ := exists_pow_smul_le hϖ Λ (ϖ • L)
   refine Int.exists_least_of_bdd ⟨-m, fun z hz ↦ le_of_not_gt fun hlt ↦ hL.not_ge ?_⟩
     ⟨n, by simpa using hn⟩
-  have h := (smul_le_smul_iff (ϖ ^ m)).2 ((zpow_smul_antitone hϖ L hlt.le).trans hz)
+  have h := (smul_le_smul_iff (ϖ ^ m)).2 ((zpow_smul_antitone hϖ.mem L hlt.le).trans hz)
   simp only [zpow_neg, zpow_natCast, smul_inv_smul] at h
   exact h.trans hm
 

@@ -183,7 +183,7 @@ private theorem exponent_le {L : Set.Ioc (ϖ • Λ₀) Λ₀} {Λ : D.Lattice} 
 private theorem exponent_eq_zero {L : Set.Ioc (ϖ • Λ₀) Λ₀} {Λ : D.Lattice}
     (h : L.val ≤ Λ) (h' : ϖ • Λ < L) : exponent hϖ L Λ = 0 := by
   refine le_antisymm (exponent_le (by simpa using h)) (le_of_not_gt fun hlt ↦ h'.not_ge ?_)
-  have := (Lattice.zpow_smul_antitone hϖ L.val (show exponent hϖ L Λ ≤ -1 by omega)).trans
+  have := (Lattice.zpow_smul_antitone hϖ.mem L.val (show exponent hϖ L Λ ≤ -1 by omega)).trans
     (exponent_smul_le L Λ)
   simpa [Lattice.le_smul_iff] using this
 

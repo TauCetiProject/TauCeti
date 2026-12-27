@@ -454,12 +454,13 @@ end Local
 section DivisionAlgebra
 
 variable {R : Type u} [CommRing R] [Algebra O R] [IsDomain O] [IsDiscreteValuationRing O]
-  [IsFractionRing O K] [IsAdicComplete (maximalIdeal O) O] [IsDomain B] [FiniteDimensional K B]
+  [IsFractionRing O K] [IsAdicComplete (maximalIdeal O) O] [IsDomain B]
 
-/-- **The local structure of chains of modules for a division algebra.** Let `B` be a
-finite-dimensional division algebra over the fraction field of a complete discrete valuation ring.
-A periodic system of modules over `R` satisfies the local conditions for a chain of modules exactly
-when it is, locally on `Spec R`, isomorphic to the standard system. -/
+/-- **The local structure of chains of modules for a division algebra.** Let `B` be a division
+algebra over the fraction field of a complete discrete valuation ring. It is finite-dimensional,
+because it contains the order `O_B`. A periodic system of modules over `R` satisfies the local
+conditions for a chain of modules exactly when it is, locally on `Spec R`, isomorphic to the
+standard system. -/
 theorem isLocallyStandard_iff_of_isDomain {P : PeriodicSystem.{u, w} D R} :
     P.IsLocallyStandard ↔ ∀ p : PrimeSpectrum R, ∃ f ∉ p.asIdeal,
       Nonempty ((P.baseChange (Localization.Away f)).Iso (D.standard (Localization.Away f))) :=
