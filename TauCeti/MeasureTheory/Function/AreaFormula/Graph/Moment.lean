@@ -23,11 +23,11 @@ the graph are the special case bounded by the height bound times the test-functi
 
 All results are in the namespace `LipschitzWith`.
 
-* `norm_setIntegral_normalGraphEmbedding_image_sub_setIntegral_le_integral_norm_fderiv_sq`:
+* `norm_setIntegral_normalGraphEmbedding_image_sub_setIntegral_le_mul_integral_norm_fderiv_sq`:
   the comparison for a bounded function on a Lipschitz normal graph.
-* `norm_setIntegral_sub_setIntegral_le_integral_norm_fderiv_sq_of_isometry`:
+* `norm_setIntegral_sub_setIntegral_le_mul_integral_norm_fderiv_sq_of_isometry`:
   the comparison on the image of the graph under an isometry into another space.
-* `norm_setIntegral_sub_setIntegral_le_integral_norm_fderiv_sq_add_measureReal_sdiff`:
+* `norm_setIntegral_sub_setIntegral_le_mul_integral_norm_fderiv_sq_add_mul_measureReal_sdiff`:
   the comparison for a finite carrier that agrees with the graph over part of the base.
 
 Each has a version for signed height moments, with `abs` in place of `norm`. The height of a point
@@ -55,7 +55,7 @@ variable {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
 /-- On a Lipschitz normal graph over a finite-volume base `D`, replacing Hausdorff measure on the
 graph by volume on the base changes the integral of a function bounded by `c` by at most `c / 2`
 times the squared derivative energy. -/
-theorem norm_setIntegral_normalGraphEmbedding_image_sub_setIntegral_le_integral_norm_fderiv_sq
+theorem norm_setIntegral_normalGraphEmbedding_image_sub_setIntegral_le_mul_integral_norm_fderiv_sq
     (hu : LipschitzWith K u) {D : Set E} (hvol : volume D ≠ ∞) {g : WithLp 2 (ℝ × E) → F} {c : ℝ}
     (hg : ∀ᵐ x, x ∈ D → ‖g (TauCeti.normalGraphEmbedding u x)‖ ≤ c) :
     ‖(∫ z in TauCeti.normalGraphEmbedding u '' D, g z ∂μHE[finrank ℝ E]) -
@@ -91,7 +91,7 @@ variable {V : Type*} [EMetricSpace V] [MeasurableSpace V] [BorelSpace V]
 
 /-- The comparison between the integral of a bounded function over a Lipschitz normal graph and its
 integral over the base is preserved by an isometry of the ambient space, onto or not. -/
-theorem norm_setIntegral_sub_setIntegral_le_integral_norm_fderiv_sq_of_isometry
+theorem norm_setIntegral_sub_setIntegral_le_mul_integral_norm_fderiv_sq_of_isometry
     (hu : LipschitzWith K u) {e : WithLp 2 (ℝ × E) → V} (he : Isometry e) {D : Set E}
     (hvol : volume D ≠ ∞)
     {g : V → F} {c : ℝ} (hg : ∀ᵐ x, x ∈ D → ‖g (e (TauCeti.normalGraphEmbedding u x))‖ ≤ c) :
@@ -100,14 +100,15 @@ theorem norm_setIntegral_sub_setIntegral_le_integral_norm_fderiv_sq_of_isometry
       c / 2 * ∫ x in D, ‖fderiv ℝ u x‖ ^ 2 := by
   rw [← he.map_euclideanHausdorffMeasure_restrict,
     he.isClosedEmbedding.measurableEmbedding.integral_map]
-  exact hu.norm_setIntegral_normalGraphEmbedding_image_sub_setIntegral_le_integral_norm_fderiv_sq
-    (g := g ∘ e) hvol hg
+  exact
+    hu.norm_setIntegral_normalGraphEmbedding_image_sub_setIntegral_le_mul_integral_norm_fderiv_sq
+      (g := g ∘ e) hvol hg
 
 /-- Compare the integral of a bounded function over a finite carrier `C` with the integral of its
 pullback to the base `B` of a Lipschitz graph. Over `D ⊆ B` the carrier is the multiplicity-one
 graph, where the error is the Jacobian defect. The two omitted pieces `C \ A` and `B \ D`
 contribute their measures times the bound. -/
-theorem norm_setIntegral_sub_setIntegral_le_integral_norm_fderiv_sq_add_measureReal_sdiff
+theorem norm_setIntegral_sub_setIntegral_le_mul_integral_norm_fderiv_sq_add_mul_measureReal_sdiff
     (hu : LipschitzWith K u) {e : WithLp 2 (ℝ × E) → V} (he : Isometry e) {D B : Set E}
     (hDB : D ⊆ B) (hvol : volume B < ∞) (μ : Measure V) {A C : Set V} (hAC : A ⊆ C)
     (hμ : μ C < ∞) (hgraph : A = e '' (TauCeti.normalGraphEmbedding u '' D))
@@ -119,7 +120,7 @@ theorem norm_setIntegral_sub_setIntegral_le_integral_norm_fderiv_sq_add_measureR
     ‖(∫ z in C, g z ∂μ) - ∫ x in B, g (e (TauCeti.normalGraphEmbedding u x))‖ ≤
       c / 2 * (∫ x in D, ‖fderiv ℝ u x‖ ^ 2) + c * (μ.real (C \ A) + volume.real (B \ D)) := by
   have h₁ := norm_setIntegral_sub_setIntegral_le_of_norm_le_const hAC hμ hgC hC
-  have h₂ := hu.norm_setIntegral_sub_setIntegral_le_integral_norm_fderiv_sq_of_isometry he
+  have h₂ := hu.norm_setIntegral_sub_setIntegral_le_mul_integral_norm_fderiv_sq_of_isometry he
     ((measure_mono hDB).trans_lt hvol).ne (hB.mono fun _ hx hxD ↦ hx (hDB hxD))
   rw [← hgraph, ← hθ] at h₂
   have h₃ := norm_setIntegral_sub_setIntegral_le_of_norm_le_const hDB hvol hgB hB
@@ -136,7 +137,7 @@ end Bounded
 /-- On a Lipschitz normal graph over a finite-volume base, replacing its Hausdorff measure by base
 volume changes a bounded signed height moment by at most half the squared derivative energy times
 the height and test bounds. -/
-theorem abs_setIntegral_normalGraphEmbedding_image_sub_setIntegral_le_integral_norm_fderiv_sq
+theorem abs_setIntegral_normalGraphEmbedding_image_sub_setIntegral_le_mul_integral_norm_fderiv_sq
     (hu : LipschitzWith K u) {D : Set E} (hvol : volume D ≠ ∞) {q M : ℝ}
     (huq : ∀ x ∈ D, |u x| ≤ q) {ψ : E → ℝ} (hψM : ∀ x ∈ D, |ψ x| ≤ M) :
     |(∫ z in TauCeti.normalGraphEmbedding u '' D, z.fst * ψ z.snd
@@ -144,7 +145,7 @@ theorem abs_setIntegral_normalGraphEmbedding_image_sub_setIntegral_le_integral_n
       (q * M / 2) * ∫ x in D, ‖fderiv ℝ u x‖ ^ 2 := by
   simp only [← Real.norm_eq_abs] at huq hψM ⊢
   simpa only [normalGraphEmbedding_fst, normalGraphEmbedding_snd] using
-    hu.norm_setIntegral_normalGraphEmbedding_image_sub_setIntegral_le_integral_norm_fderiv_sq
+    hu.norm_setIntegral_normalGraphEmbedding_image_sub_setIntegral_le_mul_integral_norm_fderiv_sq
       (g := fun z ↦ z.fst * ψ z.snd) hvol
       (ae_of_all _ fun x hx ↦ by
         simpa only [normalGraphEmbedding_fst, normalGraphEmbedding_snd] using
@@ -154,7 +155,7 @@ variable {V : Type*} [EMetricSpace V] [MeasurableSpace V] [BorelSpace V]
 
 /-- Transporting a normal graph by an isometric equivalence preserves the comparison
 between its signed surface moment and the base moment. -/
-theorem abs_setIntegral_sub_setIntegral_le_integral_norm_fderiv_sq_of_isometryEquiv
+theorem abs_setIntegral_sub_setIntegral_le_mul_integral_norm_fderiv_sq_of_isometryEquiv
     (hu : LipschitzWith K u) (e : WithLp 2 (ℝ × E) ≃ᵢ V) {D : Set E} (hvol : volume D ≠ ∞)
     {q M : ℝ} (huq : ∀ x ∈ D, |u x| ≤ q) {ψ : E → ℝ} (hψM : ∀ x ∈ D, |ψ x| ≤ M) :
     |(∫ z in e '' (TauCeti.normalGraphEmbedding u '' D), (e.symm z).fst * ψ (e.symm z).snd
@@ -162,7 +163,7 @@ theorem abs_setIntegral_sub_setIntegral_le_integral_norm_fderiv_sq_of_isometryEq
       (q * M / 2) * ∫ x in D, ‖fderiv ℝ u x‖ ^ 2 := by
   simp only [← Real.norm_eq_abs] at huq hψM ⊢
   simpa only [e.symm_apply_apply, normalGraphEmbedding_fst, normalGraphEmbedding_snd] using
-    hu.norm_setIntegral_sub_setIntegral_le_integral_norm_fderiv_sq_of_isometry e.isometry
+    hu.norm_setIntegral_sub_setIntegral_le_mul_integral_norm_fderiv_sq_of_isometry e.isometry
       (g := fun z ↦ (e.symm z).fst * ψ (e.symm z).snd) hvol
       (ae_of_all _ fun x hx ↦ by
         simpa only [e.symm_apply_apply, normalGraphEmbedding_fst, normalGraphEmbedding_snd] using
@@ -172,7 +173,7 @@ theorem abs_setIntegral_sub_setIntegral_le_integral_norm_fderiv_sq_of_isometryEq
 its base. On the selected multiplicity-one graph the error is the Jacobian defect. The two
 omitted pieces contribute their measures times the height and test bounds. The test function
 only needs to be bounded on the base and the projection of the carrier. -/
-theorem abs_setIntegral_sub_setIntegral_le_integral_norm_fderiv_sq_add_measureReal_sdiff
+theorem abs_setIntegral_sub_setIntegral_le_mul_integral_norm_fderiv_sq_add_mul_measureReal_sdiff
     (hu : LipschitzWith K u) (e : WithLp 2 (ℝ × E) ≃ᵢ V) {D B : Set E}
     (hDB : D ⊆ B) (hvol : volume B < ∞) (μ : Measure V) {A C : Set V} (hAC : A ⊆ C)
     (hμ : μ C < ∞) (hgraph : A = e '' (TauCeti.normalGraphEmbedding u '' D))
@@ -189,10 +190,11 @@ theorem abs_setIntegral_sub_setIntegral_le_integral_norm_fderiv_sq_add_measureRe
       e.symm.continuous.measurable
   have hw : Measurable fun x ↦ u x * ψ x := hu.continuous.measurable.mul hψ
   simp only [← Real.norm_eq_abs] at huq hheight hψM hψC ⊢
-  have h := hu.norm_setIntegral_sub_setIntegral_le_integral_norm_fderiv_sq_add_measureReal_sdiff
-    e.isometry (g := fun z ↦ (e.symm z).fst * ψ (e.symm z).snd) (c := q * M) hDB hvol μ hAC hμ
-    hgraph hθ hg.aestronglyMeasurable
-    (ae_of_all _ fun z hz ↦ norm_mul_le_of_le (hheight z hz) (hψC z hz))
+  have h :=
+    hu.norm_setIntegral_sub_setIntegral_le_mul_integral_norm_fderiv_sq_add_mul_measureReal_sdiff
+      e.isometry (g := fun z ↦ (e.symm z).fst * ψ (e.symm z).snd) (c := q * M) hDB hvol μ hAC hμ
+      hgraph hθ hg.aestronglyMeasurable
+      (ae_of_all _ fun z hz ↦ norm_mul_le_of_le (hheight z hz) (hψC z hz))
   simp only [e.symm_apply_apply, normalGraphEmbedding_fst, normalGraphEmbedding_snd] at h
   exact h hw.aestronglyMeasurable
     (ae_of_all _ fun x hx ↦ norm_mul_le_of_le (huq x hx) (hψM x hx))
