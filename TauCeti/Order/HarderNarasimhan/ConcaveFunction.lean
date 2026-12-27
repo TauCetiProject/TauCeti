@@ -7,9 +7,9 @@ module
 
 public import Mathlib.Analysis.Convex.Function
 public import TauCeti.Order.HarderNarasimhan.Polygon
-import Mathlib.Algebra.Order.BigOperators.Group.Multiset
 import Mathlib.Tactic.Linarith
 import TauCeti.Algebra.BigOperators.Fin
+import TauCeti.Algebra.Order.BigOperators.Group.Multiset
 import TauCeti.Data.Finset.Max
 
 /-!
@@ -17,10 +17,12 @@ import TauCeti.Data.Finset.Max
 
 A finite multiset `M` of pairs `(r, μ)`, a rank `r ≥ 0` and a slope `μ` in an ordered field,
 determines a concave polygon: put the pieces in order of decreasing slope, start at `(0, 0)`, and
-follow for each piece the segment of horizontal length `r` and slope `μ`. This is the
-Harder–Narasimhan polygon of a filtration with these graded pieces.
+follow for each piece the segment of horizontal length `r` and slope `μ`. When the pairs are the
+ranks and slopes of the graded pieces of a Harder–Narasimhan filtration, this is the
+Harder–Narasimhan polygon. For another filtration the order by slope can differ from the order of
+the graded pieces, and then this is only the polygon of the sorted pieces.
 
-For nonnegative ranks, the function `TauCeti.hnPolygon M` evaluates the polygon, and extends it
+For nonnegative ranks, the function `Multiset.hnPolygon M` evaluates the polygon, and extends it
 constantly beyond its two endpoints. It is defined as a Legendre transform, so it needs no ordering
 of the pieces: for `x` between `0` and the total rank it is the least value of
 `t * x + hnExcess M t`, where `hnExcess M t = ∑ r * max (μ - t) 0`. In particular the polygon of a
@@ -28,18 +30,20 @@ direct sum is the polygon of the sum of the multisets.
 
 ## Main definitions
 
-* `TauCeti.hnExcess`: the sum `∑ r * max (μ - t) 0`.
-* `TauCeti.hnPolygon`: the polygon as a function.
+* `Multiset.hnExcess`: the sum `∑ r * max (μ - t) 0`.
+* `Multiset.hnPolygon`: the polygon as a function.
 
 ## Main results
 
-* `TauCeti.isLeast_hnPolygon`: the Legendre transform formula.
-* `TauCeti.hnPolygon_add_cons_sum_fst_add`: the polygon is affine of slope `μ` on the segment of a
-  piece of slope `μ`; `TauCeti.hnPolygon_add_sum_fst` gives the vertices.
-* `TauCeti.hnPolygon_of_nonpos`, `TauCeti.hnPolygon_of_sum_fst_le`: the constant values before and
-  after the two endpoints; `TauCeti.hnPolygon_sum_fst` is the value at the total rank.
-* `TauCeti.concaveOn_hnPolygon`: concavity on `[0, total rank]`.
-* `TauCeti.hnPolygon_le_hnPolygon_iff`: for equal total ranks, the order of polygons is the
+* `Multiset.isLeast_hnPolygon`: the Legendre transform formula.
+* `Multiset.hnPolygon_add_cons_sum_fst_add`: the polygon is affine of slope `μ` on the segment of a
+  piece of slope `μ`; `Multiset.hnPolygon_add_sum_fst` gives the vertices.
+* `Multiset.hnPolygon_of_nonpos`, `Multiset.hnPolygon_of_sum_fst_le`: the constant values before and
+  after the two endpoints; `Multiset.hnPolygon_sum_fst` is the value at the total rank.
+* `Multiset.exists_hnPolygon_eq_add_mul`: the interpolation at any `x` between `0` and the total
+  rank, on the segment that contains `x`.
+* `Multiset.concaveOn_hnPolygon`: concavity on `[0, total rank]`.
+* `Multiset.hnPolygon_le_hnPolygon_iff`: for equal total ranks, the order of polygons is the
   order of the functions `hnExcess`.
 * `TauCeti.RankDegree.degree_sub_le_hnPolygon`: for a series `p` with semistable steps and `c`
   between its ends, the point `(rank c - rank p.head, degree c - degree p.head)` lies on or below
@@ -58,9 +62,10 @@ direct sum is the polygon of the sum of the multisets.
 
 public section
 
-namespace TauCeti
-
 variable {𝕜 : Type*} [Field 𝕜] [LinearOrder 𝕜] [IsStrictOrderedRing 𝕜]
+
+namespace Multiset
+
 variable {M N A B : Multiset (𝕜 × 𝕜)}
 
 /-- The excess of the pieces `(r, μ)` of `M` over the slope `t`: the sum `∑ r * max (μ - t) 0`. -/
@@ -187,53 +192,61 @@ private theorem segment_bounds {r μ c : 𝕜} (hA : ∀ p ∈ A, 0 ≤ p.1)
       hnExcess_of_forall_ge hBμ, sub_self, max_self, mul_zero]
     ring
 
-/-- Every `x` between `0` and the total rank lies on the segment of one of the pieces. -/
-private theorem exists_segment_of_le_sum_fst (hM : ∀ p ∈ M, 0 ≤ p.1) (hM0 : M ≠ 0) {x : 𝕜}
-    (hx : 0 ≤ x)
-    (hxM : x ≤ (M.map Prod.fst).sum) :
-    ∃ (A B : Multiset (𝕜 × 𝕜)) (r μ c : 𝕜), M = A + (r, μ) ::ₘ B ∧ (∀ p ∈ A, μ ≤ p.2) ∧
-      (∀ p ∈ B, p.2 ≤ μ) ∧ 0 ≤ c ∧ c ≤ r ∧ x = (A.map Prod.fst).sum + c := by
-  induction M using Multiset.strongInductionOn generalizing x with
-  | ih M ih =>
-    obtain ⟨p, hp, hmax⟩ := Multiset.exists_max_image Prod.snd hM0
-    obtain ⟨M', rfl⟩ := Multiset.exists_cons_of_mem hp
-    have hmax' : ∀ q ∈ M', q.2 ≤ p.2 := fun q hq ↦
-      hmax q (Multiset.mem_cons_of_mem hq)
-    rcases le_or_gt x p.1 with h | h
-    · exact ⟨0, M', p.1, p.2, x, by simp, by simp, hmax', hx, h, by simp⟩
-    · rw [Multiset.map_cons, Multiset.sum_cons] at hxM
-      have hM'0 : M' ≠ 0 := by
-        rintro rfl
-        rw [Multiset.map_zero, Multiset.sum_zero] at hxM
-        linarith
-      obtain ⟨A, B, r, μ, c, rfl, hA, hB, hc, hcr, hxc⟩ := ih M' (Multiset.lt_cons_self _ _)
-        (fun q hq ↦ hM q (Multiset.mem_cons_of_mem hq)) hM'0 (x := x - p.1) (by linarith)
-        (by linarith)
-      refine ⟨p ::ₘ A, B, r, μ, c, by simp [Multiset.cons_swap], ?_, hB, hc, hcr, ?_⟩
-      · exact Multiset.forall_mem_cons.2 ⟨hmax' (r, μ) (by simp), hA⟩
-      · rw [Multiset.map_cons, Multiset.sum_cons]
-        linarith
+omit [Field 𝕜] [IsStrictOrderedRing 𝕜] in
+/-- Any slope `t` splits a list into pieces of slope at least `t` and pieces of slope at
+most `t`. -/
+private theorem exists_eq_add_forall_le (M : Multiset (𝕜 × 𝕜)) (t : 𝕜) :
+    ∃ A B, M = A + B ∧ (∀ a ∈ A, t ≤ a.2) ∧ ∀ b ∈ B, b.2 ≤ t :=
+  ⟨M.filter (t < ·.2), M.filter (¬t < ·.2), (Multiset.filter_add_not _ M).symm,
+    fun _ ha ↦ (Multiset.mem_filter.1 ha).2.le,
+    fun _ hb ↦ not_lt.1 (Multiset.mem_filter.1 hb).2⟩
+
+/-- Between two neighbouring slopes of `M` the function `t * x + hnExcess M t` is affine in `t`, so
+moving `t` to one of them does not increase it. -/
+private theorem exists_mem_slopes_le {x : 𝕜} (hx : 0 ≤ x) (hxM : x ≤ (M.map Prod.fst).sum) (t : 𝕜) :
+    ∃ s ∈ insert 0 (M.map Prod.snd).toFinset,
+      s * x + hnExcess M s ≤ t * x + hnExcess M t := by
+  obtain ⟨A, B, rfl, hA, hB⟩ := exists_eq_add_forall_le M t
+  have key (s : 𝕜) (hsA : ∀ a ∈ A, s ≤ a.2) (hsB : ∀ b ∈ B, b.2 ≤ s) :
+      s * x + hnExcess (A + B) s =
+        (A.map fun p ↦ p.1 * p.2).sum + s * (x - (A.map Prod.fst).sum) := by
+    rw [hnExcess_add, hnExcess_of_forall_le hsA, hnExcess_of_forall_ge hsB]
+    ring
+  rw [Multiset.map_add, Multiset.sum_add] at hxM
+  -- the nearest slope in the direction in which the affine function does not increase
+  have hdir : A = 0 ∧ B = 0 ∨ B ≠ 0 ∧ (A.map Prod.fst).sum ≤ x ∨
+      A ≠ 0 ∧ x ≤ (A.map Prod.fst).sum := by
+    rcases eq_or_ne A 0 with rfl | hA0
+    · rcases eq_or_ne B 0 with rfl | hB0
+      · exact .inl ⟨rfl, rfl⟩
+      · exact .inr (.inl ⟨hB0, by simpa using hx⟩)
+    · rcases eq_or_ne B 0 with rfl | hB0
+      · exact .inr (.inr ⟨hA0, by simpa using hxM⟩)
+      · exact .inr ((le_total _ _).imp (⟨hB0, ·⟩) (⟨hA0, ·⟩))
+  obtain ⟨rfl, rfl⟩ | ⟨hB0, h⟩ | ⟨hA0, h⟩ := hdir
+  · have hx0 : x = 0 := le_antisymm (by simpa using hxM) hx
+    exact ⟨0, Finset.mem_insert_self _ _, by simp [hx0]⟩
+  · obtain ⟨b, hb, hmax⟩ := Multiset.exists_max_image Prod.snd hB0
+    refine ⟨b.2, by simpa using .inr (.inr ⟨b.1, hb⟩), ?_⟩
+    rw [key b.2 (fun a ha ↦ (hB b hb).trans (hA a ha)) hmax, key t hA hB]
+    exact add_le_add le_rfl (mul_le_mul_of_nonneg_right (hB b hb) (sub_nonneg.2 h))
+  · obtain ⟨a, ha, hmin⟩ := Multiset.exists_min_image Prod.snd hA0
+    refine ⟨a.2, by simpa using .inr (.inl ⟨a.1, ha⟩), ?_⟩
+    rw [key a.2 hmin fun b hb ↦ (hB b hb).trans (hA a ha), key t hA hB]
+    exact add_le_add le_rfl (mul_le_mul_of_nonpos_right (hA a ha) (sub_nonpos.2 h))
 
 /-- **The Legendre transform formula.** For `x` between `0` and the total rank, the value of the
-polygon at `x` is the least value of `t * x + hnExcess M t`. -/
-theorem isLeast_hnPolygon (hM : ∀ p ∈ M, 0 ≤ p.1) {x : 𝕜} (hx : 0 ≤ x)
-    (hxM : x ≤ (M.map Prod.fst).sum) :
+polygon at `x` is the least value of `t * x + hnExcess M t`. The ranks may be negative. -/
+theorem isLeast_hnPolygon {x : 𝕜} (hx : 0 ≤ x) (hxM : x ≤ (M.map Prod.fst).sum) :
     IsLeast (Set.range fun t ↦ t * x + hnExcess M t) (hnPolygon M x) := by
-  have hy : max 0 (min x (M.map Prod.fst).sum) = x := by rw [min_eq_left hxM, max_eq_right hx]
-  obtain ⟨t₀, ht₀, hmin⟩ : ∃ t₀ ∈ insert 0 (M.map Prod.snd).toFinset,
-      ∀ t, t₀ * x + hnExcess M t₀ ≤ t * x + hnExcess M t := by
-    rcases eq_or_ne M 0 with rfl | hM0
-    · have hx0 : x = 0 := le_antisymm (by simpa using hxM) hx
-      exact ⟨0, Finset.mem_insert_self _ _, fun t ↦ by simp [hx0]⟩
-    · obtain ⟨A, B, r, μ, c, rfl, hA, hB, hc, hcr, rfl⟩ :=
-      exists_segment_of_le_sum_fst hM hM0 hx hxM
-      obtain ⟨hlow, heq⟩ := segment_bounds (fun p hp ↦ hM p (Multiset.mem_add.2 (.inl hp)))
-        (fun p hp ↦ hM p (by simp [hp])) hA hB hc hcr
-      exact ⟨μ, by simp, fun t ↦ heq.le.trans (hlow t)⟩
-  have h : hnPolygon M x = t₀ * x + hnExcess M t₀ := by
-    rw [hnPolygon_def, hy]
-    exact le_antisymm (Finset.inf'_le _ ht₀) (Finset.le_inf' _ _ fun t _ ↦ hmin t)
-  exact h ▸ ⟨⟨t₀, rfl⟩, by rintro _ ⟨t, rfl⟩; exact hmin t⟩
+  rw [hnPolygon_def, min_eq_left hxM, max_eq_right hx]
+  refine ⟨?_, ?_⟩
+  · obtain ⟨t, -, ht⟩ := Finset.exists_mem_eq_inf'
+      (Finset.insert_nonempty 0 (M.map Prod.snd).toFinset) fun t ↦ t * x + hnExcess M t
+    exact ⟨t, ht.symm⟩
+  · rintro _ ⟨t, rfl⟩
+    obtain ⟨s, hs, hst⟩ := exists_mem_slopes_le hx hxM t
+    exact (Finset.inf'_le _ hs).trans hst
 
 /-- **The segments of the polygon.** If the pieces of `A` have slope at least `μ` and those of `B`
 have slope at most `μ`, then on the segment of the piece `(r, μ)`, which starts at the total rank of
@@ -245,10 +258,6 @@ theorem hnPolygon_add_cons_sum_fst_add {r μ c : 𝕜} (hA : ∀ p ∈ A, 0 ≤ 
       (A.map fun p ↦ p.1 * p.2).sum + c * μ := by
   obtain ⟨hlow, heq⟩ := segment_bounds hA hB hAμ hBμ hc hcr
   have h := isLeast_hnPolygon (M := A + (r, μ) ::ₘ B) (x := (A.map Prod.fst).sum + c)
-    (by
-      simp only [Multiset.mem_add, Multiset.mem_cons]
-      rintro p (hp | rfl | hp)
-      exacts [hA p hp, hc.trans hcr, hB p hp])
     (add_nonneg (sum_fst_nonneg A hA) hc)
     (by
       simp only [Multiset.map_add, Multiset.sum_add, Multiset.map_cons, Multiset.sum_cons]
@@ -257,17 +266,30 @@ theorem hnPolygon_add_cons_sum_fst_add {r μ c : 𝕜} (hA : ∀ p ∈ A, 0 ≤ 
   obtain ⟨t, ht⟩ := h.1
   exact (hlow t).trans_eq ht
 
+/-- **Interpolation.** Each `x` between `0` and the total rank lies on the segment of a piece `q`,
+at distance `c` from its start, and the polygon has the value (total degree of the pieces before
+`q`) `+ c * (slope of q)` there. -/
+theorem exists_hnPolygon_eq_add_mul (hM : ∀ p ∈ M, 0 ≤ p.1) (hM0 : M ≠ 0) {x : 𝕜} (hx : 0 ≤ x)
+    (hxM : x ≤ (M.map Prod.fst).sum) :
+    ∃ (A B : Multiset (𝕜 × 𝕜)) (q : 𝕜 × 𝕜) (c : 𝕜), M = A + q ::ₘ B ∧ (∀ p ∈ A, q.2 ≤ p.2) ∧
+      (∀ p ∈ B, p.2 ≤ q.2) ∧ 0 ≤ c ∧ c ≤ q.1 ∧ x = (A.map Prod.fst).sum + c ∧
+      hnPolygon M x = (A.map fun p ↦ p.1 * p.2).sum + c * q.2 := by
+  obtain ⟨A, B, q, c, rfl, hA, hB, hc, hcq, rfl⟩ :=
+    exists_eq_add_cons_and_eq_sum_map_add Prod.fst Prod.snd hM0 hx hxM
+  exact ⟨A, B, q, c, rfl, hA, hB, hc, hcq, rfl,
+    hnPolygon_add_cons_sum_fst_add (fun p hp ↦ hM p (Multiset.mem_add.2 (.inl hp)))
+      (fun p hp ↦ hM p (by simp [hp])) hA hB hc hcq⟩
+
 /-- **The vertices of the polygon.** If every slope of `B` is at most every slope of `A`, then the
 polygon of `A + B` passes through the point (total rank of `A`, total degree of `A`). -/
 theorem hnPolygon_add_sum_fst (hA : ∀ p ∈ A, 0 ≤ p.1) (hB : ∀ p ∈ B, 0 ≤ p.1)
     (hAB : ∀ a ∈ A, ∀ b ∈ B, b.2 ≤ a.2) :
     hnPolygon (A + B) (A.map Prod.fst).sum = (A.map fun p ↦ p.1 * p.2).sum := by
-  obtain ⟨t, htB, htA⟩ := exists_between_image_of_forall_le (s := B.toFinset) (t := A.toFinset)
-    (f := Prod.snd) (g := Prod.snd) fun b hb a ha ↦
+  obtain ⟨t, htB, htA⟩ := TauCeti.exists_between_image_of_forall_le (s := B.toFinset)
+    (t := A.toFinset) (f := Prod.snd) (g := Prod.snd) fun b hb a ha ↦
       hAB a (Multiset.mem_toFinset.1 ha) b (Multiset.mem_toFinset.1 hb)
   simp only [Multiset.mem_toFinset] at htA htB
-  have h := isLeast_hnPolygon (M := A + B) (x := (A.map Prod.fst).sum)
-    (fun p hp ↦ (Multiset.mem_add.1 hp).elim (hA p) (hB p)) (sum_fst_nonneg A hA)
+  have h := isLeast_hnPolygon (M := A + B) (x := (A.map Prod.fst).sum) (sum_fst_nonneg A hA)
     (by
       simp only [Multiset.map_add, Multiset.sum_add]
       linarith [sum_fst_nonneg B hB])
@@ -302,35 +324,33 @@ theorem hnPolygon_of_sum_fst_le (hM : ∀ p ∈ M, 0 ≤ p.1) {x : 𝕜} (hx : (
     hnPolygon_sum_fst hM]
 
 /-- The polygon is concave between `0` and the total rank. -/
-theorem concaveOn_hnPolygon (hM : ∀ p ∈ M, 0 ≤ p.1) :
+theorem concaveOn_hnPolygon (M : Multiset (𝕜 × 𝕜)) :
     ConcaveOn 𝕜 (Set.Icc 0 (M.map Prod.fst).sum) (hnPolygon M) := by
   refine ⟨convex_Icc _ _, fun x hx y hy a b ha hb hab ↦ ?_⟩
   have hz := convex_Icc (0 : 𝕜) (M.map Prod.fst).sum hx hy ha hb hab
-  obtain ⟨t, ht⟩ := (isLeast_hnPolygon hM hz.1 hz.2).1
-  have h₁ := mul_le_mul_of_nonneg_left ((isLeast_hnPolygon hM hx.1 hx.2).2 ⟨t, rfl⟩) ha
-  have h₂ := mul_le_mul_of_nonneg_left ((isLeast_hnPolygon hM hy.1 hy.2).2 ⟨t, rfl⟩) hb
+  obtain ⟨t, ht⟩ := (isLeast_hnPolygon hz.1 hz.2).1
+  have h₁ := mul_le_mul_of_nonneg_left ((isLeast_hnPolygon hx.1 hx.2).2 ⟨t, rfl⟩) ha
+  have h₂ := mul_le_mul_of_nonneg_left ((isLeast_hnPolygon hy.1 hy.2).2 ⟨t, rfl⟩) hb
   simp only [smul_eq_mul] at ht ⊢
   refine (add_le_add h₁ h₂).trans_eq (Eq.trans ?_ ht)
   linear_combination hnExcess M t * hab
 
 /-- **The order of polygons.** For two lists of pieces of the same total rank, one polygon lies
-below the other if and only if its excess over every slope is at most that of the other. -/
-theorem hnPolygon_le_hnPolygon_iff (hM : ∀ p ∈ M, 0 ≤ p.1) (hN : ∀ p ∈ N, 0 ≤ p.1)
+below the other if and only if its excess over every slope is at most that of the other. Only the
+ranks of the lower list `M` must be nonnegative. -/
+theorem hnPolygon_le_hnPolygon_iff (hM : ∀ p ∈ M, 0 ≤ p.1)
     (h : (M.map Prod.fst).sum = (N.map Prod.fst).sum) :
     hnPolygon M ≤ hnPolygon N ↔ hnExcess M ≤ hnExcess N := by
   constructor
   · intro hle t
-    obtain ⟨A, B, rfl, hA, hB⟩ : ∃ A B, M = A + B ∧ (∀ a ∈ A, t ≤ a.2) ∧ ∀ b ∈ B, b.2 ≤ t :=
-      ⟨M.filter (t < ·.2), M.filter (¬t < ·.2), (Multiset.filter_add_not _ M).symm,
-        fun a ha ↦ (Multiset.mem_filter.1 ha).2.le,
-        fun b hb ↦ not_lt.1 (Multiset.mem_filter.1 hb).2⟩
+    obtain ⟨A, B, rfl, hA, hB⟩ := exists_eq_add_forall_le M t
     have hA0 (p) (hp : p ∈ A) : 0 ≤ p.1 := hM p (Multiset.mem_add.2 (.inl hp))
     have hB0 (p) (hp : p ∈ B) : 0 ≤ p.1 := hM p (Multiset.mem_add.2 (.inr hp))
     have hAN : (A.map Prod.fst).sum ≤ (N.map Prod.fst).sum := by
       rw [← h, Multiset.map_add, Multiset.sum_add]
       linarith [sum_fst_nonneg B hB0]
     have h₁ := hnPolygon_add_sum_fst hA0 hB0 fun a ha b hb ↦ (hB b hb).trans (hA a ha)
-    have h₂ := (isLeast_hnPolygon hN (sum_fst_nonneg A hA0) hAN).2 ⟨t, rfl⟩
+    have h₂ := (isLeast_hnPolygon (sum_fst_nonneg A hA0) hAN).2 ⟨t, rfl⟩
     have h₃ := hle (A.map Prod.fst).sum
     dsimp only at h₂
     rw [hnExcess_add, hnExcess_of_forall_le hA, hnExcess_of_forall_ge hB]
@@ -340,12 +360,14 @@ theorem hnPolygon_le_hnPolygon_iff (hM : ∀ p ∈ M, 0 ≤ p.1) (hN : ∀ p ∈
     have hxM : max 0 (min x (M.map Prod.fst).sum) ≤ (M.map Prod.fst).sum :=
       max_le (sum_fst_nonneg M hM) (min_le_right _ _)
     rw [← hnPolygon_max_min M, ← hnPolygon_max_min N, ← h]
-    obtain ⟨t, ht⟩ := (isLeast_hnPolygon hN hx (h ▸ hxM)).1
+    obtain ⟨t, ht⟩ := (isLeast_hnPolygon (M := N) hx (hxM.trans_eq h)).1
     dsimp only at ht
     rw [← ht]
-    exact ((isLeast_hnPolygon hM hx hxM).2 ⟨t, rfl⟩).trans (add_le_add le_rfl (hle t))
+    exact ((isLeast_hnPolygon hx hxM).2 ⟨t, rfl⟩).trans (add_le_add le_rfl (hle t))
 
-namespace RankDegree
+end Multiset
+
+namespace TauCeti.RankDegree
 
 variable {L : Type*} [Lattice L] {D : RankDegree L 𝕜} {p : LTSeries L} {c : L}
 
@@ -361,10 +383,16 @@ theorem seriesPieces_def (D : RankDegree L 𝕜) (p : LTSeries L) :
       ((D.rank (p i.succ) : 𝕜) - D.rank (p i.castSucc), D.slope (p i.castSucc) (p i.succ)) :=
   (rfl)
 
+omit [IsStrictOrderedRing 𝕜] in
+/-- The pieces of a series are the pairs (rank, slope) of its steps. -/
+theorem mem_seriesPieces_iff {q : 𝕜 × 𝕜} :
+    q ∈ D.seriesPieces p ↔ ∃ i : Fin p.length,
+      ((D.rank (p i.succ) : 𝕜) - D.rank (p i.castSucc), D.slope (p i.castSucc) (p i.succ)) = q := by
+  simp [seriesPieces_def]
+
 /-- The ranks of the pieces of a series are nonnegative. -/
 theorem fst_nonneg_of_mem_seriesPieces {q : 𝕜 × 𝕜} (hq : q ∈ D.seriesPieces p) : 0 ≤ q.1 := by
-  rw [seriesPieces_def] at hq
-  obtain ⟨i, -, rfl⟩ := Multiset.mem_map.1 hq
+  obtain ⟨i, rfl⟩ := mem_seriesPieces_iff.1 hq
   exact D.cast_rank_sub_cast_rank_nonneg (p.monotone (Fin.castSucc_le_succ i))
 
 omit [IsStrictOrderedRing 𝕜] in
@@ -393,10 +421,10 @@ theorem sum_mul_seriesPieces (D : RankDegree L 𝕜) (p : LTSeries L) :
 omit [IsStrictOrderedRing 𝕜] in
 /-- The excess of the pieces of a series as a sum over its steps. -/
 theorem hnExcess_seriesPieces (D : RankDegree L 𝕜) (p : LTSeries L) (t : 𝕜) :
-    hnExcess (D.seriesPieces p) t =
+    (D.seriesPieces p).hnExcess t =
       ∑ i : Fin p.length, ((D.rank (p i.succ) : 𝕜) - D.rank (p i.castSucc)) *
         max (D.slope (p i.castSucc) (p i.succ) - t) 0 := by
-  rw [hnExcess_def, seriesPieces_def, Multiset.map_map, Finset.sum_map_val]
+  rw [Multiset.hnExcess_def, seriesPieces_def, Multiset.map_map, Finset.sum_map_val]
   simp only [Function.comp_apply]
 
 /-- **The polygon lies above every point.** For a series `p` with semistable steps and `c` between
@@ -406,12 +434,12 @@ theorem degree_sub_le_hnPolygon
     (hp : ∀ i : Fin p.length, D.Semistable (p i.castSucc) (p i.succ)) (hc : p.head ≤ c)
     (hc' : c ≤ p.last) :
     D.degree c - D.degree p.head ≤
-      hnPolygon (D.seriesPieces p) ((D.rank c : 𝕜) - D.rank p.head) := by
+      (D.seriesPieces p).hnPolygon ((D.rank c : 𝕜) - D.rank p.head) := by
   have h₀ : (0 : 𝕜) ≤ D.rank c - D.rank p.head := D.cast_rank_sub_cast_rank_nonneg hc
   have h₁ : (D.rank c : 𝕜) - D.rank p.head ≤ ((D.seriesPieces p).map Prod.fst).sum := by
     rw [sum_fst_seriesPieces]
     exact sub_le_sub_right (Nat.cast_le.2 (D.rank_le_rank hc')) _
-  obtain ⟨t, ht⟩ := (isLeast_hnPolygon (fun _ ↦ fst_nonneg_of_mem_seriesPieces) h₀ h₁).1
+  obtain ⟨t, ht⟩ := (Multiset.isLeast_hnPolygon h₀ h₁).1
   dsimp only at ht
   have h := degree_sub_sub_le_sum hp hc hc' t
   rw [← hnExcess_seriesPieces] at h
@@ -423,7 +451,7 @@ degree (p j))`, where rank and degree are measured from the start of `p`. -/
 theorem hnPolygon_rank_sub_of_antitone_slope
     (hμ : Antitone fun i : Fin p.length ↦ D.slope (p i.castSucc) (p i.succ))
     (j : Fin (p.length + 1)) :
-    hnPolygon (D.seriesPieces p) ((D.rank (p j) : 𝕜) - D.rank p.head) =
+    (D.seriesPieces p).hnPolygon ((D.rank (p j) : 𝕜) - D.rank p.head) =
       D.degree (p j) - D.degree p.head := by
   let piece (i : Fin p.length) : 𝕜 × 𝕜 :=
     ((D.rank (p i.succ) : 𝕜) - D.rank (p i.castSucc), D.slope (p i.castSucc) (p i.succ))
@@ -444,7 +472,7 @@ theorem hnPolygon_rank_sub_of_antitone_slope
   have hnonneg (q) (hq : q ∈ A + B) : 0 ≤ q.1 :=
     fst_nonneg_of_mem_seriesPieces (D := D) (p := p) (by rwa [hAB])
   rw [hAB, ← hrank, ← hdegree]
-  refine hnPolygon_add_sum_fst (fun q hq ↦ hnonneg q (Multiset.mem_add.2 (.inl hq)))
+  refine Multiset.hnPolygon_add_sum_fst (fun q hq ↦ hnonneg q (Multiset.mem_add.2 (.inl hq)))
     (fun q hq ↦ hnonneg q (Multiset.mem_add.2 (.inr hq))) fun a ha b hb ↦ ?_
   obtain ⟨i, hi, rfl⟩ := Multiset.mem_map.1 ha
   obtain ⟨k, hk, rfl⟩ := Multiset.mem_map.1 hb
@@ -454,10 +482,8 @@ theorem hnPolygon_rank_sub_of_antitone_slope
 /-- **The Harder–Narasimhan polygon passes through the terms of the series.** Rank and degree are
 measured from the start of `p`. -/
 theorem IsHNSeries.hnPolygon_rank_sub (hp : D.IsHNSeries p) (j : Fin (p.length + 1)) :
-    hnPolygon (D.seriesPieces p) ((D.rank (p j) : 𝕜) - D.rank p.head) =
+    (D.seriesPieces p).hnPolygon ((D.rank (p j) : 𝕜) - D.rank p.head) =
       D.degree (p j) - D.degree p.head :=
   hnPolygon_rank_sub_of_antitone_slope hp.strictAnti_slope.antitone j
 
-end RankDegree
-
-end TauCeti
+end TauCeti.RankDegree
