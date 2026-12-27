@@ -50,7 +50,7 @@ unit summand belongs to the prime. -/
 theorem range_comap_fst :
     range (comap (fst C D)) = (supp ((0 : C), 𝟙_ D))ᶜ := by
   refine range_comap_eq_compl_supp_of_asIdeal_iff (fst C D)
-    (sectL C (0 : D)) _ (isZero_zero C) ?_
+    (sectL C (0 : D)) _ (supp_eq_empty_of_isZero (isZero_zero C)) ?_
   rintro P h ⟨X, Y⟩
   rw [P.asIdeal.prop_prod_components_iff X Y]
   exact (and_iff_left (P.asIdeal.prop_of_iso ((λ_ (0 : C)).prod (ρ_ Y))
@@ -61,7 +61,7 @@ unit summand belongs to the prime. -/
 theorem range_comap_snd :
     range (comap (snd C D)) = (supp (𝟙_ C, (0 : D)))ᶜ := by
   refine range_comap_eq_compl_supp_of_asIdeal_iff (snd C D)
-    (sectR (0 : C) D) _ (isZero_zero D) ?_
+    (sectR (0 : C) D) _ (supp_eq_empty_of_isZero (isZero_zero D)) ?_
   rintro P h ⟨X, Y⟩
   rw [P.asIdeal.prop_prod_components_iff X Y]
   exact (and_iff_right (P.asIdeal.prop_of_iso ((ρ_ X).prod (λ_ (0 : D)))
