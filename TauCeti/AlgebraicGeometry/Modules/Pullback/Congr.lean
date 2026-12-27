@@ -49,6 +49,11 @@ noncomputable def pullbackCompIsoOfEq {X Y Z : Scheme.{u}} {f : X ⟶ Y} {g : Y 
     (w : f ≫ g = h) : pullback g ⋙ pullback f ≅ pullback h :=
   pullbackComp f g ≪≫ pullbackCongr w
 
+/-- The comparison `pullbackCompIsoOfEq` is `pullbackComp`, followed by `pullbackCongr`. -/
+lemma pullbackCompIsoOfEq_def {X Y Z : Scheme.{u}} {f : X ⟶ Y} {g : Y ⟶ Z} {h : X ⟶ Z}
+    (w : f ≫ g = h) : pullbackCompIsoOfEq w = pullbackComp f g ≪≫ pullbackCongr w :=
+  (rfl)
+
 /-- The components of `pullbackCompIsoOfEq` are those of `pullbackComp`, followed by those of
 `pullbackCongr`. -/
 @[simp]
@@ -69,7 +74,7 @@ lemma pullbackCompIsoOfEq_inv_app {X Y Z : Scheme.{u}} {f : X ⟶ Y} {g : Y ⟶ 
 @[simp]
 lemma pullbackCompIsoOfEq_rfl {X Y Z : Scheme.{u}} (f : X ⟶ Y) (g : Y ⟶ Z) :
     pullbackCompIsoOfEq (rfl : f ≫ g = f ≫ g) = pullbackComp f g := by
-  simp [pullbackCompIsoOfEq, pullbackCongr]
+  simp [pullbackCompIsoOfEq_def, pullbackCongr]
 
 /-- The composition isomorphism of pullback for `𝟙 X ≫ f` is the identity comparison
 `pullbackId X` on the pullback along `f`, transported along `𝟙 X ≫ f = f`: the right unitality of

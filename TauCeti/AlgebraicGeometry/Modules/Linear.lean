@@ -19,6 +19,9 @@ For a scheme `X` over a commutative ring `R`, the category of `𝒪_X`-modules i
 (`AlgebraicGeometry.Scheme.Modules.globalSectionsSmul`). Full subcategories of `X.Modules`, such as
 the category of coherent sheaves, inherit the structure.
 
+An endomorphism `f` of a sheaf of modules `M` has the subsheaf of fixed sections, the kernel of
+`f - 𝟙 M`.
+
 Morphisms `M ⟶ N` are the global sections of the sheaf `𝓗om(M, N)` of local homomorphisms. This
 identification is natural in `M` and `N`, and `R`-linear if `X` is a scheme over `R`.
 
@@ -27,6 +30,8 @@ identification is natural in `M` and `N`, and `R`-linear if `X` is a scheme over
 * `AlgebraicGeometry.Scheme.Modules.globalSectionsToCatCenter`: the ring homomorphism from the
   global functions on `X` to the center of `X.Modules`.
 * `AlgebraicGeometry.Scheme.Modules.instLinear`: `X.Modules` is an `R`-linear category.
+* `AlgebraicGeometry.Scheme.Modules.Hom.sub_id_app_apply_eq_zero_iff`: the sections killed by
+  `f - 𝟙 M` are the sections fixed by `f`.
 * `AlgebraicGeometry.Scheme.Modules.homAddEquivCohomologyZeroIhom`: the additive equivalence
   `Hom(M, N) ≃ H⁰(X, 𝓗om(M, N))`, for any scheme `X`.
 * `AlgebraicGeometry.Scheme.Modules.homLinearEquivCohomologyZeroIhom`: the same equivalence is
@@ -45,6 +50,14 @@ noncomputable section
 namespace AlgebraicGeometry.Scheme.Modules
 
 variable (R : Type u) [CommRing R] {X : Scheme.{u}} [X.Over (Spec (.of R))]
+
+/-- The sections killed by an endomorphism `f` minus the identity are the sections fixed by `f`. -/
+lemma Hom.sub_id_app_apply_eq_zero_iff {M : X.Modules} (f : M ⟶ M) (U : X.Opens) (s : Γ(M, U)) :
+    (f - 𝟙 M).app U s = 0 ↔ f.app U s = s := by
+  have h : (f - 𝟙 M).app U s = f.app U s - s := by
+    rw [Hom.sub_app, Hom.id_app]
+    exact congr($(AddCommGrpCat.hom_sub (f.app U) (𝟙 _)) s)
+  rw [h, sub_eq_zero]
 
 /-- Global functions on `X` act on every sheaf of modules, naturally in the sheaf: this is the ring
 homomorphism from `Γ(X, ⊤)` to the center of the category `X.Modules`. -/

@@ -13,6 +13,7 @@ import TauCeti.AlgebraicGeometry.Cohomology.Proper.Basic
 import TauCeti.AlgebraicGeometry.Frobenius.Partial.Fixed
 import TauCeti.AlgebraicGeometry.Modules.Pullback.FlatBaseChange
 import TauCeti.AlgebraicGeometry.Modules.AffineRestriction
+import TauCeti.AlgebraicGeometry.Modules.Linear
 import TauCeti.AlgebraicGeometry.Modules.PseudoCoherent.Noetherian
 import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.Exact
 import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.FilteredColimit
@@ -173,7 +174,7 @@ private theorem exact_shortComplex [PreconnectedSpace (PrimeSpectrum Ω)] (E : X
   refine exact_of_forall_exact_app (V := fun U : X.affineOpens ↦ U.val)
     (fun U ↦ U.property) (iSup_affineOpens_eq_top X) fun U s ↦ ?_
   have h := pushforwardEnd_pullbackCompIsoOfEq_app_eq_self_iff_of_isAffineOpen ha H E U.property s
-  rw [← pushforwardEnd_sub_id_app_apply_eq_zero_iff] at h
+  rw [← Hom.sub_id_app_apply_eq_zero_iff] at h
   rwa [← funext fun t ↦ shortComplex_f_app_apply ha H E U.val t] at h
 
 /-- **Fixed sections of the partial Frobenius.** Let `P = X ×_K Spec Ω` for a finite field `K` and a
@@ -195,7 +196,8 @@ theorem pushforwardEnd_pullbackCompIsoOfEq_app_eq_self_iff [PreconnectedSpace (P
   have := mono_shortComplex_f ha H E
   have h := exact_app_of_mono (exact_shortComplex ha H E) U s
   rw [funext (shortComplex_f_app_apply ha H E U)] at h
-  exact (pushforwardEnd_sub_id_app_apply_eq_zero_iff _ _ U s).symm.trans h
+  exact (Hom.sub_id_app_apply_eq_zero_iff (pushforwardEnd (partialFrobenius_fst H ha) _)
+    U s).symm.trans h
 
 include ha in
 /-- **Full faithfulness.** Let `P = X ×_K Spec Ω` for a finite field `K` and a `K`-algebra `Ω` with
@@ -264,6 +266,8 @@ private theorem isLocallyFinite_sectionsEnd [IsProper (X ↘ Spec (.of K))]
       map_smul' c β := by
         rw [smul_eq_comp_globalSectionsSmul, Hom.comp_app, ConcreteCategory.comp_apply,
           globalSectionsSmul_app_apply]
+        -- By the definition of `sectionsBaseModule`, `c` acts on sections of `M` as the function
+        -- `(P.baseRingToStructurePresheaf Ω).app _ c`.
         exact congrArg (· • _) (ConcreteCategory.congr_hom
           (baseRingToStructurePresheaf_app Ω P (op (g ⁻¹ᵁ U))) c).symm }
   refine ⟨LinearMap.range ev, Module.Finite.iff_fg.mp inferInstance, ?_,
@@ -378,9 +382,7 @@ private theorem bijective_app_of_forall_mem_range_iff [IsProper (X ↘ Spec (.of
 finite field `K`, let `Ω` be a separably closed extension of `K`, and let `M` be a coherent
 sheaf on `P = X ×_K Spec Ω` with an isomorphism `ψ : φ^* M ≅ M`, for `φ` the partial Frobenius
 `id × Frob_Ω`. Then `(M, ψ)` is the pullback `g^* E` of a quasi-coherent sheaf `E` on `X`, with its
-canonical isomorphism `φ^* g^* E ≅ g^* E`.
-
-The sheaf `E` is the subsheaf of `g_* M` of the sections fixed by the Frobenius. -/
+canonical isomorphism `φ^* g^* E ≅ g^* E`. -/
 theorem exists_pullback_iso_of_partialFrobenius [IsProper (X ↘ Spec (.of K))]
     [M.IsFinitePresentation] [IsIso ψ] :
     ∃ (E : X.Modules) (_ : E.IsQuasicoherent) (α : (pullback g).obj E ≅ M),
@@ -400,7 +402,7 @@ theorem exists_pullback_iso_of_partialFrobenius [IsProper (X ↘ Spec (.of K))]
       fun ⟨U, hU⟩ ↦ bijective_app_of_forall_mem_range_iff ha H ψ α hU ?_ fun s ↦ ?_
     · rw [hα]
       exact Hom.app_injective_of_mono (kernel.ι _) U
-    · rw [hα, ← pushforwardEnd_sub_id_app_apply_eq_zero_iff]
+    · rw [hα, ← Hom.sub_id_app_apply_eq_zero_iff]
       exact exact_app_of_isAffineOpen hS U hU s
   refine ⟨S.X₁, hE, asIso α, ?_⟩
   rw [asIso_hom, ← homEquiv_comp_pushforwardEnd_eq_self_iff, hα]

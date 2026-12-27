@@ -25,9 +25,7 @@ A vector bundle on `X` gives a shtuka with no legs over every `S`: its pullback 
 own Frobenius twist, since `Frob_S × id_X` lies over the identity of `X`. This file proves that if
 `X` is proper over `k` and `S` is the spectrum of a separably closed field `Ω`, then every
 shtuka with no legs arises in this way, and the functor from vector bundles on `X` to shtukas with
-no legs is an equivalence. So shtukas with no legs over a geometric point are the `𝔽_q`-points of
-the stack of vector bundles on `X`. For `X` the spectrum of `k` this is a form of Lang's theorem for
-`GL_r`.
+no legs is an equivalence. For `X` the spectrum of `k` this is a form of Lang's theorem for `GL_r`.
 
 Full faithfulness does not need `X` to be proper. The functor is faithful for every nonempty `S`,
 and it is full if `S` is the spectrum of a `k`-algebra and is connected. Essential surjectivity
@@ -95,6 +93,13 @@ theorem isNoLegShtuka_iff {ha : Nat.card k = p ^ a} {f : X ⟶ Spec (.of k)}
       (partialFrobenius (IsPullback.of_hasPullback S.hom f).flip ha))) :
     isNoLegShtuka ha f S E ↔ IsIso E.str :=
   Iff.rfl
+
+instance {ha : Nat.card k = p ^ a} {f : X ⟶ Spec (.of k)} {S : Over (Spec (.of k))} :
+    (isNoLegShtuka ha f S).IsClosedUnderIsomorphisms where
+  of_iso {A B} e hA := by
+    rw [isNoLegShtuka_iff] at hA ⊢
+    have : IsIso e.hom.f := inferInstanceAs (IsIso ((Endofunctor.Algebra.forget _).map e.hom))
+    exact IsIso.of_isIso_fac_left e.hom.h
 
 /-- The category of **shtukas with no legs** over `S`: vector bundles `E` on `S × X` with an
 isomorphism `(Frob_S × id_X)^* E ≅ E`. A morphism is a morphism of the bundles that commutes with

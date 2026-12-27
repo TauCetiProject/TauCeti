@@ -88,14 +88,6 @@ theorem pushforwardEnd_app_apply (U : X.Opens) (e : g ⁻¹ᵁ U ≤ φ ⁻¹ᵁ
     pullbackCompIsoOfEq_inv_app_comp_map_comp_app_pullbackSections h ψ _ U e]
   exact congr(ψ.app _ (φ.pullbackSectionsLE M _ _ e $hs))
 
-/-- The sections killed by the endomorphism of `g_* M` minus the identity are the sections fixed by
-the endomorphism. -/
-theorem pushforwardEnd_sub_id_app_apply_eq_zero_iff (U : X.Opens)
-    (s : Γ((pushforward g).obj M, U)) :
-    (pushforwardEnd h ψ - 𝟙 _).app U s = 0 ↔ (pushforwardEnd h ψ).app U s = s := by
-  rw [Hom.sub_app, Hom.id_app]
-  exact sub_eq_zero
-
 /-- The transpose of a morphism `β : g^* J ⟶ M`, followed by the endomorphism of `g_* M`, is the
 transpose of `g^* J ≅ φ^* g^* J ⟶ φ^* M ⟶ M`. -/
 theorem homEquiv_comp_pushforwardEnd {J : X.Modules} (β : (pullback g).obj J ⟶ M) :
