@@ -20,9 +20,9 @@ after, has at finitely many times the joint law of the path stopped at `t`, `s â
 (`TauCeti.IsLevyProcessInLaw.identDistrib_reverseAt`). Since finite-dimensional laws determine
 laws on path space (`TauCeti.Cadlag.measure_ext_of_eval`), the reversed path has the law of the
 stopped path (`TauCeti.IsLevyProcessInLaw.map_reverseAt`). This is the duality lemma of
-fluctuation theory (Bertoin, Lemma II.2). It transports to the reversed path every statement
-about functionals of the path on `[0, t]`, such as its supremum, its infimum or the time it spends
-near its running supremum, which are not functions of the path at finitely many times.
+fluctuation theory (Bertoin, Lemma II.2). It transfers to the reversed path the law of every
+measurable functional of the path on `[0, t]`, such as its supremum, its infimum or the time it
+spends near its running supremum, which are not functions of the path at finitely many times.
 
 The proof compares two processes started at `0` with independent increments. The increments read
 backwards, `Y s = X t - X (t - s)`, have independent increments because reversing time preserves

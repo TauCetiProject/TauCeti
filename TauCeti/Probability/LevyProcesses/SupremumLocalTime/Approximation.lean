@@ -19,9 +19,10 @@ For a real càdlàg path `x`, a time `t` and `ε`, the *occupation approximation
 positive stable process, the drawdown `S - x` has a local time at `0`, and with the
 normalization of Duquesne and Le Gall it is the limit in probability of `supApprox ε x t` as
 `ε → 0` (Duquesne–Le Gall, Lemma 1.1.3). The approximation `supApprox` is the occupation
-approximation `TauCeti.occupationApprox` of the drawdown, and inherits most of its properties. Read
-on the path reversed at `t`, the same quantity is the occupation approximation of the height
-process (`TauCeti.heightApprox_eq_supApprox_reverseAt`).
+approximation `TauCeti.occupationApprox` of the drawdown, and inherits most of its properties. For a
+path with no downward jump at `t` (`leftLim x t ≤ x t`), read on the path reversed at `t`, the same
+quantity is the occupation approximation of the height process
+(`TauCeti.heightApprox_eq_supApprox_reverseAt`).
 
 This file proves the deterministic properties of the approximation, valid on every path:
 
