@@ -6,24 +6,23 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.FiberBundle.Principal.Connection.Horizontal.Lift
-import TauCeti.Analysis.Calculus.ContDiff.Cutoff
 import TauCeti.Geometry.Manifold.DifferentialForm.DegreeOne.Velocity
 
 /-!
 # Parallel transport along smooth families of paths
 
 Let `A` be a connection form on a smooth principal `G`-bundle `P → B`, whose structure group is
-modelled on a complete space without boundary. Parallel transport along a `C²` path `γ` of the base
-is the horizontal lift `TauCeti.PrincipalBundle.horizontalLift A γ s p₀`. For `1 ≤ n` it is
+modelled on a complete space. Parallel transport along a `C²` path `γ` of the base is the
+horizontal lift `TauCeti.PrincipalBundle.horizontalLift A γ s p₀`. For `1 ≤ n` it is
 `C^n` in the time when `γ` is `C^(n + 1)`, so it is smooth in the time when `γ` is smooth
 (`TauCeti.PrincipalBundle.IsConnectionForm.contMDiff_horizontalLift`). This file proves that along
 smooth paths it is also smooth in the path: for a family of paths `Γ c` depending smoothly on a
-parameter `c` in a normed space `F` with smooth bump functions, and starting points
-`S c` over `Γ c s` depending smoothly on `c`, the transports `horizontalLift A (Γ c) s (S c) t`
-depend smoothly on `(c, t)`
+parameter `c` in an open subset of a Banach space `F`, and starting points `S c` over `Γ c s`
+depending smoothly on `c`, the transports `horizontalLift A (Γ c) s (S c) t` depend smoothly
+on `(c, t)`
 (`TauCeti.PrincipalBundle.IsConnectionForm.contMDiffOn_horizontalLift_param`). The statement is
 local in the base: the paths stay in the base set of one trivialization, which is how it is used to
-build smooth local sections by transport along short paths: over a finite-dimensional base without
+build smooth local sections by transport along short paths: over a Banach manifold without
 boundary, every point `y₀` of the total space has a local section, smooth at the base point of `y₀`,
 whose values are transports of `y₀` along smooth paths from its base point that rest at their
 endpoints (`TauCeti.PrincipalBundle.IsConnectionForm.exists_contMDiffAt_section_eq_horizontalLift`).
@@ -39,18 +38,17 @@ A curve `t ↦ σ (c, t) · g t` is horizontal exactly when `g` solves the group
 (`mfderiv_op_smul_rightEvolution_mem_horizontalDistribution`, in the namespace
 `TauCeti.PrincipalBundle.IsConnectionForm`).
 This coefficient is jointly smooth in `(c, t)`
-(`TauCeti.SmoothForm.contDiffOn_apply_mfderiv_param`), and so, after a cutoff in `c`
-(`ContDiffOn.exists_contDiff_eqOn_ball_prod_univ`), are the
-solutions of the group equation, the right evolutions
-(`TauCeti.contMDiff_rightEvolution_param`), by the smooth dependence of flows on parameters.
+(`TauCeti.SmoothForm.contDiffOn_apply_mfderiv_param`). Applying smooth dependence of right
+evolution (`TauCeti.contMDiff_rightEvolution_param`) directly on the open parameter manifold
+gives joint smoothness of the solutions of the group equation.
 
 ## Main results
 
 * `TauCeti.PrincipalBundle.IsConnectionForm.contMDiffOn_horizontalLift_param`: parallel transport
   depends smoothly on the parameter of a smooth family of paths and starting points.
-* `TauCeti.PrincipalBundle.IsConnectionForm.contMDiffAt_horizontalLift_chartSegment`: parallel
-  transport along the chart segments from a point of the base (`TauCeti.chartSegment`), short
-  paths independent of the bundle and of the connection, is smooth for every connection.
+* `TauCeti.PrincipalBundle.IsConnectionForm.contMDiffAt_horizontalLift_chartSegment`: over a
+  boundaryless Banach manifold, parallel transport along the chart segments from a point
+  (`TauCeti.chartSegment`) is smooth at that point for every connection.
 * `TauCeti.PrincipalBundle.IsConnectionForm.exists_contMDiffAt_section_eq_horizontalLift`: every
   point has a local section, smooth at its base point, whose values are transports of that point
   along smooth paths resting at their endpoints.
@@ -92,13 +90,13 @@ namespace IsConnectionForm
 variable {A : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 1}
 
 /-- **Parallel transport depends smoothly on the path.** Let `Γ c` be a family of paths of the
-base, indexed by the points `c` of an open set `W` of a complete normed space `F` with smooth bump
-functions, which is jointly smooth in `(c, t)` and stays in the base set of the preferred
-trivialization at a point `b₀`, and let `S c` be smooth starting points over `Γ c s`. Then the
+base, indexed by the points `c` of an open subset `W` of a Banach space `F`. Assume the family is
+jointly smooth in `(c, t)` and stays in the base set of the preferred trivialization at a point
+`b₀`, and let `S c` be smooth starting points over `Γ c s`. Then the
 parallel transport `horizontalLift A (Γ c) s (S c) t` of `S c` along `Γ c` from time `s` to time
 `t` is jointly smooth in `(c, t)`. -/
 theorem contMDiffOn_horizontalLift_param (hA : IsConnectionForm A)
-    {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [CompleteSpace F] [HasContDiffBump F]
+    {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [CompleteSpace F]
     {Γ : F → ℝ → B} {W : Set F} (hW : IsOpen W) {b₀ : B}
     (hΓ : ContMDiffOn 𝓘(ℝ, F × ℝ) IB ∞ (fun z : F × ℝ ↦ Γ z.1 z.2) (W ×ˢ univ))
     (hΓe : ∀ c ∈ W, ∀ t, Γ c t ∈ (trivializationAt G P b₀).baseSet) {s : ℝ}
@@ -113,8 +111,9 @@ theorem contMDiffOn_horizontalLift_param (hA : IsConnectionForm A)
   set σ : F × ℝ → ManifoldTotalSpace G P := fun z ↦ preferredSection G P b₀ (Γ z.1 z.2)
   have hσ : ContMDiffOn 𝓘(ℝ, F × ℝ) (IB.prod IG) ∞ σ (W ×ˢ univ) :=
     (contMDiffOn_preferredSection b₀).comp hΓ fun z hz ↦ hΓe z.1 hz.1 z.2
-  have hα : ContDiffOn ℝ ∞ (fun z : F × ℝ ↦ -A.val (σ z) ![mfderiv 𝓘(ℝ, ℝ) (IB.prod IG)
-      (fun u ↦ σ (z.1, u)) z.2 1]) (W ×ˢ univ) :=
+  let a (c : F) (t : ℝ) := -A.val (σ (c, t))
+    ![mfderiv 𝓘(ℝ, ℝ) (IB.prod IG) (fun u ↦ σ (c, u)) t 1]
+  have hα : ContDiffOn ℝ ∞ (uncurry a) (W ×ˢ univ) :=
     (A.contDiffOn_apply_mfderiv_param (n := ⊤) hWU (hσ.of_le hle)).neg
   -- The starting points in fibre coordinates: `S c = σ (c, s) · k c`.
   set k : F → G := fun c ↦ ManifoldTotalSpace.fiberCoord G P b₀ (S c)
@@ -125,48 +124,43 @@ theorem contMDiffOn_horizontalLift_param (hA : IsConnectionForm A)
   have hSk (c : F) (hc : c ∈ W) : S c = op (k c) • σ (c, s) := by
     simp only [σ, k, ← hSΓ c hc, op_fiberCoord_smul_preferredSection
       ((hSΓ c hc).symm ▸ hΓe c hc s : proj G P (S c) ∈ (trivializationAt G P b₀).baseSet)]
-  have hcurve (c : F) : ContMDiff 𝓘(ℝ, ℝ) 𝓘(ℝ, F × ℝ) ∞ fun u : ℝ ↦ (c, u) :=
-    contMDiff_iff_contDiff.2 (contDiff_const.prodMk contDiff_id)
-  rintro ⟨c₀, t₀⟩ ⟨hc₀, -⟩
-  -- Near `c₀`, the coefficient agrees with a family `a` which is smooth on all of `F × ℝ`, so the
-  -- candidate lifts `t ↦ σ (c, t) · (E t * k c)` are smooth in `(c, t)` and are the lifts.
-  obtain ⟨r, hr, hrW, a', ha', haα⟩ := hα.exists_contDiff_eqOn_ball_prod_univ hW hc₀
-  set a : F → ℝ → EG := fun c t ↦ a' (c, t)
-  have ha : ContDiff ℝ ∞ fun z : F × ℝ ↦ a z.1 z.2 := ha'
-  have hE : ContMDiff 𝓘(ℝ, F × ℝ) IG ∞ fun z : F × ℝ ↦ rightEvolution IG G (a z.1) s z.2 :=
-    (contMDiff_rightEvolution_param (I := IG) (G := G) (n := ⊤) le_top ha).comp
-      (contDiff_fst.contMDiff.prodMk (contMDiff_const.prodMk contDiff_snd.contMDiff))
-  have hL : ContMDiffOn 𝓘(ℝ, F × ℝ) (IB.prod IG) ∞
-      (fun z ↦ op (rightEvolution IG G (a z.1) s z.2 * k z.1) • σ z) (W ×ˢ univ) :=
-    contMDiff_op_smul.comp_contMDiffOn
-      (hσ.prodMk (hE.contMDiffOn.mul (hk.comp contDiff_fst.contMDiff.contMDiffOn
-        fun z hz ↦ hz.1)))
-  have hlift : ∀ z ∈ ball c₀ r ×ˢ (univ : Set ℝ), horizontalLift A (Γ z.1) s (S z.1) z.2 =
-      op (rightEvolution IG G (a z.1) s z.2 * k z.1) • σ z := by
-    rintro ⟨c, t⟩ ⟨hc, -⟩
-    have hcW : c ∈ W := hrW hc
-    have hσc : ContMDiff 𝓘(ℝ, ℝ) (IB.prod IG) ∞ fun u ↦ σ (c, u) :=
-      hσ.comp_contMDiff (hcurve c) fun u ↦ ⟨hcW, mem_univ u⟩
-    have hΓc : ContMDiff 𝓘(ℝ, ℝ) IB 2 (Γ c) :=
-      (hΓ.comp_contMDiff (hcurve c) fun u ↦ ⟨hcW, mem_univ u⟩).of_le (by norm_cast)
-    rw [hSk c hcW, hA.horizontalLift_op_smul_eq_op_rightEvolution_smul (a := a c) hΓc
-      (hσc.of_le (by norm_cast)) (fun u ↦ proj_preferredSection (hΓe c hcW u))
-      ((ha.comp (contDiff_const.prodMk contDiff_id)).of_le (by norm_cast))
-      (fun u ↦ haα ⟨hc, mem_univ u⟩)]
-  exact (((hL (c₀, t₀) ⟨hc₀, mem_univ _⟩).contMDiffAt (hWU.mem_nhds ⟨hc₀, mem_univ _⟩)
-    ).congr_of_eventuallyEq (eventually_of_mem ((isOpen_ball.prod isOpen_univ).mem_nhds
-      ⟨mem_ball_self hr, mem_univ _⟩) hlift)).contMDiffWithinAt
-
+  -- Evolve the coefficient on the open parameter manifold itself.
+  let U : TopologicalSpace.Opens F := ⟨W, hW⟩
+  let V : TopologicalSpace.Opens (F × ℝ) := ⟨W ×ˢ univ, hWU⟩
+  have ha : ContMDiff (𝓘(ℝ, F).prod 𝓘(ℝ)) 𝓘(ℝ, EG) ∞ (uncurry fun c : U ↦ a c) :=
+    hα.contMDiffOn.comp_contMDiff
+      ((contMDiff_subtypeVal.comp contMDiff_fst).prodMk_space contMDiff_snd)
+      fun z ↦ ⟨z.1.property, mem_univ _⟩
+  have hE : ContMDiffOn 𝓘(ℝ, F × ℝ) IG ∞
+      (fun z ↦ rightEvolution IG G (a z.1) s z.2) (W ×ˢ univ) := by
+    have hf : ContMDiff 𝓘(ℝ, F × ℝ) 𝓘(ℝ, F) ∞ (fun z : V ↦ (⟨z.val.1, z.property.1⟩ : U)) :=
+      (ContMDiff.subtypeVal_comp_iff U _).1 (contDiff_fst.contMDiff.comp contMDiff_subtypeVal)
+    intro z hz
+    refine (contMDiffAt_subtype_iff (U := V) (x := ⟨z, hz⟩) |>.1 ?_).contMDiffWithinAt
+    exact ((contMDiff_rightEvolution_param (I := IG) (G := G) (n := ⊤) le_top ha).comp
+      (hf.prodMk (contMDiff_const.prodMk (contDiff_snd.contMDiff.comp contMDiff_subtypeVal)))) _
+  refine (contMDiff_op_smul.comp_contMDiffOn
+    (hσ.prodMk (hE.mul (hk.comp contDiff_fst.contMDiff.contMDiffOn fun z hz ↦ hz.1)))).congr ?_
+  rintro ⟨c, t⟩ ⟨hc, -⟩
+  have hi := contDiff_prodMk_right (𝕜 := ℝ) (n := ∞) (F := ℝ) c
+  have hσc := hσ.comp_contMDiff hi.contMDiff fun u ↦ ⟨hc, mem_univ u⟩
+  have hΓc := hΓ.comp_contMDiff hi.contMDiff fun u ↦ ⟨hc, mem_univ u⟩
+  rw [hSk c hc]
+  exact congrFun (hA.horizontalLift_op_smul_eq_op_rightEvolution_smul (a := a c)
+    (hΓc.of_le (by norm_cast)) (hσc.of_le (by norm_cast))
+    (fun u ↦ proj_preferredSection (hΓe c hc u))
+    ((hα.comp_contDiff hi fun u ↦ ⟨hc, mem_univ u⟩).of_le (by norm_cast))
+    (fun _ ↦ rfl) s (k c)) t
 
 end IsConnectionForm
 
-/-- **Parallel transport along chart segments is smooth.** Over a finite-dimensional base without
+/-- **Parallel transport along chart segments is smooth.** Over a Banach manifold without
 boundary, let `A` be a connection form and `y₀` a point over `b₀`. The transport of `y₀` from time
 `0` to time `1` along the chart segment from `b₀` to `b` (`TauCeti.chartSegment`) is smooth in `b`
 at `b₀`. The chart segments depend only on the base, not on the bundle or the connection, so
 transports for connections on different bundles along the same paths are smooth together. -/
 theorem IsConnectionForm.contMDiffAt_horizontalLift_chartSegment [IB.Boundaryless]
-    [FiniteDimensional ℝ EB] {A : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 1}
+    [CompleteSpace EB] {A : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 1}
     (hA : IsConnectionForm A) {b₀ : B} {y₀ : ManifoldTotalSpace G P} (hy₀ : proj G P y₀ = b₀) :
     ContMDiffAt IB (IB.prod IG) ∞ (fun b ↦ horizontalLift A (chartSegment IB b₀ b) 0 y₀ 1) b₀ := by
   set φ := extChartAt IB b₀
@@ -209,11 +203,11 @@ namespace IsConnectionForm
 
 variable {A : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 1}
 
-/-- **Smooth local sections by parallel transport.** Over a finite-dimensional base without
+/-- **Smooth local sections by parallel transport.** Over a Banach manifold without
 boundary, every point `y₀` of the total space has a local section `σ` near its base point `b₀`,
 smooth at `b₀`, whose value at each `b` near `b₀` is the parallel transport of `y₀` along a smooth
 path from `b₀` to `b` which rests at `b₀` up to time `0` and at `b` from time `1` on. -/
-theorem exists_contMDiffAt_section_eq_horizontalLift [IB.Boundaryless] [FiniteDimensional ℝ EB]
+theorem exists_contMDiffAt_section_eq_horizontalLift [IB.Boundaryless] [CompleteSpace EB]
     (hA : IsConnectionForm A) (y₀ : ManifoldTotalSpace G P) :
     ∃ σ : B → ManifoldTotalSpace G P, ContMDiffAt IB (IB.prod IG) ∞ σ (proj G P y₀) ∧
       ∀ᶠ b in 𝓝 (proj G P y₀), ∃ γ : ℝ → B, ContMDiff 𝓘(ℝ, ℝ) IB ∞ γ ∧

@@ -8,7 +8,6 @@ module
 public import TauCeti.Geometry.Lie.Adjoint.Basic
 public import TauCeti.Geometry.Lie.Evolution
 import TauCeti.Geometry.Lie.Adjoint.Smooth
-import TauCeti.Geometry.Lie.Basic
 import TauCeti.Geometry.Lie.MaurerCartan
 
 /-!
