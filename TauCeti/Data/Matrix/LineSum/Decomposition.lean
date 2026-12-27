@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Data.Matrix.LineSum.Component
 public import TauCeti.Order.Partition.Sum
-import TauCeti.Combinatorics.SimpleGraph.Connectivity.Connected
+import TauCeti.Combinatorics.SimpleGraph.Connectivity.Setoid
 
 /-!
 # Decomposing a matrix with constant line sums into irreducible blocks
@@ -68,8 +68,7 @@ open Finset
 namespace Matrix
 
 variable {ι κ M : Type*} [Fintype ι] [Fintype κ] [DecidableEq ι] [DecidableEq κ]
-
-variable [AddCommMonoid M] [PartialOrder M] [IsOrderedCancelAddMonoid M] [CanonicallyOrderedAdd M]
+  [AddCommMonoid M] [PartialOrder M] [IsOrderedCancelAddMonoid M] [CanonicallyOrderedAdd M]
   {A : Matrix ι κ M} {r : M}
 
 /-- **The parts of the support partition are the irreducible components**: if all line sums of `A`
@@ -78,21 +77,8 @@ when its rows and its columns form an irreducible component of `A`. -/
 theorem HasMarginals.mem_parts_supportPartition_iff
     (hA : A.HasMarginals (fun _ => r) (fun _ => r)) (hr : r ≠ 0) {B : Finset (ι ⊕ κ)} :
     B ∈ A.supportPartition.parts ↔ A.IsIrreducibleLineSumComponent r B.toLeft B.toRight := by
-  have hpart (v : ι ⊕ κ) :
-      (A.supportGraph.connectedComponentMk v).supp = A.supportPartition.part v := by
-    ext w
-    rw [mem_coe, mem_part_supportPartition,
-      SimpleGraph.ConnectedComponent.mem_supp_connectedComponentMk_iff]
-  rw [isIrreducibleLineSumComponent_iff_exists_supp_eq hr hA, toLeft_disjSum_toRight]
-  constructor
-  · intro hB
-    obtain ⟨v, hv⟩ := A.supportPartition.nonempty_of_mem_parts hB
-    exact ⟨A.supportGraph.connectedComponentMk v, by
-      rw [hpart, A.supportPartition.part_eq_of_mem hB hv]⟩
-  · rintro ⟨c, hc⟩
-    induction c using SimpleGraph.ConnectedComponent.ind with | h v =>
-    rw [hpart, coe_inj] at hc
-    exact hc ▸ A.supportPartition.part_mem.2 (mem_univ v)
+  rw [supportPartition_def, SimpleGraph.mem_parts_blocks_reachableSetoid_iff,
+    isIrreducibleLineSumComponent_iff_exists_supp_eq hr hA, toLeft_disjSum_toRight]
 
 /-- If all line sums of `A` are equal to `r ≠ 0`, a partition `P` of the rows and columns together
 is the support partition of `A` exactly when each of its parts is an irreducible component of
@@ -102,10 +88,8 @@ theorem HasMarginals.supportPartition_eq_iff
     {P : Finpartition (univ : Finset (ι ⊕ κ))} :
     A.supportPartition = P ↔
       ∀ B ∈ P.parts, A.IsIrreducibleLineSumComponent r B.toLeft B.toRight := by
-  refine ⟨fun h B hB => (hA.mem_parts_supportPartition_iff hr).1 (h ▸ hB), fun h => ?_⟩
-  refine Finpartition.ext_of_part fun v hv => ?_
-  exact A.supportPartition.part_eq_of_mem
-    ((hA.mem_parts_supportPartition_iff hr).2 (h _ (P.part_mem.2 hv))) (P.mem_part hv)
+  simp only [supportPartition_def, SimpleGraph.blocks_reachableSetoid_eq_iff, Subtype.forall,
+    isIrreducibleLineSumComponent_iff_exists_supp_eq hr hA, toLeft_disjSum_toRight]
 
 /-- If all line sums of `A` are equal to `r ≠ 0`, no entry of `A` is equal to `r` exactly when no
 part of the support partition contains just one row. -/
