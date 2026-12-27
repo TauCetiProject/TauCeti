@@ -32,6 +32,11 @@ symmetric `p × p` matrix of sums of squares and products of the columns project
 
 ## Main statements
 
+* `Submodule.continuous_projectedSSCP` and `Submodule.measurable_projectedSSCP`:
+  regularity of the projected Gram matrix in the sample.
+* `Matrix.starProjection_toEuclideanLin_add`:
+  projection of an affine transformation of the columns.
+
 * `Submodule.IsOrtho.projectedSSCP_sup`: for orthogonal subspaces `K ⟂ K'`,
   `projectedSSCP (K ⊔ K') Y = projectedSSCP K Y + projectedSSCP K' Y`.
 * `TauCeti.projectedSSCP_orthogonal_add_projectedSSCP_inf`: for `L₀ ≤ L`,
@@ -131,6 +136,28 @@ theorem projectedSSCP_top (Y : ι → EuclideanSpace ℝ (Fin p)) :
 
 end TauCeti
 
+namespace Submodule
+
+/-- The projected sum-of-squares-and-products matrix `K.projectedSSCP Y` is continuous in `Y`. -/
+theorem continuous_projectedSSCP (K : Submodule ℝ (EuclideanSpace ℝ ι)) :
+    Continuous (K.projectedSSCP (p := p)) := by
+  refine continuous_induced_rng.2 (continuous_matrix fun j k ↦ ?_)
+  simp only [Function.comp_def, coe_projectedSSCP, Matrix.gram_apply]
+  have hcol (l : Fin p) :
+      Continuous fun Y : ι → EuclideanSpace ℝ (Fin p) ↦
+        K.starProjection (WithLp.toLp 2 fun r ↦ Y r l) :=
+    K.starProjection.continuous.comp <| (PiLp.continuous_toLp 2 _).comp <|
+      continuous_pi fun r ↦ (PiLp.continuous_apply 2 _ l).comp (continuous_apply r)
+  exact (hcol j).inner (hcol k)
+
+/-- The projected sum-of-squares-and-products matrix `K.projectedSSCP Y` is measurable in `Y`. -/
+@[fun_prop]
+theorem measurable_projectedSSCP (K : Submodule ℝ (EuclideanSpace ℝ ι)) :
+    Measurable (K.projectedSSCP (p := p)) :=
+  K.continuous_projectedSSCP.measurable
+
+end Submodule
+
 namespace Submodule.IsOrtho
 
 /-- For orthogonal subspaces `K ⟂ K'`,
@@ -168,6 +195,22 @@ end TauCeti
 
 namespace Matrix
 
+/-- Projecting an affine transformation of the sample rows acts columnwise, with the
+projected shift retained for an arbitrary mean matrix. -/
+theorem starProjection_toEuclideanLin_add {q : ℕ} (K : Submodule ℝ (EuclideanSpace ℝ ι))
+    (C : Matrix (Fin q) (Fin p) ℝ) (Y : ι → EuclideanSpace ℝ (Fin p))
+    (M : ι → EuclideanSpace ℝ (Fin q)) (j : Fin q) :
+    K.starProjection (WithLp.toLp 2 fun r ↦ (C.toEuclideanLin (Y r) + M r) j) =
+      (∑ k, C j k • K.starProjection (WithLp.toLp 2 fun r ↦ Y r k)) +
+        K.starProjection (WithLp.toLp 2 fun r ↦ M r j) := by
+  have hsplit : (WithLp.toLp 2 fun r ↦ (C.toEuclideanLin (Y r) + M r) j :
+        EuclideanSpace ℝ ι) =
+      (∑ k, C j k • WithLp.toLp 2 fun r ↦ Y r k) + WithLp.toLp 2 fun r ↦ M r j := by
+    ext r
+    simp [Matrix.toLpLin_apply, Matrix.mulVec, dotProduct]
+  rw [hsplit, map_add, map_sum]
+  exact congrArg (· + _) (Finset.sum_congr rfl fun k _ ↦ map_smul _ _ _)
+
 /-- If every column `r ↦ M r j` of `M` lies in `Kᗮ`, then replacing every row `Y r` by
 `C Y r + M r` replaces `projectedSSCP K Y` by `C * projectedSSCP K Y * Cᵀ`. -/
 theorem projectedSSCP_toEuclideanLin_add {q : ℕ} {K : Submodule ℝ (EuclideanSpace ℝ ι)}
@@ -178,13 +221,7 @@ theorem projectedSSCP_toEuclideanLin_add {q : ℕ} {K : Submodule ℝ (Euclidean
   have hcol (j : Fin q) :
       K.starProjection (WithLp.toLp 2 fun r ↦ (Matrix.toEuclideanLin C (Y r) + M r) j) =
         ∑ k, C j k • K.starProjection (WithLp.toLp 2 fun r ↦ Y r k) := by
-    have hsplit : (WithLp.toLp 2 fun r ↦ (Matrix.toEuclideanLin C (Y r) + M r) j :
-          EuclideanSpace ℝ ι) =
-        (∑ k, C j k • WithLp.toLp 2 fun r ↦ Y r k) + WithLp.toLp 2 fun r ↦ M r j := by
-      ext r
-      simp [Matrix.toLpLin_apply, Matrix.mulVec, dotProduct]
-    rw [hsplit, map_add, (K.starProjection_apply_eq_zero_iff).2 (hM j), add_zero, map_sum]
-    exact Finset.sum_congr rfl fun k _ ↦ map_smul _ _ _
+    rw [starProjection_toEuclideanLin_add, K.starProjection_apply_eq_zero_iff.mpr (hM j), add_zero]
   have hconj : C.map (starRingEnd ℝ) = C := by
     ext
     exact conj_trivial _
