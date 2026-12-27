@@ -23,8 +23,9 @@ import TauCeti.Probability.Moments.Pi
 
 The natural parameter space consists of the parameters at which the exponential weight is
 integrable. It is convex. The associated law is Mathlib's exponential tilt. Pushing the
-reference measure forward by the statistic preserves the parameter space and the log
-partition function, and gives the law of the statistic under each tilt. On the natural parameter
+reference measure forward by the statistic preserves the parameter space, the log partition
+function, and minimality (`TauCeti.isMinimalExponentialFamily_map`), and gives the law of the
+statistic under each tilt. On the natural parameter
 space, integrability and a vanishing Bochner integral under the law are integrability and a
 vanishing Bochner integral of the exponentially weighted observable under the reference measure;
 for integrable observables the former is a zero mean. The log partition function is convex on the
@@ -43,9 +44,10 @@ statistic `x ↦ ∑ i, T i (x i)`, the tilted law factorizes as the product of 
 (`TauCeti.exponentialFamilyMeasure_pi`), the natural parameter space is the intersection of the
 coordinate spaces (`TauCeti.naturalParameterSpace_pi`, and for i.i.d. factors
 `TauCeti.naturalParameterSpace_pi_const`), for i.i.d. factors the log partition function
-scales by the sample size (`TauCeti.logPartition_pi_const`), and for a nonempty i.i.d. sample
-minimality agrees with single-observation minimality
-(`TauCeti.isMinimalExponentialFamily_pi_const`).
+scales by the sample size (`TauCeti.logPartition_pi_const`), minimality passes from any
+single coordinate to a finite product of nonzero σ-finite factors
+(`TauCeti.IsMinimalExponentialFamily.pi`), and for a nonempty i.i.d. sample minimality agrees
+with single-observation minimality (`TauCeti.isMinimalExponentialFamily_pi_const`).
 
 ## References
 
@@ -383,6 +385,14 @@ theorem map_exponentialFamilyMeasure (hT : AEMeasurable T ν) :
     Measure.map_congr hTU]
   exact ν.map_tilted hT.measurable_mk hg
 
+/-- Passing to the reference law of the statistic preserves minimality. -/
+@[simp]
+theorem isMinimalExponentialFamily_map (hT : AEMeasurable T ν) :
+    IsMinimalExponentialFamily (ν.map T) id ↔ IsMinimalExponentialFamily ν T := by
+  simp only [isMinimalExponentialFamily_iff, id_eq]
+  refine forall_congr' fun u ↦ imp_congr_right fun _ ↦ forall_congr' fun c ↦ not_congr ?_
+  exact ae_map_iff hT (measurableSet_eq_fun (by fun_prop) measurable_const)
+
 end Map
 
 section Pi
@@ -423,6 +433,34 @@ theorem naturalParameterSpace_pi_const {ι : Type*} [Fintype ι] [Nonempty ι]
     simp [mem_naturalParameterSpace]
   · rw [naturalParameterSpace_pi, iInter_const]
 
+/-- A finite product of nonzero σ-finite reference measures with a summed statistic
+`x ↦ ∑ i, T i (x i)` is minimal as soon as one coordinate family `(ν i₀, T i₀)` is minimal. -/
+theorem IsMinimalExponentialFamily.pi {ι : Type*} [Fintype ι] {X : ι → Type*}
+    [∀ i, MeasurableSpace (X i)] {ν : ∀ i, Measure (X i)} [∀ i, SigmaFinite (ν i)]
+    [∀ i, NeZero (ν i)] {T : ∀ i, X i → E} (i₀ : ι)
+    (h : IsMinimalExponentialFamily (ν i₀) (T i₀)) :
+    IsMinimalExponentialFamily (Measure.pi ν) (fun x ↦ ∑ i, T i (x i)) := by
+  classical
+  rw [isMinimalExponentialFamily_iff] at h ⊢
+  intro u hu c hc
+  let e := MeasurableEquiv.piSplitAt i₀ X
+  have hmp := (measurePreserving_piSplitAt ν i₀).symm e
+  have hprod : ∀ᵐ p ∂((Measure.pi fun j : {i // i ≠ i₀} ↦ ν j).prod (ν i₀)),
+      ⟪u, ∑ i, T i (e.symm (p.2, p.1) i)⟫ = c :=
+    (hmp.comp Measure.measurePreserving_swap).quasiMeasurePreserving.ae hc
+  obtain ⟨z, hz⟩ := (Measure.ae_ae_of_ae_prod hprod).exists
+  refine h u hu (c - ∑ j : {i // i ≠ i₀}, ⟪u, T j (z j)⟫) ?_
+  filter_upwards [hz] with y hy
+  rw [inner_sum, ← Finset.add_sum_erase _ _ (Finset.mem_univ i₀)] at hy
+  have hself : e.symm (y, z) i₀ = y := by simp [e]
+  have hrest : ∑ i ∈ Finset.univ.erase i₀, ⟪u, T i (e.symm (y, z) i)⟫ =
+      ∑ j : {i // i ≠ i₀}, ⟪u, T j (z j)⟫ := by
+    refine (Finset.sum_subtype (Finset.univ.erase i₀) (fun _ ↦ by simp) _).trans
+      (Finset.sum_congr rfl fun j _ ↦ ?_)
+    simp [e, MeasurableEquiv.piSplitAt_symm_apply_ne _ _ j.val j.property]
+  rw [hself, hrest] at hy
+  linarith
+
 /-- For a nonempty i.i.d. sample with σ-finite reference measure `ν` and summed statistic
 `x ↦ ∑ i, T (x i)`, the product exponential family is minimal if and only if the
 single-observation family is minimal. -/
@@ -430,33 +468,19 @@ theorem isMinimalExponentialFamily_pi_const {ι : Type*} [Fintype ι] [Nonempty 
     (ν : Measure X) [SigmaFinite ν] (T : X → E) :
     IsMinimalExponentialFamily (Measure.pi fun _ : ι ↦ ν) (fun x ↦ ∑ i, T (x i)) ↔
       IsMinimalExponentialFamily ν T := by
-  rw [isMinimalExponentialFamily_iff, isMinimalExponentialFamily_iff]
   constructor
-  · intro hmin u hu c hc
+  · rw [isMinimalExponentialFamily_iff, isMinimalExponentialFamily_iff]
+    intro hmin u hu c hc
     refine hmin u hu (Fintype.card ι * c) ?_
     filter_upwards [Measure.ae_pi_of_ae fun _ : ι ↦ hc] with x hx
     simp [inner_sum, hx]
-  · classical
-    obtain ⟨i₀⟩ := ‹Nonempty ι›
-    intro hmin u hu c hc
-    have : NeZero ν := (isMinimalExponentialFamily_iff.mpr hmin).neZero hu
-    let e := MeasurableEquiv.piSplitAt i₀ fun _ : ι ↦ X
-    have hmp := (measurePreserving_piSplitAt (fun _ : ι ↦ ν) i₀).symm e
-    have hprod : ∀ᵐ p ∂((Measure.pi fun _ : {i // i ≠ i₀} ↦ ν).prod ν),
-        ⟪u, ∑ i, T (e.symm (p.2, p.1) i)⟫ = c :=
-      (hmp.comp Measure.measurePreserving_swap).quasiMeasurePreserving.ae hc
-    obtain ⟨z, hz⟩ := (Measure.ae_ae_of_ae_prod hprod).exists
-    refine hmin u hu (c - ∑ j : {i // i ≠ i₀}, ⟪u, T (z j)⟫) ?_
-    filter_upwards [hz] with y hy
-    rw [inner_sum, ← Finset.add_sum_erase _ _ (Finset.mem_univ i₀)] at hy
-    have hself : e.symm (y, z) i₀ = y := by simp [e]
-    have hrest : ∑ i ∈ Finset.univ.erase i₀, ⟪u, T (e.symm (y, z) i)⟫ =
-        ∑ j : {i // i ≠ i₀}, ⟪u, T (z j)⟫ := by
-      refine (Finset.sum_subtype (Finset.univ.erase i₀) (fun _ ↦ by simp) _).trans
-        (Finset.sum_congr rfl fun j _ ↦ ?_)
-      simp [e, MeasurableEquiv.piSplitAt_symm_apply_ne _ _ j.val j.property]
-    rw [hself, hrest] at hy
-    linarith
+  · intro hmin
+    rcases eq_zero_or_neZero ν with rfl | _
+    · rw [isMinimalExponentialFamily_iff]
+      intro u hu
+      exact absurd rfl (hmin.neZero hu).out
+    · obtain ⟨i₀⟩ := ‹Nonempty ι›
+      exact hmin.pi (ν := fun _ : ι ↦ ν) (T := fun _ ↦ T) i₀
 
 /-- For an i.i.d. sample of size `n = Fintype.card ι` with σ-finite reference measure `ν` and
 summed statistic `x ↦ ∑ i, T (x i)`, the log partition function is `n` times the

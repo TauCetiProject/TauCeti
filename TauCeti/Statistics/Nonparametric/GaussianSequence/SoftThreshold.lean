@@ -10,6 +10,7 @@ public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 public import TauCeti.Analysis.SpecialFunctions.SoftThreshold
 import TauCeti.Basic.Real.Sign
 import TauCeti.MeasureTheory.Integral.IntegralEqImproper
+import TauCeti.MeasureTheory.Integral.Pi
 import TauCeti.Probability.Distributions.Gaussian.Affine
 import TauCeti.Probability.Distributions.Gaussian.Basic
 import TauCeti.Probability.Distributions.Gaussian.Moments
@@ -423,18 +424,13 @@ theorem soft_threshold_oracle {ι : Type*} [Fintype ι] {σ : ℝ} (hσ : 0 ≤ 
       simp
     · rw [Real.exp_log h, mul_inv_cancel₀ h.ne']
   have hcoord (i : ι) := integral_softThreshold_sub_sq_gaussianReal_le hσ lam (θ i)
-  have hint (i : ι) : Integrable (fun y : ι → ℝ ↦ (softThreshold (σ * lam) (y i) - θ i) ^ 2)
-      (Measure.pi fun i ↦ gaussianReal (θ i) (σ ^ 2).toNNReal) := by
-    refine integrable_comp_eval (μ := fun i ↦ gaussianReal (θ i) (σ ^ 2).toNNReal)
-      (f := fun y ↦ (softThreshold (σ * lam) y - θ i) ^ 2) ?_
+  have hint (i : ι) : Integrable (fun y : ℝ ↦ (softThreshold (σ * lam) y - θ i) ^ 2)
+      (gaussianReal (θ i) (σ ^ 2).toNNReal) := by
     simpa using integrable_softThreshold_add_sub_sq (σ * lam) 0 (θ i) (θ i) _
-  rw [integral_finsetSum _ fun i _ ↦ hint i]
-  calc ∑ i, ∫ y, (softThreshold (σ * lam) (y i) - θ i) ^ 2
+  calc ∫ y, ∑ i, (softThreshold (σ * lam) (y i) - θ i) ^ 2
         ∂(Measure.pi fun i ↦ gaussianReal (θ i) (σ ^ 2).toNNReal)
       = ∑ i, ∫ y, (softThreshold (σ * lam) y - θ i) ^ 2 ∂gaussianReal (θ i) (σ ^ 2).toNNReal :=
-        Finset.sum_congr rfl fun i _ ↦ integral_comp_eval
-          (μ := fun i ↦ gaussianReal (θ i) (σ ^ 2).toNNReal)
-          (f := fun y ↦ (softThreshold (σ * lam) y - θ i) ^ 2) (by fun_prop)
+        integral_sum_pi (μ := fun i ↦ gaussianReal (θ i) (σ ^ 2).toNNReal) hint
     _ ≤ ∑ i, (σ ^ 2 * softThresholdRisk lam 0 + (1 + lam ^ 2) * min (θ i ^ 2) (σ ^ 2)) :=
         Finset.sum_le_sum fun i _ ↦ hcoord i
     _ = σ ^ 2 * (n * softThresholdRisk lam 0) + (1 + lam ^ 2) * ∑ i, min (θ i ^ 2) (σ ^ 2) := by

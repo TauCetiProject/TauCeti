@@ -9,6 +9,8 @@ public import Mathlib.MeasureTheory.Integral.Pi
 public import Mathlib.MeasureTheory.Integral.Prod
 public import TauCeti.Probability.Process.EmpiricalMeasure
 
+import TauCeti.MeasureTheory.Integral.Pi
+
 /-!
 # Risk and empirical risk of a loss indexed by hypotheses
 
@@ -155,8 +157,7 @@ theorem integral_empiricalRisk [IsProbabilityMeasure P] {n : ℕ} (hn : n ≠ 0)
     (hℓ : Integrable (ℓ θ) P) :
     ∫ S, empiricalRisk ℓ S θ ∂(Measure.pi fun _ : Fin n ↦ P) = risk P ℓ θ := by
   simp_rw [empiricalRisk_def]
-  rw [integral_div, integral_finsetSum _ fun i _ ↦ integrable_comp_eval (i := i) hℓ]
-  simp_rw [integral_comp_eval (μ := fun _ : Fin n ↦ P) hℓ.aestronglyMeasurable]
+  rw [integral_div, integral_sum_pi (μ := fun _ : Fin n ↦ P) (fun _ ↦ hℓ)]
   simp [risk_def, hn]
 
 /-- The risk of a jointly measurable loss is measurable in the hypothesis. -/

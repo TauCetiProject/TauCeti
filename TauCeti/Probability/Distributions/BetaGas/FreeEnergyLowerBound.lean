@@ -12,6 +12,7 @@ import Mathlib.Probability.ConditionalProbability
 import TauCeti.Algebra.BigOperators.Finset.Pairs
 import TauCeti.Analysis.SpecialFunctions.Log.ENNRealLog.Basic
 import TauCeti.MeasureTheory.Constructions.Pi
+import TauCeti.MeasureTheory.Integral.Pi
 import TauCeti.MeasureTheory.Integral.TruncatedMoment
 import TauCeti.MeasureTheory.Measure.Typeclasses.NullSingletonClass
 import TauCeti.Probability.Independence.InfinitePi
@@ -129,17 +130,15 @@ private theorem integrable_and_integral_log_expansion (n : ℕ) (β : ℝ) (hV :
         (fun p ↦ by simp) (f := fun _ ↦ I), Finset.sum_const, ← Fintype.card_subtype,
       card_finStrictUpper, nsmul_eq_mul, Nat.cast_choose_two ℝ]
   rw [integral_add (hsumV.const_mul _) (hsumL.const_mul _), integral_const_mul,
-    integral_const_mul, integral_finsetSum _ fun i _ ↦ hVi i,
+    integral_const_mul, integral_sum_pi (μ := fun _ : Fin n ↦ μ) (fun _ ↦ hV),
     integral_finsetSum (f := fun i (a : Fin n → ℝ) ↦ ∑ j ∈ Finset.Ioi i, Real.log |a i - a j|)
       _ fun i _ ↦ integrable_finsetSum _ fun j hj ↦ hLi (hne hj)]
-  have hV' (i : Fin n) : ∫ x, V (x i) ∂P = ∫ x, V x ∂μ :=
-    integral_comp_eval hV.aestronglyMeasurable
   have hL' : ∑ i : Fin n, ∫ x, ∑ j ∈ Finset.Ioi i, Real.log |x i - x j| ∂P =
       ∑ i : Fin n, ∑ _j ∈ Finset.Ioi i, I := by
     refine Finset.sum_congr rfl fun i _ ↦ ?_
     rw [integral_finsetSum _ fun j hj ↦ hLi (hne hj)]
     exact Finset.sum_congr rfl fun j hj ↦ hLint (hne hj)
-  simp only [hV', Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul]
+  simp only [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul]
   rw [hL', hcount]
   ring
 

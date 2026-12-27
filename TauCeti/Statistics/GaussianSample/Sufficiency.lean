@@ -155,8 +155,8 @@ theorem isCompleteStatistic_sum_prodMk_sum_sq_pi_gaussianReal_of_var_pos :
       naturalParameterSpace (volume : Measure (ι → ℝ))
         (fun x ↦ WithLp.toLp 2 (∑ i, x i, ∑ i, x i ^ 2)) := by
     rw [naturalParameterSpace_volume_sum_prodMk_sum_sq]
-  have hUopen : IsOpen {p : WithLp 2 (ℝ × ℝ) | (WithLp.ofLp p).2 < 0} :=
-    isOpen_lt (continuous_snd.comp (WithLp.prod_continuous_ofLp 2 ℝ ℝ)) continuous_const
+  have hUopen := isOpen_naturalParameterSpace_volume_sum_prodMk_sum_sq (ι := ι)
+  rw [naturalParameterSpace_volume_sum_prodMk_sum_sq] at hUopen
   have hc := isCompleteStatistic_exponentialFamilyMeasure
     (ν := (volume : Measure (ι → ℝ)))
     (fun x ↦ WithLp.toLp 2 (∑ i, x i, ∑ i, x i ^ 2))

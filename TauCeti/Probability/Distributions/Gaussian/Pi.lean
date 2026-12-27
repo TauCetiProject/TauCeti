@@ -9,6 +9,7 @@ public import Mathlib.Probability.Distributions.Gaussian.Basic
 public import TauCeti.MeasureTheory.Measure.PiWithDensity
 public import TauCeti.Probability.Distributions.Gaussian.Basic
 import TauCeti.Analysis.SpecialFunctions.Pow.Real
+import TauCeti.MeasureTheory.Integral.Pi
 import TauCeti.MeasureTheory.Measure.WithDensity
 
 /-!
@@ -67,8 +68,7 @@ instance isGaussian_pi {ι : Type*} [Fintype ι] {E : ι → Type*}
       (ContinuousLinearMap.sum_comp_single (L := L) (v := x)).symm
   have hmean : (Measure.pi μ)[L] = ∑ i, (μ i)[L.comp (.single ℝ E i)] := by
     simp only [hL, Finset.sum_apply]
-    rw [integral_finsetSum _ fun i _ ↦ integrable_comp_eval (IsGaussian.integrable_dual _ _)]
-    exact Finset.sum_congr rfl fun i _ ↦ integral_comp_eval (by fun_prop)
+    exact TauCeti.integral_sum_pi fun i ↦ IsGaussian.integrable_dual _ _
   have hvar : Var[L; Measure.pi μ] = ∑ i, Var[L.comp (.single ℝ E i); μ i] := by
     rw [hL]
     exact variance_sum_pi fun i ↦ IsGaussian.memLp_dual (μ i) _ 2 (by simp)

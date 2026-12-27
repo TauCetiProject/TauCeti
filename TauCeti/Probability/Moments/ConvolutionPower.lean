@@ -10,6 +10,7 @@ public import TauCeti.Probability.Moments.Basic
 public import Mathlib.MeasureTheory.Integral.Pi
 public import Mathlib.Probability.Moments.Covariance
 import TauCeti.MeasureTheory.Function.L1Space.Integrable
+import TauCeti.MeasureTheory.Integral.Pi
 import Mathlib.Analysis.MeanInequalities
 import Mathlib.Analysis.MeanInequalitiesPow
 
@@ -104,9 +105,7 @@ theorem integral_norm_rpow_convolutionPower_le {p : ℝ} (hp : 1 ≤ p)
             simpa using Real.rpow_sum_le_const_mul_sum_rpow_of_nonneg
               Finset.univ (f := fun i : Fin n ↦ ‖x i‖) hp (fun _ _ ↦ norm_nonneg _)
     _ = _ := by
-      rw [integral_const_mul, integral_finsetSum _ (fun i _ ↦ heval i)]
-      simp_rw [integral_comp_eval (μ := fun _ : Fin n ↦ μ)
-        (f := fun x : E ↦ ‖x‖ ^ p) hrpow.aestronglyMeasurable]
+      rw [integral_const_mul, TauCeti.integral_sum_pi (μ := fun _ : Fin n ↦ μ) (fun _ ↦ hrpow)]
       simp only [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul,
         ← mul_assoc]
       congr 1
@@ -137,9 +136,7 @@ theorem integral_norm_rpow_convolutionPower_le_of_le_one {p : ℝ} (hp : 0 < p)
           (fun y z ↦ (Real.rpow_le_rpow (norm_nonneg _) (norm_add_le _ _) hp.le).trans
             (Real.rpow_add_le_add_rpow (norm_nonneg _) (norm_nonneg _) hp.le hp1)) _ x
     _ = _ := by
-      rw [integral_finsetSum _ (fun i _ ↦ heval i)]
-      simp_rw [integral_comp_eval (μ := fun _ : Fin n ↦ μ)
-        (f := fun x : E ↦ ‖x‖ ^ p) hi.aestronglyMeasurable]
+      rw [TauCeti.integral_sum_pi (μ := fun _ : Fin n ↦ μ) (fun _ ↦ hi)]
       simp
 
 end Seminormed
@@ -158,9 +155,8 @@ theorem integral_id_convolutionPower (hμ : Integrable id μ) (n : ℕ) :
   rw [← hlaw.integral_comp (f := fun x : E ↦ x)
     (integrable_id_convolutionPower hμ n).aestronglyMeasurable]
   simp only [Function.comp_apply]
-  rw [integral_finsetSum _ (fun i _ ↦ integrable_eval (i := i) (μ := fun _ : Fin n ↦ μ) hμ)]
-  simp [integral_comp_eval (μ := fun _ : Fin n ↦ μ) (f := fun x : E ↦ x)
-    hμ.aestronglyMeasurable]
+  rw [TauCeti.integral_sum_pi (μ := fun _ : Fin n ↦ μ) (f := fun _ x ↦ x) (fun _ ↦ hμ)]
+  simp
 
 end Normed
 
@@ -176,9 +172,7 @@ theorem integral_continuousLinearMap_convolutionPower (μ : Measure E) [IsProbab
   have hlaw := μ.hasLaw_sum_pi_convolutionPower n
   rw [← hlaw.integral_comp (f := L) (by fun_prop)]
   simp only [Function.comp_apply, _root_.map_sum]
-  rw [integral_finsetSum _ (fun i _ ↦
-    integrable_comp_eval (μ := fun _ : Fin n ↦ μ) hL)]
-  simp_rw [integral_comp_eval (μ := fun _ : Fin n ↦ μ) (f := L) (by fun_prop)]
+  rw [TauCeti.integral_sum_pi (μ := fun _ : Fin n ↦ μ) (fun _ ↦ hL)]
   simp
 
 /-- Covariances of linear observables add under convolution powers. Only the two observed

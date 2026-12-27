@@ -138,11 +138,6 @@ theorem integral_sum_prodMk_sum_sq_pi_gaussianReal (m : ℝ) (v : ℝ≥0) :
   have hT : Integrable (fun y : ℝ ↦ WithLp.toLp 2 (y, y ^ 2)) (gaussianReal m v) :=
     (WithLp.prodContinuousLinearEquiv 2 ℝ ℝ ℝ).symm.toContinuousLinearMap.integrable_comp
       (h1.prodMk h2)
-  have hsum (x : ι → ℝ) :
-      WithLp.toLp 2 (∑ i, x i, ∑ i, x i ^ 2) = ∑ i, WithLp.toLp 2 (x i, x i ^ 2) := by
-    rw [← WithLp.toLp_sum]
-    congr 1
-    ext <;> simp [Prod.fst_sum, Prod.snd_sum]
   have hsingle : ∫ y : ℝ, WithLp.toLp 2 (y, y ^ 2) ∂gaussianReal m v =
       WithLp.toLp 2 (m, v + m ^ 2) := by
     have hcomm :=
@@ -152,7 +147,7 @@ theorem integral_sum_prodMk_sum_sq_pi_gaussianReal (m : ℝ) (v : ℝ≥0) :
     simp only [WithLp.prodContinuousLinearEquiv_symm_apply] at hcomm
     rw [hcomm, integral_pair h1 h2, integral_id_gaussianReal,
       Probability.integral_sq_gaussianReal]
-  simp_rw [hsum]
+  simp_rw [prod_mk_sum, WithLp.toLp_sum]
   rw [integral_sum_pi (μ := fun _ : ι ↦ gaussianReal m v) (fun _ ↦ hT)]
   simp only [hsingle, Finset.sum_const, Finset.card_univ]
   apply WithLp.ofLp_injective
