@@ -31,9 +31,10 @@ mass `∫ |p t x| dx` is integrable over `t ∈ (0, T]` and the measure on `X` i
 by Tonelli's theorem, for an integrable random field `u` and almost every `(x, t)`, the function
 `p (t - s) (x - y) u(y, s)` is integrable in `(s, y, ω)`.
 
-The free part of the equation is the flow `∫ p t (x - y) dς(y)` of the initial measure `ς`. It
-solves the equation without noise as soon as its Duhamel integrand, or its Duhamel integral, is
-square integrable; we deduce this from a bound on the `L²` norms of the products
+The free part of the equation is the flow `∫ p t (x - y) dς(y)` of the initial measure `ς`. For a
+finite `ς`, and under the same assumptions on `p` and the measure on `X`, it solves the equation
+without noise once its Duhamel integrand, or its Duhamel integral, is square integrable at almost
+every point. The square integrability follows from a bound on the `L²` norms of the products
 `p (t - s) (x - ·) p s (· - w)`.
 
 ## Main definitions
@@ -45,8 +46,12 @@ square integrable; we deduce this from a bound on the `L²` norms of the product
 
 ## Main results
 
+The kernel `p` is measurable. Except for the two congruence statements, the structural properties of
+the Duhamel integrand and the square integrability, the results assume that the masses
+`∫ |p t x| dx` are integrable over `(0, T]` and that the measure on `X` is right invariant.
+
 * `TauCeti.WickOrdered.ae_integrable_duhamelIntegrand`: Duhamel integrands of integrable random
-  fields are integrable.
+  fields are integrable, at almost every point.
 * `TauCeti.WickOrdered.duhamelIntegrand_congr_ae` and
   `TauCeti.WickOrdered.duhamelIntegral_congr_ae`: both depend only on the almost everywhere class of
   the function.
@@ -55,14 +60,15 @@ square integrable; we deduce this from a bound on the `L²` norms of the product
   general theory.
 * `TauCeti.WickOrdered.integrable_kernelFlow`: the flow of a finite measure is integrable.
 * `TauCeti.WickOrdered.ae_integrable_duhamelIntegrand_kernelFlow` and
-  `TauCeti.WickOrdered.ae_integrable_duhamelIntegral_kernelFlow`: the integrands of the flow are
-  integrable, at almost every point.
+  `TauCeti.WickOrdered.ae_integrable_duhamelIntegral_kernelFlow`: the integrands of the flow of a
+  finite measure are integrable, at almost every point.
 * `TauCeti.WickOrdered.memLp_two_duhamelIntegrand_kernelFlow` and
-  `TauCeti.WickOrdered.memLp_two_duhamelIntegral_kernelFlow`: the integrands of the flow are square
-  integrable.
+  `TauCeti.WickOrdered.memLp_two_duhamelIntegral_kernelFlow`: the integrands of the flow of a
+  finite measure are square integrable, under a bound on the square integrals of the products
+  `p (t - s) (x - ·) p s (· - w)`.
 * `TauCeti.IsIsonormal.isWickMildSolution_coupling_zero_duhamelIntegrand` and
-  `TauCeti.IsIsonormal.isWickMildSolution_coupling_zero_duhamelIntegral`: for `β = 0` the flow is a
-  solution.
+  `TauCeti.IsIsonormal.isWickMildSolution_coupling_zero_duhamelIntegral`: for `β = 0` the flow of a
+  finite measure is a solution, when its integrand is square integrable at almost every point.
 
 ## References
 
@@ -271,7 +277,8 @@ theorem ae_integrable_duhamelIntegrand [ρ.IsAddRightInvariant] {mΩ : Measurabl
       simp [h2, -sub_pos]
     · simp [v, h1]
 
-/-- The flow of a finite measure is integrable on `X × (0, T]`. -/
+/-- The flow of a finite measure is integrable on `X × (0, T]`, when the masses `∫ |p t x| dx` are
+integrable over `(0, T]`. -/
 theorem integrable_kernelFlow [ρ.IsAddRightInvariant] (hp : Measurable (Function.uncurry p))
     (hC : ∫⁻ t in Ioc 0 T, ∫⁻ x, ‖p t x‖ₑ ∂ρ ≠ ∞) (ς : Measure X) [IsFiniteMeasure ς] :
     Integrable (kernelFlow p ς) (ρ.prod (volume.restrict (Ioc 0 T))) := by
@@ -331,7 +338,8 @@ theorem isWickIntegrand_duhamelIntegrand (hp : Measurable (Function.uncurry p))
     duhamelIntegrand_add p (u · ω) (v · ω) z q
 
 /-- The Duhamel integral is an integrand of Wick-ordered mild solutions for noise in **space**, a
-noise on `X` that does not depend on time. -/
+noise on `X` that does not depend on time, when the masses `∫ |p t x| dx` are integrable over
+`(0, T]`. -/
 theorem isWickIntegrand_duhamelIntegral [SFinite P] [ρ.IsAddRightInvariant]
     (hp : Measurable (Function.uncurry p)) (hC : ∫⁻ t in Ioc 0 T, ∫⁻ x, ‖p t x‖ₑ ∂ρ ≠ ∞)
     (W : Lp ℝ 2 ρ → Ω → ℝ) :
@@ -434,7 +442,8 @@ section CouplingZero
 variable [SFinite ρ] [ρ.IsAddRightInvariant] {mΩ : MeasurableSpace Ω}
   {P : Measure Ω} {ς : Measure X} [IsFiniteMeasure ς]
 
-/-- The Duhamel integrand of the flow of a finite measure is integrable, for almost every point. -/
+/-- The Duhamel integrand of the flow of a finite measure is integrable, for almost every point,
+when the masses `∫ |p t x| dx` are integrable over `(0, T]`. -/
 theorem ae_integrable_duhamelIntegrand_kernelFlow (hp : Measurable (Function.uncurry p))
     (hC : ∫⁻ t in Ioc 0 T, ∫⁻ x, ‖p t x‖ₑ ∂ρ ≠ ∞) :
     ∀ᵐ z ∂ρ.prod (volume.restrict (Ioc 0 T)),
@@ -444,7 +453,8 @@ theorem ae_integrable_duhamelIntegrand_kernelFlow (hp : Measurable (Function.unc
     ((integrable_kernelFlow hp hC ς).comp_fst _)] with z hz
   exact hz.prod_left_ae.exists.choose_spec
 
-/-- The Duhamel integral of the flow of a finite measure is integrable, for almost every point. -/
+/-- The Duhamel integral of the flow of a finite measure is integrable, for almost every point,
+when the masses `∫ |p t x| dx` are integrable over `(0, T]`. -/
 theorem ae_integrable_duhamelIntegral_kernelFlow (hp : Measurable (Function.uncurry p))
     (hC : ∫⁻ t in Ioc 0 T, ∫⁻ x, ‖p t x‖ₑ ∂ρ ≠ ∞) :
     ∀ᵐ z ∂ρ.prod (volume.restrict (Ioc 0 T)),
@@ -454,8 +464,9 @@ theorem ae_integrable_duhamelIntegral_kernelFlow (hp : Measurable (Function.uncu
   exact hz.integral_prod_right
 
 /-- **The equation without noise, for space-time noise.** For `β = 0` the flow of a finite measure
-is a Wick-ordered mild solution, when its Duhamel integrand is square integrable at almost every
-point; see `TauCeti.WickOrdered.memLp_two_duhamelIntegrand_kernelFlow`. -/
+is a Wick-ordered mild solution, when the masses `∫ |p t x| dx` are integrable over `(0, T]` and its
+Duhamel integrand is square integrable at almost every point; see
+`TauCeti.WickOrdered.memLp_two_duhamelIntegrand_kernelFlow`. -/
 theorem _root_.TauCeti.IsIsonormal.isWickMildSolution_coupling_zero_duhamelIntegrand
     {W : Lp ℝ 2 ((volume : Measure ℝ).prod ρ) → Ω → ℝ} (hW : IsIsonormal W P)
     {b : HilbertBasis ℕ ℝ (Lp ℝ 2 ((volume : Measure ℝ).prod ρ))}
@@ -471,8 +482,9 @@ theorem _root_.TauCeti.IsIsonormal.isWickMildSolution_coupling_zero_duhamelInteg
     (ae_integrable_duhamelIntegrand_kernelFlow hp hC) hL2
 
 /-- **The equation without noise, for noise in space.** For `β = 0` the flow of a finite measure is
-a Wick-ordered mild solution, when its Duhamel integral is square integrable at almost every point;
-see `TauCeti.WickOrdered.memLp_two_duhamelIntegral_kernelFlow`. -/
+a Wick-ordered mild solution, when the masses `∫ |p t x| dx` are integrable over `(0, T]` and its
+Duhamel integral is square integrable at almost every point; see
+`TauCeti.WickOrdered.memLp_two_duhamelIntegral_kernelFlow`. -/
 theorem _root_.TauCeti.IsIsonormal.isWickMildSolution_coupling_zero_duhamelIntegral
     {W : Lp ℝ 2 ρ → Ω → ℝ} (hW : IsIsonormal W P) {b : HilbertBasis ℕ ℝ (Lp ℝ 2 ρ)}
     (hb : ∀ n, MemLp (b n) ∞ ρ)
