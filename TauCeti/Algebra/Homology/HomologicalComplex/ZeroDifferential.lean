@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Homology.QuasiIso
 public import Mathlib.Algebra.Homology.Additive
+import TauCeti.Algebra.Homology.Homotopy
 
 /-!
 # Complexes with zero differentials
@@ -28,7 +29,9 @@ term in that degree (`HomologicalComplex.XIsoHomologyOfDEqZero`), so it is proje
 term is (`HomologicalComplex.projective_homology_of_d_eq_zero`).  These identifications are
 natural (`HomologicalComplex.XIsoHomologyOfDEqZero_hom_naturality`), so a quasi-isomorphism
 between complexes with zero differentials is an isomorphism
-(`HomologicalComplex.isIso_of_quasiIso_of_d_eq_zero`).
+(`HomologicalComplex.isIso_of_quasiIso_of_d_eq_zero`). In a preadditive category, homotopy
+equivalences between such complexes are likewise isomorphisms
+(`HomologicalComplex.homotopyEquivalences_iff_isIso_f_of_d_eq_zero`).
 -/
 
 public section
@@ -180,6 +183,19 @@ lemma isIso_of_quasiIso_of_d_eq_zero {K L : HomologicalComplex C c} (f : K ⟶ L
     rw [h]
     infer_instance
   exact Hom.isIso_of_components f
+
+/-- A morphism between complexes with zero differentials is a homotopy equivalence if and only if
+each of its components is an isomorphism: homotopic morphisms between such complexes are equal. -/
+lemma homotopyEquivalences_iff_isIso_f_of_d_eq_zero {C : Type*} [Category* C] [Preadditive C]
+    {K L : HomologicalComplex C c} (f : K ⟶ L) (hK : ∀ i j, K.d i j = 0)
+    (hL : ∀ i j, L.d i j = 0) : homotopyEquivalences C c f ↔ ∀ i, IsIso (f.f i) := by
+  refine ⟨?_, fun _ ↦ ?_⟩
+  · rintro ⟨e, rfl⟩ i
+    exact ⟨e.inv.f i, by simpa using
+        e.homotopyHomInvId.f_eq_of_dFrom_eq_zero_of_dTo_eq_zero (hK _ _) (hK _ _),
+      by simpa using e.homotopyInvHomId.f_eq_of_dFrom_eq_zero_of_dTo_eq_zero (hL _ _) (hL _ _)⟩
+  · have := Hom.isIso_of_components f
+    exact homotopyEquivalences.of_isIso f
 
 section
 

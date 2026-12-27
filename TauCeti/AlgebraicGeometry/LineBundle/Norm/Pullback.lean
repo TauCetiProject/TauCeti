@@ -8,6 +8,7 @@ module
 public import Mathlib.AlgebraicGeometry.Morphisms.FlatRank
 public import TauCeti.AlgebraicGeometry.LineBundle.Norm.Basic
 import TauCeti.Algebra.Category.ModuleCat.Sheaf.Free.Tensor
+import TauCeti.AlgebraicGeometry.LineBundle.LocalRing
 import TauCeti.AlgebraicGeometry.VectorBundle.Determinant.Biproduct
 import TauCeti.AlgebraicGeometry.VectorBundle.ProjectionFormula
 
@@ -29,6 +30,13 @@ satisfies `Norm_π (π^* L) ≅ L^{⊗ rank_R A}`: on line-bundle classes, the n
 scalars is multiplication by the degree, the identity `cor ∘ res = deg` of restriction–corestriction
 arguments.
 
+Conversely, a line bundle `M` on `X_A` whose two pullbacks to `X_A ×_X X_A` agree satisfies
+`π^* Norm_π M ≅ M^{⊗ rank_R A}`. Indeed `X_A ×_X X_A = X_A ×_A Spec (A ⊗_R A)`, and by base change
+`π^* Norm_π M = Norm_{pr₁} (pr₂^* M) = Norm_{pr₁} (pr₁^* M)`, where `A ⊗_R A` is free over `A` of
+rank `rank_R A`. This is the other half of the restriction–corestriction identity: on classes
+whose two pullbacks to `X_A ×_X X_A` agree, restriction of the norm is multiplication by the
+degree.
+
 ## Main declarations
 
 * `TauCeti.AlgebraicGeometry.LineBundleClass.norm_pullback_of_iso_free`: if `f_* 𝒪_X ≅ 𝒪_Y^I`,
@@ -39,6 +47,9 @@ arguments.
 * `TauCeti.AlgebraicGeometry.LineBundleClass.norm_pullback_of_isPullback_specMap`: for the base
   change `f : Y_A ⟶ Y` of `Spec A ⟶ Spec R`, with `A` a finite free algebra over a commutative
   ring `R`, `Norm_f (f^* c) = c ^ rank_R A`.
+* `TauCeti.AlgebraicGeometry.LineBundleClass.pullback_norm_of_isPullback_specMap`: for the same
+  base change `π : X_A ⟶ X` and a class `c` on `X_A` whose two pullbacks to `X_A ×_X X_A` agree,
+  `π^* Norm_π c = c ^ rank_R A`.
 
 ## References
 
@@ -130,6 +141,39 @@ theorem norm_pullback_of_isPullback_specMap {R A : Type u} [CommRing R] [CommRin
   · let b := Module.Free.chooseBasis R A
     rw [norm_pullback_of_iso_free f (pushforwardUnitIsoFreeOfIsPullback H
       (pushforwardUnitSpecIsoFree b)), Module.finrank_eq_nat_card_basis b]
+
+open TensorProduct in
+/-- **Restriction of the norm of a class with equal pullbacks to `X' ×_X X'`.** Let `A` be a
+finite free algebra over a commutative ring `R`, and let `π : X' ⟶ X` be the base change of
+`Spec A ⟶ Spec R` along `h : X ⟶ Spec R`, so that `X' = X ×_R Spec A`. If a line-bundle class `c`
+on `X'` has equal pullbacks along the two projections `X' ×_X X' ⟶ X'`, then
+`π^* Norm_π c = c ^ rank_R A`. -/
+theorem pullback_norm_of_isPullback_specMap {R A : Type u} [CommRing R] [CommRing A]
+    [Algebra R A] [Module.Finite R A] [Module.Free R A] {X X' : Scheme.{u}}
+    {h : X ⟶ Spec (.of R)} {q : X' ⟶ Spec (.of A)} {π : X' ⟶ X}
+    [IsFinite π] [Flat π] [LocallyOfFinitePresentation π]
+    (H : IsPullback q π (Spec.map (CommRingCat.ofHom (algebraMap R A))) h)
+    (c : LineBundleClass X')
+    (hc : pullback (Limits.pullback.fst π π) c = pullback (Limits.pullback.snd π π) c) :
+    pullback π (norm π c) = c ^ Module.finrank R A := by
+  -- `X' ×_X X' ⟶ X'` is the base change of `Spec (A ⊗_R A) ⟶ Spec A` along `q`.
+  have hT := isPullback_SpecMap_of_isPushout _ _ _ _ (CommRingCat.isPushout_tensorProduct R A A)
+  let u : Limits.pullback π π ⟶ Spec (.of (A ⊗[R] A)) :=
+    hT.lift (Limits.pullback.fst π π ≫ q) (Limits.pullback.snd π π ≫ q) (by
+      simp only [Category.assoc, H.w, Limits.pullback.condition_assoc])
+  have H' : IsPullback u (Limits.pullback.fst π π)
+      (Spec.map (CommRingCat.ofHom (algebraMap A (A ⊗[R] A)))) q := by
+    refine IsPullback.of_right ?_ (hT.lift_fst _ _ _) hT.flip
+    rw [hT.lift_snd, H.w]
+    exact (IsPullback.of_hasPullback π π).flip.paste_horiz H
+  obtain hA | hA := subsingleton_or_nontrivial A
+  · -- Over the zero ring, `X'` is empty and its Picard group is trivial.
+    have : IsEmpty (Spec (.of A)) := inferInstanceAs (IsEmpty (PrimeSpectrum A))
+    have : IsEmpty X' := Function.isEmpty q.base
+    exact Subsingleton.elim _ _
+  · have := (algebraMap R A).domain_nontrivial
+    rw [norm_baseChange π (IsPullback.of_hasPullback π π).flip, ← hc,
+      norm_pullback_of_isPullback_specMap H', Module.finrank_baseChange]
 
 end
 

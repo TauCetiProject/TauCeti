@@ -29,6 +29,9 @@ from the disjoint blocks `⋃_{a ∈ A} vbl a` and `⋃_{b ∈ B} vbl b` of the 
   `(X j)_{j ∉ N i}`. This is the independence hypothesis of
   `TauCeti.Probability.wassersteinEDist_map_sum_le_of_dependencyNeighbourhoods`;
 * `TauCeti.Probability.isDependencyGraph_of_measurable`: the variable model;
+* `TauCeti.Probability.isDependencyGraph_of_measurable_Icc`: functions of sliding windows
+  `Y i, …, Y (i + m)` of an independent sequence, with the indices at distance at most `m` as
+  neighbourhoods;
 * `ProbabilityTheory.iIndepFun.isDependencyGraph_singleton`: the singletons `{i}` are a dependency
   graph of an independent family.
 
@@ -128,6 +131,36 @@ theorem isDependencyGraph_of_measurable [Fintype ι] [DecidableEq ι] {V : Type*
     exact (hX c).mono hle le_rfl
   exact indepFun_of_measurable_blockSigma (hind.precomp Subtype.val_injective) (fun v _ ↦ hY v)
     (Finset.disjoint_coe.2 hST) (hmeas A) (hmeas B)
+
+/-- **Sliding windows: `m`-dependent sequences.** If `Y v`, `v : ℕ`, are independent random
+variables and each `X i`, `i : Fin n`, is measurable with respect to the window
+`Y i, …, Y (i + m)`, then the indices at distance at most `m`,
+`N i = {j | j ≤ i + m ∧ i ≤ j + m}`, form a dependency graph. This is the variable model with the
+windows `vbl i = {i, …, i + m}`, two of which meet exactly when their first indices are at
+distance at most `m`. -/
+theorem isDependencyGraph_of_measurable_Icc {n m : ℕ} {β : ℕ → Type*}
+    [∀ v, MeasurableSpace (β v)] (Y : ∀ v, Ω → β v) (hY : ∀ v, Measurable (Y v))
+    (hind : iIndepFun Y P) (X : Fin n → Ω → ℝ)
+    (hX : ∀ i : Fin n, Measurable[⨆ v ∈ Finset.Icc (i : ℕ) (i + m),
+      MeasurableSpace.comap (Y v) inferInstance] (X i)) :
+    IsDependencyGraph P X fun i ↦
+      Finset.univ.filter fun j : Fin n ↦ (j : ℕ) ≤ (i : ℕ) + m ∧ (i : ℕ) ≤ (j : ℕ) + m := by
+  have h := isDependencyGraph_of_measurable Y hY hind
+    (fun i : Fin n ↦ Finset.Icc (i : ℕ) (i + m)) X hX
+  -- the neighbourhoods of the variable model are the indices at distance at most `m`
+  have hN : (fun i : Fin n ↦ insert i (Finset.univ.filter fun j : Fin n ↦
+        ¬ Disjoint (Finset.Icc (i : ℕ) (i + m)) (Finset.Icc (j : ℕ) (j + m)))) =
+      fun i : Fin n ↦
+        Finset.univ.filter fun j : Fin n ↦ (j : ℕ) ≤ (i : ℕ) + m ∧ (i : ℕ) ≤ (j : ℕ) + m := by
+    funext i
+    ext j
+    simp only [Finset.mem_insert, Finset.mem_filter, Finset.mem_univ, true_and,
+      Finset.not_disjoint_iff, Finset.mem_Icc]
+    constructor
+    · rintro (rfl | ⟨v, ⟨h₁, h₂⟩, h₃, h₄⟩) <;> omega
+    · intro hij
+      exact .inr ⟨max i j, by omega⟩
+  rwa [hN] at h
 
 /-- The singletons `{i}` form a dependency graph of an independent family. -/
 theorem _root_.ProbabilityTheory.iIndepFun.isDependencyGraph_singleton (h : iIndepFun X P)
