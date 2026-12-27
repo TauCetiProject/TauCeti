@@ -18,8 +18,7 @@ Over any base scheme, natural invariants of elliptic curves are determined by th
 curves given by Weierstrass equations over affine schemes (`invariant_ext_of_weierstrassCurve`).
 
 Over a reduced ring they are determined on reduced bases (`invariant_ext_of_isReduced`), or just
-on algebraically closed fields (`invariant_ext_of_isAlgClosed`). This extends a factorization
-through the coarse space to arbitrary bases, including non-reduced schemes.
+on algebraically closed fields (`invariant_ext_of_isAlgClosed`).
 -/
 
 public section

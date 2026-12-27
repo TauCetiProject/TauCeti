@@ -41,7 +41,8 @@ schemes which is bijective on functions, hence an isomorphism. Therefore `Spec R
 universal property of `M` for morphisms to arbitrary schemes.
 
 Katz and Mazur instead present `M` as a quotient of the moduli schemes of level `3` and level `4`
-structures or of Legendre curves. Here these enter only through the existence of `M`.
+structures or of Legendre curves. Here the level `3` and level `4` structures enter only through the
+existence of `M`, and Legendre curves are not used.
 
 ## Main results
 
@@ -67,9 +68,6 @@ public section
 
 open CategoryTheory MonoidalCategory Limits Opposite AlgebraicGeometry Polynomial TensorProduct
 open WeierstrassCurve WeierstrassCurve.Universal TauCeti.WeierstrassCurve
-
--- `Localization` carries a second `ℤ`-algebra structure; `modularFunctions` uses this one.
-attribute [local instance high] Ring.toIntAlgebra
 
 universe u
 

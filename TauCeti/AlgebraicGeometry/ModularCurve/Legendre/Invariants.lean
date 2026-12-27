@@ -9,6 +9,7 @@ public import TauCeti.AlgebraicGeometry.ModularCurve.Ell
 public import TauCeti.AlgebraicGeometry.ModularCurve.JLine
 public import TauCeti.AlgebraicGeometry.ModularCurve.Legendre.Line
 import TauCeti.AlgebraicGeometry.ModularCurve.CoarseModuli.JLine
+import TauCeti.AlgebraicGeometry.Morphisms.Flat.Basic
 import TauCeti.AlgebraicGeometry.RationalPoint.Image
 
 /-!
@@ -75,7 +76,7 @@ private theorem surjective_SpecMap_algebraMap_legendreRing :
   · exact ⟨fun x ↦ isEmptyElim (α := PrimeSpectrum R[X]) x⟩
   have : Nontrivial A := Module.nontrivial_of_finrank_pos (R := R[X]) (by
     rw [finrank_legendreRing]; decide)
-  exact ⟨PrimeSpectrum.comap_surjective_of_faithfullyFlat⟩
+  exact surjective_specAlgebraMap R[X] A
 
 local notation "L" => (EllObj.mk (Spec (CommRingCat.of A))
   (Spec.map (CommRingCat.ofHom (algebraMap R A))) (legendreCurve R))
@@ -118,8 +119,7 @@ theorem EllObj.existsUnique_invariant_legendre_desc [Invertible (2 : R)] {T : Sc
     exact hk L
   refine ⟨_, hL, fun l hl ↦ ?_⟩
   have := surjective_SpecMap_algebraMap_legendreRing R
-  have : Flat (Spec.map (CommRingCat.ofHom (algebraMap R[X] A))) :=
-    Flat.SpecMap_iff.mpr (RingHom.flat_algebraMap_iff.mpr inferInstance)
+  have : Flat (Spec.map (CommRingCat.ofHom (algebraMap R[X] A))) := flat_specAlgebraMap R[X] A
   have := Flat.epi_of_flat_of_surjective (Spec.map (CommRingCat.ofHom (algebraMap R[X] A)))
   rw [← cancel_epi (Spec.map (CommRingCat.ofHom (algebraMap R[X] A))), hl, hL]
 

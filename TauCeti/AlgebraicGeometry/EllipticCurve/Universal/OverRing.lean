@@ -42,13 +42,14 @@ open Polynomial TensorProduct
 
 universe u v
 
--- `Localization` carries its own `ℤ`-algebra structure; the tensor products below use the canonical
--- one of a ring.
-attribute [local instance high] Ring.toIntAlgebra
-
 namespace WeierstrassCurve
 
 open Universal
+
+/-- The `ℤ`-algebra structure on `ℤ[a₁, ⋯, a₆][Δ⁻¹]` used in `R ⊗[ℤ] EllipticRing` is the canonical
+one of a ring. It takes precedence over the structure which `Localization` carries. -/
+instance (priority := high) Universal.instAlgebraIntEllipticRing : Algebra ℤ EllipticRing :=
+  Ring.toIntAlgebra _
 
 variable (R : Type u) [CommRing R] {S : Type v} [CommRing S] [Algebra R S]
   (W : WeierstrassCurve S) [W.IsElliptic]

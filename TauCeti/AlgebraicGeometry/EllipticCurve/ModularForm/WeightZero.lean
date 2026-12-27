@@ -66,8 +66,8 @@ open Polynomial TensorProduct
 
 universe u v
 
--- `Localization` carries its own `ℤ`-algebra structure; the tensor products below use the canonical
--- one of a ring.
+-- `ChangeRing EllipticRing` is a localization, with its own `ℤ`-algebra structure; the tensor
+-- products below use the canonical one of a ring.
 attribute [local instance high] Ring.toIntAlgebra
 
 namespace TauCeti.WeierstrassCurve
@@ -164,25 +164,20 @@ theorem aeval_j_mem_modularFunctions (p : R[X]) :
 
 /-! ### Polynomials in the `j`-invariant -/
 
-/-- A curve with `j`-invariant `x`, when `x` and `x - 1728` are units. -/
-private theorem exists_isElliptic_j_eq {S : Type*} [CommRing S] {x : S}
-    (hx : IsUnit (x * (x - 1728))) :
-    ∃ (E : WeierstrassCurve S) (_ : E.IsElliptic), E.j = x := by
-  have : Fact (IsUnit x) := ⟨isUnit_of_mul_isUnit_left hx⟩
-  have : Fact (IsUnit (x - 1728)) := ⟨isUnit_of_mul_isUnit_right hx⟩
-  exact ⟨ofJNe0Or1728 x, inferInstance, ofJNe0Or1728_j _⟩
-
 /-- The curve with `j`-invariant `X` over `R[X][1 / (X(X - 1728))]`. -/
 private theorem exists_isElliptic_j_eq_algebraMap_X {q : R[X]} (hq : q = X * (X - C 1728)) :
     ∃ (E : WeierstrassCurve (Localization.Away q)) (_ : E.IsElliptic),
       E.j = algebraMap R[X] _ X := by
-  refine exists_isElliptic_j_eq ?_
   have h := IsLocalization.Away.algebraMap_isUnit (S := Localization.Away q) q
   have h' : algebraMap R[X] (Localization.Away q) q =
       algebraMap R[X] _ X * (algebraMap R[X] _ X - 1728) := by
     conv_lhs => arg 2; rw [hq]
     rw [map_mul, map_sub, map_ofNat C, map_ofNat]
-  rwa [h'] at h
+  rw [h'] at h
+  have : Fact (IsUnit (algebraMap R[X] (Localization.Away q) X)) := ⟨isUnit_of_mul_isUnit_left h⟩
+  have : Fact (IsUnit (algebraMap R[X] (Localization.Away q) X - 1728)) :=
+    ⟨isUnit_of_mul_isUnit_right h⟩
+  exact ⟨ofJNe0Or1728 _, inferInstance, ofJNe0Or1728_j _⟩
 
 variable (R) in
 /-- The `j`-invariant of the universal elliptic Weierstrass curve over `R` is algebraically
@@ -240,11 +235,10 @@ private theorem exists_aeval_j_pow_mul_eq {x : R ⊗[ℤ] EllipticRing}
   -- compare at the generic elliptic curve, over an algebraically closed field `K`
   let K := AlgebraicClosure (FractionRing (R ⊗[ℤ] EllipticRing))
   let φ : R ⊗[ℤ] EllipticRing →ₐ[R] K := IsScalarTower.toAlgHom R _ K
-  have hφ : Function.Injective φ := fun a b hab ↦ by
-    refine IsFractionRing.injective _ (FractionRing (R ⊗[ℤ] EllipticRing))
-      ((algebraMap _ K).injective ?_)
-    rw [← IsScalarTower.algebraMap_apply, ← IsScalarTower.algebraMap_apply]
-    simpa only [φ, IsScalarTower.toAlgHom_apply] using hab
+  have hφ : Function.Injective φ := by
+    rw [IsScalarTower.coe_toAlgHom', IsScalarTower.algebraMap_eq _
+      (FractionRing (R ⊗[ℤ] EllipticRing)), RingHom.coe_comp]
+    exact (RingHom.injective _).comp (IsFractionRing.injective _ _)
   let W := (ellipticCurveOver R).map (φ : _ →+* K)
   have hW (y) : W.evalElliptic R y = φ y := by rw [evalElliptic_map_ellipticCurveOver]
   have hj (f : R[X]) : aeval W.j f = φ (aeval (ellipticCurveOver R).j f) := by
@@ -361,6 +355,14 @@ theorem coe_polynomialEquivModularFunctions_apply (p : R[X]) :
     (polynomialEquivModularFunctions R p : R ⊗[ℤ] EllipticRing) =
       aeval (ellipticCurveOver R).j p :=
   (rfl)
+
+/-- The inverse of `polynomialEquivModularFunctions` expresses a modular function as a polynomial in
+the `j`-invariant. -/
+@[simp]
+theorem aeval_j_polynomialEquivModularFunctions_symm (x : modularFunctions R) :
+    aeval (ellipticCurveOver R).j ((polynomialEquivModularFunctions R).symm x) =
+      (x : R ⊗[ℤ] EllipticRing) := by
+  rw [← coe_polynomialEquivModularFunctions_apply, AlgEquiv.apply_symm_apply]
 
 /-- **Weakly holomorphic modular forms of weight `0` are the integral polynomials in the
 `j`-invariant.** -/
