@@ -440,7 +440,7 @@ instance (p : Spec (.of F)) : IsDiscreteValuationRing
         (isClosed_singleton_of_section
           (coverReflectionTwistCurveOrigin_over hgen hy hS hR hnegR hξ hN htrace))
 
-/-- **The place of the point `(O, 1)`** of the curve `C_m^δ` is `coverReflectionTwistOriginPlace`. -/
+/-- **The place of the point `(O, 1)`** of `C_m^δ` is `coverReflectionTwistOriginPlace`. -/
 @[simp]
 theorem toPlace_coverReflectionTwistCurveOrigin (p : Spec (.of F)) :
     haveI : NeZero m := .of_neZero_natCast F
