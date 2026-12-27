@@ -8,8 +8,9 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.Symplectic.Similitude.RankOne
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Symplectic.Similitude.BlockScalar
 import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.PointsIso
-import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Separation
+import TauCeti.Algebra.AlgebraicGroup.Hopf.PointSeparation
 import TauCeti.Algebra.AlgebraicGroup.Symplectic.Similitude.ShortExact
+import TauCeti.Algebra.Group.Subgroup.Prod
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Symplectic.Simple
 import TauCeti.RingTheory.Smooth.GeometricallyReduced
 
@@ -21,9 +22,9 @@ first factor of the symplectic space `R² ⊗ Rᵐ`. For `m = 1` it is the isomo
 
 Let `K` be a field for which `Sp₂ₘ(K)` is perfect, for example an infinite field. Then a normal
 subgroup of `GSp₂ₘ(K)` containing the image of `GL₂(K)` is the whole group. For `m = 0` the
-multiplier identifies `GSp₂ₘ(K)` with `Kˣ`, and the multiplier of `diag(1, c) ⊗ 1` is `c`. For
-`m > 0` one uses moreover that `Sp₂ₘ(K)` is simple modulo its center. So a homomorphism from `GSp₂ₘ`
-over a field is trivial once it is trivial on the image of `GL₂`.
+multiplier identifies `GSp₂ₘ(K)` with `Kˣ`, and `diag(1, c)` goes to the pair `(diag(1, c) ⊗ 1, c)`
+with multiplier `c`. For `m > 0` one uses moreover that `Sp₂ₘ(K)` is simple modulo its center. So a
+homomorphism from `GSp₂ₘ` over a field is trivial once it is trivial on the image of `GL₂`.
 
 ## Main definitions
 
@@ -99,14 +100,14 @@ a field `K` for which `Sp₂ₘ(K)` is perfect. This holds when `K` has at least
 theorem eq_top_of_normal_of_blockScalarPoints_mem {K : Type w} [Field K] [Algebra R K]
     (hperfect : commutator (GLSymplecticFin m K) = ⊤) (N : Subgroup (pointsSubgroup R m K))
     [N.Normal] (hN : ∀ g, blockScalarPoints R m K g ∈ N) : N = ⊤ := by
-  -- The inclusion `h ↦ (h, 1)` of the symplectic group.
-  obtain ⟨ι, hι⟩ : ∃ ι : GLSymplecticFin m K →* pointsSubgroup R m K,
-      ∀ h, (ι h : GL (Fin (m + m)) K × Kˣ) = ((h : GL (Fin (m + m)) K), 1) :=
-    ⟨((MonoidHom.inl _ _).comp (GLSymplecticFin m K).subtype).codRestrict _ fun h ↦ by
-        rw [MonoidHom.comp_apply, Subgroup.subtype_apply, MonoidHom.inl_apply]
-        exact mk_one_mem_pointsSubgroup h.property,
-      fun h ↦ by simp only [MonoidHom.codRestrict_apply, MonoidHom.comp_apply,
-        Subgroup.subtype_apply, MonoidHom.inl_apply]⟩
+  -- The similitudes with multiplier `1` are the symplectic matrices.
+  let E : (multiplierPoints R m K).ker ≃* GLSymplecticFin m K :=
+    Subgroup.kerSndEquiv multiplierPoints_apply fun h ↦ by
+      rw [mem_pointsSubgroup_iff, Units.val_one, one_smul, GLSymplecticFin.mem_iff]
+  let ι := (multiplierPoints R m K).ker.subtype.comp E.symm.toMonoidHom
+  have hι (p) : ι (E p) = p := by
+    rw [MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom, MulEquiv.symm_apply_apply,
+      Subgroup.subtype_apply]
   -- For `m > 0` the symplectic group is simple modulo its center, and `[[1, 1], [0, 1]] ⊗ 1` is not
   -- central. For `m = 0` it is trivial.
   have hSp : N.comap ι = ⊤ := by
@@ -115,31 +116,30 @@ theorem eq_top_of_normal_of_blockScalarPoints_mem {K : Type w} [Field K] [Algebr
     · have := GLSymplecticFin.subsingleton_zero K
       exact hne (Subsingleton.elim _ _)
     let u : GL (Fin 2) K := GeneralLinearGroup.mkOfDetNeZero !![1, 1; 0, 1] (by simp)
-    have hdet : GeneralLinearGroup.det u = 1 := Units.ext (by
-      simp [u, GeneralLinearGroup.val_det_apply, GeneralLinearGroup.mkOfDetNeZero])
-    have huSp : GSp.blockScalarFin m u ∈ GLSymplecticFin m K :=
-      ((mem_ker_multiplierPoints_iff (blockScalarPoints R m K u)).1 (by simp [hdet])).1
-    have hu : ι ⟨_, huSp⟩ = blockScalarPoints R m K u :=
-      Subtype.ext (by rw [hι, coe_blockScalarPoints, hdet])
-    have hmem : ⟨_, huSp⟩ ∈ N.comap ι := Subgroup.mem_comap.2 (hu ▸ hN u)
+    have hu : blockScalarPoints R m K u ∈ (multiplierPoints R m K).ker := by
+      rw [MonoidHom.mem_ker, multiplierPoints_apply, coe_blockScalarPoints]
+      exact Units.ext (by
+        simp [u, GeneralLinearGroup.val_det_apply, GeneralLinearGroup.mkOfDetNeZero])
+    have hmem : E ⟨_, hu⟩ ∈ N.comap ι := Subgroup.mem_comap.2 ((hι ⟨_, hu⟩).symm ▸ hN u)
     obtain ⟨c, hc, -⟩ := (GLSymplecticFin.mem_center_iff _).1
       (GLSymplecticFin.le_center_of_normal_of_ne_top hperfect _ hne hmem)
     have i : Fin m := ⟨0, Nat.pos_of_ne_zero hm⟩
     have hij := congrFun (congrFun hc (finSumFinEquiv (.inl i))) (finSumFinEquiv (.inr i))
-    rw [GSp.coe_blockScalarFin, Matrix.scalar_apply,
+    rw [Subgroup.coe_kerSndEquiv_apply, coe_blockScalarPoints, GSp.coe_blockScalarFin,
+      Matrix.scalar_apply,
       Matrix.diagonal_apply_ne _ (finSumFinEquiv.injective.ne Sum.inl_ne_inr), submatrix_apply,
       Equiv.symm_apply_apply, Equiv.symm_apply_apply] at hij
     simp [u, GeneralLinearGroup.mkOfDetNeZero] at hij
   refine eq_top_iff.2 fun p _ ↦ ?_
-  -- Divide `p` by the similitude `diag(1, c) ⊗ 1` with the same multiplier.
+  -- Divide `p` by the image of `diag(1, c)`, where `c` is the multiplier of `p`.
   let σ := blockScalarPoints R m K (GeneralLinearGroup.diagonal ![1, multiplierPoints R m K p])
   have hσ : multiplierPoints R m K σ = multiplierPoints R m K p := by
     rw [show σ = _ from blockScalarPoints_diagonal_one _, multiplierPoints_siegelCocharacterPoints]
-  have hker := (mem_ker_multiplierPoints_iff (p * σ⁻¹)).1
-    (by rw [MonoidHom.mem_ker, map_mul, map_inv, hσ, mul_inv_cancel])
-  have hp : ι ⟨_, hker.1⟩ ∈ N := Subgroup.mem_comap.1 (hSp ▸ Subgroup.mem_top _)
-  have hpσ : ι ⟨_, hker.1⟩ = p * σ⁻¹ := Subtype.ext ((hι _).trans (Prod.ext rfl hker.2.symm))
-  exact (N.mul_mem_cancel_right (N.inv_mem (hN _))).1 (hpσ ▸ hp)
+  have hker : p * σ⁻¹ ∈ (multiplierPoints R m K).ker := by
+    rw [MonoidHom.mem_ker, map_mul, map_inv, hσ, mul_inv_cancel]
+  have hp : ι (E ⟨_, hker⟩) ∈ N := Subgroup.mem_comap.1 (hSp ▸ Subgroup.mem_top _)
+  rw [hι] at hp
+  exact (N.mul_mem_cancel_right (N.inv_mem (hN _))).1 hp
 
 end Points
 
@@ -169,6 +169,8 @@ noncomputable def blockScalarMap :
 variable {A : Type w} [CommRing A] [Algebra R A]
 
 /-- **On points, `blockScalarMap` is `g ↦ (g ⊗ 1, det g)`**, for value algebras in any universe. -/
+-- Simplify before `BialgHom.mapDomain` is unfolded.
+@[simp↓]
 theorem pointsMulEquiv_mapDomain_blockScalarMap
     (q : HopfAlgebra.points (R := R) (H := GeneralLinear.coordinateHopfAlgebra R 2)
       (CommAlgCat.of R A)) :
@@ -215,7 +217,7 @@ theorem blockScalarMap_one : blockScalarMap R 1 = (coordinateIsoGLTwo R).hom := 
   have h := (ConstantFormSimilitude.pointsMulEquiv_matrixProjection R 2 (JFin 1 R) A
     (BialgHom.mapDomain (blockScalarMap R 1).hom q)).trans
       ((congrArg (fun p ↦ p.val.1) (pointsMulEquiv_mapDomain_blockScalarMap R 1 q)).trans
-        (GSp.blockScalarFin_one _))
+        ((congrArg Prod.fst (coe_blockScalarPoints _)).trans (GSp.blockScalarFin_one _)))
   rw [CommHopfAlgCat.Hom.mapPointsFunctor_app_apply, BialgHom.mapDomain_apply] at h
   exact h
 

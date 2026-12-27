@@ -287,6 +287,8 @@ theorem isShortExact_multiplierCoordinateMap :
 variable {R m} in
 /-- **On points the inclusion `Sp₂ₘ → GSp₂ₘ` is `h ↦ (h, 1)`**, for the matrices of symplectic
 points given by `TauCeti.Symplectic.pointsMulEquiv` and value algebras in any universe. -/
+-- Simplify before `BialgHom.mapDomain` is unfolded.
+@[simp↓]
 theorem coe_pointsMulEquiv_mapDomain_kernelInclusionCoordinateMap {A : Type*} [CommRing A]
     [Algebra R A] (q : WithConv (Symplectic.coordinateHopfAlgebra R m →ₐ[R] A)) :
     (pointsMulEquiv R m A

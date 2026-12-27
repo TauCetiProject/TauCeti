@@ -10,7 +10,7 @@ public import TauCeti.Algebra.AlgebraicGroup.DeligneTorus.StandardHom
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Reductive.Basic
 public import TauCeti.Geometry.Shimura.ShimuraData.Pure
 import Mathlib.Analysis.Complex.Polynomial.Basic
-import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Separation
+import TauCeti.Algebra.AlgebraicGroup.Hopf.PointSeparation
 import TauCeti.Algebra.AlgebraicGroup.ProjectiveGeneralLinear.BaseChange
 import TauCeti.Algebra.AlgebraicGroup.ProjectiveGeneralLinear.CartanInvolution
 import TauCeti.Algebra.AlgebraicGroup.ProjectiveGeneralLinear.Center.Quotient
@@ -112,6 +112,8 @@ theorem standardHomRat_eq_comp_standardHom :
 
 /-- **The matrix of a point of `standardHomRat` is that of the standard homomorphism**, when its
 point of the rational group `GL₂` is read through restriction of scalars. -/
+-- Simplify before `BialgHom.mapDomain` is unfolded.
+@[simp↓]
 theorem pointsMulEquiv_baseChangePointsMulEquiv_symm_standardHomRat {A : Type*} [CommRing A]
     [Algebra ℝ A] [Algebra ℚ A] (s : WithConv (S →ₐ[ℝ] A)) :
     GeneralLinear.pointsMulEquiv (R := ℚ) 2 ((AlgHom.baseChangePointsMulEquiv (k := ℚ) (K := ℝ)

@@ -20,15 +20,8 @@ The order statement is contravariant: if every point cut out by `J` is also cut 
 `I ≤ J`, provided `H/J` is reduced and of finite type. Applying it in both directions shows that
 two reduced finite-type closed subgroups with the same points have the same defining Hopf ideal.
 
-The same separation of functions shows that a morphism from a reduced affine group of finite type is
-determined by its effect on these points.
-
 ## Main declarations
 
-* `BialgHom.ext_of_forall_mapDomain_eq`: morphisms from a reduced finite-type affine group that
-  agree on algebraically closed points are equal.
-* `BialgHom.eq_unit_comp_counit_of_forall_mapDomain_eq_one`: such a morphism is trivial if it is
-  trivial on algebraically closed points.
 * `TauCeti.HopfIdeal.le_of_quotientPointsSubgroup_le`: recover an inclusion of Hopf ideals from
   the reverse inclusion of their algebraically closed point subgroups.
 * `TauCeti.HopfIdeal.toIdeal_le_radical_of_quotientPointsSubgroup_le`: without reducedness the
@@ -56,30 +49,6 @@ open CategoryTheory WithConv
 namespace TauCeti
 
 universe u v w
-
-section Hom
-
-variable {k H Q : Type*} [Field k] [CommRing H] [Bialgebra k H] [Algebra.FiniteType k H]
-  [IsReduced H] [Semiring Q] [Bialgebra k Q] (K : Type*) [Field K] [Algebra k K] [IsAlgClosed K]
-
-/-- **A morphism from a reduced affine group of finite type is determined by its effect on points**
-over one algebraically closed extension of the ground field. -/
-theorem _root_.BialgHom.ext_of_forall_mapDomain_eq {f g : Q →ₐc[k] H}
-    (h : ∀ p : WithConv (H →ₐ[k] K), BialgHom.mapDomain f p = BialgHom.mapDomain g p) : f = g :=
-  BialgHom.ext fun x ↦ eq_of_forall_algHom_apply_eq (k := k) (K := K) fun p ↦
-    (BialgHom.mapDomain_apply_apply f (toConv p) x).symm.trans <|
-      (DFunLike.congr_fun (congrArg ofConv (h (toConv p))) x).trans
-        (BialgHom.mapDomain_apply_apply g (toConv p) x)
-
-/-- A morphism from a reduced affine group of finite type is trivial if it is trivial on points over
-one algebraically closed extension of the ground field. -/
-theorem _root_.BialgHom.eq_unit_comp_counit_of_forall_mapDomain_eq_one {f : Q →ₐc[k] H}
-    (h : ∀ p : WithConv (H →ₐ[k] K), BialgHom.mapDomain f p = 1) :
-    f = (Bialgebra.unitBialgHom k H).comp (Bialgebra.counitBialgHom k Q) :=
-  BialgHom.ext_of_forall_mapDomain_eq K fun p ↦
-    (h p).trans (BialgHom.mapDomain_unitBialgHom_comp_counitBialgHom p).symm
-
-end Hom
 
 namespace HopfIdeal
 

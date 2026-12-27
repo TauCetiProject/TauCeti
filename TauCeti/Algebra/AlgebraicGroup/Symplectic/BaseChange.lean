@@ -99,6 +99,8 @@ theorem coordinateHopfAlgebraBaseChangeIso_hom_tmul_coordinateMap
 
 /-- **Base change of `Sp₂ₘ` does not change matrices of points**: a point of `Sp₂ₘ/K`, read in the
 base change of `Sp₂ₘ/R` and then restricted to `O(Sp₂ₘ/R)`, keeps its matrix. -/
+-- Simplify before `BialgHom.mapDomain` is unfolded.
+@[simp↓]
 theorem pointsMulEquiv_baseChangePointsMulEquiv_symm {A : Type*} [CommRing A] [Algebra K A]
     [Algebra R A] [IsScalarTower R K A] (f : WithConv (coordinateHopfAlgebra K m →ₐ[K] A)) :
     pointsMulEquiv R m (A := A) ((AlgHom.baseChangePointsMulEquiv (k := R) (K := K)

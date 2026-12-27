@@ -8,17 +8,15 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.Symplectic.Similitude.BlockScalar
 public import TauCeti.Algebra.AlgebraicGroup.Symplectic.Similitude.Reductive
 public import TauCeti.Geometry.Shimura.ShimuraData.GL2
-import Mathlib.Analysis.Complex.Polynomial.Basic
-import TauCeti.Algebra.AlgebraicGroup.Symplectic.CartanInvolution
-import TauCeti.Algebra.AlgebraicGroup.Symplectic.Similitude.CenterQuotient
-import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Symplectic.Center
-import TauCeti.Analysis.Matrix.UnitaryGroup.Basic
+import TauCeti.Algebra.AlgebraicGroup.Symplectic.Similitude.CartanInvolution
 import TauCeti.Geometry.Shimura.ShimuraData.GeneralLinearHodge
 
 /-!
 # The Siegel Shimura datum
 
-The Siegel homomorphism `h : S → GSp₂ₘ` over `ℝ` is given on real points by `h(a + b i) = a - b J`.
+The Siegel homomorphism `h : S → GSp₂ₘ` over `ℝ` is given on real points by
+`h(a + b i) = (a - b J, a² + b²)`, a similitude with matrix `a - b J` and multiplier `a² + b²`. For
+`m = 0` there is no matrix, and `h` is the multiplier.
 It is the composite of the standard homomorphism `S → GL₂` with the block-scalar homomorphism
 `GL₂ → GSp₂ₘ`, `g ↦ (g ⊗ 1, det g)`. Its `GSp₂ₘ(ℝ)`-conjugacy class makes the rational group `GSp₂ₘ`
 a pure Shimura datum, the Siegel datum. The three axioms are checked on `h`.
@@ -26,8 +24,9 @@ a pure Shimura datum, the Siegel datum. The three axioms are checked on `h`.
 * **SV1.** On `ℂ²ᵐ` the group `S` acts through the characters `z₁` and `z₂`, so it acts on `𝔤𝔩₂ₘ`
   through `1`, `z₁ / z₂` and `z₂ / z₁`. The Lie algebra of `GSp₂ₘ` embeds into that of
   `GL₂ₘ × 𝔾_m`.
-* **SV2.** Conjugation by `h(i) = -J` is inverse transpose on `Sp₂ₘ`, a Cartan involution. It
-  remains one on the adjoint group of `GSp₂ₘ`, onto whose complex points `Sp₂ₘ(ℂ)` surjects.
+* **SV2.** The matrix of `h(i)` is `-J`, and conjugation by `-J` is inverse transpose on `Sp₂ₘ`, a
+  Cartan involution. It remains one on the adjoint group of `GSp₂ₘ`, onto whose complex points
+  `Sp₂ₘ(ℂ)` surjects.
 * **SV3.** A rational homomorphism from `GSp₂ₘ` which is trivial on `h` is trivial on `GL₂`, and
   `GL₂` generates `GSp₂ₘ` as a normal subgroup.
 
@@ -40,7 +39,9 @@ a pure Shimura datum, the Siegel datum. The three axioms are checked on `h`.
 
 ## Main results
 
-* `TauCeti.Shimura.coe_pointsMulEquiv_siegelHom_real`: `h(a + b i) = a - b J`.
+* `TauCeti.Shimura.coe_pointsMulEquiv_siegelHom_real_fst` and
+  `TauCeti.Shimura.coe_pointsMulEquiv_siegelHom_real_snd`: the matrix of `h(a + b i)` is `a - b J`,
+  and its multiplier is `a² + b²`.
 * `TauCeti.Shimura.PureDatum.siegel_G` and `TauCeti.Shimura.PureDatum.siegel_X`: the group and the
   conjugacy class of the datum.
 * `TauCeti.Shimura.PureDatum.siegel.isIso_ofGL2_one`: for `m = 1` the Siegel datum is the datum of
@@ -50,9 +51,6 @@ a pure Shimura datum, the Siegel datum. The three axioms are checked on `h`.
 
 * J. S. Milne, *Introduction to Shimura varieties*, revision of 16 September 2017, §6.
 * P. Deligne, *Travaux de Shimura*, Séminaire Bourbaki 389 (1971), §1.
-
-The proof of SV2, including the argument that a lift of a twisted real point is unitary, follows
-that of `TauCeti.ProjectiveGeneralLinear.isCartanInvolution_innerConjugationIso_S_inv` for `PGL₂`.
 -/
 
 public section
@@ -61,9 +59,7 @@ noncomputable section
 
 open CategoryTheory Matrix WithConv TauCeti.DeligneTorus
 open TauCeti.SymplecticSimilitude (symplecticCenterQuotientBaseChangeMap
-  baseChangePointsMulEquiv_symm_mapDomain_symplecticCenterQuotientBaseChangeMap
-  mapDomain_symplecticCenterQuotientBaseChangeMap_eq_one_iff
-  mapDomain_symplecticCenterQuotientBaseChangeMap_surjective)
+  baseChangePointsMulEquiv_symm_mapDomain_symplecticCenterQuotientBaseChangeMap)
 open scoped TensorProduct LaurentPolynomial
 
 namespace TauCeti.Shimura
@@ -71,8 +67,9 @@ namespace TauCeti.Shimura
 variable (m : ℕ)
 
 /-- **The Siegel homomorphism** `h : S → GSp₂ₘ` over `ℝ`, in coordinates and with target the real
-scalar extension of the rational group. On real points it is `a + b i ↦ a - b J`
-(`TauCeti.Shimura.coe_pointsMulEquiv_siegelHom_real`). -/
+scalar extension of the rational group. On real points it is `a + b i ↦ (a - b J, a² + b²)`
+(`TauCeti.Shimura.coe_pointsMulEquiv_siegelHom_real_fst` for the matrix and
+`TauCeti.Shimura.coe_pointsMulEquiv_siegelHom_real_snd` for the multiplier). -/
 def siegelHom :
     CommHopfAlgCat.baseChange (K := ℝ) (SymplecticSimilitude.coordinateHopfAlgebra ℚ m) ⟶
       _root_.CommHopfAlgCat.of ℝ S :=
@@ -86,6 +83,8 @@ theorem siegelHom_def :
 
 /-- **The similitude of a point of the Siegel homomorphism** is `(h(s) ⊗ 1, det h(s))`, for the
 matrix `h(s)` of the standard homomorphism. -/
+-- Simplify before `BialgHom.mapDomain` is unfolded.
+@[simp↓]
 theorem pointsMulEquiv_baseChangePointsMulEquiv_symm_siegelHom {A : Type*} [CommRing A]
     [Algebra ℝ A] [Algebra ℚ A] (s : WithConv (S →ₐ[ℝ] A)) :
     SymplecticSimilitude.pointsMulEquiv ℚ m A ((AlgHom.baseChangePointsMulEquiv (k := ℚ) (K := ℝ)
@@ -96,8 +95,8 @@ theorem pointsMulEquiv_baseChangePointsMulEquiv_symm_siegelHom {A : Type*} [Comm
     ← SymplecticSimilitude.pointsMulEquiv_mapDomain_blockScalarMap, siegelHom_def,
     CommHopfAlgCat.baseChangePointsMulEquiv_symm_mapDomain_baseChangeMap_comp]
 
-/-- **The real points of the Siegel homomorphism**: `h(a + b i) = a - b J`. -/
-theorem coe_pointsMulEquiv_siegelHom_real (s : WithConv (S →ₐ[ℝ] ℝ)) :
+/-- **The matrix of a real point of the Siegel homomorphism**: that of `h(a + b i)` is `a - b J`. -/
+theorem coe_pointsMulEquiv_siegelHom_real_fst (s : WithConv (S →ₐ[ℝ] ℝ)) :
     (((SymplecticSimilitude.pointsMulEquiv ℚ m ℝ ((AlgHom.baseChangePointsMulEquiv (k := ℚ) (K := ℝ)
       (A := SymplecticSimilitude.coordinateHopfAlgebra ℚ m) (R := ℝ)).symm
         (BialgHom.mapDomain (siegelHom m).hom s)) : GL (Fin (m + m)) ℝ × ℝˣ).1 :
@@ -109,6 +108,17 @@ theorem coe_pointsMulEquiv_siegelHom_real (s : WithConv (S →ₐ[ℝ] ℝ)) :
   ext i j
   simp only [submatrix_apply, Matrix.sub_apply, Matrix.smul_apply]
   rcases finSumFinEquiv.symm i with i | i <;> rcases finSumFinEquiv.symm j with j | j <;> simp
+
+/-- **The multiplier of a real point of the Siegel homomorphism**: that of `h(z)` is `|z|²`. -/
+theorem coe_pointsMulEquiv_siegelHom_real_snd (s : WithConv (S →ₐ[ℝ] ℝ)) :
+    ((SymplecticSimilitude.pointsMulEquiv ℚ m ℝ ((AlgHom.baseChangePointsMulEquiv (k := ℚ) (K := ℝ)
+      (A := SymplecticSimilitude.coordinateHopfAlgebra ℚ m) (R := ℝ)).symm
+        (BialgHom.mapDomain (siegelHom m).hom s)) : GL (Fin (m + m)) ℝ × ℝˣ).2 : ℝ) =
+      Complex.normSq (realPointsMulEquiv s) := by
+  rw [pointsMulEquiv_baseChangePointsMulEquiv_symm_siegelHom,
+    SymplecticSimilitude.coe_blockScalarPoints, GeneralLinearGroup.val_det_apply,
+    coe_standardMatrix_real, det_fin_two_of, Complex.normSq_apply]
+  ring
 
 /-! ### Axiom SV3 -/
 
@@ -174,9 +184,6 @@ theorem hasShimuraAdjointHodgeTypes_siegelHom : HasShimuraAdjointHodgeTypes (sie
 
 /-! ### Axiom SV2 -/
 
-/-- The homomorphism `Sp₂ₘ → (GSp₂ₘ / Z)_ℝ` over `ℝ`, in coordinates. -/
-local notation "adjointMap" m:max => symplecticCenterQuotientBaseChangeMap ℚ m ℝ
-
 variable {m}
 
 /-- The matrix of `h(i)` is symplectic. -/
@@ -187,7 +194,7 @@ private theorem blockScalarFin_standardMatrix_mem :
   simp
 
 variable (m) in
-/-- The point `h(i) = -J` of `Sp₂ₘ(ℝ)`. -/
+/-- The point `-J` of `Sp₂ₘ(ℝ)`, the matrix of `h(i)`. -/
 private def negJPoint :
     HopfAlgebra.points (R := ℝ) (H := Symplectic.coordinateHopfAlgebra ℝ m) (CommAlgCat.of ℝ ℝ) :=
   (Symplectic.pointsMulEquiv ℝ m (A := ℝ)).symm ⟨_, blockScalarFin_standardMatrix_mem⟩
@@ -196,14 +203,15 @@ private theorem coe_pointsMulEquiv_negJPoint :
     ((Symplectic.pointsMulEquiv ℝ m (A := ℝ) (negJPoint m) : GL (Fin (m + m)) ℝ) :
       Matrix (Fin (m + m)) (Fin (m + m)) ℝ) = -JFin m ℝ := by
   rw [negJPoint, MulEquiv.apply_symm_apply]
-  exact GSp.coe_blockScalarFin_eq_neg_JFin coe_standardMatrix_imaginaryUnitPoint
+  exact (GSp.coe_blockScalarFin_eq_blockScalarMatrixFin _).trans
+    (coe_standardMatrix_imaginaryUnitPoint ▸ GSp.blockScalarMatrixFin_eq_neg_JFin)
 
 /-- The image of `i` under the Siegel homomorphism in the adjoint group is the image of `-J`. -/
 private theorem mapDomain_centerQuotientι_comp_siegelHom :
     BialgHom.mapDomain (CommHopfAlgCat.baseChangeMap (K := ℝ) (FiniteTypeCommHopfAlgCat.of ℚ
         (SymplecticSimilitude.coordinateHopfAlgebra ℚ m)).centerQuotientι ≫ siegelHom m).hom
           imaginaryUnitPoint =
-      BialgHom.mapDomain (adjointMap m).hom (negJPoint m) := by
+      BialgHom.mapDomain (symplecticCenterQuotientBaseChangeMap ℚ m ℝ).hom (negJPoint m) := by
   apply (AlgHom.baseChangePointsMulEquiv (k := ℚ) (K := ℝ) (R := ℝ)).symm.injective
   rw [baseChangePointsMulEquiv_symm_mapDomain_symplecticCenterQuotientBaseChangeMap,
     SymplecticSimilitude.mapDomain_symplecticCenterQuotientMap,
@@ -217,99 +225,36 @@ private theorem mapDomain_centerQuotientι_comp_siegelHom :
   rw [GeneralLinearGroup.val_det_apply, coe_standardMatrix_imaginaryUnitPoint]
   simp
 
-/-- A symplectic matrix whose image in the adjoint group is a twisted real point for conjugation by
-`h(i)` is unitary. -/
-private theorem mem_unitaryGroup_of_comp_mem_twistedRealPoints
-    (q : WithConv (Symplectic.coordinateHopfAlgebra ℝ m →ₐ[ℝ] ℂ))
-    (hq : q.ofConv.comp (adjointMap m).hom.toAlgHom ∈
-      twistedRealPoints (CommHopfAlgCat.innerConjugationIso _
-        ((adjointMap m).mapPointsFunctor.app (CommAlgCat.of ℝ ℝ) (negJPoint m)))) :
-    ((Symplectic.pointsMulEquiv ℝ m (A := ℂ) q : GL (Fin (m + m)) ℂ) :
-      Matrix (Fin (m + m)) (Fin (m + m)) ℂ) ∈ Matrix.unitaryGroup (Fin (m + m)) ℂ := by
-  let θ := (Symplectic.inverseTransposeCoordinateIso ℝ m).hom
-  have hcomm := (adjointMap m).innerConjugationIso_hom_comp (negJPoint m)
-  rw [Symplectic.innerConjugationIso_eq_inverseTransposeCoordinateIso
-    coe_pointsMulEquiv_negJPoint] at hcomm
-  rw [mem_twistedRealPoints_iff_comp_eq] at hq
-  -- The points `θ(q)` and `conj q` of `Sp₂ₘ` have the same image in the adjoint group.
-  have hpt : BialgHom.mapDomain (adjointMap m).hom
-        (toConv (q.ofConv.comp θ.hom.toAlgHom)) =
-      BialgHom.mapDomain (adjointMap m).hom
-        (AlgHom.mapValue (Complex.conjAe : ℂ →ₐ[ℝ] ℂ) q) := by
-    refine ofConv_injective (AlgHom.ext fun x ↦ ?_)
-    rw [BialgHom.mapDomain_apply_apply, BialgHom.mapDomain_apply_apply, AlgHom.mapValue_apply]
-    exact (congrArg q.ofConv (ConcreteCategory.congr_hom hcomm x).symm).trans
-      (DFunLike.congr_fun hq x)
-  rw [← inv_mul_eq_one, ← map_inv, ← map_mul,
-    mapDomain_symplecticCenterQuotientBaseChangeMap_eq_one_iff ℚ,
-    GLSymplecticFin.mem_center_iff] at hpt
-  obtain ⟨c, hc, -⟩ := hpt
-  -- The matrix `g` of `q` satisfies `gᵀ (conj g) = c`; transpose this identity.
-  rw [map_mul, map_inv, Symplectic.pointsMulEquiv_mapValue, Subgroup.coe_mul, Subgroup.coe_inv,
-    GLSymplecticFin.coe_map, Symplectic.coe_pointsMulEquiv_comp_inverseTransposeCoordinateIso,
-    toConv_ofConv] at hc
-  have hdet := GLSymplecticFin.det_eq_one (Symplectic.pointsMulEquiv ℝ m (A := ℂ) q)
-  generalize (Symplectic.pointsMulEquiv ℝ m (A := ℂ) q : GL (Fin (m + m)) ℂ) = g at hc hdet ⊢
-  refine Matrix.mem_unitaryGroup_of_star_mul_self_eq_scalar (u := c) (by rw [hdet, norm_one]) ?_
-  have h := congrArg Matrix.transpose hc
-  rw [Units.val_mul, Matrix.GeneralLinearGroup.coe_inv_inverseTranspose, Matrix.transpose_mul,
-    Matrix.transpose_transpose, Matrix.scalar_apply, Matrix.diagonal_transpose,
-    ← Matrix.scalar_apply] at h
-  refine Eq.trans (congrArg (· * _) (Matrix.ext fun i j ↦ ?_)) h
-  simp
-
 /-- **Axiom SV2 for the Siegel homomorphism**: conjugation by `h(i)` is a Cartan involution of the
 adjoint group of `GSp₂ₘ`. -/
-theorem isCartanInvolutionAtI_siegelHom :
+theorem isCartanInvolutionAtI_baseChangeMap_centerQuotientι_comp_siegelHom :
     IsCartanInvolutionAtI (CommHopfAlgCat.baseChangeMap (K := ℝ) (FiniteTypeCommHopfAlgCat.of ℚ
       (SymplecticSimilitude.coordinateHopfAlgebra ℚ m)).centerQuotientι ≫ siegelHom m) := by
-  have hψ : IsCartanInvolution
-      ((Symplectic.coordinateHopfAlgebra ℝ m).innerConjugationIso (negJPoint m)) :=
-    Symplectic.innerConjugationIso_eq_inverseTransposeCoordinateIso coe_pointsMulEquiv_negJPoint ▸
-      Symplectic.isCartanInvolution_inverseTransposeCoordinateIso
   have hi : (CommHopfAlgCat.baseChangeMap (K := ℝ) (FiniteTypeCommHopfAlgCat.of ℚ
       (SymplecticSimilitude.coordinateHopfAlgebra ℚ m)).centerQuotientι ≫
         siegelHom m).mapPointsFunctor.app (CommAlgCat.of ℝ ℝ) imaginaryUnitPoint =
-      (adjointMap m).mapPointsFunctor.app (CommAlgCat.of ℝ ℝ) (negJPoint m) := by
+      (symplecticCenterQuotientBaseChangeMap ℚ m ℝ).mapPointsFunctor.app (CommAlgCat.of ℝ ℝ)
+        (negJPoint m) := by
     rw [CommHopfAlgCat.Hom.mapPointsFunctor_app_apply,
       CommHopfAlgCat.Hom.mapPointsFunctor_app_apply,
       ← BialgHom.mapDomain_apply, ← BialgHom.mapDomain_apply]
     exact mapDomain_centerQuotientι_comp_siegelHom
   rw [IsCartanInvolutionAtI.iff_innerConjugationIso, hi]
-  refine hψ.of_forall_exists_comp_eq (adjointMap m)
-    ((adjointMap m).innerConjugationIso_hom_comp _) ?_ fun p hp ↦ ?_
-  · -- `(-J)² = -1` is central, so its image in the adjoint group is trivial.
-    have hJ : (adjointMap m).mapPointsFunctor.app (CommAlgCat.of ℝ ℝ)
-        (negJPoint m * negJPoint m) = 1 := by
-      rw [CommHopfAlgCat.Hom.mapPointsFunctor_app_apply, ← BialgHom.mapDomain_apply]
-      refine (mapDomain_symplecticCenterQuotientBaseChangeMap_eq_one_iff ℚ).2
-        ((GLSymplecticFin.mem_center_iff _).2 ⟨-1, ?_, by norm_num⟩)
-      rw [map_mul, Subgroup.coe_mul, Units.val_mul, coe_pointsMulEquiv_negJPoint, Matrix.neg_mul,
-        Matrix.mul_neg, neg_neg, JFin_mul_self, map_neg, map_one]
-    exact (congrArg Iso.hom (CommHopfAlgCat.innerConjugationIso_mul _ _ _)).symm.trans
-      ((congrArg (fun x ↦ (CommHopfAlgCat.innerConjugationIso _ x).hom)
-        ((map_mul _ _ _).symm.trans hJ)).trans
-          (congrArg Iso.hom (CommHopfAlgCat.innerConjugationIso_one _)))
-  · obtain ⟨q, hq⟩ :=
-      mapDomain_symplecticCenterQuotientBaseChangeMap_surjective (k := ℚ) ℂ (toConv p)
-    obtain rfl := toConv_injective ((BialgHom.mapDomain_apply _ q).symm.trans hq)
-    refine ⟨q.ofConv, ?_, rfl⟩
-    rw [Symplectic.innerConjugationIso_eq_inverseTransposeCoordinateIso
-      coe_pointsMulEquiv_negJPoint,
-      Symplectic.mem_twistedRealPoints_inverseTransposeCoordinateIso_iff]
-    exact mem_unitaryGroup_of_comp_mem_twistedRealPoints q hp
+  exact SymplecticSimilitude.isCartanInvolution_innerConjugationIso_of_eq_smul_JFin ℚ (c := -1)
+    (coe_pointsMulEquiv_negJPoint.trans (neg_one_smul ℝ _).symm)
 
 namespace PureDatum
 
 variable (m)
 
 /-- **The Siegel Shimura datum**: the rational group `GSp₂ₘ` with the `GSp₂ₘ(ℝ)`-conjugacy class of
-the Siegel homomorphism `a + b i ↦ a - b J`. -/
+the Siegel homomorphism `a + b i ↦ (a - b J, a² + b²)`. -/
 -- The group and the class occur in the types of maps to and from the datum.
 @[expose]
 def siegel : PureDatum :=
   ofHom (SymplecticSimilitude.reductiveCoordinateHopfAlgebra ℚ m) (siegelHom m)
-    (hasShimuraAdjointHodgeTypes_siegelHom m) isCartanInvolutionAtI_siegelHom
+    (hasShimuraAdjointHodgeTypes_siegelHom m)
+    isCartanInvolutionAtI_baseChangeMap_centerQuotientι_comp_siegelHom
     ((isNontrivialOnRationalQuotients_siegelHom m).baseChangeMap_comp_of_faithfullyFlat _
       (FiniteTypeCommHopfAlgCat.of ℚ
         (SymplecticSimilitude.coordinateHopfAlgebra ℚ m)).faithfullyFlat_centerQuotientι)

@@ -23,7 +23,8 @@ in `GL (l ⊕ l) R`, and `(g ⊗ 1) J (g ⊗ 1)ᵀ = det g • J`. So `g ↦ g �
 `GL₂(R)` to the symplectic similitude group `GSp(l ⊕ l, R)`, and for nonempty `l` its multiplier is
 the determinant. In terms of the symplectic space `R² ⊗ Rˡ` it is the action on the first factor. It
 carries `diag(1, c)` to the Siegel cocharacter and `[[0, 1], [-1, 0]]` to `-J`. On all `2 × 2`
-matrices, invertible or not, `g ↦ g ⊗ 1` is a homomorphism of `R`-algebras.
+matrices, invertible or not, `g ↦ g ⊗ 1` is a homomorphism of `R`-algebras, and this only needs a
+commutative semiring `R`.
 
 ## Main definitions
 
@@ -35,8 +36,8 @@ matrices, invertible or not, `g ↦ g ⊗ 1` is a homomorphism of `R`-algebras.
 ## Main results
 
 * `TauCeti.GSp.multiplier_blockScalar`: for nonempty `l` the multiplier of `g ⊗ 1` is `det g`.
-* `TauCeti.GSp.blockScalarFin_mul_JFin_mul_transpose`: `(g ⊗ 1) Jₘ (g ⊗ 1)ᵀ = det g • Jₘ` for
-  `TauCeti.JFin`, in every rank.
+* `TauCeti.GSp.blockScalarMatrixFin_mul_JFin_mul_transpose`: `(g ⊗ 1) Jₘ (g ⊗ 1)ᵀ = det g • Jₘ` for
+  `TauCeti.JFin`, in every rank and for every `2 × 2` matrix `g`.
 -/
 
 public section
@@ -45,11 +46,13 @@ open Matrix
 
 namespace TauCeti.GSp
 
-variable {R : Type*} [CommRing R]
-
 section Sum
 
 variable (l : Type*) [DecidableEq l] [Fintype l]
+
+section Semiring
+
+variable {R : Type*} [CommSemiring R]
 
 /-- **The block-scalar matrix `g ⊗ 1`** of a `2 × 2` matrix `g`, as a homomorphism of algebras: the
 Kronecker product with the identity, indexed by `l ⊕ l`. -/
@@ -64,6 +67,10 @@ theorem blockScalarMatrix_apply (g : Matrix (Fin 2) (Fin 2) R) :
     blockScalarMatrix l g =
       fromBlocks (g 0 0 • 1) (g 0 1 • 1) (g 1 0 • 1) (g 1 1 • 1) := by
   ext (i | i) (j | j) <;> simp [blockScalarMatrix, finTwoEquiv]
+
+end Semiring
+
+variable {R : Type*} [CommRing R]
 
 /-- **Block-scalar similitudes**: the homomorphism `g ↦ g ⊗ 1` from `GL₂(R)` to the symplectic
 similitude group, sending `[[a, b], [c, d]]` to `[[a • 1, b • 1], [c • 1, d • 1]]`. -/
@@ -103,16 +110,14 @@ section FinIndex
 
 variable (m : ℕ)
 
+section Semiring
+
+variable {R : Type*} [CommSemiring R]
+
 /-- **The block-scalar matrix `g ⊗ 1` in `Fin (m + m)` coordinates**:
 `TauCeti.GSp.blockScalarMatrix`, reindexed along `finSumFinEquiv` as `TauCeti.JFin` is. -/
 def blockScalarMatrixFin : Matrix (Fin 2) (Fin 2) R →ₐ[R] Matrix (Fin (m + m)) (Fin (m + m)) R :=
   (reindexAlgEquiv R R finSumFinEquiv).toAlgHom.comp (blockScalarMatrix (Fin m))
-
-/-- **Block-scalar similitudes in `Fin (m + m)` coordinates**: `TauCeti.GSp.blockScalar`, reindexed
-along `finSumFinEquiv` as `TauCeti.JFin` is. -/
-def blockScalarFin : GL (Fin 2) R →* GL (Fin (m + m)) R :=
-  (GeneralLinearGroup.reindex R finSumFinEquiv).toMonoidHom.comp
-    ((GSp (Fin m) R).subtype.comp (blockScalar (Fin m)))
 
 variable {m}
 
@@ -123,6 +128,45 @@ theorem blockScalarMatrixFin_apply (g : Matrix (Fin 2) (Fin 2) R) :
       (fromBlocks (g 0 0 • 1) (g 0 1 • 1) (g 1 0 • 1) (g 1 1 • 1)).submatrix
         finSumFinEquiv.symm finSumFinEquiv.symm := by
   simp [blockScalarMatrixFin]
+
+/-- For `m = 1` the block-scalar matrix `g ⊗ 1` is `g`. -/
+theorem blockScalarMatrixFin_one (g : Matrix (Fin (1 + 1)) (Fin (1 + 1)) R) :
+    blockScalarMatrixFin 1 g = g := by
+  rw [blockScalarMatrixFin_apply]
+  ext i j
+  obtain ⟨i, rfl⟩ := finSumFinEquiv.surjective i
+  obtain ⟨j, rfl⟩ := finSumFinEquiv.surjective j
+  rcases i with i | i <;> rcases j with j | j <;> obtain rfl := Subsingleton.elim i 0 <;>
+    obtain rfl := Subsingleton.elim j 0 <;>
+    simp only [submatrix_apply, Equiv.symm_apply_apply] <;> simp <;> rfl
+
+end Semiring
+
+variable {m} {R : Type*} [CommRing R]
+
+/-- **Block-scalar matrices scale `Jₘ` by the determinant**: `(g ⊗ 1) Jₘ (g ⊗ 1)ᵀ = det g • Jₘ` for
+every `2 × 2` matrix `g`, which need not be invertible. -/
+theorem blockScalarMatrixFin_mul_JFin_mul_transpose (g : Matrix (Fin 2) (Fin 2) R) :
+    blockScalarMatrixFin m g * JFin m R * (blockScalarMatrixFin m g)ᵀ = g.det • JFin m R := by
+  rw [blockScalarMatrixFin_apply, JFin_eq_submatrix, transpose_submatrix, submatrix_mul_equiv,
+    submatrix_mul_equiv, fromBlocks_smul_one_mul_J_mul_transpose]
+  -- `(c • X).submatrix e e` is `c • X.submatrix e e`.
+  exact congrFun (congrFun (submatrix_smul g.det (J (Fin m) R)) _) _
+
+/-- The block-scalar matrix of `[[0, 1], [-1, 0]]` is `-Jₘ`. -/
+theorem blockScalarMatrixFin_eq_neg_JFin :
+    blockScalarMatrixFin m !![0, 1; -1, 0] = -JFin m R := by
+  rw [blockScalarMatrixFin_apply, JFin_eq_submatrix, J]
+  ext i j
+  rcases h : finSumFinEquiv.symm i with a | a <;> rcases h' : finSumFinEquiv.symm j with b | b <;>
+    simp [h, h']
+
+variable (m) in
+/-- **Block-scalar similitudes in `Fin (m + m)` coordinates**: `TauCeti.GSp.blockScalar`, reindexed
+along `finSumFinEquiv` as `TauCeti.JFin` is. -/
+def blockScalarFin : GL (Fin 2) R →* GL (Fin (m + m)) R :=
+  (GeneralLinearGroup.reindex R finSumFinEquiv).toMonoidHom.comp
+    ((GSp (Fin m) R).subtype.comp (blockScalar (Fin m)))
 
 /-- The matrix of `blockScalarFin m g` is `g ⊗ 1`, in blocks. -/
 @[simp]
@@ -138,15 +182,13 @@ theorem coe_blockScalarFin_eq_blockScalarMatrixFin (g : GL (Fin 2) R) :
     (blockScalarFin m g : Matrix (Fin (m + m)) (Fin (m + m)) R) = blockScalarMatrixFin m g.val := by
   rw [coe_blockScalarFin, blockScalarMatrixFin_apply]
 
-/-- **Block-scalar matrices scale `Jₘ` by the determinant**: `(g ⊗ 1) Jₘ (g ⊗ 1)ᵀ = det g • Jₘ`. -/
+/-- **Block-scalar similitudes scale `Jₘ` by the determinant**. -/
 theorem blockScalarFin_mul_JFin_mul_transpose (g : GL (Fin 2) R) :
     (blockScalarFin m g : Matrix (Fin (m + m)) (Fin (m + m)) R) * JFin m R *
         (blockScalarFin m g : Matrix (Fin (m + m)) (Fin (m + m)) R)ᵀ =
       (GeneralLinearGroup.det g : R) • JFin m R := by
-  rw [coe_blockScalarFin, JFin_eq_submatrix, transpose_submatrix, submatrix_mul_equiv,
-    submatrix_mul_equiv, fromBlocks_smul_one_mul_J_mul_transpose]
-  -- `(c • X).submatrix e e` is `c • X.submatrix e e`.
-  exact congrFun (congrFun (submatrix_smul (g.val.det) (J (Fin m) R)) _) _
+  rw [coe_blockScalarFin_eq_blockScalarMatrixFin, blockScalarMatrixFin_mul_JFin_mul_transpose,
+    GeneralLinearGroup.val_det_apply]
 
 /-- Block-scalar similitudes in `Fin (m + m)` coordinates commute with change of the coefficient
 ring. -/
@@ -157,14 +199,6 @@ theorem map_blockScalarFin {S : Type*} [CommRing S] (f : R →+* S) (g : GL (Fin
   simp only [blockScalarFin, MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom,
     ← GeneralLinearGroup.reindex_map, Subgroup.coe_subtype, ← coe_map, map_blockScalar]
 
-/-- The block-scalar matrix of `[[0, 1], [-1, 0]]` is `-Jₘ`. -/
-theorem coe_blockScalarFin_eq_neg_JFin {g : GL (Fin 2) R} (hg : g.val = !![0, 1; -1, 0]) :
-    (blockScalarFin m g : Matrix (Fin (m + m)) (Fin (m + m)) R) = -JFin m R := by
-  rw [coe_blockScalarFin, JFin_eq_submatrix, J, hg]
-  ext i j
-  rcases h : finSumFinEquiv.symm i with a | a <;> rcases h' : finSumFinEquiv.symm j with b | b <;>
-    simp [h, h']
-
 /-- The block-scalar matrix of `diag(1, c)` is the value of the Siegel cocharacter at `c`. -/
 theorem blockScalarFin_diagonal_one (c : Rˣ) :
     blockScalarFin m (GeneralLinearGroup.diagonal ![1, c]) = siegelCocharacterFin m c := by
@@ -173,14 +207,8 @@ theorem blockScalarFin_diagonal_one (c : Rˣ) :
 
 /-- For `m = 1` a block-scalar matrix is the given `2 × 2` matrix. -/
 @[simp]
-theorem blockScalarFin_one (g : GL (Fin (1 + 1)) R) : blockScalarFin 1 g = g := by
-  refine Units.ext (Matrix.ext fun i j ↦ ?_)
-  rw [coe_blockScalarFin]
-  obtain ⟨i, rfl⟩ := finSumFinEquiv.surjective i
-  obtain ⟨j, rfl⟩ := finSumFinEquiv.surjective j
-  rcases i with i | i <;> rcases j with j | j <;> obtain rfl := Subsingleton.elim i 0 <;>
-    obtain rfl := Subsingleton.elim j 0 <;>
-    simp only [submatrix_apply, Equiv.symm_apply_apply] <;> simp <;> rfl
+theorem blockScalarFin_one (g : GL (Fin (1 + 1)) R) : blockScalarFin 1 g = g :=
+  Units.ext ((coe_blockScalarFin_eq_blockScalarMatrixFin g).trans (blockScalarMatrixFin_one g.val))
 
 end FinIndex
 

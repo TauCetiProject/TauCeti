@@ -52,18 +52,14 @@ private theorem pointsMulEquiv_mul_tangentMatrix {p q : ℤ} (s : WithConv (S �
     (A := GeneralLinear.coordinateHopfAlgebra ℝ n) (B := ℂ)
   have hs := adjointActionHom_of_mem_adjointHodgeComponent h s hv
   rw [TauCeti.IsScalarTower.toAlgHom_self, AlgHom.toLinearMap_id, LinearMap.rTensor_id,
-    LinearMap.id_apply] at hs
+    LinearMap.id_apply, CommHopfAlgCat.Hom.mapPointsFunctor_app_apply,
+    ← BialgHom.mapDomain_apply] at hs
   -- The point `h(s)` acts on the matrix of `v` by conjugation.
-  have hg : counitPointsMulEquiv n (Derivation.pointInCounitAlgebra (CommAlgCat.of ℝ ℂ)
-      (h.mapPointsFunctor.app (CommAlgCat.of ℝ ℂ) s)) =
-        GeneralLinear.pointsMulEquiv n (BialgHom.mapDomain h.hom s) :=
-    counitPointsMulEquiv_pointInCounitAlgebra n _
-  have hAd := (congrArg (tangentMatrix n) (Derivation.tangentScalarExtensionEquiv_adjointActionHom
-    (CommAlgCat.of ℝ ℂ) (h.mapPointsFunctor.app (CommAlgCat.of ℝ ℂ) s) v)).trans
-      ((tangentMatrix_adDerivation ..).trans
-        (congrArg (fun g : GL (Fin n) ℂ ↦
-          (g : Matrix (Fin n) (Fin n) ℂ) * tangentMatrix n (e v) * (g⁻¹ : GL (Fin n) ℂ)) hg))
-  have key := hAd.symm.trans (congrArg (fun w ↦ tangentMatrix n (e w)) hs)
+  have hAd := tangentMatrix_adjointRepresentation n (BialgHom.mapDomain h.hom s) (e v)
+  rw [Derivation.adjointRepresentation_apply] at hAd
+  have key := hAd.symm.trans (congrArg (tangentMatrix n)
+    ((Derivation.tangentScalarExtensionEquiv_adjointActionHom (CommAlgCat.of ℝ ℂ) _ v).symm.trans
+      (congrArg e hs)))
   rw [← Matrix.smul_mul, ← Units.mul_inv_eq_iff_eq_mul]
   exact key.trans (by simp [e, characterGroup_apply])
 
@@ -150,10 +146,12 @@ theorem hasShimuraAdjointHodgeTypes_of_eq_smul_add_smul (P Q : Matrix (Fin n) (F
     simp [M, add_mul, hQ, hPQ₀]
   -- Each of the four blocks of the matrix of `v` for the decomposition `P + Q = 1` vanishes.
   refine e.injective ((tangentLinearEquivMatrix n).injective ?_)
-  rw [tangentLinearEquivMatrix_apply, map_zero, map_zero, ← one_mul (tangentMatrix n (e v)),
-    ← mul_one (1 * _), ← hadd, add_mul, add_mul, mul_add, mul_add,
-    mul_mul_eq_zero_of_ne hM hPl hPr (by omega), mul_mul_eq_zero_of_ne hM hPl hQr (by omega),
-    mul_mul_eq_zero_of_ne hM hQl hPr (by omega), mul_mul_eq_zero_of_ne hM hQl hQr (by omega),
-    add_zero, add_zero]
+  rw [tangentLinearEquivMatrix_apply, map_zero, map_zero]
+  calc tangentMatrix n (e v) = (P + Q) * tangentMatrix n (e v) * (P + Q) := by
+        rw [hadd, one_mul, mul_one]
+    _ = 0 := by
+        simp only [add_mul, mul_add, add_zero, mul_mul_eq_zero_of_ne hM hPl hPr (by omega),
+          mul_mul_eq_zero_of_ne hM hPl hQr (by omega), mul_mul_eq_zero_of_ne hM hQl hPr (by omega),
+          mul_mul_eq_zero_of_ne hM hQl hQr (by omega)]
 
 end TauCeti.DeligneTorus
