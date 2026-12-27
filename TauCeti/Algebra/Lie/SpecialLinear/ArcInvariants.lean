@@ -10,6 +10,7 @@ public import TauCeti.Algebra.Lie.SpecialLinear.CompanionSlice
 public import TauCeti.RingTheory.JetAlgebra.Slice
 public import TauCeti.Algebra.Lie.Killing.SymmetricAlgebra
 public import TauCeti.Algebra.Lie.Sl2.Killing
+import TauCeti.Algebra.Lie.Sl2.Casimir.GenericMatrix
 
 /-!
 # Invariants of `sl_n⟦u⟧` on arcs
