@@ -69,6 +69,8 @@ closed, since a proper specialization of such a point would have codimension at 
   Krull dimension at least one.
 * `TauCeti.topologicalKrullDim_eq_iSup_coheight`: on a quasi-sober space, the Krull dimension is
   the supremum of the codimensions of the points for the specialization preorder.
+* `TauCeti.topologicalKrullDim_eq_krullDim_specialization`: on a quasi-sober space, the Krull
+  dimension equals the Krull dimension of the specialization preorder.
 * `TauCeti.topologicalKrullDim_eq_iSup_height`: the same dimension is the supremum of point heights.
 * `TauCeti.topologicalKrullDim_le_of_forall_coheight_le`: on a quasi-sober space all of whose
   points have codimension at most `n`, the Krull dimension is at most `n`.
@@ -312,11 +314,19 @@ theorem topologicalKrullDim_eq_iSup_coheight (α : Type*) [TopologicalSpace α] 
   exact krullDim_le_of_strictMono g hmono
 
 attribute [local instance] specializationPreorder in
+/-- On a quasi-sober space, the specialization preorder computes the Krull dimension.
+For locally spectral spaces this is the dimension in Scholze, *Étale cohomology of diamonds*,
+Definition 21.1(i). -/
+theorem topologicalKrullDim_eq_krullDim_specialization (α : Type*) [TopologicalSpace α]
+    [QuasiSober α] : topologicalKrullDim α = krullDim α := by
+  rw [topologicalKrullDim_eq_iSup_coheight, krullDim_eq_iSup_coheight]
+
+attribute [local instance] specializationPreorder in
 /-- The Krull dimension of a quasi-sober space is the supremum of the heights of its points
 in the specialization preorder. -/
 theorem topologicalKrullDim_eq_iSup_height (α : Type*) [TopologicalSpace α] [QuasiSober α] :
     topologicalKrullDim α = ⨆ x : α, (height x : WithBot ℕ∞) := by
-  rw [topologicalKrullDim_eq_iSup_coheight, ← krullDim_eq_iSup_coheight, krullDim_eq_iSup_height]
+  rw [topologicalKrullDim_eq_krullDim_specialization, krullDim_eq_iSup_height]
 
 attribute [local instance] specializationPreorder in
 /-- On a quasi-sober topological space all of whose points have codimension at most `n` for the

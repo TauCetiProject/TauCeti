@@ -17,8 +17,7 @@ The nerve of a finite partial order is a finite simplicial set: nondegenerate
 simplices are strictly increasing chains, so their dimensions are bounded by
 the number of elements. A strictly increasing rank with values in `Fin d`
 gives the sharper dimension bound `< d`, and in general the dimension is
-equal to the Krull dimension of the order
-(`PartialOrder.hasDimensionLT_nerve_iff`). These bounds apply in particular to
+bounded by the Krull dimension of the order. These bounds apply in particular to
 the face orders defining subdivision of standard simplices.
 
 The bounds all follow from the one by the Krull dimension, which uses Mathlib's
@@ -45,16 +44,6 @@ lemma hasDimensionLT_nerve_of_krullDim_lt {d : ℕ} (h : Order.krullDim P < d) :
     refine Set.eq_univ_of_forall fun s ↦ of_not_not fun hs ↦ ?_
     exact hn.not_gt <| Order.krullDim_lt_coe_iff.1 h
       ⟨n, s.obj, fun i ↦ (mem_nerve_nonDegenerate_iff_strictMono s).1 hs i.castSucc_lt_succ⟩
-
-/-- The nerve has dimension below a natural number exactly when the partial order does.
-This includes the bound zero, which detects the empty order. -/
-lemma hasDimensionLT_nerve_iff (d : ℕ) :
-    (nerve P).HasDimensionLT d ↔ Order.krullDim P < d := by
-  refine ⟨fun h ↦ Order.krullDim_lt_coe_iff.2 fun l ↦ ?_, hasDimensionLT_nerve_of_krullDim_lt⟩
-  let s : (nerve P) _⦋l.length⦌ := l.strictMono.monotone.functor
-  have hs : s ∈ (nerve P).nonDegenerate l.length :=
-    (mem_nerve_nonDegenerate_iff_strictMono s).2 l.strictMono
-  exact (nerve P).dim_lt_of_nonDegenerate ⟨s, hs⟩ d
 
 /-- A rank in `Fin d` which strictly increases along the order bounds the
 dimension of the nerve by `< d`. -/
