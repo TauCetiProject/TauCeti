@@ -11,7 +11,7 @@ public import TauCeti.Probability.MarkovChain.Examples.RandomTransposition.Basic
 public import TauCeti.Probability.MarkovChain.Mixing
 public import TauCeti.Probability.MarkovChain.RandomWalk
 import TauCeti.MeasureTheory.Measure.TotalVariation.Basic
-import TauCeti.Probability.BallsIntoBins.EmptyBins
+import TauCeti.Probability.Approximation.Poisson.EmptyBoxes
 import TauCeti.Probability.Distributions.Uniform.Permutation
 import TauCeti.Probability.Independence.ConvolutionPower
 
@@ -22,8 +22,8 @@ After `t` steps, the random transposition shuffle of `n` cards has exchanged the
 independent uniform positions, two at each step. A card at a position that was never chosen is
 still in place. The number of such untouched cards is the number of empty bins when `2 t` balls are
 thrown into `n` bins, which has mean `m = n (1 - 1/n) ^ (2 t)` and variance at most `m`
-(`TauCeti.Probability.integral_card_emptyBins`,
-`TauCeti.Probability.variance_card_emptyBins_le`). By Chebyshev's inequality, the permutation after
+(`TauCeti.Probability.integral_card_emptyBoxes`,
+`TauCeti.Probability.variance_card_emptyBoxes_le`). By Chebyshev's inequality, the permutation after
 `t` steps has at least `m / 2` fixed points except with probability at most `4 / m`. A uniform
 permutation has one fixed point on average, so by Markov's inequality it has at least `m / 2` fixed
 points with probability at most `2 / m`. The event of having at least `m / 2` fixed points
@@ -77,42 +77,47 @@ theorem hasLaw_prod_swap_mconvolutionPower [NeZero n] (t : ℕ) :
 
 omit [MeasurableSpace (Perm (Fin n))] [MeasurableSingletonClass (Perm (Fin n))] in
 /-- A card at a position chosen by none of the transpositions is fixed by their product. -/
-private theorem prod_swap_apply_of_forall_ne {t : ℕ} {w : Fin t → Fin n × Fin n} {a : Fin n}
-    (ha : ∀ s, (w s).1 ≠ a ∧ (w s).2 ≠ a) :
-    (List.ofFn fun s ↦ swap (w s).1 (w s).2).prod a = a := by
-  have hmem : (List.ofFn fun s ↦ swap (w s).1 (w s).2).prod ∈
+private theorem prod_swap_apply_of_forall_ne {t : ℕ} {u v : Fin t → Fin n} {a : Fin n}
+    (ha : ∀ s, u s ≠ a ∧ v s ≠ a) :
+    (List.ofFn fun s ↦ swap (u s) (v s)).prod a = a := by
+  have hmem : (List.ofFn fun s ↦ swap (u s) (v s)).prod ∈
       MulAction.stabilizer (Perm (Fin n)) a :=
     Subgroup.list_prod_mem _ <| List.forall_mem_ofFn_iff.2 fun s ↦ by
       simpa [MulAction.mem_stabilizer_iff, Perm.smul_def] using
         swap_apply_of_ne_of_ne (ha s).1.symm (ha s).2.symm
   simpa [MulAction.mem_stabilizer_iff, Perm.smul_def] using hmem
 
-/-- After `t` steps of the random transposition shuffle of `n ≥ 2` cards, fewer than `m / 2` cards
+/-- After `t` steps of the random transposition shuffle of `n` cards, fewer than `m / 2` cards
 are fixed with probability at most `4 / m`, where `m = n (1 - 1/n) ^ (2 t)` is the mean number of
 untouched cards. -/
-private theorem measureReal_card_fixedPoints_lt_le (hn : 2 ≤ n) (t : ℕ) :
+private theorem measureReal_card_fixedPoints_lt_le (t : ℕ) :
     ((randomTransposition n).mconvolutionPower t).real
         {σ | (#{x | σ x = x} : ℝ) < n * (1 - 1 / n : ℝ) ^ (2 * t) / 2} ≤
       4 / (n * (1 - 1 / n : ℝ) ^ (2 * t)) := by
-  have : NeZero n := ⟨by omega⟩
-  have hn' : (2 : ℝ) ≤ n := by exact_mod_cast hn
   set m : ℝ := n * (1 - 1 / n : ℝ) ^ (2 * t)
-  have hm0 : 0 < m :=
-    mul_pos (by linarith) (pow_pos (sub_pos.2 ((div_lt_one (by linarith)).2 (by linarith))) _)
+  -- If `m = 0`, which happens for `n ≤ 1` and `t ≥ 1`, both sides are `0`.
+  rcases (show 0 ≤ m by simp only [m, pow_mul]; positivity).eq_or_lt with hm0 | hm0
+  · simp [← hm0, not_lt.2 (Nat.cast_nonneg _)]
+  have : NeZero n := ⟨by rintro rfl; simp [m] at hm0⟩
   -- The `2 t` positions chosen by the `t` transpositions are the balls thrown into the `n` bins.
   let e : (Fin t → Fin n × Fin n) ≃ (Fin t ⊕ Fin t → Fin n) :=
     (Equiv.arrowProdEquivProdArrow _ _ _).trans (Equiv.sumArrowEquivProdArrow _ _ _).symm
+  -- The pair chosen at step `s` consists of the balls `inl s` and `inr s`.
+  have he (x : Fin t ⊕ Fin t → Fin n) (s : Fin t) : e.symm x s = (x (.inl s), x (.inr s)) := by
+    simp [e]
   set Q : Measure (Fin t ⊕ Fin t → Fin n) := uniformOn Set.univ
   set R : (Fin t ⊕ Fin t → Fin n) → ℝ := fun x ↦ #{a | ∀ i, x i ≠ a}
   set W : (Fin t ⊕ Fin t → Fin n) → Perm (Fin n) :=
-    fun x ↦ (List.ofFn fun s ↦ swap (e.symm x s).1 (e.symm x s).2).prod
-  have hW : HasLaw W ((randomTransposition n).mconvolutionPower t) Q :=
-    (hasLaw_prod_swap_mconvolutionPower t).comp ⟨.of_discrete, e.symm.map_uniformOn_univ⟩
+    fun x ↦ (List.ofFn fun s ↦ swap (x (.inl s)) (x (.inr s))).prod
+  have hW : HasLaw W ((randomTransposition n).mconvolutionPower t) Q := by
+    have h := (hasLaw_prod_swap_mconvolutionPower (n := n) t).comp
+      ⟨.of_discrete, e.symm.map_uniformOn_univ⟩
+    simpa only [Function.comp_def, he] using h
   have hR : Q[R] = m := by
-    simp only [Q, R, integral_card_emptyBins, Fintype.card_sum, Fintype.card_fin, two_mul, m]
+    simp only [Q, R, integral_card_emptyBoxes, Fintype.card_sum, Fintype.card_fin, two_mul, m]
   have hRV : Var[R; Q] ≤ m := by
     simpa only [Fintype.card_sum, Fintype.card_fin, two_mul, m] using
-      variance_card_emptyBins_le (α := Fin t ⊕ Fin t) (β := Fin n)
+      variance_card_emptyBoxes_le (α := Fin t ⊕ Fin t) (β := Fin n)
   -- Chebyshev's inequality for the number of untouched cards.
   have hcheb : Q.real {x | m / 2 ≤ |R x - Q[R]|} ≤ 4 / m := by
     have := meas_ge_le_variance_div_sq (μ := Q) (X := R) .of_discrete (half_pos hm0)
@@ -164,7 +169,7 @@ theorem one_sub_six_div_le_tvToStationary_randomTransposition (hn : 2 ≤ n) (t 
     have hAc : Aᶜ = {σ | (#{x | σ x = x} : ℝ) < m / 2} := by
       ext σ
       simp [A]
-    have := measureReal_card_fixedPoints_lt_le hn t
+    have := measureReal_card_fixedPoints_lt_le (n := n) t
     rw [← hAc, measureReal_compl .of_discrete, probReal_univ] at this
     linarith
   have htv := (abs_le.1 (abs_measureReal_sub_le_tvDist_div_two (μ := ν) (ν := U) (by simp) A)).2
@@ -172,12 +177,20 @@ theorem one_sub_six_div_le_tvToStationary_randomTransposition (hn : 2 ≤ n) (t 
   linarith
 
 omit [MeasurableSpace (Perm (Fin n))] [MeasurableSingletonClass (Perm (Fin n))] in
+/-- For `n ≤ 1` the time `((n - 1) / 2) log ((1 - ε) n / 6)` is `0`, so no time is before it. -/
+private theorem two_le_of_lt_mul_log {ε : ℝ} {t : ℕ}
+    (ht : (t : ℝ) < (n - 1) / 2 * Real.log ((1 - ε) * n / 6)) : 2 ≤ n := by
+  by_contra h
+  obtain rfl | rfl : n = 0 ∨ n = 1 := by omega
+  all_goals norm_num at ht; linarith [t.cast_nonneg (α := ℝ)]
+
+omit [MeasurableSpace (Perm (Fin n))] [MeasurableSingletonClass (Perm (Fin n))] in
 /-- Before time `((n - 1) / 2) log ((1 - ε) n / 6)`, the mean number `n (1 - 1/n) ^ (2 t)` of
 untouched cards exceeds `6 / (1 - ε)`. -/
-private theorem six_div_lt_one_sub (hn : 2 ≤ n) {ε : ℝ} (hε : ε < 1) {t : ℕ}
+private theorem six_div_lt_one_sub {ε : ℝ} (hε : ε < 1) {t : ℕ}
     (ht : (t : ℝ) < (n - 1) / 2 * Real.log ((1 - ε) * n / 6)) :
     6 / (n * (1 - 1 / n : ℝ) ^ (2 * t)) < 1 - ε := by
-  have hn' : (2 : ℝ) ≤ n := by exact_mod_cast hn
+  have hn' : (2 : ℝ) ≤ n := by exact_mod_cast two_le_of_lt_mul_log ht
   have hn1 : (0 : ℝ) < n - 1 := by linarith
   have hε' : 0 < 1 - ε := by linarith
   have hq : 0 < 1 - 1 / (n : ℝ) := sub_pos.2 ((div_lt_one (by linarith)).2 (by linarith))
@@ -211,12 +224,7 @@ theorem ceil_le_mixingTime_randomTransposition {ε : ℝ} (hε : ε < 1) :
   rw [Kernel.mixingTime_def]
   refine le_iInf₂ fun t ht ↦ Nat.cast_le.2 (Nat.ceil_le.2 ?_)
   by_contra! hlt
-  -- For `n ≤ 1` the bound is `0`.
-  have hn : 2 ≤ n := by
-    by_contra h
-    obtain rfl | rfl : n = 0 ∨ n = 1 := by omega
-    all_goals norm_num at hlt; linarith [t.cast_nonneg (α := ℝ)]
-  linarith [one_sub_six_div_le_tvToStationary_randomTransposition hn t,
-    six_div_lt_one_sub hn hε hlt]
+  linarith [one_sub_six_div_le_tvToStationary_randomTransposition (two_le_of_lt_mul_log hlt) t,
+    six_div_lt_one_sub hε hlt]
 
 end TauCeti.Probability

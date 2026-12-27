@@ -7,6 +7,8 @@ module
 
 public import TauCeti.Probability.Distributions.Uniform.Finite.Basic
 public import Mathlib.GroupTheory.GroupAction.Basic
+public import Mathlib.MeasureTheory.Integral.Bochner.Basic
+import Mathlib.GroupTheory.GroupAction.Quotient
 
 /-!
 # Uniform laws from finite transitive actions
@@ -14,7 +16,8 @@ public import Mathlib.GroupTheory.GroupAction.Basic
 A uniformly chosen element of a finite group sends any fixed point of a transitive action to a
 uniformly distributed point. No measurable-action hypothesis is needed: finiteness and measurable
 singletons make the maps measurable. This identifies sampling by a random symmetry with uniform
-sampling on the space on which it acts.
+sampling on the space on which it acts. By Burnside's lemma, a uniform element of a finite group
+acting transitively on a nonempty finite type has one fixed point on average.
 -/
 
 public section
@@ -71,5 +74,29 @@ theorem map_smul_uniformOn_univ {G α : Type*} [Group G] [Finite G]
   apply Measure.ext_of_singleton
   intro b
   rw [hmass, hatom, uniformOn_univ, Measure.count_singleton, one_div]
+
+/-- **The mean number of fixed points of a uniform group element.** A uniform element of a finite
+group acting transitively on a nonempty finite type has one fixed point on average. This is
+Burnside's lemma for a single orbit. -/
+theorem integral_card_fixedPoints_uniformOn {G α : Type*} [Group G] [Finite G]
+    [MeasurableSpace G] [MeasurableSingletonClass G] [Fintype α] [DecidableEq α] [Nonempty α]
+    [MulAction G α] [MulAction.IsPretransitive G α] :
+    ∫ g, (Finset.card {x : α | g • x = x} : ℝ) ∂uniformOn (univ : Set G) = 1 := by
+  classical
+  let : Fintype G := Fintype.ofFinite G
+  have : Subsingleton (MulAction.orbitRel.Quotient G α) :=
+    (MulAction.pretransitive_iff_subsingleton_quotient G α).1 inferInstance
+  have : Nonempty (MulAction.orbitRel.Quotient G α) := Nonempty.map (Quotient.mk _) inferInstance
+  have hΩ : Fintype.card (MulAction.orbitRel.Quotient G α) = 1 :=
+    le_antisymm (Fintype.card_le_one_iff_subsingleton.2 ‹_›) Fintype.card_pos
+  have hG : (Fintype.card G : ℝ) ≠ 0 := Nat.cast_ne_zero.2 Fintype.card_ne_zero
+  -- Burnside's lemma with one orbit: the fixed points of all elements number `#G` in total.
+  have h := MulAction.sum_card_fixedBy_eq_card_orbits_mul_card_group G α
+  rw [hΩ, one_mul] at h
+  rw [integral_uniformOn_univ, ← Nat.cast_sum, smul_eq_mul]
+  convert inv_mul_cancel₀ hG using 3
+  convert h using 2 with g
+  rw [← Fintype.card_subtype]
+  exact Fintype.card_congr' rfl
 
 end TauCeti.Probability
