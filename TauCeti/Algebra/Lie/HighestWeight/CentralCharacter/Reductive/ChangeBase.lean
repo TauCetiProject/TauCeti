@@ -5,16 +5,14 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Lie.HighestWeight.CentralCharacter.ChangeBase
 public import TauCeti.Algebra.Lie.HighestWeight.CentralCharacter.Reductive.Basic
 
 /-!
 # Changing the positive system for a reductive Lie algebra
 
-The central character of a product of an abelian and a Killing Lie algebra depends on
-the weight of the abelian factor and the shifted weight of the Killing factor. Changing the
-positive roots while fixing these weights leaves the central character unchanged. Apply this
-to the centre and the derived algebra to obtain the comparison for a reductive Lie algebra.
+Fix the weight on the centre and the shifted weight on the Cartan of the
+derived algebra. The central character is independent of the choice of
+positive roots. The proof reduces to the product of the centre and the derived algebra.
 -/
 
 public section
@@ -22,27 +20,6 @@ public section
 namespace TauCeti
 
 open LieAlgebra _root_.LieModule Module
-
-section Product
-
-variable {K Z S : Type*} [Field K] [CharZero K]
-  [LieRing Z] [LieAlgebra K Z] [IsLieAbelian Z]
-  [LieRing S] [LieAlgebra K S] [IsKilling K S] [FiniteDimensional K S]
-  {H : LieSubalgebra K S} [H.IsCartanSubalgebra] [IsTriangularizable K H S]
-  (b b' : (IsKilling.rootSystem H).Base)
-
-/-- For a product of an abelian Lie algebra and a Killing Lie algebra, the central character
-with weights `ζ` on the abelian factor and `mu` on the Cartan of the Killing factor is independent
-of the positive system when the Verma weight is shifted by the negative Weyl vector. -/
-theorem productCentralCharacter_sub_weylVector_eq (ζ : Dual K Z) (mu : Dual K H) :
-    productCentralCharacter b ζ (mu - weylVector (IsKilling.rootSystem H) b) =
-      productCentralCharacter b' ζ (mu - weylVector (IsKilling.rootSystem H) b') :=
-  productCentralCharacter_eq_iff_eq_and_vermaCentralCharacter_eq.mpr
-    ⟨rfl, vermaCentralCharacter_sub_weylVector_eq b b' mu⟩
-
-end Product
-
-section Reductive
 
 variable {K L : Type*} [Field K] [CharZero K] [LieRing L] [LieAlgebra K L]
   [FiniteDimensional K L] [HasCentralRadical K L]
@@ -57,7 +34,5 @@ theorem reductiveCentralCharacter_sub_weylVector_eq (ζ : Dual K (center K L)) (
       reductiveCentralCharacter b' ζ (mu - weylVector (IsKilling.rootSystem H) b') :=
   reductiveCentralCharacter_eq_iff_productCentralCharacter_eq.mpr
     (productCentralCharacter_sub_weylVector_eq b b' ζ mu)
-
-end Reductive
 
 end TauCeti

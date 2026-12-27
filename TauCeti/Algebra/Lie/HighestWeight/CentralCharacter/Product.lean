@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.Lie.HighestWeight.CentralCharacter.Isomorphism
 public import TauCeti.Algebra.Lie.UniversalEnveloping.Product.Center
+import TauCeti.Algebra.Lie.HighestWeight.CentralCharacter.ChangeBase
 
 /-!
 # The Harish-Chandra isomorphism for a product with an abelian factor
@@ -104,6 +105,17 @@ theorem productCentralCharacter_eq_iff_eq_and_vermaCentralCharacter_eq
     simpa using this
   · rintro ⟨rfl, h⟩
     simp only [productCentralCharacter, h]
+
+variable {Z} in
+/-- For a product of an abelian Lie algebra and a Killing Lie algebra, the central character
+with weights `ζ` on the abelian factor and `mu` on the Cartan of the Killing factor is independent
+of the positive system when the Verma weight is shifted by the negative Weyl vector. -/
+theorem productCentralCharacter_sub_weylVector_eq (b' : (IsKilling.rootSystem H).Base)
+    (ζ : Module.Dual K Z) (mu : Module.Dual K H) :
+    productCentralCharacter b ζ (mu - weylVector (IsKilling.rootSystem H) b) =
+      productCentralCharacter b' ζ (mu - weylVector (IsKilling.rootSystem H) b') :=
+  productCentralCharacter_eq_iff_eq_and_vermaCentralCharacter_eq.mpr
+    ⟨rfl, vermaCentralCharacter_sub_weylVector_eq b b' mu⟩
 
 variable {Z} in
 /-- The dot action on the semisimple weight preserves the product central character. -/
