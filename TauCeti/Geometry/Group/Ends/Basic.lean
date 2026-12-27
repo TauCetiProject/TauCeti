@@ -8,6 +8,7 @@ module
 public import Mathlib.GroupTheory.Generators
 public import TauCeti.Combinatorics.SimpleGraph.Cayley.Basic
 public import TauCeti.Combinatorics.SimpleGraph.Ends.Basic
+import TauCeti.Algebra.Group.Subgroup.Closure
 import TauCeti.Combinatorics.SimpleGraph.Cayley.Constructions
 import TauCeti.Combinatorics.SimpleGraph.Ends.BoxProd
 
@@ -230,9 +231,8 @@ instance IsOneEnded.prod [Infinite G] [Infinite H] [hG : IsMulFG G] [hH : IsMulF
     TauCeti.card_end_mulCayley_prod_eq_one P.closure_eq_top Q.closure_eq_top⟩
   · exact ((Set.finite_range _).prod (Set.finite_singleton 1)).union
       ((Set.finite_singleton 1).prod (Set.finite_range _))
-  · rw [← TauCeti.connected_mulCayley_iff, TauCeti.mulCayley_prod_eq_boxProd]
-    exact ((TauCeti.connected_mulCayley_iff _).2 P.closure_eq_top).boxProd
-      ((TauCeti.connected_mulCayley_iff _).2 Q.closure_eq_top)
+  · rw [Subgroup.closure_prod_one_union_one_prod, P.closure_eq_top, Q.closure_eq_top,
+      Subgroup.top_prod_top]
 
 end Group
 

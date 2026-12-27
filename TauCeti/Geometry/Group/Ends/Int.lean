@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.Group.Subgroup.Closure
 public import TauCeti.Geometry.Group.Ends.Basic
 import Mathlib.Data.Int.Interval
 import Mathlib.Order.Interval.Set.Infinite
@@ -68,10 +69,10 @@ private theorem encard_infiniteComponentCompl_Icc (n : ℕ) :
   · exact mem_infiniteComponentCompl_iff.2 <| (Iic_infinite (-n - 1 : ℤ)).mono fun x hx ↦ hleft hx
 
 /-- **The additive group `ℤ` with the generator `1` has two ends.** -/
-theorem numberOfEnds_ofSet_int_singleton_one (h : AddSubgroup.closure ({1} : Set ℤ) = ⊤) :
-    (ofSet h).numberOfEnds = 2 := by
+theorem numberOfEnds_ofSet_int_singleton_one :
+    (ofSet Int.addSubgroupClosure_one).numberOfEnds = 2 := by
   have (n : ℕ) : Finite ((addCayley ({1} : Set ℤ)).ComponentCompl (Icc (-n : ℤ) n)) :=
-    finite_componentCompl_of_finite ((connected_addCayley_iff _).2 h).preconnected
+    finite_componentCompl_of_finite ((connected_addCayley_iff _).2 Int.addSubgroupClosure_one).preconnected
       (finite_neighborSet_addCayley (finite_singleton 1)) (finite_Icc _ _)
   rw [numberOfEnds_ofSet, card_end_eq_iSup_of_cofinal (fun n : ℕ ↦ finite_Icc (-n : ℤ) n)
     fun K ↦ ⟨K.sup Int.natAbs, fun x hx ↦ ?_⟩]
@@ -80,9 +81,8 @@ theorem numberOfEnds_ofSet_int_singleton_one (h : AddSubgroup.closure ({1} : Set
     grind
 
 /-- **The additive group `ℤ²` with its standard basis has one end.** -/
-theorem numberOfEnds_ofSet_int_prod_int
-    (h : AddSubgroup.closure ({(1, 0), (0, 1)} : Set (ℤ × ℤ)) = ⊤) :
-    (ofSet h).numberOfEnds = 1 := by
+theorem numberOfEnds_ofSet_int_prod_int :
+    (ofSet Int.addSubgroupClosure_prod).numberOfEnds = 1 := by
   rw [numberOfEnds_ofSet, insert_eq, ← singleton_prod_singleton, ← singleton_prod_singleton]
   exact card_end_addCayley_prod_eq_one Int.addSubgroupClosure_one Int.addSubgroupClosure_one
 
