@@ -9,10 +9,9 @@ public import TauCeti.Dynamics.Flow.Stable
 public import TauCeti.Geometry.Manifold.EmbeddedSubmanifold.Basic
 public import TauCeti.Geometry.Manifold.IntegralCurve.GlobalFlow
 public import TauCeti.Geometry.Manifold.VectorField.HyperbolicZero
-import TauCeti.Analysis.Calculus.ProjectionGraph
 import TauCeti.Dynamics.Flow.Stable.Trapping
-import TauCeti.Geometry.Manifold.ContMDiff.Atlas
 import TauCeti.Geometry.Manifold.EmbeddedSubmanifold.Flow
+import TauCeti.Geometry.Manifold.EmbeddedSubmanifold.Graph
 import TauCeti.Geometry.Manifold.ExtChartAt
 
 /-!
@@ -38,7 +37,7 @@ chart argument in `TauCeti.Analysis.Calculus.Morse.MetricGradient.GlobalChart`.
 
 public section
 
-open Filter Function Metric Set Topology
+open Filter Metric Set Topology
 open scoped ContDiff Manifold NNReal
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
@@ -48,47 +47,6 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 namespace TauCeti
 
 variable [FiniteDimensional ℝ E] [I.Boundaryless] {n : ℕ} [IsManifold I n M] {x : M}
-
-private theorem embedded_graph {Q : E →L[ℝ] E} (hQ : IsIdempotentElem Q)
-    {ρ : ℝ} (hρ : 0 < ρ) {g : E → E} (hgd : HasFDerivAt g (0 : E →L[ℝ] E) 0)
-    (hgn : ∀ z ∈ closedBall (0 : E) ρ, ContDiffAt ℝ n g z) (hQg : ∀ z, Q (g z) = 0)
-    (htgt : ∀ z ∈ range Q ∩ closedBall 0 ρ,
-      extChartAt I x x + (z + g z) ∈ (extChartAt I x).target) :
-    IsEmbeddedSubmanifoldAt I n (Module.finrank ℝ Q.range)
-      ((fun z ↦ (extChartAt I x).symm (extChartAt I x x + (z + g z))) ''
-        (range Q ∩ closedBall 0 ρ)) x := by
-  obtain ⟨q, hqs, -, -, -, hq, hqi, hmem⟩ :=
-    Q.exists_projectionGraphChart_ball g hQ (fun z _ ↦ hQg z) hgd
-      (fun z hz ↦ hgn z (ball_subset_closedBall hz.2))
-  let φ := (chartAt H x).extendTrans I (Homeomorph.subRight (extChartAt I x x))
-  have he (p : M) : φ p = extChartAt I x p - extChartAt I x x := by
-    rw [OpenPartialHomeomorph.coe_extendTrans, comp_apply, Homeomorph.coe_subRight,
-      OpenPartialHomeomorph.extend_coe, extChartAt_coe]
-  have hφ : ContMDiffOn I 𝓘(ℝ, E) n φ φ.source :=
-    OpenPartialHomeomorph.contMDiffOn_extendTrans _ (IsManifold.chart_mem_maximalAtlas x)
-      (contDiff_id.sub contDiff_const).contDiffOn
-  have hφi : ContMDiffOn 𝓘(ℝ, E) I n φ.symm φ.target :=
-    OpenPartialHomeomorph.contMDiffOn_extendTrans_symm _ (IsManifold.chart_mem_maximalAtlas x)
-      (contDiff_id.add contDiff_const).contDiffOn
-  have hqc : ContDiffOn ℝ n q q.source := fun z hz ↦ (hq z hz).contDiffWithinAt
-  have hqic : ContDiffOn ℝ n q.symm q.target := fun z hz ↦ (hqi z hz).contDiffWithinAt
-  refine isEmbeddedSubmanifoldAt_iff.2 ⟨Q.range, φ.trans q, (Module.finrank_eq_rank ..).symm,
-    ⟨by simp [φ], by simp [mem_preimage, he, hqs, hρ]⟩, isSliceChart_iff.2 ?_,
-    hqc.contMDiffOn.comp (hφ.mono inter_subset_left) fun _ hp ↦ hp.2,
-    hφi.comp (hqic.contMDiffOn.mono inter_subset_left) fun _ hp ↦ hp.2⟩
-  intro p hp
-  rw [OpenPartialHomeomorph.trans_source] at hp
-  rw [OpenPartialHomeomorph.trans_apply, SetLike.mem_coe, hmem (φ p) hp.2, he,
-    LinearMap.coe_range, ContinuousLinearMap.coe_coe]
-  constructor
-  · rintro ⟨z, hz, rfl⟩
-    exact ⟨z, hz, by rw [(extChartAt I x).right_inv (htgt z hz), add_sub_cancel_left]⟩
-  · rintro ⟨z, hz, heq⟩
-    have hp' : p ∈ (extChartAt I x).source := by
-      simpa only [φ, OpenPartialHomeomorph.extendTrans_source, extChartAt_source] using hp.1
-    refine ⟨z, hz, ?_⟩
-    dsimp only at heq ⊢
-    rw [heq, add_comm, sub_add_cancel, (extChartAt I x).left_inv hp']
 
 variable [T2Space M] [IsManifold I 1 M] {V : (p : M) → TangentSpace I p}
   {hv : ContMDiff I I.tangent 1 (fun p ↦ (⟨p, V p⟩ : TangentBundle I M))}
@@ -133,7 +91,8 @@ private theorem embedded_of_confined {S : Set ℝ} {l : Filter ℝ} [l.NeBot]
       (Q.continuous.continuousAt.comp (x := x)
         ((continuousAt_extChartAt (I := I) x).sub continuousAt_const)).norm
     exact (hc'.eventually_lt continuousAt_const (by simpa using hρ)).mono fun _ h ↦ h.le
-  apply (embedded_graph hQ hρ hgd hgn hQg
+  apply (isEmbeddedSubmanifoldAt_image_extChartAt_symm_graph hQ hρ hgd
+    (fun z hz ↦ hgn z (ball_subset_closedBall hz.2)) (fun z _ ↦ hQg z)
     (fun z hz ↦ hrt (add_mem_closedBall_iff_norm.2 (hbound z hz)))).congr
   rw [← hset]
   filter_upwards [hconf, hsmall] with p hp hsmall'

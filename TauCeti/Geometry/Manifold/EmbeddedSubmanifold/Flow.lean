@@ -23,8 +23,9 @@ open scoped ContDiff Manifold
 
 namespace TauCeti
 
-/-- Embeddedness near an orbit limit gives embeddedness near the initial point.
-Only the individual time maps need to be differentiable. -/
+/-- If a flow-invariant set `W` is a `C^r` embedded submanifold near a limit `x` of the orbit
+of `y`, then it is one near `y`. Only the individual time maps need to be `C^r`. No joint
+differentiability of the flow is assumed. -/
 theorem IsEmbeddedSubmanifoldAt.of_tendsto_flow
     {𝕜 E H M τ : Type*} [NontriviallyNormedField 𝕜] [NormedAddCommGroup E] [NormedSpace 𝕜 E]
     [TopologicalSpace H] {I : ModelWithCorners 𝕜 E H} [TopologicalSpace M] [ChartedSpace H M]

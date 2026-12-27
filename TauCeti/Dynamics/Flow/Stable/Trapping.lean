@@ -29,42 +29,6 @@ namespace Flow
 
 variable {X : Type*} [TopologicalSpace X] {φ : Flow ℝ X} {f : X → ℝ} {x : X} {K : Set X}
 
-/-- A strict Lyapunov function is strictly larger than its limiting level on the closure
-of the stable set away from rest points. -/
-theorem lt_of_mem_closure_stableSet (hf : Continuous f)
-    (hlt : ∀ y t, 0 < t → φ t y ≠ y → f (φ t y) < f y)
-    {y : X} (hy : y ∈ closure (φ.stableSet x)) (hne : ¬ ∀ t, φ t y = y) :
-    f x < f y := by
-  have hm : ∃ t > 0, φ t y ≠ y := by
-    by_contra! h
-    exact hne (apply_eq_self_of_forall_pos h)
-  obtain ⟨t, ht, hty⟩ := hm
-  have hy' := (φ.isInvariant_stableSet x t).closure (φ.continuous_toFun t) hy
-  exact (le_of_mem_closure_stableSet_of_antitone hf
-    (fun z _ ↦ antitone_apply_of_lt hlt z) hy').trans_lt (hlt y t ht hty)
-
-/-- Reversing time and negating a strict Lyapunov function preserves strict decrease
-along nonconstant orbits. -/
-theorem lt_reverse_neg {β : Type*} [AddCommGroup β] [PartialOrder β] [IsOrderedAddMonoid β]
-    {g : X → β} (hlt : ∀ y t, 0 < t → φ t y ≠ y → g (φ t y) < g y)
-    (y : X) (t : ℝ) (ht : 0 < t) (hne : φ.reverse t y ≠ y) :
-    (-g) (φ.reverse t y) < (-g) y := by
-  rw [Pi.neg_apply, Pi.neg_apply, neg_lt_neg_iff, reverse_apply]
-  simpa only [map_apply_map_neg] using hlt (φ (-t) y) t ht (by
-    rw [map_apply_map_neg]
-    exact Ne.symm hne)
-
-/-- A strict Lyapunov function is strictly smaller than its limiting level on the closure
-of the unstable set away from rest points. -/
-theorem lt_of_mem_closure_unstableSet (hf : Continuous f)
-    (hlt : ∀ y t, 0 < t → φ t y ≠ y → f (φ t y) < f y)
-    {y : X} (hy : y ∈ closure (φ.unstableSet x)) (hne : ¬ ∀ t, φ t y = y) :
-    f y < f x := by
-  rw [← stableSet_reverse] at hy
-  exact neg_lt_neg_iff.mp (lt_of_mem_closure_stableSet (f := -f) hf.neg
-    (lt_reverse_neg hlt) hy fun hfix ↦ hne fun t ↦ by
-      simpa only [reverse_apply, neg_neg] using hfix (-t))
-
 /-- Near `x`, forward orbits in the closure of its stable set cannot leave a neighbourhood
 with compact frontier free of rest points, provided the flow has a strict Lyapunov function. -/
 theorem eventually_mapsTo_Ici_of_mem_closure_stableSet (hf : Continuous f)
@@ -89,7 +53,7 @@ theorem eventually_mapsTo_Ici_of_mem_closure_stableSet (hf : Continuous f)
   exact (hfy _ ⟨hfront, hmem⟩).not_ge (by simpa only [map_zero_apply] using hle)
 
 /-- Near `x`, backward orbits in the closure of the unstable set stay inside a neighbourhood
-with compact frontier free of rest points. -/
+with compact frontier free of rest points, provided the flow has a strict Lyapunov function. -/
 theorem eventually_mapsTo_Iic_of_mem_closure_unstableSet (hf : Continuous f)
     (hlt : ∀ y t, 0 < t → φ t y ≠ y → f (φ t y) < f y)
     (hx : K ∈ 𝓝 x) (hK : IsCompact (frontier K))
