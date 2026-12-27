@@ -59,13 +59,15 @@ its component at `d` is invertible exactly when `R₂.obj (H.obj d)` lies in the
 this component is a bijection from `X ⟶ R₁.obj d` to `G.obj X ⟶ R₂.obj (H.obj d)` as soon as the
 two-square is invertible at `X`, also when `G` is not full.
 
-For four adjunctions with an invertible pullback comparison, its invertible inverse mate,
-and an invertible second restriction unit, `CategoryTheory.mateEquiv_restrict` computes the
-restriction of the proper base change mate.
+For four adjunctions, suppose the inverse mate of the comparison is invertible.
+The restriction of the double mate followed by right base change gives the image of
+the second unit. If this unit is invertible at the chosen object, the composite with
+the image of its inverse is the identity.
 
 ## Main declarations
 
-* `CategoryTheory.mateEquiv_restrict`: the restriction identity under these hypotheses;
+* `CategoryTheory.Adjunction.mateEquiv_restrict_eq_map_unit`: the restriction formula;
+* `CategoryTheory.Adjunction.mateEquiv_restrict`: the resulting restriction identity;
 
 * `CategoryTheory.mateEquiv_adjunction_id`;
 * `CategoryTheory.Adjunction.map_comp_mateEquiv_app_bijective`: for a fully faithful `H` and a
@@ -344,58 +346,48 @@ end Adjunction
 
 end Equivalence
 
-section Restriction
+namespace Adjunction
 
 variable {A B C D : Type*} [Category A] [Category B] [Category C] [Category D]
   {F : A ⥤ B} {R : B ⥤ A} {G : C ⥤ D} {T : D ⥤ C}
   {J : C ⥤ A} {S : A ⥤ C} {K : D ⥤ B} {V : B ⥤ D}
 
-/-- Given four adjunctions and an isomorphism `F ⋙ V ≅ S ⋙ G`, suppose the inverse mate of `e.inv`
-and the unit for `K ⊣ V` are isomorphisms. At each `X`, restrict the
-double mate
-`T ⋙ J ⟶ K ⋙ R` along `S` and follow it by the right base change map.
-The composite with the first unit and the inverse of the second is the identity on `T.obj X`. -/
-theorem mateEquiv_restrict (f : F ⊣ R) (g : G ⊣ T) (j : J ⊣ S) (k : K ⊣ V)
-    [IsIso k.unit] (e : F ⋙ V ≅ S ⋙ G)
-    [IsIso ((mateEquiv j k).symm e.inv)] (X : D) :
+/-- If the inverse mate of `α` is invertible, restrict the double mate along `S` and
+follow it by right base change. Precomposing with the unit of `j` gives the image
+under `T` of the unit of `k` at `X`. -/
+theorem mateEquiv_restrict_eq_map_unit (f : F ⊣ R) (g : G ⊣ T) (j : J ⊣ S) (k : K ⊣ V)
+    (α : S ⋙ G ⟶ F ⋙ V) [IsIso ((mateEquiv j k).symm α)] (X : D) :
     j.unit.app (T.obj X) ≫
-      S.map ((mateEquiv g f (inv ((mateEquiv j k).symm e.inv))).app X) ≫
-      (mateEquiv f g e.inv).app (K.obj X) ≫ T.map (inv (k.unit.app X)) =
-        𝟙 (T.obj X) := by
-  -- This is one component calculation for the pasted square, including both units.
-  let b := inv ((mateEquiv j k).symm e.inv)
-  let p := TwoSquare.hComp b e.inv
-  have h := unit_mateEquiv g g p (T.obj X)
-  have n := (mateEquiv g g p).naturality (g.counit.app X)
-  have w := unit_mateEquiv_symm j k e.inv (T.obj X)
-  simp only [Functor.comp_map, Functor.comp_obj, Functor.id_obj] at h n w
-  have q := congrArg (fun z => j.unit.app (T.obj X) ≫ z ≫
-    T.map (V.map (K.map (g.counit.app X)))) h
-  simp only [← assoc] at q
-  rw [assoc, assoc, ← n, ← assoc (S.map _)] at q
-  simp only [← Functor.map_comp, g.right_triangle_components, Functor.map_id, id_comp] at q
-  have l : j.unit.app (T.obj X) ≫ g.unit.app (S.obj (J.obj (T.obj X))) =
-      g.unit.app (T.obj X) ≫ T.map (G.map (j.unit.app (T.obj X))) :=
-    (g.unit_naturality _).symm
-  rw [l, assoc, assoc (g.unit.app _), ← T.map_comp, ← T.map_comp] at q
+      S.map ((mateEquiv g f (inv ((mateEquiv j k).symm α))).app X) ≫
+      (mateEquiv f g α).app (K.obj X) = T.map (k.unit.app X) := by
+  let p := TwoSquare.hComp (inv ((mateEquiv j k).symm α)) α
   have hp : G.map (j.unit.app (T.obj X)) ≫ p.app (T.obj X) = k.unit.app (G.obj (T.obj X)) := by
-    simp only [p, TwoSquare.hComp_app, ← assoc]
-    rw [w, assoc, ← V.map_comp]
-    have bi := congr_app (IsIso.hom_inv_id ((mateEquiv j k).symm e.inv)) (T.obj X)
-    simp only [NatTrans.comp_app, NatTrans.id_app] at bi
-    -- The rewrite needs the component with the local abbreviation `b` for the inverse.
-    rw [show ((mateEquiv j k).symm e.inv).app (T.obj X) ≫ b.app (T.obj X) = _ from bi]
-    simp
-  have r : k.unit.app (G.obj (T.obj X)) ≫ V.map (K.map (g.counit.app X)) =
-      g.counit.app X ≫ k.unit.app X := k.unit_naturality _
-  rw [← assoc (G.map _), hp, r] at q
-  simp only [Functor.map_comp, g.right_triangle_components_assoc] at q
+    simpa only [p, TwoSquare.hComp_app, asIso_inv] using
+      ((mateEquiv_eq_iff_unit_compat j k (asIso ((mateEquiv j k).symm α)) α).mp
+        ((mateEquiv j k).apply_symm_apply α) (T.obj X)).symm
+  have q : j.unit.app (T.obj X) ≫ (mateEquiv g g p).app X = T.map (k.unit.app X) := by
+    have h := g.homEquiv_naturality_right_square_iff (j.unit.app (T.obj X))
+      ((mateEquiv g g p).app X) (𝟙 (T.obj X)) (k.unit.app X)
+    simp only [Functor.id_obj, id_comp] at h
+    apply h.mp
+    rw [g.homEquiv_counit, mateEquiv_counit g g p X, g.homEquiv_symm_id, ← assoc, hp]
+    exact k.unit_naturality (g.counit.app X)
   rw [mateEquiv_vcomp g f g] at q
-  simp only [TwoSquare.vComp_app, b] at q
-  rw [← assoc (S.map _), ← assoc, q]
-  simp only [← Functor.map_comp, IsIso.hom_inv_id, Functor.map_id, Functor.id_obj]
+  simpa only [TwoSquare.vComp_app] using q
 
-end Restriction
+/-- If the inverse mate of `α` and the unit of `k` at `X` are invertible, the restricted
+double mate followed by right base change identifies with the identity on `T.obj X`
+via the two units. -/
+theorem mateEquiv_restrict (f : F ⊣ R) (g : G ⊣ T) (j : J ⊣ S) (k : K ⊣ V)
+    (α : S ⋙ G ⟶ F ⋙ V) [IsIso ((mateEquiv j k).symm α)] (X : D) [IsIso (k.unit.app X)] :
+    j.unit.app (T.obj X) ≫
+      S.map ((mateEquiv g f (inv ((mateEquiv j k).symm α))).app X) ≫
+      (mateEquiv f g α).app (K.obj X) ≫ T.map (inv (k.unit.app X)) =
+        𝟙 (T.obj X) := by
+  rw [← assoc (S.map _), ← assoc, f.mateEquiv_restrict_eq_map_unit g j k α X,
+    ← T.map_comp, IsIso.hom_inv_id]
+  exact T.map_id X
+
+end Adjunction
 
 end CategoryTheory
-
