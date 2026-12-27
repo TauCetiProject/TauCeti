@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.FrobeniusTorsor.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Hopf.TwistedConj
 public import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.Cofree
+import TauCeti.CategoryTheory.Functor.Basic
 
 /-!
 # The torsor with a Frobenius of a loop element
@@ -25,21 +26,20 @@ Kottwitz's set `B(G)`.
 
 ## Main definitions
 
-* `TauCeti.FrobeniusTorsor.ofPoint σ b`: the trivial torsor with the Frobenius `bσ`.
-* `TauCeti.FrobeniusTorsor.ofPointEquiv σ b`: its coordinate ring is `L ⊗[k] H`.
-* `TauCeti.FrobeniusTorsor.ofPointHom`: the left translation by an element that conjugates `b` to
-  `c`.
-* `TauCeti.FrobeniusTorsor.ofPointFunctor H σ`: the functor from the groupoid of twisted
+* `AlgHom.frobeniusTorsor σ b`: the trivial torsor with the Frobenius `bσ`.
+* `AlgHom.frobeniusTorsorEquiv σ b`: its coordinate ring is `L ⊗[k] H`.
+* `WithConv.frobeniusTorsorHom`: the left translation by an element that conjugates `b` to `c`.
+* `AlgHom.frobeniusTorsorFunctor H σ`: the functor from the groupoid of twisted
   conjugation to that of torsors with a Frobenius.
 
 ## Main results
 
-* `TauCeti.FrobeniusTorsor.frob_ofPointEquiv`: the formula for the Frobenius.
-* `TauCeti.FrobeniusTorsor.ofPointFunctor` is fully faithful.
-* `TauCeti.FrobeniusTorsor.nonempty_iso_ofPoint_iff`: the torsors of `b` and `c` are isomorphic if
-  and only if `b` and `c` are `σ`-conjugate.
-* `TauCeti.FrobeniusTorsor.exists_nonempty_iso_ofPoint_iff`: a torsor with a Frobenius comes from
-  an element of `G(L)` if and only if the torsor has a section over `L`.
+* `AlgHom.frob_frobeniusTorsorEquiv`: the formula for the Frobenius.
+* `AlgHom.frobeniusTorsorFunctor` is fully faithful.
+* `TauCeti.FrobeniusTorsor.nonempty_iso_frobeniusTorsor_iff`: the torsors of `b` and `c` are
+  isomorphic if and only if `b` and `c` are `σ`-conjugate.
+* `TauCeti.FrobeniusTorsor.exists_nonempty_iso_frobeniusTorsor_iff`: a torsor with a Frobenius
+  comes from an element of `G(L)` if and only if the torsor has a section over `L`.
 
 ## References
 
@@ -60,9 +60,7 @@ universe u v w
 variable {k : Type w} [CommRing k] {H : Type v} [CommRing H] [HopfAlgebra k H]
   {L : Type u} [CommRing L] [Algebra k L]
 
-open ComoduleAlgebra (cofree cofreeCounit cofreeCounit_algebraMap cofreeLift
-  cofreeLift_productMap_algebraMap cofreeLift_productMap_comp cofreeLift_productMap_injective
-  cofreeLift_productMap_one)
+open ComoduleAlgebra (cofree cofreeCounit cofreeCounit_algebraMap)
 open MonoidHom.TwistedConjGroupoid (objEquiv conjugator conjugator_mul_mul_inv conjugator_homMk
   conjugator_id conjugator_comp homMk isIsomorphic_objEquiv_iff)
 
@@ -70,15 +68,17 @@ attribute [local instance] cofree
 
 /-- The translation by `g` commutes with the Frobenii `cσ` and `bσ` if and only if `g` conjugates
 `b` to `c`. -/
-private theorem cofreeLift_comp_eq_iff (σ : L →ₐ[k] L) (b c g : WithConv (H →ₐ[k] L)) :
-    (cofreeLift H (productMap (AlgHom.id k L) g.ofConv)).comp
-        (cofreeLift H (productMap σ (c⁻¹).ofConv)) =
-      (cofreeLift H (productMap σ (b⁻¹).ofConv)).comp
-        (cofreeLift H (productMap (AlgHom.id k L) g.ofConv)) ↔
+private theorem _root_.AlgHom.cofreeLift_comp_eq_iff (σ : L →ₐ[k] L)
+    (b c g : WithConv (H →ₐ[k] L)) :
+    ((productMap (AlgHom.id k L) g.ofConv).cofreeLift H).comp
+        ((productMap σ (c⁻¹).ofConv).cofreeLift H) =
+      ((productMap σ (b⁻¹).ofConv).cofreeLift H).comp
+        ((productMap (AlgHom.id k L) g.ofConv).cofreeLift H) ↔
       g * b * (AlgHom.mapValue σ g)⁻¹ = c := by
-  rw [cofreeLift_productMap_comp, cofreeLift_productMap_comp, AlgHom.id_comp, AlgHom.comp_id,
-    (cofreeLift_productMap_injective σ).eq_iff, AlgHom.mapValue_id, MonoidHom.id_apply,
-    inv_mul_eq_iff_eq_mul, ← mul_assoc, eq_mul_inv_iff_mul_eq, mul_inv_eq_iff_eq_mul]
+  rw [AlgHom.cofreeLift_productMap_comp, AlgHom.cofreeLift_productMap_comp, AlgHom.id_comp,
+    AlgHom.comp_id, (AlgHom.cofreeLift_productMap_injective σ).eq_iff, AlgHom.mapValue_id,
+    MonoidHom.id_apply, inv_mul_eq_iff_eq_mul, ← mul_assoc, eq_mul_inv_iff_mul_eq,
+    mul_inv_eq_iff_eq_mul]
 
 /-! ### The torsor of a loop element -/
 
@@ -87,72 +87,75 @@ variable [Module.Flat k H] (σ : L →ₐ[k] L)
 section OfPoint
 
 /-- **The trivial torsor with the Frobenius `bσ`**, for a loop element `b ∈ G(L)`. Its coordinate
-ring is `L ⊗[k] H`, by `TauCeti.FrobeniusTorsor.ofPointEquiv`. -/
-noncomputable def ofPoint (b : WithConv (H →ₐ[k] L)) : FrobeniusTorsor H σ where
+ring is `L ⊗[k] H`, by `AlgHom.frobeniusTorsorEquiv`. -/
+noncomputable def _root_.AlgHom.frobeniusTorsor (b : WithConv (H →ₐ[k] L)) :
+    FrobeniusTorsor H σ where
   carrier := L ⊗[k] H
   isTorsor := ComoduleAlgebra.isTorsor_cofree k H L
-  frob := cofreeLift H (productMap σ (b⁻¹).ofConv)
-  frob_algebraMap := cofreeLift_productMap_algebraMap σ (b⁻¹).ofConv
-  coact_frob := ComoduleAlgebra.coact_cofreeLift _
+  frob := (productMap σ (b⁻¹).ofConv).cofreeLift H
+  frob_algebraMap := AlgHom.cofreeLift_productMap_algebraMap σ (b⁻¹).ofConv
+  coact_frob := AlgHom.coact_cofreeLift _
 
 /-- The coordinate ring of the torsor of a loop element is `L ⊗[k] H`. -/
-noncomputable def ofPointEquiv (b : WithConv (H →ₐ[k] L)) :
-    L ⊗[k] H ≃ₐ[L] (ofPoint σ b).carrier :=
+noncomputable def _root_.AlgHom.frobeniusTorsorEquiv (b : WithConv (H →ₐ[k] L)) :
+    L ⊗[k] H ≃ₐ[L] (σ.frobeniusTorsor b).carrier :=
   AlgEquiv.refl
 
 /-- The group acts on the torsor of a loop element by right translation. -/
-theorem coact_ofPointEquiv (b : WithConv (H →ₐ[k] L)) (x : L ⊗[k] H) :
-    Comodule.coact (R := k) (C := H) (ofPointEquiv σ b x) =
-      Algebra.TensorProduct.map ((ofPointEquiv σ b).toAlgHom.restrictScalars k) (AlgHom.id k H)
-        (Comodule.coact (R := k) (C := H) x) :=
+theorem _root_.AlgHom.coact_frobeniusTorsorEquiv (b : WithConv (H →ₐ[k] L)) (x : L ⊗[k] H) :
+    Comodule.coact (R := k) (C := H) (σ.frobeniusTorsorEquiv b x) =
+      Algebra.TensorProduct.map ((σ.frobeniusTorsorEquiv b).toAlgHom.restrictScalars k)
+        (AlgHom.id k H) (Comodule.coact (R := k) (C := H) x) :=
   (DFunLike.congr_fun (Algebra.TensorProduct.map_id (R := k) (S := k) (A := L ⊗[k] H) (B := H))
     (Comodule.coact (R := k) (C := H) x)).symm
 
 /-- The Frobenius of the torsor of `b` is `l ⊗ h ↦ ∑ σ l * b⁻¹ h₁ ⊗ h₂`. -/
 @[simp]
-theorem frob_ofPointEquiv (b : WithConv (H →ₐ[k] L)) (x : L ⊗[k] H) :
-    (ofPoint σ b).frob (ofPointEquiv σ b x) =
-      ofPointEquiv σ b (cofreeLift H (productMap σ (b⁻¹).ofConv) x) :=
+theorem _root_.AlgHom.frob_frobeniusTorsorEquiv (b : WithConv (H →ₐ[k] L)) (x : L ⊗[k] H) :
+    (σ.frobeniusTorsor b).frob (σ.frobeniusTorsorEquiv b x) =
+      σ.frobeniusTorsorEquiv b ((productMap σ (b⁻¹).ofConv).cofreeLift H x) :=
   (rfl)
 
 variable {σ}
 
 /-- The map from the torsor of `b` to that of `c` given by an element `g` with
 `g * b * (σ g)⁻¹ = c`, the left translation by `g`. -/
-noncomputable def ofPointHom {b c : WithConv (H →ₐ[k] L)} (g : WithConv (H →ₐ[k] L))
-    (hg : g * b * (AlgHom.mapValue σ g)⁻¹ = c) : ofPoint σ b ⟶ ofPoint σ c where
+noncomputable def _root_.WithConv.frobeniusTorsorHom (g : WithConv (H →ₐ[k] L))
+    {b c : WithConv (H →ₐ[k] L)} (hg : g * b * (AlgHom.mapValue σ g)⁻¹ = c) :
+    σ.frobeniusTorsor b ⟶ σ.frobeniusTorsor c where
   comorphism :=
-    { toAlgHom := cofreeLift H (productMap (AlgHom.id k L) g.ofConv)
-      map_algebraMap := cofreeLift_productMap_algebraMap (AlgHom.id k L) g.ofConv
-      coact_map := ComoduleAlgebra.coact_cofreeLift _
-      map_frob := DFunLike.congr_fun ((cofreeLift_comp_eq_iff σ b c g).2 hg) }
+    { toAlgHom := (productMap (AlgHom.id k L) g.ofConv).cofreeLift H
+      map_algebraMap := AlgHom.cofreeLift_productMap_algebraMap (AlgHom.id k L) g.ofConv
+      coact_map := AlgHom.coact_cofreeLift (productMap (AlgHom.id k L) g.ofConv)
+      map_frob := DFunLike.congr_fun ((AlgHom.cofreeLift_comp_eq_iff σ b c g).2 hg) }
 
 /-- On coordinate rings, the left translation by `g` is `l ⊗ h ↦ ∑ l * g h₁ ⊗ h₂`. -/
 @[simp]
-theorem comorphism_ofPointHom {b c : WithConv (H →ₐ[k] L)} (g : WithConv (H →ₐ[k] L))
-    (hg : g * b * (AlgHom.mapValue σ g)⁻¹ = c) (x : L ⊗[k] H) :
-    (ofPointHom g hg).comorphism.toAlgHom (ofPointEquiv σ c x) =
-      ofPointEquiv σ b (cofreeLift H (productMap (AlgHom.id k L) g.ofConv) x) :=
+theorem _root_.WithConv.comorphism_frobeniusTorsorHom (g : WithConv (H →ₐ[k] L))
+    {b c : WithConv (H →ₐ[k] L)} (hg : g * b * (AlgHom.mapValue σ g)⁻¹ = c) (x : L ⊗[k] H) :
+    (g.frobeniusTorsorHom hg).comorphism.toAlgHom (σ.frobeniusTorsorEquiv c x) =
+      σ.frobeniusTorsorEquiv b ((productMap (AlgHom.id k L) g.ofConv).cofreeLift H x) :=
   (rfl)
 
 /-- Every map between torsors of loop elements is the left translation by exactly one element. -/
-theorem existsUnique_eq_ofPointHom {b c : WithConv (H →ₐ[k] L)} (f : ofPoint σ b ⟶ ofPoint σ c) :
-    ∃! g : WithConv (H →ₐ[k] L), ∃ hg, f = ofPointHom g hg := by
+theorem existsUnique_eq_frobeniusTorsorHom {b c : WithConv (H →ₐ[k] L)}
+    (f : σ.frobeniusTorsor b ⟶ σ.frobeniusTorsor c) :
+    ∃! g : WithConv (H →ₐ[k] L), ∃ hg, f = g.frobeniusTorsorHom hg := by
   let φ : L ⊗[k] H →ₐ[k] L ⊗[k] H := f.comorphism.toAlgHom
   have hleft : ((cofreeCounit k H L).comp φ).comp Algebra.TensorProduct.includeLeft =
       AlgHom.id k L := AlgHom.ext fun l ↦
     (congrArg _ (f.comorphism.map_algebraMap l)).trans (cofreeCounit_algebraMap l)
   obtain ⟨g, hφ⟩ : ∃ g : WithConv (H →ₐ[k] L),
-      φ = cofreeLift H (productMap (AlgHom.id k L) g.ofConv) := by
+      φ = (productMap (AlgHom.id k L) g.ofConv).cofreeLift H := by
     refine ⟨toConv (((cofreeCounit k H L).comp φ).comp Algebra.TensorProduct.includeRight), ?_⟩
     rw [ofConv_toConv, ← hleft, AlgHom.productMap_comp_includeLeft_includeRight]
-    exact (ComoduleAlgebra.cofreeLift_cofreeCounit_comp φ f.comorphism.coact_map).symm
+    exact (AlgHom.cofreeLift_cofreeCounit_comp φ f.comorphism.coact_map).symm
   have hg : g * b * (AlgHom.mapValue σ g)⁻¹ = c := by
-    rw [← cofreeLift_comp_eq_iff, ← hφ]
+    rw [← AlgHom.cofreeLift_comp_eq_iff, ← hφ]
     exact AlgHom.ext f.comorphism.map_frob
   refine ⟨g, ⟨hg, hom_ext (DFunLike.congr_fun hφ)⟩, ?_⟩
   rintro g' ⟨hg', h⟩
-  refine cofreeLift_productMap_injective (AlgHom.id k L) (Eq.trans ?_ hφ)
+  refine AlgHom.cofreeLift_productMap_injective (AlgHom.id k L) (Eq.trans ?_ hφ)
   exact (congrArg (fun f ↦ f.comorphism.toAlgHom) h).symm
 
 end OfPoint
@@ -161,71 +164,69 @@ variable (H) in
 /-- **The torsors of loop elements, as a functor** from the groupoid of `σ`-twisted conjugation on
 `G(L)`. It sends an element `g` with `g * b * (σ g)⁻¹ = c` to the left translation by `g`. -/
 @[expose, simps]
-noncomputable def ofPointFunctor : σ.TwistedConjGroupoid H ⥤ FrobeniusTorsor H σ where
-  obj a := ofPoint σ ((objEquiv _).symm a)
-  map f := ofPointHom (conjugator f) (conjugator_mul_mul_inv f)
+noncomputable def _root_.AlgHom.frobeniusTorsorFunctor :
+    σ.TwistedConjGroupoid H ⥤ FrobeniusTorsor H σ where
+  obj a := σ.frobeniusTorsor ((objEquiv _).symm a)
+  map f := (conjugator f).frobeniusTorsorHom (conjugator_mul_mul_inv f)
   map_id a := hom_ext <| DFunLike.congr_fun <| by
     rw [comorphism_id, SemilinearHom.toAlgHom_id]
-    exact (congrArg (fun g ↦ cofreeLift H (productMap (AlgHom.id k L) (ofConv g)))
-      (conjugator_id a)).trans (cofreeLift_productMap_one k H L)
+    exact (congrArg (fun g ↦ (productMap (AlgHom.id k L) (ofConv g)).cofreeLift H)
+      (conjugator_id a)).trans (AlgHom.cofreeLift_productMap_one k H L)
   map_comp f f' := hom_ext <| DFunLike.congr_fun <| by
     rw [comorphism_comp, SemilinearHom.toAlgHom_comp]
-    refine Eq.trans ?_ (cofreeLift_productMap_comp (AlgHom.id k L) (AlgHom.id k L)
+    refine Eq.trans ?_ (AlgHom.cofreeLift_productMap_comp (AlgHom.id k L) (AlgHom.id k L)
       (conjugator f') (conjugator f)).symm
     rw [AlgHom.mapValue_id, MonoidHom.id_apply, AlgHom.id_comp, ← conjugator_comp]
-    -- By definition, the map of coordinate rings of `ofPointHom g` is the translation by `g`.
+    -- By definition, the map of coordinate rings of `g.frobeniusTorsorHom hg` is the translation
+    -- by `g`.
     rfl
 
 /-- An element of `G(L)` is determined by its left translation. -/
-instance : (ofPointFunctor H σ).Faithful where
+instance : (σ.frobeniusTorsorFunctor H).Faithful where
   map_injective {a b f f'} h := by
-    obtain ⟨g, -, hg⟩ := existsUnique_eq_ofPointHom ((ofPointFunctor H σ).map f)
+    obtain ⟨g, -, hg⟩ := existsUnique_eq_frobeniusTorsorHom ((σ.frobeniusTorsorFunctor H).map f)
     exact MonoidHom.TwistedConjGroupoid.hom_ext
       ((hg _ ⟨conjugator_mul_mul_inv f, rfl⟩).trans (hg _ ⟨conjugator_mul_mul_inv f', h⟩).symm)
 
 /-- Every map between torsors of loop elements is a left translation. -/
-instance : (ofPointFunctor H σ).Full where
+instance : (σ.frobeniusTorsorFunctor H).Full where
   map_surjective {a b} f := by
-    obtain ⟨g, ⟨hg, rfl⟩, -⟩ := existsUnique_eq_ofPointHom f
+    obtain ⟨g, ⟨hg, rfl⟩, -⟩ := existsUnique_eq_frobeniusTorsorHom f
     let u : a ⟶ b := eqToHom ((objEquiv _).apply_symm_apply a).symm ≫ homMk g hg ≫
       eqToHom ((objEquiv _).apply_symm_apply b)
     have hu : conjugator u = g := by simp [u]
     exact ⟨u, hom_ext <| DFunLike.congr_fun <|
-      congrArg (fun g ↦ cofreeLift H (productMap (AlgHom.id k L) (ofConv g))) hu⟩
+      congrArg (fun g ↦ (productMap (AlgHom.id k L) (ofConv g)).cofreeLift H) hu⟩
 
 variable {σ}
 
 /-- **Isomorphism classes of torsors of loop elements.** The torsors of `b` and `c` are isomorphic
 if and only if `b` and `c` are `σ`-conjugate. -/
-theorem nonempty_iso_ofPoint_iff {b c : WithConv (H →ₐ[k] L)} :
-    Nonempty (ofPoint σ b ≅ ofPoint σ c) ↔
+theorem nonempty_iso_frobeniusTorsor_iff {b c : WithConv (H →ₐ[k] L)} :
+    Nonempty (σ.frobeniusTorsor b ≅ σ.frobeniusTorsor c) ↔
       MonoidHom.TwistedConjClasses.mk (AlgHom.mapValue σ) b =
         MonoidHom.TwistedConjClasses.mk (AlgHom.mapValue σ) c := by
-  rw [← MonoidHom.TwistedConjGroupoid.nonempty_hom_iff]
-  refine ⟨fun ⟨e⟩ ↦ ?_, fun ⟨f⟩ ↦ ?_⟩
-  · obtain ⟨g, ⟨hg, -⟩, -⟩ := existsUnique_eq_ofPointHom e.hom
-    exact ⟨homMk g hg⟩
-  · exact ⟨asIso (ofPointHom (conjugator f) (by simpa using conjugator_mul_mul_inv f))⟩
+  refine Iff.trans ?_ isIsomorphic_objEquiv_iff
+  simpa only [IsIsomorphic, AlgHom.frobeniusTorsorFunctor_obj, Equiv.symm_apply_apply] using
+    (Functor.FullyFaithful.ofFullyFaithful (σ.frobeniusTorsorFunctor H)).nonempty_iso_obj_iff
+      (X := objEquiv _ b) (Y := objEquiv _ c)
 
 /-- **The torsors that come from loop elements.** A torsor with a Frobenius is isomorphic to that of
 an element of `G(L)` if and only if the torsor has a section over `L`. -/
-theorem exists_nonempty_iso_ofPoint_iff (P : FrobeniusTorsor H σ) :
-    (∃ b, Nonempty (P ≅ ofPoint σ b)) ↔ Nonempty (P.carrier →ₐ[L] L) := by
+theorem exists_nonempty_iso_frobeniusTorsor_iff (P : FrobeniusTorsor H σ) :
+    (∃ b, Nonempty (P ≅ σ.frobeniusTorsor b)) ↔ Nonempty (P.carrier →ₐ[L] L) := by
   refine ⟨fun ⟨b, ⟨e⟩⟩ ↦ ?_, fun ⟨x⟩ ↦ ?_⟩
-  · let φ : P.carrier →ₐ[k] L ⊗[k] H := e.inv.comorphism.toAlgHom
-    exact ⟨{ toRingHom := ((cofreeCounit k H L).comp φ).toRingHom
-             commutes' := fun l ↦
-              (congrArg (cofreeCounit k H L) (e.inv.comorphism.map_algebraMap l)).trans
-                (cofreeCounit_algebraMap l) }⟩
+  · exact ⟨(Bialgebra.counitAlgHom L (L ⊗[k] H)).comp
+      ((σ.frobeniusTorsorEquiv b).symm.toAlgHom.comp e.inv.comorphism.toAlgHomOver)⟩
   · -- The section `x` trivializes the torsor by the orbit maps `g ↦ x · g`.
-    let φ := cofreeLift H (x.restrictScalars k)
+    let φ := (x.restrictScalars k).cofreeLift H
     have hφ (l : L) : φ (algebraMap L P.carrier l) = algebraMap L (L ⊗[k] H) l := by
-      rw [ComoduleAlgebra.cofreeLift_apply, P.isTorsor.coact_algebraMap]
+      rw [AlgHom.cofreeLift_apply, P.isTorsor.coact_algebraMap]
       simp [Algebra.TensorProduct.algebraMap_apply]
     let φL : P.carrier →ₐ[L] L ⊗[k] H := { toRingHom := φ.toRingHom, commutes' := hφ }
     have hbij : Function.Bijective φL :=
       (ComoduleAlgebra.isTorsor_cofree k H L).bijective_of_coact_eq
-        P.isTorsor.bijective_galoisMap φL (ComoduleAlgebra.coact_cofreeLift (x.restrictScalars k))
+        P.isTorsor.bijective_galoisMap φL (AlgHom.coact_cofreeLift (x.restrictScalars k))
     let e := AlgEquiv.ofBijective φL hbij
     -- `e` is `φ`, bundled as an equivalence over `L`.
     have he (a : P.carrier) : e.symm (φ a) = a := e.symm_apply_apply a
@@ -242,15 +243,15 @@ theorem exists_nonempty_iso_ofPoint_iff (P : FrobeniusTorsor H σ) :
     obtain ⟨b, hb⟩ : ∃ b : WithConv (H →ₐ[k] L), y = productMap σ (b⁻¹).ofConv := by
       refine ⟨(toConv (y.comp Algebra.TensorProduct.includeRight))⁻¹, ?_⟩
       rw [inv_inv, ofConv_toConv, ← hleft, AlgHom.productMap_comp_includeLeft_includeRight]
-    have hfrob : φ.comp P.frob = (cofreeLift H (productMap σ (b⁻¹).ofConv)).comp φ := by
-      rw [← hb, ComoduleAlgebra.cofreeLift_comp _ _ P.coact_frob,
-        ComoduleAlgebra.cofreeLift_comp _ _ (ComoduleAlgebra.coact_cofreeLift _)]
+    have hfrob : φ.comp P.frob = ((productMap σ (b⁻¹).ofConv).cofreeLift H).comp φ := by
+      rw [← hb, AlgHom.cofreeLift_comp _ _ P.coact_frob,
+        AlgHom.cofreeLift_comp _ _ (AlgHom.coact_cofreeLift _)]
       refine congrArg _ (AlgHom.ext fun a ↦ ?_)
       rw [AlgHom.comp_apply, AlgHom.comp_apply, AlgHom.restrictScalars_apply, hy, he]
-    let f : ofPoint σ b ⟶ P :=
+    let f : σ.frobeniusTorsor b ⟶ P :=
       ⟨{ toAlgHom := φ
          map_algebraMap := hφ
-         coact_map := ComoduleAlgebra.coact_cofreeLift _
+         coact_map := AlgHom.coact_cofreeLift _
          map_frob := DFunLike.congr_fun hfrob }⟩
     exact ⟨b, ⟨(asIso f).symm⟩⟩
 
