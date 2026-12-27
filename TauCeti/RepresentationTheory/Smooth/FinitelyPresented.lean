@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RepresentationTheory.Smooth.FinitelyGenerated
 import TauCeti.Algebra.Module.Torsion.Basic
+import TauCeti.RepresentationTheory.Smooth.CompactInduction.FiniteKernel
 import TauCeti.RingTheory.Artinian.FiniteLength
 import TauCeti.RingTheory.Artinian.Torsion
 
@@ -60,6 +61,8 @@ torsion and so is every compact induction of a torsion module
   `Representation.isFinitelyPresented_iff_exists_surjective_finite_asModule_ker`: a
   representation is finitely presented exactly when it is a quotient of one compact induction of
   finite length by a subrepresentation of finite type.
+* `Representation.IsFinitelyPresented.exists_forall_le_surjective`: the inducing subgroup of such
+  a presentation can be replaced by any sufficiently small open subgroup.
 
 ## References
 
@@ -200,6 +203,27 @@ theorem IsFinitelyPresented.exists_surjective_finite_asModule_ker
   exact ⟨U, W, hU, hW, p, hp, IntertwiningMap.finite_asModule_ker_of_exact
     (V := W₁.obj.ρ.compactInduction.toSubmodule) (W := W.obj.ρ.compactInduction.toSubmodule)
     (ρ := W₁.obj.ρ.compactInduction.toRepresentation) hfp⟩
+
+/-- **The inducing subgroup of a presentation can be shrunk.** For a finitely presented
+representation `ρ` there is a compact open subgroup `U` such that, for every open subgroup
+`U' ≤ U`, `ρ` is a quotient of a compact induction from `U'` of a smooth representation of finite
+length by a subrepresentation of finite type. -/
+theorem IsFinitelyPresented.exists_forall_le_surjective (h : IsFinitelyPresented ρ) :
+    ∃ U : OpenSubgroup G, IsCompact (U : Set G) ∧ ∀ U' ≤ U,
+      ∃ W : TauCeti.SmoothRep.{u} A (U' : Subgroup G), IsFiniteLength A W.obj.V ∧
+        ∃ p : IntertwiningMap W.obj.ρ.compactInduction.toRepresentation ρ,
+          Function.Surjective p ∧ Module.Finite A[G] p.ker.toRepresentation.asModule := by
+  obtain ⟨U, W, hU, hW, p, hp, hpk⟩ := h.exists_surjective_finite_asModule_ker
+  refine ⟨U, hU, fun U' hle ↦ ?_⟩
+  have : IsNoetherian A W.obj.V := (isFiniteLength_iff_isNoetherian_isArtinian.1 hW).1
+  let τ : Representation A (U' : Subgroup G) W.obj.V := W.obj.ρ.comp (Subgroup.inclusion hle)
+  have : IsSmooth τ := IsSmooth.comp (continuous_inclusion hle)
+  obtain ⟨F, -, hF, hFk⟩ := IntertwiningMap.exists_compactInduction_surjective_of_surjective
+    (τ := W.obj.ρ) (π := IntertwiningMap.id τ) Function.surjective_id
+    (IsNoetherian.noetherian _) U.isOpen U'.isOpen hU
+  exact ⟨TauCeti.SmoothRep.of τ, hW, p.comp F, hp.comp hF,
+    IntertwiningMap.finite_asModule_ker_comp (V := τ.compactInduction.toSubmodule)
+      (W := W.obj.ρ.compactInduction.toSubmodule) hF hFk hpk⟩
 
 /-- If `G` has a compact open subgroup, a smooth representation of finite type whose finitely
 generated submodules have finite length is a quotient of compact induction from a compact open

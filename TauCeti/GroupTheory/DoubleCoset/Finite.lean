@@ -14,6 +14,7 @@ public import TauCeti.Algebra.Group.Subgroup.Pointwise
 public import TauCeti.GroupTheory.DoubleCoset.Orbits
 public import TauCeti.GroupTheory.QuotientGroup.Basic
 import TauCeti.GroupTheory.DoubleCoset.Fiber
+import TauCeti.GroupTheory.DoubleCoset.Inv
 
 /-!
 # Finiteness of the double-coset quotient
@@ -36,7 +37,7 @@ for `Nat.card`.
 
 ## Main statements
 
-* `TauCeti.finite_doubleCosetQuotient`, `TauCeti.finite_doubleCosetQuotient_left`: `H \ G / K` is
+* `TauCeti.finite_doubleCosetQuotient`, `Subgroup.finite_doubleCosetQuotient_left`: `H \ G / K` is
   finite when `K`, respectively `H`, has finite index in `G`.
 * `TauCeti.finite_doubleCoset_of_le`: for `J ≤ K` of finite relative index, `Γ \ G / J` is
   finite when `Γ \ G / K` is.
@@ -81,17 +82,6 @@ instance finite_doubleCosetQuotient (H K : Subgroup G) [K.FiniteIndex] :
     Finite (DoubleCoset.Quotient (H : Set G) (K : Set G)) :=
   Finite.of_surjective (fun t : G ⧸ K => DoubleCoset.mk H K t.out) fun d =>
     ⟨QuotientGroup.mk d.out, (doubleCosetMk_out_mk H K d.out).trans (DoubleCoset.out_eq' d)⟩
-
-/-- **The double cosets `H \ G / K` are finite when `H` has finite index**: they are the image of
-the finite set `G ⧸ H` under `gH ↦ Hg⁻¹K`. -/
-instance finite_doubleCosetQuotient_left (H K : Subgroup G) [H.FiniteIndex] :
-    Finite (DoubleCoset.Quotient (H : Set G) (K : Set G)) :=
-  Finite.of_surjective (fun t : G ⧸ H => DoubleCoset.mk H K t.out⁻¹) fun d => by
-    obtain ⟨g, rfl⟩ : ∃ g, DoubleCoset.mk H K g = d := ⟨_, DoubleCoset.out_eq' d⟩
-    obtain ⟨h, hh⟩ := QuotientGroup.mk_out_eq_mul H g⁻¹
-    refine ⟨((g⁻¹ : G) : G ⧸ H), ?_⟩
-    beta_reduce
-    rw [hh, mul_inv_rev, inv_inv, ← Subgroup.coe_inv, DoubleCoset.mk_mem_mul]
 
 /-- **The double-coset size formula**: `|KsH| · |K ⊓ sHs⁻¹| = |K| · |H|`.
 
@@ -182,6 +172,12 @@ end TauCeti
 namespace Subgroup
 
 variable {G : Type*} [Group G]
+
+/-- **The double cosets `H \ G / K` are finite when `H` has finite index**: inversion identifies
+them with the double cosets `K \ G / H`. -/
+instance finite_doubleCosetQuotient_left (H K : Subgroup G) [H.FiniteIndex] :
+    Finite (DoubleCoset.Quotient (H : Set G) (K : Set G)) :=
+  .of_equiv _ (DoubleCoset.quotientInvEquiv K H)
 
 /-- Shrinking the right-hand level multiplies the double-coset count by at most `[K : J]`. -/
 theorem natCard_doubleCosetQuotient_le_mul_relIndex (Γ : Subgroup G)

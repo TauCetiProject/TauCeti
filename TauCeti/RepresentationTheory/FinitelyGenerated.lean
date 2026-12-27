@@ -14,6 +14,7 @@ public import TauCeti.RepresentationTheory.Subrepresentation
 import TauCeti.Algebra.Module.FinitePresentation
 import TauCeti.Algebra.DirectSum.Exact
 import TauCeti.LinearAlgebra.LinearMap.Range
+import TauCeti.RepresentationTheory.AsModule
 import TauCeti.RepresentationTheory.OfMulAction.Coset.Lift
 import TauCeti.RepresentationTheory.Rep.DirectSum.AsModule
 
@@ -41,6 +42,10 @@ for any subgroups `U_i` fixing `v_i`.
   `Representation.IntertwiningMap.finite_asModule_ker_of_exact`,
   `Representation.IntertwiningMap.finite_asModule_ker_directSumMap`: kernels of finite type under
   composition, factorization, restriction to a subrepresentation, exactness and finite direct sums.
+* `Representation.IntertwiningMap.surjective_and_finite_asModule_ker_of_apply_eq_lof`,
+  `Representation.IntertwiningMap.surjective_and_finite_asModule_ker_of_res`: surjectivity with
+  finitely generated kernel can be checked on the summands of a finite direct sum, and after
+  restriction to a subgroup of finite index.
 * `Representation.IntertwiningMap.finite_asModule_ker_res_subtype_iff`: finite generation of a
   kernel can be tested on a subgroup of finite index.
 * `Representation.finite_asModule_comp_of_finite_image`: finite generation passes to the restriction
@@ -143,31 +148,21 @@ theorem finite_asModule_comp_of_finite_image {H : Type*} [Monoid H] (f : H →* 
 
 variable (ρ) in
 /-- **Finite generation descends along a homomorphism.** If the restriction of `ρ` along
-`f : H →* G` is finitely generated over `A[H]`, then `ρ` is finitely generated over `A[G]`, by the
-same generators. -/
+`f : H →* G` is finitely generated over `A[H]`, then `ρ` is finitely generated over `A[G]`. -/
 theorem finite_asModule_of_comp {H : Type*} [Monoid H] (f : H →* G)
     [Module.Finite A[H] (asModule (ρ.comp f))] : Module.Finite A[G] ρ.asModule := by
-  let σ : Representation A H V := ρ.comp f
-  obtain ⟨s, hs⟩ := Module.Finite.fg_top (R := A[H]) (M := σ.asModule)
-  let T : Set ρ.asModule := (fun v ↦ ρ.asModuleEquiv.symm (σ.asModuleEquiv v)) '' s
-  refine ⟨Submodule.fg_def.2 ⟨T, s.finite_toSet.image _, eq_top_iff.2 fun x _ ↦ ?_⟩⟩
-  -- The `A`-span of the `H`-translates of `s` lies in the `A[G]`-span of `T`.
-  have hle : Submodule.span A (⋃ v ∈ (s : Set σ.asModule), Set.range fun h ↦
-      σ h (σ.asModuleEquiv v)) ≤
-      ((Submodule.span A[G] T).restrictScalars A).comap ρ.asModuleEquiv.symm.toLinearMap := by
-    refine Submodule.span_le.2 (Set.iUnion₂_subset fun v hv ↦ ?_)
-    rintro _ ⟨h, rfl⟩
-    simp only [σ, SetLike.mem_coe, Submodule.mem_comap, LinearEquiv.coe_toLinearMap,
-      Submodule.restrictScalars_mem, MonoidHom.comp_apply, asModuleEquiv_symm_map_rho]
-    exact Submodule.smul_mem _ _ (Submodule.subset_span ⟨v, hv, rfl⟩)
-  rw [span_biUnion_range_apply_eq_top σ hs] at hle
-  simpa only [Submodule.mem_comap, LinearEquiv.coe_toLinearMap, LinearEquiv.symm_apply_apply,
-    Submodule.restrictScalars_mem] using hle (Submodule.mem_top (x := ρ.asModuleEquiv x))
+  let φ : A[H] →+* A[G] := MonoidAlgebra.mapDomainRingHom A f
+  let _ : Module A[H] A[G] := φ.toModule
+  let _ : Module A[H] ρ.asModule := Module.compHom _ φ
+  have : IsScalarTower A[H] A[G] ρ.asModule := ⟨fun r s x ↦ mul_smul (φ r) s x⟩
+  have : Module.Finite A[H] ρ.asModule :=
+    .equiv (ρ.linearEquivAsModuleComp f (fun _ _ ↦ rfl) (.refl _ _)).symm
+  exact .of_restrictScalars_finite A[H] A[G] ρ.asModule
 
 /-- **Finite generation can be tested on a subgroup of finite index**: `ρ` is finitely generated
 over `A[G]` exactly when its restriction to a subgroup `H` of finite index is finitely generated
 over `A[H]`. -/
-theorem finite_asModule_comp_subtype_iff {G : Type*} [Group G] {ρ : Representation A G V}
+theorem finite_asModule_comp_subtype_iff {G : Type*} [Group G] (ρ : Representation A G V)
     (H : Subgroup G) [H.FiniteIndex] :
     Module.Finite A[H] (asModule (ρ.comp H.subtype)) ↔ Module.Finite A[G] ρ.asModule := by
   refine ⟨fun _ ↦ ρ.finite_asModule_of_comp H.subtype, fun _ ↦
@@ -271,17 +266,10 @@ theorem IntertwiningMap.finite_asModule_ker_iff (f : IntertwiningMap ρ σ) :
   exact ⟨fun _ ↦ Module.Finite.equiv f.ker.asModuleEquivAsSubmodule,
     fun _ ↦ Module.Finite.equiv f.ker.asModuleEquivAsSubmodule.symm⟩
 
-end Representation
-
-namespace Representation
-
-variable {A G V W U : Type*} [CommRing A] [Monoid G] [AddCommGroup V] [Module A V]
-  [AddCommGroup W] [Module A W] [AddCommGroup U] [Module A U]
-  {ρ : Representation A G V} {σ : Representation A G W} {τ : Representation A G U}
-
 /-- If `ρ → σ → τ` is exact and `ρ` is finitely generated over `A[G]`, then so is the kernel of
 `σ → τ`, the image of `ρ`. -/
-theorem IntertwiningMap.finite_asModule_ker_of_exact [Module.Finite A[G] ρ.asModule]
+theorem IntertwiningMap.finite_asModule_ker_of_exact {U : Type*} [AddCommMonoid U] [Module A U]
+    {τ : Representation A G U} [Module.Finite A[G] ρ.asModule]
     {f : IntertwiningMap ρ σ} {g : IntertwiningMap σ τ} (hfg : Function.Exact f g) :
     Module.Finite A[G] g.ker.toRepresentation.asModule := by
   -- The `A[G]`-linear maps attached to `f` and `g` have the same underlying functions.
@@ -292,17 +280,34 @@ theorem IntertwiningMap.finite_asModule_ker_of_exact [Module.Finite A[G] ρ.asMo
 /-- If the kernels of finitely many intertwiners are finitely generated over `A[G]`, then so is the
 kernel of their direct sum. -/
 theorem IntertwiningMap.finite_asModule_ker_directSumMap {ι : Type*} [Finite ι]
-    {V' W' : ι → Type*} [∀ i, AddCommGroup (V' i)] [∀ i, Module A (V' i)]
-    [∀ i, AddCommGroup (W' i)] [∀ i, Module A (W' i)] {ρ' : ∀ i, Representation A G (V' i)}
+    {V' W' : ι → Type*} [∀ i, AddCommMonoid (V' i)] [∀ i, Module A (V' i)]
+    [∀ i, AddCommMonoid (W' i)] [∀ i, Module A (W' i)] {ρ' : ∀ i, Representation A G (V' i)}
     {σ' : ∀ i, Representation A G (W' i)} {f : ∀ i, IntertwiningMap (ρ' i) (σ' i)}
     (hf : ∀ i, Module.Finite A[G] (f i).ker.toRepresentation.asModule) :
     Module.Finite A[G] (directSumMap f).ker.toRepresentation.asModule := by
   refine finite_asModule_ker_of_exact (f := directSumMap fun i ↦ (f i).ker.subtype) ?_
   rw [← coe_toLinearMap, ← coe_toLinearMap, directSumMap_toLinearMap, directSumMap_toLinearMap]
-  refine DirectSum.exact_lmap_iff.2 fun i x ↦ ⟨fun hx ↦ ⟨⟨x, hx⟩, ?_⟩, ?_⟩
-  · exact congrFun (Subrepresentation.coe_subtype (f i).ker) _
-  · rintro ⟨y, rfl⟩
-    exact (congrArg (f i) (congrFun (Subrepresentation.coe_subtype (f i).ker) y)).trans y.property
+  refine DirectSum.exact_lmap_iff.2 fun i ↦ ?_
+  rw [(f i).ker.toLinearMap_subtype, ker_toSubmodule]
+  exact LinearMap.exact_iff.2 (Submodule.range_subtype _).symm
+
+/-- The kernel of an intertwiner is finitely generated over `A[G]` exactly when the kernel of its
+restriction to a subgroup `H` of finite index is finitely generated over `A[H]`. -/
+theorem IntertwiningMap.finite_asModule_ker_res_subtype_iff {G : Type*} [Group G]
+    {ρ : Representation A G V} {σ : Representation A G W} (f : IntertwiningMap ρ σ)
+    (H : Subgroup G) [H.FiniteIndex] :
+    Module.Finite A[H] (f.res H.subtype).ker.toRepresentation.asModule ↔
+      Module.Finite A[G] f.ker.toRepresentation.asModule := by
+  rw [ker_res, Subrepresentation.toRepresentation_res]
+  exact f.ker.toRepresentation.finite_asModule_comp_subtype_iff H
+
+end Representation
+
+namespace Representation
+
+variable {A G V W U : Type*} [CommRing A] [Monoid G] [AddCommGroup V] [Module A V]
+  [AddCommGroup W] [Module A W] [AddCommGroup U] [Module A U]
+  {ρ : Representation A G V} {σ : Representation A G W} {τ : Representation A G U}
 
 /-- If `f : ρ → σ` is surjective and the kernels of `f` and `g : σ → τ` are finitely generated over
 `A[G]`, then so is the kernel of `g ∘ f`. -/
@@ -325,6 +330,46 @@ theorem IntertwiningMap.finite_asModule_ker_of_comp [Module.Finite A[G] σ.asMod
   exact Submodule.fg_ker_of_fg_ker_comp _ (equivLinearMapAsModule ρ σ f)
     ((equivLinearMapAsModule_surjective_iff (l.comp f)).2 hsurj) hker
 
+/-- **Surjectivity and finitely generated kernels on the summands.** Let `P : σ → ⊕ ρ i` be an
+intertwiner out of a representation finitely generated over `A[G]`, for a finite family `ρ`. If the
+inclusion of each `ρ i` lifts along `P` after composition with a surjection `p i` with finitely
+generated kernel, then `P` is surjective with finitely generated kernel. -/
+theorem IntertwiningMap.surjective_and_finite_asModule_ker_of_apply_eq_lof {ι : Type*} [Finite ι]
+    [DecidableEq ι] {V V' : ι → Type*} [∀ i, AddCommGroup (V i)] [∀ i, Module A (V i)]
+    [∀ i, AddCommGroup (V' i)] [∀ i, Module A (V' i)] {ρ : ∀ i, Representation A G (V i)}
+    {ρ' : ∀ i, Representation A G (V' i)} [Module.Finite A[G] σ.asModule]
+    {p : ∀ i, IntertwiningMap (ρ' i) (ρ i)} (hp : ∀ i, Function.Surjective (p i))
+    (hpk : ∀ i, Module.Finite A[G] (p i).ker.toRepresentation.asModule)
+    {f : ∀ i, IntertwiningMap (ρ' i) σ} {P : IntertwiningMap σ (directSum ρ)}
+    (hPf : ∀ i v, P (f i v) = lof ρ i (p i v)) :
+    Function.Surjective P ∧ Module.Finite A[G] P.ker.toRepresentation.asModule := by
+  have hPF : P.comp (directSumToModule f) = .directSumMap p := directSum_ext fun i ↦ by
+    ext v : 2
+    simp [hPf]
+  have hsurj : Function.Surjective (P.comp (directSumToModule f)) := by
+    rw [hPF, ← coe_toLinearMap, directSumMap_toLinearMap]
+    exact (DirectSum.lmap_surjective _).2 hp
+  exact ⟨.of_comp (g := directSumToModule f) hsurj,
+    finite_asModule_ker_of_comp hsurj (hPF ▸ finite_asModule_ker_directSumMap hpk)⟩
+
+/-- **Surjectivity and finitely generated kernels over a subgroup of finite index.** Let `P : σ → τ`
+be an intertwiner of representations of `G`, with `σ` finitely generated over `A[G]`. If a
+surjection `p : υ → τ|_H` with kernel finitely generated over `A[H]` factors through `P` over a
+subgroup `H` of finite index, then `P` is surjective with kernel finitely generated over `A[G]`. -/
+theorem IntertwiningMap.surjective_and_finite_asModule_ker_of_res {G : Type*} [Group G]
+    {σ : Representation A G W} {τ : Representation A G U} {H : Subgroup G} [H.FiniteIndex]
+    [Module.Finite A[G] σ.asModule] {υ : Representation A H V} {P : IntertwiningMap σ τ}
+    {j : IntertwiningMap υ (σ.comp H.subtype)} {p : IntertwiningMap υ (τ.comp H.subtype)}
+    (hPj : ∀ x, P (j x) = p x) (hp : Function.Surjective p)
+    (hpk : Module.Finite A[H] p.ker.toRepresentation.asModule) :
+    Function.Surjective P ∧ Module.Finite A[G] P.ker.toRepresentation.asModule := by
+  have := (σ.finite_asModule_comp_subtype_iff H).2 ‹_›
+  have h : (P.res H.subtype).comp j = p := DFunLike.ext _ _ fun x ↦ by
+    rw [comp_apply, coe_res, hPj]
+  have hPj' : P ∘ j = p := funext hPj
+  exact ⟨.of_comp (g := j) (hPj' ▸ hp), (P.finite_asModule_ker_res_subtype_iff H).1
+    (finite_asModule_ker_of_comp (f := j) (h ▸ hp) (h ▸ hpk))⟩
+
 /-- If the kernel of `f : ρ → σ` lies in a subrepresentation `S` and the kernel of the
 restriction of `f` to `S` is finitely generated over `A[G]`, then so is the kernel of `f`. -/
 theorem IntertwiningMap.finite_asModule_ker_of_ker_le {f : IntertwiningMap ρ σ}
@@ -344,18 +389,6 @@ theorem IntertwiningMap.finite_asModule_ker_of_ker_le {f : IntertwiningMap ρ σ
   · have hx' : f x = 0 := hx
     have hfx : f (S.subtype ⟨x, hS hx⟩) = 0 := by rw [hsub]; exact hx'
     exact hfx
-
-/-- The kernel of an intertwiner is finitely generated over `A[G]` exactly when the kernel of its
-restriction to a subgroup `H` of finite index is finitely generated over `A[H]`. -/
-theorem IntertwiningMap.finite_asModule_ker_res_subtype_iff {G : Type*} [Group G]
-    {ρ : Representation A G V} {σ : Representation A G W} (f : IntertwiningMap ρ σ)
-    (H : Subgroup G) [H.FiniteIndex] :
-    Module.Finite A[H] (f.res H.subtype).ker.toRepresentation.asModule ↔
-      Module.Finite A[G] f.ker.toRepresentation.asModule := by
-  have h : (f.res H.subtype).ker = f.ker.res H.subtype := SetLike.ext fun x ↦ by
-    rw [mem_ker, coe_res, Subrepresentation.mem_res, mem_ker]
-  rw [h, Subrepresentation.toRepresentation_res]
-  exact finite_asModule_comp_subtype_iff H
 
 /-- **Finite generation passes to extensions.** If `ρ → σ → τ → 0` is exact and `ρ` and `τ` are
 finitely generated over `A[G]`, then so is `σ`. -/

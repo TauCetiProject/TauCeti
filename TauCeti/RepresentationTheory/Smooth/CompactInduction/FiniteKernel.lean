@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RepresentationTheory.FinitelyGenerated
 public import TauCeti.RepresentationTheory.Smooth.CompactInduction.Frobenius
+import TauCeti.LinearAlgebra.LinearMap.Range
 import TauCeti.RepresentationTheory.Subrepresentation.Quotient
 
 /-!
@@ -31,9 +32,14 @@ extension to `c-Ind_H^G τ` shows that the quotient map descends along `F`.
   subgroups `H' ≤ H` with `H` compact and a surjection `π : τ' → τ|_{H'}` with `τ'` on a finitely
   generated module and `ker π` finitely generated, the intertwiner
   `F : c-Ind_{H'}^G τ' → c-Ind_H^G τ`, `[1, w] ↦ [1, π w]`, has kernel of finite type.
+* `Representation.IntertwiningMap.exists_compactInduction_surjective_of_surjective`: this `F`
+  exists and is surjective.
+* `Representation.exists_compactInduction_directSum_surjective`: finitely many surjections
+  `c-Ind_H^G (τ i) → ρ i` with kernels of finite type give a surjection
+  `c-Ind_H^G (⊕ τ i) → ⊕ ρ i` with kernel of finite type.
 
-This is the step that replaces projectivity of compact inductions in the exact-sequence calculus
-of `TauCeti.RepresentationTheory.Smooth.FinitelyPresented.Exact`.
+The first two results replace projectivity of compact inductions in the exact-sequence calculus of
+`TauCeti.RepresentationTheory.Smooth.FinitelyPresented.Exact`.
 -/
 
 public section
@@ -213,5 +219,68 @@ theorem IntertwiningMap.finite_asModule_ker_of_apply_compactInductionUnit [Modul
         rw [F.isIntertwining, hF, hF, hy, (compactInductionUnit (τ := τ) hH).isIntertwining]
         exact sub_self _
       exact h0
+
+/-- **Surjections between compact inductions from nested subgroups.** Let `H' ≤ H` be open
+subgroups with `H` compact and `π : τ' → τ|_{H'}` a surjective intertwiner with finitely generated
+kernel from a smooth representation of `H'` on a finitely generated module. The intertwiner
+`F : c-Ind_{H'}^G τ' → c-Ind_H^G τ` sending the identity-coset vector of `w` to that of `π w` is
+surjective with kernel finitely generated over `A[G]`. -/
+theorem IntertwiningMap.exists_compactInduction_surjective_of_surjective [Module.Finite A W']
+    [IsSmooth τ] [IsSmooth τ'] {hle : H' ≤ H}
+    {π : IntertwiningMap τ' (τ.comp (Subgroup.inclusion hle))} (hπ : Function.Surjective π)
+    (hπk : (LinearMap.ker π.toLinearMap).FG) (hH : IsOpen (H : Set G)) (hH' : IsOpen (H' : Set G))
+    (hHc : IsCompact (H : Set G)) :
+    ∃ F : IntertwiningMap τ'.compactInduction.toRepresentation τ.compactInduction.toRepresentation,
+      (∀ w, F (compactInductionUnit hH' w) = compactInductionUnit hH (π w)) ∧
+        Function.Surjective F ∧ Module.Finite A[G] F.ker.toRepresentation.asModule := by
+  let e := compactInductionUnit (τ := τ) hH
+  let ψ := (e.res (Subgroup.inclusion hle)).comp π
+  -- `H'` acts on `c-Ind_H^G τ` through its image in `H`.
+  let φ : IntertwiningMap τ' (τ.compactInduction.toRepresentation.comp H'.subtype) := ψ
+  let F := φ.compactInductionLift hH'
+  have hF (w : W') : F (compactInductionUnit hH' w) = e (π w) :=
+    (φ.compactInductionLift_apply_compactInductionUnit hH' w).trans <|
+      show ψ w = e (π w) by rw [IntertwiningMap.comp_apply, IntertwiningMap.coe_res]
+  refine ⟨F, hF, LinearMap.surjective_of_span_range_eq_top F.toLinearMap
+    (span_range_compactInduction_compactInductionUnit_eq_top hH Submodule.span_univ) ?_,
+    finite_asModule_ker_of_apply_compactInductionUnit hH hH' hHc hle hπ hπk F hF⟩
+  rintro ⟨g, w, _⟩
+  obtain ⟨w, rfl⟩ := hπ w
+  exact ⟨_, (IntertwiningMap.isIntertwining _ _ F g (compactInductionUnit hH' w)).trans
+    (by rw [hF])⟩
+
+/-- For smooth representations `τ i` of an open subgroup `H`, finitely many surjections
+`p i : c-Ind_H^G (τ i) → ρ i` with kernels of finite type give a surjection
+`c-Ind_H^G (⊕ τ i) → ⊕ ρ i` with kernel of finite type, if `c-Ind_H^G (⊕ τ i)` is of finite
+type. -/
+theorem exists_compactInduction_directSum_surjective {ι : Type*} [Finite ι]
+    {H : Subgroup G} {W V : ι → Type*} [∀ i, AddCommGroup (W i)] [∀ i, Module A (W i)]
+    [∀ i, AddCommGroup (V i)] [∀ i, Module A (V i)]
+    {τ : ∀ i, Representation A H (W i)} [∀ i, IsSmooth (τ i)]
+    {ρ : ∀ i, Representation A G (V i)}
+    [Module.Finite A[G] (directSum τ).compactInduction.toRepresentation.asModule]
+    {p : ∀ i, IntertwiningMap (τ i).compactInduction.toRepresentation (ρ i)}
+    (hH : IsOpen (H : Set G)) (hp : ∀ i, Function.Surjective (p i))
+    (hpk : ∀ i, Module.Finite A[G] (p i).ker.toRepresentation.asModule) :
+    ∃ P : IntertwiningMap (directSum τ).compactInduction.toRepresentation (directSum ρ),
+      Function.Surjective P ∧ Module.Finite A[G] P.ker.toRepresentation.asModule := by
+  classical
+  let φ (i : ι) : IntertwiningMap (τ i) ((directSum ρ).comp H.subtype) :=
+    (((IntertwiningMap.lof ρ i).comp (p i)).res H.subtype).comp
+      (compactInductionUnit hH)
+  let P := (IntertwiningMap.directSumToModule φ).compactInductionLift hH
+  -- On the summand `c-Ind_H^G (τ i)` the map `P` is `p i`.
+  have hP (i : ι) :
+      P.comp (compactInductionMap (.lof τ i)) = (IntertwiningMap.lof ρ i).comp (p i) :=
+    IntertwiningMap.compactInduction_ext hH fun w hw ↦ by
+      rw [← compactInductionUnit_apply hH w hw]
+      simp [P, φ, compactInductionMap_compactInductionUnit]
+  refine ⟨P, IntertwiningMap.surjective_and_finite_asModule_ker_of_apply_eq_lof
+    (V' := fun i ↦ (τ i).compactInduction.toSubmodule)
+    (W := (directSum τ).compactInduction.toSubmodule) (ρ := ρ)
+    (ρ' := fun i ↦ (τ i).compactInduction.toRepresentation) (p := p)
+    (f := fun i ↦ compactInductionMap (.lof τ i)) hp hpk fun i v ↦ ?_⟩
+  exact (IntertwiningMap.comp_apply _ _ _ P _ v).symm.trans ((congrArg (fun F ↦ F v) (hP i)).trans
+    (IntertwiningMap.comp_apply _ _ _ (.lof ρ i) (p i) v))
 
 end Representation

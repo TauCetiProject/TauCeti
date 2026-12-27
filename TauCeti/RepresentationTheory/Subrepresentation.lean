@@ -161,6 +161,8 @@ coset `g H` (`Subrepresentation.map_eq_map_of_mk_eq`).
 * `Subrepresentation.isSimpleModule_asSubmodule_iff`
 * `Subrepresentation.equivProdOfIsCompl`
 * `Subrepresentation.isIntertwiningMap_projectionOnto`
+* `Representation.IntertwiningMap.ker_res`: the kernel of a restriction is the restriction of the
+  kernel.
 * `Representation.IntertwiningMap.equivProdKer`: a retract splits off with complement the kernel
   of the retraction.
 * `Subrepresentation.exists_isCompl_of_basis`: a subrepresentation spanned by a part of a basis
@@ -700,6 +702,15 @@ end Translate
 end Subrepresentation
 
 namespace Representation
+
+/-- The kernel of the restriction of an intertwining map along a monoid homomorphism is the
+restriction of its kernel. -/
+@[simp]
+theorem IntertwiningMap.ker_res {A G H U W : Type*} [Semiring A] [Monoid G] [Monoid H]
+    [AddCommMonoid U] [Module A U] [AddCommMonoid W] [Module A W] {υ : Representation A G U}
+    {σ : Representation A G W} (f : IntertwiningMap υ σ) (φ : H →* G) :
+    (f.res φ).ker = f.ker.res φ :=
+  SetLike.ext fun x ↦ by rw [mem_ker, coe_res, Subrepresentation.mem_res, mem_ker]
 
 section Retract
 

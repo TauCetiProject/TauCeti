@@ -124,41 +124,20 @@ private theorem exists_lift [IsNoetherianRing A] {U : OpenSubgroup G} (hU : IsCo
   have hπv (v : Fin n → A) : π v = Fintype.linearCombination A w v := rfl
   have hπ : Function.Surjective π :=
     LinearMap.range_eq_top.1 ((Fintype.range_linearCombination A w).trans hw)
-  let φ : IntertwiningMap (trivial A (U' : Subgroup G) (Fin n → A))
-      (τ.compactInduction.toRepresentation.comp (U' : Subgroup G).subtype) :=
-    (e.toLinearMap ∘ₗ π.toLinearMap).intertwiningMap_of_isIntertwiningMap _ _ fun g v ↦ by
-      simp only [LinearMap.comp_apply, IntertwiningMap.toLinearMap_apply, trivial_apply]
-      conv_lhs => rw [← hfixW' g (π v)]
-      -- `g ∈ U'` acts on `c-Ind_U^G τ` through its image in `U`.
-      exact IntertwiningMap.isIntertwining _ _ e _ _
-  let F := φ.compactInductionLift U'.isOpen
-  have hF (v : Fin n → A) : F (compactInductionUnit U'.isOpen v) = e (π v) :=
-    φ.compactInductionLift_apply_compactInductionUnit U'.isOpen v
+  obtain ⟨F, hF, hFs, hFk⟩ := IntertwiningMap.exists_compactInduction_surjective_of_surjective hπ
+    (IsNoetherian.noetherian _) U.isOpen U'.isOpen hU
   let μ : IntertwiningMap (trivial A (U' : Subgroup G) (Fin n → A))
       (σ.comp (U' : Subgroup G).subtype) :=
     (Fintype.linearCombination A m).intertwiningMap_of_isIntertwiningMap _ _
       fun g v ↦ by simp [Fintype.linearCombination_apply, hfixM]
   have hμv (v : Fin n → A) : μ v = Fintype.linearCombination A m v := rfl
   let T := μ.compactInductionLift U'.isOpen
-  refine ⟨U', n, F, T, fun z ↦ ?_,
-    IntertwiningMap.finite_asModule_ker_of_apply_compactInductionUnit U.isOpen U'.isOpen hU hle
-      hπ (IsNoetherian.noetherian _) F hF,
-    IntertwiningMap.compactInduction_ext U'.isOpen fun v hv ↦ ?_⟩
-  · -- The translates of the identity-coset vectors of the `w i` span `c-Ind_U^G τ`.
-    have hz : z ∈ Submodule.span A _ :=
-      (span_range_compactInduction_compactInductionUnit_eq_top (τ := τ) U.isOpen hw).symm ▸
-        Submodule.mem_top (x := z)
-    refine (Submodule.span_le (p := LinearMap.range F.toLinearMap)).2 ?_ hz
-    rintro _ ⟨⟨g, _, ⟨i, rfl⟩⟩, rfl⟩
-    refine ⟨_, (IntertwiningMap.isIntertwining _ _ F g (compactInductionUnit U'.isOpen
-      (Pi.single i 1))).trans ?_⟩
-    rw [hF, hπv, Fintype.linearCombination_apply_single, one_smul]
-  · rw [← compactInductionUnit_apply U'.isOpen v hv, IntertwiningMap.comp_apply,
-      IntertwiningMap.comp_apply, hF,
-      IntertwiningMap.compactInductionLift_apply_compactInductionUnit]
-    rw [hμv, hπv, Fintype.linearCombination_apply, Fintype.linearCombination_apply, map_sum,
-      map_sum, map_sum]
-    simp [hm]
+  refine ⟨U', n, F, T, hFs, hFk, IntertwiningMap.compactInduction_ext U'.isOpen fun v hv ↦ ?_⟩
+  rw [← compactInductionUnit_apply U'.isOpen v hv, IntertwiningMap.comp_apply,
+    IntertwiningMap.comp_apply, hF, IntertwiningMap.compactInductionLift_apply_compactInductionUnit,
+    hμv, hπv, Fintype.linearCombination_apply, Fintype.linearCombination_apply, map_sum, map_sum,
+    map_sum]
+  simp [e, hm]
 
 /-- **Kernels of surjections onto finitely presented representations are of finite type.** Over a
 Noetherian ring, a surjection onto a finitely presented representation from a smooth
