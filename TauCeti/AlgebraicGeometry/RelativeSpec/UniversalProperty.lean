@@ -94,15 +94,6 @@ def relativeSpecLift (φ : A ⟶ q.pushforwardStructureAlgebra) : T ⟶ A.relati
   relativeGluingDataLift A.coequifibered_toSectionsPresheaf q (liftSections φ)
     (liftSections_naturality φ)
 
-/-- `ι_relativeSpecLift`, with the ring map written as `liftSections φ U`. -/
-private lemma ι_relativeSpecLift_liftSections (φ : A ⟶ q.pushforwardStructureAlgebra)
-    (U : X.AffineZariskiSite) :
-    (q ⁻¹ᵁ U.toOpens).ι ≫ relativeSpecLift φ = (q ⁻¹ᵁ U.toOpens).toSpecΓ ≫
-      Spec.map (liftSections φ U) ≫
-        relativeGluingDataChart A.coequifibered_toSectionsPresheaf U :=
-  ι_relativeGluingDataLift A.coequifibered_toSectionsPresheaf q (liftSections φ)
-    (liftSections_naturality φ) U
-
 omit [A.X.IsQuasicoherent] in
 private lemma sectionsToPreimage_structure (φ : A ⟶ q.pushforwardStructureAlgebra)
     (U : X.Opens) :
@@ -149,8 +140,9 @@ private lemma relativeSpecLift_appLE (φ : A ⟶ q.pushforwardStructureAlgebra)
     (Scheme.Hom.appLE_eq_app W.toSpecΓ (U := ⊤)).trans (Scheme.Opens.toSpecΓ_appTop W)
   -- Compose with the inclusion `q⁻¹ U ⟶ T`, where the lift is the chart map.
   rw [← cancel_mono W.topIso.inv, ← hW, Scheme.Hom.appLE_comp_appLE,
-    hcongr _ _ (ι_relativeSpecLift_liftSections φ U) _
-      (hcomp (W.toSpecΓ ≫ Spec.map (liftSections φ U)))]
+    hcongr (W.ι ≫ relativeSpecLift φ) _
+      (ι_relativeGluingDataLift A.coequifibered_toSectionsPresheaf q (liftSections φ)
+        (liftSections_naturality φ) U) _ (hcomp (W.toSpecΓ ≫ Spec.map (liftSections φ U)))]
   have h1 : (W.toSpecΓ ≫ Spec.map (liftSections φ U) ≫ ι).appLE P ⊤
       (hcomp (W.toSpecΓ ≫ Spec.map (liftSections φ U))) =
       (Spec.map (liftSections φ U) ≫ ι).appLE P ⊤ (hcomp _) ≫ W.toSpecΓ.appLE ⊤ ⊤ le_top :=
@@ -192,8 +184,9 @@ lemma ι_relativeSpecLift (φ : A ⟶ q.pushforwardStructureAlgebra) (U : X.Affi
       U.toOpens).toRingHom.comp (sectionsAlgHom φ U.toOpens).toRingHom) := by
     ext x
     exact liftSections_apply φ U x
-  rw [ι_relativeSpecLift_liftSections, h]
-  rfl
+  rw [← h]
+  exact ι_relativeGluingDataLift A.coequifibered_toSectionsPresheaf q (liftSections φ)
+    (liftSections_naturality φ) U
 
 variable {T' : Scheme.{u}} {q' : T' ⟶ X}
 
@@ -212,12 +205,17 @@ lemma relativeSpecLift_comp_pushforwardStructureAlgebraMap (g : T' ⟶ T) (hg : 
       Spec.map (liftSections (φ ≫ Scheme.Hom.pushforwardStructureAlgebraMap g rfl) U) =
         r ≫ (q ⁻¹ᵁ U.toOpens).toSpecΓ ≫ Spec.map (liftSections φ U) := by
     rw [liftSections_comp, Spec.map_comp, Scheme.Opens.toSpecΓ_SpecMap_appLE_assoc]
+  have h₁ := ι_relativeGluingDataLift A.coequifibered_toSectionsPresheaf (g ≫ q)
+    (liftSections (φ ≫ Scheme.Hom.pushforwardStructureAlgebraMap g rfl))
+    (liftSections_naturality _) U
+  have h₂ := ι_relativeGluingDataLift A.coequifibered_toSectionsPresheaf q (liftSections φ)
+    (liftSections_naturality φ) U
   -- Composed as terms, since the source of the chart over `U` is the spectrum of `Γ(A.X, U)` only
   -- after unfolding `A.sectionsPresheaf`, which `rw` does not do.
-  exact (ι_relativeSpecLift_liftSections _ U).trans <| (Category.assoc _ _ _).symm.trans <|
+  exact h₁.trans <| (Category.assoc _ _ _).symm.trans <|
     (congrArg (· ≫ relativeGluingDataChart A.coequifibered_toSectionsPresheaf U) h).trans <|
-    (Category.assoc _ _ _).trans <| (congrArg (r ≫ ·) ((Category.assoc _ _ _).trans
-      (ι_relativeSpecLift_liftSections φ U).symm)).trans (Scheme.Hom.resLE_comp_ι_assoc _ _ _)
+    (Category.assoc _ _ _).trans <| (congrArg (r ≫ ·)
+      ((Category.assoc _ _ _).trans h₂.symm)).trans (Scheme.Hom.resLE_comp_ι_assoc _ _ _)
 
 /-- On sections over the inverse image of an affine open `U` of `X`, the lift sends a function
 on `Spec_X A`, read as a section of `A` over `U` through its chart, to its image under `φ`. -/

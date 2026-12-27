@@ -40,12 +40,6 @@ namespace AlgebraicGeometry.Scheme
 
 variable {X Y : Scheme.{u}}
 
-/-- `Scheme.presheaf_map_homOfLE_comp`, applied to a section. -/
-private lemma res_res {U V W : X.Opens} (e : V ≤ U) (e' : W ≤ V) (x : Γ(X, U)) :
-    X.presheaf.map (homOfLE e').op (X.presheaf.map (homOfLE e).op x) =
-      X.presheaf.map (homOfLE (e'.trans e)).op x :=
-  RingHom.congr_fun (X.presheaf_map_homOfLE_comp e' e) x
-
 /-- If the open where `t` is invertible is scheme-theoretically dense, then the restriction of `t`
 to every open is a nonzerodivisor. -/
 theorem res_mem_nonZeroDivisors (t : Γ(X, ⊤))
@@ -58,7 +52,7 @@ theorem res_mem_nonZeroDivisors (t : Γ(X, ⊤))
     (Scheme.Hom.image_le_opensRange _ _).trans (X.basicOpen t).opensRange_ι.le
   have ht : IsUnit ((X.basicOpen t).ι.app U (X.presheaf.map (homOfLE (le_top : U ≤ ⊤)).op t)) :=
     (congrArg IsUnit ((ConcreteCategory.congr_hom (Scheme.Opens.ι_app _ U) _).trans
-      (res_res le_top _ t))).mpr (X.isUnit_res_of_le_basicOpen t hle)
+      (TopCat.Presheaf.restrict_restrict _ le_top t))).mpr (X.isUnit_res_of_le_basicOpen t hle)
   have h := congrArg ((X.basicOpen t).ι.app U) hx
   rw [map_mul, map_zero] at h
   rw [map_zero]
@@ -82,9 +76,9 @@ theorem isSchemeTheoreticallyDominant_ι_basicOpen (t : Γ(X, ⊤)) {ι : Type*}
   -- `x` vanishes where `t` is invertible, so it is killed by a power of `t`.
   have hx' : algebraMap Γ(X, (U i).val) Γ(X, X.basicOpen s) x =
       algebraMap Γ(X, (U i).val) Γ(X, X.basicOpen s) 0 :=
-    (res_res _ hs x).symm.trans <| (congrArg _ ((ConcreteCategory.congr_hom
-      (Scheme.Opens.ι_app _ (U i).val) x).symm.trans (RingHom.mem_ker.mp hx))).trans <|
-        (map_zero _).trans (map_zero _).symm
+    (TopCat.Presheaf.restrict_restrict hs _ x).symm.trans <| (congrArg _
+      ((ConcreteCategory.congr_hom (Scheme.Opens.ι_app _ (U i).val) x).symm.trans
+        (RingHom.mem_ker.mp hx))).trans <| (map_zero _).trans (map_zero _).symm
   have := (U i).property.isLocalization_basicOpen s
   obtain ⟨⟨_, n, rfl⟩, hn⟩ := IsLocalization.exists_of_eq (M := Submonoid.powers s) hx'
   rw [mul_zero] at hn
@@ -113,12 +107,13 @@ theorem res_dvd_of_forall_mem (t : Γ(X, ⊤)) [IsSchemeTheoreticallyDominant (X
     refine (mul_cancel_left_mem_nonZeroDivisors (res_mem_nonZeroDivisors t (V x ⊓ V y))).mp ?_
     have hx := congrArg (X.presheaf.map (homOfLE (inf_le_left : V x ⊓ V y ≤ _)).op) (hg x)
     have hy := congrArg (X.presheaf.map (homOfLE (inf_le_right : V x ⊓ V y ≤ _)).op) (hg y)
-    rw [map_mul, res_res, res_res] at hx hy
+    rw [map_mul, ← RingHom.comp_apply, ← RingHom.comp_apply, X.presheaf_map_homOfLE_comp,
+      X.presheaf_map_homOfLE_comp] at hx hy
     exact hx.symm.trans hy
   obtain ⟨q, hq, -⟩ := X.sheaf.existsUnique_gluing' V U (fun x ↦ homOfLE (hV x))
     (fun x hx ↦ Opens.mem_iSup.mpr ⟨⟨x, hx⟩, hxV _⟩) g hcompat
   refine ⟨q, X.IsSheaf.section_ext fun x hx ↦ ⟨V ⟨x, hx⟩, hV _, hxV _, ?_⟩⟩
-  rw [hg, map_mul, res_res]
+  rw [hg, map_mul, ← RingHom.comp_apply, X.presheaf_map_homOfLE_comp]
   exact congrArg _ (hq ⟨x, hx⟩).symm
 
 /-- **Regular functions pull back along flat morphisms.** If the open where `t` is invertible is

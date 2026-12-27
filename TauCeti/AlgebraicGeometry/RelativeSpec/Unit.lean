@@ -56,34 +56,22 @@ lemma top_le_preimage_relativeSpecToBase (U : X.AffineZariskiSite) :
     ⊤ ≤ A.relativeSpecCover.f U ⁻¹ᵁ (A.relativeSpecToBase ⁻¹ᵁ U.toOpens) := by
   rw [A.relativeSpecToBase_preimage U, Scheme.Hom.preimage_opensRange]
 
-/-- Functions on the inverse image of an affine open `U` are the elements of `Γ(A.X, U)`. -/
-private def chartSectionsIso (U : X.AffineZariskiSite) :
-    Γ(A.relativeSpec, A.relativeSpecToBase ⁻¹ᵁ U.toOpens) ≅
-      A.sectionsPresheaf.obj (op U.toOpens) :=
-  relativeGluingDataSectionsIso A.coequifibered_toSectionsPresheaf U
-
-/-- The comparison `chartSectionsIso` is pullback along the chart `Spec Γ(A.X, U)`. -/
-private lemma chartSectionsIso_hom (U : X.AffineZariskiSite) :
-    (chartSectionsIso A U).hom =
-      (A.relativeSpecCover.f U).appLE _ ⊤ (A.top_le_preimage_relativeSpecToBase U) ≫
-        (Scheme.ΓSpecIso (CommRingCat.of Γ(A.X, U.toOpens))).hom :=
-  relativeGluingDataSectionsIso_hom A.coequifibered_toSectionsPresheaf U _
-
 /-- The chart comparisons are compatible with restriction between affine opens: the charts are
 glued along the spectra of the restriction maps of `A`. -/
-private lemma chartSectionsIso_hom_naturality {U U' : X.AffineZariskiSite} (i : U ⟶ U') :
+private lemma relativeGluingDataSectionsIso_hom_naturality {U U' : X.AffineZariskiSite}
+    (i : U ⟶ U') :
     A.relativeSpec.presheaf.map
         (homOfLE (Scheme.Hom.preimage_mono _ ((toOpensFunctor X).map i).le)).op ≫
-      (chartSectionsIso A U).hom =
-    (chartSectionsIso A U').hom ≫ A.sectionsPresheaf.map ((toOpensFunctor X).map i).op := by
-  have hι : Spec.map (A.sectionsPresheaf.map ((toOpensFunctor X).map i).op) ≫
-      A.relativeSpecCover.f U' = A.relativeSpecCover.f U := by
-    have := colimit.w A.relativeSpecGluingData.functor i
-    rw [A.relativeSpecGluingData_functor_map] at this
-    exact this
-  rw [chartSectionsIso_hom, chartSectionsIso_hom]
+      (relativeGluingDataSectionsIso A.coequifibered_toSectionsPresheaf U).hom =
+    (relativeGluingDataSectionsIso A.coequifibered_toSectionsPresheaf U').hom ≫
+      A.sectionsPresheaf.map ((toOpensFunctor X).map i).op := by
+  rw [relativeGluingDataSectionsIso_hom A.coequifibered_toSectionsPresheaf U
+      (A.top_le_preimage_relativeSpecToBase U),
+    relativeGluingDataSectionsIso_hom A.coequifibered_toSectionsPresheaf U'
+      (A.top_le_preimage_relativeSpecToBase U')]
   exact (Scheme.Hom.map_appLE_assoc _ _ _ _).trans
-    (Scheme.Hom.appLE_ΓSpecIso_hom_naturality _ _ hι.symm _ _)
+    (Scheme.Hom.appLE_ΓSpecIso_hom_naturality _ _
+      (map_comp_relativeGluingDataChart A.coequifibered_toSectionsPresheaf i).symm _ _)
 
 /-- Sections of the function algebra of `Spec_X A` above an affine open are the sections of `A`.
 
@@ -92,12 +80,13 @@ The isomorphism identifies the inverse image of the affine open `U` with the cha
 def relativeSpecCoverFunctionAlgebraSectionsRingEquiv (U : X.AffineZariskiSite) :
     Γ(A.relativeSpecToBase.pushforwardStructureAlgebra.X, U.val) ≃+* Γ(A.X, U.val) :=
   (A.relativeSpecToBase.pushforwardStructureAlgebraSectionsRingEquiv U.val).trans
-    (chartSectionsIso A U).commRingCatIsoToRingEquiv
+    (relativeGluingDataSectionsIso A.coequifibered_toSectionsPresheaf U).commRingCatIsoToRingEquiv
 
 private lemma relativeSpecCoverFunctionAlgebraSectionsRingEquiv_eq (U : X.AffineZariskiSite)
     (x : Γ(A.relativeSpecToBase.pushforwardStructureAlgebra.X, U.val)) :
-    A.relativeSpecCoverFunctionAlgebraSectionsRingEquiv U x = (chartSectionsIso A U).hom
-      (A.relativeSpecToBase.pushforwardStructureAlgebraSectionsRingEquiv U.val x) :=
+    A.relativeSpecCoverFunctionAlgebraSectionsRingEquiv U x =
+      (relativeGluingDataSectionsIso A.coequifibered_toSectionsPresheaf U).hom
+        (A.relativeSpecToBase.pushforwardStructureAlgebraSectionsRingEquiv U.val x) :=
   rfl
 
 /-- Over an affine open `U`, the section comparison pulls a function back along the chart
@@ -108,7 +97,8 @@ lemma relativeSpecCoverFunctionAlgebraSectionsRingEquiv_apply (U : X.AffineZaris
       (Scheme.ΓSpecIso (CommRingCat.of Γ(A.X, U.val))).hom
         ((A.relativeSpecCover.f U).appLE _ ⊤ (A.top_le_preimage_relativeSpecToBase U)
           (A.relativeSpecToBase.pushforwardStructureAlgebraSectionsRingEquiv U.val x)) :=
-  ConcreteCategory.congr_hom (chartSectionsIso_hom A U) _
+  ConcreteCategory.congr_hom (relativeGluingDataSectionsIso_hom A.coequifibered_toSectionsPresheaf U
+    (A.top_le_preimage_relativeSpecToBase U)) _
 
 /-- The section comparisons over affine opens, as an isomorphism of presheaves of rings on the
 small affine Zariski site. -/
@@ -117,8 +107,8 @@ private def affineSectionsIso :
       (toOpensFunctor X).op ⋙ A.sectionsPresheaf :=
   Functor.isoWhiskerLeft _ A.relativeSpecToBase.pushforwardStructureAlgebraPresheafIso ≪≫
     NatIso.ofComponents
-      (fun U ↦ chartSectionsIso A U.unop)
-      (fun i ↦ chartSectionsIso_hom_naturality A i.unop)
+      (fun U ↦ relativeGluingDataSectionsIso A.coequifibered_toSectionsPresheaf U.unop)
+      (fun i ↦ relativeGluingDataSectionsIso_hom_naturality A i.unop)
 
 /-- The extension of the affine section comparisons to all opens, using that both presheaves
 of rings are sheaves and that affine opens are cover-dense. -/
@@ -131,7 +121,7 @@ private def pushforwardSectionsPresheafIso :
 private lemma pushforwardSectionsPresheafIso_hom_app (U : X.AffineZariskiSite) :
     (pushforwardSectionsPresheafIso A).hom.app (op U.toOpens) =
       A.relativeSpecToBase.pushforwardStructureAlgebraPresheafIso.hom.app (op U.toOpens) ≫
-        (chartSectionsIso A U).hom :=
+        (relativeGluingDataSectionsIso A.coequifibered_toSectionsPresheaf U).hom :=
   NatTrans.congr_app (Functor.IsCoverDense.sheafHom_restrict_eq
     (K := Opens.grothendieckTopology X) (ℱ' := ⟨_, isSheaf_sectionsPresheaf A⟩)
     (affineSectionsIso A).hom) (op U)
@@ -150,8 +140,12 @@ private lemma toSectionsPresheaf_comp_pushforwardSectionsPresheafIso_hom :
   have hc := NatTrans.congr_app
     A.relativeSpecToBase.pushforwardStructureAlgebra_toSectionsPresheaf_comp (op V.toOpens)
   rw [NatTrans.comp_app] at hc
-  rw [NatTrans.comp_app, pushforwardSectionsPresheafIso_hom_app, reassoc_of% hc]
-  exact toBase_app_relativeGluingDataSectionsIso_hom A.coequifibered_toSectionsPresheaf V
+  rw [NatTrans.comp_app, pushforwardSectionsPresheafIso_hom_app]
+  -- Composed as terms, since the source of `relativeGluingDataSectionsIso` is a ring of functions
+  -- on `A.relativeSpec` only after unfolding `CommMon.relativeSpec`, which `rw` does not do.
+  exact (Category.assoc _ _ _).symm.trans <| (congrArg
+    (· ≫ (relativeGluingDataSectionsIso A.coequifibered_toSectionsPresheaf V).hom) hc).trans <|
+      toBase_app_relativeGluingDataSectionsIso_hom A.coequifibered_toSectionsPresheaf V
 
 /-- The algebra-side unit of relative Spec: the function algebra `p_* 𝒪` of the relative
 spectrum `p : Spec_X A ⟶ X` is isomorphic to `A`. Over each affine open `U`, it is the
@@ -195,9 +189,14 @@ lemma relativeSpecPushforwardIso_hom_naturality (f : A ⟶ B) :
   have hle : B.relativeSpecToBase ⁻¹ᵁ V.toOpens ≤ g ⁻¹ᵁ (A.relativeSpecToBase ⁻¹ᵁ V.toOpens) := by
     rw [← Scheme.Hom.comp_preimage, CommMon.relativeSpecMap_relativeSpecToBase]
   -- On the charts over `V`, `g` is the spectrum of the algebra map `f` on sections.
-  have hring : g.appLE _ _ hle ≫ (chartSectionsIso B V).hom = (chartSectionsIso A V).hom ≫
-      CommRingCat.ofHom (CommMon.sectionsAlgHom f V.toOpens).toRingHom := by
-    rw [chartSectionsIso_hom, chartSectionsIso_hom]
+  have hring : g.appLE _ _ hle ≫
+        (relativeGluingDataSectionsIso B.coequifibered_toSectionsPresheaf V).hom =
+      (relativeGluingDataSectionsIso A.coequifibered_toSectionsPresheaf V).hom ≫
+        CommRingCat.ofHom (CommMon.sectionsAlgHom f V.toOpens).toRingHom := by
+    rw [relativeGluingDataSectionsIso_hom B.coequifibered_toSectionsPresheaf V
+        (B.top_le_preimage_relativeSpecToBase V),
+      relativeGluingDataSectionsIso_hom A.coequifibered_toSectionsPresheaf V
+        (A.top_le_preimage_relativeSpecToBase V)]
     exact (Scheme.Hom.appLE_comp_appLE_assoc (B.relativeSpecCover.f V) g _ _ ⊤ hle
       (B.top_le_preimage_relativeSpecToBase V) _).trans
         (Scheme.Hom.appLE_ΓSpecIso_hom_naturality _ _

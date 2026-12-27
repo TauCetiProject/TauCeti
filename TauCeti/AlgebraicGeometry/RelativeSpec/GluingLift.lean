@@ -5,8 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-import Mathlib.AlgebraicGeometry.AffineSpace
 public import TauCeti.AlgebraicGeometry.RelativeSpec.Basic
+import TauCeti.AlgebraicGeometry.AffineSpace.Basic
 import TauCeti.AlgebraicGeometry.Scheme.Opens
 import TauCeti.AlgebraicGeometry.Sites.SmallAffineZariski
 
@@ -110,17 +110,6 @@ section Function
 variable (s : ∀ U : X.AffineZariskiSite, F.obj (op U))
   (hs : ∀ ⦃U V : X.AffineZariskiSite⦄ (i : U ⟶ V), F.map i.op (s V) = s U)
 
-/-- The morphism from a spectrum to `Spec ℤ[x]` given by an element is natural in the ring. -/
-private lemma specMap_comp_toSpecMvPolyIntEquiv_symm {A B : CommRingCat.{u}} {φ : A ⟶ B} {a : A}
-    {b : B} (h : φ a = b) :
-    Spec.map φ ≫ (AffineSpace.toSpecMvPolyIntEquiv (ULift.{u} Unit)).symm
-        (fun _ ↦ (Scheme.ΓSpecIso A).inv a) =
-      (AffineSpace.toSpecMvPolyIntEquiv (ULift.{u} Unit)).symm
-        fun _ ↦ (Scheme.ΓSpecIso B).inv b := by
-  refine (AffineSpace.toSpecMvPolyIntEquiv (ULift.{u} Unit)).injective (funext fun j ↦ ?_)
-  rw [AffineSpace.toSpecMvPolyIntEquiv_comp, Equiv.apply_symm_apply, Equiv.apply_symm_apply, ← h,
-    ← ConcreteCategory.comp_apply, ← ConcreteCategory.comp_apply, Scheme.ΓSpecIso_inv_naturality]
-
 /-- For a family of elements `s U` of the rings `F(U)`, compatible with restriction, the global
 function on the glued scheme which is `s U` on the chart over `U`. -/
 def relativeGluingDataFunction : Γ((relativeGluingData H).glued, ⊤) :=
@@ -131,9 +120,15 @@ def relativeGluingDataFunction : Γ((relativeGluingData H).glued, ⊤) :=
         ι :=
           { app U := (AffineSpace.toSpecMvPolyIntEquiv (ULift.{u} Unit)).symm
               fun _ ↦ (Scheme.ΓSpecIso (F.obj (op U))).inv (s U)
-            naturality _ _ i :=
-              (congrArg (· ≫ _) (relativeGluingData_functor_map H i)).trans <|
-                (specMap_comp_toSpecMvPolyIntEquiv_symm (hs i)).trans (Category.comp_id _).symm } })
+            naturality U V i := by
+              have h : Spec.map (F.map i.op) ≫ (AffineSpace.toSpecMvPolyIntEquiv _).symm
+                    (fun _ ↦ (Scheme.ΓSpecIso (F.obj (op V))).inv (s V)) =
+                  (AffineSpace.toSpecMvPolyIntEquiv (ULift.{u} Unit)).symm
+                    fun _ ↦ (Scheme.ΓSpecIso (F.obj (op U))).inv (s U) := by
+                rw [AffineSpace.comp_toSpecMvPolyIntEquiv_symm, ← hs i]
+                simp only [← ConcreteCategory.comp_apply, Scheme.ΓSpecIso_inv_naturality]
+              exact (congrArg (· ≫ _) (relativeGluingData_functor_map H i)).trans
+                (h.trans (Category.comp_id _).symm) } })
     (ULift.up ())
 
 /-- On the chart over `U`, the function `relativeGluingDataFunction H s hs` is the element `s U` of

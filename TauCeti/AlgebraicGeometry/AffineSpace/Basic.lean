@@ -80,6 +80,16 @@ instance locallyOfFiniteType_over (n : Type u) [Finite n] (S B : Scheme.{u}) [S.
   rw [← comp_over (𝔸(n; S) ↘ S) B]
   infer_instance
 
+/-- Precomposing the morphism `Y ⟶ Spec ℤ[n]` given by functions `v` on `Y` with `f : X ⟶ Y` gives
+the morphism given by the pullbacks of these functions along `f`. -/
+@[simp]
+lemma comp_toSpecMvPolyIntEquiv_symm {n : Type u} {X Y : Scheme.{u}} (f : X ⟶ Y)
+    (v : n → Γ(Y, ⊤)) :
+    f ≫ (toSpecMvPolyIntEquiv n).symm v =
+      (toSpecMvPolyIntEquiv n).symm fun i ↦ f.appTop (v i) := by
+  refine (toSpecMvPolyIntEquiv n).injective (funext fun i ↦ ?_)
+  rw [toSpecMvPolyIntEquiv_comp, Equiv.apply_symm_apply, Equiv.apply_symm_apply]
+
 /-- Restricting the coordinates before pulling them back along `homOfVector` gives the
 corresponding restricted entries of the coordinate family. -/
 @[simp]

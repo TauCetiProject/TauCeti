@@ -9,7 +9,6 @@ public import TauCeti.AlgebraicGeometry.IdealSheaf.AffineZariskiSite
 public import TauCeti.AlgebraicGeometry.RelativeSpec.GluingLift
 public import TauCeti.RingTheory.ReesAlgebra.Extended.Map
 import TauCeti.AlgebraicGeometry.Morphisms.SchemeTheoreticallyDominant.BasicOpen
-import TauCeti.RingTheory.ReesAlgebra.Extended.MapLocalization
 public import Mathlib.AlgebraicGeometry.AffineSpace
 public import Mathlib.AlgebraicGeometry.IdealSheaf.Functorial
 public import Mathlib.AlgebraicGeometry.Morphisms.SchemeTheoreticallyDominant
