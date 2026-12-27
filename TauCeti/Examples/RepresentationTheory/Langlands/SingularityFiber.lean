@@ -45,7 +45,7 @@ example {ρ : Q →* Aut (_root_.CommHopfAlgCat.of k k[T;T⁻¹])} (hρ : ρ.com
     c.singularityFiber hq = ⊥ ∧
       coadjointNilpotentConePoints k (_root_.CommHopfAlgCat.of k k[T;T⁻¹]) k = {0} := by
   refine ⟨(Submodule.eq_bot_iff _).mpr fun ψ hψ ↦ ?_,
-    coadjointNilpotentConePoints_eq_singleton_zero_of_isCocomm _ k⟩
+    coadjointNilpotentConePoints_eq_singleton_zero_of_isCocomm k _ k⟩
   rw [mem_singularityFiber_iff_of_isCocomm hρ] at hψ
   exact (smul_eq_zero.mp hψ).resolve_left (sub_ne_zero.mpr h)
 
@@ -64,7 +64,7 @@ example {ρ : Q →* Aut (_root_.CommHopfAlgCat.of k k[T;T⁻¹])} (hρ : ρ.com
     (MultiplicativeGroup.tangentLinearEquiv (R := k) (B := k))
   refine ⟨eq_top_iff.mpr fun ψ _ ↦ ht ψ, LinearMap.liftBaseChange k e.toLinearMap, ht _,
     fun h0 ↦ one_ne_zero (α := k) ?_⟩
-  rw [coadjointNilpotentConePoints_eq_singleton_zero_of_isCocomm _ k,
+  rw [coadjointNilpotentConePoints_eq_singleton_zero_of_isCocomm k _ k,
     Set.mem_singleton_iff] at h0
   simpa using LinearMap.congr_fun h0 (1 ⊗ₜ e.symm 1)
 

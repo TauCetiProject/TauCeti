@@ -482,8 +482,9 @@ theorem invariants_charTwist_trivial_eq_bot {g : G} (hg : IsSMulRegular V ((χ g
   have hv' : (χ g : k) • v = v := by simpa [charTwist_apply_apply] using hv g
   simp only [smul_zero, sub_smul, one_smul, hv', sub_self]
 
-/-- **The invariants of a twisted dual representation** are the linear forms that the action of
-each `g` scales by `χ g`. -/
+/-- **The invariants of a twisted dual representation** are the linear forms `ψ` such that
+precomposition with each `ρ g` scales `ψ` by `χ g`. Equivalently, the dual action of `g`, which is
+precomposition with `ρ g⁻¹`, scales `ψ` by `(χ g)⁻¹`. -/
 theorem mem_invariants_charTwist_dual_iff {U : Type*} [AddCommMonoid U] [Module k U]
     {χ : G →* kˣ} {ρ : Representation k G U} {ψ : Module.Dual k U} :
     ψ ∈ (charTwist χ ρ.dual).invariants ↔ ∀ g v, ψ (ρ g v) = χ g * ψ v := by

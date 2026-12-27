@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.ClassFieldTheory.WeilGroup.Transfer
+import TauCeti.GroupTheory.SpecificGroups.Cyclic.Index
 
 /-!
 # The residue degree of a homomorphism from the Weil group
@@ -66,7 +67,7 @@ theorem weilResidueDegree_def (f : WeilGroup K →* G) :
 theorem exists_apply_eq_one_and_weilDegree_eq (f : WeilGroup K →* G) :
     ∃ w, f w = 1 ∧ weilDegree K w = .ofAdd (weilResidueDegree f : ℤ) := by
   obtain ⟨w, hw, h⟩ := (f.ker.map (weilDegree K)).pow_index_mem (.ofAdd 1)
-  exact ⟨w, hw, by rw [h, ← ofAdd_nsmul, nsmul_one, weilResidueDegree_def]⟩
+  exact ⟨w, MonoidHom.mem_ker.mp hw, by rw [h, ← ofAdd_nsmul, nsmul_one, weilResidueDegree_def]⟩
 
 /-- **The degrees of the elements of the kernel** of `f` are the multiples of the residue degree of
 `f`. -/
@@ -76,12 +77,9 @@ theorem exists_apply_eq_one_and_toAdd_weilDegree_eq_iff (f : WeilGroup K →* G)
   · rintro ⟨w, hw, rfl⟩
     -- The degree of `w` generates a subgroup of `n ℤ`, and its index is `|deg w|`.
     have h : Subgroup.zpowers (weilDegree K w) ≤ f.ker.map (weilDegree K) :=
-      Subgroup.zpowers_le.mpr (Subgroup.mem_map_of_mem _ hw)
-    have hi : (Subgroup.zpowers (weilDegree K w)).index = (weilDegree K w).toAdd.natAbs := by
-      rw [← Int.index_zmultiples, ← AddSubgroup.index_toSubgroup]
-      -- `zpowers` in `Multiplicative ℤ` is `zmultiples` in `ℤ` by definition.
-      congr 1
-    rwa [IsCyclic.subgroup_le_iff_index_dvd, hi, ← Int.natCast_dvd] at h
+      Subgroup.zpowers_le.mpr (Subgroup.mem_map_of_mem _ (MonoidHom.mem_ker.mpr hw))
+    rwa [IsCyclic.subgroup_le_iff_index_dvd, ← ofAdd_toAdd (weilDegree K w),
+      Subgroup.index_zpowers_ofAdd, ← Int.natCast_dvd] at h
   · obtain ⟨w, hw, h⟩ := exists_apply_eq_one_and_weilDegree_eq f
     exact ⟨w ^ n, by rw [map_zpow, hw, one_zpow], by simp [h, hn, mul_comm]⟩
 
