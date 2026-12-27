@@ -60,8 +60,8 @@ its period is the length of the primitive root of `w`.
 * `TauCeti.CoordinateAxesMonoid.wordPartHomologyEquiv_homologyπ`,
   `TauCeti.CoordinateAxesMonoid.wordPartHomologySuccEquiv_homologyπ`: the classes of explicit cycles
   in the degrees `n` and `n + 1`.
-* `TauCeti.CoordinateAxesMonoid.isZero_reducedHomology_wordPart`: the vanishing in the other
-  degrees.
+* `TauCeti.CoordinateAxesMonoid.isZero_reducedHomology_wordPartCyclic`: the vanishing in the
+  other degrees.
 * `TauCeti.CoordinateAxesMonoid.wordPartHomologySuccEquivOfEvenOrOdd_reducedHomologyB`,
   `TauCeti.CoordinateAxesMonoid.reducedHomologyB_wordPartCyclic_eq_zero_of_odd_of_even`: Connes'
   operator, in the two cases.
@@ -202,8 +202,8 @@ lemma exists_wordPartCyclic_extraDegeneracy_eq_or_σ_eq (hω : ω.Chain (· ≠ 
     exact .inr ⟨i, hwx.t.exists_σ_eq (by rwa [Function.comp_apply, Fin.finRotate_symm_succ])⟩
 
 /-- For a cyclic word `ω` of length `n + 1` without cyclic repetitions, if the value of the extra
-degeneracy at a simplex `y` of `B(ω)` of degree `n` is degenerate, then `y` is the basepoint. So only
-the basepoint of degree `n + 1` is both degenerate and a value of the extra degeneracy. -/
+degeneracy at a simplex `y` of `B(ω)` of degree `n` is degenerate, then `y` is the basepoint. So
+only the basepoint of degree `n + 1` is both degenerate and a value of the extra degeneracy. -/
 lemma eq_point_of_wordPartCyclic_extraDegeneracy_eq_σ (hω : ω.Chain (· ≠ ·)) (hn : ω.length = n + 1)
     (y : (wordPartCyclic ω).toSimplicial _⦋n⦌) (i : Fin (n + 1))
     (y' : (wordPartCyclic ω).toSimplicial _⦋n⦌)
@@ -395,7 +395,7 @@ private lemma succ_eq_mul_div : n + 1 = s * (w.length / s) := by
 include hn hω in
 /-- The reduced homology of `B(ω)`, for a word `ω` of length `n + 1` without cyclic repetitions,
 vanishes in the degrees other than `n` and `n + 1`. -/
-theorem isZero_reducedHomology_wordPart {j : ℕ} (h₀ : j ≠ n) (h₁ : j ≠ n + 1) :
+theorem isZero_reducedHomology_wordPartCyclic {j : ℕ} (h₀ : j ≠ n) (h₁ : j ≠ n + 1) :
     Limits.IsZero ((SimplicialObject.reducedHomology k j).obj
       (wordPartCyclic (w : Cycle ι)).toSimplicial) :=
   (MixedComplex.isZero_double_homology _ _ _ _ _ (by omega) (by omega)).of_iso
@@ -534,8 +534,8 @@ lemma wordPartHomologySuccEquiv_homologyπ (a : Submodule.torsionBy k k (1 - (-1
     (LinearMap.congr_fun (PrecyclicObject.one_sub_cyclicOperator_asHom_hom _ _) _)).symm
 
 include hi in
-/-- **Connes' operator on the homology of `B(ω)`.** Let `ω` have length `n + 1 = s i` and period `s`,
-without cyclic repetitions. Under the identifications `wordPartHomologyEquiv` and
+/-- **Connes' operator on the homology of `B(ω)`.** Let `ω` have length `n + 1 = s i` and period
+`s`, without cyclic repetitions. Under the identifications `wordPartHomologyEquiv` and
 `wordPartHomologySuccEquiv` of the reduced homology of `B(ω)` in the degrees `n` and `n + 1` with
 `k / (1 - ε)` and the `(1 - ε)`-torsion of `k`, where `ε = (-1)ⁿˢ`, Connes' operator is the
 multiplication by the sum `1 + ε + ⋯ + ε ^ (i - 1)`. -/
@@ -596,10 +596,11 @@ lemma wordPartHomologySuccEquivOfEvenOrOdd_apply (h : Even s ∨ Odd i)
       (wordPartHomologySuccEquiv w hn k hω hs z : k) := by
   rw [wordPartHomologySuccEquivOfEvenOrOdd, LinearEquiv.trans_apply, LinearEquiv.ofTop_apply]
 
-/-- **Connes' operator, first case.** Let `ω` have length `n + 1 = s i` and period `s`, without cyclic
-repetitions. If `s` is even or `i` is odd, then Connes' operator from the reduced homology of `B(ω)`
-in degree `n` to that in degree `n + 1` is the multiplication by `i`, under the identifications
-`wordPartHomologyEquivOfEvenOrOdd` and `wordPartHomologySuccEquivOfEvenOrOdd` of both with `k`. -/
+/-- **Connes' operator, first case.** Let `ω` have length `n + 1 = s i` and period `s`, without
+cyclic repetitions. If `s` is even or `i` is odd, then Connes' operator from the reduced homology
+of `B(ω)` in degree `n` to that in degree `n + 1` is the multiplication by `i`, under the
+identifications `wordPartHomologyEquivOfEvenOrOdd` and `wordPartHomologySuccEquivOfEvenOrOdd` of
+both with `k`. -/
 theorem wordPartHomologySuccEquivOfEvenOrOdd_reducedHomologyB (h : Even s ∨ Odd i) (x : k) :
     wordPartHomologySuccEquivOfEvenOrOdd w hn k hω hs hi h
       ((wordPartCyclic (w : Cycle ι)).reducedHomologyB k n
@@ -648,8 +649,8 @@ lemma coe_wordPartHomologySuccEquivOfOddOfEven (hs' : Odd s) (hi' : Even i)
 
 include hn hω hs hi in
 /-- **Connes' operator, second case.** Let `ω` have length `n + 1 = s i` and period `s`, without
-cyclic repetitions. If `s` is odd and `i` is even, then Connes' operator from the reduced homology of
-`B(ω)` in degree `n` to that in degree `n + 1` is zero. -/
+cyclic repetitions. If `s` is odd and `i` is even, then Connes' operator from the reduced homology
+of `B(ω)` in degree `n` to that in degree `n + 1` is zero. -/
 theorem reducedHomologyB_wordPartCyclic_eq_zero_of_odd_of_even (hs' : Odd s) (hi' : Even i) :
     (wordPartCyclic (w : Cycle ι)).reducedHomologyB k n = 0 := by
   ext y

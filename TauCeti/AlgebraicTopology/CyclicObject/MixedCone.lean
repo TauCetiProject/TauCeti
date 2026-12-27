@@ -555,7 +555,8 @@ lemma homologyB_homologyπ {R : Type*} [Ring R] (X : CyclicObject (ModuleCat.{v}
           (((AlgebraicTopology.alternatingFaceMapComplex _).obj X.toSimplicial).iCycles n c)) :
     X.homologyB n (((AlgebraicTopology.alternatingFaceMapComplex _).obj
         X.toSimplicial).homologyπ n c) =
-      ((AlgebraicTopology.alternatingFaceMapComplex _).obj X.toSimplicial).homologyπ (n + 1) c' := by
+      ((AlgebraicTopology.alternatingFaceMapComplex _).obj
+        X.toSimplicial).homologyπ (n + 1) c' := by
   obtain ⟨z, rfl⟩ := (ConcreteCategory.isIso_iff_bijective
     ((X.toPrecyclic.hochschildComplex.extendCyclesIso e (embeddingDownNatDownInt_f n)).hom ≫
       cyclesMap X.hochschildComplexIso.hom n)).1 inferInstance |>.2 c

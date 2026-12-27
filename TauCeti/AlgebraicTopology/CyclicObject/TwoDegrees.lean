@@ -169,10 +169,10 @@ variable {n}
 
 private lemma isIso_normalization_f (h : ∀ m, m + 1 = n → IsZero (X.toPrecyclic.obj m)) :
     IsIso ((X.normalization).f n) := by
-  refine (ConcreteCategory.isIso_iff_bijective _).2 ⟨?_, X.normalization_f_surjective n⟩
-  refine (injective_iff_map_eq_zero ((X.normalization).f n).hom).2 fun x hx ↦ ?_
-  rw [← Submodule.mem_bot R, ← X.toSimplicial.degenerateChains_eq_bot_of_isZero h]
-  exact (X.normalization_f_apply_eq_zero_iff n x).1 hx
+  have := X.toSimplicial.isIso_normalizedQuotientComplexπ_f_iff.2
+    (X.toSimplicial.degenerateChains_eq_bot_of_isZero h)
+  rw [normalization, comp_f]
+  infer_instance
 
 private lemma isIso_extraDegeneracy_comp_normalization_f
     (hs : IsCompl (LinearMap.range (X.extraDegeneracy n).hom)
@@ -203,10 +203,8 @@ private lemma isZero_extend_normalizedQuotientComplex_X {i : ℤ}
     (h : ∀ m : ℕ, m = i → X.toSimplicial.degenerateChains m = ⊤) :
     IsZero ((X.toSimplicial.normalizedQuotientComplex.extend e).X i) := by
   obtain ⟨m, rfl⟩ | hi := (le_or_gt 0 i).imp_left Int.eq_ofNat_of_zero_le
-  · refine IsZero.of_iso ?_ (extendXIso _ e (embeddingDownNatDownInt_f m))
-    refine ModuleCat.isZero_iff_subsingleton.2 (subsingleton_of_forall_eq 0 fun y ↦ ?_)
-    obtain ⟨x, rfl⟩ := X.normalization_f_surjective m y
-    exact (X.normalization_f_apply_eq_zero_iff m x).2 (h m rfl ▸ Submodule.mem_top)
+  · exact (X.toSimplicial.isZero_normalizedQuotientComplex_X_iff.2 (h m rfl)).of_iso
+      (extendXIso _ e (embeddingDownNatDownInt_f m))
   · exact isZero_extend_embeddingDownNatDownInt_X _ hi
 
 variable (n) in

@@ -44,11 +44,10 @@ namespace CyclicObject
 /-- The powers of the cyclic operator of a cyclic pointed set are the iterates of its underlying
 map. -/
 lemma iterate_t_toFun (X : CyclicObject Pointed.{u}) (n j : ℕ) :
-    (X.t n).asHom.toFun^[j] = (X.t n ^ j).asHom.toFun := by
-  induction j with
-  | zero => rw [Function.iterate_zero, pow_zero, End.one_asHom, Pointed.Hom.id_toFun']
-  | succ j ih =>
-    rw [Function.iterate_succ, ih, pow_succ, End.mul_asHom, Pointed.Hom.comp_toFun']
+    (X.t n).asHom.toFun^[j] = (X.t n ^ j).asHom.toFun :=
+  (hom_coe_pow (fun f : End (X.toSimplicial _⦋n⦌) ↦ f.asHom.toFun)
+    (by rw [End.one_asHom, Pointed.Hom.id_toFun'])
+    (fun f g ↦ by rw [End.mul_asHom, Pointed.Hom.comp_toFun']) (X.t n) j).symm
 
 /-- The `(n + 1)`-st iterate of the cyclic operator in degree `n` is the identity. -/
 lemma iterate_t_toFun_eq_id (X : CyclicObject Pointed.{u}) (n : ℕ) :

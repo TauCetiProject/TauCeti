@@ -519,7 +519,8 @@ lemma one_sub_cyclicOperator_asHom_hom :
 linear maps. -/
 lemma cyclicNorm_asHom_hom :
     (X.cyclicNorm n).asHom.hom =
-      ∑ j ∈ Finset.range (n + 1), ((X.cyclicOperator n).asHom.hom ^ j : Module.End R (X.obj n)) := by
+      ∑ j ∈ Finset.range (n + 1),
+        ((X.cyclicOperator n).asHom.hom ^ j : Module.End R (X.obj n)) := by
   -- The equivalence `ModuleCat.endRingEquiv` sends an endomorphism to its linear map by definition.
   refine (congrArg (ModuleCat.endRingEquiv _) (X.cyclicNorm_def n)).trans ?_
   simp only [map_sum, map_pow]

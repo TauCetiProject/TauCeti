@@ -43,6 +43,10 @@ computed by generators and relations.
 * `CategoryTheory.SimplicialObject.range_QInfty_f`,
   `CategoryTheory.SimplicialObject.mem_degenerateChains_iff`: the degenerate chains are the image of
   `QInfty` and the kernel of `PInfty`.
+* `CategoryTheory.SimplicialObject.isIso_normalizedQuotientComplexπ_f_iff`,
+  `CategoryTheory.SimplicialObject.isZero_normalizedQuotientComplex_X_iff`: in degree `n`, the
+  quotient map is an isomorphism when no nonzero chain is degenerate, and the normalized complex
+  vanishes when every chain is.
 * `CategoryTheory.SimplicialObject.quasiIso_normalizedQuotientComplexπ`: the quotient map is a
   quasi-isomorphism.
 * `CategoryTheory.SimplicialObject.normalizedQuotientComplexπ_naturality`,
@@ -236,6 +240,22 @@ theorem normalizedQuotientComplexπ_f_eq_zero_iff {n : ℕ} (x : G _⦋n⦌) :
     G.normalizedQuotientComplexπ.f n x = 0 ↔ x ∈ G.degenerateChains n := by
   rw [← (G.normalizedQuotientComplexXIso n).toLinearEquiv.map_eq_zero_iff,
     Iso.toLinearEquiv_apply, normalizedQuotientComplexπ_f_apply, Submodule.Quotient.mk_eq_zero]
+
+/-- The quotient map onto the normalized complex is an isomorphism in degree `n` exactly when there
+are no nonzero degenerate `n`-chains. -/
+theorem isIso_normalizedQuotientComplexπ_f_iff {n : ℕ} :
+    IsIso (G.normalizedQuotientComplexπ.f n) ↔ G.degenerateChains n = ⊥ := by
+  have hker : LinearMap.ker (G.normalizedQuotientComplexπ.f n).hom = G.degenerateChains n :=
+    Submodule.ext fun x ↦ G.normalizedQuotientComplexπ_f_eq_zero_iff x
+  rw [ConcreteCategory.isIso_iff_bijective, Function.Bijective,
+    and_iff_left (G.normalizedQuotientComplexπ_f_surjective n), ← hker]
+  exact LinearMap.ker_eq_bot.symm
+
+/-- The normalized complex vanishes in degree `n` exactly when every `n`-chain is degenerate. -/
+theorem isZero_normalizedQuotientComplex_X_iff {n : ℕ} :
+    Limits.IsZero (G.normalizedQuotientComplex.X n) ↔ G.degenerateChains n = ⊤ := by
+  rw [(G.normalizedQuotientComplexXIso n).isZero_iff, ModuleCat.isZero_iff_subsingleton]
+  exact Submodule.Quotient.subsingleton_iff
 
 /-! ### Descending chain maps to the normalized complex -/
 
