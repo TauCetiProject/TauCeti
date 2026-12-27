@@ -39,11 +39,11 @@ structure Filtration (X : AdditiveEnlargement.{u, w, z} R C) (N : ℕ) where
   /-- The filtration is increasing. -/
   mono : Monotone step
   /-- The initial submodules vanish. -/
-  zero : ∀ i, step 0 i = ⊥
+  step_zero : ∀ i, step 0 i = ⊥
   /-- The last submodules exhaust the multiplicities. -/
-  top : ∀ i, step N i = ⊤
+  step_last : ∀ i, step N i = ⊤
 
-attribute [simp] Filtration.zero Filtration.top
+attribute [simp] Filtration.step_zero Filtration.step_last
 
 namespace Filtration
 
@@ -57,8 +57,8 @@ def oneStep (X : AdditiveEnlargement.{u, w, z} R C) : Filtration X 1 where
     by_cases h : p = 0
     · simp [h]
     · simp [show q ≠ 0 by omega]
-  zero _ := ite_eq_left rfl
-  top _ := ite_eq_right one_ne_zero
+  step_zero _ := ite_eq_left rfl
+  step_last _ := ite_eq_right one_ne_zero
 
 /-- The one-step filtration is full at every positive index. -/
 @[simp]
@@ -68,7 +68,7 @@ theorem oneStep_step (X : AdditiveEnlargement.{u, w, z} R C) (p : ℕ) (i : C) :
 /-- After the common bound every step is the full multiplicity module. -/
 @[simp]
 theorem step_eq_top {p : ℕ} (hp : N ≤ p) (i : C) : F.step p i = ⊤ :=
-  top_unique ((F.top i) ▸ F.mono hp i : ⊤ ≤ F.step p i)
+  top_unique ((F.step_last i) ▸ F.mono hp i : ⊤ ≤ F.step p i)
 
 /-- The coefficient maps which lower the filtration by at least one step. -/
 noncomputable def lowering (i j : C) : Submodule R (X.obj i →ₗ[R] X.obj j) :=

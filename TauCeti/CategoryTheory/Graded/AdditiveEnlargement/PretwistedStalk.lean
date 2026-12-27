@@ -48,7 +48,7 @@ structure PretwistedStalk (R : Type w) [CommRing R] (C : Type u)
   /-- The twisting endomorphism. -/
   twist : homModule (R := R) obj obj
   /-- The twist is homogeneous of degree one. -/
-  degree : twist ∈ (grading (R := R) obj obj).piece 1
+  twist_mem_piece_one : twist ∈ (grading (R := R) obj obj).piece 1
 
 namespace PretwistedStalk
 
@@ -120,7 +120,7 @@ theorem isTriangular_iff_exists_evalMod_eq_zero
 def ofObj (X : AdditiveEnlargement.{u, w, z} R C) : PretwistedStalk.{u, v, w, z} R C where
   obj := X
   twist := 0
-  degree := Submodule.zero_mem _
+  twist_mem_piece_one := Submodule.zero_mem _
 
 @[simp]
 theorem ofObj_obj (X : AdditiveEnlargement.{u, w, z} R C) :
