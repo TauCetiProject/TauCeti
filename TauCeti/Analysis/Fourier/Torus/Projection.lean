@@ -43,8 +43,6 @@ representative map takes a point of the torus, so it and its lemmas live in Math
   is the lattice `ℤᵈ`.
 * `TauCeti.UnitAddTorus.quasiMeasurePreserving_proj`: preimages of null sets are null, so
   almost-everywhere representatives of torus functions lift to `ℝᵈ`.
-* `TauCeti.UnitAddTorus.quasiMeasurePreserving_sub_proj`: so does `(x, y) ↦ x - π y` from
-  `𝕋ᵈ × ℝᵈ`, which makes averages over `ℝᵈ` of translates of torus functions well defined.
 * `TauCeti.UnitAddTorus.mFourier_proj`: the Fourier modes read on `ℝᵈ` are plane waves.
 * `UnitAddTorus.toEuclideanSpaceIoc`, `UnitAddTorus.proj_toEuclideanSpaceIoc`,
   `UnitAddTorus.toEuclideanSpaceIoc_proj`, `TauCeti.UnitAddTorus.proj_surjective`: the
@@ -473,14 +471,6 @@ theorem quasiMeasurePreserving_proj :
     isAddLeftInvariant_map proj.toAddMonoidHom.toAddHom hp proj_surjective
   exact ⟨hp.aemeasurable, absolutelyContinuous_of_isAddLeftInvariant _ _
     (IsProbabilityMeasure.ne_zero volume)⟩
-
-/-- The map `(x, y) ↦ x - π y` from `𝕋ᵈ × ℝᵈ` to the torus is quasi-measure-preserving, so
-averages over `ℝᵈ` of translates of an almost-everywhere defined torus function are defined. -/
-theorem quasiMeasurePreserving_sub_proj :
-    QuasiMeasurePreserving (fun z : UnitAddTorus d × EuclideanSpace ℝ d ↦ z.1 - proj z.2)
-      (volume.prod volume) volume :=
-  .prod_of_left (measurable_fst.sub (proj.continuous.measurable.comp measurable_snd)).aemeasurable
-    (.of_forall fun y ↦ (measurePreserving_sub_right volume (proj y)).quasiMeasurePreserving)
 
 end Unfolding
 

@@ -6,11 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Fourier.Torus.Projection
-import Mathlib.MeasureTheory.Group.Integral
+import Mathlib.MeasureTheory.Integral.Prod
+import TauCeti.Analysis.Convolution.Commutator
 import TauCeti.Analysis.Fourier.Monomial
 import TauCeti.Analysis.Fourier.Torus.Decay
 import TauCeti.Analysis.Fourier.Torus.Uniqueness
-import TauCeti.MeasureTheory.Integral.MinkowskiIntegral
 import TauCeti.MeasureTheory.Measure.Haar.UnitAddTorus
 
 /-!
@@ -29,8 +29,8 @@ whose lift `a ∘ π` to `ℝᵈ` is `K`-Lipschitz: in
 
 `T (a g) x - a(x) T g x = ∫ (a(x - π y) - a(x)) κ(y) g(x - π y) dy`
 
-the first factor is at most `K ‖y‖`, so Minkowski's integral inequality and the translation
-invariance of the volume of the torus give, for `1 ≤ p ≤ ∞`,
+the first factor is at most `K ‖y‖`, so the commutator estimate for a kernel acting through a map,
+`MeasureTheory.eLpNorm_integral_sub_comp_apply_smul_le`, gives, for `1 ≤ p ≤ ∞`,
 
 `‖T (a g) - a T g‖_p ≤ K (∫ ‖y‖ ‖κ y‖ dy) ‖g‖_p`
 
@@ -75,21 +75,6 @@ variable {d : Type*} [Fintype d] {F : Type*} [NormedAddCommGroup F] [NormedSpace
 
 /-! ### Averages of translates over `ℝᵈ` -/
 
-/-- For integrable `κ` on `ℝᵈ` and `f` on the torus, `(x, y) ↦ κ(y) f(x - π y)` is integrable on
-`𝕋ᵈ × ℝᵈ`. -/
-theorem integrable_prod_smul_sub_proj (hκ : Integrable κ) {f : UnitAddTorus d → F}
-    (hf : Integrable f) :
-    Integrable (fun z : UnitAddTorus d × EuclideanSpace ℝ d ↦ κ z.2 • f (z.1 - proj z.2))
-      (volume.prod volume) := by
-  have hm : AEStronglyMeasurable (fun z : UnitAddTorus d × EuclideanSpace ℝ d ↦
-      κ z.2 • f (z.1 - proj z.2)) (volume.prod volume) :=
-    hκ.aestronglyMeasurable.comp_snd.smul
-      (hf.aestronglyMeasurable.comp_quasiMeasurePreserving quasiMeasurePreserving_sub_proj)
-  refine (integrable_prod_iff' hm).2
-    ⟨.of_forall fun y ↦ (hf.comp_sub_right (proj y)).smul (κ y), ?_⟩
-  simp only [norm_smul, integral_const_mul, integral_sub_right_eq_self (fun x ↦ ‖f x‖)]
-  exact hκ.norm.mul_const _
-
 /-- **Averaging translates over `ℝᵈ` is a periodic Fourier multiplier.** For integrable `κ` on
 `ℝᵈ` and `f` on the torus, the Fourier coefficients of `x ↦ ∫ κ(y) f(x - π y) dy` are
 `𝓕 κ(n) f̂(n)`. -/
@@ -99,7 +84,7 @@ theorem mFourierCoeff_integral_smul_sub_proj [CompleteSpace F] (hκ : Integrable
       𝓕 κ (latticePoint n) • mFourierCoeff f n := by
   have hint : Integrable (uncurry fun (x : UnitAddTorus d) (y : EuclideanSpace ℝ d) ↦
       mFourier (-n) x • κ y • f (x - proj y)) (volume.prod volume) :=
-    (integrable_prod_smul_sub_proj hκ hf).bdd_smul 1
+    (hκ.smul_comp_sub_comp quasiMeasurePreserving_proj.aemeasurable hf).bdd_smul 1
       ((mFourier (-n)).continuous.comp continuous_fst).aestronglyMeasurable
       (.of_forall fun z ↦ (norm_mFourier_apply _ _).le)
   rw [mFourierCoeff_eq_integral_volume]
@@ -122,59 +107,39 @@ theorem ae_eq_integral_smul_sub_proj [CompleteSpace F] (hκ : Integrable κ)
     {f u : UnitAddTorus d → F} (hf : Integrable f) (hu : Integrable u)
     (h : ∀ n, mFourierCoeff u n = 𝓕 κ (latticePoint n) • mFourierCoeff f n) :
     u =ᵐ[volume] fun x ↦ ∫ y, κ y • f (x - proj y) :=
-  hu.ae_eq_of_forall_mFourierCoeff_eq (integrable_prod_smul_sub_proj hκ hf).integral_prod_left
+  hu.ae_eq_of_forall_mFourierCoeff_eq
+    (hκ.smul_comp_sub_comp quasiMeasurePreserving_proj.aemeasurable hf).integral_prod_left
     fun n ↦ (h n).trans (mFourierCoeff_integral_smul_sub_proj hκ hf n).symm
 
 /-! ### The commutator estimate -/
 
 variable {a : UnitAddTorus d → ℂ} {K : ℝ≥0}
 
-/-- If the lift of `a` to `ℝᵈ` is `K`-Lipschitz, translating `a` by `π y` changes it by at most
-`K ‖y‖`. -/
-private theorem eNorm_apply_sub_proj_sub_le (ha : LipschitzWith K fun x ↦ a (proj x))
-    (x : UnitAddTorus d) (y : EuclideanSpace ℝ d) : ‖a (x - proj y) - a x‖ₑ ≤ K * ‖y‖ₑ := by
-  obtain ⟨x, rfl⟩ := proj_surjective x
-  simpa [eDist_eq_eNorm_sub] using ha.edist_le_mul (x - y) x
-
 /-- **The commutator integral on `Lᵖ` of the torus.** If the lift of `a : 𝕋ᵈ → ℂ` to `ℝᵈ` is
 `K`-Lipschitz, then for `1 ≤ p ≤ ∞`,
-`‖∫ (a(· - π y) - a(·)) κ(y) g(· - π y) dy‖_p ≤ K (∫ ‖y‖ ‖κ y‖ dy) ‖g‖_p`. This is the bound of
-`MeasureTheory.eLpNorm_integral_sub_smul_smul_le` for a kernel on `ℝᵈ` acting on functions on the
-torus. -/
+`‖∫ (a(· - π y) - a(·)) κ(y) g(· - π y) dy‖_p ≤ K (∫ ‖y‖ ‖κ y‖ dy) ‖g‖_p`. This is the case of
+the projection `π` in `MeasureTheory.eLpNorm_integral_sub_comp_apply_smul_le`. -/
 theorem eLpNorm_integral_sub_smul_smul_sub_proj_le (ha : LipschitzWith K fun x ↦ a (proj x))
     (hκ : AEStronglyMeasurable κ) {g : UnitAddTorus d → F} (hg : AEStronglyMeasurable g)
     {p : ℝ≥0∞} (hp : 1 ≤ p) :
     eLpNorm (fun x ↦ ∫ y, (a (x - proj y) - a x) • κ y • g (x - proj y)) p volume ≤
       K * (∫⁻ y, ‖y‖ₑ * ‖κ y‖ₑ) * eLpNorm g p volume := by
-  have hac : Continuous a := continuous_comp_proj_iff.1 ha.continuous
-  have hsub : Continuous fun z : UnitAddTorus d × EuclideanSpace ℝ d ↦ z.1 - proj z.2 :=
-    continuous_fst.sub (proj.continuous_toFun.comp continuous_snd)
-  have hg' : AEStronglyMeasurable (fun z : UnitAddTorus d × EuclideanSpace ℝ d ↦
-      g (z.1 - proj z.2)) (volume.prod volume) :=
-    hg.comp_quasiMeasurePreserving quasiMeasurePreserving_sub_proj
-  have hmeas : AEStronglyMeasurable
-      (fun x ↦ ∫ y, (a (x - proj y) - a x) • κ y • g (x - proj y)) volume :=
-    AEStronglyMeasurable.integral_prod_right'
-      (((hac.comp hsub).sub (hac.comp continuous_fst)).aestronglyMeasurable.smul
-        (hκ.comp_snd.smul hg'))
-  calc eLpNorm (fun x ↦ ∫ y, (a (x - proj y) - a x) • κ y • g (x - proj y)) p volume
-      ≤ eLpNorm (fun x ↦ ∫⁻ y, K * (‖y‖ₑ * ‖κ y‖ₑ) * ‖g (x - proj y)‖ₑ) p volume := by
-        refine eLpNorm_mono_eNorm hmeas fun x ↦ ?_
-        rw [eNorm_eq_self]
-        refine (eNorm_integral_le_lintegral_eNorm _).trans (lintegral_mono fun y ↦ ?_)
-        rw [eNorm_smul, eNorm_smul, ← mul_assoc, ← mul_assoc]
-        gcongr
-        exact eNorm_apply_sub_proj_sub_le ha x y
-    _ ≤ (∫⁻ y, K * (‖y‖ₑ * ‖κ y‖ₑ)) * eLpNorm g p volume := by
-        refine eLpNorm_lintegral_mul_le_of_eLpNorm_le
-          ((measurable_eNorm.aemeasurable.mul hκ.eNorm).const_mul _) hg'.eNorm hp
-          (.of_forall fun y ↦ ?_)
-        -- Translations of the torus preserve the `Lᵖ` norm.
-        have hy := measurePreserving_sub_right (volume : Measure (UnitAddTorus d)) (proj y)
-        exact ((eLpNorm_eNorm _ (hg.comp_measurePreserving hy)).trans
-          (eLpNorm_comp_measurePreserving hg hy)).le
-    _ = K * (∫⁻ y, ‖y‖ₑ * ‖κ y‖ₑ) * eLpNorm g p volume := by
-        rw [lintegral_const_mul' _ _ ENNReal.coe_ne_top]
+  -- Multiplication by `a` is the operator field `a • 1`.
+  have hac : Continuous fun x ↦ a x • ContinuousLinearMap.id ℂ F :=
+    (continuous_comp_proj_iff.1 ha.continuous).smul continuous_const
+  have ha' (x : UnitAddTorus d) (y : EuclideanSpace ℝ d) :
+      ‖a (x - proj y) • ContinuousLinearMap.id ℂ F - a x • ContinuousLinearMap.id ℂ F‖ₑ ≤
+        K * ‖y‖ₑ := by
+    rw [← sub_smul, eNorm_smul]
+    refine (mul_le_of_le_one_right' (eNorm_le_coe.2 ContinuousLinearMap.norm_id_le)).trans ?_
+    -- Translating `a` by `π y` changes it by at most `K ‖y‖`, since its lift is `K`-Lipschitz.
+    obtain ⟨x, rfl⟩ := proj_surjective x
+    simpa [eDist_eq_eNorm_sub] using ha.edist_le_mul (x - y) x
+  have h := eLpNorm_integral_sub_comp_apply_smul_le hac.aestronglyMeasurable ha'
+    (measurable_eNorm.const_mul _).aemeasurable quasiMeasurePreserving_proj.aemeasurable hκ hg hp
+  simp only [smul_apply, ContinuousLinearMap.id_apply, ← sub_smul, mul_assoc,
+    lintegral_const_mul' _ _ ENNReal.coe_ne_top] at h
+  simpa only [mul_assoc] using h
 
 /-- **The commutator of a periodic Fourier multiplier with a Lipschitz function.** Let `κ` be
 integrable on `ℝᵈ`, let `a : 𝕋ᵈ → ℂ` have a `K`-Lipschitz lift to `ℝᵈ`, and let `g` be integrable
@@ -200,8 +165,9 @@ theorem eLpNorm_sub_smul_le_of_mFourierCoeff_eq [CompleteSpace F]
       hg.aestronglyMeasurable hp)
   filter_upwards [ae_eq_integral_smul_sub_proj hκ hg hu hug,
     ae_eq_integral_smul_sub_proj hκ hag hw hwg,
-    (integrable_prod_smul_sub_proj hκ hg).prod_right_ae,
-    (integrable_prod_smul_sub_proj hκ hag).prod_right_ae] with x hux hwx hgx hagx
+    (hκ.smul_comp_sub_comp quasiMeasurePreserving_proj.aemeasurable hg).prod_right_ae,
+    (hκ.smul_comp_sub_comp quasiMeasurePreserving_proj.aemeasurable hag).prod_right_ae]
+    with x hux hwx hgx hagx
   rw [hux, hwx, ← integral_smul]
   refine (integral_sub hagx (hgx.smul (a x))).symm.trans
     (integral_congr_ae (.of_forall fun y ↦ ?_))
