@@ -63,10 +63,6 @@ def componentFixedPoints (e : X → S) (x : X) : Submodule R M where
 theorem mem_componentFixedPoints {e : X → S} {x : X} {m : M} :
     m ∈ componentFixedPoints R G M e x ↔ e x • m = m ∧ ∀ g ∈ stabilizer G x, g • m = m := Iff.rfl
 
-private theorem quotient_out_smul [IsPretransitive G X] {x : X} (q : G ⧸ stabilizer G x) :
-    q.out • x = quotientStabilizerEquiv G x q := by
-  rw [← quotientStabilizerEquiv_mk, QuotientGroup.out_eq']
-
 variable [SMul G S] [SMulDistribClass G S M] {e : X → S} (hG : ∀ (g : G) x, g • e x = e (g • x))
 
 include hG in
@@ -84,11 +80,12 @@ private theorem smul_sum_out_smul_eq {x : X} [Fintype (G ⧸ stabilizer G x)] {m
     e x • ∑ q : G ⧸ stabilizer G x, q.out • m = m := by
   have hq (q : G ⧸ stabilizer G x) :
       e (quotientStabilizerEquiv G x q) • q.out • m = q.out • m := by
-    rw [← quotient_out_smul]
+    rw [← quotient_out_smul_eq_quotientStabilizerEquiv]
     exact smul_smul_eq_of_smul_eq hG hm.1 q.out
   obtain ⟨q₀, hq₀⟩ := (quotientStabilizerEquiv G x).surjective x
   rw [Finset.smul_sum, Finset.sum_eq_single q₀]
-  · rw [hm.2 _ (mem_stabilizer_iff.2 ((quotient_out_smul q₀).trans hq₀)), hm.1]
+  · have hout := (quotient_out_smul_eq_quotientStabilizerEquiv G x q₀).trans hq₀
+    rw [hm.2 _ (mem_stabilizer_iff.2 hout), hm.1]
   · intro q _ hne
     have hx : x ≠ quotientStabilizerEquiv G x q := fun h ↦
       hne ((quotientStabilizerEquiv G x).injective (hq₀.trans h).symm)
@@ -102,7 +99,7 @@ private theorem sum_out_smul_smul_eq (x : X) [Fintype (G ⧸ stabilizer G x)] {m
     (hm : ∀ g : G, g • m = m) : ∑ q : G ⧸ stabilizer G x, q.out • e x • m = m := by
   have hq (q : G ⧸ stabilizer G x) :
       q.out • e x • m = e (quotientStabilizerEquiv G x q) • m := by
-    rw [smul_distrib_smul, hG, hm, quotient_out_smul]
+    rw [smul_distrib_smul, hG, hm, quotient_out_smul_eq_quotientStabilizerEquiv]
   rw [Finset.sum_congr rfl fun q _ ↦ hq q,
     (quotientStabilizerEquiv G x).sum_comp fun y ↦ e y • m, ← Finset.sum_smul, he.complete,
     one_smul]
