@@ -222,23 +222,20 @@ theorem add (hF : ω.IsSectorDefiningFunction Z a F) (hG : ω.IsSectorDefiningFu
     rw [mvfderiv_add (hF.mdifferentiableAt q) (hG.mdifferentiableAt q), add_apply]
     exact add_pos (hF.mvfderiv_pos q u hu) (hG.mvfderiv_pos q u hu)
 
-/-- **A compact boundary with a defining function is empty.** At a maximum of a function on a
-compact boundary the differential vanishes, so the function does not increase along the
+/-- **A compact boundary with a defining function is empty**, when the form is nondegenerate. A
+function on a nonempty compact boundary has a critical point, and it does not increase along the
 characteristic direction there. In particular a compact exact symplectic manifold with nonempty
 boundary, such as a disc, is not a Liouville sector. -/
 theorem isEmpty_boundary [CompactSpace ((𝓡∂ (n + 1)).boundary M)]
     (hF : ω.IsSectorDefiningFunction Z a F) (hω : ω.IsNondegenerate) :
     IsEmpty ((𝓡∂ (n + 1)).boundary M) := by
   by_contra! _
-  obtain ⟨q, -, hq⟩ :=
-    isCompact_univ.exists_isMaxOn univ_nonempty hF.contMDiff.continuous.continuousOn
+  obtain ⟨q, hq⟩ := criticalPoints_nonempty (I := 𝓡 n) (f := F)
   obtain ⟨u, hu⟩ := exists_isPositiveCharacteristic (hω.isInvertible_flat (q : M))
-  have h0 : mvfderiv (𝓡 n) F q = 0 := mem_criticalPoints.1
-    ((hq.isLocalMax univ_mem).mem_criticalPoints BoundarylessManifold.isInteriorPoint)
-  simpa [h0] using hF.mvfderiv_pos q u hu
+  simpa [mem_criticalPoints.1 hq] using hF.mvfderiv_pos q u hu
 
-/-- **The sign of a defining function matters**: on a nonempty boundary, the negative of a defining
-function is not a defining function, of any degree. -/
+/-- **The sign of a defining function matters**: for a nondegenerate form and a nonempty boundary,
+the negative of a defining function is not a `b`-defining function for any `b`. -/
 theorem not_neg [Nonempty ((𝓡∂ (n + 1)).boundary M)] (hF : ω.IsSectorDefiningFunction Z a F)
     (hω : ω.IsNondegenerate) (b : ℝ) : ¬ω.IsSectorDefiningFunction Z b (-F) := fun hF' ↦ by
   obtain ⟨u, hu⟩ := exists_isPositiveCharacteristic

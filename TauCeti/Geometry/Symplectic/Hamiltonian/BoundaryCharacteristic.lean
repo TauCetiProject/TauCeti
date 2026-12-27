@@ -151,9 +151,10 @@ theorem smul_pos (hu : σ.IsPositiveCharacteristic q u) {c : ℝ} (hc : 0 < c) :
     exact _root_.smul_pos hc (hu.2 N hN)
 
 /-- **Increasing along the characteristic direction means that the Hamiltonian vector field points
-inwards.** Let `F` be a function on `M` differentiable at the boundary point `q`, with
-`ι_{X_F} σ = dF` at `q`. For a positive characteristic vector `u`, the restriction of `F` to `∂M`
-increases along `u` exactly when `X_F` points into `M` at `q`. -/
+inwards.** Let `F` be a function on `M` differentiable at the boundary point `q`, and let `σ` be
+nondegenerate at `q`, that is, its flat map is invertible, so that `ι_{X_F} σ = dF` there. For a
+positive characteristic vector `u`, the restriction of `F` to `∂M` increases along `u` exactly when
+`X_F` points into `M` at `q`. -/
 theorem mvfderiv_comp_subtypeVal_pos_iff (hu : σ.IsPositiveCharacteristic q u) {F : M → ℝ}
     (hF : MDifferentiableAt (𝓡∂ (n + 1)) 𝓘(ℝ) F (q : M))
     (hσ : (σ.flat (q : M)).IsInvertible) :
