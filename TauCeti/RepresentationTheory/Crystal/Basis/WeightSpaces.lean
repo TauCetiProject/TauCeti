@@ -14,7 +14,6 @@ import TauCeti.Algebra.Module.GradedModule.Nakayama.Basic
 import TauCeti.Algebra.Module.GradedModule.Quotient
 import TauCeti.Algebra.Module.Submodule.RestrictScalars
 import TauCeti.LinearAlgebra.Basis.IdealSpan
-import TauCeti.LinearAlgebra.Submodule.Independent
 import TauCeti.Order.CompactlyGenerated
 import TauCeti.RingTheory.Finiteness.Projective
 
@@ -75,8 +74,7 @@ variable {κ X K O V : Type*} [Field K] [AddCommGroup V] [Module K V]
 theorem iSup_eq_top (h : IsCrystalBasis F E P L B) : ⨆ μ, P μ = ⊤ := by
   rw [← top_le_iff, ← h.span_eq_top, Submodule.span_le]
   have hle : ⨆ μ, L ⊓ (P μ).restrictScalars O ≤ (⨆ μ, P μ).restrictScalars O :=
-    iSup_le fun μ => inf_le_right.trans <|
-      (Submodule.restrictScalars_le O).mpr (_root_.le_iSup P μ)
+    (iSup_mono fun _ => inf_le_right).trans_eq (Submodule.restrictScalars_iSup O P).symm
   exact fun x hx => (Submodule.restrictScalars_mem O _ _).mp (hle (h.le_iSup hx))
 
 /-- If the `P_μ` are independent, then `V` is their internal direct sum. -/
@@ -88,11 +86,9 @@ theorem isInternal [DecidableEq X] (h : IsCrystalBasis F E P L B) (hP : iSupInde
 `P_μ`. -/
 theorem isInternal_comap [DecidableEq X] (h : IsCrystalBasis F E P L B) (hP : iSupIndep P) :
     DirectSum.IsInternal fun μ => ((P μ).restrictScalars O).comap L.subtype := by
-  refine DirectSum.isInternal_submodule_of_iSupIndep_of_iSup_eq_top
-    ((Submodule.iSupIndep_restrictScalars_iff O).mpr hP).comap_subtype ?_
-  rw [← top_le_iff, ← Submodule.map_le_map_iff_of_injective L.injective_subtype,
-    Submodule.map_subtype_top, Submodule.map_iSup]
-  simpa only [Submodule.map_comap_subtype] using h.le_iSup
+  simpa using DirectSum.isInternal_submodule_comap_subtype
+    (((Submodule.iSupIndep_restrictScalars_iff O).mpr hP).mono fun _ => inf_le_right)
+    (le_antisymm (iSup_le fun _ => inf_le_left) h.le_iSup)
 
 /-- If the `P_μ` are independent and `P_μ` is finite-dimensional, then `L ∩ P_μ` is finitely
 generated. -/
@@ -249,9 +245,9 @@ theorem wt_eq_of_basis_repr_ne_zero (h : IsCrystalBasis F E P L B) (hP : iSupInd
   classical
   let _ : DirectSum.Decomposition P := (h.isInternal hP).chooseDecomposition
   by_contra hne
-  have hz := (h.basis hP).repr_decompose_apply_of_mem
-    (fun b => (h.basis_apply hP b).symm ▸ hwt b) x b
-  rw [DirectSum.decompose_of_mem_ne _ hx (Ne.symm hne)] at hz
-  exact hb (by simpa using hz.symm)
+  have hz := (h.basis hP).repr_decompose_apply
+    (fun b => (h.basis_apply hP b).symm ▸ hwt b) x ν b
+  rw [DirectSum.decompose_of_mem_same _ hx, ite_eq_right hne] at hz
+  exact hb hz
 
 end TauCeti.IsCrystalBasis
