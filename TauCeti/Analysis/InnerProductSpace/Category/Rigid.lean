@@ -40,7 +40,8 @@ mates commutes with the dagger.
   on either side gives its trace.
 * `TauCeti.FDHilbertCat.isStandard_exactPairing`: the pairing is standard.
 * `TauCeti.FDHilbertCat.norm_coevaluation_sq`, `TauCeti.FDHilbertCat.norm_evaluation_sq`,
-  `TauCeti.FDHilbertCat.intrinsicDimension_eq_finrank`: the dimension.
+  `TauCeti.FDHilbertCat.intrinsicDimension_eq_finrank`: the squared norms and, over `ℂ`, the
+  intrinsic dimension are the Hilbert dimension.
 * `TauCeti.FDHilbertCat.rightAdjointMate_hom`, `TauCeti.FDHilbertCat.leftAdjointMate_hom`,
   `OrthonormalBasis.toMatrix_rightAdjointMate`: mates are transposes.
 * `TauCeti.FDHilbertCat.leftAdjointMate_eq_rightAdjointMate`: the two mates agree.
@@ -238,6 +239,8 @@ private theorem eq_precomp_of_forall_evaluation {f : X →L[𝕜] Y}
 theorem leftAdjointMate_hom (f : X ⟶ Y) :
     (@leftAdjointMate _ _ _ X Y (leftDual X) (leftDual Y) f).hom =
       ContinuousLinearMap.precomp 𝕜 (f.hom : X →L[𝕜] Y) := by
+  -- The left duals are paired by `(exactPairing _).dagger`, whose evaluation is the dagger of the
+  -- coevaluation of `exactPairing _`.
   have hf : X ◁ @leftAdjointMate _ _ _ X Y (leftDual X) (leftDual Y) f ≫
       dagger (η_ X (dual X)) = f ▷ dual Y ≫ dagger (η_ Y (dual Y)) := by
     rw [← ExactPairing.dagger_evaluation (exactPairing X),

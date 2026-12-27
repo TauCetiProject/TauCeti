@@ -41,7 +41,8 @@ for the other closure, and the pairing is standard.
   `LinearEquiv.exactPairingFDHilbertCat_coevaluation_hom_apply_one` and
   `LinearEquiv.exactPairingFDHilbertCat_evaluation_hom_tmul`.
 * `LinearIsometry.cup_comp_whiskerRight_comp_dagger_cup`,
-  `LinearIsometryEquiv.isStandard_exactPairingFDHilbertCat`: the trace formula and standardness.
+  `LinearIsometryEquiv.isStandard_exactPairingFDHilbertCat`: the trace formula for a
+  conjugate-linear isometry, and standardness of the pairing of an antiunitary map.
 
 ## Implementation notes
 
@@ -49,6 +50,10 @@ The cup and its contraction formula generalize `Matrix.cup` and
 `Matrix.whiskerLeft_cup_comp_dagger_cup` of `TauCeti.QuantumGroups.FreeOrthogonal.Cup` from square
 matrices to conjugate-linear maps. There, the cup of a matrix `F` is the cup of the map
 `x ↦ F (conj x)` on `EuclideanSpace 𝕜 n`.
+
+The source of `J.cup.hom` is the carrier of `𝟙_`, which is `𝕜` only after unfolding. Lemmas about
+maps out of `𝕜`, such as those on `ContinuousLinearMap.toSpanSingleton`, therefore do not rewrite,
+and the proofs below apply them with `exact`.
 
 ## References
 
@@ -266,7 +271,8 @@ theorem cup_comp_whiskerRight_comp_dagger_cup (J : X →ₗᵢ⋆[𝕜] Y) (f : 
   rw [LinearMap.cup_comp_comp_dagger_cup, whiskerRight_hom, HilbertCat.hom_eq,
     J.inner_cupVector_rTensor_cupVector]
 
-/-- The squared norm of the cup of a conjugate-linear isometry is the Hilbert dimension. -/
+/-- The squared norm of the cup of a conjugate-linear isometry is the Hilbert dimension of its
+source. -/
 theorem norm_cup_sq (J : X →ₗᵢ⋆[𝕜] Y) : ‖J.toLinearMap.cup‖ ^ 2 = finrank 𝕜 X := by
   rw [LinearMap.norm_cup, J.norm_cupVector_sq]
 

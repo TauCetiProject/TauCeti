@@ -26,12 +26,15 @@ flip of the vector of `J`.
 * `LinearMap.cupVector`: the vector of a conjugate-linear map, with
   `LinearMap.cupVector_eq_sum` in any orthonormal basis and `LinearMap.inner_cupVector_tmul`. It is
   linear in the map: `LinearMap.cupVector_add`, `LinearMap.cupVector_smul`.
-* `LinearIsometryEquiv.comm_cupVector`: the flip of the vector of `J` is the vector of `J⁻¹`.
-* `LinearMap.rTensor_innerSL_cupVector_tmul_cupVector`: contracting two vectors gives the
-  composite.
+* `LinearIsometryEquiv.comm_cupVector`: for antiunitary `J`, the flip of the vector of `J` is the
+  vector of `J⁻¹`.
+* `LinearMap.rTensor_innerSL_cupVector_tmul_cupVector`: for finite-dimensional `E` and `F`,
+  contracting the vectors of `J : E → F` and `K : F → G` gives the composite `K ∘ J`.
 * `LinearIsometry.inner_cupVector_rTensor_cupVector`,
-  `LinearIsometryEquiv.inner_cupVector_lTensor_cupVector`: the trace formulas.
-* `LinearIsometry.norm_cupVector_sq`: the squared norm is the dimension.
+  `LinearIsometryEquiv.inner_cupVector_lTensor_cupVector`: the trace formulas, for an operator on
+  `E` when `J` is isometric and for an operator on `F` when `J` is antiunitary.
+* `LinearIsometry.norm_cupVector_sq`: for isometric `J`, the squared norm is the dimension
+  of `E`.
 -/
 
 public section
@@ -83,7 +86,8 @@ theorem cupVector_eq_sum {ι : Type*} [Fintype ι] (J : E →ₗ⋆[𝕜] F)
     (r • J).cupVector = r • J.cupVector := by
   simp [cupVector, Finset.smul_sum]
 
-/-- Contracting the vector of `K : F → G` against the vector of `J : E → F` gives the linear map
+/-- For finite-dimensional `F`, contracting the vector of `K : F → G` against the vector of
+`J : E → F` gives the linear map
 `K ∘ J`: the contraction of `x ⊗ ∑ⱼ cⱼ ⊗ K cⱼ` in the first two factors is `K (J x)`. -/
 theorem rTensor_innerSL_cupVector_tmul_cupVector {G : Type*} [NormedAddCommGroup G]
     [InnerProductSpace 𝕜 G] [FiniteDimensional 𝕜 F] (J : E →ₗ⋆[𝕜] F) (K : F →ₗ⋆[𝕜] G) (x : E) :
@@ -98,7 +102,8 @@ end LinearMap
 
 namespace LinearIsometry
 
-/-- Closing an operator with the vector of a conjugate-linear isometry gives its trace. -/
+/-- Closing an operator on the first factor with the vector of a conjugate-linear isometry gives its
+trace. -/
 theorem inner_cupVector_rTensor_cupVector (J : E →ₗᵢ⋆[𝕜] F) (T : E →L[𝕜] E) :
     ⟪J.toLinearMap.cupVector, T.rTensor F J.toLinearMap.cupVector⟫_𝕜 =
       LinearMap.trace 𝕜 E T.toLinearMap := by
@@ -106,7 +111,7 @@ theorem inner_cupVector_rTensor_cupVector (J : E →ₗᵢ⋆[𝕜] F) (T : E �
   nth_rw 2 [LinearMap.cupVector_eq_sum _ (stdOrthonormalBasis 𝕜 E)]
   simp [inner_sum]
 
-/-- The squared norm of the vector of a conjugate-linear isometry is the dimension. -/
+/-- The squared norm of the vector of a conjugate-linear isometry is the dimension of its source. -/
 @[simp] theorem norm_cupVector_sq (J : E →ₗᵢ⋆[𝕜] F) :
     ‖J.toLinearMap.cupVector‖ ^ 2 = finrank 𝕜 E := by
   have h := J.inner_cupVector_rTensor_cupVector (ContinuousLinearMap.id 𝕜 E)

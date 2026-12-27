@@ -130,7 +130,7 @@ variable {𝕜 E E' : Type*} [RCLike 𝕜] [SeminormedAddCommGroup E] [InnerProd
 preserves the real part of the inner product. The target need only be a module over the codomain
 `R₂` of `σ`, unrelated to its scalar field: for instance a real-linear isometry into a complex
 inner product space. -/
--- `simp↓`, so that it applies before `inner_map_map_eq_conj` rewrites the inner product.
+-- `simp↓`, so that it applies before `inner_map_map_comm` rewrites the inner product.
 @[simp↓]
 theorem re_inner_map_map {R₂ 𝕜₂ F : Type*} [Semiring R₂] [RCLike 𝕜₂] [SeminormedAddCommGroup F]
     [InnerProductSpace 𝕜₂ F] [Module R₂ F] {σ : 𝕜 →+* R₂} (f : E →ₛₗᵢ[σ] F) (x y : E) :
@@ -139,7 +139,6 @@ theorem re_inner_map_map {R₂ 𝕜₂ F : Type*} [Semiring R₂] [RCLike 𝕜�
     norm_map]
 
 /-- A conjugate-linear isometry conjugates the inner product: `⟪f x, f y⟫ = conj ⟪x, y⟫`. -/
-@[simp]
 theorem inner_map_map_eq_conj (f : E →ₗᵢ⋆[𝕜] E') (x y : E) :
     ⟪f x, f y⟫_𝕜 = conj ⟪x, y⟫_𝕜 := by
   -- Polarize: `f` turns `x ∓ I • y` into `f x ± I • f y`, which swaps the imaginary terms.
@@ -155,7 +154,7 @@ theorem inner_map_map_eq_conj (f : E →ₗᵢ⋆[𝕜] E') (x y : E) :
 
 /-- A conjugate-linear isometry exchanges the arguments of the inner product:
 `⟪J x, J y⟫ = ⟪y, x⟫`. -/
--- Not a simp lemma: `inner_map_map_eq_conj` has the same left-hand side.
+@[simp]
 theorem inner_map_map_comm (J : E →ₗᵢ⋆[𝕜] E') (x y : E) : ⟪J x, J y⟫_𝕜 = ⟪y, x⟫_𝕜 :=
   (J.inner_map_map_eq_conj x y).trans (inner_conj_symm y x)
 

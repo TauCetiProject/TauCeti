@@ -21,8 +21,8 @@ of `E`, which is conjugate-linear, so the two arguments are exchanged: `⟪⟪x,
 If `E` is complete, this is the inner product transported along `InnerProductSpace.toDual 𝕜 E`. The
 functionals `⟪bᵢ, ·⟫` of a finite orthonormal basis `b` of `E` form the dual orthonormal basis.
 
-The adjoint of the transpose `φ ↦ φ ∘ T` of a bounded operator `T` is the transpose of the adjoint
-of `T`.
+The adjoint of the transpose `φ ↦ φ ∘ T` of a bounded operator `T` between Hilbert spaces is the
+transpose of the adjoint of `T`.
 
 ## Main declarations
 
@@ -31,7 +31,8 @@ of `T`.
   `StrongDual.inner_eq_inner_toDual_symm`.
 * `OrthonormalBasis.strongDual`: the dual orthonormal basis, with the expansion
   `OrthonormalBasis.sum_apply_smul_innerSL` of a functional.
-* `ContinuousLinearMap.adjoint_precomp`: transposes commute with adjoints.
+* `ContinuousLinearMap.adjoint_precomp`: for operators between Hilbert spaces, transposes
+  commute with adjoints.
 -/
 
 public section
