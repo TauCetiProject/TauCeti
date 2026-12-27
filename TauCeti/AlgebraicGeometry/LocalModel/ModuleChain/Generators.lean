@@ -104,7 +104,7 @@ private theorem exists_generator [HenselianRing O (maximalIdeal O)]
   -- membership in `M` and `M'` is by definition membership in `Λ` and `Λ'`
   let M := Λ.toOrderSubmodule
   let M' : Submodule D.order M := Λ'.toOrderSubmodule.comap M.subtype
-  have : Module.Finite O M := Module.Finite.iff_fg.2 (Submodule.IsLattice.fg K Λ.toSubmodule)
+  have : Module.Finite O M := Submodule.IsLattice.finite K Λ.toSubmodule
   have : Module.Finite D.order M := .of_restrictScalars_finite O _ _
   obtain ⟨Q, _, _, p, hp⟩ := exists_isProjectiveCover_of_isSemiperfectRing (R := D.order) (M ⧸ M')
   have := hp.projective

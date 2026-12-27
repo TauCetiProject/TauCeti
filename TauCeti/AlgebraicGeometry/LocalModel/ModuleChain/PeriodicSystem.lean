@@ -456,11 +456,17 @@ theorem baseChange_rep (Λ : D.Lattice) : (P.baseChange S).rep Λ = (P.rep Λ).b
   -- The action on `P.baseChange S` is defined from this representation.
   rfl
 
-@[simp]
 theorem baseChange_action (Λ : D.Lattice) (a : D.order) :
     (P.baseChange S).action Λ a = (P.action Λ a).baseChange S :=
   -- The left-hand side is `(P.rep Λ).baseChange S a` by `baseChange_rep`.
   Representation.baseChange_apply (P.rep Λ) a
+
+/-- The action of `O_B` on the extension of scalars of a periodic system. -/
+@[simp]
+theorem baseChange_action_tmul (Λ : D.Lattice) (a : D.order) (s : S) (m : P.obj Λ) :
+    (P.baseChange S).action Λ a (s ⊗ₜ[R] m) = s ⊗ₜ[R] P.action Λ a m :=
+  -- The module `(P.baseChange S).obj Λ` is `S ⊗[R] P.obj Λ` by definition (`baseChange_obj`).
+  (LinearMap.congr_fun (P.baseChange_action S Λ a) (s ⊗ₜ[R] m)).trans (LinearMap.baseChange_tmul ..)
 
 variable {P S} in
 /-- A linear map out of a module of the extension of scalars of a periodic system is determined by
@@ -497,7 +503,7 @@ theorem baseChange_periodicity_tmul (b : D.normalizer) (Λ : D.Lattice) (s : S) 
 
 variable {P} in
 /-- Isomorphisms of periodic systems extend along maps of base rings. -/
-@[expose, simps]
+@[expose, simps -isSimp]
 noncomputable def Iso.baseChange {Q : PeriodicSystem.{u, w'} D R} (e : P.Iso Q) :
     (P.baseChange S).Iso (Q.baseChange S) where
   -- The representations agree with `(P.rep Λ).baseChange S` and `(Q.rep Λ).baseChange S` by
@@ -508,6 +514,14 @@ noncomputable def Iso.baseChange {Q : PeriodicSystem.{u, w'} D R} (e : P.Iso Q) 
       (g := (Q.map b h).baseChange S ∘ₗ ((e.equiv Λ).baseChange S).toLinearMap) <| by
     ext m
     simp [e.equiv_map]
+
+variable {P} in
+/-- The extension of scalars of an isomorphism of periodic systems is `s ⊗ m ↦ s ⊗ e m`. -/
+@[simp]
+theorem Iso.baseChange_equiv_tmul {Q : PeriodicSystem.{u, w'} D R} (e : P.Iso Q) (Λ : D.Lattice)
+    (s : S) (m : P.obj Λ) : (e.baseChange S).equiv Λ (s ⊗ₜ[R] m) = s ⊗ₜ[R] e.equiv Λ m :=
+  -- The component is `(e.equiv Λ).baseChange S` by definition (`Iso.baseChange_equiv`).
+  (e.equiv Λ).baseChange_tmul S s m
 
 /-- Extension of scalars of a periodic system in two steps `R → S → T` is extension of scalars along
 the composite. -/

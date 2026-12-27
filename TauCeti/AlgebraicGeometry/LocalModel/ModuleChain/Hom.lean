@@ -26,6 +26,9 @@ as semilinear families of maps out of `Λ ↦ M_Λ`, which is how they are const
 
 ## Main results
 
+* `TauCeti.ELDatum.PeriodicSystem.Hom.bijective_of_isUnit`: if an element of the maximal ideal of a
+  discrete valuation ring `O` is invertible in `R`, a homomorphism which is bijective at one lattice
+  is bijective at all lattices.
 * `TauCeti.ELDatum.PeriodicSystem.baseChange_hom_ext`: a homomorphism out of an extension of scalars
   is determined by its values on the tensors `1 ⊗ m`.
 -/
@@ -106,6 +109,19 @@ theorem comp_assoc {U : PeriodicSystem.{u, w'''} D R} (h : T.Hom U) (g : Q.Hom T
   ext
   simp
 
+/-- If an element of the maximal ideal of `O` is invertible in `R`, a homomorphism of periodic
+systems over `R` which is bijective at one lattice is bijective at all lattices. -/
+theorem bijective_of_isUnit [IsDomain O] [IsDiscreteValuationRing O] [IsFractionRing O K] {c : O}
+    (hc : c ∈ IsLocalRing.maximalIdeal O) (hcu : IsUnit (algebraMap O R c)) (f : P.Hom Q)
+    {Λ₀ : D.Lattice} (h₀ : Function.Bijective (f.hom Λ₀)) (Λ : D.Lattice) :
+    Function.Bijective (f.hom Λ) := by
+  have key {Λ' Λ : D.Lattice} (h : Λ' ≤ Λ) :
+      Function.Bijective (f.hom Λ') ↔ Function.Bijective (f.hom Λ) := by
+    rw [← (Q.transition_bijective_of_isUnit hc hcu h).of_comp_iff',
+      ← Function.Bijective.of_comp_iff (f.hom Λ) (P.transition_bijective_of_isUnit hc hcu h),
+      show ⇑(f.hom Λ) ∘ P.transition h = Q.transition h ∘ f.hom Λ' from funext (f.hom_transition h)]
+  exact (le_total Λ₀ Λ).elim (fun h ↦ (key h).1 h₀) fun h ↦ (key h).2 h₀
+
 end Hom
 
 namespace Iso
@@ -175,7 +191,7 @@ theorem baseChange_hom_ext {P : PeriodicSystem.{u, w} D R} {Q : PeriodicSystem.{
     baseChange_linearMap_ext (h Λ)
 
 /-- Homomorphisms of periodic systems extend along maps of base rings. -/
-@[expose, simps]
+@[expose, simps -isSimp]
 noncomputable def Hom.baseChange {P : PeriodicSystem.{u, w} D R} {Q : PeriodicSystem.{u, w'} D R}
     (f : P.Hom Q) : (P.baseChange S).Hom (Q.baseChange S) where
   -- The representations agree with `(P.rep Λ).baseChange S` and `(Q.rep Λ).baseChange S` by
@@ -187,13 +203,21 @@ noncomputable def Hom.baseChange {P : PeriodicSystem.{u, w} D R} {Q : PeriodicSy
     ext m
     simp
 
+/-- The extension of scalars of a homomorphism of periodic systems is `s ⊗ m ↦ s ⊗ f m`. -/
+@[simp]
+theorem Hom.baseChange_hom_tmul {P : PeriodicSystem.{u, w} D R} {Q : PeriodicSystem.{u, w'} D R}
+    (f : P.Hom Q) (Λ : D.Lattice) (s : S) (m : P.obj Λ) :
+    (f.baseChange S).hom Λ (s ⊗ₜ[R] m) = s ⊗ₜ[R] f.hom Λ m :=
+  -- The component is `(f.hom Λ).baseChange S` by definition (`Hom.baseChange_hom`).
+  (f.hom Λ).baseChange_tmul S s m
+
 /-- Extension of scalars preserves identity homomorphisms. -/
 @[simp]
 theorem Hom.baseChange_id (P : PeriodicSystem.{u, w} D R) :
     (Hom.id P).baseChange S = .id (P.baseChange S) :=
   -- The tensor `1 ⊗ₜ m` is an element of `(P.baseChange S).obj Λ` by definition (`baseChange_obj`),
   -- here and in the proof of `Iso.toHom_baseChange`.
-  baseChange_hom_ext fun Λ m ↦ ((Hom.id P).hom Λ).baseChange_tmul S 1 m
+  baseChange_hom_ext fun Λ m ↦ (Hom.id P).baseChange_hom_tmul S Λ 1 m
 
 /-- Extension of scalars preserves composition of homomorphisms. -/
 @[simp]
@@ -207,8 +231,8 @@ theorem Hom.baseChange_comp {P : PeriodicSystem.{u, w} D R} {Q : PeriodicSystem.
 @[simp]
 theorem Iso.toHom_baseChange {P : PeriodicSystem.{u, w} D R} {Q : PeriodicSystem.{u, w'} D R}
     (e : P.Iso Q) : (e.baseChange S).toHom = e.toHom.baseChange S :=
-  baseChange_hom_ext fun Λ m ↦ ((e.equiv Λ).baseChange_tmul S 1 m).trans
-    ((e.toHom.hom Λ).baseChange_tmul S 1 m).symm
+  baseChange_hom_ext fun Λ m ↦ (e.baseChange_equiv_tmul S Λ 1 m).trans
+    (e.toHom.baseChange_hom_tmul S Λ 1 m).symm
 
 variable {S}
 

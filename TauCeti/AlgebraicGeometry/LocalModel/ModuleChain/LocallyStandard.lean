@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.LocalModel.ModuleChain.Generators
+import TauCeti.Algebra.Module.Torsion.Localization
 import TauCeti.AlgebraicGeometry.LocalModel.ModuleChain.Nakayama
 import TauCeti.RingTheory.Localization.Away.ResidueField
 
@@ -160,18 +161,6 @@ end Lift
 
 section Global
 
-/-- A surjective homomorphism between periodic systems of finitely generated modules which are
-isomorphic for each `Λ` is an isomorphism. -/
-private noncomputable def isoOfSurjective {P : PeriodicSystem.{u, w} D R}
-    {Q : PeriodicSystem.{u, w'} D R}
-    [∀ Λ, Module.Finite R (P.obj Λ)] (f : P.Hom Q) (hf : ∀ Λ, Function.Surjective (f.hom Λ))
-    (e : ∀ Λ, Nonempty (Q.obj Λ ≃ₗ[R] P.obj Λ)) : P.Iso Q :=
-  .ofBijective f fun Λ ↦ by
-    obtain ⟨e⟩ := e Λ
-    have := Module.Finite.equiv e.symm
-    simpa using OrzechProperty.bijective_of_surjective_of_injective e.symm.toLinearMap
-      (f.hom Λ).toLinearMap (by simpa using e.symm.injective) (by simpa using hf Λ)
-
 variable [IsDomain O] [IsDiscreteValuationRing O] [IsFractionRing O K]
   [HenselianRing O (maximalIdeal O)] {ϖ : D.normalizer} (hϖ : IsUniformizer D.order ϖ)
   (P : PeriodicSystem.{u, w} D R) (Λ₀ : D.Lattice)
@@ -230,38 +219,19 @@ private theorem nonempty_iso_standard_of_isUnit {P : PeriodicSystem.{u, w} D R}
     Nonempty ((P.baseChange S).Iso (D.standard S)) := by
   -- By definition the modules of an extension of scalars are the tensor products `S ⊗[R] _`, and
   -- the maps between them are the extensions of scalars (`baseChange_obj`, `Hom.baseChange_hom`).
-  -- The equations below are composed, not rewritten, because `y` has the first type and the
-  -- tensors have the second one.
   have hsurj (Λ : D.Lattice) : Function.Surjective ((f.baseChange S).hom Λ) := by
-    refine (LinearMap.range_eq_top (f := ((f.baseChange S).hom Λ).toLinearMap)).1
-      (eq_top_iff.2 fun y _ ↦ ?_)
-    induction y using TensorProduct.inductionOn with
-    | tmul s m =>
-      obtain ⟨x, hx⟩ := hf Λ m
-      obtain ⟨u, hu⟩ := hr
-      refine ⟨((↑u⁻¹ : S) * s) ⊗ₜ[R] x, ?_⟩
-      refine ((f.hom Λ).baseChange_tmul S _ x).trans ?_
-      rw [hx, ← TensorProduct.smul_tmul, Algebra.smul_def, ← hu, Units.mul_inv_cancel_left]
-    | add y z hy hz => exact add_mem (hy trivial) (hz trivial)
-  exact ⟨(isoOfSurjective (f.baseChange S) hsurj fun Λ ↦
-    (e Λ).map fun e ↦ e.baseChange R S _ _).symm.trans (D.latticeSystem.baseChangeTowerIso R S)⟩
-
-omit [HenselianRing O (maximalIdeal O)] in
-include hϖ in
-/-- If an element of the maximal ideal of `O` is invertible in `R`, a homomorphism of periodic
-systems over `R` which is bijective at one lattice is bijective at all lattices. -/
-private theorem bijective_of_isUnit {P : PeriodicSystem.{u, w} D R}
-    {Q : PeriodicSystem.{u, w'} D R} {c : O} (hc : c ∈ maximalIdeal O)
-    (hcu : IsUnit (algebraMap O R c)) (f : Q.Hom P)
-    (h₀ : Function.Bijective (f.hom Λ₀)) (Λ : D.Lattice) : Function.Bijective (f.hom Λ) := by
-  obtain ⟨n, hn⟩ := Lattice.exists_pow_smul_le hϖ Λ₀ Λ
-  have h₁ : Function.Bijective (f.hom (ϖ ^ n • Λ₀)) := by
-    refine (Function.Bijective.of_comp_iff _ (Q.periodicity (ϖ ^ n) Λ₀).bijective).1 ?_
-    convert (P.periodicity (ϖ ^ n) Λ₀).bijective.comp h₀ using 1
-    exact funext fun x ↦ f.hom_periodicity _ _ x
-  refine (Function.Bijective.of_comp_iff _ (Q.transition_bijective_of_isUnit hc hcu hn)).1 ?_
-  convert (P.transition_bijective_of_isUnit hc hcu hn).comp h₁ using 1
-  exact funext fun x ↦ f.hom_transition _ x
+    have h := LinearMap.baseChange_surjective_of_isTorsion'_coker (f.hom Λ).toLinearMap
+      (S := .powers r) (B := S) (by rintro _ ⟨n, rfl⟩; simpa using hr.pow n) fun {y} ↦ by
+        obtain ⟨m, rfl⟩ := Submodule.Quotient.mk_surjective _ y
+        exact ⟨⟨r, Submonoid.mem_powers r⟩, (Submodule.Quotient.mk_eq_zero _).2 (hf Λ m)⟩
+    rwa [← Representation.IntertwiningMap.toLinearMap_baseChange] at h
+  refine ⟨(Iso.ofBijective (f.baseChange S) fun Λ ↦ ?_).symm.trans
+    (D.latticeSystem.baseChangeTowerIso R S)⟩
+  -- a surjection between finitely generated modules which are isomorphic is bijective
+  obtain ⟨e⟩ := e Λ
+  have := Module.Finite.equiv e.symm
+  exact OrzechProperty.bijective_of_surjective_of_injective (e.symm.baseChange R S _ _).toLinearMap
+    ((f.baseChange S).hom Λ).toLinearMap (e.symm.baseChange R S _ _).injective (hsurj Λ)
 
 include hϖ in
 /-- If an element of the maximal ideal of `O` is invertible in `R`, a periodic system over `R` is
@@ -287,9 +257,8 @@ private theorem nonempty_iso_standard_of_isUnit_algebraMap {c : O}
     have h1 (a : D.order) (x) : t L (P.action L a x) = P.action Λ₀ a (t L x) := by
       rw [ht, ht, P.transition_action]
     have h2 (a : D.order) (x) : ι (D.latticeSystem.action Λ₀ a x) =
-        (D.standard R).action Λ₀ a (ι x) := by
-      rw [baseChange_action]
-      exact (LinearMap.baseChange_tmul ..).symm
+        (D.standard R).action Λ₀ a (ι x) :=
+      (D.latticeSystem.baseChange_action_tmul R Λ₀ a 1 x).symm
     have h3 (a : D.order) (x) : g.symm ((D.standard R).action Λ₀ a x) =
         P.action Λ₀ a (g.symm x) := by
       simpa only [rep_apply, Representation.Equiv.coe_toIntertwiningMap] using
@@ -311,7 +280,7 @@ private theorem nonempty_iso_standard_of_isUnit_algebraMap {c : O}
     ext x
     simpa using LinearMap.congr_fun hfg x
   have h₀ : Function.Bijective (f.hom Λ₀) := hfg' ▸ g.symm.bijective
-  exact ⟨(Iso.ofBijective f (bijective_of_isUnit hϖ Λ₀ hc hcu f h₀)).symm⟩
+  exact ⟨(Iso.ofBijective f (f.bijective_of_isUnit hc hcu h₀)).symm⟩
 
 end Global
 

@@ -83,7 +83,7 @@ def latticeSystem : D.PeriodicSystem O where
 system are then finitely generated over `R`, by `PeriodicSystem.finite_baseChange_obj`. -/
 instance finite_latticeSystem_obj (Λ : D.Lattice) : Module.Finite O (D.latticeSystem.obj Λ) :=
   -- The module of `D.latticeSystem` at `Λ` is `Λ.toSubmodule` by definition.
-  Module.Finite.iff_fg.2 (Submodule.IsLattice.fg K Λ.toSubmodule)
+  Submodule.IsLattice.finite K Λ.toSubmodule
 
 @[simp]
 theorem coe_latticeSystem_action (Λ : D.Lattice) (a : D.order) (v : Λ.toSubmodule) :

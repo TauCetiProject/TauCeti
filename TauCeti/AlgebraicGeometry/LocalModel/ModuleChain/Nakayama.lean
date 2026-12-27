@@ -8,6 +8,7 @@ module
 public import TauCeti.AlgebraicGeometry.LocalModel.ModuleChain.Periodicity
 public import TauCeti.AlgebraicGeometry.LocalModel.ModuleChain.PeriodicSystem
 import Mathlib.RingTheory.Nakayama
+import TauCeti.RingTheory.Ideal.OneAddLocalisation
 import TauCeti.RingTheory.Ideal.Operations
 
 /-!
@@ -111,9 +112,9 @@ theorem exists_sub_one_mem_forall_smul_mem [∀ Λ, Module.Finite R (P.obj Λ)] 
   choose r hr hrN using P.exists_smul_mem hϖ N hN Λ₀ hgen
   let s := Finset.Icc (ϖ • Λ₀) Λ₀
   refine ⟨∏ Λ ∈ s, r Λ, ?_, fun Λ m ↦ ?_⟩
-  · rw [← Ideal.Quotient.mk_eq_mk_iff_sub_mem, map_prod]
-    exact (Finset.prod_congr rfl fun Λ _ ↦ (Ideal.Quotient.mk_eq_mk_iff_sub_mem _ _).2 (hr Λ)).trans
-      (by simp)
+  · obtain ⟨a, ha, h⟩ := (Ideal.mem_oneAdd _).1 <| prod_mem (t := s) fun Λ _ ↦
+      (Ideal.mem_oneAdd _).2 ⟨_, hr Λ, (add_sub_cancel _ _).symm⟩
+    rwa [h, add_sub_cancel_left]
   · obtain ⟨k, hk⟩ := Lattice.exists_zpow_smul_mem_Icc hϖ Λ₀ Λ
     have h1 : ∀ x : P.obj (ϖ ^ k • Λ), (∏ Λ ∈ s, r Λ) • x ∈ N _ := fun x ↦ by
       rw [← Finset.mul_prod_erase s r (Finset.mem_Icc.2 hk), mul_comm, mul_smul]

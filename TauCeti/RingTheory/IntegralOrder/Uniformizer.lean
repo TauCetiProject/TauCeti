@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.Group.Units.Conjugation
 public import TauCeti.RingTheory.IntegralOrder.DivisionAlgebra
+import TauCeti.RingTheory.Semisimple.Criteria
 
 /-!
 # Uniformizers of orders
@@ -67,17 +68,10 @@ theorem IsUniformizer.isSemisimpleModule_of_smul_eq_zero {R E M : Type*} [CommRi
     [IsLocalRing R] [Ring E] [Algebra R E] {Λ : Subalgebra R E}
     {ϖ : (Subalgebra.toSubmodule Λ).conjStabilizer} (hϖ : IsUniformizer Λ ϖ) [AddCommGroup M]
     [Module Λ M] (h : ∀ x : M, (⟨_, hϖ.mem⟩ : Λ) • x = 0) : IsSemisimpleModule Λ M := by
-  -- each cyclic submodule is a quotient of `Λ ⧸ Λ ϖ`, and these submodules generate `M`
   have := hϖ.isSemisimpleModule_quotient
-  refine isSemisimpleModule_of_isSemisimpleModule_submodule'
-    (p := fun x : M ↦ LinearMap.range (LinearMap.toSpanSingleton Λ M x)) (fun x ↦ ?_)
-    (eq_top_iff.2 fun x _ ↦ Submodule.mem_iSup_of_mem x ⟨1, one_smul Λ x⟩)
-  let f := (Ideal.span {(⟨_, hϖ.mem⟩ : Λ)}).liftQ (LinearMap.toSpanSingleton Λ M x) <| by
-    rw [Ideal.span, Submodule.span_singleton_le_iff_mem]
-    simpa using h x
-  have hf : LinearMap.range f = LinearMap.range (LinearMap.toSpanSingleton Λ M x) :=
-    Submodule.range_liftQ ..
-  exact hf ▸ .range f
+  refine .of_le_annihilator (Ideal.span {(⟨_, hϖ.mem⟩ : Λ)}) ?_
+  rw [Ideal.span, Submodule.span_singleton_le_iff_mem]
+  exact Module.mem_annihilator.2 h
 
 section DivisionAlgebra
 
