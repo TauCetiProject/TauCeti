@@ -51,6 +51,8 @@ the full variable type is infinite.
 
 ## Main results
 
+* `Finsupp.weight_update_zero_add_smul`: omit one coordinate from the
+  weight and recover the total by adding it back.
 * `Equiv.finsuppWeightEquiv`: reindexing is a bijection between the corresponding weight fibres.
 * `Finsupp.finite_of_nat_weight_le_of_finite_le`: nonzero natural weights with a finite sublevel
   have finitely many exponent vectors of at most the given weight.
@@ -165,6 +167,19 @@ end FinsuppWeight
 end Equiv
 
 namespace Finsupp
+
+/-- Adding back the omitted coordinate recovers the total weight. -/
+theorem weight_update_zero_add_smul {σ R M : Type*} [DecidableEq σ] [Semiring R] [AddCommMonoid M]
+    [Module R M] (w : σ → M) (i : σ) (u : σ →₀ R) :
+    weight (Function.update w i 0) u + u i • w i = weight w u := by
+  induction u using Finsupp.induction_linear with
+  | zero => simp
+  | add u v hu hv => simp only [map_add, add_apply, add_smul, add_add_add_comm, hu, hv]
+  | single j n =>
+    by_cases h : j = i
+    · subst j
+      simp [weight_single]
+    · simp [weight_single, single_eq_of_ne (Ne.symm h), h]
 
 
 /-- Adding the `j`-coordinate to the `i`-coordinate changes the weight as if `w i` were added
