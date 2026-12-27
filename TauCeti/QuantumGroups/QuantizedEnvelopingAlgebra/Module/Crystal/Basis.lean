@@ -37,9 +37,9 @@ operators are used with the local ring at `q = 0` and Lusztig's operators with t
 
 ## Main results
 
-* `TauCeti.QuantizedEnvelopingAlgebra.IsIntegrableAlong.isOperatorString_lusztig`,
-  `TauCeti.QuantizedEnvelopingAlgebra.IsIntegrableAlong.isOperatorString_kashiwara`: the strings of
-  `u`.
+* `TauCeti.QuantizedEnvelopingAlgebra.IsIntegrable.isWeightString_lusztig`,
+  `TauCeti.QuantizedEnvelopingAlgebra.IsIntegrable.isWeightString_kashiwara`: the strings of `u`
+  with their weights.
 * `TauCeti.QuantizedEnvelopingAlgebra.IsIntegrable.isStringSum_lusztig`,
   `TauCeti.QuantizedEnvelopingAlgebra.IsIntegrable.isStringSum_kashiwara`: weight vectors are sums
   of members of strings.
@@ -71,57 +71,6 @@ variable {ι X Y K : Type*} [AddCommGroup X] [AddCommGroup Y] [Field K] [Decidab
 
 local notation "F^(" n ")" => quantumDividedPower (q ^ D.symmetrizer i) (f D q i) n
 local notation "f^(" n ")" => quantumDividedPower (q ^ D.symmetrizer i) (normalizedF D q i) n
-
-/-! ### The strings of a vector killed by `Eᵢ` -/
-
-section OperatorString
-
-variable (hM : IsIntegrableAlong D q M {i})
-  (hgen : IsGenericQuantumParameter (q ^ D.symmetrizer i)) {lam : X} {u : M}
-  (hu : u ∈ weightSpace D q M lam) (he : e D q i • u = 0) {n : ℕ}
-  (hn : D.pairing lam (D.coroot i) = n)
-include hu he hn
-
-/-- For `u ∈ M_λ` with `Eᵢ u = 0` and `⟨λ, hᵢ⟩ = n`, the vectors `Fᵢ^(k) u` are a string of length
-`n` for Lusztig's operators. -/
-theorem IsIntegrableAlong.isOperatorString_lusztig :
-    IsOperatorString (lusztigF D q M i hM hgen) (lusztigE D q M i hM hgen) (fun k => F^(k) • u)
-      n where
-  left_apply k _ := lusztigF_quantumDividedPower_smul hM hgen he k
-  right_apply_succ k hk := lusztigE_quantumDividedPower_succ_smul hM hgen hu he (by omega)
-  right_apply_zero := by simpa using lusztigE_eq_zero_of_e_smul_eq_zero hM hgen he
-  eq_zero k hk := quantumDividedPower_f_smul_eq_zero_of_e_smul_eq_zero i hgen hu he
-    (hM.exists_pow_f_smul_eq_zero rfl u) (by omega) _
-
-/-- For `u ∈ M_λ` with `Eᵢ u = 0` and `⟨λ, hᵢ⟩ = n`, the vectors `fᵢ^(k) u`, where `fᵢ = Fᵢ Kᵢ`, are
-a string of length `n` for Kashiwara's operators. -/
-theorem IsIntegrableAlong.isOperatorString_kashiwara :
-    IsOperatorString (kashiwaraF D q M i hM hgen) (kashiwaraE D q M i hM hgen)
-      (fun k => f^(k) • u) n where
-  left_apply k _ := kashiwaraF_quantumDividedPower_smul hM hgen he k
-  right_apply_succ k hk := kashiwaraE_quantumDividedPower_succ_smul hM hgen hu he (by omega)
-  right_apply_zero := by simpa using kashiwaraE_eq_zero_of_e_smul_eq_zero hM hgen he
-  eq_zero k hk := by
-    rw [quantumDividedPower_normalizedF_smul i hu,
-      (hM.isOperatorString_lusztig hgen hu he hn).eq_zero k hk, smul_zero]
-
-end OperatorString
-
-/-- A vector with a string decomposition `Σ x^(n) uₙ` is a sum of members of strings in the class
-`C`, if for each `uₙ ≠ 0` the sequence `k ↦ x^(k) uₙ` is in `C` with a length `N ≥ n`. -/
-theorem IsStringDecomposition.isStringSum {x : QuantizedEnvelopingAlgebra D q} {mu : X} {u : M}
-    {us : ℕ →₀ M} (h : IsStringDecomposition D q i x mu u us) {C : (ℕ → M) → ℕ → Prop}
-    (hC : ∀ n, us n ≠ 0 →
-      ∃ N, C (fun k => quantumDividedPower (q ^ D.symmetrizer i) x k • us n) N ∧ n ≤ N) :
-    IsStringSum C u := by
-  choose! N hN using hC
-  refine isStringSum_iff.mpr ⟨us.support.sup id + 1,
-    fun n k => quantumDividedPower (q ^ D.symmetrizer i) x k • us n, N, fun n => ?_, ?_⟩
-  · by_cases h0 : us n = 0
-    · exact .inl (funext fun k => by simp [h0])
-    · exact .inr (hN n h0)
-  · rw [h.eq_sum]
-    exact Finsupp.sum_of_support_subset _ us.support.subset_range_sup_succ _ (by simp)
 
 /-! ### The crystal of a crystal basis -/
 
@@ -253,14 +202,14 @@ theorem isCrystalBasis_lusztig :
       fun k : Fin (n + 1) => F^(k) • highestVector D q lam :=
     funext (dividedPowerBasisOfSubsingleton_apply hq i hn)
   rw [← hb]
+  have hw := (hV).isWeightString_lusztig hq highestVector_mem_weightSpace (e_smul_highestVector i)
+    (show D.pairing lam (D.coroot i) = n by rw [← D.coweight_def, hn])
   refine (dividedPowerBasisOfSubsingleton hq i hn).isCrystalBasis_of_isOperatorString
-    (v := fun k => F^(k) • highestVector D q lam) (fun j => ?_) (congrFun hb)
-    fun k => ⟨lam - (k : ℕ) • D.root i, ?_⟩
+    (v := fun k => F^(k) • highestVector D q lam) (fun j => ?_) (congrFun hb) fun k => ?_
   · obtain rfl := Subsingleton.elim i j
-    exact ((hV).isIntegrableAlong {i}).isOperatorString_lusztig _ highestVector_mem_weightSpace
-      (e_smul_highestVector i) (by rw [← D.coweight_def, hn])
-  · rw [congrFun hb]
-    exact quantumDividedPower_f_smul_mem_weightSpace highestVector_mem_weightSpace i k _
+    exact hw.isOperatorString
+  · obtain ⟨μ, hμ, -⟩ := hw.exists_mem k (Nat.le_of_lt_succ k.isLt)
+    exact ⟨μ, by rwa [congrFun hb]⟩
 
 /-- **The crystal basis of `V(λ)` in rank one for Kashiwara's operators.** Let the Cartan datum have
 the only simple root `i`, let `q` be generic and `⟨λ, hᵢ⟩ = n ≥ 0`. For every local ring `O` with
@@ -283,15 +232,14 @@ theorem isCrystalBasis_kashiwara :
   have hb : ⇑b = fun k : Fin (n + 1) => f^(k) • highestVector D q lam := funext fun k => by
     rw [Basis.isUnitSMul_apply, dividedPowerBasisOfSubsingleton_apply, hs]
   rw [← hb]
+  have hw := (hV).isWeightString_kashiwara hq highestVector_mem_weightSpace (e_smul_highestVector i)
+    (show D.pairing lam (D.coroot i) = n by rw [← D.coweight_def, hn])
   refine b.isCrystalBasis_of_isOperatorString
-    (v := fun k => f^(k) • highestVector D q lam) (fun j => ?_) (congrFun hb)
-    fun k => ⟨lam - (k : ℕ) • D.root i, ?_⟩
+    (v := fun k => f^(k) • highestVector D q lam) (fun j => ?_) (congrFun hb) fun k => ?_
   · obtain rfl := Subsingleton.elim i j
-    exact ((hV).isIntegrableAlong {i}).isOperatorString_kashiwara _ highestVector_mem_weightSpace
-      (e_smul_highestVector i) (by rw [← D.coweight_def, hn])
-  · rw [congrFun hb, hs]
-    exact Submodule.smul_mem _ _
-      (quantumDividedPower_f_smul_mem_weightSpace highestVector_mem_weightSpace i k _)
+    exact hw.isOperatorString
+  · obtain ⟨μ, hμ, -⟩ := hw.exists_mem k (Nat.le_of_lt_succ k.isLt)
+    exact ⟨μ, by rwa [congrFun hb]⟩
 
 end Subsingleton
 

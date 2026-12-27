@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.LinearAlgebra.End.OperatorString
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Module.StringLift
 
 import TauCeti.LinearAlgebra.Submodule.EqOn
@@ -46,6 +47,9 @@ two pairs differ by powers of `qᵢ`:
 * `TauCeti.QuantizedEnvelopingAlgebra.kashiwaraE_kashiwaraF_quantumDividedPower_smul`,
   `TauCeti.QuantizedEnvelopingAlgebra.kashiwaraF_quantumDividedPower_smul_eq_zero` and their
   analogues for Lusztig's operators: raising after lowering on a string, and the lowest vector.
+* `TauCeti.QuantizedEnvelopingAlgebra.IsIntegrableAlong.isOperatorString_lusztig`,
+  `TauCeti.QuantizedEnvelopingAlgebra.IsIntegrableAlong.isOperatorString_kashiwara`: for a weight
+  vector `u` with `eᵢ u = 0`, the vectors `Fᵢ^(n) u`, respectively `fᵢ^(n) u`, are a string.
 * `TauCeti.QuantizedEnvelopingAlgebra.kashiwaraF_mem_weightSpace` and its three analogues: the
   operators shift weights by `αᵢ`.
 * `TauCeti.QuantizedEnvelopingAlgebra.map_kashiwaraF` and its three analogues: the operators
@@ -236,6 +240,37 @@ theorem kashiwaraE_kashiwaraF_quantumDividedPower_smul {n : ℕ}
     kashiwaraE_quantumDividedPower_succ_smul hM hgen hu he hn]
 
 end Strings
+
+section OperatorString
+
+variable {lam : X} {u : M} (hu : u ∈ weightSpace D q M lam) (he : e D q i • u = 0) {n : ℕ}
+  (hn : D.pairing lam (D.coroot i) = n)
+include hu he hn
+
+/-- For `u ∈ M_λ` with `Eᵢ u = 0` and `⟨λ, hᵢ⟩ = n`, the vectors `Fᵢ^(k) u` are a string of length
+`n` for Lusztig's operators. -/
+theorem IsIntegrableAlong.isOperatorString_lusztig :
+    IsOperatorString (lusztigF D q M i hM hgen) (lusztigE D q M i hM hgen) (fun k => F^(k) • u)
+      n where
+  left_apply k _ := lusztigF_quantumDividedPower_smul hM hgen he k
+  right_apply_succ k hk := lusztigE_quantumDividedPower_succ_smul hM hgen hu he (by omega)
+  right_apply_zero := by simpa using lusztigE_eq_zero_of_e_smul_eq_zero hM hgen he
+  eq_zero k hk := quantumDividedPower_f_smul_eq_zero_of_e_smul_eq_zero i hgen hu he
+    (hM.exists_pow_f_smul_eq_zero rfl u) (by omega) _
+
+/-- For `u ∈ M_λ` with `Eᵢ u = 0` and `⟨λ, hᵢ⟩ = n`, the vectors `fᵢ^(k) u`, where `fᵢ = Fᵢ Kᵢ`, are
+a string of length `n` for Kashiwara's operators. -/
+theorem IsIntegrableAlong.isOperatorString_kashiwara :
+    IsOperatorString (kashiwaraF D q M i hM hgen) (kashiwaraE D q M i hM hgen)
+      (fun k => f^(k) • u) n where
+  left_apply k _ := kashiwaraF_quantumDividedPower_smul hM hgen he k
+  right_apply_succ k hk := kashiwaraE_quantumDividedPower_succ_smul hM hgen hu he (by omega)
+  right_apply_zero := by simpa using kashiwaraE_eq_zero_of_e_smul_eq_zero hM hgen he
+  eq_zero k hk := by
+    rw [quantumDividedPower_normalizedF_smul i hu,
+      (hM.isOperatorString_lusztig hgen hu he hn).eq_zero k hk, smul_zero]
+
+end OperatorString
 
 /-! ### The operators on string decompositions -/
 

@@ -14,7 +14,8 @@ public import TauCeti.RepresentationTheory.Crystal.Kashiwara.String.Basic
 A crystal basis gives a crystal (`TauCeti.IsCrystalBasis.crystal`). This file constructs strict
 isomorphisms between such crystals. The two crystal bases may belong to different vector spaces,
 operators and local rings. For a Cartan datum with one simple root, it also identifies the crystal
-of a crystal basis that is a single string `v 0, …, v n` with the crystal `B(n)`.
+of a crystal basis that is a single string `v 0, …, v n` with the crystal `B(n)`, if the weight of
+`v 0` has pairing `n` with the simple coroot `h`: `⟨wt (v 0), h⟩ = n`.
 
 ## Main definitions
 
@@ -23,7 +24,7 @@ of a crystal basis that is a single string `v 0, …, v n` with the crystal `B(n
 * `TauCeti.IsCrystalBasis.strictIsoOfCongr`: two crystal bases of the same lattice with the same
   classes have strictly isomorphic crystals.
 * `TauCeti.IsCrystalBasis.strictIsoOfString`: the crystal of a crystal basis `{v 0, …, v n}` that is
-  a string is `TauCeti.KashiwaraCrystal.string`.
+  a string with `⟨wt (v 0), h⟩ = n` is `TauCeti.KashiwaraCrystal.string`.
 
 ## Main results
 
@@ -32,8 +33,6 @@ of a crystal basis that is a single string `v 0, …, v n` with the crystal `B(n
   which the crystal of the second basis needs, follows from the one for the first basis.
 * `TauCeti.IsCrystalBasis.sub_strictIsoOfCongr_mem`: `b` and its image under `strictIsoOfCongr` have
   the same class.
-* `TauCeti.IsCrystalBasis.mem_of_isOperatorString`: the weight of `v k` is `μ - k αᵢ` if `v 0`
-  has weight `μ`.
 
 ## References
 
@@ -178,58 +177,7 @@ section String
 variable {μ : X} {n : ℕ} {v : ℕ → V}
   (hs : IsCrystalBasis F E P L (Set.range fun k : Fin (n + 1) => v k))
 
-section Index
-
-variable {i : ι} (hv : IsOperatorString (F i) (E i) v n)
-
-include hs hP hv in
-/-- Let `{v 0, …, v n}` be a crystal basis that is a string for `Fᵢ` and `Eᵢ`, let the subspaces
-`P_ν` be independent and let `Eᵢ` map each `P_ν` to `P_(ν + αᵢ)`. If `v 0` has weight `μ`, then
-`v k` has weight `μ - k αᵢ`. -/
-theorem mem_of_isOperatorString (hEi : ∀ ν, ∀ x ∈ P ν, E i x ∈ P (ν + D.root i))
-    (h₀ : v 0 ∈ P μ) (k : ℕ) : v k ∈ P (μ - k • D.root i) := by
-  have hB {k : ℕ} (hk : k ≤ n) : v k ∈ Set.range fun k : Fin (n + 1) => v k :=
-    ⟨⟨k, Nat.lt_succ_of_le hk⟩, rfl⟩
-  rcases le_or_gt k n with hk | hk
-  · induction k with
-    | zero => simpa using h₀
-    | succ k ih =>
-      obtain ⟨ν, hν⟩ := hs.exists_mem _ (hB hk)
-      have hEk := hEi ν _ hν
-      rw [hv.right_apply_succ k hk] at hEk
-      have hνk : ν + D.root i = μ - k • D.root i :=
-        hs.index_eq_of_sub_mem hP hEk (ih (Nat.le_of_succ_le hk)) (by simp)
-          (hs.notMem_smul (hB (Nat.le_of_succ_le hk)))
-      rwa [succ_nsmul, ← sub_sub, ← hνk, add_sub_cancel_right]
-  · rw [hv.eq_zero k hk]
-    exact zero_mem _
-
-omit [AddCommGroup X] in
-include hs hv in
-private theorem injective_of_isOperatorString :
-    Function.Injective fun k : Fin (n + 1) => v k := fun k l (hkl : v k = v l) => by
-  have h₀ : v 0 ∉ maximalIdeal O • L := hs.notMem_smul ⟨0, rfl⟩
-  have key (j : ℕ) : (k : ℕ) < j ↔ (l : ℕ) < j := by
-    rw [← hs.pow_E_mem_iff_of_string (b := v k) hv h₀ (Nat.le_of_lt_succ k.isLt) (by simp),
-      ← hs.pow_E_mem_iff_of_string (b := v l) hv h₀ (Nat.le_of_lt_succ l.isLt) (by simp), hkl]
-  have h1 := key l
-  have h2 := key k
-  exact Fin.ext (by omega)
-
-end Index
-
 variable [Unique ι] (hv : IsOperatorString (F default) (E default) v n) (h₀ : v 0 ∈ P μ)
-
-omit [AddCommGroup X] [Algebra O K] [IsScalarTower O K V] in
-include hv in
-/-- For one index, `E` is nilpotent on the members of a string. -/
-theorem exists_pow_E_mem_of_isOperatorString (i : ι) (b : V)
-    (hb : b ∈ Set.range fun k : Fin (n + 1) => v k) :
-    ∃ m : ℕ, (E i ^ m) b ∈ maximalIdeal O • L := by
-  obtain ⟨k, rfl⟩ := hb
-  refine ⟨k + 1, ?_⟩
-  rw [Subsingleton.elim i default, hv.pow_right_apply_eq_zero (k : ℕ).lt_succ_self]
-  exact zero_mem _
 
 /-- **The crystal of a string.** Let `{v 0, …, v n}` be a crystal basis that is a string, for a
 Cartan datum with one simple root, and let `v 0` have weight `μ` with `⟨μ, h⟩ = n`. Then `k ↦ v k`
@@ -237,12 +185,15 @@ is a strict isomorphism from the crystal `B(n)`, with highest weight `μ`, to th
 basis. -/
 def strictIsoOfString (hμ : D.pairing μ (D.coroot default) = n) :
     KashiwaraCrystal.StrictIso (KashiwaraCrystal.string D μ hμ)
-      (hs.crystal hP hE (exists_pow_E_mem_of_isOperatorString hv)) :=
+      (hs.crystal hP hE fun i _ hb => exists_pow_E_mem_of_isOperatorString
+        (Subsingleton.elim default i ▸ hv) (Set.range_comp_subset_range _ v hb)) :=
   (KashiwaraCrystal.isSeminormal_string D μ hμ).isUpperSeminormal.strictIso
-    (hs.isUpperSeminormal_crystal hP hE _) (.ofInjective _ (hs.injective_of_isOperatorString hv))
+    (hs.isUpperSeminormal_crystal hP hE _)
+    (.ofInjective _ (hv.injective fun h0 => hs.notMem_smul ⟨0, rfl⟩ (by simp [h0])))
     (fun k => by
       rw [KashiwaraCrystal.string_wt]
-      exact hs.crystal_wt_eq hP hE _ (hs.mem_of_isOperatorString hP hv (hE default) h₀ k))
+      exact hs.crystal_wt_eq hP hE _ <| hs.mem_of_isOperatorString hP hv
+        (fun m hm => ⟨⟨m, Nat.lt_succ_of_le hm⟩, rfl⟩) (hE default) h₀ k)
     fun i k => by
       obtain rfl := Subsingleton.elim i default
       induction k using Fin.cases with
