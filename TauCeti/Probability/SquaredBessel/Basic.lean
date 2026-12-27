@@ -7,7 +7,6 @@ module
 
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 public import Mathlib.Probability.IdentDistrib
-import Mathlib.Data.EReal.BigOperators
 import Mathlib.Data.Fin.Tuple.Sort
 import TauCeti.Probability.Moments.LaplaceDeterminacy.Multivariate
 
@@ -36,13 +35,15 @@ satisfies the Laplace identity above against every measurable functional `G ≥ 
   and horizon, possibly on different probability spaces, have the same finite-dimensional laws
   at levels in `[0, T]`.
 * `TauCeti.Probability.isBESQLaw_zero` and `TauCeti.Probability.not_isBESQLaw_zero`: the zero
-  process has the law of dimension `0` from `0`, and of no positive dimension from `0`.
+  process has the law of dimension `0` from `0`, and of no positive dimension from `0` on a
+  horizon `T > 0`.
 
 The uniqueness proof computes the multi-level Laplace transforms `E exp(-∑ᵢ cᵢ Z_{tᵢ})`, for
 sorted levels and coefficients `cᵢ ≥ 0`, by peeling off the last level with the Laplace identity;
 this reduces them to the same explicit number for every process with the law. Laplace
-determinacy for vectors in `[0, ∞]ⁿ`
-(`TauCeti.Probability.identDistrib_iff_forall_lintegral_exp_sum_eq`) then identifies the laws.
+determinacy for nonnegative real vectors
+(`TauCeti.Probability.identDistrib_iff_forall_lintegral_exp_neg_sum_eq_of_nonneg`) then
+identifies the laws.
 
 ## References
 
@@ -229,32 +230,12 @@ theorem identDistrib [IsProbabilityMeasure P] [IsProbabilityMeasure P']
     (t : ι → ℝ≥0) (ht : ∀ i, (t i : ℝ≥0∞) ≤ T) :
     IdentDistrib (fun ω i ↦ Z (t i) ω) (fun ω i ↦ Z' (t i) ω) P P' := by
   have := Fintype.ofFinite ι
-  -- The vectors `(ofReal Z_{tᵢ})ᵢ` in `[0, ∞]^ι` have the same Laplace transforms.
-  have hX : AEMeasurable (fun ω i ↦ ENNReal.ofReal (Z (t i) ω)) P :=
-    aemeasurable_pi_iff.2 fun i ↦ (hZ.aemeasurable _ (ht i)).ennreal_ofReal
-  have hX' : AEMeasurable (fun ω i ↦ ENNReal.ofReal (Z' (t i) ω)) P' :=
-    aemeasurable_pi_iff.2 fun i ↦ (hZ'.aemeasurable _ (ht i)).ennreal_ofReal
-  have hpos : ∀ᵐ ω ∂P, ∀ i, 0 ≤ Z (t i) ω := ae_all_iff.2 fun i ↦ hZ.ae_nonneg _ (ht i)
-  have hpos' : ∀ᵐ ω ∂P', ∀ i, 0 ≤ Z' (t i) ω := ae_all_iff.2 fun i ↦ hZ'.ae_nonneg _ (ht i)
-  -- On nonnegative coordinates, the integrand of Laplace determinacy is `exp(-∑ᵢ nᵢ zᵢ)`.
-  have hexp (n : ι → ℕ) {z : ι → ℝ} (hz : ∀ i, 0 ≤ z i) :
-      EReal.exp (∑ i, (n i : EReal) * -((ENNReal.ofReal (z i) : ℝ≥0∞) : EReal)) =
-        ENNReal.ofReal (Real.exp (-∑ i, (n i : ℝ) * z i)) := by
-    have hcoe (i : ι) : (n i : EReal) * -((ENNReal.ofReal (z i) : ℝ≥0∞) : EReal) =
-        ((-((n i : ℝ) * z i) : ℝ) : EReal) := by
-      rw [EReal.coe_ennreal_ofReal, max_eq_left (hz i), EReal.coe_neg, EReal.coe_mul,
-        EReal.coe_natCast, mul_neg]
-    simp only [hcoe, ← EReal.coe_finsetSum, EReal.exp_coe, Finset.sum_neg_distrib]
-  have hlaw := (identDistrib_iff_forall_lintegral_exp_sum_eq hX hX').2 fun n ↦ by
-    rw [lintegral_congr_ae (hpos.mono fun ω hω ↦ hexp n hω),
-      lintegral_congr_ae (hpos'.mono fun ω hω ↦ hexp n hω)]
-    exact lintegral_exp_neg_sum_eq hZ hZ' t ht _ fun i ↦ Nat.cast_nonneg _
-  -- Applying `toReal` coordinatewise recovers `(Z_{tᵢ})ᵢ` almost surely.
-  have hu : Measurable fun (v : ι → ℝ≥0∞) i ↦ (v i).toReal := by fun_prop
-  refine ((IdentDistrib.of_ae_eq (hu.comp_aemeasurable hX) ?_).symm.trans (hlaw.comp hu)).trans
-    (IdentDistrib.of_ae_eq (hu.comp_aemeasurable hX') ?_)
-  · exact hpos.mono fun ω hω ↦ funext fun i ↦ ENNReal.toReal_ofReal (hω i)
-  · exact hpos'.mono fun ω hω ↦ funext fun i ↦ ENNReal.toReal_ofReal (hω i)
+  exact (identDistrib_iff_forall_lintegral_exp_neg_sum_eq_of_nonneg
+    (aemeasurable_pi_iff.2 fun i ↦ hZ.aemeasurable _ (ht i))
+    (aemeasurable_pi_iff.2 fun i ↦ hZ'.aemeasurable _ (ht i))
+    (ae_all_iff.2 fun i ↦ hZ.ae_nonneg _ (ht i))
+    (ae_all_iff.2 fun i ↦ hZ'.ae_nonneg _ (ht i))).2
+    fun n ↦ lintegral_exp_neg_sum_eq hZ hZ' t ht _ fun i ↦ Nat.cast_nonneg _
 
 /-- **Uniqueness of the squared Bessel law**, as equality of finite-dimensional laws: the
 vectors `(Z_{tᵢ})ᵢ` and `(Z'_{tᵢ})ᵢ` have the same law for levels `tᵢ ≤ T`. -/
