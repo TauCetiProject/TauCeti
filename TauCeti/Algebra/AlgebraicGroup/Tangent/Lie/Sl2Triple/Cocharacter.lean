@@ -16,8 +16,7 @@ public import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.Adjoint.Differential
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.Sl2Triple.Basic
 public import TauCeti.Algebra.Lie.AdjointAction.GradingAut
 import TauCeti.Algebra.AlgebraicGroup.Dynamic.Tangent.Centralizer
-import TauCeti.Algebra.AlgebraicGroup.MultiplicativeGroup.Connected
-import TauCeti.Algebra.AlgebraicGroup.Tangent.Rigidity
+import TauCeti.Algebra.AlgebraicGroup.Dynamic.Tangent.Rigidity
 import TauCeti.Algebra.Lie.Sl2.Spectrum
 
 /-!
@@ -97,20 +96,12 @@ theorem cocharacter_map {H' : Type u} [CommRing H'] [HopfAlgebra k H'] [Algebra.
 inverts the attached cocharacter `𝔾ₘ ⟶ G`. -/
 theorem cocharacter_symm (t : IsSl2Triple h e f) :
     t.symm.cocharacter = t.cocharacter.oppositeCocharacter := by
-  have hhom : _root_.CommHopfAlgCat.ofHom t.symm.cocharacter =
-      _root_.CommHopfAlgCat.ofHom t.cocharacter.oppositeCocharacter := by
-    apply CommHopfAlgCat.Hom.eq_of_derivationCompLieHom_eq_of_geometricallyConnected
-      (MultiplicativeGroup.geometricallyConnectedCommHopfAlgProperty_laurentPolynomial k)
-    ext d x
-    rw [_root_.CommHopfAlgCat.hom_ofHom, _root_.CommHopfAlgCat.hom_ofHom,
-      derivationCompLieHom_apply, derivationCompLieHom_apply]
-    have hopp : derivationComp (B := k) t.cocharacter.oppositeCocharacter d =
-        -derivationComp (B := k) t.cocharacter d := by
-      rw [t.cocharacter.oppositeCocharacter_eq_comp_domCongrBialgEquiv_neg, derivationComp_comp,
-        LinearMap.comp_apply, MultiplicativeGroup.derivationComp_invert, map_neg]
-    rw [t.symm.derivationComp_cocharacter, hopp, neg_apply, t.derivationComp_cocharacter,
-      smul_neg, neg_apply]
-  exact congrArg _root_.CommHopfAlgCat.Hom.hom hhom
+  refine BialgHom.eq_of_derivationComp_eq fun d ↦ ?_
+  have hopp : derivationComp (B := k) t.cocharacter.oppositeCocharacter d =
+      -derivationComp (B := k) t.cocharacter d := by
+    rw [t.cocharacter.oppositeCocharacter_eq_comp_domCongrBialgEquiv_neg, derivationComp_comp,
+      LinearMap.comp_apply, MultiplicativeGroup.derivationComp_invert, map_neg]
+  rw [t.symm.derivationComp_cocharacter, hopp, t.derivationComp_cocharacter, smul_neg]
 
 /-- **Conjugation compatibility of `t.cocharacter`.** Conjugating an `sl₂` triple by the adjoint
 action of a rational point `g` conjugates its attached cocharacter via `BialgHom.conjCocharacter`.

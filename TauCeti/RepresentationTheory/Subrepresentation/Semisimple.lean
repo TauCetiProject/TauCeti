@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.LinearAlgebra.Semisimple
 public import Mathlib.RepresentationTheory.Semisimple
 public import TauCeti.RepresentationTheory.Subrepresentation
 import TauCeti.LinearAlgebra.Basis.Basic
@@ -64,6 +65,8 @@ modules over the group algebra, carried across the supremum by
   preserves and reflects semisimplicity.
 * `Representation.isSemisimpleRepresentation_trivial`: a trivial representation is semisimple, in
   every characteristic.
+* `Representation.isSemisimpleRepresentation_of_forall_exists_eq_zpow`: a finite-dimensional
+  representation in which every element acts as a power of one semisimple operator is semisimple.
 * `Representation.isSemisimpleRepresentation_dual`: the dual of a finite-dimensional semisimple
   representation is semisimple.
 * `Representation.isSemisimpleRepresentation_iff_iSup_atoms_eq_top`: a representation is
@@ -128,6 +131,34 @@ instance Representation.isSemisimpleRepresentation_trivial :
   exists_isCompl U := by
     obtain ⟨C, hC⟩ := Submodule.exists_isCompl U.toSubmodule
     exact ⟨⟨C, fun _ _ hv ↦ by simpa using hv⟩, Subrepresentation.isCompl_toSubmodule.1 hC⟩
+
+/-- A finite-dimensional representation in which every element acts as a power of a fixed semisimple
+operator `ρ g₀` is semisimple. -/
+theorem Representation.isSemisimpleRepresentation_of_forall_exists_eq_zpow {G : Type*} [Group G]
+    [FiniteDimensional k V] {ρ : Representation k G V} {g₀ : G}
+    (hs : Module.End.IsSemisimple (ρ g₀)) (h : ∀ g, ∃ n : ℤ, ρ g = ρ (g₀ ^ n)) :
+    ρ.IsSemisimpleRepresentation := by
+  refine ⟨fun S ↦ ?_⟩
+  obtain ⟨T, hT, hST⟩ := Module.End.isSemisimple_iff.1 hs S.toSubmodule
+    fun v hv ↦ S.apply_mem_toSubmodule g₀ hv
+  -- By finite dimension `ρ g₀` maps the stable complement `T` onto itself.
+  have hmap : T.map (ρ g₀) = T :=
+    Submodule.eq_of_le_of_finrank_eq (Submodule.map_le_iff_le_comap.2 hT)
+      (Submodule.equivMapOfInjective _ (ρ.apply_bijective g₀).injective T).finrank_eq.symm
+  have hz (n : ℤ) : ∀ v ∈ T, ρ (g₀ ^ n) v ∈ T := by
+    induction n with
+    | zero => intro v hv; rwa [zpow_zero, map_one, one_apply_eq_self]
+    | succ n ih =>
+      intro v hv
+      rw [zpow_add_one, map_mul, mul_apply_eq_comp]
+      exact ih _ (hT hv)
+    | pred n ih =>
+      intro v hv
+      obtain ⟨u, hu, rfl⟩ := hmap.ge hv
+      rw [zpow_sub_one, map_mul, mul_apply_eq_comp, Representation.inv_self_apply]
+      exact ih u hu
+  exact ⟨⟨T, fun g v hv ↦ by obtain ⟨n, hn⟩ := h g; exact hn ▸ hz n v hv⟩,
+    Subrepresentation.isCompl_toSubmodule.1 hST⟩
 
 /-- **The dual of a finite-dimensional semisimple representation is semisimple.** A
 subrepresentation `S` of `σ.dual` is the annihilator of its coannihilator `S°`, a subrepresentation

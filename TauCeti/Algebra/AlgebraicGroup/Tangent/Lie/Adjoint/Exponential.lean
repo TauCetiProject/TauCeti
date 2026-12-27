@@ -82,6 +82,9 @@ algebraic-closedness assumption on `G`:
   `IsSl2Triple.exists_mem_quotientPointsSubgroup_centralizerHopfIdeal_basePointsRepresentation_e_eq`
   and (for finite-type `G`) to `C_G(e)°(k)` in
   `IsSl2Triple.exists_mem_quotientPointsSubgroup_centralizer_identityComponent_eq`.
+* `IsSl2Triple.exists_mem_quotientPointsSubgroup_basePointsRepresentation_eq_of_h_mem`:
+  **Kostant's conjugacy theorem in a closed subgroup** whose Lie algebra contains the two neutral
+  elements.
 * `TauCeti.exists_iterate_leftInvariantDerivation_cotangentDualLieEquiv_eq_zero`,
   `TauCeti.intLieAlgebra_le_map_quotientPointsSubgroup`,
   `TauCeti.exists_mem_quotientPointsSubgroup_basePointsRepresentation_eq_smul_of_mem_intLieAlgebra`,
@@ -225,6 +228,32 @@ section ExpAdSubgroup
 variable {k : Type u} {H : Type u} [Field k] [CharZero k] [CommRing H] [HopfAlgebra k H]
   [Module.Finite k (Bialgebra.CotangentSpace k H)]
 
+/-- For `y ∈ ker (ad e) ⊓ [e, 𝔤]` in the Lie algebra of a closed subgroup, `exp (ad y)` is the
+adjoint action of a rational point of that subgroup. -/
+theorem symm_expAd_mem_map_quotientPointsSubgroup
+    [LieAlgebra ℚ (Module.Dual k (Bialgebra.CotangentSpace k H))]
+    {e y : Module.Dual k (Bialgebra.CotangentSpace k H)} {J : HopfIdeal k H}
+    (hy : IsNilpotent (LieAlgebra.ad k (Module.Dual k (Bialgebra.CotangentSpace k H)) y))
+    (hye : y ∈ LinearMap.ker (LieAlgebra.ad k (Module.Dual k (Bialgebra.CotangentSpace k H)) e) ⊓
+      LinearMap.range (LieAlgebra.ad k (Module.Dual k (Bialgebra.CotangentSpace k H)) e))
+    (hyJ : Derivation.cotangentDualLieEquiv (R := k) (H := H) y ∈ J.lieSubalgebra (B := k)) :
+    (LinearMap.GeneralLinearGroup.generalLinearEquiv k
+        (Module.Dual k (Bialgebra.CotangentSpace k H))).symm
+        (expAd y hy.exists_pow_apply_eq_zero).toLinearEquiv ∈
+      (CommHopfAlgCat.quotientPointsSubgroup (_root_.CommHopfAlgCat.of k H) J
+        (CommAlgCat.of k k)).map
+          (Comodule.basePointsRepresentation (R := k) (H := H)
+            (Module.Dual k (Bialgebra.CotangentSpace k H))).toHomUnits := by
+  let : Algebra ℚ H := ((algebraMap k H).comp (algebraMap ℚ k)).toAlgebra
+  have hd := exists_iterate_leftInvariantDerivation_eq_zero_of_mem_ker_inf_range hye
+  refine ⟨toConv (Bialgebra.expPoint (Derivation.cotangentDualLieEquiv (R := k) (H := H) y) hd),
+    J.toConv_expPoint_mem_quotientPointsSubgroup hyJ hd, ?_⟩
+  apply (LinearMap.GeneralLinearGroup.generalLinearEquiv k
+    (Module.Dual k (Bialgebra.CotangentSpace k H))).injective
+  rw [MulEquiv.apply_symm_apply]
+  refine LinearEquiv.ext fun z ↦ ?_
+  simpa using basePointsRepresentation_adjoint_expPoint_eq_expAd hd hy z
+
 /-- **Kostant's subgroup `expAdSubgroup k e` lies in the adjoint image of any closed subgroup whose
 Lie algebra contains `Lie(C_G(e))`.** -/
 theorem map_expAdSubgroup_le_map_quotientPointsSubgroup
@@ -238,22 +267,11 @@ theorem map_expAdSubgroup_le_map_quotientPointsSubgroup
         (CommAlgCat.of k k)).map
           (Comodule.basePointsRepresentation (R := k) (H := H)
             (Module.Dual k (Bialgebra.CotangentSpace k H))).toHomUnits := by
-  let : Algebra ℚ H := ((algebraMap k H).comp (algebraMap ℚ k)).toAlgebra
   rw [Subgroup.map_le_iff_le_comap, expAdSubgroup_le_iff]
   intro y hy hmem
-  have hd := exists_iterate_leftInvariantDerivation_eq_zero_of_mem_ker_inf_range hmem
-  have hyJ : Derivation.cotangentDualLieEquiv (R := k) (H := H) y ∈ J.lieSubalgebra (B := k) := by
-    apply hlie
-    rw [mem_lieSubalgebra_centralizerHopfIdeal_iff, ← LieEquiv.map_lie]
-    have hker : ⁅e, y⁆ = 0 := LinearMap.mem_ker.mp hmem.1
-    rw [hker, map_zero]
-  refine ⟨toConv (Bialgebra.expPoint (Derivation.cotangentDualLieEquiv (R := k) (H := H) y) hd),
-    J.toConv_expPoint_mem_quotientPointsSubgroup hyJ hd, ?_⟩
-  apply (LinearMap.GeneralLinearGroup.generalLinearEquiv k
-    (Module.Dual k (Bialgebra.CotangentSpace k H))).injective
-  rw [MulEquiv.coe_toMonoidHom, MulEquiv.apply_symm_apply]
-  refine LinearEquiv.ext fun z ↦ ?_
-  simpa using basePointsRepresentation_adjoint_expPoint_eq_expAd hd hy z
+  refine symm_expAd_mem_map_quotientPointsSubgroup hy hmem (hlie ?_)
+  have hker : ⁅e, y⁆ = 0 := LinearMap.mem_ker.mp hmem.1
+  rw [mem_lieSubalgebra_centralizerHopfIdeal_iff, ← LieEquiv.map_lie, hker, map_zero]
 
 /-- **Kostant's subgroup `expAdSubgroup k e` is realized by rational points of any closed subgroup
 whose Lie algebra contains `Lie(C_G(e))`.** -/
@@ -562,6 +580,37 @@ theorem exists_mem_quotientPointsSubgroup_basePointsRepresentation_e_eq_of_lieSu
   obtain ⟨φ, hφ, hφe, hφh, hφf⟩ := t.exists_lieEquiv_apply_eq (K := k) t'
   obtain ⟨g, hg, hgx⟩ :=
     exists_mem_quotientPointsSubgroup_basePointsRepresentation_eq_of_mem_expAdSubgroup hlie hφ
+  exact ⟨g, hg, (hgx e).trans hφe, (hgx h).trans hφh, (hgx f).trans hφf⟩
+
+/-- **Kostant's conjugacy theorem in a closed subgroup.** Let `J` be a closed subgroup of an affine
+group `G` over a field of characteristic zero, and let `(h, e, f)` and `(h', e, f')` be two `sl₂`
+triples in `Lie(G)` that share `e` and whose neutral elements `h` and `h'` lie in `Lie(J)`. Then a
+rational point of `J` fixes `e` and conjugates the first triple to the second. The elements `e`, `f`
+and `f'` need not lie in `Lie(J)`. -/
+theorem exists_mem_quotientPointsSubgroup_basePointsRepresentation_eq_of_h_mem
+    (t : IsSl2Triple h e f) (t' : IsSl2Triple h' e f') {J : HopfIdeal k H}
+    (hh : Derivation.cotangentDualLieEquiv (R := k) (H := H) h ∈ J.lieSubalgebra (B := k))
+    (hh' : Derivation.cotangentDualLieEquiv (R := k) (H := H) h' ∈ J.lieSubalgebra (B := k)) :
+    ∃ g ∈ CommHopfAlgCat.quotientPointsSubgroup (_root_.CommHopfAlgCat.of k H) J
+        (CommAlgCat.of k k),
+      Comodule.basePointsRepresentation (Module.Dual k (Bialgebra.CotangentSpace k H)) g e = e ∧
+        Comodule.basePointsRepresentation (Module.Dual k (Bialgebra.CotangentSpace k H)) g h = h' ∧
+        Comodule.basePointsRepresentation (Module.Dual k (Bialgebra.CotangentSpace k H)) g f =
+          f' := by
+  let := ratLieAlgebra k (Module.Dual k (Bialgebra.CotangentSpace k H))
+  obtain ⟨φ, ⟨g, hg, hgφ⟩, hφe, hφh, hφf⟩ := t.exists_lieEquiv_apply_eq_of_mem (K := k) t'
+    (S := (J.lieSubalgebra (B := k)).comap
+      (Derivation.cotangentDualLieEquiv (R := k) (H := H)).toLieHom) hh hh'
+    (G := ((CommHopfAlgCat.quotientPointsSubgroup (_root_.CommHopfAlgCat.of k H) J
+      (CommAlgCat.of k k)).map (Comodule.basePointsRepresentation (R := k) (H := H)
+        (Module.Dual k (Bialgebra.CotangentSpace k H))).toHomUnits).comap
+          (LinearMap.GeneralLinearGroup.generalLinearEquiv k _).symm.toMonoidHom)
+    fun y hy hyJ hye ↦ symm_expAd_mem_map_quotientPointsSubgroup hy hye hyJ
+  have hgx (x : Module.Dual k (Bialgebra.CotangentSpace k H)) :
+      Comodule.basePointsRepresentation (Module.Dual k (Bialgebra.CotangentSpace k H)) g x =
+        φ x := by
+    simpa using congrArg (fun u : LinearMap.GeneralLinearGroup k _ ↦
+      LinearMap.GeneralLinearGroup.generalLinearEquiv k _ u x) hgφ
   exact ⟨g, hg, (hgx e).trans hφe, (hgx h).trans hφh, (hgx f).trans hφf⟩
 
 /-- **Kostant's conjugacy theorem at fixed `e` in `C_G(e)(k)`.** Over any field of characteristic

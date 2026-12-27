@@ -32,6 +32,8 @@ matrix.
   `Dⁿ g = d(g)ⁿ • g`.
 * `TauCeti.Bialgebra.exists_iterate_leftInvariantDerivation_eq_zero_of_isGroupLikeElem`: if
   `d(g)` is nilpotent then an iterate of `D` kills `g`.
+* `TauCeti.Bialgebra.eq_zero_of_forall_exists_iterate_leftInvariantDerivation_eq_zero`: if
+  group-like elements span `H` and `D` is locally nilpotent, then `d = 0`.
 
 ## References
 
@@ -73,5 +75,23 @@ theorem exists_iterate_leftInvariantDerivation_eq_zero_of_isGroupLikeElem
     ∃ n, (leftInvariantDerivation d)^[n] g = 0 := by
   obtain ⟨n, hn⟩ := hd
   exact ⟨n, by rw [iterate_leftInvariantDerivation_apply_of_isGroupLikeElem d hg, hn, zero_smul]⟩
+
+/-- **A diagonalizable group has no nilpotent tangent vectors.** If `H` is spanned by group-like
+elements over a reduced ring, then a tangent vector at the identity whose left-invariant derivation
+is locally nilpotent vanishes. -/
+theorem eq_zero_of_forall_exists_iterate_leftInvariantDerivation_eq_zero [IsReduced R]
+    (hH : Submodule.span R (Set.range (GroupLike.val (R := R) (A := H))) = ⊤)
+    {d : Derivation R H (CounitAlgebra R H R)}
+    (hd : ∀ h, ∃ n, (leftInvariantDerivation d)^[n] h = 0) : d = 0 := by
+  refine Derivation.ext fun h ↦ ?_
+  have hspan : (d : H →ₗ[R] CounitAlgebra R H R) = 0 := LinearMap.ext_on_range hH fun g ↦ by
+    have hg := g.isGroupLikeElem_val
+    obtain ⟨n, hn⟩ := hd g
+    have hpow := congrArg (Coalgebra.counit (R := R))
+      ((iterate_leftInvariantDerivation_apply_of_isGroupLikeElem d hg n).symm.trans hn)
+    rw [map_smul, hg.counit_eq_one, smul_eq_mul, mul_one, map_zero] at hpow
+    exact (CounitAlgebra.algEquivSelf R H R).injective
+      ((eq_zero_of_pow_eq_zero hpow).trans (map_zero _).symm)
+  exact LinearMap.congr_fun hspan h
 
 end TauCeti.Bialgebra
