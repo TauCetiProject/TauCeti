@@ -7,6 +7,8 @@ module
 
 public import TauCeti.Combinatorics.PlanarMatching.Generator
 import TauCeti.Combinatorics.PlanarMatching.CornerDrag
+import all TauCeti.Combinatorics.PlanarMatching.Glue
+import all TauCeti.Combinatorics.PlanarMatching.Tensor
 
 /-!
 # Inserting a small arc into a planar matching
@@ -35,6 +37,8 @@ followed by the diagram with an arc inserted at `i + 1`, is the diagram with the
   `x`.
 * `TauCeti.PlanarMatching.insertArc_insertArc`: insertions of arcs commute.
 * `TauCeti.TLDiagram.e_comp_insertArc`: a generator moves an inserted arc by one position.
+* `TauCeti.TLDiagram.matching_e_castSucc`: the matching of a generator that does not touch the last
+  strand.
 * `TauCeti.TLDiagram.matching_e_eq_insertArc`: the matching of a generator is the nested matching
   with two arcs inserted.
 
@@ -144,6 +148,18 @@ theorem insertArc_injective (i : Fin (k + 1)) :
     Function.Injective fun x : PlanarMatching k => x.insertArc i :=
   Function.LeftInverse.injective (g := fun y => y.contract i) fun x => contract_insertArc x i
 
+/-- The partner function of a matching with an inserted arc. -/
+private theorem pv_insertArc (x : PlanarMatching k) (i : Fin (k + 1)) (p : ℕ) :
+    pv (x.insertArc i) p =
+      if p < i then ins i 2 (pv x p) else if p < i + 2 then 2 * i + 1 - p
+      else ins i 2 (pv x (p - 2)) := by
+  rw [insertArc, pv_cast, pv_insertBlock, insFn, pv_cast, pv_cast]
+  split_ifs
+  · rfl
+  · rw [pv_nested 1 (by omega)]
+    omega
+  · rfl
+
 /-- **The arcs of a matching with an inserted arc**, with points as natural numbers: the points `i`
 and `i + 1` are partners, and the other points are partners as in `x`, with every point of `x` from
 the `i`-th on shifted by two. -/
@@ -156,51 +172,17 @@ theorem coe_insertArc_val_apply_mk (x : PlanarMatching k) (i : Fin (k + 1)) {p :
       else if h' : p < i + 2 then 2 * (i : ℕ) + 1 - p
       else if (x.val.val ⟨p - 2, by omega⟩ : ℕ) < i then (x.val.val ⟨p - 2, by omega⟩ : ℕ)
         else (x.val.val ⟨p - 2, by omega⟩ : ℕ) + 2 := by
-  by_cases h : p < i
-  · have hj : (⟨p, hp⟩ : Fin (k + 2)) = i.skipPair ⟨p, by omega⟩ :=
-      Fin.ext (by rw [Fin.val_skipPair, ite_eq_left h])
-    rw [dite_eq_left h, hj, insertArc_val_skipPair, Fin.val_skipPair]
-  · rw [dite_eq_right h]
-    by_cases h' : p < i + 2
-    · rw [dite_eq_left h']
-      rcases (show p = i ∨ p = i + 1 by omega) with h'' | h''
-      · have hj : (⟨p, hp⟩ : Fin (k + 2)) = i.castSucc := Fin.ext (by simp [h''])
-        rw [hj, insertArc_val_castSucc, Fin.val_succ]
-        omega
-      · have hj : (⟨p, hp⟩ : Fin (k + 2)) = i.succ := Fin.ext (by simp [h''])
-        rw [hj, insertArc_val_succ, Fin.val_castSucc]
-        omega
-    · have hj : (⟨p, hp⟩ : Fin (k + 2)) = i.skipPair ⟨p - 2, by omega⟩ :=
-        Fin.ext (by rw [Fin.val_skipPair, ite_eq_right (by simp only; omega)]; simp only; omega)
-      rw [dite_eq_right h', hj, insertArc_val_skipPair, Fin.val_skipPair]
-
-/-- The partner of a point as a function on `ℕ`, for computations with inserted arcs. -/
-private def partner (x : PlanarMatching k) (p : ℕ) : ℕ :=
-  if h : p < k then x.val.val ⟨p, h⟩ else p
-
-private theorem partner_insertArc (x : PlanarMatching k) (i : Fin (k + 1)) (p : ℕ) :
-    partner (x.insertArc i) p =
-      if p < i then if partner x p < i then partner x p else partner x p + 2
-      else if p < i + 2 then 2 * i + 1 - p
-      else if partner x (p - 2) < i then partner x (p - 2) else partner x (p - 2) + 2 := by
-  have hi := i.isLt
-  by_cases hp : p < k + 2
-  · rw [partner, dite_eq_left hp, coe_insertArc_val_apply_mk]
-    simp only [partner]
-    split_ifs <;> first | rfl | omega
-  · simp only [partner]
-    split_ifs <;> omega
+  rw [← pv_of_lt _ hp, pv_insertArc]
+  split_ifs
+  all_goals first | rfl | (rw [pv_of_lt x (by omega), ins]; simp only [*, ↓reduceIte])
 
 /-- **Insertions of arcs commute**: inserting an arc at `i` and then one at `j + 2` is inserting an
 arc at `j` and then one at `i`, for `i ≤ j`. -/
 theorem insertArc_insertArc (x : PlanarMatching k) {i j : ℕ} (hij : i ≤ j) (hj : j < k + 1) :
     (x.insertArc ⟨i, by omega⟩).insertArc ⟨j + 2, by omega⟩ =
       (x.insertArc ⟨j, hj⟩).insertArc ⟨i, by omega⟩ := by
-  refine PlanarMatching.ext fun ⟨p, hp⟩ => Fin.ext ?_
-  have h (y : PlanarMatching (k + 2 + 2)) : (y.val.val ⟨p, hp⟩ : ℕ) = partner y p := by
-    simp [partner, hp]
-  rw [h, h]
-  simp only [partner_insertArc]
+  refine ext_pv fun p _ => ?_
+  simp only [pv_insertArc, ins]
   rcases (show p < i ∨ (i ≤ p ∧ p < i + 2) ∨ (i + 2 ≤ p ∧ p < j + 2) ∨
       (j + 2 ≤ p ∧ p < j + 4) ∨ j + 4 ≤ p by omega) with h | h | h | h | h <;>
     simp (disch := omega) only [ite_eq_left, ite_eq_right] <;>
@@ -210,10 +192,8 @@ theorem insertArc_insertArc (x : PlanarMatching k) {i j : ℕ} (hij : i ≤ j) (
 middle. -/
 theorem nested_succ (n : ℕ) :
     nested (n + 1) = ((nested n).insertArc ⟨n, by omega⟩).cast (by omega) := by
-  refine PlanarMatching.ext fun ⟨p, hp⟩ => Fin.ext ?_
-  rw [coe_cast_val_apply_mk, coe_insertArc_val_apply_mk]
-  simp only [nested_val, Fin.revPerm_apply, Fin.val_rev]
-  split_ifs <;> omega
+  rw [insertArc_eq_cast_insertBlock (a := n) (b := n) rfl, cast_refl, Equiv.refl_apply,
+    nested_insertBlock, cast_cast, cast_cast, cast_refl, Equiv.refl_apply]
 
 end PlanarMatching
 
@@ -300,6 +280,16 @@ private theorem matching_e_last (n : ℕ) :
   rw [hid, comp_id] at key
   exact congrArg matching key
 
+/-- The matching of a generator other than the last is the matching of the generator on one strand
+fewer with a straight strand inserted on the right. -/
+theorem matching_e_castSucc (n : ℕ) (i : Fin (n + 1)) :
+    (TLDiagCat.e (n + 3) i.castSucc).diagram.matching =
+      (PlanarMatching.insertArc (k := n + 2 + (n + 2)) (TLDiagCat.e (n + 2) i).diagram.matching
+        ⟨n + 2, by omega⟩).cast (Nat.add_add_add_comm (n + 2) (n + 2) 1 1) := by
+  have h := congrArg matching (TLDiagCat.diagram_e_tensor_id (n + 2) i)
+  rw [matching_tensor_id_one] at h
+  exact h.symm
+
 /-- **The matching of a generator by inserting arcs**: the matching of the generator `e i` on
 `n + 2` strands is the nested matching on `n` strands with the cup of the generator inserted among
 the top points and its cap among the bottom points. -/
@@ -318,9 +308,7 @@ theorem matching_e_eq_insertArc (n : ℕ) (i : Fin (n + 1)) :
       rw [matching_e_last, nested_succ (n + 1), insertArc_cast, PlanarMatching.cast_cast]
       simp only [Fin.val_last, Fin.cast_mk, show 2 * (n + 1) - (n + 1) = n + 1 by omega]
     | cast i =>
-      have h := congrArg matching (TLDiagCat.diagram_e_tensor_id (n + 2) i)
-      rw [matching_tensor_id_one, ih i, insertArc_cast, PlanarMatching.cast_cast] at h
-      refine h.symm.trans ?_
+      rw [matching_e_castSucc, ih i, insertArc_cast, PlanarMatching.cast_cast]
       have hi := i.isLt
       simp only [Fin.cast_mk, Fin.val_castSucc]
       rw [insertArc_insertArc _ (i := i) (j := n) (by omega) (by omega),

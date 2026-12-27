@@ -26,16 +26,17 @@ namespace TauCeti
 
 variable {R : Type*} [CommRing R]
 
+open Polynomial Polynomial.Chebyshev in
 /-- An exchange rule for products of quantum integers: `[b + 1] [a + b] - [b] [a + b + 1] = [a]`,
 stated without subtraction. -/
 theorem qInt_add_qInt_mul_qInt (δ : R) (a b : ℕ) :
     qInt R δ a + qInt R δ b * qInt R δ (a + b + 1) =
       qInt R δ (b + 1) * qInt R δ (a + b) := by
-  induction b with
-  | zero => simp
-  | succ b ih =>
-    rw [← add_assoc, qInt_add_two δ (a + b), qInt_add_two δ b]
-    linear_combination ih
+  have h := congrArg (eval δ) (S_mul_S_add_one_sub_S_add_one_mul_S R ((a : ℤ) + b - 1) (b - 1))
+  rw [sub_add_cancel, sub_add_cancel, show (a : ℤ) + b - 1 - (b - 1) - 1 = a - 1 by ring,
+    eval_sub, eval_mul, eval_mul] at h
+  simp only [qInt_def, Nat.cast_add, Nat.cast_one, add_sub_cancel_right]
+  linear_combination -h
 
 /-- The Clebsch–Gordan rule for quantum integers. The indices on the right run from
 `|a - b| + 1` to `a + b + 1` in steps of two. -/

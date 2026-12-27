@@ -13,9 +13,10 @@ import TauCeti.QuantumGroups.QuantumInteger.ClebschGordan
 /-!
 # The coefficient of a generator in the Jones–Wenzl projection
 
-On `n + 2` strands the coefficient of the generator `e i` in the Jones–Wenzl projection is
-`-[i+1] [n+1-i] / [n+2]` (`TauCeti.TLCat.coeff_jonesWenzlHom_matching_e`), with `i` counted from
-`0`. With the generators numbered from `1` and `m` strands this is `-[i] [m-i] / [m]`.
+When `[1], …, [n+2]` are units, the coefficient of the generator `e i` in the Jones–Wenzl projection
+on `n + 2` strands is `-[i+1] [n+1-i] / [n+2]` (`TauCeti.TLCat.coeff_jonesWenzlHom_matching_e`),
+with `i` counted from `0`. With the generators numbered from `1` and `m` strands this is
+`-[i] [m-i] / [m]`, when `[1], …, [m]` are units.
 
 By the recursion `TauCeti.TLCat.coeff_jonesWenzlHom_succ`, the coefficient on one more strand is the
 sum of the coefficient on the smaller number of strands and a multiple of the coefficient of the
@@ -60,9 +61,9 @@ private theorem ite_coeff_contract {y : PlanarMatching (n + 1 + (n + 1))}
   rw [Fin.castSucc_mk, coe_cast_val_apply_mk] at h₁'
   exact (ite_eq_left h₁').trans (by rw [h₂])
 
-/-- **The coefficient of a diagram with one cup and the rest nested**: on `n + 1` strands, the
-nested matching on `n` strands with an arc inserted among the top points, `i` points from the left,
-has the coefficient `(-1)^(n-i) [i+1] / [n+1]` in `f_(n+1)`. -/
+/-- **The coefficient of a diagram with one cup and the rest nested**: when `[1], …, [n+1]` are
+units, the nested matching on `n` strands with an arc inserted among the top points, `i` points from
+the left, has the coefficient `(-1)^(n-i) [i+1] / [n+1]` in `f_(n+1)`. -/
 theorem coeff_jonesWenzlHom_nested_insertArc_top
     (h : ∀ k ∈ Finset.Icc 1 (n + 1), IsUnit (qInt R δ k)) (i : Fin (n + 1)) :
     (jonesWenzlHom δ (n + 1)).coeff
@@ -166,10 +167,8 @@ theorem coeff_jonesWenzlHom_matching_e
           (TLDiagCat.e (n + 2) i).diagram.matching ⟨n + 2, by omega⟩ =
           (TLDiagCat.e (n + 3) i.castSucc).diagram.matching.cast
             (Nat.add_add_add_comm (n + 2) 1 (n + 2) 1) := by
-        have hs := congrArg TLDiagram.matching (TLDiagCat.diagram_e_tensor_id (n + 2) i)
-        have hi' : Fin.castLE (by omega) i = i.castSucc := Fin.ext (Fin.val_castLE _ _)
-        rw [TLDiagram.matching_tensor_id_one, hi'] at hs
-        simpa only [PlanarMatching.cast_symm] using (Equiv.eq_symm_apply _).2 hs
+        rw [TLDiagram.matching_e_castSucc, PlanarMatching.cast_cast, PlanarMatching.cast_refl,
+          Equiv.refl_apply]
       have h' := isUnit_qInt_of_le (n + 2).le_succ h
       rw [coeff_jonesWenzlHom_succ h, Fin.sum_univ_castSucc]
       refine (congrArg (_ + ·) (ite_coeff_contract (j := Fin.last (n + 2)) _ hstrand)).trans ?_
