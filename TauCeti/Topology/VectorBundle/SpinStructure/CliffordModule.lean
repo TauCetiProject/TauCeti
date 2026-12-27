@@ -14,6 +14,7 @@ public import TauCeti.Topology.VectorBundle.Associated.Pullback
 public import TauCeti.Topology.VectorBundle.OrthonormalFrame.Lift.VectorBilinearMap
 public import TauCeti.Topology.VectorBundle.SpinStructure.Basic
 import TauCeti.Analysis.InnerProductSpace.IsometricSMul
+import TauCeti.Analysis.Normed.Module.FiniteDimension.ContinuousSMul
 
 /-!
 # Spinor bundles of Spin structures
@@ -176,18 +177,11 @@ instance instSMulCommClassReal :
   smul_comm g c ψ := by
     rw [← Complex.coe_smul, ← Complex.coe_smul, smul_comm]
 
-instance instContinuousSMul : ContinuousSMul (realCliffordSpinGroupZero n) (SpinorModel hQ b ρ hρ)
-    where
-  continuous_smul := by
-    -- `ρ` is a linear map out of the finite-dimensional Clifford algebra, hence continuous into
-    -- the continuous endomorphisms of `W`, and evaluation is jointly continuous.
-    have hρ' : Continuous fun a : CliffordAlgebra Q ↦ LinearMap.toContinuousLinearMap (ρ a) :=
-      IsModuleTopology.continuous_of_linearMap
-        ((LinearMap.toContinuousLinearMap.toLinearMap.restrictScalars ℝ) ∘ₗ ρ.toLinearMap)
-    have hσ : Continuous fun g : realCliffordSpinGroupZero n ↦
-        (b.realSpinGroupEquiv hQ g : CliffordAlgebra Q) :=
-      continuous_subtypeVal.comp (b.continuous_realSpinGroupEquiv hQ)
-    exact ((hρ'.comp hσ).comp continuous_fst).clm_apply continuous_snd
+instance instContinuousSMul :
+    ContinuousSMul (realCliffordSpinGroupZero n) (SpinorModel hQ b ρ hρ) :=
+  continuousSMul_of_continuous_smul_apply ℂ fun ψ ↦
+    (continuous_algHom_apply ρ (toModule ψ)).comp
+      (continuous_subtypeVal.comp (b.continuous_realSpinGroupEquiv hQ))
 
 /-- **`Spin(n)` acts unitarily on the model spinors**: `⟪g • ψ, g • φ⟫ = ⟪ψ, φ⟫`. -/
 theorem inner_smul_smul (g : realCliffordSpinGroupZero n) (ψ φ : SpinorModel hQ b ρ hρ) :
