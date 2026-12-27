@@ -275,8 +275,9 @@ variable [PrincipalBundle G P]
 /-- **Differentiable horizontal maps are continuous for the leaf topology, on an open set.** A map
 from a manifold into the total space which is differentiable on an open set `N`,
 with differential taking values in the horizontal distribution of a connection form at the points
-of `N`, is continuous on `N` for the leaf topology. Near each point of `N` it agrees with the
-horizontal local section through its value, composed with its projection to the base. -/
+of `N`, is continuous on `N` for the leaf topology. If a horizontal local section over an open
+set passes through the value at a point of `N`, the map agrees locally there with the section
+composed with the projection of the map to the base. -/
 theorem continuousOn_mk_of_mfderiv_mem_horizontalDistribution
     (hA : IsConnectionForm A) {f : M → ManifoldTotalSpace G P} {N : Set M} (hN : IsOpen N)
     (hf : MDifferentiableOn IM (IB.prod IG) f N)

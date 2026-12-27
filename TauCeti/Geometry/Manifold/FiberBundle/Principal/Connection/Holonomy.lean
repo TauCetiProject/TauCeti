@@ -44,8 +44,8 @@ along the loop, together with its point of the fibre, does not change the holono
 in an open set over which there is a horizontal local section have trivial holonomy
 (`TauCeti.PrincipalBundle.IsHorizontalSectionOn.holonomy_eq_one`).
 
-**Naturality.** Suppose the source group model is complete. A smooth map `f` from the total
-space of `P` to that of a principal `H`-bundle,
+**Naturality.** Suppose the source group model is complete and `p` lies over `γ s` for the `C²`
+loop above. A smooth map `f` from the total space of `P` to that of a principal `H`-bundle,
 covering a map `h` of the bases and carrying the horizontal vectors of `A` to horizontal vectors
 of `A'`, carries the horizontal lifts of `A` to those of `A'` along `h ∘ γ`
 (`TauCeti.PrincipalBundle.IsConnectionForm.apply_horizontalLift_of_mfderiv_mem`); if `f` is
@@ -240,10 +240,8 @@ theorem horizontalLift_eq_op_holonomy_curveConcat_smul (hA : IsConnectionForm A)
   have hback : horizontalLift A γ' 1 z 0 = op (holonomy A δ 0 1 x₀) • x₀ := by
     rw [← horizontalLift_eq_op_holonomy_smul hδ1, hδdef,
       hA.horizontalLift_curveConcat hγ hrev h₁ hrev₀ (hx.trans h₀.symm), ← hzdef]
-    have h := congrFun (hA.horizontalLift_comp hγ' (φ := fun t ↦ 1 - t) (by fun_prop)
-      (s := 0) (p₀ := z)) 1
-    simp only [comp_apply, sub_zero, sub_self] at h
-    exact h.symm
+    simpa only [rev, comp_def, sub_zero, sub_self] using
+      (hA.horizontalLift_comp_one_sub (γ := γ') (s := 0) (p₀ := z) 1).symm
   have h := congrFun (hA.horizontalLift_horizontalLift hz 0) 1
   rw [hback, hA.horizontalLift_op_smul, horizontalLift_self] at h
   exact h.symm
@@ -301,18 +299,7 @@ omit [CompleteSpace EG] in
 existence of a lift in both directions, so the constant fallback also respects reversal. -/
 theorem holonomy_comp_one_sub (hA : IsConnectionForm A) :
     holonomy A (γ ∘ fun t ↦ 1 - t) 0 1 p = (holonomy A γ 0 1 p)⁻¹ := by
-  have he : horizontalLift A (γ ∘ fun t ↦ 1 - t) 0 p 1 = horizontalLift A γ 1 p 0 := by
-    rcases proj_horizontalLift_or_eq_const A γ 1 p with h | h
-    · have hc := hA.horizontalLift_comp_of_proj (φ := fun u ↦ 1 - u) (by fun_prop)
-        (fun u ↦ h (1 - u)) 0
-      simpa only [comp_apply, sub_zero, sub_self, horizontalLift_self] using (congrFun hc 1).symm
-    rcases proj_horizontalLift_or_eq_const A (γ ∘ fun t ↦ 1 - t) 0 p with h' | h'
-    · have hc := hA.horizontalLift_comp_of_proj (φ := fun u ↦ 1 - u) (by fun_prop)
-        (fun u ↦ h' (1 - u)) 1
-      rw [show (γ ∘ fun t : ℝ ↦ 1 - t) ∘ (fun u ↦ 1 - u) = γ from funext fun u ↦ by simp] at hc
-      simpa only [comp_apply, sub_self, sub_zero, horizontalLift_self] using congrFun hc 0
-    · rw [h, h']
-  rw [← hA.holonomy_symm, holonomy, holonomy, he]
+  rw [← hA.holonomy_symm, holonomy, holonomy, hA.horizontalLift_comp_one_sub, sub_zero, sub_self]
 
 /-- **Holonomy of a concatenation of loops.** Let `γ₁` and `γ₂` be `C²` loops at `b`,
 the first resting there from time `1` on and the second up to time `0`. The holonomy of their
@@ -391,8 +378,9 @@ variable {H : Type*} {EH : Type*} [NormedAddCommGroup EH] [NormedSpace ℝ EH]
 
 /-- **Holonomy along a horizontal map.** Let `f` be as in
 `TauCeti.PrincipalBundle.IsConnectionForm.apply_horizontalLift_of_mfderiv_mem`, and equivariant
-along a homomorphism `φ : G →* H`. Then the holonomy of `A'` along `h ∘ γ` based at `f p` is the
-image under `φ` of the holonomy of `A` along `γ` based at `p`. -/
+along a homomorphism `φ : G →* H`. Suppose the source group model is complete, `γ` is a `C²` path
+with `γ t = γ s` and `p` lies over `γ s`. Then the holonomy of `A'` along `h ∘ γ` based at `f p`
+is the image under `φ` of the holonomy of `A` along `γ` based at `p`. -/
 theorem holonomy_apply_of_mfderiv_mem (hA : IsConnectionForm A) (hA' : IsConnectionForm A')
     (hf : MDifferentiable (IB.prod IG) (IB'.prod IH) f) {φ : G →* H}
     (hfφ : ∀ (g : G) (x : ManifoldTotalSpace G P), f (op g • x) = op (φ g) • f x)
@@ -427,8 +415,9 @@ theorem mfderiv_mem_horizontalDistribution_of_mem_mpullback
 
 /-- **Naturality of parallel transport.** Let `f` be a smooth equivariant map from the total space
 of `P` to that of a principal `G`-bundle `Q`, covering a map `h` of the bases, and let `A'` be a
-connection form on `Q`. Then `f` carries the horizontal lift of `γ` for the pulled back connection
-`f^* A'` through `p` to the horizontal lift of `h ∘ γ` for `A'` through `f p`. -/
+connection form on `Q`. Suppose the group model is complete, `γ` is a `C²` path and `p` lies over
+`γ s`. Then `f` carries the horizontal lift of `γ` for the pulled back connection `f^* A'` through
+`p` at time `s` to the horizontal lift of `h ∘ γ` for `A'` through `f p`. -/
 theorem apply_horizontalLift_mpullback (hA' : IsConnectionForm A')
     (hf : ContMDiff (IB.prod IG) (IB'.prod IG) ∞ f)
     (hfg : ∀ (g : G) (x : ManifoldTotalSpace G P), f (op g • x) = op g • f x)
@@ -440,8 +429,9 @@ theorem apply_horizontalLift_mpullback (hA' : IsConnectionForm A')
     (mfderiv_mem_horizontalDistribution_of_mem_mpullback hf) hγ hp t
 
 /-- **Naturality of holonomy.** For a smooth equivariant map `f` of total spaces covering a map `h`
-of the bases and a connection form `A'` on the target, the holonomy of the pulled back connection
-`f^* A'` along `γ` based at `p` is the holonomy of `A'` along `h ∘ γ` based at `f p`. -/
+of the bases, let `A'` be a connection form on the target. Suppose the group model is complete,
+`γ` is a `C²` path with `γ t = γ s` and `p` lies over `γ s`. The holonomy of the pulled back
+connection `f^* A'` along `γ` based at `p` is the holonomy of `A'` along `h ∘ γ` based at `f p`. -/
 theorem holonomy_mpullback (hA' : IsConnectionForm A')
     (hf : ContMDiff (IB.prod IG) (IB'.prod IG) ∞ f)
     (hfg : ∀ (g : G) (x : ManifoldTotalSpace G P), f (op g • x) = op g • f x)
@@ -513,8 +503,9 @@ namespace IsHorizontalSectionOn
 variable {σ : B → ManifoldTotalSpace G P} {U : Set B}
 
 /-- **Holonomy over a horizontal local section is trivial.** Only the segment of the path
-between the two times needs to stay in the open set. A smooth change of time confines the path
-to this interval without changing the transport. -/
+between the two times needs to stay in the open set. If the lift projects, a smooth change of
+time confines the path to this interval without changing the transport. In the fallback case
+the lift is constant. -/
 theorem holonomy_eq_one (hs : IsHorizontalSectionOn A σ U) (hA : IsConnectionForm A)
     (hU : IsOpen U) {t₀ t : ℝ} (hγU : Set.MapsTo γ (Set.uIcc t₀ t) U)
     {p : ManifoldTotalSpace G P} : holonomy A γ t₀ t p = 1 := by

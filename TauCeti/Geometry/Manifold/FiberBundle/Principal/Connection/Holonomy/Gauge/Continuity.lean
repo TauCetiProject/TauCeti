@@ -11,7 +11,6 @@ public import TauCeti.Geometry.Manifold.VectorBundle.Section.Topology
 public import TauCeti.Topology.Algebra.PointwiseTopology.Basic
 import TauCeti.Geometry.Manifold.FiberBundle.Principal.Connection.Holonomy.Continuity
 import TauCeti.Geometry.Manifold.FiberBundle.Principal.Connection.Holonomy.UniversalCover
-import TauCeti.Geometry.Manifold.Topology
 
 /-!
 # The holonomy maps of the moduli spaces of flat connections are continuous

@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Geometry.Manifold.FiberBundle.Principal.Connection.Holonomy.Flat
 public import TauCeti.Geometry.Manifold.Instances.UniversalCover
-import TauCeti.Geometry.Manifold.Topology
 import TauCeti.Topology.Homotopy.Monodromy.Functoriality
 
 /-!

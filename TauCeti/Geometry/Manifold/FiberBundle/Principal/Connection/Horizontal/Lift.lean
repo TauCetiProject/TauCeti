@@ -570,8 +570,9 @@ theorem apply_horizontalLift_of_proj_of_mfderiv_mem
 /-- **Parallel transport along a horizontal map.** Let `f` be a differentiable map from the total
 space of `P` to that of a principal `H`-bundle `Q`, covering a base map `h`, which carries the
 horizontal vectors of a connection form `A` on `P` to horizontal vectors of a connection form `A'`
-on `Q`. Then `f` carries the horizontal lift of `γ` for `A` through `p` to the horizontal lift of
-`h ∘ γ` for `A'` through `f p`. -/
+on `Q`. Suppose the source group model is complete, `γ` is a `C²` path and `p` lies over `γ s`.
+Then `f` carries the horizontal lift of `γ` for `A` through `p` at time `s` to the horizontal lift
+of `h ∘ γ` for `A'` through `f p`. -/
 theorem apply_horizontalLift_of_mfderiv_mem (hA : IsConnectionForm A)
     (hA' : IsConnectionForm A') (hf : MDifferentiable (IB.prod IG) (IB'.prod IH) f)
     (hfh : ∀ x, proj H Q (f x) = h (proj G P x))
@@ -625,15 +626,9 @@ theorem horizontalLift_op_smul (hA : IsConnectionForm A) (g : G) :
   have translate (p : ManifoldTotalSpace G P) (k : G)
       (hproj : ∀ t, proj G P (horizontalLift A γ s p t) = γ t) :
       horizontalLift A γ s (op k • p) = fun t ↦ op k • horizontalLift A γ s p t := by
-    have hd := mdifferentiable_horizontalLift A γ s p
-    have hkd : MDifferentiable 𝓘(ℝ, ℝ) (IB.prod IG) fun t ↦ op k • horizontalLift A γ s p t :=
-      fun t ↦ ((contMDiff_const_smul (I := IB.prod IG) (n := 1) (op k)).mdifferentiableAt
-        one_ne_zero).comp t (hd t)
-    have h := hA.eq_horizontalLift (γ := γ) hkd
-      ((hA.isHorizontalMap_op_smul_iff hd k).2 (isHorizontalMap_horizontalLift A γ s p))
-      (fun t ↦ by rw [ManifoldTotalSpace.proj_smul, hproj]) s
-    rw [horizontalLift_self] at h
-    exact h.symm
+    have h := hA.isEhresmannConnectionHom_op_smul k
+    exact funext fun t ↦ (apply_horizontalLift_of_proj_of_mfderiv_mem (h := id) hA
+      h.mdifferentiable (congrFun h.comp_eq) (fun x _ hv ↦ h.mfderiv_mem x hv) hproj t).symm
   rcases proj_horizontalLift_or_eq_const A γ s p₀ with h | h
   · exact translate p₀ g h
   rcases proj_horizontalLift_or_eq_const A γ s (op g • p₀) with h' | h'
@@ -703,6 +698,23 @@ theorem horizontalLift_comp_of_proj (hA : IsConnectionForm A) {φ : ℝ → ℝ}
   exact hA.eq_horizontalLift (hd.comp hφd)
     ((isHorizontalMap_horizontalLift A γ s p₀).comp hφd fun t ↦ hd (φ t))
     hproj a
+
+omit [CompleteSpace EG] in
+/-- **Reversal of horizontal transport.** Lifting the reversed path from `s` to `t` gives
+transport along the original path from `1 - s` to `1 - t`. Reversing twice recovers the original
+path, so either both lifts project or both default to constant curves. -/
+theorem horizontalLift_comp_one_sub (hA : IsConnectionForm A) (t : ℝ) :
+    horizontalLift A (γ ∘ fun u ↦ 1 - u) s p₀ t = horizontalLift A γ (1 - s) p₀ (1 - t) := by
+  rcases proj_horizontalLift_or_eq_const A γ (1 - s) p₀ with h | h
+  · have hc := hA.horizontalLift_comp_of_proj (φ := fun u ↦ 1 - u) (by fun_prop)
+      (fun u ↦ h (1 - u)) s
+    simpa only [comp_apply, horizontalLift_self] using (congrFun hc t).symm
+  rcases proj_horizontalLift_or_eq_const A (γ ∘ fun u ↦ 1 - u) s p₀ with h' | h'
+  · have hc := hA.horizontalLift_comp_of_proj (φ := fun u ↦ 1 - u) (by fun_prop)
+      (fun u ↦ h' (1 - u)) (1 - s)
+    rw [show (γ ∘ fun u : ℝ ↦ 1 - u) ∘ (fun u ↦ 1 - u) = γ from funext fun u ↦ by simp] at hc
+    simpa only [comp_apply, sub_sub_cancel, horizontalLift_self] using congrFun hc (1 - t)
+  · rw [h, h']
 
 /-- **Reparametrization.** Suppose the group model is complete, `γ` is `C²` and the change of
 time `φ : ℝ → ℝ` is differentiable. The lift of `γ ∘ φ` through `p₀` at time `s` is the lift of `γ`

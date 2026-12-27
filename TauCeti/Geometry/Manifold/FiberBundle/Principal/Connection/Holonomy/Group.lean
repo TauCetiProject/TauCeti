@@ -396,10 +396,7 @@ the total space, the holonomy group at `y` is a conjugate `g Hol(x₀) g⁻¹` o
 theorem exists_holonomyGroup_eq_smul [PreconnectedSpace B] (hA : IsConnectionForm A)
     (x₀ y : ManifoldTotalSpace G P) :
     ∃ g : G, holonomyGroup A y = MulAut.conj g • holonomyGroup A x₀ := by
-  obtain ⟨γ, hγ, h₀, h₁⟩ := exists_contMDiff_curve (I := IB) (n := 2) (proj G P x₀) (proj G P y)
-  have hz : proj G P (horizontalLift A γ 0 x₀ 1) = proj G P y :=
-    (hA.proj_horizontalLift hγ (h₀ 0 le_rfl).symm 1).trans (h₁ 1 le_rfl)
-  obtain ⟨g, rfl⟩ := exists_op_smul_eq_of_proj_eq hz
+  obtain ⟨γ, hγ, -, g, rfl⟩ := hA.exists_op_smul_horizontalLift_eq x₀ y
   exact ⟨g⁻¹, by
     rw [hA.holonomyGroup_op_smul, hA.holonomyGroup_horizontalLift hγ]⟩
 
