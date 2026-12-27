@@ -26,9 +26,9 @@ shows that the bound is attained.
 ## Main results
 
 * `TauCeti.forall_dvd_sum_mul_natCast_choose_iff_forall_dvd`: the values at natural numbers of a
-  binomial expansion over a commutative ring have the same common divisors as its coordinates.
+  binomial expansion over a ring have the same common divisors as its coordinates.
 * `TauCeti.forall_dvd_sum_mul_choose_iff_forall_dvd`: the corresponding result for values at
-  all elements of a commutative binomial ring, in particular at all integers.
+  all elements of a binomial ring, in particular at all integers.
 * `Polynomial.dvd_factorial_mul_coeff_of_forall_le_dvd_eval`: a common divisor of `f(0), …, f(m)`
   divides the coefficients of `m! f`.
 * `Polynomial.IsPrimitive.dvd_factorial_of_forall_le_dvd_eval`: a common divisor of
@@ -85,7 +85,7 @@ namespace TauCeti
 
 /-- The common divisors of a finite binomial expansion evaluated at natural numbers are
 exactly the common divisors of its coefficients. -/
-theorem forall_dvd_sum_mul_natCast_choose_iff_forall_dvd {R : Type*} [CommRing R]
+theorem forall_dvd_sum_mul_natCast_choose_iff_forall_dvd {R : Type*} [Ring R]
     {s : Finset ℕ} {c : ℕ → R} {d : R} :
     (∀ n : ℕ, d ∣ ∑ k ∈ s, c k * (n.choose k : R)) ↔ ∀ k ∈ s, d ∣ c k := by
   refine ⟨fun h k hk ↦ ?_, fun h n ↦ dvd_sum fun k hk ↦ (h k hk).mul_right _⟩
@@ -93,14 +93,18 @@ theorem forall_dvd_sum_mul_natCast_choose_iff_forall_dvd {R : Type*} [CommRing R
   have hd : d ∣ Δ_[1]^[k] v 0 := by
     refine dvd_fwdDiff_iter_of_forall_dvd fun n _ ↦ ?_
     simpa [v, Finset.sum_apply] using h n
+  have hchoose (j : ℕ) :
+      Δ_[1]^[k] (fun n : ℕ ↦ (n.choose j : R)) 0 = if k = j then 1 else 0 := by
+    simpa [fwdDiff_iter_eq_sum_shift, zsmul_eq_mul] using
+      sum_range_neg_one_pow_sub_mul_choose_mul_choose (R := R) k j
   simp only [v, fwdDiff_iter_finsetSum, fwdDiff_iter_const_smul, Finset.sum_apply,
-    Pi.smul_apply, fwdDiff_iter_choose_zero] at hd
+    Pi.smul_apply, hchoose] at hd
   simpa [hk] using hd
 
-/-- **Fixed divisors in binomial coordinates** (Pólya–Szegő, Problem 85). In a commutative
-binomial ring, an element divides every value of a finite binomial expansion iff it divides
+/-- **Fixed divisors in binomial coordinates** (Pólya–Szegő, Problem 85). In a binomial ring,
+an element divides every value of a finite binomial expansion iff it divides
 each coefficient. -/
-theorem forall_dvd_sum_mul_choose_iff_forall_dvd {R : Type*} [CommRing R] [BinomialRing R]
+theorem forall_dvd_sum_mul_choose_iff_forall_dvd {R : Type*} [Ring R] [BinomialRing R]
     {s : Finset ℕ} {c : ℕ → R} {d : R} :
     (∀ x : R, d ∣ ∑ k ∈ s, c k * Ring.choose x k) ↔ ∀ k ∈ s, d ∣ c k := by
   refine ⟨fun h ↦ forall_dvd_sum_mul_natCast_choose_iff_forall_dvd.mp fun n ↦ ?_,
