@@ -58,6 +58,9 @@ The multiplicative counterpart of `κ σ a` for a fixed root, with values in the
   computed in a normal subextension containing the roots involved.
 * `IsPrimitiveRoot.isLocallyConstant_kummerExponent`: `κ σ a` is locally constant in `σ`.
 * `IsPrimitiveRoot.kummerExteriorPairing_swap`: exchanging `σ` and `τ` changes the sign.
+* `IsPrimitiveRoot.kummerExteriorPairing_self`, `IsPrimitiveRoot.kummerExteriorPairing_mul_left`,
+  `IsPrimitiveRoot.kummerExteriorPairing_mul_right`: the pairing vanishes for `σ = τ` and is
+  additive in `σ` and in `τ`.
 * `IsPrimitiveRoot.isConnectingCocycle_mul_kummerExteriorPairing_add`,
   `IsPrimitiveRoot.isConnectingCocycle_inv_kummerExteriorPairing_neg`: the cocycles
   `ζ ^ (⟨σ, τ⟩(ω) / 2)` arising from power classes are additive in `ω`.
@@ -238,6 +241,35 @@ theorem kummerExteriorPairing_swap (σ τ : Gal(E/L)) (z : ⋀[ℤ]^2 (Additive 
   have : hζ.kummerExteriorPairing hE τ σ = -hζ.kummerExteriorPairing hE σ τ :=
     exteriorPower.linearMap_ext_ιMulti_two fun a b ↦ by simp
   rw [this, LinearMap.neg_apply]
+
+/-- The pairing is alternating in the two automorphisms. -/
+@[simp]
+theorem kummerExteriorPairing_self (σ : Gal(E/L)) : hζ.kummerExteriorPairing hE σ σ = 0 :=
+  exteriorPower.linearMap_ext_ιMulti_two fun a b ↦ by simp
+
+@[simp]
+theorem kummerExteriorPairing_one_left (τ : Gal(E/L)) : hζ.kummerExteriorPairing hE 1 τ = 0 :=
+  exteriorPower.linearMap_ext_ιMulti_two fun a b ↦ by simp
+
+@[simp]
+theorem kummerExteriorPairing_one_right (σ : Gal(E/L)) : hζ.kummerExteriorPairing hE σ 1 = 0 :=
+  exteriorPower.linearMap_ext_ιMulti_two fun a b ↦ by simp
+
+/-- The pairing is additive in the first automorphism. -/
+theorem kummerExteriorPairing_mul_left (σ σ' τ : Gal(E/L)) :
+    hζ.kummerExteriorPairing hE (σ * σ') τ =
+      hζ.kummerExteriorPairing hE σ τ + hζ.kummerExteriorPairing hE σ' τ :=
+  exteriorPower.linearMap_ext_ιMulti_two fun a b ↦ by
+    simp only [LinearMap.add_apply, kummerExteriorPairing_ιMulti, ofMul_mul, map_add, add_apply]
+    ring
+
+/-- The pairing is additive in the second automorphism. -/
+theorem kummerExteriorPairing_mul_right (σ τ τ' : Gal(E/L)) :
+    hζ.kummerExteriorPairing hE σ (τ * τ') =
+      hζ.kummerExteriorPairing hE σ τ + hζ.kummerExteriorPairing hE σ τ' :=
+  exteriorPower.linearMap_ext_ιMulti_two fun a b ↦ by
+    simp only [LinearMap.add_apply, kummerExteriorPairing_ιMulti, ofMul_mul, map_add, add_apply]
+    ring
 
 /-- **Restriction of the Kummer pairing.** In the situation of
 `IsPrimitiveRoot.kummerExponent_restrictNormalHom`, the pairing of the restrictions of `σ` and `τ`
