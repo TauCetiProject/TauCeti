@@ -228,7 +228,7 @@ lemma exists_doubleXIso_hom_iCycles_eq (x : X₀) :
   have h : (double n d β hdβ hβd).complex.d n (n - 1) = 0 :=
     (HomologicalComplex.isZero_double_X d (down_rel n) _ (by omega) (by omega)).eq_zero_of_tgt _
   refine ⟨(double n d β hdβ hβd).complex.moduleCatCyclesMk ((doubleXIso n d β hdβ hβd).inv x)
-    (n - 1) (by simp) (by rw [h]; rfl), ?_⟩
+    (n - 1) (by simp) (by simp [h]), ?_⟩
   rw [iCycles_moduleCatCyclesMk, Iso.inv_hom_id_apply]
 
 /-- The homology of `double n d β` in degree `n` is the cokernel of `d`. -/
@@ -265,6 +265,7 @@ lemma coe_doubleHomologySuccEquiv_homologyπ
     (hi₀₁ := down_rel n) (by simp) (ModuleCat.kernelIsLimit d)) z
 
 /-- Connes' operator on the homology of `double n d β` sends the class of `x : X₀` to `β x`. -/
+@[simp]
 theorem coe_doubleHomologySuccEquiv_homologyB (x : X₀) :
     ((doubleHomologySuccEquiv n d β hdβ hβd ((double n d β hdβ hβd).homologyB n (n + 1)
       ((doubleHomologyEquiv n d β hdβ hβd).symm (Submodule.Quotient.mk x))) :

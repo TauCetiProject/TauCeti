@@ -6,10 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Dynamics.PeriodicPts.Defs
-public import TauCeti.Algebra.Category.ModuleCat.ReducedFree
-public import TauCeti.AlgebraicTopology.CyclicObject.TwoDegrees
-public import TauCeti.AlgebraicTopology.SimplicialObject.ReducedHomology
 public import TauCeti.Algebra.Ring.GeomSum
+public import TauCeti.Algebra.Ring.Parity
+public import TauCeti.AlgebraicTopology.CyclicObject.Pointed
+public import TauCeti.AlgebraicTopology.CyclicObject.TwoDegrees
 public import TauCeti.LinearAlgebra.CyclicVector
 import TauCeti.LinearAlgebra.End.CyclicNorm
 
@@ -29,9 +29,6 @@ the two-term mixed complex `1 - ε : k ⟶ k`, in the degrees `n + 1` and `n`, w
 
 ## Main definitions
 
-* `TauCeti.CyclicObject.reducedCyclicOperator`: the signed cyclic operator on reduced chains.
-* `TauCeti.CyclicObject.reducedHomologyB`: Connes' operator on the reduced homology of a cyclic
-  pointed set.
 * `TauCeti.CyclicObject.orbitCellHom`: the morphism from the two-term mixed complex given by `y`
   and by `∑_{j < s} Tʲ y`.
 
@@ -75,10 +72,12 @@ lemma isCompl_range_extraDegeneracy_degenerateChains
       Submodule.span k (M := (reducedFree k).obj (X.toSimplicial _⦋n + 1⦌))
         (reducedFreeMk '' Set.range (X.extraDegeneracy n).toFun) := by
     rw [map_extraDegeneracy]
+    -- The terms of `X.map (reducedFree k)` are the reduced free modules by definition.
     exact range_reducedFree_map k (X.extraDegeneracy n)
   have hd : (X.map (reducedFree k)).toSimplicial.degenerateChains (n + 1) =
       Submodule.span k (M := (reducedFree k).obj (X.toSimplicial _⦋n + 1⦌))
         (reducedFreeMk '' ⋃ i, Set.range (X.toSimplicial.σ i).toFun) :=
+    -- The terms of `X.map (reducedFree k)` are the reduced free modules by definition.
     SimplicialObject.degenerateChains_comp_reducedFree k X.toSimplicial n
   rw [hr, hd]
   refine ⟨disjoint_span_reducedFreeMk_image k ?_, codisjoint_iff.2 ?_⟩
@@ -88,105 +87,12 @@ lemma isCompl_range_extraDegeneracy_degenerateChains
     exact (X.extraDegeneracy n).map_point
   · have : Set.range (X.extraDegeneracy n).toFun ∪ ⋃ i, Set.range (X.toSimplicial.σ i).toFun =
         Set.univ := Set.eq_univ_of_forall fun z ↦ (hs z).imp id Set.mem_iUnion.2
+    -- The terms of `X.map (reducedFree k)` are the reduced free modules by definition.
     refine (Submodule.span_union _ _).symm.trans ?_
     rw [← Set.image_union, this, Set.image_univ]
     exact span_range_reducedFreeMk k _
 
 end Ring
-
-/-- The powers of the cyclic operator of a cyclic pointed set are the iterates of its underlying
-map. -/
-lemma iterate_t_toFun (X : CyclicObject Pointed.{u}) (n j : ℕ) :
-    (X.t n).asHom.toFun^[j] = (X.t n ^ j).asHom.toFun := by
-  induction j with
-  | zero => rw [Function.iterate_zero, pow_zero, End.one_asHom, Pointed.Hom.id_toFun']
-  | succ j ih =>
-    rw [Function.iterate_succ, ih, pow_succ, End.mul_asHom, Pointed.Hom.comp_toFun']
-
-/-- The `(n + 1)`-st iterate of the cyclic operator in degree `n` is the identity. -/
-lemma iterate_t_toFun_succ (X : CyclicObject Pointed.{u}) (n : ℕ) :
-    (X.t n).asHom.toFun^[n + 1] = id := by
-  rw [X.iterate_t_toFun, X.t_pow, End.one_asHom, Pointed.Hom.id_toFun']
-
-/-- The extra degeneracy of a cyclic pointed set is the last degeneracy followed by the cyclic
-operator, on simplices. -/
-lemma extraDegeneracy_toFun (X : CyclicObject Pointed.{u}) {n : ℕ} (y : X.toSimplicial _⦋n⦌) :
-    (X.extraDegeneracy n).toFun y =
-      (X.t (n + 1)).asHom.toFun ((X.toSimplicial.σ (Fin.last n)).toFun y) := by
-  rw [extraDegeneracy_def, Pointed.Hom.comp_toFun', Function.comp_apply]
-
-/-- If `n + 1 = s i`, then the sign `ε = (-1)ⁿˢ` satisfies `ε ^ i = 1`, since `n (n + 1)` is
-even. -/
-lemma _root_.TauCeti.neg_one_pow_mul_pow_eq_one (k : Type*) [Ring k] {n s i : ℕ}
-    (hi : n + 1 = s * i) : ((-1 : k) ^ (n * s)) ^ i = 1 := by
-  rw [← pow_mul, mul_assoc, ← hi, (Nat.even_mul_succ_self n).neg_one_pow]
-
-section Operator
-
-variable (k : Type u) [Ring k] (X : CyclicObject Pointed.{u}) {n : ℕ}
-
-/-- The signed cyclic operator of the reduced free cyclic module, as an endomorphism of the reduced
-free module on the simplices of degree `n`. -/
-noncomputable abbrev reducedCyclicOperator (n : ℕ) :
-    Module.End k ((reducedFree k).obj (X.toSimplicial _⦋n⦌)) :=
-  ((X.map (reducedFree k)).toPrecyclic.cyclicOperator n).asHom.hom
-
-variable {X}
-
-/-- The signed cyclic operator on generators. -/
-@[simp]
-lemma reducedCyclicOperator_mk (y : X.toSimplicial _⦋n⦌) :
-    X.reducedCyclicOperator k n (reducedFreeMk y) =
-      (-1 : k) ^ n • reducedFreeMk ((X.t n).asHom.toFun y) := by
-  have hT : ((X.map (reducedFree k)).toPrecyclic.cyclicOperator n).asHom =
-    (-1 : ℤ) ^ n • (reducedFree k).map (X.t n).asHom := PrecyclicObject.cyclicOperator_asHom _ _
-  have ht : ((-1 : ℤ) ^ n • (reducedFree k).map (X.t n).asHom).hom (reducedFreeMk y) =
-      (-1 : k) ^ n • reducedFreeMk ((X.t n).asHom.toFun y) := by
-    rw [ModuleCat.hom_zsmul, LinearMap.smul_apply, reducedFree_map_mk, ← Int.cast_smul_eq_zsmul k]
-    simp
-  exact (congrArg (fun f ↦ f.hom (reducedFreeMk y)) hT).trans ht
-
-/-- The powers of the signed cyclic operator on generators. -/
-lemma reducedCyclicOperator_pow_mk (j : ℕ) (y : X.toSimplicial _⦋n⦌) :
-    (X.reducedCyclicOperator k n ^ j) (reducedFreeMk y) =
-      (-1 : k) ^ (n * j) • reducedFreeMk ((X.t n).asHom.toFun^[j] y) := by
-  induction j with
-  | zero => simp
-  | succ j ih =>
-    rw [pow_succ', mul_apply_eq_comp, ih, map_smul, reducedCyclicOperator_mk, smul_smul,
-      Function.iterate_succ_apply', mul_add_one, pow_add]
-
-variable (X) in
-/-- The norm of the reduced free cyclic module is the sum of the powers of the signed cyclic
-operator. -/
-lemma cyclicNorm_map_reducedFree_apply (x : (reducedFree k).obj (X.toSimplicial _⦋n⦌)) :
-    ((X.map (reducedFree k)).toPrecyclic.cyclicNorm n).asHom.hom x =
-      ∑ j ∈ Finset.range (n + 1), (X.reducedCyclicOperator k n ^ j) x := by
-  have h := congrArg (ModuleCat.endRingEquiv _)
-    ((X.map (reducedFree k)).toPrecyclic.cyclicNorm_def n)
-  rw [map_sum] at h
-  simp only [map_pow] at h
-  exact (LinearMap.congr_fun h x).trans (LinearMap.sum_apply _ _ _)
-
-variable (X) in
-/-- The operator `1 - T` of the reduced free cyclic module, as a linear map. -/
-lemma one_sub_cyclicOperator_map_reducedFree_apply
-    (x : (reducedFree k).obj (X.toSimplicial _⦋n⦌)) :
-    (1 - (X.map (reducedFree k)).toPrecyclic.cyclicOperator n).asHom.hom x =
-      (1 - X.reducedCyclicOperator k n) x :=
-  -- The terms of `X.map (reducedFree k)` are the reduced free modules by definition, and the
-  -- identity and the difference in `End` are those of linear maps.
-  (rfl)
-
-variable (X) in
-/-- Connes' operator on the reduced homology of a cyclic pointed set. -/
--- The reduced homology is that of the reduced free cyclic module by definition.
-noncomputable abbrev reducedHomologyB (n : ℕ) :
-    (SimplicialObject.reducedHomology k n).obj X.toSimplicial ⟶
-      (SimplicialObject.reducedHomology k (n + 1)).obj X.toSimplicial :=
-  (X.map (reducedFree k)).homologyB n
-
-end Operator
 
 section CommRing
 
@@ -239,6 +145,7 @@ private lemma reducedCyclicOperator_pow_mk_of_iterate_eq {y : X.toSimplicial _�
 
 private lemma isZero_map_reducedFree_obj {m : ℕ} [Subsingleton (X.toSimplicial _⦋m⦌)] :
     Limits.IsZero ((X.map (reducedFree k)).toPrecyclic.obj m) :=
+  -- The terms of `X.map (reducedFree k)` are the reduced free modules by definition.
   isZero_reducedFree_obj k (X.toSimplicial _⦋m⦌)
 
 /-- Let `X` be a cyclic pointed set which is trivial in degree `n - 1`, and let `y` be a simplex of
@@ -265,6 +172,7 @@ noncomputable def orbitCellHom (h : ∀ m, m + 1 = n → Subsingleton (X.toSimpl
           reducedCyclicOperator_pow_mk_of_iterate_eq k hy, sub_smul, one_smul]
       simp only [ModuleCat.hom_comp, LinearMap.comp_apply, ModuleCat.hom_ofHom,
         LinearMap.toSpanSingleton_apply, LinearMap.lsmul_apply, smul_eq_mul, mul_one]
+      -- The terms of `X.map (reducedFree k)` are the reduced free modules by definition.
       exact (one_sub_cyclicOperator_map_reducedFree_apply k X _).trans
         ((congrArg _ (one_smul k _)).trans h))
     (by
@@ -273,6 +181,7 @@ noncomputable def orbitCellHom (h : ∀ m, m + 1 = n → Subsingleton (X.toSimpl
         (reducedCyclicOperator_pow_mk_of_iterate_eq k hy) i
       simp only [ModuleCat.hom_comp, LinearMap.comp_apply, ModuleCat.hom_ofHom,
         LinearMap.toSpanSingleton_apply, LinearMap.lsmul_apply, smul_eq_mul, mul_one]
+      -- The terms of `X.map (reducedFree k)` are the reduced free modules by definition.
       exact (cyclicNorm_map_reducedFree_apply k X _).trans
         ((Finset.sum_congr rfl fun j _ ↦ congrArg _ (one_smul k _)).trans (hi ▸ h))) ≫
   (X.map (reducedFree k)).doubleToMixedComplex n fun m hm ↦

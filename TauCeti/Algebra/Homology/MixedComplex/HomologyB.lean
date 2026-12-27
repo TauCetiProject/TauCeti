@@ -143,7 +143,7 @@ lemma d_B_apply_eq_zero {z : M.complex.X i} (hi : (ComplexShape.down ℤ).next i
     ⟨M.complex.moduleCatCyclesMk z _ rfl hz, M.complex.iCycles_moduleCatCyclesMk _ _ _ _ _⟩
   rw [← ModuleCat.comp_apply, ← ModuleCat.comp_apply, ← Category.assoc, ← cyclesB_iCycles,
     Category.assoc, HomologicalComplex.iCycles_d, comp_zero]
-  exact LinearMap.zero_apply y
+  simp
 
 /-- Connes' operator sends the class of an element `z` of the kernel of `b` to the class of `B z`.
 -/

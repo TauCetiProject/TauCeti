@@ -235,6 +235,7 @@ theorem quasiIso_doubleToMixedComplex (h : ∀ m, m + 1 = n → IsZero (X.toPrec
       infer_instance
     by_cases hi' : i = n + 1
     · subst i
+      -- The casts `((n + 1 : ℕ) : ℤ)` and `(n : ℤ) + 1` agree by definition.
       have hE : (extendMap X.normalization e).f ((n : ℤ) + 1) = _ :=
         extendMap_f _ e (embeddingDownNatDownInt_f (n + 1))
       rw [comp_f, doubleToMixedComplex_hom_f_succ, hE]

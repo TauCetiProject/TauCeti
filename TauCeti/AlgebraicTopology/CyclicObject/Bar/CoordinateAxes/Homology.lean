@@ -53,13 +53,18 @@ its period is the length of the primitive root of `w`.
 
 * `TauCeti.CoordinateAxesMonoid.quasiIso_wordPartHom`: the morphism `wordPartHom` is a
   quasi-isomorphism.
-* `TauCeti.CoordinateAxesMonoid.wordPartHomologyEquiv_homologyπ`: the class of the generator of
-  `wordSimplex w` corresponds to `1`.
+* `TauCeti.CoordinateAxesMonoid.exists_iterate_t_wordPartCyclic_eq`,
+  `TauCeti.CoordinateAxesMonoid.exists_wordPartCyclic_extraDegeneracy_eq_or_σ_eq`,
+  `TauCeti.CoordinateAxesMonoid.eq_point_of_wordPartCyclic_extraDegeneracy_eq_σ`: the cells of
+  `B(ω)`.
+* `TauCeti.CoordinateAxesMonoid.wordPartHomologyEquiv_homologyπ`,
+  `TauCeti.CoordinateAxesMonoid.wordPartHomologySuccEquiv_homologyπ`: the classes of explicit cycles
+  in the degrees `n` and `n + 1`.
 * `TauCeti.CoordinateAxesMonoid.isZero_reducedHomology_wordPart`: the vanishing in the other
   degrees.
-* `TauCeti.CoordinateAxesMonoid.wordPartHomologySuccEquivOfEvenOrOdd_homologyB`,
-  `TauCeti.CoordinateAxesMonoid.homologyB_wordPart_eq_zero_of_odd_of_even`: Connes' operator, in
-  the two cases.
+* `TauCeti.CoordinateAxesMonoid.wordPartHomologySuccEquivOfEvenOrOdd_reducedHomologyB`,
+  `TauCeti.CoordinateAxesMonoid.reducedHomologyB_wordPartCyclic_eq_zero_of_odd_of_even`: Connes'
+  operator, in the two cases.
 
 ## References
 
@@ -171,7 +176,7 @@ end IsTuple
 
 /-- The simplices of `B(ω)` in the degree of its length are degenerate or values of the extra
 degeneracy. -/
-private lemma exists_extraDegeneracy_eq_or_exists_σ_eq (hω : ω.Chain (· ≠ ·))
+lemma exists_wordPartCyclic_extraDegeneracy_eq_or_σ_eq (hω : ω.Chain (· ≠ ·))
     (hn : ω.length = n + 1) (z : (wordPartCyclic ω).toSimplicial _⦋n + 1⦌) :
     (∃ y, ((wordPartCyclic ω).extraDegeneracy n).toFun y = z) ∨
       ∃ i y, ((wordPartCyclic ω).toSimplicial.σ i).toFun y = z := by
@@ -197,7 +202,7 @@ private lemma exists_extraDegeneracy_eq_or_exists_σ_eq (hω : ω.Chain (· ≠ 
     exact .inr ⟨i, hwx.t.exists_σ_eq (by rwa [Function.comp_apply, Fin.finRotate_symm_succ])⟩
 
 /-- Only the basepoint is both degenerate and a value of the extra degeneracy. -/
-private lemma eq_point_of_extraDegeneracy_eq_σ (hω : ω.Chain (· ≠ ·)) (hn : ω.length = n + 1)
+lemma eq_point_of_wordPartCyclic_extraDegeneracy_eq_σ (hω : ω.Chain (· ≠ ·)) (hn : ω.length = n + 1)
     (y : (wordPartCyclic ω).toSimplicial _⦋n⦌) (i : Fin (n + 1))
     (y' : (wordPartCyclic ω).toSimplicial _⦋n⦌)
     (h : ((wordPartCyclic ω).extraDegeneracy n).toFun y =
@@ -217,7 +222,7 @@ private lemma eq_point_of_extraDegeneracy_eq_σ (hω : ω.Chain (· ≠ ·)) (hn
   exact X_ne_one _ hi
 
 /-- The bottom simplices of `B(ω)` form a single orbit of the cyclic operator. -/
-private lemma exists_iterate_t_eq (hω : ω.Chain (· ≠ ·)) (hn : ω.length = n + 1)
+lemma exists_iterate_t_wordPartCyclic_eq (hω : ω.Chain (· ≠ ·)) (hn : ω.length = n + 1)
     {y z : (wordPartCyclic ω).toSimplicial _⦋n⦌}
     (hy : y ≠ ((wordPartCyclic ω).toSimplicial _⦋n⦌).point)
     (hz : z ≠ ((wordPartCyclic ω).toSimplicial _⦋n⦌).point) :
@@ -338,8 +343,9 @@ lemma wordPartHom_hom_f_succ :
 theorem quasiIso_wordPartHom : MixedComplex.quasiIso _ (wordPartHom w hn k hω hs hi) :=
   CyclicObject.quasiIso_orbitCellHom k (subsingleton_wordPartCyclic hω hn)
     (wordSimplex_ne_point w hn)
-    (fun _ hz ↦ exists_iterate_t_eq hω hn (wordSimplex_ne_point w hn) hz)
-    (exists_extraDegeneracy_eq_or_exists_σ_eq hω hn) (eq_point_of_extraDegeneracy_eq_σ hω hn)
+    (fun _ hz ↦ exists_iterate_t_wordPartCyclic_eq hω hn (wordSimplex_ne_point w hn) hz)
+    (exists_wordPartCyclic_extraDegeneracy_eq_or_σ_eq hω hn)
+    (eq_point_of_wordPartCyclic_extraDegeneracy_eq_σ hω hn)
     (fun m hm z ↦ exists_wordPart_map_σ_eq (n := m) (by rw [Cycle.length_coe]; omega) z)
     ((minimalPeriod_t_wordSimplex w hn).trans hs) hi
 
@@ -363,7 +369,7 @@ lemma wordPartHomologyIso_hom (j : ℕ) :
 
 /-- The isomorphism `wordPartHomologyIso` commutes with Connes' operators. -/
 @[reassoc]
-lemma wordPartHomologyIso_hom_homologyB (j : ℕ) :
+lemma wordPartHomologyIso_hom_reducedHomologyB (j : ℕ) :
     (wordPartHomologyIso w hn k hω hs hi j).hom ≫
         (wordPartCyclic (w : Cycle ι)).reducedHomologyB k j =
       (MixedComplex.scalarDouble n
@@ -437,6 +443,35 @@ lemma wordPartHomologySuccEquiv_wordPartHomologyIso_hom
   rw [wordPartHomologySuccEquiv, LinearEquiv.trans_apply, Iso.toLinearEquiv_apply, Iso.symm_hom,
     Iso.hom_inv_id_apply]
 
+/-- If a cycle `c` of the reduced chains of `B(ω)` is the image under `wordPartHom` of a cycle `z`
+of the two-term mixed complex, then `wordPartHomologyIso` sends the class of `z` to that of `c`. -/
+private lemma wordPartHomologyIso_hom_homologyπ {j : ℕ}
+    (z : (MixedComplex.scalarDouble n
+      (one_sub_mul_geom_sum_of_pow_eq_one (neg_one_pow_mul_pow_eq_one k hi))).complex.cycles j)
+    (c : ((AlgebraicTopology.alternatingFaceMapComplex _).obj
+      ((wordPartCyclic (w : Cycle ι)).map (ModuleCat.reducedFree k)).toSimplicial).cycles j)
+    (hc : ((AlgebraicTopology.alternatingFaceMapComplex _).obj
+      ((wordPartCyclic (w : Cycle ι)).map (ModuleCat.reducedFree k)).toSimplicial).iCycles j c =
+        (((wordPartCyclic (w : Cycle ι)).map
+          (ModuleCat.reducedFree k)).toPrecyclic.hochschildComplex.extendXIso _
+            (ComplexShape.embeddingDownNatDownInt_f j)).hom
+              ((wordPartHom w hn k hω hs hi).hom.f j
+                ((MixedComplex.scalarDouble n (one_sub_mul_geom_sum_of_pow_eq_one
+                  (neg_one_pow_mul_pow_eq_one k hi))).complex.iCycles j z))) :
+    (wordPartHomologyIso w hn k hω hs hi j).hom ((MixedComplex.scalarDouble n
+        (one_sub_mul_geom_sum_of_pow_eq_one
+          (neg_one_pow_mul_pow_eq_one k hi))).complex.homologyπ j z) =
+      ((AlgebraicTopology.alternatingFaceMapComplex _).obj ((wordPartCyclic (w : Cycle ι)).map
+        (ModuleCat.reducedFree k)).toSimplicial).homologyπ j c := by
+  have hπ := ConcreteCategory.congr_hom
+    (HomologicalComplex.homologyπ_naturality (wordPartHom w hn k hω hs hi).hom j) z
+  have hι := ConcreteCategory.congr_hom
+    (HomologicalComplex.cyclesMap_i (wordPartHom w hn k hω hs hi).hom j) z
+  rw [wordPartHomologyIso_hom]
+  -- The reduced homology of `B(ω)` is the homology of its reduced free cyclic module by definition.
+  exact (congrArg _ hπ).trans (CyclicObject.mixedComplexHomologyIso_hom_homologyπ _ _ c
+    (hc.trans (congrArg _ hι.symm)))
+
 /-- The equivalence `wordPartHomologyEquiv` sends the class of the generator of `wordSimplex w` to
 `1`. -/
 lemma wordPartHomologyEquiv_homologyπ
@@ -448,34 +483,55 @@ lemma wordPartHomologyEquiv_homologyπ
     wordPartHomologyEquiv w hn k hω hs
       (((AlgebraicTopology.alternatingFaceMapComplex _).obj ((wordPartCyclic (w : Cycle ι)).map
         (ModuleCat.reducedFree k)).toSimplicial).homologyπ n c) = 1 := by
-  have h := one_sub_mul_geom_sum_of_pow_eq_one
-    (neg_one_pow_mul_pow_eq_one k (succ_eq_mul_div w hn hs))
   obtain ⟨z, hz⟩ := MixedComplex.exists_doubleXIso_hom_iCycles_eq (X₀ := .of k k) (X₁ := .of k k)
     n _ _ _ _ (1 : k)
-  have hc' : (wordPartHomologyIso w hn k hω hs (succ_eq_mul_div w hn hs) n).hom
-      ((MixedComplex.scalarDouble n h).complex.homologyπ n z) =
-        ((AlgebraicTopology.alternatingFaceMapComplex _).obj ((wordPartCyclic (w : Cycle ι)).map
-          (ModuleCat.reducedFree k)).toSimplicial).homologyπ n c := by
-    have hf := ConcreteCategory.congr_hom (HomologicalComplex.homologyπ_naturality
-      (wordPartHom w hn k hω hs (succ_eq_mul_div w hn hs)).hom n) z
-    rw [wordPartHomologyIso_hom]
-    refine (congrArg _ hf).trans
-      (CyclicObject.mixedComplexHomologyIso_hom_homologyπ _ _ c (hc.trans ?_))
-    have hi := ConcreteCategory.congr_hom (HomologicalComplex.cyclesMap_i
-      (wordPartHom w hn k hω hs (succ_eq_mul_div w hn hs)).hom n) z
-    refine Eq.symm ((congrArg _ hi).trans ?_)
-    rw [wordPartHom_hom_f, ModuleCat.comp_apply, ModuleCat.comp_apply]
-    refine (Iso.inv_hom_id_apply _ _).trans ?_
-    refine (congrArg (LinearMap.toSpanSingleton k _
-      (ModuleCat.reducedFreeMk (wordSimplex w hn))) hz).trans ?_
-    exact one_smul k _
-  rw [← hc', wordPartHomologyEquiv_wordPartHomologyIso_hom,
+  rw [← wordPartHomologyIso_hom_homologyπ w hn k hω hs (succ_eq_mul_div w hn hs) z c,
+    wordPartHomologyEquiv_wordPartHomologyIso_hom,
     MixedComplex.scalarDoubleHomologyEquiv_homologyπ, hz, map_one]
+  rw [wordPartHom_hom_f, ModuleCat.comp_apply]
+  -- The terms of the reduced free cyclic module are the reduced free modules by definition.
+  exact hc.trans ((Iso.inv_hom_id_apply _ _).trans ((congrArg (LinearMap.toSpanSingleton k _
+    (ModuleCat.reducedFreeMk (wordSimplex w hn))) hz).trans (one_smul k _))).symm
+
+/-- The equivalence `wordPartHomologySuccEquiv` sends the class of `a (1 - T) σ (∑_{j < s} Tʲ y)`,
+where `a` is a `(1 - (-1)ⁿˢ)`-torsion element of `k`, `y` is the generator of `wordSimplex w` and
+`σ` is the extra degeneracy, to `a`. -/
+lemma wordPartHomologySuccEquiv_homologyπ (a : Submodule.torsionBy k k (1 - (-1 : k) ^ (n * s)))
+    (c : ((AlgebraicTopology.alternatingFaceMapComplex _).obj
+      ((wordPartCyclic (w : Cycle ι)).map (ModuleCat.reducedFree k)).toSimplicial).cycles (n + 1))
+    (hc : ((AlgebraicTopology.alternatingFaceMapComplex _).obj ((wordPartCyclic (w : Cycle ι)).map
+      (ModuleCat.reducedFree k)).toSimplicial).iCycles (n + 1) c =
+        (a : k) • (1 - (wordPartCyclic (w : Cycle ι)).reducedCyclicOperator k (n + 1))
+          ((ModuleCat.reducedFree k).map ((wordPartCyclic (w : Cycle ι)).extraDegeneracy n)
+            (∑ j ∈ Finset.range s, ((wordPartCyclic (w : Cycle ι)).reducedCyclicOperator k n ^ j)
+              (ModuleCat.reducedFreeMk (wordSimplex w hn))))) :
+    wordPartHomologySuccEquiv w hn k hω hs
+      (((AlgebraicTopology.alternatingFaceMapComplex _).obj ((wordPartCyclic (w : Cycle ι)).map
+        (ModuleCat.reducedFree k)).toSimplicial).homologyπ (n + 1) c) = a := by
+  have hi := succ_eq_mul_div w hn hs
+  have h := one_sub_mul_geom_sum_of_pow_eq_one (neg_one_pow_mul_pow_eq_one k hi)
+  obtain ⟨z, hz⟩ := (MixedComplex.scalarDouble n h).complex.moduleCat_homologyπ_surjective (n + 1)
+    ((MixedComplex.scalarDoubleHomologySuccEquiv n h).symm a)
+  have hz' := (LinearEquiv.eq_symm_apply _).1 hz
+  have ha := (MixedComplex.coe_scalarDoubleHomologySuccEquiv_homologyπ n h z).symm.trans
+    (congrArg Subtype.val hz')
+  refine (congrArg _ (wordPartHomologyIso_hom_homologyπ w hn k hω hs hi z c ?_).symm).trans
+    ((wordPartHomologySuccEquiv_wordPartHomologyIso_hom w hn k hω hs hi _).trans hz')
+  have hσ := CyclicObject.map_extraDegeneracy (X := wordPartCyclic (w : Cycle ι)) (n := n)
+    (ModuleCat.reducedFree k)
+  -- The terms of the reduced free cyclic module are the reduced free modules by definition, and the
+  -- casts `((n + 1 : ℕ) : ℤ)` and `(n : ℤ) + 1` agree by definition.
+  refine hc.trans (.trans ?_ (congrArg _ (ConcreteCategory.congr_hom
+    (wordPartHom_hom_f_succ w hn k hω hs hi) _)).symm)
+  refine .trans ?_ (Iso.inv_hom_id_apply _ _).symm
+  rw [← map_smul, ← map_smul, ← ha]
+  exact ((congrArg _ (ConcreteCategory.congr_hom hσ _)).trans
+    (CyclicObject.one_sub_cyclicOperator_map_reducedFree_apply k _ _)).symm
 
 include hi in
 /-- Connes' operator on the reduced homology of `B(ω)` is the multiplication by the sum
 `1 + ε + ⋯ + ε ^ (i - 1)`, where `ε = (-1)ⁿˢ`. -/
-theorem coe_wordPartHomologySuccEquiv_homologyB (x : k) :
+theorem coe_wordPartHomologySuccEquiv_reducedHomologyB (x : k) :
     (wordPartHomologySuccEquiv w hn k hω hs
       ((wordPartCyclic (w : Cycle ι)).reducedHomologyB k n
         ((wordPartHomologyEquiv w hn k hω hs).symm (Ideal.Quotient.mk _ x))) : k) =
@@ -486,7 +542,7 @@ theorem coe_wordPartHomologySuccEquiv_homologyB (x : k) :
         ((MixedComplex.scalarDoubleHomologyEquiv n h).symm (Ideal.Quotient.mk _ x)) := by
     rw [LinearEquiv.symm_apply_eq, wordPartHomologyEquiv_wordPartHomologyIso_hom,
       LinearEquiv.apply_symm_apply]
-  have hB := ConcreteCategory.congr_hom (wordPartHomologyIso_hom_homologyB w hn k hω hs hi n)
+  have hB := ConcreteCategory.congr_hom (wordPartHomologyIso_hom_reducedHomologyB w hn k hω hs hi n)
     ((MixedComplex.scalarDoubleHomologyEquiv n h).symm (Ideal.Quotient.mk _ x))
   rw [hx]
   -- The reduced homology of `B(ω)` is the homology of its reduced free cyclic module by definition.
@@ -495,19 +551,6 @@ theorem coe_wordPartHomologySuccEquiv_homologyB (x : k) :
       (wordPartHomologySuccEquiv_wordPartHomologyIso_hom w hn k hω hs hi _)).trans
         (MixedComplex.coe_scalarDoubleHomologySuccEquiv_homologyB n h x))
 
-private lemma neg_one_pow_eq_one (hi : n + 1 = s * i) (h : Even s ∨ Odd i) :
-    (-1 : k) ^ (n * s) = 1 := by
-  refine Even.neg_one_pow ?_
-  rcases Nat.even_or_odd s with hs | hs
-  · exact hs.mul_left n
-  · have : Odd (n + 1) := hi ▸ hs.mul (h.resolve_left (Nat.not_even_iff_odd.2 hs))
-    exact Even.mul_right (by simpa [parity_simps] using this) s
-
-private lemma neg_one_pow_eq_neg_one (hi : n + 1 = s * i) (hs : Odd s) (hi' : Even i) :
-    (-1 : k) ^ (n * s) = -1 := by
-  have : Even (n + 1) := hi ▸ hi'.mul_left s
-  exact Odd.neg_one_pow (Odd.mul (by simpa [parity_simps] using this) hs)
-
 /-- **The homology of `B(ω)` in degree `m - 1`, for `s` even or `i` odd.** Let `ω` have length
 `m = s i` and period `s`, without cyclic repetitions. If `s` is even or `i` is odd, then the reduced
 homology of `B(ω)` in degree `m - 1` is `k`. -/
@@ -515,7 +558,7 @@ def wordPartHomologyEquivOfEvenOrOdd (h : Even s ∨ Odd i) :
     (SimplicialObject.reducedHomology k n).obj (wordPartCyclic (w : Cycle ι)).toSimplicial ≃ₗ[k]
       k :=
   wordPartHomologyEquiv w hn k hω hs ≪≫ₗ
-    Submodule.quotEquivOfEqBot _ (by simp [neg_one_pow_eq_one k hi h])
+    Submodule.quotEquivOfEqBot _ (by simp [neg_one_pow_mul_eq_one_of_even_or_odd k hi h])
 
 /-- **The homology of `B(ω)` in degree `m`, for `s` even or `i` odd.** Let `ω` have length `m = s i`
 and period `s`, without cyclic repetitions. If `s` is even or `i` is odd, then the reduced homology
@@ -525,7 +568,7 @@ def wordPartHomologySuccEquivOfEvenOrOdd (h : Even s ∨ Odd i) :
       (wordPartCyclic (w : Cycle ι)).toSimplicial ≃ₗ[k] k :=
   wordPartHomologySuccEquiv w hn k hω hs ≪≫ₗ
     LinearEquiv.ofTop _ (by
-      rw [neg_one_pow_eq_one k hi h, sub_self]
+      rw [neg_one_pow_mul_eq_one_of_even_or_odd k hi h, sub_self]
       exact Submodule.eq_top_iff'.2 fun x ↦ (Submodule.mem_torsionBy_iff _ _).2 (zero_smul k x))
 
 /-- The equivalence `wordPartHomologyEquivOfEvenOrOdd` is `wordPartHomologyEquiv`, on the class of
@@ -547,13 +590,13 @@ lemma wordPartHomologySuccEquivOfEvenOrOdd_apply (h : Even s ∨ Odd i)
 
 /-- **Connes' operator, first case.** If `s` is even or `i` is odd, then Connes' operator on the
 reduced homology of `B(ω)` is the multiplication by `i`. -/
-theorem wordPartHomologySuccEquivOfEvenOrOdd_homologyB (h : Even s ∨ Odd i) (x : k) :
+theorem wordPartHomologySuccEquivOfEvenOrOdd_reducedHomologyB (h : Even s ∨ Odd i) (x : k) :
     wordPartHomologySuccEquivOfEvenOrOdd w hn k hω hs hi h
       ((wordPartCyclic (w : Cycle ι)).reducedHomologyB k n
         ((wordPartHomologyEquivOfEvenOrOdd w hn k hω hs hi h).symm x)) = i * x := by
   rw [wordPartHomologyEquivOfEvenOrOdd_symm_apply, wordPartHomologySuccEquivOfEvenOrOdd_apply]
-  exact (coe_wordPartHomologySuccEquiv_homologyB w hn k hω hs hi x).trans
-    (by simp [neg_one_pow_eq_one k hi h])
+  exact (coe_wordPartHomologySuccEquiv_reducedHomologyB w hn k hω hs hi x).trans
+    (by simp [neg_one_pow_mul_eq_one_of_even_or_odd k hi h])
 
 /-- **The homology of `B(ω)` in degree `m - 1`, for `s` odd and `i` even.** Let `ω` have length
 `m = s i` and period `s`, without cyclic repetitions. If `s` is odd and `i` is even, then the
@@ -562,7 +605,8 @@ def wordPartHomologyEquivOfOddOfEven (hs' : Odd s) (hi' : Even i) :
     (SimplicialObject.reducedHomology k n).obj (wordPartCyclic (w : Cycle ι)).toSimplicial ≃ₗ[k]
       k ⧸ Ideal.span {(2 : k)} :=
   wordPartHomologyEquiv w hn k hω hs ≪≫ₗ Submodule.quotEquivOfEq _ _
-    (by rw [neg_one_pow_eq_neg_one k hi hs' hi', sub_neg_eq_add, one_add_one_eq_two])
+    (by rw [neg_one_pow_mul_eq_neg_one_of_odd_of_even k hi hs' hi', sub_neg_eq_add,
+      one_add_one_eq_two])
 
 /-- **The homology of `B(ω)` in degree `m`, for `s` odd and `i` even.** Let `ω` have length
 `m = s i` and period `s`, without cyclic repetitions. If `s` is odd and `i` is even, then the
@@ -571,7 +615,8 @@ def wordPartHomologySuccEquivOfOddOfEven (hs' : Odd s) (hi' : Even i) :
     (SimplicialObject.reducedHomology k (n + 1)).obj
       (wordPartCyclic (w : Cycle ι)).toSimplicial ≃ₗ[k] Submodule.torsionBy k k (2 : k) :=
   wordPartHomologySuccEquiv w hn k hω hs ≪≫ₗ LinearEquiv.ofEq _ _
-    (by rw [neg_one_pow_eq_neg_one k hi hs' hi', sub_neg_eq_add, one_add_one_eq_two])
+    (by rw [neg_one_pow_mul_eq_neg_one_of_odd_of_even k hi hs' hi', sub_neg_eq_add,
+      one_add_one_eq_two])
 
 /-- The equivalence `wordPartHomologyEquivOfOddOfEven` is `wordPartHomologyEquiv`, on the class of
 `x : k`. -/
@@ -594,16 +639,16 @@ lemma coe_wordPartHomologySuccEquivOfOddOfEven (hs' : Odd s) (hi' : Even i)
 include hn hω hs hi in
 /-- **Connes' operator, second case.** If `s` is odd and `i` is even, then Connes' operator on
 the reduced homology of `B(ω)` is zero. -/
-theorem homologyB_wordPart_eq_zero_of_odd_of_even (hs' : Odd s) (hi' : Even i) :
+theorem reducedHomologyB_wordPartCyclic_eq_zero_of_odd_of_even (hs' : Odd s) (hi' : Even i) :
     (wordPartCyclic (w : Cycle ι)).reducedHomologyB k n = 0 := by
   ext y
   obtain ⟨z, rfl⟩ := (wordPartHomologyEquiv w hn k hω hs).symm.surjective y
   obtain ⟨x, rfl⟩ := Ideal.Quotient.mk_surjective z
   refine (wordPartHomologySuccEquiv w hn k hω hs).injective (Subtype.ext ?_)
   -- The right hand side is the image of `0`, the value of the zero morphism, by definition.
-  refine (coe_wordPartHomologySuccEquiv_homologyB w hn k hω hs hi x).trans
+  refine (coe_wordPartHomologySuccEquiv_reducedHomologyB w hn k hω hs hi x).trans
     (.trans ?_ (congrArg Subtype.val (map_zero (wordPartHomologySuccEquiv w hn k hω hs))).symm)
-  simp [neg_one_pow_eq_neg_one k hi hs' hi', neg_one_geom_sum, hi']
+  simp [neg_one_pow_mul_eq_neg_one_of_odd_of_even k hi hs' hi', neg_one_geom_sum, hi']
 
 end Homology
 
