@@ -111,11 +111,12 @@ theorem _root_.ContMDiffAt.flowOf_eq_self_of_eq_zero [IsManifold I 1 M]
     flowOf v t p = p := by
   rw [flowOf_apply, hv.maximalIntegralCurve_eq_const_of_eq_zero hp]
 
-/-- In a T₁ space the trajectory of a rest point `p`, at which the vector field is C¹, converges to
-no point other than `p`, for instance as `t → ∞` or as `t → -∞`. -/
-theorem _root_.ContMDiffAt.eq_of_tendsto_flowOf_of_eq_zero [IsManifold I 1 M] [T1Space M]
+/-- The trajectory of a rest point `p`, at which the vector field is C¹, converges to no point other
+than `p`, for instance as `t → ∞` or as `t → -∞`. -/
+theorem _root_.ContMDiffAt.eq_of_tendsto_flowOf_of_eq_zero [IsManifold I 1 M]
     (hv : CMDiffAt 1 (fun y ↦ (⟨y, v y⟩ : TangentBundle I M)) p) (hp : v p = 0) {l : Filter ℝ}
     [l.NeBot] {q : M} (hq : Tendsto (fun t ↦ flowOf v t p) l (𝓝 q)) : p = q := by
+  have : T1Space M := I.t1Space M
   simpa only [hv.flowOf_eq_self_of_eq_zero hp, tendsto_const_nhds_iff] using hq
 
 /-- **The flow reaches a rest point only from the rest point itself.** Let `v` be C¹ at a point

@@ -316,14 +316,16 @@ the field, so only the zeros have a nonempty stable set. -/
 theorem eq_zero_of_tendsto_flowOf_atTop (h : IsWeinstein σ α Z φ)
     (hx : Tendsto (fun t ↦ flowOf Z t x) atTop (𝓝 p)) : Z p = 0 := by
   obtain ⟨ψ, hψ, hcurve⟩ := h.exists_flow
-  exact Flow.eq_zero_of_tendsto_atTop (hcurve p) (hψ ▸ hx)
+  exact Flow.eq_zero_of_tendsto_of_tendsto_add (hcurve p) (hψ ▸ hx)
+    fun s ↦ tendsto_atTop_add_const_left _ s tendsto_id
 
 /-- The limit of a backward trajectory of the Liouville field of a Weinstein manifold is a zero of
 the field, so only the zeros have a nonempty unstable set. -/
 theorem eq_zero_of_tendsto_flowOf_atBot (h : IsWeinstein σ α Z φ)
     (hx : Tendsto (fun t ↦ flowOf Z t x) atBot (𝓝 p)) : Z p = 0 := by
   obtain ⟨ψ, hψ, hcurve⟩ := h.exists_flow
-  exact Flow.eq_zero_of_tendsto_atBot (hcurve p) (hψ ▸ hx)
+  exact Flow.eq_zero_of_tendsto_of_tendsto_add (hcurve p) (hψ ▸ hx)
+    fun s ↦ tendsto_atBot_add_const_left _ s tendsto_id
 
 end IsWeinstein
 
