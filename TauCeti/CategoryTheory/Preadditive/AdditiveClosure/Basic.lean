@@ -31,6 +31,8 @@ Let `C` be a preadditive category with finite biproducts and `M` an object of `C
 * `TauCeti.additiveClosure_iff_exists_sum_comp_eq_id`: `X ∈ add M` exactly when `𝟙 X` is a finite
   sum of composites `X ⟶ M ⟶ X`.
 * `CategoryTheory.Retract.additiveClosure_le`: `add M ≤ add N` when `M` is a direct summand of `N`.
+* `TauCeti.additiveClosure_biproduct_summand`: the summands of a finite biproduct lie in its
+  additive closure.
 * `CategoryTheory.ObjectProperty.directed_additiveClosure_subtype`: the additive closures of
   objects in a property closed under binary products form a directed family.
 * `CategoryTheory.Functor.additiveClosure_le_inverseImage`: a functor preserving finite products
@@ -102,6 +104,11 @@ theorem additiveClosure_le_iff {Q : ObjectProperty C} [Q.IsStableUnderRetracts]
 theorem _root_.CategoryTheory.Retract.additiveClosure_le {N : C} (h : Retract M N) :
     additiveClosure M ≤ additiveClosure N :=
   additiveClosure_le_iff.2 ((additiveClosure N).prop_of_retract h (additiveClosure_self N))
+
+/-- Each summand of a finite biproduct lies in the additive closure of the biproduct. -/
+theorem additiveClosure_biproduct_summand {ι : Type*} [Finite ι] (f : ι → C) (i : ι) :
+    additiveClosure (⨁ f) (f i) :=
+  (additiveClosure _).prop_of_retract ((biproduct.bicone f).retract i) (additiveClosure_self _)
 
 /-- Isomorphic objects generate the same additive closure. -/
 theorem _root_.CategoryTheory.Iso.additiveClosure_eq {X Y : C} (e : X ≅ Y) :

@@ -71,6 +71,8 @@ the closure of `H`.
 
 ## Main results
 
+* `FixedPoints.mem_subfield` and `FixedPoints.coe_subfield`: the elements of the fixed subfield of
+  an action
 * `Subgroup.fixedField_inf` and `Subgroup.fixedField_sup`
 * `Subgroup.fixedField_iInf` and `Subgroup.fixedField_iSup`
 * `Subgroup.fixedField_sup_eq_top_iff`
@@ -146,6 +148,23 @@ the closure of `H`.
 public section
 
 open IntermediateField
+
+namespace FixedPoints
+
+variable {G F : Type*} [Monoid G] [Field F] [MulSemiringAction G F]
+
+/-- Membership in the fixed subfield. -/
+@[simp]
+theorem mem_subfield {x : F} : x ∈ FixedPoints.subfield G F ↔ ∀ g : G, g • x = x :=
+  -- `FixedPoints.subfield` is defined as a copy with this underlying set.
+  Iff.rfl
+
+/-- The fixed subfield has the fixed points of the action as its underlying set. -/
+@[simp, norm_cast]
+theorem coe_subfield : (FixedPoints.subfield G F : Set F) = MulAction.fixedPoints G F :=
+  (rfl)
+
+end FixedPoints
 
 namespace IntermediateField
 

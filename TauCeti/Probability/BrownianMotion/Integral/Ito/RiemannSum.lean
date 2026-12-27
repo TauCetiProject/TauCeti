@@ -7,6 +7,8 @@ module
 
 public import TauCeti.Probability.BrownianMotion.Integral.Ito.Basic
 import TauCeti.MeasureTheory.Function.ConvergenceInMeasure
+import TauCeti.Probability.BrownianMotion.Integral.Ito.Energy
+import TauCeti.Probability.BrownianMotion.Integral.Ito.Substitution
 import TauCeti.Probability.Finance.SimpleStrategy.ContinuousApproximation
 
 /-!
@@ -25,11 +27,20 @@ for a `C¹` function `f`, with no moment assumption on the integrand. It identif
 stochastic-integral term in the partition proof of Itô's formula.
 
 The left-sampled holdings approximate `H` in square energy pathwise, by dominated convergence
-on each good path (`TauCeti.Finance.tendsto_lintegral_enorm_simpleHolding_sub_sq`), hence in
-probability; the convergence of their elementary integrals is then
+on each good path, hence in probability
+(`TauCeti.Finance.tendsto_measure_le_lintegral_enorm_simpleHolding_sub_mul_sq`); the convergence
+of their elementary integrals is then
 `TauCeti.Probability.IsItoIntegral.tendstoInMeasure_simpleGains`. The grids may repeat dates and
-need not be nested, and the family may be indexed by any countably generated filter. Neither
-path continuity of `W` nor usual conditions on the filtration are used.
+need not be nested, and the family may be indexed by any filter. Neither path continuity of `W`
+nor usual conditions on the filtration are used.
+
+The integrator may also be an Itô integral. If `I` is an Itô integral of `H`, `K` is predictable
+with paths as above, and `J` is an Itô integral of `K H`, then the left-point sums of `K` against
+`I` converge in probability to `J t`
+(`TauCeti.Probability.IsItoIntegral.tendstoInMeasure_sum_mul_sub_of_mul`). The sums are elementary
+integrals against `I`, hence Itô integrals against `W`
+(`TauCeti.Probability.IsItoIntegral.simpleGains`). Their error is the Itô integral of the error of
+the left-sampled holdings times `H`, whose energy tends to zero along almost every path.
 
 ## References
 
@@ -57,7 +68,7 @@ deterministic grids of `[0, t]` with vanishing mesh converge in probability to t
 at `t`. The grids may repeat dates and need not be nested. -/
 theorem tendstoInMeasure_sum_mul_sub (hW : IsFilteredPreBrownianReal ℱ W P)
     (hI : IsItoIntegral ℱ P W H I) {t : ℝ≥0} {ι : Type*} {l : Filter ι}
-    [l.IsCountablyGenerated] {N : ι → ℕ} {grid : ι → ℕ → ℝ≥0}
+    {N : ι → ℕ} {grid : ι → ℕ → ℝ≥0}
     (hgrid : ∀ k, MonotoneOn (grid k) (Iic (N k)))
     (hzero : ∀ k, grid k 0 = 0) (hlast : ∀ k, grid k (N k) = t)
     {δ : ι → ℝ} (hmesh : ∀ k j, j < N k → (grid k (j + 1) : ℝ) - grid k j ≤ δ k)
@@ -66,30 +77,22 @@ theorem tendstoInMeasure_sum_mul_sub (hW : IsFilteredPreBrownianReal ℱ W P)
     (hbdd : ∀ᵐ ω ∂P, BddAbove ((fun s ↦ ‖H s ω‖) '' Icc 0 t)) :
     TendstoInMeasure P (fun k ω ↦ ∑ j ∈ range (N k),
       H (grid k j) ω * (W (grid k (j + 1)) ω - W (grid k j) ω)) l (I t) := by
+  -- Only the mesh matters, so the index filter may be taken to be countably generated.
+  wlog hl : l.IsCountablyGenerated generalizing l
+  · exact fun ε hε ↦ (this tendsto_comap inferInstance ε hε).mono_left hδ.le_comap
   have : IsProbabilityMeasure P := (hW.hasLaw_eval 0).isProbabilityMeasure
   have hH := hI.isStronglyPredictable
-  have hHm : Measurable (Function.uncurry H) := (hH.mono ℱ.predictable_le_prod).measurable
-  let E (k : ι) (ω : Ω) : ℝ≥0∞ := ∫⁻ s,
-    ‖Finance.simpleHolding (grid k) (N k) (fun j ↦ H (grid k j)) s ω - H s ω‖ₑ ^ 2
-      ∂timeMeasure t
-  have hEm (k : ι) : Measurable (E k) :=
-    (((Finance.isStronglyPredictable_simpleHolding fun j (_ : j < N k) ↦
-      hH.stronglyAdapted (grid k j)).sub hH).mono ℱ.predictable_le_prod).measurable.eNorm.pow_const
-      2 |>.lintegral_prod_left'
-  -- The square energies of the left-sampled holdings vanish on almost every path.
-  have hEae : ∀ᵐ ω ∂P, Tendsto (fun k ↦ E k ω) l (𝓝 0) := by
-    filter_upwards [hcont, hbdd] with ω hc hb
-    obtain ⟨C, hC⟩ := hb
-    exact Finance.tendsto_lintegral_enorm_simpleHolding_sub_sq hgrid hzero hlast hmesh hδ ω
-      (hHm.comp (measurable_id.prodMk measurable_const)) hc fun s hs ↦ hC ⟨s, hs, rfl⟩
-  -- Hence they vanish in probability along every sequence in the index filter.
-  have hE (ε : ℝ≥0∞) (hε : 0 < ε) : Tendsto (fun k ↦ P {ω | ε ≤ E k ω}) l (𝓝 0) :=
-    tendsto_measure_ge_of_ae_tendsto_zero (.of_forall fun k ↦ (hEm k).aemeasurable) hEae hε.ne'
+  -- The square energies of the errors of the left-sampled holdings vanish in probability.
+  have hE {ε : ℝ≥0∞} (hε : 0 < ε) :=
+    Finance.tendsto_measure_le_lintegral_enorm_simpleHolding_sub_mul_sq (P := P) (g := fun _ _ ↦ 1)
+      (hH.mono ℱ.predictable_le_prod).measurable measurable_const hgrid hzero hlast hmesh hδ hcont
+      hbdd (.of_forall fun _ ↦ memLp_const 1) hε
+  simp only [mul_one] at hE
   intro ε hε
   refine tendsto_of_seq_tendsto fun u hu ↦ ?_
   have hgains := hI.tendstoInMeasure_simpleGains hW (σ := fun m ↦ grid (u m))
     (m := fun m ↦ N (u m)) (b := fun m j ↦ H (grid (u m) j)) (fun m ↦ hgrid (u m))
-    (fun m j _ ↦ hH.stronglyAdapted (grid (u m) j)) fun ε hε ↦ (hE ε hε).comp hu
+    (fun m j _ ↦ hH.stronglyAdapted (grid (u m) j)) fun ε hε ↦ (hE hε).comp hu
   refine (hgains.congr_left fun m ↦ ae_of_all _ fun ω ↦ ?_) ε hε
   -- On a grid of `[0, t]`, the elementary integral at `t` is the left-point Riemann sum.
   rw [Finance.simpleGains_def]
@@ -97,5 +100,36 @@ theorem tendstoInMeasure_sum_mul_sub (hW : IsFilteredPreBrownianReal ℱ W P)
   have hle (i : ℕ) (hi : i ≤ N (u m)) : grid (u m) i ≤ t := by
     simpa [hlast (u m)] using hgrid (u m) hi self_mem_Iic hi
   rw [min_eq_left (hle _ (mem_range.mp hj)), min_eq_left (hle _ (mem_range.mp hj).le)]
+
+/-- **Left-point sums against an Itô integral.** Let `I` be an Itô integral of `H` and `J` one of
+`K H`, where `K` is predictable and almost every path of `K` is bounded on `[0, t]` and
+left-continuous at every positive time up to `t`. The left-point sums of `K` against `I` over
+deterministic grids of `[0, t]` with vanishing mesh converge in probability to `J t`. -/
+theorem tendstoInMeasure_sum_mul_sub_of_mul (hW : IsFilteredPreBrownianReal ℱ W P)
+    {K J : ℝ≥0 → Ω → ℝ} (hI : IsItoIntegral ℱ P W H I) (hK : IsStronglyPredictable ℱ K)
+    (hJ : IsItoIntegral ℱ P W (fun t ω ↦ K t ω * H t ω) J) {t : ℝ≥0} {ι : Type*} {l : Filter ι}
+    {N : ι → ℕ} {grid : ι → ℕ → ℝ≥0}
+    (hgrid : ∀ k, MonotoneOn (grid k) (Iic (N k)))
+    (hzero : ∀ k, grid k 0 = 0) (hlast : ∀ k, grid k (N k) = t)
+    {δ : ι → ℝ} (hmesh : ∀ k j, j < N k → (grid k (j + 1) : ℝ) - grid k j ≤ δ k)
+    (hδ : Tendsto δ l (𝓝 0))
+    (hcont : ∀ᵐ ω ∂P, ∀ s ∈ Ioc 0 t, ContinuousWithinAt (K · ω) (Iic s) s)
+    (hbdd : ∀ᵐ ω ∂P, BddAbove ((fun s ↦ ‖K s ω‖) '' Icc 0 t)) :
+    TendstoInMeasure P (fun k ω ↦ ∑ j ∈ range (N k),
+      K (grid k j) ω * (I (grid k (j + 1)) ω - I (grid k j) ω)) l (J t) := by
+  have : IsProbabilityMeasure P := (hW.hasLaw_eval 0).isProbabilityMeasure
+  have hE {ε : ℝ≥0∞} (hε : 0 < ε) :=
+    Finance.tendsto_measure_le_lintegral_enorm_simpleHolding_sub_mul_sq (P := P)
+      (hK.mono ℱ.predictable_le_prod).measurable
+      (hI.isStronglyPredictable.mono ℱ.predictable_le_prod).measurable hgrid hzero hlast hmesh hδ
+      hcont hbdd (hI.locallyBrownianIntegrable.ae_memLp_timeMeasure.mono fun _ h ↦ h t) hε
+  -- The error of the sums is the Itô integral of these errors.
+  have hG (k : ι) := (hI.simpleGains hW (hgrid k) fun j (_ : j < N k) ↦
+    hK.stronglyAdapted (grid k j)).sub hJ
+  have h := (hW.tendstoInMeasure_isItoIntegral_of_energy (l := l) hG t fun ε hε ↦ by
+    simpa only [Pi.sub_apply, ← sub_mul] using hE hε).add (tendstoInMeasure_const (J t))
+  refine (h.congr_left fun k ↦ ae_of_all _ fun ω ↦ ?_).congr_right (ae_of_all _ fun ω ↦ ?_)
+  · simp [← hlast k, Finance.simpleGains_apply_eq_sum (hgrid k) le_rfl]
+  · simp
 
 end TauCeti.Probability.IsItoIntegral
