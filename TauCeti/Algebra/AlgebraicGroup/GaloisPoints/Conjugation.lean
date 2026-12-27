@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.AlgebraicGroup.BaseChange.CentralPoint
 public import TauCeti.Algebra.AlgebraicGroup.BaseChange.ScalarConjugation
 public import TauCeti.Algebra.AlgebraicGroup.GaloisPoints.BaseChange
 
@@ -33,6 +34,8 @@ and for a rational point `Ad(g)` is the extension of scalars of conjugation over
 * `TauCeti.GaloisPoints.conjIso_mapOver_hom_comp`: compatibility with homomorphisms over `L`.
 * `TauCeti.GaloisPoints.mapOver_inv_smul`: if `ψ : G_L ≅ G'_L` satisfies `σ(ψ) = ψ ∘ Ad(g)`, then
   `ψ⁻¹` carries the action of `σ` on `G'(L)` to `x ↦ g σ(x) g⁻¹` on `G(L)`.
+* `TauCeti.GaloisPoints.scalarConj_refl_hom_of_isCentralPoint`: the identity satisfies this relation
+  for a central point `g`.
 * `TauCeti.GaloisPoints.conjIso_ofRational`: conjugation by a rational point.
 -/
 
@@ -233,11 +236,14 @@ theorem conjIso_hom_comp_scalarConj_inv {σ : L ≃ₐ[k] L}
     {e : baseChange (K := L) H' ≅ baseChange (K := L) H} {g : GaloisPoints k H L}
     (h : e.hom.hom.scalarConj σ = (e.hom ≫ (conjIso g).hom).hom) :
     (conjIso g).hom ≫ _root_.CommHopfAlgCat.ofHom (e.inv.hom.scalarConj σ) = e.inv := by
-  rw [← cancel_epi e.hom, ← Category.assoc, ← _root_.CommHopfAlgCat.ofHom_hom (e.hom ≫ _), ← h,
-    ← _root_.CommHopfAlgCat.ofHom_comp, ← BialgHom.scalarConj_comp,
-    ← _root_.CommHopfAlgCat.hom_comp, e.hom_inv_id, hom_id_eq_bialgHom_id,
-    AlgEquiv.scalarConj_bialgHom_id]
-  exact _root_.CommHopfAlgCat.ofHom_id
+  have hinv : (e.inv.hom.scalarConj σ).comp (e.hom.hom.scalarConj σ) = BialgHom.id L _ := by
+    rw [← BialgHom.scalarConj_comp, ← _root_.CommHopfAlgCat.hom_comp, e.hom_inv_id,
+      hom_id_eq_bialgHom_id, AlgEquiv.scalarConj_bialgHom_id]
+  rw [← cancel_epi e.hom, e.hom_inv_id]
+  refine _root_.CommHopfAlgCat.hom_ext ?_
+  rw [h] at hinv
+  simpa only [_root_.CommHopfAlgCat.hom_comp, _root_.CommHopfAlgCat.hom_ofHom,
+    hom_id_eq_bialgHom_id, BialgHom.comp_assoc] using hinv
 
 /-- If an isomorphism `ψ : G_L ≅ G'_L` satisfies `σ(ψ) = ψ ∘ Ad(g)`, then `ψ⁻¹` carries the action
 of `σ` on `G'(L)` to the twisted action `x ↦ g σ(x) g⁻¹` on `G(L)`. -/
@@ -258,8 +264,23 @@ theorem scalarConj_trans_conjIso {σ : L ≃ₐ[k] L}
       (conjIso g).hom ≫ (conjIso (g⁻¹ * x * σ • g)).hom := by
     rw [← Iso.trans_hom, ← Iso.trans_hom, ← conjIso_mul, ← conjIso_mul, mul_assoc,
       mul_inv_cancel_left]
-  rw [Iso.trans_hom, _root_.CommHopfAlgCat.hom_comp, BialgHom.scalarConj_comp, h,
-    scalarConj_conjIso, ← _root_.CommHopfAlgCat.hom_comp, Category.assoc, Category.assoc, hx]
+  have hσ : (e ≪≫ conjIso g).hom.hom.scalarConj σ =
+      (e.hom ≫ (conjIso x).hom ≫ (conjIso (σ • g)).hom).hom := by
+    simp only [Iso.trans_hom, _root_.CommHopfAlgCat.hom_comp, BialgHom.scalarConj_comp, h,
+      scalarConj_conjIso, BialgHom.comp_assoc]
+  rw [hσ, hx, Iso.trans_hom, Category.assoc]
+
+/-- **The identity as an inner twist.** For a central point `b` the identity `ψ` of `G_L` satisfies
+`σ(ψ) = ψ ∘ Ad(b)`. -/
+theorem scalarConj_refl_hom_of_isCentralPoint {σ : L ≃ₐ[k] L} {b : WithConv (H →ₐ[k] L)}
+    (hb : HopfAlgebra.IsCentralPoint b) :
+    (Iso.refl (baseChange (K := L) H)).hom.hom.scalarConj σ =
+      ((Iso.refl (baseChange (K := L) H)).hom ≫ (conjIso (equiv k H L b)).hom).hom := by
+  have hconj : conjIso (equiv k H L b) = Iso.refl _ := by
+    rwa [conjIso_def, CommHopfAlgCat.innerConjugationIso_eq_refl_iff, baseChangeEquiv_apply,
+      ← HopfAlgebra.isCentralPoint_baseChangePointsMulEquiv_symm_iff,
+      MulEquiv.symm_apply_apply, MulEquiv.symm_apply_apply]
+  rw [hconj, Iso.refl_hom, Category.comp_id, hom_id_eq_bialgHom_id, AlgEquiv.scalarConj_bialgHom_id]
 
 /-- Conjugation by a rational point is the extension of scalars of conjugation over `k`. -/
 theorem conjIso_ofRational (g : WithConv (H →ₐ[k] k)) :

@@ -12,6 +12,7 @@ import TauCeti.Algebra.Module.LinearMap.Iterate
 import TauCeti.GroupTheory.GroupAction.Hom
 import TauCeti.LinearAlgebra.Finsupp.SupportMinimal
 import TauCeti.LinearAlgebra.LinearIndependent.SpanEq
+import TauCeti.LinearAlgebra.TensorProduct.Basic
 import TauCeti.Order.Monotone.FiberCard
 import TauCeti.Order.SupIndep
 import TauCeti.RingTheory.Valuation.ZPow
@@ -48,6 +49,8 @@ of an affine group.
 * `LinearMap.map_mem_slopeSpaceₛₗ`, `LinearMap.map_mem_slopeSpace`: maps that intertwine two
   semilinear endomorphisms preserve slopes.
 * `LinearMap.apply_apply_mem_slopeSpace_add`: if `σ` fixes `π ≠ 0`, slopes add under bilinear maps.
+* `LinearMap.slopeSpace_tensorProductMap`: if `σ` fixes `π ≠ 0` and the slope spaces of `Ψ` span,
+  the slope spaces of `Φ ⊗ Ψ` are the sums of the tensor products of those of `Φ` and `Ψ`.
 * `LinearMap.gradedMonoid_slopeSpace`: if `σ` fixes `π ≠ 0`, the slope spaces of a multiplicative
   semilinear endomorphism of an algebra multiply like the pieces of a grading by `ℚ`.
 * `LinearMap.iSup_slopeSpace_eq_top_of_injective`: if `σ` fixes `π` and the slope spaces of `Φ`
@@ -197,6 +200,69 @@ theorem apply_apply_mem_slopeSpace_add (hσπ : σ π = π) (hπ : π ≠ 0) (B 
   refine mem_slopeSpace_of_iterate_eq (a := c + d) (Nat.mul_pos hr hs)
     (by rw [Int.cast_add, hc, hd, mul_add]) ?_
   rw [hiter, hx, hy, B.map_smul₂, map_smul, smul_smul, zpow_add₀ hπ]
+
+/-- Let `e` be a basis of `W`. If `(Φ ⊗ Ψ) ^ N` multiplies `∑ i, s i ⊗ e i` by `d`, and `Ψ ^ N`
+multiplies each `e i` that occurs in the sum by `β i`, then `β i • Φ ^ N (s i) = d • s i`. -/
+private theorem smul_iterate_apply_of_iterate_map_sum {ι : Type*} {e : Basis ι L W} {s : ι →₀ V}
+    {N : ℕ} {β : ι → L} {d : L} (he : ∀ i ∈ s.support, Ψ^[N] (e i) = β i • e i)
+    (hs : (TensorProduct.map Φ Ψ)^[N] (s.sum fun i x ↦ x ⊗ₜ e i) = d • s.sum fun i x ↦ x ⊗ₜ e i)
+    {i : ι} (hi : i ∈ s.support) : β i • Φ^[N] (s i) = d • s i := by
+  classical
+  -- Compare the coefficients of `e i`.
+  let T : TensorProduct L V W →ₗ[L] V :=
+    FunLike.evalLinearMap L (ι →₀ V) i ∘ₗ (TensorProduct.equivFinsuppOfBasisRight e).toLinearMap
+  have hT (x : V) (y : W) : T (x ⊗ₜ y) = e.repr y i • x :=
+    TensorProduct.equivFinsuppOfBasisRight_apply_tmul_apply e x y i
+  have h := congrArg T hs
+  simp only [Finsupp.sum, TauCeti.iterate_map_sum, TensorProduct.iterate_map_tmul, map_sum,
+    map_smul, hT, Basis.repr_self] at h
+  rw [Finset.sum_eq_single_of_mem i hi fun j hj hij ↦ by simp [he j hj, hij],
+    Finset.sum_eq_single_of_mem i hi fun j _ hij ↦ by simp [hij]] at h
+  simpa [he i hi] using h
+
+/-- **Slopes of a tensor product.** Let `σ` fix `π ≠ 0`, and let the slope spaces of `Ψ` span `W`.
+Then the slope space of slope `q` of `Φ ⊗ Ψ` is spanned by the tensors `x ⊗ y` such that the slopes
+of `x` and `y` have the sum `q`. -/
+theorem slopeSpace_tensorProductMap (hσπ : σ π = π) (hπ : π ≠ 0)
+    (hΨ : ⨆ r, Ψ.slopeSpace π r = ⊤) (q : ℚ) :
+    (TensorProduct.map Φ Ψ).slopeSpace π q = ⨆ r, Submodule.map₂ (TensorProduct.mk L V W)
+      (Φ.slopeSpace π r) (Ψ.slopeSpace π (q - r)) := by
+  classical
+  refine le_antisymm (slopeSpace_le_iff.2 fun n a z hn ha hz ↦ ?_) (iSup_le fun r ↦
+    Submodule.map₂_le.2 fun x hx y hy ↦ ?_)
+  · -- Expand `z` in a basis `e` of `W` with `Ψ ^ (r i) (e i) = π ^ (c i) • e i`.
+    let := Module.addCommMonoidToAddCommGroup L (M := W)
+    rw [iSup_slopeSpace] at hΨ
+    obtain ⟨t, hts, hspan, hli⟩ :=
+      exists_linearIndependent L {y | ∃ (r : ℕ) (c : ℤ), 0 < r ∧ Ψ^[r] y = π ^ c • y}
+    let e : Basis t L W := .mk hli (by rw [Subtype.range_coe, hspan, hΨ])
+    choose r c hr hrc using fun i : t ↦ hts i.property
+    obtain ⟨s, rfl⟩ := (TensorProduct.equivFinsuppOfBasisRight (M := V) e).symm.surjective z
+    rw [TensorProduct.equivFinsuppOfBasisRight_symm_apply] at hz ⊢
+    -- `N = n * m` is a common period of `z` and of the `e i` that occur in it.
+    let m := ∏ i ∈ s.support, r i
+    have hN : 0 < n * m := Nat.mul_pos hn (Finset.prod_pos fun i _ ↦ hr i)
+    have he (i : t) (hi : i ∈ s.support) : ∃ b : ℤ, Ψ^[n * m] (e i) = π ^ b • e i := by
+      obtain ⟨l, hl⟩ := (Finset.dvd_prod_of_mem r hi).mul_left n
+      exact ⟨c i * l, hl ▸ iterate_mul_apply_eq_zpow_smul hσπ
+        (by simpa only [e, Basis.mk_apply] using hrc i) l⟩
+    choose! b he using he
+    -- Comparing coefficients, each coefficient of `z` has a slope.
+    have hs (i : t) (hi : i ∈ s.support) : Φ^[n * m] (s i) = π ^ (a * m - b i) • s i := by
+      rw [zpow_sub₀ hπ, div_eq_inv_mul, mul_smul, ← smul_iterate_apply_of_iterate_map_sum he
+        (iterate_mul_apply_eq_zpow_smul hσπ hz m) hi, inv_smul_smul₀ (zpow_ne_zero _ hπ)]
+    have hN' : ((n * m : ℕ) : ℚ) ≠ 0 := Nat.cast_ne_zero.2 hN.ne'
+    refine Submodule.sum_mem _ fun i hi ↦ Submodule.mem_iSup_of_mem
+      (((a * m - b i : ℤ) : ℚ) / (n * m : ℕ)) (Submodule.apply_mem_map₂ _
+        (mem_slopeSpace_of_iterate_eq hN (mul_div_cancel₀ _ hN').symm (hs i hi))
+        (mem_slopeSpace_of_iterate_eq hN ?_ (he i hi)))
+    rw [mul_sub, mul_div_cancel₀ _ hN']
+    push_cast
+    rw [ha]
+    ring
+  · simpa only [TensorProduct.mk_apply, add_sub_cancel] using
+      apply_apply_mem_slopeSpace_add hσπ hπ (TensorProduct.mk L V W)
+        (fun x y ↦ (TensorProduct.map_tmul ..).symm) hx hy
 
 end Bilinear
 

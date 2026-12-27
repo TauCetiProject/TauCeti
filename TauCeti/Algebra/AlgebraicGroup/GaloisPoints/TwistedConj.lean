@@ -118,12 +118,11 @@ theorem innerTwistEquiv_mk_one : innerTwistEquiv e b h (.mk _ 1) = .mk _ b := by
 
 /-- **Independence of the representative.** Replacing `ψ` by `ψ ∘ Ad(g)` replaces `b` by
 `g⁻¹ b σ(g)` (`TauCeti.GaloisPoints.scalarConj_trans_conjIso`) and does not change the bijection. -/
-theorem innerTwistEquiv_trans_conjIso (g : WithConv (H →ₐ[k] L))
-    (h' : (e ≪≫ conjIso (equiv k H L g)).hom.hom.scalarConj σ =
-      ((e ≪≫ conjIso (equiv k H L g)).hom ≫ (conjIso (equiv k H L
-        (g⁻¹ * b * AlgHom.mapValue (σ : L →ₐ[k] L) g))).hom).hom) :
+theorem innerTwistEquiv_trans_conjIso (g : WithConv (H →ₐ[k] L)) :
     innerTwistEquiv (e ≪≫ conjIso (equiv k H L g))
-      (g⁻¹ * b * AlgHom.mapValue (σ : L →ₐ[k] L) g) h' = innerTwistEquiv e b h := by
+      (g⁻¹ * b * AlgHom.mapValue (σ : L →ₐ[k] L) g)
+      (by simpa only [map_mul, map_inv, smul_equiv] using
+        scalarConj_trans_conjIso h (equiv k H L g)) = innerTwistEquiv e b h := by
   refine Equiv.ext fun x ↦ ?_
   obtain ⟨c, rfl⟩ := MonoidHom.TwistedConjClasses.mk_surjective _ x
   rw [innerTwistEquiv_mk, innerTwistEquiv_mk, Iso.trans_inv, mapOver_comp, mapOver_conjIso_inv,

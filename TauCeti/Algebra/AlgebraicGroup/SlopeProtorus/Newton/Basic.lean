@@ -253,6 +253,22 @@ theorem weightSpace_newtonHom (q : ℚ) :
   simpa only [hV, top_inf_eq, Function.comp_apply] using
     hind.iSup_inf_eq_of_le (slopeSpace_le_weightSpace_newtonHom V hπ hσπ h) q
 
+/-- **Translates of the Newton morphism.** Let `B` be a commutative `L`-algebra, `γ ∈ G(B)` and
+`u ∈ D(B)`. The value at a function `x` of slope `q` of the product `γ ν_b(u)` is `γ(x) u(q)`. -/
+theorem mul_mapValue_newtonHom_apply {B : Type*} [CommSemiring B] [Algebra L B]
+    (γ : WithConv (L ⊗[E] H →ₐ[L] B)) (u : CoordinateRing L →ₐ[L] B) {x : L ⊗[E] H}
+    (hx : x ∈ (Comodule.semilinearEndOfPoint H σ b).slopeSpace π q) :
+    (γ * AlgHom.mapValue u (toConv (newtonHom hπ hσπ h : L ⊗[E] H →ₐ[L] CoordinateRing L))).ofConv
+      x = γ.ofConv x * u (MonoidAlgebra.single (ofAdd q) 1) := by
+  have hw := DiagonalizableGroup.mem_weightSpace.1
+    (slopeSpace_le_weightSpace_newtonHom H hπ hσπ h q hx)
+  have hν : (newtonHom hπ hσπ h).toCoalgHom.toLinearMap =
+      (newtonHom hπ hσπ h : L ⊗[E] H →ₐ[L] CoordinateRing L).toLinearMap :=
+    LinearMap.ext (BialgHom.toCoalgHom_apply _)
+  rw [Comodule.baseChange_self, Comodule.instSelf_coact, hν, ← LinearMap.lTensor_def] at hw
+  rw [AlgHom.mapValue_apply, ofConv_toConv, ← toConv_ofConv γ, AlgHom.convMul_toConv_comp_apply, hw,
+    Algebra.TensorProduct.lift_tmul, ofConv_toConv]
+
 /-- **Uniqueness of the Newton morphism**: `ν_b` is the only homomorphism `ν : D → G_L` such that
 the functions of slope `q` have weight `q` for `ν`. Only the regular representation is needed. -/
 theorem eq_newtonHom {ν : L ⊗[E] H →ₐc[L] CoordinateRing L}
@@ -390,34 +406,6 @@ section HopfAlgebra
 variable {H : Type*} [CommSemiring H] [HopfAlgebra E H] {σ : L →ₐ[E] L} {b : WithConv (H →ₐ[E] L)}
   {π : L} (hπ : π ≠ 0) (hσπ : σ π = π)
   (h : DirectSum.IsInternal ((Comodule.semilinearEndOfPoint H σ b).slopeSpace π))
-
-attribute [local instance] Comodule.baseChange
-
-/-- **Translates of the Newton morphism.** Let `B` be a commutative `L`-algebra, `γ ∈ G(B)` and
-`u ∈ D(B)`. The value at a function `x` of slope `q` of the product `γ ν_b(u)` is `γ(x) u(q)`. -/
-theorem mul_mapValue_newtonHom_apply {B : Type*} [CommSemiring B] [Algebra L B]
-    (γ : WithConv (L ⊗[E] H →ₐ[L] B)) (u : CoordinateRing L →ₐ[L] B) {q : ℚ} {x : L ⊗[E] H}
-    (hx : x ∈ (Comodule.semilinearEndOfPoint H σ b).slopeSpace π q) :
-    (γ * AlgHom.mapValue u (toConv (newtonHom hπ hσπ h : L ⊗[E] H →ₐ[L] CoordinateRing L))).ofConv
-      x = γ.ofConv x * u (MonoidAlgebra.single (ofAdd q) 1) := by
-  have hw := DiagonalizableGroup.mem_weightSpace.1
-    (slopeSpace_le_weightSpace_newtonHom H hπ hσπ h q hx)
-  let ν : L ⊗[E] H →ₐ[L] CoordinateRing L := newtonHom hπ hσπ h
-  have hν : (newtonHom hπ hσπ h).toCoalgHom.toLinearMap = ν.toLinearMap :=
-    LinearMap.ext (BialgHom.toCoalgHom_apply _)
-  rw [Comodule.baseChange_self, Comodule.instSelf_coact, hν, ← LinearMap.lTensor_def] at hw
-  -- By definition of the convolution product, `γ ν(u)` is `γ ⊗ (u ∘ ν)` after the comultiplication,
-  -- followed by the multiplication. Here `γ ⊗ (u ∘ ν)` is written as `(γ ⊗ u) ∘ (id ⊗ ν)`, so that
-  -- `hw` applies.
-  have hmul : (γ * AlgHom.mapValue u (toConv ν)).ofConv x =
-      Algebra.TensorProduct.productMap γ.ofConv u
-        (ν.toLinearMap.lTensor _ (Coalgebra.comul (R := L) x)) := by
-    rw [AlgHom.mapValue_apply, AlgHom.convMul_apply]
-    generalize Coalgebra.comul (R := L) x = z
-    induction z with
-    | add y z hy hz => simp only [map_add, hy, hz]
-    | tmul y z => simp
-  rw [hmul, hw, Algebra.TensorProduct.productMap_apply_tmul]
 
 /-- **The Newton morphism of a `σ`-conjugate**: `ν_{g b σ(g)⁻¹} = g ν_b g⁻¹`. In coordinates,
 conjugation by `g ∈ G(L)` is the automorphism `TauCeti.HopfAlgebra.pointConjugationBialgEquiv` of
