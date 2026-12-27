@@ -32,32 +32,59 @@ namespace TauCeti.SemistrictMonoidal
 
 variable {B : Type u} [Bicategory.{w, v} B]
 
-private theorem transported_left_triangle {a b : B} {f : a ⟶ b} {r s : b ⟶ a}
-    (adj : f ⊣ r) (e : s ≅ r) :
-    leftZigzag (adj.unit ≫ f ◁ e.inv) (e.hom ▷ f ≫ adj.counit) =
-      (λ_ f).hom ≫ (ρ_ f).inv := by
+variable [SemistrictMonoidal B] {a b c d : B}
+  {f : a ⟶ b} {f' : b ⟶ a} {g : c ⟶ d} {g' : d ⟶ c}
+
+/-- The two fixed-slot adjunctions compose with the reverse right tensor word. -/
+@[expose]
+def tensorAdjunctionComposite (af : f ⊣ f') (ag : g ⊣ g') :
+    (tensorLeftMap a g ≫ tensorRightMap f d) ⊣
+      (tensorRightMap f' d ≫ tensorLeftMap a g') :=
+  ((tensorLeft a).mapAdjunction ag).comp ((tensorRight d).mapAdjunction af)
+
+/-- The left triangle after transporting the reverse right tensor word. -/
+theorem tensorAdjunction_left_triangle (af : f ⊣ f') (ag : g ⊣ g') :
+    leftZigzag
+      ((tensorAdjunctionComposite af ag).unit ≫
+        (tensorLeftMap a g ≫ tensorRightMap f d) ◁ (tensorator f' g').inv)
+      ((tensorator f' g').hom ▷ (tensorLeftMap a g ≫ tensorRightMap f d) ≫
+        (tensorAdjunctionComposite af ag).counit) =
+      (λ_ (tensorLeftMap a g ≫ tensorRightMap f d)).hom ≫ (ρ_ (tensorLeftMap a g ≫ tensorRightMap f d)).inv := by
+  let l := (tensorLeftMap a g ≫ tensorRightMap f d)
+  let adj := tensorAdjunctionComposite af ag
+  let e := tensorator f' g'
+
   calc
-    _ = adj.unit ▷ f ⊗≫ f ◁ ((e.inv ≫ e.hom) ▷ f) ⊗≫ f ◁ adj.counit := by
+    _ = adj.unit ▷ l ⊗≫ l ◁ ((e.inv ≫ e.hom) ▷ l) ⊗≫ l ◁ adj.counit := by
       bicategory
     _ = leftZigzag adj.unit adj.counit := by
       rw [e.inv_hom_id, id_whiskerRight, whiskerLeft_id]
       bicategory
     _ = _ := adj.left_triangle
 
-private theorem transported_right_triangle {a b : B} {f : a ⟶ b} {r s : b ⟶ a}
-    (adj : f ⊣ r) (e : s ≅ r) :
-    rightZigzag (adj.unit ≫ f ◁ e.inv) (e.hom ▷ f ≫ adj.counit) =
-      (ρ_ s).hom ≫ (λ_ s).inv := by
+/-- The right triangle after transporting the reverse right tensor word. -/
+theorem tensorAdjunction_right_triangle (af : f ⊣ f') (ag : g ⊣ g') :
+    rightZigzag
+      ((tensorAdjunctionComposite af ag).unit ≫
+        (tensorLeftMap a g ≫ tensorRightMap f d) ◁ (tensorator f' g').inv)
+      ((tensorator f' g').hom ▷ (tensorLeftMap a g ≫ tensorRightMap f d) ≫
+        (tensorAdjunctionComposite af ag).counit) =
+      (ρ_ (tensorLeftMap b g' ≫ tensorRightMap f' c)).hom ≫
+      (λ_ (tensorLeftMap b g' ≫ tensorRightMap f' c)).inv := by
+  let l := (tensorLeftMap a g ≫ tensorRightMap f d)
+  let adj := tensorAdjunctionComposite af ag
+  let e := tensorator f' g'
+
   calc
-    _ = s ◁ adj.unit ⊗≫ ((s ≫ f) ◁ e.inv ≫ (e.hom ▷ f) ▷ s) ⊗≫
+    _ = s ◁ adj.unit ⊗≫ ((s ≫ l) ◁ e.inv ≫ (e.hom ▷ l) ▷ s) ⊗≫
         adj.counit ▷ s := by
       unfold rightZigzag
       bicategory
     _ = (s ◁ adj.unit ≫ e.hom ▷ (f ≫ r)) ⊗≫
-        ((r ≫ f) ◁ e.inv ≫ adj.counit ▷ s) := by
-      rw [whisker_exchange (e.hom ▷ f) e.inv]
+        ((r ≫ l) ◁ e.inv ≫ adj.counit ▷ s) := by
+      rw [whisker_exchange (e.hom ▷ l) e.inv]
       bicategory
-    _ = e.hom ▷ 𝟙 a ⊗≫ rightZigzag adj.unit adj.counit ⊗≫ 𝟙 b ◁ e.inv := by
+    _ = e.hom ▷ 𝟙 (a ⊠ c) ⊗≫ rightZigzag adj.unit adj.counit ⊗≫ 𝟙 (b ⊠ d) ◁ e.inv := by
       rw [whisker_exchange e.hom adj.unit, whisker_exchange adj.counit e.inv]
       unfold rightZigzag
       bicategory
@@ -66,16 +93,8 @@ private theorem transported_right_triangle {a b : B} {f : a ⟶ b} {r s : b ⟶ 
       bicategory
     _ = _ := by simp
 
-variable [SemistrictMonoidal B] {a b c d : B}
-  {f : a ⟶ b} {f' : b ⟶ a} {g : c ⟶ d} {g' : d ⟶ c}
-
-/-- The two fixed-slot adjunctions compose with the reverse right tensor word. -/
-def tensorAdjunctionComposite (af : f ⊣ f') (ag : g ⊣ g') :
-    (tensorLeftMap a g ≫ tensorRightMap f d) ⊣
-      (tensorRightMap f' d ≫ tensorLeftMap a g') :=
-  ((tensorLeft a).mapAdjunction ag).comp ((tensorRight d).mapAdjunction af)
-
 /-- Tensor two adjunctions using the standard tensor word for both legs. -/
+@[expose]
 def tensorAdjunction (af : f ⊣ f') (ag : g ⊣ g') :
     (tensorLeftMap a g ≫ tensorRightMap f d) ⊣
       (tensorLeftMap b g' ≫ tensorRightMap f' c) where
@@ -83,8 +102,8 @@ def tensorAdjunction (af : f ⊣ f') (ag : g ⊣ g') :
     (tensorLeftMap a g ≫ tensorRightMap f d) ◁ (tensorator f' g').inv
   counit := (tensorator f' g').hom ▷ (tensorLeftMap a g ≫ tensorRightMap f d) ≫
     (tensorAdjunctionComposite af ag).counit
-  left_triangle := transported_left_triangle (tensorAdjunctionComposite af ag) (tensorator f' g')
-  right_triangle := transported_right_triangle (tensorAdjunctionComposite af ag) (tensorator f' g')
+  left_triangle := tensorAdjunction_left_triangle af ag
+  right_triangle := tensorAdjunction_right_triangle af ag
 
 /-- The transported unit uses the inverse tensorator. -/
 @[simp]
