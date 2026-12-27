@@ -7,6 +7,7 @@ module
 
 public import TauCeti.NumberTheory.ModularForms.HeckeSlash.Nebentypus.Pairing
 public import TauCeti.NumberTheory.ModularForms.Integral.CharDefinedOver
+import TauCeti.Algebra.Algebra.Operations
 import TauCeti.Algebra.Module.Submodule.Saturation
 import TauCeti.NumberTheory.ModularForms.FiniteDimensional
 import TauCeti.NumberTheory.ModularForms.HeckeSlash.Nebentypus.CoefficientFormula
@@ -232,14 +233,12 @@ theorem exists_smul_mem_charIntegral [NeZero N] (hK : ∀ x ∈ K, ∃ d ∈ O, 
       obtain ⟨d, hdO, hd0, hdx⟩ :=
         hK _ (mem_definedOver_iff.mp (mem_charDefinedOver_iff.mp hf).1 n)
       exact Submodule.mem_saturation_iff.mpr ⟨⟨d, hdO⟩,
-        mem_nonZeroDivisors_of_ne_zero (by simpa using hd0), Submodule.mem_one.mpr ⟨⟨_, hdx⟩, by
-          rw [Algebra.algebraMap_ofSubsemiring_apply, Subring.smul_def, smul_eq_mul]⟩⟩
+        mem_nonZeroDivisors_of_ne_zero (by simpa using hd0),
+        Subring.mem_one_submodule_iff.mpr (by simpa [Subring.smul_def] using hdx)⟩
   refine ⟨d, nonZeroDivisors.ne_zero hd,
     (cuspFormCharSpace k χ).smul_of_tower_mem _ (mem_charDefinedOver_iff.mp hf).2, fun n ↦ ?_⟩
-  obtain ⟨y, hy⟩ := Submodule.mem_one.mp (hdO _ (Submodule.subset_span ⟨n, rfl⟩))
-  rw [FunLike.coe_smul, _root_.CuspForm.qExpansion_one_coeff_subring_smul_Gamma1_map,
-    ← smul_eq_mul, ← Subring.smul_def, ← hy, Algebra.algebraMap_ofSubsemiring_apply]
-  exact y.property
+  simpa [Subring.smul_def] using
+    Subring.mem_one_submodule_iff.mp (hdO _ (Submodule.subset_span ⟨n, rfl⟩))
 
 /-- **The `O`-structure on the forms defined over `K`.** If `O ⊆ K` and every element of `K` lands
 in `O` after multiplication by some nonzero element of `O`, the forms of character `χ` with
