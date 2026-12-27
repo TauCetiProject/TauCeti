@@ -101,14 +101,15 @@ theorem curvatureTensor_tangentEquiv (X Y Z : (σ.lieEquiv I I).cartanP) :
   have := topologicalGroup_of_lieGroup I ∞ (G := G)
   have : IsClosed (K : Set G) := h.isClosed
   intro _ _ hm
+  have hlie (A B : LeftInvariantDerivation I G) : eG ⁅A, B⁆ = ⁅eG A, eG B⁆ := by
+    simp only [leftInvariantDerivationEquivGroupLieAlgebra_apply,
+      leftInvariantDerivationEquivGroupLieAlgebra_lie]
   rw [h.tangentEquiv_eq_fundamentalVectorField, h.tangentEquiv_eq_fundamentalVectorField,
     h.tangentEquiv_eq_fundamentalVectorField, h.tangentEquiv_eq_fundamentalVectorField,
     curvatureTensor_fundamentalVectorField hm
       (h.leviCivitaConnection_fundamentalVectorField_eq_zero X hm)
       (h.leviCivitaConnection_fundamentalVectorField_eq_zero Y hm)
-      (h.leviCivitaConnection_fundamentalVectorField_eq_zero Z hm),
-    leftInvariantDerivationEquivGroupLieAlgebra_lie,
-    leftInvariantDerivationEquivGroupLieAlgebra_lie]
+      (h.leviCivitaConnection_fundamentalVectorField_eq_zero Z hm), hlie, hlie]
 
 /-- **The Ricci tensor at the base point is `-1/2` times the Killing form**: under
 `𝔭 ≃ T_o(G ⧸ K)`, `Ric(X, Y) = -B(X, Y) / 2` for every `G`-invariant metric on `G ⧸ K`, where `B` is

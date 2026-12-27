@@ -66,6 +66,7 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
 local notation "𝓘K[" I ", " D "]" =>
   𝓘(ℝ, Subgroup.QuotientModelSpace I (CartanInvolution.fixedSubgroup D))
 
+omit [I.Boundaryless] [T2Space G] in
 /-- The Cartan involution datum `D` with the Killing form is a reductive Cartan datum. -/
 private theorem exists_reductiveCartanDatum :
     ∃ D' : ReductiveCartanDatum I G, D'.toCartanInvolution = D ∧
