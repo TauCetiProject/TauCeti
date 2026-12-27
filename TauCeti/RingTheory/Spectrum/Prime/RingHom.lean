@@ -21,6 +21,8 @@ by composing with a map `B → D` whose contraction is surjective
 (`PrimeSpectrum.comap_quotientMap_comp_surjective`).
 `PrimeSpectrum.iUnion_range_comap_eq_univ` says that a family of ring maps is jointly surjective on
 spectra if every prime is the kernel of a member of the family.
+`PrimeSpectrum.comap_bot_mem_zeroLocus_iff` says that the point defined by a map to a domain lies in
+the zero locus of an ideal exactly when the map kills the ideal.
 -/
 
 public section
@@ -57,6 +59,14 @@ theorem PrimeSpectrum.iUnion_range_comap_eq_univ {R X : Type*} [CommRing R] {K :
     (by rw [← RingHom.ker_eq_comap_bot, hx, Ideal.minimalPrimes_eq_subsingleton_self,
       Set.mem_singleton_iff])
   exact Set.mem_iUnion.2 ⟨x, ⟨P, hP⟩, PrimeSpectrum.ext hPq⟩
+
+/-- The point of `Spec B` defined by a map `φ` from `B` to a domain, for instance to a field, lies
+in the closed set `V(I)` exactly when `φ` kills `I`. -/
+theorem PrimeSpectrum.comap_bot_mem_zeroLocus_iff {B K : Type*} [CommRing B] [CommRing K]
+    [IsDomain K] (φ : B →+* K) (I : Ideal B) :
+    PrimeSpectrum.comap φ ⊥ ∈ PrimeSpectrum.zeroLocus (I : Set B) ↔ I ≤ RingHom.ker φ := by
+  rw [PrimeSpectrum.mem_zeroLocus, SetLike.coe_subset_coe, PrimeSpectrum.comap_asIdeal,
+    PrimeSpectrum.asIdeal_bot, RingHom.ker_eq_comap_bot]
 
 /-- The image of an ideal `I` along a ring map `f` is the unit ideal iff no prime of the target
 pulls back into the zero locus of `I`. -/

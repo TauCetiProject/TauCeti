@@ -8,7 +8,7 @@ module
 public import Mathlib.FieldTheory.Perfect
 public import TauCeti.RingTheory.AdicCompletion.Algebra
 import TauCeti.Algebra.CharP.Lemmas
-import TauCeti.RingTheory.AdicCompletion.Pow
+import TauCeti.RingTheory.AdicCompletion.Principal
 import TauCeti.RingTheory.Perfect.Colimit
 
 /-!
@@ -51,7 +51,7 @@ theorem perfectRing_span_singleton {R : Type*} [CommRing R] (p : ℕ) [ExpChar R
     simp only [g, RingHom.comp_apply, RingEquiv.toRingHom_eq_coe, RingHom.coe_coe]
     rw [← map_pow, frobeniusEquiv_symm_pow_p]
   have : IsAdicComplete (span {g t}) D :=
-    .of_span_singleton_pow_eq (a := f t) hp.ne_zero (by rw [hg])
+    .span_singleton_of_pow_mem (mem_span_singleton.mpr (hg t).symm.dvd)
   let e := liftOfComplete g (show (span {t}).map g ≤ span {g t} by simp [map_span])
   have he (x : R) : e (f x) ^ p = f x := by
     rw [liftOfComplete_algebraMap, hg]

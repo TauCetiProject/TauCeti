@@ -9,9 +9,10 @@ public import Mathlib.RingTheory.AdicCompletion.Functoriality
 public import Mathlib.RingTheory.LocalRing.RingHom.Basic
 public import Mathlib.RingTheory.MvPolynomial.Basic
 public import TauCeti.RingTheory.RingHom.Pure
-import Mathlib.Algebra.Polynomial.Module.AEval
 import Mathlib.RingTheory.AdicCompletion.Noetherian
 import Mathlib.RingTheory.Nakayama
+import TauCeti.Algebra.Group.Subgroup.SuccessiveApproximation
+import TauCeti.RingTheory.AdicCompletion.Basic
 import TauCeti.RingTheory.Ideal.Operations
 import TauCeti.RingTheory.LocalRing.RingHom.Basic
 
@@ -171,7 +172,6 @@ theorem RingHom.surjective_of_isPure_quotient {R C : Type*} [CommRing R] [CommRi
   obtain ⟨r, rfl⟩ := Ideal.Quotient.mk_surjective r
   exact ⟨r, (Ideal.quotientMap_mk ..).symm.trans hr⟩
 
-open Polynomial in
 /-- **Successive approximation.** Let `f : M → N` be an additive map which carries multiplication by
 `a` to multiplication by `b`, where `M` is `a`-adically precomplete and `N` is `b`-adically
 separated. If `f` is surjective modulo `b`, then `f` is surjective. For a linear map this is
@@ -181,35 +181,36 @@ theorem AddMonoidHom.surjective_of_forall_exists_sub_eq_smul {R S M N : Type*} [
     [IsPrecomplete (Ideal.span {a}) M] [IsHausdorff (Ideal.span {b}) N] (f : M →+ N)
     (hf : ∀ x, f (a • x) = b • f x) (h : ∀ y, ∃ x z, y - f x = b • z) :
     Function.Surjective f := by
-  -- `f` is linear over `ℤ[X]`, where `X` acts on `M` as `a` and on `N` as `b`
-  let := (aeval (R := ℤ) a).toAlgebra
-  let := (aeval (R := ℤ) b).toAlgebra
-  let := Module.compHom M (algebraMap ℤ[X] R)
-  let := Module.compHom N (algebraMap ℤ[X] S)
-  have : IsScalarTower ℤ[X] R M := .of_compHom ..
-  have : IsScalarTower ℤ[X] S N := .of_compHom ..
-  have ha : algebraMap ℤ[X] R X = a := by simp [RingHom.algebraMap_toAlgebra]
-  have hb : algebraMap ℤ[X] S X = b := by simp [RingHom.algebraMap_toAlgebra]
-  -- both maps below are out of `Module.AEval ℤ M a`, which is `M` with `X` acting as `a`
-  let e : Module.AEval ℤ M a ≃ₗ[ℤ[X]] M := .ofAEval a (.refl ℤ M) fun x ↦ by
-    rw [← algebraMap_smul R X, ha, LinearEquiv.refl_apply, LinearEquiv.refl_apply]
-  let F : M →ₗ[ℤ[X]] N := .comp (.ofAEval a f.toIntLinearMap fun x ↦ by
-    rw [← algebraMap_smul S X, hb]
-    exact hf x) e.symm.toLinearMap
-  have hF (x : M) : F x = f x := by simp [F, e, LinearEquiv.ofAEval, LinearMap.ofAEval]
-  have : IsPrecomplete (Ideal.span {(X : ℤ[X])}) M :=
-    IsPrecomplete.map_algebraMap_iff (S := R).1 (by simpa [Ideal.map_span, ha])
-  have : IsHausdorff (Ideal.span {(X : ℤ[X])}) N :=
-    IsHausdorff.map_algebraMap_iff (S := S).1 (by simpa [Ideal.map_span, hb])
-  suffices Function.Surjective F from (funext hF : ⇑F = f) ▸ this
-  refine surjective_of_mkQ_comp_surjective (I := Ideal.span {(X : ℤ[X])}) fun y ↦ ?_
-  obtain ⟨y, rfl⟩ := Submodule.mkQ_surjective _ y
-  obtain ⟨x, z, hz⟩ := h y
-  refine ⟨x, (Submodule.Quotient.eq _).2 ?_⟩
-  rw [← neg_mem_iff, neg_sub, hF]
-  refine Submodule.mem_span_singleton_smul_top_iff.2 ⟨z, ?_⟩
-  rw [← algebraMap_smul S, hb]
-  exact hz.symm
+  have hpow (n : ℕ) (x : M) : f (a ^ n • x) = b ^ n • f x := by
+    simpa only [smul_iterate_apply] using
+      Function.Semiconj.iterate_right (f := f) (ga := (a • ·)) (gb := (b • ·)) hf n x
+  -- filter `M` by the multiples of `a ^ n`, and `N` by the multiples of `b ^ n`
+  have hsurj : Set.SurjOn f (Set.range (a ^ 0 • · : M → M))
+      (DistribSMul.toAddMonoidHom N (b ^ 0)).range := by
+    refine f.surjOn_of_forall_exists_neg_add_mem (F := fun n ↦ Set.range (a ^ n • ·))
+      (G := fun n ↦ (DistribSMul.toAddMonoidHom N (b ^ n)).range) ?_ ?_ (fun x hx ↦ ?_)
+      fun y hy ↦ IsHausdorff.haus ‹IsHausdorff (Ideal.span {b}) N› y fun n ↦ ?_
+    · rintro n _ ⟨x, rfl⟩
+      exact ⟨f x, (hpow n x).symm⟩
+    · rintro n _ ⟨y, rfl⟩
+      obtain ⟨x, z, hz⟩ := h y
+      refine ⟨a ^ n • x, ⟨x, rfl⟩, z, ?_⟩
+      simp only [DistribSMul.toAddMonoidHom_apply]
+      rw [hpow, neg_add_eq_sub, ← smul_sub, hz, pow_succ, mul_smul]
+    · have hstep (n : ℕ) : x (n + 1) - x n ∈ Ideal.span {a} ^ n • (⊤ : Submodule R M) := by
+        rw [Ideal.span_singleton_pow, Submodule.mem_span_singleton_smul_top_iff, sub_eq_neg_add]
+        exact hx n
+      obtain ⟨l, hl⟩ := IsPrecomplete.exists_forall_sub_mem_of_succ_sub_mem
+        (I := Ideal.span {a}) hstep
+      refine ⟨l, fun n ↦ ?_⟩
+      have hn := neg_mem (hl n)
+      rwa [Ideal.span_singleton_pow, Submodule.mem_span_singleton_smul_top_iff, neg_sub,
+        sub_eq_neg_add] at hn
+    · rw [SModEq.zero, Ideal.span_singleton_pow, Submodule.mem_span_singleton_smul_top_iff]
+      exact hy n
+  intro y
+  have hy : y ∈ (DistribSMul.toAddMonoidHom N (b ^ 0)).range := ⟨y, by simp⟩
+  exact hsurj.subset_range hy
 
 namespace IsLocalRing
 
