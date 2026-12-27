@@ -535,7 +535,12 @@ theorem ricciTensor_warpedProdTangentSpace
           (D₁ (g₁.gradient f) p.1 : TangentSpace I p.1 →ₗ[ℝ] TangentSpace I p.1) := by
     ext x
     have := congrArg Prod.fst (hR (e.symm (x, 0)) u v)
-    simpa [A, LinearEquiv.conj_apply] using this
+    simpa only [A, LinearEquiv.conj_apply, LinearMap.coe_comp, LinearMap.coe_fst,
+      LinearEquiv.coe_toLinearMap, ContinuousLinearEquiv.coe_toLinearEquiv,
+      ContinuousLinearEquiv.coe_symm_toLinearEquiv, LinearMap.coe_inl, Function.comp_apply,
+      LinearMap.flip_apply, LinearMap.sub_apply, LinearMap.smul_apply, ContinuousLinearMap.coe_coe,
+      ContinuousLinearEquiv.apply_symm_apply, map_zero, zero_apply, mul_zero, zero_smul,
+      add_zero] using this
   have hsnd : LinearMap.snd ℝ (TangentSpace I p.1) (TangentSpace J p.2) ∘ₗ
       e.toLinearEquiv.conj A ∘ₗ LinearMap.inr ℝ (TangentSpace I p.1) (TangentSpace J p.2) =
       ((D₂.curvatureTensor p.2).flip (e u).2).flip (e v).2 -
@@ -545,7 +550,13 @@ theorem ricciTensor_warpedProdTangentSpace
         (g₁ p.1 (D₁ (g₁.gradient f) p.1 (e u).1) (e v).1 / f p.1) • LinearMap.id := by
     ext x
     have := congrArg Prod.snd (hR (e.symm (0, x)) u v)
-    simpa [A, LinearEquiv.conj_apply] using this
+    simpa only [A, LinearEquiv.conj_apply, LinearMap.coe_comp, LinearMap.coe_snd,
+      LinearEquiv.coe_toLinearMap, ContinuousLinearEquiv.coe_toLinearEquiv,
+      ContinuousLinearEquiv.coe_symm_toLinearEquiv, LinearMap.coe_inr, Function.comp_apply,
+      LinearMap.flip_apply, apply_gradient_right, LinearMap.sub_apply, LinearMap.smul_apply,
+      LinearMap.id_coe, id_eq, LinearMap.coe_smulRight, LinearMap.BilinForm.flip_apply,
+      ContinuousLinearMap.toBilinForm_apply, ContinuousLinearEquiv.apply_symm_apply, map_zero,
+      zero_apply, zero_div, zero_smul, add_zero] using this
   have htr : cov.ricciTensor p u v = LinearMap.trace ℝ _ (e.toLinearEquiv.conj A) := by
     rw [ricciTensor_apply, LinearMap.trace_conj']
   rw [htr, LinearMap.trace_prod, hfst, hsnd, ricciTensor_apply, ricciTensor_apply]
