@@ -73,9 +73,10 @@ theorem Converges.exists_hasLimitField (hS : S.Converges) :
   choose ν hν using converges_iff.mp hS
   -- The limit laws are consistent, because restriction commutes with weak limits.
   have hproj : IsProjectiveMeasureFamily (α := fun _ : C_c(EuclideanSpace ℝ (Fin d), ℝ) ↦ ℝ)
-      fun F ↦ (ν F : Measure (F → ℝ)) := fun F F' hF ↦
-    congrArg ((↑) : ProbabilityMeasure (F' → ℝ) → Measure (F' → ℝ)) <|
-      (hν F').unique ((hν F).comp fun f : F' ↦ (⟨f.val, hF f.property⟩ : F))
+      fun F ↦ (ν F : Measure (F → ℝ)) := by
+    intro F F' hF
+    rw [Finset.restrict₂_def, ← ProbabilityMeasure.toMeasure_map]
+    exact congrArg _ ((hν F').unique ((hν F).comp fun f : F' ↦ ⟨f.val, hF f.property⟩))
   -- They are carried by the linear relations, which are closed and hold at every stage.
   have hlin (F : Finset C_c(EuclideanSpace ℝ (Fin d), ℝ)) (f g h : F) (a b : ℝ)
       (hh : (h : C_c(EuclideanSpace ℝ (Fin d), ℝ)) = a • (f : C_c(EuclideanSpace ℝ (Fin d), ℝ)) +
@@ -139,8 +140,13 @@ theorem fieldLaw_comp_linearIsometryEquiv (n k : ℕ)
   have hfield (i : ι) (ω : (Fin d → ℤ) → ℝ) :
       S.field n k ((f i).comp g.toHomeomorph.toCocompactMap) ω = S.field n k (f i) (ω ∘ e) := by
     have hcomp : ⇑((f i).comp g.toHomeomorph.toCocompactMap) =
-        fun y ↦ f i (WithLp.toLp 2 fun j ↦ ((ε j : ℤ) : ℝ) * y (σ j)) :=
-      funext fun y ↦ congrArg (f i) (by ext j; exact hσ y j)
+        fun y ↦ f i (WithLp.toLp 2 fun j ↦ ((ε j : ℤ) : ℝ) * y (σ j)) := by
+      ext y
+      simp only [CompactlySupportedContinuousMap.coe_comp_to_continuous_fun, Function.comp_apply,
+        Homeomorph.toCocompactMap_toFun, LinearIsometryEquiv.coe_toHomeomorph]
+      congr 1
+      ext j
+      simpa only [LinearIsometryEquiv.coe_toLinearIsometry] using hσ y j
     simp only [ReachabilityScheme.field, hcomp, rescaledField_comp_signedPerm, Function.comp_def,
       he]
   refine ProbabilityMeasure.toMeasure_injective ?_
