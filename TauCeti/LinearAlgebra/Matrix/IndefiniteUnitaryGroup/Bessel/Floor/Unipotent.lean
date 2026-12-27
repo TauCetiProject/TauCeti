@@ -155,25 +155,22 @@ theorem conj_apply_besselFrame_castSucc_succ {l : ℕ} {s g : unitaryGroupOf (sp
       ((g : GL (BesselIndex ϱ κ) R) : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R)
         (besselFrame a.castSucc) (besselFrame a.succ) := by
   by_cases ha : (a : ℕ) < l
-  · have h_row (k : BesselIndex ϱ κ) :
-        ((s : GL (BesselIndex ϱ κ) R) : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R)
-          (besselFrame a.castSucc) k =
-          (1 : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R) (besselFrame a.castSucc) k := by
-      rw [besselFrame_castSucc]
-      exact apply_inl_row_of_mem_floorFixingSubgroup hs (by omega) k
-    have h_col (k : BesselIndex ϱ κ) :
-        (((s⁻¹ : unitaryGroupOf (splitGram ϱ T)) : GL (BesselIndex ϱ κ) R) :
-          Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R) k (besselFrame a.succ) =
-          (1 : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R) k (besselFrame a.succ) := by
-      refine (mem_floorFixingSubgroup ϱ T).1 (inv_mem hs) k (besselFrame a.succ) ?_
-      rw [besselFloor_besselFrame]
-      exact Nat.succ_lt_succ ha
-    simp only [Subgroup.coe_mul, Units.val_mul, Matrix.mul_apply, h_row, h_col,
-      Matrix.one_apply, ite_mul, one_mul, zero_mul, mul_ite, mul_one, mul_zero,
-      Finset.sum_ite_eq, Finset.sum_ite_eq', Finset.mem_univ, ↓reduceIte]
-  · have hs' : s ∈ floorFixingSubgroup ϱ T l :=
-      (mem_floorFixingSubgroup ϱ T).2 fun i j hj ↦
-        (mem_floorFixingSubgroup ϱ T).1 hs i j (hj.trans_le (Nat.le_succ l))
+  · have hs_inv : (((s⁻¹ : unitaryGroupOf (splitGram ϱ T)) : GL (BesselIndex ϱ κ) R)) ∈
+        columnRowFixingSubgroup R {j | besselFloor j < l + 1} ∅ :=
+      mem_columnRowFixingSubgroup_iff.2
+        ⟨fun j hj i ↦ (mem_floorFixingSubgroup ϱ T).1 (inv_mem hs) i j hj, fun _ h ↦ h.elim⟩
+    have h_right := mul_coe_apply_of_mem_columnRowFixingSubgroup hs_inv
+      (((s * g : unitaryGroupOf (splitGram ϱ T)) : GL (BesselIndex ϱ κ) R) :
+        Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R)
+      (besselFrame a.castSucc) (j := besselFrame a.succ)
+      (by simpa [besselFloor_besselFrame] using Nat.succ_lt_succ ha)
+    have h_left := mulVec_apply_inl_of_mem_floorFixingSubgroup hs (a := a) (by omega)
+      (fun k ↦ ((g : GL (BesselIndex ϱ κ) R) : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R)
+        k (besselFrame a.succ))
+    rw [Subgroup.coe_mul, Units.val_mul, h_right, Subgroup.coe_mul, Units.val_mul,
+      besselFrame_castSucc]
+    simpa only [mulVec, dotProduct, Matrix.mul_apply] using h_left
+  · have hs' : s ∈ floorFixingSubgroup ϱ T l := floorFixingSubgroup_antitone l.le_succ hs
     have hconj : s * g * s⁻¹ ∈ unipotentBelow ϱ T l :=
       conj_mem_unipotentBelow_of_mem_floorFixingSubgroup hs' hg
     have h_not_lt : ¬ (besselFloor (besselFrame (κ := κ) a.castSucc) < l) := by
