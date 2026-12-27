@@ -63,7 +63,7 @@ open scoped Manifold ContDiff
 
 namespace TauCeti.SmoothEmbedding
 
-variable {X V P G M N : Type}
+variable {X V G M N : Type} {P : Type*}
   [NormedAddCommGroup X] [InnerProductSpace ℝ X] [FiniteDimensional ℝ X]
   [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimensional ℝ V]
   [NormedAddCommGroup P] [NormedSpace ℝ P] [FiniteDimensional ℝ P]

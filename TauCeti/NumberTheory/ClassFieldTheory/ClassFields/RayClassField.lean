@@ -14,6 +14,8 @@ import TauCeti.FieldTheory.Galois.Restriction
 import TauCeti.FieldTheory.IntermediateField.Map
 import TauCeti.FieldTheory.IsSepClosed
 import TauCeti.NumberTheory.ClassFieldTheory.GlobalExistence.NormLimitation
+import TauCeti.NumberTheory.NumberField.AlgEquiv
+import TauCeti.NumberTheory.NumberField.InfinitePlace.Transport
 
 /-!
 # Ray class fields and the Hilbert class field
@@ -124,6 +126,8 @@ whenever `L/K` is Galois and `𝔪` is invariant under `Gal(L/K)`-transport
   class group is nontrivial, not every idele class is a norm from the Hilbert class field.
 * `TauCeti.ClassFieldTheory.fieldRange_le_hilbertClassField_iff`: the Hilbert class field is the
   maximal abelian extension unramified at every finite and every infinite place.
+* `TauCeti.ClassFieldTheory.nonempty_algHom_hilbertClassField`: every finite abelian extension of
+  `K` unramified at every place embeds into the Hilbert class field.
 * `TauCeti.ClassFieldTheory.fieldRange_le_narrowHilbertClassField_iff`: the narrow Hilbert class
   field is the maximal abelian extension unramified at every finite prime.
 * `TauCeti.ClassFieldTheory.range_ideleClassNormMap_rayClassFieldOver`,
@@ -513,6 +517,27 @@ theorem fieldRange_le_hilbertClassField_iff (ι : L →ₐ[K] SeparableClosure K
       (∀ w : HeightOneSpectrum (𝓞 L), Algebra.IsUnramifiedAt (𝓞 K) w.asIdeal) ∧
         IsUnramifiedAtInfinitePlaces K L := by
   rw [← isAdmissibleModulus_iff_le_rayClassField, isAdmissibleModulus_one_iff]
+
+variable {K} in
+/-- **Every finite abelian extension `L/K` unramified at every place embeds into the Hilbert class
+field of `K`.** -/
+theorem nonempty_algHom_hilbertClassField {L : Type*} [Field L] [NumberField L] [Algebra K L]
+    [IsAbelianGalois K L]
+    (hfin : ∀ w : HeightOneSpectrum (𝓞 L), Algebra.IsUnramifiedAt (𝓞 K) w.asIdeal)
+    [IsUnramifiedAtInfinitePlaces K L] : Nonempty (L →ₐ[K] hilbertClassField K) := by
+  let ι : L →ₐ[K] SeparableClosure K := IsSepClosed.lift
+  -- Replace `L` by its image in `Kˢ`, to which `fieldRange_le_hilbertClassField_iff` applies.
+  let g : L ≃ₐ[K] ι.fieldRange := ι.equivFieldRange
+  have hg : (algebraMap K ι.fieldRange).comp (RingEquiv.refl K : K →+* K) =
+      ((g : L ≃+* ι.fieldRange) : L →+* ι.fieldRange).comp (algebraMap K L) :=
+    RingHom.ext fun c ↦ (g.commutes c).symm
+  have : NumberField ι.fieldRange := .of_ringEquiv _ _ (g : L ≃+* ι.fieldRange)
+  have : IsAbelianGalois K ι.fieldRange := .of_algHom g.symm.toAlgHom
+  have hι : ι.fieldRange ≤ hilbertClassField K := by
+    simpa using (fieldRange_le_hilbertClassField_iff ι.fieldRange.val).2
+      ⟨(RingEquiv.forall_heightOneSpectrum_ringOfIntegers_isUnramifiedAt_iff _ _ hg).1 hfin,
+        IsUnramifiedAtInfinitePlaces.of_equiv_equiv _ _ hg⟩
+  exact ⟨(IntermediateField.inclusion hι).comp g.toAlgHom⟩
 
 variable {K} in
 /-- **Subextensions of the Hilbert class field are unramified at every finite prime**: every prime

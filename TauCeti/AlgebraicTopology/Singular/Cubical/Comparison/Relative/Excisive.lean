@@ -167,7 +167,7 @@ theorem quasiIso_cubicalChainComplexProdComparison_of_isIso
     intro n
     rw [quasiIsoAt_iff_isIso_homologyMap]
     have := h n
-    exact isIso_homologyMap_cubicalChainComplexMap_of_isIso _ n
+    exact (isIso_homologyMap_cubicalChainComplexMap_iff k _ n).2 inferInstance
   exact HomologicalComplex.HomologySequence.quasiIso_τ₃ (prodSubspaceShortComplexMap k P Q)
     (P.shortExact_cubicalChainComplexProdShortComplex k Q)
     (shortExact_prodSubspaceShortComplex k P Q) this (inferInstanceAs (QuasiIso (𝟙 _)))
