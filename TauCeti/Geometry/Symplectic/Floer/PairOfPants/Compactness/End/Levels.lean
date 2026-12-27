@@ -368,8 +368,8 @@ drifting apart, such that every window `(σ i n, σ i n + ℓ)` of the readings
 for some `D`, every window `(s, s + ℓ)` with `s ≥ T + 1 + D` and `s` more than `D` from every
 height carries energy less than `δ`. There are moreover one-periodic orbits
 `γ 0, γ 1, …, γ m = x₁` of `H'_q`, finite sets `Z i` of the strip with `#(Z i) * κ ≤ E₀`, and levels
-`v i`, `C¹` Floer cylinders of `H'_q(t) dt` and `J_q(t)` off the translates of `Z i` of energy at
-most `E₀`, running from `γ i` to `γ (i + 1)`, to which the translated readings
+`v i`, `C³` Floer cylinders of `H'_q(t) dt` and `J_q(t)` on the whole plane of energy at most
+`E₀`, running from `γ i` to `γ (i + 1)`, to which the translated readings
 `z ↦ u_(φ (ψ n))(A_(φ (ψ n))(φ'_q(z + (σ i n, 0))))` converge off the translates of `Z i`, locally
 uniformly after applying `e`. The chain starts at the end orbit of the limit of the readings: along
 every further subsequence `χ`, if the readings converge at `t = 0`, far out along the end, to a map
