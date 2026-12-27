@@ -44,12 +44,8 @@ variable {α : Type*} {A : α → α → Bool} {c n : ℕ}
 
 /-- The pairs of points of a one-sided subshift of finite type that agree on the first `c`
 coordinates. -/
-private def sftAgree (A : α → α → Bool) (c : ℕ) : SetRel (sftOneSided A) (sftOneSided A) :=
+private abbrev sftAgree (A : α → α → Bool) (c : ℕ) : SetRel (sftOneSided A) (sftOneSided A) :=
   {p | ∀ i < c, p.1.val i = p.2.val i}
-
-private theorem mem_sftAgree {p : sftOneSided A × sftOneSided A} :
-    p ∈ sftAgree A c ↔ ∀ i < c, p.1.val i = p.2.val i :=
-  Iff.rfl
 
 /-- Distinct points of a net for agreement on the first `c` coordinates over `n` steps differ in one
 of their first `n + c` coordinates. -/
@@ -60,7 +56,7 @@ private theorem eq_of_isDynNetIn {s : Set (sftOneSided A)}
   -- The points `x` and `y` lie in the Bowen ball around `y`, so `y` is in both balls of the net.
   have hball {z : sftOneSided A} (hz : ∀ i < n + c, z.val i = y.val i) :
       (z, y) ∈ dynEntourage (sftShift A) (sftAgree A c) n :=
-    SetRel.mem_ball.1 (sftCylinder_add_subset_ball_dynEntourage (fun _ _ h ↦ mem_sftAgree.2 h) y n
+    SetRel.mem_ball.1 (sftCylinder_add_subset_ball_dynEntourage (fun _ _ h ↦ h) y n
       (mem_sftCylinder.2 hz))
   exact Set.disjoint_left.1 (hs.2 hx hy hne) (SetRel.mem_ball.2 (SetRel.mem_inv.2 (hball h)))
     (SetRel.mem_ball.2 (SetRel.mem_inv.2 (hball fun _ _ ↦ rfl)))
@@ -73,20 +69,14 @@ private theorem isDynNetIn_preimage (x : sftOneSided A) :
   rw [SetRel.mem_ball, SetRel.mem_inv, mem_dynEntourage] at hyw hzw
   refine eq_of_sftShift_iterate_eq (fun k hk ↦ ?_)
     ((mem_singleton_iff.1 hy).trans (mem_singleton_iff.1 hz).symm)
-  have h1 := mem_sftAgree.1 (hyw k hk) 0 one_pos
-  have h2 := mem_sftAgree.1 (hzw k hk) 0 one_pos
+  have h1 := hyw k hk 0 one_pos
+  have h2 := hzw k hk 0 one_pos
   simp only [sftShift_iterate_apply, add_zero] at h1 h2
   exact h1.trans h2.symm
 
 section Uniformity
 
 variable [UniformSpace α] [DiscreteUniformity α]
-
-/-- Agreement on the first `c` coordinates, for `c : ℕ`, is a basis of the uniformity. -/
-private theorem hasBasis_uniformity_sftAgree :
-    (𝓤 (sftOneSided A)).HasBasis (fun _ : ℕ ↦ True) (sftAgree A) :=
-  hasBasis_uniformity_sftOneSided.congr (fun _ ↦ Iff.rfl) fun _ _ ↦
-    Set.ext fun _ ↦ mem_sftAgree.symm
 
 variable [Fintype α] {φ : C(sftOneSided A, ℝ)}
 
@@ -205,7 +195,7 @@ private theorem topologicalPressure_sftShift_le_log {b r s : ℝ} (hb : 0 < b) (
   obtain ⟨D, hD⟩ := exists_birkhoffSum_sub_le φ (Real.log_pos ((one_lt_div hr).2 hrs))
   rw [← expGrowthSup_pow]
   refine topologicalPressure_le_iff.2 fun U hU ↦ ?_
-  obtain ⟨c, -, hc⟩ := hasBasis_uniformity_sftAgree.mem_iff.1 hU
+  obtain ⟨c, -, hc⟩ := hasBasis_uniformity_sftOneSided.mem_iff.1 hU
   refine (netPressureEntourage_antitone _ _ hc).trans ?_
   rw [netPressureEntourage_def]
   set B := Fintype.card α * (Real.exp (D + c * ‖φ‖) * (b * r ^ c))
@@ -247,7 +237,7 @@ theorem topologicalPressure_sftShift_eq_log_of_ruelleOperator_eq_smul [Nonempty 
       topologicalPressure_sftShift_le_log hb hr hs fun n x ↦ (hbd n x).2)
   · rw [← expGrowthSup_pow]
     refine le_trans ?_ (netPressureEntourage_le_topologicalPressure (U := sftAgree A 1)
-      (hasBasis_uniformity_sftAgree.mem_of_mem trivial))
+      (hasBasis_uniformity_sftOneSided.mem_of_mem trivial))
     rw [netPressureEntourage_def]
     refine expGrowthSup_of_eventually_ge (b := ENNReal.ofReal a) (by simpa using ha)
       (Eventually.of_forall fun n ↦ ?_)
