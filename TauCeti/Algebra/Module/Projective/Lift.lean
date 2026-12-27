@@ -13,7 +13,6 @@ public import Mathlib.RingTheory.Flat.Basic
 public import Mathlib.RingTheory.Ideal.Span
 public import TauCeti.Algebra.Module.LinearMap.EndQuotient
 import Mathlib.LinearAlgebra.Contraction
-import Mathlib.LinearAlgebra.FreeModule.Finite.Matrix
 import Mathlib.LinearAlgebra.Projection
 import Mathlib.LinearAlgebra.TensorProduct.Projective
 import Mathlib.RingTheory.Finiteness.Projective
@@ -130,9 +129,10 @@ private theorem exists_quotient_range_linearEquiv {B N : Type*} [Ring B] [AddCom
   let c := (LinearEquiv.ofInjective i hi).trans
     (LinearEquiv.ofEq _ _
       (LinearMap.range_comp_of_range_eq_top i (LinearMap.range_eq_top.mpr hq)).symm)
+  have hc (y : Y) : (c y : N ⧸ J • (⊤ : Submodule B N)) = i y := by simp [c]
   refine ⟨(LinearMap.IsIdempotentElem.quotSMulTopEquiv he h).trans c.symm, fun x ↦ ?_⟩
-  rw [← LinearMap.IsIdempotentElem.coe_quotSMulTopEquiv_mk he h x]
-  exact congrArg Subtype.val (c.apply_symm_apply _)
+  rw [← LinearMap.IsIdempotentElem.coe_quotSMulTopEquiv_mk he h x, LinearEquiv.trans_apply,
+    ← hc, c.apply_symm_apply]
 
 /-- **Direct summands lift from the reduction modulo `r`.** Let `N` be a projective `A`-module
 whose endomorphism ring is `(r)`-adically complete, and let `Y` be a direct summand of
@@ -140,9 +140,11 @@ whose endomorphism ring is `(r)`-adically complete, and let `Y` be a direct summ
 `Y ≃ X ⧸ r • X` for a projective direct summand `X` of `N`, namely the range of an idempotent
 lifting `i ∘ q`, and `i` becomes the map `X ⧸ r • X → N ⧸ r • N` induced by the inclusion.
 
-In particular, when `A` is finite over `R`, a finitely generated projective module over `A ⧸ r A`,
-which is a direct summand of the reduction of a finitely generated free `A`-module, is the reduction
-of a projective `A`-module, finitely generated when `R` is Noetherian. -/
+In particular, when `A` is finite over `R` and `R` is Noetherian and `(r)`-adically complete, so
+that the completeness hypothesis holds for a finitely generated free `A`-module `N`, a finitely
+generated projective module over `A ⧸ r A`, which is a direct summand of the reduction of such an
+`N`, is the reduction of a finitely generated projective `A`-module: `X` is a direct summand of
+`N`. -/
 theorem exists_projective_quotient_smul_top_linearEquiv {Y : Type*}
     [AddCommGroup Y] [Module A Y]
     (i : Y →ₗ[A] N ⧸ Ideal.span {algebraMap R A r} • (⊤ : Submodule A N))
@@ -181,7 +183,8 @@ theorem exists_isIdempotentElem_endMapQ_eq_of_finite_projective
   -- Test `f ∘ p` on the standard basis.
   have hfp : f ∘ₗ p ∈ I • (⊤ : Submodule S ((Fin n → S) →ₗ[S] M)) :=
     (Pi.basisFun S (Fin n)).mem_smul_top_linearMap_iff.mpr fun i ↦ h (LinearMap.mem_range_self f _)
-  exact hsplit f ▸ Submodule.smul_top_le_comap_smul_top I (LinearMap.lcomp S M s) hfp
+  simpa only [Submodule.mem_comap, LinearMap.lcomp_apply', hsplit] using
+    Submodule.smul_top_le_comap_smul_top I (LinearMap.lcomp S M s) hfp
 
 /-- A direct summand of the reduction of a finite projective module over an adically complete
 commutative ring lifts to a finite projective direct summand `X`. The lift map is surjective with
