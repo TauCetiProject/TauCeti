@@ -9,10 +9,11 @@ public import Mathlib.Analysis.Convex.Gauge
 import Mathlib.Tactic.TypeStar
 
 /-!
-# Gauges of finite intersections of half-spaces
+# Gauges of finite intersections of sublevel sets
 
-For a finite family of linear inequalities with right-hand side one, the gauge of their
-solution set is the pointwise maximum of zero and the defining linear forms.
+For a finite family of real-valued maps that commute with real scalar multiplication,
+the gauge of their common sublevel set at one is the pointwise maximum of zero and
+the defining maps. This applies to finite intersections of normalized linear half-spaces.
 
 ## Main result
 
@@ -27,12 +28,13 @@ namespace TauCeti
 
 variable {E : Type*} [AddCommGroup E] [Module ℝ E]
 
-/-- The gauge of the intersection of a finite family of normalized half-spaces is the
-maximum of zero and the defining linear forms. The `none` index accounts for zero, including
-when the family is empty. -/
+/-- For a finite family of real-valued maps that commute with real scalar multiplication,
+the gauge of their common sublevel set at one is the pointwise maximum of zero and
+the values of those maps. The `none` index accounts for zero, including when the family
+is empty. -/
 @[simp]
 theorem gauge_setOf_forall_le_one {ι F : Type*} [Fintype ι] [FunLike F E ℝ]
-    [LinearMapClass F ℝ E ℝ] (L : ι → F) (x : E) :
+    [MulActionHomClass F ℝ E ℝ] (L : ι → F) (x : E) :
     gauge {y | ∀ i, L i y ≤ 1} x =
       Finset.univ.sup' Finset.univ_nonempty (fun i : Option ι => i.elim 0 (fun j => L j x)) := by
   set f : Option ι → ℝ := fun i => i.elim 0 (fun j => L j x)
