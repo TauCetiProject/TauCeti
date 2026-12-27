@@ -374,10 +374,14 @@ end CategoryTheory.ShortComplex.ShortExact
 Let `S` and `T` be short exact sequences of complexes, with morphisms of complexes
 `a : S.X₁ ⟶ T.X₁` and `e : S.X₃ ⟶ T.X₃`, and let `b` be compatible maps between the terms of `S.X₂`
 and `T.X₂` that commute with the differential only up to a map `h` from the quotient complex to the
-subcomplex, `b ≫ d = d ≫ b + g ≫ h ≫ f`. An example is the multiplication by a function `r` on
-complexes of differential forms, whose defect is the exterior product with `dr`; the formula
-`H(e) ≫ δ = δ ≫ H(a) + H(h)` is then a Leibniz rule for `δ` (Katz–Oda, *On the differentiation of
-de Rham cohomology classes with respect to parameters*, §2). -/
+subcomplex, `b ≫ d = d ≫ b + g ≫ h ≫ f`. Then `H(e) ≫ δ = δ ≫ H(a) + H(h)`.
+
+For `X` over `T` over a base `k`, with `K` the Koszul filtration on the absolute forms
+`Ω^•_{X/k}`, an example is the multiplication by a function `r` on `T` on the sequence
+`K^1/K^2 ⟶ K^0/K^2 ⟶ K^0/K^1`: it commutes with the differentials of the outer terms, and its
+defect on the middle term is the exterior product with `dr`. The formula is then the Leibniz rule
+for `δ` (Katz–Oda, *On the differentiation of de Rham cohomology classes with respect to
+parameters*, §2). -/
 
 namespace CategoryTheory.ShortComplex.ShortExact
 
