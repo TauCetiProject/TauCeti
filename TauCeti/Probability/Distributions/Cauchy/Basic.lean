@@ -349,7 +349,7 @@ theorem not_integrable_pow_cauchyMeasure (x₀ : ℝ) (hγ : γ ≠ 0) {k : ℕ}
     ¬ Integrable (fun x : ℝ ↦ x ^ k) (cauchyMeasure x₀ γ) := by
   intro h
   have hnorm := integrable_norm_pow_of_le (μ := cauchyMeasure x₀ γ) (f := id)
-    aestronglyMeasurable_id (show 1 ≤ k from hk) (by simpa only [id, norm_pow] using h.norm)
+    aestronglyMeasurable_id (Nat.succ_le_of_lt hk) (by simpa only [id, norm_pow] using h.norm)
   apply not_integrable_id_cauchyMeasure x₀ hγ
   exact (integrable_norm_iff aestronglyMeasurable_id).mp (by simpa using hnorm)
 
