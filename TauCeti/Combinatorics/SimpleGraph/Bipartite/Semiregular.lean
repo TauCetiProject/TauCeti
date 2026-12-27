@@ -24,11 +24,11 @@ variable {V W : Type*} {G : SimpleGraph V} {H : SimpleGraph W} [G.LocallyFinite]
 /-- A proper two-colouring exists with degrees constant on each colour class.
 The two degrees may coincide. -/
 def IsBipartiteSemiregular (G : SimpleGraph V) [G.LocallyFinite] : Prop :=
-  ∃ c : G.Coloring Bool, ∀ x y, c x = c y → G.degree x = G.degree y
+  ∃ c : G.Coloring Bool, Function.FactorsThrough (fun v ↦ G.degree v) c
 
 theorem isBipartiteSemiregular_iff :
     G.IsBipartiteSemiregular ↔
-      ∃ c : G.Coloring Bool, ∀ x y, c x = c y → G.degree x = G.degree y := Iff.rfl
+      ∃ c : G.Coloring Bool, Function.FactorsThrough (fun v ↦ G.degree v) c := Iff.rfl
 
 theorem IsBipartiteSemiregular.isBipartite (h : G.IsBipartiteSemiregular) : G.IsBipartite := by
   obtain ⟨c, _⟩ := h
@@ -41,8 +41,8 @@ theorem IsBipartite.isBipartiteSemiregular (h : G.IsBipartite) {d : ℕ}
 theorem IsBipartiteSemiregular.of_iso (h : G.IsBipartiteSemiregular) (e : H ≃g G) :
     H.IsBipartiteSemiregular := by
   obtain ⟨c, hc⟩ := h
-  refine ⟨c.comap e.toHom, fun x y hxy ↦ ?_⟩
-  simpa using hc (e x) (e y) hxy
+  refine ⟨c.comap e.toHom, ?_⟩
+  simpa [Function.comp_def] using hc.comp_right e
 
 theorem Iso.isBipartiteSemiregular_iff (e : G ≃g H) :
     G.IsBipartiteSemiregular ↔ H.IsBipartiteSemiregular :=

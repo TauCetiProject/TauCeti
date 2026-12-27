@@ -36,9 +36,10 @@ theorem IsBipartiteSemiregular.degree_add_degree_eq (h : G.IsBipartiteSemiregula
   have h₁ := Bool.eq_not.mpr (c.valid hxy.symm)
   have h₂ := Bool.eq_not.mpr (c.valid huv.symm)
   by_cases hux : c u = c x
-  · rw [hc u x hux, hc v y (by grind)]
+  · exact congrArg₂ (· + ·) (hc hux.symm) (hc (by grind))
   · have h := Bool.eq_not.mpr hux
-    rw [hc u y (h.trans h₁.symm), hc v x (by simp [h₂, h]), add_comm]
+    rw [add_comm]
+    exact congrArg₂ (· + ·) (hc (h₁.trans h.symm)) (hc (by simp [h₂, h]))
 
 /-- A preconnected graph is bipartite semiregular exactly when it is bipartite and
 the sum of the endpoint degrees is constant on edges. -/
@@ -72,17 +73,17 @@ variable [Fintype G.edgeSet] [Fintype H.edgeSet]
 
 /-- The maximum sum of the degrees at the ends of an edge, or zero if there are no edges. -/
 def maxEdgeDegreeSum (G : SimpleGraph V) [G.LocallyFinite] [Fintype G.edgeSet] : ℕ :=
-  G.edgeFinset.sup (Sym2.lift ⟨fun x y ↦ G.degree x + G.degree y, fun _ _ ↦ Nat.add_comm _ _⟩)
+  G.edgeFinset.sup (Sym2.add ∘ Sym2.map (fun v ↦ G.degree v))
 
 theorem maxEdgeDegreeSum_def :
     G.maxEdgeDegreeSum = G.edgeFinset.sup
-      (Sym2.lift ⟨fun x y ↦ G.degree x + G.degree y, fun _ _ ↦ Nat.add_comm _ _⟩) := (rfl)
+      (Sym2.add ∘ Sym2.map (fun v ↦ G.degree v)) := (rfl)
 
 /-- Bounding the maximum is equivalent to bounding the degree sum on every edge. -/
 theorem maxEdgeDegreeSum_le_iff {k : ℕ} :
     G.maxEdgeDegreeSum ≤ k ↔ ∀ x y, G.Adj x y → G.degree x + G.degree y ≤ k := by
   simp only [maxEdgeDegreeSum_def, Finset.sup_le_iff, Sym2.forall, mem_edgeFinset, mem_edgeSet,
-    Sym2.lift_mk]
+    Function.comp_apply, Sym2.map_mk, Sym2.add_mk]
 
 theorem Adj.degree_add_degree_le_maxEdgeDegreeSum {x y : V} (h : G.Adj x y) :
     G.degree x + G.degree y ≤ G.maxEdgeDegreeSum :=
@@ -112,7 +113,7 @@ theorem exists_adj_degree_add_degree_eq_maxEdgeDegreeSum (h : G ≠ ⊥) :
     ∃ x y, G.Adj x y ∧ G.degree x + G.degree y = G.maxEdgeDegreeSum := by
   obtain ⟨x, y, he, hmax⟩ := Sym2.exists.mp (G.edgeFinset.exists_mem_eq_sup
     (edgeFinset_nonempty.mpr h)
-    (Sym2.lift ⟨fun x y ↦ G.degree x + G.degree y, fun _ _ ↦ Nat.add_comm _ _⟩))
+    (Sym2.add ∘ Sym2.map (fun v ↦ G.degree v)))
   exact ⟨x, y, by simpa using he, by simpa [maxEdgeDegreeSum_def] using hmax.symm⟩
 
 /-- On a nonempty regular graph the maximum edge degree sum is twice the regular degree. -/

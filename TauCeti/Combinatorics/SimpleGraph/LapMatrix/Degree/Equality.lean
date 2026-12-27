@@ -157,9 +157,10 @@ theorem Connected.largestLapEigenvalue_eq_maxEdgeDegreeSum_iff (hG : G.Connected
     G.largestLapEigenvalue = G.maxEdgeDegreeSum ↔ G.IsBipartiteSemiregular := by
   refine ⟨fun h ↦ ?_, IsBipartiteSemiregular.largestLapEigenvalue_eq_maxEdgeDegreeSum⟩
   cases subsingleton_or_nontrivial V
-  · rw [isBipartiteSemiregular_iff]
-    exact ⟨Coloring.mk (fun _ ↦ true) fun {x y} hxy ↦ (hxy.ne (Subsingleton.elim x y)).elim,
-      fun x y _ ↦ by simp⟩
+  · have hb : G.IsBipartite := by
+      rw [Subsingleton.elim G ⊥]
+      exact IsBipartite.bot V
+    exact hb.isBipartiteSemiregular (d := 0) (fun v ↦ by simp)
   have hspec : (G.maxEdgeDegreeSum : ℝ) ∈ spectrum ℝ (G.lapMatrix ℝ) := by
     rw [← h, largestLapEigenvalue_def, lapEigenvalues_def]
     exact (G.isHermitian_lapMatrix ℝ).eigenvalues₀_mem_spectrum_real _
