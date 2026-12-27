@@ -494,9 +494,10 @@ theorem toRelativeProjSectionAlgebraTwistIso_one_hom_app_pullbackSections
 open MonoidalCategory GradedQuasicoherentAlgebra in
 /-- **The twist isomorphism sends tautological sections to sections of `L^{⊗ n}`.** Let
 `φ = toRelativeProjSectionAlgebra L f hL`, let `n ∈ ℕ`, let `U` be an open of `S` and let `t` be a
-section of `L^{⊗ n}` over `f⁻¹ U`, read as a section `s` of the degree-`n` component `f_* Symⁿ L` of
-the section algebra through the multiplication `L^{⊗ n} ⟶ Symⁿ L`
-(`SheafOfModules.tensorPowToSymmetricPower`). The isomorphism `φ^* 𝒪(n) ≅ L^{⊗ n}` sends the
+section of `L^{⊗ n}` over `f⁻¹ U`, read as a section `s` of the degree-`n` component `f_* Symⁿ L`
+of the section algebra through `f_* L^{⊗ n} ≅ f_* Symⁿ L`
+(`pushforwardTensorPowIsoSectionAlgebraObjX`), the direct image of the multiplication
+`L^{⊗ n} ⟶ Symⁿ L`. The isomorphism `φ^* 𝒪(n) ≅ L^{⊗ n}` sends the
 pullback along `φ` of the section `s / 1` of `𝒪(n)`
 (`CategoryTheory.CommMon.relativeProjToTwistingSheaf`) to `t`, under the identification of
 `φ⁻¹ (p⁻¹ U)` with `f⁻¹ U` (`toRelativeProjSectionAlgebra_preimage_relativeProjToBase_preimage`).
@@ -509,17 +510,32 @@ theorem toRelativeProjSectionAlgebraTwistIso_natCast_hom_app_pullbackSections
         ((toRelativeProjSectionAlgebra L f hL).pullbackSections _
           (((sectionAlgebra f).obj L).obj.relativeProjToBase ⁻¹ᵁ U)
           ((((sectionAlgebra f).obj L).obj.relativeProjToTwistingSheaf (j := n) rfl).app
-            U ((eqToHom (pushforward_obj_obj_X f _ n).symm).app U
-              (((Scheme.Modules.pushforward f).map
-                (SheafOfModules.tensorPowToSymmetricPower (R := X.sheaf) L.obj n ≫
-                  eqToHom (gradedSymmetricAlgebra_obj_obj_X ((toQuasicoherent X).obj L) n).symm :
-                    TauCeti.tensorPow L.obj n ⟶
-                      ((gradedSymmetricAlgebra X).obj ((toQuasicoherent X).obj L)).obj.X n)).app
-                  U t)))) =
+            U ((pushforwardTensorPowIsoSectionAlgebraObjX f L n).hom.app U t))) =
       (L.tensorZPow n).obj.presheaf.map
         (eqToHom (toRelativeProjSectionAlgebra_preimage_relativeProjToBase_preimage L f hL U)).op
-        ((L.objTensorPowIso n).hom.hom.app _ t) :=
-  toRelativeProjSectionAlgebraTwistIso_hom_app_pullbackSections_map L f hL n _
+        ((L.objTensorPowIso n).hom.hom.app _ t) := by
+  -- `f_* L^{⊗ n} ≅ (⨁ₙ f_* Symⁿ L)ₙ` is the direct image of `L^{⊗ n} ⟶ Symⁿ L`, followed by the
+  -- identification of the degree-`n` component
+  have hs : (pushforwardTensorPowIsoSectionAlgebraObjX f L n).hom =
+      (Scheme.Modules.pushforward f).map
+          (SheafOfModules.tensorPowToSymmetricPower (R := X.sheaf) L.obj n ≫
+            eqToHom (gradedSymmetricAlgebra_obj_obj_X ((toQuasicoherent X).obj L) n).symm :
+              TauCeti.tensorPow L.obj n ⟶
+                ((gradedSymmetricAlgebra X).obj ((toQuasicoherent X).obj L)).obj.X n) ≫
+        eqToHom (pushforward_obj_obj_X f _ n).symm := by
+    rw [pushforwardTensorPowIsoSectionAlgebraObjX_hom]
+    -- the composite mixes the category structures of `X.Modules` and of `SheafOfModules`, so
+    -- `Functor.map_comp` and `eqToHom_map` only apply up to instances
+    erw [Functor.map_comp, eqToHom_map]
+    rw [Category.assoc, eqToHom_trans]
+    -- both sides are `f_* (L^{⊗ n} ⟶ Symⁿ L)` followed by a transport between the same modules,
+    -- written in the category structures of `X.Modules` and of `SheafOfModules`
+    rfl
+  rw [hs]
+  -- the composite applied to `t` is the application of its factors; `rw [Hom.comp_app]` cannot
+  -- see this, as `Symⁿ L` as a quasicoherent sheaf and as a sheaf of modules agree only after
+  -- unfolding
+  exact toRelativeProjSectionAlgebraTwistIso_hom_app_pullbackSections_map L f hL n _
     (L.objTensorPowIso n).hom.hom
     (projectiveBundle.pullbackTensorZPowIsoTwistingSheaf_natCast_inv_app_relativeProjToTwistingSheaf
       L n) U t

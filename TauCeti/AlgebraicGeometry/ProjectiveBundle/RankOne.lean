@@ -8,10 +8,9 @@ module
 public import TauCeti.Algebra.Category.ModuleCat.Sheaf.SymmetricPower.TensorPow
 public import TauCeti.AlgebraicGeometry.ProjectiveBundle.TwistingSheaf
 import TauCeti.AlgebraicGeometry.LineBundle.Epimorphism
-import TauCeti.AlgebraicGeometry.Modules.Pullback.TensorSections
+import TauCeti.AlgebraicGeometry.LineBundle.Power.Sections
 import TauCeti.AlgebraicGeometry.Modules.Tensor.HomExt
 import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.Polynomial.Basic
-import TauCeti.CategoryTheory.Monoidal.EqToHom
 import TauCeti.LinearAlgebra.SymmetricAlgebra.BasisComparison
 import TauCeti.RingTheory.TensorProduct.IsBaseChange
 
@@ -295,34 +294,6 @@ private theorem tensorPowToSymAlg_succ (n : ℕ) :
   exact tensorHom_comp_eqToHom_comp
     (fun k ↦ gradedSymmetricAlgebra_obj_obj_X ⟨L.obj, inferInstance⟩ k) _ _ _
 
-/-- Pulling back the product `x ⊗ e` of sections of `L^{⊗ n}` and `L` and comparing
-`g^* (L^{⊗(n + 1)})` with `(g^* L)^{⊗(n + 1)}` gives the product of the comparison of `g^* x` with
-`g^* e`. -/
-private theorem mapTensorPowIso_succ_hom_hom_app_pullbackSections_tmulRight {T : Scheme.{u}}
-    (g : T ⟶ S) (n : ℕ) (U : S.Opens) (e : Γ(L.obj, U))
-    (x : Γ((TauCeti.tensorPow L n).obj, U)) :
-    ((InvertibleSheaf.pullback g).mapTensorPowIso L (n + 1)).hom.hom.app (g ⁻¹ᵁ U)
-        (g.pullbackSections _ U (Scheme.Modules.tmulRight L.obj x e)) =
-      Scheme.Modules.tmulRight ((Scheme.Modules.pullback g).obj L.obj)
-        (((InvertibleSheaf.pullback g).mapTensorPowIso L n).hom.hom.app (g ⁻¹ᵁ U)
-          (g.pullbackSections _ U x))
-        (g.pullbackSections _ U e) := by
-  rw [Functor.mapTensorPowIso_succ_hom]
-  have h := g.δ_app_pullbackSectionsLE_tmulRight L.obj (TauCeti.tensorPow L n).obj (g ⁻¹ᵁ U)
-    le_rfl x e
-  rw [Scheme.Hom.pullbackSectionsLE_self, Scheme.Hom.pullbackSectionsLE_self,
-    Scheme.Hom.pullbackSectionsLE_self] at h
-  have hδ : (Functor.OplaxMonoidal.δ (InvertibleSheaf.pullback g) L
-      (TauCeti.tensorPow L n)).hom.app (g ⁻¹ᵁ U)
-        (g.pullbackSections _ U (Scheme.Modules.tmulRight L.obj x e)) =
-      Scheme.Modules.tmulRight ((Scheme.Modules.pullback g).obj L.obj)
-        (g.pullbackSections _ U x) (g.pullbackSections _ U e) := by
-    rw [InvertibleSheaf.pullback_δ_hom, TauCeti.eqToHom_tensorHom_eqToHom]
-    exact h
-  exact (congrArg (fun y ↦ (((InvertibleSheaf.pullback g).obj L).obj ◁
-    ((InvertibleSheaf.pullback g).mapTensorPowIso L n).hom.hom).app (g ⁻¹ᵁ U) y) hδ).trans
-      (Scheme.Modules.whiskerLeft_app_tmulRight _ _ _ _)
-
 /-- The isomorphism `(π^* L)^{⊗(n + 1)} ≅ 𝒪(n + 1)` sends the product `y ⊗ z` of sections of
 `(π^* L)^{⊗ n}` and `π^* L` to the product of the tautological quotient of `z` with the image of
 `y`. -/
@@ -346,28 +317,6 @@ private theorem tensorZPowPullbackIsoTwistingSheaf_succ_hom_hom_app_tmulRight (n
       (Scheme.Modules.whiskerLeft_app_tmulRight _ _ _ _)).trans
         (Scheme.Modules.whiskerRight_app_tmulRight _ _ _ _))) ?_
   exact congrArg _ (twistingSheafTensorObjIso_hom_hom_app_tmulRight S L.obj 1 n W _ _)
-
-/-- Changing the degree `j` of a section along `j = j'` commutes with the graded map to the
-twisting sheaves. -/
-private theorem relativeProjToTwistingSheaf_app_eqToHom {X : Scheme.{u}}
-    (A : CommMon (GradedObject ℕ X.Modules)) [∀ n, (A.X n).IsQuasicoherent] {j j' : ℕ}
-    (hj : j = j') (V : X.Opens) (a : Γ(A.X j, V)) :
-    (A.relativeProjToTwistingSheaf (j := j') rfl).app V ((eqToHom (congrArg A.X hj)).app V a) =
-      (eqToHom (congrArg (fun k : ℕ ↦ (Scheme.Modules.pushforward A.relativeProjToBase).obj
-        (A.relativeProjTwistingSheaf (k : ℤ))) hj)).app V
-        ((A.relativeProjToTwistingSheaf (j := j) rfl).app V a) := by
-  subst hj
-  rfl
-
-/-- The product of homogeneous sections of a graded algebra is its multiplication applied to their
-tensor product. -/
-private theorem gMul_eq_mul_app_tmulRight {X : Scheme.{u}}
-    (A : CommMon (GradedObject ℕ X.Modules)) {i j : ℕ} (V : X.Opens) (a : Γ(A.X i, V))
-    (b : Γ(A.X j, V)) :
-    GradedMonoid.GMul.mul (A := fun n ↦ Γ(A.X n, V)) a b =
-      (A.toMon.mul i j).app V (Scheme.Modules.tmulRight (A.X i) b a) := by
-  rw [CommMon.sections_gMul_def, Scheme.Modules.tmulRight_apply]
-  rfl
 
 /-- A change of degree of the twisting sheaves of `P(L)` acts on sections over the preimage of `U`
 as the corresponding change of degree of their direct images to `S`. -/
@@ -425,9 +374,13 @@ private theorem tensorPowToSymAlg_succ_comp_relativeProjToTwistingSheaf_app_tmul
       (GradedMonoid.GMul.mul (A := fun k ↦ Γ((symAlg S L.obj).X k, U))
         ((gradedSymmetricAlgebraXOneIso ⟨L.obj, inferInstance⟩).inv.app U e)
         ((tensorPowToSymAlg L n).app U t)))) ?_ ?_
-  · rw [gMul_eq_mul_app_tmulRight, ← Scheme.Modules.tensorHom_app_tmulRight]
+  · rw [CommMon.sections_gMul_eq_mul_app_tmulRight, ← Scheme.Modules.tensorHom_app_tmulRight]
+    -- the left side applies the composite `Sym¹ L ⊗ Symⁿ L ⟶ Sym¹⁺ⁿ L ⟶ Symⁿ⁺¹ L ⟶ π_* 𝒪(n + 1)`
+    -- to `t ⊗ e`, the right side applies its factors one at a time. `rw [Hom.comp_app]` cannot
+    -- split the composite, as `Sym L` as a quasicoherent sheaf and as a sheaf of modules agree
+    -- only after unfolding, so the remaining step is definitional.
     rfl
-  · rw [relativeProjToTwistingSheaf_app_eqToHom _ (add_comm 1 n),
+  · rw [CommMon.relativeProjToTwistingSheaf_app_eqToHom _ (add_comm 1 n),
       CommMon.relativeProjTwistingSheafMul_relativeProjToTwistingSheaf_app]
 
 /-- The isomorphism `π^* (L^{⊗(n + 1)}) ≅ 𝒪(n + 1)` sends the pullback of a product `t ⊗ e` of
@@ -460,7 +413,7 @@ private theorem pullbackTensorZPowIsoTwistingSheaf_succ_hom_app_pullbackSections
       Scheme.Hom.pullbackSections_apply]
     rfl
   · rw [Scheme.Modules.whiskerLeft_app_tmulRight,
-      mapTensorPowIso_succ_hom_hom_app_pullbackSections_tmulRight,
+      InvertibleSheaf.mapTensorPowIso_succ_hom_hom_app_pullbackSections_tmulRight,
       pullbackTensorZPowIsoTwistingSheaf_def, InvertibleSheaf.pullbackTensorZPowIso_natCast]
     exact tensorZPowPullbackIsoTwistingSheaf_succ_hom_hom_app_tmulRight L n _ _ _
 
@@ -511,8 +464,9 @@ theorem tensorPowToSymmetricPower_comp_relativeProjToTwistingSheaf (n : ℕ) :
 
 /-- **`π^* (L^{⊗ n}) ≅ 𝒪(n)` sends pulled-back sections to the sections `s / 1`**: on the
 projective bundle `π : P(L) ⟶ S` of a line bundle, the isomorphism sends the pullback of a section
-`t` of `L^{⊗ n}` over `U` to the section `s / 1` of `𝒪(n)` attached to the image `s` of `t` under
-the multiplication `L^{⊗ n} ⟶ Symⁿ L` (`CategoryTheory.CommMon.relativeProjToTwistingSheaf`). -/
+`t` of `L^{⊗ n}` over `U` to the section `s / 1` of `𝒪(n)`
+(`CategoryTheory.CommMon.relativeProjToTwistingSheaf`) attached to the image `s` of `t` under the
+multiplication `L^{⊗ n} ⟶ Symⁿ L` (`SheafOfModules.tensorPowToSymmetricPower`). -/
 theorem pullbackTensorZPowIsoTwistingSheaf_natCast_hom_app_pullbackSections (n : ℕ)
     (U : S.Opens) (t : Γ(TauCeti.tensorPow L.obj n, U)) :
     (pullbackTensorZPowIsoTwistingSheaf L n).hom.hom.app (π ⁻¹ᵁ U)
@@ -524,15 +478,6 @@ theorem pullbackTensorZPowIsoTwistingSheaf_natCast_hom_app_pullbackSections (n :
   rw [Scheme.Hom.pullbackSections_apply]
   exact (congrArg (fun φ ↦ φ.app U t)
     (tensorPowToSymAlg_comp_relativeProjToTwistingSheaf L n)).symm
-
-/-- An isomorphism `α` of line bundles followed by its inverse and a transport `e` acts on
-sections as `e`. -/
-private theorem inv_hom_comp_eqToHom_app_hom_hom_app {X : Scheme.{u}} {M N : InvertibleSheaf X}
-    (α : M ≅ N) {P : X.Modules} (e : M.obj = P) (W : X.Opens) (x : Γ(M.obj, W)) :
-    (α.inv.hom ≫ eqToHom e).app W (α.hom.hom.app W x) = (eqToHom e).app W x := by
-  rw [← ConcreteCategory.comp_apply, ← Scheme.Modules.Hom.comp_app, ← Category.assoc,
-    ← ObjectProperty.FullSubcategory.comp_hom, Iso.hom_inv_id,
-    ObjectProperty.FullSubcategory.id_hom, Category.id_comp]
 
 /-- The inverse of `π^* (L^{⊗ n}) ≅ 𝒪(n)` sends the section `s / 1` of `𝒪(n)` attached to the image
 `s` of a section `t` of `L^{⊗ n}` under the multiplication `L^{⊗ n} ⟶ Symⁿ L` to the pullback of
@@ -548,7 +493,9 @@ theorem pullbackTensorZPowIsoTwistingSheaf_natCast_inv_app_relativeProjToTwistin
       Scheme.Hom.pullbackSections π _ U ((L.objTensorPowIso n).hom.hom.app U t) := by
   rw [← pullbackTensorZPowIsoTwistingSheaf_natCast_hom_app_pullbackSections]
   simp only [Iso.trans_hom, Functor.mapIso_hom, Iso.symm_hom, ObjectProperty.ι_map, eqToIso.hom]
-  refine (inv_hom_comp_eqToHom_app_hom_hom_app _ _ _ _).trans ?_
+  rw [Scheme.Modules.Hom.comp_app, ConcreteCategory.comp_apply]
+  refine (congrArg _ (((ObjectProperty.ι _).mapIso
+    (pullbackTensorZPowIsoTwistingSheaf L n)).modules_hom_inv_id_app_apply _ _)).trans ?_
   -- the remaining transport is between two presentations of the same module
   rfl
 
