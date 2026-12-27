@@ -139,6 +139,14 @@ def extensionByZeroFreeYonedaNatIso (U : D)
       Over.forget U ⋙ freeYonedaFunctor R :=
   R.pullbackFreeYonedaNatIso (F := Over.forget U) (𝟙 (R.over U))
 
+/-- The extension-by-zero comparison specializes the general pullback comparison. -/
+lemma extensionByZeroFreeYonedaNatIso_def (U : D)
+    [HasWeakSheafify (K.over U) AddCommGrpCat.{v}]
+    [(K.over U).WEqualsLocallyBijective AddCommGrpCat.{v}] :
+    extensionByZeroFreeYonedaNatIso R U =
+      R.pullbackFreeYonedaNatIso (F := Over.forget U) (𝟙 (R.over U)) :=
+  (rfl)
+
 end
 
 end CategoryTheory.Sheaf
