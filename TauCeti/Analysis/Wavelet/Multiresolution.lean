@@ -38,6 +38,7 @@ this normalization the mask of the Haar scaling function, the indicator of `[0, 
 ## Main results
 
 * `TauCeti.coeFn_waveletAtom`: the atom is almost everywhere `2^{j/2} g(2^j · − k)`.
+* `TauCeti.ae_waveletAtom_eq_zero_of_notMem_Icc`: the support of an atom.
 * `TauCeti.orthonormal_waveletAtom` and
   `TauCeti.IsOrthonormalMRA.topologicalClosure_span_waveletAtom`: at every level `j : ℤ` the atoms
   `φ_{j,n}` are orthonormal with closed span `V j`.
@@ -108,6 +109,39 @@ theorem coeFn_waveletAtom_of_ae_eq (j k : ℤ) {g : L2R} {u : ℝ → ℝ} (hg :
 theorem coeFn_waveletAtom (j k : ℤ) (g : L2R) :
     waveletAtom j k g =ᵐ[volume] fun x ↦ (2 : ℝ) ^ ((j : ℝ) / 2) * g (2 ^ j * x - k) :=
   coeFn_waveletAtom_of_ae_eq j k (Filter.EventuallyEq.refl _ _)
+
+/-- A finite combination of atoms of level `j` is almost everywhere
+`2^{j/2} ∑ᵢ cᵢ g(2^j · − kᵢ)`. -/
+theorem coeFn_sum_smul_waveletAtom {ι : Type*} (s : Finset ι) (c : ι → ℝ) (j : ℤ) (k : ι → ℤ)
+    (g : L2R) :
+    (∑ i ∈ s, c i • waveletAtom j (k i) g : L2R) =ᵐ[volume]
+      fun x ↦ (2 : ℝ) ^ ((j : ℝ) / 2) * ∑ i ∈ s, c i * g (2 ^ j * x - k i) := by
+  have h : ∀ᵐ x : ℝ, ∀ i ∈ s, (c i • waveletAtom j (k i) g : L2R) x =
+      c i * ((2 : ℝ) ^ ((j : ℝ) / 2) * g (2 ^ j * x - k i)) := by
+    refine (ae_ball_iff s.countable_toSet).2 fun i _ ↦ ?_
+    filter_upwards [Lp.coeFn_smul (c i) (waveletAtom j (k i) g), coeFn_waveletAtom j (k i) g]
+      with x h₁ h₂
+    rw [h₁, Pi.smul_apply, h₂, smul_eq_mul]
+  filter_upwards [Lp.coeFn_finsetSum s fun i ↦ c i • waveletAtom j (k i) g, h] with x h₁ h₂
+  rw [h₁, Finset.sum_apply, Finset.sum_congr rfl h₂, Finset.mul_sum]
+  exact Finset.sum_congr rfl fun i _ ↦ mul_left_comm _ _ _
+
+/-- If `g` vanishes almost everywhere outside `[A, B]`, then the atom `g_{j,k}` vanishes almost
+everywhere outside `[2^{−j} (A + k), 2^{−j} (B + k)]`. -/
+theorem ae_waveletAtom_eq_zero_of_notMem_Icc {g : L2R} {A B : ℝ}
+    (hg : ∀ᵐ y : ℝ, y ∉ Icc A B → g y = 0) (j k : ℤ) :
+    ∀ᵐ x : ℝ, x ∉ Icc ((A + k) / 2 ^ j) ((B + k) / 2 ^ j) → waveletAtom j k g x = 0 := by
+  have hu : g =ᵐ[volume] (Icc A B).indicator g := by
+    filter_upwards [hg] with y hy
+    by_cases h : y ∈ Icc A B
+    · rw [indicator_of_mem h]
+    · rw [indicator_of_notMem h, hy h]
+  filter_upwards [coeFn_waveletAtom_of_ae_eq j k hu] with x hx hxn
+  have h2 : (0 : ℝ) < 2 ^ j := zpow_pos two_pos j
+  rw [hx, indicator_of_notMem, mul_zero]
+  refine fun hmem ↦ hxn ?_
+  rw [mem_Icc, div_le_iff₀' h2, le_div_iff₀' h2]
+  exact ⟨by linarith [hmem.1], by linarith [hmem.2]⟩
 
 /-- The atom of level `0` and shift `0` is the function itself. -/
 @[simp]

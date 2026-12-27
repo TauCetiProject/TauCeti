@@ -17,8 +17,9 @@ import TauCeti.MeasureTheory.Integral.VanishingMoments
 A finite mask `h` and a function `φ ∈ L²(ℝ)` give the wavelet `ψ = ∑ₙ (−1)ⁿ h_{1−n} φ(2 · − n)`,
 written in the atoms of `φ` as `ψ = ∑ₙ ((−1)ⁿ h_{1−n} / √2) φ_{1,n}`. If `φ` has compact support,
 so has `ψ`. If the symbol `∑ₙ h_n zⁿ` is divisible by `(1 + z)^N`, then `∫ x^q ψ(x) dx = 0` for all
-`q < N`: divisibility means that `∑ₙ (−1)ⁿ h_n nˡ = 0` for `l < N`, and the `q`-th moment of
-`φ(2 · − n)` is a polynomial of degree at most `q` in `n`.
+`q < N` for which `x^q φ(x)` is integrable, hence for all `q < N` when `φ` has compact support:
+divisibility means that `∑ₙ (−1)ⁿ h_n nˡ = 0` for `l < N`, and the `q`-th moment of `φ(2 · − n)` is
+a polynomial of degree at most `q` in `n`.
 
 No refinement equation for `φ` and no normalization of its integral is needed. The Daubechies
 wavelet of order `N` is the case of a mask of `2N` entries and a scaling function supported in `[0,
@@ -27,12 +28,11 @@ wavelet coefficients of smooth functions small.
 
 ## Main results
 
-* `TauCeti.ae_waveletAtom_eq_zero_of_notMem_Icc`: the support of an atom.
-* `TauCeti.ae_tsum_neg_one_zpow_smul_waveletAtom_eq_zero`: the support of `ψ`.
+* `TauCeti.ae_tsum_neg_one_zpow_smul_waveletAtom_eq_zero_of_notMem_Icc`: the support of `ψ`.
 * `TauCeti.integral_pow_mul_sum_smul_waveletAtom_eq_zero`: vanishing moments of a finite combination
-  of atoms of one level, from the discrete moments of its coefficients.
+  of atoms of one level, from the discrete moments of its coefficients, if `x^q φ(x)` is integrable.
 * `TauCeti.integral_pow_mul_tsum_neg_one_zpow_smul_waveletAtom_eq_zero`: the vanishing moments of
-  `ψ`.
+  `ψ`, if `x^q φ(x)` is integrable.
 
 ## References
 
@@ -45,39 +45,6 @@ public section
 open MeasureTheory Polynomial Set
 
 namespace TauCeti
-
-/-- A finite combination of atoms of level `j` is almost everywhere
-`2^{j/2} ∑ᵢ cᵢ φ(2^j · − kᵢ)`. -/
-theorem coeFn_sum_smul_waveletAtom {ι : Type*} (s : Finset ι) (c : ι → ℝ) (j : ℤ) (k : ι → ℤ)
-    (φ : L2R) :
-    (∑ i ∈ s, c i • waveletAtom j (k i) φ : L2R) =ᵐ[volume]
-      fun x ↦ (2 : ℝ) ^ ((j : ℝ) / 2) * ∑ i ∈ s, c i * φ (2 ^ j * x - k i) := by
-  have h : ∀ᵐ x : ℝ, ∀ i ∈ s, (c i • waveletAtom j (k i) φ : L2R) x =
-      c i * ((2 : ℝ) ^ ((j : ℝ) / 2) * φ (2 ^ j * x - k i)) := by
-    refine (ae_ball_iff s.countable_toSet).2 fun i _ ↦ ?_
-    filter_upwards [Lp.coeFn_smul (c i) (waveletAtom j (k i) φ), coeFn_waveletAtom j (k i) φ]
-      with x h₁ h₂
-    rw [h₁, Pi.smul_apply, h₂, smul_eq_mul]
-  filter_upwards [Lp.coeFn_finsetSum s fun i ↦ c i • waveletAtom j (k i) φ, h] with x h₁ h₂
-  rw [h₁, Finset.sum_apply, Finset.sum_congr rfl h₂, Finset.mul_sum]
-  exact Finset.sum_congr rfl fun i _ ↦ mul_left_comm _ _ _
-
-/-- If `φ` vanishes almost everywhere outside `[A, B]`, then the atom `φ_{j,k}` vanishes almost
-everywhere outside `[2^{−j} (A + k), 2^{−j} (B + k)]`. -/
-theorem ae_waveletAtom_eq_zero_of_notMem_Icc {φ : L2R} {A B : ℝ}
-    (hφ : ∀ᵐ y : ℝ, y ∉ Icc A B → φ y = 0) (j k : ℤ) :
-    ∀ᵐ x : ℝ, x ∉ Icc ((A + k) / 2 ^ j) ((B + k) / 2 ^ j) → waveletAtom j k φ x = 0 := by
-  have hu : φ =ᵐ[volume] (Icc A B).indicator φ := by
-    filter_upwards [hφ] with y hy
-    by_cases h : y ∈ Icc A B
-    · rw [indicator_of_mem h]
-    · rw [indicator_of_notMem h, hy h]
-  filter_upwards [coeFn_waveletAtom_of_ae_eq j k hu] with x hx hxn
-  have h2 : (0 : ℝ) < 2 ^ j := zpow_pos two_pos j
-  rw [hx, indicator_of_notMem, mul_zero]
-  refine fun hmem ↦ hxn ?_
-  rw [mem_Icc, div_le_iff₀' h2, le_div_iff₀' h2]
-  exact ⟨by linarith [hmem.1], by linarith [hmem.2]⟩
 
 /-- For a mask `h` with finitely many nonzero entries, the series
 `ψ = ∑ₙ (−1)ⁿ h_{1−n} φ(2 · − n)` is a finite sum over the entries of `h`. -/
@@ -95,7 +62,7 @@ theorem tsum_neg_one_zpow_smul_waveletAtom_eq_sum {h : ℤ → ℝ} {s : Finset 
 and the mask `h` is supported in `[a, b]`, then `ψ = ∑ₙ (−1)ⁿ h_{1−n} φ(2 · − n)` vanishes almost
 everywhere outside `[(A + 1 − b) / 2, (B + 1 − a) / 2]`. For a mask of `2N` entries, `a = 0` and
 `b = 2N − 1`, and `[A, B] = [0, 2N − 1]`, this is the interval `[1 − N, N]`. -/
-theorem ae_tsum_neg_one_zpow_smul_waveletAtom_eq_zero {φ : L2R} {A B : ℝ}
+theorem ae_tsum_neg_one_zpow_smul_waveletAtom_eq_zero_of_notMem_Icc {φ : L2R} {A B : ℝ}
     (hφ : ∀ᵐ y : ℝ, y ∉ Icc A B → φ y = 0) {h : ℤ → ℝ} {a b : ℤ}
     (hh : ∀ n, h n ≠ 0 → a ≤ n ∧ n ≤ b) :
     ∀ᵐ x : ℝ, x ∉ Icc ((A + 1 - b) / 2) ((B + 1 - a) / 2) →
@@ -119,13 +86,16 @@ theorem ae_tsum_neg_one_zpow_smul_waveletAtom_eq_zero {φ : L2R} {A B : ℝ}
   rw [hx₁, Finset.sum_apply]
   exact Finset.sum_eq_zero fun n hn ↦ hx₂ n hn hx
 
-/-- If the shifts `kᵢ` and the coefficients `cᵢ` satisfy `∑ᵢ cᵢ kᵢˡ = 0` for all `l ≤ q`, then the
-`q`-th moment of the combination `∑ᵢ cᵢ φ_{j,kᵢ}` of atoms of level `j` is zero. -/
+/-- If `x^q φ(x)` is integrable, and the shifts `kᵢ` and the coefficients `cᵢ` satisfy
+`∑ᵢ cᵢ kᵢˡ = 0` for all `l ≤ q`, then the `q`-th moment of the combination `∑ᵢ cᵢ φ_{j,kᵢ}` of atoms
+of level `j` is zero. -/
 theorem integral_pow_mul_sum_smul_waveletAtom_eq_zero {ι : Type*} {s : Finset ι} {c : ι → ℝ}
-    {k : ι → ℤ} {φ : L2R} {q : ℕ} (hφ : ∀ l ≤ q, Integrable fun x : ℝ ↦ x ^ l * φ x)
+    {k : ι → ℤ} {φ : L2R} {q : ℕ} (hφ : Integrable fun x : ℝ ↦ x ^ q * φ x)
     (hc : ∀ l ≤ q, ∑ i ∈ s, c i * (k i : ℝ) ^ l = 0) (j : ℤ) :
     ∫ x : ℝ, x ^ q * (∑ i ∈ s, c i • waveletAtom j (k i) φ : L2R) x = 0 := by
-  have h := integral_pow_smul_sum_smul_comp_mul_sub_eq_zero (φ := φ) hφ hc (2 ^ j)
+  have hφ' (l : ℕ) (hl : l ≤ q) : Integrable fun x : ℝ ↦ x ^ l • φ x :=
+    Integrable.pow_smul_of_le hφ ((Lp.memLp φ).locallyIntegrable one_le_two 0) hl
+  have h := integral_pow_smul_sum_smul_comp_mul_sub_eq_zero hφ' hc (2 ^ j)
   calc ∫ x : ℝ, x ^ q * (∑ i ∈ s, c i • waveletAtom j (k i) φ : L2R) x
       = ∫ x : ℝ, (2 : ℝ) ^ ((j : ℝ) / 2) * (x ^ q • ∑ i ∈ s, c i • φ (2 ^ j * x - k i)) := by
         refine integral_congr_ae ?_
@@ -179,13 +149,13 @@ private theorem sum_neg_one_zpow_mul_one_sub_pow_eq_zero {h : ℤ → ℝ} {M N 
     ((Finset.mem_range_succ_iff.1 hi).trans_lt hl), mul_zero]
 
 /-- **Vanishing moments of the wavelet of a finite mask.** Let the mask `h` be supported in
-`[0, M)` and let `(X + 1)^N` divide its symbol `∑ₙ h_n Xⁿ`. If the moments of `φ` of order at most
-`q` exist and `q < N`, then the `q`-th moment of `ψ = ∑ₙ (−1)ⁿ h_{1−n} φ(2 · − n)` is zero. Neither
-a refinement equation nor a normalization of `φ` is needed. -/
+`[0, M)` and let `(X + 1)^N` divide its symbol `∑ₙ h_n Xⁿ`. If `q < N` and `x^q φ(x)` is integrable,
+then the `q`-th moment of `ψ = ∑ₙ (−1)ⁿ h_{1−n} φ(2 · − n)` is zero. Neither a refinement equation
+nor a normalization of `φ` is needed. -/
 theorem integral_pow_mul_tsum_neg_one_zpow_smul_waveletAtom_eq_zero {h : ℤ → ℝ} {M N : ℕ}
     (hh : ∀ n, h n ≠ 0 → 0 ≤ n ∧ n < M)
     (hdvd : (X + 1) ^ N ∣ ∑ n ∈ Finset.range M, C (h n) * X ^ n) {φ : L2R} {q : ℕ} (hq : q < N)
-    (hφ : ∀ l ≤ q, Integrable fun x : ℝ ↦ x ^ l * φ x) :
+    (hφ : Integrable fun x : ℝ ↦ x ^ q * φ x) :
     ∫ x : ℝ, x ^ q *
       (∑' n : ℤ, ((-1 : ℝ) ^ n * h (1 - n) / √2) • waveletAtom 1 n φ : L2R) x = 0 := by
   have hs (n : ℤ) (hn : h n ≠ 0) : n ∈ (Finset.range M).map Nat.castEmbedding := by
@@ -206,16 +176,16 @@ example {N : ℕ} {h : ℤ → ℝ} (hh : ∀ n, h n ≠ 0 → 0 ≤ n ∧ n ≤
     ∀ q < N, ∫ x : ℝ, x ^ q *
       (∑' n : ℤ, ((-1 : ℝ) ^ n * h (1 - n) / √2) • waveletAtom 1 n φ : L2R) x = 0 := by
   refine ⟨?_, fun q hq ↦ integral_pow_mul_tsum_neg_one_zpow_smul_waveletAtom_eq_zero
-    (M := 2 * N) (fun n hn ↦ ?_) hdvd hq fun l _ ↦ ?_⟩
+    (M := 2 * N) (fun n hn ↦ ?_) hdvd hq ?_⟩
   · have hl : 1 - (N : ℝ) = (0 + 1 - (2 * N - 1 : ℤ)) / 2 := by push_cast; ring
     have hr : (N : ℝ) = (2 * N - 1 + 1 - (0 : ℤ)) / 2 := by push_cast; ring
-    have hsupp := ae_tsum_neg_one_zpow_smul_waveletAtom_eq_zero hφ hh
+    have hsupp := ae_tsum_neg_one_zpow_smul_waveletAtom_eq_zero_of_notMem_Icc hφ hh
     rwa [← hl, ← hr] at hsupp
   · have := hh n hn
     push_cast
     omega
   · refine (((integrableOn_Lp_of_measure_ne_top φ one_le_two isCompact_Icc.measure_lt_top.ne)
-      |>.continuousOn_mul (continuous_pow l).continuousOn isCompact_Icc)
+      |>.continuousOn_mul (continuous_pow q).continuousOn isCompact_Icc)
       |>.integrable_of_ae_notMem_eq_zero (s := Icc (0 : ℝ) (2 * N - 1)) ?_)
     filter_upwards [hφ] with x hx hxn
     rw [hx hxn, mul_zero]

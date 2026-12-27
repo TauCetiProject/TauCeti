@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
+public import Mathlib.MeasureTheory.Integral.IntegrableOn
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
 import Mathlib.MeasureTheory.Group.Integral
 import Mathlib.MeasureTheory.Measure.Haar.NormedSpace
@@ -15,25 +16,61 @@ import Mathlib.Tactic.Ring
 /-!
 # Vanishing moments of combinations of translates
 
-A finite combination `∑ᵢ c i • φ (x - b i)` of translates of a function `φ` on the real line has a
-zero `q`-th moment as soon as the discrete moments `∑ᵢ c i * b i ^ l` of its weights vanish for
-`l ≤ q`, whatever the moments of `φ` are: the `q`-th moment of a translate `φ (· - b)` is a
-polynomial of degree at most `q` in `b`. The same holds for the dilates `∑ᵢ c i • φ (a x - b i)`.
+Let `φ` be a function on the real line whose moments of order at most `q` exist. A finite
+combination `∑ᵢ c i • φ (x - b i)` of its translates has a zero `q`-th moment if the discrete
+moments `∑ᵢ c i * b i ^ l` of its weights vanish for `l ≤ q`, whatever the values of the moments of
+`φ` are: the `q`-th moment of a translate `φ (· - b)` is a polynomial of degree at most `q` in `b`.
+The same holds for the dilates `∑ᵢ c i • φ (a x - b i)`.
 Finite differences of `φ` and wavelets given by a finite mask are combinations of this kind.
 
 ## Main results
 
+* `MeasureTheory.Integrable.pow_smul_of_le`: if the `q`-th moment of `φ` exists and `φ` is
+  integrable near `0`, then the moments of `φ` of order `l ≤ q` exist.
 * `TauCeti.integral_pow_smul_sum_smul_comp_mul_sub_eq_zero`: the `q`-th moment of
-  `∑ᵢ c i • φ (a x - b i)` is zero if `∑ᵢ c i * b i ^ l = 0` for all `l ≤ q`.
+  `∑ᵢ c i • φ (a x - b i)` is zero if `x ^ l • φ x` is integrable and `∑ᵢ c i * b i ^ l = 0` for all
+  `l ≤ q`.
 -/
 
 public section
 
-open MeasureTheory
+open MeasureTheory Metric
+open scoped Topology
 
 namespace TauCeti
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+
+/-- **Existence of lower moments.** If `x ^ q • φ x` is integrable and `φ` is integrable near `0`,
+then `x ^ l • φ x` is integrable for every `l ≤ q`.
+
+Integrability near `0` cannot be omitted: if `φ x = x⁻¹` on `[-1, 1]` and `φ x = 0` elsewhere, then
+`x * φ x` is integrable for Lebesgue measure and `φ` is not. -/
+theorem _root_.MeasureTheory.Integrable.pow_smul_of_le {μ : Measure ℝ} {φ : ℝ → E} {q l : ℕ}
+    (hφ : Integrable (fun x : ℝ ↦ x ^ q • φ x) μ) (h0 : IntegrableAtFilter φ (𝓝 0) μ)
+    (hl : l ≤ q) : Integrable (fun x : ℝ ↦ x ^ l • φ x) μ := by
+  obtain ⟨s, hs, hφs⟩ := h0
+  obtain ⟨ε, hε, hεs⟩ := Metric.mem_nhds_iff.1 hs
+  rw [← integrableOn_univ, ← Set.union_compl_self (ball (0 : ℝ) ε)]
+  refine IntegrableOn.union ?_ ?_
+  · -- near `0`, the factor `x ^ l` is bounded
+    refine (hφs.mono_set hεs).bdd_smul (ε ^ l) (by fun_prop) ?_
+    filter_upwards [ae_restrict_mem measurableSet_ball] with x hx
+    rw [norm_pow]
+    exact pow_le_pow_left₀ (norm_nonneg x) (mem_ball_zero_iff.1 hx).le l
+  · -- away from `0`, `x ^ l = (x ^ (q - l))⁻¹ * x ^ q` with a bounded first factor
+    have h : IntegrableOn (fun x : ℝ ↦ (x ^ (q - l))⁻¹ • x ^ q • φ x) (ball 0 ε)ᶜ μ := by
+      refine hφ.integrableOn.bdd_smul (ε ^ (q - l))⁻¹ (by fun_prop) ?_
+      filter_upwards [ae_restrict_mem measurableSet_ball.compl] with x hx
+      rw [norm_inv, norm_pow]
+      have hx' : ε ≤ ‖x‖ := by simpa using hx
+      gcongr
+    refine h.congr_fun (fun x hx ↦ ?_) measurableSet_ball.compl
+    have hx0 : x ≠ 0 := by
+      rintro rfl
+      exact hx (mem_ball_self hε)
+    simp only [smul_smul]
+    rw [← pow_sub_mul_pow x hl, inv_mul_cancel_left₀ (pow_ne_zero _ hx0)]
 
 /-- `x ^ q • v` has integral zero over the real line, by the scaling `x ↦ 2 x`; it is not integrable
 unless `v = 0`. -/
@@ -57,7 +94,8 @@ for all `l ≤ q`, and let the weights `c i` at the points `b i` satisfy `∑ᵢ
 all `l ≤ q`. Then the `q`-th moment of `x ↦ ∑ᵢ c i • φ (a x - b i)` is zero.
 
 Integrability cannot be omitted: for `q = 0` and `φ` the indicator of `[0, ∞)`, the combination
-`φ x - φ (x - 1)` is the indicator of `[0, 1)`. -/
+`φ x - φ (x - 1)` is the indicator of `[0, 1)`. For `a = 0` the combination is constant, and the
+statement holds only by the convention that the integral of a non-integrable function is `0`. -/
 theorem integral_pow_smul_sum_smul_comp_mul_sub_eq_zero {ι : Type*} {s : Finset ι} {c b : ι → ℝ}
     {φ : ℝ → E} {q : ℕ} (hφ : ∀ l ≤ q, Integrable fun x : ℝ ↦ x ^ l • φ x)
     (hc : ∀ l ≤ q, ∑ i ∈ s, c i * b i ^ l = 0) (a : ℝ) :
