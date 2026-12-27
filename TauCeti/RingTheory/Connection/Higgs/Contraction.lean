@@ -28,7 +28,7 @@ the integrability `θ ∧ θ = 0` of the graded Higgs field, evaluated on pairs 
 * `TauCeti.ModuleConnection.mapQ_tensorComponent_grHiggs`: it is the contraction of
   `TauCeti.ModuleConnection.grHiggs`.
 * `TauCeti.ModuleConnection.grHiggsContract_comm`: its components along two functionals commute if
-  the commutator of the contracted operators maps `F (j + 1)` to itself.
+  the commutator of the contracted operators maps `F (j + 1)` to `F j`.
 * `TauCeti.ModuleConnection.IsFlat.grHiggsContract_comm`: for a flat connection its components along
   two derivations commute.
 
@@ -55,9 +55,8 @@ theorem IsGriffithsTransversal.contract_mem (hc : c.IsGriffithsTransversal F) (�
   rw [contract_apply, ← hz, LinearMap.tensorComponent_rTensor]
   exact Submodule.coe_mem _
 
-/-- **The graded Higgs field along a functional** `φ` on the one-forms: the `A`-linear map
-`F i / F (i + 1) → F j / F (j + 1)`, for `i = j + 1`, induced by `c.contract φ`. -/
-noncomputable def grHiggsContract (hc : c.IsGriffithsTransversal F) {i j : ℤ} (hij : j + 1 = i)
+/-- The graded Higgs field along one functional, before bundling its linearity in the functional. -/
+private noncomputable def grHiggsContractAux (hc : c.IsGriffithsTransversal F) {i j : ℤ} (hij : j + 1 = i)
     (φ : Ω →ₗ[A] A) :
     (F i ⧸ (F (i + 1)).comap (F i).subtype) →ₗ[A] F j ⧸ (F (j + 1)).comap (F j).subtype :=
   ((F (i + 1)).comap (F i).subtype).liftQ
@@ -71,6 +70,26 @@ noncomputable def grHiggsContract (hc : c.IsGriffithsTransversal F) {i j : ℤ} 
     fun m hm ↦ (Submodule.Quotient.mk_eq_zero _).mpr <|
       hc.contract_mem φ (congrArg (· + 1) hij) hm
 
+private lemma grHiggsContractAux_mk (hc : c.IsGriffithsTransversal F) {i j : ℤ} (hij : j + 1 = i)
+    (φ : Ω →ₗ[A] A) (m : F i) :
+    grHiggsContractAux hc hij φ (Submodule.Quotient.mk m) =
+      Submodule.Quotient.mk ⟨c.contract φ m, hc.contract_mem φ hij m.property⟩ :=
+  rfl
+
+/-- **The graded Higgs field along a functional** `φ` on the one-forms: the `A`-linear map
+`F i / F (i + 1) → F j / F (j + 1)`, for `i = j + 1`, induced by `c.contract φ`. It is `A`-linear
+in `φ`. -/
+noncomputable def grHiggsContract (hc : c.IsGriffithsTransversal F) {i j : ℤ} (hij : j + 1 = i) :
+    (Ω →ₗ[A] A) →ₗ[A]
+      (F i ⧸ (F (i + 1)).comap (F i).subtype) →ₗ[A] F j ⧸ (F (j + 1)).comap (F j).subtype where
+  toFun := grHiggsContractAux hc hij
+  map_add' φ ψ := by
+    ext m
+    simp [grHiggsContractAux_mk, ← Submodule.Quotient.mk_add]
+  map_smul' a φ := by
+    ext m
+    simp [grHiggsContractAux_mk, ← Submodule.Quotient.mk_smul]
+
 /-- The graded Higgs field along `φ` sends the class of `m` to the class of `c.contract φ m`. -/
 @[simp]
 theorem grHiggsContract_mk (hc : c.IsGriffithsTransversal F) {i j : ℤ} (hij : j + 1 = i)
@@ -79,33 +98,20 @@ theorem grHiggsContract_mk (hc : c.IsGriffithsTransversal F) {i j : ℤ} (hij : 
       Submodule.Quotient.mk ⟨c.contract φ m, hc.contract_mem φ hij m.property⟩ :=
   (rfl)
 
-/-- The graded Higgs field is additive in the functional. -/
-theorem grHiggsContract_add (hc : c.IsGriffithsTransversal F) {i j : ℤ} (hij : j + 1 = i)
-    (φ ψ : Ω →ₗ[A] A) :
-    grHiggsContract hc hij (φ + ψ) = grHiggsContract hc hij φ + grHiggsContract hc hij ψ := by
-  ext m
-  simp [← Submodule.Quotient.mk_add]
-
-/-- The graded Higgs field is `A`-linear in the functional. -/
-theorem grHiggsContract_smul (hc : c.IsGriffithsTransversal F) {i j : ℤ} (hij : j + 1 = i)
-    (a : A) (φ : Ω →ₗ[A] A) :
-    grHiggsContract hc hij (a • φ) = a • grHiggsContract hc hij φ := by
-  ext m
-  simp [← Submodule.Quotient.mk_smul]
-
 /-- The graded Higgs field along `φ` is the contraction of the graded Higgs field with `φ`, after
 the map from `F j / F (j + 1)` to `M / F (j + 1)`. -/
-theorem mapQ_tensorComponent_grHiggs (hc : c.IsGriffithsTransversal F) (j : ℤ) (φ : Ω →ₗ[A] A)
-    (x : F (j + 1) ⧸ (F (j + 1 + 1)).comap (F (j + 1)).subtype) :
+theorem mapQ_tensorComponent_grHiggs (hc : c.IsGriffithsTransversal F) {i j : ℤ}
+    (hij : j + 1 = i) (φ : Ω →ₗ[A] A) (x : F i ⧸ (F (i + 1)).comap (F i).subtype) :
     Submodule.mapQ _ (F (j + 1)) (LinearMap.tensorComponent φ)
-        (by rintro _ ⟨z, rfl⟩; simp [LinearMap.tensorComponent_rTensor])
-        (c.grHiggs hc (j + 1) x) =
-      Submodule.mapQ _ (F (j + 1)) (F j).subtype le_rfl (grHiggsContract hc rfl φ x) := by
+        (by subst hij; rintro _ ⟨z, rfl⟩; simp [LinearMap.tensorComponent_rTensor])
+        (c.grHiggs hc i x) =
+      Submodule.mapQ _ (F (j + 1)) (F j).subtype le_rfl (grHiggsContract hc hij φ x) := by
+  subst hij
   obtain ⟨m, rfl⟩ := Submodule.Quotient.mk_surjective _ x
   simp [contract_apply]
 
 /-- The components of the graded Higgs field along two functionals commute if the commutator of the
-contracted operators maps `F (j + 1)` to itself. -/
+contracted operators maps `F (j + 1)` to `F j`. -/
 theorem grHiggsContract_comm (hc : c.IsGriffithsTransversal F) {i j k : ℤ} (hij : j + 1 = i)
     (hjk : k + 1 = j) (φ ψ : Ω →ₗ[A] A)
     (h : ∀ m ∈ F i, c.contract φ (c.contract ψ m) - c.contract ψ (c.contract φ m) ∈ F j)
