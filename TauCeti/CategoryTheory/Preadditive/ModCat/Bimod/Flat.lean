@@ -6,14 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.Flat.Basic
-public import TauCeti.CategoryTheory.Linear.DeligneProduct.EssentiallySmall
 public import TauCeti.CategoryTheory.Preadditive.ModCat.Bimod.Tor
 public import TauCeti.CategoryTheory.Preadditive.ModCat.Flat.Basic
 import TauCeti.Algebra.Category.Grp.Preadditive
 import TauCeti.CategoryTheory.Preadditive.ModCat.Flat.Colimits
-import TauCeti.CategoryTheory.Preadditive.ModCat.Flat.Restriction
 import TauCeti.CategoryTheory.Preadditive.ModCat.Flat.Tor
-import TauCeti.CategoryTheory.Preadditive.ModCat.Tor.Restriction
 import TauCeti.LinearAlgebra.TensorProduct.Pi.Basic
 
 /-!
@@ -21,9 +18,10 @@ import TauCeti.LinearAlgebra.TensorProduct.Pi.Basic
 
 Fixing an object `e` of `E` sends flat `R`-central bimodules over `(C, E)` to flat left
 `C`-modules provided each `Hom_E(t, e)` is flat over `R`. This also applies to projective
-bimodules over essentially small categories. For `R = ℤ` it gives the flat terms needed
-when evaluating a projective bimodule resolution to compute Tor over `C`. In particular,
-positive bimodule Tor vanishes on these projectives.
+bimodules when the tensor category of `C` and `Eᵒᵖ` is essentially small. For `R = ℤ` and
+`C` essentially small, this gives the flat terms needed when evaluating a projective
+bimodule resolution to compute Tor over `C`. If all Hom groups of `E` are flat over `ℤ`,
+positive bimodule Tor therefore vanishes on projective second arguments.
 
 We use the equational criterion of Oberst and Röhrl, *Flat and coherent functors*,
 Theorem 3.2 (4). A trivialization over the tensor category has rows of tensors.
@@ -125,8 +123,7 @@ theorem flat_sliceLeft_of_flat (M : LinearBimod.{w} R C E) [M.Flat] (e : E)
     rw [hy']
     refine Finset.sum_induction _ ((M.sliceLeft e).IsTrivialRelation β)
       (fun _ _ ↦ IsTrivialRelation.add) ?_ fun i _ ↦ ?_
-    · exact isTrivialRelation_def.mpr
-        ⟨0, Fin.elim0, fun i ↦ i.elim0, fun i ↦ i.elim0, by simp, fun i ↦ i.elim0⟩
+    · exact IsTrivialRelation.zero β
     · let t := (Z i).snd.unop
       let l : (t ⟶ e) ≃ₗ[R] (op e ⟶ op t) :=
         { (opEquiv (op e) (op t)).symm with
@@ -135,27 +132,18 @@ theorem flat_sliceLeft_of_flat (M : LinearBimod.{w} R C E) [M.Flat] (e : E)
       have : Module.Flat R (op e ⟶ op t) := Module.Flat.of_linearEquiv l.symm
       exact trivial_of_row M (t := t) (Z := (Z i).fst) β (γ i) (hγ i) (z i)
 
-open scoped SmallModel
-
 /-- For an essentially small tensor category, evaluation at `e` sends projective bimodules to
 flat left modules whenever all morphism modules into `e` are flat. -/
 theorem flat_sliceLeft_of_projective [EssentiallySmall.{w} (LinearTensor R C Eᵒᵖ)]
     (P : LinearBimod.{w} R C E) [Projective P] (e : E) [∀ t : E, Module.Flat R (t ⟶ e)] :
-    (P.sliceLeft e).Flat := by
-  -- On the small model, representables live in the same universe as the module values.
-  let T := LinearTensor R C Eᵒᵖ
-  let F := (equivSmallModel.{w} T).symm
-  have : Projective (F.restrictModCat.functor.obj P) :=
-    (F.restrictModCat.map_projective_iff P).mpr inferInstance
-  have : P.Flat := (F.flat_restrictModCat_functor_iff P).mp (flat_of_projective _)
-  exact flat_sliceLeft_of_flat P e
+    (P.sliceLeft e).Flat :=
+  flat_sliceLeft_of_flat P e
 
 end TauCeti.ModCat.LinearBimod
 
 namespace TauCeti.ModCat.Bimod
 
 open CategoryTheory.Limits
-open scoped SmallModel
 
 variable {D C E : Type*} [Category* D] [Preadditive D] [Category* C] [Preadditive C]
   [Category* E] [Preadditive E] [EssentiallySmall.{w} C]
@@ -166,12 +154,11 @@ theorem isZero_tor_succ_of_flat_sliceLeft (M : Bimod.{w} D C) (N : Bimod.{w} C E
     (hN : ∀ e, (N.sliceLeft e).Flat) (n : ℕ) : IsZero (((tor (n + 1)).obj M).obj N) := by
   refine isZero_of_isZero_eval _ fun d e ↦ ?_
   rw [tor_eval]
-  let F := (equivSmallModel.{w} C).symm
-  have : Flat (F.restrictModCat.functor.obj (N.sliceLeft e)) :=
-    (F.flat_restrictModCat_functor_iff _).mpr (hN e)
-  exact (F.isZero_tor_restrictModCat_iff _ _ _).mp (Flat.isZero_tor_succ n _)
+  have := hN e
+  exact Flat.isZero_tor_succ n _
 
-/-- If the Hom groups of `E` are flat over the integers, a projective `(C, E)`-bimodule
+/-- Suppose `C` and the tensor category of `C` and `Eᵒᵖ` are essentially small.
+If all Hom groups of `E` are flat over the integers, a projective `(C, E)`-bimodule
 is acyclic for slice-wise Tor over `C` against any `(D, C)`-bimodule. -/
 theorem isZero_tor_succ_of_projective_of_flat_hom
     [EssentiallySmall.{w} (LinearTensor ℤ C Eᵒᵖ)]
