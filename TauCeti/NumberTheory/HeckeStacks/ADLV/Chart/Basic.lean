@@ -5,8 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.NumberTheory.HeckeStacks.ADLV.ExtendedSemiModule
+public import TauCeti.NumberTheory.HeckeStacks.ADLV.FrobeniusDivisibility
 public import TauCeti.NumberTheory.HeckeStacks.ADLV.MonomialLattice
+public import TauCeti.NumberTheory.NumericalSemigroup.ExtendedSemiModule
 
 /-!
 # The lattices of an extended semi-module with given chart coordinates
@@ -246,13 +247,13 @@ theorem chartStep_chartTop : E.chartStep σ ϖ F E.chartTop = 0 := by
   simp [chartStep, (mem_residueBasis.mp E.chartTop_mem_residueBasis).2]
 
 /-- The first term of the chart relation for an element `b` of the residue basis other than the
-greatest one. -/
+greatest one is `ϖ^(-N) Φ (F (b - m + N h))`, with `N = chartShift`. -/
 theorem chartStep_of_mem_residueBasis (hb : b ∈ residueBasis h E.A) (hne : b ≠ E.chartTop) :
     E.chartStep σ ϖ F b =
       (ϖ ^ E.chartShift)⁻¹ • superbasicFrobenius m σ ϖ (F (b - m + E.chartShift * h)) := by
   simp [chartStep, (mem_residueBasis.mp hb).2, hne]
 
-/-- The first term of the chart relation is additive in the family. -/
+/-- The first term of the chart relation is compatible with differences of families. -/
 theorem chartStep_sub : E.chartStep σ ϖ (F - G) = E.chartStep σ ϖ F - E.chartStep σ ϖ G := by
   ext1 a
   simp only [chartStep, Pi.sub_apply]
@@ -277,8 +278,8 @@ theorem chartStep_congr (ha : a ∈ E.A) (h1 : a - h ∈ E.A → F (a - h) = G (
 
 variable {v : AddValuation K (WithTop ℤ)}
 
-/-- If the values at the predecessors of `a` have leading indices larger by at least `j` than
-expected, then so has the first term at `a`. -/
+/-- If the value of `F` at each predecessor `c` of `a` has leading index at least `c + j`, then the
+first term of the chart relation for `a` has leading index at least `a + j`. -/
 theorem chartStep_mem_leadingIndexSubmodule (hσ : ∀ c, v (σ c) = v c) (hϖ : v ϖ = 1) {j : ℤ}
     (ha : a ∈ E.A)
     (h1 : a - h ∈ E.A → F (a - h) ∈ leadingIndexSubmodule v h (a - h + j))
@@ -292,8 +293,8 @@ theorem chartStep_mem_leadingIndexSubmodule (hσ : ∀ c, v (σ c) = v c) (hϖ :
   · exact inv_pow_smul_superbasicFrobenius_mem_leadingIndexSubmodule hσ hϖ (by linarith)
       (h2 (mem_residueBasis.mpr ⟨ha, h3⟩) h4)
 
-/-- A family whose differences from its first terms have leading indices larger by at least `j` than
-expected has itself this property. -/
+/-- If `F a - chartStep F a` has leading index at least `a + j` for all `a ∈ A`, then so has `F a`
+for all `a ∈ A`. -/
 theorem mem_leadingIndexSubmodule_of_forall_sub_chartStep_mem (hσ : ∀ c, v (σ c) = v c)
     (hϖ : v ϖ = 1) (hmh : m.Coprime h) {j : ℤ}
     (hF : ∀ a ∈ E.A, F a - E.chartStep σ ϖ F a ∈ leadingIndexSubmodule v h (a + j)) :
@@ -362,7 +363,7 @@ private theorem finite_chartIndices_fibre (a : ℤ) : Finite {c // (a, c) ∈ E.
       have := E.mem_chartIndices.mp hc
       ⟨this.2.1, this.2.2.2.1⟩
 
-/-- The third term of the chart relation is additive in the family. -/
+/-- The third term of the chart relation is compatible with differences of families. -/
 theorem chartSum_sub : E.chartSum x (F - G) = E.chartSum x F - E.chartSum x G := by
   ext1 a
   have := E.finite_chartIndices_fibre a
@@ -378,7 +379,7 @@ theorem chartSum_add : E.chartSum x (F + G) = E.chartSum x F + E.chartSum x G :=
 
 variable {v : AddValuation K (WithTop ℤ)}
 
-/-- The third term of the chart relation is additive in the coordinates. -/
+/-- The third term of the chart relation is compatible with differences of coordinates. -/
 theorem chartSum_sub_left (x y : E.chartIndices → K) (F : ℤ → Fin h → K) :
     E.chartSum (x - y) F = E.chartSum x F - E.chartSum y F := by
   ext1 a
@@ -416,7 +417,8 @@ theorem chartSum_mem (hx : ∀ p, 0 ≤ v (x p))
     (hF : ∀ c, (a, c) ∈ E.chartIndices → F c ∈ N) : E.chartSum x F a ∈ N :=
   chartSum_mem_of_smul_mem fun c hc => AddValuation.smul_mem_of_nonneg (hx _) (hF c hc)
 
-/-- The third term of the chart relation for `a` has leading index larger than `a`. -/
+/-- If the coordinates are integral and `F c` has leading index at least `c + j` for all `c ∈ A`,
+then the third term of the chart relation for `a` has leading index at least `a + j + 1`. -/
 theorem chartSum_mem_leadingIndexSubmodule (hx : ∀ p, 0 ≤ v (x p)) {j : ℤ}
     (hF : ∀ c ∈ E.A, F c ∈ leadingIndexSubmodule v h (c + j)) :
     E.chartSum x F a ∈ leadingIndexSubmodule v h (a + (j + 1)) :=
@@ -450,7 +452,9 @@ theorem IsChartFamily.mono (hF : E.IsChartFamily v σ ϖ x J F) (hJ : J' ≤ J) 
     E.IsChartFamily v σ ϖ x J' F :=
   ⟨hF.mem, fun a ha => leadingIndexSubmodule_antitone (by gcongr) (hF.relation a ha)⟩
 
-/-- The difference of two chart families with coordinates `x` and `x'`. -/
+/-- For chart families `F` and `G` to depth `J` with coordinates `x` and `x'`, the family `F - G`
+satisfies the relation `(F - G) a = chartStep (F - G) a + (chartSum x F a - chartSum x' G a)` up to
+a vector of leading index at least `a + J`. The basis vector `e_y` cancels. -/
 theorem IsChartFamily.sub_sub_chartStep_mem_leadingIndexSubmodule (hF : E.IsChartFamily v σ ϖ x J F)
     (hG : E.IsChartFamily v σ ϖ x' J G) (ha : a ∈ E.A) :
     (F - G) a - E.chartStep σ ϖ (F - G) a - (E.chartSum x F a - E.chartSum x' G a) ∈
@@ -459,8 +463,8 @@ theorem IsChartFamily.sub_sub_chartStep_mem_leadingIndexSubmodule (hF : E.IsChar
   simp only [chartStep_sub, Pi.sub_apply]
   abel
 
-/-- Two families with the same coordinates that satisfy the chart relations up to depth `J` agree
-up to depth `J`. -/
+/-- Two chart families `F` and `G` to depth `J` with the same integral coordinates agree up to depth
+`J`: for all `a ∈ A` the leading index of `F a - G a` is at least `a + J`. -/
 theorem IsChartFamily.sub_mem_leadingIndexSubmodule (hF : E.IsChartFamily v σ ϖ x J F)
     (hG : E.IsChartFamily v σ ϖ x J G) (hσ : ∀ c, v (σ c) = v c) (hϖ : v ϖ = 1)
     (hmh : m.Coprime h) (hx : ∀ p, 0 ≤ v (x p)) :
@@ -513,7 +517,8 @@ theorem exists_isChartFamily (hσ : ∀ c, v (σ c) = v c) (hϖ : v ϖ = 1) (hmh
       simp only [Pi.add_apply]
       abel
 
-/-- The vector `F a` of a chart family has leading index `a`. -/
+/-- For a chart family `F` to depth `J ≠ 0` with integral coordinates, the vector `F a` has leading
+index `a` for all `a ∈ A`. -/
 theorem IsChartFamily.leadingIndex_eq (hF : E.IsChartFamily v σ ϖ x J F) (hJ : J ≠ 0)
     (hσ : ∀ c, v (σ c) = v c) (hϖ : v ϖ = 1) (hmh : m.Coprime h) (hx : ∀ p, 0 ≤ v (x p)) :
     ∀ a ∈ E.A, leadingIndex v (F a) = a := by
@@ -616,8 +621,8 @@ private theorem IsChartFamily.span_image_eq_and_leadingIndices_eq
     · exact Set.image_mono residueBasis_subset
   exact ⟨hle, by rw [hle, hAS]⟩
 
-/-- Every family that satisfies the chart relations with coordinates `x` up to depth `chartDepth`
-spans the lattice `chartLattice`. -/
+/-- Every chart family to depth at least `chartDepth` with integral coordinates `x` spans the
+lattice `chartLattice`. -/
 theorem IsChartFamily.span_image_eq (hF : E.IsChartFamily v σ ϖ x J F) (hJ : E.chartDepth ≤ J)
     (hσ : ∀ c, v (σ c) = v c) (hϖ : v ϖ = 1) (hmh : m.Coprime h) (hx : ∀ p, 0 ≤ v (x p)) :
     span (AddValuation.toValuation v).integer (F '' E.A) = E.chartLattice v σ ϖ x := by
@@ -632,7 +637,8 @@ theorem IsChartFamily.span_image_eq (hF : E.IsChartFamily v σ ϖ x J F) (hJ : E
       (mem_leadingIndexSubmodule.mp (leadingIndexSubmodule_add_le_chartTop le_rfl ha
         (hG.sub_mem_leadingIndexSubmodule hF' hσ hϖ hmh hx a ha)))) (subset_span ⟨a, ha, rfl⟩)
 
-/-- The values of a chart family on the residue basis of `A` generate the chart lattice. -/
+/-- The values on the residue basis of `A` of a chart family to depth at least `chartDepth` with
+integral coordinates generate the chart lattice. -/
 theorem IsChartFamily.span_image_residueBasis_eq (hF : E.IsChartFamily v σ ϖ x J F)
     (hJ : E.chartDepth ≤ J) (hσ : ∀ c, v (σ c) = v c) (hϖ : v ϖ = 1) (hmh : m.Coprime h)
     (hx : ∀ p, 0 ≤ v (x p)) :
@@ -641,7 +647,8 @@ theorem IsChartFamily.span_image_residueBasis_eq (hF : E.IsChartFamily v σ ϖ x
   (hF.span_image_eq_and_leadingIndices_eq hJ hσ hϖ hmh hx).1.symm.trans
     (hF.span_image_eq hJ hσ hϖ hmh hx)
 
-/-- The vectors of a chart family lie in the chart lattice. -/
+/-- The vectors `F a`, `a ∈ A`, of a chart family `F` to depth at least `chartDepth` lie in the
+chart lattice. -/
 theorem IsChartFamily.mem_chartLattice (hF : E.IsChartFamily v σ ϖ x J F) (hJ : E.chartDepth ≤ J)
     (ha : a ∈ E.A) : F a ∈ E.chartLattice v σ ϖ x :=
   subset_span ⟨F, hF.mono hJ, a, ha, rfl⟩
@@ -651,26 +658,28 @@ section Lattice
 variable (hσ : ∀ c, v (σ c) = v c) (hϖ : v ϖ = 1) (hmh : m.Coprime h) (hx : ∀ p, 0 ≤ v (x p))
 include hσ hϖ hmh hx
 
-/-- The set of leading indices of a chart lattice is `A`. -/
+/-- The set of leading indices of a chart lattice with integral coordinates is `A`. -/
 theorem leadingIndices_chartLattice :
     leadingIndices v (E.chartLattice v σ ϖ x : Set (Fin h → K)) = E.A := by
   obtain ⟨F, hF⟩ := exists_isChartFamily hσ hϖ hmh hx E.chartDepth
   obtain ⟨-, hAF⟩ := hF.span_image_eq_and_leadingIndices_eq le_rfl hσ hϖ hmh hx
   rwa [hF.span_image_eq le_rfl hσ hϖ hmh hx] at hAF
 
-/-- A chart lattice is finitely generated over the valuation ring. -/
+/-- A chart lattice with integral coordinates is finitely generated over the valuation ring. -/
 theorem fg_chartLattice : (E.chartLattice v σ ϖ x).FG := by
   obtain ⟨F, hF⟩ := exists_isChartFamily hσ hϖ hmh hx E.chartDepth
   exact hF.span_image_residueBasis_eq le_rfl hσ hϖ hmh hx ▸
     fg_span ((finite_residueBasis E.isNormalizedSemiModule.add_h_mem).image F)
 
-/-- A chart lattice contains all vectors of leading index at least `chartTop`. -/
+/-- A chart lattice with integral coordinates contains all vectors of leading index at least
+`chartTop`. -/
 theorem leadingIndexSubmodule_chartTop_le_chartLattice :
     leadingIndexSubmodule v h E.chartTop ≤ E.chartLattice v σ ϖ x := fun _ hz =>
   mem_of_Ici_subset_leadingIndices ((Ici_chartTop_subset hmh).trans
     (leadingIndices_chartLattice hσ hϖ hmh hx).superset) (mem_leadingIndexSubmodule.mp hz)
 
-/-- Errors of depth at least `chartDepth` at `a` do not affect divisibility by `ϖ ^ φ a`. -/
+/-- Let `a ∈ A`, `n ≤ φ a` and `J ≥ chartDepth`. Every vector of leading index at least `a + J` lies
+in the `n`-th superlevel lattice of a chart lattice with integral coordinates. -/
 theorem mem_superlevel_chartLattice_of_mem {n : ℕ} (hJ : E.chartDepth ≤ J) (ha : a ∈ E.A)
     (hn : n ≤ E.φ a) {z : Fin h → K} (hz : z ∈ leadingIndexSubmodule v h (a + J)) :
     z ∈ superlevel hσ m ϖ (E.chartLattice v σ ϖ x) n := by
@@ -683,7 +692,8 @@ theorem mem_superlevel_chartLattice_of_mem {n : ℕ} (hJ : E.chartDepth ≤ J) (
   exact inv_pow_smul_superbasicFrobenius_mem_leadingIndexSubmodule hσ hϖ (by linarith) hz
 
 omit hσ hϖ hmh hx in
-/-- The chart relation for `a + h`. -/
+/-- For `a ∈ A`, a chart family `F` to depth `J` satisfies the relation
+`F (a + h) = ϖ F a + chartSum x F (a + h)` up to a vector of leading index at least `a + h + J`. -/
 theorem IsChartFamily.relation_add_h (hF : E.IsChartFamily v σ ϖ x J F) (ha : a ∈ E.A) :
     F (a + h) - (ϖ • F a + E.chartSum x F (a + h)) ∈ leadingIndexSubmodule v h (a + h + J) := by
   have hah := E.isNormalizedSemiModule.add_h_mem a ha
@@ -722,8 +732,9 @@ private theorem IsChartFamily.mem_superlevel_of_mem_residueBasis
       (E.isNormalizedSemiModule.add_h_mem _ (hmem k)) (by rw [← hadd, hφ]) hrel)
       ((smul_mem_superlevel_succ_iff hσ hϖ (hF.mem_chartLattice hJ (hmem k))).mpr ih)
 
-/-- **Divisibility of the vectors of a chart family.** For every `a ∈ A`, the vector
-`ϖ ^ (-φ a) Φ (F a)` lies in the lattice spanned by the chart family `F`. -/
+/-- **Divisibility of the vectors of a chart family.** Let `F` be a chart family to depth at least
+`chartDepth` with integral coordinates. For `a ∈ A` and `n ≤ φ a`, the vectors `F a` and
+`ϖ ^ (-n) Φ (F a)` lie in the chart lattice. -/
 theorem IsChartFamily.mem_superlevel (hF : E.IsChartFamily v σ ϖ x J F) (hJ : E.chartDepth ≤ J)
     (ha : a ∈ E.A) {n : ℕ} (hn : n ≤ E.φ a) :
     F a ∈ superlevel hσ m ϖ (E.chartLattice v σ ϖ x) n := by
@@ -764,7 +775,7 @@ theorem IsChartFamily.mem_superlevel (hF : E.IsChartFamily v σ ϖ x J F) (hJ : 
       convert sub_mem (sub_mem h1 h2) h3 using 1
       abel
 
-/-- A chart lattice is stable under the superbasic Frobenius. -/
+/-- A chart lattice with integral coordinates is stable under the superbasic Frobenius. -/
 theorem superbasicFrobenius_mem_chartLattice {z : Fin h → K}
     (hz : z ∈ E.chartLattice v σ ϖ x) :
     superbasicFrobenius m σ ϖ z ∈ E.chartLattice v σ ϖ x := by
@@ -777,7 +788,7 @@ theorem superbasicFrobenius_mem_chartLattice {z : Fin h → K}
     exact_mod_cast n.zero_le
   simpa using ((mem_superlevel hσ).mp (hle hz)).2
 
-/-- Viehmann's function of a chart lattice is at least `φ`. -/
+/-- Viehmann's function of a chart lattice with integral coordinates is at least `φ`. -/
 theorem φ_le_frobeniusDivisibility_chartLattice (a : ℤ) :
     E.φ a ≤ frobeniusDivisibility v m σ ϖ (E.chartLattice v σ ϖ x) a := by
   by_cases ha : a ∈ E.A

@@ -9,6 +9,7 @@ public import TauCeti.NumberTheory.HeckeStacks.ADLV.Chart.Basic
 import Mathlib.LinearAlgebra.Dimension.OrzechProperty
 import Mathlib.RingTheory.Nakayama
 import TauCeti.Algebra.Module.LinearMap.DivisionRing
+import TauCeti.NumberTheory.HeckeStacks.ADLV.ExtendedSemiModule
 
 /-!
 # Every extended semi-module is that of a lattice

@@ -9,7 +9,6 @@ public import TauCeti.NumberTheory.HeckeStacks.ADLV.FrobeniusDivisibility
 public import TauCeti.NumberTheory.HeckeStacks.ADLV.HodgeType
 public import TauCeti.NumberTheory.NumericalSemigroup.ExtendedSemiModule
 import Mathlib.LinearAlgebra.Basis.Submodule
-import TauCeti.Algebra.Module.LinearMap.DivisionRing
 import TauCeti.LinearAlgebra.Basis.Semilinear
 import TauCeti.NumberTheory.HeckeStacks.ADLV.Colength
 import TauCeti.RingTheory.Length
@@ -36,8 +35,9 @@ affine Deligne–Lusztig variety of `b` and `μ`, whose expected dimensions are 
 indices `TauCeti.ExtendedSemiModule.chartIndices`.
 
 The proof counts. The `a` with `n ≤ φ_M a` are the leading indices of the lattice `M_n` of the
-`x ∈ M` with `ϖ^(-n) Φ(x) ∈ M`, so the number of `a ≥ c` with `φ_M a = n` is the length of the
-quotient of `M_n` by `M_{n+1}`, cut down to the vectors of leading index at least `c`
+`x ∈ M` with `ϖ^(-n) Φ(x) ∈ M` (`TauCeti.ADLV.superlevel`), so the number of `a ≥ c` with
+`φ_M a = n` is the length of the quotient of `M_n` by `M_{n+1}`, cut down to the vectors of leading
+index at least `c`
 (`TauCeti.ADLV.length_quotient_comap_subtype_eq_encard`). Without a bound `c` the Hodge type
 computes this length as the number of `i` with `μ i ≤ n`. With one, multiplication by `ϖ` embeds the
 quotient at `(n, c - h)` into the quotient at `(n + 1, c)`. These are the hypotheses of the
@@ -47,7 +47,6 @@ combinatorial criterion `TauCeti.exists_isSequenceDecomposition`.
 
 * `TauCeti.ADLV.HasHodgeType.extendedSemiModule`: the extended semi-module `(A(M), φ_M)`, for `σ`
   surjective.
-* `TauCeti.ADLV.superlevel`: the lattice `M_n` of the `x ∈ M` with `ϖ^(-n) Φ(x) ∈ M`.
 
 ## Main results
 
@@ -73,63 +72,11 @@ variable {K : Type*} [Field K] {v : AddValuation K (WithTop ℤ)} {h : ℕ} [NeZ
   {σ : K →+* K} {ϖ : K} {μ : Fin h → ℕ}
   {M : Submodule (AddValuation.toValuation v).integer (Fin h → K)}
 
-/-! ### The superlevel lattices of `φ_M` -/
-
-/-- The `O`-submodule of the `x ∈ M` with `ϖ^(-n) Φ(x) ∈ M`. If `v ϖ = 1`, `A(M)` is bounded below
-and `M` is stable under `Φ`, then its leading indices are the `a` with `n ≤ φ_M a`
-(`TauCeti.ADLV.leadingIndices_superlevel`). -/
-def superlevel (hσ : ∀ c, v (σ c) = v c) (m : ℕ) (ϖ : K)
-    (M : Submodule (AddValuation.toValuation v).integer (Fin h → K)) (n : ℕ) :
-    Submodule (AddValuation.toValuation v).integer (Fin h → K) where
-  carrier := {x | x ∈ M ∧ (ϖ ^ n)⁻¹ • superbasicFrobenius m σ ϖ x ∈ M}
-  add_mem' hx hy := ⟨M.add_mem hx.1 hy.1, by
-    rw [map_add, smul_add]
-    exact M.add_mem hx.2 hy.2⟩
-  zero_mem' := by simp
-  smul_mem' c x hx := ⟨M.smul_mem c hx.1, by
-    rw [Subring.smul_def, LinearMap.map_smulₛₗ, smul_comm]
-    refine AddValuation.smul_mem_of_nonneg ?_ hx.2
-    rw [hσ]
-    exact (AddValuation.mem_integer_toValuation_iff v).mp c.property⟩
+/-! ### Counting with the superlevel lattices -/
 
 section Superlevel
 
 variable (hσ : ∀ c, v (σ c) = v c)
-
-/-- Membership in the superlevel lattice. -/
-theorem mem_superlevel {n : ℕ} {x : Fin h → K} :
-    x ∈ superlevel hσ m ϖ M n ↔ x ∈ M ∧ (ϖ ^ n)⁻¹ • superbasicFrobenius m σ ϖ x ∈ M :=
-  Iff.rfl
-
-/-- The superlevel lattices of `M` are contained in `M`. -/
-theorem superlevel_le (n : ℕ) : superlevel hσ m ϖ M n ≤ M :=
-  fun _ hx => ((mem_superlevel hσ).mp hx).1
-
-/-- The superlevel lattices decrease. -/
-theorem superlevel_antitone (hϖ : v ϖ = 1) : Antitone (superlevel hσ m ϖ M) :=
-  fun _ _ hn _ hx => (mem_superlevel hσ).mpr ⟨((mem_superlevel hσ).mp hx).1,
-    AddValuation.inv_pow_smul_mem_of_le (AddValuation.ne_zero_of_map_eq_one hϖ)
-      (zero_le_one.trans_eq hϖ.symm) ((mem_superlevel hσ).mp hx).2 hn⟩
-
-/-- The leading indices of the `n`-th superlevel lattice are the `a` with `n ≤ φ_M a`. -/
-theorem leadingIndices_superlevel (hϖ : v ϖ = 1)
-    (hbdd : BddBelow (leadingIndices v (M : Set (Fin h → K))))
-    (hΦ : ∀ x ∈ M, superbasicFrobenius m σ ϖ x ∈ M) (n : ℕ) :
-    leadingIndices v (superlevel hσ m ϖ M n : Set (Fin h → K)) =
-      {a | (n : WithBot ℕ) ≤ frobeniusDivisibility v m σ ϖ M a} := by
-  ext a
-  simp only [Set.mem_ofPred_eq, coe_le_frobeniusDivisibility_iff hσ hϖ hbdd hΦ, mem_leadingIndices,
-    SetLike.mem_coe, mem_superlevel]
-  exact ⟨fun ⟨x, ⟨hx, hx'⟩, ha⟩ => ⟨x, hx, ha, hx'⟩, fun ⟨x, hx, ha, hx'⟩ => ⟨x, ⟨hx, hx'⟩, ha⟩⟩
-
-/-- Multiplication by `ϖ` carries the `n`-th superlevel lattice into the next one, and only the
-vectors of `M` in the `n`-th superlevel lattice are carried there. -/
-theorem smul_mem_superlevel_succ_iff (hϖ : v ϖ = 1) {n : ℕ} {x : Fin h → K} (hx : x ∈ M) :
-    ϖ • x ∈ superlevel hσ m ϖ M (n + 1) ↔ x ∈ superlevel hσ m ϖ M n := by
-  have hv : v (σ ϖ / ϖ) = 0 := by simp [v.map_div, hσ, hϖ]
-  have hϖx : ϖ • x ∈ M := AddValuation.smul_mem_of_nonneg (zero_le_one.trans_eq hϖ.symm) hx
-  rw [mem_superlevel, mem_superlevel, LinearMap.inv_pow_succ_smul_map_smul,
-    AddValuation.smul_mem_iff_of_map_eq_zero hv, and_iff_right hx, and_iff_right hϖx]
 
 /-- The number of integers `a ≥ c` with `φ_M a = n` is the length of the quotient of two consecutive
 superlevel lattices, cut down to the vectors of leading index at least `c`. -/
@@ -180,11 +127,11 @@ private theorem encard_setOf_eq_and_le_add_le (hϖ : v ϖ = 1)
   refine (TauCeti.length_quotient_anti ?_).trans
     (TauCeti.length_quotient_comap_subtype_mono (Submodule.map_le_iff_le_comap.mpr ?_) _)
   · rintro ⟨_, x, hx, rfl⟩ hx'
-    exact ⟨x, (smul_mem_superlevel_succ_iff hσ hϖ hx.1.1).mp (hf x ▸ Submodule.mem_comap.mp hx'),
-      rfl⟩
+    exact ⟨x, (smul_mem_superlevel_succ_iff hσ hϖ (superlevel_le hσ n hx.1)).mp
+      (hf x ▸ Submodule.mem_comap.mp hx'), rfl⟩
   · intro x hx
     rw [Submodule.mem_comap, hf]
-    refine ⟨(smul_mem_superlevel_succ_iff hσ hϖ hx.1.1).mpr hx.1,
+    refine ⟨(smul_mem_superlevel_succ_iff hσ hϖ (superlevel_le hσ n hx.1)).mpr hx.1,
       mem_leadingIndexSubmodule.mpr ?_⟩
     rw [leadingIndex_smul (k := 1) (hϖ.trans WithTop.coe_one.symm)]
     refine le_trans ?_ (add_le_add_left (mem_leadingIndexSubmodule.mp hx.2) _)
