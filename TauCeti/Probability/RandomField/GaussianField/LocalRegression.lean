@@ -9,8 +9,8 @@ public import Mathlib.Analysis.Calculus.FDeriv.Defs
 public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import Mathlib.Probability.Distributions.Gaussian.IsGaussianProcess.Def
 public import TauCeti.Probability.Moments.CrossCovariance
-import Mathlib.Analysis.CStarAlgebra.Matrix
 import Mathlib.Analysis.Calculus.FDeriv.Mul
+import Mathlib.LinearAlgebra.Matrix.Bilinear
 import Mathlib.Probability.Distributions.Gaussian.HasGaussianLaw.Basic
 import Mathlib.Probability.Distributions.Gaussian.IsGaussianProcess.Basic
 import TauCeti.MeasureTheory.Constructions.BorelSpace.Prod
@@ -42,7 +42,10 @@ level. It uses no modulus of continuity of the derivative of `X`.
 ## Main results
 
 * `ProbabilityTheory.IsGaussianProcess.exists_regression_differentiableAt`: the regression
-  operators `R t`, at all points of `E`.
+  operators, at all points of `E`, of a field on any jointly Gaussian vector with nonsingular
+  covariance matrix, differentiable wherever the paths are.
+* `ProbabilityTheory.IsGaussianProcess.exists_regression_apply_differentiableAt`: the case of the
+  vector `X t₀`, with the operators `R t` above.
 * `ProbabilityTheory.IsGaussianProcess.exists_isOpen_indepFun_apply_sub`: the local decomposition
   `A t (X t) = X t₀ + Y t`.
 * `ProbabilityTheory.IsGaussianProcess.exists_isOpen_measurable_eq_iff`: near `t₀`, the level sets
@@ -76,51 +79,72 @@ open scoped Ring
 
 namespace ProbabilityTheory.IsGaussianProcess
 
-variable {Ω E ι : Type*} {mΩ : MeasurableSpace Ω} {P : Measure Ω} [NormedAddCommGroup E]
-  [NormedSpace ℝ E] [Fintype ι] [DecidableEq ι]
+variable {Ω E ι κ : Type*} {mΩ : MeasurableSpace Ω} {P : Measure Ω} [NormedAddCommGroup E]
+  [NormedSpace ℝ E] [Fintype ι]
 
-/-- **Regression of a Gaussian field on its value at a point.** Let `X` be a Gaussian field and let
-the covariance matrix `S` of `X t₀` be nonsingular. There are operators `R t` with `R t₀ = 1` such
-that the residual field `X t - R t (X t₀)`, over all `t` at once, is independent of `X t₀`. The
+/-- **Differentiable regression of a Gaussian field on a Gaussian vector.** Let the field `X` and
+the vector `V` be jointly Gaussian, and let the covariance matrix `S` of `V` be nonsingular. There
+are operators `R t`, with matrix `C * S⁻¹` where `C` is the cross-covariance matrix of `X t` with
+`V`, such that the residual field `X t - R t V`, over all `t` at once, is independent of `V`. The
 operator `R t` is differentiable at every point where the paths of `X` are almost surely
 differentiable. -/
-theorem exists_regression_differentiableAt {X : E → Ω → EuclideanSpace ℝ ι}
-    (hX : IsGaussianProcess X P) {t₀ : E}
-    {S : Matrix ι ι ℝ} (hS : HasCrossCov P (X t₀) (X t₀) S) (hSu : IsUnit S) :
-    ∃ R : E → EuclideanSpace ℝ ι →L[ℝ] EuclideanSpace ℝ ι, R t₀ = 1 ∧
+theorem exists_regression_differentiableAt [Fintype κ] [DecidableEq κ]
+    {X : E → Ω → EuclideanSpace ℝ ι} {V : Ω → EuclideanSpace ℝ κ}
+    (h : IsGaussianProcess (fun t ω ↦ (X t ω, V ω)) P)
+    {S : Matrix κ κ ℝ} (hS : HasCrossCov P V V S) (hSu : IsUnit S) :
+    ∃ R : E → EuclideanSpace ℝ κ →L[ℝ] EuclideanSpace ℝ ι,
+      (∀ t C, HasCrossCov P (X t) V C →
+        R t = LinearMap.toContinuousLinearMap (C * S⁻¹).toEuclideanLin) ∧
       (∀ t, (∀ᵐ ω ∂P, DifferentiableAt ℝ (X · ω) t) → DifferentiableAt ℝ R t) ∧
-      IndepFun (fun ω t ↦ X t ω - R t (X t₀ ω)) (X t₀) P := by
-  have := hX.isProbabilityMeasure
-  have hL2 (t : E) : MemLp (X t) 2 P := (hX.hasGaussianLaw_eval t).memLp_two
-  have hpair : IsGaussianProcess (fun t ω ↦ (X t ω, X t₀ ω)) P := by
-    classical
-    exact hX.of_isGaussianProcess fun t ↦ ⟨{t, t₀}, .prod (.proj ⟨t, by simp⟩)
-      (.proj ⟨t₀, by simp⟩), fun ω ↦ rfl⟩
-  choose C hC using fun t ↦ exists_hasCrossCov (hL2 t) (hL2 t₀)
+      IndepFun (fun ω t ↦ X t ω - R t (V ω)) V P := by
+  have := h.isProbabilityMeasure
+  choose C hC using fun t ↦ exists_hasCrossCov (h.hasGaussianLaw_eval t).fst.memLp_two
+    (h.hasGaussianLaw_eval t).snd.memLp_two
   rw [Matrix.isUnit_iff_isUnit_det] at hSu
   -- The regression matrix is the cross-covariance matrix times the inverse of the covariance.
-  refine ⟨fun t ↦ Matrix.toEuclideanCLM (𝕜 := ℝ) (C t * S⁻¹), ?_, fun t ht ↦ ?_, ?_⟩
-  · simp only [(hC t₀).unique hS, Matrix.mul_nonsing_inv _ hSu, map_one]
+  refine ⟨fun t ↦ LinearMap.toContinuousLinearMap (C t * S⁻¹).toEuclideanLin,
+    fun t C' hC' ↦ by simp only [(hC t).unique hC'], fun t ht ↦ ?_, ?_⟩
   · have hSd : DifferentiableAt ℝ (fun s i j ↦ C s i j) t := by
       refine differentiableAt_pi.2 fun i ↦ differentiableAt_pi.2 fun j ↦ ?_
-      have hij : IsGaussianProcess (fun s ω ↦ (X s ω i, X t₀ ω j)) P :=
-        hpair.comp_left fun _ ↦ ((EuclideanSpace.proj i).comp (.fst ℝ _ _)).prod
+      have hij : IsGaussianProcess (fun s ω ↦ (X s ω i, V ω j)) P :=
+        h.comp_left fun _ ↦ ((EuclideanSpace.proj i).comp (.fst ℝ _ _)).prod
           ((EuclideanSpace.proj j).comp (.snd ℝ _ _))
       obtain ⟨D, -, hD⟩ := hij.exists_hasFDerivAt_covariance (t := t)
         (X' := fun ω ↦ (EuclideanSpace.proj i).comp (fderiv ℝ (X · ω) t)) <| ht.mono fun ω hω ↦
           (EuclideanSpace.proj i : _ →L[ℝ] ℝ).hasFDerivAt.comp t hω.hasFDerivAt
       simpa only [(hC _).covariance_eval] using hD.differentiableAt
-    let L : (ι → ι → ℝ) →ₗ[ℝ] EuclideanSpace ℝ ι →L[ℝ] EuclideanSpace ℝ ι :=
-      (Matrix.toEuclideanCLM (n := ι) (𝕜 := ℝ)).toAlgEquiv.toLinearMap ∘ₗ
-        LinearMap.mulRight ℝ S⁻¹ ∘ₗ (Matrix.ofLinearEquiv ℝ).toLinearMap
+    let L : (ι → κ → ℝ) →ₗ[ℝ] EuclideanSpace ℝ κ →L[ℝ] EuclideanSpace ℝ ι :=
+      LinearMap.toContinuousLinearMap.toLinearMap ∘ₗ Matrix.toEuclideanLin.toLinearMap ∘ₗ
+        mulRightLinearMap ι ℝ S⁻¹ ∘ₗ (Matrix.ofLinearEquiv ℝ).toLinearMap
     exact L.toContinuousLinearMap.differentiableAt.comp t hSd
-  · have hL (t : E) (x : EuclideanSpace ℝ ι) :
-        Matrix.toEuclideanCLM (𝕜 := ℝ) (C t * S⁻¹) x = (C t * S⁻¹).toEuclideanLin x :=
-      LinearMap.congr_fun (Matrix.coe_toEuclideanCLM_eq_toEuclideanLin _) x
-    simp only [hL]
-    refine hpair.indepFun_sub_toEuclideanLin hS (R := fun t ↦ C t * S⁻¹) fun t ↦ ?_
+  · simp only [LinearMap.coe_toContinuousLinearMap']
+    refine h.indepFun_sub_toEuclideanLin hS (R := fun t ↦ C t * S⁻¹) fun t ↦ ?_
     rw [Matrix.mul_assoc, Matrix.nonsing_inv_mul _ hSu, Matrix.mul_one]
     exact hC t
+
+variable [DecidableEq ι]
+
+/-- **Regression of a Gaussian field on its value at a point.** Let `X` be a Gaussian field and let
+the covariance matrix `S` of `X t₀` be nonsingular. There are operators `R t` with `R t₀ = 1` such
+that the residual field `X t - R t (X t₀)`, over all `t` at once, is independent of `X t₀`. The
+operator `R t` is differentiable at every point where the paths of `X` are almost surely
+differentiable. This is `ProbabilityTheory.IsGaussianProcess.exists_regression_differentiableAt`
+for the vector `X t₀`. -/
+theorem exists_regression_apply_differentiableAt {X : E → Ω → EuclideanSpace ℝ ι}
+    (hX : IsGaussianProcess X P) {t₀ : E}
+    {S : Matrix ι ι ℝ} (hS : HasCrossCov P (X t₀) (X t₀) S) (hSu : IsUnit S) :
+    ∃ R : E → EuclideanSpace ℝ ι →L[ℝ] EuclideanSpace ℝ ι, R t₀ = 1 ∧
+      (∀ t, (∀ᵐ ω ∂P, DifferentiableAt ℝ (X · ω) t) → DifferentiableAt ℝ R t) ∧
+      IndepFun (fun ω t ↦ X t ω - R t (X t₀ ω)) (X t₀) P := by
+  have hpair : IsGaussianProcess (fun t ω ↦ (X t ω, X t₀ ω)) P := by
+    classical
+    exact hX.of_isGaussianProcess fun t ↦ ⟨{t, t₀}, .prod (.proj ⟨t, by simp⟩)
+      (.proj ⟨t₀, by simp⟩), fun ω ↦ rfl⟩
+  obtain ⟨R, hR, hRd, hind⟩ := hpair.exists_regression_differentiableAt hS hSu
+  refine ⟨R, ?_, hRd, hind⟩
+  rw [hR t₀ S hS, Matrix.mul_nonsing_inv _ ((Matrix.isUnit_iff_isUnit_det S).1 hSu)]
+  ext x : 1
+  simp
 
 /-- **A smooth Gaussian field is locally an independent Gaussian vector plus a field.** Let the
 paths of the Gaussian field `X` be almost surely differentiable at each point near `t₀`, and let the
@@ -135,7 +159,7 @@ theorem exists_isOpen_indepFun_apply_sub {X : E → Ω → EuclideanSpace ℝ ι
       ∃ A : E → EuclideanSpace ℝ ι →L[ℝ] EuclideanSpace ℝ ι, A t₀ = 1 ∧
         DifferentiableOn ℝ A V ∧ (∀ t ∈ V, IsUnit (A t)) ∧
         IndepFun (fun ω (t : V) ↦ A t (X t ω) - X t₀ ω) (X t₀) P := by
-  obtain ⟨R, hR₀, hRd, hind⟩ := hX.exists_regression_differentiableAt hS hSu
+  obtain ⟨R, hR₀, hRd, hind⟩ := hX.exists_regression_apply_differentiableAt hS hSu
   have hcont : ContinuousAt R t₀ := (hRd t₀ hd.self_of_nhds).continuousAt
   have hunit : ∀ᶠ t in 𝓝 t₀, IsUnit (R t) :=
     hcont.eventually (Units.isOpen.mem_nhds (hR₀ ▸ isUnit_one))
