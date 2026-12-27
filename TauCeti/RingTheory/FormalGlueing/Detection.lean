@@ -32,7 +32,7 @@ module whose extensions to `S` and to a localization `R_f` vanish is zero
 to a flat module is bijective as soon as its extensions to `S` and `R_f` are
 (`LinearMap.bijective_of_baseChange_and_localized_of_quotientMap_bijective`). Flatness of the
 target is needed there: the unit `M → sections (Can M)` of a non-glueable module (Stacks,
-Example 15.92.12) has bijective extensions but is not injective.
+Example 15.93.12) has bijective extensions but is not injective.
 
 ## References
 

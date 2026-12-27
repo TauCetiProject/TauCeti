@@ -31,6 +31,8 @@ finite sums over such points split along the cells. For a monotone sequence, the
 
 ## Main results
 
+* `Monotone.lt_of_lt_succ_of_castSucc_lt`: a point below the right endpoint of an earlier cell
+  lies below any point above the left endpoint of a later cell.
 * `TauCeti.exists_lt_mem_Ioc_of_mem_Ioc`: a point between the first and last entries of a
   finite sequence lies in a successive half-open cell.
 * `MonotoneOn.card_filter_range_mem_Ioc_eq_one`: for a sequence monotone up to `n`, that cell is
@@ -68,6 +70,13 @@ theorem exists_lt_mem_Ioc_of_mem_Ioc {α : Type*} [LinearOrder α] {τ : ℕ →
     · obtain ⟨j, hj, htj⟩ := ih ⟨ht.1, htn⟩
       exact ⟨j, hj.trans (Nat.lt_succ_self n), htj⟩
     · exact ⟨n, Nat.lt_succ_self n, lt_of_not_ge htn, ht.2⟩
+
+/-- In a monotone subdivision, a point below the right endpoint of cell `i` lies below
+any point above the left endpoint of cell `k` when `i < k`. -/
+theorem _root_.Monotone.lt_of_lt_succ_of_castSucc_lt {β : Type*} [Preorder β] {n : ℕ}
+    {a : Fin (n + 1) → β} (ha : Monotone a) {i k : Fin n} (hik : i < k) {u v : β}
+    (hu : u < a i.succ) (hv : a k.castSucc < v) : u < v :=
+  (hu.trans_le (ha (Fin.succ_le_castSucc_iff.mpr hik))).trans hv
 
 /-- Distinct successive cells of a sequence monotone up to `n` cannot contain the same point.
 Repeated entries of the sequence are allowed. -/
