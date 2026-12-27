@@ -150,12 +150,12 @@ noncomputable def spechtSelfMultiplicityEquiv (lam : YoungDiagram) (h2 : IsLeftR
     constructor
     · intro a b h
       apply toSpanSingleton_polytabloid_injective (R := R) t
-      exact DFunLike.congr_fun h e
+      simpa only [LinearMap.toSpanSingleton_apply, Representation.IntertwiningMap.smul_apply,
+        Subrepresentation.coe_subtype, e] using DFunLike.congr_fun h e
     · intro f
       refine ⟨(f e).coeff (tabloid t), Eq.symm <| sub_eq_zero.mp ?_⟩
       apply intertwiningMap_eq_zero_of_coeff_eq_zero h2 t
-      change (f e - (f e).coeff (tabloid t) • polytabloid (R := R) t).coeff (tabloid t) = 0
-      simp
+      simp [e]
 
 /-- The diagonal equivalence sends `κ` to `κ` times the inclusion. -/
 @[simp]
