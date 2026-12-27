@@ -7,9 +7,12 @@ module
 
 public import Mathlib.Analysis.Calculus.FDeriv.Basic
 public import Mathlib.Analysis.Normed.Module.Basic
+public import Mathlib.Topology.Algebra.Module.FiniteDimension
 public import Mathlib.Topology.EMetricSpace.Lipschitz
+import Mathlib.Analysis.Calculus.FDeriv.Equiv
 import Mathlib.Analysis.Calculus.LineDeriv.Basic
 import Mathlib.Analysis.SpecificLimits.Basic
+import TauCeti.Topology.Algebra.Module.FiniteDimension
 
 /-!
 # Difference quotients
@@ -21,7 +24,9 @@ family, they keep measurability in parameters: a limit of them is measurable whe
 not obviously be.
 
 At a point of differentiability they converge to `Df(x) v`: this is Mathlib's
-`HasFDerivAt.lim_real` composed with `n ↦ n + 1`.
+`HasFDerivAt.lim_real` composed with `n ↦ n + 1`. On a finite-dimensional space, over any complete
+nontrivially normed field, the difference quotients along the vectors of a basis thus determine
+operators which converge to `Df(x)` in norm.
 
 Inequalities between functions that vanish at `x` pass to their derivatives at `x` through the
 one-sided quotients `t⁻¹ • (f (x + t • v) - f x)`, `t ↓ 0`. This file records the quadratic case of
@@ -29,6 +34,8 @@ a pairing: `κ ‖G y‖² ≤ G y (U y)` near a common zero of `G` and `U`.
 
 ## Main results
 
+* `HasFDerivAt.tendsto_sum_coord_smulRight_smul_sub`: the derivative at a point is the limit of the
+  operators built from the difference quotients along the vectors of a basis.
 * `LipschitzOnWith.norm_le_of_tendsto_natCast_add_one_smul_sub`: a limit of the difference
   quotients along `v` of a function `L`-Lipschitz near `x` has norm at most `L ‖v‖`.
 * `HasFDerivAt.mul_norm_sq_apply_le_apply_apply`: an inequality `κ ‖G y‖² ≤ G y (U y)` near a common
@@ -39,6 +46,20 @@ public section
 
 open Filter
 open scoped NNReal Topology
+
+/-- The derivative of `f` at `x` is the limit in operator norm of the operators whose values on the
+vectors `b i` of a basis are the difference quotients `c n • (f (x + (c n)⁻¹ • b i) - f x)`, for
+scalars `c n` with `‖c n‖ → ∞`. -/
+theorem HasFDerivAt.tendsto_sum_coord_smulRight_smul_sub {𝕜 E F ι α : Type*}
+    [NontriviallyNormedField 𝕜] [CompleteSpace 𝕜] [NormedAddCommGroup E] [NormedSpace 𝕜 E]
+    [FiniteDimensional 𝕜 E] [NormedAddCommGroup F] [NormedSpace 𝕜 F] [Fintype ι] {f : E → F}
+    {f' : E →L[𝕜] F} {x : E} (hf : HasFDerivAt f f' x) (b : Module.Basis ι 𝕜 E) {c : α → 𝕜}
+    {l : Filter α} (hc : Tendsto (fun n ↦ ‖c n‖) l atTop) :
+    Tendsto (fun n ↦ ∑ i, (LinearMap.toContinuousLinearMap (b.coord i)).smulRight
+      (c n • (f (x + (c n)⁻¹ • b i) - f x))) l (𝓝 f') := by
+  rw [← b.sum_coord_smulRight f']
+  exact tendsto_finsetSum _ fun i _ ↦ ((ContinuousLinearMap.smulRightL 𝕜 𝕜 𝕜 E F
+    (LinearMap.toContinuousLinearMap (b.coord i))).continuous.tendsto _).comp (hf.lim (b i) hc)
 
 variable {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [NormedAddCommGroup F]
   [NormedSpace ℝ F] {f : E → F} {x : E}

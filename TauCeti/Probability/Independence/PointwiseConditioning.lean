@@ -34,6 +34,8 @@ the Kac–Rice formula at a fixed level, where a statement for almost every leve
 
 ## Main results
 
+* `TauCeti.lintegral_comp_prodMk_eq_lintegral_abs_det_mul_comp_sub_mul`: the joint law of `U` and
+  `D = Ψ U V`, by conditioning on `V`.
 * `TauCeti.lintegral_abs_det_mul_comp_sub_mul_eq_mul_lintegral`: the two versions agree at
   every point.
 -/
@@ -146,9 +148,10 @@ variable [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F] [M
 
 omit [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F] [BorelSpace F] in
 /-- The joint law of `U` and `D = Ψ U V`, when `a U = ξ + y V` for `ξ` of density `p`
-independent of `V`: given `V`, the vector `U` has density `u ↦ |det a| p(a u - y V)`. -/
-private theorem lintegral_comp_prodMk_eq_lintegral_level {P : Measure Ω} [IsFiniteMeasure P]
-    {μ : Measure E} [μ.IsAddHaarMeasure] {ξ U : Ω → E} {V : Ω → 𝓧} {D : Ω → F}
+independent of `V`: given `V`, the vector `U` has density `u ↦ |det a| p(a u - y V)`, so
+`E[H(U, D)] = ∫ E[|det a| p(a u - y V) H(u, Ψ u V)] dμ(u)`. -/
+theorem lintegral_comp_prodMk_eq_lintegral_abs_det_mul_comp_sub_mul {P : Measure Ω}
+    [IsFiniteMeasure P] {μ : Measure E} [μ.IsAddHaarMeasure] {ξ U : Ω → E} {V : Ω → 𝓧} {D : Ω → F}
     (hV : AEMeasurable V P) {p : E → ℝ≥0∞} (hp : Measurable p)
     (hξ : HasLaw ξ (μ.withDensity p) P) (hind : IndepFun V ξ P) {a : E ≃L[ℝ] E} {y : 𝓧 → E}
     (hy : Measurable y) (hU : ∀ᵐ ω ∂P, a (U ω) = ξ ω + y (V ω)) {Ψ : E → 𝓧 → F}
@@ -188,29 +191,6 @@ private theorem lintegral_comp_prodMk_eq_lintegral_level {P : Measure Ω} [IsFin
     _ = _ := lintegral_congr fun u ↦
       lintegral_map' (hW.comp measurable_prodMk_left).aemeasurable hV
 
-omit [BorelSpace E] in
-/-- The joint law of `U` and `D`, when `U` has density `q` and is independent of `D - R U`. -/
-private theorem lintegral_comp_prodMk_eq_lintegral_residual
-    {P : Measure Ω} [IsFiniteMeasure P] {μ : Measure E} {U : Ω → E} {D : Ω → F}
-    (hD : AEMeasurable D P) {q : E → ℝ≥0∞} (hq : Measurable q)
-    (hU : HasLaw U (μ.withDensity q) P) {R : E → F} (hR : Measurable R)
-    (hres : IndepFun (fun ω ↦ D ω - R (U ω)) U P) {H : E × F → ℝ≥0∞} (hH : Measurable H) :
-    ∫⁻ ω, H (U ω, D ω) ∂P = ∫⁻ u, q u * ∫⁻ ω, H (u, D ω - R (U ω) + R u) ∂P ∂μ := by
-  have := FiniteDimensional.proper ℝ E
-  have := FiniteDimensional.proper ℝ F
-  have hZ : AEMeasurable (fun ω ↦ D ω - R (U ω)) P :=
-    hD.sub (hR.comp_aemeasurable hU.aemeasurable)
-  have hG : Measurable fun z : E × F ↦ H (z.1, z.2 + R z.1) := hH.comp (by fun_prop)
-  calc
-    _ = ∫⁻ ω, H (U ω, D ω - R (U ω) + R (U ω)) ∂P := by simp only [sub_add_cancel]
-    _ = ∫⁻ u, q u * ∫⁻ z, H (u, z + R u) ∂(P.map fun ω ↦ D ω - R (U ω)) ∂μ := by
-      rw [hres.symm.lintegral_comp_prodMk_eq_lintegral_lintegral hU.aemeasurable hZ hG, hU.map_eq]
-      exact lintegral_withDensity_eq_lintegral_mul _ hq hG.lintegral_prod_right'
-    _ = _ := by
-      refine lintegral_congr fun u ↦ ?_
-      rw [lintegral_map' (f := fun z ↦ H (u, z + R u))
-        (hH.comp (by fun_prop)).aemeasurable hZ]
-
 /-- **Conditioning on the value of a vector at every point.** Let `ξ` have a bounded continuous
 density `p` and be independent of `V`, let `a U = ξ + y V` for a linear automorphism `a`, and let
 `D = Ψ U V` with `Ψ` continuous in its first argument. If `U` has a continuous density `q` and
@@ -244,7 +224,8 @@ theorem lintegral_abs_det_mul_comp_sub_mul_eq_mul_lintegral {P : Measure Ω} [Is
       continuous ω :=
         (ENNReal.continuous_const_mul ENNReal.ofReal_ne_top).comp (hp.comp (by fun_prop)) }
   have hlevel {H : E × F → ℝ≥0∞} (hH : Measurable H) :=
-    lintegral_comp_prodMk_eq_lintegral_level (μ := μ) hV hp.measurable hξ hind hy hU hΨm hD hH
+    lintegral_comp_prodMk_eq_lintegral_abs_det_mul_comp_sub_mul (μ := μ) hV hp.measurable hξ hind hy
+      hU hΨm hD hH
   -- The density of `U` is the mean of the weights: the continuous versions agree.
   have hqW : q = fun u ↦ ∫⁻ ω, W u ω ∂P := by
     have hWcont := continuous_lintegral_of_dominated hW.aemeasurable
@@ -275,7 +256,8 @@ theorem lintegral_abs_det_mul_comp_sub_mul_eq_mul_lintegral {P : Measure Ω} [Is
     (fun ω ↦ by fun_prop) (fun H hH ↦ ?_) (fun H hH ↦ ?_) u hh
   · rw [lintegral_map' hH.aemeasurable hUD, hlevel hH]
   · rw [lintegral_map' hH.aemeasurable hUD,
-      lintegral_comp_prodMk_eq_lintegral_residual hDm hq.measurable hUq hR.measurable hres hH]
+      hres.lintegral_comp_prodMk_eq_lintegral_mul_lintegral_sub_add hDm hq.measurable hUq
+        hR.measurable hH]
     simp only [hconst]
 
 end Families

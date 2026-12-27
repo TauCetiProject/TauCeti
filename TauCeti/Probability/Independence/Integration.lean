@@ -10,6 +10,7 @@ public import Mathlib.Data.Matrix.Mul
 public import Mathlib.MeasureTheory.Function.L2Space
 public import TauCeti.Order.Partition.Finpartition
 public import Mathlib.Probability.Independence.Integration
+public import Mathlib.Probability.HasLaw
 public import Mathlib.Probability.IdentDistrib
 import Mathlib.MeasureTheory.Integral.Bochner.ContinuousLinearMap
 import TauCeti.Algebra.BigOperators.Finset.ProductWeight
@@ -61,6 +62,9 @@ own tests at every conjugate exponent pair (Hytönen–van Neerven–Veraar–We
 Banach Spaces II*, Proposition 6.3.4 and Remark 6.3.6).
 The integral of a measurable function of two independent variables is the iterated integral
 against their laws (`ProbabilityTheory.IndepFun.lintegral_comp_prodMk_eq_lintegral_lintegral`).
+If `U` has a density and `D - R U` is independent of `U`, for instance by a regression of `D` on
+`U`, this gives the joint law of `U` and `D`
+(`ProbabilityTheory.IndepFun.lintegral_comp_prodMk_eq_lintegral_mul_lintegral_sub_add`).
 If the sections of an event of two independent variables have probability at most `b`, restricting
 to this event multiplies the integral of a nonnegative function of the first variable by at most `b`
 (`ProbabilityTheory.IndepFun.setLIntegral_comp_le_mul_lintegral`).
@@ -373,6 +377,29 @@ theorem lintegral_comp_prodMk_eq_lintegral_lintegral {Ω α β : Type*}
     ∫⁻ ω, G (X ω, Y ω) ∂P = ∫⁻ x, ∫⁻ y, G (x, y) ∂P.map Y ∂P.map X := by
   rw [← lintegral_map' hG.aemeasurable (hX.prodMk hY), hXY.map_prod_eq_prod_map_map hX hY,
     lintegral_prod _ hG.aemeasurable]
+
+/-- The joint law of `U` and `D`, when `U` has density `q` with respect to `μ` and is independent of
+the residual `D - R U`: `E[H(U, D)] = ∫ q(u) E[H(u, D - R U + R u)] dμ(u)`. So `D - R U + R u` has
+the conditional law of `D` given `U = u`. -/
+theorem lintegral_comp_prodMk_eq_lintegral_mul_lintegral_sub_add {Ω α G : Type*}
+    [MeasurableSpace Ω] [MeasurableSpace α] [AddGroup G] [MeasurableSpace G] [MeasurableAdd₂ G]
+    [MeasurableSub₂ G] {P : Measure Ω} [IsFiniteMeasure P] {μ : Measure α} {U : Ω → α} {D : Ω → G}
+    {R : α → G} (hres : IndepFun (fun ω ↦ D ω - R (U ω)) U P) (hD : AEMeasurable D P)
+    {q : α → ℝ≥0∞} (hq : Measurable q) (hU : HasLaw U (μ.withDensity q) P) (hR : Measurable R)
+    {H : α × G → ℝ≥0∞} (hH : Measurable H) :
+    ∫⁻ ω, H (U ω, D ω) ∂P = ∫⁻ u, q u * ∫⁻ ω, H (u, D ω - R (U ω) + R u) ∂P ∂μ := by
+  have hZ : AEMeasurable (fun ω ↦ D ω - R (U ω)) P :=
+    hD.sub (hR.comp_aemeasurable hU.aemeasurable)
+  have hG : Measurable fun z : α × G ↦ H (z.1, z.2 + R z.1) := hH.comp (by fun_prop)
+  calc
+    _ = ∫⁻ ω, H (U ω, D ω - R (U ω) + R (U ω)) ∂P := by simp only [sub_add_cancel]
+    _ = ∫⁻ u, q u * ∫⁻ z, H (u, z + R u) ∂(P.map fun ω ↦ D ω - R (U ω)) ∂μ := by
+      rw [hres.symm.lintegral_comp_prodMk_eq_lintegral_lintegral hU.aemeasurable hZ hG, hU.map_eq]
+      exact lintegral_withDensity_eq_lintegral_mul _ hq hG.lintegral_prod_right'
+    _ = _ := by
+      refine lintegral_congr fun u ↦ ?_
+      rw [lintegral_map' (f := fun z ↦ H (u, z + R u))
+        (hH.comp (by fun_prop)).aemeasurable hZ]
 
 /-- Let `X` and `Y` be independent. If almost every section `{y | (x, y) ∈ s}` has probability at
 most `b` under the law of `Y`, then the integral of `f (X)` on the event `(X, Y) ∈ s` is at most `b`
