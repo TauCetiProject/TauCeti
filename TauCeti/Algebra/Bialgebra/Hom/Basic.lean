@@ -54,6 +54,8 @@ theorem id_toRingHom : (BialgHom.id R A : A →+* A) = RingHom.id A := rfl
 
 variable {R A}
 /-- Forget the coalgebra structure of bialgebra endomorphisms, preserving composition. -/
+-- Twisting modules by a group action needs the underlying algebra map by definition.
+@[expose]
 def toAlgHomMonoidHom : (A →ₐc[R] A) →* (A →ₐ[R] A) where
   toFun := BialgHom.toAlgHom
   map_one' := rfl

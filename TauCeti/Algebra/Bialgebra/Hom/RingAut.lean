@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Ring.Action.End
-public import Mathlib.RingTheory.Bialgebra.Hom
+public import TauCeti.Algebra.Bialgebra.Hom.Basic
 
 /-!
 # Ring automorphisms from a group of bialgebra endomorphisms
@@ -39,12 +39,9 @@ automorphisms. The inverse of the automorphism of `g` is `φ g⁻¹`. -/
 -- that the twisting action restricts scalars along the bialgebra map `φ g⁻¹`.
 @[expose]
 def bialgHomToRingAut : G →* RingAut H :=
-  let ρ : (H →ₐc[k] H) →* (H →+* H) :=
-    { toFun := fun f => f.toAlgHom.toRingHom
-      map_one' := rfl
-      map_mul' := fun _ _ => rfl }
-  letI := MulSemiringAction.compHom H (ρ.comp φ)
-  MulSemiringAction.toRingAut G H
+  (MulSemiringAction.toRingAut (H ≃ₐ[k] H) H).comp
+    ((AlgEquiv.algHomUnitsEquiv k H).toMonoidHom.comp
+      (BialgHom.toAlgHomMonoidHom.comp φ).toHomUnits)
 
 /-- The automorphism of `g` is `φ g` on elements. -/
 @[simp]

@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Combinatorics.SimpleGraph.Hamming
 public import TauCeti.Combinatorics.SimpleGraph.Spectrum
+import TauCeti.Combinatorics.SimpleGraph.AdjMatrix.PerronFrobenius
 import TauCeti.Combinatorics.SimpleGraph.Prod
 import TauCeti.Combinatorics.SimpleGraph.Spectrum.BoxProd
 
@@ -37,6 +38,8 @@ empty alphabet `H(1, 0)` has no vertex, while the formula for `d = 1` has one el
 
 * `SimpleGraph.adjSpectrum_hammingGraph`: the adjacency spectrum of `H(d, q)`.
 * `SimpleGraph.adjSpectrum_hypercube`: the adjacency spectrum of `Q_d`.
+* `SimpleGraph.secondAdjEigenvalue_hammingGraph`, `SimpleGraph.secondAdjEigenvalue_hypercube`:
+  for `d ≥ 1` and `q ≥ 2`, `θ₂(H(d, q)) = d (q - 1) - q`, in particular `θ₂(Q_d) = d - 2`.
 
 ## References
 
@@ -115,6 +118,51 @@ theorem adjSpectrum_hypercube (d : ℕ) :
     (hypercube d).adjSpectrum =
       ∑ i ∈ Finset.range (d + 1), Multiset.replicate (d.choose i) ((d : ℝ) - 2 * i) := by
   rw [adjSpectrum_hammingGraph]
+  norm_num
+
+/-- **The second adjacency eigenvalue of the Hamming graph.** For `d ≥ 1` and an alphabet with
+`q ≥ 2` letters, `θ₂(H(d, q)) = d (q - 1) - q`, the term `i = 1` of the spectrum. -/
+@[simp]
+theorem secondAdjEigenvalue_hammingGraph {d : ℕ} (hd : d ≠ 0) (Q : Type*) [Fintype Q]
+    [DecidableEq Q] [Nontrivial Q] :
+    (hammingGraph d Q).secondAdjEigenvalue = (d : ℝ) * (Fintype.card Q - 1) - Fintype.card Q := by
+  have hq : 1 < Fintype.card Q := Fintype.one_lt_card
+  have hq' : (1 : ℝ) < Fintype.card Q := by exact_mod_cast hq
+  have hθ₁ : (hammingGraph d Q).largestEigenvalue = (d : ℝ) * (Fintype.card Q - 1) := by
+    rw [(hammingGraph_isRegularOfDegree d Q).largestEigenvalue_eq, Nat.cast_mul,
+      Nat.cast_sub hq.le, Nat.cast_one]
+  have hmem {θ : ℝ} : θ ∈ (hammingGraph d Q).adjSpectrum ↔ ∃ i < d + 1,
+      d.choose i * (Fintype.card Q - 1) ^ i ≠ 0 ∧
+        θ = (d : ℝ) * (Fintype.card Q - 1) - Fintype.card Q * i := by
+    simp [adjSpectrum_hammingGraph, Multiset.mem_sum, Multiset.mem_replicate]
+  refine le_antisymm ?_ ?_
+  · -- `θ₂ < θ₁ = d (q - 1)` excludes the term `i = 0`.
+    have hcard : 2 ≤ Fintype.card (Fin d → Q) := by
+      rw [Fintype.card_fun, Fintype.card_fin]
+      calc 2 ≤ Fintype.card Q := hq
+        _ ≤ Fintype.card Q ^ d := Nat.le_self_pow hd _
+    have hlt := (hammingGraph_connected d Q).secondAdjEigenvalue_lt_largestEigenvalue hcard
+    obtain ⟨i, -, -, hi⟩ := hmem.1 (Multiset.mem_of_mem_erase
+      ((hammingGraph d Q).secondAdjEigenvalue_mem_erase_adjSpectrum hcard))
+    rw [hθ₁, hi] at hlt
+    rw [hi]
+    have hi1 : (1 : ℝ) ≤ i := by
+      rcases Nat.eq_zero_or_pos i with rfl | h
+      · simp at hlt
+      · exact_mod_cast h
+    nlinarith
+  · -- The term `i = 1` has multiplicity `d (q - 1) ≠ 0` and is not `θ₁`.
+    refine le_secondAdjEigenvalue_of_mem_erase_adjSpectrum _ (Multiset.mem_erase_of_ne ?_ |>.2
+      (hmem.2 ⟨1, by omega, ?_, by simp⟩))
+    · rw [hθ₁]
+      linarith
+    · rw [Nat.choose_one_right, pow_one]
+      exact Nat.mul_ne_zero hd (by omega)
+
+/-- **The second adjacency eigenvalue of the hypercube.** For `d ≥ 1`, `θ₂(Q_d) = d - 2`. -/
+theorem secondAdjEigenvalue_hypercube {d : ℕ} (hd : d ≠ 0) :
+    (hypercube d).secondAdjEigenvalue = d - 2 := by
+  rw [secondAdjEigenvalue_hammingGraph hd]
   norm_num
 
 end SimpleGraph
