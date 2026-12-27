@@ -16,30 +16,30 @@ Let `M` be a Néron model of a group object `A` of `Over η` relative to `j : η
 Néron model of an abelian variety over the fraction field of a discrete valuation ring `R`, and let
 `s` be a closed point of `S` not in the image of `j`, such as the closed point of `Spec R`. With
 the group law of `M`, removing from `M` the points of its fibre over `s` outside the identity
-component of that fibre leaves an open subgroup scheme `M.identityComponent hs`
+component of that fibre leaves an open subgroup scheme `M.identityComponentAt hs`
 (`CategoryTheory.Grp.identityComponentAt`). It is smooth, separated and, over a locally Noetherian
 base, quasi-compact over `S`. Its fibre over `s` is the identity component of the fibre of `M`, and
 since its base change along `j` is that of `M`, it carries the marking of `M`.
 
 Over a discrete valuation ring, the generic fibre `A` of an abelian variety is connected, so
-`M.identityComponent hs` is the identity component `M⁰` of the Néron model: the open subgroup scheme
-whose fibres are the identity components of the fibres of `M`. If the fibre of `M` over `s` is
-connected, as for an abelian scheme, then `M⁰ = M`.
+`M.identityComponentAt hs` is the identity component `M⁰` of the Néron model: the open subgroup
+scheme whose fibres are the identity components of the fibres of `M`. If the fibre of `M` over `s`
+is connected, as for an abelian scheme, then `M⁰ = M`.
 
 The extension to Néron models of a homomorphism `A ⟶ B` maps `M⁰` into the identity component of
 the Néron model of `B`, compatibly with identities, composition and the markings.
 
 ## Main declarations
 
-* `TauCeti.AlgebraicGeometry.Neron.NeronModel.identityComponent`: the identity component, with its
-  inclusion `NeronModel.identityComponentι`.
-* `NeronModel.identityComponentGenericIso`: the marking of the identity component.
-* `CategoryTheory.Grp.identityComponentAtFiberIso`: the fibre over `s` of the identity component is
-  the identity component of the fibre of the model.
-* `NeronModel.identityComponentMap`: the extension of a homomorphism, restricted to the identity
-  components, with `identityComponentMap_id` and `identityComponentMap_comp`.
-* `AbelianScheme.isIso_neronModel_identityComponentι`: the identity component of the Néron model of
-  an abelian scheme is the whole model.
+* `TauCeti.AlgebraicGeometry.Neron.NeronModel.identityComponentAt`: the identity component at the
+  closed point `s`, with its inclusion `NeronModel.identityComponentAtι`.
+* `NeronModel.identityComponentAtGenericIso`: the marking of the identity component at `s`.
+* `CategoryTheory.Grp.identityComponentAtFiberIso`: the fibre over `s` of the identity component at
+  `s` is the identity component of the fibre of the model.
+* `NeronModel.identityComponentAtMap`: the extension of a homomorphism, restricted to the identity
+  components at `s`, with `identityComponentAtMap_id` and `identityComponentAtMap_comp`.
+* `AbelianScheme.isIso_neronModel_identityComponentAtι`: the identity component at `s` of the Néron
+  model of an abelian scheme is the whole model.
 
 ## References
 
@@ -70,97 +70,103 @@ variable {j : T ⟶ S} {A B C : Over T} [GrpObj A] [GrpObj B] [GrpObj C] (M : Ne
 /-- The identity component of a Néron model at the closed point `s`: the open subgroup scheme of
 the model obtained by removing the points of its fibre over `s` outside the identity component of
 that fibre. -/
-abbrev identityComponent : Grp (Over S) :=
+abbrev identityComponentAt : Grp (Over S) :=
   (Grp.mk M.model).identityComponentAt hs
 
-/-- The inclusion of the identity component into the Néron model. -/
-abbrev identityComponentι : M.identityComponent hs ⟶ Grp.mk M.model :=
+/-- The inclusion of the identity component at the closed point `s` into the Néron model. -/
+abbrev identityComponentAtι : M.identityComponentAt hs ⟶ Grp.mk M.model :=
   (Grp.mk M.model).identityComponentAtι hs
 
-/-- Over a locally Noetherian base, the identity component of a Néron model is quasi-compact. -/
-instance quasiCompact_identityComponent [IsLocallyNoetherian S] :
-    QuasiCompact (M.identityComponent hs).X.hom :=
+/-- Over a locally Noetherian base, the identity component of a Néron model at the closed point `s`
+is quasi-compact. -/
+instance quasiCompact_identityComponentAt [IsLocallyNoetherian S] :
+    QuasiCompact (M.identityComponentAt hs).X.hom :=
   haveI := LocallyOfFiniteType.isLocallyNoetherian M.model.hom
   inferInstance
 
-/-- The marking of the identity component: if `s` is not in the image of `j`, its base change along
-`j` is identified with `A` through the inclusion into the model and the marking of the model. -/
-def identityComponentGenericIso (hj : s ∉ Set.range j) :
-    (Over.pullback j).obj (M.identityComponent hs).X ≅ A :=
+/-- The marking of the identity component at the closed point `s`: if `s` is not in the image of
+`j`, its base change along `j` is identified with `A` through the inclusion into the model and the
+marking of the model. -/
+def identityComponentAtGenericIso (hj : s ∉ Set.range j) :
+    (Over.pullback j).obj (M.identityComponentAt hs).X ≅ A :=
   haveI := (Grp.mk M.model).isIso_pullback_map_identityComponentAtι hs j hj
-  haveI : IsIso ((Over.pullback j).map (M.identityComponentι hs).hom.hom) :=
+  -- `Functor.mapGrp` acts on underlying morphisms by the functor itself, so the image of the base
+  -- change of the inclusion under `Grp.forget` is by definition `(Over.pullback j).map` of its
+  -- underlying morphism; the objects agree only up to this unfolding, so `simp` cannot bridge them.
+  haveI : IsIso ((Over.pullback j).map (M.identityComponentAtι hs).hom.hom) :=
     inferInstanceAs (IsIso ((Grp.forget _).map ((Over.pullback j).mapGrp.map
-      (M.identityComponentι hs))))
-  asIso ((Over.pullback j).map (M.identityComponentι hs).hom.hom) ≪≫ M.genericIso
+      (M.identityComponentAtι hs))))
+  asIso ((Over.pullback j).map (M.identityComponentAtι hs).hom.hom) ≪≫ M.genericIso
 
-/-- The marking of the identity component is the base change of its inclusion followed by the
+/-- The marking of the identity component at `s` is the base change of its inclusion followed by the
 marking of the model. -/
 @[simp]
-theorem identityComponentGenericIso_hom (hj : s ∉ Set.range j) :
-    (M.identityComponentGenericIso hs hj).hom =
-      (Over.pullback j).map (M.identityComponentι hs).hom.hom ≫ M.genericIso.hom :=
+theorem identityComponentAtGenericIso_hom (hj : s ∉ Set.range j) :
+    (M.identityComponentAtGenericIso hs hj).hom =
+      (Over.pullback j).map (M.identityComponentAtι hs).hom.hom ≫ M.genericIso.hom :=
   (rfl)
 
-/-- The restriction to identity components of the extension to Néron models of a homomorphism
-`φ : A ⟶ B`. -/
-def identityComponentMap (N : NeronModel j B) (φ : A ⟶ B) [IsMonHom φ] :
-    M.identityComponent hs ⟶ N.identityComponent hs :=
+/-- The restriction to the identity components at the closed point `s` of the extension to Néron
+models of a homomorphism `φ : A ⟶ B`. -/
+def identityComponentAtMap (N : NeronModel j B) (φ : A ⟶ B) [IsMonHom φ] :
+    M.identityComponentAt hs ⟶ N.identityComponentAt hs :=
   Grp.identityComponentAtMap hs (Grp.homMk (M.extendHom N φ))
 
 /-- The restriction to identity components of the extension of `φ` is the restriction of the
 extension of `φ`. -/
 @[reassoc (attr := simp)]
-theorem identityComponentMap_identityComponentι (N : NeronModel j B) (φ : A ⟶ B) [IsMonHom φ] :
-    M.identityComponentMap hs N φ ≫ N.identityComponentι hs =
-      M.identityComponentι hs ≫ Grp.homMk (M.extendHom N φ) :=
+theorem identityComponentAtMap_identityComponentAtι (N : NeronModel j B) (φ : A ⟶ B)
+    [IsMonHom φ] :
+    M.identityComponentAtMap hs N φ ≫ N.identityComponentAtι hs =
+      M.identityComponentAtι hs ≫ Grp.homMk (M.extendHom N φ) :=
   Grp.identityComponentAtMap_identityComponentAtι hs _
 
 /-- The restriction to identity components of the extension of `φ` restricts to `φ` along the
 markings. -/
 @[reassoc]
-theorem map_identityComponentMap_comp_identityComponentGenericIso_hom (N : NeronModel j B)
+theorem map_identityComponentAtMap_comp_identityComponentAtGenericIso_hom (N : NeronModel j B)
     (φ : A ⟶ B) [IsMonHom φ] (hj : s ∉ Set.range j) :
-    (Over.pullback j).map (M.identityComponentMap hs N φ).hom.hom ≫
-        (N.identityComponentGenericIso hs hj).hom =
-      (M.identityComponentGenericIso hs hj).hom ≫ φ := by
+    (Over.pullback j).map (M.identityComponentAtMap hs N φ).hom.hom ≫
+        (N.identityComponentAtGenericIso hs hj).hom =
+      (M.identityComponentAtGenericIso hs hj).hom ≫ φ := by
   have h := congrArg (fun f ↦ ((Over.pullback j).map f.hom.hom))
-    (M.identityComponentMap_identityComponentι hs N φ)
+    (M.identityComponentAtMap_identityComponentAtι hs N φ)
   simp only [Grp.comp_hom_hom, Functor.map_comp] at h
-  simp only [identityComponentGenericIso_hom, ← Category.assoc, h]
+  simp only [identityComponentAtGenericIso_hom, ← Category.assoc, h]
   simp
 
 /-- The restriction to identity components of the extension of the identity is the identity. -/
 @[simp]
-theorem identityComponentMap_id : M.identityComponentMap hs M (𝟙 A) = 𝟙 _ := by
+theorem identityComponentAtMap_id : M.identityComponentAtMap hs M (𝟙 A) = 𝟙 _ := by
   have h : Grp.homMk (M.extendHom M (𝟙 A)) = 𝟙 (Grp.mk M.model) :=
     Grp.hom_ext _ _ M.extendHom_id
-  rw [← cancel_mono (M.identityComponentι hs), identityComponentMap_identityComponentι, h,
+  rw [← cancel_mono (M.identityComponentAtι hs), identityComponentAtMap_identityComponentAtι, h,
     Category.id_comp, Category.comp_id]
 
 /-- The restriction to identity components of extensions is compatible with composition. -/
 @[reassoc (attr := simp)]
-theorem identityComponentMap_comp (N : NeronModel j B) (P : NeronModel j C) (φ : A ⟶ B)
+theorem identityComponentAtMap_comp (N : NeronModel j B) (P : NeronModel j C) (φ : A ⟶ B)
     (ψ : B ⟶ C) [IsMonHom φ] [IsMonHom ψ] :
-    M.identityComponentMap hs N φ ≫ N.identityComponentMap hs P ψ =
-      M.identityComponentMap hs P (φ ≫ ψ) := by
+    M.identityComponentAtMap hs N φ ≫ N.identityComponentAtMap hs P ψ =
+      M.identityComponentAtMap hs P (φ ≫ ψ) := by
   have h : Grp.homMk (M.extendHom P (φ ≫ ψ)) =
       (Grp.homMk (M.extendHom N φ) : Grp.mk M.model ⟶ Grp.mk N.model) ≫
         (Grp.homMk (N.extendHom P ψ) : Grp.mk N.model ⟶ Grp.mk P.model) :=
     Grp.hom_ext _ _ (M.extendHom_comp N P φ ψ).symm
-  rw [← cancel_mono (P.identityComponentι hs)]
-  simp only [Category.assoc, identityComponentMap_identityComponentι,
-    identityComponentMap_identityComponentι_assoc, h]
+  rw [← cancel_mono (P.identityComponentAtι hs)]
+  simp only [Category.assoc, identityComponentAtMap_identityComponentAtι,
+    identityComponentAtMap_identityComponentAtι_assoc, h]
 
 end NeronModel
 
 end Neron
 
-/-- The identity component of the Néron model of an abelian scheme is the whole model: the fibres
-of an abelian scheme are connected. -/
-theorem AbelianScheme.isIso_neronModel_identityComponentι [IsIntegral S] [IsLocallyNoetherian S]
-    [IsNormalScheme S] (hdim : topologicalKrullDim S ≤ 1)
+/-- The identity component at a closed point `s` of the Néron model of an abelian scheme is the
+whole model: the fibres of an abelian scheme are connected. -/
+theorem AbelianScheme.isIso_neronModel_identityComponentAtι [IsIntegral S]
+    [IsLocallyNoetherian S] [IsNormalScheme S] (hdim : topologicalKrullDim S ≤ 1)
     (A : AbelianScheme S) {s : S} (hs : IsClosed ({s} : Set S)) :
-    IsIso ((A.neronModel hdim).identityComponentι hs) :=
+    IsIso ((A.neronModel hdim).identityComponentAtι hs) :=
   haveI : PreconnectedSpace ((A.neronModel hdim).model.hom.fiber s) :=
     inferInstanceAs (PreconnectedSpace (A.toOver.hom.fiber s))
   (Grp.mk (A.neronModel hdim).model).isIso_identityComponentAtι hs

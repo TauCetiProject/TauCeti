@@ -13,7 +13,6 @@ public import TauCeti.AlgebraicGeometry.Geometrically.Connected
 public import TauCeti.AlgebraicGeometry.GroupScheme.BaseChange
 public import TauCeti.AlgebraicGeometry.GroupScheme.OpenSubgroup
 public import TauCeti.AlgebraicGeometry.RationalPoint.Dense
-import Mathlib.AlgebraicGeometry.Morphisms.IsIso
 import Mathlib.AlgebraicGeometry.Morphisms.UniversallyOpen
 import TauCeti.AlgebraicGeometry.GroupScheme.Translation
 import TauCeti.AlgebraicGeometry.Morphisms.OpenImmersion
@@ -45,10 +44,9 @@ form a subgroup of finite index in the rational points
 `n`-th power of a rational point for every `n > 0` lies in the identity component
 (`CategoryTheory.Grp.mem_identityComponentPoints_of_forall_exists_pow_eq`).
 
-More generally, points with values in any scheme over the field whose image lies in the connected
-component of the identity are stable under the group operations
-(`CategoryTheory.Grp.range_mul_subset_connectedComponent`), and a homomorphism maps the connected
-component of the identity into that of its target
+More generally, an open subscheme whose underlying set is the connected component of the identity
+is an open subgroup scheme (`CategoryTheory.Grp.isOpenSubgroup_of_coe_eq_connectedComponent`), and a
+homomorphism maps the connected component of the identity into that of its target
 (`CategoryTheory.Grp.apply_mem_connectedComponent`).
 
 ## Main declarations
@@ -187,6 +185,14 @@ private instance geometricallyConnected_identityOpen :
 
 private theorem isOpenSubgroup_identityOpen : G.IsOpenSubgroup (identityOpen G) :=
   isOpenSubgroup_of_eq_connectedComponent (coe_identityOpen G) inferInstance
+
+/-- An open subscheme of a group scheme locally of finite type over a field whose underlying set is
+the connected component of the identity is an open subgroup scheme. -/
+theorem isOpenSubgroup_of_coe_eq_connectedComponent {U : G.X.left.Opens}
+    (hU : (U : Set G.X.left) = connectedComponent (Over.pointValue η[G.X])) :
+    G.IsOpenSubgroup U :=
+  (TopologicalSpace.Opens.ext (hU.trans (coe_identityOpen G).symm) :
+    U = identityOpen G) ▸ isOpenSubgroup_identityOpen G
 
 /-- The identity component of a group scheme locally of finite type over a field, equipped with
 its open subscheme structure and the induced group law. -/
@@ -369,13 +375,7 @@ instance isIso_identityComponentLift {H : Grp (Over (Spec (.of k)))} [Preconnect
       exact Set.mem_range_self y
     refine ⟨z, G.identityComponentι.hom.hom.left.isOpenEmbedding.injective ?_⟩
     rw [← hz, ← Scheme.Hom.comp_apply, hc]
-  have : IsIso (G.identityComponentLift f).hom.hom.left :=
-    (isIso_iff_isOpenImmersion_and_surjective _).mpr ⟨inferInstance, inferInstance⟩
-  -- The forgetful functor `Grp ⥤ Mon ⥤ Over ⥤ Scheme` reflects isomorphisms.
-  have : IsIso ((Grp.forget₂Mon _ ⋙ Mon.forget _ ⋙ Over.forget _).map
-      (G.identityComponentLift f)) :=
-    inferInstanceAs (IsIso (G.identityComponentLift f).hom.hom.left)
-  exact isIso_of_reflects_iso _ (Grp.forget₂Mon _ ⋙ Mon.forget _ ⋙ Over.forget _)
+  exact isIso_of_isOpenImmersion_of_surjective _
 
 /-- The identity component is a normal subgroup scheme: conjugation `(g, h) ↦ g * h * g⁻¹` maps
 `G × G⁰` into `G⁰`. -/
@@ -446,50 +446,13 @@ instance smooth_identityComponent [Smooth G.X.hom] : Smooth G.identityComponent.
 instance isProper_identityComponent [IsProper G.X.hom] : IsProper G.identityComponent.X.hom :=
   Over.w G.identityComponentι.hom.hom ▸ inferInstance
 
-section Points
-
-variable [LocallyOfFiniteType G.X.hom]
-
-/-- The unit point of a group scheme over a field lands in the connected component of the
-identity. -/
-theorem range_one_subset_connectedComponent (T : Over (Spec (.of k))) :
-    Set.range (1 : T ⟶ G.X).left ⊆ connectedComponent (Over.pointValue η[G.X]) := by
-  rw [← MonObj.one_comp G.identityComponentι.hom.hom, ← range_identityComponentι, Over.comp_left]
-  exact Scheme.Hom.range_comp_subset_range _ _
-
-/-- Points of a group scheme over a field with image in the connected component of the identity
-are stable under products. -/
-theorem range_mul_subset_connectedComponent {T : Over (Spec (.of k))} {a b : T ⟶ G.X}
-    (ha : Set.range a.left ⊆ connectedComponent (Over.pointValue η[G.X]))
-    (hb : Set.range b.left ⊆ connectedComponent (Over.pointValue η[G.X])) :
-    Set.range (a * b).left ⊆ connectedComponent (Over.pointValue η[G.X]) := by
-  rw [← G.identityComponentLiftOfRange_identityComponentι a ha,
-    ← G.identityComponentLiftOfRange_identityComponentι b hb, ← MonObj.mul_comp,
-    ← range_identityComponentι, Over.comp_left]
-  exact Scheme.Hom.range_comp_subset_range _ _
-
-/-- Points of a group scheme over a field with image in the connected component of the identity
-are stable under inverses. -/
-theorem range_inv_subset_connectedComponent {T : Over (Spec (.of k))} {a : T ⟶ G.X}
-    (ha : Set.range a.left ⊆ connectedComponent (Over.pointValue η[G.X])) :
-    Set.range a⁻¹.left ⊆ connectedComponent (Over.pointValue η[G.X]) := by
-  rw [← G.identityComponentLiftOfRange_identityComponentι a ha, ← GrpObj.inv_comp,
-    ← range_identityComponentι, Over.comp_left]
-  exact Scheme.Hom.range_comp_subset_range _ _
-
 /-- A homomorphism of group schemes over a field maps the connected component of the identity
 into the connected component of the identity. -/
-theorem apply_mem_connectedComponent {H : Grp (Over (Spec (.of k)))} [LocallyOfFiniteType H.X.hom]
-    (f : G ⟶ H) {c : G.X.left} (hc : c ∈ connectedComponent (Over.pointValue η[G.X])) :
+theorem apply_mem_connectedComponent {H : Grp (Over (Spec (.of k)))} (f : G ⟶ H) {c : G.X.left}
+    (hc : c ∈ connectedComponent (Over.pointValue η[G.X])) :
     f.hom.hom.left c ∈ connectedComponent (Over.pointValue η[H.X]) := by
-  rw [← range_identityComponentι] at hc
-  obtain ⟨d, rfl⟩ := hc
-  rw [← Scheme.Hom.comp_apply, ← Over.comp_left, ← Grp.comp_hom_hom,
-    ← H.identityComponentLift_identityComponentι (G.identityComponentι ≫ f), Grp.comp_hom_hom,
-    ← range_identityComponentι, Over.comp_left, Scheme.Hom.comp_apply]
-  exact ⟨_, rfl⟩
-
-end Points
+  have := f.hom.hom.left.continuous.mapsTo_connectedComponent _ hc
+  rwa [← Over.pointValue_comp, IsMonHom.one_hom] at this
 
 end
 

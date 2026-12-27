@@ -35,6 +35,8 @@ The construction is functorial: a homomorphism `G ⟶ H` maps `G.identityCompone
   `CategoryTheory.Grp.identityComponentAtι`.
 * `CategoryTheory.Grp.mem_identityComponentAtOpens_iff`: a point of `G` lies in it exactly when
   every point of the fibre over `s` above it lies in the connected component of the identity.
+* `CategoryTheory.Grp.identityComponentAtLift`: a homomorphism to `G` with image in
+  `G.identityComponentAtOpens hs` factors through `G.identityComponentAt hs`.
 * `CategoryTheory.Grp.isIso_pullback_map_identityComponentAtι`: after base change to a scheme
   with no point over `s`, the inclusion becomes an isomorphism.
 * `CategoryTheory.Grp.identityComponentAtFiberIso`: the fibre over `s` is the identity component
@@ -62,26 +64,6 @@ noncomputable section
 
 variable {S : Scheme.{u}} (G : Grp (Over S)) {s : S}
 
-/-- The projection from the fibre of `G` over `s` to `G`. -/
-private abbrev fiberπ (s : S) :
-    ((Over.pullback (S.fromSpecResidueField s)).mapGrp.obj G).X.left ⟶ G.X.left :=
-  pullback.fst G.X.hom (S.fromSpecResidueField s)
-
-/-- The image of the fibre of `G` over `s` is the preimage of `s`. -/
-private theorem range_fiberπ (s : S) : Set.range (G.fiberπ s) = G.X.hom ⁻¹' {s} :=
-  (Scheme.Pullback.range_fst _ _).trans (by rw [Scheme.range_fromSpecResidueField])
-
-/-- The points of the fibre of `G` over `s` lie over `s`. -/
-private theorem apply_fiberπ (s : S)
-    (c : ((Over.pullback (S.fromSpecResidueField s)).mapGrp.obj G).X.left) :
-    G.X.hom (G.fiberπ s c) = s := by
-  have : G.fiberπ s c ∈ Set.range (G.fiberπ s) := ⟨c, rfl⟩
-  rwa [range_fiberπ] at this
-
-/-- The fibre of `G` over `s` is embedded in `G`. -/
-private theorem isEmbedding_fiberπ (s : S) : Topology.IsEmbedding (G.fiberπ s) :=
-  (G.X.hom.fiberι s).isEmbedding
-
 /-- The points of the connected component of the identity of the fibre of `G` over `s`. -/
 private abbrev fiberIdentitySet (s : S) :
     Set ((Over.pullback (S.fromSpecResidueField s)).mapGrp.obj G).X.left :=
@@ -97,13 +79,15 @@ private theorem isOpen_fiberIdentitySet (s : S) : IsOpen (G.fiberIdentitySet s) 
 /-- The open subset of `G` obtained by removing the points of the fibre over the closed point `s`
 that lie outside the connected component of the identity of that fibre. -/
 def identityComponentAtOpens (hs : IsClosed ({s} : Set S)) : G.X.left.Opens where
-  carrier := (G.fiberπ s '' (G.fiberIdentitySet s)ᶜ)ᶜ
+  -- The fibre of `G` over `s` is by definition the underlying scheme of its base change to the
+  -- residue field, so `fiberι` is the projection from the latter to `G`.
+  carrier := (G.X.hom.fiberι s '' (G.fiberIdentitySet s)ᶜ)ᶜ
   is_open' := by
     refine isOpen_compl_iff.mpr ?_
-    have hrange : IsClosed (Set.range (G.fiberπ s)) := by
-      rw [range_fiberπ]
+    have hrange : IsClosed (Set.range (G.X.hom.fiberι s)) := by
+      rw [Scheme.Hom.range_fiberι]
       exact hs.preimage G.X.hom.continuous
-    exact (Topology.IsClosedEmbedding.mk (G.isEmbedding_fiberπ s) hrange).isClosedMap _
+    exact (Topology.IsClosedEmbedding.mk (G.X.hom.fiberι s).isEmbedding hrange).isClosedMap _
       (G.isOpen_fiberIdentitySet s).isClosed_compl
 
 variable (hs : IsClosed ({s} : Set S))
@@ -124,7 +108,7 @@ theorem mem_identityComponentAtOpens_iff (x : G.X.left) :
 theorem mem_identityComponentAtOpens_of_ne {x : G.X.left} (hx : G.X.hom x ≠ s) :
     x ∈ G.identityComponentAtOpens hs :=
   (G.mem_identityComponentAtOpens_iff hs x).mpr fun c hc ↦
-    (hx (by rw [← hc]; exact G.apply_fiberπ s c)).elim
+    (hx (by rw [← hc]; exact (G.X.hom.range_fiberι s).subset ⟨c, rfl⟩)).elim
 
 /-- A point of the fibre of `G` over `s` lies in `G.identityComponentAtOpens hs` exactly when it
 lies in the connected component of the identity of the fibre. -/
@@ -134,7 +118,7 @@ theorem fst_mem_identityComponentAtOpens_iff
       c ∈ connectedComponent (Over.pointValue (k := S.residueField s)
         η[((Over.pullback (S.fromSpecResidueField s)).mapGrp.obj G).X]) := by
   rw [mem_identityComponentAtOpens_iff]
-  exact ⟨fun h ↦ h c rfl, fun h c' hc' ↦ (G.isEmbedding_fiberπ s).injective hc' ▸ h⟩
+  exact ⟨fun h ↦ h c rfl, fun h c' hc' ↦ (G.X.hom.fiberι s).isEmbedding.injective hc' ▸ h⟩
 
 /-- A point of the base change of `G` to the residue field at `s` has image in the connected
 component of the identity exactly when the corresponding point of `G` has image in
@@ -146,12 +130,10 @@ private theorem range_subset_fiberIdentitySet_iff {T : Over (Spec (S.residueFiel
           (TauCeti.GroupScheme.baseChangePointMulEquiv (S.fromSpecResidueField s) G T a).left ⊆
         G.identityComponentAtOpens hs := by
   have h : (TauCeti.GroupScheme.baseChangePointMulEquiv (S.fromSpecResidueField s) G T a).left =
-      a.left ≫ G.fiberπ s :=
+      a.left ≫ pullback.fst G.X.hom (S.fromSpecResidueField s) :=
     TauCeti.GroupScheme.baseChangePointMulEquiv_apply_left _ _ _ _
   rw [h, Set.range_subset_iff, Set.range_subset_iff]
-  exact forall_congr' fun t ↦ by
-    rw [Scheme.Hom.comp_apply]
-    exact (G.fst_mem_identityComponentAtOpens_iff hs _).symm
+  exact forall_congr' fun t ↦ (G.fst_mem_identityComponentAtOpens_iff hs (a.left t)).symm
 
 /-- A point of `G` has image in `G.identityComponentAtOpens hs` exactly when its restriction over
 the fibre at `s`, a point of the base change of `G`, has image in the connected component of the
@@ -185,16 +167,20 @@ private theorem range_subset_identityComponentAtOpens_iff {T : Over S} (a : T �
 leaves an open subgroup scheme. -/
 theorem isOpenSubgroup_identityComponentAtOpens :
     G.IsOpenSubgroup (G.identityComponentAtOpens hs) := by
+  -- The connected component of the identity of the fibre is an open subgroup scheme of the fibre.
+  have hF := isOpenSubgroup_of_coe_eq_connectedComponent (k := S.residueField s)
+    ((Over.pullback (S.fromSpecResidueField s)).mapGrp.obj G)
+    (U := ⟨G.fiberIdentitySet s, G.isOpen_fiberIdentitySet s⟩) rfl
   refine ⟨?_, fun {T a b} ha hb ↦ ?_, fun {T a} ha ↦ ?_⟩
   · rw [MonObj.one_eq_one, G.range_subset_identityComponentAtOpens_iff hs, MonObj.comp_one,
-      map_one]
-    exact range_one_subset_connectedComponent (k := S.residueField s) _ _
+      map_one, Hom.one_def, Over.comp_left]
+    exact (Scheme.Hom.range_comp_subset_range _ _).trans hF.range_one_subset
   · rw [G.range_subset_identityComponentAtOpens_iff hs] at ha hb ⊢
     rw [MonObj.comp_mul, map_mul]
-    exact range_mul_subset_connectedComponent (k := S.residueField s) _ ha hb
+    exact hF.range_mul_subset ha hb
   · rw [G.range_subset_identityComponentAtOpens_iff hs] at ha ⊢
     rw [GrpObj.comp_inv, map_inv]
-    exact range_inv_subset_connectedComponent (k := S.residueField s) _ ha
+    exact hF.range_inv_subset ha
 
 /-- The open subgroup scheme of `G` obtained by removing the points of the fibre over the closed
 point `s` that lie outside the identity component of that fibre. It agrees with `G` away from `s`,
@@ -258,6 +244,21 @@ theorem identityComponentAtLiftOfRange_identityComponentAtι {T : Over S} (a : T
     G.identityComponentAtLiftOfRange hs a ha ≫ (G.identityComponentAtι hs).hom.hom = a :=
   G.openSubgroupLiftOfRange_openSubgroupι _ a ha
 
+/-- A homomorphism to `G` factors through `G.identityComponentAt hs` when its image lies in
+`G.identityComponentAtOpens hs`. Uniqueness follows by cancelling the monomorphism
+`identityComponentAtι`. -/
+def identityComponentAtLift {K : Grp (Over S)} (f : K ⟶ G)
+    (hf : Set.range f.hom.hom.left ⊆ G.identityComponentAtOpens hs) :
+    K ⟶ G.identityComponentAt hs :=
+  G.openSubgroupLift _ f hf
+
+/-- Composing the lift with the inclusion recovers the original homomorphism. -/
+@[reassoc (attr := simp)]
+theorem identityComponentAtLift_identityComponentAtι {K : Grp (Over S)} (f : K ⟶ G)
+    (hf : Set.range f.hom.hom.left ⊆ G.identityComponentAtOpens hs) :
+    G.identityComponentAtLift hs f hf ≫ G.identityComponentAtι hs = f :=
+  G.openSubgroupLift_openSubgroupι _ f hf
+
 section BaseChange
 
 variable {Y : Scheme.{u}} (φ : Y ⟶ S)
@@ -290,12 +291,7 @@ theorem isIso_pullback_map_identityComponentAtι (hφ : s ∉ Set.range φ) :
     rw [Scheme.Pullback.range_fst] at hz
     obtain ⟨y, hy⟩ := hz
     exact hφ ⟨y, hy.trans h⟩
-  have : IsIso ((Over.pullback φ).mapGrp.map (G.identityComponentAtι hs)).hom.hom.left :=
-    (isIso_iff_isOpenImmersion_and_surjective _).mpr ⟨inferInstance, inferInstance⟩
-  have : IsIso ((Grp.forget₂Mon _ ⋙ Mon.forget _ ⋙ Over.forget _).map
-      ((Over.pullback φ).mapGrp.map (G.identityComponentAtι hs))) :=
-    inferInstanceAs (IsIso ((Over.pullback φ).mapGrp.map (G.identityComponentAtι hs)).hom.hom.left)
-  exact isIso_of_reflects_iso _ (Grp.forget₂Mon _ ⋙ Mon.forget _ ⋙ Over.forget _)
+  exact isIso_of_isOpenImmersion_of_surjective _
 
 /-- The image of the base change of the inclusion of `G.identityComponentAt hs` to the residue
 field at `s` is the connected component of the identity of the fibre of `G`. -/
@@ -308,9 +304,12 @@ theorem range_pullback_fromSpecResidueField_map_identityComponentAtι :
   ext c
   exact G.fst_mem_identityComponentAtOpens_iff hs c
 
-instance connectedSpace_pullback_fromSpecResidueField_identityComponentAt :
-    ConnectedSpace ((Over.pullback (S.fromSpecResidueField s)).mapGrp.obj
-      (G.identityComponentAt hs)).X.left := by
+instance connectedSpace_fiber_identityComponentAt :
+    ConnectedSpace ((G.identityComponentAt hs).X.hom.fiber s) := by
+  -- The fibre over `s` is by definition the underlying scheme of the base change to the residue
+  -- field.
+  change ConnectedSpace ((Over.pullback (S.fromSpecResidueField s)).mapGrp.obj
+    (G.identityComponentAt hs)).X.left
   have h : _root_.IsConnected (Set.range ((Over.pullback (S.fromSpecResidueField s)).mapGrp.map
       (G.identityComponentAtι hs)).hom.hom.left) := by
     rw [range_pullback_fromSpecResidueField_map_identityComponentAtι]
@@ -319,6 +318,13 @@ instance connectedSpace_pullback_fromSpecResidueField_identityComponentAt :
   rw [← Set.image_univ] at h
   exact connectedSpace_iff_univ.mpr ⟨⟨x, Set.mem_univ x⟩,
     ((Scheme.Hom.isOpenEmbedding _).isInducing.isPreconnected_image).mp h.isPreconnected⟩
+
+-- The fibre over `s` is by definition the underlying scheme of the base change to the residue
+-- field; this restates `connectedSpace_fiber_identityComponentAt` in the form instance search needs
+-- for `Grp.identityComponentLift` below.
+private instance : ConnectedSpace ((Over.pullback (S.fromSpecResidueField s)).mapGrp.obj
+    (G.identityComponentAt hs)).X.left :=
+  inferInstanceAs (ConnectedSpace ((G.identityComponentAt hs).X.hom.fiber s))
 
 /-- The fibre of `G.identityComponentAt hs` over `s` is the identity component of the fibre of
 `G` over `s`. -/
@@ -362,12 +368,7 @@ theorem isIso_identityComponentAtι [PreconnectedSpace (G.X.hom.fiber s)] :
     intro c _
     rw [PreconnectedSpace.connectedComponent_eq_univ]
     exact Set.mem_univ c
-  have : IsIso (G.identityComponentAtι hs).hom.hom.left :=
-    (isIso_iff_isOpenImmersion_and_surjective _).mpr ⟨inferInstance, inferInstance⟩
-  have : IsIso ((Grp.forget₂Mon _ ⋙ Mon.forget _ ⋙ Over.forget _).map
-      (G.identityComponentAtι hs)) :=
-    inferInstanceAs (IsIso (G.identityComponentAtι hs).hom.hom.left)
-  exact isIso_of_reflects_iso _ (Grp.forget₂Mon _ ⋙ Mon.forget _ ⋙ Over.forget _)
+  exact isIso_of_isOpenImmersion_of_surjective _
 
 section Functoriality
 
@@ -407,13 +408,14 @@ theorem range_identityComponentAtι_comp_subset (f : G ⟶ H) :
 /-- The homomorphism `G.identityComponentAt hs ⟶ H.identityComponentAt hs` induced by a
 homomorphism `G ⟶ H`. -/
 def identityComponentAtMap (f : G ⟶ H) : G.identityComponentAt hs ⟶ H.identityComponentAt hs :=
-  H.openSubgroupLift _ (G.identityComponentAtι hs ≫ f) (range_identityComponentAtι_comp_subset hs f)
+  H.identityComponentAtLift hs (G.identityComponentAtι hs ≫ f)
+    (range_identityComponentAtι_comp_subset hs f)
 
 /-- The homomorphism induced by `f` is the restriction of `f`. -/
 @[reassoc (attr := simp)]
 theorem identityComponentAtMap_identityComponentAtι (f : G ⟶ H) :
     identityComponentAtMap hs f ≫ H.identityComponentAtι hs = G.identityComponentAtι hs ≫ f :=
-  H.openSubgroupLift_openSubgroupι _ _ _
+  H.identityComponentAtLift_identityComponentAtι hs _ _
 
 /-- The identity of `G` induces the identity of `G.identityComponentAt hs`. -/
 @[simp]
