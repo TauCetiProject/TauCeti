@@ -43,8 +43,8 @@ open charts of it:
   on the residue field. It is natural in `A`
   (`TauCeti.SchemeAnalytification.specHomeomorph_map_specMap`).
 * `TauCeti.SchemeAnalytification.mapOfCommSq`: a morphism `W → X` from a scheme over `Spec K` to a
-  scheme over `Spec k`, lying over `Spec φ` for a ring homomorphism `φ : k → K` that does not
-  increase norms, induces a continuous map `(W / K)^an → (X / k)^an`.
+  scheme over `Spec k`, lying over `Spec φ` for a bounded ring homomorphism `φ : k → K`, induces a
+  continuous map `(W / K)^an → (X / k)^an`.
 * `TauCeti.SchemeAnalytification.map`: in particular, a morphism of schemes over `Spec k` induces a
   continuous map of analytifications, functorially. For an open immersion it is an open embedding
   (`TauCeti.SchemeAnalytification.isOpenEmbedding_map`) onto the points over its image
