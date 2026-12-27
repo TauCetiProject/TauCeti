@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.NumberTheory.GaloisRepresentation.Unramified.Hom
+public import TauCeti.NumberTheory.GaloisRepresentation.GlobalRamification.Hom
 public import TauCeti.RepresentationTheory.Irreducible.Absolute.InvariantLineOn
 public import TauCeti.RingTheory.Henselian.Teichmuller.Character
 import Mathlib.Algebra.GroupWithZero.Units.Fintype
@@ -273,24 +273,24 @@ variable {A k : Type*} [CommRing A] [HenselianLocalRing A] [Finite (ResidueField
   {ρ : G →* GL (Fin 2) A} {e : ResidueField A ≃+* k} {ρbar : G →* GL (Fin 2) k}
 
 /-- **The determinant is the Teichmüller lift.** Let `A` be a Henselian local ring with finite
-residue field and `ρ` a lift of `ρbar` through `e`. The determinant values of `ρ` are
-`(|k| - 1)`-st roots of unity exactly when `det ρ` is the Teichmüller lift of the residual
-determinant `det ρbar`, read in the residue field of `A` through `e`. -/
+residue field and `ρ` a lift of `ρbar` through `e`. Then `det ρ` is the Teichmüller lift of the
+residual determinant `det ρbar`, read in the residue field of `A` through `e`, exactly when the
+determinant values of `ρ` are `(|k| - 1)`-st roots of unity. -/
 theorem det_comp_eq_teichmullerCharacter_iff
     (hmap : (GeneralLinearGroup.map ((e : ResidueField A →+* k).comp (residue A))).comp ρ = ρbar) :
-    (∀ g, GeneralLinearGroup.det (ρ g) ^ (Nat.card k - 1) = 1) ↔
-      GeneralLinearGroup.det.comp ρ = TauCeti.teichmullerCharacter A
-        ((Units.map (e.symm : k →* ResidueField A)).comp (GeneralLinearGroup.det.comp ρbar)) := by
+    GeneralLinearGroup.det.comp ρ = TauCeti.teichmullerCharacter A
+        ((Units.map (e.symm : k →* ResidueField A)).comp (GeneralLinearGroup.det.comp ρbar)) ↔
+      ∀ g, GeneralLinearGroup.det (ρ g) ^ (Nat.card k - 1) = 1 := by
   rw [TauCeti.eq_teichmullerCharacter_iff, Nat.card_congr e.toEquiv]
-  refine (and_iff_left (MonoidHom.ext fun g ↦ Units.ext ?_)).symm
-  simp [← hmap, GeneralLinearGroup.map_det]
+  exact and_iff_left <| MonoidHom.ext fun g ↦ Units.ext <| by
+    simp [← hmap, GeneralLinearGroup.map_det]
 
 /-- **The determinant of a minimal lift is the Teichmüller lift** of the residual determinant,
 over a Henselian local ring with finite residue field. -/
 theorem IsMinimalLift.det_comp_eq_teichmullerCharacter (h : ρ.IsMinimalLift R e ρbar) :
     GeneralLinearGroup.det.comp ρ = TauCeti.teichmullerCharacter A
       ((Units.map (e.symm : k →* ResidueField A)).comp (GeneralLinearGroup.det.comp ρbar)) :=
-  (det_comp_eq_teichmullerCharacter_iff h.map_comp).1 h.det_pow_card_sub_one
+  (det_comp_eq_teichmullerCharacter_iff h.map_comp).2 h.det_pow_card_sub_one
 
 end Teichmuller
 
