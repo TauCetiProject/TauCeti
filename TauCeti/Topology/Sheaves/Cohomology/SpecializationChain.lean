@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Algebra.Category.ModuleCat.FilteredColimits
 public import TauCeti.AlgebraicTopology.DoldKan.Cosimplicial.Normalized
-public import TauCeti.Topology.Sheaves.PullbackSpecialization
+public import TauCeti.Topology.Sheaves.Stalks.Specialization
 public import TauCeti.Topology.Spectral.SpecializationChain
 
 /-!
@@ -31,7 +31,7 @@ exactly when it is supported on the nondegenerate chains.
   `Γ(sp(X) _⦋n⦌, γₙ⁻¹ F)`, as a functor of the sheaf `F`.
 * `TauCeti.specializationChainSpace.germ_cosimplicialSections_obj_map_apply`: the simplicial
   operators on germs.
-* `TauCeti.specializationChainSpace.sectionSupport_cosimplicialSections_map`: an operator that
+* `TauCeti.specializationChainSpace.sectionSupport_cosimplicialSections_obj_map`: an operator that
   fixes the first vertex pulls back supports.
 * `TauCeti.specializationChainSpace.mem_normalizedCochains_cosimplicialSections_iff`: the
   normalized cochains are the sections supported on nondegenerate chains.
@@ -147,7 +147,7 @@ variable [∀ B, Zero (CA B)] [∀ B C, ZeroHomClass (FA B C) (CA B) (CA C)]
 
 /-- If a simplicial operator `α` fixes the first vertex, then the support of the image of a
 section `s` is the set of the chains `x` such that `α^* x` lies in the support of `s`. -/
-theorem sectionSupport_cosimplicialSections_map (F : (TopCat.of X).Sheaf A)
+theorem sectionSupport_cosimplicialSections_obj_map (F : (TopCat.of X).Sheaf A)
     {m n : SimplexCategory} (α : m ⟶ n) (hα : α.toOrderHom 0 = 0)
     (s : ToType (((TopCat.Sheaf.pullback A (firstVertex X (op m))).obj F).presheaf.obj (op ⊤))) :
     ((TopCat.Sheaf.pullback A (firstVertex X (op n))).obj F).presheaf.sectionSupport (U := ⊤)
@@ -183,7 +183,7 @@ theorem mem_normalizedCochains_cosimplicialSections_iff
               F).presheaf.sectionSupport (U := ⊤) s = ∅ := by
       -- By definition `σ i` is the action of `SimplexCategory.σ i`, whose underlying map is
       -- `Fin.predAbove i`; it fixes the first vertex.
-      have h := sectionSupport_cosimplicialSections_map F (SimplexCategory.σ i)
+      have h := sectionSupport_cosimplicialSections_obj_map F (SimplexCategory.σ i)
         (Fin.predAbove_right_zero (i := i)) s
       exact (TopCat.Presheaf.sectionSupport_eq_empty_iff _).symm.trans (Eq.congr_left h)
     refine (forall_congr' hσ).trans ⟨fun h x hx ↦ ?_, fun h i ↦ ?_⟩
@@ -193,8 +193,7 @@ theorem mem_normalizedCochains_cosimplicialSections_iff
       obtain ⟨i, y, rfl⟩ := hx'
       exact (Set.eq_empty_iff_forall_notMem.1 (h i) y) hx
     · refine Set.eq_empty_of_forall_notMem fun y hy ↦ ?_
-      refine (SSet.mem_degenerate_iff_notMem_nonDegenerate _ _).1 ?_ (h hy)
-      rw [SSet.degenerate_eq_iUnion_range_σ]
-      exact Set.mem_iUnion.2 ⟨i, y, rfl⟩
+      exact (SSet.mem_degenerate_iff_notMem_nonDegenerate _ _).1
+        (SSet.σ_mem_degenerate (X := specializationChainSpace X ⋙ forget TopCat) i y) (h hy)
 
 end TauCeti.specializationChainSpace

@@ -8,6 +8,7 @@ module
 public import TauCeti.Topology.Sheaves.Functors
 public import TauCeti.Topology.Sheaves.Stalks.Pullback
 public import TauCeti.Topology.Sheaves.Stalks.Support
+import Mathlib.Geometry.RingedSpace.Stalks
 
 /-!
 # Specialization maps between inverse images of sheaves on stalks
@@ -76,7 +77,9 @@ theorem stalkPullbackIso_hom_comp_stalkFunctor_map_pullbackToPushforwardOfSpecia
   -- `p⁻¹ V` only after unfolding the direct image, so `rw` cannot match: replace the germ of
   -- `p_* f⁻¹ F` by that of `f⁻¹ F`, then the unit for `g` by that for `f`, then restrict.
   refine (Category.assoc _ _ _).trans ((congrArg (_ ≫ ·)
-    (germ_comp_stalkFunctor_map_comp_stalkPushforward p _ hU)).trans ?_)
+    (AlgebraicGeometry.PresheafedSpace.stalkMap_germ
+      (X := ⟨Y, ((pullback A f).obj F).presheaf⟩) (Y := ⟨Z, ((pullback A g).obj F).presheaf⟩)
+      ⟨p, ((pullbackToPushforwardOfSpecializes A p h).app F).hom⟩ _ y hU)).trans ?_)
   refine (Category.assoc _ _ _).symm.trans ((congrArg (· ≫ _)
     (unit_app_hom_app_comp_pullbackToPushforwardOfSpecializes_app_hom_app p h F U)).trans ?_)
   exact (Category.assoc _ _ _).trans (congrArg (_ ≫ ·) (germ_res _ _ y hU))
@@ -98,7 +101,9 @@ theorem germ_pullbackToPushforwardOfSpecializes_apply (h : ∀ y, f y ⤳ g (p y
         F.presheaf.stalkSpecializes (h y) ≫ (stalkPullbackIso A f F y).hom := by
     rw [← stalkPullbackIso_hom_comp_stalkFunctor_map_pullbackToPushforwardOfSpecializes,
       Iso.inv_hom_id_assoc]
-    exact (germ_comp_stalkFunctor_map_comp_stalkPushforward p _ hy).symm
+    exact (AlgebraicGeometry.PresheafedSpace.stalkMap_germ
+      (X := ⟨Y, ((pullback A f).obj F).presheaf⟩) (Y := ⟨Z, ((pullback A g).obj F).presheaf⟩)
+      ⟨p, ((pullbackToPushforwardOfSpecializes A p h).app F).hom⟩ _ y hy).symm
   refine (ConcreteCategory.comp_apply _ _ s).symm.trans
     ((ConcreteCategory.congr_hom key s).trans ?_)
   simp only [ConcreteCategory.comp_apply]
