@@ -50,6 +50,9 @@ elements of the completions at finite order sets.
   `TauCeti.CycloCompletion.finiteSubsetEquiv_map`: naturality in the order set and in the
   coefficient ring.
 * `TauCeti.CycloCompletion.ext_restrict`: extensionality by restrictions to finite subsets.
+* `TauCeti.CycloCompletion.ext_restrict_of_directed`,
+  `TauCeti.CycloCompletion.existsUnique_restrict_eq_of_directed`: extensionality and gluing along a
+  directed union of sets of orders.
 
 ## References
 
@@ -368,6 +371,54 @@ theorem finiteSubsetEquiv_map (φ : R →+* R') (x : CycloCompletion R S) :
   FiniteSubsetLimit.ext fun U ↦ by simp
 
 end Naturality
+
+/-! ### Directed unions of sets of orders -/
+
+section Directed
+
+variable {R : Type*} [CommRing R] {S : Set ℕ} {ι : Type*} {U : ι → Set ℕ}
+
+/-- If `S` is the union of a directed family of sets of orders `U i`, two elements of `R[q]^S` are
+equal once their restrictions to every `U i` are. -/
+theorem ext_restrict_of_directed (hU : Directed (· ⊆ ·) U) (hUS : ∀ i, U i ⊆ S)
+    (hSU : S ⊆ ⋃ i, U i) {x y : CycloCompletion R S}
+    (h : ∀ i, restrict R (hUS i) x = restrict R (hUS i) y) : x = y := by
+  cases isEmpty_or_nonempty ι
+  · have := subsingleton_of_subset_zero (R := R) (S := S) (hSU.trans (by simp))
+    exact Subsingleton.elim x y
+  refine ext_restrict fun F hF hfin ↦ ?_
+  obtain ⟨i, hi⟩ := hU.exists_mem_subset_of_finset_subset_biUnion (s := hfin.toFinset)
+    (by simpa using hF.trans hSU)
+  rw [hfin.coe_toFinset] at hi
+  rw [← restrict_restrict hi (hUS i), h i, restrict_restrict]
+
+/-- **Gluing along a directed union.** If `S` is the union of a directed family of sets of orders
+`U i`, then elements of the completions `R[q]^{U i}` that are compatible with restriction are the
+restrictions of a unique element of `R[q]^S`. -/
+theorem existsUnique_restrict_eq_of_directed (hU : Directed (· ⊆ ·) U) (hUS : ∀ i, U i ⊆ S)
+    (hSU : S ⊆ ⋃ i, U i) (x : ∀ i, CycloCompletion R (U i))
+    (hx : ∀ i j (h : U i ⊆ U j), restrict R h (x j) = x i) :
+    ∃! y : CycloCompletion R S, ∀ i, restrict R (hUS i) y = x i := by
+  refine existsUnique_of_exists_of_unique ?_ fun y z hy hz ↦
+    ext_restrict_of_directed hU hUS hSU fun i ↦ (hy i).trans (hz i).symm
+  cases isEmpty_or_nonempty ι
+  · exact ⟨0, isEmptyElim⟩
+  -- Restrict to a finite subset `F` of `S` through any part `U i` containing `F`.
+  have hF (F : {F : Set ℕ // F ⊆ S ∧ F.Finite}) : ∃ i, F.val ⊆ U i := by
+    simpa using hU.exists_mem_subset_of_finset_subset_biUnion (s := F.property.2.toFinset)
+      (by simpa using F.property.1.trans hSU)
+  choose i hi using hF
+  have key {F : Set ℕ} {a b : ι} (ha : F ⊆ U a) (hb : F ⊆ U b) :
+      restrict R ha (x a) = restrict R hb (x b) := by
+    obtain ⟨c, hac, hbc⟩ := hU a b
+    rw [← hx a c hac, ← hx b c hbc, restrict_restrict, restrict_restrict]
+  let z : FiniteSubsetLimit R S := ⟨fun F ↦ restrict R (hi F) (x (i F)),
+    mem_finiteSubsetCompatSubalgebra.2 fun F G h ↦ by rw [restrict_restrict]; exact key _ _⟩
+  refine ⟨(finiteSubsetEquiv R S).symm z, fun j ↦ ext_restrict fun F hFj hfin ↦ ?_⟩
+  rw [restrict_restrict, restrict_finiteSubsetEquiv_symm ⟨F, hFj.trans (hUS j), hfin⟩]
+  exact (FiniteSubsetLimit.proj_mk _ _ _).trans (key _ _)
+
+end Directed
 
 end CycloCompletion
 
