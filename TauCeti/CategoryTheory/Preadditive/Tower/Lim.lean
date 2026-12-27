@@ -7,6 +7,7 @@ module
 
 public import Mathlib.CategoryTheory.Filtered.Connected
 public import Mathlib.CategoryTheory.Limits.Connected
+public import Mathlib.CategoryTheory.Limits.Constructions.EventuallyConstant
 public import Mathlib.CategoryTheory.Limits.Shapes.ZeroObjects
 public import TauCeti.CategoryTheory.Preadditive.Tower.Difference
 import Mathlib.Algebra.BigOperators.Intervals
@@ -49,6 +50,9 @@ eventually isomorphisms. None of this uses exactness of products.
   `CategoryTheory.Functor.isZero_towerLimOne_of_isSplitEpi` are the case `N = 0`.
 * `CategoryTheory.Functor.isZero_towerLimOne_of_isIso_of_le`: `lim¹` vanishes when the
   transitions are eventually isomorphisms.
+* `CategoryTheory.Functor.isSplitEpi_map_towerDifference`: an additive functor `H` that preserves
+  the product sends the product–difference map of `F` to a split epimorphism when `F ⋙ H` is
+  eventually constant.
 * `CategoryTheory.Functor.towerLimConstIso`, `CategoryTheory.Functor.isZero_towerLimOne_const`:
   the constant tower on `A` has `lim ≅ A` and `lim¹ = 0`.
 
@@ -348,6 +352,24 @@ theorem isZero_towerLimOne_of_isIso_of_le [HasCokernel F.towerDifference] (N : �
     (h : ∀ n, N ≤ n → IsIso (F.map (homOfLE (Nat.le_add_right n 1)).op)) :
     IsZero F.towerLimOne :=
   isZero_towerLimOne_of_isSplitEpi_of_le N fun n hn ↦ have := h n hn; inferInstance
+
+omit [HasProduct fun n : ℕ ↦ F.obj (op n)] in
+/-- Let `H` be an additive functor that preserves the product of the terms of a tower `F`. If the
+tower `F ⋙ H` is eventually constant, then `H` sends the product–difference map of `F` to a split
+epimorphism. -/
+theorem isSplitEpi_map_towerDifference {D : Type*} [Category* D] [Preadditive D] {H : C ⥤ D}
+    [H.Additive] [HasProduct fun n : ℕ ↦ F.obj (op n)]
+    [HasProduct fun n : ℕ ↦ H.obj (F.obj (op n))]
+    [PreservesLimit (Discrete.functor fun n : ℕ ↦ F.obj (op n)) H] {N : ℕ}
+    (hF : (F ⋙ H).IsEventuallyConstantTo (op N)) : IsSplitEpi (H.map F.towerDifference) := by
+  have : HasProduct fun n : ℕ ↦ (F ⋙ H).obj (op n) :=
+    inferInstanceAs (HasProduct fun n : ℕ ↦ H.obj (F.obj (op n)))
+  have : IsSplitEpi (F ⋙ H).towerDifference :=
+    isSplitEpi_towerDifference_of_le N
+      (fun n hn ↦ (hF.isoMap (homOfLE (Nat.le_add_right n 1)).op ⟨(homOfLE hn).op⟩).inv)
+      fun n hn ↦ hF.isoMap_inv_hom_id _ _
+  rw [(IsIso.eq_comp_inv _).2 (map_towerDifference_comp_piComparison H F)]
+  infer_instance
 
 end SplitEpi
 

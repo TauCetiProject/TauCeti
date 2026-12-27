@@ -55,50 +55,6 @@ universe w v u
 
 namespace DerivedCategory
 
-section Tower
-
-variable {D : Type*} [Category* D] [Preadditive D] [HasLimitsOfShape (Discrete ℕ) D]
-  {A : Type*} [Category* A] [Abelian A] [HasLimitsOfShape (Discrete ℕ) A]
-  {H : D ⥤ A} [H.Additive] [PreservesLimitsOfShape (Discrete ℕ) H]
-  {F : ℕᵒᵖ ⥤ D} {c : Cone F} {N : ℕ}
-
-/-- If the tower `F ⋙ H` is eventually constant, then the image under `H` of the product–difference
-map of `F` is an epimorphism. -/
-private lemma epi_map_towerDifference (hF : (F ⋙ H).IsEventuallyConstantTo (op N)) :
-    Epi (H.map F.towerDifference) := by
-  have : IsSplitEpi (F ⋙ H).towerDifference :=
-    Functor.isSplitEpi_towerDifference_of_le N
-      (fun n hn ↦ (hF.isoMap (homOfLE (Nat.le_add_right n 1)).op ⟨(homOfLE hn).op⟩).inv)
-      fun n hn ↦ hF.isoMap_inv_hom_id _ _
-  rw [(IsIso.eq_comp_inv _).2 (Functor.map_towerDifference_comp_piComparison H F)]
-  infer_instance
-
-/-- Let `f` be killed by the product–difference map of `F` and become a monomorphism under `H`. If
-the image of the cone `c` is a limit, then `H` carries each factorization `φ` through `f` of the map
-from the vertex to the product to an isomorphism. -/
-private lemma isIso_map_of_comp_eq_lift (hc : IsLimit (H.mapCone c))
-    {P : D} {φ : c.pt ⟶ P} {f : P ⟶ ∏ᶜ fun n : ℕ ↦ F.obj (op n)}
-    (hφ : φ ≫ f = Pi.lift fun n : ℕ ↦ c.π.app (op n)) (hf : f ≫ F.towerDifference = 0)
-    [Mono (H.map f)] : IsIso (H.map φ) := by
-  let e := piComparison H fun n : ℕ ↦ F.obj (op n)
-  -- the image of the vertex is a kernel of the product–difference map of the image tower
-  have hk := Functor.isLimitKernelForkOfIsLimit hc
-  have hφe : H.map φ ≫ H.map f ≫ e = Pi.lift fun n : ℕ ↦ (H.mapCone c).π.app (op n) := by
-    rw [← H.map_comp_assoc, hφ]
-    exact map_lift_piComparison H _ _ _
-  have : Mono (Pi.lift fun n : ℕ ↦ (H.mapCone c).π.app (op n)) := mono_of_isLimit_fork hk
-  have : Mono (H.map φ) := mono_of_mono_fac hφe
-  have hz : (H.map f ≫ e) ≫ (F ⋙ H).towerDifference = 0 := by
-    rw [Category.assoc, ← Functor.map_towerDifference_comp_piComparison, ← H.map_comp_assoc, hf]
-    simp
-  obtain ⟨s, hs⟩ := KernelFork.IsLimit.lift' hk _ hz
-  replace hs : s ≫ H.map φ ≫ H.map f ≫ e = H.map f ≫ e := (congrArg (s ≫ ·) hφe).trans hs
-  have : IsSplitEpi (H.map φ) := ⟨⟨s, by
-    rw [← cancel_mono (H.map f ≫ e), Category.assoc, hs, Category.id_comp]⟩⟩
-  exact isIso_of_mono_of_isSplitEpi _
-
-end Tower
-
 variable {C : Type u} [Category.{v} C] [Abelian C] [HasDerivedCategory.{w} C]
   [HasLimitsOfShape (Discrete ℕ) C] [HasExactLimitsOfShape (Discrete ℕ) C]
 
@@ -126,11 +82,13 @@ theorem exists_distTriang_towerDifference_of_eventually_isIso {F : ℕᵒᵖ ⥤
   have : IsIso φ := (isIso_iff C φ).2 fun i ↦ by
     obtain ⟨N, hN, _⟩ := hF i
     obtain ⟨M, hM, -⟩ := hF (i - 1)
+    have hE : Epi ((homologyFunctor C (i - 1)).map F.towerDifference) :=
+      have := Functor.isSplitEpi_map_towerDifference hM
+      inferInstance
     have : Mono ((homologyFunctor C i).map f) :=
       (HomologySequence.mono_homologyMap_mor₁_iff _ hT (i - 1) i (by lia)).2
-        ((HomologySequence.epi_homologyMap_mor₂_iff _ hT (i - 1) i (by lia)).1
-          (epi_map_towerDifference hM))
-    exact isIso_map_of_comp_eq_lift (hN.isLimitOfIsIso _) hφ.symm
+        ((HomologySequence.epi_homologyMap_mor₂_iff _ hT (i - 1) i (by lia)).1 hE)
+    exact Functor.isIso_map_of_comp_eq_lift_π_app (hN.isLimitOfIsIso _) hφ.symm
       (comp_distTriang_mor_zero₁₂ _ hT)
   exact ⟨δ ≫ (inv φ)⟦(1 : ℤ)⟧', isomorphic_distinguished _ hT _
     (Triangle.isoMk _ _ (asIso φ) (Iso.refl _) (Iso.refl _) (by simp [← hφ]) (by simp) (by simp))⟩
@@ -144,6 +102,11 @@ theorem exists_distTriang_towerDifference_truncGETower (K : DerivedCategory C) :
       Triangle.mk (Pi.lift fun n : ℕ ↦ (TStructure.t.truncGETowerCone K).π.app (op n))
         (TStructure.t.truncGETower K).towerDifference δ ∈ distTriang (DerivedCategory C) :=
   exists_distTriang_towerDifference_of_eventually_isIso (TStructure.t.truncGETowerCone K) fun i ↦
-    ⟨(-i).toNat, fun n hn ↦ isIso_homologyFunctor_map_truncGEπ_app K (n := -n) (by lia)⟩
+    ⟨(-i).toNat, fun n hn ↦ by
+      have := isIso_homologyFunctor_map_truncGEπ_app K (n := -n) (q := i) (by lia)
+      refine (isIso_comp_right_iff _ ((homologyFunctor C i).map
+        (TStructure.t.truncGETowerObjIso K (op n)).hom)).1 ?_
+      rwa [← Functor.map_comp, Triangulated.TStructure.truncGETowerCone_π,
+        Triangulated.TStructure.truncGETowerπ_app_comp_truncGETowerObjIso_hom]⟩
 
 end DerivedCategory
