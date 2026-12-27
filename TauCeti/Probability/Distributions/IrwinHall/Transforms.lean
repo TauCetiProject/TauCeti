@@ -6,8 +6,8 @@ Authors: Codex
 module
 
 public import TauCeti.Probability.Distributions.IrwinHall.Basic
+import TauCeti.MeasureTheory.Integral.Pi
 import TauCeti.Probability.Moments.ConvolutionPower
-import Mathlib.MeasureTheory.Integral.Pi
 import Mathlib.Probability.Moments.Variance
 
 /-!
@@ -57,10 +57,8 @@ theorem integral_id_irwinHallMeasure (n : ℕ) :
   have hint : Integrable id (uniformMeasure 0 1) := by
     apply integrable_of_mem_interior_integrableExpSet
     simp
-  have hcoord (i : Fin n) : Integrable (fun x : Fin n → ℝ ↦ x i)
-      (Measure.pi fun _ : Fin n ↦ uniformMeasure 0 1) := integrable_eval hint
-  rw [integral_finsetSum _ (fun i _ ↦ hcoord i)]
-  simp [integral_eval, integral_id_uniformMeasure zero_lt_one, div_eq_mul_inv]
+  rw [integral_sum_pi (f := fun _ x ↦ x) fun _ ↦ hint]
+  simp [integral_id_uniformMeasure zero_lt_one, div_eq_mul_inv]
 
 /-- The variance of an Irwin–Hall law is its order divided by twelve. -/
 @[simp]

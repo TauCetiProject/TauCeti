@@ -8,6 +8,7 @@ module
 public import Mathlib.Probability.Distributions.Bernoulli
 public import TauCeti.Data.Fin.Tuple.Rank
 import TauCeti.Algebra.BigOperators.Intervals
+import TauCeti.MeasureTheory.Integral.Pi
 import TauCeti.Probability.Distributions.Bernoulli.Basic
 import TauCeti.Probability.Distributions.OrderStatistic.Ranks
 
@@ -236,12 +237,9 @@ private theorem integral_variance_rankSum :
   have hsum : rankSum = ∑ j : Fin n, fun c : Fin n → Bool ↦ ((j : ℕ) + 1 : ℝ) * B (c j) :=
     (Finset.sum_fn _ _).symm
   constructor
-  · rw [integral_finsetSum _ fun j _ ↦ Integrable.of_finite]
-    have hcoord (j : Fin n) : ∫ c : Fin n → Bool, (if c j then (1 : ℝ) else 0)
-        ∂(Measure.pi fun _ ↦ fairCoin) = ∫ b, B b ∂fairCoin :=
-      integral_comp_eval (μ := fun _ : Fin n ↦ fairCoin) (f := B) Integrable.of_finite.1
-    simp_rw [integral_const_mul, hcoord, integral_of_hasLaw_bernoulliMeasure hB,
-      ← Finset.sum_mul, hs.1]
+  · rw [integral_sum_pi (μ := fun _ : Fin n ↦ fairCoin) (f := fun j b ↦ ((j : ℕ) + 1 : ℝ) * B b)
+      fun _ ↦ .of_finite]
+    simp_rw [integral_const_mul, integral_of_hasLaw_bernoulliMeasure hB, ← Finset.sum_mul, hs.1]
     norm_num
     ring
   · rw [hsum, variance_sum_pi (X := fun (j : Fin n) (b : Bool) ↦ ((j : ℕ) + 1 : ℝ) * B b)

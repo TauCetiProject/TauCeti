@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.Distributions.Hypoexponential.Basic
+import TauCeti.MeasureTheory.Integral.Pi
 import TauCeti.Probability.Moments.Pi
 import Mathlib.Probability.Independence.CharacteristicFunction
 
@@ -117,14 +118,10 @@ theorem integral_id_hypoexponentialMeasure (hr : ∀ i, 0 < r i) :
     ∫ x, x ∂hypoexponentialMeasure r = ∑ i, (r i)⁻¹ := by
   let _ (i : ι) : IsProbabilityMeasure (expMeasure (r i)) :=
     isProbabilityMeasure_expMeasure (hr i)
-  rw [hypoexponentialMeasure_eq_map hr, integral_map (by fun_prop) (by fun_prop)]
-  have hint (i : ι) : Integrable (fun x : ι → ℝ ↦ x i)
-      (Measure.pi fun i ↦ expMeasure (r i)) :=
-    integrable_eval (by
-      simpa only [Function.id_def, pow_one] using integrable_pow_expMeasure 1)
-  rw [MeasureTheory.integral_finsetSum _ (fun i _ ↦ hint i)]
-  exact Finset.sum_congr rfl fun i _ ↦ by
-    rw [integral_eval, integral_id_expMeasure (hr i)]
+  rw [hypoexponentialMeasure_eq_map hr, integral_map (by fun_prop) (by fun_prop),
+    integral_sum_pi (f := fun _ x ↦ x) fun _ ↦ by
+      simpa only [Function.id_def, pow_one] using integrable_pow_expMeasure 1]
+  exact Finset.sum_congr rfl fun i _ ↦ integral_id_expMeasure (hr i)
 
 /-- The variance of a hypoexponential law is the sum of the squared reciprocal rates. -/
 @[simp]

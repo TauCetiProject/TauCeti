@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.Distributions.PoissonBinomial.Basic
+import TauCeti.MeasureTheory.Integral.Pi
 import TauCeti.Probability.Distributions.Bernoulli.Basic
 
 /-!
@@ -72,26 +73,10 @@ private theorem hasLaw_sum_cast_poissonBinomialMeasure (p : ι → unitInterval)
 theorem integral_id_map_cast_poissonBinomialMeasure (p : ι → unitInterval) :
     ∫ x : ℝ, x ∂(poissonBinomialMeasure p).map (Nat.cast : ℕ → ℝ) =
       ∑ i, (p i : ℝ) := by
-  rw [← (hasLaw_sum_cast_poissonBinomialMeasure p).integral_eq]
-  have hsumfun : (fun x : ι → ℕ ↦ ∑ i, (x i : ℝ)) =
-      ∑ i, fun x : ι → ℕ ↦ (x i : ℝ) := by
-    funext x
-    simp
-  rw [hsumfun]
-  have hint (i : ι) : Integrable (fun x : ι → ℕ ↦ (x i : ℝ))
-      (Measure.pi fun i : ι ↦ Ber((1 : ℕ), 0, p i)) :=
-    (hasLaw_cast_eval_bernoulliMeasure p i).integrable
-      (integrable_bernoulliMeasure (1 : ℝ) 0 (p i) id)
-  calc
-    ∫ x : ι → ℕ, (∑ i, fun x : ι → ℕ ↦ (x i : ℝ)) x
-        ∂(Measure.pi fun i : ι ↦ Ber((1 : ℕ), 0, p i)) =
-        ∑ i, ∫ x : ι → ℕ, (x i : ℝ)
-          ∂(Measure.pi fun i : ι ↦ Ber((1 : ℕ), 0, p i)) := by
-      simpa using integral_finsetSum Finset.univ fun i _ ↦ hint i
-    _ = ∑ i, (p i : ℝ) := by
-      apply Finset.sum_congr rfl
-      intro i _
-      exact integral_of_hasLaw_bernoulliMeasure (hasLaw_cast_eval_bernoulliMeasure p i)
+  rw [← (hasLaw_sum_cast_poissonBinomialMeasure p).integral_eq,
+    integral_sum_pi (f := fun _ (k : ℕ) ↦ (k : ℝ)) fun i ↦
+      integrable_bernoulliMeasure (1 : ℕ) 0 (p i) Nat.cast]
+  simp [integral_bernoulliMeasure]
 
 /-- The variance of a real-cast Poisson-binomial law is the sum of the component Bernoulli
 variances. -/

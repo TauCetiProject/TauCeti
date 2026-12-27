@@ -22,6 +22,7 @@ public import TauCeti.Probability.Distributions.Wishart.Inverse.Basic
 public import TauCeti.Probability.Distributions.Wishart.Moments
 public import TauCeti.Probability.Independence.Matrix
 
+import TauCeti.MeasureTheory.Integral.Pi
 import TauCeti.Probability.Distributions.Gaussian.ProperComplex.MixedMoments
 import TauCeti.Probability.Distributions.Wishart.Agreement
 import TauCeti.Probability.Distributions.Wishart.Inverse.Moments
@@ -491,22 +492,6 @@ theorem integral_trace_inv_mul_transpose_self_ginibreReal (hmn : m + 2 ≤ n) :
 `m * n`; the trace is real, so we take its real part. -/
 theorem integral_trace_re_gaussianGramComplex (m n : ℕ) :
     ∫ A, A.trace.re ∂(gaussianGramComplex m n) = m * n := by
-  have hscalar_int := integrable_norm_sq_properComplexGaussianScalar
-  have hscalar_val := integral_norm_sq_properComplexGaussianScalar
-  have hint : ∀ i j, Integrable (fun z : Fin m × Fin n → ℂ ↦ ‖z (i, j)‖ ^ 2)
-      (Measure.pi fun _ : Fin m × Fin n ↦ properComplexGaussianScalar) :=
-    fun i j ↦ integrable_comp_eval
-      (μ := fun _ : Fin m × Fin n ↦ properComplexGaussianScalar)
-      (X := fun _ : Fin m × Fin n ↦ ℂ) (i := (i, j)) (E := ℝ)
-      (f := fun z : ℂ ↦ ‖z‖ ^ 2) hscalar_int
-  have hval : ∀ i j,
-      ∫ z : Fin m × Fin n → ℂ, ‖z (i, j)‖ ^ 2
-        ∂(Measure.pi fun _ : Fin m × Fin n ↦ properComplexGaussianScalar) = 1 :=
-    fun i j ↦ by
-      rw [integral_comp_eval (μ := fun _ : Fin m × Fin n ↦ properComplexGaussianScalar)
-        (X := fun _ : Fin m × Fin n ↦ ℂ) (i := (i, j)) (E := ℝ)
-        (f := fun z : ℂ ↦ ‖z‖ ^ 2)
-        hscalar_int.aestronglyMeasurable, hscalar_val]
   have he : ∀ X : Matrix (Fin m) (Fin n) ℂ,
       (X * Xᴴ).trace.re = ∑ i, ∑ j, ‖X i j‖ ^ 2 := fun X ↦ by
     simpa using X.re_trace_mul_conjTranspose_self
@@ -518,11 +503,10 @@ theorem integral_trace_re_gaussianGramComplex (m n : ℕ) :
     (Continuous.aestronglyMeasurable (by fun_prop)), ginibreComplex_def,
     integral_map hreshape.aemeasurable
       (Continuous.aestronglyMeasurable (by fun_prop))]
-  simp_rw [he]
-  simp_rw [Matrix.of_apply]
-  rw [integral_finsetSum _ fun i _ ↦ integrable_finsetSum _ fun j _ ↦ hint i j]
-  simp_rw [integral_finsetSum _ fun j _ ↦ hint _ j, hval]
-  simp
+  simp_rw [he, Matrix.of_apply, ← Fintype.sum_prod_type']
+  rw [integral_sum_pi (f := fun _ (z : ℂ) ↦ ‖z‖ ^ 2) fun _ ↦
+    integrable_norm_sq_properComplexGaussianScalar]
+  simp [integral_norm_sq_properComplexGaussianScalar]
 
 /-- The real Gaussian Gram law is supported on positive semidefinite matrices. -/
 theorem ae_posSemidef_gaussianGramReal (m n : ℕ) :
