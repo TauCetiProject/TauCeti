@@ -446,6 +446,7 @@ image of `R`. -/
 theorem isTrivialOn_iff_integers_comap_eq_top {R : Type*} [Field R] [Algebra R F] :
     P.valuation.IsTrivialOn R ↔ P.integers.comap (algebraMap R F) = ⊤ := by
   rw [Valuation.isTrivialOn_iff_forall_algebraMap_mem_integer, _root_.eq_top_iff]
+  simp only [Valuation.mem_integer_iff, ← P.mem_integers_iff]
   exact ⟨fun h x _ ↦ ValuationSubring.mem_comap.mpr (h x),
     fun h x ↦ ValuationSubring.mem_comap.mp (h (ValuationSubring.mem_top x))⟩
 
