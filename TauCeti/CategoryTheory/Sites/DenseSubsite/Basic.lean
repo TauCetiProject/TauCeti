@@ -12,9 +12,10 @@ public import Mathlib.CategoryTheory.Limits.Preserves.Ulift
 # Sheaves along cover-dense functors
 
 This file collects facts about a functor `G : C ⥤ D` that is cover dense for a Grothendieck
-topology `K` on `D`. Morphisms of sheaves on `D` are determined by their components at the objects
-`G.obj Y`, and precomposing `G` with an essentially surjective functor, such as the inverse of the
-equivalence between an essentially small category and its small model, keeps it cover dense.
+topology `K` on `D`. Morphisms from presheaves to sheaves on `D` are determined by their
+components at the objects `G.obj Y`, and precomposing `G` with an essentially surjective
+functor, such as the inverse of the equivalence between an essentially small category and its
+small model, keeps it cover dense.
 
 When `G` is moreover locally full, a sheaf is the right Kan extension of its restriction along `G`.
 
@@ -31,8 +32,8 @@ adaptedness of `TopCat.Presheaf.IsAdapted` for every sheaf.
 
 ## Main results
 
-* `CategoryTheory.Functor.IsCoverDense.hom_ext`: morphisms of sheaves that agree at the objects
-  `G.obj Y` are equal.
+* `CategoryTheory.Functor.IsCoverDense.hom_ext`: morphisms from a presheaf to a sheaf that agree
+  at the objects `G.obj Y` are equal.
 * `CategoryTheory.Functor.IsCoverDense.comp_of_essSurj`: precomposing a cover-dense functor with an
   essentially surjective functor gives a cover-dense functor.
 * `CategoryTheory.Functor.IsCoverDense.isRightKanExtension`: a sheaf, with the identity as
@@ -60,15 +61,15 @@ section
 variable {C : Type u₁} [Category.{v₁} C] {D : Type u₂} [Category.{v₂} D] (G : C ⥤ D)
   {K : GrothendieckTopology D} [G.IsCoverDense K]
 
-/-- Two morphisms of sheaves along a cover-dense functor `G` are equal when their components at
-the objects `G.obj Y` are equal. -/
-theorem hom_ext {A : Type w} [Category.{w'} A] {ℱ ℱ' : Sheaf K A} {f g : ℱ ⟶ ℱ'}
-    (h : ∀ Y : C, f.hom.app (op (G.obj Y)) = g.hom.app (op (G.obj Y))) : f = g := by
-  ext X : 3
+/-- Two morphisms from a presheaf to a sheaf along a cover-dense functor `G` are equal when their
+components at the objects `G.obj Y` are equal. -/
+theorem hom_ext {A : Type w} [Category.{w'} A] {ℱ : Dᵒᵖ ⥤ A} {ℱ' : Sheaf K A} {f g : ℱ ⟶ ℱ'.obj}
+    (h : ∀ Y : C, f.app (op (G.obj Y)) = g.app (op (G.obj Y))) : f = g := by
+  ext X : 2
   refine Presheaf.IsSheaf.hom_ext ℱ'.property
     (⟨_, G.is_cover_of_isCoverDense K X.unop⟩ : K.Cover X.unop) _ _ fun I ↦ ?_
   obtain ⟨s⟩ := I.hf
-  rw [← s.fac, op_comp, Functor.map_comp, ← f.hom.naturality_assoc, ← g.hom.naturality_assoc, h]
+  rw [← s.fac, op_comp, Functor.map_comp, ← f.naturality_assoc, ← g.naturality_assoc, h]
 
 /-- Precomposing a cover-dense functor with an essentially surjective functor gives a cover-dense
 functor. -/
