@@ -77,14 +77,19 @@ theorem embedding_mapExactPairing_evaluation (X Y : C) [ExactPairing X Y] :
     letI := (embedding R C).mapExactPairing X Y
     ε_ ((embedding R C).obj X) ((embedding R C).obj Y) = (embedding R C).map (ε_ X Y) := by
   refine (Functor.mapExactPairing_evaluation (F := embedding R C) X Y).trans ?_
-  exact (Category.id_comp _).trans (Category.comp_id ((embedding R C).map (ε_ X Y)))
+  rw [embedding_μ, embedding_η]
+  -- The identity laws need the embedded tensor and unit to unfold to the tensor
+  -- and unit of Free R C, which rw does not see.
+  erw [Category.id_comp, Category.comp_id]
 
 /-- The coevaluation of an embedded pairing is the embedded coevaluation. -/
 theorem embedding_mapExactPairing_coevaluation (X Y : C) [ExactPairing X Y] :
     letI := (embedding R C).mapExactPairing X Y
     η_ ((embedding R C).obj X) ((embedding R C).obj Y) = (embedding R C).map (η_ X Y) := by
   refine (Functor.mapExactPairing_coevaluation (F := embedding R C) X Y).trans ?_
-  exact (Category.id_comp _).trans (Category.comp_id ((embedding R C).map (η_ X Y)))
+  rw [embedding_ε, embedding_δ]
+  -- As for evaluation, the identity comparisons have definitionally equal endpoints.
+  erw [Category.id_comp, Category.comp_id]
 
 -- The two general pairing equations do not match the chosen duals under rewriting.
 -- Use these four forms explicitly. Simplifying cups and caps to single terms first
@@ -138,11 +143,14 @@ theorem leftAdjointMate_embedding_map {X Y : C} [HasLeftDual X] [HasLeftDual Y] 
   rw [leftAdjointMate_comp_evaluation]
   have h := congrArg (embedding R C).map (leftAdjointMate_comp_evaluation f)
   rw [Functor.map_comp, Functor.map_comp] at h
+  -- The whiskering lemmas use the image of the dual, while the evaluations use
+  -- the dual of the image. Rewriting misses these endpoints until instHasLeftDual
+  -- unfolds, so compose the equalities at their definitionally equal endpoints.
   refine Eq.trans ?_ (h.symm.trans ?_)
   · exact congrArg₂ (· ≫ ·) (embedding_map_whiskerRight f (ᘁY)).symm
-      (embedding_mapExactPairing_evaluation R (ᘁY) Y)
+      (evaluation_leftDual_embedding_obj R Y)
   · exact congrArg₂ (· ≫ ·) (embedding_map_whiskerLeft X (ᘁf))
-      (embedding_mapExactPairing_evaluation R (ᘁX) X).symm
+      (evaluation_leftDual_embedding_obj R X).symm
 
 /-- Taking the right mate commutes with embedding a morphism. -/
 @[simp↓]
@@ -150,18 +158,20 @@ theorem rightAdjointMate_embedding_map {X Y : C} [HasRightDual X] [HasRightDual 
     ((embedding R C).map f)ᘁ = (embedding R C).map (fᘁ) := by
   have h := Functor.mapRightDualIso_hom_naturality (F := embedding R C) f
   rw [embedding_mapRightDualIso, embedding_mapRightDualIso, Iso.refl_hom, Iso.refl_hom] at h
-  exact (Category.id_comp _).symm.trans (h.symm.trans (Category.comp_id _))
+  rw [Category.id_comp, Category.comp_id] at h
+  exact h.symm
 
 /-- The left mate of a single term has the same coefficient. -/
 @[simp]
 theorem leftAdjointMate_single {X Y : C} [HasLeftDual X] [HasLeftDual Y] (f : X ⟶ Y) (r : R) :
     leftAdjointMate (X := (embedding R C).obj X) (Y := (embedding R C).obj Y)
       (Finsupp.single f r : (X ⟶ Y) →₀ R) = Finsupp.single (ᘁf) r := by
-  have h : (ᘁ(r • (embedding R C).map f)) = r • (ᘁ((embedding R C).map f)) := by
-    simp [leftAdjointMate, -embedding_map, -leftAdjointMate_embedding_map]
-  rw [leftAdjointMate_embedding_map] at h
-  exact (congrArg (leftAdjointMate (X := (embedding R C).obj X) (Y := (embedding R C).obj Y))
-    (Finsupp.smul_single_one f r).symm).trans (h.trans (Finsupp.smul_single_one (ᘁf) r))
+  have h := leftAdjointMate_smul r ((embedding R C).map f)
+  rw [leftAdjointMate_embedding_map, embedding_map, embedding_map] at h
+  -- The scalar action on Free homs becomes the Finsupp action only after
+  -- unfolding the hom module, so rw cannot match smul_single_one.
+  erw [Finsupp.smul_single_one, Finsupp.smul_single_one] at h
+  exact h
 
 /-- The right mate of a single term has the same coefficient. -/
 @[simp]
@@ -169,9 +179,11 @@ theorem rightAdjointMate_single {X Y : C} [HasRightDual X] [HasRightDual Y] (f :
     rightAdjointMate (X := (embedding R C).obj X) (Y := (embedding R C).obj Y)
       (Finsupp.single f r : (X ⟶ Y) →₀ R) = Finsupp.single (fᘁ) r := by
   have h := rightAdjointMate_smul r ((embedding R C).map f)
-  rw [rightAdjointMate_embedding_map] at h
-  exact (congrArg (rightAdjointMate (X := (embedding R C).obj X) (Y := (embedding R C).obj Y))
-    (Finsupp.smul_single_one f r).symm).trans (h.trans (Finsupp.smul_single_one (fᘁ) r))
+  rw [rightAdjointMate_embedding_map, embedding_map, embedding_map] at h
+  -- The scalar action on Free homs becomes the Finsupp action only after
+  -- unfolding the hom module, so rw cannot match smul_single_one.
+  erw [Finsupp.smul_single_one, Finsupp.smul_single_one] at h
+  exact h
 
 section RightRigid
 
@@ -187,6 +199,18 @@ theorem embedding_mapDoubleRightDualIso (X : C) :
   -- use the individual dual instances. They agree after unfolding instRightRigidCategory.
   erw [embedding_mapRightDualIso R Xᘁ, embedding_mapRightDualIso R X]
   exact (Category.id_comp _).trans (rightAdjointMate_id (X := (embedding R C).obj Xᘁ))
+
+/-- The embedding commutes with the double right dual on morphisms. -/
+theorem embedding_map_doubleRightDualFunctor_map {X Y : C} (f : X ⟶ Y) :
+    (embedding R C).map ((doubleRightDualFunctor C).map f) =
+      (doubleRightDualFunctor (Free R C)).map ((embedding R C).map f) := by
+  rw [doubleRightDualFunctor_map, doubleRightDualFunctor_map]
+  have h := Functor.mapDoubleRightDualIso_hom_naturality (F := embedding R C) f
+  simp only [embedding_mapDoubleRightDualIso, Iso.refl_hom] at h
+  -- The identities are on embedded biduals. Unfold the chosen duals of Free R C
+  -- to match these with the biduals of embedded objects in the compositions.
+  erw [Category.comp_id, Category.id_comp] at h
+  exact h
 
 /-- Linearization preserves the unit comparison of the double right dual. -/
 theorem embedding_map_doubleRightDualFunctor_ε :
@@ -231,7 +255,7 @@ private theorem lift_μ_comp_map_evaluation_comp_η (X Y : C) [ExactPairing X Y]
       Functor.OplaxMonoidal.η (lift R F) =
         μ F Y X ≫ F.map (ε_ X Y) ≫ Functor.OplaxMonoidal.η F := by
   have h := congrArg (lift R F).map (embedding_mapExactPairing_evaluation R X Y)
-  have he := h.trans ((lift_map_single R F (ε_ X Y) 1).trans (one_smul R _))
+  have he := h.trans (lift_map_embedding_map R F (ε_ X Y))
   exact congrArg₂ (· ≫ ·) (lift_μ (R := R) F Y X)
     (congrArg₂ (· ≫ ·) he (lift_η (R := R) F))
 

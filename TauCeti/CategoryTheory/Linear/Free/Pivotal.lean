@@ -50,9 +50,7 @@ instance instPivotalCategory : PivotalCategory (Free R C) where
       intro A B g
       have h := congrArg (embedding R C).map (pivotalIsoApp_hom_naturality g)
       rw [Functor.map_comp, Functor.map_comp] at h
-      have hd := congrArg rightAdjointMate (rightAdjointMate_embedding_map R g)
-      -- The double dual of an embedded object is the embedded double dual by definition.
-      exact h.trans (congrArg (_ ≫ ·) (hd.trans (rightAdjointMate_embedding_map R (gᘁ))).symm))
+      exact h.trans (congrArg (_ ≫ ·) (embedding_map_doubleRightDualFunctor_map R g)))
   pivotalIso_isMonoidal := {
     unit := by
       rw [id_ε, Category.id_comp]
@@ -96,7 +94,9 @@ instance isPivotal_lift [RigidCategory D] [PivotalCategory D] [F.IsPivotal] :
     change (lift R F).map (pivotalIsoApp ((embedding R C).obj X)).hom ≫
       ((lift R F).mapDoubleRightDualIso ((embedding R C).obj X)).hom = _
     rw [pivotalIsoApp_embedding_obj, lift_mapDoubleRightDualIso, Functor.mapIso_hom]
-    exact (congrArg (· ≫ _) ((lift_map_single R F (pivotalIsoApp X).hom 1).trans
-      (one_smul R _))).trans h
+    -- The target of the component is the bidual of the image. It reduces to
+    -- the image of the bidual, and the lift sends embedded objects to F.obj.
+    erw [lift_map_embedding_map R F (pivotalIsoApp X).hom]
+    exact h
 
 end CategoryTheory.Free

@@ -427,11 +427,6 @@ section Lift
 variable {D : Type u} [Category.{v} D] [Preadditive D] [Linear R D] [MonoidalCategory D]
   [MonoidalPreadditive D] [MonoidalLinear R D] (F : C ⥤ D)
 
-omit [MonoidalCategory C] [MonoidalCategory D] [MonoidalPreadditive D] [MonoidalLinear R D] in
-private theorem lift_map_homOf {X Y : Free R C} (f : obj X ⟶ obj Y) :
-    (lift R F).map (homOf f) = F.map f :=
-  (lift_map_single R F f 1).trans (one_smul R _)
-
 section LaxMonoidal
 
 variable [F.LaxMonoidal]
@@ -445,12 +440,16 @@ private noncomputable def liftμ (X Y : Free R C) :
     (lift R F).obj X ⊗ (lift R F).obj Y ⟶ (lift R F).obj (X ⊗ Y) :=
   Functor.LaxMonoidal.μ F (obj X) (obj Y)
 
+-- Here the endpoints X and Y are arbitrary objects of Free R C. To match
+-- lift_map_embedding_map, erw unfolds homOf and identifies each X with
+-- (embedding R C).obj (obj X) across the Free type synonym.
 private theorem liftμ_natural_left {X Y : Free R C} (f : X ⟶ Y) (X' : Free R C) :
     (lift R F).map f ▷ (lift R F).obj X' ≫ liftμ F Y X' =
       liftμ F X X' ≫ (lift R F).map (f ▷ X') := by
   induction f using homOf_induction with
   | homOf f =>
-    rw [homOf_whiskerRight, lift_map_homOf, lift_map_homOf]
+    rw [homOf_whiskerRight]
+    erw [lift_map_embedding_map R F f, lift_map_embedding_map R F]
     exact Functor.LaxMonoidal.μ_natural_left F f (obj X')
   | _ => simp_all [-lift_map, Preadditive.add_comp, Preadditive.comp_add]
 
@@ -459,7 +458,8 @@ private theorem liftμ_natural_right {X Y : Free R C} (X' : Free R C) (f : X ⟶
       liftμ F X' X ≫ (lift R F).map (X' ◁ f) := by
   induction f using homOf_induction with
   | homOf f =>
-    rw [homOf_whiskerLeft, lift_map_homOf, lift_map_homOf]
+    rw [homOf_whiskerLeft]
+    erw [lift_map_embedding_map R F f, lift_map_embedding_map R F]
     exact Functor.LaxMonoidal.μ_natural_right F (obj X') f
   | _ => simp_all [-lift_map, Preadditive.add_comp, Preadditive.comp_add]
 
@@ -468,21 +468,24 @@ private theorem liftμ_associativity (X Y Z : Free R C) :
     liftμ F X Y ▷ (lift R F).obj Z ≫ liftμ F (X ⊗ Y) Z ≫ (lift R F).map (α_ X Y Z).hom =
       (α_ ((lift R F).obj X) ((lift R F).obj Y) ((lift R F).obj Z)).hom ≫
         (lift R F).obj X ◁ liftμ F Y Z ≫ liftμ F X (Y ⊗ Z) := by
-  rw [associator_hom', lift_map_homOf]
+  rw [associator_hom']
+  erw [lift_map_embedding_map R F]
   exact Functor.LaxMonoidal.associativity F (obj X) (obj Y) (obj Z)
 
 omit [MonoidalPreadditive D] [MonoidalLinear R D] in
 private theorem liftμ_left_unitality (X : Free R C) :
     (λ_ ((lift R F).obj X)).hom =
       liftε F ▷ (lift R F).obj X ≫ liftμ F (𝟙_ (Free R C)) X ≫ (lift R F).map (λ_ X).hom := by
-  rw [leftUnitor_hom', lift_map_homOf]
+  rw [leftUnitor_hom']
+  erw [lift_map_embedding_map R F]
   exact Functor.LaxMonoidal.left_unitality F (obj X)
 
 omit [MonoidalPreadditive D] [MonoidalLinear R D] in
 private theorem liftμ_right_unitality (X : Free R C) :
     (ρ_ ((lift R F).obj X)).hom =
       (lift R F).obj X ◁ liftε F ≫ liftμ F X (𝟙_ (Free R C)) ≫ (lift R F).map (ρ_ X).hom := by
-  rw [rightUnitor_hom', lift_map_homOf]
+  rw [rightUnitor_hom']
+  erw [lift_map_embedding_map R F]
   exact Functor.LaxMonoidal.right_unitality F (obj X)
 
 end LaxMonoidal

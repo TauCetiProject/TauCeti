@@ -82,8 +82,11 @@ theorem embedding_map_braiding_inv (X Y : C) :
 
 /-- The monoidal embedding into the linearization is braided. -/
 instance instBraidedEmbedding : (embedding R C).Braided where
-  braided X Y := (Category.id_comp ((embedding R C).map (β_ X Y).hom)).trans
-    (Category.comp_id _).symm
+  braided X Y := by
+    rw [embedding_μ, embedding_μ, embedding_map_braiding_hom]
+    -- The tensorators are identities, but rw does not identify the image of
+    -- a tensor product with the tensor product of the images.
+    erw [Category.id_comp, Category.comp_id]
 
 variable {D : Type u} [Category.{v} D] [Preadditive D] [Linear R D] [MonoidalCategory D]
   [MonoidalPreadditive D] [MonoidalLinear R D] [BraidedCategory D] (F : C ⥤ D)
@@ -91,9 +94,9 @@ variable {D : Type u} [Category.{v} D] [Preadditive D] [Linear R D] [MonoidalCat
 /-- Linear extension preserves lax braided functors. -/
 instance instLaxBraidedLift [F.LaxBraided] : (lift R F).LaxBraided where
   braided := fun (X Y : C) => by
-    -- The lift has the object map and tensorator of F, and the crossing is the
-    -- single term with coefficient one. Only its image under the lift needs computing.
-    have h := (lift_map_single R F (β_ X Y).hom 1).trans (one_smul R _)
+    -- The lift has the object map and tensorator of F. The crossing on Free
+    -- reduces to the embedded crossing only after unfolding instBraidedCategory.
+    have h := lift_map_embedding_map R F (β_ X Y).hom
     exact (congrArg (Functor.LaxMonoidal.μ F X Y ≫ ·) h).trans
       (Functor.LaxBraided.braided (F := F) X Y)
 
