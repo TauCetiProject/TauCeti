@@ -277,7 +277,8 @@ theorem IsPoissonRandomMeasure.charFun_map_compensatedShellSum
       (P.map Y).map (· + -((t : ℝ) * ∫ r in smallJumpShell n, r ∂ν)) := by
     rw [Measure.map_map (measurable_add_const _) hY]
     exact congrArg P.map (funext fun ω ↦ by rw [compensatedShellSum_def, sub_eq_add_neg]; rfl)
-  rw [hmap, charFun_map_add_const, hYdef, hN.charFun_map_setIntegral measurable_snd
+  rw [hmap, charFun_map_add_const, hYdef, hN.charFun_map_setIntegral
+    measurable_snd.aestronglyMeasurable
     (measurableSet_Ioc.prod hS) (nnvolume_prod_Ioc_smallJumpShell_lt_top hn t),
     Measure.setIntegral_nnvolume_prod_Ioc_fun_snd ν (fun r ↦ cexp ((u * r : ℝ) * I) - 1),
     tsub_zero, ← Complex.exp_add, integral_sub hint₁ hint₂]

@@ -53,7 +53,8 @@ measure of a triplet, and the exponent is continuous by dominated convergence.
   continuous.
 * `TauCeti.LevyTriplet.norm_exponent_le`: `‖ψ(t)‖ ≤ C (1 + t²)`, with an explicit `C`.
 * `TauCeti.LevyTriplet.exponent_smul`: the exponent of `c • T` is `c` times the exponent of `T`.
-* `TauCeti.LevyTriplet.exponent_add`: the exponent of `T + S` is the sum of the exponents.
+* `TauCeti.LevyTriplet.zero_exponent`, `TauCeti.LevyTriplet.exponent_add`: the exponent of the zero
+  triplet is `0`, and the exponent of `T + S` is the sum of the exponents.
 * `TauCeti.LevyTriplet.exponent_eq_of_isFiniteMeasure`: for a finite Lévy measure, the exponent
   with the truncation term integrated separately.
 * `TauCeti.HasLevyTriplet.isProbabilityMeasure`: a measure with a triplet is a probability
@@ -357,6 +358,11 @@ theorem exponent_smul (c : ℝ≥0) (T : LevyTriplet) (u : ℝ) :
     integral_smul_nnreal_measure, NNReal.smul_def, Complex.real_smul]
   push_cast
   ring
+
+/-- The Lévy–Khintchine exponent of the zero triplet is `0`. -/
+@[simp]
+theorem zero_exponent (u : ℝ) : (0 : LevyTriplet).exponent u = 0 := by
+  simp [exponent_def]
 
 /-- **The exponent of a sum of triplets.** The Lévy–Khintchine exponent of `T + S` is the sum of the
 exponents of `T` and `S`. -/

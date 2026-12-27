@@ -10,7 +10,6 @@ public import TauCeti.Probability.Distributions.CompoundPoisson.Basic
 public import TauCeti.Probability.InfinitelyDivisible.Basic
 public import TauCeti.Probability.InfinitelyDivisible.Exponent
 import TauCeti.MeasureTheory.Measure.LevyConvergence
-import TauCeti.Probability.Distributions.CompoundPoisson.Intensity
 import TauCeti.Probability.InfinitelyDivisible.Poisson
 import TauCeti.Probability.InfinitelyDivisible.Root
 

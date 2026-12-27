@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Probability.LevyProcesses.LargeJumpSum
 public import TauCeti.Probability.LevyProcesses.ShellSum
-import TauCeti.MeasureTheory.Measure.Measurability
+import TauCeti.Probability.BrownianMotion.LevyTriplet
 import TauCeti.Probability.PointProcess.Poisson.Independence
 
 /-!
@@ -28,7 +28,7 @@ independent paths, since they are built from the points of `N` with marks in the
 
 * `TauCeti.Probability.IsPoissonRandomMeasure.isLevyProcess_drift_add_brownian_add_largeJumpSum`:
   `b t + σ B_t + L_t` is a Lévy process.
-* `TauCeti.Probability.IsPoissonRandomMeasure.hasLevyTriplet_drift_add_brownian_add_largeJumpSum`:
+* `IsPoissonRandomMeasure.hasLevyTriplet_map_drift_add_brownian_add_largeJumpSum`:
   its law at time `1` has the triplet `(b, σ², ν|_{|r| > 1})`.
 * `TauCeti.Probability.IsPoissonRandomMeasure.indepFun_compensatedSmallJumps_largeJumpSum`: the
   paths of `M` and `L` are independent.
@@ -124,7 +124,7 @@ theorem IsPoissonRandomMeasure.isLevyProcess_drift_add_brownian_add_largeJumpSum
 /-- **The triplet of drift, Brownian motion and large jumps.** Under the hypotheses of
 `TauCeti.Probability.IsPoissonRandomMeasure.isLevyProcess_drift_add_brownian_add_largeJumpSum`, the
 law at time `1` of `b t + σ B_t + L_t` has the triplet `(b, σ², ν|_{|r| > 1})`. -/
-theorem IsPoissonRandomMeasure.hasLevyTriplet_drift_add_brownian_add_largeJumpSum
+theorem IsPoissonRandomMeasure.hasLevyTriplet_map_drift_add_brownian_add_largeJumpSum
     (hN : IsPoissonRandomMeasure P N (nnvolume.prod T.levyMeasure)) (hB : IsBrownianReal B P)
     (hBm : ∀ t, Measurable (B t)) (hBN : IndepFun (fun ω t ↦ B t ω) N P) :
     HasLevyTriplet
@@ -142,11 +142,9 @@ theorem IsPoissonRandomMeasure.hasLevyTriplet_drift_add_brownian_add_largeJumpSu
     LevyTriplet.restrict_levyMeasure, htrunc, sub_zero] at hT
   have hG : HasLevyTriplet (P.map fun ω ↦ T.drift + √(T.gaussVar : ℝ) * B 1 ω)
       (LevyTriplet.gaussian T.drift T.gaussVar) := by
-    convert (hB.hasLaw_eval 1).hasLevyTriplet_map_const_add_const_mul T.drift
-      √(T.gaussVar : ℝ) using 2
-    · simp
-    · ext
-      simp
+    convert hB.hasLevyTriplet_map_const_add_const_mul T.drift √(T.gaussVar : ℝ) using 2
+    ext
+    simp
   have hL := hN.hasLevyTriplet_map_largeJumpSum 1
   rw [one_smul] at hL
   rw [← hT]

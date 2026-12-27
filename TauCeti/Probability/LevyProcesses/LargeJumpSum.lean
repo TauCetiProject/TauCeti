@@ -243,7 +243,8 @@ theorem IsPoissonRandomMeasure.hasLevyTriplet_map_setIntegral_Ioc_prod
   have hν : nnvolume.prod ν (Ioc 0 t ×ˢ B) < ∞ := by
     rw [Measure.nnvolume_prod_Ioc]
     exact ENNReal.mul_lt_top ENNReal.coe_lt_top (isFiniteMeasure_restrict.1 ‹_›).lt_top
-  rw [hN.charFun_map_setIntegral (f := fun p ↦ f p.2) (by fun_prop) (measurableSet_Ioc.prod hB) hν,
+  rw [hN.charFun_map_setIntegral (f := fun p ↦ f p.2)
+      (hf.comp measurable_snd).aestronglyMeasurable (measurableSet_Ioc.prod hB) hν,
     LevyTriplet.exponent_smul, LevyTriplet.exponent_compoundPoisson,
     integral_map hf.aemeasurable (by fun_prop), Measure.setIntegral_nnvolume_prod_Ioc_fun_snd ν
     (fun z ↦ Complex.exp ((u * f z : ℝ) * Complex.I) - 1), tsub_zero, Complex.real_smul]
