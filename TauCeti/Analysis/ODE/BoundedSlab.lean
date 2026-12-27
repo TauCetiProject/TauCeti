@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Calculus.Deriv.Basic
 import Mathlib.Analysis.ODE.ExistUnique
 import Mathlib.Analysis.Calculus.Deriv.Prod
 import TauCeti.Analysis.Calculus.MeanValue
+import TauCeti.Logic.Function.Update
 
 /-!
 # Bounded velocity fields on closed time slabs
@@ -53,8 +54,8 @@ theorem exists_eq_forall_mem_Icc_hasDerivWithinAt_of_bounded {E : Type*}
   wlog ht₀ : t₀ ∈ Icc a b generalizing t₀
   · -- Change the value at `t₀` of a curve through `x₀` at time `a`.
     obtain ⟨x, -, hx⟩ := this (left_mem_Icc.2 hab)
-    have heq : EqOn (Function.update x t₀ x₀) x (Icc a b) := fun t ht ↦
-      Function.update_of_ne (ne_of_mem_of_not_mem ht ht₀) _ _
+    have heq : EqOn (Function.update x t₀ x₀) x (Icc a b) :=
+      (eqOn_update_of_notMem ht₀ x₀).symm
     exact ⟨_, Function.update_self .., fun t ht ↦ by
       rw [heq ht]
       exact (hx t ht).congr heq (heq ht)⟩

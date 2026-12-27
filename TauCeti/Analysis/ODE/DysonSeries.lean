@@ -20,6 +20,7 @@ import Mathlib.Analysis.SpecificLimits.Normed
 import Mathlib.Topology.Order.ProjIcc
 import TauCeti.Analysis.Calculus.Bilinear
 import TauCeti.Topology.Algebra.Module.ComplexSmulI
+import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Invertible
 import TauCeti.Topology.Algebra.Star.RealModule
 
 /-!
@@ -722,7 +723,7 @@ theorem exists_isInvertible_hasDerivAt_clm_Icc {a b : ℝ} (t₀ : ℝ) (A : ℝ
         ∀ t, (P t).IsInvertible := by
   rcases lt_or_ge b a with hab | hab
   · exact ⟨fun _ ↦ 1, rfl, by simp [Icc_eq_empty_of_lt hab], fun _ ↦
-      ContinuousLinearMap.isInvertible_equiv (f := .refl ℝ X)⟩
+      ContinuousLinearMap.isInvertible_id⟩
   let B : ℝ → X →L[ℝ] X := fun t ↦ A (projIcc a b hab (t + t₀))
   have hB : Continuous B :=
     (hA.comp_continuous (continuous_subtypeVal.comp continuous_projIcc)
