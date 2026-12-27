@@ -95,6 +95,8 @@ the base.
   class along any morphism is ample.
 * `LineBundleClass.IsAmple.pullback` and `LineBundleClass.isAmple_pullback_iff_of_isIso`:
   affine pullback preserves ampleness, and isomorphic schemes have corresponding ample classes.
+  `AlgebraicGeometry.Scheme.Hom.isAmple_pullback_of_forall_exists_isAffineOpen` is the form of the
+  first in which the source is quasi-compact and the target need not be.
 
 * `TauCeti.AlgebraicGeometry.LineBundleClass.IsAmple.exists_pos_forall_mk_eq`: the defining
   sections can be taken in any line bundle representing the relevant power.
@@ -280,18 +282,20 @@ theorem IsAmple.mul_pullback {Y : Scheme.{u}} {f : X ⟶ Y} {a : LineBundleClass
     rw [Scheme.Hom.nonvanishingLocus_pullbackSectionsLE f (U := ⊤) (V := ⊤) (by simp) t]
     exact ⟨TopologicalSpace.Opens.mem_top x, hxt⟩
 
-/-- **Ampleness is preserved by pullback along an affine morphism.** If `a` is ample on `Y` and
-`e : X ⟶ Y` is an affine morphism, for instance a closed immersion or an isomorphism, then the
-pullback of `a` to `X` is ample. -/
-theorem IsAmple.pullback {Y : Scheme.{u}} {a : LineBundleClass Y} (h : a.IsAmple) (e : X ⟶ Y)
-    [IsAffineHom e] : (pullback e a).IsAmple where
-  compactSpace := by
-    have := h.compactSpace
-    exact QuasiCompact.compactSpace_of_compactSpace e
+/-- **Pullbacks along affine morphisms from a quasi-compact scheme.** Let `e : X ⟶ Y` be an affine
+morphism with `X` quasi-compact and `a` a class on `Y`. If every point of the image of `e` lies in
+an affine nonvanishing locus of a global section of a positive power of `a`, then the pullback of
+`a` to `X` is ample. The scheme `Y` need not be quasi-compact. -/
+theorem _root_.AlgebraicGeometry.Scheme.Hom.isAmple_pullback_of_forall_exists_isAffineOpen
+    {Y : Scheme.{u}} {a : LineBundleClass Y} (e : X ⟶ Y) [IsAffineHom e] [CompactSpace X]
+    (h : ∀ x : X, ∃ n : ℕ, 0 < n ∧ ∃ (L : InvertibleSheaf Y) (_ : mk L = a ^ n) (s : Γ(L.obj, ⊤)),
+      e x ∈ L.obj.nonvanishingLocus s ∧ IsAffineOpen (L.obj.nonvanishingLocus s)) :
+    (pullback e a).IsAmple where
+  compactSpace := inferInstance
   exists_isAffineOpen_nonvanishingLocus x := by
     -- The nonvanishing locus of a pulled-back global section is the preimage of the original one,
     -- which is affine when the original one is, since `e` is affine.
-    obtain ⟨n, hn, L, hL, s, hx, hs⟩ := h.exists_isAffineOpen_nonvanishingLocus (e x)
+    obtain ⟨n, hn, L, hL, s, hx, hs⟩ := h x
     -- `InvertibleSheaf.pullback_obj_obj` identifies the underlying sheaves definitionally;
     -- `Scheme.Hom.preimage_top` identifies the domain of the pulled-back global section.
     let s' : Γ(((InvertibleSheaf.pullback e).obj L).obj, ⊤) := e.pullbackSections L.obj ⊤ s
@@ -300,6 +304,16 @@ theorem IsAmple.pullback {Y : Scheme.{u}} {a : LineBundleClass Y} (h : a.IsAmple
       e.nonvanishingLocus_pullbackSections s
     refine ⟨n, hn, (InvertibleSheaf.pullback e).obj L, ?_, s', hs' ▸ hx, hs' ▸ hs.preimage e⟩
     rw [← pullback_mk, hL, pullback_pow]
+
+/-- **Ampleness is preserved by pullback along an affine morphism.** If `a` is ample on `Y` and
+`e : X ⟶ Y` is an affine morphism, for instance a closed immersion or an isomorphism, then the
+pullback of `a` to `X` is ample. -/
+theorem IsAmple.pullback {Y : Scheme.{u}} {a : LineBundleClass Y} (h : a.IsAmple) (e : X ⟶ Y)
+    [IsAffineHom e] : (pullback e a).IsAmple :=
+  have := h.compactSpace
+  have := QuasiCompact.compactSpace_of_compactSpace e
+  e.isAmple_pullback_of_forall_exists_isAffineOpen fun x ↦
+    h.exists_isAffineOpen_nonvanishingLocus (e x)
 
 /-- **Ampleness is invariant under isomorphisms of schemes**: for an isomorphism `e : X ⟶ Y`, the
 pullback of `a` to `X` is ample exactly when `a` is ample. -/
