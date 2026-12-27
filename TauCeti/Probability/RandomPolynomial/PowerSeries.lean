@@ -12,6 +12,7 @@ public import Mathlib.Probability.Independence.Basic
 public import Mathlib.Probability.Moments.Covariance
 import Mathlib.Analysis.SpecificLimits.Normed
 import TauCeti.Analysis.Normed.Ring.Basic
+import TauCeti.Analysis.SpecialFunctions.Artanh
 import TauCeti.Analysis.SpecialFunctions.Exp.FallingFactorial
 import TauCeti.Analysis.SpecificLimits.Normed
 import TauCeti.Probability.Distributions.Gaussian.Series
@@ -42,7 +43,9 @@ In both cases the Gram expression is positive, so the covariance matrix of `(F(t
 positive definite, and the Edelman–Kostlan zero intensity `π⁻¹ (A C − B ²) ^ (1/2) / A` evaluates
 to `1 / (π (1 - t ^ 2))` on `(-1, 1)` and to the constant `1 / π` on `ℝ` respectively
 (`zeroIntensity_randomPowerSeries_of_variance_one` and
-`zeroIntensity_randomPowerSeries_of_variance_inv_factorial`).
+`zeroIntensity_randomPowerSeries_of_variance_inv_factorial`). The integral of the first intensity
+over `[x, y] ⊆ (-1, 1)` is `(2 π)⁻¹ log ((1 - x) (1 + y) / ((1 + x) (1 - y)))`
+(`setLIntegral_Icc_one_div_pi_mul_one_sub_sq`).
 
 ## References
 
@@ -208,6 +211,46 @@ theorem zeroIntensity_randomPowerSeries_of_variance_one
       rw [div_pow, one_pow, ← pow_mul],
     Real.sqrt_sq (by positivity), ← sq]
   field_simp
+
+/-- **The integral of the intensity `1 / (π (1 - t²))` over an interval.** For `-1 < x ≤ y < 1`,
+the zero intensity of the power series with standard normal coefficients has integral
+`(2 π)⁻¹ log ((1 - x) (1 + y) / ((1 + x) (1 - y)))` over `[x, y]`. -/
+theorem setLIntegral_Icc_one_div_pi_mul_one_sub_sq {x y : ℝ} (hx : -1 < x) (hxy : x ≤ y)
+    (hy : y < 1) :
+    ∫⁻ t in Set.Icc x y, ENNReal.ofReal (1 / (π * (1 - t ^ 2))) =
+      ENNReal.ofReal ((2 * π)⁻¹ * log ((1 - x) * (1 + y) / ((1 + x) * (1 - y)))) := by
+  have hsub : Set.uIcc x y ⊆ Set.Ioo (-1 : ℝ) 1 := by
+    rw [Set.uIcc_of_le hxy]
+    exact Set.Icc_subset_Ioo hx hy
+  have hne (t : ℝ) (ht : t ∈ Set.uIcc x y) : 0 < 1 - t ^ 2 := by
+    obtain ⟨h₁, h₂⟩ := hsub ht
+    nlinarith
+  have hcont : ContinuousOn (fun t : ℝ ↦ 1 / (π * (1 - t ^ 2))) (Set.uIcc x y) :=
+    continuousOn_const.div
+      (continuous_const.mul (continuous_const.sub (continuous_pow 2))).continuousOn
+      fun t ht ↦ (mul_pos pi_pos (hne t ht)).ne'
+  have hint := intervalIntegral.integral_eq_sub_of_hasDerivAt
+    (f := fun t ↦ π⁻¹ * artanh t) (f' := fun t ↦ 1 / (π * (1 - t ^ 2)))
+    (fun t ht ↦ by
+      simpa [mul_inv, mul_comm] using (Real.hasDerivAt_artanh (hsub ht)).const_mul π⁻¹)
+    hcont.intervalIntegrable
+  rw [← ofReal_integral_eq_lintegral_ofReal
+      (hcont.integrableOn_uIcc.mono_set (Set.uIcc_of_le hxy).ge)
+      ((ae_restrict_mem measurableSet_Icc).mono fun t ht ↦ by
+        have := hne t (by rwa [Set.uIcc_of_le hxy])
+        positivity),
+    integral_Icc_eq_integral_Ioc, ← intervalIntegral.integral_of_le hxy, hint,
+    artanh_eq_half_log ⟨hx.le, hxy.trans hy.le⟩,
+    artanh_eq_half_log ⟨hx.le.trans hxy, hy.le⟩]
+  congr 1
+  have h₁ : 1 + x ≠ 0 := ne_of_gt (by linarith)
+  have h₂ : 1 - x ≠ 0 := ne_of_gt (by linarith)
+  have h₃ : 1 + y ≠ 0 := ne_of_gt (by linarith)
+  have h₄ : 1 - y ≠ 0 := ne_of_gt (by linarith)
+  rw [log_div h₃ h₄, log_div h₁ h₂, log_div (mul_ne_zero h₂ h₃) (mul_ne_zero h₁ h₄),
+    log_mul h₂ h₃, log_mul h₁ h₄]
+  field_simp
+  ring
 
 /-- **The value–derivative covariances of the power series with variances `1 / k!`.** Let `a k`
 be independent centred normal variables of variances `1 / k!` and `F(x) = ∑' k, a k x ^ k`. For
