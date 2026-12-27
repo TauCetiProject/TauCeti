@@ -13,7 +13,8 @@ public import TauCeti.CategoryTheory.Sites.Descent.Yoneda
 
 For groupoid-valued stacks, 0-truncatedness can be tested by base change to representables.
 `faithful_app_iff_forall_isThin_fiber` gives the fibrewise criterion without descent.
-Only the source fibre needs to be a groupoid.
+It suffices that the component sends each arrow to an isomorphism. This holds in particular
+when either the source or the target fibre is a groupoid.
 
 ## References
 
@@ -32,10 +33,11 @@ universe u v w
 variable {C : Type u} [Category.{v} C]
   {F H : Pseudofunctor (LocallyDiscrete Cᵒᵖ) Cat.{v, max v w}} (α : F ⟶ H)
 
-/-- If the fibre of `F` over `X` is a groupoid, the component of `α` at `X` is faithful
-if and only if every base change along a map from a representable to `H` has thin fibre
-over `X`, meaning that any two parallel arrows agree. -/
-lemma faithful_app_iff_forall_isThin_fiber (X : C) [IsGroupoid (F.obj (.mk (op X)))] :
+/-- Suppose the component of `α` at `X` sends every arrow to an isomorphism. This component
+is faithful if and only if every base change along a map from a representable to `H` has
+thin fibre over `X`, meaning that any two parallel arrows agree. -/
+lemma faithful_app_iff_forall_isThin_fiber (X : C)
+    [∀ (x y : F.obj (.mk (op X))) (f : x ⟶ y), IsIso ((α.app (.mk (op X))).toFunctor.map f)] :
     (α.app (.mk (op X))).toFunctor.Faithful ↔
       ∀ (Y : C) (β : ofPresheaf.{w} (yoneda.obj Y) ⟶ H),
         Quiver.IsThin ((twoFiberProduct β α).obj (.mk (op X))) := by
