@@ -1,0 +1,127 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.AlgebraicGeometry.Stack.Representable.Property.Comp
+
+/-!
+# Cancellation for morphisms representable by algebraic spaces
+
+A morphism between pseudofunctors representable by algebraic spaces is representable by algebraic
+spaces. If `g : Y ⟶ Z` and the composite `f ≫ g : X ⟶ Z` are representable by algebraic spaces, so
+is `f : X ⟶ Y`: for a scheme `T` over `Y`, the 2-fibre product `T ×_Y X` is the base change along
+`T ⟶ T ×_Z Y` of the morphism `T ×_Z X ⟶ T ×_Z Y` of algebraic spaces.
+This gives a criterion for morphisms to a 2-fibre product.
+
+## Main results
+
+* `TauCeti.AlgebraicGeometry.IsRepresentableBySpace.isRepresentableBySpaces`: morphisms between
+  pseudofunctors representable by algebraic spaces.
+* `TauCeti.AlgebraicGeometry.IsRepresentableBySpaces.of_postcomp`: cancellation.
+* `TauCeti.AlgebraicGeometry.IsRepresentableBySpaces.of_twoFiberProduct`: a morphism to a 2-fibre
+  product `X ×_Z Y` is representable by algebraic spaces if its composites to `X`, `Y` and `Z` are.
+
+## References
+
+* [Stacks Project, Definition 94.9.1](https://stacks.math.columbia.edu/tag/02ZW)
+-/
+
+public section
+
+open CategoryTheory Bicategory
+open scoped Pseudofunctor.StrongTrans
+
+namespace TauCeti.AlgebraicGeometry
+
+open _root_.AlgebraicGeometry TauCeti.Stack
+
+universe u
+
+variable {X Y Z : SchPseudofunctor.{u}}
+
+/-- A morphism between pseudofunctors representable by algebraic spaces is representable by
+algebraic spaces. -/
+theorem IsRepresentableBySpace.isRepresentableBySpaces (hX : IsRepresentableBySpace X)
+    (hY : IsRepresentableBySpace Y) (f : X ⟶ Y) : IsRepresentableBySpaces f := by
+  obtain ⟨F, φ, hF, hφ⟩ := (isRepresentableBySpace_iff _).1 hX
+  obtain ⟨G, γ, hG, hγ⟩ := (isRepresentableBySpace_iff _).1 hY
+  let E := γ.equivalenceOfIsEquivalence
+  have hE := E.isEquivalence_inv_app
+  -- In the presentations `F` of `X` and `G` of `Y`, the morphism `f` is a morphism of sheaves `η`.
+  obtain ⟨η, hη⟩ := StackInGroupoids.exists_ofSheafMap_eq (φ ≫ f ≫ E.inv)
+  have h : IsRepresentableBySpaces (StackInGroupoids.ofSheafMap η ≫ γ) :=
+    (IsRepresentableBySpaces.ofSheafMap hF hG η).comp (.of_isEquivalence γ)
+  refine (isRepresentableBySpaces_iff_of_sourceEquiv φ ?_).1 h
+  -- `rfl` identifies `E.hom` with `γ`.
+  exact eqToIso (by rw [← hη]; rfl) ≪≫ α_ _ _ _ ≪≫
+    whiskerLeftIso φ (α_ _ _ _ ≪≫ whiskerLeftIso f E.counit ≪≫ ρ_ f)
+
+/-- **Cancellation.** If `g : Y ⟶ Z` and `f ≫ g : X ⟶ Z` are representable by algebraic spaces, so
+is `f : X ⟶ Y`. -/
+theorem IsRepresentableBySpaces.of_postcomp {f : X ⟶ Y} {g : Y ⟶ Z}
+    (hg : IsRepresentableBySpaces g) (hfg : IsRepresentableBySpaces (f ≫ g)) :
+    IsRepresentableBySpaces f := (isRepresentableBySpaces_iff f).2 fun T y ↦ by
+  -- `Y_T = Y ×_Z T` and `X ×_Y Y_T = X ×_Z T` are representable by algebraic spaces.
+  let p := twoFiberProduct.fst.{u + 1, u} g (y ≫ g)
+  have hYT : IsRepresentableBySpace (twoFiberProduct.{u + 1, u} g (y ≫ g)) :=
+    (isRepresentableBySpace_iff_of_isEquivalence
+      (twoFiberProduct.swap.{u + 1, u} g (y ≫ g))).2 ((isRepresentableBySpaces_iff g).1 hg (y ≫ g))
+  have hXT : IsRepresentableBySpace (twoFiberProduct.{u + 1, u} p f) := by
+    rw [isRepresentableBySpace_iff_of_isEquivalence (twoFiberProduct.swap.{u + 1, u} p f),
+      isRepresentableBySpace_iff_of_isEquivalence
+        (twoFiberProduct.pullbackRightPullbackFst.{u + 1, u} g (y ≫ g) f),
+      isRepresentableBySpace_iff_of_isEquivalence
+        (twoFiberProduct.swap.{u + 1, u} (f ≫ g) (y ≫ g))]
+    exact (isRepresentableBySpaces_iff _).1 hfg (y ≫ g)
+  -- `y` factors as `T ⟶ Y_T ⟶ Y`, so `T ×_Y X` is the base change of `X ×_Y Y_T ⟶ Y_T`.
+  let s : (StackInGroupoids.ofScheme T).toSchPseudofunctor ⟶
+      twoFiberProduct.{u + 1, u} g (y ≫ g) :=
+    twoFiberProduct.lift.{u + 1, u} g (y ≫ g) y (𝟙 _) (λ_ (y ≫ g)).symm
+  exact (isRepresentableBySpace_twoFiberProduct_iff_of_iso
+    (twoFiberProduct.liftCompFst.{u + 1, u} g (y ≫ g) _ _ _) f).1
+      ((isRepresentableBySpace_iff_of_isEquivalence
+        (twoFiberProduct.pullbackRightPullbackFst.{u + 1, u} p f s)).1
+          ((isRepresentableBySpaces_iff _).1
+            (hXT.isRepresentableBySpaces hYT (twoFiberProduct.fst.{u + 1, u} p f)) s))
+
+section TwoFiberProduct
+
+variable (f : X ⟶ Z) (g : Y ⟶ Z)
+
+/-- Let `x : S ⟶ X` be a morphism whose composite with `f : X ⟶ Z` is representable by algebraic
+spaces. Then `S ×_X (X ×_Z Y) ⟶ Y` is representable by algebraic spaces: it is the base change of
+`x ≫ f` along `g : Y ⟶ Z`. -/
+theorem IsRepresentableBySpaces.snd_comp_snd {S : SchPseudofunctor.{u}} (x : S ⟶ X)
+    (hx : IsRepresentableBySpaces (x ≫ f)) :
+    IsRepresentableBySpaces (twoFiberProduct.snd.{u + 1, u} x (twoFiberProduct.fst.{u + 1, u} f g) ≫
+      twoFiberProduct.snd.{u + 1, u} f g) :=
+  (isRepresentableBySpaces_iff_of_sourceEquiv
+    (twoFiberProduct.pullbackRightPullbackFst.{u + 1, u} f g x)
+    (twoFiberProduct.liftCompSnd.{u + 1, u} _ _ _ _ _).symm).2 (hx.baseChange_snd g)
+
+/-- **Morphisms to a 2-fibre product.** A morphism `p : S ⟶ X ×_Z Y` is representable by algebraic
+spaces if its composites with the projections to `X` and `Y` and with the morphism to `Z` are:
+`p` is a section of the base change `S ×_X (X ×_Z Y) ⟶ X ×_Z Y` of `S ⟶ X`, and the composite of
+this section with `S ×_X (X ×_Z Y) ⟶ Y` is `S ⟶ Y`. -/
+theorem IsRepresentableBySpaces.of_twoFiberProduct {S : SchPseudofunctor.{u}}
+    {p : S ⟶ twoFiberProduct.{u + 1, u} f g}
+    (hX : IsRepresentableBySpaces (p ≫ twoFiberProduct.fst.{u + 1, u} f g))
+    (hY : IsRepresentableBySpaces (p ≫ twoFiberProduct.snd.{u + 1, u} f g))
+    (hZ : IsRepresentableBySpaces ((p ≫ twoFiberProduct.fst.{u + 1, u} f g) ≫ f)) :
+    IsRepresentableBySpaces p := by
+  let x := p ≫ twoFiberProduct.fst.{u + 1, u} f g
+  let c := twoFiberProduct.snd.{u + 1, u} x (twoFiberProduct.fst.{u + 1, u} f g)
+  let s := twoFiberProduct.lift.{u + 1, u} x (twoFiberProduct.fst.{u + 1, u} f g) (𝟙 S) p (λ_ x)
+  let e : s ≫ c ≅ p := twoFiberProduct.liftCompSnd.{u + 1, u} _ _ _ _ _
+  have hs : IsRepresentableBySpaces s :=
+    (IsRepresentableBySpaces.snd_comp_snd f g x hZ).of_postcomp <|
+      (isRepresentableBySpaces_iff_of_iso
+        ((α_ _ _ _).symm ≪≫ whiskerRightIso e (twoFiberProduct.snd.{u + 1, u} f g))).2 hY
+  exact (isRepresentableBySpaces_iff_of_iso e).1 (hs.comp (hX.baseChange_snd _))
+
+end TwoFiberProduct
+
+end TauCeti.AlgebraicGeometry
