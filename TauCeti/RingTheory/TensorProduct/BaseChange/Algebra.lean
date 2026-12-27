@@ -28,6 +28,9 @@ entries tensored with `r`.
 
 * `TauCeti.isPushout_baseChangeTensorAlgebra`: `k ⊗_F R` is the pushout of `C ⊗_F R` and `k`
   over `C`.
+* `TauCeti.free_baseChangeTensorAlgebra`: if `k` is free over `C`, then `k ⊗_F R` is free over
+  `C ⊗_F R`.
+* `TauCeti.isScalarTower_baseChangeTensorAlgebra_tensorProduct`: compatibility in a tower `l/k/C`.
 * `TauCeti.leftMulMatrix_baseChangeTensorAlgebra_basis_tmul`: the matrix of multiplication by
   `x ⊗ r` in `κ_i ⊗ 1`.
 -/
@@ -72,6 +75,20 @@ attribute [local instance] isScalarTower_baseChangeTensorAlgebra
 /-- `k ⊗_F R` is the base change `(C ⊗_F R) ⊗_C k` of `k` along `C → C ⊗_F R`. -/
 theorem isPushout_baseChangeTensorAlgebra : Algebra.IsPushout C (C ⊗[F] R) k (k ⊗[F] R) :=
   (Algebra.IsPushout.tensorProduct_tensorProduct F R C k (by ext; simp)).symm
+
+/-- If `k` is free over `C`, then `k ⊗_F R` is free over `C ⊗_F R`. -/
+theorem free_baseChangeTensorAlgebra [Module.Free C k] : Module.Free (C ⊗[F] R) (k ⊗[F] R) :=
+  .of_basis (isPushout_baseChangeTensorAlgebra.out.basis (Module.Free.chooseBasis C k))
+
+/-- In a tower `l/k/C/F`, the algebra structures of `k ⊗_F R` over `C ⊗_F R` and of `l ⊗_F R` over
+`C ⊗_F R` and `k ⊗_F R` form a tower. -/
+theorem isScalarTower_baseChangeTensorAlgebra_tensorProduct {l : Type*} [CommSemiring l]
+    [Algebra F l] [Algebra C l] [Algebra k l] [IsScalarTower F C l] [IsScalarTower F k l]
+    [IsScalarTower C k l] : IsScalarTower (C ⊗[F] R) (k ⊗[F] R) (l ⊗[F] R) :=
+  .of_algebraMap_eq fun x ↦ by
+    induction x with
+    | add x y hx hy => simp only [map_add, hx, hy]
+    | tmul c r => simp [← IsScalarTower.algebraMap_apply]
 
 /-- In the basis `κ_i ⊗ 1` of `k ⊗_F R` over `C ⊗_F R` obtained by base change of a basis `κ` of
 `k` over `C`, multiplication by `x ⊗ r` has the matrix of multiplication by `x` in `κ`, with
