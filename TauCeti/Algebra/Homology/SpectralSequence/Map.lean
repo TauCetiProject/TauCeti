@@ -38,7 +38,7 @@ variable {C D κ : Type*} [Category* C] [Category* D] [Abelian C] [Abelian D]
 
 namespace CategoryTheory
 
-variable (F : C ⥤ D) [F.Additive] [F.PreservesHomology]
+variable (F : C ⥤ D) [F.PreservesZeroMorphisms] [F.PreservesHomology]
 
 variable (c r₀) in
 /-- The functor on spectral sequences given by applying an exact functor `F` to every page. -/
@@ -93,29 +93,25 @@ theorem Functor.mapSpectralSequence_map_hom {E E' : SpectralSequence C c r₀} (
 
 namespace SpectralSequence
 
-/-- The differentials of the image of `E` under `F` are the images of the differentials of `E`. -/
-theorem mapSpectralSequence_obj_page_d (E : SpectralSequence C c r₀) (r : ℤ) (hr : r₀ ≤ r)
-    (i j : κ) :
-    (((F.mapSpectralSequence c r₀).obj E).page r hr).d i j = F.map ((E.page r hr).d i j) :=
-  F.mapHomologicalComplex_obj_d _ _ _ _
-
-variable {E : SpectralSequence C c r₀}
-
 /-- The image under an exact functor of a spectral sequence that degenerates at page `r`
 degenerates at page `r`. -/
-theorem DegeneratesAt.map {r : ℤ} (hr : r₀ ≤ r) (h : E.DegeneratesAt r hr) :
-    ((F.mapSpectralSequence c r₀).obj E).DegeneratesAt r hr :=
-  (degeneratesAt_iff _ r hr).mpr fun s hs i j ↦
-    (mapSpectralSequence_obj_page_d F E s (hr.trans hs) i j).trans <|
-      (congrArg F.map ((E.degeneratesAt_iff r hr).mp h s hs i j)).trans (F.map_zero _ _)
+theorem DegeneratesAt.map {E : SpectralSequence C c r₀} {r : ℤ} {hr : r₀ ≤ r}
+    (h : E.DegeneratesAt r hr) (F : C ⥤ D) [F.PreservesZeroMorphisms] [F.PreservesHomology] :
+    ((F.mapSpectralSequence c r₀).obj E).DegeneratesAt r hr := by
+  rw [E.degeneratesAt_iff r hr] at h
+  refine (degeneratesAt_iff _ r hr).mpr fun s hs i j ↦ ?_
+  rw [Functor.mapSpectralSequence_obj_page, Functor.mapHomologicalComplex_obj_d, h s hs i j,
+    F.map_zero]
 
 /-- For a faithful exact functor `F`, a spectral sequence degenerates at page `r` if and only if its
 image under `F` does. -/
-theorem degeneratesAt_map_iff [F.Faithful] {r : ℤ} (hr : r₀ ≤ r) :
-    ((F.mapSpectralSequence c r₀).obj E).DegeneratesAt r hr ↔ E.DegeneratesAt r hr :=
-  ⟨fun h ↦ (E.degeneratesAt_iff r hr).mpr fun s hs i j ↦
-    F.map_injective <| (mapSpectralSequence_obj_page_d F E s (hr.trans hs) i j).symm.trans <|
-      ((degeneratesAt_iff _ r hr).mp h s hs i j).trans (F.map_zero _ _).symm, .map F hr⟩
+@[simp]
+theorem degeneratesAt_map_iff (E : SpectralSequence C c r₀) (F : C ⥤ D)
+    [F.PreservesZeroMorphisms] [F.PreservesHomology] [F.Faithful] {r : ℤ} (hr : r₀ ≤ r) :
+    ((F.mapSpectralSequence c r₀).obj E).DegeneratesAt r hr ↔ E.DegeneratesAt r hr := by
+  simp only [degeneratesAt_iff, Functor.mapSpectralSequence_obj_page,
+    Functor.mapHomologicalComplex_obj_d]
+  exact forall₄_congr fun _ _ _ _ ↦ F.map_eq_zero_iff
 
 end SpectralSequence
 
