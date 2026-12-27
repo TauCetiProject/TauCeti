@@ -336,21 +336,6 @@ theorem isCompactForCoproducts_sigma_of_finite {K : Type w} [Finite K] (Y : K �
     [HasCoproduct Y] (hY : ∀ k, IsCompactForCoproducts (Y k)) : IsCompactForCoproducts (∐ Y) :=
   isCompactForCoproducts_sigma_of_finite_setOf_not_isZero Y (Set.toFinite _) hY
 
--- Distinct nonzero summands give distinct coordinate idempotents of the coproduct.
-omit [Preadditive C] in
-private theorem small_nonzeroSummands [HasZeroMorphisms C] {J : Type w} (X : J → C)
-    [HasCoproduct X] : Small.{v} {j // ¬ IsZero (X j)} := by
-  classical
-  refine small_of_injective (f := fun j : {j // ¬ IsZero (X j)} ↦
-    Sigma.π X j.val ≫ Sigma.ι X j.val) ?_
-  intro i j hij
-  apply Subtype.ext
-  by_contra hne
-  apply i.property
-  apply (IsZero.iff_id_eq_zero _).2
-  have h := congrArg (fun f ↦ Sigma.ι X i.val ≫ f ≫ Sigma.π X i.val) hij
-  simpa [Sigma.ι_π_of_ne_assoc X hne] using h
-
 /-- A coproduct with infinitely many nonzero summands is noncompact. -/
 theorem not_isCompactForCoproducts_sigma {J : Type w} (X : J → C) [HasCoproduct X]
     (hX : Set.Infinite { j | ¬ IsZero (X j) }) : ¬ IsCompactForCoproducts (∐ X) := by
@@ -359,7 +344,7 @@ theorem not_isCompactForCoproducts_sigma {J : Type w} (X : J → C) [HasCoproduc
   let s := {j | ¬ IsZero (X j)}
   let Y := fun j : s ↦ X j.val
   have hs : Infinite s := Set.infinite_coe_iff.mpr hX
-  have : Small.{v} s := small_nonzeroSummands X
+  have : Small.{v} s := small_setOf_not_isZero_of_hasCoproduct X
   have hz : ∀ j, j ∉ s → IsInitial (X j) := fun _ hj ↦
     (show IsZero _ from not_not.mp hj).isInitial
   have : HasCoproduct Y :=
