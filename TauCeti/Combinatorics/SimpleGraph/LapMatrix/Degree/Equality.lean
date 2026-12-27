@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Combinatorics.SimpleGraph.LapMatrix.LargestEigenvalue
+import TauCeti.Algebra.Order.GroupWithZero.Pi
 import TauCeti.Analysis.Matrix.Spectrum
 import TauCeti.Combinatorics.SimpleGraph.Bipartite.Basic
 import TauCeti.Combinatorics.SimpleGraph.Connectivity.Connected
@@ -165,18 +166,16 @@ theorem Connected.largestLapEigenvalue_eq_maxEdgeDegreeSum_iff (hG : G.Connected
   obtain ⟨f, hf, heig⟩ := mem_spectrum_iff_exists_mulVec_eq_smul.mp hspec
   have hd (v : V) : (0 : ℝ) < G.degree v :=
     Nat.cast_pos.mpr (hG.preconnected.degree_pos_of_nontrivial v)
-  obtain ⟨a, _, ha⟩ := exists_max_image univ (fun v ↦ |f v| / G.degree v) univ_nonempty
+  obtain ⟨a, hbound, ha⟩ := TauCeti.exists_le_smul_of_pos hd (fun v ↦ |f v|)
   let M := |f a| / G.degree a
-  have hbound (v : V) : |f v| ≤ M * G.degree v :=
-    (div_le_iff₀ (hd v)).mp (ha v (mem_univ v))
   have hM : 0 < M := by
     obtain ⟨v, hv⟩ := Function.ne_iff.mp hf
-    exact (div_pos (abs_pos.mpr hv) (hd v)).trans_le (ha v (mem_univ v))
+    exact pos_of_mul_pos_left ((abs_pos.mpr hv).trans_le (hbound v)) (hd v).le
   -- The maximum ratio propagates along edges from a to every vertex.
   have hall (v : V) : |f v| = M * G.degree v :=
     (hG.preconnected a v).imp_of_adj (p := fun w ↦ |f w| = M * G.degree w)
       (fun _ _ hxy hx ↦ (abs_eq_and_degree_add_degree_eq_of_max_ratio hM hbound heig hx hxy).1)
-      (div_mul_cancel₀ _ (hd a).ne').symm
+      ha
   have hedge (x y : V) (hxy : G.Adj x y) :=
     (abs_eq_and_degree_add_degree_eq_of_max_ratio hM hbound heig (hall x) hxy).2
   rw [hG.preconnected.isBipartiteSemiregular_iff]

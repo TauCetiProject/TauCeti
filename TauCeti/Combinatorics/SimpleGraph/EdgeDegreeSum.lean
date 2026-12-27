@@ -81,12 +81,8 @@ theorem maxEdgeDegreeSum_def :
 /-- Bounding the maximum is equivalent to bounding the degree sum on every edge. -/
 theorem maxEdgeDegreeSum_le_iff {k : ℕ} :
     G.maxEdgeDegreeSum ≤ k ↔ ∀ x y, G.Adj x y → G.degree x + G.degree y ≤ k := by
-  rw [maxEdgeDegreeSum_def, Finset.sup_le_iff]
-  constructor
-  · intro h x y hxy
-    simpa using h s(x, y) (by simpa using hxy)
-  · intro h e he
-    induction e using Sym2.ind with | _ x y => simpa using h x y (by simpa using he)
+  simp only [maxEdgeDegreeSum_def, Finset.sup_le_iff, Sym2.forall, mem_edgeFinset, mem_edgeSet,
+    Sym2.lift_mk]
 
 theorem Adj.degree_add_degree_le_maxEdgeDegreeSum {x y : V} (h : G.Adj x y) :
     G.degree x + G.degree y ≤ G.maxEdgeDegreeSum :=
@@ -114,10 +110,10 @@ theorem Iso.maxEdgeDegreeSum_eq (e : G ≃g H) : G.maxEdgeDegreeSum = H.maxEdgeD
 /-- If the graph has an edge, some edge attains the maximum degree sum. -/
 theorem exists_adj_degree_add_degree_eq_maxEdgeDegreeSum (h : G ≠ ⊥) :
     ∃ x y, G.Adj x y ∧ G.degree x + G.degree y = G.maxEdgeDegreeSum := by
-  obtain ⟨e, he, hmax⟩ := G.edgeFinset.exists_mem_eq_sup (edgeFinset_nonempty.mpr h)
-    (Sym2.lift ⟨fun x y ↦ G.degree x + G.degree y, fun _ _ ↦ Nat.add_comm _ _⟩)
-  induction e using Sym2.ind with
-  | _ x y => exact ⟨x, y, by simpa using he, by simpa [maxEdgeDegreeSum_def] using hmax.symm⟩
+  obtain ⟨x, y, he, hmax⟩ := Sym2.exists.mp (G.edgeFinset.exists_mem_eq_sup
+    (edgeFinset_nonempty.mpr h)
+    (Sym2.lift ⟨fun x y ↦ G.degree x + G.degree y, fun _ _ ↦ Nat.add_comm _ _⟩))
+  exact ⟨x, y, by simpa using he, by simpa [maxEdgeDegreeSum_def] using hmax.symm⟩
 
 /-- On a nonempty regular graph the maximum edge degree sum is twice the regular degree. -/
 theorem IsRegularOfDegree.maxEdgeDegreeSum_eq [Nonempty V] {d : ℕ}
