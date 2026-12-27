@@ -44,7 +44,7 @@ composition.
   right t-exact.
 * `CategoryTheory.Functor.preservesFiniteLimits_heartFunctor`: `pT` is left exact if `T` is left
   t-exact.
-* `Adjunction.Triple.heartFunctor_map_standardToCostandard_costandardRestriction_hom`:
+* `Adjunction.Triple.heartFunctor_map_standardToCostandard_app_costandardRestriction_hom_app`:
   under the hypotheses of `standardRestriction`, the restriction isomorphisms identify
   the image of the comparison under `pG` with the identity.
 
@@ -361,7 +361,7 @@ variable (A : tU.heart.FullSubcategory)
 
 /-- The comparison at a heart object is zeroth cohomology of the canonical map.
 This is an expansion into the ambient category, so it is not a simp rule. -/
-theorem standardToCostandard_def :
+theorem standardToCostandard_app :
     (T.standardToCostandard tU t).app A = t.homologyZero.map (T.leftToRight.app A.obj) :=
   (rfl)
 
@@ -396,7 +396,7 @@ noncomputable def costandardRestriction :
 
 /-- The inverse standard restriction uses the unit of the left adjunction.
 Use this expansion explicitly to preserve the restriction isomorphism in simp normal forms. -/
-theorem standardRestriction_inv :
+theorem standardRestriction_inv_app :
     haveI := T.adj₁.isLE_obj_of_leftTExact tU t A.obj 0
     (T.standardRestriction tU t).inv.app A =
       ((tU.heartιCompHomologyZeroIso.app A).inv ≫
@@ -414,7 +414,7 @@ theorem standardRestriction_inv :
 
 /-- The costandard restriction uses the counit of the right adjunction.
 Use this expansion explicitly so that simp can first reduce the restricted comparison. -/
-theorem costandardRestriction_hom :
+theorem costandardRestriction_hom_app :
     haveI := T.adj₂.isGE_obj_of_rightTExact t tU A.obj 0
     (T.costandardRestriction tU t).hom.app A =
       tU.homologyZero.map (G.map (t.fromHomologyZero (H.obj A.obj))) ≫
@@ -434,7 +434,7 @@ theorem costandardRestriction_hom :
 restricts to the identity on the heart of `tU`. We write the map of the heart functor
 in its simp normal form. -/
 @[reassoc (attr := simp)]
-theorem heartFunctor_map_standardToCostandard_costandardRestriction_hom :
+theorem heartFunctor_map_standardToCostandard_app_costandardRestriction_hom_app :
     tU.homologyZero.map (G.map ((T.standardToCostandard tU t).app A).hom) ≫
       (T.costandardRestriction tU t).hom.app A = (T.standardRestriction tU t).hom.app A := by
   let f := T.leftToRight.app A.obj
@@ -443,9 +443,10 @@ theorem heartFunctor_map_standardToCostandard_costandardRestriction_hom :
   have hf := t.toHomologyZero_map_fromHomologyZero f
   let η : A.obj ⟶ G.obj (F.obj A.obj) := T.adj₁.unit.app A.obj
   let ε : G.obj (H.obj A.obj) ⟶ A.obj := T.adj₂.counit.app A.obj
-  have hG : η ≫ G.map f ≫ ε = 𝟙 A.obj := T.unit_app_map_leftToRight_app_counit_app A.obj
+  have hG : η ≫ G.map f ≫ ε = 𝟙 A.obj :=
+    T.adj₁_unit_app_map_leftToRight_app_adj₂_counit_app A.obj
   rw [← cancel_epi ((T.standardRestriction tU t).inv.app A), Iso.inv_hom_id_app,
-    standardRestriction_inv, costandardRestriction_hom, standardToCostandard_def]
+    standardRestriction_inv_app, costandardRestriction_hom_app, standardToCostandard_app]
   -- The identity functor on the heart and the composite with its inclusion
   -- agree on underlying objects by definition. Specify the endomorphism type
   -- so that map_id applies before transporting back along e.
