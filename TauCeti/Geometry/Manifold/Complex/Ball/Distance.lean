@@ -11,7 +11,6 @@ public import TauCeti.Geometry.Manifold.Riemannian.Distance
 import TauCeti.Analysis.InnerProductSpace.UnitVector
 import TauCeti.Analysis.SpecialFunctions.Artanh
 import TauCeti.Analysis.SpecialFunctions.Hyperbolic
-import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
 import TauCeti.Geometry.Manifold.Riemannian.ArcLength
 import TauCeti.Geometry.Manifold.Riemannian.Isometry.Distance
 
