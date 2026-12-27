@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Normed.Interpolation.RealMethod.Basic
-public import TauCeti.MeasureTheory.Function.LpSeminorm.CompareExp
+public import TauCeti.MeasureTheory.Function.Lp.IntermediateExponent
 
 /-!
 # Secondary-exponent embeddings for the real method
@@ -109,7 +109,8 @@ theorem kMethodENorm_toSum_le (hpq : p ≤ q) (u : C.KMethodSpace θ p) :
     C.kMethodENorm θ q (toSumₗ u) ≤
       ENNReal.ofReal (max 1 (kMethodConst θ p).toReal⁻¹ * ‖u‖) := by
   rw [kMethodENorm_def]
-  apply MeasureTheory.eLpNorm_le_of_exponent_le (zero_lt_one.trans_le (Fact.out : 1 ≤ p)) hpq
+  apply MeasureTheory.eLpNorm_le_ofReal_of_exponent_le
+    (zero_lt_one.trans_le (Fact.out : 1 ≤ p)) hpq
   · rw [← kMethodENorm_def, ← ofReal_norm]
     apply ENNReal.ofReal_le_ofReal
     exact le_mul_of_one_le_left (norm_nonneg u) (le_max_left _ _)
