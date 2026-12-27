@@ -53,6 +53,8 @@ the random walk.
   uniform spanning tree is a probability measure.
 * `TauCeti.ElectricalNetwork.ust_eq_zero_iff`: it is the zero measure exactly on a disconnected
   network.
+* `SimpleGraph.ust_unitNetwork_singleton`: for unit conductances on a graph, each spanning tree has
+  mass one over the number of spanning trees.
 
 ## References
 
@@ -220,3 +222,30 @@ theorem ust_eq_zero_iff : N.ust = 0 ↔ ¬N.graph.Connected := by
   exact IsProbabilityMeasure.ne_zero N.ust h
 
 end TauCeti.ElectricalNetwork
+
+namespace SimpleGraph
+
+variable {V : Type*} [Fintype V] {G : SimpleGraph V} [DecidableRel G.Adj]
+
+/-- **Unit conductances give the uniform law.** The weighted uniform spanning tree of the unit
+network of a graph gives each spanning tree of the graph the mass one over the number of spanning
+trees. -/
+theorem ust_unitNetwork_singleton [Fintype G.edgeSet] {T : Finset (Sym2 V)}
+    (hT : T ∈ G.spanningTrees) :
+    G.unitNetwork.ust {T} = (G.numSpanningTrees : ℝ≥0∞)⁻¹ := by
+  classical
+  have hS : G.unitNetwork.graph.spanningTrees = G.spanningTrees := by
+    ext; simp [subset_iff]
+  -- Every spanning tree has weight `1`, so the total weight is the number of spanning trees.
+  have hw : ∀ T ∈ G.spanningTrees, ∏ e ∈ T, G.unitNetwork.edgeCond e = 1 := by
+    refine fun T hT => prod_eq_one fun e he => ?_
+    have hadj := mem_edgeFinset.1 ((mem_spanningTrees.1 hT).1 he)
+    induction e using Sym2.ind with
+    | _ x y => simpa using hadj
+  have hpos : (0 : ℝ) < G.numSpanningTrees :=
+    Nat.cast_pos.2 (numSpanningTrees_pos_iff.2 (spanningTrees_nonempty_iff.1 ⟨T, hT⟩))
+  rw [G.unitNetwork.ust_singleton_of_mem (hS ▸ hT), hS, hw T hT, sum_congr rfl hw, sum_const,
+    nsmul_one, ← numSpanningTrees_def, one_div, ENNReal.ofReal_inv_of_pos hpos,
+    ENNReal.ofReal_natCast]
+
+end SimpleGraph
