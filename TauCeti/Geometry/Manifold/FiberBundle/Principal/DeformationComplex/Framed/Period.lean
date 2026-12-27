@@ -152,8 +152,8 @@ theorem horizontalPeriod_trans (hγ : ContMDiff 𝓘(ℝ, ℝ) IB 2 γ)
         (horizontalPeriod hβ hA x₀ hγ (hus.trans hts.symm) c : EG) := by
   obtain ⟨b, rfl⟩ := mk_surjective hβ hA x₀ c
   rw [horizontalPeriod_mk, horizontalPeriod_mk, horizontalPeriod_mk]
-  exact hA.horizontalPeriod_trans hγ hts
-    (mem_adTensorialForms.1 (b : adTensorialForms G P IB IG 1).property) u
+  have hb := mem_adTensorialForms.1 (b : adTensorialForms G P IB IG 1).property
+  exact hA.horizontalPeriod_trans (isAdTensorialForm_one_iff.1 hb).2 hγ hts u
 
 /-- **The periods of coboundaries are group coboundaries.** For a connection with central
 curvature, in particular for a flat one, the period along a loop of the coboundary `[d_A ξ]` of
