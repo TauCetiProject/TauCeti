@@ -14,6 +14,7 @@ import Mathlib.RingTheory.RootsOfUnity.AlgebraicallyClosed
 import TauCeti.Algebra.CharP.Lemmas
 import TauCeti.Algebra.Field.Basic
 import TauCeti.FieldTheory.Finite.FrobeniusFixed
+import TauCeti.FieldTheory.IsAlgClosed.Basic
 import TauCeti.GroupTheory.GroupAction.Orbit.Card
 import TauCeti.GroupTheory.SpecificGroups.Cyclic.OrderCount
 import TauCeti.NumberTheory.Markoff.Conic
@@ -142,10 +143,7 @@ private theorem card_filter_add_inv_eq_and_orderOf {L : Type*} [Field L] [Algebr
   swap
   · rw [← Subgroup.orderOf_coe, ← orderOf_units,
       traceOrder_eq_orderOf (sq_sub_mul_add_one_eq_zero_iff.2 ⟨Units.ne_zero _, hu.symm⟩) h4]
-  obtain ⟨μ, hμ⟩ := IsAlgClosed.exists_root
-    (Polynomial.C (1 : L) * Polynomial.X ^ 2 + Polynomial.C (-algebraMap K L t) * Polynomial.X +
-      Polynomial.C 1) (by rw [Polynomial.degree_quadratic one_ne_zero]; decide)
-  replace hμ : μ ^ 2 - algebraMap K L t * μ + 1 = 0 := by simpa [sub_eq_add_neg] using hμ
+  obtain ⟨μ, hμ⟩ := IsAlgClosed.exists_sq_sub_mul_add_eq_zero (algebraMap K L t) 1
   obtain ⟨hμ0, hμt⟩ := sq_sub_mul_add_one_eq_zero_iff.1 hμ
   have hμn := hroots μ hμ
   have hμn' : μ⁻¹ ^ n = 1 := by rw [inv_pow, hμn, inv_one]
@@ -324,6 +322,22 @@ private theorem exists_root_zero_iff :
   rw [← FiniteField.isSquare_neg_one_iff, isSquare_iff_exists_sq]
   refine exists_congr fun μ ↦ ⟨fun h ↦ ?_, fun h ↦ ?_⟩ <;> linear_combination -h
 
+omit [Fintype K] in
+/-- A sum over traces of slice sizes divided by trace orders, when every slice over a nonzero trace
+in `S` has `m` points: the slice over `t = 0`, of period `4`, only contributes a correction. -/
+private theorem sum_div_traceOrder_of_forall_ne_zero (hK : ringChar K ≠ 2) {S : Finset K}
+    {N : K → ℚ} {m : ℚ} (hN : ∀ t ∈ S, t ≠ 0 → N t = m) :
+    ∑ t ∈ S, N t / traceOrder t =
+      m * ∑ t ∈ S, (traceOrder t : ℚ)⁻¹ + if 0 ∈ S then (N 0 - m) / 4 else 0 := by
+  rw [mul_sum, ← sum_ite_eq' S 0 fun _ ↦ (N 0 - m) / 4, ← sum_add_distrib]
+  refine sum_congr rfl fun t ht ↦ ?_
+  by_cases ht0 : t = 0
+  · subst ht0
+    rw [traceOrder_zero (Ring.two_ne_zero hK), ite_eq_left rfl]
+    push_cast
+    ring
+  · rw [hN t ht ht0, ite_eq_right ht0, div_eq_mul_inv, add_zero]
+
 /-- The split slices: `q - 1` points over each split trace `t ≠ 0`, and `2 (q - 1)` points of
 period `4` over `t = 0` when it is split. -/
 private theorem sum_ncard_div_traceOrder_split (hK : ringChar K ≠ 2) {c : K} (hc : c ≠ 0)
@@ -333,32 +347,21 @@ private theorem sum_ncard_div_traceOrder_split (hK : ringChar K ≠ 2) {c : K} (
       ((Fintype.card K : ℚ) - 1) * ((Nat.divisorPhi (Fintype.card K - 1) - 3 / 2) / 2) +
         if Fintype.card K % 4 = 3 then 0 else ((Fintype.card K : ℚ) - 1) / 4 := by
   have h4 : (4 : K) ≠ 0 := four_ne_zero_of_ringChar_ne_two hK
-  rw [← sum_inv_traceOrder_split hK, mul_sum]
-  trans ∑ t : K with t ^ 2 ≠ 4 ∧ ∃ μ : K, μ ^ 2 - t * μ + 1 = 0,
-    (((Fintype.card K : ℚ) - 1) * (traceOrder t : ℚ)⁻¹ +
-      if t = 0 then ((Fintype.card K : ℚ) - 1) / 4 else 0)
-  · refine sum_congr rfl fun t ht ↦ ?_
-    obtain ⟨ht4, μ, hμ⟩ := (mem_filter.1 ht).2
-    by_cases ht0 : t = 0
-    · subst ht0
-      rw [mul_zero, natCast_ncard_markoffHurwitzConic_zero hK,
-        traceOrder_zero (Ring.two_ne_zero hK),
-        ite_eq_left rfl, ite_eq_right (exists_root_zero_iff.1 ⟨μ, hμ⟩)]
-      push_cast
-      ring
-    · rw [ncard_markoffHurwitzConic_of_root (μ := μ) (by rwa [mul_inv_cancel_left₀ hc])
-        (by rwa [mul_inv_cancel_left₀ hc]) (pow_ne_zero 2 (mul_ne_zero (inv_ne_zero hc) ht0)) i,
-        ite_eq_right ht0, Nat.card_eq_fintype_card, Nat.cast_sub Fintype.card_pos]
-      push_cast
-      ring
-  · rw [sum_add_distrib, sum_ite_eq']
-    have h0 : (0 : K) ∈ ({t | t ^ 2 ≠ 4 ∧ ∃ μ : K, μ ^ 2 - t * μ + 1 = 0} : Finset K) ↔
+  rw [sum_div_traceOrder_of_forall_ne_zero hK (m := (Fintype.card K : ℚ) - 1) fun t ht ht0 ↦ ?_,
+    sum_inv_traceOrder_split hK]
+  · have h0 : (0 : K) ∈ ({t | t ^ 2 ≠ 4 ∧ ∃ μ : K, μ ^ 2 - t * μ + 1 = 0} : Finset K) ↔
         Fintype.card K % 4 ≠ 3 := by
       rw [mem_filter, ← exists_root_zero_iff]
       simp [h4.symm]
+    rw [mul_zero, natCast_ncard_markoffHurwitzConic_zero hK]
     by_cases h : Fintype.card K % 4 = 3
     · rw [ite_eq_right (fun h' ↦ h0.1 h' h), ite_eq_left h]
-    · rw [ite_eq_left (h0.2 h), ite_eq_right h]
+    · rw [ite_eq_left (h0.2 h), ite_eq_right h, ite_eq_right h]
+      ring
+  · obtain ⟨ht4, μ, hμ⟩ := (mem_filter.1 ht).2
+    rw [ncard_markoffHurwitzConic_of_root (μ := μ) (by rwa [mul_inv_cancel_left₀ hc])
+      (by rwa [mul_inv_cancel_left₀ hc]) (pow_ne_zero 2 (mul_ne_zero (inv_ne_zero hc) ht0)) i,
+      Nat.card_eq_fintype_card, Nat.cast_pred Fintype.card_pos]
 
 /-- The nonsplit slices: `q + 1` points over each nonsplit trace `t ≠ 0`, and no points over
 `t = 0` when it is nonsplit. -/
@@ -369,32 +372,22 @@ private theorem sum_ncard_div_traceOrder_nonsplit (hK : ringChar K ≠ 2) {c : K
       ((Fintype.card K : ℚ) + 1) * ((Nat.divisorPhi (Fintype.card K + 1) - 3 / 2) / 2) -
         if Fintype.card K % 4 = 3 then ((Fintype.card K : ℚ) + 1) / 4 else 0 := by
   have h4 : (4 : K) ≠ 0 := four_ne_zero_of_ringChar_ne_two hK
-  rw [← sum_inv_traceOrder_nonsplit hK, mul_sum]
-  trans ∑ t : K with t ^ 2 ≠ 4 ∧ ¬∃ μ : K, μ ^ 2 - t * μ + 1 = 0,
-    (((Fintype.card K : ℚ) + 1) * (traceOrder t : ℚ)⁻¹ -
-      if t = 0 then ((Fintype.card K : ℚ) + 1) / 4 else 0)
-  · refine sum_congr rfl fun t ht ↦ ?_
-    obtain ⟨ht4, hno⟩ := (mem_filter.1 ht).2
-    by_cases ht0 : t = 0
-    · subst ht0
-      rw [mul_zero, natCast_ncard_markoffHurwitzConic_zero hK,
-        traceOrder_zero (Ring.two_ne_zero hK),
-        ite_eq_left rfl, ite_eq_left (not_not.1 (mt exists_root_zero_iff.2 hno))]
-      push_cast
-      ring
-    · rw [ncard_markoffHurwitzConic_of_not_exists_root (by rwa [mul_inv_cancel_left₀ hc])
-        (pow_ne_zero 2 (mul_ne_zero (inv_ne_zero hc) ht0)) i, ite_eq_right ht0,
-        Nat.card_eq_fintype_card]
-      push_cast
-      ring
-  · rw [sum_sub_distrib, sum_ite_eq']
-    have h0 : (0 : K) ∈ ({t | t ^ 2 ≠ 4 ∧ ¬∃ μ : K, μ ^ 2 - t * μ + 1 = 0} : Finset K) ↔
+  rw [sum_div_traceOrder_of_forall_ne_zero hK (m := (Fintype.card K : ℚ) + 1) fun t ht ht0 ↦ ?_,
+    sum_inv_traceOrder_nonsplit hK]
+  · have h0 : (0 : K) ∈ ({t | t ^ 2 ≠ 4 ∧ ¬∃ μ : K, μ ^ 2 - t * μ + 1 = 0} : Finset K) ↔
         Fintype.card K % 4 = 3 := by
       rw [mem_filter, exists_root_zero_iff]
       simp [h4.symm]
+    rw [mul_zero, natCast_ncard_markoffHurwitzConic_zero hK]
     by_cases h : Fintype.card K % 4 = 3
-    · rw [ite_eq_left (h0.2 h), ite_eq_left h]
-    · rw [ite_eq_right (mt h0.1 h), ite_eq_right h]
+    · rw [ite_eq_left (h0.2 h), ite_eq_left h, ite_eq_left h]
+      ring
+    · rw [ite_eq_right (mt h0.1 h), ite_eq_right h, sub_zero, add_zero]
+  · rw [ncard_markoffHurwitzConic_of_not_exists_root
+      (by rw [mul_inv_cancel_left₀ hc]; exact (mem_filter.1 ht).2.2)
+      (pow_ne_zero 2 (mul_ne_zero (inv_ne_zero hc) ht0)) i, Nat.card_eq_fintype_card]
+    push_cast
+    ring
 
 /-- The parabolic slices `t = ±2`: when `q ≡ 1 (mod 4)` each has `2 q` points, of periods `p` and
 `2 p`, giving `3 q / p` orbits; when `q ≡ 3 (mod 4)` both are empty. -/
