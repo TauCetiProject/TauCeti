@@ -149,6 +149,21 @@ pseudofunctor of `P` at a section of `P`. -/
 abbrev modApp (x : P.obj a.as) : objApp h x ⟶ objApp h' x :=
   (m.as.app a).toNatTrans.app ((ofPresheaf.objEquiv a.as).symm x)
 
+/-- The components of a modification are natural for the identifications at equal sections. -/
+@[reassoc]
+lemma modApp_comp_objAppMap {x y : P.obj a.as} (p : x = y) :
+    modApp m x ≫ objAppMap h' p = objAppMap h p ≫ modApp m y := by
+  subst p
+  simp
+
+/-- The components of a modification are compatible with restriction. -/
+@[reassoc]
+lemma modApp_comp_objAppIso_hom (f : a ⟶ b) (x : P.obj a.as) :
+    modApp m (P.map f.as x) ≫ (objAppIso h' f x).hom =
+      (objAppIso h f x).hom ≫ (H.map f).toFunctor.map (modApp m x) := by
+  rw [objAppIso_hom, objAppIso_hom, ← naturalityObjIso_hom, ← naturalityObjIso_hom]
+  exact app_comp_naturalityObjIso_hom m f ((ofPresheaf.objEquiv a.as).symm x)
+
 end ModApp
 
 section Arrow
