@@ -49,7 +49,7 @@ empty one and the mixed volume of the empty family is `vol {0} = 1` (`mixedVolum
 
 * P. Mondal, *How many zeroes? Counting the number of solutions of systems of polynomials via
   geometry at infinity*, CMS/CAIMS Books in Mathematics 2, Springer, 2021 (arXiv:1806.05346),
-  formula (6) for the mixed volume.
+  for the mixed volume: Theorem VII.2, equation (54) of arXiv v5; formula (6) of arXiv v1.
 * The inclusion–exclusion definition over all subfamilies, the empty one included, is that of
   `Convex.mixedVolume` in google-deepmind/formal-papers (`PaperLib/Geometry/Convex/MixedVolume/`),
   which divides by `n!` and works in `EuclideanSpace ℝ (Fin n)`.

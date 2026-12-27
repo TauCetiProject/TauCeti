@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Lie.RealReductive.Basic
 public import TauCeti.Geometry.Lie.Adjoint.InvariantForm
 import TauCeti.Geometry.Lie.Adjoint.LieMap
+import TauCeti.LinearAlgebra.QuadraticForm.PosDef
 
 /-!
 # Reductive Cartan data
@@ -43,6 +44,8 @@ these conditions. The form `B_θ` is an instance of `LieEquiv.twistedForm`.
   `TauCeti.Lie.ReductiveCartanDatum.posDef_innerForm`: `B_θ` is an inner product.
 * `TauCeti.Lie.ReductiveCartanDatum.innerForm_Ad_of_mem_fixedSubgroup`: `B_θ` is invariant under
   `Ad k` for `k` in the fixed subgroup of `θ`.
+* `TauCeti.Lie.ReductiveCartanDatum.posDef_form_restrict`: `B` is an inner product on every subspace
+  of `𝔭`.
 * `TauCeti.Lie.ReductiveCartanDatum.lieInvariant_form`: `B` is invariant under `ad`.
 * `TauCeti.Lie.ReductiveCartanDatum.ad_mem_selfAdjointSubmodule_innerForm` and
   `TauCeti.Lie.ReductiveCartanDatum.ad_mem_skewAdjointSubmodule_innerForm`: `ad X` is symmetric for
@@ -117,6 +120,12 @@ theorem form_eq_zero_of_mem_fixedSubalgebra_of_mem_cartanP {X Y : LeftInvariantD
     D.form X Y = 0 :=
   LieEquiv.bilinForm_eq_zero_of_mem_fixedSubalgebra_of_mem_cartanP
     (two_ne_zero.isUnit.isSMulRegular ℝ) D.form_differential hX hY
+
+/-- `B` is positive definite on every subspace of `𝔭`, for instance on a maximal abelian one. -/
+theorem posDef_form_restrict {𝔞 : Submodule ℝ (LeftInvariantDerivation I G)}
+    (h𝔞 : 𝔞 ≤ D.differential.cartanP) : (D.form.restrict 𝔞).toQuadraticMap.PosDef :=
+  (LinearMap.BilinForm.posDef_toQuadraticMap_iff _).2 fun X hX ↦
+    D.form_apply_self_pos_of_mem_cartanP (h𝔞 X.property) (Submodule.coe_eq_zero.not.2 hX)
 
 /-- `B` is an invariant form of the adjoint representation of `G`. -/
 theorem isInvariantForm_form [T2Space G] :
