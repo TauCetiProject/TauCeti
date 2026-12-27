@@ -37,6 +37,19 @@ bounds `|m|` and the height of `a / b` by `q ^ c`. Since `1 / c > 2`, Ridout's t
 (`Rat.finite_setOfPred_prod_padic_onePointApprox_le`) leaves only finitely many directions `a / b`,
 and along a fixed direction the divisibility by `q` forces `q ^ (1 - c)` to be bounded.
 
+**Rohrlich's second bound** (`TauCeti.rohrlichCount_lt`) says that `M(q, q ^ d) < q ^ s` for all
+sufficiently large `q` supported on `P` whenever `4 d - 2 < s`; this contains Rohrlich's range
+`1 / 2 < d < 3 / 5`, `5 d / 2 - 1 < s`. It follows from the explicit bound
+`M(q, q ^ d) ≤ (2 q ^ (d - c) + 1) ^ 2` for `c + d < 1` (`TauCeti.rohrlichCount_le_sq`). The
+argument is not Rohrlich's covering by squares but a lattice-point count in the same spirit: the
+pairs satisfying the congruences form a subgroup of `ℤ²` all of whose nonzero determinants are at
+least a constant times `q`. For `c < 1 / 2`, cut the box of side `q ^ d` into cells of side
+`q ^ c`. The difference `w` of two counted pairs in one cell is short and satisfies the
+congruences, so by the first bound its linear form vanishes at some `p`. Its determinant with
+either pair is then at most `2 q ^ (c + d)`, too small to be a nonzero multiple of `q`, so that
+pair lies on the same line through the origin and is excluded. Hence each cell contains at most
+one counted pair. For `c ≥ 1 / 2` we have `d < 1 / 2`, and the first bound applies.
+
 ## Main definitions and results
 
 * `TauCeti.rohrlichSet`, `TauCeti.rohrlichCount`: the pairs counted by `M(q, t)`, and their number.
@@ -45,11 +58,14 @@ and along a fixed direction the divisibility by `q` forces `q ^ (1 - c)` to be b
 * `TauCeti.rohrlichCount_unit_mul`: `M(q, t)` is unchanged when `(α_p, β_p)` is rescaled by a
   unit of `ℤ_[p]`.
 * `TauCeti.rohrlichCount_eq_zero`: Rohrlich's first bound.
+* `TauCeti.rohrlichCount_le_sq`: `M(q, q ^ d) ≤ (2 q ^ (d - c) + 1) ^ 2` for `c + d < 1` and
+  large `q` supported on `P`.
+* `TauCeti.rohrlichCount_lt`: Rohrlich's second bound.
 
 ## References
 
 * D. E. Rohrlich, *On L-functions of elliptic curves and anticyclotomic towers*, Invent. Math. 75
-  (1984), 383–408, §3, Proposition 1.
+  (1984), 383–408, §3, Propositions 1 and 2.
 * D. Ridout, *The p-adic generalisation of the Thue–Siegel–Roth theorem*,
   Mathematika 5 (1958), 40–48.
 -/
@@ -348,5 +364,239 @@ theorem rohrlichCount_eq_zero (P : Finset Nat.Primes) (α β : (p : Nat.Primes) 
   rw [← Set.ncard_empty (ℤ × ℤ), ← hQ q (le_of_max_le_left hq) hqP]
   refine rohrlichCount_mono (Real.rpow_le_rpow_of_exponent_le ?_ (le_max_left _ _))
   exact_mod_cast le_of_max_le_right hq
+
+/-! ### Rohrlich's second bound -/
+
+section SecondBound
+
+/-- **The determinant of two pairs satisfying the congruences.** If `x` and `y` satisfy
+`u β_p - v α_p ∈ q ℤ_[p]` at every `p ∈ P` and `q` is supported on `P`, then their determinant,
+when nonzero, is at least `q ∏_{p ∈ P} max ‖α_p‖ ‖β_p‖` in absolute value. -/
+private theorem natCast_mul_prod_max_norm_le_abs_det
+    (hqP : ∀ r : ℕ, r.Prime → r ∣ q → ∃ p ∈ P, (p : ℕ) = r) {x y : ℤ × ℤ}
+    (hx : ∀ p ∈ P, (x.1 : ℤ_[p]) * β p - x.2 * α p ∈ Ideal.span {(q : ℤ_[p])})
+    (hy : ∀ p ∈ P, (y.1 : ℤ_[p]) * β p - y.2 * α p ∈ Ideal.span {(q : ℤ_[p])})
+    (hdet : x.1 * y.2 - x.2 * y.1 ≠ 0) :
+    (q : ℝ) * ∏ p ∈ P, max ‖α p‖ ‖β p‖ ≤ |((x.1 * y.2 - x.2 * y.1 : ℤ) : ℝ)| := by
+  classical
+  refine le_of_eq_of_le ?_ (natCast_mul_prod_norm_le hqP hdet
+    (fun p ↦ if ‖β p‖ ≤ ‖α p‖ then α p else β p) fun p hp ↦ ?_)
+  · refine congrArg _ (prod_congr rfl fun p _ ↦ ?_)
+    split_ifs with h
+    · exact max_eq_left h
+    · exact max_eq_right (le_of_not_ge h)
+  · -- The determinant times `α_p` or `β_p` is a combination of the two linear forms.
+    have hxy (a b : ℤ_[p]) :
+        a * (x.1 * β p - x.2 * α p) - b * (y.1 * β p - y.2 * α p) ∈ Ideal.span {(q : ℤ_[p])} :=
+      sub_mem (Ideal.mul_mem_left _ _ (hx p hp)) (Ideal.mul_mem_left _ _ (hy p hp))
+    split_ifs
+    · convert hxy y.1 x.1 using 1
+      push_cast
+      ring
+    · convert hxy y.2 x.2 using 1
+      push_cast
+      ring
+
+/-- If a nonzero pair `w` lies on the line `u b = v a` of `ℤ_[p]²` and `x` is parallel to `w`,
+then `x` lies on that line too. -/
+private theorem linearForm_eq_zero_of_det_eq_zero {p : ℕ} [Fact p.Prime] {a b : ℤ_[p]}
+    {w x : ℤ × ℤ} (hw : w ≠ 0) (hwl : (w.1 : ℤ_[p]) * b - w.2 * a = 0)
+    (hdet : w.1 * x.2 - w.2 * x.1 = 0) : (x.1 : ℤ_[p]) * b - x.2 * a = 0 := by
+  have hdet' : (w.1 : ℤ_[p]) * x.2 - w.2 * x.1 = 0 := by exact_mod_cast hdet
+  have h₁ : (w.1 : ℤ_[p]) * (x.1 * b - x.2 * a) = 0 := by
+    linear_combination (x.1 : ℤ_[p]) * hwl - a * hdet'
+  have h₂ : (w.2 : ℤ_[p]) * (x.1 * b - x.2 * a) = 0 := by
+    linear_combination (x.2 : ℤ_[p]) * hwl - b * hdet'
+  by_cases h : w.1 = 0
+  · have h2 : w.2 ≠ 0 := fun h2 ↦ hw (Prod.ext h h2)
+    exact (mul_eq_zero.mp h₂).resolve_left (Int.cast_ne_zero.mpr h2)
+  · exact (mul_eq_zero.mp h₁).resolve_left (Int.cast_ne_zero.mpr h)
+
+/-- Two integer pairs counted by `M(q, t)` whose difference has both coordinates of absolute value
+at most `h` coincide, provided `M(q, h)` vanishes and `2 h t < q ∏_{p ∈ P} max ‖α_p‖ ‖β_p‖`. -/
+private theorem eq_of_mem_rohrlichSet_of_abs_sub_le
+    (hqP : ∀ r : ℕ, r.Prime → r ∣ q → ∃ p ∈ P, (p : ℕ) = r) {h : ℝ}
+    (hempty : rohrlichSet P α β q h = ∅)
+    (hdet : 2 * h * t < q * ∏ p ∈ P, max ‖α p‖ ‖β p‖) {x y : ℤ × ℤ}
+    (hx : x ∈ rohrlichSet P α β q t) (hy : y ∈ rohrlichSet P α β q t)
+    (h₁ : |((x.1 - y.1 : ℤ) : ℝ)| ≤ h) (h₂ : |((x.2 - y.2 : ℤ) : ℝ)| ≤ h) : x = y := by
+  by_contra hxy
+  set w := x - y with hw_def
+  have hw : w ≠ 0 := sub_ne_zero.mpr hxy
+  have hwl (p : Nat.Primes) : (w.1 : ℤ_[p]) * β p - w.2 * α p =
+      ((x.1 : ℤ_[p]) * β p - x.2 * α p) - ((y.1 : ℤ_[p]) * β p - y.2 * α p) := by
+    simp only [hw_def, Prod.fst_sub, Prod.snd_sub, Int.cast_sub]
+    ring
+  have hwq : ∀ p ∈ P, (w.1 : ℤ_[p]) * β p - w.2 * α p ∈ Ideal.span {(q : ℤ_[p])} :=
+    fun p hp ↦ hwl p ▸ sub_mem (hx.2.2 p hp).1 (hy.2.2 p hp).1
+  by_cases hgood : ∀ p ∈ P, (w.1 : ℤ_[p]) * β p - w.2 * α p ≠ 0
+  · -- A difference off every line is counted by `M(q, h)`, which vanishes.
+    have hmem : w ∈ rohrlichSet P α β q h := ⟨h₁, h₂, fun p hp ↦ ⟨hwq p hp, hgood p hp⟩⟩
+    rw [hempty] at hmem
+    exact hmem
+  · -- A difference on the line of some `p` is parallel to `x`, so `x` is on that line.
+    push Not at hgood
+    obtain ⟨p, hp, hwp⟩ := hgood
+    have hdet0 : w.1 * x.2 - w.2 * x.1 = 0 := by
+      by_contra hne
+      have hle := natCast_mul_prod_max_norm_le_abs_det hqP hwq (fun p hp ↦ (hx.2.2 p hp).1) hne
+      have hbound : |((w.1 * x.2 - w.2 * x.1 : ℤ) : ℝ)| ≤ 2 * h * t := by
+        have hh : 0 ≤ h := (abs_nonneg _).trans h₁
+        push_cast
+        calc |(w.1 : ℝ) * x.2 - w.2 * x.1|
+            ≤ |(w.1 : ℝ)| * |(x.2 : ℝ)| + |(w.2 : ℝ)| * |(x.1 : ℝ)| := by
+              rw [← abs_mul, ← abs_mul]
+              exact abs_sub _ _
+          _ ≤ h * t + h * t := by
+              gcongr
+              · exact_mod_cast h₁
+              · exact hx.2.1
+              · exact_mod_cast h₂
+              · exact hx.1
+          _ = 2 * h * t := by ring
+      exact (hle.trans hbound).not_gt hdet
+    exact (hx.2.2 p hp).2 (linearForm_eq_zero_of_det_eq_zero hw hwp hdet0)
+
+/-- **Pigeonhole bound for Rohrlich's count.** If two pairs of `rohrlichSet P α β q t` whose
+coordinates differ by at most `h > 0` always coincide, there are at most `(2 t / h + 1) ^ 2` of
+them. -/
+private theorem rohrlichCount_le_of_injOn {h : ℝ} (hh : 0 < h) (ht : 0 ≤ t)
+    (hsep : ∀ x ∈ rohrlichSet P α β q t, ∀ y ∈ rohrlichSet P α β q t,
+      |((x.1 - y.1 : ℤ) : ℝ)| ≤ h → |((x.2 - y.2 : ℤ) : ℝ)| ≤ h → x = y) :
+    (rohrlichCount P α β q t : ℝ) ≤ (2 * t / h + 1) ^ 2 := by
+  -- Distinct counted pairs lie in distinct cells of side `h`; the index of the cell of a
+  -- coordinate is `⌊(u + t) / h⌋ ∈ [0, ⌊2 t / h⌋]`.
+  let cell (u : ℤ) : ℤ := ⌊(u + t) / h⌋
+  let K : ℤ := ⌊2 * t / h⌋
+  have hK : 0 ≤ K := Int.floor_nonneg.mpr (by positivity)
+  have hmaps : Set.MapsTo (fun x : ℤ × ℤ ↦ (cell x.1, cell x.2)) (rohrlichSet P α β q t)
+      (Finset.Icc 0 K ×ˢ Finset.Icc 0 K : Finset (ℤ × ℤ)) := by
+    have hcell {u : ℤ} (hu : |(u : ℝ)| ≤ t) : cell u ∈ Finset.Icc 0 K := by
+      obtain ⟨hu₁, hu₂⟩ := abs_le.mp hu
+      refine Finset.mem_Icc.mpr ⟨Int.floor_nonneg.mpr (div_nonneg (by linarith) hh.le),
+        Int.floor_mono (div_le_div_of_nonneg_right (by linarith) hh.le)⟩
+    intro x hx
+    simp only [Finset.coe_product, Set.mem_prod, Finset.mem_coe]
+    exact ⟨hcell hx.1, hcell hx.2.1⟩
+  have hinj : Set.InjOn (fun x : ℤ × ℤ ↦ (cell x.1, cell x.2)) (rohrlichSet P α β q t) := by
+    have hclose {u u' : ℤ} (he : cell u = cell u') : |((u - u' : ℤ) : ℝ)| ≤ h := by
+      have h1 := Int.abs_sub_lt_one_of_floor_eq_floor he
+      rw [← sub_div, abs_div, abs_of_pos hh, div_lt_one hh] at h1
+      push_cast
+      convert h1.le using 2
+      ring
+    intro x hx y hy he
+    simp only [Prod.mk.injEq] at he
+    exact hsep x hx y hy (hclose he.1) (hclose he.2)
+  have hcard := Set.ncard_le_ncard_of_injOn _ hmaps hinj (Finset.finite_toSet _)
+  rw [Set.ncard_coe_finset, Finset.card_product, Int.card_Icc, sub_zero] at hcard
+  rw [rohrlichCount]
+  calc ((rohrlichSet P α β q t).ncard : ℝ) ≤ (((K + 1).toNat * (K + 1).toNat : ℕ) : ℝ) := by
+        exact_mod_cast hcard
+    _ = ((K : ℝ) + 1) ^ 2 := by
+        rw [Nat.cast_mul, ← Int.cast_natCast, Int.toNat_of_nonneg (by omega)]
+        push_cast
+        ring
+    _ ≤ (2 * t / h + 1) ^ 2 := by
+        gcongr
+        exact Int.floor_le _
+
+/-- **Rohrlich's count in a box of side `q ^ d`.** Let `α_p, β_p ∈ ℤ_[p]` be algebraic over `ℚ`.
+For all real `c` and `d` with `c + d < 1`, `M(q, q ^ d) ≤ (2 q ^ (d - c) + 1) ^ 2` for all
+sufficiently large `q` all of whose prime factors lie in `P`. -/
+theorem rohrlichCount_le_sq (P : Finset Nat.Primes) (α β : (p : Nat.Primes) → ℤ_[p])
+    (hα : ∀ p ∈ P, IsAlgebraic ℚ (α p : ℚ_[p])) (hβ : ∀ p ∈ P, IsAlgebraic ℚ (β p : ℚ_[p]))
+    {c d : ℝ} (hcd : c + d < 1) :
+    ∃ Q : ℕ, ∀ q : ℕ, Q ≤ q → (∀ r : ℕ, r.Prime → r ∣ q → ∃ p ∈ P, (p : ℕ) = r) →
+      (rohrlichCount P α β q ((q : ℝ) ^ d) : ℝ) ≤ (2 * (q : ℝ) ^ (d - c) + 1) ^ 2 := by
+  -- For `c ≥ 1 / 2` we have `d < 1 / 2`, and the first bound makes the count vanish.
+  by_cases hc : c < 1 / 2
+  swap
+  · obtain ⟨Q, hQ⟩ := rohrlichCount_eq_zero P α β hα hβ (c := d) (by linarith [not_lt.mp hc])
+    refine ⟨Q, fun q hq hqP ↦ ?_⟩
+    rw [hQ q hq hqP, Nat.cast_zero]
+    positivity
+  -- If some `(α_p, β_p)` vanishes, no pair is counted.
+  by_cases hzero : ∃ p ∈ P, α p = 0 ∧ β p = 0
+  · obtain ⟨p, hp, hαp, hβp⟩ := hzero
+    refine ⟨0, fun q _ _ ↦ ?_⟩
+    have h0 : rohrlichCount P α β q ((q : ℝ) ^ d) = 0 := by
+      rw [rohrlichCount, Set.ncard_eq_zero finite_rohrlichSet, Set.eq_empty_iff_forall_notMem]
+      rintro x ⟨-, -, hx⟩
+      exact (hx p hp).2 (by rw [hαp, hβp, mul_zero, mul_zero, sub_zero])
+    rw [h0, Nat.cast_zero]
+    positivity
+  have hκ : 0 < ∏ p ∈ P, max ‖α p‖ ‖β p‖ := prod_pos fun p hp ↦ by
+    by_contra h
+    exact hzero ⟨p, hp, norm_le_zero_iff.mp ((le_max_left _ _).trans (not_lt.mp h)),
+      norm_le_zero_iff.mp ((le_max_right _ _).trans (not_lt.mp h))⟩
+  set κ := ∏ p ∈ P, max ‖α p‖ ‖β p‖
+  -- Rohrlich's first bound in the box of side `q ^ c`, and `2 / κ < q ^ (1 - c - d)`.
+  obtain ⟨Q₁, hQ₁⟩ := rohrlichCount_eq_zero P α β hα hβ hc
+  obtain ⟨Q₂, hQ₂⟩ := eventually_atTop.mp <|
+    ((tendsto_rpow_atTop (by linarith : (0 : ℝ) < 1 - c - d)).comp
+      tendsto_natCast_atTop_atTop).eventually (eventually_gt_atTop (2 / κ))
+  refine ⟨max (max Q₁ Q₂) 1, fun q hq hqP ↦ ?_⟩
+  have hq0 : (0 : ℝ) < q := by exact_mod_cast (le_of_max_le_right hq)
+  have hempty : rohrlichSet P α β q ((q : ℝ) ^ c) = ∅ :=
+    (Set.ncard_eq_zero finite_rohrlichSet).mp
+      (hQ₁ q (le_of_max_le_left (le_of_max_le_left hq)) hqP)
+  have hdet : 2 * (q : ℝ) ^ c * (q : ℝ) ^ d < q * κ := by
+    have h2 : 2 / κ < (q : ℝ) ^ (1 - c - d) := hQ₂ q (le_of_max_le_right (le_of_max_le_left hq))
+    rw [div_lt_iff₀ hκ] at h2
+    calc 2 * (q : ℝ) ^ c * (q : ℝ) ^ d = 2 * (q : ℝ) ^ (c + d) := by
+          rw [mul_assoc, Real.rpow_add hq0]
+      _ < (q : ℝ) ^ (1 - c - d) * κ * (q : ℝ) ^ (c + d) :=
+          mul_lt_mul_of_pos_right h2 (Real.rpow_pos_of_pos hq0 _)
+      _ = q * κ := by
+          rw [mul_right_comm, ← Real.rpow_add hq0, show 1 - c - d + (c + d) = 1 by ring,
+            Real.rpow_one]
+  have hcount := rohrlichCount_le_of_injOn (P := P) (α := α) (β := β) (q := q)
+    (Real.rpow_pos_of_pos hq0 c) (Real.rpow_pos_of_pos hq0 d).le
+    fun x hx y hy h₁ h₂ ↦ eq_of_mem_rohrlichSet_of_abs_sub_le hqP hempty hdet hx hy h₁ h₂
+  rwa [mul_div_assoc, ← Real.rpow_sub hq0] at hcount
+
+/-- **Rohrlich's second bound** (Rohrlich 1984, §3, Proposition 2). Let `P` be a finite set of
+primes and, for `p ∈ P`, let `α_p, β_p ∈ ℤ_[p]` be algebraic over `ℚ`. For all real `d` and `s`
+with `4 d - 2 < s`, Rohrlich's count satisfies `M(q, q ^ d) < q ^ s` for all sufficiently large
+`q` all of whose prime factors lie in `P`.
+
+This contains Rohrlich's range `1 / 2 < d < 3 / 5`, `5 d / 2 - 1 < s < 1 / 2`, since
+`4 d - 2 < 5 d / 2 - 1` for `d < 2 / 3`. For `d < 1 / 2` the count even vanishes eventually, by
+Rohrlich's first bound `TauCeti.rohrlichCount_eq_zero`. -/
+theorem rohrlichCount_lt (P : Finset Nat.Primes) (α β : (p : Nat.Primes) → ℤ_[p])
+    (hα : ∀ p ∈ P, IsAlgebraic ℚ (α p : ℚ_[p])) (hβ : ∀ p ∈ P, IsAlgebraic ℚ (β p : ℚ_[p]))
+    {d s : ℝ} (hs : 4 * d - 2 < s) :
+    ∃ Q : ℕ, ∀ q : ℕ, Q ≤ q → (∀ r : ℕ, r.Prime → r ∣ q → ∃ p ∈ P, (p : ℕ) = r) →
+      (rohrlichCount P α β q ((q : ℝ) ^ d) : ℝ) < (q : ℝ) ^ s := by
+  by_cases hd : d < 1 / 2
+  · -- Below `1 / 2` the first bound applies directly.
+    obtain ⟨Q, hQ⟩ := rohrlichCount_eq_zero P α β hα hβ hd
+    refine ⟨max Q 1, fun q hq hqP ↦ ?_⟩
+    rw [hQ q (le_of_max_le_left hq) hqP, Nat.cast_zero]
+    exact Real.rpow_pos_of_pos (by exact_mod_cast le_of_max_le_right hq) s
+  -- Otherwise use the bound `(2 q ^ (d - c) + 1) ^ 2 ≤ 9 q ^ (2 (d - c))` with `c = 1 / 2 - s / 4`.
+  replace hd := not_lt.mp hd
+  obtain ⟨Q₁, hQ₁⟩ := rohrlichCount_le_sq P α β hα hβ (c := 1 / 2 - s / 4) (d := d)
+    (by linarith)
+  obtain ⟨Q₂, hQ₂⟩ := eventually_atTop.mp <|
+    ((tendsto_rpow_atTop (by linarith : (0 : ℝ) < s - 2 * (d - (1 / 2 - s / 4)))).comp
+      tendsto_natCast_atTop_atTop).eventually (eventually_gt_atTop 9)
+  refine ⟨max (max Q₁ Q₂) 1, fun q hq hqP ↦ ?_⟩
+  have hq1 : (1 : ℝ) ≤ q := by exact_mod_cast le_of_max_le_right hq
+  have hq0 : (0 : ℝ) < q := by linarith
+  set e := d - (1 / 2 - s / 4) with he_def
+  have he : 1 ≤ (q : ℝ) ^ e := Real.one_le_rpow hq1 (by linarith)
+  calc (rohrlichCount P α β q ((q : ℝ) ^ d) : ℝ)
+      ≤ (2 * (q : ℝ) ^ e + 1) ^ 2 := hQ₁ q (le_of_max_le_left (le_of_max_le_left hq)) hqP
+    _ ≤ 9 * (q : ℝ) ^ (2 * e) := by
+        rw [mul_comm 2 e, Real.rpow_mul hq0.le, Real.rpow_two]
+        nlinarith
+    _ < (q : ℝ) ^ (s - 2 * e) * (q : ℝ) ^ (2 * e) :=
+        mul_lt_mul_of_pos_right (hQ₂ q (le_of_max_le_right (le_of_max_le_left hq)))
+          (Real.rpow_pos_of_pos hq0 _)
+    _ = (q : ℝ) ^ s := by rw [← Real.rpow_add hq0, sub_add_cancel]
+
+end SecondBound
 
 end TauCeti
