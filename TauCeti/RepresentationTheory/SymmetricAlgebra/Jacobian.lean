@@ -8,6 +8,7 @@ module
 public import Mathlib.LinearAlgebra.FixedSubmodule
 public import TauCeti.LinearAlgebra.SymmetricAlgebra.Derivation.Ramification
 public import TauCeti.RepresentationTheory.SymmetricAlgebra.Basic
+import TauCeti.Algebra.MvPolynomial.Eval
 import TauCeti.RepresentationTheory.Dual
 import TauCeti.RepresentationTheory.SymmetricAlgebra.Galois
 import TauCeti.RingTheory.Derivation.Algebraic
@@ -105,11 +106,10 @@ theorem jacobian_ne_zero_of_surjective_aeval [IsDomain R] [Finite G]
   have := Module.Free.of_basis b
   refine b.jacobian_ne_zero_iff_forall_derivation.2 fun D hD ↦ ?_
   -- A derivation killing the `f i` kills the invariants, which they generate.
-  have hadj : Algebra.adjoin R (Set.range f) = ⊤ := by
-    rw [Algebra.adjoin_range_eq_range_aeval, AlgHom.range_eq_top]
-    exact hf
   have h0 : D.compAlgebraMap ρ.symmetricAlgebraInvariants = 0 :=
-    Derivation.ext_of_adjoin_eq_top (Set.range f) hadj (by rintro _ ⟨i, rfl⟩; simpa using hD i)
+    Derivation.ext_of_adjoin_eq_top (Set.range f)
+      (MvPolynomial.aeval_surjective_iff_adjoin_range_eq_top.1 hf)
+      (by rintro _ ⟨i, rfl⟩; simpa using hD i)
   have hD' : ∀ x ∈ ρ.symmetricAlgebraInvariants, D x = 0 := fun x hx ↦ by
     simpa using DFunLike.congr_fun h0 ⟨x, hx⟩
   -- `Frac (Sym M)` is Galois, hence separable, over the fraction field of the invariants.
