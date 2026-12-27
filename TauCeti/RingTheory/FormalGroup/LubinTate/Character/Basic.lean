@@ -275,6 +275,7 @@ theorem character_eq_of_commutes {K' L' : Type*} [CommRing K'] [CommRing L'] [Is
 
 /-- **Change of the base field.** For `K'` between `K` and `L`, the Lubin–Tate character of
 `Gal(L/K')` is the restriction of the Lubin–Tate character of `Gal(L/K)`. -/
+@[simp]
 theorem character_restrictScalars {K' : Type*} [CommRing K'] [Algebra O K'] [Algebra K K']
     [Algebra K' L] [IsScalarTower O K' L] [IsScalarTower K K' L] (σ : Gal(L/K')) :
     character K hπ hf hL (σ.restrictScalars K) = character K' hπ hf hL σ :=

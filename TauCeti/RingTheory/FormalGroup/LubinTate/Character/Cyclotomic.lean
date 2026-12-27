@@ -27,7 +27,7 @@ cyclotomic character for every Lubin–Tate polynomial for `p` over `ℤ_[p]`.
   polynomial for `p` over `ℤ_[p]`.
 * `TauCeti.splits_map_iterate_X_add_one_pow_sub_one`: its iterates split over a field containing
   all roots of unity of `p`-power order;
-  `TauCeti.hasEnoughRootsOfUnity_of_splits_map_iterate` is the converse.
+  `TauCeti.hasEnoughRootsOfUnity_of_splits_map_iterate_X_add_one_pow_sub_one` is the converse.
 * `TauCeti.IsLubinTateSeries.formalModule_act_natCast_of_X_add_one_pow_sub_one`: multiplication by
   `n` on its formal module is `(X + 1) ^ n - 1`.
 * `TauCeti.IsLubinTatePolynomial.character_eq_cyclotomicCharacter`: the Lubin–Tate character for
@@ -84,8 +84,8 @@ theorem splits_map_iterate_X_add_one_pow_sub_one (R L : Type*) [CommRing R] [Fie
 
 /-- Conversely, a domain containing `ℤ_[p]` over which the iterates of `(X + 1) ^ p - 1` split
 contains all roots of unity of `p`-power order. -/
-theorem hasEnoughRootsOfUnity_of_splits_map_iterate {L : Type*} [CommRing L] [IsDomain L]
-    [Algebra ℤ_[p] L] [FaithfulSMul ℤ_[p] L]
+theorem hasEnoughRootsOfUnity_of_splits_map_iterate_X_add_one_pow_sub_one {L : Type*} [CommRing L]
+    [IsDomain L] [Algebra ℤ_[p] L] [FaithfulSMul ℤ_[p] L]
     (hL : ∀ m, ((((X + 1) ^ p - 1 : ℤ_[p][X]).comp^[m] X).map (algebraMap ℤ_[p] L)).Splits)
     (i : ℕ) : HasEnoughRootsOfUnity L (p ^ i) := by
   refine ⟨?_, rootsOfUnity.isCyclic _ _⟩
@@ -112,7 +112,7 @@ theorem character_eq_cyclotomicCharacter {K L : Type*} [CommRing K] [CommRing L]
     character K PadicInt.irreducible_p hf hL σ = cyclotomicCharacter L p σ.toRingEquiv := by
   have hg := isLubinTatePolynomial_X_add_one_pow_prime_sub_one p
   have hL' m := splits_map_iterate_of_splits PadicInt.irreducible_p hf hg (hL m)
-  have := hasEnoughRootsOfUnity_of_splits_map_iterate p hL'
+  have := hasEnoughRootsOfUnity_of_splits_map_iterate_X_add_one_pow_sub_one p hL'
   rw [character_eq_character PadicInt.irreducible_p hf hL hg hL', Units.ext_iff,
     coe_character_eq_iff]
   intro m s hs

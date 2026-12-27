@@ -83,7 +83,7 @@ degree and splitting statement of Lubin and Tate's Theorem 2. For `K = ℚ_p` an
   `TauCeti.IsLubinTatePolynomial.faithfulSMul_of_aeval_iterate_ne_zero`: over a domain not
   containing `O` the iterates are powers of `X`, so a domain with a primitive root contains `O`.
 * `TauCeti.IsLubinTatePolynomial.exists_aeval_iterate_succ_eq_zero_and_ne_zero`: primitive roots
-  exist in every domain over which the iterate splits.
+  exist in every domain containing `O` over which the iterate splits.
 * `TauCeti.IsLubinTatePolynomial.card_roots_toFinset_map_iterate`,
   `TauCeti.IsLubinTatePolynomial.splits_map_iterate`,
   `TauCeti.IsLubinTatePolynomial.nodup_roots_map_iterate`: in a domain containing a primitive
