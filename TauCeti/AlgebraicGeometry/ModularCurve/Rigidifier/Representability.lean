@@ -283,10 +283,7 @@ theorem IsRigid.exists_isAffineHom_representableBy (hP : P.IsRigid) (D : P.RelRe
     have : IsAffine (W b) := hW b
     obtain ⟨M, _, ⟨e⟩⟩ :=
       (hP.restrict (W b).ι).exists_isAffine_isoClasses_representableBy_of_natCast_ne_zero
-        (D.restrict _) ((RelRepData.hasProperty_iff _).2 fun X ↦ by
-          rw [RelRepData.restrict_rep]
-          exact D.hasProperty_iff.1 hD _)
-        (hN4 b) (hN b)
+        (D.restrict _) (hD.restrict _) (hN4 b) (hN b)
     exact ⟨M, inferInstance, ⟨e.ofIso (P.isoClassesRestrictIso (W b).ι)⟩⟩
   choose M hM e using hrep
   -- and these schemes glue, since the isomorphism classes form a sheaf
