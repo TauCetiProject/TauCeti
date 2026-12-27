@@ -451,12 +451,8 @@ private theorem ofCenterTensorIso_image (X Y : Center C) :
     ofCenterForgetIso, Iso.refl_hom, NatTrans.id_app, Center.forget_μ,
     ofCenterTensorIso_hom_hom]
   ext m
-  -- Expose natural-transformation composition and the endofunctor tensor's component action.
-  change (𝟙 _ ≫ (tensorRightTensor X.1 Y.1).inv.app m ≫ 𝟙 _) =
-    ((tensorRight Y.1).map (𝟙 (m ⊗ X.1)) ≫ 𝟙 _) ≫
-      (μ (tensoringRight C) X.1 Y.1).app m ≫
-      ((tensoringRight C).map (𝟙 (X.1 ⊗ Y.1))).app m
-  simp
+  -- Horizontal composition is opaque; use its public component formula.
+  simp [endofunctorMonoidalCategory_tensorMap_app]
 
 /-- Tensoring on the right is monoidal, with coherence lifted along the faithful forgetful
 functor. The tensorator applies tensoring by `X` first and tensoring by `Y` second. -/
