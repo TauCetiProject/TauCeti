@@ -20,7 +20,7 @@ import Mathlib.Algebra.Homology.Single
 import TauCeti.Topology.Sheaves.Flasque.Locality
 import TauCeti.Algebra.Homology.Adjunction
 import TauCeti.Algebra.Homology.Single.Kernel
-import TauCeti.AlgebraicTopology.SimplicialSet.Homology.Relative.Basic
+import TauCeti.AlgebraicTopology.Singular.Relative
 import TauCeti.AlgebraicTopology.SimplicialSet.TopAdj
 
 /-!
@@ -296,7 +296,7 @@ theorem singularCochainPresheafComplex_X_map_surjective {U V : Opens X} (i : U â
     Function.Surjective (((X.singularCochainPresheafComplex R k M).X n).map i.op) := by
   let f := (Opens.toTopCat X).map i
   have : Mono f := (TopCat.mono_iff_injective f).2 (Set.inclusion_injective i.le)
-  have := isSplitMono_singularChainMap_f R f n
+  have := isSplitMono_singularChainComplexMap_f R f n
   intro g
   let eU := X.singularCochainPresheafSectionEquiv R k M U n
   let eV := X.singularCochainPresheafSectionEquiv R k M V n

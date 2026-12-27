@@ -201,6 +201,13 @@ noncomputable def singularChainComplexFunctor :
 
 variable {C} (P P' : TopPair.{w}) (f : P ⟶ P') (R : C)
 
+/-- A monomorphism of spaces induces a split monomorphism on singular chains in every degree. -/
+theorem _root_.TopCat.isSplitMono_singularChainComplexMap_f (A : C) {X Y : TopCat.{w}}
+    (f : X ⟶ Y) [Mono f] (i : ℕ) :
+    IsSplitMono ((SSet.chainComplexMap (TopCat.toSSet.map f) A).f i) := by
+  have : Mono (TopCat.toSSet.map f) := Functor.map_mono _ _
+  exact SSet.isSplitMono_chainComplexMap_f A (TopCat.toSSet.map f) i
+
 /-- Open inclusions induce monomorphisms of singular chains in each degree. -/
 instance _root_.TopCat.mono_chainComplexMap_inclusion'_f {X : TopCat.{w}} (U : Opens X)
     (R : C) (q : ℕ) :

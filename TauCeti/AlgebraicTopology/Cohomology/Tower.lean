@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Category.ModuleCat.Tower.Milnor.Basic
-public import TauCeti.AlgebraicTopology.Cohomology.Relative
+public import TauCeti.AlgebraicTopology.Cohomology.Basic
 import TauCeti.AlgebraicTopology.Singular.DirectedUnion
 import TauCeti.Topology.Category.TopCat.Compact
 

@@ -143,13 +143,6 @@ lemma singularCochainComplexMap_f_apply {X Y : TopCat.{w}} (f : X ⟶ Y) (n : �
       (SSet.chainComplexMap (toSSet.map f) R).f n ≫ g :=
   SSet.cochainComplexMap_f_apply _ n g
 
-/-- Singular chains of a monomorphism split degreewise, before applying the Yoneda functor. -/
-theorem isSplitMono_singularChainMap_f {D : Type u} [Category.{v} D] [HasCoproducts.{w} D]
-    [Preadditive D] (A : D) {X Y : TopCat.{w}} (f : X ⟶ Y) [Mono f] (i : ℕ) :
-    IsSplitMono ((SSet.chainComplexMap (toSSet.map f) A).f i) := by
-  have : Mono (toSSet.map f) := Functor.map_mono _ _
-  exact SSet.isSplitMono_chainComplexMap_f A (toSSet.map f) i
-
 /-- Singular cochains extend along a monomorphism of spaces in each degree. -/
 theorem singularCochainComplexMap_f_surjective {X Y : TopCat.{w}} (f : X ⟶ Y) [Mono f]
     (i : ℕ) :
