@@ -14,7 +14,8 @@ public import TauCeti.FieldTheory.RatFunc.Specialization
 An elliptic Weierstrass equation over the rational function field `K(T)` has coefficients regular
 at `T = t` and a discriminant that does not vanish at `t`, for all but finitely many `t ∈ K`. It is
 then the base change of an integral model over the ring of functions regular at `t`, and the
-specialization of that model at `t` is an elliptic curve over `K`.
+specialization of that model at `t` is an elliptic curve over `K`, whose j-invariant is the value
+at `t` of the j-invariant over `K(T)`.
 
 The analogue for the completions of the fraction field of a Dedekind domain is
 `TauCeti.eventually_isElliptic_integralModel_adicCompletion`.
@@ -23,6 +24,8 @@ The analogue for the completions of the fraction field of a Dedekind domain is
 
 * `WeierstrassCurve.eventually_isElliptic_integralModel_map_regularEval`: good reduction at all but
   finitely many `t ∈ K`.
+* `WeierstrassCurve.j_integralModel_map_regularEval`: the j-invariant of the specialization at `t`
+  is the value of the j-invariant at `t`.
 
 ## References
 
@@ -62,5 +65,25 @@ theorem eventually_isElliptic_integralModel_map_regularEval {K : Type*} [Field K
   refine ht ⟨this, ⟨?_⟩⟩
   rw [map_Δ, regularEval_apply, hΔ', isUnit_iff_ne_zero]
   exact h (hΔ' ▸ (integralModel (regularSubring t) W).Δ.property)
+
+/-- **The j-invariant of a specialization.** If the integral model at `T = t` of an elliptic curve
+`W` over `K(T)` specializes to an elliptic curve over `K`, the j-invariant of the specialization is
+the value of `j(W)` at `t`. -/
+theorem j_integralModel_map_regularEval {K : Type*} [Field K] (W : WeierstrassCurve (RatFunc K))
+    [W.IsElliptic] {t : K} [IsIntegral (regularSubring t) W]
+    [hW : ((integralModel (regularSubring t) W).map (regularEval t)).IsElliptic] :
+    ((integralModel (regularSubring t) W).map (regularEval t)).j =
+      RatFunc.eval (RingHom.id K) t W.j := by
+  -- the integral model is itself elliptic: its discriminant is a unit of the local ring, since its
+  -- value at `t` is the discriminant of the specialization
+  have : (integralModel (regularSubring t) W).IsElliptic :=
+    ⟨isUnit_iff_regularEval_ne_zero.mpr (by simpa only [map_Δ] using hW.isUnit.ne_zero)⟩
+  rw [map_j, regularEval_apply]
+  congr 1
+  have h := map_j (integralModel (regularSubring t) W) (algebraMap (regularSubring t) (RatFunc K))
+  simp only [Algebra.algebraMap_ofSubring, Subring.subtype_apply] at h
+  rw [← h]
+  congr 1
+  exact baseChange_integralModel_eq (regularSubring t) W
 
 end WeierstrassCurve
