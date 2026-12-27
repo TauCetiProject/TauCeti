@@ -6,10 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.SpecialFunctions.Hypergeometric.PrincipalBranch.Basic
+import TauCeti.Analysis.Calculus.Deriv.Parity
 import TauCeti.Analysis.Complex.SlitPlane
 import TauCeti.Analysis.SpecialFunctions.Gamma.Basic
+import TauCeti.Analysis.SpecialFunctions.Pow.Complex
 import Mathlib.Analysis.SpecialFunctions.Complex.Analytic
-import Mathlib.Analysis.Calculus.Deriv.Shift
 
 /-!
 # The Ferrers function of the second kind
@@ -185,14 +186,13 @@ theorem ferrersQ_conj (ν μ z : ℂ) :
     simp [ferrersQ_def, ferrersW₁_def, ferrersW₂_def, hz, hz']
   have hp : conj ((1 - z ^ 2) ^ (-μ / 2)) = (1 - conj z ^ 2) ^ (-conj μ / 2) := by
     simpa [map_div₀, map_ofNat] using (conj_cpow _ (conj (-μ / 2)) (slitPlane_arg_ne_pi hz)).symm
-  have ht : conj ((2 : ℂ) ^ μ) = 2 ^ conj μ := by
-    simp [map_ofNat, cpow_conj _ _ (slitPlane_arg_ne_pi (by simp : (2 : ℂ) ∈ slitPlane))]
+  have ht := (TauCeti.ofNat_cpow_conj 2 μ).symm
   simp only [ferrersQ_def, ferrersW₁_def, ferrersW₂_def, map_add, map_mul, map_neg, map_inv₀,
     ← Gamma_conj, ← regularizedGaussHypergeometric_conj, ← sin_conj, ← cos_conj,
     map_sub, map_div₀, map_pow, map_one, map_ofNat, conj_ofReal, hp, ht]
 
 /-- The totalized Ferrers function of the second kind is real for real arguments. -/
-theorem ferrersQ_ofReal_im (ν μ x : ℝ) : (ferrersQ ν μ x).im = 0 :=
+@[simp] theorem ferrersQ_ofReal_im (ν μ x : ℝ) : (ferrersQ ν μ x).im = 0 :=
   conj_eq_iff_im.1 (by simpa using (ferrersQ_conj ν μ x).symm)
 
 /-! ### Initial values -/
@@ -203,13 +203,11 @@ theorem ferrersQ_ofReal_im (ν μ x : ℝ) : (ferrersQ ν μ x).im = 0 :=
       (Gamma (ν / 2 - μ / 2 + 1))⁻¹ * (Gamma (1 / 2))⁻¹ := by
   simp [ferrersW₁_def]
 
-@[simp] theorem ferrersW₂_zero (ν μ : ℂ) : ferrersW₂ ν μ 0 = 0 := by
-  simp [ferrersW₂_def]
+@[simp] theorem ferrersW₂_zero (ν μ : ℂ) : ferrersW₂ ν μ 0 = 0 :=
+  Function.Odd.map_zero (ferrersW₂_neg ν μ)
 
-@[simp] theorem deriv_ferrersW₁_zero (ν μ : ℂ) : deriv (ferrersW₁ ν μ) 0 = 0 := by
-  have h := deriv_comp_neg (ferrersW₁ ν μ) 0
-  simp only [ferrersW₁_neg, neg_zero] at h
-  linear_combination h / 2
+@[simp] theorem deriv_ferrersW₁_zero (ν μ : ℂ) : deriv (ferrersW₁ ν μ) 0 = 0 :=
+  Function.Even.deriv_zero (ferrersW₁_neg ν μ)
 
 /-- Slope of the odd component at zero. -/
 @[simp] theorem deriv_ferrersW₂_zero (ν μ : ℂ) :
