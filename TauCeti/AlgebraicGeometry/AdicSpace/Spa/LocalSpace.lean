@@ -8,8 +8,6 @@ module
 public import TauCeti.AlgebraicGeometry.AdicSpace.Spa.Specialization
 public import TauCeti.Topology.LocalSpace
 public import TauCeti.Topology.Spectral.WLocal.Basic
-import TauCeti.RingTheory.Huber.Pair.Complete
-import Mathlib.RingTheory.Valuation.ValuationSubring
 
 /-! # Locality of the adic spectrum of a Tate field
 
@@ -32,6 +30,18 @@ open Topology IsLocalRing
 
 namespace TauCeti.ValuationSpectrum
 
+/-- A local ring of integral elements gives a local reduction spectrum. -/
+theorem isLocalSpace_reductionSpectrum {A : Type*} [CommRing A] [TopologicalSpace A]
+    [NonarchimedeanRing A] [NontrivialTopology A] {Aplus : Subring A}
+    (h : Huber.IsRingOfIntegralElements Aplus) [IsLocalRing Aplus] :
+    IsLocalSpace (reductionSpectrum Aplus) := by
+  have hc : closedPoint Aplus ∈ reductionSpectrum Aplus := by
+    refine mem_reductionSpectrum_iff.mpr fun a ha ↦ ?_
+    simp only [IsLocalRing.closedPoint, IsLocalRing.mem_maximalIdeal, mem_nonunits_iff]
+    exact Aplus.not_isUnit_of_isTopologicallyNilpotent h.isPowerBounded_of_mem ha
+  exact (isLocalSpace_iff _).mpr ⟨⟨closedPoint Aplus, hc⟩, fun x ↦
+    IsInducing.subtypeVal.specializes_iff.mp (specializes_closedPoint x.val)⟩
+
 variable {K : Type*} [Field K] [TopologicalSpace K] [IsTopologicalRing K]
   [Huber.IsTateRing K] [NontrivialTopology K]
 
@@ -41,14 +51,11 @@ theorem isLocalSpace_spa_of_forall_mem_or_inv_mem (P : Huber.Pair K)
     (hK : ∀ t : K, t ∈ P.plus ∨ t⁻¹ ∈ P.plus) : IsLocalSpace (spa P.plus) := by
   let V : ValuationSubring K := ⟨P.plus, hK⟩
   have : IsLocalRing P.plus := V.isLocalRing
-  have hc : closedPoint P.plus ∈ reductionSpectrum P.plus := by
-    refine mem_reductionSpectrum_iff.mpr fun a ha ↦ ?_
-    exact mem_nonunits_iff.mpr
-      (P.isRingOfIntegralElements.not_isUnit_of_isTopologicallyNilpotent ha)
+  have hlocal := isLocalSpace_reductionSpectrum P.isRingOfIntegralElements
+  obtain ⟨s, hs⟩ := hlocal.exists_forall_specializes
   let e := specializationHomeomorph P hK
-  refine (isLocalSpace_iff _).mpr ⟨e.symm ⟨closedPoint P.plus, hc⟩, fun x ↦ ?_⟩
-  have h : e x ⤳ (⟨closedPoint P.plus, hc⟩ : reductionSpectrum P.plus) :=
-    IsInducing.subtypeVal.specializes_iff.mp (specializes_closedPoint (e x).val)
+  refine (isLocalSpace_iff _).mpr ⟨e.symm s, fun x ↦ ?_⟩
+  have h := hs (e x)
   simpa only [e.symm_apply_apply] using h.map e.symm.continuous
 
 /-- Under the hypotheses of `isLocalSpace_spa_of_forall_mem_or_inv_mem`, the adic spectrum has
@@ -64,24 +71,12 @@ is connected. -/
 theorem connectedSpace_spa_of_forall_mem_or_inv_mem (P : Huber.Pair K)
     (hK : ∀ t : K, t ∈ P.plus ∨ t⁻¹ ∈ P.plus) : ConnectedSpace (spa P.plus) := by
   have := isLocalSpace_spa_of_forall_mem_or_inv_mem P hK
-  obtain ⟨s, hs⟩ := IsLocalSpace.exists_forall_specializes (X := spa P.plus)
-  refine { toNonempty := ⟨s⟩, isPreconnected_univ := ?_ }
-  intro U V hU hV hcover hUs hVs
-  rcases hcover (Set.mem_univ s) with hu | hv
-  · obtain ⟨x, _, hx⟩ := hVs
-    exact ⟨x, Set.mem_univ _, (hs x).mem_open hU hu, hx⟩
-  · obtain ⟨x, _, hx⟩ := hUs
-    exact ⟨x, Set.mem_univ _, hx, (hs x).mem_open hV hv⟩
+  exact IsLocalSpace.connectedSpace
 
 /-- Under the hypotheses of `isLocalSpace_spa_of_forall_mem_or_inv_mem`, every open cover splits. -/
 theorem openCoversSplit_spa_of_forall_mem_or_inv_mem (P : Huber.Pair K)
     (hK : ∀ t : K, t ∈ P.plus ∨ t⁻¹ ∈ P.plus) : OpenCoversSplit (spa P.plus) := by
-  have h := (isLocalSpace_iff_forall_univ_mem _).mp (isLocalSpace_spa_of_forall_mem_or_inv_mem P hK)
-  refine (openCoversSplit_def _).mpr fun 𝒰 ho hc ↦ ⟨fun _ ↦ Set.univ, fun x ↦
-    ⟨h 𝒰 ho hc, Set.mem_univ x⟩, fun U ↦ ?_⟩
-  by_cases hU : Set.univ = U
-  · subst U
-    simp
-  · simp [hU]
+  have := isLocalSpace_spa_of_forall_mem_or_inv_mem P hK
+  exact IsLocalSpace.openCoversSplit
 
 end TauCeti.ValuationSpectrum
