@@ -132,19 +132,19 @@ theorem isIrreducible_chordedCycle : chordedCycle.IsIrreducible :=
     (fun i j ↦ by fin_cases i <;> fin_cases j <;> simp [chordedCycle])
     fun i ↦ by fin_cases i <;> simp [chordedCycle]
 
-/-- The 4-cycle with the arrow `0 → 3` has period two. -/
-theorem period_chordedCycle : chordedCycle.period 0 = 2 := by
-  refine Nat.dvd_antisymm (period_dvd_of_pow_apply_pos (k := 2) ?_)
-    (dvd_period_of_forall_eq_add_one isIrreducible_chordedCycle.nonneg (c := ![0, 1, 0, 1])
-      (fun j k ↦ ?_) 0)
-  · simp [chordedCycle, sq, Matrix.mul_apply, Fin.sum_univ_four]
-  · fin_cases j <;> fin_cases k <;> first | exact fun _ ↦ by decide | simp [chordedCycle]
-
 /-- The labelling `(0, 1, 0, 1)` of the 4-cycle with the arrow `0 → 3` by `ZMod 2`. -/
 theorem forall_eq_add_one_chordedCycle :
     ∀ j k, 0 < chordedCycle j k → (![0, 1, 0, 1] : Fin 4 → ZMod 2) k = ![0, 1, 0, 1] j + 1 := by
   intro j k
   fin_cases j <;> fin_cases k <;> first | exact fun _ ↦ by decide | simp [chordedCycle]
+
+/-- The 4-cycle with the arrow `0 → 3` has period two. -/
+theorem period_chordedCycle : chordedCycle.period 0 = 2 :=
+  Nat.dvd_antisymm
+    (period_dvd_of_pow_apply_pos (k := 2) (by simp [chordedCycle, sq, Matrix.mul_apply,
+      Fin.sum_univ_four]))
+    (dvd_period_of_forall_eq_add_one isIrreducible_chordedCycle.nonneg
+      forall_eq_add_one_chordedCycle 0)
 
 /-- The cyclic labellings by `ZMod 2` of the 4-cycle with the arrow `0 → 3` are `(0, 1, 0, 1)` and
 `(1, 0, 1, 0)`. -/
