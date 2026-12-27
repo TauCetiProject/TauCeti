@@ -93,9 +93,11 @@ The invariant speed, and hence path length, is unchanged by a congruence `γ ↦
 invertible (`Matrix.frobenius_norm_inv_sqrt_conjTranspose_mul_mul`,
 `Matrix.pathLength_conjTranspose_mul_mul`): `(XᴴPX)^(-1/2) Xᴴ P^(1/2)` is unitary. Moving the
 starting point to `1` by a congruence, the logarithm bound gives that every path from `A` to `B`
-has length at least `δ(A, B)` (`Matrix.riemDist_le_pathLength`, and
-`Matrix.riemDist_le_pathLength_of_contDiffOn` for `C¹` paths), so `δ(A, B)` is the least length
-of a path from `A` to `B`, attained by the geodesic. Moving `A` to `1` in the same way, the
+of positive definite matrices that is continuous on `[0, 1]`, differentiable on `(0, 1)` and has
+integrable invariant speed (in particular every `C¹` path) has length at least `δ(A, B)`
+(`Matrix.riemDist_le_pathLength`, and `Matrix.riemDist_le_pathLength_of_contDiffOn` for `C¹`
+paths). So `δ(A, B)` is the least length of such a path from `A` to `B`, attained by the
+geodesic. Moving `A` to `1` in the same way, the
 exponential metric increasing property for `δ(B, C)` and the triangle inequality of the Frobenius
 norm give the triangle inequality `δ(A, C) ≤ δ(A, B) + δ(B, C)` (`Matrix.riemDist_triangle`), and
 uniqueness of the geodesic gives definiteness, `δ(A, B) = 0 ↔ A = B`
@@ -331,7 +333,13 @@ theorem IsHermitian.frobenius_norm_le_frobenius_norm_cfc_mul_mul_cfc_of_hasDeriv
 
 /-- The **length** `∫₀¹ ‖γ(t)^(-1/2) γ'(t) γ(t)^(-1/2)‖_F dt` of a path `γ` of positive definite
 matrices on `[0, 1]` for the invariant Riemannian metric: the integral over `[0, 1]` of its
-invariant speed. -/
+invariant speed.
+
+The definition accepts any `γ`, using the two-sided `deriv` (`0` where `γ` is not differentiable)
+and the junk inverse square root `0` where `γ t` is not positive definite. The value is meaningful
+only for paths that are positive definite and differentiable almost everywhere on `[0, 1]` with
+integrable invariant speed; otherwise it is junk, for instance `0` when the speed is not
+integrable. -/
 def pathLength (γ : ℝ → Matrix n n 𝕜) : ℝ :=
   ∫ t in (0 : ℝ)..1, ‖(CFC.sqrt (γ t))⁻¹ * deriv γ t * (CFC.sqrt (γ t))⁻¹‖
 
