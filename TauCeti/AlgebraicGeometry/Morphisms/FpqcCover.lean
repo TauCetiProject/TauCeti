@@ -7,9 +7,9 @@ module
 
 public import Mathlib.AlgebraicGeometry.Morphisms.FlatDescent
 public import Mathlib.AlgebraicGeometry.Sites.Fpqc
-import Mathlib.CategoryTheory.Sites.EffectiveEpimorphic
 import TauCeti.AlgebraicGeometry.Morphisms.FinitePresentation.Basic
 import TauCeti.AlgebraicGeometry.Scheme.Basic
+import TauCeti.CategoryTheory.Sites.Subcanonical
 
 /-!
 # Fpqc covers
@@ -69,10 +69,8 @@ variable {X Y Z : Scheme.{u}}
 on its members which agree wherever two members meet descend uniquely to the target. -/
 theorem effectiveEpiFamily_of_mem_fpqcPrecoverage {ι : Type*} {S : Scheme.{u}} {Z : ι → Scheme.{u}}
     (f : ∀ i, Z i ⟶ S) (hf : Presieve.ofArrows Z f ∈ Scheme.fpqcPrecoverage S) :
-    EffectiveEpiFamily Z f := by
-  rw [← Sieve.effectiveEpimorphic_family,
-    Presieve.EffectiveEpimorphic.iff_forall_isSheafFor_yoneda]
-  exact fun T ↦ (GrothendieckTopology.Subcanonical.isSheaf_of_isRepresentable _).isSheafFor _
+    EffectiveEpiFamily Z f :=
+  Scheme.fpqcTopology.effectiveEpiFamily_of_generate_ofArrows_mem f
     (Precoverage.generate_mem_toGrothendieck hf)
 
 /-- A finite, jointly surjective family of flat quasi-compact morphisms is an fpqc covering. -/
@@ -137,11 +135,10 @@ theorem _root_.TauCeti.AlgebraicGeometry.isFpqcCover_iff_singleton_mem_fpqcPreco
     exact ⟨hf, ⟨hs⟩, hqc.mp h₁⟩
 
 /-- Fpqc covers are effective epimorphisms. -/
-instance effectiveEpi (f : X ⟶ Y) [IsFpqcCover f] : EffectiveEpi f := by
-  rw [effectiveEpi_iff_effectiveEpiFamily]
-  refine effectiveEpiFamily_of_mem_fpqcPrecoverage _ ?_
-  rw [Presieve.ofArrows_pUnit]
-  exact (isFpqcCover_iff_singleton_mem_fpqcPrecoverage f).mp ‹_›
+instance effectiveEpi (f : X ⟶ Y) [IsFpqcCover f] : EffectiveEpi f :=
+  Scheme.fpqcTopology.effectiveEpi_of_generate_singleton_mem f
+    (Precoverage.generate_mem_toGrothendieck
+      ((isFpqcCover_iff_singleton_mem_fpqcPrecoverage f).mp ‹_›))
 
 /-- Every quasi-compact open of the target of an fpqc cover is the image of a quasi-compact open. -/
 theorem exists_isCompact_image_eq (f : X ⟶ Y) [IsFpqcCover f] {U : Y.Opens}

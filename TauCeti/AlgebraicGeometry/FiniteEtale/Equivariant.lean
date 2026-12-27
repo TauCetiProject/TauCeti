@@ -137,6 +137,7 @@ instance : (forget φ).Faithful where
 
 /-- The morphism of schemes underlying an isomorphism of equivariant schemes is an isomorphism. -/
 instance isIso_hom_left {T T' : Equivariant φ} (f : T ⟶ T') [IsIso f] : IsIso f.hom.hom.left :=
+  -- `(forget φ).map f` is `f.hom` by definition, see `forget_map`.
   have : IsIso f.hom := inferInstanceAs (IsIso ((forget φ).map f))
   inferInstance
 
@@ -259,6 +260,11 @@ with endomorphisms `φ'` of `S'` and `φ` of `S`, the base change `T ×_S S'` of
 those of `T` and of `S'`. -/
 -- Exposed, since the two sides of `baseChange_map_hom` have the same type only by unfolding
 -- `baseChange`.
+-- The scheme underlying `(pullback q).obj T.cover`, its structure morphism and the morphism
+-- underlying `(pullback q).map α.hom` are `Limits.pullback T.cover.obj.hom q`, `pullback.snd _ q`
+-- and `((Over.pullback q).map α.hom.hom).left`, only by unfolding `FiniteEtaleScheme.pullback` (see
+-- `pullback_obj_obj` and `pullback_map_hom`). The fields `act`, `isPullback` and `comm` are stated
+-- for the latter; `by exact` elaborates the proofs in that form before they are compared.
 @[expose, simps]
 noncomputable def baseChange : Equivariant φ ⥤ Equivariant φ' where
   obj T :=

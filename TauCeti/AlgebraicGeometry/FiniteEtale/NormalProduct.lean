@@ -425,6 +425,7 @@ theorem exists_isGalois_forall_exists_isPullback [ConnectedSpace X] [Smooth f] [
   have hbf (i) : Flat (b i) :=
     MorphismProperty.of_postcomp (W := @Flat) (W' := @Unramified) _ z inferInstance
       (by rw [hbz]; infer_instance)
+  -- the source of `x`, by definition of `Over.mk` (`Over.mk_left`)
   have hA : Nonempty (Over.mk x).left := inferInstanceAs (Nonempty (Spec _))
   refine ⟨U, V, hU, fun {S pr₁ pr₂} hS ↦ ?_⟩
   obtain ⟨β, hβ₁, hβ₂, hβ₃, hβ₄⟩ := exists_comp_eq_of_genericFibre h ha T hf' hR hε₂' hε₁
