@@ -54,6 +54,10 @@ subgroup used in reduction in stages, and the moment map of a subtorus of a toru
   `TauCeti.SmoothTwoForm.isEquivariantMomentMap_comp_monoidHom_iff`: conversely, along a surjective
   homomorphism with surjective differential, `μ` is a (group-level) moment map as soon as
   `μ ∘ dφ` is one.
+* `TauCeti.SmoothTwoForm.IsMomentMap.existsUnique_isMomentMap_and_comp_groupLieAlgebraMap_eq`,
+  `IsEquivariantMomentMap.existsUnique_isEquivariantMomentMap_and_comp_groupLieAlgebraMap_eq`:
+  along such a homomorphism, a (group-level) moment map of the action of `K` that vanishes on
+  `ker dφ` is `μ ∘ dφ` for a unique (group-level) moment map `μ` of the action of `G`.
 
 ## References
 
@@ -160,6 +164,30 @@ theorem isMomentMap_comp_monoidHom_iff (φ : K →* G) (hφ : MDifferentiableAt 
       σ.IsMomentMap (InfinitesimalAction.fundamental I G I' M) μ :=
   ⟨IsMomentMap.of_comp_monoidHom φ hφ hsmul hdφ, fun h ↦ h.comp_monoidHom φ hφ hsmul⟩
 
+/-- **Descent of a moment map that vanishes on the kernel of the differential.** Let `K` act through
+a homomorphism `φ : K →* G` that is differentiable at the identity, with surjective differential
+`dφ`. If `μ` is a moment map of the action of `K` by fundamental vector fields and every `μ x`
+vanishes on `ker dφ`, then there is a unique moment map `ν` of the action of `G` with
+`ν x ∘ dφ = μ x` for all `x`. -/
+theorem IsMomentMap.existsUnique_isMomentMap_and_comp_groupLieAlgebraMap_eq
+    {μ : M → Module.Dual ℝ (GroupLieAlgebra J K)}
+    (h : σ.IsMomentMap (InfinitesimalAction.fundamental J K I' M) μ) (φ : K →* G)
+    (hφ : MDifferentiableAt J I φ 1) (hsmul : ∀ (k : K) (x : M), k • x = φ k • x)
+    (hdφ : Function.Surjective (φ.groupLieAlgebraMap J I))
+    (hker : ∀ (x : M) (ξ : GroupLieAlgebra J K), φ.groupLieAlgebraMap J I ξ = 0 → μ x ξ = 0) :
+    ∃! ν : M → Module.Dual ℝ (GroupLieAlgebra I G),
+      σ.IsMomentMap (InfinitesimalAction.fundamental I G I' M) ν ∧
+        ∀ x, (ν x).comp (φ.groupLieAlgebraMap J I).toLinearMap = μ x := by
+  have hμ (x : M) : μ x ∈ LinearMap.range (φ.groupLieAlgebraMap J I).toLinearMap.dualMap := by
+    rw [LinearMap.range_dualMap_eq_dualAnnihilator_ker_of_surjective _ hdφ,
+      Submodule.mem_dualAnnihilator]
+    exact hker x
+  choose ν hν using hμ
+  simp only [LinearMap.dualMap_apply'] at hν
+  refine ⟨ν, ⟨of_comp_monoidHom φ hφ hsmul hdφ ?_, hν⟩,
+    fun ν' hν' ↦ funext fun x ↦ (LinearMap.cancel_right hdφ).1 ((hν'.2 x).trans (hν x).symm)⟩
+  simpa only [hν] using h
+
 namespace IsEquivariantMomentMap
 
 /-- **Restriction of a group-level moment map along a homomorphism.** If `K` acts through a
@@ -193,6 +221,24 @@ theorem of_comp_monoidHom (φ : K →* G) (hφ : MDifferentiableAt J I φ 1)
   rw [momentDefect_comp_groupLieAlgebraMap hsmul, ← LinearMap.zero_comp
     (φ.groupLieAlgebraMap J I).toLinearMap] at hk
   exact (LinearMap.cancel_right hdφ).1 hk
+
+/-- **Descent of a group-level moment map that vanishes on the kernel of the differential.** Let `K`
+act through a surjective homomorphism `φ : K →* G` that is differentiable at the identity, with
+surjective differential `dφ`. If `μ` is a coadjoint-equivariant moment map of the action of `K` and
+every `μ x` vanishes on `ker dφ`, then there is a unique coadjoint-equivariant moment map `ν` of the
+action of `G` with `ν x ∘ dφ = μ x` for all `x`. -/
+theorem existsUnique_isEquivariantMomentMap_and_comp_groupLieAlgebraMap_eq
+    {μ : M → Module.Dual ℝ (GroupLieAlgebra J K)}
+    (h : σ.IsEquivariantMomentMap μ) (φ : K →* G) (hφ : MDifferentiableAt J I φ 1)
+    (hsmul : ∀ (k : K) (x : M), k • x = φ k • x) (hφs : Function.Surjective φ)
+    (hdφ : Function.Surjective (φ.groupLieAlgebraMap J I))
+    (hker : ∀ (x : M) (ξ : GroupLieAlgebra J K), φ.groupLieAlgebraMap J I ξ = 0 → μ x ξ = 0) :
+    ∃! ν : M → Module.Dual ℝ (GroupLieAlgebra I G), σ.IsEquivariantMomentMap ν ∧
+      ∀ x, (ν x).comp (φ.groupLieAlgebraMap J I).toLinearMap = μ x := by
+  obtain ⟨ν, ⟨-, hν⟩, huniq⟩ :=
+    h.toIsMomentMap.existsUnique_isMomentMap_and_comp_groupLieAlgebraMap_eq φ hφ hsmul hdφ hker
+  exact ⟨ν, ⟨of_comp_monoidHom φ hφ hsmul hφs hdφ (by simpa only [hν] using h), hν⟩,
+    fun ν' hν' ↦ huniq ν' ⟨hν'.1.toIsMomentMap, hν'.2⟩⟩
 
 /-- **Restriction of a group-level moment map to a Lie subgroup.** If a subgroup `L` of `G` carries
 a Lie group structure for which the inclusion is differentiable at the identity, a

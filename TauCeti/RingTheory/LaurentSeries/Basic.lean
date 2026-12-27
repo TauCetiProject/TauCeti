@@ -68,10 +68,14 @@ by `φ.order.toNat`, and in particular preserves the residue when `φ.order = 1`
   structure acts coefficientwise.
 * `TauCeti.LaurentSeries.mem_range_ofPowerSeries_iff`: the Laurent series coming from power series
   are those with no negative exponents.
+* `LaurentSeries.sub_truncLT_zero_mem_range_ofPowerSeries`: removing the polar part of a
+  Laurent series leaves a power series.
 * `TauCeti.LaurentSeries.ringHom_ext` and `TauCeti.LaurentSeries.algHom_ext`: homomorphisms out of
   `R⸨X⸩` are determined by their values on power series.
 * `TauCeti.LaurentSeries.unitX` and `TauCeti.LaurentSeries.val_unitX_zpow`: the variable `X` is a
   unit of `R⸨X⸩`, whose integer powers are the monomials `Xⁿ`.
+* `TauCeti.LaurentSeries.val_unitX_mem_range_ofPowerSeries`: the variable `X` of `R⸨X⸩` is the
+  image of a power series.
 * `TauCeti.LaurentSeries.isUnit_powerSeriesPart_iff` and
   `TauCeti.LaurentSeries.exists_eq_unitX_zpow_mul`: the power series part of `f` is a unit exactly
   when the coefficient of the order of `f` is, and over an integral domain every unit of `R⸨X⸩`
@@ -207,6 +211,14 @@ theorem mem_range_ofPowerSeries_iff {R : Type*} [Semiring R] {f : R⸨X⸩} :
   · exact (hf n hn).symm
   · rw [PowerSeries.coeff_mk, Int.natCast_natAbs, abs_of_nonneg (not_lt.mp hn)]
 
+/-- Removing the polar part, the terms of negative exponent, from a Laurent series leaves a power
+series. -/
+theorem _root_.LaurentSeries.sub_truncLT_zero_mem_range_ofPowerSeries {R : Type*} [Ring R]
+    (f : R⸨X⸩) :
+    f - HahnSeries.truncLT 0 f ∈ Set.range (HahnSeries.ofPowerSeries ℤ R) :=
+  mem_range_ofPowerSeries_iff.2 fun n hn ↦ by
+    rw [HahnSeries.coeff_sub, HahnSeries.coeff_truncLT_of_lt hn, sub_self]
+
 /-- The image of the power series consists of the Laurent series of nonnegative order.
 The zero series is included because its `order` is zero. -/
 theorem mem_range_ofPowerSeries_iff_zero_le_order {R : Type*} [Semiring R] {f : R⸨X⸩} :
@@ -260,6 +272,11 @@ theorem val_unitX_zpow (n : ℤ) :
   rcases n.eq_nat_or_neg with ⟨m, rfl | rfl⟩
   · simp [unitX, HahnSeries.single_pow]
   · simp [unitX, HahnSeries.single_pow, ← inv_pow]
+
+/-- The variable `X` of `R⸨X⸩` is the image of a power series. -/
+theorem val_unitX_mem_range_ofPowerSeries {R : Type*} [Ring R] :
+    ((unitX : R⸨X⸩ˣ) : R⸨X⸩) ∈ (HahnSeries.ofPowerSeries ℤ R).range :=
+  ⟨PowerSeries.X, by rw [HahnSeries.ofPowerSeries_X, val_unitX]⟩
 
 /-- Over a nontrivial semiring, a power `Xⁿ` of the unit `X` is the image of a unit power series
 only for `n = 0`, and then the unit power series is `1`: `Xⁿ` has its only nonzero coefficient in

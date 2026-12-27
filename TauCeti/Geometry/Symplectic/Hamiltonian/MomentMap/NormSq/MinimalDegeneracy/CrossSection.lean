@@ -65,7 +65,7 @@ cross-section, following Kirwan.
   points near `z`. Near `z`, some
   element of `G_p` carries each point of `Y_p` over the chamber, because the action map
   `G ×_{G_p} Y_p → M` is a local diffeomorphism
-  (`TauCeti.IsRootPlaneDecomposition.isOpen_setOf_exists_mem_stabilizer_apply_smul_eq`); hence
+  (`TauCeti.IsRootPlaneDecomposition.eventually_exists_mem_stabilizer_apply_smul_eq`); hence
   these critical points have moment value `B p`.
 
 The local form of the central case then applies to the Hamiltonian `G_p`-space `Y_p` at `z`.
@@ -122,58 +122,6 @@ variable {E H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensi
   {K : Dual ℝ (GroupLieAlgebra I G) →ₗ[ℝ] GroupLieAlgebra I G}
 
 include hD hT hB hsep hF ht hX h hσ in
-/-- **Near the chamber value, the cross-section lies over the chamber.** Let `p` lie in the closed
-Weyl chamber and let `z` be a point of the cross-section `Y_p` along the image of `ad p` with
-`μ z = B p`. Near `z`, every point `y` of `Y_p` is carried by some element `k` of the stabilizer
-`G_p` of `B p` to a point with `μ (k • y) = B q` for some `q` in the closed chamber: the set `Y_p⁺`
-of such points is open. -/
-private theorem eventually_exists_mem_stabilizer_apply_smul_eq {p : t} (hp : p ∈ closedChamber α X)
-    (z : {x : M //
-      x ∈ h.kirillovOpens (LinearMap.range (LieAlgebra.ad ℝ (GroupLieAlgebra I G) p)) ∧
-        μ x ∈ (LinearMap.range (LieAlgebra.ad ℝ (GroupLieAlgebra I G) p)).dualAnnihilator})
-    (hz : μ z = B p) :
-    ∀ᶠ y : {x : M //
-      x ∈ h.kirillovOpens (LinearMap.range (LieAlgebra.ad ℝ (GroupLieAlgebra I G) p)) ∧
-        μ x ∈ (LinearMap.range (LieAlgebra.ad ℝ (GroupLieAlgebra I G) p)).dualAnnihilator} in 𝓝 z,
-      ∃ k ∈ (coadjointRepresentation ℝ I G).stabilizer (B p), ∃ q ∈ closedChamber α X,
-        μ (k • (y : M)) = B q := by
-  let _ : TopologicalSpace (Dual ℝ (GroupLieAlgebra I G)) := moduleTopology ℝ _
-  have : IsModuleTopology ℝ (Dual ℝ (GroupLieAlgebra I G)) := ⟨rfl⟩
-  -- The structures of `G_p` and of `Y_p` for which `G ×_{G_p} Y_p → M` is a local diffeomorphism.
-  let d := EmbeddedLieSubgroupData.ofIsClosed (I := I)
-    (isClosed_stabilizer_coadjointRepresentation I (B p))
-  let _ := d.chartedSpace
-  have := d.lieGroup
-  have := d.finiteDimensional
-  have := d.contMDiffSMul (I'' := I) (M := G)
-  have := isClosed_stabilizer_coadjointRepresentation I (B p)
-  have hKp := forall_adjointContinuousLinearMap_mem_range_ad hB hsep p
-  have hreg := h.forall_surjective_dualRestrict_comp_differential_kirillovOpens
-    (S := LinearMap.range (LieAlgebra.ad ℝ (GroupLieAlgebra I G) p)) hσ
-  let _ := h.crossSectionChartedSpace hreg rfl
-  have := h.isManifold_crossSection hreg rfl
-  let _ := h.crossSectionMulAction hKp (h.kirillovOpens _) (h.smul_mem_kirillovOpens hKp)
-  have := h.contMDiffSMul_crossSection hKp _ (h.smul_mem_kirillovOpens hKp) hreg rfl
-    (SetLike.contMDiff_subtypeVal_of_contMDiffSMul (I := I)
-      (I' := 𝓘(ℝ, (lieSubalgebraOfSubgroup (I := I)
-        ((coadjointRepresentation ℝ I G).stabilizer (B p))).toSubmodule)) (n := ∞) _)
-  let _ := rightTranslationChartedSpace ((coadjointRepresentation ℝ I G).stabilizer (B p))
-    {x : M //
-      x ∈ h.kirillovOpens (LinearMap.range (LieAlgebra.ad ℝ (GroupLieAlgebra I G) p)) ∧
-        μ x ∈ (LinearMap.range (LieAlgebra.ad ℝ (GroupLieAlgebra I G) p)).dualAnnihilator}
-    I 𝓘(ℝ, Fin (finrank ℝ E' -
-      finrank ℝ (LinearMap.range (LieAlgebra.ad ℝ (GroupLieAlgebra I G) p))) → ℝ)
-    (lieSubalgebraOfSubgroup (I := I)
-      ((coadjointRepresentation ℝ I G).stabilizer (B p))).toSubmodule
-  -- `z` lies in the open set `Y_p⁺`, with `k = 1` and `q = p`.
-  have hopen := hD.isOpen_setOf_exists_mem_stabilizer_apply_smul_eq hT hB hsep hF ht hX p h
-    (h.isLocalDiffeomorph_liftRightTranslation_crossSection_range_ad hσ hB hsep p d
-      rfl).isLocalHomeomorph.isLocallyInjective
-  exact mem_of_superset
-    (hopen.mem_nhds ⟨1, one_mem _, p, hp, fun _ hi ↦ hi, by rw [one_smul]; exact hz⟩)
-    fun _ ⟨k, hk, q, hq, _, hkq⟩ ↦ ⟨k, hk, q, hq, hkq⟩
-
-include hD hT hB hsep hF ht hX h hσ in
 /-- **Critical points near the chamber value share its moment value.** On a compact manifold, let
 `p` lie in the closed Weyl chamber and let `z` be a point of the cross-section `Y_p` along the image
 of `ad p` with `μ z = B p`. Near `z`, every point `y` of `Y_p` which is a critical point of
@@ -209,11 +157,11 @@ private theorem eventually_apply_eq_of_mem_criticalPoints_momentNormSq [CompactS
       μp y) z :=
     ((hD.continuous_chamberMap hT hB hsep hF ht hX h.continuous).comp
       continuous_subtypeVal).continuousAt
-  filter_upwards [hD.eventually_exists_mem_stabilizer_apply_smul_eq hT hB hsep hF ht hX h hσ hp z
+  filter_upwards [hD.eventually_exists_mem_stabilizer_apply_smul_eq hT hB hsep hF ht hX p h hσ hp z
       hz,
     hcont.eventually ((hfin.sdiff (t := {μp z})).isClosed.isOpen_compl.mem_nhds
       fun h' ↦ h'.2 (mem_singleton _))] with y hy' hy hcrit
-  obtain ⟨k, hk, q, hq, hkq⟩ := hy'
+  obtain ⟨k, hk, q, hq, -, hkq⟩ := hy'
   -- `μ₊ y = q`, and `μ₊ y = μ₊ z = p` since `y` is critical, so `μ (k • y) = B p`.
   have hq' : μp y = ⟨q, hq⟩ := (hD.chamberMap_smul hT hB hsep hF ht hX h.apply_smul k y).symm.trans
     (hD.chamberMap_eq_of_apply_eq hT hB hsep hF ht hX hq hkq)

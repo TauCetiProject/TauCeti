@@ -43,10 +43,11 @@ input below.
 * `IsCyclotomicExtension.finrank_eq_totient`: the degree identity `[M : K] = φ m`.
 * `IsPrimitiveRoot.finrank_adjoin_eq_totient`: the base case `[ℚ(ζ) : ℚ] = φ m` for a primitive
   `m`-th root of unity `ζ` in an arbitrary field of characteristic zero.
-* `IsPrimitiveRoot.totient_dvd_finrank_mul_finrank_adjoin`: over a field `K` of characteristic zero
-  with `[K : ℚ]` finite, `φ(N) ∣ [K : ℚ] · [K(ζ) : K]` for a primitive `N`-th root of unity `ζ`.
-* `IsPrimitiveRoot.pow_dvd_finrank_adjoin`: over such a `K`, `ℓ^n ∣ [K(ζ) : K]` for a primitive
-  `ℓ^(n + [K : ℚ] + 1)`-th root of unity `ζ`, so these degrees have unbounded `ℓ`-adic valuation.
+* `IsPrimitiveRoot.totient_dvd_finrank_mul_finrank_adjoin`: over a field `K` of characteristic zero,
+  `φ(N) ∣ [K : ℚ] · [K(ζ) : K]` for a primitive `N`-th root of unity `ζ` with `N > 0`.
+* `IsPrimitiveRoot.pow_dvd_finrank_adjoin`: if moreover `[K : ℚ]` is finite and `ℓ ≠ 0`, then
+  `ℓ^n ∣ [K(ζ) : K]` for a primitive `ℓ^(n + [K : ℚ] + 1)`-th root of unity `ζ`. So for a prime `ℓ`
+  these degrees have unbounded `ℓ`-adic valuation.
 
 ## Implementation notes
 
@@ -171,11 +172,11 @@ theorem IsPrimitiveRoot.finrank_adjoin_eq_totient {Ω : Type*} [Field Ω] [CharZ
     hζ.intermediateField_adjoin_isCyclotomicExtension ℚ
   exact IsCyclotomicExtension.Rat.finrank m _
 
-/-- **Degrees of cyclotomic extensions.** If `ζ` is a primitive `N`-th root of unity in an
-extension `E` of a field `K` of characteristic zero with `[K : ℚ]` finite, then
-`φ(N) ∣ [K : ℚ] · [K(ζ) : K]`, since `[ℚ(ζ) : ℚ] = φ(N)`. -/
+/-- **Degrees of cyclotomic extensions.** If `N > 0` and `ζ` is a primitive `N`-th root of unity in
+an extension `E` of a field `K` of characteristic zero, then `φ(N) ∣ [K : ℚ] · [K(ζ) : K]`, since
+`[ℚ(ζ) : ℚ] = φ(N)`. If `K` is infinite over `ℚ`, the right side is `0`. -/
 theorem IsPrimitiveRoot.totient_dvd_finrank_mul_finrank_adjoin {K E : Type*} [Field K]
-    [CharZero K] [FiniteDimensional ℚ K] [Field E] [Algebra K E] {ζ : E} {N : ℕ}
+    [CharZero K] [Field E] [Algebra K E] {ζ : E} {N : ℕ}
     (hζ : IsPrimitiveRoot ζ N) (hN : 0 < N) :
     N.totient ∣ Module.finrank ℚ K * Module.finrank K (IntermediateField.adjoin K {ζ}) := by
   have hint : IsIntegral K ζ := hζ.isIntegral hN
@@ -188,9 +189,10 @@ theorem IsPrimitiveRoot.totient_dvd_finrank_mul_finrank_adjoin {K E : Type*} [Fi
     ← Polynomial.natDegree_cyclotomic N ℚ, Polynomial.cyclotomic_eq_minpoly_rat hζ' hN]
   exact minpoly.degree_dvd (hζ'.isIntegral (A := ℚ) hN)
 
-/-- **Cyclotomic degrees have unbounded `ℓ`-adic valuation.** If `ζ` is a primitive
+/-- **Cyclotomic degrees have unbounded `ℓ`-adic valuation.** If `ℓ ≠ 0` and `ζ` is a primitive
 `ℓ^(n + [K : ℚ] + 1)`-th root of unity over a field `K` of characteristic zero with `[K : ℚ]`
-finite, then `ℓ^n ∣ [K(ζ) : K]`. -/
+finite, then `ℓ^n ∣ [K(ζ) : K]`. For a prime `ℓ` this bounds the `ℓ`-adic valuation of
+`[K(ζ) : K]` below by `n`. -/
 theorem IsPrimitiveRoot.pow_dvd_finrank_adjoin {K E : Type*} [Field K] [CharZero K]
     [FiniteDimensional ℚ K] [Field E] [Algebra K E] {ζ : E} {ℓ n : ℕ}
     (hζ : IsPrimitiveRoot ζ (ℓ ^ (n + Module.finrank ℚ K + 1))) (hℓ : ℓ ≠ 0) :

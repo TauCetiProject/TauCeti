@@ -30,6 +30,9 @@ The objects in the range of the inclusion are exactly those satisfying the prope
   morphisms as `F`, up to the identifications of the underlying objects.
 * `CategoryTheory.ObjectProperty.essSurj_lift_iff`: a lift of `F` through a full subcategory is
   essentially surjective exactly when the property is contained in the essential image of `F`.
+* `CategoryTheory.ObjectProperty.preservesLimitsOfShape_lift`,
+  `CategoryTheory.ObjectProperty.preservesColimitsOfShape_lift`: a lift of `F` through a full
+  subcategory preserves the limits and colimits of every shape which `F` preserves.
 
 ## Morphisms and instances
 
@@ -40,8 +43,12 @@ The objects in the range of the inclusion are exactly those satisfying the prope
 * `CategoryTheory.ObjectProperty.FullSubcategory.isGroupoid`: a full subcategory of a groupoid is a
   groupoid, and `CategoryTheory.ObjectProperty.FullSubcategory.groupoid` equips it with the
   ambient inverses.
-* `CategoryTheory.ObjectProperty.ιOfLE_additive`: the inclusion of a smaller property into a
-  larger one is additive.
+* `CategoryTheory.ObjectProperty.lift_linear`: a lift of a scalar-linear functor through a full
+  subcategory is scalar-linear.
+* `CategoryTheory.ObjectProperty.ιOfLE_additive`, `CategoryTheory.ObjectProperty.ιOfLE_linear`: the
+  inclusion of a smaller property into a larger one is additive, and scalar-linear.
+* `CategoryTheory.ObjectProperty.ιOfLE_preimage_hom`: the preimage of a morphism under that
+  inclusion is the same morphism of the ambient category.
 * `CategoryTheory.ObjectProperty.hasBinaryBiproducts_fullSubcategory`,
   `CategoryTheory.ObjectProperty.hasFiniteBiproducts_fullSubcategory`: a full subcategory closed
   under binary (resp. finite) products of a preadditive category with binary (resp. finite)
@@ -222,9 +229,36 @@ lemma iteratedFullSubcategoryEquivalence_counitIso_inv_app_hom
     ((P.iteratedFullSubcategoryEquivalence Q).counitIso.inv.app X).hom = 𝟙 X.obj :=
   rfl
 
+/-- The preimage of a morphism under the inclusion of a smaller full subcategory is the same
+morphism of the ambient category. -/
+@[simp]
+lemma ιOfLE_preimage_hom {P Q : ObjectProperty C} (h : P ≤ Q) {X Y : P.FullSubcategory}
+    (f : (ιOfLE h).obj X ⟶ (ιOfLE h).obj Y) : ((ιOfLE h).preimage f).hom = f.hom :=
+  congrArg (·.hom) ((ιOfLE h).map_preimage f)
+
 section Exactness
 
 open Limits
+
+section Lift
+
+variable {E : Type*} [Category* E] (F : E ⥤ C) (hF : ∀ A, P (F.obj A))
+
+/-- A lift of `F` through a full subcategory preserves the limits of shape `J` which `F`
+preserves, since the inclusion reflects them. -/
+instance preservesLimitsOfShape_lift (J : Type*) [Category* J] [PreservesLimitsOfShape J F] :
+    PreservesLimitsOfShape J (P.lift F hF) :=
+  have := preservesLimitsOfShape_of_natIso (J := J) (P.liftCompιIso F hF).symm
+  preservesLimitsOfShape_of_reflects_of_preserves _ P.ι
+
+/-- A lift of `F` through a full subcategory preserves the colimits of shape `J` which `F`
+preserves, since the inclusion reflects them. -/
+instance preservesColimitsOfShape_lift (J : Type*) [Category* J] [PreservesColimitsOfShape J F] :
+    PreservesColimitsOfShape J (P.lift F hF) :=
+  have := preservesColimitsOfShape_of_natIso (J := J) (P.liftCompιIso F hF).symm
+  preservesColimitsOfShape_of_reflects_of_preserves _ P.ι
+
+end Lift
 
 variable {P Q}
 
@@ -269,10 +303,21 @@ instance iteratedFullSubcategoryEquivalence_functor_additive :
     (P.iteratedFullSubcategoryEquivalence Q).functor.Additive :=
   inferInstanceAs ((P ⊓ Q).lift ((Q.inverseImage P.ι).ι ⋙ P.ι) _).Additive
 
+/-- A lift through a full subcategory of a scalar-linear functor is scalar-linear. -/
+instance lift_linear (R : Type*) [Semiring R] [Linear R C] {E : Type*} [Category* E]
+    [Preadditive E] [Linear R E] (F : E ⥤ C) [F.Linear R] (hF : ∀ X, P (F.obj X)) :
+    (P.lift F hF).Linear R where
+  map_smul f r := hom_ext _ (F.map_smul r f)
+
+variable {P Q} in
+/-- The inclusion of a smaller object property into a larger one is scalar-linear. -/
+instance ιOfLE_linear (R : Type*) [Semiring R] [Linear R C] (h : P ≤ Q) : (ιOfLE h).Linear R where
+  map_smul f r := hom_ext _ (P.ι.map_smul r f)
+
 /-- The comparison between successive restrictions and the intersection is scalar-linear. -/
 instance iteratedFullSubcategoryEquivalence_functor_linear (R : Type*) [Semiring R]
-    [Linear R C] : (P.iteratedFullSubcategoryEquivalence Q).functor.Linear R where
-  map_smul f r := by ext; rfl
+    [Linear R C] : (P.iteratedFullSubcategoryEquivalence Q).functor.Linear R :=
+  inferInstanceAs (((P ⊓ Q).lift ((Q.inverseImage P.ι).ι ⋙ P.ι) _).Linear R)
 
 end Linear
 

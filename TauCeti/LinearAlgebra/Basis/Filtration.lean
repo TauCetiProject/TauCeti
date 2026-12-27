@@ -22,7 +22,16 @@ the basis vectors of weight greater than `k`.
 This supplies adapted bases for filtrations such as the lower central series of a nilpotent Lie
 algebra. The construction splits off a complement `C` of the first positive-index term `W`
 (`Submodule.exists_isCompl`) and combines an adapted basis of `W` with a basis of `C` through
-`Submodule.prodEquivOfIsCompl`. Repeated terms and the zero space are allowed.
+`Submodule.prodEquivOfIsCompl`. Repeated terms and the zero space are allowed. Read backwards,
+this gives a finite increasing flag `0 = F 0 ≤ ⋯ ≤ F N = V` a basis with levels in which each
+`F l` is spanned by the basis vectors of level at most `l`
+(`TauCeti.exists_basis_level_of_monotone`).
+
+An increasing exhaustive filtration indexed by `ℕ` of an arbitrary vector space, whose terms may be
+infinite-dimensional and which need not become stationary, also has a basis with levels in which
+the `l`-th term is spanned by the basis vectors of level at most `l`
+(`TauCeti.exists_basis_level_of_iSup_eq_top`). Here a basis of each term is extended to a basis of
+the next one, and the union of these bases is a basis of the whole space.
 
 An exhaustive and separated decreasing filtration indexed by `ℤ`, such as the Hodge filtration of
 a filtered vector space, has a basis with integer *jumps* `h`: its `i`-th term consists exactly of
@@ -120,6 +129,77 @@ theorem exists_basis_jump_of_antitone (F : ℤ → Submodule K V) (hF : Antitone
     rw [show a + ((i - a).toNat : ℤ) = i by omega] at this
     rw [this]
     exact forall_congr' fun k ↦ imp_congr_left (by dsimp only; omega)
+
+/-- A finite increasing flag `0 = F 0 ≤ F 1 ≤ ⋯ ≤ F N = V` admits a basis indexed by
+`Fin (finrank K V)` with levels `p i` between `1` and `N`, in which every term `F l` is spanned by
+the basis vectors of level at most `l`. -/
+theorem exists_basis_level_of_monotone (F : ℕ → Submodule K V) (hF : Monotone F)
+    (hzero : F 0 = ⊥) (N : ℕ) (hN : F N = ⊤) :
+    ∃ (b : Basis (Fin (finrank K V)) K V) (p : Fin (finrank K V) → ℕ),
+      (∀ i, 0 < p i ∧ p i ≤ N) ∧ ∀ l, F l = Submodule.span K (b '' {i | p i ≤ l}) := by
+  -- Reverse the flag into a descending filtration and turn weights `w` into levels `N + 1 - w`.
+  obtain ⟨b, w, hw, hmem⟩ := exists_basis_weight_of_antitone (fun k ↦ F (N - k))
+    (fun _ _ h ↦ hF (by omega)) (by simpa using hN) N (by simpa using hzero)
+  refine ⟨b, fun i ↦ N + 1 - w i, fun i ↦ by have := hw i; dsimp only; constructor <;> omega,
+    fun l ↦ ?_⟩
+  ext x
+  rw [Basis.mem_span_image]
+  rcases le_total l N with hl | hl
+  · have hx := hmem (N - l) x
+    rw [Nat.sub_sub_self hl] at hx
+    rw [hx, Finsupp.support_subset_iff]
+    exact forall_congr' fun i ↦
+      imp_congr_left (by have := hw i; simp only [Set.mem_ofPred_eq]; omega)
+  · -- Above `N` the flag is everything, and every basis vector has level at most `N`.
+    have hFl : F l = ⊤ := top_unique (hN ▸ hF hl)
+    simp only [hFl, Submodule.mem_top, true_iff]
+    intro i _
+    have := hw i
+    simp only [Set.mem_ofPred_eq]
+    omega
+
+omit [FiniteDimensional K V] in
+/-- **Bases adapted to an exhaustive increasing filtration.** An increasing filtration
+`F 0 ≤ F 1 ≤ ⋯` with union `V`, with no finiteness hypothesis on `V` or on the terms, admits a basis
+with levels `p` in which every term `F l` is spanned by the basis vectors of level at most `l`. -/
+theorem exists_basis_level_of_iSup_eq_top (F : ℕ → Submodule K V) (hF : Monotone F)
+    (htop : ⨆ l, F l = ⊤) :
+    ∃ (s : Set V) (b : Basis s K V) (p : s → ℕ),
+      ∀ l, F l = Submodule.span K (b '' {i | p i ≤ l}) := by
+  classical
+  -- Extend a basis `t l` of `F l` to a basis `t (l + 1)` of `F (l + 1)`.
+  have step (l : ℕ) (t : {t : Set V // t ⊆ F l ∧ LinearIndepOn K id t}) :
+      ∃ t' : {t : Set V // t ⊆ F (l + 1) ∧ LinearIndepOn K id t},
+        t.val ⊆ t'.val ∧ (F (l + 1) : Set V) ⊆ Submodule.span K t'.val := by
+    obtain ⟨t', ht', htt', hspan, hind⟩ := exists_linearIndepOn_id_extension t.property.2
+      (t.property.1.trans (hF l.le_succ))
+    exact ⟨⟨t', ht', hind⟩, htt', hspan⟩
+  obtain ⟨t₀, ht₀, -, hspan₀, hind₀⟩ := exists_linearIndepOn_id_extension
+    (linearIndepOn_empty K id) (Set.empty_subset (F 0 : Set V))
+  choose next hnext hspan using step
+  let t (l : ℕ) : {t : Set V // t ⊆ F l ∧ LinearIndepOn K id t} :=
+    Nat.rec ⟨t₀, ht₀, hind₀⟩ next l
+  have htspan (l : ℕ) : F l = Submodule.span K (t l).val :=
+    le_antisymm (l.casesOn hspan₀ fun l ↦ hspan l (t l)) (Submodule.span_le.2 (t l).property.1)
+  have htmono : Monotone fun l ↦ (t l).val := monotone_nat_of_le_succ fun l ↦ hnext l (t l)
+  -- The union of these bases is a basis of `V`; the level of a vector is the first `l` with
+  -- `v ∈ F l`.
+  have hind : LinearIndepOn K id (⋃ l, (t l).val) :=
+    linearIndepOn_iUnion_of_directed htmono.directed_le fun l ↦ (t l).property.2
+  have hex (i : ⋃ l, (t l).val) : ∃ l, i.val ∈ F l :=
+    (Set.mem_iUnion.1 i.property).imp fun l h ↦ (t l).property.1 h
+  let b : Basis (⋃ l, (t l).val) K V := Basis.mk hind <| by
+    simp only [id_eq, Subtype.range_coe_subtype, Set.ofPred_mem_eq, Submodule.span_iUnion,
+      ← htspan, htop, le_refl]
+  have hb (i) : b i = i.val := Basis.mk_apply _ _ i
+  refine ⟨_, b, fun i ↦ Nat.find (hex i), fun l ↦ le_antisymm ?_ ?_⟩
+  · rw [htspan l]
+    refine Submodule.span_mono fun v hv ↦ ⟨⟨v, Set.mem_iUnion.2 ⟨l, hv⟩⟩, ?_, hb _⟩
+    exact Nat.find_min' _ ((t l).property.1 hv)
+  · rw [Submodule.span_le]
+    rintro _ ⟨i, hi, rfl⟩
+    rw [hb]
+    exact hF hi (Nat.find_spec (hex i))
 
 section Adapted
 

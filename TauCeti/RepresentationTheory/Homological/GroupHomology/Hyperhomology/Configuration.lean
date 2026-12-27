@@ -5,9 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.GroupTheory.GroupAction.MultipleTransitivity
 public import TauCeti.RepresentationTheory.Homological.GroupHomology.ConfigurationComplex
 public import TauCeti.RepresentationTheory.Homological.GroupHomology.Hyperhomology.Coinvariants
+public import TauCeti.RepresentationTheory.Homological.GroupHomology.Hyperhomology.SpectralSequence
+public import TauCeti.RepresentationTheory.Homological.GroupHomology.Permutation
 import TauCeti.Algebra.Homology.Single.Cokernel
+import TauCeti.RepresentationTheory.Homological.GroupHomology.Functoriality
 
 /-!
 # Hyperhomology of the complex of ordered configurations
@@ -36,6 +40,14 @@ For finite `X` the augmentation need not be an isomorphism: for the trivial grou
 two points `x` and `y`, `H_1(C_*(X))` is free of rank one on `(x, y) + (y, x)`, while `H_1(G, k)`
 vanishes.
 
+The hyperhomology of `C_*(X)` is the abutment of a spectral sequence with first page
+`E¹_(p,q) = H_q(G, C_p(X))`. If `G` acts transitively on the injective words of length `p + 1`, then
+`E¹_(p,q)` is the homology `H_q(Stab x, k)` of the stabilizer of any such word `x`
+(`TauCeti.configurationComplex.spectralSequenceFirstPageXIso`). For words `x` and `y` of lengths
+`p + 2` and `p + 1`, write the `i`-th face of `x` as `gᵢ • y`. Then the first differential is
+`(-1)^q ∑ᵢ (-1)ⁱ (φᵢ)_*`, where `φᵢ : Stab x → Stab y` is `s ↦ gᵢ⁻¹ s gᵢ`
+(`TauCeti.configurationComplex.spectralSequence_page_two_d`).
+
 ## Main definitions
 
 * `TauCeti.configurationComplex.groupHyperhomologyAugmentation`: the map
@@ -44,6 +56,8 @@ vanishes.
   `H_n(G, k) ⟶ H_n(C_*(X)_G)`.
 * `TauCeti.configurationComplex.homologyZeroCoinvariantsAugmentation`: the augmentation
   `H_0(C_*(X)_G) ⟶ k_G`.
+* `TauCeti.configurationComplex.spectralSequenceFirstPageXIso`: the terms of the first page as the
+  homology of stabilizers of words.
 
 ## Main results
 
@@ -57,9 +71,13 @@ vanishes.
 * `TauCeti.configurationComplex.homologyZeroCoinvariantsAugmentation_apply`: for nonempty `X`, the
   augmentation `H_0(C_*(X)_G) ⟶ k_G` is the isomorphism
   `TauCeti.configurationComplex.coinvariantsHomologyZeroEquiv` with `k` followed by `k → k_G`.
+* `TauCeti.configurationComplex.spectralSequence_page_two_d`: the first differential as an
+  alternating sum of maps between the homology of stabilizers.
 
 ## References
 
+* K. S. Brown, *Cohomology of Groups*, Graduate Texts in Mathematics 87, Springer, 1982,
+  Sections VII.7 and VII.8 (equivariant homology, and the computation of `d¹`).
 * C. A. Weibel, *The K-book: an introduction to algebraic K-theory*, Graduate Studies in
   Mathematics 145, AMS, 2013, Definition VI.5.5, Lemma VI.5.5.1 and Corollary VI.5.5.2.
 -/
@@ -204,6 +222,106 @@ instance isIso_groupHomologyToCoinvariants_zero [Infinite X] :
     rw [groupHomologyToCoinvariants_zero_comp_homologyZeroCoinvariantsAugmentation]
     infer_instance
   exact IsIso.of_isIso_comp_right _ (homologyZeroCoinvariantsAugmentation k G X)
+
+section FirstPage
+
+open _root_.MulAction
+
+variable {k G X} {H K : Type u} [Group H] [Group K]
+
+/-- **The first page of the spectral sequence of the complex of ordered configurations.** If `G`
+acts transitively on the injective words of length `p + 1` in `X` and `e` identifies the stabilizer
+of such a word `x` with a group `H`, then `E¹_(p,q) = H_q(G, C_p(X))` is `H_q(H, k)`. In Mathlib's
+numbering of the pages this is the term at `(-q - 2p, p)` of the page `2`. -/
+def spectralSequenceFirstPageXIso {p : ℕ} [IsMultiplyPretransitive G X (p + 1)]
+    (x : Fin (p + 1) ↪ X) (e : stabilizer G x ≃* H) (q : ℕ) :
+    ((configurationComplex k G X).groupHyperhomologySpectralSequence.page 2).X
+        (-(q : ℤ) - 2 * p, p) ≅ groupHomology (Rep.trivial k H k) q :=
+  groupHyperhomologySpectralSequenceFirstPageXIso _ p q ≪≫
+    (groupHomology.functor k G q).mapIso (eqToIso (configurationComplex_X k G X p)) ≪≫
+      groupHomology.ofMulActionStabilizerEquivIso x e q
+
+/-- The inverse of `TauCeti.configurationComplex.spectralSequenceFirstPageXIso`: the map induced by
+the inclusion of the stabilizer and by `r ↦ r • [x]`, followed by the identification of
+`H_q(G, C_p(X))` with the term of the first page. -/
+lemma spectralSequenceFirstPageXIso_inv {p : ℕ} [IsMultiplyPretransitive G X (p + 1)]
+    (x : Fin (p + 1) ↪ X) (e : stabilizer G x ≃* H) (q : ℕ) :
+    (spectralSequenceFirstPageXIso (k := k) x e q).inv =
+      groupHomology.map (e.symm : H →* stabilizer G x) (Rep.isIntertwiningMap_trivial k _).toRes q ≫
+        groupHomology.map (stabilizer G x).subtype (stabilizerSingleHom k G x) q ≫
+          (groupHomology.functor k G q).map (eqToHom (configurationComplex_X k G X p).symm) ≫
+            (groupHyperhomologySpectralSequenceFirstPageXIso _ p q).inv := by
+  simp only [spectralSequenceFirstPageXIso, Iso.trans_inv, Category.assoc, Functor.mapIso_inv,
+    eqToIso.inv, groupHomology.ofMulActionStabilizerEquivIso_inv]
+
+/-- The map induced on homology by the differential of the complex of ordered configurations is the
+alternating sum of the maps induced by the faces. -/
+private lemma map_configurationDifferential (n q : ℕ) :
+    groupHomology.map (MonoidHom.id G) (configurationDifferential k G X n) q =
+      ∑ i : Fin (n + 1), (-1 : ℤ) ^ (i : ℕ) • groupHomology.map (MonoidHom.id G)
+          ((configurationFace G X i).toRepRes (φ := MonoidHom.id G) :
+            Rep.ofMulAction k G (Fin (n + 1) ↪ X) ⟶ Rep.ofMulAction k G (Fin n ↪ X)) q := by
+  rw [configurationDifferential_def, ← groupHomology.functor_map, Functor.map_sum]
+  exact Finset.sum_congr rfl fun i _ ↦ Functor.map_zsmul _
+
+/-- The map of permutation representations induced by a face, on a basis vector. -/
+private lemma toRepRes_configurationFace_hom_single {n : ℕ} (i : Fin (n + 1))
+    (x : Fin (n + 1) ↪ X) :
+    (dsimp% only ((((configurationFace G X i).toRepRes (φ := MonoidHom.id G) :
+          Rep.ofMulAction k G (Fin (n + 1) ↪ X) ⟶ Rep.ofMulAction k G (Fin n ↪ X))).hom
+        (MonoidAlgebra.single x 1))) = MonoidAlgebra.single (configurationFace G X i x) 1 :=
+  MulActionHom.toRepRes_hom_single _ x 1
+
+/-- The map between the homology of the stabilizers of a word `x` and of a word `y` which
+corresponds to a face, when that face of `x` is `g • y`. -/
+private lemma inv_comp_map_configurationFace_comp_hom {n : ℕ} [IsMultiplyPretransitive G X n]
+    [IsMultiplyPretransitive G X (n + 1)] {x : Fin (n + 1) ↪ X} {y : Fin n ↪ X}
+    (e : stabilizer G x ≃* H) (f : stabilizer G y ≃* K) {i : Fin (n + 1)} {g : G} {φ : H →* K}
+    (hg : configurationFace G X i x = g • y)
+    (hφ : ∀ h, (f.symm (φ h) : G) = g⁻¹ * e.symm h * g) (q : ℕ) :
+    (groupHomology.ofMulActionStabilizerEquivIso (k := k) x e q).inv ≫
+      groupHomology.map (MonoidHom.id G) ((configurationFace G X i).toRepRes (φ := MonoidHom.id G) :
+          Rep.ofMulAction k G (Fin (n + 1) ↪ X) ⟶ Rep.ofMulAction k G (Fin n ↪ X)) q ≫
+        (groupHomology.ofMulActionStabilizerEquivIso y f q).hom =
+      groupHomology.map φ (Rep.isIntertwiningMap_trivial k φ).toRes q := by
+  have hF := toRepRes_configurationFace_hom_single (k := k) (G := G) i x
+  rw [hg] at hF
+  exact groupHomology.ofMulActionStabilizerEquivIso_inv_comp_map_comp_hom _ e f g φ hF hφ q
+
+/-- **The first differential of the spectral sequence of the complex of ordered configurations.**
+Let `x` and `y` be words of lengths `p + 2` and `p + 1`, with stabilizers identified with `H` and
+`K`. If the `i`-th face of `x` is `gᵢ • y`, and `φᵢ : H →* K` is the homomorphism which
+`s ↦ gᵢ⁻¹ s gᵢ` becomes under the identifications, then the differential
+`E¹_(p+1,q) ⟶ E¹_(p,q)` is `(-1)^q ∑ᵢ (-1)ⁱ (φᵢ)_*`. -/
+theorem spectralSequence_page_two_d {p : ℕ} [IsMultiplyPretransitive G X (p + 1)]
+    [IsMultiplyPretransitive G X (p + 1 + 1)] {x : Fin (p + 1 + 1) ↪ X} {y : Fin (p + 1) ↪ X}
+    (e : stabilizer G x ≃* H) (f : stabilizer G y ≃* K) (g : Fin (p + 1 + 1) → G)
+    (φ : Fin (p + 1 + 1) → H →* K) (hg : ∀ i, configurationFace G X i x = g i • y)
+    (hφ : ∀ i h, (f.symm (φ i h) : G) = (g i)⁻¹ * e.symm h * g i) (q : ℕ) :
+    (spectralSequenceFirstPageXIso x e q).inv ≫
+      ((configurationComplex k G X).groupHyperhomologySpectralSequence.page 2).d
+        (-(q : ℤ) - 2 * ((p + 1 : ℕ) : ℤ), (p + 1 : ℕ)) (-(q : ℤ) - 2 * p, p) ≫
+      (spectralSequenceFirstPageXIso y f q).hom =
+    ((-1 : ℤ) ^ q) • ∑ i : Fin (p + 1 + 1), (-1 : ℤ) ^ (i : ℕ) •
+      groupHomology.map (φ i) (Rep.isIntertwiningMap_trivial k (φ i)).toRes q := by
+  have hd := (configurationComplex k G X).groupHyperhomologySpectralSequence_page_two_d p q
+  have hC : (groupHomology.functor k G q).map
+        (eqToHom (configurationComplex_X k G X (p + 1)).symm) ≫
+      groupHomology.map (MonoidHom.id G) ((configurationComplex k G X).d (p + 1) p) q ≫
+        (groupHomology.functor k G q).map (eqToHom (configurationComplex_X k G X p)) =
+      groupHomology.map (MonoidHom.id G) (configurationDifferential k G X (p + 1)) q := by
+    rw [← groupHomology.functor_map, ← groupHomology.functor_map, ← Functor.map_comp,
+      ← Functor.map_comp, configurationComplex_d]
+    simp
+  simp only [spectralSequenceFirstPageXIso, Iso.trans_inv, Iso.trans_hom, Functor.mapIso_inv,
+    Functor.mapIso_hom, eqToIso.inv, eqToIso.hom, Category.assoc]
+  rw [reassoc_of% hd, Preadditive.zsmul_comp, Preadditive.comp_zsmul, Preadditive.comp_zsmul,
+    reassoc_of% hC, map_configurationDifferential, Preadditive.sum_comp, Preadditive.comp_sum]
+  simp only [Preadditive.zsmul_comp, Preadditive.comp_zsmul]
+  exact congrArg _ (Finset.sum_congr rfl fun i _ ↦
+    congrArg _ (inv_comp_map_configurationFace_comp_hom e f (hg i) (hφ i) q))
+
+end FirstPage
 
 section Naturality
 

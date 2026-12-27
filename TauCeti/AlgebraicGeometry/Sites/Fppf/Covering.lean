@@ -9,6 +9,9 @@ public import Mathlib.AlgebraicGeometry.Morphisms.Finite
 public import Mathlib.AlgebraicGeometry.Sites.Fpqc
 public import Mathlib.CategoryTheory.Limits.Constructions.Over.Basic
 public import Mathlib.CategoryTheory.Sites.Over
+import Mathlib.AlgebraicGeometry.Cover.QuasiCompact
+import Mathlib.AlgebraicGeometry.Morphisms.RingHomProperties
+import Mathlib.AlgebraicGeometry.Morphisms.UniversallyOpen
 import Mathlib.AlgebraicGeometry.Noetherian
 import TauCeti.AlgebraicGeometry.Morphisms.FinitePresentation
 import TauCeti.CategoryTheory.Sites.Over.Basic
@@ -24,7 +27,11 @@ satisfy the sheaf condition for the base change counit.
 
 Two morphisms from `yoneda.obj T` to a presheaf `F` lift, over the members of an fppf covering of
 `T`, along any fppf locally surjective morphism `yoneda.obj U ⟶ F`
-(`AlgebraicGeometry.Scheme.exists_fppfCover_yoneda_map_comp_eq`).
+(`AlgebraicGeometry.Scheme.exists_fppfCover_yoneda_map_comp_eq`). An fppf covering sieve of a
+scheme with quasi-compact underlying space contains the members of a finite affine flat cover by
+morphisms locally of finite presentation
+(`AlgebraicGeometry.Scheme.exists_affineCover_flat_of_mem_fppfTopology`): the members of an fppf
+cover are open maps, so finitely many affine opens of them already cover the scheme.
 
 An fppf sheaf on `Over S` satisfies the sheaf condition for a topology on schemes if it does so
 after restriction to a flat, surjective base change locally of finite presentation
@@ -115,6 +122,46 @@ theorem exists_fppfCover_yoneda_map_comp_eq {F : Scheme.{u}ᵒᵖ ⥤ Type u} {U
   refine ⟨𝒰, fun i ↦ ?_⟩
   obtain ⟨⟨v, hv⟩, w, hw⟩ := h𝒰 _ _ ⟨i⟩
   exact ⟨v, w, key hv, key hw⟩
+
+/-- **Finite affine refinement of fppf coverings.** Every fppf covering sieve `R` of a scheme `X`
+with quasi-compact underlying space contains the members of a finite affine flat cover of `X`
+whose members are locally of finite presentation. -/
+theorem exists_affineCover_flat_of_mem_fppfTopology {X : Scheme.{u}} [CompactSpace X]
+    {R : Sieve X} (hR : R ∈ fppfTopology X) :
+    ∃ 𝒱 : AffineCover.{u} (@Flat : MorphismProperty Scheme.{u}) X, Finite 𝒱.I₀ ∧
+      ∀ j, LocallyOfFinitePresentation (𝒱.f j) ∧ R (𝒱.f j) := by
+  rw [Precoverage.mem_toGrothendieck_iff_of_isStableUnderComposition] at hR
+  obtain ⟨Q, hQ, hle⟩ := hR
+  rw [fppfPrecoverage_eq_inf] at hQ
+  -- Name the two morphism properties: instance search does not unify them with `@Flat` and
+  -- `@LocallyOfFinitePresentation` regarded as morphism properties.
+  let P : MorphismProperty Scheme.{u} := @Flat
+  let P' : MorphismProperty Scheme.{u} := @LocallyOfFinitePresentation
+  obtain ⟨(𝒰 : Scheme.Cover _ _), rfl⟩ :=
+    (Precoverage.mem_iff_exists_zeroHypercover (J := precoverage P)).mp hQ.1
+  have h𝒰 (i : 𝒰.I₀) : P' (𝒰.f i) := hQ.2.2 (Presieve.ofArrows.mk i)
+  -- The members of the cover are flat and locally of finite presentation, hence open maps, so
+  -- the cover is quasi-compact and has a finite affine refinement.
+  let 𝒲 : Scheme.Cover.{u} (precoverage P) X := 𝒰.ulift
+  have : QuasiCompactCover 𝒲.toPreZeroHypercover := .of_isOpenMap fun i ↦ by
+    have : Flat (𝒲.f i) := 𝒲.map_prop i
+    have : LocallyOfFinitePresentation (𝒲.f i) := h𝒰 _
+    exact (𝒲.f i).isOpenMap
+  have : IsZariskiLocalAtSource P :=
+    HasRingHomProperty.instIsZariskiLocalAtSource (Q := @RingHom.Flat)
+  have : IsZariskiLocalAtSource P' :=
+    HasRingHomProperty.instIsZariskiLocalAtSource (Q := @RingHom.FinitePresentation)
+  have : MorphismProperty.RespectsLeft P @IsOpenImmersion :=
+    IsZariskiLocalAtSource.respectsLeft_isOpenImmersion
+  have : MorphismProperty.RespectsLeft P' @IsOpenImmersion :=
+    IsZariskiLocalAtSource.respectsLeft_isOpenImmersion
+  obtain ⟨𝒱, φ, h𝒱, hφ⟩ := QuasiCompactCover.exists_hom.{u} 𝒲
+  refine ⟨𝒱, h𝒱, fun j ↦ ?_⟩
+  -- Each member of the refinement factors through a member of the cover.
+  have e : 𝒱.f j = φ.h₀ j ≫ 𝒲.f (φ.s₀ j) := (φ.w₀ j).symm
+  rw [e]
+  exact ⟨MorphismProperty.RespectsLeft.precomp (Q := @IsOpenImmersion) _ (hφ j) _ (h𝒰 _),
+    R.downward_closed (hle _ _ (Presieve.ofArrows.mk (𝒰.idx (φ.s₀ j)))) _⟩
 
 end AlgebraicGeometry.Scheme
 

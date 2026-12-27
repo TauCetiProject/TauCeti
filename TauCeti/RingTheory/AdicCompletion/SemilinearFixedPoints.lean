@@ -7,13 +7,13 @@ module
 
 public import Mathlib.Dynamics.FixedPoints.Basic
 public import Mathlib.FieldTheory.IsAlgClosed.Basic
+public import Mathlib.FieldTheory.IsSepClosed
 public import Mathlib.RingTheory.AdicCompletion.Basic
 public import Mathlib.RingTheory.LocalRing.ResidueField.Defs
 import Mathlib.RingTheory.Finiteness.Ideal
 import Mathlib.RingTheory.LocalRing.ResidueField.Basic
-import TauCeti.FieldTheory.IsAlgClosed.Frobenius
-import TauCeti.FieldTheory.IsAlgClosed.FrobeniusFixedPoints
-import TauCeti.LinearAlgebra.FiniteDimensional.Semilinear
+import TauCeti.FieldTheory.Frobenius.FixedPoints
+import TauCeti.FieldTheory.Frobenius.SepClosed
 import TauCeti.LinearAlgebra.LinearMap.Semiconj
 import TauCeti.RingTheory.AdicCompletion.CompleteFiltration
 import TauCeti.RingTheory.Ideal.Operations
@@ -23,17 +23,18 @@ import TauCeti.RingTheory.LocalRing.ResidueField.Semilinear
 /-!
 # Fixed vectors of semilinear maps over a complete local ring
 
-Let `O` be a local ring with finitely generated maximal ideal `𝔪` and algebraically closed residue
+Let `O` be a local ring with finitely generated maximal ideal `𝔪` and separably closed residue
 field `k` of characteristic `p`, and let `φ : O → O` be a ring endomorphism which lifts the
 `p ^ f`-power Frobenius of `k`, with `f ≠ 0`. Let `M` be a finite `𝔪`-adically complete `O`-module
 and `Ψ : M → M` a `φ`-semilinear map.
 
-The reduction of `Ψ` modulo `𝔪` is Frobenius-semilinear over `k`, so Lang's lemma applies to it, and
-the same holds for the restriction of `Ψ` to each `𝔪 ^ n M`. Successive approximation then gives two
-consequences for `M`: the map `Ψ - 1` is surjective, and `Ψ` has a fixed vector outside `𝔪 M` as
-soon as some vector stays outside `𝔪 M` under all iterates of `Ψ`. The map `Ψ` is not assumed to be
-injective, nor bijective modulo `𝔪`; the last hypothesis says exactly that its reduction is not
-nilpotent.
+The reduction of `Ψ` modulo `𝔪` is Frobenius-semilinear over `k`, so the equation `Ψ x - x = y`
+has a solution for it, and the same holds for the restriction of `Ψ` to each `𝔪 ^ n M`. Successive
+approximation then gives two consequences for `M`: the map `Ψ - 1` is surjective, and fixed vectors
+lift from the reduction. If `k` is algebraically closed, then Lang's lemma gives a third one: `Ψ`
+has a fixed vector outside `𝔪 M` as soon as some vector stays outside `𝔪 M` under all iterates of
+`Ψ`. The map `Ψ` is not assumed to be injective, nor bijective modulo `𝔪`; the last hypothesis says
+exactly that its reduction is not nilpotent.
 
 ## Main results
 
@@ -42,6 +43,9 @@ nilpotent.
   itself, so that `Ψ x - x = y` has a solution in the same step of the filtration as `y`.
 * `LinearMap.exists_isFixedPt_sub_mem_of_sub_mem`: every fixed vector of the reduction of `Ψ` modulo
   `𝔪` lifts to a fixed vector of `Ψ`.
+
+For an algebraically closed residue field:
+
 * `LinearMap.exists_isFixedPt_notMem_of_iterate_notMem`: `Ψ` has a fixed vector outside `𝔪 M` if
   some vector stays outside `𝔪 M` under every iterate of `Ψ`.
 * `LinearMap.exists_isFixedPt_mem_notMem_of_mapsTo`: the same for a finite complete submodule `Λ`
@@ -67,17 +71,18 @@ private theorem residue_eq_iterateFrobenius (hφ : ∀ x, residue O (φ x) = res
     (x : O) : residue O (φ x) = _root_.iterateFrobenius (ResidueField O) p f (residue O x) := by
   rw [hφ, _root_.iterateFrobenius_def]
 
-variable [IsAlgClosed (ResidueField O)] [Module.Finite O M]
+variable [Module.Finite O M]
+
+section IsSepClosed
+
+variable [IsSepClosed (ResidueField O)]
 
 /-- `Ψ - 1` is surjective modulo `𝔪`. -/
 private theorem exists_sub_mem_smul_top (hf : f ≠ 0)
     (hφ : ∀ x, residue O (φ x) = residue O x ^ p ^ f) (Ψ : M →ₛₗ[φ] M) (y : M) :
     ∃ x, y - (Ψ x - x) ∈ (maximalIdeal O • ⊤ : Submodule O M) := by
   have hF := Ψ.semiconj_mkQ_mapResidueField (residue_eq_iterateFrobenius hφ)
-  obtain ⟨x, hx⟩ := surjective_sub_id_of_surjective_sum_mul_iterate
-    (fun s a ha => by
-      simpa [_root_.iterateFrobenius_mul_apply] using
-        TauCeti.surjective_sum_mul_iterateFrobenius s a (Nat.pos_of_ne_zero hf) ha)
+  obtain ⟨x, hx⟩ := surjective_sub_id_iterateFrobenius hf
     (Ψ.mapResidueField (residue_eq_iterateFrobenius hφ)) (mkQ _ y)
   obtain ⟨x, rfl⟩ := mkQ_surjective _ x
   refine ⟨x, ?_⟩
@@ -87,7 +92,7 @@ private theorem exists_sub_mem_smul_top (hf : f ≠ 0)
 variable [IsAdicComplete (maximalIdeal O) M]
 
 /-- **Surjectivity of `Ψ - 1` on each step of the filtration.** Let `O` be a local ring with
-finitely generated maximal ideal `𝔪` and algebraically closed residue field of characteristic `p`,
+finitely generated maximal ideal `𝔪` and separably closed residue field of characteristic `p`,
 and let `φ` be an endomorphism of `O` which lifts the `p ^ f`-power Frobenius, with `f ≠ 0`. For
 every `φ`-semilinear endomorphism `Ψ` of a finite `𝔪`-adically complete `O`-module `M` and every
 `n`, each `y ∈ 𝔪 ^ n M` is of the form `Ψ x - x` with `x ∈ 𝔪 ^ n M`. -/
@@ -123,7 +128,7 @@ theorem surjOn_sub_id_pow_smul_top_of_residue_eq_pow (h𝔪 : (maximalIdeal O).F
   simpa only [subtype_apply, Submodule.coe_sub, coe_restrict_apply] using this
 
 /-- **Surjectivity of `Ψ - 1`.** Let `O` be a local ring with finitely generated maximal ideal `𝔪`
-and algebraically closed residue field of characteristic `p`, and let `φ` be an endomorphism of `O`
+and separably closed residue field of characteristic `p`, and let `φ` be an endomorphism of `O`
 which lifts the `p ^ f`-power Frobenius, with `f ≠ 0`. For every `φ`-semilinear endomorphism `Ψ` of
 a finite `𝔪`-adically complete `O`-module, `x ↦ Ψ x - x` is surjective. -/
 theorem surjective_sub_id_of_residue_eq_pow (h𝔪 : (maximalIdeal O).FG) (hf : f ≠ 0)
@@ -133,7 +138,7 @@ theorem surjective_sub_id_of_residue_eq_pow (h𝔪 : (maximalIdeal O).FG) (hf : 
     surjOn_sub_id_pow_smul_top_of_residue_eq_pow h𝔪 hf hφ Ψ 0
 
 /-- **Fixed vectors lift from the reduction.** Let `O` be a local ring with finitely generated
-maximal ideal `𝔪` and algebraically closed residue field of characteristic `p`, and let `φ` be an
+maximal ideal `𝔪` and separably closed residue field of characteristic `p`, and let `φ` be an
 endomorphism of `O` which lifts the `p ^ f`-power Frobenius, with `f ≠ 0`. Let `Ψ` be a
 `φ`-semilinear endomorphism of a finite `𝔪`-adically complete `O`-module `M`. If `w` is fixed by `Ψ`
 modulo `𝔪 M`, then `Ψ` has a fixed vector congruent to `w` modulo `𝔪 M`. -/
@@ -147,6 +152,10 @@ theorem exists_isFixedPt_sub_mem_of_sub_mem (h𝔪 : (maximalIdeal O).FG) (hf : 
   refine ⟨w - u, ?_, by simpa using hu⟩
   rw [IsFixedPt, map_sub, sub_eq_sub_iff_sub_eq_sub]
   exact huw.symm
+
+end IsSepClosed
+
+variable [IsAlgClosed (ResidueField O)] [IsAdicComplete (maximalIdeal O) M]
 
 /-- **A fixed vector outside `𝔪 M`.** Let `O` be a local ring with finitely generated maximal ideal
 `𝔪` and algebraically closed residue field of characteristic `p`, and let `φ` be an endomorphism of

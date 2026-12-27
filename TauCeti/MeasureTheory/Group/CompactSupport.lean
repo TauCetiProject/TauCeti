@@ -13,9 +13,9 @@ public import Mathlib.MeasureTheory.Group.Measure
 # Continuous functions for invariant measures infinite on some compact set
 
 A continuous function with nonzero Bochner integral has a nonempty open superlevel set
-of finite measure. Finitely many translates cover any compact set. In particular,
-for an invariant measure infinite on a compact set, a nonzero continuous function
-cannot be integrable unless it vanishes almost everywhere.
+of finite measure. Finitely many translates cover any compact set. The measurable space
+need not be the Borel space. Here the superlevel set is null-measurable by integrability,
+and left invariance gives the required identities for its translates.
 -/
 
 public section
@@ -26,9 +26,13 @@ namespace MeasureTheory
 
 /-- An invariant measure infinite on a compact set gives every continuous function
 zero totalized integral. A nonzero integral would force finiteness on compact sets. -/
-theorem integral_eq_zero_of_not_isFiniteMeasureOnCompacts {G F : Type*}
-    [AddGroup G] [TopologicalSpace G] [IsTopologicalAddGroup G] [MeasurableSpace G]
-    [NormedAddCommGroup F] [NormedSpace ℝ F] {μ : Measure G} [μ.IsAddLeftInvariant]
+@[to_additive
+/-- A continuous function has zero totalized integral against an additive left-invariant
+measure that is infinite on some compact set. -/]
+theorem integral_eq_zero_of_not_isFiniteMeasureOnCompacts_of_isMulLeftInvariant
+    {G F : Type*}
+    [Group G] [TopologicalSpace G] [IsTopologicalGroup G] [MeasurableSpace G]
+    [NormedAddCommGroup F] [NormedSpace ℝ F] {μ : Measure G} [μ.IsMulLeftInvariant]
     (hμ : ¬IsFiniteMeasureOnCompacts μ) {f : G → F} (hf : Continuous f) :
     (∫ x, f x ∂μ) = 0 := by
   by_contra h
@@ -42,11 +46,11 @@ theorem integral_eq_zero_of_not_isFiniteMeasureOnCompacts {G F : Type*}
   have hu : NullMeasurableSet U μ :=
     hi.aestronglyMeasurable.norm.aemeasurable.nullMeasurableSet_preimage measurableSet_Ioi
   refine hμ ⟨fun K hK ↦ ?_⟩
-  obtain ⟨s, hs⟩ := compact_covered_by_add_left_translates hK
+  obtain ⟨s, hs⟩ := compact_covered_by_mul_left_translates hK
     (show (interior U).Nonempty from ho.interior_eq.symm ▸ (show U.Nonempty from ⟨x, hxU⟩))
   refine (measure_mono hs).trans_lt (measure_biUnion_lt_top s.finite_toSet fun y _ ↦ ?_)
-  have he := map_add_left_eq_self μ y
-  have hm : AEMeasurable (y + ·) μ := by
+  have he := map_mul_left_eq_self μ y
+  have hm : AEMeasurable (y * ·) μ := by
     by_contra hn
     have hne : μ ≠ 0 := fun h0 ↦ h (by simp [h0])
     -- For a non-a.e.-measurable map the default pushforward of a nonzero measure

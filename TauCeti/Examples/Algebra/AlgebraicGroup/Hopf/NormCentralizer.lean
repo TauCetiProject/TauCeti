@@ -23,11 +23,10 @@ variable {K L H : Type*} [Field K] [Field L] [Algebra K L] [FiniteDimensional K 
 
 /-- *twisted_equation*: membership in the twisted centralizer is `δ * σ x = x * δ`. -/
 example (x : WithConv (H →ₐ[K] L ⊗[K] L)) :
-    x ∈ fixedSubgroup ((MulAut.conj (mapValue (includeRight : L →ₐ[K] L ⊗[K] L) δ) : _ →* _).comp
-        (mapValue (H := H) (map (.id K L) (MulSemiringAction.toAlgHom K L σ)))) ↔
+    x ∈ fixedSubgroup ((MulSemiringAction.toAlgHom K L σ).innerTwist L δ) ↔
       mapValue includeRight δ * mapValue (map (.id K L) (MulSemiringAction.toAlgHom K L σ)) x =
         x * mapValue includeRight δ :=
-  MonoidHom.mem_fixedSubgroup_conj_comp_iff_mul_eq_mul ..
+  AlgHom.mem_fixedSubgroup_innerTwist_iff
 
 /-- *norm_quadratic*: for a quadratic extension the norm is `δ * σ δ`. -/
 example (hσ : orderOf σ = 2) :
@@ -39,8 +38,7 @@ example (hσ : orderOf σ = 2) :
 /-- *galois_extension*: for a cyclic Galois extension of fields, the twisted centralizer over `L`
 is isomorphic to the centralizer of the norm in the group of `L`-valued points. -/
 noncomputable example (hσ : ∀ g, g ∈ Subgroup.zpowers σ) :
-    ↥(fixedSubgroup ((MulAut.conj (mapValue (includeRight : L →ₐ[K] L ⊗[K] L) δ) : _ →* _).comp
-        (mapValue (H := H) (map (.id K L) (MulSemiringAction.toAlgHom K L σ))))) ≃*
+    ↥(fixedSubgroup ((MulSemiringAction.toAlgHom K L σ).innerTwist L δ)) ≃*
       ↥(Subgroup.centralizer
         {(mapValue (MulSemiringAction.toAlgHom K L σ)).twistedNorm (orderOf σ) δ}) :=
   (TauCeti.HopfAlgebra.tensorFixedSubgroupEquivCentralizer L hσ δ).trans <| .subgroupCongr <| by

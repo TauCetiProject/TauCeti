@@ -5,8 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.MeasureTheory.Measure.ProbabilityMeasure.Convex
 public import TauCeti.MeasureTheory.OptimalTransport.MetricMeasure.GromovHausdorffProkhorov.Separation
 public import TauCeti.Topology.MetricSpace.Kuratowski
+
+import TauCeti.MeasureTheory.Measure.LevyProkhorovMetric.Coupling
 
 /-!
 # The Gromov–Hausdorff–Prokhorov space
@@ -28,7 +31,8 @@ invariant under measured isometries.
 
 ## Main definitions
 
-* `TauCeti.GHPSpace`: the space of classes, with its `MetricSpace` instance.
+* `TauCeti.GHPSpace`: the space of classes, with its `MetricSpace` instance and its Borel
+  σ-algebra.
 * `TauCeti.toGHPSpace X μ`: the class of a compact metric probability space.
 * `TauCeti.GHPSpace.Rep`, `TauCeti.GHPSpace.measure`: a compact metric probability space in a
   given class.
@@ -42,8 +46,12 @@ invariant under measured isometries.
 * `MeasureTheory.ProbabilityMeasure.dist_toGHPSpace`,
   `MeasureTheory.ProbabilityMeasure.edist_toGHPSpace`: the distance of two classes is the
   Gromov–Hausdorff–Prokhorov distance of any two spaces in them.
+* `TauCeti.tendsto_toGHPSpace_iff_tendsto_ghpEDist`: convergence of classes is convergence to `0` of
+  the Gromov–Hausdorff–Prokhorov distances of the spaces.
 * `MeasureTheory.ProbabilityMeasure.toGHSpace_toGHPSpace`: the class of `(X, μ)` is sent to the
   Gromov–Hausdorff class of `X`.
+* `MeasureTheory.ProbabilityMeasure.tendsto_toGHPSpace_convexComb`: mixing a measure with a
+  vanishing proportion of other measures on the same space gives classes converging to its class.
 
 ## References
 
@@ -58,8 +66,8 @@ public section
 
 noncomputable section
 
-open MeasureTheory TopologicalSpace
-open scoped ENNReal lp
+open MeasureTheory TopologicalSpace Filter Set
+open scoped ENNReal Topology lp
 
 universe u v
 
@@ -182,6 +190,16 @@ theorem _root_.MeasureTheory.ProbabilityMeasure.areMeasuredIsometric_measure_toG
       (μ : Measure X) :=
   toGHPSpace_eq_toGHPSpace_iff.1 (toGHPSpace X μ).toGHPSpace_rep
 
+/-- The measure of the chosen space in the class of `(X, μ)` has full support exactly when `μ`
+has. -/
+@[simp]
+theorem _root_.MeasureTheory.ProbabilityMeasure.isOpenPosMeasure_measure_toGHPSpace_iff
+    (μ : ProbabilityMeasure X) :
+    ((toGHPSpace X μ).measure : Measure (toGHPSpace X μ).Rep).IsOpenPosMeasure ↔
+      (μ : Measure X).IsOpenPosMeasure :=
+  ⟨fun _ ↦ μ.areMeasuredIsometric_measure_toGHPSpace.isOpenPosMeasure,
+    fun _ ↦ μ.areMeasuredIsometric_measure_toGHPSpace.symm.isOpenPosMeasure⟩
+
 /-- The Gromov–Hausdorff–Prokhorov metric on classes: the distance of the chosen spaces, which is
 the distance of any two spaces in the classes
 (`MeasureTheory.ProbabilityMeasure.dist_toGHPSpace`). -/
@@ -218,9 +236,51 @@ theorem _root_.MeasureTheory.ProbabilityMeasure.edist_toGHPSpace (μ : Probabili
     edist (toGHPSpace X μ) (toGHPSpace Y ν) = ghpEDist (μ : Measure X) (ν : Measure Y) := by
   rw [edist_dist, μ.dist_toGHPSpace, ofReal_ghpDist (ghpEDist_ne_top (by simp))]
 
+/-- Classes `toGHPSpace (X i) (μ i)` converge to the class of `(Y, ν)` exactly when the
+Gromov–Hausdorff–Prokhorov distance of `μ i` and `ν` tends to `0`. -/
+theorem tendsto_toGHPSpace_iff_tendsto_ghpEDist {ι : Type*} {l : Filter ι} {X : ι → Type*}
+    [∀ i, MetricSpace (X i)] [∀ i, CompactSpace (X i)] [∀ i, Nonempty (X i)]
+    [∀ i, MeasurableSpace (X i)] [∀ i, BorelSpace (X i)] {μ : ∀ i, ProbabilityMeasure (X i)}
+    {ν : ProbabilityMeasure Y} :
+    Tendsto (fun i ↦ toGHPSpace (X i) (μ i)) l (𝓝 (toGHPSpace Y ν)) ↔
+      Tendsto (fun i ↦ ghpEDist (μ i : Measure (X i)) (ν : Measure Y)) l (𝓝 0) := by
+  simp only [tendsto_iff_edist_tendsto_0, ProbabilityMeasure.edist_toGHPSpace]
+
+/-- On a compact metric space, the classes of the mixtures `a i • μ + b i • ρ i` converge to the
+class of `μ` when the weights `b i` tend to `0`, whatever the probability measures `ρ i`. -/
+theorem _root_.MeasureTheory.ProbabilityMeasure.tendsto_toGHPSpace_convexComb {ι : Type*}
+    {l : Filter ι} (μ : ProbabilityMeasure X) (ρ : ι → ProbabilityMeasure X) {a b : ι → ℝ≥0∞}
+    (hab : ∀ i, a i + b i = 1) (hb : Tendsto b l (𝓝 0)) :
+    Tendsto (fun i ↦ toGHPSpace X (.convexComb (hab i) μ (ρ i))) l (𝓝 (toGHPSpace X μ)) := by
+  refine tendsto_iff_edist_tendsto_0.2 <| tendsto_of_tendsto_of_tendsto_of_le_of_le
+    tendsto_const_nhds hb (fun _ ↦ zero_le) fun i ↦ ?_
+  -- Couple the common part `a i • μ` with itself along the diagonal, and the rest arbitrarily.
+  have hπ := (Measure.isCoupling_diagonalCoupling (μ : Measure X)).smul_add_smul_left
+    (isCoupling_prod (ρ i : Measure X) (μ : Measure X)) (hab i)
+  rw [ProbabilityMeasure.edist_toGHPSpace, ProbabilityMeasure.toMeasure_convexComb]
+  refine (ghpEDist_le_levyProkhorovEDist _ _).trans
+    (hπ.levyProkhorovEDist_le_measure_compl_diagonal.trans ?_)
+  rw [add_apply, smul_apply, smul_apply,
+    Measure.diagonalCoupling_apply _ measurableSet_diagonal.compl]
+  simpa using mul_le_of_le_one_right' prob_le_one
+
+/-- The extended distance of two classes is the Gromov–Hausdorff–Prokhorov distance in `[0, ∞]` of
+their chosen spaces. -/
+theorem GHPSpace.edist_def (p q : GHPSpace) :
+    edist p q = ghpEDist (p.measure : Measure p.Rep) (q.measure : Measure q.Rep) := by
+  rw [edist_dist, dist_def, ofReal_ghpDist (ghpEDist_ne_top (by simp))]
+
 end Presentation
 
 namespace GHPSpace
+
+/-- The Gromov–Hausdorff–Prokhorov space has its Borel σ-algebra. So a random compact metric
+probability space is a measurable map to it, whose law is a probability measure on it. -/
+instance : MeasurableSpace GHPSpace :=
+  borel GHPSpace
+
+instance : BorelSpace GHPSpace :=
+  ⟨rfl⟩
 
 /-- The Gromov–Hausdorff class of the carrier of a class of compact metric probability spaces,
 which forgets the measure. -/

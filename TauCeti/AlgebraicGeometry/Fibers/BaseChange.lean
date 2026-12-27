@@ -33,10 +33,13 @@ original family.
 
 ## Main declarations
 
-* `AlgebraicGeometry.Scheme.Hom.isPullback_fiber_pullback_fst`: the fibre of a base change
-  is the base change of the original morphism to the residue field of the chosen point.
+* `CategoryTheory.IsPullback.isPullback_fiber`: a fibre of a Cartesian base change is the
+  pullback of the original morphism along the composite residue-field point.
 * `AlgebraicGeometry.Scheme.Hom.isPullback_fiber_pullback_fst_over_spec`: the same square
   over the spectrum of a commutative ring, with the bottom map induced by the algebra map.
+* `AlgebraicGeometry.Scheme.Hom.isPullback_fiberι_over_spec`: the fibre over a point of an
+  affine spectrum is the base change along the residue-field algebra map inducing the
+  canonical morphism.
 * `CategoryTheory.CommSq.fiberBaseChangeMap`: the map between the fibres in a commutative square,
   with `CategoryTheory.CommSq.fiberι_fiberBaseChangeMap_apply`, its effect on points, and
   `CategoryTheory.CommSq.image_fiberι_preimage_fiberBaseChangeMap`, the points over a given one.
@@ -85,13 +88,25 @@ instance quasiSeparatedSpace_fiber {X S : Scheme.{u}} (f : X ⟶ S)
     inferInstanceAs (QuasiSeparated (pullback.snd f (S.fromSpecResidueField s)))
   exact quasiSeparatedSpace_of_quasiSeparated (f.fiberToSpecResidueField s)
 
-/-- The fibre of a base change of `f : X ⟶ S` over a point `y` of the new base `Y`
-is the base change of `f` along `Spec κ(y) ⟶ Y ⟶ S`. -/
-theorem isPullback_fiber_pullback_fst (p : Y ⟶ S) (f : X ⟶ S) (y : Y) :
-    IsPullback ((pullback.fst p f).fiberι y ≫ pullback.snd p f)
-      ((pullback.fst p f).fiberToSpecResidueField y) f (Y.fromSpecResidueField y ≫ p) :=
-  (IsPullback.of_hasPullback (pullback.fst p f) (Y.fromSpecResidueField y)).paste_horiz
-    (IsPullback.of_hasPullback p f).flip
+/-- In a Cartesian square of families, the fibre over `y` of the changed family is the
+pullback of the original family along `Spec κ(y) ⟶ Y ⟶ B`. -/
+theorem _root_.CategoryTheory.IsPullback.isPullback_fiber {B : Scheme.{u}}
+    {p : S ⟶ X} {q : S ⟶ Y} {f : X ⟶ B} {g : Y ⟶ B}
+    (H : IsPullback p q f g) (y : Y) :
+    IsPullback (q.fiberι y ≫ p) (q.fiberToSpecResidueField y) f (Y.fromSpecResidueField y ≫ g) :=
+  (IsPullback.of_hasPullback q (Y.fromSpecResidueField y)).paste_horiz H
+
+/-- For a Cartesian square over `Spec R`, taking a residue fibre on the base change
+gives a Cartesian square over the canonical map `Spec κ(y) ⟶ Spec R`. -/
+theorem _root_.CategoryTheory.IsPullback.isPullback_fiber_over_spec
+    {R : Type u} [CommRing R] [Y.Over (Spec (.of R))]
+    {p : S ⟶ X} {q : S ⟶ Y} {f : X ⟶ Spec (.of R)}
+    (H : IsPullback p q f (Y ↘ Spec (.of R))) (y : Y) :
+    IsPullback (q.fiberι y ≫ p) (q.fiberToSpecResidueField y) f
+      (Spec.map (CommRingCat.ofHom (algebraMap R (Y.residueField y)))) := by
+  have h := H.isPullback_fiber y
+  rw [Scheme.fromSpecResidueField_comp_over] at h
+  exact h
 
 /-- Over an affine base `Spec R`, the fibre of a base change at `y` is the base change of `f`
 along the spectrum map of the canonical `R`-algebra structure on the residue field. -/
@@ -100,10 +115,23 @@ theorem isPullback_fiber_pullback_fst_over_spec {R : Type u} [CommRing R]
     IsPullback ((pullback.fst (Y ↘ Spec (CommRingCat.of R)) f).fiberι y ≫
         pullback.snd (Y ↘ Spec (CommRingCat.of R)) f)
       ((pullback.fst (Y ↘ Spec (CommRingCat.of R)) f).fiberToSpecResidueField y) f
-      (Spec.map (CommRingCat.ofHom (algebraMap R (Y.residueField y)))) := by
-  have h := isPullback_fiber_pullback_fst (Y ↘ Spec (CommRingCat.of R)) f y
-  rw [Scheme.fromSpecResidueField_comp_over] at h
-  exact h
+      (Spec.map (CommRingCat.ofHom (algebraMap R (Y.residueField y)))) :=
+  ((IsPullback.of_hasPullback (Y ↘ Spec (CommRingCat.of R)) f).flip)
+    |>.isPullback_fiber_over_spec y
+
+/-- The fibre of `Y ⟶ Spec R` at `s` is the base change along the spectrum map of a
+residue-field algebra map `R ⟶ κ(s)` that induces the canonical morphism `Spec κ(s) ⟶ Spec R`. -/
+theorem isPullback_fiberι_over_spec {R : Type u} [CommRing R] {Y : Scheme.{u}}
+    [Y.Over (Spec (.of R))] (s : Spec (.of R)) [Algebra R ((Spec (.of R)).residueField s)]
+    (he : Spec.map (CommRingCat.ofHom (algebraMap R ((Spec (.of R)).residueField s))) =
+      (Spec (.of R)).fromSpecResidueField s) :
+    letI := (Y ↘ Spec (.of R)).fiberOverSpecResidueField s
+    IsPullback ((Y ↘ Spec (.of R)).fiberι s)
+      ((Y ↘ Spec (.of R)).fiber s ↘ Spec (.of ((Spec (.of R)).residueField s)))
+      (Y ↘ Spec (.of R))
+      (Spec.map (CommRingCat.ofHom (algebraMap R ((Spec (.of R)).residueField s)))) := by
+  rw [he]
+  exact IsPullback.of_hasPullback _ _
 
 section Preimmersion
 
@@ -139,7 +167,7 @@ theorem ker_stalkMap_le_map_maximalIdeal_of_isPullback {g' : X' ⟶ X} {f' : X' 
     rfl
   have hx : g (f' x') = f (g' x') := by
     rw [← Scheme.Hom.comp_apply, ← H.w, Scheme.Hom.comp_apply]
-  obtain ⟨s, hs⟩ := exists_comp_eq_fromSpecResidueField g hx
+  obtain ⟨s, hs⟩ := Scheme.Hom.exists_comp_eq_fromSpecResidueField g hx
   have hw : (Spec.map q ≫ X.fromSpecStalk (g' x')) ≫ f = (Spec.map ψ ≫ s) ≫ g := by
     rw [Category.assoc, Category.assoc, hs, ← Scheme.SpecMap_stalkMap_fromSpecStalk,
       ← Spec.map_comp_assoc, ← hψ, Spec.map_comp_assoc, fromSpecResidueField]

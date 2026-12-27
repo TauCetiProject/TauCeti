@@ -310,7 +310,8 @@ theorem R_apply_of_subsingleton (Q : RSymbols P) {a b c : ι} (i : Fin (N.N a b 
   obtain rfl := Subsingleton.elim b N.unit
   obtain rfl := Subsingleton.elim c N.unit
   rw [Subsingleton.elim j i]
-  have hex := Q.hexagon_forward N.unit N.unit N.unit N.unit N.unit N.unit i i i i
+  have hex := (PreRSymbols.hexagonForwardAt_iff ..).mp (Q.hexagon_forward N.unit N.unit N.unit)
+    N.unit N.unit N.unit i i i i
   have hinv := congr_fun₂ (Q.R_mul_Rinv N.unit N.unit N.unit) i i
   simp only [Fintype.sum_subsingleton _ N.unit, Fintype.sum_subsingleton _ i,
     FSymbols.F_apply_of_subsingleton, mul_one, one_mul] at hex
@@ -331,10 +332,12 @@ instance : Unique (RSymbols P) where
       Rinv_mul_R _ _ _ := by
         ext i j
         simp [Matrix.mul_apply, Matrix.one_apply, Subsingleton.elim i j]
-      hexagon_forward := by
+      hexagon_forward _ _ _ := by
+        rw [PreRSymbols.hexagonForwardAt_iff]
         intros
         simp [Fintype.sum_subsingleton _ N.unit]
-      hexagon_reverse := by
+      hexagon_reverse _ _ _ := by
+        rw [PreRSymbols.hexagonReverseAt_iff]
         intros
         simp [Fintype.sum_subsingleton _ N.unit] }
   uniq Q := by
@@ -353,8 +356,14 @@ instance [Subsingleton K] : Nonempty (RSymbols P) :=
      Rinv _ _ _ := 0
      R_mul_Rinv _ _ _ := by ext; exact Subsingleton.elim _ _
      Rinv_mul_R _ _ _ := by ext; exact Subsingleton.elim _ _
-     hexagon_forward := by intros; exact Subsingleton.elim _ _
-     hexagon_reverse := by intros; exact Subsingleton.elim _ _ }⟩
+     hexagon_forward _ _ _ := by
+       rw [PreRSymbols.hexagonForwardAt_iff]
+       intros
+       exact Subsingleton.elim _ _
+     hexagon_reverse _ _ _ := by
+       rw [PreRSymbols.hexagonReverseAt_iff]
+       intros
+       exact Subsingleton.elim _ _ }⟩
 
 section ofMul
 
@@ -376,13 +385,17 @@ def ofMul : RSymbols (FSymbols.ofMul K M) where
     obtain rfl := FusionRules.mul_eq_of_ofMul i
     simp [Matrix.mul_apply, Matrix.one_apply, Subsingleton.elim i j, FusionRules.ofMul_N,
       mul_comm b a]
-  hexagon_forward a b c d e g i j n o := by
+  hexagon_forward a b c := by
+    rw [PreRSymbols.hexagonForwardAt_iff]
+    intro d e g i j n o
     obtain rfl := FusionRules.mul_eq_of_ofMul i
     obtain rfl := FusionRules.mul_eq_of_ofMul j
     obtain rfl := FusionRules.mul_eq_of_ofMul n
     rw [FusionRules.sum_sum_ofMul]
     simp [FusionRules.ofMul_N, mul_comm, mul_left_comm]
-  hexagon_reverse a b c d f g k l n o := by
+  hexagon_reverse a b c := by
+    rw [PreRSymbols.hexagonReverseAt_iff]
+    intro d f g k l n o
     obtain rfl := FusionRules.mul_eq_of_ofMul k
     obtain rfl := FusionRules.mul_eq_of_ofMul l
     obtain rfl := FusionRules.mul_eq_of_ofMul n

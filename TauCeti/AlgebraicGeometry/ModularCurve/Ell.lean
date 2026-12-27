@@ -394,6 +394,19 @@ theorem baseChangeFunctorHom_total {X : EllObj B} (T : Over X.base) :
     (X.baseChangeFunctorHom T).total = (X.curve.baseChangeIso T.hom).hom ≫ pullback.fst _ _ :=
   (rfl)
 
+/-- **Points of a fibre product of bases lift to `Ell/B`.** Let `f : X ⟶ Z` and `f' : X' ⟶ Z` be
+arrows of `Ell/B`, and let `a` and `a'` be morphisms from a scheme `T` to the bases of `X` and `X'`
+with the same composite to the base of `Z`. Then `a` and `a'` are, up to an identification of `T`
+with the base of an object `W` of `Ell/B`, the morphisms of bases of arrows `k : W ⟶ X` and
+`k' : W ⟶ X'` with the same composite to `Z`. -/
+theorem exists_comp_eq_comp {X X' Z : EllObj B} (f : X ⟶ Z) (f' : X' ⟶ Z) {T : Scheme.{u}}
+    (a : T ⟶ X.base) (a' : T ⟶ X'.base) (h : a ≫ f.base = a' ≫ f'.base) :
+    ∃ (W : EllObj B) (e : T ≅ W.base) (k : W ⟶ X) (k' : W ⟶ X'),
+      e.hom ≫ k.base = a ∧ e.hom ≫ k'.base = a' ∧ k ≫ f = k' ≫ f' :=
+  ⟨X.baseChangeFunctor.obj (Over.mk a), .refl _, X.baseChangeFunctorHom (Over.mk a),
+    Hom.lift f' (X.baseChangeFunctorHom (Over.mk a) ≫ f) a' h.symm, Category.id_comp _,
+    Category.id_comp _, (Hom.lift_comp _ _ _ _).symm⟩
+
 /-- The arrows `baseChangeFunctorHom` are natural in the scheme over the base of `X`. -/
 @[reassoc (attr := simp)]
 theorem baseChangeFunctor_map_baseChangeFunctorHom {X : EllObj B} {T' T : Over X.base}
@@ -491,6 +504,22 @@ theorem isoBaseChange_hom_comp {X Y : EllObj B} (g : X ⟶ Y) :
 theorem isoBaseChange_inv_comp {X Y : EllObj B} (g : X ⟶ Y) :
     (isoBaseChange g).inv ≫ g = Y.baseChangeFunctorHom (Over.mk g.base) := by
   rw [Iso.inv_comp_eq, isoBaseChange_hom_comp]
+
+/-- An arrow `f : X ⟶ Y_T` to a base change of `Y`, lying over `g : X ⟶ Y`, is the identification
+`isoBaseChange g` of `X` with the base change of `Y` along `g.base`, followed by the base change of
+the morphism of bases of `f`. -/
+@[reassoc]
+theorem isoBaseChange_hom_comp_baseChangeFunctor_map {X Y : EllObj B} {T : Over Y.base}
+    {g : X ⟶ Y} (f : X ⟶ Y.baseChangeFunctor.obj T) (hf : f ≫ Y.baseChangeFunctorHom T = g) :
+    (isoBaseChange g).hom ≫ Y.baseChangeFunctor.map (Over.homMk f.base (by
+      rw [← hf, comp_base, baseChangeFunctorHom_base]
+      -- the source of `Over.mk g.base` is `X.base` by definition
+      rfl) : Over.mk g.base ⟶ T) = f :=
+  hom_ext_of_comp (Y.baseChangeFunctorHom T) (by simp [hf]) <| by
+    rw [comp_base, isoBaseChange_hom_base, baseChangeFunctor_map_base]
+    -- the composite is typed over the base of `Y.baseChangeFunctor.obj (Over.mk g.base)`, which is
+    -- `X.base` by definition, so `rw` cannot remove the identity
+    exact Category.id_comp _
 
 /-! ### Points of base changes -/
 

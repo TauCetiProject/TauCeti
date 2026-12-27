@@ -96,6 +96,12 @@ theorem evalNat_smul {k : ℕ} {N : Type uN} [AddCommMonoid N] [Module R N]
   simp [evalNat]
 
 @[simp]
+theorem evalNat_zero {N : Type uN} [AddCommMonoid N] [Module R N]
+    (f : MultilinearMap (RingHom.id R) (fun _ : Fin 0 ↦ M) N) (x : ℕ → M) :
+    evalNat f x = f ![] := by
+  exact congrArg f (FinVec.etaExpand_eq _).symm
+
+@[simp]
 theorem evalNat_one {N : Type uN} [AddCommMonoid N] [Module R N]
     (f : MultilinearMap (RingHom.id R) (fun _ : Fin 1 ↦ M) N) (x : ℕ → M) :
     evalNat f x = f ![x 0] := by

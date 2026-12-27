@@ -94,7 +94,7 @@ completeness.
 * `TauCeti.isMinOn_sum_mul_wassersteinEDist_sq_map` — the weighted mean of an optimal
   multi-coupling is a barycenter.
 * `TauCeti.exists_isMinOn_lintegral_map_eq` — a barycenter of finite cost is the weighted mean of
-  an optimal multi-coupling.
+  an optimal multi-coupling of finite cost.
 * `TauCeti.isFrechetBarycenter_two_iff_exists_isMinOn_lintegral_map_eq` — in `P₂ (E)`, the
   quadratic Fréchet barycenters of `∑ i, w i • δ_{μ i}` are exactly the weighted means of the
   optimal multi-couplings of the laws `μ i`.
@@ -298,9 +298,10 @@ theorem isMinOn_sum_mul_wassersteinEDist_sq_map (hw : ∑ i, w i = 1) {μ : ι �
 summing to `1`, if a probability law `ν` minimizes the weighted quadratic Wasserstein cost
 `∑ i, w i * W₂(ν, μ i) ^ 2` among probability laws, and that minimum is finite, then `ν` is the
 law of the weighted mean `m x = ∑ j, w j • x j` under some multi-marginal coupling `γ` of the laws
-`μ i` that minimizes the multi-marginal cost `∫ ∑ i, w i * ‖m x - x i‖ ^ 2 dγ`. -/
+`μ i` that minimizes the multi-marginal cost `∫ ∑ i, w i * ‖m x - x i‖ ^ 2 dγ`, and this minimum is
+finite. -/
 theorem exists_isMinOn_lintegral_map_eq (hw : ∑ i, w i = 1) {μ : ι → Measure E}
-    [∀ i, IsProbabilityMeasure (μ i)] {ν : Measure E} [IsProbabilityMeasure ν]
+    [∀ i, IsProbabilityMeasure (μ i)] {ν : Measure E}
     (hν : IsMinOn (fun ν' ↦ ∑ i, (w i : ℝ≥0∞) * wassersteinEDist 2 ν' (μ i) ^ 2)
       {ν' | IsProbabilityMeasure ν'} ν)
     (hfin : ∑ i, (w i : ℝ≥0∞) * wassersteinEDist 2 ν (μ i) ^ 2 ≠ ∞) :
@@ -308,7 +309,12 @@ theorem exists_isMinOn_lintegral_map_eq (hw : ∑ i, w i = 1) {μ : ι → Measu
       IsMinOn
         (fun γ' ↦ ∫⁻ x, ∑ i, (w i : ℝ≥0∞) * edist (∑ j, (w j : ℝ) • x j) (x i) ^ 2 ∂γ')
         {γ' | Measure.IsMultiCoupling γ' μ} γ ∧
+      ∫⁻ x, ∑ i, (w i : ℝ≥0∞) * edist (∑ j, (w j : ℝ) • x j) (x i) ^ 2 ∂γ ≠ ∞ ∧
       γ.map (fun x ↦ ∑ j, (w j : ℝ) • x j) = ν := by
+  -- Some weight is positive, so finite cost forces `ν` to be a probability law.
+  obtain ⟨i, hi, hwi⟩ := Finset.exists_ne_zero_of_sum_ne_zero (hw.trans_ne one_ne_zero)
+  have := isProbabilityMeasure_of_sum_mul_wassersteinEDist_rpow_ne_top hi
+    (ENNReal.coe_ne_zero.2 hwi) two_pos (by simpa only [ENNReal.rpow_two] using hfin)
   obtain ⟨γ, hγ, hle⟩ := exists_isMultiCoupling_lintegral_add_wassersteinEDist_sq_le hw μ ν
   set c := ∫⁻ x, ∑ i, (w i : ℝ≥0∞) * edist (∑ j, (w j : ℝ) • x j) (x i) ^ 2 ∂γ
   -- The cost of `ν` is at most that of the weighted mean of `γ`, which is at most `c`.
@@ -316,7 +322,7 @@ theorem exists_isMinOn_lintegral_map_eq (hw : ∑ i, w i = 1) {μ : ι → Measu
     (isMinOn_iff.1 hν _ (isProbabilityMeasure_map_sum_smul hw hγ)).trans
       (sum_mul_wassersteinEDist_sq_map_le hγ)
   have hcfin : c ≠ ∞ := ne_top_of_le_ne_top hfin (le_self_add.trans hle)
-  refine ⟨γ, hγ, fun γ' (hγ' : Measure.IsMultiCoupling γ' μ) ↦ ?_, ?_⟩
+  refine ⟨γ, hγ, fun γ' (hγ' : Measure.IsMultiCoupling γ' μ) ↦ ?_, hcfin, ?_⟩
   · exact (le_self_add.trans hle).trans ((isMinOn_iff.1 hν _
       (isProbabilityMeasure_map_sum_smul hw hγ')).trans (sum_mul_wassersteinEDist_sq_map_le hγ'))
   · -- Squeezing `c + W₂(ν, γ.map m) ^ 2 ≤ c` forces `W₂(ν, γ.map m) = 0`.
@@ -350,7 +356,8 @@ theorem isFrechetBarycenter_two_iff_exists_isMinOn_lintegral_map_eq (hw : ∑ i,
     have hmin := WassersteinSpace.isMinOn_sum_mul_wassersteinEDist_rpow_of_isFrechetBarycenter
       ENNReal.ofNat_ne_top h
     simp only [ENNReal.toReal_ofNat, ENNReal.rpow_ofNat] at hfin hmin
-    exact exists_isMinOn_lintegral_map_eq hw hmin hfin
+    obtain ⟨γ, hγ, hγmin, -, hγν⟩ := exists_isMinOn_lintegral_map_eq hw hmin hfin
+    exact ⟨γ, hγ, hγmin, hγν⟩
   · rw [WassersteinSpace.isFrechetBarycenter_sum_smul_dirac_iff_isMinOn ENNReal.ofNat_ne_top μ ν,
       isMinOn_univ_iff]
     intro z

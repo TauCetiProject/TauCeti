@@ -41,6 +41,8 @@ protected so that opening `Function.Periodic` does not shadow `deriv` and `logDe
   periodic.
 * `Function.Periodic.iteratedFDeriv`: the iterated Fréchet derivatives of a periodic function are
   periodic.
+* `Function.Periodic.of_hasFDerivAt`: if a family of maps is periodic in its parameter, so is the
+  family of its Fréchet derivatives.
 * `TauCeti.periodic_fderiv_of_apply_add_eq_add`: the Fréchet derivative of a function with
   `f (x + c) = f x + d` is `c`-periodic.
 * `TauCeti.fderiv_add_fst_of_apply_add_eq_add`: its form on a product, for a translation of the
@@ -154,6 +156,13 @@ protected theorem Periodic.iteratedFDeriv {E F : Type*} [NormedAddCommGroup E] [
     [NormedAddCommGroup F] [NormedSpace 𝕜 F] {f : E → F} {c : E}
     (hf : Periodic f c) (n : ℕ) : Periodic (iteratedFDeriv 𝕜 n f) c := fun x ↦ by
   rw [← congr_fun (iteratedFDeriv_comp_add_right' n c) x, hf.funext]
+
+/-- If a family of maps `f t : E → F` is `c`-periodic in the parameter `t`, then so is the family
+`Df` of its Fréchet derivatives in the variable of `E`. -/
+theorem Periodic.of_hasFDerivAt {T E F : Type*} [Add T] [NormedAddCommGroup E] [NormedSpace 𝕜 E]
+    [NormedAddCommGroup F] [NormedSpace 𝕜 F] {f : T → E → F} {Df : T → E → E →L[𝕜] F} {c : T}
+    (hf : Periodic f c) (hderiv : ∀ t x, HasFDerivAt (f t) (Df t x) x) : Periodic Df c := fun t ↦
+  funext fun x ↦ (hf t ▸ hderiv (t + c) x).unique (hderiv t x)
 
 /-- The derivative of a periodic function is periodic. -/
 protected theorem Periodic.deriv {F : Type*} [NormedAddCommGroup F] [NormedSpace 𝕜 F]

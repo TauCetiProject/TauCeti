@@ -30,7 +30,8 @@ simplifies totalized distribution laws that reduce to zero outside their paramet
 
 ## Main results
 
-* `MeasureTheory.Measure.one_sub_measure_compl_le`
+* `MeasureTheory.Measure.one_sub_measure_compl_le` and its real-valued form
+  `MeasureTheory.Measure.one_sub_measureReal_compl_le`
 * `MeasureTheory.Measure.measure_singleton_add_measure_singleton_le`: the masses of two distinct
   points add up to at most one.
 * `MeasureTheory.not_isProbabilityMeasure_zero`
@@ -76,6 +77,14 @@ on `s`: this is `μ univ ≤ μ s + μ sᶜ` (`MeasureTheory.measure_univ_le_add
 theorem one_sub_measure_compl_le {Ω : Type*} [MeasurableSpace Ω] (μ : Measure Ω)
     [IsProbabilityMeasure μ] (s : Set Ω) : 1 - μ sᶜ ≤ μ s :=
   tsub_le_iff_right.mpr (by simpa using measure_univ_le_add_compl (μ := μ) s)
+
+/-- For a probability measure, `1 - μ.real sᶜ ≤ μ.real s`, with no measurability assumption on
+`s`: the real-valued form of `MeasureTheory.Measure.one_sub_measure_compl_le`. -/
+theorem one_sub_measureReal_compl_le {Ω : Type*} [MeasurableSpace Ω] (μ : Measure Ω)
+    [IsProbabilityMeasure μ] (s : Set Ω) : 1 - μ.real sᶜ ≤ μ.real s := by
+  have h := measureReal_union_le (μ := μ) s sᶜ
+  rw [Set.union_compl_self, probReal_univ] at h
+  linarith
 
 /-- Under a probability measure on a space with measurable singletons, the masses of two distinct
 points add up to at most `1`. -/

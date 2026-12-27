@@ -115,7 +115,8 @@ theorem sourcedMaxwellActionChange_eq {g : Matrix ι ι ℝ} (hg : g.IsSymm)
   by_cases hμ : IsFiniteMeasureOnCompacts μ
   case neg =>
     have hz (f : 𝒜) : (∫ x, f x ∂μ) = 0 :=
-      integral_eq_zero_of_not_isFiniteMeasureOnCompacts hμ f.contMDiff.continuous
+      integral_eq_zero_of_not_isFiniteMeasureOnCompacts_of_isAddLeftInvariant hμ
+        f.contMDiff.continuous
     simp only [sourcedMaxwellActionChange, hz,
       mul_zero, add_zero]
   have hc (i : ι) : HasCompactSupport (⇑(∑ j, H j * evalRaisedFieldStrength ∂ᵥ g A i j)) := by
@@ -165,7 +166,8 @@ theorem hasDerivAt_integral_sourcedMaxwellDensity {g : Matrix ι ι ℝ} (hg : g
     by_cases hμ : IsFiniteMeasureOnCompacts μ
     case neg =>
       have hz (f : 𝒜) : (∫ x, f x ∂μ) = 0 :=
-        integral_eq_zero_of_not_isFiniteMeasureOnCompacts hμ f.contMDiff.continuous
+        integral_eq_zero_of_not_isFiniteMeasureOnCompacts_of_isAddLeftInvariant hμ
+        f.contMDiff.continuous
       simp only [sourcedMaxwellActionChange, hz, add_zero]
     have hi := Continuous.integrable_of_hasCompactSupport (μ := μ)
       (ContMDiffMap.contMDiff _).continuous
@@ -192,7 +194,7 @@ theorem hasDerivAt_sourcedMaxwellActionChange_zero_iff [FiniteDimensional ℝ E]
     classical
     apply sub_eq_zero.mp
     apply ContMDiffMap.ext
-    refine congrFun (eq_zero_of_forall_integral_contMDiffMap_mul_eq_zero (ν := μ)
+    refine congrFun (eq_zero_of_forall_integral_contMDiffMap_smul_eq_zero (ν := μ)
       (ContMDiffMap.contMDiff _).continuous ?_)
     intro χ hc
     have hs (i : ι) : HasCompactSupport ⇑((Pi.single j χ : ι → 𝒜) i) := by
@@ -201,7 +203,7 @@ theorem hasDerivAt_sourcedMaxwellActionChange_zero_iff [FiniteDimensional ℝ E]
         simpa using hc
       simp [Pi.single_eq_of_ne e, HasCompactSupport.zero]
     have hz := (hd _ hs).unique (h _ hs)
-    simpa [Pi.single_apply, ite_mul] using hz
+    simpa [smul_eq_mul, Pi.single_apply, ite_mul] using hz
   · intro h H hc
     simpa [h] using hd H hc
 
@@ -241,10 +243,11 @@ theorem sourcedMaxwellActionChange_gauge_eq_zero_iff (g : Matrix ι ι ℝ) (A J
   constructor
   · intro h
     apply ContMDiffMap.ext
-    refine congrFun (eq_zero_of_forall_integral_contMDiffMap_mul_eq_zero (ν := μ)
+    refine congrFun (eq_zero_of_forall_integral_contMDiffMap_smul_eq_zero (ν := μ)
       (ContMDiffMap.contMDiff _).continuous ?_)
     intro χ hχ
-    simpa only [sourcedMaxwellActionChange_gauge v μ g A J χ hχ, one_mul] using h χ hχ 1
+    simpa only [smul_eq_mul, sourcedMaxwellActionChange_gauge v μ g A J χ hχ, one_mul]
+      using h χ hχ 1
   · intro h χ hχ t
     rw [sourcedMaxwellActionChange_gauge v μ g A J χ hχ, h]
     simp
@@ -257,10 +260,11 @@ theorem hasDerivAt_sourcedMaxwellActionChange_gauge_zero_iff (g : Matrix ι ι �
   constructor
   · intro h
     apply ContMDiffMap.ext
-    refine congrFun (eq_zero_of_forall_integral_contMDiffMap_mul_eq_zero (ν := μ)
+    refine congrFun (eq_zero_of_forall_integral_contMDiffMap_smul_eq_zero (ν := μ)
       (ContMDiffMap.contMDiff _).continuous ?_)
     intro χ hc
-    exact (hasDerivAt_sourcedMaxwellActionChange_gauge v μ g A J χ hc).unique (h χ hc)
+    simpa only [smul_eq_mul] using
+      (hasDerivAt_sourcedMaxwellActionChange_gauge v μ g A J χ hc).unique (h χ hc)
   · intro h χ hc
     simpa [h] using hasDerivAt_sourcedMaxwellActionChange_gauge v μ g A J χ hc
 

@@ -22,9 +22,14 @@ Cauchy–Riemann operator `D_N` of `f` (`TauCeti.SmoothEmbedding.normalCauchyRie
 a smooth real Cauchy–Riemann operator on it, realized as `W^{1,p}(S, N) → Lᵖ(S, Λ^{0,1} ⊗ N)`,
 `1 < p < ∞`. By the Riemann–Roch formula this realization has index `χ(S) + 2 d`
 (`TauCeti.SmoothEmbedding.index_sobolevL_normalCauchyRiemannOperator_eq`).
-By the adjunction identity `⟨c₁(TX, J), f_*[S]⟩ = χ(S) + d`
-(`TauCeti.SmoothEmbedding.evalFundamentalClass_firstChernClass_eq_eulerChar_add_normal`), this is
-`C · C - κ · C` for the embedded curve `C`. On a torus the index is `2 d`.
+On a torus the index is `2 d`. If the sign of the normal incidence problem at finitely many points
+of the curve is nonzero, the index is twice the number of the points
+(`TauCeti.SmoothEmbedding.eulerChar_add_two_mul_eq_two_mul_card_of_normalIncidenceSign_ne_zero`).
+
+For an embedded curve in the class `A` of a closed four-manifold `X` oriented by `J`, the index
+is `A · A - κ · A` for the canonical class `κ`
+(`TauCeti.EmbeddedPseudoholomorphicCurve.index_sobolevL_normalCauchyRiemannOperator_eq_sub`, in
+`TauCeti.Geometry.Symplectic.Manifold.EmbeddedCurve.Normal.Index`).
 
 The degree `d` is written, as in `TauCeti.EmbeddedPseudoholomorphicCurve.normalChernNumber`, as
 the first Chern class of `(N, J_N)` evaluated on the fundamental class of `S` for its complex
@@ -102,5 +107,31 @@ theorem index_sobolevL_normalCauchyRiemannOperator_eq
   have := hNs
   exact IsRealCauchyRiemannOperator.index_sobolevL_eq_eulerChar_add_two_mul A _ _ hp hp_top
     (evalFundamentalClass_complexEulerClass_normal f J hn hdim hJ)
+
+/-- **The number of points of a curve with nonzero incidence sign.** If the incidence sign of a
+pseudoholomorphic embedding `f` of a closed connected Riemann surface `S`, with complex normal
+bundle `N`, through finitely many points `x i` is nonzero, the number of points is half the index
+`χ(S) + 2 c₁(N)[S]` of the normal operator: each point constraint removes two real dimensions. -/
+theorem eulerChar_add_two_mul_eq_two_mul_card_of_normalIncidenceSign_ne_zero
+    (hf : IsPseudoholomorphic (ofComplexManifold ℂ S) J f) {ι : Type*} [Finite ι] {x : ι → S}
+    (h : f.normalIncidenceSign P ℂ J hn hdim hJ hf x ≠ 0) :
+    letI := f.normalSpaceFiberBundle hn hdim
+    letI := f.normalSpaceVectorBundle hn hdim
+    eulerChar S + 2 * ((complexHomologicalOrientation S).evalFundamentalClass
+        Complex.finrank_real_complex (ModuleCat.of ℤ (ULift.{0} ℤ)) (ContinuousMap.id S)
+        (firstChernClass ℂ (JN).Fiber)).down = 2 * Nat.card ι := by
+  let := f.normalSpaceFiberBundle hn hdim
+  let := f.normalSpaceVectorBundle hn hdim
+  let := VectorBundle.restrictScalars ℝ ℂ ℂ (JN).Fiber
+  have := hNs
+  have : Fact ((1 : ℝ≥0∞) ≤ 4) := ⟨by norm_num⟩
+  have A : FiniteBundleAtlas ℂ S ℂ (JN).Fiber := Classical.choice FiniteBundleAtlas.nonempty
+  have hc : SobolevSection.HasContinuousRepresentatives A volume 4 1 :=
+    .of_two_lt_mul (by norm_num)
+  rw [f.normalIncidenceSign_eq J hn hdim hJ hf x A (p := 4) (by norm_num) (by norm_num) hc] at h
+  have hind := IsRealCauchyRiemannOperator.index_sobolevL_eq_of_incidenceSign_ne_zero _ _ _ _ _ _ h
+  rw [finrank_self, Nat.cast_one, mul_one] at hind
+  exact (f.index_sobolevL_normalCauchyRiemannOperator_eq J hn hdim hJ hf A (p := 4)
+    (by norm_num) (by norm_num)).symm.trans hind
 
 end TauCeti.SmoothEmbedding

@@ -181,7 +181,7 @@ theorem IsMixedLaw.exists_pos_integral_innerSL_apply_eq_mul (hT : D.IsMixedLaw W
     exact ⟨w, hT.ne_zero_of_apply_dataWeilRep_dataVacuum W h₄ h₇ hT0 hu,
       fun ξ ↦ by simpa [φ] using hu ξ⟩
   have hvac₀ : innerSL (W.dataVacuum s₀) (W.dataVacuum s₀) = 1 := by
-    simp [(W.isVacuum_adelicVacuum s₀).apply_zero]
+    simp
   have h_uu (ξ) : innerSL (T ξ u) (T ξ u) = ((‖w‖ ^ 2 * (φ ξ * φ ξ) : ℝ) : ℂ) := by
     rw [Complex.ofReal_mul, Complex.ofReal_pow, ← Complex.conj_mul']
     simp [hu, hvac₀]
@@ -199,7 +199,7 @@ theorem IsMixedLaw.exists_pos_integral_innerSL_apply_eq_mul (hT : D.IsMixedLaw W
   have hCu : C = ((‖w‖ ^ 2 * ∫ ξ, φ ξ * φ ξ ∂ν : ℝ) : ℂ) := by
     have h := hC u u
     rw [integral_congr_ae (.of_forall h_uu), integral_complex_ofReal, integral_const_mul] at h
-    simpa [u, innerSL_dataWeilRep, (W.isVacuum_adelicVacuum s).apply_zero] using h.symm
+    simpa [u, innerSL_dataWeilRep] using h.symm
   exact ⟨‖w‖ ^ 2 * ∫ ξ, φ ξ * φ ξ ∂ν, by positivity, fun f f' ↦ by rw [hC, hCu]⟩
 
 /-! ### The zero term of the exchanged splitting -/

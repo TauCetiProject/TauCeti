@@ -39,9 +39,11 @@ gives the first variation formula with the explicit boundary term `Θ^μ = -∑_
 (`PolynomialJet.maxwellGauge`), for an arbitrary jet expression `ε`, leaves `F` and hence `L`
 invariant. Two consequences follow:
 
-* the **Noether identity** `∑_ν D_ν E^ν = 0`, since `E` is the current of the alternating
-  superpotential `F^μν`;
-* the **Maxwell superpotential**: the gauge current is `Θ^μ = ∑_ν D_ν (ε F^νμ) - ε E^μ`, the
+* the **Noether identity** `∑_ν D_ν E^ν = 0` holds for every matrix `g`. For symmetric
+  `g`, this is the vanishing divergence of the current of the alternating superpotential
+  `F^μν`.
+* for symmetric `g`, the **Maxwell superpotential** gives the gauge current
+  `Θ^μ = ∑_ν D_ν (ε F^νμ) - ε E^μ`, the
   superpotential current of `U^νμ = ε F^νμ` up to a term vanishing on solutions of the field
   equations, and by Noether's first theorem its total divergence is `-∑_μ D_μ ε E^μ`.
 
@@ -69,8 +71,9 @@ invariant. Two consequences follow:
   `-∑_μ D_μ ε E^μ`.
 
 These are identities of polynomial jet expressions over a commutative ring in which `2` is
-invertible, for any finite set of base directions and any symmetric `g`; no metric
-nondegeneracy, smooth bundle or integral is involved.
+invertible, for any finite set of base directions. Gauge invariance and the Noether identity
+hold for every matrix `g`. The Euler formula, first variation and superpotential formulas
+use symmetry. None of these results assumes a nondegenerate metric.
 
 ## References
 

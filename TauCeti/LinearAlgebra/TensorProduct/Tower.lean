@@ -8,6 +8,7 @@ module
 public import Mathlib.LinearAlgebra.TensorProduct.Tower
 public import Mathlib.LinearAlgebra.TensorProduct.Lift
 import Mathlib.LinearAlgebra.TensorProduct.Associator
+import TauCeti.Algebra.Ring.Invertible
 
 /-!
 # Scalar extension along algebra maps
@@ -79,8 +80,12 @@ an `A`-linear map `A ⊗[R] M → M`. Mathlib's `LinearMap.liftBaseChange` and
 * `TensorProduct.inv_natCast_mul_tmul_nsmul`, `TensorProduct.inv_natCast_tmul_nsmul`: a natural
   number `n` invertible in a division semiring `A` cancels across the tensor sign of `A ⊗[R] M`,
   as in `n⁻¹ ⊗ n • x = 1 ⊗ x`.
+* `TensorProduct.tmul_inv_ofNat_smul`: `b ⊗ n⁻¹ • x = ⅟n • (b ⊗ x)` in `B ⊗[K] V`, for an algebra
+  `B` over a semifield `K` and a numeral `n` invertible in `B`.
 * `Submodule.one_tmul_mem_baseChange_of_smul_mem`: if `a • x ∈ N` and `a` becomes a unit in `A`,
   then `1 ⊗ₜ x` lies in the base change of `N` to `A`.
+* `LinearMap.map_mem_of_mem_baseChange`: a map out of `S ⊗[R] M` sends the base change of a
+  submodule `p` into a submodule `q` if it sends `1 ⊗ x` into `q` for every `x` in `p`.
 * `Submodule.map_baseChange_self`, `Submodule.map_baseChange_baseChange`: the base change of a
   submodule along the identity and along a tower `R → K → A`, for arbitrary models of the scalar
   extensions.
@@ -96,6 +101,8 @@ an `A`-linear map `A ⊗[R] M → M`. Mathlib's `LinearMap.liftBaseChange` and
   `algebraMap S K s • id`, so `lTensor K N f` is a `K`-linear equivalence once `algebraMap S K s`
   is a unit.
 * `LinearMap.baseChange_sum`: base change commutes with finite sums of linear maps.
+* `LinearMap.toSpanSingleton_comp_rid_eq_zero_iff`: the `A`-linear map `A ⊗[R] R → M` that sends
+  `1 ⊗ 1` to `x` is zero exactly when `x` is.
 * `LinearMap.liftBaseChangeSemilinear`, `AddMonoidHom.liftBaseChangeSemilinear`,
   `LinearMap.ext_one_tmul`, `LinearMap.ext_one_tmul_tmul`, `LinearMap.ext_one_tmul₂`,
   `LinearMap.eq_liftBaseChangeSemilinear_iff`, `AddMonoidHom.eq_liftBaseChangeSemilinear_iff`,
@@ -103,6 +110,10 @@ an `A`-linear map `A ⊗[R] M → M`. Mathlib's `LinearMap.liftBaseChange` and
   `AddMonoidHom.liftBaseChangeSemilinear_mk_one`: semilinear extensions out of `S ⊗[R] M`,
   generalizing Mathlib's linear construction `LinearMap.liftBaseChangeEquiv`, together with their
   universal property and compatibility with linear forms.
+* `LinearMap.liftBaseChangeSemilinear_zero`, `LinearMap.liftBaseChangeSemilinear_add`,
+  `LinearMap.liftBaseChangeSemilinear_smul`: the semilinear extension is linear in the map.
+* `LinearMap.liftBaseChangeSemilinear_comp`: the semilinear extension is natural in the source
+  module.
 
 ## References
 
@@ -432,6 +443,13 @@ theorem inv_natCast_tmul_nsmul {n : ℕ} (hn : (n : A) ≠ 0) (x : T) :
 
 end DivisionSemiring
 
+/-- **Division by a numeral moves across a pure tensor**: `b ⊗ₜ n⁻¹x = ⅟n • (b ⊗ₜ x)` in
+`B ⊗[K] V`, for an algebra `B` over a semifield `K` in which `n` is invertible. -/
+theorem tmul_inv_ofNat_smul {K B V : Type*} [Semifield K] [Semiring B] [Algebra K B] (n : ℕ)
+    [n.AtLeastTwo] [Invertible (ofNat(n) : B)] [AddCommMonoid V] [Module K V] (b : B) (x : V) :
+    b ⊗ₜ[K] ((ofNat(n) : K)⁻¹ • x) = ⅟(ofNat(n) : B) • b ⊗ₜ[K] x := by
+  rw [tmul_smul, ← algebraMap_smul B (ofNat(n) : K)⁻¹, TauCeti.map_inv_ofNat]
+
 end TensorProduct
 
 /-- In `R ⊗[B] M`, for a subring `B` of `R`, an element `r ∈ B` can be moved across the tensor
@@ -451,6 +469,18 @@ theorem Submodule.one_tmul_mem_baseChange_of_smul_mem {R A M : Type*} [CommSemir
   rw [← (N.baseChange A).smul_mem_iff' ha.unit, Units.smul_def, IsUnit.unit_spec, algebraMap_smul,
     ← tmul_smul]
   exact tmul_mem_baseChange_of_mem 1 hx
+
+/-- A semilinear map `f` out of `S ⊗[R] M` sends the base change of a submodule `p` into a submodule
+`q` if `f (1 ⊗ₜ x) ∈ q` for every `x ∈ p`. -/
+theorem LinearMap.map_mem_of_mem_baseChange {R S T M N : Type*} [CommSemiring R] [Semiring S]
+    [Algebra R S] [Semiring T] {σ : S →+* T} [AddCommMonoid M] [Module R M] [AddCommMonoid N]
+    [Module T N] (f : S ⊗[R] M →ₛₗ[σ] N) {p : Submodule R M} {q : Submodule T N}
+    (h : ∀ x ∈ p, f (1 ⊗ₜ x) ∈ q) {z : S ⊗[R] M} (hz : z ∈ p.baseChange S) : f z ∈ q := by
+  rw [← Submodule.mem_comap]
+  refine Submodule.baseChange_le_iff_le_comap.mpr (fun x hx ↦ ?_) hz
+  rw [Submodule.mem_comap, TensorProduct.mk_apply, Submodule.restrictScalars_mem,
+    Submodule.mem_comap]
+  exact h x hx
 
 /-- If `e : R ⊗[R] M → M'` sends `1 ⊗ x` to `f x`, it carries the base change of a submodule along
 the identity of `R` onto its image under `f`. -/
@@ -640,6 +670,25 @@ theorem LinearMap.eq_liftBaseChangeSemilinear_iff {f : M →ₛₗ[σ.comp (alge
     g = f.liftBaseChangeSemilinear ↔ ∀ m : M, g (1 ⊗ₜ[R] m) = f m :=
   ⟨fun hg m ↦ by simp [hg], fun h ↦ LinearMap.ext_one_tmul fun m ↦ by simp [h]⟩
 
+/-- The semilinear extension of `0` is `0`. -/
+@[simp]
+theorem LinearMap.liftBaseChangeSemilinear_zero :
+    (0 : M →ₛₗ[σ.comp (algebraMap R S)] V).liftBaseChangeSemilinear = 0 :=
+  (LinearMap.eq_liftBaseChangeSemilinear_iff.mpr fun _ ↦ by simp).symm
+
+/-- The semilinear extension is additive. -/
+@[simp]
+theorem LinearMap.liftBaseChangeSemilinear_add (f g : M →ₛₗ[σ.comp (algebraMap R S)] V) :
+    (f + g).liftBaseChangeSemilinear = f.liftBaseChangeSemilinear + g.liftBaseChangeSemilinear :=
+  (LinearMap.eq_liftBaseChangeSemilinear_iff.mpr fun m ↦ by simp).symm
+
+/-- The semilinear extension of `f ∘ l` is the extension of `f` composed with the scalar extension
+of `l`. -/
+theorem LinearMap.liftBaseChangeSemilinear_comp {N : Type*} [AddCommMonoid N] [Module R N]
+    (f : M →ₛₗ[σ.comp (algebraMap R S)] V) (l : N →ₗ[R] M) :
+    (f ∘ₛₗ l).liftBaseChangeSemilinear = f.liftBaseChangeSemilinear ∘ₛₗ l.baseChange S :=
+  (LinearMap.eq_liftBaseChangeSemilinear_iff.mpr fun m ↦ by simp).symm
+
 /-- Evaluating `F : V →ₗ[T] T` on `f.liftBaseChangeSemilinear z` agrees with `σ (φ z)` whenever
 they agree on every `1 ⊗ₜ[R] m`. -/
 theorem LinearMap.apply_liftBaseChangeSemilinear (f : M →ₛₗ[σ.comp (algebraMap R S)] V)
@@ -652,6 +701,14 @@ theorem LinearMap.apply_liftBaseChangeSemilinear (f : M →ₛₗ[σ.comp (algeb
     simpa [g₁, g₂] using hF m) z
 
 end Semilinear
+
+/-- The semilinear extension commutes with scalars of a commutative target ring. -/
+@[simp]
+theorem LinearMap.liftBaseChangeSemilinear_smul {R S T M V : Type*} [CommSemiring R] [Semiring S]
+    [Algebra R S] [CommSemiring T] {σ : S →+* T} [AddCommMonoid M] [Module R M] [AddCommMonoid V]
+    [Module T V] (c : T) (f : M →ₛₗ[σ.comp (algebraMap R S)] V) :
+    (c • f).liftBaseChangeSemilinear = c • f.liftBaseChangeSemilinear :=
+  (LinearMap.eq_liftBaseChangeSemilinear_iff.mpr fun m ↦ by simp).symm
 
 /-- Two maps `S ⊗[R] M → S ⊗[R] N → P`, semilinear in the first variable and linear in the
 second, are equal if they agree on all pairs `1 ⊗ m`, `1 ⊗ n`. -/
@@ -742,6 +799,15 @@ theorem LinearMap.injective_liftBaseChange_restrictScalars_iff {F K E D W : Type
       (LinearMap.liftBaseChange_tmul ..)
   rw [← he, LinearMap.coe_comp]
   exact (Function.Injective.of_comp_iff' i e.bijective).symm
+
+/-- The `A`-linear map `A ⊗[R] R → M` that sends `1 ⊗ 1` to `x` is zero exactly when `x` is. -/
+@[simp]
+theorem LinearMap.toSpanSingleton_comp_rid_eq_zero_iff {R A M : Type*} [CommSemiring R]
+    [Semiring A] [Algebra R A] [AddCommMonoid M] [Module A M] {x : M} :
+    LinearMap.toSpanSingleton A M x ∘ₗ (AlgebraTensorModule.rid R A A).toLinearMap = 0 ↔
+      x = 0 := by
+  refine ⟨fun h ↦ by simpa using LinearMap.congr_fun h (1 ⊗ₜ 1), fun h ↦ ?_⟩
+  rw [(LinearMap.toSpanSingleton_eq_zero_iff A M).2 h, LinearMap.zero_comp]
 
 namespace TauCeti
 

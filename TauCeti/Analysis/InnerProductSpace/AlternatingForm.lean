@@ -51,6 +51,8 @@ product, a form is represented by `∑ α(b_{i₁}, …, b_{iₖ}) b*_{i₁} ∧
   the interior product by `u`.
 * `TauCeti.ofSubsingleton_innerSL_eq_alternatingFormEquiv_ιMulti`: the covector `⟪u, ·⟫` is the
   form of `u`.
+* `TauCeti.alternatingFormEquiv_symm_two_eq_sum`: the two-vector of a two-form `η` is
+  `½ ∑ᵢⱼ η(dᵢ, dⱼ) fᵢ ∧ fⱼ` in dual families `fᵢ`, `dᵢ`.
 * `TauCeti.alternatingFormEquiv_wedgeLeft_apply`: it carries exterior multiplication by `u` to
   the wedge with the covector `⟪u, ·⟫`.
 * `TauCeti.ofSubsingleton_innerSL_wedge_apply`: the wedge with the covector `⟪u, ·⟫` is the
@@ -241,6 +243,31 @@ theorem alternatingFormEquiv_ιMulti_pair (u w : V) :
   have h := alternatingFormEquiv_wedgeLeft_apply u (ιMulti ℝ 1 ![w]) v
   rw [ExteriorAlgebra.wedgeLeft_ιMulti] at h
   simpa using h
+
+/-- **A two-form in dual families.** If `fᵢ` and `dᵢ` are finite families of vectors with
+`v = ∑ᵢ ⟪fᵢ, v⟫ dᵢ` for all `v`, then the two-vector representing the two-form `η` is
+`½ ∑ᵢⱼ η(dᵢ, dⱼ) fᵢ ∧ fⱼ`. -/
+theorem alternatingFormEquiv_symm_two_eq_sum {ι : Type*} [Fintype ι] {f d : ι → V}
+    (hfd : ∀ v, ∑ i, ⟪f i, v⟫ • d i = v) (η : V [⋀^Fin 2]→L[ℝ] ℝ) :
+    (alternatingFormEquiv V 2).symm η =
+      (2⁻¹ : ℝ) • ∑ i, ∑ j, η ![d i, d j] • ιMulti ℝ 2 ![f i, f j] := by
+  rw [LinearEquiv.symm_apply_eq]
+  ext v
+  -- Expand `η(v₀, v₁)` and `η(v₁, v₀)` in the vectors `dᵢ`.
+  have h (u w : V) : ∑ i, ∑ j, η ![d i, d j] * (⟪f i, u⟫ * ⟪f j, w⟫) = η ![u, w] := by
+    rw [← ContinuousAlternatingMap.flatL_apply_apply (𝕜 := ℝ) η u w]
+    conv_rhs => rw [← hfd u, ← hfd w]
+    simp only [map_sum, map_smul, _root_.sum_apply, _root_.smul_apply,
+      ContinuousAlternatingMap.flatL_apply_apply, smul_eq_mul, Finset.mul_sum]
+    rw [Finset.sum_comm]
+    exact Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun j _ ↦ by ring
+  have hv : v = ![v 0, v 1] := by ext i; fin_cases i <;> rfl
+  have hswap : η ![v 1, v 0] = -η ![v 0, v 1] := by
+    simpa using ((ContinuousAlternatingMap.isAlt_toLinearMap₁₂_flatL η).neg (v 0) (v 1)).symm
+  rw [hv]
+  simp only [map_smul, map_sum, _root_.smul_apply, _root_.sum_apply, alternatingFormEquiv_apply,
+    inner_ιMulti_two, smul_eq_mul, mul_sub, Finset.sum_sub_distrib, h, hswap]
+  ring
 
 /-- **A two-form represented in a frame.** A two-form `α` on a real normed space `T`, represented
 through the continuous linear map `e : T → V` by the two-vector `a`, in the sense that

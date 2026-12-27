@@ -9,6 +9,7 @@ public import Mathlib.AlgebraicGeometry.QuasiAffine
 public import TauCeti.AlgebraicGeometry.LineBundle.GlobalGeneration.Basic
 import Mathlib.Topology.Separation.Basic
 import TauCeti.AlgebraicGeometry.LineBundle.Twisted.Sections
+import TauCeti.AlgebraicGeometry.LineBundle.NonvanishingLocus.QuasiCompact
 
 /-!
 # Ample line bundles
@@ -571,10 +572,8 @@ theorem isAmple_iff_forall_exists_isQuasiAffine_nonvanishingLocus [CompactSpace 
     refine .of_isOpenCover (U := fun x ↦ (L x).obj.nonvanishingLocus (s x))
       (IsOpenCover.mk (top_unique fun x _ ↦ Opens.mem_iSup.mpr ⟨x, hx x⟩))
       (fun x V hV hV' ↦ ?_) fun x ↦ ?_
-    · -- `X_s ∩ V` is the nonvanishing locus of the restriction of `s` to the compact open `V`.
-      have := Scheme.Modules.isCompact_nonvanishingLocus (U := ⟨V, hV'⟩) hV
-        ((L x).obj.presheaf.map (homOfLE le_top : (⟨V, hV'⟩ : X.Opens) ⟶ ⊤).op (s x))
-      rwa [Scheme.Modules.nonvanishingLocus_map, Opens.coe_inf, Set.inter_comm] at this
+    · rw [Set.inter_comm]
+      exact Scheme.Modules.isCompact_inter_nonvanishingLocus (V := ⟨V, hV'⟩) hV (s x)
     · have := hs x
       exact (isQuasiSeparated_iff_quasiSeparatedSpace _ (Opens.isOpen _)).mpr
         (inferInstanceAs (QuasiSeparatedSpace ((L x).obj.nonvanishingLocus (s x)).toScheme))

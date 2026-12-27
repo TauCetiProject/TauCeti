@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.GroupTheory.GroupAction.FixingSubgroup
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Affine
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.InverseTranspose
 import TauCeti.Data.Matrix.Mul
@@ -34,6 +35,9 @@ the coordinates outside `T`. This file proves:
   left multiplication, is `G^(range f, ∅)`, and its stabiliser inside `G^(P,Q)` is
   `G^(P ∪ range f, Q)`: adding the columns `e_(f a)` to `P` intersects `G^(P,Q)` with the
   stabiliser in `GL ι R`;
+* more generally, for a group acting on columns through `φ : G →* GL ι R`, the elements fixing the
+  columns of an arbitrary matrix `u` form a subgroup, over a commutative ring the preimage of the
+  stabiliser of `u`; for `φ = id` and a standard frame `u = (e_(f a))_a` it is `G^(range f, ∅)`;
 * the inverse transpose `g ↦ (g⁻¹)ᵀ` exchanges `G^(P,Q)` and `G^(Q,P)`, which exchanges the
   frames of columns with the frames of rows;
 * the stabilization `g ↦ diag(g, 1)` from `GL_m` to `GL_k` pulls `G_k^(P,Q)` back to the group of
@@ -44,6 +48,8 @@ the coordinates outside `T`. This file proves:
 ## Main definitions
 
 * `TauCeti.columnRowFixingSubgroup`: the group `G^(P,Q)`.
+* `TauCeti.columnsFixingSubgroup φ u`: the elements of a group, acting on columns through `φ`, which
+  fix the columns of `u`.
 * `TauCeti.columnRowFixingSubgroupSquareEquiv`: for `e : ι ≃ a ⊕ b`, the isomorphism of `GL a R`
   with the group fixing the rows and columns of `b`.
 * `TauCeti.columnRowFixingSubgroupEquiv`: the isomorphism `G^(T,T) ≃* GL Tᶜ R`.
@@ -61,6 +67,10 @@ the coordinates outside `T`. This file proves:
   `G^(P,∅)`.
 * `TauCeti.stabilizer_standardColumns`: the stabiliser in `G^(P,Q)` of a standard frame.
 * `TauCeti.stabilizer_submatrix_one`: the stabiliser in `GL ι R` of a standard frame.
+* `TauCeti.columnsFixingSubgroup_submatrix_one`: the matrices fixing the columns of a standard frame
+  `(e_(f a))_a` form `G^(range f, ∅)`.
+* `TauCeti.columnsFixingSubgroup_eq_comap_stabilizer`: over a commutative ring, the elements fixing
+  the columns of `u` are the preimage of the stabiliser of `u`.
 * `TauCeti.columnRowFixingSubgroup_union_range`: `G^(P ∪ range f, Q)` is the intersection of
   `G^(P,Q)` with the stabiliser in `GL ι R` of the standard frame `(e_(f a))_a`.
 * `TauCeti.stabilizer_single_one`: the stabiliser in `GL ι R` of a standard basis vector `e_k` is
@@ -238,6 +248,32 @@ theorem columnRowFixingSubgroup_univ_right (P : Set ι) :
 theorem columnRowFixingSubgroup_square_le :
     columnRowFixingSubgroup R (P ∪ Q) (P ∪ Q) ≤ columnRowFixingSubgroup R P Q :=
   columnRowFixingSubgroup_le Set.subset_union_left Set.subset_union_right
+
+/-- For a group `G` acting on columns through `φ : G →* GL ι R`, the subgroup of the elements fixing
+every column of a matrix `u`. When `G` is `GL ι R` itself and the columns of `u` are standard basis
+vectors, this is one of the groups `G^(P,∅)` (`TauCeti.columnsFixingSubgroup_submatrix_one`). -/
+def columnsFixingSubgroup {G l : Type*} [Group G] (φ : G →* GL ι R) (u : Matrix ι l R) :
+    Subgroup G :=
+  (fixingSubgroup (GL ι R) (Set.range u.col)).comap φ
+
+@[simp]
+theorem mem_columnsFixingSubgroup_iff {G l : Type*} [Group G] {φ : G →* GL ι R}
+    {u : Matrix ι l R} {g : G} :
+    g ∈ columnsFixingSubgroup φ u ↔ (φ g : Matrix ι ι R) * u = u := by
+  rw [columnsFixingSubgroup, Subgroup.mem_comap, mem_fixingSubgroup_iff, Set.forall_mem_range,
+    ← col_inj, funext_iff]
+  simp only [Units.smul_def, col_mul_eq_mulVec_col, smul_eq_mulVec]
+
+/-- The invertible matrices fixing the columns of the standard frame `(e_(f a))_a` form the group
+`G^(range f, ∅)`. -/
+theorem columnsFixingSubgroup_submatrix_one {l : Type*} (f : l → ι) :
+    columnsFixingSubgroup (MonoidHom.id (GL ι R)) ((1 : Matrix ι ι R).submatrix id f) =
+      columnRowFixingSubgroup R (Set.range f) ∅ := by
+  ext g
+  have h (j : ι) : (1 : Matrix ι ι R).col j = Pi.single j 1 := by
+    rw [← mulVec_single_one, one_mulVec]
+  rw [mem_columnsFixingSubgroup_iff, mem_columnRowFixingSubgroup_iff_mulVec, ← col_inj, funext_iff]
+  simp [col_mul_eq_mulVec_col, col_submatrix_eq_comp, h]
 
 end Semiring
 
@@ -511,15 +547,24 @@ section CommRing
 
 variable (R : Type*) [CommRing R]
 
+variable {R} in
+/-- Over a commutative ring, where `GL ι R` acts on the matrices with rows indexed by `ι` by left
+multiplication, the elements fixing the columns of `u` are the preimage of the stabiliser of
+`u`. -/
+theorem columnsFixingSubgroup_eq_comap_stabilizer {G l : Type*} [Group G] (φ : G →* GL ι R)
+    (u : Matrix ι l R) :
+    columnsFixingSubgroup φ u = (MulAction.stabilizer (GL ι R) u).comap φ := by
+  ext g
+  simp [MulAction.mem_stabilizer_iff]
+
 /-- The stabiliser in `GL ι R` of the standard frame `(e_(f a))_a`, the `ι × k` matrix whose
 `a`-th column is the standard basis column `e_(f a)`, is the group `G^(range f, ∅)` fixing these
 columns. This is `stabilizer_standardColumns` for `P = Q = ∅`. -/
 theorem stabilizer_submatrix_one {k : Type*} (f : k → ι) :
     MulAction.stabilizer (GL ι R) ((1 : Matrix ι ι R).submatrix id f) =
       columnRowFixingSubgroup R (Set.range f) ∅ := by
-  ext g
-  simpa [Subgroup.smul_def, Subgroup.mem_subgroupOf] using
-    SetLike.ext_iff.1 (stabilizer_standardColumns (P := ∅) (Q := ∅) f) ⟨g, by simp⟩
+  rw [← columnsFixingSubgroup_submatrix_one, columnsFixingSubgroup_eq_comap_stabilizer,
+    Subgroup.comap_id]
 
 /-- Adding the columns `e_(f a)` to `P` intersects `G^(P,Q)` with the stabiliser in `GL ι R` of
 the standard frame `(e_(f a))_a`: `G^(P ∪ range f, Q) = G^(P,Q) ∩ Stab(e_(f a))_a`. -/

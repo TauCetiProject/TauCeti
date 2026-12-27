@@ -665,8 +665,7 @@ theorem exists_enorm_integral_adjoint_le_of_endpoint {σ : ℝ} (hσ : 1 < σ)
   obtain ⟨C, hC⟩ := exists_enorm_setIntegral_inner_adjoint_le_of_endpoint (𝕜 := 𝕜) (H := H)
     (μ := μ) (E := E) hσ hb hbσ hp hr' A M K
   refine ⟨NNReal.sqrt C, fun U hM hD hK hUm F hF ↦
-    enorm_integral_le_sqrt_mul_of_enorm_integral_inner_le (𝕜 := 𝕜)
-      (integrable_adjoint_apply hM hUm hF) ?_⟩
+    enorm_integral_le_sqrt_mul_of_enorm_integral_inner_le (𝕜 := 𝕜) ?_⟩
   have h := hC U hM hD hK hUm Set.univ MeasurableSet.univ F F hF hF
   rwa [Measure.restrict_univ] at h
 

@@ -143,6 +143,12 @@ theorem torsionSheafOfDegree_iff_finite {l : ℕ} {M : ∀ P : Place k F, Module
     rw [← hl, Finsupp.weight_eq_finsum]
     exact finsum_congr fun P ↦ by rw [smul_eq_mul, mul_comm, Finsupp.ofSupportFinite_coe]
 
+/-- The degree of a torsion sheaf is well defined. -/
+theorem torsionSheafOfDegree.unique {l l' : ℕ} {M : ∀ P : Place k F, ModuleCat.{u} P.integers}
+    (h : torsionSheafOfDegree k F l M) (h' : torsionSheafOfDegree k F l' M) : l = l' := by
+  obtain ⟨-, -, rfl⟩ := torsionSheafOfDegree_iff_finite.mp h
+  exact (torsionSheafOfDegree_iff_finite.mp h').2.2
+
 instance (l : ℕ) : (torsionSheafOfDegree k F l).IsClosedUnderIsomorphisms :=
   torsionSheafOfDegree_eq_piOfWeight k F l ▸ inferInstance
 

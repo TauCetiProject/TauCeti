@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Variational.PolynomialJet.Maxwell.Basic
 public import TauCeti.Geometry.Variational.PolynomialJet.FieldEvaluation
 import TauCeti.Algebra.BigOperators.Finset.OffDiagonal
+import TauCeti.RingTheory.Derivation.Basic
 
 /-!
 # Maxwell theory with a fixed external current
@@ -30,10 +31,8 @@ This does not assert off-shell conservation of a current built out of dynamical 
 
 ## References
 
-* *Quantum Field Theory* (handwritten lecture notes, 2001), physical pp. 46–48 of the
-  121-page scan catalogued as *Quantum Field Theory - Borcherds* in the
-  LocalVariationalFieldTheory roadmap, §3.9 and the source list. The scan concerns
-  gauge invariance and charge conservation.
+* D. Tong, *Electromagnetism*, Cambridge lecture notes (2015), equation (5.43) and
+  the ensuing variation under a gauge transformation with a fixed external current.
 -/
 
 public section

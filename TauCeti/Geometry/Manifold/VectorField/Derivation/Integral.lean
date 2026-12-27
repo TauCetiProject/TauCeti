@@ -81,9 +81,10 @@ theorem integral_sub_sum_lineDerivation {E ι : Type*} [Fintype ι] [NormedAddCo
     (∫ x, (F - ∑ i, lineDerivation ℝ (v i) (B i)) x ∂μ) = ∫ x, F x ∂μ := by
   by_cases hμ : IsFiniteMeasureOnCompacts μ
   case neg =>
-    exact (integral_eq_zero_of_not_isFiniteMeasureOnCompacts hμ
+    exact (integral_eq_zero_of_not_isFiniteMeasureOnCompacts_of_isAddLeftInvariant hμ
       (ContMDiffMap.contMDiff _).continuous).trans
-      (integral_eq_zero_of_not_isFiniteMeasureOnCompacts hμ F.contMDiff.continuous).symm
+      (integral_eq_zero_of_not_isFiniteMeasureOnCompacts_of_isAddLeftInvariant hμ
+        F.contMDiff.continuous).symm
   obtain ⟨hd, hz⟩ := integral_sum_lineDerivation_eq_zero (μ := μ) v hB
   simp only [ContMDiffMap.coe_sub, Pi.sub_apply]
   by_cases hi : Integrable F μ

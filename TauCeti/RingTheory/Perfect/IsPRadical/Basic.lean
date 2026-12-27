@@ -30,12 +30,16 @@ The converse, that integral radicial maps bijective on spectra are `p`-radical, 
 
 * `IsPRadical.pow_mem_of_finite`: finitely many elements of the target of a `p`-radical ring map
   have `p ^ n`-th powers in the image for a common exponent `n`.
+* `IsPRadical.injective`, `IsPRadical.isDomain`: a `p`-radical map out of a reduced ring is
+  injective, and a reduced target of a `p`-radical map out of a domain is a domain.
 * `IsPRadical.isIntegral`: a `p`-radical ring map is integral.
 * `IsPRadical.isHomeomorph_comap`: a `p`-radical ring map induces a homeomorphism of prime spectra.
 * `IsPRadical.bijective_comp`: if `p = 0` in `K` and `M` is a perfect ring, then precomposition
   with a `p`-radical map `i : K →+* L` is a bijection `(L →+* M) → (K →+* M)`.
 * `IsPRadical.liftEquiv`: the inverse of this bijection, the extension along `i`, as an
   equivalence `(K →+* M) ≃ (L →+* M)`.
+* `IsPRadical.bijective_of_perfectRing`: a `p`-radical map from a perfect ring in which `p = 0` to a
+  reduced ring is bijective.
 
 ## References
 
@@ -67,6 +71,29 @@ end CommSemiring
 
 variable {K L M : Type*} [CommRing K] [CommRing L] [CommRing M] (i : K →+* L) (p : ℕ)
   [IsPRadical i p]
+
+include p in
+/-- A `p`-radical ring map out of a reduced ring is injective. -/
+theorem injective [IsReduced K] : Function.Injective i :=
+  (RingHom.injective_iff_ker_eq_bot i).2 <| le_bot_iff.1 <|
+    ((IsPRadical.ker_le i p).trans pNilradical_le_nilradical).trans (nilradical_eq_zero K).le
+
+include i p in
+/-- If `i : K →+* L` is `p`-radical with `p ≠ 0`, `K` is a domain and `L` is reduced, then `L` is a
+domain. In particular the perfection of a domain is a domain. -/
+theorem isDomain [NeZero p] [IsDomain K] [IsReduced L] : IsDomain L := by
+  have hi := IsPRadical.injective i p
+  have : Nontrivial L := hi.nontrivial
+  have : NoZeroDivisors L := ⟨fun {a b} hab ↦ by
+    obtain ⟨n, y, hy⟩ := pow_mem_of_finite i p ![a, b]
+    have ha : i (y 0) = a ^ p ^ n := hy 0
+    have hb : i (y 1) = b ^ p ^ n := hy 1
+    have h : y 0 * y 1 = 0 := hi (by
+      rw [map_mul, map_zero, ha, hb, ← mul_pow, hab, zero_pow (pow_ne_zero n (NeZero.ne p))])
+    refine (mul_eq_zero.1 h).imp (fun h ↦ ?_) fun h ↦ ?_
+    · exact eq_zero_of_pow_eq_zero (ha.symm.trans (by rw [h, map_zero]))
+    · exact eq_zero_of_pow_eq_zero (hb.symm.trans (by rw [h, map_zero]))⟩
+  exact NoZeroDivisors.to_isDomain L
 
 /-- **A `p`-radical ring map is integral**: every element of the target has a `p ^ n`-th power in
 the image of the source. -/
@@ -137,5 +164,20 @@ theorem liftEquiv_comp [Fact p.Prime] (hK : (p : K) = 0) [PerfectRing M p] (j : 
 theorem liftEquiv_comp_self [Fact p.Prime] (hK : (p : K) = 0) [PerfectRing M p] (f : L →+* M) :
     liftEquiv i p hK (f.comp i) = f := by
   simpa only [liftEquiv_symm_apply] using (liftEquiv i p hK).apply_symm_apply f
+
+/-- A `p`-radical map from a perfect ring in which `p = 0` to a reduced ring is bijective: a perfect
+ring has no proper `p`-radical extension which is reduced. -/
+theorem bijective_of_perfectRing [Fact p.Prime] (hK : (p : K) = 0) [PerfectRing K p] [IsReduced L] :
+    Function.Bijective i := by
+  -- `i` has a retraction `j`, and `i.comp j = id` because `L` is reduced.
+  obtain ⟨j, hj⟩ := (bijective_comp (M := K) i p hK).2 (RingHom.id K)
+  refine ⟨Function.LeftInverse.injective (RingHom.congr_fun hj), ?_⟩
+  rcases subsingleton_or_nontrivial L with _ | _
+  · exact Function.surjective_to_subsingleton _
+  have : CharP L p :=
+    (CharP.charP_iff_prime_eq_zero Fact.out).2 (by rw [← map_natCast i, hK, map_zero])
+  have h : i.comp j = RingHom.id L := injective_comp L i p <| by
+    simp only [RingHom.comp_assoc, hj, RingHom.comp_id, RingHom.id_comp]
+  exact Function.RightInverse.surjective (RingHom.congr_fun h)
 
 end IsPRadical

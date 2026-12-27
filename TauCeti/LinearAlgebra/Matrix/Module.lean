@@ -45,7 +45,9 @@ A matrix whose entries are divisible by `b` acts by zero on `(R ⧸ (b))ⁿ`; so
 congruent modulo `a` act alike on `(O' ⧸ (e a))ⁿ` after mapping their entries along `e : O → O'`.
 
 Changing a family `v` by the rows of a matrix, `vⱼ ↦ ∑ i, A j i • vᵢ`, is compatible with matrix
-multiplication: changing by `A` and then by `B` is changing by `B * A`.
+multiplication: changing by `A` and then by `B` is changing by `B * A`. In an algebra, if the
+products `x i * y j` expand in a family `z` through a matrix `C`, then so does the product of any
+two combinations of the `x i` and the `y j`, with coefficients `(a ⊗ b) ᵥ* C`.
 
 ## Main results
 
@@ -53,6 +55,8 @@ multiplication: changing by `A` and then by `B` is changing by `B * A`.
   soon as `1 - B` is a unit.
 * `Matrix.sum_mul_apply_smul`: two successive changes of a family by matrices `A` and then `B`
   are the change by `B * A`.
+* `Matrix.sum_vecMul_smul_eq_sum_smul_mul_sum_smul`: products of combinations expand through the
+  matrix that expands the products of the basic elements.
 * `Matrix.Module.smul_eq_toLin'_map`: a matrix over `R` acts on `Sⁿ`, for an `R`-algebra `S`,
   as its image over `S`.
 * `LinearMap.restrictScalars_mapMatrixModule`, `LinearMap.mapMatrixModule_injective`: the map
@@ -98,6 +102,23 @@ theorem Matrix.sum_mul_apply_smul {R M ι κ μ : Type*} [Semiring R] [AddCommMo
     (j : μ) : ∑ l, (B * A) j l • v l = ∑ i, B j i • ∑ l, A i l • v l := by
   simp_rw [Matrix.mul_apply, Finset.sum_smul, Finset.smul_sum, smul_smul]
   exact Finset.sum_comm
+
+open Matrix in
+/-- **Expanding a product of two combinations.** In an `R`-algebra `A`, if the products
+`x i * y j` expand as `∑ k, C (i, j) k • z k`, then for all coefficients `a` and `b` the product
+`(∑ i, a i • x i) * (∑ j, b j • y j)` is the combination of the `z k` with coefficients
+`(a ⊗ b) ᵥ* C`. -/
+theorem Matrix.sum_vecMul_smul_eq_sum_smul_mul_sum_smul {R A ι κ μ : Type*} [CommSemiring R]
+    [Semiring A] [Algebra R A] [Fintype ι] [Fintype κ] [Fintype μ] {x : ι → A} {y : κ → A}
+    {z : μ → A} {C : Matrix (ι × κ) μ R} (hC : ∀ p, x p.1 * y p.2 = ∑ k, C p k • z k)
+    (a : ι → R) (b : κ → R) :
+    ∑ k, ((fun p : ι × κ ↦ a p.1 * b p.2) ᵥ* C) k • z k = (∑ i, a i • x i) * ∑ j, b j • y j := by
+  -- Expand through `C` as the change of frame by the single row `a ⊗ b`, then by `C`.
+  have h := Matrix.sum_mul_apply_smul (replicateRow Unit fun p : ι × κ ↦ a p.1 * b p.2) C z ()
+  rw [← replicateRow_vecMul] at h
+  simp only [replicateRow_apply] at h
+  rw [h, Finset.sum_mul_sum, ← Fintype.sum_prod_type']
+  exact Fintype.sum_congr _ _ fun p ↦ by rw [smul_mul_smul_comm, hC]
 
 namespace Matrix.Module
 

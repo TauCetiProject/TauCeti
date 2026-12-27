@@ -9,6 +9,7 @@ public import Mathlib.MeasureTheory.Measure.CharacteristicFunction.TaylorExpansi
 import Mathlib.MeasureTheory.Function.L2Space
 import TauCeti.Analysis.Bochner.CharFun.Basic
 import TauCeti.Analysis.Calculus.Taylor.Integral
+import TauCeti.Analysis.SpecialFunctions.Pow.NhdsZero
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.Sinc
 import TauCeti.MeasureTheory.Function.L1Space.Integrable
 import TauCeti.MeasureTheory.Integral.Bochner.WithDensity
@@ -48,6 +49,9 @@ induction on `k` gives `ContDiffAt.memLp_id_of_charFun`.
   `μ(ℝ) - Re (charFun μ t) = O(t²)` as `t → 0`.
 * `Asymptotics.IsLittleO.ae_eq_zero_of_sub_re_charFun`: if this difference is `o(t²)`, then `μ` is
   carried by the origin.
+* `TauCeti.ae_eq_zero_of_isBigO_sub_re_charFun` and
+  `TauCeti.charFun_eq_measureReal_univ_of_isBigO_sub_re_charFun`: the same conclusion when the
+  difference is `O(|t| ^ α)` with `α > 2`.
 * `TauCeti.mem_Ioc_of_tendsto_one_sub_charFun_div`: if `μ` is a probability measure and
   `(1 - charFun μ t) / |t| ^ α` has a nonzero limit at `0`, then `0 < α ≤ 2`.
 * `ContDiffAt.memLp_id_of_charFun`: if `charFun μ` is `C^(2k)` at `0`, then `μ` has a
@@ -148,6 +152,37 @@ theorem _root_.Asymptotics.IsLittleO.ae_eq_zero_of_sub_re_charFun
   filter_upwards [(lintegral_eq_zero_iff (by fun_prop)).1 h0] with x hx
   exact pow_eq_zero_iff two_ne_zero |>.1 ((ENNReal.ofReal_eq_zero.1 hx).antisymm (sq_nonneg x))
 
+/-- If `μ(ℝ) - Re (charFun μ t) = O(|t| ^ α)` as `t → 0` with `α > 2`, for a finite measure `μ` on
+`ℝ`, then `μ` is carried by the origin. For `α = 2` this says only that `μ` has a second moment. -/
+theorem ae_eq_zero_of_isBigO_sub_re_charFun {α : ℝ} (hα : 2 < α)
+    (h : (fun t ↦ μ.real univ - (charFun μ t).re) =O[𝓝 0] fun t ↦ |t| ^ α) : ∀ᵐ x ∂μ, x = 0 := by
+  have ho : (fun t : ℝ ↦ |t| ^ α) =o[𝓝 0] fun t ↦ t ^ 2 := by
+    simpa using isLittleO_norm_rpow_norm_rpow_nhds_zero (E := ℝ) hα (by linarith)
+  exact (h.trans_isLittleO ho).ae_eq_zero_of_sub_re_charFun
+
+omit [IsFiniteMeasure μ] in
+/-- If `μ(ℝ) - Re (charFun μ t) = O(|t| ^ α)` as `t → 0` with `α > 2`, for a measure `μ` on `ℝ`,
+then `charFun μ` is constant. If `μ` is finite, it is a multiple of the point mass at `0`; otherwise
+both sides are `0` by convention. -/
+theorem charFun_eq_measureReal_univ_of_isBigO_sub_re_charFun {α : ℝ} (hα : 2 < α)
+    (h : (fun t ↦ μ.real univ - (charFun μ t).re) =O[𝓝 0] fun t ↦ |t| ^ α) (t : ℝ) :
+    charFun μ t = μ.real univ := by
+  by_cases hμ : IsFiniteMeasure μ
+  swap
+  · simp [charFun_of_not_isFiniteMeasure hμ, measureReal_def, not_isFiniteMeasure_iff.1 hμ]
+  rw [charFun_apply_real, integral_congr_ae (g := fun _ ↦ 1)
+    ((ae_eq_zero_of_isBigO_sub_re_charFun hα h).mono fun x hx ↦ by simp [hx])]
+  simp
+
+omit [IsFiniteMeasure μ] in
+/-- A bound for `charFun μ t - μ(ℝ)` bounds its real part, the function of the moment criteria. -/
+theorem _root_.Asymptotics.IsBigO.sub_re_charFun {l : Filter ℝ} {g : ℝ → ℝ}
+    (h : (fun t ↦ charFun μ t - μ.real univ) =O[l] g) :
+    (fun t ↦ μ.real univ - (charFun μ t).re) =O[l] g := by
+  refine (isBigO_of_le _ fun t ↦ ?_).trans h
+  rw [← norm_neg, neg_sub]
+  simpa using Complex.abs_re_le_norm (charFun μ t - μ.real univ)
+
 /-- If the characteristic function `φ` of a probability measure on `ℝ` satisfies
 `(1 - φ t) / |t| ^ α → c` as `t → 0`, with `c ≠ 0`, then `0 < α ≤ 2`. -/
 theorem mem_Ioc_of_tendsto_one_sub_charFun_div {μ : Measure ℝ} [IsProbabilityMeasure μ] {α : ℝ}
@@ -175,21 +210,9 @@ theorem mem_Ioc_of_tendsto_one_sub_charFun_div {μ : Measure ℝ} [IsProbability
         isBigO_pure.2 (by simp)⟩
       filter_upwards [self_mem_nhdsWithin] with t ht h
       exact absurd h (Complex.ofReal_ne_zero.2 (Real.rpow_pos_of_pos (abs_pos.2 ht) α).ne')
-    have ho : (fun t : ℝ ↦ |t| ^ α) =o[𝓝 0] fun t ↦ t ^ 2 := by
-      refine isLittleO_of_tendsto (fun t ht ↦ ?_) ?_
-      · rw [pow_eq_zero_iff two_ne_zero |>.1 ht, abs_zero, Real.zero_rpow (by linarith)]
-      · have h : Tendsto (fun t : ℝ ↦ |t| ^ (α - 2)) (𝓝 0) (𝓝 0) := by
-          simpa [Real.zero_rpow (sub_pos.2 hα).ne'] using
-            (continuous_abs.rpow_const fun _ ↦ .inr (sub_pos.2 hα).le).tendsto (0 : ℝ)
-        refine h.congr fun t ↦ ?_
-        rw [Real.rpow_sub' (abs_nonneg t) (sub_pos.2 hα).ne', Real.rpow_two, sq_abs]
-    have hae : ∀ᵐ x ∂μ, x = 0 := by
-      refine ((isBigO_of_le _ fun t ↦ ?_).trans_isLittleO
-        (hO.trans_isLittleO ho)).ae_eq_zero_of_sub_re_charFun
-      simpa using Complex.abs_re_le_norm (1 - charFun μ t)
     have h1 (t : ℝ) : charFun μ t = 1 := by
-      rw [charFun_apply_real, integral_congr_ae (g := fun _ ↦ 1) (hae.mono fun x hx ↦ by simp [hx])]
-      simp
+      simpa using charFun_eq_measureReal_univ_of_isBigO_sub_re_charFun (μ := μ) hα
+        (hO.neg_left.congr_left fun t ↦ by simp).sub_re_charFun t
     exact hc (tendsto_nhds_unique hμ (by simp [h1]))
 
 /-- **Even moments from the smoothness of the characteristic function.** If the characteristic

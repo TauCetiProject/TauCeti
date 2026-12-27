@@ -38,9 +38,11 @@ in `TauCeti.Analysis.InnerProductSpace.LyapunovForm.Hyperbolic`.
   Lyapunov form of `-A` whenever `S` is one of `A`, with the same constant;
   `ContinuousLinearMap.HasLyapunovForm.neg` is the corresponding statement for `HasLyapunovForm`.
 * `ContinuousLinearMap.hasLyapunovForm_of_isSymmetric`: a symmetric operator bounded below has a
-  Lyapunov form; `ContinuousLinearMap.hasLyapunovForm_of_tendsto_of_isSymmetric` applies this to a
-  limit of symmetric operators, and `ContinuousLinearMap.hasLyapunovForm_sub_smul_id_of_isSymmetric`
-  to its shifts `A - c • id` with `|c|` below the bound.
+  Lyapunov form; `ContinuousLinearMap.hasLyapunovForm_of_isSymmetric_of_injective` applies this to
+  an injective symmetric operator on a finite-dimensional space,
+  `ContinuousLinearMap.hasLyapunovForm_of_tendsto_of_isSymmetric` to a limit of symmetric operators,
+  and `ContinuousLinearMap.hasLyapunovForm_sub_smul_id_of_isSymmetric` to the shifts `A - c • id` of
+  a symmetric operator with `|c|` below the bound.
 * `ContinuousLinearMap.hasLyapunovForm_comp_of_isSymmetric`: more generally `S = H` is a Lyapunov
   form of `K ∘ H` when `K` has a coercive quadratic form and `H` is symmetric and bounded below,
   with the inequality itself in `ContinuousLinearMap.mul_sq_mul_norm_sq_le_inner_apply_comp_apply`.
@@ -134,6 +136,16 @@ theorem hasLyapunovForm_of_isSymmetric (hA : (A : E →ₗ[ℝ] E).IsSymmetric) 
     (hgap : ∀ v, α * ‖v‖ ≤ ‖A v‖) : A.HasLyapunovForm := by
   simpa using hasLyapunovForm_comp_of_isSymmetric (K := .id ℝ E) hA one_pos
     (fun w ↦ by rw [one_mul, id_apply, real_inner_self_eq_norm_sq]) hα hgap
+
+/-- **An injective symmetric operator on a finite-dimensional space has a Lyapunov form**: it is
+bounded below, so `ContinuousLinearMap.hasLyapunovForm_of_isSymmetric` applies. -/
+theorem hasLyapunovForm_of_isSymmetric_of_injective [FiniteDimensional ℝ E]
+    (hA : (A : E →ₗ[ℝ] E).IsSymmetric) (hinj : Function.Injective A) : A.HasLyapunovForm := by
+  obtain ⟨K, hK, hAK⟩ := (A : E →ₗ[ℝ] E).exists_antilipschitzWith (LinearMap.ker_eq_bot.2 hinj)
+  have hK' : (0 : ℝ) < K := hK
+  refine hasLyapunovForm_of_isSymmetric hA (inv_pos.2 hK') fun v ↦ ?_
+  rw [inv_mul_le_iff₀ hK']
+  exact A.bound_of_antilipschitz hAK v
 
 /-- **A limit of symmetric operators bounded below has a Lyapunov form.** If symmetric operators
 `F i` tend to `A` and `α ‖v‖ ≤ ‖A v‖` with `α > 0`, then `A` is symmetric, so it has the Lyapunov

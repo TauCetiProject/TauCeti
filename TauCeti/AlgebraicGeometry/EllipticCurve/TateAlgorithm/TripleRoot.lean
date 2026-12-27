@@ -9,7 +9,6 @@ public import TauCeti.AlgebraicGeometry.EllipticCurve.TateAlgorithm.Additive
 import TauCeti.AlgebraicGeometry.EllipticCurve.MinimalModel.Basic
 import TauCeti.Algebra.Polynomial.Cubic.TripleRoot
 import TauCeti.RingTheory.DiscreteValuationRing.Basic
-import TauCeti.RingTheory.LocalRing.QuadraticDoubleRoot
 
 /-!
 # Tate's algorithm: the triple-root branch
@@ -180,50 +179,13 @@ theorem exists_variableChange_pow_dvd_a₃_a₆ [PerfectField (ResidueField R)]
     ∃ t : R, ϖ ∣ (VariableChange.mk 1 0 0 t • W).a₁ ∧ ϖ ^ 2 ∣ (VariableChange.mk 1 0 0 t • W).a₂ ∧
       ϖ ^ 3 ∣ (VariableChange.mk 1 0 0 t • W).a₃ ∧ ϖ ^ 3 ∣ (VariableChange.mk 1 0 0 t • W).a₄ ∧
       ϖ ^ 5 ∣ (VariableChange.mk 1 0 0 t • W).a₆ := by
-  have hp : Prime ϖ := hϖ.prime
-  have hϖ₀ : ϖ ^ 4 ≠ 0 := pow_ne_zero 4 hp.ne_zero
-  have key (x : R) : x ∈ maximalIdeal R ↔ ϖ ∣ x := by
-    rw [hϖ.maximalIdeal_eq, Ideal.mem_span_singleton]
-  -- `b₆ = a₃² + 4 a₆` gives `ϖ² ∣ a₃`; write `a₃ = ϖ² α` and `a₆ = ϖ⁴ β`.
-  obtain ⟨β, hβ⟩ := h₆
-  have h₃ : ϖ ^ 4 ∣ W.a₃ ^ 2 := by
-    have : W.a₃ ^ 2 = W.b₆ - 4 * W.a₆ := by rw [b₆]; ring
-    rw [this]
-    exact dvd_sub ((pow_dvd_pow ϖ (show 4 ≤ 5 by norm_num)).trans hb₆)
-      (by rw [hβ]; exact ⟨4 * β, by ring⟩)
-  obtain ⟨c, hc⟩ := hp.dvd_of_dvd_pow ((dvd_pow_self ϖ four_ne_zero).trans h₃)
-  rw [hc, mul_pow, show ϖ ^ 4 = ϖ ^ 2 * ϖ ^ 2 by ring,
-    mul_dvd_mul_iff_left (pow_ne_zero 2 hp.ne_zero)] at h₃
-  obtain ⟨α, hα⟩ : ϖ ^ 2 ∣ W.a₃ := by
-    rw [hc, sq ϖ]
-    exact mul_dvd_mul_left ϖ (hp.dvd_of_dvd_pow ((dvd_pow_self ϖ two_ne_zero).trans h₃))
-  -- `ϖ ∣ α² + 4 β = b₆ / ϖ⁴`, so `t = ϖ² τ` completes the square modulo `ϖ⁵`.
-  have hαβ : ϖ ∣ α ^ 2 + 4 * β := by
-    have h : ϖ ^ 4 * ϖ ∣ ϖ ^ 4 * (α ^ 2 + 4 * β) := by
-      rw [← pow_succ]
-      convert hb₆ using 1
-      rw [b₆, hα, hβ]
-      ring
-    rwa [mul_dvd_mul_iff_left hϖ₀] at h
-  obtain ⟨τ, hτ₁, hτ₂⟩ :=
-    TauCeti.IsLocalRing.exists_add_two_mul_mem_maximalIdeal_and_sub_mul_sub_sq_mem_maximalIdeal
-      ((key _).2 hαβ)
-  rw [key] at hτ₁ hτ₂
-  refine ⟨ϖ ^ 2 * τ, ?_, ?_, ?_, ?_, ?_⟩
-  · simpa [variableChange_a₁] using h₁
-  · simpa [variableChange_a₂] using h₂
-  · have : (VariableChange.mk 1 0 0 (ϖ ^ 2 * τ) • W).a₃ = ϖ ^ 2 * (α + 2 * τ) := by
-      simp [variableChange_a₃, hα]; ring
-    rw [this, pow_succ]
-    exact mul_dvd_mul_left _ hτ₁
-  · have : (VariableChange.mk 1 0 0 (ϖ ^ 2 * τ) • W).a₄ = W.a₄ - ϖ ^ 2 * τ * W.a₁ := by
-      simp [variableChange_a₄]
-    rw [this, pow_succ]
-    exact dvd_sub (pow_succ ϖ 2 ▸ h₄) (by rw [mul_assoc]; exact mul_dvd_mul_left _ (h₁.mul_left τ))
-  · have : (VariableChange.mk 1 0 0 (ϖ ^ 2 * τ) • W).a₆ = ϖ ^ 4 * (β - τ * α - τ ^ 2) := by
-      simp [variableChange_a₆, hα, hβ]; ring
-    rw [this, pow_succ]
-    exact mul_dvd_mul_left _ hτ₂
+  obtain ⟨t, ht, h₃, h₆'⟩ :=
+    exists_pow_dvd_and_variableChange_pow_dvd_a₃_a₆ hϖ W (m := 2) h₆ hb₆
+  refine ⟨t, by simpa [variableChange_a₁] using h₁, by simpa [variableChange_a₂] using h₂, h₃, ?_,
+    h₆'⟩
+  have : (VariableChange.mk 1 0 0 t • W).a₄ = W.a₄ - t * W.a₁ := by simp [variableChange_a₄]
+  rw [this]
+  exact dvd_sub h₄ (pow_succ ϖ 2 ▸ mul_dvd_mul ht h₁)
 
 variable {K : Type*} [Field K] [Algebra R K] [IsFractionRing R K]
 

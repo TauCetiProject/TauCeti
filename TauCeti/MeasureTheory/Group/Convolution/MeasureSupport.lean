@@ -17,6 +17,8 @@ corresponding statements for sums. A concentration lemma transports almost-every
 membership through convolution. This permits support arguments for sums of independent jumps
 without moment or density assumptions.
 Finite sums of support points lie in the support of the matching convolution power.
+A point of the support of the right factor also lets local finiteness pass from the convolution
+to the left factor.
 -/
 
 public section
@@ -77,6 +79,24 @@ theorem mul_mem_support_mconv {x y : M} (hx : x ∈ μ.support) (hy : y ∈ ν.s
     exact ENNReal.mul_pos ((mem_support_iff_forall x).mp hx s hs).ne'
       ((mem_support_iff_forall y).mp hy t ht).ne'
   exact hp.trans_le (measure_mono hst)
+
+omit [OpensMeasurableSpace M] in
+/-- If `μ ∗ₘ ν` is locally finite and `ν` is s-finite with nonempty support, then `μ` is locally
+finite. On a hereditarily Lindelöf space the support of every nonzero measure is nonempty, by
+`MeasureTheory.Measure.nonempty_support`. -/
+@[to_additive /-- If `μ ∗ ν` is locally finite and `ν` is s-finite with nonempty support, then `μ`
+is locally finite. On a hereditarily Lindelöf space the support of every nonzero measure is
+nonempty, by `MeasureTheory.Measure.nonempty_support`. -/]
+theorem isLocallyFiniteMeasure_of_mconv [IsLocallyFiniteMeasure (μ ∗ₘ ν)]
+    (hν : ν.support.Nonempty) : IsLocallyFiniteMeasure μ := by
+  obtain ⟨y, hy⟩ := hν
+  refine ⟨fun x ↦ ?_⟩
+  obtain ⟨U, hU, hUlt⟩ := (μ ∗ₘ ν).finiteAt_nhds (x * y)
+  obtain ⟨s, hs, t, ht, hst⟩ := mem_nhds_prod_iff.mp (continuous_mul.continuousAt hU)
+  refine ⟨s, hs, ENNReal.lt_top_of_mul_ne_top_left (ne_top_of_le_ne_top hUlt.ne ?_)
+    ((mem_support_iff_forall y).mp hy t ht).ne'⟩
+  exact (apply_mul_apply_le_mconv μ ν s t).trans (measure_mono (mul_subset_iff.2 fun _ ha _ hb ↦
+    hst (mk_mem_prod ha hb)))
 
 /-- When the factor supports are conull, the multiplicative convolution support is the closure
 of their pointwise product. -/

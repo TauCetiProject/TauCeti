@@ -9,6 +9,7 @@ public import Mathlib.FieldTheory.KummerExtension
 public import TauCeti.Algebra.Polynomial.XPow.SubC
 public import TauCeti.FieldTheory.Kummer.Character
 import TauCeti.Algebra.Algebra.Equiv
+import TauCeti.FieldTheory.Galois.Cyclic
 import TauCeti.FieldTheory.IntermediateField.Adjoin.Defs
 
 /-!
@@ -276,11 +277,10 @@ theorem exists_pow_finrank_eq_algebraMap
   set m := finrank K L
   -- `s ^ m` is fixed by the generator `g` of `Gal(L/K)`, hence lies in `K`
   have hζm : (ζ ^ (n / m)) ^ m = 1 := by rw [← pow_mul, Nat.div_mul_cancel hdvd, hζ.pow_eq_one]
-  have hfix : g ∈ MulAction.stabilizer (L ≃ₐ[K] L) (s ^ m) := by
-    rw [MulAction.mem_stabilizer_iff, AlgEquiv.smul_def, map_pow, hgs, mul_pow, ← map_pow, hζm,
-      map_one, one_mul]
-  obtain ⟨c, hc⟩ := (IsGalois.mem_range_algebraMap_iff_fixed (s ^ m)).2 fun σ ↦
-    Subgroup.zpowers_le.2 hfix (hg σ)
+  have hfix : g (s ^ m) = s ^ m := by
+    rw [map_pow, hgs, mul_pow, ← map_pow, hζm, map_one, one_mul]
+  obtain ⟨c, hc⟩ :=
+    (g.apply_eq_self_iff_mem_range_algebraMap ((Subgroup.eq_top_iff' _).2 hg) _).1 hfix
   refine ⟨c, hc.symm, (algebraMap K L).injective ?_⟩
   rw [map_pow, hc, ← pow_mul, Nat.mul_div_cancel' hdvd, hs]
 

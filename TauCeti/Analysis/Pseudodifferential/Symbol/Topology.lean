@@ -52,8 +52,11 @@ The main results are:
   is continuous;
 * `TauCeti.Symbol.inclusionCLM`, `TauCeti.Symbol.frequencyDerivCLM`,
   `TauCeti.Symbol.spatialDerivCLM`: these operations as continuous linear maps;
-* `TauCeti.Symbol.mixedDerivCLM`, `TauCeti.Symbol.continuous_mixedDeriv`: every mixed derivative
-  at a point is a continuous linear function of the symbol;
+* `TauCeti.Symbol.mixedDerivCLM`, `TauCeti.Symbol.continuous_mixedDeriv`,
+  `TauCeti.Symbol.continuous_coefficient_apply`: every mixed derivative at a point, and in
+  particular the value of the coefficient, is a continuous linear function of the symbol;
+* `TauCeti.Symbol.exists_norm_iteratedFDeriv_coefficient_le_seminorm`: the Fréchet
+  derivatives of a symbol on a compact set are bounded by a continuous seminorm of the symbol;
 * `TauCeti.Symbol.continuous_of_seminorm_sub_le`: a family of symbols is continuous when the
   seminorms of its differences are dominated by seminorms of the differences of a continuous
   family;
@@ -470,6 +473,34 @@ symbol `a`; in particular so is the value `a(x, ξ)`. -/
 theorem continuous_mixedDeriv (α β : List (Fin n)) (x ξ : CoordinateSpace n) :
     Continuous fun a : Symbol n V W m => mixedDeriv α β a.coefficient x ξ :=
   (mixedDerivCLM n V W m α β x ξ).continuous
+
+/-- The value `a(x, ξ)` of the coefficient at a fixed point is a continuous function of the symbol
+`a`. -/
+theorem continuous_coefficient_apply (q : CoordinateSpace n × CoordinateSpace n) :
+    Continuous fun a : Symbol n V W m ↦ a.coefficient q :=
+  (continuous_mixedDeriv [] [] q.1 q.2).congr fun a ↦ mixedDeriv_nil_nil a.coefficient q.1 q.2
+
+/-- **Seminorms bound the derivatives on compact sets.** For a compact set `K` of positions and
+frequencies, a continuous seminorm on the symbols of order `m` bounds the Fréchet derivative of
+order `k` of every symbol at every point of `K`. -/
+theorem exists_norm_iteratedFDeriv_coefficient_le_seminorm
+    {K : Set (CoordinateSpace n × CoordinateSpace n)} (hK : IsCompact K) (k : ℕ) :
+    ∃ q : Seminorm ℂ (Symbol n V W m), Continuous q ∧
+      ∀ a, ∀ p ∈ K, ‖iteratedFDeriv ℝ k a.coefficient p‖ ≤ q a := by
+  let L : Compacts (CoordinateSpace n) := ⟨Prod.fst '' K, hK.image continuous_fst⟩
+  let α (w : Fin k → Fin n ⊕ Fin n) := (List.ofFn w).filterMap Sum.getLeft?
+  let β (w : Fin k → Fin n ⊕ Fin n) := (List.ofFn w).filterMap Sum.getRight?
+  -- The weight of each mixed derivative of order `k` is continuous.
+  have hcont (w) : Continuous fun p : CoordinateSpace n × CoordinateSpace n ↦
+      (1 + ‖p.2‖ ^ 2) ^ ((m - (β w).length) / 2) :=
+    (continuous_const.add (continuous_snd.norm.pow 2)).rpow_const
+      fun p ↦ Or.inl (add_pos_of_pos_of_nonneg one_pos (sq_nonneg ‖p.2‖)).ne'
+  obtain ⟨q, hqc, hq⟩ := Seminorm.exists_continuous_sum_mul_le (E := Symbol n V W m)
+    (fun w ↦ withSeminorms.continuous_seminorm (L, α w, β w)) hK fun w ↦ (hcont w).continuousOn
+  exact ⟨q, hqc, fun a p hp ↦ (norm_iteratedFDeriv_le_sum_mixedDeriv
+    (a.contDiff_coefficient.of_le (by exact_mod_cast le_top)) p).trans
+      ((Finset.sum_le_sum fun w _ ↦ le_seminorm L (α w) (β w) a ⟨p, hp, rfl⟩ p.2).trans
+        (hq a p hp))⟩
 
 /-- **Continuity in a different order.** A family `t ↦ f t` of symbols of order `m'` is continuous
 if each `f t` has the coefficient of `g t`, for a continuous family `g` of symbols of order `m`

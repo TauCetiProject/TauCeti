@@ -17,6 +17,10 @@ by functions `𝕜`-differentiable on `Ω ⊆ E`, then the finite sum `∑ i ∈
 uniformly approximable on `K` by functions `𝕜`-differentiable on `Ω`
 (`TauCeti.exists_differentiableOn_norm_sum_sub_lt`).
 
+A list sum `x ↦ (l.map fun i ↦ f i x).sum` of functions differentiable at a point or globally is
+differentiable, even when the list has repeated entries (`TauCeti.differentiableAt_list_sum`,
+`TauCeti.differentiable_list_sum`, the counterparts of Mathlib's `continuous_list_sum`).
+
 For a linear family of functions `P : Λ →ₗ[R] E → F`, moving the parameter from `p` to
 `p + s • q` subtracts `s • P q` from `g - P p` (`LinearMap.sub_map_add_smul`), and so subtracts
 `s • d(P q)_x` from the differential of `g - P p` at `x` (`LinearMap.fderiv_sub_map_add_smul`).
@@ -45,6 +49,26 @@ everywhere (`ContinuousLinearMap.hasFDerivAt_const_add_comp_sub`).
 public section
 
 namespace TauCeti
+
+/-- A list sum of functions differentiable at `x` is differentiable at `x`, allowing
+repetitions. -/
+@[fun_prop]
+theorem differentiableAt_list_sum {𝕜 E F ι : Type*} [NontriviallyNormedField 𝕜]
+    [NormedAddCommGroup E] [NormedSpace 𝕜 E] [NormedAddCommGroup F] [NormedSpace 𝕜 F]
+    {f : ι → E → F} {x : E} (l : List ι) (h : ∀ i ∈ l, DifferentiableAt 𝕜 (f i) x) :
+    DifferentiableAt 𝕜 (fun y ↦ (l.map fun i ↦ f i y).sum) x := by
+  classical
+  simp only [Finset.sum_list_map_count]
+  exact DifferentiableAt.fun_sum fun i hi ↦
+    (h i (List.mem_toFinset.mp hi)).const_smul (l.count i)
+
+/-- A list sum of differentiable functions is differentiable, allowing repetitions. -/
+@[fun_prop]
+theorem differentiable_list_sum {𝕜 E F ι : Type*} [NontriviallyNormedField 𝕜]
+    [NormedAddCommGroup E] [NormedSpace 𝕜 E] [NormedAddCommGroup F] [NormedSpace 𝕜 F]
+    {f : ι → E → F} (l : List ι) (h : ∀ i ∈ l, Differentiable 𝕜 (f i)) :
+    Differentiable 𝕜 fun x ↦ (l.map fun i ↦ f i x).sum :=
+  fun x ↦ differentiableAt_list_sum l fun i hi ↦ h i hi x
 
 /-- If each function `f i : E → F` (`i ∈ s`) is uniformly approximable on `K` by functions
 `𝕜`-differentiable on `Ω`, then the finite sum `∑ i ∈ s, f i` is uniformly approximable on `K` by a

@@ -9,10 +9,10 @@ public import Mathlib.Analysis.SpecialFunctions.Pow.NNReal
 public import Mathlib.MeasureTheory.Function.LpSeminorm.Defs
 import Mathlib.MeasureTheory.Integral.MeanInequalities
 import Mathlib.MeasureTheory.Measure.WithDensity
-import TauCeti.Analysis.SpecialFunctions.Pow.Integral
 import TauCeti.Analysis.SpecialFunctions.Pow.NNReal
 import TauCeti.Basic.ENNReal.Real
 import TauCeti.MeasureTheory.Function.LpSeminorm.Lintegral
+import TauCeti.MeasureTheory.Integral.LayerCake.Threshold
 
 /-!
 # `Lᵖ` bounds from superlevel set integrals
@@ -80,51 +80,22 @@ private theorem lintegral_rpow_le_mul_lintegral_mul_rpow_sub_one {p : ℝ} (hp :
         A * (μ.withDensity v) {x | ENNReal.ofReal t < w x}) :
     ∫⁻ x, w x ^ p ∂μ ≤ ENNReal.ofReal (p / (p - 1)) * A * ∫⁻ x, v x * w x ^ (p - 1) ∂μ := by
   have hp0 : 0 < p := zero_lt_one.trans hp
-  have hp1 : 0 < p - 1 := sub_pos.2 hp
-  have hlayer1 := lintegral_rpow_eq_lintegral_meas_ofReal_lt_mul μ hw.aemeasurable hp0
-  have hlayer2 :=
-    lintegral_rpow_eq_lintegral_meas_ofReal_lt_mul (μ.withDensity v) hw.aemeasurable hp1
-  have hpsplit : ENNReal.ofReal p =
-      ENNReal.ofReal (p / (p - 1)) * ENNReal.ofReal (p - 1) := by
-    rw [← ENNReal.ofReal_mul (div_nonneg hp0.le hp1.le), div_mul_cancel₀ _ hp1.ne']
   have hwd : ∫⁻ x, w x ^ (p - 1) ∂μ.withDensity v = ∫⁻ x, v x * w x ^ (p - 1) ∂μ := by
     simpa only [Pi.mul_apply] using
       lintegral_withDensity_eq_lintegral_mul μ hv (hw.pow_const (p - 1))
-  rw [hlayer1, hpsplit, ← hwd]
-  calc ENNReal.ofReal (p / (p - 1)) * ENNReal.ofReal (p - 1) *
-        ∫⁻ t in Ioi (0 : ℝ), μ {x | ENNReal.ofReal t < w x} * ENNReal.ofReal (t ^ (p - 1))
-      ≤ ENNReal.ofReal (p / (p - 1)) * ENNReal.ofReal (p - 1) *
-          ∫⁻ t in Ioi (0 : ℝ), A * ((μ.withDensity v) {x | ENNReal.ofReal t < w x} *
-            ENNReal.ofReal (t ^ (p - 1 - 1))) := by
-        refine mul_le_mul_of_nonneg_left (setLIntegral_mono' measurableSet_Ioi fun t ht ↦ ?_)
-          zero_le
-        have ht' : 0 < t := ht
-        have hpow : t ^ (p - 1) = t * t ^ (p - 1 - 1) := by
-          conv_lhs => rw [show p - 1 = 1 + (p - 1 - 1) by ring]
-          rw [Real.rpow_add ht', Real.rpow_one]
-        calc μ {x | ENNReal.ofReal t < w x} * ENNReal.ofReal (t ^ (p - 1))
-            = ENNReal.ofReal t * μ {x | ENNReal.ofReal t < w x} *
-                ENNReal.ofReal (t ^ (p - 1 - 1)) := by
-              rw [hpow, ENNReal.ofReal_mul ht'.le]; ring
-          _ ≤ (A * (μ.withDensity v) {x | ENNReal.ofReal t < w x}) *
-                ENNReal.ofReal (t ^ (p - 1 - 1)) :=
-              mul_le_mul_of_nonneg_right (hw_le t ht') zero_le
-          _ = A * ((μ.withDensity v) {x | ENNReal.ofReal t < w x} *
-                ENNReal.ofReal (t ^ (p - 1 - 1))) := by ring
-    _ = ENNReal.ofReal (p / (p - 1)) * A *
-          (ENNReal.ofReal (p - 1) * ∫⁻ t in Ioi (0 : ℝ),
-            (μ.withDensity v) {x | ENNReal.ofReal t < w x} *
-              ENNReal.ofReal (t ^ (p - 1 - 1))) := by
-        have hmeas_t : Measurable fun t : ℝ ↦
-            (μ.withDensity v) {x | ENNReal.ofReal t < w x} *
-              ENNReal.ofReal (t ^ (p - 1 - 1)) :=
-          (Antitone.measurable fun _ _ h ↦ measure_mono fun _ hx ↦
-            (ENNReal.ofReal_le_ofReal h).trans_lt hx).mul
-            ((measurable_id.pow measurable_const).ennreal_ofReal)
-        rw [lintegral_const_mul _ hmeas_t]
-        ring
-    _ = ENNReal.ofReal (p / (p - 1)) * A * ∫⁻ x, w x ^ (p - 1) ∂μ.withDensity v := by
-        rw [← hlayer2]
+  have hmain := lintegral_rpow_le_add_of_measure_lt_le_rpow_mul (n := μ) (m := μ.withDensity v)
+    (f := w) (g := w) hw.aemeasurable (a := -1) (δ := p) hp0.le (by linarith) (A := A) (c := 1)
+    (t₀ := 0) fun t ht _ ↦ by
+      have ht0 : (t : ℝ≥0∞) ≠ 0 := by simpa using ht.ne'
+      have hle := hw_le t (by exact_mod_cast ht)
+      rw [ENNReal.ofReal_coe_nnreal] at hle
+      rw [ENNReal.mul_le_iff_le_inv ht0 ENNReal.coe_ne_top] at hle
+      simpa [ENNReal.rpow_neg_one, one_mul, mul_assoc, mul_comm, mul_left_comm] using hle
+  simp only [ENNReal.zero_rpow_of_pos hp0, zero_mul, zero_add, div_eq_mul_inv, inv_one,
+    mul_one] at hmain
+  rw [show (-1 : ℝ) + p = p - 1 by ring] at hmain
+  rw [← div_eq_mul_inv, mul_comm A] at hmain
+  rwa [hwd] at hmain
 
 /-- Core layer-cake and Hölder step for measurable `w` and `v` when `∫⁻ x, w x ^ p ∂μ` is already
 finite. -/

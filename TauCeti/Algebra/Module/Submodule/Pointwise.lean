@@ -23,6 +23,8 @@ import TauCeti.GroupTheory.Index.Exact
 
 This file collects lemmas about Mathlib's pointwise scalar action on `Submodule`s.
 
+* `Submodule.map_lsmul_eq_smul` identifies the image under scalar multiplication with the
+  pointwise scalar multiple.
 * **Group and group-with-zero actions:** Membership in a pointwise translate under a group action
   is tested by the inverse action (`Submodule.mem_pointwise_smul_iff_inv_smul_mem`, and its
   multiplication form `Submodule.mem_units_smul_iff_inv_mul_mem` for units of a semiring).
@@ -124,6 +126,11 @@ public section
 open scoped Pointwise
 
 namespace Submodule
+
+/-- The image of a submodule under scalar multiplication is its pointwise scalar multiple. -/
+theorem map_lsmul_eq_smul {A M : Type*} [CommSemiring A] [AddCommMonoid M] [Module A M]
+    (N : Submodule A M) (a : A) : N.map (LinearMap.lsmul A M a) = a • N := by
+  rw [Submodule.pointwise_smul_def, LinearMap.lsmul_eq_distribSMulToLinearMap]
 
 section Group
 

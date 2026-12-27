@@ -57,6 +57,8 @@ pointwise statements: they involve neither the smoothness of the frames of `s` n
 ## Main results
 
 * `TauCeti.SpinCStructure.twoFormBundleEquivAlternatingForm_mk_apply`: the form of `[p, α]`.
+* `TauCeti.SpinCStructure.twoFormBundleEquivAlternatingForm_symm_eq_sum`: the two-vector of a form,
+  `½ ∑ᵢⱼ η(Dᵢ, Dⱼ) Fᵢ ∧ Fⱼ` in dual families `Fᵢ`, `Dᵢ`.
 * `TauCeti.SpinCStructure.alternatingFormInner_twoFormBundleEquivAlternatingForm`: the
   identification is an isometry.
 * `TauCeti.SpinCStructure.formHodgeStar_twoFormBundleEquivAlternatingForm`: it intertwines the
@@ -136,6 +138,18 @@ theorem twoFormBundleEquivAlternatingForm_symm_apply (s : SpinCStructure F E 4) 
     (s.twoFormBundleEquivAlternatingForm hQ b x).symm ω =
       s.twoFormEquiv hQ b x ((alternatingFormEquiv (E x) 2).symm ω) :=
   (rfl)
+
+/-- **A two-form in dual frames.** If `Fᵢ` and `Dᵢ` are finite families of vectors of `E x` with
+`v = ∑ᵢ ⟪Fᵢ, v⟫ Dᵢ` for all `v`, then the two-vector of `η` is
+`½ ∑ᵢⱼ η(Dᵢ, Dⱼ) Fᵢ ∧ Fⱼ`. -/
+theorem twoFormBundleEquivAlternatingForm_symm_eq_sum (s : SpinCStructure F E 4) {x : X}
+    [FiniteDimensional ℝ (E x)] {ι : Type*} [Fintype ι] {f d : ι → E x}
+    (hfd : ∀ v, ∑ i, ⟪f i, v⟫_ℝ • d i = v) (η : E x [⋀^Fin 2]→L[ℝ] ℝ) :
+    (s.twoFormBundleEquivAlternatingForm hQ b x).symm η =
+      (2⁻¹ : ℝ) • ∑ i, ∑ j, η ![d i, d j] •
+        s.twoFormEquiv hQ b x (exteriorPower.ιMulti ℝ 2 ![f i, f j]) := by
+  rw [twoFormBundleEquivAlternatingForm_symm_apply, alternatingFormEquiv_symm_two_eq_sum hfd]
+  simp only [map_smul, map_sum]
 
 /-- **The form of a class in a frame**: the class `[p, α]` of a model two-vector `α` is the form
 `v ↦ ⟪α, κ_p v₀ ∧ κ_p v₁⟫`, for the isometry `κ_p : E x ≃ V` of the frame `p`. -/

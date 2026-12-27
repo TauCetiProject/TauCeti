@@ -27,8 +27,11 @@ with the off-shell identity `∑ᵢ Dᵢ Eⁱ(L) = 0`.
 * `PolynomialJet.sum_totalDeriv_euler_inl_sourcedMaxwellLagrangian` computes the off-shell
   defect of the identity after adding the coupling, without requiring metric symmetry.
 * `PolynomialJet.sum_totalDeriv_euler_eq_sum_linearizationTranspose_iff_mem_range_totalDivergence`
-  and `PolynomialJet.sum_deriv_neg_fieldEval_euler_eq_zero` identify the role of the matter
-  equations in a coupled system.
+  characterizes invariance up to a total divergence by the coupled Noether identity
+  when the matter transformation is linear and homogeneous in the parameter jets
+  and the density is parameter-free.
+* `PolynomialJet.sum_deriv_neg_fieldEval_euler_eq_zero` gives conservation on the
+  matter equations.
 
 The parameter is auxiliary when studying the vacuum density. It is not legitimate to
 treat the coupling `Jⁱ Aᵢ` itself as independent of the second group of coordinates.
@@ -116,10 +119,11 @@ variable {α κ B : Type*} [CommRing B] [Algebra R B]
 
 local notation "𝒫" => PolynomialJet R ι ((ι ⊕ κ) ⊕ Unit)
 
-/-- **Coupled Noether identity.** A gauge transformation acts on the potential by a
-gradient and on matter by `G`. For a gauge invariant matter density the divergence of
-its potential Euler expression is the transpose of `G` on the matter Euler expressions.
-This right hand side need not vanish off shell. -/
+/-- **Coupled Noether identity.** Vary the potential by the gradient of the parameter
+and the matter fields by `G`, linear and homogeneous in the parameter jets. For a
+parameter-independent density `L`, its variation is a total divergence if and only if
+the divergence of the potential Euler expression equals the sum of the transposes of
+`Gᵃ` applied to the corresponding matter Euler expressions. -/
 theorem sum_totalDeriv_euler_eq_sum_linearizationTranspose_iff_mem_range_totalDivergence
     [Fintype κ] (G : κ → 𝒫)
     (hG : ∀ a, (G a).IsWeightedHomogeneous (parameterWeight ι (ι ⊕ κ) Unit) 1)

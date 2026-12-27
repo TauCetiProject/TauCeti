@@ -216,36 +216,23 @@ variable (Φ hΦ hΦs a)
 
 /-- The completed enveloping algebra is an `R`-algebra, through the canonical map `U → Û`. Its
 scalar multiplication by `r : R` is the action of the image of `r` in `U`. -/
-instance : Algebra R (CompletedEnveloping Φ hΦ hΦs a) where
-  smul r x := algebraMap R UK r • x
-  -- The unit of `Û` is the image of `1` and its multiplication is `ModuleTower.limMul`.
-  algebraMap :=
-    { toFun r := ModuleTower.toLimQuotients _ _ (algebraMap R UK r)
-      map_one' := congrArg (ModuleTower.toLimQuotients _ _) (map_one _)
-      map_mul' r s := (congrArg (ModuleTower.toLimQuotients _ _) (map_mul _ r s)).trans
-        (ModuleTower.toLimQuotients_mul (exists_forall_mul_mem_orderLeftIdeal_natCast Φ hΦ hΦs a)
-          _ _)
-      map_zero' := by rw [map_zero, map_zero]
-      map_add' r s := by rw [map_add, map_add] }
-  commutes' r x := (ModuleTower.smul_eq_limMul _ _ x).symm.trans
-    (ModuleTower.limMul_toLimQuotients_of_commute _ (fun b ↦ Algebra.commute_algebraMap_right r b)
-      x).symm
-  smul_def' r x := ModuleTower.smul_eq_limMul _ _ x
+instance : Algebra R (CompletedEnveloping Φ hΦ hΦs a) :=
+  ModuleTower.limAlgebra (exists_forall_mul_mem_orderLeftIdeal_natCast Φ hΦ hΦs a) R
 
 instance : IsScalarTower R UK (CompletedEnveloping Φ hΦ hΦs a) :=
-  .of_algebraMap_smul fun _ _ ↦ rfl
+  ModuleTower.isScalarTower_limAlgebra
+    (exists_forall_mul_mem_orderLeftIdeal_natCast Φ hΦ hΦs a) R
 
 /-- **The canonical algebra map** `U → Û` from the enveloping algebra at a fixed level to its
 completion, sending an element to the family of its classes modulo the left ideals `I_n`. -/
 def toCompletedEnveloping : UK →ₐ[R] CompletedEnveloping Φ hΦ hΦs a :=
-  { ModuleTower.toLimRingHom (exists_forall_mul_mem_orderLeftIdeal_natCast Φ hΦ hΦs a) with
-    commutes' r := congrFun (ModuleTower.coe_toLimRingHom _) (algebraMap R UK r) }
+  ModuleTower.toLimAlgHom (exists_forall_mul_mem_orderLeftIdeal_natCast Φ hΦ hΦs a) R
 
 @[simp]
 theorem coe_toCompletedEnveloping :
     ⇑(toCompletedEnveloping Φ hΦ hΦs a) =
       ModuleTower.toLimQuotients _ (orderLeftIdeal_natCast_antitone Φ hΦ hΦs a) :=
-  ModuleTower.coe_toLimRingHom _
+  ModuleTower.coe_toLimAlgHom _ R
 
 /-- The canonical algebra map `U → Û` is the canonical ring homomorphism
 `TauCeti.ModuleTower.toLimRingHom` into the completion. -/
@@ -253,7 +240,7 @@ theorem coe_toCompletedEnveloping :
 theorem toRingHom_toCompletedEnveloping :
     (toCompletedEnveloping Φ hΦ hΦs a : UK →+* CompletedEnveloping Φ hΦ hΦs a) =
       ModuleTower.toLimRingHom (exists_forall_mul_mem_orderLeftIdeal_natCast Φ hΦ hΦs a) :=
-  (rfl)
+  ModuleTower.toRingHom_toLimAlgHom _ R
 
 /-- The canonical map from the enveloping algebra to its completion has dense range. -/
 theorem denseRange_toCompletedEnveloping : DenseRange (toCompletedEnveloping Φ hΦ hΦs a) := by
@@ -304,26 +291,23 @@ variable (Φ hΦ hΦs a)
 /-- **The kernel of the projection** `Û → U / I_n`, a left ideal of the completed enveloping
 algebra. -/
 def completedOrderLeftIdeal (n : ℕ) :
-    Submodule (CompletedEnveloping Φ hΦ hΦs a) (CompletedEnveloping Φ hΦ hΦs a) where
-  carrier := LinearMap.ker ((orderQuotientTower Φ hΦ hΦs a).limπ n)
-  add_mem' := add_mem
-  zero_mem' := zero_mem _
-  smul_mem' x _ hy := ModuleTower.limπ_limMul_eq_zero _ x hy
+    Submodule (CompletedEnveloping Φ hΦ hΦs a) (CompletedEnveloping Φ hΦ hΦs a) :=
+  ModuleTower.limLeftIdeal (exists_forall_mul_mem_orderLeftIdeal_natCast Φ hΦ hΦs a) n
 
 variable {Φ hΦ hΦs a}
 
 @[simp]
 theorem mem_completedOrderLeftIdeal {n : ℕ} {x : CompletedEnveloping Φ hΦ hΦs a} :
     x ∈ completedOrderLeftIdeal Φ hΦ hΦs a n ↔ (orderQuotientTower Φ hΦ hΦs a).limπ n x = 0 :=
-  Iff.rfl
+  ModuleTower.mem_limLeftIdeal _
 
 /-- The canonical image lies in a stage kernel exactly when the original element lies in
 that stage's current-order left ideal. -/
 theorem toCompletedEnveloping_mem_completedOrderLeftIdeal_iff {n : ℕ} {b : UK} :
     toCompletedEnveloping Φ hΦ hΦs a b ∈ completedOrderLeftIdeal Φ hΦ hΦs a n ↔
       b ∈ orderLeftIdeal Φ hΦ hΦs a n := by
-  simp only [coe_toCompletedEnveloping, mem_completedOrderLeftIdeal, ModuleTower.limπ_apply,
-    ModuleTower.coe_toLimQuotients_apply, ModuleTower.quotientsπ_eq_zero_iff]
+  rw [coe_toCompletedEnveloping]
+  exact ModuleTower.toLimQuotients_mem_limLeftIdeal_iff _
 
 /-- **The right-shift estimate in the completed enveloping algebra.** For every `y ∈ Û` and every
 `n` there is `m` such that `x y` lies in the kernel of the projection to `U / I_n` whenever `x` lies
@@ -331,7 +315,7 @@ in that of the projection to `U / I_m`. -/
 theorem exists_forall_mul_mem_completedOrderLeftIdeal (y : CompletedEnveloping Φ hΦ hΦs a)
     (n : ℕ) : ∃ m, ∀ x ∈ completedOrderLeftIdeal Φ hΦ hΦs a m,
       x * y ∈ completedOrderLeftIdeal Φ hΦ hΦs a n :=
-  ModuleTower.exists_forall_limπ_limMul_eq_zero _ y n
+  ModuleTower.exists_forall_mul_mem_limLeftIdeal _ y n
 
 variable (Φ hΦ hΦs a)
 
@@ -339,11 +323,11 @@ variable (Φ hΦ hΦs a)
 theorem hasBasis_nhds_zero_completedOrderLeftIdeal :
     (𝓝 (0 : CompletedEnveloping Φ hΦ hΦs a)).HasBasis (fun _ : ℕ ↦ True)
       fun n ↦ (completedOrderLeftIdeal Φ hΦ hΦs a n : Set (CompletedEnveloping Φ hΦ hΦs a)) :=
-  (orderQuotientTower Φ hΦ hΦs a).hasBasis_nhds_zero
+  ModuleTower.hasBasis_nhds_zero_limLeftIdeal _
 
 /-- The topology of the completed enveloping algebra is linear for its left ideals. -/
 instance : IsLinearTopology (CompletedEnveloping Φ hΦ hΦs a) (CompletedEnveloping Φ hΦ hΦs a) :=
-  .mk_of_hasBasis _ (hasBasis_nhds_zero_completedOrderLeftIdeal Φ hΦ hΦs a)
+  ModuleTower.isLinearTopology_lim _
 
 /-- Multiplication on the completed enveloping algebra is continuous. -/
 instance : IsTopologicalRing (CompletedEnveloping Φ hΦ hΦs a) where
@@ -352,12 +336,12 @@ instance : IsTopologicalRing (CompletedEnveloping Φ hΦ hΦs a) where
 /-- The left ideals `ker (Û → U / I_n)` are closed. -/
 theorem isClosed_completedOrderLeftIdeal (n : ℕ) :
     IsClosed (completedOrderLeftIdeal Φ hΦ hΦs a n : Set (CompletedEnveloping Φ hΦ hΦs a)) :=
-  (orderQuotientTower Φ hΦ hΦs a).isClosed_ker_limπ n
+  ModuleTower.isClosed_limLeftIdeal _ n
 
 /-- The left ideals `ker (Û → U / I_n)` are open. -/
 theorem isOpen_completedOrderLeftIdeal (n : ℕ) :
     IsOpen (completedOrderLeftIdeal Φ hΦ hΦs a n : Set (CompletedEnveloping Φ hΦ hΦs a)) :=
-  (orderQuotientTower Φ hΦ hΦs a).isOpen_ker_limπ n
+  ModuleTower.isOpen_limLeftIdeal _ n
 
 /-- **A current is the limit of its truncations in `Û`**: the images of the truncations
 `trunc N u` converge to the image of `u`. This is the completed counterpart of
@@ -428,7 +412,7 @@ private theorem exists_orderLeftIdeal_le_comap {g : UΨ →ₐ[R] UΦ}
     (hg : ∀ n : ℕ, ∃ m : ℕ, ∀ u ∈ orderSubmodule R L m,
       g (envelopingι cΨ b u) ∈ orderLeftIdeal Φ hΦ hΦs a n) (n : ℕ) :
     ∃ m : ℕ, orderLeftIdeal Ψ hΨ hΨs b m ≤
-      (orderLeftIdeal Φ hΦ hΦs a n).comap g.toRingHom.toSemilinearMap := by
+      (orderLeftIdeal Φ hΦ hΦs a n).comap (g : UΨ →+* UΦ).toSemilinearMap := by
   obtain ⟨m, hm⟩ := hg n
   exact ⟨m, fun x hx ↦ orderLeftIdeal_le_comap hm hx⟩
 
@@ -441,27 +425,19 @@ extension of `g` (`TauCeti.CurrentAlgebra.eq_completedEnvelopingMap`). -/
 def completedEnvelopingMap (g : UΨ →ₐ[R] UΦ)
     (hg : ∀ n : ℕ, ∃ m : ℕ, ∀ u ∈ orderSubmodule R L m,
       g (envelopingι cΨ b u) ∈ orderLeftIdeal Φ hΦ hΦs a n) :
-    CompletedEnveloping Ψ hΨ hΨs b →ₐ[R] CompletedEnveloping Φ hΦ hΦs a where
-  toFun := ModuleTower.limQuotientsMap _ _ g.toRingHom.toSemilinearMap
-    (exists_orderLeftIdeal_le_comap hg)
-  map_one' := by
-    rw [← map_one (toCompletedEnveloping Ψ hΨ hΨs b), ← map_one (toCompletedEnveloping Φ hΦ hΦs a),
-      coe_toCompletedEnveloping, coe_toCompletedEnveloping,
-      ModuleTower.limQuotientsMap_toLimQuotients, RingHom.coe_toSemilinearMap, map_one]
-  map_mul' := ModuleTower.limQuotientsMap_limMul _ _ _ _ _
-  map_zero' := map_zero _
-  map_add' := map_add _
-  commutes' r := by
-    rw [← (toCompletedEnveloping Ψ hΨ hΨs b).commutes,
-      ← (toCompletedEnveloping Φ hΦ hΦs a).commutes, coe_toCompletedEnveloping,
-      coe_toCompletedEnveloping, ModuleTower.limQuotientsMap_toLimQuotients,
-      RingHom.coe_toSemilinearMap]
-    exact congrArg _ (g.commutes r)
+    CompletedEnveloping Ψ hΨ hΨs b →ₐ[R] CompletedEnveloping Φ hΦ hΦs a :=
+  ModuleTower.limQuotientsMapAlgHom _ (exists_forall_mul_mem_orderLeftIdeal_natCast Ψ hΨ hΨs b)
+    (exists_forall_mul_mem_orderLeftIdeal_natCast Φ hΦ hΦs a) g (exists_orderLeftIdeal_le_comap hg)
 
 variable (g : CentralQuotient R (centralElement (twoCocycleOfBilinear R L Ψ hΨ hΨs)) b →ₐ[R]
     CentralQuotient R (centralElement (twoCocycleOfBilinear R L Φ hΦ hΦs)) a)
   (hg : ∀ n : ℕ, ∃ m : ℕ, ∀ u ∈ orderSubmodule R L m,
     g (envelopingι (twoCocycleOfBilinear R L Ψ hΨ hΨs) b u) ∈ orderLeftIdeal Φ hΦ hΦs a n)
+
+private theorem coe_completedEnvelopingMap :
+    ⇑(completedEnvelopingMap g hg) = ModuleTower.limQuotientsMap _ _
+      (g : UΨ →+* UΦ).toSemilinearMap (exists_orderLeftIdeal_le_comap hg) :=
+  ModuleTower.coe_limQuotientsMapAlgHom _ _ _ _ _
 
 /-- The extension of `g` to the completions extends `g`, along the canonical maps `U → Û`
 (`TauCeti.CurrentAlgebra.toCompletedEnveloping`, in the simp normal form
@@ -470,8 +446,9 @@ variable (g : CentralQuotient R (centralElement (twoCocycleOfBilinear R L Ψ hΨ
 theorem completedEnvelopingMap_toLimQuotients (x : UΨ) :
     completedEnvelopingMap g hg
         (ModuleTower.toLimQuotients _ (orderLeftIdeal_natCast_antitone Ψ hΨ hΨs b) x) =
-      ModuleTower.toLimQuotients _ (orderLeftIdeal_natCast_antitone Φ hΦ hΦs a) (g x) :=
-  ModuleTower.limQuotientsMap_toLimQuotients _ _ _ _ x
+      ModuleTower.toLimQuotients _ (orderLeftIdeal_natCast_antitone Φ hΦ hΦs a) (g x) := by
+  rw [coe_completedEnvelopingMap]
+  exact ModuleTower.limQuotientsMap_toLimQuotients _ _ _ _ x
 
 /-- The coordinates of the extension of `g`: if `g` carries the currents of order `m` into `I_n`,
 the `n`-th coordinate of the image of `x` is the class of `g y` for any representative `y` of the
@@ -481,8 +458,9 @@ theorem limπ_completedEnvelopingMap {x : CompletedEnveloping Ψ hΨ hΨs b} {n 
     {y : UΨ} (hy : ModuleTower.quotientsπ _ (orderLeftIdeal_natCast_antitone Ψ hΨ hΨs b) m y =
       (orderQuotientTower Ψ hΨ hΨs b).limπ m x) :
     (orderQuotientTower Φ hΦ hΦs a).limπ n (completedEnvelopingMap g hg x) =
-      ModuleTower.quotientsπ _ (orderLeftIdeal_natCast_antitone Φ hΦ hΦs a) n (g y) :=
-  ModuleTower.limπ_limQuotientsMap _ _ _ _ (fun _ hz ↦ orderLeftIdeal_le_comap hm hz) hy
+      ModuleTower.quotientsπ _ (orderLeftIdeal_natCast_antitone Φ hΦ hΦs a) n (g y) := by
+  rw [coe_completedEnvelopingMap]
+  exact ModuleTower.limπ_limQuotientsMap _ _ _ _ (fun _ hz ↦ orderLeftIdeal_le_comap hm hz) hy
 
 /-- If `g` carries the currents of order `m` into `I_n`, its extension carries the kernel of the
 projection to `U / I_m` into the kernel of the projection to `U / I_n`. -/
@@ -495,7 +473,7 @@ theorem completedEnvelopingMap_mem_completedOrderLeftIdeal {n m : ℕ}
 
 /-- The extension of `g` to the completions is continuous. -/
 theorem continuous_completedEnvelopingMap : Continuous (completedEnvelopingMap g hg) :=
-  ModuleTower.continuous_limQuotientsMap _ _ _ _
+  ModuleTower.continuous_limQuotientsMapAlgHom _ _ _ _ _
 
 /-- **Uniqueness of the extension.** A continuous algebra morphism of completions which extends
 `g` is `TauCeti.CurrentAlgebra.completedEnvelopingMap g hg`. -/
@@ -503,7 +481,8 @@ theorem eq_completedEnvelopingMap
     {φ : CompletedEnveloping Ψ hΨ hΨs b →ₐ[R] CompletedEnveloping Φ hΦ hΦs a} (hφ : Continuous φ)
     (h : ∀ x, φ (toCompletedEnveloping Ψ hΨ hΨs b x) = toCompletedEnveloping Φ hΦ hΦs a (g x)) :
     φ = completedEnvelopingMap g hg :=
-  algHom_ext_toLimQuotients hφ (continuous_completedEnvelopingMap g hg) fun x ↦ by simpa using h x
+  ModuleTower.eq_limQuotientsMapAlgHom _ _ _ _ _ hφ <| by
+    simpa only [coe_toCompletedEnveloping] using h
 
 /-- The identity extends to the identity. -/
 @[simp]

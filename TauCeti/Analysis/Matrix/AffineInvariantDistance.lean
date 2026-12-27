@@ -7,11 +7,21 @@ module
 
 public import Mathlib.Analysis.Matrix.Normed
 public import Mathlib.Analysis.Matrix.Order
+public import Mathlib.Analysis.Normed.Algebra.Exponential
+public import Mathlib.Analysis.SpecialFunctions.ContinuousFunctionalCalculus.Rpow.Basic
 public import TauCeti.Analysis.Matrix.OperatorMonotone.DaleckiiKrein
+public import TauCeti.Analysis.SpecialFunctions.ContinuousFunctionalCalculus.OperatorMean
+import Mathlib.Analysis.Calculus.Deriv.Star
+import Mathlib.Analysis.Calculus.MeanValue
+import Mathlib.Analysis.Convex.StrictConvexBetween
+import Mathlib.Analysis.InnerProductSpace.Convex
+import Mathlib.Analysis.Normed.Algebra.MatrixExponential
+import TauCeti.Analysis.Matrix.Exponential.ContDiff
 import TauCeti.Analysis.Matrix.Exponential.Log
 import TauCeti.Analysis.Matrix.Frobenius
 import TauCeti.Analysis.Matrix.FunctionalCalculus
 import TauCeti.Analysis.Matrix.Sqrt
+import TauCeti.Analysis.SpecialFunctions.ContinuousFunctionalCalculus.WeightedGeometricMean
 import TauCeti.Analysis.SpecialFunctions.Exp.DividedDifference
 
 /-!
@@ -47,10 +57,26 @@ The infinitesimal form of the comparison between `δ` and the Frobenius distance
 where `D exp(H)(K)` is the derivative of `t ↦ exp (H + t • K)` at `0`. By the Daleckii–Krein
 formula, in the eigenbasis of `H` with eigenvalues `hᵢ` the left side has entries `Kᵢⱼ` and the
 right side `Kᵢⱼ sinh(uᵢⱼ) / uᵢⱼ` with `uᵢⱼ = (hⱼ - hᵢ) / 2` (the factor `1` where `hᵢ = hⱼ`), and
-`sinh u / u ≥ 1` (`TauCeti.one_le_exp_mul_dslope_exp_mul_exp`). Along a path `γ = exp η` of
-positive definite matrices it bounds the invariant speed `‖γ^(-1/2) γ' γ^(-1/2)‖_F` below by
-`‖η'‖_F`, which, integrated along a geodesic, is the input to the exponential metric increasing
-property `‖log A - log B‖_F ≤ δ(A, B)`.
+`sinh u / u ≥ 1` (`TauCeti.one_le_exp_mul_dslope_exp_mul_exp`). Its path form
+`Matrix.IsHermitian.frobenius_norm_le_frobenius_norm_cfc_mul_mul_cfc_of_hasDerivAt_exp` says that
+along a path `γ = exp η` with `η` Hermitian, the invariant speed `‖γ^(-1/2) γ' γ^(-1/2)‖_F` bounds
+`‖η'‖_F` from above.
+
+## Geodesics and the exponential metric increasing property
+
+Write `P = A^(-1/2) B A^(-1/2)`, so that `A #ₜ B = A^(1/2) P^t A^(1/2)` (`TauCeti.wgm`). By
+congruence invariance, `δ(A #ₛ B, A #ₜ B) = δ(P^s, P^t) = ‖log P^(t - s)‖_F`, so
+`δ(A #ₛ B, A #ₜ B) = |s - t| δ(A, B)` for all real `s` and `t` (`Matrix.riemDist_wgm_wgm`): the
+weighted geometric means run along a curve of constant speed `δ(A, B)`, with
+`δ(A, A #ₜ B) = |t| δ(A, B)` and `δ(A #ₜ B, B) = |1 - t| δ(A, B)`.
+
+Along this curve `γ`, the invariant speed `‖γ^(-1/2) γ' γ^(-1/2)‖_F` is constantly `δ(A, B)`, so by
+the path form of the infinitesimal bound the logarithm `log γ` moves at Frobenius speed at most
+`δ(A, B)`. The mean value inequality then gives the **exponential metric increasing property**
+`‖log A - log B‖_F ≤ δ(A, B)` (`Matrix.frobenius_norm_cfc_log_sub_cfc_log_le_riemDist`). Since the
+Frobenius norm comes from an inner product, it is strictly convex, and this inequality forces
+uniqueness of the geodesic: a positive definite `X` with `δ(A, X) = t δ(A, B)` and
+`δ(X, B) = (1 - t) δ(A, B)` is `A #ₜ B` (`Matrix.eq_wgm_of_riemDist_eq_mul_of_riemDist_eq_mul`).
 
 The square root is `CFC.sqrt` and the logarithm `cfc Real.log`; the Frobenius norm is Mathlib's
 `Matrix.frobeniusNormedAddCommGroup`, available through `open scoped Matrix.Norms.Frobenius`.
@@ -60,14 +86,15 @@ The square root is `CFC.sqrt` and the logarithm `cfc Real.log`; the Frobenius no
 * A. Terras, *Harmonic Analysis on Symmetric Spaces — Higher Rank Spaces, Positive Definite
   Matrices and Generalizations*, 2nd ed., Springer (2016), Section 1.1, (1.11).
 * R. Bhatia, *Positive Definite Matrices*, Princeton University Press (2007), Chapter 6
-  (Sections 6.1 and 6.2: the Riemannian metric, the infinitesimal exponential metric increasing
-  property and the invariance of the distance).
+  (Sections 6.1 and 6.2: the Riemannian metric, the exponential metric increasing property, its
+  infinitesimal form, the invariance of the distance and the geodesic `t ↦ A #ₜ B`).
 -/
 
 public section
 
 noncomputable section
 
+open NormedSpace
 open scoped Matrix.Norms.Frobenius MatrixOrder ComplexOrder
 
 namespace Matrix
@@ -200,5 +227,229 @@ theorem IsHermitian.frobenius_norm_le_frobenius_norm_cfc_mul_deriv_cfc_exp_mul
     ring
   rw [hentry, norm_mul, RCLike.norm_ofReal, abs_of_nonneg (zero_le_one.trans hc)]
   exact le_mul_of_one_le_left (norm_nonneg _) hc
+
+/-! ### Geodesics -/
+
+/-- **Distance between real powers**: `δ(P ^ s, P ^ t) = |s - t| ‖log P‖_F` for positive definite
+`P`. -/
+theorem PosDef.riemDist_rpow_rpow {P : Matrix n n 𝕜} (hP : P.PosDef) (s t : ℝ) :
+    riemDist (P ^ s) (P ^ t) = |s - t| * ‖cfc Real.log P‖ := by
+  have hPs := hP.isStrictlyPositive
+  have hrpow (r : ℝ) : (P ^ r).PosDef := isStrictlyPositive_iff_posDef.1 (hPs.rpow P r)
+  have hinv : (P ^ s)⁻¹ * P ^ t = P ^ (t - s) := by
+    rw [nonsing_inv_eq_ringInverse, CFC.inverse_rpow P s hPs, ← CFC.rpow_add hPs.isUnit,
+      neg_add_eq_sub]
+  rw [riemDist_eq_norm_cfc_log_of_charpoly_eq (hrpow s).posSemidef (hrpow t).isHermitian
+    (hrpow (t - s)).isHermitian (by rw [hinv]), hP.rpow_eq_exp_smul_cfc_log,
+    (isHermitian_iff_isSelfAdjoint.2 ((IsSelfAdjoint.all (t - s)).smul
+      (cfc_predicate Real.log P))).cfc_log_exp, norm_smul, Real.norm_eq_abs, abs_sub_comm]
+
+/-- The weighted geometric mean `A #ᵣ B` is the congruence by `A^(1/2)` of the real power `P ^ r`
+of `P = A^(-1/2) B A^(-1/2)`. -/
+private theorem wgm_eq_conjTranspose_mul_rpow_mul {A B : Matrix n n 𝕜} (hB : B.PosSemidef)
+    (r : ℝ) : TauCeti.wgm r A B =
+      (CFC.sqrt A)ᴴ * ((CFC.sqrt A)⁻¹ * B * (CFC.sqrt A)⁻¹) ^ r * CFC.sqrt A := by
+  rw [TauCeti.wgm_eq_sqrt_mul_rpow_mul_sqrt r hB.nonneg,
+    (Matrix.LE.le.posSemidef (CFC.sqrt_nonneg A)).isHermitian.eq, nonsing_inv_eq_ringInverse]
+
+/-- **The weighted geometric means are a constant-speed geodesic**:
+`δ(A #ₛ B, A #ₜ B) = |s - t| δ(A, B)` for positive definite `A`, `B` and all real `s`, `t`. -/
+theorem riemDist_wgm_wgm {A B : Matrix n n 𝕜} (hA : A.PosDef) (hB : B.PosDef) (s t : ℝ) :
+    riemDist (TauCeti.wgm s A B) (TauCeti.wgm t A B) = |s - t| * riemDist A B := by
+  have hS : (CFC.sqrt A).PosDef := isStrictlyPositive_iff_posDef.1 (hA.isStrictlyPositive.sqrt A)
+  have hP := (hA.posDef_inv_sqrt_mul_mul_inv_sqrt hB).isStrictlyPositive
+  rw [wgm_eq_conjTranspose_mul_rpow_mul hB.posSemidef,
+    wgm_eq_conjTranspose_mul_rpow_mul hB.posSemidef,
+    riemDist_conjTranspose_mul_mul (isStrictlyPositive_iff_posDef.1 (hP.rpow _ s)).posSemidef
+      (isStrictlyPositive_iff_posDef.1 (hP.rpow _ t)).isHermitian hS.isUnit,
+    (hA.posDef_inv_sqrt_mul_mul_inv_sqrt hB).riemDist_rpow_rpow, riemDist_def]
+
+/-- The distance from `A` to `A #ₜ B` is `|t| δ(A, B)`. -/
+theorem riemDist_left_wgm {A B : Matrix n n 𝕜} (hA : A.PosDef) (hB : B.PosDef) (t : ℝ) :
+    riemDist A (TauCeti.wgm t A B) = |t| * riemDist A B := by
+  have h := riemDist_wgm_wgm hA hB 0 t
+  rwa [TauCeti.wgm_zero hA.posSemidef.nonneg hB.isHermitian.isSelfAdjoint, zero_sub,
+    abs_neg] at h
+
+/-- The distance from `A #ₜ B` to `B` is `|1 - t| δ(A, B)`. -/
+theorem riemDist_wgm_right {A B : Matrix n n 𝕜} (hA : A.PosDef) (hB : B.PosDef) (t : ℝ) :
+    riemDist (TauCeti.wgm t A B) B = |1 - t| * riemDist A B := by
+  have h := riemDist_wgm_wgm hA hB t 1
+  rwa [TauCeti.wgm_one hA.isStrictlyPositive hB.isHermitian.isSelfAdjoint, abs_sub_comm] at h
+
+/-! ### The exponential metric increasing property -/
+
+/-- **The path form of the infinitesimal bound**: if a path `η` is Hermitian at time `t` with a
+Hermitian derivative `η'` there, then `‖η'‖_F` is at most the invariant speed
+`‖γ^(-1/2) γ' γ^(-1/2)‖_F` of `γ = exp η` at time `t`, where `γ^(-1/2) = e^(-η/2)`. -/
+theorem IsHermitian.frobenius_norm_le_frobenius_norm_cfc_mul_mul_cfc_of_hasDerivAt_exp
+    {η : ℝ → Matrix n n 𝕜} {η' γ' : Matrix n n 𝕜} {t : ℝ} (hH : (η t).IsHermitian)
+    (hK : η'.IsHermitian) (hη : HasDerivAt η η' t) (hγ : HasDerivAt (fun s ↦ exp (η s)) γ' t) :
+    ‖η'‖ ≤
+      ‖cfc (fun x ↦ Real.exp (-x / 2)) (η t) * γ' * cfc (fun x ↦ Real.exp (-x / 2)) (η t)‖ := by
+  -- By the chain rule, `γ'` is the derivative of `exp` at `η t` in the direction `η'`, which is
+  -- also the derivative of `h ↦ exp (η t + h • η')` at `0`.
+  have hexp : DifferentiableAt ℝ (NormedSpace.exp : Matrix n n 𝕜 → Matrix n n 𝕜) (η t) :=
+    open scoped Matrix.Norms.Elementwise in
+    (TauCeti.contDiff_matrix_exp (𝕜 := ℝ) (k := 1)).differentiable one_ne_zero _
+  have hline : HasDerivAt (fun h : ℝ ↦ NormedSpace.exp (η t + h • η')) γ' 0 := by
+    rw [hγ.unique (hexp.hasFDerivAt.comp_hasDerivAt t hη)]
+    refine hexp.hasFDerivAt.comp_hasDerivAt_of_eq 0 ?_ (by simp)
+    exact (((hasDerivAt_id (0 : ℝ)).smul_const η').const_add (η t)).congr_deriv (one_smul _ _)
+  have hcfc (h : ℝ) : cfc Real.exp (η t + h • η') = NormedSpace.exp (η t + h • η') := by
+    open scoped Matrix.Norms.L2Operator in
+    let : NormedAlgebra ℝ (Matrix n n 𝕜) := Matrix.l2OpNormedAlgebraReal
+    exact CFC.real_exp_eq_normedSpace_exp
+      (hH.isSelfAdjoint.add ((IsSelfAdjoint.all h).smul hK.isSelfAdjoint))
+  have hderiv : deriv (fun h : ℝ ↦ cfc Real.exp (η t + h • η')) 0 = γ' := by
+    simpa only [hcfc] using hline.deriv
+  simpa only [hderiv] using hH.frobenius_norm_le_frobenius_norm_cfc_mul_deriv_cfc_exp_mul hK
+
+/-- The invariant speed of `t ↦ S e^(t L) S` at time `t` is `‖L‖_F`: if `e^H = S e^(t L) S` with
+`H` Hermitian, then `‖e^(-H/2) (S e^(t L) L S) e^(-H/2)‖_F = ‖L‖_F`. -/
+private theorem norm_cfc_mul_mul_exp_smul_mul_mul_cfc_eq {S L H : Matrix n n 𝕜}
+    (hS : S.IsHermitian) (hL : L.IsHermitian) (hH : H.IsHermitian) (t : ℝ)
+    (hexp : exp H = S * exp (t • L) * S) :
+    ‖cfc (fun x ↦ Real.exp (-x / 2)) H * (S * (exp (t • L) * L) * S) *
+      cfc (fun x ↦ Real.exp (-x / 2)) H‖ = ‖L‖ := by
+  set R := cfc (fun x ↦ Real.exp (-x / 2)) H
+  have hR : R.IsHermitian := isHermitian_iff_isSelfAdjoint.2 (cfc_predicate _ _)
+  -- `R (S e^(t L) S) R = e^(-H/2) e^H e^(-H/2) = 1`.
+  have h : R * (S * exp (t • L) * S) * R = 1 := by
+    have hfin := H.finite_real_spectrum
+    have hγ : S * exp (t • L) * S = cfc Real.exp H := by
+      open scoped Matrix.Norms.L2Operator in
+      let : NormedAlgebra ℝ (Matrix n n 𝕜) := Matrix.l2OpNormedAlgebraReal
+      rw [CFC.real_exp_eq_normedSpace_exp hH.isSelfAdjoint, hexp]
+    rw [hγ, ← cfc_mul (fun x ↦ Real.exp (-x / 2)) Real.exp H (hfin.continuousOn _)
+      (hfin.continuousOn _), ← cfc_mul _ (fun x ↦ Real.exp (-x / 2)) H (hfin.continuousOn _)
+      (hfin.continuousOn _), ← cfc_one ℝ H hH.isSelfAdjoint]
+    refine cfc_congr fun x _ ↦ ?_
+    rw [← Real.exp_add, ← Real.exp_add, Pi.one_apply, Real.exp_eq_one_iff]
+    ring
+  have hcL (c : ℝ) : (c • L).IsHermitian :=
+    isHermitian_iff_isSelfAdjoint.2 ((IsSelfAdjoint.all c).smul hL.isSelfAdjoint)
+  -- With `F = e^((t/2) L)`, the matrix `U = R S F` is unitary and the speed is `‖U L Uᴴ‖_F`.
+  set F := exp ((t / 2) • L)
+  have hFF : F * F = exp (t • L) := by
+    rw [← Matrix.exp_add_of_commute _ _ (Commute.refl _), ← add_smul, add_halves]
+  have hLF : L * F = F * L :=
+    ((hcL (t / 2)).commute_exp_iff.2 ((Commute.refl L).smul_right _)).eq
+  have hF : F.IsHermitian := (hcL (t / 2)).posDef_exp.isHermitian
+  set U := R * S * F
+  have hUstar : star U = F * S * R := by
+    simp only [U, star_mul, star_eq_conjTranspose, hR.eq, hS.eq, hF.eq, Matrix.mul_assoc]
+  have hU : U ∈ unitaryGroup n 𝕜 := by
+    rw [mem_unitaryGroup_iff, hUstar]
+    calc R * S * F * (F * S * R) = R * (S * (F * F) * S) * R := by simp only [Matrix.mul_assoc]
+      _ = 1 := by rw [hFF, h]
+  have heq : R * (S * (exp (t • L) * L) * S) * R = U * L * star U := by
+    rw [hUstar, ← hFF]
+    calc R * (S * (F * F * L) * S) * R = R * S * F * (F * L) * S * R := by
+          simp only [Matrix.mul_assoc]
+      _ = U * L * (F * S * R) := by rw [← hLF]; simp only [U, Matrix.mul_assoc]
+  rw [heq, star_eq_conjTranspose]
+  exact UnitaryGroup.frobenius_norm_conj ⟨U, hU⟩ L
+
+/-- **The exponential metric increasing property**: `‖log A - log B‖_F ≤ δ(A, B)` for positive
+definite `A` and `B`. -/
+theorem frobenius_norm_cfc_log_sub_cfc_log_le_riemDist {A B : Matrix n n 𝕜} (hA : A.PosDef)
+    (hB : B.PosDef) : ‖cfc Real.log A - cfc Real.log B‖ ≤ riemDist A B := by
+  set S := CFC.sqrt A
+  have hS : S.PosDef := isStrictlyPositive_iff_posDef.1 (hA.isStrictlyPositive.sqrt A)
+  have hP : (S⁻¹ * B * S⁻¹).PosDef := hA.posDef_inv_sqrt_mul_mul_inv_sqrt hB
+  set L := cfc Real.log (S⁻¹ * B * S⁻¹) with hLdef
+  have hL : L.IsHermitian := isHermitian_iff_isSelfAdjoint.2 (cfc_predicate _ _)
+  -- The geodesic `γ t = S e^(t L) S = A #ₜ B` from `A` to `B`, and its logarithm `η`.
+  set γ : ℝ → Matrix n n 𝕜 := fun t ↦ S * exp (t • L) * S
+  have hγpos (t : ℝ) : (γ t).PosDef := by
+    simpa [γ, hS.isHermitian.eq] using
+      (isHermitian_iff_isSelfAdjoint.2 ((IsSelfAdjoint.all t).smul hL.isSelfAdjoint)).posDef_exp
+        |>.conjTranspose_mul_mul_same (mulVec_injective_iff_isUnit.2 hS.isUnit)
+  have hγ (t : ℝ) : HasDerivAt γ (S * (exp (t • L) * L) * S) t :=
+    ((hasDerivAt_exp_smul_const L t).const_mul S).mul_const S
+  set η : ℝ → Matrix n n 𝕜 := fun t ↦ cfc Real.log (γ t)
+  have hηH (t : ℝ) : (η t).IsHermitian := isHermitian_iff_isSelfAdjoint.2 (cfc_predicate _ _)
+  have hexpη (t : ℝ) : exp (η t) = γ t := (hγpos t).exp_cfc_log
+  -- `η` is differentiable, since the logarithm is smooth on the positive definite matrices.
+  have hη (t : ℝ) : HasDerivAt η (deriv η t) t := by
+    open scoped Matrix.Norms.L2Operator in
+    let : NormedAlgebra ℝ (Matrix n n 𝕜) := Matrix.l2OpNormedAlgebraReal
+    have hlog := ((contDiffOn_cfc_log (n := n) (𝕜 := 𝕜) (k := 1)).restrict_scalars ℝ)
+      |>.differentiableOn one_ne_zero (γ t) (hγpos t)
+    exact (hlog.hasFDerivWithinAt.comp_hasDerivWithinAt t (hγ t).hasDerivWithinAt
+      (fun s _ ↦ hγpos s) |>.hasDerivAt Filter.univ_mem).differentiableAt.hasDerivAt
+  -- The derivative of the Hermitian path `η` is Hermitian.
+  have hη'H (t : ℝ) : (deriv η t).IsHermitian := by
+    have h := HasDerivAt.star (hη t)
+    simp only [star_eq_conjTranspose, fun s ↦ (hηH s).eq] at h
+    exact ((hη t).unique h).symm
+  -- The speed of `η` is at most the invariant speed `‖L‖_F = δ(A, B)` of `γ`.
+  have hbound (t : ℝ) : ‖deriv η t‖ ≤ ‖L‖ := by
+    have hdγ : HasDerivAt (fun s ↦ exp (η s)) (S * (exp (t • L) * L) * S) t := by
+      simpa only [hexpη] using hγ t
+    exact ((hηH t).frobenius_norm_le_frobenius_norm_cfc_mul_mul_cfc_of_hasDerivAt_exp (hη'H t)
+      (hη t) hdγ).trans_eq
+      (norm_cfc_mul_mul_exp_smul_mul_mul_cfc_eq hS.isHermitian hL (hηH t) t (hexpη t))
+  have hmvt := norm_image_sub_le_of_norm_deriv_le_segment' (f := η) (a := 0) (b := 1)
+    (fun t _ ↦ (hη t).hasDerivWithinAt) (fun t _ ↦ hbound t) 1 ⟨zero_le_one, le_rfl⟩
+  -- The endpoints: `γ 0 = A` and `γ 1 = B`.
+  have h0 : η 0 = cfc Real.log A := by
+    simp [η, γ, S, CFC.sqrt_mul_sqrt_self A hA.posSemidef.nonneg]
+  have h1 : η 1 = cfc Real.log B := by
+    have hdet := (isUnit_iff_isUnit_det S).1 hS.isUnit
+    have hγ1 : γ 1 = B := by
+      simp only [γ, one_smul, hLdef, hP.exp_cfc_log]
+      rw [Matrix.mul_assoc S⁻¹, mul_nonsing_inv_cancel_left _ _ hdet,
+        nonsing_inv_mul_cancel_right _ _ hdet]
+    simp only [η, hγ1]
+  rw [norm_sub_rev, ← h0, ← h1, riemDist_def]
+  simpa using hmvt
+
+/-- **Uniqueness of the geodesic**: a positive definite `X` with `δ(A, X) = t δ(A, B)` and
+`δ(X, B) = (1 - t) δ(A, B)` is the weighted geometric mean `A #ₜ B`. -/
+theorem eq_wgm_of_riemDist_eq_mul_of_riemDist_eq_mul {A B X : Matrix n n 𝕜} (hA : A.PosDef)
+    (hB : B.PosDef) (hX : X.PosDef) {t : ℝ} (hAX : riemDist A X = t * riemDist A B)
+    (hXB : riemDist X B = (1 - t) * riemDist A B) : X = TauCeti.wgm t A B := by
+  -- Congruence by `T = A^(-1/2)` moves `A` to `1`, `X` to `X'` and `B` to `P`.
+  set S := CFC.sqrt A
+  set T := S⁻¹
+  have hS : S.PosDef := isStrictlyPositive_iff_posDef.1 (hA.isStrictlyPositive.sqrt A)
+  have hdet := (isUnit_iff_isUnit_det S).1 hS.isUnit
+  have hT : T.IsHermitian := isHermitian_inv_sqrt A
+  have hTu : IsUnit T := isUnit_nonsing_inv_iff.2 hS.isUnit
+  have hTA : Tᴴ * A * T = 1 := hA.conjTranspose_inv_sqrt_mul_mul_inv_sqrt
+  have hTinj := mulVec_injective_iff_isUnit.2 hTu
+  have hX' : (Tᴴ * X * T).PosDef := hX.conjTranspose_mul_mul_same hTinj
+  have hP : (Tᴴ * B * T).PosDef := hB.conjTranspose_mul_mul_same hTinj
+  have hdAX := riemDist_conjTranspose_mul_mul hA.posSemidef hX.isHermitian hTu
+  have hdXB := riemDist_conjTranspose_mul_mul hX.posSemidef hB.isHermitian hTu
+  have hdAB := riemDist_conjTranspose_mul_mul hA.posSemidef hB.isHermitian hTu
+  rw [hTA, riemDist_one_left] at hdAX hdAB
+  set a := cfc Real.log (Tᴴ * X * T)
+  set b := cfc Real.log (Tᴴ * B * T)
+  -- In logarithmic coordinates, `‖a‖ = t ‖b‖` and `‖a - b‖ ≤ (1 - t) ‖b‖`; the triangle
+  -- inequality is then an equality, and strict convexity puts `a` on the segment from `0` to `b`.
+  have hab := frobenius_norm_cfc_log_sub_cfc_log_le_riemDist hX' hP
+  rw [hdXB, hXB, ← hdAB] at hab
+  have ha : ‖a‖ = t * ‖b‖ := by rw [hdAX, hAX, hdAB]
+  have hab' : ‖a - b‖ = (1 - t) * ‖b‖ := by
+    refine le_antisymm hab ?_
+    have := norm_sub_norm_le b a
+    rw [norm_sub_rev] at this
+    linarith
+  have hline := eq_lineMap_of_dist_eq_mul_of_dist_eq_mul (x := (0 : Matrix n n 𝕜)) (y := a)
+    (z := b) (r := t) (by rw [dist_zero_left, dist_zero_left, ha])
+    (by rw [dist_zero_left, dist_eq_norm, hab'])
+  rw [AffineMap.lineMap_apply_module, smul_zero, zero_add] at hline
+  -- So `X' = exp (t • log P) = P ^ t`, and congruence by `S` gives `X = A #ₜ B`.
+  have hX'eq : Tᴴ * X * T = (Tᴴ * B * T) ^ t := by
+    rw [← hX'.exp_cfc_log, hP.rpow_eq_exp_smul_cfc_log]
+    exact congrArg exp hline
+  calc X = Sᴴ * (Tᴴ * X * T) * S := by
+        rw [hT.eq, hS.isHermitian.eq, Matrix.mul_assoc T, mul_nonsing_inv_cancel_left _ _ hdet,
+          nonsing_inv_mul_cancel_right _ _ hdet]
+    _ = TauCeti.wgm t A B := by
+        rw [hX'eq, wgm_eq_conjTranspose_mul_rpow_mul hB.posSemidef, hT.eq]
 
 end Matrix

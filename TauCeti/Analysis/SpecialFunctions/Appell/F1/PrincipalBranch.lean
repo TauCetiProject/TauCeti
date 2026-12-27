@@ -36,6 +36,8 @@ The principal branch `Complex.regularizedAppellF1` is the value of that continua
   in the numerator.
 * `Complex.regularizedAppellF1_eq_series`, `Complex.appellF1_eq_appellF1Series`: agreement with the
   series on the bidisc.
+* `Complex.regularizedAppellF1_swap`, `Complex.appellF1_swap`: exchanging the variables together
+  with `β` and `β′`.
 
 ## References
 
@@ -152,5 +154,32 @@ theorem regularizedAppellF1_eq_series (a b b' c : ℂ) {x y : ℂ} (h : (x, y) �
 theorem appellF1_eq_appellF1Series (a b b' c : ℂ) {x y : ℂ} (h : (x, y) ∈ appellBidisc) :
     appellF1 a b b' c x y = appellF1Series a b b' c x y := by
   rw [appellF1_def, appellF1Series_def, regularizedAppellF1_eq_series a b b' c h]
+
+/-- Exchanging the variables of `𝐅₁`, for all parameters and all `(x, y)`:
+`𝐅₁(α; β, β′; γ; x, y) = 𝐅₁(α; β′, β; γ; y, x)`. -/
+theorem regularizedAppellF1_swap (a b b' c x y : ℂ) :
+    regularizedAppellF1 a b b' c x y = regularizedAppellF1 a b' b c y x := by
+  -- Both sides are continuations of the same series to `appellDomain1`, which the exchange
+  -- preserves, and both vanish off it.
+  have hmem {p : ℂ × ℂ} : p.swap ∈ appellDomain1 ↔ p ∈ appellDomain1 := by
+    simp only [mem_appellDomain1, Prod.fst_swap, Prod.snd_swap, and_comm]
+  have hg : IsAppellContinuation appellDomain1
+      (fun p => regularizedAppellF1Series a b b' c p.1 p.2)
+      (fun p => regularizedAppellF1 a b' b c p.2 p.1) := by
+    refine ⟨fun p hp => ?_, fun p hp => ?_⟩
+    · exact ((isAppellContinuation_regularizedAppellF1 a b' b c).analyticOnNhd p.swap
+        (hmem.2 hp)).comp (analyticAt_snd.prod analyticAt_fst)
+    · have hp' : (p.2, p.1) ∈ appellBidisc :=
+        mem_appellBidisc_swap (appellSimplex_subset_appellBidisc hp)
+      exact (regularizedAppellF1_eq_series _ _ _ _ hp').trans
+        (regularizedAppellF1Series_swap _ _ _ _ _ _).symm
+  exact hg.regularizedAppellF1_eq_of_eq_zero
+    (fun p hp => regularizedAppellF1_of_notMem_appellDomain1 (mt hmem.1 hp)) (x, y)
+
+/-- Exchanging the variables of `F₁`, for all parameters and all `(x, y)`:
+`F₁(α; β, β′; γ; x, y) = F₁(α; β′, β; γ; y, x)`. -/
+theorem appellF1_swap (a b b' c x y : ℂ) :
+    appellF1 a b b' c x y = appellF1 a b' b c y x := by
+  rw [appellF1_def, appellF1_def, regularizedAppellF1_swap]
 
 end Complex

@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Polynomial.AlgebraMap
 public import Mathlib.RingTheory.Ideal.Quotient.Operations
 public import Mathlib.RingTheory.TensorProduct.Maps
 public import TauCeti.Algebra.GroupAction.AlgHom
@@ -85,6 +86,7 @@ ones, so the public `LinearMap.baseChange` API applies.
   `a ⊗ b ↦ x a * y b` for ring homomorphisms with commuting images, and
   `Algebra.TensorProduct.liftRingHom x y h` for a commutative target.
 * `Algebra.TensorProduct.productMap_eq_lift`: the product map is the tensor lift.
+* `Algebra.TensorProduct.congr_pow`: the powers of a tensor product of automorphisms.
 * `Algebra.TensorProduct.map_productMap_eq_zero_of_comp_eq`: if `p : T → U` equalizes
   `f, g : S → T`, then `p` kills `productMap f g e` (`s ⊗ t ↦ f s * g t`) for every `e` in the
   kernel of multiplication `S ⊗[R] S → S`.
@@ -97,6 +99,8 @@ ones, so the public `LinearMap.baseChange` API applies.
   naturality of tensor multiplication and cancellation of an inserted middle factor `1`.
 * `Algebra.TensorProduct.map_rTensor_eq_rTensor_lTensor`: `g ⊗ φ` after `f ⊗ id` is
   `(g ∘ f) ⊗ id` after `id ⊗ φ`, for algebra maps `g, φ` and a linear map `f`.
+* `Algebra.TensorProduct.map_baseChange_apply`: `φ ⊗ id` after the base change of a linear map
+  `L` is the base change of `L` after `φ ⊗ id`.
 * `Algebra.TensorProduct.map_assoc_tmul_one`: applying `f : B ⊗[R] C → D` after
   reassociating `y ⊗ 1` is the base change of `b ↦ f (b ⊗ 1)`.
 * `Algebra.TensorProduct.assoc_comp_includeLeft_comp_includeLeft`,
@@ -115,6 +119,8 @@ ones, so the public `LinearMap.baseChange` API applies.
   by the two kernels.
 * `Algebra.TensorProduct.coe_rid`: the right unitor `A ⊗[R] R ≃ₐ[S] A` is, as a function, the
   linear right unitor over `R`, whatever the scalars `S`.
+* `Algebra.TensorProduct.map_aeval_eq_aeval_map`: base change `ψ ⊗ id` along an algebra map
+  `ψ : P → T` carries polynomial evaluation over `P` to evaluation of the mapped polynomial.
 * `AlgHom.sectionBaseChange`: the base change `T ⊗[A] B →ₐ[T] T` of an `A`-algebra map
   `s : B →ₐ[A] A`, that is, the pullback to `Spec T` of the section of `Spec B → Spec A` given by
   `s`, with its value `AlgHom.sectionBaseChange_sum_tmul` on sums of pure tensors, its
@@ -356,6 +362,16 @@ theorem productMap_eq_lift {R A B S : Type*} [CommSemiring R] [Semiring A] [Semi
     productMap f g = lift f g (fun _ _ ↦ .all _ _) :=
   (productMap_eq_comp_map f g).trans (lmul'_comp_map f g)
 
+/-- The powers of the tensor product `e₁ ⊗ e₂` of two algebra automorphisms are the automorphisms
+`e₁ ^ n ⊗ e₂ ^ n`. -/
+theorem congr_pow {R S A B : Type*} [CommSemiring R] [CommSemiring S] [Algebra R S] [Semiring A]
+    [Algebra R A] [Algebra S A] [IsScalarTower R S A] [Semiring B] [Algebra R B]
+    (e₁ : A ≃ₐ[S] A) (e₂ : B ≃ₐ[R] B) (n : ℕ) :
+    congr e₁ e₂ ^ n = congr (e₁ ^ n) (e₂ ^ n) := by
+  induction n with
+  | zero => simp only [pow_zero, AlgEquiv.aut_one, congr_refl]
+  | succ n ih => simp only [pow_succ, ih, AlgEquiv.aut_mul, congr_trans]
+
 /-- Specializing the left tensor factor to a scalar evaluates the product map. -/
 theorem lid_map_toLinearMap_apply {R A C B : Type*} [CommSemiring R] [Semiring A]
     [Semiring C] [CommSemiring B] [Algebra R A] [Algebra R C] [Algebra R B]
@@ -527,6 +543,14 @@ theorem map_rTensor_eq_rTensor_lTensor {M C D : Type*} [AddCommMonoid M] [Module
   induction z using TensorProduct.inductionOn with
   | tmul m b => simp
   | add x y hx hy => simp only [map_add, hx, hy]
+
+/-- Applying `φ ⊗ id` after the base change of a linear map `L` is base changing `L` after
+`φ ⊗ id`: base change of linear maps is natural in the coefficient algebra. -/
+theorem map_baseChange_apply {P T C D : Type*} [CommSemiring P] [Algebra R P] [CommSemiring T]
+    [Algebra R T] [Semiring C] [Algebra R C] [Semiring D] [Algebra R D] (φ : P →ₐ[R] T)
+    (L : C →ₗ[R] D) (z : P ⊗[R] C) :
+    map φ (AlgHom.id R D) (L.baseChange P z) = L.baseChange T (map φ (AlgHom.id R C) z) := by
+  simpa only [AlgHom.rTensor_toLinearMap_apply] using LinearMap.rTensor_baseChange φ z L
 
 section AssocInclude
 
@@ -703,6 +727,24 @@ theorem coe_rid (R S A : Type*) [CommSemiring R] [CommSemiring S] [Algebra R S] 
   induction x using TensorProduct.inductionOn with
   | tmul a r => simp
   | add x y hx hy => simp [hx, hy]
+
+section Aeval
+
+open scoped Polynomial
+
+variable {R P T B : Type*} [CommSemiring R] [CommSemiring P] [Algebra R P] [CommSemiring T]
+  [Algebra R T] [Semiring B] [Algebra R B]
+
+/-- Base change along `ψ : P →ₐ[R] T` carries the value of a polynomial `q` over `P` at an element
+`z` of `P ⊗[R] B` to the value of `q.map ψ` at the image of `z` in `T ⊗[R] B`. -/
+theorem map_aeval_eq_aeval_map (ψ : P →ₐ[R] T) (q : P[X]) (z : P ⊗[R] B) :
+    map ψ (AlgHom.id R B) (Polynomial.aeval z q) =
+      Polynomial.aeval (map ψ (AlgHom.id R B) z) (q.map (ψ : P →+* T)) := by
+  refine Polynomial.map_aeval_eq_aeval_map (ψ := (map ψ (AlgHom.id R B)).toRingHom) ?_ q z
+  ext a
+  simp [algebraMap_apply]
+
+end Aeval
 
 end Algebra.TensorProduct
 

@@ -13,12 +13,13 @@ public import Mathlib.Topology.ContinuousMap.CompactlySupported
 public import TauCeti.Topology.ContinuousMap.CompactlySupported
 import Mathlib.Analysis.Distribution.AEEqOfIntegralContDiff
 import Mathlib.Analysis.InnerProductSpace.LinearMap
-import Mathlib.MeasureTheory.Integral.Bochner.Set
+import TauCeti.MeasureTheory.Integral.Bochner.Set
 import Mathlib.MeasureTheory.Integral.CompactlySupported
 import Mathlib.MeasureTheory.Measure.WithDensity
 import TauCeti.Analysis.Calculus.LineDeriv.IntegrationByParts
 import TauCeti.Geometry.Manifold.Measure.PeakFunction
 import TauCeti.MeasureTheory.Function.LocallyIntegrable
+import TauCeti.MeasureTheory.Group.CompactSupport
 
 /-!
 # Integrals of test functions against measures
@@ -214,17 +215,7 @@ the integral of a nonnegative test function that is at least one on `K`. -/
 theorem measureReal_le_integral [OpensMeasurableSpace E] {ψ : 𝓓^{n}(Ω, ℝ)} (ν : Measure Ω)
     [IsFiniteMeasureOnCompacts ν] (hψ : ∀ x, 0 ≤ ψ x) {K : Set E} (hK : ∀ x ∈ K, 1 ≤ ψ x) :
     ν.real (((↑) : Ω → E) ⁻¹' K) ≤ ∫ x, ψ x ∂ν := by
-  -- The set where `ψ ≥ 1` lies in the compact set `tsupport ψ`, so it has finite measure.
-  have hfin : ν {x : Ω | 1 ≤ ψ x} ≠ ⊤ := by
-    have hc := ψ.toCompactlySupportedContinuousMap.hasCompactSupport.isCompact
-    rw [tsupport_toCompactlySupportedContinuousMap] at hc
-    refine measure_ne_top_of_subset (fun x (hx : 1 ≤ ψ x) ↦ ?_) hc.measure_ne_top
-    exact subset_tsupport _ (one_pos.trans_le hx).ne'
-  calc ν.real (((↑) : Ω → E) ⁻¹' K) ≤ ν.real {x : Ω | 1 ≤ ψ x} :=
-        measureReal_mono (fun x hx ↦ hK x hx) hfin
-    _ ≤ ∫ x, ψ x ∂ν := by
-        simpa using mul_meas_ge_le_integral_of_nonneg (f := fun x : Ω ↦ ψ x)
-          (ae_of_all _ fun x ↦ hψ x) ψ.integrable_subtype 1
+  exact ψ.integrable_subtype.measureReal_le_integral (ae_of_all _ fun x ↦ hψ x) fun x hx ↦ hK x hx
 
 /-- A continuous pairing, semilinear in the test function and linear in the locally integrable
 factor, is integrable on the subspace `Ω`. This includes both bilinear maps and inner products. -/
@@ -372,16 +363,11 @@ theorem integral_lineDeriv_eq_zero (φ : 𝓓^{n}(Ω, F)) (hn : 1 ≤ n) (w : E)
   simp_rw [(hc.differentiable one_ne_zero _).lineDeriv_eq_fderiv]
   have hd : Continuous (fun x ↦ fderiv ℝ φ x w) :=
     (hc.continuous_fderiv one_ne_zero).clm_apply continuous_const
-  -- A nonzero integral gives a nonempty open superlevel set of finite measure.
-  -- Its translates cover every compact set, so the nonzero invariant measure is Haar.
+  -- Otherwise the integral vanishes already, before using the Haar measure formula.
   by_contra h
-  have hi := Integrable.of_integral_ne_zero h
-  obtain ⟨x, hx⟩ := exists_ne_zero_of_integral_ne_zero h
-  have hp := half_pos (norm_pos_iff.2 hx)
-  have : IsFiniteMeasureOnCompacts μ :=
-    ⟨fun _ hK ↦ measure_lt_top_of_isCompact_of_isAddLeftInvariant _
-      (isOpen_lt continuous_const hd.norm) ⟨x, half_lt_self (norm_pos_iff.2 hx)⟩
-      (hi.measure_norm_gt_lt_top hp).ne hK⟩
+  have : IsFiniteMeasureOnCompacts μ := by
+    by_contra hμ
+    exact h (integral_eq_zero_of_not_isFiniteMeasureOnCompacts_of_isAddLeftInvariant hμ hd)
   have : NeZero μ := ⟨fun hμ ↦ h (by simp [hμ])⟩
   have : μ.IsAddHaarMeasure := {}
   exact h (TauCeti.integral_fderiv_apply_eq_zero_of_hasCompactSupport hc φ.hasCompactSupport w)

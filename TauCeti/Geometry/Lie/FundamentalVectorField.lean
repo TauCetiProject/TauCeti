@@ -54,6 +54,11 @@ constructions, such as the defining equation `d⟨μ, ξ⟩ = ι_{ξ_M} ω` of a
   `φ : K →* G`, the fundamental vector field of `ξ ∈ Lie(K)` is that of `dφ ξ ∈ Lie(G)`; it
   vanishes at points fixed by `φ K`
   (`MonoidHom.fundamentalVectorField_groupLieAlgebraMap_eq_zero_of_forall_smul_eq`).
+* `MonoidHom.isotropy_fundamental_eq_bot_of_surjective_groupLieAlgebraMap`: along a homomorphism
+  `φ : K →* G` with surjective differential, `G` acts locally freely wherever `K` does; and, for
+  `φ` differentiable at the identity, `dφ` is injective as soon as `K` acts locally freely at one
+  point
+  (`MonoidHom.injective_groupLieAlgebraMap_of_isotropy_fundamental_eq_bot`).
 * `TauCeti.mfderiv_fundamentalVectorField_of_map_smul_monoidHom`: a map `f` with
   `f (g • x) = φ g • f x` sends `ξ_M` to `(dφ ξ)_N`.
 * `TauCeti.fundamentalVectorField_prod_of_smul_eq`: for an action on `M × N` through
@@ -963,6 +968,35 @@ theorem _root_.MonoidHom.groupLieAlgebraMap_mem_isotropy_fundamental_iff (φ : K
       η ∈ (InfinitesimalAction.fundamental J K I' M).isotropy x := by
   simp only [InfinitesimalAction.mem_isotropy_iff, InfinitesimalAction.fundamental_apply,
     φ.fundamentalVectorField_groupLieAlgebraMap hφ hsmul]
+
+/-- **The differential at a locally free point is injective.** If `K` acts through a homomorphism
+`φ : K →* G` that is differentiable at the identity, `k • y = φ k • y`, and the isotropy algebra
+`𝔨_x` is trivial at some point `x`, then the differential `dφ` is injective: its kernel lies in
+`𝔨_x`. -/
+theorem _root_.MonoidHom.injective_groupLieAlgebraMap_of_isotropy_fundamental_eq_bot (φ : K →* G)
+    (hφ : MDifferentiableAt J I φ 1) (hsmul : ∀ (k : K) (y : M), k • y = φ k • y) {x : M}
+    (hx : (InfinitesimalAction.fundamental J K I' M).isotropy x = ⊥) :
+    Injective (φ.groupLieAlgebraMap J I) := by
+  refine (injective_iff_map_eq_zero _).2 fun η hη ↦ ?_
+  have hmem := (φ.groupLieAlgebraMap_mem_isotropy_fundamental_iff hφ hsmul (I' := I')
+    (x := x)).1 (hη ▸ zero_mem _)
+  rwa [hx, LieSubalgebra.mem_bot] at hmem
+
+/-- **Local freeness along a surjective differential.** If `K` acts through a homomorphism
+`φ : K →* G` with surjective differential `dφ`, `k • y = φ k • y`, then `G` acts locally freely
+wherever `K` does: a trivial isotropy algebra `𝔨_x` forces a trivial `𝔤_x`. If `φ` is not
+differentiable at the identity, then `dφ = 0`, so its surjectivity forces `Lie(G) = 0`. -/
+theorem _root_.MonoidHom.isotropy_fundamental_eq_bot_of_surjective_groupLieAlgebraMap (φ : K →* G)
+    (hsmul : ∀ (k : K) (y : M), k • y = φ k • y) (hdφ : Surjective (φ.groupLieAlgebraMap J I))
+    {x : M} (hx : (InfinitesimalAction.fundamental J K I' M).isotropy x = ⊥) :
+    (InfinitesimalAction.fundamental I G I' M).isotropy x = ⊥ := by
+  refine (LieSubalgebra.eq_bot_iff _).2 fun ξ hξ ↦ ?_
+  obtain ⟨η, rfl⟩ := hdφ ξ
+  by_cases hφ : MDifferentiableAt J I φ 1
+  · have hη := (φ.groupLieAlgebraMap_mem_isotropy_fundamental_iff hφ hsmul).1 hξ
+    rw [hx, LieSubalgebra.mem_bot] at hη
+    rw [hη, map_zero]
+  · rw [φ.groupLieAlgebraMap_eq_zero_of_not_mdifferentiableAt hφ, FunLike.coe_zero, Pi.zero_apply]
 
 end Homomorphism
 

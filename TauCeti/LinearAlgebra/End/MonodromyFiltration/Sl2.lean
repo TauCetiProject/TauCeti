@@ -5,14 +5,16 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Lie.Sl2.TripleOrZero.Basic
+public import TauCeti.Algebra.Lie.Sl2.TripleOrZero.WeightFiltration
 public import TauCeti.LinearAlgebra.End.MonodromyFiltration.AssociatedGraded
 public import TauCeti.LinearAlgebra.End.MonodromyFiltration.Decomposition
 import TauCeti.Algebra.DirectSum.Internal
 import TauCeti.Algebra.DirectSum.Shift
+import TauCeti.Algebra.Lie.Sl2.TripleOrZero.EigenspaceMap
+import TauCeti.LinearAlgebra.End.MonodromyFiltration.Grading
 
 /-!
-# The `𝔰𝔩₂`-action on the associated graded of a monodromy filtration
+# Monodromy filtrations and `𝔰𝔩₂`
 
 Let `F` be a monodromy filtration, centred at `c`, of an endomorphism `N` of a module over a ring,
 and let `gr = ⨁ a, gr_a` be its associated graded module. The endomorphism `Y` of `gr` induced by
@@ -42,6 +44,11 @@ The lowering operator `Y`, `Module.End.associatedGradedMap`, with the relation
 the weight operator `H`, `TauCeti.associatedGradedWeight`, is in
 `TauCeti.Algebra.Module.Filtration.AssociatedGraded`.
 
+Conversely, let the lowering element `f` of a triple `(h, e, f)` act on a finite-dimensional module
+over a field of characteristic zero as `N`. Then `N ^ k` maps the eigenspace of `h` at `k`
+isomorphically onto the eigenspace at `-k`, so the monodromy filtration of `N` is the filtration by
+the eigenvalues of `h`, `TauCeti.weightFiltration`.
+
 ## Main definitions
 
 * `Module.End.IsMonodromyFiltration.gradedPieceRaise`: the raising map `gr_a → gr_{a + 2}`.
@@ -69,6 +76,8 @@ the weight operator `H`, `TauCeti.associatedGradedWeight`, is in
   `Module.End.IsMonodromyFiltration.eq_sl2Hom`: in characteristic zero, `X` is the only
   endomorphism satisfying the relations with the given `Y` and `H`, so the `𝔰𝔩₂`-action is the
   only one with lowering operator `Y` and weight operator `H`.
+* `TauCeti.IsSl2TripleOrZero.monodromyFiltration_toEnd_f`: the monodromy filtration of the lowering
+  operator of a triple is the weight filtration of its neutral element.
 
 ## Implementation notes
 
@@ -458,3 +467,36 @@ end IsMonodromyFiltration
 end Field
 
 end Module.End
+
+namespace TauCeti.IsSl2TripleOrZero
+
+open Module LieModule
+
+attribute [local instance 100] LieRing.ofAssociativeRing
+
+variable {K L M : Type*} [Field K] [CharZero K] [LieRing L] [LieAlgebra K L]
+  [AddCommGroup M] [Module K M] [LieRingModule L M] [LieModule K L M] [FiniteDimensional K M]
+  {h e f : L}
+
+/-- **The monodromy filtration is the weight filtration.** If the lowering element `f` of a
+zero-inclusive `𝔰𝔩₂` triple acts on `M` as `N`, then the step `a` of the monodromy filtration of `N`
+is the sum of the eigenspaces of the neutral element `h` at the integers `j ≤ a`. -/
+theorem monodromyFiltration_toEnd_f (t : IsSl2TripleOrZero h e f) :
+    (toEnd K L M f).monodromyFiltration = weightFiltration K h M := by
+  have hbij (j : ℕ) := t.bijOn_toEnd_f_pow_eigenspace (K := K) (M := M) j
+  have hgr : (toEnd K L M f).IsMonodromyGrading 0
+      fun j : ℤ ↦ (toEnd K L M h).eigenspace (j : K) := by
+    refine ⟨DirectSum.isInternal_submodule_of_iSupIndep_of_iSup_eq_top
+      ((toEnd K L M h).eigenspaces_iSupIndep.comp Int.cast_injective)
+      t.iSup_eigenspace_toEnd_intCast_eq_top, fun k ↦ ?_, fun j ↦ ?_, fun j ↦ ?_⟩
+    · rintro _ ⟨x, hx, rfl⟩
+      simpa using t.lie_mem_eigenspace_sub_two hx
+    · rw [← SetLike.coe_subset_coe, Submodule.map_coe]
+      simpa using (hbij j).image_eq.ge
+    · rw [Submodule.disjoint_def]
+      intro x hx hx0
+      exact (hbij j).injOn (by simpa using hx) (zero_mem _) (by simpa using hx0)
+  funext a
+  rw [hgr.monodromyFiltration_eq_biSup_le, zero_add, weightFiltration_def]
+
+end TauCeti.IsSl2TripleOrZero

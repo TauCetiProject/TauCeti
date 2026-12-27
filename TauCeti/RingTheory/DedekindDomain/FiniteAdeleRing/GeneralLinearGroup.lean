@@ -14,6 +14,7 @@ public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.LocalUnits
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.MulIndicator
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Place
 import Mathlib.Topology.Algebra.Group.Matrix
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
 import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.Basic
 
 /-!
@@ -56,9 +57,15 @@ trivial at complementary sets of places
 * `IsDedekindDomain.FiniteAdeleRing.matrix_ext`,
   `IsDedekindDomain.FiniteAdeleRing.generalLinearGroup_ext`: matrices over `𝔸ᶠ`, and elements of
   `GL_n(𝔸ᶠ)`, are determined by their components.
+* `IsDedekindDomain.FiniteAdeleRing.mulVec_apply_apply`: the component at `u` of `M z` is
+  computed from the components of `M` and `z` at `u`.
+* `IsDedekindDomain.FiniteAdeleRing.map_proj_map_algebraMap`: the component at `v` of a rational
+  matrix in `GL_n(𝔸ᶠ)` is its entrywise image in `GL_n(K_v)`.
 * `IsDedekindDomain.FiniteAdeleRing.map_proj_ofAdicCompletionGL_self`,
   `IsDedekindDomain.FiniteAdeleRing.map_proj_ofAdicCompletionGL_of_ne`: the components of
   `ofAdicCompletionGL K v g`.
+* `IsDedekindDomain.FiniteAdeleRing.comap_ofAdicCompletionGL_iInf`: the preimage under
+  `ofAdicCompletionGL K v` of a product `∏_w U_w` of local subgroups is `U_v`.
 * `IsDedekindDomain.FiniteAdeleRing.ofAdicCompletionMatrix_apply_mem_integralAdeles`: if `A` has
   integral entries, so has `ofAdicCompletionMatrix K v A`.
 * `IsDedekindDomain.FiniteAdeleRing.det_ofAdicCompletionMatrix`,
@@ -119,6 +126,15 @@ theorem matrix_ext {m n : Type*} {X Y : Matrix m n (FiniteAdeleRing R K)}
   Matrix.ext fun i j ↦ FiniteAdeleRing.ext K fun v ↦ by
     simpa using congr_fun₂ (h v) i j
 
+/-- The component at `u` of `M z`, for a matrix `M` and a vector `z` over the finite adeles, is
+the product of their components at `u`. -/
+@[simp]
+theorem mulVec_apply_apply {m n : Type*} [Fintype n] (M : Matrix m n (FiniteAdeleRing R K))
+    (z : n → FiniteAdeleRing R K) (i : m) (u : HeightOneSpectrum R) :
+    (M *ᵥ z) i u = (M.map (proj K u) *ᵥ fun j ↦ z j u) i := by
+  simpa [Function.comp_def] using
+    RingHom.map_mulVec (proj K u : FiniteAdeleRing R K →+* u.adicCompletion K) M z i
+
 variable {ι : Type*} [Fintype ι] [DecidableEq ι]
 
 /-- An element of `GL_n(𝔸ᶠ)` is determined by its components at the finite places. -/
@@ -135,6 +151,15 @@ theorem apply_eq_map_proj_apply (M : GL ι (FiniteAdeleRing R K)) (v : HeightOne
       (GeneralLinearGroup.map (proj K v : _ →+* v.adicCompletion K) M :
         Matrix ι ι (v.adicCompletion K)) i j := by
   simp only [GeneralLinearGroup.map_apply, RingHom.coe_coe, proj_apply]
+
+/-- The local component at `v` of a rational matrix `γ ∈ GL_ι(K)`, viewed in `GL_ι(𝔸_{K,f})` through
+the diagonal embedding, is the entrywise image of `γ` in `GL_ι(K_v)`. -/
+@[simp]
+theorem map_proj_map_algebraMap (γ : GL ι K) (v : HeightOneSpectrum R) :
+    Matrix.GeneralLinearGroup.map (proj K v : FiniteAdeleRing R K →+* v.adicCompletion K)
+        (Matrix.GeneralLinearGroup.map (algebraMap K (FiniteAdeleRing R K)) γ) =
+      Matrix.GeneralLinearGroup.map (algebraMap K (v.adicCompletion K)) γ :=
+  Matrix.GeneralLinearGroup.map_algHom_map_algebraMap (proj K v).toAlgHom γ
 
 /-- Two elements of `GL_n(𝔸ᶠ)` **commute when their components commute at every place**. -/
 theorem commute_of_forall_commute_map_proj {x y : GL ι (FiniteAdeleRing R K)}
@@ -284,6 +309,21 @@ theorem map_proj_ofAdicCompletionGL_of_ne {u v : HeightOneSpectrum R} (h : u ≠
     GeneralLinearGroup.map (proj K u : _ →+* u.adicCompletion K) (ofAdicCompletionGL K v g) = 1 :=
   GeneralLinearGroup.ext fun i j ↦ by
     simpa using congr_fun₂ (map_proj_ofAdicCompletionMatrix_of_ne (K := K) h g.val) i j
+
+/-- **The local factors of a product are its factors**: for subgroups `U_v ≤ GL_n(K_v)`, a matrix
+at a single place `v`, extended by the identity, lies in `∏_w U_w` exactly when it lies
+in `U_v`. -/
+theorem comap_ofAdicCompletionGL_iInf (U : ∀ v : HeightOneSpectrum R,
+    Subgroup (GL ι (v.adicCompletion K))) (v : HeightOneSpectrum R) :
+    (⨅ w, (U w).comap (GeneralLinearGroup.map (proj K w : _ →+* w.adicCompletion K))).comap
+      (ofAdicCompletionGL K v) = U v := by
+  ext g
+  simp only [Subgroup.mem_comap, Subgroup.mem_iInf]
+  refine ⟨fun h ↦ by simpa using h v, fun h w ↦ ?_⟩
+  obtain rfl | hw := eq_or_ne w v
+  · simpa using h
+  · rw [map_proj_ofAdicCompletionGL_of_ne hw]
+    exact one_mem _
 
 /-- The determinant of the element of `GL_n(𝔸ᶠ)` with component `g` at `v` and `1` elsewhere is
 the finite idele with component `det g` at `v` and `1` elsewhere. -/

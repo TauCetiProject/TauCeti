@@ -43,6 +43,19 @@ theorem simplexOnFull_apply
   unfold simplexOnFull
   rfl
 
+/-- The image of a native simplex is compact. -/
+theorem isCompact_range_simplexOnFull (σ : (lipschitzSingularSubcomplex M).obj (.op ⦋n⦌)) :
+    IsCompact (Set.range (simplexOnFull σ)) := by
+  have : CompactSpace (fullSimplex n) := isCompact_iff_compactSpace.1 (isCompact_fullSimplex n)
+  exact isCompact_range (simplexOnFull σ).continuous
+
+/-- The image of a native simplex is preconnected. -/
+theorem isPreconnected_range_simplexOnFull (σ : (lipschitzSingularSubcomplex M).obj (.op ⦋n⦌)) :
+    IsPreconnected (Set.range (simplexOnFull σ)) := by
+  have : PreconnectedSpace (fullSimplex n) :=
+    isPreconnected_iff_preconnectedSpace.1 (convex_fullSimplex n).isPreconnected
+  exact isPreconnected_range (simplexOnFull σ).continuous
+
 /-- Every native Lipschitz simplex is Lipschitz on the full coordinate simplex. -/
 theorem exists_lipschitzWith_simplexOnFull
     (σ : (lipschitzSingularSubcomplex M).obj (.op ⦋n⦌)) :

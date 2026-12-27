@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Matrix.Polar.Rectangular
+import TauCeti.Analysis.InnerProductSpace.UnitarilyInvariantSeminorm.OpNorm
 import TauCeti.Analysis.Matrix.Eigenvalues.Basic
 import TauCeti.Analysis.Matrix.Eigenvalues.Gram
 import TauCeti.Analysis.Real.Sqrt
@@ -19,7 +20,8 @@ Let `X` be a real matrix with orthonormal columns and let `Z` satisfy
 factor `R` has orthonormal columns. The identity `Rᵀ * R = 1` allows another tangent
 step at `R`. Norm preservation is useful for estimating the distance between the
 step and its polar retraction. The ordered singular values of `X + Z` are
-`√(1 + σᵢ(Z)²)`, all at least one up to the column dimension. The square root of
+`√(1 + σᵢ(Z)²)`, all at least one up to the column dimension and at most
+`√(1 + ‖Z‖_op²)`. The square root of
 `1 + Zᵀ * Z` takes `R` back to `X + Z` by right multiplication, and its inverse
 gives the retraction explicitly.
 
@@ -76,6 +78,21 @@ theorem one_le_singularValues_toEuclideanLin_add_of_tangent
     1 ≤ (toEuclideanLin (X + Z)).singularValues i := by
   rw [X.singularValues_toEuclideanLin_add_of_tangent hX hZ hi]
   exact Real.one_le_sqrt_one_add_sq _
+
+/-- Every singular value of a Stiefel tangent step is at most `√(1 + ‖Z‖_op²)`, where
+`‖Z‖_op` is the operator norm of `Z`. -/
+theorem singularValues_toEuclideanLin_add_le_of_tangent
+    (hX : Xᵀ * X = 1) (hZ : Xᵀ * Z + Zᵀ * X = 0) (i : ℕ) :
+    (toEuclideanLin (X + Z)).singularValues i ≤
+      √(1 + ‖(toEuclideanLin Z).toContinuousLinearMap‖ ^ 2) := by
+  by_cases hi : i < Fintype.card n
+  · rw [X.singularValues_toEuclideanLin_add_of_tangent hX hZ hi]
+    gcongr
+    · exact (toEuclideanLin Z).singularValues_nonneg i
+    · rw [← TauCeti.UnitarilyInvariantSeminorm.opNorm_apply]
+      exact (toEuclideanLin Z).singularValues_le_opNorm i
+  · rw [LinearMap.singularValues_of_finrank_le _ (by simpa using hi)]
+    positivity
 
 open scoped MatrixOrder
 

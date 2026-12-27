@@ -7,6 +7,7 @@ module
 
 public import Mathlib.RingTheory.Flat.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Representation.UnipotentPoint.Basic
+import TauCeti.Algebra.Coalgebra.Comodule.Transport
 
 /-!
 # Naturality of unipotent points in the value algebra
@@ -34,6 +35,8 @@ uses flatness to make the comparison map injective.
   the value algebra.
 * `TauCeti.HopfAlgebra.isUnipotentPoint_mapValue_iff_of_injective`: over a field, injective changes
   of the value algebra preserve and reflect unipotence.
+* `TauCeti.HopfAlgebra.IsUnipotentPoint.isNilpotent_basePointsRepresentation_sub_one`: over a field,
+  a unipotent rational point acts unipotently on every finite-dimensional comodule, in any universe.
 
 ## References
 
@@ -124,22 +127,6 @@ theorem isNilpotent_endOfPoint_comp_iff_of_injective [Module.Flat R V]
     simp
   · exact fun hg ↦ isNilpotent_endOfPoint_comp g φ hg
 
-/-- Nilpotence of a point action after subtracting the identity restricts along a comodule
-morphism whose scalar extension to the value algebra is injective. -/
-theorem isNilpotent_endOfPoint_sub_one_of_injective {W : Type*} [AddCommGroup W] [Module R W]
-    [Comodule R H W] (f : Hom R H V W) (g : H →ₐ[R] A)
-    (hf : Function.Injective (f.toLinearMap.baseChange A))
-    (hg : IsNilpotent (endOfPoint W g - 1)) :
-    IsNilpotent (endOfPoint V g - 1) := by
-  obtain ⟨n, hn⟩ := hg
-  have hnat : f.toLinearMap.baseChange A ∘ₗ (endOfPoint V g - 1) =
-      (endOfPoint W g - 1) ∘ₗ f.toLinearMap.baseChange A := by
-    rw [LinearMap.comp_sub, LinearMap.sub_comp, baseChange_comp_endOfPoint]
-    simp only [Module.End.one_eq_id, LinearMap.comp_id, LinearMap.id_comp]
-  have hpow := (Module.End.commute_pow_left_of_commute hnat.symm n).symm
-  refine ⟨n, LinearMap.ext fun x ↦ hf ?_⟩
-  simpa [hn] using congr($hpow x)
-
 end Comodule
 
 namespace HopfAlgebra
@@ -199,6 +186,34 @@ theorem isUnipotentPoint_toConv_comp_iff (g : WithConv (H →ₐ[k] K))
     isUnipotentPoint_mapValue_iff_of_injective g φ φ.injective
 
 end FieldExtension
+
+section BasePoints
+
+/-- A unipotent base-valued point acts on every finite-dimensional comodule by an operator `ρ(u)`
+with `ρ(u) - 1` nilpotent. The comodule may lie in any universe. -/
+theorem IsUnipotentPoint.isNilpotent_basePointsRepresentation_sub_one {k : Type*} {H : Type*}
+    [Field k] [CommRing H] [_root_.HopfAlgebra k H] {u : WithConv (H →ₐ[k] k)}
+    (hu : IsUnipotentPoint u) (M : Type*) [AddCommGroup M] [Module k M] [Comodule k H M]
+    [FiniteDimensional k M] :
+    _root_.IsNilpotent (Comodule.basePointsRepresentation (H := H) M u - 1) := by
+  -- Transport `M` to a coordinate space, which lies in the universe of `k`.
+  let e : M ≃ₗ[k] (Fin (Module.finrank k M) → k) := (Module.finBasis k M).equivFun
+  let _ : Comodule k H (Fin (Module.finrank k M) → k) := Comodule.Transport (C := H) e
+  have h : _root_.IsNilpotent (Comodule.endOfPoint M u.ofConv - 1) :=
+    Comodule.isNilpotent_endOfPoint_sub_one_of_injective
+      (Comodule.transportToHom (R := k) (C := H) e) u.ofConv
+      (by rw [Comodule.transportToHom_toLinearMap]; exact (e.lTensor k).injective)
+      ((isUnipotentPoint_iff_forall_isNilpotent_endOfPoint_sub_one u).1 hu
+        (FGComoduleCat.of (R := k) (C := H) (Fin (Module.finrank k M) → k)))
+  have key : Comodule.basePointsRepresentation (H := H) M u =
+      (TensorProduct.lid k M).conjRingEquiv (Comodule.endOfPoint M u.ofConv) :=
+    LinearMap.ext fun m ↦ by
+      rw [Comodule.basePointsRepresentation_apply, LinearEquiv.conjRingEquiv_apply_apply,
+        TensorProduct.lid_symm_apply]
+  rw [key, ← map_one (TensorProduct.lid k M).conjRingEquiv, ← map_sub]
+  exact h.map (TensorProduct.lid k M).conjRingEquiv
+
+end BasePoints
 
 end HopfAlgebra
 

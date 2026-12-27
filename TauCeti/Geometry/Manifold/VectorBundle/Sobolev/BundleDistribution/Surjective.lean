@@ -70,6 +70,8 @@ The isomorphism then follows from the open mapping theorem.
   of a Sobolev section whose support lies inside one chart.
 * `TauCeti.FiniteBundleAtlas.exists_ofSection_eq_of_memBesselPotential`: an `H^{0,p}`
   distributional section is the distributional section of a locally integrable section.
+* `TauCeti.SquareChartPartition.exists_ofSection_eq_toDistribution`: its consequence that every
+  element of `H^s(V)`, `s ≥ 0`, is given by a locally integrable section.
 * `TauCeti.SobolevSection.exists_toBundleDistribution_eq`: an `H^{k,p}` distributional section is
   the distributional section of an element of `W^{k,p}(V)`, and
   `TauCeti.SobolevSection.memBesselPotential_iff_exists_toBundleDistribution_eq` the resulting
@@ -279,6 +281,31 @@ theorem exists_ofSection_eq_of_memBesselPotential [SigmaCompactSpace M] {p : ℝ
 
 end TauCeti.FiniteBundleAtlas
 
+namespace TauCeti.SquareChartPartition
+
+variable {E : Type u} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
+  [MeasurableSpace E] [BorelSpace E] {M : Type*} [TopologicalSpace M] [ChartedSpace E M]
+  [IsManifold 𝓘(ℝ, E) ∞ M] [T2Space M] [CompactSpace M]
+  {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F]
+  {V : M → Type*} [TopologicalSpace (TotalSpace F V)] [∀ x, AddCommGroup (V x)]
+  [∀ x, Module ℝ (V x)] [∀ x, TopologicalSpace (V x)] [FiberBundle F V] [VectorBundle ℝ F V]
+  [ContMDiffVectorBundle ∞ F V 𝓘(ℝ, E)]
+
+/-- **Elements of `H^s`, `s ≥ 0`, are sections.** On a compact manifold the distributional section
+of every element of `H^s(V)`, `s ≥ 0`, is that of a locally integrable section. -/
+theorem exists_ofSection_eq_toDistribution {κ : Type*} [Fintype κ]
+    (P : SquareChartPartition κ 𝓘(ℝ, E) (F →L[ℝ] ℝ)
+      (fun x ↦ V x →L[ℝ] DensityBundle 𝓘(ℝ, E) M x))
+    {s : ℝ} (hs : 0 ≤ s) (u : P.sobolevSpace s) :
+    ∃ v : ∀ x, V x, LocallyIntegrableSection 𝓘(ℝ, E) F v ∧
+      BundleDistribution.ofSection 𝓘(ℝ, E) F v = P.toDistribution s u := by
+  obtain ⟨A⟩ := FiniteBundleAtlas.nonempty (E := E) (M := M) (F := F) (V := V)
+  rw [← P.toDistribution_inclusion hs u]
+  exact A.exists_ofSection_eq_of_memBesselPotential ENNReal.one_lt_two ENNReal.ofNat_ne_top P
+    (P.memBesselPotential_two_iff_memSobolev.2 (P.memSobolev_toDistribution _ _))
+
+end TauCeti.SquareChartPartition
+
 /-! ### `H^{k,p}` distributional sections are `W^{k,p}` sections -/
 
 namespace TauCeti.SobolevSection
@@ -332,16 +359,9 @@ theorem exists_toBundleDistribution_eq {T : BundleDistribution 𝓘(ℝ, E) M F 
     filter_upwards [Wkp.value_restrictL_ae hiU k u,
       ae_restrict_of_ae_restrict_of_subset hiU hu] with y h₁ h₂
     rw [h₁, h₂, A.localRep_center]
-  choose u hu using fun i j ↦ hwkp i ((finBasis ℝ F).coord j).toContinuousLinearMap
-  let w : A.sectionChartData.SobolevData volume p k := fun i j ↦ u i j
-  have hrep (i : Fin A.n) : A.sectionChartData.chartValueL volume p k i w
-      =ᵐ[volume.restrict (A.image i)] A.sectionChartData.coord i s :=
-    A.sectionChartData.chartValueL_ae_eq_coord volume p k fun j ↦ by
-      filter_upwards [hu i j, A.sectionChartData_coord_ae_eq volume i s] with y h₁ h₂
-      exact h₁.trans (congrArg ((finBasis ℝ F).coord j) h₂).symm
-  exact ⟨⟨w, (A.sectionChartData.mem_sobolevSections_iff volume p k).2 ⟨s, hrep⟩⟩,
-    toBundleDistribution_eq_ofSection fun i ↦
-      (hrep i).trans (A.sectionChartData_coord_ae_eq volume i s)⟩
+  obtain ⟨w, hw⟩ := exists_represents_iff_forall_exists_value_ae_eq.2 fun i j ↦
+    hwkp i ((finBasis ℝ F).coord j).toContinuousLinearMap
+  exact ⟨w, toBundleDistribution_eq_ofSection hw⟩
 
 include hp hp_top in
 /-- **The `H^{k,p}` distributional sections are the `W^{k,p}` sections.** Let `1 < p < ∞`. A

@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Variational.PolynomialJet.Maxwell.Source
 import TauCeti.LinearAlgebra.Matrix.Symmetric.SumSwap
+import TauCeti.RingTheory.Derivation.Basic
 import Mathlib.Tactic.LinearCombination
 import Mathlib.Tactic.Module
 

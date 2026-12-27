@@ -7,7 +7,7 @@ module
 
 public import Mathlib.AlgebraicGeometry.Over
 public import TauCeti.AlgebraicGeometry.LineBundle.Pairing.Kernel
-public import TauCeti.CategoryTheory.Monoidal.Grp.Translation
+public import TauCeti.CategoryTheory.Monoidal.Grp.Translation.Basic
 
 /-!
 # The Mumford correspondence on line-bundle classes
@@ -18,6 +18,8 @@ homomorphisms, also along those lying over a change of base such as the passage 
 isomorphisms of monoid schemes preserve its triviality, and it is invariant under interchange of
 the factors when `G` is commutative. For a class with trivial cube class it is also invariant
 under left multiplication by an `S`-point (`mumfordClass_pullback_mulLeft_of_cubeClass_eq_one`).
+Along `a × id : T ×ₛ G ⟶ G ×ₛ G` it pulls back to the pairing of the `T`-point `a` with the second
+projection (`pullback_whiskerRight_mumfordClass`).
 
 On a group scheme, the kernel `K(c)` of the pairing of a class `c`
 (`TauCeti.AlgebraicGeometry.LineBundleClass.pairingKernel`) consists of the `T`-points `a` along
@@ -65,6 +67,13 @@ theorem mumfordClass_apply (G : Over S) [MonObj G] (L : LineBundleClass G.left) 
     rw [Hom.mul_def, lift_fst_snd, Category.id_comp]
   simp only [mumfordClass_eq_pairing, pairing_def, hmul, Hom.one_def, div_eq_mul_inv,
     mul_inv, mul_assoc]
+
+/-- The Mumford class of `c` pulls back along `a × id : T ×ₛ G ⟶ G ×ₛ G` to the pairing of `c`
+with `a` and the second projection of `T ×ₛ G`. -/
+theorem pullback_whiskerRight_mumfordClass (G : Over S) [MonObj G] (c : LineBundleClass G.left)
+    {T : Over S} (a : T ⟶ G) :
+    pullback (a ▷ G).left (mumfordClass G c) = pairing c (fst T G ≫ a) (snd T G) := by
+  rw [mumfordClass_eq_pairing, pullback_pairing, whiskerRight_fst, whiskerRight_snd]
 
 /-- The Mumford class restricts to the trivial class along `x ↦ (x, 1)`. -/
 -- Rewrite before `Over.lift_left` expands the slice lift.
@@ -163,8 +172,7 @@ variable {G : Over S} [GrpObj G]
 pulls back to the trivial class along `a × id : T ×ₛ G ⟶ G ×ₛ G`. -/
 theorem mem_pairingKernel_iff_pullback_mumfordClass {c : LineBundleClass G.left} {T : Over S}
     {a : T ⟶ G} : a ∈ pairingKernel c T ↔ pullback (a ▷ G).left (mumfordClass G c) = 1 := by
-  rw [mem_pairingKernel_iff, mumfordClass_eq_pairing, pullback_pairing, whiskerRight_fst,
-    whiskerRight_snd]
+  rw [mem_pairingKernel_iff, pullback_whiskerRight_mumfordClass]
 
 /-- Every point is in the kernel of the pairing of `c`, over every test object, exactly when the
 Mumford class of `c` is trivial. -/

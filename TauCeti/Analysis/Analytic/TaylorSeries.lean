@@ -49,10 +49,13 @@ germs of analytic and meromorphic functions are compared with the functions them
   `TauCeti.taylorSeries_const_smul`, `TauCeti.taylorSeries_pow`, `TauCeti.taylorSeries_prod`,
   `AnalyticAt.taylorSeries_eval`: on analytic functions, `TauCeti.taylorSeries` preserves
   constants, sums, products, scalar multiples, powers, and polynomial evaluation.
+* `TauCeti.taylorSeries_const_add_const_mul_zero`: the Taylor series at `0` of an affine function.
 * `TauCeti.taylorSeries_eq_C_add_X_mul`: the constant term and divided-difference tail.
 * `TauCeti.taylorSeries_inj`, `AnalyticOnNhd.eq_of_taylorSeries_eq`: two functions analytic at `a`
   have the same Taylor series at `a` exactly when they agree near `a`, and globally analytic
   functions on a preconnected normed field with the same Taylor series at `a` are equal everywhere.
+* `AnalyticAt.eventually_hasSum_taylorSeries`: near `a`, an analytic function is the sum of its
+  Taylor series at `a`.
 * `AnalyticAt.factorial_smul_coeff_taylorSeries`,
   `AnalyticAt.coeff_taylorSeries_eq_inv_factorial_smul_iteratedDeriv`,
   `AnalyticAt.coeff_taylorSeries_eq_iteratedDeriv_div`,
@@ -349,6 +352,14 @@ theorem taylorSeries_inj (hf : AnalyticAt 𝕜 f a) (hg : AnalyticAt 𝕜 g a) :
 
 end TauCeti
 
+/-- A function analytic at `a` is, near `a`, the sum of its Taylor series at `a`:
+`f z = ∑ₙ (z - a)ⁿ aₙ`, where `aₙ` is the `n`-th coefficient of `TauCeti.taylorSeries f a`. -/
+theorem AnalyticAt.eventually_hasSum_taylorSeries (hf : AnalyticAt 𝕜 f a) :
+    ∀ᶠ z in 𝓝 a, HasSum
+      (fun n ↦ (z - a) ^ n • PowerSeries.coeff n (TauCeti.taylorSeries f a)) (f z) := by
+  obtain ⟨p, hp⟩ := hf
+  simpa only [hp.coeff_taylorSeries] using hasFPowerSeriesAt_iff'.1 hp
+
 /-- **Identity theorem from formal Taylor series.** Two globally analytic functions `f, g : 𝕜 → A`
 on a preconnected normed field `𝕜` with the same formal Taylor series at `a : 𝕜` are equal
 everywhere. -/
@@ -569,5 +580,15 @@ theorem taylorSeries_comp_mul_left {f : 𝕜 → 𝕜} {c : 𝕜} (hf : Analytic
 theorem taylorSeries_comp_mul_left_zero {f : 𝕜 → 𝕜} {c : 𝕜} (hf : AnalyticAt 𝕜 f 0) :
     taylorSeries (fun z ↦ f (c * z)) 0 = PowerSeries.rescale c (taylorSeries f 0) := by
   simpa using taylorSeries_comp_mul_left (a := 0) (c := c) (by simpa using hf)
+
+/-- The Taylor series at `0` of the affine function `z ↦ b + c z` is `b + c X`. -/
+@[simp]
+theorem taylorSeries_const_add_const_mul_zero (b c : 𝕜) :
+    taylorSeries (fun z ↦ b + c * z) 0 =
+      PowerSeries.C b + PowerSeries.C c * PowerSeries.X := by
+  have hid : AnalyticAt 𝕜 (fun z : 𝕜 ↦ z) 0 := analyticAt_id
+  have h := taylorSeries_add (analyticAt_const (v := b)) (analyticAt_const (v := c) |>.mul hid)
+  rwa [taylorSeries_const, taylorSeries_mul analyticAt_const hid, taylorSeries_const,
+    taylorSeries_id] at h
 
 end TauCeti
