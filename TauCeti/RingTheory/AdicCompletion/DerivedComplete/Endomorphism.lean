@@ -58,7 +58,7 @@ This file develops the basic properties of linear maps into `M`, endomorphisms o
 
 ## References
 
-* [Stacks Project, Section 15.93](https://stacks.math.columbia.edu/tag/091N), Tags 091N and 091P.
+* [Stacks Project, Section 15.94](https://stacks.math.columbia.edu/tag/091N), Tags 091N and 091P.
 
 ## Provenance
 

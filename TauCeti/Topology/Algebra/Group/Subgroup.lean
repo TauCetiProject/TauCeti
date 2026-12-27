@@ -79,6 +79,8 @@ series of a profinite group.
 * `Subgroup.isClosed_center`: the center of a Hausdorff group with separately continuous
   multiplication is closed.
 * `Subgroup.isClosed_subgroupOf`: a closed subgroup read inside another subgroup is closed there.
+* `Subgroup.locallyCompactSpace_subgroupOf`: a locally compact subgroup read inside a larger
+  subgroup is locally compact.
 * `Subgroup.mem_topologicalClosure_iff_forall_mem_map_of_hasBasis_ker`: when kernels form a
   basis at one, membership in the closure can be tested in the corresponding images.
   This criterion is from Tau Ceti PR #65190.
@@ -235,6 +237,8 @@ namespace Subgroup
 variable {G : Type*} [Group G] [TopologicalSpace G]
 
 /-- A subgroup inherits a countable base for its topology from the ambient group. -/
+@[to_additive /-- An additive subgroup inherits a countable base for its topology from the ambient
+additive group. -/]
 instance secondCountableTopology [SecondCountableTopology G] (H : Subgroup G) :
     SecondCountableTopology H :=
   inferInstanceAs (SecondCountableTopology (H : Set G))
@@ -260,6 +264,14 @@ quotients `K ⧸ H.subgroupOf K` such as the graded pieces of a closed central s
 instance isClosed_subgroupOf (H K : Subgroup G) [IsClosed (H : Set G)] :
     IsClosed (H.subgroupOf K : Set K) :=
   IsClosed.preimage continuous_subtypeVal ‹_›
+
+/-- For `H ≤ K`, the subgroup `H`, read inside `K` as `H.subgroupOf K`, is locally compact if `H`
+is. -/
+@[to_additive /-- For `H ≤ K`, the additive subgroup `H`, read inside `K` as `H.addSubgroupOf K`, is
+locally compact if `H` is. -/]
+theorem locallyCompactSpace_subgroupOf {H K : Subgroup G} [LocallyCompactSpace H] (h : H ≤ K) :
+    LocallyCompactSpace (H.subgroupOf K) :=
+  (subgroupOfContinuousMulEquivOfLe h).toHomeomorph.locallyCompactSpace_iff.2 inferInstance
 
 /-- The inclusion of `U ⊓ D` into `U`, where `U ⊓ D` is presented as the subgroup `U.subgroupOf D`
 of `D`, is continuous. -/

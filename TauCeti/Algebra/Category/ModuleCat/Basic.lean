@@ -16,7 +16,8 @@ The standard equivalence retains the underlying linear map in the forward direct
 isomorphism of module-valued functors read in `SemimoduleCat K` lifts to `ModuleCat K` with the same
 underlying linear maps (`CategoryTheory.Iso.preimageEquivalenceSemimoduleCat`).
 
-A submodule whose only element is zero is a zero object of `ModuleCat R`
+Every module over the zero ring is a zero object (`ModuleCat.isZero_of_subsingleton_ring`), and a
+submodule whose only element is zero is a zero object of `ModuleCat R`
 (`ModuleCat.isZero_of_forall_mem_eq_zero`).
 
 An endomorphism that an isomorphism intertwines with an endomorphism acting by a scalar acts by
@@ -64,6 +65,12 @@ theorem equivalenceSemimoduleCat_map_hom {R : Type u} [Ring R] {M N : ModuleCat.
 theorem equivalenceSemimoduleCat_map_apply {R : Type u} [Ring R] {M N : ModuleCat.{v} R}
     (f : M ⟶ N) (x : M) : equivalenceSemimoduleCat.functor.map f x = f x :=
   congr($(equivalenceSemimoduleCat_map_hom f) x)
+
+/-- Every module over the zero ring is a zero object. -/
+theorem isZero_of_subsingleton_ring {R : Type u} [Ring R] [Subsingleton R] (M : ModuleCat.{v} R) :
+    IsZero M :=
+  have := Module.subsingleton R M
+  isZero_of_subsingleton M
 
 /-- A submodule whose only element is zero is a zero object of `ModuleCat R`. -/
 theorem isZero_of_forall_mem_eq_zero {R : Type u} [Ring R] {M : Type v} [AddCommGroup M]

@@ -52,6 +52,8 @@ and the resulting homeomorphism, are proved in
 
 * `AbstractSimplicialComplex.edgewiseSubdivisionRealizationMap_vertex`: a vertex `u` of the
   subdivision is sent to `edgewisePoint u`.
+* `AbstractSimplicialComplex.val_edgewiseSubdivisionRealizationMap_eq_linearExtension`: the
+  realization map is linear in barycentric coordinates on every closed simplex.
 * `AbstractSimplicialComplex.edgewiseSubdivisionRealizationMap_comp_faceInclusion`: on a simplex
   of the subdivision, the realization map is the face map followed by a face inclusion.
 * `AbstractSimplicialComplex.support_edgewiseSubdivisionRealizationMap_vertex_subset`: the
@@ -203,6 +205,15 @@ theorem edgewiseSubdivisionRealizationMap_vertex (u : K.EdgewiseVertex k) :
     (edgewiseSubdivisionRealizationMap K k (vertex _ u) : ι →₀ ℝ) = edgewisePoint u.val := by
   simp
 
+/-- In barycentric coordinates, the edgewise realization map is the linear extension of its
+values at the vertices of the subdivision. -/
+theorem val_edgewiseSubdivisionRealizationMap_eq_linearExtension
+    (x : Realization (K.edgewiseSubdivision k)) :
+    (edgewiseSubdivisionRealizationMap K k x : ι →₀ ℝ) = (K.edgewiseSubdivision k).linearExtension
+      (fun u => (edgewiseSubdivisionRealizationMap K k (vertex _ u) : ι →₀ ℝ)) x := by
+  rw [linearExtension_apply, edgewiseSubdivisionRealizationMap_val]
+  simp only [edgewiseSubdivisionRealizationMap_vertex]
+
 /-- On a simplex `ρ` of the edgewise subdivision whose vertices have their entries in a face `σ`
 of `K`, the edgewise realization map is the edgewise face map followed by the face inclusion
 of `σ`. -/
@@ -225,12 +236,7 @@ theorem support_edgewiseSubdivisionRealizationMap_vertex_subset
       (edgewiseSubdivisionRealizationMap K k y).val.support := by
   have h := support_subset_support_linearExtension
     (fun u => edgewiseSubdivisionRealizationMap K k (vertex _ u)) hu
-  have hy : (K.edgewiseSubdivision k).linearExtension
-      (fun u => (edgewiseSubdivisionRealizationMap K k (vertex _ u) : ι →₀ ℝ)) y =
-        edgewiseSubdivisionRealizationMap K k y := by
-    rw [linearExtension_apply, edgewiseSubdivisionRealizationMap_val]
-    simp only [edgewiseSubdivisionRealizationMap_vertex]
-  rwa [hy] at h
+  rwa [← val_edgewiseSubdivisionRealizationMap_eq_linearExtension] at h
 
 open Set in
 /-- In the original coordinates, the image of a closed subdivided simplex is the convex hull

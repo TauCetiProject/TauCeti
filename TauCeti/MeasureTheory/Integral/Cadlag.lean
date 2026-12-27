@@ -17,16 +17,26 @@ For a measure `μ` on `ℝ≥0 × E`, a measurable set `B ⊆ E` and a function 
 window `(0, t] × B`, dominated convergence over pointwise converging sets
 (`MeasureTheory.tendsto_setIntegral_of_eventually_mem_iff`) makes the function
 `t ↦ ∫_{(0,t] × B} g dμ` càdlàg (`MeasureTheory.isCadlag_setIntegral_Ioc_prod`), with left limit
-`∫_{(0,t) × B} g dμ` at `t` (`MeasureTheory.tendsto_setIntegral_Ioc_prod_nhdsLT`). Its increment
-over `(s, t]` is the integral over `(s, t] × B`
-(`MeasureTheory.setIntegral_Ioc_prod_sub_setIntegral_Ioc_prod`). Applied to a random measure, this
+`∫_{(0,t) × B} g dμ` at `t` (`MeasureTheory.tendsto_setIntegral_Ioc_prod_nhdsLT`). Its jump at
+`t > 0` is the integral over the slice `{t} × B`
+(`MeasureTheory.setIntegral_Ioc_prod_sub_leftLim`), and its increment over `(s, t]` is the integral
+over `(s, t] × B` (`MeasureTheory.setIntegral_Ioc_prod_sub_setIntegral_Ioc_prod`); for `g = 1` this
+is the increment of the measure of the window
+(`MeasureTheory.measureReal_Ioc_prod_sub_measureReal_Ioc_prod`). Applied to a random measure, this
 makes the paths of a sum of marks of its points over `(0, t]` càdlàg.
+
+Integrals over the windows `(s, s + t] × B` are integrals over `(0, t] × B` against the measure
+moved to the left by `s` (`MeasureTheory.setIntegral_Ioc_prod_map_sub`).
+
+If `μ` has no mass at time `0`, the windows `[0, t] × B` and `(0, t] × B` have the same measure,
+also after removing a null set of marks from `B`
+(`MeasureTheory.measure_Iic_prod_eq_measure_Ioc_prod_sdiff`).
 -/
 
 public section
 
 open Filter Set
-open scoped NNReal Topology
+open scoped ENNReal NNReal Topology
 
 namespace MeasureTheory
 
@@ -72,6 +82,21 @@ theorem isCadlag_setIntegral_Ioc_prod (hB : MeasurableSet B)
       simp only [mem_prod, mem_Ioc]
       exact ⟨fun h' ↦ absurd h'.1.2 (not_le.2 hu.2), fun h' ↦ absurd h'.1.2 (not_le.2 h)⟩
 
+/-- When `g` is integrable on `(0, t] × B`, the jump of `u ↦ ∫_{(0,u] × B} g dμ` at the time
+`t > 0` is the integral of `g` over the slice `{t} × B`. -/
+theorem setIntegral_Ioc_prod_sub_leftLim (hB : MeasurableSet B) {t : ℝ≥0} (ht : 0 < t)
+    (hg : IntegrableOn g (Ioc 0 t ×ˢ B) μ) :
+    ∫ p in Ioc 0 t ×ˢ B, g p ∂μ - Function.leftLim (fun u ↦ ∫ p in Ioc 0 u ×ˢ B, g p ∂μ) t =
+      ∫ p in {t} ×ˢ B, g p ∂μ := by
+  have : (𝓝[<] t).NeBot := nhdsLT_neBot_of_exists_lt ⟨0, ht⟩
+  have hU : Ioc 0 t ×ˢ B = Ioo 0 t ×ˢ B ∪ {t} ×ˢ B := by
+    rw [← union_prod, Ioo_union_right ht]
+  rw [leftLim_eq_of_tendsto (tendsto_setIntegral_Ioc_prod_nhdsLT hB hg)]
+  rw [hU] at hg ⊢
+  rw [setIntegral_union (Disjoint.set_prod_left (by simp) _ _)
+    ((measurableSet_singleton t).prod hB) (hg.mono_set subset_union_left)
+    (hg.mono_set subset_union_right), add_sub_cancel_left]
+
 /-- When `g` is integrable on `(0, t] × B`, the increment of `u ↦ ∫_{(0,u] × B} g dμ` over
 `(s, t]` is the integral of `g` over `(s, t] × B`. -/
 theorem setIntegral_Ioc_prod_sub_setIntegral_Ioc_prod (hB : MeasurableSet B) {s t : ℝ≥0}
@@ -83,5 +108,38 @@ theorem setIntegral_Ioc_prod_sub_setIntegral_Ioc_prod (hB : MeasurableSet B) {s 
   rw [setIntegral_union ((Ioc_disjoint_Ioc_of_le le_rfl).set_prod_left _ _)
     (measurableSet_Ioc.prod hB) (hg.mono_set subset_union_left) (hg.mono_set subset_union_right),
     add_sub_cancel_left]
+
+/-- The integral over `(0, t] × B` against the measure `μ` moved to the left by `s` in time is an
+integral over `(s, s + t] × B` against `μ`. -/
+theorem setIntegral_Ioc_prod_map_sub (hB : MeasurableSet B) (s t : ℝ≥0)
+    (hg : AEStronglyMeasurable g (μ.map (Prod.map (· - s) id))) :
+    ∫ p in Ioc 0 t ×ˢ B, g p ∂μ.map (Prod.map (· - s) id) =
+      ∫ p in Ioc s (s + t) ×ˢ B, g (p.1 - s, p.2) ∂μ := by
+  have hσ : Measurable (Prod.map (· - s) id : ℝ≥0 × E → ℝ≥0 × E) :=
+    (by fun_prop : Measurable fun u : ℝ≥0 ↦ u - s).prodMap measurable_id
+  have hpre : Prod.map (· - s) id ⁻¹' (Ioc 0 t ×ˢ B) = Ioc s (s + t) ×ˢ B := by
+    ext ⟨u, r⟩
+    simp [add_comm s t]
+  rw [setIntegral_map (measurableSet_Ioc.prod hB) hg hσ.aemeasurable, hpre]
+  simp only [Prod.map_apply', id_eq]
+
+/-- When `(0, t] × B` has finite measure, the increment of `u ↦ μ ((0, u] × B)` over `(s, t]` is the
+measure of `(s, t] × B`. -/
+theorem measureReal_Ioc_prod_sub_measureReal_Ioc_prod (hB : MeasurableSet B) {s t : ℝ≥0}
+    (hst : s ≤ t) (hμ : μ (Ioc 0 t ×ˢ B) < ∞) :
+    μ.real (Ioc 0 t ×ˢ B) - μ.real (Ioc 0 s ×ˢ B) = μ.real (Ioc s t ×ˢ B) := by
+  simpa using setIntegral_Ioc_prod_sub_setIntegral_Ioc_prod (g := fun _ ↦ (1 : ℝ)) hB hst
+    (integrableOn_const hμ.ne)
+
+/-- For a measure without mass at time `0` or at the marks in `N`, these may be left out of the
+window `[0, t] × A`. -/
+theorem measure_Iic_prod_eq_measure_Ioc_prod_sdiff {N : Set E} (h0 : μ ({0} ×ˢ univ) = 0)
+    (hN : μ (univ ×ˢ N) = 0) (t : ℝ≥0) (A : Set E) :
+    μ (Iic t ×ˢ A) = μ (Ioc 0 t ×ˢ (A \ N)) := by
+  refine measure_congr (eventuallyEqSet_iff.2 ?_)
+  filter_upwards [measure_eq_zero_iff_ae_notMem.1 h0, measure_eq_zero_iff_ae_notMem.1 hN]
+    with p hp hp'
+  simp only [mem_prod, mem_singleton_iff, mem_univ, and_true, true_and] at hp hp'
+  simp [hp, hp', pos_iff_ne_zero]
 
 end MeasureTheory

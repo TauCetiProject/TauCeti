@@ -7,6 +7,7 @@ module
 
 public import TauCeti.FieldTheory.FunctionField.Place.MilnorK
 public import TauCeti.FieldTheory.FunctionField.Place.RatFunc.Basic
+public import TauCeti.FieldTheory.RatFunc.Basic
 public import TauCeti.FieldTheory.RatFunc.LeadingCoeff
 public import TauCeti.FieldTheory.RatFunc.Map
 public import TauCeti.RingTheory.Ideal.Span.Comap
@@ -84,7 +85,7 @@ map `F(t) → F'(t)` (`TauCeti.Place.ord_adicOfIrreducible_mapRingHom_of_dvd_map
 
 * `TauCeti.MilnorK.map_comp_leadingCoeffSpecialization`: the specialization
   `Valuation.milnorSpecialization` at the place at infinity with respect to `t⁻¹` is `λ` followed
-  by the inclusion of `F` in the residue field at infinity.
+  by the identification of `F` with the residue field at infinity.
 * `TauCeti.MilnorK.leadingCoeffSpecialization_ofUnit`,
   `TauCeti.MilnorK.leadingCoeffSpecialization_symbol`: `λ{f₁, …, fₙ} = {lc f₁, …, lc fₙ}`.
 * `TauCeti.MilnorK.leadingCoeffSpecialization_map_C`: `λ` retracts
@@ -95,11 +96,16 @@ map `F(t) → F'(t)` (`TauCeti.Place.ord_adicOfIrreducible_mapRingHom_of_dvd_map
 * `TauCeti.MilnorK.ratFuncResidue_symbol_ofFn_append`,
   `TauCeti.MilnorK.ratFuncResidue_symbol_of_forall_ord_eq_zero`: `∂_π{a₁, …, aₙ, π} = {ā₁, …, āₙ}`,
   and `∂_π` kills the symbols of units at `π`.
+* `TauCeti.MilnorK.map_ratFuncResidue`: the residue `Valuation.milnorResidue` at the place of `π` is
+  `∂_π` followed by the identification of `F[t]/(π)` with the residue field at `π`.
 * `TauCeti.MilnorK.ratFuncResidue_mem_degree`: `∂_π` lowers degrees by one.
 * `TauCeti.MilnorK.finite_setOf_ratFuncResidue_ne_zero`: every class of `K_*ᴹ(F(t))` has nonzero
   residue at only finitely many monic irreducible polynomials.
 * `TauCeti.MilnorK.ratFuncResidue_ofUnit`, `TauCeti.MilnorK.ratFuncInftyResidue_ofUnit`: in degree
   one the residues are the orders, `∂_π{f} = ord_π f` and `∂_∞{f} = -deg f`.
+* `TauCeti.MilnorK.map_ratFuncInftyResidue`: the residue `Valuation.milnorResidue` at the place at
+  infinity is `∂_∞` followed by the identification of `F` with the residue field at infinity, and
+  `TauCeti.MilnorK.degreeMap_degreeRatFuncInftyResidue` is the same in degree `n + 1`.
 * `TauCeti.MilnorK.ratFuncInftyResidue_ofUnit_mul_ofUnit`: in degree two `∂_∞` is the tame symbol
   at infinity, read through the degrees and leading coefficients.
 * `TauCeti.MilnorK.ratFuncResidue_map_C_mul`, `TauCeti.MilnorK.ratFuncInftyResidue_map_C_mul`,
@@ -132,13 +138,11 @@ private theorem ord_infty_inv_mk0_X :
       RatFunc F) = 1 := by
   rw [Units.val_inv_eq_inv_val, Units.val_mk0, Place.ord_valuation, ord_infty_inv_X]
 
-/-- The identification of the residue field at infinity, in the form on which the residue
-constructions for the valuation of `P_∞` take values, with `F`. -/
+/-- The inverse of `TauCeti.Place.inftyResidueFieldEquivValuationSubring`: the identification of the
+residue field at infinity with `F`, as a ring homomorphism. -/
 private noncomputable def inftyResidueFieldToConst :
     IsLocalRing.ResidueField (infty F).valuation.valuationSubring →+* F :=
-  ((inftyResidueFieldEquiv F).symm : (infty F).ResidueField →+* F).comp
-    ((infty F).residueFieldEquivValuationSubring.symm :
-      IsLocalRing.ResidueField (infty F).valuation.valuationSubring →+* (infty F).ResidueField)
+  (inftyResidueFieldEquivValuationSubring F).symm
 
 /-- The **leading-coefficient specialization** `λ : K_*ᴹ(F(t)) → K_*ᴹ(F)`: the ring homomorphism
 with `λ{f₁, …, fₙ} = {lc f₁, …, lc fₙ}` (`TauCeti.MilnorK.leadingCoeffSpecialization_symbol`),
@@ -157,8 +161,10 @@ variable {F}
 private theorem leadingCoeffSpecialization_apply (x : MilnorK (RatFunc F)) :
     leadingCoeffSpecialization F x = map (inftyResidueFieldToConst F)
       ((infty F).valuation.milnorSpecialization _ (ord_infty_inv_mk0_X F) x) := by
-  rw [leadingCoeffSpecialization, RingHom.comp_apply, Place.milnorSpecialization_apply, map_map,
-    inftyResidueFieldToConst]
+  rw [leadingCoeffSpecialization, RingHom.comp_apply, Place.milnorSpecialization_apply, map_map]
+  congr 2
+  ext
+  simp [inftyResidueFieldToConst, inftyResidueFieldEquivValuationSubring_symm_apply]
 
 /-- The reduced unit part at infinity of `f`, relative to `t⁻¹`, is the leading coefficient of
 `f`: the unit part is `f t^{-deg f}`, a function of degree `0` with the same leading
@@ -178,7 +184,8 @@ private theorem inftyResidueFieldToConst_unitPartResidue (f : (RatFunc F)ˣ) :
     (infty F).mem_integers_iff_ord_nonneg.2 (by rw [ord_infty, hu, neg_zero])
   rw [Valuation.coe_unitPartResidue_eq_residue _ _ _
     (x := ⟨_, (Valuation.mem_valuationSubring_iff _ _).2 ((infty F).mem_integers_iff.1 hmem)⟩) rfl]
-  simpa [inftyResidueFieldToConst, residue_infty_eq_algebraMap_leadingCoeff (x := ⟨_, hmem⟩) hu,
+  simpa [inftyResidueFieldToConst, inftyResidueFieldEquivValuationSubring_symm_apply,
+    residue_infty_eq_algebraMap_leadingCoeff (x := ⟨_, hmem⟩) hu,
     ← inftyResidueFieldEquiv_apply, RatFunc.leadingCoeffHom_apply] using hlc
 
 /-- `λ{f} = {lc f}`. -/
@@ -217,21 +224,17 @@ theorem leadingCoeffSpecialization_map_C (x : MilnorK F) :
   RingHom.congr_fun leadingCoeffSpecialization_comp_map_C x
 
 /-- The specialization at the place at infinity with respect to the uniformizer `t⁻¹` is the
-leading-coefficient specialization followed by the inclusion of `F` in the residue field at
+leading-coefficient specialization followed by the identification of `F` with the residue field at
 infinity. -/
 theorem map_comp_leadingCoeffSpecialization {t : (RatFunc F)ˣ}
     (ht : (infty F).valuation.ord (t : RatFunc F) = 1) (htX : (t : RatFunc F) = RatFunc.X⁻¹) :
-    (map (((infty F).residueFieldEquivValuationSubring : (infty F).ResidueField →+* _).comp
-      (algebraMap F (infty F).ResidueField))).comp (leadingCoeffSpecialization F) =
-        (infty F).valuation.milnorSpecialization t ht := by
+    (map (inftyResidueFieldEquivValuationSubring F : F →+* _)).comp (leadingCoeffSpecialization F) =
+      (infty F).valuation.milnorSpecialization t ht := by
   obtain rfl : t = (Units.mk0 RatFunc.X RatFunc.X_ne_zero)⁻¹ :=
     Units.ext (by rw [htX, Units.val_inv_eq_inv_val, Units.val_mk0])
-  have h : (((infty F).residueFieldEquivValuationSubring : (infty F).ResidueField →+* _).comp
-      (algebraMap F (infty F).ResidueField)).comp (inftyResidueFieldToConst F) = RingHom.id _ := by
-    ext y
-    simp [inftyResidueFieldToConst, ← inftyResidueFieldEquiv_apply]
   ext x
-  rw [RingHom.comp_apply, leadingCoeffSpecialization_apply, map_map, h, map_id, RingHom.id_apply]
+  rw [RingHom.comp_apply, leadingCoeffSpecialization_apply, map_map,
+    inftyResidueFieldToConst, RingEquiv.comp_symm, map_id, RingHom.id_apply]
 
 /-- **`K_*ᴹ(F)` embeds in `K_*ᴹ(F(t))`**: the map induced by the inclusion of constants is a
 split injection, split by `TauCeti.MilnorK.leadingCoeffSpecialization`. -/
@@ -273,77 +276,41 @@ theorem degreeLeadingCoeffSpecialization_degreeMap_C {n : ℕ} (y : degree F n) 
 
 variable {π : F[X]}
 
-/-- An irreducible polynomial has order one at its own place. -/
-private theorem ord_polyUnit_self (hi : Irreducible π) :
-    (adicOfIrreducible hi).valuation.ord (RatFunc.polyUnit π hi.ne_zero : RatFunc F) = 1 := by
-  rw [Place.ord_valuation, RatFunc.coe_polyUnit, ord_adicOfIrreducible_algebraMap_irreducible hi hi]
-  simp
-
-/-- The identification of `F[t]/(π)` with the residue field at `π`, in the form on which the
-residue constructions for the valuation of the place of `π` take values. -/
-private noncomputable def residueFieldToQuotient (hi : Irreducible π) :
-    IsLocalRing.ResidueField (adicOfIrreducible hi).valuation.valuationSubring ≃+*
-      F[X] ⧸ Ideal.span {π} :=
-  (adicOfIrreducible hi).residueFieldEquivValuationSubring.symm.trans
-    (adicOfIrreducibleResidueFieldEquiv hi).symm.toRingEquiv
-
-/-- Reduction at a place equal to `P` is reduction at `P` followed by the cast between the residue
-fields. -/
-private theorem residue_eq_cast {P Q : Place F (RatFunc F)} (h : P = Q) (x : P.integers)
-    (hx : (x : RatFunc F) ∈ Q.integers) :
-    IsLocalRing.residue Q.integers ⟨x, hx⟩ =
-      cast (congrArg Place.ResidueField h) (IsLocalRing.residue P.integers x) := by
-  subst h
-  rfl
-
-/-- The residue at `π` of a polynomial regular at `π` is its class modulo `π`. -/
-private theorem residueFieldToQuotient_residue (hi : Irreducible π) (a : F[X])
-    (ha : algebraMap F[X] (RatFunc F) a ∈ (adicOfIrreducible hi).valuation.valuationSubring) :
-    residueFieldToQuotient hi (IsLocalRing.residue _ ⟨algebraMap F[X] (RatFunc F) a, ha⟩) =
-      Ideal.Quotient.mk _ a := by
-  -- The only step not handled by `simp`: the place of `π` is `ofPrime` of its height-one prime,
-  -- so reduction at it is reduction at `ofPrime` followed by a cast of residue fields.
-  have hx : ((algebraMap F[X] (ofPrime F (RatFunc F)
-      (IsDedekindDomain.HeightOneSpectrum.ofIrreducible hi)).integers a : RatFunc F)) =
-      algebraMap F[X] (RatFunc F) a :=
-    (IsScalarTower.algebraMap_apply F[X] _ (RatFunc F) a).symm
-  have key : IsLocalRing.residue (adicOfIrreducible hi).integers
-      ⟨algebraMap F[X] (RatFunc F) a, by rw [integers_def]; exact ha⟩ =
-      cast (congrArg Place.ResidueField (adicOfIrreducible_def hi).symm)
-        (algebraMap F[X] (ofPrime F (RatFunc F)
-          (IsDedekindDomain.HeightOneSpectrum.ofIrreducible hi)).ResidueField a) := by
-    rw [algebraMap_residueField, ← residue_eq_cast (adicOfIrreducible_def hi).symm _
-      (by rw [hx, integers_def]; exact ha)]
-    exact congrArg _ (Subtype.ext hx.symm)
-  simpa [residueFieldToQuotient, AlgEquiv.symm_apply_eq] using key
-
-/-- The reduced unit part at `π` of a polynomial `a` prime to `π` is the class of `a` modulo
-`π`. -/
-private theorem residueFieldToQuotient_unitPartResidue (hi : Irreducible π) {a : F[X]}
-    {u : (RatFunc F)ˣ} (hu : algebraMap F[X] (RatFunc F) a = u)
-    (hord : (adicOfIrreducible hi).valuation.ord (u : RatFunc F) = 0) :
-    residueFieldToQuotient hi ((adicOfIrreducible hi).valuation.unitPartResidue
-      (RatFunc.polyUnit π hi.ne_zero) (ord_polyUnit_self hi) u : IsLocalRing.ResidueField _) =
-      Ideal.Quotient.mk _ a := by
-  rw [Valuation.unitPartResidue_of_ord_eq_zero _ _ _ hord,
-    ValuationSubring.coe_unitGroupToResidueFieldUnits_apply, ← IsLocalRing.residue_def,
-    ← residueFieldToQuotient_residue hi a (by
-      rw [Valuation.mem_valuationSubring_iff_ord_nonneg, hu, hord])]
-  congr 2
-  ext
-  simp [hu]
-
 variable (F) in
 /-- **The residue at a finite place of `F(t)`.** For an irreducible polynomial `π`, the residue
 `∂_π : K_*ᴹ(F(t)) → K_*ᴹ(F[t]/(π))` of Milnor K-theory (`Valuation.milnorResidue`) at the place
-of `π`, read through the identification `TauCeti.Place.adicOfIrreducibleResidueFieldEquiv` of its
-residue field with `F[t]/(π)`. It sends `{a₁, …, aₙ, π}` to `{ā₁, …, āₙ}` for polynomials `aᵢ`
-prime to `π` (`TauCeti.MilnorK.ratFuncResidue_symbol_ofFn_append`). -/
+of `π`, read through the identification
+`TauCeti.Place.adicOfIrreducibleResidueFieldEquivQuotient` of its residue field with `F[t]/(π)`
+(`TauCeti.MilnorK.ratFuncResidue_eq_map_milnorResidue`, `TauCeti.MilnorK.map_ratFuncResidue`). It
+sends `{a₁, …, aₙ, π}` to `{ā₁, …, āₙ}` for polynomials `aᵢ` prime to `π`
+(`TauCeti.MilnorK.ratFuncResidue_symbol_ofFn_append`). -/
 noncomputable def ratFuncResidue (hi : Irreducible π) :
     MilnorK (RatFunc F) →+ MilnorK (F[X] ⧸ Ideal.span {π}) :=
-  (map (residueFieldToQuotient hi).toRingHom).toAddMonoidHom.comp
+  (map (adicOfIrreducibleResidueFieldEquivQuotient hi).toRingHom).toAddMonoidHom.comp
     ((adicOfIrreducible hi).valuation.milnorResidue (RatFunc.polyUnit π hi.ne_zero)
-      (ord_polyUnit_self hi))
+      (ord_valuation_adicOfIrreducible_polyUnit_self hi))
+
+/-- The residue at `π` in terms of the residue `Valuation.milnorResidue` at the place of `π`, for
+any choice of an element of order one: the two differ by the identification of the residue field of
+the place with `F[t]/(π)`. -/
+theorem ratFuncResidue_eq_map_milnorResidue (hi : Irreducible π) {t : (RatFunc F)ˣ}
+    (ht : (adicOfIrreducible hi).valuation.ord (t : RatFunc F) = 1) (x : MilnorK (RatFunc F)) :
+    ratFuncResidue F hi x =
+      map (adicOfIrreducibleResidueFieldEquivQuotient hi).toRingHom
+        ((adicOfIrreducible hi).valuation.milnorResidue t ht x) := by
+  rw [Valuation.milnorResidue_eq_milnorResidue _ (RatFunc.polyUnit π hi.ne_zero)
+    (ord_valuation_adicOfIrreducible_polyUnit_self hi), ratFuncResidue, AddMonoidHom.comp_apply,
+    RingHom.toAddMonoidHom_eq_coe, AddMonoidHom.coe_ofClass]
+
+/-- The residue `Valuation.milnorResidue` of the place of `π`, with respect to any uniformizer, is
+`∂_π` followed by the identification of `F[t]/(π)` with the residue field at `π`. -/
+theorem map_ratFuncResidue (hi : Irreducible π) (t : (RatFunc F)ˣ)
+    (ht : (adicOfIrreducible hi).valuation.ord (t : RatFunc F) = 1) (y : MilnorK (RatFunc F)) :
+    map ((adicOfIrreducibleResidueFieldEquivQuotient hi).symm : F[X] ⧸ Ideal.span {π} →+* _)
+        (ratFuncResidue F hi y) =
+      (adicOfIrreducible hi).valuation.milnorResidue t ht y := by
+  rw [ratFuncResidue_eq_map_milnorResidue hi ht, map_map, RingEquiv.toRingHom_eq_coe,
+    RingEquiv.symm_comp, map_id, RingHom.id_apply]
 
 /-- The residue at `π` kills the symbols of units at `π`. -/
 theorem ratFuncResidue_symbol_of_forall_ord_eq_zero (hi : Irreducible π) {l : List (RatFunc F)ˣ}
@@ -381,7 +348,8 @@ theorem ratFuncResidue_symbol_ofFn_append (hi : Irreducible π) {n : ℕ}
   congr 2
   funext i
   ext
-  exact (residueFieldToQuotient_unitPartResidue hi (hu i) (hord i)).trans (hag i)
+  exact (adicOfIrreducibleResidueFieldEquivQuotient_unitPartResidue hi
+    (ord_valuation_adicOfIrreducible_polyUnit_self hi) (hu i) (hord i)).trans (hag i)
 
 /-- The residue at `π` lowers degrees by one: it sends `K_{n+1}ᴹ(F(t))` into
 `K_nᴹ(F[t]/(π))`. -/
@@ -394,7 +362,8 @@ has nonzero residue `∂_π` at only finitely many monic irreducible polynomials
 theorem finite_setOf_ratFuncResidue_ne_zero (x : MilnorK (RatFunc F)) :
     {π : {π : F[X] // π.Monic ∧ Irreducible π} | ratFuncResidue F π.property.2 x ≠ 0}.Finite :=
   (finite_setOf_milnorResidue_ne_zero (fun π ↦ (adicOfIrreducible π.property.2).valuation)
-    (fun π ↦ RatFunc.polyUnit π.val π.property.2.ne_zero) (fun π ↦ ord_polyUnit_self π.property.2)
+    (fun π ↦ RatFunc.polyUnit π.val π.property.2.ne_zero)
+    (fun π ↦ ord_valuation_adicOfIrreducible_polyUnit_self π.property.2)
     (fun f ↦ by simpa only [Place.ord_valuation] using
       finite_setOf_ord_adicOfIrreducible_ne_zero (f : RatFunc F)) x).subset
     fun π hπ h ↦ hπ (by simp [ratFuncResidue, h])
@@ -414,19 +383,21 @@ private theorem ord_adicOfIrreducible_C (hi : Irreducible π) (c : Fˣ) :
 /-- The specialization at `π` sends the image of `x ∈ K_*ᴹ(F)` to its image in
 `K_*ᴹ(F[t]/(π))`. -/
 private theorem map_milnorSpecialization_map_C (hi : Irreducible π) (x : MilnorK F) :
-    map (residueFieldToQuotient hi).toRingHom ((adicOfIrreducible hi).valuation.milnorSpecialization
-        (RatFunc.polyUnit π hi.ne_zero) (ord_polyUnit_self hi)
-        (map (RatFunc.C : F →+* RatFunc F) x)) =
+    map (adicOfIrreducibleResidueFieldEquivQuotient hi).toRingHom
+        ((adicOfIrreducible hi).valuation.milnorSpecialization
+          (RatFunc.polyUnit π hi.ne_zero) (ord_valuation_adicOfIrreducible_polyUnit_self hi)
+          (map (RatFunc.C : F →+* RatFunc F) x)) =
       map (algebraMap F (F[X] ⧸ Ideal.span {π})) x := by
-  have hq : (residueFieldToQuotient hi).toRingHom =
+  have hq : (adicOfIrreducibleResidueFieldEquivQuotient hi).toRingHom =
       ((adicOfIrreducibleResidueFieldEquiv hi).symm : _ →+* F[X] ⧸ Ideal.span {π}).comp
         ((adicOfIrreducible hi).residueFieldEquivValuationSubring.symm :
           _ →+* (adicOfIrreducible hi).ResidueField) := by
-    ext
-    simp [residueFieldToQuotient]
+    refine RingHom.ext fun x ↦ ?_
+    obtain ⟨y, rfl⟩ := (adicOfIrreducible hi).residueFieldEquivValuationSubring.surjective x
+    simp
   rw [hq, ← map_map, ← Place.milnorSpecialization_apply _
-    ((Place.ord_valuation _ _).symm.trans (ord_polyUnit_self hi)), ← RatFunc.algebraMap_eq_C,
-    Place.milnorSpecialization_map_algebraMap, map_map]
+    ((Place.ord_valuation _ _).symm.trans (ord_valuation_adicOfIrreducible_polyUnit_self hi)),
+    ← RatFunc.algebraMap_eq_C, Place.milnorSpecialization_map_algebraMap, map_map]
   congr 2
   ext c
   simp
@@ -438,7 +409,8 @@ theorem ratFuncResidue_map_C_mul (hi : Irreducible π) (x : MilnorK F) (y : Miln
     ratFuncResidue F hi (map (RatFunc.C : F →+* RatFunc F) x * y) =
       map (algebraMap F (F[X] ⧸ Ideal.span {π})) x * ratFuncResidue F hi y := by
   have h0 := Valuation.milnorResidue_map_of_forall_ord_eq_zero (RatFunc.C : F →+* RatFunc F)
-    (adicOfIrreducible hi).valuation _ (ord_polyUnit_self hi) (ord_adicOfIrreducible_C hi) x
+    (adicOfIrreducible hi).valuation _ (ord_valuation_adicOfIrreducible_polyUnit_self hi)
+    (ord_adicOfIrreducible_C hi) x
   rw [← map_milnorSpecialization_map_C hi x]
   simp [ratFuncResidue, Valuation.milnorResidue_mul, h0]
 
@@ -473,6 +445,29 @@ noncomputable def degreeRatFuncInftyResidue (n : ℕ) :
 theorem coe_degreeRatFuncInftyResidue_apply {n : ℕ} (y : degree (RatFunc F) (n + 1)) :
     (degreeRatFuncInftyResidue F n y : MilnorK F) = ratFuncInftyResidue F y :=
   LinearMap.coe_restrict_apply _ y
+
+/-- The residue `Valuation.milnorResidue` of the place at infinity, with respect to any uniformizer,
+is `∂_∞` followed by the identification of `F` with the residue field at infinity. -/
+theorem map_ratFuncInftyResidue (t : (RatFunc F)ˣ)
+    (ht : (infty F).valuation.ord (t : RatFunc F) = 1) (y : MilnorK (RatFunc F)) :
+    map (inftyResidueFieldEquivValuationSubring F : F →+* _) (ratFuncInftyResidue F y) =
+      (infty F).valuation.milnorResidue t ht y := by
+  rw [Valuation.milnorResidue_eq_milnorResidue _ (Units.mk0 RatFunc.X RatFunc.X_ne_zero)⁻¹
+      (by simp [ord_valuation]) t ht, ratFuncInftyResidue, AddMonoidHom.comp_apply,
+    RingHom.toAddMonoidHom_eq_coe, AddMonoidHom.coe_ofClass, map_map,
+    inftyResidueFieldToConst, RingEquiv.comp_symm, map_id, RingHom.id_apply]
+
+/-- The residue `Valuation.degreeMilnorResidue` of the place at infinity in degree `n + 1`, with
+respect to any uniformizer, is `∂_∞` followed by the identification of `F` with the residue field at
+infinity. -/
+theorem degreeMap_degreeRatFuncInftyResidue (t : (RatFunc F)ˣ)
+    (ht : (infty F).valuation.ord (t : RatFunc F) = 1) {n : ℕ} (x : degree (RatFunc F) (n + 1)) :
+    degreeMap (inftyResidueFieldEquivValuationSubring F : F →+* _) n
+        (degreeRatFuncInftyResidue F n x) =
+      (infty F).valuation.degreeMilnorResidue t ht n x :=
+  Subtype.ext <| by
+    rw [coe_degreeMap, coe_degreeRatFuncInftyResidue_apply, map_ratFuncInftyResidue t ht,
+      Valuation.coe_degreeMilnorResidue_apply]
 
 /-- In degree one the residue at infinity is the order at infinity: `∂_∞{f} = -deg f`. -/
 @[simp]
@@ -536,42 +531,6 @@ section ConstantExtension
 
 variable {F' : Type*} [Field F'] [Algebra F F']
 
-/-- A polynomial is regular at the place of an irreducible polynomial: the place is `ofPrime` of
-`(π)`, at which the elements of `F[X]` are integers. -/
-private theorem algebraMap_mem_valuationSubring_adicOfIrreducible (hi : Irreducible π) (g : F[X]) :
-    algebraMap F[X] (RatFunc F) g ∈ (adicOfIrreducible hi).valuation.valuationSubring := by
-  rw [← integers_def, adicOfIrreducible_def]
-  exact algebraMap_mem_integers_ofPrime F (RatFunc F) _ g
-
-/-- Read through `F[t]/(p)` and `F'[t]/(q)`, the residue-field embedding at a place `q` of `F'(t)`
-over the place `p` of `F(t)` is the map induced by `F → F'`: both send the residue of a polynomial
-`g` to the class of `g` in `F'[t]/(q)`. -/
-private theorem residueFieldToQuotient_comp_algebraMap [Algebra (RatFunc F) (RatFunc F')]
-    (hψ : algebraMap (RatFunc F) (RatFunc F') = ratFuncMapRingHom F F') {p : F[X]} {q : F'[X]}
-    (hp : Irreducible p) (hq : Irreducible q)
-    [(adicOfIrreducible hp).valuation.HasExtension (adicOfIrreducible hq).valuation]
-    (hqp : q ∣ p.map (algebraMap F F')) :
-    (residueFieldToQuotient hq).toRingHom.comp
-        (algebraMap (IsLocalRing.ResidueField (adicOfIrreducible hp).valuation.valuationSubring)
-          (IsLocalRing.ResidueField (adicOfIrreducible hq).valuation.valuationSubring)) =
-      (Ideal.quotientMap _ (mapRingHom (algebraMap F F'))
-        (Ideal.span_singleton_le_comap_span_singleton_iff.2 hqp)).comp
-          (residueFieldToQuotient hp).toRingHom := by
-  refine RingHom.ext fun z ↦ ?_
-  obtain ⟨g, hg⟩ := Ideal.Quotient.mk_surjective (residueFieldToQuotient hp z)
-  have hgp := algebraMap_mem_valuationSubring_adicOfIrreducible hp g
-  have hgq := algebraMap_mem_valuationSubring_adicOfIrreducible hq (g.map (algebraMap F F'))
-  -- `z` is the residue of the polynomial `g`, whose image in `F'(t)` is `g` read over `F'`.
-  obtain rfl : z = IsLocalRing.residue _ ⟨_, hgp⟩ := (residueFieldToQuotient hp).injective
-    (hg.symm.trans (residueFieldToQuotient_residue hp g hgp).symm)
-  have hmap : algebraMap (adicOfIrreducible hp).valuation.valuationSubring
-      (adicOfIrreducible hq).valuation.valuationSubring ⟨_, hgp⟩ = ⟨_, hgq⟩ :=
-    Subtype.ext (by simp only [Valuation.HasExtension.coe_algebraMap_valuationSubring_eq, hψ,
-      ratFuncMapRingHom_algebraMap])
-  simp only [RingHom.comp_apply, RingEquiv.toRingHom_eq_coe, RingHom.coe_coe,
-    Valuation.HasExtension.algebraMap_residue_eq_residue_algebraMap, hmap,
-    residueFieldToQuotient_residue, Ideal.quotientMap_mk, coe_mapRingHom]
-
 /-- **Residues at a place over a finite place.** Let `F' / F` be a field extension, `p` an
 irreducible polynomial over `F` and `q` an irreducible polynomial over `F'` dividing `p` in `F'[t]`
 with multiplicity `e`. Then the residue at `q` of the image in `K_*ᴹ(F'(t))` of a class `y` of
@@ -598,11 +557,14 @@ theorem ratFuncResidue_map_ratFuncMapRingHom {p : F[X]} {q : F'[X]} (hp : Irredu
   have := Valuation.HasExtension.of_ord_algebraMap_eq_mul he hord
   -- The ramification formula for the residue, read through `F[t]/(p)` and `F'[t]/(q)`.
   have key := Valuation.milnorResidue_map_algebraMap (adicOfIrreducible hp).valuation
-    (adicOfIrreducible hq).valuation _ (ord_polyUnit_self hp) _ (ord_polyUnit_self hq) hord y
+    (adicOfIrreducible hq).valuation _ (ord_valuation_adicOfIrreducible_polyUnit_self hp) _
+    (ord_valuation_adicOfIrreducible_polyUnit_self hq) hord y
   rw [algebraMap_ratFuncMapAlgebra] at key
-  have hmap := RingHom.congr_fun (congrArg map (residueFieldToQuotient_comp_algebraMap
-    (algebraMap_ratFuncMapAlgebra F F') hp hq hqp))
-    ((adicOfIrreducible hp).valuation.milnorResidue _ (ord_polyUnit_self hp) y)
+  have hmap := RingHom.congr_fun (congrArg map
+    (adicOfIrreducibleResidueFieldEquivQuotient_comp_algebraMap (algebraMap F F') _
+      ((algebraMap_ratFuncMapAlgebra F F').trans (ratFuncMapRingHom_eq_mapRingHom F F')) hp hq hqp))
+    ((adicOfIrreducible hp).valuation.milnorResidue _
+      (ord_valuation_adicOfIrreducible_polyUnit_self hp) y)
   simp only [map_comp, RingHom.comp_apply] at hmap
   simp only [ratFuncResidue, AddMonoidHom.coe_comp, Function.comp_apply,
     RingHom.toAddMonoidHom_eq_coe, AddMonoidHom.coe_ofClass, key, natCast_zsmul, map_nsmul, hmap]
@@ -625,51 +587,27 @@ theorem ratFuncResidue_map_ratFuncMapRingHom_eq_zero {q : F'[X]} (hq : Irreducib
       hy ⟨p₀, p₀.monic, p₀.irreducible⟩ hp₀, map_zero, smul_zero]
   · -- The place of `q` is trivial on `F(t)`.
     have h0 := Valuation.milnorResidue_map_of_forall_ord_eq_zero (ratFuncMapRingHom F F')
-      (adicOfIrreducible hq).valuation _ (ord_polyUnit_self hq) (fun r ↦ by
+      (adicOfIrreducible hq).valuation _ (ord_valuation_adicOfIrreducible_polyUnit_self hq)
+      (fun r ↦ by
         rw [Place.ord_valuation, ratFuncMapRingHom_eq_mapRingHom]
         exact ord_adicOfIrreducible_mapRingHom_eq_zero _ _ hq (fun p hp hqp ↦ h ⟨p, hp, hqp⟩)
           (r : RatFunc F)) y
     simp only [ratFuncResidue, RingEquiv.toRingHom_eq_coe, RingHom.toAddMonoidHom_eq_coe,
       AddMonoidHom.coe_comp, AddMonoidHom.coe_ofClass, Function.comp_apply, h0, map_zero]
 
-/-- The residue at infinity of a constant `c`, read through the identification of the residue field
-at infinity with `F`, is `c`. -/
-private theorem inftyResidueFieldToConst_residue_algebraMap (c : F)
-    (hc : algebraMap F (RatFunc F) c ∈ (infty F).valuation.valuationSubring) :
-    inftyResidueFieldToConst F (IsLocalRing.residue _ ⟨algebraMap F (RatFunc F) c, hc⟩) = c := by
-  have h : IsLocalRing.residue (infty F).integers
-      ⟨algebraMap F (RatFunc F) c, by rw [integers_def]; exact hc⟩ =
-        inftyResidueFieldEquiv F c := by
-    rw [inftyResidueFieldEquiv_apply, algebraMap_residueField]
-    exact congrArg _ (Subtype.ext (coe_algebraMap_constants _ c).symm)
-  simpa [inftyResidueFieldToConst] using congrArg (inftyResidueFieldEquiv F).symm h
-
 /-- Read through `F` and `F'`, the residue-field embedding at the place at infinity of `F'(t)` over
-that of `F(t)` is `F → F'`, since the residue at infinity of a constant `c` is `c`. -/
+that of `F(t)` is `F → F'`. -/
 private theorem inftyResidueFieldToConst_comp_algebraMap [Algebra (RatFunc F) (RatFunc F')]
-    (hψ : algebraMap (RatFunc F) (RatFunc F') = ratFuncMapRingHom F F')
+    [IsScalarTower F (RatFunc F) (RatFunc F')]
     [(infty F).valuation.HasExtension (infty F').valuation] :
     (inftyResidueFieldToConst F').comp
         (algebraMap (IsLocalRing.ResidueField (infty F).valuation.valuationSubring)
           (IsLocalRing.ResidueField (infty F').valuation.valuationSubring)) =
       (algebraMap F F').comp (inftyResidueFieldToConst F) := by
   refine RingHom.ext fun z ↦ ?_
-  obtain ⟨c, hcz⟩ : ∃ c, inftyResidueFieldToConst F z = c := ⟨_, rfl⟩
-  have hc : algebraMap F (RatFunc F) c ∈ (infty F).valuation.valuationSubring :=
-    integers_def (infty F) ▸ (infty F).algebraMap_mem_integers c
-  have hc' : algebraMap F' (RatFunc F') (algebraMap F F' c) ∈
-      (infty F').valuation.valuationSubring :=
-    integers_def (infty F') ▸ (infty F').algebraMap_mem_integers _
-  -- `z` is the residue of the constant `c`, whose image in `F'(t)` is the constant `c` of `F'`.
-  obtain rfl : z = IsLocalRing.residue _ ⟨_, hc⟩ := (inftyResidueFieldToConst F).injective
-    (hcz.trans (inftyResidueFieldToConst_residue_algebraMap c hc).symm)
-  have hmap : algebraMap (infty F).valuation.valuationSubring (infty F').valuation.valuationSubring
-      ⟨_, hc⟩ = ⟨_, hc'⟩ :=
-    Subtype.ext (by simp only [RatFunc.algebraMap_eq_C,
-      Valuation.HasExtension.coe_algebraMap_valuationSubring_eq, hψ, ratFuncMapRingHom_C])
-  rw [RingHom.comp_apply, Valuation.HasExtension.algebraMap_residue_eq_residue_algebraMap, hmap,
-    inftyResidueFieldToConst_residue_algebraMap, RingHom.comp_apply,
-    inftyResidueFieldToConst_residue_algebraMap]
+  obtain ⟨c, rfl⟩ := (inftyResidueFieldEquivValuationSubring F).surjective z
+  simp only [inftyResidueFieldToConst, RingHom.comp_apply, RingHom.coe_coe,
+    ← inftyResidueFieldEquivValuationSubring_algebraMap, RingEquiv.symm_apply_apply]
 
 /-- **The residue at infinity under an extension of the constants**: for a field extension
 `F' / F` and `y ∈ K_*ᴹ(F(t))`, the residue at infinity of the image of `y` in `K_*ᴹ(F'(t))` is the
@@ -680,6 +618,7 @@ theorem ratFuncInftyResidue_map_ratFuncMapRingHom (y : MilnorK (RatFunc F)) :
     ratFuncInftyResidue F' (map (ratFuncMapRingHom F F') y) =
       map (algebraMap F F') (ratFuncInftyResidue F y) := by
   let _ := ratFuncMapAlgebra F F'
+  have := isScalarTower_ratFuncMapAlgebra F F'
   have hord (r : RatFunc F) : (infty F').valuation.ord (algebraMap (RatFunc F) (RatFunc F') r) =
       1 * (infty F).valuation.ord r := by
     rw [Place.ord_valuation, Place.ord_valuation, algebraMap_ratFuncMapAlgebra,
@@ -690,7 +629,7 @@ theorem ratFuncInftyResidue_map_ratFuncMapRingHom (y : MilnorK (RatFunc F)) :
     (ord_infty_inv_mk0_X F) _ (ord_infty_inv_mk0_X F') hord y
   rw [algebraMap_ratFuncMapAlgebra] at key
   have hmap := RingHom.congr_fun (congrArg map (inftyResidueFieldToConst_comp_algebraMap
-    (algebraMap_ratFuncMapAlgebra F F')))
+    (F := F) (F' := F')))
     ((infty F).valuation.milnorResidue _ (ord_infty_inv_mk0_X F) y)
   simp only [map_comp, RingHom.comp_apply] at hmap
   simp only [ratFuncInftyResidue, AddMonoidHom.coe_comp, Function.comp_apply,
