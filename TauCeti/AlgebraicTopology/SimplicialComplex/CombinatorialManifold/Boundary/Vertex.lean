@@ -37,6 +37,15 @@ open scoped Manifold
 
 namespace PreAbstractSimplicialComplex
 
+private theorem boundary_eq_of_models
+    {E H E' H' M : Type*} [TopologicalSpace M]
+    [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+    [TopologicalSpace H] [ChartedSpace H M]
+    [NormedAddCommGroup E'] [NormedSpace ℝ E'] [TopologicalSpace H'] [ChartedSpace H' M]
+    (I : ModelWithCorners ℝ E H) (I' : ModelWithCorners ℝ E' H') :
+    I.boundary M = I'.boundary M := by
+  simpa only [Homeomorph.refl_apply, Set.image_id] using (Homeomorph.refl M).image_boundary I I'
+
 variable {ι : Type*} {K : AbstractSimplicialComplex ι} {n : ℕ}
 
 variable [DecidableEq ι]
@@ -71,28 +80,19 @@ theorem IsCombinatorialManifold.isBoundaryPoint_vertex_iff
     (I : ModelWithCorners ℝ E H) (v : ι) :
     I.IsBoundaryPoint (vertex K v) ↔
       ({v} : Finset ι) ∈ manifoldBoundary K.toPreAbstractSimplicialComplex := by
+  change vertex K v ∈ I.boundary (Realization K) ↔ _
   cases n with
   | zero =>
     let := hK.discreteTopology_realization
     let := ChartedSpace.ofDiscreteTopology (M := Realization K) (H := EuclideanSpace ℝ (Fin 0))
-    have hboundary : I.boundary (Realization K) = ∅ := by
-      simpa only [ModelWithCorners.Boundaryless.boundary_eq_empty (I := 𝓡 0), Set.image_empty]
-        using ((Homeomorph.refl (Realization K)).image_boundary (𝓡 0) I).symm
-    simpa only [ModelWithCorners.boundary, Set.mem_ofPred_eq, Set.mem_empty_iff_false,
-      hK.manifoldBoundary_eq_bot_of_zero, notMem_bot] using
-      (Set.ext_iff.mp hboundary (vertex K v))
+    simp only [← boundary_eq_of_models (M := Realization K) (𝓡 0) I,
+      ModelWithCorners.Boundaryless.boundary_eq_empty (I := 𝓡 0), Set.mem_empty_iff_false,
+      hK.manifoldBoundary_eq_bot_of_zero, notMem_bot]
   | succ n =>
     obtain ⟨C, -⟩ := hK.exists_chartedSpace_hasGroupoid_PLGroupoid
     let := C
-    have hboundary : (modelWithCornersHalfSpace (Fin n → ℝ)).boundary (Realization K) =
-        I.boundary (Realization K) :=
-      (Set.image_id _).symm.trans
-        ((Homeomorph.refl (Realization K)).image_boundary (modelWithCornersHalfSpace (Fin n → ℝ)) I)
-    have hv : I.IsBoundaryPoint (vertex K v) ↔
-        vertex K v ∈ (modelWithCornersHalfSpace (Fin n → ℝ)).boundary (Realization K) := by
-      simpa only [ModelWithCorners.boundary, Set.mem_ofPred_eq] using
-        (Set.ext_iff.mp hboundary.symm (vertex K v))
-    exact hv.trans (mem_boundary_vertex_iff_halfSpace v
-      (isCombinatorialManifold_succ_iff.mp hK (K.singleton_mem v)))
+    rw [← boundary_eq_of_models (M := Realization K) (modelWithCornersHalfSpace (Fin n → ℝ)) I]
+    exact mem_boundary_vertex_iff_halfSpace v
+      (isCombinatorialManifold_succ_iff.mp hK (K.singleton_mem v))
 
 end PreAbstractSimplicialComplex
