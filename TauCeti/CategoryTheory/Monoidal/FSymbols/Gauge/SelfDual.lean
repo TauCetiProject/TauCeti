@@ -84,21 +84,17 @@ theorem smul_reindex_F_unit_unit_self (g : N'.gaugeGroup R) (σ : N.Equiv N') (P
     (g • P.reindex σ).F (σ a) (σ a) (σ a) (σ a) ⟨N'.unit, i', N'.unitLeft (σ a)⟩
         ⟨N'.unit, k', N'.unitRight (σ a)⟩ =
       P.F a a a a ⟨N.unit, i, N.unitLeft a⟩ ⟨N.unit, k, N.unitRight a⟩ := by
-  -- The original entry, with the label and the unit given only up to equality.
-  have key (b e : ι) (hb : b = a) (he : e = N.unit) (i₀ k₀ : Fin (N.N b b e))
-      (j₀ : Fin (N.N e b b)) (l₀ : Fin (N.N b e b)) :
-      P.F b b b b ⟨e, i₀, j₀⟩ ⟨e, k₀, l₀⟩ =
-        P.F a a a a ⟨N.unit, i, N.unitLeft a⟩ ⟨N.unit, k, N.unitRight a⟩ := by
-    subst hb he
-    have := Fin.subsingleton_iff_le_one.2 ha
-    rw [Subsingleton.elim i₀ i, Subsingleton.elim k₀ k, Subsingleton.elim j₀ (N.unitLeft b),
-      Subsingleton.elim l₀ (N.unitRight b)]
   have hσ : N'.N (σ a) (σ a) N'.unit ≤ 1 := by
     rwa [← σ.map_unit, σ.map_N]
   rw [FusionRules.gaugeGroup.smul_fSymbols_toPreFSymbols,
     FusionRules.gaugeGroup.smul_F_unit_unit_self g _ hσ, reindex_F, Matrix.submatrix_apply,
     FusionRules.Equiv.leftCongr_mk, FusionRules.Equiv.rightCongr_mk]
-  exact key _ _ (σ.symm_apply_apply a) σ.symm.map_unit _ _ _ _
+  have h := σ.symm_apply_apply a
+  -- The multiplicity indices agree: those of the unit laws are `0`, and `N_{aa}^u ≤ 1`.
+  apply P.F_congr h h h h σ.symm.map_unit σ.symm.map_unit
+  all_goals simp only [FusionRules.Equiv.coe_finCongr, FusionRules.unitLeft_val,
+    FusionRules.unitRight_val]
+  all_goals omega
 
 end FSymbols
 

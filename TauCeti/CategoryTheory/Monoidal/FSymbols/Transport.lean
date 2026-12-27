@@ -49,6 +49,8 @@ F-symbols and R-symbols can be transported in two independent directions.
   is the original entry at `a, b, c, d`; `TauCeti.FSymbols.reindex_Finv_rightCongr`,
   `TauCeti.RSymbols.reindex_R_finCongr` and `TauCeti.RSymbols.reindex_Rinv_finCongr` are the same
   for inverse F-matrices, R-matrices and inverse R-matrices.
+* `TauCeti.PreFSymbols.F_congr` and `TauCeti.PreFSymbols.Finv_congr`: entries agree when their
+  labels are equal and their multiplicity indices have equal values.
 * Functoriality: `TauCeti.FSymbols.reindex_refl`, `TauCeti.FSymbols.reindex_reindex`,
   `TauCeti.PreFSymbols.map_id`, `TauCeti.PreFSymbols.map_map`, `TauCeti.FSymbols.map_id` and
   `TauCeti.FSymbols.map_map`. The corresponding laws
@@ -289,6 +291,30 @@ namespace PreFSymbols
 variable {ι : Type u} [Fintype ι] [DecidableEq ι] {R : Type v} {S : Type v'} {T : Type v''}
   [CommSemiring R] [CommSemiring S] [CommSemiring T] {N : FusionRules ι}
 
+/-- Entries of the F-matrices agree when their outer indices are equal and their inner indices have
+equal values. -/
+theorem F_congr (P : PreFSymbols R N) {a b c d e f a' b' c' d' e' f' : ι}
+    (ha : a = a') (hb : b = b') (hc : c = c') (hd : d = d') (he : e = e') (hf : f = f')
+    {i : Fin (N.N a b e)} {j : Fin (N.N e c d)} {k : Fin (N.N b c f)} {l : Fin (N.N a f d)}
+    {i' : Fin (N.N a' b' e')} {j' : Fin (N.N e' c' d')} {k' : Fin (N.N b' c' f')}
+    {l' : Fin (N.N a' f' d')} (hi : (i : ℕ) = i') (hj : (j : ℕ) = j') (hk : (k : ℕ) = k')
+    (hl : (l : ℕ) = l') :
+    P.F a b c d ⟨e, i, j⟩ ⟨f, k, l⟩ = P.F a' b' c' d' ⟨e', i', j'⟩ ⟨f', k', l'⟩ := by
+  subst ha hb hc hd he hf
+  rw [Fin.ext hi, Fin.ext hj, Fin.ext hk, Fin.ext hl]
+
+/-- Entries of the inverse F-matrices agree when their outer indices are equal and their inner
+indices have equal values. -/
+theorem Finv_congr (P : PreFSymbols R N) {a b c d e f a' b' c' d' e' f' : ι}
+    (ha : a = a') (hb : b = b') (hc : c = c') (hd : d = d') (he : e = e') (hf : f = f')
+    {i : Fin (N.N a b e)} {j : Fin (N.N e c d)} {k : Fin (N.N b c f)} {l : Fin (N.N a f d)}
+    {i' : Fin (N.N a' b' e')} {j' : Fin (N.N e' c' d')} {k' : Fin (N.N b' c' f')}
+    {l' : Fin (N.N a' f' d')} (hi : (i : ℕ) = i') (hj : (j : ℕ) = j') (hk : (k : ℕ) = k')
+    (hl : (l : ℕ) = l') :
+    P.Finv a b c d ⟨f, k, l⟩ ⟨e, i, j⟩ = P.Finv a' b' c' d' ⟨f', k', l'⟩ ⟨e', i', j'⟩ := by
+  subst ha hb hc hd he hf
+  rw [Fin.ext hi, Fin.ext hj, Fin.ext hk, Fin.ext hl]
+
 /-- **Base change** of pre-F-symbols along a ring homomorphism, applied entrywise. -/
 def map (f : R →+* S) (P : PreFSymbols R N) : PreFSymbols S N where
   F a b c d := (P.F a b c d).map f
@@ -335,30 +361,6 @@ private theorem F_eq_ite_of_eq_unit (P : FSymbols R N) {a b c d : ι} (hb : b = 
   subst hb
   rw [Subsingleton.elim i (N.unitRight a), Subsingleton.elim k (N.unitLeft c)]
   exact P.triangle a c d j l
-
-/-- Entries of the F-matrices agree when their outer indices are equal and their inner indices have
-equal values. -/
-private theorem F_congr (P : FSymbols R N) {a b c d e f a' b' c' d' e' f' : ι}
-    (ha : a = a') (hb : b = b') (hc : c = c') (hd : d = d') (he : e = e') (hf : f = f')
-    {i : Fin (N.N a b e)} {j : Fin (N.N e c d)} {k : Fin (N.N b c f)} {l : Fin (N.N a f d)}
-    {i' : Fin (N.N a' b' e')} {j' : Fin (N.N e' c' d')} {k' : Fin (N.N b' c' f')}
-    {l' : Fin (N.N a' f' d')} (hi : (i : ℕ) = i') (hj : (j : ℕ) = j') (hk : (k : ℕ) = k')
-    (hl : (l : ℕ) = l') :
-    P.F a b c d ⟨e, i, j⟩ ⟨f, k, l⟩ = P.F a' b' c' d' ⟨e', i', j'⟩ ⟨f', k', l'⟩ := by
-  subst ha hb hc hd he hf
-  rw [Fin.ext hi, Fin.ext hj, Fin.ext hk, Fin.ext hl]
-
-/-- Entries of the inverse F-matrices agree when their outer indices are equal and their inner
-indices have equal values. -/
-private theorem Finv_congr (P : FSymbols R N) {a b c d e f a' b' c' d' e' f' : ι}
-    (ha : a = a') (hb : b = b') (hc : c = c') (hd : d = d') (he : e = e') (hf : f = f')
-    {i : Fin (N.N a b e)} {j : Fin (N.N e c d)} {k : Fin (N.N b c f)} {l : Fin (N.N a f d)}
-    {i' : Fin (N.N a' b' e')} {j' : Fin (N.N e' c' d')} {k' : Fin (N.N b' c' f')}
-    {l' : Fin (N.N a' f' d')} (hi : (i : ℕ) = i') (hj : (j : ℕ) = j') (hk : (k : ℕ) = k')
-    (hl : (l : ℕ) = l') :
-    P.Finv a b c d ⟨f, k, l⟩ ⟨e, i, j⟩ = P.Finv a' b' c' d' ⟨f', k', l'⟩ ⟨e', i', j'⟩ := by
-  subst ha hb hc hd he hf
-  rw [Fin.ext hi, Fin.ext hj, Fin.ext hk, Fin.ext hl]
 
 /-- **Relabeling** of F-symbols along an isomorphism of fusion rules `σ : N.Equiv N'`: the entry
 of `F^{abc}_d` for `N'` is the entry of the original F-matrix at `σ⁻¹ a, σ⁻¹ b, σ⁻¹ c, σ⁻¹ d`. -/

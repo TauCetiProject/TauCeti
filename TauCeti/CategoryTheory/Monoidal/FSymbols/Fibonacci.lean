@@ -5,8 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.QuadraticAlgebra.Basic
 public import Mathlib.Tactic.DeriveFintype
+public import TauCeti.Algebra.QuadraticAlgebra.GoldenRatio
 public import TauCeti.CategoryTheory.Monoidal.FSymbols.Classification
 public import TauCeti.CategoryTheory.Monoidal.FSymbols.Reach
 public import TauCeti.CategoryTheory.Monoidal.FSymbols.Transport
@@ -55,6 +55,8 @@ gauge equivalent.
 public section
 
 open CategoryTheory
+open TauCeti.QuadraticAlgebra (goldenRatioSqrtFive goldenRatioSqrtFive_sq star_goldenRatioSqrtFive
+  goldenRatioSqrtFive_sub_one_ne_neg)
 
 namespace TauCeti
 
@@ -81,7 +83,6 @@ end FibonacciLabel
 namespace FusionRules
 
 /-- The Fibonacci fusion rules: the unit laws and `τ ⊗ τ = 1 ⊕ τ`. -/
-@[expose]
 def fibonacci : FusionRules FibonacciLabel where
   unit := .one
   N
@@ -98,6 +99,18 @@ theorem fibonacci_unit : fibonacci.unit = .one := (rfl)
 @[simp]
 theorem fibonacci_N_tau_tau (a : FibonacciLabel) : fibonacci.N .tau .tau a = 1 := by
   cases a <;> rfl
+
+/-- The multiplicities of `1 ⊗ a = a`. -/
+@[simp]
+theorem fibonacci_N_one_left (a b : FibonacciLabel) :
+    fibonacci.N .one a b = if a = b then 1 else 0 := by
+  cases a <;> cases b <;> rfl
+
+/-- The multiplicities of `a ⊗ 1 = a`. -/
+@[simp]
+theorem fibonacci_N_one_right (a b : FibonacciLabel) :
+    fibonacci.N a .one b = if a = b then 1 else 0 := by
+  cases a <;> cases b <;> rfl
 
 /-- The Fibonacci fusion rules are multiplicity free. -/
 theorem fibonacci_N_le_one (a b c : FibonacciLabel) : fibonacci.N a b c ≤ 1 := by
@@ -128,17 +141,38 @@ variable {R : Type v} [CommRing R] {S : Type w} [CommRing S]
 /-- The entry of the F-matrix `F^{abc}_d` of the root `x` in row `e` and column `f`: the entries of
 `[[x, x], [1, -x]]` for `a = b = c = d = τ`, and `1` otherwise. The value is relevant only for
 admissible channels. -/
-@[expose]
 def fibonacciEntry (x : R) : (a b c d e f : FibonacciLabel) → R
   | .tau, .tau, .tau, .tau, .one, _ => x
   | .tau, .tau, .tau, .tau, .tau, .one => 1
   | .tau, .tau, .tau, .tau, .tau, .tau => -x
   | _, _, _, _, _, _ => 1
 
+/-- The row of the unit in `F^{τττ}_τ` has the entries `x`. -/
+@[simp]
+theorem fibonacciEntry_tau_one (x : R) (f : FibonacciLabel) :
+    fibonacciEntry x .tau .tau .tau .tau .one f = x := (rfl)
+
+/-- The entry of `F^{τττ}_τ` in row `τ` and column `1` is `1`. -/
+@[simp]
+theorem fibonacciEntry_tau_tau_one (x : R) :
+    fibonacciEntry x .tau .tau .tau .tau .tau .one = 1 := (rfl)
+
+/-- The entry of `F^{τττ}_τ` in row `τ` and column `τ` is `-x`. -/
+@[simp]
+theorem fibonacciEntry_tau_tau_tau (x : R) :
+    fibonacciEntry x .tau .tau .tau .tau .tau .tau = -x := (rfl)
+
+/-- The entries outside `F^{τττ}_τ` are `1`. -/
+@[simp]
+theorem fibonacciEntry_eq_one (x : R) {a b c d : FibonacciLabel}
+    (h : ¬(a = .tau ∧ b = .tau ∧ c = .tau ∧ d = .tau)) (e f : FibonacciLabel) :
+    fibonacciEntry x a b c d e f = 1 := by
+  cases a <;> cases b <;> cases c <;> cases d <;> first | rfl | exact absurd ⟨rfl, rfl, rfl, rfl⟩ h
+
 /-- A ring homomorphism maps the entries for `x` to the entries for its image. -/
 theorem map_fibonacciEntry (f : R →+* S) (x : R) (a b c d e e' : FibonacciLabel) :
     f (fibonacciEntry x a b c d e e') = fibonacciEntry (f x) a b c d e e' := by
-  cases a <;> cases b <;> cases c <;> cases d <;> cases e <;> cases e' <;> simp [fibonacciEntry]
+  cases a <;> cases b <;> cases c <;> cases d <;> cases e <;> cases e' <;> simp
 
 /-- The matrices with entries `fibonacciEntry x` are their own inverses. The index types `Left` and
 `Right` play symmetric roles, so the statement has both forms. -/
@@ -213,6 +247,7 @@ def fibonacci (x : R) (hx : x ^ 2 + x = 1) : FSymbols R FusionRules.fibonacci :=
     (fun hu ↦ absurd (FusionRules.mem_reach_fibonacci _) hu)
 
 /-- The entries of the Fibonacci F-matrices. -/
+@[simp]
 theorem fibonacci_F_apply (x : R) (hx : x ^ 2 + x = 1) (a b c d : FibonacciLabel)
     (p : FusionRules.fibonacci.Left a b c d) (q : FusionRules.fibonacci.Right a b c d) :
     (fibonacci x hx).F a b c d p q = fibonacciEntry x a b c d p.1 q.1 := by
@@ -220,6 +255,7 @@ theorem fibonacci_F_apply (x : R) (hx : x ^ 2 + x = 1) (a b c d : FibonacciLabel
   rfl
 
 /-- The entries of the inverse Fibonacci F-matrices: each F-matrix is its own inverse. -/
+@[simp]
 theorem fibonacci_Finv_apply (x : R) (hx : x ^ 2 + x = 1) (a b c d : FibonacciLabel)
     (q : FusionRules.fibonacci.Right a b c d) (p : FusionRules.fibonacci.Left a b c d) :
     (fibonacci x hx).Finv a b c d q p = fibonacciEntry x a b c d q.1 p.1 := by
@@ -249,8 +285,7 @@ theorem exists_fibonacci_eq_smul_reindex_iff {x y : R} (hx : x ^ 2 + x = 1) (hy 
       ⟨0, by simp⟩ ⟨0, by simp⟩ ⟨0, by simp⟩ ⟨0, by simp⟩
     rw [← h, fibonacci_F_apply, fibonacci_F_apply] at key
     dsimp only at key
-    rw [hσ] at key
-    -- By definition, `fibonacciEntry x` has the value `x` at these labels.
+    rw [hσ, FusionRules.fibonacci_unit, fibonacciEntry_tau_one, fibonacciEntry_tau_one] at key
     exact key.symm
   · rintro rfl
     exact ⟨.refl _, 1, by rw [one_smul, reindex_refl]⟩
@@ -271,23 +306,6 @@ theorem exists_linear_monoidal_equivalence_fibonacci_iff {x y : R}
 
 /-! ### The two roots in `ℚ(√5)` -/
 
-/-- The golden ratio `φ = (1 + √5) / 2` in `ℚ(√5)`. -/
-@[expose]
-def goldenRatioSqrtFive : QuadraticAlgebra ℚ 5 0 := ⟨1 / 2, 1 / 2⟩
-
-/-- The golden ratio satisfies `φ² = φ + 1`. -/
-theorem goldenRatioSqrtFive_sq : goldenRatioSqrtFive ^ 2 = goldenRatioSqrtFive + 1 := by
-  ext <;> norm_num [goldenRatioSqrtFive, sq, QuadraticAlgebra.re_one, QuadraticAlgebra.im_one]
-
-/-- The inverse of the golden ratio is `φ - 1`. -/
-theorem goldenRatioSqrtFive_mul_sub_one : goldenRatioSqrtFive * (goldenRatioSqrtFive - 1) = 1 := by
-  linear_combination goldenRatioSqrtFive_sq
-
-/-- The Galois conjugate of the golden ratio is `1 - φ`. -/
-@[simp]
-theorem star_goldenRatioSqrtFive : star goldenRatioSqrtFive = 1 - goldenRatioSqrtFive := by
-  ext <;> norm_num [goldenRatioSqrtFive, QuadraticAlgebra.re_one, QuadraticAlgebra.im_one]
-
 /-- The **Fibonacci F-symbols** over `ℚ(√5)`: the root is `φ⁻¹ = φ - 1`. -/
 def fibonacciSqrtFive : FSymbols (QuadraticAlgebra ℚ 5 0) FusionRules.fibonacci :=
   fibonacci (goldenRatioSqrtFive - 1) (by linear_combination goldenRatioSqrtFive_sq)
@@ -297,17 +315,34 @@ def yangLeeSqrtFive : FSymbols (QuadraticAlgebra ℚ 5 0) FusionRules.fibonacci 
   fibonacci (-goldenRatioSqrtFive) (by linear_combination goldenRatioSqrtFive_sq)
 
 /-- The entries of the Fibonacci F-matrices over `ℚ(√5)`. -/
+@[simp]
 theorem fibonacciSqrtFive_F_apply (a b c d : FibonacciLabel)
     (p : FusionRules.fibonacci.Left a b c d) (q : FusionRules.fibonacci.Right a b c d) :
     fibonacciSqrtFive.F a b c d p q =
       fibonacciEntry (goldenRatioSqrtFive - 1) a b c d p.1 q.1 := by
   rw [fibonacciSqrtFive, fibonacci_F_apply]
 
+/-- The entries of the inverse Fibonacci F-matrices over `ℚ(√5)`. -/
+@[simp]
+theorem fibonacciSqrtFive_Finv_apply (a b c d : FibonacciLabel)
+    (q : FusionRules.fibonacci.Right a b c d) (p : FusionRules.fibonacci.Left a b c d) :
+    fibonacciSqrtFive.Finv a b c d q p =
+      fibonacciEntry (goldenRatioSqrtFive - 1) a b c d q.1 p.1 := by
+  rw [fibonacciSqrtFive, fibonacci_Finv_apply]
+
 /-- The entries of the Yang–Lee F-matrices over `ℚ(√5)`. -/
+@[simp]
 theorem yangLeeSqrtFive_F_apply (a b c d : FibonacciLabel)
     (p : FusionRules.fibonacci.Left a b c d) (q : FusionRules.fibonacci.Right a b c d) :
     yangLeeSqrtFive.F a b c d p q = fibonacciEntry (-goldenRatioSqrtFive) a b c d p.1 q.1 := by
   rw [yangLeeSqrtFive, fibonacci_F_apply]
+
+/-- The entries of the inverse Yang–Lee F-matrices over `ℚ(√5)`. -/
+@[simp]
+theorem yangLeeSqrtFive_Finv_apply (a b c d : FibonacciLabel)
+    (q : FusionRules.fibonacci.Right a b c d) (p : FusionRules.fibonacci.Left a b c d) :
+    yangLeeSqrtFive.Finv a b c d q p = fibonacciEntry (-goldenRatioSqrtFive) a b c d q.1 p.1 := by
+  rw [yangLeeSqrtFive, fibonacci_Finv_apply]
 
 /-- The Yang–Lee F-symbols are the Galois conjugate of the Fibonacci F-symbols. -/
 theorem map_star_fibonacciSqrtFive :
@@ -316,11 +351,6 @@ theorem map_star_fibonacciSqrtFive :
   congr 1
   rw [map_sub, map_one, starRingEnd_apply, star_goldenRatioSqrtFive]
   ring
-
-private theorem goldenRatioSqrtFive_sub_one_ne_neg :
-    goldenRatioSqrtFive - 1 ≠ -goldenRatioSqrtFive := fun h ↦ by
-  have := congrArg QuadraticAlgebra.im h
-  norm_num [goldenRatioSqrtFive, QuadraticAlgebra.im_one] at this
 
 /-- The Fibonacci and Yang–Lee F-symbols are not related by a relabeling and a gauge. -/
 theorem yangLeeSqrtFive_ne_smul_reindex (σ : FusionRules.fibonacci.Equiv FusionRules.fibonacci)
