@@ -5,11 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.AlgebraicGroup.Representation.PointsAction.Basic
-public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.Weight
-public import TauCeti.Algebra.Coalgebra.Comodule.MonoidAlgebra.Basic
+public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.Invariants
 public import TauCeti.NumberTheory.NumberField.Global.InfinityType.Admissible
-public import TauCeti.RepresentationTheory.Invariants.Diagonal
 
 /-!
 # Unit invariants of a split torus representation
@@ -71,10 +68,7 @@ theorem unitTorusRepresentation_apply_of_mem_weightSpace (u : (𝓞 K)ˣ)
     (hv : v ∈ Comodule.weightSpace R _ V (weightCharacter μ)) :
     unitTorusRepresentation e V u v =
       (torusCharacter (fun σ ↦ Units.map (e σ).toMonoidHom u) μ : R) • v := by
-  rw [unitTorusRepresentation_apply, Comodule.basePointsRepresentation_apply,
-    Comodule.endOfPoint_tmul_of_mem_weightSpace _ _ hv, one_mul, TensorProduct.lid_tmul,
-    ← DiagonalizableGroup.charOfPoint_apply_coe, charOfPoint_weightCharacter,
-    MulEquiv.apply_symm_apply]
+  rw [unitTorusRepresentation_apply, basePointsRepresentation_apply_of_mem_weightSpace _ hv]
 
 /-- On the critical component indexed by `(a, β)`, the complementary coordinates contribute
 positive powers and the selected coordinates contribute inverse powers, including the
@@ -83,17 +77,8 @@ theorem torusCharacter_ofIndices (Φ : CMType K) [Fintype Φ] [Fintype ↥(star 
     (a : Φ → ℕ) (β : ↥(star Φ) → ℕ) (s : (K →+* ℂ) → Rˣ) :
     torusCharacter s (ofIndices Φ a β) =
       (∏ σ : ↥(star Φ), s σ ^ β σ) / ∏ σ : Φ, s σ ^ (a σ + 1) := by
-  classical
-  let split : (Φ ⊕ ↥(star Φ)) ≃ (K →+* ℂ) :=
-    (Equiv.sumCongr (Equiv.refl _) (Equiv.subtypeEquivRight fun _ ↦ CMType.mem_star)).trans
-      (Equiv.sumCompl (· ∈ Φ))
-  rw [torusCharacter_def, ← split.prod_comp, Fintype.prod_sum_type,
-    div_eq_inv_mul, ← Finset.prod_inv_distrib]
-  congr 1
-  · refine Fintype.prod_congr _ _ fun σ ↦ ?_
-    simp [split, zpow_sub, pow_succ, mul_comm]
-  · refine Fintype.prod_congr _ _ fun σ ↦ ?_
-    simp [split]
+  rw [torusCharacter_def, (isCriticalFor_ofIndices Φ a β).prod_zpow, dualIndex_ofIndices]
+  simp only [valueIndex_ofIndices]
 
 end Action
 
@@ -109,8 +94,8 @@ theorem map_torusCharacter_eq_embeddingCharacter (μ : AlgebraicInfinityType K) 
   apply Units.ext
   rw [coe_embeddingCharacter_apply, torusCharacter_def, Units.coe_prod]
   refine Finset.prod_congr rfl fun σ _ ↦ ?_
-  rw [Units.val_zpow_eq_zpow_val, Units.coe_map, Units.coe_map, Units.coe_map]
-  exact congrArg (· ^ μ σ) (he σ u)
+  rw [Units.val_zpow_eq_zpow_val, Units.coe_map, Units.coe_map, Units.coe_map,
+    MonoidHom.coe_ofClass, RingHom.coe_toMonoidHom, RingHom.coe_toMonoidHom, he]
 
 variable (hι : Function.Injective ι) (Γ : Subgroup (𝓞 K)ˣ)
 
@@ -136,19 +121,11 @@ identifies its indices with the Hecke types trivial on the subgroup. -/
 theorem invariants_unitTorusRepresentation :
     Representation.invariants ((unitTorusRepresentation e V).comp Γ.subtype) =
       ⨆ μ : admissibleTypes Γ, Comodule.weightSpace R _ V (weightCharacter μ.val) := by
-  classical
   let : IsCancelMulZero R := hι.isCancelMulZero ι (map_zero ι) (map_mul ι)
-  have hW : DirectSum.IsInternal (fun μ : AlgebraicInfinityType K ↦
-      Comodule.weightSpace R _ V (weightCharacter μ)) := by
-    simp_rw [weightCharacter_def]
-    -- Match the classical equality used by `Comodule.isInternal_weightSpace`.
-    let : DecidableEq (Multiplicative ((K →+* ℂ) →₀ ℤ)) := Classical.decEq _
-    exact (Comodule.isInternal_weightSpace R (Multiplicative ((K →+* ℂ) →₀ ℤ)) V).comp_equiv
-      (Finsupp.equivFunOnFinite.symm.trans Multiplicative.ofAdd)
-  rw [Representation.invariants_eq_iSup_of_isInternal _ hW
-    (fun μ (u : Γ) ↦ (torusCharacter (fun σ ↦ Units.map (e σ).toMonoidHom u.val) μ : R))
-    (fun _ u _ hv ↦ unitTorusRepresentation_apply_of_mem_weightSpace e u.val hv)]
-  simp only [iSup_subtype, mem_admissibleTypes_iff_torusCharacter_eq_one e ι he hι]
+  rw [unitTorusRepresentation, MonoidHom.comp_assoc, MonoidHom.comp_assoc,
+    invariants_basePointsRepresentation_comp]
+  simp only [iSup_subtype, mem_admissibleTypes_iff_torusCharacter_eq_one e ι he hι,
+    MonoidHom.comp_apply, Subgroup.subtype_apply, torusCharacter_def, MonoidHom.pi_apply]
 
 variable {V}
 
@@ -162,6 +139,20 @@ theorem mem_invariants_unitTorusRepresentation_iff {v : V}
   exact Representation.mem_invariants_iff_of_apply_eq_smul _ fun (u : Γ) ↦
     unitTorusRepresentation_apply_of_mem_weightSpace e u.val hv
 
+/-- For a module of pure weight, admissibility determines whether the entire module
+or only zero is fixed by the unit subgroup. -/
+theorem invariants_unitTorusRepresentation_of_weightSpace_eq_top
+    (hV : Comodule.weightSpace R _ V (weightCharacter μ) = ⊤)
+    [Decidable (μ ∈ admissibleTypes Γ)] :
+    Representation.invariants ((unitTorusRepresentation e V).comp Γ.subtype) =
+      if μ ∈ admissibleTypes Γ then ⊤ else ⊥ := by
+  ext v
+  have hv : v ∈ Comodule.weightSpace R _ V (weightCharacter μ) := by
+    rw [hV]
+    exact Submodule.mem_top
+  rw [mem_invariants_unitTorusRepresentation_iff e ι he hι Γ hv]
+  split <;> simp_all only [Submodule.mem_top, Submodule.mem_bot, or_true, or_false]
+
 /-- For a module of pure weight `β - a - 1`, the fixed submodule is the entire module
 for a critical admissible weight and zero otherwise. -/
 theorem invariants_unitTorusRepresentation_ofIndices (Φ : CMType K)
@@ -170,12 +161,8 @@ theorem invariants_unitTorusRepresentation_ofIndices (Φ : CMType K)
     [Decidable (ofIndices Φ a β ∈ criticalTypesFor Γ Φ)] :
     Representation.invariants ((unitTorusRepresentation e V).comp Γ.subtype) =
       if ofIndices Φ a β ∈ criticalTypesFor Γ Φ then ⊤ else ⊥ := by
-  ext v
-  have hv : v ∈ Comodule.weightSpace R _ V (weightCharacter (ofIndices Φ a β)) := by
-    rw [hV]
-    exact Submodule.mem_top
-  rw [mem_invariants_unitTorusRepresentation_iff e ι he hι Γ hv]
-  split <;> simp_all only [mem_criticalTypesFor_iff, isCriticalFor_ofIndices, and_true,
-    Submodule.mem_top, Submodule.mem_bot, or_true, or_false]
+  classical
+  rw [invariants_unitTorusRepresentation_of_weightSpace_eq_top e ι he hι Γ hV]
+  simp only [mem_criticalTypesFor_iff, isCriticalFor_ofIndices, and_true]
 
 end TauCeti.GlobalNumberFields.AlgebraicInfinityType

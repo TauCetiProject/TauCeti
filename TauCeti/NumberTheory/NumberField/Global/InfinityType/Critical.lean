@@ -247,16 +247,14 @@ theorem apply_eq_neg_derivIndex_sub_one (h : μ.IsCriticalFor Φ) (σ : Φ) :
   push_cast
   ring
 
-/-- **The monomial of a critical type.** For `μ` critical for `Φ`, with value index `α` and dual
-index `β`, the monomial `x ↦ ∏ σ, σ(x) ^ μ(σ)` is
-`x ^ (β - α) = ∏_{σ ∈ ιΦ} σ(x) ^ β(σ) / ∏_{σ ∈ Φ} σ(x) ^ α(σ)`. -/
-theorem coe_embeddingCharacter_apply [NumberField K] [Fintype Φ] [Fintype ↥(star Φ)]
-    (h : μ.IsCriticalFor Φ) (x : Kˣ) :
-    (μ.embeddingCharacter x : ℂ) =
-      (∏ σ : ↥(star Φ), (σ : K →+* ℂ) x ^ μ.dualIndex Φ σ) /
-        ∏ σ : Φ, (σ : K →+* ℂ) x ^ μ.valueIndex Φ σ := by
+/-- For a critical type, the monomial in any tuple of coordinates is the quotient of
+the dual-index product on the complementary CM type by the value-index product on `Φ`. -/
+theorem prod_zpow {G : Type*} [DivisionCommMonoid G] [Fintype (K →+* ℂ)]
+    [Fintype Φ] [Fintype ↥(star Φ)] (h : μ.IsCriticalFor Φ) (s : (K →+* ℂ) → G) :
+    ∏ σ, s σ ^ μ σ =
+      (∏ σ : ↥(star Φ), s σ ^ μ.dualIndex Φ σ) / ∏ σ : Φ, s σ ^ μ.valueIndex Φ σ := by
   classical
-  rw [AlgebraicInfinityType.coe_embeddingCharacter_apply, ← (Equiv.sumCompl (· ∈ Φ)).prod_comp,
+  rw [← (Equiv.sumCompl (· ∈ Φ)).prod_comp,
     Fintype.prod_sum_type, div_eq_inv_mul, ← Finset.prod_inv_distrib]
   congr 1
   · refine Fintype.prod_congr _ _ fun σ ↦ ?_
@@ -265,6 +263,17 @@ theorem coe_embeddingCharacter_apply [NumberField K] [Fintype Φ] [Fintype ↥(s
       fun σ ↦ by
         rw [Equiv.sumCompl_apply_inr, Equiv.subtypeEquivRight_apply,
           h.apply_eq_dualIndex ⟨σ, CMType.mem_star.2 σ.property⟩, zpow_natCast]
+
+/-- **The monomial of a critical type.** For `μ` critical for `Φ`, with value index `α` and dual
+index `β`, the monomial `x ↦ ∏ σ, σ(x) ^ μ(σ)` is
+`x ^ (β - α) = ∏_{σ ∈ ιΦ} σ(x) ^ β(σ) / ∏_{σ ∈ Φ} σ(x) ^ α(σ)`. -/
+theorem coe_embeddingCharacter_apply [NumberField K] [Fintype Φ] [Fintype ↥(star Φ)]
+    (h : μ.IsCriticalFor Φ) (x : Kˣ) :
+    (μ.embeddingCharacter x : ℂ) =
+      (∏ σ : ↥(star Φ), (σ : K →+* ℂ) x ^ μ.dualIndex Φ σ) /
+        ∏ σ : Φ, (σ : K →+* ℂ) x ^ μ.valueIndex Φ σ := by
+  rw [AlgebraicInfinityType.coe_embeddingCharacter_apply]
+  exact h.prod_zpow fun σ ↦ σ x
 
 end IsCriticalFor
 

@@ -53,8 +53,8 @@ theorem invariants_eq_iSup_of_isInternal [DecidableEq ι] {W : ι → Submodule 
       have hstable (j : ι) (w : V) (hw : w ∈ W j) : ρ g w ∈ W j := by
         rw [h j g w hw]
         exact (W j).smul_mem _ hw
-      simpa only [LinearMap.toAddMonoidHom_coe, id_eq, (ρ.mem_invariants v).mp hv g] using
-        DirectSum.map_decompose_shift W W (ρ g).toAddMonoidHom id Function.injective_id hstable i v
+      rw [TauCeti.DirectSum.map_decompose_restrict W W (ρ g) hstable i v,
+        (ρ.mem_invariants v).mp hv g]
     exact ((ρ.mem_invariants_iff_of_apply_eq_smul
       (fun g ↦ h i g _ (DirectSum.decompose W v i).property)).mp hcomp).resolve_right hi
   · exact (ρ.mem_invariants_iff_of_apply_eq_smul (fun g ↦ h i g v hv)).mpr (.inr i.property)
