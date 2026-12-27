@@ -11,6 +11,8 @@ public import TauCeti.Probability.Distributions.Gaussian.Density
 public import TauCeti.Probability.RandomPolynomial.Kostlan
 import TauCeti.Analysis.Calculus.FDeriv.EuclideanMatrix
 import TauCeti.Analysis.Calculus.FDeriv.Pi.Lp
+import TauCeti.Analysis.Real.Sqrt
+import TauCeti.Analysis.SpecialFunctions.Pow.Real
 import TauCeti.MeasureTheory.Constructions.Pi
 import TauCeti.MeasureTheory.Measure.PiWithDensity
 import TauCeti.Probability.Distributions.Gaussian.Affine
@@ -264,17 +266,12 @@ private theorem prod_inv_sqrt_mul_eq (d : Fin m → ℕ) {q : ℝ} (hq : 0 < q) 
     rw [sqrt_mul (by positivity), sqrt_mul (pow_nonneg hq.le _)]
     field_simp
   have h2 {x : ℝ} (hx : 0 < x) : x ^ (-((m : ℝ) + 1) / 2) = (√x ^ (m + 1))⁻¹ := by
-    rw [neg_div, rpow_neg hx.le, sqrt_eq_rpow, ← rpow_mul_natCast hx.le]
-    congr 2
-    push_cast
-    ring
+    rw [← inv_pow, inv_sqrt_pow_eq_rpow hx.le, Nat.cast_add_one]
   rw [← mul_assoc, ← Finset.prod_mul_distrib, Finset.prod_congr rfl fun i _ ↦ h1 i,
     Finset.prod_mul_distrib, h2 pi_pos, h2 hq, Finset.prod_const, Finset.card_univ,
     Fintype.card_fin, sqrt_mul (by positivity : (0 : ℝ) ≤ 2 ^ m), sqrt_inv, sqrt_mul zero_le_two π,
     ← sqrt_prod _ fun i _ ↦ by positivity]
-  have h3 (x : ℝ) (hx : 0 ≤ x) (n : ℕ) : √(x ^ n) = √x ^ n := by
-    rw [sqrt_eq_iff_mul_self_eq (by positivity) (by positivity), ← mul_pow, mul_self_sqrt hx]
-  rw [h3 _ (by positivity), h3 _ hq.le, mul_inv, mul_pow, inv_pow, inv_pow, pow_succ (√π)]
+  rw [sqrt_pow (by positivity), sqrt_pow hq.le, mul_inv, mul_pow, inv_pow, inv_pow, pow_succ (√π)]
   field_simp
 
 /-- The law of the derivative matrix, weighted by the density of the level at the value. -/

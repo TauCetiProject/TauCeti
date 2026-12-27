@@ -174,11 +174,6 @@ theorem withDensity_multivariateGaussianPDF_linearGaussian (A : Matrix κ ι ℝ
     lintegral_const_mul _ hm, ← evidence_def, ← smul_smul, ← hwd, ← withDensity_smul _ hm]
   exact congrArg _ (funext hdens)
 
-private theorem of_const_unit_eq_diagonal (v : ℝ) :
-    (of fun _ _ ↦ v : Matrix Unit Unit ℝ) = diagonal fun _ ↦ v := by
-  ext
-  simp
-
 /-- Over a one-point index type the multivariate Gaussian density is the real one. -/
 private theorem multivariateGaussianPDF_unit {v : ℝ≥0} (m y : EuclideanSpace ℝ Unit) :
     multivariateGaussianPDF m (of fun _ _ ↦ (v : ℝ)) y = gaussianPDF (m ()) v (y ()) := by
@@ -232,7 +227,7 @@ theorem _root_.Matrix.PosSemidef.sub_inv_smul_vecMulVec_mulVec (hC : C.PosSemide
     {v : ℝ} (hv : 0 ≤ v) :
     (C - (v + x ⬝ᵥ C *ᵥ x)⁻¹ • vecMulVec (C *ᵥ x) (C *ᵥ x)).PosSemidef := by
   have hΓ : (of fun _ _ ↦ v : Matrix Unit Unit ℝ).PosSemidef := by
-    rw [of_const_unit_eq_diagonal]
+    rw [← diagonal_unique fun _ : Unit ↦ v]
     exact PosSemidef.diagonal fun _ ↦ hv
   rw [← (kalman_replicateRow hC x v).2.2]
   exact hC.measurementUpdate hΓ _
@@ -251,7 +246,7 @@ theorem withDensity_gaussianPDF_inner_multivariateGaussian (hC : C.PosSemidef)
           (C - (v + x ⬝ᵥ C *ᵥ x)⁻¹ • vecMulVec (C *ᵥ x) (C *ᵥ x)) := by
   have hq : 0 ≤ x ⬝ᵥ C *ᵥ x := by simpa using hC.dotProduct_mulVec_nonneg x.ofLp
   have hΓ : (of fun _ _ ↦ (v : ℝ) : Matrix Unit Unit ℝ).PosDef := by
-    rw [of_const_unit_eq_diagonal]
+    rw [← diagonal_unique fun _ : Unit ↦ (v : ℝ)]
     exact PosDef.diagonal fun _ ↦ NNReal.coe_pos.2 (pos_iff_ne_zero.2 hv)
   obtain ⟨hS, hK, hP⟩ := kalman_replicateRow hC x.ofLp (v : ℝ)
   have hs : (v : ℝ) + x ⬝ᵥ C *ᵥ x = ((v + (x ⬝ᵥ C *ᵥ x).toNNReal : ℝ≥0) : ℝ) := by
