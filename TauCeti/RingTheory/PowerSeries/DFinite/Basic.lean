@@ -68,6 +68,8 @@ than `r`; differentiating it `r` more times gives a differential equation.
   linearly dependent over `k[X]`.
 * `PowerSeries.isDFinite_iff_exists_smul_iterate_mem_span`: `f` is D-finite iff nonzero
   multiples of all its derivatives lie in a finitely generated `k[X]`-submodule.
+* `PowerSeries.isDFinite_iff_exists_inhomogeneous`: a series is D-finite iff it satisfies
+  an equation with polynomial right side over the coefficient algebra.
 * `PowerSeries.isDFinite_iff_isPRecursive`: `f` is D-finite iff its coefficient sequence is
   P-recursive, that is, satisfies a linear recurrence with coefficients in `k[X]`.
 * `PowerSeries.IsDFinite.add`, `PowerSeries.IsDFinite.mul`, `PowerSeries.IsDFinite.derivative`,
@@ -420,6 +422,24 @@ private theorem isDFinite_of_sub_smul_mem {b : k[X]} (hb : b ≠ 0) {m r : ℕ} 
   refine ⟨m + r, Fin.snoc (α := fun _ ↦ k[X]) (-c) b, by simpa using hb, ?_⟩
   rw [Fin.sum_univ_castSucc]
   simp [hc]
+
+/-- A series is D-finite over `k` iff it satisfies a linear differential equation with
+coefficients in `k[X]`, nonzero leading coefficient and polynomial right side over `K`.
+This allows polynomial error terms arising from initial values of recurrences.
+See Stanley, *Enumerative Combinatorics*, vol. 2, 2nd ed., Proposition 6.4.1. -/
+theorem isDFinite_iff_exists_inhomogeneous :
+    IsDFinite k f ↔ ∃ (n : ℕ) (q : Fin (n + 1) → k[X]) (p : K[X]), q (Fin.last n) ≠ 0 ∧
+      ∑ i, q i • (d⁄dX)^[i] f = (p : K⟦X⟧) := by
+  constructor
+  · rintro ⟨n, q, hq, h⟩
+    exact ⟨n, q, 0, hq, by simpa using h⟩
+  · rintro ⟨n, q, p, hq, h⟩
+    refine isDFinite_of_sub_smul_mem hq (m := n) (y := (p : K⟦X⟧)) (r := p.natDegree + 1) ?_ ?_
+    · rw [← h, Fin.sum_univ_castSucc, Fin.val_last, add_sub_cancel_right]
+      exact Submodule.sum_mem _ fun i _ ↦
+        Submodule.smul_mem _ _ (iterate_mem_derivSpan i.isLt)
+    · rw [iterate_derivative_coe, Polynomial.iterate_derivative_eq_zero (Nat.lt_succ_self _),
+        Polynomial.coe_zero]
 
 /-- **Falling factorial expansion.** If `P` has degree at most `e`, the series `∑ₘ P(m) aₘ Xᵐ`,
 where `f = ∑ₘ aₘ Xᵐ`, is a `k[X]`-combination of `f, f', …, f⁽ᵉ⁾` whose coefficient on `f⁽ᵉ⁾` is

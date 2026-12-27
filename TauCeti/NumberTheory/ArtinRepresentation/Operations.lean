@@ -43,8 +43,8 @@ representations.
 
 The direct sum, twist and determinant are those of the underlying jointly continuous
 representations (`TauCeti.ContinuousRep.prod`, `TauCeti.ContinuousRep.twist`,
-`TauCeti.ContinuousRep.det`). The contragredient is the Hom representation
-`ContRepresentation.linHom` into the trivial line: it acts on the continuous dual, which carries
+`TauCeti.ContinuousRep.det`). The contragredient uses
+`ContRepresentation.dual`: it acts on the continuous dual, which carries
 the operator norm, rather than on the algebraic dual `Module.Dual ℂ V`, which carries none; in
 finite dimension the two duals agree (`LinearMap.toContinuousLinearMap`).
 
@@ -164,20 +164,16 @@ end prod
 section dual
 
 /-- The **contragredient** of an Artin representation `ρ` of `F` on `V`: the representation on
-the continuous dual `StrongDual ℂ V` in which `g` sends a functional `f` to `f ∘ ρ(g⁻¹)`. It is the
-Hom representation `ContRepresentation.linHom` from `ρ` into the trivial line. -/
+the continuous dual `StrongDual ℂ V` in which `g` sends a functional `f` to `f ∘ ρ(g⁻¹)`. -/
 def dual (ρ : ArtinRep F V) : ArtinRep F (StrongDual ℂ V) where
-  toContRepresentation :=
-    ρ.toContRepresentation.linHom (ContRepresentation.trivial ℂ (Field.absoluteGaloisGroup F) ℂ)
-  continuous_toFun := ContRepresentation.continuous_linHom _ _ ρ.continuous continuous_const
+  toContRepresentation := ρ.toContRepresentation.dual
+  continuous_toFun := ρ.toContRepresentation.continuous_dual ρ.continuous
 
 variable (ρ : ArtinRep F V)
 
-/-- The contragredient is the Hom representation from `ρ` into the trivial line. -/
+/-- The underlying continuous representation of the contragredient is the continuous dual. -/
 theorem toContRepresentation_dual :
-    ρ.dual.toContRepresentation =
-      ρ.toContRepresentation.linHom
-        (ContRepresentation.trivial ℂ (Field.absoluteGaloisGroup F) ℂ) :=
+    ρ.dual.toContRepresentation = ρ.toContRepresentation.dual :=
   (rfl)
 
 /-- In the contragredient, `g` sends a functional `f` to `f ∘ ρ(g⁻¹)`. -/
@@ -186,7 +182,7 @@ theorem dual_apply (g : Field.absoluteGaloisGroup F) (f : StrongDual ℂ V) :
     ρ.dual g f = f.comp (ρ g⁻¹) :=
   ContinuousLinearMap.ext fun v ↦ by
     rw [← coe_toContRepresentation, toContRepresentation_dual,
-      ContRepresentation.linHom_apply_apply, ContRepresentation.trivial_apply,
+      ContRepresentation.dual_apply_apply,
       ContinuousLinearMap.comp_apply, coe_toContRepresentation]
 
 /-- The contragredient, evaluated at a functional and a vector. -/
@@ -223,9 +219,10 @@ theorem character_dual_apply (g : Field.absoluteGaloisGroup F) :
     (ContRepresentation.trivial ℂ (Field.absoluteGaloisGroup F) ℂ) ρ.continuous continuous_const g
   rw [ContRepresentation.character_trivial, ContinuousMap.const_apply, Module.finrank_self,
     Nat.cast_one, mul_one] at h
-  -- `ρ.dual.character` is the character of the Hom representation, up to the proof of
-  -- continuity, which cannot be rewritten separately from the representation it depends on.
-  exact h
+  -- Evaluate through the underlying algebraic character so the rewrite does not depend on
+  -- the proofs of operator-valued continuity.
+  simpa only [character, ContRepresentation.coe_character, toContRepresentation_dual,
+    ContRepresentation.dual_eq_linHom] using h
 
 /-- **The character of the contragredient is the complex conjugate of the character.** -/
 theorem character_dual_apply_eq_conj (g : Field.absoluteGaloisGroup F) :

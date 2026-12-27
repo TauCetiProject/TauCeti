@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.Unipotent.Radical.Quotient
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Normal.Image
+import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Comap
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Image.Smooth
 import TauCeti.RingTheory.Smooth.GeometricallyReduced
 import TauCeti.Algebra.AlgebraicGroup.Connected.Finite
@@ -53,9 +54,8 @@ theorem comap_of_injective (hI : IsUnipotentRadicalCandidate H I)
     IsUnipotentRadicalCandidate D (I.comap f.hom) := by
   let Q := FiniteTypeCommHopfAlgCat.quotient H I
   let g : D.obj ⟶ Q.obj := f ≫ CommHopfAlgCat.mkQuotient H.obj I
-  have hker : HopfIdeal.ker g.hom = I.comap f.hom := by
-    simp only [g, CommHopfAlgCat.hom_comp, HopfIdeal.ker_comp,
-      CommHopfAlgCat.hom_mkQuotient, HopfIdeal.ker_mkBialgHom I]
+  have hker : HopfIdeal.ker g.hom = I.comap f.hom :=
+    CommHopfAlgCat.ker_comp_mkQuotient f I
   have hQ := (smoothUnipotentCommHopfAlgProperty_iff k Q).mp hI.smoothUnipotent
   let _ : Algebra.Smooth k Q := hQ.1
   let _ : IsReduced Q := isReduced_of_smooth k Q

@@ -7,9 +7,11 @@ module
 
 public import TauCeti.RepresentationTheory.CharacterTable.ClassFunction.Idempotent
 public import TauCeti.RepresentationTheory.GroupAlgebra.Block.Basic
+public import TauCeti.RepresentationTheory.GroupAlgebra.Block.IndecomposableModule
 import TauCeti.Algebra.MonoidAlgebra.Basic
 import TauCeti.Algebra.MonoidAlgebra.MapDomain
 import TauCeti.RepresentationTheory.AsAlgebraHom
+import TauCeti.RepresentationTheory.AsModule.Indecomposable
 import TauCeti.RepresentationTheory.CharacterTable.CentralIdempotent.Annihilator
 import TauCeti.RepresentationTheory.CharacterTable.CentralIdempotent.Split
 import TauCeti.RepresentationTheory.GroupAlgebra.Split
@@ -17,7 +19,6 @@ import TauCeti.RepresentationTheory.GroupAlgebra.Block.SimpleModules
 import TauCeti.RepresentationTheory.Intertwining.Transport
 import TauCeti.RepresentationTheory.Irreducible.CentralIdempotent
 import TauCeti.RepresentationTheory.Semisimple
-import TauCeti.RingTheory.Idempotents.Primitive.Decomposition
 
 /-!
 # The ordinary characters of a block
@@ -58,15 +59,19 @@ idempotent `(2 - r - r²)/3` of `ℤ₂[C₃]`.
   `χ(b) ≠ 0`, exactly when `b e_χ = e_χ`.
 * `TauCeti.mapRingHom_eq_finsum_classFunctionIdempotent`: over a splitting field, `b` is the sum of
   the `e_χ` over `χ ∈ blockCharacters K b`.
+* `TauCeti.algebraMap_coeff_eq_finsum_blockCharacters`: over a splitting field, the image in `K` of
+  the coefficient of `b` at `g` is `|G|⁻¹ ∑ χ(1) χ(g⁻¹)`, over the same `χ`.
 * `TauCeti.blockCharacters_mul`, `TauCeti.blockCharacters_one_sub`: products of central idempotents
   correspond to intersections, and `1 - b` to the complement among the irreducible characters.
 * `TauCeti.blockCharacters_partition`: when `K` has characteristic zero and `O` embeds in `K`, the
   sets of characters of the blocks of `O[G]` are nonempty and partition the irreducible characters.
+* `TauCeti.IsIndecomposableModule.character_mem_blockCharacters_iff`: `Irr(B)` is the fibre over `B`
+  of the map sending an irreducible character to its block.
 * `TauCeti.mem_blockCharacters_domCongr_iff`: transport along an isomorphism of groups.
 
 ## References
 
-* A. Martínez, *Modular representation theory of finite groups*, Definition 2.1, p. 9, and
+* J. M. Martínez, *Modular representation theory of finite groups*, Definition 2.1, p. 9, and
   Theorems 2.11 and 2.12, p. 15.
 -/
 
@@ -103,6 +108,11 @@ variable (K b) in
 theorem blockCharacters_subset_irreducibleCharacters :
     blockCharacters K b ⊆ irreducibleCharacters K G :=
   fun _ ⟨n, ρ, hρ, hχ, _⟩ ↦ mem_irreducibleCharacters_iff.mpr ⟨n, ρ, hρ, hχ⟩
+
+/-- If `K[G]` is semisimple, for instance for a finite group `G` and `K` of characteristic zero,
+then an element `b` of `O[G]` has only finitely many characters. -/
+theorem finite_blockCharacters [IsSemisimpleRing K[G]] : (blockCharacters K b).Finite :=
+  (irreducibleCharacters K G).toFinite.subset (blockCharacters_subset_irreducibleCharacters K b)
 
 variable (O G K) in
 /-- Every irreducible character belongs to `1`. -/
@@ -300,8 +310,7 @@ theorem mapRingHom_eq_finsum_classFunctionIdempotent [CharZero K] [Fintype G]
   have : Invertible (Nat.card G : K) := invertibleOfNonzero (Nat.cast_ne_zero.mpr Nat.card_pos.ne')
   have : NeZero (Nat.card G : K) := ⟨Nat.cast_ne_zero.mpr Nat.card_pos.ne'⟩
   have hfin : {f : ClassFunction K G | (f : G → K) ∈ blockCharacters K (b : O[G])}.Finite :=
-    ((irreducibleCharacters K G).toFinite.subset
-      (blockCharacters_subset_irreducibleCharacters K _)).preimage Subtype.val_injective.injOn
+    finite_blockCharacters.preimage Subtype.val_injective.injOn
   rw [finsum_cond_eq_sum_of_cond_iff _ (t := hfin.toFinset) fun _ ↦
     by simp [hfin.mem_toFinset]]
   -- Compare the actions on an irreducible representation `σ`: `e_χ` acts as `1` if `χ` is the
@@ -330,6 +339,29 @@ theorem mapRingHom_eq_finsum_classFunctionIdempotent [CharZero K] [Fintype G]
   split_ifs with h
   · exact h
   · exact (asAlgebraHom_mapRingHom_eq_zero_or_eq_one hb hσ).resolve_right h
+
+/-- **The coefficients of a central idempotent.** Let `K` be a field of characteristic zero that
+splits `G`. The image in `K` of the coefficient at `g` of a central idempotent `b` of `O[G]` is
+`|G|⁻¹ ∑ χ(1) χ(g⁻¹)`, summed over the characters `χ` of `b`. -/
+theorem algebraMap_coeff_eq_finsum_blockCharacters [CharZero K] [Finite G]
+    (hK : ∀ V : FDRep K G, Simple V → Module.finrank K (V ⟶ V) = 1)
+    {b : Subalgebra.center O O[G]} (hb : IsIdempotentElem b) (g : G) :
+    algebraMap O K ((b : O[G]).coeff g) =
+      (Nat.card G : K)⁻¹ * ∑ᶠ χ ∈ blockCharacters K (b : O[G]), χ 1 * χ g⁻¹ := by
+  let _ := Fintype.ofFinite G
+  -- the characters of `b` are the underlying functions of a finite set `s` of class functions
+  let s : Set (ClassFunction K G) := Subtype.val ⁻¹' blockCharacters K (b : O[G])
+  have hfin : s.Finite := finite_blockCharacters.preimage Subtype.val_injective.injOn
+  have himg : Subtype.val '' s = blockCharacters K (b : O[G]) :=
+    (Subtype.image_preimage_val _ _).trans <| Set.inter_eq_right.2 fun χ hχ ↦ by
+      obtain ⟨n, ρ, -, rfl, -⟩ := mem_blockCharacters_iff.1 hχ
+      exact ClassFunction.mem_iff.2 ρ.char_conj
+  have h := congrArg (fun z : K[G] ↦ z.coeff g) (mapRingHom_eq_finsum_classFunctionIdempotent hK hb)
+  simp only [coeff_mapRingHom, ← Set.mem_preimage (s := blockCharacters K (b : O[G]))] at h
+  rw [← himg, finsum_mem_image Subtype.val_injective.injOn,
+    finsum_mem_eq_finite_toFinset_sum _ hfin, h, finsum_mem_eq_finite_toFinset_sum _ hfin,
+    coeff_sum, Finset.mul_sum]
+  simp [mul_assoc]
 
 end Split
 
@@ -399,23 +431,10 @@ theorem existsUnique_isBlockIdempotent_mem_blockCharacters {χ : G → K}
     (hχ : χ ∈ irreducibleCharacters K G) :
     ∃! b : Subalgebra.center O O[G], IsBlockIdempotent b ∧ χ ∈ blockCharacters K (b : O[G]) := by
   obtain ⟨n, ρ, hρ, rfl⟩ := mem_irreducibleCharacters_iff.mp hχ
-  have := hρ.nontrivial
-  let F : Subalgebra.center O O[G] →+* Subalgebra.center K K[G] :=
-    centerMapRingHom G (algebraMap O K)
-  have hF : Function.Injective F :=
-    centerMapRingHom_injective G (FaithfulSMul.algebraMap_injective O K)
-  let act : Subalgebra.center O O[G] →+* Module.End K (Fin n → K) :=
-    (ρ.asAlgebraHom : K[G] →+* _).comp ((Subalgebra.center K K[G]).val.toRingHom.comp F)
-  have hmem (b : Subalgebra.center O O[G]) :
-      ρ.character ∈ blockCharacters K (b : O[G]) ↔ act b = 1 := by
-    rw [character_mem_blockCharacters_iff]
-    simp [act, F]
-  have h01 (b : Subalgebra.center O O[G]) (hb : IsIdempotentElem b) : act b = 0 ∨ act b = 1 := by
-    simpa [act, F] using asAlgebraHom_mapRingHom_eq_zero_or_eq_one (K := K) hb hρ
-  have := isArtinianRing_center_monoidAlgebra (R := K) (G := G)
-  obtain ⟨e, hep, he1⟩ := exists_isPrimitiveIdempotent_map_eq_one hF act h01
-  exact ⟨e, ⟨hep, (hmem e).mpr he1⟩, fun b hb ↦ by_contra fun hne ↦
-    Set.disjoint_left.mp (hb.1.disjoint_blockCharacters (K := K) hep hne) hb.2 ((hmem e).mpr he1)⟩
+  have : IsDomain O := (FaithfulSMul.algebraMap_injective O K).isDomain (algebraMap O K)
+  simpa only [character_mem_blockCharacters_iff,
+    Representation.asAlgebraHom_eq_one_iff_forall_smul_eq_self] using
+    hρ.isIndecomposableModule_asModule.existsUnique_isBlockIdempotent_forall_smul_eq_self O
 
 variable (O G K) in
 /-- **The ordinary characters of the blocks partition the irreducible characters.** Let `O` be a
@@ -430,6 +449,16 @@ theorem blockCharacters_partition :
         ∃! b : Subalgebra.center O O[G], IsBlockIdempotent b ∧ χ ∈ blockCharacters K (b : O[G]) :=
   ⟨fun _ hb ↦ blockCharacters_nonempty K hb.isIdempotentElem hb.ne_zero,
     fun _ hχ ↦ existsUnique_isBlockIdempotent_mem_blockCharacters hχ⟩
+
+/-- **`Irr(B)` is the fibre over `B`** of the map sending an irreducible character to the block of a
+representation affording it. -/
+theorem IsIndecomposableModule.character_mem_blockCharacters_iff {O G K V : Type*} [CommRing O]
+    [IsDomain O] [Group G] [Finite G] [Field K] [CharZero K] [Algebra O K] [AddCommGroup V]
+    [Module K V] [FiniteDimensional K V] {ρ : Representation K G V} [ρ.IsIrreducible]
+    (hρ : IsIndecomposableModule K[G] ρ.asModule)
+    {b : {b : Subalgebra.center O O[G] // IsBlockIdempotent b}} :
+    ρ.character ∈ blockCharacters K (b.val : O[G]) ↔ hρ.block O = b := by
+  rw [TauCeti.character_mem_blockCharacters_iff, block_eq_iff_asAlgebraHom_eq_one]
 
 end Partition
 

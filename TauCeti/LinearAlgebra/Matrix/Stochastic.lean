@@ -42,6 +42,8 @@ solution of `x = b + c • P *ᵥ x` with `b ≥ 0` is nonnegative, because at a
 * `Matrix.isUnit_one_sub_smul_of_mem_rowStochastic`: `1 - c • P` is a unit for `0 ≤ c < 1`.
 * `Matrix.ringInverse_one_sub_smul_nonneg`: the entries of `Ring.inverse (1 - c • P)` are
   nonnegative.
+* `Matrix.ringInverse_one_sub_smul_mulVec_mono`: the resolvent `Ring.inverse (1 - c • P)` is
+  monotone on vectors.
 * `Matrix.ringInverse_one_sub_smul_mulVec_one`: the row sums of `Ring.inverse (1 - c • P)` are
   `(1 - c)⁻¹`.
 * `Matrix.eq_one_of_map_mulVec_eq_smul_of_apply_eq`: viewed over an algebra without zero
@@ -232,6 +234,14 @@ theorem ringInverse_one_sub_smul_mulVec_nonneg (hP : P ∈ rowStochastic R n) (h
   refine nonneg_of_eq_add_smul_mulVec hP hc₀ hc₁ hb ?_
   conv_lhs => rw [Ring.inverse_one_sub_eq (isUnit_one_sub_smul_of_mem_rowStochastic hP hc₀ hc₁)]
   rw [add_mulVec, one_mulVec, smul_mul_assoc, smul_mulVec, mulVec_mulVec]
+
+/-- For a row-stochastic matrix `P` and `0 ≤ c < 1`, the resolvent `Ring.inverse (1 - c • P)` is
+monotone: `b ≤ b'` gives `Ring.inverse (1 - c • P) *ᵥ b ≤ Ring.inverse (1 - c • P) *ᵥ b'`. -/
+theorem ringInverse_one_sub_smul_mulVec_mono (hP : P ∈ rowStochastic R n) (hc₀ : 0 ≤ c)
+    (hc₁ : c < 1) {b b' : n → R} (hb : b ≤ b') :
+    Ring.inverse (1 - c • P) *ᵥ b ≤ Ring.inverse (1 - c • P) *ᵥ b' := by
+  have h := ringInverse_one_sub_smul_mulVec_nonneg hP hc₀ hc₁ (sub_nonneg.2 hb)
+  rwa [mulVec_sub, sub_nonneg] at h
 
 /-- For a row-stochastic matrix `P` and `0 ≤ c < 1`, the entries of the resolvent
 `Ring.inverse (1 - c • P)` are nonnegative. -/

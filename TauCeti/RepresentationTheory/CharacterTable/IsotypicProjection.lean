@@ -181,11 +181,11 @@ end Range
 
 section Complex
 
-variable {G V W : Type*} [Group G] [Fintype G] [Invertible (Nat.card G : ℂ)]
-  [AddCommGroup V] [Module ℂ V] [FiniteDimensional ℂ V] (ρ : Representation ℂ G V)
+variable {G V W : Type*} [Group G] [Fintype G]
+  [AddCommGroup V] [Module ℂ V] (ρ : Representation ℂ G V)
   [ρ.IsIrreducible] [NormedAddCommGroup W] [InnerProductSpace ℂ W] (σ : Representation ℂ G W)
 
-omit [Invertible (Nat.card G : ℂ)] [ρ.IsIrreducible] in
+omit [ρ.IsIrreducible] in
 /-- **The coefficients of a complex primitive central idempotent are conjugate-symmetric**:
 inverting the group element conjugates the coefficient, because inversion conjugates character
 values (`TauCeti.Representation.conj_char`) and the degree `χ(1)` is real. -/
@@ -210,6 +210,7 @@ theorem hasOrthogonalProjection_isotypicComponent [Finite G]
     (((isotypicComponent ℂ[G] σ.asModule ρ.asModule).restrictScalars ℂ).comap
       σ.asModuleEquiv.symm.toLinearMap).HasOrthogonalProjection := by
   have := Fintype.ofFinite G
+  let : Invertible (Nat.card G : ℂ) := invertibleOfNonzero (Nat.cast_ne_zero.2 Nat.card_pos.ne')
   rw [← range_asAlgebraHom_primitiveCentralIdempotent]
   exact (isSymmetricProjection_asAlgebraHom_primitiveCentralIdempotent ρ σ hσ)
     |>.hasOrthogonalProjection_range
@@ -225,6 +226,7 @@ theorem asAlgebraHom_primitiveCentralIdempotent_eq_starProjection
     σ.asAlgebraHom (primitiveCentralIdempotent ρ) =
       (((isotypicComponent ℂ[G] σ.asModule ρ.asModule).restrictScalars ℂ).comap
         σ.asModuleEquiv.symm.toLinearMap).starProjection.toLinearMap := by
+  let : Invertible (Nat.card G : ℂ) := invertibleOfNonzero (Nat.cast_ne_zero.2 Nat.card_pos.ne')
   have h := isSymmetricProjection_asAlgebraHom_primitiveCentralIdempotent ρ σ hσ
   rw [LinearMap.isSymmetricProjection_iff_eq_coe_starProjection_range,
     range_asAlgebraHom_primitiveCentralIdempotent] at h

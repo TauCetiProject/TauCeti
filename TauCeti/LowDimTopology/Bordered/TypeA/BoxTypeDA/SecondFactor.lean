@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Homology.AInfinity.Module.Right.Hom.Ungraded.ConeHom
+public import TauCeti.Algebra.Homology.AInfinity.Module.Right.Hom.Ungraded.Restrict
 public import TauCeti.LowDimTopology.Bordered.TypeA.BoxTypeDA.Cone
 public import TauCeti.LowDimTopology.Bordered.TypeA.BoxTypeDA.Tensor
 public import TauCeti.LowDimTopology.Bordered.TypeDA.Equivalence

@@ -39,6 +39,8 @@ subring of a field of characteristic zero.
 
 ## Main results
 
+* `Polynomial.exists_leadingCoeff_sub_notMem_range_of_notMem_lifts`: subtracting a lift
+  exposes the highest coefficient that does not lift.
 * `Polynomial.mem_lifts_of_eq_map_mul`: the quotient of a lifted polynomial by a lifted monic
   polynomial lifts.
 * `Polynomial.mem_lifts_of_forall_map_eq`: a polynomial over `B` fixed by `Polynomial.map σ` for
@@ -75,6 +77,22 @@ theorem mem_lifts_of_eq_map_mul {R S : Type*} [Ring R] [Ring S] {f : R →+* S} 
   obtain ⟨F', rfl⟩ := (mem_lifts _).1 hF
   refine (mem_lifts H).2 ⟨F' /ₘ g, ?_⟩
   rw [map_divByMonic f hg, hFH, mul_divByMonic_cancel_left H (hg.map f)]
+
+/-- If a polynomial does not lift, subtracting a polynomial that lifts can expose a leading
+coefficient outside the image. The remainder has minimal degree among all such differences. -/
+theorem exists_leadingCoeff_sub_notMem_range_of_notMem_lifts {R S : Type*} [Semiring R] [Ring S]
+    {φ : R →+* S} {p : S[X]} (hp : p ∉ lifts φ) :
+    ∃ q ∈ lifts φ, (p - q).leadingCoeff ∉ Set.range φ ∧
+      ∀ r ∈ lifts φ, (p - q).degree ≤ (p - r).degree := by
+  obtain ⟨q, hq⟩ := exists_minimalFor_of_wellFoundedLT (fun q ↦ q ∈ lifts φ)
+    (fun q ↦ (p - q).degree) ⟨0, (lifts φ).zero_mem⟩
+  refine ⟨q, hq.1, ?_, fun _ hr ↦ hq.le hr⟩
+  intro hc
+  have hn : p - q ≠ 0 := sub_ne_zero.mpr fun e ↦ hp (e ▸ hq.1)
+  have ht := monomial_mem_lifts (p - q).natDegree hc
+  have hle := hq.le ((lifts φ).add_mem hq.1 ht)
+  rw [← sub_sub, self_sub_monomial_natDegree_leadingCoeff] at hle
+  exact (degree_eraseLead_lt hn).not_ge hle
 
 section Ideal
 

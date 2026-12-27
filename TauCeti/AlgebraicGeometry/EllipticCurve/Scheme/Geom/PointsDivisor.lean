@@ -124,7 +124,7 @@ instance locallyOfFinitePresentation_pointsDivisor
 /-- Each of the points `x a` lies on the divisor `∑_a [x a]`. -/
 theorem pointsDivisor_le_ker (x : A → (𝟙_ (Over S) ⟶ Over.mk E.structureMap)) (a : A) :
     E.pointsDivisor x ≤ (x a).left.ker :=
-  prod_ker_le_ker (fun b ↦ (x b).left) a
+  Scheme.IdealSheafData.finset_prod_le_of_mem (fun b ↦ (x b).left.ker) (Finset.mem_univ a)
 
 section PointsDivisorSection
 

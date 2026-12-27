@@ -36,7 +36,7 @@ private theorem forall_signlessPreprojectiveMk_ofArrow_reverse_mul_eq_zero_iff_c
       signlessPreprojectiveMk k _ (ofArrow (reverse b)) * y = 0) ↔ y = 0 := by
   exact forall_signlessPreprojectiveMk_ofArrow_reverse_mul_eq_zero_iff_of_adj k
     (G := cycleGraph m) (f := fun w => w + 1)
-    (fun w => cycleGraph_adj_add_one hm w)
+    (fun w => cycleGraph_adj_add_one (by omega) w)
     (fun w => add_one_add_one_ne_self hm w) v hy
 
 /-- **Exactness at the left end of the signless preprojective Koszul complex of a cycle.** For a
