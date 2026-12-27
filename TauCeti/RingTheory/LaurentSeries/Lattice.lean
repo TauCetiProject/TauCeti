@@ -48,8 +48,8 @@ The associated additive uniformity is complete for every coefficient module: Cau
 stabilize all coefficients below each exponent bound.
 Applying a linear map to every coefficient gives `LinearMap.hahnModuleMap`, a continuous map
 preserving every lattice; these maps respect identities, composition, and monomials.
-Taking the coefficient at a fixed exponent is a linear map `TauCeti.HahnModule.coeffLinearMap`,
-continuous for every topology on `V`.
+Taking the coefficient at a fixed exponent is a linear map `HahnModule.coeffLinearMap`, continuous
+for every topology on `V`.
 
 ## Main definitions
 
@@ -60,7 +60,6 @@ continuous for every topology on `V`.
 * `TauCeti.HahnModule.lattice`, `TauCeti.HahnModule.latticeQuotient` and
   `TauCeti.HahnModule.latticeQuotientEquiv`:
   the corresponding lattice and finite-jet comparison on `HahnModule ℤ R V`.
-* `TauCeti.HahnModule.coeffLinearMap R V g`: the coefficient at `g`, as a linear map.
 * The lattice topology on `HahnModule ℤ R V`, an instance.
 
 ## Main results
@@ -466,21 +465,6 @@ end TauCeti.LaurentSeries
 namespace TauCeti.HahnModule
 
 open _root_.HahnModule
-
-section Coefficient
-
-variable {Γ : Type*} [PartialOrder Γ] (R V : Type*) [Semiring R] [AddCommMonoid V] [Module R V]
-
-/-- The coefficient at `g` of an element of `HahnModule Γ R V`, as an `R`-linear map. -/
-noncomputable def coeffLinearMap (g : Γ) : HahnModule Γ R V →ₗ[R] V :=
-  coeff.linearMap g ∘ₗ (ofLinearEquiv R).symm.toLinearMap
-
-@[simp]
-theorem coeffLinearMap_apply (g : Γ) (x : HahnModule Γ R V) :
-    coeffLinearMap R V g x = ((of R).symm x).coeff g := by
-  simp [coeffLinearMap, ofLinearEquiv_symm_apply]
-
-end Coefficient
 
 section Lattice
 
@@ -972,6 +956,8 @@ theorem continuous_iff_exists_hahnModule_lattice_le_ker {M : Type*} [AddCommMono
 end LinearMap
 
 namespace TauCeti.HahnModule
+
+open _root_.HahnModule
 
 /-- The coefficients of a series in `V((t))` depend continuously on the series, for the discrete
 topology on `V` and hence for every other one. -/

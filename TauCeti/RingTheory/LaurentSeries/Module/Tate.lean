@@ -256,7 +256,7 @@ product of a discrete module isomorphic to `ℕ →₀ V` and of the dual of the
 theorem isElementaryTate : IsElementaryTate R (HahnModule ℤ R V) := by
   let _ : TopologicalSpace (ℕ →₀ V) := ⊥
   have : DiscreteTopology (ℕ →₀ V) := ⟨rfl⟩
-  exact .of_equiv (elementaryEquiv R V)
+  exact isElementaryTate_of_equiv_prod (elementaryEquiv R V)
 
 instance : IsTate R (HahnModule ℤ R V) := (isElementaryTate R V).isTate
 

@@ -24,8 +24,8 @@ Lattices are only interesting when there are enough of them; Tate modules are a 
 topological modules in which every neighbourhood of zero contains a lattice. This file contains the
 part of the theory which does not need such a hypothesis. In every topological module two lattices
 are commensurable, and lattices are preserved by open continuous linear maps and by products of two
-modules. If addition is continuous, sums of two lattices and enlargements of a lattice by a finitely
-generated quotient are lattices too.
+modules. If addition is separately continuous, sums of two lattices and enlargements of a lattice by
+a finitely generated quotient are lattices too.
 
 The predicate is called `Submodule.IsTateLattice`, because `Submodule.IsLattice` is Mathlib's name
 for a different notion without a topology: a finitely generated `R`-submodule of a module over an
@@ -41,9 +41,9 @@ for a different notion without a topology: a finitely generated `R`-submodule of
   every open submodule `U`. If `U` is a lattice too, this says that the two are commensurable.
 * `Submodule.IsTateLattice.map`: an open continuous linear map sends lattices to lattices.
 * `Submodule.IsTateLattice.prod`: products of lattices.
-* `Submodule.IsTateLattice.sup`: sums of lattices, when addition is continuous.
+* `Submodule.IsTateLattice.sup`: sums of lattices, when addition is separately continuous.
 * `Submodule.IsTateLattice.of_le`: a submodule containing a lattice, and finitely generated modulo
-  it, is a lattice, when addition is continuous.
+  it, is a lattice, when addition is separately continuous.
 * `Submodule.isTateLattice_iff_fg`: the lattices of a discrete module.
 
 ## References
@@ -114,8 +114,8 @@ theorem map (hL : L.IsTateLattice) (f : M →L[R] N) (hf : IsOpenMap f) :
   ⟨hf _ hL.isOpen, fun _ hU _ ↦ hL.fg_map_map_mkQ f hU⟩
 
 /-- A submodule which contains a lattice, and is finitely generated modulo it, is a lattice. -/
-theorem of_le [ContinuousAdd M] (hL : L.IsTateLattice) (h : L ≤ L') (hfg : (L'.map L.mkQ).FG) :
-    L'.IsTateLattice := by
+theorem of_le [SeparatelyContinuousAdd M] (hL : L.IsTateLattice) (h : L ≤ L')
+    (hfg : (L'.map L.mkQ).FG) : L'.IsTateLattice := by
   refine ⟨AddSubgroup.isOpen_mono (H₁ := L.toAddSubgroup) (H₂ := L'.toAddSubgroup) h hL.isOpen,
     fun U hU _ ↦ ?_⟩
   -- `L' ⧸ (L ⊓ U)` is an extension of `L' ⧸ L` by `L ⧸ (L ⊓ U)`.
@@ -127,7 +127,7 @@ theorem of_le [ContinuousAdd M] (hL : L.IsTateLattice) (h : L ≤ L') (hfg : (L'
   simpa [← map_comp] using hext.map (factor (inf_le_right : L ⊓ U ≤ U))
 
 /-- The sum of two lattices is a lattice. -/
-theorem sup [ContinuousAdd M] (hL : L.IsTateLattice) (hL' : L'.IsTateLattice) :
+theorem sup [SeparatelyContinuousAdd M] (hL : L.IsTateLattice) (hL' : L'.IsTateLattice) :
     (L ⊔ L').IsTateLattice :=
   hL.of_le le_sup_left (by simpa [map_sup] using hL'.fg_map_mkQ hL.isOpen)
 

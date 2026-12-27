@@ -38,8 +38,8 @@ definitions do not depend on the universe in which `P` and `Q` are taken.
 
 ## Main results
 
-* `TauCeti.isElementaryTate_iff`, `TauCeti.IsElementaryTate.of_equiv`: recognizing elementary Tate
-  modules, and taking them apart.
+* `TauCeti.isElementaryTate_iff`, `TauCeti.isElementaryTate_of_equiv_prod`: recognizing elementary
+  Tate modules, and taking them apart.
 * `TauCeti.isElementaryTate_of_discrete`, `TauCeti.isElementaryTate_discreteDual`,
   `TauCeti.IsElementaryTate.prod`: discrete projective modules, their duals, and products of two
   elementary Tate modules are elementary Tate modules.
@@ -73,8 +73,8 @@ section Defs
 variable (R : Type u) (M : Type v) [CommRing R] [AddCommGroup M] [Module R M] [TopologicalSpace M]
 
 /-- A topological `R`-module is an **elementary Tate module** when it is isomorphic to `P × Q*` for
-discrete projective modules `P` and `Q`. By `TauCeti.IsElementaryTate.of_equiv` the universe of `P`
-and `Q` does not matter. -/
+discrete projective modules `P` and `Q`. By `TauCeti.isElementaryTate_of_equiv_prod` the universe of
+`P` and `Q` does not matter. -/
 def IsElementaryTate : Prop :=
   ∃ (P Q : Type (max u v)) (_ : AddCommGroup P) (_ : Module R P) (_ : TopologicalSpace P)
     (_ : AddCommGroup Q) (_ : Module R Q), DiscreteTopology P ∧ Module.Projective R P ∧
@@ -201,7 +201,7 @@ variable {R : Type u} {M : Type v} [CommRing R] [AddCommGroup M] [Module R M] [T
 
 /-- A topological module is an elementary Tate module exactly when it is isomorphic to `P × Q*` for
 discrete projective modules `P` and `Q`. To show that a module is an elementary Tate module, use
-`TauCeti.IsElementaryTate.of_equiv`, which allows `P` and `Q` in any universes. -/
+`TauCeti.isElementaryTate_of_equiv_prod`, which allows `P` and `Q` in any universes. -/
 theorem isElementaryTate_iff : IsElementaryTate R M ↔
     ∃ (P Q : Type (max u v)) (_ : AddCommGroup P) (_ : Module R P) (_ : TopologicalSpace P)
       (_ : AddCommGroup Q) (_ : Module R Q), DiscreteTopology P ∧ Module.Projective R P ∧
@@ -210,7 +210,7 @@ theorem isElementaryTate_iff : IsElementaryTate R M ↔
 
 /-- A topological module isomorphic to `P × Q*`, for discrete projective modules `P` and `Q` in any
 universes, is an elementary Tate module. -/
-theorem IsElementaryTate.of_equiv {P Q : Type*} [AddCommGroup P] [Module R P]
+theorem isElementaryTate_of_equiv_prod {P Q : Type*} [AddCommGroup P] [Module R P]
     [TopologicalSpace P] [DiscreteTopology P] [Module.Projective R P] [AddCommGroup Q] [Module R Q]
     [Module.Projective R Q] (e : M ≃L[R] P × DiscreteDual R Q) : IsElementaryTate R M := by
   -- `P` embeds into `M`, and `Q` embeds into the functions on `Q*`, hence into those on `M`.
@@ -233,10 +233,10 @@ theorem IsElementaryTate.of_equiv {P Q : Type*} [AddCommGroup P] [Module R P]
     ⟨e.trans (eP.prodCongr (DiscreteDual.dualMapEquiv (Shrink.linearEquiv R Q)))⟩⟩
 
 /-- A topological module isomorphic to an elementary Tate module is an elementary Tate module. -/
-theorem IsElementaryTate.of_continuousLinearEquiv {N : Type*} [AddCommGroup N] [Module R N]
-    [TopologicalSpace N] (hN : IsElementaryTate R N) (e : M ≃L[R] N) : IsElementaryTate R M := by
+theorem IsElementaryTate.of_equiv {N : Type*} [AddCommGroup N] [Module R N] [TopologicalSpace N]
+    (hN : IsElementaryTate R N) (e : M ≃L[R] N) : IsElementaryTate R M := by
   obtain ⟨P, Q, _, _, _, _, _, _, _, _, ⟨e'⟩⟩ := isElementaryTate_iff.mp hN
-  exact .of_equiv (e.trans e')
+  exact isElementaryTate_of_equiv_prod (e.trans e')
 
 /-- A retract of `P × Q*`, for discrete projective modules `P` and `Q` in any universes, is a Tate
 module. -/
@@ -245,7 +245,8 @@ theorem isTate_of_retract_prod {P Q : Type*} [AddCommGroup P] [Module R P]
     [Module.Projective R Q] (i : M →L[R] P × DiscreteDual R Q) (r : P × DiscreteDual R Q →L[R] M)
     (h : r ∘L i = .id R M) : IsTate R M := by
   obtain ⟨I, J, _, _, i', r', h'⟩ := exists_free_retract i r h
-  exact ⟨(I →₀ R) × DiscreteDual R (J →₀ R), _, _, _, i', r', .of_equiv (.refl R _), h'⟩
+  exact ⟨(I →₀ R) × DiscreteDual R (J →₀ R), _, _, _, i', r',
+    isElementaryTate_of_equiv_prod (.refl R _), h'⟩
 
 /-- An elementary Tate module is a Tate module. -/
 theorem IsElementaryTate.isTate (h : IsElementaryTate R M) : IsTate R M := by
@@ -284,13 +285,14 @@ theorem IsTate.of_equiv {N : Type*} [AddCommGroup N] [Module R N] [TopologicalSp
 /-- The dual of a discrete projective module is an elementary Tate module. -/
 theorem isElementaryTate_discreteDual (R Q : Type*) [CommRing R] [AddCommGroup Q] [Module R Q]
     [Module.Projective R Q] : IsElementaryTate R (DiscreteDual R Q) :=
-  .of_equiv (P := PUnit.{1}) (ContinuousLinearEquiv.uniqueProd R _ _).symm
+  isElementaryTate_of_equiv_prod (P := PUnit.{1}) (ContinuousLinearEquiv.uniqueProd R _ _).symm
 
 /-- A discrete projective module is an elementary Tate module. -/
 theorem isElementaryTate_of_discrete [DiscreteTopology M] [Module.Projective R M] :
     IsElementaryTate R M :=
   let _ : Unique (DiscreteDual R PUnit.{1}) := uniqueOfSubsingleton 0
-  .of_equiv (Q := PUnit.{1}) (ContinuousLinearEquiv.prodUnique R M _).symm
+  isElementaryTate_of_equiv_prod (Q := PUnit.{1})
+    (ContinuousLinearEquiv.prodUnique R M _).symm
 
 /-- The product of two elementary Tate modules is an elementary Tate module, since
 `(P × Q*) × (P' × Q'*) ≃ (P × P') × (Q × Q')*`. -/
@@ -298,7 +300,7 @@ theorem IsElementaryTate.prod {N : Type*} [AddCommGroup N] [Module R N] [Topolog
     (hM : IsElementaryTate R M) (hN : IsElementaryTate R N) : IsElementaryTate R (M × N) := by
   obtain ⟨P, Q, _, _, _, _, _, _, _, _, ⟨e⟩⟩ := isElementaryTate_iff.mp hM
   obtain ⟨P', Q', _, _, _, _, _, _, _, _, ⟨e'⟩⟩ := isElementaryTate_iff.mp hN
-  exact .of_equiv ((e.prodCongr e').trans
+  exact isElementaryTate_of_equiv_prod ((e.prodCongr e').trans
     ((ContinuousLinearEquiv.prodProdProdComm R P (DiscreteDual R Q) P' (DiscreteDual R Q')).trans
       ((ContinuousLinearEquiv.refl R _).prodCongr (DiscreteDual.prodEquiv Q').symm)))
 
