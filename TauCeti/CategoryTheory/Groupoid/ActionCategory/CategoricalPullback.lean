@@ -14,9 +14,10 @@ public import TauCeti.GroupTheory.DoubleCoset.TwoSided
 # Two-sided action groupoids as categorical pullbacks
 
 Let `F : A ⥤ D` and `G : B ⥤ D` be functors and `e : F.obj X ≅ G.obj Y` an isomorphism. The group
-`Aut Y × Aut X` acts on `Aut (F.obj X)` by `(h₁, h₂) • g = (e G(h₁) e⁻¹) * g * F(h₂)⁻¹`. When `A`
-and `B` are groupoids, the action groupoid of this action is equivalent to the full subcategory of
-the categorical pullback of `F` and `G` on the triples `(M, N, φ : F.obj M ≅ G.obj N)` with `M`
+`Aut Y × Aut X` acts on `Aut (F.obj X)` by `(h₁, h₂) • g = (e G(h₁) e⁻¹) * g * F(h₂)⁻¹`. When
+every endomorphism of `X` and every endomorphism of `Y` is invertible, for example when `A` and `B`
+are groupoids, the action groupoid of this action is equivalent to the full subcategory of the
+categorical pullback of `F` and `G` on the triples `(M, N, φ : F.obj M ≅ G.obj N)` with `M`
 isomorphic to `X` and `N` isomorphic to `Y`.
 
 For `G = F`, `Y = X` and `e` the identity, this is the double action
@@ -30,8 +31,8 @@ of scalars.
   and to `Y`.
 * `CategoryTheory.Functor.actionCategoryToIsoClassPullback`: the functor from the action groupoid
   to these triples, which sends `g` to `(X, Y, g ≫ e)`.
-* `CategoryTheory.Functor.actionCategoryEquivalenceIsoClassPullback`: for groupoids `A` and `B`,
-  this functor is an equivalence.
+* `CategoryTheory.Functor.actionCategoryEquivalenceIsoClassPullback`: this functor is an
+  equivalence when all endomorphisms of `X` and of `Y` are invertible.
 
 ## References
 
@@ -81,8 +82,15 @@ def actionCategoryToIsoClassPullback :
     { fst := f.hom.2.asIso.hom
       snd := f.hom.1.asIso.hom
       w := (smul_eq_iff F G e _ _ _).mp f.map_val }
-  map_id _ := rfl
-  map_comp _ _ := rfl
+  map_id x := by
+    ext <;> simp only [ObjectProperty.homMk_hom] <;> rw [ActionCategory.id_hom] <;> simp
+  map_comp f g := by
+    -- Composition in the action category and multiplication in `Aut` both reverse the order.
+    ext <;> simp only [ObjectProperty.homMk_hom] <;> rw [ActionCategory.comp_hom]
+    · rw [Prod.snd_mul, Aut.mul_asIso]
+      simp
+    · rw [Prod.fst_mul, Aut.mul_asIso]
+      simp
 
 variable {a b : ActionCategory (Aut Y × Aut X)
   (TwoSidedAct (e.symm.conjAut.toMonoidHom.comp (G.mapAut Y)) (F.mapAut X))}
@@ -123,7 +131,8 @@ instance : (actionCategoryToIsoClassPullback F G e).Faithful where
     · rw [← map_hom_snd_aux F G e f, h, map_hom_snd_aux]
     · rw [← map_hom_fst_aux F G e f, h, map_hom_fst_aux]
 
-instance [IsGroupoid A] [IsGroupoid B] : (actionCategoryToIsoClassPullback F G e).Full where
+instance [∀ f : X ⟶ X, IsIso f] [∀ f : Y ⟶ Y, IsIso f] :
+    (actionCategoryToIsoClassPullback F G e).Full where
   map_surjective {a b} k := by
     -- By the value of the functor on objects, the components of `k` are endomorphisms.
     let h₁ : Aut Y := .of (asIso (show Y ⟶ Y from k.hom.snd))
@@ -149,20 +158,23 @@ instance : (actionCategoryToIsoClassPullback F G e).EssSurj where
       (eqToIso (actionCategoryToIsoClassPullback_obj_obj F G e) ≪≫
         CategoricalPullback.mkIso e₁.symm e₂.symm w)⟩⟩
 
-instance [IsGroupoid A] [IsGroupoid B] :
+instance [∀ f : X ⟶ X, IsIso f] [∀ f : Y ⟶ Y, IsIso f] :
     (actionCategoryToIsoClassPullback F G e).IsEquivalence where
 
-/-- For groupoids `A` and `B` and an isomorphism `e : F.obj X ≅ G.obj Y`, the action groupoid of the
-two-sided action of `Aut Y × Aut X` on `Aut (F.obj X)` is equivalent to the triples
-`(M, N, φ : F.obj M ≅ G.obj N)` with `M` isomorphic to `X` and `N` isomorphic to `Y`. -/
-noncomputable def actionCategoryEquivalenceIsoClassPullback [IsGroupoid A] [IsGroupoid B] :
+/-- Let `e : F.obj X ≅ G.obj Y` be an isomorphism, and let all endomorphisms of `X` and of `Y` be
+invertible. Then the action groupoid of the two-sided action of `Aut Y × Aut X` on `Aut (F.obj X)`
+is equivalent to the triples `(M, N, φ : F.obj M ≅ G.obj N)` with `M` isomorphic to `X` and `N`
+isomorphic to `Y`. -/
+noncomputable def actionCategoryEquivalenceIsoClassPullback
+    [∀ f : X ⟶ X, IsIso f] [∀ f : Y ⟶ Y, IsIso f] :
     ActionCategory (Aut Y × Aut X)
         (TwoSidedAct (e.symm.conjAut.toMonoidHom.comp (G.mapAut Y)) (F.mapAut X)) ≌
       (isoClassPullback F G X Y).FullSubcategory :=
   (actionCategoryToIsoClassPullback F G e).asEquivalence
 
 @[simp]
-lemma actionCategoryEquivalenceIsoClassPullback_functor [IsGroupoid A] [IsGroupoid B] :
+lemma actionCategoryEquivalenceIsoClassPullback_functor
+    [∀ f : X ⟶ X, IsIso f] [∀ f : Y ⟶ Y, IsIso f] :
     (actionCategoryEquivalenceIsoClassPullback F G e).functor =
       actionCategoryToIsoClassPullback F G e :=
   (rfl)
