@@ -376,29 +376,29 @@ theorem ofCenterForgetIso_inv_app_app (X : Center C) (m : C) :
 theorem ofCenterUnitIso_hom_hom :
     (ofCenterUnitIso (C := C)).hom.hom = (rightUnitorNatIso C).inv := by
   unfold ofCenterUnitIso
-  exact @isoMk_hom_hom C _ _ (𝟙_ (RegularBimoduleFunctor C)).toFunctor
-    ((ofCenter C).obj (𝟙_ (Center C))).toFunctor _ (ofCenterUnitIso_leftLinear (C := C)) _
+  exact @isoMk_hom_hom C _ _ (𝟙_ (RegularBimoduleFunctor C))
+    ((ofCenter C).obj (𝟙_ (Center C))) _ (ofCenterUnitIso_leftLinear (C := C)) _
 
 @[simp]
 theorem ofCenterUnitIso_inv_hom :
     (ofCenterUnitIso (C := C)).inv.hom = (rightUnitorNatIso C).hom := by
   unfold ofCenterUnitIso
-  exact @isoMk_inv_hom C _ _ (𝟙_ (RegularBimoduleFunctor C)).toFunctor
-    ((ofCenter C).obj (𝟙_ (Center C))).toFunctor _ (ofCenterUnitIso_leftLinear (C := C)) _
+  exact @isoMk_inv_hom C _ _ (𝟙_ (RegularBimoduleFunctor C))
+    ((ofCenter C).obj (𝟙_ (Center C))) _ (ofCenterUnitIso_leftLinear (C := C)) _
 
 @[simp]
 theorem ofCenterTensorIso_hom_hom (X Y : Center C) :
     (ofCenterTensorIso X Y).hom.hom = (tensorRightTensor X.1 Y.1).inv := by
   unfold ofCenterTensorIso
-  exact @isoMk_hom_hom C _ _ ((ofCenter C).obj X ⊗ (ofCenter C).obj Y).toFunctor
-    ((ofCenter C).obj (X ⊗ Y)).toFunctor _ (ofCenterTensorIso_leftLinear X Y) _
+  exact @isoMk_hom_hom C _ _ ((ofCenter C).obj X ⊗ (ofCenter C).obj Y)
+    ((ofCenter C).obj (X ⊗ Y)) _ (ofCenterTensorIso_leftLinear X Y) _
 
 @[simp]
 theorem ofCenterTensorIso_inv_hom (X Y : Center C) :
     (ofCenterTensorIso X Y).inv.hom = (tensorRightTensor X.1 Y.1).hom := by
   unfold ofCenterTensorIso
-  exact @isoMk_inv_hom C _ _ ((ofCenter C).obj X ⊗ (ofCenter C).obj Y).toFunctor
-    ((ofCenter C).obj (X ⊗ Y)).toFunctor _ (ofCenterTensorIso_leftLinear X Y) _
+  exact @isoMk_inv_hom C _ _ ((ofCenter C).obj X ⊗ (ofCenter C).obj Y)
+    ((ofCenter C).obj (X ⊗ Y)) _ (ofCenterTensorIso_leftLinear X Y) _
 
 @[simp]
 theorem ofCenterUnitIso_hom_hom_app (m : C) :
@@ -453,7 +453,7 @@ private theorem ofCenterTensorIso_image (X Y : Center C) :
   ext m
   -- Expose natural-transformation composition and the endofunctor tensor's component action.
   change (𝟙 _ ≫ (tensorRightTensor X.1 Y.1).inv.app m ≫ 𝟙 _) =
-    (𝟙 _ ≫ (tensorRight Y.1).map (𝟙 (m ⊗ X.1))) ≫
+    ((tensorRight Y.1).map (𝟙 (m ⊗ X.1)) ≫ 𝟙 _) ≫
       (μ (tensoringRight C) X.1 Y.1).app m ≫
       ((tensoringRight C).map (𝟙 (X.1 ⊗ Y.1))).app m
   simp
