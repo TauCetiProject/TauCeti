@@ -65,7 +65,8 @@ include hX hp
 /-- **The residue formula for a constant extension of prime degree** (Weibel, *K-book*,
 Exercise III.7.9). Let `E / F` be normal of prime degree and let `P` be a place of `F(t) / F`. Then
 `∂_P(N_{E(t)/F(t)} x) = Σ_{Q ∣ P} N_{κ(Q)/κ(P)}(∂_Q x)` for every `x ∈ K_{n+1}ᴹ(E(t))`, where the
-sum runs over the places of `E(t) / E` over `P`. -/
+sum runs over the places of `E(t) / E` over `P`. The `F(t)`-algebra structure of `E(t)` is any that
+is compatible with `F → E` and sends `t` to `t`. -/
 theorem degreeMilnorResidue_towerTransfer_eq_sum_ratFunc (P : Place F (RatFunc F))
     [Fintype {Q : Place E (RatFunc E) // Q.restrict F (RatFunc F) = P}]
     (t : (RatFunc F)ˣ) (ht : P.valuation.ord (t : RatFunc F) = 1)
@@ -94,7 +95,8 @@ private theorem existsUnique_integers_infty_eq [FiniteDimensional F E]
 
 /-- **The residue formula at infinity for a constant extension of prime degree** (Weibel, *K-book*,
 Proposition III.7.6.4). If `E / F` is normal of prime degree, then
-`∂_∞(N_{E(t)/F(t)} x) = N_{E/F}(∂_∞ x)` in `K_nᴹ(F)` for every `x ∈ K_{n+1}ᴹ(E(t))`. -/
+`∂_∞(N_{E(t)/F(t)} x) = N_{E/F}(∂_∞ x)` in `K_nᴹ(F)` for every `x ∈ K_{n+1}ᴹ(E(t))`. The
+`F(t)`-algebra structure of `E(t)` is any that is compatible with `F → E` and sends `t` to `t`. -/
 theorem degreeRatFuncInftyResidue_towerTransfer [FiniteDimensional F E] {l₀ : List E}
     (h₀ : IntermediateField.adjoin F {b | b ∈ l₀} = ⊤) {n : ℕ} (x : degree (RatFunc E) (n + 1)) :
     degreeRatFuncInftyResidue F n (towerTransfer h (n + 1) x) =

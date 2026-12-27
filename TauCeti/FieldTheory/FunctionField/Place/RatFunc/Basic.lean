@@ -318,9 +318,17 @@ theorem inftyResidueFieldEquivValuationSubring_symm_apply
       (inftyResidueFieldEquiv k).symm ((infty k).residueFieldEquivValuationSubring.symm x) :=
   (rfl)
 
+/-- The inverse isomorphism sends the residue of a constant function to the constant. -/
+@[simp]
+theorem inftyResidueFieldEquivValuationSubring_symm_residue_algebraMap (c : k)
+    (h : algebraMap k (RatFunc k) c ∈ (infty k).valuation.valuationSubring) :
+    (inftyResidueFieldEquivValuationSubring k).symm
+      (IsLocalRing.residue _ ⟨algebraMap k (RatFunc k) c, h⟩) = c := by
+  rw [RingEquiv.symm_apply_eq, inftyResidueFieldEquivValuationSubring_apply]
+
 /-- The isomorphisms of `k` and `k'` with the residue fields at infinity of `k(x)` and `k'(x)` are
-compatible with `k → k'`, for every `k(x)`-algebra structure on `k'(x)` along which the valuations
-at infinity extend each other. -/
+compatible with `k → k'`, for every `k(x)`-algebra structure on `k'(x)` that is compatible with
+`k → k'` and along which the valuation at infinity of `k'(x)` extends that of `k(x)`. -/
 theorem inftyResidueFieldEquivValuationSubring_algebraMap {k' : Type*} [Field k'] [Algebra k k']
     [Algebra (RatFunc k) (RatFunc k')] [IsScalarTower k (RatFunc k) (RatFunc k')]
     [(infty k).valuation.HasExtension (infty k').valuation] (c : k) :

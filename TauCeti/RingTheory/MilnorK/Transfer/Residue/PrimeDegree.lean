@@ -10,6 +10,7 @@ public import TauCeti.RingTheory.MilnorK.Transfer.Residue.Basic
 public import TauCeti.RingTheory.Valuation.Ramification.FundamentalInequality
 import Mathlib.RingTheory.IntegralClosure.IntegralRestrict
 import Mathlib.RingTheory.Valuation.LocalSubring
+import TauCeti.FieldTheory.FunctionField.ConstantExtension.Basic
 import TauCeti.FieldTheory.IntermediateField.Adjoin.BaseChange
 import TauCeti.FieldTheory.MilnorK.RestrictionKernel
 import TauCeti.FieldTheory.MilnorK.SymbolGenerators
@@ -323,12 +324,10 @@ theorem degreeMilnorResidue_towerTransfer_of_finrank_prime [Normal F E]
     TauCeti.IntermediateField.exists_field_adjoin_image_eq_top F E F'
   have hl := hgen _ h
   have : Normal F' E' := TauCeti.IntermediateField.normal_of_adjoin_image_eq_top (K := F) hl
-  have : FiniteDimensional F' E' := by
-    have : Finite (algebraMap E E' '' {b | b ∈ l}) := l.finite_toSet.image _
-    have := IntermediateField.finiteDimensional_adjoin (K := F')
-      (S := algebraMap E E' '' {b | b ∈ l}) fun y _ ↦ Normal.isIntegral ‹_› y
-    rw [hl] at this
-    exact .equiv IntermediateField.topEquiv.toLinearEquiv
+  have : FiniteDimensional F' E' :=
+    finiteDimensional_of_constantCompositum_eq_top (k := F) (k' := E) (by
+      rw [constantCompositum_def, ← Set.image_univ]
+      exact hgen _ (IntermediateField.adjoin_univ ..))
   let w' := v'.normalizedExtension E' hv'
   have : v.HasExtension w' := .comp v v' w'
   have : w.HasExtension w' := .of_isIntegral_valuationSubring v w w'

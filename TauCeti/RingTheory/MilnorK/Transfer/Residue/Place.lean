@@ -53,7 +53,8 @@ variable {k k' : Type*} {F F' : Type u} [Field k] [Field k'] [Field F] [Field F'
   [IsScalarTower k F F'] [Algebra.IsIntegral k k'] [FiniteDimensional F F']
 
 /-- **The residue formula at a place of a function field.** Let `F' / F` be a normal extension of
-prime degree of the function field `F / k`, and let `P` be a place of `F / k`. Then
+prime degree of the function field `F / k`, let `k' / k` be algebraic, and let `P` be a place of
+`F / k`. Then
 `∂_P(N_{F'/F} x) = Σ_{P' ∣ P} N_{F'_{P'}/F_P}(∂_{P'} x)` for every `x ∈ K_{n+1}ᴹ(F')`, where the sum
 runs over the places of `F' / k'` over `P` and the transfers are taken along any generating lists.
 There are finitely many such places by `TauCeti.Place.finite_setOf_restrict_eq`. -/

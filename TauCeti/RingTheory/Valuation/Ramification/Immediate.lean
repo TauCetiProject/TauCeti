@@ -250,11 +250,11 @@ theorem ramificationIdx_eq_one_and_surjective_algebraMap_residueField_of_decompo
     have h1 (x : L) (hx : x ≠ 0) : w x = 1 := by
       by_contra hx1
       exact hw ⟨x, w.ne_zero_iff.2 hx, hx1⟩
-    obtain ⟨a, ha⟩ := (IsGalois.mem_bot_iff_fixed (F := K) c).2 fun σ ↦ by
+    obtain ⟨a, ha⟩ := (IsGalois.mem_range_algebraMap_iff_fixed (F := K) c).2 fun σ ↦ by
       rw [algEquiv_eq_of_decompositionGroup_eq_bot_of_isEquiv_comap h (σ := σ) (τ := 1)
         (.of_eq (Valuation.ext fun y ↦ ?_)), AlgEquiv.one_apply]
       by_cases hy : y = 0 <;> simp [hy, h1]
-    exact ⟨a, by simpa [show algebraMap K L a = c from ha] using w.pos_iff.2 hc⟩
+    exact ⟨a, by simpa [ha] using w.pos_iff.2 hc⟩
   let u (σ : Gal(L/K)) : Valuation L ℤᵐ⁰ := w.comap (σ : L →+* L)
   have hu : Pairwise fun σ τ ↦ ¬ (u σ).IsEquiv (u τ) := fun σ τ hστ he ↦
     hστ (algEquiv_eq_of_decompositionGroup_eq_bot_of_isEquiv_comap h he)

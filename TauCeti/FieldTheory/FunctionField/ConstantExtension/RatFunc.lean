@@ -99,7 +99,7 @@ theorem constantCompositum_ratFunc_eq_top [Algebra (RatFunc k) (RatFunc k')]
   constantCompositum_eq_top_of_X_mem (hX ▸ IntermediateField.algebraMap_mem _ RatFunc.X)
 
 /-- **`k'(X) / k(X)` is normal if `k' / k` is normal**, for any `k(X)`-algebra structure on `k'(X)`
-sending `X` to `X`. -/
+that is compatible with `k → k'` and sends `X` to `X`. -/
 theorem normal_ratFunc [Algebra k k'] [Algebra (RatFunc k) (RatFunc k')]
     [IsScalarTower k (RatFunc k) (RatFunc k')] [Normal k k']
     (hX : algebraMap (RatFunc k) (RatFunc k') RatFunc.X = RatFunc.X) :
@@ -329,8 +329,9 @@ theorem relativeDegree_adicOfIrreducible_X_sub_C_algebraMap
 omit [Algebra.IsIntegral (RatFunc k) (RatFunc k')] in
 /-- **The degree of a constant extension of `k(X)`**: `[k'(X) : k(X)] = [k' : k]` for every
 extension `k' / k`, with `finrank = 0` if it is infinite, and any `k(X)`-algebra structure on
-`k'(X)` sending `X` to `X`. For the structure `RatFunc.liftAlgebra` and an algebraic `k' / k` this
-is Mathlib's `RatFunc.finrank_ratFunc_ratFunc`. -/
+`k'(X)` that is compatible with `k → k'` and sends `X` to `X`. For the structure
+`RatFunc.liftAlgebra` and an algebraic `k' / k` this is Mathlib's
+`RatFunc.finrank_ratFunc_ratFunc`. -/
 theorem _root_.TauCeti.finrank_ratFunc_eq_finrank
     (hX : algebraMap (RatFunc k) (RatFunc k') RatFunc.X = RatFunc.X) :
     Module.finrank (RatFunc k) (RatFunc k') = Module.finrank k k' := by

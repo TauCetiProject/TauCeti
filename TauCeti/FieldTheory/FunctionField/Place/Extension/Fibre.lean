@@ -43,8 +43,9 @@ least `[F' : F]`; the strict triangle inequality then forbids the relation.
   inequality** (Stichtenoth, Theorem 3.1.11).
 * `TauCeti.Place.finite_setOf_restrict_eq`: a place of `F / k` has only finitely many extensions
   to `F' / k'` (Stichtenoth, Proposition 3.1.7).
-* `TauCeti.Place.existsUnique_restrict_eq_and_integers_eq`: a valuation ring of `F'` over that of
-  `P` is the valuation ring of a unique place, which lies over `P`.
+* `TauCeti.Place.existsUnique_restrict_eq_and_integers_eq`: for `k' / k` algebraic, a
+  valuation ring of `F'` over that of `P` is the valuation ring of a unique place of `F' / k'`,
+  which lies over `P`.
 * `TauCeti.Place.ncard_setOf_restrict_eq_le_finrank`: it has at most `[F' : F]` of them
   (Stichtenoth, Corollary 3.1.12).
 * `TauCeti.Place.image_eq_setOf_restrict_eq`: if `[F' : F]` distinct places of `F'` lie over
@@ -347,9 +348,10 @@ theorem finite_setOf_restrict_eq (P : Place k F) :
   omega
 
 variable {k F} in
-/-- **The places over `P` are the extensions of its valuation ring.** Let `F' / F` be a finite
-extension. Every valuation subring of `F'` restricting to the valuation ring of the place `P` of `F`
-is the valuation ring of exactly one place of `F'`, which lies over `P`. -/
+/-- **The places over `P` are the extensions of its valuation ring.** Let `F' / F` be finite
+and let `k' / k` be algebraic. Every valuation subring of `F'` restricting to the valuation ring of
+the place `P` of `F / k` is the valuation ring of exactly one place of `F' / k'`, which lies over
+`P`. -/
 theorem existsUnique_restrict_eq_and_integers_eq [Algebra.IsIntegral k k'] (P : Place k F)
     {A : ValuationSubring F'} (hA : A.comap (algebraMap F F') = P.integers) :
     ∃! P' : {P' : Place k' F' // P'.restrict k F = P}, P'.val.integers = A := by
