@@ -17,7 +17,7 @@ formula, multiplied by `m!`, is the identity
 `m! f = ∑_{k ≤ m} (m! / k!) (Δᵏ f)(0) X (X - 1) ⋯ (X - k + 1)` in `R[X]`. The differences
 `(Δᵏ f)(0)`, `k ≤ m`, are integer combinations of the values `f(0), …, f(m)`, so a common divisor of
 these values divides every coefficient of `m! f`. If `f` is primitive and `R` is a commutative
-ring with greatest common divisors, it divides `m!`.
+ring satisfying `IsGCDMonoid R`, it divides `m!`.
 
 In particular an integer that divides all values at integers of a primitive polynomial `f ∈ ℤ[X]`
 divides `(deg f)!`. The polynomial `X (X - 1) ⋯ (X - m + 1)`, whose values are divisible by `m!`,
@@ -61,8 +61,8 @@ theorem dvd_factorial_mul_coeff_of_forall_le_dvd_eval {R : Type*} [Ring R] (f : 
     (AddMonoidHom.mulLeft d).range (fun n hn ↦ (hd n hn).imp fun _ he ↦ he.symm) i
   exact ⟨r, hr.symm⟩
 
-/-- If `d` divides the values `f(0), …, f(deg f)` of a primitive polynomial `f` over a ring with
-greatest common divisors, it divides `(deg f)!`. -/
+/-- If `d` divides the values `f(0), …, f(deg f)` of a primitive polynomial `f` over a
+commutative ring `R` satisfying `IsGCDMonoid R`, it divides `(deg f)!`. -/
 theorem IsPrimitive.dvd_factorial_of_forall_le_dvd_eval {R : Type*} [CommRing R]
     [IsGCDMonoid R] {f : R[X]} (hf : f.IsPrimitive) {d : R}
     (hd : ∀ n ≤ f.natDegree, d ∣ f.eval (n : R)) : d ∣ (f.natDegree ! : R) := by
