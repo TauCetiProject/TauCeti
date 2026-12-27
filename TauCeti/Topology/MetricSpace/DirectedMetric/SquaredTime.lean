@@ -10,9 +10,9 @@ public import TauCeti.Topology.MetricSpace.DirectedMetric
 /-!
 # Squared elapsed time
 
-The square of elapsed time gives a negative directed metric on the real line.
-For two forward steps the reverse triangle inequality follows from the nonnegative
-cross term in the square of their sum. A backward step contributes `⊥`.
+On the real line, `Real.squaredTime s t` is `(t - s) ^ 2` when `s ≤ t` and `⊥` otherwise.
+This example shows that a negative directed metric can have nonnegative finite values.
+The sign describes the direction of the triangle inequality.
 -/
 
 public section
