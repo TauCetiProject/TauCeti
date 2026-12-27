@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.CStarAlgebra.Matrix
 public import TauCeti.Analysis.Matrix.RowMajor
+import TauCeti.Data.Real.Supremum
 
 /-!
 # Frobenius and operator norms of reshaped vectors
@@ -54,21 +55,15 @@ variable {𝕜 m n : Type*} [RCLike 𝕜] [Fintype m] [Fintype n] [DecidableEq n
 
 /-- Applying the reshaped matrix to a vector of norm at most `R` is an `R`-Lipschitz operation
 in the coordinates, measured in norm. -/
-private theorem norm_toEuclideanLin_toMatrix_le_add (x y : EuclideanSpace 𝕜 (m × n))
+private theorem abs_norm_toEuclideanLin_toMatrix_sub_le (x y : EuclideanSpace 𝕜 (m × n))
     {u : EuclideanSpace 𝕜 n} {R : ℝ} (hu : ‖u‖ ≤ R) :
-    ‖(toMatrix x).toEuclideanLin u‖ ≤ ‖(toMatrix y).toEuclideanLin u‖ + R * dist x y := by
+    |‖(toMatrix x).toEuclideanLin u‖ - ‖(toMatrix y).toEuclideanLin u‖| ≤ R * dist x y := by
   have hxy : ‖toMatrix x - toMatrix y‖ ≤ ‖x - y‖ := by
     simpa using lipschitzWith_iff_norm_sub_le.mp (lipschitzWith_toMatrix_l2_opNorm (𝕜 := 𝕜)) x y
-  have h : ‖(toMatrix x - toMatrix y).toEuclideanLin u‖ ≤ ‖toMatrix x - toMatrix y‖ * ‖u‖ :=
-    Matrix.l2_opNorm_mulVec _ u
-  calc ‖(toMatrix x).toEuclideanLin u‖
-      ≤ ‖(toMatrix y).toEuclideanLin u‖ +
-          ‖(toMatrix x).toEuclideanLin u - (toMatrix y).toEuclideanLin u‖ :=
-        norm_le_norm_add_norm_sub' _ _
-    _ ≤ ‖(toMatrix y).toEuclideanLin u‖ + R * dist x y := by
-        rw [← LinearMap.sub_apply, ← map_sub, dist_eq_norm, mul_comm R]
-        gcongr
-        exact h.trans (mul_le_mul hxy hu (norm_nonneg u) (norm_nonneg _))
+  refine (abs_norm_sub_norm_le _ _).trans ?_
+  rw [← LinearMap.sub_apply, ← map_sub, dist_eq_norm, mul_comm R]
+  exact ((toMatrix x - toMatrix y).l2_opNorm_mulVec u).trans
+    (mul_le_mul hxy hu (norm_nonneg u) (norm_nonneg _))
 
 /-- For a set `K` in the closed ball of radius `R`, the largest stretch
 `sup_{u ∈ K} ‖toMatrix x u‖` of the reshaped matrix is `R`-Lipschitz in the Euclidean coordinates
@@ -76,18 +71,9 @@ private theorem norm_toEuclideanLin_toMatrix_le_add (x y : EuclideanSpace 𝕜 (
 theorem lipschitzWith_iSup_norm_toEuclideanLin_toMatrix {K : Set (EuclideanSpace 𝕜 n)}
     {R : ℝ≥0} (hK : ∀ u ∈ K, ‖u‖ ≤ R) :
     LipschitzWith R fun x : EuclideanSpace 𝕜 (m × n) ↦
-      ⨆ u : K, ‖(toMatrix x).toEuclideanLin (u : EuclideanSpace 𝕜 n)‖ := by
-  rcases isEmpty_or_nonempty K with hK₀ | hK₀
-  · simpa only [Real.iSup_of_isEmpty] using LipschitzWith.const' (0 : ℝ)
-  refine LipschitzWith.of_le_add_mul R fun x y ↦ ciSup_le fun u ↦ ?_
-  have hb :
-      BddAbove (Set.range fun v : K ↦ ‖(toMatrix y).toEuclideanLin (v : EuclideanSpace 𝕜 n)‖) :=
-    ⟨‖toMatrix y‖ * R, by
-      rintro _ ⟨v, rfl⟩
-      exact ((toMatrix y).l2_opNorm_mulVec v).trans
-        (mul_le_mul_of_nonneg_left (hK v v.property) (norm_nonneg _))⟩
-  exact (norm_toEuclideanLin_toMatrix_le_add x y (hK u u.property)).trans
-    (add_le_add_left (le_ciSup hb u) _)
+      ⨆ u : K, ‖(toMatrix x).toEuclideanLin (u : EuclideanSpace 𝕜 n)‖ :=
+  LipschitzWith.of_dist_le_mul fun x y ↦ Real.abs_iSup_sub_iSup_le_of_abs_le (by positivity)
+    fun u ↦ abs_norm_toEuclideanLin_toMatrix_sub_le x y (hK u u.property)
 
 /-- For a set `K` in the closed ball of radius `R`, the smallest stretch
 `inf_{u ∈ K} ‖toMatrix x u‖` of the reshaped matrix is `R`-Lipschitz in the Euclidean coordinates
@@ -96,14 +82,10 @@ theorem lipschitzWith_iInf_norm_toEuclideanLin_toMatrix {K : Set (EuclideanSpace
     {R : ℝ≥0} (hK : ∀ u ∈ K, ‖u‖ ≤ R) :
     LipschitzWith R fun x : EuclideanSpace 𝕜 (m × n) ↦
       ⨅ u : K, ‖(toMatrix x).toEuclideanLin (u : EuclideanSpace 𝕜 n)‖ := by
-  rcases isEmpty_or_nonempty K with hK₀ | hK₀
-  · simpa only [Real.iInf_of_isEmpty] using LipschitzWith.const' (0 : ℝ)
-  refine LipschitzWith.of_le_add_mul R fun x y ↦ ?_
-  rw [← sub_le_iff_le_add]
-  refine le_ciInf fun u ↦ sub_le_iff_le_add.mpr <|
-    (ciInf_le ⟨0, ?_⟩ u).trans (norm_toEuclideanLin_toMatrix_le_add x y (hK u u.property))
-  rintro _ ⟨v, rfl⟩
-  exact norm_nonneg _
+  refine LipschitzWith.of_dist_le_mul fun x y ↦ ?_
+  simpa only [Real.dist_eq, Set.image_univ, sInf_range] using
+    Real.abs_sInf_image_sub_sInf_image_le_of_abs_le (U := Set.univ) (by positivity)
+      fun (u : K) _ ↦ abs_norm_toEuclideanLin_toMatrix_sub_le x y (hK u u.property)
 
 end Restricted
 
