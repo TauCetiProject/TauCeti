@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.Normed.Module.Normalize
 public import TauCeti.Analysis.PositiveDefinite.Kernel.MeanEmbedding
+import Mathlib.MeasureTheory.Integral.Prod
 import TauCeti.Analysis.InnerProductSpace.UnitVector
 
 /-!
@@ -54,6 +55,9 @@ need no hypothesis.
   normalized witness `NormedSpace.normalize (m μ - m ν)` attains the supremum.
 * `Matrix.PosSemidef.mmd_eq_iSup`: the integral form of the mean embedding, the unit-ball
   supremum, the witness function and the normalized witness, bundled in one statement.
+* `TauCeti.abs_integral_integral_sub_two_mul_add_sub_le`: if two integrable kernels differ by
+  at most `ε` almost everywhere, their double integral forms
+  `∫∫ k dμ dμ - 2 ∫∫ k dν dμ + ∫∫ k dν dν` at two probability measures differ by at most `4 ε`.
 
 ## References
 
@@ -206,3 +210,45 @@ theorem mmd_eq_iSup (hk : Matrix.PosSemidef k) {μ ν : Measure X}
       exact ⟨h₁, h₂⟩⟩
 
 end Matrix.PosSemidef
+
+namespace TauCeti
+
+open Function
+
+variable {X : Type*} [MeasurableSpace X] {k l : X → X → ℝ}
+
+/-- The double integrals of two kernels which differ by at most `ε` almost everywhere, at two
+probability measures, differ by at most `ε`. -/
+private theorem abs_integral_integral_sub_le {μ ν : Measure X} [IsProbabilityMeasure μ]
+    [IsProbabilityMeasure ν] (hk : Integrable (uncurry k) (μ.prod ν))
+    (hl : Integrable (uncurry l) (μ.prod ν)) {ε : ℝ}
+    (h : ∀ᵐ x ∂μ, ∀ᵐ y ∂ν, |k x y - l x y| ≤ ε) :
+    |∫ x, ∫ y, k x y ∂ν ∂μ - ∫ x, ∫ y, l x y ∂ν ∂μ| ≤ ε := by
+  have hsub := integral_integral_sub hk hl
+  simp only [uncurry_apply_pair] at hsub
+  rw [← hsub, ← Real.norm_eq_abs]
+  refine (norm_integral_le_of_norm_le_const (C := ε) ?_).trans_eq (by simp)
+  filter_upwards [h] with x hx
+  exact (norm_integral_le_of_norm_le_const hx).trans_eq (by simp)
+
+/-- **Stability of the squared MMD under a perturbation of the kernel.** If two kernels, integrable
+for the square of `μ + ν`, differ by at most `ε` almost everywhere, their double integral forms
+`∫∫ k dμ dμ - 2 ∫∫ k dν dμ + ∫∫ k dν dν` at two probability measures differ by at most `4 ε`. For
+positive semidefinite kernels with integrable feature maps these are the squared maximum mean
+discrepancies. -/
+theorem abs_integral_integral_sub_two_mul_add_sub_le {μ ν : Measure X} [IsProbabilityMeasure μ]
+    [IsProbabilityMeasure ν] (hk : Integrable (uncurry k) ((μ + ν).prod (μ + ν)))
+    (hl : Integrable (uncurry l) ((μ + ν).prod (μ + ν))) {ε : ℝ}
+    (h : ∀ᵐ x ∂(μ + ν), ∀ᵐ y ∂(μ + ν), |k x y - l x y| ≤ ε) :
+    |(∫ x, ∫ y, k x y ∂μ ∂μ - 2 * ∫ x, ∫ y, k x y ∂ν ∂μ + ∫ x, ∫ y, k x y ∂ν ∂ν) -
+      (∫ x, ∫ y, l x y ∂μ ∂μ - 2 * ∫ x, ∫ y, l x y ∂ν ∂μ + ∫ x, ∫ y, l x y ∂ν ∂ν)| ≤ 4 * ε := by
+  rw [Measure.add_prod, Measure.prod_add, Measure.prod_add] at hk hl
+  simp only [integrable_add_measure] at hk hl
+  simp only [ae_add_measure_iff] at h
+  have h₁ := abs_integral_integral_sub_le hk.1.1 hl.1.1 (h.1.mono fun _ hx ↦ hx.1)
+  have h₂ := abs_integral_integral_sub_le hk.1.2 hl.1.2 (h.1.mono fun _ hx ↦ hx.2)
+  have h₃ := abs_integral_integral_sub_le hk.2.2 hl.2.2 (h.2.mono fun _ hx ↦ hx.2)
+  rw [abs_le] at h₁ h₂ h₃ ⊢
+  constructor <;> linarith
+
+end TauCeti
