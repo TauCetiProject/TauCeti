@@ -47,6 +47,9 @@ If the pullbacks of v-covers along all morphisms exist and v-covers are stable u
 
 * `CategoryTheory.Functor.mem_vTopology_iff`: a sieve is covering for the v-topology if and only if
   its arrows are a v-cover.
+* `CategoryTheory.Functor.hasRepresentableAtlas_iff_vPrecoverage`: on a subcanonical v-site
+  with sheafification, a sheaf has a representable atlas if and only if one section generates it
+  locally on v-covers.
 * `CategoryTheory.Functor.over_vTopology`: the v-topology of a slice is the slice topology.
 
 ## References
