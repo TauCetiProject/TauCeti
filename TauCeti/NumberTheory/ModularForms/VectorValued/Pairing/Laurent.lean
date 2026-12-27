@@ -12,7 +12,8 @@ public import TauCeti.NumberTheory.ModularForms.QExpansion.Laurent
 
 The constant Laurent coefficient of a bilinear product is a finite sum when both series have
 lower cutoffs. This identifies the coefficient pairing used with inverse-transposed modular
-representations. The residue identity is `TauCeti.UpperHalfPlane.residue_cuspFunction_div_eq_laurentQExpansion_coeff_zero`.
+representations. The residue identity is
+`TauCeti.UpperHalfPlane.residue_cuspFunction_div_eq_laurentQExpansion_coeff_zero`.
 
 ## References
 

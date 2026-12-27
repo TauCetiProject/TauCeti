@@ -330,7 +330,8 @@ theorem cuspChart_symm_of_ne_zero {q : ℂ} (hq0 : q ≠ 0) :
 
 /-- The explicit logarithmic lift of a nonzero point of the cusp disc lies in the horodisc,
 has the prescribed coordinate, and represents its inverse chart image. -/
-theorem coordinate_inv_smul_invQParam_eq_and_mem_horodisc {q : ℂ} (hq : ‖q‖ < cuspRadius D A) (hq0 : q ≠ 0) :
+theorem coordinate_inv_smul_invQParam_eq_and_mem_horodisc {q : ℂ}
+    (hq : ‖q‖ < cuspRadius D A) (hq0 : q ≠ 0) :
     let τ := D.scaling⁻¹ • ofComplex (Periodic.invQParam D.width q)
     coordinate D τ = q ∧ τ ∈ horodisc D A ∧
       (cuspChart D hA).symm q = ofQuotient (Quotient.mk (orbitRel Γ ℍ) τ) := by

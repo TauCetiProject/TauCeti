@@ -113,7 +113,8 @@ lemma σ_eq_refl_of_det_pos {g : GL (Fin 2) ℝ}
   ite_eq_left (by rwa [Matrix.GeneralLinearGroup.val_det_apply])
 
 /-- The native general-linear inclusion agrees with mapping a special-linear matrix over itself. -/
-theorem _root_.Matrix.SpecialLinearGroup.mapGL_eq_toGL {n R : Type*} [Fintype n] [DecidableEq n] [CommRing R]
+theorem _root_.Matrix.SpecialLinearGroup.mapGL_eq_toGL {n R : Type*}
+    [Fintype n] [DecidableEq n] [CommRing R]
     (g : Matrix.SpecialLinearGroup n R) :
     Matrix.SpecialLinearGroup.mapGL R g = Matrix.SpecialLinearGroup.toGL g := by
   ext i j

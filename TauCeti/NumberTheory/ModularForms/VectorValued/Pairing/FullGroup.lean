@@ -55,7 +55,8 @@ private theorem isWeakForm_dotProduct {ι : Type*} [Fintype ι] [DecidableEq ι]
   · exact hmero
 
 /-- Opposite exponential gauges give a meromorphic scalar cusp germ. -/
-private theorem meromorphicAt_cuspFunction_dotProduct_of_exp_gauges {ι : Type*} [Fintype ι] [DecidableEq ι]
+private theorem meromorphicAt_cuspFunction_dotProduct_of_exp_gauges {ι : Type*}
+    [Fintype ι] [DecidableEq ι]
     (A : Matrix ι ι ℂ) (F G : ℍ → ι → ℂ) (U V : ℂ → ι → ℂ)
     (hU : ∀ i, _root_.MeromorphicAt (fun q ↦ U q i) 0)
     (hV : ∀ i, _root_.MeromorphicAt (fun q ↦ V q i) 0)
