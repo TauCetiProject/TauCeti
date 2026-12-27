@@ -182,17 +182,25 @@ theorem isClosedMap_map_of_forall_pullback_snd {f : F ⟶ G}
     preimage_map_image_map (.of_hasPullback f t)]
   exact (h t _ (hW.preimage (continuous_map _))).preimage (homeomorphOfScheme T).continuous
 
-/-- A morphism `f : F ⟶ G` representable by schemes whose base changes are universally open is open
-on points. The inverse image in a scheme `T` of the image of `W` is the image of the inverse image
-of `W` in `F ×_G T`. -/
-theorem isOpenMap_map {f : F ⟶ G} (hf : MorphismProperty.presheaf @UniversallyOpen f) :
-    IsOpenMap (map f) := fun W hW ↦ isOpen_iff.2 fun T g ↦ by
-  have := hf.property_snd g
+/-- A morphism `f : F ⟶ G` is open on points if all its base changes to schemes are: the inverse
+image in a scheme `T` of the image of `W` is the image of the inverse image of `W` in `F ×_G T`. -/
+theorem isOpenMap_map_of_forall_pullback_snd {f : F ⟶ G}
+    (h : ∀ ⦃T : Scheme.{u}⦄ (t : yoneda.obj T ⟶ G), IsOpenMap (map (pullback.snd f t))) :
+    IsOpenMap (map f) := fun W hW ↦ isOpen_iff.2 fun T t ↦ by
   rw [← map_comp_homeomorphOfScheme, Set.preimage_comp,
-    preimage_map_image_map (hf.rep.isPullback g), map_yoneda_map_eq]
-  exact ((homeomorphOfScheme T).isOpenMap.comp ((hf.rep.snd g).isOpenMap.comp
-    (homeomorphOfScheme _).symm.isOpenMap) _ (hW.preimage (continuous_map _))).preimage
-      (homeomorphOfScheme T).continuous
+    preimage_map_image_map (.of_hasPullback f t)]
+  exact (h t _ (hW.preimage (continuous_map _))).preimage (homeomorphOfScheme T).continuous
+
+/-- A morphism `f : F ⟶ G` representable by schemes whose base changes are universally open is open
+on points. -/
+theorem isOpenMap_map {f : F ⟶ G} (hf : MorphismProperty.presheaf @UniversallyOpen f) :
+    IsOpenMap (map f) := isOpenMap_map_of_forall_pullback_snd fun T t ↦ by
+  have := hf.property_snd t
+  rw [← (hf.rep.isPullback t).isoPullback_inv_snd, map_comp, map_yoneda_map_eq]
+  exact ((homeomorphOfScheme T).isOpenMap.comp ((hf.rep.snd t).isOpenMap.comp
+    (homeomorphOfScheme _).symm.isOpenMap)).comp
+      (.of_inverse (continuous_map (hf.rep.isPullback t).isoPullback.hom)
+        (fun p ↦ by simp) fun p ↦ by simp)
 
 /-- A morphism `a : h_U ⟶ F` whose base changes to schemes are universally open, for instance étale,
 induces an open map `U → |F|`. -/
