@@ -175,6 +175,15 @@ theorem valued_det_eq_one_of_mem_integralOn {A : Set (HeightOneSpectrum (𝓞 E)
 theorem integralOn_antitone : Antitone (integralOn E ι) := fun _ _ hAB _ hg ↦
   mem_integralOn_iff.2 fun w hw ↦ mem_integralOn_iff.1 hg w (hAB hw)
 
+/-- If `l` and `q` are coprime, every finite point integral away from `q` is integral at all places
+dividing `l`. -/
+theorem integralOn_coprime_le {l q : ℕ} (hl : l.Coprime q) :
+    integralOn E ι {w | (q : 𝓞 E) ∉ w.asIdeal} ≤
+      integralOn E ι {w | (l : 𝓞 E) ∈ w.asIdeal} :=
+  integralOn_antitone fun w hw ↦
+    w.isPrime.notMem_of_isCoprime_of_mem
+      (by simpa using (Nat.isCoprime_iff_coprime.mpr hl).map (Int.castRingHom (𝓞 E))) hw
+
 /-- The level at the empty set of places is all of `G_f`. -/
 @[simp]
 theorem integralOn_empty : integralOn E ι ∅ = ⊤ :=

@@ -8,6 +8,7 @@ module
 public import Mathlib.NumberTheory.Padics.Complex
 import TauCeti.Analysis.Normed.Ring.Ultra
 import TauCeti.NumberTheory.Padics.Basic
+import TauCeti.RingTheory.IntegralClosure.IsIntegral.Basic
 
 /-!
 # Complex numbers integral away from `n`
@@ -32,7 +33,9 @@ recovered as evaluation on a group-ring element integral away from a fixed modul
 * `TauCeti.mem_integralAway_iff`: the defining membership condition.
 * `TauCeti.mem_integralAway_of_isIntegral_mul_pow`: if `z * n ^ k` is an algebraic integer then `z`
   is integral away from `n`; `TauCeti.mem_integralAway_of_isIntegral` is the case `k = 0`, so every
-  algebraic integer is integral away from `n`.
+  algebraic integer is integral away from `n`, and `TauCeti.mem_integralAway_of_isOfFinOrder`
+  applies this to roots of unity.
+* `TauCeti.integralAway_zero`: `integralAway 0 = ⊤`.
 * `TauCeti.div_mem_integralAway`: if `c ∣ d * n ^ k` then `d / c` is integral away from `n`; in
   particular any `d / c` with `c` dividing a power of `n` qualifies.
 * `TauCeti.integralAway_le_of_dvd`: integrality away from `m` implies integrality away from a
@@ -77,6 +80,19 @@ theorem mem_integralAway_of_isIntegral_mul_pow {n k : ℕ} {z : ℂ}
 theorem mem_integralAway_of_isIntegral {n : ℕ} {z : ℂ} (hz : IsIntegral ℤ z) :
     z ∈ integralAway n :=
   mem_integralAway_of_isIntegral_mul_pow (n := n) (k := 0) (by simpa using hz)
+
+/-- Every element of finite order (root of unity) is integral away from `n`. -/
+theorem mem_integralAway_of_isOfFinOrder {n : ℕ} {z : ℂ} (hz : IsOfFinOrder z) :
+    z ∈ integralAway n :=
+  mem_integralAway_of_isIntegral hz.isIntegral
+
+/-- Every complex number is integral away from `0`, since no prime is coprime to `0`. -/
+@[simp]
+theorem integralAway_zero : integralAway 0 = ⊤ := by
+  ext z
+  simp only [mem_integralAway_iff, Subring.mem_top, iff_true]
+  intro l _ hl
+  exact absurd (by simpa using hl) (Fact.out : l.Prime).ne_one
 
 /-- If `c` divides `d * n ^ k`, then the complex number `d / c` is integral away from `n`: the
 only prime denominators of `d / c` divide `n`. -/

@@ -5,10 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.IntegralOn
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Vacuum.Combination
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Vacuum.WeilRep
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Neighbor.Index
+public import TauCeti.NumberTheory.Padics.Complex.IntegralAway
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.FiniteVacuum.Torsion
+import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Weil.PadicNorm
 
 /-!
 # Moved translates of the vacuum as bounded combinations
@@ -31,6 +34,9 @@ denominators prime to the modulus of a twist when they are moved by finite point
 
 * `TauCeti.WeilData.isBoundedCombination_dataWeilRep_ofFinite_finHeisenbergOp_smul_dataVacuum`:
   the bounded combination above, in the sense of `TauCeti.IsBoundedCombination`.
+* `TauCeti.WeilData.isBoundedCombination_dataWeilRep_ofFinite_of_mem_integralOn`: the specialization
+  to `integralAway q` for a finite point `g` integral away from `q` and translates with
+  `d`-bounded denominators away from `q`.
 * `TauCeti.WeilData.IsVacuumCombination.dataWeilRep_ofFinite`: `ω_V(g)` carries vacuum
   combinations to vacuum combinations, and multiplies the size by a bound for the conjugates of
   `Δ_f(g)`.
@@ -43,11 +49,17 @@ https://github.com/leanprover-community/riemann-hypothesis at commit `bc0e48a9c6
 descended from https://github.com/lsernau/grh-lean). There the coefficients are integral away from
 a natural number, the denominator is a natural number and the size is `1`; here they lie in any
 subring of `ℂ` that contains the roots of unity, and the vacuum may be scaled.
+`TauCeti.WeilData.isBoundedCombination_dataWeilRep_ofFinite_of_mem_integralOn` is adapted from
+`New.Seesaw.isAdmissibleCombination_weil_of_mem_localLevel` in
+`src/New/UpperBound/Seesaw/GoodDatum.lean` of
+[lsernau/grh-lean](https://github.com/lsernau/grh-lean) at commit
+`72fead102f663d5c7a407964a13dc0cf9d977207` (Apache 2.0, Copyright 2026 Anthropic, PBC).
 -/
 
 public section
 
-open IsDedekindDomain IsDedekindDomain.FiniteAdeleRing NumberField Matrix
+open IsDedekindDomain IsDedekindDomain.FiniteAdeleRing IsDedekindDomain.HeightOneSpectrum
+open NumberField Matrix
 open scoped NumberField NumberField.AdeleRing
 
 namespace TauCeti.WeilData
@@ -107,6 +119,65 @@ theorem isBoundedCombination_dataWeilRep_ofFinite_finHeisenbergOp_smul_dataVacuu
   refine hcomb.of_eq_smul fun q _ ↦
     ⟨ζ q, hR _ (hζ q), fun k ↦ ?_, g • (x + r q), hA _ q.out.property, rfl⟩
   simpa using ((τ k : ℂ →* ℂ).isOfFinOrder (hζ q)).norm_eq_one.le
+
+/-- **A translate of the vacuum moved by a finite point integral away from `q`.** Let `g` be a
+finite point of the unitary group integral at all places not dividing `q`, and let `d` and `d • x`
+be integral away from `q`. Then `ω_V(1, g) ϱ_f(x)(a • vac)` is a bounded combination in
+`integralAway q`, with denominator `1` and size `1` (under any family of automorphisms `τ` when
+`q = 1`), of the translates `ϱ_f(y)(a • vac)` with `d • y` integral away from `q`. -/
+theorem isBoundedCombination_dataWeilRep_ofFinite_of_mem_integralOn {κ : Type*} (τ : κ → ℂ ≃+* ℂ)
+    {q : ℕ} (hκ : κ → q = 1) {g : finiteAdelicUnitaryGroup E n}
+    (hg : g ∈ finiteAdelicUnitaryGroup.integralOn E n {w | (q : 𝓞 E) ∉ w.asIdeal})
+    {d : 𝔸ᶠ[E]} (hd : d ∈ sIntegralAdeles (𝓞 E) E {w | (q : 𝓞 E) ∈ w.asIdeal}) {x : n → 𝔸ᶠ[E]}
+    (hx : ∀ i, d * x i ∈ sIntegralAdeles (𝓞 E) E {w | (q : 𝓞 E) ∈ w.asIdeal}) (a : ℂ) :
+    IsBoundedCombination (integralAway q) (Complex.autSeminorm ∘ τ)
+      (fun y : n → 𝔸ᶠ[E] ↦ W.finHeisenbergOp s y (a • W.dataVacuum s))
+      {y | ∀ i, d * y i ∈ sIntegralAdeles (𝓞 E) E {w | (q : 𝓞 E) ∈ w.asIdeal}} 1 1
+      (W.dataWeilRep s h₄ h₇ (adelicUnitaryGroup.ofFinite E s g)
+        (W.finHeisenbergOp s x (a • W.dataVacuum s))) := by
+  have hA : ∀ z ∈ piIntegralAdeles (𝓞 E) E n,
+      ∀ i, d * (g • (x + z)) i ∈ sIntegralAdeles (𝓞 E) E {w | (q : 𝓞 E) ∈ w.asIdeal} := by
+    intro z hz i
+    have hsmul : (g • (x + z)) i =
+        ∑ j, (((g : GL n 𝔸ᶠ[E]) : Matrix n n 𝔸ᶠ[E]) i j) * (x j + z j) := by
+      rw [Subgroup.smul_def, Units.smul_def, Matrix.smul_eq_mulVec, Matrix.mulVec_apply_eq_sum]
+      simp only [Pi.add_apply]
+    rw [hsmul, Finset.mul_sum]
+    refine sum_mem fun j _ ↦ mem_sIntegralAdeles.mpr fun w hw ↦ ?_
+    have hw' : (q : 𝓞 E) ∉ w.asIdeal := hw
+    have hgj : (((g : GL n 𝔸ᶠ[E]) : Matrix n n 𝔸ᶠ[E]) i j) w ∈ w.adicCompletionIntegers E :=
+      finiteAdelicUnitaryGroup.entry_mem_adicCompletionIntegers_of_mem_integralOn hg hw' i j
+    have hxz : (d * (x j + z j)) w ∈ w.adicCompletionIntegers E := by
+      rw [mul_add]
+      exact add_mem (mem_sIntegralAdeles.mp (hx j) w hw)
+        (mul_mem (mem_sIntegralAdeles.mp hd w hw)
+          (mem_integralAdeles.mp (mem_piIntegralAdeles.mp hz j) w))
+    have hterm : d * ((((g : GL n 𝔸ᶠ[E]) : Matrix n n 𝔸ᶠ[E]) i j) * (x j + z j)) =
+        (((g : GL n 𝔸ᶠ[E]) : Matrix n n 𝔸ᶠ[E]) i j) * (d * (x j + z j)) := by ring
+    rw [hterm]
+    exact mul_mem hgj hxz
+  have hden : (1 : ℂ) * (W.finMultiplier (g : GL n 𝔸ᶠ[E]) /
+      finiteAdelicUnitaryGroup.relIndexLattice g) ∈ integralAway q := by
+    rw [one_mul, ← W.inv_finMultiplier_coe_inv, mem_integralAway_iff]
+    intro l _ hl ι
+    have hginv : g⁻¹ ∈ finiteAdelicUnitaryGroup.integralOn E n {w | (l : 𝓞 E) ∈ w.asIdeal} :=
+      finiteAdelicUnitaryGroup.integralOn_coprime_le hl (inv_mem hg)
+    have hnorm : ‖ι (W.finMultiplier (g : GL n 𝔸ᶠ[E])⁻¹)‖ = 1 :=
+      W.norm_map_finMultiplier_eq_one l ι fun w hw i j ↦
+        finiteAdelicUnitaryGroup.entry_mem_adicCompletionIntegers_of_mem_integralOn hginv hw i j
+    rw [map_inv₀, norm_inv, hnorm, inv_one]
+  have hB : ∀ i : κ, ‖τ i (W.finMultiplier (g : GL n 𝔸ᶠ[E]))‖ ≤ 1 := by
+    intro i
+    have hq1 : q = 1 := hκ i
+    have hg_int : g ∈ integralAdelicUnitaryGroup E n := by
+      rw [← finiteAdelicUnitaryGroup.integralOn_univ]
+      have huniv : ({w : HeightOneSpectrum (𝓞 E) | (q : 𝓞 E) ∉ w.asIdeal} : Set _) = Set.univ :=
+        Set.eq_univ_of_forall fun w ↦ by simpa [hq1] using w.isPrime.one_notMem
+      rwa [huniv] at hg
+    rw [W.finMultiplier_eq_one_of_mem hg_int, map_one, norm_one]
+  simpa only [one_smul] using
+    W.isBoundedCombination_dataWeilRep_ofFinite_finHeisenbergOp_smul_dataVacuum (s := s) h₄ h₇ τ
+      (fun _ hζ ↦ mem_integralAway_of_isOfFinOrder hζ) g hA a (mul_one _) hden hB
 
 /-- **Finite points carry vacuum combinations to vacuum combinations.** If `F` is a vacuum
 combination of size `B` and all conjugates of the multiplier `Δ_f(g)` have absolute value at most
