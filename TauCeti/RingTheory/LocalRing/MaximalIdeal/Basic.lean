@@ -49,7 +49,7 @@ open _root_.IsLocalRing
 theorem maximalIdeal_le_comap_ofId (R S : Type*) [CommSemiring R] [IsLocalRing R] [CommSemiring S]
     [IsLocalRing S] [Algebra R S] [IsLocalHom (algebraMap R S)] :
     maximalIdeal R ≤ (maximalIdeal S).comap (Algebra.ofId R S) :=
-  (maximalIdeal_comap (algebraMap R S)).ge
+  fun r hr ↦ by simpa [Algebra.ofId_apply] using hr
 
 /-- A commutative square with vertical ring isomorphisms transports the statement that the
 image of the source maximal ideal generates the target maximal ideal. -/

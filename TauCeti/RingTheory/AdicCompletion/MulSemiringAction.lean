@@ -16,12 +16,13 @@ public import TauCeti.RingTheory.LocalRing.Pointwise
 Let a monoid `G` act on a commutative ring `S` by ring endomorphisms which map an ideal `J` into
 itself. By functoriality of the adic completion, `G` acts on `AdicCompletion J S`
 (`AdicCompletion.mulSemiringAction`). A group acting on a local ring preserves the maximal ideal, so
-it acts on the completion of the local ring; this is an instance, and the results below are about
-it.
+it acts on the completion of the local ring; this is an instance, and the results from
+`AdicCompletion.smul_eq_mapₐ` on are about it.
 
 ## Main definitions and results
 
 * `AdicCompletion.mulSemiringAction`: the action on the completion along a stable ideal.
+* `AdicCompletion.mulSemiringAction_smul_eq_mapₐ`: it is given by `AdicCompletion.mapₐ`.
 * `AdicCompletion.instMulSemiringActionMaximalIdeal`: the action of a group on the completion of a
   local ring.
 * `AdicCompletion.smul_eq_mapₐ`: an element of `G` acts through `AdicCompletion.mapₐ`.
@@ -44,13 +45,24 @@ noncomputable abbrev mulSemiringAction {G S : Type*} [Monoid G] [CommRing S] [Mu
     {J : Ideal S} (hJ : ∀ g : G, J ≤ J.comap (MulSemiringAction.toAlgHom ℤ S g)) :
     MulSemiringAction G (AdicCompletion J S) where
   smul g := mapₐ (MulSemiringAction.toAlgHom ℤ S g) (hJ g)
-  one_smul x := (mapₐ_congr (f₂ := AlgHom.id ℤ S) (hf₂ := le_rfl) (one_smul G) x).trans
+  one_smul x := (mapₐ_congr (f₂ := AlgHom.id ℤ S) (hf₂ := le_rfl) (fun s ↦ by simp) x).trans
     (DFunLike.congr_fun (mapₐ_id _) x)
-  mul_smul g h x := (mapₐ_congr (mul_smul g h) x).trans (mapₐ_mapₐ _ (hJ g) _ (hJ h) x).symm
+  mul_smul g h x := (mapₐ_congr (fun s ↦ by simp [mul_smul]) x).trans
+    (mapₐ_mapₐ _ (hJ g) _ (hJ h) x).symm
   smul_zero _ := map_zero _
   smul_add _ := map_add _
   smul_one _ := map_one _
   smul_mul _ := map_mul _
+
+/-- Under the action `mulSemiringAction hJ`, an element `g` acts on the completion as the completion
+of its action on the ring, over any base ring `R` whose scalars commute with the action. -/
+theorem mulSemiringAction_smul_eq_mapₐ (R : Type*) {G S : Type*} [CommRing R] [Monoid G]
+    [CommRing S] [MulSemiringAction G S] [Algebra R S] [SMulCommClass G R S] {J : Ideal S}
+    (hJ : ∀ g : G, J ≤ J.comap (MulSemiringAction.toAlgHom ℤ S g)) (g : G)
+    (hg : J ≤ J.comap (MulSemiringAction.toAlgHom R S g)) (x : AdicCompletion J S) :
+    letI := mulSemiringAction hJ
+    g • x = mapₐ (MulSemiringAction.toAlgHom R S g) hg x :=
+  mapₐ_congr (R₁ := ℤ) (R₂ := R) (fun s ↦ by simp) x
 
 variable {G S : Type*} [Group G] [CommRing S] [IsLocalRing S] [MulSemiringAction G S]
 
@@ -67,13 +79,13 @@ theorem smul_eq_mapₐ (R : Type*) [CommRing R] [Algebra R S] [SMulCommClass G R
     g • x = mapₐ (MulSemiringAction.toAlgHom R S g)
       ((maximalIdeal S).le_comap_toAlgHom_of_mem_stabilizer
         (TauCeti.IsLocalRing.smul_maximalIdeal g)) x :=
-  mapₐ_congr (R₁ := ℤ) (R₂ := R) (fun _ ↦ rfl) x
+  mulSemiringAction_smul_eq_mapₐ R _ g _ x
 
 /-- The action on the completion extends the action on the local ring. -/
 @[simp]
 theorem smul_of (g : G) (s : S) :
-    g • of (maximalIdeal S) S s = of (maximalIdeal S) S (g • s) :=
-  mapₐ_of _ _ s
+    g • of (maximalIdeal S) S s = of (maximalIdeal S) S (g • s) := by
+  rw [smul_eq_mapₐ ℤ, mapₐ_of, MulSemiringAction.toAlgHom_apply]
 
 /-- The action on the completion is compatible with the action on `S ⧸ 𝔪 ^ n`: if `s` represents
 `x` modulo `𝔪 ^ n`, then `g • s` represents `g • x`. -/
@@ -85,8 +97,8 @@ theorem evalₐ_smul {g : G} {n : ℕ} {x : AdicCompletion (maximalIdeal S) S} {
 /-- The action on the completion is semilinear over the local ring. -/
 instance : SMulDistribClass G S (AdicCompletion (maximalIdeal S) S) where
   smul_distrib_smul g s x := by
-    rw [Algebra.smul_def, Algebra.smul_def, smul_mul']
-    exact congrArg (· * g • x) (smul_of g s)
+    simp only [Algebra.smul_def, smul_mul', algebraMap_apply, Algebra.algebraMap_self_apply,
+      smul_of]
 
 /-- If the action on the local ring commutes with the scalars of `R`, so does the action on the
 completion. -/

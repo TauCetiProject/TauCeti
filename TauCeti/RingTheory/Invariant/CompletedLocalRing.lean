@@ -11,20 +11,23 @@ public import TauCeti.RingTheory.AdicCompletion.TensorProduct
 public import TauCeti.RingTheory.Invariant.Basic
 public import TauCeti.RingTheory.LocalRing.MaximalIdeal.Basic
 
+import TauCeti.SetTheory.Cardinal.Finite
 import TauCeti.RingTheory.AdicCompletion.LocalRing
 import TauCeti.RingTheory.Invariant.AdicCompletion
 import TauCeti.RingTheory.Invariant.Finite
 import TauCeti.RingTheory.LocalRing.MaximalIdeal.Finite
+import TauCeti.RingTheory.RegularLocalRing.RingEquiv
 
 /-!
 # Invariants of a finite group and completion of local rings
 
 Let a finite group `G` act on a local ring `A`, and let `R` be a local ring over which `A` is an
-algebra and whose image in `A` is the ring of invariants. Let `R̂` and `Â` be the completions of `R`
-and `A` along their maximal ideals. Then `G` acts on `Â`, and `R̂ → Â` has values in the invariants
-of `Â`. If `R` is Noetherian and `A` is finite over `R`, then completion commutes with taking
-invariants, that is, `R̂` is the ring of invariants of `Â`; and `Â` is `A ⊗[R] R̂`, equivariantly
-for the action of `G` on `A`.
+algebra, such that `R → A` is injective and its image is the ring of invariants. Let `R̂` and `Â` be
+the completions of `R` and `A` along their maximal ideals. Then `G` acts on `Â`, and `R̂ → Â` has
+values in the invariants of `Â`. If `R` is Noetherian and `A` is finite over `R`, then completion
+commutes with taking invariants, that is, `R̂` is the ring of invariants of `Â`; and `Â` is
+`A ⊗[R] R̂`, equivariantly for the action of `G` on `A` (`AdicCompletion.ofTensorProductₐ_smul`).
+Injectivity of `R → A` is not needed for `R̂` to map onto the invariants of `Â`.
 
 If `A` is Noetherian and the order of `G` is not zero in the residue field of `A`, then the
 hypotheses on `R` hold automatically. So for such a *tame* action, the ring of invariants is a
@@ -39,14 +42,18 @@ The ring of invariants of a local ring is local, by the instances in
 
 ## Main definitions and results
 
-* `TauCeti.Algebra.IsInvariant.completionToFixedPoints`: the map from `R̂` to the invariants of `Â`.
-* `TauCeti.Algebra.IsInvariant.completionEquivFixedPoints`: it is an isomorphism if `R` is
-  Noetherian and `A` is finite over `R`.
-* `AdicCompletion.ofTensorProductₐ_smul`: the map `A ⊗[R] R̂ → Â` is equivariant.
-* `TauCeti.Algebra.IsInvariant.completion_of_card_ne_zero`: for a tame action, `R` is Noetherian,
-  `A` is finite over `R`, and `R̂ → Âᴳ` and `A ⊗[R] R̂ → Â` are bijective.
-* `TauCeti.Algebra.IsInvariant.isRegularLocalRing_fixedPoints_completion_iff`: the invariants of `Â`
+All of them are in the namespace `TauCeti.Algebra.IsInvariant`.
+
+* `completionToFixedPoints`: the map from `R̂` to the invariants of `Â`.
+* `completionToFixedPoints_surjective`: it is surjective if `R` is Noetherian and `A` is finite over
+  `R`, even if `R → A` is not injective.
+* `completionEquivFixedPoints`: it is an isomorphism if `R` is Noetherian, `A` is finite over `R`
+  and `R → A` is injective.
+* `isRegularLocalRing_fixedPoints_completion_iff`: under the same hypotheses, the invariants of `Â`
   form a regular local ring if and only if `R` is a regular local ring.
+* `isNoetherianRing_and_finite_and_completion_bijective_of_card_ne_zero`: for a tame action
+  with `R → A` injective, `R` is Noetherian, `A` is finite over `R`, and `R̂ → Âᴳ` and
+  `A ⊗[R] R̂ → Â` are bijective.
 
 ## References
 
@@ -58,27 +65,8 @@ The ring of invariants of a local ring is local, by the instances in
 
 public section
 
-open IsLocalRing TensorProduct
+open IsLocalRing
 open TauCeti.IsLocalRing (maximalIdeal_le_comap_ofId)
-
-namespace AdicCompletion
-
-/-- The canonical map from `A ⊗[R] R̂` to the completion of `A` is equivariant, where `g` acts on
-`A ⊗[R] R̂` as `g ⊗ id`. -/
-theorem ofTensorProductₐ_smul {R A G : Type*} [CommRing R] [CommRing A] [IsLocalRing A]
-    [Algebra R A] [Group G] [MulSemiringAction G A] [SMulCommClass G R A] (I : Ideal R)
-    (h : I ≤ (maximalIdeal A).comap (Algebra.ofId R A)) (g : G) (z : A ⊗[R] AdicCompletion I R) :
-    ofTensorProductₐ I (maximalIdeal A) h
-        (Algebra.TensorProduct.map (MulSemiringAction.toAlgHom R A g) (AlgHom.id R _) z) =
-      g • ofTensorProductₐ I (maximalIdeal A) h z := by
-  induction z with
-  | add z w hz hw => rw [map_add, map_add, map_add, smul_add, hz, hw]
-  | tmul s x =>
-    rw [Algebra.TensorProduct.map_tmul, ofTensorProductₐ_tmul, ofTensorProductₐ_tmul,
-      smul_distrib_smul, smul_eq_mapₐ R, mapₐ_mapₐ]
-    exact congrArg _ (mapₐ_congr (fun r ↦ ((MulSemiringAction.toAlgHom R A g).commutes r).symm) x)
-
-end AdicCompletion
 
 namespace TauCeti.Algebra.IsInvariant
 
@@ -94,7 +82,7 @@ noncomputable def completionToFixedPoints :
   (AdicCompletion.mapₐ (Algebra.ofId R A) (maximalIdeal_le_comap_ofId R A)).codRestrict _ fun x ↦ by
     refine FixedPoints.mem_subalgebra.mpr fun g ↦ ?_
     rw [AdicCompletion.smul_eq_mapₐ R, AdicCompletion.mapₐ_mapₐ]
-    exact AdicCompletion.mapₐ_congr (MulSemiringAction.toAlgHom R A g).commutes x
+    exact AdicCompletion.mapₐ_congr (fun r ↦ by simp) x
 
 /-- In the completion of `A`, the map `completionToFixedPoints` is the completion of `R → A`. -/
 @[simp]
@@ -116,7 +104,7 @@ theorem completionToFixedPoints_surjective :
   obtain ⟨x, hx⟩ := (mem_range_mapₐ_ofId_iff_of_isMaximal (G := G) (maximalIdeal R)
     (maximalIdeal A) (maximalIdeal_le_comap_ofId R A) y).mpr fun g _ ↦
       (AdicCompletion.smul_eq_mapₐ R g y).symm.trans (FixedPoints.mem_subalgebra.mp hy g)
-  exact ⟨x, Subtype.ext hx⟩
+  exact ⟨x, Subtype.ext ((coe_completionToFixedPoints R A G x).trans hx)⟩
 
 variable [FaithfulSMul R A]
 
@@ -125,7 +113,7 @@ ring of invariants `R`. If `R` is Noetherian and `A` is finite over `R`, then
 `completionToFixedPoints` is bijective. -/
 theorem completionToFixedPoints_bijective : Function.Bijective (completionToFixedPoints R A G) :=
   ⟨fun _ _ h ↦ mapₐ_ofId_injective_of_isMaximal G (maximalIdeal R) (maximalIdeal A)
-    (maximalIdeal_le_comap_ofId R A) (congrArg Subtype.val h),
+    (maximalIdeal_le_comap_ofId R A) (by simpa using congrArg Subtype.val h),
     completionToFixedPoints_surjective R A G⟩
 
 /-- **Completion commutes with invariants.** Let a finite group `G` act on a local ring `A` with
@@ -157,10 +145,9 @@ Noetherian and `A` is finite over `R`. Then the ring of invariants of the comple
 regular local ring if and only if `R` is. -/
 theorem isRegularLocalRing_fixedPoints_completion_iff :
     IsRegularLocalRing (FixedPoints.subalgebra R (AdicCompletion (maximalIdeal A) A) G) ↔
-      IsRegularLocalRing R := by
-  let e := (completionEquivFixedPoints R A G).toRingEquiv
-  rw [← AdicCompletion.isRegularLocalRing_iff (le_refl (maximalIdeal R))]
-  exact ⟨fun _ ↦ .of_ringEquiv e.symm, fun _ ↦ .of_ringEquiv e⟩
+      IsRegularLocalRing R :=
+  (completionEquivFixedPoints R A G).toRingEquiv.isRegularLocalRing_iff.symm.trans
+    (AdicCompletion.isRegularLocalRing_iff le_rfl)
 
 end Finite
 
@@ -169,13 +156,13 @@ local ring `A` with ring of invariants `R`, and let the order of `G` be nonzero 
 of `A`. Then `R` is Noetherian, `A` is finite over `R`, the completion of `R` is the ring of
 invariants of the completion of `A`, and the completion of `A` is `A ⊗[R] R̂`. Finiteness of `G` is
 not a separate hypothesis, because `Nat.card G = 0` if `G` is infinite. -/
-theorem completion_of_card_ne_zero [IsNoetherianRing A] [Algebra.IsInvariant R A G]
-    [FaithfulSMul R A] (hG : (Nat.card G : ResidueField A) ≠ 0) :
+theorem isNoetherianRing_and_finite_and_completion_bijective_of_card_ne_zero [IsNoetherianRing A]
+    [Algebra.IsInvariant R A G] [FaithfulSMul R A] (hG : (Nat.card G : ResidueField A) ≠ 0) :
     IsNoetherianRing R ∧ Module.Finite R A ∧
       Function.Bijective (completionToFixedPoints R A G) ∧
       Function.Bijective (AdicCompletion.ofTensorProductₐ (maximalIdeal R) (maximalIdeal A)
         (maximalIdeal_le_comap_ofId R A)) := by
-  have : Finite G := Nat.finite_of_card_ne_zero fun h ↦ hG (by simp [h])
+  have : Finite G := TauCeti.finite_of_natCast_card_ne_zero hG
   have hG' : IsUnit (Nat.card G : A) := (residue_ne_zero_iff_isUnit _).mp (by simpa using hG)
   have := isNoetherian_of_isUnit_card R A G hG'
   have := isNoetherianRing_of_isUnit_card R A G hG'
