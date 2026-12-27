@@ -48,14 +48,14 @@ theorem multiplicativeTypeCommHopfAlgProperty_descendedCoordinateRing [Module.Fi
   let _ : IsScalarTower k L (AlgebraicClosure k) :=
     IsScalarTower.of_algebraMap_eq fun x ↦
       (IsAlgClosed.lift (R := k) (S := L) (M := AlgebraicClosure k)).commutes x |>.symm
-  rw [multiplicativeTypeCommHopfAlgProperty_iff_exists_iso_coordinateRing]
-  refine ⟨exponentGroup (M := M), ⟨?_⟩⟩
-  exact ((DiagonalizableGroup.baseChangeCoordinateRingIso L (AlgebraicClosure k)
-    (exponentGroup (M := M))).symm ≪≫
-      (FiniteTypeCommHopfAlgCat.baseChangeFunctor (K := AlgebraicClosure k)).mapIso
-        (descendedBaseChangeIso ρ).symm) ≪≫
-    FiniteTypeCommHopfAlgCat.baseChangeTowerIso (E := L) k (AlgebraicClosure k)
-      (descendedCoordinateRing ρ)
+  have h : DiagonalizableGroup.groupLikeSpannedProperty L
+      (FiniteTypeCommHopfAlgCat.baseChange (K := L) (descendedCoordinateRing ρ)) := by
+    rw [← DiagonalizableGroup.essImage_coordinateRingFunctor]
+    exact ⟨exponentGroup (M := M), ⟨(descendedBaseChangeIso ρ).symm⟩⟩
+  rw [multiplicativeTypeCommHopfAlgProperty_iff]
+  exact (DiagonalizableGroup.groupLikeSpannedProperty _).prop_of_iso
+    (FiniteTypeCommHopfAlgCat.baseChangeTowerIso (E := L) k (AlgebraicClosure k) _)
+    (h.baseChange _)
 
 variable [Finite M]
 
