@@ -567,6 +567,7 @@ theorem quadraticTwistPoint_quadraticTwistMap (p : Spec (.of M) ⟶ (X.baseChang
     baseChangePoint_quadraticTwistPoint]
 
 /-- The involution of the twist fixes the point corresponding to `p` if `w` fixes `p`. -/
+@[reassoc (attr := simp)]
 theorem quadraticTwistPoint_quadraticTwistInvolution
     (p : Spec (.of M) ⟶ (X.baseChange M).toScheme)
     (hp : p ≫ ((X.baseChange M).toScheme ↘ Spec (.of M)) = 𝟙 _)
@@ -581,6 +582,7 @@ theorem quadraticTwistPoint_quadraticTwistInvolution
 omit [PerfectField k] [FiniteDimensional k M] [IsGalois k M] in
 /-- The base change of a rational point fixed by `w` is equivariant for the twisted
 conjugations. -/
+@[reassoc]
 theorem baseChangePoint_twistedConj [SmoothOfRelativeDimension 1 (X.toScheme ↘ Spec (.of k))]
     (x : Spec (.of k) ⟶ X.toScheme) (hx : x ≫ (X.toScheme ↘ Spec (.of k)) = 𝟙 _)
     (hwx : x ≫ w.hom = x) (g : M ≃ₐ[k] M) :
