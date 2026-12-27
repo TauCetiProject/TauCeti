@@ -175,7 +175,7 @@ theorem residueCharacter_comp_centerCongr_symm (p : Γ.obj (ArtinLocalAlg.residu
       ((loopMaurerCartanAction k H Φ).completedEnvelopingAut hΦ hΦs a g).symm).toAlgHom =
         residueCharacter hΦ hΦs a χ p :=
   -- The algebra underlying the residue field is `k`, by definition.
-  comp_centerCongr_symm_of_one_tmul (ArtinLocalAlg.algebraMap_forget_residue_bijective k)
+  Subalgebra.comp_centerCongr_symm_of_one_tmul (ArtinLocalAlg.algebraMap_forget_residue_bijective k)
     (hz (ArtinLocalAlg.residue k k) g)
     (baseChangeLoopCompletedEnvelopingRingAut_self_tmul (R := k) (H := H) (hΦ := hΦ) (hΦs := hΦs)
       (a := a) g 1) _

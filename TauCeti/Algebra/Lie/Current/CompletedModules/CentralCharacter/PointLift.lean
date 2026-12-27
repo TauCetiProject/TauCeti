@@ -82,21 +82,6 @@ variable {Γ₀ : Type u₁} [Category.{v₁} Γ₀]
   (hχ₀ : ∀ p (g : Derivation.adjointFormStabilizer k⸨X⸩ Φ), (χ₀ p).comp (Subalgebra.centerCongr
     ((loopMaurerCartanAction k H Φ).completedEnvelopingAut hΦ hΦs a g).symm).toAlgHom = χ₀ p)
 
-/-- The categories of the loop action on the character fibers are preadditive, as full subcategories
-of modules. -/
-instance preadditiveFiberLoopCharacterAction (p : Γ₀) :
-    Preadditive (EquivariantGroupoidLift.fiber
-      (fun p ↦ loopCharacterAction hΦ hΦs a (χ₀ p) (hχ₀ p)) p) :=
-  inferInstanceAs (Preadditive (discreteCentralCharacterModules.{u} (χ₀ p)).FullSubcategory)
-
-/-- The categories of the loop action on the character fibers are `k`-linear, as full subcategories
-of modules. -/
-instance linearFiberLoopCharacterAction (p : Γ₀) :
-    CategoryTheory.Linear k (EquivariantGroupoidLift.fiber
-      (fun p ↦ loopCharacterAction hΦ hΦs a (χ₀ p) (hχ₀ p)) p) :=
-  inferInstanceAs
-    (CategoryTheory.Linear k (discreteCentralCharacterModules.{u} (χ₀ p)).FullSubcategory)
-
 /-- **Linear lifts of the character fibers.** For a category `Γ₀` with characters `χ₀ p : Z → k` of
 the center which the loops preserve, the coherent systems of `k`-linear functors, equivariant for
 the loops, between the categories of discrete modules with central characters `χ₀ p` and `χ₀ q`, for
