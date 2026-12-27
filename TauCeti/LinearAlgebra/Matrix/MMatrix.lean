@@ -34,7 +34,8 @@ The second fact applies to `D + ω • L` for `0 ≤ ω`, where `D` and `L` are 
 strictly lower triangular part of a Z-matrix `A` with positive diagonal. For a real matrix `A` and
 `0 < ω ≤ 1` it makes `D + ω • L` the first part of a regular splitting of `ω • A`, the splitting of
 the successive over-relaxation method. For `1 < ω` the second part of that splitting has the
-negative diagonal entries `(1 - ω) * A i i`, so the splitting is not regular.
+negative diagonal entries `(1 - ω) * A i i`, so the splitting is not regular unless the index type
+is empty.
 
 For Z-matrices with nonnegative row sums and connected off-diagonal pattern, a minimum
 principle gives strict positivity of every entry of the inverse when the matrix is invertible.
