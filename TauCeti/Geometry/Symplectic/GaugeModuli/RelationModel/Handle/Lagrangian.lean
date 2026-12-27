@@ -33,10 +33,12 @@ two ends is isotropic for the twisted product form `ω_x ⊖ ω_y`
 (`TauCeti.GaugeModuli.isIsotropic_range_handleIncomingH1_prod_handleOutgoingH1`), at every
 point of every twisted relation set.
 
-For a primitive `r`-th root of unity `ζ` the handle deformation space has half the dimension of
-the product of the two ends (`TauCeti.GaugeModuli.two_mul_finrank_handleH1`), and it injects
-into that product, so its image is Lagrangian
-(`TauCeti.GaugeModuli.isLagrangian_range_handleIncomingH1_prod_handleOutgoingH1`). This is the
+The handle deformation space has half the dimension of the product of the two ends
+(`TauCeti.GaugeModuli.two_mul_finrank_handleH1`), and it injects into that product, so its image
+is Lagrangian (`TauCeti.GaugeModuli.isLagrangian_range_handleIncomingH1_prod_handleOutgoingH1`),
+again at every point of every twisted relation set. For a primitive `r`-th root of unity `ζ`,
+the coprime case, the incoming, handle and outgoing spaces have dimensions `(2g - 2)(r² - 1)`,
+`(2g - 1)(r² - 1)` and `2g (r² - 1)`. This is the
 linear Lagrangian condition for the one-handle correspondence in the holonomy model, the
 infinitesimal form of Wehrheim–Woodward's statement that the moduli space of a one-handle
 bordism embeds as a Lagrangian correspondence. The form `ω_x ⊖ ω_y` is the negative of
@@ -166,12 +168,12 @@ theorem isIsotropic_range_handleIncomingH1_prod_handleOutgoingH1 (x : relationSe
   rintro _ ⟨p, rfl⟩ _ ⟨q, rfl⟩
   simp [surfaceGoldmanForm_handleOutgoingH1]
 
-/-- **The handle deformations form a Lagrangian subspace of the product of the two ends.** For a
-primitive `r`-th root of unity `ζ`, the image of the first deformation cohomology of the one-handle
-at `(x, C)` under restriction to the incoming and the outgoing surface is Lagrangian for the
-twisted product `ω_x ⊖ ω_y` of Goldman's forms, hence also for `(-ω_x) ⊕ ω_y`. -/
-theorem isLagrangian_range_handleIncomingH1_prod_handleOutgoingH1 (hζ : IsPrimitiveRoot ζ r)
-    (x : relationSet r ζ g) (C : specialUnitaryGroup (Fin r) ℂ) :
+/-- **The handle deformations form a Lagrangian subspace of the product of the two ends.** The
+image of the first deformation cohomology of the one-handle at `(x, C)` under restriction to the
+incoming and the outgoing surface is Lagrangian for the twisted product `ω_x ⊖ ω_y` of Goldman's
+forms, hence also for `(-ω_x) ⊕ ω_y`, at every point of every twisted relation set. -/
+theorem isLagrangian_range_handleIncomingH1_prod_handleOutgoingH1 (x : relationSet r ζ g)
+    (C : specialUnitaryGroup (Fin r) ℂ) :
     ((surfaceSymplecticForm x).twistedProd
         (surfaceSymplecticForm (handleExtend r ζ g (x, C)))).IsLagrangian
       (LinearMap.range ((handleIncomingH1 x C).prod (handleOutgoingH1 x C))) := by
@@ -180,7 +182,7 @@ theorem isLagrangian_range_handleIncomingH1_prod_handleOutgoingH1 (hζ : IsPrimi
   refine (isIsotropic_range_handleIncomingH1_prod_handleOutgoingH1 x C).isLagrangian_of_finrank ?_
   have hinj : Function.Injective ((handleIncomingH1 x C).prod (handleOutgoingH1 x C)) :=
     fun p q h ↦ handleOutgoingH1_injective x C (congrArg Prod.snd h)
-  rw [LinearMap.finrank_range_of_inj hinj, Module.finrank_prod, two_mul_finrank_handleH1 hζ]
+  rw [LinearMap.finrank_range_of_inj hinj, Module.finrank_prod, two_mul_finrank_handleH1]
 
 end GaugeModuli
 

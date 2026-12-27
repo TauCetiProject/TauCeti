@@ -17,10 +17,11 @@ variation of `C`; the variation of the last holonomy is zero. Quotienting these 
 infinitesimal simultaneous conjugation gives the first deformation cohomology of the handle.
 
 Restriction to the outgoing surface is injective on this cohomology. For a primitive twist its
-dimension is `(2g - 1)(r² - 1)`, half the sum of the dimensions of the first deformation
-cohomologies of the two ends. These are linear statements about the holonomy model; they provide
-the deformation calculation for the elementary correspondence, without asserting a smooth or
-symplectic structure on the orbit space.
+dimension is `(2g - 1)(r² - 1)`. For every twist, even at reducible tuples, it is half the sum of
+the dimensions of the first deformation cohomologies of the two ends, because the infinitesimal
+stabilizer of the handle is that of the outgoing tuple. These are linear statements about the
+holonomy model; they provide the deformation calculation for the elementary correspondence,
+without asserting a smooth or symplectic structure on the orbit space.
 
 ## References
 
@@ -249,20 +250,55 @@ theorem finrank_handleH1 (hζ : IsPrimitiveRoot ζ r) (x : relationSet r ζ g)
     (eq_zero_of_commute_relationSet_of_trace_eq_zero hζ x.property)
   exact Nat.add_right_cancel (hq.trans (congrArg (fun n ↦ n + (r * r - 1)) hz))
 
+/-- **The infinitesimal stabilizer of the handle is that of the outgoing tuple.** An element of
+`𝔰𝔲(r)` is killed by infinitesimal conjugation on the handle at `(x, C)` exactly when it is
+killed by infinitesimal conjugation at the outgoing tuple `(x, (C, 1))`: both say that it commutes
+with every entry of `x` and with `C`. -/
+theorem ker_handleCoboundary (x : relationSet r ζ g) (C : specialUnitaryGroup (Fin r) ℂ) :
+    LinearMap.ker (handleCoboundary x C) =
+      LinearMap.ker (commutatorProductCoboundary (handleExtend r ζ g (x, C)).val) := by
+  ext Y
+  have hC : star (C : Matrix (Fin r) (Fin r) ℂ) * Y * C = Y ↔
+      Commute (Y : Matrix (Fin r) (Fin r) ℂ) C := by
+    rw [Commute.symm_iff, commute_unitary_iff_star_left_conjugate
+      (specialUnitaryGroup_le_unitaryGroup C.property)]
+  rw [mem_ker_commutatorProductCoboundary_iff, coe_handleExtend_apply, Fin.forall_fin_succ']
+  simp only [Fin.snoc_castSucc, Fin.snoc_last]
+  rw [← mem_ker_commutatorProductCoboundary_iff, LinearMap.mem_ker, LinearMap.mem_ker,
+    Prod.ext_iff, handleCoboundary_fst, ← hC, ← sub_eq_zero (b := (Y : Matrix (Fin r) (Fin r) ℂ)),
+    ← coe_handleCoboundary_snd_apply x C Y]
+  simp [← Subtype.coe_inj]
+
 /-- The handle deformation space has half the combined dimension of the deformation spaces at
-its two ends, for every primitive twist. -/
-theorem two_mul_finrank_handleH1 (hζ : IsPrimitiveRoot ζ r) (x : relationSet r ζ g)
-    (C : specialUnitaryGroup (Fin r) ℂ) :
+its two ends, for every twist, including at reducible tuples: both sides are
+`(4g - 2)(r² - 1) + 2 dim H⁰(x) + 2 dim H⁰(x, (C, 1))`. -/
+theorem two_mul_finrank_handleH1 (x : relationSet r ζ g) (C : specialUnitaryGroup (Fin r) ℂ) :
     2 * finrank ℝ (HandleH1 x C) =
       finrank ℝ (SurfaceH1 x) + finrank ℝ (SurfaceH1 (handleExtend r ζ g (x, C))) := by
-  rw [finrank_surfaceH1 hζ, finrank_surfaceH1 hζ, finrank_handleH1 hζ]
-  rcases g with _ | g
-  · simp
-  · have h₁ : 2 * (g + 1) - 1 = 2 * g + 1 := by omega
-    have h₂ : 2 * (g + 1) - 2 = 2 * g := by omega
-    have h₃ : 2 * (g + 1 + 1) - 2 = 2 * g + 2 := by omega
-    rw [h₁, h₂, h₃]
-    ring
+  have hq : finrank ℝ (HandleH1 x C) + finrank ℝ (LinearMap.range (handleCoboundary x C)) =
+      finrank ℝ (HandleCocycles x) :=
+    Submodule.finrank_quotient_add_finrank _
+  rw [Module.finrank_prod, finrank_specialUnitaryLieAlgebra, Fintype.card_fin] at hq
+  have hr := LinearMap.finrank_range_add_finrank_ker (handleCoboundary x C)
+  rw [ker_handleCoboundary, finrank_specialUnitaryLieAlgebra, Fintype.card_fin] at hr
+  have hz : finrank ℝ (surfaceCocycles x) + (r * r - 1) =
+      2 * g * (r * r - 1) + finrank ℝ (LinearMap.ker (commutatorProductCoboundary x.val)) :=
+    finrank_ker_commutatorProductLinearizationSpecialUnitary_add x.val
+  -- The Euler formula for the first cohomology at each end.
+  have hx : finrank ℝ (SurfaceH1 x) + 2 * (r * r - 1) =
+      2 * g * (r * r - 1) + 2 * finrank ℝ (LinearMap.ker (commutatorProductCoboundary x.val)) := by
+    unfold SurfaceH1
+    rw [range_surfaceCoboundary]
+    exact finrank_ker_quotient_range_commutatorProductCoboundary_add x.property
+  have hy : finrank ℝ (SurfaceH1 (handleExtend r ζ g (x, C))) + 2 * (r * r - 1) =
+      2 * (g + 1) * (r * r - 1) + 2 * finrank ℝ
+        (LinearMap.ker (commutatorProductCoboundary (handleExtend r ζ g (x, C)).val)) := by
+    unfold SurfaceH1
+    rw [range_surfaceCoboundary]
+    exact finrank_ker_quotient_range_commutatorProductCoboundary_add
+      (handleExtend r ζ g (x, C)).property
+  rw [show 2 * (g + 1) * (r * r - 1) = 2 * g * (r * r - 1) + 2 * (r * r - 1) by ring] at hy
+  omega
 
 end GaugeModuli
 
