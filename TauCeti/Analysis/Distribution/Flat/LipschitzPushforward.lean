@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Distribution.CutoffPushforward
 public import TauCeti.Analysis.Distribution.Mass.Normal
+import TauCeti.Algebra.Order.Field.Basic
 import TauCeti.Analysis.Calculus.BumpFunction.FiniteDimension
 import TauCeti.Analysis.Calculus.BumpFunction.SmoothApprox.Basic
 import TauCeti.Analysis.Distribution.Flat.Pushforward
@@ -852,13 +853,10 @@ theorem lipschitzPushforward_lipschitzPushforward {E'' : Type*} [NormedAddCommGr
   -- The diagonal composites converge to `g ∘ f` on the support.
   have hcf : TendstoUniformlyOn (fun j ↦ gs j ∘ fs j) (g ∘ f) atTop (dsupport T) := by
     refine Metric.tendstoUniformlyOn_iff.2 fun ε hε ↦ ?_
-    have hL1 : (0 : ℝ) < L' + 1 := by positivity
     filter_upwards [Metric.tendstoUniformlyOn_iff.1 hgsg (ε / 2) (half_pos hε),
       Metric.tendstoUniformlyOn_iff.1 hfsf (ε / (2 * (L' + 1))) (by positivity)] with j hj hj' x hx
     have h1 : (L' : ℝ) * dist (f x) (fs j x) ≤ ε / 2 :=
-      calc (L' : ℝ) * dist (f x) (fs j x) ≤ (L' + 1) * (ε / (2 * (L' + 1))) :=
-            mul_le_mul (by linarith) (hj' x hx).le dist_nonneg hL1.le
-        _ = ε / 2 := by field_simp
+      TauCeti.mul_le_half_of_le_div L'.coe_nonneg hε.le (hj' x hx).le
     calc dist ((g ∘ f) x) ((gs j ∘ fs j) x)
         ≤ dist (g (f x)) (g (fs j x)) + dist (g (fs j x)) (gs j (fs j x)) := dist_triangle _ _ _
       _ < ε / 2 + ε / 2 := add_lt_add_of_le_of_lt ((hg.dist_le_mul _
