@@ -12,12 +12,12 @@ public import TauCeti.Statistics.Estimation.HuberScore
 import Mathlib.Analysis.SpecialFunctions.ImproperIntegrals
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 import TauCeti.MeasureTheory.Function.AbsolutelyContinuous.Local
+import TauCeti.MeasureTheory.Group.Measure
 import TauCeti.MeasureTheory.Integral.Bochner.Basic
 import TauCeti.MeasureTheory.Integral.Bochner.CauchySchwarz
 import TauCeti.MeasureTheory.Integral.Bochner.WithDensity
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.AbsolutelyContinuousFun
 import TauCeti.MeasureTheory.Measure.ProbabilityMeasure.Convex
-import TauCeti.MeasureTheory.Measure.WithDensity
 import TauCeti.MeasureTheory.VectorMeasure.RadonNikodymProperty.AbsolutelyContinuousCurve
 import TauCeti.Probability.Distributions.Gaussian.Basic
 import TauCeti.Probability.Distributions.Gaussian.Cdf
@@ -272,9 +272,10 @@ theorem measurable_huberLeastFavorableDensity (ε k : ℝ) :
 theorem huberLeastFavorableMeasure_map_neg (ε k : ℝ) :
     (huberLeastFavorableMeasure ε k).map Neg.neg = huberLeastFavorableMeasure ε k := by
   rw [huberLeastFavorableMeasure_def]
-  have h := ((Measure.measurePreserving_neg (volume : Measure ℝ)).withDensity_comp
-    (measurable_huberLeastFavorableDensity ε k).ennreal_ofReal.aemeasurable).map_eq
-  simpa [Function.comp_def, huberLeastFavorableDensity_neg] using h
+  have := Measure.isNegInvariant_withDensity (μ := (volume : Measure ℝ))
+    (f := fun x ↦ ENNReal.ofReal (huberLeastFavorableDensity ε k x))
+    fun x ↦ by rw [huberLeastFavorableDensity_neg]
+  exact Measure.map_neg_eq_self _
 
 /-- Integration against Huber's least favourable measure equals Lebesgue integration weighted by
 `huberLeastFavorableDensity ε k` for `ε ≤ 1`. -/
@@ -581,9 +582,10 @@ theorem exists_contamination_huberLeastFavorableMeasure {ε k : ℝ} (hk : 0 < k
       exact (ENNReal.add_right_inj ENNReal.ofReal_ne_top).1 (h1.symm.trans hsum.symm)
     exact (ENNReal.mul_right_inj (ENNReal.ofReal_pos.2 hε.1).ne' ENNReal.ofReal_ne_top).1 hmul
   have hH₀_symm : H₀.map Neg.neg = H₀ := by
-    have h := ((Measure.measurePreserving_neg (volume : Measure ℝ)).withDensity_comp
-      (measurable_huberContaminationDensity ε k).ennreal_ofReal.aemeasurable).map_eq
-    simpa [H₀, Function.comp_def, huberContaminationDensity_neg] using h
+    have := Measure.isNegInvariant_withDensity (μ := (volume : Measure ℝ))
+      (f := fun x ↦ ENNReal.ofReal (huberContaminationDensity ε k x))
+      fun x ↦ by rw [huberContaminationDensity_neg]
+    exact Measure.map_neg_eq_self H₀
   have hH₀_zero : H₀ (Icc (-k) k) = 0 := by
     rw [withDensity_apply _ measurableSet_Icc]
     refine (setLIntegral_congr_fun measurableSet_Icc (g := 0) fun x hx ↦ ?_).trans lintegral_zero
@@ -682,10 +684,9 @@ private theorem integral_sq_huberScore_le_leastFavorable {ε k : ℝ} (hk : 0 < 
       rw [Real.norm_eq_abs, abs_of_nonneg (sq_nonneg _)]
       simpa [sq_abs] using pow_le_pow_left₀ (abs_nonneg _) (abs_huberScore_le hk.le x) 2)
   have hH_le : ∫ x, huberScore k x ^ 2 ∂H ≤ k ^ 2 := by
-    calc ∫ x, huberScore k x ^ 2 ∂H
-        ≤ ∫ _ : ℝ, k ^ 2 ∂H := integral_mono (hint_sq H) (integrable_const _) fun x ↦ by
-          simpa [sq_abs] using pow_le_pow_left₀ (abs_nonneg _) (abs_huberScore_le hk.le x) 2
-      _ = k ^ 2 := by simp
+    simpa [Real.norm_eq_abs, sq_abs] using
+      integral_norm_sq_le_of_ae_bound (μ := H)
+        (.of_forall fun x ↦ (Real.norm_eq_abs _).trans_le (abs_huberScore_le hk.le x))
   have hH₀_eq : ∫ x, huberScore k x ^ 2 ∂H₀ = k ^ 2 := by
     have hae : (fun x ↦ huberScore k x ^ 2) =ᵐ[H₀] fun _ ↦ k ^ 2 := by
       filter_upwards [compl_mem_ae_iff.2 (by simpa using hH₀zero)] with x hx
