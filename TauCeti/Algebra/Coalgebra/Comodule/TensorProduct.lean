@@ -452,7 +452,6 @@ theorem tensor_coact :
 namespace Hom
 
 /-- The associator as a comodule morphism. -/
-@[expose]
 noncomputable def assoc (M N P : Type*) [AddCommMonoid M] [Module R M] [Comodule R (C) M]
     [AddCommMonoid N] [Module R N] [Comodule R (C) N]
     [AddCommMonoid P] [Module R P] [Comodule R (C) P] :
@@ -474,7 +473,8 @@ theorem assoc_toLinearMap (M N P : Type*) [AddCommMonoid M] [Module R M]
     [Comodule R C M] [AddCommMonoid N] [Module R N] [Comodule R C N]
     [AddCommMonoid P] [Module R P] [Comodule R C P] :
     (assoc (R := R) (C := C) M N P).toLinearMap =
-      (TensorProduct.assoc R M N P).toLinearMap := rfl
+      (TensorProduct.assoc R M N P).toLinearMap :=
+  (rfl)
 
 /-- The associator reassociates a simple triple tensor. -/
 @[simp]
@@ -543,6 +543,31 @@ theorem tensorMap_comp (f : Hom R C M M') (f' : Hom R C M' M'')
     tensorMap (f'.comp f) (g'.comp g) = (tensorMap f' g').comp (tensorMap f g) := by
   apply toLinearMap_injective
   simp [TensorProduct.map_comp]
+
+variable (R C M) in
+/-- The inverse `m ↦ 1 ⊗ m` of the left unitor, as a morphism from `M` to the tensor product of
+the trivial comodule `R` with `M`. -/
+noncomputable def lidSymm :
+    letI : Comodule R C R := trivial
+    Hom R C M (R ⊗[R] M) :=
+  letI : Comodule R C R := trivial
+  { toLinearMap := (TensorProduct.lid R M).symm.toLinearMap
+    map_coact := LinearMap.ext fun m ↦ by
+      simpa using (tensorCombine_lid_symm (coact (R := R) (C := C) m)).symm }
+
+/-- The linear map underlying `lidSymm` is the inverse of the left unitor. -/
+@[simp]
+theorem lidSymm_toLinearMap :
+    letI : Comodule R C R := trivial
+    (lidSymm R C M).toLinearMap = (TensorProduct.lid R M).symm.toLinearMap :=
+  (rfl)
+
+/-- The morphism `lidSymm` sends `m` to `1 ⊗ m`. -/
+@[simp]
+theorem lidSymm_apply (m : M) :
+    letI : Comodule R C R := trivial
+    lidSymm R C M m = (1 : R) ⊗ₜ[R] m :=
+  (rfl)
 
 variable (R C M) in
 /-- The inverse `m ↦ m ⊗ 1` of the right unitor, as a morphism from `M` to its tensor product with

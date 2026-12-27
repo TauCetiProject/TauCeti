@@ -7,7 +7,7 @@ module
 
 public import TauCeti.QuantumGroups.OqSL2.Cap
 public import TauCeti.QuantumGroups.UqSl2.LadderModule.Basic
-public import TauCeti.Algebra.Coalgebra.Comodule.Finite.Monoidal
+public import TauCeti.Algebra.Coalgebra.Comodule.TensorProduct
 public import TauCeti.Algebra.Coalgebra.Subcomodule.Induced
 public import TauCeti.Algebra.Coalgebra.Subcomodule.Comap
 public import TauCeti.LinearAlgebra.TensorProduct.Separation
@@ -46,7 +46,7 @@ conventions differ from the right-coaction conventions used here.
 
 public section
 
-open CategoryTheory MonoidalCategory TensorProduct TauCeti Module
+open TensorProduct TauCeti Module
 
 namespace TauCeti.UqSl2
 
@@ -309,18 +309,6 @@ private theorem exists_trivialLadderEquiv :
     (by simp [pairedAction_trivial]) (by simp [pairedAction_trivial])
     (Module.finrank_self ℂ)
 
-/-- The base inclusion is the inverse left unitor at its concrete comodule type. -/
-private noncomputable def baseLadderInclusion :
-    Comodule.Hom ℂ (OqSL2 q) (Fin 2 → ℂ) (ℂ ⊗[ℂ] (Fin 2 → ℂ)) :=
-  (λ_ (FGComoduleCat.of (R := ℂ) (C := OqSL2 q) (Fin 2 → ℂ))).inv.hom
-
-/-- The inverse left unitor tensors a fundamental vector with the scalar unit. -/
-private theorem baseLadderInclusion_apply (v : Fin 2 → ℂ) :
-    baseLadderInclusion (q := q) v = (1 : ℂ) ⊗ₜ[ℂ] v := by
-  rw [baseLadderInclusion, ← Comodule.Hom.coe_toLinearMap,
-    FGComoduleCat.leftUnitor_inv_toLinearMap]
-  rfl
-
 include hgen in
 /-- Consecutive realizations exist by induction on literal comodule-pair structures. -/
 private theorem nonempty_ladderComodulePair (m : ℕ) :
@@ -331,9 +319,9 @@ private theorem nonempty_ladderComodulePair (m : ℕ) :
     obtain ⟨ψM, hψM0, hψM⟩ := exists_fundamentalLadderEquiv hq β hgen
     refine ⟨{ low := { carrier := ℂ, equiv := ψN, equiv_smul := hψN }
               high := { carrier := Fin 2 → ℂ, equiv := ψM, equiv_smul := hψM }
-              incl := baseLadderInclusion (q := q)
+              incl := Comodule.Hom.lidSymm ℂ (OqSL2 q) (Fin 2 → ℂ)
               incl_vec := ?_ }⟩
-    rw [baseLadderInclusion_apply, hψM0, hψN0]
+    rw [Comodule.Hom.lidSymm_apply, hψM0, hψN0]
   | succ m ih =>
     obtain ⟨P⟩ := ih
     obtain ⟨ψ, hψ0, hψ⟩ := exists_ladderEquiv_ker_contraction hq β hgen

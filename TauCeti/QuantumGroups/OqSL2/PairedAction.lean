@@ -11,7 +11,6 @@ public import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.Convolution
 public import TauCeti.Algebra.Coalgebra.Comodule.Unitary.Basic
 public import TauCeti.Algebra.Algebra.Tower
 public import TauCeti.QuantumGroups.OqSL2.Pairing
-public import TauCeti.QuantumGroups.UqSl2.ComulPow
 
 /-!
 # `O_q(SL₂)`-comodules as `U_q(sl₂)`-modules

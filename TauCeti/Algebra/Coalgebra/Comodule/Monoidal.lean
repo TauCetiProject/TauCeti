@@ -15,11 +15,11 @@ This file equips the right comodules over a bialgebra with their standard monoid
 The tensor product is the diagonal comodule `TauCeti.Comodule.tensor`, and the tensor unit is the
 trivial comodule `TauCeti.ComoduleCat.trivial` on the base semiring.
 
-The associator and unitors are the usual tensor-product linear equivalences. For the associator and
-the left unitor, compatibility with the diagonal coaction reduces on pure coaction tensors to
-associativity and the left unit law in the coefficient bialgebra. The right unitor is the inverse of
-the comodule morphism `TauCeti.Comodule.Hom.ridSymm`. A linear equivalence compatible with the
-coactions has a compatible inverse, so each of the three is an isomorphism of comodules by
+The associator and unitors are the usual tensor-product linear equivalences. The associator
+comes from `TauCeti.Comodule.Hom.assoc`, and the left and right unitors are the inverses of
+`TauCeti.Comodule.Hom.lidSymm` and `TauCeti.Comodule.Hom.ridSymm` respectively. A linear equivalence
+compatible with the coactions has a compatible inverse, so each of the three is an isomorphism of
+comodules by
 `TauCeti.ComoduleCat.isoOfLinearEquiv`. The coherence laws are inherited from `SemimoduleCat` along
 the faithful forgetful functor.
 
@@ -73,31 +73,19 @@ multiplication is associative. The user-facing form is `α_`, characterized by
 `associator_hom_apply` below. -/
 noncomputable def tensorAssociator (M N P : ComoduleCat.{u, v, u} R C) :
     of R C ((M ⊗[R] N) ⊗[R] P) ≅ of R C (M ⊗[R] (N ⊗[R] P)) :=
-  isoOfLinearEquiv (R := R) (C := C) (TensorProduct.assoc R M N P)
-    (Comodule.Hom.assoc (R := R) (C := C) M N P).map_coact
+  isoOfLinearEquiv (R := R) (C := C) (TensorProduct.assoc R M N P) <| by
+    simpa only [Comodule.Hom.assoc_toLinearMap] using
+      (Comodule.Hom.assoc (R := R) (C := C) M N P).map_coact
 
-/-- The left unitor on comodules: the equivalence
-`R ⊗ M ≃ M`, which intertwines the diagonal coactions because `1` is a left unit for the
-coefficient multiplication. The user-facing form is `λ_`, characterized by
+/-- The left unitor on comodules: the equivalence `R ⊗ M ≃ M`, whose inverse is the comodule
+morphism `TauCeti.Comodule.Hom.lidSymm`. The user-facing form is `λ_`, characterized by
 `leftUnitor_hom_apply` below. -/
 noncomputable def tensorLeftUnitor (M : ComoduleCat.{u, v, u} R C) :
     letI : Comodule R C R := Comodule.trivial
     of R C (R ⊗[R] M) ≅ M :=
   letI : Comodule R C R := Comodule.trivial
-  isoOfLinearEquiv (R := R) (C := C) (TensorProduct.lid R M) <| by
-    -- Unbundled restatement, as in `tensorAssociator`.
-    have h : TensorProduct.map (TensorProduct.lid R M).toLinearMap
-          (LinearMap.id : C →ₗ[R] C) ∘ₗ Comodule.coact (R := R) (C := C) (M := R ⊗[R] M) =
-        Comodule.coact (R := R) (C := C) (M := M) ∘ₗ (TensorProduct.lid R M).toLinearMap := by
-      apply TensorProduct.ext'
-      intro r m
-      simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
-        TensorProduct.lid_tmul, Comodule.tensor_coact, Comodule.tensorCoact_tmul,
-        Comodule.trivial_coact_apply]
-      rw [map_smul]
-      exact Comodule.tensorCombine_lid (R := R) (C := C) r
-        (Comodule.coact (R := R) (C := C) (M := M) m)
-    exact h
+  isoOfLinearEquiv (R := R) (C := C) (M := of R C (R ⊗[R] M)) (N := M) (TensorProduct.lid R M) <|
+    (Comodule.Hom.lidSymm R C M).map_coact_of_comp_eq_id (by simp) (by simp)
 
 /-- The right unitor on comodules: the equivalence `M ⊗ R ≃ M`, whose inverse is the comodule
 morphism `TauCeti.Comodule.Hom.ridSymm`. The user-facing form is `ρ_`, characterized by
