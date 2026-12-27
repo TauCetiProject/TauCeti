@@ -7,6 +7,7 @@ module
 
 public import TauCeti.ModelTheory.BackAndForth.Equivalence
 public import Mathlib.Data.Set.Card
+import Mathlib.Data.Fin.Tuple.Reflection
 
 /-!
 # Back-and-forth levels in unary languages
@@ -82,7 +83,7 @@ theorem SameAtomicType.snoc_iff_of_unary (h : SameAtomicType (L := L) a b) :
         L.unaryProfile ((snoc b y : Fin (n + 1) → N) i) := by
       rw [forall_fin_succ']
       simpa only [snoc_castSucc, snoc_last] using And.intro h.unaryProfile_eq hp
-    have hf : f = ![f 0] := by ext i; simp [Fin.fin_one_eq_zero i]
+    have hf : f = ![f 0] := (FinVec.etaExpand_eq f).symm
     rw [hf]
     simpa only [mem_unaryProfile, Matrix.cons_fin_one, Function.comp_def] using
       Set.ext_iff.mp (hp' (f 0)) R

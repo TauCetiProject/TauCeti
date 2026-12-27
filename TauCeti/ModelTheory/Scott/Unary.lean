@@ -7,6 +7,8 @@ module
 
 public import TauCeti.ModelTheory.Scott.Height
 import TauCeti.GroupTheory.Perm.Basic
+import TauCeti.ModelTheory.BackAndForth.Unary
+import Mathlib.Data.Fin.Tuple.Reflection
 
 /-!
 # Scott height of structures in unary languages
@@ -52,19 +54,17 @@ pattern. -/
 theorem exists_equiv_comp_eq_of_sameAtomicType_of_unary {n : ℕ} {a b : Fin n → M}
     (h : SameAtomicType (L := L) a b) : ∃ e : M ≃[L] M, e ∘ a = b := by
   -- a permutation preserving the unary relations satisfied by each element carries `a` to `b`
-  obtain ⟨σ, hσ, hab⟩ := exists_perm_apply_eq_of_eq_iff
-    (fun x (R : L.Relations 1) => RelMap R (Function.const (Fin 1) x)) h.eq_iff
-    fun i => funext fun R => propext <| by
-      simpa only [Function.comp_const] using h.rel_iff R (Function.const (Fin 1) i)
+  obtain ⟨σ, hσ, hab⟩ :=
+    exists_perm_apply_eq_of_eq_iff L.unaryProfile h.eq_iff h.unaryProfile_eq
   refine ⟨{ toEquiv := σ, map_fun' := fun f => isEmptyElim f, map_rel' := ?_ }, funext hab⟩
   intro k R x
   match k, R, x with
   | 0, _, x => rw [Subsingleton.elim (σ.toFun ∘ x) x]
   | 1, R, x =>
-    have hx : x = Function.const (Fin 1) (x 0) := funext fun i => by
-      rw [Subsingleton.elim i 0, Function.const_apply]
-    rw [hx, Function.comp_const]
-    exact Iff.of_eq (congrFun (hσ (x 0)) R)
+    have hx : x = ![x 0] := (FinVec.etaExpand_eq x).symm
+    rw [hx, Equiv.toFun_as_coe]
+    simpa only [mem_unaryProfile, Matrix.cons_fin_one, Function.comp_def] using
+      Set.ext_iff.mp (hσ (x 0)) R
   | _ + 2, R, _ => exact isEmptyElim R
 
 variable (M)
