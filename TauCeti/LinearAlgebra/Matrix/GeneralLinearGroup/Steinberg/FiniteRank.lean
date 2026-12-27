@@ -34,11 +34,11 @@ for every `n`. This identification is compatible with coefficient homomorphisms,
 embeddings `Fin m ↪ Fin n` and with the projection to `GLₙ(R)`, whose image is the elementary
 subgroup `Eₙ(R)`. Through it, the Kervaire–Steinberg lifting theorem for
 `TauCeti.IndexedSteinbergGroup` shows that, for `n ≥ 5`, every central extension of the
-finite-word group `Stₙ(R)` splits by a unique homomorphic section `σ`. Its values
+finite-word group `Stₙ(R)` splits by a unique homomorphic section `σ`, the lift
+`MonoidHom.IsUniversalCentralExtension.lift` from the identity of `Stₙ(R)`. Its values
 `y_{ij}(a) = σ (x_{ij}(a))` are the normalized lifts of the generators: the commutator of any
 preimages of `x_{ik}(a)` and `x_{kj}(b)` is `y_{ij}(a * b)`, whatever the auxiliary index `k` and
-the preimages, and homomorphisms of central extensions over `Stₙ(R)` preserve normalized lifts.
-Separately,
+the preimages. Separately,
 `TauCeti.Steinberg.FiniteRank.ker_toGL_le_center_of_injOn_ofFin_comp_equivIndexedSteinbergGroup`
 uses stable kernel centrality to show that the kernel of `Stₙ(R) → Eₙ(R)` is central when
 stabilization is injective on it.
@@ -58,8 +58,6 @@ stabilization is injective on it.
 * `TauCeti.Steinberg.FiniteRank.map`, `TauCeti.Steinberg.FiniteRank.mapIndex`,
   `TauCeti.Steinberg.FiniteRank.toGL`: functoriality in the ring and along index embeddings, and
   the projection to `GLₙ(R)`.
-* `TauCeti.Steinberg.FiniteRank.centralSection`: for `n ≥ 5`, the unique homomorphic section of a
-  central extension of `Stₙ(R)`, whose values on generators are the normalized lifts.
 
 ## Main results
 
@@ -80,10 +78,8 @@ stabilization is injective on it.
   `TauCeti.Steinberg.FiniteRank.isUniversalCentralExtension_id_of_five_le`: for `n ≥ 5`, every
   homomorphism out of `Stₙ(R)` lifts uniquely through every central extension of its target, so
   every central extension of `Stₙ(R)` has a unique homomorphic section.
-* `TauCeti.Steinberg.FiniteRank.commutatorElement_eq_centralSection_x`: the commutator of any
+* `TauCeti.Steinberg.FiniteRank.commutatorElement_eq_lift_x`: the commutator of any
   preimages of `x_{ik}(a)` and `x_{kj}(b)` is the normalized lift `σ (x_{ij}(a * b))`.
-* `TauCeti.Steinberg.FiniteRank.comp_centralSection_of_comp_eq`: homomorphisms of central
-  extensions over `Stₙ(R)` carry normalized lifts to normalized lifts.
 
 ## References
 
@@ -539,73 +535,24 @@ theorem isUniversalCentralExtension_id_of_five_le (hn : 5 ≤ n) :
 
 /-! ### Normalized lifts of the generators -/
 
-variable {Y Y' : Type*} [Group Y] [Group Y'] {q : Y →* FiniteRank R n}
-
-/-- **The section of a central extension of `Stₙ(R)`**, for `n ≥ 5`: the unique homomorphism
-`σ : Stₙ(R) →* Y` with `q ∘ σ = id`, for a central extension `q : Y →* Stₙ(R)`
-(`TauCeti.Steinberg.FiniteRank.eq_centralSection`).
-
-Its values `y_{ij}(a) = σ (x_{ij}(a))` are the **normalized lifts** of the generators: for every
-index `k` distinct from `i` and `j`, and all `u, v` in `Y` with `q u = x_{ik}(1)` and
-`q v = x_{kj}(a)`, the commutator `⁅u, v⁆` is `y_{ij}(a)`
-(`TauCeti.Steinberg.FiniteRank.commutatorElement_eq_centralSection_x`). So `y_{ij}(a)` does not
-depend on the auxiliary index or on the chosen preimages. -/
-def centralSection (hn : 5 ≤ n) (hq : q.IsCentralExtension) : FiniteRank R n →* Y :=
-  ((isUniversalCentralExtension_id_of_five_le R hn).existsUnique_comp_eq hq).exists.choose
-
-/-- The section of a central extension `q` is a right inverse of `q`. -/
-@[simp]
-theorem comp_centralSection (hn : 5 ≤ n) (hq : q.IsCentralExtension) :
-    q.comp (centralSection hn hq) = MonoidHom.id _ :=
-  ((isUniversalCentralExtension_id_of_five_le R hn).existsUnique_comp_eq hq).exists.choose_spec
-
-/-- The section of a central extension `q` lifts every element: `q (σ z) = z`. -/
-@[simp]
-theorem apply_centralSection (hn : 5 ≤ n) (hq : q.IsCentralExtension) (z : FiniteRank R n) :
-    q (centralSection hn hq z) = z :=
-  DFunLike.congr_fun (comp_centralSection hn hq) z
-
-/-- **Uniqueness of the section**: every homomorphic section of a central extension of `Stₙ(R)`,
-`n ≥ 5`, is `TauCeti.Steinberg.FiniteRank.centralSection`. -/
-theorem eq_centralSection (hn : 5 ≤ n) (hq : q.IsCentralExtension) {σ : FiniteRank R n →* Y}
-    (hσ : q.comp σ = MonoidHom.id _) : σ = centralSection hn hq :=
-  ((isUniversalCentralExtension_id_of_five_le R hn).existsUnique_comp_eq hq).unique hσ
-    (comp_centralSection hn hq)
+variable {Y : Type*} [Group Y] {q : Y →* FiniteRank R n}
 
 /-- **The commutator of two lifts is a normalized lift.** For a central extension
-`q : Y →* Stₙ(R)` with `n ≥ 5`, pairwise distinct indices `i, k, j` and any `u, v` in `Y` with
-`q u = x_{ik}(a)` and `q v = x_{kj}(b)`, the commutator `⁅u, v⁆` is the normalized lift
-`σ (x_{ij}(a * b))`. In particular it does not depend on `k`, and it is unchanged when `u` or `v`
-is multiplied by an element of the kernel of `q`. -/
-theorem commutatorElement_eq_centralSection_x (hn : 5 ≤ n) (hq : q.IsCentralExtension)
+`q : Y →* Stₙ(R)` with `n ≥ 5`, let `σ` be its unique homomorphic section
+`MonoidHom.IsUniversalCentralExtension.lift` from
+`TauCeti.Steinberg.FiniteRank.isUniversalCentralExtension_id_of_five_le`, so that
+`y_{ij}(a) = σ (x_{ij}(a))` are the normalized lifts of the generators. For pairwise distinct
+indices `i, k, j` and any `u, v` in `Y` with `q u = x_{ik}(a)` and `q v = x_{kj}(b)`, the
+commutator `⁅u, v⁆` is the normalized lift `σ (x_{ij}(a * b))`. In particular it does not depend
+on `k`, and it is unchanged when `u` or `v` is multiplied by an element of the kernel of `q`. -/
+theorem commutatorElement_eq_lift_x (hn : 5 ≤ n) (hq : q.IsCentralExtension)
     {i k j : Fin n} (hik : i ≠ k) (hkj : k ≠ j) (hij : i ≠ j) {a b : R} {u v : Y}
     (hu : q u = x hik a) (hv : q v = x hkj b) :
-    ⁅u, v⁆ = centralSection hn hq (x hij (a * b)) := by
+    ⁅u, v⁆ = (isUniversalCentralExtension_id_of_five_le R hn).lift hq (x hij (a * b)) := by
   rw [← commutatorElement_x hik hkj hij, map_commutatorElement]
   exact MonoidHom.commutatorElement_eq_of_ker_le_center hq.ker_le_center
-    (by rw [apply_centralSection, hu]) (by rw [apply_centralSection, hv])
-
-/-- **Naturality of normalized lifts**: a homomorphism `f : Y →* Y'` of central extensions of
-`Stₙ(R)`, `n ≥ 5`, over `Stₙ(R)` carries the section of `Y` to the section of `Y'`, so it carries
-each normalized lift `y_{ij}(a)` of `Y` to that of `Y'`. -/
-theorem comp_centralSection_of_comp_eq (hn : 5 ≤ n) (hq : q.IsCentralExtension)
-    {q' : Y' →* FiniteRank R n} (hq' : q'.IsCentralExtension) {f : Y →* Y'} (hf : q'.comp f = q) :
-    f.comp (centralSection hn hq) = centralSection hn hq' :=
-  eq_centralSection hn hq' <| by rw [← MonoidHom.comp_assoc, hf, comp_centralSection]
-
-/-- The value form of `TauCeti.Steinberg.FiniteRank.comp_centralSection_of_comp_eq`: a
-homomorphism of central extensions over `Stₙ(R)` carries `σ z` to `σ' z`. -/
-theorem apply_centralSection_of_comp_eq (hn : 5 ≤ n) (hq : q.IsCentralExtension)
-    {q' : Y' →* FiniteRank R n} (hq' : q'.IsCentralExtension) {f : Y →* Y'} (hf : q'.comp f = q)
-    (z : FiniteRank R n) : f (centralSection hn hq z) = centralSection hn hq' z :=
-  DFunLike.congr_fun (comp_centralSection_of_comp_eq hn hq hq' hf) z
-
-/-- For the identity of `Stₙ(R)`, `n ≥ 5`, the section is the identity, so the normalized lift
-`y_{ij}(a)` is the generator `x_{ij}(a)` itself. -/
-@[simp]
-theorem centralSection_id (hn : 5 ≤ n) (hq : (MonoidHom.id (FiniteRank R n)).IsCentralExtension) :
-    centralSection hn hq = MonoidHom.id _ :=
-  (eq_centralSection hn hq (MonoidHom.id_comp _)).symm
+    (by rw [MonoidHom.IsUniversalCentralExtension.apply_lift, hu, MonoidHom.id_apply])
+    (by rw [MonoidHom.IsUniversalCentralExtension.apply_lift, hv, MonoidHom.id_apply])
 
 end Universal
 
