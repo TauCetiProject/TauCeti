@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Algebra.Category.ModuleCat.LaurentPolynomial
 public import TauCeti.Algebra.Polynomial.Laurent.Flat
-public import TauCeti.RingTheory.AdicCompletion.DerivedComplete.TensorProduct
+public import TauCeti.RingTheory.AdicCompletion.DerivedComplete.Monoidal
 public import TauCeti.RingTheory.Polynomial.Cyclotomic.HabiroComplete
 
 /-!
@@ -20,6 +20,15 @@ product of Habiro-complete objects is `M ⊗̂_H N = L_H(M ⊗^L N)`, that is
 it: it satisfies `L_H(L_H M ⊗^L L_H N) ≅ L_H(M ⊗^L N)`
 (`TauCeti.completedDerivedTensorAtCompletionIso`), and `L_H(R[X])` is a unit on both sides
 (`TauCeti.completedDerivedTensorAtLeftUnitor`, `TauCeti.completedDerivedTensorAtRightUnitor`).
+
+The Habiro-complete objects form a closed symmetric monoidal category
+(`TauCeti.habiroComplete.instMonoidalCategory`, `TauCeti.habiroComplete.instSymmetricCategory`,
+`TauCeti.habiroComplete.instMonoidalClosed`), with this tensor product
+(`TauCeti.habiroCompletedTensorIsoCurriedTensor`), unit `L_H(R[X])` and internal Hom `RHom(L, -)`.
+The Habiro completion is a symmetric monoidal functor to it from `D(R[X])`
+(`TauCeti.habiroComplete.instBraidedReflector`). For `m ≥ 1`, so is the derived
+`(X ^ m - 1)`-completion from it to the derived `(X ^ m - 1)`-complete objects
+(`TauCeti.habiroComplete.xPowSubOneCompletionBraided`).
 
 This file records what is specific to the polynomials `X ^ m - 1`. For `m ≥ 1`, the derived
 `(X ^ m - 1)`-completion of `M ⊗̂_H N` is the derived `(X ^ m - 1)`-completion of the derived tensor
@@ -46,7 +55,7 @@ public section
 
 noncomputable section
 
-open CategoryTheory DerivedCategory Opposite Polynomial
+open CategoryTheory DerivedCategory MonoidalCategory Opposite Polynomial
 
 universe w w' u
 
@@ -91,6 +100,57 @@ theorem map_derivedCompletionAtUnit_app_comp_habiroCompletedTensorCompIso_hom_ap
       N :=
   map_derivedCompletionAtUnit_app_comp_completedDerivedTensorAtCompIsoOfLESaturation_hom_app_app
     _ M N
+
+section Monoidal
+
+variable (R)
+
+namespace habiroComplete
+
+/-- The **monoidal structure on the Habiro-complete objects**: the case `S = ⟨X ^ m - 1⟩` of
+`TauCeti.derivedCompleteAt.instMonoidalCategory`. Its unit is the Habiro completion of `R[X]`. -/
+instance instMonoidalCategory : MonoidalCategory (habiroComplete.{w} R).FullSubcategory :=
+  inferInstanceAs
+    (MonoidalCategory (derivedCompleteAt.{w} (xPowSubOneSubmonoid R)).FullSubcategory)
+
+/-- The monoidal category of Habiro-complete objects is symmetric. -/
+instance instSymmetricCategory : SymmetricCategory (habiroComplete.{w} R).FullSubcategory :=
+  inferInstanceAs
+    (SymmetricCategory (derivedCompleteAt.{w} (xPowSubOneSubmonoid R)).FullSubcategory)
+
+/-- The monoidal category of Habiro-complete objects is closed, with internal Hom `RHom(L, -)`. -/
+instance instMonoidalClosed : MonoidalClosed (habiroComplete.{w} R).FullSubcategory :=
+  inferInstanceAs
+    (MonoidalClosed (derivedCompleteAt.{w} (xPowSubOneSubmonoid R)).FullSubcategory)
+
+/-- **The Habiro completion is a symmetric monoidal functor** from `D(R[X])` to the Habiro-complete
+objects. -/
+instance instBraidedReflector : (reflector (habiroComplete.{w} R).ι).Braided :=
+  inferInstanceAs (reflector (derivedCompleteAt.{w} (xPowSubOneSubmonoid R)).ι).Braided
+
+/-- The inclusion of the Habiro-complete objects into `D(R[X])` is lax symmetric monoidal. -/
+instance instLaxBraidedι : (habiroComplete.{w} R).ι.LaxBraided :=
+  inferInstanceAs (derivedCompleteAt.{w} (xPowSubOneSubmonoid R)).ι.LaxBraided
+
+/-- For `m ≥ 1`, the derived completion at the powers of `X ^ m - 1` is a symmetric monoidal functor
+from the Habiro-complete objects to the derived `(X ^ m - 1)`-complete objects. -/
+@[instance_reducible]
+def xPowSubOneCompletionBraided {m : ℕ} (hm : 0 < m) :
+    ((habiroComplete.{w} R).ι ⋙
+      reflector (derivedCompleteAt.{w} (Submonoid.powers (X ^ m - 1 : R[X]))).ι).Braided :=
+  derivedCompleteAt.furtherCompletionBraided (powers_X_pow_sub_one_le_saturation R hm)
+
+end habiroComplete
+
+/-- The tensor product `M ⊗̂_H N = L_H(M ⊗^L N)` of Habiro-complete objects is the tensor product of
+the monoidal category of Habiro-complete objects, naturally in both variables. -/
+def habiroCompletedTensorIsoCurriedTensor :
+    (derivedTensor (ModuleCat.{u} R[X])).reflectedBifunctor (reflector (habiroComplete.{w} R).ι)
+        (habiroComplete R).ι ≅
+      curriedTensor (habiroComplete.{w} R).FullSubcategory :=
+  derivedCompleteAtTensorIsoCurriedTensor (xPowSubOneSubmonoid R)
+
+end Monoidal
 
 section Laurent
 

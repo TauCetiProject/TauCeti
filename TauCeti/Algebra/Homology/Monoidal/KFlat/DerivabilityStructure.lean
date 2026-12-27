@@ -10,6 +10,7 @@ public import TauCeti.CategoryTheory.Localization.DerivabilityStructure.OfFuncto
 public import Mathlib.Algebra.Homology.DerivedCategory.Basic
 public import Mathlib.CategoryTheory.ObjectProperty.Shift
 import TauCeti.CategoryTheory.EssentialImage
+import TauCeti.CategoryTheory.Localization.DerivabilityStructure.FullyFaithful
 
 /-!
 # The K-flat left derivability structure from functorial flat covers
@@ -36,6 +37,8 @@ derivability structure.
   from `TauCeti.Algebra.Homology.Monoidal.KFlat.Basic`.
 * `CochainComplex.KFlat.quasiIso`, `CochainComplex.KFlat.localizerMorphism`: quasi-isomorphisms of
   K-flat complexes and the induced localizer morphism to `CochainComplex C ℤ`.
+* `CochainComplex.KFlat.toDerivedCategory`: the functor from K-flat complexes to the derived
+  category.
 
 ## Main results
 
@@ -46,6 +49,10 @@ derivability structure.
   colimits in `C` are exact, sequential colimits and countable coproducts commute with tensoring on
   the right, and `C` admits a functorial flat epimorphic cover `(E, p)`,
   `CochainComplex.KFlat.localizerMorphism C` is a left derivability structure.
+* `CochainComplex.KFlat.isLocalization_toDerivedCategory`: if the K-flat localizer morphism is a
+  localized equivalence, for instance if it is a left derivability structure
+  (`CochainComplex.KFlat.isLocalizedEquivalence_localizerMorphism_of_isLeftDerivabilityStructure`),
+  the derived category is a localization of the category of K-flat complexes.
 * `CochainComplex.exists_quasiIso_isKFlat_of_hasLeftResolutions`: when the K-flat localizer
   morphism has left resolutions, every cochain complex receives a quasi-isomorphism from a K-flat
   complex.
@@ -145,6 +152,30 @@ instance : (localizerMorphism C).functor.Full := by
 instance : (localizerMorphism C).functor.Faithful := by
   rw [localizerMorphism_functor]
   infer_instance
+
+/-- If K-flat complexes form a left derivability structure, then they have the same localization as
+all complexes, because they form a full subcategory. -/
+instance isLocalizedEquivalence_localizerMorphism_of_isLeftDerivabilityStructure
+    [(localizerMorphism C).IsLeftDerivabilityStructure] :
+    (localizerMorphism C).IsLocalizedEquivalence :=
+  (localizerMorphism C).isLocalizedEquivalence_of_isLeftDerivabilityStructure
+
+section ToDerivedCategory
+
+variable [HasDerivedCategory.{w} C]
+
+/-- The functor from K-flat complexes to the derived category. -/
+@[expose]
+def toDerivedCategory : KFlat C ⥤ DerivedCategory C := ι C ⋙ DerivedCategory.Q
+
+/-- If K-flat complexes have the same localization as all complexes, then the derived category is
+the localization of the category of K-flat complexes at the quasi-isomorphisms. -/
+instance isLocalization_toDerivedCategory [(localizerMorphism C).IsLocalizedEquivalence] :
+    (toDerivedCategory C).IsLocalization (quasiIso C) := by
+  rw [toDerivedCategory, ← localizerMorphism_functor]
+  infer_instance
+
+end ToDerivedCategory
 
 section DerivabilityStructure
 

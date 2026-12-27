@@ -56,7 +56,8 @@ they are local for.
   localization functor is determined up to isomorphism by its essential image.
 * `CategoryTheory.Functor.IsBousfieldLocalization.leftOrthogonal_essImage`: the kernel is the left
   orthogonal of the essential image.
-* `CategoryTheory.ObjectProperty.isLocalization_leftAdjoint_isLocal`: the reflector is a
+* `CategoryTheory.Adjunction.isLocalization_isLocal_of_ι` and
+  `CategoryTheory.ObjectProperty.isLocalization_leftAdjoint_isLocal`: the reflector is a
   localization.
 * `CategoryTheory.ObjectProperty.isLocal_iff_isIso_leftAdjoint_map` and
   `CategoryTheory.ObjectProperty.isLocal_iff_isIso_comp_ι_map`: the morphisms inverted by the
@@ -108,13 +109,18 @@ theorem isLocal_iff_isIso_comp_ι_map {P : ObjectProperty C}
     P.isLocal f ↔ IsIso ((L ⋙ P.ι).map f) :=
   (isLocal_iff_isIso_leftAdjoint_map adj f).trans (isIso_iff_of_reflects_iso (L.map f) P.ι).symm
 
+/-- A left adjoint of the inclusion of `P` is a localization at the maps inducing bijections into
+the objects satisfying `P`. -/
+theorem _root_.CategoryTheory.Adjunction.isLocalization_isLocal_of_ι {P : ObjectProperty C}
+    {L : C ⥤ P.FullSubcategory} (adj : L ⊣ P.ι) : L.IsLocalization P.isLocal := by
+  have hι : P.ι.obj = FullSubcategory.obj := funext fun _ ↦ P.ι_obj
+  simpa only [hι, P.range_fullSubcategory_obj, Set.mem_ofPred_eq] using isLocalization_isLocal adj
+
 /-- The reflector to `P.FullSubcategory` is a localization at the maps inducing bijections into
 the objects satisfying `P`. -/
 instance isLocalization_leftAdjoint_isLocal (P : ObjectProperty C) [P.ι.IsRightAdjoint] :
-    P.ι.leftAdjoint.IsLocalization P.isLocal := by
-  have hι : P.ι.obj = FullSubcategory.obj := funext fun _ ↦ P.ι_obj
-  simpa only [hι, P.range_fullSubcategory_obj, Set.mem_ofPred_eq] using
-    isLocalization_isLocal (Adjunction.ofIsRightAdjoint P.ι)
+    P.ι.leftAdjoint.IsLocalization P.isLocal :=
+  (Adjunction.ofIsRightAdjoint P.ι).isLocalization_isLocal_of_ι
 
 section NatTrans
 

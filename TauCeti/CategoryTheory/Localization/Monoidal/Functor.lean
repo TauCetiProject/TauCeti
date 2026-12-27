@@ -22,6 +22,15 @@ with shifts, between restrictions along `L`, extends uniquely to `D`, and the ex
 and commutes with shifts
 (`CategoryTheory.Localization.Monoidal.existsUnique_isMonoidal_commShift_isoWhiskerLeft_eq`).
 
+If a bifunctor `T` on `D` is isomorphic to the tensor product of `C` along `L`, that is
+`T (L X) (L Y) ≅ L (X ⊗ Y)` naturally in `X` and `Y`, then `T` is isomorphic to the tensor product
+of `D` (`CategoryTheory.Localization.Monoidal.isoCurriedTensor`). This isomorphism is compatible
+with a braiding or a unit isomorphism of `T` as soon as the given one is
+(`CategoryTheory.Localization.Monoidal.isoCurriedTensor_braiding`,
+`CategoryTheory.Localization.Monoidal.isoCurriedTensor_leftUnitor`,
+`CategoryTheory.Localization.Monoidal.isoCurriedTensor_rightUnitor`). For example, `T` can be a left
+derived tensor product, or a completed tensor product.
+
 Let `L : C ⥤ D` be a braided monoidal localization functor for `W`, and let `F : D ⥤ E` lift a
 braided monoidal functor `G : C ⥤ E` along `L`. Mathlib's
 `CategoryTheory.Localization.Monoidal.functorMonoidalOfComp` equips `F` with a strong monoidal
@@ -77,9 +86,91 @@ theorem existsUnique_isMonoidal_commShift_isoWhiskerLeft_eq [L.IsLocalization W]
       TauCeti.natTrans_commShift_of_whiskerLeft L, Iso.ext e⟩,
     fun τ h ↦ Iso.ext (hf.map_injective ((congrArg Iso.hom h.2.2).trans e.symm))⟩
 
+section CurriedTensor
+
+variable [L.IsLocalization W] [W.ContainsIdentities] {T : D ⥤ D ⥤ D}
+  (e : (((whiskeringLeft₂ D).obj L).obj L).obj T ≅ curriedTensor C ⋙ (whiskeringRight C C D).obj L)
+
+/-- Let `L : C ⥤ D` be a monoidal localization functor. A bifunctor `T` on `D` with natural
+isomorphisms `T (L X) (L Y) ≅ L (X ⊗ Y)` is isomorphic to the tensor product of `D`. -/
+noncomputable def isoCurriedTensor : T ≅ curriedTensor D :=
+  letI : Lifting₂ L L W W (curriedTensor C ⋙ (whiskeringRight C C D).obj L) T := ⟨e⟩
+  lift₂NatIso L L W W (curriedTensor C ⋙ (whiskeringRight C C D).obj L)
+    (curriedTensor C ⋙ (whiskeringRight C C D).obj L) T (curriedTensor D) (Iso.refl _)
+
+/-- On the image of `L`, the isomorphism `isoCurriedTensor` is the given isomorphism
+`T (L X) (L Y) ≅ L (X ⊗ Y)` followed by the inverse tensorator of `L`. -/
+@[simp]
+lemma isoCurriedTensor_hom_app_app (X Y : C) :
+    ((isoCurriedTensor L W e).hom.app (L.obj X)).app (L.obj Y) =
+      (e.hom.app X).app Y ≫ OplaxMonoidal.δ L X Y := by
+  let : Lifting₂ L L W W (curriedTensor C ⋙ (whiskeringRight C C D).obj L) T := ⟨e⟩
+  rw [isoCurriedTensor, lift₂NatIso_hom, lift₂NatTrans_app_app,
+    lifting₂CurriedTensor_iso_inv_app_app, Iso.refl_hom, NatTrans.id_app, NatTrans.id_app]
+  -- The lifting isomorphism of `T` is `e` by definition.
+  exact congr(_ ≫ $(Category.id_comp _))
+
+/-- On the image of `L`, the inverse of the isomorphism `isoCurriedTensor` is the tensorator of `L`
+followed by the inverse of the given isomorphism `T (L X) (L Y) ≅ L (X ⊗ Y)`. -/
+@[simp]
+lemma isoCurriedTensor_inv_app_app (X Y : C) :
+    ((isoCurriedTensor L W e).inv.app (L.obj X)).app (L.obj Y) =
+      LaxMonoidal.μ L X Y ≫ (e.inv.app X).app Y := by
+  rw [← cancel_epi (((isoCurriedTensor L W e).hom.app (L.obj X)).app (L.obj Y)),
+    ← NatTrans.comp_app, ← NatTrans.comp_app, Iso.hom_inv_id, isoCurriedTensor_hom_app_app]
+  simp [← NatTrans.comp_app]
+
+/-- A left unit isomorphism `u` of `T` that agrees with the left unitor of `C` on the image of `L`
+agrees with the left unitor of `D`, under the isomorphism `isoCurriedTensor`. -/
+theorem isoCurriedTensor_leftUnitor (u : T.obj (𝟙_ D) ⟶ 𝟭 D)
+    (hu : ∀ Y : C, u.app (L.obj Y) = (T.map (LaxMonoidal.ε L)).app (L.obj Y) ≫
+      (e.hom.app (𝟙_ C)).app Y ≫ L.map (λ_ Y).hom) (M : D) :
+    ((isoCurriedTensor L W e).hom.app (𝟙_ D)).app M ≫ (λ_ M).hom = u.app M := by
+  suffices h : (isoCurriedTensor L W e).hom.app (𝟙_ D) ≫ (leftUnitorNatIso D).hom = u from
+    NatTrans.congr_app h M
+  refine natTrans_ext L W fun Y ↦ ?_
+  have h := NatTrans.congr_app ((isoCurriedTensor L W e).hom.naturality (LaxMonoidal.ε L)) (L.obj Y)
+  dsimp at h ⊢
+  rw [hu, leftUnitorNatIso_hom_app, LaxMonoidal.left_unitality, ← reassoc_of% h]
+  simp
+
+/-- A right unit isomorphism `u` of `T` that agrees with the right unitor of `C` on the image of `L`
+agrees with the right unitor of `D`, under the isomorphism `isoCurriedTensor`. -/
+theorem isoCurriedTensor_rightUnitor (u : T.flip.obj (𝟙_ D) ⟶ 𝟭 D)
+    (hu : ∀ X : C, u.app (L.obj X) = (T.obj (L.obj X)).map (LaxMonoidal.ε L) ≫
+      (e.hom.app X).app (𝟙_ C) ≫ L.map (ρ_ X).hom) (M : D) :
+    ((isoCurriedTensor L W e).hom.app M).app (𝟙_ D) ≫ (ρ_ M).hom = u.app M := by
+  suffices h : ((flipFunctor D D D).map (isoCurriedTensor L W e).hom).app (𝟙_ D) ≫
+      (rightUnitorNatIso D).hom = u from NatTrans.congr_app h M
+  refine natTrans_ext L W fun X ↦ ?_
+  have h := ((isoCurriedTensor L W e).hom.app (L.obj X)).naturality (LaxMonoidal.ε L)
+  dsimp at h ⊢
+  rw [hu, rightUnitorNatIso_hom_app, LaxMonoidal.right_unitality, ← reassoc_of% h]
+  simp
+
+end CurriedTensor
+
 end Monoidal
 
 section Braided
+
+/-- A natural transformation `τ` from `T` to its flip that agrees with the braiding of `C` on the
+image of `L` agrees with the braiding of `D`, under the isomorphism `isoCurriedTensor`. -/
+theorem isoCurriedTensor_braiding {C D : Type*} [Category* C] [Category* D] [MonoidalCategory C]
+    [MonoidalCategory D] [BraidedCategory C] [BraidedCategory D] (L : C ⥤ D)
+    (W : MorphismProperty C) [L.IsLocalization W] [L.Braided] [W.ContainsIdentities] {T : D ⥤ D ⥤ D}
+    (e : (((whiskeringLeft₂ D).obj L).obj L).obj T ≅
+      curriedTensor C ⋙ (whiskeringRight C C D).obj L) (τ : T ⟶ T.flip)
+    (hτ : ∀ X Y : C, (τ.app (L.obj X)).app (L.obj Y) ≫ (e.hom.app Y).app X =
+      (e.hom.app X).app Y ≫ L.map (β_ X Y).hom) (M N : D) :
+    ((isoCurriedTensor L W e).hom.app M).app N ≫ (β_ M N).hom =
+      (τ.app M).app N ≫ ((isoCurriedTensor L W e).hom.app N).app M := by
+  suffices h : (isoCurriedTensor L W e).hom ≫ (curriedBraidingNatIso D).hom =
+      τ ≫ (flipFunctor _ _ _).map (isoCurriedTensor L W e).hom from
+    NatTrans.congr_app (NatTrans.congr_app h M) N
+  refine natTrans₂_ext L L W W fun X Y ↦ ?_
+  dsimp
+  simp [reassoc_of% hτ X Y]
 
 variable {C D E : Type*} [Category* C] [Category* D] [Category* E]
   [MonoidalCategory C] [MonoidalCategory D] [MonoidalCategory E]
