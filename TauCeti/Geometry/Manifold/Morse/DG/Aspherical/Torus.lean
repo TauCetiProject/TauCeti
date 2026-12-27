@@ -208,7 +208,7 @@ theorem exists_twistedDifferential_barraudCorneaCocycle_prod_circleCos_eq
         (trivialGrading R (MonoidAlgebra R (FundamentalGroup (Y₁ × AddCircle (2 * π)) (y₁, 0))))
         0 w = v := by
   -- A representing chain system of the circle, on levels of its own.
-  obtain ⟨ι₂, -, c₂, hc₂, hdense₂⟩ := isMorse_circleCos.exists_levels
+  obtain ⟨c₂, hc₂, hdense₂⟩ := isMorse_circleCos.exists_levels
   have hYs := hX'.isMorseSmale_of_finrank_eq_one isMorse_circleCos (Module.finrank_self ℝ)
   obtain ⟨S₂, hS₂⟩ := hX'.exists_twistingChainSystem_circleCos hdense₂ hc₂ (R := R) 𝔬'
   obtain ⟨r, hr₁, hr₂⟩ := hX'.exists_zeroEquiv_chain_circleCos_eq hdense₂ hc₂ 𝔬' S₂ hS₂
@@ -346,7 +346,7 @@ theorem exists_coefficientDifferential_eq_and_morseFibrationComparison_add_eq_pr
           (hf.comp_fst_add_comp_snd_chartedSpaceProd isMorse_circleCos) hc hdense hθ K Γ p u' +
         cubicalChainModuleDifferential (MooreReplacement p) K R w' = w := by
   -- A representing chain system of the circle, on levels of its own.
-  obtain ⟨ι₂, -, c₂, hc₂, hdense₂⟩ := isMorse_circleCos.exists_levels
+  obtain ⟨c₂, hc₂, hdense₂⟩ := isMorse_circleCos.exists_levels
   have hYs := hX'.isMorseSmale_of_finrank_eq_one isMorse_circleCos (Module.finrank_self ℝ)
   obtain ⟨S₂, hS₂⟩ := hX'.exists_twistingChainSystem_circleCos hdense₂ hc₂ (R := R) 𝔬'
   exact hXs.exists_coefficientDifferential_eq_and_morseFibrationComparison_add_eq_prod hYs hf
@@ -467,7 +467,7 @@ theorem
           K Γ p u' +
         cubicalChainModuleDifferential (MooreReplacement p) K R w' = w := by
   -- A representing chain system of the first factor, on levels of its own.
-  obtain ⟨ι₁, -, c₁, hc₁, hdense₁⟩ := isMorse_circleCos.exists_levels
+  obtain ⟨c₁, hc₁, hdense₁⟩ := isMorse_circleCos.exists_levels
   obtain ⟨S₁, hS₁⟩ := hX₁.exists_twistingChainSystem_circleCos hdense₁ hc₁ (R := R) 𝔬₁
   have hXs₁ := hX₁.isMorseSmale_of_finrank_eq_one isMorse_circleCos (Module.finrank_self ℝ)
   exact hXs₁.exists_coefficientDifferential_eq_and_morseFibrationComparison_add_eq_prod_circleCos

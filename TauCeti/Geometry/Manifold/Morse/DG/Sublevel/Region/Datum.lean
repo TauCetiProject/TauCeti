@@ -21,13 +21,16 @@ To compute the homology of `W` with coefficients in the pullback along `φ` of a
   (`TauCeti.IsSublevelSaturated`), for instance one having `W` as a strict sublevel;
 * an adapted pseudo-gradient satisfying the Morse–Smale condition;
 * levels recording its broken trajectories;
-* a map `θ : W → Y` homotopic to `φ` which sends every critical point of `f` in `W` to `y₀`;
+* a map `θ : W → Y` which sends every critical point of `f` in `W` to `y₀`, and a homotopy from
+  `φ` to `θ`;
 * a twisting chain system on the trajectory spaces representing their fundamental classes.
 
 Such a choice is a **DG Morse datum** of `W` (`TauCeti.DGMorseRegionDatum`). It has a DG Morse
 complex for every DG local system `𝓕` on `(Y, y₀)`
 (`TauCeti.DGMorseRegionDatum.complexFunctor`), functorial in `𝓕` and sending quasi-isomorphisms to
-quasi-isomorphisms.
+quasi-isomorphisms. The homotopy from `φ` to `θ` is part of the datum because the comparison of the
+complexes of two data depends on it: a homotopy from `φ` to itself moves the base point along loops,
+which act on the homology. The complex itself uses only `θ`.
 
 For coefficients in a ring whose only unit is `1`, such as `ZMod 2`, a DG Morse datum with a given
 Morse function exists as soon as `W` is open and saturated and its critical points are mapped into
@@ -83,17 +86,15 @@ structure DGMorseRegionDatum (E : Type*) [NormedAddCommGroup E] [NormedSpace ℝ
   pseudoGradient : (x : M) → TangentSpace 𝓘(ℝ, E) x
   isAdapted : IsAdaptedPseudoGradient morseFunction pseudoGradient
   isMorseSmale : isAdapted.IsMorseSmale
-  /-- The index type of the levels. -/
-  LevelIndex : Type
-  [countable_levelIndex : Countable LevelIndex]
   /-- The levels on which the broken trajectories are recorded. -/
-  level : LevelIndex → ℝ
+  level : ℕ → ℝ
   level_ne : ∀ i (x : criticalPoints 𝓘(ℝ, E) morseFunction), level i ≠ morseFunction x
   subset_closure_range_level : ∀ x y : criticalPoints 𝓘(ℝ, E) morseFunction,
     Ioo (morseFunction y) (morseFunction x) ⊆ closure (range level)
   /-- The evaluation map, which collapses the critical points in `W`. -/
   eval : C(W, Y)
-  homotopic_eval : φ.Homotopic eval
+  /-- The homotopy from the given map to the evaluation map. -/
+  homotopyEval : φ.Homotopy eval
   eval_eq : ∀ x : criticalPointsIn 𝓘(ℝ, E) morseFunction W, eval ⟨x, x.property⟩ = y₀
   /-- The critical points are finite in number, by compactness; an enumeration is recorded. -/
   [fintypeCriticalPoints : Fintype (criticalPoints 𝓘(ℝ, E) morseFunction)]
@@ -106,7 +107,7 @@ structure DGMorseRegionDatum (E : Type*) [NormedAddCommGroup E] [NormedSpace ℝ
 
 namespace DGMorseRegionDatum
 
-attribute [instance] countable_levelIndex fintypeCriticalPoints
+attribute [instance] fintypeCriticalPoints
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   {M : Type} [TopologicalSpace M] [ChartedSpace E M] [IsManifold 𝓘(ℝ, E) ∞ M] [CompactSpace M]
@@ -125,11 +126,11 @@ theorem exists_morseFunction_eq [Subsingleton kˣ] {f : M → ℝ} (hf : IsMorse
     (h : ∀ x : criticalPointsIn 𝓘(ℝ, E) f W, Joined (φ ⟨x, x.property⟩) y₀) :
     ∃ D : DGMorseRegionDatum E φ y₀ k, D.morseFunction = f := by
   obtain ⟨X, hX, hMS⟩ := hf.exists_isMorseSmale
-  obtain ⟨ι, _, c, hc, hdense⟩ := hf.exists_levels
-  obtain ⟨θ, hθ, hθy⟩ := hf.exists_homotopic_forall_criticalPointsIn_eq hWo φ h
+  obtain ⟨c, hc, hdense⟩ := hf.exists_levels
+  obtain ⟨θ, ⟨hθ⟩, hθy⟩ := hf.exists_homotopic_forall_criticalPointsIn_eq hWo φ h
   have := hf.finite_criticalPoints.fintype
   obtain ⟨S, hS⟩ := hMS.exists_representsFundamentalClasses hf hc hdense k
-  exact ⟨⟨f, hf, hW, X, hX, hMS, ι, c, hc, hdense, θ, hθ, hθy, S, hS⟩, rfl⟩
+  exact ⟨⟨f, hf, hW, X, hX, hMS, c, hc, hdense, θ, hθ, hθy, S, hS⟩, rfl⟩
 
 variable (D : DGMorseRegionDatum E φ y₀ k) [DecidablePred (· ∈ W)]
 
@@ -193,7 +194,7 @@ theorem nonempty_homology_complexFunctor_iso [Subsingleton kˣ] {Y : Type} [Topo
         D.isSublevelSaturated D.level_ne hθy S 𝓕).homology n) :=
   D.isMorseSmale.nonempty_homology_dgMorseRegionComplex_iso D.isMorse D.subset_closure_range_level
     D.representsFundamentalClasses hS D.isSublevelSaturated D.eval_eq hθy
-    (D.homotopic_eval.symm.trans hθ) 𝓕 n
+    (ContinuousMap.Homotopic.trans ⟨D.homotopyEval.symm⟩ hθ) 𝓕 n
 
 end DGMorseRegionDatum
 

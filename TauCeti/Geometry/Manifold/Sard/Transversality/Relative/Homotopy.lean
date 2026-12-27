@@ -32,6 +32,8 @@ meets `g` without being transverse to it.
 
 ## Main results
 
+* `ContinuousMap.exists_contMDiff_homotopyRel_of_dense`: the same method for any property `T` of
+  maps which holds for a dense set of the perturbations, in place of transversality to `g`.
 * `ContinuousMap.exists_contMDiff_homotopyRel_transverse`: the relative transversality homotopy
   theorem for a source without boundary.
 * `ContinuousMap.exists_contMDiff_homotopyRel_transverse_halfSpace`: the same for a source
@@ -134,7 +136,7 @@ private theorem exists_homotopyRel_retractFamily {V : Type*} [NormedAddCommGroup
 neighbourhood of `C` and then perturbing through a submersive tubular retraction gives a smooth map
 with any property `T` that holds for a dense set of retracted perturbations, homotopic to `f`
 relative to `C` within `D`. -/
-private theorem exists_contMDiff_homotopyRel_of_dense {T : (Q → P) → Prop} (f : C(Q, P))
+theorem exists_contMDiff_homotopyRel_of_dense {T : (Q → P) → Prop} (f : C(Q, P))
     {C U : Set Q} (hC : IsClosed C) (hU : U ∈ 𝓝ˢ C) (hfU : ContMDiffOn IQ IP ∞ f U)
     {D : Set (P × P)} (hD : D ∈ 𝓝ˢ (diagonal P)) (hT₀ : IsEmpty Q → T f)
     (hT : ∀ h : Q → P, ContMDiff IQ IP ∞ h → (∀ q ∈ C, h =ᶠ[𝓝 q] f) →
