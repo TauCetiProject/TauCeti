@@ -23,14 +23,17 @@ outside: it is `0` at `∅` and at `univ`, `1` at `{0}`, `{2}`, `{0, 1}` and `{1
 
 * `cut` is submodular, and its Lovász extension is `|w 0 - w 1| + |w 1 - w 2|`, which is therefore
   convex.
-* The base polytope of `cut` is the square of the `x` with `x 0` and `x 2` in `[-1, 1]` and
-  `x 0 + x 1 + x 2 = 0`, and the greatest value of `x ↦ ∑ i, w i * x i` on it is
+* The base polytope of `cut` is the parallelogram of the `x` with `x 0` and `x 2` in `[-1, 1]`
+  and `x 0 + x 1 + x 2 = 0`; it projects bijectively onto the square `[-1, 1]²` in the
+  coordinates `(x 0, x 2)`. The greatest value of `x ↦ ∑ i, w i * x i` on it is
   `|w 0 - w 1| + |w 1 - w 2|`.
 * Adding the additive function with weights `-2, 3, -2` gives a submodular function
-  `cutAddWeight` that vanishes at `∅` and has least value `-2`, attained only at `{0, 2}`. The two
-  minimization theorems give `-2` as the least value of its Lovász extension on the unit cube,
-  attained at the indicator of `{0, 2}`, and as the greatest sum of negative parts
-  `∑ i, min (x i) 0` over its base polytope, attained at `x = (-1, 1, -1)`.
+  `cutAddWeight` that vanishes at `∅` and has least value `-2`, attained only at `{0, 2}`. The
+  minimization theorem for the Lovász extension, `TauCeti.isLeast_image_lovaszExtension_iff`,
+  gives `-2` as the least value of its Lovász extension on the unit cube, attained at the
+  indicator of `{0, 2}`. Edmonds' min–max theorem, `TauCeti.isGreatest_image_sum_min_basePolytope`,
+  gives `-2` as the greatest sum of negative parts `∑ i, min (x i) 0` over its base polytope,
+  attained at `x = (-1, 1, -1)`.
 -/
 
 public section
@@ -46,9 +49,20 @@ other unordered pairs. -/
 noncomputable def cap : Sym2 (Fin 3) → ℝ :=
   (SimpleGraph.pathGraph 3).edgeSet.indicator 1
 
+/-- The capacity is the indicator of the edge set of the path. -/
+theorem cap_def : cap = (SimpleGraph.pathGraph 3).edgeSet.indicator 1 := (rfl)
+
 /-- The cut function of the path: the number of its edges crossing a set. -/
 noncomputable def cut : Finset (Fin 3) → ℝ :=
   pairCutCapacity cap
+
+/-- The cut function of the path is the cut function of the capacity `cap`. -/
+theorem cut_def : cut = pairCutCapacity cap := (rfl)
+
+/-- The cut function of the path vanishes at the empty set. -/
+@[simp]
+theorem cut_empty : cut ∅ = 0 := by
+  simp [cut_def]
 
 /-- A sum weighted by `cap` keeps the terms of the two edges of the path. -/
 theorem sum_cap_mul (g : Sym2 (Fin 3) → ℝ) :
@@ -97,8 +111,9 @@ example : ConvexOn ℝ Set.univ fun w : Fin 3 → ℝ ↦ |w 0 - w 1| + |w 1 - w
 
 /-! ## The base polytope -/
 
-/-- The base polytope of the cut function of the path is a square: its points are the `x` with
-`x 0` and `x 2` in `[-1, 1]` and `x 0 + x 1 + x 2 = 0`. -/
+/-- The points of the base polytope of the cut function of the path are the `x` with `x 0` and
+`x 2` in `[-1, 1]` and `x 0 + x 1 + x 2 = 0`. This parallelogram projects bijectively onto the
+square `[-1, 1]²` in the coordinates `(x 0, x 2)`. -/
 theorem mem_basePolytope_cut_iff (x : Fin 3 → ℝ) :
     x ∈ basePolytope cut ↔ x 0 ∈ Set.Icc (-1) 1 ∧ x 2 ∈ Set.Icc (-1) 1 ∧ x 0 + x 1 + x 2 = 0 := by
   rw [mem_basePolytope, Fin.sum_univ_three]
@@ -123,12 +138,15 @@ theorem isGreatest_image_basePolytope_cut (w : Fin 3 → ℝ) :
     IsGreatest ((fun x : Fin 3 → ℝ ↦ ∑ i, w i * x i) '' basePolytope cut)
       (|w 0 - w 1| + |w 1 - w 2|) := by
   rw [← lovaszExtension_cut]
-  exact isGreatest_image_basePolytope isSubmodular_cut (by simp [cut]) w
+  exact isGreatest_image_basePolytope isSubmodular_cut cut_empty w
 
 /-! ## Minimization of the cut function plus an additive function -/
 
 /-- The weights `-2, 3, -2` of the additive function. -/
 def weight : Fin 3 → ℝ := ![-2, 3, -2]
+
+/-- The weights of the additive function are `-2, 3, -2`. -/
+theorem weight_def : weight = ![-2, 3, -2] := (rfl)
 
 /-- The cut function of the path plus the additive function with weights `weight`. -/
 noncomputable def cutAddWeight : Finset (Fin 3) → ℝ :=
@@ -139,8 +157,9 @@ theorem cutAddWeight_apply (S : Finset (Fin 3)) :
     cutAddWeight S = cut S + ∑ i ∈ S, weight i := (rfl)
 
 /-- The function `cutAddWeight` vanishes at the empty set. -/
+@[simp]
 theorem cutAddWeight_empty : cutAddWeight ∅ = 0 := by
-  simp [cutAddWeight_apply, cut]
+  simp [cutAddWeight_apply]
 
 /-- The function `cutAddWeight` is submodular, as the sum of a submodular and an additive
 function. -/
@@ -159,8 +178,8 @@ theorem isLeast_range_cutAddWeight : IsLeast (Set.range cutAddWeight) (-2) := by
   fin_cases S <;>
     norm_num [cutAddWeight_apply, cut_apply, weight, Fin.sum_univ_three]
 
-/-- By the first minimization theorem, the least value of the Lovász extension of `cutAddWeight`
-on the unit cube is `-2`. -/
+/-- The least value of the Lovász extension of `cutAddWeight` on the unit cube is `-2`, the least
+value of `cutAddWeight`. -/
 theorem isLeast_image_lovaszExtension_cutAddWeight :
     IsLeast (lovaszExtension cutAddWeight '' Set.Icc 0 1) (-2) :=
   (isLeast_image_lovaszExtension_iff cutAddWeight_empty).2 isLeast_range_cutAddWeight
@@ -184,15 +203,18 @@ example : ![-1, 1, -1] ∈ basePolytope cutAddWeight ∧
   have hcut : ![1, -2, 1] ∈ basePolytope cut := by
     rw [mem_basePolytope_cut_iff]
     norm_num
-  refine ⟨mem_basePolytope.2 ⟨fun S ↦ ?_, ?_⟩, by norm_num [Fin.sum_univ_three]⟩
-  · have h := (mem_basePolytope.1 hcut).1 S
-    have hS : ∑ i ∈ S, (![-1, 1, -1] : Fin 3 → ℝ) i =
-        ∑ i ∈ S, (![1, -2, 1] : Fin 3 → ℝ) i + ∑ i ∈ S, weight i := by
-      rw [← sum_add_distrib]
-      refine sum_congr rfl fun i _ ↦ ?_
-      fin_cases i <;> norm_num [weight]
-    rw [hS, cutAddWeight_apply]
-    linarith
-  · norm_num [cutAddWeight_apply, cut_apply, weight, Fin.sum_univ_three]
+  have hw : -weight ∈ core fun S ↦ ∑ i ∈ S, (-weight) i := by
+    rw [core_finsetSum]
+    rfl
+  refine ⟨?_, by norm_num [Fin.sum_univ_three]⟩
+  rw [basePolytope_eq_neg_core, Set.mem_neg] at hcut ⊢
+  have hx : -(![-1, 1, -1] : Fin 3 → ℝ) = -![1, -2, 1] + -weight := by
+    ext i
+    fin_cases i <;> norm_num [weight]
+  have hf : -cutAddWeight = -cut + fun S ↦ ∑ i ∈ S, (-weight) i := by
+    ext S
+    simp only [Pi.neg_apply, Pi.add_apply, cutAddWeight_apply, sum_neg_distrib, neg_add]
+  rw [hx, hf]
+  exact add_mem_core hcut hw
 
 end TauCeti.Examples.PathCut
