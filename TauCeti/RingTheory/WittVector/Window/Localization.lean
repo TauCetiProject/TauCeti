@@ -322,7 +322,8 @@ theorem locTopology_windowNumerators [TopologicalSpace (𝕎 O)] [IsTopologicalR
     refine continuous_id_iff_le.mp ?_
     rw [← RingHom.coe_id]
     refine P₀.continuous_of_continuous_algebraMap_of_isPowerBounded _ _ L hden₀ (RingHom.id L)
-      (continuous_algebraMap_intervalLocalization p hv hϖ hϖ' hρ₁ hρ₂ hI) fun t ht ↦ ?_
+      (continuous_algebraMap_intervalLocalization p hv hϖ hϖ' hρ₁ hρ₂ hI).continuousAt
+      fun t ht ↦ ?_
     refine (isBounded_windowSubring hv hϖ hϖ' hρ₁ hρ₂ h₁.ge (h₁ ▸ pow_le_pow_left₀ zero_le h₁₂ _)
       (h₂ ▸ pow_le_pow_left₀ zero_le h₁₂ _) h₂.le).isPowerBounded_of_mem ?_
     exact hD ▸ P₀.divBy_mem_locSubring _ _ L ht
