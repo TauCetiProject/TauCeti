@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Analytic.Constructions
+public import Mathlib.Analysis.Analytic.Order
 import Mathlib.Analysis.Analytic.Polynomial
 public import Mathlib.Analysis.Calculus.DSlope
 import Mathlib.Analysis.Calculus.FDeriv.Analytic
@@ -46,6 +47,7 @@ germs of analytic and meromorphic functions are compared with the functions them
   products of those of `f` and `g`.
 * `TauCeti.taylorSeries`: the Taylor series at a point, as a formal power series.
 * `TauCeti.taylorMatrix`: the entrywise Taylor series of a matrix-valued function at zero.
+* `AnalyticAt.X_pow_dvd_taylorSeries_iff`: divisibility by a power of `X` detects analytic order.
 * `TauCeti.taylorSeries_add`, `TauCeti.taylorSeries_mul`, `TauCeti.taylorSeries_const`,
   `TauCeti.taylorSeries_const_smul`, `TauCeti.taylorSeries_pow`, `TauCeti.taylorSeries_prod`,
   `AnalyticAt.taylorSeries_eval`: on analytic functions, `TauCeti.taylorSeries` preserves
@@ -160,6 +162,16 @@ iterated divided difference. -/
 theorem coeff_taylorSeries (n : ℕ) :
     PowerSeries.coeff n (taylorSeries f a) = (swap dslope a)^[n] f a :=
   PowerSeries.coeff_mk _ _
+
+/-- An analytic function vanishes to order at least `k` exactly when its Taylor series
+is divisible by `X ^ k`. -/
+theorem _root_.AnalyticAt.X_pow_dvd_taylorSeries_iff (hf : AnalyticAt 𝕜 f a) {k : ℕ} :
+    PowerSeries.X ^ k ∣ taylorSeries f a ↔ k ≤ analyticOrderAt f a := by
+  simp only [PowerSeries.X_pow_dvd_iff, coeff_taylorSeries]
+  refine ⟨fun h ↦ (natCast_le_analyticOrderAt hf).mpr
+    ⟨_, hf.iterate_dslope a k, Filter.Eventually.of_forall fun z ↦ ?_⟩,
+    fun h _ hi ↦ iterate_dslope_apply_eq_zero_of_lt h hi⟩
+  exact (pow_sub_smul_iterate_dslope_of_zero k h z).symm
 
 /-- The coefficients of the Taylor series of `f` at `a` are those of any power series of `f`
 at `a`. -/

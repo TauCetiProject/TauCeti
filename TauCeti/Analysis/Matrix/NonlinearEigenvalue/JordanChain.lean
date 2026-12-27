@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.Analytic.Order
 public import Mathlib.LinearAlgebra.Matrix.ToLin
 public import TauCeti.Analysis.Matrix.Determinant.TaylorSeries
 import TauCeti.Analysis.Calculus.ContDiff.Matrix
@@ -16,10 +15,15 @@ import TauCeti.LinearAlgebra.Matrix.Divisibility
 
 A nonlinear eigenvalue problem asks for a nonzero vector in the kernel of a matrix
 `F a`. A Jordan chain continues this vector to a formal solution to finite order.
-We work in characteristic zero so that all factorials are invertible.
+We use Taylor series directly, so the equations also work in positive characteristic.
+Over a complete field of characteristic zero, the coefficients of analytic entries
+are the normalized derivatives (`TauCeti.taylorCoeff_apply_eq_iteratedDeriv_div`).
 Complete systems choose independent heads with successively maximal chain lengths.
 These partial multiplicities control the principal part of the inverse at an eigenvalue.
 
+* `TauCeti.isJordanChain_congr` and `TauCeti.IsJordanChain.truncate` allow replacing the
+  unused tail and shortening a chain, with analogous results for left chains.
+* `TauCeti.IsCompleteJordanSystem.antitone` orders the partial multiplicities.
 * `TauCeti.isLeftJordanChain_iff` reduces left chains to right chains of the transpose.
 * `TauCeti.IsJordanChain.le_analyticOrderAt_det` bounds a chain's length by the order
   of the determinant, using the adjugate over the ring of Taylor series.
@@ -39,21 +43,25 @@ open scoped PowerSeries
 
 variable {𝕜 n m : Type*} [NontriviallyNormedField 𝕜]
 
-/-- Entrywise normalized derivative of order `j`, the Taylor coefficient for analytic entries. -/
-def taylorCoeff [CharZero 𝕜] (F : 𝕜 → Matrix m n 𝕜) (a : 𝕜) (j : ℕ) : Matrix m n 𝕜 :=
-  let denom := Units.mk0 (j.factorial : 𝕜) (Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero j))
-  Matrix.of fun r c ↦ iteratedDeriv j (fun z ↦ F z r c) a / (denom : 𝕜)
-
-variable [CharZero 𝕜]
+/-- The order-`j` Taylor coefficient of each entry at `a`. -/
+def taylorCoeff (F : 𝕜 → Matrix m n 𝕜) (a : 𝕜) (j : ℕ) : Matrix m n 𝕜 :=
+  Matrix.of fun r c ↦ coeff j (taylorSeries (fun z ↦ F z r c) a)
 
 @[simp]
 theorem taylorCoeff_apply (F : 𝕜 → Matrix m n 𝕜) (a : 𝕜) (j : ℕ) (r : m) (c : n) :
-    taylorCoeff F a j r c = iteratedDeriv j (fun z ↦ F z r c) a / (j.factorial : 𝕜) := (rfl)
+    taylorCoeff F a j r c = coeff j (taylorSeries (fun z ↦ F z r c) a) := (rfl)
+
+/-- For an analytic entry in characteristic zero the coefficient is its normalized derivative. -/
+theorem taylorCoeff_apply_eq_iteratedDeriv_div [CompleteSpace 𝕜] [CharZero 𝕜]
+    (F : 𝕜 → Matrix m n 𝕜) {a : 𝕜} {r : m} {c : n}
+    (h : AnalyticAt 𝕜 (fun z ↦ F z r c) a) (j : ℕ) :
+    taylorCoeff F a j r c = iteratedDeriv j (fun z ↦ F z r c) a / (j.factorial : 𝕜) := by
+  rw [taylorCoeff_apply, h.coeff_taylorSeries_eq_iteratedDeriv_div]
 
 @[simp]
 theorem taylorCoeff_zero (F : 𝕜 → Matrix m n 𝕜) (a : 𝕜) : taylorCoeff F a 0 = F a := by
   ext
-  simp
+  rw [taylorCoeff_apply, coeff_zero_eq_constantCoeff_apply, constantCoeff_taylorSeries]
 
 @[simp]
 theorem taylorCoeff_transpose (F : 𝕜 → Matrix m n 𝕜) (a : 𝕜) (j : ℕ) :
@@ -71,6 +79,21 @@ structure IsJordanChain (F : 𝕜 → Matrix m n 𝕜) (a : 𝕜) (k : ℕ) (v :
   coeff_eq_zero : ∀ i < k, ∑ j ∈ Finset.range (i + 1), taylorCoeff F a j *ᵥ v (i - j) = 0
 
 variable {F : 𝕜 → Matrix m n 𝕜} {a : 𝕜} {k : ℕ} {v : ℕ → n → 𝕜}
+
+/-- Replacing the unused tail preserves a right chain. -/
+theorem isJordanChain_congr {w : ℕ → n → 𝕜} (he : ∀ i < k, v i = w i) :
+    IsJordanChain F a k v ↔ IsJordanChain F a k w := by
+  have transfer {x y : ℕ → n → 𝕜} (e : ∀ i < k, x i = y i) (h : IsJordanChain F a k x) :
+      IsJordanChain F a k y := by
+    refine ⟨h.pos, e 0 h.pos ▸ h.head_ne_zero, fun i hi ↦ ?_⟩
+    rw [← h.coeff_eq_zero i hi]
+    exact Finset.sum_congr rfl fun j _ ↦ by rw [e _ (lt_of_le_of_lt (Nat.sub_le i j) hi)]
+  exact ⟨transfer he, transfer fun i hi ↦ (he i hi).symm⟩
+
+/-- Any nonempty prefix of a right chain is a right chain. -/
+theorem IsJordanChain.truncate (h : IsJordanChain F a k v) {j : ℕ} (hj : 0 < j) (hle : j ≤ k) :
+    IsJordanChain F a j v :=
+  ⟨hj, h.head_ne_zero, fun i hi ↦ h.coeff_eq_zero i (hi.trans_le hle)⟩
 
 /-- A chain starts with a null vector. -/
 theorem IsJordanChain.head_mem_ker (h : IsJordanChain F a k v) :
@@ -106,13 +129,23 @@ theorem isLeftJordanChain_iff [StarAddMonoid 𝕜] {G : 𝕜 → Matrix n m 𝕜
     exact ⟨h.pos, by simpa using h.head_ne_zero, by
       simpa only [taylorCoeff_transpose, mulVec_transpose] using h.coeff_eq_zero⟩
 
-section Order
+/-- Replacing the unused tail preserves a left chain. -/
+theorem isLeftJordanChain_congr [StarAddMonoid 𝕜] {G : 𝕜 → Matrix n m 𝕜} {w : ℕ → n → 𝕜}
+    (he : ∀ i < k, v i = w i) : IsLeftJordanChain G a k v ↔ IsLeftJordanChain G a k w := by
+  rw [isLeftJordanChain_iff, isLeftJordanChain_iff]
+  exact isJordanChain_congr fun i hi ↦ congrArg star (he i hi)
 
-variable [CompleteSpace 𝕜]
+/-- Any nonempty prefix of a left chain is a left chain. -/
+theorem IsLeftJordanChain.truncate [StarAddMonoid 𝕜] {G : 𝕜 → Matrix n m 𝕜}
+    (h : IsLeftJordanChain G a k v) {j : ℕ} (hj : 0 < j) (hle : j ≤ k) :
+    IsLeftJordanChain G a j v :=
+  isLeftJordanChain_iff.mpr ((isLeftJordanChain_iff.mp h).truncate hj hle)
+
+section Order
 
 /-- The coefficient equations for a chain are exactly divisibility of the formal
 matrix-vector product by `X ^ k` in every coordinate. -/
-theorem isJordanChain_iff_dvd_mulVec (hF : ∀ r c, AnalyticAt 𝕜 (fun z ↦ F z r c) a) :
+theorem isJordanChain_iff_dvd_mulVec :
     IsJordanChain F a k v ↔ 0 < k ∧ v 0 ≠ 0 ∧
       ∀ r, X ^ k ∣ ((Matrix.of fun r c ↦ taylorSeries (fun z ↦ F z r c) a) *ᵥ
         (fun c ↦ PowerSeries.mk fun i ↦ v i c)) r := by
@@ -126,7 +159,7 @@ theorem isJordanChain_iff_dvd_mulVec (hF : ∀ r c, AnalyticAt 𝕜 (fun z ↦ F
     rw [Finset.Nat.sum_antidiagonal_eq_sum_range_succ
       (fun j l ↦ coeff j (taylorSeries (fun z ↦ F z r c) a) *
         coeff l (PowerSeries.mk fun t ↦ v t c))]
-    simp only [coeff_mk, (hF r c).coeff_taylorSeries_eq_iteratedDeriv_div, taylorCoeff_apply]
+    simp only [coeff_mk, taylorCoeff_apply]
   simp only [X_pow_dvd_iff, he]
   exact ⟨fun h ↦ ⟨h.pos, h.head_ne_zero, fun r i hi ↦ congrFun (h.coeff_eq_zero i hi) r⟩,
     fun ⟨hk, hv, h⟩ ↦ ⟨hk, hv, fun i hi ↦ funext fun r ↦ h r i hi⟩⟩
@@ -143,20 +176,13 @@ theorem IsJordanChain.le_analyticOrderAt_det (h : IsJordanChain A a k v)
   have hu : IsUnit (u r) := by
     rw [PowerSeries.isUnit_iff_constantCoeff, constantCoeff_mk, isUnit_iff_ne_zero]
     exact hr
-  have hd : ∀ i, X ^ k ∣ (M *ᵥ u) i := ((isJordanChain_iff_dvd_mulVec hA).mp h).2.2
+  have hd : ∀ i, X ^ k ∣ (M *ᵥ u) i := (isJordanChain_iff_dvd_mulVec.mp h).2.2
   have hdet := Matrix.dvd_mulVec_apply hd M.adjugate r
   rw [mulVec_mulVec, adjugate_mul] at hdet
   simp only [smul_mulVec, one_mulVec, Pi.smul_apply, smul_eq_mul,
     hu.dvd_mul_right] at hdet
-  have hD := AnalyticAt.matrix_det hA
-  have ht : X ^ k ∣ taylorSeries (fun z ↦ (A z).det) a := by
-    rw [taylorSeries_det hA]
-    exact hdet
-  rw [natCast_le_analyticOrderAt_iff_iteratedDeriv_eq_zero hD]
-  intro i hi
-  have hc := X_pow_dvd_iff.mp ht i hi
-  rwa [hD.coeff_taylorSeries_eq_iteratedDeriv_div,
-    div_eq_zero_iff, or_iff_left (Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero i))] at hc
+  rw [← (AnalyticAt.matrix_det hA).X_pow_dvd_taylorSeries_iff, taylorSeries_det hA]
+  exact hdet
 
 end Order
 
@@ -172,6 +198,14 @@ structure IsCompleteJordanSystem (F : 𝕜 → Matrix m n 𝕜) (a : 𝕜) (d : 
   span_eq : span 𝕜 (Set.range fun j ↦ u j 0) = LinearMap.ker (F a).mulVecLin
   maximal : ∀ j k (v : ℕ → n → 𝕜), IsJordanChain F a k v →
     v 0 ∉ span 𝕜 (Set.range fun i : {i : Fin d // i < j} ↦ u i 0) → k ≤ l j
+
+/-- The partial multiplicities are nonincreasing. -/
+theorem IsCompleteJordanSystem.antitone {d : ℕ} {l : Fin d → ℕ}
+    {u : Fin d → ℕ → n → 𝕜} (h : IsCompleteJordanSystem F a d l u) : Antitone l := by
+  intro i j hij
+  refine h.maximal i _ _ (h.chain j) fun hj ↦ h.linearIndependent.notMem_span j (span_mono ?_ hj)
+  rintro _ ⟨t, rfl⟩
+  exact ⟨t.val, (t.property.trans_le hij).ne, rfl⟩
 
 /-- The number of chains in a complete system is the geometric multiplicity. -/
 theorem IsCompleteJordanSystem.finrank_ker {d : ℕ} {l : Fin d → ℕ}
@@ -257,7 +291,7 @@ theorem exists_isCompleteJordanSystem_of_bounded (B : ℕ)
 
 /-- An analytic matrix function with determinant of finite order at `a` admits a
 complete system of Jordan chains there, one per dimension of the kernel. -/
-theorem exists_isCompleteJordanSystem [CompleteSpace 𝕜] [DecidableEq n]
+theorem exists_isCompleteJordanSystem [DecidableEq n]
     {A : 𝕜 → Matrix n n 𝕜} (hA : ∀ r c, AnalyticAt 𝕜 (fun z ↦ A z r c) a)
     (hreg : analyticOrderAt (fun z ↦ (A z).det) a ≠ ⊤) :
     ∃ (l : Fin (finrank 𝕜 (LinearMap.ker (A a).mulVecLin)) → ℕ) (u : _ → ℕ → n → 𝕜),
