@@ -6,10 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.CategoryTheory.Localization.Equivalence
-public import Mathlib.CategoryTheory.Triangulated.Subcategory
+public import Mathlib.CategoryTheory.Triangulated.LocalizingSubcategory
 public import TauCeti.CategoryTheory.Localization.Triangulated
 public import TauCeti.CategoryTheory.ObjectProperty.FactorsThrough
 public import TauCeti.CategoryTheory.ObjectProperty.Retract
+import Mathlib.CategoryTheory.Localization.FiniteProducts
 
 /-!
 # Verdier localizations: kernels and comparison functors
@@ -37,6 +38,8 @@ consequences for Verdier quotients:
 * An object becomes zero in the Verdier quotient by a thick triangulated subcategory `P` exactly
   when it belongs to `P`. A morphism becomes zero in the Verdier quotient by `P` exactly when it
   factors through an object of `P`.
+* A Verdier quotient functor is additive for every preadditive structure on its target, and this
+  target has a triangulated structure for which the functor is triangulated.
 * If moreover `Q` is triangulated, then for `P ≤ Q` the localizer morphism induces a comparison
   triangle functor between the Verdier quotients by `P` and by `Q`
   (`CategoryTheory.LocalizerMorphism.isTriangulated_localizedFunctor`), compatible with the two
@@ -60,6 +63,13 @@ consequences for Verdier quotients:
 
 * `CategoryTheory.ObjectProperty.trW_isInvertedBy_iff`: a triangle functor inverts `P.trW` if and
   only if it kills `P`.
+* `CategoryTheory.ObjectProperty.TrWLocalization.functor_additive` and
+  `CategoryTheory.ObjectProperty.TrWLocalization.exists_isTriangulated`: a localization functor at
+  `P.trW` is additive for every preadditive structure on its target, and a triangle functor for some
+  triangulated structure with this preadditive structure.
+* `CategoryTheory.ObjectProperty.TrWLocalization.isTriangulated_map`: the image of a triangulated
+  subcategory `A` is a triangulated subcategory if `A` is left or right localizing for `P` in the
+  sense of Verdier.
 * `CategoryTheory.ObjectProperty.TrWLocalization.isLocalization_trW_kernel`: a triangulated
   localization functor at `P.trW` is one at the morphisms with cone in its kernel.
 * `CategoryTheory.ObjectProperty.TrWLocalization.isZero_obj_iff`: the kernel of the Verdier
@@ -200,6 +210,52 @@ theorem exists_comp_eq_zero_of_map_eq_zero {Y : C} (f : X₀ ⟶ Y) (hf : L.map 
   exact ⟨i, by rw [reassoc_of% hi, zero_comp]⟩
 
 end Approximation
+
+/-! ### The triangulated structure -/
+
+section Triangulated
+
+variable [IsTriangulated C] [P.IsTriangulated] {D : Type*} [Category* D] (L : C ⥤ D)
+  [L.IsLocalization P.trW]
+
+include P in
+/-- A localization functor at `P.trW` is additive for every preadditive structure on its target. -/
+theorem functor_additive [Preadditive D] : L.Additive := by
+  -- `D` has a unique preadditive structure, and `L` is additive for the localized one.
+  have := Localization.hasFiniteProducts L P.trW
+  have := HasBinaryBiproducts.of_hasBinaryProducts (C := D)
+  have h : Localization.preadditive L P.trW = ‹Preadditive D› := Subsingleton.elim _ _
+  exact h ▸ Localization.functor_additive L P.trW
+
+include P in
+/-- Let `L : C ⥤ D` be a localization functor at `P.trW`, and let `D` have a preadditive structure.
+Then `D` has a shift and a pretriangulated structure for which `L` is a triangle functor. This is
+used in proofs of statements that do not mention a triangulation of `D`. -/
+theorem exists_isTriangulated [Preadditive D] :
+    ∃ (_ : HasShift D ℤ) (_ : L.CommShift ℤ) (_ : HasZeroObject D)
+      (_ : ∀ n : ℤ, (shiftFunctor D n).Additive) (_ : Pretriangulated D), L.IsTriangulated := by
+  have := functor_additive P L
+  let := HasShift.localized L P.trW ℤ
+  let := Functor.CommShift.localized L P.trW ℤ
+  have : HasZeroObject D := L.hasZeroObject_of_additive
+  have (n : ℤ) : (shiftFunctor D n).Additive := by
+    rw [Localization.functor_additive_iff L P.trW]
+    exact Functor.additive_of_iso (L.commShiftIso n)
+  let := Triangulated.Localization.pretriangulated L P.trW
+  exact ⟨_, _, inferInstance, inferInstance, _, inferInstance⟩
+
+include P in
+/-- Let `A` be a triangulated subcategory whose localization at `P` embeds fully faithfully in the
+localization of `C`. This holds if `A` is left or right localizing for `P` in the sense of Verdier.
+Then the objects isomorphic to the image of an object of `A` form a triangulated subcategory. -/
+theorem isTriangulated_map [P.IsClosedUnderIsomorphisms] (A : ObjectProperty C) [A.IsTriangulated]
+    [(A.triangulatedLocalizerMorphism P).IsLocalizedFullyFaithful] [HasZeroObject D]
+    [Preadditive D] [HasShift D ℤ] [∀ n : ℤ, (shiftFunctor D n).Additive] [Pretriangulated D]
+    [L.CommShift ℤ] [L.IsTriangulated] : (A.map L).IsTriangulated := by
+  rw [← L.essImage_ι_comp]
+  exact (A.triangulatedLocalizerMorphism P).isTriangulated_essImage_comp L
+
+end Triangulated
 
 end TrWLocalization
 
