@@ -11,8 +11,9 @@ public import Mathlib.CategoryTheory.Preadditive.Basic
 # The Schur complement of a morphism
 
 Let `j : A ⟶ X`, `u : X ⟶ Y` and `r : Y ⟶ B` be morphisms in a preadditive category such that the
-composite `j ≫ u ≫ r : A ⟶ B` is an isomorphism `e`. Then `X` is the sum of `A` and the cokernel of
-`j`, and `Y` is the sum of `B` and the kernel of `r`. The *Schur complement* of `u` is the morphism
+composite `j ≫ u ≫ r : A ⟶ B` is an isomorphism `e`, and suppose that `j` has a cokernel and `r` has
+a kernel. Then `X` is the sum of `A` and the cokernel of `j`, and `Y` is the sum of `B` and the
+kernel of `r`. The *Schur complement* of `u` is the morphism
 `coker j ⟶ ker r` induced by `u - u ≫ r ≫ e⁻¹ ≫ j ≫ u`. It is an isomorphism if and only if `u` is.
 
 The higher Hasse–Witt operations are Schur complements: there `A ⟶ X` is a step of the conjugate
