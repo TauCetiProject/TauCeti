@@ -248,9 +248,11 @@ theorem torsionMassSeries_eq_mul (hF : IsFunctionField k F) :
 theorem hasProd_rescale_zetaSeries (hF : IsFunctionField k F) :
     HasProd (fun i : ℕ ↦ rescale ((Nat.card k : ℚ)⁻¹ ^ (i + 1))
       ((zetaSeries k F).map (Int.castRingHom ℚ))) (torsionMassSeries k F) :=
-  WithPiTopology.hasProd_rescale_pow_of_nonneg (by positivity)
-    (inv_lt_one_of_one_lt₀ (by exact_mod_cast Finite.one_lt_card))
-    (constantCoeff_torsionMassSeries hF) (fun n ↦ by simp) (torsionMassSeries_eq_mul hF)
+  WithPiTopology.hasProd_rescale_pow
+    (by
+      rw [norm_inv, ← Rat.norm_cast_real, Rat.cast_natCast, Real.norm_natCast]
+      exact inv_lt_one_of_one_lt₀ (by exact_mod_cast Finite.one_lt_card))
+    (constantCoeff_torsionMassSeries hF) (torsionMassSeries_eq_mul hF)
 
 /-- **The recursion for the masses of torsion sheaves**:
 `q ^ l * vol(Coh_{0,l}) = ∑_{i + j = l} A_i * vol(Coh_{0,j})`, where `A_i` is the number of
