@@ -32,6 +32,10 @@ The coordinate morphism factors the general-linear weight torus through the quot
 
 ## Main declarations
 
+* `TauCeti.QuadraticOrthogonal.mem_detKernelPointsSubgroup_splitForm_iff`: the points of
+  `ker(det) ⊆ O(q_l)` over an `R`-algebra `A` are the matrices of determinant one preserving `q_l`
+  over `A`.
+
 In the namespace `TauCeti.AntidiagonalSpecialOrthogonal`:
 
 * `diagGL_torusCharacter_mem_detKernelPointsSubgroup_splitForm`: the diagonal matrix of a torus
@@ -56,12 +60,23 @@ In the namespace `TauCeti.AntidiagonalSpecialOrthogonal`:
 public section
 
 open CategoryTheory Matrix WithConv
-open QuadraticForm (baseChangeForm)
-open TauCeti.QuadraticForm (splitForm splitForm_apply baseChangeForm_splitForm)
+open TauCeti.QuadraticForm (splitForm splitForm_apply)
 
-namespace TauCeti.AntidiagonalSpecialOrthogonal
+namespace TauCeti
 
 universe u w
+
+/-- A matrix lies in `ker(det) ⊆ O(q_l)` over an `R`-algebra `A` when it preserves `q_l` over `A`
+and has determinant one. -/
+theorem QuadraticOrthogonal.mem_detKernelPointsSubgroup_splitForm_iff {R : Type u} [CommRing R]
+    {l : ℕ} {A : Type w} [CommRing A] [Algebra R A] (g : GL (Fin l) A) :
+    g ∈ detKernelPointsSubgroup R l (splitForm R l) A ↔
+      (∀ x, splitForm A l ((g : Matrix (Fin l) (Fin l) A) *ᵥ x) = splitForm A l x) ∧
+        (g : Matrix (Fin l) (Fin l) A).det = 1 := by
+  rw [mem_detKernelPointsSubgroup_iff, mem_pointsSubgroup_iff,
+    QuadraticForm.baseChangeForm_splitForm]
+
+namespace AntidiagonalSpecialOrthogonal
 
 variable (R : Type u) [CommRing R] (l : ℕ)
 
@@ -72,10 +87,8 @@ theorem diagGL_torusCharacter_mem_detKernelPointsSubgroup_splitForm {A : Type w}
     [Algebra R A] (s : ULift.{u} (Fin (l / 2)) → Aˣ) :
     GeneralLinearGroup.diagonal (fun i ↦ torusCharacter s (diagonalTorusWeight.{u} l i)) ∈
       QuadraticOrthogonal.detKernelPointsSubgroup R l (splitForm R l) A := by
-  refine (QuadraticOrthogonal.mem_detKernelPointsSubgroup_iff _).mpr ⟨?_, ?_⟩
-  · refine (QuadraticOrthogonal.mem_pointsSubgroup_iff _).mpr fun z ↦ ?_
-    rw [baseChangeForm_splitForm, splitForm_apply, splitForm_apply,
-        GeneralLinearGroup.coe_diagonal_apply]
+  refine (QuadraticOrthogonal.mem_detKernelPointsSubgroup_splitForm_iff _).mpr ⟨fun z ↦ ?_, ?_⟩
+  · rw [splitForm_apply, splitForm_apply, GeneralLinearGroup.coe_diagonal_apply]
     refine Finset.sum_congr rfl fun i _ ↦ ?_
     simp only [mulVec_diagonal]
     split_ifs
@@ -187,4 +200,6 @@ theorem splitFormDiagonalTorus_def :
           (splitFormDiagonalTorusCoordinateMap R l).op :=
   (rfl)
 
-end TauCeti.AntidiagonalSpecialOrthogonal
+end AntidiagonalSpecialOrthogonal
+
+end TauCeti
