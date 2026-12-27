@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.DirectSum.Module
 public import Mathlib.Algebra.Module.Projective
 public import TauCeti.LinearAlgebra.Matrix.Cartan.Datum.FiniteType.Basic
+import TauCeti.Data.Finsupp.NonposInduction
 import TauCeti.LinearAlgebra.Matrix.Cartan.HeightInduction
 
 /-!
@@ -31,38 +32,6 @@ public section
 open DirectSum
 
 namespace TauCeti.CartanDatum.IsFiniteType
-
-/-- To prove `P β` for all `β ≤ 0`, it is enough to prove it for `β = 0`, and for
-`β - Finsupp.single i 1` when it is known for `β`. -/
-private theorem induction_of_nonpos {ι : Type*} [Finite ι] {P : (ι →₀ ℤ) → Prop}
-    (hzero : P 0) (hsub : ∀ β i, P β → P (β - Finsupp.single i 1)) {β : ι →₀ ℤ} (hβ : β ≤ 0) :
-    P β := by
-  classical
-  have := Fintype.ofFinite ι
-  induction hn : ∑ j, (-β j).toNat using Nat.strong_induction_on generalizing β with
-  | _ n ih =>
-  rcases eq_or_ne β 0 with rfl | h0
-  · exact hzero
-  obtain ⟨i, hi⟩ := DFunLike.ne_iff.1 h0
-  have hi' : β i < 0 := lt_of_le_of_ne (hβ i) hi
-  have h1 : β + Finsupp.single i 1 ≤ 0 := fun j => by
-    have hj : β j ≤ 0 := hβ j
-    change β j + Finsupp.single i 1 j ≤ 0
-    rcases eq_or_ne i j with rfl | hij
-    · rw [Finsupp.single_eq_same]
-      lia
-    · rwa [Finsupp.single_eq_of_ne' hij, add_zero]
-  rw [← add_sub_cancel_right β (Finsupp.single i 1)]
-  refine hsub _ i (ih _ ?_ h1 rfl)
-  rw [← hn]
-  refine Finset.sum_lt_sum (fun j _ => ?_) ⟨i, Finset.mem_univ i, ?_⟩
-  · rw [_root_.add_apply]
-    rcases eq_or_ne i j with rfl | hij
-    · rw [Finsupp.single_eq_same]
-      lia
-    · rw [Finsupp.single_eq_of_ne' hij, add_zero]
-  · rw [_root_.add_apply, Finsupp.single_eq_same]
-    lia
 
 variable {ι X Y : Type*} [Fintype ι] [DecidableEq ι] [AddCommGroup X] [AddCommGroup Y]
   {D : CartanDatum ι X Y} {A : Type*} [Semiring A]
@@ -97,7 +66,7 @@ theorem projective_of_reflection (hD : D.IsFiniteType) (hzero : Module.Projectiv
     rwa [succ_nsmul', ← sub_sub] at h1
   induction β using (D.isFiniteType_iff.1 hD).height_induction with
   | hnonpos β hβ =>
-    exact induction_of_nonpos (P := fun β => Module.Projective A (M β)) hzero (fun _ _ => hsub) hβ
+    exact Finsupp.induction_sub_single_one hβ hzero fun _ _ _ => hsub
   | hstep β i _ hi ih =>
     suffices h : ∀ n : ℕ, Module.Projective A (S i (β - n • Finsupp.single i 1)) from
       Module.Projective.of_equiv (hS i β).some.symm

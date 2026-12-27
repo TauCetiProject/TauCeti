@@ -20,6 +20,9 @@ form of the quantized enveloping algebra, with positive and negative parts `U_A^
 file proves that `U_A^+`, its graded pieces and `U_A^-` are projective over `A`, and that `U_A` is
 flat over `A`.
 
+Here `U_A` is a subalgebra of `U_v` over a field `K` with a map `A → K`. Projectivity needs this map
+to be injective, and flatness of `U_A` is proved when `K` is a fraction field of `A`.
+
 For a simple root `αᵢ`, each graded piece of `U_A^+` is the direct sum of graded pieces of
 `U_A^+ ∩ Tᵢ(U_A^+)` times the divided powers of `Eᵢ`, and also of the divided powers of `Eᵢ` times
 graded pieces of `U_A^+ ∩ Tᵢ⁻¹(U_A^+)`. The braid operator `Tᵢ⁻¹` identifies the pieces of the two
