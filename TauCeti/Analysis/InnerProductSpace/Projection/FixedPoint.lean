@@ -19,6 +19,7 @@ public section
 noncomputable section
 
 open Set TauCeti
+open scoped Pointwise
 
 variable {V : Type*} [NormedAddCommGroup V] {C : Set V}
 variable [InnerProductSpace ℝ V]
@@ -33,13 +34,8 @@ theorem Convex.exists_mem_interior_fixed_of_isometry [CompleteSpace V]
   obtain ⟨r, hr, hb⟩ := Metric.mem_nhds_iff.mp (mem_interior_iff_mem_nhds.mp hx)
   let S := ⋂ z ∈ Metric.ball (0 : V) r, (fun y ↦ y + z) ⁻¹' closure C
   have hs (y : V) : y ∈ S ↔ Metric.ball y r ⊆ closure C := by
-    simp only [S, mem_iInter, mem_preimage]
-    constructor
-    · intro hy z hz
-      simpa using hy (z - y) (by simpa [Metric.mem_ball, dist_eq_norm] using hz)
-    · intro hy z hz
-      apply hy
-      simpa [Metric.mem_ball, dist_eq_norm] using hz
+    rw [← vadd_ball_zero (δ := r) y]
+    simp only [S, mem_iInter, mem_preimage, Set.vadd_set_subset_iff, vadd_eq_add]
   have hne : S.Nonempty := ⟨x, (hs x).mpr (hb.trans subset_closure)⟩
   have hcl : IsClosed S :=
     isClosed_biInter fun _ _ ↦ isClosed_closure.preimage (continuous_id.add continuous_const)
@@ -49,9 +45,7 @@ theorem Convex.exists_mem_interior_fixed_of_isometry [CompleteSpace V]
   refine ⟨metricProj S 0, (h.interior_closure_eq_interior_of_nonempty_interior ⟨x, hx⟩).subset
     (mem_interior_iff_mem_nhds.mpr (Metric.mem_nhds_iff.mpr ⟨r, hr, he⟩)), fun g hg hi ↦ ?_⟩
   refine eq_metricProj_of_norm_sub_eq_infDist hcl.isComplete hv ((hs _).mpr ?_) ?_
-  · intro y hy
-    obtain ⟨z, rfl⟩ := g.surjective y
-    rw [Metric.mem_ball, hi.dist_eq] at hy
-    exact hg ▸ image_closure_subset_closure_image hi.continuous (mem_image_of_mem g (he hy))
+  · rw [← g.surjective.preimage_subset_preimage_iff, hi.preimage_ball]
+    exact he.trans ((mapsTo_iff_image_subset.mpr hg.subset).closure hi.continuous).subset_preimage
   · rw [zero_sub, norm_neg, hi.norm_map_of_map_zero (map_zero g)]
     simpa only [zero_sub, norm_neg] using norm_sub_metricProj hne hcl.isComplete hv 0

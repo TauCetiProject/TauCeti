@@ -54,10 +54,10 @@ theorem one_mem_linearLieAlgebra_stabilizer
   rw [mem_linearLieAlgebra_stabilizer_iff]
   intro t
   rw [exp_real_smul_one]
-  ext y
-  simp only [mem_image, smul_apply, one_apply_eq_self]
-  exact ⟨fun ⟨x, hx, hxy⟩ ↦ hxy ▸ hC _ (Real.exp_pos t) x hx, fun hy ↦
-    ⟨_, hC _ (Real.exp_pos (-t)) y hy, by rw [Real.exp_neg, smul_inv_smul₀ (Real.exp_pos t).ne']⟩⟩
+  have hs (a : ℝ) (ha : 0 < a) : a • C ⊆ C :=
+    smul_set_subset_iff.mpr fun x hx ↦ hC a ha x hx
+  exact Set.Subset.antisymm (hs _ (Real.exp_pos t))
+    ((subset_smul_set_iff₀ (Real.exp_pos t).ne').mpr (hs _ (inv_pos.mpr (Real.exp_pos t))))
 
 end Normed
 

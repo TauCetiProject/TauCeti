@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.Lie.SkewAdjoint.Star
 public import TauCeti.LinearAlgebra.Projection.ProdEquiv
+import TauCeti.Algebra.Star.SelfAdjoint
 
 /-!
 # Adjoint parts of a Lie subalgebra
@@ -57,20 +58,19 @@ theorem lie_mem_skewAdjointSubalgebra (hX : X ∈ L.selfAdjointSubmodule)
 /-- The skew-adjoint subalgebra acts on the self-adjoint part by commutators. -/
 theorem lie_mem_selfAdjointSubmodule (hX : X ∈ L.skewAdjointSubalgebra)
     (hY : Y ∈ L.selfAdjointSubmodule) : ⁅X, Y⁆ ∈ L.selfAdjointSubmodule := by
-  rw [mem_skewAdjointSubalgebra] at hX
+  rw [mem_skewAdjointSubalgebra, ← skewAdjoint.mem_iff] at hX
   rw [mem_selfAdjointSubmodule] at hY ⊢
   refine ⟨L.lie_mem hX.1 hY.1, ?_⟩
-  simp [IsSelfAdjoint, Ring.lie_def, hX.2, hY.2.star_eq, sub_eq_add_neg, add_comm]
+  rw [Ring.lie_def]
+  exact hY.2.mul_sub_mul_of_mem_skewAdjoint hX.2
 
 variable [Invertible (2 : R)]
 
 theorem disjoint_skewAdjointSubalgebra_selfAdjointSubmodule (L : LieSubalgebra R A) :
-    Disjoint L.skewAdjointSubalgebra.toSubmodule L.selfAdjointSubmodule := by
-  refine Submodule.disjoint_def.mpr fun X hK hP ↦ ?_
-  have h := (mem_skewAdjointSubalgebra.mp hK).2.symm.trans
-    (mem_selfAdjointSubmodule.mp hP).2.star_eq
-  have hx : X + X = 0 := by simpa only [neg_add_cancel] using congrArg (· + X) h.symm
-  rw [← invOf_two_smul_add_invOf_two_smul R X, ← smul_add, hx, smul_zero]
+    Disjoint L.skewAdjointSubalgebra.toSubmodule L.selfAdjointSubmodule :=
+  Submodule.disjoint_def.mpr fun _ hK hP ↦
+    (mem_selfAdjointSubmodule.mp hP).2.eq_zero_of_mem_skewAdjoint R
+      (skewAdjoint.mem_iff.mpr (mem_skewAdjointSubalgebra.mp hK).2)
 
 theorem skewAdjointSubalgebra_sup_selfAdjointSubmodule (hL : ∀ X ∈ L, star X ∈ L) :
     L.skewAdjointSubalgebra.toSubmodule ⊔ L.selfAdjointSubmodule = L.toSubmodule := by
@@ -102,12 +102,12 @@ theorem coe_cartanEquiv_apply (hL : ∀ X ∈ L, star X ∈ L)
 theorem existsUnique_add_skewAdjoint_selfAdjoint (hL : ∀ X ∈ L, star X ∈ L) (hX : X ∈ L) :
     ∃! p : A × A, p.1 ∈ L.skewAdjointSubalgebra ∧ p.2 ∈ L.selfAdjointSubmodule ∧
       X = p.1 + p.2 := by
-  obtain ⟨⟨K, P⟩, hp⟩ := (cartanEquiv hL).surjective ⟨X, hX⟩
+  obtain ⟨⟨K, P⟩, hp, hu⟩ := (cartanEquiv hL).bijective.existsUnique ⟨X, hX⟩
   refine ⟨(K, P), ⟨K.property, P.property, ?_⟩, ?_⟩
   · simpa only [coe_cartanEquiv_apply] using (congrArg Subtype.val hp).symm
   rintro ⟨Y, Z⟩ ⟨hY, hZ, hYZ⟩
-  have heq : (⟨Y, hY⟩, ⟨Z, hZ⟩) = (K, P) :=
-    (cartanEquiv hL).injective (by rw [hp, Subtype.ext_iff, coe_cartanEquiv_apply]; exact hYZ.symm)
+  have heq := hu (⟨Y, hY⟩, ⟨Z, hZ⟩) (by
+    simpa only [Subtype.ext_iff, coe_cartanEquiv_apply] using hYZ.symm)
   exact congrArg (fun p ↦ (p.1.val, p.2.val)) heq
 
 end LieSubalgebra

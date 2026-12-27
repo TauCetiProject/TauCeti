@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Convex.Cone.InnerDual
 public import Mathlib.Algebra.Pointwise.Stabilizer
 import Mathlib.Tactic.Linarith
+import TauCeti.GroupTheory.GroupAction.Stabilizer.Basic
 
 /-!
 # Self-dual and symmetric cones
@@ -43,7 +44,7 @@ theorem isSelfDualCone_iff :
   exact forall_congr' fun x ↦ by
     rw [SetLike.mem_coe, PointedCone.mem_dual]
     simp only [innerₗ_apply_apply, real_inner_comm x]
-    exact ⟨fun h ↦ h.symm, fun h ↦ h.symm⟩
+    exact Iff.comm
 
 theorem isSelfDualCone_iff_innerDual_eq [CompleteSpace V] :
     IsSelfDualCone C ↔ (ProperCone.innerDual C : Set V) = C :=
@@ -105,13 +106,12 @@ theorem IsSelfDualCone.star_mem_stabilizer [CompleteSpace V] (hC : IsSelfDualCon
     {g : (V →L[ℝ] V)ˣ} (hg : g ∈ stabilizer (V →L[ℝ] V)ˣ C) :
     star g ∈ stabilizer (V →L[ℝ] V)ˣ C := by
   have hs (u : (V →L[ℝ] V)ˣ) (hu : u ∈ stabilizer (V →L[ℝ] V)ˣ C) :
-      star u • C ⊆ C := by
-    refine smul_set_subset_iff.mpr fun x hx ↦ (isSelfDualCone_iff.mp hC _).mpr fun y hy ↦ ?_
-    rw [Units.smul_def, Units.coe_star, ContinuousLinearMap.smul_def,
+      MapsTo (star u • ·) C C := by
+    refine fun x hx ↦ (isSelfDualCone_iff.mp hC _).mpr fun y hy ↦ ?_
+    simp only [Units.smul_def, Units.coe_star, ContinuousLinearMap.smul_def,
       ContinuousLinearMap.star_eq_adjoint, ContinuousLinearMap.adjoint_inner_left]
-    exact (isSelfDualCone_iff.mp hC _).mp hx _
-      (smul_set_subset_iff.mp (mem_stabilizer_iff.mp hu).subset hy)
-  rw [mem_stabilizer_iff, Set.Subset.antisymm_iff, subset_smul_set_iff, ← star_inv]
+    exact (isSelfDualCone_iff.mp hC _).mp hx _ ((mem_stabilizer_set.mp hu y).mpr hy)
+  rw [TauCeti.mem_stabilizer_set_iff_mapsTo, ← star_inv]
   exact ⟨hs g hg, hs _ ((stabilizer _ C).inv_mem hg)⟩
 
 

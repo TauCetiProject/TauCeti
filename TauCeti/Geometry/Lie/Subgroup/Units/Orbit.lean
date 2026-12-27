@@ -81,11 +81,9 @@ theorem _root_.TauCeti.Lie.EmbeddedLieSubgroupData.range_mvfderiv_orbitMap_units
   let ev := ContinuousLinearMap.apply ℝ V x
   have hφ : MDifferentiableAt 𝓘(ℝ, E) 𝓘(ℝ, V →L[ℝ] V) φ g :=
     (d.contMDiff_unitsVal_subtypeVal.mdifferentiable (by simp)).mdifferentiableAt
-  have hcomp : mvfderiv 𝓘(ℝ, E) (fun k : G ↦ φ k x) g = ev.comp (mvfderiv 𝓘(ℝ, E) φ g) :=
-    ContinuousLinearMap.ext fun w ↦ ev.mvfderiv_comp_apply hφ w
-  -- The target expands the inclusion inside a lambda, so the chain rule rewrite needs φ.
-  change (mvfderiv 𝓘(ℝ, E) (fun k : G ↦ φ k x) g).range = _
-  rw [hcomp, ContinuousLinearMap.toLinearMap_comp, LinearMap.range_comp,
+  -- Express the orbit as evaluation after inclusion so the chain rule matches the target.
+  change (mvfderiv 𝓘(ℝ, E) (ev ∘ φ) g).range = _
+  rw [ev.mvfderiv_comp hφ, ContinuousLinearMap.toLinearMap_comp, LinearMap.range_comp,
     d.range_mvfderiv_unitsVal_subtypeVal g, ← Submodule.map_comp, ← Submodule.map_comp]
   congr 1
 
@@ -105,8 +103,7 @@ theorem surjective_domRestrict_apply_of_not_isMeagre_orbit
     ((ContinuousLinearMap.apply ℝ V x).contMDiff (n := ∞)).comp d.contMDiff_unitsVal_subtypeVal
   rw [← LinearMap.range_eq_top, LinearMap.range_domRestrict]
   by_contra hne
-  have hlt := Submodule.finrank_lt_finrank_of_lt (lt_top_iff_ne_top.mpr hne)
-  rw [finrank_top] at hlt
+  have hlt := Submodule.finrank_lt hne
   have : ProperSpace (V →L[ℝ] V) := FiniteDimensional.proper ℝ _
   have : SecondCountableTopology (V →L[ℝ] V)ˣ :=
     Units.isOpenEmbedding_val.isInducing.secondCountableTopology
@@ -114,7 +111,7 @@ theorem surjective_domRestrict_apply_of_not_isMeagre_orbit
   refine hf.isMeagre_range_of_finrank_mfderiv_lt le_rfl fun g ↦ ?_
   have hr : Module.finrank ℝ (mvfderiv 𝓘(ℝ, E) f g).range =
       Module.finrank ℝ (mfderiv 𝓘(ℝ, E) 𝓘(ℝ, V) f g).range := by
-    rw [mvfderiv, ContinuousLinearMap.toLinearMap_comp, LinearMap.range_comp]
+    rw [TauCeti.range_mvfderiv]
     exact (fromTangentSpace (f g)).toLinearEquiv.finrank_map_eq _
   rw [← hr, d.range_mvfderiv_orbitMap_units x g]
   exact ((ContinuousLinearEquiv.unitsEquiv ℝ V g.val).toLinearEquiv.finrank_map_eq _).trans_lt hlt

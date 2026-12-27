@@ -13,7 +13,7 @@ import Mathlib.Topology.Baire.CompleteMetrizable
 import TauCeti.Analysis.Normed.Operator.Exponential
 import TauCeti.Analysis.InnerProductSpace.Projection.FixedPoint
 import TauCeti.Geometry.Lie.Subgroup.Units.Orbit
-import TauCeti.Topology.Algebra.MulAction.Stabilizer
+import TauCeti.Topology.Algebra.ConstMulAction
 
 /-!
 # Infinitesimal automorphisms of a symmetric cone
@@ -55,12 +55,9 @@ theorem IsSelfDualCone.eq_zero_of_hasEigenvalue_of_apply_eq_zero (hC : IsSelfDua
   by_contra hne
   obtain ⟨v, hv⟩ := hμ.exists_hasEigenvector
   obtain ⟨r, hr, hb⟩ := Metric.mem_nhds_iff.mp (mem_interior_iff_mem_nhds.mp he)
-  have hvp := norm_pos_iff.mpr hv.2
-  let a := r / 2 / ‖v‖
-  have ha : 0 < a := by unfold a; positivity
-  let z := a • v
+  let z := (r / 2 / ‖v‖) • v
   have hz : ‖z‖ = r / 2 := by
-    rw [norm_smul, Real.norm_of_nonneg ha.le, div_mul_cancel₀ _ hvp.ne']
+    simpa [z, div_eq_mul_inv] using norm_smul_inv_norm' (𝕜 := ℝ) (half_pos hr).le hv.2
   have hp : e + z ∈ C := hb (by
     simpa [Metric.mem_ball, dist_eq_norm, hz] using half_lt_self hr)
   have hm : e - z ∈ C := hb (by
@@ -84,8 +81,11 @@ theorem IsSelfDualCone.eq_zero_of_hasEigenvalue_of_apply_eq_zero (hC : IsSelfDua
   rw [map_add, he', hz'] at h1
   rw [map_sub, he', hz'] at h2
   have hle := hC.norm_le_of_add_mem_of_sub_mem h1 h2
-  rw [norm_smul, Real.norm_of_nonneg hb'.le, div_mul_cancel₀ _ hzp.ne'] at hle
-  linarith
+  have hbz : ‖b • z‖ = ‖e‖ + 1 := by
+    simpa [b, div_eq_mul_inv] using
+      norm_smul_inv_norm' (𝕜 := ℝ) (r := ‖e‖ + 1) (by positivity) (norm_pos_iff.mp hzp)
+  rw [hbz] at hle
+  exact (lt_add_one _).not_ge hle
 
 end Complete
 
@@ -133,8 +133,8 @@ theorem IsSelfDualCone.mem_skewAdjointSubalgebra_iff_apply_eq_zero (hC : IsSelfD
       (fun _ hx ↦ hC.star_mem_linearLieSubalgebra hx) hX
   have hk0 := Subgroup.apply_eq_zero_of_mem_skewAdjointSubalgebra hfix hk
   rw [add_apply, hk0, zero_add] at h
-  have hP : (⟨P, hp⟩ : 𝔭) = 0 := hC.injective_eval_selfAdjointSubmodule he
-    (h.trans (map_zero _).symm)
+  have hP : (⟨P, hp⟩ : 𝔭) = 0 :=
+    (LinearMap.map_eq_zero_iff _ (hC.injective_eval_selfAdjointSubmodule he)).mp h
   have h0 : P = 0 := congrArg Subtype.val hP
   rwa [h0, add_zero]
 
@@ -158,8 +158,8 @@ theorem surjective_eval_linearLieSubalgebra (hC : IsSymmetricCone C) (he : e ∈
       ((ContinuousLinearMap.apply ℝ V e).toLinearMap.domRestrict (𝔤).toSubmodule) := by
   have : CompleteSpace V := FiniteDimensional.completeSpace ℝ V
   refine Subgroup.surjective_domRestrict_apply_of_not_isMeagre_orbit
-    (hC.selfDual.isClosed.isClosed_stabilizer_set
-      (fun _ ↦ Units.continuous_val.clm_apply continuous_const)) fun hm ↦ ?_
+    (hC.selfDual.isClosed.stabilizer
+      (fun _ _ ↦ Units.continuous_val.clm_apply continuous_const)) fun hm ↦ ?_
   refine not_isMeagre_of_isOpen isOpen_interior ⟨e, he⟩ (hm.mono fun y hy ↦ ?_)
   obtain ⟨g, hg, hgy⟩ := hC.transitive e he y hy
   exact ⟨⟨g, hg⟩, hgy⟩
@@ -185,10 +185,8 @@ theorem finrank_selfAdjointSubmodule (hC : IsSymmetricCone C) :
 
 /-- Evaluation at an interior point identifies the self-adjoint part with the ambient space. -/
 def selfAdjointEvalEquiv (hC : IsSymmetricCone C) (he : e ∈ interior C) : 𝔭 ≃ₗ[ℝ] V :=
-  LinearEquiv.ofBijective _
-    ⟨hC.selfDual.injective_eval_selfAdjointSubmodule he,
-      (LinearMap.injective_iff_surjective_of_finrank_eq_finrank hC.finrank_selfAdjointSubmodule).mp
-        (hC.selfDual.injective_eval_selfAdjointSubmodule he)⟩
+  LinearEquiv.ofInjectiveOfFinrankEq _ (hC.selfDual.injective_eval_selfAdjointSubmodule he)
+    hC.finrank_selfAdjointSubmodule
 
 @[simp]
 theorem selfAdjointEvalEquiv_apply (hC : IsSymmetricCone C) (he : e ∈ interior C) (P : 𝔭) :
@@ -204,9 +202,8 @@ theorem selfAdjointEvalEquiv_symm_apply_apply (hC : IsSymmetricCone C) (he : e �
 value at the chosen interior point. -/
 theorem existsUnique_mem_selfAdjointSubmodule_apply_eq (hC : IsSymmetricCone C)
     (he : e ∈ interior C) (x : V) : ∃! P : V →L[ℝ] V, P ∈ 𝔭 ∧ P e = x := by
-  let f := hC.selfAdjointEvalEquiv he
-  refine ⟨(f.symm x).val, ⟨(f.symm x).property, f.apply_symm_apply x⟩, fun P ⟨hp, hx⟩ ↦ ?_⟩
-  exact congrArg Subtype.val (f.injective (a₁ := ⟨P, hp⟩) (hx.trans (f.apply_symm_apply x).symm))
+  obtain ⟨P, hP, hu⟩ := (hC.selfAdjointEvalEquiv he).bijective.existsUnique x
+  exact ⟨P, ⟨P.property, hP⟩, fun Q ⟨hq, hx⟩ ↦ congrArg Subtype.val (hu ⟨Q, hq⟩ hx)⟩
 
 /-- The dimension of the Lie algebra is the dimension of the skew-adjoint
 part plus the dimension of the space. -/
