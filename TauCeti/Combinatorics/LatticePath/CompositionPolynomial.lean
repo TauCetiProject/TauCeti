@@ -12,6 +12,7 @@ import TauCeti.Algebra.BigOperators.Fin
 import TauCeti.Algebra.BigOperators.Ring.Int
 import TauCeti.Algebra.Polynomial.Reverse.Truncation
 import TauCeti.Algebra.Ring.NegOnePow
+import TauCeti.Combinatorics.Enumerative.Composition.Length
 import TauCeti.Combinatorics.Enumerative.Composition.Refinement
 import TauCeti.Data.Fin.PartialProd
 import TauCeti.Data.Fin.Tuple.Basic
@@ -145,6 +146,7 @@ def properSuffixSums (α : Composition n) : Finset (Fin (n + 1)) :=
   (α.reverse.boundaries.erase 0).erase (Fin.last n)
 
 /-- A proper suffix sum is an interior point whose reflection is a boundary. -/
+@[simp]
 theorem mem_properSuffixSums {α : Composition n} {j : Fin (n + 1)} :
     j ∈ α.properSuffixSums ↔ j ≠ 0 ∧ j ≠ Fin.last n ∧ j.rev ∈ α.boundaries := by
   rw [properSuffixSums, mem_erase, mem_erase, mem_boundaries_reverse]
@@ -156,22 +158,22 @@ theorem mem_properSuffixSums_iff_exists_sum_drop {α : Composition n} {j : Fin (
     j ∈ α.properSuffixSums ↔ ∃ k, 0 < k ∧ k < α.length ∧ (α.blocks.drop k).sum = j := by
   have hdrop (k : ℕ) : (α.blocks.drop k).sum = n - α.sizeUpTo k := by
     rw [← drop_blocks, blocks_sum]
-  simp only [mem_properSuffixSums, mem_boundaries_iff, hdrop, Fin.val_rev, ne_eq, Fin.ext_iff,
-    Fin.val_zero, Fin.val_last]
+  have hmem : j ∈ α.properSuffixSums ↔
+      (j.rev : ℕ) ∈ ((α.boundaries.map Fin.valEmbedding).erase 0).erase n := by
+    rw [mem_properSuffixSums, mem_erase, mem_erase]
+    change _ ↔ (j.rev : ℕ) ≠ (Fin.last n : ℕ) ∧ (j.rev : ℕ) ≠ ((0 : Fin (n + 1)) : ℕ) ∧
+      Fin.valEmbedding j.rev ∈ α.boundaries.map Fin.valEmbedding
+    rw [mem_map']
+    simp only [ne_eq, ← Fin.ext_iff, Fin.rev_eq_iff, Fin.rev_last, Fin.rev_zero]
+  rw [hmem, erase_boundaries_eq_image_sizeUpTo, mem_image]
+  simp only [mem_Icc, hdrop, Fin.val_rev]
   have hj := j.isLt
   constructor
-  · rintro ⟨h0, hn, k, hk⟩
-    refine ⟨k, Nat.pos_of_ne_zero ?_, lt_of_not_ge fun hl ↦ ?_, by omega⟩
-    · rintro rfl
-      rw [sizeUpTo_zero] at hk
-      omega
-    · rw [α.sizeUpTo_ofLength_le k hl] at hk
-      omega
+  · rintro ⟨k, ⟨hk0, hkl⟩, hk⟩
+    exact ⟨k, by omega, by omega, by omega⟩
   · rintro ⟨k, hk0, hkl, hk⟩
-    have h1 := α.le_sizeUpTo hkl.le
-    have h2 := α.sizeUpTo_strict_mono hkl
-    have h3 := α.sizeUpTo_le (k + 1)
-    exact ⟨by omega, by omega, k, by omega⟩
+    have hle := α.sizeUpTo_le k
+    exact ⟨k, ⟨by omega, by omega⟩, by omega⟩
 
 /-- `α` refines `β` exactly when the proper suffix sums of `β` are among those of `α`. -/
 @[simp]
@@ -425,17 +427,10 @@ theorem upsilonPolynomial_ones_two : (ones 2).upsilonPolynomial = 1 - X := by
 
 /-- `Υ_(2) = q - q²`. -/
 theorem upsilonPolynomial_single_two : (single 2 two_pos).upsilonPolynomial = X - X ^ 2 := by
-  have huniv : (univ : Finset (Composition 2)) = {single 2 two_pos, ones 2} := by
-    ext α
-    have h1 := α.length_le
-    have h2 := α.length_pos_of_pos two_pos
-    rw [mem_insert, mem_singleton, eq_single_iff_length, eq_ones_iff_length]
-    simp only [mem_univ, true_iff]
-    omega
   have hne : single 2 two_pos ≠ ones 2 := by
     simp [eq_ones_iff_length]
-  rw [upsilonPolynomial_eq_sum_psiPolynomial, filter_true_of_mem, huniv, sum_pair hne,
-    psiPolynomial_single, psiPolynomial_ones_two, single_length, ones_length]
+  rw [upsilonPolynomial_eq_sum_psiPolynomial, filter_true_of_mem, univ_composition_two,
+    sum_pair hne, psiPolynomial_single, psiPolynomial_ones_two, single_length, ones_length]
   · ring
   · intro α _
     rw [boundaries_single, insert_subset_iff, singleton_subset_iff]
