@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Homology.DerivedCategory.SingleTriangle
+public import Mathlib.Algebra.Homology.DerivedCategory.Basic
 public import TauCeti.CategoryTheory.Preadditive.Compact.Basic
 public import TauCeti.CategoryTheory.Triangulated.LocalizingClosure
 public import TauCeti.RepresentationTheory.Smooth.Grothendieck
@@ -102,7 +102,7 @@ theorem localizingClosure_ofMulAction_quotient_eq_top
     (hU : ∀ K ∈ 𝒦, HasUnitProOrder A K) :
     ((ObjectProperty.ofObj fun K : 𝒦 ↦
       SmoothRep.of.{max u v} (ofMulAction A G (G ⧸ (K.val : Subgroup G)))).map
-        (singleFunctor (SmoothRep.{max u v} A G) 0)).localizingClosure = ⊤ := 
+        (singleFunctor (SmoothRep.{max u v} A G) 0)).localizingClosure = ⊤ :=
   localizingClosure_map_singleFunctor_eq_top (isSeparating_ofMulAction_quotient A h𝒦)
     (projective_of_ofObj hc hU)
     ((ObjectProperty.ofObj_le_iff _ _).2 fun K ↦

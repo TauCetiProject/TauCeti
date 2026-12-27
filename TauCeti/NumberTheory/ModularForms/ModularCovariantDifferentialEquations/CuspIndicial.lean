@@ -101,6 +101,17 @@ theorem cuspPrefactor_eq_cpow (n : ℤ) (r : ℂ) {q : ℂ} (hq : q ≠ 0) :
   simp only [Function.Periodic.invQParam, Complex.ofReal_one]
   field_simp [Complex.two_pi_I_ne_zero]
 
+open Function.Periodic in
+/-- On the logarithmic lift, the integer and complex shifts combine into one exponential. -/
+theorem cuspPrefactor_eq_qParam (n : ℤ) (r : ℂ) {q : ℂ} (hq : q ≠ 0) :
+    cuspPrefactor n r q = qParam 1 (((n : ℂ) + r) * invQParam 1 q) := by
+  rw [cuspPrefactor_def, add_mul, TauCeti.Periodic.qParam_add, mul_comm]
+  congr 1
+  · have h := TauCeti.Periodic.qParam_zpow (h := 1) (invQParam 1 q) n
+    rw [qParam_right_inv one_ne_zero hq] at h
+    rw [h, qParam, ← mul_assoc]
+  · simp [qParam, mul_assoc]
+
 /-- The scalar cusp prefactor is nonzero at every nonzero cusp coordinate. -/
 theorem cuspPrefactor_ne_zero (n : ℤ) (r : ℂ) {q : ℂ} (hq : q ≠ 0) :
     cuspPrefactor n r q ≠ 0 := by
