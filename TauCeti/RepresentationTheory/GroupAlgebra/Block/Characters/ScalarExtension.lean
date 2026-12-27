@@ -7,16 +7,17 @@ module
 
 public import TauCeti.RepresentationTheory.GroupAlgebra.Block.Characters
 public import TauCeti.RepresentationTheory.CharacterTable.BaseChange
-import Mathlib.RingTheory.Flat.Basic
+import TauCeti.RepresentationTheory.AsAlgebraHom
 import TauCeti.RepresentationTheory.GroupAlgebra.Split
 import TauCeti.RepresentationTheory.Irreducible.Absolute.BaseChange
+import TauCeti.RepresentationTheory.Irreducible.Absolute.Independence
 
 /-!
 # Ordinary block characters under scalar extension
 
-Over an extension of a splitting field of characteristic zero, the ordinary characters in a
-block are obtained by mapping the values of the original characters into the larger field. This
-refines the bijection on all irreducible characters to the sets attached to individual blocks
+Over an extension of a splitting field, the block characters are obtained by mapping the
+values of the original characters into the larger field. This refines the bijection on all
+irreducible characters to the sets attached to individual blocks
 when the maps on coefficient rings and fields commute.
 -/
 
@@ -27,8 +28,29 @@ open scoped MonoidAlgebra
 
 namespace TauCeti
 
+/-- An absolutely irreducible character belongs to a block exactly when the block acts as the
+identity on its representation. -/
+private theorem character_mem_blockCharacters_iff_of_isAbsolutelyIrreducible
+    {O K G V : Type*} [CommSemiring O] [Field K] [Group G] [Algebra O K]
+    [AddCommGroup V] [Module K V] {b : O[G]} {ρ : Representation K G V}
+    (hρ : ρ.IsAbsolutelyIrreducible) :
+    ρ.character ∈ blockCharacters K b ↔
+      ρ.asAlgebraHom (mapRingHom G (algebraMap O K) b) = 1 := by
+  have := hρ.isIrreducible
+  have := hρ.finiteDimensional
+  rw [mem_blockCharacters_iff]
+  have key {n : ℕ} (σ : Representation K G (Fin n → K)) [σ.IsIrreducible]
+      (h : σ.character = ρ.character) :
+      σ.asAlgebraHom (mapRingHom G (algebraMap O K) b) = 1 ↔
+        ρ.asAlgebraHom (mapRingHom G (algebraMap O K) b) = 1 := by
+    obtain ⟨φ⟩ := Representation.nonempty_equiv_of_character_eq_of_isAbsolutelyIrreducible hρ h.symm
+    rw [← φ.conjAlgEquiv_asAlgebraHom, map_eq_one_iff _ (φ.toLinearEquiv.conjAlgEquiv K).injective]
+  refine ⟨fun ⟨n, σ, hσ, h, hb⟩ ↦ (key σ h).mp hb, fun hb ↦ ?_⟩
+  obtain ⟨n, σ, hσ, h⟩ := mem_irreducibleCharacters_iff.mp (character_mem_irreducibleCharacters ρ)
+  exact ⟨n, σ, hσ, h, (key σ h).mpr hb⟩
+
 variable {O O' K L G : Type*} [CommSemiring O] [CommSemiring O'] [Field K] [Field L]
-  [CharZero K] [Algebra O K] [Algebra O' L] [Algebra K L] [Group G] [Finite G]
+  [Algebra O K] [Algebra O' L] [Algebra K L] [Group G] [Finite G]
   {f : O →+* O'} (hf : (algebraMap O' L).comp f = (algebraMap K L).comp (algebraMap O K))
   (hK : ∀ V : FDRep K G, Simple V → Module.finrank K (V ⟶ V) = 1)
   {b : O[G]}
@@ -42,13 +64,12 @@ theorem algebraMap_comp_mem_blockCharacters_iff {χ : G → K} :
       χ ∈ blockCharacters K b := by
   by_cases hχ : χ ∈ irreducibleCharacters K G
   · obtain ⟨n, ρ, hρ, rfl⟩ := mem_irreducibleCharacters_iff.mp hχ
-    let : CharZero L := charZero_of_injective_algebraMap (algebraMap K L).injective
-    let : (ρ.baseChange L).IsIrreducible :=
-      ((Representation.isAbsolutelyIrreducible_baseChange_iff (K := L)).mpr
-        (Representation.IsIrreducible.isAbsolutelyIrreducible_of_scalarSchur hK hρ)).isIrreducible
+    have habs := hρ.isAbsolutelyIrreducible_of_scalarSchur hK
+    have habsL := (Representation.isAbsolutelyIrreducible_baseChange_iff (K := L)).mpr habs
     have hchar : algebraMap K L ∘ ρ.character = (ρ.baseChange L).character :=
       funext fun g ↦ (ρ.character_baseChange g).symm
-    rw [hchar, character_mem_blockCharacters_iff, character_mem_blockCharacters_iff]
+    rw [hchar, character_mem_blockCharacters_iff_of_isAbsolutelyIrreducible habsL,
+      character_mem_blockCharacters_iff_of_isAbsolutelyIrreducible habs]
     rw [← RingHom.comp_apply, ← mapRingHom_comp, hf, mapRingHom_comp, RingHom.comp_apply,
       Representation.asAlgebraHom_baseChange_mapRingHom]
     rw [← LinearMap.baseChange_one (A := L) K (Fin n → K), LinearMap.baseChange_inj]
@@ -62,11 +83,11 @@ of the original block by extending its values. -/
 theorem bijOn_algebraMap_comp_blockCharacters :
     Set.BijOn (fun χ : G → K ↦ algebraMap K L ∘ χ) (blockCharacters K b)
       (blockCharacters L (mapRingHom G f b)) := by
-  refine ⟨fun _ hχ ↦ (algebraMap_comp_mem_blockCharacters_iff hf hK).mpr hχ,
-    (algebraMap K L).injective.comp_left.injOn, ?_⟩
-  intro χ hχ
-  obtain ⟨ψ, -, rfl⟩ := (bijOn_algebraMap_comp_irreducibleCharacters L hK).surjOn
-    (blockCharacters_subset_irreducibleCharacters L (mapRingHom G f b) hχ)
-  exact ⟨ψ, (algebraMap_comp_mem_blockCharacters_iff hf hK).mp hχ, rfl⟩
+  have h := (bijOn_algebraMap_comp_irreducibleCharacters L hK).subset_right
+    (blockCharacters_subset_irreducibleCharacters L (mapRingHom G f b))
+  have hpre : (fun χ : G → K ↦ algebraMap K L ∘ χ) ⁻¹'
+      blockCharacters L (mapRingHom G f b) = blockCharacters K b :=
+    Set.ext fun _ ↦ algebraMap_comp_mem_blockCharacters_iff hf hK
+  rwa [hpre, Set.inter_eq_right.mpr (blockCharacters_subset_irreducibleCharacters K b)] at h
 
 end TauCeti

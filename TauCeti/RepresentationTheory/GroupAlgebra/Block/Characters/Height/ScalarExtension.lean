@@ -11,7 +11,7 @@ public import TauCeti.RepresentationTheory.GroupAlgebra.Block.Characters.ScalarE
 /-!
 # Height-zero characters under scalar extension
 
-A compatible extension of the coefficient ring, the characteristic-zero splitting field and the
+A compatible extension of the coefficient ring, the splitting field and the
 residue field preserves the subset of ordinary block characters of height zero. Thus the
 comparison of ordinary block characters also compares the sets counted in the Alperin–McKay
 property.
@@ -25,7 +25,7 @@ open scoped MonoidAlgebra
 namespace TauCeti
 
 variable {O O' K L k k' G : Type*} [CommSemiring O] [CommSemiring O'] [Field K] [Field L]
-  [CharZero K] [Algebra O K] [Algebra O' L] [Algebra K L] [CommSemiring k] [CommSemiring k']
+  [Algebra O K] [Algebra O' L] [Algebra K L] [CommSemiring k] [CommSemiring k']
   [Group G] [Finite G] {f : O →+* O'} {g : k →+* k'} {π : O →+* k} {π' : O' →+* k'}
   {p : ℕ} {b : O[G]}
   (hf : (algebraMap O' L).comp f = (algebraMap K L).comp (algebraMap O K))
@@ -49,11 +49,11 @@ the height-zero characters of the extended block. -/
 theorem bijOn_algebraMap_comp_heightZeroCharacters :
     Set.BijOn (fun χ : G → K ↦ algebraMap K L ∘ χ) (heightZeroCharacters K p π b)
       (heightZeroCharacters L p π' (mapRingHom G f b)) := by
-  refine ⟨fun _ hχ ↦ (algebraMap_comp_mem_heightZeroCharacters_iff hf hK hg hπ).mpr hχ,
-    (algebraMap K L).injective.comp_left.injOn, ?_⟩
-  intro χ hχ
-  obtain ⟨ψ, -, rfl⟩ := (bijOn_algebraMap_comp_blockCharacters hf hK).surjOn
-    ((mem_heightZeroCharacters_iff.mp hχ).1)
-  exact ⟨ψ, (algebraMap_comp_mem_heightZeroCharacters_iff hf hK hg hπ).mp hχ, rfl⟩
+  have h := (bijOn_algebraMap_comp_blockCharacters hf hK).subset_right
+    (heightZeroCharacters_subset_blockCharacters L p π' (mapRingHom G f b))
+  have hpre : (fun χ : G → K ↦ algebraMap K L ∘ χ) ⁻¹'
+      heightZeroCharacters L p π' (mapRingHom G f b) = heightZeroCharacters K p π b :=
+    Set.ext fun _ ↦ algebraMap_comp_mem_heightZeroCharacters_iff hf hK hg hπ
+  rwa [hpre, Set.inter_eq_right.mpr (heightZeroCharacters_subset_blockCharacters K p π b)] at h
 
 end TauCeti
