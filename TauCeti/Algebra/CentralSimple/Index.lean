@@ -10,8 +10,10 @@ public import TauCeti.Algebra.CentralSimple.MaximalSubfield.Separable
 public import Mathlib.Algebra.Central.Matrix
 public import Mathlib.RingTheory.SimpleRing.Matrix
 import Mathlib.Data.Matrix.Composition
+import TauCeti.Algebra.Algebra.Tower
 import TauCeti.Algebra.CentralSimple.Wedderburn
 import TauCeti.RingTheory.Semisimple.MatrixDivisionRing
+import TauCeti.RingTheory.Semisimple.SimpleArtinian
 
 /-!
 # The index of a central simple algebra
@@ -51,6 +53,9 @@ field.
 * `TauCeti.Algebra.isSplittingField_matrix_iff`: a field splits a positive-size matrix algebra over
   `A` exactly when it splits `A`.
 * `TauCeti.Algebra.index_baseChange_dvd`: scalar extension replaces the index by a divisor.
+* `TauCeti.Algebra.finrank_of_isSimpleModule`: the simple module has dimension
+  `deg K A * index K A`.
+* `TauCeti.Algebra.deg_mul_index_dvd_finrank`: this number divides the dimension of every module.
 
 ## References
 
@@ -330,6 +335,48 @@ theorem index_baseChange_dvd (L : Type*) [Field L] [Algebra K L] :
     index_eq_of_algEquiv ((Algebra.TensorProduct.congr (AlgEquiv.refl (R := L) (A₁ := L)) e).trans
       (matrixCoeffBaseChangeAlgEquiv K L (Fin n) D)), index_matrix]
   exact index_dvd_deg L (L ⊗[K] D)
+
+section Modules
+
+variable (K A)
+
+/-- **The dimension of the simple module.** Over a central simple `K`-algebra `A`, the simple module
+has dimension `deg K A * index K A`. -/
+theorem finrank_of_isSimpleModule (S : Type*) [AddCommGroup S] [Module K S] [Module A S]
+    [IsScalarTower K A S] [IsSimpleModule A S] : finrank K S = deg K A * index K A := by
+  obtain ⟨n, _, D, _, _, _, _, -, ⟨e⟩⟩ :=
+    IsSimpleRing.exists_algEquiv_matrix_centralDivisionRing K A
+  -- The columns `Dⁿ` are a simple module over `A ≃ Mₙ(D)`, so they are isomorphic to `S`.
+  let _ : Module A (Fin n → D) := Module.compHom _ (e : A →+* Matrix (Fin n) (Fin n) D)
+  have : IsScalarTower K A (Fin n → D) := e.toAlgHom.isScalarTower_compHom
+  have : RingHomSurjective (e : A →+* Matrix (Fin n) (Fin n) D) := ⟨e.surjective⟩
+  let l : (Fin n → D) →ₛₗ[(e : A →+* Matrix (Fin n) (Fin n) D)] (Fin n → D) :=
+    { AddMonoidHom.id _ with map_smul' := fun _ _ ↦ rfl }
+  have : IsSimpleModule A (Fin n → D) :=
+    (l.isSimpleModule_iff_of_bijective Function.bijective_id).2 inferInstance
+  have : IsArtinianRing A := IsArtinianRing.of_finite K A
+  obtain ⟨φ⟩ := IsSimpleRing.nonempty_linearEquiv_of_isSimpleModule A S (Fin n → D)
+  rw [(φ.restrictScalars K).finrank_eq,
+    deg_eq_mul_index_of_algEquiv_matrix e, index_eq_deg_of_algEquiv_matrix e,
+    finrank_pi_fintype, Finset.sum_const, Finset.card_univ, Fintype.card_fin, smul_eq_mul,
+    ← deg_sq K D, sq, mul_assoc]
+
+/-- **The dimension of a module over a central simple algebra** `A` is a multiple of
+`deg K A * index K A`. For an infinite-dimensional module, `finrank` is zero. -/
+theorem deg_mul_index_dvd_finrank (M : Type*) [AddCommGroup M] [Module K M] [Module A M]
+    [IsScalarTower K A M] : deg K A * index K A ∣ finrank K M := by
+  by_cases hM : FiniteDimensional K M
+  · have : IsArtinianRing A := IsArtinianRing.of_finite K A
+    have : Module.Finite A M := .of_restrictScalars_finite K A M
+    obtain ⟨S, _⟩ := IsSemisimpleModule.exists_simple_submodule A A
+    obtain ⟨n, ⟨φ⟩⟩ := (IsIsotypicOfType.of_isSimpleRing A S M).linearEquiv_fun
+    rw [(φ.restrictScalars K).finrank_eq, finrank_pi_fintype, Finset.sum_const,
+      finrank_of_isSimpleModule K A S]
+    exact Dvd.intro_left _ rfl
+  · rw [finrank_of_not_finite hM]
+    exact dvd_zero _
+
+end Modules
 
 end Algebra
 

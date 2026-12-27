@@ -169,6 +169,10 @@ theorem iterateRelativeFrobenius_zero :
     π.iterateRelativeFrobenius p hS 0 ≫ (π.iterateFrobeniusTwistZeroIso p hS).hom = 𝟙 X := by
   simp
 
+/-- The zeroth iterated relative Frobenius is an isomorphism. -/
+instance isIso_iterateRelativeFrobenius_zero : IsIso (π.iterateRelativeFrobenius p hS 0) :=
+  .of_isIso_fac_right (π.iterateRelativeFrobenius_zero p hS)
+
 /-- The first iterated relative Frobenius is the relative Frobenius, under the identification of
 `X ×_{S, F_S^1} S` with the Frobenius twist `X ×_{S, F_S} S`. -/
 @[reassoc]

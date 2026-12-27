@@ -376,19 +376,12 @@ private theorem singularHomologyMap_complZeroPairIso_hom_orientedFiberGenerator_
   have he' : b' ∈ e'.baseSet := FiberBundle.mem_baseSet_trivializationAt' b'
   set e := trivializationAt F E b
   have he : b ∈ e.baseSet := FiberBundle.mem_baseSet_trivializationAt' b
-  set T : F ≃L[ℝ] F := (e'.continuousLinearEquivAt ℝ b' he').symm.trans
-    (A.trans (e.continuousLinearEquivAt ℝ b he))
+  set T : F ≃L[ℝ] F := ((e'.continuousLinearEquivAt ℝ b' he').symm.trans A).trans
+    (e.continuousLinearEquivAt ℝ b he)
   have hmap : e.mapOrientation ι he (Orientation.map ι A.toLinearEquiv o) =
       Orientation.map ι T.toLinearEquiv ω := by
-    -- The trivializations read orientations through their linear equivalences at the fibre.
-    rw [← ho, Trivialization.mapOrientation_apply, Trivialization.mapOrientation_apply,
-      ← e.continuousLinearEquivAt_toLinearEquiv ℝ he,
-      ← e'.continuousLinearEquivAt_toLinearEquiv ℝ he', ← Orientation.map_trans,
-      ← Orientation.map_trans]
-    congr 2
-    ext x
-    simp only [T, LinearEquiv.trans_apply, ContinuousLinearEquiv.coe_toLinearEquiv,
-      ContinuousLinearEquiv.trans_apply, ContinuousLinearEquiv.symm_apply_apply]
+    rw [← ho]
+    exact e'.mapOrientation_map_continuousLinearEquiv e he' he A o
   have hTH : TopPair.singularHomologyMap T.complZeroPairIso.hom (ModuleCat.of K K) (finrank ℝ F) =
       (SignType.sign (T : F →L[ℝ] F).det : ℤ) • 𝟙 _ := by
     rw [ContinuousLinearEquiv.complZeroPairIso_hom]

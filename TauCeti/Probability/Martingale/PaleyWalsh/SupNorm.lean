@@ -19,7 +19,8 @@ In the supremum-norm space of real functions on the leaves of a depth `n` binary
 there is a zero-start Paley–Walsh path whose terminal norm is at most two, while its
 alternating deterministic sign transform has terminal norm at least `n` at every sample.
 Consequently every uniform transform bound on this space is at least `n / 2`, at every
-positive exponent, including infinity.
+positive exponent, including infinity. Starting the path at the constant vector `-1/2`
+instead centers its active coordinates at `±1/2` and reduces the terminal bound to `3/2`.
 
 Each leaf coordinate is active until the first disagreement with the sampled path.
 Before that disagreement its increments alternate between one and minus one. At the
@@ -73,17 +74,19 @@ private theorem sup_increment (n k : ℕ) (w t : Fin n → Bool) :
   · cases finiteWordBits n k w <;> cases finiteWordBits n k t <;> simp [h]
   · simp [h]
 
-private theorem sup_smul_state (n : ℕ) (c : ℕ → ℝ) (K : ℝ) (hK : 0 ≤ K)
+private theorem sup_smul_state (n : ℕ) (c : ℕ → ℝ) (a K : ℝ)
     (hc : ∀ i < n, ‖c i‖ ≤ 1)
-    (hpartial : ∀ k ≤ n, ‖∑ j ∈ range k, c j * (-1 : ℝ) ^ j‖ ≤ K)
+    (hpartial : ∀ k ≤ n, ‖a + ∑ j ∈ range k, c j * (-1 : ℝ) ^ j‖ ≤ K)
     (k : ℕ) (hk : k ≤ n) (w t : Fin n → Bool) :
     let X := paleyWalshProcess (finiteWordBits n) 0
       (fun j e ↦ c j • paleyWalshSupAmplitudes n j e)
     (bitPrefix (finiteWordBits n) k w = bitPrefix (finiteWordBits n) k t →
-      X k w t = ∑ j ∈ range k, c j * (-1 : ℝ) ^ j) ∧ ‖X k w t‖ ≤ K + 1 := by
+      X k w t = ∑ j ∈ range k, c j * (-1 : ℝ) ^ j) ∧ ‖a + X k w t‖ ≤ K + 1 := by
   dsimp only
   induction k with
-  | zero => simp [paleyWalshProcess_of_nonpos, hK.trans (by linarith : K ≤ K + 1)]
+  | zero =>
+    have ha : ‖a‖ ≤ K := by simpa using hpartial 0 (Nat.zero_le n)
+    simpa using ha.trans (le_add_of_nonneg_right zero_le_one)
   | succ k ih =>
     obtain ⟨heq, hbound⟩ := ih (by omega)
     have hstep : paleyWalshProcess (finiteWordBits n) 0
@@ -108,7 +111,8 @@ private theorem sup_smul_state (n : ℕ) (c : ℕ → ℝ) (K : ℝ) (hK : 0 ≤
       · intro hs
         simp only [bitPrefix_succ, Fin.snoc_inj] at hs
         simp [hs.2, sum_range_succ]
-      · refine (norm_add_le _ _).trans (add_le_add (hpartial k (by omega)) ?_)
+      · rw [← add_assoc]
+        refine (norm_add_le _ _).trans (add_le_add (hpartial k (by omega)) ?_)
         split <;> simpa using hc k (by omega)
     · simp only [h, ite_false, mul_zero, add_zero]
       refine ⟨fun hs ↦ ?_, hbound⟩
@@ -120,9 +124,23 @@ theorem norm_paleyWalshProcess_sup_le (n : ℕ) (w : Fin n → Bool) :
     ‖paleyWalshProcess (finiteWordBits n) 0 (paleyWalshSupAmplitudes n) n w‖ ≤ 2 := by
   apply (pi_norm_le_iff_of_nonneg (by norm_num)).2
   intro t
-  have h := (sup_smul_state n (fun _ ↦ 1) 1 zero_le_one (by simp)
-    (fun k _ ↦ by simpa only [one_mul] using norm_sum_neg_one_pow_le k) n le_rfl w t).2
-  simpa only [one_smul, one_add_one_eq_two] using h
+  have h := (sup_smul_state n (fun _ ↦ 1) 0 1 (by simp)
+    (fun k _ ↦ by simpa only [one_mul, zero_add] using norm_sum_neg_one_pow_le k) n le_rfl w t).2
+  simpa only [one_smul, zero_add, one_add_one_eq_two] using h
+
+/-- Starting at the constant vector `-1/2`, the untransformed binary witness has terminal
+supremum norm at most `3/2`. -/
+theorem norm_paleyWalshProcess_sup_shift_le (n : ℕ) (w : Fin n → Bool) :
+    ‖paleyWalshProcess (finiteWordBits n) (fun _ ↦ -(1 / 2 : ℝ))
+      (paleyWalshSupAmplitudes n) n w‖ ≤ 3 / 2 := by
+  apply (pi_norm_le_iff_of_nonneg (by norm_num)).2
+  intro t
+  have h := (sup_smul_state n (fun _ ↦ 1) (-(1 / 2)) (1 / 2) (by simp)
+    (fun k _ ↦ by
+      simp only [one_mul, neg_one_geom_sum]
+      split <;> norm_num) n le_rfl w t).2
+  norm_num [paleyWalshProcess_apply, Pi.add_apply] at h ⊢
+  exact h
 
 /-- The alternating transform equals the depth in its sampled leaf coordinate. -/
 theorem paleyWalshProcess_sup_alternating_diagonal (n : ℕ) (w : Fin n → Bool) :
@@ -255,9 +273,9 @@ theorem norm_sum_units_smul_paleyWalshIncrement_sup_le (n : ℕ) (ε : Fin n →
       rw [← heq]
       exact norm_le_pi_norm
         (fun k : Fin n ↦ ∑ j ∈ Iic k, ε j • ((-1 : ℝ) ^ (j : ℕ))) ⟨k, by omega⟩
-  have hbound := sup_smul_state n c K (norm_nonneg _) (fun i hi ↦ by
+  have hbound := sup_smul_state n c 0 K (fun i hi ↦ by
     rcases Int.units_eq_one_or (ε ⟨i, hi⟩) with h | h <;> simp [c, hi, h])
-    hpartial n le_rfl
+    (by simpa only [zero_add] using hpartial) n le_rfl
   have heq : paleyWalshProcess (finiteWordBits n) 0
       (fun j e ↦ c j • paleyWalshSupAmplitudes n j e) n w =
       ∑ i : Fin n, ε i •
@@ -267,7 +285,8 @@ theorem norm_sum_units_smul_paleyWalshIncrement_sup_le (n : ℕ) (ε : Fin n →
     intro i _
     simp [c, i.isLt, Units.smul_def, Int.cast_smul_eq_zsmul]
   rw [← heq]
-  exact (pi_norm_le_iff_of_nonneg (by positivity)).mpr fun t ↦ (hbound w t).2
+  exact (pi_norm_le_iff_of_nonneg (by positivity)).mpr fun t ↦ by
+    simpa only [zero_add] using (hbound w t).2
 
 private theorem randomized_sup_le_max_add_one (n : ℕ)
     (μ : Measure (Fin n → Bool)) [IsProbabilityMeasure μ] {p : ℝ} (hp : 1 ≤ p) :

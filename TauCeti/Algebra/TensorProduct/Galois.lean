@@ -11,6 +11,8 @@ public import Mathlib.RingTheory.TensorProduct.Maps
 import Mathlib.LinearAlgebra.TensorProduct.RightExactness
 import Mathlib.RingTheory.Flat.FaithfullyFlat.Basic
 import Mathlib.Topology.Algebra.OpenSubgroup
+public import Mathlib.Topology.LocallyConstant.Basic
+public import TauCeti.Algebra.GroupAction.Equiv
 public import TauCeti.Algebra.TensorProduct.BaseChange
 import TauCeti.Algebra.TensorProduct.Ideal
 import TauCeti.LinearAlgebra.TensorProduct.Basis
@@ -49,6 +51,8 @@ For integral extensions, each tensor also has an open stabilizer in the Krull to
 ## Main declarations
 
 * `TauCeti.ScalarAut.stabilizer_isOpen_of_isIntegral`: tensors have open stabilizers.
+* `TauCeti.ScalarAut.isLocallyConstant_smul`: the action of a continuous family of automorphisms on
+  a locally constant family of tensors is locally constant.
 * `TauCeti.GaloisDescent.tensorProduct_forall_smul_eq_self_iff_exists_one_tmul_eq`: fixed tensors
   in the scalar extension of a free module come from that module when the fixed scalars come
   from the base ring.
@@ -69,6 +73,8 @@ For integral extensions, each tensor also has an open stabilizer in the Krull to
   uniquely exactly when it is equivariant.
 * `AlgHom.galoisDescend`: descent of an equivariant algebra morphism.
 * `AlgHom.existsUnique_map_eq_iff`: equivariance characterizes unique descent.
+* `AlgEquiv.galoisDescend`: descent of an equivariant algebra isomorphism.
+* `AlgEquiv.congr_galoisDescend`: its scalar extension is the original isomorphism.
 
 ## References
 
@@ -101,6 +107,19 @@ theorem stabilizer_isOpen_of_isIntegral {k K A : Type*} [Field k] [Field K] [Alg
       intro σ hσ
       rw [Subgroup.mem_inf, MulAction.mem_stabilizer_iff, MulAction.mem_stabilizer_iff] at hσ
       rw [MulAction.mem_stabilizer_iff, smul_add_tensor, hσ.1, hσ.2]
+
+/-- For an integral field extension, a continuous family of Galois automorphisms carries a locally
+constant family of tensors to a locally constant family, through the scalar-factor action. -/
+theorem isLocallyConstant_smul {k K A X : Type*} [Field k] [Field K] [Algebra k K]
+    [Algebra.IsIntegral k K] [AddCommMonoid A] [Module k A] [TopologicalSpace X]
+    {σ : X → Gal(K/k)} {f : X → K ⊗[k] A} (hσ : Continuous σ) (hf : IsLocallyConstant f) :
+    IsLocallyConstant fun t ↦ σ t • f t := by
+  let : TopologicalSpace (K ⊗[k] A) := ⊥
+  have : DiscreteTopology (K ⊗[k] A) := ⟨rfl⟩
+  have : ContinuousSMul Gal(K/k) (K ⊗[k] A) :=
+    continuousSMul_iff_stabilizer_isOpen.2 stabilizer_isOpen_of_isIntegral
+  rw [IsLocallyConstant.iff_continuous] at hf ⊢
+  exact hσ.smul hf
 
 end TauCeti.ScalarAut
 
@@ -429,3 +448,53 @@ theorem existsUnique_map_eq_iff :
     simpa using h.trans (F.one_tmul_galoisDescend hF a).symm
 
 end AlgHom
+
+namespace AlgEquiv
+
+variable {k L A B : Type*} [Field k] [Field L] [Algebra k L]
+variable [Semiring A] [Semiring B] [Algebra k A] [Algebra k B]
+variable [Algebra.IsInvariant k L (L ≃ₐ[k] L)]
+
+/-- Descent of an algebra isomorphism commuting with the scalar-factor action of the automorphisms
+of `L`, along a field extension `L / k` whose automorphism group has fixed field `k`. -/
+noncomputable def galoisDescend (e : L ⊗[k] A ≃ₐ[L] L ⊗[k] B)
+    (he : ∀ (σ : L ≃ₐ[k] L) (x : L ⊗[k] A), e (σ • x) = σ • e x) : A ≃ₐ[k] B := by
+  letI := Module.addCommMonoidToAddCommGroup k (M := A)
+  letI := Module.addCommMonoidToAddCommGroup k (M := B)
+  refine .ofAlgHom ((e : L ⊗[k] A →ₐ[L] L ⊗[k] B).galoisDescend fun σ x ↦ ?_)
+    ((e.symm : L ⊗[k] B →ₐ[L] L ⊗[k] A).galoisDescend fun σ x ↦ ?_)
+    (AlgHom.ext fun b ↦ Algebra.TensorProduct.includeRight_injective (A := L)
+      (algebraMap k L).injective ?_)
+    (AlgHom.ext fun a ↦ Algebra.TensorProduct.includeRight_injective (A := L)
+      (algebraMap k L).injective ?_)
+  · rw [TauCeti.ScalarAut.tensorProductMap_eq_smul, TauCeti.ScalarAut.tensorProductMap_eq_smul]
+    exact he σ x
+  · rw [TauCeti.ScalarAut.tensorProductMap_eq_smul, TauCeti.ScalarAut.tensorProductMap_eq_smul]
+    exact e.toAddEquiv.symm_map_smul_of_map_smul he σ x
+  · simp
+  · simp
+
+/-- The descended isomorphism is characterized on the original algebra inside its scalar
+extension. -/
+@[simp]
+theorem one_tmul_galoisDescend (e : L ⊗[k] A ≃ₐ[L] L ⊗[k] B)
+    (he : ∀ (σ : L ≃ₐ[k] L) (x : L ⊗[k] A), e (σ • x) = σ • e x) (a : A) :
+    1 ⊗ₜ[k] e.galoisDescend he a = e (1 ⊗ₜ[k] a) := by
+  simp [galoisDescend]
+
+/-- Extending a descended algebra isomorphism recovers the given equivariant isomorphism. -/
+@[simp]
+theorem congr_galoisDescend (e : L ⊗[k] A ≃ₐ[L] L ⊗[k] B)
+    (he : ∀ (σ : L ≃ₐ[k] L) (x : L ⊗[k] A), e (σ • x) = σ • e x) :
+    Algebra.TensorProduct.congr .refl (e.galoisDescend he) = e :=
+  coe_toAlgHom_injective <| by ext a; simp
+
+/-- The inverse of a descended algebra isomorphism is the descent of the inverse. -/
+@[simp]
+theorem symm_galoisDescend (e : L ⊗[k] A ≃ₐ[L] L ⊗[k] B)
+    (he : ∀ (σ : L ≃ₐ[k] L) (x : L ⊗[k] A), e (σ • x) = σ • e x) :
+    (e.galoisDescend he).symm =
+      e.symm.galoisDescend (e.toAddEquiv.symm_map_smul_of_map_smul he) :=
+  (rfl)
+
+end AlgEquiv

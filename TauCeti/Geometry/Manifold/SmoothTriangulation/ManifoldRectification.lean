@@ -294,7 +294,7 @@ theorem IsStarMImmersion.eventually_exists_isStarMImmersion_and_injective_and_eq
       ((cthickening_mono (half_le_self hδ.le) A).trans hδU)
   filter_upwards [hF₀s.eventually_exists_isStarImmersion_and_injective_and_eq_sum hn hF₀i hA
     isOpen_thickening (self_subset_thickening (half_pos hδ) A) (lt_min (half_pos hδ) hε)]
-    with k ⟨g, hg, hgi, hclose, hout, hlin, hconv⟩
+    with k ⟨g, hg, hgi, hclose, hout, hlin, hconv, _⟩
   set π := edgewiseSubdivisionRealizationMap K k
   set π₀ := edgewiseSubdivisionRealizationMap (chartComplex I f x₀) k
   have hle := PreAbstractSimplicialComplex.map_edgewiseSubdivision_le (k := k)

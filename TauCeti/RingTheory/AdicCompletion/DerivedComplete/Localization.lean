@@ -124,7 +124,7 @@ this are:
 
 * F. Wagner, *q-Hodge complexes over the Habiro ring*, arXiv:2510.04782v2, Appendix B, Paragraph
   B.1, for Habiro-complete objects and the Habiro completion.
-* [Stacks Project, Section 15.93](https://stacks.math.columbia.edu/tag/091N), Lemma 15.93.10
+* [Stacks Project, Section 15.94](https://stacks.math.columbia.edu/tag/091N), Lemma 15.94.10
   (Tag 091V), for the corresponding construction of derived completion along a finitely
   generated ideal.
 -/
