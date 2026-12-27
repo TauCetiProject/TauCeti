@@ -18,7 +18,8 @@ Let `E` be a right Hilbert `B`-module and `(F, φ)` a Hilbert `A`-module with a 
 ## Main declarations
 
 * `TauCeti.InteriorTensorProduct.tmulLeft φ x`: the adjointable map `y ↦ x ⊗ y`, with
-  `adjoint_tmulLeft_tmul`, `adjoint_tmulLeft_comp_tmulLeft` and `rTensor_comp_tmulLeft`.
+  `adjoint_tmulLeft_tmul`, `adjoint_tmulLeft_comp_tmulLeft` and `rTensor_comp_tmulLeft`, and the
+  balancing relation `tmulLeft_op_smul`.
 
 ## References
 
@@ -108,6 +109,11 @@ theorem tmulLeft_add (x x' : E) : tmulLeft φ (x + x') = tmulLeft φ x + tmulLef
 
 theorem tmulLeft_smul (c : ℂ) (x : E) : tmulLeft φ (c • x) = c • tmulLeft φ x :=
   AdjointableMap.ext fun y ↦ by simp [smul_tmul']
+
+/-- The balancing relation `(x b ⊗ ·) = (x ⊗ ·) φ(b)`. -/
+theorem tmulLeft_op_smul (b : B) (x : E) :
+    tmulLeft φ (op b • x) = (tmulLeft φ x).comp (φ b) :=
+  AdjointableMap.ext fun y ↦ by simp [op_smul_tmul]
 
 /-- The inner product in terms of the maps `y ↦ x ⊗ y`: `(x ⊗ ·)* (x' ⊗ ·) = φ ⟨x, x'⟩`. -/
 @[simp]

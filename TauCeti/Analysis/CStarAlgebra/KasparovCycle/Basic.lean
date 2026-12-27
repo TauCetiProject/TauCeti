@@ -220,6 +220,13 @@ theorem op_ofDegenerate : (ofDegenerate S φ T hE hφ hT hc hsq hsa).op = T := (
 theorem isDegenerate_ofDegenerate : (ofDegenerate S φ T hE hφ hT hc hsq hsa).IsDegenerate :=
   ⟨hc, hsq, hsa⟩
 
+variable {P} in
+/-- A degenerate cycle is the cycle `ofDegenerate` of its grading, representation and operator. -/
+theorem IsDegenerate.eq_ofDegenerate (hP : P.IsDegenerate) :
+    P = ofDegenerate P.grading P.rep P.op P.isCountablyGenerated P.isGradedHom_rep P.op_mem_odd
+      hP.op_mul_rep hP.op_mul_self_mul_rep hP.star_op_mul_rep :=
+  (rfl)
+
 end OfDegenerate
 
 /-- The cycle with the zero operator of a graded representation by module-compact operators. -/
@@ -534,6 +541,25 @@ theorem map_opposite (U : CStarModuleUnitary B E F) : P.opposite.map U = (P.map 
   KasparovCycle.ext (CStarModuleGrading.map_neg U P.grading)
     (NonUnitalStarAlgHom.ext fun _ ↦ by simp) (map_neg _ _)
 
+/-- Transporting a perturbed cycle gives the transported cycle perturbed by the conjugate of the
+perturbation. -/
+theorem map_perturb (U : CStarModuleUnitary B E F) (K : AdjointableMap B E E)
+    (hK : K ∈ P.grading.operatorGrading.odd) (hKr : ∀ a, K * P.rep a ∈ compactOperator B E E)
+    (hKl : ∀ a, P.rep a * K ∈ compactOperator B E E) :
+    (P.perturb K hK hKr hKl).map U =
+      (P.map U).perturb (U.conjStarAlgEquiv K)
+        (by simpa only [grading_map,
+          CStarModuleGrading.conjStarAlgEquiv_mem_odd_operatorGrading_map_iff] using hK)
+        (fun a ↦ by simpa using U.conjStarAlgEquiv_mem_compactOperator (hKr a))
+        (fun a ↦ by simpa using U.conjStarAlgEquiv_mem_compactOperator (hKl a)) :=
+  KasparovCycle.ext rfl rfl (map_add _ _ _)
+
+/-- Transport along a module unitary commutes with replacing the operator `F` by `ℜ F`. -/
+@[simp]
+theorem map_selfAdjointPart (U : CStarModuleUnitary B E F) :
+    P.selfAdjointPart.map U = (P.map U).selfAdjointPart :=
+  KasparovCycle.ext rfl rfl (by simp [map_realPart])
+
 theorem map_comap (U : CStarModuleUnitary B E F) (f : A' →⋆ₙₐ[ℂ] A) (hf : α'.IsGradedHom α f) :
     (P.comap f hf).map U = (P.map U).comap f hf :=
   KasparovCycle.ext rfl (NonUnitalStarAlgHom.ext fun _ ↦ by simp) rfl
@@ -624,6 +650,14 @@ theorem IsUnitarilyEquivalent.opposite {Q : KasparovCycle α β F}
     (h : P.IsUnitarilyEquivalent Q) : P.opposite.IsUnitarilyEquivalent Q.opposite := by
   obtain ⟨U, rfl⟩ := h
   exact ⟨U, P.map_opposite U⟩
+
+/-- Unitarily equivalent cycles remain unitarily equivalent when their operators `F` are replaced
+by `ℜ F`. -/
+theorem IsUnitarilyEquivalent.selfAdjointPart {Q : KasparovCycle α β F}
+    (h : P.IsUnitarilyEquivalent Q) :
+    P.selfAdjointPart.IsUnitarilyEquivalent Q.selfAdjointPart := by
+  obtain ⟨U, rfl⟩ := h
+  exact ⟨U, P.map_selfAdjointPart U⟩
 
 /-- Restriction along a graded homomorphism preserves unitary equivalence. -/
 theorem IsUnitarilyEquivalent.comap {Q : KasparovCycle α β F} (h : P.IsUnitarilyEquivalent Q)
