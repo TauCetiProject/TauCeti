@@ -9,6 +9,7 @@ public import TauCeti.Algebra.Lie.SpecialLinear.RestrictedRoot.Basic
 public import TauCeti.Analysis.Matrix.Cartan.Closed.SpecialLinear
 public import TauCeti.Geometry.Lie.RealReductive.Basic
 public import TauCeti.Geometry.Lie.SpecialLinear.Exponential
+import TauCeti.Algebra.Lie.CartanInvolution.RestrictedRoot.Equiv
 
 /-!
 # `SL(n, ℝ)` as a real reductive group
@@ -24,6 +25,8 @@ symmetric trace-zero matrices.
 ## Main definitions
 
 * `TauCeti.Lie.CartanInvolution.specialLinear`: the Cartan involution datum of `SL(n, ℝ)`.
+* `TauCeti.Lie.realSpecialLinearDiagonal`: the trace-zero diagonal matrices, in the Lie algebra of
+  `SL(r + 1, ℝ)`.
 
 ## Main results
 
@@ -32,8 +35,10 @@ symmetric trace-zero matrices.
   the trace-zero matrices as its range.
 * `TauCeti.Lie.coe_realSpecialLinearLieEquiv_apply`: `TauCeti.Lie.realSpecialLinearLieEquiv` is this
   differential.
-* `TauCeti.Lie.CartanInvolution.isMaximalAbelianInP_comap_specialLinearDiagonal`: the trace-zero
+* `TauCeti.Lie.CartanInvolution.isMaximalAbelianInP_realSpecialLinearDiagonal`: the trace-zero
   diagonal matrices form a maximal abelian subspace of `𝔭`.
+* `TauCeti.Lie.mem_restrictedRoots_realSpecialLinearDiagonal_iff`: the restricted roots are the
+  functionals `e_i - e_j` with `i ≠ j`.
 
 ## References
 
@@ -42,7 +47,7 @@ symmetric trace-zero matrices.
 
 public noncomputable section
 
-open Matrix
+open Matrix Module
 open scoped ContDiff Manifold
 
 attribute [local instance 100] LieRing.ofAssociativeRing
@@ -135,6 +140,44 @@ theorem range_lieHom_specialLinear :
     exact (realSpecialLinearLieEquiv I (Fin n) X).property
   · rw [← coe_realSpecialLinearLieEquiv_apply, LieEquiv.apply_symm_apply]
 
+section Diagonal
+
+variable (r : ℕ) [ChartedSpace HE (SpecialLinearGroup (Fin (r + 1)) ℝ)]
+  [LieGroup I ∞ (SpecialLinearGroup (Fin (r + 1)) ℝ)]
+
+/-- The space `𝔞` of the trace-zero diagonal matrices, in the Lie algebra of `SL(r + 1, ℝ)`. -/
+abbrev realSpecialLinearDiagonal :
+    Submodule ℝ (LeftInvariantDerivation I (SpecialLinearGroup (Fin (r + 1)) ℝ)) :=
+  (specialLinearDiagonal r ℝ).comap
+    (realSpecialLinearLieEquiv I (Fin (r + 1))).toLinearEquiv.toLinearMap
+
+/-- `𝔞` is the space of the trace-zero diagonal matrices. -/
+def realSpecialLinearDiagonalEquiv :
+    realSpecialLinearDiagonal I r ≃ₗ[ℝ] specialLinearDiagonal r ℝ :=
+  (realSpecialLinearLieEquiv I (Fin (r + 1))).toLinearEquiv.ofSubmodule' _
+
+/-- `realSpecialLinearDiagonalEquiv` is the restriction of `realSpecialLinearLieEquiv` to `𝔞`. -/
+theorem coe_realSpecialLinearDiagonalEquiv (X : realSpecialLinearDiagonal I r) :
+    (realSpecialLinearDiagonalEquiv I r X : LieAlgebra.SpecialLinear.sl (Fin (r + 1)) ℝ) =
+      realSpecialLinearLieEquiv I (Fin (r + 1)) X := (rfl)
+
+variable {I r}
+
+/-- **The restricted roots of `SL(r + 1, ℝ)`** are the functionals `e_i - e_j` with `i ≠ j`. -/
+theorem mem_restrictedRoots_realSpecialLinearDiagonal_iff
+    {μ : Dual ℝ (realSpecialLinearDiagonal I r)} :
+    μ ∈ (realSpecialLinearDiagonal I r).restrictedRoots ↔ ∃ i j, i ≠ j ∧
+      μ = specialLinearRestrictedRoot r ℝ i j ∘ₗ
+        (realSpecialLinearDiagonalEquiv I r).toLinearMap := by
+  obtain ⟨ν, rfl⟩ : ∃ ν, μ = ν ∘ₗ (realSpecialLinearDiagonalEquiv I r).toLinearMap :=
+    ⟨μ ∘ₗ (realSpecialLinearDiagonalEquiv I r).symm.toLinearMap, by ext X; simp⟩
+  rw [Submodule.comp_mem_restrictedRoots_iff (coe_realSpecialLinearDiagonalEquiv I r),
+    mem_restrictedRoots_specialLinearDiagonal_iff]
+  exact exists₂_congr fun i j ↦ and_congr_right fun _ ↦
+    (LinearMap.cancel_right (realSpecialLinearDiagonalEquiv I r).surjective).symm
+
+end Diagonal
+
 variable {n}
 
 namespace CartanInvolution
@@ -181,11 +224,11 @@ theorem conj_realSpecialLinearLieEquiv_differential_specialLinear :
 
 /-- **The trace-zero diagonal matrices are a maximal abelian subspace of `𝔭`** for the Cartan
 involution of `SL(r + 1, ℝ)`. -/
-theorem isMaximalAbelianInP_comap_specialLinearDiagonal (r : ℕ)
+theorem isMaximalAbelianInP_realSpecialLinearDiagonal (r : ℕ)
     [ChartedSpace HE (SpecialLinearGroup (Fin (r + 1)) ℝ)]
     [LieGroup I ∞ (SpecialLinearGroup (Fin (r + 1)) ℝ)] :
-    (specialLinear I (r + 1)).differential.IsMaximalAbelianInP ((specialLinearDiagonal r ℝ).comap
-      (realSpecialLinearLieEquiv I (Fin (r + 1))).toLinearEquiv.toLinearMap) := by
+    (specialLinear I (r + 1)).differential.IsMaximalAbelianInP
+      (realSpecialLinearDiagonal I r) := by
   have h := (isMaximalAbelianInP_specialLinearDiagonal (r := r)).map
     (realSpecialLinearLieEquiv I (Fin (r + 1))).symm
   rw [← conj_realSpecialLinearLieEquiv_differential_specialLinear I, LieEquiv.symm_conj_conj] at h

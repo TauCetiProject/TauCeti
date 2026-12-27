@@ -44,8 +44,7 @@ namespace TauCeti.Examples.MaximalAbelian
 abbrev toSl (n : ℕ) := realSpecialLinearLieEquiv 𝓘(ℝ, Model (Fin n) ℝ) (Fin n)
 
 /-- The trace-zero diagonal matrices, in the Lie algebra of `SL(r + 1, ℝ)`. -/
-abbrev diagonalSubspace (r : ℕ) :=
-  (specialLinearDiagonal r ℝ).comap (toSl (r + 1)).toLinearEquiv.toLinearMap
+abbrev diagonalSubspace (r : ℕ) := realSpecialLinearDiagonal 𝓘(ℝ, Model (Fin (r + 1)) ℝ) r
 
 /-- The Cartan involution `g ↦ (gᵀ)⁻¹` of `SL(n, ℝ)`. -/
 abbrev cartan (n : ℕ) := CartanInvolution.specialLinear 𝓘(ℝ, Model (Fin n) ℝ) n
@@ -70,7 +69,7 @@ theorem exists_isDiag_conj {r : ℕ} (A : sl (Fin (r + 1)) ℝ)
       (k * (A : Matrix (Fin (r + 1)) (Fin (r + 1)) ℝ) *
         (k⁻¹ : SpecialLinearGroup (Fin (r + 1)) ℝ)).IsDiag := by
   obtain ⟨k, hk, h⟩ := CartanInvolution.exists_Ad_mem
-    (CartanInvolution.isMaximalAbelianInP_comap_specialLinearDiagonal 𝓘(ℝ, Model (Fin (r + 1)) ℝ) r)
+    (CartanInvolution.isMaximalAbelianInP_realSpecialLinearDiagonal 𝓘(ℝ, Model (Fin (r + 1)) ℝ) r)
     (Y := (toSl (r + 1)).symm A)
     ((CartanInvolution.mem_cartanP_differential_specialLinear_iff _).2 (by simpa using hA))
   refine ⟨k, hk, ?_⟩
