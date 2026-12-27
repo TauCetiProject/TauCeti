@@ -29,7 +29,7 @@ does not preserve products, with `E'` and `X'` the base changes of `E` and `X`. 
   additions and the actions.
 * `TauCeti.CategoryTheory.AddModObj.ofBijective`: the pulled-back action, with
   `TauCeti.CategoryTheory.AddModObj.isCompatibleAlong_ofBijective`, and its uniqueness
-  `TauCeti.CategoryTheory.AddModObj.IsCompatibleAlong.ext`.
+  `CategoryTheory.AddModObj.ext_of_isCompatibleAlong`.
 * `TauCeti.CategoryTheory.AddModObj.IsCompatibleAlong.smulVAddDistribClass`: the pulled-back action
   distributes over the action of a monoid object if the given action does.
 -/
@@ -59,8 +59,9 @@ structure IsCompatibleAlong [AddMonObj E'] [AddModObj E' X'] [AddMonObj E] [AddM
 
 /-- If the points of `X'` over `T` map injectively to the points of `X` over `P.obj T`, there is at
 most one action of `E'` on `X'` which is compatible with the action of `E` on `X`. -/
-lemma IsCompatibleAlong.ext [AddMonObj E'] [AddMonObj E] [AddModObj E X] {p : P.obj E' ⟶ E}
-    {q : P.obj X' ⟶ X} (hq : ∀ T : D, Function.Injective fun x : T ⟶ X' ↦ P.map x ≫ q)
+lemma _root_.CategoryTheory.AddModObj.ext_of_isCompatibleAlong [AddMonObj E'] [AddMonObj E]
+    [AddModObj E X] {p : P.obj E' ⟶ E} {q : P.obj X' ⟶ X}
+    (hq : ∀ T : D, Function.Injective fun x : T ⟶ X' ↦ P.map x ≫ q)
     (m₁ m₂ : AddModObj E' X') (h₁ : @IsCompatibleAlong _ _ _ _ _ _ _ _ _ _ _ _ m₁ _ _ p q)
     (h₂ : @IsCompatibleAlong _ _ _ _ _ _ _ _ _ _ _ _ m₂ _ _ p q) : m₁ = m₂ := by
   refine _root_.CategoryTheory.AddModObj.ext _ _ (hq _ ?_)
@@ -94,7 +95,7 @@ lemma map_comp_ofBijectiveVadd_comp (p : P.obj E' ⟶ E)
 /-- **The pulled-back action.** If `p : P.obj E' ⟶ E` is additive on points and the points of `X'`
 over `T` are the points of `X` over `P.obj T`, through `q : P.obj X' ⟶ X`, then the action of `E` on
 `X` induces an action of `E'` on `X'`. It is the unique action for which `p` and `q` are compatible
-(`IsCompatibleAlong.ext`). -/
+(`CategoryTheory.AddModObj.ext_of_isCompatibleAlong`). -/
 @[implicit_reducible]
 noncomputable def ofBijective
     (hp : ∀ {T : D} (a b : T ⟶ E'), P.map (a + b) ≫ p = P.map a ≫ p + P.map b ≫ p)

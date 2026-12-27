@@ -104,7 +104,8 @@ lemma eq_pullbackAction (m : AddModObj 𝕍((QuasicoherentSheaf.pullback g).obj 
       𝐒((GradedQuasicoherentAlgebra.pullback g).obj A))
     (h : IsCompatibleAlong (symmetricAlgebraRelativeSpecOverMap F g)
       (gradedRelativeSpecOverMap A g)) : m = pullbackAction F A g :=
-  IsCompatibleAlong.ext (fun T ↦ (bijective_map_comp_gradedRelativeSpecOverMap A g T).1) _ _ h
+  _root_.CategoryTheory.AddModObj.ext_of_isCompatibleAlong
+    (fun T ↦ (bijective_map_comp_gradedRelativeSpecOverMap A g T).1) _ _ h
     (isCompatibleAlong_pullbackAction F A g)
 
 end Action
