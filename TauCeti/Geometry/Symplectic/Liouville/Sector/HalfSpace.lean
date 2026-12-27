@@ -46,7 +46,8 @@ vector field is `-∂_x`, is not a defining function
 ## References
 
 * S. Ganatra, J. Pardon, V. Shende, *Covariantly functorial wrapped Floer theory on Liouville
-  sectors*, Publ. Math. IHÉS 131 (2020), Section 2.4.
+  sectors*, Publ. Math. IHÉS 131 (2020), Definition 2.4 and the paragraph after it for defining
+  functions, Definition 2.26 for the value `½`, and Example 2.27 for the half-plane.
 -/
 
 public section
@@ -68,6 +69,7 @@ def halfSpaceLiouvilleField (x : EuclideanHalfSpace (n + 1)) : TangentSpace (�
   ((2⁻¹ : ℝ) • x.val : EuclideanSpace ℝ (Fin (n + 1)))
 
 /-- The radial field of the half-space is `x / 2`. -/
+@[simp]
 theorem halfSpaceLiouvilleField_apply (x : EuclideanHalfSpace (n + 1)) :
     halfSpaceLiouvilleField x = ((2⁻¹ : ℝ) • x.val : EuclideanSpace ℝ (Fin (n + 1))) :=
   (rfl)
@@ -100,16 +102,24 @@ def halfSpacePrimitive : SmoothForm (𝓡∂ (n + 1)) (EuclideanHalfSpace (n + 1
 half-space is the identity. -/
 theorem eval₂_halfSpaceForm (x : EuclideanHalfSpace (n + 1))
     (v w : TangentSpace (𝓡∂ (n + 1)) x) : ω.halfSpaceForm.eval₂ x v w = ω v w := by
-  rw [halfSpaceForm, SmoothForm.eval₂_mpullback, (𝓡∂ (n + 1)).hasMFDerivAt.mfderiv]
-  exact constSmooth_apply _ _ _ _
+  rw [halfSpaceForm, SmoothForm.eval₂_mpullback, eval₂_constSmooth_mfderiv_eq,
+    mvfderiv_modelWithCorners_apply, mvfderiv_modelWithCorners_apply]
+
+/-- The restricted form is the constant form `ω`, in the normal form of
+`TauCeti.SmoothBundleForm.eval₂_apply`. -/
+@[simp]
+theorem halfSpaceForm_apply (x : EuclideanHalfSpace (n + 1))
+    (v w : TangentSpace (𝓡∂ (n + 1)) x) : ω.halfSpaceForm.val x ![v, w] = ω v w := by
+  rw [← SmoothBundleForm.eval₂_apply, eval₂_halfSpaceForm]
 
 /-- The restricted primitive is `λₓ(v) = ω(x, v) / 2`. -/
 @[simp]
 theorem halfSpacePrimitive_apply (x : EuclideanHalfSpace (n + 1))
     (v : TangentSpace (𝓡∂ (n + 1)) x) : ω.halfSpacePrimitive.val x ![v] = 2⁻¹ * ω x.val v := by
   rw [halfSpacePrimitive, SmoothForm.coe_mpullback, mpullback_apply_one,
-    (𝓡∂ (n + 1)).hasMFDerivAt.mfderiv]
-  exact ω.radialPrimitive_apply _ _
+    mfderiv_apply_eq_fromTangentSpace_symm_mvfderiv_apply, mvfderiv_modelWithCorners_apply,
+    radialPrimitive_apply, modelWithCornersEuclideanHalfSpace_apply]
+  exact congrArg (2⁻¹ * ω x.val ·) (NormedSpace.fromTangentSpace_symm_apply (𝕜 := ℝ) x.val v)
 
 /-- The Liouville field of the restricted primitive is the radial field `x / 2`. -/
 theorem interior_halfSpaceForm :
@@ -118,9 +128,9 @@ theorem interior_halfSpaceForm :
   rw [halfSpaceForm, halfSpacePrimitive, SmoothForm.coe_mpullback, SmoothForm.coe_mpullback,
     ← ω.constSmooth_interior_two_inv_smul]
   refine (mpullback_interior _ _ _ _ fun x ↦ ?_).symm
-  rw [(𝓡∂ (n + 1)).hasMFDerivAt.mfderiv]
-  -- The differential is the identity of `ℝⁿ⁺¹`, which both tangent spaces are by definition.
-  rfl
+  rw [mfderiv_apply_eq_fromTangentSpace_symm_mvfderiv_apply, mvfderiv_modelWithCorners_apply,
+    modelWithCornersEuclideanHalfSpace_apply]
+  exact (NormedSpace.fromTangentSpace_symm_apply _ _).trans (halfSpaceLiouvilleField_apply x)
 
 /-- The restricted form is nondegenerate. -/
 theorem isNondegenerate_halfSpaceForm : ω.halfSpaceForm.IsNondegenerate :=
@@ -130,14 +140,21 @@ theorem isNondegenerate_halfSpaceForm : ω.halfSpaceForm.IsNondegenerate :=
 /-- **A half-space of a symplectic vector space is a Liouville manifold-with-boundary.** -/
 theorem isLiouvilleManifoldWithBoundary_halfSpace :
     IsLiouvilleManifoldWithBoundary ω.halfSpaceForm ω.halfSpacePrimitive := by
+  have hd (x : EuclideanHalfSpace (n + 1)) (v : TangentSpace (𝓡∂ (n + 1)) x) :
+      mfderiv (𝓡∂ (n + 1)) (𝓡 (n + 1)) (𝓡∂ (n + 1)) x v =
+        (NormedSpace.fromTangentSpace (𝕜 := ℝ) ((𝓡∂ (n + 1)) x)).symm v := by
+    rw [mfderiv_apply_eq_fromTangentSpace_symm_mvfderiv_apply, mvfderiv_modelWithCorners_apply]
   refine (ω.isLiouvilleCompletion_closedBall one_pos).isLiouvilleManifoldWithBoundary_mpullback
     ω.constSmooth_interior_two_inv_smul _ (fun x ↦ ?_)
     (𝓡∂ (n + 1)).isClosedEmbedding.tendsto_cocompact (.of_forall fun x hx v hv ↦ ?_)
-  · rw [(𝓡∂ (n + 1)).hasMFDerivAt.mfderiv]
-    exact Function.bijective_id
-  · rw [(𝓡∂ (n + 1)).hasMFDerivAt.mfderiv] at hv
-    exact (congrArg (· ∈ boundaryTangentSpace ⟨x, hx⟩) hv).mpr
-      (halfSpaceLiouvilleField_mem_boundaryTangentSpace hx)
+  · rw [funext (hd x)]
+    exact (NormedSpace.fromTangentSpace (𝕜 := ℝ) ((𝓡∂ (n + 1)) x)).symm.bijective
+  · rw [hd, modelWithCornersEuclideanHalfSpace_apply] at hv
+    have hv' : v = halfSpaceLiouvilleField x :=
+      ((NormedSpace.fromTangentSpace_symm_apply (𝕜 := ℝ) x.val v).symm.trans hv).trans
+        (halfSpaceLiouvilleField_apply x).symm
+    rw [hv']
+    exact halfSpaceLiouvilleField_mem_boundaryTangentSpace hx
 
 /-- **A defining function of a half-space.** On the boundary of the half-space `{x | 0 ≤ x⁰}`, the
 linear function `x ↦ ω(e₀, x)`, where `e₀` is the inward unit vector, is a `½`-defining function
@@ -147,23 +164,22 @@ theorem isSectorDefiningFunction_halfSpace :
       ω (EuclideanSpace.single 0 1) q.val.val := by
   let ℓ : EuclideanSpace ℝ (Fin (n + 1)) →L[ℝ] ℝ :=
     (ω.toBilinForm (EuclideanSpace.single 0 1)).toContinuousLinearMap
-  have hd (x : EuclideanHalfSpace (n + 1)) (v : TangentSpace (𝓡∂ (n + 1)) x) :
-      mvfderiv (𝓡∂ (n + 1)) (ℓ ∘ 𝓡∂ (n + 1)) x v = ℓ v := by
-    rw [ℓ.mvfderiv_comp_apply (𝓡∂ (n + 1)).hasMFDerivAt.mdifferentiableAt,
-      mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply, (𝓡∂ (n + 1)).hasMFDerivAt.mfderiv]
-    -- The remaining maps are identities between copies of `ℝⁿ⁺¹`.
-    rfl
+  have hℓ (v : EuclideanSpace ℝ (Fin (n + 1))) : ℓ v = ω (EuclideanSpace.single 0 1) v := by
+    rw [LinearMap.coe_toContinuousLinearMap']
   refine (SmoothTwoForm.isSectorDefiningFunction_comp_subtypeVal_iff (F := ℓ ∘ 𝓡∂ (n + 1))
     ω.isNondegenerate_halfSpaceForm
     (.of_forall fun x hx ↦ halfSpaceLiouvilleField_mem_boundaryTangentSpace hx)
     fun x _ ↦ (ℓ.contMDiff.comp (𝓡∂ (n + 1)).contMDiff).contMDiffAt).2
-    ⟨.of_forall fun x _ ↦ (hd x _).trans (ℓ.map_smul _ _), fun x hx ↦ ?_⟩
+    ⟨.of_forall fun x _ ↦ ?_, fun x hx ↦ ?_⟩
+  · rw [ℓ.mvfderiv_comp_modelWithCorners_apply, halfSpaceLiouvilleField_apply, map_smul,
+      smul_eq_mul, Function.comp_apply, modelWithCornersEuclideanHalfSpace_apply]
   let e₀ : TangentSpace (𝓡∂ (n + 1)) x :=
     (EuclideanSpace.single 0 1 : EuclideanSpace ℝ (Fin (n + 1)))
   have hX : ω.halfSpaceForm.hamiltonianVectorField (ℓ ∘ 𝓡∂ (n + 1)) x = e₀ :=
     (SmoothTwoForm.hamiltonianVectorField_eq_iff_of_isInvertible_flat
       (ω.isNondegenerate_halfSpaceForm.isInvertible_flat x)).2 fun w ↦
-        (ω.eval₂_halfSpaceForm x _ w).trans (hd x w).symm
+        ((ω.eval₂_halfSpaceForm x e₀ w).trans (hℓ w).symm).trans
+          (ℓ.mvfderiv_comp_modelWithCorners_apply x w).symm
   rw [hX, isOutwardPointing_neg_iff_proj hx]
   simp [e₀]
 

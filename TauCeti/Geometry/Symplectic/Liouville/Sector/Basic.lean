@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Symplectic.BoundaryCharacteristic
 public import TauCeti.Geometry.Symplectic.Liouville.Homogeneous
 import TauCeti.Geometry.Manifold.Boundary.Invariance
 import TauCeti.Geometry.Manifold.Morse.CriticalPoints
+import TauCeti.Topology.Maps.Proper.CompactlyGenerated
 
 /-!
 # Liouville sectors
@@ -73,7 +74,8 @@ with nonempty boundary is a Liouville sector
 ## References
 
 * S. Ganatra, J. Pardon, V. Shende, *Covariantly functorial wrapped Floer theory on Liouville
-  sectors*, Publ. Math. IHÉS 131 (2020), Section 2.4, Definition 2.4.
+  sectors*, Publ. Math. IHÉS 131 (2020), Section 2.4: Definition 2.4 for Liouville sectors, the
+  paragraph after it for `a`-defining functions, and Lemma 2.5 for the independence of `a`.
 -/
 
 public section
@@ -177,7 +179,8 @@ variable {F G : (𝓡∂ (n + 1)).boundary M → ℝ}
 the vector field `Z` when it is smooth, `Z F = a F` outside a compact subset of the boundary, and
 `dF(C) > 0` for every positive characteristic vector `C` of the boundary. The derivative `Z F` is
 read on the vector `u` of `T(∂M)` whose image in `TM` is `Z`; it exists outside a compact set when
-`Z` is the Liouville field of a Liouville manifold-with-boundary. -/
+`Z` is the Liouville field of a Liouville manifold-with-boundary. These are the `α`-defining
+functions of Ganatra–Pardon–Shende, introduced after their Definition 2.4. -/
 structure IsSectorDefiningFunction (ω : SmoothTwoForm (𝓡∂ (n + 1)) M)
     (Z : (x : M) → TangentSpace (𝓡∂ (n + 1)) x) (a : ℝ)
     (F : (𝓡∂ (n + 1)).boundary M → ℝ) : Prop where
@@ -278,24 +281,22 @@ theorem isSectorDefiningFunction_comp_subtypeVal_iff (hω : ω.IsNondegenerate)
     (hF q q.property).mdifferentiableAt (by simp)
   have hι : ContMDiff (𝓡 n) (𝓡∂ (n + 1)) (⊤ : ℕ∞)
     (Subtype.val : (𝓡∂ (n + 1)).boundary M → M) := contMDiff_subtypeVal_boundary
-  -- The boundary is closed, so its compact subsets are the traces of the compact subsets of `M`.
-  have hcomap : cocompact ((𝓡∂ (n + 1)).boundary M) = comap Subtype.val (cocompact M) :=
-    ((𝓡∂ (n + 1)).isClosed_boundary_of_finiteDimensional M).isClosedEmbedding_subtypeVal
-      |>.tendsto_cocompact.le_comap.antisymm (comap_cocompact_le continuous_subtypeVal)
   have hlin : (∀ᶠ q in cocompact ((𝓡∂ (n + 1)).boundary M), ∀ u : TangentSpace (𝓡 n) q,
       mfderiv (𝓡 n) (𝓡∂ (n + 1)) Subtype.val q u = Z q →
         mvfderiv (𝓡 n) (F ∘ Subtype.val) q u = a * (F ∘ Subtype.val) q) ↔
       ∀ᶠ x in cocompact M, x ∈ (𝓡∂ (n + 1)).boundary M →
         mvfderiv (𝓡∂ (n + 1)) F x (Z x) = a * F x := by
-    rw [hcomap, eventually_comap]
+    -- The boundary is closed, so its compact subsets are the traces of the compact subsets of `M`.
+    rw [← ((𝓡∂ (n + 1)).isClosed_boundary_of_finiteDimensional M).isClosedEmbedding_subtypeVal
+      |>.isProperMap.comap_cocompact, eventually_comap]
     refine eventually_congr (hZ.mono fun x hx ↦ ⟨fun h hxb ↦ ?_, ?_⟩)
     · obtain ⟨u, hu⟩ := (boundaryTangentEquiv ⟨x, hxb⟩).surjective ⟨Z x, hx hxb⟩
       have hu' := (coe_boundaryTangentEquiv_apply _ u).symm.trans (congrArg Subtype.val hu)
       have := h ⟨x, hxb⟩ rfl u hu'
       rwa [mvfderiv_comp_apply _ (hFd _) (hι.mdifferentiableAt (by simp)), hu'] at this
     · rintro h q rfl u hu
-      rw [mvfderiv_comp_apply q (hFd q) (hι.mdifferentiableAt (by simp)), hu, h q.property]
-      rfl
+      rw [mvfderiv_comp_apply q (hFd q) (hι.mdifferentiableAt (by simp)), hu, h q.property,
+        Function.comp_apply]
   refine ⟨fun h ↦ ⟨hlin.1 h.eventually_mvfderiv_eq, fun x hx ↦ ?_⟩, fun h ↦
     ⟨fun q ↦ (hF q q.property).comp q (hι q), hlin.2 h.1, fun q u hu ↦
       (hu.mvfderiv_comp_subtypeVal_pos_iff (hFd q) (hω.isInvertible_flat _)).2
@@ -311,7 +312,8 @@ end SmoothTwoForm
 /-- A **Liouville sector** is a Liouville manifold-with-boundary whose boundary carries an
 `a`-defining function for some `a > 0`: a smooth function, `a`-linear at infinity for the Liouville
 field, which increases along the characteristic foliation of the boundary, oriented by the inward
-direction. -/
+direction. This is the first of the equivalent conditions of Ganatra–Pardon–Shende, Definition 2.4;
+by their Lemma 2.5 the existence of an `a`-defining function does not depend on `a > 0`. -/
 structure IsLiouvilleSector (ω : SmoothTwoForm (𝓡∂ (n + 1)) M)
     (α : SmoothForm (𝓡∂ (n + 1)) M ℝ 1) : Prop
     extends IsLiouvilleManifoldWithBoundary ω α where

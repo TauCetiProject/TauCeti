@@ -8,7 +8,10 @@ module
 public import Mathlib.Topology.Maps.Proper.CompactlyGenerated
 
 /-!
-# Closed images of closed sets under maps that are proper on a larger set
+# The cocompact filter under proper maps, and maps that are proper on a larger set
+
+A proper map `f : X → Y` pulls the cocompact filter of `Y` back to that of `X`
+(`IsProperMap.comap_cocompact`).
 
 The image of a closed set on which a map is continuous is closed, provided the set lies in a set
 whose intersection with every preimage of a compact set is compact. The target is a Hausdorff
@@ -21,6 +24,15 @@ restriction to `N` is proper, hence closed.
 -/
 
 public section
+
+open Filter in
+/-- The cocompact filter of the source of a proper map is the pullback of the cocompact filter of
+the target. In particular this holds for closed embeddings
+(`Topology.IsClosedEmbedding.isProperMap`). -/
+theorem IsProperMap.comap_cocompact {X Y : Type*} [TopologicalSpace X] [TopologicalSpace Y]
+    {f : X → Y} (hf : IsProperMap f) : comap f (cocompact Y) = cocompact X :=
+  (comap_cocompact_le hf.continuous).antisymm <| Tendsto.le_comap <|
+    hasBasis_cocompact.tendsto_right_iff.2 fun _ hK ↦ (hf.isCompact_preimage hK).compl_mem_cocompact
 
 /-- The image of a closed set `S` on which `f` is continuous is closed, provided `S` lies in a set
 `N` whose intersection with every preimage `f ⁻¹' K` of a compact set is compact. -/
