@@ -72,11 +72,13 @@ of the cup product on cohomology
 `TauCeti.IsAdaptedPseudoGradient`, in
 `TauCeti.Geometry.Manifold.Morse.Boundary.Diagonal.Associativity.Cohomology`).
 
-For the geometric data, `τ p q r s` is the number of points of the tree slice counted with the
-signs of an orientation of the one-dimensional spaces of trees, and the defects vanish because the
+For the geometric data, `τ p q r s` is the number of points of the tree slice counted with signs
+(`TauCeti.IsAdaptedPseudoGradient.signedMorseTreeSliceCount`), and the defects vanish because the
 broken trees are the oriented ends of the compactified spaces of trees with
-`ind p = ind q + ind r + ind s`. Both the orientation of the spaces of trees and this description
-of their ends are not constructed here.
+`ind p = ind q + ind r + ind s`. This is proved in
+`TauCeti.Geometry.Manifold.Morse.Boundary.Diagonal.Associativity.SignedEnds`
+(`IsMorseSmaleTree.signedMorseTreeDefect_eq_zero`, in the namespace
+`TauCeti.IsAdaptedPseudoGradient`).
 
 ## Main definitions
 

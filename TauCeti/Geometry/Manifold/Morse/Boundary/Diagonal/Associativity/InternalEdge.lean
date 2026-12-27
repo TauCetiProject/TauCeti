@@ -77,9 +77,10 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient`:
   the two Y-flow lines.
 * `finsum_mem_morseLeftBrokenTreeSign`, `finsum_mem_morseRightBrokenTreeSign`: the signed counts of
   the broken trees are the coefficients of the composites of two integral Morse diagonals.
-* `eventually_finsum_mem_morseTreeFixedLengthSign_atTop` and
-  `eventually_finsum_mem_morseTreeFixedLengthSign_atBot`: so are the signed counts of the trees of
-  each large positive, respectively negative, signed length.
+* `eventually_bijective_and_finsum_mem_morseTreeFixedLengthSign_atTop` and
+  `eventually_bijective_and_finsum_mem_morseTreeFixedLengthSign_atBot`: so are the signed counts of
+  the trees of each large positive, respectively negative, signed length, at which the comparison
+  map restricts to an isomorphism at fixed length.
 
 ## References
 
@@ -518,11 +519,17 @@ triples `(X₀; X₁, Y')` and `(Y'; X₂, X₃)`, and let `ind p = ind q + ind 
 large `T` the trees from `p` to `q`, `r` and `s` of signed length `T`, counted with their signs at
 fixed length, are as many as the coefficient `∑ₑ Δ(p; q, e) Δ'(e; r, s)` of the composite of the
 integral Morse diagonals `Δ` of `(X₀; X₁, Y')` and `Δ'` of `(Y'; X₂, X₃)`, the coefficient of the
-bracketing `a ∪ (b ∪ c)` of the integral Morse cup product. -/
-theorem eventually_finsum_mem_morseTreeFixedLengthSign_atTop (𝔬ₑ : MorseOrientation g' Y')
+bracketing `a ∪ (b ∪ c)` of the integral Morse cup product. At each of these trees the comparison
+map restricts to an isomorphism on `0 × Vp`, so that its sign is `±1`. -/
+theorem eventually_bijective_and_finsum_mem_morseTreeFixedLengthSign_atTop
+    (𝔬ₑ : MorseOrientation g' Y')
     (hR : IsMorseSmaleTriple hX₀ hX₁ hY') (hR' : IsMorseSmaleTriple hY' hX₂ hX₃)
     (hY's : hY'.IsMorseSmale) (hg' : IsMorse 𝓘(ℝ, E) g') :
-    ∀ᶠ T in atTop, ∑ᶠ v ∈ {v | (T, v) ∈ hX₀.morseTreeSlice hX₁ hX₂ hX₃ hY hY' p q r s},
+    ∀ᶠ T in atTop, (∀ v, (T, v) ∈ hX₀.morseTreeSlice hX₁ hX₂ hX₃ hY hY' p q r s →
+        Bijective ((hX₀.morseTreeComparison hX₁ hX₂ hX₃ hY hY' (𝔬₀.chart p) (𝔬₁.chart q)
+          (𝔬₂.chart r) (𝔬₃.chart s) (T, v)).toLinearMap ∘ₗ
+            LinearMap.inr ℝ ℝ ({i // (𝔬₀.chart p).weight i < 0} → ℝ))) ∧
+      ∑ᶠ v ∈ {v | (T, v) ∈ hX₀.morseTreeSlice hX₁ hX₂ hX₃ hY hY' p q r s},
         hX₀.morseTreeFixedLengthSign hX₁ hX₂ hX₃ hY hY' (𝔬₀.chart p) (𝔬₁.chart q) (𝔬₂.chart r)
           (𝔬₃.chart s) (𝔬₀.orientation p) (𝔬₁.orientation q) (𝔬₂.orientation r)
           (𝔬₃.orientation s) hk (T, v) =
@@ -535,7 +542,8 @@ theorem eventually_finsum_mem_morseTreeFixedLengthSign_atTop (𝔬ₑ : MorseOri
       manifoldMorseIndex 𝓘(ℝ, E) f₂ r + manifoldMorseIndex 𝓘(ℝ, E) f₃ s) :=
     hR'.finite_morseYSlice hY's h₂ h₃ hg' hf₂ hf₃ he.le
   rw [← finsum_mem_morseRightBrokenTreeSign hg' hS hS']
-  refine eventually_finsum_mem_eq_finsum_mem_of_glue (x := Prod.snd)
+  refine eventually_forall_mem_and_finsum_mem_eq_of_glue (x := Prod.snd)
+    (S := fun t ↦ {v | (t, v) ∈ hX₀.morseTreeSlice hX₁ hX₂ hX₃ hY hY' p q r s})
     (j := fun t v ↦ (v, hY'.flow t v)) (finite_morseRightBrokenTreeSet hg' p q r s hS hS')
     injOn_snd_morseRightBrokenTreeSet (fun b hb ↦ ?_) fun W hW ↦
       eventually_forall_mk_mem_morseTreeSlice_exists_mem_morseRightBrokenTreeSet hR hR' h₀ h₁ h₂
@@ -549,10 +557,10 @@ theorem eventually_finsum_mem_morseTreeFixedLengthSign_atTop (𝔬ₑ : MorseOri
   have hmem : ∀ᶠ t in atTop, (t, u t) ∈ hX₀.morseTreeSlice hX₁ hX₂ hX₃ hY hY' p q r s :=
     hsing.mono fun t ht ↦ (eq_singleton_iff_unique_mem.1 ht).1.1
   rw [morseRightBrokenTreeSign_of_morseIndex_eq hpe her]
-  exact (eventually_bijective_and_morseTreeFixedLengthSign_eq_of_tendsto_atTop
+  exact eventually_bijective_and_morseTreeFixedLengthSign_eq_of_tendsto_atTop
     (𝔬₀.coord_mfderiv_chart p) (𝔬₁.coord_mfderiv_chart q) (𝔬₂.coord_mfderiv_chart r)
     (𝔬₃.coord_mfderiv_chart s) (𝔬ₑ.coord_mfderiv_chart b.1) hR hR' hf₀ hg' _ _ _ _ _ hpe her hv hw
-    hmem tendsto_id hu hu').mono fun _ ht ↦ ht.2
+    hmem tendsto_id hu hu'
 
 /-- **The signed count of the trees of a very negative signed length.** Let `X₀`, `X₁`, `X₂`, `X₃`
 and `Y` be Morse–Smale pseudo-gradients adapted to Morse functions, with orientation data and
@@ -560,11 +568,17 @@ Morse–Smale triples `(X₀; Y, X₃)` and `(Y; X₁, X₂)`, and let `ind p = 
 for all `t` negative enough the trees from `p` to `q`, `r` and `s` of signed length `t`, counted
 with their signs at fixed length, are as many as the coefficient `∑ₑ Δ(p; e, s) Δ'(e; q, r)` of the
 composite of the integral Morse diagonals `Δ` of `(X₀; Y, X₃)` and `Δ'` of `(Y; X₁, X₂)`, the
-coefficient of the bracketing `(a ∪ b) ∪ c` of the integral Morse cup product. -/
-theorem eventually_finsum_mem_morseTreeFixedLengthSign_atBot (𝔬ₑ : MorseOrientation g Y)
+coefficient of the bracketing `(a ∪ b) ∪ c` of the integral Morse cup product. At each of these
+trees the comparison map restricts to an isomorphism on `0 × Vp`, so that its sign is `±1`. -/
+theorem eventually_bijective_and_finsum_mem_morseTreeFixedLengthSign_atBot
+    (𝔬ₑ : MorseOrientation g Y)
     (hL : IsMorseSmaleTriple hX₀ hY hX₃) (hL' : IsMorseSmaleTriple hY hX₁ hX₂)
     (hYs : hY.IsMorseSmale) (hg : IsMorse 𝓘(ℝ, E) g) :
-    ∀ᶠ t in atBot, ∑ᶠ v ∈ {v | (t, v) ∈ hX₀.morseTreeSlice hX₁ hX₂ hX₃ hY hY' p q r s},
+    ∀ᶠ t in atBot, (∀ v, (t, v) ∈ hX₀.morseTreeSlice hX₁ hX₂ hX₃ hY hY' p q r s →
+        Bijective ((hX₀.morseTreeComparison hX₁ hX₂ hX₃ hY hY' (𝔬₀.chart p) (𝔬₁.chart q)
+          (𝔬₂.chart r) (𝔬₃.chart s) (t, v)).toLinearMap ∘ₗ
+            LinearMap.inr ℝ ℝ ({i // (𝔬₀.chart p).weight i < 0} → ℝ))) ∧
+      ∑ᶠ v ∈ {v | (t, v) ∈ hX₀.morseTreeSlice hX₁ hX₂ hX₃ hY hY' p q r s},
         hX₀.morseTreeFixedLengthSign hX₁ hX₂ hX₃ hY hY' (𝔬₀.chart p) (𝔬₁.chart q) (𝔬₂.chart r)
           (𝔬₃.chart s) (𝔬₀.orientation p) (𝔬₁.orientation q) (𝔬₂.orientation r)
           (𝔬₃.orientation s) hk (t, v) =
@@ -577,7 +591,8 @@ theorem eventually_finsum_mem_morseTreeFixedLengthSign_atBot (𝔬ₑ : MorseOri
       manifoldMorseIndex 𝓘(ℝ, E) f₁ q + manifoldMorseIndex 𝓘(ℝ, E) f₂ r) :=
     hL'.finite_morseYSlice hYs h₁ h₂ hg hf₁ hf₂ he.le
   rw [← finsum_mem_morseLeftBrokenTreeSign hg hS hS']
-  refine eventually_finsum_mem_eq_finsum_mem_of_glue (x := Prod.snd)
+  refine eventually_forall_mem_and_finsum_mem_eq_of_glue (x := Prod.snd)
+    (S := fun t ↦ {v | (t, v) ∈ hX₀.morseTreeSlice hX₁ hX₂ hX₃ hY hY' p q r s})
     (j := fun t v ↦ (v, hY.flow (-t) v)) (finite_morseLeftBrokenTreeSet hg p q r s hS hS')
     injOn_snd_morseLeftBrokenTreeSet (fun b hb ↦ ?_) fun W hW ↦
       eventually_forall_mk_mem_morseTreeSlice_exists_mem_morseLeftBrokenTreeSet hL hL' h₀ h₁ h₂
@@ -591,10 +606,10 @@ theorem eventually_finsum_mem_morseTreeFixedLengthSign_atBot (𝔬ₑ : MorseOri
   have hmem : ∀ᶠ t in atBot, (t, u t) ∈ hX₀.morseTreeSlice hX₁ hX₂ hX₃ hY hY' p q r s :=
     hsing.mono fun t ht ↦ (eq_singleton_iff_unique_mem.1 ht).1.1
   rw [morseLeftBrokenTreeSign_of_morseIndex_eq hpe heq]
-  exact (eventually_bijective_and_morseTreeFixedLengthSign_eq_of_tendsto_atBot
+  exact eventually_bijective_and_morseTreeFixedLengthSign_eq_of_tendsto_atBot
     (𝔬₀.coord_mfderiv_chart p) (𝔬₁.coord_mfderiv_chart q) (𝔬₂.coord_mfderiv_chart r)
     (𝔬₃.coord_mfderiv_chart s) (𝔬ₑ.coord_mfderiv_chart b.1) hL hL' hf₀ hg _ _ _ _ _ hpe heq hv hw
-    hmem tendsto_id hu hu').mono fun _ ht ↦ ht.2
+    hmem tendsto_id hu hu'
 
 end Count
 

@@ -77,9 +77,12 @@ forms vanishing on boundaries the formula reads `(a ∪ b) ∪ c - a ∪ (b ∪ 
 then the integral cup product is associative on cohomology
 (`signedMorseCohomologyCupProduct_assoc_of_signedMorseTreeDefect_eq_zero` in the namespace
 `TauCeti.IsAdaptedPseudoGradient`).
-For the geometric data `τ` counts the rigid trees with signs from orientations of the tree spaces,
-and the defects vanish because the broken trees are the oriented ends of the one-dimensional tree
-spaces; neither is constructed here.
+For the geometric data `τ` counts the rigid trees with signs from orientations of the tree spaces
+(`TauCeti.IsAdaptedPseudoGradient.signedMorseTreeSliceCount`), and the defects vanish because the
+broken trees are the oriented ends of the one-dimensional tree spaces. This is proved in
+`TauCeti.Geometry.Manifold.Morse.Boundary.Diagonal.Associativity.SignedEnds`, where the integral cup
+product is shown to be associative on cohomology without these hypotheses
+(`TauCeti.IsAdaptedPseudoGradient.IsMorseSmaleTriple.signedMorseCohomologyCupProduct_assoc`).
 
 ## Main results
 

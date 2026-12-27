@@ -60,8 +60,8 @@ two such functions order the tree slice alike
 (`IsMorseSmaleTree.eventually_lt_iff_lt_of_mvfderiv_pos`). Linear forms read in charts flattening
 the tree slice give the coordinates.
 
-The signs of the broken trees at the ends of the tree slice are not compared with these coordinates
-here.
+The signs of the broken trees at the ends of the tree slice are compared with these coordinates in
+`TauCeti.Geometry.Manifold.Morse.Boundary.Diagonal.Associativity.EndSign`.
 
 ## Main definitions
 
@@ -448,6 +448,24 @@ theorem eventually_morseTreeSliceOrientation_eq_iff_mvfderiv_pos (hf₀ : IsMors
   rw [morseTreeSliceOrientation_def]
   exact hx hC _ b
 
+omit hφp hφq hφr hφs in
+/-- Where the comparison map is onto, its kernel line has a basis positive for the orientation of
+the tree slice. -/
+theorem exists_basis_orientation_eq_morseTreeSliceOrientation
+    (o₀ : Orientation ℝ ({i // φp.weight i < 0} → ℝ) (Fin (manifoldMorseIndex 𝓘(ℝ, E) f₀ p)))
+    (o₁ : Orientation ℝ ({i // φq.weight i < 0} → ℝ) (Fin (manifoldMorseIndex 𝓘(ℝ, E) f₁ q)))
+    (o₂ : Orientation ℝ ({i // φr.weight i < 0} → ℝ) (Fin (manifoldMorseIndex 𝓘(ℝ, E) f₂ r)))
+    (o₃ : Orientation ℝ ({i // φs.weight i < 0} → ℝ) (Fin (manifoldMorseIndex 𝓘(ℝ, E) f₃ s)))
+    (hk : 1 + manifoldMorseIndex 𝓘(ℝ, E) f₀ p = 1 + (manifoldMorseIndex 𝓘(ℝ, E) f₁ q +
+      (manifoldMorseIndex 𝓘(ℝ, E) f₂ r + manifoldMorseIndex 𝓘(ℝ, E) f₃ s)))
+    (hC : Surjective (hX₀.morseTreeComparison hX₁ hX₂ hX₃ hY hY' φp φq φr φs x)) :
+    ∃ b : Basis (Fin 1) ℝ
+        (LinearMap.ker (hX₀.morseTreeComparison hX₁ hX₂ hX₃ hY hY' φp φq φr φs x).toLinearMap),
+      b.orientation =
+        hX₀.morseTreeSliceOrientation hX₁ hX₂ hX₃ hY hY' φp φq φr φs o₀ o₁ o₂ o₃ hk x hC :=
+  ⟨_, Orientation.someBasis_orientation _
+    (by rw [Fintype.card_fin, finrank_ker_prod_of_surjective_prod_prod hC hk])⟩
+
 /-! ### Orienting coordinates -/
 
 namespace IsMorseSmaleTree
@@ -514,24 +532,6 @@ theorem eventually_lt_iff_lt_of_mvfderiv_pos (h : IsMorseSmaleTree hX₀ hX₁ h
   exact hs.eventually_lt_iff_lt_of_mvfderiv_pos_prod one_ne_zero hQ hL hzQ ⟨hz, ht⟩ hG hG' hτ hGv
     hG'v
 
-omit hφp hφq hφr hφs in
-/-- Where the comparison map is onto, its kernel line has a basis positive for the orientation of
-the tree slice. -/
-private theorem exists_basis_orientation_eq
-    (o₀ : Orientation ℝ ({i // φp.weight i < 0} → ℝ) (Fin (manifoldMorseIndex 𝓘(ℝ, E) f₀ p)))
-    (o₁ : Orientation ℝ ({i // φq.weight i < 0} → ℝ) (Fin (manifoldMorseIndex 𝓘(ℝ, E) f₁ q)))
-    (o₂ : Orientation ℝ ({i // φr.weight i < 0} → ℝ) (Fin (manifoldMorseIndex 𝓘(ℝ, E) f₂ r)))
-    (o₃ : Orientation ℝ ({i // φs.weight i < 0} → ℝ) (Fin (manifoldMorseIndex 𝓘(ℝ, E) f₃ s)))
-    (hk : 1 + manifoldMorseIndex 𝓘(ℝ, E) f₀ p = 1 + (manifoldMorseIndex 𝓘(ℝ, E) f₁ q +
-      (manifoldMorseIndex 𝓘(ℝ, E) f₂ r + manifoldMorseIndex 𝓘(ℝ, E) f₃ s)))
-    (hC : Surjective (hX₀.morseTreeComparison hX₁ hX₂ hX₃ hY hY' φp φq φr φs x)) :
-    ∃ b : Basis (Fin 1) ℝ
-        (LinearMap.ker (hX₀.morseTreeComparison hX₁ hX₂ hX₃ hY hY' φp φq φr φs x).toLinearMap),
-      b.orientation =
-        hX₀.morseTreeSliceOrientation hX₁ hX₂ hX₃ hY hY' φp φq φr φs o₀ o₁ o₂ o₃ hk x hC :=
-  ⟨_, Orientation.someBasis_orientation _
-    (by rw [Fintype.card_fin, finrank_ker_prod_of_surjective_prod_prod hC hk])⟩
-
 /-- **An orienting coordinate at a tree of nonzero length.** Near such a tree `x` some function `G`,
 `C¹` on an open neighbourhood `V` of `x` made of points of nonzero length, is injective along the
 tree slice, and its derivative on the direction of the length and the unstable frame is positive
@@ -559,7 +559,7 @@ private theorem exists_orientingCoordinate_of_fst_ne_zero
   obtain ⟨Q, L, hxQ, hQ, hs, hL⟩ := h.exists_isSliceChart_line hf₀ hk hx ht
   have hC₀ := surjective_morseTreeComparison hφp hφq hφr hφs h hf₀ hx
   -- A positive vector `b₀ 0` of the kernel at `x`, and its image `τ` tangent to the tree slice.
-  obtain ⟨b₀, hb₀⟩ := exists_basis_orientation_eq o₀ o₁ o₂ o₃ hk hC₀
+  obtain ⟨b₀, hb₀⟩ := exists_basis_orientation_eq_morseTreeSliceOrientation o₀ o₁ o₂ o₃ hk hC₀
   have hτ := mem_span_mtangentConeAt_of_mem_ker hφp hφq hφr hφs h hf₀ hx ht (b₀ 0).property
   have hτ0 := prodMk_unstableFrame_ne_zero_of_mem hφp hf₀
     (((hX₀.mem_morseTreeSlice hX₁ hX₂ hX₃ hY hY').1 hx).elim (·.2.1) (·.2.1))
@@ -687,7 +687,7 @@ theorem exists_isOrientingCoordinates (h : IsMorseSmaleTree hX₀ hX₁ hX₂ hX
     fun x y hy z hz hyz ↦ Subtype.ext (hi x ⟨hy, y.property⟩ ⟨hz, z.property⟩ hyz),
     fun x y z hz ↦ ?_⟩, hG0, fun x z hz ↦ ⟨hd x z hz, fun b hb ↦ hp x z ⟨hz, z.property⟩ _ b hb⟩⟩
   have hC := surjective_morseTreeComparison hφp hφq hφr hφs h hf₀ z.property
-  obtain ⟨b, hb⟩ := exists_basis_orientation_eq o₀ o₁ o₂ o₃ hk hC
+  obtain ⟨b, hb⟩ := exists_basis_orientation_eq_morseTreeSliceOrientation o₀ o₁ o₂ o₃ hk hC
   have hx := hp x z ⟨hz.1, z.property⟩ hC b hb
   have hy := hp y z ⟨hz.2, z.property⟩ hC b hb
   by_cases ht : (z : ℝ × M).1 = 0
