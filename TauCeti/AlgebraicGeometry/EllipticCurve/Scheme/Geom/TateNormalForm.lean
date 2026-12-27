@@ -5,11 +5,14 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.AffineSection
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.Glue
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.TateNormalForm
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.BaseChange.Points
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.NaiveLevel
 import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.BaseChange
+import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.NaiveExactOrder.Basic
+import TauCeti.Data.ZMod.MonoidHomEquiv
 
 /-!
 # The universal Tate normal form over a scheme
@@ -76,6 +79,8 @@ schemes in an arbitrary universe the universal Tate normal form is read over its
   such that none of `P`, `2P` and `3P` meets the zero section.
 * `TauCeti.AlgebraicGeometry.EllipticCurveGeom.IsFiberwiseInjective.isTatePoint`: for `N ≥ 4`,
   the point `P = φ 1` of a naive `[Γ₁(N)]`-structure `φ` is a Tate point.
+* `TauCeti.AlgebraicGeometry.EllipticCurveGeom.exists_isTatePoint`: every elliptic curve over a
+  separably closed field has a Tate point.
 * `TauCeti.AlgebraicGeometry.EllipticCurveGeom.isTatePoint_iff_of_isPullback` and
   `TauCeti.AlgebraicGeometry.EllipticCurveGeom.IsTatePoint.pointsPullback`: Tate points of a base
   change, and their stability under base change.
@@ -197,14 +202,12 @@ noncomputable abbrev curveGeom : EllipticCurveGeom (Spec (.of (ULift.{u} Univers
 the elliptic curve `curveGeom`. -/
 noncomputable def pointHom :
     𝟙_ (Over (Spec (.of (ULift.{u} UniversalTate.Ring)))) ⟶ Over.mk curveGeom.{u}.structureMap :=
-  Over.homMk (UniversalTate.point ≫ (toEllipticCurveGeomIso UniversalTate.curveULift).inv) <| by
-    simp [← toEllipticCurveGeomIso_hom_projModelOver]
+  UniversalTate.curveULift.affineSection UniversalTate.equation_curveULift_zero
 
-/-- On the projective model, the point `(0, 0)` of `curveGeom` is `point`. -/
-@[simp]
-theorem pointHom_left :
-    pointHom.{u}.left =
-      UniversalTate.point ≫ (toEllipticCurveGeomIso UniversalTate.curveULift).inv :=
+/-- The point `(0, 0)` of `curveGeom` is the section with affine coordinates `(0, 0)`. -/
+theorem pointHom_def :
+    pointHom.{u} =
+      UniversalTate.curveULift.affineSection UniversalTate.equation_curveULift_zero :=
   (rfl)
 
 /-- On the projective model, the `k`-th multiple of the point `(0, 0)` of `curveGeom` is `point`
@@ -213,10 +216,7 @@ theorem pointHom_pow_left (k : ℕ) :
     (pointHom.{u} ^ k).left =
       UniversalTate.point ≫ UniversalTate.curveULift.projModelMulBy k ≫
         (toEllipticCurveGeomIso UniversalTate.curveULift).inv := by
-  have hk : (pointHom.{u} ^ k).left = pointHom.{u}.left ≫ (curveGeom.mulBy k).left := by
-    rw [← Over.comp_left, EllipticCurveGeom.comp_mulBy, zpow_natCast]
-  rw [hk, pointHom_left, Category.assoc, projModelMulBy_eq]
-  simp
+  rw [pointHom_def, ← zpow_natCast, affineSection_zpow_left, UniversalTate.point_def]
 
 /-- The zero section of `curveGeom` is the zero section of `curveULift`'s projective model,
 transferred along `toEllipticCurveGeomIso`. -/
@@ -234,11 +234,8 @@ theorem pointHom_pow_left_apply_eq_zero_iff (k : ℕ)
     (pointHom.{u} ^ k).left t = curveGeom.{u}.zero t ↔
       (UniversalTate.point ≫ UniversalTate.curveULift.projModelMulBy k) t =
         UniversalTate.curveULift.projModelZero t := by
-  simp only [pointHom_pow_left, curveGeom_zero_eq, ← Category.assoc, Scheme.Hom.comp_apply]
-  refine ⟨fun h ↦ ?_, fun h ↦ by rw [h]⟩
-  have h' := congrArg (toEllipticCurveGeomIso UniversalTate.curveULift.{u}).hom h
-  rw [← Scheme.Hom.comp_apply, ← Scheme.Hom.comp_apply, Iso.inv_hom_id] at h'
-  simpa using h'
+  rw [pointHom_def, ← zpow_natCast, affineSection_zpow_left_apply_eq_zero_iff_eq_projModelZero,
+    UniversalTate.point_def]
 
 -- Apply the 4-torsion criterion after rewriting a base-changed curve to `tateNormalForm`.
 private theorem tateNormalForm_projModelAffinePoint_mulBy_four_eq_zero_iff {R : Type u}
@@ -477,7 +474,7 @@ private theorem isTate_curveGeom_iff {f : S ⟶ Spec (.of (ULift.{u} UniversalTa
     · rw [← cancel_mono (toEllipticCurveGeomIso curveULift).hom]
       simp
     · rw [← cancel_mono (toEllipticCurveGeomIso curveULift).hom]
-      simp
+      simp [pointHom_def]
 
 /-! ### The classifying pair -/
 
@@ -785,6 +782,26 @@ theorem IsFiberwiseInjective.isTatePoint {N : ℕ} (h4 : 4 ≤ N)
   exact ⟨fun s ↦ by simpa using h 1 one_pos (by omega) s, hn 2 two_pos (by omega),
     hn 3 three_pos (by omega)⟩
 
+open MonObj in
+/-- **Every elliptic curve over a separably closed field has a Tate point**: a point `P` such that
+none of `P`, `2P` and `3P` is zero. -/
+theorem exists_isTatePoint {K : Type u} [Field K] [IsSepClosed K]
+    (E : EllipticCurveGeom (Spec (.of K))) :
+    ∃ P : 𝟙_ (Over (Spec (.of K))) ⟶ Over.mk E.structureMap, E.IsTatePoint P := by
+  -- `4` or `5` is invertible in `K`, and `E` has a point of that exact order
+  obtain ⟨N, h4, hN⟩ : ∃ N : ℕ, 4 ≤ N ∧ (N : K) ≠ 0 := by
+    by_contra! h
+    have h4 := h 4 le_rfl
+    have h5 := h 5 (by norm_num)
+    push_cast at h4 h5
+    exact one_ne_zero (α := K) (by linear_combination h5 - h4)
+  have : NeZero N := ⟨by omega⟩
+  obtain ⟨P, hP⟩ := E.exists_isOfNaiveExactOrder hN
+  have h := (isFiberwiseInjective_iff_isOfNaiveExactOrder
+    (φ := (zmodMonoidHomEquiv N _).symm ⟨P, hP.pow_eq_one⟩)).mpr
+      (by rwa [zmodMonoidHomEquiv_symm_apply_ofAdd_one])
+  exact ⟨P, by simpa only [zmodMonoidHomEquiv_symm_apply_ofAdd_one] using h.isTatePoint h4⟩
+
 /-- **The conditions of the Tate normal form are necessary.** An `S`-point `P` of an elliptic curve
 `E` over `S` is the pullback of the point `(0, 0)` of the universal Tate normal form along a
 cartesian morphism from `E` carrying the zero section to the zero section exactly when it is a
@@ -867,7 +884,7 @@ theorem isTatePoint_pointHom : curveGeom.{u}.IsTatePoint pointHom := by
       curveULift.projModelOver (𝟙 _) :=
     IsPullback.of_horiz_isIso ⟨by rw [toEllipticCurveGeomIso_hom_projModelOver, Category.comp_id]⟩
   exact curveGeom.exists_tateNormalForm_iff.mp
-    ⟨𝟙 _, (toEllipticCurveGeomIso curveULift).hom, hiso, by simp, by simp⟩
+    ⟨𝟙 _, (toEllipticCurveGeomIso curveULift).hom, hiso, by simp, by simp [pointHom_def]⟩
 
 end UniversalTate
 

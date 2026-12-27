@@ -60,6 +60,9 @@ over `E` into linear factors.
   most `Fintype.card n` distinct characteristic roots.
 * `Matrix.roots_charpoly_map_eq_aroots`: the roots of the characteristic polynomial of the image
   of `A` in a domain `K` are the characteristic roots `A.charpoly.aroots K`.
+* `Matrix.aroots_charpoly_map` and `Matrix.aroots_charpoly_map_intCast`: the characteristic roots
+  of the image of `A` in an intermediate algebra, in particular of the real image of an integer
+  matrix, are those of `A`.
 * `Matrix.card_roots_charpoly_of_isAlgClosed` — over an algebraically closed field the
   characteristic polynomial has `Fintype.card n` roots counted with multiplicity.
 * `Matrix.nonempty_roots_charpoly` — a square matrix of positive size over an algebraically closed
@@ -176,6 +179,23 @@ theorem roots_charpoly_map_eq_aroots {n R K : Type*} [Fintype n] [DecidableEq n]
     (A.map (algebraMap R K)).charpoly.roots = A.charpoly.aroots K := by
   rw [charpoly_map, aroots_def]
 
+/-- The characteristic roots in `K` of the image of `A` in an intermediate `R`-algebra `S` are
+those of `A`, counted with algebraic multiplicity. -/
+@[simp]
+theorem aroots_charpoly_map {n R S K : Type*} [Fintype n] [DecidableEq n] [CommRing R]
+    [CommRing S] [CommRing K] [IsDomain K] [Algebra R S] [Algebra S K] [Algebra R K]
+    [IsScalarTower R S K] (A : Matrix n n R) :
+    (A.map (algebraMap R S)).charpoly.aroots K = A.charpoly.aroots K := by
+  rw [charpoly_map, aroots_map]
+
+/-- The characteristic roots in `K` of the entrywise cast of an integer matrix `A` to a ring `S`
+are those of `A`, counted with algebraic multiplicity. -/
+@[simp]
+theorem aroots_charpoly_map_intCast {n S K : Type*} [Fintype n] [DecidableEq n] [CommRing S]
+    [CommRing K] [IsDomain K] [Algebra S K] (A : Matrix n n ℤ) :
+    (A.map (Int.cast : ℤ → S)).charpoly.aroots K = A.charpoly.aroots K := by
+  rw [← Int.coe_castRingHom, ← algebraMap_int_eq, aroots_charpoly_map]
+
 section Splits
 
 variable {n K : Type*} [Fintype n] [DecidableEq n] [CommRing K] [IsDomain K] {A : Matrix n n K}
@@ -221,14 +241,8 @@ factors `1 - λ X` over the characteristic roots `λ` of `A`, counted with algeb
 multiplicity. -/
 theorem charpolyRev_eq_prod_roots_charpoly_of_splits (hA : A.charpoly.Splits) :
     A.charpolyRev = (A.charpoly.roots.map fun μ ↦ 1 - C μ * X).prod := by
-  -- `det (1 - X A)` is the reverse of `χ_A = ∏ (X - λ)`, and reversal is multiplicative.
-  rw [← reverse_charpoly, hA.eq_prod_roots_of_monic A.charpoly_monic,
-    reverse_multiset_prod_of_monic fun q hq ↦ by
-      obtain ⟨μ, -, rfl⟩ := Multiset.mem_map.1 hq
-      exact monic_X_sub_C μ,
-    Multiset.map_map, roots_multiset_prod_X_sub_C]
-  simpa using congrArg Multiset.prod (Multiset.map_congr rfl fun μ _ ↦ by
-    simpa using reverse_X_pow_sub_C 1 μ)
+  rw [← reverse_charpoly, hA.reverse_eq_C_mul_prod_roots, A.charpoly_monic.leadingCoeff, C_1,
+    one_mul]
 
 /-- **Vieta's formula for `det (1 - X A)`.** If the characteristic polynomial of `A` splits, the
 `r`-th coefficient of `det (1 - X A)` is `(-1) ^ r` times the `r`-th elementary symmetric function
@@ -391,6 +405,16 @@ theorem isRoot_charpoly_map_rootEnumeration {φ : R →+* K} {A : Matrix n n R}
   have h := (isRootEnumeration_rootEnumeration_charpoly_map hs).aeval_eq_zero i
   rw [charpoly_map]
   simpa [Polynomial.aeval_def] using h
+
+/-- When the image under `φ` of the characteristic polynomial of `A` splits, the numbered roots
+`Polynomial.rootEnumeration` of that image are exactly the roots of the characteristic polynomial of
+`A.map φ`. -/
+theorem mem_range_rootEnumeration_charpoly_map_iff {φ : R →+* K} {A : Matrix n n R}
+    (hs : (A.charpoly.map φ).Splits) {r : K} :
+    r ∈ Set.range ((A.charpoly.map φ).rootEnumeration K n) ↔ (A.map φ).charpoly.IsRoot r := by
+  rw [(isRootEnumeration_rootEnumeration_charpoly_map hs).range_eq_rootSet,
+    mem_rootSet_of_ne ((charpoly_monic A).map φ).ne_zero, coe_aeval_eq_eval, charpoly_map,
+    IsRoot.def]
 
 /-- **Invertibility of `p(A)`, read on the roots.** For a ring homomorphism `φ` from a field to a
 field in which the image under `φ` of the characteristic polynomial of `A` splits, `p(A)` is

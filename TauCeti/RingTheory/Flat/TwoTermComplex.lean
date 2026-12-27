@@ -187,8 +187,7 @@ theorem isLocallyConstant_finrank_ker_baseChange_sub_finrank [IsNoetherianRing R
   obtain ⟨hinj', h', hsurj'⟩ := h.baseChange_prod_coprod κ hinj hsurj
   have hker := (LinearEquiv.ofBijective _
     (Function.Exact.bijective_restrict_ker_of_prod_coprod hinj' h')).finrank_eq
-  have hcoker := (LinearEquiv.ofBijective _
-    (Function.Exact.bijective_mapQ_range_of_prod_coprod h' hsurj')).finrank_eq
+  have hcoker := (h'.quotientRangeLinearEquiv hsurj').finrank_eq
   have h₀ := (δ.baseChange κ).finrank_range_add_finrank_ker
   have h₁ := Submodule.finrank_quotient_add_finrank (range (δ.baseChange κ))
   simp only [Pi.sub_apply, Function.comp_apply, rankAtStalk_eq]

@@ -56,6 +56,8 @@ monoidal quasicategories these are the lax symmetric monoidal functors.
 * `SSet.InertProjectionLifts.segalMap`: the map `Hom^R(x, y)_e ⟶ ∏ᵢ Hom^R(x, cᵢ)_{ρ i ∘ e}`.
 * `SSet.InertProjectionLifts.mulSpace`: the space of multi-operations from the colors `cᵢ` to a
   color `z`.
+* `SSet.HasInertCoCartesianLifts p`: inert maps have `p`-coCartesian lifts with specified source, a
+  property shared by `∞`-operads and coCartesian fibrations over `N(Fin_*)`.
 * `SSet.InfinityOperad p`: the map `p : O^⊗ ⟶ N(Fin_*)` is an `∞`-operad.
 * `SSet.InfinityOperad.Hom p q`: maps of `∞`-operads, with their identities, composites,
   underlying maps of colors and action on multi-operation spaces.
@@ -186,15 +188,27 @@ end InertProjectionLifts
 
 /-! ### `∞`-operads -/
 
+/-- Inert maps have coCartesian lifts along `p : O^⊗ ⟶ N(Fin_*)`: every edge of `N(Fin_*)` over an
+inert map, starting at the image of a vertex `x`, lifts to a `p`-coCartesian edge starting at `x`.
+Both `∞`-operads and coCartesian fibrations over `N(Fin_*)` have this property. -/
+class HasInertCoCartesianLifts (p : X ⟶ nerve FinPointed.{u}) : Prop where
+  exists_isCoCartesian_lift_of_inert {x : X _⦋0⦌} {t : (nerve FinPointed.{u}) _⦋0⦌}
+    (e : Edge (p.app _ x) t) (he : FinPointed.inert e.edge.hom) :
+    ∃ (y : X _⦋0⦌) (f : Edge x y), f.IsCoCartesian p ∧ (f.map p).edge = e.edge
+
+/-- Along a coCartesian fibration all edges have coCartesian lifts, in particular those over inert
+maps. -/
+instance CoCartesianFibration.hasInertCoCartesianLifts (p : X ⟶ nerve FinPointed.{u})
+    [CoCartesianFibration p] : HasInertCoCartesianLifts p where
+  exists_isCoCartesian_lift_of_inert e _ := exists_isCoCartesian_lift e
+
 /-- An `∞`-operad: a map `p : O^⊗ ⟶ N(Fin_*)` which is an inner fibration, along which inert
 maps have coCartesian lifts with specified source, such that every family of colors is the
 family of targets of coCartesian lifts of the inert projections `ρ i` from a single vertex, and
 such that postcomposition with such lifts gives weak equivalences
 `Hom^R(x, y)_e ⟶ ∏ᵢ Hom^R(x, cᵢ)_{ρ i ∘ e}` (`SSet.InertProjectionLifts.segalMap`). -/
-class InfinityOperad (p : X ⟶ nerve FinPointed.{u}) : Prop extends InnerFibration p where
-  exists_isCoCartesian_lift_of_inert {x : X _⦋0⦌} {t : (nerve FinPointed.{u}) _⦋0⦌}
-    (e : Edge (p.app _ x) t) (he : FinPointed.inert e.edge.hom) :
-    ∃ (y : X _⦋0⦌) (f : Edge x y), f.IsCoCartesian p ∧ (f.map p).edge = e.edge
+class InfinityOperad (p : X ⟶ nerve FinPointed.{u}) : Prop extends InnerFibration p,
+    HasInertCoCartesianLifts p where
   exists_inertProjectionLifts (n : FinPointed.{u}) (c : Fin n.len → X _⦋0⦌)
     (hc : ∀ i, p.app _ (c i) = (FinPointed.mk 1).vertex) :
     ∃ (y : X _⦋0⦌) (L : InertProjectionLifts p n y), L.color = c
@@ -210,7 +224,7 @@ namespace InfinityOperad
 `N(Fin_*)`, the commutative `∞`-operad, is an `∞`-operad. -/
 instance of_isIso (p : X ⟶ nerve FinPointed.{u}) [IsIso p] : InfinityOperad p where
   toInnerFibration := inferInstance
-  exists_isCoCartesian_lift_of_inert e _ := CoCartesianFibration.exists_isCoCartesian_lift e
+  toHasInertCoCartesianLifts := inferInstance
   exists_inertProjectionLifts n c hc :=
     ⟨(inv p).app _ n.vertex,
       { app_eq := by simp

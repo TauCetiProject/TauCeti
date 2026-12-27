@@ -109,20 +109,26 @@ variable (he : ∀ q, e (h.exteriorBoundaryInclusion q) ∈ range SolidTorus.bou
 
 /-- The first handlebody of the splitting of the filling, the exterior, identified with the solid
 torus through `e`. -/
-private def leftHandlebodyHomeomorph : (F.heegaardSplitting e he).left ≃ₜ SolidTorus :=
+def leftHandlebodyHomeomorph : (F.heegaardSplitting e he).left ≃ₜ SolidTorus :=
   (Homeomorph.setCongr (F.heegaardSplitting_left e he)).trans
     (F.isClosedEmbedding_exteriorEmbedding.isEmbedding.toHomeomorph.symm.trans e)
 
-/-- The second handlebody of the splitting of the filling, the filling solid torus. -/
-private def rightHandlebodyHomeomorph : (F.heegaardSplitting e he).right ≃ₜ SolidTorus :=
+/-- The second handlebody of the splitting of the filling, the filling solid torus, identified with
+the solid torus through the embedding of the filling. -/
+def rightHandlebodyHomeomorph : (F.heegaardSplitting e he).right ≃ₜ SolidTorus :=
   (Homeomorph.setCongr (F.heegaardSplitting_right e he)).trans
     F.isClosedEmbedding_solidTorusEmbedding.isEmbedding.toHomeomorph.symm
 
-private theorem coe_leftHandlebodyHomeomorph_symm_apply (p : SolidTorus) :
+/-- The point `p` of the solid torus is the point `e⁻¹ p` of the exterior in the filled space. -/
+@[simp]
+theorem coe_leftHandlebodyHomeomorph_symm_apply (p : SolidTorus) :
     ((F.leftHandlebodyHomeomorph e he).symm p : Y) = F.exteriorEmbedding (e.symm p) := by
   simp [leftHandlebodyHomeomorph, Homeomorph.setCongr]
 
-private theorem coe_rightHandlebodyHomeomorph_symm_apply (p : SolidTorus) :
+/-- The point `p` of the solid torus is the point `p` of the filling solid torus in the filled
+space. -/
+@[simp]
+theorem coe_rightHandlebodyHomeomorph_symm_apply (p : SolidTorus) :
     ((F.rightHandlebodyHomeomorph e he).symm p : Y) = F.solidTorusEmbedding p := by
   simp [rightHandlebodyHomeomorph, Homeomorph.setCongr]
 
@@ -147,7 +153,7 @@ include hab in
 torus to the `(a, b)` curve of the boundary torus read through `e`, the `β` curve, the meridian
 of the filling solid torus, is the `(a, b)` curve of the Heegaard surface parametrized through the
 exterior. -/
-private theorem rightMeridian_eq_torusCurveClass :
+theorem rightMeridian_eq_torusCurveClass :
     (F.heegaardSplitting e he).rightMeridian hE (F.rightHandlebodyHomeomorph e he) =
       FramedBoundaryTorus.torusCurveClass
         ((F.heegaardSplitting e he).leftTorusHomeomorph hE (F.leftHandlebodyHomeomorph e he))
@@ -343,7 +349,7 @@ variable (hE : finrank ℝ E = 3) {p q : ℤ}
 include hpq in
 /-- Read through `TauCeti.unknotExteriorHomeomorph`, which exchanges the circle factors, the
 meridian of the filling solid torus is the `(q, p)` curve. -/
-private theorem unknotExteriorHomeomorph_gluing_torusCurve (t : unitInterval) :
+theorem unknotExteriorHomeomorph_gluing_torusCurve (t : unitInterval) :
     unknotExteriorHomeomorph (isSolidTorusNeighborhood_unknotSolidTorus.exteriorBoundaryInclusion
         (F.gluing (torusCurve 1 0 t))) =
       SolidTorus.boundaryInclusion (torusCurve q p t) := by

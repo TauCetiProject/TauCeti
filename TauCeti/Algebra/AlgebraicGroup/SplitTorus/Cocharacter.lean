@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.Cocharacter
 public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.Basic
-public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.CharacterLattice
+public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.Character.Lattice
 public import TauCeti.Algebra.AlgebraicGroup.Torus.Cocharacter.Basic
 public import Mathlib.Algebra.Group.Equiv.TypeTags
 public import Mathlib.LinearAlgebra.PerfectPairing.Basic
@@ -224,6 +224,13 @@ theorem dotPairing_single [DecidableEq σ] (m : σ →₀ ℤ) (i : σ) (n : ℤ
 theorem pairing_eq_dotPairing (ψ : Multiplicative (σ →₀ ℤ) →* Multiplicative ℤ) (m : σ →₀ ℤ) :
     DiagonalizableGroup.pairing (Multiplicative.ofAdd m) ψ = dotPairing m (cocharEquiv ψ) := by
   rw [pairing_ofAdd_eq, dotPairing_apply]
+
+/-- The cocharacter that `dotPairing` assigns to `v : σ → ℤ` has the coordinates `v`. -/
+@[simp]
+theorem cocharEquiv_coweightCocharacter_dotPairing (v : σ → ℤ) :
+    cocharEquiv (dotPairing.coweightCocharacter v) = v := by
+  funext i
+  simp
 
 /-- **The split-torus character–cocharacter pairing is perfect (finite rank).** For a
 finite-rank split torus (`Finite σ`), the dot-product pairing `dotPairing` between the character

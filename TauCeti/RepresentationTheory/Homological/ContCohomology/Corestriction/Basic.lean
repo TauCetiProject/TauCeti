@@ -5,12 +5,14 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.GroupTheory.GroupAction.Orbit.Card
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.ExplicitFunctoriality
 public import TauCeti.Topology.Algebra.Group.Basic
 public import TauCeti.Topology.Algebra.Group.TransversalWord
 
 import Mathlib.Algebra.BigOperators.GroupWithZero.Action
 import Mathlib.GroupTheory.Index
+import TauCeti.GroupTheory.GroupAction.Quotient.Basic
 import TauCeti.RepresentationTheory.Homological.GroupCohomology.LowDegree
 
 /-!
@@ -64,6 +66,8 @@ The degree-zero formulas and proof organization are adapted from the degree-zero
 * `TauCeti.ContCohomology.explicitCor0`: the canonical degree-zero corestriction.
 * `TauCeti.ContCohomology.explicitCor0_comp_res0`: the normalization
   `cor⁰ ∘ res⁰ = (G : U) • id`.
+* `TauCeti.ContCohomology.sum_eq_sum_explicitCor0_stabilizer`: the sum of an equivariant function
+  over a finite `G`-set is a sum of norms from stabilizers.
 * `TauCeti.ContCohomology.cochainsCor1`: the degree-one corestriction cochain for a variable
   transversal, with `cochainsCor1_isCocycle₁` and `cochainsCor1_mem_B1`.
 * `TauCeti.ContCohomology.cochainsCor1_changeTransversal` and
@@ -956,5 +960,27 @@ theorem explicitCor2_comp_res2 (x : H2 G M) :
   explicitCor2Transversal_comp_res2 G M U Quotient.out Quotient.out_eq hU x
 
 end DegreeTwo
+
+section Orbits
+
+attribute [local instance] Subgroup.fintypeQuotientOfFiniteIndex
+
+open MulAction in
+/-- **A sum over a finite `G`-set is a sum of norms from stabilizers.** If `f : X → M` is
+equivariant and `X` is finite, then `∑ x, f x` is the sum, over the orbits of `G` on `X`, of the
+corestrictions of `f x₀` from the stabilizer of a representative `x₀`. -/
+theorem sum_eq_sum_explicitCor0_stabilizer {G : Type u} [Group G] {M : Type v} [AddCommGroup M]
+    [DistribMulAction G M] {X : Type w} [MulAction G X] [Fintype X]
+    [Fintype (orbitRel.Quotient G X)] (f : X → M) (hf : ∀ (g : G) (x : X), f (g • x) = g • f x) :
+    ∑ x, f x = ∑ ω : orbitRel.Quotient G X, (explicitCor0 G M (stabilizer G ω.out)
+      ⟨f ω.out, (FixedPoints.mem_addSubgroup _ _ _).2 fun g ↦ by
+        rw [Subgroup.smul_def, ← hf, mem_stabilizer_iff.1 g.property]⟩ : M) := by
+  rw [← (selfEquivSigmaOrbitsQuotientStabilizer G X).symm.sum_comp f, Fintype.sum_sigma]
+  refine Finset.sum_congr rfl fun ω _ ↦ ?_
+  rw [coe_explicitCor0]
+  refine Finset.sum_congr rfl fun u _ ↦ ?_
+  rw [← hf, ← selfEquivSigmaOrbitsQuotientStabilizer_symm_mk, QuotientGroup.out_eq']
+
+end Orbits
 
 end TauCeti.ContCohomology

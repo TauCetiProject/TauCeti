@@ -7,7 +7,7 @@ module
 
 public import TauCeti.KnotTheory.PDCode.Alexander.Basic
 public import Mathlib.Algebra.Exact.Basic
-import Mathlib.RingTheory.Localization.Submodule
+import TauCeti.Algebra.Polynomial.Laurent.Noetherian
 
 /-!
 # Removing the free summand of a diagram's Alexander module
@@ -102,11 +102,8 @@ theorem span_range_reducedAlexanderGenerator :
     LinearMap.range_eq_top.mpr (D.alexanderReduction_surjective g₀)]
 
 /-- The reduced Alexander module is finitely generated, even for an empty diagram. -/
-instance : Module.Finite ℤ[T;T⁻¹] D.ReducedAlexanderModule := by
-  have : IsNoetherianRing ℤ[T;T⁻¹] :=
-    IsLocalization.isNoetherianRing (Submonoid.powers (Polynomial.X : Polynomial ℤ))
-      ℤ[T;T⁻¹] inferInstance
-  infer_instance
+instance : Module.Finite ℤ[T;T⁻¹] D.ReducedAlexanderModule :=
+  inferInstance
 
 /-- The two half-edges of an arc give the same reduced generator. -/
 @[simp]

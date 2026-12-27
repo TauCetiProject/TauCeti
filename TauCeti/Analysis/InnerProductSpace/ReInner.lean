@@ -6,9 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.InnerProductSpace.LinearMap
+public import TauCeti.Analysis.InnerProductSpace.Isometry
 
 /-!
-# The real part of a complex inner product as a real-bilinear map
+# The real part of an inner product
 
 On a complex inner product space, the real part `Re ⟪x, y⟫` of the inner product is the real inner
 product of the underlying real inner product space (`InnerProductSpace.rclikeToReal`). This file
@@ -16,7 +17,9 @@ packages it as a continuous real-bilinear map `TauCeti.reInnerCLM`, so the calcu
 bilinear maps applies to `Re ⟪f, g⟫` without installing the real inner product structure as an
 instance. It also records `TauCeti.re_inner_smul_eq_real_inner_lsmul`, which rewrites
 `Re ⟪c • x, y⟫` as a real inner product against the real-linear map `x ↦ c • x`, and
-`TauCeti.re_inner_real_smul_right`, which pulls a real scalar out of `Re ⟪x, t • y⟫`.
+`TauCeti.re_inner_real_smul_right`, which pulls a real scalar out of `Re ⟪x, t • y⟫`,
+the expansion `TauCeti.re_inner_smul_sub_self` of `Re ⟪c • v - w, v⟫`, and
+the weighted coercivity lower bound `TauCeti.sub_le_re_inner_smul_add`.
 -/
 
 public section
@@ -49,5 +52,25 @@ theorem re_inner_smul_eq_real_inner_lsmul (c : ℂ) (x y : E) :
 `Re ⟪x, t • y⟫ = t * Re ⟪x, y⟫`. -/
 theorem re_inner_real_smul_right (x y : E) (t : ℝ) : re ⟪x, t • y⟫_ℂ = t * re ⟪x, y⟫_ℂ := by
   rw [inner_smul_right_eq_smul, Complex.smul_re, smul_eq_mul]
+
+/-- The real part of the pairing of `c • v - w` with `v`:
+`Re ⟪c • v - w, v⟫ = Re c * ‖v‖ ^ 2 - Re ⟪w, v⟫`. -/
+theorem re_inner_smul_sub_self {𝕜 F : Type*} [RCLike 𝕜] [SeminormedAddCommGroup F]
+    [InnerProductSpace 𝕜 F] (c : 𝕜) (v w : F) :
+    RCLike.re ⟪c • v - w, v⟫_𝕜 = RCLike.re c * ‖v‖ ^ 2 - RCLike.re ⟪w, v⟫_𝕜 := by
+  rw [inner_sub_left, inner_smul_left, map_sub, inner_self_eq_norm_sq_to_K, ← RCLike.ofReal_pow,
+    RCLike.re_mul_ofReal, RCLike.conj_re]
+
+/-- Weighted coercivity lower bound in a complex inner product space: if `0 ≤ ψ`,
+`lam * ‖gu‖ ^ 2 ≤ Re ⟪w, gu⟫`, and `‖w‖ ≤ Lam * ‖gu‖`, then
+`lam * ψ * ‖gu‖ ^ 2 - Lam * ‖gu‖ * ‖v‖ ≤ Re ⟪w, (ψ : ℂ) • gu + v⟫` for every `v`. -/
+theorem sub_le_re_inner_smul_add {lam Lam ψ : ℝ} (hψ : 0 ≤ ψ) {w gu v : E}
+    (hacc : lam * ‖gu‖ ^ 2 ≤ re ⟪w, gu⟫_ℂ) (hw : ‖w‖ ≤ Lam * ‖gu‖) :
+    lam * ψ * ‖gu‖ ^ 2 - Lam * ‖gu‖ * ‖v‖ ≤ re ⟪w, (ψ : ℂ) • gu + v⟫_ℂ := by
+  rw [inner_add_right, inner_smul_right, Complex.add_re, Complex.re_ofReal_mul]
+  have hmain := mul_le_mul_of_nonneg_left hacc hψ
+  have hle : ‖⟪w, v⟫_ℂ‖ ≤ Lam * ‖gu‖ * ‖v‖ :=
+    (norm_inner_le_norm w v).trans (mul_le_mul_of_nonneg_right hw (norm_nonneg v))
+  linarith [(abs_le.mp ((Complex.abs_re_le_norm _).trans hle)).1]
 
 end TauCeti

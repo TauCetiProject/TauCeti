@@ -34,6 +34,7 @@ of the two localized maps are equivalent, and the underlying localized modules a
 
 ## Main declarations
 
+* `IsLocalizedModule.lTensor`: tensoring with a module preserves localization maps.
 * `IsLocalizedModule.baseChange`: scalar extension of a localization map is a localization map at
   the image submonoid.
 * `LocalizedModule.baseChangeEquiv`: the natural `A`-linear equivalence
@@ -65,19 +66,27 @@ variable {R : Type*} [CommSemiring R] (T : Submonoid R)
   (A : Type*) [CommSemiring A] [Algebra R A]
   {M M' : Type*} [AddCommMonoid M] [Module R M] [AddCommMonoid M'] [Module R M']
 
+/-- Tensoring with a module `N` on the left preserves localization maps. -/
+instance IsLocalizedModule.lTensor (N : Type*) [AddCommMonoid N] [Module R N]
+    (f : M →ₗ[R] M') [IsLocalizedModule T f] : IsLocalizedModule T (f.lTensor N) := by
+  have hcomm : f.lTensor N = (TensorProduct.comm R M' N).toLinearMap ∘ₗ
+      AlgebraTensorModule.rTensor R N f ∘ₗ (TensorProduct.comm R N M).toLinearMap := by
+    ext n m
+    simp
+  rw [hcomm, IsLocalizedModule.comp_iff_of_bijective_left T _ (TensorProduct.comm R M' N).bijective,
+    IsLocalizedModule.comp_iff_of_bijective_right T _ (TensorProduct.comm R N M).bijective]
+  infer_instance
+
 /-- Base change along `R → A` sends a localization map at `T` to a localization map at the image
 submonoid `Algebra.algebraMapSubmonoid A T`. -/
 instance IsLocalizedModule.baseChange (f : M →ₗ[R] M') [IsLocalizedModule T f] :
     IsLocalizedModule (Algebra.algebraMapSubmonoid A T) (f.baseChange A) := by
   rw [IsLocalizedModule.restrictScalars_iff]
-  have hcomm : (f.baseChange A).restrictScalars R =
-      (TensorProduct.comm R M' A).toLinearMap ∘ₗ
-        AlgebraTensorModule.rTensor R A f ∘ₗ (TensorProduct.comm R A M).toLinearMap := by
-    ext a m
-    rfl
-  rw [hcomm, IsLocalizedModule.comp_iff_of_bijective_left T _ (TensorProduct.comm R M' A).bijective,
-    IsLocalizedModule.comp_iff_of_bijective_right T _ (TensorProduct.comm R A M).bijective]
-  infer_instance
+  -- `restrictScalars` does not change the underlying function.
+  have h : (f.baseChange A).restrictScalars R = f.lTensor A :=
+    LinearMap.coe_injective (LinearMap.baseChange_eq_lTensor (A := A) f)
+  rw [h]
+  exact IsLocalizedModule.lTensor T A f
 
 end IsLocalizedModule
 

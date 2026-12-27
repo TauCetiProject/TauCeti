@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Sobolev.Poincare.Wirtinger.W1p
 public import TauCeti.MeasureTheory.Function.Campanato
+import TauCeti.Data.ENNReal.Inv
 import TauCeti.MeasureTheory.Measure.Haar.NormedSpace
 import TauCeti.MeasureTheory.Measure.OpenPos
 import TauCeti.Topology.MetricSpace.Holder
@@ -44,6 +45,8 @@ for radii up to a multiple of their distance, so the theorem applies to interior
 
 ## Main declarations
 
+* `TauCeti.W1p.setIntegral_ball_norm_gradient_le`: Hölder's inequality on a ball, which gives the
+  growth condition with `α = 1 - n / p` for `p > n`.
 * `TauCeti.W1p.setAverage_norm_value_sub_setAverage_closedBall_le`: the mean oscillation of `u` on
   `closedBall x r` is at most `2^(n + 1) r` times the average of `‖∇u‖` over `ball x r`.
 * `TauCeti.W1p.dist_preciseRepresentative_le_of_setIntegral_norm_gradient_le`: the pointwise
@@ -74,6 +77,49 @@ namespace TauCeti
 variable {E : Type*} [MeasurableSpace E] [NormedAddCommGroup E] [InnerProductSpace ℝ E]
   [FiniteDimensional ℝ E] [BorelSpace E] {mu : Measure E} [mu.IsAddHaarMeasure]
   {Omega : Opens E} {p : ℝ≥0∞} [Fact (1 ≤ p)]
+
+/-- **The gradient of a `W^{1,p}` function grows like a power of the radius.** If `B(z, r) ⊆ Ω`,
+then by Hölder's inequality
+
+`∫_{B(z, r)} ‖∇u‖ ≤ ω^(1 - 1/p) r^(n (1 - 1/p)) ‖∇u‖_{Lᵖ(B(z, r))}`,
+
+where `n` is the dimension and `ω` is the measure of the unit ball. For `p > n` the exponent
+`n (1 - 1/p)` is `n - 1 + α` with `α = 1 - n / p`, which is the growth condition of Morrey's
+Dirichlet growth theorem. -/
+theorem W1p.setIntegral_ball_norm_gradient_le (u : W1p mu Omega p) {z : E}
+    {r : ℝ} (hball : ball z r ⊆ (Omega : Set E)) :
+    ∫ w in ball z r, ‖W1p.gradient u w‖ ∂mu ≤
+      mu.real (ball (0 : E) 1) ^ (1 - 1 / p.toReal) *
+        r ^ ((finrank ℝ E : ℝ) * (1 - 1 / p.toReal)) *
+          (eLpNorm (W1p.gradient u) p (mu.restrict (ball z r))).toReal := by
+  rcases le_or_gt r 0 with hr | hr
+  · -- The ball is empty, so both sides vanish.
+    rw [ball_eq_empty.2 hr]
+    simp
+  set q : ℝ := 1 - 1 / p.toReal
+  have hq : 0 ≤ q := ENNReal.one_sub_one_div_toReal_nonneg Fact.out
+  have hf : AEStronglyMeasurable (W1p.gradient u) (mu.restrict (ball z r)) :=
+    (Lp.aestronglyMeasurable _).mono_measure (Measure.restrict_mono hball le_rfl)
+  have hfin : eLpNorm (W1p.gradient u) p (mu.restrict (ball z r)) ≠ ∞ :=
+    ((eLpNorm_mono_measure _ (Measure.restrict_mono hball le_rfl)).trans_lt
+      (Lp.eLpNorm_lt_top _)).ne
+  -- Hölder's inequality: `‖f‖_{L¹(B(z, r))} ≤ ‖f‖_{Lᵖ(B(z, r))} μ(B(z, r))^(1 - 1/p)`.
+  have hholder := eLpNorm_le_eLpNorm_mul_rpow_measure_univ (Fact.out : (1 : ℝ≥0∞) ≤ p) hf
+  rw [Measure.restrict_apply_univ, ENNReal.toReal_one, div_one] at hholder
+  calc ∫ w in ball z r, ‖W1p.gradient u w‖ ∂mu
+      = (eLpNorm (W1p.gradient u) 1 (mu.restrict (ball z r))).toReal := by
+        rw [integral_norm_eq_lintegral_eNorm hf, eLpNorm_one_eq_lintegral_eNorm hf]
+    _ ≤ (eLpNorm (W1p.gradient u) p (mu.restrict (ball z r)) * mu (ball z r) ^ q).toReal :=
+        ENNReal.toReal_mono (ENNReal.mul_ne_top hfin
+          (ENNReal.rpow_ne_top_of_nonneg hq measure_ball_lt_top.ne)) hholder
+    _ = (eLpNorm (W1p.gradient u) p (mu.restrict (ball z r))).toReal *
+          (r ^ finrank ℝ E * mu.real (ball (0 : E) 1)) ^ q := by
+        rw [ENNReal.toReal_mul, ← ENNReal.toReal_rpow, ← measureReal_def,
+          mu.addHaar_real_ball_of_pos z hr]
+    _ = _ := by
+        rw [Real.mul_rpow (by positivity) measureReal_nonneg, ← Real.rpow_natCast,
+          ← Real.rpow_mul hr.le]
+        ring
 
 /-- **Poincaré's inequality for the mean oscillation on a closed ball.** If `u ∈ W^{1,p}(Ω)` and
 `B(x, r) ⊆ Ω`, the mean oscillation `⨍_{closedBall x r} |u - u_{x,r}|` of `u` is at most

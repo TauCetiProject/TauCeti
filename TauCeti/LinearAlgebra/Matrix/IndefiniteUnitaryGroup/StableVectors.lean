@@ -7,6 +7,7 @@ module
 
 public import Mathlib.LinearAlgebra.Span.Defs
 public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup
+import TauCeti.LinearAlgebra.Matrix.DotProduct
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Conjugation
 
 /-!
@@ -39,8 +40,11 @@ orthogonal below `l` and lets only the second vector `ω'` vary within the class
 * `TauCeti.IsStableBelow.mono`, `TauCeti.stableProducts_mono`: monotonicity in the close pairs;
   `TauCeti.zero_mem_stableProducts`: `0 ∈ 𝔡_a(x, y)` when `(0, 0)` is a close pair.
 * `TauCeti.IsStableBelow.inv_mulVec`, `TauCeti.stableProducts_mul_left`: an isometry `h` of the
-  form fixing `e₀, …, e_a` moves the stable vectors at `h g, h g'` to those at `g, g'`, so that
-  `𝔡_a(h x, y) = 𝔡_a(x, y)`.
+  form with `h e_b - e_b ∈ ⟨e_c : c < b⟩` for `b ≤ a` (in particular one fixing `e₀, …, e_a`)
+  moves the stable vectors at `h g, h g'` to those at `g, g'`, so that `𝔡_a(h x, y) = 𝔡_a(x, y)`.
+* `TauCeti.stableProducts_subset_of_mulVec_sub_mem_span`: if the `e_b`, `b < a`, span a totally
+  isotropic subspace, moving the second point by an element that changes the vectors orthogonal
+  below `a` only by the span of the `e_b`, `b < a`, keeps the stable products.
 
 ## Provenance
 
@@ -49,6 +53,12 @@ The definitions follow the Lean project grh-lean
 `src/New/Spanning/Frames/Levels.lean` (`New.Floors.PlaceData.IsShortFrom`,
 `New.Floors.PlaceData.IsStable`, `New.Floors.PlaceData.stableProducts`). There they are fields of a
 place datum; here the close pairs are an arbitrary set and the points need only be invertible.
+The invariance under unitriangular isometries is adapted from
+leanprover-community/riemann-hypothesis at commit bc0e48a9c6 (Apache 2.0,
+descended from https://github.com/lsernau/grh-lean), file
+`src/New/Spanning/Frames/Depth.lean` (`New.Floors.PlaceData.depthWeight_mul_left`), and so is the
+invariance under a move of the second point
+(`New.Floors.PlaceData.stableProducts_unipotentBelow_mul`).
 -/
 
 public section
@@ -129,43 +139,67 @@ theorem zero_mem_stableProducts (hC : ((0 : ι → A), (0 : ι → A)) ∈ C) (a
     (0 : A) ∈ stableProducts J e C a x y :=
   ⟨0, ⟨fun _ _ ↦ by simp, 0, by simp, by simpa using hC⟩, by simp⟩
 
-/-- An isometry `h` of the form that fixes the `e_b`, `b < l`, moves the vectors stable in
-`Y^(l)` at `h g` and `h g'` to vectors stable at `g` and `g'`. -/
+/-- An isometry `h` of the form that is unitriangular on the `e_b`, `b < l`, that is
+`h e_b - e_b ∈ ⟨e_c : c < b⟩`, moves the vectors stable in `Y^(l)` at `h g` and `h g'` to vectors
+stable at `g` and `g'`. -/
 theorem IsStableBelow.inv_mulVec {l : ℕ} {h g g' : GL ι A} (hh : h ∈ unitaryGroupOf J)
-    (hfix : ∀ b < l, (h : Matrix ι ι A) *ᵥ e b = e b) {ω : ι → A}
-    (hs : IsStableBelow J e C l (h * g) (h * g') ω) :
+    (htri : ∀ b < l, (h : Matrix ι ι A) *ᵥ e b - e b ∈ Submodule.span A (e '' Set.Iio b))
+    {ω : ι → A} (hs : IsStableBelow J e C l (h * g) (h * g') ω) :
     IsStableBelow J e C l g g' (((h⁻¹ : GL ι A) : Matrix ι ι A) *ᵥ ω) := by
-  -- `h⁻¹` maps the span of the `e_b`, `b < l`, into itself, since it fixes each `e_b`.
-  have hspan : Submodule.span A (e '' Set.Iio l) ≤
-      (Submodule.span A (e '' Set.Iio l)).comap ((h⁻¹ : GL ι A) : Matrix ι ι A).mulVecLin := by
-    rw [Submodule.span_le]
-    rintro _ ⟨b, hb, rfl⟩
-    rw [SetLike.mem_coe, Submodule.mem_comap, mulVecLin_apply,
-      Matrix.GeneralLinearGroup.inv_mulVec_eq_of_mulVec_eq (hfix b hb)]
-    exact Submodule.subset_span ⟨b, hb, rfl⟩
   obtain ⟨hort, ω', hω', hC⟩ := hs
   refine ⟨fun b hb ↦ ?_, ((h⁻¹ : GL ι A) : Matrix ι ι A) *ᵥ ω', ?_, ?_⟩
-  · rw [dotProduct_mulVec_inv_mulVec_of_mulVec_eq hh (hfix b hb), hort b hb]
-  · simpa only [Submodule.mem_comap, mulVecLin_apply, mulVec_sub] using hspan hω'
+  · rw [dotProduct_mulVec_inv_mulVec_of_sub_mem_span hh (htri b hb)
+      (Set.forall_mem_image.2 fun c hc ↦ hort c (lt_trans hc hb)), hort b hb]
+  · simpa only [mulVec_sub] using
+      GeneralLinearGroup.inv_mulVec_mem_span_of_forall_sub_mem_span e htri hω'
   · simpa only [_root_.mul_inv_rev, Units.val_mul, mulVec_mulVec] using hC
 
-/-- An isometry `h` of the form that fixes `e₀, …, e_a` does not change `𝔡_a`:
-`𝔡_a(h x, y) = 𝔡_a(x, y)`. -/
+/-- An isometry `h` of the form that is unitriangular on `e₀, …, e_a`, that is
+`h e_b - e_b ∈ ⟨e_c : c < b⟩` for `b ≤ a`, does not change `𝔡_a`: `𝔡_a(h x, y) = 𝔡_a(x, y)`. In
+particular this holds if `h` fixes `e₀, …, e_a`. -/
 theorem stableProducts_mul_left {a : ℕ} {h : GL ι A} (hh : h ∈ unitaryGroupOf J)
-    (hfix : ∀ b ≤ a, (h : Matrix ι ι A) *ᵥ e b = e b) (x y : GL ι A) :
-    stableProducts J e C a (h * x) y = stableProducts J e C a x y := by
-  have hfix' : ∀ b ≤ a, ((h⁻¹ : GL ι A) : Matrix ι ι A) *ᵥ e b = e b := fun b hb ↦
-    Matrix.GeneralLinearGroup.inv_mulVec_eq_of_mulVec_eq (hfix b hb)
-  ext c
-  refine ⟨fun ⟨ω, hs, hc⟩ ↦ ⟨((h⁻¹ : GL ι A) : Matrix ι ι A) *ᵥ ω, ?_, ?_⟩,
-    fun ⟨ω, hs, hc⟩ ↦ ⟨(h : Matrix ι ι A) *ᵥ ω, ?_, ?_⟩⟩
-  · rw [mul_assoc] at hs
-    exact hs.inv_mulVec hh fun b hb ↦ hfix b hb.le
-  · rw [dotProduct_mulVec_inv_mulVec_of_mulVec_eq hh (hfix a le_rfl), hc]
-  · have hs' : IsStableBelow J e C a (h⁻¹ * (h * x)) (h⁻¹ * (h * x * y)) ω := by
-      rwa [inv_mul_cancel_left, mul_assoc, inv_mul_cancel_left]
-    simpa only [inv_inv] using hs'.inv_mulVec (inv_mem hh) fun b hb ↦ hfix' b hb.le
-  · simpa only [inv_inv] using
-      (dotProduct_mulVec_inv_mulVec_of_mulVec_eq (inv_mem hh) (hfix' a le_rfl) ω).trans hc
+    (htri : ∀ b ≤ a, (h : Matrix ι ι A) *ᵥ e b - e b ∈ Submodule.span A (e '' Set.Iio b))
+    (x y : GL ι A) : stableProducts J e C a (h * x) y = stableProducts J e C a x y := by
+  -- one inclusion, for every such isometry; the other one is this for `h⁻¹`
+  have key {k : GL ι A} (hk : k ∈ unitaryGroupOf J)
+      (hktri : ∀ b ≤ a, (k : Matrix ι ι A) *ᵥ e b - e b ∈ Submodule.span A (e '' Set.Iio b))
+      (z : GL ι A) : stableProducts J e C a (k * z) y ⊆ stableProducts J e C a z y := by
+    rintro c ⟨ω, hs, hc⟩
+    rw [mul_assoc] at hs
+    exact ⟨_, hs.inv_mulVec hk fun b hb ↦ hktri b hb.le,
+      (dotProduct_mulVec_inv_mulVec_of_sub_mem_span hk (hktri a le_rfl)
+        (Set.forall_mem_image.2 hs.1)).trans hc⟩
+  refine (key hh htri x).antisymm ?_
+  have h2 := key (inv_mem hh) (fun b hb ↦ ?_) (h * x)
+  · rwa [inv_mul_cancel_left] at h2
+  · have h3 := GeneralLinearGroup.inv_mulVec_mem_span_of_forall_sub_mem_span e
+      (fun c hc ↦ htri c (hc.le.trans hb)) (htri b hb)
+    rw [mulVec_sub, GeneralLinearGroup.inv_mulVec_mulVec] at h3
+    simpa only [neg_sub] using neg_mem h3
+
+/-- Let the `e_b`, `b < a`, be isotropic and mutually orthogonal (they span a totally isotropic
+subspace), and let `u` move every vector orthogonal to them by an element of their span. Then
+`𝔡_a(x, x⁻¹ y) ⊆ 𝔡_a(x, x⁻¹ u y)`. -/
+theorem stableProducts_subset_of_mulVec_sub_mem_span {a : ℕ} {u : GL ι A}
+    (he : ∀ b < a, ∀ c < a, star (e b) ⬝ᵥ J *ᵥ e c = 0)
+    (hu : ∀ ω : ι → A, (∀ b < a, star (e b) ⬝ᵥ J *ᵥ ω = 0) →
+      (u : Matrix ι ι A) *ᵥ ω - ω ∈ Submodule.span A (e '' Set.Iio a)) (x y : GL ι A) :
+    stableProducts J e C a x (x⁻¹ * y) ⊆ stableProducts J e C a x (x⁻¹ * (u * y)) := by
+  rintro c hc
+  obtain ⟨ω, hs, hc⟩ := mem_stableProducts_iff.1 hc
+  obtain ⟨hω, ω', h_span, h_close⟩ := isStableBelow_iff.1 hs
+  have hω' (b : ℕ) (hb : b < a) : star (e b) ⬝ᵥ J *ᵥ ω' = 0 := by
+    have h : star (e b) ⬝ᵥ J *ᵥ (ω - ω') = 0 :=
+      Matrix.dotProduct_mulVec_eq_zero_of_mem_span (by rintro _ ⟨c, hc, rfl⟩; exact he b hb c hc)
+        h_span
+    rwa [mulVec_sub, dotProduct_sub, hω b hb, zero_sub, neg_eq_zero] at h
+  -- the lift `ω'` of the stable vector `ω` at `y` is replaced by `u ω'`
+  refine mem_stableProducts_iff.2 ⟨ω, isStableBelow_iff.2
+    ⟨hω, (u : Matrix ι ι A) *ᵥ ω', ?_, ?_⟩, hc⟩
+  · convert Submodule.sub_mem _ h_span (hu ω' hω') using 1
+    abel
+  · rw [mul_inv_cancel_left] at h_close ⊢
+    rwa [_root_.mul_inv_rev, Units.val_mul, ← mulVec_mulVec,
+      GeneralLinearGroup.inv_mulVec_mulVec]
 
 end TauCeti

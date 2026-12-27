@@ -8,6 +8,8 @@ module
 public import Mathlib.CategoryTheory.Comma.Over.Pullback
 public import Mathlib.CategoryTheory.Limits.Constructions.Over.Connected
 public import Mathlib.CategoryTheory.Limits.Shapes.Pullback.IsPullback.Basic
+public import Mathlib.CategoryTheory.Yoneda
+import TauCeti.CategoryTheory.Category.Basic
 
 /-!
 # Isomorphisms and base change of objects over a base
@@ -36,12 +38,16 @@ for instance when it is a strong epimorphism and `i` is a monomorphism (Mathlib'
   an isomorphism.
 * `CategoryTheory.Over.isIso_of_isIso_left`: a morphism over a base whose underlying morphism is
   an isomorphism is an isomorphism.
+* `CategoryTheory.Over.yoneda_map_app_left`: the underlying morphism of a point after applying
+  a Yoneda map in the slice category is the composite of the underlying morphisms.
 * `CategoryTheory.Over.mapMkIso`: an object `Z` over `S` is the image under `Over.map p` of
   `Over.mk a`, for a lift `a` of its structure morphism through `p : S' ⟶ S`, with its forward
   morphism `Over.homMk (𝟙 Z.left)` (`CategoryTheory.Over.mapMkIso_hom`), and
   `CategoryTheory.Over.mapObjMkIdHom` its forward morphism for the identity lift.
 * `CategoryTheory.Over.mapCompOfHom`: for `p : Z' ⟶ Z` over `U`, the identification of
   `Over.map Z'.hom` with `Over.map p.left ⋙ Over.map Z.hom`.
+* `CategoryTheory.Over.map_obj_hom_of_comp`: a lift of a structure map remains a lift
+  after composing to the base.
 * `CategoryTheory.Over.isPullback_pullback_map_left`: base change of a morphism over `S` is a
   pullback of it.
 * `CategoryTheory.Over.exists_comp_pullback_map_eq_iff`: factorization through a morphism `i`
@@ -70,6 +76,19 @@ universe w v u
 namespace CategoryTheory
 
 namespace Over
+
+/-- Evaluating a Yoneda map in a slice category composes the underlying morphisms. -/
+theorem yoneda_map_app_left {C : Type u} [Category.{v} C] {S : C}
+    {T : (Over S)ᵒᵖ} {A B : Over S} (g : A ⟶ B) (x : T.unop ⟶ A) :
+    ((yoneda.map g).app T x).left = x.left ≫ g.left := by
+  simp only [yoneda_map_app, ConcreteCategory.hom_ofHom, TypeCat.Fun.coe_mk, Over.comp_left]
+
+/-- A lift of a structure map remains a lift after composing the base maps. -/
+theorem map_obj_hom_of_comp {C : Type u} [Category.{v} C] {S S' T : C}
+    {r : S' ⟶ T} {q : T ⟶ S} {p : S' ⟶ S} (hq : r ≫ q = p)
+    {Z : Over T} {a : Z.left ⟶ S'} (ha : a ≫ r = Z.hom) :
+    a ≫ p = ((Over.map q).obj Z).hom :=
+  Category.comp_eq_of_comp_eq ha hq (Over.map_obj_hom (f := q) (U := Z)).symm
 
 /-- A commutative square with a side over `S` remains commutative after composing to `S`. -/
 theorem Hom.comp_hom_eq_of_comm {C : Type u} [Category.{v} C] {S A B : C}

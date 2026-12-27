@@ -9,9 +9,8 @@ public import TauCeti.Analysis.Normed.Module.GaussianSum.CentralLimit
 public import TauCeti.MeasureTheory.Function.LpSeminorm.MomentTransfer
 public import TauCeti.Probability.IndependentSeries.PartialSum
 public import TauCeti.Probability.Distributions.Rademacher.Basic
-public import TauCeti.Probability.RandomSums.MomentBound.Basic
+public import TauCeti.Probability.RandomSums.Realization
 import TauCeti.Probability.Distributions.Rademacher.Realization
-import TauCeti.Probability.RandomSums.Realization
 
 /-!
 # Moment convergence of sign and Gaussian series
@@ -95,20 +94,11 @@ theorem memLp_and_tendsto_eLpNorm_partialSum_sub_of_momentBound
       (partialSum (fun i ω ↦ a i ω • x i) n - S) p μ) atTop (𝓝 0)) :
     MemLp S q μ ∧ Tendsto (fun n ↦ eLpNorm
       (partialSum (fun i ω ↦ a i ω • x i) n - S) q μ) atTop (𝓝 0) := by
-  classical
-  have := hi.isProbabilityMeasure
-  have : IsProbabilityMeasure ν := (ha 0).isProbabilityMeasure_iff.1 inferInstance
   have hZ (i : ℕ) : MemLp (fun ω ↦ a i ω • x i) q μ := by
     simpa only [Function.comp_def, ContinuousLinearMap.toSpanSingleton_apply] using
       (ContinuousLinearMap.toSpanSingleton 𝕜 (x i)).comp_memLp' ((ha i).memLp hm)
-  apply TauCeti.Probability.memLp_and_tendsto_eLpNorm_partialSum_sub_of_finsetSum_le_mul
-    hZ hp hq K (fun s ↦ ?_) h
-  have he (r : ℝ≥0∞) : eLpNorm (fun ω ↦ ∑ i ∈ s, a i ω • x i) r μ =
-      ν.lawNorm r (fun i : s ↦ x i) := by
-    simpa only [← Finset.sum_coe_sort s, Finset.restrict_def] using
-      (hi.restrict s).eLpNorm_sum_smul_eq_lawNorm (fun i ↦ ha i) r (fun i : s ↦ x i)
-  rw [he, he, Measure.lawNorm_def, Measure.lawNorm_def]
-  exact hb.eLpNorm_sum_smul_le (fun i : s ↦ x i)
+  exact TauCeti.Probability.memLp_and_tendsto_eLpNorm_partialSum_sub_of_finsetSum_le_mul
+    hZ hp hq K (hi.eLpNorm_finsetSum_smul_le_of_momentBound ha hb x) h
 
 end MomentBound
 

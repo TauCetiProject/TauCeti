@@ -6,10 +6,13 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Group.Subgroup.ZPowers.Basic
+public import Mathlib.Data.Set.Card
 public import Mathlib.Topology.Algebra.Group.Basic
 public import Mathlib.Topology.LocalAtTarget
 public import Mathlib.Topology.LocallyFinite
 import Mathlib.Topology.Algebra.OpenSubgroup
+import TauCeti.Topology.Algebra.ConstMulAction.Support
+import TauCeti.Topology.DiscreteSubset
 
 /-!
 # Discrete subgroups and their traces
@@ -18,7 +21,9 @@ The trace `Γ ∩ N` of a discrete subgroup `Γ` on a subgroup `N`, presented as
 discrete in `N` (`Subgroup.discreteTopology_subgroupOf`). This is registered as an instance, so that
 instance search finds discreteness of `Γ ∩ N` for statements about the action of `Γ ∩ N` on `N`.
 The points of a discrete subgroup of a topological group form a locally finite family
-(`Subgroup.locallyFinite_singleton`), so a compact set meets only finitely many of them.
+(`Subgroup.locallyFinite_singleton`), so a compact set meets only finitely many of them
+(`Subgroup.finite_preimage_coe_of_isCompact`), and it contains boundedly many points of each coset
+(`Subgroup.exists_forall_encard_smul_mem_le`).
 In a σ-compact `T₁` topological group, every discrete subgroup is countable
 (`Subgroup.countable_of_discreteTopology`).
 
@@ -30,11 +35,18 @@ preimage of `K` under `f` is discrete, then `K` is discrete
 and `f` carries one onto a neighbourhood of the identity of `G'`. This passes discreteness of a
 subgroup of `PSL(2, ℝ)` to subgroups of `PGL(2, ℝ)` that meet the open image of `PSL(2, ℝ)` in its
 image.
+
+The image of a discrete subgroup under a homomorphism need not be discrete: a line of irrational
+slope in `ℝ²` projects `ℤ²` onto a dense subgroup of `ℝ`. It is discrete when the source is
+Hausdorff and the homomorphism is a closed map
+(`IsClosedMap.discreteTopology_subgroup_map`), for instance when it is proper, such as the
+projection modulo a compact normal subgroup.
 -/
 
 public section
 
 open Topology
+open scoped Pointwise
 
 namespace Subgroup
 
@@ -65,6 +77,23 @@ theorem locallyFinite_singleton [IsTopologicalGroup G] :
   apply Subtype.ext
   exact inv_mul_eq_one.mp (hsep _ (Γ.mul_mem (Γ.inv_mem a.property) b.property)
     ⟨x⁻¹ * b, ⟨x⁻¹ * a, ha, by simp [mul_assoc]⟩, hb⟩)
+
+/-- A discrete subgroup meets every compact set in a finite set. -/
+@[to_additive /-- A discrete additive subgroup meets every compact set in a finite set. -/]
+theorem finite_preimage_coe_of_isCompact [IsTopologicalGroup G] {K : Set G} (hK : IsCompact K) :
+    ((↑) ⁻¹' K : Set Γ).Finite :=
+  tendsto_cofinite_cocompact_iff.mp
+    (Γ.tendsto_coe_cofinite_of_isDiscrete (isDiscrete_iff_discreteTopology.mpr ‹_›)) K hK
+
+/-- A compact subset of a topological group contains boundedly many points of each right coset of a
+discrete subgroup. -/
+@[to_additive /-- A compact subset of a topological additive group contains boundedly many points of
+each right coset of a discrete subgroup. -/]
+theorem exists_forall_encard_smul_mem_le [IsTopologicalGroup G] {K : Set G} (hK : IsCompact K) :
+    ∃ N : ℕ, ∀ x : G, {g : Γ | g • x ∈ K}.encard ≤ N := by
+  have := Γ.properlyDiscontinuousSMul_of_tendsto_cofinite
+    (Γ.tendsto_coe_cofinite_of_isDiscrete (isDiscrete_iff_discreteTopology.mpr ‹_›))
+  exact MulAction.exists_forall_encard_smul_mem_le hK
 
 /-- A discrete subgroup of a σ-compact `T₁` topological group is countable. -/
 @[to_additive /-- A discrete additive subgroup of a σ-compact `T₁` topological additive group is
@@ -98,3 +127,12 @@ theorem discreteTopology_of_subgroup_comap {f : G →* G'} (hf : IsOpenMap f) {K
     (h1 ▸ hf.restrictPreimage (K : Set G') _ (isOpen_discrete ({1} : Set (K.comap f))))
 
 end IsOpenMap
+
+/-- A homomorphism from a Hausdorff topological group that is a closed map carries discrete
+subgroups to discrete subgroups. -/
+theorem IsClosedMap.discreteTopology_subgroup_map {G G' : Type*} [Group G] [TopologicalSpace G]
+    [IsTopologicalGroup G] [T2Space G] [Group G'] [TopologicalSpace G'] {f : G →* G'}
+    (hf : IsClosedMap f) {Γ : Subgroup G} [DiscreteTopology Γ] : DiscreteTopology (Γ.map f) :=
+  SetLike.isDiscrete_iff_discreteTopology.1 <|
+    (SetLike.isDiscrete_iff_discreteTopology.2 ‹_›).image_of_isClosedMap
+      Γ.isClosed_of_discreteTopology hf

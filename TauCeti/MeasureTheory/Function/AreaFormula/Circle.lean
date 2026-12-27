@@ -44,7 +44,7 @@ case of the measure `n ω_n r ^ (n - 1)` of spheres.
 * `TauCeti.euclideanHausdorffMeasure_sphere_inter_eq_volume_preimage_circleMap`: the length of a
   measurable part of the circle `sphere c |R|` is `|R|` times the measure of its parameters on a
   full turn.
-* `Complex.euclideanHausdorffMeasure_sphere_inter_ball`: for `0 < r ≤ 2ρ`, the arc of the circle
+* `Complex.euclideanHausdorffMeasure_sphere_inter_ball`: for `r ≥ 0`, the arc of the circle
   `sphere c ρ` within distance `r` of a point on it has length `4ρ arcsin (r / (2ρ))`.
 -/
 
@@ -193,19 +193,32 @@ theorem euclideanHausdorffMeasure_sphere_inter_eq_volume_preimage_circleMap (c :
     Measure.restrict_apply (hT.preimage (continuous_circleMap c R).measurable), smul_eq_mul,
     inter_comm]
 
-/-- **The length of a short arc.** For `0 < r ≤ 2ρ`, the arc of the circle `sphere c ρ` within
-distance `r` of a point `x` on it has length `4ρ arcsin (r / (2ρ))`. -/
-theorem _root_.Complex.euclideanHausdorffMeasure_sphere_inter_ball (c : ℂ) {ρ r : ℝ} (hρ : 0 < ρ)
-    (hr : 0 < r) (hr2 : r ≤ 2 * ρ) {x : ℂ} (hx : x ∈ sphere c ρ) :
+/-- **The length of an arc.** For `r ≥ 0`, the arc of the circle `sphere c ρ` within distance `r`
+of a point `x` on it has length `4ρ arcsin (r / (2ρ))`. For `0 < ρ` and `2ρ < r` this is the length
+`2πρ` of the whole circle, since `Real.arcsin` is `π / 2` above `1`. For `r ≤ 0` and for `ρ = 0`
+both sides of the equality vanish, the right-hand side through `ENNReal.ofReal`. -/
+theorem _root_.Complex.euclideanHausdorffMeasure_sphere_inter_ball (c : ℂ) {ρ : ℝ} (r : ℝ) {x : ℂ}
+    (hx : x ∈ sphere c ρ) :
     μHE[1] (sphere c ρ ∩ ball x r) = ENNReal.ofReal (4 * ρ * arcsin (r / (2 * ρ))) := by
+  have hρ : 0 ≤ ρ := nonneg_of_mem_sphere hx
+  rcases lt_or_ge (2 * ρ) r with hr2 | hr2
+  · -- The ball contains the whole circle.
+    rw [inter_eq_left.2 (sphere_subset_closedBall.trans
+      (closedBall_subset_ball' (by rw [mem_sphere'.1 hx]; linarith))),
+      _root_.Complex.euclideanHausdorffMeasure_sphere]
+    rcases hρ.eq_or_lt with rfl | hρ
+    · simp
+    · rw [arcsin_of_one_le ((one_le_div (by positivity)).2 hr2.le)]
+      congr 1
+      ring
   obtain ⟨φ, rfl⟩ : ∃ φ, circleMap c ρ φ = x := by
-    rw [← mem_range, range_circleMap, abs_of_pos hρ]
+    rw [← mem_range, range_circleMap, abs_of_nonneg hρ]
     exact hx
   have h := euclideanHausdorffMeasure_sphere_inter_eq_volume_preimage_circleMap c ρ (φ - π)
     (measurableSet_ball (x := circleMap c ρ φ) (ε := r))
-  rw [abs_of_pos hρ, show φ - π + 2 * π = φ + π by ring] at h
-  rw [h, inter_comm, preimage_circleMap_ball_inter_Icc c hρ hr hr2, Real.volume_Ioo,
-    ← ENNReal.ofReal_mul hρ.le]
+  rw [abs_of_nonneg hρ, show φ - π + 2 * π = φ + π by ring] at h
+  rw [h, inter_comm, preimage_circleMap_ball_inter_Icc c hρ hr2, Real.volume_Ioo,
+    ← ENNReal.ofReal_mul hρ]
   congr 1
   ring
 

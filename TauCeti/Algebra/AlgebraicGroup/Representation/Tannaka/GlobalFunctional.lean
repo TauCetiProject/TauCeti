@@ -7,14 +7,17 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.Representation.Tannaka.Unit
 public import TauCeti.Algebra.Coalgebra.Subcomodule.DirectedUnion
+public import TauCeti.Algebra.Coalgebra.Subcomodule.Noetherian
 
 /-!
 # Global functionals from tensor automorphisms
 
-Let `H` be a Hopf algebra over a field `k`, and let `A` be a commutative `k`-algebra. A tensor
-automorphism of scalar extension on the finite-dimensional `H`-comodules determines a compatible
-linear functional on every finite subcomodule of the regular comodule. Since these subcomodules
-cover `H`, the local functionals glue uniquely to a linear map
+Let `H` be a bialgebra over a noetherian commutative ring `k`, flat as a `k`-module, and let `A`
+be a commutative `k`-algebra. A tensor automorphism of scalar extension on the finitely generated
+`H`-comodules determines a compatible linear functional on every finite subcomodule of the regular
+comodule. Since these subcomodules cover `H`
+(`TauCeti.Subcomodule.exists_finite_subcomodule_mem_of_flat`), the local functionals glue uniquely
+to a linear map
 
 ```text
 g_η : H → A.
@@ -49,15 +52,17 @@ namespace TauCeti.Tannaka
 
 universe u
 
-variable (k H A : Type u) [Field k] [CommRing H] [HopfAlgebra k H]
-  [CommRing A] [Algebra k A]
+section Bialgebra
+
+variable (k H A : Type u) [CommRing k] [IsNoetherianRing k] [Semiring H] [Bialgebra k H]
+  [Module.Flat k H] [CommSemiring A] [Algebra k A]
 
 /-- The global linear functional obtained by gluing the functionals extracted from a tensor
 automorphism on all finite subcomodules of the regular comodule. -/
 noncomputable def globalFunctional
     (η : Aut (FGComoduleCat.scalarExtensionMonoidalFunctor k H A)) :
     H →ₗ[k] A :=
-  Subcomodule.finiteSubcomoduleLift
+  Subcomodule.finiteSubcomoduleLiftOfExistsMem Subcomodule.exists_finite_subcomodule_mem_of_flat
     (fun N ↦ localFunctional k H A η N)
     (localFunctional_eq_comp_inclusion k H A η)
 
@@ -68,7 +73,7 @@ theorem globalFunctional_apply
     (η : Aut (FGComoduleCat.scalarExtensionMonoidalFunctor k H A))
     (N : Subcomodule.finiteSubcomodules (R := k) (C := H) (M := H)) (n : N.val) :
     globalFunctional k H A η n = localFunctional k H A η N n :=
-  Subcomodule.finiteSubcomoduleLift_apply
+  Subcomodule.finiteSubcomoduleLiftOfExistsMem_apply _
     (fun Q ↦ localFunctional k H A η Q)
     (localFunctional_eq_comp_inclusion k H A η) N n
 
@@ -80,7 +85,7 @@ theorem globalFunctional_comp_subtype
     (N : Subcomodule.finiteSubcomodules (R := k) (C := H) (M := H)) :
     (globalFunctional k H A η).comp N.val.toSubmodule.subtype =
       localFunctional k H A η N :=
-  Subcomodule.finiteSubcomoduleLift_comp_subtype
+  Subcomodule.finiteSubcomoduleLiftOfExistsMem_comp_subtype _
     (fun Q ↦ localFunctional k H A η Q)
     (localFunctional_eq_comp_inclusion k H A η) N
 
@@ -91,7 +96,7 @@ theorem globalFunctional_unique
     (hg : ∀ (N : Subcomodule.finiteSubcomodules (R := k) (C := H) (M := H))
       (n : N.val), g n = localFunctional k H A η N n) :
     g = globalFunctional k H A η :=
-  Subcomodule.finiteSubcomoduleLift_unique
+  Subcomodule.finiteSubcomoduleLiftOfExistsMem_unique _
     (fun N ↦ localFunctional k H A η N)
     (localFunctional_eq_comp_inclusion k H A η) g hg
 
@@ -102,7 +107,7 @@ theorem globalFunctional_one
     (η : Aut (FGComoduleCat.scalarExtensionMonoidalFunctor k H A)) :
     globalFunctional k H A η 1 = 1 := by
   obtain ⟨N, hNfinite, hOne⟩ :=
-    Subcomodule.exists_finite_subcomodule_mem (R := k) (C := H) (M := H) (1 : H)
+    Subcomodule.exists_finite_subcomodule_mem_of_flat (R := k) (C := H) (M := H) (1 : H)
   let N' : Subcomodule.finiteSubcomodules (R := k) (C := H) (M := H) :=
     ⟨N, Subcomodule.mem_finiteSubcomodules.mpr hNfinite⟩
   calc
@@ -113,6 +118,13 @@ theorem globalFunctional_one
       globalFunctional_apply k H A η N' ⟨1, hOne⟩
     _ = 1 := localFunctional_one k H A η N' hOne
 
+end Bialgebra
+
+section HopfAlgebra
+
+variable (k H A : Type u) [CommRing k] [IsNoetherianRing k] [Semiring H] [HopfAlgebra k H]
+  [Module.Flat k H] [CommSemiring A] [Algebra k A]
+
 /-- The global functional associated to the tensor automorphism induced by an algebra-valued
 point is the underlying linear map of that point. -/
 @[simp]
@@ -122,5 +134,7 @@ theorem globalFunctional_fgPointTensorIso (g : WithConv (H →ₐ[k] A)) :
   apply globalFunctional_unique
   intro N n
   exact (localFunctional_fgPointTensorIso k H A g N n).symm
+
+end HopfAlgebra
 
 end TauCeti.Tannaka

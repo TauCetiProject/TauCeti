@@ -19,6 +19,10 @@ public import Mathlib.Data.Matrix.Block
 public import TauCeti.LinearAlgebra.Matrix.Module
 public import TauCeti.LinearAlgebra.Matrix.Triangular.Coordinates
 public import Mathlib.LinearAlgebra.Matrix.Bilinear
+public import Mathlib.Topology.Algebra.Ring.Real
+import TauCeti.Data.Matrix.Block
+import TauCeti.LinearAlgebra.Matrix.MulVec.Basic
+import TauCeti.Topology.Discrete
 
 /-!
 # Continuous matrix actions and block maps over a topological module
@@ -40,6 +44,11 @@ preserving units (`Matrix.isUnit_mulLeftCLM`, `Matrix.isUnit_mulRightCLM`).
 
 The motivating case for `Matrix.smulVecHom` is `R = ℤ` and `M = AddCircle p`, where an integer
 matrix induces a map of tori `(ι → AddCircle p) → (κ → AddCircle p)`.
+For the real matrix of an integer square matrix `A` with `det A ≠ 0`, the orbit of a nonzero
+integer vector does not converge to `0`
+(`Matrix.eq_zero_of_tendsto_pow_mulVecLin_map_intCast_apply`): the orbit consists of integer
+vectors, which the discreteness of `ℤ^ι` in `ℝ^ι` makes eventually `0`, and the powers of `A` are
+injective.
 
 The upper-right block projection and the matching insertion are continuous linear maps over
 any semiring and topological module, with arbitrary row and column index types. Their application
@@ -55,11 +64,15 @@ equivalence with the product of the two coordinate spaces.
 * `Matrix.mulVecCLM`: `Matrix.mulVec` as a continuous linear map `(ι → R) →L[R] (κ → R)`, with
   continuity in families over a normed field (`Matrix.continuous_mulVecCLM`,
   `Matrix.continuousOn_mulVecCLM`).
+* `Matrix.rangeConjEquiv`: the first block of columns of an invertible matrix `A` identifies `Rⁿ`
+  with the image of the projection `A diag(1, 0) A⁻¹`.
 * `Matrix.mulLeftCLM` and `Matrix.mulRightCLM`: left and right matrix multiplication on function
   matrices as continuous linear maps, with unit preservation (`Matrix.isUnit_mulLeftCLM`,
   `Matrix.isUnit_mulRightCLM`).
 * `TauCeti.schurMatrixCLE`: continuous linear assembly from upper and strict lower entries.
 * `TauCeti.dotProductCLM`: the covector `v ↦ c ⬝ᵥ v` as a continuous linear functional on `ι → R`.
+* `ContinuousLinearMap.mapMatrix f`: the continuous linear map applying `f` to every entry of a
+  matrix, the continuous version of `LinearMap.mapMatrix`.
 * `Matrix.toBlocks₁₂CLM`: projection onto the upper-right block as a continuous linear map.
 * `Matrix.fromBlocks₁₂CLM`: insertion into the upper-right block as a continuous linear map.
 * `Matrix.entryMask r`: the continuous linear map keeping the entries `(i, j)` of a matrix
@@ -187,6 +200,26 @@ def fromBlocks₁₂CLM :
 
 end Blocks
 
+section MapMatrix
+
+variable {m n R S M N : Type*} [Semiring R] [Semiring S] {σ : R →+* S}
+  [AddCommMonoid M] [Module R M] [TopologicalSpace M]
+  [AddCommMonoid N] [Module S N] [TopologicalSpace N]
+
+/-- The continuous linear map between spaces of matrices that applies a continuous linear map to
+every entry. This is `Matrix.map` as a continuous linear map. -/
+def _root_.ContinuousLinearMap.mapMatrix (f : M →SL[σ] N) : Matrix m n M →SL[σ] Matrix m n N where
+  toLinearMap := f.toLinearMap.mapMatrix
+  cont := continuous_id.matrix_map f.continuous
+
+/-- Applying `f.mapMatrix` maps every entry by `f`. -/
+@[simp]
+theorem _root_.ContinuousLinearMap.mapMatrix_apply (f : M →SL[σ] N) (A : Matrix m n M) :
+    f.mapMatrix A = A.map f :=
+  (rfl)
+
+end MapMatrix
+
 section EntryMask
 
 variable {m n M : Type*} [Semiring R] [AddCommMonoid M] [Module R M] [TopologicalSpace M]
@@ -299,6 +332,50 @@ end NormedField
 
 end MulVecCLM
 
+section RangeConj
+
+variable [CommSemiring R] [TopologicalSpace R] [ContinuousAdd R] [ContinuousMul R] {n m : Type*}
+  [Fintype n] [DecidableEq n] [Fintype m] [DecidableEq m]
+
+/-- For an invertible matrix `A` of size `n ⊕ m`, the first `n` columns of `A` are a basis of the
+image of the projection `A diag(1, 0) A⁻¹`: the map `v ↦ A (v, 0)` is an isomorphism of `Rⁿ` onto
+this image, with inverse `w ↦ (A⁻¹ w)|ₙ`. -/
+def rangeConjEquiv (A : (Matrix (n ⊕ m) (n ⊕ m) R)ˣ) :
+    (n → R) ≃L[R] (mulVecCLM (A.val * fromBlocks 1 0 0 0 * A⁻¹.val)).range where
+  toFun v := ⟨A.val *ᵥ Sum.elim v 0, A.val *ᵥ Sum.elim v 0,
+    (mul_fromBlocks_one_zero_mul_mulVec A.val _ _).trans (by simp [mulVec_mulVec])⟩
+  invFun w := (A⁻¹.val *ᵥ w.val) ∘ Sum.inl
+  map_add' v w := Subtype.ext <| by
+    simp [← mulVec_add, ← Sum.elim_add_add]
+  map_smul' c v := Subtype.ext <| by
+    have h : Sum.elim (c • v) (0 : m → R) = c • Sum.elim v 0 := by ext (_ | _) <;> simp
+    simp [h, mulVec_smul]
+  left_inv v := by simp [mulVec_mulVec]
+  right_inv w := by
+    obtain ⟨_, w, rfl⟩ := w
+    have hw := mul_fromBlocks_one_zero_mul_mulVec A.val A⁻¹.val w
+    refine Subtype.ext (.trans ?_ hw.symm)
+    simp only [ContinuousLinearMap.coe_coe, mulVecCLM_apply, hw]
+    simp [mulVec_mulVec]
+  continuous_toFun := (continuous_const.matrix_mulVec
+    (continuous_pi (Sum.rec continuous_apply fun _ ↦ continuous_const))).subtype_mk _
+  continuous_invFun := by fun_prop
+
+/-- `Matrix.rangeConjEquiv A` sends `v` to `A (v, 0)`. -/
+@[simp]
+theorem coe_rangeConjEquiv_apply (A : (Matrix (n ⊕ m) (n ⊕ m) R)ˣ) (v : n → R) :
+    (rangeConjEquiv A v : n ⊕ m → R) = A.val *ᵥ Sum.elim v 0 :=
+  (rfl)
+
+/-- The inverse of `Matrix.rangeConjEquiv A` reads off the first block of `A⁻¹ w`. -/
+@[simp]
+theorem rangeConjEquiv_symm_apply (A : (Matrix (n ⊕ m) (n ⊕ m) R)ˣ)
+    (w : (mulVecCLM (A.val * fromBlocks 1 0 0 0 * A⁻¹.val)).range) :
+    (rangeConjEquiv A).symm w = (A⁻¹.val *ᵥ w.val) ∘ Sum.inl :=
+  (rfl)
+
+end RangeConj
+
 section MulLeftCLM
 
 variable [CommSemiring R] [TopologicalSpace R] [ContinuousAdd R] [ContinuousMul R]
@@ -396,6 +473,22 @@ theorem isUnit_mulRightCLM [DecidableEq ι] {B : Matrix ι ι R} (hB : IsUnit B)
       ContinuousLinearMap.one_def]⟩
 
 end MulRightCLM
+
+section IntCast
+
+open Filter Topology
+
+/-- An integer vector whose orbit under the real matrix of an integer matrix `A` converges to `0`
+is `0`, when `det A ≠ 0`. -/
+theorem eq_zero_of_tendsto_pow_mulVecLin_map_intCast_apply [DecidableEq ι] {A : Matrix ι ι ℤ}
+    (hA : A.det ≠ 0) {m : ι → ℤ}
+    (h : Tendsto (fun k ↦ ((A.map ((↑) : ℤ → ℝ)).mulVecLin ^ k) fun i ↦ (m i : ℝ)) atTop (𝓝 0)) :
+    m = 0 := by
+  simp_rw [pow_mulVecLin_map_intCast_apply] at h
+  obtain ⟨k, hk⟩ := h.eventually_eq_zero_of_intCast.exists
+  exact eq_zero_of_mulVec_eq_zero (by rw [det_pow]; exact pow_ne_zero _ hA) hk
+
+end IntCast
 
 end Matrix
 

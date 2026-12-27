@@ -23,6 +23,8 @@ lattices (finite generation, spanning, the torsion-class description).
 
 * `TauCeti.FramedHermitianSpace.isFrameFor_gram`: `x_f` is a frame for `J`.
 * `TauCeti.FramedHermitianSpace.lattice_eq_frameLattice`: `Λ_V = Eⁿ ∩ x_f Ôⁿ`.
+* `TauCeti.FramedHermitianSpace.frameLattice_map_snd_adelicFrame`: `Λ_V`, read from the frame as
+  one matrix in `GL_n(𝔸)`.
 -/
 
 public section
@@ -49,6 +51,12 @@ component `x_f` of its frame. -/
 theorem lattice_eq_frameLattice : V.lattice = V.frame.2.frameLattice := by
   ext y
   simp only [mem_lattice_iff, GeneralLinearGroup.mem_frameLattice_iff, Function.comp_def]
+
+/-- The lattice of the adelic frame, as one matrix in `GL_n(𝔸)`, is `Λ_V`. -/
+theorem frameLattice_map_snd_adelicFrame :
+    (GeneralLinearGroup.map (RingHom.snd (InfiniteAdeleRing E) 𝔸ᶠ[E]) V.adelicFrame).frameLattice =
+      V.lattice := by
+  rw [map_snd_adelicFrame, lattice_eq_frameLattice]
 
 end FramedHermitianSpace
 

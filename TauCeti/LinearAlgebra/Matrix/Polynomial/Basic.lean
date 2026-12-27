@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.LinearAlgebra.Matrix.BilinearForm
 public import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
 public import Mathlib.Algebra.Polynomial.AlgebraMap
 public import Mathlib.Algebra.Polynomial.Derivative
@@ -48,6 +49,9 @@ pass to matrix retracts (`Matrix.aeval_eq_zero_of_retract`). A polynomial in a d
 matrix is the diagonal matrix of its values (`Matrix.aeval_diagonal`). Natural matrix identities
 valid at unit parameters extend to all parameters by polynomial specialization
 (`Matrix.identity_of_units`).
+
+The bilinear form of a matrix of constants, evaluated at polynomial vectors of degrees at most
+`D₁` and `D₂`, has degree at most `D₁ + D₂` (`Matrix.natDegree_toBilin'_map_le`).
 
 ## Provenance
 
@@ -223,11 +227,7 @@ of `det A` at `∑ j, e j` is the determinant of the matrix whose `j`-th column 
 theorem reflect_det_sum_eq_of_natDegree_le (A : Matrix n n R[X]) (e : n → ℕ)
     (h : ∀ i j, (A i j).natDegree ≤ e j) :
     A.det.reflect (∑ j, e j) = (of fun i j ↦ (A i j).reflect (e j)).det := by
-  let ρ : R[X] →+ R[X] := ⟨⟨reflect (∑ j, e j), reflect_zero⟩, fun f g ↦ reflect_add f g _⟩
-  have hsum := map_sum ρ (fun σ : Equiv.Perm n ↦ ((Equiv.Perm.sign σ : ℤ) : R[X]) *
-    ∏ i, A (σ i) i) Finset.univ
-  simp only [ρ, AddMonoidHom.coe_mk, ZeroHom.coe_mk] at hsum
-  rw [det_apply', det_apply', hsum]
+  rw [det_apply', det_apply', reflect_sum]
   refine Finset.sum_congr rfl fun σ _ ↦ ?_
   rw [← C_eq_intCast, reflect_C_mul, reflect_prod _ _ _ fun i _ ↦ h (σ i) i, C_eq_intCast]
   simp only [of_apply]
@@ -247,5 +247,17 @@ theorem reflect_det_X_smul_transpose_add (S : Matrix n n R) :
   congr 1
   ext i j
   simp [hP, reflect_C_mul, add_comm]
+
+/-- A bilinear form with constant coefficients, evaluated at polynomial vectors of degrees at most
+`D₁` and `D₂`, has degree at most `D₁ + D₂`. -/
+theorem natDegree_toBilin'_map_le {K : Type*} [CommSemiring K] (M : Matrix n n K)
+    {x y : n → K[X]} {D₁ D₂ : ℕ}
+    (hx : ∀ i, (x i).natDegree ≤ D₁) (hy : ∀ i, (y i).natDegree ≤ D₂) :
+    (Matrix.toBilin' (M.map (algebraMap K K[X])) x y).natDegree ≤ D₁ + D₂ := by
+  rw [Matrix.toBilin'_apply]
+  refine natDegree_sum_le_of_forall_le _ _ fun i _ ↦ natDegree_sum_le_of_forall_le _ _ fun j _ ↦ ?_
+  refine (natDegree_mul_le).trans (add_le_add ((natDegree_mul_le).trans ?_) (hy j))
+  rw [Matrix.map_apply, algebraMap_eq, natDegree_C, add_zero]
+  exact hx i
 
 end Matrix

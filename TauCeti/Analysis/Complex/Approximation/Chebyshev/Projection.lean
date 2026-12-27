@@ -45,14 +45,6 @@ namespace TauCeti
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E] {f : ℂ → E} {ρ M : ℝ}
 
-/-- A function complex differentiable on a Bernstein ellipse of parameter `ρ > 1` is continuous on
-`[-1, 1]`. -/
-private theorem continuousOn_ofReal_of_differentiableOn (hρ : 1 < ρ)
-    (hf : DifferentiableOn ℂ f (bernsteinEllipse ρ)) :
-    ContinuousOn (fun x : ℝ ↦ f x) (Icc (-1) 1) :=
-  hf.continuousOn.comp Complex.continuous_ofReal.continuousOn
-    fun _ hx ↦ ofReal_mem_bernsteinEllipse_of_mem_Icc hρ hx
-
 /-- For a function differentiable and bounded by `M` on a Bernstein ellipse of parameter `ρ > 1`,
 every Chebyshev coefficient has norm at most `2 M ρ⁻ᵏ`, that of degree `0` included. -/
 private theorem norm_chebyshevCoeff_le_two_mul_div_pow (hρ : 1 < ρ)
@@ -100,7 +92,8 @@ theorem norm_sub_chebyshevProj_le_of_differentiableOn_bernsteinEllipse [Complete
     (hρ : 1 < ρ) (hf : DifferentiableOn ℂ f (bernsteinEllipse ρ))
     (hM : ∀ z ∈ bernsteinEllipse ρ, ‖f z‖ ≤ M) (n : ℕ) {x : ℝ} (hx : x ∈ Icc (-1) 1) :
     ‖f x - chebyshevProj (fun y : ℝ ↦ f y) n x‖ ≤ 2 * M / (ρ ^ n * (ρ - 1)) := by
-  exact ((continuousOn_ofReal_of_differentiableOn hρ hf).norm_sub_chebyshevProj_le_tsum
+  have hc := continuousOn_ofReal_of_differentiableOn_bernsteinEllipse hρ hf
+  exact (hc.norm_sub_chebyshevProj_le_tsum
     (summable_norm_chebyshevCoeff_of_differentiableOn_bernsteinEllipse hρ hf) n hx).trans
       (tsum_norm_chebyshevCoeff_add_le hρ hf hM n)
 
@@ -110,7 +103,8 @@ private theorem norm_sub_chebyshevInterp_le_of_completeSpace [CompleteSpace E]
     (hρ : 1 < ρ) (hf : DifferentiableOn ℂ f (bernsteinEllipse ρ))
     (hM : ∀ z ∈ bernsteinEllipse ρ, ‖f z‖ ≤ M) (n : ℕ) {x : ℝ} (hx : x ∈ Icc (-1) 1) :
     ‖f x - chebyshevInterp (fun y : ℝ ↦ f y) n x‖ ≤ 4 * M / (ρ ^ n * (ρ - 1)) := by
-  refine ((continuousOn_ofReal_of_differentiableOn hρ hf).norm_sub_chebyshevInterp_le_two_mul_tsum
+  have hc := continuousOn_ofReal_of_differentiableOn_bernsteinEllipse hρ hf
+  refine (hc.norm_sub_chebyshevInterp_le_two_mul_tsum
     (summable_norm_chebyshevCoeff_of_differentiableOn_bernsteinEllipse hρ hf) n hx).trans
       ((mul_le_mul_of_nonneg_left (tsum_norm_chebyshevCoeff_add_le hρ hf hM n)
         zero_le_two).trans_eq ?_)

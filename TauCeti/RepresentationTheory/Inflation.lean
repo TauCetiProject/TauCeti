@@ -108,6 +108,9 @@ theorem coe_kerInvariantsFunctor_map_hom_apply {A B : Rep.{w} k G} (f : A ⟶ B)
 /-- Taking invariants under the kernel of a surjective homomorphism is an additive functor. -/
 instance kerInvariantsFunctor_additive : (kerInvariantsFunctor.{w} k π hπ).Additive where
 
+/-- Taking invariants under the kernel of a surjective homomorphism is a `k`-linear functor. -/
+instance kerInvariantsFunctor_linear : (kerInvariantsFunctor.{w} k π hπ).Linear k where
+
 /-! ### Inflation is left adjoint to kernel invariants -/
 
 /-- A `G`-equivariant map out of the inflation of a representation `M` of `Q` lands in the

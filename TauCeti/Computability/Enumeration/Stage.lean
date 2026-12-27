@@ -158,6 +158,12 @@ theorem exists_subset_stage_of_subset_stageLimit {A : ℕ → Finset α} (hA : D
   obtain ⟨s, hs⟩ := hdir.exists_mem_subset_of_finset_subset_biUnion hD
   exact ⟨s, Finset.coe_subset.mp hs⟩
 
+/-- A finite limit of a directed enumeration is already contained in a single stage. -/
+theorem exists_stageLimit_subset_of_finite {A : ℕ → Finset α} (hA : Directed (· ⊆ ·) A)
+    (hfin : (stageLimit A).Finite) : ∃ s, stageLimit A ⊆ A s := by
+  obtain ⟨s, hs⟩ := exists_subset_stage_of_subset_stageLimit hA (D := hfin.toFinset) (by simp)
+  exact ⟨s, fun x hx => hs (hfin.mem_toFinset.2 hx)⟩
+
 /-- Increasing finite stages have unbounded cardinalities exactly when their limit is
 infinite. -/
 theorem stageLimit_infinite_iff {A : ℕ → Finset α} (hA : Monotone A) :

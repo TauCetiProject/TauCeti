@@ -35,6 +35,7 @@ square `X' = X ×_{Spec R} Spec S`, the pullback of `Ωᵖ_{X/R}` is `Ωᵖ_{X'/
 ## Main declarations
 
 * `TauCeti.AlgebraicGeometry.differentialForms R f p`: the sheaf `Ωᵖ_{X/R}`;
+* `isQuasicoherent_differentialForms`: `Ωᵖ_{X/R}` is quasi-coherent, for every scheme over `R`;
 * `differentialFormsZeroIso` and `differentialFormsOneIso`: `Ω⁰_{X/R} ≅ 𝒪_X` and
   `Ω¹_{X/R} ≅ Ω_{X/R}`;
 * `FiniteLocallyFreeSheaf.differentialForms R X p`, `FiniteLocallyFreeSheaf.differentialForms_def`,
@@ -45,6 +46,9 @@ square `X' = X ×_{Spec R} Spec S`, the pullback of `Ωᵖ_{X/R}` is `Ωᵖ_{X'/
 * `isInvertible_differentialForms` and `differentialFormsIsoDet`: the top-degree forms are
   invertible and are the determinant of `Ω_{X/R}`;
 * `AlgebraicGeometry.Scheme.canonicalBundle`: the top-degree forms as a line bundle;
+* `AlgebraicGeometry.Scheme.canonicalSheaf`: the determinant `det Ω_{X/R}` as a line bundle, which
+  needs no choice of relative dimension; `differentialFormsIsoDet` identifies it with the
+  top-degree forms;
 * `differentialFormsBaseChangeIso`: `g^* Ωᵖ_{X/R} ≅ Ωᵖ_{X'/S}` for a base change
   `X' = X ×_{Spec R} Spec S` along any ring homomorphism `R → S`.
 
@@ -72,6 +76,13 @@ relative differentials `Ω_{X/R}` defined by `f`. -/
 def differentialForms (f : X ⟶ Spec (.of R)) (p : ℕ) : X.Modules :=
   letI : X.Over (Spec (.of R)) := ⟨f⟩
   (SheafOfModules.exteriorPower X.sheaf p).obj (X.relativeDifferentials R)
+
+/-- The sheaf of relative differential `p`-forms is quasi-coherent, with no smoothness or finiteness
+assumption. -/
+instance isQuasicoherent_differentialForms (f : X ⟶ Spec (.of R)) (p : ℕ) :
+    (differentialForms R f p).IsQuasicoherent :=
+  letI : X.Over (Spec (.of R)) := ⟨f⟩
+  Scheme.Modules.isQuasicoherent_exteriorPower p (X.relativeDifferentials R)
 
 /-- The sheaf of differential `0`-forms is the structure sheaf. -/
 def differentialFormsZeroIso (f : X ⟶ Spec (.of R)) :
@@ -156,13 +167,10 @@ theorem differentialFormsOneIso_hom_app_exteriorPowerSections_mk (U : X.Opens)
         ((X.relativeDifferentials R).exteriorPowerSections U 1
           (ModuleCat.exteriorPower.mk m))) = m 0 := by
   rw [differentialFormsOneIso_hom]
-  refine (differentialForms_hom_app_exteriorPowerSections_mk R X _ _
-    (SheafOfModules.unit_comp_val_exteriorPowerOneIso_hom_app (R := X.sheaf)
-      (X.relativeDifferentials R)) U m).trans ?_
-  rw [PresheafOfModulesOfCommRing.exteriorPowerOneIso_hom_app_app]
-  exact ModuleCat.exteriorPower.iso₁_hom_apply
-    (M := PresheafOfModulesOfCommRing.obj (R := X.presheaf)
-      (X.relativeDifferentials R).val (op U)) m
+  -- The sections functor and the underlying presheaf use definitionally equal module structures.
+  erw [← ConcreteCategory.comp_apply, ← Scheme.Modules.Hom.comp_app, eqToHom_trans_assoc,
+    eqToHom_refl, Category.id_comp]
+  exact Scheme.Modules.exteriorPowerOneIso_hom_app_exteriorPowerSections_mk _ U m
 
 /-- Restriction to a smaller open preserves wedges of exact one-forms. -/
 lemma differentialForms_map_exteriorPowerSections_mk_d
@@ -266,6 +274,15 @@ def differentialFormsIsoDet (n : ℕ) [SmoothOfRelativeDimension n (X ↘ Spec (
       (FiniteLocallyFreeSheaf.rank_relativeDifferentials_apply R n)).app _).symm ≪≫
     eqToIso (by
       rw [FiniteLocallyFreeSheaf.det_obj, FiniteLocallyFreeSheaf.relativeDifferentials_obj])
+
+/-- The **canonical sheaf** `ω_{X/R} = det Ω_{X/R}` of a scheme `X` smooth over `Spec R`: the
+determinant of the finite locally free sheaf of relative differentials. On a scheme smooth of
+relative dimension `n` it is the sheaf of top-degree forms `Ωⁿ_{X/R}`
+(`TauCeti.AlgebraicGeometry.differentialFormsIsoDet`). It is an abbreviation, so the results on
+`det Ω_{X/R}` apply to it directly. -/
+abbrev _root_.AlgebraicGeometry.Scheme.canonicalSheaf [Smooth (X ↘ Spec (.of R))] :
+    InvertibleSheaf X :=
+  FiniteLocallyFreeSheaf.det (FiniteLocallyFreeSheaf.relativeDifferentials R X)
 
 section BaseChange
 

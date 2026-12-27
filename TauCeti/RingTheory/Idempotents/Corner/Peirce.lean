@@ -9,6 +9,7 @@ public import Mathlib.Algebra.DirectSum.Module
 public import Mathlib.Data.Matrix.Mul
 public import TauCeti.RingTheory.Idempotents.Corner.Basic
 public import TauCeti.RingTheory.Idempotents.LinearIndependent
+import TauCeti.Algebra.BigOperators.Ring.Finset
 
 /-!
 # The two-sided Peirce decomposition
@@ -88,12 +89,6 @@ namespace CompleteOrthogonalIdempotents
 variable {k A ι : Type*} [Semiring k] [Semiring A] [Module k A] [SMulCommClass k A A]
   [IsScalarTower k A A] [Fintype ι] {e : ι → A}
 
-/-- Every element is the sum of its cuts by a complete family of orthogonal idempotents:
-`x = ∑ᵢ ∑ⱼ eᵢ x eⱼ`. Only completeness `∑ᵢ eᵢ = 1` is used. -/
-theorem sum_sum_mul_mul (he : CompleteOrthogonalIdempotents e) (x : A) :
-    ∑ i, ∑ j, e i * x * e j = x := by
-  simp_rw [← Finset.mul_sum, ← Finset.sum_mul, he.complete, one_mul, mul_one]
-
 variable [DecidableEq ι]
 
 /-- **The two-sided Peirce decomposition.** A complete family of orthogonal idempotents decomposes
@@ -116,7 +111,7 @@ theorem isInternal_cornerSubmodule (he : CompleteOrthogonalIdempotents e) :
       fun p : ι × ι ↦ TauCeti.cornerSubmodule k (e p.1) (e p.2))).1 ?_
     rw [DirectSum.range_coeLinearMap, eq_top_iff]
     intro x _
-    rw [← he.sum_sum_mul_mul x]
+    rw [← TauCeti.sum_sum_mul_mul_eq_self he.complete x]
     exact Submodule.sum_mem _ fun i _ ↦ Submodule.sum_mem _ fun j _ ↦
       Submodule.mem_iSup_of_mem (i, j) (TauCeti.mul_mul_mem_cornerSubmodule k _ _ x)
 

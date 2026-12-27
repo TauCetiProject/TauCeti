@@ -14,6 +14,7 @@ import TauCeti.Analysis.Normed.Field.Basic
 import TauCeti.Analysis.PSeries
 import TauCeti.Analysis.SpecialFunctions.Polylogarithm.Continuity
 import TauCeti.Analysis.SpecialFunctions.Polylogarithm.DiscSeries
+import TauCeti.Analysis.SpecialFunctions.Polylogarithm.Distribution
 import TauCeti.Analysis.SpecialFunctions.Polylogarithm.Nonpositive
 
 /-!
@@ -24,8 +25,8 @@ unit disc `‖z‖ ≤ 1`, and its disc series `∑_{k ≥ 0} z ^ (k + 1) / (k +
 absolutely and uniformly there, boundary circle included. At `z = 1` this gives the zeta value
 `Liₙ(1) = ζ(n)`, in particular `Li₂(1) = π² / 6`, and on the unit circle it identifies
 `Liₙ(e^{2πia})` with Mathlib's exponential zeta function `HurwitzZeta.expZeta a n`. The
-duplication relation `Liₙ(z²) = 2 ^ (n - 1) (Liₙ(z) + Liₙ(-z))` holds on the whole closed disc;
-at `z = 1` it gives `Liₙ(-1) = (2 ^ (1 - n) - 1) ζ(n)`, in particular `Li₂(-1) = -π² / 12`.
+duplication relation `Liₙ(z²) = 2 ^ (n - 1) (Liₙ(z) + Liₙ(-z))` (`TauCeti.Polylog.polylog_sq`)
+at `z = 1` gives `Liₙ(-1) = (2 ^ (1 - n) - 1) ζ(n)`, in particular `Li₂(-1) = -π² / 12`.
 
 Continuity comes from unrestricted continuity off the open cut `(1, ∞)`
 (`TauCeti.Polylog.continuousAt_polylog`), since every point `z` of the
@@ -44,13 +45,12 @@ logarithmic singularity of `Liₙ`.
   form.
 * `TauCeti.Polylog.polylog_ofReal_re_nonneg`: `0 ≤ Re Liₙ(r)` for real `0 ≤ r ≤ 1` and every
   weight `n`, through the totalised value `0` at the pole `r = 1` of the weights `n ≤ 1`.
+* `TauCeti.Polylog.norm_polylog_le_mul`: `‖Liₙ(z)‖ ≤ ‖z‖ Liₙ(1)` for `‖z‖ ≤ 1`.
 * `TauCeti.Polylog.tendstoUniformlyOn_polylog_closedBall_one`: its partial sums converge
   uniformly on `Metric.closedBall 0 1`.
 * `TauCeti.Polylog.polylog_one_eq_riemannZeta` and `TauCeti.Polylog.polylog_two_one`:
   `polylog n 1 = riemannZeta n` and `polylog 2 1 = π ^ 2 / 6`.
 * `TauCeti.Polylog.polylog_exp_eq_expZeta`: `polylog n (exp (2 π i a)) = expZeta a n`.
-* `TauCeti.Polylog.polylog_sq_of_norm_le_one`:
-  `polylog n (z ^ 2) = 2 ^ (n - 1) * (polylog n z + polylog n (-z))` for `‖z‖ ≤ 1`.
 * `TauCeti.Polylog.polylog_neg_one_eq_mul_riemannZeta` and `TauCeti.Polylog.polylog_two_neg_one`:
   `polylog n (-1) = (2 ^ (1 - n) - 1) * riemannZeta n` and `polylog 2 (-1) = -(π ^ 2 / 12)`.
 
@@ -122,6 +122,18 @@ theorem polylog_ofReal_re_nonneg (n : ℤ) {r : ℝ} (h0 : 0 ≤ r) (h1 : r ≤ 
   · obtain ⟨k, rfl⟩ := Int.exists_eq_neg_ofNat hn1
     simp [polylog_neg_nat_eq_div]
 
+/-- For every integer weight `n ≥ 2`, on the closed unit disc `‖z‖ ≤ 1`, the norm of `polylog n z`
+is at most `‖z‖` times the value of `polylog n` at `1`. -/
+theorem norm_polylog_le_mul {n : ℤ} (hn : 2 ≤ n) {z : ℂ} (hz : ‖z‖ ≤ 1) :
+    ‖polylog n z‖ ≤ ‖z‖ * (polylog n 1).re := by
+  have h := (hasSum_norm_polylog_of_norm_le_one hn (norm_one (α := ℂ)).le).mul_left ‖z‖
+  rw [norm_one, Complex.ofReal_one] at h
+  -- The inequality holds for each term `z ^ (k + 1) / (k + 1) ^ n` of the series.
+  refine (hasSum_polylog_of_norm_le_one hn hz).norm_le_of_bounded h fun k ↦ ?_
+  rw [norm_div, norm_div, norm_pow, one_pow, norm_one, mul_one_div]
+  gcongr
+  exact pow_le_of_le_one (norm_nonneg z) hz k.succ_ne_zero
+
 /-- For every integer weight `n ≥ 2`, the partial sums of the polylogarithm power series converge
 uniformly to `polylog n` on the closed unit disc `Metric.closedBall 0 1`. -/
 theorem tendstoUniformlyOn_polylog_closedBall_one {n : ℤ} (hn : 2 ≤ n) :
@@ -163,35 +175,11 @@ theorem polylog_exp_eq_expZeta {n : ℤ} (hn : 2 ≤ n) (a : ℝ) :
   push_cast
   ring_nf
 
-/-- **Duplication on the closed disc.** For every integer weight `n ≥ 2` and `‖z‖ ≤ 1`,
-`Liₙ(z²) = 2 ^ (n - 1) (Liₙ(z) + Liₙ(-z))`, boundary circle included. -/
-theorem polylog_sq_of_norm_le_one {n : ℤ} (hn : 2 ≤ n) {z : ℂ} (hz : ‖z‖ ≤ 1) :
-    polylog n (z ^ 2) = (2 : ℂ) ^ (n - 1) * (polylog n z + polylog n (-z)) := by
-  have hz2 : ‖z ^ 2‖ ≤ 1 := by rw [norm_pow]; exact pow_le_one₀ (norm_nonneg z) hz
-  -- In `Liₙ(z) + Liₙ(-z)` the even-indexed terms cancel and the odd-indexed terms double.
-  have h : HasSum (fun k : ℕ ↦ z ^ (k + 1) / (k + 1 : ℂ) ^ n + (-z) ^ (k + 1) / (k + 1 : ℂ) ^ n)
-      (2 ^ (1 - n) * polylog n (z ^ 2)) := by
-    have h20 : (2 : ℂ) ≠ 0 := two_ne_zero
-    refine (zero_add (2 ^ (1 - n) * polylog n (z ^ 2))) ▸ HasSum.even_add_odd ?_ ?_
-    · convert hasSum_zero with k
-      simp [neg_pow z, pow_succ, pow_mul]
-      ring
-    · convert (hasSum_polylog_of_norm_le_one hn hz2).mul_left (2 ^ (1 - n)) using 2 with j
-      rw [show 2 * j + 1 + 1 = 2 * (j + 1) by ring, pow_mul, pow_mul, neg_sq]
-      push_cast
-      rw [show (2 * j + 1 + 1 : ℂ) = 2 * (j + 1) by ring, mul_zpow, zpow_sub₀ h20, zpow_one]
-      field_simp
-      ring
-  rw [((hasSum_polylog_of_norm_le_one hn hz).add
-    (hasSum_polylog_of_norm_le_one hn (z := -z) (by rwa [norm_neg]))).unique h, ← mul_assoc,
-    ← zpow_add₀ two_ne_zero]
-  simp
-
 /-- **The value at `-1`.** For every integer weight `n ≥ 2`, `Liₙ(-1) = (2 ^ (1 - n) - 1) ζ(n)`,
 minus the alternating zeta value `∑_{k ≥ 1} (-1) ^ (k + 1) / k ^ n` expressed through `ζ(n)`. -/
 theorem polylog_neg_one_eq_mul_riemannZeta {n : ℤ} (hn : 2 ≤ n) :
     polylog n (-1) = (2 ^ (1 - n) - 1) * riemannZeta n := by
-  have h := polylog_sq_of_norm_le_one hn (z := 1) (by simp)
+  have h := polylog_sq n (z := 1) (Or.inr hn)
   rw [one_pow, polylog_one_eq_riemannZeta hn] at h
   have h2 : (2 : ℂ) ^ (1 - n) * 2 ^ (n - 1) = 1 := by
     rw [← zpow_add₀ two_ne_zero]; simp

@@ -20,6 +20,8 @@ the module twice gives its localization at the contracted prime.
 any presentation of the local ring and localized module. This also makes the bound available
 for stalks of quasi-coherent sheaves without choosing the canonical algebraic localization.
 `Module.SatisfiesSerreS.localization` applies it to an arbitrary localization map of modules.
+Localizing at the trivial submonoid gives the invariance of `(S_n)` under ring isomorphisms,
+`Module.SatisfiesSerreS.of_ringEquiv`.
 
 ## References
 
@@ -66,5 +68,15 @@ theorem SatisfiesSerreS.localization (h : SatisfiesSerreS n R M) (T : Submonoid 
       ((IsLocalizedModule.isBaseChange T S f).comp
         (IsLocalizedModule.isBaseChange Q.primeCompl B g))
   exact h.le_depth_of_isLocalizedModule P B ((g.restrictScalars R).comp f)
+
+/-- Serre's condition `(S_n)` for a ring over itself is invariant under ring isomorphisms: along
+`e`, the ring `S` is the localization of `R` at the trivial submonoid. -/
+theorem SatisfiesSerreS.of_ringEquiv {S : Type w} [CommRing S] (h : SatisfiesSerreS n R R)
+    (e : R ≃+* S) : SatisfiesSerreS n S S := by
+  let := e.toRingHom.toAlgebra
+  have : IsLocalization (⊥ : Submonoid R) R := IsLocalization.self bot_le
+  have : IsLocalization (⊥ : Submonoid R) S :=
+    IsLocalization.isLocalization_of_algEquiv ⊥ (AlgEquiv.ofCommutes (e := e) fun _ ↦ rfl)
+  exact h.localization ⊥ S (Algebra.linearMap R S)
 
 end Module

@@ -8,21 +8,21 @@ module
 public import TauCeti.Analysis.Normed.Module.GaussianSum.Basic
 import TauCeti.Analysis.Normed.Module.GaussianSum.WeakTwo
 import TauCeti.Probability.Distributions.Gaussian.Contraction
-import Mathlib.Analysis.SpecialFunctions.Pow.Integral
+import TauCeti.MeasureTheory.Function.LpSeminorm.TailComparison
 
 /-!
 # Gaussian covariance comparison for symmetric convex sets
 
 Domination of the scalar covariance forms of two finite real Gaussian sums orders their
-probabilities of symmetric convex Borel sets, their strict norm tails, and every positive
-finite moment.
+probabilities of symmetric convex Borel sets, their strict norm tails, and every moment.
 The ambient real normed space need not be complete or separable. Singular covariance forms
 and empty coefficient families are allowed.
 
 The proof factors the smaller synthesis map through a Euclidean contraction using
 `exists_contraction_of_weakTwo_le`, then applies
-`ContinuousLinearMap.stdGaussian_le_preimage_of_norm_le_one`. Layer-cake integration yields
-the moment estimate even below exponent one.
+`ContinuousLinearMap.stdGaussian_le_preimage_of_norm_le_one`. Layer-cake integration, packaged
+as `TauCeti.eLpNorm_le_rpow_inv_mul_of_measure_lt_le`, turns the tail estimate into the moment
+estimate, even below exponent one.
 
 ## References
 
@@ -80,29 +80,16 @@ theorem gaussianSum_measure_lt_norm_le_of_weakTwo_le (x : ι → Y) (y : κ → 
   simpa only [Set.preimage, Set.compl_ofPred, Metric.mem_closedBall,
     dist_zero_right, not_le] using hcomp
 
-/-- Domination of all scalar covariance forms decreases every finite moment of a real
-Gaussian sum, including moments below one. At exponent zero both sides vanish by convention. -/
+/-- Domination of all scalar covariance forms decreases every moment of a real Gaussian sum,
+including moments below one and the essential supremum. At exponent zero both sides vanish by
+convention. -/
 theorem eLpNorm_gaussianSum_le_of_weakTwo_le (x : ι → Y) (y : κ → Y)
-    (h : ∀ f : StrongDual ℝ Y, ∑ i, |f (x i)| ^ 2 ≤ ∑ j, |f (y j)| ^ 2)
-    {p : ℝ≥0∞} (hptop : p ≠ ∞) :
+    (h : ∀ f : StrongDual ℝ Y, ∑ i, |f (x i)| ^ 2 ≤ ∑ j, |f (y j)| ^ 2) (p : ℝ≥0∞) :
     eLpNorm (gaussianSumCLM x) p (stdGaussian (EuclideanSpace ℝ ι)) ≤
       eLpNorm (gaussianSumCLM y) p (stdGaussian (EuclideanSpace ℝ κ)) := by
-  have hx := (gaussianSumCLM x).continuous.aestronglyMeasurable
-    (μ := stdGaussian (EuclideanSpace ℝ ι))
-  have hy := (gaussianSumCLM y).continuous.aestronglyMeasurable
-    (μ := stdGaussian (EuclideanSpace ℝ κ))
-  rcases eq_or_ne p 0 with rfl | hp
-  · simp [eLpNorm_exponent_zero hx, eLpNorm_exponent_zero hy]
-  rw [eLpNorm_eq_lintegral_rpow_eNorm_toReal hp hptop hx,
-    eLpNorm_eq_lintegral_rpow_eNorm_toReal hp hptop hy]
-  apply ENNReal.rpow_le_rpow _ (by positivity)
-  simp_rw [← ofReal_norm, ENNReal.ofReal_rpow_of_nonneg (norm_nonneg _)
-    ENNReal.toReal_nonneg]
-  rw [lintegral_rpow_eq_lintegral_meas_lt_mul _ (Filter.Eventually.of_forall
-      fun _ ↦ norm_nonneg _) hx.norm.aemeasurable (ENNReal.toReal_pos hp hptop),
-    lintegral_rpow_eq_lintegral_meas_lt_mul _ (Filter.Eventually.of_forall
-      fun _ ↦ norm_nonneg _) hy.norm.aemeasurable (ENNReal.toReal_pos hp hptop)]
-  exact mul_le_mul' le_rfl (lintegral_mono fun t ↦ mul_le_mul'
-    (gaussianSum_measure_lt_norm_le_of_weakTwo_le x y h t) le_rfl)
+  simpa using eLpNorm_le_rpow_inv_mul_of_measure_lt_le (C := 1)
+    (gaussianSumCLM x).continuous.aestronglyMeasurable
+    (gaussianSumCLM y).continuous.aestronglyMeasurable
+    (fun t _ ↦ by simpa using gaussianSum_measure_lt_norm_le_of_weakTwo_le x y h t) p
 
 end TauCeti

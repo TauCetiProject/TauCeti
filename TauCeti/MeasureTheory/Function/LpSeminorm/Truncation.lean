@@ -9,6 +9,7 @@ public import Mathlib.MeasureTheory.Function.L2Space
 public import TauCeti.Data.Real.Truncation
 import Mathlib.MeasureTheory.Integral.DominatedConvergence
 import Mathlib.MeasureTheory.Integral.Lebesgue.DominatedConvergence
+import TauCeti.Analysis.SpecialFunctions.Pow.NNReal
 
 /-!
 # Truncated moments and norm cutoffs
@@ -32,6 +33,12 @@ to be finite. For `p = 2` this says that the discarded second absolute moment
 (`MeasureTheory.MemLp.tendsto_integral_indicator_norm_sq`). The cut-off function is bounded by
 the level itself (`TauCeti.norm_indicator_setOf_norm_le_le`), and is measurable when the original
 function is (`Measurable.indicator_setOf_norm_le`).
+
+Quantitatively, the part above a norm level has its `Lᵖ` seminorm controlled by any higher
+moment (`MeasureTheory.rpow_mul_eLpNorm_indicator_norm_gt_le`).
+
+Similarly, for `f ∈ Lᵖ` the part `(‖f‖ - L)⁺` of `‖f‖` above a level `L` has `p`-th power
+integral tending to zero as `L → ∞` (`MeasureTheory.MemLp.tendsto_integral_max_norm_sub_rpow`).
 
 The integral of a norm cutoff also tends to the original integral for any integrable function
 (`MeasureTheory.Integrable.tendsto_integral_ite_norm_le`). For a function of integral zero with
@@ -104,6 +111,32 @@ theorem _root_.Measurable.indicator_setOf_norm_le
     Measurable ({x | ‖f x‖ ≤ R}.indicator f) :=
   hf.indicator (measurableSet_le (continuous_norm.measurable.comp hf) measurable_const)
 
+/-- The part of `f` above level `t` satisfies
+`t ^ (b - 1) ‖f 𝟙{‖f‖ > t}‖_p ≤ ‖f‖_{pb} ^ b` for `b ≥ 1`. -/
+theorem rpow_mul_eLpNorm_indicator_norm_gt_le {E : Type*} [SeminormedAddGroup E]
+    (f : Ω → E) (p : ℝ≥0∞) (t : ℝ) {b : ℝ} (hb : 1 ≤ b) :
+    ENNReal.ofReal t ^ (b - 1) * eLpNorm ({x | ‖f x‖ ≤ t}ᶜ.indicator f) p P ≤
+      eLpNorm f (p * ENNReal.ofReal b) P ^ b := by
+  by_cases! hf : ¬ AEStronglyMeasurable f P
+  · rw [eLpNorm_of_not_aestronglyMeasurable hf, ENNReal.top_rpow_of_pos (zero_lt_one.trans_le hb)]
+    exact le_top
+  have hg := hf.indicator₀ ((continuous_norm.comp_aestronglyMeasurable hf).nullMeasurableSet_le
+    (aestronglyMeasurable_const (b := t))).compl
+  rw [← eLpNorm_eNorm_rpow _ hf (zero_lt_one.trans_le hb), ← eLpNorm_eNorm _ hg,
+    ← eLpNorm_const_mul_ennreal hg.eNorm.aestronglyMeasurable]
+  refine eLpNorm_mono_eNorm
+    (aemeasurable_const.mul hg.eNorm).aestronglyMeasurable fun x ↦ ?_
+  simp only [eNorm_eq_self]
+  by_cases hx : ‖f x‖ ≤ t
+  · simp [hx]
+  rw [indicator_of_mem (mem_compl (s := {x | ‖f x‖ ≤ t}) hx)]
+  calc
+    _ ≤ ‖f x‖ₑ ^ (b - 1) * ‖f x‖ₑ := by
+      gcongr
+      rw [← ofReal_norm]
+      exact ENNReal.ofReal_le_ofReal (le_of_not_ge hx)
+    _ = _ := by rw [mul_comm, ← ENNReal.rpow_eq_mul_rpow_sub_one _ hb]
+
 /-- The integrals of the norm cutoffs of an integrable function converge to its integral
 as the cutoff radius tends to infinity. -/
 theorem Integrable.tendsto_integral_ite_norm_le
@@ -175,6 +208,31 @@ theorem MemLp.tendsto_integral_norm_ite_sub_rpow
     rw [← ENNReal.ofReal_rpow_of_nonneg (norm_nonneg _) ENNReal.toReal_nonneg, ofReal_norm]
   · exact (Real.continuous_rpow_const ENNReal.toReal_nonneg).comp_aestronglyMeasurable
       ((hf.aestronglyMeasurable.ite_norm_le R).sub hf.aestronglyMeasurable).norm
+
+/-- **Small tails in `Lᵖ`.** For `f ∈ Lᵖ` with finite positive `p`, the `p`-th power integral
+of the part `(‖f‖ - L)⁺` of `‖f‖` above the level `L` tends to zero as `L → ∞`, on an arbitrary
+measure space. This is the `Lᵖ` analogue of `MeasureTheory.Integrable.tendsto_integral_max_abs_sub`.
+-/
+theorem MemLp.tendsto_integral_max_norm_sub_rpow {E : Type*} [SeminormedAddCommGroup E]
+    {p : ℝ≥0∞} {f : Ω → E} (hf : MemLp f p P) (hp0 : p ≠ 0) (hp : p ≠ ∞) :
+    Filter.Tendsto (fun L : ℝ ↦ ∫ x, max (‖f x‖ - L) 0 ^ p.toReal ∂P) Filter.atTop (nhds 0) := by
+  have hp_pos := ENNReal.toReal_pos hp0 hp
+  have hmeas (L : ℝ) : AEStronglyMeasurable (fun x ↦ max (‖f x‖ - L) 0) P :=
+    ((continuous_norm.sub continuous_const).max continuous_const).comp_aestronglyMeasurable
+      hf.aestronglyMeasurable
+  simpa using tendsto_integral_filter_of_dominated_convergence
+    (F := fun (L : ℝ) x ↦ max (‖f x‖ - L) 0 ^ p.toReal) (f := fun _ ↦ 0)
+    (fun x ↦ ‖f x‖ ^ p.toReal)
+    (.of_forall fun L ↦ ((hmeas L).aemeasurable.pow_const _).aestronglyMeasurable)
+    ((Filter.eventually_ge_atTop 0).mono fun L hL ↦ .of_forall fun x ↦ by
+      rw [Real.norm_of_nonneg (Real.rpow_nonneg (le_max_right _ _) _)]
+      exact Real.rpow_le_rpow (le_max_right _ _) (max_le (by linarith) (norm_nonneg _))
+        hp_pos.le)
+    (by simpa only [norm_norm] using (hf.of_le_eNorm (f := fun x ↦ ‖f x‖)
+      hf.aestronglyMeasurable.norm (.of_forall fun x ↦ by simp)).integrable_norm_rpow hp0 hp)
+    (.of_forall fun x ↦ tendsto_const_nhds.congr' <| by
+      filter_upwards [Filter.eventually_ge_atTop ‖f x‖] with L hL
+      rw [max_eq_right (by linarith), Real.zero_rpow hp_pos.ne'])
 
 /-- The discarded second moment tends to zero for a square-integrable variable. -/
 theorem MemLp.tendsto_integral_indicator_norm_sq {E : Type*} [SeminormedAddCommGroup E]

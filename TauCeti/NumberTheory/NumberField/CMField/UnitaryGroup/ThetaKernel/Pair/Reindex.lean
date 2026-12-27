@@ -7,7 +7,7 @@ module
 
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.OrthogonalSum.Hom
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.ThetaKernel.Pair
-public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SpaceOfData.NamedData.Products
+public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SpaceOfData.NamedData.Modulus.Products
 public import
   TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SpaceOfData.ProductsAndTransport.WeilRep
 
@@ -98,39 +98,14 @@ theorem boxProd_modDatum_dataVacuum
       W.modDatum (ε := pairSigns s₂ s₁) h𝔪 (fun r ↦ Ψ (r ∘ e'.prodCongr e))
         (Fock.polyVector _ (MvPolynomial.rename (Prod.map id (e'.prodCongr e)) P)) := by
   subst he he'
-  have hc := h𝔪.indicatorOne_support_mul_star_eq_zero
-  set S := (𝔪.support : Set (HeightOneSpectrum (𝓞 E)))
-  set σ := (Equiv.sumEmpty (n' × n) Empty).trans (e'.prodCongr e)
-  have hσ (p : n' × n) : σ (.inl p) = e'.prodCongr e p := by
-    simp only [σ, Equiv.trans_apply, Equiv.sumEmpty_apply_inl]
-  -- The vacuum of the empty coordinates is a datum modulo `𝔪`: the box names `P^S`.
-  have h₀ : W.dataVacuum (1 : Empty → ℤˣ) = W.realIntegrated _ (Fock.polyVector _ 1)
-      (W.schrodingerOp _ hc ⟨_, W.mem_range_schrodingerCombination hc (by
-        simpa only [OpenAddSubgroup.coe_toAddSubgroup] using
-          isSchwartzBruhatAbove_integralBox (K := E) (ι := Empty) S)⟩ (W.dataVacuum _)) := by
-    rw [schrodingerOp_indicator, projOn_dataVacuum, Fock.polyVector_one, ← projReal_apply,
-      projReal_dataVacuum]
-  -- On the relabelled coordinates, the lift of `Ψ₁` is the lift of `Ψ` at the old coordinates.
-  have hΘ (x : n₂ × n₁ → 𝔸ᶠ[E]) : integralBoxResidueLift S 𝔪.finitePart
-      (fun r ↦ Ψ (r ∘ e'.prodCongr e)) x =
-        integralBoxResidueLift S 𝔪.finitePart Ψ (x ∘ σ ∘ Sum.inl) *
-          (integralBox (K := E) (ι := Empty) S : Set (Empty → 𝔸ᶠ[E])).indicator (fun _ ↦ 1)
-            (x ∘ σ ∘ Sum.inr) := by
-    have hx : x ∘ σ ∘ Sum.inl = x ∘ e'.prodCongr e :=
-      funext fun p ↦ by simp only [Function.comp_apply, hσ]
-    rw [Set.indicator_of_mem ((mem_integralBox_iff S _).2 fun i ↦ i.elim), mul_one, hx,
-      ← integralBoxResidueLift_comp_equiv (e'.prodCongr e) _ x]
-    simp only [Function.comp_assoc, Equiv.symm_comp_self, Function.comp_id]
-  rw [h₀, modDatum_eq_realIntegrated, modDatum_eq_realIntegrated, boxProd_realIntegrated,
-    Fock.boxProd_polyVector, boxProd_schrodingerOp _ _ hc _ _
-      ⟨_, W.mem_range_schrodingerCombination hc
-        (isSchwartzBruhatAbove_integralBoxResidueLift _ 𝔪.finitePart_ne_bot _)⟩ hΘ,
-    boxProd_dataVacuum, map_one, mul_one]
-  -- The renaming of the real coordinates along the splitting is the renaming along `e′ × e`.
-  have hr : ⇑(Fock.blockSplitEquiv (InfinitePlace E) σ) ∘ Sum.inl =
-      Prod.map id ⇑(e'.prodCongr e) :=
-    funext fun p ↦ by simp only [Function.comp_apply, Fock.blockSplitEquiv_inl, hσ, Prod.map, id]
-  rw [hr]
+  -- The vacuum of the empty coordinates is the datum modulo `𝔪` of the constants `1` and `1`.
+  have h₀ : W.dataVacuum (1 : Empty → ℤˣ) = W.modDatum h𝔪 1 (Fock.polyVector _ 1) := by
+    rw [modDatum_one_left, Fock.polyVector_one, ← projReal_apply, projReal_dataVacuum]
+  -- The first part of the splitting is the relabelling along `e′ × e`.
+  have hσ : ⇑((Equiv.sumEmpty (n' × n) Empty).trans (e'.prodCongr e)) ∘ Sum.inl =
+      e'.prodCongr e := funext fun p ↦ by simp
+  rw [h₀, boxProd_modDatum_polyVector, hσ]
+  simp only [Pi.one_apply, map_one, mul_one]
 
 end Datum
 

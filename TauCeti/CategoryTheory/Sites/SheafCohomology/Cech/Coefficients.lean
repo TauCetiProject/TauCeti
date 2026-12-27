@@ -49,6 +49,7 @@ scalar multiplies the induced map of Čech complexes by that scalar.
 
 * `TauCeti.CategoryTheory.cechComplexFunctorMap_app_f_π`: its factors are the images
   under `F` of the projections of the products.
+* `TauCeti.CategoryTheory.cechComplexFunctorMap_app_natTrans`: it is natural in the functor `F`.
 * `TauCeti.CategoryTheory.map_cechAugmentation_f_zero_comp_cechComplexFunctorMapIso`:
   it carries the image of the ordinary Čech augmentation to the augmentation for `P ⋙ F`.
 * `TauCeti.CategoryTheory.cechComplexFunctorMapIso_hom_app_comp_cechComplexMap`: it commutes
@@ -145,6 +146,27 @@ theorem cechComplexFunctorMap_app_f_π (P : Cᵒᵖ ⥤ A) (n : ℕ) (a : Fin (n
   (_ ≫= (cechXIso_hom_π U (P ⋙ F) n a).symm).trans <|
     (cechComplexFunctorMapX_π U F P n a).trans
       (congrArg F.map (cechXIso_hom_π U P n a))
+
+/-- **The coefficient comparison is natural in the functor.** For a natural transformation
+`τ : F ⟶ G` of additive functors, applying `τ` termwise to the Čech complex of `P` and then
+comparing with the Čech complex of `P ⋙ G` is comparing with the Čech complex of `P ⋙ F` and then
+applying the map of Čech complexes induced by the morphism of presheaves `P ⋙ F ⟶ P ⋙ G`. -/
+@[reassoc]
+theorem cechComplexFunctorMap_app_natTrans {G : A ⥤ B} [G.Additive] (τ : F ⟶ G)
+    (P : Cᵒᵖ ⥤ A) :
+    (NatTrans.mapHomologicalComplex τ _).app ((cechComplexFunctor U).obj P) ≫
+        (cechComplexFunctorMap U G).app P =
+      (cechComplexFunctorMap U F).app P ≫ (cechComplexFunctor U).map (Functor.whiskerLeft P τ) := by
+  ext n : 1
+  refine Pi.hom_ext _ _ fun a ↦ ?_
+  have h₁ := cechComplexFunctorMap_app_f_π U G P n a
+  have h₂ := cechComplexFunctorMap_app_f_π U F P n a
+  have h₃ := cechComplexFunctor_map_f_π U (P ⋙ F) (Functor.whiskerLeft P τ) n a
+  -- the factors of the Čech terms are only defeq to the products they are projected from, so the
+  -- steps are composed as terms rather than rewrites
+  exact (Category.assoc _ _ _).trans ((_ ≫= h₁).trans ((τ.naturality _).symm.trans
+    ((h₂ =≫ _).symm.trans ((Category.assoc _ _ _).trans
+      ((_ ≫= h₃.symm).trans (Category.assoc _ _ _).symm)))))
 
 variable [∀ n : ℕ, PreservesLimitsOfShape (Discrete (Fin (n + 1) → ι)) F]
 

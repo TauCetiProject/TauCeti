@@ -1,0 +1,166 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.Topology.MetricSpace.IsometricSMul
+public import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.Isometry
+import TauCeti.Analysis.SpecialFunctions.Hyperbolic
+
+/-!
+# The unit ball with its invariant metric
+
+The open unit ball of `EuclideanSpace 𝕜 q`, with `𝕜` equal to `ℝ` or `ℂ`, carries the Euclidean
+metric as a subtype. The type `TauCeti.HyperbolicBall 𝕜 q` is a copy of the ball with the metric
+`TauCeti.ballDist`, for which the action of `PU(1, q)` is isometric. So the general theory of
+isometric actions, for instance `TauCeti.translationLength`, applies to it.
+
+The two metrics define the same topology (`TauCeti.HyperbolicBall.homeomorphBall`).
+
+## Main definitions
+
+* `TauCeti.HyperbolicBall`: the open unit ball with the metric `TauCeti.ballDist`.
+* `TauCeti.HyperbolicBall.homeomorphBall`: the homeomorphism to the ball with its Euclidean metric.
+
+## References
+
+* W. M. Goldman, *Complex Hyperbolic Geometry*, Oxford Mathematical Monographs, Oxford University
+  Press (1999), Chapter 3.
+-/
+
+public section
+
+open Filter Metric MulAction Real Topology TauCeti.Matrix
+
+namespace TauCeti
+
+/-- The open unit ball of `EuclideanSpace 𝕜 q` **with the invariant metric** `TauCeti.ballDist`. -/
+@[ext]
+structure HyperbolicBall (𝕜 q : Type*) [RCLike 𝕜] [Fintype q] where
+  /-- The point of the open unit ball. -/
+  toBall : ball (0 : EuclideanSpace 𝕜 q) 1
+
+namespace HyperbolicBall
+
+variable {𝕜 : Type*} [RCLike 𝕜] {q : Type*} [Fintype q]
+
+/-- The points of `HyperbolicBall 𝕜 q` are those of the open unit ball. -/
+def equivBall : HyperbolicBall 𝕜 q ≃ ball (0 : EuclideanSpace 𝕜 q) 1 where
+  toFun := toBall
+  invFun := mk
+
+@[simp]
+theorem equivBall_apply (x : HyperbolicBall 𝕜 q) : equivBall x = x.toBall :=
+  (rfl)
+
+@[simp]
+theorem equivBall_symm_apply (w : ball (0 : EuclideanSpace 𝕜 q) 1) : equivBall.symm w = ⟨w⟩ :=
+  (rfl)
+
+instance : Nonempty (HyperbolicBall 𝕜 q) := ⟨⟨0, mem_ball_self one_pos⟩⟩
+
+/-- The points of `HyperbolicBall 𝕜 q` have norm less than `1`. -/
+theorem norm_toBall_lt_one (x : HyperbolicBall 𝕜 q) : ‖(x.toBall : EuclideanSpace 𝕜 q)‖ < 1 :=
+  mem_ball_zero_iff.1 x.toBall.property
+
+/-- **`TauCeti.ballDist` is a metric on the open unit ball.** -/
+noncomputable instance : MetricSpace (HyperbolicBall 𝕜 q) where
+  dist x y := ballDist x.toBall.val y.toBall.val
+  dist_self x := ballDist_self _
+  dist_comm x y := ballDist_comm _ _
+  dist_triangle x y z := ballDist_triangle x.norm_toBall_lt_one.le y.norm_toBall_lt_one _
+  eq_of_dist_eq_zero {x y} h := HyperbolicBall.ext <| Subtype.ext <|
+    (ballDist_eq_zero_iff x.norm_toBall_lt_one y.norm_toBall_lt_one).1 h
+
+/-- The distance of `HyperbolicBall 𝕜 q` is `TauCeti.ballDist`. -/
+theorem dist_def (x y : HyperbolicBall 𝕜 q) : dist x y = ballDist x.toBall.val y.toBall.val :=
+  (rfl)
+
+/-! ### The action of `PU(1, q)` -/
+
+section Action
+
+variable [DecidableEq q]
+
+/-- `PU(1, q)` acts on `HyperbolicBall 𝕜 q` as on the open unit ball. -/
+noncomputable instance :
+    MulAction (ProjectiveIndefiniteUnitaryGroup (Fin 1) q 𝕜) (HyperbolicBall 𝕜 q) :=
+  equivBall.mulAction _
+
+/-- The action on `HyperbolicBall 𝕜 q` is the action on the open unit ball. -/
+@[simp]
+theorem toBall_smul (γ : ProjectiveIndefiniteUnitaryGroup (Fin 1) q 𝕜) (x : HyperbolicBall 𝕜 q) :
+    (γ • x).toBall = γ • x.toBall :=
+  (rfl)
+
+/-- **`PU(1, q)` acts by isometries** on the ball with its invariant metric. -/
+instance : IsIsometricSMul (ProjectiveIndefiniteUnitaryGroup (Fin 1) q 𝕜) (HyperbolicBall 𝕜 q) where
+  isometry_smul γ := Isometry.of_dist_eq fun x y ↦ by
+    rw [dist_def, dist_def, toBall_smul, toBall_smul,
+      ProjectiveIndefiniteUnitaryGroup.ballDist_smul_smul]
+
+/-- An element of `PU(1, q)` has the same fixed points for both metrics of the ball. -/
+theorem mem_fixedBy_iff {γ : ProjectiveIndefiniteUnitaryGroup (Fin 1) q 𝕜}
+    {x : HyperbolicBall 𝕜 q} :
+    x ∈ fixedBy (HyperbolicBall 𝕜 q) γ ↔
+      x.toBall ∈ fixedBy (ball (0 : EuclideanSpace 𝕜 q) 1) γ := by
+  rw [mem_fixedBy, mem_fixedBy, HyperbolicBall.ext_iff, toBall_smul]
+
+end Action
+
+/-! ### The topology -/
+
+private theorem continuous_mk :
+    Continuous (mk : ball (0 : EuclideanSpace 𝕜 q) 1 → HyperbolicBall 𝕜 q) := by
+  refine continuous_iff_continuousAt.2 fun w ↦ tendsto_iff_dist_tendsto_zero.2 ?_
+  have h : Continuous fun w' : ball (0 : EuclideanSpace 𝕜 q) 1 ↦ ballDist w'.val w.val :=
+    continuousOn_ballDist.comp_continuous (f := fun w' : ball (0 : EuclideanSpace 𝕜 q) 1 ↦
+      (w'.val, w.val)) (by fun_prop) fun w' ↦ ⟨w'.property, w.property⟩
+  simpa only [dist_def, ballDist_self] using h.tendsto w
+
+/-- At the origin, `‖w‖ = tanh (d(0, w) / √2)` tends to `0` with the distance. -/
+private theorem continuousAt_toBall_zero :
+    ContinuousAt toBall (⟨0, mem_ball_self one_pos⟩ : HyperbolicBall 𝕜 q) := by
+  refine tendsto_subtype_rng.2 (tendsto_zero_iff_norm_tendsto_zero.2 ?_)
+  have h : Continuous fun x : HyperbolicBall 𝕜 q ↦
+      tanh (dist (⟨0, mem_ball_self one_pos⟩ : HyperbolicBall 𝕜 q) x / √2) :=
+    continuous_tanh.comp (by fun_prop)
+  have h0 := h.tendsto ⟨0, mem_ball_self one_pos⟩
+  rw [dist_self, zero_div, tanh_zero] at h0
+  refine h0.congr fun x ↦ ?_
+  rw [dist_def, ballDist_zero_left, mul_div_cancel_left₀ _ (by positivity),
+    tanh_artanh ⟨by linarith [norm_nonneg x.toBall.val], x.norm_toBall_lt_one⟩]
+
+private theorem continuous_toBall :
+    Continuous (toBall : HyperbolicBall 𝕜 q → ball (0 : EuclideanSpace 𝕜 q) 1) := by
+  classical
+  refine continuous_iff_continuousAt.2 fun x ↦ ?_
+  -- Move `x` to the origin by an element of `PU(1, q)`, which is continuous for both metrics.
+  obtain ⟨γ, hγ⟩ := exists_smul_eq (ProjectiveIndefiniteUnitaryGroup (Fin 1) q 𝕜) x.toBall
+    ⟨0, mem_ball_self one_pos⟩
+  have hx : γ • x = ⟨0, mem_ball_self one_pos⟩ := HyperbolicBall.ext hγ
+  have h := (continuous_const_smul γ⁻¹).continuousAt.comp
+    ((hx ▸ continuousAt_toBall_zero).comp
+      (isometry_smul (HyperbolicBall 𝕜 q) γ).continuous.continuousAt)
+  exact h.congr (.of_forall fun y ↦ by simp)
+
+/-- **The invariant metric and the Euclidean metric define the same topology** on the ball. -/
+def homeomorphBall : HyperbolicBall 𝕜 q ≃ₜ ball (0 : EuclideanSpace 𝕜 q) 1 where
+  toEquiv := equivBall
+  continuous_toFun := continuous_toBall
+  continuous_invFun := continuous_mk
+
+@[simp]
+theorem homeomorphBall_apply (x : HyperbolicBall 𝕜 q) : homeomorphBall x = x.toBall :=
+  (rfl)
+
+@[simp]
+theorem homeomorphBall_symm_apply (w : ball (0 : EuclideanSpace 𝕜 q) 1) :
+    homeomorphBall.symm w = ⟨w⟩ :=
+  (rfl)
+
+end HyperbolicBall
+
+end TauCeti

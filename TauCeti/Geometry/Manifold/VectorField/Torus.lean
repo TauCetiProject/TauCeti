@@ -9,6 +9,7 @@ public import Mathlib.Geometry.Manifold.IntegralCurve.Basic
 public import Mathlib.Geometry.Manifold.VectorBundle.ContMDiffSection
 public import TauCeti.Geometry.Manifold.Instances.AddCircle.Torus
 import TauCeti.Geometry.Manifold.VectorField.Regularity
+import TauCeti.Topology.Instances.AddCircle.Torus
 
 /-!
 # Constant vector fields on a torus
@@ -68,11 +69,9 @@ theorem contMDiff_torusConstVectorField {n : ℕ∞ω} :
       (fun x ↦ (⟨x, v⟩ : TangentBundle (ModelWithCorners.pi fun _ : ι ↦ 𝓘(ℝ))
         (∀ i, AddCircle (p i)))) := by
   -- The covering map `t ↦ ([t i])ᵢ` is a surjective analytic local diffeomorphism with derivative
-  -- the identity of `ι → ℝ`.
-  have hsurj : Surjective fun t : ι → ℝ ↦ fun i ↦ (t i : AddCircle (p i)) :=
-    Surjective.piMap fun _ ↦ QuotientAddGroup.mk_surjective
-  -- Through the covering map, the field is the lifted derivative `t ↦ ([t], dπ_t v)`.
-  rw [← (AddCircle.isLocalDiffeomorph_coe_pi p ω).contMDiff_comp_iff hsurj le_top]
+  -- the identity of `ι → ℝ`. Through it, the field is the lifted derivative `t ↦ ([t], dπ_t v)`.
+  rw [← (AddCircle.isLocalDiffeomorph_coe_pi p ω).contMDiff_comp_iff
+    (AddCircle.surjective_coe_pi p) le_top]
   refine (contMDiffOn_univ.1 (((AddCircle.contMDiff_coe_pi p ω).contMDiffOn (s := Set.univ)
     ).contMDiffOn_totalSpaceMk_mfderiv_apply (m := n) le_top isOpen_univ v)).congr fun t ↦ ?_
   rw [comp_apply, AddCircle.mfderiv_coe_pi]

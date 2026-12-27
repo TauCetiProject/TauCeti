@@ -6,7 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Sobolev.Local.FirstOrder
-import TauCeti.Analysis.Sobolev.WeakDeriv.MeasurePreserving
+import TauCeti.Analysis.Sobolev.Local.FirstOrder.ChangeOfVariables
+import TauCeti.Analysis.Sobolev.WeakDeriv.Dilation
 import TauCeti.MeasureTheory.Function.Lp.Dilation
 
 /-!
@@ -23,9 +24,9 @@ For the change of variables `Φ(x) = 2x`:
   (`TauCeti.Examples.MemW1pLoc.comp_two_smul`).
 
 The `Lᵖ` identity is the scaling law of the Haar measure under `x ↦ 2x`. The derivative formula
-is the dilation case of `TauCeti.HasWeakFDerivOn.comp_contDiffOn_diffeo`, where
-`D(u ∘ Φ)(x) = Du(Φ x) ∘ dΦ(x)` with `dΦ(x) = 2 • id`, and the membership result is the dilation
-case of `TauCeti.MemW1pLoc.comp_contDiffOn_diffeo`.
+and the membership result are the case `c = 2` of `TauCeti.HasWeakFDerivOn.comp_smul` and
+`TauCeti.MemW1pLoc.comp_smul`, for the dilation `x ↦ c x`; the first is the chain rule
+`D(u ∘ Φ)(x) = Du(Φ x) ∘ dΦ(x)` with `dΦ(x) = 2 • id`.
 -/
 
 public section
@@ -54,26 +55,14 @@ theorem eLpNorm_comp_two_smul_restrict (u : E → F) (p : ℝ≥0∞) (K : Set E
 theorem HasWeakFDerivOn.comp_two_smul [NormedSpace ℝ F] {U V : Opens E} {u : E → F}
     {Du : E → E →L[ℝ] F} (hu : HasWeakFDerivOn μ V u Du)
     (hUV : MapsTo ((2 : ℝ) • ·) (U : Set E) V) :
-    HasWeakFDerivOn μ U (fun x ↦ u ((2 : ℝ) • x)) fun x ↦ (2 : ℝ) • Du ((2 : ℝ) • x) := by
-  set e : E ≃L[ℝ] E := ContinuousLinearEquiv.smulLeft (Units.mk0 (2 : ℝ) two_ne_zero)
-  have he (x : E) : e x = (2 : ℝ) • x := by
-    rw [ContinuousLinearEquiv.smulLeft_apply_apply, Units.smul_def, Units.val_mk0]
-  have h := hu.comp_continuousLinearEquiv_of_isAddHaarMeasure (μ := μ) e fun x hx ↦ by
-    simpa only [he] using hUV hx
-  convert h using 2 with x
-  · simp only [Function.comp_apply, he]
-  · ext v
-    simp [he]
+    HasWeakFDerivOn μ U (fun x ↦ u ((2 : ℝ) • x)) fun x ↦ (2 : ℝ) • Du ((2 : ℝ) • x) :=
+  hu.comp_smul two_ne_zero hUV
 
 /-- If `u` is in `W^{1,p}_loc(V)`, then `x ↦ u(2x)` is in `W^{1,p}_loc` of every open set mapped
 into `V` by `x ↦ 2x`. -/
 theorem MemW1pLoc.comp_two_smul [NormedSpace ℝ F] {p : ℝ≥0∞} {U V : Opens E} {u : E → F}
     (hu : MemW1pLoc p V u μ) (hUV : MapsTo ((2 : ℝ) • ·) (U : Set E) V) :
-    MemW1pLoc p U (fun x ↦ u ((2 : ℝ) • x)) μ := by
-  set e : E ≃L[ℝ] E := ContinuousLinearEquiv.smulLeft (Units.mk0 (2 : ℝ) two_ne_zero)
-  have he (x : E) : e x = (2 : ℝ) • x := by
-    rw [ContinuousLinearEquiv.smulLeft_apply_apply, Units.smul_def, Units.val_mk0]
-  simpa only [Function.comp_def, he] using
-    hu.comp_continuousLinearEquiv (μ := μ) e fun x hx ↦ by simpa only [he] using hUV hx
+    MemW1pLoc p U (fun x ↦ u ((2 : ℝ) • x)) μ :=
+  hu.comp_smul two_ne_zero hUV
 
 end TauCeti.Examples

@@ -89,7 +89,6 @@ def globalFunctions : Subalgebra R B :=
     (integralClosure (adjoin R {((u⁻¹ : Bˣ) : B)}) B).restrictScalars R
 
 /-- The elements of `A₀ ∩ A∞` are those integral both over `R[u]` and over `R[u⁻¹]`. -/
-@[simp]
 theorem mem_globalFunctions {b : B} :
     b ∈ globalFunctions R u ↔
       IsIntegral (adjoin R {(u : B)}) b ∧ IsIntegral (adjoin R {((u⁻¹ : Bˣ) : B)}) b :=

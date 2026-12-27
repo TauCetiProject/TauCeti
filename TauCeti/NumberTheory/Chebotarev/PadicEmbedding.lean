@@ -10,8 +10,7 @@ public import Mathlib.NumberTheory.Padics.PadicNumbers
 public import TauCeti.NumberTheory.Chebotarev.Density.ResidueDegree
 import Mathlib.FieldTheory.Normal.Closure
 import TauCeti.GroupTheory.Subgroup.ConjugatesOfSet
-import TauCeti.NumberTheory.NumberField.Ideal.IntegersRat
-import TauCeti.NumberTheory.Padics.HeightOneSpectrum
+import TauCeti.NumberTheory.Padics.HeightOneSpectrum.Norm
 import TauCeti.NumberTheory.Padics.NumberFieldEmbedding
 
 /-!

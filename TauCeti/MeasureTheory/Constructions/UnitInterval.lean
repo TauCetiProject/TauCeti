@@ -59,6 +59,8 @@ top cell `[(m-1)/m, 1] = Set.Ici ((m-1)/m)`.
 * `TauCeti.unitInterval.cellIdx_mul_div` — the `m * n` cells refine the `m` cells;
 * `TauCeti.unitInterval.tendsto_cellIdx_div` — the left endpoint `cellIdx m x / m` of the cell
   of `x` tends to `x` as `m → ∞`;
+* `TauCeti.unitInterval.mul_mem_Icc_cellIdx` — `m x` lies between `cellIdx m x` and
+  `cellIdx m x + 1`;
 * `TauCeti.unitInterval.dist_le_one_div_of_cellIdx_eq` — two points of the same cell are at
   distance at most `1 / m`;
 * `TauCeti.unitInterval.floor_mul_le_cellIdx` and
@@ -225,6 +227,16 @@ theorem le_cellIdx_add_one_div (hm : 0 < m) (x : I) :
     linarith [Nat.lt_floor_add_one ((m : ℝ) * (x : ℝ))]
   · rw [cellIdx, min_eq_right h, Nat.cast_sub hm, Nat.cast_one, sub_add_cancel]
     exact mul_le_of_le_one_left hmR.le x.property.2
+
+/-- The point `x`, on the scale of the cells, lies between the index of its cell and the next one.
+For `m = 0` this reads `0 ∈ [0, 1]`. -/
+theorem mul_mem_Icc_cellIdx (m : ℕ) (x : I) :
+    (m : ℝ) * x ∈ Icc (cellIdx m x : ℝ) (cellIdx m x + 1) := by
+  rcases Nat.eq_zero_or_pos m with rfl | hm
+  · simp
+  have hmR : (0 : ℝ) < m := by exact_mod_cast hm
+  rw [mem_Icc, ← div_le_iff₀' hmR, ← le_div_iff₀' hmR]
+  exact ⟨cellIdx_div_le m x, le_cellIdx_add_one_div hm x⟩
 
 /-- Two points of the same cell of the `m`-fold equipartition of `[0, 1]` are at distance at most
 `1 / m`. -/

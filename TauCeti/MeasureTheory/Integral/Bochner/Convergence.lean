@@ -48,6 +48,15 @@ The conversion is `MeasureTheory.ofReal_integral_norm_eq_lintegral_eNorm`, whose
 * `norm_integral_smul_sub_integral_smul_le` and `norm_integral_smul_sub_le` bound the change of
   such an integral when the weight is perturbed uniformly on a finite-measure or compact set.
 
+## Termwise integration
+
+* `hasSum_integral_smul_of_tsum_norm_le`: a series of functions whose sum of norms is bounded can
+  be integrated term by term against an integrable function.
+* `MeasureTheory.Integrable.hasSum_integral_pow_smul`: for an integrable `g` and an almost
+  everywhere strongly measurable `q`, with values in a normed division ring that acts boundedly on
+  the values of `g`, such that `‖q‖ ≤ r < 1` almost everywhere, `∫ (1 - q)⁻¹ • g` is the sum over
+  `k` of `∫ q ^ k • g`.
+
 ## Integrals against measures of small mass
 
 * `tendsto_integral_of_tendsto_measureReal_univ`: integrals of functions eventually bounded by a
@@ -99,6 +108,58 @@ theorem tendsto_lintegral_enorm_of_tendsto_integral_norm {α E ι : Type*} {m : 
   · filter_upwards [hf] with j hj
     exact ofReal_integral_norm_eq_lintegral_eNorm hj
   · rw [ENNReal.ofReal_zero]
+
+/-- **Termwise integration of a bounded series against an integrable function.** Let `f` be
+integrable, and let `W i` be countably many almost everywhere strongly measurable functions with
+`∑ i, ‖W i x‖` convergent and at most `C` for almost all `x`. Then `∑ i, ∫ f • W i` converges to
+`∫ f • ∑ i, W i`. -/
+theorem hasSum_integral_smul_of_tsum_norm_le {α 𝕜 F J : Type*} [MeasurableSpace α] [NormedRing 𝕜]
+    [NormedAddCommGroup F] [Module 𝕜 F] [IsBoundedSMul 𝕜 F] [NormedSpace ℝ F] [Countable J]
+    {μ : Measure α} {f : α → 𝕜} (hf : Integrable f μ) {W : J → α → F} {C : ℝ}
+    (hW : ∀ i, AEStronglyMeasurable (W i) μ) (hs : ∀ᵐ x ∂μ, Summable fun i ↦ ‖W i x‖)
+    (hC : ∀ᵐ x ∂μ, ∑' i, ‖W i x‖ ≤ C) :
+    HasSum (fun i ↦ ∫ x, f x • W i x ∂μ) (∫ x, f x • ∑' i, W i x ∂μ) := by
+  by_cases hF : CompleteSpace F; swap
+  · simp [integral_of_not_completeSpace hF, hasSum_zero]
+  have hi i : Integrable (fun x ↦ f x • W i x) μ := hf.smul_bdd C (hW i) <| by
+    filter_upwards [hs, hC] with x hsx hCx
+    exact (hsx.le_tsum i fun _ _ ↦ norm_nonneg _).trans hCx
+  rw [integral_congr_ae (g := fun x ↦ ∑' i, f x • W i x) <| by
+    filter_upwards [hs] with x hsx
+    exact (hsx.of_norm.tsum_const_smul (f x)).symm]
+  refine hasSum_integral_of_summable_integral_norm hi
+    (summable_of_sum_le (c := ∫ x, ‖f x‖ * C ∂μ) (fun _ ↦ by positivity) fun t ↦ ?_)
+  rw [← integral_finsetSum _ fun i _ ↦ (hi i).norm]
+  refine integral_mono_ae (integrable_finsetSum _ fun i _ ↦ (hi i).norm) (hf.norm.mul_const C) ?_
+  filter_upwards [hs, hC] with x hsx hCx
+  refine (Finset.sum_le_sum fun i _ ↦ norm_smul_le (f x) (W i x)).trans ?_
+  rw [← Finset.mul_sum]
+  gcongr
+  exact (hsx.sum_le_tsum t fun _ _ ↦ norm_nonneg _).trans hCx
+
+/-- **Termwise integration of a geometric series.** Let `g` be integrable, and let `q` be almost
+everywhere strongly measurable with values in a normed division ring that acts boundedly on the
+values of `g`. If `‖q‖ ≤ r < 1` almost everywhere, then `∫ (1 - q)⁻¹ • g` is the sum over `k` of
+`∫ q ^ k • g`. -/
+theorem _root_.MeasureTheory.Integrable.hasSum_integral_pow_smul {α 𝕜 E : Type*}
+    [MeasurableSpace α] {μ : Measure α} [NormedDivisionRing 𝕜] [NormedAddCommGroup E]
+    [NormedSpace ℝ E] [Module 𝕜 E] [IsBoundedSMul 𝕜 E] {g : α → E} (hg : Integrable g μ)
+    {q : α → 𝕜} (hq : AEStronglyMeasurable q μ) {r : ℝ} (hr : r < 1) (hqr : ∀ᵐ a ∂μ, ‖q a‖ ≤ r) :
+    HasSum (fun k : ℕ ↦ ∫ a, q a ^ k • g a ∂μ) (∫ a, (1 - q a)⁻¹ • g a ∂μ) := by
+  -- The ratio of the dominating series is `max r 0`, since `r` may be negative if `μ = 0`.
+  refine hasSum_integral_of_dominated_convergence (fun k a ↦ max r 0 ^ k * ‖g a‖)
+    (fun k ↦ (hq.pow k).smul hg.aestronglyMeasurable) (fun k ↦ ?_)
+    (.of_forall fun a ↦ (summable_geometric_of_lt_one (le_max_right r 0)
+      (max_lt hr zero_lt_one)).mul_right _) ?_ ?_
+  · filter_upwards [hqr] with a ha
+    refine (norm_smul_le _ _).trans ?_
+    rw [norm_pow]
+    gcongr
+    exact ha.trans (le_max_left r 0)
+  · simp only [tsum_mul_right]
+    exact hg.norm.const_mul _
+  · filter_upwards [hqr] with a ha
+    exact (hasSum_geometric_of_norm_lt_one (ha.trans_lt hr)).smul_const (g a)
 
 /-- Integrals against measures `ν i` carried by a set `s`, whose masses tend to zero, of functions
 eventually bounded on `s` by a common constant tend to zero. -/

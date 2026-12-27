@@ -11,7 +11,6 @@ public import TauCeti.NumberTheory.NumberField.ComplexConjugation.Basic
 public import TauCeti.NumberTheory.NumberField.InfinitePlace.Completion.DecompositionGroup
 import TauCeti.GroupTheory.Abelianization.Basic
 import TauCeti.NumberTheory.NumberField.InfinitePlace.Completion.Norm
-import TauCeti.RingTheory.Norm.Equiv
 
 /-!
 # The local Artin symbols at the infinite places in a finite Galois extension

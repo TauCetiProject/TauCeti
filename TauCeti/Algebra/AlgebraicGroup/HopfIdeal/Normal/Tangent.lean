@@ -20,6 +20,9 @@ conjugation by every algebra-valued point. Applying this to a dual-number point 
 under the Lie bracket. This works over commutative rings, without smoothness, reducedness, or
 finite-type assumptions, and retains infinitesimal normal subgroups in positive characteristic.
 
+The same holds for a normal subgroup of a closed subgroup `B`, for brackets with the Lie algebra of
+`B` (`HopfIdeal.IsNormal.lie_mem_lieSubalgebra_comapOfSurjective`).
+
 The resulting `HopfIdeal.IsNormal.lieIdeal` has the same underlying submodule as the existing
 closed-subgroup Lie subalgebra: its elements are exactly the counit-valued derivations vanishing
 on the defining Hopf ideal. It allows normal subgroup constructions to be used in the ideal
@@ -50,7 +53,7 @@ theorem IsNormal.adDerivation_mem_lieSubalgebra (hI : I.IsNormal)
   rw [mem_lieSubalgebra_iff]
   let C := Bialgebra.CounitAlgebra R H B
   let p := (derivationMulEquivTangentKer R H B (Multiplicative.ofAdd d)).val
-  let q := AlgHom.mapValue (H := H) (inlAlgHom R C C) g
+  let q := dualNumberConstantPoint R H B g
   let N := CommHopfAlgCat.quotientPointsSubgroup
     (_root_.CommHopfAlgCat.of R H) I (CommAlgCat.of R (DualNumber C))
   have hp : p ∈ N :=
@@ -61,8 +64,7 @@ theorem IsNormal.adDerivation_mem_lieSubalgebra (hI : I.IsNormal)
   rw [CommHopfAlgCat.mem_quotientPointsSubgroup_iff] at hc
   intro x hx
   have hz := congrArg snd (hc x (mem_toIdeal.mp hx))
-  rw [Derivation.snd_conjugate_tangentPoint] at hz
-  exact hz
+  exact (Derivation.snd_conjugate_tangentPoint d g x).symm.trans hz
 
 /-- Bracketing an ambient tangent vector with a tangent vector of a normal closed subgroup
 again gives a tangent vector of that subgroup. -/
@@ -84,6 +86,21 @@ theorem IsNormal.lie_mem_lieSubalgebra (hI : I.IsNormal)
     (Bialgebra.CounitAlgebra.algEquivSelf R H (DualNumber C) z)) (ha x hx)
   rw [Derivation.adDerivation_dualNumber_apply] at hz
   simpa only [snd_add, snd_inl, snd_inr, zero_add, map_zero, snd_zero] using hz
+
+/-- The Lie algebra of a normal subgroup `N` of a closed subgroup `B` is stable under brackets with
+the Lie algebra of `B`, inside the Lie algebra of the ambient group. The closed immersion of `B` is
+given by the surjective coordinate map `f`, and `N` is cut out in `B` by `J`. -/
+theorem IsNormal.lie_mem_lieSubalgebra_comapOfSurjective {K : Type*} [CommRing K] [HopfAlgebra R K]
+    {J : HopfIdeal R K} (hJ : J.IsNormal) (f : H →ₐc[R] K) (hf : Function.Surjective f)
+    {x y : Derivation R H (Bialgebra.CounitAlgebra R H B)}
+    (hx : x ∈ (kerOfSurjective f hf).lieSubalgebra (B := B))
+    (hy : y ∈ (J.comapOfSurjective f hf).lieSubalgebra (B := B)) :
+    ⁅x, y⁆ ∈ (J.comapOfSurjective f hf).lieSubalgebra (B := B) := by
+  rw [f.lieSubalgebra_kerOfSurjective, LieHom.mem_range] at hx
+  rw [lieSubalgebra_comapOfSurjective] at hy ⊢
+  obtain ⟨x, rfl⟩ := hx
+  obtain ⟨y, hy, rfl⟩ := hy
+  exact ⟨⁅x, y⁆, hJ.lie_mem_lieSubalgebra x hy, LieHom.map_lie _ x y⟩
 
 /-- The Lie ideal of the normal closed subgroup defined by `I`, inside the ambient tangent
 Lie algebra with coefficients in `B`. -/

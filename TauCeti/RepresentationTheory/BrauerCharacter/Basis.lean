@@ -7,23 +7,26 @@ module
 
 public import Mathlib.LinearAlgebra.Basis.Basic
 public import Mathlib.RepresentationTheory.Irreducible
+public import Mathlib.RingTheory.RootsOfUnity.EnoughRootsOfUnity
 public import TauCeti.GroupTheory.OrderOfElement.PPart.Section
 public import TauCeti.RepresentationTheory.BrauerCharacter.Basic
 import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
 import TauCeti.RepresentationTheory.BrauerCharacter.LinearIndependent
 import TauCeti.RepresentationTheory.GroupAlgebra.PRegularClasses.Irreducible
+import TauCeti.RepresentationTheory.GroupAlgebra.Split.EnoughRootsOfUnity
 
 /-!
 # The irreducible Brauer characters form a basis
 
-Let `k` be an algebraically closed field of characteristic `p` and `G` a finite group. The Brauer
-characters of a family of pairwise inequivalent irreducible representations of `G` over `k` which
-contains every irreducible representation up to equivalence, read on the `p`-regular classes,
-form a basis of the functions on those classes with values in a field `L` of characteristic zero
-(Webb, Theorem 10.2.2): they are linearly independent by
-`TauCeti.linearIndependent_brauerCharacter`, and the count of such a family,
-`TauCeti.card_eq_card_pRegularConjClasses_of_isIrreducible` (Webb, Theorem 9.3.6), makes the
-independent family span.
+Let `k` be a field of characteristic `p` containing a primitive `m`-th root of unity, and `G` a
+finite group in which the order of every `p`-regular element divides `m`. The Brauer characters of
+a family of pairwise inequivalent irreducible representations of `G` over `k` which contains every
+irreducible representation up to equivalence, read on the `p`-regular classes, form a basis of the
+functions on those classes with values in a field `L` of characteristic zero (Webb,
+Theorem 10.2.2): they are linearly independent by `TauCeti.linearIndependent_brauerCharacter`, and
+the count of such a family over the splitting field `k`,
+`TauCeti.card_eq_card_pRegularConjClasses_of_isIrreducible_of_scalarSchur` (Webb, Theorem 9.3.6),
+makes the independent family span.
 
 ## Main definitions
 
@@ -85,10 +88,10 @@ universe u v
 
 variable {k : Type u} {G : Type v} [Field k] [Group G] [Finite G]
 
-variable (p : ℕ) [Fact p.Prime] [CharP k p] [IsAlgClosed k]
+variable (p : ℕ) [Fact p.Prime] [CharP k p]
 
 variable {L : Type*} [Field L] [CharZero L] {m : ℕ} [NeZero m]
-  (τ : rootsOfUnity m k ≃* rootsOfUnity m L)
+  [HasEnoughRootsOfUnity k m] (τ : rootsOfUnity m k ≃* rootsOfUnity m L)
 
 /-- **The irreducible Brauer characters are linearly independent on the `p`-regular classes**:
 the form of `TauCeti.linearIndependent_brauerCharacter` with the Brauer characters read on the
@@ -107,10 +110,11 @@ theorem linearIndependent_brauerCharacterPRegular
   ext i g
   exact (ρ i).brauerCharacterPRegular_mk p τ _
 
-/-- **The irreducible Brauer characters span** (Webb, Theorem 10.2.2): over an algebraically
-closed field `k` of characteristic `p`, the Brauer characters of a complete family of pairwise
-inequivalent irreducible representations of a finite group `G` span the functions on the
-`p`-regular conjugacy classes. -/
+/-- **The irreducible Brauer characters span** (Webb, Theorem 10.2.2): over a field `k` of
+characteristic `p` with a primitive `m`-th root of unity, where the order of every `p`-regular
+element of the finite group `G` divides `m`, the Brauer characters of a complete family of pairwise
+inequivalent irreducible representations of `G` span the functions on the `p`-regular conjugacy
+classes. -/
 theorem span_brauerCharacterPRegular_eq_top
     (hdvd : ∀ g : G, p.Coprime (orderOf g) → orderOf g ∣ m) {ι : Type*} {V : ι → Type*}
     [∀ i, AddCommGroup (V i)] [∀ i, Module k (V i)] [∀ i, FiniteDimensional k (V i)]
@@ -119,8 +123,10 @@ theorem span_brauerCharacterPRegular_eq_top
     (hcomp : ∀ (W : Type (max u v)) [AddCommGroup W] [Module k W] [FiniteDimensional k W]
       (σ : Representation k G W), σ.IsIrreducible → ∃ i, Nonempty (σ.Equiv (ρ i))) :
     Submodule.span L (Set.range fun i ↦ (ρ i).brauerCharacterPRegular p τ) = ⊤ := by
-  have hcard := card_eq_card_pRegularConjClasses_of_isIrreducible p ρ h hcomp
-  have : Finite ι := (finite_and_card_le_card_pRegularConjClasses_of_isIrreducible p ρ h).1
+  have hk := scalarSchur_of_hasEnoughRootsOfUnity (k := k) p hdvd
+  have hcard := card_eq_card_pRegularConjClasses_of_isIrreducible_of_scalarSchur p hk ρ h hcomp
+  have : Finite ι :=
+    (finite_and_card_le_card_pRegularConjClasses_of_isIrreducible_of_scalarSchur p hk ρ h).1
   have : Fintype ι := Fintype.ofFinite ι
   have : Fintype (pRegularConjClasses p G) := Fintype.ofFinite _
   refine (linearIndependent_brauerCharacterPRegular p τ hdvd ρ h).span_eq_top_of_card_eq_finrank'
@@ -128,9 +134,10 @@ theorem span_brauerCharacterPRegular_eq_top
   rw [Module.finrank_fintype_fun_eq_card, ← Nat.card_eq_fintype_card, hcard,
     Nat.card_eq_fintype_card]
 
-/-- **The basis of irreducible Brauer characters** (Webb, Theorem 10.2.2): over an algebraically
-closed field `k` of characteristic `p`, the Brauer characters of a complete family of pairwise
-inequivalent irreducible representations of a finite group `G`, read on the `p`-regular conjugacy
+/-- **The basis of irreducible Brauer characters** (Webb, Theorem 10.2.2): over a field
+`k` of characteristic `p` with a primitive `m`-th root of unity, where the order of every
+`p`-regular element of the finite group `G` divides `m`, the Brauer characters of a complete family
+of pairwise inequivalent irreducible representations of `G`, read on the `p`-regular conjugacy
 classes, as a basis of the `L`-valued functions on those classes. -/
 noncomputable def brauerCharacterBasis
     (hdvd : ∀ g : G, p.Coprime (orderOf g) → orderOf g ∣ m) {ι : Type*} {V : ι → Type*}

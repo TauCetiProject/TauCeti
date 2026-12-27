@@ -642,7 +642,7 @@ theorem IsSeparatedBy.exists_injective_gHom_coordGroup_of_ker_le_Rad (h : IsSepa
 
 section Example
 
-open FreeGroup
+open _root_.FreeGroup
 
 /-- Over `F(a, b)` with one variable `x`, the radical of `x² a²` is the normal closure of `x a`,
 which strictly contains the normal closure of `x² a²`
