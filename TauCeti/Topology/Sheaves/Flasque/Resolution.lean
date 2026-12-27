@@ -199,7 +199,8 @@ variable {X : TopCat.{u}}
 omit [HasDerivedCategory (Sheaf (Opens.grothendieckTopology X) AddCommGrpCat.{u})]
   [HasDerivedCategory AddCommGrpCat.{u}] in
 private lemma shortExact_map_Γ_addCommGrpCat_of_isFlasque
-    (S : ShortComplex (Sheaf (Opens.grothendieckTopology X) AddCommGrpCat.{u})) (hS : S.ShortExact)
+    (S : ShortComplex (Sheaf (Opens.grothendieckTopology X) AddCommGrpCat.{u}))
+    (hS : S.ShortExact)
     (h₁ : isFlasque X _ S.X₁) (_ : isFlasque X _ S.X₂) :
     (S.map (Γ (Opens.grothendieckTopology X) AddCommGrpCat.{u})).ShortExact :=
   have : TopCat.Sheaf.IsFlasque S.X₁ := isFlasque_iff.mp h₁
