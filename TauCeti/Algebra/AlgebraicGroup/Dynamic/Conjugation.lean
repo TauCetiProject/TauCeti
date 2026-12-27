@@ -15,6 +15,7 @@ public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Conjugation
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Order
 import TauCeti.Algebra.Bialgebra.Hom.Convolution
 import TauCeti.Algebra.Coalgebra.Comodule.PointSeparation
+import TauCeti.Algebra.Polynomial.Laurent.Detection
 import TauCeti.LinearAlgebra.Submodule.EqOn
 
 /-!
@@ -60,6 +61,8 @@ over a commutative base ring.
 * `BialgHom.conjCocharacter_eq_self_of_isCentralPoint` and
   `BialgHom.isCentralPoint_conjCocharacter_iff`: conjugation fixes the central cocharacters, and a
   conjugate of a cocharacter is central exactly when the cocharacter is.
+* `BialgHom.isCentralPoint_iff_forall_isCentralPoint_pointsHom`: over a domain with infinitely many
+  units, a cocharacter is central exactly when all its values are.
 * `BialgHom.conjCocharacter_comp`: homomorphisms of groups are compatible with conjugation of
   cocharacters.
 * `BialgHom.existsUnique_mem_unipotent_conjCocharacter_eq_iff_comp_of_surjective` and
@@ -522,6 +525,27 @@ theorem isCentralPoint_conjCocharacter_iff (l : H →ₐc[R] LaurentPolynomial R
   rw [← HopfAlgebra.isCentralPoint_mapDomain_bialgEquiv_iff
     (HopfAlgebra.pointConjugationBialgEquiv g) (toConv l.toAlgHom), mapDomain_apply,
     conjCocharacter, comp_toAlgHom, ofConv_toConv]
+
+/-- **A cocharacter is central exactly when its values are central**, over a domain with infinitely
+many units. Here a central point commutes with the points over every algebra. -/
+theorem isCentralPoint_iff_forall_isCentralPoint_pointsHom [IsDomain R] [Infinite Rˣ]
+    [Module.Free R H] {l : H →ₐc[R] LaurentPolynomial R} :
+    HopfAlgebra.IsCentralPoint (toConv l.toAlgHom) ↔
+      ∀ z : Rˣ, HopfAlgebra.IsCentralPoint (pointsHom R l z) := by
+  have hl (z : Rˣ) :
+      pointsHom R l z = AlgHom.mapValue (laurentEval (R := R) z) (toConv l.toAlgHom) := by
+    rw [pointsHom_apply, mapDomain_apply, AlgHom.mapValue_apply, ofConv_toConv, ofConv_toConv]
+  refine ⟨fun h z ↦ hl z ▸ h.mapValue _, fun h ↦ ?_⟩
+  rw [HopfAlgebra.isCentralPoint_iff_forall_map_comul_eq]
+  refine fun x ↦ eq_of_forall_rTensor_laurentEval_eq fun z ↦ ?_
+  have key (t : H ⊗[R] H) : (laurentEval (R := R) z).toLinearMap.rTensor H
+      (Algebra.TensorProduct.map l.toAlgHom (AlgHom.id R H) t) =
+        Algebra.TensorProduct.map (pointsHom R l z).ofConv (AlgHom.id R H) t := by
+    induction t using TensorProduct.inductionOn with
+    | tmul a b => simp [hl]
+    | add a b ha hb => simp only [map_add, ha, hb]
+  exact (key _).trans <|
+    ((HopfAlgebra.isCentralPoint_iff_forall_map_comul_eq _).mp (h z) x).trans (key _).symm
 
 end Central
 

@@ -39,6 +39,8 @@ Let `G` be an affine group over `k` with coordinate Hopf algebra `H`, and let `L
 * `TauCeti.GaloisPoints.scalarConjCocharacter_smul`: the Galois action on conjugate cocharacters.
 * `TauCeti.GaloisPoints.smul_scalarConjCocharacter_eq_self_iff`: the condition `Ad(g) ∘ σ(ν) = ν`
   in terms of the values of `ν`.
+* `TauCeti.GaloisPoints.isCentralPoint_cocharacter_iff_forall_ofCocharacter`: a cocharacter is
+  central exactly when its values are.
 -/
 
 public section
@@ -258,6 +260,16 @@ theorem isCentralPoint_smul_cocharacter_iff :
       HopfAlgebra.IsCentralPoint (R := L) (H := L ⊗[k] H) (toConv ν.toAlgHom) := by
   rw [smul_cocharacter_def]
   exact BialgHom.isCentralPoint_conjCocharacter_iff ..
+
+/-- **A cocharacter is central exactly when its values are central**, if `L` is a domain with
+infinitely many units, for instance an infinite field. -/
+theorem isCentralPoint_cocharacter_iff_forall_ofCocharacter [IsDomain L] [Infinite Lˣ]
+    [Module.Free L (L ⊗[k] H)] :
+    HopfAlgebra.IsCentralPoint (R := L) (H := L ⊗[k] H) (toConv ν.toAlgHom) ↔
+      ∀ z : Lˣ, HopfAlgebra.IsCentralPoint (R := L) (H := L ⊗[k] H)
+        (baseChangeEquiv k L H (ofCocharacter ν z)) := by
+  simp only [ofCocharacter_apply, MulEquiv.apply_symm_apply]
+  exact BialgHom.isCentralPoint_iff_forall_isCentralPoint_pointsHom
 
 end Central
 

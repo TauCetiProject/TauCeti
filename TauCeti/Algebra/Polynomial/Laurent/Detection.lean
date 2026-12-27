@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Polynomial.Laurent.Roots
+public import Mathlib.LinearAlgebra.TensorProduct.Basis
 public import Mathlib.RingTheory.Algebraic.Basic
 public import TauCeti.Algebra.Polynomial.Laurent.Basic
 
@@ -35,6 +36,9 @@ For a finite sum of monomials `∑ i ∈ s, cᵢ tᵏⁱ` over a field, in which
 an exponent, detection says: if the sum takes a constant value `d` at infinitely many `t`, then
 the coefficients with any given exponent `m` sum to `d` when `m = 0` and to `0` otherwise
 (`TauCeti.sum_filter_eq_ite_of_forall_sum_mul_zpow_eq`).
+
+Over a domain with infinitely many units, evaluations at units also detect Laurent polynomials with
+coefficients in a free module (`TauCeti.eq_of_forall_rTensor_laurentEval_eq`).
 -/
 
 public section
@@ -156,5 +160,28 @@ theorem sum_filter_eq_ite_of_forall_sum_mul_zpow_eq {K ι : Type*} [Field K] {s 
     simpa [← eval₂_eq_smeval, p, sub_eq_zero] using h t ht
   simpa [p, coeff_C_mul, Finset.sum_filter, sub_eq_zero, eq_comm (b := m)] using
     congr(($hp).coeff m)
+
+open TensorProduct in
+/-- **Evaluations at units detect Laurent polynomials with coefficients in a free module**: over a
+domain `R` with infinitely many units, an element of `R[T;T⁻¹] ⊗[R] M` is determined by its values
+in `R ⊗[R] M` at the units of `R`. -/
+theorem eq_of_forall_rTensor_laurentEval_eq {R M : Type*} [CommRing R] [IsDomain R] [Infinite Rˣ]
+    [AddCommMonoid M] [Module R M] [Module.Free R M] {s t : LaurentPolynomial R ⊗[R] M}
+    (h : ∀ z : Rˣ, (laurentEval (R := R) z).toLinearMap.rTensor M s =
+      (laurentEval (R := R) z).toLinearMap.rTensor M t) : s = t := by
+  let b := Module.Free.chooseBasis R M
+  -- Evaluation commutes with the coordinates in the basis `b`.
+  have key (z : Rˣ) (i) (x : LaurentPolynomial R ⊗[R] M) :
+      laurentEval (R := R) z ((b.baseChange (LaurentPolynomial R)).repr x i) =
+        (b.baseChange R).repr ((laurentEval (R := R) z).toLinearMap.rTensor M x) i := by
+    induction x using TensorProduct.inductionOn with
+    | tmul p m => simp
+    | add x y hx hy => simp only [map_add, add_apply, hx, hy]
+  refine (b.baseChange (LaurentPolynomial R)).ext_elem fun i ↦ ?_
+  refine RingHom.laurent_eval₂_family_injective (RingHom.id R) Function.injective_id
+    (id : Rˣ → Rˣ) (by simpa using Set.infinite_univ) (funext fun z ↦ ?_)
+  have hz := (key z i s).trans <| (congrArg (fun x ↦ (b.baseChange R).repr x i) (h z)).trans
+    (key z i t).symm
+  simpa [laurentEval_eq_eval₂] using hz
 
 end TauCeti
