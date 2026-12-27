@@ -108,21 +108,22 @@ def homotopyOrbitsOpIso :
 /-- Under `homotopyOrbitsOpIso`, the coefficient of the homotopy fixed points in position `s` is the
 opposite of the inclusion `x ↦ x ⊗ e_s`. -/
 @[reassoc]
-lemma homotopyOrbitsOpIso_hom_f_coeff (n : ℤ) (s : ℕ) (h : -(n + s) + s = -n) :
+lemma homotopyOrbitsOpIso_hom_f_coeff (n : ℤ) (s : ℕ) :
     (homotopyOrbitsOpIso hT).hom.f n ≫
         ((opEquivalence C).functor.obj (op X)).homotopyFixedPointsCoeff
           ((opEquivalence C).functor.map T.op) (opEquivalence_map_op_comp_self hT) n s =
-      (X.homotopyOrbitsIncl T hT s h).op :=
+      (X.homotopyOrbitsIncl T hT s (show -(n + s) + s = -n by omega)).op :=
   homotopyOrbitsOpXIso_hom_coeff hT n s
 
 /-- Under the inverse of `homotopyOrbitsOpIso`, the opposite of the inclusion `x ↦ x ⊗ e_s` is the
 coefficient of the homotopy fixed points in position `s`. -/
 @[reassoc]
-lemma homotopyOrbitsOpIso_inv_f_op_homotopyOrbitsIncl (n : ℤ) (s : ℕ) (h : -(n + s) + s = -n) :
-    (homotopyOrbitsOpIso hT).inv.f n ≫ (X.homotopyOrbitsIncl T hT s h).op =
+lemma homotopyOrbitsOpIso_inv_f_op_homotopyOrbitsIncl (n : ℤ) (s : ℕ) :
+    (homotopyOrbitsOpIso hT).inv.f n ≫
+        (X.homotopyOrbitsIncl T hT s (show -(n + s) + s = -n by omega)).op =
       ((opEquivalence C).functor.obj (op X)).homotopyFixedPointsCoeff
         ((opEquivalence C).functor.map T.op) (opEquivalence_map_op_comp_self hT) n s := by
-  rw [← homotopyOrbitsOpIso_hom_f_coeff hT n s h, inv_hom_id_f_assoc]
+  rw [← homotopyOrbitsOpIso_hom_f_coeff hT n s, inv_hom_id_f_assoc]
 
 /-- The duality between homotopy orbits and homotopy fixed points is natural in equivariant chain
 maps. -/
@@ -135,9 +136,8 @@ lemma homotopyOrbitsOpIso_hom_naturality (f : X ⟶ Y) (hf : T ≫ f = f ≫ T')
         ((opEquivalence C).functor.map f.op) (opEquivalence_map_op_comm hf) := by
   ext n : 1
   refine homotopyFixedPoints_hom_ext fun s ↦ ?_
-  have h : -(n + s) + s = -n := by omega
   rw [comp_f, comp_f, Category.assoc, Category.assoc, homotopyFixedPointsMap_f_coeff,
-    homotopyOrbitsOpIso_hom_f_coeff hT n s h, homotopyOrbitsOpIso_hom_f_coeff_assoc hT' n s h,
+    homotopyOrbitsOpIso_hom_f_coeff hT n s, homotopyOrbitsOpIso_hom_f_coeff_assoc hT' n s,
     opEquivalence_functor_map_f, opEquivalence_functor_map_f, ← op_comp, ← op_comp]
   simp
 

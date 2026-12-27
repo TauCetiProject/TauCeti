@@ -88,6 +88,9 @@ the homology of `Hom_R(DC, DDC)^{hC₂}` depends only on the homotopy type of `C
 
 * `TauCeti.ModuleWithInvolution.pairingTranspose_comp_pairingTranspose`: transposition is an
   involution.
+* `TauCeti.ModuleWithInvolution.pairingTranspose_f_add_pairingTranspose_f`,
+  `TauCeti.ModuleWithInvolution.pairingComplex_d_add_pairingTranspose_f_eq_zero`: `b + T b` is fixed
+  by the transposition `T`, and closed if `b` is.
 * `TauCeti.ModuleWithInvolution.pairingComplexMap_comp_pairingTranspose`: transposition commutes
   with pullbacks.
 * `TauCeti.ModuleWithInvolution.symmetricPairingComplex_d_coeff_zero_apply`,
@@ -444,6 +447,21 @@ theorem pairingTranspose_comp_pairingTranspose :
   refine AddCommGrpCat.hom_ext (AddMonoidHom.ext fun f ↦ pairingComplex_X_ext
     fun p q h x y ↦ ?_)
   simp [mul_comm q p, Units.smul_def, smul_smul]
+
+/-- For a pairing `b` of `K` with itself, the pairing `b + T b` is fixed by the transposition `T`. -/
+theorem pairingTranspose_f_add_pairingTranspose_f {n : ℤ} (b : (J.pairingComplex K K).X n) :
+    ((J.pairingTranspose K K).f n).hom (b + ((J.pairingTranspose K K).f n).hom b) =
+      b + ((J.pairingTranspose K K).f n).hom b := by
+  rw [map_add, ← AddCommGrpCat.comp_apply,
+    f_comp_f_of_comp_eq_id (J.pairingTranspose_comp_pairingTranspose K K), AddCommGrpCat.id_apply,
+    add_comm]
+
+/-- For a closed pairing `b` of `K` with itself, the pairing `b + T b` is closed. -/
+theorem pairingComplex_d_add_pairingTranspose_f_eq_zero {n m : ℤ} {b : (J.pairingComplex K K).X n}
+    (hb : ((J.pairingComplex K K).d n m).hom b = 0) :
+    ((J.pairingComplex K K).d n m).hom (b + ((J.pairingTranspose K K).f n).hom b) = 0 := by
+  rw [map_add, hb, zero_add, ← AddCommGrpCat.comp_apply, Hom.comm, AddCommGrpCat.comp_apply, hb,
+    map_zero]
 
 /-- Transposition commutes with the pullback of pairings. -/
 @[reassoc]

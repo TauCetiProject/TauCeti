@@ -303,20 +303,19 @@ theorem quadraticPairingComplexMap_comp_symmetrization (φ : K' ⟶ K) :
   exact ChainComplex.homotopyOrbitsMap_comp_homotopyOrbitsNorm _ _
 
 /-- **The symmetrization of the quadratic structure `b ⊗ e₀` of a closed pairing `b`** is the class
-of the closed symmetric pairing `b + T b`. The hypotheses `hs` and `hd'` always hold; they are
-needed to state the equation. -/
+of the closed symmetric pairing `b + T b`. -/
 theorem homologyMap_symmetrization_homologyMap_homotopyOrbitsι {m : ℤ}
-    (b : (J.pairingComplex K K).X m) (hd : ((J.pairingComplex K K).d m (m - 1)).hom b = 0)
-    (hs : ((J.pairingTranspose K K).f m).hom (b + ((J.pairingTranspose K K).f m).hom b) =
-      b + ((J.pairingTranspose K K).f m).hom b)
-    (hd' : ((J.pairingComplex K K).d m (m - 1)).hom
-      (b + ((J.pairingTranspose K K).f m).hom b) = 0) :
+    (b : (J.pairingComplex K K).X m) (hd : ((J.pairingComplex K K).d m (m - 1)).hom b = 0) :
     (homologyMap (J.symmetrization K) m).hom
         ((homologyMap ((J.pairingComplex K K).homotopyOrbitsι (J.pairingTranspose K K)
           (J.pairingTranspose_comp_pairingTranspose K K)) m).hom
             (((J.pairingComplex K K).homologyπ m).hom
               ((J.pairingComplex K K).addCommGrpCatCyclesMk b (m - 1) (by simp) hd))) =
-      strictSymmetricClass (b + ((J.pairingTranspose K K).f m).hom b) hs hd' := by
+      strictSymmetricClass (b + ((J.pairingTranspose K K).f m).hom b)
+        (J.pairingTranspose_f_add_pairingTranspose_f b)
+        (J.pairingComplex_d_add_pairingTranspose_f_eq_zero hd) := by
+  have hs := J.pairingTranspose_f_add_pairingTranspose_f b
+  have hd' := J.pairingComplex_d_add_pairingTranspose_f_eq_zero hd
   rw [homologyMap_homologyπ_addCommGrpCatCyclesMk, homologyMap_homologyπ_addCommGrpCatCyclesMk,
     strictSymmetricClass_def _ _ _ (by
       rw [← AddCommGrpCat.comp_apply, ChainComplex.homotopyFixedPointsι_d (sub_add_cancel m 1)]
@@ -395,16 +394,12 @@ def singleQuadraticFormClass :
       congr 1
       exact addCommGrpCat_iCycles_injective _ _ (by simp)
 
-/-- The quadratic structure of a form `b` is the class of the cycle `b ⊗ e₀`. The hypothesis `h`
-always holds, by `d_quadraticPairingIncl_zero_singlePairingEquiv`; it is needed to state the
-equation. -/
-theorem singleQuadraticFormClass_apply (b : P →ₗ[R] J.FormDual P)
-    (h : ((J.quadraticPairingComplex ((single (ModuleCat.{v} R) (down ℤ) 0).obj P)).d 0 (-1)).hom
-      ((J.quadraticPairingIncl ((single (ModuleCat.{v} R) (down ℤ) 0).obj P) 0 (add_zero 0)).hom
-        (J.singlePairingEquiv P P b)) = 0) :
+/-- The quadratic structure of a form `b` is the class of the cycle `b ⊗ e₀`. -/
+theorem singleQuadraticFormClass_apply (b : P →ₗ[R] J.FormDual P) :
     J.singleQuadraticFormClass b =
       ((J.quadraticPairingComplex _).homologyπ 0).hom
-        ((J.quadraticPairingComplex _).addCommGrpCatCyclesMk _ (-1) (by simp) h) :=
+        ((J.quadraticPairingComplex _).addCommGrpCatCyclesMk _ (-1) (by simp)
+          (J.d_quadraticPairingIncl_zero_singlePairingEquiv b)) :=
   (rfl)
 
 /-- **Pulling back the quadratic structure of a form** `b` on `P` along a linear map `g : P' ⟶ P`
@@ -415,8 +410,7 @@ theorem homologyMap_quadraticPairingComplexMap_singleQuadraticFormClass {P' : Mo
     (homologyMap (J.quadraticPairingComplexMap ((single (ModuleCat.{v} R) (down ℤ) 0).map g))
         0).hom (J.singleQuadraticFormClass b) =
       J.singleQuadraticFormClass (J.formDualMap g.hom ∘ₗ b ∘ₗ g.hom) := by
-  rw [singleQuadraticFormClass_apply _ _ (J.d_quadraticPairingIncl_zero_singlePairingEquiv _),
-    singleQuadraticFormClass_apply _ _ (J.d_quadraticPairingIncl_zero_singlePairingEquiv _),
+  rw [singleQuadraticFormClass_apply, singleQuadraticFormClass_apply,
     homologyMap_homologyπ_addCommGrpCatCyclesMk]
   congr 1
   apply addCommGrpCat_iCycles_injective
@@ -434,8 +428,7 @@ theorem singleQuadraticFormClass_surjective :
     (J.quadraticPairingIncl (singleComplex P) 0 (add_zero 0))).1 inferInstance
       (((J.quadraticPairingComplex (singleComplex P)).iCycles 0).hom z)
   obtain ⟨b, rfl⟩ := (J.singlePairingEquiv P P).surjective f
-  refine ⟨b, (J.singleQuadraticFormClass_apply b
-    (J.d_quadraticPairingIncl_zero_singlePairingEquiv b)).trans ?_⟩
+  refine ⟨b, (J.singleQuadraticFormClass_apply b).trans ?_⟩
   congr 1
   apply addCommGrpCat_iCycles_injective
   rw [iCycles_addCommGrpCatCyclesMk, ← hf]
@@ -463,7 +456,7 @@ theorem singleQuadraticFormClass_eq_zero_iff (b : P →ₗ[R] J.FormDual P) :
   have h₁ := J.isIso_quadraticPairingIncl_single (P := P) 1 (n := 1) (zero_add _)
   have hinj := (AddCommGrpCat.mono_iff_injective
     (J.quadraticPairingIncl (singleComplex P) 0 (add_zero 0))).1 inferInstance
-  rw [singleQuadraticFormClass_apply _ _ (J.d_quadraticPairingIncl_zero_singlePairingEquiv b),
+  rw [singleQuadraticFormClass_apply,
     addCommGrpCat_homologyπ_eq_zero_iff _ ((down ℤ).prev_eq' (show (down ℤ).Rel 1 0 by simp)),
     iCycles_addCommGrpCatCyclesMk]
   constructor
@@ -493,8 +486,7 @@ theorem homologyMap_symmetrization_singleQuadraticFormClass (b : P →ₗ[R] J.F
         (((J.pairingComplex _ _).homologyπ 0).hom
           ((J.pairingComplex _ _).addCommGrpCatCyclesMk _ (0 - 1) (by simp)
             (hd (J.singlePairingEquiv P P b)))) := by
-    rw [singleQuadraticFormClass_apply _ _ (J.d_quadraticPairingIncl_zero_singlePairingEquiv b),
-      homologyMap_homologyπ_addCommGrpCatCyclesMk]
+    rw [singleQuadraticFormClass_apply, homologyMap_homologyπ_addCommGrpCatCyclesMk]
     congr 1
     apply addCommGrpCat_iCycles_injective
     rw [iCycles_addCommGrpCatCyclesMk, iCycles_addCommGrpCatCyclesMk,
@@ -509,7 +501,7 @@ theorem homologyMap_symmetrization_singleQuadraticFormClass (b : P →ₗ[R] J.F
       ((J.pairingTranspose (singleComplex P) (singleComplex P)).f 0).hom
         (J.singlePairingEquiv P P b) = J.singlePairingEquiv P P (b + J.formTranspose b) := by
     rw [pairingTranspose_singlePairingEquiv, map_add]
-  rw [hc, homologyMap_symmetrization_homologyMap_homotopyOrbitsι _ _ _ (by rw [hb, ht]) (hd _),
+  rw [hc, homologyMap_symmetrization_homologyMap_homotopyOrbitsι _ _ (hd _),
     singleFormClass_def _ _ (by ext x y; simp [add_comm]) (by simp),
     symmetricFormClass_def _ _ _ (by rw [← singlePairingEquiv_apply, ht]) (hd _)]
   congr 1
