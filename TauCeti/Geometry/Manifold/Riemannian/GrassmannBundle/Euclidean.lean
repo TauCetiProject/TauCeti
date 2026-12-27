@@ -8,7 +8,9 @@ module
 public import TauCeti.Geometry.Manifold.Riemannian.Basic
 public import TauCeti.Geometry.Manifold.Riemannian.Restriction.Basic
 public import TauCeti.Topology.VectorBundle.GrassmannBundle.Basic
+import TauCeti.Geometry.Manifold.MFDeriv.Coordinates
 import TauCeti.Geometry.Manifold.VectorBundle.Tangent.OpensModelSpace
+import TauCeti.Topology.VectorBundle.GrassmannBundle.ImagePlane
 import TauCeti.Topology.VectorBundle.GrassmannBundle.Product
 
 /-!
@@ -26,6 +28,10 @@ The base point and the plane of the point that corresponds to a pair are given b
 `TauCeti.grassmannBundle.proj_opensHomeomorph_symm_apply` and
 `TauCeti.grassmannBundle.coe_opensHomeomorph_symm_apply_snd`.
 
+A `C¹` immersion of `W` into a Riemannian manifold `M` maps the `k`-planes of `E` at the points of
+`W` to `k`-planes tangent to `M`, and this map `W × G(E, k) → G_k(TM)` is continuous
+(`TauCeti.grassmannBundle.exists_continuous_imagePlane_opens`).
+
 ## References
 
 * L. Simon, *Lectures on Geometric Measure Theory*, §38.
@@ -35,7 +41,7 @@ public section
 
 noncomputable section
 
-open Bundle Manifold TopologicalSpace
+open Bundle Function Manifold TopologicalSpace
 open scoped Manifold
 
 namespace TauCeti.grassmannBundle
@@ -146,5 +152,50 @@ theorem coe_opensHomeomorph_symm_apply_snd [CompleteSpace E]
     (q : W × Euclidean.grassmannian ℝ E k) :
     (((opensHomeomorph W k).symm q).val.snd : E →L[ℝ] E) = (q.2 : E →L[ℝ] E) := by
   rw [← coe_opensHomeomorph_apply_snd, Homeomorph.apply_symm_apply]
+
+/-! ### Immersions of an open subset -/
+
+variable {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F]
+  {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ F H}
+  {M : Type*} [TopologicalSpace M] [ChartedSpace H M] [IsManifold I 1 M]
+  [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
+  [IsContinuousRiemannianBundle F (fun x : M ↦ TangentSpace I x)] [FiniteDimensional ℝ E]
+
+/-- A `C¹` immersion `g` of an open subset `W` of a Euclidean space `E` into `M` induces a
+continuous map from `W × G(E, k)` to `G_k(TM)`, which sends `(y, Q)` to `(g y, dg_y(Q))`. -/
+theorem exists_continuous_imagePlane_opens (W : Opens E) {g : W → M}
+    (hg : ContMDiff 𝓘(ℝ, E) I 1 g) (hi : ∀ y, Injective (mfderiv 𝓘(ℝ, E) I g y)) :
+    ∃ h : W × Euclidean.grassmannian ℝ E k → grassmannBundle F (TangentSpace I : M → Type _) k,
+      Continuous h ∧ ∀ q, (h q).val.proj = g q.1 ∧
+        ((h q).val.snd.range : Submodule ℝ F) =
+          (q.2 : E →L[ℝ] E).range.map (mfderiv 𝓘(ℝ, E) I g q.1 : E →L[ℝ] F).toLinearMap := by
+  have hJ (p : grassmannBundle E (TangentSpace 𝓘(ℝ, E) : W → Type _) k) :
+      jacobian g (mfderiv 𝓘(ℝ, E) I g) p ≠ 0 := (jacobian_pos (hi _)).ne'
+  refine ⟨fun q ↦ imagePlane F g (mfderiv 𝓘(ℝ, E) I g)
+    ⟨(opensHomeomorph W k).symm q, hJ _⟩, ?_, fun q ↦ ?_⟩
+  · have hc : Continuous (imagePlane (F := E) (k := k) F g (mfderiv 𝓘(ℝ, E) I g)) :=
+      continuous_imagePlane (A := mfderiv 𝓘(ℝ, E) I g) hg.continuous
+        fun y ↦ (hg y).continuousAt_inCoordinates_mfderiv
+    exact hc.comp ((opensHomeomorph W k).symm.continuous.subtype_mk _)
+  · set p := (opensHomeomorph W k).symm q
+    have hq₁ : p.val.proj = q.1 := proj_opensHomeomorph_symm_apply q
+    have hq₂ : (p.val.snd : E →L[ℝ] E) = (q.2 : E →L[ℝ] E) :=
+      coe_opensHomeomorph_symm_apply_snd q
+    have hp := coe_imagePlane_apply (F' := F) g (mfderiv 𝓘(ℝ, E) I g) ⟨p, hJ p⟩
+    have h : (mfderiv 𝓘(ℝ, E) I g p.val.proj ∘L p.val.snd).range.starProjection.range =
+        p.val.snd.range.map (mfderiv 𝓘(ℝ, E) I g p.val.proj).toLinearMap := by
+      rw [Submodule.range_starProjection, ContinuousLinearMap.toLinearMap_comp,
+        LinearMap.range_comp]
+    refine ⟨(congrArg TotalSpace.proj hp).trans (congrArg g hq₁), ?_⟩
+    -- The tangent spaces of `M` are `F` and those of `W` are `E`, at every point. So the planes
+    -- over different points can be compared in `F`, and the base points and the planes replaced in
+    -- turn.
+    have h₁ := congrArg (fun A : E →L[ℝ] F ↦ (p.val.snd : E →L[ℝ] E).range.map A.toLinearMap)
+      (mfderiv_congr_point (I := 𝓘(ℝ, E)) (I' := I) (f := g) hq₁)
+    have h₂ := congrArg (fun Q : E →L[ℝ] E ↦
+      Q.range.map (mfderiv 𝓘(ℝ, E) I g q.1 : E →L[ℝ] F).toLinearMap) hq₂
+    have h₀ := congrArg (β := Submodule ℝ F) (fun r : TotalSpace (F →L[ℝ] F) fun x : M ↦
+      TangentSpace I x →L[ℝ] TangentSpace I x ↦ r.snd.range) hp
+    exact h₀.trans (h.trans (h₁.trans h₂))
 
 end TauCeti.grassmannBundle

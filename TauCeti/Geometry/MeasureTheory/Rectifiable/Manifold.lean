@@ -31,7 +31,10 @@ Let `M` be a second countable Riemannian manifold without boundary, with its Rie
   `TauCeti.CountablyRectifiable.exists_immersed_cover`, and the general case follows in charts.
 * Conversely the image in `M` of a measurable subset of a `k`-dimensional manifold, under a map that
   is differentiable at its points, is countably `k`-rectifiable
-  (`TauCeti.Manifold.countablyRectifiable_image_of_mdifferentiableAt`).
+  (`TauCeti.Manifold.countablyRectifiable_image_of_mdifferentiableAt`). So are a countable union of
+  such images (`TauCeti.Manifold.countablyRectifiable_iUnion_image_of_mdifferentiableAt`) and the
+  range of a differentiable map
+  (`TauCeti.Manifold.countablyRectifiable_range_of_mdifferentiable`).
 
 ## References
 
@@ -64,7 +67,6 @@ theorem exists_immersed_cover (hS : CountablyRectifiable k S) (hSm : NullMeasura
       (∀ i, ∀ u ∈ U i, MDifferentiableAt 𝓘(ℝ, EuclideanSpace ℝ (Fin k)) I (f i) u ∧
         Injective (mfderiv 𝓘(ℝ, EuclideanSpace ℝ (Fin k)) I (f i) u)) ∧
       (∀ i, f i '' U i ⊆ S) ∧ μHE[k] (S \ ⋃ i, f i '' U i) = 0 := by
-  have := IsContinuousRiemannianBundle.vectorSpace (EuclideanSpace ℝ (Fin (finrank ℝ E)))
   obtain ⟨t, e, ht, he, he', hcov⟩ := exists_countable_euclidean_charts I 1 M
   have := ht.to_subtype
   have hd (i) : (e i).MDifferentiable I 𝓘(ℝ, EuclideanSpace ℝ (Fin (finrank ℝ E))) :=
@@ -105,16 +107,21 @@ theorem exists_immersed_cover (hS : CountablyRectifiable k S) (hSm : NullMeasura
     · rintro _ ⟨⟨x, hx, rfl⟩, -⟩
       exact (e i).map_source hx.2
 
+variable {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F]
+  {G : Type*} [TopologicalSpace G] {J : ModelWithCorners ℝ F G} [J.Boundaryless]
+  {N : Type*} [TopologicalSpace N] [ChartedSpace G N] [IsManifold J 1 N]
+  [SecondCountableTopology N]
+
+section Image
+
+variable [MeasurableSpace N] [BorelSpace N]
+
 /-- Let `N` be a second countable manifold of dimension `k`. The image of a measurable subset of `N`
 under a map to `M` that is differentiable at its points is countably `k`-rectifiable. -/
-theorem countablyRectifiable_image_of_mdifferentiableAt {F : Type*} [NormedAddCommGroup F]
-    [NormedSpace ℝ F] [FiniteDimensional ℝ F] {G : Type*} [TopologicalSpace G]
-    {J : ModelWithCorners ℝ F G} [J.Boundaryless] {N : Type*} [TopologicalSpace N]
-    [ChartedSpace G N] [IsManifold J 1 N] [SecondCountableTopology N] [MeasurableSpace N]
-    [BorelSpace N] {f : N → M} {A : Set N} (hk : finrank ℝ F = k) (hA : MeasurableSet A)
-    (hf : ∀ y ∈ A, MDifferentiableAt J I f y) : CountablyRectifiable k (f '' A) := by
+theorem countablyRectifiable_image_of_mdifferentiableAt {f : N → M} {A : Set N}
+    (hk : finrank ℝ F = k) (hA : MeasurableSet A) (hf : ∀ y ∈ A, MDifferentiableAt J I f y) :
+    CountablyRectifiable k (f '' A) := by
   subst hk
-  have := IsContinuousRiemannianBundle.vectorSpace (EuclideanSpace ℝ (Fin (finrank ℝ E)))
   obtain ⟨s, t, e, U, h, hs, ht, he, -, hsub, hd, -, heq⟩ :=
     exists_image_eq_iUnion_symm_image hA hf
   have := hs.to_subtype
@@ -123,5 +130,23 @@ theorem countablyRectifiable_image_of_mdifferentiableAt {F : Type*} [NormedAddCo
   exact .iUnion fun i ↦ .iUnion fun j ↦ (CountablyRectifiable.of_hasFDerivWithinAt
     fun u hu ↦ (hd i j u hu).hasFDerivAt.hasFDerivWithinAt).image_of_locallyLipschitzOn
       (((he j).locallyLipschitzOn_of_isOpen (e j).open_target).mono (hsub i j))
+
+/-- Let `N` be a second countable manifold of dimension `k`. The union of the images of countably
+many measurable subsets of `N`, under maps to `M` that are differentiable at their points, is
+countably `k`-rectifiable. -/
+theorem countablyRectifiable_iUnion_image_of_mdifferentiableAt {ι : Type*} [Countable ι]
+    {f : ι → N → M} {A : ι → Set N} (hk : finrank ℝ F = k) (hA : ∀ i, MeasurableSet (A i))
+    (hf : ∀ i, ∀ y ∈ A i, MDifferentiableAt J I (f i) y) :
+    CountablyRectifiable k (⋃ i, f i '' A i) :=
+  .iUnion fun i ↦ countablyRectifiable_image_of_mdifferentiableAt hk (hA i) (hf i)
+
+end Image
+
+/-- The range of a differentiable map from a second countable manifold of dimension `k` to `M` is
+countably `k`-rectifiable. -/
+theorem countablyRectifiable_range_of_mdifferentiable {f : N → M} (hk : finrank ℝ F = k)
+    (hf : MDifferentiable J I f) : CountablyRectifiable k (range f) := by
+  borelize N
+  exact image_univ ▸ countablyRectifiable_image_of_mdifferentiableAt hk .univ fun y _ ↦ hf y
 
 end TauCeti.Manifold

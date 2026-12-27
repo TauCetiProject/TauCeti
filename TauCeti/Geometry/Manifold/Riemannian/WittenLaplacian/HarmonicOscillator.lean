@@ -146,8 +146,6 @@ theorem integralTopForm_alternatingFormInner_model_eq_integral
       (closure_mono fun x hx h ↦ hx ?_)
     simp only [g, h]
     exact LinearMap.map_zero _
-  have : IsContinuousRiemannianBundle V (fun x : V ↦ TangentSpace 𝓘(ℝ, V) x) :=
-    IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle (IB := 𝓘(ℝ, V)) (n := ∞)
   -- Integrate against the Riemannian volume, which is Lebesgue measure, and change variables
   -- along the linear coordinates, which preserve it.
   rw [integralTopForm_smul_riemannianVolumeForm _ hg hgc, riemannianVolume_eq_volume,

@@ -309,7 +309,7 @@ instance vectorSpace {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E
 end IsContMDiffRiemannianBundle
 
 /-- The standard Riemannian metric of a real inner product space is continuous. -/
-theorem Bundle.IsContinuousRiemannianBundle.vectorSpace (E : Type*) [NormedAddCommGroup E]
+instance Bundle.IsContinuousRiemannianBundle.vectorSpace {E : Type*} [NormedAddCommGroup E]
     [InnerProductSpace ℝ E] :
     IsContinuousRiemannianBundle E (fun x : E ↦ TangentSpace 𝓘(ℝ, E) x) :=
   IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle (IB := 𝓘(ℝ, E)) (n := ω)

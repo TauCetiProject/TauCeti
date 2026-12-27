@@ -67,8 +67,6 @@ theorem riemannianVolume_radiusDomain_riemannianEDist_lt (a : radiusDomain)
     exact mem_radiusDomain.mpr (by linarith [(abs_lt.mp hb).2])
   let l := lineMetric
   rw [l.riemannianVolume_withMetric_riemannianEDist_lt_restrictOpenTangentSpace radiusDomain a hsub]
-  let : IsContinuousRiemannianBundle ℝ (TangentSpace 𝓘(ℝ) : ℝ → Type _) :=
-    IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle (IB := 𝓘(ℝ)) (n := ∞)
   have h := (riemannianIsometryVectorSpace (n := ∞) le_top).riemannianVolume_riemannianEDist_lt
     (toWithMetric lineMetric (a : ℝ)) (ENNReal.ofReal r)
   rw [riemannianIsometryVectorSpace_apply, ofWithMetric_toWithMetric,

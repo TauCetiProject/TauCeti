@@ -89,7 +89,9 @@ variable (I k S T) in
 `S ⊆ M` when it is tangent to every immersed piece of `S`: for every map `f : ℝ^k → M` that is
 differentiable with injective differential at the points of a measurable set `U` with `f(U) ⊆ S`, at
 `μHE[k]`-almost every point `x` the plane `T x` is the range of `df_u` for all `u ∈ U` over `x`.
-For a rectifiable `S` this determines `T` almost everywhere on `S`. -/
+For a countably `k`-rectifiable null-measurable `S` in a finite-dimensional second countable
+Riemannian manifold without boundary this determines `T` almost everywhere on `S`
+(`TauCeti.Manifold.IsTangentPlaneField.ae_eq`). -/
 def IsTangentPlaneField : Prop :=
   ∀ (f : EuclideanSpace ℝ (Fin k) → M) (U : Set (EuclideanSpace ℝ (Fin k))), MeasurableSet U →
     (∀ u ∈ U, MDifferentiableAt 𝓘(ℝ, EuclideanSpace ℝ (Fin k)) I f u ∧
@@ -369,7 +371,6 @@ theorem isTangentPlaneField_iff_chart {T : ∀ x : M, Submodule ℝ (TangentSpac
     (hSe : S ⊆ e.source)
     (h : ∀ x ∈ S, T' (e x) = (T x).map (mfderiv I 𝓘(ℝ, V) e x).toLinearMap) :
     IsTangentPlaneField I k S T ↔ TauCeti.IsTangentPlaneField k (e '' S) T' :=
-  have := IsContinuousRiemannianBundle.vectorSpace V
   (isTangentPlaneField_image_iff (J := 𝓘(ℝ, V)) he he' hSe h).symm.trans
     (isTangentPlaneField_iff_euclidean
       (hS.image_of_locallyLipschitzOn ((he.locallyLipschitzOn_of_isOpen e.open_source).mono hSe)))

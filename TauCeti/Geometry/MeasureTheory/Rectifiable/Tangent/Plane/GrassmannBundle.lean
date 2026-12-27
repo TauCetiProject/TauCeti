@@ -8,7 +8,6 @@ module
 public import TauCeti.Geometry.MeasureTheory.Rectifiable.Tangent.Plane.Manifold
 public import TauCeti.Topology.VectorBundle.GrassmannBundle.Basic
 import TauCeti.Geometry.Manifold.ContMDiff.Subtype
-import TauCeti.Geometry.Manifold.MFDeriv.Coordinates
 import TauCeti.Geometry.Manifold.MFDeriv.Opens
 import TauCeti.Geometry.Manifold.ExtChartAt.Euclidean.Cover
 import TauCeti.Geometry.Manifold.Riemannian.Basic
@@ -18,7 +17,6 @@ import TauCeti.Geometry.MeasureTheory.Rectifiable.Manifold
 import TauCeti.MeasureTheory.Covering.DisjointCover
 import TauCeti.MeasureTheory.Function.LusinN.Hausdorff
 import TauCeti.MeasureTheory.Function.LusinN.MeasurableImage
-import TauCeti.Topology.VectorBundle.GrassmannBundle.ImagePlane
 
 /-!
 # Measurable tangent plane fields of rectifiable subsets of a Riemannian manifold
@@ -50,64 +48,6 @@ namespace TauCeti
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
 
-section Chart
-
-variable {M : Type*} [TopologicalSpace M] [ChartedSpace H M] [IsManifold I 1 M]
-  [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
-  [IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace I x)]
-  {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDimensional ℝ V] {k : ℕ}
-
-omit [FiniteDimensional ℝ E] [IsManifold I 1 M] [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
-  [IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace I x)] in
-/-- Equal endomorphisms of tangent spaces of `M` have the same range in `E`. All tangent spaces of
-`M` are `E`, so that the ranges can be compared although the base points are not syntactically
-equal. -/
-private theorem range_snd_eq_of_eq
-    {p q : TotalSpace (E →L[ℝ] E) fun x : M ↦ TangentSpace I x →L[ℝ] TangentSpace I x}
-    (h : p = q) : (p.snd.range : Submodule ℝ E) = q.snd.range := by
-  subst h
-  rfl
-
-/-- A `C¹` immersion `g` of an open subset `W` of a Euclidean space `V` into `M` induces a
-continuous map from `W × G(V, k)` to `G_k(TM)`, which sends `(y, Q)` to `(g y, dg_y(Q))`. -/
-private theorem exists_continuous_imagePlane_opens (W : Opens V) {g : W → M}
-    (hg : ContMDiff 𝓘(ℝ, V) I 1 g) (hi : ∀ y, Injective (mfderiv 𝓘(ℝ, V) I g y)) :
-    ∃ h : W × Euclidean.grassmannian ℝ V k → grassmannBundle E (TangentSpace I : M → Type _) k,
-      Continuous h ∧ ∀ q, (h q).val.proj = g q.1 ∧
-        ((h q).val.snd.range : Submodule ℝ E) =
-          (q.2 : V →L[ℝ] V).range.map (mfderiv 𝓘(ℝ, V) I g q.1 : V →L[ℝ] E).toLinearMap := by
-  have := IsContinuousRiemannianBundle.vectorSpace V
-  have hJ (p : grassmannBundle V (TangentSpace 𝓘(ℝ, V) : W → Type _) k) :
-      grassmannBundle.jacobian g (mfderiv 𝓘(ℝ, V) I g) p ≠ 0 :=
-    (grassmannBundle.jacobian_pos (hi _)).ne'
-  refine ⟨fun q ↦ grassmannBundle.imagePlane E g (mfderiv 𝓘(ℝ, V) I g)
-    ⟨(grassmannBundle.opensHomeomorph W k).symm q, hJ _⟩, ?_, fun q ↦ ?_⟩
-  · have hc : Continuous (grassmannBundle.imagePlane (F := V) (k := k) E g
-        (mfderiv 𝓘(ℝ, V) I g)) :=
-      grassmannBundle.continuous_imagePlane (A := mfderiv 𝓘(ℝ, V) I g) hg.continuous
-        fun y ↦ (hg y).continuousAt_inCoordinates_mfderiv
-    exact hc.comp ((grassmannBundle.opensHomeomorph W k).symm.continuous.subtype_mk _)
-  · set p := (grassmannBundle.opensHomeomorph W k).symm q
-    have hq₁ : p.val.proj = q.1 := grassmannBundle.proj_opensHomeomorph_symm_apply q
-    have hq₂ : (p.val.snd : V →L[ℝ] V) = (q.2 : V →L[ℝ] V) :=
-      grassmannBundle.coe_opensHomeomorph_symm_apply_snd q
-    have hp := grassmannBundle.coe_imagePlane_apply (F' := E) g (mfderiv 𝓘(ℝ, V) I g) ⟨p, hJ p⟩
-    have h : (mfderiv 𝓘(ℝ, V) I g p.val.proj ∘L p.val.snd).range.starProjection.range =
-        p.val.snd.range.map (mfderiv 𝓘(ℝ, V) I g p.val.proj).toLinearMap := by
-      rw [Submodule.range_starProjection, ContinuousLinearMap.toLinearMap_comp,
-        LinearMap.range_comp]
-    refine ⟨(congrArg TotalSpace.proj hp).trans (congrArg g hq₁), ?_⟩
-    -- The tangent spaces of `M` are `E` and those of `W` are `V`, at every point. So the planes
-    -- over different points can be compared in `E`, and the base points and the planes replaced in
-    -- turn.
-    have h₁ := congrArg (fun A : V →L[ℝ] E ↦ (p.val.snd : V →L[ℝ] V).range.map A.toLinearMap)
-      (mfderiv_congr_point (I := 𝓘(ℝ, V)) (I' := I) (f := g) hq₁)
-    have h₂ := congrArg (fun Q : V →L[ℝ] V ↦
-      Q.range.map (mfderiv 𝓘(ℝ, V) I g q.1 : V →L[ℝ] E).toLinearMap) hq₂
-    exact (range_snd_eq_of_eq hp).trans (h.trans (h₁.trans h₂))
-
-end Chart
-
 variable {M : Type*} [EMetricSpace M] [ChartedSpace H M] [IsManifold I 1 M]
   [RiemannianBundle (fun x : M ↦ TangentSpace I x)] [IsRiemannianManifold I M]
   [IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace I x)]
@@ -125,7 +65,6 @@ private theorem exists_measurable_section_chart {V : Type*} [NormedAddCommGroup 
         ∀ (C : Set M) (hC : C ⊆ e.source) (T : ∀ x : M, Submodule ℝ (TangentSpace I x)),
           (∀ x (hx : x ∈ C), (T x : Submodule ℝ E) = (s ⟨x, hC hx⟩).val.snd.range) →
             Manifold.IsTangentPlaneField I k (S ∩ C) T := by
-  have := IsContinuousRiemannianBundle.vectorSpace V
   have hd : e.MDifferentiable I 𝓘(ℝ, V) :=
     ⟨he.mdifferentiableOn one_ne_zero, he'.mdifferentiableOn one_ne_zero⟩
   have hl := he.locallyLipschitzOn_of_isOpen e.open_source
@@ -143,7 +82,7 @@ private theorem exists_measurable_section_chart {V : Type*} [NormedAddCommGroup 
   have hgi (y : W) : Injective (mfderiv 𝓘(ℝ, V) I g y : V →L[ℝ] E) := by
     rw [hdg]
     exact hd.symm.mfderiv_injective y.property
-  obtain ⟨h, hh, hhq⟩ := exists_continuous_imagePlane_opens (k := k) W hg hgi
+  obtain ⟨h, hh, hhq⟩ := grassmannBundle.exists_continuous_imagePlane_opens (k := k) W hg hgi
   refine ⟨fun x ↦ h (⟨e x, e.map_source x.property⟩, P (e x)), ?_, fun x ↦ ?_,
     fun C hC T hT ↦ ?_⟩
   · have hex : Continuous fun x : e.source ↦ e x := e.continuousOn.domRestrict
@@ -225,7 +164,9 @@ theorem CountablyRectifiable.exists_measurable_isTangentPlaneField_grassmannBund
     hsT n (C n) (hCe n) _ fun x hx ↦ ?_
   rw [← hσ n x hx, ← hP x]
   -- The planes are compared in `E`, which is every tangent space of `M`.
-  exact (range_snd_eq_of_eq (grassmannBundle.coe_fiberIncl_apply x (P x))).symm
+  exact (congrArg (β := Submodule ℝ E) (fun q : TotalSpace (E →L[ℝ] E) fun x : M ↦
+    TangentSpace I x →L[ℝ] TangentSpace I x ↦ q.snd.range)
+      (grassmannBundle.coe_fiberIncl_apply x (P x))).symm
 
 variable (I) in
 /-- A countably `k`-rectifiable null-measurable subset of a second countable Riemannian manifold

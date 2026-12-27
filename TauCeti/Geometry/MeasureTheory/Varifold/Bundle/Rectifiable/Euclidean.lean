@@ -51,7 +51,6 @@ theorem map_vectorSpaceHomeomorph_restrict_rectifiableVarifold (hS : CountablyRe
     (hSm : NullMeasurableSet S μHE[k]) :
     ((rectifiableVarifold 𝓘(ℝ, E) k S θ).restrict (proj ⁻¹' W)).map (vectorSpaceHomeomorph E k) =
       (Euclidean.rectifiableVarifold k W S θ).map (Prod.map Subtype.val id) := by
-  have := IsContinuousRiemannianBundle.vectorSpace E
   have hW := W.isOpen.measurableSet
   rcases isEmpty_or_nonempty (Euclidean.grassmannian ℝ E k) with hE | ⟨⟨P₀⟩⟩
   · rw [Measure.eq_zero_of_isEmpty (Measure.map _ _),
@@ -129,7 +128,6 @@ manifold `E`. -/
 theorem isRectifiable_map_symm_iff {V : Measure (W × Euclidean.grassmannian ℝ E k)} :
     IsRectifiable (V.map ((vectorSpaceHomeomorph E k).symm ∘ Prod.map Subtype.val id)) ↔
       Euclidean.IsRectifiable V := by
-  have := IsContinuousRiemannianBundle.vectorSpace E
   constructor
   · intro h
     obtain ⟨S, θ, hS, hSm, hθ, h⟩ := isRectifiable_iff.1 h
@@ -146,7 +144,6 @@ Euclidean space `E` is integral exactly when it is integral as a varifold on the
 theorem isIntegerRectifiable_map_symm_iff {V : Measure (W × Euclidean.grassmannian ℝ E k)} :
     IsIntegerRectifiable (V.map ((vectorSpaceHomeomorph E k).symm ∘ Prod.map Subtype.val id)) ↔
       Euclidean.IsIntegerRectifiable V := by
-  have := IsContinuousRiemannianBundle.vectorSpace E
   constructor
   · intro h
     obtain ⟨S, θ, hS, hSm, hθ, h⟩ := isIntegerRectifiable_iff.1 h

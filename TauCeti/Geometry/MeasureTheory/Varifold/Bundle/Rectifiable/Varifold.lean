@@ -64,8 +64,11 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
 variable (I k S θ) in
 /-- The varifold `v(S, θ)` on `M` of a countably `k`-rectifiable null-measurable set `S` with
 multiplicity `θ`: the image of `θ μHE[k]⌞S` under `x ↦ (x, T_x S)`, for a tangent plane field `T` of
-`S` that is a measurable section of the Grassmann bundle. It is `0` when there is no such field,
-which for a rectifiable `S` happens only when `k > dim M`. -/
+`S` that is a measurable section of the Grassmann bundle. It is `0` when there is no such field. If
+`M` is second countable and without boundary and `k ≤ dim M`, then every countably `k`-rectifiable
+null-measurable `S` has one
+(`TauCeti.CountablyRectifiable.exists_measurable_isTangentPlaneField_grassmannBundle`), and the
+varifold does not depend on its choice (`TauCeti.grassmannBundle.rectifiableVarifold_eq_map`). -/
 def rectifiableVarifold : Measure (grassmannBundle E (TangentSpace I : M → Type _) k) :=
   open scoped Classical in
   if h : ∃ P : ∀ x : M, Euclidean.grassmannian ℝ (TangentSpace I x) k,

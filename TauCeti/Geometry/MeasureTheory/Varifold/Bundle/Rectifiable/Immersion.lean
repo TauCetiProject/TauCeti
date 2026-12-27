@@ -55,17 +55,7 @@ variable {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensi
   (hi : ∀ x, Injective (mfderiv I J f x)) (hf : ContMDiff I J 1 f)
 
 include hf in
-/-- The range of a `C¹` immersion of a manifold of dimension `k` is countably `k`-rectifiable and
-measurable. -/
-private theorem range_facts (hi : ∀ x, Injective (mfderiv I J f x)) :
-    CountablyRectifiable (finrank ℝ E) (range f) ∧ MeasurableSet (range f) := by
-  have hd (x : M) (_ : x ∈ univ) := hf.mdifferentiableAt one_ne_zero (x := x)
-  rw [← image_univ]
-  exact ⟨Manifold.countablyRectifiable_image_of_mdifferentiableAt rfl .univ hd,
-    Manifold.measurableSet_image_of_injective_mfderiv .univ hd fun x _ ↦ hi x⟩
-
-include hf in
-/-- **The varifold of an immersion is rectifiable.** Let `f : M → N` be a `C¹` immersion of a
+/-- **The varifold of an immersion as `v(f(M), θ)`.** Let `f : M → N` be a `C¹` immersion of a
 manifold of dimension `k`. If the weight `m f_* μ` of the varifold of `f`, with multiplicity `m` and
 the measure `μ` on `M`, is `θ μHE[k]` on the range of `f`, then this varifold is `v(f(M), θ)`. -/
 theorem immersionMeasure_eq_rectifiableVarifold {μ : Measure M} {m : ℕ} {θ : N → ℝ≥0∞}
@@ -74,7 +64,9 @@ theorem immersionMeasure_eq_rectifiableVarifold {μ : Measure M} {m : ℕ} {θ :
   have : LocallyCompactSpace M := Manifold.locallyCompact_of_finiteDimensional I
   have hlift := continuous_immersionLift I J hi hf
   have hw := (weight_immersionMeasure I J hi μ m hlift.aemeasurable).trans hμ
-  obtain ⟨hS, hSm⟩ := range_facts hf hi
+  have hd := hf.mdifferentiable one_ne_zero
+  have hS := Manifold.countablyRectifiable_range_of_mdifferentiable rfl hd
+  have hSm := Manifold.measurableSet_range_of_injective_mfderiv hd hi
   obtain ⟨T, hT⟩ := Manifold.exists_isTangentPlaneField J hS hSm.nullMeasurableSet
   refine (eq_rectifiableVarifold_iff hS hSm.nullMeasurableSet hT).2 ⟨hw, ?_⟩
   -- The tangent planes of `f` are those of `T` at almost every point.
@@ -113,7 +105,8 @@ theorem immersionMeasure_riemannianVolume_eq_rectifiableVarifold :
       fun y ↦ m * ((f ⁻¹' {y}).encard : ℝ≥0∞) := by
   refine immersionMeasure_eq_rectifiableVarifold hi hf ?_
   rw [map_riemannianVolume_eq_withDensity_encard hf hinner,
-    ← withDensity_indicator (range_facts hf hi).2,
+    ← withDensity_indicator (Manifold.measurableSet_range_of_injective_mfderiv
+      (hf.mdifferentiable one_ne_zero) hi),
     ← withDensity_smul' _ _ (ENNReal.natCast_ne_top m)]
   congr 1
   ext y
@@ -135,7 +128,9 @@ theorem immersionMeasure_riemannianVolume_eq_rectifiableVarifold_of_injective (h
 theorem isRectifiable_immersionMeasure_riemannianVolume :
     IsRectifiable (immersionMeasure I J hi (riemannianVolume I M) m) := by
   rw [immersionMeasure_riemannianVolume_eq_rectifiableVarifold hi hf hinner m]
-  obtain ⟨hS, hSm⟩ := range_facts hf hi
+  have hd := hf.mdifferentiable one_ne_zero
+  have hS := Manifold.countablyRectifiable_range_of_mdifferentiable rfl hd
+  have hSm := Manifold.measurableSet_range_of_injective_mfderiv hd hi
   exact isRectifiable_rectifiableVarifold hS hSm.nullMeasurableSet
     ((aemeasurable_encard_fiber_of_inner_mfderiv hf hinner).const_mul _).restrict
 
@@ -146,7 +141,9 @@ theorem isIntegerRectifiable_immersionMeasure_riemannianVolume
     [IsFiniteMeasureOnCompacts (immersionMeasure I J hi (riemannianVolume I M) m)] :
     IsIntegerRectifiable (immersionMeasure I J hi (riemannianVolume I M) m) := by
   have h := immersionMeasure_riemannianVolume_eq_rectifiableVarifold hi hf hinner m
-  obtain ⟨hS, hSm⟩ := range_facts hf hi
+  have hd := hf.mdifferentiable one_ne_zero
+  have hS := Manifold.countablyRectifiable_range_of_mdifferentiable rfl hd
+  have hSm := Manifold.measurableSet_range_of_injective_mfderiv hd hi
   have hθ : AEMeasurable (fun y ↦ (m * ((f ⁻¹' {y}).encard : ℝ≥0∞)))
       (μHE[finrank ℝ E].restrict (range f)) :=
     ((aemeasurable_encard_fiber_of_inner_mfderiv hf hinner).const_mul _).restrict

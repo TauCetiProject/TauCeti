@@ -65,8 +65,6 @@ theorem quotientHaar_image_mk {A : Set E} (hA : MeasurableSet A)
     intro x hx y hy heq
     apply h hx hy
     rw [← flatQuotientHomeomorph_comp_mk L, Function.comp_apply, Function.comp_apply, heq]
-  have : IsContinuousRiemannianBundle E (fun x : E ↦ TangentSpace 𝓘(ℝ, E) x) :=
-    IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle (IB := 𝓘(ℝ, E)) (n := ∞)
   have hv := TauCeti.riemannianVolume_image_of_inner_mfderiv hA hp
     (fun x _ ↦ hi.inner_mfderiv x) rfl
   rw [TauCeti.riemannianVolume_eq_volume] at hv

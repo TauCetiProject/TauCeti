@@ -66,7 +66,6 @@ private theorem riemannianVolume_eq_lintegral_encard_of_subset_chart (hf : ContM
     finrank_euclideanSpace_fin
   obtain ⟨O, s, g, hO, hs, hsO, hg, hgD, hginj, hgs, hvol⟩ :=
     exists_euclidean_parametrization_of_subset_chart (I := I) hu huα
-  have := IsContinuousRiemannianBundle.vectorSpace (EuclideanSpace ℝ (Fin (finrank ℝ E)))
   have hfg : LocallyLipschitzOn O (f ∘ g) :=
     (hf.comp_contMDiffOn hg).locallyLipschitzOn_of_isOpen hO
   -- The fibres of `f` in `u` are those of `f ∘ g` in `s`.
