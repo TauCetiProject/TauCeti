@@ -48,8 +48,8 @@ topology is the native matrix topology.
 * `Matrix.PosDef.rpow_eq_exp_smul_cfc_log`: `P ^ s = exp (s • log P)` for positive definite `P`.
 * `Matrix.contDiffOn_cfc_log`, `Matrix.contDiffOn_rpow`, `Matrix.contDiffOn_sqrt`: the logarithm,
   every real power and the square root are `C^n` on the positive definite matrices.
-* `Matrix.differentiableAt_cfc_log_comp`: the logarithm of a positive definite path is
-  differentiable wherever the path is.
+* `DifferentiableAt.matrix_cfc_log`: the logarithm of a positive definite map is
+  differentiable wherever the map is.
 
 ## References
 
@@ -205,16 +205,16 @@ theorem contDiffOn_cfc_log {k : ℕ∞ω} :
   unfold CFC.log at h
   exact h
 
-/-- **Chain rule for the matrix logarithm**: the logarithm of a path that is differentiable at
-`t` and positive definite near `t` is differentiable at `t`. -/
-theorem differentiableAt_cfc_log_comp {γ : ℝ → Matrix n n 𝕜} {t : ℝ}
-    (hγ : DifferentiableAt ℝ γ t) (hpos : ∀ᶠ s in 𝓝 t, (γ s).PosDef) :
-    DifferentiableAt ℝ (fun s ↦ cfc Real.log (γ s)) t := by
+/-- **Chain rule for the matrix logarithm**: the logarithm of a map that is differentiable at
+`x` and positive definite near `x` is differentiable at `x`. -/
+theorem _root_.DifferentiableAt.matrix_cfc_log {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] {γ : E → Matrix n n 𝕜} {x : E} (hγ : DifferentiableAt ℝ γ x)
+    (hpos : ∀ᶠ y in 𝓝 x, (γ y).PosDef) :
+    DifferentiableAt ℝ (fun y ↦ cfc Real.log (γ y)) x := by
   let : NormedAlgebra ℝ (Matrix n n 𝕜) := Matrix.l2OpNormedAlgebraReal
   have hlog := ((contDiffOn_cfc_log (n := n) (𝕜 := 𝕜) (k := 1)).restrict_scalars ℝ)
-    |>.differentiableOn one_ne_zero (γ t) hpos.self_of_nhds
-  exact (hlog.hasFDerivWithinAt.comp_hasDerivWithinAt t hγ.hasDerivAt.hasDerivWithinAt
-    (fun _ hs ↦ hs) |>.hasDerivAt hpos).differentiableAt
+    |>.differentiableOn one_ne_zero (γ x) hpos.self_of_nhds
+  exact (hlog.comp x hγ.differentiableWithinAt fun _ hy ↦ hy).differentiableAt hpos
 
 /-- A real power of a positive definite matrix is the exponential of its rescaled logarithm. -/
 theorem PosDef.rpow_eq_exp_smul_cfc_log {P : Matrix n n 𝕜} (hP : P.PosDef) (s : ℝ) :

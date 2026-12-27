@@ -364,7 +364,7 @@ private theorem norm_deriv_cfc_log_comp_le {γ : ℝ → Matrix n n 𝕜} {t : �
     (hγ : DifferentiableAt ℝ γ t) (hpos : ∀ᶠ s in 𝓝 t, (γ s).PosDef) :
     ‖deriv (fun s ↦ cfc Real.log (γ s)) t‖ ≤
       ‖(CFC.sqrt (γ t))⁻¹ * deriv γ t * (CFC.sqrt (γ t))⁻¹‖ := by
-  have hη := (differentiableAt_cfc_log_comp hγ hpos).hasDerivAt
+  have hη := (hγ.matrix_cfc_log hpos).hasDerivAt
   have hηH (s : ℝ) : (cfc Real.log (γ s)).IsHermitian :=
     isHermitian_iff_isSelfAdjoint.2 (cfc_predicate _ _)
   -- The derivative of the Hermitian path `log γ` is Hermitian.
@@ -391,7 +391,7 @@ theorem frobenius_norm_cfc_log_sub_cfc_log_le_pathLength {γ : ℝ → Matrix n 
   have hdt {t : ℝ} (ht : t ∈ Ioo (0 : ℝ) 1) : DifferentiableAt ℝ γ t :=
     hdiff.differentiableAt (Ioo_mem_nhds ht.1 ht.2)
   refine norm_sub_le_integral_of_norm_deriv_le_of_le zero_le_one ?_
-    (fun t ht ↦ (differentiableAt_cfc_log_comp (hdt ht) (hnhds ht)).differentiableWithinAt)
+    (fun t ht ↦ ((hdt ht).matrix_cfc_log (hnhds ht)).differentiableWithinAt)
     (Filter.Eventually.of_forall fun t ht ↦ norm_deriv_cfc_log_comp_le (hdt ht) (hnhds ht)) hint
   open scoped Matrix.Norms.L2Operator in
   let : NormedAlgebra ℝ (Matrix n n 𝕜) := Matrix.l2OpNormedAlgebraReal
