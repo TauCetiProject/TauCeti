@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.Category.CommAlgCat.Fppf
 public import TauCeti.Algebra.Category.CommAlgCat.RestrictScalars
+public import TauCeti.AlgebraicGeometry.Scheme.SpecOver
 import TauCeti.AlgebraicGeometry.FunctorOfPoints.Comparison.PointsFunctor.BaseChange
 
 /-!
@@ -19,7 +20,7 @@ points of the base change of a scheme is the restriction of its sheaf of points.
 
 public section
 
-open CategoryTheory AlgebraicGeometry TauCeti.AlgebraicGeometry
+open CategoryTheory AlgebraicGeometry Opposite TauCeti.AlgebraicGeometry
 
 namespace TauCeti.CommAlgCat
 
@@ -73,9 +74,28 @@ noncomputable def pointsSheafBaseChangeIso (X : Over (Spec (CommRingCat.of R))) 
       (Type (u + 1)) (fppfTopology K) (fppfTopology R)).obj (pointsSheaf X)) ≅
       pointsSheaf ((Over.pullback (Spec.map (CommRingCat.ofHom (algebraMap R K)))).obj X) := by
   apply (fullyFaithfulSheafToPresheaf _ _).preimageIso
-  let F := (_root_.CommAlgCat.restrictScalars.{u} (algebraMap R K)).op.op
-  exact Functor.isoWhiskerLeft F (pointsFunctorUliftIso X).symm ≪≫
-    (Functor.associator F ((pointsFunctor R).obj X) _).symm ≪≫
-    Functor.isoWhiskerRight ((algPointsFunctorIso R K).app X) _ ≪≫ pointsFunctorUliftIso _
+  -- Both underlying sheaves are the corresponding point presheaves followed by ULift.
+  exact Functor.isoWhiskerRight ((algPointsFunctorIso R K).app X) uliftFunctor
+
+/-- The comparison sends a lifted affine point to its transpose under the pullback adjunction. -/
+@[simp]
+theorem pointsSheafBaseChangeIso_hom_app_apply (X : Over (Spec (CommRingCat.of R)))
+    (A : (CommAlgCat.{u} K)ᵒᵖᵒᵖ)
+    (x : (algSpec (CommRingCat.of R)).obj
+      (op (_root_.CommAlgCat.restrictScalarsObj (algebraMap R K) A.unop.unop)) ⟶ X) :
+    (pointsSheafBaseChangeIso R K X).hom.hom.app A (ULift.up x) =
+      ULift.up ((Over.mapPullbackAdj (Spec.algebraMap R K)).homEquiv _ X
+        ((algSpecCompOverMapIso R K).hom.app A.unop ≫ x)) :=
+  congrArg ULift.up (algPointsFunctorIso_hom_app_app_apply (A := A) x)
+
+/-- The inverse comparison transposes a lifted point of the pullback back to the original base. -/
+@[simp]
+theorem pointsSheafBaseChangeIso_inv_app_apply (X : Over (Spec (CommRingCat.of R)))
+    (A : (CommAlgCat.{u} K)ᵒᵖᵒᵖ)
+    (y : (algSpec (CommRingCat.of K)).obj A.unop ⟶ (Over.pullback (Spec.algebraMap R K)).obj X) :
+    (pointsSheafBaseChangeIso R K X).inv.hom.app A (ULift.up y) =
+      ULift.up ((algSpecCompOverMapIso R K).inv.app A.unop ≫
+        ((Over.mapPullbackAdj (Spec.algebraMap R K)).homEquiv _ X).symm y) :=
+  congrArg ULift.up (algPointsFunctorIso_inv_app_app_apply (A := A) y)
 
 end TauCeti.CommAlgCat

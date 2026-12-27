@@ -8,8 +8,9 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.Parabolic.ProjectiveOrbit
 public import TauCeti.Algebra.AlgebraicGroup.Fppf.Quotient.Homogeneous.Scheme.BaseChange
 import TauCeti.Algebra.AlgebraicGroup.Smooth.BaseChange
-import TauCeti.Algebra.AlgebraicGroup.Smooth.GeometricallyReduced
 import TauCeti.AlgebraicGeometry.Descent.Proper
+import TauCeti.AlgebraicGeometry.Morphisms.Flat.Basic
+import TauCeti.RingTheory.Smooth.GeometricallyReduced
 
 /-!
 # Proper homogeneous quotients over a field
@@ -27,6 +28,7 @@ over an algebraically closed field then descends by faithful flatness.
 public section
 
 open CategoryTheory AlgebraicGeometry MorphismProperty
+open scoped TensorProduct
 
 namespace TauCeti.HopfIdeal
 
@@ -44,15 +46,10 @@ theorem isProper_overHom_iff_isParabolic {k : Type u} [Field k]
   let K := AlgebraicClosure k
   let G' := FiniteTypeCommHopfAlgCat.baseChange (K := K) G
   let I' := CommHopfAlgCat.baseChangeHopfIdeal (K := K) I
-  let f := CommRingCat.ofHom (algebraMap k K)
-  have hflat := (flat_and_surjective_SpecMap_iff f).mpr
-    (RingHom.faithfullyFlat_algebraMap_iff.mpr inferInstance)
-  have hfpqc : ((@Surjective ⊓ @Flat ⊓ @QuasiCompact) : MorphismProperty Scheme) (Spec.map f) :=
-    ⟨⟨hflat.2, hflat.1⟩, inferInstance⟩
-  have hsmooth : Algebra.Smooth K G' :=
-    (FiniteTypeCommHopfAlgCat.smooth_baseChange_iff (H := G)).mpr inferInstance
-  let : IsReduced G' :=
-    isReduced_of_smoothCommHopfAlgProperty ((smoothCommHopfAlgProperty_iff G'.obj).mpr hsmooth)
+  have hfpqc : ((@Surjective ⊓ @Flat ⊓ @QuasiCompact) : MorphismProperty Scheme)
+      (Spec.algebraMap k K) :=
+    ⟨⟨inferInstance, inferInstance⟩, inferInstance⟩
+  let _ : IsReduced G' := isReduced_of_smooth K (K ⊗[k] G)
   have hI' : smoothCommHopfAlgProperty K (FiniteTypeCommHopfAlgCat.quotient G' I').obj :=
     (smoothCommHopfAlgProperty_quotient_baseChange_iff I).mpr hI
   let e' := _root_.CommHopfAlgCat.fppfHomogeneousQuotientIsoPointsSheafBaseChange K G.obj I e
