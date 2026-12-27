@@ -75,8 +75,9 @@ def init [Preorder P] (w : LinExt P (n + 1)) :
   ⟨(finSuccAboveEquiv (Fin.last n)).trans
     (w.val.subtypeEquiv fun _ => w.val.injective.ne_iff.symm), by
       intro x y h
-      simp only [Equiv.symm_trans_apply, finSuccAboveEquiv_symm_apply_last]
-      exact w.property (Subtype.coe_lt_coe.mpr h)⟩
+      simpa only [Equiv.symm_trans_apply, finSuccAboveEquiv_symm_apply_last,
+        Equiv.subtypeEquiv_symm, Equiv.subtypeEquiv_apply, Fin.lt_def, Fin.val_castLT] using
+        w.property (Subtype.coe_lt_coe.mpr h)⟩
 
 @[simp]
 theorem coe_val_init_apply [Preorder P] (w : LinExt P (n + 1)) (i : Fin n) :
