@@ -8,7 +8,8 @@ module
 public import TauCeti.AlgebraicGeometry.AdicSpace.FarguesFontaine.Window
 public import TauCeti.AlgebraicGeometry.AdicSpace.ValuationSpectrum.Fractional.Exponent
 
-import TauCeti.RingTheory.DeltaRing.WittVector
+import TauCeti.Algebra.Group.Basic
+import TauCeti.RingTheory.WittVector.Frobenius.Basic
 
 /-!
 # The real radius on `𝒴`
@@ -81,28 +82,19 @@ section
 
 variable [TopologicalSpace (WittVector p R)] {v : Spv (WittVector p R)} {q : ℚ≥0}
 
-private theorem vle_one (hv : v ∈ spaY p ϖ) (x : WittVector p R) : v.toValuativeRel.vle x 1 :=
-  ((mem_spa_iff _ v).mp ((mem_spaY_iff p ϖ v).mp hv).1).2 _ (Subring.mem_top _)
-
 variable (hI : IsAdic (Ideal.span {(p : WittVector p R), teichmuller p ϖ})) (hv : v ∈ spaY p ϖ)
 include hI hv
-
-/-- On `𝒴`, some power of each of `[ϖ]` and `p` is strictly below the other. -/
-private theorem exists_pow_vlt :
-    (∃ b : ℕ, v.toValuativeRel.vlt (teichmuller p ϖ ^ b) (p : WittVector p R)) ∧
-      ∃ b : ℕ, v.toValuativeRel.vlt ((p : WittVector p R) ^ b) (teichmuller p ϖ) := by
-  simpa only [pow_one] using exists_pow_vlt_of_mem_spaY hI hv 1
 
 /-- A rational lower radius bound of a point of `𝒴` is at most its radius. -/
 theorem IsRadiusLowerBound.le_radius (h : IsRadiusLowerBound p ϖ q v) :
     (q : ℝ) ≤ radius p ϖ v :=
-  le_fracPowExponent (vle_one hv _) (exists_pow_vlt hI hv).2
+  le_fracPowExponent (vle_one_of_mem_spaY hv _) (exists_pow_vlt_and_pow_vlt_of_mem_spaY hI hv).2
     ((isRadiusLowerBound_iff_mem_fracPowLE q v).mp h)
 
 /-- The radius of a point of `𝒴` is positive. -/
 theorem radius_pos : 0 < radius p ϖ v :=
-  fracPowExponent_pos (vle_one hv _) (exists_pow_vlt hI hv).1
-    (exists_pow_vlt hI hv).2
+  fracPowExponent_pos (vle_one_of_mem_spaY hv _) (exists_pow_vlt_and_pow_vlt_of_mem_spaY hI hv).1
+    (exists_pow_vlt_and_pow_vlt_of_mem_spaY hI hv).2
 
 /-- A rational number strictly above the radius is an upper radius bound. -/
 theorem isRadiusUpperBound_of_radius_lt (h : radius p ϖ v < q) : IsRadiusUpperBound p ϖ q v :=
@@ -113,14 +105,15 @@ bound. -/
 theorem lt_radius_iff {a : ℝ} :
     a < radius p ϖ v ↔ ∃ q : ℚ≥0, a < q ∧ IsRadiusLowerBound p ϖ q v := by
   simp only [isRadiusLowerBound_iff_mem_fracPowLE]
-  exact lt_fracPowExponent_iff (vle_one hv _) (exists_pow_vlt hI hv).2
+  exact lt_fracPowExponent_iff (vle_one_of_mem_spaY hv _)
+    (exists_pow_vlt_and_pow_vlt_of_mem_spaY hI hv).2
 
 /-- A real number lies above the radius exactly when some smaller rational is an upper radius
 bound. -/
 theorem radius_lt_iff {b : ℝ} :
     radius p ϖ v < b ↔ ∃ q : ℚ≥0, (q : ℝ) < b ∧ IsRadiusUpperBound p ϖ q v := by
   simp only [isRadiusUpperBound_iff_mem_fracPowGE]
-  exact fracPowExponent_lt_iff (exists_pow_vlt hI hv).2
+  exact fracPowExponent_lt_iff (exists_pow_vlt_and_pow_vlt_of_mem_spaY hI hv).2
 
 end
 
@@ -129,7 +122,7 @@ variable [TopologicalSpace (WittVector p R)] in
 theorem continuous_radius (hI : IsAdic (Ideal.span {(p : WittVector p R), teichmuller p ϖ})) :
     Continuous fun v : spaY p ϖ ↦ radius p ϖ v.val :=
   (continuousOn_fracPowExponent _ _).comp_continuous continuous_subtypeVal fun v ↦
-    (exists_pow_vlt hI v.prop).2
+    (exists_pow_vlt_and_pow_vlt_of_mem_spaY hI v.prop).2
 
 /-- The radius for `ϖ = 0` is `0`. -/
 @[simp]
@@ -151,17 +144,13 @@ theorem radius_pow (ϖ : R) (v : Spv (WittVector p R)) (n : ℕ) :
 @[simp]
 theorem radius_comap_frobenius (v : Spv (WittVector p R)) :
     radius p ϖ (comap frobenius v) = p * radius p ϖ v := by
-  have h : frobenius (teichmuller p ϖ) = teichmuller p ϖ ^ p := by
-    rw [← frobenius_wittVector]
-    exact DeltaRing.frobenius_apply_of_delta_eq_zero (delta_teichmuller_wittVector ϖ)
-  rw [radius, fracPowExponent_comap, map_natCast, h, fracPowExponent_pow_left, radius]
+  rw [radius, fracPowExponent_comap, map_natCast, frobenius_teichmuller, fracPowExponent_pow_left,
+    radius]
 
 /-- **The `d`-th iterate of Frobenius multiplies the radius by `p ^ d`.** -/
 @[simp]
 theorem radius_comap_frobenius_iterate (v : Spv (WittVector p R)) (d : ℕ) :
     radius p ϖ ((comap frobenius)^[d] v) = (p : ℝ) ^ d * radius p ϖ v := by
-  induction d with
-  | zero => simp
-  | succ d ih => rw [Function.iterate_succ_apply', radius_comap_frobenius, ih, pow_succ', mul_assoc]
+  exact TauCeti.apply_iterate_eq_pow_mul (h := radius p ϖ) (fun w ↦ radius_comap_frobenius w) d v
 
 end TauCeti.FarguesFontaine

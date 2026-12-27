@@ -108,21 +108,6 @@ theorem fracPowExponent_eq_zero_of_one_vle (hg : v.toValuativeRel.vle 1 g) :
 
 /-! ### Rational bounds and the order -/
 
-/-- Where `v(g) ≤ 1`, a `q` that does not satisfy the bound `|f(v)| ≤ |g(v)| ^ q` lies above every
-`q'` that does. -/
-theorem mem_upperBounds_of_notMem_fracPowLE (hg : v.toValuativeRel.vle g 1)
-    (h : v ∉ fracPowLE f g q) : q ∈ upperBounds {q | v ∈ fracPowLE f g q} :=
-  fun _ hq' ↦ le_of_not_gt fun hlt ↦ h (mem_fracPowLE_of_le hg hlt.le hq')
-
-/-- The `q` with `|f(v)| ≤ |g(v)| ^ q` are bounded above, provided that `v(g) ≤ 1` and some power of
-`g` is strictly below `f` at `v`. -/
-theorem bddAbove_setOf_mem_fracPowLE (hg : v.toValuativeRel.vle g 1)
-    (hgf : ∃ b : ℕ, v.toValuativeRel.vlt (g ^ b) f) : BddAbove {q | v ∈ fracPowLE f g q} := by
-  obtain ⟨b, hb⟩ := hgf
-  refine ⟨b, mem_upperBounds_of_notMem_fracPowLE hg ?_⟩
-  rw [fracPowLE_natCast, Set.mem_ofPred_eq, ← valuation_le_iff]
-  exact ((valuation_lt_iff v _ _).mpr hb).not_ge
-
 /-- If `|f(v)| ≤ |g(v)| ^ q`, then `q` is at most the exponent, provided that `v(g) ≤ 1` and some
 power of `g` is strictly below `f` at `v`. -/
 theorem le_fracPowExponent (hg : v.toValuativeRel.vle g 1)
@@ -148,7 +133,7 @@ theorem fracPowExponent_le (h : v ∈ fracPowGE f g q) : fracPowExponent f g v �
   have hg1 : v.valuation g < 1 := by
     rw [← map_one v.valuation, ← not_le, valuation_le_iff]
     exact fun hg ↦ hpos (fracPowExponent_eq_zero_of_one_vle hg)
-  obtain ⟨q', hq, hq'⟩ := NNRat.exists_cast_btwn (NNRat.cast_nonneg q) hlt
+  obtain ⟨q', hq, hq'⟩ := NNRat.exists_cast_btwn hlt ((NNRat.cast_nonneg q).trans_lt hlt)
   have hle := mem_fracPowLE_of_lt_fracPowExponent hq'
   have hqq' : q < q' := NNRat.cast_lt.mp hq
   obtain hg0 | hg0 := eq_or_ne (v.valuation g) 0
@@ -198,7 +183,7 @@ theorem fracPowExponent_lt_iff (hgf : ∃ b : ℕ, v.toValuativeRel.vlt (g ^ b) 
     fracPowExponent f g v < c ↔ ∃ q : ℚ≥0, (q : ℝ) < c ∧ v ∈ fracPowGE f g q := by
   refine ⟨fun h ↦ ?_, fun ⟨q, hqc, hq⟩ ↦ (fracPowExponent_le hq).trans_lt hqc⟩
   obtain hg | hg := v.toValuativeRel.vle_total g 1
-  · obtain ⟨q, hq, hqc⟩ := NNRat.exists_cast_btwn (fracPowExponent_nonneg f g v) h
+  · obtain ⟨q, hq, hqc⟩ := NNRat.exists_cast_btwn h ((fracPowExponent_nonneg f g v).trans_lt h)
     exact ⟨q, hqc, mem_fracPowGE_of_fracPowExponent_lt hg hgf hq⟩
   · -- If `1 ≤ v(g)`, then `1 ≤ v(g ^ b) < v(f)`, so that `q = 0` satisfies the bound.
     obtain ⟨b, hb⟩ := hgf
@@ -223,7 +208,7 @@ theorem continuousOn_fracPowExponent (f g : A) :
   refine tendsto_order.mpr ⟨fun a ha ↦ ?_, fun c hc ↦ ?_⟩
   · obtain ha0 | ha0 := lt_or_ge a 0
     · exact .of_forall fun w ↦ ha0.trans_le (fracPowExponent_nonneg f g w)
-    obtain ⟨q, haq, hqe⟩ := NNRat.exists_cast_btwn ha0 ha
+    obtain ⟨q, haq, hqe⟩ := NNRat.exists_cast_btwn ha (ha0.trans_lt ha)
     have hg : ¬ v.toValuativeRel.vle 1 g := fun hg ↦
       (ha0.trans_lt ha).ne' (fracPowExponent_eq_zero_of_one_vle hg)
     have hq := mem_fracPowLE.mp (mem_fracPowLE_of_lt_fracPowExponent hqe)
