@@ -25,8 +25,9 @@ The main result bounds the real Morse index: if `f` is strongly `q`-pseudoconvex
 negative index of inertia of the real Hessian of `f` at `x` is at most `n + q`; in particular a
 strictly plurisubharmonic function has Morse index at most `n`. The linear-algebraic input is
 `LinearMap.BilinForm.sigNeg_add_finrank_le_of_re_leviForm_pos`. For `C²` functions both conditions
-are preserved by restriction along holomorphic immersions and by post-composition with increasing
-convex functions of one real variable, and strict plurisubharmonicity is preserved by sums.
+are preserved by restriction along holomorphic immersions and by post-composition with `C²` convex
+functions of one real variable with positive derivative, and strict plurisubharmonicity is
+preserved by sums.
 
 Strong `q`-pseudoconvexity is stable under `C²` perturbations. For a fixed positive complex
 subspace this follows by testing the Levi diagonal on its compact real unit sphere. Consequently
@@ -50,10 +51,10 @@ strongly `q`-pseudoconvex.
 * `TauCeti.IsStronglyPseudoconvexAt.morseIndex_le`: the index bound `λ ≤ n + q`.
 * `TauCeti.IsStrictlyPlurisubharmonicAt.morseIndex_le`: the index bound `λ ≤ n`.
 * `TauCeti.IsStronglyPseudoconvexAt.comp`, `TauCeti.IsStrictlyPlurisubharmonicAt.comp`:
-  restriction along a holomorphic map with injective derivative.
+  restriction of a `C²` function along a holomorphic map with injective derivative.
 * `TauCeti.IsStronglyPseudoconvexAt.scalar_comp`,
-  `TauCeti.IsStrictlyPlurisubharmonicAt.scalar_comp`: post-composition with a function `φ` with
-  `φ' > 0` and `φ'' ≥ 0`.
+  `TauCeti.IsStrictlyPlurisubharmonicAt.scalar_comp`: post-composition of a `C²` function with
+  a `C²` function `φ` with `φ' > 0` and `φ'' ≥ 0`.
 * `TauCeti.isOpen_setOf_re_leviForm_posOnSubspace`: having an admissible Levi-positive complex
   subspace is open on continuous bilinear forms.
 * `TauCeti.exists_continuousOn_pos_forall_isStronglyPseudoconvexAt`: strong
@@ -208,7 +209,7 @@ theorem IsStronglyPseudoconvexAt.comp [FiniteDimensional ℂ V] [FiniteDimension
     exact hpos _ hv ((map_ne_zero_iff _ hg').2 hv0)
 
 /-- Post-composition with a function `φ` of one real variable with `φ'(f x) > 0` and `φ''(f x) ≥ 0`
-preserves strict plurisubharmonicity at `x`, when `f` and `φ` are `C²` at `x` and at `f x`. -/
+preserves strict plurisubharmonicity at `x`, when `f` is `C²` at `x` and `φ` is `C²` at `f x`. -/
 theorem IsStrictlyPlurisubharmonicAt.scalar_comp {φ : ℝ → ℝ}
     (h : IsStrictlyPlurisubharmonicAt f x) (hφ : ContDiffAt ℝ 2 φ (f x))
     (hf : ContDiffAt ℝ 2 f x) (hφ₁ : 0 < deriv φ (f x)) (hφ₂ : 0 ≤ iteratedDeriv 2 φ (f x)) :
@@ -216,7 +217,7 @@ theorem IsStrictlyPlurisubharmonicAt.scalar_comp {φ : ℝ → ℝ}
   (mul_pos hφ₁ (h v hv)).trans_le (le_re_leviForm_scalar_comp_apply_self hφ hf hφ₂ v)
 
 /-- Post-composition with a function `φ` of one real variable with `φ'(f x) > 0` and `φ''(f x) ≥ 0`
-preserves strong `q`-pseudoconvexity at `x`, when `f` and `φ` are `C²` at `x` and at `f x`. -/
+preserves strong `q`-pseudoconvexity at `x`, when `f` is `C²` at `x` and `φ` is `C²` at `f x`. -/
 theorem IsStronglyPseudoconvexAt.scalar_comp [FiniteDimensional ℂ V] {φ : ℝ → ℝ}
     (h : IsStronglyPseudoconvexAt q f x) (hφ : ContDiffAt ℝ 2 φ (f x))
     (hf : ContDiffAt ℝ 2 f x) (hφ₁ : 0 < deriv φ (f x)) (hφ₂ : 0 ≤ iteratedDeriv 2 φ (f x)) :

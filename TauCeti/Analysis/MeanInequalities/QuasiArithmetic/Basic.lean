@@ -28,21 +28,25 @@ data in `I`; the generator `φ = id` gives the weighted arithmetic mean.
 
 ## Main results
 
-* `TauCeti.quasiArithMean_mem`, `TauCeti.apply_quasiArithMean`: for nonnegative weights of sum `1`
-  and data in `I`, the mean lies in `I` and `φ` maps it to `∑ i, w i * φ (x i)`;
-  `TauCeti.quasiArithMean_eq_of_apply_eq` characterizes it by these two properties.
+In this list `I` is order-connected, the generators are continuous on `I`, the weights are
+nonnegative of sum `1` and the data lie in `I`; some of the results need less.
+
+* `TauCeti.quasiArithMean_mem`, `TauCeti.apply_quasiArithMean`: the mean lies in `I` and `φ` maps it
+  to `∑ i, w i * φ (x i)`; for `φ` injective on `I`, `TauCeti.quasiArithMean_eq_of_apply_eq`
+  characterizes it by these two properties.
 * `TauCeti.quasiArithMean_const_mul`, `TauCeti.quasiArithMean_neg`,
   `TauCeti.quasiArithMean_add_const`: the generators `a φ` with `a ≠ 0` and, for weights of sum
   `1`, the generators `φ + b` have the same mean as `φ`.
 * `TauCeti.le_quasiArithMean_of_forall_le`, `TauCeti.quasiArithMean_le_of_forall_le`,
-  `TauCeti.quasiArithMean_mem_Icc`: the mean is internal, between the smallest and the largest
-  entry.
-* `TauCeti.quasiArithMean_le_quasiArithMean`: if `ψ` is strictly increasing on `I` and `ψ ∘ φ⁻¹` is
-  convex on `φ '' I`, then `M_φ ≤ M_ψ` (Jensen's inequality).
-* `TauCeti.quasiArithMean_le_quasiArithMean_iff`: **comparison**, for `ψ` strictly increasing on
-  `I`, `M_φ ≤ M_ψ` for all finite weighted data in `I` exactly when `ψ ∘ φ⁻¹` is convex on `φ '' I`.
-* `TauCeti.quasiArithMean_eq_iff`: **equivalence**, `M_φ = M_ψ` for all finite weighted data in
-  `I` exactly when `ψ = a φ + b` on `I` with `a > 0`.
+  `TauCeti.quasiArithMean_mem_Icc`: for `φ` strictly increasing on `I`, the mean is internal,
+  between the smallest and the largest entry.
+* `TauCeti.quasiArithMean_le_quasiArithMean`: if `φ` is injective and `ψ` strictly increasing on
+  `I` and `ψ ∘ φ⁻¹` is convex on `φ '' I`, then `M_φ ≤ M_ψ` (Jensen's inequality).
+* `TauCeti.quasiArithMean_le_quasiArithMean_iff`: **comparison**, for `φ` injective and `ψ` strictly
+  increasing on `I`, `M_φ ≤ M_ψ` for all finite weighted data in `I` exactly when `ψ ∘ φ⁻¹` is
+  convex on `φ '' I`.
+* `TauCeti.quasiArithMean_eq_iff`: **equivalence**, for `φ` and `ψ` strictly increasing on `I`,
+  `M_φ = M_ψ` for all finite weighted data in `I` exactly when `ψ = a φ + b` on `I` with `a > 0`.
 
 ## References
 
