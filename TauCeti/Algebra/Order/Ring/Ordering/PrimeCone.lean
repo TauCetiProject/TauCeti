@@ -29,8 +29,9 @@ the homomorphism `φ`. Conversely, the pullback of the nonnegative cone of an or
 ordering, by `Subsemiring.IsOrdering.comap`.
 
 More generally, let `T` be a subsemiring of `A` containing every square and `𝔭` a prime ideal
-such that `u ^ 2 + t ∉ 𝔭` whenever `u ∉ 𝔭` and `t ∈ T`. The last two results extend the
-residue field and real closure constructions to this setting.
+such that `u ^ 2 + t ∉ 𝔭` whenever `u ∉ 𝔭` and `t ∈ T`. The theorems
+`TauCeti.exists_linearOrder_fractionRing_quotient` and `TauCeti.exists_ringHom_isRealClosed_ker_eq`
+extend the residue field and real closure constructions to this setting.
 
 ## Main statements
 
