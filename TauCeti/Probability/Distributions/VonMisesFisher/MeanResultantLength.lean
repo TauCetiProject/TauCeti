@@ -16,7 +16,7 @@ import Mathlib.Topology.Order.IntermediateValue
 /-!
 # The mean resultant length of the von Mises–Fisher law
 
-On the unit sphere of a `d`-dimensional real inner product space, `d ≥ 2`, the von Mises–Fisher
+On the unit sphere of a `d`-dimensional real inner product space, `d > 0`, the von Mises–Fisher
 law with mean direction `m` and concentration `κ ≥ 0` has mean `A_d(κ) • m`, where
 `A_d(κ) = I_{d/2}(κ) / I_{d/2-1}(κ)` is a ratio of modified Bessel functions of the first kind.
 This ratio is `TauCeti.Probability.vmfMeanResultantLength d`, defined in
@@ -72,15 +72,14 @@ private theorem deriv_cgf_inner_uniformSphereMeasure_eq_integral (θ : E) (t : �
   rw [← integral_tilted_mul_self (by simp [integrableExpSet_inner_uniformSphereMeasure]),
     uniformSphereMeasure_tilted_mul_inner]
 
-/-- In dimension `d ≥ 2` and for `κ ≥ 0`, the mean resultant length `A_d(κ)` is the derivative at
-`κ` of the cumulant generating function of `⟪m, ·⟫` under the uniform sphere law. -/
-theorem deriv_cgf_inner_uniformSphereMeasure (hd : 2 ≤ Module.finrank ℝ E)
-    (m : sphere (0 : E) 1) {κ : ℝ} (hκ : 0 ≤ κ) :
+/-- For `κ ≥ 0`, the mean resultant length `A_d(κ)` is the derivative at `κ` of the cumulant
+generating function of `⟪m, ·⟫` under the uniform sphere law. -/
+theorem deriv_cgf_inner_uniformSphereMeasure (m : sphere (0 : E) 1) {κ : ℝ} (hκ : 0 ≤ κ) :
     deriv (cgf (fun x : sphere (0 : E) 1 ↦ ⟪(m : E), (x : E)⟫) (uniformSphereMeasure E)) κ =
       vmfMeanResultantLength (Module.finrank ℝ E) κ := by
   rw [deriv_cgf_inner_uniformSphereMeasure_eq_integral,
     integral_inner ((memLp_coe_vonMisesFisherNaturalMeasure _ 1).integrable le_rfl),
-    ← vonMisesFisherMeasure_of_nonneg m hκ, integral_coe_vonMisesFisherMeasure hd m hκ,
+    ← vonMisesFisherMeasure_of_nonneg m hκ, integral_coe_vonMisesFisherMeasure m hκ,
     real_inner_smul_right, inner_self_eq_one_of_norm_eq_one (norm_eq_of_mem_sphere m), mul_one]
 
 /-- The second derivative of the cumulant generating function of `⟪m, ·⟫` under the uniform
@@ -183,53 +182,96 @@ end Sphere
 
 /-- The properties of `A_d` are read off a derivative of a cumulant generating function, through
 a model sphere of dimension `d`. -/
-private theorem exists_eqOn_vmfMeanResultantLength {d : ℕ} (hd : 2 ≤ d) :
+private theorem exists_eqOn_vmfMeanResultantLength {d : ℕ} (hd : 0 < d) :
     ∃ f : ℝ → ℝ, StrictMono f ∧ Continuous f ∧ Tendsto f atTop (𝓝 1) ∧
       EqOn (vmfMeanResultantLength d) f (Ici 0) := by
   have hE : Module.finrank ℝ (EuclideanSpace ℝ (Fin d)) = d := finrank_euclideanSpace_fin
   let m : sphere (0 : EuclideanSpace ℝ (Fin d)) 1 :=
-    ⟨EuclideanSpace.single ⟨0, by omega⟩ 1, by simp⟩
+    ⟨EuclideanSpace.single ⟨0, hd⟩ 1, by simp⟩
   refine ⟨_, strictMono_deriv_cgf_inner_uniformSphereMeasure m,
     continuousOn_univ.1 (analyticOnNhd_cgf_inner_uniformSphereMeasure _).deriv.continuousOn,
     tendsto_deriv_cgf_inner_uniformSphereMeasure_atTop m, fun κ hκ ↦ ?_⟩
-  rw [deriv_cgf_inner_uniformSphereMeasure (hE.symm ▸ hd) m hκ, hE]
+  rw [deriv_cgf_inner_uniformSphereMeasure m hκ, hE]
 
 variable {d : ℕ}
 
-/-- In dimension `d ≥ 2`, the mean resultant length is strictly increasing on `[0, ∞)`. -/
-theorem strictMonoOn_vmfMeanResultantLength (hd : 2 ≤ d) :
+/-- In positive dimension `d > 0`, the mean resultant length is strictly increasing on `[0, ∞)`. -/
+theorem strictMonoOn_vmfMeanResultantLength (hd : 0 < d) :
     StrictMonoOn (vmfMeanResultantLength d) (Ici 0) := by
   obtain ⟨f, hf, -, -, heq⟩ := exists_eqOn_vmfMeanResultantLength hd
   exact (hf.strictMonoOn _).congr heq.symm
 
-/-- In dimension `d ≥ 2`, the mean resultant length is continuous on `[0, ∞)`. -/
-theorem continuousOn_vmfMeanResultantLength (hd : 2 ≤ d) :
+/-- In positive dimension `d > 0`, the mean resultant length is continuous on `[0, ∞)`. -/
+theorem continuousOn_vmfMeanResultantLength (hd : 0 < d) :
     ContinuousOn (vmfMeanResultantLength d) (Ici 0) := by
   obtain ⟨f, -, hf, -, heq⟩ := exists_eqOn_vmfMeanResultantLength hd
   exact hf.continuousOn.congr heq
 
-/-- In dimension `d ≥ 2`, the mean resultant length tends to `1` as the concentration tends to
+/-- In every dimension, the mean resultant length tends to `1` as the concentration tends to
 infinity. -/
-theorem tendsto_vmfMeanResultantLength_atTop (hd : 2 ≤ d) :
+theorem tendsto_vmfMeanResultantLength_atTop (d : ℕ) :
     Tendsto (vmfMeanResultantLength d) atTop (𝓝 1) := by
-  obtain ⟨f, -, -, hf, heq⟩ := exists_eqOn_vmfMeanResultantLength hd
-  exact hf.congr' ((eventually_ge_atTop 0).mono fun κ hκ ↦ (heq hκ).symm)
+  have hpos : ∀ {n : ℕ}, 0 < n → Tendsto (vmfMeanResultantLength n) atTop (𝓝 1) := fun hn ↦ by
+    obtain ⟨f, -, -, hf, heq⟩ := exists_eqOn_vmfMeanResultantLength hn
+    exact hf.congr' ((eventually_ge_atTop 0).mono fun κ hκ ↦ (heq hκ).symm)
+  rcases d.eq_zero_or_pos with rfl | hd
+  · rw [show vmfMeanResultantLength 0 = fun κ ↦ (vmfMeanResultantLength 2 κ)⁻¹ from
+      funext vmfMeanResultantLength_zero_left]
+    simpa only [inv_one] using (hpos two_pos).inv₀ one_ne_zero
+  · exact hpos hd
 
-/-- In dimension `d ≥ 2`, the mean resultant length is less than `1` at every concentration
-`κ ≥ 0`. -/
-theorem vmfMeanResultantLength_lt_one (hd : 2 ≤ d) {κ : ℝ} (hκ : 0 ≤ κ) :
+/-- At nonpositive concentration `κ ≤ 0`, the formal Bessel ratio `vmfMeanResultantLength d κ` is
+nonpositive in every dimension `d : ℕ`. -/
+private theorem vmfMeanResultantLength_nonpos (d : ℕ) {κ : ℝ} (hκ : κ ≤ 0) :
+    vmfMeanResultantLength d κ ≤ 0 := by
+  rcases hκ.eq_or_lt with rfl | hκ
+  · simp
+  have hpos_dim : ∀ {n : ℕ}, 0 < n → vmfMeanResultantLength n κ ≤ 0 := fun {n} hn ↦ by
+    rcases n.even_or_odd with ⟨k, rfl⟩ | ⟨k, rfl⟩
+    · have hk : 1 ≤ k := by omega
+      have hb (m : ℕ) : besselI (m : ℝ) κ = (-1) ^ m * besselI (m : ℝ) (-κ) := by
+        rw [besselI_eq_rpow_mul, besselI_eq_rpow_mul, rpow_natCast, rpow_natCast]
+        have harg : (κ / 2) ^ 2 = (-κ / 2) ^ 2 := by ring
+        have hpow : (κ / 2) ^ m = (-1) ^ m * (-κ / 2) ^ m := by rw [← mul_pow]; congr 1; ring
+        rw [harg, hpow, mul_assoc]
+      have hd1 : ((k + k : ℕ) : ℝ) / 2 = (k : ℝ) := by push_cast; ring
+      have hd2 : (k : ℝ) - 1 = ((k - 1 : ℕ) : ℝ) := by rw [Nat.cast_sub hk, Nat.cast_one]
+      have hpow : (-1 : ℝ) ^ k = -((-1 : ℝ) ^ (k - 1)) := by
+        conv_lhs => rw [← Nat.sub_add_cancel hk, pow_succ]
+        ring
+      rw [vmfMeanResultantLength_def, hd1, hd2, hb k, hb (k - 1), hpow, neg_mul, neg_div,
+        mul_div_mul_left _ _ (pow_ne_zero _ (by norm_num))]
+      have hpos := vmfMeanResultantLength_pos hn (neg_pos.mpr hκ)
+      rw [vmfMeanResultantLength_def, hd1, hd2] at hpos
+      linarith
+    · have hd1 : ((2 * k + 1 : ℕ) : ℝ) / 2 = (k : ℝ) + 1 / 2 := by push_cast; ring
+      have hcos : cos (((k : ℝ) + 1 / 2) * π) = 0 := by
+        rw [show ((k : ℝ) + 1 / 2) * π = π / 2 + (k : ℤ) * π by push_cast; ring,
+          cos_add_int_mul_pi, cos_pi_div_two, mul_zero]
+      rw [vmfMeanResultantLength_def, hd1, besselI_eq_rpow_mul,
+        rpow_def_of_neg (by linarith : κ / 2 < 0), hcos, mul_zero, zero_mul, zero_div]
+  rcases d.eq_zero_or_pos with rfl | hd
+  · rw [vmfMeanResultantLength_zero_left]
+    exact inv_nonpos.mpr (hpos_dim two_pos)
+  · exact hpos_dim hd
+
+/-- In positive dimension `d > 0`, the mean resultant length is less than `1` at every real
+concentration `κ`. -/
+theorem vmfMeanResultantLength_lt_one (hd : 0 < d) (κ : ℝ) :
     vmfMeanResultantLength d κ < 1 := by
-  obtain ⟨f, hf, -, hlim, heq⟩ := exists_eqOn_vmfMeanResultantLength hd
-  rw [heq hκ]
-  exact (hf (lt_add_one κ)).trans_le (hf.monotone.ge_of_tendsto hlim _)
+  rcases le_or_gt 0 κ with hκ | hκ
+  · obtain ⟨f, hf, -, hlim, heq⟩ := exists_eqOn_vmfMeanResultantLength hd
+    rw [heq hκ]
+    exact (hf (lt_add_one κ)).trans_le (hf.monotone.ge_of_tendsto hlim _)
+  · exact (vmfMeanResultantLength_nonpos d hκ.le).trans_lt zero_lt_one
 
-/-- In dimension `d ≥ 2`, the mean resultant length maps `[0, ∞)` onto `[0, 1)`. -/
-theorem image_vmfMeanResultantLength_Ici (hd : 2 ≤ d) :
+/-- In positive dimension `d > 0`, the mean resultant length maps `[0, ∞)` onto `[0, 1)`. -/
+theorem image_vmfMeanResultantLength_Ici (hd : 0 < d) :
     vmfMeanResultantLength d '' Ici 0 = Ico 0 1 := by
   refine Subset.antisymm ?_ fun y ⟨hy0, hy1⟩ ↦ ?_
   · rintro _ ⟨κ, hκ, rfl⟩
-    exact ⟨vmfMeanResultantLength_nonneg (by omega) hκ, vmfMeanResultantLength_lt_one hd hκ⟩
-  obtain ⟨K, hK, hK0⟩ := (((tendsto_vmfMeanResultantLength_atTop hd).eventually
+    exact ⟨vmfMeanResultantLength_nonneg hd hκ, vmfMeanResultantLength_lt_one hd κ⟩
+  obtain ⟨K, hK, hK0⟩ := (((tendsto_vmfMeanResultantLength_atTop d).eventually
     (lt_mem_nhds hy1)).and (eventually_ge_atTop 0)).exists
   obtain ⟨κ, hκ, rfl⟩ := intermediate_value_Icc hK0
     ((continuousOn_vmfMeanResultantLength hd).mono Icc_subset_Ici_self)

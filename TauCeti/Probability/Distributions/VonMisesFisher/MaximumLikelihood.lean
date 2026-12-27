@@ -22,7 +22,7 @@ We maximize over unit directions `m` and concentrations `κ ≥ 0`.
   log-likelihood with the sum of the log densities for `κ ≥ 0`.
 * For `n > 0`, `TauCeti.Probability.isMaxOn_vmfLogLikelihood_iff_integral_eq`
   characterizes maximizers by equality of the fitted mean and the sample mean `S / n`.
-* For `d ≥ 2` and `0 < ‖S‖`, `TauCeti.Probability.isMaxOn_vmfLogLikelihood_iff`
+* For `0 < ‖S‖`, `TauCeti.Probability.isMaxOn_vmfLogLikelihood_iff`
   splits this criterion into the direction `m = S / ‖S‖` and the concentration equation
   `A_d(κ) = ‖S‖ / n`, where `A_d` is `TauCeti.Probability.vmfMeanResultantLength d`.
   The criterion includes aligned samples and does not assert that a maximizer exists.
@@ -123,10 +123,9 @@ theorem isMaxOn_vmfLogLikelihood_iff_integral_eq [Nonempty ι]
   refine ⟨fun h ζ ↦ ?_, fun h q _ ↦ h (q.2 • (q.1 : E))⟩
   simpa only [norm_smul_sphereDirection] using h (sphereDirection p.1 ζ, ‖ζ‖) (norm_nonneg ζ)
 
-/-- In dimension at least two, for a sample with nonzero resultant, a feasible
-pair maximizes the log-likelihood exactly when its direction and mean resultant length
-agree with those of the sample. -/
-theorem isMaxOn_vmfLogLikelihood_iff (hd : 2 ≤ Module.finrank ℝ E)
+/-- For a sample with nonzero resultant, a feasible pair maximizes the log-likelihood exactly when
+its direction and mean resultant length agree with those of the sample. -/
+theorem isMaxOn_vmfLogLikelihood_iff
     (x : ι → sphere (0 : E) 1) (hS : 0 < ‖∑ i, (x i : E)‖)
     (p : sphere (0 : E) 1 × ℝ) (hp : 0 ≤ p.2) :
     IsMaxOn (fun q : sphere (0 : E) 1 × ℝ ↦ vmfLogLikelihood x q.1 q.2) {q | 0 ≤ q.2} p ↔
@@ -134,10 +133,11 @@ theorem isMaxOn_vmfLogLikelihood_iff (hd : 2 ≤ Module.finrank ℝ E)
         vmfMeanResultantLength (Module.finrank ℝ E) p.2 = ‖∑ i, (x i : E)‖ / Fintype.card ι) := by
   have : Nonempty ι := Finset.univ_nonempty_iff.mp
     (Finset.nonempty_of_sum_ne_zero (norm_pos_iff.mp hS))
+  have : Nontrivial E := nontrivial_of_ne (p.1 : E) 0 (ne_zero_of_mem_sphere one_ne_zero p.1)
   have hn : 0 < (Fintype.card ι : ℝ) := Nat.cast_pos.mpr Fintype.card_pos
-  have hA := vmfMeanResultantLength_nonneg (by omega : 0 < Module.finrank ℝ E) hp
+  have hA := vmfMeanResultantLength_nonneg (Module.finrank_pos (R := ℝ) (M := E)) hp
   rw [isMaxOn_vmfLogLikelihood_iff_integral_eq x p hp,
-    integral_coe_vonMisesFisherMeasure hd _ hp]
+    integral_coe_vonMisesFisherMeasure _ hp]
   -- Compare n A_d(κ) • m with the resultant before separating direction and length.
   rw [eq_inv_smul_iff₀ hn.ne', smul_smul, smul_coe_sphere_eq_iff (mul_nonneg hn.le hA) _ hS,
     eq_div_iff hn.ne', mul_comm _ (Fintype.card ι : ℝ)]
