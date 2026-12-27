@@ -190,12 +190,9 @@ theorem IsMinimalLift.bijOn_image_inertia (h : ρ.IsMinimalLift R e ρbar) {ℓ 
     (hram : ¬ρbar.IsUnramifiedAt R ℓ) (Q : Ideal R) (hQ : Q.IsPrime)
     (hQℓ : Q.LiesOver (Ideal.span {(ℓ : ℤ)})) (hvex : ρbar.IsVexingAt ℓ Q) :
     Set.BijOn (GeneralLinearGroup.map ((e : ResidueField A →+* k).comp (residue A)))
-      (ρ '' (Q.inertia G : Set G)) (ρbar '' (Q.inertia G : Set G)) := by
-  refine ⟨?_, h.injOn_image_inertia hℓ hram Q hQ hQℓ hvex, ?_⟩
-  · rintro _ ⟨g, hg, rfl⟩
-    exact ⟨g, hg, (h.map_apply g).symm⟩
-  · rintro _ ⟨g, hg, rfl⟩
-    exact ⟨ρ g, ⟨g, hg, rfl⟩, h.map_apply g⟩
+      (ρ '' (Q.inertia G : Set G)) (ρbar '' (Q.inertia G : Set G)) :=
+  Set.bijOn_image_image (f := _root_.id) (fun g ↦ (h.map_apply g).symm) (Set.bijOn_id _)
+    (h.injOn_image_inertia hℓ hram Q hQ hQℓ hvex)
 
 /-- **Conjugating a minimal lift.** For an invertible matrix `M` over `A` with reduction `Mbar`,
 if `ρ` is a minimal lift of `ρbar` then `M ρ M⁻¹` is a minimal lift of `Mbar ρbar Mbar⁻¹`. Its
