@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Matrix.Frobenius
 public import TauCeti.Analysis.Matrix.RowMajor
+import TauCeti.Analysis.InnerProductSpace.Conjugation
 
 /-!
 # Hilbert–Schmidt coordinates for matrices
@@ -29,42 +30,33 @@ public theorem inner_eq_trace_toMatrix (x y : EuclideanSpace 𝕜 (m × n)) :
   simp only [PiLp.inner_apply, Fintype.sum_prod_type, toMatrix_apply]
 
 /-- Conjugate transpose as a conjugate-linear isometry of the Euclidean entry spaces. -/
-public noncomputable def matrixAdjoint :
-    EuclideanSpace 𝕜 (m × n) ≃ₗᵢ⋆[𝕜] EuclideanSpace 𝕜 (n × m) := by
-  let e : EuclideanSpace 𝕜 (m × n) ≃ₗ[𝕜] Matrix m n 𝕜 :=
-    toMatrix.toLinearEquiv ⟨toMatrix_add, toMatrix_smul⟩
-  let f : EuclideanSpace 𝕜 (n × m) ≃ₗ[𝕜] Matrix n m 𝕜 :=
-    toMatrix.toLinearEquiv ⟨toMatrix_add, toMatrix_smul⟩
-  let J := (e.trans (Matrix.conjTransposeLinearEquiv m n 𝕜 𝕜)).trans f.symm
-  refine ⟨J, fun x => ?_⟩
-  have h : toMatrix (J x) = (toMatrix x)ᴴ := f.apply_symm_apply _
-  apply (sq_eq_sq₀ (norm_nonneg _) (norm_nonneg _)).mp
-  rw [← inner_self_eq_norm_sq (𝕜 := 𝕜), ← inner_self_eq_norm_sq (𝕜 := 𝕜),
-    inner_eq_trace_toMatrix, inner_eq_trace_toMatrix, h, Matrix.conjTranspose_conjTranspose,
-    Matrix.trace_mul_comm]
-
-/-- Reshaping the adjoint vector gives the conjugate transpose of the reshaped vector. -/
-@[simp] public theorem toMatrix_matrixAdjoint (x : EuclideanSpace 𝕜 (m × n)) :
-    toMatrix (matrixAdjoint x) = (toMatrix x)ᴴ :=
-  toMatrix.apply_symm_apply _
+public noncomputable def conjTransposeₗᵢ :
+    EuclideanSpace 𝕜 (m × n) ≃ₗᵢ⋆[𝕜] EuclideanSpace 𝕜 (n × m) :=
+  (basisFun (m × n) 𝕜).conjugation.trans
+    (LinearIsometryEquiv.piLpCongrLeft 2 𝕜 𝕜 (Equiv.prodComm m n))
 
 /-- The entry in position `(i, j)` is the conjugate of the entry in position `(j, i)`. -/
-@[simp] public theorem matrixAdjoint_apply (x : EuclideanSpace 𝕜 (m × n)) (i : n) (j : m) :
-    matrixAdjoint x (i, j) = conj (x (j, i)) := by
-  rw [← toMatrix_apply, toMatrix_matrixAdjoint, Matrix.conjTranspose_apply, toMatrix_apply,
-    RCLike.star_def]
+@[simp] public theorem conjTransposeₗᵢ_apply (x : EuclideanSpace 𝕜 (m × n)) (i : n) (j : m) :
+    conjTransposeₗᵢ x (i, j) = conj (x (j, i)) := by
+  simp [conjTransposeₗᵢ, Equiv.piCongrLeft', RCLike.star_def]
+
+/-- Reshaping the adjoint vector gives the conjugate transpose of the reshaped vector. -/
+@[simp] public theorem toMatrix_conjTransposeₗᵢ (x : EuclideanSpace 𝕜 (m × n)) :
+    toMatrix (conjTransposeₗᵢ x) = (toMatrix x)ᴴ := by
+  ext i j
+  simp [RCLike.star_def]
 
 /-- Taking the coordinate adjoint twice recovers the original vector. -/
-@[simp] public theorem matrixAdjoint_matrixAdjoint (x : EuclideanSpace 𝕜 (m × n)) :
-    matrixAdjoint (matrixAdjoint x) = x := by
+@[simp] public theorem conjTransposeₗᵢ_conjTransposeₗᵢ (x : EuclideanSpace 𝕜 (m × n)) :
+    conjTransposeₗᵢ (conjTransposeₗᵢ x) = x := by
   apply toMatrix.injective
   simp
 
 /-- The adjoint with the two index types reversed is the inverse adjoint. -/
-@[simp] public theorem matrixAdjoint_symm :
-    (matrixAdjoint : EuclideanSpace 𝕜 (m × n) ≃ₗᵢ⋆[𝕜] _).symm = matrixAdjoint := by
+@[simp] public theorem conjTransposeₗᵢ_symm :
+    (conjTransposeₗᵢ : EuclideanSpace 𝕜 (m × n) ≃ₗᵢ⋆[𝕜] _).symm = conjTransposeₗᵢ := by
   ext1 x
-  apply matrixAdjoint.injective
+  apply conjTransposeₗᵢ.injective
   simp
 
 end EuclideanSpace

@@ -14,11 +14,11 @@ public import TauCeti.Analysis.Matrix.RowMajor.Frobenius
 Take the density matrix `h = diag(2/3, 1/3)`. Right multiplication by its positive square root
 embeds the Hermitian matrices as a standard real subspace of the Hilbert–Schmidt space. We
 identify its modular conjugation with matrix adjoint and compute its modular group on the
-upper off-diagonal matrix unit.
+two off-diagonal matrix units.
 
 The sum of the real projections onto the subspace and its multiple by `i` has eigenvalues
-`2/3` and `4/3` on the upper and lower off-diagonal units respectively. The phase on the
-upper unit is `2^(it)`. Reversing the order of the two imaginary powers would give `2^(-it)`.
+`2/3` and `4/3` on the upper and lower off-diagonal units respectively. The modular phases are
+`2^(it)` and `2^(-it)`. Reversing the order of the two imaginary powers interchanges them.
 
 The bounded projection convention follows Rieffel and van Daele, *A bounded operator approach
 to Tomita–Takesaki theory*, §§2–3.
@@ -121,35 +121,6 @@ private theorem mul_sqrtDensity_apply (A : Matrix (Fin 2) (Fin 2) ℂ) (i j : Fi
     (A * sqrtDensity) i j = A i j * columnScale j := by
   rw [sqrtDensity, Matrix.mul_diagonal]
 
-private theorem mem_K_iff (x : H) : x ∈ K ↔ ∃ A : Matrix (Fin 2) (Fin 2) ℂ,
-    A.IsHermitian ∧ toMatrix x = A * sqrtDensity := by
-  constructor
-  · intro hx
-    obtain ⟨hx₀, hx₁, hx⟩ := mem_K.mp hx
-    let A : Matrix (Fin 2) (Fin 2) ℂ := Matrix.of fun i j => x (i, j) / columnScale j
-    have hab : Aᴴ 1 0 = A 1 0 := by
-      simp only [Matrix.conjTranspose_apply, Complex.star_def, A, Matrix.of_apply]
-      rw [map_div₀, conj_columnScale, hx, columnScale_zero]
-      have ha : (Real.sqrt 2 : ℂ) ≠ 0 := by positivity
-      field_simp [ha, columnScale_ne_zero]
-    refine ⟨A, Matrix.IsHermitian.ext (fun i j => ?_), Matrix.ext (fun i j => ?_)⟩
-    · fin_cases i <;> fin_cases j
-      · simp [A, conj_eq_iff_im.mpr hx₀]
-      · simpa using (congrArg conj hab).symm
-      · exact hab
-      · simp [A, conj_eq_iff_im.mpr hx₁]
-    · simp [A, mul_sqrtDensity_apply, div_mul_cancel₀ _ (columnScale_ne_zero _)]
-  · rintro ⟨A, hA, hX⟩
-    have h (i j) : x (i, j) = A i j * columnScale j := by
-      rw [← toMatrix_apply, hX, mul_sqrtDensity_apply]
-    have hs (i j) : conj (A j i) = A i j := hA.apply i j
-    apply mem_K.mpr
-    refine ⟨conj_eq_iff_im.mp ?_, conj_eq_iff_im.mp ?_, ?_⟩
-    · rw [h, map_mul, conj_columnScale, hs]
-    · rw [h, map_mul, conj_columnScale, hs]
-    · rw [h, h, map_mul, conj_columnScale, hs, columnScale_zero]
-      ring
-
 private theorem projectionSum_coordinates (x : H) :
     K.projectionSum x =
       toMatrix.symm !![x (0, 0), (2 / 3 : ℂ) * x (0, 1); (4 / 3 : ℂ) * x (1, 0), x (1, 1)] := by
@@ -197,27 +168,62 @@ private theorem standard_toClosedSubmodule : standard.toClosedSubmodule = K := (
 
 /-- This standard subspace consists of Hermitian matrices times the square root of the density. -/
 public theorem mem_standard_iff (x : H) : x ∈ standard.toClosedSubmodule ↔
-    ∃ A : Matrix (Fin 2) (Fin 2) ℂ, A.IsHermitian ∧ toMatrix x = A * sqrtDensity :=
-  mem_K_iff x
+    ∃ A : Matrix (Fin 2) (Fin 2) ℂ, A.IsHermitian ∧ toMatrix x = A * sqrtDensity := by
+  rw [standard_toClosedSubmodule]
+  constructor
+  · intro hx
+    obtain ⟨hx₀, hx₁, hx⟩ := mem_K.mp hx
+    let A : Matrix (Fin 2) (Fin 2) ℂ := Matrix.of fun i j => x (i, j) / columnScale j
+    have hab : Aᴴ 1 0 = A 1 0 := by
+      simp only [Matrix.conjTranspose_apply, Complex.star_def, A, Matrix.of_apply]
+      rw [map_div₀, conj_columnScale, hx, columnScale_zero]
+      have ha : (Real.sqrt 2 : ℂ) ≠ 0 := by positivity
+      field_simp [ha, columnScale_ne_zero]
+    refine ⟨A, Matrix.IsHermitian.ext (fun i j => ?_), Matrix.ext (fun i j => ?_)⟩
+    · fin_cases i <;> fin_cases j
+      · simp [A, conj_eq_iff_im.mpr hx₀]
+      · simpa using (congrArg conj hab).symm
+      · exact hab
+      · simp [A, conj_eq_iff_im.mpr hx₁]
+    · simp [A, mul_sqrtDensity_apply, div_mul_cancel₀ _ (columnScale_ne_zero _)]
+  · rintro ⟨A, hA, hX⟩
+    have h (i j) : x (i, j) = A i j * columnScale j := by
+      rw [← toMatrix_apply, hX, mul_sqrtDensity_apply]
+    have hs (i j) : conj (A j i) = A i j := hA.apply i j
+    apply mem_K.mpr
+    refine ⟨conj_eq_iff_im.mp ?_, conj_eq_iff_im.mp ?_, ?_⟩
+    · rw [h, map_mul, conj_columnScale, hs]
+    · rw [h, map_mul, conj_columnScale, hs]
+    · rw [h, h, map_mul, conj_columnScale, hs, columnScale_zero]
+      ring
 
-private theorem matrixAdjoint_mem_symplComp (x : H) :
-    x ∈ K ↔ matrixAdjoint x ∈ K.symplComp := by
+private theorem conjTransposeₗᵢ_mem_symplComp_iff (x : H) :
+    conjTransposeₗᵢ x ∈ K.symplComp ↔ x ∈ K := by
   -- Orthogonality to iK is detected by projecting onto iK.
   rw [ClosedSubmodule.symplComp, ← K.mulI.mem_orthogonal_toSubmodule_iff,
     ← K.mulI.toSubmodule.starProjection_apply_eq_zero_iff]
   rw [K.starProjection_mulI_apply,
     starProjection_eq_project, neg_eq_zero, smul_eq_zero_iff_right I_ne_zero, mem_K]
-  have h₀ : project (I • matrixAdjoint x) (0, 0) = (x (0, 0)).im := by
+  have h₀ : project (I • conjTransposeₗᵢ x) (0, 0) = (x (0, 0)).im := by
     simp [project]
-  have h₁ : project (I • matrixAdjoint x) (1, 1) = (x (1, 1)).im := by
+  have h₁ : project (I • conjTransposeₗᵢ x) (1, 1) = (x (1, 1)).im := by
     simp [project]
-  have ho : offProjection (I • matrixAdjoint x) =
+  have ho : offProjection (I • conjTransposeₗᵢ x) =
       I * (conj (x (1, 0)) - (Real.sqrt 2 : ℂ) * x (0, 1)) / 3 := by
     simp [offProjection, map_mul]
     ring
   constructor
+  · intro hx
+    have he : offProjection (I • conjTransposeₗᵢ x) = 0 := by
+      simpa [project] using congrArg (fun v : H => v (0, 1)) hx
+    rw [ho, div_eq_zero_iff, mul_eq_zero] at he
+    have h := sub_eq_zero.mp ((he.resolve_right (by norm_num)).resolve_left I_ne_zero)
+    refine ⟨?_, ?_, ?_⟩
+    · simpa [hx] using h₀.symm
+    · simpa [hx] using h₁.symm
+    · simpa [map_mul] using congrArg conj h
   · rintro ⟨hx₀, hx₁, hx⟩
-    have he : offProjection (I • matrixAdjoint x) = 0 := by
+    have he : offProjection (I • conjTransposeₗᵢ x) = 0 := by
       rw [ho, hx]
       simp [map_mul]
     apply PiLp.ext
@@ -227,35 +233,26 @@ private theorem matrixAdjoint_mem_symplComp (x : H) :
     · simpa [project] using he
     · simp [project, he]
     · simpa [hx₁] using h₁
-  · intro hx
-    have he : offProjection (I • matrixAdjoint x) = 0 := by
-      simpa [project] using congrArg (fun v : H => v (0, 1)) hx
-    rw [ho, div_eq_zero_iff, mul_eq_zero] at he
-    have h := sub_eq_zero.mp ((he.resolve_right (by norm_num)).resolve_left I_ne_zero)
-    refine ⟨?_, ?_, ?_⟩
-    · simpa [hx] using h₀.symm
-    · simpa [hx] using h₁.symm
-    · simpa [map_mul] using congrArg conj h
 
-private theorem inner_matrixAdjoint_nonneg {x : H} (hx : x ∈ K) :
-    0 ≤ (inner ℂ x (matrixAdjoint x)).re := by
+private theorem re_inner_conjTransposeₗᵢ_nonneg {x : H} (hx : x ∈ K) :
+    0 ≤ (inner ℂ x (conjTransposeₗᵢ x)).re := by
   obtain ⟨hx₀, hx₁, hx⟩ := mem_K.mp hx
   rw [inner_coordinates]
-  simp only [matrixAdjoint_apply, hx, add_re, mul_re, mul_im, conj_re, conj_im, ofReal_re,
+  simp only [conjTransposeₗᵢ_apply, hx, add_re, mul_re, mul_im, conj_re, conj_im, ofReal_re,
     ofReal_im, zero_mul, sub_zero, hx₀, hx₁, neg_zero, mul_zero]
   nlinarith [mul_nonneg (Real.sqrt_nonneg 2) (sq_nonneg (x (0, 1)).re),
     mul_nonneg (Real.sqrt_nonneg 2) (sq_nonneg (x (0, 1)).im),
     sq_nonneg (x (0, 0)).re, sq_nonneg (x (1, 1)).re]
 
 /-- The canonical modular conjugation is matrix adjoint in Hilbert–Schmidt coordinates. -/
-@[simp] public theorem modularConjugation_eq_matrixAdjoint :
-    standard.modularConjugation = matrixAdjoint :=
+@[simp] public theorem modularConjugation_eq_conjTransposeₗᵢ :
+    standard.modularConjugation = conjTransposeₗᵢ :=
   (standard.eq_modularConjugation_iff.mpr
-    ⟨matrixAdjoint_matrixAdjoint, matrixAdjoint_mem_symplComp,
-      fun _ hy => inner_matrixAdjoint_nonneg hy⟩).symm
+    ⟨conjTransposeₗᵢ_conjTransposeₗᵢ, fun x => (conjTransposeₗᵢ_mem_symplComp_iff x).symm,
+      fun _ hy => re_inner_conjTransposeₗᵢ_nonneg hy⟩).symm
 
 /-- The upper off-diagonal matrix unit has projection sum eigenvalue (2/3). -/
-@[simp↓] public theorem projectionSum_single_01 :
+@[simp↓] public theorem projectionSum_single_zero_one :
     standard.toClosedSubmodule.projectionSum (single (0, 1) 1) = (2 / 3 : ℂ) • single (0, 1) 1 := by
   rw [standard_toClosedSubmodule, projectionSum_coordinates]
   apply PiLp.ext
@@ -263,28 +260,44 @@ private theorem inner_matrixAdjoint_nonneg {x : H} (hx : x ∈ K) :
   fin_cases i <;> fin_cases j <;> simp
 
 /-- The lower off-diagonal matrix unit has projection sum eigenvalue (4/3). -/
-@[simp↓] public theorem projectionSum_single_10 :
+@[simp↓] public theorem projectionSum_single_one_zero :
     standard.toClosedSubmodule.projectionSum (single (1, 0) 1) = (4 / 3 : ℂ) • single (1, 0) 1 := by
   rw [standard_toClosedSubmodule, projectionSum_coordinates]
   apply PiLp.ext
   rintro ⟨i, j⟩
   fin_cases i <;> fin_cases j <;> simp
 
-/-- The upper off-diagonal matrix unit acquires the phase (2^{it}). -/
-@[simp] public theorem modularGroup_single_01 (t : ℝ) :
-    standard.modularGroup t (single (0, 1) 1) =
-      (2 : ℂ) ^ ((t : ℂ) * Complex.I) • single (0, 1) 1 := by
-  have h : standard.toClosedSubmodule.toSubmodule.starProjection.complexLinearPart
-      (single (0, 1) 1) = (1 / 3 : ℂ) • single (0, 1) 1 := by
+-- The projection average has eigenvalue r/2 when the sum has eigenvalue r.
+private theorem modularGroup_apply_of_projectionSum_eq_smul {x : H} {r : ℂ}
+    (hx : standard.toClosedSubmodule.projectionSum x = r • x) (t : ℝ) :
+    standard.modularGroup t x =
+      Complex.exp ((Real.log ‖(1 - r / 2) / (r / 2)‖ : ℂ) * (t * I)) • x := by
+  have h : standard.toClosedSubmodule.toSubmodule.starProjection.complexLinearPart x =
+      (r / 2) • x := by
     rw [ClosedSubmodule.complexLinearPart_starProjection_apply,
-      ← ClosedSubmodule.projectionSum_apply, projectionSum_single_01, ← Complex.coe_smul, smul_smul]
-    norm_num
-  rw [standard.hasBorelPhase_modularGroup.apply_of_apply_eq_smul h t,
-    show (1 - (1 / 3 : ℂ)) / (1 / 3) = 2 by norm_num, Complex.norm_ofNat]
-  rw [Complex.cpow_def_of_ne_zero (by norm_num : (2 : ℂ) ≠ 0), ofReal_mul,
-    ofReal_log (by norm_num : (0 : ℝ) ≤ 2), ofReal_ofNat]
+      ← ClosedSubmodule.projectionSum_apply, hx, ← Complex.coe_smul, smul_smul]
+    simp [div_eq_mul_inv, mul_comm]
+  rw [standard.hasBorelPhase_modularGroup.apply_of_apply_eq_smul h t, ofReal_mul]
   congr 2
   ring
+
+/-- The upper off-diagonal matrix unit acquires the phase `2^(it)`. -/
+@[simp] public theorem modularGroup_single_zero_one (t : ℝ) :
+    standard.modularGroup t (single (0, 1) 1) =
+      (2 : ℂ) ^ ((t : ℂ) * Complex.I) • single (0, 1) 1 := by
+  rw [modularGroup_apply_of_projectionSum_eq_smul projectionSum_single_zero_one,
+    show (1 - (2 / 3 : ℂ) / 2) / (2 / 3 / 2) = 2 by norm_num,
+    Complex.cpow_def_of_ne_zero (by norm_num : (2 : ℂ) ≠ 0)]
+  simp
+
+/-- The lower off-diagonal matrix unit acquires the phase `2^(-it)`. -/
+@[simp] public theorem modularGroup_single_one_zero (t : ℝ) :
+    standard.modularGroup t (single (1, 0) 1) =
+      (2 : ℂ) ^ (-((t : ℂ) * Complex.I)) • single (1, 0) 1 := by
+  rw [modularGroup_apply_of_projectionSum_eq_smul projectionSum_single_one_zero,
+    show (1 - (4 / 3 : ℂ) / 2) / (4 / 3 / 2) = 2⁻¹ by norm_num,
+    Complex.cpow_def_of_ne_zero (by norm_num : (2 : ℂ) ≠ 0)]
+  simp [mul_neg]
 
 end
 
