@@ -540,7 +540,9 @@ include hp hk in
 characteristic `p ≠ 2` prime to `q`, let `ρbar` be a locally constant protected representation of
 `G_K` over `k`, and let `ψ` be a continuous lift of `det ρbar` to `Λ` trivial on inertia. The
 continuous lifts of `ρbar` to `A` with unipotent inertia and determinant `ψ` correspond, naturally
-in `A`, to the morphisms `Λ⟦X₀, X₁, X₂⟧ ⟶ A`. -/
+in `A`, to the morphisms `Λ⟦X₀, X₁, X₂⟧ ⟶ A`. The field `K` may live in another universe than the
+coefficients, which the corepresentation
+`MonoidHom.IsProtectedAt.nonempty_unipotentInertiaCorepresentableBy` does not allow. -/
 theorem exists_unipotentInertiaHomEquiv (h2 : (2 : k) ≠ 0) (hc : IsLocallyConstant ρbar)
     (hψI : inertiaSubgroup K ≤ ψ.ker)
     (hψc : ∀ A : ArtinLocalAlg Λ k,

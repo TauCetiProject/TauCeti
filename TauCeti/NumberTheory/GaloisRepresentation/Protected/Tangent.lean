@@ -174,7 +174,8 @@ theorem mem_unramifiedH1_iff_firstOrderMatrix_sub_one_sq_eq_zero
     rw [map_nsmul, ← Nat.cast_smul_eq_nsmul k, smul_eq_zero] at hm
     exact hm.resolve_left ((CharP.cast_eq_zero_iff k p _).not.2 hpℓ)
   exact TauCeti.mem_unramifiedH1_iff_firstOrderMatrix_sub_one_sq_eq_zero hψ
-    (h.wildInertiaSubgroup_le_ker hp) hM (Ne.isUnit h2) hτ (h.map_inertiaSubgroup_eq_zpowers_and_isConj hc hp
+    (h.wildInertiaSubgroup_le_ker hp) hM (Ne.isUnit h2) hτ
+    (h.map_inertiaSubgroup_eq_zpowers_and_isConj hc hp
       (topologicalClosure_zpowers_inertiaPadicTameCharacter_eq_top hp hτ)).2 c
 
 omit [TopologicalSpace M] [IsTopologicalAddGroup M] [DiscreteTopology M]

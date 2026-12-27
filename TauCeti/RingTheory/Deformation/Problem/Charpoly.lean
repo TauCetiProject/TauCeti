@@ -113,6 +113,7 @@ theorem mem_charpolyOn_obj_iff {ρ : Lift ρbar A} :
 
 /-- Pulling back the condition on characteristic polynomials on `T` along `ι` gives the condition on
 the image of `T`. -/
+@[simp]
 theorem comap_charpolyOn {H : Type*} [Monoid H] [TopologicalSpace H] (ι : H →ₜ* G) (T : Set H)
     (h : ∀ x ∈ T, (ρbar (ι x) : Matrix n n k).charpoly = (P (ι x)).map (algebraMap Λ k)) :
     (charpolyOn (ρbar := ρbar.comp (ι : H →* G)) T (fun x ↦ P (ι x)) h).comap ι =
