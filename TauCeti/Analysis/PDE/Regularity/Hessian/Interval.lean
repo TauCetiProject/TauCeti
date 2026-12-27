@@ -102,10 +102,8 @@ theorem norm_le_of_neg_mul_iteratedGradient_eq_of_Ioo {σ : ℝ → ℝ} {lam : 
       Real.norm_of_nonneg (hlam.trans_le hσx).le, ← mul_assoc]
     exact le_mul_of_one_le_left (norm_nonneg _) ((one_le_inv_mul₀ hlam).2 hσx)
   have hlow := Wkp.norm_lowerOrder_le_of_mem_w1p0Submodule u hu0
-  -- `‖u‖² = ‖u‖_{W^{1,p}}² + ‖u''‖²`, so `‖u‖ ≤ ‖u‖_{W^{1,p}} + ‖u''‖`.
-  have hu2 := Wkp.norm_sq_eq_norm_lowerOrder_sq_add_norm_iteratedGradient_sq_succ 0 u
-  have hu1 : ‖u‖ ≤ ‖Wkp.lowerOrder 1 u‖ + ‖D‖ := by
-    nlinarith [norm_nonneg u, norm_nonneg (Wkp.lowerOrder 1 u), norm_nonneg D]
+  have hu1 : ‖u‖ ≤ ‖Wkp.lowerOrder 1 u‖ + ‖D‖ :=
+    Wkp.norm_le_norm_lowerOrder_add_norm_iteratedGradient 1 u
   calc ‖u‖ ≤ (1 + 2 * (b - a) + 2 * (b - a) ^ 2) * ‖D‖ := by linarith
     _ ≤ (1 + 2 * (b - a) + 2 * (b - a) ^ 2) * (lam⁻¹ * ‖f‖) :=
         mul_le_mul_of_nonneg_left hD (by nlinarith)
