@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.CategoryTheory.Monoidal.InvertibleObject
-public import TauCeti.CategoryTheory.Triangulated.ThickTensor.Prime
+public import TauCeti.CategoryTheory.Triangulated.ThickTensor.Prime.Basic
 import TauCeti.CategoryTheory.Monoidal.Preadditive.OfAdditive
 import TauCeti.CategoryTheory.Monoidal.Shift
 import TauCeti.CategoryTheory.Monoidal.ZeroMorphisms
