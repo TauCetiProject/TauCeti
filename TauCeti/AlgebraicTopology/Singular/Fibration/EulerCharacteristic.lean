@@ -10,7 +10,6 @@ public import TauCeti.AlgebraicTopology.Cellular.EulerCharacteristic.FiniteCWTyp
 public import TauCeti.AlgebraicTopology.Singular.Fibration.AttachedToBase
 
 import TauCeti.Algebra.BigOperators.Finprod
-import TauCeti.AlgebraicTopology.Singular.Contractible
 import TauCeti.AlgebraicTopology.Singular.Fibration.SerreLocalSystem
 import TauCeti.AlgebraicTopology.Singular.Fibration.Skeleton
 import TauCeti.AlgebraicTopology.Singular.FilteredSpace.Finrank
