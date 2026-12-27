@@ -8,9 +8,11 @@ module
 public import TauCeti.AlgebraicGeometry.ModularCurve.CoarseModuli.Basic
 public import TauCeti.AlgebraicGeometry.ModularCurve.FullLevel
 public import TauCeti.AlgebraicGeometry.ModularCurve.JLine
+import TauCeti.AlgebraicGeometry.AffineSpace.Basic
 import TauCeti.AlgebraicGeometry.EllipticCurve.ModularForm.WeightZero
 import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.VariableChange.Geom
 import TauCeti.AlgebraicGeometry.ModularCurve.CoarseModuli.Glue
+import TauCeti.AlgebraicGeometry.ModularCurve.Ell.ChangeOfBase
 import TauCeti.AlgebraicGeometry.ModularCurve.Ell.Invariant.Ext
 import TauCeti.AlgebraicGeometry.ModularCurve.Ell.Weierstrass
 
@@ -47,6 +49,8 @@ structures or of Legendre curves. Here these enter only through the existence of
   elliptic curves over `R`-schemes is a unique polynomial in the `j`-invariant.
 * `TauCeti.AlgebraicGeometry.EllObj.existsUnique_toJLine_desc`: every natural family of morphisms
   from the bases of elliptic curves to a scheme factors uniquely through `Spec R[j]`.
+* `TauCeti.AlgebraicGeometry.EllObj.invariant_eq_of_j_eq`: over any base scheme, natural families of
+  morphisms take equal values at elliptic curves with the same `j`-invariant.
 * `TauCeti.AlgebraicGeometry.CoarseModuliData.jLine`: `Spec R[j]` is the coarse moduli scheme of
   every moduli problem with exactly one level structure on each elliptic curve.
 * `TauCeti.AlgebraicGeometry.ModuliProblem.exists_coarseModuliData_gamma_one` and
@@ -70,26 +74,6 @@ attribute [local instance high] Ring.toIntAlgebra
 universe u
 
 namespace TauCeti.AlgebraicGeometry
-
-section FunctionHom
-
-variable {S T : Scheme.{u}}
-
-/-- The morphism to the affine line over `ℤ` given by a function. -/
-private noncomputable def functionHom (x : Γ(S, ⊤)) :
-    S ⟶ Spec (.of (MvPolynomial PUnit.{u + 1} (ULift.{u} ℤ))) :=
-  (AffineSpace.toSpecMvPolyIntEquiv PUnit).symm fun _ ↦ x
-
-private theorem functionHom_injective : Function.Injective (functionHom (S := S)) := fun _ _ h ↦
-  congrFun ((AffineSpace.toSpecMvPolyIntEquiv PUnit).symm.injective h) ⟨⟩
-
-private theorem comp_functionHom (f : S ⟶ T) (x : Γ(T, ⊤)) :
-    f ≫ functionHom x = functionHom (f.appTop x) := by
-  apply (AffineSpace.toSpecMvPolyIntEquiv PUnit).injective
-  ext
-  simp only [AffineSpace.toSpecMvPolyIntEquiv_comp, functionHom, Equiv.apply_symm_apply]
-
-end FunctionHom
 
 namespace EllObj
 
@@ -163,16 +147,22 @@ theorem existsUnique_toJLine_appTop_eq : ∃! p : R[X], ∀ X : EllObj (Spec (.o
     rw [EllipticCurveGeom.toJLine_appTop, j_toEllipticCurveGeom,
       ← Scheme.ΓSpecIso_inv_naturality, aeval_def]
     exact (hom_eval₂ q _ (Scheme.ΓSpecIso (.of S)).inv.hom W.j).symm
-  refine ⟨p, fun X ↦ functionHom_injective ?_, fun q hq ↦ aeval_j_injective R ?_⟩
-  · refine invariant_ext_of_weierstrassCurve (fun X ↦ functionHom
+  -- a function is a morphism to the affine line over `ℤ`
+  let F {S : Scheme.{u}} (x : Γ(S, ⊤)) := (AffineSpace.toSpecMvPolyIntEquiv PUnit).symm fun _ ↦ x
+  have hF {S T : Scheme.{u}} (f : S ⟶ T) (x : Γ(T, ⊤)) : f ≫ F x = F (f.appTop x) :=
+    AffineSpace.comp_toSpecMvPolyIntEquiv_symm f _
+  have hFi {S : Scheme.{u}} : Function.Injective (F (S := S)) := fun _ _ h ↦
+    congrFun ((AffineSpace.toSpecMvPolyIntEquiv PUnit).symm.injective h) ⟨⟩
+  refine ⟨p, fun X ↦ hFi ?_, fun q hq ↦ aeval_ellipticCurveOver_j_injective R ?_⟩
+  · refine invariant_ext_of_weierstrassCurve (fun X ↦ F
       ((X.curve.toJLine X.structureMap).appTop ((Scheme.ΓSpecIso (.of R[X])).inv p)))
-      (fun X ↦ functionHom (a X)) (fun f ↦ ?_) (fun f ↦ ?_) (fun S _ b W _ ↦ ?_) X
-    · rw [← comp_functionHom, ← comp_functionHom, f.base_comp_toJLine_assoc]
-    · rw [comp_functionHom, ha]
+      (fun X ↦ F (a X)) (fun f ↦ ?_) (fun f ↦ ?_) (fun S _ b W _ ↦ ?_) X
+    · rw [← hF, ← hF, f.base_comp_toJLine_assoc]
+    · rw [hF, ha]
     · obtain ⟨φ, rfl⟩ := Spec.map_surjective b
       let := φ.hom.toAlgebra
       -- `algebraMap R S` is `φ` by definition, so `hW` and the final `rfl` apply to `Spec.map φ`
-      exact congrArg functionHom <| (hW W p).trans <| by
+      exact congrArg F <| (hW W p).trans <| by
         rw [← evalElliptic_aeval_j R, hp, ← evalElliptic_toWeierstrassFunction R a ha]
         rfl
   · rw [hp]
@@ -186,13 +176,6 @@ end Function
 end EllObj
 
 namespace CoarseModuliData
-
-/-- Functions on a coarse moduli scheme are determined by their pullbacks to the bases of elliptic
-curves with level structure. -/
-private theorem function_ext {B : Scheme.{u}} {P : ModuliProblem B} (C : CoarseModuliData P)
-    {x y : Γ(C.M, ⊤)}
-    (h : ∀ X α, (C.classify X α).appTop x = (C.classify X α).appTop y) : x = y :=
-  functionHom_injective <| C.hom_ext fun X α ↦ by rw [comp_functionHom, comp_functionHom, h]
 
 /-- The trivial moduli problem has a coarse moduli scheme `M` such that the morphism
 `M ⟶ Spec R[X]` given by the `j`-invariant is an isomorphism. -/
@@ -221,8 +204,10 @@ private theorem exists_isIso_classify_comp_eq_toJLine (R : Type u) [CommRing R] 
       exact (h _).unique (fun X ↦ (hφ' X _ _).symm) fun X ↦ by rw [hyz, hφ']
     · obtain ⟨p, hp, -⟩ := h x
       exact ⟨_, C.function_ext fun X α ↦ (hφ' X α _).trans (hp X)⟩
-  exact ⟨C, φ, (MorphismProperty.arrow_mk_iso_iff (.isomorphisms _) (arrowIsoSpecΓOfIsAffine φ)).mpr
-    (inferInstanceAs (IsIso (Spec.map φ.appTop))), hφ⟩
+  have : IsIso φ := by
+    rw [← isIso_comp_right_iff φ (Scheme.isoSpec _).hom, ← Scheme.isoSpec_hom_naturality]
+    infer_instance
+  exact ⟨C, φ, this, hφ⟩
 
 end CoarseModuliData
 
@@ -240,6 +225,25 @@ theorem EllObj.existsUnique_toJLine_desc (R : Type u) [CommRing R] {T : Scheme.{
   · rw [← hφ X PUnit.unit, Category.assoc, IsIso.hom_inv_id_assoc, C.classify_desc]
   · rw [IsIso.eq_inv_comp]
     exact C.hom_ext fun X α ↦ by rw [← Category.assoc, hφ, hk, C.classify_desc]
+
+/-- **Natural invariants of elliptic curves only depend on the `j`-invariant.** Let `t` assign to
+every elliptic curve over a `B`-scheme `S` a morphism from `S` to a scheme `T`, compatibly with base
+change. Then `t` takes equal values at elliptic curves over `S` with the same `j`-invariant. -/
+theorem EllObj.invariant_eq_of_j_eq {B S T : Scheme.{u}} (t : ∀ X : EllObj B, X.base ⟶ T)
+    (ht : ∀ {W X : EllObj B} (f : W ⟶ X), f.base ≫ t X = t W) (s : S ⟶ B)
+    {E F : EllipticCurveGeom S} (hj : E.j = F.j) : t ⟨S, s, E⟩ = t ⟨S, s, F⟩ := by
+  -- over the affine open subschemes of `B`, both values are given by the same function of `j`
+  refine Scheme.Cover.hom_ext (B.affineCover.pullback₁ s) _ _ fun i ↦ ?_
+  let p := B.affineCover.f i
+  obtain ⟨k, hk, -⟩ := existsUnique_toJLine_desc _ (fun X ↦ t ((map p).obj X)) fun f ↦
+    ht ((map p).map f)
+  have h (E : EllipticCurveGeom S) : pullback.fst s p ≫ t ⟨S, s, E⟩ =
+      (E.baseChange (pullback.fst s p)).toJLine (pullback.snd s p) ≫ k :=
+    (comp_invariant_baseChange t ht E _ pullback.condition).trans (hk ⟨_, pullback.snd s p, _⟩).symm
+  have hj' : (E.baseChange (pullback.fst s p)).j = (F.baseChange (pullback.fst s p)).j := by
+    simp [hj]
+  exact (h E).trans ((congrArg (· ≫ k)
+    ((EllipticCurveGeom.toJLine_eq_iff _ _ _).mpr hj')).trans (h F).symm)
 
 namespace CoarseModuliData
 
