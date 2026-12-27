@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Examples.Probability.Process.SkorokhodSpace.Aldous
 public import TauCeti.Probability.Process.SkorokhodSpace.Continuous
 public import TauCeti.Probability.Process.SkorokhodSpace.Reflected
 
@@ -22,7 +23,8 @@ For the descending path `t ↦ -t` of the half-line:
 Two paths show that the conditions on the jump and on the initial value in
 `TauCeti.Cadlag.apply_firstPassageBelow` are needed:
 
-* the path `-2 · 1_{[1, ∞)}` passes below `-1` at time `1` by a negative jump, to the value `-2`;
+* the path `-2 · 1_{[1, ∞)}`, an instance of `TauCeti.Examples.Aldous.jumpPath`, passes below `-1`
+  at time `1` by a negative jump, to the value `-2`;
 * the constant path `-2` has no jump, but it starts below `-1`: it passes below `-1` at time `0`,
   where its value is `-2`.
 -/
@@ -80,26 +82,20 @@ example {a : ℝ} (ha : 0 ≤ a) :
   exact apply_firstPassageBelow hc.continuousWithinAt.leftLim_eq.le (by simpa using ha)
     (by simp [firstPassageBelow_descendingPath])
 
-/-- The path `-2 · 1_{[1, ∞)}`, which jumps from `0` to `-2` at time `1`. -/
-noncomputable def droppingPath : Cadlag ℝ := concat 1 (const 0) (const (-2))
-
-@[simp] theorem droppingPath_apply (t : ℝ≥0) : droppingPath t = if t < 1 then 0 else -2 := by
-  simp [droppingPath, concat_apply]
-
 /-- The path `-2 · 1_{[1, ∞)}` passes below `-1` at time `1`. -/
-theorem firstPassageBelow_droppingPath : firstPassageBelow 1 droppingPath = 1 := by
+theorem firstPassageBelow_jumpPath : firstPassageBelow 1 (Aldous.jumpPath (-2) 1) = 1 := by
   refine le_antisymm ?_ (le_firstPassageBelow_iff.2 fun t ht ↦ ?_)
-  · simpa using firstPassageBelow_le_of_apply_lt (a := 1) (x := droppingPath) (t := 1)
-      (by norm_num)
+  · simpa using firstPassageBelow_le_of_apply_lt (a := 1) (x := Aldous.jumpPath (-2) 1)
+      (t := 1) (by norm_num)
   · by_contra! hlt
-    rw [droppingPath_apply, ite_eq_left (by simpa using hlt)] at ht
+    rw [Aldous.jumpPath_apply, ite_eq_right (by simpa using hlt)] at ht
     norm_num at ht
 
 /-- Without the condition on negative jumps, `TauCeti.Cadlag.apply_firstPassageBelow` fails: the
 path `-2 · 1_{[1, ∞)}` starts at `0` and has the value `-2` when it passes below `-1`. -/
-example : -1 ≤ droppingPath 0 ∧
-    droppingPath (firstPassageBelow 1 droppingPath).toNNReal = -2 := by
-  rw [firstPassageBelow_droppingPath]
+example : -1 ≤ Aldous.jumpPath (-2) 1 0 ∧
+    Aldous.jumpPath (-2) 1 (firstPassageBelow 1 (Aldous.jumpPath (-2) 1)).toNNReal = -2 := by
+  rw [firstPassageBelow_jumpPath]
   norm_num
 
 /-- Without the condition on the initial value, `TauCeti.Cadlag.apply_firstPassageBelow` fails: the
