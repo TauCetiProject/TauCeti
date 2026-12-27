@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Combinatorics.Network.Coefficients
+public import TauCeti.Combinatorics.Network.Coefficients.Basic
 public import TauCeti.Combinatorics.Network.IntervalExcess
 
 /-!
@@ -24,7 +24,7 @@ namespace TauCeti
 variable {V : Type*} {Q : V → V → Type*} {K L : Type*}
   [Fintype V] [∀ x y, Fintype (Q x y)]
   [AddCommGroup K] [LinearOrder K] [IsOrderedAddMonoid K]
-  [AddCommGroup L] [PartialOrder L] [IsOrderedAddMonoid L]
+  [AddCommGroup L] [Preorder L] [AddLeftMono L]
   {lo hi : Assignment Q K} {a b : V → K} {φ : K →+o L}
 
 /-- A strictly monotone change of coefficients preserves and reflects the existence of an
@@ -40,16 +40,23 @@ theorem ExcessIntervalFlow.nonempty_map_iff (hφ : StrictMono φ) :
     hφ.le_iff_le.mp ((f.excessAt_mem_Icc.1 v).trans (f.excessAt_mem_Icc.2 v))
   refine (ExcessIntervalFlow.nonempty_iff hlo hab).2 ⟨fun S ↦ ?_, fun S ↦ ?_⟩
   · apply hφ.le_iff_le.mp
-    simpa only [map_sum, map_cutBound, Function.comp_apply] using f.sum_le_cutBound_compl S
+    simpa only [map_sum, map_cutBound, Function.comp_apply] using
+      (Finset.sum_le_sum fun v _ ↦ f.excessAt_mem_Icc.1 v).trans
+        (sum_excessAt_le_cutBound_compl f.mem_Icc S)
   · apply hφ.le_iff_le.mp
-    simpa only [map_sum, map_neg, map_cutBound, Function.comp_apply] using f.neg_cutBound_le_sum S
+    simpa only [map_sum, map_neg, map_cutBound, Function.comp_apply] using
+      (neg_cutBound_le_sum_excessAt f.mem_Icc S).trans
+        (Finset.sum_le_sum fun v _ ↦ f.excessAt_mem_Icc.2 v)
 
 /-- A strictly monotone change of coefficients preserves and reflects feasibility for
 prescribed vertex excess. -/
 theorem ExcessFlow.nonempty_map_iff (hφ : StrictMono φ) :
     Nonempty (ExcessFlow (lo.map φ) (hi.map φ) (φ ∘ b)) ↔ Nonempty (ExcessFlow lo hi b) := by
-  rw [← (ExcessIntervalFlow.equivExcessFlow (lo.map φ) (hi.map φ) (φ ∘ b)).nonempty_congr,
-    ← (ExcessIntervalFlow.equivExcessFlow lo hi b).nonempty_congr]
-  exact ExcessIntervalFlow.nonempty_map_iff hφ
+  refine ⟨fun ⟨f⟩ ↦ ?_, fun ⟨f⟩ ↦ ⟨f.map φ⟩⟩
+  -- Equality gives both bounds in a preorder. Only the source needs antisymmetry.
+  have g : ExcessIntervalFlow (lo.map φ) (hi.map φ) (φ ∘ b) (φ ∘ b) :=
+    ⟨f.val, f.mem_Icc, f.property.2.ge, f.property.2.le⟩
+  exact (ExcessIntervalFlow.equivExcessFlow lo hi b).nonempty_congr.mp
+    ((ExcessIntervalFlow.nonempty_map_iff hφ).mp ⟨g⟩)
 
 end TauCeti
