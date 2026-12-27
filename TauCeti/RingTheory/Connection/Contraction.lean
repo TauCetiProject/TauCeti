@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.TensorProduct.Basic
+import TauCeti.LinearAlgebra.TensorProduct.Basis
 public import TauCeti.RingTheory.Connection.Basic
 
 /-!
@@ -14,6 +15,9 @@ public import TauCeti.RingTheory.Connection.Basic
 A linear functional on the differential module of a connection contracts its one-form factor.
 The resulting base-linear operator satisfies the Leibniz rule with symbol given by the
 composite of the functional and the defining derivation.
+
+For projective differentials, `TauCeti.ModuleConnection.isHorizontal_iff_contract_on`
+tests horizontality on generators in both arguments.
 -/
 
 public section
@@ -117,4 +121,30 @@ theorem IsHorizontal.contract {c : ModuleConnection d M} {c' : ModuleConnection 
   simpa using ((isSemilinearHorizontal_id_iff c c' f).mpr hf).contract (ψ := φ) (ψ' := φ) (u := 1)
     (by simp) m
 
+/-- It suffices to intertwine a spanning family of contractions on module generators.
+For Kähler differentials this tests pullback compatibility on local vector fields. -/
+theorem isHorizontal_iff_contract_on [Module.Projective A Ω]
+    (c : ModuleConnection d M) (c' : ModuleConnection d N) (f : M →ₗ[A] N)
+    {s : Set (Module.Dual A Ω)} (hs : Submodule.span A s = ⊤)
+    {t : Set M} (ht : Submodule.span A t = ⊤) :
+    c.IsHorizontal c' f ↔ ∀ φ ∈ s, ∀ m ∈ t, c'.contract φ (f m) = f (c.contract φ m) := by
+  refine ⟨fun h φ _ m _ ↦ h.contract φ m, ?_⟩
+  intro h
+  rw [isHorizontal_iff]
+  intro m
+  have hm : m ∈ Submodule.span A t := by rw [ht]; exact Submodule.mem_top
+  induction hm using Submodule.span_induction with
+  | zero => simp
+  | add x y _ _ hx hy => simp only [map_add, hx, hy]
+  | smul a x _ hx => simp only [map_smul, leibniz, map_add, LinearMap.rTensor_tmul, hx]
+  | mem x hx =>
+    apply TensorProduct.tensor_eq_of_forall_tensorComponent_eq
+    intro φ
+    rw [LinearMap.tensorComponent_rTensor, ← contract_apply, ← contract_apply]
+    have hφ : φ ∈ Submodule.span A s := by rw [hs]; exact Submodule.mem_top
+    induction hφ using Submodule.span_induction with
+    | mem ψ hψ => exact h ψ hψ x hx
+    | zero => simp
+    | add ψ χ _ _ hψ hχ => simp [hψ, hχ]
+    | smul a ψ _ hψ => simp [hψ]
 end TauCeti.ModuleConnection
