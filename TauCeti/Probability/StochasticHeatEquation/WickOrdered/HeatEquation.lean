@@ -10,9 +10,8 @@ public import TauCeti.Analysis.PDE.HeatKernel.Planar
 public import TauCeti.Probability.StochasticHeatEquation.WickOrdered.Duhamel
 -- For the instance that Lebesgue measure on `ℝ × ℝ` is a Haar measure, hence right invariant.
 import Mathlib.Analysis.SpecialFunctions.PolarCoord
-import TauCeti.Analysis.SpecialFunctions.Integrals.Sqrt.Quadratic
+import TauCeti.Analysis.PDE.HeatKernel.MeasureFlow
 import TauCeti.Probability.Distributions.Gaussian.Basic
-import TauCeti.Probability.Distributions.Gaussian.ChapmanKolmogorov
 
 /-!
 # Wick-ordered stochastic heat equations
@@ -43,18 +42,16 @@ product of two such densities.
 
 * `TauCeti.isWickIntegrand_duhamelIntegral_planarHeatKernel` and
   `TauCeti.isWickIntegrand_duhamelIntegrand_gaussianPDFReal`: the integrands of the two equations
-  satisfy the assumptions of the general theory. In particular being a solution depends only on the
-  class in `L¹` (`TauCeti.IsWickMildSolution.congr_ae`).
+  satisfy the assumptions of the general theory. In particular a jointly measurable functional of
+  the noise that agrees with a solution almost everywhere is a solution
+  (`TauCeti.IsWickMildSolution.congr_ae`).
 * `TauCeti.IsPlanarWickMildSolution.add_initial`, `TauCeti.IsSpaceTimeWickMildSolution.add_initial`,
   `TauCeti.IsPlanarWickMildSolution.smul_initial` and
   `TauCeti.IsSpaceTimeWickMildSolution.smul_initial`: solutions are linear in the initial measure.
-* `TauCeti.memLp_two_duhamelIntegral_kernelFlow_planarHeatKernel` and
-  `TauCeti.memLp_two_duhamelIntegrand_kernelFlow_gaussianPDFReal`: the integrands of the heat flow
-  of a finite measure are square integrable.
 * `TauCeti.IsIsonormal.isPlanarWickMildSolution_coupling_zero` and
   `TauCeti.IsIsonormal.isSpaceTimeWickMildSolution_coupling_zero`: for `β = 0` the heat flow of the
-  initial measure is a solution, for every finite initial measure. It is the only one, by
-  `TauCeti.IsWickMildSolution.ae_eq_of_coupling_zero`.
+  initial measure is a solution, for every finite initial measure. Every other solution agrees with
+  it almost surely at almost every point (`TauCeti.IsWickMildSolution.ae_eq_of_coupling_zero`).
 
 ## References
 
@@ -64,7 +61,7 @@ product of two such densities.
 
 public section
 
-open MeasureTheory ProbabilityTheory Real Set
+open MeasureTheory ProbabilityTheory Set
 open scoped ENNReal NNReal
 
 namespace TauCeti
@@ -123,49 +120,6 @@ theorem IsPlanarWickMildSolution.smul_initial
     IsPlanarWickMildSolution P W b α β T (c • ς) fun z ω ↦ c * u z ω := by
   have h := IsWickMildSolution.const_mul (duhamelIntegral_const_mul _) hu c
   rwa [← funext (kernelFlow_smul_measure _ c ς)] at h
-
-/-- **The Duhamel integral of the planar heat flow is square integrable**, at every point and for
-every finite initial measure. With the integrability of
-`TauCeti.WickOrdered.ae_integrable_duhamelIntegral_kernelFlow` this makes it a deterministic
-integrand of the Skorokhod integral. -/
-theorem memLp_two_duhamelIntegral_kernelFlow_planarHeatKernel (α : ℝ) (ς : Measure (ℝ × ℝ))
-    [IsFiniteMeasure ς] (z : (ℝ × ℝ) × ℝ) :
-    MemLp (duhamelIntegral (planarHeatKernel α) (kernelFlow (planarHeatKernel α) ς) z) 2 := by
-  rcases le_or_gt α 0 with hα | hα
-  · simp [funext (duhamelIntegral_def _ _ z), hα]
-  rcases le_or_gt z.2 0 with hz | hz
-  · simp [hz]
-  let A (c : ℝ) : ℝ≥0∞ := ENNReal.ofReal ((4 * π * c)⁻¹ * (√(π * (c * z.2)))⁻¹)
-  let a (s : ℝ) : ℝ≥0∞ := ENNReal.ofReal (√(s * (z.2 - s)))⁻¹
-  have ha : ∫⁻ s in Ioo 0 z.2, a s = ENNReal.ofReal π := by
-    simpa only [sub_zero, one_div] using lintegral_Ioo_one_div_sqrt_mul_sub_mul_sub hz
-  refine memLp_two_duhamelIntegral_kernelFlow (by fun_prop)
-    (N := fun s ↦ A α * a s * (A 1 * a s)) (fun s _ w ↦ ?_) ?_
-  · have hm (c x w : ℝ) : Measurable fun y ↦
-        ‖gaussianPDFReal 0 (c * (z.2 - s)).toNNReal (x - y) *
-          gaussianPDFReal 0 (c * s).toNNReal (y - w)‖ₑ ^ 2 := by
-      fun_prop
-    have h (y : ℝ × ℝ) :
-        ‖planarHeatKernel α (z.2 - s) (z.1 - y) * planarHeatKernel α s (y - w)‖ₑ ^ 2 =
-          ‖gaussianPDFReal 0 (α * (z.2 - s)).toNNReal (z.1.1 - y.1) *
-              gaussianPDFReal 0 (α * s).toNNReal (y.1 - w.1)‖ₑ ^ 2 *
-            ‖gaussianPDFReal 0 (1 * (z.2 - s)).toNNReal (z.1.2 - y.2) *
-              gaussianPDFReal 0 (1 * s).toNNReal (y.2 - w.2)‖ₑ ^ 2 := by
-      simp only [planarHeatKernel_def, Prod.fst_sub, Prod.snd_sub, one_mul, ← mul_pow,
-        ← eNorm_mul, mul_mul_mul_comm]
-    simp only [h]
-    rw [Measure.volume_eq_prod, lintegral_prod_mul (hm _ _ _).aemeasurable (hm _ _ _).aemeasurable]
-    exact mul_le_mul'
-      (Probability.lintegral_eNorm_gaussianPDFReal_sub_mul_gaussianPDFReal_sub_sq_le hα _ _ _ _)
-      (Probability.lintegral_eNorm_gaussianPDFReal_sub_mul_gaussianPDFReal_sub_sq_le
-        one_pos _ _ _ _)
-  · -- The square root of the bound is a constant times the arcsine weight.
-    have h (s : ℝ) : (A α * a s * (A 1 * a s)) ^ (1 / 2 : ℝ) = (A α * A 1) ^ (1 / 2 : ℝ) * a s := by
-      rw [mul_mul_mul_comm, ENNReal.mul_rpow_of_nonneg _ _ (by norm_num), ← sq (a s), one_div]
-      exact congrArg _ (ENNReal.pow_rpow_inv_natCast two_ne_zero _)
-    simp only [h]
-    rw [lintegral_const_mul' _ _ (by finiteness), ha]
-    finiteness
 
 /-- **The planar equation without noise.** For `β = 0` the heat flow of a finite initial measure
 solves the planar equation. For `α ≤ 0` this flow is `0`. -/
@@ -233,27 +187,6 @@ theorem IsSpaceTimeWickMildSolution.smul_initial
     IsSpaceTimeWickMildSolution P W b β T (c • ς) fun z ω ↦ c * u z ω := by
   have h := IsWickMildSolution.const_mul (duhamelIntegrand_const_mul _) hu c
   rwa [← funext (kernelFlow_smul_measure _ c ς)] at h
-
-/-- **The Duhamel integrand of the heat flow on the line is square integrable** on space-time, at
-every point and for every finite initial measure. With the integrability of
-`TauCeti.WickOrdered.ae_integrable_duhamelIntegrand_kernelFlow` this makes it a deterministic
-integrand of the Skorokhod integral. -/
-theorem memLp_two_duhamelIntegrand_kernelFlow_gaussianPDFReal (ς : Measure ℝ) [IsFiniteMeasure ς]
-    (z : ℝ × ℝ) :
-    MemLp (duhamelIntegrand (fun t x ↦ gaussianPDFReal 0 t.toNNReal x)
-      (kernelFlow (fun t x ↦ gaussianPDFReal 0 t.toNNReal x) ς) z) 2
-      ((volume : Measure ℝ).prod (volume : Measure ℝ)) := by
-  rcases le_or_gt z.2 0 with hz | hz
-  · simp [hz]
-  refine memLp_two_duhamelIntegrand_kernelFlow (by fun_prop)
-    (fun s _ w ↦ by
-      simpa only [one_mul] using
-        Probability.lintegral_eNorm_gaussianPDFReal_sub_mul_gaussianPDFReal_sub_sq_le
-          one_pos s z.2 z.1 w) ?_
-  have ha := lintegral_Ioo_one_div_sqrt_mul_sub_mul_sub hz
-  simp only [sub_zero, one_div] at ha
-  rw [lintegral_const_mul' _ _ (by finiteness), ha]
-  finiteness
 
 /-- **The one-dimensional equation without noise.** For `β = 0` the heat flow of a finite initial
 measure solves the one-dimensional equation. -/

@@ -37,7 +37,8 @@ file proves what they share.
 * `TauCeti.IsWickMildSolution.ae_integral_eq`: the mean of a solution is its free part.
 * `TauCeti.IsWickMildSolution.add`, `TauCeti.IsWickMildSolution.const_mul`: solutions are linear in
   the free part, for a fixed noise and basis.
-* `TauCeti.IsWickMildSolution.congr_ae`: being a solution depends only on the class of `u` in `L¹`.
+* `TauCeti.IsWickMildSolution.congr_ae`: a jointly measurable functional of the noise that agrees
+  with a solution almost everywhere is a solution.
 * `TauCeti.IsWickMildSolution.ae_eq_of_coupling_zero` and
   `TauCeti.IsIsonormal.isWickMildSolution_coupling_zero`: for `β = 0` every solution is almost
   surely equal to its free part, at almost every point. The free part is a solution when it is
@@ -175,9 +176,9 @@ theorem congr_ae [SFinite κ] [SFinite P] (hK : IsWickIntegrand P W κ K)
 
 end IsWickMildSolution
 
-/-- **Existence at zero coupling.** If the free part `u₀` is integrable and its integrand `K u₀ z`
-is in `L¹(μ) ∩ L²(μ)` for almost every `z`, then the deterministic field `u₀` is a Wick-ordered mild
-solution for `β = 0`. -/
+/-- **Existence at zero coupling.** If the free part `u₀` is measurable and integrable, and its
+integrand `K u₀ z` is measurable and in `L¹(μ) ∩ L²(μ)` for almost every `z`, then the deterministic
+field `u₀` is a Wick-ordered mild solution for `β = 0`. -/
 theorem IsIsonormal.isWickMildSolution_coupling_zero (hW : IsIsonormal W P)
     (hb : ∀ n, MemLp (b n) ∞ μ) (hm : Measurable u₀) (hint : Integrable u₀ κ)
     (hKm : ∀ᵐ z ∂κ, Measurable (K u₀ z)) (hK1 : ∀ᵐ z ∂κ, Integrable (K u₀ z) μ)
