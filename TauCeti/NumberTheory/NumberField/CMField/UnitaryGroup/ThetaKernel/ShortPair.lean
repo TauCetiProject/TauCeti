@@ -137,8 +137,6 @@ theorem IsShortPair.apply_dataHeisenbergRep_of_mem_span {S : FramedHermitianSpac
     ℓ (W.dataHeisenbergRep (pairSigns s' s) ((S.hom T).rationalVectors γ) f) = ℓ f := by
   -- Span induction groups the rank-one generators by source index without summing over p.
   classical
-  have hzero (v : n → E) : S.rankOneMap (0 : n' → E) v = 0 := by
-    simpa only [zero_smul] using S.rankOneMap_smul_left (0 : E) (0 : n' → E) v
   have hex : ∃ z : q → n' → E, γ = ∑ j, S.rankOneMap (z j) (c j) := by
     induction hγ using Submodule.span_induction with
     | mem _ h =>
@@ -146,9 +144,9 @@ theorem IsShortPair.apply_dataHeisenbergRep_of_mem_span {S : FramedHermitianSpac
       refine ⟨fun k ↦ if k = j then d i else 0, ?_⟩
       rw [Finset.sum_eq_single j]
       · simp
-      · exact fun k _ hkj ↦ by simp [hkj, hzero]
+      · exact fun k _ hkj ↦ by simp [hkj]
       · simp
-    | zero => exact ⟨fun _ ↦ 0, by simp [hzero]⟩
+    | zero => exact ⟨fun _ ↦ 0, by simp⟩
     | add _ _ _ _ h₁ h₂ =>
       obtain ⟨u, rfl⟩ := h₁
       obtain ⟨v, rfl⟩ := h₂

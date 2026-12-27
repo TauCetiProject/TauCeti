@@ -11,6 +11,7 @@ public import Mathlib.GroupTheory.Perm.Fin
 public import Mathlib.Order.Interval.Finset.Nat
 public import TauCeti.Combinatorics.Young.BetaNumbers
 public import TauCeti.Combinatorics.Young.Corner
+import TauCeti.Combinatorics.Young.Covers
 import TauCeti.Combinatorics.Young.OfRowLens
 import TauCeti.Combinatorics.Young.Partitions
 import TauCeti.Data.Finset.Card
@@ -71,6 +72,8 @@ counts the beads the moving bead jumps over.  Both statements are proved here:
   the erasures of corners, of height `0` (`YoungDiagram.IsCorner.rimHookHeight_erase`), and
   `YoungDiagram.sum_isRimHook_ofPartition_eq_sum_corners` turns a sum over them into a sum over
   the corners.
+* `YoungDiagram.removesHook_one_iff_covBy`: removing a rim hook with one cell is stepping down one
+  cover in Young's lattice.
 * `YoungDiagram.IsRimHook.mem_succ_succ_of_notMem`, `YoungDiagram.IsRimHook.mem_succ_rowLen` and
   `YoungDiagram.isRimHook_of_forall`: the geometric reading of the definition.
 * `YoungDiagram.IsRimHook.exists_rimHookRows_eq_Icc`: a rim hook meets a contiguous block of rows.
@@ -694,6 +697,13 @@ structure RemovesHook (p : ℕ) (μ ν : YoungDiagram) : Prop where
 /-- A rim hook is nonempty, so there is no removal of size zero. -/
 @[simp] theorem not_removesHook_zero : ¬ RemovesHook 0 μ ν := fun h ↦
   h.isRimHook.card_lt.ne' (h.card_eq.trans (Nat.add_zero _))
+
+/-- **Removals of rim hooks with one cell are the covers in Young's lattice.** -/
+theorem removesHook_one_iff_covBy : RemovesHook 1 μ ν ↔ ν ⋖ μ := by
+  rw [covBy_iff_exists_isCorner]
+  refine ⟨fun h ↦ h.isRimHook.exists_isCorner_of_card_succ h.card_eq.symm, ?_⟩
+  rintro ⟨c, hc, rfl⟩
+  exact ⟨hc.isRimHook_erase, hc.card_erase.symm⟩
 
 /-- Adding the rim hook with bottom row `b < r` raises the bead of that row by the hook size. -/
 theorem IsRimHook.betaSet_eq_insert_erase (h : μ.IsRimHook ν)

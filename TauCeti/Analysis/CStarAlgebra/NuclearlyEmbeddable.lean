@@ -98,8 +98,8 @@ theorem IsNuclearlyEmbeddable.of_starAlgEquiv [IsNuclearlyEmbeddable B] (e : A �
 instance (priority := 100) IsNuclear.isNuclearlyEmbeddable [IsNuclear A] :
     IsNuclearlyEmbeddable A := by
   obtain ⟨H, _, _, _, π, hπ, -⟩ := exists_faithful_nondegenerate_representation A
-  refine .of_isNuclearContraction π hπ ?_
-  simpa using (IsNuclear.isNuclearContraction_id (A := A)).comp_left
-    (CompletelyPositiveMap.ofClass π) (NonUnitalStarAlgHom.norm_apply_le π)
+  exact .of_isNuclearContraction π hπ <|
+    CompletelyPositiveMap.isNuclearContraction_of_isNuclear_domain _
+      (NonUnitalStarAlgHom.norm_apply_le π)
 
 end TauCeti.CStarAlgebra

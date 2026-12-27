@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.BrownianMotion.Integral.Ito.Isometry
+import TauCeti.MeasureTheory.Function.ConditionalExpectation
 import TauCeti.MeasureTheory.Function.Lp.DominatedConvergence
 import TauCeti.MeasureTheory.Function.LpSeminorm.CompareExp
 import TauCeti.MeasureTheory.Function.LpSeminorm.SquaredNorm
@@ -14,6 +15,7 @@ import TauCeti.Probability.BrownianMotion.Integral.Square
 import TauCeti.Probability.Finance.SimpleStrategy.Energy
 import TauCeti.Probability.Martingale.LpLimit
 import TauCeti.Probability.Martingale.MaximalInequality.Basic
+import TauCeti.Probability.Martingale.SecondMoment
 import TauCeti.Probability.Process.AccumulatedEnergy
 
 /-!
@@ -29,6 +31,8 @@ horizon `T` with the terminal `L²` integral `hW.l2Integral T`. Extending
   `TauCeti.Probability.IsItoIntegral.tendsto_eLpNorm_sub`: `L²(P)` time continuity of the integral
   process.
 * `TauCeti.Probability.IsItoIntegral.integral_eq_zero`: zero expectation at every horizon.
+* `TauCeti.Probability.IsItoIntegral.covariance_eq`: the covariance of two Itô integrals at two
+  times.
 * `TauCeti.Probability.IsFilteredPreBrownianReal.tendsto_measure_exists_le_simpleGains_sub_lt`:
   Doob uniform approximation on `[0, T]` by elementary gains.
 * `TauCeti.Probability.IsItoIntegral.martingale_sq_sub`,
@@ -55,7 +59,7 @@ public section
 noncomputable section
 
 open MeasureTheory ProbabilityTheory Filter Set
-open scoped Topology ENNReal NNReal InnerProductSpace
+open scoped Topology ENNReal NNReal InnerProductSpace TauCeti.SimpleProcess
 
 namespace TauCeti.Probability
 
@@ -115,6 +119,32 @@ theorem integral_eq_zero (hW : IsFilteredPreBrownianReal ℱ W P)
     (hH : BrownianIntegrable ℱ P H) (hI : IsItoIntegral ℱ P W H I) (T : ℝ≥0) :
     ∫ ω, I T ω ∂P = 0 :=
   (integral_congr_ae (hI.ae_eq_l2Integral hW hH T)).trans (hW.integral_l2Integral T _)
+
+/-- **Covariance of Itô integrals.** For `BrownianIntegrable` integrands `H` and `K` with Itô
+integrals `I` and `J`, the covariance of `I s` and `J t` is `E[∫_{(0, s ∧ t]} H K]`, without
+assuming path continuity of `W`. -/
+theorem covariance_eq {K J : ℝ≥0 → Ω → ℝ} (hW : IsFilteredPreBrownianReal ℱ W P)
+    (hH : BrownianIntegrable ℱ P H) (hK : BrownianIntegrable ℱ P K)
+    (hI : IsItoIntegral ℱ P W H I) (hJ : IsItoIntegral ℱ P W K J) (s t : ℝ≥0) :
+    cov[I s, J t; P] = ∫ p, H p.1 p.2 * K p.1 p.2 ∂(timeMeasure (min s t)).prod P := by
+  wlog hst : s ≤ t generalizing H K I J s t
+  · rw [covariance_comm, this hK hH hJ hI t s (le_of_not_ge hst), min_comm]
+    simp only [mul_comm]
+  have := (hW.hasLaw_eval 0).isProbabilityMeasure
+  have hIm : AEStronglyMeasurable[ℱ s] (I s) P :=
+    (hW.aestronglyMeasurable_l2Integral s _).congr (hI.ae_eq_l2Integral hW hH s).symm
+  have hi (r : ℝ≥0) : Integrable (fun ω ↦ I s ω * J r ω) P :=
+    (hI.memLp hW hH s).integrable_mul (hJ.memLp hW hK r)
+  -- The increment of `J` after `s` is orthogonal to `I s`, because `E[J t | ℱ s] = J s`.
+  have h : ∫ ω, I s ω * J t ω - I s ω * J s ω ∂P = 0 := by
+    refine (integral_congr_ae ?_).trans (MeasureTheory.integral_mul_sub_condExp (ℱ.le s) hIm
+      ((hJ.memLp hW hK t).integrable one_le_two))
+    filter_upwards [hJ.condExp_ae_eq hW hK hst] with ω hω
+    rw [hω, mul_sub]
+  rw [integral_sub (hi t) (hi s), sub_eq_zero] at h
+  rw [covariance_eq_sub (hI.memLp hW hH s) (hJ.memLp hW hK t), hI.integral_eq_zero hW hH, zero_mul,
+    sub_zero, min_eq_left hst]
+  exact h.trans (integral_mul hW hH hK hI hJ s)
 
 end IsItoIntegral
 
@@ -185,31 +215,32 @@ private theorem exists_martingale_sq_sub_ae_eq (hW : IsFilteredPreBrownianReal �
   have hIZ (t : ℝ≥0) : Z t =ᵐ[P] I t :=
     (hZL t).trans (hI.ae_eq_l2Integral hW hH t).symm
   let B (k : ℕ) (t : ℝ≥0) (ω : Ω) : ℝ :=
-    ∫ s, (h.elem k).toProcess s ω ^ 2 ∂timeMeasure t
+    ∫ s, h.elem k s ω ^ 2 ∂timeMeasure t
   -- Pass the elementary square-compensated martingales `M_k^2 - B_k` to the limit in `L¹(P)`.
   refine ⟨Z, hZ, hIZ, hZmem, martingale_of_tendsto_eLpNorm_one
-    (X := fun k t ω ↦ (h.elem k).integral W t ω ^ 2 - B k t ω)
+    (X := fun k t ω ↦ (h.elem k ● W) t ω ^ 2 - B k t ω)
     (fun k ↦ by
-      simpa only [B, ElementaryIntegrand.integral_eq_simpleGains,
-        ElementaryIntegrand.toProcess_eq_simpleHolding,
-        ← Finance.integral_sq_simpleHolding_timeMeasure (h.strictMonoOn_dates k).monotoneOn] using
-        hW.martingale_sq_simpleGains_sub (h.strictMonoOn_dates k).monotoneOn
-          (h.elem k).measurable_positions fun j hj ↦ (h.elem k).memLp_positions j hj)
+      obtain ⟨n, τ, a, hτ, ha, hb, -, helem⟩ := h.exists_elem_eq_ofGridSeq k
+      simpa only [B, helem, SimpleProcess.integral_ofGridSeq, SimpleProcess.coe_ofGridSeq,
+        ← Finance.integral_sq_simpleHolding_timeMeasure hτ.monotoneOn] using
+        hW.martingale_sq_simpleGains_sub hτ.monotoneOn ha fun j hj ↦
+          let ⟨C, hC⟩ := hb j hj
+          .of_bound ((ha j hj).mono (ℱ.le _)).aestronglyMeasurable C (.of_forall hC))
     (fun t ↦ (hZ.stronglyAdapted t).pow 2 |>.sub
       (hH.isStronglyPredictable.stronglyAdapted_integral_sq_timeMeasure t)) fun t ↦ ?_⟩
   have hsq_lim : Tendsto (fun k ↦ eLpNorm
-      (fun ω ↦ (h.elem k).integral W t ω ^ 2 - Z t ω ^ 2) 1 P) atTop (𝓝 0) := by
+      (fun ω ↦ (h.elem k ● W) t ω ^ 2 - Z t ω ^ 2) 1 P) atTop (𝓝 0) := by
     simpa only [Real.norm_eq_abs, sq_abs] using
       tendsto_eLpNorm_norm_sq_sub (hZmem t) (h.tendsto_eLpNorm_integral_sub (hZL t))
   have henergy_lim : Tendsto (fun k ↦ eLpNorm
       (fun ω ↦ B k t ω - ∫ s, H s ω ^ 2 ∂timeMeasure t) 1 P) atTop (𝓝 0) := by
-    simpa only [B, ElementaryIntegrand.toProcess_eq_simpleHolding, Real.norm_eq_abs, sq_abs] using
+    simpa only [B, Real.norm_eq_abs, sq_abs] using
       TauCeti.tendsto_eLpNorm_integral_norm_sq_sub (hH.memLp_timeMeasure t) (h.tendsto_holding t)
   refine tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds
     (by simpa only [zero_add] using hsq_lim.add henergy_lim) (fun _ ↦ zero_le) fun k ↦ ?_
-  have hsplit : ((fun ω ↦ (h.elem k).integral W t ω ^ 2 - B k t ω) -
+  have hsplit : ((fun ω ↦ (h.elem k ● W) t ω ^ 2 - B k t ω) -
       (fun ω ↦ Z t ω ^ 2 - ∫ s, H s ω ^ 2 ∂timeMeasure t)) =
-      (fun ω ↦ (h.elem k).integral W t ω ^ 2 - Z t ω ^ 2) -
+      (fun ω ↦ (h.elem k ● W) t ω ^ 2 - Z t ω ^ 2) -
         (fun ω ↦ B k t ω - ∫ s, H s ω ^ 2 ∂timeMeasure t) := by ext ω; simp; ring
   rw [hsplit]; exact eLpNorm_sub_le le_rfl
 

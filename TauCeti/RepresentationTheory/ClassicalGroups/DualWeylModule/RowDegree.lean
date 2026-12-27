@@ -12,10 +12,12 @@ import TauCeti.RingTheory.MvPolynomial.Symmetric.Schur.AggregateWeight
 /-!
 # Row degrees in standard bideterminant coordinates
 
-The degree in a row of variables of a standard bideterminant is the content of its tableau
-at that row. In coordinates indexed by classes and by products of standard bases, the sum
-of these degrees is the same for every row. The formula counts the powers charged when one
-row of variables is scaled in integral coordinates on a space of forms.
+The content of the filling of a semistandard tableau is its weight
+(`TauCeti.DualWeylModule.fillingWeight_ssytFilling`). The degree in a row of variables of a
+standard bideterminant is the content of its tableau at that row. In coordinates indexed by
+classes and by products of standard bases, the sum of these degrees is the same for every row.
+The formula counts the powers charged when one row of variables is scaled in integral
+coordinates on a space of forms.
 
 The total-degree computation is the mean-degree step `New.Data.sumDegreeOf_eq` and
 `New.Data.mul_sumDegreeOf_le` in `grh/src/New/UpperBound/Divisibility/ColengthAtLevel.lean`
@@ -28,6 +30,13 @@ public section
 open Finset MvPolynomial
 
 namespace TauCeti.DualWeylModule
+
+/-- The content of the filling of a semistandard tableau is the weight of the tableau. -/
+@[simp]
+theorem fillingWeight_ssytFilling {N : ℕ} {μ : YoungDiagram} (T : BoundedSSYT N μ) :
+    fillingWeight (ssytFilling T) = ⇑(BoundedSSYT.weight T) := by
+  funext a
+  rw [fillingWeight_ssytFilling_apply, BoundedSSYT.weight_apply]
 
 /-- The degree of a standard bideterminant in the variables in row `a` is the number of
 occurrences of `a` in its tableau. -/

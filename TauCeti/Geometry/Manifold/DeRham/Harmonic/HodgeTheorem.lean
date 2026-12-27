@@ -7,7 +7,13 @@ module
 
 public import TauCeti.Geometry.Manifold.DeRham.Harmonic.Projection
 import TauCeti.Analysis.InnerProductSpace.LinearPMap.Green
+import TauCeti.Geometry.Manifold.DeRham.Map
+import TauCeti.Geometry.Manifold.ModelTransport.Interior
+import TauCeti.Geometry.Manifold.Orientation.Pullback
+import TauCeti.Geometry.Manifold.Riemannian.Isometry.HodgeStar
+import TauCeti.Geometry.Manifold.Riemannian.Isometry.Pullback
 import TauCeti.Geometry.Manifold.Riemannian.L2Form.Laplacian.CompactResolvent
+import TauCeti.Geometry.Manifold.Riemannian.Pullback.Basic
 import TauCeti.Geometry.Manifold.Topology
 import TauCeti.Topology.LocallyConstant.ConnectedComponents
 
@@ -17,7 +23,9 @@ import TauCeti.Topology.LocallyConstant.ConnectedComponents
 Let `M` be a compact oriented Riemannian manifold without boundary, modelled on `ℝⁿ`, with a
 smooth metric, of dimension `m`. This file proves the **Hodge theorem**: every de Rham class of
 `M`, in every degree `k ≤ m`, has exactly one harmonic representative, and the de Rham cohomology
-of `M` is finite-dimensional in every degree `k ≤ m`.
+of `M` is finite-dimensional in every degree `k ≤ m`. The final statement
+`TauCeti.hodge_theorem_deRham` extends this, in the positive degrees `k + 1 ≤ m`, to `M` modelled
+on any finite-dimensional real normed space through any model with corners.
 
 The analytic input is the **Poisson equation** in the intermediate degrees `0 < k + 1 < m`: for
 a smooth `(k + 1)`-form `φ` with harmonic projection `H φ` (`TauCeti.harmonicProjection`), there
@@ -46,9 +54,20 @@ its harmonic projection (`TauCeti.harmonicFormsEquivDeRhamCohomology_symm_mk`).
 The harmonic forms are finite-dimensional (`TauCeti.finiteDimensional_harmonicForms`): in the
 intermediate degrees they are the `L²` harmonic space, the kernel of an operator with compact
 resolvent, and in the extreme degrees a compact manifold has finitely many connected components.
-Hence so is the de Rham cohomology (`TauCeti.finiteDimensional_deRhamCohomology`). The
-statement `TauCeti.hodge_theorem_deRham` combines finiteness with the unique representation of
-each class of positive degree by a closed form annihilated by the codifferential.
+Hence so is the de Rham cohomology (`TauCeti.finiteDimensional_deRhamCohomology`).
+
+The statement `TauCeti.hodge_theorem_deRham` combines finiteness with the unique representation of
+each class of positive degree by a closed form annihilated by the codifferential, and holds for a
+manifold `M` without boundary modelled on any finite-dimensional real normed space `E`, through any
+model with corners `I`. Composing the charts of `M` with `I` and a linear isomorphism `E ≃ ℝᵐ`
+(`TauCeti.BoundarylessModel.interiorChartedSpace`) gives a copy of `M` modelled on `ℝᵐ`, and the
+identity map from the copy to `M` is a diffeomorphism
+(`TauCeti.BoundarylessModel.interiorDiffeomorphOfContinuousLinearEquiv`). Pulling the metric and
+the orientation back along it makes it an orientation-preserving local Riemannian isometry, so
+pullback commutes with the codifferential
+(`TauCeti.IsLocalRiemannianIsometry.codifferential_mpullback`) and is a linear equivalence on de
+Rham cohomology (`TauCeti.deRhamCohomology.equivOfDiffeomorph`). The statement on `M` then follows
+from the one on the copy.
 
 ## Main results
 
@@ -70,8 +89,9 @@ each class of positive degree by a closed form annihilated by the codifferential
   a closed form is its harmonic projection.
 * `TauCeti.finiteDimensional_harmonicForms`, `TauCeti.finiteDimensional_deRhamCohomology`: the
   harmonic forms and the de Rham cohomology are finite-dimensional.
-* `TauCeti.hodge_theorem_deRham`: the de Rham cohomology in positive degree is finite-dimensional,
-  and each class has exactly one closed representative with zero codifferential.
+* `TauCeti.hodge_theorem_deRham`: on a compact oriented boundaryless Riemannian manifold with any
+  model, the de Rham cohomology in positive degree is finite-dimensional, and each class has
+  exactly one closed representative with zero codifferential.
 
 ## References
 
@@ -296,11 +316,9 @@ theorem finiteDimensional_deRhamCohomology (hkl : k + l = m) :
   have := finiteDimensional_harmonicForms o hkl
   Module.Finite.equiv (harmonicFormsEquivDeRhamCohomology o hkl)
 
-/-- **The Hodge theorem for de Rham cohomology.** On a compact oriented Riemannian manifold without
-boundary, of dimension `m = k + 1 + l`, the de Rham cohomology in degree `k + 1` is
-finite-dimensional, and every class has exactly one closed representative annihilated by the
-codifferential, that is, exactly one harmonic representative. -/
-theorem hodge_theorem_deRham (hkl : k + 1 + l = m) :
+/-- The Hodge theorem `TauCeti.hodge_theorem_deRham` for manifolds modelled on `ℝⁿ`, from which
+the general case is transported. -/
+private theorem hodge_theorem_deRham_coordinateSpace (hkl : k + 1 + l = m) :
     FiniteDimensional ℝ (deRhamCohomology 𝓘(ℝ, CoordinateSpace n) M (k + 1)) ∧
       ∀ c : deRhamCohomology 𝓘(ℝ, CoordinateSpace n) M (k + 1),
         ∃! α : closedForms 𝓘(ℝ, CoordinateSpace n) M (k + 1),
@@ -319,5 +337,115 @@ theorem hodge_theorem_deRham (hkl : k + 1 + l = m) :
   have := harmonicForms.toDeRhamCohomology_injective o hkl (a₁ := ⟨α.val, hαh⟩) (a₂ := h)
     ((harmonicForms.toDeRhamCohomology_apply o hkl _).trans hαc)
   exact Subtype.ext (congrArg Subtype.val this :)
+
+end TauCeti
+
+/-! ### Arbitrary boundaryless models -/
+
+namespace TauCeti
+
+section Transport
+
+variable {E H M F H' N : Type*}
+  [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E] [TopologicalSpace H]
+  {I : ModelWithCorners ℝ E H} [TopologicalSpace M] [ChartedSpace H M] [IsManifold I ∞ M]
+  [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
+  [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)]
+  [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F] [TopologicalSpace H']
+  {J : ModelWithCorners ℝ F H'} [TopologicalSpace N] [ChartedSpace H' N] [IsManifold J ∞ N]
+  [RiemannianBundle (fun y : N ↦ TangentSpace J y)]
+  [IsContMDiffRiemannianBundle J ∞ F (fun y : N ↦ TangentSpace J y)]
+  {m k l : ℕ}
+
+/-- The conclusion of the Hodge theorem passes from `N` to `M` along an orientation-preserving
+diffeomorphism `Φ : N ≃ M` that is a local Riemannian isometry: pulling back along `Φ` is a linear
+equivalence on de Rham cohomology and commutes with the codifferential. -/
+private theorem hodge_theorem_deRham_of_diffeomorph {o : Manifold.Orientation I M (Fin m)}
+    {o' : Manifold.Orientation J N (Fin m)} (Φ : N ≃ₘ⟮J, I⟯ M)
+    (hΦ : IsLocalRiemannianIsometry J I Φ) (ho : ∀ y, o'.IsOrientationPreservingAt o Φ y)
+    (hkl : k + 1 + l = m)
+    (h : FiniteDimensional ℝ (deRhamCohomology J N (k + 1)) ∧
+      ∀ c : deRhamCohomology J N (k + 1), ∃! α : closedForms J N (k + 1),
+        SmoothForm.codifferential o' hkl α.val = 0 ∧ deRhamCohomology.mk J (k + 1) α = c) :
+    FiniteDimensional ℝ (deRhamCohomology I M (k + 1)) ∧
+      ∀ c : deRhamCohomology I M (k + 1), ∃! α : closedForms I M (k + 1),
+        SmoothForm.codifferential o hkl α.val = 0 ∧ deRhamCohomology.mk I (k + 1) α = c := by
+  obtain ⟨hfin, huniq⟩ := h
+  let eH := deRhamCohomology.equivOfDiffeomorph Φ (k + 1)
+  have hinj (j : ℕ) : Function.Injective (SmoothForm.mpullback (F := ℝ) (k := j) Φ Φ.contMDiff) :=
+    SmoothForm.mpullback_injective_of_rightInverse Φ.contMDiff Φ.symm.contMDiff
+      Φ.apply_symm_apply
+  have hcod (α : SmoothForm I M ℝ (k + 1)) :
+      SmoothForm.codifferential o' hkl (SmoothForm.mpullback Φ Φ.contMDiff α) =
+        SmoothForm.mpullback Φ Φ.contMDiff (SmoothForm.codifferential o hkl α) :=
+    hΦ.codifferential_mpullback ho hkl α
+  -- The class of `Φ^* α` is the image of the class of `α`.
+  have hmk (α : closedForms I M (k + 1)) :
+      eH (deRhamCohomology.mk I (k + 1) α) =
+        deRhamCohomology.mk J (k + 1) (closedForms.mpullback Φ Φ.contMDiff (k + 1) α) := by
+    rw [deRhamCohomology.equivOfDiffeomorph_apply, deRhamCohomology.map_mk]
+  refine ⟨Module.Finite.equiv eH.symm, fun c ↦ ?_⟩
+  obtain ⟨α', ⟨hα'cod, hα'c⟩, hα'uniq⟩ := huniq (eH c)
+  -- The candidate representative on `M` is the pullback of `α'` along `Φ⁻¹`.
+  set α := closedForms.mpullback Φ.symm Φ.symm.contMDiff (k + 1) α'
+  have hα : closedForms.mpullback Φ Φ.contMDiff (k + 1) α = α' :=
+    Subtype.ext (by simp [α, closedForms.coe_mpullback])
+  refine ⟨α, ⟨hinj k ?_, eH.injective ?_⟩, fun β ⟨hβcod, hβc⟩ ↦ ?_⟩
+  · rw [← hcod, map_zero, ← closedForms.coe_mpullback, hα, hα'cod]
+  · rw [hmk, hα, hα'c]
+  · -- The pullback of another representative `β` is a representative on `N`, hence `α'`.
+    have hβ : closedForms.mpullback Φ Φ.contMDiff (k + 1) β = α' := by
+      refine hα'uniq _ ⟨?_, ?_⟩
+      · rw [closedForms.coe_mpullback, hcod, hβcod, map_zero]
+      · rw [← hmk, hβc]
+    rw [← hα] at hβ
+    have hβ' := congrArg Subtype.val hβ
+    rw [closedForms.coe_mpullback, closedForms.coe_mpullback] at hβ'
+    exact Subtype.ext (hinj (k + 1) hβ')
+
+end Transport
+
+/-- **The Hodge theorem for de Rham cohomology.** On a compact Riemannian manifold without
+boundary, modelled on a finite-dimensional real normed space, with an orientation `o`, of
+dimension `m = k + 1 + l`, the de Rham cohomology in degree `k + 1` is finite-dimensional, and
+every class has exactly one closed representative annihilated by the codifferential, that is,
+exactly one harmonic representative. -/
+theorem hodge_theorem_deRham {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    [FiniteDimensional ℝ E] [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
+    [TopologicalSpace M] [T2Space M] [CompactSpace M] [ChartedSpace H M] [IsManifold I ∞ M]
+    [BoundarylessManifold I M] [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
+    [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)]
+    {m k l : ℕ} (o : Manifold.Orientation I M (Fin m)) (hkl : k + 1 + l = m) :
+    FiniteDimensional ℝ (deRhamCohomology I M (k + 1)) ∧
+      ∀ c : deRhamCohomology I M (k + 1), ∃! α : closedForms I M (k + 1),
+        SmoothForm.codifferential o hkl α.val = 0 ∧ deRhamCohomology.mk I (k + 1) α = c := by
+  -- Read `M` in charts with values in `ℝᵐ`: compose its charts with `I` and a linear isomorphism
+  -- `E ≃ ℝᵐ`, and pull the metric and the orientation back along the identity `Φ`.
+  let e : E ≃L[ℝ] CoordinateSpace m :=
+    ContinuousLinearEquiv.ofFinrankEq (by simpa using o.card_eq.symm)
+  let _ := BoundarylessModel.interiorChartedSpace (I.transContinuousLinearEquiv e) (M := M)
+  let Φ : BoundarylessModel (I.transContinuousLinearEquiv e) M ≃ₘ⟮𝓘(ℝ, CoordinateSpace m), I⟯ M :=
+    (BoundarylessModel.interiorDiffeomorphOfContinuousLinearEquiv I e ∞).symm
+  have hdΦ (y) : (mfderiv 𝓘(ℝ, CoordinateSpace m) I Φ y).IsInvertible :=
+    Φ.isInvertible_mfderiv (by simp)
+  let g := (ContMDiffRiemannianMetric.ofIsContMDiffRiemannianBundle (IB := I) (n := ∞) (F := E)
+    (V := fun x : M ↦ TangentSpace I x)).pullback Φ Φ.contMDiff fun y ↦ (hdΦ y).injective
+  let _ : RiemannianBundle fun y : BoundarylessModel (I.transContinuousLinearEquiv e) M ↦
+      TangentSpace 𝓘(ℝ, CoordinateSpace m) y :=
+    ⟨g.toRiemannianMetric⟩
+  have : IsContMDiffRiemannianBundle 𝓘(ℝ, CoordinateSpace m) ∞ (CoordinateSpace m)
+      fun y : BoundarylessModel (I.transContinuousLinearEquiv e) M ↦
+        TangentSpace 𝓘(ℝ, CoordinateSpace m) y :=
+    Bundle.instIsContMDiffRiemannianBundle g
+  have hΦ : IsLocalRiemannianIsometry 𝓘(ℝ, CoordinateSpace m) I Φ := by
+    have h := (ContMDiffRiemannianMetric.ofIsContMDiffRiemannianBundle (IB := I) (n := ∞) (F := E)
+      (V := fun x : M ↦ TangentSpace I x)).isLocalRiemannianIsometry_pullback_of_isInvertible
+        Φ.contMDiff hdΦ
+    -- `h` installs the metric of `M` repackaged as a `RiemannianBundle`; unpack it.
+    rwa [ContMDiffRiemannianMetric.toRiemannianMetric_ofIsContMDiffRiemannianBundle] at h
+  let o' := o.pullback (Φ.contMDiff.of_le (by simp)) hdΦ (by simp)
+  exact hodge_theorem_deRham_of_diffeomorph Φ hΦ
+    (Manifold.Orientation.isOrientationPreservingAt_pullback o _ hdΦ _) hkl
+    (hodge_theorem_deRham_coordinateSpace o' hkl)
 
 end TauCeti

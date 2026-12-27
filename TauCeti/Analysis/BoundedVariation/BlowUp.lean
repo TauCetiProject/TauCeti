@@ -93,8 +93,9 @@ perimeter measure `|Dχ_s|` at `x`.
   theorem.** In dimension `n ≥ 2`, `μ((s_{x,r} ∆ {y | ⟪y, ν⟫ < 0}) ∩ K) → 0` as `r → 0⁺` for
   every compact `K`. Every sequence of radii has a subsequence along which the blow-ups converge,
   and the limit is always the same half-space.
-* `TauCeti.hasDensityAt_of_mem_reducedBoundary`: in dimension `n ≥ 2`, `s` has density one half at
-  every point of its reduced boundary, the density of the half-space at the origin.
+* `TauCeti.hasDensityAt_of_mem_reducedBoundary_of_two_le_finrank`: in dimension `n ≥ 2`, `s` has
+  density one half at every point of its reduced boundary, the density of the half-space at the
+  origin. For every dimension see `TauCeti.hasDensityAt_of_mem_reducedBoundary`.
 * `TauCeti.perimeter_setOf_inner_lt_le_liminf`: in dimension `n ≥ 2`, by lower semicontinuity,
   `P({y | ⟪y, ν⟫ < 0}; V) ≤ liminf_{r → 0⁺} P(s_{x,r}; V)` in every bounded open set `V`.
 
@@ -720,8 +721,10 @@ theorem tendsto_measure_preimage_add_smul_symmDiff_setOf_inner_lt_inter
 /-- **Points of the reduced boundary have density one half.** Let `E` have dimension `n ≥ 2` and
 let `μ` be an additive Haar measure. At every point `x` of the reduced boundary of `s` in `Ω`,
 
-`μ(s ∩ closedBall x r) / μ(closedBall x r) → 1 / 2`     as `r → 0⁺`. -/
-theorem hasDensityAt_of_mem_reducedBoundary (hn : 2 ≤ finrank ℝ E)
+`μ(s ∩ closedBall x r) / μ(closedBall x r) → 1 / 2`     as `r → 0⁺`.
+
+For every dimension see `TauCeti.hasDensityAt_of_mem_reducedBoundary`. -/
+theorem hasDensityAt_of_mem_reducedBoundary_of_two_le_finrank (hn : 2 ≤ finrank ℝ E)
     (hx : x ∈ reducedBoundary μ Ω s) : HasDensityAt μ s x (1 / 2) := by
   set ν := outerNormal μ Ω s x
   have hν : ν ≠ 0 := norm_ne_zero_iff.1 (by simp [ν, norm_outerNormal hx])

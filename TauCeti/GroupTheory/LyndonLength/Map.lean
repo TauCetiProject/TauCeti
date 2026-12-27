@@ -8,7 +8,7 @@ module
 public import Mathlib.Algebra.Group.Subgroup.Defs
 public import Mathlib.Algebra.Order.Monoid.Submonoid
 public import Mathlib.Algebra.Order.Group.PiLex
-public import TauCeti.Algebra.Order.Group.PiLex
+public import TauCeti.Algebra.Order.Group.Pi.Lex
 public import TauCeti.Algebra.Order.Monoid.Submonoid
 public import TauCeti.GroupTheory.LyndonLength.Basic
 

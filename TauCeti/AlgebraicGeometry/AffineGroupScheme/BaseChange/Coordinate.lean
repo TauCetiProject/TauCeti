@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.AffineGroupScheme.BaseChange.Basic
+import all TauCeti.AlgebraicGeometry.AffineGroupScheme.Equivalence
 
 /-!
 # Coordinate compatibility of affine-group-scheme base change
@@ -25,6 +26,8 @@ anti-equivalence.
 
 * `TauCeti.AffineGroupSchemeCat.hopfSpecBaseChangeIso`: pullback of a Hopf spectrum is the
   Hopf spectrum of the scalar-extended coordinate Hopf algebra.
+  By `CommHopfAlgCat.hopfSpecBaseChangeIso_inv_fst`, the first projection of the inverse
+  is induced by the canonical algebra map `x ↦ 1 ⊗ₜ[R] x` from `H` to `S ⊗[R] H`.
 * `TauCeti.AffineGroupSchemeCat.hopfSpecBaseChangeGrpIso_hom_naturality`: the underlying
   group-object comparison intertwines pullback and coordinate scalar extension on morphisms.
 * `TauCeti.AffineGroupSchemeCat.mapGrp_map_hopfSpec_eq_of_smul_eq`: coordinate morphisms that
@@ -87,6 +90,29 @@ private theorem pullbackSpecBaseChangeIso_inv_snd (H : CommHopfAlgCat.{u} R) :
       Spec.map (CommRingCat.ofHom
         (Algebra.TensorProduct.includeLeftRingHom : S →+* S ⊗[R] H)) := by
   simp [pullbackSpecBaseChangeIso]
+
+open CategoryTheory.Limits commHopfAlgCatOpEquivAffineGroupSchemeCat in
+open TauCeti renaming commHopfAlgCatOpEquivAffineGroupSchemeCat → E in
+/-- The first projection of the inverse Hopf spectrum comparison is induced by
+the canonical algebra map `x ↦ 1 ⊗ₜ[R] x` from `H` to `S ⊗[R] H`. -/
+@[reassoc (attr := simp↓)]
+theorem _root_.CommHopfAlgCat.hopfSpecBaseChangeIso_inv_fst (H : CommHopfAlgCat.{u} R) :
+    (hopfSpecBaseChangeIso (S := S) H).inv.hom.hom.hom.left ≫
+      pullback.fst ((E (CommRingCat.of R)).functor.obj (op H)).obj.X.hom (Spec.algebraMap R S) =
+        eqToHom (congrArg (fun G ↦ G.obj.X.left)
+          (functor_obj S (op (CommHopfAlgCat.baseChange (K := S) H)))) ≫
+        Spec.map (CommRingCat.ofHom
+          (Algebra.TensorProduct.includeRight (R := R) (A := S) (B := H)).toRingHom) ≫
+        eqToHom (congrArg (fun G ↦ G.obj.X.left) (functor_obj R (op H)).symm) := by
+  rw [hopfSpecBaseChangeIso_inv_hom, functorCompιIso_hom_app, functorCompιIso_inv_app,
+    eqToHom_map]
+  -- The two transports are identities on the underlying Hopf spectra.
+  have e := (eq_conj_eqToHom (hopfSpecBaseChangeGrpIso (S := S) H).inv).symm
+  refine (congrArg (fun f ↦ f.hom.hom.left ≫
+    pullback.fst (Spec.algebraMap R H) (Spec.algebraMap R S)) e).trans ?_
+  rw [hopfSpecBaseChangeGrpIso_inv_hom_hom_left]
+  refine (pullbackSpecBaseChangeIso_inv_fst (S := S) H).trans ?_
+  exact eq_conj_eqToHom _
 
 private theorem pullbackSpecIso'_natural {H K : CommHopfAlgCat.{u} R}
     (f : H ⟶ K) :

@@ -7,7 +7,7 @@ module
 
 public import TauCeti.AlgebraicTopology.SimplicialComplex.Subdivision.Stellar.Geometry
 public import TauCeti.AlgebraicTopology.SimplicialComplex.Subdivision.Stellar.Homeomorph
-public import TauCeti.AlgebraicTopology.SimplicialComplex.Realization.PL
+public import TauCeti.AlgebraicTopology.SimplicialComplex.Realization.PL.Basic
 public import TauCeti.AlgebraicTopology.SimplicialComplex.Realization.Relabel.PL
 public import TauCeti.Topology.PL.FiniteInf
 public import TauCeti.Topology.PL.Inverse

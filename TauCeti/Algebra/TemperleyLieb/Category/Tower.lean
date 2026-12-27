@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.TemperleyLieb.Category.Algebra
+public import TauCeti.Algebra.TemperleyLieb.Category.Algebra.Basic
 public import TauCeti.Algebra.TemperleyLieb.Category.Monoidal
 import TauCeti.CategoryTheory.Linear.Endomorphism
 
@@ -25,6 +25,10 @@ with the strand inclusions `TauCeti.TemperleyLieb.strandIncl`
 (`TauCeti.TemperleyLieb.toTLAlg_strandIncl`). On `n + 2` strands the last generator, the one the
 Markov property involves, is the cap followed by the cup on the last two strands
 (`TauCeti.TLAlg.asHom_e_last`).
+
+More generally `TauCeti.TLAlg.inclMid R δ a k b` adds `a` straight strands on the left and `b` on
+the right of a diagram on `k` strands, `x ↦ 𝟙_a ⊗ x ⊗ 𝟙_b`. It shifts the index of each generator
+by `a` (`TauCeti.TLAlg.inclMid_e`).
 -/
 
 public section
@@ -76,6 +80,31 @@ theorem incl_e (i : Fin (n - 1)) :
     TLDiagram.ext rfl (TLDiagCat.circles_e n i).symm
   rw [he]
   exact congrArg TLDiagram.matching (TLDiagCat.diagram_e_tensor_id n i)
+
+/-- The inclusion of diagram algebras adding `a` straight strands on the left and `b` on the right,
+`x ↦ 𝟙_a ⊗ x ⊗ 𝟙_b`. -/
+noncomputable def inclMid (a k b : ℕ) : TLAlg R δ k →ₐ[R] TLAlg R δ (a + k + b) :=
+  ((tensorRight (TLCat.of b : TLCat R δ)).mapEndAlgHom R (TLCat.of (a + k))).comp
+    ((tensorLeft (TLCat.of a : TLCat R δ)).mapEndAlgHom R (TLCat.of k))
+
+/-- The inclusion `inclMid` acts on underlying morphisms by whiskering on both sides. -/
+@[simp]
+theorem asHom_inclMid (a k b : ℕ) (x : TLAlg R δ k) :
+    (inclMid R δ a k b x).asHom =
+      ((TLCat.of a : TLCat R δ) ◁ x.asHom) ▷ (TLCat.of b : TLCat R δ) :=
+  ((tensorRight (TLCat.of b : TLCat R δ)).mapEndAlgHom_asHom R (TLCat.of (a + k)) _).trans
+    (congrArg (tensorRight (TLCat.of b : TLCat R δ)).map
+      ((tensorLeft (TLCat.of a : TLCat R δ)).mapEndAlgHom_asHom R (TLCat.of k) x))
+
+/-- Adding `a` straight strands on the left and `b` on the right shifts the index of a generator
+by `a`. -/
+@[simp]
+theorem inclMid_e (a k b : ℕ) (i : Fin (k - 1)) :
+    inclMid R δ a k b (e R δ i) = e R δ ⟨a + i, by omega⟩ := by
+  apply End.ext
+  rw [asHom_inclMid, asHom_e, asHom_e, ← TLDiagCat.whiskerLeft_e_whiskerRight]
+  exact ((TLCat.linearize_map_whiskerRight _ _).trans
+    (congrArg (· ▷ _) (TLCat.linearize_map_whiskerLeft _ _))).symm
 
 /-- The last generator on `n + 2` strands is the cap followed by the cup on the last two strands,
 to the right of `n` straight strands. -/

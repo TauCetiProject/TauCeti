@@ -46,11 +46,16 @@ to maps whose source has strictly larger dimension, where higher regularity is n
 * `TauCeti.dense_setOf_forall_surjective_fderiv`: the regular values of a map differentiable
   along a set, restricted to that set, are dense; `Differentiable.dense_compl_image_criticalPoints`
   is the case of a globally differentiable map.
+* `MeasureTheory.Measure.exists_simultaneous_regular_value_avoiding_null`: a countable family
+  has a common regular value in any positive-measure set, avoiding a prescribed null set.
 * `TauCeti.exists_norm_lt_forall_det_one_sub_ne_zero`: arbitrarily small regular values of the
   displacement `z ↦ z - g z` of a self-map, at which `det (1 - g')` does not vanish.
 
 The measure-theoretic input follows Sébastien Gouëzel's Mathlib formalization of the change of
 variables theorem, itself based on Fremlin, *Measure Theory*, volume 2.
+The simultaneous selection adapts `exists_simultaneous_regular_value_avoiding_finite`
+from [PoincareConjecture](https://github.com/frenzymath/PoincareConjecture)
+(revision `381ba51aca2ed7fbee89c3849cf635e6177b2298`).
 -/
 
 public section
@@ -164,6 +169,33 @@ theorem dense_setOf_forall_surjective_fderiv {s : Set E} (hf : ∀ x ∈ s, Diff
     fun y hy x hx hxy ↦ ?_
   by_contra h
   exact hy ⟨x, ⟨hx, h⟩, hxy⟩
+
+/-- Every set of positive additive Haar measure contains a simultaneous regular value for a
+countable family of maps between equal-dimensional real normed spaces, avoiding a prescribed null
+set. Each derivative `f' i x` is taken within the corresponding set `U i`. -/
+theorem _root_.MeasureTheory.Measure.exists_simultaneous_regular_value_avoiding_null
+    {ι : Type*} [Countable ι]
+    (hdim : finrank ℝ E = finrank ℝ F) (f : ι → E → F) (U : ι → Set E)
+    (f' : ι → E → E →L[ℝ] F)
+    (hf : ∀ i, ∀ x ∈ U i, HasFDerivWithinAt (f i) (f' i x) (U i) x)
+    {s T : Set F} (hs : ν s = 0) (hT : ν T ≠ 0) :
+    ∃ c ∈ T, c ∉ s ∧
+      ∀ i x, x ∈ U i → f i x = c → Surjective (f' i x) := by
+  classical
+  let C (i : ι) : Set F := (f i) '' {x ∈ U i | ¬ Surjective (f' i x)}
+  have hC (i : ι) : ν (C i) = 0 :=
+    addHaar_image_eq_zero_of_not_surjective_fderivWithin ν hdim
+      (fun x hx ↦ (hf i x hx.1).mono (fun _ hy ↦ hy.1)) (fun _ hx ↦ hx.2)
+  have hnull : ν ((⋃ i, C i) ∪ s) = 0 :=
+    measure_union_null (measure_iUnion_null hC) hs
+  have hnot : ¬ T ⊆ (⋃ i, C i) ∪ s := by
+    intro hsub
+    exact hT (measure_mono_null hsub hnull)
+  obtain ⟨c, hc, hbad⟩ := Set.not_subset.mp hnot
+  refine ⟨c, hc, fun hcs => hbad (Or.inr hcs), ?_⟩
+  intro i x hx hfx
+  by_contra hcrit
+  exact hbad (Or.inl (mem_iUnion.mpr ⟨i, x, ⟨hx, hcrit⟩, hfx⟩))
 
 /-- The regular values of a differentiable map between equal-dimensional finite-dimensional real
 normed spaces are dense. Here the regular values are expressed as the complement of the image of

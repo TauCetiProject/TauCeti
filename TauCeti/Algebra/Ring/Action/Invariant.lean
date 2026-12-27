@@ -31,10 +31,18 @@ that inclusions from `FixedPoints.subring B G` and `FixedPoints.subalgebra A B G
 and preserve units (`TauCeti.isUnit_coe_fixedPoints_subring_iff`,
 `TauCeti.isUnit_coe_fixedPoints_subalgebra_iff`) and divisibility under left-cancellative
 multiplication (`TauCeti.coe_dvd_coe_fixedPoints_subsemiring_iff`,
-`TauCeti.coe_dvd_coe_fixedPoints_subring_iff`, `TauCeti.coe_dvd_coe_fixedPoints_subalgebra_iff`),
+`TauCeti.coe_dvd_coe_fixedPoints_subring_iff`, `TauCeti.coe_dvd_coe_fixedPoints_subalgebra_iff`)
+or by a left regular element (`TauCeti.coe_dvd_coe_fixedPoints_subsemiring_iff_of_isLeftRegular`,
+`TauCeti.coe_dvd_coe_fixedPoints_subring_iff_of_isLeftRegular`,
+`TauCeti.coe_dvd_coe_fixedPoints_subalgebra_iff_of_isLeftRegular`),
 and the tower infrastructure `B^G ≤ B^H` (`TauCeti.fixedPoints_subalgebra_le`,
 `TauCeti.fixedPointsSubalgebraAlgebra`, `TauCeti.coe_algebraMap_fixedPoints_subalgebra`,
 `TauCeti.isScalarTower_fixedPoints_subalgebra`, `TauCeti.faithfulSMul_fixedPoints_subalgebra`).
+
+Finally, `TauCeti.algebraMap_div_algebraMap_mem_fixedPoints_iff` says that in a division semiring
+`L` containing a commutative semiring `B`, with an action of a monoid on `L` compatible with its
+scalar action on `B`, the fraction `b / c` is invariant if and only if `(g • b) * c = b * (g • c)`
+for all `g`.
 -/
 
 public section
@@ -255,16 +263,42 @@ section FixedPointsDvd
 
 variable {B G : Type*} [Monoid G]
 
+/-- Divisibility by a left regular element of `FixedPoints.subsemiring B G` may be tested in `B`. -/
+theorem coe_dvd_coe_fixedPoints_subsemiring_iff_of_isLeftRegular [Semiring B]
+    [MulSemiringAction G B] {x y : FixedPoints.subsemiring B G} (hx : IsLeftRegular (x : B)) :
+    (x : B) ∣ (y : B) ↔ x ∣ y := by
+  refine ⟨fun ⟨q, hq⟩ ↦ ⟨⟨q, fun g ↦ hx ?_⟩, Subtype.ext hq⟩,
+    (FixedPoints.subsemiring B G).subtype.map_dvd⟩
+  calc (x : B) * (g • q) = g • ((x : B) * q) := by rw [smul_mul', x.property g]
+    _ = (x : B) * q := by rw [← hq, y.property g]
+
+/-- Divisibility by a left regular element of `FixedPoints.subring B G` may be tested in `B`. -/
+theorem coe_dvd_coe_fixedPoints_subring_iff_of_isLeftRegular [Ring B] [MulSemiringAction G B]
+    {x y : FixedPoints.subring B G} (hx : IsLeftRegular (x : B)) : (x : B) ∣ (y : B) ↔ x ∣ y :=
+  let e := fixedPointsSubsemiringEquivSubring B G
+  (coe_dvd_coe_fixedPoints_subsemiring_iff_of_isLeftRegular (x := e.symm x) (y := e.symm y)
+    hx).trans (map_dvd_iff e.symm.toMulEquiv)
+
+/-- Divisibility by a left regular element of `FixedPoints.subalgebra A B G` may be tested in
+`B`. -/
+theorem coe_dvd_coe_fixedPoints_subalgebra_iff_of_isLeftRegular {A : Type*} [CommSemiring A]
+    [Semiring B] [Algebra A B] [MulSemiringAction G B] [SMulCommClass G A B]
+    {x y : FixedPoints.subalgebra A B G} (hx : IsLeftRegular (x : B)) : (x : B) ∣ (y : B) ↔ x ∣ y :=
+  let e := fixedPointsSubsemiringEquivSubalgebra A B G
+  (coe_dvd_coe_fixedPoints_subsemiring_iff_of_isLeftRegular (x := e.symm x) (y := e.symm y)
+    hx).trans (map_dvd_iff e.symm.toMulEquiv)
+
 /-- Inclusion `FixedPoints.subsemiring B G →+* B` under left-cancellative multiplication reflects
 and preserves divisibility. -/
 @[simp]
 theorem coe_dvd_coe_fixedPoints_subsemiring_iff [Semiring B] [IsLeftCancelMulZero B]
     [MulSemiringAction G B] {x y : FixedPoints.subsemiring B G} : (x : B) ∣ (y : B) ↔ x ∣ y := by
-  refine ⟨fun ⟨q, hq⟩ ↦ ?_, (FixedPoints.subsemiring B G).subtype.map_dvd⟩
-  by_cases hx : x = 0; · subst hx; exact ⟨0, Subtype.ext (by simpa using hq)⟩
-  refine ⟨⟨q, fun g ↦ mul_left_cancel₀ (Subtype.coe_ne_coe.2 hx) ?_⟩, Subtype.ext hq⟩
-  calc (x : B) * (g • q) = g • ((x : B) * q) := by rw [smul_mul', x.property g]
-    _ = (x : B) * q := by rw [← hq, y.property g]
+  by_cases hx : x = 0
+  · subst hx
+    exact ⟨fun ⟨q, hq⟩ ↦ ⟨0, Subtype.ext (by simpa using hq)⟩,
+      (FixedPoints.subsemiring B G).subtype.map_dvd⟩
+  · exact coe_dvd_coe_fixedPoints_subsemiring_iff_of_isLeftRegular
+      (mul_right_injective₀ (Subtype.coe_ne_coe.2 hx))
 
 /-- Inclusion `FixedPoints.subring B G →+* B` under left-cancellative multiplication reflects and
 preserves divisibility. -/
@@ -334,5 +368,28 @@ theorem faithfulSMul_fixedPoints_subalgebra (A B : Type*) {G S : Type*} [CommSem
   Subalgebra.inclusion.faithfulSMul (fixedPoints_subalgebra_le H)
 
 end FixedPointsTower
+
+/-- Let `L` be a division semiring containing the commutative semiring `B`, with an action of `G`
+compatible with the action on `B`, for instance a fraction field of `B`. The fraction `b / c` is
+invariant exactly when `(g • b) * c = b * (g • c)` for all `g`. -/
+theorem algebraMap_div_algebraMap_mem_fixedPoints_iff {G B : Type*} [Monoid G] [CommSemiring B]
+    [SMul G B] (L : Type*) [DivisionSemiring L] [Algebra B L] [FaithfulSMul B L]
+    [MulSemiringAction G L] [SMulDistribClass G B L] (b c : B) :
+    algebraMap B L b / algebraMap B L c ∈ MulAction.fixedPoints G L ↔
+      ∀ g : G, (g • b) * c = b * (g • c) := by
+  let _ := mulSemiringActionOfSmulDistribClass B L G
+  obtain rfl | hc := eq_or_ne c 0
+  · simp
+  have hc' : algebraMap B L c ≠ 0 :=
+    (map_ne_zero_iff _ (FaithfulSMul.algebraMap_injective B L)).2 hc
+  refine forall_congr' fun g ↦ ?_
+  have hgc := (map_ne_zero (MulSemiringAction.toRingHom G L g)).2 hc'
+  have hdiv := map_div₀ (MulSemiringAction.toRingHom G L g) (algebraMap B L b) (algebraMap B L c)
+  simp only [MulSemiringAction.toRingHom_apply] at hgc hdiv
+  have hcomm : Commute (g • algebraMap B L c) (algebraMap B L c) := by
+    rw [← algebraMap.smul']
+    exact Algebra.commutes _ _
+  rw [hdiv, hcomm.div_eq_div_iff hgc hc', ← algebraMap.smul', ← algebraMap.smul', ← map_mul,
+    ← map_mul, (FaithfulSMul.algebraMap_injective B L).eq_iff]
 
 end TauCeti

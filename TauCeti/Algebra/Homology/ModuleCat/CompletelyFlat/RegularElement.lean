@@ -7,8 +7,10 @@ module
 
 public import TauCeti.Algebra.Homology.ModuleCat.CompletelyFlat.Basic
 import Mathlib.CategoryTheory.Abelian.Projective.Extend
+import Mathlib.RingTheory.Flat.CategoryTheory
 import TauCeti.Algebra.Category.ModuleCat.ExtendScalars.Quotient
 import TauCeti.Algebra.Category.ModuleCat.Quotient
+import TauCeti.Algebra.Homology.DerivedCategory.TStructure
 import TauCeti.Algebra.Homology.ModuleCat.KFlat.Basic
 import TauCeti.CategoryTheory.Abelian.LeftDerived
 
@@ -62,7 +64,7 @@ theorem hasCompleteTorAmplitude_quotient (hf : f ∈ nonZeroDivisors A) (I : Ide
     [HasDerivedCategory.{w'} (ModuleCat.{u} (A ⧸ I))] :
     HasCompleteTorAmplitude I (-1) 0
       ((singleFunctor (ModuleCat.{u} A) 0).obj (ModuleCat.of A (A ⧸ Ideal.span {f}))) := by
-  refine hasCompleteTorAmplitude_iff.2 fun N n hn ↦ ?_
+  refine hasCompleteTorAmplitude_iff.2 ?_
   set R := (isRegular_iff_mem_nonZeroDivisors.2 hf).left
     |>.mulQuotientSpanSingletonShortComplex_shortExact.projectiveResolution
   let P := R.cochainComplex
@@ -77,28 +79,15 @@ theorem hasCompleteTorAmplitude_quotient (hf : f ∈ nonZeroDivisors A) (I : Ide
       exact ((mulQuotientSpanSingletonShortComplex f).isZero_resolutionComplex_X_add_two k).of_iso
         (R.cochainComplexXIso _ (k + 2))
     · exact CochainComplex.isZero_of_isStrictlyLE P 0 m hm
-  have : B.IsStrictlyLE 0 := (CochainComplex.isStrictlyLE_iff B 0).2 fun m hm ↦ hB m (.inr hm)
-  have : B.IsKFlat := CochainComplex.isKFlat_of_boundedAbove_flat_moduleCat B 0 fun m ↦
+  have : B.IsStrictlyGE (-1) := (B.isStrictlyGE_iff (-1)).2 fun m hm ↦ hB m (.inl hm)
+  have : B.IsStrictlyLE 0 := (B.isStrictlyLE_iff 0).2 fun m hm ↦ hB m (.inr hm)
+  have (m : ℤ) : Module.Flat (A ⧸ I) (B.X m) :=
     ModuleCat.flat_extendScalars (Ideal.Quotient.mk I) (P.X m)
-  let S := HomologicalComplex.single (ModuleCat.{u} (A ⧸ I)) (.up ℤ) 0
-  let e₁ : (singleFunctor _ 0).obj (ModuleCat.of A (A ⧸ Ideal.span {f})) ≅ Q.obj P :=
+  let e : (singleFunctor _ 0).obj (ModuleCat.of A (A ⧸ Ideal.span {f})) ≅ Q.obj P :=
     (singleFunctorIsoCompQ _ 0).app _ ≪≫ (asIso (Q.map R.π')).symm
-  have e := (homologyFunctor _ n).mapIso
-    (((derivedTensor _).mapIso ((derivedReduction I).mapIso e₁ ≪≫
-        derivedExtendScalarsKFlatIso _ P)).app ((singleFunctor _ 0).obj N) ≪≫
-      ((derivedTensor _).obj (Q.obj B)).mapIso ((singleFunctorIsoCompQ _ 0).app N) ≪≫
-      CochainComplex.derivedTensorKFlatLeftIso B (S.obj N)) ≪≫
-    (homologyFunctorFactors _ n).app _
-  refine IsZero.of_iso (ShortComplex.isZero_homology_of_isZero_X₂ _ ?_) e
-  -- each summand `B.X i ⊗ N.X j` of `(B ⊗ N[0]).X n` has a zero factor
-  rw [IsZero.iff_id_eq_zero]
-  refine HomologicalComplex.mapBifunctor.hom_ext fun i j h ↦ ?_
-  by_cases hj : j = 0
-  · subst hj
-    exact ((MonoidalCategory.tensorRight _).map_isZero
-      (hB i (by simp at h; omega))).eq_of_src _ _
-  · exact ((MonoidalCategory.tensorLeft _).map_isZero
-      (HomologicalComplex.isZero_single_obj_X _ _ _ _ hj)).eq_of_src _ _
+  exact (torAmplitude _ (-1) 0).prop_of_iso
+    ((derivedReduction I).mapIso e ≪≫ derivedExtendScalarsKFlatIso _ P).symm
+    (torAmplitude_Q_obj_of_flat B)
 
 section
 
@@ -156,11 +145,9 @@ theorem not_isCompletelyFlat_quotient_self (hf : f ∈ nonZeroDivisors A) (hI : 
       ((singleFunctor (ModuleCat.{u} A) 0).obj (ModuleCat.of A (A ⧸ Ideal.span {f}))) := by
   intro h
   obtain ⟨F, -, ⟨e⟩⟩ := isCompletelyFlat_iff.1 h
-  refine not_isZero_homology_derivedReduction_quotient hf hI
-    (IsZero.of_iso ?_ ((homologyFunctor _ (-1)).mapIso e))
-  exact (HomologicalComplex.isZero_single_obj_homology _ _ F (-1) (by omega)).of_iso
-    ((homologyFunctor _ (-1)).mapIso ((singleFunctorIsoCompQ _ 0).app F) ≪≫
-      (homologyFunctorFactors _ (-1)).app _)
+  exact not_isZero_homology_derivedReduction_quotient hf hI
+    ((isZero_homologyFunctor_obj_singleFunctor_obj F (by lia)).of_iso
+      ((homologyFunctor _ (-1)).mapIso e))
 
 end
 

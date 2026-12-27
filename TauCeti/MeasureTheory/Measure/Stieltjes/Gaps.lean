@@ -5,8 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.MeasureTheory.Measure.GiryMonad
 public import Mathlib.MeasureTheory.Measure.Stieltjes
 public import TauCeti.MeasureTheory.Measure.Interval
+import TauCeti.Algebra.Order.Group.Indicator
+import TauCeti.Topology.Order.Cadlag
 
 /-!
 # Stieltjes measures on linear orders with gaps
@@ -42,9 +45,19 @@ not hold here, and the measure is described instead by its values on the interva
   applies directly to the paths of a process. For `f` monotone and right-continuous it is the
   measure `toMeasure` of `StieltjesFunction.ofMonotone`
   (`Monotone.stieltjesMeasureOfMono_eq_toMeasure`). Its API: masses of points, `(a, b]`, `Iic b`,
-  `Ioi a` and of the whole index (`Monotone.stieltjesMeasureOfMono_Ioc`, ...), uniqueness
-  (`Monotone.eq_stieltjesMeasureOfMono_of_measure_Ioc`), finiteness, and the behaviour under sums,
-  positive multiples and constant shifts.
+  `Ioi a`, `(⊥, u)` with `u` possibly infinite and of the whole index
+  (`Monotone.stieltjesMeasureOfMono_Ioc`, ...), uniqueness
+  (`Monotone.eq_stieltjesMeasureOfMono_of_measure_Ioc`), finiteness, the behaviour under sums,
+  positive multiples and constant shifts, and the measure of the jump function `c 1_{[r, ∞)}`. The
+  upper bounds of the masses of `(a, b]` and `(⊥, u)` hold for every function `f`, without
+  compactness (`TauCeti.stieltjesMeasureOfMono_Ioc_le`,
+  `TauCeti.stieltjesMeasureOfMono_setOf_bot_lt_coe_lt_le`).
+* `StieltjesFunction.measurable_toMeasure`, `TauCeti.measurable_stieltjesMeasureOfMono`: if the
+  closed intervals of `R` are compact (`CompactIccSpace`), a family of Stieltjes functions whose
+  evaluations are measurable has a measurable family of Stieltjes measures, without bounds on the
+  masses. `StieltjesFunction.measurable_restrict_toMeasure_Ioc` and
+  `TauCeti.measurable_restrict_stieltjesMeasureOfMono_Ioc` are the versions restricted to `(a, b]`,
+  which only use the evaluations at the points of `[a, b]`.
 
 The name `StieltjesFunction.toMeasure` differs from Mathlib's `StieltjesFunction.measure`, which
 assumes `DenselyOrdered`, and the outer measure lemmas carry a prime where Mathlib's version of the
@@ -90,6 +103,10 @@ finite measure instances, and the lemmas `stieltjesMeasureOfMono_*` with suffixe
 `sub_const`. The lemma `stieltjesMeasureOfMono_eq` of that file is
 `Monotone.stieltjesMeasureOfMono_eq_toMeasure` here.
 
+The measurability results extend the criterion of Rémy Degenne for probability distribution
+functions in `Mathlib.Probability.Kernel.Disintegration.MeasurableStieltjes` by restricting to
+bounded intervals.
+
 ## References
 
 * C. Dellacherie and P.-A. Meyer, *Probabilities and Potential B*, North-Holland, 1982,
@@ -104,6 +121,23 @@ open Set Filter Function MeasureTheory Order
 open scoped ENNReal NNReal Topology
 
 open ENNReal (ofReal)
+
+namespace TauCeti
+
+/-- A nonempty linear order in which `atBot` and `atTop` are countably generated is, up to its
+bottom element if it has one, the union of an increasing sequence of intervals `(u n, v n]`. -/
+theorem exists_monotone_Ioc_iUnion_eq_compl_botSet {R : Type*} [LinearOrder R] [Nonempty R]
+    [(atBot : Filter R).IsCountablyGenerated] [(atTop : Filter R).IsCountablyGenerated] :
+    ∃ u v : ℕ → R, Monotone (fun n ↦ Ioc (u n) (v n)) ∧ ⋃ n, Ioc (u n) (v n) = botSetᶜ := by
+  obtain ⟨u, hu_anti, hu⟩ := exists_seq_antitone_tendsto_atTop_atBot R
+  obtain ⟨v, hv_mono, hv⟩ := exists_seq_monotone_tendsto_atTop_atTop R
+  refine ⟨u, v, hu_anti.Ioc hv_mono, Subset.antisymm ?_ fun x hx ↦ ?_⟩
+  · exact iUnion_subset fun n x hx ↦ notMem_botSet_of_lt hx.1
+  · obtain ⟨y, hy⟩ : ∃ y, y < x := by simpa [botSet, IsBot] using hx
+    obtain ⟨n, hnu, hnv⟩ := ((hu.eventually_le_atBot y).and (hv.eventually_ge_atTop x)).exists
+    exact mem_iUnion.2 ⟨n, hnu.trans_lt hy, hnv⟩
+
+end TauCeti
 
 namespace StieltjesFunction
 
@@ -552,6 +586,47 @@ theorem toMeasure_add (f g : StieltjesFunction R) :
   rw [← ENNReal.ofReal_add (sub_nonneg.2 (f.mono hab.le)) (sub_nonneg.2 (g.mono hab.le))]
   ring_nf
 
+/-! ### Measurable families of Stieltjes measures -/
+
+variable {Ω : Type*} {mΩ : MeasurableSpace Ω}
+
+/-- The Stieltjes measure restricted to `(a, b]` is a measurable family if evaluations inside
+`[a, b]` are measurable. No uniform bound on the mass of the interval is required. -/
+theorem measurable_restrict_toMeasure_Ioc {f : Ω → StieltjesFunction R} {a b : R}
+    (hf : ∀ t ∈ Icc a b, Measurable fun ω ↦ f ω t) :
+    Measurable fun ω ↦ (f ω).toMeasure.restrict (Ioc a b) := by
+  rcases le_or_gt a b with hab | hab
+  · have h_Ioc (c : R) (hc : c ∈ Icc a b) : Measurable fun ω ↦ (f ω).toMeasure (Ioc a c) := by
+      simpa only [toMeasure_Ioc, Pi.sub_apply] using
+        ((hf c hc).sub (hf a (left_mem_Icc.2 hab))).ennreal_ofReal
+    have (ω : Ω) : IsFiniteMeasure ((f ω).toMeasure.restrict (Ioc a b)) :=
+      isFiniteMeasure_restrict.2 (by simp)
+    refine Measurable.measure_of_isPiSystem
+      (BorelSpace.measurable_eq.trans (borel_eq_generateFrom_Iic R)) isPiSystem_Iic ?_ ?_
+    · rintro _ ⟨c, rfl⟩
+      simp only [Measure.restrict_apply measurableSet_Iic, inter_comm (Iic c), Ioc_inter_Iic]
+      rcases le_or_gt a (min b c) with hc | hc
+      · exact h_Ioc _ ⟨hc, min_le_left b c⟩
+      · simp [Ioc_eq_empty_of_le hc.le]
+    · simpa only [Measure.restrict_apply_univ] using h_Ioc b (right_mem_Icc.2 hab)
+  · simp [Ioc_eq_empty_of_le hab.le]
+
+/-- If the evaluations of a family of Stieltjes functions are measurable, then so is the family of
+their Stieltjes measures, for the Giry σ-algebra. -/
+theorem measurable_toMeasure {f : Ω → StieltjesFunction R}
+    (hf : ∀ t, Measurable fun ω ↦ f ω t) : Measurable fun ω ↦ (f ω).toMeasure := by
+  refine Measure.measurable_of_measurable_coe _ fun s hs ↦ ?_
+  cases isEmpty_or_nonempty R
+  · simp [eq_empty_of_isEmpty s]
+  obtain ⟨u, v, huv_mono, huv⟩ := TauCeti.exists_monotone_Ioc_iUnion_eq_compl_botSet (R := R)
+  have h_eq (ω : Ω) :
+      (f ω).toMeasure s = ⨆ n, (f ω).toMeasure.restrict (Ioc (u n) (v n)) s := by
+    rw [← Measure.restrict_iUnion_apply_eq_iSup huv_mono.directed_le hs, huv,
+      Measure.restrict_eq_self_of_ae_mem (measure_eq_zero_iff_ae_notMem.1 (f ω).toMeasure_botSet)]
+  simp_rw [h_eq]
+  exact .iSup fun n ↦ (Measure.measurable_coe hs).comp
+    (measurable_restrict_toMeasure_Ioc fun t _ ↦ hf t)
+
 end StieltjesFunction
 
 /-! ### The Stieltjes measure of a function -/
@@ -577,6 +652,16 @@ def stieltjesMeasureOfMono (f : R → ℝ) : Measure R :=
 theorem stieltjesMeasureOfMono_of_not (hf : ¬ (Monotone f ∧ IsRightContinuous f)) :
     stieltjesMeasureOfMono f = 0 := by
   rw [stieltjesMeasureOfMono, dite_eq_right hf]
+
+/-- The Stieltjes measure of `f` gives finite mass to every interval `(a, b]`, even when closed
+intervals are not compact. -/
+@[simp]
+theorem stieltjesMeasureOfMono_Ioc_ne_top (f : R → ℝ) (a b : R) :
+    stieltjesMeasureOfMono f (Ioc a b) ≠ ∞ := by
+  rw [stieltjesMeasureOfMono]
+  split_ifs
+  · exact ((StieltjesFunction.toMeasure_Ioc_le _ a b).trans_lt ENNReal.ofReal_lt_top).ne
+  · simp
 
 /-- The Stieltjes measure of `f` gives no mass to a bottom element. -/
 @[simp]
@@ -607,6 +692,33 @@ Stieltjes measure. -/
 theorem Iic_ae_eq_Ioc_bot_stieltjesMeasureOfMono [OrderBot R] (f : R → ℝ) (b : R) :
     Iic b =ᵐ[stieltjesMeasureOfMono f] Ioc ⊥ b := by
   simpa only [Icc_bot] using (Ioc_ae_eq_Icc' (b := b) (stieltjesMeasureOfMono_singleton_bot f)).symm
+
+/-- The Stieltjes measure of `f` gives mass at most `ofReal (f b - f a)` to the interval `(a, b]`.
+This upper bound holds for every `f` and without compactness of closed intervals; see
+`Monotone.stieltjesMeasureOfMono_Ioc` for the equality. -/
+theorem stieltjesMeasureOfMono_Ioc_le (f : R → ℝ) (a b : R) :
+    stieltjesMeasureOfMono f (Ioc a b) ≤ ofReal (f b - f a) := by
+  rw [stieltjesMeasureOfMono]
+  split_ifs with h
+  · simpa using (StieltjesFunction.ofMonotone h.1 h.2).toMeasure_Ioc_le a b
+  · simp
+
+/-- On an index with a bottom element, the Stieltjes measure of `f` gives mass at most
+`sup_{t < u} (f t - f ⊥)` to the times strictly between `⊥` and `u`. This upper bound holds for
+every `f` and without compactness of closed intervals; see
+`Monotone.stieltjesMeasureOfMono_setOf_bot_lt_coe_lt` for the equality. -/
+theorem stieltjesMeasureOfMono_setOf_bot_lt_coe_lt_le [OrderBot R] (f : R → ℝ) (u : WithTop R) :
+    stieltjesMeasureOfMono f {s | ⊥ < s ∧ (s : WithTop R) < u} ≤
+      ⨆ (t : R) (_ : (t : WithTop R) < u), ofReal (f t - f ⊥) := by
+  let S : Set R := {t | (t : WithTop R) < u}
+  have : OrdConnected S := ordConnected_Iio.preimage_mono WithTop.coe_strictMono.monotone
+  have h_mono : Monotone fun t : S ↦ Ioc ⊥ (t : R) := antitone_const.Ioc (Subtype.val_monotone _)
+  calc stieltjesMeasureOfMono f {s | ⊥ < s ∧ (s : WithTop R) < u}
+      ≤ stieltjesMeasureOfMono f (⋃ t : S, Ioc ⊥ (t : R)) :=
+        measure_mono fun s hs ↦ mem_iUnion.2 ⟨⟨s, hs.2⟩, hs.1, le_rfl⟩
+    _ = ⨆ t : S, stieltjesMeasureOfMono f (Ioc ⊥ (t : R)) := h_mono.measure_iUnion
+    _ ≤ ⨆ t : S, ofReal (f t - f ⊥) := iSup_mono fun t ↦ stieltjesMeasureOfMono_Ioc_le f ⊥ t
+    _ = _ := iSup_subtype
 
 end TauCeti
 
@@ -672,6 +784,19 @@ theorem stieltjesMeasureOfMono_Iic [OrderBot R] (hf : Monotone f) (hf_rc : IsRig
     stieltjesMeasureOfMono f (Iic b) = ofReal (f b - f ⊥) := by
   rw [measure_congr (Iic_ae_eq_Ioc_bot_stieltjesMeasureOfMono f b),
     hf.stieltjesMeasureOfMono_Ioc hf_rc]
+
+/-- On an index with a bottom element, the Stieltjes measure of a monotone right-continuous
+function `f` gives mass `sup_{t < u} (f t - f ⊥)` to the times strictly between `⊥` and `u`. The
+bound `u` may be `⊤`, and the mass may be infinite in that case. The upper bound
+`TauCeti.stieltjesMeasureOfMono_setOf_bot_lt_coe_lt_le` holds for every `f` and does not need
+compact closed intervals. -/
+theorem stieltjesMeasureOfMono_setOf_bot_lt_coe_lt [OrderBot R] (hf : Monotone f)
+    (hf_rc : IsRightContinuous f) (u : WithTop R) :
+    stieltjesMeasureOfMono f {s | ⊥ < s ∧ (s : WithTop R) < u} =
+      ⨆ (t : R) (_ : (t : WithTop R) < u), ofReal (f t - f ⊥) :=
+  le_antisymm (stieltjesMeasureOfMono_setOf_bot_lt_coe_lt_le f u) <| iSup₂_le fun t ht ↦
+    (hf.stieltjesMeasureOfMono_Ioc hf_rc ⊥ t).symm.trans_le <| measure_mono fun _ hs ↦
+      ⟨hs.1, (WithTop.coe_le_coe.2 hs.2).trans_lt ht⟩
 
 /-- On an index with a top element, the Stieltjes measure of a monotone right-continuous
 function `f` gives mass `f ⊤ - f a` to `Ioi a`. -/
@@ -744,5 +869,45 @@ theorem stieltjesMeasureOfMono_sub_const (f : R → ℝ) (c : ℝ) :
   · rw [stieltjesMeasureOfMono_of_not hf, stieltjesMeasureOfMono_of_not]
     refine fun h ↦ hf ⟨fun a b hab ↦ by simpa using h.1 hab, ?_⟩
     simpa [Pi.add_def] using h.2.add (IsRightContinuous.const (c := c))
+
+/-- The Stieltjes measure of the jump function `c 1_{[r, ∞)}`, for `c ≥ 0` and `r` not a bottom
+element, is `c` times the Dirac mass at `r`. -/
+theorem stieltjesMeasureOfMono_indicator_Ici [CompactIccSpace R] {r : R} (hr : ¬ IsBot r) {c : ℝ}
+    (hc : 0 ≤ c) :
+    stieltjesMeasureOfMono ((Ici r).indicator fun _ ↦ c) = ofReal c • Measure.dirac r := by
+  have h_rc : IsRightContinuous ((Ici r).indicator fun _ ↦ c) := by
+    classical
+    convert (isCadlag_ite_le r c 0).isRightContinuous using 2 with t
+    exact indicator_apply _ _ _
+  refine (((IsUpperSet.Ici r).monotone_indicator monotoneOn_const fun _ _ ↦ hc)
+    |>.eq_stieltjesMeasureOfMono_of_measure_Ioc h_rc (fun a b hab ↦ ?_) ?_).symm
+  · rcases lt_or_ge a r with ha | ha
+    · rcases le_or_gt r b with hb | hb
+      · simp [ha, hb, ha.not_ge]
+      · simp [hb.not_ge, ha.not_ge]
+    · simp [ha, ha.not_gt, ha.trans hab.le]
+  · have : r ∉ (botSet : Set R) := hr
+    simp [measurableSet_botSet, this]
+
+/-- If `X t` is measurable for every `t` and the paths of `X` are monotone and right-continuous,
+then the Stieltjes measures of the paths of `X` form a measurable family. -/
+theorem measurable_stieltjesMeasureOfMono [CompactIccSpace R] {Ω : Type*} {mΩ : MeasurableSpace Ω}
+    {X : R → Ω → ℝ} (hX : ∀ t, Measurable (X t)) (hX_mono : ∀ ω, Monotone (X · ω))
+    (hX_rc : ∀ ω, IsRightContinuous (X · ω)) :
+    Measurable fun ω ↦ stieltjesMeasureOfMono (X · ω) := by
+  simp_rw [fun ω ↦ (hX_mono ω).stieltjesMeasureOfMono_eq_toMeasure (hX_rc ω)]
+  exact StieltjesFunction.measurable_toMeasure fun t ↦ by
+    simpa only [StieltjesFunction.coe_ofMonotone] using hX t
+
+/-- For a family `A` of monotone right-continuous functions, the restriction to `(a, b]` of their
+Stieltjes measures is a measurable family if the evaluations at the points of `[a, b]` are
+measurable. -/
+theorem measurable_restrict_stieltjesMeasureOfMono_Ioc [CompactIccSpace R] {Ω : Type*}
+    {mΩ : MeasurableSpace Ω} {A : R → Ω → ℝ} {a b : R} (hA_mono : ∀ ω, Monotone (A · ω))
+    (hA_rc : ∀ ω, IsRightContinuous (A · ω)) (hA : ∀ t ∈ Icc a b, Measurable (A t)) :
+    Measurable fun ω ↦ (stieltjesMeasureOfMono (A · ω)).restrict (Ioc a b) := by
+  simp_rw [fun ω ↦ (hA_mono ω).stieltjesMeasureOfMono_eq_toMeasure (hA_rc ω)]
+  exact StieltjesFunction.measurable_restrict_toMeasure_Ioc fun t ht ↦ by
+    simpa only [StieltjesFunction.coe_ofMonotone] using hA t ht
 
 end TauCeti

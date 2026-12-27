@@ -353,53 +353,34 @@ private theorem withInverseTuple_mem_plus
   simpa only [Pair.Hom.toRingHom_id, RingHom.id_apply] using
     P.toRingHom_π_X_mem_plus (Pair.Hom.id Cplus) i
 
-private noncomputable def withInversePairHom
-    (P : StandardEtalePresentation Aplus ϖ Cplus) :
-    Pair.Hom (tateSeriesPair (P.N + 1) A Aplus) Cplus :=
-  let _ : UniformSpace C := IsTopologicalAddGroup.rightUniformSpace C
-  have : IsUniformAddGroup C := isUniformAddGroup_of_addCommGroup
-  have : T2Space C := P.t2Space
-  have : CompleteSpace C := P.completeSpace
-  tateSeriesPair.evalHom P.toBasePairHom
-    (fun j ↦ ⟨P.withInverseTuple j, P.withInverseTuple_mem_plus j⟩)
-
-private theorem withInversePairHom_toRingHom_apply
-    (P : StandardEtalePresentation Aplus ϖ Cplus) (f : tateSeries (P.N + 1) A) :
-    P.withInversePairHom.toRingHom f =
-      weightedEval (algebraMap A C) P.withInverseTuple
-        (f : MvPowerSeries (Fin (P.N + 1)) A) := by
-  let _ : UniformSpace C := IsTopologicalAddGroup.rightUniformSpace C
-  have : IsUniformAddGroup C := isUniformAddGroup_of_addCommGroup
-  have : T2Space C := P.t2Space
-  have : CompleteSpace C := P.completeSpace
-  rw [withInversePairHom, tateSeriesPair.toRingHom_evalHom, toBasePairHom_toRingHom]
-
 /-- **Extended `A`-algebra quotient homomorphism `tateSeries (P.N + 1) A →ₐ[A] C`** extending `P.π`
 along `tateSeries.castSuccAlgHom` and sending `T_{P.N}` to `ϖ ^ P.k · P.π(P.jacobian)⁻¹ ∈ C⁺`. -/
 noncomputable def withInverseHom (P : StandardEtalePresentation Aplus ϖ Cplus) :
     tateSeries (P.N + 1) A →ₐ[A] C :=
-  { P.withInversePairHom.toRingHom with
-    toFun := P.withInversePairHom.toRingHom
-    commutes' a := by
-      rw [P.withInversePairHom_toRingHom_apply, tateSeries.coe_algebraMap, weightedEval_C] }
+  let _ : UniformSpace C := IsTopologicalAddGroup.rightUniformSpace C
+  have : IsUniformAddGroup C := isUniformAddGroup_of_addCommGroup
+  have : T2Space C := P.t2Space
+  have : CompleteSpace C := P.completeSpace
+  tateSeriesPair.evalAlgHom P.toBasePairHom P.toBasePairHom_toRingHom
+    (fun j ↦ ⟨P.withInverseTuple j, P.withInverseTuple_mem_plus j⟩)
 
 /-- `P.withInverseHom` is continuous. -/
 theorem continuous_withInverseHom (P : StandardEtalePresentation Aplus ϖ Cplus) :
-    Continuous P.withInverseHom :=
-  P.withInversePairHom.continuous_toRingHom
-
-private theorem withInverseHom_apply
-    (P : StandardEtalePresentation Aplus ϖ Cplus) (f : tateSeries (P.N + 1) A) :
-    P.withInverseHom f =
-      weightedEval (algebraMap A C) P.withInverseTuple
-        (f : MvPowerSeries (Fin (P.N + 1)) A) := by
-  rw [← AlgHom.coe_toRingHom]
-  exact P.withInversePairHom_toRingHom_apply f
+    Continuous P.withInverseHom := by
+  let _ : UniformSpace C := IsTopologicalAddGroup.rightUniformSpace C
+  have : IsUniformAddGroup C := isUniformAddGroup_of_addCommGroup
+  have : T2Space C := P.t2Space
+  have : CompleteSpace C := P.completeSpace
+  exact tateSeriesPair.continuous_evalAlgHom P.toBasePairHom P.toBasePairHom_toRingHom _
 
 private theorem withInverseHom_X_apply
     (P : StandardEtalePresentation Aplus ϖ Cplus) (j : Fin (P.N + 1)) :
     P.withInverseHom (tateSeries.X (P.N + 1) A j) = P.withInverseTuple j := by
-  rw [P.withInverseHom_apply, tateSeries.coe_X, weightedEval_X]
+  let _ : UniformSpace C := IsTopologicalAddGroup.rightUniformSpace C
+  have : IsUniformAddGroup C := isUniformAddGroup_of_addCommGroup
+  have : T2Space C := P.t2Space
+  have : CompleteSpace C := P.completeSpace
+  exact tateSeriesPair.evalAlgHom_X P.toBasePairHom P.toBasePairHom_toRingHom _ j
 
 @[simp]
 theorem withInverseHom_castSuccAlgHom
@@ -558,7 +539,11 @@ private theorem mem_plus_iff_isIntegral_withInverseHom
     have hmap_le : (tateSeriesPlus (P.N + 1) A Aplus.plus).map P.withInverseHom.toRingHom
         ≤ Cplus.plus := by
       rintro _ ⟨f, hf, rfl⟩
-      exact P.withInversePairHom.map_mem_plus f (by rwa [Pair.weighted_plus_one_weight Aplus])
+      let _ : UniformSpace C := IsTopologicalAddGroup.rightUniformSpace C
+      have : IsUniformAddGroup C := isUniformAddGroup_of_addCommGroup
+      have : T2Space C := P.t2Space
+      have : CompleteSpace C := P.completeSpace
+      exact tateSeriesPair.evalAlgHom_mem_plus P.toBasePairHom P.toBasePairHom_toRingHom _ hf
     exact fun hc ↦ Subring.integralClosure_subring_le_iff.mpr hmap_le
       ((mem_integralClosure_iff _ _).mpr hc)
 

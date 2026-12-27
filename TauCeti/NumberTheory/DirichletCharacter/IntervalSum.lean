@@ -50,6 +50,8 @@ Pólya–Vinogradov inequality*, arXiv:1107.0381, equation (1)).
 * `DirichletCharacter.intervalSum_level_eq_zero`: a nonprincipal character has interval sum `0`
   over every full period.
 * `DirichletCharacter.intervalSum_neg`: reflecting the interval multiplies the sum by `χ (-1)`.
+* `DirichletCharacter.sum_range_apply_add_eq_sum_image`: for a nonprincipal character, a sum of
+  `χ (x + m)` over `0 ≤ m < N` only sees the `N % q` distinct shifts `0 ≤ m < N % q`.
 * `DirichletCharacter.isGreatest_maxIntervalSum`: for a nonprincipal character, `M_χ` is the
   largest norm of an interval sum; `isGreatest_maxIntervalSum_Icc` is the same over closed
   intervals.
@@ -187,6 +189,21 @@ theorem intervalSum_mod_level (hχ : χ ≠ 1) (M : ℤ) (N : ℕ) :
     χ.intervalSum M (N % q) = χ.intervalSum M N := by
   exact Function.Periodic.map_mod_nat (f := (χ.intervalSum M ·))
     (fun N ↦ intervalSum_add_level hχ M N) N
+
+/-- For a nonprincipal character, complete periods of the shifts sum to zero: the sum of
+`χ (x + m)` over the shifts `0 ≤ m < N` is the sum over the `N % q` distinct residues of the shifts
+`0 ≤ m < N % q`. -/
+theorem sum_range_apply_add_eq_sum_image (hχ : χ ≠ 1) (x : ZMod q) (N : ℕ) :
+    ∑ m ∈ range N, χ (x + m) =
+      ∑ s ∈ (range (N % q)).image (fun k : ℕ ↦ (k : ZMod q)), χ (x + s) := by
+  have hinj : Set.InjOn (fun k : ℕ ↦ (k : ZMod q)) (range (N % q)) := by
+    rcases q.eq_zero_or_pos with rfl | hq
+    · exact Nat.cast_injective.injOn
+    · exact (CharP.natCast_injOn_Iio (ZMod q) q).mono fun a ha ↦
+        (mem_range.1 (mem_coe.1 ha)).trans (Nat.mod_lt _ hq)
+  have hI (n : ℕ) : χ.intervalSum ((x - 1).cast : ℤ) n = ∑ m ∈ range n, χ (x + m) := by
+    simp [intervalSum_eq_sum_range]
+  rw [sum_image hinj, ← hI, ← intervalSum_mod_level hχ, hI]
 
 end CancelMulZero
 

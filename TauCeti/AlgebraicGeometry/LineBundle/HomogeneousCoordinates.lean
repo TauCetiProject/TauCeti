@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.LineBundle.LocalRing
 public import TauCeti.AlgebraicGeometry.LineBundle.SectionLift
+import TauCeti.AlgebraicGeometry.Scheme.SpecAlgHom
 
 /-!
 # Homogeneous coordinates of a point for sections of a line bundle
@@ -67,6 +68,10 @@ the quotient of a section by `s i`, times `v i`.
   sections without common zero, the coordinates of a point on an affine scheme generate the unit
   ideal, and one of them is a unit when the ring of functions is local, in particular for a point
   with values in a local ring.
+* `AlgebraicGeometry.Scheme.Hom.IsHomogeneousCoordinates.exists_normalized_of_field`: for sections
+  without common zero, a point with values in a field has coordinates that are each zero or a unit,
+  one of them `1`, using `AlgebraicGeometry.Scheme.ΓSpec_eq_zero_or_isUnit` (every global function
+  on the spectrum of a field is zero or a unit).
 * `AlgebraicGeometry.Scheme.Hom.IsHomogeneousCoordinates.isSectionLift_eval`,
   `AlgebraicGeometry.Scheme.Hom.IsHomogeneousCoordinates.eval_section`,
   `AlgebraicGeometry.Scheme.Hom.IsHomogeneousCoordinates.eval_mul_apply`: the evaluation is a lift
@@ -76,6 +81,11 @@ the quotient of a section by `s i`, times `v i`.
   `AlgebraicGeometry.Scheme.Hom.IsHomogeneousCoordinates.eval_smul`: the evaluation is additive,
   and maps `r • t` to the pull-back of the function `r` along the point times the evaluation of
   `t`.
+* `AlgebraicGeometry.Scheme.Hom.IsHomogeneousCoordinates.eval_base_smul`,
+  `AlgebraicGeometry.Scheme.Hom.IsHomogeneousCoordinates.eval_sum_smul`: for a point of a scheme
+  over `Spec R` with values in `R`, the evaluation is linear over `R`, and the evaluation of a
+  combination of the sections `s i` with coefficients in `R` is the same combination of the
+  coordinates.
 * `AlgebraicGeometry.Scheme.Hom.IsHomogeneousCoordinates.exists_units_eval_apply_eq_mul`,
   `AlgebraicGeometry.Scheme.Hom.IsHomogeneousCoordinates.preimage_nonvanishingLocus_eval`:
   the evaluation is compatible with a lift of a morphism up to a unit function, and the preimage
@@ -288,23 +298,36 @@ theorem tensorObj {κ : Type*} {N : X.Modules} {t : κ → Γ(N, ⊤)} {w : κ �
   obtain ⟨Θ, hΘ, hΘst⟩ := hΦ.exists_isSectionLift_tensorObj_unit hΨ
   exact ⟨Θ, hΘ, fun p ↦ by rw [hΘst, hv, hw]⟩
 
+/-- **Homogeneous coordinates of products of sections.** If `v` is a vector of homogeneous
+coordinates of a point for the sections `s i`, the products `∏ a, v (e a)` are homogeneous
+coordinates of the point for the products of the sections `s (e a)`, which are sections of the
+tensor power `Mᵐ`. -/
+theorem tensorPowProdSection (h : x.IsHomogeneousCoordinates M s v) (m : ℕ) :
+    x.IsHomogeneousCoordinates (TauCeti.tensorPow M m)
+      (fun e : Fin m → ι ↦ Scheme.Modules.tensorPowProdSection (s ∘ e))
+      fun e ↦ ∏ a, v (e a) := by
+  induction m with
+  | zero =>
+    simpa only [Finset.univ_eq_empty, Finset.prod_empty, map_one,
+      Scheme.Modules.tensorPowProdSection_zero] using
+      isHomogeneousCoordinates_appTop x fun _ : Fin 0 → ι ↦ (1 : Γ(X, ⊤))
+  | succ m ih =>
+    -- `tensorPow M (m + 1)` is reducibly `M ⊗ tensorPow M m`.
+    have := (h.tensorObj ih).comp_sections fun e : Fin (m + 1) → ι ↦ (e 0, Fin.tail e)
+    simpa only [Fin.prod_univ_succ, Function.comp_def, Scheme.Modules.tensorPowProdSection_succ,
+      Fin.tail_def] using this
+
 /-- **Homogeneous coordinates of tensor powers of sections.** If `v` is a vector of homogeneous
 coordinates of a point `x` for sections `s i` of `M`, then the powers `v i ^ n` are homogeneous
 coordinates of `x` for the tensor powers `(s i)ⁿ`, which are sections of the tensor power
-`TauCeti.tensorPow M n`. -/
+`TauCeti.tensorPow M n`. These are the constant families of `tensorPowProdSection`. -/
 theorem tensorPow (h : x.IsHomogeneousCoordinates M s v) (n : ℕ) :
     x.IsHomogeneousCoordinates (TauCeti.tensorPow M n)
       (fun i ↦ Scheme.Modules.tensorPowSection (s i) n) fun i ↦ v i ^ n := by
-  induction n with
-  | zero =>
-    -- The zeroth power of a section is the function `1`, whose pull-back along `x` is `1`.
-    simpa only [pow_zero, Scheme.Modules.tensorPowSection_zero, map_one] using
-      isHomogeneousCoordinates_appTop x fun _ : ι ↦ (1 : Γ(X, ⊤))
-  | succ n ih =>
-    -- `(s i)ⁿ⁺¹ = s i ⊗ (s i)ⁿ` is one of the products of the sections `s i` and `(s j)ⁿ`;
-    -- `tensorPow M (n + 1)` is reducibly `M ⊗ tensorPow M n`.
-    simpa only [pow_succ', Scheme.Modules.tensorPowSection_succ, Function.comp_def] using
-      (h.tensorObj ih).comp_sections fun i ↦ (i, i)
+  -- `(s i)ⁿ` is the product of the constant family `fun _ : Fin n ↦ s i`.
+  simpa only [Function.comp_def, Scheme.Modules.tensorPowProdSection_const, Finset.prod_const,
+    Finset.card_univ, Fintype.card_fin] using
+    (h.tensorPowProdSection n).comp_sections fun i (_ : Fin n) ↦ i
 
 section Invertible
 
@@ -361,6 +384,17 @@ theorem exists_isUnit_of_isLocalRing {R : Type u} [CommRing R] [IsLocalRing R]
     .of_surjective' _ (Scheme.ΓSpecIso (.of R)).commRingCatIsoToRingEquiv.symm.surjective
   h.exists_isUnit hs
 
+/-- **Normalized coordinates at a point with values in a field.** If the sections have no common
+zero, a point with values in a field has homogeneous coordinates that are each zero or a unit,
+with one of them equal to `1`: divide by a coordinate that is a unit. -/
+theorem exists_normalized_of_field {K : Type u} [Field K] {x : Spec (.of K) ⟶ X}
+    {v : ι → Γ(Spec (.of K), ⊤)} (h : x.IsHomogeneousCoordinates M s v)
+    (hs : ⨆ i, M.nonvanishingLocus (s i) = ⊤) :
+    ∃ (w : ι → Γ(Spec (.of K), ⊤)) (i : ι), x.IsHomogeneousCoordinates M s w ∧ w i = 1 ∧
+      ∀ j, w j = 0 ∨ IsUnit (w j) := by
+  obtain ⟨i, hi⟩ := h.exists_isUnit_of_isLocalRing hs
+  exact ⟨_, i, h.units_mul hi.unit⁻¹, hi.val_inv_mul, fun _ ↦ Scheme.ΓSpec_eq_zero_or_isUnit _⟩
+
 end Invertible
 
 section Eval
@@ -399,6 +433,37 @@ function `r` on `X` is the pull-back of `r` along the point times the evaluation
 theorem eval_smul (h : x.IsHomogeneousCoordinates M s v) (r : Γ(X, ⊤)) (t : Γ(M, ⊤)) :
     h.eval (r • t) = x.appTop r * h.eval t :=
   h.isSectionLift_eval.map_smul_eq_mul r t
+
+/-- The evaluation in homogeneous coordinates maps a finite sum of sections to the sum of their
+evaluations. -/
+@[simp]
+theorem eval_sum {κ : Type*} (h : x.IsHomogeneousCoordinates M s v) (S : Finset κ)
+    (t : κ → Γ(M, ⊤)) : h.eval (∑ j ∈ S, t j) = ∑ j ∈ S, h.eval (t j) :=
+  map_sum (AddMonoidHom.mk' h.eval h.eval_add) t S
+
+/-- **The evaluation is linear over the base ring.** At a point `y` of a scheme over `Spec R` with
+values in `R`, the evaluation in homogeneous coordinates of the product of a section `t` with the
+constant function `r : R` is `r` times the evaluation of `t`. -/
+theorem eval_base_smul {R : CommRingCat.{u}} {p : X ⟶ Spec R} {y : Spec R ⟶ X}
+    {v : ι → Γ(Spec R, ⊤)} (h : y.IsHomogeneousCoordinates M s v) (hy : y ≫ p = 𝟙 _) (r : R)
+    (t : Γ(M, ⊤)) :
+    h.eval (((Scheme.ΓSpecIso R).inv ≫ p.appTop).hom r • t) =
+      (Scheme.ΓSpecIso R).inv r * h.eval t := by
+  have hc : (Scheme.ΓSpecIso R).inv ≫ p.appTop ≫ y.appTop = (Scheme.ΓSpecIso R).inv := by
+    rw [← Scheme.Hom.comp_appTop, hy, Scheme.Hom.id_appTop, Category.comp_id]
+  rw [eval_smul]
+  congr 1
+  simpa using ConcreteCategory.congr_hom hc r
+
+/-- **Evaluation of a combination of the sections over the base ring.** If a point `y` of a scheme
+over `Spec R` with values in `R` has homogeneous coordinates `θ` for the sections `s i`, the
+evaluation at `y` of `∑ i, μ i • s i` is `∑ i, μ i * θ i`. -/
+theorem eval_sum_smul [Fintype ι] {R : CommRingCat.{u}} {p : X ⟶ Spec R} {y : Spec R ⟶ X}
+    {θ : ι → R} (h : y.IsHomogeneousCoordinates M s fun i ↦ (Scheme.ΓSpecIso R).inv (θ i))
+    (hy : y ≫ p = 𝟙 _) (μ : ι → R) :
+    h.eval (∑ i, ((Scheme.ΓSpecIso R).inv ≫ p.appTop).hom (μ i) • s i) =
+      (Scheme.ΓSpecIso R).inv (∑ i, μ i * θ i) := by
+  simp only [eval_sum, h.eval_base_smul hy, eval_section, map_sum, map_mul]
 
 /-- The evaluations of any family of sections are homogeneous coordinates of the point for that
 family. -/

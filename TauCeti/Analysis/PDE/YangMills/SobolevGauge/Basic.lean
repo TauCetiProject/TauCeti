@@ -57,7 +57,7 @@ gives the same Sobolev classes.
 * `ClosedSubgroup.memWkp_of_contDiffOn`, `ClosedSubgroup.memWkpLoc_of_contDiffOn`,
   `ClosedSubgroup.memWkp_const`, `ClosedSubgroup.memWkpLoc_const`: smooth and constant maps.
 * `ClosedSubgroup.MemWkpLoc.memW1pLoc`: for `k ≥ 1`, membership in the local class
-  `W^{1,p}_loc`.
+  `W^{1,p}_loc`; `ClosedSubgroup.memWkpLoc_one_iff` is the characterization at `k = 1`.
 * `ClosedSubgroup.MemWkpLoc.exists_ae_mem_image_connectedComponent`: values in one component.
 * `ClosedSubgroup.memWkpLoc_iff_forall_exists_ae_eq`,
   `ClosedSubgroup.memWkpLoc_iff_exists_ae_eq_of_isPreconnected`: the class for a totally
@@ -219,6 +219,12 @@ weak derivative on `Ω`, and every weak derivative is locally `Lᵖ` on `Ω`
 theorem MemWkpLoc.memW1pLoc (h : G.MemWkpLoc k p Ω O μ) (hk : 1 ≤ k) :
     TauCeti.MemW1pLoc p Ω O μ :=
   TauCeti.memW1pLoc_iff_forall_memWkp_one.2 fun _ hW hWΩ => (h.memWkp hW hWΩ).of_le hk
+
+/-- `G^{1,p}_loc(Ω)` consists of the maps in the local class `W^{1,p}_loc(Ω; M_n(𝕜))` with values in
+`G` almost everywhere on `Ω`. -/
+theorem memWkpLoc_one_iff : G.MemWkpLoc 1 p Ω O μ ↔ TauCeti.MemW1pLoc p Ω O μ ∧
+    ∀ᵐ x ∂μ.restrict Ω, O x ∈ ((↑) : Matrix.unitaryGroup n 𝕜 → Matrix n n 𝕜) '' G := by
+  rw [memWkpLoc_iff, TauCeti.memW1pLoc_iff_forall_memWkp_one]
 
 /-! ### Locality -/
 

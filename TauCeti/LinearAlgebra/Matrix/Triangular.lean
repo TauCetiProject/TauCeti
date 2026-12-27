@@ -57,6 +57,8 @@ business importing Lie-algebra theory.
   `b i ≤ b j`, for a ranking `b` into a linear order, has determinant one.
 * `Matrix.BlockTriangular.principalMinor_eq_prod_diag` — a principal minor of a matrix triangular
   for an injective ranking is the product of the chosen diagonal entries.
+* `Matrix.BlockTriangular.principalMinor_eq_prod_toSquareBlock` — a principal minor of a block
+  triangular matrix is the product of principal minors of the diagonal blocks.
 * `Matrix.BlockTriangular.diag_inv_mul_diag` — on the diagonal, the inverse of a matrix block
   triangular for an injective ranking inverts entrywise: `M⁻¹.diag * M.diag = 1`.
 * `Matrix.StrictBlockTriangular.exists_apply_eq_ite` — for `M` strictly block triangular, some
@@ -114,7 +116,8 @@ business importing Lie-algebra theory.
   homomorphism is upper triangular with unit diagonal has a unit determinant.
 * `Matrix.exists_isUpperUnitriangular_mul_apply` — subtracting a combination of later rows
   from each row is left multiplication by an upper-unitriangular matrix.
-* `Matrix.IsUpperUnitriangular.det_eq_one` — an upper-unitriangular matrix has determinant one.
+* `Matrix.IsUpperUnitriangular.det_eq_one` and `Matrix.IsUpperUnitriangular.isUnit_det` — an
+  upper-unitriangular matrix has determinant one, in particular a unit.
 * `Matrix.isLowerTriangular_iff` — a matrix is lower triangular when its entries above the
   diagonal vanish.
 * `Matrix.IsLowerTriangular.det_eq_one` — a lower-triangular matrix with diagonal one has
@@ -126,8 +129,9 @@ business importing Lie-algebra theory.
   `2^(M−1−i)`.
 * `Matrix.IsUpperUnitriangular.diagonal_mul_mul_diagonal` — conjugation by an invertible diagonal
   matrix preserves upper-unitriangular matrices.
-* `Matrix.IsUpperUnitriangular.mul` and `Matrix.IsUpperUnitriangular.pow` — upper-unitriangular
-  matrices are closed under products and natural powers.
+* `Matrix.IsUpperUnitriangular.mul`, `Matrix.IsUpperUnitriangular.pow` and
+  `Matrix.IsUpperUnitriangular.inv` — upper-unitriangular matrices are closed under products,
+  natural powers and, over a commutative ring, inverses.
 * `Matrix.IsUpperUnitriangular.mul_single_of_isBot`,
   `Matrix.IsUpperUnitriangular.single_mul_of_isTop` — upper-unitriangular factors absorb a matrix
   unit `Eᵢⱼ` whose row is the least index, respectively whose column is the greatest, and
@@ -135,8 +139,16 @@ business importing Lie-algebra theory.
   from the diagonal and one off-diagonal position `(i, j)` is `1 + t Eᵢⱼ`.
 * `Matrix.isNilpotent_of_apply_eq_zero_of_le` — a matrix that is strictly block triangular for a
   ranking of its indices, not necessarily injective, is nilpotent.
-* `Matrix.isNilpotent_of_isUpperTriangular_of_diag_eq_zero` — strict upper triangularity implies
-  nilpotence.
+* `Matrix.StrictBlockTriangular.mul_eq_zero` — the product of two strictly block triangular
+  matrices for the same partition of the indices into two blocks vanishes.
+* `Matrix.isNilpotent_of_isUpperTriangular_of_diag_eq_zero` and
+  `Matrix.pow_card_eq_zero_of_isUpperTriangular_of_diag_eq_zero` — a strictly upper-triangular
+  matrix is nilpotent: its power at the cardinality of the index type vanishes.
+* `Matrix.IsUpperUnitriangular.isNilpotent_sub_one` — subtracting the identity from an
+  upper-unitriangular matrix gives a nilpotent matrix.
+* `Matrix.exists_ne_zero_forall_mulVec_eq_zero_of_invariant_submodule` — a nonzero submodule
+  invariant under a family of strictly upper-triangular matrices contains a nonzero vector
+  annihilated by the whole family.
 * `Matrix.BlockTriangular.isIdempotentElem_blockDiagonalPart` — the block-diagonal part of a
   block triangular idempotent is idempotent. The projection `Matrix.blockDiagonalPart` is defined
   in `TauCeti.LinearAlgebra.Matrix.Block.DiagonalPart`.
@@ -163,6 +175,12 @@ business importing Lie-algebra theory.
 riemann-hypothesis (https://github.com/lsernau/grh-lean, Apache 2.0, Copyright 2026 Anthropic,
 PBC), file `src/Lib/Weil/Periods/BesselIntegral.lean`, for any strictly block triangular matrix,
 level and entry map.
+
+`Matrix.BlockTriangular.principalMinor_eq_prod_toSquareBlock` generalizes a step in the proof of
+`New.Orbital.prod_weightMinors_toSquareBlock` in
+`src/Lib/DiscreteSeries/Character/WeylCharacterFormula.lean` of
+https://github.com/leanprover-community/riemann-hypothesis at commit `bc0e48a9c6` (Apache 2.0,
+Copyright 2026 Anthropic, PBC; descended from https://github.com/lsernau/grh-lean).
 -/
 
 public section
@@ -242,6 +260,27 @@ theorem BlockTriangular.principalMinor_eq_prod_diag {ι S α : Type*} [Decidable
     (hb.submatrix (f := Subtype.val)).det_eq_prod_diag (ho.comp Subtype.val_injective),
     ← Finset.prod_coe_sort s]
   simp only [submatrix_apply]
+
+/-- A principal minor of a block triangular matrix is the product of the principal minors of the
+diagonal blocks, each on the part of the index set that lies in the block. -/
+theorem BlockTriangular.principalMinor_eq_prod_toSquareBlock {ι S α : Type*} [Fintype ι]
+    [DecidableEq ι] [CommRing S] [LinearOrder α] [Fintype α] {A : Matrix ι ι S} {b : ι → α}
+    (hA : A.BlockTriangular b) (s : Finset ι) :
+    A.principalMinor s = ∏ a, (A.toSquareBlock b a).principalMinor {i | (i : ι) ∈ s} := by
+  have hs : (A.submatrix (Subtype.val : s → ι) Subtype.val).BlockTriangular
+      (b ∘ (Subtype.val : s → ι)) := hA.submatrix
+  rw [principalMinor_def, hs.det_fintype]
+  refine Finset.prod_congr rfl fun a _ ↦ ?_
+  -- Both sides are the principal minor of `A` on the indices of `s` with label `a`. A diagonal
+  -- block is by definition a submatrix.
+  have hblock : A.toSquareBlock b a = A.submatrix (Function.Embedding.subtype fun i ↦ b i = a)
+      (Function.Embedding.subtype fun i ↦ b i = a) := rfl
+  rw [det_toSquareBlock_eq_principalMinor, hblock, principalMinor_submatrix,
+    ← Function.Embedding.coe_subtype, principalMinor_submatrix]
+  congr 1
+  ext i
+  simp only [Finset.mem_map, Finset.mem_filter_univ, Function.comp_apply]
+  simp [and_comm]
 
 /-- On the diagonal, the inverse of a matrix with unit determinant that is block triangular for an
 injective ranking inverts entrywise: `M⁻¹.diag * M.diag = 1`. -/
@@ -492,6 +531,19 @@ theorem isNilpotent_of_apply_eq_zero_of_le [Fintype m] [DecidableEq m] {α : Typ
     [LinearOrder α] {b : m → α} {M : Matrix m m S} (hM : ∀ i j, b j ≤ b i → M i j = 0) :
     _root_.IsNilpotent M :=
   ⟨Fintype.card m, pow_card_eq_zero_of_apply_eq_zero_of_le hM⟩
+
+/-- The product of two strictly block triangular matrices for the same partition of the indices
+into two blocks, given by a ranking `b : m → Bool`, vanishes. In particular a matrix supported on
+the strictly upper off-diagonal block of a two-block partition squares to zero. -/
+theorem StrictBlockTriangular.mul_eq_zero [Fintype m] {T : Type*} [NonUnitalNonAssocSemiring T]
+    {b : m → Bool} {M N : Matrix m m T} (hM : M.StrictBlockTriangular b)
+    (hN : N.StrictBlockTriangular b) : M * N = 0 := by
+  ext i j
+  rw [Matrix.mul_apply, Matrix.zero_apply]
+  refine Finset.sum_eq_zero fun k _ ↦ ?_
+  cases hk : b k with
+  | false => rw [hM (hk ▸ Bool.false_le _), zero_mul]
+  | true => rw [hN (hk ▸ Bool.le_true _), mul_zero]
 
 /-- A strictly upper-triangular matrix has power equal to zero at the cardinality of its index
 type. -/

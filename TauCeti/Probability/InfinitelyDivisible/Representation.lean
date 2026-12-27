@@ -38,7 +38,7 @@ The proof passes to the limit in the exponents through the finite measures
   (`TauCeti.LevyTriplet.exists_exponent_eq_of_tendstoLocallyUniformly`).
 * **Representation.** If `ν n` is the `n`-th root of an infinitely divisible law `μ`, then
   `n (φ_{ν n} - 1)` is the exponent of the compound Poisson triplet with jump measure
-  `n • ν n` (`TauCeti.LevyTriplet.exponent_compoundPoisson`), and it tends to
+  `n • ν n` (`TauCeti.LevyTriplet.exponent_compoundPoisson_smul`), and it tends to
   `distLog (charFun μ)` locally uniformly
   (`TauCeti.IsInfinitelyDivisible.tendstoLocallyUniformly_mul_charFun_root_sub_one`), so
   `distLog (charFun μ)` is an exponent (`TauCeti.IsInfinitelyDivisible.exists_hasLevyTriplet`).
@@ -364,23 +364,13 @@ Lévy–Khintchine triplet. -/
 theorem IsInfinitelyDivisible.exists_hasLevyTriplet {μ : Measure ℝ} (h : IsInfinitelyDivisible μ) :
     ∃ T : LevyTriplet, HasLevyTriplet μ T := by
   have := h.isProbabilityMeasure
-  -- Roots `ν n` of `μ` for `n ≥ 1`; `ν 0 = μ` is a placeholder.
-  have hex (n : ℕ) : ∃ ν : Measure ℝ, IsProbabilityMeasure ν ∧ (0 < n → iidSumLaw ν n = μ) := by
-    rcases n.eq_zero_or_pos with rfl | hn
-    · exact ⟨μ, inferInstance, fun h0 ↦ absurd h0 (lt_irrefl 0)⟩
-    · obtain ⟨ν, hν, hroot⟩ := h.exists_iidSumLaw_eq hn
-      exact ⟨ν, hν, fun _ ↦ hroot⟩
-  choose ν hν hroot using hex
+  -- Roots `ν n` of `μ` for `n ≥ 1`; `ν 0` is a placeholder.
+  obtain ⟨ν, hν, hroot⟩ := h.exists_seq_iidSumLaw_eq
   -- The compound Poisson triplet with jump measure `n • ν n` has exponent `n (φ_{ν n} - 1)`.
   have hexp (n : ℕ) : (LevyTriplet.compoundPoisson ((n : ℝ≥0) • ν n)).exponent =
-      fun t ↦ n * (charFun (ν n) t - 1) := by
-    funext t
-    have hint : Integrable (fun x : ℝ ↦ cexp (t * x * I)) (ν n) :=
-      (integrable_const (1 : ℝ)).mono' (by fun_prop) (ae_of_all _ fun x ↦ by
-        rw [← ofReal_mul, norm_exp_ofReal_mul_I])
-    rw [LevyTriplet.exponent_compoundPoisson, integral_smul_nnreal_measure,
-      integral_sub hint (integrable_const _), ← charFun_apply_real]
-    simp [NNReal.smul_def, Complex.real_smul]
+      fun t ↦ n * (charFun (ν n) t - 1) :=
+    funext fun t ↦ by
+      rw [LevyTriplet.exponent_compoundPoisson_smul, NNReal.coe_natCast, ofReal_natCast]
   obtain ⟨S, hS⟩ := LevyTriplet.exists_exponent_eq_of_tendstoLocallyUniformly
     (T := fun n ↦ LevyTriplet.compoundPoisson ((n : ℝ≥0) • ν n)) (by
       simpa only [hexp] using tendstoLocallyUniformly_mul_charFun_root_sub_one hroot)

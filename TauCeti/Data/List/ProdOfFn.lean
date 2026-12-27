@@ -283,6 +283,8 @@ variable {M : Type*} [Monoid M]
 
 /-- The product of the first `n + 1` entries of a natural-indexed family splits off its last
 entry. -/
+@[to_additive /-- The sum of the first `n + 1` entries of a natural-indexed family splits off its
+last entry. -/]
 theorem prod_ofFn_val_succ (b : ℕ → M) (n : ℕ) :
     (ofFn fun j : Fin (n + 1) ↦ b j).prod = (ofFn fun j : Fin n ↦ b j).prod * b n := by
   rw [ofFn_succ', prod_concat]

@@ -42,7 +42,9 @@ namespace TauCeti
 variable {X Y : Type*} [NormedAddCommGroup X] [NormedSpace ℂ X]
   [NormedAddCommGroup Y] [NormedSpace ℂ Y]
 
-private theorem line_mem_open_whitney {t : ℝ} (ht : t ∈ Ioo (1 : ℝ) 2) (k : ℤ) :
+/-- Dyadic dilates of the positive reference band lie in the interior of the corresponding
+one-dimensional Whitney cube. -/
+theorem line_mem_open_whitney {t : ℝ} (ht : t ∈ Ioo (1 : ℝ) 2) (k : ℤ) :
     WithLp.ofLp ((2 : ℝ) ^ k • EuclideanSpace.single (0 : Fin 1) t) ∈
       interior (dyadicCube k (dyadicWhitneyPosition (fun _ : Fin 1 ↦ 3))) := by
   rw [interior_dyadicCube]

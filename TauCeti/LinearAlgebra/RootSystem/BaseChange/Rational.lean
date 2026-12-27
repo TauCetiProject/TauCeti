@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.Module.Torsion.Free.Quotient
 public import TauCeti.LinearAlgebra.RootSystem.BaseChange.Base
 import Mathlib.RingTheory.Flat.TorsionFree
 import TauCeti.LinearAlgebra.RootSystem.BaseChange.Balanced.Finite
@@ -32,6 +33,8 @@ take the same values (`RootPairing.rationalCoweight`). For a semisimple datum th
 * `RootPairing.Base.rationalBase`: the base of the rational root system given by a base of the
   root datum.
 * `RootPairing.rationalCoweight`: the projection of a cocharacter to the rational coroot space.
+* `RootPairing.rationalCocharacterEquiv`: the rational cocharacters `ℚ ⊗ N` are the additive maps
+  `M →+ ℚ`.
 
 ## References
 
@@ -156,5 +159,33 @@ theorem rationalCoweight_coroot (i : ι) :
     P.rationalCoweight (P.coroot i) = P.rationalRootSystem.coroot i :=
   (P.eq_rationalCoweight_iff.mpr fun j ↦ by
     simp only [root'_coroot_eq_pairing, rationalRootSystem_pairing]).symm
+
+end RootPairing
+
+namespace RootPairing
+
+variable {ι M N : Type*} [AddCommGroup M] [AddCommGroup N] (P : RootPairing ι ℤ M N)
+  [Module.Finite ℤ M]
+
+/-- **Rational cocharacters are the additive maps from the characters to `ℚ`.** The rational
+cocharacter `x` corresponds to the map `m ↦ ⟨m, x⟩`. -/
+noncomputable def rationalCocharacterEquiv : ℚ ⊗[ℤ] N ≃+ (M →+ ℚ) :=
+  ((TensorProduct.comm ℤ ℚ N).trans
+    (TensorProduct.congr P.flip.toLinearMap.toPerfPair (.refl ℤ ℚ))).toAddEquiv.trans
+      (TauCeti.dualTensorAddMonoidHomEquivOfIsTorsionFree M ℚ)
+
+/-- The rational cocharacter `a ⊗ y` corresponds to the additive map `m ↦ a ⟨m, y⟩`. -/
+@[simp]
+theorem rationalCocharacterEquiv_tmul_apply (a : ℚ) (y : N) (m : M) :
+    P.rationalCocharacterEquiv (a ⊗ₜ y) m = a * P.toLinearMap m y := by
+  simp [rationalCocharacterEquiv, mul_comm]
+
+/-- The additive map corresponding to a rational cocharacter is the pairing with it in the extension
+of scalars of the dual root datum. -/
+theorem rationalCocharacterEquiv_apply [Free ℤ M] (x : ℚ ⊗[ℤ] N) (m : M) :
+    P.rationalCocharacterEquiv x m = (P.flip.baseChange ℚ).toLinearMap x (1 ⊗ₜ m) := by
+  induction x using TensorProduct.inductionOn with
+  | tmul a y => simp
+  | add x y hx hy => rw [map_add, map_add, add_apply, LinearMap.add_apply, hx, hy]
 
 end RootPairing

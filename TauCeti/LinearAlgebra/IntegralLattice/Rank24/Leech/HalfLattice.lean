@@ -126,9 +126,6 @@ private theorem halfDiscriminantHom_injective : Function.Injective halfDiscrimin
   have hb := congrArg (fun x ↦ constructionBLattice.discriminantPairing
     constructionBVectorClass x) h
   have ha := congrArg (fun x ↦ constructionBLattice.discriminantPairing x leechShiftClass) h
-  have hhalf : ((1 / 2 : ℚ) : AddCircle (1 : ℚ)) ≠ 0 := by
-    rw [Ne, AddCircle.coe_eq_zero_iff_den_eq_one]
-    norm_num
   rcases (by decide : ∀ x : ZMod 2, x = 0 ∨ x = 1) a with rfl | rfl <;>
     rcases (by decide : ∀ x : ZMod 2, x = 0 ∨ x = 1) b with rfl | rfl <;>
     simp only [halfDiscriminantHom_apply, ZMod.val_zero, ZMod.val_one, Nat.cast_zero,
@@ -136,7 +133,10 @@ private theorem halfDiscriminantHom_injective : Function.Injective halfDiscrimin
       discriminantPairing_constructionBVectorClass_self,
       discriminantPairing_constructionBVectorClass_leechShiftClass, map_zero,
       LinearMap.zero_apply] at ha hb ⊢
-  all_goals first | rfl | exact False.elim (hhalf ha) | exact False.elim (hhalf hb)
+  all_goals first
+    | rfl
+    | exact False.elim (AddCircle.coe_one_div_two_ne_zero ha)
+    | exact False.elim (AddCircle.coe_one_div_two_ne_zero hb)
 
 /-- **The dual quotient of the Golay Construction B lattice is `(ℤ/2)²`.** The first
 coordinate is the class of `2 e₀`, and the second is the odd Leech shift class. -/

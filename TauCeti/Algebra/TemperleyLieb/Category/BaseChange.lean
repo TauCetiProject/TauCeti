@@ -5,7 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.TemperleyLieb.Category
+public import TauCeti.Algebra.TemperleyLieb.Category.Dagger
+public import TauCeti.Algebra.TemperleyLieb.Category.Monoidal
+public import TauCeti.CategoryTheory.Dagger.Functor
 
 /-!
 # Base change for the linear Temperley–Lieb category
@@ -13,9 +15,9 @@ public import TauCeti.Algebra.TemperleyLieb.Category
 Given a ring homomorphism `φ : R →+* S` between commutative rings sending `δ : R` to `δ' : S`,
 this file constructs the additive base-change functor
 `TauCeti.TLCat.mapRingHom φ hδ : TLCat R δ ⥤ TLCat S δ'` acting by `φ` on planar-matching
-coefficients, together with its compatibility with `diagBasis`, `linearize`, `cup`, and `cap` and
-its functoriality natural isomorphisms `TauCeti.TLCat.mapRingHomIdIso` and
-`TauCeti.TLCat.mapRingHomCompIso`.
+coefficients, together with its compatibility with `diagBasis`, `linearize`, `cup`, `cap`, right
+whiskering and the vertical-reflection dagger, and its functoriality natural isomorphisms
+`TauCeti.TLCat.mapRingHomIdIso` and `TauCeti.TLCat.mapRingHomCompIso`.
 
 ## Main definitions
 
@@ -26,6 +28,13 @@ its functoriality natural isomorphisms `TauCeti.TLCat.mapRingHomIdIso` and
 * `TauCeti.TLCat.mapRingHomCompIso`: natural isomorphism from composing two base-change functors
   to base change along the composite ring homomorphism.
 
+## Main results
+
+* `TauCeti.TLCat.mapRingHom_map_whiskerRight`: base change commutes with adding straight strands on
+  the right.
+* The instance `(TauCeti.TLCat.mapRingHom φ hδ).PreservesDagger`: base change commutes with
+  turning diagrams upside down.
+
 ## References
 
 * J. Chen, *The Temperley–Lieb categories and skein modules*, arXiv:1502.06845, §2.
@@ -33,7 +42,7 @@ its functoriality natural isomorphisms `TauCeti.TLCat.mapRingHomIdIso` and
 
 public section
 
-open CategoryTheory
+open CategoryTheory MonoidalCategory
 
 namespace TauCeti.TLCat
 
@@ -110,6 +119,32 @@ theorem mapRingHom_map_cap (φ : R →+* S) (hδ : φ δ = δ') :
     (mapRingHom φ hδ).map (cap : (of 2 : TLCat R δ) ⟶ of 0) = cap := by
   rw [cap_eq_diagBasis, cap_eq_diagBasis]
   exact mapRingHom_map_diagBasis φ hδ (X := of 2) (Y := of 0) TLDiagram.cap.matching
+
+/-- Base change commutes with adding straight strands on the right: it fixes the diagram part of
+every coefficient. -/
+@[simp]
+theorem mapRingHom_map_whiskerRight (φ : R →+* S) (hδ : φ δ = δ') {X Y : TLCat R δ} (f : X ⟶ Y)
+    (Z : TLCat R δ) :
+    (mapRingHom φ hδ).map (f ▷ Z) = (mapRingHom φ hδ).map f ▷ (mapRingHom φ hδ).obj Z :=
+  hom_ext <| by
+    rw [coeff_mapRingHom_map, coeff_whiskerRight, coeff_whiskerRight, coeff_mapRingHom_map]
+    exact (Finsupp.mapDomain_mapRange _ _ φ φ.map_zero φ.map_add).symm
+
+/-- Base change commutes with vertical reflection: turning a diagram upside down does not touch its
+coefficient. -/
+instance (φ : R →+* S) (hδ : φ δ = δ') : (mapRingHom φ hδ).PreservesDagger where
+  map_dagger {X Y} f := by
+    obtain ⟨n⟩ := X
+    obtain ⟨m⟩ := Y
+    simp only [dagger_eq_verticalReflectHom]
+    induction f using hom_induction with
+    | zero => simp
+    | add f g hf hg => simp [hf, hg]
+    | smul r f hf => simp [hf]
+    | basis x =>
+      rw [verticalReflectHom_diagBasis,
+        mapRingHom_map_diagBasis (X := of m), mapRingHom_map_diagBasis (X := of n)]
+      exact (verticalReflectHom_diagBasis n m x).symm
 
 /-- Base change along `RingHom.id R` is naturally isomorphic to the identity functor. -/
 noncomputable def mapRingHomIdIso :

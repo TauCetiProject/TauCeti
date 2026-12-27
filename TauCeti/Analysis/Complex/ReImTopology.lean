@@ -48,7 +48,9 @@ neighbourhood filters at `x : ℝ` (`Real.tendsto_ofReal_add_mul_I_nhdsWithin_im
 `Real.tendsto_ofReal_sub_mul_I_nhdsWithin_im_neg`), and complex conjugation maps the open upper
 half-plane neighbourhood filter at `z : ℂ` into the open lower half-plane neighbourhood filter at
 `conj z` (`Complex.tendsto_conj_nhdsWithin_im_pos`). The points `i t` of the imaginary axis tend to
-`i∞`, the filter `comap im atTop`, as `t → ∞` (`TauCeti.tendsto_I_mul_comap_im_atTop`).
+`i∞`, the filter `comap im atTop`, as `t → ∞` (`TauCeti.tendsto_I_mul_comap_im_atTop`), and for
+real `a` and `c > 0` the points `a + i / (ct)` tend to `i∞` as `t → 0⁺`
+(`TauCeti.tendsto_add_I_div_nhdsGT_zero`).
 -/
 
 public noncomputable section
@@ -109,6 +111,18 @@ theorem tendsto_I_mul_comap_im_atTop :
     simp only [Function.comp_def, mul_im, I_re, I_im, ofReal_re, ofReal_im, zero_mul, one_mul,
       zero_add]
     exact tendsto_id
+
+open Complex Filter in
+/-- For real `a` and `c > 0`, the points `a + i / (ct)` tend to `i∞`, the filter
+`comap im atTop`, as `t → 0⁺`: their imaginary part is `1 / (ct)`. -/
+theorem tendsto_add_I_div_nhdsGT_zero (a c : ℝ) (hc : 0 < c) :
+    Tendsto (fun t : ℝ ↦ a + I / (c * t)) (𝓝[>] 0) (comap im atTop) := by
+  refine tendsto_comap_iff.2 ?_
+  have : (fun t : ℝ ↦ ((a : ℂ) + I / (c * t)).im) = fun t ↦ c⁻¹ * t⁻¹ := by
+    ext t
+    rw [add_im, ofReal_im, zero_add, ← ofReal_mul, div_ofReal_im, I_im, one_div, mul_inv]
+  rw [Function.comp_def, this]
+  exact tendsto_inv_nhdsGT_zero.const_mul_atTop (inv_pos.2 hc)
 
 /-- A closed half-plane `{z : ℂ | a ≤ z.im}` is a neighbourhood of each point of the open
 half-plane `{z | a < z.im}`. -/

@@ -19,7 +19,8 @@ subset `T ⊆ S` meeting each orbit exactly once; equivalently, `a ∈ T ↔ f a
 This file introduces `TauCeti.IsInvolutionTransversal`, provides the two ways of recognising a
 transversal (by the defining equivalence, or from a covering by `T` and its image), records the
 resulting splitting of a product over `S`, and counts the transversals: there are `2 ^ (#S / 2)`
-of them, one binary choice per orbit.
+of them, one binary choice per orbit. It also determines when a transversal exists with a prescribed
+number of elements in each fibre of a map that intertwines `f` with an involution.
 
 The counting theorem is the combinatorial half of `TauCeti.ncard_setOf_mul_map_eq_prod`, where
 `f` is the action of a ring endomorphism, acting involutively on a set of primes of a Dedekind
@@ -43,10 +44,17 @@ CM field rather than on an abstract finite set.
 
 * `TauCeti.isInvolutionTransversal_of_cover`: a subset disjoint from its image and covering `S`
   together with it is a transversal.
+* `TauCeti.isInvolutionTransversal_map_iff`: an embedding that intertwines two maps carries the
+  transversals of the one to transversals of the other.
 * `TauCeti.IsInvolutionTransversal.prod_mul_prod_comp`: a transversal splits a product over `S`
   into the product over `T` and the product over `T` of the composite with `f`.
+* `TauCeti.IsInvolutionTransversal.two_mul_card`: a transversal contains half of the elements.
 * `TauCeti.map_mem_sdiff_pair`: removing one orbit `{a, f a}` of an involution of `S` leaves a
   set it still maps to itself.
+* `TauCeti.IsInvolutionTransversal.card_filter_add_card_filter`,
+  `TauCeti.exists_isInvolutionTransversal_card_filter_eq_iff`: if `π ∘ f = g ∘ π` on `S` for an
+  involution `g`, a transversal with `n b` elements over each `b` exists exactly when
+  `n b + n (g b)` is the number of elements of `S` over `b`.
 * `TauCeti.ncard_setOf_isInvolutionTransversal`: there are `2 ^ (#S / 2)` transversals.
 -/
 
@@ -86,8 +94,20 @@ theorem isInvolutionTransversal_of_cover (hinvol : ∀ a ∈ T, f (f a) = a) (hs
   mem_iff_notMem a ha := ⟨hdisj a, fun hfa => (hcover a ha).resolve_right
     fun ⟨b, hbT, hb⟩ => hfa (by rwa [← hb, hinvol b hbT])⟩
 
+/-- Let the embedding `e` intertwine `f` on `S` with `g`. Then `T` is a transversal of `f` on `S`
+exactly when its image under `e` is a transversal of `g` on the image of `S`. -/
+theorem isInvolutionTransversal_map_iff {β : Type*} (e : α ↪ β) {g : β → β}
+    (h : ∀ a ∈ S, g (e a) = e (f a)) :
+    IsInvolutionTransversal g (S.map e) (T.map e) ↔ IsInvolutionTransversal f S T := by
+  refine ⟨fun hT ↦ ⟨Finset.map_subset_map.1 hT.subset, fun a ha ↦ ?_⟩,
+    fun hT ↦ ⟨Finset.map_subset_map.2 hT.subset, Finset.forall_mem_map.2 fun a ha ↦ ?_⟩⟩
+  · simpa [h a ha] using hT.mem_iff_notMem (e a) (Finset.mem_map_of_mem e ha)
+  · simpa [h a ha] using hT.mem_iff_notMem a ha
+
 /-- A transversal of `f` on `S` splits a product over `S`: the factors indexed by `T` and the
 factors indexed by its `f`-image together exhaust `S`. -/
+@[to_additive /-- A sum over an involution-stable finset `S` splits over a transversal `T`: it is
+the sum of `g` over `T` plus the sum of `g ∘ f` over `T`. -/]
 theorem IsInvolutionTransversal.prod_mul_prod_comp (hT : IsInvolutionTransversal f S T)
     {M : Type*} [CommMonoid M] (g : α → M) (hmaps : ∀ a ∈ S, f a ∈ S)
     (hinvol : ∀ a ∈ S, f (f a) = a) :
@@ -100,6 +120,12 @@ theorem IsInvolutionTransversal.prod_mul_prod_comp (hT : IsInvolutionTransversal
     fun _ _ => rfl
   · exact Finset.mem_sdiff.2 ⟨hmaps a (hT.subset ha), hT.map_notMem_of_mem ha⟩
   · exact hT.map_mem_of_notMem (Finset.mem_sdiff.1 ha).1 (Finset.mem_sdiff.1 ha).2
+
+/-- A transversal of an involution of `S` contains half of the elements of `S`. -/
+theorem IsInvolutionTransversal.two_mul_card (hT : IsInvolutionTransversal f S T)
+    (hmaps : ∀ a ∈ S, f a ∈ S) (hinvol : ∀ a ∈ S, f (f a) = a) : 2 * T.card = S.card := by
+  rw [two_mul, Finset.card_eq_sum_ones, Finset.card_eq_sum_ones]
+  exact hT.sum_add_sum_comp (fun _ ↦ 1) hmaps hinvol
 
 /-- There are only finitely many transversals, since each is a subset of `S`. -/
 theorem finite_setOf_isInvolutionTransversal (f : α → α) (S : Finset α) :
@@ -245,5 +271,101 @@ theorem ncard_setOf_isInvolutionTransversal (hmaps : ∀ a ∈ S, f a ∈ S)
     have hhalf : ((S \ {a, f a}).card + 2) / 2 = (S \ {a, f a}).card / 2 + 1 := by omega
     rw [hhalf, pow_succ]
     omega
+
+/-! ### Transversals with prescribed fibre counts -/
+
+section FibreCounts
+
+variable {β : Type*} [DecidableEq β] {π : α → β} {g : β → β}
+
+/-- Let `π` intertwine `f` on `S` with an involution `g`. The elements of a transversal over `b`
+and over `g b` are together as many as the elements of `S` over `b`. -/
+theorem IsInvolutionTransversal.card_filter_add_card_filter (hT : IsInvolutionTransversal f S T)
+    (hmaps : ∀ a ∈ S, f a ∈ S) (hinvol : ∀ a ∈ S, f (f a) = a) (hg : Function.Involutive g)
+    (hπ : ∀ a ∈ S, π (f a) = g (π a)) (b : β) :
+    {a ∈ T | π a = b}.card + {a ∈ T | π a = g b}.card = {a ∈ S | π a = b}.card := by
+  classical
+  simp only [Finset.card_filter]
+  rw [← hT.sum_add_sum_comp (fun a => if π a = b then 1 else 0) hmaps hinvol]
+  congr 1
+  exact Finset.sum_congr rfl fun a ha => by simp only [hπ a (hT.subset ha), hg.eq_iff]
+
+/-- Removing the orbit `{c, f c}` from `S` lowers the number of elements over `b` by one for each
+of `b = π c` and `g b = π c`. -/
+private lemma card_filter_sdiff_pair_add [DecidableEq α] (hmaps : ∀ a ∈ S, f a ∈ S)
+    (hfree : ∀ a ∈ S, f a ≠ a) (hg : Function.Involutive g) (hπ : ∀ a ∈ S, π (f a) = g (π a))
+    {c : α} (hc : c ∈ S) (b : β) :
+    {a ∈ S \ {c, f c} | π a = b}.card + ((if b = π c then 1 else 0) +
+      (if g b = π c then 1 else 0)) = {a ∈ S | π a = b}.card := by
+  have hsub : ({c, f c} : Finset α) ⊆ S :=
+    Finset.insert_subset hc (Finset.singleton_subset_iff.2 (hmaps c hc))
+  rw [Finset.card_filter, Finset.card_filter, ← Finset.sum_sdiff hsub,
+    Finset.sum_pair (hfree c hc).symm, hπ c hc]
+  simp only [eq_comm (b := b), hg.eq_iff]
+
+/-- The existence half of `exists_isInvolutionTransversal_card_filter_eq_iff`. -/
+private lemma exists_isInvolutionTransversal_card_filter_eq (hmaps : ∀ a ∈ S, f a ∈ S)
+    (hinvol : ∀ a ∈ S, f (f a) = a) (hfree : ∀ a ∈ S, f a ≠ a) (hg : Function.Involutive g)
+    (hπ : ∀ a ∈ S, π (f a) = g (π a)) (n : β → ℕ)
+    (hn : ∀ b, n b + n (g b) = {a ∈ S | π a = b}.card) :
+    ∃ T, IsInvolutionTransversal f S T ∧ ∀ b, {a ∈ T | π a = b}.card = n b := by
+  classical
+  induction S using Finset.strongInduction generalizing n with
+  | _ S ih =>
+    rcases S.eq_empty_or_nonempty with rfl | ⟨a, ha⟩
+    · refine ⟨∅, ⟨Finset.Subset.refl _, by simp⟩, fun b => ?_⟩
+      have := hn b
+      simp only [Finset.filter_empty, Finset.card_empty] at this ⊢
+      omega
+    -- Choose an element `c` of the orbit of `a` whose fibre still has to be filled.
+    obtain ⟨c, hc, hpos⟩ : ∃ c ∈ S, 0 < n (π c) := by
+      have h1 : 0 < {x ∈ S | π x = π a}.card :=
+        Finset.card_pos.2 ⟨a, Finset.mem_filter.2 ⟨ha, rfl⟩⟩
+      by_cases h : 0 < n (π a)
+      · exact ⟨a, ha, h⟩
+      · exact ⟨f a, hmaps a ha, by have := hn (π a); rw [hπ a ha]; omega⟩
+    have hssub : S \ {c, f c} ⊂ S := ⟨Finset.sdiff_subset, fun h => by simpa using h hc⟩
+    have hle : ∀ b, (if b = π c then 1 else 0) ≤ n b := fun b => by
+      split_ifs with h
+      · subst h; omega
+      · omega
+    obtain ⟨T, hT, hTn⟩ := ih _ hssub (fun x hx => map_mem_sdiff_pair hmaps hinvol hc hx)
+      (fun x hx => hinvol x (Finset.sdiff_subset hx))
+      (fun x hx => hfree x (Finset.sdiff_subset hx))
+      (fun x hx => hπ x (Finset.sdiff_subset hx))
+      (fun b => n b - if b = π c then 1 else 0) (fun b => by
+        have h := card_filter_sdiff_pair_add hmaps hfree hg hπ hc b
+        have h1 := hle b
+        have h2 := hle (g b)
+        have h3 := hn b
+        omega)
+    have hcT : c ∉ T := fun h => by simpa using hT.subset h
+    refine ⟨insert c T, isInvolutionTransversal_insert_of_sdiff_pair hinvol hfree hc rfl hT,
+      fun b => ?_⟩
+    have h1 := hle b
+    have h2 := hTn b
+    rw [Finset.filter_insert]
+    by_cases h : π c = b
+    · rw [ite_eq_left h, Finset.card_insert_of_notMem (by simp [hcT])]
+      rw [ite_eq_left h.symm] at h1 h2
+      omega
+    · rw [ite_eq_right h]
+      rw [ite_eq_right (Ne.symm h)] at h2
+      omega
+
+/-- **Transversals with prescribed fibre counts.** Let `f` be a fixed-point-free involution of
+`S`, and let `π` intertwine it with an involution `g`. There is a transversal with `n b` elements
+over each `b` exactly when `n b + n (g b)` is the number of elements of `S` over `b`. -/
+theorem exists_isInvolutionTransversal_card_filter_eq_iff (hmaps : ∀ a ∈ S, f a ∈ S)
+    (hinvol : ∀ a ∈ S, f (f a) = a) (hfree : ∀ a ∈ S, f a ≠ a) (hg : Function.Involutive g)
+    (hπ : ∀ a ∈ S, π (f a) = g (π a)) (n : β → ℕ) :
+    (∃ T, IsInvolutionTransversal f S T ∧ ∀ b, {a ∈ T | π a = b}.card = n b) ↔
+      ∀ b, n b + n (g b) = {a ∈ S | π a = b}.card := by
+  refine ⟨fun ⟨T, hT, hn⟩ b => ?_,
+    exists_isInvolutionTransversal_card_filter_eq hmaps hinvol hfree hg hπ n⟩
+  rw [← hn b, ← hn (g b)]
+  exact hT.card_filter_add_card_filter hmaps hinvol hg hπ b
+
+end FibreCounts
 
 end TauCeti

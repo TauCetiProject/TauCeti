@@ -11,7 +11,7 @@ public import TauCeti.NumberTheory.NumberField.Global.RayClass.Character.Conduct
 public import TauCeti.NumberTheory.NumberField.Global.RayClass.Rat
 
 import TauCeti.NumberTheory.DirichletCharacter.Basic
-import TauCeti.NumberTheory.NumberField.Ideal.IntegersRat
+import TauCeti.NumberTheory.Padics.HeightOneSpectrum.Norm
 import TauCeti.NumberTheory.NumberField.RingOfIntegers.IntCast
 
 /-!
@@ -231,7 +231,7 @@ theorem absNorm_conductor_finitePart :
   have : NeZero n := ⟨hn⟩
   set d := Ideal.absNorm η.conductor.finitePart
   have hspan : Ideal.span {(d : 𝓞 ℚ)} =
-      η.conductor.finitePart := Rat.RingOfIntegers.ideal_span_absNorm_eq_self _
+      η.conductor.finitePart := Rat.IsIntegralClosure.ideal_span_absNorm_eq_self _
   -- The conductor divides `(m)·∞` exactly when the Dirichlet character factors through `m`.
   have hcond : ∀ {m : ℕ} (hm : m ≠ 0) (_ : ratModulus m hm ∣ ratModulus n hn),
       η.conductor ∣ ratModulus m hm ↔ (ratDirichletEquiv n hn η).FactorsThrough m :=
@@ -264,7 +264,7 @@ theorem absNorm_conductor_finitePart :
 conductor of its Dirichlet character.** -/
 theorem conductor_finitePart_eq_span :
     η.conductor.finitePart = Ideal.span {((ratDirichletEquiv n hn η).conductor : 𝓞 ℚ)} := by
-  rw [← absNorm_conductor_finitePart, Rat.RingOfIntegers.ideal_span_absNorm_eq_self]
+  rw [← absNorm_conductor_finitePart, Rat.IsIntegralClosure.ideal_span_absNorm_eq_self]
 
 /-- **The conductor of a ray class character of `(n)·∞` omits the real place exactly when its
 Dirichlet character is even.** -/
@@ -438,7 +438,7 @@ theorem mem_range_toDirichletCharacter_iff
 theorem conductor_finitePart_eq_iff_isPrimitive_toDirichletCharacter (ψ : RayClassCharacter 𝔪) :
     ψ.conductor.finitePart = 𝔪.finitePart ↔ ψ.toDirichletCharacter.IsPrimitive := by
   rw [isPrimitive_def, conductor_toDirichletCharacter]
-  exact ⟨fun h ↦ congrArg Ideal.absNorm h, fun h ↦ Rat.RingOfIntegers.absNorm_injective h⟩
+  exact ⟨fun h ↦ congrArg Ideal.absNorm h, fun h ↦ Rat.IsIntegralClosure.absNorm_injective h⟩
 
 /-- **At a modulus of `ℚ` without the real place, a ray class character is primitive exactly when
 its Dirichlet character is primitive.** -/

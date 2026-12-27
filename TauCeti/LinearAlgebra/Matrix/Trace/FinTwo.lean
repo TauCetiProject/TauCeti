@@ -78,6 +78,9 @@ For a ring map `ρ : S → M₂(A)` sending an idempotent `e` to `diag(1, 0)`, t
 * `Matrix.sq_eq_trace_smul_sub_det_smul_one_fin_two`: the Cayley–Hamilton identity in size two.
 * `Matrix.pow_add_two_fin_two`, `Matrix.trace_pow_add_two_fin_two`: the Cayley–Hamilton recurrence
   for the powers of a `2 × 2` matrix and for their traces.
+* `Matrix.mul_sub_mul_eq_smul_sub_of_trace_eq_of_det_eq_fin_two`: for `2 × 2` matrices `A`, `B`
+  of equal trace and determinant, `M A - B M = (α + β tr A + δ det A) • (A - B)` for
+  `M = α • 1 + β • (A + B) + δ • (B A)`.
 * `Matrix.mul_add_mul_eq_fin_two`: the polarized Cayley–Hamilton identity, expressing the
   anticommutator `A * B + B * A` through traces; hence
   `Matrix.mul_eq_neg_mul_of_trace_eq_zero_fin_two`: traceless matrices with traceless product
@@ -208,6 +211,26 @@ theorem sq_eq_trace_smul_sub_det_smul_one_fin_two (A : Matrix (Fin 2) (Fin 2) R)
   have h := A.mul_adjugate
   rw [adjugate_fin_two_eq_trace_smul_one_sub, mul_sub, Matrix.mul_smul, mul_one] at h
   rw [sq, ← h, sub_sub_cancel]
+
+/-- Let `A`, `B` be `2 × 2` matrices of equal trace and determinant. On the matrices
+`M = α • 1 + β • (A + B) + δ • (B A)`, the map `M ↦ M A - B M` takes the value
+`(α + β tr A + δ det A) • (A - B)`. -/
+theorem mul_sub_mul_eq_smul_sub_of_trace_eq_of_det_eq_fin_two {A B : Matrix (Fin 2) (Fin 2) R}
+    (htr : B.trace = A.trace) (hdet : B.det = A.det) (α β δ : R) :
+    (α • 1 + β • (A + B) + δ • (B * A)) * A - B * (α • 1 + β • (A + B) + δ • (B * A)) =
+      (α + β * A.trace + δ * A.det) • (A - B) := by
+  -- Cayley–Hamilton: `A * A = tr A • A - det A • 1`, and the same for `B`.
+  have hA := sq_eq_trace_smul_sub_det_smul_one_fin_two A
+  have hB := sq_eq_trace_smul_sub_det_smul_one_fin_two B
+  rw [sq] at hA hB
+  rw [htr, hdet] at hB
+  have hBAA : B * (A * A) = A.trace • (B * A) - A.det • B := by
+    rw [hA, Matrix.mul_sub, Matrix.mul_smul, Matrix.mul_smul, Matrix.mul_one]
+  have hBBA : B * (B * A) = A.trace • (B * A) - A.det • A := by
+    rw [← Matrix.mul_assoc, hB, Matrix.sub_mul, Matrix.smul_mul, Matrix.smul_mul, Matrix.one_mul]
+  simp only [Matrix.add_mul, Matrix.mul_add, Matrix.smul_mul, Matrix.mul_smul, Matrix.one_mul,
+    Matrix.mul_one, Matrix.mul_assoc]
+  linear_combination (norm := module) β • hA - β • hB + δ • hBAA - δ • hBBA
 
 /-- **Cayley–Hamilton in size two**, as a recurrence for the powers of a `2 × 2` matrix. -/
 theorem pow_add_two_fin_two (A : Matrix (Fin 2) (Fin 2) R) (n : ℕ) :

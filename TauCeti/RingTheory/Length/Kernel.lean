@@ -18,8 +18,9 @@ and the intersection of its image with the kernel of the second. Iterating the r
 length bound controls power torsion by the first torsion layer, even when the ambient module
 has infinite length. For a scalar `r` on a module of finite length, the kernel `M[r]` and the
 cokernel `M ⧸ rM` of multiplication by `r` have the same length
-(`TauCeti.length_quotSMulTop_eq_length_torsionBy`). Two comparisons of quotient lengths along a
-linear map are also recorded: by a preimage, and modulo torsion along a surjection.
+(`TauCeti.length_quotSMulTop_eq_length_torsionBy`). Comparisons of quotient lengths along a linear
+map are also recorded: by a preimage, for the ambient modules and for two submodules, with the case
+of equality for the latter, and modulo torsion along a surjection.
 
 The scalar-power estimate is used in the length argument for the minus part of the wild
 kernel in Levent Alpöge's Riemann hypothesis formalization (`UpperTheory.V.Odd.StickBound`,
@@ -76,6 +77,48 @@ theorem length_ker_pow_le {R M : Type*} [Ring R] [AddCommGroup M] [Module R M]
 end Module.End
 
 namespace Submodule
+
+section ComapComap
+
+variable {R M N : Type*} [Ring R] [AddCommGroup M] [Module R M] [AddCommGroup N] [Module R N]
+
+/-- For a linear map `f`, the length of `f⁻¹(Q) ⧸ (f⁻¹(Q) ⊓ f⁻¹(P))` is at most that of
+`Q ⧸ (Q ⊓ P)`. -/
+theorem length_quotient_comap_comap_le (f : N →ₗ[R] M) (P Q : Submodule R M) :
+    Module.length R (Q.comap f ⧸ (P.comap f).comap (Q.comap f).subtype) ≤
+      Module.length R (Q ⧸ P.comap Q.subtype) := by
+  refine (f.submoduleComap Q).length_quotient_le_of_comap_eq ?_
+  ext x
+  simp
+
+/-- For `P ≤ Q` with `Q ⧸ P` of finite length, the quotient `f⁻¹(Q) ⧸ f⁻¹(P)` has the length of
+`Q ⧸ P` exactly when `Q ≤ P + f(N)`. -/
+theorem length_quotient_comap_comap_eq_iff (f : N →ₗ[R] M) {P Q : Submodule R M} (hPQ : P ≤ Q)
+    (h : Module.length R (Q ⧸ P.comap Q.subtype) ≠ ⊤) :
+    Module.length R (Q.comap f ⧸ (P.comap f).comap (Q.comap f).subtype) =
+      Module.length R (Q ⧸ P.comap Q.subtype) ↔ Q ≤ P ⊔ LinearMap.range f := by
+  let φ : Q.comap f →ₗ[R] Q ⧸ P.comap Q.subtype := (P.comap Q.subtype).mkQ ∘ₗ f.submoduleComap Q
+  have hker : LinearMap.ker φ = (P.comap f).comap (Q.comap f).subtype := by
+    ext x
+    simp [φ]
+  rw [← hker, φ.quotKerEquivRange.length_eq,
+    ← Module.length_top (R := R) (M := Q ⧸ P.comap Q.subtype)]
+  trans LinearMap.range φ = ⊤
+  · exact ⟨eq_of_le_of_length_eq le_top (ne_top_of_le_ne_top h
+      (Module.length_le_of_injective _ (subtype_injective _))), fun h ↦ by rw [h]⟩
+  rw [LinearMap.range_eq_top]
+  constructor
+  · intro hφ b hb
+    obtain ⟨x, hx⟩ := hφ (Submodule.Quotient.mk ⟨b, hb⟩)
+    have hx' : f x - b ∈ P := by simpa [φ, Submodule.Quotient.eq] using hx
+    exact mem_sup.2 ⟨-(f x - b), P.neg_mem hx', f x, ⟨x, rfl⟩, by abel⟩
+  · intro hle y
+    obtain ⟨⟨b, hb⟩, rfl⟩ := Submodule.Quotient.mk_surjective _ y
+    obtain ⟨a, ha, _, ⟨x, rfl⟩, rfl⟩ := mem_sup.1 (hle hb)
+    refine ⟨⟨x, by simpa using Q.sub_mem hb (hPQ ha)⟩, ?_⟩
+    simpa [φ, Submodule.Quotient.eq] using ha
+
+end ComapComap
 
 /-- The elements killed by `a ^ n` have length at most `n` times the length of the elements
 killed by `a`, with lengths measured in `ℕ∞`. -/
