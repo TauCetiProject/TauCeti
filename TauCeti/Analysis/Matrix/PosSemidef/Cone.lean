@@ -95,7 +95,11 @@ theorem interior_setOf_posSemidef [Finite ι] :
       {A : selfAdjoint.submodule ℝ (Matrix ι ι 𝕜) | (A : Matrix ι ι 𝕜).PosDef} := by
   classical
   refine Set.Subset.antisymm (fun A hA ↦ ?_)
-    (interior_maximal (fun _ hA ↦ PosDef.posSemidef hA) isOpen_setOfPred_posDef_selfAdjoint)
+    (interior_maximal (fun _ hA ↦ PosDef.posSemidef hA) <|
+      isOpen_setOfPred_posDef_selfAdjoint.preimage
+        (f := fun A : selfAdjoint.submodule ℝ (Matrix ι ι 𝕜) ↦
+          (⟨A, A.property⟩ : selfAdjoint (Matrix ι ι 𝕜)))
+        (continuous_subtypeVal.subtype_mk _))
   -- If `A` is an interior point, then `A - t • 1` is positive semidefinite for some `t > 0`.
   let I : selfAdjoint.submodule ℝ (Matrix ι ι 𝕜) := ⟨1, isHermitian_one.isSelfAdjoint⟩
   have hcont : Tendsto (fun t : ℝ ↦ A - t • I) (𝓝[>] 0) (𝓝 A) :=
@@ -119,7 +123,7 @@ theorem mem_innerDual_setOf_posSemidef [Fintype ι]
   have hA : (A : Matrix ι ι 𝕜).IsHermitian := A.property.isHermitian
   rw [ProperCone.mem_innerDual, hA.posSemidef_iff_forall_re_trace_mul_nonneg]
   simp only [selfAdjoint.inner_eq_rclike_re_trace_mul]
-  exact ⟨fun h B hB ↦ h (x := ⟨B, hB.isHermitian⟩) hB, fun h B hB ↦ h B hB⟩
+  exact ⟨fun h B hB ↦ h (x := ⟨B, hB.isHermitian.isSelfAdjoint⟩) hB, fun h B hB ↦ h B hB⟩
 
 open scoped Matrix.Norms.Frobenius in
 /-- **The cone of positive semidefinite matrices is self-dual** for the Frobenius inner product

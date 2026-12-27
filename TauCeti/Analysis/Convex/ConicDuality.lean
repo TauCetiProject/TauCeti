@@ -13,7 +13,7 @@ import Mathlib.Analysis.Convex.Cone.Extension
 import Mathlib.Analysis.Convex.Continuous
 import Mathlib.Analysis.InnerProductSpace.PiL2
 import TauCeti.Analysis.Convex.Intrinsic
-import TauCeti.Analysis.InnerProductSpace.Frame.Basic
+import TauCeti.Analysis.InnerProductSpace.Frame.Bounded
 
 /-!
 # Conic duality

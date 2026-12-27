@@ -113,7 +113,8 @@ omit [Fintype ι] in
 private lemma isHermitian_of_posDef_slack (hA : ∀ k, (A k).IsHermitian)
     (hy : (C - ∑ k, y k • A k).PosDef) : C.IsHermitian := by
   have hsum : (∑ k, y k • A k).IsHermitian :=
-    isSelfAdjoint_sum _ fun k _ ↦ (IsSelfAdjoint.all (y k)).smul (hA k).isSelfAdjoint
+    (isSelfAdjoint_sum _ fun k _ ↦
+      (IsSelfAdjoint.all (y k)).smul (hA k).isSelfAdjoint).isHermitian
   simpa using hy.isHermitian.add hsum
 
 section Conic
@@ -162,7 +163,7 @@ private lemma iInf_innerDual_psd (A : κ → Herm) (C : Herm) (b : κ → ℝ) :
         (RCLike.re ((C : Matrix ι ι 𝕜) * X).trace : EReal) := by
   simp only [inner_eq_re_trace_mul, mem_innerDual_setOf_posSemidef]
   exact le_antisymm
-    (le_iInf₂ fun X hX ↦ iInf₂_le (⟨X, hX.1.isHermitian⟩ : Herm) ⟨hX.2, hX.1⟩)
+    (le_iInf₂ fun X hX ↦ iInf₂_le (⟨X, hX.1.isHermitian.isSelfAdjoint⟩ : Herm) ⟨hX.2, hX.1⟩)
     (le_iInf₂ fun X hX ↦ iInf₂_le (X : Matrix ι ι 𝕜) ⟨hX.2, hX.1⟩)
 
 /-- **Strong duality for semidefinite programs, with a strictly feasible primal point.** Let `C` and
@@ -182,14 +183,14 @@ theorem semidefiniteProgramming_duality_of_posDef (hA : ∀ k, (A k).IsHermitian
           ⨅ X ∈ {X : Matrix ι ι 𝕜 | X.PosSemidef ∧ ∀ k, RCLike.re (A k * X).trace = b k},
             (RCLike.re (C * X).trace : EReal)) := by
   obtain ⟨X₀, hX₀, hX₀b⟩ := hslater
-  let A' (k : κ) : Herm := ⟨A k, hA k⟩
-  let C' : Herm := ⟨C, hC⟩
-  have hint : (⟨X₀, hX₀.isHermitian⟩ : Herm) ∈
+  let A' (k : κ) : Herm := ⟨A k, (hA k).isSelfAdjoint⟩
+  let C' : Herm := ⟨C, hC.isSelfAdjoint⟩
+  have hint : (⟨X₀, hX₀.isHermitian.isSelfAdjoint⟩ : Herm) ∈
       interior ((ProperCone.innerDual (psd ι 𝕜)).toPointedCone : Set Herm) := by
     rwa [ClosedSubmodule.coe_toSubmodule, mem_interior_innerDual_psd]
   have h := TauCeti.conic_duality_forall_inner_eq_of_mem_intrinsicInterior
     (ProperCone.innerDual (psd ι 𝕜)).toPointedCone A' b C'
-    ⟨⟨X₀, hX₀.isHermitian⟩, interior_subset_intrinsicInterior hint,
+    ⟨⟨X₀, hX₀.isHermitian.isSelfAdjoint⟩, interior_subset_intrinsicInterior hint,
       fun k ↦ (inner_eq_re_trace_mul _ _).trans (hX₀b k)⟩
   have hslack (y : κ → ℝ) : C' - ∑ k, y k • A' k ∈
       ProperCone.innerDual ((ProperCone.innerDual (psd ι 𝕜)).toPointedCone : Set Herm) ↔
@@ -214,8 +215,8 @@ theorem semidefiniteProgramming_duality_of_posDef_slack (hA : ∀ k, (A k).IsHer
               (RCLike.re (C * X).trace : EReal)) := by
   obtain ⟨y₀, hy₀⟩ := hslater
   have hC : C.IsHermitian := isHermitian_of_posDef_slack hA hy₀
-  let A' (k : κ) : Herm := ⟨A k, hA k⟩
-  let C' : Herm := ⟨C, hC⟩
+  let A' (k : κ) : Herm := ⟨A k, (hA k).isSelfAdjoint⟩
+  let C' : Herm := ⟨C, hC.isSelfAdjoint⟩
   have h := TauCeti.conic_duality_forall_inner_eq_of_mem_interior_innerDual
     (ProperCone.innerDual (psd ι 𝕜)) A' b C'
     ⟨y₀, mem_interior_innerDual_innerDual_psd.2 ((coe_slack A' C' y₀).symm ▸ hy₀)⟩
