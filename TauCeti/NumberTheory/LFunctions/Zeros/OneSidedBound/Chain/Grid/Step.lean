@@ -234,6 +234,25 @@ theorem gridTamePart_def {m : ℕ} (ξ : MFoldTwist E (D.p₀ * D.p₁ * D.N) m)
       else 1 :=
   (rfl)
 
+/-- On `S = D.auxiliaryPrimePlaces ∪ ξ.modulus`, `D.gridTamePart ξ true l S` agrees with
+`D.chainTamePart ξ (l + 1)`. -/
+theorem gridTamePart_eq_chainTamePart [DecidableEq (HeightOneSpectrum (𝓞 E))]
+    (ξ : MFoldTwist E (D.p₀ * D.p₁ * D.N) (2 ^ D.e)) (l : ℕ)
+    (v : ↑(D.auxiliaryPrimePlaces ∪ ξ.modulus)) :
+    D.gridTamePart ξ true l (D.auxiliaryPrimePlaces ∪ ξ.modulus) v =
+      D.chainTamePart ξ (l + 1) v.val := by
+  rw [gridTamePart_def, Bool.cond_true, Pi.mul_apply, chainTamePart_def]
+  congr 1
+  · by_cases hv : v.val ∈ D.auxiliaryPrimePlaces
+    · rw [CMType.extendTamePart_of_mem v hv]
+    · rw [CMType.extendTamePart_of_notMem v hv, D.completedAuxiliaryResidueChar_of_notMem hv,
+        one_pow]
+  · by_cases hv : v.val ∈ ξ.modulus
+    · rw [CMType.extendTamePart_of_mem v hv, ← NormOneTameCharacter.residueCharacterAt_of_mem _ hv,
+        NormOneTameCharacter.residueCharacterAt_pow]
+    · rw [CMType.extendTamePart_of_notMem v hv,
+        NormOneTameCharacter.residueCharacterAt_of_notMem _ hv, one_pow]
+
 /-- **The weight of a grid character.** If `υ` has weight one and trivial tame part, then on any
 finite set `S` of places containing the auxiliary places and, if `c` is true, the modulus of `ξ`,
 the grid character `D.gridChar υ ξ c l r` has weight `D.gridWeight c l r` and tame part

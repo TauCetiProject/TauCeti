@@ -315,7 +315,10 @@ theorem toAlgebraicModularForm_toRepresentation (k : Gf)
   rw [scalarCoefficient_apply]
   have h1 : (((V.algebraicModularForms π.toRepresentation).toRepresentation k
       (toAlgebraicModularForm hπ hu hi hv F)).val.val) =
-      fun h ↦ (toAlgebraicModularForm hπ hu hi hv F).val.val (h * k) := rfl
+      fun h ↦ (toAlgebraicModularForm hπ hu hi hv F).val.val (h * k) := by
+    rw [Subrepresentation.coe_toRepresentation_apply]
+    funext h
+    exact Representation.coe_coind_apply _ _ k h _
   rw [h1, ← adelicFunction_mul_ofFinite, ← scalarCoefficient_apply,
     scalarCoefficient_toAlgebraicModularForm, Subrepresentation.coe_toRepresentation_apply,
     boundedAutomorphicRepresentation_apply]
