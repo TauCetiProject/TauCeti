@@ -11,9 +11,9 @@ public import TauCeti.Probability.Process.SkorokhodSpace.Topology
 import TauCeti.Probability.InfinitelyDivisible.Representation
 import TauCeti.Probability.LevyProcesses.Existence
 import TauCeti.Probability.LevyProcesses.PathLaw
+import TauCeti.Probability.Process.Indistinguishable
 import TauCeti.Probability.Process.SkorokhodSpace.IndepIncrements
 import TauCeti.Probability.Process.SkorokhodSpace.Measurable
-import TauCeti.Probability.Process.SkorokhodSpace.Modification
 
 /-!
 # Lévy processes as laws on the Skorokhod space
@@ -92,12 +92,9 @@ theorem IsLevyProcess.exists_cadlag_ae_forall_eq {X : ℝ≥0 → Ω → ℝ} (h
     ∃ Y : Ω → Cadlag ℝ, Measurable Y ∧ IsLevyProcess (fun t ω ↦ Y ω t) P ∧
       ∀ᵐ ω ∂P, ∀ t, X t ω = Y ω t := by
   obtain ⟨Y, hYm, hY, hYX⟩ := hX.toIsLevyProcessInLaw.exists_isLevyProcess_modification
-  refine ⟨Y, hYm, hY, ?_⟩
-  have h : Y =ᵐ[P] fun ω ↦ Cadlag.ofFun (X · ω) := dense_univ.cadlag_ae_eq fun t _ ↦ by
-    filter_upwards [hYX t, hX.ae_isCadlag] with ω hω hc
-    rw [hω, Cadlag.coe_ofFun hc]
-  filter_upwards [h, hX.ae_isCadlag] with ω hω hc t
-  rw [hω, Cadlag.coe_ofFun hc]
+  exact ⟨Y, hYm, hY, indist_of_ae_isRightContinuous
+    (hX.ae_isCadlag.mono fun _ h ↦ h.isRightContinuous)
+    (.of_forall fun ω ↦ (Y ω).isCadlag.isRightContinuous) fun t ↦ (hYX t).symm⟩
 
 /-- **The law at time `1` determines the law on the Skorokhod space.** Two random càdlàg paths, on
 any two measure spaces, which are Lévy processes in law and have the same law at time `1`, have the

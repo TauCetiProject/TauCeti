@@ -17,8 +17,9 @@ import TauCeti.Probability.LevyProcesses.Jump.Poisson
 The representation of a Lévy process with summable jumps as a drift plus the sum of its jumps, and
 the criterion for a Lévy process to be the sum of finitely many jumps on bounded time intervals,
 on the Poisson process, for which the drift `r` of the triplet `(r, 0, r δ₁)` is exactly the
-compensation of the jump `1`, and on two processes which are not the sum of their jumps: a Poisson
-process with an additional drift, and Brownian motion.
+compensation of the jump `1`, and on two processes which do not satisfy the criterion, so that it is
+not almost sure that they are the sum of finitely many jumps on every bounded time interval: a
+Poisson process with an additional drift, and Brownian motion.
 
 ## References
 
@@ -42,7 +43,7 @@ theorem ae_eq_setIntegral_of_poisson (hX : IsLevyProcess X P)
     (hT : HasLevyTriplet (P.map (X 1)) (LevyTriplet.poisson r)) :
     ∀ᵐ ω ∂P, ∀ t : ℝ≥0, levyJumpMeasure X ω (Iic t ×ˢ univ) < ∞ ∧
       X t ω = ∫ p in Ioc 0 t ×ˢ univ, p.2 ∂levyJumpMeasure X ω :=
-  (hX.ae_forall_eq_setIntegral_levyJumpMeasure_iff hT).2
+  (hX.ae_forall_levyJumpMeasure_lt_top_and_eq_setIntegral_iff hT).2
     ⟨by simp, by rw [LevyTriplet.poisson_levyMeasure]; exact measure_lt_top _ _,
       by simp [NNReal.smul_def]⟩
 
@@ -73,8 +74,8 @@ example [IsProbabilityMeasure P] (c : ℝ) :
   simpa using hω t
 
 /-- **An additional drift.** If `X` is a Poisson process of rate `r`, then `X t + t` has the triplet
-`(r + 1, 0, r δ₁)`. It has finitely many jumps on bounded time intervals, but it is not the sum of
-its jumps. -/
+`(r + 1, 0, r δ₁)`. Its drift is not the compensation `r` of its jumps, so it is not almost surely
+the sum of finitely many jumps on every `[0, t]`. -/
 example (hX : IsLevyProcess X P)
     (hT : HasLevyTriplet (P.map (X 1)) (LevyTriplet.poisson r)) :
     ¬ ∀ᵐ ω ∂P, ∀ t : ℝ≥0, levyJumpMeasure (fun t ω ↦ X t ω + t) ω (Iic t ×ˢ univ) < ∞ ∧
@@ -87,15 +88,15 @@ example (hX : IsLevyProcess X P)
     rw [Measure.map_map (by fun_prop) (hX.measurable 1)] at h
     simpa [Function.comp_def] using h
   intro h
-  have hb := ((hY.ae_forall_eq_setIntegral_levyJumpMeasure_iff hYT).1 h).2.2
+  have hb := ((hY.ae_forall_levyJumpMeasure_lt_top_and_eq_setIntegral_iff hYT).1 h).2.2
   simp [NNReal.smul_def] at hb
 
-/-- **Brownian motion.** Brownian motion has the triplet `(0, 1, 0)`. It has no jumps and it is not
-the sum of its jumps, because of the Gaussian variance. -/
+/-- **Brownian motion.** Brownian motion has the triplet `(0, 1, 0)`. Because of the
+Gaussian variance, it is not almost surely the sum of finitely many jumps on every `[0, t]`. -/
 example (hX : IsLevyProcess X P) (h1 : P.map (X 1) = gaussianReal 0 1) :
     ¬ ∀ᵐ ω ∂P, ∀ t : ℝ≥0, levyJumpMeasure X ω (Iic t ×ˢ univ) < ∞ ∧
       X t ω = ∫ p in Ioc 0 t ×ˢ univ, p.2 ∂levyJumpMeasure X ω := fun h ↦ by
-  simpa using ((hX.ae_forall_eq_setIntegral_levyJumpMeasure_iff
+  simpa using ((hX.ae_forall_levyJumpMeasure_lt_top_and_eq_setIntegral_iff
     (hasLevyTriplet_gaussian_iff.2 h1)).1 h).1
 
 end TauCeti.Examples.SummableJumps

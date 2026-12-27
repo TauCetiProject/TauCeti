@@ -227,10 +227,10 @@ marks with `ν B < ∞`, almost surely a function `f` of the marks is integrable
 `(0, t] × B`. -/
 theorem IsPoissonRandomMeasure.ae_forall_integrableOn_Ioc_prod {M : Type*} [MeasurableSpace M]
     {N : Ω → Measure (ℝ≥0 × M)} {ν : Measure M} [SFinite ν]
-    (hN : IsPoissonRandomMeasure P N (nnvolume.prod ν)) {f : M → E}
-    (hf : AEStronglyMeasurable f ν) {B : Set M} (hB : MeasurableSet B) (hν : ν B < ∞) :
+    (hN : IsPoissonRandomMeasure P N (nnvolume.prod ν)) {B : Set M} {f : M → E}
+    (hf : AEStronglyMeasurable f (ν.restrict B)) (hB : MeasurableSet B) (hν : ν B < ∞) :
     ∀ᵐ ω ∂P, ∀ t : ℝ≥0, IntegrableOn (fun p : ℝ≥0 × M ↦ f p.2) (Set.Ioc 0 t ×ˢ B) (N ω) :=
-  hN.ae_forall_integrableOn_Ioc_prod_of_lintegral_lt_top hB hf.restrict
+  hN.ae_forall_integrableOn_Ioc_prod_of_lintegral_lt_top hB hf
     ((setLIntegral_mono' hB fun _ _ ↦ min_le_right _ _).trans_lt (by simpa using hν))
 
 end TauCeti.Probability
