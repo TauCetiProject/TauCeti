@@ -95,12 +95,16 @@ theorem exists_isSelfAdjoint_apply_eq_norm_eq (φ : F) {b : B} (hbφ : b ∈ Set
     exact ⟨le_max_left _ _, max_le (by linarith) (min_le_right _ _)⟩
   · exact norm_le_of_apply_eq φ hfa
 
-/-- If `g` vanishes on `(-∞, r]` and `‖φ s‖ ≤ r` for a self-adjoint `s`, then `φ` kills
-`cfcₙ g s`. -/
-private theorem apply_cfcₙ_eq_zero (φ : F) {s : A} (hs : IsSelfAdjoint s) {g : ℝ → ℝ}
-    (hg : Continuous g) {r : ℝ} (hr : 0 ≤ r) (hg₀ : ∀ t ≤ r, g t = 0) (h : ‖φ s‖ ≤ r) :
-    φ (cfcₙ g s) = 0 := by
-  rw [NonUnitalStarAlgHomClass.map_cfcₙ (S := ℂ) φ g s hg.continuousOn (hg₀ 0 hr)
+/-- If `g` vanishes on `(-∞, r]` and `‖φ s‖ ≤ r`, then `φ` kills `cfcₙ g s`. -/
+private theorem apply_cfcₙ_eq_zero (φ : F) (s : A) {g : ℝ → ℝ} {r : ℝ} (hg₀ : ∀ t ≤ r, g t = 0)
+    (h : ‖φ s‖ ≤ r) : φ (cfcₙ g s) = 0 := by
+  -- Otherwise `cfcₙ g s` is the junk value `0`.
+  by_cases hs : ¬IsSelfAdjoint s
+  · rw [cfcₙ_apply_of_not_predicate s hs, map_zero]
+  by_cases hg : ¬ContinuousOn g (quasispectrum ℝ s)
+  · rw [cfcₙ_apply_of_not_continuousOn s hg, map_zero]
+  rw [not_not] at hs hg
+  rw [NonUnitalStarAlgHomClass.map_cfcₙ (S := ℂ) φ g s hg (hg₀ 0 ((norm_nonneg _).trans h))
     (map_continuous φ) hs (hs.map φ), cfcₙ_congr (g := 0) fun t ht ↦ hg₀ t ?_, cfcₙ_zero]
   exact (Real.le_norm_self t).trans <| (quasispectrum.norm_le_norm_of_mem ht).trans h
 
@@ -109,8 +113,8 @@ that `(1 - u) s (1 - u)`, computed in the unitization, has norm at most `r`. -/
 theorem exists_apply_eq_zero_norm_compress_le [PartialOrder A] [StarOrderedRing A] (φ : F) {s : A}
     (hs : 0 ≤ s) {r : ℝ} (hr : 0 < r) (h : ‖φ s‖ ≤ r) :
     ∃ u, IsSelfAdjoint u ∧ φ u = 0 ∧ ‖s - u * s - s * u + u * s * u‖ ≤ r := by
-  obtain ⟨g, hg, hg₀, hnorm⟩ := TauCeti.exists_continuous_norm_compress_cfcₙ_le hs hr
-  exact ⟨cfcₙ g s, cfcₙ_predicate _ s, apply_cfcₙ_eq_zero φ hs.isSelfAdjoint hg hr.le hg₀ h, hnorm⟩
+  obtain ⟨g, -, hg₀, hnorm⟩ := TauCeti.exists_continuous_norm_compress_cfcₙ_le hs hr
+  exact ⟨cfcₙ g s, cfcₙ_predicate _ s, apply_cfcₙ_eq_zero φ s hg₀ h, hnorm⟩
 
 /-- Every element of the range of a `⋆`-homomorphism of C⋆-algebras has a preimage of the same
 norm. For a quotient map this says that the quotient norm is attained. -/
@@ -120,10 +124,9 @@ theorem exists_apply_eq_norm_eq (φ : F) {b : B} (hbφ : b ∈ Set.range φ) :
   rcases (norm_nonneg (φ c)).eq_or_lt with hr | hr
   · exact ⟨0, by simp [norm_eq_zero.1 hr.symm], by simp [← hr]⟩
   -- Cut `c` down to norm `‖φ c‖`; the cutoff vanishes on `σₙ(φ (c⋆c)) ⊆ (-∞, ‖φ c‖ ^ 2]`.
-  obtain ⟨g, hg, hg₀, hnorm⟩ := TauCeti.exists_continuous_norm_sub_mul_cfcₙ_star_mul_self_le c hr
+  obtain ⟨g, -, hg₀, hnorm⟩ := TauCeti.exists_continuous_norm_sub_mul_cfcₙ_star_mul_self_le c hr
   have hφu : φ (cfcₙ g (star c * c)) = 0 :=
-    apply_cfcₙ_eq_zero φ (.star_mul_self c) hg (sq_nonneg _) hg₀
-      (by rw [map_mul, map_star, CStarRing.norm_star_mul_self, sq])
+    apply_cfcₙ_eq_zero φ _ hg₀ (by rw [map_mul, map_star, CStarRing.norm_star_mul_self, sq])
   have hφa : φ (c - c * cfcₙ g (star c * c)) = φ c := by simp [hφu]
   exact ⟨_, hφa, le_antisymm hnorm (norm_le_of_apply_eq φ hφa)⟩
 

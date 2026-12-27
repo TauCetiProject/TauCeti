@@ -43,8 +43,8 @@ maps `E` into `F` and `T₁⋆` maps `F` into `E`. An interpolant `c` of `T₁`
 is then cut down to `c - c g(c⋆c)`, where `g` vanishes on `[0, ‖T₁‖ ^ 2]`
 (`TauCeti.exists_continuous_norm_sub_mul_cfcₙ_star_mul_self_le`). On `E`, the operator
 `π (c⋆c)` acts as `T₁⋆ T₁`, which leaves `E` invariant with eigenvalues at most `‖T₁‖ ^ 2`, so
-`g (π (c⋆c))` vanishes on `E` (`IsSelfAdjoint.cfc_apply_congr_of_mem`) and the cut-down element
-still reproduces `T` on `E` and `T⋆` on `F`.
+`g (π (c⋆c))` vanishes on `E` (`ContinuousLinearMap.cfc_apply_congr_of_mem`) and the cut-down
+element still reproduces `T` on `E` and `T⋆` on `F`.
 
 ## References
 
@@ -200,8 +200,9 @@ private theorem exists_norm_le_forall_apply_eq_of_forall_apply_mem [FiniteDimens
   have hu {ξ : H} (hξ : ξ ∈ E) : π u ξ = 0 := by
     rw [NonUnitalStarAlgHomClass.map_cfcₙ π g (star c * c) hg.continuousOn hg0 (map_continuous π)
       (IsSelfAdjoint.star_mul_self c) hx, cfcₙ_eq_cfc hg.continuousOn hg0,
-      hx.cfc_apply_congr_of_mem (K := E) (g := 0) (fun ζ hζ ↦ hxE hζ ▸ hTF _ (hTE ζ hζ))
-        (fun μ ζ hζ hζ0 hμ ↦ hg₀ μ ?_) hg.continuousOn continuousOn_const hξ, cfc_zero]
+      ContinuousLinearMap.cfc_apply_congr_of_mem (K := E) (g := 0)
+        (fun ζ hζ ↦ hxE hζ ▸ hTF _ (hTE ζ hζ)) (fun μ ζ hζ hζ0 hμ ↦ hg₀ μ ?_) hg.continuousOn
+        continuousOn_const hξ, cfc_zero]
     · rfl
     have hle : |μ| * ‖ζ‖ ≤ ‖T‖ ^ 2 * ‖ζ‖ := by
       calc |μ| * ‖ζ‖ = ‖star T (T ζ)‖ := by rw [← hxE hζ, hμ, norm_smul, RCLike.norm_ofReal]
