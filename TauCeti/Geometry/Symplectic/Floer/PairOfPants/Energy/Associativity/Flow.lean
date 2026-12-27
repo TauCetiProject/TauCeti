@@ -130,7 +130,7 @@ theorem integrableOn_eval₂_mfderiv_comp_realChart_associativityFlow [IsManifol
     (realChart_associativityFlow_injective hL τ).injOn (fun w _ ↦ hφ w) fun w hw ↦ ?_).1 hA
   rw [abs_of_pos (det_fderiv_realChart_associativityFlow_pos hL τ w), smul_eq_mul,
     ω.eval₂_mfderiv_comp_stdComplexLine (hφ w)
-      (mdifferentiableAt_realChart_associativityFlow hL τ hu hw)]
+      (hu.mdifferentiableAt_realChart_associativityFlow_apply hL τ hw)]
 
 /-- **The flow along the associativity path preserves the symplectic area.** The symplectic area of
 a `C¹` map `u` of the sphere of the member `τ` is the symplectic area of `u ∘ Φ_τ` on the sphere of
@@ -154,7 +154,7 @@ theorem setIntegral_eval₂_mfderiv_eq_setIntegral_comp_realChart_associativityF
     (isOpen_forall_ne Complex.equivRealProdCLM.symm.continuous).measurableSet
     (realChart_associativityFlow_injective hL τ).injOn (fun w _ ↦ hφ w)
     (fun w _ ↦ (det_fderiv_realChart_associativityFlow_pos hL τ w).le)
-    (fun w hw ↦ mdifferentiableAt_realChart_associativityFlow hL τ hu hw)
+    (fun w hw ↦ hu.mdifferentiableAt_realChart_associativityFlow_apply hL τ hw)
 
 end Transfer
 

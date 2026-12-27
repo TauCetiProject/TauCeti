@@ -39,7 +39,7 @@ truncations agree, and the formula is that of the map `u ∘ Φ_τ` of the plumb
 (`TauCeti.Floer.SphericalCapClass.`
 `tendsto_setIntegral_plumbedTruncation_area_glue₃_plumbedSphereHomLeft`), whose truncations are
 those of the sphere of the member `0` from the middle of the neck on
-(`TauCeti.ThricePuncturedSphere.Puncture.puncturedSphereTruncation_plumbed`).
+(`TauCeti.ThricePuncturedSphere.Puncture.puncturedSphereTruncation_plumbedCenters_plumbedScales`).
 
 ## Main results
 
@@ -197,7 +197,8 @@ theorem tendsto_setIntegral_puncturedSphereTruncation_area_associativityGlue (hL
   refine key.congr' ?_
   -- The flow carries truncations to truncations, and preserves the integral of the two-form.
   filter_upwards [eventually_ge_atTop 1, eventually_ge_atTop (L / 2)] with R hR hR'
-  rw [← puncturedSphereTruncation_plumbed (r := one) (by decide) (by decide) (by decide) hL₀ hR',
+  rw [← puncturedSphereTruncation_plumbedCenters_plumbedScales (r := one) (by decide) (by decide)
+      (by decide) hL₀ hR',
     ← associativityCenter_eq_plumbedCenters_of_nonpos le_rfl,
     ← associativityScale_eq_plumbedScales_of_nonpos le_rfl,
     ← image_realChart_associativityFlow_preimage_puncturedSphereTruncation hL₀ τ hR]
@@ -207,7 +208,7 @@ theorem tendsto_setIntegral_puncturedSphereTruncation_area_associativityGlue (hL
     (realChart_associativityFlow_injective hL₀ τ).injOn
     (fun w _ ↦ hφ.differentiable (by simp) w)
     (fun w _ ↦ (det_fderiv_realChart_associativityFlow_pos hL₀ τ w).le) fun w hw ↦ ?_).symm
-  exact mdifferentiableAt_realChart_associativityFlow hL₀ τ (hu.of_le (by simp))
+  exact (hu.of_le (by simp)).mdifferentiableAt_realChart_associativityFlow_apply hL₀ τ
     (preimage_puncturedSphereTruncation_subset ha R hw)
 
 end SphericalCapClass

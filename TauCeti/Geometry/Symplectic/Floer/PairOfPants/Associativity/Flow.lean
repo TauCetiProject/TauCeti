@@ -76,7 +76,7 @@ such maps over moving members, locally uniformly in the parameter (the `_family`
   the member `τ`, so integrals over the two spheres are compared by the change of variables
   formula, and smooth maps of the latter read through it are smooth maps of the former
   (`TauCeti.Floer.contMDiffOn_comp_realChart_associativityFlow`,
-  `TauCeti.Floer.mdifferentiableAt_realChart_associativityFlow`).
+  `ContMDiffOn.mdifferentiableAt_realChart_associativityFlow_apply`).
 
 ## References
 
@@ -542,9 +542,9 @@ theorem contMDiffOn_comp_realChart_associativityFlow {E H M : Type*} [NormedAddC
 
 /-- A map `C¹` on the sphere of the member `τ` is differentiable at the image under the flow of
 every point of the sphere of the member `0`. -/
-theorem mdifferentiableAt_realChart_associativityFlow {E H M : Type*} [NormedAddCommGroup E]
-    [NormedSpace ℝ E] [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [TopologicalSpace M]
-    [ChartedSpace H M] (τ : ℝ) {u : ℝ × ℝ → M}
+theorem _root_.ContMDiffOn.mdifferentiableAt_realChart_associativityFlow_apply {E H M : Type*}
+    [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
+    [TopologicalSpace M] [ChartedSpace H M] (τ : ℝ) {u : ℝ × ℝ → M}
     (hu : ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 1 u {z : ℝ × ℝ | ∀ i, Complex.equivRealProdCLM.symm z ≠
       associativityCenter (Real.exp (-(2 * π * L)) / 4) τ i}) {w : ℝ × ℝ}
     (hw : w ∈ {z : ℝ × ℝ | ∀ i, Complex.equivRealProdCLM.symm z ≠
