@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RingTheory.Connection.Integrable
+public import TauCeti.RingTheory.Connection.Integrable.Basic
 import TauCeti.LinearAlgebra.TensorProduct.Submodule.Basic
 
 /-!

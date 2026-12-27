@@ -68,8 +68,7 @@ theorem isMIntegralCurveOn_neg_gradient_fst_sub_inner (e : E) (p : ℝ × E) :
   refine isMIntegralCurveOn_iff_isIntegralCurveOn.2 fun t _ ↦ ?_
   have h : (1 : ℝ) • ((1, e) : ℝ × E) = -(minkowskiMetric E k).val.gradient
       (fun q : ℝ × E ↦ q.1 - ⟪e, q.2⟫_ℝ) (p + t • ((1, e) : ℝ × E)) := by
-    rw [gradient_fst_sub_inner]
-    exact (by simp : (1 : ℝ) • ((1, e) : ℝ × E) = -(-1, -e))
+    rw [neg_gradient_fst_sub_inner, one_smul]
   exact (((hasDerivAt_id' t).smul_const _).const_add p).congr_deriv h |>.hasDerivWithinAt
 
 /-- The generators of the null planes stay in a level of `t - ⟪e, x⟫`. -/
@@ -92,8 +91,7 @@ theorem isMIntegralCurveOn_neg_gradient_fst_sub_norm {e : E} (he : ‖e‖ = 1) 
   have hx0 : t • e ≠ 0 := smul_ne_zero ht.ne' (norm_ne_zero_iff.mp (he ▸ one_ne_zero))
   have h : (1 : ℝ) • ((1, e) : ℝ × E) = -(minkowskiMetric E k).val.gradient
       (fun q : ℝ × E ↦ q.1 - ‖q.2‖) ((c, 0) + t • ((1, e) : ℝ × E)) := by
-    rw [gradient_fst_sub_norm (hx ▸ hx0), hx, hn]
-    exact (by simp : (1 : ℝ) • ((1, e) : ℝ × E) = -(-1, -e))
+    rw [neg_gradient_fst_sub_norm (hx ▸ hx0), hx, hn, one_smul]
   exact (((hasDerivAt_id' t).smul_const _).const_add (c, 0)).congr_deriv h |>.hasDerivWithinAt
 
 /-- The generators of the light cone with vertex `(c, 0)` stay in it. -/
@@ -170,12 +168,12 @@ theorem isNormalOn_one_add_sq_smul {E' H' S : Type*} [NormedAddCommGroup E'] [No
     (minkowskiMetric E k).val.IsNormalOn J F
       (fun y ↦ (1 + (F y).1 ^ 2) • ((1, e) : ℝ × E)) univ := by
   have h := ((isOpticalFunctionOn_fst_sub_inner (k := k) he).isNormalOn_neg_gradient (J := J)
-    (fun _ ↦ mem_univ _) hconst hF).smul (c := fun y ↦ 1 + (F y).1 ^ 2)
-      (by fun_prop) fun y _ ↦ by positivity
+    (s := univ) hF.continuousOn (fun _ _ ↦ mem_univ _) fun y _ ↦ hconst y).smul
+      (c := fun y ↦ 1 + (F y).1 ^ 2) (by fun_prop) fun y _ ↦ by positivity
   have hL (y : S) : (1 + (F y).1 ^ 2) • ((1, e) : ℝ × E) = (1 + (F y).1 ^ 2) •
-      -(minkowskiMetric E k).val.gradient (fun q : ℝ × E ↦ q.1 - ⟪e, q.2⟫_ℝ) (F y) := by
-    rw [gradient_fst_sub_inner]
-    exact congrArg _ (by simp : ((1, e) : ℝ × E) = -(-1, -e))
+      -(minkowskiMetric E k).val.gradient (fun q : ℝ × E ↦ q.1 - ⟪e, q.2⟫_ℝ) (F y) :=
+    -- The scalar multiplications on `ℝ × E` and on the tangent space at `F y` agree by definition.
+    congrArg ((1 + (F y).1 ^ 2) • ·) (neg_gradient_fst_sub_inner e (F y)).symm
   exact (funext hL : _ = _) ▸ h
 
 omit [FiniteDimensional ℝ E] in

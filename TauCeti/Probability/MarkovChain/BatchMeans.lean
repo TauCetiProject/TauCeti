@@ -8,7 +8,7 @@ module
 public import TauCeti.Analysis.Convex.FiniteMean
 public import TauCeti.Probability.MarkovChain.AsymptoticVariance
 public import TauCeti.Probability.Process.BlockAverage.Basic
-public import TauCeti.Probability.Process.MarkovChain
+public import TauCeti.Probability.Process.Markov.Chain
 import Mathlib.Algebra.Order.Chebyshev
 import TauCeti.Algebra.BigOperators.Finset.Range
 import TauCeti.MeasureTheory.Function.ConvergenceInMeasure.InProbability
