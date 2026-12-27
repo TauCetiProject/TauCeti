@@ -98,6 +98,13 @@ variable {f : M →ₛₗ[σ] N}
 noncomputable def equiv (h : f.IsSemilinearBaseChange) : TauCeti.TensorAlong σ M ≃ₗ[S] N :=
   LinearEquiv.ofBijective (TauCeti.TensorAlong.lift f) h
 
+/-- The underlying `S`-linear map of `IsSemilinearBaseChange.equiv` is
+`TauCeti.TensorAlong.lift f`. -/
+@[simp]
+theorem equiv_toLinearMap (h : f.IsSemilinearBaseChange) :
+    h.equiv.toLinearMap = TauCeti.TensorAlong.lift f :=
+  (rfl)
+
 @[simp]
 theorem equiv_tmul (h : f.IsSemilinearBaseChange) (s : S) (m : M) :
     h.equiv (TauCeti.TensorAlong.tmul s m) = s • f m :=
@@ -132,6 +139,11 @@ theorem of_lift_unique
 noncomputable def lift (h : f.IsSemilinearBaseChange) (g : M →ₛₗ[σ] P) : N →ₗ[S] P :=
   (TauCeti.TensorAlong.lift g).comp h.equiv.symm.toLinearMap
 
+/-- Unfolding of `IsSemilinearBaseChange.lift`. -/
+theorem lift_def (h : f.IsSemilinearBaseChange) (g : M →ₛₗ[σ] P) :
+    h.lift g = (TauCeti.TensorAlong.lift g).comp h.equiv.symm.toLinearMap :=
+  (rfl)
+
 @[simp]
 theorem lift_eq (h : f.IsSemilinearBaseChange) (g : M →ₛₗ[σ] P) (m : M) :
     h.lift g (f m) = g m := by
@@ -158,6 +170,11 @@ variable {M₁ M₂ M₃ N₁ N₂ N₃ : Type*} [AddCommMonoid M₁] [Module R 
 noncomputable def map (h : f₁.IsSemilinearBaseChange) (f₂ : M₂ →ₛₗ[σ] N₂) (g : M₁ →ₗ[R] M₂) :
     N₁ →ₗ[S] N₂ :=
   h.lift (f₂.comp g)
+
+/-- Unfolding of `IsSemilinearBaseChange.map`. -/
+theorem map_def (h : f₁.IsSemilinearBaseChange) (f₂ : M₂ →ₛₗ[σ] N₂) (g : M₁ →ₗ[R] M₂) :
+    h.map f₂ g = h.lift (f₂.comp g) :=
+  (rfl)
 
 @[simp]
 theorem map_eq (h : f₁.IsSemilinearBaseChange) (f₂ : M₂ →ₛₗ[σ] N₂) (g : M₁ →ₗ[R] M₂) (m : M₁) :
