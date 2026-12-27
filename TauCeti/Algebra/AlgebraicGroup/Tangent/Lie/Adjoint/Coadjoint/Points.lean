@@ -102,7 +102,6 @@ theorem mem_coadjointNilpotentConePoints_iff_le_ker {ψ : Module.Dual A (A ⊗[R
 
 /-- The linear form on `A ⊗ 𝔤` that extends `ψ : 𝔤 → A` is a point of the cone if and only if the
 ideal of the cone vanishes at `ψ`. -/
-@[simp]
 theorem liftBaseChange_mem_coadjointNilpotentConePoints_iff {ψ : 𝔤 →ₗ[R] A} :
     LinearMap.liftBaseChange A ψ ∈ coadjointNilpotentConePoints R H A ↔
       coadjointNilpotentConeIdeal R H ≤ RingHom.ker (SymmetricAlgebra.lift ψ : _ →+* A) := by
@@ -273,16 +272,11 @@ variable (R H A) in
 cocommutative, then every linear function on `𝔤*` is invariant, so the cone has the single point `0`
 over every algebra `A`. The algebra `A` can have nilpotent elements. -/
 theorem coadjointNilpotentConePoints_eq_singleton_zero_of_isCocomm [Coalgebra.IsCocomm R H] :
-    coadjointNilpotentConePoints R H A = {0} := by
-  refine Set.eq_singleton_iff_unique_mem.mpr
-    ⟨zero_mem_coadjointNilpotentConePoints R H A, fun ψ hψ ↦ ?_⟩
-  refine (LinearMap.liftBaseChangeEquiv A).symm.map_eq_zero_iff.mp (LinearMap.ext fun x ↦ ?_)
-  have hx : SymmetricAlgebra.ι R 𝔤 x ∈ coadjointInvariantPolynomials R H :=
-    mem_coadjointInvariantPolynomials_iff_lift_liftBaseChange_endOfPoint.mpr fun B _ _ g φ ↦ by
-      -- A commutative `R`-algebra is a commutative ring, the setting of the action on points.
-      let : CommRing B := (algebraMap R B).commSemiringToCommRing
-      simp [g.adjointComodule_endOfPoint_eq_self_of_isCocomm]
-  simpa using mem_coadjointNilpotentConePoints.mp hψ _ hx (SymmetricAlgebra.algebraMapInv_ι x)
+    coadjointNilpotentConePoints R H A = {0} :=
+  Set.ext fun ψ ↦ by
+    rw [mem_coadjointNilpotentConePoints_iff_le_ker,
+      coadjointNilpotentConeIdeal_le_ker_lift_iff_of_isCocomm, LinearEquiv.map_eq_zero_iff,
+      Set.mem_singleton_iff]
 
 end Points
 
@@ -347,9 +341,8 @@ theorem _root_.MonoidHom.comp_semidirectAdjoint_mem_coadjointNilpotentConePoints
         LinearMap.baseChange_tmul]
     rwa [SymmetricAlgebra.lift_map_apply, ← hφθ] at this
   refine ⟨fun hψ ↦ ?_, h x⟩
-  have h' := h x⁻¹ hψ
-  rwa [LinearMap.comp_assoc, ← Module.End.mul_eq_comp, ← map_mul, mul_inv_cancel, map_one,
-    Module.End.one_eq_id, LinearMap.comp_id] at h'
+  convert h x⁻¹ hψ using 1
+  exact LinearMap.ext fun z ↦ by simp only [LinearMap.comp_apply, Representation.self_inv_apply]
 
 /-- The coadjoint nilpotent cone is stable under the coadjoint representation of the semidirect
 product of the `A`-valued points of the group by a group `Θ` of automorphisms. -/

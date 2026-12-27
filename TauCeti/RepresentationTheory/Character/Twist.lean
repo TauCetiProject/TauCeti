@@ -488,13 +488,13 @@ precomposition with `ρ g⁻¹`, scales `ψ` by `(χ g)⁻¹`. -/
 theorem mem_invariants_charTwist_dual_iff {U : Type*} [AddCommMonoid U] [Module k U]
     {χ : G →* kˣ} {ρ : Representation k G U} {ψ : Module.Dual k U} :
     ψ ∈ (charTwist χ ρ.dual).invariants ↔ ∀ g v, ψ (ρ g v) = χ g * ψ v := by
-  rw [mem_invariants]
-  refine forall_congr' fun g ↦ ?_
-  rw [charTwist_apply_apply, dual_apply, Module.Dual.transpose_apply, LinearMap.ext_iff]
-  simp only [LinearMap.smul_apply, LinearMap.comp_apply, smul_eq_mul]
-  refine ⟨fun h v ↦ ?_, fun h v ↦ ?_⟩
-  · rw [← h (ρ g v), inv_self_apply]
-  · rw [← h, self_inv_apply]
+  -- The criterion for intertwining maps is stated for additive commutative groups.
+  let _ : AddCommGroup U := Module.addCommMonoidToAddCommGroup k
+  have h := mem_linHom_invariants_iff_isIntertwining (ρ := ρ) (σ := ofLinearCharacter χ) ψ
+  simp only [isIntertwiningMap_iff, ofLinearCharacter_apply] at h
+  rw [mem_invariants, ← h]
+  simp only [charTwist_apply_apply, dual_apply, Module.Dual.transpose_apply,
+    ofLinearCharacter_eq_smul_one, LinearMap.smul_comp, Module.End.one_eq_id, LinearMap.id_comp]
 
 end Invariants
 

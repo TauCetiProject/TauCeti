@@ -45,7 +45,7 @@ the polynomial functions on `𝔤*`. -/
 theorem coadjointNilpotentConeIdeal_eq_ker_algebraMapInv :
     coadjointNilpotentConeIdeal k k[T;T⁻¹] =
       RingHom.ker ((SymmetricAlgebra.algebraMapInv : SymmetricAlgebra k 𝔤 →ₐ[k] k) : _ →+* k) :=
-  coadjointNilpotentConeIdeal_eq_ker_algebraMapInv_of_isCocomm (CommHopfAlgCat.of k k[T;T⁻¹])
+  coadjointNilpotentConeIdeal_eq_ker_algebraMapInv_of_isCocomm k k[T;T⁻¹]
 
 /-- **The point `ε` of `𝔤*` over the dual numbers is not on the coadjoint nilpotent cone.** The
 covector `x ↦ x(T) ε` on the Lie algebra of `𝔾ₘ`, with values in `k[ε]`, vanishes modulo `ε`, but
@@ -56,8 +56,8 @@ theorem not_coadjointNilpotentConeIdeal_le_ker_lift_smulRight_eps :
       (((tangentLinearEquiv (R := k) (B := k)).toLinearMap ∘ₗ
         (Derivation.cotangentLinearEquiv (R := k) (A := k[T;T⁻¹]) (B := k)).toLinearMap).smulRight
           (ε : k[ε])) : _ →+* k[ε]) := by
-  refine (coadjointNilpotentConeIdeal_le_ker_lift_iff_of_isCocomm
-    (CommHopfAlgCat.of k k[T;T⁻¹])).not.mpr fun h ↦ DualNumber.eps_ne_zero (R := k) ?_
+  refine coadjointNilpotentConeIdeal_le_ker_lift_iff_of_isCocomm.not.mpr fun h ↦
+    DualNumber.eps_ne_zero (R := k) ?_
   -- Evaluate at the tangent vector with coordinate one.
   have h1 := LinearMap.congr_fun h ((Derivation.cotangentLinearEquiv (R := k) (A := k[T;T⁻¹])
     (B := k)).symm ((tangentLinearEquiv (R := k) (B := k)).symm 1))

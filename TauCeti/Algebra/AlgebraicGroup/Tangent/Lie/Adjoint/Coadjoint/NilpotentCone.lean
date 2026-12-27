@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.AlgebraicGroup.Center.Tangent
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.Adjoint.NilpotentCone.Basic
 
 /-!
@@ -304,47 +303,50 @@ end Field
 
 section Cocomm
 
-variable {k : Type u} [Field k]
+variable {R : Type u} [CommRing R] {H : Type v} [CommRing H] [HopfAlgebra R H]
+  [Module.Finite R (Bialgebra.CotangentSpace R H)]
+  [Module.Projective R (Bialgebra.CotangentSpace R H)] [Coalgebra.IsCocomm R H]
 
+local notation "𝔤" => Module.Dual R (Bialgebra.CotangentSpace R H)
+
+variable (R H) in
 /-- **The coadjoint nilpotent cone of a commutative group is the origin.** If the coordinate Hopf
 algebra is cocommutative, the coadjoint action is trivial, every polynomial function on `𝔤*` is
 invariant, and the ideal of the cone is the augmentation ideal. -/
-theorem coadjointNilpotentConeIdeal_eq_ker_algebraMapInv_of_isCocomm
-    (H : CommHopfAlgCat.{u} k) [Module.Finite k (Bialgebra.CotangentSpace k H)]
-    [Coalgebra.IsCocomm k H] :
-    coadjointNilpotentConeIdeal k H = RingHom.ker ((SymmetricAlgebra.algebraMapInv :
-      SymmetricAlgebra k (Module.Dual k (Bialgebra.CotangentSpace k H)) →ₐ[k] k) : _ →+* k) :=
-  ComoduleAlgebra.symmetricAlgebraHilbertIdeal_coinvariants_eq_ker_algebraMapInv
-    (CommHopfAlgCat.coact_adjointComodule_eq_tmul_one_of_isCocomm H)
+theorem coadjointNilpotentConeIdeal_eq_ker_algebraMapInv_of_isCocomm :
+    coadjointNilpotentConeIdeal R H =
+      RingHom.ker ((SymmetricAlgebra.algebraMapInv : SymmetricAlgebra R 𝔤 →ₐ[R] R) : _ →+* R) :=
+  ComoduleAlgebra.symmetricAlgebraHilbertIdeal_coinvariants_eq_ker_algebraMapInv fun x ↦ by
+    -- The coaction is the action of the universal point of the group, which is trivial.
+    simpa using (Comodule.endOfPoint_one_tmul_eq_iff (AlgHom.id R H) x).mp
+      ((AlgHom.id R H).adjointComodule_endOfPoint_eq_self_of_isCocomm _)
 
 /-- **The points of the coadjoint nilpotent cone of a commutative group.** If the coordinate Hopf
-algebra is cocommutative, a point of `𝔤*` with values in any `k`-algebra `A`, that is a linear
+algebra is cocommutative, a point of `𝔤*` with values in any `R`-algebra `A`, that is a linear
 map `ψ : 𝔤 → A`, lies on the coadjoint nilpotent cone only when it is zero. This holds also over a
 nonreduced `A`, where a nonzero `ψ` can vanish at every geometric point. -/
-theorem coadjointNilpotentConeIdeal_le_ker_lift_iff_of_isCocomm
-    (H : CommHopfAlgCat.{u} k) [Module.Finite k (Bialgebra.CotangentSpace k H)]
-    [Coalgebra.IsCocomm k H] {A : Type*} [CommSemiring A] [Algebra k A]
-    {ψ : Module.Dual k (Bialgebra.CotangentSpace k H) →ₗ[k] A} :
-    coadjointNilpotentConeIdeal k H ≤ RingHom.ker (SymmetricAlgebra.lift ψ : _ →+* A) ↔ ψ = 0 := by
+theorem coadjointNilpotentConeIdeal_le_ker_lift_iff_of_isCocomm {A : Type*} [CommSemiring A]
+    [Algebra R A] {ψ : 𝔤 →ₗ[R] A} :
+    coadjointNilpotentConeIdeal R H ≤ RingHom.ker (SymmetricAlgebra.lift ψ : _ →+* A) ↔ ψ = 0 := by
   rw [coadjointNilpotentConeIdeal_eq_ker_algebraMapInv_of_isCocomm]
   refine ⟨fun h ↦ LinearMap.ext fun x ↦ ?_, ?_⟩
   · have hx := h (SymmetricAlgebra.algebraMapInv_ι x)
     rwa [RingHom.mem_ker, RingHom.coe_coe, SymmetricAlgebra.lift_ι_apply] at hx
   · rintro rfl p hp
-    have h0 : SymmetricAlgebra.lift (0 : Module.Dual k (Bialgebra.CotangentSpace k H) →ₗ[k] A) =
-        (Algebra.ofId k A).comp SymmetricAlgebra.algebraMapInv :=
+    have h0 : SymmetricAlgebra.lift (0 : 𝔤 →ₗ[R] A) =
+        (Algebra.ofId R A).comp SymmetricAlgebra.algebraMapInv :=
       SymmetricAlgebra.algHom_ext <| LinearMap.ext fun x ↦ by
         simp [SymmetricAlgebra.algebraMapInv_ι]
     have hp₀ : SymmetricAlgebra.algebraMapInv p = 0 := RingHom.mem_ker.mp hp
     rw [RingHom.mem_ker, RingHom.coe_coe, h0, AlgHom.comp_apply, hp₀, map_zero]
 
-variable (k) in
+variable (k : Type u) [Field k] in
 /-- **The coadjoint nilpotent cone of the trivial group is a point.** For the trivial group
 `Spec k`, the ideal of the coadjoint nilpotent cone is the augmentation ideal. -/
 theorem coadjointNilpotentConeIdeal_self_eq_ker_algebraMapInv :
     coadjointNilpotentConeIdeal k k = RingHom.ker ((SymmetricAlgebra.algebraMapInv :
       SymmetricAlgebra k (Module.Dual k (Bialgebra.CotangentSpace k k)) →ₐ[k] k) : _ →+* k) :=
-  coadjointNilpotentConeIdeal_eq_ker_algebraMapInv_of_isCocomm (CommHopfAlgCat.of k k)
+  coadjointNilpotentConeIdeal_eq_ker_algebraMapInv_of_isCocomm k k
 
 end Cocomm
 
