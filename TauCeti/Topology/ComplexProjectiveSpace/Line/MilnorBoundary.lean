@@ -218,6 +218,12 @@ private theorem windingNumberHom_map_compRightRingHom {X : CompHaus}
   ContinuousMap.windingNumberHom_eq_one_of_nullhomotopic hi (u := u) <| by
     rw [Units.coe_map, MonoidHom.coe_ofClass, coe_compRightRingHom]
 
+/-- The boundary vanishes on the clutching functions that extend to a unit on the first disc. -/
+theorem clutchingBoundary_ofUnits_map_compRightRingHom (u : C(closedBall (0 : ℂ) 1, ℂ)ˣ) :
+    clutchingBoundary T (.ofMul (AlgebraicK1.ofUnits _
+      (Units.map (compRightRingHom ℂ (discBoundaryLeft T)) u))) = 0 := by
+  rw [← AlgebraicK1.map_ofUnits, clutchingBoundary_apply, RingHom.milnorBoundary_map_fst, map_zero]
+
 /-- **The boundary of a clutching function is its winding number times the Bott class.** -/
 @[simp]
 theorem clutchingBoundary_ofUnits (v : C(AddCircle T, ℂ)ˣ) :
@@ -235,9 +241,8 @@ theorem clutchingBoundary_ofUnits (v : C(AddCircle T, ℂ)ˣ) :
     rw [← div_eq_iff_eq_mul]
     ext1
     rw [← hu, Units.coe_map, MonoidHom.coe_ofClass, coe_compRightRingHom]
-  rw [hv, map_mul, ofMul_mul, map_add, clutchingBoundary_ofUnits_fourierUnit,
-    ← AlgebraicK1.map_ofUnits, clutchingBoundary_apply, RingHom.milnorBoundary_map_fst, map_zero,
-    zero_add]
+  rw [hv, map_mul, ofMul_mul, map_add, clutchingBoundary_ofUnits_map_compRightRingHom,
+    clutchingBoundary_ofUnits_fourierUnit, zero_add]
 
 /-- If `δ x = 0` then the determinant of `x` has winding number zero: `x` is a quotient of classes
 that extend to the two discs. -/

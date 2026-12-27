@@ -49,8 +49,12 @@ def pullback (f : C(B', B)) : ContinuousSection 𝕜 F E →ₛₗ[
     simpa only [sectionPullback_apply] using
       Pullback.continuous_section_comp s.continuous f.continuous
   -- The fibre of `f *ᵖ E` over `y` is the fibre `E (f y)` with its own operations.
-  map_add' _ _ := ext fun _ ↦ by simp [add_apply]; rfl
-  map_smul' _ _ := ext fun _ ↦ by simp; rfl
+  map_add' s t := ext fun y ↦ by
+    simp only [add_apply _ _ y, coe_mk, sectionPullback_apply]
+    exact add_apply s t (f y)
+  map_smul' g s := ext fun y ↦ by
+    simp only [continuousMap_smul_apply _ _ y, coe_mk, sectionPullback_apply]
+    exact continuousMap_smul_apply g s (f y)
 
 /-- The pullback of `s` along `f` has the value `s (f y)` at `y`. -/
 @[simp]
@@ -109,8 +113,7 @@ def pullbackEquiv (f : B' ≃ₜ B) : ContinuousSection 𝕜 F E ≃ₛₗ[
 /-- Pullback along a homeomorphism `f` sends `s` to the section with value `s (f y)` at `y`. -/
 theorem pullbackEquiv_apply_apply (f : B' ≃ₜ B) (s : ContinuousSection 𝕜 F E) (y : B') :
     pullbackEquiv f s y = s (f y) := by
-  rw [pullbackEquiv]
-  -- The function underlying `LinearEquiv.ofBijective` is, by definition, the given linear map.
+  rw [pullbackEquiv, LinearEquiv.ofBijective_apply]
   exact pullback_apply f.toContinuousMap s y
 
 /-- The inverse of pullback along a homeomorphism `f` sends `t` to the section with value `t y` at
