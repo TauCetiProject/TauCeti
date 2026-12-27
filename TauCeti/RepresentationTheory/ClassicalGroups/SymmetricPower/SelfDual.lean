@@ -15,7 +15,7 @@ public import TauCeti.RepresentationTheory.Tensor.Pi.External
 
 Over a commutative ring `k` in which every binomial coefficient `d.choose i` is a unit (for
 instance a field of characteristic zero), the determinant pairing
-`TensorPower.symmetricPowerDualEquiv` on `Symᵈ(k²)` pairs `vᵈ` with `wᵈ` by `det (v, w) ^ d`. A
+`Module.Basis.symmetricPowerEquivDual` on `Symᵈ(k²)` pairs `vᵈ` with `wᵈ` by `det (v, w) ^ d`. A
 matrix `g ∈ GL₂(k)` multiplies it by `det g ^ d`, so it is an invariant form for `SL₂(k)` and
 identifies the representation `Symᵈ(k²)` of `SL₂(k)` with its dual. Tensoring these
 self-dualities factor by factor, the representation `W_d = ⨂ᵢ Sym^{dᵢ}(k²)` of `SL₂(k)^ι`, `ι`
@@ -36,9 +36,9 @@ on which `W_d` is also absolutely irreducible
 
 ## Main results
 
-* `TauCeti.symmetricPowerDualEquiv_symPowerRep`: `g ∈ GL₂(k)` multiplies the pairing by
+* `TauCeti.symmetricPowerEquivDual_symPowerRep`: `g ∈ GL₂(k)` multiplies the pairing by
   `det g ^ d`.
-* `TauCeti.isInvariantForm_symmetricPowerDualEquiv`: the pairing is invariant under `SL₂(k)`.
+* `TauCeti.isInvariantForm_symmetricPowerEquivDual`: the pairing is invariant under `SL₂(k)`.
 
 ## References
 
@@ -50,7 +50,7 @@ on which `W_d` is also absolutely irreducible
 
 public section
 
-open Matrix TensorPower
+open Matrix
 open scoped TensorProduct
 
 namespace TauCeti
@@ -63,38 +63,39 @@ variable (d : ℕ)
 
 /-- **`GL₂` acts on the self-duality of `Symᵈ(k²)` by `det ^ d`.** Pairing `Symᵈ(g) x` with
 `Symᵈ(g) y` multiplies the pairing of `x` and `y` by `det g ^ d`. -/
-theorem symmetricPowerDualEquiv_symPowerRep (h : ∀ i ≤ d, IsUnit (d.choose i : k))
+theorem symmetricPowerEquivDual_symPowerRep (h : ∀ i ≤ d, IsUnit (d.choose i : k))
     (g : GL (Fin 2) k) (x y : Sym[k]^d(Fin 2 → k)) :
-    symmetricPowerDualEquiv (Pi.basisFun k (Fin 2)) h (symPowerRep k 2 d g x)
+    (Pi.basisFun k (Fin 2)).symmetricPowerEquivDual h (symPowerRep k 2 d g x)
         (symPowerRep k 2 d g y) =
       (GeneralLinearGroup.det g : k) ^ d *
-        symmetricPowerDualEquiv (Pi.basisFun k (Fin 2)) h x y := by
-  rw [symPowerRep, Representation.symmetricPower_apply, symmetricPowerDualEquiv_map_map,
-    stdRep_apply, Matrix.det_mulVecLin, GeneralLinearGroup.val_det_apply]
+        (Pi.basisFun k (Fin 2)).symmetricPowerEquivDual h x y := by
+  rw [symPowerRep, Representation.symmetricPower_apply,
+    Module.Basis.symmetricPowerEquivDual_map_map, stdRep_apply, Matrix.det_mulVecLin,
+    GeneralLinearGroup.val_det_apply]
 
 /-- **The self-duality of `Symᵈ(k²)` is invariant under `SL₂(k)`.** -/
-theorem isInvariantForm_symmetricPowerDualEquiv (h : ∀ i ≤ d, IsUnit (d.choose i : k)) :
+theorem isInvariantForm_symmetricPowerEquivDual (h : ∀ i ≤ d, IsUnit (d.choose i : k)) :
     Representation.IsInvariantForm ((symPowerRep k 2 d).comp SpecialLinearGroup.toGL)
-      (symmetricPowerDualEquiv (Pi.basisFun k (Fin 2)) h).toLinearMap := by
+      ((Pi.basisFun k (Fin 2)).symmetricPowerEquivDual h).toLinearMap := by
   refine Representation.isInvariantForm_iff.mpr fun g x y ↦ ?_
-  rw [MonoidHom.comp_apply, LinearEquiv.coe_toLinearMap, symmetricPowerDualEquiv_symPowerRep]
+  rw [MonoidHom.comp_apply, LinearEquiv.coe_toLinearMap, symmetricPowerEquivDual_symPowerRep]
   simp
 
 /-- **`Symᵈ(k²)` is a self-dual representation of `SL₂(k)`**, when every binomial coefficient
 `d.choose i` is a unit in `k`. The equivalence with the dual is the determinant pairing
-`TensorPower.symmetricPowerDualEquiv`, which pairs `vᵈ` with `wᵈ` by `det (v, w) ^ d`. -/
+`Module.Basis.symmetricPowerEquivDual`, which pairs `vᵈ` with `wᵈ` by `det (v, w) ^ d`. -/
 noncomputable def symPowerSLRepEquivDual (h : ∀ i ≤ d, IsUnit (d.choose i : k)) :
     Representation.Equiv ((symPowerRep k 2 d).comp SpecialLinearGroup.toGL)
       (Representation.dual ((symPowerRep k 2 d).comp SpecialLinearGroup.toGL)) :=
-  .mk (symmetricPowerDualEquiv (Pi.basisFun k (Fin 2)) h) fun g ↦ LinearMap.ext fun v ↦
+  .mk ((Pi.basisFun k (Fin 2)).symmetricPowerEquivDual h) fun g ↦ LinearMap.ext fun v ↦
     ((Representation.isInvariantForm_iff_isIntertwiningMap _ _).mp
-      (isInvariantForm_symmetricPowerDualEquiv k d h)).isIntertwining g v
+      (isInvariantForm_symmetricPowerEquivDual k d h)).isIntertwining g v
 
 /-- The self-duality of `Symᵈ(k²)` is the determinant pairing. -/
 @[simp]
 theorem symPowerSLRepEquivDual_apply (h : ∀ i ≤ d, IsUnit (d.choose i : k))
     (x : Sym[k]^d(Fin 2 → k)) :
-    symPowerSLRepEquivDual k d h x = symmetricPowerDualEquiv (Pi.basisFun k (Fin 2)) h x :=
+    symPowerSLRepEquivDual k d h x = (Pi.basisFun k (Fin 2)).symmetricPowerEquivDual h x :=
   (rfl)
 
 end SymPower
@@ -122,7 +123,7 @@ determinant pairings of their factors. -/
 theorem piSymPowerSLRepEquivDual_tprod_tprod [Fintype ι]
     (h : ∀ i, ∀ j ≤ d i, IsUnit ((d i).choose j : k)) (x y : ∀ i, Sym[k]^(d i)(Fin 2 → k)) :
     piSymPowerSLRepEquivDual k d h (PiTensorProduct.tprod k x) (PiTensorProduct.tprod k y) =
-      ∏ i, symmetricPowerDualEquiv (Pi.basisFun k (Fin 2)) (h i) (x i) (y i) := by
+      ∏ i, (Pi.basisFun k (Fin 2)).symmetricPowerEquivDual (h i) (x i) (y i) := by
   simp [piSymPowerSLRepEquivDual]
 
 end PiTensorProduct

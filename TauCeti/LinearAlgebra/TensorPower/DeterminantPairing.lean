@@ -10,7 +10,7 @@ public import TauCeti.LinearAlgebra.SymmetricPower.TensorProduct
 public import TauCeti.LinearAlgebra.TensorPower.Symmetric.Basic
 import TauCeti.Data.Fin.Rev
 import TauCeti.LinearAlgebra.ExteriorPower.Basis
-import TauCeti.LinearAlgebra.SymmetricPower.Basis
+import TauCeti.LinearAlgebra.SymmetricPower.Coordinates
 
 /-!
 # The determinant pairing on symmetric tensors
@@ -133,17 +133,11 @@ private theorem bijective_smul_tprod_complementary_wedges (b : Basis (Fin 2) R M
       r • (⨂ₛ[R] i, exteriorPower.ιMulti R 2 ![b (w i), b (w i).rev])) := by
   classical
   let d := exteriorPower.ιMulti R 2 ![b 0, b 1]
-  let c := (Basis.singleton Unit R).map b.exteriorPowerTopEquiv.symm
-  let e := (Basis.singleton (Sym Unit n) R).equiv (c.symmetricPower n) (Equiv.refl _)
-  have hd : ∀ j, c j = d := by
-    intro j
-    rw [Basis.map_apply, Basis.singleton_apply, Basis.exteriorPowerTopEquiv_symm_apply, one_smul]
-    exact congrArg (exteriorPower.ιMulti R 2) (funext fun i ↦ by fin_cases i <;> rfl)
+  let e := (SymmetricPower.equivOfEquiv b.exteriorPowerTopEquiv n).symm
   have he : e 1 = (⨂ₛ[R] (_ : Fin n), d) := by
-    simpa only [Basis.singleton_apply, Equiv.refl_apply, Basis.symmetricPower_apply,
-      SymmetricPower.tprodOfSym_ofFn, hd] using
-      (Basis.singleton (Sym Unit n) R).equiv_apply (Sym.ofFn (fun _ : Fin n ↦ ()))
-        (b' := c.symmetricPower n) (e := Equiv.refl _)
+    have hb : ![b 0, b 1] = ⇑b := funext fun i ↦ by fin_cases i <;> rfl
+    rw [LinearEquiv.symm_apply_eq, SymmetricPower.equivOfEquiv_tprod]
+    simp [d, hb, Basis.det_self]
   let s : Fin n → Rˣ := fun i ↦ if w i = 0 then 1 else -1
   have hw (i : Fin n) :
       exteriorPower.ιMulti R 2 ![b (w i), b (w i).rev] = (s i : R) • d := by
