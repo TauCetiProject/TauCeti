@@ -12,9 +12,11 @@ import Mathlib.Analysis.Convex.Topology
 import Mathlib.MeasureTheory.Integral.Bochner.ContinuousLinearMap
 import Mathlib.Topology.Algebra.Module.FiniteDimension
 import TauCeti.Analysis.Convex.Separation
+import TauCeti.Analysis.Convex.Topology
 import TauCeti.Analysis.Convex.Zonotope.Fractional
+import TauCeti.MeasureTheory.Integral.Bochner.Convergence
+import TauCeti.MeasureTheory.Integral.Bochner.RelativelyCompact
 import TauCeti.MeasureTheory.Measure.Typeclasses.NoAtoms
-import TauCeti.Topology.Algebra.Affine.Span
 
 /-!
 # Lyapunov's convexity theorem
@@ -46,7 +48,7 @@ gluing `ξ₁` on `A` to `ξ₂` off `A` produces a selection with mean `t • E
 The proof works in finite dimension throughout, without the duality of `L¹` and `L^∞`.
 
 *Convexity.* Cut the sets `C i` into pieces of measure at most `η` (Sierpiński's theorem,
-`MeasureTheory.NoAtoms.exists_partition_measure_eq_div`). By
+`MeasureTheory.NoAtoms.exists_partition_measure_le`). By
 `TauCeti.exists_sum_smul_eq_card_fractional_le` the weights on the pieces can be replaced by
 weights in `[0, 1]` with the same weighted sum of integrals, at most `finrank ℝ E` of which are
 fractional. The pieces of weight `1` are kept, and the fractional pieces are rounded again with
@@ -80,87 +82,7 @@ namespace MeasureTheory
 variable {Ω E : Type*} {mΩ : MeasurableSpace Ω} {P : Measure Ω}
   [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E] {f : Ω → E}
 
-/-- If the sets `B n` lie where a real integrable function `h` does not vanish and the integrals of
-`|h|` over them tend to `0`, then so do the integrals over them of every integrable `f`. -/
-private theorem tendsto_setIntegral_of_tendsto_setIntegral_abs {F : Type*}
-    [NormedAddCommGroup F] [NormedSpace ℝ F] [IsFiniteMeasure P] {g : Ω → F} {h : Ω → ℝ}
-    (hg : Integrable g P) (hh : Integrable h P) (hhm : Measurable h) {B : ℕ → Set Ω}
-    (hBh : ∀ n, B n ⊆ {ω | h ω ≠ 0})
-    (hlim : Tendsto (fun n ↦ ∫ ω in B n, |h ω| ∂P) atTop (𝓝 0)) :
-    Tendsto (fun n ↦ ∫ ω in B n, g ω ∂P) atTop (𝓝 0) := by
-  rw [Metric.tendsto_atTop]
-  intro ε hε
-  -- Where `0 < |h| < δ` for small `δ`, the integral of `‖g‖` is small.
-  let G : ℕ → Set Ω := fun k ↦ {ω | h ω ≠ 0} ∩ {ω | |h ω| < 1 / (k + 1)}
-  have hGm (k) : MeasurableSet (G k) :=
-    (hhm (measurableSet_singleton 0).compl).inter
-      (measurableSet_lt (continuous_abs.measurable.comp hhm) measurable_const)
-  have hGanti : Antitone G := by
-    intro k l hkl ω ⟨hω₁, hω₂⟩
-    have hkl' : (1 : ℝ) / (l + 1) ≤ 1 / (k + 1) :=
-      one_div_le_one_div_of_le (by positivity) (by linarith [(Nat.cast_le (α := ℝ)).2 hkl])
-    exact ⟨hω₁, hω₂.trans_le hkl'⟩
-  have hGempty : ⋂ k, G k = ∅ := by
-    refine eq_empty_of_forall_notMem fun ω hω ↦ ?_
-    obtain ⟨k, hk⟩ := exists_nat_one_div_lt (abs_pos.2 (mem_iInter.1 hω 0).1)
-    exact (mem_iInter.1 hω k).2.not_gt hk
-  have hGlim := tendsto_setIntegral_of_antitone hGm hGanti ⟨0, hg.norm.integrableOn⟩
-  rw [hGempty, Measure.restrict_empty, integral_zero_measure] at hGlim
-  obtain ⟨k, hk⟩ := (hGlim.eventually (gt_mem_nhds (half_pos hε))).exists
-  set δ : ℝ := 1 / (k + 1)
-  have hδ : 0 < δ := by positivity
-  -- Where `δ ≤ |h|`, the sets `B n` have measure tending to `0`, by Markov's inequality.
-  let S : Set Ω := {ω | δ ≤ |h ω|}
-  have hSm : MeasurableSet S :=
-    measurableSet_le measurable_const (continuous_abs.measurable.comp hhm)
-  have hμ : Tendsto (P ∘ fun n ↦ B n ∩ S) atTop (𝓝 0) := by
-    have hupper : Tendsto (fun n ↦ ENNReal.ofReal (δ⁻¹ * ∫ ω in B n, |h ω| ∂P)) atTop
-        (𝓝 0) := by
-      simpa using ENNReal.tendsto_ofReal (hlim.const_mul δ⁻¹)
-    refine tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds hupper
-      (fun _ ↦ zero_le) fun n ↦ ?_
-    have hmarkov := mul_meas_ge_le_integral_of_nonneg (ae_of_all (P.restrict (B n))
-      fun ω ↦ abs_nonneg (h ω)) hh.abs.integrableOn δ
-    rw [measureReal_restrict_apply hSm, inter_comm] at hmarkov
-    rw [Function.comp_apply, ← ofReal_measureReal (measure_ne_top _ _)]
-    exact ENNReal.ofReal_le_ofReal ((le_inv_mul_iff₀ hδ).2 hmarkov)
-  obtain ⟨N, hN⟩ := Metric.tendsto_atTop.1 (hg.tendsto_setIntegral_nhds_zero hμ) (ε / 2)
-    (half_pos hε)
-  refine ⟨N, fun n hn ↦ ?_⟩
-  have hsub : B n \ S ⊆ G k := fun ω hω ↦
-    ⟨hBh n hω.1, show |h ω| < δ from not_le.1 hω.2⟩
-  have hsmall : ‖∫ ω in B n \ S, g ω ∂P‖ ≤ ∫ ω in G k, ‖g ω‖ ∂P :=
-    (norm_integral_le_integral_norm _).trans (setIntegral_mono_set hg.norm.integrableOn
-      (ae_of_all _ fun _ ↦ norm_nonneg _) (Eventually.of_forall hsub))
-  have hbig : ‖∫ ω in B n ∩ S, g ω ∂P‖ < ε / 2 := by simpa using hN n hn
-  rw [dist_zero_right, ← integral_inter_add_sdiff hSm hg.integrableOn]
-  calc ‖∫ ω in B n ∩ S, g ω ∂P + ∫ ω in B n \ S, g ω ∂P‖
-      ≤ ‖∫ ω in B n ∩ S, g ω ∂P‖ + ‖∫ ω in B n \ S, g ω ∂P‖ := norm_add_le _ _
-    _ < ε / 2 + ε / 2 := add_lt_add_of_lt_of_le hbig (hsmall.trans hk.le)
-    _ = ε := add_halves ε
-
 namespace Integrable
-
-/-- Each of finitely many disjoint measurable sets `C i` is the union of `N` disjoint measurable
-pieces of measure at most `η`, for some `N`. -/
-private theorem exists_pieces [IsFiniteMeasure P] [NoAtoms P] {ι : Type*} {C : ι → Set Ω}
-    (hC : ∀ i, MeasurableSet (C i)) (hCd : Pairwise (Disjoint on C)) {η : ℝ≥0∞} (hη : η ≠ 0) :
-    ∃ (N : ℕ) (A : ι × Fin N → Set Ω), (∀ p, MeasurableSet (A p)) ∧
-      Pairwise (Disjoint on A) ∧ (∀ i, ⋃ j, A (i, j) = C i) ∧ ∀ p, P (A p) ≤ η := by
-  obtain ⟨N, hN⟩ := ENNReal.exists_nat_mul_gt hη (measure_ne_top P univ)
-  have : NeZero N := ⟨by rintro rfl; simp at hN⟩
-  choose A hAm hAd hAU hAμ using fun i ↦
-    NoAtoms.exists_partition_measure_eq_div (hC i) (measure_ne_top P (C i)) N
-  have hsub (p : ι × Fin N) : A p.1 p.2 ⊆ C p.1 := hAU p.1 ▸ subset_iUnion (A p.1) p.2
-  refine ⟨N, fun p ↦ A p.1 p.2, fun p ↦ hAm p.1 p.2, ?_, hAU, fun p ↦ ?_⟩
-  · rintro ⟨i, j⟩ ⟨i', j'⟩ hne
-    by_cases hi : i = i'
-    · subst hi
-      exact hAd i fun hj ↦ hne (by simp_all)
-    · exact (hCd hi).mono (hsub _) (hsub _)
-  · rw [hAμ p.1 p.2]
-    exact (ENNReal.div_le_div_right (measure_mono (Set.subset_univ _)) _).trans
-      (ENNReal.div_le_of_le_mul (by rw [mul_comm]; exact hN.le))
 
 omit [FiniteDimensional ℝ E] in
 /-- A family of disjoint sets `A p` with weights `w p`, for `p` in a finset `F` with at most `d`
@@ -217,7 +139,8 @@ private theorem exists_round [IsFiniteMeasure P] [NoAtoms P] (hf : Integrable f 
       ∑ i, v i • ∫ ω in C i, f ω ∂P = ∫ ω in B, f ω ∂P + ∑ k, w k • ∫ ω in D k, f ω ∂P := by
   classical
   -- Cut the sets into small pieces and round the weights on the pieces.
-  obtain ⟨N, A, hAm, hAd, hAU, hAμ⟩ := exists_pieces (P := P) hC hCd hη
+  obtain ⟨N, A, hAm, hAd, hAU, hAμ⟩ :=
+    NoAtoms.exists_partition_measure_le hC hCd (measure_ne_top P _) hη
   have hAC (p : ι × Fin N) : A p ⊆ ⋃ i, C i :=
     (hAU p.1 ▸ subset_iUnion (fun j ↦ A (p.1, j)) p.2).trans (subset_iUnion C p.1)
   let m : ι × Fin N → E := fun p ↦ ∫ ω in A p, f ω ∂P
@@ -271,7 +194,9 @@ private theorem exists_round_seq [IsFiniteMeasure P] [NoAtoms P] (hf : Integrabl
         ∑ m ∈ Finset.range (n + 1), ∫ ω in Bs m, f ω ∂P + ∑ k, w n k • ∫ ω in D n k, f ω ∂P := by
   set d := finrank ℝ E
   -- Step `n + 1` rounds the fractional pieces left by step `n`, into pieces of measure at most
-  -- `2⁻¹ ^ (n + 1)`.
+  -- `2⁻¹ ^ (n + 1)`. The validity hypotheses on `D` and `w` are placed after the existential, with
+  -- an arbitrary witness when they fail, so that `choose` turns the step into functions `B'`,
+  -- `D'`, `w'` of all `D` and `w`, which can then be iterated by recursion on `n`.
   have H (n : ℕ) (D : Fin d → Set Ω) (w : Fin d → ℝ) :
       ∃ (B : Set Ω) (D' : Fin d → Set Ω) (w' : Fin d → ℝ),
       (∀ k, MeasurableSet (D k)) → Pairwise (Disjoint on D) → (∀ k, w k ∈ Icc (0 : ℝ) 1) →
@@ -309,16 +234,22 @@ private theorem exists_round_seq [IsFiniteMeasure P] [NoAtoms P] (hf : Integrabl
     exacts [hB₀, (hst _).1]
   · cases n with
     | zero => exact pow_zero (2⁻¹ : ℝ≥0∞) ▸ hD₀μ k
-    | succ n => exact (hst n).2.2.2.2.2.2.1 k
-  · exact iUnion_subset (hst n).2.2.2.2.2.1
+    | succ n =>
+      obtain ⟨-, -, -, -, -, -, hDμ, -, -⟩ := hst n
+      exact hDμ k
+  · obtain ⟨-, -, -, -, -, hDD, -, -, -⟩ := hst n
+    exact iUnion_subset hDD
   · cases n with
     | zero => exact disjoint_iUnion_right.2 hB₀D₀
-    | succ n => exact disjoint_iUnion_right.2 (hst n).2.2.2.2.1
+    | succ n =>
+      obtain ⟨-, -, -, -, hBD, -, -, -, -⟩ := hst n
+      exact disjoint_iUnion_right.2 hBD
   · induction n with
     | zero => simpa [Bs, s] using hsum₀
     | succ n ih =>
+      obtain ⟨-, -, -, -, -, -, -, -, hsum⟩ := hst n
       rw [ih, Finset.sum_range_succ _ (n + 1), add_assoc]
-      exact congrArg _ (hst n).2.2.2.2.2.2.2.2
+      exact congrArg _ hsum
 
 omit [FiniteDimensional ℝ E] in
 /-- The remainders of the iterated rounding tend to `0`: the fractional pieces have weights in
@@ -427,7 +358,7 @@ omit [FiniteDimensional ℝ E] in
 /-- Let `x` maximize a functional `u` on the range of `s ↦ ∫ ω in s, g ω ∂P`, and let the integrals
 over `s n` tend to `x`. Then the integrals over the parts of `s n` where `u ∘ g` vanishes tend to
 `x` minus the integral over the set where `u ∘ g` is positive. -/
-private theorem tendsto_setIntegral_inter_setOf_eq_zero [IsFiniteMeasure P] [CompleteSpace E]
+private theorem tendsto_setIntegral_inter_setOf_eq_zero [CompleteSpace E]
     {g : Ω → E} (hg : Integrable g P) (hgm : StronglyMeasurable g) (u : StrongDual ℝ E) {x : E}
     (hux : ∀ s, MeasurableSet s → u (∫ ω in s, g ω ∂P) ≤ u x) {s : ℕ → Set Ω}
     (hs : ∀ n, MeasurableSet (s n)) (hsx : Tendsto (fun n ↦ ∫ ω in s n, g ω ∂P) atTop (𝓝 x)) :
@@ -472,10 +403,10 @@ private theorem tendsto_setIntegral_inter_setOf_eq_zero [IsFiniteMeasure P] [Com
     simpa using (tendsto_const_nhds (x := u x)).sub ((u.continuous.tendsto x).comp hsx)
   have hnn₁ (n) : 0 ≤ ∫ ω in Pos \ s n, |h ω| ∂P := integral_nonneg fun _ ↦ abs_nonneg _
   have hnn₂ (n) : 0 ≤ ∫ ω in s n ∩ Neg, |h ω| ∂P := integral_nonneg fun _ ↦ abs_nonneg _
-  have h₁ := tendsto_setIntegral_of_tendsto_setIntegral_abs hg (u.integrable_comp hg) hhm
+  have h₁ := hg.tendsto_setIntegral_of_tendsto_setIntegral_abs (u.integrable_comp hg)
     (B := fun n ↦ Pos \ s n) (fun n ω (hω : ω ∈ Pos \ s n) ↦ (show 0 < h ω from hω.1).ne')
     (squeeze_zero hnn₁ (fun n ↦ by linarith [hle n, hnn₂ n]) hlimu)
-  have h₂ := tendsto_setIntegral_of_tendsto_setIntegral_abs hg (u.integrable_comp hg) hhm
+  have h₂ := hg.tendsto_setIntegral_of_tendsto_setIntegral_abs (u.integrable_comp hg)
     (B := fun n ↦ s n ∩ Neg) (fun n ω (hω : ω ∈ s n ∩ Neg) ↦ (show h ω < 0 from hω.2).ne)
     (squeeze_zero hnn₂ (fun n ↦ by linarith [hle n, hnn₁ n]) hlimu)
   refine (by simpa using (hsx.add (h₁.sub h₂)).sub (tendsto_const_nhds (x := ∫ ω in Pos, g ω ∂P)) :
@@ -510,11 +441,11 @@ private theorem exists_setIntegral_inter_setOf_eq_zero_eq [CompleteSpace E] {g :
   have hgW : Integrable gW P :=
     ⟨Topology.IsEmbedding.subtypeVal.aestronglyMeasurable_comp_iff.1
       (hg.indicator hZ).aestronglyMeasurable,
-      (hg.indicator hZ).hasFiniteIntegral.mono (ae_of_all _ fun ω ↦ le_of_eq rfl)⟩
+      (hg.indicator hZ).hasFiniteIntegral.mono (ae_of_all _ fun ω ↦ (Submodule.norm_coe (gW ω)).ge)⟩
   have hgWint (t : Set Ω) : ((∫ ω in t, gW ω ∂P : W) : E) = ∫ ω in t ∩ Z, g ω ∂P := by
     rw [← W.subtypeL_apply, ← W.subtypeL.integral_comp_comm hgW.integrableOn,
       ← setIntegral_indicator hZ]
-    rfl
+    simp only [Submodule.subtypeL_apply, gW]
   have hyW : y ∈ W := hWc.mem_of_tendsto hy
     (Eventually.of_forall fun n ↦ hgWint (s n) ▸ (∫ ω in s n, gW ω ∂P).property)
   obtain ⟨t, ht, hteq⟩ := (hW gW hgW).mem_of_tendsto
@@ -542,11 +473,7 @@ private theorem isClosed_setIntegral_range [IsFiniteMeasure P] [NoAtoms P] (hf :
   refine closure_subset_iff_isClosed.1 fun x hx ↦ ?_
   by_cases hint : x ∈ interior (closure S)
   · -- An interior point of the closure is an interior point of the convex set `S`.
-    have hne : (interior S).Nonempty := by
-      rw [hconv.interior_nonempty_iff_affineSpan_eq_top, ← TauCeti.affineSpan_closure]
-      exact hconv.closure.interior_nonempty_iff_affineSpan_eq_top.1 ⟨x, hint⟩
-    rw [hconv.interior_closure_eq_interior_of_nonempty_interior hne] at hint
-    exact interior_subset hint
+    exact interior_subset (hconv.interior_closure ▸ hint)
   -- Otherwise `x` maximizes a nonzero functional `u` on `S`; pass to its kernel, of smaller
   -- dimension, and apply the induction hypothesis there.
   obtain ⟨u, hu0, hux⟩ := hconv.closure.exists_strongDual_ne_zero_forall_le_of_notMem_interior
@@ -578,13 +505,8 @@ theorem convex_and_isCompact_setIntegral_range [IsFiniteMeasure P] [NoAtoms P]
     (hf : Integrable f P) :
     Convex ℝ ((fun s ↦ ∫ ω in s, f ω ∂P) '' {s | MeasurableSet s}) ∧
       IsCompact ((fun s ↦ ∫ ω in s, f ω ∂P) '' {s | MeasurableSet s}) := by
-  refine ⟨convex_setIntegral_range hf, Metric.isCompact_of_isClosed_isBounded
-    (isClosed_setIntegral_range hf) ((Metric.isBounded_closedBall (x := 0)
-      (r := ∫ ω, ‖f ω‖ ∂P)).subset ?_)⟩
-  rintro _ ⟨s, -, rfl⟩
-  rw [Metric.mem_closedBall, dist_zero_right]
-  exact (norm_integral_le_integral_norm _).trans
-    (setIntegral_le_integral hf.norm (ae_of_all _ fun _ ↦ norm_nonneg _))
+  exact ⟨convex_setIntegral_range hf, hf.isCompact_closure_range_setIntegral.of_isClosed_subset
+    (isClosed_setIntegral_range hf) ((image_subset_range _ _).trans subset_closure)⟩
 
 end Integrable
 
