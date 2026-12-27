@@ -45,7 +45,7 @@ The annihilator is a two-sided ideal. No braiding is needed for this.
   products;
 * `TauCeti.GradedCentralRing.isNilpotentOn x`: the class of the objects that are annihilated by a
   power of `x`;
-* `TauCeti.GradedCentralRing.isNilpotentOn_of_eq`: for a homogeneous element, these are the objects
+* `TauCeti.GradedCentralRing.isNilpotentOn_of`: for a homogeneous element, these are the objects
   on which it is tensor-nilpotent as a morphism;
 * `TauCeti.GradedCentralRing.annihilator_shift`: an object and its shifts have the same annihilator.
 -/
@@ -204,7 +204,7 @@ lemma of_pow_mem_annihilator_iff {n : ℕ} :
 
 /-- If `φ` is monoidal, a homogeneous element acts nilpotently on the same objects on which it is
 tensor-nilpotent as a morphism. -/
-lemma isNilpotentOn_of_eq [∀ X : C, (tensorLeft X).Additive] :
+lemma isNilpotentOn_of [∀ X : C, (tensorLeft X).Additive] :
     isNilpotentOn (of φ m f) = f.isTensorNilpotentOn := by
   ext X
   simp only [isNilpotentOn_iff, Quiver.Hom.isTensorNilpotentOn_iff, of_pow_mem_annihilator_iff,

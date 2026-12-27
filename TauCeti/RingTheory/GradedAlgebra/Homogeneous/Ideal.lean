@@ -11,6 +11,7 @@ public import Mathlib.RingTheory.Idempotents
 public import Mathlib.RingTheory.Ideal.Colon
 public import Mathlib.RingTheory.Ideal.Quotient.Operations
 public import TauCeti.RingTheory.GradedAlgebra.DirectSum
+import TauCeti.Algebra.DirectSum.Submodule
 import TauCeti.RingTheory.GradedAlgebra.Homogeneous.Submodule
 import TauCeti.RingTheory.Idempotents.Primitive.Decomposition
 
@@ -261,12 +262,11 @@ private lemma mem_piSubmodule_ofClass_iff {x : ⨁ i, A i} :
   rw [← SetLike.mem_coe, AddSubmonoid.coe_toNatSubmodule, AddSubmonoid.coe_ofClass, SetLike.mem_coe]
 
 omit [AddMonoid ι] [GSemiring A] in
-private lemma of_mem_piSubmodule_ofClass {i : ι} {a : A i} (ha : a ∈ S i) :
-    of A i a ∈
-      TauCeti.DirectSum.piSubmodule fun i ↦ (AddSubmonoid.ofClass (S i)).toNatSubmodule := by
-  rw [← lof_eq_of ℕ]
-  exact TauCeti.DirectSum.lof_mem_piSubmodule
-    (fun i ↦ (AddSubmonoid.ofClass (S i)).toNatSubmodule) i ⟨a, ha⟩
+private lemma of_mem_piSubmodule_ofClass_iff {i : ι} {a : A i} :
+    of A i a ∈ TauCeti.DirectSum.piSubmodule
+      (fun i ↦ (AddSubmonoid.ofClass (S i)).toNatSubmodule) ↔ a ∈ S i := by
+  rw [← lof_eq_of ℕ, TauCeti.DirectSum.lof_mem_piSubmodule_iff, ← SetLike.mem_coe,
+    AddSubmonoid.coe_toNatSubmodule, AddSubmonoid.coe_ofClass, SetLike.mem_coe]
 
 variable (R) in
 /-- The homogeneous left ideal of a graded algebra `⨁ i, A i` with components `S i`, for additive
@@ -282,10 +282,10 @@ def homogeneousIdealOfComponents (S : ∀ i, σ i)
     rw [smul_eq_mul, ← sum_support_of r, ← sum_support_of x, Finset.sum_mul_sum]
     refine Submodule.sum_mem _ fun i _ ↦ Submodule.sum_mem _ fun j _ ↦ ?_
     rw [of_mul_of]
-    exact of_mem_piSubmodule_ofClass (hS _ (hx j))
+    exact of_mem_piSubmodule_ofClass_iff.2 (hS _ (hx j))
   is_homogeneous' i x hx := by
     rw [coe_decompose_summand]
-    exact of_mem_piSubmodule_ofClass (mem_piSubmodule_ofClass_iff.1 hx i)
+    exact of_mem_piSubmodule_ofClass_iff.2 (mem_piSubmodule_ofClass_iff.1 hx i)
 
 variable {hS : ∀ ⦃i j : ι⦄ (a : A i) ⦃b : A j⦄, b ∈ S j → GradedMonoid.GMul.mul a b ∈ S (i + j)}
 
@@ -300,7 +300,7 @@ the given submonoid. -/
 @[simp]
 lemma of_mem_homogeneousIdealOfComponents_iff {i : ι} {a : A i} :
     of A i a ∈ homogeneousIdealOfComponents R S hS ↔ a ∈ S i :=
-  ⟨fun h ↦ by simpa using mem_homogeneousIdealOfComponents_iff.1 h i, of_mem_piSubmodule_ofClass⟩
+  of_mem_piSubmodule_ofClass_iff
 
 /-- The ideal `DirectSum.homogeneousIdealOfComponents` is two-sided if the given submonoids are also
 stable under right multiplication by homogeneous elements. -/
