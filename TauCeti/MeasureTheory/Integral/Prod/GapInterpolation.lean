@@ -10,6 +10,7 @@ public import TauCeti.MeasureTheory.Integral.IntervalIntegral.GapInterpolation
 import Mathlib.Analysis.Calculus.Deriv.Shift
 import TauCeti.Analysis.Calculus.LineDeriv.Measurable
 import TauCeti.MeasureTheory.Integral.Prod.Basic
+import TauCeti.MeasureTheory.Measure.Prod
 import TauCeti.Topology.MetricSpace.Lipschitz.Basic
 
 /-!

@@ -124,8 +124,6 @@ Small pieces of product-measure theory with no `L²` or inner-product content.
   space, a bound `‖∫ h, G h * W θ h ∂μ‖ ≤ M` for almost every `θ` passes to `‖∫ h, G h * m h ∂μ‖`.
 * `MeasureTheory.integral_indicator_prodMk`: integrating `s.indicator f` along a vertical line
   integrates `f` over the vertical slice of `s`.
-* `MeasureTheory.ae_restrict_mem_Ioo_prod_Ioo`: for measures not charging points, almost every
-  point of a subset of a closed rectangle lies in the open rectangle.
 * `MeasureTheory.setIntegral_eq_integral_setIntegral_prodMk_left` is Fubini's theorem on a
   measurable subset `s` of a product, integrating over the vertical slices `Prod.mk x ⁻¹' s`, and
   `MeasureTheory.IntegrableOn.integrable_setIntegral_prodMk_left` is the integrability of the slice
@@ -265,21 +263,6 @@ theorem integral_indicator_prodMk {α β E : Type*} [MeasurableSpace α] [Measur
     ∫ y, s.indicator f (x, y) ∂ν = ∫ y in Prod.mk x ⁻¹' s, f (x, y) ∂ν := by
   rw [← integral_indicator (measurable_prodMk_left hs)]
   exact integral_congr_ae (ae_of_all _ fun y ↦ (Set.indicator_comp_right (Prod.mk x)).symm)
-
-/-- If neither measure charges points, almost every point of a subset of a closed rectangle lies in
-the open rectangle. -/
-theorem ae_restrict_mem_Ioo_prod_Ioo {α β : Type*} [MeasurableSpace α] [MeasurableSpace β]
-    [TopologicalSpace α] [PartialOrder α] [OrderClosedTopology α] [OpensMeasurableSpace α]
-    [TopologicalSpace β] [PartialOrder β] [OrderClosedTopology β] [OpensMeasurableSpace β]
-    {μ : Measure α} {ν : Measure β} [NullSingletonClass μ] [NullSingletonClass ν]
-    {s : Set (α × β)} {a b : α} {c d : β} (hs : s ⊆ Set.Icc a b ×ˢ Set.Icc c d) :
-    ∀ᵐ p ∂(μ.prod ν).restrict s, p ∈ Set.Ioo a b ×ˢ Set.Ioo c d := by
-  have h : Set.Ioo a b ×ˢ Set.Ioo c d =ᵐ[μ.prod ν] Set.Icc a b ×ˢ Set.Icc c d :=
-    Measure.set_prod_ae_eq Ioo_ae_eq_Icc Ioo_ae_eq_Icc
-  refine ae_restrict_of_ae_restrict_of_subset hs ?_
-  filter_upwards [ae_restrict_of_ae h.mem_iff,
-    ae_restrict_mem (measurableSet_Icc.prod measurableSet_Icc)] with p hp hpI
-  exact hp.mpr hpI
 
 end MeasureTheory
 
