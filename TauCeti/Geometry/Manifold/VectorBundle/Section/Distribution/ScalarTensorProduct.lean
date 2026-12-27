@@ -9,7 +9,6 @@ public import TauCeti.Analysis.Distribution.Submersion
 public import TauCeti.Geometry.Manifold.ModelWithCorners.ProdWithLp
 public import TauCeti.Geometry.Manifold.ModelWithCorners.RestrictScalars.LinearEquiv
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.Distribution.ChartFamily
-import TauCeti.Analysis.Complex.IntermediateScalars
 import TauCeti.Analysis.Normed.Lp.ProdLp.Topology
 import TauCeti.MeasureTheory.Measure.Haar.Unique
 
@@ -23,8 +22,8 @@ or in `ℂ`, or more generally in a field `𝕜` between them
 test densities. Their **tensor product** `S ⊗ T` is a scalar distribution on `M × N`, which carries
 the Euclidean product model `I.prodWithLp J` on `WithLp 2 (E × E')`
 (`TauCeti.BundleDistribution.tensorProduct`). It is the tensor product of distributions on a
-manifold of Hörmander (Hörmander I, §6.3 and Theorem 5.1.1), and it is what the product of
-distributions on a manifold is a pullback of, along the diagonal.
+manifold of Hörmander (Hörmander I, §6.3 and Theorem 5.1.1). For real-valued `S` and `T`, the
+product of distributions on a manifold is its pullback along the diagonal.
 
 The tensor product is defined chart by chart. A scalar distribution is a compatible family of chart
 distributions (`TauCeti.BundleDistribution.ofChartReadings`): its readings
@@ -53,8 +52,8 @@ with values in the field `𝕜` between `ℝ` and `ℂ` in which `S` and `T` hav
   (`Distribution.mapCLM_conj_tensorProduct`); for `𝕜 = ℂ` there is nothing to check.
 * The preferred chart at `α` sends `α` into the product of the targets.
 
-The tensor product is bilinear. Its normalization is the one for which the pullback of `S ⊗ T`
-along the diagonal of `M` is the product `S T` of scalar distributions
+The tensor product is bilinear. Its normalization is the one for which, for real-valued `S` and
+`T`, the pullback of `S ⊗ T` along the diagonal of `M` is the product `S T` of scalar distributions
 (`TauCeti.BundleDistribution.pullback_diagonalWithLp_tensorProduct_eq_product`).
 
 ## Main declarations
@@ -200,13 +199,10 @@ private theorem tensorReading_apply_mem_range (S : BundleDistribution I M ℝ (T
     (T : BundleDistribution J N ℝ (Trivial N ℝ) 𝕜) (α : M × N)
     (φ : 𝓓(⟨(scalarDensityChart (I.prodWithLp J) α).target,
       (scalarDensityChart (I.prodWithLp J) α).open_target⟩, ℝ)) :
-    tensorReading S T α φ ∈ range (algebraMap 𝕜 ℂ) := by
-  refine mem_range_algebraMap_iff_conj.2 fun h𝕜 ↦ ?_
-  have hconj : mapCLM conjCLE.toContinuousLinearMap (tensorReading S T α) =
-      tensorReading S T α := by
+    tensorReading S T α φ ∈ range (algebraMap 𝕜 ℂ) :=
+  apply_mem_range_algebraMap_of_mapCLM_conj (fun h𝕜 ↦ by
     rw [tensorReading, map_smul, mapCLM_transportCLM, mapCLM_conj_tensorProduct,
-      mapCLM_conj_chartReading h𝕜, mapCLM_conj_chartReading h𝕜]
-  simpa only [mapCLM_apply, ContinuousLinearEquiv.coe_coe, conjCLE_apply] using congr($hconj φ)
+      mapCLM_conj_chartReading h𝕜, mapCLM_conj_chartReading h𝕜]) φ
 
 /-- On a box `U₁ × U₂` of the overlap of the preferred charts of `M × N` at `β` and `α`, whose
 factors lie in the domains of the chart transitions `σ` of `M` and `τ` of `N`, the scaled tensor

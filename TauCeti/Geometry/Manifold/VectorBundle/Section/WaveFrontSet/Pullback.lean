@@ -11,7 +11,6 @@ public import TauCeti.Geometry.Manifold.VectorBundle.Cotangent.Pullback
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.Distribution.ChartFamily
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.WaveFrontSet
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.WaveFrontSet.ComplexValued
-import TauCeti.Analysis.Complex.IntermediateScalars
 import TauCeti.Analysis.Distribution.OfFun
 import TauCeti.Geometry.Manifold.MFDeriv.Chart.Basic
 import TauCeti.Geometry.Manifold.MFDeriv.ModelChart
@@ -715,15 +714,11 @@ theorem pullback_chartReading_eq_pullback_chartReading (α : X) (β₁ β₂ : Y
 /-- The Euclidean pullbacks of the readings of `T` have values in `𝕜`, as `T` does. -/
 private theorem pullbackReading_apply_mem_range (x : X)
     (φ : 𝓓(f.chartPreimage (scalarDensityChart I x) (scalarDensityChart J (f x)), ℝ)) :
-    pullbackReading h x φ ∈ range (algebraMap 𝕜 ℂ) := by
-  refine Complex.mem_range_algebraMap_iff_conj.2 fun h𝕜 ↦ ?_
-  have hconj : mapCLM Complex.conjCLE.toContinuousLinearMap (pullbackReading h x) =
-      pullbackReading h x := by
+    pullbackReading h x φ ∈ range (algebraMap 𝕜 ℂ) :=
+  apply_mem_range_algebraMap_of_mapCLM_conj (fun h𝕜 ↦ by
     rw [pullbackReading, map_smul, chartPullback, ← pullback_mapCLM_conj]
     congr 2
-    exact mapCLM_conj_chartReading h𝕜 T (f x)
-  simpa only [mapCLM_apply, ContinuousLinearEquiv.coe_coe, Complex.conjCLE_apply] using
-    congr($hconj φ)
+    exact mapCLM_conj_chartReading h𝕜 T (f x)) φ
 
 end ChartPullback
 
