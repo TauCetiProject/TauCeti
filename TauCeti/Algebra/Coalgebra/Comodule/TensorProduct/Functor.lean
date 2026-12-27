@@ -13,7 +13,8 @@ import Mathlib.CategoryTheory.Abelian.Exact
 # Left tensoring of comodules
 
 For comodules over a flat bialgebra, left tensoring by a comodule with flat underlying module
-is exact. Over a field with a commutative Hopf algebra, it also preserves injective comodules.
+is exact (`shortExact_map_tensorLeftFunctor`). Over a field with a
+commutative Hopf algebra, it also preserves injective comodules.
 -/
 
 public section
@@ -76,6 +77,19 @@ instance [Module.Flat R C] (M : ComoduleCat.{u, v, w} R C) [Module.Flat R M] :
   intro S hS
   exact (ShortComplex.comoduleCat_exact_iff_function_exact _).2 <|
     Module.Flat.lTensor_exact M ((ShortComplex.comoduleCat_exact_iff_function_exact S).1 hS)
+
+/-- Tensoring on the left by a flat comodule preserves short exact sequences. -/
+theorem shortExact_map_tensorLeftFunctor [Module.Flat R C]
+    {S : ShortComplex (ComoduleCat.{u, v, w} R C)} (hS : S.ShortExact)
+    (M : ComoduleCat.{u, v, w} R C)
+    [Module.Flat R M] : (S.map (tensorLeftFunctor M)).ShortExact := by
+  let F := tensorLeftFunctor M
+  have h : ∀ T : ShortComplex _, T.Exact → (T.map F).Exact := fun _ hT ↦ hT.map F
+  have := hS.mono_f
+  have := hS.epi_g
+  have := F.preservesMonomorphisms_of_map_exact h
+  have := F.preservesEpimorphisms_of_map_exact h
+  exact hS.map F
 
 /-- Over a field, left tensoring over a commutative Hopf algebra preserves injective comodules. -/
 instance instPreservesInjectiveObjectsTensorLeftFunctor {k : Type u} [Field k]
