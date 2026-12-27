@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Module.Submodule.Map
 public import Mathlib.LinearAlgebra.DFinsupp
+public import Mathlib.LinearAlgebra.Finsupp.VectorSpace
 public import Mathlib.Order.SupIndep
 import Mathlib.LinearAlgebra.Isomorphisms
 
@@ -20,6 +21,8 @@ intersections with the members of the source family, `LinearMap.ker_eq_iSup_inf_
 (for the part of the kernel in the span, `LinearMap.ker_inf_iSup_eq_iSup_inf_of_map_le`).
 Conversely, `iSupIndep.map_of_ker_inf_iSup_le` shows that a semilinear map preserves independence
 when the part of its kernel in the span is spanned by its intersections with the summands.
+
+The sum of an independent family of free submodules is free (`iSupIndep.free_iSup`).
 -/
 
 public section
@@ -120,3 +123,11 @@ theorem iSupIndep.map_of_ker_inf_iSup_le {R R₂ ι M N : Type*} [Ring R] [Ring 
           simp
   rw [← haf j hj, haj]
   exact LinearMap.mem_ker.mp (hc j).1
+
+/-- The sum of an independent family of free submodules is free. -/
+theorem iSupIndep.free_iSup {R ι M : Type*} [Ring R] [AddCommGroup M] [Module R M]
+    {A : ι → Submodule R M} (hA : iSupIndep A) [∀ i, Module.Free R (A i)] :
+    Module.Free R ↥(⨆ i, A i) := by
+  classical
+  rw [Submodule.iSup_eq_range_dfinsupp_lsum]
+  exact .of_equiv (LinearEquiv.ofInjective _ hA.dfinsupp_lsum_injective)

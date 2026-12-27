@@ -48,6 +48,9 @@ two pairs differ by powers of `qᵢ`:
   analogues for Lusztig's operators: raising after lowering on a string, and the lowest vector.
 * `TauCeti.QuantizedEnvelopingAlgebra.kashiwaraF_mem_weightSpace` and its three analogues: the
   operators shift weights by `αᵢ`.
+* `TauCeti.QuantizedEnvelopingAlgebra.map_lusztigF_weightSpace`,
+  `TauCeti.QuantizedEnvelopingAlgebra.map_kashiwaraF_weightSpace`: the image of `M_μ` under the
+  lowering operators is `Fᵢ M_μ`.
 * `TauCeti.QuantizedEnvelopingAlgebra.map_kashiwaraF` and its three analogues: the operators
   commute with `U`-linear maps.
 
@@ -347,6 +350,43 @@ theorem kashiwaraE_mem_weightSpace :
   exact Submodule.smul_mem _ _ (lusztigE_mem_weightSpace hM hgen hu)
 
 end Weight
+
+/-- **`lusztigF` and `Fᵢ` have the same image on `M_μ`.** -/
+theorem map_lusztigF_weightSpace (mu : X) :
+    (weightSpace D q M mu).map (lusztigF D q M i hM hgen) =
+      (weightSpace D q M mu).map (Algebra.lsmul K K M (f D q i)) := by
+  have hF {n : ℕ} {w : M} (hw : w ∈ weightSpace D q M (mu + n • D.root i)) :
+      F^(n) • w ∈ weightSpace D q M mu := by
+    simpa using quantumDividedPower_f_smul_mem_weightSpace hw i n qᵢ
+  -- On a term `Fᵢ^(n) w` of a string decomposition the two maps differ by the factor `[n + 1]ᵢ`.
+  have hf {n : ℕ} {w : M} (he : e D q i • w = 0) :
+      Algebra.lsmul K K M (f D q i) (F^(n) • w) =
+        quantumInteger qᵢ (n + 1) • lusztigF D q M i hM hgen (F^(n) • w) := by
+    simp only [Algebra.lsmul_coe]
+    rw [lusztigF_quantumDividedPower_smul hM hgen he, ← mul_smul,
+      mul_quantumDividedPower_self _ (forall_quantumFactorial_ne_zero_iff.mpr hgen _), smul_assoc]
+  apply le_antisymm <;> rintro _ ⟨u, hu, rfl⟩ <;>
+    obtain ⟨us, h, -⟩ := hM.existsUnique_isStringDecomposition_f rfl hgen hu <;>
+    rw [h.eq_sum, map_finsuppSum] <;>
+    refine sum_mem fun n _ => ?_
+  · have hn : quantumInteger qᵢ (n + 1) ≠ 0 := quantumInteger_ne_zero hgen (by omega)
+    refine ⟨(quantumInteger qᵢ (n + 1))⁻¹ • F^(n) • us n,
+      Submodule.smul_mem _ _ (hF (h.mem_weightSpace n)), ?_⟩
+    rw [map_smul, hf (h.e_smul_eq_zero n), inv_smul_smul₀ hn]
+  · refine ⟨quantumInteger qᵢ (n + 1) • F^(n) • us n,
+      Submodule.smul_mem _ _ (hF (h.mem_weightSpace n)), ?_⟩
+    dsimp only
+    rw [map_smul, hf (h.e_smul_eq_zero n)]
+
+/-- **`kashiwaraF` and `Fᵢ` have the same image on `M_μ`.** -/
+theorem map_kashiwaraF_weightSpace (mu : X) :
+    (weightSpace D q M mu).map (kashiwaraF D q M i hM hgen) =
+      (weightSpace D q M mu).map (Algebra.lsmul K K M (f D q i)) := by
+  have hc : qᵢ ^ D.pairing mu (D.coroot i) ≠ 0 := zpow_ne_zero _ hgen.ne_zero
+  rw [← map_lusztigF_weightSpace hM hgen,
+    ← Submodule.map_smul (lusztigF D q M i hM hgen) _ _ hc]
+  refine Submodule.ext fun x => exists_congr fun u => and_congr_right fun hu => ?_
+  rw [kashiwaraF_eq_smul_lusztigF hM hgen hu, LinearMap.smul_apply]
 
 /-! ### Uniqueness -/
 
