@@ -595,11 +595,8 @@ private theorem contMDiffOn_interiorChart_symm_trans_collarChart [IsManifold (�
     (contMDiffAt_snd.comp z hB)
   simpa [hσz, hbinv] using hq2
 
-/-- **The side of a smooth bicollar is a smooth manifold with boundary.** Let `M` be a `C^k`
-`(n + 1)`-manifold and `N` a `C^k` `n`-manifold. If the bicollar `b : N × ℝ → M` of `f` is a `C^k`
-local diffeomorphism, then the charts of `TauCeti.IsBicollar.sideChartedSpace` on a side `C` have
-`C^k` transition maps, so `C` is a `C^k` manifold with boundary, its boundary being the image of
-`f` (`TauCeti.IsBicollar.boundary_sideChartedSpace`). -/
+/-- **The side of a smooth bicollar is a smooth manifold with boundary.** For `C^k` manifolds
+`M` and `N`, a `C^k` local diffeomorphism `b` makes `sideChartedSpace` a `C^k` manifold. -/
 theorem isManifold_sideChartedSpace [IsManifold (𝓡 (n + 1)) k M] [IsManifold (𝓡 n) k N]
     (hb : IsBicollar f b) (hbd : IsLocalDiffeomorph ((𝓡 n).prod 𝓘(ℝ)) (𝓡 (n + 1)) k b)
     (hC : b ⁻¹' C = univ ×ˢ Ici 0) (hCo : IsOpen (C \ range f)) :

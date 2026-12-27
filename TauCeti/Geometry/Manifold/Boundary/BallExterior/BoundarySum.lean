@@ -267,26 +267,20 @@ private theorem contMDiffOn_ambient_symm_trans_radial [IsManifold (𝓡∂ (n + 
     [IsManifold (𝓡 n) k (S E)] (hφ : IsOpenEmbedding φ) (hr : 0 < r)
     (hbd : IsLocalDiffeomorph ((𝓡 n).prod 𝓘(ℝ)) (𝓡∂ (n + 1)) k
       (TauCeti.sphereBicollar φ r)) (x : C φ r) (hx : (x : X) ∉ range (f φ r)) (u : S E) :
-    ContMDiffOn (𝓡∂ (n + 1)) (𝓡∂ (n + 1)) k
-      ((ambientChart (n := n) hφ hr x hx).symm ≫ₕ
-        IsBicollar.collarChart (n := n) (preimage_bicollar hφ hr)
-        (hφ.isBicollar_sphereBicollar hr) u)
-      ((ambientChart (n := n) hφ hr x hx).symm ≫ₕ
-        IsBicollar.collarChart (n := n) (preimage_bicollar hφ hr)
-        (hφ.isBicollar_sphereBicollar hr) u).source := by
+    let e := (ambientChart (n := n) hφ hr x hx).symm ≫ₕ
+      (hφ.isBicollar_sphereBicollar hr).collarChart (n := n) (preimage_bicollar hφ hr) u
+    ContMDiffOn (𝓡∂ (n + 1)) (𝓡∂ (n + 1)) k e e.source := by
   have : Nonempty (S E × ℝ) := ⟨(u, 0)⟩
+  let hb := hφ.isBicollar_sphereBicollar hr
   let b := TauCeti.sphereBicollar φ r
   have hbinv (q : S E × ℝ) : invFunOn b univ (b q) = q :=
-    (hφ.isBicollar_sphereBicollar hr).isOpenEmbedding.injective.injOn.leftInvOn_invFunOn
-      (mem_univ q)
+    hb.isOpenEmbedding.injective.injOn.leftInvOn_invFunOn (mem_univ q)
   let σ : EuclideanHalfSpace (n + 1) → X := fun w ↦
     (chartAt (EuclideanHalfSpace (n + 1)) (x : X)).symm w
   have hF : ∀ w ∈ ((ambientChart (n := n) hφ hr x hx).symm ≫ₕ
-      IsBicollar.collarChart (n := n) (preimage_bicollar hφ hr)
-        (hφ.isBicollar_sphereBicollar hr) u).source,
+      (hφ.isBicollar_sphereBicollar hr).collarChart (n := n) (preimage_bicollar hφ hr) u).source,
       ((ambientChart (n := n) hφ hr x hx).symm ≫ₕ
-        IsBicollar.collarChart (n := n) (preimage_bicollar hφ hr)
-        (hφ.isBicollar_sphereBicollar hr) u) w =
+        (hφ.isBicollar_sphereBicollar hr).collarChart (n := n) (preimage_bicollar hφ hr) u) w =
         EuclideanHalfSpace.collarDiffeomorph (k := ⊤) n
           (chartAt (EuclideanSpace ℝ (Fin n)) u (invFunOn b univ (σ w)).1,
             EuclideanHalfSpace.normalRay (invFunOn b univ (σ w)).2) := by
@@ -305,25 +299,20 @@ private theorem contMDiffOn_ambient_symm_trans_radial [IsManifold (𝓡∂ (n + 
       (fun w ↦ invFunOn b univ (σ w)) z := by
     refine ContMDiffAt.comp z ((IsLocalDiffeomorphOn.contMDiffOn_invFunOn
       (hbd.isLocalDiffeomorphOn univ) isOpen_univ
-      (hφ.isBicollar_sphereBicollar hr).isOpenEmbedding.injective.injOn).contMDiffAt ?_)
+      hb.isOpenEmbedding.injective.injOn).contMDiffAt ?_)
       (contMDiffAt_symm_of_mem_maximalAtlas
         (IsManifold.chart_mem_maximalAtlas (x : X)) hzt')
-    simpa only [image_univ] using
-      (hφ.isBicollar_sphereBicollar hr).isOpenEmbedding.isOpen_range.mem_nhds ⟨_, hσz.symm⟩
+    simpa only [image_univ] using hb.isOpenEmbedding.isOpen_range.mem_nhds ⟨_, hσz.symm⟩
   refine (IsBicollar.contMDiffAt_collarDiffeomorph_chartAt u (g := fun w ↦
     ((invFunOn b univ (σ w)).1, EuclideanHalfSpace.normalRay (invFunOn b univ (σ w)).2))
-    ((contMDiffAt_fst.comp z hB).prodMk ?_) (by simpa [hσz, hbinv] using
-      hq1)).contMDiffWithinAt
+    ((contMDiffAt_fst.comp z hB).prodMk ?_) (by simpa [hσz, hbinv] using hq1)).contMDiffWithinAt
   refine (EuclideanHalfSpace.contMDiffOn_normalRay.contMDiffAt (Ici_mem_nhds ?_)).comp z
     (contMDiffAt_snd.comp z hB)
   simpa [hσz, hbinv] using hq2
 
 end Smooth
-
-/-- The direct atlas on a ball exterior in a manifold with boundary: radial charts on the
-coordinate sphere and the original ambient half-space charts away from it. -/
-@[instance_reducible]
-def chartedSpace (hφ : IsOpenEmbedding φ) (hr : 0 < r) :
+/-- The direct exterior atlas: radial charts on the coordinate sphere and ambient charts off it. -/
+@[instance_reducible] def chartedSpace (hφ : IsOpenEmbedding φ) (hr : 0 < r) :
     ChartedSpace (EuclideanHalfSpace (n + 1)) (TauCeti.ballExterior φ r) where
   atlas := range (exteriorChart hφ hr)
   chartAt := exteriorChart hφ hr
