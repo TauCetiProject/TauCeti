@@ -1040,16 +1040,12 @@ private theorem norm_iteratedFDeriv_two_norm_rpow_two_add_sub_le_of_lt_two_mul {
     rw [show 2 + α - 2 = α by ring, abs_of_pos (by linarith : (0 : ℝ) < 2 + α),
       abs_of_pos hα0] at h
     exact h.trans (mul_le_mul_of_nonneg_right (by nlinarith) (by positivity))
-  have hpow {c x : ℝ} (hc : 1 ≤ c) (hx : 0 ≤ x) : (c * x) ^ α ≤ c * x ^ α := by
-    rw [Real.mul_rpow (by linarith) hx]
-    gcongr
-    calc c ^ α ≤ c ^ (1 : ℝ) := Real.rpow_le_rpow_of_exponent_le hc hα1
-      _ = c := Real.rpow_one c
   have h3 : ‖a‖ ^ α ≤ 3 * ‖a - b‖ ^ α :=
     (Real.rpow_le_rpow (norm_nonneg _) (by linarith [norm_sub_norm_le a b]) hα0.le).trans
-      (hpow (by norm_num) (norm_nonneg _))
+      (Real.mul_rpow_le_mul_rpow_of_one_le (by norm_num) (norm_nonneg _) hα1)
   have h2 : ‖b‖ ^ α ≤ 2 * ‖a - b‖ ^ α :=
-    (Real.rpow_le_rpow (norm_nonneg _) hab.le hα0.le).trans (hpow (by norm_num) (norm_nonneg _))
+    (Real.rpow_le_rpow (norm_nonneg _) hab.le hα0.le).trans
+      (Real.mul_rpow_le_mul_rpow_of_one_le (by norm_num) (norm_nonneg _) hα1)
   calc _ ≤ _ := norm_sub_le _ _
     _ ≤ 6 * ‖a‖ ^ α + 6 * ‖b‖ ^ α := add_le_add (hB a) (hB b)
     _ ≤ 30 * ‖a - b‖ ^ α := by linarith
