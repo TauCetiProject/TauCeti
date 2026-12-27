@@ -5,10 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-
 public import TauCeti.NumberTheory.LFunctions.DedekindZeta.Cyclotomic
 public import TauCeti.NumberTheory.LFunctions.DedekindZeta.Completed
-import TauCeti.NumberTheory.DirichletCharacter.Conductor
+import TauCeti.Analysis.Contour.Residue.SimplePole
+import TauCeti.NumberTheory.DirichletCharacter.Basic
 import TauCeti.NumberTheory.DirichletCharacter.LFunction.Primitive
 
 /-!
@@ -24,8 +24,7 @@ even at common zeros.
 
 public section
 
-open DirichletCharacter Finset Filter NumberField
-open scoped Topology
+open DirichletCharacter Finset NumberField
 
 namespace TauCeti.LFunctions
 
@@ -39,23 +38,36 @@ theorem dedekindZetaC_eq_prod_filter_conductor_dvd [IsCyclotomicExtension {a} �
       ∏ χ : DirichletCharacter ℂ n with χ.conductor ∣ a, χ.primitiveCharacter.LFunction s := by
   have : NeZero a := ⟨ne_zero_of_dvd_ne_zero (NeZero.ne n) ha⟩
   rw [dedekindZetaC_eq_prod_LFunction_primitiveCharacter (n := a) hs]
-  refine prod_bij (fun χ _ ↦ changeLevel ha χ) ?_ ?_ ?_ ?_
-  · intro χ _
-    refine mem_filter.mpr ⟨mem_univ _, ?_⟩
-    rw [conductor_changeLevel]
-    exact χ.conductor_dvd_level
-  · exact fun _ _ _ _ h ↦ changeLevel_injective ha h
-  · intro χ hχ
-    obtain ⟨_, ψ, hψ⟩ := (χ.mem_conductorSet_iff_conductor_dvd ha).mpr (mem_filter.mp hχ).2
-    exact ⟨ψ, mem_univ _, hψ.symm⟩
-  · intro χ _
-    rw [LFunction_primitiveCharacter_changeLevel]
+  classical
+  rw [prod_subtype (univ.filter _) (p := (·.FactorsThrough a)) (fun χ ↦ by
+    rw [mem_filter, and_iff_right (mem_univ χ)]
+    exact (χ.mem_conductorSet_iff_conductor_dvd ha).symm),
+    ← (factorsThroughEquiv ha).symm.prod_comp]
+  refine prod_congr rfl fun χ _ ↦ ?_
+  rw [coe_factorsThroughEquiv_symm_apply, LFunction_primitiveCharacter_changeLevel]
 
 /-- The primitive factors missing from both lower levels. Taking the two levels
 equal gives the relative zeta function for a single lower field. -/
 noncomputable def cyclotomicZetaComplement (n a b : ℕ) [NeZero n] (s : ℂ) : ℂ :=
   ∏ χ : DirichletCharacter ℂ n with ¬ χ.conductor ∣ a ∧ ¬ χ.conductor ∣ b,
     χ.primitiveCharacter.LFunction s
+
+/-- Expand the complement as a product over conductors dividing neither lower level. -/
+theorem cyclotomicZetaComplement_def (n a b : ℕ) [NeZero n] (s : ℂ) :
+    cyclotomicZetaComplement n a b s =
+      ∏ χ : DirichletCharacter ℂ n with ¬ χ.conductor ∣ a ∧ ¬ χ.conductor ∣ b,
+        χ.primitiveCharacter.LFunction s :=
+  (rfl)
+
+/-- There are no missing factors if the first lower level is the ambient one. -/
+@[simp] theorem cyclotomicZetaComplement_self_left (n b : ℕ) [NeZero n] (s : ℂ) :
+    cyclotomicZetaComplement n n b s = 1 := by
+  simp [cyclotomicZetaComplement, conductor_dvd_level]
+
+/-- There are no missing factors if the second lower level is the ambient one. -/
+@[simp] theorem cyclotomicZetaComplement_self_right (n a : ℕ) [NeZero n] (s : ℂ) :
+    cyclotomicZetaComplement n a n s = 1 := by
+  simp [cyclotomicZetaComplement, conductor_dvd_level]
 
 /-- The principal factor has conductor one, so the complement has no pole. -/
 theorem differentiable_cyclotomicZetaComplement (n a b : ℕ) [NeZero n] :
@@ -93,15 +105,13 @@ analytic class number formula constants. -/
 theorem cyclotomicZetaComplement_one (ha : a ∣ n) :
     cyclotomicZetaComplement n a a 1 =
       (dedekindZeta_residue K : ℂ) / dedekindZeta_residue E := by
-  have h : Tendsto (cyclotomicZetaComplement n a a) (𝓝[≠] 1)
-      (𝓝 (cyclotomicZetaComplement n a a 1)) :=
-    ((differentiable_cyclotomicZetaComplement n a a).continuous.tendsto 1).mono_left
-      nhdsWithin_le_nhds
-  rw [eq_div_iff (Complex.ofReal_ne_zero.mpr (dedekindZeta_residue_ne_zero E)), mul_comm]
-  refine tendsto_nhds_unique_of_eventuallyEq ((tendsto_sub_one_mul_dedekindZetaC E).mul h)
-    (tendsto_sub_one_mul_dedekindZetaC K) ?_
-  filter_upwards with s
-  rw [dedekindZetaC_eq_mul_cyclotomicZetaComplement (K := K) (E := E) ha s, mul_assoc]
+  have h := Contour.residue_mul_of_neg_one_le (meromorphic_dedekindZetaC E 1)
+    (by simp [meromorphicOrderAt_dedekindZetaC_one])
+    ((differentiable_cyclotomicZetaComplement n a a).analyticAt 1)
+  rw [← funext (dedekindZetaC_eq_mul_cyclotomicZetaComplement (K := K) (E := E) ha),
+    residue_dedekindZetaC_one, residue_dedekindZetaC_one] at h
+  exact (eq_div_iff (Complex.ofReal_ne_zero.mpr (dedekindZeta_residue_ne_zero E))).mpr
+    ((mul_comm _ _).trans h.symm)
 
 /-- A zero in the lower field persists with at least its multiplicity. This
 inequality of signed orders also holds at the common simple pole. -/
