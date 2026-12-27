@@ -29,6 +29,11 @@ solved by hand:
 The open cluster of the root in Bernoulli(`p`) bond percolation on the `n`-ary tree grows like this
 process, so `ζ` is the probability that this cluster is infinite.
 
+The general part of this file is adapted from its counterpart for Poisson offspring,
+`TauCeti.Probability.GaltonWatson.PoissonExtinction`: the criteria for extinction, the fixed-point
+equation, and above all `TauCeti.Probability.mem_Ioc_and_one_sub_eq_pow_iff`, whose statement and
+proof are modelled on `TauCeti.Probability.pos_and_one_sub_eq_exp_neg_mul_iff`.
+
 ## Main results
 
 * `TauCeti.Probability.extinctionProb_binomial_eq_one_iff`,
