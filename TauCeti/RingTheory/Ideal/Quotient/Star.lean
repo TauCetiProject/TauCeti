@@ -162,23 +162,23 @@ variable {R : Type*} [CommRing R] [StarRing R]
 `starRingAut`. -/
 def quotientSpanStarEquiv (a : R) : R ⧸ Ideal.span {a} ≃+* R ⧸ Ideal.span {star a} :=
   quotientEquiv (Ideal.span {a}) (Ideal.span {star a}) starRingAut <| by
-    rw [Ideal.map_span, Set.image_singleton]
-    -- `starRingAut` acts as `star` by definition.
-    rfl
+    simp [Ideal.map_span]
 
 /-- `quotientSpanStarEquiv` sends the class of `x` to the class of `star x`. -/
 @[simp]
 theorem quotientSpanStarEquiv_mk (a x : R) :
     quotientSpanStarEquiv a (Ideal.Quotient.mk (Ideal.span {a}) x) =
-      Ideal.Quotient.mk (Ideal.span {star a}) (star x) :=
-  (rfl)
+      Ideal.Quotient.mk (Ideal.span {star a}) (star x) := by
+  rw [quotientSpanStarEquiv, Ideal.quotientEquiv_mk, starRingAut_apply]
 
 /-- The inverse of `quotientSpanStarEquiv` sends the class of `x` to the class of `star x`. -/
 @[simp]
 theorem quotientSpanStarEquiv_symm_mk (a x : R) :
     (quotientSpanStarEquiv a).symm (Ideal.Quotient.mk (Ideal.span {star a}) x) =
-      Ideal.Quotient.mk (Ideal.span {a}) (star x) :=
-  (rfl)
+      Ideal.Quotient.mk (Ideal.span {a}) (star x) := by
+  have hsymm : (starRingAut (R := R)).symm x = star x :=
+    (RingEquiv.symm_apply_eq starRingAut).mpr (by rw [starRingAut_apply, star_star])
+  rw [quotientSpanStarEquiv, Ideal.quotientEquiv_symm_mk, hsymm]
 
 /-- The quotients `R ⧸ Ideal.span {star a}` and `R ⧸ Ideal.span {a}` have the same cardinality. -/
 @[simp]

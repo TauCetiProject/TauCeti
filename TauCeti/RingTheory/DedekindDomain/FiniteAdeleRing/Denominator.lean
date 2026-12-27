@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Data.Matrix.Mul
 public import Mathlib.GroupTheory.Index
 public import Mathlib.RingTheory.Ideal.Quotient.HasFiniteQuotients.Basic
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.PiIntegralAdeles
@@ -67,6 +68,29 @@ theorem finite_quotient_piIntegralAdeles_of_mul_mem [Ring.HasFiniteQuotients R] 
   have hdvd := relIndex_piIntegralAdeles_dvd_card L β hβ.isRegular.left hL
   rw [AddSubgroup.relIndex, AddSubgroup.index_eq_card] at hdvd
   exact Nat.finite_of_card_ne_zero fun h ↦ Nat.card_pos.ne' (Nat.zero_dvd.mp (h ▸ hdvd))
+
+/-- Any subgroup of the image of `Ôⁿ` under a finite matrix over `𝔸ᶠ[R, K]` has finite quotient
+modulo integral vectors. -/
+theorem finite_quotient_piIntegralAdeles_of_le_map_mulVec [Ring.HasFiniteQuotients R]
+    {m n : Type*} [Finite m] [Fintype n] (M : Matrix m n 𝔸ᶠ[R, K])
+    {L : AddSubgroup (m → 𝔸ᶠ[R, K])}
+    (hL : L ≤ (piIntegralAdeles R K n).map M.mulVecLin.toAddMonoidHom) :
+    Finite (L ⧸ (piIntegralAdeles R K m).addSubgroupOf L) := by
+  obtain ⟨b, hb0, hb⟩ := exists_mem_nonZeroDivisors_forall_mul_mem_integralAdeles
+    (R := R) (K := K) (fun pq : m × n ↦ M pq.1 pq.2)
+  have hb_unit : IsUnit ((algebraMap R (integralAdeles R K) b : 𝔸ᶠ[R, K])) := by
+    have hbK : algebraMap R K b ≠ 0 :=
+      map_ne_zero_of_mem_nonZeroDivisors (algebraMap R K) (IsFractionRing.injective R K) hb0
+    have h := (IsUnit.mk0 _ hbK).map (algebraMap K 𝔸ᶠ[R, K])
+    rwa [← IsScalarTower.algebraMap_apply R K 𝔸ᶠ[R, K]] at h
+  refine finite_quotient_piIntegralAdeles_of_mul_mem L (algebraMap R (integralAdeles R K) b)
+    hb_unit fun x hx i ↦ ?_
+  obtain ⟨x₀, hx₀, rfl⟩ := hL hx
+  rw [Subalgebra.coe_algebraMap, LinearMap.toAddMonoidHom_coe, Matrix.mulVecLin_apply,
+    Matrix.mulVec, dotProduct, Finset.mul_sum]
+  refine sum_mem fun j _ ↦ ?_
+  rw [← mul_assoc, mul_comm (algebraMap R 𝔸ᶠ[R, K] b)]
+  exact mul_mem (hb (i, j)) (mem_piIntegralAdeles.mp hx₀ j)
 
 /-- Choose one representative in `L` for every class modulo integral vectors. With a common
 integral denominator `β`, the number chosen divides the number of residue vectors modulo `β`. -/

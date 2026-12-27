@@ -11,7 +11,7 @@ public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.PiIntegralAdeles
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Place
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.ScaledRows
 import TauCeti.GroupTheory.Coset.SubgroupOf
-import TauCeti.NumberTheory.NumberField.Global.Adeles.Denominator
+import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Denominator
 import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.MulIndicator
 import TauCeti.RingTheory.Ideal.Quotient.Star
 
@@ -74,7 +74,7 @@ Apache 2.0, Copyright 2026 Anthropic, PBC), declarations `New.Seesaw.neighbourLa
 `New.Seesaw.card_awayLatticeQuotient_dvd`. Here the away-from-`N` sublattice is identified
 unconditionally with `IsDedekindDomain.FiniteAdeleRing.awayRowLattice`, and the membership,
 finiteness, divisibility, and coset-representative results specialize the generic lemmas in
-`ScaledRows.lean`, `Global/Adeles/Denominator.lean`, and `GroupTheory/Coset/SubgroupOf.lean`.
+`ScaledRows.lean`, `FiniteAdeleRing/Denominator.lean`, and `GroupTheory/Coset/SubgroupOf.lean`.
 -/
 
 public section
@@ -165,18 +165,7 @@ theorem awayNeighborLattice_eq_awayRowLattice (e e'' : ι) (P : Set (HeightOneSp
   ext x
   rw [mem_awayNeighborLattice_iff, mem_neighborLattice_iff,
     mem_awayRowLattice_iff_exists_mulVec (neighborMatrix e e'' (indicatorOne P) η π) hγ, and_comm]
-  refine and_congr ?_ ?_
-  · constructor
-    · intro hx p v hv
-      simpa [projectPlaces_apply, hv] using congrArg (fun f : ι × X' → 𝔸ᶠ[E] ↦ f p v) hx
-    · intro hx
-      funext p
-      apply FiniteAdeleRing.ext E
-      intro v
-      rw [projectPlaces_apply]
-      split_ifs with hv
-      · exact hx p v hv
-      · simp
+  refine and_congr projectPlaces_eq_zero_iff ?_
   · refine exists_congr fun z ↦ and_congr_right fun _ ↦ ?_
     constructor
     · rintro rfl i j
@@ -202,8 +191,7 @@ theorem mem_neighborLattice_iff_of_projectPlaces_eq_zero {e e'' : ι}
     rw [← awayNeighborLattice_eq_awayRowLattice X' e e'' P η π κ, mem_awayNeighborLattice_iff]
     exact (and_iff_left hx).symm
   rw [hx_mem]
-  refine mem_awayRowLattice_iff_forall_mul_mem_integralAdeles hκ fun p v hv ↦ ?_
-  simpa [projectPlaces_apply, hv] using congrArg (fun f : ι × X' → 𝔸ᶠ[E] ↦ f p v) hx
+  exact mem_awayRowLattice_iff_forall_mul_mem_integralAdeles hκ (projectPlaces_eq_zero_iff.mp hx)
 
 /-- The quotient of `neighborLattice` by its integral matrices is finite for every `P`, `η`, `π`,
 and `κ`. -/
@@ -212,14 +200,14 @@ instance instFiniteNeighborQuotient (e e'' : ι) (P : Set (HeightOneSpectrum (�
     Finite (neighborLattice X' e e'' P η π κ ⧸
       (piIntegralAdeles (𝓞 E) E (ι × X')).addSubgroupOf
         (neighborLattice X' e e'' P η π κ)) :=
-  NumberField.FiniteAdeleRing.finite_quotient_piIntegralAdeles_of_le_map_mulVec _ le_rfl
+  finite_quotient_piIntegralAdeles_of_le_map_mulVec _ le_rfl
 
 /-- The away-from-`N` quotient `AwayNeighborQuotient` is finite for every `P`, `η`, `π`, and `κ`.
 -/
 instance instFiniteAwayNeighborQuotient (e e'' : ι) (P : Set (HeightOneSpectrum (𝓞 E)))
     (η : 𝔸ᶠ[E]) (π : (𝔸ᶠ[E])ˣ) (κ : ι → 𝔸ᶠ[E]) :
     Finite (AwayNeighborQuotient X' e e'' P η π κ) :=
-  NumberField.FiniteAdeleRing.finite_quotient_piIntegralAdeles_of_le_map_mulVec _ inf_le_left
+  finite_quotient_piIntegralAdeles_of_le_map_mulVec _ inf_le_left
 
 /-- Every matrix in `awayNeighborLattice` has denominator `conj β` whenever `conj β * κ i` is
 integral at every place outside `P ∪ conj P`. -/

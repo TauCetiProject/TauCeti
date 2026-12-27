@@ -406,6 +406,21 @@ theorem projectPlaces_apply (S : Set (HeightOneSpectrum R)) (x : ι → FiniteAd
     projectPlaces S x i v = if v ∈ S then x i v else 0 := by
   simp [projectPlaces, mul_apply, indicatorOne_apply]
 
+/-- A vector's projection onto `S` vanishes iff every coordinate vanishes at every place of `S`. -/
+theorem projectPlaces_eq_zero_iff {S : Set (HeightOneSpectrum R)} {x : ι → FiniteAdeleRing R K} :
+    projectPlaces S x = 0 ↔ ∀ i, ∀ v ∈ S, x i v = 0 := by
+  constructor
+  · intro hx i v hv
+    simpa [projectPlaces_apply, hv] using congrArg (fun f : ι → FiniteAdeleRing R K ↦ f i v) hx
+  · intro hx
+    funext i
+    apply FiniteAdeleRing.ext K
+    intro v
+    rw [projectPlaces_apply]
+    split_ifs with hv
+    · exact hx i v hv
+    · rfl
+
 /-- At a place `v ∈ S`, a vector `x′` that agrees with `t x` at the places of `S` has entries
 `t_v x_v`. -/
 theorem apply_eq_mul_apply_of_projectPlaces_eq {S : Set (HeightOneSpectrum R)}

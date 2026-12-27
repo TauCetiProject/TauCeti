@@ -5,12 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Data.Matrix.Mul
 public import Mathlib.NumberTheory.NumberField.FiniteAdeleRing
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Basic
-public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.PiIntegralAdeles
-import TauCeti.Algebra.Algebra.NatCast
-import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Denominator
 import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.TorsionClass
 import TauCeti.RingTheory.Ideal.Norm.AbsNorm
 
@@ -26,9 +22,7 @@ finite adele and finitely many finite adeles form compact sets, so the same hold
 (`NumberField.FiniteAdeleRing.exists_natCast_mul_mem_integralAdeles` and
 `NumberField.FiniteAdeleRing.exists_natCast_mul_forall_mem_integralAdeles`). In particular every
 element of `(𝔸_f/Ô)ⁿ`, for finite `n`, is killed by a positive integer
-(`NumberField.FiniteAdeleRing.exists_nsmul_adeleQuotient_eq_zero`), and any subgroup of the image
-of `Ôⁿ` under a finite matrix over `𝔸_f` has finite quotient modulo integral vectors
-(`NumberField.FiniteAdeleRing.finite_quotient_piIntegralAdeles_of_le_map_mulVec`).
+(`NumberField.FiniteAdeleRing.exists_nsmul_adeleQuotient_eq_zero`).
 -/
 
 public section
@@ -80,24 +74,5 @@ theorem exists_nsmul_adeleQuotient_eq_zero {κ : Type*} [Finite κ]
   refine ⟨m, hm, ?_⟩
   rw [← funext ha]
   exact nsmul_mk_comp_eq_zero_iff.2 h
-
-/-- Any subgroup of the image of `Ôⁿ` under a finite matrix over `𝔸ᶠ[K]` has finite quotient
-modulo integral vectors. -/
-theorem finite_quotient_piIntegralAdeles_of_le_map_mulVec {m n : Type*} [Finite m] [Fintype n]
-    (M : Matrix m n 𝔸ᶠ[K]) {L : AddSubgroup (m → 𝔸ᶠ[K])}
-    (hL : L ≤ (piIntegralAdeles (𝓞 K) K n).map M.mulVecLin.toAddMonoidHom) :
-    Finite (L ⧸ (piIntegralAdeles (𝓞 K) K m).addSubgroupOf L) := by
-  obtain ⟨d, hd0, hd⟩ := exists_natCast_mul_forall_mem_integralAdeles
-    (fun pq : m × n ↦ M pq.1 pq.2)
-  have hd_unit : IsUnit (((d : integralAdeles (𝓞 K) K) : 𝔸ᶠ[K])) := by
-    simpa only [SubringClass.coe_natCast] using TauCeti.isUnit_natCast_of_ne_zero K (A := 𝔸ᶠ[K]) hd0
-  refine finite_quotient_piIntegralAdeles_of_mul_mem L (d : integralAdeles (𝓞 K) K) hd_unit
-    fun x hx i ↦ ?_
-  obtain ⟨x₀, hx₀, rfl⟩ := hL hx
-  rw [SubringClass.coe_natCast, LinearMap.toAddMonoidHom_coe, Matrix.mulVecLin_apply,
-    Matrix.mulVec, dotProduct, Finset.mul_sum]
-  refine sum_mem fun j _ ↦ ?_
-  rw [← mul_assoc]
-  exact mul_mem (hd (i, j)) (mem_piIntegralAdeles.mp hx₀ j)
 
 end NumberField.FiniteAdeleRing

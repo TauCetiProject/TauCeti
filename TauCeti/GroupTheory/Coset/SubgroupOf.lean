@@ -8,6 +8,7 @@ module
 public import Mathlib.Data.Finset.Card
 public import Mathlib.GroupTheory.Coset.Basic
 public import Mathlib.SetTheory.Cardinal.Finite
+import Mathlib.GroupTheory.Complement
 import TauCeti.Algebra.GroupAction.OrbitRelQuotient
 
 /-!
@@ -85,22 +86,15 @@ theorem exists_finset_div_mem_of_finite (H L : Subgroup G) [Finite (L ⧸ H.subg
       t.card = Nat.card (L ⧸ H.subgroupOf L) ∧
         ∀ x : L, ∃! y, y ∈ t ∧ (x : G) / (y : G) ∈ H := by
   classical
-  let _ := Fintype.ofFinite (L ⧸ H.subgroupOf L)
-  let e : (L ⧸ H.subgroupOf L) ↪ L := ⟨fun q ↦ q.out⁻¹, inv_injective.comp Quotient.out_injective⟩
-  refine ⟨Finset.univ.map e, ?_, ?_⟩
-  · rw [Finset.card_map, Finset.card_univ, Nat.card_eq_fintype_card]
-  · intro x
-    have he (q : L ⧸ H.subgroupOf L) : (((e q)⁻¹ : L) : L ⧸ H.subgroupOf L) = q := by
-      simp [e]
-    have hm (y : L) : (x : G) / (y : G) ∈ H ↔
-        ((y⁻¹ : L) : L ⧸ H.subgroupOf L) = ((x⁻¹ : L) : L ⧸ H.subgroupOf L) := by
-      rw [QuotientGroup.eq, mem_subgroupOf, Subgroup.coe_mul, Subgroup.coe_inv, Subgroup.coe_inv,
-        Subgroup.coe_inv, inv_inv, div_eq_mul_inv, ← H.inv_mem_iff, mul_inv_rev, inv_inv]
-    refine ⟨e ((x⁻¹ : L) : L ⧸ H.subgroupOf L),
-      ⟨Finset.mem_map.mpr ⟨((x⁻¹ : L) : L ⧸ H.subgroupOf L), Finset.mem_univ _, rfl⟩,
-        (hm _).2 (he _)⟩, ?_⟩
-    rintro y ⟨hy, hxy⟩
-    obtain ⟨q, -, rfl⟩ := Finset.mem_map.mp hy
-    exact congrArg e ((he q).symm.trans ((hm _).1 hxy))
+  have : (H.subgroupOf L).FiniteIndex := Subgroup.finiteIndex_of_finite_quotient
+  obtain ⟨T, hT, -⟩ := (H.subgroupOf L).exists_isComplement_right 1
+  have hTf : T.Finite := hT.finite_right
+  refine ⟨hTf.toFinset, ?_, fun x ↦ ?_⟩
+  · rw [← Set.ncard_eq_toFinset_card T hTf, hT.ncard_right, Subgroup.index_eq_card]
+  · obtain ⟨⟨y, hyT⟩, hxy, huniq⟩ := Subgroup.isComplement_iff_existsUnique_mul_inv_mem.mp hT x
+    refine ⟨y, ⟨hTf.mem_toFinset.mpr hyT, ?_⟩, fun z ⟨hz, hxz⟩ ↦ ?_⟩
+    · simpa [mem_subgroupOf, div_eq_mul_inv] using hxy
+    · exact congrArg Subtype.val (huniq ⟨z, hTf.mem_toFinset.mp hz⟩ (by
+        simpa [mem_subgroupOf, div_eq_mul_inv] using hxz))
 
 end Subgroup

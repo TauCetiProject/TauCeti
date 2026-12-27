@@ -282,8 +282,8 @@ theorem commute_neighborMatrix_diagonal (e e'' : ι) {j : R} (η : R) (π : Rˣ)
     {κ : ι → R} (hj : j * κ e = j * κ e'') (hj' : star j * κ e = star j * κ e'') :
     Commute (neighborMatrix e e'' j η π) (diagonal κ) := by
   have h_scale : neighborScale j π * κ e = neighborScale j π * κ e'' := by
-    rw [neighborScale_def, add_mul, add_mul, mul_right_comm j, hj, ← mul_right_comm j,
-      mul_right_comm (star j), hj', ← mul_right_comm (star j)]
+    rw [neighborScale_def]
+    linear_combination ((π : R) - 1) * hj + (star (↑π⁻¹ : R) - 1) * hj'
   rw [Commute, SemiconjBy]
   ext i m
   rw [mul_diagonal, diagonal_mul, neighborMatrix_apply]

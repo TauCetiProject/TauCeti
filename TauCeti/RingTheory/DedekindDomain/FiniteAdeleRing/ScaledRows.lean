@@ -122,36 +122,41 @@ theorem mem_awayRowLattice_iff_forall_mul_mem_integralAdeles
         simpa [FiniteAdeleRing.mul_apply] using hκ ij.1 v hv
       simp [Set.mem_compl hv, ← mul_assoc, hκv]
 
-/-- For infinite `R`, the number of classes of `awayRowLattice S κ c` modulo integral matrices
-divides `Nat.card (r × c → Ô ⧸ (β))`, whenever `β ∈ Ô` clears each row factor `κ i` off `S`. -/
-theorem natCard_awayRowLattice_quotient_dvd [Infinite R]
+/-- The number of classes of `awayRowLattice S κ c` modulo integral matrices divides
+`Nat.card (r × c → Ô ⧸ (β))`, whenever `β ∈ Ô` clears each row factor `κ i` off `S`. -/
+theorem natCard_awayRowLattice_quotient_dvd
     (S : Set (HeightOneSpectrum R)) (κ : r → 𝔸ᶠ[R, K]) (c : Type*) (β : integralAdeles R K)
     (hκ : ∀ i v, v ∉ S → ((β : 𝔸ᶠ[R, K]) * κ i) v ∈ v.adicCompletionIntegers K) :
     Nat.card (awayRowLattice S κ c ⧸
       (piIntegralAdeles R K (r × c)).addSubgroupOf (awayRowLattice S κ c)) ∣
       Nat.card (r × c → integralAdeles R K ⧸ Ideal.span {β}) := by
-  by_cases hcard : (Ideal.span {β}).cardQuot = 0
-  · rcases isEmpty_or_nonempty (r × c) with hE | hNE
-    · have : Subsingleton (awayRowLattice S κ c ⧸
-          (piIntegralAdeles R K (r × c)).addSubgroupOf (awayRowLattice S κ c)) :=
-        ⟨fun a b ↦ Quotient.inductionOn₂ a b fun x y ↦
-          congrArg QuotientAddGroup.mk (Subsingleton.elim x y)⟩
-      rw [Nat.card_unique]
-      exact one_dvd _
-    · have hInf : Infinite (integralAdeles R K ⧸ Ideal.span {β}) := by
-        rw [Submodule.cardQuot_apply] at hcard
-        exact (Nat.card_eq_zero.mp hcard).resolve_left (not_isEmpty_of_nonempty _)
-      have : Infinite (r × c → integralAdeles R K ⧸ Ideal.span {β}) :=
-        Infinite.of_injective (Function.const (r × c)) (Function.const_injective)
-      have h0 : Nat.card (r × c → integralAdeles R K ⧸ Ideal.span {β}) = 0 :=
-        Nat.card_eq_zero_of_infinite
-      rw [h0]
-      exact dvd_zero _
-  · have hβ_reg : IsLeftRegular (β : 𝔸ᶠ[R, K]) :=
-      (isUnit_coe_of_cardQuot_span_singleton_ne_zero hcard).isRegular.left
-    have hdvd := relIndex_piIntegralAdeles_dvd_card (awayRowLattice S κ c) β hβ_reg
-      fun x hx ij ↦ mul_mem_integralAdeles_of_mem_awayRowLattice hx ij (hκ ij.1)
-    rwa [AddSubgroup.relIndex, AddSubgroup.index_eq_card] at hdvd
+  rcases finite_or_infinite R with hR | hR
+  · -- A finite domain is a field, so it has no height one primes and `𝔸ᶠ[R, K]` is trivial.
+    have : IsEmpty (HeightOneSpectrum R) := ⟨fun v ↦ Ring.not_isField_iff_exists_prime.2
+      ⟨_, v.ne_bot, v.isPrime⟩ (Finite.isField_of_domain R)⟩
+    have : Subsingleton 𝔸ᶠ[R, K] := ⟨fun _ _ ↦ FiniteAdeleRing.ext K fun v ↦ isEmptyElim v⟩
+    have : Subsingleton (awayRowLattice S κ c ⧸
+        (piIntegralAdeles R K (r × c)).addSubgroupOf (awayRowLattice S κ c)) :=
+      Quotient.instSubsingletonQuotient (QuotientAddGroup.leftRel _)
+    rw [Nat.card_unique]
+    exact one_dvd _
+  · by_cases hcard : (Ideal.span {β}).cardQuot = 0
+    · rcases isEmpty_or_nonempty (r × c) with hE | hNE
+      · have : Subsingleton (awayRowLattice S κ c ⧸
+            (piIntegralAdeles R K (r × c)).addSubgroupOf (awayRowLattice S κ c)) :=
+          Quotient.instSubsingletonQuotient (QuotientAddGroup.leftRel _)
+        rw [Nat.card_unique]
+        exact one_dvd _
+      · have hInf : Infinite (integralAdeles R K ⧸ Ideal.span {β}) := by
+          rw [Submodule.cardQuot_apply] at hcard
+          exact (Nat.card_eq_zero.mp hcard).resolve_left (not_isEmpty_of_nonempty _)
+        rw [Nat.card_eq_zero_of_infinite (α := r × c → _)]
+        exact dvd_zero _
+    · have hβ_reg : IsLeftRegular (β : 𝔸ᶠ[R, K]) :=
+        (isUnit_coe_of_cardQuot_span_singleton_ne_zero hcard).isRegular.left
+      have hdvd := relIndex_piIntegralAdeles_dvd_card (awayRowLattice S κ c) β hβ_reg
+        fun x hx ij ↦ mul_mem_integralAdeles_of_mem_awayRowLattice hx ij (hκ ij.1)
+      rwa [AddSubgroup.relIndex, AddSubgroup.index_eq_card] at hdvd
 
 /-- Choose one away-lattice representative of each class modulo integral matrices. Their
 number divides the number of matrices over `Ô/(β)` if `β` clears each row factor off `S`. -/
