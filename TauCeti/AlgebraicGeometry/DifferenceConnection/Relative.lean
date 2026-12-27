@@ -32,7 +32,7 @@ This file constructs:
   `I'` is effective Cartier) and common-divisor comparisons `enlargeMulLeft`, `enlargeMulRight`;
 * equivariant pullback `pullback` along `h : X' ⟶ X` with `h ≫ σ = σ' ≫ h` and base change
   `baseChange` along `S' ⟶ S`;
-* invariant pullback connections `ofPullbackInvariant` for `σ ≫ π = π`.
+* the functor `invariantPullback` lifting pullback along a projection with `σ ≫ π = π`.
 
 ## References
 
@@ -450,6 +450,54 @@ and the equality `σ ≫ π = π`. -/
     (ofPullbackInvariant π hπ I L).iso =
       R.mapIso ((pullbackCompIsoOfEq hπ).symm.app L) :=
   Iso.ext rfl
+
+section Invariant
+
+variable {Y B : Scheme.{u}} (π : Y ⟶ B) {σ : Y ⟶ Y} (hπ : σ ≫ π = π)
+    (I : Y.IdealSheafData)
+
+/-- Pulling bundles back along an invariant projection gives a functor to relative
+difference connections. Its horizontal maps are the ordinary pullbacks of bundle maps. -/
+@[expose] def invariantPullback : FiniteLocallyFreeSheaf B ⥤ RelativeDifferenceConnection σ I where
+  obj := ofPullbackInvariant π hπ I
+  map {E F} f := homMk ((FiniteLocallyFreeSheaf.pullback π).map f) (by
+    exact ((Functor.whiskerRight (pullbackCompIsoOfEq hπ).inv
+      (FiniteLocallyFreeSheaf.pullback (Scheme.Opens.ι I.support.compl))).naturality f).symm)
+  map_id _ := hom_ext ((FiniteLocallyFreeSheaf.pullback π).map_id _)
+  map_comp _ _ := hom_ext ((FiniteLocallyFreeSheaf.pullback π).map_comp _ _)
+
+@[simp] theorem invariantPullback_obj (E : FiniteLocallyFreeSheaf B) :
+    (invariantPullback π hπ I).obj E = ofPullbackInvariant π hπ I E := rfl
+
+@[simp] theorem invariantPullback_map_hom_hom {E F : FiniteLocallyFreeSheaf B} (f : E ⟶ F) :
+    ((invariantPullback π hπ I).map f).hom.hom = (FiniteLocallyFreeSheaf.pullback π).map f :=
+  rfl
+
+instance : (invariantPullback π hπ I).Additive where
+  map_add := hom_ext ((FiniteLocallyFreeSheaf.pullback π).map_add)
+
+instance [(FiniteLocallyFreeSheaf.pullback π).Faithful] :
+    (invariantPullback π hπ I).Faithful := by
+  have : (invariantPullback π hπ I ⋙ forget σ I).Faithful :=
+    ‹(FiniteLocallyFreeSheaf.pullback π).Faithful›
+  exact Functor.Faithful.of_comp _ (forget σ I)
+
+instance [(FiniteLocallyFreeSheaf.pullback π).ReflectsIsomorphisms] :
+    (invariantPullback π hπ I).ReflectsIsomorphisms := by
+  have : (invariantPullback π hπ I ⋙ forget σ I).ReflectsIsomorphisms :=
+    ‹(FiniteLocallyFreeSheaf.pullback π).ReflectsIsomorphisms›
+  exact reflectsIsomorphisms_of_comp _ (forget σ I)
+
+/-- If the invariant projection has a section, its pullback connections are isomorphic
+exactly when the original bundles are. The section need not commute with the shift. -/
+@[simp] theorem nonempty_iso_ofPullbackInvariant_iff [IsSplitEpi π]
+    (E F : FiniteLocallyFreeSheaf B) :
+    Nonempty (ofPullbackInvariant π hπ I E ≅ ofPullbackInvariant π hπ I F) ↔
+      Nonempty (E ≅ F) := by
+  refine ⟨fun ⟨e⟩ ↦ ?_, Nonempty.map (invariantPullback π hπ I).mapIso⟩
+  exact (nonempty_iso_pullback_iff_of_isSplitEpi π E F).mp ⟨(forget σ I).mapIso e⟩
+
+end Invariant
 
 end Pullback
 
