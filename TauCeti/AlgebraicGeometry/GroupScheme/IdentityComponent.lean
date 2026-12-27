@@ -15,11 +15,11 @@ public import TauCeti.AlgebraicGeometry.GroupScheme.OpenSubgroup
 public import TauCeti.AlgebraicGeometry.RationalPoint.Dense
 import Mathlib.AlgebraicGeometry.Morphisms.IsIso
 import Mathlib.AlgebraicGeometry.Morphisms.UniversallyOpen
+import TauCeti.AlgebraicGeometry.GroupScheme.Translation
 import TauCeti.AlgebraicGeometry.Morphisms.OpenImmersion
 import TauCeti.AlgebraicGeometry.Morphisms.OverTensorUnit
 import TauCeti.AlgebraicGeometry.Noetherian
 import TauCeti.AlgebraicGeometry.Scheme.Connected.Component
-import TauCeti.CategoryTheory.Monoidal.Grp.Translation.Basic
 
 /-!
 # The identity component of a group scheme
@@ -93,19 +93,6 @@ private theorem range_mul_inv_subset (f : H ⟶ G) [IsOpenImmersion f.hom.hom.le
   rw [this, Over.comp_left]
   exact Scheme.Hom.range_comp_subset_range _ _
 
-/-- Over a field, translation `(g, t) ↦ σ(t) * g` by a `T`-point `σ` of `G` is an open map
-`G × T ⟶ G`: it is the first projection after the automorphism `TauCeti.leftTranslationProd σ`. -/
-private theorem isOpenMap_mul_fst {T : Over (Spec (.of k))} (σ : T ⟶ G.X) :
-    IsOpenMap ((snd G.X T ≫ σ) * fst G.X T).left := by
-  have : UniversallyOpen (fst G.X T).left := by
-    rw [Over.fst_left]
-    infer_instance
-  have : IsIso (TauCeti.leftTranslationProd σ).hom.left := by
-    rw [← Over.forget_map]
-    infer_instance
-  rw [← TauCeti.leftTranslationProd_hom_fst σ, Over.comp_left]
-  exact Scheme.Hom.isOpenMap _
-
 /-- Over a field, the image of a homomorphism of group schemes that is an open immersion is
 closed: an open subgroup scheme is also closed. -/
 theorem isClosed_range_of_isOpenImmersion (f : H ⟶ G) [IsOpenImmersion f.hom.hom.left] :
@@ -129,7 +116,7 @@ theorem isClosed_range_of_isOpenImmersion (f : H ⟶ G) [IsOpenImmersion f.hom.h
       ← Over.comp_left, lift_fst]
   have hopen := f.hom.hom.left.isOpenEmbedding.isOpen_range
   have hp : p ∈ closure (l.left ⁻¹' Set.range f.hom.hom.left) :=
-    (isOpenMap_mul_fst σ).preimage_closure_subset_closure_preimage
+    (TauCeti.AlgebraicGeometry.isOpenMap_mul_fst σ).preimage_closure_subset_closure_preimage
       (by rwa [Set.mem_preimage, hlp])
   obtain ⟨w, hw⟩ := mem_closure_iff.mp hp _
     ((fst G.X T).left.continuous.isOpen_preimage _ hopen) hsp
