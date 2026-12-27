@@ -77,7 +77,8 @@ groupoid reduction.
 * `TauCeti.IsLieGroupoid.contMDiff_actionDomain_iff`: the universal property of the action domain.
 * `TauCeti.IsLieGroupoid.contMDiff_actionDomain_slice`,
   `TauCeti.IsLieGroupoid.mfderiv_coe_mfderiv_actionDomain_slice`: the slices `g ↦ (g, x)` of the
-  action domain are smooth, and their differentials are `v ↦ (v, 0)`.
+  action domain are smooth, and their differentials are `v ↦ (dι(v), 0)`, for `ι` the inclusion of
+  the source fibre into `Γ`.
 * `ContMDiff.groupoidAct`: smooth families of arrows act smoothly on smooth families of points.
 * `TauCeti.IsLieGroupoid.isLieGroupoidAction_totalRight`: a Lie groupoid acts smoothly on its
   target map.
@@ -232,7 +233,8 @@ theorem contMDiff_actionDomain_slice (x : X) :
     ⟨(isSmoothEmbedding_coe_sourceFiber I J (p x)).contMDiff, contMDiff_const⟩
 
 /-- The differential of the slice `g ↦ (g, x)` of the action domain sends a tangent vector `v` of
-the source fibre `s⁻¹(p x)` to `(v, 0)` in the tangent space of `Γ × X`. -/
+the source fibre `s⁻¹(p x)` to `(dι(v), 0)` in the tangent space of `Γ × X`, where `ι` is the
+inclusion of the source fibre into `Γ`. -/
 theorem mfderiv_coe_mfderiv_actionDomain_slice (x : X)
     (g : {g : Quiver.Total C // g.left = p x})
     (v : letI := sourceFiberChartedSpace I J (p x)

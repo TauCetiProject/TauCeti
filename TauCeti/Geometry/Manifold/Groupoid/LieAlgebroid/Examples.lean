@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.Groupoid.Examples
 public import TauCeti.Geometry.Manifold.Groupoid.LieAlgebroid.Basic
+import TauCeti.LinearAlgebra.Prod
 
 /-!
 # The Lie algebroids of the unit groupoid and the pair groupoid
@@ -26,6 +27,8 @@ extreme cases.
 * `TauCeti.IsLieGroupoid.lieAlgebroidFiber_eq_bot`: a Lie groupoid whose source map is a local
   diffeomorphism has zero Lie algebroid.
 * `TauCeti.UnitGroupoid.lieAlgebroidFiber_eq_bot`: the unit groupoid has zero Lie algebroid.
+* `TauCeti.PairGroupoid.bijective_mfderiv_source_prod_target`: for the pair groupoid, `(ds, dt)` is
+  a linear isomorphism at every arrow.
 * `TauCeti.PairGroupoid.bijective_lieAlgebroidAnchor`: the anchor of the pair groupoid is bijective
   on fibres.
 
@@ -73,47 +76,41 @@ theorem UnitGroupoid.lieAlgebroidFiber_eq_bot {E H : Type*} [NormedAddCommGroup 
 
 /-! ### The pair groupoid -/
 
+namespace PairGroupoid
+
+variable {E H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSpace H]
+  (I : ModelWithCorners ℝ E H) {M : Type*} [TopologicalSpace M] [ChartedSpace H M]
+
+/-- An arrow of the pair groupoid is a pair of objects, its source and its target; so at every arrow
+the differentials of the source and target maps form a linear isomorphism `(ds, dt)`. -/
+theorem bijective_mfderiv_source_prod_target (a : Quiver.Total (Codiscrete M)) :
+    Function.Bijective
+      ((mfderiv (I.prod I) I
+          (Quiver.Total.left : Quiver.Total (Codiscrete M) → Codiscrete M) a).prod
+        (mfderiv (I.prod I) I
+          (Quiver.Total.right : Quiver.Total (Codiscrete M) → Codiscrete M) a)) := by
+  let D : Quiver.Total (Codiscrete M) ≃ₘ^1⟮I.prod I, I.prod I⟯ Codiscrete M × Codiscrete M :=
+    ((arrowDiffeomorph I 1 M).trans (Diffeomorph.prodComm I I M M 1)).trans
+      ((objectDiffeomorph I 1 M).symm.prodCongr (objectDiffeomorph I 1 M).symm)
+  have hD : ⇑D = fun b ↦ (b.left, b.right) := funext fun b ↦ by simp [D]
+  obtain ⟨hs, ht⟩ : ContMDiff (I.prod I) I 1
+      (Quiver.Total.left : Quiver.Total (Codiscrete M) → Codiscrete M) ∧
+      ContMDiff (I.prod I) I 1 (Quiver.Total.right : Quiver.Total (Codiscrete M) → Codiscrete M) :=
+    contMDiff_arrows_iff.1 contMDiff_id
+  rw [← mfderiv_prodMk (hs.mdifferentiable one_ne_zero a) (ht.mdifferentiable one_ne_zero a)]
+  have hbij := (D.mfderivToContinuousLinearEquiv one_ne_zero a).bijective
+  rw [← ContinuousLinearEquiv.coe_coe, D.mfderivToContinuousLinearEquiv_coe one_ne_zero] at hbij
+  rwa [hD] at hbij
+
 /-- **The Lie algebroid of the pair groupoid of a manifold is its tangent bundle**: the anchor is a
 linear isomorphism from the fibre at `x` to the tangent space at `x`. -/
-theorem PairGroupoid.bijective_lieAlgebroidAnchor {E H : Type*} [NormedAddCommGroup E]
-    [NormedSpace ℝ E] [FiniteDimensional ℝ E] [TopologicalSpace H] (I : ModelWithCorners ℝ E H)
-    [I.Boundaryless] {M : Type*} [TopologicalSpace M] [ChartedSpace H M] [IsManifold I ∞ M]
+theorem bijective_lieAlgebroidAnchor [FiniteDimensional ℝ E] [I.Boundaryless] [IsManifold I ∞ M]
     [T2Space M] [SecondCountableTopology M] (x : Codiscrete M) :
     Function.Bijective (IsLieGroupoid.lieAlgebroidAnchor I (I.prod I) (Codiscrete M) x) := by
-  have : FiniteDimensional ℝ (TangentSpace I x) := inferInstanceAs (FiniteDimensional ℝ E)
-  have hrank : finrank ℝ (IsLieGroupoid.lieAlgebroidFiber I (I.prod I) x) =
-      finrank ℝ (TangentSpace I x) := by
-    rw [IsLieGroupoid.finrank_lieAlgebroidFiber, finrank_prod, Nat.add_sub_cancel]
-    exact (finrank_tangentSpace x).symm
-  -- An arrow is determined by its target and its source, so a tangent vector killed by `dt` and
-  -- `ds` is zero.
-  have hinj : Function.Injective
-      (IsLieGroupoid.lieAlgebroidAnchor I (I.prod I) (Codiscrete M) x) := by
-    refine (injective_iff_map_eq_zero _).2 fun a ha ↦ Subtype.ext ?_
-    let c := objectDiffeomorph I ∞ M
-    have ht := (IsLieGroupoid.contMDiff_target I (I.prod I) (Codiscrete M)).mdifferentiable
-      (by simp) ⟨x, x, 𝟙 x⟩
-    have hs := (IsLieGroupoid.contMDiff_source I (I.prod I) (Codiscrete M)).mdifferentiable
-      (by simp) ⟨x, x, 𝟙 x⟩
-    have hc := c.mdifferentiable (by simp) x
-    have harrow : ⇑(arrowDiffeomorph I ∞ M) =
-        fun b ↦ ((c ∘ Quiver.Total.right) b, (c ∘ Quiver.Total.left) b) := by
-      ext1 b
-      simp [c]
-    refine ((arrowDiffeomorph I ∞ M).mfderivToContinuousLinearEquiv (by simp)
-      ⟨x, x, 𝟙 x⟩).injective ?_
-    rw [ZeroMemClass.coe_zero, map_zero, ← ContinuousLinearEquiv.coe_coe,
-      Diffeomorph.mfderivToContinuousLinearEquiv_coe, harrow,
-      (hc.comp _ ht).mfderiv_prod (hc.comp _ hs)]
-    rw [IsLieGroupoid.lieAlgebroidAnchor_apply] at ha
-    let v : TangentSpace (I.prod I) (⟨x, x, 𝟙 x⟩ : Quiver.Total (Codiscrete M)) := a
-    refine Prod.ext ?_ ?_
-    · refine (DFunLike.congr_fun (mfderiv_comp _ hc ht) v).trans ?_
-      exact (congrArg (mfderiv I I c x) ha).trans (map_zero (mfderiv I I c x))
-    · refine (DFunLike.congr_fun (mfderiv_comp _ hc hs) v).trans ?_
-      exact (congrArg (mfderiv I I c x)
-        (IsLieGroupoid.mfderiv_source_coe_lieAlgebroidFiber a)).trans (map_zero (mfderiv I I c x))
-  exact ⟨hinj, (LinearMap.injective_iff_surjective_of_finrank_eq_finrank hrank
-    (f := (IsLieGroupoid.lieAlgebroidAnchor I (I.prod I) (Codiscrete M) x).toLinearMap)).1 hinj⟩
+  rw [IsLieGroupoid.lieAlgebroidAnchor_eq_domRestrict, IsLieGroupoid.lieAlgebroidFiber_def]
+  exact LinearMap.bijective_domRestrict_of_bijective_prod
+    (bijective_mfderiv_source_prod_target I ⟨x, x, 𝟙 x⟩)
+
+end PairGroupoid
 
 end TauCeti

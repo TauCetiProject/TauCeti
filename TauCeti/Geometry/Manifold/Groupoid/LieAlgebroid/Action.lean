@@ -8,7 +8,6 @@ module
 public import TauCeti.Geometry.Manifold.Groupoid.Action
 public import TauCeti.Geometry.Manifold.Groupoid.LieAlgebroid.Basic
 import TauCeti.Geometry.Manifold.ContMDiff.MFDeriv
-import TauCeti.Geometry.Manifold.IsManifold.Basic
 import TauCeti.Geometry.Manifold.VectorField.Immersion
 
 /-!
@@ -38,6 +37,8 @@ of the action sends it to `a_X(x)`.
 
 ## Main results
 
+* `TauCeti.IsLieGroupoidAction.mk_lieAlgebroidAction`: `a_X(x)` is the image of `a` under the
+  tangent map of the orbit map.
 * `TauCeti.IsLieGroupoidAction.mfderiv_lieAlgebroidAction`: `dp(a_X(x)) = ρ(a)`.
 * `ContMDiffAt.lieAlgebroidAction`, `ContMDiff.lieAlgebroidAction`: the infinitesimal action is
   smooth.
@@ -97,20 +98,19 @@ theorem lieAlgebroidAction_lieAlgebroidFiberEquiv (x : X)
   simp only [lieAlgebroidAction, ContinuousLinearMap.comp_apply, ContinuousLinearEquiv.coe_coe,
     ContinuousLinearEquiv.symm_apply_apply]
 
-/-- The infinitesimal action, as an equality in the tangent bundle: `a_X(x)` is the image under the
-tangent map of the orbit map `g ↦ g · x` of the vector `v` at the unit corresponding to `a`. -/
-theorem mk_lieAlgebroidAction_lieAlgebroidFiberEquiv (x : X)
-    (v : letI := IsLieGroupoid.sourceFiberChartedSpace I J (p x)
-      TangentSpace 𝓘(ℝ, Fin (finrank ℝ E' - finrank ℝ E) → ℝ)
-        (⟨⟨p x, p x, 𝟙 (p x)⟩, rfl⟩ : {g : Quiver.Total C // g.left = p x})) :
+/-- The infinitesimal action, as an equality in the tangent bundle: `a_X(x)` is the image, under the
+tangent map of the orbit map `g ↦ g · x`, of the tangent vector of the source fibre at the unit
+corresponding to `a`. -/
+theorem mk_lieAlgebroidAction (x : X) (a : IsLieGroupoid.lieAlgebroidFiber I J (p x)) :
     letI := IsLieGroupoid.sourceFiberChartedSpace I J (p x)
-    (⟨x, lieAlgebroidAction I J K p x (IsLieGroupoid.lieAlgebroidFiberEquiv I J (p x) v)⟩ :
-        TangentBundle K X) =
+    (⟨x, lieAlgebroidAction I J K p x a⟩ : TangentBundle K X) =
       tangentMap 𝓘(ℝ, Fin (finrank ℝ E' - finrank ℝ E) → ℝ) K
         (fun g : {g : Quiver.Total C // g.left = p x} ↦ GroupoidAction.act g.val x g.property)
-        ⟨⟨⟨p x, p x, 𝟙 (p x)⟩, rfl⟩, v⟩ := by
+        ⟨⟨⟨p x, p x, 𝟙 (p x)⟩, rfl⟩, (IsLieGroupoid.lieAlgebroidFiberEquiv I J (p x)).symm a⟩ := by
   let := IsLieGroupoid.sourceFiberChartedSpace I J (p x)
-  rw [lieAlgebroidAction_lieAlgebroidFiberEquiv, infinitesimalAction_apply]
+  obtain ⟨v, rfl⟩ := (IsLieGroupoid.lieAlgebroidFiberEquiv I J (p x)).surjective a
+  rw [lieAlgebroidAction_lieAlgebroidFiberEquiv, infinitesimalAction_apply,
+    ContinuousLinearEquiv.symm_apply_apply]
   exact (apply_eq_of_tangentSpaceCast (fun y (w : TangentSpace K y) ↦ (⟨y, w⟩ : TangentBundle K X))
     (GroupoidAction.act_unit x) rfl).symm
 
@@ -190,12 +190,11 @@ theorem _root_.ContMDiffAt.lieAlgebroidAction (hn : n ≤ ∞) {b : N → X}
     (isDiffImmersionAt_iff.mp (hemb.isImmersion.isDiffImmersionAt (by simp) (e (b y₀)))) hξ
   refine (hact.contMDiffAt.mfderiv_apply_sectionAlong hlift hn1).congr_of_eventuallyEq
     (.of_forall fun y ↦ ?_)
-  have h := IsLieGroupoidAction.mk_lieAlgebroidAction_lieAlgebroidFiberEquiv I J K (b y) (v y)
-  rw [ContinuousLinearEquiv.apply_symm_apply] at h
-  exact h.trans (congrArg (TotalSpace.mk _) (DFunLike.congr_fun (mfderiv_comp (o y)
-    (hact.mdifferentiable (by simp) (e (b y)))
-    ((IsLieGroupoid.contMDiff_actionDomain_slice I J hp (b y)).mdifferentiable (by simp) (o y)))
-      (v y)))
+  exact (IsLieGroupoidAction.mk_lieAlgebroidAction I J K (b y) (a y)).trans
+    (congrArg (TotalSpace.mk _) (DFunLike.congr_fun (mfderiv_comp (o y)
+      (hact.mdifferentiable (by simp) (e (b y)))
+      ((IsLieGroupoid.contMDiff_actionDomain_slice I J hp (b y)).mdifferentiable (by simp) (o y)))
+        (v y)))
 
 /-- **The infinitesimal action is smooth.** Let a Lie groupoid act smoothly on `p : X → C`. If the
 points `b y` of `X` and the vectors `a y` of the Lie algebroid at `p (b y)` are `C^n` functions of

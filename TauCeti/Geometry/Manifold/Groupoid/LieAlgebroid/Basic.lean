@@ -5,15 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Geometry.Manifold.VectorBundle.Hom
-public import Mathlib.Geometry.Manifold.VectorBundle.Pullback
-public import Mathlib.Geometry.Manifold.VectorBundle.ContMDiffSection
 public import TauCeti.Geometry.Manifold.Groupoid.AnchorRank
 import TauCeti.Geometry.Manifold.ContMDiff.MFDeriv
-import TauCeti.Geometry.Manifold.Distribution.Submersion
-import TauCeti.Geometry.Manifold.VectorBundle.Hom.Basic
-import TauCeti.Geometry.Manifold.VectorBundle.Pullback
-import TauCeti.Geometry.Manifold.VectorBundle.Subbundle
 
 /-!
 # The vector bundle and the anchor of the Lie algebroid of a Lie groupoid
@@ -25,8 +18,8 @@ the vector bundle `A(Γ) = u^*(ker ds)` over `M`, whose fibre at `x` is the spac
 (`TauCeti.IsLieGroupoid.lieAlgebroidFiber I J x`). This file constructs this bundle and its anchor.
 
 The source map is a submersion, so `ker ds` is a smooth subbundle of `TΓ` of rank `dim Γ - dim M`
-(`Manifold.IsSubmersion.contMDiffVectorBundle_ker_mfderiv`), and `A(Γ)` is its pullback along `u`.
-A map into the total space of `A(Γ)` is `C^n` exactly when it is `C^n` as a map into `TΓ`
+(`TauCeti.IsLieGroupoid.isContMDiffDistribution_ker_mfderiv_source`), and `A(Γ)` is its pullback
+along `u`. A map into the total space of `A(Γ)` is `C^n` exactly when it is `C^n` as a map into `TΓ`
 (`TauCeti.IsLieGroupoid.contMDiffAt_lieAlgebroidFiber_iff`), so smoothness can be checked in `TΓ`
 without unfolding the pullback. The anchor `ρ : A(Γ) → TM` is the restriction of `dt`, a smooth
 bundle map over the identity of `M` (`TauCeti.IsLieGroupoid.lieAlgebroidAnchor`).
@@ -141,21 +134,6 @@ theorem mfderiv_coe_lieAlgebroidFiberEquiv_symm (x : C) (a : lieAlgebroidFiber I
 
 /-! ### The vector bundle -/
 
-variable (C) in
-/-- The unit map, bundled as a smooth map. -/
-private def unitMap : C^∞⟮I, C; J, Quiver.Total C⟯ :=
-  ⟨fun x ↦ ⟨x, x, 𝟙 x⟩, contMDiff_unit⟩
-
-variable (C) in
-/-- The kernels of `ds` have smooth local frames with `dim Γ - dim M` members. -/
-private theorem hasLocalContMDiffSubbundleFrames_ker_source :
-    haveI : IsManifold J 1 (Quiver.Total C) := .of_le (n := ∞) (by simp)
-    HasLocalContMDiffSubbundleFrames J ∞ E' (Fin (finrank ℝ E' - finrank ℝ E))
-      fun a : Quiver.Total C ↦ (mfderiv J I (Quiver.Total.left : Quiver.Total C → C) a).ker :=
-  haveI : IsManifold J 1 (Quiver.Total C) := .of_le (n := ∞) (by simp)
-  ((isSubmersion_source (I := I) (J := J) (C := C)).isContMDiffDistribution_ker_mfderiv
-    (by simp)).hasLocalContMDiffSubbundleFrames
-
 /-- The total space of the Lie algebroid carries the topology pulled back along the unit map from
 the source-vertical tangent vectors, a subspace of the tangent bundle of the arrows. The model-fibre
 parameter `F` plays no role. -/
@@ -163,8 +141,6 @@ parameter `F` plays no role. -/
 instance instTopologicalSpaceTotalSpaceLieAlgebroidFiber {F : Type*} :
     TopologicalSpace (TotalSpace F fun x : C ↦ lieAlgebroidFiber I J x) :=
   haveI : IsManifold J 1 (Quiver.Total C) := .of_le (n := ∞) (by simp)
-  letI := subbundleTopology E' (F' := F)
-    fun a : Quiver.Total C ↦ (mfderiv J I (Quiver.Total.left : Quiver.Total C → C) a).ker
   inferInstanceAs (TopologicalSpace (TotalSpace F ((unitMap I J C : C → Quiver.Total C) *ᵖ
     fun a ↦ (mfderiv J I (Quiver.Total.left : Quiver.Total C → C) a).ker)))
 
@@ -174,22 +150,17 @@ kernel bundle of `ds`. -/
 instance instFiberBundleLieAlgebroidFiber :
     FiberBundle (Fin (finrank ℝ E' - finrank ℝ E) → ℝ) fun x : C ↦ lieAlgebroidFiber I J x :=
   haveI : IsManifold J 1 (Quiver.Total C) := .of_le (n := ∞) (by simp)
-  letI := subbundleTopology E' (F' := Fin (finrank ℝ E' - finrank ℝ E) → ℝ)
-    fun a : Quiver.Total C ↦ (mfderiv J I (Quiver.Total.left : Quiver.Total C → C) a).ker
-  letI := (hasLocalContMDiffSubbundleFrames_ker_source I J C).fiberBundle
+  letI := (isContMDiffDistribution_ker_mfderiv_source I J C).fiberBundle
   inferInstanceAs (FiberBundle (Fin (finrank ℝ E' - finrank ℝ E) → ℝ)
     ((unitMap I J C : C → Quiver.Total C) *ᵖ
       fun a ↦ (mfderiv J I (Quiver.Total.left : Quiver.Total C → C) a).ker))
 
 /-- The Lie algebroid of a Lie groupoid is a topological vector bundle. -/
 instance instVectorBundleLieAlgebroidFiber :
-    VectorBundle ℝ (Fin (finrank ℝ E' - finrank ℝ E) → ℝ)
-      fun x : C ↦ lieAlgebroidFiber I J x :=
+    VectorBundle ℝ (Fin (finrank ℝ E' - finrank ℝ E) → ℝ) fun x : C ↦ lieAlgebroidFiber I J x :=
   haveI : IsManifold J 1 (Quiver.Total C) := .of_le (n := ∞) (by simp)
-  letI := subbundleTopology E' (F' := Fin (finrank ℝ E' - finrank ℝ E) → ℝ)
-    fun a : Quiver.Total C ↦ (mfderiv J I (Quiver.Total.left : Quiver.Total C → C) a).ker
-  letI := (hasLocalContMDiffSubbundleFrames_ker_source I J C).fiberBundle
-  haveI := (hasLocalContMDiffSubbundleFrames_ker_source I J C).vectorBundle
+  letI := (isContMDiffDistribution_ker_mfderiv_source I J C).fiberBundle
+  haveI := (isContMDiffDistribution_ker_mfderiv_source I J C).vectorBundle
   inferInstanceAs (VectorBundle ℝ (Fin (finrank ℝ E' - finrank ℝ E) → ℝ)
     ((unitMap I J C : C → Quiver.Total C) *ᵖ
       fun a ↦ (mfderiv J I (Quiver.Total.left : Quiver.Total C → C) a).ker))
@@ -201,15 +172,11 @@ instance instContMDiffVectorBundleLieAlgebroidFiber :
       (fun x : C ↦ lieAlgebroidFiber I J x) I :=
   haveI : IsManifold J 1 (Quiver.Total C) := .of_le (n := ∞) (by simp)
   haveI : IsManifold J (∞ + 1) (Quiver.Total C) := .of_le (n := ∞) (by simp)
-  haveI := TangentBundle.contMDiffVectorBundle (n := ∞) (I := J) (M := Quiver.Total C)
-  letI := subbundleTopology E' (F' := Fin (finrank ℝ E' - finrank ℝ E) → ℝ)
-    fun a : Quiver.Total C ↦ (mfderiv J I (Quiver.Total.left : Quiver.Total C → C) a).ker
-  letI := (hasLocalContMDiffSubbundleFrames_ker_source I J C).fiberBundle
-  haveI := (hasLocalContMDiffSubbundleFrames_ker_source I J C).vectorBundle
-  haveI := (hasLocalContMDiffSubbundleFrames_ker_source I J C).contMDiffVectorBundle
+  letI := (isContMDiffDistribution_ker_mfderiv_source I J C).fiberBundle
+  haveI := (isContMDiffDistribution_ker_mfderiv_source I J C).vectorBundle
+  haveI := (isContMDiffDistribution_ker_mfderiv_source I J C).contMDiffVectorBundle
   Bundle.Pullback.contMDiffVectorBundle (F := Fin (finrank ℝ E' - finrank ℝ E) → ℝ)
-    (E := fun a : Quiver.Total C ↦
-      (mfderiv J I (Quiver.Total.left : Quiver.Total C → C) a).ker)
+    (E := fun a : Quiver.Total C ↦ (mfderiv J I (Quiver.Total.left : Quiver.Total C → C) a).ker)
     (unitMap I J C).contMDiff
 
 section Maps
@@ -229,21 +196,27 @@ theorem contMDiffAt_lieAlgebroidFiber_iff (hn : n ≤ ∞)
   have : IsManifold J 1 (Quiver.Total C) := .of_le (n := ∞) (by simp)
   have : IsManifold J (∞ + 1) (Quiver.Total C) := .of_le (n := ∞) (by simp)
   have := TangentBundle.contMDiffVectorBundle (n := ∞) (I := J) (M := Quiver.Total C)
-  have hD := hasLocalContMDiffSubbundleFrames_ker_source I J C
-  let := subbundleTopology E' (F' := Fin (finrank ℝ E' - finrank ℝ E) → ℝ)
-    fun a : Quiver.Total C ↦ (mfderiv J I (Quiver.Total.left : Quiver.Total C → C) a).ker
+  have hD := isContMDiffDistribution_ker_mfderiv_source I J C
   let := hD.fiberBundle
+  let := hD.vectorBundle
+  have := hD.contMDiffVectorBundle
+  -- The bundle `ker ds` is smoothly embedded in `TΓ`, so regularity can be tested in `TΓ`.
+  have hemb : Manifold.IsSmoothEmbedding (J.prod 𝓘(ℝ, Fin (finrank ℝ E' - finrank ℝ E) → ℝ))
+      J.tangent ∞ (fun q : TotalSpace (Fin (finrank ℝ E' - finrank ℝ E) → ℝ)
+        (fun a : Quiver.Total C ↦ (mfderiv J I (Quiver.Total.left : Quiver.Total C → C) a).ker) ↦
+          (⟨q.proj, q.snd⟩ : TangentBundle J (Quiver.Total C))) :=
+    ⟨isImmersion_totalSpace_subbundle hD.contMDiff_totalSpace_inclusion,
+      isEmbedding_totalSpace_subbundle E' _ _⟩
   have hu : ContMDiffAt I J n (unitMap I J C) (f y).proj :=
     ((unitMap I J C).contMDiff.of_le hn).contMDiffAt
   refine (Bundle.Pullback.contMDiffAt_iff (F := Fin (finrank ℝ E' - finrank ℝ E) → ℝ)
     (E := fun a : Quiver.Total C ↦ (mfderiv J I (Quiver.Total.left : Quiver.Total C → C) a).ker)
-    (unitMap I J C) (q := f) hu).trans ⟨fun h ↦ ?_, fun h ↦ ⟨?_, ?_⟩⟩
-  · exact ((hD.contMDiff_totalSpace_inclusion.of_le hn).contMDiffAt).comp y h.2
-  · -- The base point is the source of the unit below it.
-    exact ((contMDiff_source I J C).of_le hn).contMDiffAt.comp y
-      ((contMDiff_proj (TangentSpace J : Quiver.Total C → Type _)).contMDiffAt.comp y h)
-  · exact hD.contMDiffAt_totalSpace_mk hn h
-      fun z ↦ (f z).snd.property
+    (unitMap I J C) (q := f) hu).trans
+      ⟨fun h ↦ (hemb.of_le hn).contMDiffAt_iff_comp.1 h.2,
+        fun h ↦ ⟨?_, (hemb.of_le hn).contMDiffAt_iff_comp.2 h⟩⟩
+  -- The base point is the source of the unit below it.
+  exact ((contMDiff_source I J C).of_le hn).contMDiffAt.comp y
+    ((contMDiff_proj (TangentSpace J : Quiver.Total C → Type _)).contMDiffAt.comp y h)
 
 /-- A map into the total space of the Lie algebroid of a Lie groupoid is `C^n`, for `n ≤ ∞`,
 exactly when it is `C^n` as a map into the tangent bundle of the arrows. -/
@@ -275,14 +248,21 @@ restricted to the source-vertical vectors at the units, as a smooth bundle map `
 def lieAlgebroidAnchor :
     Cₛ^∞⟮I; (Fin (finrank ℝ E' - finrank ℝ E) → ℝ) →L[ℝ] E,
       fun x : C ↦ lieAlgebroidFiber I J x →L[ℝ] TangentSpace I x⟯ where
-  toFun x := (mfderiv J I (Quiver.Total.right : Quiver.Total C → C) ⟨x, x, 𝟙 x⟩).comp
-    (lieAlgebroidFiber I J x).subtypeL
+  toFun x := (mfderiv J I (Quiver.Total.right : Quiver.Total C → C) ⟨x, x, 𝟙 x⟩).domRestrict
+    (lieAlgebroidFiber I J x)
   contMDiff_toFun :=
     haveI : IsManifold I 1 C := .of_le (n := ∞) (by simp)
     haveI : IsManifold J 1 (Quiver.Total C) := .of_le (n := ∞) (by simp)
     (contMDiff_hom_bundle_iff (E₂ := (TangentSpace I : C → Type _)) _).2 <|
       (contMDiff_target I J C).mfderiv_apply_sectionAlong
         (contMDiff_totalSpace_lieAlgebroidFiber_inclusion I J C) (by simp)
+
+/-- The anchor at `x` is the restriction of `dt` to the source-vertical vectors at `1_x`. -/
+theorem lieAlgebroidAnchor_eq_domRestrict (x : C) :
+    lieAlgebroidAnchor I J C x =
+      (mfderiv J I (Quiver.Total.right : Quiver.Total C → C) ⟨x, x, 𝟙 x⟩).domRestrict
+        (lieAlgebroidFiber I J x) :=
+  (rfl)
 
 /-- The anchor of the Lie algebroid of a Lie groupoid is the differential of the target map. -/
 @[simp]
@@ -295,11 +275,8 @@ theorem lieAlgebroidAnchor_apply (x : C) (a : lieAlgebroidFiber I J x) :
 `TauCeti.IsLieGroupoid.anchorRank I J x`. -/
 theorem finrank_range_lieAlgebroidAnchor (x : C) :
     finrank ℝ (lieAlgebroidAnchor I J C x).range = anchorRank I J x := by
-  have h : (lieAlgebroidAnchor I J C x).range = (lieAlgebroidFiber I J x).map
-      (mfderiv J I (Quiver.Total.right : Quiver.Total C → C) ⟨x, x, 𝟙 x⟩).toLinearMap := by
-    ext w
-    simp
-  rw [h, anchorRank_def, lieAlgebroidFiber_def]
+  rw [lieAlgebroidAnchor_eq_domRestrict, ContinuousLinearMap.toLinearMap_domRestrict,
+    LinearMap.range_domRestrict, anchorRank_def, lieAlgebroidFiber_def]
 
 end IsLieGroupoid
 

@@ -224,6 +224,24 @@ theorem inTangentCoordinates_eq_continuousLinearEquivAt_trans {N : Type*} {f : N
   -- Both sides are the same composite of three maps, associated differently.
   rfl
 
+/-- A field `ϕ` of linear maps between tangent spaces, read in the tangent coordinates of `x₀`,
+sends the coordinates of a tangent vector `v` at `f x` to the coordinates of `ϕ x v`. -/
+theorem inTangentCoordinates_apply_trivializationAt {N : Type*} {f : N → M} {g : N → M'}
+    {ϕ : Π x : N, TangentSpace I (f x) →L[𝕜] TangentSpace I' (g x)} {x₀ x : N}
+    (hx : f x ∈ (trivializationAt E (TangentSpace I) (f x₀)).baseSet)
+    (hy : g x ∈ (trivializationAt E' (TangentSpace I') (g x₀)).baseSet)
+    (v : TangentSpace I (f x)) :
+    inTangentCoordinates I I' f g ϕ x₀ x
+        (trivializationAt E (TangentSpace I) (f x₀) ⟨f x, v⟩).2 =
+      (trivializationAt E' (TangentSpace I') (g x₀) ⟨g x, ϕ x v⟩).2 := by
+  rw [inTangentCoordinates, ContinuousLinearMap.inCoordinates_eq hx hy,
+    ← Trivialization.continuousLinearEquivAt_apply' (R := 𝕜) _ ⟨f x, v⟩
+      ((Trivialization.mem_source _).2 hx),
+    ← Trivialization.continuousLinearEquivAt_apply' (R := 𝕜) _ ⟨g x, ϕ x v⟩
+      ((Trivialization.mem_source _).2 hy)]
+  simp only [ContinuousLinearMap.comp_apply, ContinuousLinearEquiv.coe_coe,
+    ContinuousLinearEquiv.symm_apply_apply]
+
 end TauCeti.Manifold
 
 /-- The derivative within `range I` of the coordinate expression of `f` in the extended charts at

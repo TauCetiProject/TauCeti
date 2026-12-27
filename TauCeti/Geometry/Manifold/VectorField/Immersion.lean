@@ -8,6 +8,7 @@ module
 public import Mathlib.Geometry.Manifold.Immersion
 public import TauCeti.Geometry.Manifold.VectorField.Related
 import TauCeti.Geometry.Manifold.ContMDiff.LeftInverse
+import TauCeti.Geometry.Manifold.MFDeriv.Coordinates
 import TauCeti.Topology.VectorBundle.Coordinates
 
 /-!
@@ -29,9 +30,8 @@ indicated regularity at that point.
 
 ## Main results
 
-* `ContMDiffAt.sectionAlong_of_mfderiv`, `ContMDiffAt.vectorField_of_mfderiv`: regularity of a
-  tangent field along a map, or of a vector field, can be tested after a split-injective
-  differential.
+* `ContMDiffAt.sectionAlong_of_mfderiv`: regularity of a tangent field along a map, in particular
+  of a vector field, can be tested after a split-injective differential.
 * `ContMDiffAt.exists_vectorField_mfderiv_eventuallyEq`: a local related field from local
   tangency and a split differential at the point.
 * `ContMDiff.existsUnique_vectorField_mfderiv_eq`: construction and uniqueness of the
@@ -67,8 +67,8 @@ variable {𝕜 : Type*} [NontriviallyNormedField 𝕜]
 
 /-- A tangent field `X` along a `C^m` map `b` is `C^m` at `y₀` if its image under the differential
 of a map `f` that is `C^n` at `b y₀` is, provided `m + 1 ≤ n` and the differential of `f` at `b y₀`
-has a continuous linear left inverse. This is a converse of
-`ContMDiffAt.mfderiv_apply_sectionAlong`. -/
+has a continuous linear left inverse. For `b = id` this is a statement about vector fields. It is a
+converse of `ContMDiffAt.mfderiv_apply_sectionAlong`. -/
 theorem ContMDiffAt.sectionAlong_of_mfderiv {EP HP P : Type*} [NormedAddCommGroup EP]
     [NormedSpace 𝕜 EP] [TopologicalSpace HP] {IP : ModelWithCorners 𝕜 EP HP} [TopologicalSpace P]
     [ChartedSpace HP P] {b : P → M} {X : Π y : P, TangentSpace I (b y)} {y₀ : P}
@@ -81,9 +81,8 @@ theorem ContMDiffAt.sectionAlong_of_mfderiv {EP HP P : Type*} [NormedAddCommGrou
   have hA := (hf.mfderiv_const hmn).comp y₀ hb
   have hx := FiberBundle.mem_baseSet_trivializationAt' (F := E) (E := TangentSpace I) (b y₀)
   have hy := FiberBundle.mem_baseSet_trivializationAt' (F := F) (E := TangentSpace J) (f (b y₀))
-  have hleft : (inTangentCoordinates I J id f (mfderiv I J f) (b y₀) (b y₀)).HasLeftInverse := by
-    rw [inTangentCoordinates, id_eq, hasLeftInverse_inCoordinates_iff hx hy]
-    exact hinj
+  have hleft : (inTangentCoordinates I J id f (mfderiv I J f) (b y₀) (b y₀)).HasLeftInverse :=
+    (hasLeftInverse_inCoordinates_iff hx hy).2 hinj
   refine Bundle.contMDiffAt_totalSpace_iff.mpr ⟨hb, ?_⟩
   apply ContMDiffAt.of_clm_apply
     (A := inTangentCoordinates I J id f (mfderiv I J f) (b y₀) ∘ b)
@@ -95,24 +94,7 @@ theorem ContMDiffAt.sectionAlong_of_mfderiv {EP HP P : Type*} [NormedAddCommGrou
     ((trivializationAt F (TangentSpace J) (f (b y₀))).open_baseSet.mem_nhds hy)
   -- Applying the coordinate differential to the source coordinates gives the target coordinates.
   filter_upwards [hsrc, htgt] with x hx' hy'
-  rw [Set.mem_preimage, Function.comp_apply] at hy'
-  rw [Set.mem_preimage] at hx'
-  rw [Function.comp_apply, inTangentCoordinates, id_eq, id_eq, inCoordinates_eq hx' hy']
-  simp only [ContinuousLinearMap.comp_apply, ContinuousLinearEquiv.coe_coe,
-    Trivialization.coe_continuousLinearEquivAt_eq,
-    Trivialization.symm_continuousLinearEquivAt_eq,
-    Trivialization.symmL_apply _ hx', Trivialization.symm_apply_apply_mk _ hx',
-    Trivialization.continuousLinearMapAt_apply_of_mem 𝕜 _ hy']
-
-/-- A vector field is `C^m` if its image under the differential of a `C^n` map is `C^m`,
-provided `m + 1 ≤ n` and the differential at the point has a continuous linear left inverse. -/
-theorem ContMDiffAt.vectorField_of_mfderiv
-    (hf : ContMDiffAt I J n f x₀) (hmn : m + 1 ≤ n)
-    (hinj : (mfderiv I J f x₀).HasLeftInverse)
-    (hX : ContMDiffAt I J.tangent m
-      (fun x ↦ (⟨f x, mfderiv I J f x (X x)⟩ : TangentBundle J N)) x₀) :
-    ContMDiffAt I I.tangent m (T% X) x₀ :=
-  hf.sectionAlong_of_mfderiv contMDiffAt_id hmn hinj hX
+  exact TauCeti.Manifold.inTangentCoordinates_apply_trivializationAt (f := id) hx' hy' (X x)
 
 /-- A field that is `C^m` at the image point and tangent along a map near its source point has
 a local `C^m` related field when the map is `C^n` there, `m + 1 ≤ n`, and its differential has
@@ -133,7 +115,7 @@ theorem ContMDiffAt.exists_vectorField_mfderiv_eventuallyEq
     dsimp only [X]
     rw [dite_eq_left hx]
     exact Classical.choose_spec hx
-  refine ⟨X, hf.vectorField_of_mfderiv hmn hinj ?_, hXV⟩
+  refine ⟨X, hf.sectionAlong_of_mfderiv contMDiffAt_id hmn hinj ?_, hXV⟩
   have hpush :
       (fun x ↦ (⟨f x, mfderiv I J f x (X x)⟩ : TangentBundle J N)) =ᶠ[𝓝 x₀]
         (T% V) ∘ f := hXV.mono fun x hx ↦ congrArg
@@ -182,7 +164,7 @@ theorem Manifold.IsImmersion.contMDiffOn_vectorField_of_mfderiv_eq [CompleteSpac
     isDiffImmersionAt_iff.mp (hf.isDiffImmersionAt hl x)
   -- `E` is complete, as a retract of `F` through the differential and its left inverse.
   have : CompleteSpace E := HasLeftInverse.completeSpace (E := E) (F := F) hinj
-  exact ((hfU.contMDiffAt hUx).vectorField_of_mfderiv hmn hinj
+  exact ((hfU.contMDiffAt hUx).sectionAlong_of_mfderiv contMDiffAt_id hmn hinj
     ((hL.contMDiffAt hUx).congr_of_eventuallyEq (eventually_of_mem hUx fun z hz ↦
       congrArg (TotalSpace.mk' F (f z)) (hX z hz)))).contMDiffWithinAt
 

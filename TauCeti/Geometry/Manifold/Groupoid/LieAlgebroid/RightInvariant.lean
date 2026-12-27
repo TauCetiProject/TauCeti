@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.Groupoid.LieAlgebroid.Action
-import TauCeti.Geometry.Manifold.SmoothEmbedding.Basic
 
 /-!
 # Right-invariant vector fields on a Lie groupoid
@@ -22,8 +21,8 @@ A section `a` of the Lie algebroid `A(Γ) = u^*(ker ds)` extends to the right-in
 `a^R(g) = dR_g(a(t(g)))` (`TauCeti.IsLieGroupoid.rightInvariantField`). This is the infinitesimal
 action of `a` for the action of `Γ` on its arrows by composition, whose orbit map at `g` is the
 right translation `R_g`; so `a^R` is smooth when `a` is. It restricts to `a` along the units, and
-every right-invariant field is the extension of its restriction. Hence smooth sections of `A(Γ)` and
-smooth right-invariant vector fields on `Γ` are linearly equivalent
+every right-invariant field is the extension of its restriction. Hence `C^n` sections of `A(Γ)` and
+`C^n` right-invariant vector fields on `Γ` are linearly equivalent, for `n ≤ ∞`
 (`TauCeti.IsLieGroupoid.rightInvariantEquiv`). The target map relates `a^R` to the anchor of `a`:
 `dt(a^R(g)) = ρ(a(t(g)))`.
 
@@ -34,8 +33,9 @@ smooth right-invariant vector fields on `Γ` are linearly equivalent
 * `TauCeti.IsLieGroupoid.IsRightInvariant`: right-invariant source-vertical vector fields.
 * `TauCeti.IsLieGroupoid.IsRightInvariant.restrict`: the restriction of a right-invariant field to
   the units, a section of the Lie algebroid.
-* `TauCeti.IsLieGroupoid.rightInvariantSections`: the space of smooth right-invariant vector fields.
-* `TauCeti.IsLieGroupoid.rightInvariantEquiv`: the linear equivalence of `Γ(A(Γ))` with that space.
+* `TauCeti.IsLieGroupoid.rightInvariantSections`: the space of `C^n` right-invariant vector fields.
+* `TauCeti.IsLieGroupoid.rightInvariantEquiv`: the linear equivalence of the `C^n` sections of
+  `A(Γ)` with that space, for `n ≤ ∞`.
 
 ## Main results
 
@@ -44,6 +44,7 @@ smooth right-invariant vector fields on `Γ` are linearly equivalent
 * `TauCeti.IsLieGroupoid.rightInvariantField_unit`: `a^R(1_x) = a(x)`.
 * `TauCeti.IsLieGroupoid.IsRightInvariant.rightInvariantField_restrict`: a right-invariant field is
   the extension of its restriction to the units.
+* `TauCeti.IsLieGroupoid.mfderiv_source_rightInvariantField`: `ds(a^R(g)) = 0`.
 * `TauCeti.IsLieGroupoid.mfderiv_target_rightInvariantField`: `dt(a^R(g)) = ρ(a(t(g)))`.
 
 ## References
@@ -129,6 +130,7 @@ theorem rightInvariantField_zero :
 
 /-- The right-invariant extension is linear over functions on the objects, which act on fields on
 the arrows through the target map: `(f • a)^R = (f ∘ t) • a^R`. -/
+@[simp]
 theorem rightInvariantField_smul (f : C → ℝ) (a : ∀ x : C, lieAlgebroidFiber I J x) :
     rightInvariantField (fun x ↦ f x • a x) = fun g ↦ f g.right • rightInvariantField a g := by
   ext1 g
@@ -146,11 +148,9 @@ theorem mk_rightInvariantField (a : ∀ x : C, lieAlgebroidFiber I J x) (g : Qui
         ⟨⟨⟨x, x, 𝟙 x⟩, rfl⟩, (lieAlgebroidFiberEquiv I J x).symm (a x)⟩ := by
   subst hx
   let := sourceFiberChartedSpace I J g.right
-  have h := IsLieGroupoidAction.mk_lieAlgebroidAction_lieAlgebroidFiberEquiv I J J
-    (p := (Quiver.Total.right : Quiver.Total C → C)) g
-    ((lieAlgebroidFiberEquiv I J g.right).symm (a g.right))
-  rw [ContinuousLinearEquiv.apply_symm_apply] at h
-  simpa only [rightInvariantField_def, GroupoidAction.act_totalRight] using h
+  simpa only [rightInvariantField_def, GroupoidAction.act_totalRight] using
+    IsLieGroupoidAction.mk_lieAlgebroidAction I J J
+      (p := (Quiver.Total.right : Quiver.Total C → C)) g (a g.right)
 
 /-- **The right-invariant extension restricts to the section along the units**: `a^R(1_x) = a(x)`.
 -/
@@ -161,10 +161,9 @@ theorem rightInvariantField_unit (a : ∀ x : C, lieAlgebroidFiber I J x) (x : C
   refine TotalSpace.mk_injective (F := E') _ ((mk_rightInvariantField a ⟨x, x, 𝟙 x⟩ rfl).trans ?_)
   -- Right translation by the unit is the inclusion of the source fibre.
   have h : (fun k : {a : Quiver.Total C // a.left = x} ↦
-      (⟨x, x, 𝟙 x⟩ : Quiver.Total C).comp k.val k.property.symm) = Subtype.val := by
-    ext1 ⟨k, hk⟩
-    subst hk
-    exact k.unit_comp
+      (⟨x, x, 𝟙 x⟩ : Quiver.Total C).comp k.val k.property.symm) = Subtype.val :=
+    funext fun k ↦ (coe_rightMulDiffeomorph_apply I J ⟨x, x, 𝟙 x⟩ k).symm.trans
+      (congrArg Subtype.val (DFunLike.congr_fun (rightMulDiffeomorph_unit I J x) k))
   rw [h]
   exact congrArg (TotalSpace.mk _) (mfderiv_coe_lieAlgebroidFiberEquiv_symm I J x (a x))
 
@@ -176,47 +175,58 @@ theorem mfderiv_target_rightInvariantField (a : ∀ x : C, lieAlgebroidFiber I J
       lieAlgebroidAnchor I J C g.right (a g.right) :=
   IsLieGroupoidAction.mfderiv_lieAlgebroidAction I J J g (a g.right)
 
+/-- The right-invariant extension of a section is source-vertical: `ds(a^R(g)) = 0`. -/
+@[simp]
+theorem mfderiv_source_rightInvariantField (a : ∀ x : C, lieAlgebroidFiber I J x)
+    (g : Quiver.Total C) :
+    mfderiv J I (Quiver.Total.left : Quiver.Total C → C) g (rightInvariantField a g) = 0 := by
+  let := sourceFiberChartedSpace I J g.right
+  have hs := (contMDiff_source I J C).mdifferentiable (by simp)
+  have hR := (contMDiff_comp_const_left I J g).mdifferentiable (by simp)
+  -- The source map is constant on the image of a right translation.
+  have h : (Quiver.Total.left : Quiver.Total C → C) ∘
+      (fun k : {a : Quiver.Total C // a.left = g.right} ↦ g.comp k.val k.property.symm) =
+        fun _ ↦ g.left := funext fun k ↦ Quiver.Total.comp_left _ _ _
+  have h₀ := congrArg (tangentMap J I (Quiver.Total.left : Quiver.Total C → C))
+    (mk_rightInvariantField a g rfl)
+  have h₁ := congrFun (tangentMap_comp hs hR)
+    ⟨⟨⟨g.right, g.right, 𝟙 g.right⟩, rfl⟩, (lieAlgebroidFiberEquiv I J g.right).symm (a g.right)⟩
+  rw [h] at h₁
+  refine TotalSpace.mk_injective (F := E) _ ((h₀.trans h₁.symm).trans ?_)
+  simp only [tangentMap, mfderiv_const, zero_apply]
+
 /-- **The right-invariant extension of a section is right-invariant.** -/
 theorem isRightInvariant_rightInvariantField (a : ∀ x : C, lieAlgebroidFiber I J x) :
     IsRightInvariant I J (rightInvariantField a) where
-  mfderiv_source g := by
-    let := sourceFiberChartedSpace I J g.right
-    have hs := (contMDiff_source I J C).mdifferentiable (by simp)
-    have hR := (contMDiff_comp_const_left I J g).mdifferentiable (by simp)
-    -- The source map is constant on the image of a right translation.
-    have h : (Quiver.Total.left : Quiver.Total C → C) ∘
-        (fun k : {a : Quiver.Total C // a.left = g.right} ↦ g.comp k.val k.property.symm) =
-          fun _ ↦ g.left := funext fun k ↦ Quiver.Total.comp_left _ _ _
-    have h₀ := congrArg (tangentMap J I (Quiver.Total.left : Quiver.Total C → C))
-      (mk_rightInvariantField a g rfl)
-    have h₁ := congrFun (tangentMap_comp hs hR)
-      ⟨⟨⟨g.right, g.right, 𝟙 g.right⟩, rfl⟩, (lieAlgebroidFiberEquiv I J g.right).symm (a g.right)⟩
-    rw [h] at h₁
-    refine TotalSpace.mk_injective (F := E) _ ((h₀.trans h₁.symm).trans ?_)
-    simp [tangentMap]
+  mfderiv_source := mfderiv_source_rightInvariantField a
   mfderiv_comp g h hgh := by
+    obtain ⟨s, y, φ⟩ := h
+    dsimp only at hgh
+    subst hgh
+    let h : Quiver.Total C := ⟨g.right, y, φ⟩
     let := sourceFiberChartedSpace I J g.right
     let := sourceFiberChartedSpace I J h.right
     intro v hv
-    have := isManifold_sourceFiber I J g.right
     have hval := isSmoothEmbedding_coe_sourceFiber I J g.right
     have hg := (contMDiff_comp_const_left I J g).mdifferentiable (by simp)
     -- Right translation by `h`, as a map between source fibres.
     let O : {a : Quiver.Total C // a.left = h.right} → {a : Quiver.Total C // a.left = g.right} :=
-      fun k ↦ ⟨h.comp k.val k.property.symm, (Quiver.Total.comp_left _ _ _).trans hgh⟩
-    have hO : MDifferentiable _ _ O :=
-      (hval.contMDiff_iff_comp.2 (contMDiff_comp_const_left I J h)).mdifferentiable (by simp)
+      rightMulDiffeomorph I J h
+    have hO : MDifferentiable _ _ O := (rightMulDiffeomorph I J h).mdifferentiable (by simp)
+    have hO_coe (k) : (O k).val = h.comp k.val k.property.symm :=
+      coe_rightMulDiffeomorph_apply I J h k
     let w : TangentBundle 𝓘(ℝ, Fin (finrank ℝ E' - finrank ℝ E) → ℝ)
         {a : Quiver.Total C // a.left = h.right} :=
       ⟨⟨⟨h.right, h.right, 𝟙 h.right⟩, rfl⟩, (lieAlgebroidFiberEquiv I J h.right).symm (a h.right)⟩
     -- The tangent vector `v` at `h` is the translate of the value of `a` at the unit.
-    have hvw : tangentMap _ _ O w = ⟨⟨h, hgh⟩, v⟩ := by
+    have hvw : tangentMap _ _ O w = ⟨⟨h, rfl⟩, v⟩ := by
       refine hval.tangentMap_injective (by simp) ?_
       rw [← Function.comp_apply (f := tangentMap _ _ Subtype.val),
-        ← tangentMap_comp (hval.contMDiff.mdifferentiable (by simp)) hO]
+        ← tangentMap_comp (hval.contMDiff.mdifferentiable (by simp)) hO,
+        show Subtype.val ∘ O = _ from funext hO_coe]
       exact (mk_rightInvariantField a h rfl).symm.trans (congrArg (TotalSpace.mk h) hv.symm)
     refine TotalSpace.mk_injective (F := E') _ ?_
-    refine Eq.trans ?_ (mk_rightInvariantField a (g.comp h hgh.symm)
+    refine Eq.trans ?_ (mk_rightInvariantField a (g.comp h rfl)
       (Quiver.Total.comp_right _ _ _)).symm
     refine (congrArg (tangentMap _ J
       (fun k : {a : Quiver.Total C // a.left = g.right} ↦ g.comp k.val k.property.symm))
@@ -225,6 +235,7 @@ theorem isRightInvariant_rightInvariantField (a : ∀ x : C, lieAlgebroidFiber I
       ← tangentMap_comp hg hO]
     -- Translating by `h` and then by `g` is translating by `g ≫ h`.
     refine congrFun (congrArg (tangentMap _ J) (funext fun k ↦ ?_)) w
+    simp only [Function.comp_apply, hO_coe]
     exact (Quiver.Total.comp_assoc _ _ _ _ _ _ _).symm
 
 /-- **The right-invariant extension of a smooth section is smooth.** If the section `a` of the Lie
@@ -302,9 +313,9 @@ theorem isRightInvariant_iff_exists {Y : ∀ g : Quiver.Total C, TangentSpace J 
 
 variable (I J C)
 
-/-- The space of smooth right-invariant vector fields on a Lie groupoid. -/
-def rightInvariantSections :
-    Submodule ℝ Cₛ^∞⟮J; E', (TangentSpace J : Quiver.Total C → Type _)⟯ where
+/-- The space of `C^n` right-invariant vector fields on a Lie groupoid. -/
+def rightInvariantSections (n : ℕ∞ω) :
+    Submodule ℝ Cₛ^n⟮J; E', (TangentSpace J : Quiver.Total C → Type _)⟯ where
   carrier := {Y | IsRightInvariant I J Y}
   zero_mem' := isRightInvariant_iff_exists.2 ⟨0, rightInvariantField_zero⟩
   add_mem' {Y Z} hY hZ := by
@@ -318,27 +329,29 @@ def rightInvariantSections :
     rw [rightInvariantField_smul (fun _ ↦ c), ha, ContMDiffSection.coe_smul,
       Pi.smul_def]
 
+variable {n : ℕ∞ω}
+
 variable {I J C} in
 @[simp]
 theorem mem_rightInvariantSections_iff
-    {Y : Cₛ^∞⟮J; E', (TangentSpace J : Quiver.Total C → Type _)⟯} :
-    Y ∈ rightInvariantSections I J C ↔ IsRightInvariant I J Y :=
+    {Y : Cₛ^n⟮J; E', (TangentSpace J : Quiver.Total C → Type _)⟯} :
+    Y ∈ rightInvariantSections I J C n ↔ IsRightInvariant I J Y :=
   Iff.rfl
 
-/-- **Smooth sections of the Lie algebroid are smooth right-invariant vector fields.** The
-right-invariant extension `a ↦ a^R` is a linear equivalence from the smooth sections of the Lie
-algebroid of a Lie groupoid to the smooth right-invariant vector fields, with inverse the
+/-- **Sections of the Lie algebroid are right-invariant vector fields.** For `n ≤ ∞`, the
+right-invariant extension `a ↦ a^R` is a linear equivalence from the `C^n` sections of the Lie
+algebroid of a Lie groupoid to the `C^n` right-invariant vector fields, with inverse the
 restriction to the units. -/
-def rightInvariantEquiv :
-    Cₛ^∞⟮I; Fin (finrank ℝ E' - finrank ℝ E) → ℝ, fun x : C ↦ lieAlgebroidFiber I J x⟯ ≃ₗ[ℝ]
-      rightInvariantSections I J C where
-  toFun a := ⟨⟨rightInvariantField a, a.contMDiff.rightInvariantField le_rfl⟩,
+def rightInvariantEquiv (hn : n ≤ ∞) :
+    Cₛ^n⟮I; Fin (finrank ℝ E' - finrank ℝ E) → ℝ, fun x : C ↦ lieAlgebroidFiber I J x⟯ ≃ₗ[ℝ]
+      rightInvariantSections I J C n where
+  toFun a := ⟨⟨rightInvariantField a, a.contMDiff.rightInvariantField hn⟩,
     isRightInvariant_rightInvariantField a⟩
   map_add' a b := Subtype.ext <| ContMDiffSection.coe_injective <| rightInvariantField_add a b
   map_smul' c a := Subtype.ext <| ContMDiffSection.coe_injective <|
     rightInvariantField_smul (fun _ ↦ c) a
   invFun Y := ⟨(mem_rightInvariantSections_iff.1 Y.property).restrict,
-    IsRightInvariant.contMDiff_restrict _ le_rfl Y.val.contMDiff⟩
+    IsRightInvariant.contMDiff_restrict _ hn Y.val.contMDiff⟩
   left_inv a := ContMDiffSection.coe_injective <| IsRightInvariant.restrict_rightInvariantField a
   right_inv Y := Subtype.ext <| ContMDiffSection.coe_injective <|
     (mem_rightInvariantSections_iff.1 Y.property).rightInvariantField_restrict
@@ -346,17 +359,18 @@ def rightInvariantEquiv :
 variable {C}
 
 @[simp]
-theorem coe_rightInvariantEquiv_apply
-    (a : Cₛ^∞⟮I; Fin (finrank ℝ E' - finrank ℝ E) → ℝ, fun x : C ↦ lieAlgebroidFiber I J x⟯)
+theorem coe_rightInvariantEquiv_apply (hn : n ≤ ∞)
+    (a : Cₛ^n⟮I; Fin (finrank ℝ E' - finrank ℝ E) → ℝ, fun x : C ↦ lieAlgebroidFiber I J x⟯)
     (g : Quiver.Total C) :
-    (rightInvariantEquiv I J C a : Cₛ^∞⟮J; E', (TangentSpace J : Quiver.Total C → Type _)⟯) g =
+    (rightInvariantEquiv I J C hn a : Cₛ^n⟮J; E', (TangentSpace J : Quiver.Total C → Type _)⟯) g =
       rightInvariantField a g :=
   (rfl)
 
 @[simp]
-theorem coe_rightInvariantEquiv_symm_apply (Y : rightInvariantSections I J C) (x : C) :
-    ((rightInvariantEquiv I J C).symm Y x : TangentSpace J (⟨x, x, 𝟙 x⟩ : Quiver.Total C)) =
-      (Y : Cₛ^∞⟮J; E', (TangentSpace J : Quiver.Total C → Type _)⟯) ⟨x, x, 𝟙 x⟩ :=
+theorem coe_rightInvariantEquiv_symm_apply (hn : n ≤ ∞) (Y : rightInvariantSections I J C n)
+    (x : C) :
+    ((rightInvariantEquiv I J C hn).symm Y x : TangentSpace J (⟨x, x, 𝟙 x⟩ : Quiver.Total C)) =
+      (Y : Cₛ^n⟮J; E', (TangentSpace J : Quiver.Total C → Type _)⟯) ⟨x, x, 𝟙 x⟩ :=
   (rfl)
 
 end IsLieGroupoid
