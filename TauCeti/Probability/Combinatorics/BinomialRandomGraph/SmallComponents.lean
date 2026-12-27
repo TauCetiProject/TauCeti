@@ -48,6 +48,8 @@ For disjoint `A` and `B` the joint probability and the product differ by the fac
   concentration at finite `n`.
 * `SimpleGraph.isBigO_binomialRandom_real_rpow_le_abs_card_le_componentSize_sub_integral`:
   concentration on the scale `n ^ a`, `a > 1 / 2`, for `n p` bounded and `k` of order `log n`.
+* `SimpleGraph.isBigO_binomialRandom_real_rpow_le_abs_card_mul_log_le_componentSize_sub_integral`:
+  the case of the edge probabilities `c / n` and of components with at least `K log n` vertices.
 
 ## References
 
@@ -64,29 +66,6 @@ open Finset MeasureTheory Measure ProbabilityTheory unitInterval Filter Asymptot
 namespace SimpleGraph
 
 variable {V : Type*} [Fintype V] (p : I)
-
-/-- A sum over the vertices of a function of the component size is a sum over the vertex sets of
-the components. -/
-private theorem sum_componentSize_eq_sum_mul_indicator (g : ℕ → ℝ) (G : SimpleGraph V) :
-    ∑ v, g (G.componentSize v) = ∑ A : Finset V, #A * g #A *
-      {G : SimpleGraph V | ∃ C : G.ConnectedComponent, C.supp = (A : Set V)}.indicator
-        (1 : SimpleGraph V → ℝ) G := by
-  classical
-  rw [← sum_fiberwise univ (fun v ↦ (G.connectedComponentMk v).supp.toFinset)]
-  refine sum_congr rfl fun A _ ↦ ?_
-  by_cases hA : ∃ C : G.ConnectedComponent, C.supp = (A : Set V)
-  · obtain ⟨C, hC⟩ := hA
-    have hmem (v : V) : (G.connectedComponentMk v).supp.toFinset = A ↔ v ∈ A := by
-      rw [← Finset.coe_inj, Set.coe_toFinset, ← hC, ConnectedComponent.supp_inj, ← mem_coe, ← hC,
-        ConnectedComponent.mem_supp_iff]
-    have hsize {v : V} (hv : v ∈ A) : G.componentSize v = #A := by
-      rw [componentSize_def, Nat.card_coe_set_eq, Set.ncard_eq_toFinset_card', (hmem v).2 hv]
-    simp only [hmem, filter_univ_mem]
-    rw [sum_congr rfl fun v hv ↦ by rw [hsize hv], Set.indicator_of_mem (by exact ⟨C, hC⟩)]
-    simp
-  · rw [Set.indicator_of_notMem (by exact hA), mul_zero]
-    refine sum_eq_zero fun v hv ↦ (hA ⟨G.connectedComponentMk v, ?_⟩).elim
-    simp [← (mem_filter_univ _).1 hv]
 
 omit [Fintype V] in
 /-- The covariance of the events that `A` and that `B` is the vertex set of a component is at most
@@ -143,24 +122,22 @@ theorem variance_sum_componentSize_le {f : ℕ → ℝ} (hf : ∀ m, 0 ≤ f m) 
     {G | ∃ C : G.ConnectedComponent, C.supp = (A : Set V)}
   have hfirst : ∫ G, ∑ v, G.componentSize v * f (G.componentSize v) ^ 2 ∂G(V, p) =
       ∑ A : Finset V, (#A * f #A) ^ 2 * G(V, p).real (D A) := by
+    have h := integral_const_add_sum_mul_indicator G(V, p) 0 univ
+      (fun A : Finset V ↦ (#A * (#A * f #A ^ 2) : ℝ)) (S := D) fun _ _ ↦ .of_discrete
+    simp only [zero_add, zero_mul] at h
     simp_rw [sum_componentSize_eq_sum_mul_indicator (fun m ↦ m * f m ^ 2)]
-    rw [integral_finsetSum _ fun _ _ ↦ .of_finite]
-    refine sum_congr rfl fun A _ ↦ ?_
-    rw [integral_const_mul, integral_indicator_one .of_discrete]
-    ring
+    exact h.trans (sum_congr rfl fun A _ ↦ by ring)
   have hsecond : ∫ G, (∑ v, G.componentSize v * f (G.componentSize v)) ^ 2 ∂G(V, p) =
       ∑ A : Finset V, ∑ B : Finset V,
         #A * f #A * (#B * f #B) * (#A * #B * G(V, p).real (D A ∩ D B)) := by
-    simp_rw [sum_componentSize_eq_sum_mul_indicator (fun m ↦ m * f m), sq, sum_mul_sum]
-    rw [integral_finsetSum _ fun _ _ ↦ .of_finite]
-    refine sum_congr rfl fun A _ ↦ ?_
-    rw [integral_finsetSum _ fun _ _ ↦ .of_finite]
-    refine sum_congr rfl fun B _ ↦ ?_
-    rw [← integral_indicator_one .of_discrete, Set.inter_indicator_one, ← integral_const_mul,
-      ← integral_const_mul]
-    congr 1 with G
-    simp only [D, Pi.mul_apply]
-    ring
+    have h := integral_const_add_sum_mul_indicator G(V, p) 0 univ
+      (fun x : Finset V × Finset V ↦ (#x.1 * (#x.1 * f #x.1) * (#x.2 * (#x.2 * f #x.2)) : ℝ))
+      (S := fun x ↦ D x.1 ∩ D x.2) fun _ _ ↦ .of_discrete
+    simp only [zero_add, zero_mul, Fintype.sum_prod_type, Set.inter_indicator_one,
+      Pi.mul_apply] at h
+    simp_rw [sum_componentSize_eq_sum_mul_indicator (fun m ↦ m * f m), sq, sum_mul_sum,
+      mul_mul_mul_comm _ (Set.indicator _ _ _)]
+    exact h.trans (sum_congr rfl fun A _ ↦ sum_congr rfl fun B _ ↦ by ring)
   simp_rw [sum_componentSize_eq_sum_mul_indicator f]
   rw [variance_fun_sum fun _ ↦ .of_discrete, hfirst, hsecond, mul_sum, ← sum_add_distrib]
   simp_rw [covariance_const_mul_left, covariance_const_mul_right,
@@ -182,6 +159,16 @@ theorem variance_sum_componentSize_le {f : ℕ → ℝ} (hf : ∀ m, 0 ≤ f m) 
         congr 1
         exact sum_congr rfl fun B _ ↦ by ring
 
+/-- The sizes of the components with fewer than `k` vertices, summed over the vertices in these
+components, add up to at most `n k` on `n` vertices. -/
+private theorem sum_ite_componentSize_lt_le (G : SimpleGraph V) (k : ℕ) :
+    ∑ v, (if G.componentSize v < k then (G.componentSize v : ℝ) else 0) ≤ Fintype.card V * k := by
+  rw [← nsmul_eq_mul]
+  refine sum_le_card_nsmul _ _ _ fun v _ ↦ ?_
+  split_ifs with h
+  · exact_mod_cast h.le
+  · positivity
+
 /-- **The variance of the number of vertices in large components, by the small components.** On `n`
 vertices, the number of vertices of `G(V, p)` in components with at least `k` vertices has variance
 at most `(1 + p n k) ∑ v, E[|C(v)|; |C(v)| < k]`, where `|C(v)|` is the size of the component
@@ -202,12 +189,6 @@ theorem variance_card_le_componentSize_le_mul_sum_integral (k : ℕ) :
     simp only [f, sum_boole, ← this]
     push_cast
     ring
-  have hS (G : SimpleGraph V) : S G ≤ Fintype.card V * k := by
-    rw [← nsmul_eq_mul]
-    refine sum_le_card_nsmul _ _ _ fun v _ ↦ ?_
-    split_ifs with h
-    · exact_mod_cast h.le
-    · positivity
   have hS₀ (G : SimpleGraph V) : 0 ≤ S G := by positivity
   have h₁ (G : SimpleGraph V) :
       ∑ v, (G.componentSize v : ℝ) * f (G.componentSize v) ^ 2 = S G := by simp [S, f]
@@ -219,7 +200,7 @@ theorem variance_card_le_componentSize_le_mul_sum_integral (k : ℕ) :
   have h₃ : ∫ G, S G ^ 2 ∂G(V, p) ≤ Fintype.card V * k * ∫ G, S G ∂G(V, p) := by
     rw [← integral_const_mul]
     refine integral_mono .of_finite .of_finite fun G ↦ ?_
-    simpa only [sq] using mul_le_mul_of_nonneg_right (hS G) (hS₀ G)
+    simpa only [sq] using mul_le_mul_of_nonneg_right (sum_ite_componentSize_lt_le G k) (hS₀ G)
   grw [h₃]
   exact le_of_eq (by ring)
 
@@ -231,13 +212,9 @@ theorem variance_card_le_componentSize_le_mul (k : ℕ) :
   have hp := nonneg p
   refine (variance_card_le_componentSize_le_mul_sum_integral p k).trans ?_
   gcongr
-  rw [← nsmul_eq_mul]
-  refine sum_le_card_nsmul _ _ _ fun v _ ↦ ?_
-  refine (integral_mono .of_finite (integrable_const (k : ℝ)) fun G ↦ ?_).trans (by simp)
-  dsimp only
-  split_ifs with h
-  · exact_mod_cast h.le
-  · positivity
+  rw [← integral_finsetSum _ fun _ _ ↦ .of_finite]
+  exact (integral_mono .of_finite (integrable_const _)
+    fun G ↦ sum_ite_componentSize_lt_le G k).trans (by simp)
 
 /-- **Concentration of the number of vertices in large components.** On `n` vertices, the number of
 vertices of `G(V, p)` in components with at least `k` vertices differs from its mean by at least
@@ -288,5 +265,40 @@ theorem isBigO_binomialRandom_real_rpow_le_abs_card_le_componentSize_sub_integra
     rw [← Real.rpow_add (by exact_mod_cast hn)]
     congr 1
     ring
+
+/-- **Concentration on the scale `n ^ a` for the edge probabilities `c / n`.** Let `c / n` be
+clipped to `[0, 1]`. For every `δ < 2 a - 1`, the number of vertices of `G(n, c / n)` in components
+with at least `K log n` vertices differs from its mean by at least `n ^ a` with probability
+`O(n ^ (-δ))`. There is no condition on `c` or `K`, so this covers the subcritical, critical and
+supercritical cases. -/
+theorem isBigO_binomialRandom_real_rpow_le_abs_card_mul_log_le_componentSize_sub_integral
+    (c K : ℝ) {a δ : ℝ} (hδ : δ < 2 * a - 1) :
+    (fun n : ℕ ↦ G(Fin n, Set.projIcc 0 1 zero_le_one (c / n)).real
+      {G | (n : ℝ) ^ a ≤ |(#{w | K * Real.log n ≤ (G.componentSize w : ℝ)} : ℝ) -
+        ∫ H, (#{w | K * Real.log n ≤ (H.componentSize w : ℝ)} : ℝ)
+          ∂G(Fin n, Set.projIcc 0 1 zero_le_one (c / n))|}) =O[atTop]
+      fun n : ℕ ↦ (n : ℝ) ^ (-δ) := by
+  simp_rw [← Nat.ceil_le]
+  refine isBigO_binomialRandom_real_rpow_le_abs_card_le_componentSize_sub_integral ?_ ?_ hδ
+  · -- The clipped value of `c / n` is at most `|c| / n`.
+    refine .of_bound |c| (Eventually.of_forall fun n ↦ ?_)
+    rcases n.eq_zero_or_pos with rfl | hn
+    · simp
+    have hn' : (0 : ℝ) < n := by exact_mod_cast hn
+    have hle : (Set.projIcc (0 : ℝ) 1 zero_le_one (c / n) : ℝ) ≤ |c| / n := by
+      rw [Set.coe_projIcc]
+      exact max_le (by positivity) ((min_le_right _ _).trans (by gcongr; exact le_abs_self c))
+    rw [Real.norm_of_nonneg (mul_nonneg hn'.le (Set.projIcc _ _ _ _).property.1), norm_one, mul_one]
+    calc _ ≤ n * (|c| / n) := by gcongr
+      _ = |c| := by field_simp
+  · refine .of_bound (|K| + 1) ?_
+    filter_upwards [(Real.tendsto_log_atTop.comp tendsto_natCast_atTop_atTop).eventually_ge_atTop 1]
+      with n hn
+    have hn : 1 ≤ Real.log n := hn
+    rw [Real.norm_natCast, Real.norm_of_nonneg (by linarith)]
+    have hK : K * Real.log n ≤ |K| * Real.log n := by gcongr; exact le_abs_self K
+    calc (⌈K * Real.log n⌉₊ : ℝ) ≤ ⌈|K| * Real.log n⌉₊ := by gcongr
+      _ ≤ |K| * Real.log n + 1 := (Nat.ceil_lt_add_one (by positivity)).le
+      _ ≤ (|K| + 1) * Real.log n := by linarith
 
 end SimpleGraph
