@@ -135,9 +135,11 @@ noncomputable def symm : PureInnerTwist P.form L where
     have h : _root_.CommHopfAlgCat.ofHom (P.iso.inv.hom.scalarConj σ) ≫
         (P.iso ≪≫ conjIso (P.cocycle σ)).hom = 𝟙 _ := by
       apply _root_.CommHopfAlgCat.hom_ext
-      rw [_root_.CommHopfAlgCat.hom_comp, _root_.CommHopfAlgCat.hom_ofHom, Iso.trans_hom]
-      rw [← P.scalarConj_iso, ← BialgHom.scalarConj_comp, ← _root_.CommHopfAlgCat.hom_comp]
-      rw [Iso.inv_hom_id, hom_id_eq_bialgHom_id, AlgEquiv.scalarConj_bialgHom_id]
+      simpa only [Iso.trans_hom, _root_.CommHopfAlgCat.hom_comp,
+        _root_.CommHopfAlgCat.hom_ofHom, BialgHom.scalarConj_comp, P.scalarConj_iso,
+        hom_id_eq_bialgHom_id, AlgEquiv.scalarConj_bialgHom_id] using
+        congrArg (fun f ↦ BialgHom.scalarConj σ (_root_.CommHopfAlgCat.Hom.hom f))
+          P.iso.inv_hom_id
     have hcomm : P.iso.inv ≫ (conjIso (mapOver P.iso.hom (P.cocycle σ)⁻¹)).hom =
         (conjIso (P.cocycle σ)⁻¹).hom ≫ P.iso.inv := by
       rw [Iso.inv_comp_eq, ← Category.assoc, Iso.eq_comp_inv, conjIso_mapOver_hom_comp]
@@ -163,22 +165,12 @@ theorem symm_cocycle_apply (σ : L ≃ₐ[k] L) :
   rw [symm, NonabelianH1.Cocycle.mapEquiv_apply]
   simp [pointsContinuousEquiv_apply, pointsEquiv_apply]
 
-/-- Equality of the three components suffices, even though the isomorphism depends on the form. -/
-private theorem eq_of_same_form {P Q : PureInnerTwist H L} (h : P.form = Q.form)
-    (hi : HEq P.iso Q.iso) (hc : P.cocycle = Q.cocycle) : P = Q := by
-  cases P
-  cases Q
-  cases h
-  cases eq_of_heq hi
-  cases hc
-  rfl
-
 -- The forms of the twists below coincide by definition. We specify both twists before
 -- comparing their isomorphisms, whose source depends on the form.
 /-- Composition of pure inner twists is associative. -/
 theorem trans_assoc (Q : PureInnerTwist P.form L) (R : PureInnerTwist Q.form L) :
     (P.trans Q).trans R = P.trans (Q.trans R) := by
-  refine eq_of_same_form (P := (P.trans Q).trans R) (Q := P.trans (Q.trans R)) rfl ?_ ?_
+  refine PureInnerTwist.ext (P := (P.trans Q).trans R) (Q := P.trans (Q.trans R)) rfl ?_ ?_
   · exact heq_of_eq (Iso.trans_assoc R.iso Q.iso P.iso).symm
   · ext σ : 1
     have h : mapOver (P.trans Q).iso.inv (R.cocycle σ) =
@@ -194,7 +186,7 @@ theorem trans_assoc (Q : PureInnerTwist P.form L) (R : PureInnerTwist Q.form L) 
 /-- The trivial twist acts as a left identity. -/
 @[simp]
 theorem trivial_trans : (trivial H L).trans P = P := by
-  refine eq_of_same_form (P := (trivial H L).trans P) (Q := P) rfl ?_ ?_
+  refine PureInnerTwist.ext (P := (trivial H L).trans P) (Q := P) rfl ?_ ?_
   · exact heq_of_eq (Iso.trans_refl P.iso)
   · ext σ : 1
     calc
@@ -205,7 +197,7 @@ theorem trivial_trans : (trivial H L).trans P = P := by
 /-- The trivial twist acts as a right identity. -/
 @[simp]
 theorem trans_trivial : P.trans (trivial P.form L) = P := by
-  refine eq_of_same_form (P := P.trans (trivial P.form L)) (Q := P) rfl ?_ ?_
+  refine PureInnerTwist.ext (P := P.trans (trivial P.form L)) (Q := P) rfl ?_ ?_
   · exact heq_of_eq (Iso.refl_trans P.iso)
   · ext σ : 1
     rw [P.trans_cocycle_apply (trivial P.form L) σ]
@@ -214,7 +206,7 @@ theorem trans_trivial : P.trans (trivial P.form L) = P := by
 /-- A twist followed by its inverse is trivial. -/
 @[simp]
 theorem trans_symm : P.trans P.symm = trivial H L := by
-  refine eq_of_same_form (P := P.trans P.symm) (Q := trivial H L) rfl ?_ ?_
+  refine PureInnerTwist.ext (P := P.trans P.symm) (Q := trivial H L) rfl ?_ ?_
   · exact heq_of_eq (Iso.symm_self_id P.iso)
   · ext σ : 1
     rw [P.trans_cocycle_apply P.symm σ, P.symm_cocycle_apply σ]
@@ -223,7 +215,7 @@ theorem trans_symm : P.trans P.symm = trivial H L := by
 /-- An inverse followed by the original twist is trivial. -/
 @[simp]
 theorem symm_trans : P.symm.trans P = trivial P.form L := by
-  refine eq_of_same_form (P := P.symm.trans P) (Q := trivial P.form L) rfl ?_ ?_
+  refine PureInnerTwist.ext (P := P.symm.trans P) (Q := trivial P.form L) rfl ?_ ?_
   · exact heq_of_eq (Iso.self_symm_id P.iso)
   · ext σ : 1
     calc
@@ -234,7 +226,7 @@ theorem symm_trans : P.symm.trans P = trivial P.form L := by
 /-- Inverting a pure inner twist twice recovers it. -/
 @[simp]
 theorem symm_symm : P.symm.symm = P := by
-  refine eq_of_same_form (P := P.symm.symm) (Q := P) rfl ?_ ?_
+  refine PureInnerTwist.ext (P := P.symm.symm) (Q := P) rfl ?_ ?_
   · exact heq_of_eq (Iso.symm_symm_eq P.iso)
   · ext σ : 1
     calc
@@ -293,34 +285,6 @@ instance : (transFunctor P).Faithful where
     have h' := congrArg (mapOver P.iso.hom) (congrArg Hom.point h)
     simpa only [transFunctor_map_point, mapOver_hom_mapOver_inv] using h'
 
-/-- Every morphism of composite twists comes from a morphism of the second twists. -/
-instance : (transFunctor P).Full where
-  map_surjective {Q R} b := by
-    obtain ⟨f, x, hx, hz⟩ := b
-    have hcomm : (conjIso (mapOver P.iso.hom x)).hom ≫ P.iso.hom =
-        P.iso.hom ≫ (conjIso x).hom :=
-      conjIso_mapOver_hom_comp _ _
-    have hsmul (σ : L ≃ₐ[k] L) : σ • mapOver P.iso.hom x =
-        mapOver P.iso.hom (P.cocycle σ * σ • x * (P.cocycle σ)⁻¹) := by
-      have h := P.pointsEquiv_smul σ (.ofOriginal x)
-      rw [pointsEquiv_apply, pointsEquiv_apply, NonabelianH1.Twist.toOriginal_smul] at h
-      exact h.symm
-    let a : Q ⟶ R :=
-      { iso := f
-        point := mapOver P.iso.hom x
-        baseChangeMap_comp := ?_
-        cocycle_eq := fun σ ↦ ?_ }
-    · exact ⟨a, hom_ext (mapOver_inv_mapOver_hom P.iso x)⟩
-    · rw [← cancel_mono P.iso.hom, Category.assoc, Category.assoc, hcomm]
-      exact hx.trans (Category.assoc _ _ _)
-    · have h := hz σ
-      simp only [transFunctor_obj, trans_cocycle_apply] at h
-      have h' := congrArg (mapOver P.iso.hom) (eq_mul_inv_of_mul_eq h)
-      rw [mapOver_hom_mapOver_inv] at h'
-      rw [h', hsmul]
-      simp only [map_mul, map_inv, mapOver_hom_mapOver_inv]
-      group
-
 /-- Composing `P` with its inverse and then with `R` gives `R` again. -/
 noncomputable def transSymmTransIso (R : PureInnerTwist H L) : P.trans (P.symm.trans R) ≅ R :=
   (Groupoid.isoEquivHom _ _).symm
@@ -372,6 +336,31 @@ theorem transSymmTransIso_inv_iso (R : PureInnerTwist H L) :
 /-- Every twist is isomorphic to a composite with `P`. -/
 instance : (transFunctor P).EssSurj where
   mem_essImage R := ⟨P.symm.trans R, ⟨P.transSymmTransIso R⟩⟩
+
+/-- Every morphism of composite twists comes from a morphism of the second twists. -/
+instance : (transFunctor P).Full := by
+  let F := P.transFunctor
+  -- Fix the source as `H` so both ends of the composite use the same category instance.
+  let G : PureInnerTwist H L ⥤ PureInnerTwist P.form L := P.symm.transFunctor
+  have e : G ⋙ F ≅ 𝟭 (PureInnerTwist H L) := by
+    refine NatIso.ofComponents P.transSymmTransIso ?_
+    intro X Y f
+    rw [Functor.id_map]
+    apply hom_ext
+    have h : Hom.point ((G ⋙ F).map f) = Hom.point f := by
+      -- The inverse map of `P.symm.iso` is the forward map of `P.iso`.
+      exact mapOver_inv_mapOver_hom P.iso (Hom.point f)
+    rw [comp_point, comp_point]
+    calc
+      _ = 1 * Hom.point f := congrArg₂ (· * ·) (P.transSymmTransIso_hom_point Y) h
+      _ = Hom.point f * 1 := by rw [one_mul, mul_one]
+      _ = _ := congrArg (Hom.point f * ·) (P.transSymmTransIso_hom_point X).symm
+  have : (G ⋙ F).Full := Functor.Full.of_iso e.symm
+  have : G.EssSurj := inferInstanceAs (P.symm.transFunctor).EssSurj
+  apply F.full_of_comp_essSurj G
+  intro X Y f
+  obtain ⟨g, hg⟩ := (G ⋙ F).map_surjective (X := X) (Y := Y) f
+  exact ⟨G.map g, (Functor.comp_map G F g).symm.trans hg⟩
 
 /-- Composition with a twist is an equivalence of groupoids. -/
 instance : (transFunctor P).IsEquivalence where

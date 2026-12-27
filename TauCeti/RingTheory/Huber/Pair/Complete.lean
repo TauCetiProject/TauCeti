@@ -96,17 +96,10 @@ theorem IsRingOfIntegralElements.isAdicComplete_span_singleton_of_isTopologicall
   obtain ⟨ϖ, hϖ⟩ := IsTateRing.exists_isPseudoUniformizer (A := A)
   have hϖA : ϖ ∈ Aplus := h.mem_of_isTopologicallyNilpotent hϖ.isTopologicallyNilpotent
   have := h.isAdicComplete_span_singleton ⟨ϖ, hϖA⟩ hϖ
-  obtain ⟨u, hu⟩ := hϖ.isUnit
-  -- `a ^ n ϖ⁻¹ → 0`, so `ϖ` divides `a ^ n` in `A⁺` for some `n > 0`
-  have ht : Filter.Tendsto (fun n ↦ (a : A) ^ n * ↑u⁻¹) Filter.atTop (𝓝 0) := by
-    simpa using ha.mul_const (↑u⁻¹ : A)
-  obtain ⟨n, hmem, hn⟩ :=
-    ((ht.eventually (h.isOpen.mem_nhds Aplus.zero_mem)).and (Filter.eventually_gt_atTop 0)).exists
-  have hdvd : (⟨ϖ, hϖA⟩ : Aplus) ∣ a ^ n :=
-    ⟨⟨_, hmem⟩, Subtype.ext <| by simp [← hu, mul_comm (u : A)]⟩
-  have := IsAdicComplete.span_singleton_of_dvd (M := Aplus) hdvd
-  -- the `a ^ n`-adic and `a`-adic topologies agree
-  exact .of_span_singleton_pow_eq hn.ne' rfl
+  have hI := Aplus.isAdic_span_singleton_of_isOpen_of_isBounded h.isOpen h.isBounded hϖ hϖA
+  obtain ⟨n, hn⟩ := Ideal.mem_radical_iff.mp <|
+    hI.isTopologicallyNilpotent_iff_mem_radical.mp (isTopologicallyNilpotent_mk a.property ha)
+  exact .span_singleton_of_pow_mem hn
 
 /-- A ring of integral elements in a complete Hausdorff uniform Tate ring is `p`-adically complete
 when `p` is topologically nilpotent. -/
