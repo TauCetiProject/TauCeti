@@ -19,7 +19,7 @@ import TauCeti.RepresentationTheory.WeilDeligne.Special
 
 namespace TauCeti.WeilDeligneParameter.AlgebraicCompositionChecks
 
-open GeneralLinear
+open GeneralLinear GroupWeilDeligneParameter
 
 attribute [local instance] standardComodule
 
@@ -29,14 +29,15 @@ variable {E W V : Type*} [Field E] [Group W] [TopologicalSpace W] [SeparatelyCon
 
 /-- Two bases give isomorphic composites. -/
 example (M : Type*) [AddCommGroup M] [Module E M] [Comodule E (coordinateHopfAlgebra E n) M]
-    [FiniteDimensional E M] : Nonempty (Iso (D.algebraicComp b M) (D.algebraicComp b' M)) :=
+    [FiniteDimensional E M] :
+    Nonempty (Iso ((ofLinear D b).algebraicComp M) ((ofLinear D b').algebraicComp M)) :=
   ⟨(Iso.refl D).algebraicComp b M b'⟩
 
 /-- The dual of the standard representation gives the dual parameter. -/
 example :
     letI : Comodule E (coordinateHopfAlgebra E n) (Module.Dual E (Fin n → E)) :=
       Comodule.dual _ _ _
-    Nonempty (Iso (D.algebraicComp b (Module.Dual E (Fin n → E))) D.dual) := by
+    Nonempty (Iso ((ofLinear D b).algebraicComp (Module.Dual E (Fin n → E))) D.dual) := by
   let _ : Comodule E (coordinateHopfAlgebra E n) (Module.Dual E (Fin n → E)) :=
     Comodule.dual _ _ _
   rw [algebraicComp_dual]
@@ -45,13 +46,13 @@ example :
 /-- Zero monodromy is kept by every composition. -/
 example (hD : D.N = 0) (M : Type*) [AddCommGroup M] [Module E M]
     [Comodule E (coordinateHopfAlgebra E n) M] [FiniteDimensional E M] :
-    (D.algebraicComp b M).N = 0 := by
-  rw [algebraicComp_N, hD, map_zero, map_zero]
+    ((ofLinear D b).algebraicComp M).N = 0 := by
+  rw [ofLinear_algebraicComp_N, hD, map_zero, map_zero]
 
 /-- The monodromy of `Sp(2)` survives the standard representation. -/
 example (hdeg : Continuous deg) (hq : (q : E) ≠ 0) (b : Module.Basis (Fin 2) E (Fin 2 → E)) :
-    ((special (W := W) q 2 hdeg hq).algebraicComp b (Fin 2 → E)).N ≠ 0 := by
-  rw [algebraicComp_N, matrixDifferential_standardComodule]
+    ((ofLinear (special (W := W) q 2 hdeg hq) b).algebraicComp (Fin 2 → E)).N ≠ 0 := by
+  rw [ofLinear_algebraicComp_N, matrixDifferential_standardComodule]
   intro h
   have h' : LinearMap.toMatrix b b (special (W := W) q 2 hdeg hq).N = 0 :=
     Matrix.mulVecLin_injective (by rw [h, Matrix.mulVecLin_zero])

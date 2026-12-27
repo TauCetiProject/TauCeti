@@ -7,6 +7,7 @@ module
 
 public import Mathlib.AlgebraicGeometry.AffineScheme
 public import TauCeti.Algebra.CharP.Frobenius.PowRingHom
+import TauCeti.Algebra.CharP.Lemmas
 
 /-!
 # The absolute Frobenius of a scheme
@@ -73,10 +74,8 @@ theorem natCast_app_eq_zero (hX : (p : Γ(X, ⊤)) = 0) (U : X.Opens) :
 
 /-- If `p` vanishes on `X`, each ring of sections of `X` is zero or of characteristic `p`. -/
 theorem subsingleton_or_charP (hX : (p : Γ(X, ⊤)) = 0) (U : X.Opens) :
-    Subsingleton Γ(X, U) ∨ CharP Γ(X, U) p := by
-  refine (subsingleton_or_nontrivial Γ(X, U)).imp_right fun h ↦ ?_
-  have := h
-  exact (CharP.charP_iff_prime_eq_zero hp.out).2 (natCast_app_eq_zero hX U)
+    Subsingleton Γ(X, U) ∨ CharP Γ(X, U) p :=
+  TauCeti.subsingleton_or_charP_of_natCast_eq_zero hp.out (natCast_app_eq_zero hX U)
 
 variable (X p) in
 /-- The absolute Frobenius of `X` as a morphism of presheafed spaces: the identity on the
@@ -173,6 +172,13 @@ omit hp in
 /-- A scheme over a scheme in which `p` vanishes is a scheme in which `p` vanishes. -/
 theorem natCast_eq_zero_of_hom (f : X ⟶ Y) (hY : (p : Γ(Y, ⊤)) = 0) : (p : Γ(X, ⊤)) = 0 := by
   simpa using congr(f.appTop $hY)
+
+omit hp in
+/-- The characteristic `p` of a ring vanishes in the global sections of its spectrum. -/
+theorem natCast_spec_eq_zero (R : CommRingCat.{u}) [CharP R p] :
+    (p : Γ(Spec R, ⊤)) = 0 := by
+  have hR : (p : R) = 0 := CharP.cast_eq_zero R p
+  simpa only [map_natCast, map_zero] using congr((ΓSpecIso R).inv $hR)
 
 /-- **Every morphism of schemes over `𝔽_p` commutes with the absolute Frobenius.** -/
 @[reassoc]

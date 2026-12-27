@@ -8,6 +8,7 @@ module
 public import TauCeti.MeasureTheory.OptimalTransport.MetricMeasure.GromovHausdorffProkhorov.Distance
 public import TauCeti.Topology.MetricSpace.RoundUp
 import TauCeti.MeasureTheory.OptimalTransport.MetricMeasure.GromovHausdorffProkhorov.Parametrization
+import TauCeti.Topology.EMetricSpace.Basic
 
 /-!
 # Rounding distances up and the Gromov–Hausdorff–Prokhorov distance
@@ -39,10 +40,12 @@ theorem ghpEDist_roundUp_le {X : Type*} [m : PseudoMetricSpace X] [MeasurableSpa
   have hdist (x y : X) : |m.dist x y - (m.roundUp hh).dist x y| ≤ h := abs_sub_le_iff.2
     ⟨by linarith [m.dist_le_dist_roundUp hh x y], by linarith [m.dist_roundUp_lt_add hh x y]⟩
   -- The identity parametrizes both spaces, and the two distances differ by at most `h`.
-  have hmap := @AEMeasurable.ghpEDist_map_le_of_denseRange X X X _ _ _ m (m.roundUp hh) μ id id
-    aemeasurable_id aemeasurable_id (@denseRange_id X m.toUniformSpace.toTopologicalSpace)
+  have hmap := @AEMeasurable.ghpEDist_map_le_of_denseRange X X X _ _ _ m.toPseudoEMetricSpace
+    (m.roundUp hh).toPseudoEMetricSpace μ id id aemeasurable_id aemeasurable_id
+    (@denseRange_id X m.toUniformSpace.toTopologicalSpace)
     (@denseRange_id X (m.roundUp hh).toUniformSpace.toTopologicalSpace) (ENNReal.ofReal (h / 2))
-    fun x y ↦ h2 ▸ ENNReal.ofReal_le_ofReal (hdist x y)
+    fun x y ↦ (@ofReal_abs_dist_sub_dist_eq_edist_edist X X m (m.roundUp hh) x y x y).symm.trans_le
+      (h2 ▸ ENNReal.ofReal_le_ofReal (hdist x y))
   rwa [Measure.map_id, h2] at hmap
 
 end MeasureTheory.Measure

@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.ExteriorAlgebra.Basis
+-- Non-public: the sum of two disjoint submodules is isomorphic to their product.
+import TauCeti.LinearAlgebra.Projection.ProdEquiv
 
 /-!
 # Freeness and dimension of an exterior algebra
@@ -37,10 +39,10 @@ commutative ring.
   without `ℤ`-torsion has no `ℤ`-torsion.
 * `TauCeti.ExteriorAlgebra.instFinite`: the exterior algebra of a finite module is a finite module.
 * `TauCeti.ExteriorAlgebra.finrank_eq_two_pow`: `finrank R (ExteriorAlgebra R M) = 2 ^ finrank R M`.
-* `TauCeti.ExteriorAlgebra.finrank_exteriorPower_sup`: over a field, exterior powers of two distinct
-  degrees meet in zero, so their sum has dimension `n.choose i + n.choose j`;
+* `TauCeti.ExteriorAlgebra.finrank_exteriorPower_sup`: exterior powers of two distinct degrees of
+  a finite free module meet in zero, so their sum has rank `n.choose i + n.choose j`;
   `TauCeti.ExteriorAlgebra.finrank_one_sup_exteriorPower_finrank`: the scalars and the top exterior
-  power of a nonzero finite-dimensional space span a plane.
+  power of a free module of nonzero finite rank span a submodule of rank two.
 -/
 
 public section
@@ -85,30 +87,25 @@ theorem finrank_eq_two_pow [Nontrivial R] [Module.Free R M] [Module.Finite R M] 
   rw [finrank_eq_card_basis (Free.chooseBasis R M).ExteriorAlgebra, Fintype.card_finset,
     finrank_eq_card_chooseBasisIndex]
 
-section Field
-
-variable {K : Type u} {V : Type v} [Field K] [AddCommGroup V] [Module K V] [FiniteDimensional K V]
-
-/-- Over a field, the exterior powers of two distinct degrees `i ≠ j` meet in zero, so their sum
-has dimension `n.choose i + n.choose j` for `n = finrank K V`. -/
-theorem finrank_exteriorPower_sup {i j : ℕ} (hij : i ≠ j) :
-    finrank K ↥(⋀[K]^i V ⊔ ⋀[K]^j V) = (finrank K V).choose i + (finrank K V).choose j := by
-  have hdisj : Disjoint (⋀[K]^i V) (⋀[K]^j V) :=
-    (DirectSum.Decomposition.isInternal fun k : ℕ ↦ ⋀[K]^k V).submodule_iSupIndep.pairwiseDisjoint
+/-- The exterior powers of two distinct degrees `i ≠ j` of a finite free module meet in zero, so
+their sum has rank `n.choose i + n.choose j` for `n = finrank R M`. -/
+theorem finrank_exteriorPower_sup [Nontrivial R] [Module.Free R M] [Module.Finite R M] {i j : ℕ}
+    (hij : i ≠ j) :
+    finrank R ↥(⋀[R]^i M ⊔ ⋀[R]^j M) = (finrank R M).choose i + (finrank R M).choose j := by
+  have hdisj : Disjoint (⋀[R]^i M) (⋀[R]^j M) :=
+    (DirectSum.Decomposition.isInternal fun k : ℕ ↦ ⋀[R]^k M).submodule_iSupIndep.pairwiseDisjoint
       hij
-  have := Submodule.finrank_sup_add_finrank_inf_eq (⋀[K]^i V) (⋀[K]^j V)
-  rwa [hdisj.eq_bot, finrank_bot, add_zero, exteriorPower.finrank_eq, exteriorPower.finrank_eq]
-    at this
+  rw [← (Submodule.prodEquivSupOfDisjoint _ _ hdisj).finrank_eq, finrank_prod,
+    exteriorPower.finrank_eq, exteriorPower.finrank_eq]
 
-/-- **The scalars and the top exterior power span a plane**: for a nonzero finite-dimensional
-space `V`, the scalars `1 = ⋀⁰ V` and the top exterior power `⋀ⁿ V`, `n = finrank K V`, are lines
-in different degrees. -/
-theorem finrank_one_sup_exteriorPower_finrank (h : finrank K V ≠ 0) :
-    finrank K ↥(1 ⊔ ⋀[K]^(finrank K V) V) = 2 := by
-  have hone : (1 : Submodule K (ExteriorAlgebra K V)) = ⋀[K]^0 V := (pow_zero _).symm
+/-- **The scalars and the top exterior power span a submodule of rank two**: for a free module `M`
+of nonzero finite rank `n`, the scalars `1 = ⋀⁰ M` and the top exterior power `⋀ⁿ M` have rank one
+and lie in different degrees. -/
+theorem finrank_one_sup_exteriorPower_finrank [Nontrivial R] [Module.Free R M]
+    (h : finrank R M ≠ 0) : finrank R ↥(1 ⊔ ⋀[R]^(finrank R M) M) = 2 := by
+  have : Module.Finite R M := finite_of_finrank_pos (Nat.pos_of_ne_zero h)
+  have hone : (1 : Submodule R (ExteriorAlgebra R M)) = ⋀[R]^0 M := (pow_zero _).symm
   rw [hone, finrank_exteriorPower_sup h.symm, Nat.choose_zero_right, Nat.choose_self]
-
-end Field
 
 end ExteriorAlgebra
 

@@ -35,7 +35,7 @@ open scoped ArithmeticFunction.sigma BigOperators
 namespace TauCeti
 namespace FormalSerre
 
-open PowerSeries
+open _root_.PowerSeries
 
 /-- The weight used by the `j`th Serre step, viewed as a complex scalar and divided by `12`. -/
 def serreStepWeight (k : ℤ) (j : ℕ) : ℂ := ((k + 2 * (j : ℤ) : ℤ) : ℂ) / 12
@@ -69,6 +69,14 @@ theorem coeff_serreStep (w : ℤ) (α : ℂ) (e f : ℂ⟦X⟧) (he : coeff 0 e 
   rw [serreStep, map_sub, map_add, coeff_C_mul, coeff_C_mul, coeff_X_mul_derivative,
     coeff_mul_eq_coeff_zero_mul_add_lowerConvolution, he]
   simp only [one_mul]
+  ring
+
+/-- The coefficients of a formal Serre step for any series `e`: `(n + α) fₙ` minus `w / 12` times
+the `n`-th coefficient of `e * f`. -/
+theorem coeff_serreStep_eq_sub_coeff_mul (w : ℤ) (α : ℂ) (e f : ℂ⟦X⟧) (n : ℕ) :
+    coeff n (serreStep w α e f) =
+      ((n : ℂ) + α) * coeff n f - (w : ℂ) * 12⁻¹ * coeff n (e * f) := by
+  rw [serreStep_def, map_sub, map_add, coeff_C_mul, coeff_C_mul, coeff_X_mul_derivative]
   ring
 
 /-- The iterated formal Serre operator, with the weight raised by `2` after every step. -/

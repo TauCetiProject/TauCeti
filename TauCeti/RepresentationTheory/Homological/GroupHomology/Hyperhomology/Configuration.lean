@@ -304,19 +304,13 @@ theorem spectralSequence_page_two_d {p : ℕ} [IsMultiplyPretransitive G X (p + 
       (spectralSequenceFirstPageXIso y f q).hom =
     ((-1 : ℤ) ^ q) • ∑ i : Fin (p + 1 + 1), (-1 : ℤ) ^ (i : ℕ) •
       groupHomology.map (φ i) (Rep.isIntertwiningMap_trivial k (φ i)).toRes q := by
-  have hd := (configurationComplex k G X).groupHyperhomologySpectralSequence_page_two_d p q
-  have hC : (groupHomology.functor k G q).map
-        (eqToHom (configurationComplex_X k G X (p + 1)).symm) ≫
-      groupHomology.map (MonoidHom.id G) ((configurationComplex k G X).d (p + 1) p) q ≫
-        (groupHomology.functor k G q).map (eqToHom (configurationComplex_X k G X p)) =
-      groupHomology.map (MonoidHom.id G) (configurationDifferential k G X (p + 1)) q := by
-    rw [← groupHomology.functor_map, ← groupHomology.functor_map, ← Functor.map_comp,
-      ← Functor.map_comp, configurationComplex_d]
-    simp
-  simp only [spectralSequenceFirstPageXIso, Iso.trans_inv, Iso.trans_hom, Functor.mapIso_inv,
-    Functor.mapIso_hom, eqToIso.inv, eqToIso.hom, Category.assoc]
-  rw [reassoc_of% hd, Preadditive.zsmul_comp, Preadditive.comp_zsmul, Preadditive.comp_zsmul,
-    reassoc_of% hC, map_configurationDifferential, Preadditive.sum_comp, Preadditive.comp_sum]
+  have hd := (configurationComplex k G X).groupHyperhomologySpectralSequence_page_two_d_of_iso
+    (eqToIso (configurationComplex_X k G X (p + 1))) (eqToIso (configurationComplex_X k G X p))
+    (configurationDifferential k G X (p + 1)) (by simp [configurationComplex_d]) q
+  rw [spectralSequenceFirstPageXIso, spectralSequenceFirstPageXIso, ← Iso.trans_assoc,
+    ← Iso.trans_assoc, Iso.trans_inv, Iso.trans_hom, Category.assoc, reassoc_of% hd,
+    Preadditive.zsmul_comp, Preadditive.comp_zsmul, map_configurationDifferential,
+    Preadditive.sum_comp, Preadditive.comp_sum]
   simp only [Preadditive.zsmul_comp, Preadditive.comp_zsmul]
   exact congrArg _ (Finset.sum_congr rfl fun i _ ↦
     congrArg _ (inv_comp_map_configurationFace_comp_hom e f (hg i) (hφ i) q))

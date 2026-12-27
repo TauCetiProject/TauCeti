@@ -225,8 +225,7 @@ theorem universalIdeal_comap_completeLinearSystemDivisorClassifyingHom
       InvertibleSheaf.eulerDegree (S.residueField (π s))
         ((InvertibleSheaf.pullback (f.fiberι (π s))).obj L) = (d : ℤ)) :
     (eH.universalIdeal (relativeEffectiveCartierDegreeIdealInclusion f d)).comap
-      ((Over.pullback f).map
-        (completeLinearSystemDivisorClassifyingHom E f L e d eH hInt hne hdeg)).left =
+      (baseChangeMap f (completeLinearSystemDivisorClassifyingHom E f L e d eH hInt hne hdeg)) =
       (completeLinearSystemZeroIdealSheaf E f L e).comap σ := by
   rw [Functor.RepresentableBy.universalIdeal_comap_relativeEffectiveCartierDegreeIdealInclusion,
     homEquiv_completeLinearSystemDivisorClassifyingHom,

@@ -47,9 +47,9 @@ change to any reduced ring `S`
 (`TauCeti.WittVector.nonempty_unique_demazureFiltration_baseChange`). For `Q = W(R)ⁿ ⧸ Λ`, this is
 the statement on points that the Demazure resolution of the locus of type `≤ μ` in the Witt vector
 affine Grassmannian is an isomorphism over the locus of exact type `μ`; the resolution is
-constructed in `TauCeti.AlgebraicGeometry.AffineGrassmannian.Witt.Demazure.Resolution`. Over any
-ring `R`, perfect or not, a Demazure filtration of type `μ` of a module of type `μ` at every point
-is the `p`-adic one (`TauCeti.WittVector.N_eq_pow_smul_top_of_forall_baseChange`).
+constructed in `TauCeti.AlgebraicGeometry.AffineGrassmannian.Witt.Demazure.Resolution.Basic`. Over
+any ring `R`, perfect or not, a Demazure filtration of type `μ` of a module of type `μ` at every
+point is the `p`-adic one (`TauCeti.WittVector.N_eq_pow_smul_top_of_forall_baseChange`).
 
 Perfectness of `R` cannot be dropped in the first result. Let `R` be a field of characteristic `p`
 that is not perfect, `K` its perfect closure, and `Q = R` as a `W(R)`-module. Then

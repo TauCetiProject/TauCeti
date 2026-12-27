@@ -8,8 +8,6 @@ module
 public import TauCeti.Geometry.Manifold.FiberBundle.Principal.CovariantDerivative.Parallel
 public import TauCeti.Geometry.Manifold.FiberBundle.Principal.Connection.Flat
 public import TauCeti.Geometry.Manifold.FiberBundle.Principal.TensorialForm.Pointwise
-import TauCeti.Geometry.Lie.Adjoint.Representation.Stabilizer
-import TauCeti.Geometry.Lie.Subgroup.Center
 import TauCeti.Geometry.Manifold.MFDeriv.Constancy
 import TauCeti.Geometry.Manifold.DifferentialForm.Gauge.Bianchi
 import TauCeti.Geometry.Manifold.DifferentialForm.Poincare
@@ -26,8 +24,8 @@ of `ad P` where `A` is flat, proves that local parallel sections are there deter
 and computes `d_A` of the product of a parallel section with a form on the base. Flatness is only
 used over a neighbourhood of the point considered, so these results also apply to a connection
 which is flat near that point and not everywhere. The parallel frames and the local uniqueness
-also hold, near every point, for a connection whose curvature takes values fixed by the adjoint
-action, even where it is nowhere flat.
+also hold, near every point, for a connection whose curvature takes values in the centre of `𝔤`,
+even where it is nowhere flat.
 
 * **Horizontally constant functions.** A function on the total space that is constant along a
   horizontal local section `s` near `b` has zero derivative on the horizontal vectors at `s b`,
@@ -53,16 +51,21 @@ action, even where it is nowhere flat.
   `TauCeti.PrincipalBundle`):
   it is constant along a horizontal local section through that point, over a connected
   neighbourhood, and equivariant.
-* **Curvature with values fixed by the adjoint action.** If the curvature of `A` takes values
-  fixed by the adjoint action, then near every point `A + a` is flat for a tensorial one-form `a`
-  all of whose brackets `[a(v), z]` vanish
-  (`IsConnectionForm.exists_eventually_gaugeCurvature_add_eq_zero_of_forall_adjoint`, in the
-  namespace `TauCeti.PrincipalBundle`). Such an `a` does not change the covariant derivative of
-  sections of `ad P` (`TauCeti.gaugeCovariantDeriv_add_of_apply_eq_zero`), so the parallel frames
-  and the local uniqueness of parallel sections hold for `A` as well
-  (`IsConnectionForm.exists_parallelFrame_of_forall_adjoint` and
-  `IsConnectionForm.eventually_apply_eq_zero_of_gaugeCovariantDeriv_eq_zero_of_forall_adjoint`,
-  in the namespace `TauCeti.PrincipalBundle`).
+* **Curvature with central values.** If the curvature of `A` takes values in the centre of `𝔤`, then
+  near every point `A + a` is flat for a tensorial one-form `a` with central values
+  (`exists_eventually_gaugeCurvature_add_eq_zero_of_apply_gaugeCurvature_eq_zero`, in the
+  namespace `TauCeti.PrincipalBundle.IsConnectionForm`). For a disconnected structure group the
+  central values need not be fixed by the adjoint action, so `F_A` need not be the pullback of a
+  `𝔤`-valued form on the base. The pullback `s^* F_A` along a local section `s` is closed, by the
+  Bianchi identity, hence `dψ` for a one-form `ψ` with central values, and `a = -Σ_j (π^* ψ_j) ζ_j`
+  for the coordinates `ψ_j` of `ψ` in a basis `e_j` of the centre, where `ζ_j(s b · g)` is
+  `Ad(g⁻¹) e_j`. The identity component of `G` acts trivially on the centre, so `ζ_j` is locally
+  constant and `da = -F_A`. Such an `a` does not change the covariant derivative of sections of
+  `ad P` (`TauCeti.gaugeCovariantDeriv_add_of_apply_eq_zero`), so the parallel frames and the local
+  uniqueness of parallel sections hold for `A` as well
+  (`exists_parallelFrame_of_apply_gaugeCurvature_eq_zero` and
+  `eventually_apply_eq_zero_of_gaugeCovariantDeriv_eq_zero_of_apply_gaugeCurvature_eq_zero`,
+  in the namespace `TauCeti.PrincipalBundle.IsConnectionForm`).
 * **Products with forms on the base.** If `ζ` is parallel over the support of a real one-form `b`
   on the base, then `d_A ((π^* b) ζ) = (π^* db) ζ`
   (`TauCeti.PrincipalBundle.IsConnectionForm.adCovariantExtDeriv_baseFormSMul`). For a function
@@ -72,7 +75,7 @@ action, even where it is nowhere flat.
 These frames and products give the local exactness of `d_A` on one-forms, in
 `TauCeti.Geometry.Manifold.FiberBundle.Principal.CovariantDerivative.Parallel.Exact`. Over a
 surface they reduce Poincaré duality for the deformation complex of a connection whose curvature
-takes values fixed by the adjoint action to that of real forms, in
+takes central values to that of real forms, in
 `TauCeti.Geometry.Symplectic.AtiyahBott.TwoFormFunctional`.
 
 ## Main results
@@ -89,12 +92,12 @@ The others are in the namespace `TauCeti.PrincipalBundle.IsConnectionForm`.
   support of `b`.
 * `exists_parallelFrame`: local parallel frames of the adjoint bundle of a connection flat near a
   point.
-* `exists_eventually_gaugeCurvature_add_eq_zero_of_forall_adjoint`: a connection whose curvature
-  takes values fixed by the adjoint action is flat near every point after adding a one-form with
-  central values.
-* `exists_parallelFrame_of_forall_adjoint`,
-  `eventually_apply_eq_zero_of_gaugeCovariantDeriv_eq_zero_of_forall_adjoint`: local parallel
-  frames and local uniqueness of parallel sections for such a connection.
+* `exists_eventually_gaugeCurvature_add_eq_zero_of_apply_gaugeCurvature_eq_zero`: a connection
+  whose curvature takes central values is flat near every point after adding a one-form with central
+  values.
+* `exists_parallelFrame_of_apply_gaugeCurvature_eq_zero`,
+  `eventually_apply_eq_zero_of_gaugeCovariantDeriv_eq_zero_of_apply_gaugeCurvature_eq_zero`: local
+  parallel frames and local uniqueness of parallel sections for such a connection.
 
 ## References
 
@@ -162,6 +165,144 @@ theorem gaugeCovariantDeriv_baseFormSMul_apply (h : SmoothForm IB B ℝ 0)
   -- The remaining term is `(π^* dh) ζ`, as `d` commutes with the pullback by `π`.
   rw [← mextDerivₗ_apply, SmoothForm.mextDerivₗ_mpullback, coe_baseFormSMul,
     SmoothForm.wedgeWith_apply_zero_right, ContinuousLinearMap.lsmul_apply]
+
+/-! ### Local flattening by a one-form with central values -/
+
+section Flattening
+
+variable [FiniteDimensional ℝ EG]
+
+omit [∀ b, MulAction Gᵐᵒᵖ (P b)] [PrincipalBundle G P] in
+/-- **Local primitives of a pulled-back central curvature.** If the curvature `F_A` takes central
+values and `s` is a map from the base to the total space, smooth over an open set `U ∋ b₀`, then
+there is a one-form `ψ` on the base, supported in `U`, with `dψ = s^* F_A` near `b₀`: the form
+`s^* F_A` is closed over `U`, as the bracket term of the Bianchi identity vanishes for central
+values. -/
+private theorem exists_eventually_mextDerivₗ_eq_mpullback_gaugeCurvature [FiniteDimensional ℝ EB]
+    [T2Space B] (hβ : ∀ a b : GroupLieAlgebra IG G, β a b = ⁅a, b⁆)
+    (hF : ∀ x v z, β ((gaugeCurvature β A).val x v) z = 0)
+    {s : B → ManifoldTotalSpace G P} {U : Set B} (hU : IsOpen U)
+    (hs : ContMDiffOn IB (IB.prod IG) ∞ s U) {b₀ : B} (hb₀ : b₀ ∈ U) :
+    ∃ ψ : SmoothForm IB B EG 1, tsupport (α := EB [⋀^Fin 1]→L[ℝ] EG) ψ.val ⊆ U ∧
+      ∀ᶠ b in 𝓝 b₀, (mextDerivₗ IB 1 ψ).val b =
+        mpullback IB (IB.prod IG) s (gaugeCurvature β A).val b := by
+  -- A bump function `χ` at `b₀` supported in `U`, and the smooth form `c = χ s^* F_A`.
+  obtain ⟨χ, -, hχU⟩ := (SmoothBumpFunction.nhds_basis_tsupport (I := IB) b₀).mem_iff.1
+    (hU.mem_nhds hb₀)
+  set F := gaugeCurvature β A
+  set c : RoughForm IB B EG 2 := fun b ↦ χ b • mpullback IB (IB.prod IG) s F.val b
+  have hc : IsSmoothForm IB ∞ c := by
+    rw [isSmoothForm_def]
+    exact χ.contMDiff.contMDiffOn.smul_section_of_tsupport hU hχU fun b hb ↦
+      ((F.contMDiff (s b)).mpullback_form (hs.contMDiffAt (hU.mem_nhds hb))
+        (by simp)).contMDiffWithinAt
+  have hclosed : ∀ᶠ b in 𝓝 b₀, mextDeriv c b = 0 := by
+    filter_upwards [χ.eventuallyEq_one.eventually_nhds, hU.mem_nhds hb₀] with b hb hbU
+    rw [mextDeriv_congr_of_eventuallyEq (η := mpullback IB (IB.prod IG) s F.val)
+      (hb.mono fun y hy ↦ by simp only [c, hy, Pi.one_apply, one_smul]),
+      ← mpullback_mextDeriv_at ((hs.contMDiffAt (hU.mem_nhds hbU)).of_le (by simp))
+        ((F.contMDiff (s b)).of_le (by simp)),
+      ← mextDerivₗ_apply, mextDerivₗ_gaugeCurvature_eq_zero_of_apply_eq_zero β
+        (Lie.skew_of_eq_lie hβ) (Lie.leibniz_of_eq_lie hβ) hF]
+    exact mpullback_apply_eq_zero rfl
+  -- A primitive of `c` near `b₀`, cut off by `χ`.
+  obtain ⟨N, hN, ψ, hψ, hdψ⟩ := exists_mextDeriv_eq_nhds (I := IB) (r := ⊤) le_top hc hclosed
+  refine ⟨⟨fun b ↦ χ b • ψ b, (hψ.fun_smul χ.contMDiff).mem_smoothBundleForms⟩,
+    (tsupport_smul_subset_left _ _).trans hχU, ?_⟩
+  filter_upwards [χ.eventuallyEq_one.eventually_nhds, hN] with b hb hbN
+  rw [mextDerivₗ_apply, mextDeriv_congr_of_eventuallyEq (η := ψ)
+    (hb.mono fun y hy ↦ by simp only [hy, Pi.one_apply, one_smul]), hdψ b hbN]
+  simp only [c, hb.self_of_nhds, Pi.one_apply, one_smul]
+
+omit [FiniteDimensional ℝ EG] in
+/-- For a linear map `v ↦ ζ_v` to the sections of `ad P`, a projection `p` onto a subspace `W` of
+the Lie algebra with basis `e_j`, and a `𝔤`-valued form `φ` on the base with coordinates
+`φ_j = e_j^* ∘ p ∘ φ`, the form `Σ_j (π^* φ_j) ζ_{e_j}` takes the value `ζ_w(x)`,
+`w = p (φ(dπ v))`, on the vectors `v` at `x`. -/
+private theorem sum_baseFormSMul_mapCoeff_apply {k : ℕ} {W : Submodule ℝ EG}
+    [FiniteDimensional ℝ W] (p : EG →L[ℝ] W) {ι : Type*} [Fintype ι] (e : Module.Basis ι ℝ W)
+    (Z : EG →ₗ[ℝ] adTensorialForms G P IB IG 0) (φ : SmoothForm IB B EG k)
+    (x : ManifoldTotalSpace G P) (v : Fin k → TangentSpace (IB.prod IG) x) :
+    ((∑ j, baseFormSMul (SmoothForm.mapCoeff
+        ((LinearMap.toContinuousLinearMap (e.coord j)).comp p) φ) (Z (e j)) :
+          adTensorialForms G P IB IG k) :
+        SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG k).val x v =
+      evalAdTensorialForms IB IG x
+        (Z (p (φ.val (proj G P x) fun i ↦ mfderiv (IB.prod IG) IB (proj G P) x (v i)))) := by
+  set w := p (φ.val (proj G P x) fun i ↦ mfderiv (IB.prod IG) IB (proj G P) x (v i)) with hw
+  have h := congrArg (evalAdTensorialForms IB IG x ∘ₗ Z ∘ₗ W.subtype) (e.sum_repr w)
+  simp only [map_sum, map_smul, LinearMap.comp_apply, Submodule.subtype_apply] at h
+  rw [← h]
+  simp only [AddSubmonoidClass.coe_finsetSum, Finset.sum_apply, _root_.sum_apply,
+    baseFormSMul_apply, SmoothForm.coe_mapCoeff, RoughForm.mapCoeff_apply,
+    evalAdTensorialForms_apply, ContinuousLinearMap.comp_apply,
+    LinearMap.coe_toContinuousLinearMap', Module.Basis.coord_apply, ← hw]
+
+/-- **Central one-forms with a prescribed derivative.** Let `ζ_v` be the frame sections of `ad P`
+with `ζ_v(s b · g) = Ad(g⁻¹) v` over an open set `U`, for the preferred local section `s` at `b₀`,
+and let `p` be a projection onto the centre. For a `𝔤`-valued one-form `ψ` on the base supported
+in `U` there is a tensorial one-form `a` with central values whose derivative `da` takes the value
+`ζ_w(x)`, `w = p (dψ(dπ v))`, on the vectors `v` at `x`. -/
+private theorem exists_adTensorialForms_mextDerivₗ_apply_eq [IG.Boundaryless]
+    (hβ : ∀ a b : GroupLieAlgebra IG G, β a b = ⁅a, b⁆) (b₀ : B) {U : Set B} (hU : IsOpen U)
+    (hUb : U ⊆ (trivializationAt G P b₀).baseSet) (Z : EG →ₗ[ℝ] adTensorialForms G P IB IG 0)
+    (hZ : ∀ v, ∀ b ∈ U, ∀ g : G,
+      (Z v : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 0).val
+        (op g • preferredSection G P b₀ b) 0 = Lie.adjointContinuousLinearMap (I := IG) g⁻¹ v)
+    (p : EG →L[ℝ] LinearMap.ker (β : EG →ₗ[ℝ] EG →L[ℝ] EG))
+    (ψ : SmoothForm IB B EG 1) (hψ : tsupport (α := EB [⋀^Fin 1]→L[ℝ] EG) ψ.val ⊆ U) :
+    ∃ a : adTensorialForms G P IB IG 1,
+      (∀ x v z, β ((a : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 1).val x v) z = 0) ∧
+      ∀ x v, (mextDerivₗ (IB.prod IG) 1
+          (a : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 1)).val x v =
+        evalAdTensorialForms IB IG x (Z (p ((mextDerivₗ IB 1 ψ).val (proj G P x)
+          fun i ↦ mfderiv (IB.prod IG) IB (proj G P) x (v i)))) := by
+  have hcent {y : EG} (hy : y ∈ LinearMap.ker (β : EG →ₗ[ℝ] EG →L[ℝ] EG)) :
+      (y : GroupLieAlgebra IG G) ∈ LieAlgebra.center ℝ (GroupLieAlgebra IG G) :=
+    (Lie.mem_center_iff_of_eq_lie hβ).2 fun z ↦ DFunLike.congr_fun (LinearMap.mem_ker.1 hy) z
+  let e := Module.finBasis ℝ (LinearMap.ker (β : EG →ₗ[ℝ] EG →L[ℝ] EG))
+  let c (j) : EG →L[ℝ] ℝ := (LinearMap.toContinuousLinearMap (e.coord j)).comp p
+  -- The sections `ζ_{e_j}` are closed over the support of the coordinates of `ψ`.
+  have hcl (j) (x : ManifoldTotalSpace G P)
+      (hx : proj G P x ∈ tsupport (α := EB [⋀^Fin 1]→L[ℝ] ℝ) (SmoothForm.mapCoeff (c j) ψ).val) :
+      mextDeriv (Z (e j) : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 0).val x = 0 := by
+    rw [SmoothForm.coe_mapCoeff] at hx
+    have hxU : proj G P x ∈ U := hψ (RoughForm.tsupport_mapCoeff_subset _ _ hx)
+    have h := mextDeriv_ofFunction_eq_zero_of_eventuallyEq_const (I := IB.prod IG)
+      (eventually_apply_eq_of_apply_op_smul_preferredSection b₀ hU hUb
+        (hcent (e j).property) (hZ (e j)) hxU)
+    rwa [← RoughForm.eq_ofFunction] at h
+  -- Over `U` the value `ζ_w(x) = Ad(g⁻¹) w` is central for a central `w`.
+  have hcentral {x : ManifoldTotalSpace G P} (hx : proj G P x ∈ U) {w : EG}
+      (hw : w ∈ LinearMap.ker (β : EG →ₗ[ℝ] EG →L[ℝ] EG)) (z : EG) :
+      β (evalAdTensorialForms IB IG x (Z w)) z = 0 := by
+    have hval : evalAdTensorialForms IB IG x (Z w) =
+        Lie.tangentAd (I := IG) (ManifoldTotalSpace.fiberCoord G P b₀ x)⁻¹ w := by
+      refine Eq.trans ?_ (Lie.tangentAd_apply _ _).symm
+      rw [← hZ w _ hx, op_fiberCoord_smul_preferredSection (hUb hx), evalAdTensorialForms_apply]
+    rw [hval]
+    exact (Lie.mem_center_iff_of_eq_lie hβ).1
+      ((LieEquiv.apply_mem_center_iff (Lie.tangentAd _)).2 (hcent hw)) z
+  refine ⟨∑ j, baseFormSMul (SmoothForm.mapCoeff (c j) ψ) (Z (e j)), fun x v z ↦ ?_,
+    fun x v ↦ ?_⟩
+  · rw [sum_baseFormSMul_mapCoeff_apply p e Z ψ x v]
+    by_cases hx : proj G P x ∈ U
+    · exact hcentral hx (Subtype.property _) z
+    · have h0 : ψ.val (proj G P x) = 0 :=
+        image_eq_zero_of_notMem_tsupport (α := EB [⋀^Fin 1]→L[ℝ] EG) fun h ↦ hx (hψ h)
+      have h0v : ψ.val (proj G P x) (fun i ↦ mfderiv (IB.prod IG) IB (proj G P) x (v i)) = 0 := by
+        rw [h0]
+        -- The zero map at `π x` is applied to images of tangent vectors at `x`, through the
+        -- identification of both tangent spaces with `EB`, so `zero_apply` does not match.
+        rfl
+      rw [h0v, map_zero, Submodule.coe_zero, map_zero, map_zero, map_zero, zero_apply]
+  · rw [← sum_baseFormSMul_mapCoeff_apply p e Z, AddSubmonoidClass.coe_finsetSum,
+      AddSubmonoidClass.coe_finsetSum, map_sum]
+    refine congrArg (fun φ : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 2 ↦ φ.val x v)
+      (Finset.sum_congr rfl fun j _ ↦ ?_)
+    rw [mextDerivₗ_coe_baseFormSMul _ _ (hcl j), SmoothForm.mextDerivₗ_mapCoeff]
+
+end Flattening
 
 namespace IsConnectionForm
 
@@ -304,84 +445,62 @@ theorem exists_parallelFrame [T2Space B] {b₀ : B}
         (Z v : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 0)).mdifferentiable (by simp) _)
       (Filter.eventually_of_mem (hU₀.mem_nhds hx.1) fun b' hb' ↦ hZ v b' hb' g) hw
 
-/-! ### Curvature with values fixed by the adjoint action -/
+/-! ### Curvature with central values -/
 
-/-- **Local flattening by a central one-form.** Let the curvature of `A` take values fixed by the
-adjoint action. Then every point `b₀` of the base has a neighbourhood over which `A + a` is flat,
-for a tensorial one-form `a` all of whose brackets `[a(v), z]` vanish. The curvature is the
-pullback `π^* c` of a two-form `c` on the base with fixed values
-(`TauCeti.PrincipalBundle.IsAdTensorialForm.exists_mpullback_proj_eq_of_forall_adjoint`). It is
-closed, as the bracket term of the Bianchi identity `dF_A + [A ∧ F_A] = 0` vanishes for central
-values. A primitive of `c` near `b₀`, projected onto the fixed vectors, is a one-form `α` with
-fixed values and `dα = c` there. Fixed vectors are central, so `a = -π^* α` is
-tensorial with central values, and `F_(A + a) = F_A + da = π^* (c - dα)` vanishes there. -/
-theorem exists_eventually_gaugeCurvature_add_eq_zero_of_forall_adjoint [T2Space B]
-    (hF : ∀ (g : G) x v, Lie.adjointContinuousLinearMap (I := IG) g
-      ((gaugeCurvature β A).val x v) = (gaugeCurvature β A).val x v) (b₀ : B) :
+/-- **Local flattening by a central one-form.** Let the curvature of `A` take central values,
+`[F_A(v, w), z] = 0`. Then every point `b₀` of the base has a neighbourhood over which `A + a` is
+flat, for a tensorial one-form `a` with central values, `[a(v), z] = 0`. For a local section `s` of
+`P` through a point over `b₀`, the form `s^* F_A` is closed near `b₀`, so it is `dψ` there for a
+one-form `ψ` on the base with central values. The tensorial form `a` with `s^* a = -ψ` has
+`F_(A + a) = F_A + da = 0` near `b₀`. -/
+theorem exists_eventually_gaugeCurvature_add_eq_zero_of_apply_gaugeCurvature_eq_zero [T2Space B]
+    (hF : ∀ x v z, β ((gaugeCurvature β A).val x v) z = 0) (b₀ : B) :
     ∃ a : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 1, IsAdTensorialForm a ∧
       (∀ x v z, β (a.val x v) z = 0) ∧
       ∀ᶠ b in 𝓝 b₀, ∀ x, proj G P x = b → (gaugeCurvature β (A + a)).val x = 0 := by
-  have := IG.t2Space_of_lieGroup (G := G) ∞
-  obtain ⟨c, hcF, hc⟩ :=
-    (hA.isAdTensorialForm_gaugeCurvature hβ).exists_mpullback_proj_eq_of_forall_adjoint hF
-  -- Fixed vectors are central, so `c` is closed: `π^* c = F_A` is, by the Bianchi identity.
-  have hfix {y : EG} (hy : ∀ g : G, Lie.adjointContinuousLinearMap (I := IG) g y = y) (z : EG) :
-      β y z = 0 :=
-    (Lie.skew_of_eq_lie hβ y z).trans (neg_eq_zero.2 ((hβ z y).trans
-      ((LieModule.mem_maxTrivSubmodule ℝ (GroupLieAlgebra IG G) (GroupLieAlgebra IG G) y).1
-        (Lie.invariants_adjointRepresentation_le_center
-          (Lie.mem_invariants_adjointRepresentation_iff.2 hy)) z)))
-  have hdc : c.IsClosed := by
-    rw [← (ManifoldTotalSpace.isSubmersion_proj ∞ G P IB IG).isClosed_mpullback_iff
-      (ManifoldTotalSpace.proj_surjective G P), hcF, SmoothForm.isClosed_iff_mextDerivₗ_eq_zero]
-    exact mextDerivₗ_gaugeCurvature_eq_zero_of_apply_eq_zero β (Lie.skew_of_eq_lie hβ)
-      (Lie.leibniz_of_eq_lie hβ)
-      fun x v ↦ hfix (hF · x v)
-  -- A continuous linear projection `p` onto the vectors fixed by the adjoint action.
-  let W : Submodule ℝ EG := (Lie.adjointRepresentation ℝ IG G).invariants
-  obtain ⟨p, hp⟩ := Submodule.ClosedComplemented.of_finiteDimensional W
-  -- A primitive `ψ` of `c` near `b₀`, projected onto the fixed vectors.
-  obtain ⟨U, hU, ψ, hψ, hdψ⟩ := exists_mextDeriv_eq_nhds (I := IB) (r := ⊤) le_top
-    c.isSmoothForm (x := b₀) (.of_forall (congrFun ((SmoothForm.isClosed_def c).1 hdc)))
-  set α : SmoothForm IB B EG 1 :=
-    SmoothForm.mapCoeff (W.subtypeL.comp p) ⟨ψ, hψ.mem_smoothBundleForms⟩
-  have hαc : ∀ b ∈ U, (mextDerivₗ IB 1 α).val b = c.val b := fun b hb ↦
-    ContinuousAlternatingMap.ext fun u ↦ by
-      rw [SmoothForm.mextDerivₗ_mapCoeff, SmoothForm.coe_mapCoeff, RoughForm.mapCoeff_apply,
-        mextDerivₗ_apply, hdψ b hb, ContinuousLinearMap.comp_apply,
-        hp ⟨_, Lie.mem_invariants_adjointRepresentation_iff.2 fun g ↦ hc g b u⟩,
-        Submodule.subtypeL_apply]
-  have hα (g : G) (b : B) (u : Fin 1 → TangentSpace IB b) :
-      Lie.adjointContinuousLinearMap (I := IG) g ((-α).val b u) = (-α).val b u := by
-    simp only [α, Submodule.coe_neg, Pi.neg_apply, neg_apply, SmoothForm.coe_mapCoeff,
-      RoughForm.mapCoeff_apply, ContinuousLinearMap.comp_apply, Submodule.subtypeL_apply]
-    exact (map_neg (Lie.adjointContinuousLinearMap (I := IG) g : EG →L[ℝ] EG) _).trans
-      (congrArg Neg.neg (Lie.mem_invariants_adjointRepresentation_iff.1 (p _).property g))
-  -- The one-form `a = -π^* α` is tensorial with central values, since fixed vectors are central.
-  set a := SmoothForm.mpullback (proj G P) (ManifoldTotalSpace.contMDiff_proj ∞ G P IB IG) (-α)
-  have hcent (x : ManifoldTotalSpace G P) (v : Fin 1 → TangentSpace (IB.prod IG) x) (z : EG) :
-      β (a.val x v) z = 0 := by
-    rw [SmoothForm.coe_mpullback, mpullback_apply]
-    exact hfix (fun g ↦ hα g _ _) z
-  refine ⟨a, isAdTensorialForm_mpullback_proj_of_forall_adjoint (-α) hα, hcent,
-    Filter.mem_of_superset hU fun b hb x hx ↦ ?_⟩
-  -- `F_(A + a) = F_A + da = π^* (c - dα)`, and `dα = c` over `U`.
-  rw [gaugeCurvature_add_of_apply_eq_zero β (Lie.skew_of_eq_lie hβ) hcent, ← hcF,
-    SmoothForm.mextDerivₗ_mpullback, ← map_add, SmoothForm.coe_mpullback]
-  refine mpullback_apply_eq_zero ?_
-  rw [hx, map_neg, Submodule.coe_add, Pi.add_apply, Submodule.coe_neg, Pi.neg_apply, hαc b hb,
-    add_neg_cancel]
+  -- The frame sections `ζ_v` with `ζ_v(s b · g) = Ad(g⁻¹) v` over a neighbourhood `U` of `b₀`.
+  have hs := contMDiffOn_preferredSection (n := ∞) (IB := IB) (IG := IG) (G := G) (P := P) b₀
+  obtain ⟨U, hU, hb₀U, hUb, Z, hZ⟩ := exists_linearMap_adTensorialForms_zero_apply_op_smul_eq
+    (trivializationAt G P b₀).open_baseSet hs (fun b hb ↦ proj_preferredSection hb)
+    (mem_baseSet_trivializationAt G P b₀)
+  obtain ⟨ψ, hψU, hdψ⟩ := exists_eventually_mextDerivₗ_eq_mpullback_gaugeCurvature hβ hF hU
+    (hs.mono hUb) hb₀U
+  -- A projection `p` onto the centre, and the form `a` with `s^* a = p ∘ ψ`.
+  obtain ⟨p, hp⟩ := Submodule.ClosedComplemented.of_finiteDimensional
+    (LinearMap.ker (β : EG →ₗ[ℝ] EG →L[ℝ] EG))
+  obtain ⟨a, hacent, hda⟩ :=
+    exists_adTensorialForms_mextDerivₗ_apply_eq hβ b₀ hU hUb Z hZ p ψ hψU
+  have hcent (x v z) : β ((-(a : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 1)).val x v)
+      z = 0 := by
+    rw [Submodule.coe_neg, Pi.neg_apply, neg_apply, map_neg, neg_apply, hacent, neg_zero]
+  refine ⟨-a, mem_adTensorialForms.1 (neg_mem a.property), hcent, ?_⟩
+  filter_upwards [hdψ, hU.mem_nhds hb₀U] with b hb hbU x hx
+  subst hx
+  rw [gaugeCurvature_add_of_apply_eq_zero β (Lie.skew_of_eq_lie hβ) hcent, map_neg,
+    ← sub_eq_add_neg, Submodule.coe_sub, Pi.sub_apply, sub_eq_zero]
+  refine ContinuousAlternatingMap.ext fun v ↦ ?_
+  rw [hda x v, hb, mpullback_apply]
+  -- Both sides are `Ad(g⁻¹) F_A(ds dπ v)`, for `x = s(π x) · g`.
+  set u := fun i ↦ mfderiv IB (IB.prod IG) (preferredSection G P b₀) (proj G P x)
+    (mfderiv (IB.prod IG) IB (proj G P) x (v i))
+  have hpF : (p ((gaugeCurvature β A).val (preferredSection G P b₀ (proj G P x)) u) : EG) =
+      (gaugeCurvature β A).val (preferredSection G P b₀ (proj G P x)) u :=
+    congrArg Subtype.val (hp ⟨_, LinearMap.mem_ker.2 (ContinuousLinearMap.ext (hF _ u))⟩)
+  have hx := op_fiberCoord_smul_preferredSection (hUb hbU)
+  refine ((hA.isAdTensorialForm_gaugeCurvature hβ).apply_eq_adjointContinuousLinearMap_apply _ hx
+    u v fun i ↦ (mfderiv_proj_mfderiv_preferredSection (hUb hbU) _).symm).trans ?_
+  rw [← hZ _ _ hbU, hx]
+  exact (evalAdTensorialForms_apply _ _).symm.trans
+    (congrArg (fun y ↦ evalAdTensorialForms IB IG x (Z y)) hpF.symm)
 
-/-- **Local parallel frames for a curvature with values fixed by the adjoint action.** If the
-curvature of `A` takes values fixed by the adjoint action, then every point `b₀` of the base has
-arbitrarily small open neighbourhoods `U` with a linear map `v ↦ ζ_v` from the Lie algebra to the
-sections of `ad P` such that every `ζ_v` is parallel at every point over `U`, and over every point
-`x` with base point in `U` there is `g ∈ G` with `ζ_v(x) = Ad(g) v` for every `v`. Near `b₀` the
-connection `A + a` is flat for a one-form `a` with central values, and its parallel frames are
-parallel for `A`. -/
-theorem exists_parallelFrame_of_forall_adjoint [T2Space B]
-    (hF : ∀ (g : G) x v, Lie.adjointContinuousLinearMap (I := IG) g
-      ((gaugeCurvature β A).val x v) = (gaugeCurvature β A).val x v) {b₀ : B} {N : Set B}
+/-- **Local parallel frames for a curvature with central values.** If the curvature of `A` takes
+central values, then every point `b₀` of the base has arbitrarily small open neighbourhoods `U`
+with a linear map `v ↦ ζ_v` from the Lie algebra to the sections of `ad P` such that every `ζ_v` is
+parallel at every point over `U`, and over every point `x` with base point in `U` there is `g ∈ G`
+with `ζ_v(x) = Ad(g) v` for every `v`. Near `b₀` the connection `A + a` is flat for a one-form `a`
+with central values, and its parallel frames are parallel for `A`. -/
+theorem exists_parallelFrame_of_apply_gaugeCurvature_eq_zero [T2Space B]
+    (hF : ∀ x v z, β ((gaugeCurvature β A).val x v) z = 0) {b₀ : B} {N : Set B}
     (hN : N ∈ 𝓝 b₀) :
     ∃ U : Set B, IsOpen U ∧ b₀ ∈ U ∧ U ⊆ N ∧
       ∃ Z : EG →ₗ[ℝ] adTensorialForms G P IB IG 0,
@@ -392,17 +511,16 @@ theorem exists_parallelFrame_of_forall_adjoint [T2Space B]
           (gaugeCovariantDeriv β A
             (Z v : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 0)).val x = 0 := by
   obtain ⟨a, ha, hcent, hflat⟩ :=
-    exists_eventually_gaugeCurvature_add_eq_zero_of_forall_adjoint hβ hA hF b₀
+    exists_eventually_gaugeCurvature_add_eq_zero_of_apply_gaugeCurvature_eq_zero hβ hA hF b₀
   rw [← gaugeCovariantDeriv_add_of_apply_eq_zero β hcent]
   exact (hA.add_isAdTensorialForm ha).exists_parallelFrame hβ hflat hN
 
-/-- **Local uniqueness of parallel sections for a curvature with values fixed by the adjoint
-action.** If the curvature of `A` takes values fixed by the adjoint action, a section `ξ` of
-`ad P` that is parallel at every point over an open set `W` of the base and vanishes at a point
-`x₀` over `W` vanishes at every point over a neighbourhood of the base point of `x₀`. -/
-theorem eventually_apply_eq_zero_of_gaugeCovariantDeriv_eq_zero_of_forall_adjoint [T2Space B]
-    (hF : ∀ (g : G) x v, Lie.adjointContinuousLinearMap (I := IG) g
-      ((gaugeCurvature β A).val x v) = (gaugeCurvature β A).val x v)
+/-- **Local uniqueness of parallel sections for a curvature with central values.** If the
+curvature of `A` takes central values, a section `ξ` of `ad P` that is parallel at every point over
+an open set `W` of the base and vanishes at a point `x₀` over `W` vanishes at every point over a
+neighbourhood of the base point of `x₀`. -/
+theorem eventually_apply_eq_zero_of_gaugeCovariantDeriv_eq_zero_of_apply_gaugeCurvature_eq_zero
+    [T2Space B] (hF : ∀ x v z, β ((gaugeCurvature β A).val x v) z = 0)
     {ξ : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 0}
     (hξ : IsAdTensorialForm ξ) {W : Set B} (hW : IsOpen W)
     (hd : ∀ x, proj G P x ∈ W → (gaugeCovariantDeriv β A ξ).val x = 0)
@@ -410,7 +528,8 @@ theorem eventually_apply_eq_zero_of_gaugeCovariantDeriv_eq_zero_of_forall_adjoin
     ∀ᶠ b in 𝓝 (proj G P x₀), ∀ x, proj G P x = b → ξ.val x 0 = 0 := by
   -- Near `π x₀`, `A + a` is flat for a central `a`, which does not change `d_A ξ`.
   obtain ⟨a, ha, hcent, hflat⟩ :=
-    exists_eventually_gaugeCurvature_add_eq_zero_of_forall_adjoint hβ hA hF (proj G P x₀)
+    exists_eventually_gaugeCurvature_add_eq_zero_of_apply_gaugeCurvature_eq_zero hβ hA hF
+      (proj G P x₀)
   exact (hA.add_isAdTensorialForm ha).eventually_apply_eq_zero_of_gaugeCovariantDeriv_eq_zero hξ
     hW (fun x hx ↦ by rw [gaugeCovariantDeriv_add_of_apply_eq_zero β hcent, hd x hx])
     ((((ManifoldTotalSpace.contMDiff_proj ∞ G P IB IG).continuous.tendsto x₀).eventually

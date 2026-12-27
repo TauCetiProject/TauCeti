@@ -16,8 +16,7 @@ import TauCeti.MeasureTheory.Function.ConvergenceInMeasure
 A Poisson process of rate `α` (`TauCeti.Probability.IsFilteredPoissonProcess`) is a Lévy process
 in law. The law of its value at time `t` is the Poisson law of mean `α t`, with triplet
 `(α t, 0, α t δ₁)`; at `t = 1` this is the triplet `(α, 0, α δ₁)`, whose drift is `α` because the
-jump `1` lies inside the truncation. This is checked by an example at the end of the file. Its
-natural-valued regularization is a Lévy process
+jump `1` lies inside the truncation. Its natural-valued regularization is a Lévy process
 (`TauCeti.Probability.IsFilteredPoissonProcess.exists_isLevyProcess_version`, in
 `TauCeti.Probability.LevyProcesses.Poisson.Regularization`).
 
@@ -29,6 +28,8 @@ scales to `(t r, 0, t r δ₁)`.
 
 * `TauCeti.Probability.IsFilteredPoissonProcess.isLevyProcessInLaw`: a Poisson process is a Lévy
   process in law.
+* `TauCeti.Probability.IsFilteredPoissonProcess.hasLevyTriplet_map_eval`: the law at time `t` of a
+  Poisson process of rate `α` has the triplet `(α t, 0, α t δ₁)`.
 * `TauCeti.IsLevyProcessInLaw.map_eval_eq_map_cast_poissonMeasure`: if `X 1` has the Poisson law
   of mean `r`, then `X t` has the Poisson law of mean `t r`.
 -/
@@ -55,29 +56,13 @@ theorem isLevyProcessInLaw (h : IsFilteredPoissonProcess ℱ α N P) : IsLevyPro
     have h₁ := h.hasLaw_sub (le_self_add : s ≤ s + t)
     rw [add_tsub_cancel_left] at h₁
     exact h₁.identDistrib (h.hasLaw_eval t)
-  tendstoInMeasure t := by
-    refine (tendstoInMeasure_const (N t)).congr_of_tendsto_measure_ne ?_
-    -- The values at `s` and `t` differ with probability at most `α |t - s|`.
-    have hle (s : ℝ≥0) : P {ω | N t ω ≠ N s ω} ≤ (α : ℝ≥0∞) * edist s t := by
-      rw [eDist_nnDist, NNReal.nnDist_eq]
-      rcases le_total s t with hst | hts
-      · refine (h.measure_eval_ne_le hst).trans ?_
-        gcongr
-        exact_mod_cast le_max_right _ _
-      · simp_rw [ne_comm (a := N t _)]
-        refine (h.measure_eval_ne_le hts).trans ?_
-        gcongr
-        exact_mod_cast le_max_left _ _
-    have hlim : Tendsto (fun s : ℝ≥0 ↦ (α : ℝ≥0∞) * edist s t) (𝓝 t) (𝓝 0) := by
-      simpa using ENNReal.Tendsto.const_mul
-        (tendsto_id.edist (tendsto_const_nhds : Tendsto (fun _ : ℝ≥0 ↦ t) (𝓝 t) (𝓝 t)))
-        (Or.inr ENNReal.coe_ne_top)
-    exact tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds hlim (fun _ ↦ zero_le) hle
+  tendstoInMeasure := tendstoInMeasure_of_measure_ne_le_mul ENNReal.coe_ne_top
+    fun _ _ hab ↦ (h.measure_eval_ne_le hab).trans_eq (mul_comm _ _)
 
--- The law at time `1` of a Poisson process of rate `α` has the triplet `(α, 0, α δ₁)`.
-example (h : IsFilteredPoissonProcess ℱ α N P) :
-    HasLevyTriplet (P.map (N 1)) (LevyTriplet.poisson α) := by
-  simpa using hasLevyTriplet_poisson_iff.2 (h.hasLaw_eval 1).map_eq
+/-- The law at time `t` of a Poisson process of rate `α` has the triplet `(α t, 0, α t δ₁)`. -/
+theorem hasLevyTriplet_map_eval (h : IsFilteredPoissonProcess ℱ α N P) (t : ℝ≥0) :
+    HasLevyTriplet (P.map (N t)) (LevyTriplet.poisson (α * t)) :=
+  hasLevyTriplet_poisson_iff.2 (h.hasLaw_eval t).map_eq
 
 end TauCeti.Probability.IsFilteredPoissonProcess
 

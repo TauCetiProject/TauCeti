@@ -207,6 +207,44 @@ theorem reorientDoubledEquiv_ofArrow_normalized {x y : Symmetrify (Reorient Q σ
   rw [reorientDoubledEquiv_ofArrow]
   exact (ofArrow_homOfEq _ _ _).symm
 
+/-! The four equations below compute the comparison on the arrows of
+`Symmetrify (Reorient Q σ)`. They are deliberately not `simp` lemmas,
+`TauCeti.PathAlgebra.ofArrow_eq_ofPath` and `Quiver.Symmetrify.of_map` already rewriting their
+left-hand sides. Each proof computes the image through
+`TauCeti.reorientDoubledEquiv_ofArrow_normalized`, so the object map is rewritten explicitly rather
+than discharged by definitional equality. -/
+
+/-- The comparison sends an arrow which `σ` leaves alone to the same arrow of `Q`. -/
+theorem reorientDoubledEquiv_ofArrow_keep {i j : Q} (a : i ⟶ j) (ha : ¬ σ a) :
+    reorientDoubledEquiv k σ (ofArrow (Symmetrify.of.map (reorientKeep σ a ha)))
+      = ofArrow (Symmetrify.of.map a) := by
+  rw [reorientDoubledEquiv_ofArrow_normalized, reorientSymmetrify_map_of_keep]
+  exact ofArrow_homOfEq _ _ _
+
+/-- The comparison sends the formal reverse of an arrow which `σ` leaves alone to the formal
+reverse of the same arrow of `Q`. -/
+theorem reorientDoubledEquiv_ofArrow_reverse_keep {i j : Q} (a : i ⟶ j) (ha : ¬ σ a) :
+    reorientDoubledEquiv k σ (ofArrow (Quiver.reverse (Symmetrify.of.map (reorientKeep σ a ha))))
+      = ofArrow (Quiver.reverse (Symmetrify.of.map a)) := by
+  rw [reorientDoubledEquiv_ofArrow_normalized, reorientSymmetrify_map_reverse_of_keep]
+  exact ofArrow_homOfEq _ _ _
+
+/-- The comparison sends the arrow carried by a turned-around arrow `a` of `Q` to the formal
+reverse of `a`. -/
+theorem reorientDoubledEquiv_ofArrow_flip {i j : Q} (a : j ⟶ i) (ha : σ a) :
+    reorientDoubledEquiv k σ (ofArrow (Symmetrify.of.map (reorientFlip σ a ha)))
+      = ofArrow (Quiver.reverse (Symmetrify.of.map a)) := by
+  rw [reorientDoubledEquiv_ofArrow_normalized, reorientSymmetrify_map_of_flip]
+  exact ofArrow_homOfEq _ _ _
+
+/-- The comparison sends the formal reverse of the arrow carried by a turned-around arrow `a` of
+`Q` to `a`. -/
+theorem reorientDoubledEquiv_ofArrow_reverse_flip {i j : Q} (a : j ⟶ i) (ha : σ a) :
+    reorientDoubledEquiv k σ (ofArrow (Quiver.reverse (Symmetrify.of.map (reorientFlip σ a ha))))
+      = ofArrow (Symmetrify.of.map a) := by
+  rw [reorientDoubledEquiv_ofArrow_normalized, reorientSymmetrify_map_reverse_of_flip]
+  exact ofArrow_homOfEq _ _ _
+
 /-- An arrow which `σ` leaves alone keeps its head backtrack. -/
 @[simp]
 theorem reorientDoubledEquiv_headBacktrackElem_keep {i j : Q} (a : i ⟶ j) (ha : ¬ σ a) :
@@ -433,15 +471,13 @@ theorem reorientPreprojectiveAlgebraEquiv_preprojectiveMk_doubledVertexIdempoten
         (doubledVertexIdempotent k (reorientVertex σ v)))
       = preprojectiveMk k Q (doubledVertexIdempotent k v) := by
   rw [reorientPreprojectiveAlgebraEquiv_preprojectiveMk,
-    reorientDoubledEquiv_doubledVertexIdempotent, doubledVertexIdempotent_def,
-    rescale_vertexIdempotent]
+    reorientDoubledEquiv_doubledVertexIdempotent, rescale_doubledVertexIdempotent]
 
 /-! The four equations below compute the isomorphism on the generators of the reoriented algebra,
 which are the arrows of `Symmetrify (Reorient Q σ)`. They are deliberately not `simp` lemmas,
 `TauCeti.PathAlgebra.ofArrow_eq_ofPath` and `Quiver.Symmetrify.of_map` already rewriting their
-left-hand sides. Each proof computes the image through
-`TauCeti.reorientDoubledEquiv_ofArrow_normalized`, so the object map is rewritten explicitly rather
-than discharged by definitional equality. -/
+left-hand sides. Each proof computes the image of the arrow under `TauCeti.reorientDoubledEquiv`
+with the corresponding arrow equation above. -/
 
 /-- **The isomorphism fixes an arrow which `σ` leaves alone.** -/
 theorem reorientPreprojectiveAlgebraEquiv_preprojectiveMk_ofArrow_keep {i j : Q} (a : i ⟶ j)
@@ -449,12 +485,8 @@ theorem reorientPreprojectiveAlgebraEquiv_preprojectiveMk_ofArrow_keep {i j : Q}
     reorientPreprojectiveAlgebraEquiv k σ
         (preprojectiveMk k (Reorient Q σ) (ofArrow (Symmetrify.of.map (reorientKeep σ a ha))))
       = preprojectiveMk k Q (ofArrow (Symmetrify.of.map a)) := by
-  have h : reorientDoubledEquiv k σ (ofArrow (Symmetrify.of.map (reorientKeep σ a ha)))
-      = ofArrow (Symmetrify.of.map a) := by
-    rw [reorientDoubledEquiv_ofArrow_normalized, reorientSymmetrify_map_of_keep]
-    exact ofArrow_homOfEq _ _ _
-  rw [reorientPreprojectiveAlgebraEquiv_preprojectiveMk, h, rescale_ofArrow, doubledLabelling_of,
-    reorientSign_of_false k ha, one_smul]
+  rw [reorientPreprojectiveAlgebraEquiv_preprojectiveMk, reorientDoubledEquiv_ofArrow_keep,
+    rescale_ofArrow, doubledLabelling_of, reorientSign_of_false k ha, one_smul]
 
 /-- **The isomorphism fixes the formal reverse of an arrow which `σ` leaves alone.** -/
 theorem reorientPreprojectiveAlgebraEquiv_preprojectiveMk_ofArrow_reverse_keep {i j : Q}
@@ -462,13 +494,8 @@ theorem reorientPreprojectiveAlgebraEquiv_preprojectiveMk_ofArrow_reverse_keep {
     reorientPreprojectiveAlgebraEquiv k σ (preprojectiveMk k (Reorient Q σ)
         (ofArrow (Quiver.reverse (Symmetrify.of.map (reorientKeep σ a ha)))))
       = preprojectiveMk k Q (ofArrow (Quiver.reverse (Symmetrify.of.map a))) := by
-  have h : reorientDoubledEquiv k σ
-        (ofArrow (Quiver.reverse (Symmetrify.of.map (reorientKeep σ a ha))))
-      = ofArrow (Quiver.reverse (Symmetrify.of.map a)) := by
-    rw [reorientDoubledEquiv_ofArrow_normalized, reorientSymmetrify_map_reverse_of_keep]
-    exact ofArrow_homOfEq _ _ _
-  rw [reorientPreprojectiveAlgebraEquiv_preprojectiveMk, h, rescale_ofArrow,
-    doubledLabelling_reverse_of, one_smul]
+  rw [reorientPreprojectiveAlgebraEquiv_preprojectiveMk, reorientDoubledEquiv_ofArrow_reverse_keep,
+    rescale_ofArrow, doubledLabelling_reverse_of, one_smul]
 
 /-- **The isomorphism exchanges a turned-around arrow with a formal reverse**, without a sign: the
 arrow of `Reorient Q σ` carried by a turned-around arrow `a` of `Q` goes to the formal reverse
@@ -478,12 +505,8 @@ theorem reorientPreprojectiveAlgebraEquiv_preprojectiveMk_ofArrow_flip {i j : Q}
     reorientPreprojectiveAlgebraEquiv k σ
         (preprojectiveMk k (Reorient Q σ) (ofArrow (Symmetrify.of.map (reorientFlip σ a ha))))
       = preprojectiveMk k Q (ofArrow (Quiver.reverse (Symmetrify.of.map a))) := by
-  have h : reorientDoubledEquiv k σ (ofArrow (Symmetrify.of.map (reorientFlip σ a ha)))
-      = ofArrow (Quiver.reverse (Symmetrify.of.map a)) := by
-    rw [reorientDoubledEquiv_ofArrow_normalized, reorientSymmetrify_map_of_flip]
-    exact ofArrow_homOfEq _ _ _
-  rw [reorientPreprojectiveAlgebraEquiv_preprojectiveMk, h, rescale_ofArrow,
-    doubledLabelling_reverse_of, one_smul]
+  rw [reorientPreprojectiveAlgebraEquiv_preprojectiveMk, reorientDoubledEquiv_ofArrow_flip,
+    rescale_ofArrow, doubledLabelling_reverse_of, one_smul]
 
 /-- **The isomorphism negates the formal reverse of a turned-around arrow.** This is the one
 generator carrying the sign which repairs the change of orientation; every other generator above is
@@ -493,13 +516,8 @@ theorem reorientPreprojectiveAlgebraEquiv_preprojectiveMk_ofArrow_reverse_flip {
     reorientPreprojectiveAlgebraEquiv k σ (preprojectiveMk k (Reorient Q σ)
         (ofArrow (Quiver.reverse (Symmetrify.of.map (reorientFlip σ a ha)))))
       = -preprojectiveMk k Q (ofArrow (Symmetrify.of.map a)) := by
-  have h : reorientDoubledEquiv k σ
-        (ofArrow (Quiver.reverse (Symmetrify.of.map (reorientFlip σ a ha))))
-      = ofArrow (Symmetrify.of.map a) := by
-    rw [reorientDoubledEquiv_ofArrow_normalized, reorientSymmetrify_map_reverse_of_flip]
-    exact ofArrow_homOfEq _ _ _
-  rw [reorientPreprojectiveAlgebraEquiv_preprojectiveMk, h, rescale_ofArrow, doubledLabelling_of,
-    reorientSign_of_true k ha, neg_one_smul, map_neg]
+  rw [reorientPreprojectiveAlgebraEquiv_preprojectiveMk, reorientDoubledEquiv_ofArrow_reverse_flip,
+    rescale_ofArrow, doubledLabelling_of, reorientSign_of_true k ha, neg_one_smul, map_neg]
 
 end Independence
 

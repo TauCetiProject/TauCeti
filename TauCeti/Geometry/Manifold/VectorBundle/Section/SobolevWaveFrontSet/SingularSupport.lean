@@ -18,11 +18,11 @@ import TauCeti.Geometry.Manifold.VectorBundle.Section.ChartLocalization
 # Sobolev wave front sets and singular supports of functionals on bundle tests
 
 Let `V → M` be a smooth real vector bundle over a smooth manifold modelled on a finite-dimensional
-real inner product space `E`, and let `T` be a real continuous linear functional on the bundle tests
-`TauCeti.BundleTest I F V`, for instance a distributional section of a bundle. This file relates
-the `H^s` wave front set of `T` (`TauCeti.BundleTest.sobolevWaveFrontSet`) to its `H^s` singular
-support (`TauCeti.BundleTest.sobolevSingularSupport`), and the Sobolev scale to the wave front
-set and the singular support (`TauCeti.BundleTest.waveFrontSet`,
+real inner product space `E`, and let `T` be a continuous real-linear functional on the bundle tests
+`TauCeti.BundleTest I F V`, with real or complex values, for instance a distributional section of a
+bundle. This file relates the `H^s` wave front set of `T` (`TauCeti.BundleTest.sobolevWaveFrontSet`)
+to its `H^s` singular support (`TauCeti.BundleTest.sobolevSingularSupport`), and the Sobolev scale
+to the wave front set and the singular support (`TauCeti.BundleTest.waveFrontSet`,
 `TauCeti.BundleTest.singularSupport`).
 
 * **The projection of the `H^s` wave front set is the `H^s` singular support**
@@ -103,7 +103,8 @@ variable {E H M F : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [Fin
   [∀ x, TopologicalSpace (V x)] [TopologicalSpace (TotalSpace F V)]
   [FiberBundle F V] [VectorBundle ℝ F V]
   [ContMDiffVectorBundle ∞ F V I] [IsManifold I ∞ M]
-  {T : BundleTest I F V →L_c[ℝ] ℝ} {x : M} {s : ℝ}
+  {𝕜 : Type*} [NormedField 𝕜] [NormedAlgebra ℝ 𝕜] [NormedAlgebra 𝕜 ℂ] [IsScalarTower ℝ 𝕜 ℂ]
+  {T : BundleTest I F V →L_c[ℝ] 𝕜} {x : M} {s : ℝ}
 
 /-! ### The projection of the `H^s` wave front set -/
 
@@ -141,7 +142,7 @@ theorem isLocallySobolevAt_iff_forall_isMicrolocallySobolevAt [I.Boundaryless] :
 /-- **The projection of the `H^s` wave front set is the `H^s` singular support** (Hörmander,
 *Lectures on Nonlinear Hyperbolic Differential Equations*, §11.1), on a manifold without
 boundary. -/
-theorem proj_image_sobolevWaveFrontSet [I.Boundaryless] (s : ℝ) (T : BundleTest I F V →L_c[ℝ] ℝ) :
+theorem proj_image_sobolevWaveFrontSet [I.Boundaryless] (s : ℝ) (T : BundleTest I F V →L_c[ℝ] 𝕜) :
     TotalSpace.proj '' sobolevWaveFrontSet I s T = sobolevSingularSupport I s T := by
   rw [sobolevWaveFrontSet_eq_microlocalSingularSet]
   refine proj_image_microlocalSingularSet fun _ ↦ ?_
@@ -157,7 +158,7 @@ theorem sobolevSingularSupport_eq_empty_iff_sobolevWaveFrontSet_eq_empty [I.Boun
 
 /-! ### The wave front set as the closure of the `H^s` wave front sets -/
 
-/-- **Microlocal smoothness from every Sobolev order.** A real functional on bundle tests is
+/-- **Microlocal smoothness from every Sobolev order.** A functional on bundle tests is
 microlocally smooth at a covector `p` exactly when, for every `s`, it is microlocally `H^s` at
 every covector of a neighbourhood of `p` that does not depend on `s`. -/
 theorem isMicrolocallySmoothAt_iff_eventually_forall_isMicrolocallySobolevAt
@@ -193,7 +194,7 @@ theorem isMicrolocallySmoothAt_iff_eventually_forall_isMicrolocallySobolevAt
 complement of the zero section of the cotangent bundle. The closure is needed, because covectors at
 which `T` has singularities of ever higher Sobolev regularity can accumulate. -/
 theorem waveFrontSet_eq_inter_closure_iUnion_sobolevWaveFrontSet
-    (T : BundleTest I F V →L_c[ℝ] ℝ) :
+    (T : BundleTest I F V →L_c[ℝ] 𝕜) :
     waveFrontSet I T = zeroSectionCompl (E →L[ℝ] ℝ) (fun x : M ↦ TangentSpace I x →L[ℝ] ℝ) ∩
       closure (⋃ s, sobolevWaveFrontSet I s T) := by
   ext p
@@ -214,10 +215,10 @@ theorem waveFrontSet_eq_inter_closure_iUnion_sobolevWaveFrontSet
     obtain ⟨s, hs⟩ := mem_iUnion.1 hqS
     exact (mem_sobolevWaveFrontSet_iff.1 hs).2 (hq s)
 
-/-- A real functional on bundle tests has empty wave front set exactly when all its `H^s` wave
+/-- A functional on bundle tests has empty wave front set exactly when all its `H^s` wave
 front sets are empty. -/
 theorem waveFrontSet_eq_empty_iff_forall_sobolevWaveFrontSet_eq_empty
-    (T : BundleTest I F V →L_c[ℝ] ℝ) :
+    (T : BundleTest I F V →L_c[ℝ] 𝕜) :
     waveFrontSet I T = ∅ ↔ ∀ s, sobolevWaveFrontSet I s T = ∅ := by
   refine ⟨fun h s ↦ subset_empty_iff.1 (h ▸ sobolevWaveFrontSet_subset_waveFrontSet s T),
     fun h ↦ ?_⟩
@@ -227,7 +228,7 @@ theorem waveFrontSet_eq_empty_iff_forall_sobolevWaveFrontSet_eq_empty
 /-! ### The singular support as the closure of the `H^s` singular supports -/
 
 /-- The `H^s` singular support lies in the singular support. -/
-theorem sobolevSingularSupport_subset_singularSupport (s : ℝ) (T : BundleTest I F V →L_c[ℝ] ℝ) :
+theorem sobolevSingularSupport_subset_singularSupport (s : ℝ) (T : BundleTest I F V →L_c[ℝ] 𝕜) :
     sobolevSingularSupport I s T ⊆ singularSupport I T := by
   intro x hx
   rw [mem_singularSupport_iff]
@@ -242,7 +243,7 @@ section Boundaryless
 
 variable [I.Boundaryless]
 
-/-- **Smoothness from every Sobolev order.** On a manifold without boundary, a real functional on
+/-- **Smoothness from every Sobolev order.** On a manifold without boundary, a functional on
 bundle tests is smooth near `x` exactly when, for every `s`, it is `H^s` near every point of a
 neighbourhood of `x` that does not depend on `s`. -/
 theorem notMem_singularSupport_iff_eventually_forall_isLocallySobolevAt :
@@ -268,16 +269,16 @@ theorem notMem_singularSupport_iff_eventually_forall_isLocallySobolevAt :
     rwa [c.right_inv hyt] at hv
 
 /-- **The singular support is the closure of the `H^s` singular supports.** On a manifold without
-boundary, the singular support of a real functional on bundle tests is the closure of the union
+boundary, the singular support of a functional on bundle tests is the closure of the union
 over all real `s` of its `H^s` singular supports. -/
-theorem singularSupport_eq_closure_iUnion_sobolevSingularSupport (T : BundleTest I F V →L_c[ℝ] ℝ) :
+theorem singularSupport_eq_closure_iUnion_sobolevSingularSupport (T : BundleTest I F V →L_c[ℝ] 𝕜) :
     singularSupport I T = closure (⋃ s, sobolevSingularSupport I s T) := by
   ext x
   rw [← not_iff_not, notMem_singularSupport_iff_eventually_forall_isLocallySobolevAt,
     mem_closure_iff_frequently, not_frequently]
   simp only [mem_iUnion, mem_sobolevSingularSupport_iff, not_exists, not_not]
 
-/-- On a manifold without boundary, a real functional on bundle tests is smooth near every point
+/-- On a manifold without boundary, a functional on bundle tests is smooth near every point
 exactly when it is `H^s` near every point, for every real `s`. -/
 theorem singularSupport_eq_empty_iff_forall_sobolevSingularSupport_eq_empty :
     singularSupport I T = ∅ ↔ ∀ s, sobolevSingularSupport I s T = ∅ := by
@@ -290,7 +291,7 @@ theorem singularSupport_eq_empty_iff_forall_sobolevSingularSupport_eq_empty :
 /-- **Point masses are microlocally `H^s` below the critical order.** On a manifold without boundary
 of dimension `d`, the point mass `δ_x ℓ` has empty `H^s` wave front set for `s < -d / 2`. -/
 theorem sobolevWaveFrontSet_delta_eq_empty (hs : (Module.finrank ℝ E : ℝ) < -2 * s) (x : M)
-    (ℓ : V x →L[ℝ] ℝ) :
+    (ℓ : V x →L[ℝ] 𝕜) :
     sobolevWaveFrontSet I s (delta (I := I) (F := F) x ℓ) = ∅ := by
   rw [← image_eq_empty (f := TotalSpace.proj), proj_image_sobolevWaveFrontSet,
     sobolevSingularSupport_delta_eq_empty hs]
@@ -298,7 +299,7 @@ theorem sobolevWaveFrontSet_delta_eq_empty (hs : (Module.finrank ℝ E : ℝ) < 
 /-- **The `H^s` wave front set of a point mass.** On a manifold without boundary of dimension `d`,
 the point mass `δ_x ℓ : σ ↦ ℓ (σ x)` with a nonzero covector `ℓ` on the fibre `V x` has `H^s` wave
 front set the nonzero covectors of `M` at `x`, for `s ≥ -d / 2`. -/
-theorem sobolevWaveFrontSet_delta (hs : -2 * s ≤ Module.finrank ℝ E) {x : M} {ℓ : V x →L[ℝ] ℝ}
+theorem sobolevWaveFrontSet_delta (hs : -2 * s ≤ Module.finrank ℝ E) {x : M} {ℓ : V x →L[ℝ] 𝕜}
     (hℓ : ℓ ≠ 0) :
     sobolevWaveFrontSet I s (delta (I := I) (F := F) x ℓ) = {p | p.proj = x ∧ p.snd ≠ 0} := by
   refine ((sobolevWaveFrontSet_subset_waveFrontSet s _).trans
@@ -313,9 +314,9 @@ theorem sobolevWaveFrontSet_delta (hs : -2 * s ≤ Module.finrank ℝ E) {x : M}
   have hv := (isMicrolocallySobolevAt_iff _ hc hcs hct hy ξ).1 h (t.continuousLinearMapAt ℝ y w)
   rw [chartComponent_delta_of_mem _ _ _ _ hy, t.symmL_continuousLinearMapAt (hct hy)] at hv
   have hmem : (c y, (toDual ℝ E).symm (ξ ∘L mfderiv 𝓘(ℝ, E) I c.symm (c y))) ∈
-      ((ℓ w : ℂ) • mapCLM Complex.ofRealCLM
+      (algebraMap 𝕜 ℂ (ℓ w) • mapCLM Complex.ofRealCLM
         (Distribution.delta (c y) : 𝓓'(⟨c.target, c.open_target⟩, ℝ))).sobolevWaveFrontSet s := by
-    rw [Distribution.sobolevWaveFrontSet_smul s (Complex.ofReal_ne_zero.2 hw),
+    rw [Distribution.sobolevWaveFrontSet_smul s ((map_ne_zero _).2 hw),
       Distribution.sobolevWaveFrontSet_delta hs (c.map_source hy)]
     exact ⟨rfl, mt (c.toDual_symm_comp_mfderiv_symm_eq_zero_iff hc hcs hy).1 hξ⟩
   exact (Distribution.mem_sobolevWaveFrontSet_iff.1 hmem).2.2 hv
