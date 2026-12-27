@@ -108,6 +108,16 @@ theorem addLinear_apply (c : ModuleConnection d M) (φ : M →ₗ[A] M ⊗[A] Ω
   (rfl)
 
 @[simp]
+theorem addLinear_zero (c : ModuleConnection d M) : c.addLinear 0 = c :=
+  ext fun m ↦ by simp
+
+/-- Adding two linear maps in succession adds their sum. -/
+@[simp]
+theorem addLinear_addLinear (c : ModuleConnection d M) (φ ψ : M →ₗ[A] M ⊗[A] Ω) :
+    (c.addLinear φ).addLinear ψ = c.addLinear (φ + ψ) :=
+  ext fun m ↦ by simp [add_assoc]
+
+@[simp]
 theorem toLinearMap_apply [Module R M] [IsScalarTower R A M] (c : ModuleConnection d M) (m : M) :
     c.toLinearMap m = c m := (rfl)
 

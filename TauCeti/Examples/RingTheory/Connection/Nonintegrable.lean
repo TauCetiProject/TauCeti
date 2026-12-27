@@ -8,7 +8,6 @@ module
 public import Mathlib.Algebra.MvPolynomial.PDeriv
 public import TauCeti.RingTheory.Connection.Integrable
 import TauCeti.Algebra.MvPolynomial.PDeriv
-import TauCeti.RingTheory.Connection.Contraction
 
 /-!
 # A rank-one connection that is not integrable
@@ -41,9 +40,7 @@ public theorem connection_apply (f : A k) :
 @[simp]
 public theorem evalDerivation_connection (E : Derivation k (A k) (A k)) (f : A k) :
     (connection k).evalDerivation E f = E f + X 1 * E (X 0) * f := by
-  rw [ModuleConnection.evalDerivation_eq_contract, ModuleConnection.contract_apply,
-    connection_apply]
-  simp [mul_assoc]
+  simp [connection, mul_assoc]
 
 /-- The curvature of the connection on `∂x` and `∂y` sends `1` to `-1`. -/
 public theorem evalCurvature_connection_pderiv_pderiv_one :

@@ -54,6 +54,13 @@ theorem contract_moduleConnection [IsScalarTower R A Ω] (φ : Ω →ₗ[A] A) :
   ext a
   simp [contract_apply]
 
+/-- Adding a linear map to a connection adds its tensor component to the contraction. -/
+@[simp]
+theorem contract_addLinear_apply (c : ModuleConnection d M) (φ : M →ₗ[A] M ⊗[A] Ω)
+    (ψ : Ω →ₗ[A] A) (m : M) :
+    (c.addLinear φ).contract ψ m = c.contract ψ m + LinearMap.tensorComponent ψ (φ m) := by
+  simp [contract_apply]
+
 section Semilinear
 
 variable {S B Ω' Q : Type*} [CommSemiring S] [CommSemiring B] [Algebra S B] [AddCommMonoid Ω']

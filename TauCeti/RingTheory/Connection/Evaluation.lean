@@ -28,6 +28,8 @@ compatible derivations, evaluation on `1 ⊗ m` equals `1 ⊗ c.evalDerivation D
 
 public section
 
+open scoped TensorProduct
+
 namespace TauCeti.ModuleConnection
 
 variable {R A M N : Type*} [CommRing R] [CommRing A] [Algebra R A]
@@ -71,6 +73,15 @@ theorem evalDerivation_moduleConnection (D : Derivation R A A) :
     (KaehlerDifferential.D R A).moduleConnection.evalDerivation D = D.toLinearMap := by
   rw [evalDerivation_eq_contract, contract_moduleConnection,
     Derivation.liftKaehlerDifferential_comp]
+
+/-- Adding a linear map to a connection adds its component along `D` to the covariant derivative
+along `D`. -/
+@[simp]
+theorem evalDerivation_addLinear_apply (c : ModuleConnection (KaehlerDifferential.D R A) M)
+    (φ : M →ₗ[A] M ⊗[A] Ω[A⁄R]) (D : Derivation R A A) (m : M) :
+    (c.addLinear φ).evalDerivation D m =
+      c.evalDerivation D m + LinearMap.tensorComponent D.liftKaehlerDifferential (φ m) := by
+  simp only [evalDerivation_eq_contract, contract_addLinear_apply]
 
 variable [AddCommMonoid N] [Module A N] [Module R N] [IsScalarTower R A N]
 
