@@ -8,9 +8,8 @@ module
 public import Mathlib.Analysis.Normed.Lp.PiLp
 public import TauCeti.Probability.RandomSums.Norm.Sign
 import Mathlib.Analysis.RCLike.Lemmas
-import TauCeti.Algebra.BigOperators.Perm
 import TauCeti.Analysis.Normed.Module.RademacherSum.Signs
-import TauCeti.MeasureTheory.Constructions.Pi
+import TauCeti.MeasureTheory.Integral.Pi
 
 /-!
 # Random sums in finite supremum spaces
@@ -20,10 +19,15 @@ tuple in a finite supremum space from below.
 
 * `MeasureTheory.Measure.lawNorm_pi_single_apply_le`: averaging over sign changes of the
   coordinates. If one coordinate of each vector is kept and the others are replaced by zero,
-  the random norm does not increase, for a coefficient law invariant under negation.
+  the random norm of order `p` does not increase, for a σ-finite coefficient law invariant under
+  negation and `1 ≤ p ≤ ∞`.
 * `MeasureTheory.Measure.ofReal_norm_toLp_mul_lawNorm_pi_single_one_le`: averaging over
-  permutations of the coordinates. Among the weighted basis vectors `aᵢ eᵢ` with a given `ℓˢ`
-  norm of the weights, constant weights have the smallest random norm of order `s`.
+  permutations of the coordinates. For finite `s`, the `ℓˢ` norm of the weights `aᵢ` times the
+  random norm of order `s` of the `n` basis vectors `eᵢ` is at most `n ^ (1 / s)` times that of the
+  weighted basis vectors `aᵢ eᵢ`.
+
+The second argument uses that the random norm of the tuple `aᵢ eᵢ` is the moment of a maximum of
+weighted coefficient moduli (`MeasureTheory.Measure.lawNorm_pi_single_eq_lintegral`).
 
 Together they reduce a tuple with one selected coordinate per vector to the basis vectors, whose
 random sum has as its norm the maximum of independent coefficient moduli. This is how the
@@ -51,7 +55,7 @@ variable {𝕜 ι κ : Type*} [RCLike 𝕜] [Fintype ι] [DecidableEq ι] [Finty
 space and let `σ` select one coordinate for each index. Replacing every other coordinate of `x j`
 by zero, for every `j`, does not increase the random norm, for a σ-finite coefficient law
 invariant under negation and `1 ≤ p ≤ ∞`. The selection may repeat coordinates. -/
-theorem lawNorm_pi_single_apply_le {E : ι → Type*} [∀ i, NormedAddCommGroup (E i)]
+theorem lawNorm_pi_single_apply_le {E : ι → Type*} [∀ i, SeminormedAddCommGroup (E i)]
     [∀ i, NormedSpace 𝕜 (E i)] [SigmaFinite ν] [ν.IsNegInvariant] (hp : 1 ≤ p) (σ : κ → ι)
     (x : κ → ∀ i, E i) :
     lawNorm ν p (fun j ↦ (Pi.single (σ j) (x j (σ j)) : ∀ i, E i)) ≤ lawNorm ν p x := by
@@ -62,12 +66,12 @@ theorem lawNorm_pi_single_apply_le {E : ι → Type*} [∀ i, NormedAddCommGroup
   let y (ε : ι → ℤˣ) (j : κ) : ∀ i, E i := fun i ↦ ε i • ε (σ j) • x j i
   have hy (ε : ι → ℤˣ) : lawNorm ν p (y ε) = lawNorm ν p x := by
     rw [← lawNorm_units_smul (fun j ↦ ε (σ j)) x, lawNorm_def, lawNorm_def]
-    refine eLpNorm_congr_norm_ae (by fun_prop : Continuous _).aestronglyMeasurable
+    refine eLpNorm_congr_eNorm_ae (by fun_prop : Continuous _).aestronglyMeasurable
       (by fun_prop : Continuous _).aestronglyMeasurable (.of_forall fun z ↦ ?_)
     have h : ∑ j, z j • y ε j = fun i ↦ ε i • (∑ j, z j • ε (σ j) • x j) i := by
       ext i
       simp [y, Finset.smul_sum, smul_comm (ε i)]
-    simp [h, Pi.norm_def]
+    simp [← ofReal_norm, h, Pi.norm_def]
   have hsum : (fun j ↦ (Pi.single (σ j) (x j (σ j)) : ∀ i, E i)) = (N : 𝕜)⁻¹ • ∑ ε, y ε := by
     ext j i
     rw [Pi.smul_apply, Pi.smul_apply, eq_inv_smul_iff₀ hN]
@@ -92,12 +96,13 @@ end Selection
 section Weights
 
 variable {𝕜 ι E : Type*} [NormedField 𝕜] [MeasurableSpace 𝕜] [OpensMeasurableSpace 𝕜]
-  [SecondCountableTopology 𝕜] [Fintype ι] [NormedAddCommGroup E] [NormedSpace 𝕜 E]
+  [SecondCountableTopology 𝕜] [Fintype ι] [SeminormedAddCommGroup E] [NormedSpace 𝕜 E]
   {ν : Measure 𝕜} {s : ℝ≥0∞}
 
 /-- The random norm of a tuple supported on the diagonal of a finite supremum space, as the
-moment of a maximum of weighted coefficient moduli. -/
-private theorem lawNorm_pi_single_eq_lintegral [DecidableEq ι] (hs0 : s ≠ 0) (hs : s ≠ ∞)
+moment of a maximum of weighted coefficient moduli, for every coefficient law and every exponent
+`0 < s < ∞`. -/
+theorem lawNorm_pi_single_eq_lintegral [DecidableEq ι] (hs0 : s ≠ 0) (hs : s ≠ ∞)
     (a : ι → E) :
     lawNorm ν s (fun i ↦ (Pi.single i (a i) : ι → E)) =
       (∫⁻ z : ι → 𝕜, ⨆ i, ‖z i‖ₑ ^ s.toReal * ‖a i‖ₑ ^ s.toReal ∂Measure.pi fun _ ↦ ν) ^
@@ -111,52 +116,11 @@ private theorem lawNorm_pi_single_eq_lintegral [DecidableEq ι] (hs0 : s ≠ 0) 
     Finset.mem_univ, iSup_pos, ENNReal.iSup_rpow_of_pos hpos, nnNorm_smul, ENNReal.coe_mul,
     ENNReal.mul_rpow_of_nonneg _ _ hpos.le]
 
-/-- Averaging the weights of a maximum over all permutations of the coordinates can only
-decrease its integral, and the averaged weights are constant. -/
-private theorem sum_mul_lintegral_iSup_le (t : ℝ) (b : ι → ℝ≥0∞) :
-    (∑ i, b i) * ∫⁻ z : ι → 𝕜, ⨆ i, ‖z i‖ₑ ^ t ∂Measure.pi (fun _ ↦ ν) ≤
-      Fintype.card ι * ∫⁻ z : ι → 𝕜, ⨆ i, ‖z i‖ₑ ^ t * b i ∂Measure.pi fun _ ↦ ν := by
-  classical
-  let N : ℝ≥0∞ := Fintype.card (Equiv.Perm ι)
-  -- The averaged weights do not depend on the coordinate.
-  have hb (i : ι) : Fintype.card ι * ∑ π : Equiv.Perm ι, b (π i) = N * ∑ j, b j := by
-    simp only [N, ← nsmul_eq_mul, ← Equiv.Perm.sum_sum_apply]
-    rw [← Finset.card_univ, ← Finset.sum_const]
-    exact Finset.sum_congr rfl fun j _ ↦ Equiv.Perm.sum_apply_eq_sum_apply b i j
-  -- Permuting the weights does not change the integral.
-  have hm (b : ι → ℝ≥0∞) : Measurable fun z : ι → 𝕜 ↦ ⨆ i, ‖z i‖ₑ ^ t * b i := by fun_prop
-  have hL (π : Equiv.Perm ι) :
-      ∫⁻ z : ι → 𝕜, ⨆ i, ‖z i‖ₑ ^ t * b (π i) ∂Measure.pi (fun _ ↦ ν) =
-        ∫⁻ z : ι → 𝕜, ⨆ i, ‖z i‖ₑ ^ t * b i ∂Measure.pi fun _ ↦ ν := by
-    refine ((TauCeti.measurePreserving_pi_comp_equiv (fun _ : ι ↦ ν) π).lintegral_comp
-      (hm fun i ↦ b (π i))).symm.trans ?_
-    exact lintegral_congr fun z ↦ π.iSup_comp (g := fun i ↦ ‖z i‖ₑ ^ t * b i)
-  refine (ENNReal.mul_le_mul_iff_right (a := N) (by simp [N]) (ENNReal.natCast_ne_top _)).1 ?_
-  calc
-    N * ((∑ i, b i) * ∫⁻ z : ι → 𝕜, ⨆ i, ‖z i‖ₑ ^ t ∂Measure.pi (fun _ ↦ ν)) =
-        ∫⁻ z : ι → 𝕜, ⨆ i, ‖z i‖ₑ ^ t * (Fintype.card ι * ∑ π : Equiv.Perm ι, b (π i))
-          ∂Measure.pi (fun _ ↦ ν) := by
-      simp only [hb, ← ENNReal.iSup_mul]
-      rw [lintegral_mul_const _ (by fun_prop)]
-      ring
-    _ = Fintype.card ι * ∫⁻ z : ι → 𝕜, ⨆ i, ‖z i‖ₑ ^ t * ∑ π : Equiv.Perm ι, b (π i)
-          ∂Measure.pi (fun _ ↦ ν) := by
-      rw [← lintegral_const_mul _ (hm _)]
-      simp only [ENNReal.mul_iSup, mul_left_comm]
-    _ ≤ Fintype.card ι * ∫⁻ z : ι → 𝕜, ∑ π : Equiv.Perm ι, ⨆ i, ‖z i‖ₑ ^ t * b (π i)
-          ∂Measure.pi (fun _ ↦ ν) := by
-      gcongr with z
-      refine iSup_le fun i ↦ ?_
-      rw [Finset.mul_sum]
-      exact Finset.sum_le_sum fun π _ ↦ le_iSup (fun i ↦ ‖z i‖ₑ ^ t * b (π i)) i
-    _ = N * (Fintype.card ι * ∫⁻ z : ι → 𝕜, ⨆ i, ‖z i‖ₑ ^ t * b i ∂Measure.pi fun _ ↦ ν) := by
-      rw [lintegral_finsetSum _ fun π _ ↦ hm fun i ↦ b (π i)]
-      simp [hL, N, mul_left_comm]
-
-/-- **Weighted basis vectors of a finite supremum space.** Among all weights `a` with a given
-`ℓˢ` norm, the constant ones minimize the random norm of the tuple `aᵢ eᵢ` in a finite supremum
-space, for every coefficient law and every finite exponent `s`. In terms of the coefficients,
-`‖a‖ₛ * ‖maxᵢ |zᵢ|‖ₛ ≤ n ^ (1 / s) * ‖maxᵢ |zᵢ| ‖aᵢ‖‖ₛ` with `n = card ι`. -/
+/-- **Weighted basis vectors of a finite supremum space.** The `ℓˢ` norm of the weights `a` times
+the random norm of the basis vectors `eᵢ` is at most `n ^ (1 / s)` times the random norm of the
+tuple `aᵢ eᵢ`, where `n = card ι`, for every coefficient law and every finite exponent `s`. In
+terms of the coefficients, `‖a‖ₛ * ‖maxᵢ |zᵢ|‖ₛ ≤ n ^ (1 / s) * ‖maxᵢ |zᵢ| ‖aᵢ‖‖ₛ`. If all `‖aᵢ‖`
+are equal and `s ≠ 0`, both sides agree. -/
 theorem ofReal_norm_toLp_mul_lawNorm_pi_single_one_le [DecidableEq ι] (hs : s ≠ ∞)
     (a : ι → E) :
     ENNReal.ofReal ‖WithLp.toLp s a‖ * lawNorm ν s (fun i ↦ (Pi.single i 1 : ι → 𝕜)) ≤
@@ -180,7 +144,8 @@ theorem ofReal_norm_toLp_mul_lawNorm_pi_single_one_le [DecidableEq ι] (hs : s �
     ← ENNReal.mul_rpow_of_nonneg _ _ (by positivity),
     ← ENNReal.mul_rpow_of_nonneg _ _ (by positivity)]
   exact ENNReal.rpow_le_rpow
-    (sum_mul_lintegral_iSup_le (ν := ν) s.toReal fun i ↦ ‖a i‖ₑ ^ s.toReal) (by positivity)
+    (TauCeti.sum_mul_lintegral_pi_iSup_le (f := fun z : 𝕜 ↦ ‖z‖ₑ ^ s.toReal) (by fun_prop)
+      fun i ↦ ‖a i‖ₑ ^ s.toReal) (by positivity)
 
 end Weights
 

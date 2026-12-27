@@ -6,8 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.RandomSums.CoefficientLaw.Gaussian
+import TauCeti.Analysis.Normed.Lp.PiLp.Basic
 import TauCeti.MeasureTheory.Constructions.Pi
-import TauCeti.MeasureTheory.Function.LpSeminorm.SMul
 
 /-!
 # Gaussian sums with repeated vectors
@@ -84,13 +84,11 @@ theorem IsStandardGaussianLaw.lawNorm_prod_smul (hν : IsStandardGaussianLaw ν)
       ENNReal.ofReal ‖WithLp.toLp 2 a‖ * lawNorm ν s x := by
   classical
   have hnorm (i : ι) : ‖WithLp.toLp 2 fun ij : {ij : ι × κ // ij.1 = i} ↦ a ij.val.2‖ =
-      ‖WithLp.toLp 2 a‖ := by
-    let e : {ij : ι × κ // ij.1 = i} ≃ κ :=
-      ⟨fun ij ↦ ij.val.2, fun j ↦ ⟨(i, j), rfl⟩, by rintro ⟨⟨_, _⟩, rfl⟩; rfl, fun _ ↦ rfl⟩
-    simp only [PiLp.norm_eq_of_L2]
-    exact congrArg _ (e.sum_comp fun j ↦ ‖a j‖ ^ 2)
+      ‖WithLp.toLp 2 a‖ :=
+    PiLp.norm_toLp_comp_equiv
+      (Equiv.prodSubtypeFstEquivSubtypeProd.trans (Equiv.uniqueProd κ {j // j = i})) a
   rw [hν.lawNorm_smul_comp s Prod.fst (fun ij ↦ a ij.2) x]
-  simp only [hnorm, lawNorm_def, smul_comm _ (‖WithLp.toLp 2 a‖ : 𝕜), ← Finset.smul_sum]
-  exact (eLpNorm_const_smul' (‖WithLp.toLp 2 a‖ : 𝕜) _ s _).trans (by simp)
+  simp only [hnorm]
+  exact (lawNorm_smul (‖WithLp.toLp 2 a‖ : 𝕜) x).trans (by simp)
 
 end MeasureTheory.Measure
