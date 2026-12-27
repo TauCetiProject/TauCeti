@@ -49,12 +49,12 @@ variable
 
 include hc hs hdim he hd hec hP hPd
 
-/-- The common complement of the closed collar band, protected discs and marks is open
-and lies in `I.interior M`. Its preimage under the inclusion of this subtype is preconnected. -/
-theorem isOpen_isPreconnected_preimage_compl_image_le_sdiff_discs_and_marks
+/-- The common complement of the closed collar band, protected discs and marks is an open
+preconnected subset of `M` contained in `I.interior M`. -/
+theorem isOpen_isPreconnected_compl_image_le_sdiff_discs_and_marks
     [PreconnectedSpace M] :
     let U := ((c '' {p | (p.2 : ℝ) ≤ s})ᶜ \ ⋃ j, e j '' closedBall (a j) (r j)) \ P
-    U ⊆ I.interior M ∧ IsOpen U ∧ IsPreconnected ((Subtype.val : I.interior M → M) ⁻¹' U) := by
+    U ⊆ I.interior M ∧ IsOpen U ∧ IsPreconnected U := by
   let V := (c '' {p | (p.2 : ℝ) ≤ s})ᶜ \ ⋃ j, e j '' closedBall (a j) (r j)
   have ho := (hc.isCompact_image_le hs.2).isClosed.isOpen_compl
   have hV : IsOpen V := ho.sdiff_iUnion_image_closedBall (fun j ↦ (he j).continuous) a r
@@ -64,33 +64,35 @@ theorem isOpen_isPreconnected_preimage_compl_image_le_sdiff_discs_and_marks
   have hVi : V ⊆ I.interior M := by
     rw [← I.compl_boundary]
     exact fun x hx hxB ↦ hx.1 ⟨(⟨x, hxB⟩, ⟨0, by norm_num⟩), hs.1, hc.apply_zero ⟨x, hxB⟩⟩
-  refine ⟨sdiff_subset.trans hVi, hV.sdiff hP, ?_⟩
-  rw [preimage_sdiff]
-  exact isPreconnected_sdiff_of_isOpen_of_isDiscrete_of_one_lt_rank hdim
-    (hV.preimage continuous_subtypeVal)
-    (hVc.preimage_of_isOpenMap Subtype.val_injective
-      (I.isOpen_interior_of_finiteDimensional M).isOpenEmbedding_subtypeVal.isOpenMap
-      (by rwa [Subtype.range_coe]))
-    (hP.preimage continuous_subtypeVal)
-    (hPd.preimage continuous_subtypeVal.continuousOn Subtype.val_injective)
+  have hUi : V \ P ⊆ I.interior M := sdiff_subset.trans hVi
+  refine ⟨hUi, hV.sdiff hP, ?_⟩
+  have hUc : IsPreconnected ((Subtype.val : I.interior M → M) ⁻¹' (V \ P)) := by
+    rw [preimage_sdiff]
+    exact isPreconnected_sdiff_of_isOpen_of_isDiscrete_of_one_lt_rank hdim
+      (hV.preimage continuous_subtypeVal)
+      (hVc.preimage_of_isOpenMap Subtype.val_injective
+        (I.isOpen_interior_of_finiteDimensional M).isOpenEmbedding_subtypeVal.isOpenMap
+        (by rwa [Subtype.range_coe]))
+      (hP.preimage continuous_subtypeVal)
+      (hPd.preimage continuous_subtypeVal.continuousOn Subtype.val_injective)
+  have him := hUc.image Subtype.val continuous_subtypeVal.continuousOn
+  rwa [image_preimage_eq_of_subset (by rwa [Subtype.range_coe])] at him
 
 /-- Removing the closed collar band, the protected discs and the marks leaves a
 nonempty connected subset of the ambient manifold. -/
 theorem isConnected_compl_image_le_sdiff_discs_and_marks [ConnectedSpace M] :
     IsConnected (((c '' {p | (p.2 : ℝ) ≤ s})ᶜ \ ⋃ j, e j '' closedBall (a j) (r j)) \ P) := by
-  obtain ⟨hUi, -, hUc⟩ :=
-    hc.isOpen_isPreconnected_preimage_compl_image_le_sdiff_discs_and_marks
+  obtain ⟨-, -, hUc⟩ :=
+    hc.isOpen_isPreconnected_compl_image_le_sdiff_discs_and_marks
       hdim hs he a r hd hec hP hPd
-  refine ⟨?_, ?_⟩
-  · have : Nontrivial E := rank_pos_iff_nontrivial.mp (zero_lt_one.trans hdim)
-    have : PerfectSpace M := I.perfectSpace M
-    have ho := (hc.isCompact_image_le hs.2).isClosed.isOpen_compl
-    have hV := ho.sdiff_iUnion_image_closedBall (fun j ↦ (he j).continuous) a r
-    have hVc := (hc.isConnected_compl_image_le hs.2).sdiff_iUnion_image_closedBall
-      hdim he a r hd (fun j ↦ by rw [ho.interior_eq]; exact hec j)
-    exact (hVc.nonempty.mono (hV.subset_closure_sdiff_of_isDiscrete
-      (hPd.mono inter_subset_right))).of_closure
-  · have him := hUc.image Subtype.val continuous_subtypeVal.continuousOn
-    rwa [image_preimage_eq_of_subset (by rwa [Subtype.range_coe])] at him
+  refine ⟨?_, hUc⟩
+  have : Nontrivial E := rank_pos_iff_nontrivial.mp (zero_lt_one.trans hdim)
+  have : PerfectSpace M := I.perfectSpace M
+  have ho := (hc.isCompact_image_le hs.2).isClosed.isOpen_compl
+  have hV := ho.sdiff_iUnion_image_closedBall (fun j ↦ (he j).continuous) a r
+  have hVc := (hc.isConnected_compl_image_le hs.2).sdiff_iUnion_image_closedBall
+    hdim he a r hd (fun j ↦ by rw [ho.interior_eq]; exact hec j)
+  exact (hVc.nonempty.mono (hV.subset_closure_sdiff_of_isDiscrete
+    (hPd.mono inter_subset_right))).of_closure
 
 end TauCeti.IsCollar
