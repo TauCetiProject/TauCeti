@@ -13,7 +13,6 @@ public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Discrete
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.FiniteVolume
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.GradedBessel.IntegrableMul
 import TauCeti.Analysis.InnerProductSpace.CoreTransport
-import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Graded.Determinant
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AutomorphicFunction.Level.Trace
 
 /-!
@@ -33,9 +32,9 @@ It is linear in `φ` and conjugate linear in `y`. When the space `𝒜(V, e, K)`
 archimedean type `e` and level `K` is finite-dimensional, the period is represented on it in the
 Petersson inner product, and the **Poincaré map** sends `φ` to the representing form
 `𝒫φ ∈ 𝒜(V, e, K)`. It carries algebraic forms on the definite group `U(X)` to automorphic forms on
-the larger group `U(V)`, whose signature is arbitrary. The type is given by any kernel `e` on
-`G_∞(s)`. At the principal residue level, `TauCeti.FramedHermitianSpace.principalFormsEquiv`
-identifies `𝒜(V, e, K)` with `TauCeti.FramedHermitianSpace.principalForms`.
+the larger group `U(V)`. The type is given by any kernel `e` on `G_∞(s)`. At the principal residue
+level, `TauCeti.FramedHermitianSpace.principalFormsEquiv` identifies `𝒜(V, e, K)` with
+`TauCeti.FramedHermitianSpace.principalForms`.
 
 The integral of `𝒫φ` against a form `z` of the conjugate type and of another level `J` unfolds to a
 sum of Bessel integrals of `z` over the cosets of `K / (J ∩ K)`: this is how `𝒫φ` is paired with
@@ -84,25 +83,6 @@ variable {E : Type} [Field E] [NumberField E] [IsCMField E] {ι X M : Type*} [Fi
 
 /-! ### The Bessel period -/
 
-include hm hψc hψ ht in
-/-- The integrand `r ↦ 𝒲_φ(r) y(r x)` of the Bessel period, for an algebraic modular form `φ` on
-`U(X)`, an automorphic function `y` on `G(s)` and `x ∈ G(s)`, is integrable over `[R]`. -/
-theorem integrable_besselSourceFn_adelicFunction_mul
-    (φ : ((standard E X).algebraicModularForms ρ).toSubmodule) {y : adelicUnitaryGroup E s → ℂ}
-    (hy : V.IsAutomorphicFunction y) (x : adelicUnitaryGroup E s) :
-    Integrable (fun r : V.besselGroup Y ↦
-        V.besselSourceFn Y ψ (adelicFunction ρ t φ.val.val) r * y (r * x))
-      (((V.besselRationalPoints Y).subgroupOf (V.besselGroup Y)).cutoffMeasure η) := by
-  -- as `J` is invertible, the middle vector of a string of odd length has norm `-N ≠ 0`
-  have hJ : IsUnit (gradedGram X m N).det := by
-    rw [← Y.submatrix_gram, Matrix.det_submatrix_equiv_self]
-    exact (Matrix.isUnit_iff_isUnit_det _).1 V.isUnit_gram
-  have hN : N ≠ 0 :=
-    (((isUnit_det_gradedGram_iff m N).1 hJ).resolve_left (Nat.not_even_iff_odd.2 hm)).ne_zero
-  exact (V.isBesselEquivariant_besselSourceFn_adelicFunction Y ρ t ht φ.val.property
-    ((standard E X).isLocallyConstant_val_of_mem_algebraicModularForms ρ φ.property)
-    hm hN ψ hψc hψ).integrable_mul hy x
-
 variable (ψ ρ t) in
 /-- The linear map `φ ↦ 𝒲_φ` from the algebraic modular forms on `U(X)` to functions on `R(𝔸)`. -/
 private def besselSourceMap :
@@ -122,7 +102,7 @@ private theorem integrable_besselSourceMap_mul_conj
         conj (y (r * adelicUnitaryGroup.ofInfinite E s g)))
       (((V.besselRationalPoints Y).subgroupOf (V.besselGroup Y)).cutoffMeasure η) := by
   rw [besselSourceMap_apply]
-  exact V.integrable_besselSourceFn_adelicFunction_mul Y η hm hψc hψ ht φ
+  exact V.integrable_besselSourceFn_adelicFunction_mul Y hm hψc hψ ht φ
     (y.isAutomorphicFunction.map Complex.continuous_conj) _
 
 /-- The **Bessel period** `∫_{[R]} 𝒲_φ(r) conj(y(r g)) dr` at an archimedean point `g`, as a form
@@ -192,7 +172,7 @@ The forms of type `e` and level `K` have to make up a finite-dimensional space. 
 cusp kernel `e` and an open `K` (`finiteDimensional_formsOfTypeOfLevel_of_isCuspKernel`). -/
 def besselPoincareMap :
     ((standard E X).algebraicModularForms ρ).toSubmodule →ₗ[ℂ] V.formsOfTypeOfLevel μ e K :=
-  poincareMapOfCore (F := V.formsOfTypeOfLevel μ e K)
+  InnerProductSpace.Core.poincareMap (F := V.formsOfTypeOfLevel μ e K)
     (μ := ((V.besselRationalPoints Y).subgroupOf (V.besselGroup Y)).cutoffMeasure η)
     ((V.peterssonCore ν).comap _ (V.formsOfTypeOfLevel μ e K).injective_subtype)
     (V.besselRestrict Y g μ e K) (V.besselSourceMap Y ψ ρ t)
@@ -206,7 +186,7 @@ theorem eq_besselPoincareMap_iff
       V.peterssonForm (V.rationalPoints.cutoffMeasure ν) y.val (P φ).val =
         V.besselPeriod Y η hm hψc hψ ht g φ y.val := by
   rw [besselPoincareMap]
-  refine (eq_poincareMapOfCore_iff (F := V.formsOfTypeOfLevel μ e K) _
+  refine (InnerProductSpace.Core.eq_poincareMap_iff (F := V.formsOfTypeOfLevel μ e K) _
     (V.besselRestrict Y g μ e K) (V.besselSourceMap Y ψ ρ t) _ P).trans ?_
   simp only [InnerProductSpace.Core.comap_inner, peterssonCore_inner, Submodule.subtype_apply,
     besselPeriod_apply, besselSourceMap_apply, besselRestrict_apply]
@@ -280,7 +260,7 @@ theorem relIndex_mul_integral_mul_besselPoincareMap
     _ = _ := by
         rw [peterssonForm_besselPoincareMap, besselPeriod_apply]
         simp only [hyx, Finset.mul_sum, mul_assoc]
-        exact integral_finsetSum _ fun i _ ↦ V.integrable_besselSourceFn_adelicFunction_mul Y η hm
+        exact integral_finsetSum _ fun i _ ↦ V.integrable_besselSourceFn_adelicFunction_mul Y hm
           hψc hψ ht φ z.isAutomorphicFunction _
 
 end TauCeti.FramedHermitianSpace

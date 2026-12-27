@@ -15,8 +15,8 @@ import Mathlib.Analysis.Normed.Module.FiniteDimension
 
 An integral against a source coefficient on a measured period space gives a conjugate-linear
 functional on the test forms. Riesz representation on the finite-dimensional space of forms
-constructs the Poincaré map; `TauCeti.poincareMapOfCore` is the same map for an inner product that
-is not an instance, such as the Petersson product on forms normed by the supremum.
+constructs the Poincaré map; `InnerProductSpace.Core.poincareMap` is the same map for an inner
+product that is not an instance, such as the Petersson product on forms normed by the supremum.
 
 To pair the image of the Poincaré map against a form at a different level, sum the translates of
 that test form over the relative cosets. This does not require the intersection of the levels to be
@@ -112,40 +112,43 @@ theorem poincareMapOfPeriod_smul (e : V →ₗ[ℂ] (Y → ℂ)) (W : S →ₗ[�
 
 end Construction
 
-section Core
+end TauCeti
 
+namespace InnerProductSpace.Core
+
+variable {Y : Type*} [MeasurableSpace Y] {μ : Measure Y}
+variable {S : Type*} [AddCommMonoid S] [Module ℂ S]
 variable {F : Type*} [AddCommGroup F] [Module ℂ F] [FiniteDimensional ℂ F]
 
 /-- The Poincaré map of an integrable period pairing for a chosen inner product `H` on the
-finite-dimensional space `F` of test forms. This is `poincareMapOfPeriod` for a space whose inner
-product is not an instance, for instance because `F` already carries another norm. -/
-noncomputable def poincareMapOfCore (H : InnerProductSpace.Core ℂ F) (e : F →ₗ[ℂ] (Y → ℂ))
+finite-dimensional space `F` of test forms. This is `TauCeti.poincareMapOfPeriod` for a space whose
+inner product is not an instance, for instance because `F` already carries another norm. -/
+noncomputable def poincareMap (H : InnerProductSpace.Core ℂ F) (e : F →ₗ[ℂ] (Y → ℂ))
     (W : S →ₗ[ℂ] (Y → ℂ)) (h : ∀ s v, Integrable (fun y ↦ W s y * conj (e v y)) μ) :
     S →ₗ[ℂ] F :=
   letI := H.toNormedAddCommGroup
   letI : InnerProductSpace ℂ F := .ofCore H.toCore
-  poincareMapOfPeriod e W h
+  TauCeti.poincareMapOfPeriod e W h
 
 /-- Pairing the Poincaré image against a test form in the chosen inner product recovers the
 period. -/
-@[simp] theorem inner_poincareMapOfCore (H : InnerProductSpace.Core ℂ F) (e : F →ₗ[ℂ] (Y → ℂ))
+@[simp] theorem inner_poincareMap (H : InnerProductSpace.Core ℂ F) (e : F →ₗ[ℂ] (Y → ℂ))
     (W : S →ₗ[ℂ] (Y → ℂ)) (h : ∀ s v, Integrable (fun y ↦ W s y * conj (e v y)) μ) (s : S)
-    (v : F) : H.inner v (poincareMapOfCore H e W h s) = ∫ y, W s y * conj (e v y) ∂μ :=
+    (v : F) : H.inner v (H.poincareMap e W h s) = ∫ y, W s y * conj (e v y) ∂μ :=
   letI := H.toNormedAddCommGroup
   letI : InnerProductSpace ℂ F := .ofCore H.toCore
-  inner_poincareMapOfPeriod e W h s v
+  TauCeti.inner_poincareMapOfPeriod e W h s v
 
 /-- The period identities in the chosen inner product determine the Poincaré map uniquely. -/
-theorem eq_poincareMapOfCore_iff (H : InnerProductSpace.Core ℂ F) (e : F →ₗ[ℂ] (Y → ℂ))
+theorem eq_poincareMap_iff (H : InnerProductSpace.Core ℂ F) (e : F →ₗ[ℂ] (Y → ℂ))
     (W : S →ₗ[ℂ] (Y → ℂ)) (h : ∀ s v, Integrable (fun y ↦ W s y * conj (e v y)) μ)
     (P : S →ₗ[ℂ] F) :
-    P = poincareMapOfCore H e W h ↔ ∀ s v, H.inner v (P s) = ∫ y, W s y * conj (e v y) ∂μ :=
+    P = H.poincareMap e W h ↔ ∀ s v, H.inner v (P s) = ∫ y, W s y * conj (e v y) ∂μ :=
   letI := H.toNormedAddCommGroup
   letI : InnerProductSpace ℂ F := .ofCore H.toCore
-  eq_poincareMapOfPeriod_iff e W h P
+  TauCeti.eq_poincareMapOfPeriod_iff e W h P
 
-end Core
-end TauCeti
+end InnerProductSpace.Core
 
 namespace Representation
 

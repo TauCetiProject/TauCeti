@@ -270,15 +270,9 @@ def peterssonCore [MeasurableMul₂ (adelicUnitaryGroup E s)]
     [μ.IsOpenPosMeasure] [SMulInvariantMeasure V.rationalPoints (adelicUnitaryGroup E s) μ]
     [HasOrbitCutoff (Measure.count : Measure V.rationalPoints) (adelicUnitaryGroup E s)]
     [IsFiniteMeasure (V.rationalPoints.cutoffMeasure μ)] :
-    InnerProductSpace.Core ℂ V.BoundedAutomorphicFunction where
-  inner F F' := V.peterssonForm (V.rationalPoints.cutoffMeasure μ) F F'
-  conj_inner_symm F F' := (V.isSymm_peterssonForm _).eq F' F
-  re_inner_nonneg F := by
-    rw [peterssonForm_apply]
-    exact adelicUnitaryGroup.re_petersson_self_nonneg _ _
-  add_left F₁ F₂ F' := by rw [map_add, LinearMap.add_apply]
-  smul_left F F' c := by rw [map_smulₛₗ, LinearMap.smul_apply, smul_eq_mul]
-  definite F hF := (peterssonForm_cutoffMeasure_self_eq_zero_iff F).1 hF
+    InnerProductSpace.Core ℂ V.BoundedAutomorphicFunction :=
+  (V.isSymm_peterssonForm (V.rationalPoints.cutoffMeasure μ)).innerProductCore fun _ hF ↦
+    re_peterssonForm_cutoffMeasure_self_pos hF
 
 /-- The inner product of `peterssonCore` is the Petersson form over `Γ_V \ G(s)`. -/
 @[simp]
@@ -288,7 +282,7 @@ theorem peterssonCore_inner [MeasurableMul₂ (adelicUnitaryGroup E s)]
     [HasOrbitCutoff (Measure.count : Measure V.rationalPoints) (adelicUnitaryGroup E s)]
     [IsFiniteMeasure (V.rationalPoints.cutoffMeasure μ)] (F F' : V.BoundedAutomorphicFunction) :
     (V.peterssonCore μ).inner F F' = V.peterssonForm (V.rationalPoints.cutoffMeasure μ) F F' :=
-  (rfl)
+  LinearMap.IsSymm.innerProductCore_inner _ _ F F'
 
 /-- **Orthonormal bases of automorphic functions.** Let `μ` be a measure on `G(s)` that is invariant
 under `Γ_V` and positive on nonempty open sets and such that `Γ_V.cutoffMeasure μ` is finite. A
