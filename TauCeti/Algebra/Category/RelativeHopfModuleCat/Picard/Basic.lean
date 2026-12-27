@@ -79,18 +79,6 @@ section Twist
 
 variable {A : Type t} [Semiring H] [Bialgebra R H] [Ring A] [Algebra R A] [ComoduleAlgebra R H A]
 
-/-- `isoMk` for two objects. The twists below have the underlying type of the given module, so their
-coactions must come from the objects and not from instance search on that type. -/
-private noncomputable def isoOfCoact {X Y : RelativeHopfModuleCat.{w} R H A} (e : X ≃ₗ[A] Y)
-    (he : ∀ x : X, coact (R := R) (C := H) (e x) =
-      (e.toLinearMap.restrictScalars R).rTensor H (coact x)) : X ≅ Y :=
-  isoMk e he
-
-/-- The map of `isoOfCoact e he` is `e`. -/
-private theorem isoOfCoact_hom_apply {X Y : RelativeHopfModuleCat.{w} R H A} (e : X ≃ₗ[A] Y) (he)
-    (x : X) : (isoOfCoact (R := R) (H := H) e he).hom.hom x = e x :=
-  LinearMap.congr_fun (isoMk_hom_hom ..) x
-
 /-! ### The twist by a group-like element -/
 
 variable (N M : RelativeHopfModuleCat.{w} R H A)
