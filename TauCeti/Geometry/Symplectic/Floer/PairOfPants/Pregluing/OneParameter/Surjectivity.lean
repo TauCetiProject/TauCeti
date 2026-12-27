@@ -474,7 +474,7 @@ theorem exists_forall_exists_tendsto_eventually_eq_preglueEnd_add_continuousValu
   exact exists_tendsto_eventually_eq_preglueEnd_add_continuousValue q hH hHper hW hJe hJeper hK hKW
     hJet hL hnd hJeq hKst hx hxper hxK hxp hxpper hxpK hy hyper hyK hu (hv.of_le (by norm_num)) hvp
     hκ₀ hux huy hvx hvxp hp hpt hm hr
-    (hξ.mono fun R h η h0 hn hF ↦ (h.2.2.2.1 η h0 hn).1 hF) hR hw hwF hwK hAwxp hAwy hwu hdwu hwv
-    hdwv
+    (hξ.mono fun R ⟨_, _, _, huniq, _, _⟩ η h0 hn hF ↦ (huniq η h0 hn).1 hF) hR hw hwF hwK hAwxp
+    hAwy hwu hdwu hwv hdwv
 
 end TauCeti.SymplecticForm
