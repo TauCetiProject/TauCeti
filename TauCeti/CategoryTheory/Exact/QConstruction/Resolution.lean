@@ -112,6 +112,8 @@ private theorem contractibleSpace_classifyingSpace_cover [E.IsResolving P] {S : 
       (by rw [Category.assoc, hw, pullback.condition])
   have hm {A A' A'' : Cover E P S.X₃} (f : A ⟶ A') (g : A' ⟶ A'') : m (f ≫ g) = m f ≫ m g := by
     apply pullback.hom_ext <;> simp [m]
+  -- `CostructuredArrow.homMk_left` does not rewrite the morphisms below, whose objects are built by
+  -- `.mk`, so the identities between them are given as terms in `C`.
   let T : Cover E P S.X₃ ⥤ Cover E P S.X₃ :=
     { obj A := .mk _ (A := ⟨pullback A.hom S.g, hP A⟩) (pullback.fst A.hom S.g ≫ A.hom)
         (E.isDeflation_comp _ _ (hfst A) A.prop)
@@ -147,8 +149,12 @@ section Under
 variable {C : Type u} [Category.{v} C] [Preadditive C] [HasZeroObject C] [HasBinaryBiproducts C]
   {E : ExactStructure C} {P : ObjectProperty C}
 
+/-! An object `Z` of `Q(E)` and `mk E Z.obj` agree only by unfolding `mk` and `obj`, and so do
+`(map hF).obj (mk E' W)` and `mk E (F.obj W)`. Rewriting does not see through this, so below the
+identities between Q-morphisms are composed as terms. -/
+
 /-- The object `X ↞ V` of the comma category under `X` given by a deflation `V ↠ X`. -/
-private noncomputable def coverObj {X : C} (A : Cover E P X) :
+private noncomputable abbrev coverObj {X : C} (A : Cover E P X) :
     StructuredArrow (mk E X) (objProp E P).ι :=
   StructuredArrow.mk (S := mk E X) (T := (objProp E P).ι)
     (Y := ⟨mk E A.left.obj, A.left.property⟩) (ofDeflation A.hom A.prop)
@@ -166,17 +172,12 @@ private noncomputable def coverFunctor (X : C) :
   map_id A := by ext; exact ofDeflation_id _
   map_comp f g := by ext; exact ofDeflation_comp _ _
 
-/-- If a reversed deflation `X ↞ V` followed by a Q-morphism `k` is the Q-morphism of a span
-`X ↞ M ↣ Y`, then `k` is the Q-morphism of a span `V ↞ M ↣ Y` with the same inflation. -/
-private theorem exists_homMk_of_ofDeflation_comp_eq {X M V Y : C} {p : M ⟶ X}
-    {hp : E.IsDeflation p} {i : M ⟶ Y} {hi : E.IsInflation i} {q : V ⟶ X} {hq : E.IsDeflation q}
-    (k : mk E V ⟶ mk E Y) (hk : ofDeflation q hq ≫ k = homMk p hp i hi) :
-    ∃ (r : M ⟶ V) (hr : E.IsDeflation r), r ≫ q = p ∧ homMk r hr i hi = k := by
-  obtain ⟨N, r, hr, j, hj, rfl⟩ := homMk_surjective k
-  rw [ofDeflation_comp_homMk, homMk_eq_homMk_iff] at hk
-  obtain ⟨e, h₁, h₂⟩ := hk
-  exact ⟨e.inv ≫ r, E.isDeflation_comp _ _ (E.isDeflation_of_isIso _) hr, by simp [← h₁],
-    homMk_eq_homMk_iff.2 ⟨e.symm, by simp, by simp [← h₂]⟩⟩
+/-- The Q-morphism underlying the image under `coverFunctor E P X` of a deflation over `X` is the
+reversed deflation. -/
+private theorem coverFunctor_map_right_hom {X : C} {A A' : (Cover E P X)ᵒᵖ} (f : A ⟶ A') :
+    ((coverFunctor E P X).map f).right.hom =
+      ofDeflation f.unop.left.hom f.unop.prop_hom_left :=
+  rfl
 
 /-- If `P` is closed under admissible subobjects, the functor `coverFunctor E P X` is a left
 adjoint. Its right adjoint sends `X ↞ M ↣ Y` to the deflation `M ↠ X`. -/
@@ -197,9 +198,15 @@ private theorem isLeftAdjoint_coverFunctor
     refine ⟨CostructuredArrow.homMk (Quiver.Hom.op
       (MorphismProperty.CostructuredArrow.homMk (ObjectProperty.homMk r) hr hrq)) ?_⟩
     ext
+    rw [StructuredArrow.comp_right, ObjectProperty.FullSubcategory.comp_hom,
+      coverFunctor_map_right_hom]
     exact (ofDeflation_comp_ofInflation hr hi).trans hk
   have huniq (A : CostructuredArrow (coverFunctor E P X) U) (f g : A ⟶ T) : f = g := by
-    have key (f : A ⟶ T) := congr(($(CostructuredArrow.w f)).right.hom)
+    have key (f : A ⟶ T) : ofDeflation f.left.unop.left.hom f.left.unop.prop_hom_left ≫
+        ofInflation i hi = A.hom.right.hom := by
+      rw [← CostructuredArrow.w f, StructuredArrow.comp_right,
+        ObjectProperty.FullSubcategory.comp_hom, coverFunctor_map_right_hom]
+      rfl -- `T.hom` is given by `ofInflation i hi`
     ext
     exact ofDeflation_inj.1 ((cancel_mono (ofInflation i hi)).1 ((key f).trans (key g).symm))
   have (A : CostructuredArrow (coverFunctor E P X) U) : Unique (A ⟶ T) :=
@@ -242,6 +249,11 @@ private noncomputable abbrev toEssImage :
     E'.QConstruction ⥤ (objProp E F.essImage).FullSubcategory :=
   (objProp E F.essImage).lift (map hF) fun Z ↦ F.obj_mem_essImage Z.obj
 
+/-- The Q-morphism underlying the image of `f` under `toEssImage hF` is its image under `map hF`. -/
+private theorem toEssImage_map_hom {Z Z' : E'.QConstruction} (f : Z ⟶ Z') :
+    ((toEssImage hF).map f).hom = (map hF).map f :=
+  rfl
+
 /-- The object of the comma category over `Y` given by a Q-morphism `F W ⟶ Y`. -/
 private noncomputable abbrev overMk {Y : C} {hY : F.essImage Y} {W : B}
     (u : mk E (F.obj W) ⟶ mk E Y) : CostructuredArrow (toEssImage hF) ⟨mk E Y, hY⟩ :=
@@ -251,14 +263,17 @@ private noncomputable abbrev overMk {Y : C} {hY : F.essImage Y} {W : B}
 private noncomputable abbrev overHomMk {Y : C} {hY : F.essImage Y} {W W' : B}
     {u : mk E (F.obj W) ⟶ mk E Y} {u' : mk E (F.obj W') ⟶ mk E Y} (f : mk E' W ⟶ mk E' W')
     (h : (map hF).map f ≫ u' = u) : overMk hF (hY := hY) u ⟶ overMk hF u' :=
-  CostructuredArrow.homMk f (by ext; exact h)
+  CostructuredArrow.homMk f (by
+    ext
+    rw [ObjectProperty.FullSubcategory.comp_hom, toEssImage_map_hom]
+    exact h)
 
 /-- The comma category over `Y` is a preorder, because Q-morphisms are monomorphisms. -/
 private theorem isThin_costructuredArrow [F.Faithful] (d : (objProp E F.essImage).FullSubcategory) :
     Quiver.IsThin (CostructuredArrow (toEssImage hF) d) := fun A A' ↦ ⟨fun f g ↦ by
-  have := faithful_map hF
-  have h : (map hF).map f.left ≫ A'.hom.hom = (map hF).map g.left ≫ A'.hom.hom :=
-    congr(($((CostructuredArrow.w f).trans (CostructuredArrow.w g).symm)).hom)
+  have h := congr(($((CostructuredArrow.w f).trans (CostructuredArrow.w g).symm)).hom)
+  rw [ObjectProperty.FullSubcategory.comp_hom, ObjectProperty.FullSubcategory.comp_hom,
+    toEssImage_map_hom, toEssImage_map_hom] at h
   ext
   exact (map hF).map_injective ((cancel_mono A'.hom.hom).1 h)⟩
 
@@ -308,8 +323,6 @@ private theorem contractibleSpace_classifyingSpace_costructuredArrow_toEssImage
   have h0 : E.IsInflation (0 : F.obj 0 ⟶ Y) :=
     comp_zero (f := F.mapZeroObject.hom) ▸ E.isInflation_comp F.mapZeroObject.hom 0
       (E.isInflation_of_isIso _) (E.isInflation_zero Y)
-  -- The objects `(map hF).obj (mk E' W)` and `mk E (F.obj W)` agree only by unfolding `map`, so the
-  -- identities of Q-morphisms below are composed as terms rather than by rewriting.
   have hdefl {W M : B} {p : M ⟶ W} (hp : E'.IsDeflation p) {i : F.obj M ⟶ Y}
       (hi : E.IsInflation i) : (map hF).map (ofDeflation p hp) ≫ ofInflation i hi =
         homMk (F.map p) (hF.map_isDeflation hp) i hi :=

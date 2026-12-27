@@ -57,6 +57,9 @@ of `Q(E)` is the space whose loop space is the algebraic K-theory of `E`.
 * `TauCeti.ExactStructure.QConstruction.ofInflation_inj` and
   `TauCeti.ExactStructure.QConstruction.ofDeflation_inj`: inflations and reversed deflations embed
   faithfully into the Q-construction.
+* `TauCeti.ExactStructure.QConstruction.exists_homMk_of_ofDeflation_comp_eq`: a Q-morphism whose
+  composite with a reversed deflation is the Q-morphism of a span is itself given by a span with
+  the same inflation.
 * `TauCeti.ExactStructure.QConstruction.mono_ofInflation`: the Q-morphism of an inflation is a
   monomorphism. In fact every Q-morphism is one, which
   `TauCeti/CategoryTheory/Exact/QConstruction/Opposite.lean` deduces by duality.
@@ -352,6 +355,18 @@ theorem homMk_comp_ofInflation {X Y Y' M : C} {p : M ⟶ X} (hp : E.IsDeflation 
     homMk p hp i hi ≫ ofInflation j hj = homMk p hp (i ≫ j) (E.isInflation_comp i j hi hj) := by
   rw [ofInflation, homMk_comp_homMk _ _ _ _ (IsPullback.id_horiz i)]
   simp
+
+/-- If a reversed deflation `X ↞ V` followed by a Q-morphism `k` is the Q-morphism of a span
+`X ↞ M ↣ Y`, then `k` is the Q-morphism of a span `V ↞ M ↣ Y` with the same inflation. -/
+theorem exists_homMk_of_ofDeflation_comp_eq {X M V Y : C} {p : M ⟶ X}
+    {hp : E.IsDeflation p} {i : M ⟶ Y} {hi : E.IsInflation i} {q : V ⟶ X} {hq : E.IsDeflation q}
+    (k : mk E V ⟶ mk E Y) (hk : ofDeflation q hq ≫ k = homMk p hp i hi) :
+    ∃ (r : M ⟶ V) (hr : E.IsDeflation r), r ≫ q = p ∧ homMk r hr i hi = k := by
+  obtain ⟨N, r, hr, j, hj, rfl⟩ := homMk_surjective k
+  rw [ofDeflation_comp_homMk, homMk_eq_homMk_iff] at hk
+  obtain ⟨e, h₁, h₂⟩ := hk
+  exact ⟨e.inv ≫ r, E.isDeflation_comp _ _ (E.isDeflation_of_isIso _) hr, by simp [← h₁],
+    homMk_eq_homMk_iff.2 ⟨e.symm, by simp, by simp [← h₂]⟩⟩
 
 /-- The Q-morphism of an inflation is a monomorphism. -/
 instance mono_ofInflation {X Y : C} (i : X ⟶ Y) (hi : E.IsInflation i) :

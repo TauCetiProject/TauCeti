@@ -35,6 +35,8 @@ finite-colimit exactness.
 * `TauCeti.ExactStructure.IsConflationExact.map_isInflation` and
   `TauCeti.ExactStructure.IsConflationExact.map_isDeflation`: the induced preservation results for
   admissible morphisms.
+* `TauCeti.ExactStructure.IsConflationExact.exists_map_eq_of_comp_map_eq`: a faithful
+  conflation-exact functor reflects factorizations through inflations.
 * `TauCeti.ExactStructure.IsConflationExact.id`, `.comp`, and `.of_iso`: identity, composition,
   and natural-isomorphism invariance.
 * `TauCeti.ExactStructure.IsConflationExact.biprod`: the biproduct of two conflation-exact functors
@@ -115,6 +117,19 @@ theorem map_isDeflation [F.Additive] (hF : E.IsConflationExact E' F) {Y Z : C}
   obtain ⟨X, i, zero, hS⟩ := (ConflationClass.isDeflation_iff E.toConflationClass p).mp hp
   exact (ConflationClass.isDeflation_iff E'.toConflationClass (F.map p)).mpr
     ⟨F.obj X, F.map i, by rw [← F.map_comp, zero, F.map_zero], hF.map_conflation hS⟩
+
+/-- If `F` is faithful and conflation-exact and `j` is an inflation, a morphism `e` which factors
+`F.map i` through `F.map j` comes from a factorization of `i` through `j`. -/
+theorem exists_map_eq_of_comp_map_eq [F.Additive] [F.Faithful]
+    (hF : E.IsConflationExact E' F) {M N Y : C} {i : M ⟶ Y} {j : N ⟶ Y}
+    (hj : E.IsInflation j) {e : F.obj M ⟶ F.obj N}
+    (h : e ≫ F.map j = F.map i) : ∃ u : M ⟶ N, F.map u = e ∧ u ≫ j = i := by
+  obtain ⟨Z, q, w, hS⟩ := (ConflationClass.isInflation_iff E.toConflationClass _).1 hj
+  -- `j` is the kernel of `q`, and `i ≫ q` vanishes because its image under `F` does.
+  have hi : i ≫ q = 0 := F.map_injective (by simp [← h, ← F.map_comp, w])
+  have hu := (E.isKernelCokernelPair _ hS).lift_f i hi
+  have := (hF.map_isInflation hj).mono
+  exact ⟨_, (cancel_mono (F.map j)).1 (by rw [← F.map_comp, hu, h]), hu⟩
 
 /-- The identity functor is conflation-exact. -/
 protected theorem id : E.IsConflationExact E (𝟭 C) where
