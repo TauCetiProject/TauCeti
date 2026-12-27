@@ -14,7 +14,8 @@ import Mathlib.Algebra.CharP.Two
 # The first map of the cotangent sequence of a double cover
 
 Let `k` be a nontrivial commutative ring and let `B = k[x]` be an algebra over `A = k[t]` by
-`t ↦ x ^ 2`. This is the double cover of the line, branched at the origin, and it is not smooth.
+`t ↦ x ^ 2`. This is the double cover of the line, ramified where `2 x` vanishes: only at the origin
+if `2` is invertible in `k`, and everywhere in characteristic `2`. It is not smooth.
 The map `B ⊗[A] Ω[A⁄k] → Ω[B⁄k]` sends `1 ⊗ dt` to `2 x dx`. It has no linear retraction, and in
 characteristic `2` it is not injective. If `B` were smooth over `A`, it would be a split injection.
 -/
@@ -46,7 +47,7 @@ public theorem mapBaseChange_one_tmul :
   simp [mapBaseChange_tmul, h, Derivation.leibniz_pow, mul_smul, two_smul]
 
 /-- The map `k[x] ⊗ Ω[k[t]⁄k] → Ω[k[x]⁄k]` has no linear retraction. -/
-public theorem not_exists_retraction [Nontrivial k] : ¬ ∃ r : Ω[k[X]⁄k] →ₗ[k[X]]
+public theorem not_exists_retraction_mapBaseChange [Nontrivial k] : ¬ ∃ r : Ω[k[X]⁄k] →ₗ[k[X]]
     k[X] ⊗[BaseRing k] Ω[BaseRing k⁄k], r ∘ₗ mapBaseChange k (BaseRing k) k[X] = LinearMap.id := by
   rintro ⟨r, hr⟩
   obtain ⟨φ, hφ⟩ := exists_form k
