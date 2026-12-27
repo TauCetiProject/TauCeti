@@ -54,20 +54,6 @@ noncomputable def symmetricPowerExternalTensorStdEquivMatrixForms :
   rw [polynomialAction_sum_C_mul_X, ← hmat]
   simp only [Basis.equivFun_apply, LinearMap.toMatrix_mulVec_repr]
 
-/-- The comparison sends a pure symmetric tensor of standard basis pairs to the product of the
-corresponding matrix-entry variables. -/
-@[simp]
-theorem coe_symmetricPowerExternalTensorStdEquivMatrixForms_tprod
-    (a : Fin d → Fin m) (b : Fin d → Fin n) :
-    (symmetricPowerExternalTensorStdEquivMatrixForms R m n d
-        (⨂ₛ[R] i, Pi.single (a i) 1 ⊗ₜ[R] Pi.single (b i) 1) :
-          MvPolynomial (Fin m × Fin n) R) = ∏ i, X (a i, b i) := by
-  simp only [symmetricPowerExternalTensorStdEquivMatrixForms, Representation.Equiv.mk_apply,
-    LinearEquiv.trans_apply, SymmetricAlgebra.coe_homogeneousSubmoduleEquivMvPolynomial_apply,
-    SymmetricPower.coe_equivHomogeneous_apply, SymmetricPower.toSymmetricAlgebra_tprod, map_prod,
-    ← Pi.basisFun_apply, ← Basis.tensorProduct_apply,
-    _root_.SymmetricAlgebra.equivMvPolynomial_ι_apply]
-
 /-- The comparison sends the symmetric tensor of the pairs `vᵢ ⊗ wᵢ` to the form
 `Z ↦ ∏ᵢ vᵢᵀ Z wᵢ`, the product of the bilinear forms `∑_{a, b} vᵢ(a) wᵢ(b) X (a, b)`. -/
 @[simp]
@@ -82,5 +68,18 @@ theorem coe_symmetricPowerExternalTensorStdEquivMatrixForms_tprod_tmul
     _root_.SymmetricAlgebra.equivMvPolynomial_ι, Basis.constr_apply_fintype, smul_eq_C_mul,
     Basis.equivFun_apply, Basis.tensorProduct_repr_tmul_apply, Pi.basisFun_repr,
     Fintype.sum_prod_type, smul_eq_mul, mul_comm (w _ _)]
+
+/-- The comparison sends a pure symmetric tensor of standard basis pairs to the product of the
+corresponding matrix-entry variables. -/
+@[simp]
+theorem coe_symmetricPowerExternalTensorStdEquivMatrixForms_tprod
+    (a : Fin d → Fin m) (b : Fin d → Fin n) :
+    (symmetricPowerExternalTensorStdEquivMatrixForms R m n d
+        (⨂ₛ[R] i, Pi.single (a i) 1 ⊗ₜ[R] Pi.single (b i) 1) :
+          MvPolynomial (Fin m × Fin n) R) = ∏ i, X (a i, b i) := by
+  rw [coe_symmetricPowerExternalTensorStdEquivMatrixForms_tprod_tmul R m n d
+    (fun i ↦ Pi.single (a i) 1) (fun i ↦ Pi.single (b i) 1)]
+  simp only [map_mul, mul_assoc, ← Finset.mul_sum]
+  simp [Pi.single_apply, apply_ite C, ite_mul]
 
 end TauCeti
