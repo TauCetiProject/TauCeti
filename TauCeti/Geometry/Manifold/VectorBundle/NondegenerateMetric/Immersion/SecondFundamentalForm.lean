@@ -11,11 +11,10 @@ public import TauCeti.Geometry.Manifold.VectorBundle.NondegenerateMetric.Immersi
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.AlongMap.NondegenerateMetric
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.AlongMap.Regularity
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.AlongMap.Torsion
-import TauCeti.Geometry.Manifold.VectorBundle.SectionAlongMap.Tangent
 import TauCeti.Geometry.Manifold.VectorBundle.Tensoriality.LinearMap
 import TauCeti.Geometry.Manifold.ContMDiff.Defs
 import TauCeti.Geometry.Manifold.ContMDiff.MFDeriv
-import TauCeti.Geometry.Manifold.VectorBundle.SectionAlongMap.Smul
+import TauCeti.Geometry.Manifold.MFDeriv.Basic
 
 /-!
 # The second fundamental form of a nondegenerate immersion
@@ -210,9 +209,8 @@ end Algebra
 
 section SecondFundamentalForm
 
-variable [FiniteDimensional ℝ E] [IsManifold I 2 M]
+variable [IsManifold I 2 M]
 
-omit [FiniteDimensional ℝ E] in
 private theorem tensorialAt_normalConnection_mfderiv (hf : ContMDiffAt I J 2 f x)
     (hx : (g.inducedFormL I f x).IsInvertible) (X : Π y : M, TangentSpace I y) :
     TensorialAt I E (fun Y : Π y : M, TangentSpace I y ↦
@@ -232,6 +230,8 @@ vector fields `Y` differentiable at `x`. It is defined where `f` is `C²` and th
 strong, and is zero elsewhere. -/
 def secondFundamentalForm : TangentSpace I x →L[ℝ] TangentSpace I x →L[ℝ] TangentSpace J (f x) :=
   if h : ContMDiffAt I J 2 f x ∧ (g.inducedFormL I f x).IsInvertible then
+    have : FiniteDimensional ℝ E :=
+      finiteDimensional_of_injective_mfderiv (injective_mfderiv_of_isInvertible_inducedFormL h.2)
     TensorialAt.mkHom₂ (fun X Y : Π y : M, TangentSpace I y ↦
         g.normalConnection I cov f (fun y ↦ mfderiv I J f y (Y y)) x (X x)) x
       (fun Y _ ↦ LinearMap.tensorialAt_apply (F := E) (V := fun y : M ↦ TangentSpace I y)
@@ -246,6 +246,8 @@ theorem secondFundamentalForm_apply (hf : ContMDiffAt I J 2 f x)
     (hY : MDiffAt (T% Y) x) (v : TangentSpace I x) :
     g.secondFundamentalForm I cov f x v (Y x) =
       g.normalPart I f x (cov.alongMap I f (fun y ↦ mfderiv I J f y (Y y)) x v) := by
+  have : FiniteDimensional ℝ E :=
+    finiteDimensional_of_injective_mfderiv (injective_mfderiv_of_isInvertible_inducedFormL hx)
   have h := TensorialAt.mkHom₂_apply (Φ := fun X Y : Π y : M, TangentSpace I y ↦
         g.normalConnection I cov f (fun y ↦ mfderiv I J f y (Y y)) x (X x))
       (fun Y _ ↦ LinearMap.tensorialAt_apply (F := E) (V := fun y : M ↦ TangentSpace I y)
@@ -291,6 +293,7 @@ theorem secondFundamentalForm_comm (ht : cov.IsTorsionFree)
   have : IsManifold J 2 N := .of_le (n := ∞) (by norm_cast)
   by_cases h : ContMDiffAt I J 2 f x ∧ (g.inducedFormL I f x).IsInvertible
   · obtain ⟨hf, hx⟩ := h
+    have : CompleteSpace E := completeSpace_of_isInvertible_inducedFormL hx
     have hV := FiberBundle.mdifferentiableAt_extend I E v
     have hW := FiberBundle.mdifferentiableAt_extend I E w
     have h1 := secondFundamentalForm_apply (cov := cov) hf hx hW v
@@ -429,8 +432,7 @@ theorem contMDiffAt_shapeOperator_apply [IsManifold I 1 M] (hnk : n ≤ k)
 /-- **Regularity of the second fundamental form.** For a `C^{n+2}` map, a `C^n` vector field `X` and
 a `C^{n+1}` vector field `Y`, the field `B (X, Y)` along `f` is `C^n` at a point where the induced
 form is strong, for a metric and a covariant derivative of class `C^n`. -/
-theorem contMDiffAt_secondFundamentalForm_apply [FiniteDimensional ℝ E] [IsManifold I 2 M]
-    (hnk : n ≤ k)
+theorem contMDiffAt_secondFundamentalForm_apply [IsManifold I 2 M] (hnk : n ≤ k)
     (hf : ContMDiffAt I J (n + 1 + 1) f x) (hx : (g.inducedFormL I f x).IsInvertible)
     {X Y : Π y : M, TangentSpace I y} (hX : CMDiffAt n (T% X) x) (hY : CMDiffAt (n + 1) (T% Y) x) :
     ContMDiffAt I J.tangent n (fun y ↦ TotalSpace.mk' F (f y)

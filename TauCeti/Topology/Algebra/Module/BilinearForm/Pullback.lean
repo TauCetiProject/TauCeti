@@ -27,9 +27,11 @@ of `b` itself is needed, and the spaces may be infinite-dimensional.
 The map `T` is the left inverse `ContinuousLinearMap.leftInverseAlong` of `A` along the kernel of
 `w ↦ b w (A ·)`, and for a symmetric `b` this kernel is the orthogonal complement of the range.
 
-The maps `T` and `N` are given by formulas in `A`, `b` and the inverse of `A^* b`, so they depend
-regularly on `A` and `b`. They are used for the splitting of the ambient tangent bundle along an
-immersion, with `A` its differential.
+The maps `T` and `N` are used for the splitting of the ambient tangent bundle along an immersion,
+with `A` its differential. Their regularity in the base point is proved in that setting, where the
+model spaces are normed: see
+`TauCeti.Manifold.ContMDiffNondegenerateMetric.contMDiffAt_tangentialPart_apply` and
+`TauCeti.Manifold.ContMDiffNondegenerateMetric.contMDiffAt_normalPart_apply`.
 
 ## Main definitions
 

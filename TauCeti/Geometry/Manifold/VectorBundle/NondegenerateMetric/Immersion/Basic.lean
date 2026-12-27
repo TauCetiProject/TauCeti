@@ -10,11 +10,11 @@ public import TauCeti.Geometry.Manifold.VectorBundle.NondegenerateMetric.Induced
 public import TauCeti.Geometry.Manifold.VectorBundle.NondegenerateMetric.Signature
 public import TauCeti.Topology.Algebra.Module.BilinearForm.Pullback
 import TauCeti.Geometry.Manifold.ContMDiff.MFDeriv
+import TauCeti.Geometry.Manifold.MFDeriv.Basic
 import TauCeti.Geometry.Manifold.VectorBundle.Cotangent.Basic
 import TauCeti.Geometry.Manifold.VectorBundle.Hom.Basic
 import TauCeti.Geometry.Manifold.VectorBundle.SectionAlongMap.Regularity
 import TauCeti.LinearAlgebra.BilinearForm.Orthogonal
-import TauCeti.LinearAlgebra.BilinearForm.RestrictRange
 import TauCeti.LinearAlgebra.QuadraticForm.Signature
 
 /-!
@@ -49,6 +49,8 @@ In the namespace `TauCeti.Manifold.ContMDiffNondegenerateMetric`:
 
 * `eq_tangentialPart_iff`: the characterization of the tangential part.
 * `isCompl_range_orthogonalNormalSpace`: the splitting.
+* `isInvertible_inducedFormL_of_apply_eq`: for a finite-dimensional ambient space, an induced form
+  given by a nondegenerate metric on `M` is strong.
 * `nondegenerate_restrict_orthogonalNormalSpace`: the normal space is nondegenerate.
 * `contMDiffAt_tangentialPart_apply`, `contMDiffAt_normalPart_apply`: regularity of the two parts of
   a field along `f`.
@@ -220,6 +222,18 @@ theorem apply_normalPart_of_mem {u : TangentSpace J (f x)}
   ContinuousLinearMap.apply_orthogonalComplementProjection_of_orthogonal (g.apply_comm (f x))
     (mem_orthogonalNormalSpace_iff.1 hu) w
 
+/-- If the ambient model space has finite dimension, an induced form which is the value at `x` of a
+nondegenerate metric on the source is strong. -/
+theorem isInvertible_inducedFormL_of_apply_eq [FiniteDimensional ℝ F] [IsManifold I ∞ M] {l : ℕ∞ω}
+    {gM : ContMDiffNondegenerateMetric (I := I) (M := M) l} (h : gM x = g.inducedFormL I f x) :
+    (g.inducedFormL I f x).IsInvertible := by
+  have hnd : (g.inducedForm I f x).Nondegenerate := by
+    rw [← toBilinForm_inducedFormL, ← h]
+    exact gM.nondegenerate x
+  have : FiniteDimensional ℝ E :=
+    finiteDimensional_of_injective_mfderiv (injective_mfderiv_of_nondegenerate_inducedForm hnd)
+  exact isInvertible_inducedFormL_iff.2 hnd
+
 /-! ### Regularity -/
 
 section Regularity
@@ -283,11 +297,13 @@ theorem signature_eq_add (hx : (g.inducedFormL I f x).IsInvertible) :
   have : FiniteDimensional ℝ (TangentSpace I x) := FiniteDimensional.of_injective
     (mfderiv I J f x).toLinearMap (injective_mfderiv_of_isInvertible_inducedFormL hx)
   have hs := (mfderiv I J f x).toLinearMap.surjective_rangeRestrict
-  have hind : g.inducedForm I f x = (g (f x)).toBilinForm.comp (mfderiv I J f x).toLinearMap
-      (mfderiv I J f x).toLinearMap := by
+  have hind : g.inducedForm I f x =
+      ((g (f x)).toBilinForm.restrict (mfderiv I J f x).range).compl₁₂
+        (mfderiv I J f x).toLinearMap.rangeRestrict
+        (mfderiv I J f x).toLinearMap.rangeRestrict := by
     ext v w
     simp
-  rw [hind, ← LinearMap.BilinForm.toQuadraticMap_restrict_range_comp_rangeRestrict,
+  rw [hind, LinearMap.BilinMap.toQuadraticMap_comp_same,
     sigPos_comp_of_surjective _ hs, sigNeg_comp_of_surjective _ hs]
   rw [orthogonalNormalSpace_def]
   exact Prod.ext ((g.signature_fst _).trans <|
@@ -304,10 +320,8 @@ theorem signature_eq_signature_inducedMetric_add [IsManifold I ∞ M]
       (sigPos ((g (f x)).toBilinForm.restrict (g.orthogonalNormalSpace I f x)).toQuadraticMap,
         sigNeg ((g (f x)).toBilinForm.restrict
           (g.orthogonalNormalSpace I f x)).toQuadraticMap) := by
-  have : FiniteDimensional ℝ (TangentSpace J (f x)) := inferInstanceAs (FiniteDimensional ℝ F)
-  -- The tangent space at `x` is the model space `E` by definition.
-  have : FiniteDimensional ℝ E := FiniteDimensional.of_injective (V₂ := TangentSpace J (f x))
-    (mfderiv I J f x).toLinearMap (injective_mfderiv_of_nondegenerate_inducedForm (hnd x))
+  have : FiniteDimensional ℝ E :=
+    finiteDimensional_of_injective_mfderiv (injective_mfderiv_of_nondegenerate_inducedForm (hnd x))
   rw [signature_eq_add (isInvertible_inducedFormL_iff.2 (hnd x))]
   exact congrArg (· + _) (Prod.ext (by simp) (by simp))
 

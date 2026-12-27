@@ -17,11 +17,14 @@ import TauCeti.Topology.Algebra.Module.BilinearForm
 
 Let `f : Q → M` be a smooth embedding and `g` a smooth Riemannian metric on `M`. This file
 defines the metric `f.inducedMetric g` induced on `Q`, the **tangential part**
-`f.tangentialPart g q : T_(f q) M → T_q Q`, which sends an ambient tangent vector `w` to the
-tangent vector of `Q` whose image under `df_q` is the `g`-orthogonal projection of `w` onto the
-tangent image, and the **normal part** `w ↦ w - df_q (P w)`. They are
-`ContinuousLinearMap.rangeCoord` and `ContinuousLinearMap.orthogonalComplementProjection` for the
-form `g` and the map `df_q`. The tangential part is a left inverse
+`P = f.tangentialPart g q : T_(f q) M → T_q Q` and the **normal part** `w ↦ w - df_q (P w)`. They
+are `ContinuousLinearMap.rangeCoord` and `ContinuousLinearMap.orthogonalComplementProjection` for
+the form `g` and the map `df_q`. If the form induced on `T_q Q` is invertible as a map into the
+continuous dual, then `P w` is the tangent vector of `Q` whose image under `df_q` is the
+`g`-orthogonal projection of `w` onto the tangent image; otherwise `P` is `0` by definition.
+
+The model space of `Q` has finite dimension in the results of this file, which makes every induced
+form invertible. Then the tangential part is a left inverse
 of `df_q` (`TauCeti.SmoothEmbedding.tangentialPart_mfderiv`), the normal part is `g`-orthogonal to
 the tangent image (`TauCeti.SmoothEmbedding.inner_normalPart_mfderiv`), and both parts are smooth
 on the pulled-back ambient tangent bundle (`TauCeti.SmoothEmbedding.contMDiff_tangentialPart` and
@@ -74,7 +77,9 @@ private theorem isInvertible_pullback_inner (q : Q) :
   f.inducedMetric_inner_eq g q ▸ f.isInvertible_inducedMetric_inner g q
 
 /-- The tangential part `P w` of an ambient tangent vector `w` along `f`: the tangent vector of
-`Q` whose image under `df_q` is the `g`-orthogonal projection of `w` onto the tangent image. -/
+`Q` whose image under `df_q` is the `g`-orthogonal projection of `w` onto the tangent image, if the
+form induced on `T_q Q` is invertible as a map into the continuous dual, and `0` otherwise. The form
+is invertible if the model space of `Q` has finite dimension. -/
 def tangentialPart (q : Q) : TangentSpace J (f q) →L[ℝ] TangentSpace I q :=
   (g.inner (f q)).rangeCoord (mfderiv I J f q)
 
@@ -104,7 +109,8 @@ theorem tangentialPart_mfderiv (q : Q) (u : TangentSpace I q) :
     f.tangentialPart g q (mfderiv I J f q u) = u :=
   ContinuousLinearMap.rangeCoord_apply_self (f.isInvertible_pullback_inner g q) u
 
-/-- The normal part `w - df_q (P w)` of an ambient tangent vector `w` along `f`. -/
+/-- The normal part `w - df_q (P w)` of an ambient tangent vector `w` along `f`, with `P w` its
+tangential part. It is `w` itself if the form induced on `T_q Q` is not invertible. -/
 def normalPart (q : Q) : TangentSpace J (f q) →L[ℝ] TangentSpace J (f q) :=
   (g.inner (f q)).orthogonalComplementProjection (mfderiv I J f q)
 
