@@ -88,7 +88,8 @@ private theorem zero_mk_mem_malliavinGraph_of_tendsto [IsFiniteMeasure P]
   · -- `ψₙ(F) → 0` in `L²`, dominated by `|F|`
     rw [tendsto_iff_edist_tendsto_0]
     simp only [Lp.edist_toLp_zero]
-    exact TauCeti.intervalIntegral.tendsto_eLpNorm_primitive_comp (by simp) (Lp.memLp x.1) hg1 hvol
+    exact TauCeti.intervalIntegral.tendsto_eLpNorm_primitive_comp (by simp) (Lp.memLp x.1)
+      (fun n ↦ (g n).continuous.aestronglyMeasurable) (fun n ↦ .of_forall (hg1 n)) hvol
   -- `gₙ(F) G → 1_B(F) G` in `L²`: bounded multipliers of a constant sequence
   rw [Lp.tendsto_Lp_iff_tendsto_eLpNorm']
   refine (tendsto_eLpNorm_smul_sub_smul_of_ae_tendsto (q := 2) one_le_two (by simp)
