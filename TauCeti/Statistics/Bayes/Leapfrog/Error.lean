@@ -57,15 +57,6 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] {U : E →
 
 section Energy
 
-private theorem lipschitzSmoothWith_of_hasFDerivAt_innerSL
-    (hU : ∀ q, HasFDerivAt U (innerSL ℝ (g q)) q) (hg : LipschitzWith L g) :
-    LipschitzSmoothWith ℝ L U := by
-  refine .of_lipschitzWith_fderiv (fun q ↦ (hU q).differentiableAt) ?_
-  rw [funext fun q ↦ (hU q).fderiv]
-  refine LipschitzWith.of_dist_le_mul fun x y ↦ ?_
-  rw [dist_eq_norm, ← map_sub, innerSL_apply_norm, ← dist_eq_norm]
-  exact hg.dist_le_mul x y
-
 omit [InnerProductSpace ℝ E] in
 /-- **The energy bounds the momentum.** If the potential is at least `m`, then a state with energy
 at most `m + V ^ 2 / 2` has a momentum of norm at most `V`. -/
@@ -80,7 +71,7 @@ at most `√L * V`. -/
 theorem norm_apply_fst_le_of_hamiltonian_le (hU : ∀ q, HasFDerivAt U (innerSL ℝ (g q)) q)
     (hg : LipschitzWith L g) (hm : ∀ x, m ≤ U x) {z : E × E} {V : ℝ} (hV0 : 0 ≤ V)
     (hV : hamiltonian U z ≤ m + V ^ 2 / 2) : ‖g z.1‖ ≤ √L * V := by
-  have h := (lipschitzSmoothWith_of_hasFDerivAt_innerSL hU hg).norm_fderiv_sq_le hm z.1
+  have h := (LipschitzSmoothWith.of_hasFDerivAt_innerSL hU hg).norm_fderiv_sq_le hm z.1
   rw [(hU z.1).fderiv, innerSL_apply_norm] at h
   refine le_of_sq_le_sq ?_ (by positivity)
   rw [mul_pow, Real.sq_sqrt L.coe_nonneg]
@@ -100,15 +91,13 @@ omit [InnerProductSpace ℝ E] in
 private theorem hasDerivAt_fst_of_solution [NormedSpace ℝ E]
     (hγ : ∀ t, HasDerivAt γ (separableHamiltonianField g (γ t)) t) (t : ℝ) :
     HasDerivAt (fun s ↦ (γ s).1) (γ t).2 t := by
-  simpa [Function.comp_def] using
-    (ContinuousLinearMap.fst ℝ E E).hasFDerivAt.comp_hasDerivAt t (hγ t)
+  simpa using (hγ t).hasFDerivAt.fst.hasDerivAt
 
 omit [InnerProductSpace ℝ E] in
 private theorem hasDerivAt_snd_of_solution [NormedSpace ℝ E]
     (hγ : ∀ t, HasDerivAt γ (separableHamiltonianField g (γ t)) t) (t : ℝ) :
     HasDerivAt (fun s ↦ (γ s).2) (-g (γ t).1) t := by
-  simpa [Function.comp_def] using
-    (ContinuousLinearMap.snd ℝ E E).hasFDerivAt.comp_hasDerivAt t (hγ t)
+  simpa using (hγ t).hasFDerivAt.snd.hasDerivAt
 
 /-- Along a solution of energy at most `m + V ^ 2 / 2` the position is `V`-Lipschitz in time. -/
 private theorem lipschitzWith_fst_of_solution {V : ℝ≥0}
@@ -142,6 +131,39 @@ theorem norm_fst_sub_leapfrogStep_le (hU : ∀ q, HasFDerivAt U (innerSL ℝ (g 
     module
   · simp
 
+/-- Along a solution of energy at most `m + V ^ 2 / 2` the second derivative of the momentum is
+Lipschitz in time, if the gradient of the potential has an `M`-Lipschitz derivative. -/
+private theorem lipschitzWith_deriv_deriv_snd_of_solution {g' : E → E →L[ℝ] E} {M V : ℝ≥0}
+    (hU : ∀ q, HasFDerivAt U (innerSL ℝ (g q)) q)
+    (hg : LipschitzWith L g) (hg' : ∀ q, HasFDerivAt g (g' q) q) (hM : LipschitzWith M g')
+    (hm : ∀ x, m ≤ U x) (hγ : ∀ t, HasDerivAt γ (separableHamiltonianField g (γ t)) t)
+    (hV : hamiltonian U (γ 0) ≤ m + (V : ℝ) ^ 2 / 2) :
+    LipschitzWith (M * V * V + L * (NNReal.sqrt L * V)) fun t ↦ -(g' (γ t).1) (γ t).2 := by
+  have hp (t : ℝ) : HasDerivAt (fun s ↦ (γ s).2) (-g (γ t).1) t := hasDerivAt_snd_of_solution hγ t
+  have hqL := lipschitzWith_fst_of_solution hU hm hγ hV
+  have hE (t : ℝ) : hamiltonian U (γ t) ≤ m + (V : ℝ) ^ 2 / 2 :=
+    (hamiltonian_eq_of_hasDerivAt hγ (fun _ ↦ hU _) t).trans_le hV
+  have hpL : LipschitzWith (NNReal.sqrt L * V) fun t ↦ (γ t).2 := by
+    refine lipschitzWith_of_nnNorm_deriv_le (fun t ↦ (hp t).differentiableAt) fun t ↦ ?_
+    rw [(hp t).deriv, nnNorm_neg, ← NNReal.coe_le_coe]
+    simpa using norm_apply_fst_le_of_hamiltonian_le hU hg hm V.coe_nonneg (hE t)
+  refine (LipschitzWith.of_dist_le_mul fun s t ↦ ?_).neg
+  have h₁ : ‖g' (γ s).1 - g' (γ t).1‖ ≤ M * V * dist s t := by
+    simpa [dist_eq_norm] using (hM.comp hqL).dist_le_mul s t
+  have h₂ : ‖(γ s).2 - (γ t).2‖ ≤ √L * V * dist s t := by
+    simpa [dist_eq_norm] using hpL.dist_le_mul s t
+  have h₃ : ‖g' (γ t).1‖ ≤ L := (hg' _).le_of_lipschitz hg
+  have h₄ : ‖(γ s).2‖ ≤ V := norm_snd_le_of_hamiltonian_le (hm _) V.coe_nonneg (hE s)
+  calc dist (g' (γ s).1 (γ s).2) (g' (γ t).1 (γ t).2)
+      = ‖(g' (γ s).1 - g' (γ t).1) (γ s).2 + g' (γ t).1 ((γ s).2 - (γ t).2)‖ := by
+        rw [dist_eq_norm, map_sub]
+        simp
+    _ ≤ M * V * dist s t * V + L * (√L * V * dist s t) :=
+        (norm_add_le _ _).trans <| add_le_add
+          ((ContinuousLinearMap.le_opNorm _ _).trans (by gcongr))
+          ((ContinuousLinearMap.le_opNorm _ _).trans (by gcongr))
+    _ = _ := by push_cast; ring
+
 /-- **The local error of the momentum.** Let the gradient `g` of the potential `U ≥ m` be
 `L`-Lipschitz, with an `M`-Lipschitz derivative `g'`. Along a solution of Hamilton's equations of
 energy at most `m + V ^ 2 / 2`, one leapfrog step of size `h`, of either sign, has a momentum error
@@ -157,31 +179,7 @@ theorem norm_snd_sub_leapfrogStep_le {g' : E → E →L[ℝ] E} {M : ℝ≥0}
   lift V to ℝ≥0 using hV0
   have hq (t : ℝ) : HasDerivAt (fun s ↦ (γ s).1) (γ t).2 t := hasDerivAt_fst_of_solution hγ t
   have hp (t : ℝ) : HasDerivAt (fun s ↦ (γ s).2) (-g (γ t).1) t := hasDerivAt_snd_of_solution hγ t
-  have hqL := lipschitzWith_fst_of_solution hU hm hγ hV
-  have hE (t : ℝ) : hamiltonian U (γ t) ≤ m + (V : ℝ) ^ 2 / 2 :=
-    (hamiltonian_eq_of_hasDerivAt hγ (fun _ ↦ hU _) t).trans_le hV
-  have hpL : LipschitzWith (NNReal.sqrt L * V) fun t ↦ (γ t).2 := by
-    refine lipschitzWith_of_nnNorm_deriv_le (fun t ↦ (hp t).differentiableAt) fun t ↦ ?_
-    rw [(hp t).deriv, nnNorm_neg, ← NNReal.coe_le_coe]
-    simpa using norm_apply_fst_le_of_hamiltonian_le hU hg hm V.coe_nonneg (hE t)
-  -- The second derivative of the momentum is Lipschitz.
-  have hK : LipschitzWith (M * V * V + L * (NNReal.sqrt L * V)) fun t ↦ -(g' (γ t).1) (γ t).2 := by
-    refine (LipschitzWith.of_dist_le_mul fun s t ↦ ?_).neg
-    have h₁ : ‖g' (γ s).1 - g' (γ t).1‖ ≤ M * V * dist s t := by
-      simpa [dist_eq_norm] using (hM.comp hqL).dist_le_mul s t
-    have h₂ : ‖(γ s).2 - (γ t).2‖ ≤ √L * V * dist s t := by
-      simpa [dist_eq_norm] using hpL.dist_le_mul s t
-    have h₃ : ‖g' (γ t).1‖ ≤ L := (hg' _).le_of_lipschitz hg
-    have h₄ : ‖(γ s).2‖ ≤ V := norm_snd_le_of_hamiltonian_le (hm _) V.coe_nonneg (hE s)
-    calc dist (g' (γ s).1 (γ s).2) (g' (γ t).1 (γ t).2)
-        = ‖(g' (γ s).1 - g' (γ t).1) (γ s).2 + g' (γ t).1 ((γ s).2 - (γ t).2)‖ := by
-          rw [dist_eq_norm, map_sub]
-          simp
-      _ ≤ M * V * dist s t * V + L * (√L * V * dist s t) :=
-          (norm_add_le _ _).trans <| add_le_add
-            ((ContinuousLinearMap.le_opNorm _ _).trans (by gcongr))
-            ((ContinuousLinearMap.le_opNorm _ _).trans (by gcongr))
-      _ = _ := by push_cast; ring
+  have hK := lipschitzWith_deriv_deriv_snd_of_solution hU hg hg' hM hm hγ hV
   have hmem : (0 : ℝ) ∈ Icc (-|h|) |h| := by simp
   have key := norm_sub_sub_half_smul_add_le_of_lipschitzOnWith
     (fun r _ ↦ (hp r).hasDerivWithinAt)
@@ -317,6 +315,49 @@ private theorem mul_leapfrogErrorBound_add_le {L M V : ℝ} (hL : 0 ≤ L) (hM :
   have := mul_le_mul_of_nonneg_left hρ (Real.exp_pos (n * θ)).le
   nlinarith [mul_le_mul_of_nonneg_left (add_le_add this hρ1) hD0]
 
+/-- One step in numbers: if the position error `a` and the momentum error `b` satisfy `√L * a ≤ B`
+and `b ≤ s * B`, where `θ = √L * |h|` and `s = √(1 + θ ^ 2 / 4)`, then after one more step, with the
+local errors added, the same holds with `(1 + θ ^ 2 / 2 + θ * s) * B + T` in place of `B`. -/
+private theorem leapfrogStep_error_le_aux {L M V a b B θ : ℝ} (hL : 0 ≤ L) (hM : 0 ≤ M)
+    (hV : 0 ≤ V) (h : ℝ) (hθ : θ = √L * |h|) (ha : √L * a ≤ B) (hb : b ≤ √(1 + θ ^ 2 / 4) * B) :
+    √L * (L * V * |h| ^ 3 / 6 + ((1 + L * h ^ 2 / 2) * a + |h| * b)) ≤
+        (1 + θ ^ 2 / 2 + θ * √(1 + θ ^ 2 / 4)) * B +
+          |h| ^ 3 / 12 * (3 * L * √L * V + M * V ^ 2 + L ^ 2 * V * |h|) ∧
+      ((M * V ^ 2 + L * √L * V) * |h| ^ 3 / 12 + L ^ 2 * V * h ^ 4 / 12) +
+          (L * |h| * (1 + L * h ^ 2 / 4) * a + (1 + L * h ^ 2 / 2) * b) ≤
+        √(1 + θ ^ 2 / 4) * ((1 + θ ^ 2 / 2 + θ * √(1 + θ ^ 2 / 4)) * B +
+          |h| ^ 3 / 12 * (3 * L * √L * V + M * V ^ 2 + L ^ 2 * V * |h|)) := by
+  have hθ0 : 0 ≤ θ := by rw [hθ]; positivity
+  have hsq : √L * √L = L := Real.mul_self_sqrt hL
+  have hθsq : L * h ^ 2 = θ ^ 2 := by rw [hθ, mul_pow, sq_abs, Real.sq_sqrt hL]
+  have hθs : L * h ^ 2 / 4 = θ ^ 2 / 4 := by rw [hθsq]
+  rw [hθs]
+  set s := √(1 + θ ^ 2 / 4)
+  have hs1 : 1 ≤ s := Real.one_le_sqrt.2 (by linarith [sq_nonneg θ])
+  have hs2 : s ^ 2 = 1 + θ ^ 2 / 4 := Real.sq_sqrt (by positivity)
+  set T := |h| ^ 3 / 12 * (3 * L * √L * V + M * V ^ 2 + L ^ 2 * V * |h|) with hT
+  have hT0 : 0 ≤ T := by positivity
+  constructor
+  · calc _ = √L * (L * V * |h| ^ 3 / 6) + (1 + θ ^ 2 / 2) * (√L * a) + θ * b := by
+          rw [hθsq, hθ]; ring
+      _ ≤ T + (1 + θ ^ 2 / 2) * B + θ * (s * B) := by
+          gcongr
+          have : 0 ≤ |h| ^ 3 / 12 * (L * √L * V + M * V ^ 2 + L ^ 2 * V * |h|) := by positivity
+          linear_combination this
+      _ = _ := by ring
+  · calc _ = ((M * V ^ 2 + L * √L * V) * |h| ^ 3 / 12 + L ^ 2 * V * h ^ 4 / 12) +
+            (θ * s ^ 2 * (√L * a) + (1 + θ ^ 2 / 2) * b) := by
+          rw [hθsq, hs2, hθ]
+          linear_combination (-(|h| * (1 + (√L * |h|) ^ 2 / 4) * a)) * hsq
+      _ ≤ s * T + (θ * s ^ 2 * B + (1 + θ ^ 2 / 2) * (s * B)) := by
+          gcongr
+          refine le_trans ?_ (le_mul_of_one_le_left hT0 hs1)
+          have : 0 ≤ |h| ^ 3 / 12 * (2 * L * √L * V) := by positivity
+          have h4 : h ^ 4 = |h| ^ 4 := ((by decide : Even 4).pow_abs h).symm
+          rw [h4, hT]
+          linear_combination this
+      _ = _ := by ring
+
 section Trajectory
 
 variable {γ : ℝ → E × E} {V : ℝ} {g' : E → E →L[ℝ] E} {M : ℝ≥0}
@@ -338,18 +379,11 @@ private theorem iterate_leapfrogStep_error_le_aux (hU : ∀ q, HasFDerivAt U (in
     set z := γ (n * h) with hz
     obtain ⟨ha, hb⟩ := ih
     have hrec := mul_leapfrogErrorBound_add_le L.coe_nonneg M.coe_nonneg hV0 hLM h n
-    set B := leapfrogErrorBound L M V h n
-    set θ := √L * |h| with hθ
-    have hθ0 : 0 ≤ θ := by positivity
-    have hsq : √(L : ℝ) * √L = L := Real.mul_self_sqrt L.coe_nonneg
-    have hθsq : L * h ^ 2 = θ ^ 2 := by rw [hθ, mul_pow, sq_abs, Real.sq_sqrt L.coe_nonneg]
-    have hθs : L * h ^ 2 / 4 = θ ^ 2 / 4 := by rw [hθsq]
+    have hθs : L * h ^ 2 / 4 = (√L * |h|) ^ 2 / 4 := by
+      rw [mul_pow, sq_abs, Real.sq_sqrt L.coe_nonneg]
     rw [hθs] at hb ⊢
-    set s := √(1 + θ ^ 2 / 4)
-    have hs1 : 1 ≤ s := Real.one_le_sqrt.2 (by linarith [sq_nonneg θ])
-    have hs2 : s ^ 2 = 1 + θ ^ 2 / 4 := Real.sq_sqrt (by positivity)
-    set T := |h| ^ 3 / 12 * (3 * L * √L * V + M * V ^ 2 + L ^ 2 * V * |h|) with hT
-    have hT0 : 0 ≤ T := by positivity
+    obtain ⟨h₁, h₂⟩ :=
+      leapfrogStep_error_le_aux L.coe_nonneg M.coe_nonneg hV0 h rfl ha hb
     -- The solution, started again at the time `n * h`, has the same energy.
     have hγ' (t : ℝ) : HasDerivAt (fun r ↦ γ (n * h + r))
         (separableHamiltonianField g (γ (n * h + t))) t := by
@@ -364,33 +398,10 @@ private theorem iterate_leapfrogStep_error_le_aux (hU : ∀ q, HasFDerivAt U (in
     have hnode : ((n + 1 : ℕ) : ℝ) * h = n * h + h := by push_cast; ring
     rw [hnode]
     refine ⟨le_trans ?_ hrec, le_trans ?_ (mul_le_mul_of_nonneg_left hrec (by positivity))⟩
-    · calc _ ≤ √L * (L * V * |h| ^ 3 / 6 +
-              ((1 + L * h ^ 2 / 2) * ‖z.1 - w.1‖ + |h| * ‖z.2 - w.2‖)) := by
-            gcongr
-            exact (norm_sub_le_norm_sub_add_norm_sub _ _ _).trans (add_le_add hl₁ hs₁)
-        _ = √L * (L * V * |h| ^ 3 / 6) + (1 + θ ^ 2 / 2) * (√L * ‖z.1 - w.1‖) +
-              θ * ‖z.2 - w.2‖ := by rw [hθsq, hθ]; ring
-        _ ≤ T + (1 + θ ^ 2 / 2) * B + θ * (s * B) := by
-            gcongr
-            have : 0 ≤ |h| ^ 3 / 12 * (L * √L * V + M * V ^ 2 + L ^ 2 * V * |h|) := by positivity
-            linear_combination this
-        _ = _ := by ring
-    · calc _ ≤ ((M * V ^ 2 + L * √L * V) * |h| ^ 3 / 12 + L ^ 2 * V * h ^ 4 / 12) +
-              (L * |h| * (1 + L * h ^ 2 / 4) * ‖z.1 - w.1‖ +
-                (1 + L * h ^ 2 / 2) * ‖z.2 - w.2‖) :=
-            (norm_sub_le_norm_sub_add_norm_sub _ _ _).trans (add_le_add hl₂ hs₂)
-        _ = ((M * V ^ 2 + L * √L * V) * |h| ^ 3 / 12 + L ^ 2 * V * h ^ 4 / 12) +
-              (θ * s ^ 2 * (√L * ‖z.1 - w.1‖) + (1 + θ ^ 2 / 2) * ‖z.2 - w.2‖) := by
-            rw [hθsq, hs2, hθ]
-            linear_combination (-(|h| * (1 + (√L * |h|) ^ 2 / 4) * ‖z.1 - w.1‖)) * hsq
-        _ ≤ s * T + (θ * s ^ 2 * B + (1 + θ ^ 2 / 2) * (s * B)) := by
-            gcongr
-            refine le_trans ?_ (le_mul_of_one_le_left hT0 hs1)
-            have : 0 ≤ |h| ^ 3 / 12 * (2 * L * √L * V) := by positivity
-            have h4 : h ^ 4 = |h| ^ 4 := ((by decide : Even 4).pow_abs h).symm
-            rw [h4, hT]
-            linear_combination this
-        _ = _ := by ring
+    · refine le_trans ?_ h₁
+      gcongr
+      exact (norm_sub_le_norm_sub_add_norm_sub _ _ _).trans (add_le_add hl₁ hs₁)
+    · exact ((norm_sub_le_norm_sub_add_norm_sub _ _ _).trans (add_le_add hl₂ hs₂)).trans h₂
 
 /-- If the gradient is constant, then `M = 0` is admissible. -/
 private theorem iterate_leapfrogStep_error_le (hU : ∀ q, HasFDerivAt U (innerSL ℝ (g q)) q)
@@ -443,7 +454,7 @@ theorem abs_hamiltonian_sub_hamiltonian_le (hU : ∀ q, HasFDerivAt U (innerSL �
     (hV : hamiltonian U z ≤ m + V ^ 2 / 2) :
     |hamiltonian U w - hamiltonian U z| ≤ V * (√L * ‖w.1 - z.1‖ + ‖w.2 - z.2‖) +
       ((√L * ‖w.1 - z.1‖) ^ 2 + ‖w.2 - z.2‖ ^ 2) / 2 := by
-  have h₁ := (lipschitzSmoothWith_of_hasFDerivAt_innerSL hU hg).fderiv_norm_le z.1 w.1
+  have h₁ := (LipschitzSmoothWith.of_hasFDerivAt_innerSL hU hg).fderiv_norm_le z.1 w.1
   rw [(hU z.1).fderiv, innerSL_apply_apply, Real.norm_eq_abs, dist_comm, dist_eq_norm] at h₁
   have h₂ : |⟪g z.1, w.1 - z.1⟫_ℝ| ≤ √L * V * ‖w.1 - z.1‖ :=
     (abs_real_inner_le_norm _ _).trans

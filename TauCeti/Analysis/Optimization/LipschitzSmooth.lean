@@ -52,6 +52,10 @@ step, and the bound `‖∇ f x‖ ^ 2 ≤ 2 * K * (f x - m)` for a function bou
 * `TauCeti.LipschitzSmoothWith.of_lipschitzWith_fderiv`,
   `TauCeti.LipschitzSmoothWith.of_lipschitzWith_gradient`: a differentiable function with a
   `K`-Lipschitz derivative (or gradient) is `K`-smooth.
+* `TauCeti.LipschitzSmoothWith.of_hasFDerivAt_innerSL`: the same for a function whose derivative is
+  the inner product with a `K`-Lipschitz vector field, on a real inner product space.
+* `TauCeti.LipschitzSmoothWith.norm_fderiv_sq_le`: `‖fderiv ℝ f x‖ ^ 2 ≤ 2 * K * (f x - m)` for a
+  `K`-smooth function bounded below by `m`, on a real normed space.
 * `TauCeti.LipschitzSmoothWith.lipschitzWith_fderiv`: conversely, on a real inner product space
   the derivative of a `K`-smooth function is `K`-Lipschitz.
 * `TauCeti.LipschitzSmoothWith.lipschitzWith_gradient`: the gradient of a real `K`-smooth function
@@ -193,6 +197,17 @@ section RealInnerProductSpace
 
 variable {E G : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [NormedAddCommGroup G]
   [NormedSpace ℝ G] {K : ℝ≥0} {f : E → G}
+
+/-- A real function whose derivative at every `x` is the inner product with `g x`, for a
+`K`-Lipschitz map `g`, is `K`-smooth. The space need not be complete. -/
+theorem LipschitzSmoothWith.of_hasFDerivAt_innerSL {f : E → ℝ} {g : E → E}
+    (hf : ∀ x, HasFDerivAt f (innerSL ℝ (g x)) x) (hg : LipschitzWith K g) :
+    LipschitzSmoothWith ℝ K f := by
+  refine .of_lipschitzWith_fderiv (fun x ↦ (hf x).differentiableAt) ?_
+  rw [funext fun x ↦ (hf x).fderiv]
+  refine LipschitzWith.of_dist_le_mul fun x y ↦ ?_
+  rw [dist_eq_norm, ← map_sub, innerSL_apply_norm, ← dist_eq_norm]
+  exact hg.dist_le_mul x y
 
 open EuclideanGeometry in
 /-- For a `K`-smooth function on a real inner product space, the derivatives at `x` and `y`
