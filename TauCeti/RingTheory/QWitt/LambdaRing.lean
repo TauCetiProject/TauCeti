@@ -33,25 +33,26 @@ bijective, for instance if `A` is a perfect `Λ`-ring, then `qW_m(A)` is isomorp
 ## Main definitions
 
 * `TauCeti.ArithmeticLambdaStructure.qCoaction Λ m`: the map `s_m`.
-* `TauCeti.ArithmeticLambdaStructure.qGhost Λ m`: the map `c_m`.
-* `TauCeti.ArithmeticLambdaStructure.qGhostEquiv Λ h`: the isomorphism `c_m` for bijective `ψ_m`.
+* `TauCeti.ArithmeticLambdaStructure.qComparison Λ m`: the map `c_m`.
+* `TauCeti.ArithmeticLambdaStructure.qComparisonEquiv Λ h`: the isomorphism `c_m` for bijective
+  `ψ_m`.
 
 ## Main results
 
-* `TauCeti.ArithmeticLambdaStructure.qGhost_qCoaction`,
-  `TauCeti.ArithmeticLambdaStructure.qCoaction_qGhost`: the composites `c_m ∘ s_m` and `s_m ∘ c_m`
-  are induced by `ψ_m`.
-* `TauCeti.ArithmeticLambdaStructure.qGhost_frobenius`,
-  `TauCeti.ArithmeticLambdaStructure.qGhost_verschiebung`: compatibility of `c_m` with the Frobenius
-  and Verschiebung maps.
-* `TauCeti.ArithmeticLambdaStructure.range_qGhost`: the image of `c_m` is
+* `TauCeti.ArithmeticLambdaStructure.qComparison_qCoaction`,
+  `TauCeti.ArithmeticLambdaStructure.qCoaction_qComparison`: the composites `c_m ∘ s_m` and
+  `s_m ∘ c_m` are induced by `ψ_m`.
+* `TauCeti.ArithmeticLambdaStructure.qComparison_frobenius`,
+  `TauCeti.ArithmeticLambdaStructure.qComparison_verschiebung`: compatibility of `c_m` with the
+  Frobenius and Verschiebung maps.
+* `TauCeti.ArithmeticLambdaStructure.range_qComparison`: the image of `c_m` is
   `∑_{d ∣ m} [m/d]_{q ^ d} ψ_d(A)[q]`.
-* `TauCeti.ArithmeticLambdaStructure.qGhost_surjective`,
+* `TauCeti.ArithmeticLambdaStructure.qComparison_surjective`,
   `TauCeti.ArithmeticLambdaStructure.qCoaction_surjective`,
   `TauCeti.ArithmeticLambdaStructure.qCoaction_injective`: `c_m` and `s_m` are surjective if `ψ_m`
   is, and `s_m` is injective if `ψ_m` is.
-* `TauCeti.ArithmeticLambdaStructure.lift_one_qGhost_ofWitt`: at `q = 1` the map `c_m` is the ghost
-  component `w_m`.
+* `TauCeti.ArithmeticLambdaStructure.lift_one_qComparison_ofWitt`: at `q = 1` the map `c_m` is the
+  ghost component `w_m`.
 
 ## References
 
@@ -73,38 +74,39 @@ variable {A B : Type*} [CommRing A] [CommRing B] (Λ : ArithmeticLambdaStructure
 
 variable (m) in
 /-- The restriction of `c_m` to `W_m(A)`, as an additive map. -/
-private def wittGhost : BigWittVector (divisors m) A →+ AdjoinRoot (X ^ m - 1 : A[X]) :=
+private def wittComparison : BigWittVector (divisors m) A →+ AdjoinRoot (X ^ m - 1 : A[X]) :=
   (Finsupp.liftAddHom fun d : divisors m ↦
     (xPowSubOneTransfer (mem_divisors.1 d.property).1).comp
       ((of (X ^ (d : ℕ) - 1 : A[X])).comp
         (Λ.adams ((d : ℕ).toPNat (pos_of_mem d.property)))).toAddMonoidHom).comp
     (Λ.expansionEquiv m).symm.toAddMonoidHom
 
-private theorem wittGhost_generator (h : d ∈ divisors m) (a : A) :
-    Λ.wittGhost m (divisorsVerschiebung h (Λ.truncatedCoaction (divisors d) a)) =
+private theorem wittComparison_generator (h : d ∈ divisors m) (a : A) :
+    Λ.wittComparison m (divisorsVerschiebung h (Λ.truncatedCoaction (divisors d) a)) =
       xPowSubOneTransfer (mem_divisors.1 h).1 (of _ (Λ.adams (d.toPNat (pos_of_mem h)) a)) := by
-  simp only [wittGhost, AddMonoidHom.comp_apply, AddEquiv.coe_toAddMonoidHom,
+  simp only [wittComparison, AddMonoidHom.comp_apply, AddEquiv.coe_toAddMonoidHom,
     expansionEquiv_symm_divisorsVerschiebung_truncatedCoaction]
   exact Finsupp.liftAddHom_apply_single _ _ _
 
-private theorem wittGhost_truncatedCoaction (hm : 0 < m) (a : A) :
-    Λ.wittGhost m (Λ.truncatedCoaction (divisors m) a) = of _ (Λ.adams (m.toPNat hm) a) := by
-  have h := Λ.wittGhost_generator (mem_divisors_self hm.ne') a
+private theorem wittComparison_truncatedCoaction (hm : 0 < m) (a : A) :
+    Λ.wittComparison m (Λ.truncatedCoaction (divisors m) a) = of _ (Λ.adams (m.toPNat hm) a) := by
+  have h := Λ.wittComparison_generator (mem_divisors_self hm.ne') a
   rwa [divisorsVerschiebung_self, xPowSubOneTransfer_self hm.ne'] at h
 
-private theorem wittGhost_verschiebung (h : d ∈ divisors m) (x : BigWittVector (divisors d) A) :
-    Λ.wittGhost m (divisorsVerschiebung h x) =
-      xPowSubOneTransfer (mem_divisors.1 h).1 (Λ.wittGhost d x) := by
+private theorem wittComparison_verschiebung (h : d ∈ divisors m)
+    (x : BigWittVector (divisors d) A) :
+    Λ.wittComparison m (divisorsVerschiebung h x) =
+      xPowSubOneTransfer (mem_divisors.1 h).1 (Λ.wittComparison d x) := by
   induction x using Λ.bigWittVector_induction_on with
   | verschiebung e he a =>
-    rw [divisorsVerschiebung_divisorsVerschiebung, wittGhost_generator, wittGhost_generator,
-      xPowSubOneTransfer_xPowSubOneTransfer]
+    rw [divisorsVerschiebung_divisorsVerschiebung, wittComparison_generator,
+      wittComparison_generator, xPowSubOneTransfer_xPowSubOneTransfer]
   | zero => simp only [map_zero]
   | add x y hx hy => simp only [map_add, hx, hy]
 
-private theorem wittGhost_frobenius (h : d ∈ divisors m) (x : BigWittVector (divisors m) A) :
-    Λ.wittGhost d (divisorsFrobenius h x) =
-      algHomOfDvd A _ _ (dvd_pow_sub_one_of_dvd (mem_divisors.1 h).1) (Λ.wittGhost m x) := by
+private theorem wittComparison_frobenius (h : d ∈ divisors m) (x : BigWittVector (divisors m) A) :
+    Λ.wittComparison d (divisorsFrobenius h x) =
+      algHomOfDvd A _ _ (dvd_pow_sub_one_of_dvd (mem_divisors.1 h).1) (Λ.wittComparison m x) := by
   have hdm := (mem_divisors.1 h).1
   induction x using Λ.bigWittVector_induction_on with
   | verschiebung e he a =>
@@ -114,54 +116,56 @@ private theorem wittGhost_frobenius (h : d ∈ divisors m) (x : BigWittVector (d
           e.toPNat (pos_of_mem he) :=
       PNat.eq (by simp [Nat.mul_div_cancel' (Nat.gcd_dvd_left e d)])
     rw [divisorsFrobenius_divisorsVerschiebung_gcd he h, divisorsFrobenius_truncatedCoaction,
-      ← nsmul_eq_mul, map_nsmul, wittGhost_generator, adams_adams, hψ, wittGhost_generator,
-      algHomOfDvd_xPowSubOneTransfer_gcd hem hdm, ← nsmul_eq_mul, algHomOfDvd_of]
+      ← nsmul_eq_mul, map_nsmul, wittComparison_generator, adams_adams, hψ,
+      wittComparison_generator, algHomOfDvd_xPowSubOneTransfer_gcd hem hdm, ← nsmul_eq_mul,
+      algHomOfDvd_of]
   | zero => simp only [map_zero]
   | add x y hx hy => simp only [map_add, hx, hy]
 
-private theorem wittGhost_truncatedCoaction_mul (hm : 0 < m) (a : A)
+private theorem wittComparison_truncatedCoaction_mul (hm : 0 < m) (a : A)
     (x : BigWittVector (divisors m) A) :
-    Λ.wittGhost m (Λ.truncatedCoaction (divisors m) a * x) =
-      of _ (Λ.adams (m.toPNat hm) a) * Λ.wittGhost m x := by
+    Λ.wittComparison m (Λ.truncatedCoaction (divisors m) a * x) =
+      of _ (Λ.adams (m.toPNat hm) a) * Λ.wittComparison m x := by
   induction x using Λ.bigWittVector_induction_on with
   | verschiebung e he b =>
     have hψ : e.toPNat (pos_of_mem he) * (m / e).toPNat (div_pos_of_mem_divisors he) =
         m.toPNat hm := PNat.eq (by simp [Nat.mul_div_cancel' (mem_divisors.1 he).1])
     rw [← divisorsVerschiebung_divisorsFrobenius_mul, divisorsFrobenius_truncatedCoaction,
-      ← map_mul, wittGhost_generator, map_mul, map_mul, adams_adams, hψ, xPowSubOneTransfer_of_mul,
-      wittGhost_generator]
+      ← map_mul, wittComparison_generator, map_mul, map_mul, adams_adams, hψ,
+      xPowSubOneTransfer_of_mul, wittComparison_generator]
   | zero => simp only [map_zero, mul_zero]
   | add x y hx hy => simp only [map_add, mul_add, hx, hy]
 
-private theorem wittGhost_mul (x y : BigWittVector (divisors m) A) :
-    Λ.wittGhost m (x * y) = Λ.wittGhost m x * Λ.wittGhost m y := by
+private theorem wittComparison_mul (x y : BigWittVector (divisors m) A) :
+    Λ.wittComparison m (x * y) = Λ.wittComparison m x * Λ.wittComparison m y := by
   induction x using Λ.bigWittVector_induction_on with
   | verschiebung d h a =>
-    rw [mul_comm, ← divisorsVerschiebung_divisorsFrobenius_mul, mul_comm, wittGhost_verschiebung,
-      wittGhost_truncatedCoaction_mul _ (pos_of_mem h), mul_comm, wittGhost_frobenius,
-      xPowSubOneTransfer_algHomOfDvd_mul, wittGhost_generator, mul_comm]
+    rw [mul_comm, ← divisorsVerschiebung_divisorsFrobenius_mul, mul_comm,
+      wittComparison_verschiebung, wittComparison_truncatedCoaction_mul _ (pos_of_mem h), mul_comm,
+      wittComparison_frobenius, xPowSubOneTransfer_algHomOfDvd_mul, wittComparison_generator,
+      mul_comm]
   | zero => simp only [map_zero, zero_mul]
   | add x x' hx hx' => simp only [map_add, add_mul, hx, hx']
 
-private theorem wittGhost_one (hm : 0 < m) : Λ.wittGhost m 1 = 1 := by
-  simpa using Λ.wittGhost_truncatedCoaction hm 1
+private theorem wittComparison_one (hm : 0 < m) : Λ.wittComparison m 1 = 1 := by
+  simpa using Λ.wittComparison_truncatedCoaction hm 1
 
 /-- The rings `A[q] / (q ^ m - 1)` as a q-FV-system over a `Λ`-ring `A`. The Frobenius maps are the
 quotient maps, and the Verschiebung maps are the transfers. -/
-private def ghostSystem :
+private def comparisonSystem :
     QFVSystem ⊤ A fun m : (⊤ : TruncationSet) ↦ AdjoinRoot (X ^ (m : ℕ) - 1 : A[X]) where
   structureMap m :=
-    { Λ.wittGhost m with
-      map_one' := Λ.wittGhost_one (pos_of_mem m.property)
-      map_mul' := Λ.wittGhost_mul }
+    { Λ.wittComparison m with
+      map_one' := Λ.wittComparison_one (pos_of_mem m.property)
+      map_mul' := Λ.wittComparison_mul }
   q _ := root _
   frobenius h := (algHomOfDvd A _ _ (dvd_pow_sub_one_of_dvd (mem_divisors.1 h).1)).toRingHom
   verschiebung h := xPowSubOneTransfer (mem_divisors.1 h).1
   q_pow m := root_X_pow_sub_one_pow m
   frobenius_q _ := algHomOfDvd_root _ _ _
   verschiebung_q_mul _ := xPowSubOneTransfer_root_mul _
-  frobenius_structureMap h x := (Λ.wittGhost_frobenius h x).symm
-  verschiebung_structureMap h x := (Λ.wittGhost_verschiebung h x).symm
+  frobenius_structureMap h x := (Λ.wittComparison_frobenius h x).symm
+  verschiebung_structureMap h x := (Λ.wittComparison_verschiebung h x).symm
   frobenius_verschiebung _ := algHomOfDvd_xPowSubOneTransfer _
   verschiebung_frobenius _ := xPowSubOneTransfer_algHomOfDvd _
 
@@ -185,55 +189,55 @@ theorem qCoaction_root : Λ.qCoaction m (root _) = QWittVector.q m A :=
 
 /-- The map `c_m : qW_m(A) → A[q] / (q ^ m - 1)` for a `Λ`-ring `A`: the ring homomorphism with
 `q ↦ q` and `V_{m/d}(s_d(a)) ↦ [m/d]_{q ^ d} ψ_d(a)` for `d ∣ m` and `a ∈ A`. -/
-def qGhost (m : ℕ+) : QWittVector m A →+* AdjoinRoot (X ^ (m : ℕ) - 1 : A[X]) :=
-  (QWittVector.systemHom Λ.ghostSystem).app ⟨m, mem_top.2 m.pos⟩
+def qComparison (m : ℕ+) : QWittVector m A →+* AdjoinRoot (X ^ (m : ℕ) - 1 : A[X]) :=
+  (QWittVector.systemHom Λ.comparisonSystem).app ⟨m, mem_top.2 m.pos⟩
 
 @[simp]
-theorem qGhost_q (m : ℕ+) : Λ.qGhost m (QWittVector.q m A) = root _ :=
-  QWittVector.hom_app_q (QWittVector.systemHom Λ.ghostSystem) ⟨m, mem_top.2 m.pos⟩
+theorem qComparison_q (m : ℕ+) : Λ.qComparison m (QWittVector.q m A) = root _ :=
+  QWittVector.hom_app_q (QWittVector.systemHom Λ.comparisonSystem) ⟨m, mem_top.2 m.pos⟩
 
-private theorem qGhost_ofWitt (m : ℕ+) (x : BigWittVector (divisors m) A) :
-    Λ.qGhost m (QWittVector.ofWitt m A x) = Λ.wittGhost m x :=
-  QWittVector.hom_app_ofWitt (QWittVector.systemHom Λ.ghostSystem) ⟨m, mem_top.2 m.pos⟩ x
+private theorem qComparison_ofWitt (m : ℕ+) (x : BigWittVector (divisors m) A) :
+    Λ.qComparison m (QWittVector.ofWitt m A x) = Λ.wittComparison m x :=
+  QWittVector.hom_app_ofWitt (QWittVector.systemHom Λ.comparisonSystem) ⟨m, mem_top.2 m.pos⟩ x
 
 /-- `c_d(F_{m/d}(x))` is the image of `c_m(x)` in `A[q] / (q ^ d - 1)`. -/
 @[simp]
-theorem qGhost_frobenius {d m : ℕ+} (h : (d : ℕ) ∈ divisors m) (x : QWittVector m A) :
-    Λ.qGhost d (QWittVector.frobenius h x) =
-      algHomOfDvd A _ _ (dvd_pow_sub_one_of_dvd (mem_divisors.1 h).1) (Λ.qGhost m x) :=
-  QWittVector.hom_app_frobenius (QWittVector.systemHom Λ.ghostSystem)
+theorem qComparison_frobenius {d m : ℕ+} (h : (d : ℕ) ∈ divisors m) (x : QWittVector m A) :
+    Λ.qComparison d (QWittVector.frobenius h x) =
+      algHomOfDvd A _ _ (dvd_pow_sub_one_of_dvd (mem_divisors.1 h).1) (Λ.qComparison m x) :=
+  QWittVector.hom_app_frobenius (QWittVector.systemHom Λ.comparisonSystem)
     (d := ⟨d, mem_top.2 d.pos⟩) (m := ⟨m, mem_top.2 m.pos⟩) h x
 
 /-- `c_m(V_{m/d}(x)) = [m/d]_{q ^ d} c_d(x)`, where the right hand side denotes the transfer
 `A[q] / (q ^ d - 1) → A[q] / (q ^ m - 1)`. -/
 @[simp]
-theorem qGhost_verschiebung {d m : ℕ+} (h : (d : ℕ) ∈ divisors m) (x : QWittVector d A) :
-    Λ.qGhost m (QWittVector.verschiebung h x) =
-      xPowSubOneTransfer (mem_divisors.1 h).1 (Λ.qGhost d x) :=
-  QWittVector.hom_app_verschiebung (QWittVector.systemHom Λ.ghostSystem)
+theorem qComparison_verschiebung {d m : ℕ+} (h : (d : ℕ) ∈ divisors m) (x : QWittVector d A) :
+    Λ.qComparison m (QWittVector.verschiebung h x) =
+      xPowSubOneTransfer (mem_divisors.1 h).1 (Λ.qComparison d x) :=
+  QWittVector.hom_app_verschiebung (QWittVector.systemHom Λ.comparisonSystem)
     (d := ⟨d, mem_top.2 d.pos⟩) (m := ⟨m, mem_top.2 m.pos⟩) h x
 
 /-- `c_m(s_m(a)) = ψ_m(a)` for `a ∈ A`. -/
 @[simp]
-theorem qGhost_ofWitt_truncatedCoaction (m : ℕ+) (a : A) :
-    Λ.qGhost m (QWittVector.ofWitt m A (Λ.truncatedCoaction (divisors m) a)) =
+theorem qComparison_ofWitt_truncatedCoaction (m : ℕ+) (a : A) :
+    Λ.qComparison m (QWittVector.ofWitt m A (Λ.truncatedCoaction (divisors m) a)) =
       of _ (Λ.adams m a) := by
-  rw [qGhost_ofWitt, wittGhost_truncatedCoaction _ m.pos, PNat.coe_toPNat]
+  rw [qComparison_ofWitt, wittComparison_truncatedCoaction _ m.pos, PNat.coe_toPNat]
 
 /-- `c_m(V_{m/d}(s_d(a))) = [m/d]_{q ^ d} ψ_d(a)` for `d ∣ m` and `a ∈ A`. -/
 @[simp]
-theorem qGhost_ofWitt_divisorsVerschiebung_truncatedCoaction {d m : ℕ+}
+theorem qComparison_ofWitt_divisorsVerschiebung_truncatedCoaction {d m : ℕ+}
     (h : (d : ℕ) ∈ divisors m) (a : A) :
-    Λ.qGhost m (QWittVector.ofWitt m A
+    Λ.qComparison m (QWittVector.ofWitt m A
         (divisorsVerschiebung h (Λ.truncatedCoaction (divisors d) a))) =
       qInteger (root (X ^ (m : ℕ) - 1 : A[X]) ^ (d : ℕ)) (m / d) * of _ (Λ.adams d a) := by
-  rw [← QWittVector.verschiebung_ofWitt, qGhost_verschiebung, qGhost_ofWitt_truncatedCoaction,
-    xPowSubOneTransfer_of]
+  rw [← QWittVector.verschiebung_ofWitt, qComparison_verschiebung,
+    qComparison_ofWitt_truncatedCoaction, xPowSubOneTransfer_of]
 
 /-- To prove a property of all q-Witt vectors of a `Λ`-ring `A` it suffices to prove it for the
 elements `q ^ n V_{m/d}(s_d(a))`, for zero and for sums. -/
 @[elab_as_elim]
-theorem qWitt_induction_on {m : ℕ+} {P : QWittVector m A → Prop} (x : QWittVector m A)
+theorem qWittVector_induction_on {m : ℕ+} {P : QWittVector m A → Prop} (x : QWittVector m A)
     (q_pow_mul : ∀ (n : ℕ) (d : ℕ+) (h : (d : ℕ) ∈ divisors m) (a : A),
       P (QWittVector.q m A ^ n * QWittVector.ofWitt m A
         (divisorsVerschiebung h (Λ.truncatedCoaction (divisors d) a))))
@@ -252,17 +256,17 @@ theorem qWitt_induction_on {m : ℕ+} {P : QWittVector m A → Prop} (x : QWittV
 
 /-- **The composite `c_m ∘ s_m`** is the `ℤ[q]`-linear extension of `ψ_m`. -/
 @[simp]
-theorem qGhost_qCoaction (m : ℕ+) (x : AdjoinRoot (X ^ (m : ℕ) - 1 : A[X])) :
-    Λ.qGhost m (Λ.qCoaction m x) = AdjoinRoot.map (Λ.adams m) _ _ (by simp) x := by
-  suffices (Λ.qGhost m).comp (Λ.qCoaction m) = AdjoinRoot.map (Λ.adams m) _ _ (by simp) from
+theorem qComparison_qCoaction (m : ℕ+) (x : AdjoinRoot (X ^ (m : ℕ) - 1 : A[X])) :
+    Λ.qComparison m (Λ.qCoaction m x) = AdjoinRoot.map (Λ.adams m) _ _ (by simp) x := by
+  suffices (Λ.qComparison m).comp (Λ.qCoaction m) = AdjoinRoot.map (Λ.adams m) _ _ (by simp) from
     DFunLike.congr_fun this x
   ext <;> simp
 
 /-- **The composite `s_m ∘ c_m`** is the endomorphism of `qW_m(A)` induced by `ψ_m`. -/
 @[simp]
-theorem qCoaction_qGhost (m : ℕ+) (x : QWittVector m A) :
-    Λ.qCoaction m (Λ.qGhost m x) = QWittVector.map m (Λ.adams m) x := by
-  induction x using Λ.qWitt_induction_on with
+theorem qCoaction_qComparison (m : ℕ+) (x : QWittVector m A) :
+    Λ.qCoaction m (Λ.qComparison m x) = QWittVector.map m (Λ.adams m) x := by
+  induction x using Λ.qWittVector_induction_on with
   | q_pow_mul n d h a =>
     have hψ : ((m : ℕ) / d).toPNat (div_pos_of_mem_divisors h) * d = m :=
       PNat.eq (by simp [Nat.div_mul_cancel (mem_divisors.1 h).1])
@@ -270,13 +274,9 @@ theorem qCoaction_qGhost (m : ℕ+) (x : QWittVector m A) :
       (QWittVector.ofWitt m A (Λ.truncatedCoaction (divisors m) (Λ.adams d a)))
     rw [QWittVector.frobenius_ofWitt, divisorsFrobenius_truncatedCoaction, adams_adams, hψ,
       QWittVector.verschiebung_ofWitt] at hV
-    have hs := (Λ.adamsHom m).map_truncatedCoaction (S := divisors d) a
-    have he : (Λ.adamsHom m : A →+* A) = Λ.adams m :=
-      RingHom.ext fun b ↦ congrFun (Λ.coe_adamsHom m) b
-    rw [he, coe_adamsHom] at hs
-    simp only [map_mul, map_pow, qGhost_q, qCoaction_root, QWittVector.map_q,
-      qGhost_ofWitt_divisorsVerschiebung_truncatedCoaction, map_qInteger, qCoaction_of, ← hV,
-      QWittVector.map_ofWitt, ← divisorsVerschiebung_map, hs]
+    simp only [map_mul, map_pow, qComparison_q, qCoaction_root, QWittVector.map_q,
+      qComparison_ofWitt_divisorsVerschiebung_truncatedCoaction, map_qInteger, qCoaction_of, ← hV,
+      QWittVector.map_ofWitt, ← divisorsVerschiebung_map, map_adams_truncatedCoaction]
   | zero => simp only [map_zero]
   | add x y hx hy => simp only [map_add, hx, hy]
 
@@ -310,10 +310,10 @@ theorem _root_.TauCeti.ArithmeticLambdaHom.map_qCoaction (x : AdjoinRoot (X ^ m 
 
 /-- The maps `c_m` commute with `Λ`-maps. -/
 @[simp]
-theorem _root_.TauCeti.ArithmeticLambdaHom.qGhost_map (m : ℕ+) (x : QWittVector m A) :
-    Λ'.qGhost m (QWittVector.map m (f : A →+* B) x) =
-      AdjoinRoot.map (f : A →+* B) _ _ (by simp) (Λ.qGhost m x) := by
-  induction x using Λ.qWitt_induction_on with
+theorem _root_.TauCeti.ArithmeticLambdaHom.qComparison_map (m : ℕ+) (x : QWittVector m A) :
+    Λ'.qComparison m (QWittVector.map m (f : A →+* B) x) =
+      AdjoinRoot.map (f : A →+* B) _ _ (by simp) (Λ.qComparison m x) := by
+  induction x using Λ.qWittVector_induction_on with
   | q_pow_mul n d h a =>
     rw [map_mul, map_pow, QWittVector.map_q, QWittVector.map_ofWitt, ← divisorsVerschiebung_map,
       f.map_truncatedCoaction]
@@ -323,11 +323,25 @@ theorem _root_.TauCeti.ArithmeticLambdaHom.qGhost_map (m : ℕ+) (x : QWittVecto
 
 end Naturality
 
+/-- The maps `s_m` commute with the Adams operations. -/
+@[simp]
+theorem map_adams_qCoaction (n : ℕ+) (x : AdjoinRoot (X ^ m - 1 : A[X])) :
+    QWittVector.map m (Λ.adams n) (Λ.qCoaction m x) =
+      Λ.qCoaction m (AdjoinRoot.map (Λ.adams n) _ _ (by simp) x) := by
+  simpa only [toRingHom_adamsHom] using (Λ.adamsHom n).map_qCoaction x
+
+/-- The maps `c_m` commute with the Adams operations. -/
+@[simp]
+theorem qComparison_map_adams (m n : ℕ+) (x : QWittVector m A) :
+    Λ.qComparison m (QWittVector.map m (Λ.adams n) x) =
+      AdjoinRoot.map (Λ.adams n) _ _ (by simp) (Λ.qComparison m x) := by
+  simpa only [toRingHom_adamsHom] using (Λ.adamsHom n).qComparison_map m x
+
 /-! ### The value at `q = 1` and the image of `c_m` -/
 
 /-- At `q = 1`, the restriction of `c_m` to `W_m(A)` is the ghost component `w_m`. -/
-theorem lift_one_qGhost_ofWitt (m : ℕ+) (x : BigWittVector (divisors m) A) :
-    AdjoinRoot.lift (RingHom.id A) 1 (by simp) (Λ.qGhost m (QWittVector.ofWitt m A x)) =
+theorem lift_one_qComparison_ofWitt (m : ℕ+) (x : BigWittVector (divisors m) A) :
+    AdjoinRoot.lift (RingHom.id A) 1 (by simp) (Λ.qComparison m (QWittVector.ofWitt m A x)) =
       ghostMap x ⟨m, mem_divisors_self m.ne_zero⟩ := by
   induction x using Λ.bigWittVector_induction_on with
   | verschiebung d h a =>
@@ -339,7 +353,7 @@ theorem lift_one_qGhost_ofWitt (m : ℕ+) (x : BigWittVector (divisors m) A) :
         Λ.adams d a :=
       (ghostMap_apply _ ⟨d, hd⟩).symm.trans
         ((Λ.ghostMap_truncatedCoaction ⟨d, hd⟩ a).trans (by rw [PNat.coe_toPNat]))
-    rw [qGhost_ofWitt_divisorsVerschiebung_truncatedCoaction, divisorsVerschiebung_apply,
+    rw [qComparison_ofWitt_divisorsVerschiebung_truncatedCoaction, divisorsVerschiebung_apply,
       restrict_truncatedCoaction, ghostMap_verschiebung, ite_eq_left (Nat.div_dvd_of_dvd hdm),
       Nat.div_div_self hdm hm, hw]
     simp
@@ -348,13 +362,13 @@ theorem lift_one_qGhost_ofWitt (m : ℕ+) (x : BigWittVector (divisors m) A) :
 
 /-- **The image of `c_m`** is the additive subgroup of `A[q] / (q ^ m - 1)` generated by the
 elements `q ^ n [m/d]_{q ^ d} ψ_d(a)` for `d ∣ m` and `a ∈ A`. -/
-theorem range_qGhost (m : ℕ+) :
-    (Λ.qGhost m).toAddMonoidHom.range =
+theorem range_qComparison (m : ℕ+) :
+    (Λ.qComparison m).toAddMonoidHom.range =
       AddSubgroup.closure {y | ∃ (n : ℕ) (d : ℕ+) (a : A), (d : ℕ) ∣ m ∧
         root _ ^ n * (qInteger (root _ ^ (d : ℕ)) (m / d) * of _ (Λ.adams d a)) = y} := by
   apply le_antisymm
   · rintro _ ⟨x, rfl⟩
-    induction x using Λ.qWitt_induction_on with
+    induction x using Λ.qWittVector_induction_on with
     | q_pow_mul n d h a =>
       exact AddSubgroup.subset_closure ⟨n, d, a, (mem_divisors.1 h).1, by simp⟩
     | zero => rw [map_zero]; exact zero_mem _
@@ -368,23 +382,24 @@ theorem range_qGhost (m : ℕ+) :
 /-! ### Injective, surjective and bijective Adams operations -/
 
 /-- If `ψ_m` is surjective, then so is `c_m`. -/
-theorem qGhost_surjective {m : ℕ+} (h : Function.Surjective (Λ.adams m)) :
-    Function.Surjective (Λ.qGhost m) := by
+theorem qComparison_surjective {m : ℕ+} (h : Function.Surjective (Λ.adams m)) :
+    Function.Surjective (Λ.qComparison m) := by
   refine Function.Surjective.of_comp (g := Λ.qCoaction m) ?_
-  simpa only [Function.comp_def, qGhost_qCoaction] using AdjoinRoot.map_surjective h _
+  simpa only [Function.comp_def, qComparison_qCoaction] using AdjoinRoot.map_surjective h _
 
 /-- If `ψ_m` is injective, then so is `s_m`. -/
 theorem qCoaction_injective {m : ℕ+} (h : Function.Injective (Λ.adams m)) :
     Function.Injective (Λ.qCoaction m) := by
-  refine Function.Injective.of_comp (f := Λ.qGhost m) ?_
+  refine Function.Injective.of_comp (f := Λ.qComparison m) ?_
   have hm : (X ^ (m : ℕ) - 1 : A[X]).Monic := by simpa using monic_X_pow_sub_C (1 : A) m.ne_zero
-  simpa only [Function.comp_def, qGhost_qCoaction] using AdjoinRoot.map_injective h hm (by simp)
+  simpa only [Function.comp_def, qComparison_qCoaction] using
+    AdjoinRoot.map_injective h hm (by simp)
 
 /-- If `ψ_m` is surjective, then so is `s_m`. -/
 theorem qCoaction_surjective {m : ℕ+} (h : Function.Surjective (Λ.adams m)) :
     Function.Surjective (Λ.qCoaction m) := by
-  refine Function.Surjective.of_comp (g := Λ.qGhost m) ?_
-  simpa only [Function.comp_def, qCoaction_qGhost] using QWittVector.map_surjective _ h
+  refine Function.Surjective.of_comp (g := Λ.qComparison m) ?_
+  simpa only [Function.comp_def, qCoaction_qComparison] using QWittVector.map_surjective _ h
 
 section Bijective
 
@@ -392,13 +407,13 @@ variable {m : ℕ+} (h : Function.Bijective (Λ.adams m))
 include h
 
 /-- If `ψ_m` is bijective, then so is `c_m`. -/
-theorem qGhost_bijective : Function.Bijective (Λ.qGhost m) := by
+theorem qComparison_bijective : Function.Bijective (Λ.qComparison m) := by
   let e := RingEquiv.ofBijective _ h
   refine ⟨Function.Injective.of_comp (f := Λ.qCoaction m) <|
     Function.LeftInverse.injective (g := QWittVector.map m (e.symm : A →+* A)) fun x ↦ ?_,
-    Λ.qGhost_surjective h.2⟩
+    Λ.qComparison_surjective h.2⟩
   have he : (e.symm : A →+* A).comp (Λ.adams m) = RingHom.id A := e.symm_comp
-  rw [Function.comp_apply, qCoaction_qGhost, QWittVector.map_map, he, QWittVector.map_id,
+  rw [Function.comp_apply, qCoaction_qComparison, QWittVector.map_map, he, QWittVector.map_id,
     RingHom.id_apply]
 
 /-- If `ψ_m` is bijective, then so is `s_m`. -/
@@ -407,18 +422,18 @@ theorem qCoaction_bijective : Function.Bijective (Λ.qCoaction m) :=
 
 /-- **q-Witt vectors of a `Λ`-ring with bijective `ψ_m`.** The map `c_m` as an isomorphism
 `qW_m(A) ≃ A[q] / (q ^ m - 1)`. If `A` is a perfect `Λ`-ring, this applies to every `m`. -/
-def qGhostEquiv : QWittVector m A ≃+* AdjoinRoot (X ^ (m : ℕ) - 1 : A[X]) :=
-  RingEquiv.ofBijective (Λ.qGhost m) (Λ.qGhost_bijective h)
+def qComparisonEquiv : QWittVector m A ≃+* AdjoinRoot (X ^ (m : ℕ) - 1 : A[X]) :=
+  RingEquiv.ofBijective (Λ.qComparison m) (Λ.qComparison_bijective h)
 
 @[simp]
-theorem qGhostEquiv_apply (x : QWittVector m A) : Λ.qGhostEquiv h x = Λ.qGhost m x :=
+theorem qComparisonEquiv_apply (x : QWittVector m A) : Λ.qComparisonEquiv h x = Λ.qComparison m x :=
   RingEquiv.ofBijective_apply _ _ _
 
 /-- The inverse of `c_m` sends the image of `x` under `ψ_m` to `s_m(x)`. -/
 @[simp]
-theorem qGhostEquiv_symm_map_adams (x : AdjoinRoot (X ^ (m : ℕ) - 1 : A[X])) :
-    (Λ.qGhostEquiv h).symm (AdjoinRoot.map (Λ.adams m) _ _ (by simp) x) = Λ.qCoaction m x := by
-  rw [RingEquiv.symm_apply_eq, qGhostEquiv_apply, qGhost_qCoaction]
+theorem qComparisonEquiv_symm_map_adams (x : AdjoinRoot (X ^ (m : ℕ) - 1 : A[X])) :
+    (Λ.qComparisonEquiv h).symm (AdjoinRoot.map (Λ.adams m) _ _ (by simp) x) = Λ.qCoaction m x := by
+  rw [RingEquiv.symm_apply_eq, qComparisonEquiv_apply, qComparison_qCoaction]
 
 end Bijective
 

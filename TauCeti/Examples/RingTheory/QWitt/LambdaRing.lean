@@ -21,41 +21,42 @@ bijectivity of `ψ_m` cannot be dropped.
 open TauCeti ArithmeticLambdaStructure AdjoinRoot BigWitt BigWittVector TruncationSet
 
 -- `qW_m(ℤ) ≃ ℤ[q] / (q ^ m - 1)`, with inverse `s_m`.
-example (m : ℕ+) : Function.Bijective (int.qGhost m) :=
-  int.qGhost_bijective (isPerfect_int.bijective m)
+example (m : ℕ+) : Function.Bijective (int.qComparison m) :=
+  int.qComparison_bijective (isPerfect_int.bijective m)
 
 example (m : ℕ+) (x : AdjoinRoot (Polynomial.X ^ (m : ℕ) - 1 : Polynomial ℤ)) :
-    int.qGhost m (int.qCoaction m x) = x := by
+    int.qComparison m (int.qCoaction m x) = x := by
   obtain ⟨p, rfl⟩ := AdjoinRoot.mk_surjective x
   simp [AdjoinRoot.map_mk]
 
 -- For `m = 1` the composite `c_1 ∘ s_1` is the identity, over every `Λ`-ring.
 example {A : Type*} [CommRing A] (Λ : ArithmeticLambdaStructure A)
     (x : AdjoinRoot (Polynomial.X ^ ((1 : ℕ+) : ℕ) - 1 : Polynomial A)) :
-    Λ.qGhost 1 (Λ.qCoaction 1 x) = x := by
+    Λ.qComparison 1 (Λ.qCoaction 1 x) = x := by
   obtain ⟨p, rfl⟩ := AdjoinRoot.mk_surjective x
-  exact (Λ.qGhost_qCoaction 1 _).trans
+  exact (Λ.qComparison_qCoaction 1 _).trans
     (by rw [AdjoinRoot.map_mk, Λ.adams_one, Polynomial.map_id])
 
 -- `c_2(V_2(1)) = 1 + q`.
 example (h : ((1 : ℕ+) : ℕ) ∈ divisors (2 : ℕ+)) :
-    int.qGhost 2 (QWittVector.verschiebung h 1) = 1 + root _ := by
-  rw [int.qGhost_verschiebung, map_one, xPowSubOneTransfer_one, PNat.one_coe, pow_one,
+    int.qComparison 2 (QWittVector.verschiebung h 1) = 1 + root _ := by
+  rw [int.qComparison_verschiebung, map_one, xPowSubOneTransfer_one, PNat.one_coe, pow_one,
     QCrys.qInteger_eq_sum]
   exact (Finset.sum_range_succ _ 1).trans (by rw [Finset.sum_range_one, pow_zero, pow_one])
 
 -- On `ℤ[T]` the class of `T` is not in the image of `c_2`. Setting `q = -1` sends the image of
 -- `c_2` to the image of `ψ_2`, and if `ψ_2(f) = T`, then `f(1) = 1` and `f(1) = -1`.
 example (x : QWittVector (2 : ℕ+) (MvPolynomial Unit ℤ)) :
-    (int.mvPolynomial Unit).qGhost 2 x ≠ of _ (MvPolynomial.X ()) := fun hx ↦ by
+    (int.mvPolynomial Unit).qComparison 2 x ≠ of _ (MvPolynomial.X ()) := fun hx ↦ by
   set Λ := int.mvPolynomial Unit
   let e : AdjoinRoot (Polynomial.X ^ ((2 : ℕ+) : ℕ) - 1 : Polynomial (MvPolynomial Unit ℤ)) →+*
       MvPolynomial Unit ℤ := AdjoinRoot.lift (RingHom.id _) (-1) (by simp)
-  have he (y) : e (Λ.qGhost 2 y) ∈ (Λ.adams 2).range := by
-    induction y using Λ.qWitt_induction_on with
+  have he (y) : e (Λ.qComparison 2 y) ∈ (Λ.adams 2).range := by
+    induction y using Λ.qWittVector_induction_on with
     | q_pow_mul n d h a =>
-      rw [map_mul, map_pow, qGhost_q, qGhost_ofWitt_divisorsVerschiebung_truncatedCoaction, map_mul,
-        map_pow, map_mul, QCrys.map_qInteger, map_pow, AdjoinRoot.lift_root, AdjoinRoot.lift_of]
+      rw [map_mul, map_pow, qComparison_q,
+        qComparison_ofWitt_divisorsVerschiebung_truncatedCoaction, map_mul, map_pow, map_mul,
+        QCrys.map_qInteger, map_pow, AdjoinRoot.lift_root, AdjoinRoot.lift_of]
       refine mul_mem (pow_mem (neg_mem (one_mem _)) n) ?_
       obtain hd | hd := (Nat.dvd_prime Nat.prime_two).1 (mem_divisors.1 h).1
       · simp [hd, QCrys.qInteger_eq_sum, Finset.sum_range_succ]

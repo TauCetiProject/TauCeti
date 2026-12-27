@@ -84,6 +84,7 @@ theorem ghostMap_truncatedCoaction (n : S) (a : A) :
     ghostMap_apply, Nat.toPNat_coe, Set.coe_inclusion (SetLike.coe_subset_coe.2 le_top)]
 
 /-- The first coordinate of `s_S(a)` is `a`. -/
+@[simp]
 theorem coeff_one_truncatedCoaction (h : 1 ∈ S) (a : A) :
     (Λ.truncatedCoaction S a).coeff 1 = a := by
   rw [truncatedCoaction_apply, coeff_restrict_of_mem _ _ h, coeff_one_coaction]
@@ -104,6 +105,12 @@ theorem _root_.TauCeti.ArithmeticLambdaHom.map_truncatedCoaction {Λ : Arithmeti
     {Λ' : ArithmeticLambdaStructure B} (f : ArithmeticLambdaHom Λ Λ') (a : A) :
     map (f : A →+* B) (Λ.truncatedCoaction S a) = Λ'.truncatedCoaction S (f a) := by
   rw [truncatedCoaction_apply, map_restrict, f.map_coaction, truncatedCoaction_apply]
+
+/-- The sections `s_S` commute with the Adams operations. -/
+@[simp]
+theorem map_adams_truncatedCoaction (n : ℕ+) (a : A) :
+    map (Λ.adams n) (Λ.truncatedCoaction S a) = Λ.truncatedCoaction S (Λ.adams n a) := by
+  simpa only [toRingHom_adamsHom, coe_adamsHom] using (Λ.adamsHom n).map_truncatedCoaction a
 
 /-! ### The expansion of a truncated big Witt vector -/
 
