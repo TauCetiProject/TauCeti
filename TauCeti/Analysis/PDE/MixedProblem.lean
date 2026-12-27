@@ -40,7 +40,8 @@ When `B` is coercive on `H¹_Γ(Ω)`, the problem has exactly one solution, for 
 Lax–Milgram on the closed subspace `H¹_Γ(Ω)` applied to `u - g`, with forcing `ℓ - B(g, ·)`, and
 the solution map `(g, ℓ) ↦ u` is a bounded linear operator `TauCeti.PDE.mixedSolutionL`, with
 `‖u - g‖ ≤ (‖ℓ‖ + ‖B‖ ‖g‖) / C` for a coercivity constant `C`. Without drift, two hypotheses give
-coercivity, for a principal coefficient with ellipticity constant `λ`:
+coercivity, for a measurable principal coefficient with ellipticity constant `λ` and an essentially
+bounded mass coefficient `c`:
 
 * a mass floor `c ≥ δ > 0` gives the constant `min λ δ`, for every `Γ`;
 * `c ≥ 0` and a Poincaré–Friedrichs inequality `‖u‖_{L²} ≤ P ‖∇u‖_{L²}` on `H¹_Γ(Ω)` give the
@@ -50,11 +51,12 @@ The second applies on a bounded connected Lipschitz domain `Ω ⊆ EuclideanSpac
 the frontier in a set of positive surface measure: this is the Poincaré–Friedrichs inequality
 `W1p.exists_norm_value_le_mul_norm_gradient_of_mem_w1pVanishingOnSubmodule_of_isLipschitzDomain` for
 the intrinsic predicate `Set.IsLipschitzDomain` and every additive Haar measure. This gives unique
-solvability of the mixed problem for inverse-coercive `a`, no drift and `c ≥ 0`.
+solvability of the mixed problem for measurable inverse-coercive `a`, no drift and essentially
+bounded `c ≥ 0`.
 
 ## Interior and conormal data
 
-On a bounded Lipschitz domain `Ω ⊆ EuclideanSpace ℝ ι`, let
+On a bounded Lipschitz domain `Ω ⊆ EuclideanSpace ℝ ι`, with `ι` nonempty, let
 `σ = μHE[finrank ℝ (EuclideanSpace ℝ ι) - 1]` be codimension-one Hausdorff (surface) measure on the
 frontier and `T` the trace (`TauCeti.W1p.frontierTraceOfIsLipschitzDomain`). The data of the mixed
 problem are then a Dirichlet datum `g ∈ H¹(Ω)`, an interior datum `f ∈ L²(Ω)` and a conormal datum
@@ -79,14 +81,18 @@ For a symmetric form, nonnegative on `H¹_Γ(Ω)`, the solutions are the minimiz
 mixed problem. Since `J(w) = B(u, u) / 2 - ℓ (u - g)` for `u = g + w`, this is the minimization of
 `B(u, u) / 2 - ℓ (u - g)` over the affine space `g + H¹_Γ(Ω)`. For a coercive symmetric form the
 minimizer exists and is unique, and `g + w₀` is the solution `mixedSolutionL (g, ℓ)`. This holds on
-a bounded connected Lipschitz domain with a Dirichlet part of positive surface measure, for an
-almost everywhere symmetric inverse-coercive `a`, no drift and `c ≥ 0`.
+a bounded connected Lipschitz domain with a Dirichlet part of positive surface measure, for a
+measurable, almost everywhere symmetric inverse-coercive `a`, no drift and essentially bounded
+`c ≥ 0`.
 
 When `ℓ` is defined on all of `H¹(Ω)`, as for interior and conormal data `f` and `h`, the constant
 `ℓ g` can be dropped, and the solution is the minimizer over `g + H¹_Γ(Ω)` of
 `B(u, u) / 2 - (∫_Ω f u + ∫_{∂Ω \ Γ} h · T u dσ)`.
 
 ## Main declarations
+
+In the declarations of the namespace `TauCeti.PDE.IsUniformlyEllipticAE`, `a` is measurable and
+inverse-coercive, the drift vanishes almost everywhere, and `c ≥ 0` is essentially bounded.
 
 * `TauCeti.PDE.energyFormH1LVanishingOn`: the energy form as a bounded bilinear form on
   `H¹_Γ(Ω)`.
@@ -680,7 +686,9 @@ end IsUniformlyEllipticAE
 
 end IntrinsicLipschitz
 
-/-! ### Interior and conormal data -/
+/-! ### Interior and conormal data
+
+Throughout this section `ι` is nonempty, that is, the dimension is at least one. -/
 
 section ConormalDatum
 
@@ -752,7 +760,7 @@ theorem mixedForcingL_apply (hΩ : (Omega : Set (EuclideanSpace ℝ ι)).IsLipsc
             (v : W1p mu Omega 2) y ∂μHE[finrank ℝ (EuclideanSpace ℝ ι) - 1] := by
   rw [mixedForcingL, ContinuousLinearMap.comp_apply, Submodule.subtypeL_apply, dataForcingL_apply]
 
-/-- **The forcing of the mixed problem is bounded by its data**:
+/-- **The forcing of the mixed problem is bounded by its data**, on a bounded Lipschitz domain:
 `‖v ↦ ∫_Ω f v + ∫_{∂Ω \ Γ} h · T v‖ ≤ ‖f‖ + ‖T‖ ‖h‖`, for `T` the trace on `H¹(Ω)`. -/
 theorem norm_mixedForcingL_le (hΩ : (Omega : Set (EuclideanSpace ℝ ι)).IsLipschitzDomain E)
     (hb : Bornology.IsBounded (Omega : Set (EuclideanSpace ℝ ι)))
@@ -877,10 +885,11 @@ theorem existsUnique_sub_mem_isMinOn_energyFormH1_sub_setIntegral_add_setIntegra
     existsUnique_sub_mem_w1pVanishingOnSubmodule_forall_energyFormH1_eq_setIntegral_add_setIntegral
       hcoeff hcoercive hΩ hb g f h
 
-/-- **The energy estimate for the mixed problem with interior and conormal data.** Let the energy
-density be essentially bounded. If `C ‖w‖² ≤ B(w, w)` on `H¹_Γ(Ω)` with `0 < C`, the solution `u`
-for the data `(g, f, h)` satisfies `‖u - g‖ ≤ (‖f‖ + ‖T‖ ‖h‖ + ‖B‖ ‖g‖) / C`, where `T` is the trace
-on `H¹(Ω)` and `‖B‖` the norm of the energy form as a bounded bilinear form on `H¹(Ω)`. -/
+/-- **The energy estimate for the mixed problem with interior and conormal data.** Let `Ω` be a
+bounded Lipschitz domain and let the energy density be essentially bounded. If `C ‖w‖² ≤ B(w, w)` on
+`H¹_Γ(Ω)` with `0 < C`, the solution `u` for the data `(g, f, h)` satisfies
+`‖u - g‖ ≤ (‖f‖ + ‖T‖ ‖h‖ + ‖B‖ ‖g‖) / C`, where `T` is the trace on `H¹(Ω)` and `‖B‖` the norm of
+the energy form as a bounded bilinear form on `H¹(Ω)`. -/
 theorem norm_mixedSolutionL_mixedForcingL_sub_le {C : ℝ} (hC : 0 < C)
     (hlower : ∀ w : W1pVanishingOn mu Omega 2 Γ,
       C * ‖w‖ ^ 2 ≤ energyFormH1 a b c (w : W1p mu Omega 2) (w : W1p mu Omega 2))

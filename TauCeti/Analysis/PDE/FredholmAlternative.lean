@@ -85,9 +85,9 @@ solution `u ∈ H¹(ℝⁿ)` when `∫ f ≠ 0`
 * `exists_forall_energyFormH1_eq_iff`, `existsUnique_forall_energyFormH1_eq`,
   `exists_sub_mem_w1p0Submodule_forall_energyFormH1_eq_iff` and
   `existsUnique_sub_mem_w1p0Submodule_forall_energyFormH1_eq` in the namespace
-  `TauCeti.PDE.IsUniformlyEllipticAE`: the same four statements for an inverse-coercive principal
-  coefficient, not necessarily symmetric, and lower-order coefficients bounded almost everywhere,
-  through Gårding's inequality
+  `TauCeti.PDE.IsUniformlyEllipticAE`: the same four statements for a measurable
+  inverse-coercive principal coefficient, not necessarily symmetric, and measurable lower-order
+  coefficients bounded almost everywhere, through Gårding's inequality
   `TauCeti.PDE.IsUniformlyEllipticAE.garding_energyFormH1_self_norm_of_norm_le`.
 
 ## References
@@ -217,8 +217,8 @@ theorem isWeakSolutionDirichletMassShift_iff_operator_eq
   · exact fun h => (habstract.mp h).trans hsolution.symm
   · exact fun h => habstract.mpr (h.trans hsolution)
 
-/-- The homogeneous solution space of a scalar mass shift of a coercive Dirichlet form is finite
-dimensional on a bounded domain. -/
+/-- The homogeneous solution space of a scalar mass shift of a coercive Dirichlet form with
+essentially bounded energy density is finite dimensional on a bounded domain. -/
 theorem finiteDimensional_ker_one_sub_smul_dirichletMassOperator
     (hcoeff : MemLp (fun x => energyIntegrand (a x) (b x) (c x)) ⊤ (mu.restrict Omega))
     (hcoercive : IsCoercive (energyFormH1L0 hcoeff))
@@ -413,8 +413,8 @@ namespace IsUniformlyEllipticAE
 variable [DecidableEq ι] {lam Lam beta gamma : ℝ}
 
 /-- Gårding's inequality for the bundled energy form of an inverse-coercive operator with
-essentially bounded measurable lower-order coefficients, in the form consumed by the
-compatibility theorems. -/
+measurable coefficients whose lower-order coefficients are essentially bounded, in the form consumed
+by the compatibility theorems. -/
 private theorem garding_energyFormH1L0
     (h : IsUniformlyEllipticAE mu (Omega : Set (EuclideanSpace ℝ ι)) a lam Lam)
     (ha : AEStronglyMeasurable a (mu.restrict Omega))

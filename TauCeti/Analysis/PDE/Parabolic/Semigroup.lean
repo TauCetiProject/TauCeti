@@ -25,9 +25,9 @@ boundary values, with `t ↦ e^{-tL} u₀` the solution of
 
 Weak solutions of this problem, in the sense of
 `TauCeti.PDE.exists_hasWeakLineDerivOn_gelfandDual_energyFormH1`, are given by the semigroup, and
-with a forcing term `g` by Duhamel's formula: if `u`, with values in `H¹₀(Ω)`, is a weak solution
-of `∂ₜu + L u = g` on `(t₀, t₁)` with `g` integrable with values in `L²(Ω)`, then its continuous
-`L²(Ω)`-valued representative `w` satisfies
+with a forcing term `g` by Duhamel's formula: if `u`, integrable with values in `H¹₀(Ω)`, is a weak
+solution of `∂ₜu + L u = g` on `(t₀, t₁)` with `g` integrable with values in `L²(Ω)`, then its
+continuous `L²(Ω)`-valued representative `w` satisfies
 
 `w t = e^{-(t - t₀)L} (w t₀) + ∫_{(t₀,t]} e^{-(t - s)L} g(s) ds` for `t ∈ [t₀, t₁]`
 
@@ -313,10 +313,10 @@ include hcoeff hcoercive in
 /-- **Weak solutions in an eigenbasis.** Let `L` have time-independent coefficients whose energy
 density is essentially bounded and whose energy form is coercive on `H¹₀(Ω)`, and let `(eᵢ)` be an
 orthonormal basis of `L²(Ω)` with `eᵢ` the value of a weak Dirichlet eigenfunction of `L` of
-eigenvalue `κᵢ`. Let `u` be a weak solution of `∂ₜu + L u = 0` in `(t₀, t₁) × Ω`, `u = 0` on
-`(t₀, t₁) × ∂Ω`, and `w` a continuous `L²(Ω)`-valued representative of `u` on `[t₀, t₁]`. Then each
-coefficient of `w` decays at the rate of its eigenvalue: `⟪eᵢ, w t⟫ = exp (-κᵢ (t - t₀)) ⟪eᵢ, w t₀⟫`
-for `t ∈ [t₀, t₁]`. -/
+eigenvalue `κᵢ`. Let `u`, integrable on `(t₀, t₁)` with values in `H¹₀(Ω)`, be a weak solution of
+`∂ₜu + L u = 0` in `(t₀, t₁) × Ω`, `u = 0` on `(t₀, t₁) × ∂Ω`, and `w` a continuous `L²(Ω)`-valued
+representative of `u` on `[t₀, t₁]`. Then each coefficient of `w` decays at the rate of its
+eigenvalue: `⟪eᵢ, w t⟫ = exp (-κᵢ (t - t₀)) ⟪eᵢ, w t₀⟫` for `t ∈ [t₀, t₁]`. -/
 theorem inner_eq_exp_mul_of_hasWeakLineDerivOn_gelfandDual {α : Type*}
     (basis : HilbertBasis α ℝ (Lp ℝ 2 (mu.restrict Omega))) {kappa : α → ℝ}
     {v : α → W1p0 mu Omega 2} (hvalue : ∀ i, W1p.value (v i : W1p mu Omega 2) = basis i)

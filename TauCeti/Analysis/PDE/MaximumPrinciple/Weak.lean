@@ -21,11 +21,12 @@ condition on `(u - v)⁺` gives the weak comparison principle; if moreover the p
 nonnegative, a boundary bound `k ≥ 0` is expressed by `(u - k)⁺ ∈ W^{1,2}_0(Ω)` and implies `u ≤ k`
 almost everywhere.
 
-For `-div(a ∇u) + b · ∇u + c u`, uniform ellipticity, bounded measurable coefficients,
-`c ≥ 0`, a Poincaré bound `P`, and drift smallness `βP < λ` suffice. On a domain contained
-in a ball of radius `R`, one may take `P = 2R`. For weak Dirichlet solutions, nonpositive
-forcing gives a nonpositive solution, and ordered forcing terms give ordered solutions, with a
-positive quadratic lower bound.
+For `-div(a ∇u) + b · ∇u + c u`, uniform ellipticity with lower constant `λ`, bounded measurable
+coefficients with `‖b‖ ≤ β`, `c ≥ 0`, a Poincaré bound `P`, and drift smallness `βP < λ` suffice.
+For Lebesgue measure on a domain of `ℝⁿ⁺¹` contained in a ball of radius `R`, one may take `P = 2R`.
+For weak Dirichlet solutions, nonpositive forcing gives a nonpositive solution when the energy form
+has a positive quadratic lower bound; when the energy density is moreover essentially bounded,
+ordered forcing terms give ordered solutions.
 
 ## Main declarations
 
@@ -370,8 +371,8 @@ variable {n : ℕ} {Omega : Opens (EuclideanSpace ℝ (Fin (n + 1)))}
   {b : EuclideanSpace ℝ (Fin (n + 1)) → EuclideanSpace ℝ (Fin (n + 1))}
   {c : EuclideanSpace ℝ (Fin (n + 1)) → ℝ} {lam Lam beta gamma : ℝ}
 
-/-- For `-div(a ∇u) + b · ∇u + cu` on `Ω ⊆ B(z, R)` with uniformly elliptic,
-bounded measurable coefficients, `c ≥ 0`, and `β(2R) < λ`, a weak subsolution with
+/-- For `-div(a ∇u) + b · ∇u + cu` on `Ω ⊆ B(z, R) ⊆ ℝⁿ⁺¹`, with Lebesgue measure, uniformly
+elliptic, bounded measurable coefficients, `c ≥ 0`, and `β(2R) < λ`, a weak subsolution with
 `u⁺ ∈ W^{1,2}_0(Ω)` is nonpositive almost everywhere. -/
 theorem UniformlyEllipticOn.value_nonpos_of_small_drift_of_subset_ball
     (h : UniformlyEllipticOn (Omega : Set (EuclideanSpace ℝ (Fin (n + 1)))) a lam Lam)
@@ -395,8 +396,8 @@ theorem UniformlyEllipticOn.value_nonpos_of_small_drift_of_subset_ball
     (fun w ↦ W1p.norm_value_le_mul_norm_gradient_of_subset_ball hOmega w.property)
     hsmall hboundary hu
 
-/-- For `-div(a ∇u) + b · ∇u + cu` on `Ω ⊆ B(z, R)` with uniformly elliptic,
-bounded measurable coefficients, `c ≥ 0`, and `β(2R) < λ`, a weak subsolution with
+/-- For `-div(a ∇u) + b · ∇u + cu` on `Ω ⊆ B(z, R) ⊆ ℝⁿ⁺¹`, with Lebesgue measure, uniformly
+elliptic, bounded measurable coefficients, `c ≥ 0`, and `β(2R) < λ`, a weak subsolution with
 `k ≥ 0` and `(u - k)⁺ ∈ W^{1,2}_0(Ω)` is at most `k` almost everywhere. -/
 theorem UniformlyEllipticOn.value_le_const_of_small_drift_of_subset_ball
     (h : UniformlyEllipticOn (Omega : Set (EuclideanSpace ℝ (Fin (n + 1)))) a lam Lam)
@@ -420,8 +421,8 @@ theorem UniformlyEllipticOn.value_le_const_of_small_drift_of_subset_ball
     (fun w ↦ W1p.norm_value_le_mul_norm_gradient_of_subset_ball hOmega w.property)
     hsmall hk hboundary hu
 
-/-- For `-div(a ∇u) + b · ∇u + cu` on `Ω ⊆ B(z, R)` with uniformly elliptic,
-bounded measurable coefficients, `c ≥ 0`, and `β(2R) < λ`, ordered weak operator values
+/-- For `-div(a ∇u) + b · ∇u + cu` on `Ω ⊆ B(z, R) ⊆ ℝⁿ⁺¹`, with Lebesgue measure, uniformly
+elliptic, bounded measurable coefficients, `c ≥ 0`, and `β(2R) < λ`, ordered weak operator values
 and `(u - v)⁺ ∈ W^{1,2}_0(Ω)` imply `u ≤ v` almost everywhere. -/
 theorem UniformlyEllipticOn.value_le_of_small_drift_of_subset_ball
     (h : UniformlyEllipticOn (Omega : Set (EuclideanSpace ℝ (Fin (n + 1)))) a lam Lam)

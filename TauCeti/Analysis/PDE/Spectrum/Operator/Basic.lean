@@ -59,7 +59,8 @@ eigenvalues `0 < λ₀ ≤ λ₁ ≤ ⋯ → ∞` and which is diagonal in an or
   `TauCeti.PDE.isWeakSolutionDirichlet_dirichletOperator` and
   `TauCeti.PDE.dirichletOperator_apply_eq_of_isWeakSolutionDirichlet`.
 * `TauCeti.PDE.isSelfAdjoint_dirichletOperator`: self-adjointness for a symmetric energy form.
-* `TauCeti.PDE.spectrum_dirichletOperator`: the spectrum is the Dirichlet spectrum.
+* `TauCeti.PDE.spectrum_dirichletOperator`: on a bounded domain, the spectrum is the Dirichlet
+  spectrum.
 * `TauCeti.PDE.resolvent_dirichletOperator_apply`: the resolvent solves the shifted Dirichlet
   problem.
 * `TauCeti.PDE.mem_graph_dirichletOperator_laplacian_iff` and
@@ -291,7 +292,8 @@ theorem mem_spectrum_dirichletOperator_iff
       (dirichletSolutionOperator_injective hcoeff hcoercive)
       (isCompactOperator_dirichletSolutionOperator hcoeff hcoercive hOmega) hkappa
 
-/-- The spectrum of the Dirichlet realization, as a set: the Dirichlet eigenvalues. -/
+/-- On a bounded domain, the spectrum of the Dirichlet realization, as a set, is the set of
+Dirichlet eigenvalues. -/
 theorem spectrum_dirichletOperator
     (hcoeff : MemLp (fun x ↦ energyIntegrand (a x) (b x) (c x)) ⊤ (mu.restrict Omega))
     (hcoercive : IsCoercive (energyFormH1L0 hcoeff))

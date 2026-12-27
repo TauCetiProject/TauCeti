@@ -26,24 +26,25 @@ On a bounded Lipschitz domain it is the boundary condition in its classical sens
 `W^{1,2}(Ω) → L²(∂Ω)` for surface measure on the frontier has kernel exactly `H¹₀(Ω)`
 (`TauCeti.W1p.ker_frontierTraceOfIsLipschitzDomain`), so `u - g ∈ H¹₀(Ω)` says that `u` and `g`
 have the same boundary trace. This file states the Dirichlet problem with this trace condition in
-two forms. For a bounded open `Ω ⊆ EuclideanSpace ℝ ι` satisfying the intrinsic Lipschitz-domain
-condition `Set.IsLipschitzDomain`, the boundary values of `u ∈ H¹(Ω)` are its trace
+two forms. For a bounded open `Ω ⊆ EuclideanSpace ℝ ι`, `ι` nonempty, satisfying the intrinsic
+Lipschitz-domain condition `Set.IsLipschitzDomain`, the boundary values of `u ∈ H¹(Ω)` are its trace
 `TauCeti.W1p.frontierTraceOfIsLipschitzDomain` on `frontier Ω`, for any additive Haar measure.
 Lipschitz domains of the model space `ℝ × E` of boundary charts (`Set.IsLipschitzDomainWith`) are
-matched with `Ω` by an affine isometry `e` carrying `Ω` onto the Lipschitz domain `V`, and there
-the boundary values of `u` are the model-space trace of `u ∘ e⁻¹` on `frontier V`.
+matched with `Ω` by an affine isometry `e` carrying `Ω` onto the Lipschitz domain `V`, and there the
+boundary values of `u` are the model-space trace of `u ∘ e⁻¹` on `frontier V`; this form is for
+Lebesgue measure.
 
 ## Main declarations
 
-* `TauCeti.PDE.existsUnique_frontierTraceOfIsLipschitzDomain_eq_forall_energyFormH1_eq`: for a
-  coercive energy form on a bounded Lipschitz domain, there is exactly one `u ∈ H¹(Ω)` with the
-  same trace as `g` and `a(u, v) = ℓ v` for every `v ∈ H¹₀(Ω)`.
+* `TauCeti.PDE.existsUnique_frontierTraceOfIsLipschitzDomain_eq_forall_energyFormH1_eq`: for an
+  essentially bounded energy density with coercive energy form on a bounded Lipschitz domain, there
+  is exactly one `u ∈ H¹(Ω)` with the same trace as `g` and `a(u, v) = ℓ v` for every `v ∈ H¹₀(Ω)`.
 * `UniformlyEllipticOn.existsUnique_frontierTraceOfIsLipschitzDomain_eq_forall_energyFormH1_eq`:
   the same for `-∂ᵢ(aⁱʲ ∂ⱼu) + bⁱ ∂ᵢu + c u` with uniformly elliptic measurable `a`, a small
   bounded measurable drift `b` and bounded measurable `c ≥ 0` on a ball-contained domain.
-* `TauCeti.PDE.existsUnique_frontierTrace_eq_forall_energyFormH1_eq`: for a coercive energy form
-  on a bounded Lipschitz domain, there is exactly one `u ∈ H¹(Ω)` with the same trace as `g` and
-  `a(u, v) = ℓ v` for every `v ∈ H¹₀(Ω)`.
+* `TauCeti.PDE.existsUnique_frontierTrace_eq_forall_energyFormH1_eq`: for an essentially bounded
+  energy density with coercive energy form on a bounded Lipschitz domain, there is exactly one
+  `u ∈ H¹(Ω)` with the same trace as `g` and `a(u, v) = ℓ v` for every `v ∈ H¹₀(Ω)`.
 * `TauCeti.PDE.UniformlyEllipticOn.existsUnique_frontierTrace_eq_forall_energyFormH1_eq`: the
   same for `-∂ᵢ(aⁱʲ ∂ⱼu) + bⁱ ∂ᵢu + c u` with uniformly elliptic measurable `a`, a small bounded
   measurable drift `b` and bounded measurable `c ≥ 0` on a ball-contained domain, where

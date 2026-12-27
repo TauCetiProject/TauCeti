@@ -67,9 +67,9 @@ boundedness as in the Dirichlet case
   `existsUnique_sub_mem_w1pVanishingOnSubmodule_forall_energyFormH1_eq`, in the namespace
   `TauCeti.PDE.UniformlyEllipticOn`: the statements for uniformly elliptic operators with
   bounded measurable coefficients.
-* The same three in the namespace `TauCeti.PDE.IsUniformlyEllipticAE`, for an inverse-coercive
-  principal coefficient, not necessarily symmetric, and lower-order coefficients bounded almost
-  everywhere, through Gårding's inequality
+* The same three in the namespace `TauCeti.PDE.IsUniformlyEllipticAE`, for a measurable
+  inverse-coercive principal coefficient, not necessarily symmetric, and measurable lower-order
+  coefficients bounded almost everywhere, through Gårding's inequality
   `TauCeti.PDE.IsUniformlyEllipticAE.garding_energyFormH1_self_norm_of_norm_le`.
 * The versions `..._of_isLipschitzDomain` of the compatibility condition and of the finite
   dimension of the kernel in both namespaces, and of unique solvability in the namespace
@@ -282,9 +282,10 @@ namespace IsUniformlyEllipticAE
 
 variable [DecidableEq ι] {lam Lam beta gamma : ℝ}
 
-/-- Gårding's inequality on `H¹_Γ(Ω)` for an inverse-coercive operator with lower-order
-coefficients bounded almost everywhere, in the form consumed by the compatibility theorems: it is
-the inequality on all of `H¹(Ω)`, applied to the elements of `H¹_Γ(Ω)`. -/
+/-- Gårding's inequality on `H¹_Γ(Ω)` for an inverse-coercive operator with measurable coefficients
+whose lower-order coefficients are bounded almost everywhere, in the form consumed by the
+compatibility theorems: it is the inequality on all of `H¹(Ω)`, applied to the elements of
+`H¹_Γ(Ω)`. -/
 private theorem garding_w1pVanishingOn
     (h : IsUniformlyEllipticAE mu (Omega : Set (EuclideanSpace ℝ ι)) a lam Lam)
     (ha : AEStronglyMeasurable a (mu.restrict Omega))
@@ -326,9 +327,9 @@ theorem exists_sub_mem_w1pVanishingOnSubmodule_forall_energyFormH1_eq_iff
     (h.memLp_energyIntegrand ha hb hc hb_bound hc_bound) (half_pos h.pos)
     (h.garding_w1pVanishingOn ha hb hc hb_bound hc_bound) g ℓ
 
-/-- For an inverse-coercive operator with lower-order coefficients bounded almost everywhere and a
-compact value map `H¹_Γ(Ω) → L²(Ω)`, the weak solutions in `H¹_Γ(Ω)` of the homogeneous mixed
-problem form a finite-dimensional space. -/
+/-- For an inverse-coercive operator with measurable coefficients whose lower-order coefficients are
+bounded almost everywhere, and a compact value map `H¹_Γ(Ω) → L²(Ω)`, the weak solutions in
+`H¹_Γ(Ω)` of the homogeneous mixed problem form a finite-dimensional space. -/
 theorem finiteDimensional_ker_energyFormH1LVanishingOn
     (h : IsUniformlyEllipticAE mu (Omega : Set (EuclideanSpace ℝ ι)) a lam Lam)
     (ha : AEStronglyMeasurable a (mu.restrict Omega))
@@ -492,9 +493,9 @@ theorem exists_sub_mem_w1pVanishingOnSubmodule_forall_energyFormH1_eq_iff_of_isL
   h.exists_sub_mem_w1pVanishingOnSubmodule_forall_energyFormH1_eq_iff ha hb hc hb_bound hc_bound
     ((W1p.isCompactOperator_value_of_isLipschitzDomain hΩ hΩb).comp_clm _) g ℓ
 
-/-- For an inverse-coercive operator with lower-order coefficients bounded almost everywhere on a
-bounded Lipschitz domain, the weak solutions in `H¹_Γ(Ω)` of the homogeneous mixed problem form a
-finite-dimensional space. -/
+/-- For an inverse-coercive operator with measurable coefficients whose lower-order coefficients are
+bounded almost everywhere, on a bounded Lipschitz domain, the weak solutions in `H¹_Γ(Ω)` of the
+homogeneous mixed problem form a finite-dimensional space. -/
 theorem finiteDimensional_ker_energyFormH1LVanishingOn_of_isLipschitzDomain
     (h : IsUniformlyEllipticAE mu (Omega : Set (EuclideanSpace ℝ ι)) a lam Lam)
     (ha : AEStronglyMeasurable a (mu.restrict Omega))
