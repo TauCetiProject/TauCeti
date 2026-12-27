@@ -549,6 +549,24 @@ theorem heisenbergDatum_apply (x y : ι → ℂ) :
     heisenbergDatum ε x y =
       cexp ((star y ⬝ᵥ signMatrix ε *ᵥ x - star x ⬝ᵥ signMatrix ε *ᵥ y) / 2) := (rfl)
 
+open scoped InnerProductSpace in
+/-- For any choice of signs, the commutator with the signed frequency vector scaled by
+`-I / 2` is the real plane wave of frequency `t`. -/
+theorem heisenbergDatum_sq_eq_exp_inner_mul_I (ε : ι → ℤˣ) (t : EuclideanSpace ℂ ι)
+    (y : ι → ℂ) :
+    heisenbergDatum ε y ((-I / 2) • (signMatrix ε *ᵥ t.ofLp)) ^ 2 =
+      exp (⟪WithLp.toLp 2 y, t⟫_ℝ * I) := by
+  rw [heisenbergDatum_apply, ← conj_star_dotProduct_signMatrix_mulVec,
+    ← Complex.exp_natCast_mul, PiLp.inner_apply]
+  congr 1
+  simp only [mulVec_smul, mulVec_mulVec, signMatrix_mul_signMatrix, one_mulVec]
+  simp only [dotProduct, map_sum, ← Finset.sum_sub_distrib, Finset.sum_div, Finset.mul_sum,
+    Complex.ofReal_sum, Finset.sum_mul]
+  refine Finset.sum_congr rfl fun i _ ↦ ?_
+  rw [Complex.inner, re_eq_add_conj]
+  simp [map_ofNat]
+  ring
+
 /-- Negating the signs conjugates the Heisenberg datum: `conj β_ε(x, y) = β_{-ε}(x, y)`. -/
 theorem conj_heisenbergDatum (x y : ι → ℂ) :
     conj (heisenbergDatum ε x y) = heisenbergDatum (-ε) x y := by

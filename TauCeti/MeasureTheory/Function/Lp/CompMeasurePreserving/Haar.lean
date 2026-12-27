@@ -28,24 +28,21 @@ theorem ContinuousAddEquiv.exists_lpEquiv_of_isAddHaarMeasure
     {X Y : Type*} [AddGroup X] [AddGroup Y] [TopologicalSpace X] [TopologicalSpace Y]
     [IsTopologicalAddGroup X] [IsTopologicalAddGroup Y]
     [MeasurableSpace X] [MeasurableSpace Y] [BorelSpace X] [BorelSpace Y]
-    [SecondCountableTopology X] [LocallyCompactSpace X]
+    [LocallyCompactSpace X]
     {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
     (d : X ≃ₜ+ Y) (μ : Measure X) (ν : Measure Y) [μ.IsAddHaarMeasure] [ν.IsAddHaarMeasure]
-    (p : ℝ≥0∞) [Fact (1 ≤ p)] (𝕜 : Type*) [NormedRing 𝕜] [Module 𝕜 E]
-    [IsBoundedSMul 𝕜 E] [SMulCommClass ℝ 𝕜 E] :
+    [μ.Regular] [ν.Regular] (p : ℝ≥0∞) [Fact (1 ≤ p)] (𝕜 : Type*) [NormedRing 𝕜]
+    [Module 𝕜 E] [IsBoundedSMul 𝕜 E] [SMulCommClass ℝ 𝕜 E] :
     ∃ A : Lp E p ν ≃ₗᵢ[𝕜] Lp E p μ, ∀ f, A f =ᵐ[μ] fun x ↦
       (Measure.addHaarScalarFactor (ν.map d.symm) μ : ℝ) ^ p.toReal⁻¹ • f (d x) := by
   have : (ν.map d.symm).IsAddHaarMeasure := d.symm.isAddHaarMeasure_map ν
+  have : (ν.map d.symm).Regular := Measure.Regular.map d.symm.toHomeomorph
   let c := Measure.addHaarScalarFactor (ν.map d.symm) μ
   have hc : c ≠ 0 := (Measure.addHaarScalarFactor_pos_of_isAddHaarMeasure _ _).ne'
   have hg : MeasurePreserving d.symm ν (c • μ) :=
-    ⟨d.symm.continuous.measurable, Measure.isAddLeftInvariant_eq_smul _ _⟩
-  have hf : MeasurePreserving d (c • μ) ν := by
-    refine ⟨d.continuous.measurable, ?_⟩
-    rw [← hg.map_eq, Measure.map_map (g := d) (f := d.symm) d.continuous.measurable
-      d.symm.continuous.measurable,
-      Function.comp_def]
-    simp
+    ⟨d.symm.continuous.measurable, Measure.isAddLeftInvariant_eq_smul_of_regular _ _⟩
+  have hf : MeasurePreserving d (c • μ) ν :=
+    MeasurePreserving.symm d.symm.toHomeomorph.toMeasurableEquiv hg
   let T : Lp E p ν ≃ₗᵢ[𝕜] Lp E p (c • μ) :=
     Lp.compMeasurePreservingₗᵢEquiv 𝕜 hf hg (.of_forall d.apply_symm_apply)
   refine ⟨T.trans (Lp.smulMeasureₗᵢ μ p 𝕜 hc), fun f ↦ ?_⟩

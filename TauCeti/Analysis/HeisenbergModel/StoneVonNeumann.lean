@@ -116,6 +116,27 @@ section Invariant
 
 variable [μ.IsAddLeftInvariant]
 
+/-- Orthogonal vacuum vectors give mutually orthogonal copies of the entire model. -/
+theorem inner_vacuumIsometry_eq_zero {a b : H}
+    (ha : ∀ y, ⟪a, ϱ y a⟫_ℂ = e y) (hb : ∀ y, ⟪b, ϱ y b⟫_ℂ = e y)
+    (hab : ⟪a, b⟫_ℂ = 0) (v w : HilbertCompletion β μ e) :
+    ⟪ϱ.vacuumIsometry μ ha v, ϱ.vacuumIsometry μ hb w⟫_ℂ = 0 := by
+  have h (x y : W) : ⟪ϱ x a, ϱ y b⟫_ℂ = 0 := by
+    rw [← ϱ.inner_apply_apply (-x)]
+    simp [apply_apply, inner_smul_right, ϱ.inner_apply_eq_mul_inner
+      (ϱ.integrated_vacuum_apply_of_inner_apply (μ := μ) ha)
+      (ϱ.integrated_vacuum_apply_of_inner_apply (μ := μ) hb), hab]
+  refine denseRange_toHilbertCompletion.induction_on v
+    (isClosed_eq (by fun_prop) continuous_const) fun v ↦ ?_
+  refine denseRange_toHilbertCompletion.induction_on w
+    (isClosed_eq (by fun_prop) continuous_const) fun w ↦ ?_
+  rw [vacuumIsometry_toHilbertCompletion, vacuumIsometry_toHilbertCompletion,
+    inner_integrated_left]
+  have h' (x : W) : ⟪ϱ x a, ϱ.integrated μ e w b⟫_ℂ = 0 := by
+    rw [← innerSL_apply_apply ℂ, map_integrated]
+    simp [h]
+  simp [h']
+
 /-- For translation invariant `μ`, the vacuum isometry intertwines the Heisenberg representation
 of the completion with `ϱ`: `V (ϱ_ℋ(y) f) = ϱ(y) (V f)`. -/
 @[simp]

@@ -93,6 +93,18 @@ theorem inner_integrated_left (v : ReproducingModel β μ e) (f g : H) :
   rw [← inner_conj_symm, ← innerSL_apply_apply ℂ, map_integrated, ← integral_conj]
   simp
 
+/-- Diagonal coefficients of the conjugates of the integrated vacuum operator are
+Fourier integrals for the commutator characters. -/
+theorem inner_apply_integrated_vacuum_apply (x : W) (v : H) :
+    ⟪ϱ x v, ϱ.integrated μ e vacuum (ϱ x v)⟫_ℂ =
+      ∫ y, e y * ⟪v, ϱ y v⟫_ℂ * β y x ^ 2 ∂μ := by
+  rw [← innerSL_apply_apply ℂ, map_integrated]
+  refine integral_congr_ae (.of_forall fun y ↦ ?_)
+  beta_reduce
+  rw [innerSL_apply_apply, vacuum_apply, ϱ.apply_apply_comm y x, inner_smul_right,
+    ϱ.inner_apply_apply, smul_eq_mul]
+  ring
+
 /-- For a vacuum vector `ξ` (`⟪ξ, ϱ y ξ⟫ = e y` for every `y`) and any measure `μ`, the
 coefficient map `φ ↦ (x ↦ ⟪ϱ x ξ, φ⟫)` is a left inverse of the map `v ↦ ∫ v y • ϱ y ξ dμ(y)`:
 `⟪ϱ x ξ, ∫ v y • ϱ y ξ dμ(y)⟫ = v x`. -/

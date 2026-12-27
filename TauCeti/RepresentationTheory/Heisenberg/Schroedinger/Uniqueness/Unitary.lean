@@ -8,12 +8,13 @@ module
 public import Mathlib.RepresentationTheory.Continuous.Basic
 public import TauCeti.RepresentationTheory.Heisenberg.Schroedinger.Continuous
 public import Mathlib.Analysis.InnerProductSpace.l2Space
-import TauCeti.Analysis.HeisenbergModel.Fock.Commutator
+import Mathlib.Analysis.InnerProductSpace.EuclideanDist
+import TauCeti.Analysis.Fourier.Pairing.DualCoordinates
 import TauCeti.Analysis.HeisenbergModel.Fock.SegalBargmann
 import TauCeti.Analysis.HeisenbergModel.Multiplicity
-import TauCeti.Analysis.InnerProductSpace.Nondegenerate
-import TauCeti.Analysis.SpecialFunctions.Complex.UnitaryAddChar
 import TauCeti.MeasureTheory.Function.Lp.CompMeasurePreserving.Haar
+import TauCeti.MeasureTheory.Measure.Haar.Unique
+import TauCeti.RepresentationTheory.Continuous.Unitary.StronglyContinuous
 
 /-!
 # Unitary Stone–von Neumann for real Heisenberg groups
@@ -54,28 +55,6 @@ variable {X Y : Type*} [NormedAddCommGroup X] [NormedSpace ℝ X]
   (B : X →ₗ[ℝ] Y →ₗ[ℝ] ℝ) (ψ : AddChar ℝ ℂ)
   (d : X ≃L[ℝ] EuclideanSpace ℝ ι) (r : Y ≃L[ℝ] EuclideanSpace ℝ ι)
 
-private theorem exists_dual_coordinates (hB : Function.Bijective B.flip)
-    (hψ : Continuous ψ) (hunit : ∀ t, ‖ψ t‖ = 1) (hne : ψ ≠ 1) :
-    ∃ r : Y ≃L[ℝ] EuclideanSpace ℝ ι, ∀ x y,
-      ψ (B x y / 2) = exp (-(I * (⟪d x, r y⟫_ℝ : ℂ))) := by
-  obtain ⟨ℓ, hℓ⟩ := ψ.exists_eq_exp_mul_I hψ hunit
-  have hl (t : ℝ) : ℓ t = t * ℓ 1 := by simpa using ℓ.map_smul t 1
-  have ha : ℓ 1 ≠ 0 := by
-    intro h
-    exact hne (DFunLike.ext _ _ fun t ↦ by simp [hℓ, hl t, h])
-  let R := LinearEquiv.ofBijective (innerₗ (EuclideanSpace ℝ ι)) bijective_innerₗ
-  let A := ((LinearEquiv.ofBijective B.flip hB).trans d.symm.toLinearEquiv.dualMap).trans R.symm
-  have : FiniteDimensional ℝ Y := A.symm.finiteDimensional
-  let c : ℝˣ := Units.mk0 (-(ℓ 1 / 2)) (by simp [ha])
-  refine ⟨(c • A).toContinuousLinearEquiv, fun x y ↦ ?_⟩
-  have hA : ⟪d x, A y⟫_ℝ = B x y := by
-    rw [real_inner_comm, ← innerₗ_apply_apply]
-    simp [R, A]
-  rw [hℓ, hl]
-  simp [c, inner_smul_right, hA]
-  congr 1
-  ring
-
 variable (hr : ∀ x y, ψ (B x y / 2) = exp (-(I * (⟪d x, r y⟫_ℝ : ℂ))))
 
 include hr in
@@ -93,10 +72,8 @@ private theorem datum_coordinates [DecidableEq ι] (v w : X × Y) :
       B v.1 w.2 / 2 - B w.1 v.2 / 2 := by
     simp [invOf_eq_inv]
     ring
-  rw [h, sub_eq_add_neg, ψ.map_add_eq_mul, ψ.map_neg_eq_inv,
-    phase_eq_sum B ψ d r hr, phase_eq_sum B ψ d r hr, ← Complex.exp_neg, ← Complex.exp_add,
-    heisenbergDatum_realLagrangian_equiv]
-  simp [Finset.sum_sub_distrib]
+  rw [h, ψ.map_sub_eq_div, heisenbergDatum_realLagrangian_equiv]
+  simp [phase_eq_sum B ψ d r hr, ← Complex.exp_sub, Finset.sum_sub_distrib]
   congr 1
   ring
 
@@ -110,11 +87,9 @@ private theorem exists_schroedinger_coordinates :
   have : FiniteDimensional ℝ X := d.symm.toLinearEquiv.finiteDimensional
   obtain ⟨A, hA⟩ := d.toContinuousAddEquiv.exists_lpEquiv_of_isAddHaarMeasure
     (E := ℂ) μ volume 2 ℂ
-  have hac : μ.map d ≪ volume := by
-    have := d.isAddHaarMeasure_map μ
-    exact Measure.absolutelyContinuous_isAddHaarMeasure _ _
   refine ⟨A, fun x y f ↦ ?_⟩
-  have hq : QuasiMeasurePreserving d μ volume := ⟨d.continuous.aemeasurable, hac⟩
+  have hq : QuasiMeasurePreserving d μ volume :=
+    d.toContinuousAddEquiv.quasiMeasurePreserving_addHaar μ volume
   have hf := hq.ae (coeFn_schroedingerRep 1 (d x) (r y) f)
   filter_upwards [hA (schroedingerRep 1 ((realLagrangian 1).equiv (d x, r y)) f), hf,
     (measurePreserving_add_right μ x).quasiMeasurePreserving.ae (hA f)] with u h₁ h₂ h₃
@@ -148,13 +123,12 @@ private theorem exists_section_representation
   have hmul (x y : ι → ℂ) (v : H) :
       ρ (s x) (ρ (s y) v) = heisenbergDatum 1 x y • ρ (s (x + y)) v := by
     dsimp only [s]
-    rw [← mul_apply_eq_comp, ← map_mul, FactorSet.canonicalSection_mul, map_mul,
-      mul_apply_eq_comp, BilinMap.bilinearFactorSet_apply, hcentral, map_add, ← hP]
+    rw [ρ.apply_apply, FactorSet.canonicalSection_mul, ← ρ.apply_apply]
+    rw [BilinMap.bilinearFactorSet_apply, hcentral, ← hP]
     simp
-  have hc : Continuous fun q : (ι → ℂ) × H ↦ ρ (s q.1) q.2 := by
-    refine continuous_prod_of_continuous_lipschitzWith' _ 1 (fun z ↦ ?_)
-      (fun v ↦ (hcont v).comp hs)
-    exact (AddMonoidHomClass.isometry_of_norm (ρ (s z)) (hiso _)).lipschitzWith
+  have hρ := (ContRepresentation.isUnitary_iff_norm_map ρ).2 hiso
+  have hc : Continuous fun q : (ι → ℂ) × H ↦ ρ (s q.1) q.2 :=
+    (hρ.continuous_apply_prod hcont).comp ((hs.comp continuous_fst).prodMk continuous_snd)
   refine ⟨⟨fun z ↦ ρ (s z), hmul, fun z ↦ hiso _, hc⟩, fun g v ↦ ?_⟩
   have hg := congrArg ρ (α.inl_mul_canonicalSection g)
   rw [map_mul] at hg
@@ -207,19 +181,17 @@ theorem exists_equiv_lp_schroedinger :
         ψ (g.left.toAdd + B u g.right.toAdd.2 + B g.right.toAdd.1 g.right.toAdd.2 / 2) *
           T v i (u + g.right.toAdd.1) := by
   let n := Module.finrank ℝ X
-  let d : X ≃L[ℝ] EuclideanSpace ℝ (Fin n) :=
-    ContinuousLinearEquiv.ofFinrankEq finrank_euclideanSpace_fin.symm
   obtain ⟨P, τ, σ, U, hU, hτ, hσ⟩ :=
-    exists_unitary_models B ψ d μ ρ hcont hiso hcentral hB hψ hunit hne
+    exists_unitary_models B ψ (toEuclidean (E := X)) μ ρ hcont hiso hcentral hB hψ hunit hne
   obtain ⟨I, T, hT⟩ := τ.exists_equiv_lp (MeasurableEquiv.toLp 2 (Fin n → ℂ))
-    (fun t ↦ ⟨_, heisenbergDatum_one_mul_I_sq t⟩) U σ hU
+    (fun t ↦ ⟨_, heisenbergDatum_sq_eq_exp_inner_mul_I 1 t⟩) U σ hU
   refine ⟨I, T, fun g v i ↦ ?_⟩
   rw [hτ, map_smul, FunLike.coe_smul, Pi.smul_apply, hT]
   exact hσ _ _ _ _
 
-include hB hψ hunit hne hcont hiso hcentral in
+include hB hne hcont hiso hcentral in
 /-- **Unitary Stone–von Neumann.** An irreducible strongly continuous unitary representation
-with nontrivial continuous unitary central character is unitarily equivalent to the
+with nontrivial central character is unitarily equivalent to the
 Schrödinger model. Irreducibility here concerns closed invariant subspaces. -/
 theorem exists_equiv_schroedinger_of_irreducible [Nontrivial H]
     (hirr : ∀ S : Submodule ℂ H, IsClosed (S : Set H) →
@@ -228,18 +200,23 @@ theorem exists_equiv_schroedinger_of_irreducible [Nontrivial H]
       ∀ g v, T (ρ g v) =ᵐ[μ] fun u ↦
         ψ (g.left.toAdd + B u g.right.toAdd.2 + B g.right.toAdd.1 g.right.toAdd.2 / 2) *
           T v (u + g.right.toAdd.1) := by
+  obtain ⟨v, hv⟩ := exists_norm_eq H zero_le_one
+  have hψ : Continuous ψ := by
+    have hc := (hcont v).comp ((FactorSet.continuous_inl _).comp continuous_ofAdd)
+    refine ((continuous_const (y := v)).inner (𝕜 := ℂ) hc).congr fun t ↦ ?_
+    simp [Function.comp_def, hcentral, inner_smul_right, hv]
+  have hunit (t : ℝ) : ‖ψ t‖ = 1 := by
+    simpa [hcentral, norm_smul, hv] using hiso (FactorSet.inl _ (ofAdd t)) v
   let n := Module.finrank ℝ X
-  let d : X ≃L[ℝ] EuclideanSpace ℝ (Fin n) :=
-    ContinuousLinearEquiv.ofFinrankEq finrank_euclideanSpace_fin.symm
   obtain ⟨P, τ, σ, U, hU, hτ, hσ⟩ :=
-    exists_unitary_models B ψ d μ ρ hcont hiso hcentral hB hψ hunit hne
+    exists_unitary_models B ψ (toEuclidean (E := X)) μ ρ hcont hiso hcentral hB hψ hunit hne
   have ht : ∀ S : Submodule ℂ H, IsClosed (S : Set H) →
       (∀ z v, v ∈ S → τ z v ∈ S) → S = ⊥ ∨ S = ⊤ := by
     refine fun S hS h ↦ hirr S hS fun g v hv ↦ ?_
     rw [hτ]
     exact S.smul_mem _ (h _ _ hv)
   obtain ⟨T, hT⟩ := τ.exists_equiv_of_irreducible (MeasurableEquiv.toLp 2 (Fin n → ℂ))
-    (fun t ↦ ⟨_, heisenbergDatum_one_mul_I_sq t⟩) U σ hU ht
+    (fun t ↦ ⟨_, heisenbergDatum_sq_eq_exp_inner_mul_I 1 t⟩) U σ hU ht
   refine ⟨T, fun g v ↦ ?_⟩
   rw [hτ, map_smul, hT]
   exact hσ _ _ _ _

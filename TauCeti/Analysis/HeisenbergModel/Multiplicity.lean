@@ -8,13 +8,14 @@ module
 public import TauCeti.Analysis.HeisenbergModel.StoneVonNeumann
 public import Mathlib.Analysis.InnerProductSpace.l2Space
 import TauCeti.Analysis.HeisenbergModel.Unitary
+import TauCeti.Analysis.InnerProductSpace.HilbertBasis.Basic
 import TauCeti.MeasureTheory.Function.AEEqOfIntegral.Fourier
 
 /-!
 # Hilbert multiplicities for Heisenberg representations
 
-For a translation-invariant measure positive on nonempty open sets, the integrated vacuum
-operator of a Heisenberg representation is an orthogonal projection.
+For a translation-invariant measure carrying a vacuum, the integrated vacuum operator
+of a Heisenberg representation is an orthogonal projection.
 Its range is the multiplicity space of the reproducing model. Indeed, conjugating the
 projection by the Heisenberg operators tests a matrix coefficient against the commutator
 characters. When these include all plane waves in real Hilbert coordinates, Fourier
@@ -39,7 +40,6 @@ open scoped InnerProductSpace
 namespace TauCeti.HeisenbergDatum.Representation
 
 open ReproducingModel
-open ContinuousLinearMap (denseRange_toHilbertCompletion)
 
 universe u
 
@@ -48,18 +48,6 @@ variable {W : Type*} [AddCommGroup W] [TopologicalSpace W] {β : HeisenbergDatum
   {μ : Measure W} {e : W → ℂ} [he : β.IsVacuum μ e]
   {H : Type u} [NormedAddCommGroup H] [InnerProductSpace ℂ H] [CompleteSpace H]
   (ϱ : β.Representation H)
-
-/-- Diagonal coefficients of the conjugates of the integrated vacuum operator are
-Fourier integrals for the commutator characters. -/
-theorem inner_apply_integrated_vacuum_apply (x : W) (v : H) :
-    ⟪ϱ x v, ϱ.integrated μ e vacuum (ϱ x v)⟫_ℂ =
-      ∫ y, e y * ⟪v, ϱ y v⟫_ℂ * β y x ^ 2 ∂μ := by
-  rw [← innerSL_apply_apply ℂ, map_integrated]
-  refine integral_congr_ae (.of_forall fun y ↦ ?_)
-  beta_reduce
-  rw [innerSL_apply_apply, vacuum_apply, ϱ.apply_apply_comm y x, inner_smul_right,
-    ϱ.inner_apply_apply, smul_eq_mul]
-  ring
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [MeasurableSpace E]
   [BorelSpace E] [CompleteSpace E] [SecondCountableTopology E]
@@ -92,40 +80,18 @@ theorem eq_zero_of_forall_integrated_vacuum_apply_eq_zero [μ.IsOpenPosMeasure] 
 
 variable [μ.IsAddLeftInvariant]
 
-/-- Orthogonal vacuum vectors give mutually orthogonal copies of the entire model. -/
-theorem inner_vacuumIsometry_eq_zero {a b : H}
-    (ha : ∀ y, ⟪a, ϱ y a⟫_ℂ = e y) (hb : ∀ y, ⟪b, ϱ y b⟫_ℂ = e y)
-    (hab : ⟪a, b⟫_ℂ = 0) (v w : HilbertCompletion β μ e) :
-    ⟪ϱ.vacuumIsometry μ ha v, ϱ.vacuumIsometry μ hb w⟫_ℂ = 0 := by
-  have h (x y : W) : ⟪ϱ x a, ϱ y b⟫_ℂ = 0 := by
-    rw [← ϱ.inner_apply_apply (-x)]
-    simp [apply_apply, inner_smul_right, ϱ.inner_apply_eq_mul_inner
-      (ϱ.integrated_vacuum_apply_of_inner_apply (μ := μ) ha)
-      (ϱ.integrated_vacuum_apply_of_inner_apply (μ := μ) hb), hab]
-  refine denseRange_toHilbertCompletion.induction_on v
-    (isClosed_eq (by fun_prop) continuous_const) fun v ↦ ?_
-  refine denseRange_toHilbertCompletion.induction_on w
-    (isClosed_eq (by fun_prop) continuous_const) fun w ↦ ?_
-  rw [vacuumIsometry_toHilbertCompletion, vacuumIsometry_toHilbertCompletion,
-    inner_integrated_left]
-  have h' (x : W) : ⟪ϱ x a, ϱ.integrated μ e w b⟫_ℂ = 0 := by
-    rw [← innerSL_apply_apply ℂ, map_integrated]
-    simp [h]
-  simp [h']
-
 variable {M : Type*} [NormedAddCommGroup M] [InnerProductSpace ℂ M]
   (U : M ≃ₗᵢ[ℂ] HilbertCompletion β μ e)
 
 include hβ in
 /-- A Hilbert basis of the fixed space of the vacuum projection yields a Hilbert sum
 of copies of any model unitarily identified with the completed reproducing model. -/
-theorem exists_isHilbertSum_vacuumIsometry [μ.IsOpenPosMeasure] {I : Type*}
+theorem exists_isHilbertSum_vacuumIsometry {I : Type*}
     (b : HilbertBasis I ℂ (ϱ.integrated μ e vacuum - 1).ker) :
     ∃ hb : ∀ i y, ⟪(b i : H), ϱ y (b i : H)⟫_ℂ = e y,
       IsHilbertSum ℂ (fun _ : I ↦ M)
         (fun i ↦ (ϱ.vacuumIsometry μ (hb i)).comp U.toLinearIsometry) := by
-  have : CompleteSpace M := (U.isometry.isUniformInducing.completeSpace_congr U.surjective).2
-    inferInstance
+  have : CompleteSpace M := U.toIsometryEquiv.completeSpace
   have hb (i : I) : ∀ y, ⟪(b i : H), ϱ y (b i : H)⟫_ℂ = e y := by
     refine (ϱ.inner_apply_eq_iff (μ := μ)).2 ⟨b.orthonormal.1 i, ?_⟩
     exact sub_eq_zero.mp (LinearMap.mem_ker.mp (b i).property)
@@ -134,6 +100,7 @@ theorem exists_isHilbertSum_vacuumIsometry [μ.IsOpenPosMeasure] {I : Type*}
     ϱ.inner_vacuumIsometry_eq_zero (hb i) (hb j) (b.orthonormal.2 hij) (U f) (U g)) ?_
   rw [top_le_iff, Submodule.topologicalClosure_eq_top_iff]
   refine eq_bot_iff.mpr fun v hv ↦ (Submodule.mem_bot ℂ).mpr ?_
+  have := he.isOpenPosMeasure
   refine ϱ.eq_zero_of_forall_integrated_vacuum_apply_eq_zero p hβ (μ := μ) (e := e) fun x ↦ ?_
   have horth (i : I) : ⟪ϱ (-x) (b i : H), v⟫_ℂ = 0 := by
     apply Submodule.inner_right_of_mem_orthogonal _ hv
@@ -145,10 +112,7 @@ theorem exists_isHilbertSum_vacuumIsometry [μ.IsOpenPosMeasure] {I : Type*}
     simp [P, he.apply_zero]
   let w : (P - 1).ker := ⟨_, hfix⟩
   suffices w = 0 from congrArg Subtype.val this
-  apply b.repr.injective
-  rw [map_zero]
-  refine lp.ext (funext fun i ↦ ?_)
-  rw [b.repr_apply_apply, Submodule.coe_inner, FunLike.coe_zero, Pi.zero_apply]
+  refine b.eq_zero_of_forall_inner_eq_zero fun i ↦ inner_eq_zero_symm.mp ?_
   have := he.isNegInvariant
   have hs := (ϱ.isSelfAdjoint_integrated_vacuum (μ := μ) (e := e)).isSymmetric (b i) (ϱ x v)
   rw [ContinuousLinearMap.coe_coe, ϱ.integrated_vacuum_apply_of_inner_apply (hb i)] at hs
@@ -161,13 +125,12 @@ include hβ in
 characters include all plane waves in the given coordinates. If a model `σ` is unitarily
 identified with the completed reproducing model, every representation is a Hilbert sum
 of copies of `σ`. The index type can be taken in the universe of the representation space. -/
-theorem exists_equiv_lp [μ.IsOpenPosMeasure] (σ : β.Representation M)
+theorem exists_equiv_lp (σ : β.Representation M)
     (hU : ∀ y f, hilbertHeisenbergRep β μ e y (U f) = U (σ y f)) :
     ∃ (I : Type u) (T : H ≃ₗᵢ[ℂ] lp (fun _ : I ↦ M) 2),
       ∀ y v i, T (ϱ y v) i = σ y (T v i) := by
   classical
-  have : CompleteSpace M := (U.isometry.isUniformInducing.completeSpace_congr U.surjective).2
-    inferInstance
+  have : CompleteSpace M := U.toIsometryEquiv.completeSpace
   let P := ϱ.integrated μ e vacuum
   have : CompleteSpace (P - 1).ker :=
     (P - 1).isClosed_ker.completeSpace_coe
@@ -187,21 +150,21 @@ include hβ in
 /-- Every nonzero representation admits a vacuum vector if the commutator characters
 include all plane waves. -/
 theorem exists_inner_apply_eq [Nontrivial H] (μ : Measure W)
-    (e : W → ℂ) [he : β.IsVacuum μ e] [μ.IsAddLeftInvariant] [μ.IsOpenPosMeasure] :
+    (e : W → ℂ) [he : β.IsVacuum μ e] [μ.IsAddLeftInvariant] :
     ∃ a : H, ∀ y, ⟪a, ϱ y a⟫_ℂ = e y := by
+  have := he.isOpenPosMeasure
   obtain ⟨v, hv⟩ := exists_ne (0 : H)
   obtain ⟨x, hx⟩ := not_forall.mp (mt
     (ϱ.eq_zero_of_forall_integrated_vacuum_apply_eq_zero p hβ (μ := μ) (e := e)) hv)
   let a := ϱ.integrated μ e vacuum (ϱ x v)
   refine ⟨(‖a‖ : ℂ)⁻¹ • a, (ϱ.inner_apply_eq_iff (μ := μ)).2 ⟨?_, ?_⟩⟩
-  · rw [norm_smul, norm_inv, Complex.norm_real, Real.norm_eq_abs, abs_norm,
-      inv_mul_cancel₀ (norm_ne_zero_iff.mpr hx)]
+  · exact norm_smul_inv_norm (𝕜 := ℂ) hx
   · simp [a, he.apply_zero]
 
 include hβ in
 /-- **Unitary uniqueness.** Under the same plane wave hypothesis, any nonzero
 representation with no proper nonzero closed invariant subspace is equivalent to `σ`. -/
-theorem exists_equiv_of_irreducible [μ.IsOpenPosMeasure] [Nontrivial H]
+theorem exists_equiv_of_irreducible [Nontrivial H]
     (σ : β.Representation M)
     (hU : ∀ y f, hilbertHeisenbergRep β μ e y (U f) = U (σ y f))
     (hirr : ∀ S : Submodule ℂ H, IsClosed (S : Set H) →
