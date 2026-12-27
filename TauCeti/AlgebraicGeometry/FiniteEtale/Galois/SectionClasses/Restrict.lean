@@ -240,11 +240,13 @@ theorem restrict_sectionClass (a : Spec (.of k) ⟶ X) (ha : a ≫ p = 𝟙 _) (
   obtain ⟨α⟩ := nonempty_fiber_iso (y₀ ≫ a') w'
   obtain ⟨γ⟩ := nonempty_fiber_iso (w' ≫ g) x'
   -- Compute the class of `a` with the image of the path `α`, followed by `γ`.
-  rw [sectionClass_eq_mk_pathSplitting p' hw hz a' ha' rfl hy₀ α,
-    sectionClass_eq_mk_pathSplitting p hx hy a ha hs hy₁ (mapFiberIso g rfl rfl α ≪≫ γ),
+  rw [sectionClass_eq_mk_rationalPointPathSplitting p' hw hz a' ha' rfl hy₀ α,
+    sectionClass_eq_mk_rationalPointPathSplitting p hx hy a ha hs hy₁
+      (mapFiberIso g rfl rfl α ≪≫ γ),
     restrict_mk_eq_mk_iff hw hz hg ι hι hv₀ H rfl rfl hzv γ]
   refine ⟨1, fun σ ↦ ?_⟩
-  rw [map_one, one_mul, inv_one, mul_one, coe_pathSplitting, coe_pathSplitting]
+  rw [map_one, one_mul, inv_one, mul_one, coe_rationalPointPathSplitting,
+    coe_rationalPointPathSplitting]
   exact (mapAutFiberPath_mapAutFiberSection hg haa' rfl hy₀ rfl rfl hs hy₁ hz rfl hzv rfl hy α γ
     σ).symm
 

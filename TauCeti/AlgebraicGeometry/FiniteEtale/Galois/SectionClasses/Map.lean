@@ -162,8 +162,9 @@ theorem map_sectionClass (a : Spec (.of k) ⟶ X) (ha : a ≫ p = 𝟙 _) :
   obtain ⟨γ⟩ := nonempty_fiber_iso (x' ≫ f) w'
   have hvq : (x' ≫ f) ≫ q = y := by rw [Category.assoc, hf, hy]
   rw [map_eq_mapOfMulEquiv hw hz f hf rfl hvq γ,
-    sectionClass_eq_mk_pathSplitting p hx hy a ha rfl ha' α, ContinuousConjClasses.mapOfMulEquiv_mk,
-    sectionClass_eq_mk_pathSplitting q hw hz (a ≫ f) _ (Category.assoc _ _ _).symm haf
+    sectionClass_eq_mk_rationalPointPathSplitting p hx hy a ha rfl ha' α,
+    ContinuousConjClasses.mapOfMulEquiv_mk,
+    sectionClass_eq_mk_rationalPointPathSplitting q hw hz (a ≫ f) _ (Category.assoc _ _ _).symm haf
       (mapFiberIso f rfl rfl α ≪≫ γ)]
   congr 1
   refine DFunLike.ext _ _ fun σ ↦ ?_
@@ -173,7 +174,7 @@ theorem map_sectionClass (a : Spec (.of k) ⟶ X) (ha : a ≫ p = 𝟙 _) :
     (Category.comp_id _) rfl (Category.assoc _ _ _).symm haf hy rfl (Category.comp_id _) hvq hz
     α γ σ
   rw [mapAutFiberPath_id] at h
-  rw [Splitting.mapOfMulEquiv_apply, coe_pathSplitting q]
+  rw [Splitting.mapOfMulEquiv_apply, coe_rationalPointPathSplitting q]
   refine Eq.trans ?_ h
   -- Keep `Iso.continuousConjAut` folded, so that it cancels with its inverse.
   simp [-Iso.continuousConjAut_apply]

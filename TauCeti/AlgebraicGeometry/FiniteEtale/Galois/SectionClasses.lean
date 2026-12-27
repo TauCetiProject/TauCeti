@@ -53,8 +53,8 @@ point.
   sections.
 * `TauCeti.FiniteEtaleScheme.rationalPointSplitting`: the Galois section of a rational point and
   an étale path, as a splitting of `arithmeticExtension`.
-* `TauCeti.FiniteEtaleScheme.pathSplitting`: the same for an étale path in `X` from any geometric
-  point over the rational point.
+* `TauCeti.FiniteEtaleScheme.rationalPointPathSplitting`: the same for an étale path in `X`
+  from any geometric point over the rational point.
 * `TauCeti.FiniteEtaleScheme.sectionClass`: the section map `κ_X : X(k) → Sect(X/k)`.
 * `TauCeti.FiniteEtaleScheme.sectionClassesEquivH1`: the bijection of `Sect(X/k)` with nonabelian
   `H¹` given by a reference Galois section.
@@ -63,7 +63,8 @@ point.
 
 * `TauCeti.FiniteEtaleScheme.sectionClass_eq_mk`: the class of a rational point is the class of
   its Galois section for any étale path in `X_K`, and
-  `TauCeti.FiniteEtaleScheme.sectionClass_eq_mk_pathSplitting`: also for any étale path in `X`.
+  `TauCeti.FiniteEtaleScheme.sectionClass_eq_mk_rationalPointPathSplitting`: also for any étale
+  path in `X`.
 * `TauCeti.FiniteEtaleScheme.sectionClass_eq_sectionClass_iff`: two rational points have the same
   class exactly when their Galois sections are conjugate by the geometric fundamental group.
 * `TauCeti.FiniteEtaleScheme.SectionClasses.eq_sectionClass_of_isIso`: `Sect(Spec k/k)` has exactly
@@ -194,7 +195,7 @@ theorem sectionClass_eq_mk
         (continuous_rationalPointSplitting p hx hy a ha γ) :=
   ContinuousConjClasses.mk_eq_mk_iff.2 (isConj_rationalPointSplitting p hx hy a ha γ _)
 
-section PathSplitting
+section RationalPointPathSplitting
 
 variable {Ω₀ : Type u} [Field Ω₀] [IsSepClosed Ω₀] {y₀ : Spec (.of Ω₀) ⟶ Spec (.of k)}
   {x₀ : Spec (.of Ω₀) ⟶ X} (hs : y₀ ≫ a = x₀) (hf : x₀ ≫ p = y₀)
@@ -202,27 +203,27 @@ variable {Ω₀ : Type u} [Field Ω₀] [IsSepClosed Ω₀] {y₀ : Spec (.of Ω
 /-- **The Galois section of a rational point** `a`, given an étale path `γ` in `X` from any
 geometric point over `a` to the base point. In `TauCeti.FiniteEtaleScheme.rationalPointSplitting`
 the path is the image of a path in `X_K`. -/
-noncomputable def pathSplitting (γ : fiber x₀ ≅ fiber x') :
+noncomputable def rationalPointPathSplitting (γ : fiber x₀ ≅ fiber x') :
     (arithmeticExtension p hx hy).Splitting where
   toMonoidHom := (mapAutFiberSection p a hs hf hy γ).toMonoidHom
   rightInverse_rightHom σ := by simp [ha]
 
 @[simp]
-theorem coe_pathSplitting (γ : fiber x₀ ≅ fiber x') :
-    ⇑(pathSplitting p hx hy a ha hs hf γ) = mapAutFiberSection p a hs hf hy γ :=
+theorem coe_rationalPointPathSplitting (γ : fiber x₀ ≅ fiber x') :
+    ⇑(rationalPointPathSplitting p hx hy a ha hs hf γ) = mapAutFiberSection p a hs hf hy γ :=
   (rfl)
 
-theorem continuous_pathSplitting (γ : fiber x₀ ≅ fiber x') :
-    Continuous (pathSplitting p hx hy a ha hs hf γ) := by
-  rw [coe_pathSplitting]
+theorem continuous_rationalPointPathSplitting (γ : fiber x₀ ≅ fiber x') :
+    Continuous (rationalPointPathSplitting p hx hy a ha hs hf γ) := by
+  rw [coe_rationalPointPathSplitting]
   exact (mapAutFiberSection p a hs hf hy γ).continuous
 
 /-- **The class of a rational point is the class of its Galois section for any étale path in `X`**
 from any geometric point over `a` to the base point. -/
-theorem sectionClass_eq_mk_pathSplitting (γ : fiber x₀ ≅ fiber x') :
+theorem sectionClass_eq_mk_rationalPointPathSplitting (γ : fiber x₀ ≅ fiber x') :
     sectionClass p hx hy a ha =
-      ContinuousConjClasses.mk (pathSplitting p hx hy a ha hs hf γ)
-        (continuous_pathSplitting p hx hy a ha hs hf γ) := by
+      ContinuousConjClasses.mk (rationalPointPathSplitting p hx hy a ha hs hf γ)
+        (continuous_rationalPointPathSplitting p hx hy a ha hs hf γ) := by
   obtain ⟨α⟩ := nonempty_fiber_iso (Limits.pullbackSection p (Spec.algebraMap k K)
     (Spec.algebraMap k K ≫ a) (by rw [Category.assoc, ha, Category.comp_id])) x
   obtain ⟨β⟩ := nonempty_fiber_iso y₀ (Spec.algebraMap k K)
@@ -237,10 +238,10 @@ theorem sectionClass_eq_mk_pathSplitting (γ : fiber x₀ ≅ fiber x') :
     (by rw [Category.assoc, ha, Category.comp_id]) hy ha hs hf β α'
   calc _ = mapAutFiberSection p a hs hf hy γ' σ := by
         rw [mapAutFiberSection_eq_conj_conj p a hs hf hy γ γ', Splitting.smul_apply,
-          arithmeticExtension_rightHom_apply, coe_pathSplitting]
+          arithmeticExtension_rightHom_apply, coe_rationalPointPathSplitting]
     _ = _ := by rw [h, coe_rationalPointSplitting, rationalPointSection_def]
 
-end PathSplitting
+end RationalPointPathSplitting
 
 section IsIso
 
