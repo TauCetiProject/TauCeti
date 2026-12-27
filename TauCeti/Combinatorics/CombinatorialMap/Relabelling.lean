@@ -377,8 +377,8 @@ theorem smul_α : (τ • M).α = τ * M.α * τ⁻¹ := by
   simp [permCongr_eq_mul]
 
 -- The type of a cell depends on the map, so `simp` cannot rewrite `τ • M` with `smul_eq_transport`
--- in an equality of cells, a face count or a distance between vertices. The next six lemmas
--- are stated for `τ • M` for this reason.
+-- in an equality of cells, a count of vertices or faces by degree, or a distance between vertices.
+-- The following lemmas are stated for `τ • M` for this reason.
 /-- Two darts start at the same vertex of `τ • M` iff their preimages under `τ` do so in
 `M`. -/
 @[simp]
