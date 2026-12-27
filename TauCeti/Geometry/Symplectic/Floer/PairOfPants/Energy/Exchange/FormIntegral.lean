@@ -208,7 +208,7 @@ private theorem IsNondegenerate.exists_forall_norm_setIntegral_comp_exchangeMap_
     exact ⟨hp.1, (exchangeMap_mem_thricePuncturedSphereReal_iff (habs _ hp.1) _).2
       (preimage_truncation_subset_thricePuncturedSphereReal T hp.2)⟩
   have hX (v : ℂ) (α : M) :=
-    (hω.contDiffOn_hamiltonianVectorFieldInChartAt_exchangePerturbation hH hHs v
+    (hω.contDiffOn_hamiltonianVectorFieldInChartAt_exchangePerturbation (n := 2) hH hHs v
       α).continuousOn.mono (prod_mono (hDS.trans (prod_mono (subset_univ C) subset_rfl))
         subset_rfl)
   obtain ⟨B, hB⟩ := hω.exists_forall_norm_setIntegral_le_of_floer_of_isCompact hφ hD (hX 1)

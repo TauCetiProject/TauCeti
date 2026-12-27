@@ -100,6 +100,26 @@ variable {E E' M F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDi
   [NormedSpace ℝ F] {ω : SmoothTwoForm I M} {H : Fin 3 → ℝ → M → ℝ} {Hout G G' : ℝ → M → ℝ}
   {L : ℝ} {e : M → F}
 
+omit [I.Boundaryless] [CompactSpace M] in
+/-- For `C^(n+1)` Hamiltonians, each component of the member `τ` of the associativity family is
+`C^(n+1)` jointly in the point of the plane minus the input punctures and the target point, so its
+Hamiltonian vector field is `C^n` in every chart. -/
+theorem contDiffOn_hamiltonianVectorFieldInChartAt_associativityPerturbation
+    (hω : ω.IsNondegenerate) {n : ℕ∞} (hH : ∀ i, Periodic (H i) 1)
+    (hHs : ∀ i, ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) (n + 1) (uncurry (H i)))
+    (hHout : Periodic Hout 1) (hHouts : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) (n + 1) (uncurry Hout))
+    (hG : Periodic G 1) (hGs : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) (n + 1) (uncurry G))
+    (hG' : Periodic G' 1) (hG's : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) (n + 1) (uncurry G'))
+    (hL : 4 < L) (τ : ℝ) (w : ℂ) (α : M) :
+    ContDiffOn ℝ n (ω.hamiltonianVectorFieldInChartAt α
+      fun z x ↦ associativityPerturbation H Hout G G' L τ (equivRealProdCLM.symm z) x w)
+      ({z : ℝ × ℝ | ∀ i, equivRealProdCLM.symm z ≠
+        associativityCenter (Real.exp (-(2 * π * L)) / 4) τ i} ×ˢ (extChartAt I α).target) :=
+  hω.contDiffOn_hamiltonianVectorFieldInChartAt (fun z hz x ↦
+    (contMDiffAt_uncurry_associativityPerturbation_apply (n := n + 1) hH hHs hHout hHouts hG hGs hG'
+      hG's hL w (q := (τ, z)) hz x).comp (z, x)
+        ((contMDiffAt_const.prodMk_space contMDiffAt_fst).prodMk contMDiffAt_snd)) α
+
 /-- **Solutions along the associativity family in a closed manifold converge off finitely many
 bubbling points, uniformly over a compact window of parameters.** Let `ω` be a nondegenerate
 two-form on a closed manifold `M`, let `H i`, `Hout`, `G` and `G'` be period-one `C³` Hamiltonians
