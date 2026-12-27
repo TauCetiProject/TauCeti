@@ -247,17 +247,8 @@ theorem spectralSeminorm_map_eq_of_isInducing {B : Type*} [CommRing B] [Topologi
     { d with
       ringOfDefinition := d'.ringOfDefinition.comap φ
       isOpen_ringOfDefinition := d'.isOpen_ringOfDefinition.preimage hφ.continuous
-      isBounded_ringOfDefinition := by
-        rw [isBounded_iff]
-        intro U hU
-        rw [hφ.nhds_eq_comap, map_zero, mem_comap] at hU
-        obtain ⟨W, hW, hWU⟩ := hU
-        obtain ⟨V, hV, hVW⟩ := isBounded_iff.mp d'.isBounded_ringOfDefinition W hW
-        refine ⟨φ ⁻¹' V, hφ.continuous.continuousAt.preimage_mem_nhds (by simpa), ?_⟩
-        rintro _ ⟨a, ha, b, hb, rfl⟩
-        apply hWU
-        rw [Set.mem_preimage, map_mul]
-        exact hVW (Set.mul_mem_mul ha hb)
+      isBounded_ringOfDefinition := .of_image_of_isInducing hφ
+        (d'.isBounded_ringOfDefinition.subset (Set.image_preimage_subset _ _))
       pseudoUniformizer_mem := by
         rw [Subring.mem_comap, hϖ]
         exact d'.pseudoUniformizer_mem }

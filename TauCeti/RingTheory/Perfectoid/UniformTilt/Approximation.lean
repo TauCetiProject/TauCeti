@@ -31,15 +31,6 @@ open TauCeti.Huber Topology Filter
 
 namespace TauCeti.Perfectoid.uniformTilt
 
-private theorem gauge_zpow_natCast_mul_le {p : ℕ} [NeZero p] {A : Type*} [CommRing A]
-    [TopologicalSpace A] [IsTopologicalRing A] [IsHuberRing A] [IsUniform A]
-    (ϖ : PseudoUniformizerRoots p A) (m : ℤ) (n : ℕ) {z : A} (hz : z ∈ powerBoundedSubring A) :
-    ϖ.gauge ((ϖ.zpow m n : A) * ((p : A) * z)) ≤
-      ϖ.gauge (p : A) * 2 ^ (-((m : ℝ) / p ^ n)) := by
-  rw [ϖ.gauge_zpow_mul, mul_comm]
-  exact mul_le_mul_of_nonneg_right ((map_mul_le_mul ϖ.gauge _ _).trans
-    (mul_le_of_le_one_right (apply_nonneg _ _) (ϖ.gauge_le_one_iff.mpr hz))) (by positivity)
-
 variable {p : ℕ} [hp : Fact p.Prime] {A : Type*} [CommRing A] [UniformSpace A]
   [IsUniformAddGroup A] [IsTopologicalRing A] [IsTateRing A] [CompleteSpace A] [T2Space A]
   [IsUniform A] [Fact (IsTopologicallyNilpotent (p : A))]
@@ -63,7 +54,7 @@ private theorem gauge_add_defect_le_of_le (x y : uniformTilt p A) (m : ℤ) (n :
   have he' := congrArg (fun a ↦ (ϖ.zpow m n : A) * a) he
   simp only [PseudoUniformizerRoots.zpow_neg, Units.mul_inv_cancel_left] at he'
   rw [← he']
-  exact gauge_zpow_natCast_mul_le ϖ m n hz
+  exact ϖ.gauge_zpow_mul_mul_le m n (p : A) hz
 
 /-- **Quasi-additivity of sharp.** The defect is bounded by the gauge of `p` times
 the larger input gauge, written using sharp so that no Tate instance on the tilt is
@@ -102,7 +93,7 @@ private theorem exists_gauge_sub_sharp_le_of_lt {a : A} {d : ℝ} (ha : ϖ.gauge
   have he' := congrArg (fun x ↦ (ϖ.zpow m n : A) * x) he
   simp only [mul_sub, PseudoUniformizerRoots.zpow_neg, Units.mul_inv_cancel_left] at he'
   rw [map_mul, coeff_zero_zpow ϖ ϖ.tiltRoots (fun _ ↦ by simp), he']
-  exact (gauge_zpow_natCast_mul_le ϖ m n z.property).trans
+  exact (ϖ.gauge_zpow_mul_mul_le m n (p : A) z.property).trans
     (mul_le_mul_of_nonneg_left hn.le (apply_nonneg _ _))
 
 /-- **Sharp approximation with exact relative bound.** The approximating sharp has the
