@@ -34,7 +34,9 @@ subdomains this is the colouring estimate of domain decomposition methods.
 If a coefficient matrix field `A` is the constant matrix `D_i` on each open cell `K_i`, the energy
 form `a(w, v) = ∫_Ω ⟪A ∇w, ∇v⟫` is the sum over the cells of `∫_{K_i} ⟪D_i ∇w, ∇v⟫`
 (`TauCeti.SimplicialMesh.energyFormH1_zero_zero_eq_sum_setIntegral`), and it is then subtractive
-in its left argument (`TauCeti.SimplicialMesh.energyFormH1_zero_zero_sub_left`).
+in its left argument (`TauCeti.SimplicialMesh.energyFormH1_zero_zero_sub_left`). Such a field is
+measurable on the open mesh domain
+(`TauCeti.SimplicialMesh.aestronglyMeasurable_of_forall_mem_cellOpen_eq`).
 
 ## References
 
@@ -117,6 +119,28 @@ theorem norm_gradient_sum_sq_le {ι : Type*} [Fintype ι] {S : ι → Set (Fin M
     _ ≤ N * ∑ j, ‖g j‖ ^ 2 := by
         gcongr
         exact Finset.subset_univ _
+
+/-- A function that is constant on every open cell of a mesh is almost everywhere strongly
+measurable on the open mesh domain. -/
+theorem aestronglyMeasurable_of_forall_mem_cellOpen_eq {β : Type*} [TopologicalSpace β]
+    {g : EuclideanSpace ℝ (Fin d) → β} {c : Fin M.numCells → β}
+    (hg : ∀ i, ∀ x ∈ (M.cell i).cellOpen, g x = c i) :
+    AEStronglyMeasurable g
+      (volume.restrict (M.domainOpens : Set (EuclideanSpace ℝ (Fin d)))) := by
+  classical
+  -- Almost everywhere `g x` is a function of the set of open cells containing `x`.
+  let idx (x : EuclideanSpace ℝ (Fin d)) : Set (Fin M.numCells) := {i | x ∈ (M.cell i).cellOpen}
+  have hidx : Measurable idx :=
+    measurable_set_iff.2 fun i ↦ (M.cell i).cellOpen.isOpen.measurableSet.mem
+  let φ (s : Set (Fin M.numCells)) : β := if h : s.Nonempty then c h.some else g 0
+  refine ⟨φ ∘ idx, StronglyMeasurable.of_discrete.comp_measurable hidx,
+    M.ae_restrict_domainOpens_iff.2 fun i ↦ ?_⟩
+  rw [(M.cell i).convex_closedInterior.restrict_eq_restrict_interior volume,
+    ← Affine.Simplex.coe_cellOpen]
+  filter_upwards [ae_restrict_mem (M.cell i).cellOpen.isOpen.measurableSet] with x hx
+  have h : (idx x).Nonempty := ⟨i, hx⟩
+  simp only [Function.comp_apply, φ, dite_eq_left h]
+  exact hg _ x h.some_mem
 
 section ConstantCoefficients
 
