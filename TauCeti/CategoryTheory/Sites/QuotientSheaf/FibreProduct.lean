@@ -53,11 +53,15 @@ namespace TauCeti.CategoryTheory
 universe w v u
 
 variable {C : Type u} [Category.{v} C] (J : GrothendieckTopology C) [J.Subcanonical]
-  [HasSheafify J (Type (max v w))] {S V R₁ U₁ R₂ U₂ W R' : C} {sV tV : S ⟶ V}
+  {S V R₁ U₁ R₂ U₂ W R' : C} {sV tV : S ⟶ V}
   {s₁ t₁ : R₁ ⟶ U₁} {s₂ t₂ : R₂ ⟶ U₂} {a₁ : U₁ ⟶ V} {a₂ : U₂ ⟶ V} {r₁ : R₁ ⟶ S}
   {r₂ : R₂ ⟶ S} {u₁ : W ⟶ U₁} {u₂ : W ⟶ U₂} {s' t' : R' ⟶ W} {ρ₁ : R' ⟶ R₁} {ρ₂ : R' ⟶ R₂}
   (hs₁ : r₁ ≫ sV = s₁ ≫ a₁) (ht₁ : r₁ ≫ tV = t₁ ≫ a₁) (hs₂ : r₂ ≫ sV = s₂ ≫ a₂)
   (ht₂ : r₂ ≫ tV = t₂ ≫ a₂)
+
+section ToPullbackMap
+
+variable [HasWeakSheafify J (Type (max v w))]
 
 /-- The map `h_W ⟶ (U₁/R₁) ×_{V/S} (U₂/R₂)` with components `h uᵢ ≫ π`, for a commutative square
 `u₁ ≫ a₁ = u₂ ≫ a₂`. -/
@@ -82,6 +86,10 @@ theorem quotientSheaf.toPullbackMap_snd (w : u₁ ≫ a₁ = u₂ ≫ a₂) :
     quotientSheaf.toPullbackMap J hs₁ ht₁ hs₂ ht₂ w ≫ pullback.snd _ _ =
       J.uliftYoneda.{w}.map u₂ ≫ quotientSheaf.π J s₂ t₂ :=
   pullback.lift_snd _ _ _
+
+end ToPullbackMap
+
+variable [HasSheafify J (Type (max v w))]
 
 /-- If `W = U₁ ×_V U₂` and the atlas `U₂` is compatible with `V`, that is
 `h_{U₂} ⟶ (U₂/R₂) ×_{V/S} h_V` is an epimorphism, then `h_W ⟶ (U₁/R₁) ×_{V/S} (U₂/R₂)` is an
@@ -109,12 +117,10 @@ theorem quotientSheaf.isKernelPair_toPullbackMap [IsEquivalenceRelation t₁ s�
   have hW' := hW.map J.uliftYoneda.{w}
   have hR := hR'.map J.uliftYoneda.{w}
   refine IsPullback.mk' (pullback.hom_ext ?_ ?_) (fun X m m' ht hs ↦ ?_) (fun X x y h ↦ ?_)
-  · simp only [Category.assoc, quotientSheaf.toPullbackMap_fst, ← Functor.map_comp_assoc, ht'₁,
-      hs'₁]
-    simp only [Functor.map_comp, Category.assoc, quotientSheaf.condition]
-  · simp only [Category.assoc, quotientSheaf.toPullbackMap_snd, ← Functor.map_comp_assoc, ht'₂,
-      hs'₂]
-    simp only [Functor.map_comp, Category.assoc, quotientSheaf.condition]
+  · simp only [Category.assoc, quotientSheaf.toPullbackMap_fst, ← Functor.map_comp_assoc]
+    exact quotientSheaf.uliftYoneda_map_π_eq_of_factor (J := J) ρ₁ ht'₁.symm hs'₁.symm
+  · simp only [Category.assoc, quotientSheaf.toPullbackMap_snd, ← Functor.map_comp_assoc]
+    exact quotientSheaf.uliftYoneda_map_π_eq_of_factor (J := J) ρ₂ ht'₂.symm hs'₂.symm
   · refine hR.hom_ext (k₁.hom_ext ?_ ?_) (k₂.hom_ext ?_ ?_)
     · simpa only [Category.assoc, ← Functor.map_comp, ht'₁] using ht =≫ J.uliftYoneda.{w}.map u₁
     · simpa only [Category.assoc, ← Functor.map_comp, hs'₁] using hs =≫ J.uliftYoneda.{w}.map u₁

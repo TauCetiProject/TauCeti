@@ -11,6 +11,7 @@ import Mathlib.CategoryTheory.Limits.Constructions.Over.Connected
 import Mathlib.CategoryTheory.Whiskering
 public import TauCeti.CategoryTheory.Comma.Over.Pullback
 import TauCeti.CategoryTheory.Limits.Shapes.BinaryProducts
+import TauCeti.CategoryTheory.Limits.Shapes.Pullback.Lift
 import TauCeti.CategoryTheory.Limits.Shapes.Pullback.Map
 
 /-!
@@ -417,19 +418,16 @@ theorem pullbackLift_comp_of_isPullback [P.IsStableUnderComposition] {X₁ X₂ 
     (h₂ : p₂ ≫ f₂ = b₂ ≫ q) (hp₁ : P p₁) (hp₂ : P (pullback.lift p₂ b₂ h₂)) :
     P (pullback.lift (f := f₁) (g := f₂) (g₁ ≫ p₁) (g₂ ≫ p₂)
       (by simp only [Category.assoc, h₁, h₂, hW.w_assoc])) := by
-  -- Factor through `A₁ ×_Z X₂`, which is the base change of `X₂ ×_Z B ⟶ B` along `b₁`.
-  let k : pullback (p₁ ≫ f₁) f₂ ⟶ pullback f₂ q :=
-    pullback.lift (pullback.snd _ _) (pullback.fst _ _ ≫ b₁)
-      (by rw [Category.assoc, ← h₁, ← pullback.condition])
-  let φ : W ⟶ pullback (p₁ ≫ f₁) f₂ :=
-    pullback.lift g₁ (g₂ ≫ p₂) (by simp only [Category.assoc, h₁, h₂, hW.w_assoc])
-  have hk : IsPullback k (pullback.fst _ _) (pullback.snd f₂ q) b₁ :=
-    .of_right (by simpa [k, ← h₁] using (IsPullback.of_hasPullback (p₁ ≫ f₁) f₂).flip)
-      (by simp [k]) (.of_hasPullback f₂ q)
-  have hφ : IsPullback g₂ φ (pullback.lift p₂ b₂ h₂) k :=
-    .of_bot (by simpa [φ] using hW.flip) (by ext <;> simp [φ, k, hW.w]) hk
-  convert P.comp_mem φ _ (P.of_isPullback hφ hp₂) (pullbackLift_fst_snd f₂ rfl hp₁) using 1
-  ext <;> simp [φ]
+  have := hasPullback_symmetry f₂ q
+  have : HasPullback (b₁ ≫ q) f₂ := h₁ ▸ ‹HasPullback (p₁ ≫ f₁) f₂›
+  have hp₂' : P (pullback.lift b₂ p₂ h₂.symm) := by
+    rw [← P.cancel_right_of_respectsIso _ (pullbackSymmetry q f₂).hom]
+    convert hp₂ using 1
+    ext <;> simp
+  -- Factor through `A₁ ×_Z X₂`, which is the base change of `B ×_Z X₂ ⟶ B` along `b₁`.
+  convert P.comp_mem _ _ (P.of_isPullback (hW.flip.pullbackLift_pullbackLift h₂) hp₂')
+    (pullbackLift_fst_snd f₂ h₁.symm hp₁) using 1
+  ext <;> simp
 
 /-- For a property stable under base change and composition, `P f` and `P Δ_{f ≫ g}` imply
 `P (f ≫ Δ_g)`: by `pullback.comp_diagonal`, `f ≫ Δ_g` is `Δ_{f ≫ g}` followed by the map
