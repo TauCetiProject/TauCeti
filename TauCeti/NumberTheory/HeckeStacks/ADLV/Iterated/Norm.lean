@@ -21,10 +21,11 @@ most `μ_i` at every perfect field point, with indices modulo `m + 1`. This file
 functor on perfect `k`-algebras of characteristic `p`, with the iterated spherical locus for the
 *norm* `N = b₀ σ(b₁) ⋯ σ ^ m(b_m)`, the bounds `μ_i`, and the Frobenius `σ ^ (m+1)`.
 
-The motivation is an unramified extension `E / F` of degree `m + 1` and the group
-`G = Res_{E/F} GL_n`. If `k` contains the residue field of `E`, then after a choice of embedding of
-`E` the Witt vectors tensored with the integers of `E` split as a product of `m + 1` copies of
-themselves, and the Frobenius `σ` of `F` acts on tuples by `(σ x)_i = σ(x_{i+1})`. Hence a
+The motivation is the unramified extension `F` of `ℚ_p` of degree `r ≥ 1`, whose Frobenius is
+`σ = φ ^ r`, an unramified extension `E / F` of degree `m + 1`, and the group `G = Res_{E/F} GL_n`.
+If `k` contains the residue field of `E`, then after a choice of embedding of `E` the tensor product
+of the Witt vectors with the integers of `E` over those of `F` splits as a product of `m + 1` copies
+of the Witt vectors, and the Frobenius `σ` acts on tuples by `(σ x)_i = σ(x_{i+1})`. Hence a
 `G`-lattice is a tuple of lattices, an element `b` of the loop group of `G` is a tuple `b_i`, and
 `(b σ(Λ))_i = b_i σ(Λ_{i+1})`, so that the bounded spherical locus of `G` is the cyclic locus. The
 Frobenius of `E` is `σ ^ (m+1)`, and `N` is the norm of `b`. The bounds are not twisted by `σ`,
@@ -90,13 +91,9 @@ variable (r) in
 noncomputable def wittCyclicSphericalLocus (b : Fin d → GL (Fin n) (Localization.Away (p : 𝕎 k)))
     (μ : Fin d → Fin n → ℤ) :
     Subfunctor (FunctorToTypes.pi fun _ : Fin d ↦
-      perfectAlgebraWittLatticeFunctor.{u, w} p n k) where
-  obj S := {Λ | ∀ i, HasWittRelativePositionLE (μ i) (Λ i)
-    (wittFrobeniusTwist r (wittMapGL S.obj (b i)) (Λ (finRotate d i)))}
-  map {S T} f Λ hΛ i := by
-    rw [FunctorToTypes.pi_map_apply, FunctorToTypes.pi_map_apply, ← map_wittFrobeniusTwist,
-      perfectAlgebraWittLatticeFunctor_map_apply, perfectAlgebraWittLatticeFunctor_map_apply]
-    exact HasWittRelativePositionLE.awayNatCastBaseChange (hΛ i) _
+      perfectAlgebraWittLatticeFunctor.{u, w} p n k) :=
+  wittRelativePositionLELocus μ (fun i ↦ FunctorToTypes.pi.π _ i)
+    fun i ↦ FunctorToTypes.pi.π _ (finRotate d i) ≫ wittFrobeniusTwistHom r (b i)
 
 variable {b : Fin d → GL (Fin n) (Localization.Away (p : WittVector p k))}
   {μ μ' : Fin d → Fin n → ℤ}
@@ -106,13 +103,16 @@ variable {b : Fin d → GL (Fin n) (Localization.Away (p : WittVector p k))}
 @[simp↓]
 theorem mem_wittCyclicSphericalLocus : Λ ∈ (wittCyclicSphericalLocus r b μ).obj S ↔
     ∀ i, HasWittRelativePositionLE (μ i) (Λ i)
-      (wittFrobeniusTwist r (wittMapGL S.obj (b i)) (Λ (finRotate d i))) :=
-  Iff.rfl
+      (wittFrobeniusTwist r (wittMapGL S.obj (b i)) (Λ (finRotate d i))) := by
+  rw [wittCyclicSphericalLocus, mem_wittRelativePositionLELocus]
+  refine forall_congr' fun i ↦ ?_
+  rw [NatTrans.comp_app, ConcreteCategory.comp_apply, wittFrobeniusTwistHom_app_apply,
+    FunctorToTypes.pi.π_app_apply, FunctorToTypes.pi.π_app_apply]
 
 /-- Larger bounds give a larger cyclic locus. -/
 theorem wittCyclicSphericalLocus_mono (h : ∀ i, Majorizes (μ i) (μ' i)) :
     wittCyclicSphericalLocus.{w} r b μ ≤ wittCyclicSphericalLocus r b μ' :=
-  fun _ _ hΛ i ↦ (mem_wittCyclicSphericalLocus.mp hΛ i).mono (h i)
+  wittRelativePositionLELocus_mono h
 
 /-- For one factor, the cyclic spherical locus is the bounded spherical locus. -/
 theorem mem_wittCyclicSphericalLocus_one_iff
@@ -146,15 +146,8 @@ theorem exists_ideal_map_mem_wittCyclicSphericalLocus_iff (r : ℕ)
       (f : S ⟶ T), (FunctorToTypes.pi fun _ : Fin d ↦
           perfectAlgebraWittLatticeFunctor p n k).map f Λ ∈
             (wittCyclicSphericalLocus r b μ).obj T ↔
-        I ≤ RingHom.ker (f.hom.hom : S.obj →+* T.obj) := by
-  choose I hI using fun i ↦ exists_ideal_hasWittRelativePositionLE_iff (μ i) (Λ i)
-    (wittFrobeniusTwist r (wittMapGL S.obj (b i)) (Λ (finRotate d i)))
-  refine ⟨⨆ i, I i, fun {T} f ↦ ?_⟩
-  rw [iSup_le_iff, mem_wittCyclicSphericalLocus]
-  refine forall_congr' fun i ↦ ?_
-  rw [FunctorToTypes.pi_map_apply, FunctorToTypes.pi_map_apply, ← map_wittFrobeniusTwist,
-    perfectAlgebraWittLatticeFunctor_map_apply, perfectAlgebraWittLatticeFunctor_map_apply]
-  exact hI i T.property.natCast_eq_zero (f.hom.hom : S.obj →+* T.obj)
+        I ≤ RingHom.ker (f.hom.hom : S.obj →+* T.obj) :=
+  exists_ideal_map_mem_wittRelativePositionLELocus_iff μ _ _ Λ
 
 end Cyclic
 

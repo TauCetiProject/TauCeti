@@ -202,8 +202,8 @@ theorem _root_.RingHom.map_iterateFrobeniusEquiv_symm {S : Type*} [CommSemiring 
 
 /-- Every ring homomorphism from `A` to a perfect ring `K` factors through the `n`-th power of the
 Frobenius of `K`. -/
-theorem iterateFrobenius_comp_surjective (A K : Type*) [CommSemiring A] [CommSemiring K] (p : ℕ)
-    [ExpChar K p] [PerfectRing K p] (n : ℕ) :
+theorem iterateFrobenius_comp_surjective (A K : Type*) [NonAssocSemiring A] [CommSemiring K]
+    (p : ℕ) [ExpChar K p] [PerfectRing K p] (n : ℕ) :
     Function.Surjective fun ψ : A →+* K ↦ (iterateFrobenius K p n).comp ψ := fun ψ ↦
   ⟨((iterateFrobeniusEquiv K p n).symm : K →+* K).comp ψ,
     RingHom.ext fun x ↦ (iterateFrobeniusEquiv K p n).apply_symm_apply (ψ x)⟩

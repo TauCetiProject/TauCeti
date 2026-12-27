@@ -5,8 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicGeometry.AffineGrassmannian.Witt.Perfect
-public import TauCeti.AlgebraicGeometry.AffineGrassmannian.Witt.RelativePosition
+public import TauCeti.AlgebraicGeometry.AffineGrassmannian.Witt.RelativePositionLocus
 public import TauCeti.CategoryTheory.Limits.Shapes.FunctorToTypes
 
 /-!
@@ -52,12 +51,9 @@ variable (k) in
 are in relative position at most `μ i` at every perfect field point. -/
 noncomputable def wittBoundedChains (μ : Fin d → Fin n → ℤ) :
     Subfunctor (FunctorToTypes.pi fun _ : Fin (d + 1) ↦
-      perfectAlgebraWittLatticeFunctor.{u, w} p n k) where
-  obj S := {Λ | ∀ i : Fin d, HasWittRelativePositionLE (μ i) (Λ i.castSucc) (Λ i.succ)}
-  map {S T} f Λ hΛ i := by
-    rw [FunctorToTypes.pi_map_apply, FunctorToTypes.pi_map_apply,
-      perfectAlgebraWittLatticeFunctor_map_apply, perfectAlgebraWittLatticeFunctor_map_apply]
-    exact HasWittRelativePositionLE.awayNatCastBaseChange (hΛ i) _
+      perfectAlgebraWittLatticeFunctor.{u, w} p n k) :=
+  wittRelativePositionLELocus μ (fun i ↦ FunctorToTypes.pi.π _ i.castSucc)
+    fun i ↦ FunctorToTypes.pi.π _ i.succ
 
 variable {μ μ' : Fin d → Fin n → ℤ}
   {Λ : (FunctorToTypes.pi fun _ : Fin (d + 1) ↦ perfectAlgebraWittLatticeFunctor p n k).obj S}
@@ -66,12 +62,12 @@ variable {μ μ' : Fin d → Fin n → ℤ}
 @[simp↓]
 theorem mem_wittBoundedChains : Λ ∈ (wittBoundedChains k μ).obj S ↔
     ∀ i : Fin d, HasWittRelativePositionLE (μ i) (Λ i.castSucc) (Λ i.succ) :=
-  Iff.rfl
+  mem_wittRelativePositionLELocus
 
 /-- Larger bounds on the steps allow more chains. -/
 theorem wittBoundedChains_mono (h : ∀ i, Majorizes (μ i) (μ' i)) :
     wittBoundedChains.{w} (p := p) k μ ≤ wittBoundedChains k μ' :=
-  fun _ _ hΛ i ↦ (hΛ i).mono (h i)
+  wittRelativePositionLELocus_mono h
 
 /-- The bounded chains are closed in the product of affine Grassmannians. -/
 theorem exists_ideal_map_mem_wittBoundedChains_iff (μ : Fin d → Fin n → ℤ)
@@ -79,14 +75,7 @@ theorem exists_ideal_map_mem_wittBoundedChains_iff (μ : Fin d → Fin n → ℤ
     ∃ I : Ideal S.obj, ∀ {T : (CommAlgCat.isPerfectFpAlgebra.{w} (R := k) p).FullSubcategory}
       (f : S ⟶ T), (FunctorToTypes.pi fun _ : Fin (d + 1) ↦
           perfectAlgebraWittLatticeFunctor p n k).map f Λ ∈ (wittBoundedChains k μ).obj T ↔
-        I ≤ RingHom.ker (f.hom.hom : S.obj →+* T.obj) := by
-  choose I hI using fun i ↦
-    exists_ideal_hasWittRelativePositionLE_iff (μ i) (Λ i.castSucc) (Λ i.succ)
-  refine ⟨⨆ i, I i, fun {T} f ↦ ?_⟩
-  rw [iSup_le_iff, mem_wittBoundedChains]
-  refine forall_congr' fun i ↦ ?_
-  rw [FunctorToTypes.pi_map_apply, FunctorToTypes.pi_map_apply,
-    perfectAlgebraWittLatticeFunctor_map_apply, perfectAlgebraWittLatticeFunctor_map_apply]
-  exact hI i T.property.natCast_eq_zero (f.hom.hom : S.obj →+* T.obj)
+        I ≤ RingHom.ker (f.hom.hom : S.obj →+* T.obj) :=
+  exists_ideal_map_mem_wittRelativePositionLELocus_iff μ _ _ Λ
 
 end TauCeti.AffineGrassmannian

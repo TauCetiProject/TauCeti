@@ -130,6 +130,11 @@ universe containing `I`, so that they lie in the same universe as the tuples. -/
 def pi.π {I : Type w'} (F : I → C ⥤ Type (max w w')) (i : I) : pi F ⟶ F i where
   app _ := ↾fun x ↦ x i
 
+/-- The projection to the entry `i`, evaluated at a tuple. -/
+lemma pi.π_app_apply {I : Type w'} (F : I → C ⥤ Type (max w w')) (i : I) {A : C}
+    (x : (pi F).obj A) : (pi.π F i).app A x = x i :=
+  (rfl)
+
 /-- The morphism to the functor of tuples given by a family of morphisms `G ⟶ F i`. -/
 def pi.lift {I : Type w'} {F : I → C ⥤ Type (max w w')} {G : C ⥤ Type (max w w')}
     (τ : ∀ i, G ⟶ F i) : G ⟶ pi F where
