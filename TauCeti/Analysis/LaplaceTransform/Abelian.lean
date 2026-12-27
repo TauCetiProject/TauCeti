@@ -9,6 +9,7 @@ public import Mathlib.Analysis.SpecialFunctions.Gamma.Basic
 public import Mathlib.MeasureTheory.Function.LocallyIntegrable
 public import Mathlib.MeasureTheory.Integral.Bochner.Set
 import Mathlib.Analysis.SpecialFunctions.Gaussian.GaussianIntegral
+import TauCeti.Analysis.Asymptotics.Lemmas
 import TauCeti.Analysis.LaplaceTransform.Elementary
 import TauCeti.Analysis.SpecialFunctions.Pow.Complex
 import TauCeti.Analysis.SpecialFunctions.Exp.Decay
@@ -61,32 +62,9 @@ noncomputable section
 open Filter MeasureTheory Set Asymptotics
 open scoped Topology
 
-namespace Complex
-
-/-- For `t > 0`, `‖x‖ = t ^ Re ν * ‖t ^ (-ν) • x‖`: a vector is bounded by `C t ^ Re ν` exactly
-when its product with `t ^ (-ν)` is bounded by `C`. -/
-theorem norm_eq_rpow_mul_norm_ofReal_cpow_neg_smul {E : Type*} [NormedAddCommGroup E]
-    [NormedSpace ℂ E] {ν : ℂ} {t : ℝ} (ht : 0 < t) (x : E) :
-    ‖x‖ = t ^ ν.re * ‖(t : ℂ) ^ (-ν) • x‖ := by
-  rw [norm_smul, norm_cpow_eq_rpow_re_of_pos ht, neg_re, Real.rpow_neg ht.le,
-    mul_inv_cancel_left₀ (Real.rpow_pos_of_pos ht _).ne']
-
-end Complex
-
 namespace TauCeti
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
-
-/-- If `t^{-ν} g(t)` converges as `t → ∞`, for any complex `ν`, then `g(t) = O(t^{Re ν})`. -/
-theorem isBigO_rpow_re_of_tendsto_cpow_neg_smul {g : ℝ → E} {ν : ℂ} {A : E}
-    (hA : Tendsto (fun t : ℝ ↦ (t : ℂ) ^ (-ν) • g t) atTop (𝓝 A)) :
-    g =O[atTop] fun t ↦ t ^ ν.re := by
-  refine IsBigO.of_bound (‖A‖ + 1) ?_
-  filter_upwards [hA.norm.eventually (gt_mem_nhds (lt_add_one ‖A‖)), eventually_gt_atTop 0]
-    with t hbound ht
-  rw [Complex.norm_eq_rpow_mul_norm_ofReal_cpow_neg_smul (ν := ν) ht,
-    Real.norm_of_nonneg (by positivity), mul_comm]
-  gcongr
 
 /-- If `f` is locally integrable on `[0, ∞)` and `t^{-ν} f(t)` converges as `t → ∞`, for any
 complex `ν`, then the Laplace integrand `t ↦ e^{-st} f(t)` is integrable on `(0, ∞)` for every `s`

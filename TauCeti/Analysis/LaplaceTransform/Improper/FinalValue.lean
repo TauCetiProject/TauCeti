@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.SpecialFunctions.Gamma.Basic
 public import TauCeti.Analysis.LaplaceTransform.Improper.Basic
 import Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics
+import TauCeti.Analysis.Asymptotics.Lemmas
 import TauCeti.Analysis.LaplaceTransform.Abelian
 
 /-!
