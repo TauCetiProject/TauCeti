@@ -10,6 +10,7 @@ public import TauCeti.RepresentationTheory.Irreducible
 public import TauCeti.RepresentationTheory.RestrictScalars
 import Mathlib.RepresentationTheory.Submodule
 import Mathlib.RingTheory.Flat.FaithfullyFlat.Basic
+import TauCeti.RepresentationTheory.Intertwining.Center
 import TauCeti.RepresentationTheory.Irreducible.Density
 
 /-!
@@ -132,9 +133,7 @@ theorem isSimpleModule_asModule_baseChange_of_finrank_end_eq_one {L : Type*} [Fi
   rw [← irreducible_iff_isSimpleModule_asModule]
   refine ((irreducible_iff_isSimpleModule_asModule ρ).2
     inferInstance).isIrreducible_baseChange_of_algebraMap_intertwiningMap_surjective ?_ L
-  intro f
-  obtain ⟨c, hc⟩ := (Algebra.finrank_eq_one_iff_bijective_algebraMap.1 h).surjective
-    (IntertwiningMap.equivAlgEnd (ρ := ρ) f)
-  exact ⟨c, (IntertwiningMap.equivAlgEnd (ρ := ρ)).injective (by rw [AlgEquiv.commutes, hc])⟩
+  exact (Algebra.finrank_eq_one_iff_bijective_algebraMap.1
+    ((IntertwiningMap.equivAlgEnd (ρ := ρ)).toLinearEquiv.finrank_eq.trans h)).surjective
 
 end Representation

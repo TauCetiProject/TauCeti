@@ -59,10 +59,6 @@ theorem smul_def (f : IntertwiningMap ρ ρ) (v : V) : f • v = f v :=
 instance instIsScalarTowerSelf : IsScalarTower k (IntertwiningMap ρ ρ) V where
   smul_assoc _ _ _ := rfl
 
-/-- Equivariant endomorphisms commute with the scalars of `k`. -/
-instance instSMulCommClassSelf : SMulCommClass (IntertwiningMap ρ ρ) k V where
-  smul_comm f c v := map_smul f c v
-
 end IntertwiningMap
 
 variable (ρ) in

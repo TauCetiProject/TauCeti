@@ -8,10 +8,13 @@ module
 public import TauCeti.RepresentationTheory.BaseChange
 public import TauCeti.RepresentationTheory.Intertwining.DirectSum
 public import TauCeti.RepresentationTheory.Intertwining.EndModule
+public import TauCeti.RepresentationTheory.Subrepresentation.GenEigenspace
 public import TauCeti.RingTheory.TotallySplit
+import TauCeti.Algebra.Algebra.Pi
 import TauCeti.RepresentationTheory.BaseChange.AbsoluteSimplicity
 import TauCeti.RepresentationTheory.BaseChange.Intertwiner
-import TauCeti.RingTheory.Etale.EmbeddingEigenspace
+import TauCeti.RingTheory.Idempotents.Eigenspace
+import TauCeti.RingTheory.TensorProduct.PartitionQuotient
 
 /-!
 # Decomposing a scalar extension along the endomorphism field
@@ -77,23 +80,14 @@ section Defs
 variable {k E L G V : Type*} [CommRing k] [Semiring E] [Algebra k E] [CommRing L] [Algebra k L]
   [Monoid G] [AddCommGroup V] [Module k V] {ρ : Representation k G V}
 
-/-- The scalar extension of an equivariant endomorphism commutes with the group. -/
-private theorem baseChange_toLinearMap_apply_baseChange_apply (f : IntertwiningMap ρ ρ) (g : G)
-    (x : L ⊗[k] V) :
-    f.toLinearMap.baseChange L (baseChange L ρ g x) =
-      baseChange L ρ g (f.toLinearMap.baseChange L x) := by
-  simpa only [← IntertwiningMap.toLinearMap_apply, IntertwiningMap.toLinearMap_baseChange] using
-    (f.baseChange L).isIntertwining _ _ g x
-
 /-- The **embedding eigenspace** of `L ⊗[k] ρ` at a `k`-algebra map `φ : E → L`, for a `k`-algebra
 `E` acting on `ρ` through `α`: the subrepresentation of the vectors on which every `e : E` acts as
 the scalar `φ e`. -/
 def embeddingEigenspace (α : E →ₐ[k] IntertwiningMap ρ ρ) (φ : E →ₐ[k] L) :
-    Subrepresentation (baseChange L ρ) where
-  toSubmodule := ⨅ e, Module.End.eigenspace ((α e).toLinearMap.baseChange L) (φ e)
-  apply_mem_toSubmodule g x hx := by
-    simp only [Submodule.mem_iInf, Module.End.mem_eigenspace_iff] at hx ⊢
-    exact fun e ↦ by rw [baseChange_toLinearMap_apply_baseChange_apply, hx e, map_smul]
+    Subrepresentation (baseChange L ρ) :=
+  (baseChange L ρ).iInfGenEigenspaceSubrepresentation
+    (S := fun e ↦ (α e).toLinearMap.baseChange L)
+    (fun e g ↦ (α e).toLinearMap_baseChange L ▸ ((α e).baseChange L).isIntertwining' g) φ fun _ ↦ 1
 
 /-- A vector lies in the embedding eigenspace at `φ` if and only if every `e : E` acts on it as the
 scalar `φ e`. -/
@@ -101,7 +95,7 @@ scalar `φ e`. -/
 theorem mem_embeddingEigenspace {α : E →ₐ[k] IntertwiningMap ρ ρ} {φ : E →ₐ[k] L}
     {x : L ⊗[k] V} :
     x ∈ embeddingEigenspace α φ ↔ ∀ e, (α e).toLinearMap.baseChange L x = φ e • x := by
-  simp [← Subrepresentation.mem_toSubmodule, embeddingEigenspace, Submodule.mem_iInf]
+  simp [embeddingEigenspace]
 
 /-- The action of `L ⊗[k] E` on `L ⊗[k] V` by `L`-linear operators, `a ⊗ e` acting by
 `a • (L ⊗ α e)`. -/
@@ -124,8 +118,8 @@ private theorem tensorAction_baseChange_apply (α : E →ₐ[k] IntertwiningMap 
   induction t with
   | add t u ht hu => simp only [map_add, LinearMap.add_apply, ht, hu]
   | tmul a e =>
-    rw [tensorAction_tmul, tensorAction_tmul, baseChange_toLinearMap_apply_baseChange_apply,
-      map_smul]
+    rw [tensorAction_tmul, tensorAction_tmul, ← IntertwiningMap.coe_baseChange,
+      IntertwiningMap.isIntertwining, map_smul]
 
 end Defs
 
@@ -159,8 +153,8 @@ private theorem tensorAction_coordIdempotent_mem (φ : E →ₐ[k] L) (x : L ⊗
   classical
   refine mem_embeddingEigenspace.2 fun e ↦ ?_
   have h : (1 : L) ⊗ₜ[k] e * coordIdempotent k E L φ = φ e • coordIdempotent k E L φ := by
-    refine (tensorProductEquivPi k L E).injective (funext fun ψ ↦ ?_)
-    obtain rfl | hψ := eq_or_ne ψ φ <;> simp [coordIdempotent, *]
+    simpa only [coordIdempotent, tensorProductEquivPi_tmul, one_mul, ← Algebra.smul_def] using
+      (tensorProductEquivPi k L E).mul_symm_single_one φ (1 ⊗ₜ e)
   rw [← one_smul L ((α e).toLinearMap.baseChange L _), ← tensorAction_tmul, ← mul_apply_eq_comp,
     ← map_mul, h, map_smul, LinearMap.smul_apply]
 
@@ -186,19 +180,16 @@ theorem isInternal_embeddingEigenspace [DecidableEq (E →ₐ[k] L)] :
   let _ : Module (L ⊗[k] E) (L ⊗[k] V) := Module.compHom _ (tensorAction L α).toRingHom
   have : IsScalarTower L (L ⊗[k] E) (L ⊗[k] V) :=
     ⟨fun a t x ↦ LinearMap.congr_fun (map_smul (tensorAction L α) a t) x⟩
-  convert TauCeti.Algebra.IsFiniteSplit.isInternal_jointEigenspace_liftEquivRight
-    (K := k) (Ω := L) (A := E) (T := L) (M := L ⊗[k] V) using 2 with φ
+  have := TauCeti.Algebra.IsFiniteSplit.finite_algHom k L E
+  convert (tensorProductEquivPi k L E).isInternal_jointEigenspace_evalAlgHom_comp
+    (M := L ⊗[k] V) using 2 with φ
   ext x
   rw [AlgHom.mem_jointEigenspace, Subrepresentation.mem_toSubmodule]
   -- The scalar action of `t` is `tensorAction L α t`, by definition of the module structure.
-  refine ⟨fun hx t ↦ (tensorAction_apply_of_mem hx t).trans ?_, fun hx ↦
+  refine ⟨fun hx t ↦ tensorAction_apply_of_mem hx t, fun hx ↦
     mem_embeddingEigenspace.2 fun e ↦ ?_⟩
-  · congr 1
-    induction t with
-    | add t u ht hu => simp [ht, hu]
-    | tmul a e => simp
-  · simpa [tensorAction_tmul] using
-      (show tensorAction L α (1 ⊗ₜ e) x = _ from hx (1 ⊗ₜ e))
+  simpa [tensorAction_tmul] using
+    (show tensorAction L α (1 ⊗ₜ e) x = _ from hx (1 ⊗ₜ e))
 
 /-- The direct sum of the embedding eigenspaces is equivalent to `L ⊗[k] ρ`, by the sum of the
 inclusions. -/
@@ -284,22 +275,15 @@ the structure map `E → L`. -/
 private theorem tensorAction_coordIdempotent_eq_zero (hα : ∀ e v, α e v = e • v) {x : L ⊗[k] V}
     (hx : TensorProduct.mapOfCompatibleSMul E k L L V x = 0) :
     tensorAction L α (coordIdempotent k E L (IsScalarTower.toAlgHom k E L)) x = 0 := by
-  set ε := coordIdempotent k E L (IsScalarTower.toAlgHom k E L)
-  -- The operator of the idempotent is balanced over `E`, so it factors through `L ⊗[E] V`.
-  let s : L ⊗[E] V →+ L ⊗[k] V := TensorProduct.liftAddHom
-    ((tensorAction L α ε).toAddMonoidHom.compHom.comp
-      (LinearMap.toAddMonoidHom'.comp (TensorProduct.mk k L V).toAddMonoidHom)) fun e a v ↦ by
-    have h := tensorAction_apply_of_mem
-      (tensorAction_coordIdempotent_mem α (IsScalarTower.toAlgHom k E L) (a ⊗ₜ v)) (1 ⊗ₜ e)
-    rw [← mul_apply_eq_comp, ← map_mul, mul_comm, map_mul, mul_apply_eq_comp, ← map_smul,
-      tensorAction_tmul] at h
-    simpa [hα, TensorProduct.smul_tmul', Algebra.smul_def] using h.symm
-  have hs (y : L ⊗[k] V) :
-      s (TensorProduct.mapOfCompatibleSMul E k L L V y) = tensorAction L α ε y := by
-    induction y with
-    | add y z hy hz => simp only [map_add, hy, hz]
-    | tmul a v => rfl
-  rw [← hs, hx, map_zero]
+  rw [← LinearMap.mem_ker, ← TauCeti.embeddingKernel_eq_ker] at hx
+  refine LinearMap.mem_ker.1 (TauCeti.embeddingKernel_le_iff.2 (fun e v ↦ ?_) hx)
+  -- The operator of the idempotent is balanced over `E`, so it kills the generators.
+  have h := tensorAction_apply_of_mem
+    (tensorAction_coordIdempotent_mem α (IsScalarTower.toAlgHom k E L) (1 ⊗ₜ v)) (1 ⊗ₜ e)
+  rw [← mul_apply_eq_comp, ← map_mul, mul_comm, map_mul, mul_apply_eq_comp, ← map_smul,
+    tensorAction_tmul] at h
+  rw [LinearMap.mem_ker, map_sub, sub_eq_zero]
+  simpa [hα, TensorProduct.smul_tmul', Algebra.smul_def] using h.symm
 
 omit [Algebra.IsFiniteSplit L (L ⊗[k] E)] in
 /-- The map `L ⊗[k] V → L ⊗[E] V` is equivariant. -/

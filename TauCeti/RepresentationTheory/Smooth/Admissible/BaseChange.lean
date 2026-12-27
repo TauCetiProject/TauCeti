@@ -37,8 +37,6 @@ map of `k'`.
 ## Main results
 
 * `Representation.isAdmissible_baseChange`: flat scalar extension preserves admissibility.
-* `Representation.isAdmissible_embeddingEigenspace`: the embedding eigenspaces of a flat scalar
-  extension are admissible.
 * `Representation.IsIrreducible.isIrreducible_baseChange_overEnd_of_isAdmissible`: `ρ` is absolutely
   irreducible over its endomorphism field.
 * `Representation.IsIrreducible.isInternal_embeddingEigenspace_of_isAdmissible`: the decomposition
@@ -75,14 +73,6 @@ instance isAdmissible_baseChange [IsAdmissible ρ] : IsAdmissible (baseChange B 
     have := IsAdmissible.finite_invariants (ρ := ρ) U hU
     exact Module.Finite.of_surjective _
       (invariantsBaseChangeMap_comp_subtype_surjective_of_isCompact (B := B) (ρ := ρ) hU)
-
-/-- The embedding eigenspaces of a flat scalar extension of an admissible representation are
-admissible, over a noetherian ring. -/
-instance isAdmissible_embeddingEigenspace [IsNoetherianRing B] [IsAdmissible ρ] {E : Type*}
-    [Semiring E] [Algebra A E] (α : E →ₐ[A] IntertwiningMap ρ ρ) (φ : E →ₐ[A] B) :
-    IsAdmissible (V := (embeddingEigenspace α φ).toSubmodule)
-      (embeddingEigenspace α φ).toRepresentation :=
-  Subrepresentation.isAdmissible_toRepresentation _
 
 end Admissible
 
