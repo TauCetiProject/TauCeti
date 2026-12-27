@@ -10,6 +10,7 @@ public import TauCeti.LinearAlgebra.ExteriorPower.Basic
 public import TauCeti.RepresentationTheory.ExteriorPower
 public import TauCeti.Topology.VectorBundle.SpinStructure.Spinor
 import TauCeti.Analysis.Normed.Module.FiniteDimension.ContinuousSMul
+import TauCeti.Analysis.Normed.Module.QuadraticMap
 import TauCeti.RepresentationTheory.Continuous.ExteriorPower
 
 /-!
@@ -124,8 +125,7 @@ theorem norm_vectorRepresentation_apply (g : SpinC) (v : V) :
     (QuadraticMap.mem_specialOrthogonalGroup_iff.mp
       (spinCGroup.toSpecialOrthogonal Q (b.ne_zero_of_neg_norm_sq hQ)
         (b.realSpinCGroupHom hQ hpos (b.ne_zero_of_neg_norm_sq hQ) g)).property).1 v
-  rw [hQ, hQ, neg_inj] at h
-  exact (sq_eq_sq₀ (norm_nonneg _) (norm_nonneg _)).1 h
+  exact QuadraticForm.norm_eq_norm_of_eq_neg_norm_sq hQ hQ h
 
 omit [Fact (finrank ℝ V = 4)] in
 /-- Rotating a fixed vector of `V` by `π(g)` is continuous in `g ∈ Spinᶜ(4)`. -/
