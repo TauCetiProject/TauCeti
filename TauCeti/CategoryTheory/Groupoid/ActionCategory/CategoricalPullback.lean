@@ -14,7 +14,7 @@ public import TauCeti.GroupTheory.DoubleCoset.TwoSided
 # Two-sided action groupoids as categorical pullbacks
 
 Let `F : A ⥤ D` and `G : B ⥤ D` be functors and `e : F.obj X ≅ G.obj Y` an isomorphism. The group
-`Aut Y × Aut X` acts on `Aut (F.obj X)` by `(h₁, h₂) • g = (e G(h₁) e⁻¹) * g * F(h₂)⁻¹`. When
+`Aut Y × Aut X` acts on `Aut (F.obj X)` by `(h₁, h₂) • g = (e ≫ G(h₁) ≫ e⁻¹) * g * F(h₂)⁻¹`. When
 every endomorphism of `X` and every endomorphism of `Y` is invertible, for example when `A` and `B`
 are groupoids, the action groupoid of this action is equivalent to the full subcategory of the
 categorical pullback of `F` and `G` on the triples `(M, N, φ : F.obj M ≅ G.obj N)` with `M`
