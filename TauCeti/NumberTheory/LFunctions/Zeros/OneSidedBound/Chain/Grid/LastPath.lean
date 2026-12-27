@@ -41,7 +41,8 @@ the box counts of `lastPathColumns`
   positive definite.
 * `TauCeti.OneSidedBound.AdmissibleData.exists_lastPathWeights`: existence of the common column
   multiplicities and determinant exponents along each half of the last path.
-* `TauCeti.OneSidedBound.AdmissibleData.isDoubledHCParameter_lastPathColumns`,
+* `TauCeti.OneSidedBound.AdmissibleData.lastPathColumns_zero`,
+  `TauCeti.OneSidedBound.AdmissibleData.isDoubledHCParameter_lastPathColumns`,
   `TauCeti.OneSidedBound.AdmissibleData.lastPathColumns_eq_zero_of_lt_of_lt`,
   `TauCeti.OneSidedBound.AdmissibleData.lastPathDetExp_eq_gridWeight_add`,
   `TauCeti.OneSidedBound.AdmissibleData.gridWeight_eq_lastPathDetExp_succ`: characteristic
@@ -106,6 +107,13 @@ theorem strictMono_card_lastPathIndex (z : Bool) :
     ThetaLift.strictMono_card_gridIndex_left z (3 ^ D.e' + 1 - 2 ^ D.e - 1 + 2 ^ D.e)
       (5 * 3 ^ D.e') (2 ^ D.e) (by positivity)
 
+/-- Every node on the last path has nonempty index type. -/
+private theorem nonempty_lastPathIndex (z : Bool) (j : ℕ) : Nonempty (D.LastPathIndex z j) :=
+  ⟨Sum.inl ⟨0, by
+    rw [D.three_pow_add_one_sub_two_pow_sub_one_add_two_pow]
+    have := Nat.one_le_pow D.e' 3 (by norm_num)
+    omega⟩⟩
+
 /-! ### Weights along the last path -/
 
 /-- The step weight identity along a half of the last path: the lower-end weight at step `j`
@@ -138,6 +146,7 @@ private theorem gridWeight_lastPath_eq_add_colStep (z : Bool) (j : ℕ) (τ : In
 through the nodes `(z, j, 2 ^ D.e)`. There exist column multiplicities `κ` and determinant
 exponents `e j` such that:
 
+* there are no columns of height `0`;
 * no column has height strictly between the ranks of `(z, j, 2 ^ D.e)` and `(z, j + 1, 2 ^ D.e)`;
 * `e j` is the upper-end weight `D.gridWeight z j (card (LastPathIndex z (j + 1)))` plus the
   number of columns of height `card (LastPathIndex z j)`;
@@ -146,6 +155,7 @@ exponents `e j` such that:
   parameter `-D.gridParam z 0 j (2 ^ D.e) τ`. -/
 theorem exists_lastPathWeights (z : Bool) :
     ∃ (κ : InfinitePlace E → ℕ → ℕ) (e : ℕ → InfinitePlace E → ℤ),
+      (∀ τ : InfinitePlace E, κ τ 0 = 0) ∧
       (∀ j : ℕ, ∀ τ : InfinitePlace E, ∀ h,
         Fintype.card (D.LastPathIndex z j) < h → h < Fintype.card (D.LastPathIndex z (j + 1)) →
           κ τ h = 0) ∧
@@ -167,42 +177,43 @@ theorem exists_lastPathWeights (z : Bool) :
   let colStep : ℕ := 2 * ((3 : ℕ) ^ D.e') ^ 8 - (5 * 3 ^ D.e' + z.toNat)
   let κ₁ : ℕ → ℕ := (Set.range fun j ↦ Fintype.card (ι j)).indicator fun _ ↦ colStep
   have h_base (τ : InfinitePlace E) :
-      ∃ κτ : ℕ → ℕ, (∀ h > Fintype.card (ι 0), κτ h = κ₁ h) ∧
+      ∃ κτ : ℕ → ℕ, κτ 0 = 0 ∧ (∀ h > Fintype.card (ι 0), κτ h = κ₁ h) ∧
         IsDoubledHCParameter κτ
           (D.gridWeight z 0 (Fintype.card (ι 1)) τ + κτ (Fintype.card (ι 0)))
           (-D.gridParam z 0 0 (2 ^ D.e) τ) := by
     have h0 := h_edge 0 (Nat.two_pow_pos D.e)
     obtain ⟨hinj, hpar, -⟩ := ((paramsCorrespond_iff ..).1 h0 τ).left
-    refine exists_isDoubledHCParameter_of_le hinj hpar (fun i ↦ ?_) κ₁
-    have hle := h0.le_div_two_add τ i
-    simp only [zero_add] at hle
-    obtain ⟨k, hk⟩ := hpar i
-    omega
-  choose κ h_above h_param using h_base
+    obtain ⟨κτ, hκ_above, hκ_param⟩ := exists_isDoubledHCParameter_of_le hinj hpar
+      (e₀ := D.gridWeight z 0 (Fintype.card (ι 1)) τ) (fun i ↦ by
+        have hle := h0.le_div_two_add τ i; obtain ⟨k, hk⟩ := hpar i; simp only [zero_add] at hle
+        omega) κ₁
+    refine ⟨Function.update κτ 0 0, Function.update_self ..,
+      fun h hh ↦ by rw [Function.update_of_ne (by omega), hκ_above h hh], ?_⟩
+    rw [Function.update_of_ne (Fintype.card_pos_iff.mpr (D.nonempty_lastPathIndex z 0)).ne']
+    refine isDoubledHCParameter_iff.mpr ⟨hκ_param.injective, fun i ↦
+      (hκ_param.exists_lt_eq i).imp fun p ⟨hp, hi⟩ ↦ ⟨hp, hi.trans <| by
+        rw [doubledHCParameter_eq, doubledHCParameter_eq, sum_congr rfl fun k hk ↦
+          congrArg Nat.cast
+            (Function.update_of_ne ((Nat.zero_le p).trans_lt (mem_Ioo.mp hk).1).ne' 0 κτ).symm]⟩⟩
+  choose κ h_zero0 h_above h_param using h_base
   let e (j : ℕ) (τ : InfinitePlace E) : ℤ :=
     D.gridWeight z j (Fintype.card (ι (j + 1))) τ + κ τ (Fintype.card (ι j))
   have h_zero (j : ℕ) (τ : InfinitePlace E) (h : ℕ)
       (hlo : Fintype.card (ι j) < h) (hhi : h < Fintype.card (ι (j + 1))) : κ τ h = 0 := by
     rw [h_above τ h ((h_mono.monotone j.zero_le).trans_lt hlo)]
-    refine Set.indicator_of_notMem ?_ _
-    rintro ⟨k, hk⟩
-    exact h_mono.monotone.ne_of_lt_of_lt_nat j hlo hhi k hk
+    exact Set.indicator_of_notMem
+      (by rintro ⟨k, hk⟩; exact h_mono.monotone.ne_of_lt_of_lt_nat j hlo hhi k hk) _
   have h_next (j : ℕ) : D.gridWeight z j (Fintype.card (ι j)) = e (j + 1) := by
     funext τ
     have h_col : κ τ (Fintype.card (ι (j + 1))) = colStep := by
-      rw [h_above τ _ (h_mono j.succ_pos)]
-      simp [κ₁]
-    simp only [e, h_col, colStep]
-    exact D.gridWeight_lastPath_eq_add_colStep z j τ
-  refine ⟨κ, e, h_zero, fun _ _ ↦ rfl, h_next, fun j hj τ ↦ ?_⟩
+      rw [h_above τ _ (h_mono j.succ_pos)]; simp [κ₁]
+    simpa only [e, h_col, colStep] using D.gridWeight_lastPath_eq_add_colStep z j τ
+  refine ⟨κ, e, h_zero0, h_zero, fun _ _ ↦ rfl, h_next, fun j hj τ ↦ ?_⟩
   induction j with
   | zero => exact h_param τ
   | succ j ih =>
-    have h_ih : IsDoubledHCParameter (κ τ)
-        (D.gridWeight z j (Fintype.card (ι (j + 1))) τ + κ τ (Fintype.card (ι j)))
-        (-D.gridParam z 0 j (2 ^ D.e) τ) := ih (Nat.le_of_succ_le hj)
-    have h_step := (h_ih.isBlockRule_one_one_iff (h_mono j.lt_add_one) (h_zero j τ) _).1
-      ((paramsCorrespond_iff ..).1 (h_edge j hj) τ)
+    have h_step := ((ih (Nat.le_of_succ_le hj)).isBlockRule_one_one_iff (h_mono j.lt_add_one)
+      (h_zero j τ) _).1 ((paramsCorrespond_iff ..).1 (h_edge j hj) τ)
     rwa [congrFun (h_next j) τ] at h_step
 
 /-- The column multiplicities of the weights along the half `z` of the last path. -/
@@ -213,13 +224,18 @@ def lastPathColumns (z : Bool) : InfinitePlace E → ℕ → ℕ :=
 def lastPathDetExp (z : Bool) : ℕ → InfinitePlace E → ℤ :=
   (D.exists_lastPathWeights z).choose_spec.choose
 
+/-- There are no columns of height `0` in `lastPathColumns z`. -/
+@[simp] theorem lastPathColumns_zero (z : Bool) (τ : InfinitePlace E) :
+    D.lastPathColumns z τ 0 = 0 :=
+  (D.exists_lastPathWeights z).choose_spec.choose_spec.1 τ
+
 /-- No column of `lastPathColumns z` has height strictly between the ranks of consecutive nodes on
 the half `z` of the last path. -/
 theorem lastPathColumns_eq_zero_of_lt_of_lt (z : Bool) (j : ℕ) (τ : InfinitePlace E) {h : ℕ}
     (hlo : Fintype.card (D.LastPathIndex z j) < h)
     (hhi : h < Fintype.card (D.LastPathIndex z (j + 1))) :
     D.lastPathColumns z τ h = 0 :=
-  (D.exists_lastPathWeights z).choose_spec.choose_spec.1 j τ h hlo hhi
+  (D.exists_lastPathWeights z).choose_spec.choose_spec.2.1 j τ h hlo hhi
 
 /-- The determinant exponent at node `(z, j, 2 ^ D.e)` equals the upper-end weight of the step from
 `j` to `j + 1` plus the number of columns of height `card (LastPathIndex z j)`. -/
@@ -227,13 +243,13 @@ theorem lastPathDetExp_eq_gridWeight_add (z : Bool) (j : ℕ) (τ : InfinitePlac
     D.lastPathDetExp z j τ =
       D.gridWeight z j (Fintype.card (D.LastPathIndex z (j + 1))) τ +
         D.lastPathColumns z τ (Fintype.card (D.LastPathIndex z j)) :=
-  (D.exists_lastPathWeights z).choose_spec.choose_spec.2.1 j τ
+  (D.exists_lastPathWeights z).choose_spec.choose_spec.2.2.1 j τ
 
 /-- The lower-end weight of the edge from `(z, j, 2 ^ D.e)` to `(z, j + 1, 2 ^ D.e)` is the
 determinant exponent at `(z, j + 1, 2 ^ D.e)`. -/
 theorem gridWeight_eq_lastPathDetExp_succ (z : Bool) (j : ℕ) :
     D.gridWeight z j (Fintype.card (D.LastPathIndex z j)) = D.lastPathDetExp z (j + 1) :=
-  (D.exists_lastPathWeights z).choose_spec.choose_spec.2.2.1 j
+  (D.exists_lastPathWeights z).choose_spec.choose_spec.2.2.2.1 j
 
 /-- For `j ≤ 2 ^ D.e`, the weight `(lastPathColumns z τ, lastPathDetExp z j τ)` has doubled
 Harish-Chandra parameter `-D.gridParam z 0 j (2 ^ D.e) τ`. -/
@@ -241,7 +257,7 @@ theorem isDoubledHCParameter_lastPathColumns (z : Bool) {j : ℕ} (hj : j ≤ 2 
     (τ : InfinitePlace E) :
     IsDoubledHCParameter (D.lastPathColumns z τ) (D.lastPathDetExp z j τ)
       (-D.gridParam z 0 j (2 ^ D.e) τ) :=
-  (D.exists_lastPathWeights z).choose_spec.choose_spec.2.2.2 j hj τ
+  (D.exists_lastPathWeights z).choose_spec.choose_spec.2.2.2.2 j hj τ
 
 /-! ### Character weights along the last path -/
 
@@ -267,11 +283,7 @@ theorem hasWeightTamePart_gridChar_lastPathDetExp [IsCMField E] {m : ℕ}
 at most `20 * D.b`. -/
 theorem abs_lastPathDetExp_le (z : Bool) {j : ℕ} (hj : j ≤ 2 ^ D.e) (τ : InfinitePlace E) :
     |D.lastPathDetExp z j τ| ≤ (20 * D.b : ℕ) := by
-  have : Nonempty (D.LastPathIndex z j) :=
-    ⟨Sum.inl ⟨0, by
-      rw [D.three_pow_add_one_sub_two_pow_sub_one_add_two_pow]
-      have := Nat.one_le_pow D.e' 3 (by norm_num)
-      omega⟩⟩
+  have : Nonempty (D.LastPathIndex z j) := D.nonempty_lastPathIndex z j
   refine (D.isDoubledHCParameter_lastPathColumns z hj τ).abs_le fun a ↦ ?_
   simpa only [Pi.neg_apply, abs_neg] using D.abs_gridParam_le z hj (by simp) τ a
 
