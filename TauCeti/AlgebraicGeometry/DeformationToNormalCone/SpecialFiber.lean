@@ -13,7 +13,6 @@ import TauCeti.AlgebraicGeometry.DeformationToNormalCone.Rees
 import TauCeti.AlgebraicGeometry.IdealSheaf.Affine
 import TauCeti.AlgebraicGeometry.IdealSheaf.OfIdealTop
 import TauCeti.AlgebraicGeometry.RelativeSpec.BaseChange
-import TauCeti.AlgebraicGeometry.RelativeSpec.GluingLift
 import TauCeti.RingTheory.ReesAlgebra.Extended.SpecialFiber
 
 /-!
@@ -33,6 +32,8 @@ fibre and the normal cone are closed subschemes of the relative spectrum of the 
 * `AlgebraicGeometry.Scheme.Hom.normalConeToDeformationSpace`: the morphism `C_X Y ⟶ M`.
 * `AlgebraicGeometry.Scheme.Hom.isPullback_normalConeToDeformationSpace`: it is the base change of
   the zero section of the affine line over `Y`.
+* `AlgebraicGeometry.Scheme.Hom.isClosedImmersion_normalConeToDeformationSpace`: it is a closed
+  immersion.
 
 ## References
 
@@ -57,6 +58,15 @@ variable {Y : Scheme.{u}} (I : Y.IdealSheafData)
 /-- The fibre of the deformation space over the zero section. -/
 private abbrev specialFiber : Scheme.{u} :=
   pullback I.deformationSpaceToAffineLine (AffineSpace.zeroSection (ULift.{u} Unit) Y)
+
+/-- The parameter vanishes on every scheme over the zero section. This is stated for an arbitrary
+morphism `c`, since the kernel would otherwise unfold the embedding of the normal cone. -/
+private lemma appTop_parameter_eq_zero {C : Scheme.{u}} {c : C ⟶ I.deformationSpace} {p : C ⟶ Y}
+    (h : c ≫ I.deformationSpaceToAffineLine = p ≫ AffineSpace.zeroSection (ULift.{u} Unit) Y) :
+    c.appTop I.deformationSpaceParameter = 0 := by
+  rw [← I.deformationSpaceToAffineLine_appTop_coord (ULift.up ()), ← ConcreteCategory.comp_apply,
+    ← Scheme.Hom.comp_appTop, h, Scheme.Hom.comp_appTop, ConcreteCategory.comp_apply,
+    AffineSpace.zeroSection_appTop_coord, map_zero]
 
 /-- The morphism from the special fibre to the relative spectrum of the Rees algebra. -/
 private def specialFiberToReesSpec : I.specialFiber ⟶ I.reesCommMon.relativeSpec :=
@@ -276,6 +286,25 @@ theorem isPullback_normalConeToDeformationSpace :
   · rw [Iso.refl_hom, Category.id_comp, asIso_hom, Category.assoc, i.liftCoborder_ι]
   · rw [Iso.refl_hom, Iso.refl_hom, Category.comp_id, Category.id_comp]
   · rw [Iso.refl_hom, Category.comp_id, asIso_hom]
+
+/-- The embedding of the normal cone in the deformation space lies over `C_X Y ⟶ X ⟶ Y`. -/
+@[reassoc (attr := simp)]
+lemma normalConeToDeformationSpace_toBase :
+    i.normalConeToDeformationSpace ≫ i.ker.deformationSpaceToBase = i.normalConeToBase ≫ i := by
+  rw [← deformationSpaceToAffineLine_over, i.isPullback_normalConeToDeformationSpace.w_assoc,
+    AffineSpace.zeroSection_over, Category.comp_id]
+
+/-- The parameter of the deformation space vanishes on the normal cone. -/
+@[simp]
+lemma normalConeToDeformationSpace_appTop_parameter :
+    i.normalConeToDeformationSpace.appTop i.ker.deformationSpaceParameter = 0 :=
+  i.ker.appTop_parameter_eq_zero i.isPullback_normalConeToDeformationSpace.w
+
+/-- The normal cone is a closed subscheme of the deformation space. -/
+instance isClosedImmersion_normalConeToDeformationSpace :
+    IsClosedImmersion i.normalConeToDeformationSpace :=
+  MorphismProperty.of_isPullback (P := @IsClosedImmersion)
+    i.isPullback_normalConeToDeformationSpace.flip inferInstance
 
 end Hom
 

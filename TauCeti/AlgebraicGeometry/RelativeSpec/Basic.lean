@@ -186,6 +186,12 @@ lemma map_comp_relativeGluingDataChart {U V : X.AffineZariskiSite} (i : U ⟶ V)
     Spec.map (F.map i.op) ≫ relativeGluingDataChart H V = relativeGluingDataChart H U :=
   colimit.w (relativeGluingData H).functor i
 
+/-- The transition maps between the charts of the glued scheme are the spectra of the restriction
+maps of `F`. -/
+lemma relativeGluingData_functor_map {U V : X.AffineZariskiSite} (i : U ⟶ V) :
+    (relativeGluingData H).functor.map i = Spec.map (F.map i.op) :=
+  (rfl)
+
 lemma relativeGluingData_cover_X
     (U : X.AffineZariskiSite) : (relativeGluingData H).cover.X U = Spec (F.obj (op U)) :=
   (rfl)
@@ -215,6 +221,24 @@ lemma isPullback_relativeGluingDataChart
     IsPullback (Spec.map (α.app (op U)) ≫ U.property.isoSpec.inv)
       (relativeGluingDataChart H U) U.val.ι (relativeGluingData H).toBase :=
   (relativeGluingData H).isPullback_natTrans_ι_toBase U
+
+/-- The chart over an affine open `U` is the base change of the structure morphism along the
+morphism `Spec Γ(X, U) ⟶ X`. -/
+lemma isPullback_relativeGluingDataChart_fromSpec (U : X.AffineZariskiSite) :
+    IsPullback (relativeGluingDataChart H U) (Spec.map (α.app (op U)))
+      (relativeGluingData H).toBase U.property.fromSpec := by
+  refine (isPullback_relativeGluingDataChart H U).flip.of_iso
+    (Iso.refl _) (Iso.refl _) U.property.isoSpec (Iso.refl _) ?_ ?_ ?_ ?_
+  · exact (Category.comp_id _).trans (Category.id_comp _).symm
+  · exact (Category.assoc _ _ _).trans (((congrArg _ U.property.isoSpec.inv_hom_id).trans
+      (Category.comp_id _)).trans (Category.id_comp _).symm)
+  · exact (Category.comp_id _).trans (Category.id_comp _).symm
+  · exact (Category.comp_id _).trans (U.property.toSpecΓ_fromSpec).symm
+
+/-- Morphisms from the glued scheme are equal if they agree on the charts. -/
+lemma relativeGluingData_hom_ext {Z : Scheme.{u}} {f g : (relativeGluingData H).glued ⟶ Z}
+    (h : ∀ U, relativeGluingDataChart H U ≫ f = relativeGluingDataChart H U ≫ g) : f = g :=
+  Scheme.Cover.hom_ext (relativeGluingData H).cover f g h
 
 /-- The structure morphism of the scheme glued from a coequifibered presheaf of rings is affine. -/
 instance isAffineHom_relativeGluingData_toBase :

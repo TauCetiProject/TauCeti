@@ -10,7 +10,6 @@ public import TauCeti.AlgebraicGeometry.IdealSheaf.ReesAlgebra.Basic
 public import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.GradedAlgebra.DirectSum
 public import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.GradedAlgebra.Sections
 public import TauCeti.AlgebraicGeometry.RelativeSpec.Basic
-import TauCeti.AlgebraicGeometry.RelativeSpec.GluingLift
 
 /-!
 # The relative spectrum of the Rees algebra of an ideal sheaf
@@ -112,16 +111,14 @@ lemma isPullback_reesSpecChart (U : Y.AffineZariskiSite) :
 /-- The charts over the affine opens of `Y` cover the relative spectrum of the Rees algebra. -/
 @[expose]
 def reesSpecCover : I.reesCommMon.relativeSpec.OpenCover :=
-  .mkOfCovers Y.AffineZariskiSite (fun U ↦ Spec (.of (_root_.reesAlgebra (I.idealOn U))))
-    I.reesSpecChart fun x ↦ by
-      obtain ⟨U, y, rfl⟩ :=
-        (relativeGluingData I.reesCommMon.coequifibered_toSectionsPresheaf).cover.exists_eq x
-      exact ⟨U, Spec.map (I.reesSectionsEquiv U).toRingEquiv.toCommRingCatIso.inv y,
-        (Scheme.Hom.comp_apply _ _ y).symm.trans <| congrArg (fun f : Spec _ ⟶ _ ↦ f y) <|
-          (I.relativeGluingDataChart_eq U).symm⟩
+  (relativeGluingData I.reesCommMon.coequifibered_toSectionsPresheaf).cover.copy Y.AffineZariskiSite
+    (fun U ↦ Spec (.of (_root_.reesAlgebra (I.idealOn U)))) I.reesSpecChart (Equiv.refl _)
+    (fun U ↦ Scheme.Spec.mapIso (I.reesSectionsEquiv U).toRingEquiv.toCommRingCatIso.op)
+    I.reesSpecChart_def
 
 /-- The member of the cover of the relative spectrum of the Rees algebra indexed by `U` is the chart
 over `U`. -/
+@[simp]
 lemma reesSpecCover_f (U : Y.AffineZariskiSite) : I.reesSpecCover.f U = I.reesSpecChart U :=
   (rfl)
 

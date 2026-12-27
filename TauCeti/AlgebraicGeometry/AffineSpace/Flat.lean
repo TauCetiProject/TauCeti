@@ -24,6 +24,8 @@ over `Spec R`. It is flat exactly when `A` is flat over the polynomial ring by e
 
 public section
 
+open CategoryTheory
+
 universe u
 
 namespace AlgebraicGeometry.AffineSpace
@@ -34,7 +36,7 @@ variable {n R A : Type u} [CommRing R] [CommRing A] [Algebra R A]
 `MvPolynomial.aeval x` is flat. -/
 theorem flat_homOfAlgebra_iff {x : n → A} :
     Flat (homOfAlgebra R x) ↔ (MvPolynomial.aeval (R := R) x).toRingHom.Flat := by
-  rw [homOfAlgebra_def, CategoryTheory.MorphismProperty.cancel_right_of_respectsIso @Flat _
+  rw [homOfAlgebra_def, MorphismProperty.cancel_right_of_respectsIso @Flat _
     (SpecIso n (.of R)).inv, Flat.SpecMap_iff, CommRingCat.hom_ofHom]
 
 /-- The morphism from `Spec A` to the affine line over `Spec R` given by an element `x` of `A` is
@@ -46,8 +48,8 @@ theorem flat_homOfAlgebra_const_iff [Unique n] {x : A} :
       (Polynomial.aeval (R := R) x).toRingHom.comp e.toRingHom := by
     refine MvPolynomial.ringHom_ext (fun r ↦ ?_) fun i ↦ ?_ <;> simp [e]
   rw [flat_homOfAlgebra_iff, he]
-  refine ⟨fun h ↦ ?_, .comp (.of_bijective e.bijective)⟩
-  have h' := RingHom.Flat.comp (.of_bijective (f := e.symm.toRingHom) e.symm.bijective) h
-  rwa [RingHom.comp_assoc, RingEquiv.toRingHom_comp_symm_toRingHom, RingHom.comp_id] at h'
+  have : IsIso (CommRingCat.ofHom e.toRingHom) := e.toCommRingCatIso.isIso_hom
+  exact RingHom.Flat.respectsIso.cancel_left_isIso (CommRingCat.ofHom e.toRingHom)
+    (CommRingCat.ofHom (Polynomial.aeval x).toRingHom)
 
 end AlgebraicGeometry.AffineSpace

@@ -10,6 +10,7 @@ public import TauCeti.AlgebraicGeometry.RelativeSpec.GluingLift
 public import TauCeti.RingTheory.ReesAlgebra.Extended.Map
 import TauCeti.AlgebraicGeometry.Morphisms.SchemeTheoreticallyDominant.BasicOpen
 import TauCeti.RingTheory.ReesAlgebra.Extended.MapLocalization
+public import Mathlib.AlgebraicGeometry.AffineSpace
 public import Mathlib.AlgebraicGeometry.IdealSheaf.Functorial
 public import Mathlib.AlgebraicGeometry.Morphisms.SchemeTheoreticallyDominant
 
@@ -154,35 +155,35 @@ def deformationSpaceToBase : I.deformationSpace ⟶ Y :=
 instance isAffineHom_deformationSpaceToBase : IsAffineHom I.deformationSpaceToBase :=
   isAffineHom_relativeGluingData_toBase I.coequifibered_toExtendedReesPresheaf
 
-/-- The morphism from the deformation space of an ideal sheaf on `Y` to the affine line over `Y`.
-Its coordinate is the parameter `t⁻¹` of the extended Rees algebras. -/
-def deformationSpaceToAffineLine : I.deformationSpace ⟶ 𝔸(ULift.{u} Unit; Y) :=
-  relativeGluingDataToAffineLine I.coequifibered_toExtendedReesPresheaf
-    (fun U ↦ Ideal.extendedReesAlgebra.tInv (I.idealOn U)) fun _ _ ↦ I.extendedReesPresheaf_map_tInv
-
-/-- The morphism from the deformation space to the affine line over `Y` lies over `Y`. -/
-@[reassoc (attr := simp)]
-lemma deformationSpaceToAffineLine_over :
-    I.deformationSpaceToAffineLine ≫ 𝔸(ULift.{u} Unit; Y) ↘ Y = I.deformationSpaceToBase :=
-  relativeGluingDataToAffineLine_over _ _ _
-
 /-- The parameter of the deformation space: the global function which on the chart over an affine
 open `U` is the parameter `t⁻¹` of the extended Rees algebra of `I(U)`. -/
 def deformationSpaceParameter : Γ(I.deformationSpace, ⊤) :=
-  I.deformationSpaceToAffineLine.appTop (AffineSpace.coord Y (ULift.up ()))
+  relativeGluingDataFunction I.coequifibered_toExtendedReesPresheaf
+    (fun U ↦ Ideal.extendedReesAlgebra.tInv (I.idealOn U)) fun _ _ ↦ I.extendedReesPresheaf_map_tInv
 
-/-- The parameter is the pullback of the coordinate of the affine line. -/
-@[simp]
-lemma deformationSpaceToAffineLine_appTop_coord (i : ULift.{u} Unit) :
-    I.deformationSpaceToAffineLine.appTop (AffineSpace.coord Y i) = I.deformationSpaceParameter :=
-  (rfl)
+/-- The morphism from the deformation space of an ideal sheaf on `Y` to the affine line over `Y`.
+Its coordinate is the parameter `t⁻¹` of the extended Rees algebras. -/
+def deformationSpaceToAffineLine : I.deformationSpace ⟶ 𝔸(ULift.{u} Unit; Y) :=
+  AffineSpace.homOfVector I.deformationSpaceToBase fun _ ↦ I.deformationSpaceParameter
 
 /-- The morphism from the deformation space to the affine line over `Y` is given by the projection
 to `Y` and the parameter. -/
 lemma deformationSpaceToAffineLine_eq_homOfVector :
     I.deformationSpaceToAffineLine =
-      AffineSpace.homOfVector I.deformationSpaceToBase fun _ ↦ I.deformationSpaceParameter := by
-  ext <;> simp
+      AffineSpace.homOfVector I.deformationSpaceToBase fun _ ↦ I.deformationSpaceParameter :=
+  (rfl)
+
+/-- The morphism from the deformation space to the affine line over `Y` lies over `Y`. -/
+@[reassoc (attr := simp)]
+lemma deformationSpaceToAffineLine_over :
+    I.deformationSpaceToAffineLine ≫ 𝔸(ULift.{u} Unit; Y) ↘ Y = I.deformationSpaceToBase :=
+  AffineSpace.homOfVector_over _ _
+
+/-- The parameter is the pullback of the coordinate of the affine line. -/
+@[simp]
+lemma deformationSpaceToAffineLine_appTop_coord (i : ULift.{u} Unit) :
+    I.deformationSpaceToAffineLine.appTop (AffineSpace.coord Y i) = I.deformationSpaceParameter :=
+  AffineSpace.homOfVector_appTop_coord _ _ i
 
 /-! ### Charts -/
 
@@ -212,6 +213,15 @@ lemma deformationSpaceChart_toBase (U : Y.AffineZariskiSite) :
         U.property.fromSpec :=
   relativeGluingDataChart_toBase _ U
 
+/-- On the chart over `U`, the parameter of the deformation space is the parameter `t⁻¹` of the
+extended Rees algebra. -/
+@[simp]
+lemma deformationSpaceChart_appTop_parameter (U : Y.AffineZariskiSite) :
+    (I.deformationSpaceChart U).appTop I.deformationSpaceParameter =
+      (Scheme.ΓSpecIso (CommRingCat.of (I.idealOn U).extendedReesAlgebra)).inv
+        (Ideal.extendedReesAlgebra.tInv (I.idealOn U)) :=
+  relativeGluingDataChart_appTop_function _ _ _ U
+
 /-- On the chart over `U`, the morphism to the affine line over `Y` is given by the projection to
 `Y` and the parameter `t⁻¹` of the extended Rees algebra. -/
 @[reassoc (attr := simp)]
@@ -219,19 +229,9 @@ lemma deformationSpaceChart_toAffineLine (U : Y.AffineZariskiSite) :
     I.deformationSpaceChart U ≫ I.deformationSpaceToAffineLine =
       AffineSpace.homOfVector (I.deformationSpaceChart U ≫ I.deformationSpaceToBase)
         fun _ ↦ (Scheme.ΓSpecIso (CommRingCat.of (I.idealOn U).extendedReesAlgebra)).inv
-          (Ideal.extendedReesAlgebra.tInv (I.idealOn U)) :=
-  relativeGluingDataChart_toAffineLine _ _ _ U
-
-/-- On the chart over `U`, the parameter of the deformation space is the parameter `t⁻¹` of the
-extended Rees algebra. -/
-@[simp]
-lemma deformationSpaceChart_appTop_parameter (U : Y.AffineZariskiSite) :
-    (I.deformationSpaceChart U).appTop I.deformationSpaceParameter =
-      (Scheme.ΓSpecIso (CommRingCat.of (I.idealOn U).extendedReesAlgebra)).inv
-        (Ideal.extendedReesAlgebra.tInv (I.idealOn U)) := by
-  rw [← I.deformationSpaceToAffineLine_appTop_coord (ULift.up ()), ← ConcreteCategory.comp_apply,
-    ← Scheme.Hom.comp_appTop, deformationSpaceChart_toAffineLine,
-    AffineSpace.homOfVector_appTop_coord]
+          (Ideal.extendedReesAlgebra.tInv (I.idealOn U)) := by
+  rw [deformationSpaceToAffineLine_eq_homOfVector, AffineSpace.comp_homOfVector]
+  exact congrArg _ (funext fun _ ↦ I.deformationSpaceChart_appTop_parameter U)
 
 /-- The chart over an affine open `U` is the base change of the projection to `Y`. -/
 lemma isPullback_deformationSpaceChart (U : Y.AffineZariskiSite) :
@@ -247,6 +247,7 @@ def deformationSpaceCover : I.deformationSpace.OpenCover :=
   (relativeGluingData I.coequifibered_toExtendedReesPresheaf).cover
 
 /-- The member of the cover of the deformation space indexed by `U` is the chart over `U`. -/
+@[simp]
 lemma deformationSpaceCover_f (U : Y.AffineZariskiSite) :
     I.deformationSpaceCover.f U = I.deformationSpaceChart U :=
   (relativeGluingDataChart_def _ U).symm
@@ -278,7 +279,7 @@ lemma deformationSpaceSectionsIso_hom_parameter (U : Y.AffineZariskiSite) :
     (I.deformationSpaceSectionsIso U).hom (I.deformationSpace.presheaf.map
       (homOfLE (le_top : I.deformationSpaceToBase ⁻¹ᵁ U.toOpens ≤ ⊤)).op
         I.deformationSpaceParameter) = Ideal.extendedReesAlgebra.tInv (I.idealOn U) :=
-  relativeGluingDataSectionsIso_hom_toAffineLine_coord _ _ _ U (ULift.up ())
+  relativeGluingDataSectionsIso_hom_function _ _ _ U
 
 /-! ### The parameter -/
 

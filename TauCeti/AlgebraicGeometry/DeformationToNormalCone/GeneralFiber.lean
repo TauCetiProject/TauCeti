@@ -52,7 +52,7 @@ theorem isIso_snd_deformationSpaceToAffineLine_homOfVector (q : T ⟶ Y) {s : Γ
     IsIso (pullback.snd I.deformationSpaceToAffineLine (AffineSpace.homOfVector q fun _ ↦ s)) := by
   have := isSchemeTheoreticallyDominant_ι_basicOpen_of_isUnit hs
   let l := I.deformationSpaceLift q s
-    (le_top.trans_eq (ofIdealTop_span_singleton_eq_top hs).symm)
+    (by rw [Ideal.span_singleton_eq_top.mpr hs, ofIdealTop_top]; exact le_top)
   have hl : l ≫ I.deformationSpaceToAffineLine = 𝟙 T ≫ AffineSpace.homOfVector q fun _ ↦ s := by
     rw [Category.id_comp]
     exact I.deformationSpaceLift_toAffineLine _ _ _

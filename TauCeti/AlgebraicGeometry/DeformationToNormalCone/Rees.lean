@@ -9,7 +9,6 @@ public import TauCeti.AlgebraicGeometry.DeformationToNormalCone.Basic
 public import TauCeti.AlgebraicGeometry.IdealSheaf.ReesAlgebra.RelativeSpec
 import TauCeti.Algebra.Polynomial.Laurent.Polynomial
 import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.GradedAlgebra.Sections
-import TauCeti.AlgebraicGeometry.RelativeSpec.GluingLift
 
 /-!
 # The deformation space and the relative spectrum of the Rees algebra

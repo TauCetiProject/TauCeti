@@ -5,9 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.AlgebraicGeometry.AffineSpace
+import Mathlib.AlgebraicGeometry.AffineSpace
 public import TauCeti.AlgebraicGeometry.RelativeSpec.Basic
-import TauCeti.AlgebraicGeometry.AffineSpace.Basic
 import TauCeti.AlgebraicGeometry.Scheme.Opens
 import TauCeti.AlgebraicGeometry.Sites.SmallAffineZariski
 
@@ -24,7 +23,7 @@ on the glued scheme, and the morphisms to and from it, in terms of `F`.
   structure presheaf gives a morphism from `T` to the glued scheme over `X`. Over each `U`, every
   morphism over `X` is the spectrum of a ring homomorphism `F(U) → Γ(T, q⁻¹ U)`.
 * A family of elements of the rings `F(U)`, compatible with restriction, is a function on the glued
-  scheme. It gives a morphism from the glued scheme to the affine line over `X`.
+  scheme.
 
 For the presheaf of sections of a quasi-coherent algebra, the second point is the universal property
 of the relative spectrum: `CategoryTheory.CommMon.relativeSpecLift` is an instance of it, and
@@ -37,8 +36,8 @@ of the relative spectrum: `CategoryTheory.CommMon.relativeSpecLift` is an instan
   induced by ring homomorphisms `F(U) → Γ(T, q⁻¹ U)`.
 * `Scheme.AffineZariskiSite.exists_ι_comp_eq_of_comp_toBase`: every morphism over `X` has this form
   over each affine open.
-* `Scheme.AffineZariskiSite.relativeGluingDataToAffineLine`: the morphism to the affine line given
-  by a compatible family of elements.
+* `Scheme.AffineZariskiSite.relativeGluingDataFunction`: the function given by a compatible family
+  of elements.
 
 ## References
 
@@ -60,24 +59,6 @@ noncomputable section
 
 variable {X T : Scheme.{u}} {F : X.AffineZariskiSiteᵒᵖ ⥤ CommRingCat.{u}}
   {α : (toOpensFunctor X).op ⋙ X.presheaf ⟶ F} (H : α.Coequifibered)
-
-/-- The chart over an affine open `U` is the base change of the structure morphism along the
-morphism `Spec Γ(X, U) ⟶ X`. -/
-lemma isPullback_relativeGluingDataChart_fromSpec (U : X.AffineZariskiSite) :
-    IsPullback (relativeGluingDataChart H U) (Spec.map (α.app (op U)))
-      (relativeGluingData H).toBase U.property.fromSpec := by
-  refine (isPullback_relativeGluingDataChart H U).flip.of_iso
-    (Iso.refl _) (Iso.refl _) U.property.isoSpec (Iso.refl _) ?_ ?_ ?_ ?_
-  · exact (Category.comp_id _).trans (Category.id_comp _).symm
-  · exact (Category.assoc _ _ _).trans (((congrArg _ U.property.isoSpec.inv_hom_id).trans
-      (Category.comp_id _)).trans (Category.id_comp _).symm)
-  · exact (Category.comp_id _).trans (Category.id_comp _).symm
-  · exact (Category.comp_id _).trans (U.property.toSpecΓ_fromSpec).symm
-
-/-- Morphisms from the glued scheme are equal if they agree on the charts. -/
-lemma relativeGluingData_hom_ext {Z : Scheme.{u}} {f g : (relativeGluingData H).glued ⟶ Z}
-    (h : ∀ U, relativeGluingDataChart H U ≫ f = relativeGluingDataChart H U ≫ g) : f = g :=
-  Scheme.Cover.hom_ext (relativeGluingData H).cover f g h
 
 /-! ### Functions on the glued scheme -/
 
@@ -122,71 +103,67 @@ lemma toBase_app_relativeGluingDataSectionsIso_hom (U : X.AffineZariskiSite) :
         rw [Scheme.Hom.appLE_ΓSpecIso_hom_naturality hU.fromSpec a hc
           hU.fromSpec_preimage_self.ge e', hU.fromSpec_appLE_self, Iso.inv_hom_id, Category.id_comp]
 
-/-! ### The morphism to the affine line given by a compatible family of elements -/
+/-! ### The function given by a compatible family of elements -/
 
-section AffineLine
+section Function
 
 variable (s : ∀ U : X.AffineZariskiSite, F.obj (op U))
   (hs : ∀ ⦃U V : X.AffineZariskiSite⦄ (i : U ⟶ V), F.map i.op (s V) = s U)
 
-/-- For a family of elements `s U` of the rings `F(U)`, compatible with restriction, the morphism
-from the glued scheme to the affine line over `X` with coordinate `s U` on the chart over `U`. -/
-def relativeGluingDataToAffineLine :
-    (relativeGluingData H).glued ⟶ 𝔸(ULift.{u} Unit; X) :=
-  colimit.desc (relativeGluingData H).functor
-    { pt := 𝔸(ULift.{u} Unit; X)
-      ι :=
-        { app U := AffineSpace.homOfVector
-            (relativeGluingDataChart H U ≫ (relativeGluingData H).toBase)
-            fun _ ↦ (Scheme.ΓSpecIso _).inv (s U)
-          naturality U V i := by
-            refine Eq.trans (b := Spec.map (F.map i.op) ≫ AffineSpace.homOfVector
-              (relativeGluingDataChart H V ≫ (relativeGluingData H).toBase)
-              fun _ ↦ (Scheme.ΓSpecIso _).inv (s V)) rfl ?_
-            refine Eq.trans ?_ (Category.comp_id _).symm
-            rw [AffineSpace.specMap_comp_homOfVector, hs, map_comp_relativeGluingDataChart_assoc]
-            rfl } }
+/-- The morphism from a spectrum to `Spec ℤ[x]` given by an element is natural in the ring. -/
+private lemma specMap_comp_toSpecMvPolyIntEquiv_symm {A B : CommRingCat.{u}} {φ : A ⟶ B} {a : A}
+    {b : B} (h : φ a = b) :
+    Spec.map φ ≫ (AffineSpace.toSpecMvPolyIntEquiv (ULift.{u} Unit)).symm
+        (fun _ ↦ (Scheme.ΓSpecIso A).inv a) =
+      (AffineSpace.toSpecMvPolyIntEquiv (ULift.{u} Unit)).symm
+        fun _ ↦ (Scheme.ΓSpecIso B).inv b := by
+  refine (AffineSpace.toSpecMvPolyIntEquiv (ULift.{u} Unit)).injective (funext fun j ↦ ?_)
+  rw [AffineSpace.toSpecMvPolyIntEquiv_comp, Equiv.apply_symm_apply, Equiv.apply_symm_apply, ← h,
+    ← ConcreteCategory.comp_apply, ← ConcreteCategory.comp_apply, Scheme.ΓSpecIso_inv_naturality]
 
-/-- On the chart over `U`, the morphism `relativeGluingDataToAffineLine H s hs` is given by the
-element `s U` of `F(U)`. -/
-@[reassoc (attr := simp)]
-lemma relativeGluingDataChart_toAffineLine (U : X.AffineZariskiSite) :
-    relativeGluingDataChart H U ≫ relativeGluingDataToAffineLine H s hs =
-      AffineSpace.homOfVector (relativeGluingDataChart H U ≫ (relativeGluingData H).toBase)
-        fun _ ↦ (Scheme.ΓSpecIso _).inv (s U) :=
-  colimit.ι_desc _ _
+/-- For a family of elements `s U` of the rings `F(U)`, compatible with restriction, the global
+function on the glued scheme which is `s U` on the chart over `U`. -/
+def relativeGluingDataFunction : Γ((relativeGluingData H).glued, ⊤) :=
+  -- A function is a morphism to `Spec ℤ[x]`, and morphisms are glued by the colimit property.
+  AffineSpace.toSpecMvPolyIntEquiv (ULift.{u} Unit)
+    (colimit.desc (relativeGluingData H).functor
+      { pt := Spec (.of (MvPolynomial (ULift.{u} Unit) (ULift.{u} ℤ)))
+        ι :=
+          { app U := (AffineSpace.toSpecMvPolyIntEquiv (ULift.{u} Unit)).symm
+              fun _ ↦ (Scheme.ΓSpecIso (F.obj (op U))).inv (s U)
+            naturality _ _ i :=
+              (congrArg (· ≫ _) (relativeGluingData_functor_map H i)).trans <|
+                (specMap_comp_toSpecMvPolyIntEquiv_symm (hs i)).trans (Category.comp_id _).symm } })
+    (ULift.up ())
 
-/-- The morphism `relativeGluingDataToAffineLine H s hs` lies over `X`. -/
-@[reassoc (attr := simp)]
-lemma relativeGluingDataToAffineLine_over :
-    relativeGluingDataToAffineLine H s hs ≫ 𝔸(ULift.{u} Unit; X) ↘ X =
-      (relativeGluingData H).toBase :=
-  relativeGluingData_hom_ext H fun U ↦ by
-    rw [relativeGluingDataChart_toAffineLine_assoc, AffineSpace.homOfVector_over]
+/-- On the chart over `U`, the function `relativeGluingDataFunction H s hs` is the element `s U` of
+`F(U)`. -/
+@[simp]
+lemma relativeGluingDataChart_appTop_function (U : X.AffineZariskiSite) :
+    (relativeGluingDataChart H U).appTop (relativeGluingDataFunction H s hs) =
+      (Scheme.ΓSpecIso _).inv (s U) := by
+  rw [relativeGluingDataFunction, ← AffineSpace.toSpecMvPolyIntEquiv_comp]
+  refine (congrArg (AffineSpace.toSpecMvPolyIntEquiv _ · _) (colimit.ι_desc _ U)).trans ?_
+  exact congrFun (Equiv.apply_symm_apply _ _) _
 
-/-- Under the identification of the functions over `U` with `F(U)`, the coordinate of
-`relativeGluingDataToAffineLine H s hs` is `s U`. -/
-lemma relativeGluingDataSectionsIso_hom_toAffineLine_coord (U : X.AffineZariskiSite)
-    (i : ULift.{u} Unit) :
+/-- Under the identification of the functions over `U` with `F(U)`, the function
+`relativeGluingDataFunction H s hs` is `s U`. -/
+lemma relativeGluingDataSectionsIso_hom_function (U : X.AffineZariskiSite) :
     (relativeGluingDataSectionsIso H U).hom
       ((relativeGluingData H).glued.presheaf.map (homOfLE le_top).op
-        ((relativeGluingDataToAffineLine H s hs).appTop (AffineSpace.coord X i))) = s U := by
+        (relativeGluingDataFunction H s hs)) = s U := by
   have e : ⊤ ≤ relativeGluingDataChart H U ⁻¹ᵁ (relativeGluingData H).toBase ⁻¹ᵁ U.toOpens := by
     rw [relativeGluingData_toBase_preimage H U, Scheme.Hom.preimage_opensRange]
-  have h₁ : (relativeGluingData H).glued.presheaf.map (homOfLE le_top).op ≫
+  have h : (relativeGluingData H).glued.presheaf.map (homOfLE le_top).op ≫
       (relativeGluingDataChart H U).appLE _ ⊤ e = (relativeGluingDataChart H U).appTop :=
     (Scheme.Hom.map_appLE _ _ _).trans (Scheme.Hom.appLE_eq_app (relativeGluingDataChart H U)
       (U := ⊤))
-  have h₂ : (relativeGluingDataChart H U).appTop
-      ((relativeGluingDataToAffineLine H s hs).appTop (AffineSpace.coord X i)) =
-        (Scheme.ΓSpecIso _).inv (s U) := by
-    rw [← ConcreteCategory.comp_apply, ← Scheme.Hom.comp_appTop,
-      relativeGluingDataChart_toAffineLine, AffineSpace.homOfVector_appTop_coord]
   rw [relativeGluingDataSectionsIso_hom H U e, ConcreteCategory.comp_apply]
-  refine (congrArg _ ((ConcreteCategory.congr_hom h₁ _).trans h₂)).trans ?_
+  refine (congrArg _ ((ConcreteCategory.congr_hom h _).trans
+    (relativeGluingDataChart_appTop_function H s hs U))).trans ?_
   exact ConcreteCategory.congr_hom (Scheme.ΓSpecIso (F.obj (op U))).inv_hom_id (s U)
 
-end AffineLine
+end Function
 
 /-! ### Morphisms to the glued scheme -/
 
