@@ -9,6 +9,7 @@ public import TauCeti.NumberTheory.Padics.Complex.HodgeTate.HodgeFrame
 public import TauCeti.RingTheory.Perfectoid.BDeRham.AlgebraicClosure
 public import TauCeti.RingTheory.Perfectoid.BDeRham.Galois.Basic
 public import TauCeti.RingTheory.Perfectoid.BDeRham.PadicComplex
+import TauCeti.RingTheory.Perfectoid.BDeRham.Galois.Invariants
 
 /-!
 # Hodge frames over `B_dR⁺`
@@ -91,8 +92,8 @@ theorem exists_hodge_frame {ε : PreTilt 𝓞_ℂ_[p] p} (hε : ε.IsPrimitiveRo
   have : IsFractionRing (BDeRhamPlus 𝓞_ℂ_[p] p) (BDeRham 𝓞_ℂ_[p] p) :=
     bDeRham_isFractionRing p ℂ_[p] 𝓞_ℂ_[p]
   let c : (PadicAlgCl p ≃ₐ[ℚ_[p]] PadicAlgCl p) → (BDeRhamPlus 𝓞_ℂ_[p] p)ˣ := fun g ↦
-    Units.map ((toBDeRhamPlus 𝓞_ℂ_[p] p).comp
-      (TauCeti.WittVector.padicIntHom p (PreTilt 𝓞_ℂ_[p] p))).toMonoidHom
+    Units.map ((PadicAlgCl.toBDeRhamPlus p).comp
+      ((algebraMap ℚ_[p] (PadicAlgCl p)).comp (algebraMap ℤ_[p] ℚ_[p]))).toMonoidHom
       (cyclotomicCharacter (PadicAlgCl p) p g.toRingEquiv)
   have hθ : ∀ x : BDeRhamPlus 𝓞_ℂ_[p] p,
       bDeRhamPlusResidue 𝓞_ℂ_[p] p ℂ_[p] x = 0 ↔ x ∈ IsLocalRing.maximalIdeal _ := by
@@ -103,18 +104,14 @@ theorem exists_hodge_frame {ε : PreTilt 𝓞_ℂ_[p] p} (hε : ε.IsPrimitiveRo
       MulSemiringAction.toRingHom _ (BDeRhamPlus 𝓞_ℂ_[p] p) g
           (PreTilt.bDeRhamLogarithm ε hε.untilt_eq_one) =
         c g * PreTilt.bDeRhamLogarithm ε hε.untilt_eq_one := fun g ↦ by
-    rw [MulSemiringAction.toRingHom_apply, smul_bDeRhamPlus_eq, ← bDeRhamPlusGaloisAction_apply,
-      bDeRhamPlusGaloisAction_bDeRhamLogarithm]
-    simp only [c, Units.coe_map, MonoidHom.coe_ofClass, RingHom.toMonoidHom_eq_coe,
-      RingHom.comp_apply]
+    rw [MulSemiringAction.toRingHom_apply, smul_bDeRhamLogarithm hε.untilt_eq_one g]
+    rfl
   have hc : ∀ g : PadicAlgCl p ≃ₐ[ℚ_[p]] PadicAlgCl p,
       bDeRhamPlusResidue 𝓞_ℂ_[p] p ℂ_[p] (c g) = PadicComplex.twist 1 g.toRingEquiv := fun g ↦ by
     rw [PadicComplex.twist_def, zpow_one]
     simp only [c, Units.coe_map, MonoidHom.coe_ofClass, RingHom.toMonoidHom_eq_coe,
-      RingHom.comp_apply]
-    rw [bDeRhamPlusResidue_toBDeRhamPlus,
-      _root_.PadicComplexInt.fontaineTheta_padicIntHom_eq_integralCoefficientMap,
-      ValuationSubring.algebraMap_apply, PadicComplex.integralCoefficientMap_coe]
+      RingHom.comp_apply, PadicAlgCl.bDeRhamPlusResidue_toBDeRhamPlus, PadicComplex.coe_eq,
+      ← IsScalarTower.algebraMap_apply ℚ_[p] (PadicAlgCl p) ℂ_[p], PadicInt.algebraMap_apply]
   have hpow (m : ℤ) :
       algebraMap (BDeRhamPlus 𝓞_ℂ_[p] p) (BDeRham 𝓞_ℂ_[p] p)
           (PreTilt.bDeRhamLogarithm ε hε.untilt_eq_one) ^ m =

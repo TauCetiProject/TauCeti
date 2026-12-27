@@ -255,7 +255,8 @@ theorem existsUnique_algHom_algebraMap_comp_eq {R : Type*} [Ring R] [Algebra ℤ
   have : UniformContinuousConstSMul ℤ_[p] (PadicAlgCl p) := ⟨fun c ↦ by
     simpa only [algebraMap_smul] using
       uniformContinuous_const_smul (M := ℚ_[p]) (X := PadicAlgCl p) (algebraMap ℤ_[p] ℚ_[p] c)⟩
-  have : IsScalarTower ℤ_[p] (PadicAlgCl p) ℂ_[p] := .of_algebraMap_eq' rfl
+  have : IsScalarTower ℤ_[p] (PadicAlgCl p) ℂ_[p] :=
+    UniformSpace.Completion.instIsScalarTower ℤ_[p] (PadicAlgCl p) (PadicAlgCl p)
   have : FaithfulSMul ℤ_[p] (PadicAlgCl p) := .trans ℤ_[p] ℚ_[p] (PadicAlgCl p)
   let γ' : R →ₐ[ℤ_[p]] ℂ_[p] := { γ with
     commutes' c := (hγ c).trans <| by

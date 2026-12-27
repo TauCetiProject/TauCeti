@@ -21,6 +21,8 @@ For `A = 𝓞_ℂ_[p]` and the Galois group of a finite extension `K` of `ℚ_p`
   fixed by `Gal(PadicAlgCl p / K)` lies in `K`, viewed in `B_dR`.
 * `TauCeti.PadicComplexInt.exists_toBDeRham_eq_mul_of_eventually_mul_mapMonoidHom_eq`: a ratio of
   elements of `B_max` that is fixed by all `σ` near `1` lies in a finite extension of `ℚ_p`.
+* `TauCeti.PadicComplexInt.toBDeRham_algebraMap_padicInt`: on `ℤ_p`, the comparison map
+  `B_max → B_dR` agrees with `ℤ_p → PadicAlgCl p → B_dR⁺ → B_dR`.
 
 ## Provenance
 
@@ -48,7 +50,10 @@ namespace PadicComplexInt
 open Perfectoid
 
 variable {p : ℕ} [Fact p.Prime] {ε : PreTilt 𝓞_ℂ_[p] p} (hε : ε.IsPrimitiveRootSystem)
-  [Algebra ℤ_[p] (WittVector p (PreTilt 𝓞_ℂ_[p] p))]
+
+section
+
+variable [Algebra ℤ_[p] (WittVector p (PreTilt 𝓞_ℂ_[p] p))]
 
 /-- The map `B_max → B_dR` for `ℂ_p`. -/
 local notation "δ" => BMaxAwayPeriod.toBDeRham (NeZero.ne (p : 𝓞_ℂ_[p]))
@@ -84,6 +89,32 @@ theorem exists_toBDeRham_eq_mul_of_eventually_mul_mapMonoidHom_eq {a b : BMaxAwa
     (fun h0 ↦ hb (hinj (h0.trans (map_zero δ).symm))) ?_
   filter_upwards [h] with σ hσ
   simpa only [map_mul, BMaxAwayPeriod.toBDeRham_mapMonoidHom] using congrArg δ hσ
+
+end
+
+section
+
+open scoped TauCeti.Perfectoid.ACris
+
+/-- On `ℤ_p`, the comparison map `B_max → B_dR` agrees with `ℤ_p → PadicAlgCl p → B_dR⁺ → B_dR`. -/
+theorem toBDeRham_algebraMap_padicInt (c : ℤ_[p]) :
+    BMaxAwayPeriod.toBDeRham (NeZero.ne (p : 𝓞_ℂ_[p])) (ker_fontaineTheta_eq_span_xi hε)
+        (maximalIdeal_bDeRhamPlus_of_isAlgClosed p ℂ_[p] 𝓞_ℂ_[p])
+        (algebraMap ℤ_[p] (BMaxAwayPeriod p ε) c) =
+      algebraMap (BDeRhamPlus 𝓞_ℂ_[p] p) (BDeRham 𝓞_ℂ_[p] p)
+        (PadicAlgCl.toBDeRhamPlus p (algebraMap ℤ_[p] (PadicAlgCl p) c)) := by
+  have hBMax : algebraMap ℤ_[p] (BMaxAwayPeriod p ε) c =
+      algebraMap (BMaxPlus p ε) (BMaxAwayPeriod p ε)
+        (algebraMap (_root_.WittVector p (PreTilt 𝓞_ℂ_[p] p)) _
+          (TauCeti.WittVector.padicIntHom p (PreTilt 𝓞_ℂ_[p] p) c)) := by
+    rw [IsScalarTower.algebraMap_apply ℤ_[p] (BMaxPlus p ε) (BMaxAwayPeriod p ε),
+      IsScalarTower.algebraMap_apply ℤ_[p] (_root_.WittVector p (PreTilt 𝓞_ℂ_[p] p)) _,
+      RingHom.algebraMap_toAlgebra]
+  rw [hBMax, BMaxAwayPeriod.toBDeRham_algebraMap, BMaxPlus.toBDeRhamPlus_algebraMap,
+    IsScalarTower.algebraMap_apply ℤ_[p] ℚ_[p] (PadicAlgCl p), PadicInt.algebraMap_apply,
+    PadicAlgCl.toBDeRhamPlus_padicInt]
+
+end
 
 end PadicComplexInt
 
