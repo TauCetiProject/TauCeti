@@ -31,6 +31,11 @@ that `Δᵐ` does not clear would make `f Δᵐ` fail to be a modular form.
 * `TauCeti.IsWeakForm.eq_zero_of_sturm_bound`: a weak form on `Γ(N)` whose poles are cleared by
   `Δᵐ` at every cusp, and whose Laurent coefficients at `i∞` vanish from `-m N` up to `B - m N`,
   is zero.
+* `TauCeti.uniformClearingExponent` and `TauCeti.uniformClearingExponent_spec`: an explicit
+  exponent that simultaneously clears a uniform pole bound and makes the resulting weight
+  nonnegative.
+* `TauCeti.IsWeakForm.isBoundedAtImInfty_mul_discriminant_pow_of_pole_bounds`: explicit Laurent
+  pole bounds imply that multiplication by a power of `Δ` is bounded at every cusp.
 
 ## References
 

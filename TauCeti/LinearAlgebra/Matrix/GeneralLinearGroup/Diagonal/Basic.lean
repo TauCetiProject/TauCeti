@@ -642,8 +642,8 @@ theorem conj_diagonal_mul_diagGL {R ι : Type*} [CommSemiring R] [Fintype ι] [D
           simp [mul_assoc]
     _ = V.val * Matrix.diagonal a * V⁻¹.val := by rw [hdiag]
 
-/-- A finite-order invertible matrix conjugate to a diagonal matrix has diagonal entries
-whose orders divide the same exponent. The entries and index type are arbitrary. -/
+/-- If `A ^ n = 1` and `P * A * P⁻¹` is the diagonal matrix with unit entries `e`, then
+`e j ^ n = 1` for every `j`. -/
 theorem diagonal_entry_pow_eq_one {R ι : Type*} [CommSemiring R] [Fintype ι]
     [DecidableEq ι] (A P : GL ι R) (e : ι → Rˣ) (n : ℕ)
     (hdiag : P * A * P⁻¹ = Matrix.GeneralLinearGroup.diagonal e)

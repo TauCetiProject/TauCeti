@@ -28,11 +28,11 @@ namespace TauCeti.CharacterShiftedSturmComparison
 
 public noncomputable section
 
-/-- The independently supplied congruence kernel forces the width-`w` monodromy to have
-order dividing `t` when its `t`-th power is `T^N`. -/
+/-- If the `t`-th power of an element lies in the kernel of a monoid-valued representation,
+then the `t`-th power of its monodromy is one. -/
 theorem translation_monodromy_pow_eq_one
-    {d : ℕ} {Γ : Subgroup SL(2, ℤ)} {N : ℕ}
-    (ρ : Γ →* GL (Fin d) ℂ)
+    {M : Type*} [Monoid M] {Γ : Subgroup SL(2, ℤ)} {N : ℕ}
+    (ρ : Γ →* M)
     (hker : ∀ γ : Γ, (γ : SL(2, ℤ)) ∈ Gamma N → ρ γ = 1)
     (t : ℕ+) (Tw : Γ)
     (hTw : ((Tw : SL(2, ℤ)) ^ (t : ℕ)) = ModularGroup.T ^ N) :
@@ -45,15 +45,16 @@ theorem translation_monodromy_pow_eq_one
   exact hTN
 
 private theorem diagonal_entry_pow_eq_one
-    {d : ℕ} (R P : GL (Fin d) ℂ) (r : Fin d → ℝ) (n : ℕ)
-    (hdiag : (P : Matrix (Fin d) (Fin d) ℂ) * R.val *
-        (P⁻¹ : GL (Fin d) ℂ).val =
+    {ι : Type*} [Fintype ι] [DecidableEq ι]
+    (R P : GL ι ℂ) (r : ι → ℝ) (n : ℕ)
+    (hdiag : (P : Matrix ι ι ℂ) * R.val *
+        (P⁻¹ : GL ι ℂ).val =
       Matrix.diagonal (fun j ↦ Complex.exp (2 * Real.pi * Complex.I * r j)))
-    (hpow : R ^ n = 1) (j : Fin d) :
+    (hpow : R ^ n = 1) (j : ι) :
     Complex.exp (2 * Real.pi * Complex.I * r j) ^ n = 1 := by
-  let e : Fin d → ℂˣ := fun i ↦
+  let e : ι → ℂˣ := fun i ↦
     Units.mk0 (Complex.exp (2 * Real.pi * Complex.I * r i)) (Complex.exp_ne_zero _)
-  let D : GL (Fin d) ℂ := Matrix.GeneralLinearGroup.diagonal e
+  let D : GL ι ℂ := Matrix.GeneralLinearGroup.diagonal e
   have hD : P * R * P⁻¹ = D := by
     apply Units.ext
     simpa [D, e] using hdiag
@@ -64,16 +65,16 @@ private theorem diagonal_entry_pow_eq_one
 /-- The independent congruence kernel and diagonalized width monodromy determine the unique
 normalized integral residue of every actual character. -/
 theorem existsUnique_int_eq_mul_mem_Ico_of_kernel
-    {d : ℕ} {Γ : Subgroup SL(2, ℤ)} {N : ℕ}
-    (ρ : Γ →* GL (Fin d) ℂ)
+    {ι : Type*} [Fintype ι] [DecidableEq ι] {Γ : Subgroup SL(2, ℤ)} {N : ℕ}
+    (ρ : Γ →* GL ι ℂ)
     (hker : ∀ γ : Γ, (γ : SL(2, ℤ)) ∈ Gamma N → ρ γ = 1)
     (t : ℕ+) (Tw : Γ)
     (hTw : ((Tw : SL(2, ℤ)) ^ (t : ℕ)) = ModularGroup.T ^ N)
-    (P : GL (Fin d) ℂ) (r : Fin d → ℝ)
-    (hdiag : (P : Matrix (Fin d) (Fin d) ℂ) * (ρ Tw).val *
-        (P⁻¹ : GL (Fin d) ℂ).val =
+    (P : GL ι ℂ) (r : ι → ℝ)
+    (hdiag : (P : Matrix ι ι ℂ) * (ρ Tw).val *
+        (P⁻¹ : GL ι ℂ).val =
       Matrix.diagonal (fun j ↦ Complex.exp (2 * Real.pi * Complex.I * r j)))
-    (hr0 : ∀ j, 0 ≤ r j) (hr1 : ∀ j, r j < 1) (j : Fin d) :
+    (hr0 : ∀ j, 0 ≤ r j) (hr1 : ∀ j, r j < 1) (j : ι) :
     ∃! u : ℤ, ((t : ℕ) : ℝ) * r j = u ∧ 0 ≤ u ∧ u < t := by
   apply Complex.existsUnique_int_eq_mul_mem_Ico_of_exp_two_pi_mul_I_pow_eq_one
     t (r j) (hr0 j) (hr1 j)
@@ -96,16 +97,18 @@ theorem normalizedShift_eq_of_mul_eq (t : ℕ+) (r : ℝ) {u : ℤ}
 @[simp] theorem normalizedShift_zero (t : ℕ+) : normalizedShift t 0 = 0 := by
   exact normalizedShift_eq_of_mul_eq t 0 (by simp)
 
-private theorem mul_eq_normalizedShift_of_kernel
-    {d : ℕ} {Γ : Subgroup SL(2, ℤ)} {N : ℕ}
-    (ρ : Γ →* GL (Fin d) ℂ)
+/-- Kernel monodromy identifies the width-scaled character exponent with its canonical integral
+representative. -/
+theorem mul_eq_normalizedShift_of_kernel
+    {ι : Type*} [Fintype ι] [DecidableEq ι] {Γ : Subgroup SL(2, ℤ)} {N : ℕ}
+    (ρ : Γ →* GL ι ℂ)
     (hker : ∀ γ : Γ, (γ : SL(2, ℤ)) ∈ Gamma N → ρ γ = 1)
     (t : ℕ+) (Tw : Γ)
     (hTw : ((Tw : SL(2, ℤ)) ^ (t : ℕ)) = ModularGroup.T ^ N)
-    (P : GL (Fin d) ℂ) (r : Fin d → ℝ)
-    (hdiag : (P : Matrix (Fin d) (Fin d) ℂ) * (ρ Tw).val *
-        (P⁻¹ : GL (Fin d) ℂ).val =
-      Matrix.diagonal (fun j ↦ Complex.exp (2 * Real.pi * Complex.I * r j))) (j : Fin d) :
+    (P : GL ι ℂ) (r : ι → ℝ)
+    (hdiag : (P : Matrix ι ι ℂ) * (ρ Tw).val *
+        (P⁻¹ : GL ι ℂ).val =
+      Matrix.diagonal (fun j ↦ Complex.exp (2 * Real.pi * Complex.I * r j))) (j : ι) :
     ((t : ℕ) : ℝ) * r j = normalizedShift t (r j) := by
   have hpow := diagonal_entry_pow_eq_one (ρ Tw) P r t hdiag
     (translation_monodromy_pow_eq_one ρ hker t Tw hTw) j
@@ -114,28 +117,33 @@ private theorem mul_eq_normalizedShift_of_kernel
 
 /-- Kernel monodromy proves that the canonical shifted exponent is exact and normalized. -/
 theorem normalizedShift_spec_of_kernel
-    {d : ℕ} {Γ : Subgroup SL(2, ℤ)} {N : ℕ}
-    (ρ : Γ →* GL (Fin d) ℂ)
+    {ι : Type*} [Fintype ι] [DecidableEq ι] {Γ : Subgroup SL(2, ℤ)} {N : ℕ}
+    (ρ : Γ →* GL ι ℂ)
     (hker : ∀ γ : Γ, (γ : SL(2, ℤ)) ∈ Gamma N → ρ γ = 1)
     (t : ℕ+) (Tw : Γ)
     (hTw : ((Tw : SL(2, ℤ)) ^ (t : ℕ)) = ModularGroup.T ^ N)
-    (P : GL (Fin d) ℂ) (r : Fin d → ℝ)
-    (hdiag : (P : Matrix (Fin d) (Fin d) ℂ) * (ρ Tw).val *
-        (P⁻¹ : GL (Fin d) ℂ).val =
+    (P : GL ι ℂ) (r : ι → ℝ)
+    (hdiag : (P : Matrix ι ι ℂ) * (ρ Tw).val *
+        (P⁻¹ : GL ι ℂ).val =
       Matrix.diagonal (fun j ↦ Complex.exp (2 * Real.pi * Complex.I * r j)))
-    (hr0 : ∀ j, 0 ≤ r j) (hr1 : ∀ j, r j < 1) (j : Fin d) :
+    (hr0 : ∀ j, 0 ≤ r j) (hr1 : ∀ j, r j < 1) (j : ι) :
     ((t : ℕ) : ℝ) * r j = normalizedShift t (r j) ∧
       0 ≤ normalizedShift t (r j) ∧ normalizedShift t (r j) < t := by
+  refine ⟨mul_eq_normalizedShift_of_kernel ρ hker t Tw hTw P r hdiag j, ?_⟩
   obtain ⟨u, ⟨hu, hu0, hu1⟩, _⟩ :=
     existsUnique_int_eq_mul_mem_Ico_of_kernel ρ hker t Tw hTw P r hdiag hr0 hr1 j
   rw [normalizedShift_eq_of_mul_eq t (r j) hu]
-  exact ⟨hu, hu0, hu1⟩
+  exact ⟨hu0, hu1⟩
 
-/-- The lower endpoint is the exact integer ceiling, not a truncation at zero. -/
+/-- The least integer `n` satisfying `-mN ≤ tn + u`, where `m` is the pole-clearing
+discriminant exponent, `N` is the level width, `u` is the residue shift, and `t` is the width
+enlargement factor. -/
 def lowerCutoff (m N : ℕ) (u : ℤ) (t : ℕ+) : ℤ :=
   -(((m : ℤ) * (N : ℤ) + u) / t)
 
-/-- The upper endpoint is the exact Euclidean floor. -/
+/-- The greatest integer `n` satisfying `tn + u ≤ B - mN`, where `B` is the scalar Sturm bound,
+`m` is the pole-clearing discriminant exponent, `N` is the level width, `u` is the residue shift,
+and `t` is the width enlargement factor. -/
 def upperCutoff (B m N : ℕ) (u : ℤ) (t : ℕ+) : ℤ :=
   ((B : ℤ) - (m : ℤ) * (N : ℤ) - u) / t
 
@@ -229,123 +237,154 @@ theorem testLength_le_add_one (B m N : ℕ) (t : ℕ+) (u : ℤ) :
       upperCutoff B m N u t - lowerCutoff m N u t + 1 ≤ (B : ℤ) + 1 by omega)
 
 /-- A coordinate after the fixed invertible change of basis. -/
-def mixedComponent {d : ℕ} (P : GL (Fin d) ℂ) (F : ℍ → Fin d → ℂ)
-    (j : Fin d) (τ : ℍ) : ℂ :=
-  ((P : Matrix (Fin d) (Fin d) ℂ) *ᵥ F τ) j
+def mixedComponent {ι : Type*} [Fintype ι] [DecidableEq ι] (P : GL ι ℂ) (F : ℍ → ι → ℂ)
+    (j : ι) (τ : ℍ) : ℂ :=
+  ((P : Matrix ι ι ℂ) *ᵥ F τ) j
 
 /-- Remove the normalized translation character from a mixed coordinate at width `w`. -/
-def characterGauge {d : ℕ} (w : ℕ+) (r : ℝ) (P : GL (Fin d) ℂ)
-    (F : ℍ → Fin d → ℂ) (j : Fin d) (τ : ℍ) : ℂ :=
+def characterGauge {ι : Type*} [Fintype ι] [DecidableEq ι] (w : ℕ+) (r : ℝ) (P : GL ι ℂ)
+    (F : ℍ → ι → ℂ) (j : ι) (τ : ℍ) : ℂ :=
   Complex.exp (-2 * Real.pi * Complex.I * (r / (w : ℝ)) * (τ : ℂ)) *
     mixedComponent P F j τ
 
 /-- Evaluate a mixed coordinate using the underlying matrix action. -/
-theorem mixedComponent_apply {d : ℕ} (P : GL (Fin d) ℂ) (F : ℍ → Fin d → ℂ)
-    (j : Fin d) (τ : ℍ) :
-    mixedComponent P F j τ = ((P : Matrix (Fin d) (Fin d) ℂ) *ᵥ F τ) j := (rfl)
+theorem mixedComponent_apply {ι : Type*} [Fintype ι] [DecidableEq ι] (P : GL ι ℂ) (F : ℍ → ι → ℂ)
+    (j : ι) (τ : ℍ) :
+    mixedComponent P F j τ = ((P : Matrix ι ι ℂ) *ᵥ F τ) j := (rfl)
 
 /-- The identity change of basis returns the original coordinate. -/
-@[simp] theorem mixedComponent_one {d : ℕ} (F : ℍ → Fin d → ℂ) (j : Fin d) :
+@[simp] theorem mixedComponent_one {ι : Type*} [Fintype ι] [DecidableEq ι] (F : ℍ → ι → ℂ) (j : ι) :
     mixedComponent 1 F j = fun τ ↦ F τ j := by
   funext τ
   simp [mixedComponent]
 
 /-- Mixing preserves the zero vector-valued function. -/
-@[simp] theorem mixedComponent_zero {d : ℕ} (P : GL (Fin d) ℂ) (j : Fin d) :
+@[simp] theorem mixedComponent_zero {ι : Type*} [Fintype ι] [DecidableEq ι] (P : GL ι ℂ) (j : ι) :
     mixedComponent P 0 j = 0 := by
   funext τ
   simp [mixedComponent]
 
 /-- Mixing preserves pointwise addition. -/
-theorem mixedComponent_add {d : ℕ} (P : GL (Fin d) ℂ)
-    (F G : ℍ → Fin d → ℂ) (j : Fin d) :
+theorem mixedComponent_add {ι : Type*} [Fintype ι] [DecidableEq ι] (P : GL ι ℂ)
+    (F G : ℍ → ι → ℂ) (j : ι) :
     mixedComponent P (F + G) j = mixedComponent P F j + mixedComponent P G j := by
   funext τ
   simp [mixedComponent, Matrix.mulVec_add]
 
 /-- Mixing preserves pointwise subtraction. -/
-theorem mixedComponent_sub {d : ℕ} (P : GL (Fin d) ℂ)
-    (F G : ℍ → Fin d → ℂ) (j : Fin d) :
+theorem mixedComponent_sub {ι : Type*} [Fintype ι] [DecidableEq ι] (P : GL ι ℂ)
+    (F G : ℍ → ι → ℂ) (j : ι) :
     mixedComponent P (F - G) j = mixedComponent P F j - mixedComponent P G j := by
   funext τ
   simp [mixedComponent, Matrix.mulVec_sub]
 
+/-- Mixing commutes with scalar multiplication. -/
+theorem mixedComponent_smul {ι : Type*} [Fintype ι] [DecidableEq ι] (P : GL ι ℂ)
+    (c : ℂ) (F : ℍ → ι → ℂ) (j : ι) :
+    mixedComponent P (c • F) j = c • mixedComponent P F j := by
+  funext τ
+  simp [mixedComponent, Matrix.mulVec_smul]
+
+/-- Equality of every mixed coordinate is equivalent to equality of the original vector-valued
+functions. -/
+theorem mixedComponent_eq_iff {ι : Type*} [Fintype ι] [DecidableEq ι]
+    (P : GL ι ℂ) (F G : ℍ → ι → ℂ) :
+    (∀ j, mixedComponent P F j = mixedComponent P G j) ↔ F = G := by
+  constructor
+  · intro h
+    funext τ
+    apply Matrix.mulVec_injective_of_isUnit P.isUnit
+    funext j
+    exact congrFun (h j) τ
+  · rintro rfl
+    exact fun _ ↦ rfl
+
 /-- A constant finite change of coordinates preserves the native scalar weak-form predicate. -/
 theorem isWeakForm_mixedComponent
-    {d N : ℕ} {k : ℤ} (P : GL (Fin d) ℂ)
-    (F : ℍ → Fin d → ℂ)
-    (hF : ∀ i, IsWeakForm (Gamma N) k (fun τ ↦ F τ i)) (j : Fin d) :
-    IsWeakForm (Gamma N) k (mixedComponent P F j) := by
+    {ι : Type*} [Fintype ι] [DecidableEq ι] {Γ : Subgroup SL(2, ℤ)} {k : ℤ}
+    (P : GL ι ℂ)
+    (F : ℍ → ι → ℂ)
+    (hF : ∀ i, IsWeakForm Γ k (fun τ ↦ F τ i)) (j : ι) :
+    IsWeakForm Γ k (mixedComponent P F j) := by
   classical
   rw [← mem_weakFormCarrier_iff]
-  have hsum : (∑ i : Fin d,
-      (P : Matrix (Fin d) (Fin d) ℂ) j i • (fun τ ↦ F τ i)) ∈
-      weakFormCarrier (Gamma N) k :=
-    (weakFormCarrier (Gamma N) k).sum_mem fun i _ ↦
-      (weakFormCarrier (Gamma N) k).smul_mem
-        ((P : Matrix (Fin d) (Fin d) ℂ) j i) ((mem_weakFormCarrier_iff _ _ _).mpr (hF i))
+  have hsum : (∑ i : ι,
+      (P : Matrix ι ι ℂ) j i • (fun τ ↦ F τ i)) ∈
+      weakFormCarrier Γ k :=
+    (weakFormCarrier Γ k).sum_mem fun i _ ↦
+      (weakFormCarrier Γ k).smul_mem
+        ((P : Matrix ι ι ℂ) j i) ((mem_weakFormCarrier_iff _ _ _).mpr (hF i))
   convert hsum using 1
   funext τ
   simp [mixedComponent, Matrix.mulVec_apply, dotProduct, smul_eq_mul]
 
 /-- Evaluate the character gauge as the exponential factor times the mixed coordinate. -/
-theorem characterGauge_apply {d : ℕ} (w : ℕ+) (r : ℝ) (P : GL (Fin d) ℂ)
-    (F : ℍ → Fin d → ℂ) (j : Fin d) (τ : ℍ) :
+theorem characterGauge_apply {ι : Type*} [Fintype ι] [DecidableEq ι] (w : ℕ+) (r : ℝ) (P : GL ι ℂ)
+    (F : ℍ → ι → ℂ) (j : ι) (τ : ℍ) :
     characterGauge w r P F j τ =
       Complex.exp (-2 * Real.pi * Complex.I * (r / (w : ℝ)) * (τ : ℂ)) *
         mixedComponent P F j τ := (rfl)
 
 /-- The identity basis gauges the original coordinate by the exponential character factor. -/
-@[simp] theorem characterGauge_one {d : ℕ} (w : ℕ+) (r : ℝ)
-    (F : ℍ → Fin d → ℂ) (j : Fin d) :
+@[simp] theorem characterGauge_one {ι : Type*} [Fintype ι] [DecidableEq ι] (w : ℕ+) (r : ℝ)
+    (F : ℍ → ι → ℂ) (j : ι) :
     characterGauge w r 1 F j = fun τ : ℍ ↦
       Complex.exp (-2 * Real.pi * Complex.I * (r / (w : ℝ)) * (τ : ℂ)) * F τ j := by
   funext τ
   simp [characterGauge, mixedComponent]
 
 /-- A zero character shift leaves the mixed coordinate unchanged. -/
-@[simp] theorem characterGauge_zero_shift {d : ℕ} (w : ℕ+) (P : GL (Fin d) ℂ)
-    (F : ℍ → Fin d → ℂ) (j : Fin d) :
+@[simp] theorem characterGauge_zero_shift
+    {ι : Type*} [Fintype ι] [DecidableEq ι] (w : ℕ+) (P : GL ι ℂ)
+    (F : ℍ → ι → ℂ) (j : ι) :
     characterGauge w 0 P F j = mixedComponent P F j := by
   funext τ
   simp [characterGauge]
 
 /-- Gauging preserves the zero function. -/
-@[simp] theorem characterGauge_zero {d : ℕ} (w : ℕ+) (r : ℝ) (P : GL (Fin d) ℂ)
-    (j : Fin d) : characterGauge w r P 0 j = 0 := by
+@[simp] theorem characterGauge_zero
+    {ι : Type*} [Fintype ι] [DecidableEq ι] (w : ℕ+) (r : ℝ) (P : GL ι ℂ)
+    (j : ι) : characterGauge w r P 0 j = 0 := by
   funext τ
   simp [characterGauge]
 
 /-- Gauging preserves pointwise addition. -/
-theorem characterGauge_add {d : ℕ} (w : ℕ+) (r : ℝ) (P : GL (Fin d) ℂ)
-    (F G : ℍ → Fin d → ℂ) (j : Fin d) :
+theorem characterGauge_add {ι : Type*} [Fintype ι] [DecidableEq ι] (w : ℕ+) (r : ℝ) (P : GL ι ℂ)
+    (F G : ℍ → ι → ℂ) (j : ι) :
     characterGauge w r P (F + G) j =
       characterGauge w r P F j + characterGauge w r P G j := by
   funext τ
   simp [characterGauge, mixedComponent_add, mul_add]
 
 /-- Gauging preserves pointwise subtraction. -/
-theorem characterGauge_sub {d : ℕ} (w : ℕ+) (r : ℝ) (P : GL (Fin d) ℂ)
-    (F G : ℍ → Fin d → ℂ) (j : Fin d) :
+theorem characterGauge_sub {ι : Type*} [Fintype ι] [DecidableEq ι] (w : ℕ+) (r : ℝ) (P : GL ι ℂ)
+    (F G : ℍ → ι → ℂ) (j : ι) :
     characterGauge w r P (F - G) j =
       characterGauge w r P F j - characterGauge w r P G j := by
   funext τ
   simp [characterGauge, mixedComponent_sub, mul_sub]
 
+/-- Gauging commutes with scalar multiplication. -/
+theorem characterGauge_smul {ι : Type*} [Fintype ι] [DecidableEq ι]
+    (w : ℕ+) (r : ℝ) (P : GL ι ℂ) (c : ℂ) (F : ℍ → ι → ℂ) (j : ι) :
+    characterGauge w r P (c • F) j = c • characterGauge w r P F j := by
+  funext τ
+  simp [characterGauge, mixedComponent_smul, smul_eq_mul, mul_assoc, mul_left_comm]
+
 /-- Diagonalized translation covariance of an actual mixed coordinate. -/
 theorem mixedComponent_vadd_width
-    {d : ℕ} {Γ : Subgroup SL(2, ℤ)} {k : ℤ}
-    (ρ : Γ →* GL (Fin d) ℂ) (w : ℕ+) (Tw : Γ)
+    {ι : Type*} [Fintype ι] [DecidableEq ι] {Γ : Subgroup SL(2, ℤ)} {k : ℤ}
+    (ρ : Γ →* GL ι ℂ) (w : ℕ+) (Tw : Γ)
     (hTw : (Tw : SL(2, ℤ)) = ModularGroup.T ^ (w : ℕ))
-    (P : GL (Fin d) ℂ) (r : Fin d → ℝ)
-    (hdiag : (P : Matrix (Fin d) (Fin d) ℂ) * (ρ Tw).val *
-        (P⁻¹ : GL (Fin d) ℂ).val =
+    (P : GL ι ℂ) (r : ι → ℝ)
+    (hdiag : (P : Matrix ι ι ℂ) * (ρ Tw).val *
+        (P⁻¹ : GL ι ℂ).val =
       Matrix.diagonal (fun j ↦ Complex.exp (2 * Real.pi * Complex.I * r j)))
-    (F : ℍ → Fin d → ℂ)
-    (haut : ∀ (γ : Γ) (τ : ℍ) (j : Fin d),
+    (F : ℍ → ι → ℂ)
+    (haut : ∀ (γ : Γ) (τ : ℍ) (j : ι),
       (((fun z ↦ F z j) ∣[k] (γ : SL(2, ℤ))) τ) =
         ((ρ γ).val *ᵥ F τ) j)
-    (j : Fin d) (τ : ℍ) :
+    (j : ι) (τ : ℍ) :
     mixedComponent P F j ((w : ℝ) +ᵥ τ) =
       Complex.exp (2 * Real.pi * Complex.I * r j) * mixedComponent P F j τ := by
   have hv : F ((w : ℝ) +ᵥ τ) = (ρ Tw).val *ᵥ F τ := by
@@ -354,7 +393,7 @@ theorem mixedComponent_vadd_width
     rw [hTw, ← zpow_natCast, TauCeti.ModularForm.slash_T_zpow_apply,
       Int.cast_natCast] at hi
     exact hi
-  have hcomm : (P : Matrix (Fin d) (Fin d) ℂ) * (ρ Tw).val =
+  have hcomm : (P : Matrix ι ι ℂ) * (ρ Tw).val =
       Matrix.diagonal (fun i ↦ Complex.exp (2 * Real.pi * Complex.I * r i)) * P :=
     (Units.mul_inv_eq_iff_eq_mul P).mp hdiag
   rw [mixedComponent_apply, hv, Matrix.mulVec_mulVec, hcomm, ← Matrix.mulVec_mulVec,
@@ -362,11 +401,11 @@ theorem mixedComponent_vadd_width
 
 /-- The actual character gauge is periodic with the original translation width. -/
 theorem periodic_characterGauge_comp_ofComplex_of_vadd
-    {d : ℕ} (w : ℕ+) (r : Fin d → ℝ) (P : GL (Fin d) ℂ)
-    (F : ℍ → Fin d → ℂ)
-    (hshift : ∀ (j : Fin d) (τ : ℍ), mixedComponent P F j ((w : ℝ) +ᵥ τ) =
+    {ι : Type*} [Fintype ι] [DecidableEq ι] (w : ℕ+) (r : ι → ℝ) (P : GL ι ℂ)
+    (F : ℍ → ι → ℂ)
+    (hshift : ∀ (j : ι) (τ : ℍ), mixedComponent P F j ((w : ℝ) +ᵥ τ) =
       Complex.exp (2 * Real.pi * Complex.I * r j) * mixedComponent P F j τ)
-    (j : Fin d) : Periodic (characterGauge w (r j) P F j ∘ ofComplex) (w : ℝ) := by
+    (j : ι) : Periodic (characterGauge w (r j) P F j ∘ ofComplex) (w : ℝ) := by
   have hw : (w : ℝ) ≠ 0 := by exact_mod_cast w.ne_zero
   have harg (τ : ℍ) :
       -2 * Real.pi * Complex.I * ((r j / (w : ℝ) : ℝ) : ℂ) *
@@ -384,8 +423,8 @@ theorem periodic_characterGauge_comp_ofComplex_of_vadd
   simpa only [Complex.ofReal_div] using harg τ
 
 private theorem mdifferentiable_characterGauge
-    {d : ℕ} (w : ℕ+) (r : ℝ) (P : GL (Fin d) ℂ)
-    (F : ℍ → Fin d → ℂ) (j : Fin d)
+    {ι : Type*} [Fintype ι] [DecidableEq ι] (w : ℕ+) (r : ℝ) (P : GL ι ℂ)
+    (F : ℍ → ι → ℂ) (j : ι)
     (hF : MDiff (mixedComponent P F j)) :
     MDiff (characterGauge w r P F j) := by
   have h : characterGauge w r P F j = fun τ : ℍ ↦
@@ -400,8 +439,8 @@ private theorem mdifferentiable_characterGauge
     mdifferentiable_coe
 
 private theorem isBigO_characterGauge_exp
-    {d : ℕ} (w : ℕ+) (r C : ℝ) (P : GL (Fin d) ℂ)
-    (F : ℍ → Fin d → ℂ) (j : Fin d)
+    {ι : Type*} [Fintype ι] [DecidableEq ι] (w : ℕ+) (r C : ℝ) (P : GL ι ℂ)
+    (F : ℍ → ι → ℂ) (j : ι)
     (hF : mixedComponent P F j =O[atImInfty]
       fun τ : ℍ ↦ Real.exp (C * τ.im)) :
     characterGauge w r P F j =O[atImInfty]
@@ -427,10 +466,10 @@ private theorem isBigO_characterGauge_exp
 /-- Exponential growth of the actual mixed coordinate makes its periodic character gauge
 meromorphic in the native width-`w` local parameter. -/
 theorem meromorphicAt_cuspFunction_characterGauge
-    {d : ℕ} {N : ℕ} {k : ℤ}
-    (w : ℕ+) (r : ℝ) (P : GL (Fin d) ℂ)
-    (F : ℍ → Fin d → ℂ) (j : Fin d)
-    (hF : IsWeakForm (Gamma N) k (mixedComponent P F j))
+    {ι : Type*} [Fintype ι] [DecidableEq ι] {Γ : Subgroup SL(2, ℤ)} {k : ℤ}
+    (w : ℕ+) (r : ℝ) (P : GL ι ℂ)
+    (F : ℍ → ι → ℂ) (j : ι)
+    (hF : IsWeakForm Γ k (mixedComponent P F j))
     (hper : Periodic (characterGauge w r P F j ∘ ofComplex) (w : ℝ)) :
     MeromorphicAt (cuspFunction (w : ℝ) (characterGauge w r P F j)) 0 := by
   obtain ⟨C, hC⟩ := hF.exists_isBigO_exp 1
@@ -443,46 +482,49 @@ theorem meromorphicAt_cuspFunction_characterGauge
     (isBigO_characterGauge_exp w r C P F j hmix)
 
 /-- The native width-`w` Laurent series of an actual character gauge. -/
-def characterGaugeSeries {d : ℕ} (w : ℕ+) (r : ℝ) (P : GL (Fin d) ℂ)
-    (F : ℍ → Fin d → ℂ) (j : Fin d) : LaurentSeries ℂ :=
+def characterGaugeSeries {ι : Type*} [Fintype ι] [DecidableEq ι] (w : ℕ+) (r : ℝ) (P : GL ι ℂ)
+    (F : ℍ → ι → ℂ) (j : ι) : LaurentSeries ℂ :=
   UpperHalfPlane.laurentQExpansion (w : ℝ) (characterGauge w r P F j)
 
 /-- An actual character-shifted Laurent coefficient. -/
-def characterGaugeCoeff {d : ℕ} (w : ℕ+) (r : ℝ) (P : GL (Fin d) ℂ)
-    (F : ℍ → Fin d → ℂ) (j : Fin d) (n : ℤ) : ℂ :=
+def characterGaugeCoeff {ι : Type*} [Fintype ι] [DecidableEq ι] (w : ℕ+) (r : ℝ) (P : GL ι ℂ)
+    (F : ℍ → ι → ℂ) (j : ι) (n : ℤ) : ℂ :=
   (characterGaugeSeries w r P F j).coeff n
 
 /-- The gauge series is the Laurent expansion in the original width parameter. -/
-theorem characterGaugeSeries_def {d : ℕ} (w : ℕ+) (r : ℝ) (P : GL (Fin d) ℂ)
-    (F : ℍ → Fin d → ℂ) (j : Fin d) :
+theorem characterGaugeSeries_def
+    {ι : Type*} [Fintype ι] [DecidableEq ι] (w : ℕ+) (r : ℝ) (P : GL ι ℂ)
+    (F : ℍ → ι → ℂ) (j : ι) :
     characterGaugeSeries w r P F j =
       UpperHalfPlane.laurentQExpansion (w : ℝ) (characterGauge w r P F j) := (rfl)
 
 /-- Coefficient extraction from the gauge series is the character-gauge coefficient. -/
-@[simp] theorem characterGaugeSeries_coeff {d : ℕ} (w : ℕ+) (r : ℝ)
-    (P : GL (Fin d) ℂ) (F : ℍ → Fin d → ℂ) (j : Fin d) (n : ℤ) :
+@[simp] theorem characterGaugeSeries_coeff {ι : Type*} [Fintype ι] [DecidableEq ι] (w : ℕ+) (r : ℝ)
+    (P : GL ι ℂ) (F : ℍ → ι → ℂ) (j : ι) (n : ℤ) :
     (characterGaugeSeries w r P F j).coeff n = characterGaugeCoeff w r P F j n := (rfl)
 
 /-- The coefficient is extracted directly from the Laurent expansion of the gauge. -/
-theorem characterGaugeCoeff_def {d : ℕ} (w : ℕ+) (r : ℝ) (P : GL (Fin d) ℂ)
-    (F : ℍ → Fin d → ℂ) (j : Fin d) (n : ℤ) :
+theorem characterGaugeCoeff_def
+    {ι : Type*} [Fintype ι] [DecidableEq ι] (w : ℕ+) (r : ℝ) (P : GL ι ℂ)
+    (F : ℍ → ι → ℂ) (j : ι) (n : ℤ) :
     characterGaugeCoeff w r P F j n =
       (UpperHalfPlane.laurentQExpansion (w : ℝ) (characterGauge w r P F j)).coeff n := (rfl)
 
 /-- The zero vector-valued function has zero gauge series. -/
-@[simp] theorem characterGaugeSeries_zero {d : ℕ} (w : ℕ+) (r : ℝ)
-    (P : GL (Fin d) ℂ) (j : Fin d) : characterGaugeSeries w r P 0 j = 0 := by
+@[simp] theorem characterGaugeSeries_zero {ι : Type*} [Fintype ι] [DecidableEq ι] (w : ℕ+) (r : ℝ)
+    (P : GL ι ℂ) (j : ι) : characterGaugeSeries w r P 0 j = 0 := by
   simp [characterGaugeSeries]
 
 /-- Every coefficient of the zero vector-valued function vanishes. -/
-@[simp] theorem characterGaugeCoeff_zero {d : ℕ} (w : ℕ+) (r : ℝ)
-    (P : GL (Fin d) ℂ) (j : Fin d) (n : ℤ) :
+@[simp] theorem characterGaugeCoeff_zero {ι : Type*} [Fintype ι] [DecidableEq ι] (w : ℕ+) (r : ℝ)
+    (P : GL ι ℂ) (j : ι) (n : ℤ) :
     characterGaugeCoeff w r P 0 j n = 0 := by
   simp [characterGaugeCoeff]
 
 /-- Gauge series preserve addition when both scalar gauges are meromorphic at the cusp. -/
-theorem characterGaugeSeries_add {d : ℕ} (w : ℕ+) (r : ℝ) (P : GL (Fin d) ℂ)
-    (F G : ℍ → Fin d → ℂ) (j : Fin d)
+theorem characterGaugeSeries_add
+    {ι : Type*} [Fintype ι] [DecidableEq ι] (w : ℕ+) (r : ℝ) (P : GL ι ℂ)
+    (F G : ℍ → ι → ℂ) (j : ι)
     (hF : MeromorphicAt (cuspFunction (w : ℝ) (characterGauge w r P F j)) 0)
     (hG : MeromorphicAt (cuspFunction (w : ℝ) (characterGauge w r P G j)) 0) :
     characterGaugeSeries w r P (F + G) j =
@@ -491,8 +533,9 @@ theorem characterGaugeSeries_add {d : ℕ} (w : ℕ+) (r : ℝ) (P : GL (Fin d) 
     UpperHalfPlane.laurentQExpansion_add hF hG]
 
 /-- Gauge series preserve subtraction under the same meromorphy hypotheses. -/
-theorem characterGaugeSeries_sub {d : ℕ} (w : ℕ+) (r : ℝ) (P : GL (Fin d) ℂ)
-    (F G : ℍ → Fin d → ℂ) (j : Fin d)
+theorem characterGaugeSeries_sub
+    {ι : Type*} [Fintype ι] [DecidableEq ι] (w : ℕ+) (r : ℝ) (P : GL ι ℂ)
+    (F G : ℍ → ι → ℂ) (j : ι)
     (hF : MeromorphicAt (cuspFunction (w : ℝ) (characterGauge w r P F j)) 0)
     (hG : MeromorphicAt (cuspFunction (w : ℝ) (characterGauge w r P G j)) 0) :
     characterGaugeSeries w r P (F - G) j =
@@ -500,9 +543,19 @@ theorem characterGaugeSeries_sub {d : ℕ} (w : ℕ+) (r : ℝ) (P : GL (Fin d) 
   simp only [characterGaugeSeries, characterGauge_sub,
     UpperHalfPlane.laurentQExpansion_sub hF hG]
 
+/-- Gauge series commute with scalar multiplication when the scalar gauge is meromorphic at the
+cusp. -/
+theorem characterGaugeSeries_smul {ι : Type*} [Fintype ι] [DecidableEq ι]
+    (w : ℕ+) (r : ℝ) (P : GL ι ℂ) (c : ℂ) (F : ℍ → ι → ℂ) (j : ι)
+    (hF : MeromorphicAt (cuspFunction (w : ℝ) (characterGauge w r P F j)) 0) :
+    characterGaugeSeries w r P (c • F) j = c • characterGaugeSeries w r P F j := by
+  simp only [characterGaugeSeries, characterGauge_smul,
+    UpperHalfPlane.laurentQExpansion_smul hF]
+
 /-- Coefficients of a sum are sums of coefficients when the scalar gauges are meromorphic. -/
-theorem characterGaugeCoeff_add {d : ℕ} (w : ℕ+) (r : ℝ) (P : GL (Fin d) ℂ)
-    (F G : ℍ → Fin d → ℂ) (j : Fin d)
+theorem characterGaugeCoeff_add
+    {ι : Type*} [Fintype ι] [DecidableEq ι] (w : ℕ+) (r : ℝ) (P : GL ι ℂ)
+    (F G : ℍ → ι → ℂ) (j : ι)
     (hF : MeromorphicAt (cuspFunction (w : ℝ) (characterGauge w r P F j)) 0)
     (hG : MeromorphicAt (cuspFunction (w : ℝ) (characterGauge w r P G j)) 0) (n : ℤ) :
     characterGaugeCoeff w r P (F + G) j n =
@@ -511,8 +564,9 @@ theorem characterGaugeCoeff_add {d : ℕ} (w : ℕ+) (r : ℝ) (P : GL (Fin d) �
     HahnSeries.coeff_add]
 
 /-- Coefficients preserve subtraction under the same meromorphy hypotheses. -/
-theorem characterGaugeCoeff_sub {d : ℕ} (w : ℕ+) (r : ℝ) (P : GL (Fin d) ℂ)
-    (F G : ℍ → Fin d → ℂ) (j : Fin d)
+theorem characterGaugeCoeff_sub
+    {ι : Type*} [Fintype ι] [DecidableEq ι] (w : ℕ+) (r : ℝ) (P : GL ι ℂ)
+    (F G : ℍ → ι → ℂ) (j : ι)
     (hF : MeromorphicAt (cuspFunction (w : ℝ) (characterGauge w r P F j)) 0)
     (hG : MeromorphicAt (cuspFunction (w : ℝ) (characterGauge w r P G j)) 0) (n : ℤ) :
     characterGaugeCoeff w r P (F - G) j n =
@@ -520,25 +574,34 @@ theorem characterGaugeCoeff_sub {d : ℕ} (w : ℕ+) (r : ℝ) (P : GL (Fin d) �
   simp only [characterGaugeCoeff, characterGaugeSeries_sub w r P F G j hF hG,
     HahnSeries.coeff_sub]
 
+/-- Gauge coefficients commute with scalar multiplication when the scalar gauge is meromorphic
+at the cusp. -/
+theorem characterGaugeCoeff_smul {ι : Type*} [Fintype ι] [DecidableEq ι]
+    (w : ℕ+) (r : ℝ) (P : GL ι ℂ) (c : ℂ) (F : ℍ → ι → ℂ) (j : ι)
+    (hF : MeromorphicAt (cuspFunction (w : ℝ) (characterGauge w r P F j)) 0) (n : ℤ) :
+    characterGaugeCoeff w r P (c • F) j n = c • characterGaugeCoeff w r P F j n := by
+  simp only [characterGaugeCoeff, characterGaugeSeries_smul w r P c F j hF,
+    HahnSeries.coeff_smul]
+
 /-- The trivial character specializes to the Laurent series of the mixed coordinate. -/
-@[simp] theorem characterGaugeSeries_zero_shift {d : ℕ} (w : ℕ+)
-    (P : GL (Fin d) ℂ) (F : ℍ → Fin d → ℂ) (j : Fin d) :
+@[simp] theorem characterGaugeSeries_zero_shift {ι : Type*} [Fintype ι] [DecidableEq ι] (w : ℕ+)
+    (P : GL ι ℂ) (F : ℍ → ι → ℂ) (j : ι) :
     characterGaugeSeries w 0 P F j =
       UpperHalfPlane.laurentQExpansion (w : ℝ) (mixedComponent P F j) := by
   simp [characterGaugeSeries]
 
 /-- At zero shift, every mixed-coordinate coefficient is its ordinary Laurent coefficient. -/
-@[simp] theorem characterGaugeCoeff_zero_shift {d : ℕ} (w : ℕ+)
-    (P : GL (Fin d) ℂ) (F : ℍ → Fin d → ℂ) (j : Fin d) (n : ℤ) :
+@[simp] theorem characterGaugeCoeff_zero_shift {ι : Type*} [Fintype ι] [DecidableEq ι] (w : ℕ+)
+    (P : GL ι ℂ) (F : ℍ → ι → ℂ) (j : ι) (n : ℤ) :
     characterGaugeCoeff w 0 P F j n =
       (UpperHalfPlane.laurentQExpansion (w : ℝ) (mixedComponent P F j)).coeff n := by
   rw [← characterGaugeSeries_coeff, characterGaugeSeries_zero_shift]
 
 /-- Undoing the gauge places the actual mixed coordinate in residue class `u` at width `t*w`. -/
 theorem qParam_zpow_mul_characterGauge
-    {d : ℕ} (w t : ℕ+) (r : ℝ) (u : ℤ)
-    (hu : ((t : ℕ) : ℝ) * r = u) (P : GL (Fin d) ℂ)
-    (F : ℍ → Fin d → ℂ) (j : Fin d) (τ : ℍ) :
+    {ι : Type*} [Fintype ι] [DecidableEq ι] (w t : ℕ+) (r : ℝ) (u : ℤ)
+    (hu : ((t : ℕ) : ℝ) * r = u) (P : GL ι ℂ)
+    (F : ℍ → ι → ℂ) (j : ι) (τ : ℍ) :
     Function.Periodic.qParam (((t : ℕ) : ℝ) * ((w : ℕ) : ℝ)) τ ^ u *
       characterGauge w r P F j τ = mixedComponent P F j τ := by
   rw [Function.Periodic.qParam, ← Complex.exp_intCast_mul, characterGauge,
@@ -560,9 +623,9 @@ theorem qParam_zpow_mul_characterGauge
 /-- The actual mixed-coordinate Laurent expansion is the exact residue-class enlargement of its
 native character-gauge series. -/
 theorem laurentQExpansion_mixedComponent_eq_single_mul_expand
-    {d : ℕ} (w t : ℕ+) (r : ℝ) (u : ℤ)
-    (hu : ((t : ℕ) : ℝ) * r = u) (P : GL (Fin d) ℂ)
-    (F : ℍ → Fin d → ℂ) (j : Fin d)
+    {ι : Type*} [Fintype ι] [DecidableEq ι] (w t : ℕ+) (r : ℝ) (u : ℤ)
+    (hu : ((t : ℕ) : ℝ) * r = u) (P : GL ι ℂ)
+    (F : ℍ → ι → ℂ) (j : ι)
     (hper : Periodic (characterGauge w r P F j ∘ ofComplex) (w : ℝ))
     (hmer : MeromorphicAt (cuspFunction (w : ℝ) (characterGauge w r P F j)) 0) :
     UpperHalfPlane.laurentQExpansion
@@ -578,15 +641,15 @@ theorem laurentQExpansion_mixedComponent_eq_single_mul_expand
   exact UpperHalfPlane.laurentQExpansion_qParam_zpow_mul_pnat_mul
     (by exact_mod_cast w.pos) hper hmer t u
 
-/-- End-to-end finite-window comparison once the analytically derived width-change identities
-have identified each actual mixed component with its shifted Laurent series.  The pole hypotheses
-are on the actual cusp slashes and are converted to boundedness inside the proof. -/
+/-- Two vector-valued functions are equal when their mixed components are weak forms with the
+given shifted Laurent expansions, their cusp poles are uniformly cleared by `Δ ^ m`, and their
+shifted coefficients agree throughout the explicit Sturm comparison window. -/
 theorem eq_of_isWeakForm_of_coeff_eq
-    {d : ℕ} {N : ℕ} [NeZero N] (k : ℤ) (m B : ℕ)
+    {ι : Type*} [Fintype ι] [DecidableEq ι] {N : ℕ} [NeZero N] (k : ℤ) (m B : ℕ)
     (hB : B = ((k + 12 * (m : ℤ)) * (Gamma N).index).toNat / 12)
-    (t : ℕ+) (u : Fin d → ℤ) (P : GL (Fin d) ℂ)
-    (F G : ℍ → Fin d → ℂ)
-    (aF aG : Fin d → LaurentSeries ℂ)
+    (t : ℕ+) (u : ι → ℤ) (P : GL ι ℂ)
+    (F G : ℍ → ι → ℂ)
+    (aF aG : ι → LaurentSeries ℂ)
     (hFweak : ∀ j, IsWeakForm (Gamma N) k (mixedComponent P F j))
     (hGweak : ∀ j, IsWeakForm (Gamma N) k (mixedComponent P G j))
     (hFtransport : ∀ j,
@@ -595,7 +658,7 @@ theorem eq_of_isWeakForm_of_coeff_eq
     (hGtransport : ∀ j,
       UpperHalfPlane.laurentQExpansion (N : ℝ) (mixedComponent P G j) =
         HahnSeries.single (u j) 1 * LaurentSeries.expand ℂ t (aG j))
-    (p : Fin d → SL(2, ℤ) → ℕ)
+    (p : ι → SL(2, ℤ) → ℕ)
     (hpole : ∀ j γ, ((-(p j γ : ℤ) : ℤ) : WithTop ℤ) ≤
       (UpperHalfPlane.laurentQExpansion (N : ℝ)
         ((mixedComponent P F j - mixedComponent P G j) ∣[k] γ)).orderTop)
@@ -633,40 +696,37 @@ theorem eq_of_isWeakForm_of_coeff_eq
         exact sub_self _
       · exact sub_self _
     exact sub_eq_zero.mp hzero
-  funext τ j
-  have hv : (P : Matrix (Fin d) (Fin d) ℂ) *ᵥ F τ =
-      (P : Matrix (Fin d) (Fin d) ℂ) *ᵥ G τ := by
-    funext i
-    exact congrFun (hmixed i) τ
-  exact congrFun (Matrix.mulVec_injective_of_isUnit P.isUnit hv) j
+  exact (mixedComponent_eq_iff P F G).mp hmixed
 
-/-- Fully actual character-shifted comparison.  Periodicity, meromorphy, residue transport, and
-the canonical integral shifts are all derived from the supplied automorphy and congruence kernel. -/
+/-- Two vector-valued weak modular forms are equal when their character-gauge coefficients agree
+throughout the explicit shifted Sturm windows.  The hypotheses derive weak modularity,
+periodicity, meromorphy, residue transport, and canonical integral shifts from the supplied
+automorphy, growth, pole bounds, and congruence-kernel data. -/
 theorem eq_of_characterGaugeCoeff_eq
-    {d : ℕ} {Γ : Subgroup SL(2, ℤ)} {N : ℕ} (k : ℤ) (m B : ℕ)
+    {ι : Type*} [Fintype ι] [DecidableEq ι] {Γ : Subgroup SL(2, ℤ)} {N : ℕ} (k : ℤ) (m B : ℕ)
     (hB : B = ((k + 12 * (m : ℤ)) * (Gamma N).index).toNat / 12)
-    (ρ : Γ →* GL (Fin d) ℂ) (hΓ : Gamma N ≤ Γ)
+    (ρ : Γ →* GL ι ℂ) (hΓ : Gamma N ≤ Γ)
     (hker : ∀ γ : Γ, (γ : SL(2, ℤ)) ∈ Gamma N → ρ γ = 1)
     (w t : ℕ+) (hN : N = (t : ℕ) * (w : ℕ)) (Tw : Γ)
     (hTw : (Tw : SL(2, ℤ)) = ModularGroup.T ^ (w : ℕ))
-    (P : GL (Fin d) ℂ) (r : Fin d → ℝ)
-    (hdiag : (P : Matrix (Fin d) (Fin d) ℂ) * (ρ Tw).val *
-        (P⁻¹ : GL (Fin d) ℂ).val =
+    (P : GL ι ℂ) (r : ι → ℝ)
+    (hdiag : (P : Matrix ι ι ℂ) * (ρ Tw).val *
+        (P⁻¹ : GL ι ℂ).val =
       Matrix.diagonal (fun j ↦ Complex.exp (2 * Real.pi * Complex.I * r j)))
-    (F G : ℍ → Fin d → ℂ)
+    (F G : ℍ → ι → ℂ)
     (hFhol : ∀ j, MDiff (fun τ ↦ F τ j))
     (hGhol : ∀ j, MDiff (fun τ ↦ G τ j))
-    (hFaut : ∀ (γ : Γ) (τ : ℍ) (j : Fin d),
+    (hFaut : ∀ (γ : Γ) (τ : ℍ) (j : ι),
       (((fun z ↦ F z j) ∣[k] (γ : SL(2, ℤ))) τ) = ((ρ γ).val *ᵥ F τ) j)
-    (hGaut : ∀ (γ : Γ) (τ : ℍ) (j : Fin d),
+    (hGaut : ∀ (γ : Γ) (τ : ℍ) (j : ι),
       (((fun z ↦ G z j) ∣[k] (γ : SL(2, ℤ))) τ) = ((ρ γ).val *ᵥ G τ) j)
-    (hFgrowth : ∀ (j : Fin d) (g : SL(2, ℤ)), ∃ C : ℝ,
+    (hFgrowth : ∀ (j : ι) (g : SL(2, ℤ)), ∃ C : ℝ,
       ((fun τ ↦ F τ j) ∣[k] g) =O[atImInfty]
         (fun τ : ℍ ↦ Real.exp (C * τ.im)))
-    (hGgrowth : ∀ (j : Fin d) (g : SL(2, ℤ)), ∃ C : ℝ,
+    (hGgrowth : ∀ (j : ι) (g : SL(2, ℤ)), ∃ C : ℝ,
       ((fun τ ↦ G τ j) ∣[k] g) =O[atImInfty]
         (fun τ : ℍ ↦ Real.exp (C * τ.im)))
-    (p : Fin d → SL(2, ℤ) → ℕ)
+    (p : ι → SL(2, ℤ) → ℕ)
     (hpole : ∀ j γ, ((-(p j γ : ℤ) : ℤ) : WithTop ℤ) ≤
       (UpperHalfPlane.laurentQExpansion (N : ℝ)
         ((mixedComponent P F j - mixedComponent P G j) ∣[k] γ)).orderTop)
