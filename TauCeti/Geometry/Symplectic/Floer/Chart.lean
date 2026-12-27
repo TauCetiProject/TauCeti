@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Symplectic.Floer.Manifold
 public import Mathlib.Geometry.Manifold.LocalDiffeomorph
 public import Mathlib.Geometry.Manifold.VectorBundle.Tangent
 public import TauCeti.Geometry.Symplectic.Manifold.AlmostComplex.Family.Chart
+import Mathlib.Geometry.Manifold.VectorBundle.Hom
 import TauCeti.Analysis.Normed.Module.Alternating.Curry
 import TauCeti.Geometry.Manifold.DifferentialForm.Continuity
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.MFDeriv
@@ -47,7 +48,9 @@ In the chart at a point `α`, the equation becomes a coordinate Floer equation o
   `U` of parameters, as are the structures of families of punctured domains, is `Cⁿ` in the chart
   over `U` (`TauCeti.Floer.contDiffOn_almostComplexInChartAt`, and
   `TauCeti.Floer.contDiffOn_almostComplexInChartAt_almostComplexStructureAt` for families of
-  smooth structures).
+  smooth structures). Conversely, a family which is `Cⁿ` at a point in the chart there is a `Cⁿ`
+  section of the tangent endomorphism bundle at that point
+  (`TauCeti.Floer.contMDiffAt_mk_of_contDiffWithinAt_almostComplexInChartAt`).
 * For a nondegenerate `ω` and Hamiltonians `K(z)` which are jointly `C^(n+1)` in `z` and the
   target point, the Hamiltonian vector field in the chart is `C^n` on the chart target
   (`TauCeti.SmoothTwoForm.IsNondegenerate.contDiffOn_hamiltonianVectorFieldInChartAt`): it is
@@ -395,6 +398,36 @@ theorem contDiffOn_almostComplexInChartAt {Q : Type*} [NormedAddCommGroup Q] [No
     (σ := fun q x ↦ (J q x).toLinearMap.toContinuousLinearMap)
     (fun _ hw ↦ by simpa using TangentBundle.extChartAt_symm_mem_trivializationAt_baseSet hw)
     hJ).congr fun _ _ ↦ by rw [almostComplexInChartAt, hom_trivializationAt_apply]
+
+/-- **A family of almost complex structures which is `Cⁿ` in the charts of `M` is a `Cⁿ` section**
+of the bundle of endomorphisms of the tangent spaces, jointly in the parameter and the point. At a
+point `(z, x)` it suffices to know this in the chart at `x`, within the range of the model with
+corners. This is the converse of `TauCeti.Floer.contDiffOn_almostComplexInChartAt`. -/
+theorem contMDiffAt_mk_of_contDiffWithinAt_almostComplexInChartAt {P : Type*}
+    [NormedAddCommGroup P] [NormedSpace ℝ P] {n : ℕ∞}
+    {J : P → (x : M) → AlmostComplexStructure (TangentSpace I x)} {z : P} {x : M}
+    (hJ : ContDiffWithinAt ℝ n (almostComplexInChartAt I x J) (univ ×ˢ range I)
+      (z, extChartAt I x x)) :
+    ContMDiffAt (𝓘(ℝ, P).prod I) (I.prod 𝓘(ℝ, E →L[ℝ] E)) n
+      (fun p : P × M ↦ TotalSpace.mk' (E →L[ℝ] E)
+        (E := fun y : M ↦ TangentSpace I y →L[ℝ] TangentSpace I y) p.2
+          (J p.1 p.2).toLinearMap.toContinuousLinearMap) (z, x) := by
+  refine (contMDiffAt_hom_bundle _).2 ⟨contMDiffAt_snd, ?_⟩
+  have hc : ContMDiffAt (𝓘(ℝ, P).prod I) 𝓘(ℝ, P × E) n
+      (fun p : P × M ↦ (p.1, extChartAt I x p.2)) (z, x) :=
+    contMDiffAt_fst.prodMk_space
+      ((contMDiffAt_extChartAt.of_le (by exact_mod_cast le_top)).comp (z, x) contMDiffAt_snd)
+  have hmaps : MapsTo (fun p : P × M ↦ (p.1, extChartAt I x p.2)) univ (univ ×ˢ range I) :=
+    fun p _ ↦ ⟨mem_univ _, by rw [extChartAt_coe]; exact mem_range_self _⟩
+  refine (contMDiffWithinAt_univ.1 (hJ.contMDiffWithinAt.comp (z, x) hc.contMDiffWithinAt
+    hmaps)).congr_of_eventuallyEq ?_
+  filter_upwards [continuousAt_snd.preimage_mem_nhds
+    (extChartAt_source_mem_nhds (I := I) x)] with p hp
+  -- The coordinates of the bundle at `x` are those in which `J` is read in the chart at `x`.
+  ext v
+  rw [Function.comp_apply, almostComplexInChartAt_apply, (extChartAt I x).left_inv hp,
+    ContinuousLinearMap.inCoordinates, ContinuousLinearMap.comp_apply,
+    ContinuousLinearMap.comp_apply, LinearMap.coe_toContinuousLinearMap']
 
 /-- **A jointly regular family of smooth structures is regular in a chart.** For smooth almost
 complex structures `J q` depending on a point `q` of a normed space `Q`, whose endomorphism

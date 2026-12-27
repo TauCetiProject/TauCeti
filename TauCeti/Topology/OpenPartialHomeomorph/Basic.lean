@@ -34,6 +34,8 @@ or target are also sent to locally closed subsets of the ambient space.
 
 ## Main statements
 
+* `OpenPartialHomeomorph.exists_isOpen_image_symm_subset_sdiff`: a neighbourhood in coordinates
+  whose image under the inverse chart avoids a closed set.
 * `OpenPartialHomeomorph.isClosed_image_symm_of_isCompact`: the inverse of an open partial
   homeomorphism from a Hausdorff space maps compact subsets of its target to closed sets.
 * `OpenPartialHomeomorph.isClosed_image_of_closure_subset_target`: the image of a closed subset
@@ -48,6 +50,8 @@ or target are also sent to locally closed subsets of the ambient space.
   mapped into `s` lies in the second source, with the same image.
 * `OpenPartialHomeomorph.sourceRestrict`: the restriction of an open partial homeomorphism to its
   source, as a continuous map.
+* `OpenPartialHomeomorph.preimage_singleton_subset_of_eq`: a map agreeing with an open partial
+  homeomorphism on a subset of its source takes each of its values there only once.
 * `OpenPartialHomeomorph.imageCompact`: the compact image of a compact subset of the source.
 * `OpenPartialHomeomorph.isOpenEmbedding_domRestrict`: its restriction to an open subset of the
   source is an open embedding.
@@ -72,6 +76,19 @@ theorem isOpen_snd_image_source_inter {Z : Type*} [TopologicalSpace Z]
     IsOpen ((Prod.snd ∘ φ) '' (φ.source ∩ s)) := by
   rw [Set.image_comp]
   exact isOpenMap_snd _ (φ.isOpen_image_source_inter hs)
+
+/-- Suppose `z` maps `s` into the target of `e` over the interior of `N`, with `γ = e.symm ∘ z`
+on `s`. If `γ '' s` avoids a closed set `R`, then `z '' s` has an open neighbourhood in the
+target that `e.symm` maps into `N` away from `R`. -/
+theorem exists_isOpen_image_symm_subset_sdiff {ι : Type*} (z : ι → Y) (s : Set ι)
+    {γ : ι → X} {N R : Set X} (hR : IsClosed R) (hdisj : Disjoint (γ '' s) R)
+    (hz : Set.MapsTo z s (e.target ∩ e.symm ⁻¹' interior N))
+    (hγ : Set.EqOn γ (e.symm ∘ z) s) :
+    ∃ V : Set Y, IsOpen V ∧ Set.MapsTo z s V ∧ V ⊆ e.target ∧ e.symm '' V ⊆ N \ R :=
+  ⟨e.target ∩ e.symm ⁻¹' (interior N \ R),
+    e.isOpen_inter_preimage_symm (isOpen_interior.sdiff hR),
+    fun a ha ↦ ⟨(hz ha).1, (hz ha).2, Set.disjoint_left.1 hdisj ⟨a, ha, hγ ha⟩⟩,
+    Set.inter_subset_left, Set.image_subset_iff.mpr fun _ hy ↦ ⟨interior_subset hy.2.1, hy.2.2⟩⟩
 
 /-- The image under `e.symm` of a compact subset of `e.target` is closed when the source space
 is Hausdorff. -/
@@ -150,6 +167,13 @@ theorem isOpenEmbedding_domRestrict {U : Set X} (hU : IsOpen U) (hUs : U ⊆ e.s
 theorem sourceRestrict_preimage {a : X} (ha : a ∈ e.source) :
     e.sourceRestrict ⁻¹' {e a} ⊆ ContinuousMap.subtypeVal e.source ⁻¹' {a} :=
   fun x hx ↦ e.injOn x.property ha hx
+
+/-- On a subset `U` of the source of `e` containing `a`, a map which agrees with `e` sends no point
+other than `a` to `b = e a`, since `e` is injective on its source. -/
+theorem preimage_singleton_subset_of_eq {U : Set X} (hU : U ⊆ e.source) {j : U → Y}
+    (hj : ∀ x, j x = e x) {a : X} (ha : a ∈ U) {b : Y} (hb : e a = b) :
+    j ⁻¹' {b} ⊆ {⟨a, ha⟩} := fun x hx ↦
+  Subtype.ext (e.injOn (hU x.property) (hU ha) ((hj x).symm.trans (Eq.trans hx hb.symm)))
 
 /-- The inverse of an open partial homeomorphism, on the image of an open subset `U` of its source,
 is an open embedding of an open subset of the target space with range `U`. -/

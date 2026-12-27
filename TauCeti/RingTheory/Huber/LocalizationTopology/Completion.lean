@@ -42,6 +42,10 @@ complete Hausdorff targets.
   presentations. The maps out of it remain a further question.
 * `locUniformSpace_congr_pairOfDefinition` and `toCompletionLoc_heq_pairOfDefinition`: the same
   two statements for two pairs of definition of `A` and one presentation `(T, s)`.
+* `locUniformSpace_eq_of_eq_image_mul_left`: rescaling a presentation by a common factor leaves the
+  uniformity alone.
+* `subring_mem_nhds_zero_locUniformSpace`: a subring of `Aₛ` containing the image of `A₀` and the
+  fractions `t/s` is a neighbourhood of zero.
 * `isUniformAddGroup_locUniformSpace` and `isTopologicalRing_locUniformSpace`: the two companions
   of `locUniformSpace`. Since `locTopology` is not an instance, a statement about `A⟨T/s⟩` has to
   name its structures; these three declarations are what it names.
@@ -54,6 +58,8 @@ complete Hausdorff targets.
 * `map_divBy_mul_toCompletionLoc` and `map_divBy_eq_iff`: clearing and characterising the image
   of a distinguished fraction `t/s` under a multiplicative or monoid homomorphism out of `A⟨T/s⟩`.
 * `continuous_toCompletionLoc`: the structure map `A → A⟨T/s⟩` is continuous.
+* `algebraMap_completion_eq_toCompletionLoc`: the structure map is the algebra map of the
+  `A`-algebra `A⟨T/s⟩`.
 * `isOpen_map_toCompletionLoc`: the structure map carries open ideals to ideals generating open
   ideals.
 * `isHuberRing_completion_locTopology`: `A⟨T/s⟩` is a Huber ring — the completed pair above is a
@@ -68,6 +74,9 @@ complete Hausdorff targets.
   universal property, for complete Hausdorff targets and an arbitrary numerator set.
 * `existsUnique_continuous_ringHom_completion_locTopology`: its form for a finite numerator set,
   with each fraction sent to a power-bounded element.
+* `existsUnique_continuous_ringHom_completion_of_continuous_algebraMap_of_isPowerBounded`: the
+  extension to `A⟨T/s⟩` of a ring homomorphism out of `Aₛ`, for targets that need not be
+  commutative.
 * `completion_locTopology_ringHom_ext_of_continuous`: two continuous ring homomorphisms out of
   `A⟨T/s⟩` agreeing on `A` are equal, so a map out of `A⟨T/s⟩` is determined by its restriction to
   `A`. Unlike the universal property this needs no hypothesis on `s` or the fractions — those
@@ -192,6 +201,17 @@ theorem locUniformSpace_congr [IsTopologicalRing A] (P : PairOfDefinition A) (T 
   congr 1
   exact proof_irrel_heq _ _
 
+/-- **Rescaling a presentation leaves `locUniformSpace` alone**: `(u T, u s)` and `(T, s)` give `Aₛ`
+the same uniformity. This is the uniform counterpart of `locSubring_eq_of_eq_image_mul_left`. -/
+theorem locUniformSpace_eq_of_eq_image_mul_left [IsTopologicalRing A] (P : PairOfDefinition A)
+    {T T' : Set A} {u s s' : A} (S : Type*) [CommRing S] [Algebra A S] [IsLocalization.Away s S]
+    [IsLocalization.Away s' S] (hden : HasDenominatorPower P T s S)
+    (hden' : HasDenominatorPower P T' s' S) (hT' : T' = (u * ·) '' T) (hs' : s' = u * s) :
+    locUniformSpace P T' s' S hden' = locUniformSpace P T s S hden := by
+  subst hs'
+  exact locUniformSpace_congr P T T' s (u * s) S hden hden'
+    (locSubring_eq_of_eq_image_mul_left P T T' u s S hT')
+
 /-- **`locUniformSpace` does not depend on the pair of definition.** Two pairs of definition for
 which `(T, s)` satisfies the standing hypothesis `HasDenominatorPower` give `Aₛ` the same
 uniformity. When `T` spans an open ideal, `hasDenominatorPower_of_isOpen_span` supplies that
@@ -242,6 +262,20 @@ theorem isPowerBounded_divBy_locUniformSpace [IsTopologicalRing A] (P : PairOfDe
     letI := locUniformSpace P T s S hden
     IsPowerBounded (divBy t s : S) :=
   isPowerBounded_divBy P T s S hden ht
+
+/-- A subring of `Aₛ` containing the image of the ring of definition and the distinguished fractions
+`t/s` is a neighbourhood of zero, at the uniformity's topology. -/
+theorem subring_mem_nhds_zero_locUniformSpace [IsTopologicalRing A] (P : PairOfDefinition A)
+    (T : Set A) (s : A) (S : Type*) [CommRing S] [Algebra A S] [IsLocalization.Away s S]
+    (hden : HasDenominatorPower P T s S) {R : Subring S}
+    (hR : ∀ a ∈ P.ringOfDefinition, algebraMap A S a ∈ R) (hT : ∀ t ∈ T, divBy t s ∈ R) :
+    letI := locUniformSpace P T s S hden
+    (R : Set S) ∈ 𝓝 0 := by
+  have h := P.isOpen_locSubring T s S hden
+  rw [← P.locUniformSpace_toTopologicalSpace T s S hden] at h
+  let _ := P.locUniformSpace T s S hden
+  exact Filter.mem_of_superset (h.mem_nhds (zero_mem _))
+    ((P.locSubring_le_iff T s S).mpr ⟨hR, hT⟩)
 
 /-- **The structure map `A → A⟨T/s⟩`**, the localisation map followed by the completion map. This
 is the canonical ring homomorphism the universal property extends. -/
@@ -563,6 +597,25 @@ theorem continuousSMul_locUniformSpace [IsTopologicalRing A] (P : PairOfDefiniti
     rw [locUniformSpace_toTopologicalSpace]
     exact continuous_algebraMap_locTopology P T s S hden)
 
+/-- The algebra map of the `A`-algebra `A⟨T/s⟩`, the completion of `Aₛ`, is the structure map
+`toCompletionLoc`. -/
+theorem algebraMap_completion_eq_toCompletionLoc [IsTopologicalRing A] (P : PairOfDefinition A)
+    (T : Set A) (s : A) (S : Type*) [CommRing S] [Algebra A S] [IsLocalization.Away s S]
+    (hden : HasDenominatorPower P T s S) (a : A) :
+    letI := locUniformSpace P T s S hden
+    letI := isUniformAddGroup_locUniformSpace P T s S hden
+    letI := isTopologicalRing_locUniformSpace P T s S hden
+    letI := continuousSMul_locUniformSpace P T s S hden
+    letI := uniformContinuousConstSMul_of_continuousConstSMul A S
+    algebraMap A (UniformSpace.Completion S) a = toCompletionLoc P T s S hden a := by
+  let _ := locUniformSpace P T s S hden
+  let _ := isUniformAddGroup_locUniformSpace P T s S hden
+  let _ := isTopologicalRing_locUniformSpace P T s S hden
+  let _ := continuousSMul_locUniformSpace P T s S hden
+  let _ := uniformContinuousConstSMul_of_continuousConstSMul A S
+  exact (UniformSpace.Completion.algebraMap_def S A a).trans
+    (toCompletionLoc_apply P T s S hden a).symm
+
 /-- The action of `A` on the completion of a localization piece `Aₛ`, for the packaged uniformity
 `locUniformSpace`, is continuous. -/
 theorem continuousSMul_completion_locUniformSpace [IsTopologicalRing A] (P : PairOfDefinition A)
@@ -581,8 +634,7 @@ theorem continuousSMul_completion_locUniformSpace [IsTopologicalRing A] (P : Pai
   let _ := uniformContinuousConstSMul_of_continuousConstSMul A S
   exact continuousSMul_of_algebraMap A (UniformSpace.Completion S) <|
     (continuous_toCompletionLoc P T s S hden).congr fun a ↦
-      (toCompletionLoc_apply P T s S hden a).trans
-        (UniformSpace.Completion.algebraMap_def S A a).symm
+      (algebraMap_completion_eq_toCompletionLoc P T s S hden a).symm
 
 /-- A topologically nilpotent denominator becomes a pseudouniformiser in the completed
 localization: it is inverted by localization and remains topologically nilpotent under the
@@ -741,6 +793,32 @@ theorem existsUnique_continuous_ringHom_completion_locTopology {B : Type*} [Comm
     hden hφ hs
     (isBounded_submonoidClosure (T.finite_toSet.image _) fun _ ⟨t, ht, h⟩ ↦ h ▸ hpow t ht)
 
+
+/-- **Extension of a homomorphism of `Aₛ` to `A⟨T/s⟩`**, for complete Hausdorff targets, which need
+not be commutative, and a finite numerator set `T`: a ring homomorphism `f : Aₛ →+* B` whose
+restriction to `A` is continuous and which sends each fraction `t/s` to a power-bounded element
+extends to the completion in exactly one continuous way. -/
+theorem existsUnique_continuous_ringHom_completion_of_continuous_algebraMap_of_isPowerBounded
+    {B : Type*} [Ring B] [UniformSpace B] [IsUniformAddGroup B] [NonarchimedeanRing B]
+    [CompleteSpace B] [T0Space B] [IsTopologicalRing A] (P : PairOfDefinition A) (T : Finset A)
+    (s : A) (S : Type*) [CommRing S] [Algebra A S] [IsLocalization.Away s S]
+    (hden : HasDenominatorPower P T s S) (f : S →+* B) (hf : Continuous (f.comp (algebraMap A S)))
+    (hpow : ∀ t ∈ T, IsPowerBounded (f (divBy t s))) :
+    letI := locUniformSpace P T s S hden
+    letI := isUniformAddGroup_locUniformSpace P T s S hden
+    letI := isTopologicalRing_locUniformSpace P T s S hden
+    ∃! g : UniformSpace.Completion S →+* B, Continuous g ∧ ∀ x : S, g x = f x := by
+  have hfc := continuous_of_continuous_algebraMap_of_isPowerBounded P T s S hden f hf hpow
+  rw [← locUniformSpace_toTopologicalSpace P T s S hden] at hfc
+  let _ := locUniformSpace P T s S hden
+  have _ := isUniformAddGroup_locUniformSpace P T s S hden
+  have _ := isTopologicalRing_locUniformSpace P T s S hden
+  -- the map underlying `extensionHom` is by definition `Completion.extension`
+  have hc : Continuous (UniformSpace.Completion.extensionHom f hfc) :=
+    UniformSpace.Completion.continuous_extension
+  refine ⟨_, ⟨hc, UniformSpace.Completion.extensionHom_coe f hfc⟩, fun g ⟨hg, hgf⟩ ↦ ?_⟩
+  exact DFunLike.coe_injective <| UniformSpace.Completion.ext hg hc fun x ↦
+    (hgf x).trans (UniformSpace.Completion.extensionHom_coe f hfc x).symm
 
 /-- **The identity law.** A continuous ring endomorphism of `A⟨T/s⟩` fixing the structure map from
 `A` is the identity, since the identity fixes it too.

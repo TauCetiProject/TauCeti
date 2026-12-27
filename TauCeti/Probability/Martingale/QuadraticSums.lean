@@ -10,6 +10,7 @@ public import TauCeti.Probability.Martingale.Basic
 import Mathlib.MeasureTheory.Function.Holder
 import TauCeti.MeasureTheory.Function.L2Space
 import TauCeti.MeasureTheory.Integral.Bochner.Basic
+import TauCeti.MeasureTheory.Integral.Bochner.CauchySchwarz
 import TauCeti.Algebra.BigOperators.Finset.Range
 import TauCeti.Order.Monotone.Basic
 import TauCeti.Probability.Martingale.SecondMoment
@@ -45,6 +46,15 @@ This estimate establishes uniform integrability of grid families, without constr
 integral. The algebraic second-moment expansion reuses
 `TauCeti.integral_norm_sum_sq_of_pairwise_integral_inner_eq_zero`.
 
+If the total increment of a Banach-valued martingale is in `L^{2p}`, with `1 ≤ 2p`, the sum of the
+squared norms of the increments along a grid is in `Lᵖ`
+(`MeasureTheory.Martingale.memLp_sum_norm_sub_sq`); for real martingales this is
+`MeasureTheory.Martingale.memLp_sum_sq_sub`. If the measure is finite and the total increments of a
+real martingale along a family of grids have a common bound, then the integrals of the products of
+the quadratic sums with functions which tend to zero in `L²` tend to zero
+(`MeasureTheory.Martingale.tendsto_integral_mul_sum_sq_sub`), as needed for the remainders of Taylor
+expansions.
+
 ## References
 
 * M. Métivier, *Semimartingales: a course on stochastic processes*, de Gruyter, 1982, §§17–18.
@@ -55,7 +65,7 @@ integral. The algebraic second-moment expansion reuses
 public section
 
 open MeasureTheory Finset
-open scoped ENNReal
+open scoped ENNReal Topology
 
 namespace MeasureTheory.Martingale
 
@@ -143,6 +153,17 @@ theorem integral_sum_norm_sub_sq [CompleteSpace G] {M : ι → Ω → G} (hM : M
   have htel (ω : Ω) : ∑ i ∈ range n, (M (τ (i + 1)) ω - M (τ i) ω) = M (τ n) ω - M (τ 0) ω :=
     sum_range_sub (fun i ↦ M (τ i) ω) n
   simpa only [htel] using h.symm
+
+/-- If the total increment of a Banach-valued martingale along a nondecreasing finite grid is in
+`L^q`, where `1 ≤ q` and `q = 2 * p`, then the sum of the squared norms of its increments along the
+grid is in `Lᵖ`. No assumption on the initial value is needed. -/
+theorem memLp_sum_norm_sub_sq [NormedSpace ℝ F] [CompleteSpace F] {M : ι → Ω → F}
+    (hM : Martingale M ℱ P) (hτ : MonotoneOn τ (Set.Iic n)) {p q : ℝ≥0∞}
+    [ENNReal.HolderTriple q q p] (hq : 1 ≤ q) (h : MemLp (M (τ n) - M (τ 0)) q P) :
+    MemLp (fun ω ↦ ∑ i ∈ range n, ‖M (τ (i + 1)) ω - M (τ i) ω‖ ^ 2) p P := by
+  refine memLp_finsetSum _ fun i hi ↦ ?_
+  have hΔ := (hM.memLp_sub_of_monotoneOn hτ hq h (mem_range.1 hi)).norm
+  simpa only [sq, Pi.mul_def, Pi.sub_apply] using hΔ.mul (r := p) hΔ
 
 variable [InnerProductSpace ℝ F] [CompleteSpace F] {M : ι → Ω → F}
 
@@ -367,5 +388,29 @@ theorem integral_sq_sum_sq_sub_le_of_isFiniteMeasure [IsFiniteMeasure P] (hM : M
       (hM.integral_sq_sum_sq_sub_le hτ hb).trans
         (mul_le_mul_of_nonneg_left hbound (by positivity))
     _ = _ := by ring
+
+/-- If the total increment of a real martingale along a nondecreasing finite grid is in `L^q`, where
+`1 ≤ q` and `q = 2 * p`, then its quadratic sum along the grid is in `Lᵖ`. No assumption on the
+initial value is needed. -/
+theorem memLp_sum_sq_sub (hM : Martingale M ℱ P) (hτ : MonotoneOn τ (Set.Iic n)) {p q : ℝ≥0∞}
+    [ENNReal.HolderTriple q q p] (hq : 1 ≤ q) (h : MemLp (M (τ n) - M (τ 0)) q P) :
+    MemLp (fun ω ↦ ∑ i ∈ range n, (M (τ (i + 1)) ω - M (τ i) ω) ^ 2) p P := by
+  simpa only [Real.norm_eq_abs, sq_abs] using hM.memLp_sum_norm_sub_sq hτ hq h
+
+/-- On a finite measure space, let the total increments of a martingale along nondecreasing finite
+grids `τ k` have a common bound. If the functions `f k` tend to zero in `L²`, then the integrals of
+the products of `f k` with the quadratic sum along `τ k` tend to zero. -/
+theorem tendsto_integral_mul_sum_sq_sub [IsFiniteMeasure P] {κ : Type*} {l : Filter κ}
+    (hM : Martingale M ℱ P) {τ : κ → ℕ → ι} {n : κ → ℕ}
+    (hτ : ∀ᶠ k in l, MonotoneOn (τ k) (Set.Iic (n k))) {C : ℝ}
+    (hb : ∀ᶠ k in l, ∀ᵐ ω ∂P, |M (τ k (n k)) ω - M (τ k 0) ω| ≤ C) {f : κ → Ω → ℝ}
+    (hf : ∀ᶠ k in l, MemLp (f k) 2 P)
+    (hf0 : Filter.Tendsto (fun k ↦ ∫ ω, f k ω ^ 2 ∂P) l (𝓝 0)) :
+    Filter.Tendsto (fun k ↦ ∫ ω, f k ω *
+      ∑ i ∈ range (n k), (M (τ k (i + 1)) ω - M (τ k i) ω) ^ 2 ∂P) l (𝓝 0) :=
+  TauCeti.tendsto_integral_mul_of_integral_sq_le hf
+    (hτ.mp (hb.mono fun _ h1 h2 ↦ (hM.memLp_sum_sq_sub (p := ∞) h2 le_top (memLp_top_of_bound
+      ((hM.integrable _).sub (hM.integrable _)).aestronglyMeasurable C h1)).mono_exponent le_top))
+    hf0 (hτ.mp (hb.mono fun _ h1 h2 ↦ hM.integral_sq_sum_sq_sub_le_of_isFiniteMeasure h2 h1))
 
 end MeasureTheory.Martingale

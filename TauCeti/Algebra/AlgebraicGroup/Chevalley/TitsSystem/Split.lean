@@ -135,12 +135,7 @@ private theorem cartanMatrix_eq_zero_of_titsSimpleReflection_mul_comm {i j : Fin
     have := congrArg (D.titsWeylGroupMulEquiv K) h
     simp only [map_mul, titsWeylGroupMulEquiv_titsSimpleReflection] at this
     simpa only [cs, simplyConnectedWeylCoxeterSystem_simple, commute_iff_eq] using this
-  have hpow : (cs.simple i * cs.simple j) ^ 2 = 1 := by
-    rw [hcomm.mul_pow, sq, sq, cs.simple_mul_simple_self, cs.simple_mul_simple_self, mul_one]
-  have hdvd : t.coxeterMatrix i j ∣ 2 :=
-    cs.orderOf_simple_mul_simple i j ▸ orderOf_dvd_of_pow_eq_one hpow
-  exact t.coxeterMatrix_apply_eq_two_iff.mp
-    (((Nat.dvd_prime Nat.prime_two).mp hdvd).resolve_left (t.coxeterMatrix.off_diagonal i j hij))
+  exact t.coxeterMatrix_apply_eq_two_iff.mp ((cs.commute_simple_iff_of_ne hij).mp hcomm)
 
 /-- **The Weyl group of the Tits system of a Chevalley datum is irreducible**: the Dynkin diagram
 of a valid Dynkin type is connected, and simple reflections at adjacent nodes do not commute. -/
