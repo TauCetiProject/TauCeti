@@ -402,9 +402,9 @@ theorem IsSymm.measurementUpdate_replicateRow [Unique κ] (hP : P.IsSymm) (x : �
     Matrix.measurementUpdate (replicateRow κ x) (of fun _ _ ↦ v) P =
       P - (v + x ⬝ᵥ P *ᵥ x)⁻¹ • vecMulVec (P *ᵥ x) (P *ᵥ x) := by
   rw [measurementUpdate_def, kalmanGain_replicateRow, Matrix.mul_assoc, ← replicateRow_vecMul,
-    ← mulVec_transpose, hP.eq, ← smul_vecMulVec]
-  ext i j
-  simp [Matrix.mul_apply, vecMulVec_apply]
+    ← mulVec_transpose, hP.eq, ← smul_vecMulVec, vecMulVec_eq κ]
+  -- The two products differ only in the `Fintype κ` instance.
+  congr!
 
 /-- The updated covariance `P - (P x) (P x)ᵀ / (v + x ⬝ P x)` after a scalar observation with noise
 variance `v ≥ 0` is positive semidefinite. -/

@@ -148,20 +148,20 @@ theorem _root_.Matrix.withDensity_multivariateGaussianPDF_linearGaussian (A : Ma
         multivariateGaussian (m₀ + (kalmanGain A Γ C).toEuclideanLin (y - A.toEuclideanLin m₀))
           (measurementUpdate A Γ C) := by
   set Φ := gaussianPotential Γ A.toEuclideanLin
-  have hm : Measurable (likelihood Φ y) := measurable_likelihood
+  have hΦ : Measurable fun u ↦ Φ u y :=
     (continuous_gaussianPotential Γ (LinearMap.continuous_of_finiteDimensional _) y).measurable
+  have hm : Measurable (likelihood Φ y) := measurable_likelihood hΦ
   have hdens (u : EuclideanSpace ℝ ι) : multivariateGaussianPDF (A.toEuclideanLin u) Γ y =
       ENNReal.ofReal (multivariateGaussianPDFReal 0 Γ 0) * likelihood Φ y u := by
     simp only [multivariateGaussianPDF_def]
     rw [multivariateGaussianPDFReal_eq_mul_exp_gaussianPotential,
       ENNReal.ofReal_mul (multivariateGaussianPDFReal_nonneg _ _ _), likelihood_def]
   have hZ : evidence (multivariateGaussian m₀ C) Φ y ≠ 0 :=
-    (evidence_pos (IsProbabilityMeasure.ne_zero _) (continuous_gaussianPotential Γ
-      (LinearMap.continuous_of_finiteDimensional _) y).measurable).ne'
+    (evidence_pos (IsProbabilityMeasure.ne_zero _) hΦ).ne'
   have hpost := bayesPosterior_linearGaussian A Γ hΓ C hC m₀ y
-  have hZ' : evidence (multivariateGaussian m₀ C) Φ y ≠ ∞ := fun h ↦ by
-    rw [bayesPosterior_eq_zero h] at hpost
-    exact IsProbabilityMeasure.ne_zero _ hpost.symm
+  have hZ' : evidence (multivariateGaussian m₀ C) Φ y ≠ ∞ :=
+    (isProbabilityMeasure_bayesPosterior_iff (IsProbabilityMeasure.ne_zero _) hΦ).1
+      (by rw [hpost]; infer_instance)
   have hwd : (multivariateGaussian m₀ C).withDensity (likelihood Φ y) =
       evidence (multivariateGaussian m₀ C) Φ y •
         multivariateGaussian (m₀ + (kalmanGain A Γ C).toEuclideanLin (y - A.toEuclideanLin m₀))
