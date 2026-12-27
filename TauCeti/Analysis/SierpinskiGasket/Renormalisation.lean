@@ -27,7 +27,8 @@ exactly when `g` follows the rule in every cell of level `m` (`energy_succ_eq_if
 The new points `F_w(qᵢ)` of level `m + 1`, where `qᵢ` is the midpoint of the side opposite the
 corner `pᵢ`, are pairwise different and are not vertices of level `m`
 (`wordMap_midpoint_injective`, `wordMap_midpoint_notMem_vertices`), because two cells of level `m`
-meet at most in a common corner. Together with `V_m` they make up `V_(m+1)`
+meet at most in a common corner. Each of them has a neighbour in `V_m`
+(`exists_mem_vertices_mk_mem_edges_succ`). Together with `V_m` they make up `V_(m+1)`
 (`mem_vertices_succ_iff_mem_or_exists_midpoint`). So the values of a function on `V_m` can be
 extended to `V_(m+1)` by the rule (`ruleExtension`); this extension has `E_(m+1)` equal to `E_m`,
 which makes `E_m(f)` the least level-`(m+1)` energy among the extensions of the values of `f` on
@@ -281,6 +282,17 @@ theorem sum_vertices_succ {M : Type*} [AddCommMonoid M] (m : ℕ) (g : Plane →
     simp [mem_vertices_succ_iff_mem_or_exists_midpoint]
   rw [hset, Finset.sum_disjUnion, Finset.sum_map, ← Fintype.sum_prod_type']
   simp only [Function.Embedding.coeFn_mk]
+
+/-- A new vertex of level `m + 1` has a neighbour in the level-`(m + 1)` graph that is a vertex
+of level `m`. -/
+theorem exists_mem_vertices_mk_mem_edges_succ {m : ℕ} {x : Plane}
+    (hx : x ∈ vertices (m + 1)) (hxm : x ∉ vertices m) :
+    ∃ y ∈ vertices m, s(x, y) ∈ edges (m + 1) := by
+  obtain h | ⟨w, i, rfl⟩ := mem_vertices_succ_iff_mem_or_exists_midpoint.1 hx
+  · exact absurd h hxm
+  · refine ⟨_, mem_vertices.2 ⟨w, i + 1, rfl⟩, ?_⟩
+    rw [Sym2.eq_swap]
+    simpa [add_assoc] using mk_wordMap_corner_mem_edges (List.ofFn w ++ [i + 1]) (i + 1)
 
 /-! ### The rule extension and renormalisation -/
 
