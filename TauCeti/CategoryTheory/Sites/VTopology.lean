@@ -295,10 +295,9 @@ theorem exists_ofArrows_mem_vTopology_le_of_small {S : Sieve X}
     ∃ (ι : Type u) (Y : ι → C) (f : ∀ i, Y i ⟶ X),
       Sieve.ofArrows Y f ∈ F.vTopology X ∧ Sieve.ofArrows Y f ≤ S := by
   let E : F.vPrecoverage.ZeroHypercover X :=
-    ⟨⟨S.arrows.uncurry, fun i ↦ i.val.1, fun i ↦ i.val.2⟩, by
-      apply mem_vPrecoverage_of_le _ (mem_vTopology_iff.1 hS)
-      intro Y f hf
-      exact Presieve.ofArrows.mk (⟨⟨Y, f⟩, hf⟩ : S.arrows.uncurry)⟩
+    ⟨S.arrows.preZeroHypercover, by
+      rw [Presieve.presieve₀_preZeroHypercover]
+      exact mem_vTopology_iff.1 hS⟩
   have h : Precoverage.ZeroHypercover.Small.{u} E := zeroHypercover_small_of_small_compactOpens E
   obtain ⟨ι, a, ha⟩ := h.exists_restrictIndex_mem
   exact ⟨ι, E.X ∘ a, fun i ↦ E.f (a i), Precoverage.generate_mem_toGrothendieck ha,
