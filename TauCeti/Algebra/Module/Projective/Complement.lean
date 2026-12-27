@@ -24,11 +24,12 @@ isomorphic to the complement. Conversely, the kernel of a surjection onto a proj
 complement, the image of a section. Hence a linear map into a projective module with projective
 cokernel has complemented range and kernel, and every linear form on a submodule with projective
 quotient extends to the ambient module; for linear maps with any target see
-`LinearMap.lcomp_surjective_of_exact_of_projective`. More generally, a linear map that takes values
-in the range of an injective linear map `j` on a direct summand agrees there with `j` composed with
-a linear map on the ambient module. In the other direction, a linear map out of a finitely
-generated projective module along which every linear form extends has a left inverse, found by
-writing the module as a retract of `Rⁿ` and extending the `n` coordinate forms. Similarly, a
+`LinearMap.lcomp_surjective_of_exact_of_projective`. A linear map on the ambient module that takes
+values in the range of an injective linear map `j` on a direct summand agrees there with `j ∘ f` for
+a linear map `f` on the ambient module, by lifting it through `j` on the summand and extending the
+lift. In the other direction, a linear map out of a finitely generated projective module along which
+every linear form extends has a left inverse, found by writing the module as a retract of `Rⁿ` and
+extending the `n` coordinate forms. Similarly, a
 linear map from a finitely generated module into a projective module is fixed by an endomorphism
 of the target factoring through `Rⁿ`, since its image lies in finitely many coordinates of a free
 module of which the target is a retract.
