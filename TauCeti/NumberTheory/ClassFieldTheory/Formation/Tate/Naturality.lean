@@ -6,7 +6,7 @@ Authors: Codex
 module
 
 public import TauCeti.NumberTheory.ClassFieldTheory.Formation.Tate.GenericCorestriction
-public import TauCeti.NumberTheory.ClassFieldTheory.Formation.Tate.Nakayama
+public import TauCeti.NumberTheory.ClassFieldTheory.Formation.Tate.Nakayama.Basic
 public import TauCeti.NumberTheory.ClassFieldTheory.Formation.Tate.Theorem
 public import TauCeti.NumberTheory.ClassFieldTheory.Formation.Tate.TrivialCorestrictionTrans
 public import TauCeti.NumberTheory.ClassFieldTheory.Formation.Tate.TrivialRestrictionTrans
