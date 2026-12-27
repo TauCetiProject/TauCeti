@@ -10,7 +10,9 @@ public import TauCeti.Geometry.Manifold.ModelTransport.Boundaryless
 public import TauCeti.Geometry.Manifold.Morse.DG.Sublevel.Region.Datum
 public import TauCeti.Geometry.Manifold.RegularValue
 public import TauCeti.Geometry.Manifold.Riemannian.Geodesic.FreeLoop.Sublevel
+import TauCeti.Geometry.Manifold.CollapsePoints
 import TauCeti.Geometry.Manifold.Morse.ModelTransport
+import TauCeti.Geometry.Manifold.Morse.Stable.Existence
 import TauCeti.Geometry.Manifold.Riemannian.Geodesic.FreeLoop.Morse
 
 /-!
@@ -39,6 +41,18 @@ whose only unit is `1`, such as `ZMod 2`. By Sard's theorem every interval below
 one level `t` at which this holds for all numbers of vertices
 (`TauCeti.Manifold.exists_forall_exists_dgMorseRegionDatum_freeLoopRegion`).
 
+Repeating the base vertex, `ιⁿ(q₀, …, qₙ) = (q₀, q₀, q₁, …, qₙ)`, preserves the energy and the
+broken geodesic, so it maps the region at each stage into the region at the next one, compatibly
+with the broken geodesic maps. The direct maps along `ιⁿ` between the DG Morse complexes require
+evaluation maps compatible with `ιⁿ` up to homotopy, such that both the critical points at the stage
+`n` and their images under `ιⁿ` are sent to the base loop. Over a path-connected union `S` of path
+components of `𝓛M`, such as the contractible loops
+(`TauCeti.MooreFreeLoopSpace.isPathConnected_contractibleLoops`), they exist with values in `S`
+(`TauCeti.Manifold.exists_forall_homotopic_freeLoopRegionMap`). Morse functions with Morse–Smale
+pseudo-gradients exist on all the powers at a common cut-off, without a condition on coefficients
+(`TauCeti.Manifold.exists_forall_isMorseSmale_setOf_lt_eq_cyclicDiscreteEnergyStrictSublevel`). The
+direct maps also need continuation chain systems along `ιⁿ`, which are not constructed here.
+
 The power `Mⁿ⁺¹` is modelled on the model space of `M`, through a product model with corners, while
 the DG Morse complex is defined for manifolds charted on a vector space. The region is therefore
 a subset of the self-modelled copy `TauCeti.BoundarylessModel` of `Mⁿ⁺¹`, which has the same points,
@@ -46,6 +60,8 @@ the same Morse functions and the same critical points.
 
 ## Main definitions
 
+* `TauCeti.Manifold.VertexManifold`: the manifold `Mⁿ⁺¹`, with charts valued in `Eⁿ⁺¹`.
+* `TauCeti.Manifold.repeatFirstVertex`: the map `ιⁿ : Mⁿ⁺¹ → Mⁿ⁺²`.
 * `TauCeti.Manifold.freeLoopRegion`: the part of an energy carrier whose broken geodesics lie in a
   set of free loops.
 * `TauCeti.Manifold.freeLoopRegionMap`: the broken geodesic map on this region.
@@ -54,6 +70,12 @@ the same Morse functions and the same critical points.
 
 * `TauCeti.Manifold.isOpen_freeLoopRegion`, `TauCeti.Manifold.isSublevelSaturated_freeLoopRegion`:
   over a union of path components of `𝓛M`, the region is open and saturated.
+* `TauCeti.Manifold.freeLoopRegionMap_comp_repeatFirstVertex`: repeating the base vertex does not
+  change the broken geodesic.
+* `TauCeti.Manifold.exists_forall_homotopic_freeLoopRegionMap`: evaluation maps compatible with `ιⁿ`
+  up to homotopy, sending the critical points to the base loop.
+* `TauCeti.Manifold.exists_forall_isMorseSmale_setOf_lt_eq_cyclicDiscreteEnergyStrictSublevel`:
+  Morse–Smale data on all the manifolds `Mⁿ⁺¹`, at a common level.
 * `TauCeti.Manifold.exists_dgMorseRegionDatum_freeLoopRegion`: DG Morse data at a regular value.
 * `TauCeti.Manifold.exists_forall_exists_dgMorseRegionDatum_freeLoopRegion`: DG Morse data at a
   common level for all the approximations.
@@ -62,6 +84,8 @@ the same Morse functions and the same critical points.
 
 * J.-F. Barraud, M. Damian, V. Humilière, A. Oancea, *Morse homology with differential graded
   coefficients*, Progress in Mathematics 360, Birkhäuser, 2025, Chapter 13.
+* J.-F. Barraud, M. Damian, V. Humilière, A. Oancea, *Floer homology with differential graded
+  coefficients*, [arXiv:2404.07953](https://arxiv.org/abs/2404.07953).
 * J. Milnor, *Morse theory*, Annals of Mathematics Studies 51, Princeton University Press, 1963,
   §16.
 -/
@@ -74,6 +98,40 @@ open Bundle Metric Set
 open scoped ContDiff Manifold
 
 namespace TauCeti.Manifold
+
+/-! ### The manifolds of vertex tuples -/
+
+section VertexManifold
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] {H : Type*} [TopologicalSpace H]
+
+/-- **The manifold of `n + 1` vertices** in `M`: the power `Mⁿ⁺¹` with charts valued in the vector
+space `Eⁿ⁺¹`, the form of charts on which the Morse complexes are built. -/
+abbrev VertexManifold (I : ModelWithCorners ℝ E H) (M : Type*) (n : ℕ) : Type _ :=
+  BoundarylessModel (ModelWithCorners.pi fun _ : Fin (n + 1) ↦ I) (Fin (n + 1) → M)
+
+variable (I : ModelWithCorners ℝ E H) (M : Type*) [TopologicalSpace M]
+
+/-- **Repeating the base vertex**, `ιⁿ : Mⁿ⁺¹ → Mⁿ⁺²`, `(q₀, …, qₙ) ↦ (q₀, q₀, q₁, …, qₙ)`, as a
+map of the manifolds of vertices. -/
+def repeatFirstVertex (n : ℕ) : C(VertexManifold I M n, VertexManifold I M (n + 1)) :=
+  ContinuousMap.mk (X := Fin (n + 1) → M) (Y := Fin (n + 2) → M) (fun q ↦ Fin.cons (q 0) q)
+    (by fun_prop)
+
+@[simp]
+theorem repeatFirstVertex_apply {n : ℕ} (q : VertexManifold I M n) :
+    repeatFirstVertex I M n q = (Fin.cons (q 0) q : Fin (n + 2) → M) :=
+  (rfl)
+
+/-- On the tuples of vertices, `ιⁿ` is `Fin.cons`, repeating the first vertex. -/
+theorem homeomorph_symm_repeatFirstVertex {n : ℕ} (q : VertexManifold I M n) :
+    (BoundarylessModel.homeomorph _ _).symm (repeatFirstVertex I M n q) =
+      Fin.cons ((BoundarylessModel.homeomorph _ _).symm q 0)
+        ((BoundarylessModel.homeomorph _ _).symm q) := by
+  rw [BoundarylessModel.homeomorph_symm_apply, BoundarylessModel.homeomorph_symm_apply]
+  exact repeatFirstVertex_apply I M q
+
+end VertexManifold
 
 /-! ### The region of an energy carrier over a set of free loops -/
 
@@ -110,6 +168,23 @@ theorem mem_freeLoopRegion
 
 variable (n S)
 
+/-- Over all free loops, the region is the whole energy carrier. -/
+@[simp]
+theorem freeLoopRegion_univ :
+    freeLoopRegion hr hc n univ =
+      (BoundarylessModel.homeomorph _ _).symm ⁻¹' cyclicDiscreteEnergyStrictSublevel 1 c :=
+  Set.ext fun _ ↦ (mem_freeLoopRegion hr hc).trans ⟨fun h ↦ h.fst, fun h ↦ ⟨h, mem_univ _⟩⟩
+
+/-- The region over `S` is the image in the self-modelled copy of `Mⁿ⁺¹` of the preimage of `S`
+under the closed broken geodesics. -/
+theorem freeLoopRegion_eq_image_homeomorph :
+    freeLoopRegion hr hc n S = BoundarylessModel.homeomorph _ _ ''
+      (Subtype.val '' (((cyclicDiscreteEnergyCocone hr hc).ι.app n).hom ⁻¹' S :
+        Set (cyclicDiscreteEnergyStrictSublevel (X := M) (1 : Fin (n + 1) → ℝ) c))) := by
+  rw [Homeomorph.image_eq_preimage_symm]
+  ext q
+  exact ⟨fun ⟨h, hq⟩ ↦ ⟨⟨_, h⟩, hq, rfl⟩, by rintro ⟨⟨_, h⟩, hp, rfl⟩; exact ⟨h, hp⟩⟩
+
 /-- The closed broken geodesic map on the whole energy carrier, in the self-modelled copy of
 `Mⁿ⁺¹`. -/
 private def carrierMap :
@@ -132,6 +207,15 @@ theorem freeLoopRegionMap_apply (q : freeLoopRegion hr hc n S)
     (h : (BoundarylessModel.homeomorph _ _).symm q.val ∈ cyclicDiscreteEnergyStrictSublevel 1 c) :
     freeLoopRegionMap hr hc n S q = ((cyclicDiscreteEnergyCocone hr hc).ι.app n).hom ⟨_, h⟩ :=
   (rfl)
+
+/-- The value of the map on the region at a tuple is the broken geodesic loop of its vertices. -/
+theorem freeLoopRegionMap_apply_eq_brokenGeodesicLoop (q : freeLoopRegion hr hc n S)
+    (h : ∀ i, dist ((BoundarylessModel.homeomorph _ _).symm q.val i)
+      ((BoundarylessModel.homeomorph _ _).symm q.val (i - 1)) < r) :
+    freeLoopRegionMap hr hc n S q =
+      brokenGeodesicLoop hr n ((BoundarylessModel.homeomorph _ _).symm q.val) h :=
+  (freeLoopRegionMap_apply hr hc q ((mem_freeLoopRegion hr hc).1 q.property).fst).trans
+    (cyclicDiscreteEnergyCocone_ι_app_hom_apply hr hc n _ h)
 
 /-- The broken geodesics of the region over `S` lie in `S`. -/
 theorem freeLoopRegionMap_mem (q : freeLoopRegion hr hc n S) : freeLoopRegionMap hr hc n S q ∈ S :=
@@ -168,7 +252,140 @@ theorem isOpen_freeLoopRegion (hS : ∀ γ ∈ S, pathComponent γ ⊆ S) :
     Filter.mem_of_superset ((IsOpen.pathComponent q).mem_nhds (mem_pathComponent_self q))
       fun q' hq' ↦ hS _ hq (hq'.map (carrierMap hr hc n).continuous))
 
+/-! ### Repeating the base vertex -/
+
+/-- The leg of the cocone at the stage `n + 1` at `p = ιⁿ q` is the leg at the stage `n` at `q`. -/
+private theorem cocone_app_repeatFirstVertex {q : VertexManifold I M n}
+    {p : VertexManifold I M (n + 1)} (hp : p = repeatFirstVertex I M n q)
+    (h : (BoundarylessModel.homeomorph _ _).symm q ∈ cyclicDiscreteEnergyStrictSublevel 1 c)
+    (h' : (BoundarylessModel.homeomorph _ _).symm p ∈ cyclicDiscreteEnergyStrictSublevel 1 c) :
+    ((cyclicDiscreteEnergyCocone hr hc).ι.app (n + 1)).hom ⟨_, h'⟩ =
+      ((cyclicDiscreteEnergyCocone hr hc).ι.app n).hom ⟨_, h⟩ := by
+  subst hp
+  have hq := homeomorph_symm_repeatFirstVertex I M q
+  exact (congrArg ((cyclicDiscreteEnergyCocone hr hc).ι.app (n + 1)).hom (Subtype.ext hq)).trans
+    (cyclicDiscreteEnergyCocone_ι_app_succ_hom_cons hr hc n ⟨_, h⟩ (hq ▸ h'))
+
+variable (n S)
+
+/-- Repeating the base vertex maps the region over `S` at each stage into the one at the next stage:
+it changes neither the energy nor the broken geodesic. -/
+theorem mapsTo_repeatFirstVertex_freeLoopRegion :
+    MapsTo (repeatFirstVertex I M n) (freeLoopRegion hr hc n S)
+      (freeLoopRegion hr hc (n + 1) S) := by
+  rintro q ⟨h, hq⟩
+  have h' : (BoundarylessModel.homeomorph _ _).symm (repeatFirstVertex I M n q) ∈
+      cyclicDiscreteEnergyStrictSublevel 1 c := by
+    rw [homeomorph_symm_repeatFirstVertex, mem_cyclicDiscreteEnergyStrictSublevel]
+    exact (cyclicDiscreteEnergy_one_cons_self _).trans_lt
+      (mem_cyclicDiscreteEnergyStrictSublevel.1 h)
+  exact (mem_freeLoopRegion hr hc).2 ⟨h', (cocone_app_repeatFirstVertex hr hc rfl h h').symm ▸ hq⟩
+
+/-- **Repeating the base vertex does not change the broken geodesic.** -/
+theorem freeLoopRegionMap_comp_repeatFirstVertex :
+    (freeLoopRegionMap hr hc (n + 1) S).comp ((repeatFirstVertex I M n).mapsToRestrict
+        (mapsTo_repeatFirstVertex_freeLoopRegion hr hc n S)) = freeLoopRegionMap hr hc n S :=
+  ContinuousMap.ext fun q ↦ by
+    have h := ((mem_freeLoopRegion hr hc).1 q.property).fst
+    have h' := ((mem_freeLoopRegion hr hc).1 ((repeatFirstVertex I M n).mapsToRestrict
+      (mapsTo_repeatFirstVertex_freeLoopRegion hr hc n S) q).property).fst
+    rw [ContinuousMap.comp_apply, freeLoopRegionMap_apply hr hc q h,
+      freeLoopRegionMap_apply hr hc _ h']
+    exact cocone_app_repeatFirstVertex hr hc (ContinuousMap.coe_mapsToRestrict_apply _ _ _) h h'
+
+/-! ### Evaluation maps -/
+
+variable {S}
+
+/-- **Evaluation maps of the energy carriers into the free loop space.** Let `M` be a closed
+Riemannian manifold, `S` a path-connected union of path components of the free loop space, such as
+the contractible loops, and `γ₀ ∈ S`. Let `f n` be Morse functions on the manifolds `Mⁿ⁺¹`. Then
+there are maps `θ n` from the regions of the energy carriers over `S` to `S`, homotopic to the
+closed broken geodesic maps, which send the critical points of `f n` to `γ₀`. They can be chosen
+such that `θ (n + 1) ∘ ιⁿ`, where `ιⁿ` repeats the base vertex, sends the critical points of `f n`
+to `γ₀` as well, and it is homotopic to `θ n`. -/
+theorem exists_forall_homotopic_freeLoopRegionMap [CompactSpace M]
+    (hS : ∀ γ ∈ S, pathComponent γ ⊆ S) (hconn : IsPathConnected S) (γ₀ : S)
+    {f : ∀ n, VertexManifold I M n → ℝ} (hf : ∀ n, IsMorse 𝓘(ℝ, Fin (n + 1) → E) (f n)) :
+    ∃ θ : ∀ n, C(freeLoopRegion hr hc n S, S), ∀ n,
+      (θ n).Homotopic ((freeLoopRegionMap hr hc n S).codRestrict S (freeLoopRegionMap_mem hr hc)) ∧
+      (∀ x : criticalPointsIn 𝓘(ℝ, Fin (n + 1) → E) (f n) (freeLoopRegion hr hc n S),
+        θ n ⟨x, x.property⟩ = γ₀) ∧
+      (∀ x : criticalPointsIn 𝓘(ℝ, Fin (n + 1) → E) (f n) (freeLoopRegion hr hc n S),
+        (θ (n + 1)).comp ((repeatFirstVertex I M n).mapsToRestrict
+          (mapsTo_repeatFirstVertex_freeLoopRegion hr hc n S)) ⟨x, x.property⟩ = γ₀) ∧
+      (θ n).Homotopic ((θ (n + 1)).comp ((repeatFirstVertex I M n).mapsToRestrict
+        (mapsTo_repeatFirstVertex_freeLoopRegion hr hc n S))) := by
+  have := isPathConnected_iff_pathConnectedSpace.1 hconn
+  -- At the stage `n + 1`, the images under `ιⁿ` of the critical points of `f n` are moved as well.
+  let A : ∀ n, Set (VertexManifold I M n) := fun
+    | 0 => ∅
+    | n + 1 => repeatFirstVertex I M n '' criticalPoints 𝓘(ℝ, Fin (n + 1) → E) (f n)
+  have hA : ∀ n, (A n).Finite := fun
+    | 0 => finite_empty
+    | n + 1 => (hf n).finite_criticalPoints.image _
+  choose θ hθ hθγ using fun n ↦
+    (isOpen_freeLoopRegion hr hc (n := n) hS).exists_homotopic_apply_eq_of_joined
+      𝓘(ℝ, Fin (n + 1) → E) ((hf n).finite_criticalPoints.union (hA n))
+      ((freeLoopRegionMap hr hc n S).codRestrict S (freeLoopRegionMap_mem hr hc)) (y₀ := γ₀)
+      fun _ _ ↦ PathConnectedSpace.joined _ _
+  refine ⟨θ, fun n ↦ ⟨hθ n, fun x ↦ hθγ n _ (Or.inl x.val.property), fun x ↦ ?_, (hθ n).trans ?_⟩⟩
+  · refine hθγ (n + 1) _ (Or.inr ⟨x, x.val.property, ?_⟩)
+    rw [ContinuousMap.coe_mapsToRestrict_apply]
+  · have hcomp : ((freeLoopRegionMap hr hc (n + 1) S).codRestrict S
+        (freeLoopRegionMap_mem hr hc)).comp ((repeatFirstVertex I M n).mapsToRestrict
+          (mapsTo_repeatFirstVertex_freeLoopRegion hr hc n S)) =
+        (freeLoopRegionMap hr hc n S).codRestrict S (freeLoopRegionMap_mem hr hc) :=
+      ContinuousMap.ext fun q ↦ Subtype.ext <| by
+        simpa only [ContinuousMap.comp_apply, ContinuousMap.coe_codRestrict_apply] using
+          DFunLike.congr_fun (freeLoopRegionMap_comp_repeatFirstVertex hr hc n S) q
+    rw [← hcomp]
+    exact (hθ (n + 1)).symm.comp (.refl _)
+
 end Region
+
+/-! ### Morse–Smale data -/
+
+section MorseSmale
+
+variable
+  {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+  {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [I.Boundaryless]
+  {M : Type*} [MetricSpace M] [ChartedSpace H M] [IsManifold I ∞ M]
+  [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
+  [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)]
+  [IsRiemannianManifold I M] [CompactSpace M] {r : ℝ}
+
+/-- **Morse–Smale data on all finite approximations of the free loop space.** Let `M` be a closed
+Riemannian manifold whose tangent balls of radius `r > 0` are normal domains. Every interval
+`(a, b)` with `2 b ≤ r²` contains a cut-off `t`, for which there are Morse functions `f n` on the
+manifolds `Mⁿ⁺¹` with Morse–Smale pseudo-gradients, whose strict sublevels `{f n < t}` are the
+energy carriers `{E < t}` for unit steps, and which are within `δ` of the energy there. -/
+theorem exists_forall_isMorseSmale_setOf_lt_eq_cyclicDiscreteEnergyStrictSublevel
+    (hr : ∀ q : M, IsNormalDomain I M q (ball 0 r)) (hr₀ : 0 < r)
+    {a b : ℝ} (hab : a < b) (hb : 2 * b ≤ r ^ 2) {δ : ℝ} (hδ : 0 < δ) :
+    ∃ t ∈ Ioo a b, √(2 * t) < r ∧ ∃ (f : ∀ n, VertexManifold I M n → ℝ)
+      (X : ∀ n, (x : VertexManifold I M n) → TangentSpace 𝓘(ℝ, Fin (n + 1) → E) x)
+      (hX : ∀ n, IsAdaptedPseudoGradient (f n) (X n)), ∀ n,
+        IsMorse 𝓘(ℝ, Fin (n + 1) → E) (f n) ∧ (hX n).IsMorseSmale ∧
+        {q | f n q < t} =
+          (BoundarylessModel.homeomorph _ _).symm ⁻¹' cyclicDiscreteEnergyStrictSublevel 1 t ∧
+        ∀ q ∈ cyclicDiscreteEnergyStrictSublevel (X := M) (1 : Fin (n + 1) → ℝ) t,
+          |f n (BoundarylessModel.homeomorph _ _ q) - cyclicDiscreteEnergy 1 q| < δ := by
+  obtain ⟨t, ht, f, hf⟩ := exists_forall_isMorse_sublevel_eq_cyclicDiscreteEnergy_one hr hab hb hδ
+  choose _ hfMorse _ hlt _ hclose _ using hf
+  -- The Morse functions, read on the copies of `Mⁿ⁺¹` with charts in `Eⁿ⁺¹`.
+  have hf' (n : ℕ) := (BoundarylessModel.isMorse_iff
+    (ModelWithCorners.pi fun _ : Fin (n + 1) ↦ I) (f n)).2 (hfMorse n)
+  choose X hX hMS using fun n ↦ (hf' n).exists_isMorseSmale
+  refine ⟨t, ht, (Real.sqrt_lt' hr₀).2 (by linarith [ht.2]), _, X, hX, fun n ↦
+    ⟨hf' n, hMS n, ?_, fun q hq ↦ ?_⟩⟩
+  · rw [← hlt n]
+    rfl
+  · simp only [Function.comp_apply, Homeomorph.symm_apply_apply]
+    exact hclose n q (mem_cyclicDiscreteEnergyStrictSublevel.1 hq).le
+
+end MorseSmale
 
 /-! ### DG Morse data -/
 
