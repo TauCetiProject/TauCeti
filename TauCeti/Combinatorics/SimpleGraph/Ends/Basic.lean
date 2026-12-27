@@ -32,7 +32,7 @@ Mathlib proves that a connected locally finite infinite graph has an end, for ve
 
 ## Main definitions
 
-* `SimpleGraph.infiniteComponentCompl G K`: the set of infinite components of `G` outside `K`.
+* `SimpleGraph.infiniteComponentCompls G K`: the set of infinite components of `G` outside `K`.
 
 ## Main results
 
@@ -97,18 +97,18 @@ theorem finite_componentCompl_of_finite (hG : G.Preconnected)
 /-! ### Infinite components -/
 
 /-- The set of infinite components of `G` outside the set `K` of vertices. -/
-def infiniteComponentCompl (G : SimpleGraph V) (K : Set V) : Set (G.ComponentCompl K) :=
+def infiniteComponentCompls (G : SimpleGraph V) (K : Set V) : Set (G.ComponentCompl K) :=
   {C | C.supp.Infinite}
 
 @[simp]
-theorem mem_infiniteComponentCompl_iff {K : Set V} {C : G.ComponentCompl K} :
-    C ∈ G.infiniteComponentCompl K ↔ C.supp.Infinite :=
+theorem mem_infiniteComponentCompls_iff {K : Set V} {C : G.ComponentCompl K} :
+    C ∈ G.infiniteComponentCompls K ↔ C.supp.Infinite :=
   Iff.rfl
 
 /-- If `K ⊆ L`, the component outside `K` that contains an infinite component outside `L` is
 infinite. -/
-theorem mapsTo_hom_infiniteComponentCompl {K L : Set V} (h : K ⊆ L) :
-    MapsTo (ComponentCompl.hom h) (G.infiniteComponentCompl L) (G.infiniteComponentCompl K) :=
+theorem mapsTo_hom_infiniteComponentCompls {K L : Set V} (h : K ⊆ L) :
+    MapsTo (ComponentCompl.hom h) (G.infiniteComponentCompls L) (G.infiniteComponentCompls K) :=
   fun C hC ↦ C.hom_infinite h hC
 
 /-- If finitely many components remain outside a finite set `L`, then finitely many components
@@ -134,8 +134,8 @@ theorem hom_end_apply (e : G.end) {K L : Finset V} (h : K ⊆ L) :
 
 /-- The components chosen by an end are infinite. This is Mathlib's
 `SimpleGraph.end_componentCompl_infinite` for vertex types in any universe. -/
-theorem end_apply_mem_infiniteComponentCompl (e : G.end) (K : Finset V) :
-    e.val (op K) ∈ G.infiniteComponentCompl K :=
+theorem end_apply_mem_infiniteComponentCompls (e : G.end) (K : Finset V) :
+    e.val (op K) ∈ G.infiniteComponentCompls K :=
   (ComponentCompl.infinite_iff_in_all_ranges _).2 fun L h ↦ ⟨e.val (op L), hom_end_apply e h⟩
 
 /-- Finitely many different ends choose different components outside a large enough finite set. -/
@@ -147,20 +147,20 @@ theorem exists_finset_injective_end_apply {ι : Type*} [Finite ι] {e : ι → G
 /-- The number of ends is at most the supremum of the numbers of infinite components outside finite
 sets. No finiteness assumption is needed for this inequality. -/
 theorem card_end_le_iSup (G : SimpleGraph V) :
-    ENat.card G.end ≤ ⨆ K : Finset V, (G.infiniteComponentCompl K).encard := by
+    ENat.card G.end ≤ ⨆ K : Finset V, (G.infiniteComponentCompls K).encard := by
   refine ENat.forall_natCast_le_iff_le.1 fun m hm ↦ ?_
   rw [← Set.encard_univ, Set.le_encard_iff_exists_fin_injective] at hm
   obtain ⟨e, -, he⟩ := hm
   obtain ⟨K, hK⟩ := exists_finset_injective_end_apply he
   exact le_iSup_of_le K ((Set.le_encard_iff_exists_fin_injective _ m).2
-    ⟨_, fun i ↦ end_apply_mem_infiniteComponentCompl (e i) K, hK⟩)
+    ⟨_, fun i ↦ end_apply_mem_infiniteComponentCompls (e i) K, hK⟩)
 
 /-- If every infinite component outside a finite set `K` is chosen by some end, then their number is
 at most the number of ends. -/
-theorem encard_infiniteComponentCompl_le_card_end {K : Finset V}
-    (h : ∀ C ∈ G.infiniteComponentCompl K, ∃ e : G.end, e.val (op K) = C) :
-    (G.infiniteComponentCompl K).encard ≤ ENat.card G.end := by
-  choose e he using fun C : G.infiniteComponentCompl K ↦ h C C.property
+theorem encard_infiniteComponentCompls_le_card_end {K : Finset V}
+    (h : ∀ C ∈ G.infiniteComponentCompls K, ∃ e : G.end, e.val (op K) = C) :
+    (G.infiniteComponentCompls K).encard ≤ ENat.card G.end := by
+  choose e he using fun C : G.infiniteComponentCompls K ↦ h C C.property
   exact ENat.card_le_card_of_injective (f := e) fun C D h ↦ Subtype.ext <|
     (he C).symm.trans <| (congrArg (fun e : G.end ↦ e.val (op K)) h).trans (he D)
 
@@ -171,7 +171,7 @@ variable [∀ K : Finset V, Finite (G.ComponentCompl K)]
 /-- **Every infinite component carries an end.** If every finite set of vertices leaves finitely
 many components, then every infinite component outside a finite set is chosen by some end. -/
 theorem exists_end_apply_eq {K : Finset V} {C : G.ComponentCompl K}
-    (hC : C ∈ G.infiniteComponentCompl K) : ∃ e : G.end, e.val (op K) = C := by
+    (hC : C ∈ G.infiniteComponentCompls K) : ∃ e : G.end, e.val (op K) = C := by
   have (L : (Finset V)ᵒᵖ) : Finite (G.componentComplFunctor.obj L) :=
     inferInstanceAs (Finite (G.ComponentCompl L.unop))
   -- The infinite components are the eventual ranges of the inverse system of all components.
@@ -181,26 +181,26 @@ theorem exists_end_apply_eq {K : Finset V} {C : G.ComponentCompl K}
 
 /-- If `K ⊆ L` are finite sets of vertices, every infinite component outside `K` contains an
 infinite component outside `L`. -/
-theorem surjOn_hom_infiniteComponentCompl {K L : Finset V} (h : K ⊆ L) :
-    SurjOn (ComponentCompl.hom (Finset.coe_subset.2 h)) (G.infiniteComponentCompl L)
-      (G.infiniteComponentCompl K) := fun C hC ↦ by
+theorem surjOn_hom_infiniteComponentCompls {K L : Finset V} (h : K ⊆ L) :
+    SurjOn (ComponentCompl.hom (Finset.coe_subset.2 h)) (G.infiniteComponentCompls L)
+      (G.infiniteComponentCompls K) := fun C hC ↦ by
   obtain ⟨e, rfl⟩ := exists_end_apply_eq hC
-  exact ⟨_, end_apply_mem_infiniteComponentCompl e L, hom_end_apply e h⟩
+  exact ⟨_, end_apply_mem_infiniteComponentCompls e L, hom_end_apply e h⟩
 
 variable (G) in
 /-- The number of infinite components outside a finite set `K` is monotone in `K`. -/
-theorem monotone_encard_infiniteComponentCompl :
-    Monotone fun K : Finset V ↦ (G.infiniteComponentCompl K).encard := fun _ _ h ↦
-  (Set.encard_le_encard (surjOn_hom_infiniteComponentCompl h)).trans (Set.encard_image_le _ _)
+theorem monotone_encard_infiniteComponentCompls :
+    Monotone fun K : Finset V ↦ (G.infiniteComponentCompls K).encard := fun _ _ h ↦
+  (Set.encard_le_encard (surjOn_hom_infiniteComponentCompls h)).trans (Set.encard_image_le _ _)
 
 variable (G) in
 /-- **Counting ends by components.** If every finite set of vertices leaves finitely many
 components, for instance in a connected locally finite graph, then the number of ends is the
 supremum, over all finite sets `K`, of the number of infinite components outside `K`. -/
 theorem card_end_eq_iSup :
-    ENat.card G.end = ⨆ K : Finset V, (G.infiniteComponentCompl K).encard :=
+    ENat.card G.end = ⨆ K : Finset V, (G.infiniteComponentCompls K).encard :=
   (card_end_le_iSup G).antisymm (iSup_le fun _ ↦
-    encard_infiniteComponentCompl_le_card_end fun _ ↦ exists_end_apply_eq)
+    encard_infiniteComponentCompls_le_card_end fun _ ↦ exists_end_apply_eq)
 
 end Finite
 
@@ -209,22 +209,22 @@ finite set is contained in some `F i`. If each `F i` leaves finitely many compon
 number of ends is the supremum of the numbers of infinite components outside the `F i`. -/
 theorem card_end_eq_iSup_of_cofinal {ι : Type*} {F : ι → Set V} (hfin : ∀ i, (F i).Finite)
     (hF : ∀ K : Finset V, ∃ i, ↑K ⊆ F i) [∀ i, Finite (G.ComponentCompl (F i))] :
-    ENat.card G.end = ⨆ i, (G.infiniteComponentCompl (F i)).encard := by
+    ENat.card G.end = ⨆ i, (G.infiniteComponentCompls (F i)).encard := by
   have (K : Finset V) : Finite (G.ComponentCompl K) := by
     obtain ⟨i, hi⟩ := hF K
     exact finite_componentCompl_of_subset hi (hfin i)
   lift F to ι → Finset V using hfin
   rw [card_end_eq_iSup]
   refine le_antisymm (iSup_le fun K ↦ ?_)
-    (iSup_le fun i ↦ le_iSup (fun K : Finset V ↦ (G.infiniteComponentCompl K).encard) (F i))
+    (iSup_le fun i ↦ le_iSup (fun K : Finset V ↦ (G.infiniteComponentCompls K).encard) (F i))
   obtain ⟨i, hi⟩ := hF K
-  exact le_iSup_of_le i (monotone_encard_infiniteComponentCompl G (Finset.coe_subset.1 hi))
+  exact le_iSup_of_le i (monotone_encard_infiniteComponentCompls G (Finset.coe_subset.1 hi))
 
 /-- **Counting ends by balls.** In a connected locally finite graph, the number of ends is the
 supremum over `n` of the number of infinite components outside the ball of radius `n` about any
 vertex `v`. -/
 theorem card_end_eq_iSup_ball [G.LocallyFinite] (hG : G.Preconnected) (v : V) :
-    ENat.card G.end = ⨆ n : ℕ, (G.infiniteComponentCompl (G.ball v n)).encard := by
+    ENat.card G.end = ⨆ n : ℕ, (G.infiniteComponentCompls (G.ball v n)).encard := by
   have hfin (n : ℕ) : (G.ball v n).Finite := finite_ball (fun _ ↦ Set.toFinite _) v n
   have (n : ℕ) : Finite (G.ComponentCompl (G.ball v n)) :=
     finite_componentCompl_of_finite hG (fun _ ↦ Set.toFinite _) (hfin n)
@@ -236,11 +236,11 @@ theorem card_end_eq_iSup_ball [G.LocallyFinite] (hG : G.Preconnected) (v : V) :
 
 /-- In an infinite graph, if a finite set of vertices leaves finitely many components, then one of
 them is infinite. -/
-theorem nonempty_infiniteComponentCompl [Infinite V] {K : Set V} (hK : K.Finite)
-    [Finite (G.ComponentCompl K)] : (G.infiniteComponentCompl K).Nonempty := by
+theorem nonempty_infiniteComponentCompls [Infinite V] {K : Set V} (hK : K.Finite)
+    [Finite (G.ComponentCompl K)] : (G.infiniteComponentCompls K).Nonempty := by
   by_contra! h
   have hfin (C : G.ComponentCompl K) : C.supp.Finite :=
-    Set.not_infinite.1 fun hC ↦ h.subset (mem_infiniteComponentCompl_iff.2 hC)
+    Set.not_infinite.1 fun hC ↦ h.subset (mem_infiniteComponentCompls_iff.2 hC)
   refine hK.infinite_compl ((Set.finite_iUnion hfin).subset fun v hv ↦ ?_)
   exact Set.mem_iUnion.2 ⟨_, G.componentComplMk_mem hv⟩
 
@@ -248,7 +248,7 @@ theorem nonempty_infiniteComponentCompl [Infinite V] {K : Set V} (hK : K.Finite)
 `Type`, here in any universe. -/
 theorem card_end_eq_zero_of_finite [Finite V] (G : SimpleGraph V) : ENat.card G.end = 0 := by
   rw [ENat.card_eq_zero_iff_empty]
-  exact ⟨fun e ↦ end_apply_mem_infiniteComponentCompl e ∅ (Set.toFinite _)⟩
+  exact ⟨fun e ↦ end_apply_mem_infiniteComponentCompls e ∅ (Set.toFinite _)⟩
 
 section Finite
 
@@ -261,7 +261,7 @@ theorem card_end_eq_zero_iff : ENat.card G.end = 0 ↔ Finite V := by
   refine ⟨fun h ↦ ?_, fun _ ↦ card_end_eq_zero_of_finite G⟩
   by_contra hV
   have := not_finite_iff_infinite.1 hV
-  obtain ⟨C, hC⟩ := nonempty_infiniteComponentCompl (G := G) (∅ : Finset V).finite_toSet
+  obtain ⟨C, hC⟩ := nonempty_infiniteComponentCompls (G := G) (∅ : Finset V).finite_toSet
   exact (ENat.card_eq_zero_iff_empty _).1 h |>.false (exists_end_apply_eq hC).choose
 
 variable (G) in
@@ -273,7 +273,7 @@ theorem card_end_eq_one_iff :
   · intro h K
     have := (ENat.card_le_one_iff_subsingleton _).1 h.le
     obtain ⟨e⟩ := (ENat.one_le_card_iff_nonempty _).1 h.ge
-    refine ⟨_, end_apply_mem_infiniteComponentCompl e K, fun C hC ↦ ?_⟩
+    refine ⟨_, end_apply_mem_infiniteComponentCompls e K, fun C hC ↦ ?_⟩
     obtain ⟨e', rfl⟩ := exists_end_apply_eq hC
     rw [Subsingleton.elim e' e]
   · intro h
@@ -294,7 +294,7 @@ theorem card_end_eq_one_of_preconnected_induce_compl [Infinite V] {ι : Type*} {
   rw [card_end_eq_iSup_of_cofinal hfin hF]
   refine (iSup_congr fun i ↦ ?_).trans iSup_const
   exact (Set.encard_le_one_iff_subsingleton.2 Set.subsingleton_of_subsingleton).antisymm
-    (Set.one_le_encard_iff_nonempty.2 (nonempty_infiniteComponentCompl (hfin i)))
+    (Set.one_le_encard_iff_nonempty.2 (nonempty_infiniteComponentCompls (hfin i)))
 
 /-! ### Ends defined by rays -/
 

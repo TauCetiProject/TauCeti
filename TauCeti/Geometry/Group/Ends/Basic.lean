@@ -134,13 +134,13 @@ generating family may be infinite. -/
 over all finite sets `K` of group elements, of the number of infinite components of the additive
 Cayley graph outside `K`. The generating family may be infinite. -/]
 theorem numberOfEnds_eq_iSup : P.numberOfEnds =
-    ⨆ K : Finset G, ((mulCayley (Set.range P.val)).infiniteComponentCompl K).encard := by
+    ⨆ K : Finset G, ((mulCayley (Set.range P.val)).infiniteComponentCompls K).encard := by
   rw [numberOfEnds_eq_card_end]
   rcases (Set.range P.val).finite_or_infinite with hfin | hinf
   · have := hfin.to_subtype
     exact card_end_eq_iSup _
   · exact (card_end_le_iSup _).antisymm <| iSup_le fun K ↦
-      encard_infiniteComponentCompl_le_card_end fun C _ ↦
+      encard_infiniteComponentCompls_le_card_end fun C _ ↦
         TauCeti.exists_end_mulCayley_apply_eq_of_infinite hinf C
 
 /-- **A group has no ends if and only if it is finite.** The generating family may be infinite. -/
