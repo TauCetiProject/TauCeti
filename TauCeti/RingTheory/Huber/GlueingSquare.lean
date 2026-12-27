@@ -29,8 +29,8 @@ Kedlaya–Liu, Definition 2.7.3 (c), asks for surjectivity of the map of Gelfand
 `M(R₁ ⊕ R₂) → M(R)`. The condition on maximal ideals used here is its algebraic consequence,
 which is what their proof of Proposition 2.7.5 uses.
 
-Glueing data on such a square are `TauCeti.PatchingDatum`s, and the underlying exact square gives
-access to their theory.
+Glueing data on such a square are the objects of `TauCeti.PatchingData R R₁ R₂ R₁₂`, and the
+underlying exact square gives access to their theory.
 
 ## Main definitions
 
@@ -39,8 +39,10 @@ access to their theory.
 ## Main results
 
 * `TauCeti.Huber.GlueingSquare.isStrictMap_sub`: the difference map is strict.
-* `TauCeti.Huber.glueingSquare_self`: the identity square of a topological ring is a glueing
-  square.
+* `TauCeti.Huber.GlueingSquare.exists_prime_comap_eq`: every maximal ideal of `R` is the
+  contraction of a prime ideal of `R₁ × R₂`.
+* `TauCeti.Huber.glueingSquare_self`: the identity square of a commutative ring with a topology
+  in which the translations are continuous is a glueing square.
 * `TauCeti.Huber.GlueingSquare.symm`: the two sides can be exchanged when `R₁ → R₁₂` also has
   dense range.
 
@@ -96,19 +98,19 @@ theorem GlueingSquare.isStrictMap_sub [ContinuousSub R₁₂] (h : GlueingSquare
     (h.continuous_algebraMap_left_overlap.comp continuous_fst).sub
       (h.continuous_algebraMap_right_overlap.comp continuous_snd)
 
+/-- In a glueing square every maximal ideal of `R` is the contraction of a prime ideal of
+`R₁ × R₂`. -/
+theorem GlueingSquare.exists_prime_comap_eq (h : GlueingSquare R R₁ R₂ R₁₂) {m : Ideal R}
+    (hm : m.IsMaximal) :
+    ∃ p : Ideal (R₁ × R₂), p.IsPrime ∧
+      p.comap ((algebraMap R R₁).prod (algebraMap R R₂)) = m :=
+  ExactSquare.coversMaximal_iff_exists_prod.mp h.coversMaximal m hm
+
 /-- In a glueing square in which `R₁ → R₁₂` also has dense range, the two sides can be
 exchanged. -/
 theorem GlueingSquare.symm [ContinuousNeg R₁₂] (h : GlueingSquare R R₁ R₂ R₁₂)
     (hd : DenseRange (algebraMap R₁ R₁₂)) : GlueingSquare R R₂ R₁ R₁₂ where
-  injective _ _ hxy := h.injective <| Prod.ext (congr_arg Prod.snd hxy) (congr_arg Prod.fst hxy)
-  exact x := by
-    have := h.toExactSquare.exists_algebraMap_eq_iff x.2 x.1
-    simp only [Set.mem_range, Prod.ext_iff, sub_eq_zero]
-    rw [eq_comm, ← this]
-    simp only [and_comm]
-  surjective y := by
-    obtain ⟨x, hx⟩ := h.surjective (-y)
-    exact ⟨x.swap, by simpa using congr_arg Neg.neg hx⟩
+  toExactSquare := h.toExactSquare.symm
   continuous_algebraMap_left := h.continuous_algebraMap_right
   continuous_algebraMap_right := h.continuous_algebraMap_left
   continuous_algebraMap_left_overlap := h.continuous_algebraMap_right_overlap
@@ -119,12 +121,12 @@ theorem GlueingSquare.symm [ContinuousNeg R₁₂] (h : GlueingSquare R R₁ R�
       h.isOpenMap_sub.comp (Homeomorph.prodComm R₂ R₁).isOpenMap
     simpa [Function.comp_def] using this
   denseRange := hd
-  coversMaximal := ExactSquare.coversMaximal_iff.mpr fun m hm ↦
-    (ExactSquare.coversMaximal_iff.mp h.coversMaximal m hm).symm
+  coversMaximal := h.coversMaximal.symm
 
 variable (R) in
-/-- The identity square of a topological commutative ring is a glueing square. -/
-theorem glueingSquare_self [IsTopologicalRing R] : GlueingSquare R R R R where
+/-- The identity square of a commutative ring with a topology is a glueing square when the
+translations `x ↦ x + a` and `x ↦ a + x` are continuous, for example for a topological ring. -/
+theorem glueingSquare_self [SeparatelyContinuousAdd R] : GlueingSquare R R R R where
   toExactSquare := exactSquare_self R
   continuous_algebraMap_left := continuous_id
   continuous_algebraMap_right := continuous_id
