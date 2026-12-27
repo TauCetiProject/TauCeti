@@ -6,9 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Asymptotics.RegularVariation.Basic
-import Mathlib.Analysis.SpecialFunctions.Pow.Continuity
+import Mathlib.Analysis.PSeries
 import Mathlib.MeasureTheory.Function.Floor
 import TauCeti.Analysis.Asymptotics.RegularVariation.Potter
+import TauCeti.Analysis.SpecialFunctions.Pow.Asymptotics
 import TauCeti.Topology.UniformSpace.LocallyUniformConvergence
 
 /-!
@@ -24,7 +25,8 @@ identically distributed real random variables converge in distribution to a stab
 ## Main results
 
 * `TauCeti.isRegularlyVarying_natCeil_of_tendsto_div`: an eventually positive sequence whose ratios
-  converge in this way is regularly varying.
+  converge in this way is regularly varying. `TauCeti.isRegularlyVarying_natCeil_rpow` is the case
+  of the powers `n ^ ρ`.
 * `TauCeti.IsRegularlyVarying.tendsto_div_of_natCeil`: the ratios of a regularly varying sequence
   converge in this way, along any filter. The ratio `r = 0` is allowed when the index is positive.
 * `TauCeti.IsRegularlyVarying.potter_bound_of_natCeil`: Potter's bounds,
@@ -32,10 +34,23 @@ identically distributed real random variables converge in distribution to a stab
   `ε > 0` and `C > 1`.
 * `TauCeti.IsRegularlyVarying.eventually_forall_le_mul_rpow_mul_of_natCeil`: their case `m ≥ n`,
   `a m ≤ C (m / n) ^ σ a n` for all large `n`, when `σ > ρ` and `C > 1`.
+  `TauCeti.IsRegularlyVarying.eventually_forall_rpow_mul_le_of_natCeil` is the lower bound
+  `(m / n) ^ σ a n ≤ C a m`, when `σ < ρ`.
 * `TauCeti.IsRegularlyVarying.exists_forall_abs_div_le_of_natCeil`: Potter's bounds for
   `|a m / a n|` and all `m, n ≥ 1`, when `ε > 0`, with some constant `C > 0`.
 * `TauCeti.IsRegularlyVarying.eventually_rpow_le_and_le_rpow_of_natCeil`: `a n` lies between
   `n ^ (ρ - ε)` and `n ^ (ρ + ε)` for all large `n`, when `ε > 0`.
+* `TauCeti.IsRegularlyVarying.exists_eventually_le_mul_sum_Ioc_of_natCeil`: if `p n ≥ 0` is at least
+  of order `1 / (n a n)` along a residue class, the sum of `p k` over `n < k ≤ K n` is at least of
+  order `1 / a n`, for some `K`.
+* `TauCeti.IsRegularlyVarying.tendsto_atTop_of_natCeil` and
+  `TauCeti.IsRegularlyVarying.summable_inv_of_natCeil`: `a n → ∞` when `ρ > 0`, and `∑ 1 / a n`
+  converges when `ρ > 1`.
+* `Filter.Tendsto.tendsto_atTop_of_natCeil_div`,
+  `TauCeti.IsRegularlyVarying.tendsto_natCast_div_of_natCeil_div` and
+  `TauCeti.IsRegularlyVarying.isLittleO_rpow_natCast_div_of_natCeil_div`: for an asymptotic inverse
+  `A` of `a`, in the sense that `a ⌈A r⌉₊ ∼ r`, the ratio `r / a n` is compared with
+  `(A r / n) ^ ρ`.
 
 ## References
 
@@ -46,7 +61,7 @@ identically distributed real random variables converge in distribution to a stab
 
 public section
 
-open Filter Topology
+open Asymptotics Filter Topology
 
 namespace TauCeti
 
@@ -71,6 +86,14 @@ theorem isRegularlyVarying_natCeil_of_tendsto_div (ha : ∀ᶠ n in atTop, 0 < a
       rw [Pi.div_apply, div_div_div_cancel_right₀ ht.ne', mul_comm]
     exact tendsto_of_seq_tendsto fun s hs ↦
       h x hx _ _ (tendsto_nat_ceil_atTop.comp hs) (hratio.comp hs)
+
+/-- The sequence of powers `n ^ ρ` is regularly varying with index `ρ`. -/
+theorem isRegularlyVarying_natCeil_rpow (ρ : ℝ) :
+    IsRegularlyVarying ρ fun x ↦ (⌈x⌉₊ : ℝ) ^ ρ :=
+  isRegularlyVarying_natCeil_of_tendsto_div (a := fun n ↦ (n : ℝ) ^ ρ)
+    ((eventually_gt_atTop 0).mono fun n hn ↦ by positivity) fun x hx m n _ hmn ↦
+      (hmn.rpow_const (.inl hx.ne')).congr fun j ↦
+        Real.div_rpow (m j).cast_nonneg (n j).cast_nonneg ρ
 
 /-- The case `r > 0` of `TauCeti.IsRegularlyVarying.tendsto_div_of_natCeil`, by the uniform
 convergence theorem. -/
@@ -123,14 +146,30 @@ theorem IsRegularlyVarying.eventually_rpow_le_and_le_rpow_of_natCeil
   simpa using tendsto_natCast_atTop_atTop.eventually
     (h.eventually_rpow_le_and_le_rpow (measurable_from_nat.comp Nat.measurable_ceil) hε)
 
+/-- A regularly varying sequence of positive index tends to infinity. -/
+theorem IsRegularlyVarying.tendsto_atTop_of_natCeil (h : IsRegularlyVarying ρ fun x ↦ a ⌈x⌉₊)
+    (hρ : 0 < ρ) : Tendsto a atTop atTop := by
+  simpa [Function.comp_def] using (h.tendsto_atTop
+    (measurable_from_nat.comp Nat.measurable_ceil) hρ).comp tendsto_natCast_atTop_atTop
+
+/-- The inverses of the terms of a regularly varying sequence of index `ρ > 1` are summable. -/
+theorem IsRegularlyVarying.summable_inv_of_natCeil (h : IsRegularlyVarying ρ fun x ↦ a ⌈x⌉₊)
+    (hρ : 1 < ρ) : Summable fun n ↦ (a n)⁻¹ := by
+  have hε : 0 < (ρ - 1) / 2 := by linarith
+  refine summable_of_isBigO_nat (g := fun n ↦ ((n : ℝ) ^ (ρ - (ρ - 1) / 2))⁻¹)
+    (Real.summable_nat_rpow_inv.2 (by linarith)) (.of_bound' ?_)
+  filter_upwards [h.eventually_rpow_le_and_le_rpow_of_natCeil hε, eventually_gt_atTop 0]
+    with n hn hn0
+  have hpow : 0 < (n : ℝ) ^ (ρ - (ρ - 1) / 2) := by positivity
+  rw [norm_inv, norm_inv, Real.norm_of_nonneg hpow.le, Real.norm_of_nonneg (hpow.le.trans hn.1)]
+  exact inv_anti₀ hpow hn.1
+
 /-- The case `r = 0` of `TauCeti.IsRegularlyVarying.tendsto_div_of_natCeil`, by Potter's bounds. -/
 private theorem IsRegularlyVarying.tendsto_div_of_natCeil_of_zero
     (h : IsRegularlyVarying ρ fun x ↦ a ⌈x⌉₊) (hρ : 0 < ρ) {ι : Type*} {l : Filter ι}
     {m n : ι → ℕ} (hn : Tendsto n l atTop) (hmn : Tendsto (fun i ↦ (m i : ℝ) / n i) l (𝓝 0)) :
     Tendsto (fun i ↦ a (m i) / a (n i)) l (𝓝 0) := by
-  have ha : Tendsto a atTop atTop := by
-    simpa [Function.comp_def] using (h.tendsto_atTop
-      (measurable_from_nat.comp Nat.measurable_ceil) hρ).comp tendsto_natCast_atTop_atTop
+  have ha := h.tendsto_atTop_of_natCeil hρ
   obtain ⟨C, hC0, hC⟩ := h.exists_forall_abs_div_le_of_natCeil (half_pos hρ)
   have hlim : Tendsto (fun i ↦ C * max (((m i : ℝ) / n i) ^ (ρ + ρ / 2))
       (((m i : ℝ) / n i) ^ (ρ - ρ / 2)) + |a 0 / a (n i)|) l (𝓝 0) := by
@@ -172,5 +211,218 @@ theorem IsRegularlyVarying.eventually_forall_le_mul_rpow_mul_of_natCeil
   have := hle m n (hn.trans hm) hn
   rw [max_eq_left (Real.rpow_le_rpow_of_exponent_le hmn (by linarith)), add_sub_cancel] at this
   exact (div_le_iff₀ (hpos n hn)).1 this
+
+/-- **Potter's lower bound for a regularly varying sequence.** If `a` is regularly varying with
+index `ρ`, then for `σ < ρ` and `C > 1` the terms after a late index `n` grow at least like a power
+with exponent `σ`: `(m / n) ^ σ a n ≤ C a m` for all large `n` and all `m ≥ n`. -/
+theorem IsRegularlyVarying.eventually_forall_rpow_mul_le_of_natCeil
+    (h : IsRegularlyVarying ρ fun x ↦ a ⌈x⌉₊) {σ C : ℝ} (hσ : σ < ρ) (hC : 1 < C) :
+    ∀ᶠ n : ℕ in atTop, ∀ m ≥ n, ((m : ℝ) / n) ^ σ * a n ≤ C * a m := by
+  have hpos : ∀ᶠ n : ℕ in atTop, 0 < a n := by
+    simpa using tendsto_natCast_atTop_atTop.eventually h.eventually_pos
+  filter_upwards [IsRegularlyVarying.eventually_forall_le_mul_rpow_mul_of_natCeil (a := fun n ↦
+    (a n)⁻¹) h.inv (neg_lt_neg hσ) hC, eventually_forall_ge_atTop.2 hpos, eventually_gt_atTop 0]
+    with n hle hpos hn m hm
+  have hm0 : 0 < m := hn.trans_le hm
+  have han := hpos n le_rfl
+  have ham := hpos m hm
+  have hle := hle m hm
+  rw [Real.rpow_neg (by positivity), mul_assoc, ← mul_inv, ← div_eq_mul_inv, inv_eq_one_div,
+    div_le_div_iff₀ ham (by positivity), one_mul] at hle
+  exact hle
+
+/-- If `n * a n * p n ≥ L > 0` for the large `n` in a residue class, where `a` is regularly varying,
+then `p k ≥ c / (n * a n)` for some `c > 0`, for all large `n` and all `k` in the class with
+`n ≤ k ≤ K n`. -/
+private theorem IsRegularlyVarying.exists_eventually_forall_div_le_of_natCeil
+    (h : IsRegularlyVarying ρ fun x ↦ a ⌈x⌉₊) {p : ℕ → ℝ} {m d : ℕ} {L : ℝ} (hL : 0 < L)
+    (hlow : ∀ᶠ n in atTop ⊓ 𝓟 {n : ℕ | n ≡ m [MOD d]}, L ≤ n * a n * p n) (K : ℕ) :
+    ∃ c > 0, ∀ᶠ n : ℕ in atTop, ∀ k, n ≤ k → k ≤ K * n → k ≡ m [MOD d] →
+      c / (n * a n) ≤ p k := by
+  obtain ⟨σ, hσ⟩ := exists_gt (max ρ 0)
+  have hσ0 : 0 < σ := (le_max_right _ _).trans_lt hσ
+  set A : ℝ := 2 * (K + 1 : ℝ) ^ σ
+  have _hA0 : 0 < A := by positivity
+  refine ⟨L / ((K + 1) * A), by positivity, ?_⟩
+  obtain ⟨N, hN⟩ := eventually_atTop.1 (eventually_inf_principal.1 hlow)
+  have hpos : ∀ᶠ n : ℕ in atTop, 0 < a n := by
+    simpa using tendsto_natCast_atTop_atTop.eventually h.eventually_pos
+  filter_upwards [h.eventually_forall_le_mul_rpow_mul_of_natCeil ((le_max_left _ _).trans_lt hσ)
+    one_lt_two, eventually_forall_ge_atTop.2 hpos, eventually_ge_atTop N, eventually_gt_atTop 0]
+    with n hle hpos hNn hn k hnk hkn hk
+  have hn' : (0 : ℝ) < n := Nat.cast_pos.2 hn
+  have hk' : (0 : ℝ) < k := Nat.cast_pos.2 (hn.trans_le hnk)
+  have han := hpos n le_rfl
+  have hak0 := hpos k hnk
+  have hkn' : (k : ℝ) ≤ (K + 1) * n := by
+    have : k ≤ (K + 1) * n := hkn.trans (by gcongr; omega)
+    exact_mod_cast this
+  have hak : a k ≤ A * a n := (hle k hnk).trans (by
+    simp only [A]
+    gcongr
+    exact (div_le_iff₀ hn').2 hkn')
+  have hL' := hN k (hNn.trans hnk) hk
+  have hp : 0 < p k := (pos_iff_pos_of_mul_pos (hL.trans_le hL')).1 (by positivity)
+  rw [div_div, div_le_iff₀' (by positivity)]
+  refine hL'.trans (mul_le_mul_of_nonneg_right ?_ hp.le)
+  calc (k : ℝ) * a k ≤ k * (A * a n) := by gcongr
+    _ ≤ (K + 1) * n * (A * a n) := by gcongr
+    _ = _ := by ring
+
+/-- **Tail sums of a sequence of order `1 / (n a n)`.** Let `a` be regularly varying and let
+`p n ≥ 0` satisfy `n * a n * p n ≥ L > 0` for the large `n` in one residue class modulo `d ≠ 0`.
+Then the sum of `p k` over `n < k ≤ K n` is at least `c / a n` for large `n`, for some `K` and some
+`c > 0`. The index of `a` may have any sign. -/
+theorem IsRegularlyVarying.exists_eventually_le_mul_sum_Ioc_of_natCeil
+    (h : IsRegularlyVarying ρ fun x ↦ a ⌈x⌉₊) {p : ℕ → ℝ} (hp : ∀ n, 0 ≤ p n) {m d : ℕ}
+    (hd : d ≠ 0) {L : ℝ} (hL : 0 < L)
+    (hlow : ∀ᶠ n in atTop ⊓ 𝓟 {n : ℕ | n ≡ m [MOD d]}, L ≤ n * a n * p n) :
+    ∃ c > 0, ∃ K : ℕ, ∀ᶠ n : ℕ in atTop, c ≤ a n * ∑ k ∈ Finset.Ioc n (K * n), p k := by
+  have hd0 : 0 < d := Nat.pos_of_ne_zero hd
+  obtain ⟨c, hc, hle⟩ := h.exists_eventually_forall_div_le_of_natCeil hL hlow (3 * d)
+  refine ⟨c, hc, 3 * d, ?_⟩
+  filter_upwards [hle, tendsto_natCast_atTop_atTop.eventually h.eventually_pos,
+    eventually_gt_atTop 0] with n hn han hn0
+  rw [Nat.ceil_natCast] at han
+  -- The `n` indices `d (n + 1 + i) + m % d`, for `i < n`, lie in the class and in `(n, 3 d n]`.
+  set k : ℕ → ℕ := fun i ↦ d * (n + 1 + i) + m % d with hk
+  have hkn (i : ℕ) : n < k i := by
+    have := Nat.le_mul_of_pos_left (n + 1 + i) hd0
+    simp only [hk]
+    omega
+  have hkle {i : ℕ} (hi : i < n) : k i ≤ 3 * d * n := by
+    calc k i ≤ d * (n + 1 + i) + d := Nat.add_le_add_left (Nat.mod_lt m hd0).le _
+      _ = d * (n + 2 + i) := by ring
+      _ ≤ d * (3 * n) := by gcongr; omega
+      _ = _ := by ring
+  have hinj : Function.Injective k := fun i j hij ↦ by
+    have : d * (n + 1 + i) = d * (n + 1 + j) := Nat.add_right_cancel hij
+    have := Nat.eq_of_mul_eq_mul_left hd0 this
+    omega
+  calc c = a n * ∑ _i ∈ Finset.range n, c / (n * a n) := by
+        rw [Finset.sum_const, Finset.card_range, nsmul_eq_mul]
+        field_simp
+    _ ≤ a n * ∑ i ∈ Finset.range n, p (k i) := by
+        gcongr with i hi
+        exact hn _ (hkn i).le (hkle (Finset.mem_range.1 hi)) (by simp [hk, Nat.ModEq])
+    _ = a n * ∑ j ∈ (Finset.range n).image k, p j := by rw [Finset.sum_image hinj.injOn]
+    _ ≤ a n * ∑ j ∈ Finset.Ioc n (3 * d * n), p j := by
+        refine mul_le_mul_of_nonneg_left
+          (Finset.sum_le_sum_of_subset_of_nonneg (fun j hj ↦ ?_) fun j _ _ ↦ hp j) han.le
+        obtain ⟨i, hi, rfl⟩ := Finset.mem_image.1 hj
+        exact Finset.mem_Ioc.2 ⟨hkn i, hkle (Finset.mem_range.1 hi)⟩
+
+/-! ### Asymptotic inverses -/
+
+variable {A : ℕ → ℝ}
+
+/-- If `a ⌈A r⌉₊ / r` has a nonzero limit, then `A r → ∞`. -/
+theorem _root_.Filter.Tendsto.tendsto_atTop_of_natCeil_div {c : ℝ}
+    (hA : Tendsto (fun r : ℕ ↦ a ⌈A r⌉₊ / r) atTop (𝓝 c)) (hc : c ≠ 0) :
+    Tendsto A atTop atTop := by
+  have h1 : Tendsto (fun r : ℕ ↦ |a ⌈A r⌉₊|) atTop atTop :=
+    tendsto_natCast_atTop_atTop.num (abs_pos.2 hc) (by simpa [abs_div] using hA.abs)
+  have h2 : Tendsto (fun r ↦ ⌈A r⌉₊) atTop atTop :=
+    (le_cofinite_iff_eventually_ne.2 fun k ↦ eventually_map.2 <|
+      (h1.eventually_ne_atTop |a k|).mono fun r hr h ↦ hr (by rw [h])).trans_eq
+        Nat.cofinite_eq_atTop
+  exact tendsto_atTop.2 fun b ↦ (h2.eventually_gt_atTop ⌈b⌉₊).mono fun r hr ↦
+    (Nat.ceil_mono.reflect_lt hr).le
+
+/-- The case `r → ∞` of `TauCeti.IsRegularlyVarying.tendsto_natCast_div_of_natCeil_div`. -/
+private theorem IsRegularlyVarying.tendsto_natCast_div_of_natCeil_div_of_tendsto_atTop
+    (h : IsRegularlyVarying ρ fun x ↦ a ⌈x⌉₊) (hρ : 0 < ρ)
+    (hA : Tendsto (fun r : ℕ ↦ a ⌈A r⌉₊ / r) atTop (𝓝 1)) {ι : Type*} {l : Filter ι} {r n : ι → ℕ}
+    (hr : Tendsto r l atTop) (hn : Tendsto n l atTop) {s : ℝ}
+    (hs : Tendsto (fun i ↦ A (r i) / n i) l (𝓝 s)) :
+    Tendsto (fun i ↦ (r i : ℝ) / a (n i)) l (𝓝 (s ^ ρ)) := by
+  have hAr := (hA.tendsto_atTop_of_natCeil_div one_ne_zero).comp hr
+  have hceil : Tendsto (fun i ↦ (⌈A (r i)⌉₊ : ℝ) / n i) l (𝓝 s) := by
+    have h1 := hs.mul ((tendsto_nat_ceil_div_atTop (R := ℝ)).comp hAr)
+    rw [mul_one] at h1
+    refine h1.congr' ?_
+    filter_upwards [hAr.eventually_gt_atTop 0] with i hi
+    simp only [Function.comp_apply] at hi ⊢
+    field_simp
+  have h1 := (h.tendsto_div_of_natCeil (.inr hρ) hn hceil).div (hA.comp hr) one_ne_zero
+  rw [div_one] at h1
+  refine h1.congr' ?_
+  filter_upwards [(hA.comp hr).eventually_ne one_ne_zero, hr.eventually_gt_atTop 0] with i hi hri
+  have hai : a ⌈A (r i)⌉₊ ≠ 0 := fun h0 ↦ by simp [h0] at hi
+  have hri' : (r i : ℝ) ≠ 0 := by positivity
+  simp only [Pi.div_apply, Function.comp_apply]
+  field_simp
+
+/-- Let `a` be regularly varying with index `ρ > 0` and let `a ⌈A r⌉₊ ∼ r` as `r → ∞`. If `n → ∞`
+and `A r / n → s` along a filter, then `r / a n → s ^ ρ`. Here `r` need not tend to infinity: if it
+is bounded, then both limits are `0`. -/
+theorem IsRegularlyVarying.tendsto_natCast_div_of_natCeil_div
+    (h : IsRegularlyVarying ρ fun x ↦ a ⌈x⌉₊) (hρ : 0 < ρ)
+    (hA : Tendsto (fun r : ℕ ↦ a ⌈A r⌉₊ / r) atTop (𝓝 1)) {ι : Type*} {l : Filter ι} {r n : ι → ℕ}
+    (hn : Tendsto n l atTop) {s : ℝ} (hs : Tendsto (fun i ↦ A (r i) / n i) l (𝓝 s)) :
+    Tendsto (fun i ↦ (r i : ℝ) / a (n i)) l (𝓝 (s ^ ρ)) := by
+  refine (tendsto_iff_ultrafilter _ _ _).2 fun U hU ↦ ?_
+  replace hn := hn.mono_left hU
+  replace hs := hs.mono_left hU
+  by_cases hr : Tendsto r U atTop
+  · exact h.tendsto_natCast_div_of_natCeil_div_of_tendsto_atTop hρ hA hr hn hs
+  -- Otherwise `r` is constant along `U`.
+  simp only [Filter.tendsto_atTop, not_forall, ← Ultrafilter.eventually_not, not_le] at hr
+  obtain ⟨N, hN⟩ := hr
+  obtain ⟨k, -, hk⟩ := (U.map r).eq_pure_of_finite_mem (Set.finite_Iio N) hN
+  replace hk : ∀ᶠ i in (U : Filter ι), r i = k := by
+    have : {k} ∈ U.map r := by simp [hk]
+    exact this
+  have hlim : Tendsto (fun i ↦ A k / (n i : ℝ)) U (𝓝 0) :=
+    (tendsto_natCast_atTop_atTop.comp hn).const_div_atTop (A k)
+  obtain rfl : s = 0 := tendsto_nhds_unique hs (hlim.congr' (hk.mono fun i hi ↦ by simp [hi]))
+  rw [Real.zero_rpow hρ.ne']
+  exact (((h.tendsto_atTop_of_natCeil hρ).comp hn).const_div_atTop (k : ℝ)).congr'
+    (hk.mono fun i hi ↦ by simp [hi])
+
+/-- Let `a` be regularly varying with index `ρ` and let `a ⌈A r⌉₊ ∼ r` as `r → ∞`. If `n → ∞` and
+`A r / n → ∞` along a filter, then `(A r / n) ^ σ = o(r / a n)` for every `σ < ρ`, by Potter's
+bound. -/
+theorem IsRegularlyVarying.isLittleO_rpow_natCast_div_of_natCeil_div
+    (h : IsRegularlyVarying ρ fun x ↦ a ⌈x⌉₊) {σ : ℝ} (hσ : σ < ρ)
+    (hA : Tendsto (fun r : ℕ ↦ a ⌈A r⌉₊ / r) atTop (𝓝 1)) {ι : Type*} {l : Filter ι} {r n : ι → ℕ}
+    (hn : Tendsto n l atTop) (hs : Tendsto (fun i ↦ A (r i) / n i) l atTop) :
+    (fun i ↦ (A (r i) / n i) ^ σ) =o[l] fun i ↦ (r i : ℝ) / a (n i) := by
+  obtain ⟨τ, hστ, hτ⟩ := exists_between hσ
+  refine ((isLittleO_rpow_rpow_atTop hστ).comp_tendsto hs).trans_isBigO (.of_bound 8 ?_)
+  have hAr : Tendsto (fun i ↦ A (r i)) l atTop := by
+    refine (hs.atTop_mul_atTop₀ (tendsto_natCast_atTop_atTop.comp hn)).congr' ?_
+    filter_upwards [hn.eventually_ne_atTop 0] with i hi
+    exact div_mul_cancel₀ _ (Nat.cast_ne_zero.2 hi)
+  have hr : Tendsto r l atTop := by
+    refine Filter.tendsto_atTop.2 fun N ↦ ?_
+    obtain ⟨B, hB⟩ := ((Set.finite_Iio N).image A).bddAbove
+    filter_upwards [hAr.eventually_gt_atTop B] with i hi
+    exact not_lt.1 fun hiN ↦ (hB (Set.mem_image_of_mem A hiN)).not_gt hi
+  -- Replace `A r` by `⌈A r⌉₊`, and apply Potter's bound to the indices `n ≤ ⌈A r⌉₊`.
+  have hceil : Tendsto (fun i ↦ (A (r i) / ⌈A (r i)⌉₊) ^ τ) l (𝓝 1) := by
+    simpa using (((tendsto_nat_ceil_div_atTop (R := ℝ)).comp hAr).inv₀ one_ne_zero).rpow_const
+      (p := τ) (.inl (by simp))
+  filter_upwards [hs.eventually_ge_atTop 1, hn.eventually_gt_atTop 0,
+    hn.eventually (h.eventually_forall_rpow_mul_le_of_natCeil hτ one_lt_two),
+    (tendsto_natCast_atTop_atTop.comp hn).eventually h.eventually_pos,
+    (hA.comp hr).eventually_le_const one_lt_two, hr.eventually_gt_atTop 0,
+    hAr.eventually_gt_atTop 0, hceil.eventually_le_const one_lt_two] with i h1 h2 h3 h4 h5 h6 h7 h8
+  simp only [Function.comp_apply, Nat.ceil_natCast] at h4 h5 ⊢
+  have hni : (0 : ℝ) < n i := Nat.cast_pos.2 h2
+  have hnm : n i ≤ ⌈A (r i)⌉₊ := by exact_mod_cast ((one_le_div hni).1 h1).trans (Nat.le_ceil _)
+  have hm : (0 : ℝ) < ⌈A (r i)⌉₊ := h7.trans_le (Nat.le_ceil _)
+  rw [div_le_iff₀ (Nat.cast_pos.2 h6)] at h5
+  rw [Real.norm_of_nonneg (by positivity), Real.norm_of_nonneg (by positivity), ← mul_div_assoc,
+    le_div_iff₀ h4]
+  calc (A (r i) / n i) ^ τ * a (n i)
+      = (A (r i) / ⌈A (r i)⌉₊) ^ τ * ((⌈A (r i)⌉₊ / n i : ℝ) ^ τ * a (n i)) := by
+        rw [← mul_assoc, ← Real.mul_rpow (by positivity) (by positivity),
+          div_mul_div_cancel₀ hm.ne']
+    _ ≤ 2 * (2 * a ⌈A (r i)⌉₊) := by
+        have := h3 _ hnm
+        gcongr
+    _ ≤ 2 * (2 * (2 * r i)) := by gcongr
+    _ = 8 * r i := by ring
 
 end TauCeti

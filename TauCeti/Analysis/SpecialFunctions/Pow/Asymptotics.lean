@@ -122,7 +122,9 @@ natural numbers, if `log (n + 1) ^ 2 * K n` tends to zero, so does
 (`Real.tendsto_natCeil_mul_log_add_one_mul_sqrt_atTop_nhds_zero`). For every `s < 1`, the
 rounded-up powers `⌈x ^ s⌉₊` are `o(x / log x)`
 (`Real.tendsto_natCeil_rpow_div_mul_log_atTop_nhds_zero`); this is how a polynomial number of
-exceptional singular values is shown to carry a vanishing logarithmic mass.
+exceptional singular values is shown to carry a vanishing logarithmic mass. For `β > 0`, rounding
+up `x ^ β⁻¹` does not change its power `β` to first order: `⌈x ^ β⁻¹⌉₊ ^ β ∼ x`
+(`Real.tendsto_natCeil_rpow_inv_rpow_div_atTop_nhds_one`).
 
 ## Powers of a fixed base tending to one
 
@@ -1137,6 +1139,18 @@ theorem tendsto_natCeil_rpow_div_mul_log_atTop_nhds_zero {s : ℝ} (hs : s < 1) 
     _ = log x / x ^ (1 - s) + log x / x ^ (1 : ℝ) := by
         rw [rpow_one, add_div, add_mul, hpow]
         ring
+
+/-- For `β > 0`, rounding up `x ^ β⁻¹` does not change its power `β` to first order:
+`⌈x ^ β⁻¹⌉₊ ^ β / x` tends to `1` as `x → ∞`. -/
+theorem tendsto_natCeil_rpow_inv_rpow_div_atTop_nhds_one {β : ℝ} (hβ : 0 < β) :
+    Tendsto (fun x : ℝ ↦ (⌈x ^ β⁻¹⌉₊ : ℝ) ^ β / x) atTop (𝓝 1) := by
+  have h := ((tendsto_nat_ceil_div_atTop (R := ℝ)).comp
+    (tendsto_rpow_atTop (inv_pos.2 hβ))).rpow_const (p := β) (.inr hβ.le)
+  rw [one_rpow] at h
+  refine h.congr' ?_
+  filter_upwards [eventually_ge_atTop 0] with x hx
+  rw [Function.comp_apply, div_rpow (Nat.cast_nonneg _) (rpow_nonneg hx _),
+    rpow_inv_rpow hx hβ.ne']
 
 /-- For `B ≠ 0`, the power `B ^ q⁻¹` tends to `1` as the real number `q` tends to `∞`. -/
 theorem tendsto_const_rpow_inv_atTop {B : ℝ} (hB : B ≠ 0) :

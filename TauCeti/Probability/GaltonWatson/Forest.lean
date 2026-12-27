@@ -10,6 +10,7 @@ public import TauCeti.Probability.GaltonWatson.TotalProgeny
 public import TauCeti.Probability.GaltonWatson.Tree
 import TauCeti.Combinatorics.Tree.Plane.CycleLemma
 import TauCeti.MeasureTheory.Constructions.Pi
+import TauCeti.MeasureTheory.Measure.Real
 import TauCeti.MeasureTheory.Measure.Typeclasses.Probability
 import TauCeti.Probability.GaltonWatson.GenerationSize
 import TauCeti.Probability.Independence.ConvolutionPower
@@ -72,6 +73,12 @@ A function `G` of the word of a forest is integrated in the form
 * `MeasureTheory.Measure.bgwForestLaw_setOf_le_sum_vertexCount` and
   `MeasureTheory.Measure.bgwLaw_setOf_le_vertexCount`: there are at least `n` vertices with the
   probability that the walk has not reached its end before time `n`.
+* `MeasureTheory.Measure.hasLaw_sum_vertexCount_bgwForestLaw`: the number of vertices of `r` trees
+  is a sum of `r` independent copies of the number of vertices of one tree.
+  `MeasureTheory.Measure.bgwForestLaw_add_sum_vertexCount` is the decomposition of the probability
+  of `n` vertices when a forest is split into two.
+* `MeasureTheory.Measure.tsum_bgwForestLaw_real_sum_vertexCount_eq_one`: when the BGW tree is finite
+  almost surely, the probabilities that a forest has `n` vertices add up to `1`.
 * `MeasureTheory.Measure.lintegral_bgwForestLaw_degrees`: a function of the word of a forest and the
   same function of the first-passage word have the same integral.
 * `MeasureTheory.Measure.setLIntegral_bgwForestLaw_degrees`: the word of a forest of `r` trees with
@@ -150,6 +157,24 @@ variable (ν : Measure ℕ) [IsProbabilityMeasure ν]
 instance (r : ℕ) : IsProbabilityMeasure (bgwForestLaw ν r) := by
   rw [bgwForestLaw]
   infer_instance
+
+omit [IsProbabilityMeasure ν] in
+/-- If `ν` is not a probability measure, then `bgwForestLaw ν r` is zero for `r ≠ 0`. -/
+theorem bgwForestLaw_of_not_isProbabilityMeasure (hν : ¬ IsProbabilityMeasure ν) {r : ℕ}
+    (hr : r ≠ 0) : bgwForestLaw ν r = 0 := by
+  rw [bgwForestLaw, bgwLaw_of_not_isProbabilityMeasure hν, ← measure_univ_eq_zero, pi_univ]
+  simp [hr]
+
+omit [IsProbabilityMeasure ν] in
+/-- For an arbitrary measure `ν`, the law `bgwForestLaw ν r` is zero or a probability measure. -/
+instance (r : ℕ) : IsZeroOrProbabilityMeasure (bgwForestLaw ν r) := by
+  by_cases hν : IsProbabilityMeasure ν
+  · infer_instance
+  · rcases eq_or_ne r 0 with rfl | hr
+    · rw [bgwForestLaw, pi_of_empty]
+      infer_instance
+    · rw [bgwForestLaw_of_not_isProbabilityMeasure ν hν hr]
+      infer_instance
 
 /-- A finite plane forest `f` is the forest of `f.length` independent BGW trees with probability
 `∏_{u ∈ f} ν {k_u(f)}`, the product over the depth-first word of `f`. -/
@@ -373,6 +398,64 @@ theorem bgwForestLaw_setOf_le_sum_vertexCount (r n : ℕ) :
         exact le_top
       · rw [hittingAfter_forestWalk_eq_length h]
         exact WithTop.coe_le_coe.2 (hx w h)
+
+omit [IsProbabilityMeasure ν] in
+/-- The total number of vertices of `r` independent BGW trees, possibly infinite, has law the `r`-th
+convolution power on `ℕ∞` of the law of the number of vertices of one tree. -/
+theorem hasLaw_sum_vertexCount_bgwForestLaw (r : ℕ) :
+    HasLaw (fun F : Fin r → LocallyFiniteTree ↦ ∑ i, (F i).vertexCount)
+      (((bgwLaw ν).map LocallyFiniteTree.vertexCount).convolutionPower r) (bgwForestLaw ν r) := by
+  have hm := LocallyFiniteTree.measurable_vertexCount
+  by_cases hν : IsProbabilityMeasure ν
+  swap
+  · -- Otherwise both sides are zero, or `r = 0`.
+    refine ⟨(Finset.measurable_fun_sum _ fun i _ ↦
+      hm.comp (measurable_pi_apply i)).aemeasurable, ?_⟩
+    rcases r with _ | r
+    · simp [bgwForestLaw_def]
+    · rw [bgwForestLaw_of_not_isProbabilityMeasure ν hν r.succ_ne_zero, Measure.map_zero,
+        bgwLaw_of_not_isProbabilityMeasure hν, Measure.map_zero, convolutionPower_succ, conv_zero]
+  have := (isProbabilityMeasure_map_iff (μ := bgwLaw ν) hm.aemeasurable).2 inferInstance
+  rw [bgwForestLaw_def]
+  exact (hasLaw_sum_pi_convolutionPower _ r).fun_comp
+    (measurePreserving_pi _ _ fun _ ↦ hm.measurePreserving _).hasLaw
+
+omit [IsProbabilityMeasure ν] in
+/-- **Splitting a forest.** The probability that `r + s` independent BGW trees have `n` vertices in
+total is the sum over `i + j = n` of the probability that `r` trees have `i` vertices times the
+probability that `s` trees have `j` vertices. -/
+theorem bgwForestLaw_add_sum_vertexCount (r s n : ℕ) :
+    bgwForestLaw ν (r + s) {F | ∑ i, (F i).vertexCount = n} =
+      ∑ p ∈ Finset.antidiagonal n, bgwForestLaw ν r {F | ∑ i, (F i).vertexCount = p.1} *
+        bgwForestLaw ν s {F | ∑ i, (F i).vertexCount = p.2} := by
+  have h (r n : ℕ) : bgwForestLaw ν r {F | ∑ i, (F i).vertexCount = n} =
+      ((bgwLaw ν).map LocallyFiniteTree.vertexCount).convolutionPower r {(n : ℕ∞)} :=
+    (hasLaw_sum_vertexCount_bgwForestLaw ν r).measure_eq (p := (· = (n : ℕ∞))) .of_discrete
+  simp only [h, convolutionPower_add, conv_apply_singleton_enat]
+
+/-- If the BGW tree is finite almost surely, then the probabilities that a forest of `r` independent
+BGW trees has `n` vertices add up to `1`. -/
+theorem tsum_bgwForestLaw_real_sum_vertexCount_eq_one
+    (hfin : ∀ᵐ T ∂bgwLaw ν, T.vertexCount ≠ ⊤) (r : ℕ) :
+    ∑' n : ℕ, (bgwForestLaw ν r).real {F | ∑ i, (F i).vertexCount = n} = 1 := by
+  have hm : Measurable fun F : Fin r → LocallyFiniteTree ↦ ∑ i, (F i).vertexCount :=
+    Finset.measurable_fun_sum _ fun i _ ↦
+      LocallyFiniteTree.measurable_vertexCount.comp (measurable_pi_apply i)
+  have hae : ∀ᵐ F : Fin r → LocallyFiniteTree ∂bgwForestLaw ν r,
+      ∃ n : ℕ, ∑ i, (F i).vertexCount = n := by
+    rw [bgwForestLaw_def]
+    filter_upwards [ae_all_iff.2 fun i ↦
+      (measurePreserving_eval (fun _ : Fin r ↦ bgwLaw ν) i).quasiMeasurePreserving.ae hfin]
+      with F hF
+    have hsum : ∑ i, (F i).vertexCount ≠ ⊤ := WithTop.sum_ne_top.2 fun i _ ↦ hF i
+    obtain ⟨n, hn⟩ := ENat.ne_top_iff_exists.1 hsum
+    exact ⟨n, hn.symm⟩
+  have hdisj : Pairwise (Function.onFun Disjoint fun n : ℕ ↦
+      {F : Fin r → LocallyFiniteTree | ∑ i, (F i).vertexCount = n}) := fun i j hij ↦
+    Set.disjoint_left.2 fun F hi hj ↦ hij (Nat.cast_injective (hi.out.symm.trans hj))
+  rw [← measureReal_iUnion hdisj fun n ↦ hm (measurableSet_singleton _)]
+  exact (measureReal_congr (Filter.eventuallyEqSet_univ.2 <|
+    hae.mono fun F hF ↦ Set.mem_iUnion.2 hF)).trans probReal_univ
 
 /-- The number of vertices of the BGW tree has the law of the first time at which the walk with
 steps `x i - 1` equals `-1`. -/

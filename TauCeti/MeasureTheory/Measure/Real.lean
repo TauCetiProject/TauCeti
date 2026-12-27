@@ -46,6 +46,8 @@ at most the total mass divided by the size of the family.
   mass of a set is the sum of the masses of its points;
 * `MeasureTheory.sum_measureReal_preimage_singleton_inter` — the measurable fibres of a map into
   a finite type split the mass of every set of finite measure;
+* `MeasureTheory.sum_measureReal_setOf_eq` — the probabilities that a random element takes each of
+  finitely many distinct values add up to the probability that it takes one of them;
 * `MeasureTheory.measureReal_preimage_singleton_eq_inv_card` — a random element of a finite set
   that takes all values with the same probability takes each with probability one over their
   number;
@@ -318,6 +320,20 @@ mass one. -/
 theorem sum_measureReal_preimage_singleton_eq_one [IsProbabilityMeasure μ] {X : Ω → A}
     (hX : ∀ a, MeasurableSet (X ⁻¹' {a})) : ∑ a, μ.real (X ⁻¹' {a}) = 1 := by
   simpa using sum_measureReal_preimage_singleton_inter (μ := μ) hX univ
+
+omit [Fintype A] in
+/-- The masses of the sets on which `X` takes the values `g i`, for `i` in a finite set `s` on which
+`g` is injective, add up to the mass of the set on which `X` takes one of these values. -/
+theorem sum_measureReal_setOf_eq {ι : Type*} (s : Finset ι) {X : Ω → A} {g : ι → A}
+    (hg : InjOn g s) (hX : ∀ i ∈ s, MeasurableSet {ω | X ω = g i})
+    (h : ∀ i ∈ s, μ {ω | X ω = g i} ≠ ∞ := by finiteness) :
+    ∑ i ∈ s, μ.real {ω | X ω = g i} = μ.real {ω | ∃ i ∈ s, X ω = g i} := by
+  have hdisj : (s : Set ι).PairwiseDisjoint fun i ↦ {ω | X ω = g i} := fun i hi j hj hij ↦
+    disjoint_left.2 fun ω hωi hωj ↦ hij (hg hi hj (hωi.out.symm.trans hωj))
+  rw [← measureReal_biUnion_finset hdisj hX h]
+  congr 1
+  ext
+  simp
 
 omit [Fintype A] in
 /-- If a random element almost surely lies in a finite set and takes every value in that set with

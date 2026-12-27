@@ -49,7 +49,8 @@ no meaning (`Real.toNNReal` clips a negative power to `0`).
   principal power, for all real `t`.
 * `TauCeti.Probability.charFun_stableMeasure_rpow_inv_mul_stableScale` and
   `TauCeti.Probability.stablePDFReal_rpow_inv_mul_stableScale`: the characteristic function and the
-  density of `m + t ^ (1 / α) X`.
+  density of `m + t ^ (1 / α) X`. `TauCeti.Probability.stableS1Location_rpow_inv_mul_stableScale`:
+  its `S₁` location is `m`.
 * `TauCeti.Probability.stablePDFReal_stableScale_stableLocation_zero`:
   `p₁(0) = Γ(1 + 1/α) sin (π / α) / π`.
 * `TauCeti.Probability.stableDensity_one_zero`: `p₁(0) = 1 / (α Γ(1 - 1/α))`, and
@@ -315,6 +316,17 @@ theorem stableDensity_one_zero (hα : α ∈ Ioc 1 2) :
   linear_combination hrefl
 
 /-! ### The density at time `t` -/
+
+/-- For `t ≥ 0`, the `S₁` location of the law of `m + t ^ (1 / α) X`, where `X` has law
+`S₀(α, 1, s_α, m_α)`, is `m`, for every `α`. -/
+theorem stableS1Location_rpow_inv_mul_stableScale {t : ℝ} (ht : 0 ≤ t) (α m : ℝ) :
+    stableS1Location α 1 (Real.toNNReal (t ^ α⁻¹) * stableScale α)
+      (m + t ^ α⁻¹ * stableLocation α) = m := by
+  rcases eq_or_ne α 1 with rfl | hα
+  · simp [stableScale_def, stableLocation_def]
+  · rw [stableS1Location_of_ne_one hα, stableLocation_def, NNReal.coe_mul,
+      Real.coe_toNNReal _ (Real.rpow_nonneg ht _)]
+    ring
 
 /-- For `t ≥ 0`, `stableDensity α t (y - m)` is the density at `y` of the law of
 `m + t ^ (1 / α) X`, where `X` has law `S₀(α, 1, s_α, m_α)`. At `t = 0` and `α ≠ 0` this law is a

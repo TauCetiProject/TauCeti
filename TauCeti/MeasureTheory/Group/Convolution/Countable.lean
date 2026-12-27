@@ -24,7 +24,9 @@ multiplication, then has the familiar discrete formula
 
 (`MeasureTheory.Measure.mconv_apply_singleton`), with the finite-sum form for the real masses of
 finite measures on a finite group (`MeasureTheory.Measure.measureReal_mconv_singleton`). On a
-finite group the walk with uniform steps gives mass `1 / |G|` to every point at every positive time
+countable monoid, `(μ ∗ₘ ν) {g}` is the sum of `μ {x} * ν {y}` over the factorizations `g = x * y`
+when there are finitely many (`MeasureTheory.Measure.mconv_apply_singleton_eq_sum`). On a finite
+group the walk with uniform steps gives mass `1 / |G|` to every point at every positive time
 (`MeasureTheory.Measure.measureReal_mconvolutionPower_uniformOn_univ_singleton`).
 
 As a consequence, masses constant on conjugacy classes are preserved by convolution
@@ -93,6 +95,20 @@ theorem measureReal_mconv_singleton_eq_ringConvolution (μ ν : Measure α)
   refine tsum_congr fun ⟨⟨a, b⟩, _⟩ ↦ ?_
   rw [← Set.singleton_prod_singleton, prod_prod, ENNReal.toReal_mul, measureReal_def,
     measureReal_def]
+
+/-- On a countable monoid with measurable singletons, if `g` has finitely many factorizations
+`g = x * y`, the mass of `μ ∗ₘ ν` at `g` is the sum of `μ {x} * ν {y}` over them. -/
+@[to_additive /-- On a countable additive monoid with measurable singletons, if `g` has finitely
+many decompositions `g = x + y`, the mass of `μ ∗ ν` at `g` is the sum of `μ {x} * ν {y}` over
+them. -/]
+theorem mconv_apply_singleton_eq_sum (μ ν : Measure α) {g : α} {s : Finset (α × α)}
+    (hs : ∀ p, p ∈ s ↔ p.1 * p.2 = g) :
+    (μ ∗ₘ ν) {g} = ∑ p ∈ s, μ {p.1} * ν {p.2} := by
+  have hset : (fun p : α × α ↦ p.1 * p.2) ⁻¹' {g} = s := by
+    ext p
+    simp [hs]
+  rw [mconv, map_apply (by fun_prop) (measurableSet_singleton g), hset, ← sum_measure_singleton]
+  exact Finset.sum_congr rfl fun p _ ↦ by rw [← prod_prod, Set.singleton_prod_singleton]
 
 /-- On a countable monoid with measurable singletons, the integral of `f` against the `n`-th
 convolution power of `μ` is the sum over the words `x` of length `n` of the value of `f` at the
