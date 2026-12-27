@@ -8,7 +8,7 @@ module
 public import Mathlib.CategoryTheory.Functor.OfSequence
 public import Mathlib.CategoryTheory.Limits.Shapes.Kernels
 public import Mathlib.CategoryTheory.Limits.Shapes.Products
-public import Mathlib.CategoryTheory.Preadditive.Basic
+public import Mathlib.CategoryTheory.Preadditive.AdditiveFunctor
 public import TauCeti.CategoryTheory.Functor.ProZero
 import Mathlib.Algebra.BigOperators.Intervals
 import TauCeti.CategoryTheory.Functor.InverseSystem
@@ -155,6 +155,32 @@ lemma towerDifference_naturality {F G : ℕᵒᵖ ⥤ C} [HasProduct fun n : ℕ
     F.towerDifference ≫ Limits.Pi.map (fun n ↦ α.app (op n)) =
       Limits.Pi.map (fun n ↦ α.app (op n)) ≫ G.towerDifference :=
   Pi.hom_ext _ _ fun n ↦ by simp [Preadditive.sub_comp, Preadditive.comp_sub]
+
+-- Typeclass search does not unfold the composite functor in the product family.
+local instance hasProductCompForDifference {B E : Type*} [Category* B] [Category* E]
+    (K : ℕᵒᵖ ⥤ B) (G : B ⥤ E)
+    [h : HasProduct fun n : ℕ ↦ G.obj (K.obj (op n))] :
+    HasProduct (fun n : ℕ ↦ (K ⋙ G).obj (op n)) := h
+
+/-- The product comparison of an additive functor intertwines the tower differences. -/
+@[reassoc]
+lemma map_towerDifference_piComparison (F : ℕᵒᵖ ⥤ C) [HasProduct fun n : ℕ ↦ F.obj (op n)]
+    {A : Type*} [Category* A] [Preadditive A] (G : C ⥤ A) [G.Additive]
+    [HasProduct fun n : ℕ ↦ G.obj (F.obj (op n))] :
+    G.map F.towerDifference ≫ piComparison G (fun n : ℕ ↦ F.obj (op n)) =
+      piComparison G (fun n : ℕ ↦ F.obj (op n)) ≫ (F ⋙ G).towerDifference := by
+  apply Pi.hom_ext
+  intro n
+  rw [Category.assoc, Category.assoc, piComparison_comp_π, ← Functor.map_comp,
+    F.towerDifference_π, Functor.map_sub, Functor.map_comp]
+  -- Write the product family as the objects of the composite for towerDifference_π.
+  change _ = _ ≫ (F ⋙ G).towerDifference ≫ Pi.π (fun k : ℕ ↦ (F ⋙ G).obj (op k)) n
+  rw [towerDifference_π, Preadditive.comp_sub, ← Category.assoc, Functor.comp_map]
+  have h (k : ℕ) :
+      piComparison G (fun j : ℕ ↦ F.obj (op j)) ≫ Pi.π (fun j : ℕ ↦ (F ⋙ G).obj (op j)) k =
+        G.map (Pi.π (fun j : ℕ ↦ F.obj (op j)) k) :=
+    piComparison_comp_π _ _ k
+  rw [h, h]
 
 section Sum
 
