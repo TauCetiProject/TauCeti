@@ -38,8 +38,6 @@ the sense of graphs is a theorem of Yaman, which is not formalized here.
 
 * `TauCeti.IsGeometricallyFiniteAction.isDynamicallyHyperbolicRelativeTo`: the space in the
   definition may be taken in any universe.
-* `TauCeti.hasFinitelyGeneratedMembers_peripheralSubgroups_iff`: the peripheral subgroups of an
-  action are finitely generated if and only if the action has finitely generated peripherals.
 * `Group.IsDynamicallyHyperbolicRelativeTo.infinite`,
   `Group.IsDynamicallyHyperbolicRelativeTo.top_notMem`: the group is infinite and does not belong to
   the set `ℋ`.
@@ -94,16 +92,8 @@ theorem _root_.TauCeti.IsGeometricallyFiniteAction.isDynamicallyHyperbolicRelati
     exact Cardinal.small_of_lift_mk_le_lift hY
   refine ⟨Shrink.{0} Y, inferInstance, inferInstance,
     h.map (.refl G) (Shrink.homeomorph Y) (equivShrink_smul · ·), ?_⟩
-  ext P
-  simpa using map_mem_peripheralSubgroups_iff (P := P) (.refl G) (Shrink.homeomorph Y)
-    (equivShrink_smul · ·)
-
-/-- An action has finitely generated peripherals if and only if its set of peripheral subgroups has
-finitely generated members. -/
-theorem _root_.TauCeti.hasFinitelyGeneratedMembers_peripheralSubgroups_iff {Y : Type*}
-    [TopologicalSpace Y] [MulAction G Y] :
-    HasFinitelyGeneratedMembers (peripheralSubgroups G Y) ↔ HasFinitelyGeneratedPeripherals G Y :=
-  hasFinitelyGeneratedMembers_iff.trans hasFinitelyGeneratedPeripherals_def.symm
+  simpa using
+    (MulEquiv.refl G).peripheralSubgroups_eq_image_map (Shrink.homeomorph Y) (equivShrink_smul · ·)
 
 namespace IsDynamicallyHyperbolicRelativeTo
 
@@ -135,22 +125,20 @@ theorem conj_smul_mem_iff (h : IsDynamicallyHyperbolicRelativeTo G ℋ) (g : G) 
 
 /-- Relative hyperbolicity in the dynamical sense is transported along group isomorphisms. -/
 theorem map (h : IsDynamicallyHyperbolicRelativeTo G ℋ) (φ : G ≃* H) :
-    IsDynamicallyHyperbolicRelativeTo H (Subgroup.map φ.toMonoidHom '' ℋ) := by
+    IsDynamicallyHyperbolicRelativeTo H (Subgroup.map (φ : G →* H) '' ℋ) := by
   obtain ⟨Y, _, _, hY, rfl⟩ := h
   let _ : MulAction H Y := .compHom Y φ.symm.toMonoidHom
   have he (g : G) (y : Y) : Homeomorph.refl Y (g • y) = φ g • Homeomorph.refl Y y := by
     simp [compHom_smul_def]
-  refine ⟨Y, inferInstance, inferInstance, hY.map φ (.refl Y) he, ?_⟩
-  ext Q
-  obtain ⟨P, rfl⟩ := φ.mapSubgroup.surjective Q
-  exact (map_mem_peripheralSubgroups_iff φ (.refl Y) he).trans
-    (Subgroup.map_injective φ.injective).mem_set_image.symm
+  refine ⟨Y, inferInstance, inferInstance, hY.map φ (.refl Y) he,
+    φ.peripheralSubgroups_eq_image_map (.refl Y) he⟩
 
 end IsDynamicallyHyperbolicRelativeTo
 
 /-- Relative hyperbolicity in the dynamical sense is invariant under group isomorphisms. -/
+@[simp]
 theorem _root_.MulEquiv.isDynamicallyHyperbolicRelativeTo_image_map_iff (φ : G ≃* H) :
-    IsDynamicallyHyperbolicRelativeTo H (Subgroup.map φ.toMonoidHom '' ℋ) ↔
+    IsDynamicallyHyperbolicRelativeTo H (Subgroup.map (φ : G →* H) '' ℋ) ↔
       IsDynamicallyHyperbolicRelativeTo G ℋ := by
   refine ⟨fun h ↦ ?_, fun h ↦ h.map φ⟩
   simpa [image_image, Subgroup.map_map] using h.map φ.symm
@@ -200,18 +188,19 @@ theorem IsDynamicallyHyperbolicRelativeToFamily.infinite_apply
 
 /-- Hyperbolicity relative to a family in the dynamical sense is invariant under group
 isomorphisms. -/
+@[simp]
 theorem _root_.MulEquiv.isDynamicallyHyperbolicRelativeToFamily_map_iff (φ : G ≃* H) :
-    IsDynamicallyHyperbolicRelativeToFamily (fun i ↦ (P i).map φ.toMonoidHom) ↔
+    IsDynamicallyHyperbolicRelativeToFamily (fun i ↦ (P i).map (φ : G →* H)) ↔
       IsDynamicallyHyperbolicRelativeToFamily P := by
   rw [isDynamicallyHyperbolicRelativeToFamily_iff, isDynamicallyHyperbolicRelativeToFamily_iff,
-    φ.pairwiseNotConj_map_iff, ← φ.toMonoidHom.image_map_familyConjugates φ.surjective,
+    φ.pairwiseNotConj_map_iff, ← (φ : G →* H).image_map_familyConjugates φ.surjective,
     φ.isDynamicallyHyperbolicRelativeTo_image_map_iff]
 
 /-- Hyperbolicity relative to a family in the dynamical sense is transported along group
 isomorphisms. -/
 theorem IsDynamicallyHyperbolicRelativeToFamily.map
     (h : IsDynamicallyHyperbolicRelativeToFamily P) (φ : G ≃* H) :
-    IsDynamicallyHyperbolicRelativeToFamily fun i ↦ (P i).map φ.toMonoidHom :=
+    IsDynamicallyHyperbolicRelativeToFamily fun i ↦ (P i).map (φ : G →* H) :=
   φ.isDynamicallyHyperbolicRelativeToFamily_map_iff.2 h
 
 end Group

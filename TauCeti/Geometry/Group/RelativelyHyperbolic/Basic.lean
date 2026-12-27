@@ -216,7 +216,7 @@ theorem exists_finite_forall_exists_conj_smul_mem (h : IsHyperbolicRelativeTo G 
 
 /-- Relative hyperbolicity is transported along group isomorphisms. -/
 theorem map (h : IsHyperbolicRelativeTo G ℋ) (φ : G ≃* H) :
-    IsHyperbolicRelativeTo H (Subgroup.map φ.toMonoidHom '' ℋ) := by
+    IsHyperbolicRelativeTo H (Subgroup.map (φ : G →* H) '' ℋ) := by
   obtain ⟨V, _, K, hK, rfl⟩ := h
   let _ : MulAction H V := .compHom V φ.symm.toMonoidHom
   have he (g : G) (v : V) : Equiv.refl V (g • v) = φ g • Equiv.refl V v := by
@@ -227,8 +227,9 @@ theorem map (h : IsHyperbolicRelativeTo G ℋ) (φ : G ≃* H) :
 end IsHyperbolicRelativeTo
 
 /-- Relative hyperbolicity is invariant under group isomorphisms. -/
+@[simp]
 theorem _root_.MulEquiv.isHyperbolicRelativeTo_image_map_iff (φ : G ≃* H) :
-    IsHyperbolicRelativeTo H (Subgroup.map φ.toMonoidHom '' ℋ) ↔ IsHyperbolicRelativeTo G ℋ := by
+    IsHyperbolicRelativeTo H (Subgroup.map (φ : G →* H) '' ℋ) ↔ IsHyperbolicRelativeTo G ℋ := by
   refine ⟨fun h ↦ ?_, fun h ↦ h.map φ⟩
   simpa [image_image, Subgroup.map_map] using h.map φ.symm
 
@@ -267,11 +268,12 @@ theorem isHyperbolicRelativeToFamily_iff_of_isEmpty [IsEmpty ι] :
     fun h ↦ ⟨pairwiseNotConj_of_subsingleton P, by simpa⟩⟩
 
 /-- Hyperbolicity relative to a family is invariant under group isomorphisms. -/
+@[simp]
 theorem _root_.MulEquiv.isHyperbolicRelativeToFamily_map_iff (φ : G ≃* H) :
-    IsHyperbolicRelativeToFamily (fun i ↦ (P i).map φ.toMonoidHom) ↔
+    IsHyperbolicRelativeToFamily (fun i ↦ (P i).map (φ : G →* H)) ↔
       IsHyperbolicRelativeToFamily P := by
   rw [isHyperbolicRelativeToFamily_iff, isHyperbolicRelativeToFamily_iff,
-    φ.pairwiseNotConj_map_iff, ← φ.toMonoidHom.image_map_familyConjugates φ.surjective,
+    φ.pairwiseNotConj_map_iff, ← (φ : G →* H).image_map_familyConjugates φ.surjective,
     φ.isHyperbolicRelativeTo_image_map_iff]
 
 namespace IsHyperbolicRelativeToFamily
@@ -294,7 +296,7 @@ theorem finite (h : IsHyperbolicRelativeToFamily P) : Finite ι := by
 
 /-- Hyperbolicity relative to a family is transported along group isomorphisms. -/
 theorem map (h : IsHyperbolicRelativeToFamily P) (φ : G ≃* H) :
-    IsHyperbolicRelativeToFamily fun i ↦ (P i).map φ.toMonoidHom :=
+    IsHyperbolicRelativeToFamily fun i ↦ (P i).map (φ : G →* H) :=
   φ.isHyperbolicRelativeToFamily_map_iff.2 h
 
 end IsHyperbolicRelativeToFamily

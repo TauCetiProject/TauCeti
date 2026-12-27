@@ -61,11 +61,11 @@ theorem infiniteStabilizers_eq_empty_iff :
 infinite stabilizers. -/
 theorem _root_.MulEquiv.infiniteStabilizers_eq_image_map (φ : G ≃* H) (e : X ≃ Y)
     (he : ∀ (g : G) (x : X), e (g • x) = φ g • e x) :
-    infiniteStabilizers H Y = Subgroup.map φ.toMonoidHom '' infiniteStabilizers G X := by
-  have hstab (x : X) : stabilizer H (e x) = (stabilizer G x).map φ.toMonoidHom :=
+    infiniteStabilizers H Y = Subgroup.map (φ : G →* H) '' infiniteStabilizers G X := by
+  have hstab (x : X) : stabilizer H (e x) = (stabilizer G x).map (φ : G →* H) :=
     MulAction.stabilizer_eq_map_of_injOn φ.surjective e.injective.injOn (fun _ ↦ mem_univ _)
       fun g ↦ by simp [he]
-  have hinf (P : Subgroup G) : Infinite (P.map φ.toMonoidHom) ↔ Infinite P :=
+  have hinf (P : Subgroup G) : Infinite (P.map (φ : G →* H)) ↔ Infinite P :=
     (φ.subgroupMap P).symm.toEquiv.infinite_iff
   ext Q
   simp only [mem_infiniteStabilizers_iff, e.surjective.exists, mem_image, hstab]

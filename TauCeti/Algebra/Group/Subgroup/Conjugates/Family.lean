@@ -5,8 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.GroupTheory.Finiteness
 public import TauCeti.Algebra.Group.Subgroup.Conjugates
+public import TauCeti.GroupTheory.Finiteness.Members
 import TauCeti.Algebra.Group.Subgroup.Pointwise
 
 /-!
@@ -20,8 +20,6 @@ different classes, that is, if they are pairwise non-conjugate.
 
 * `TauCeti.familyConjugates P`: the conjugates of the members of the family `P`.
 * `TauCeti.PairwiseNotConj P`: no member of the family `P` is a conjugate of another one.
-* `TauCeti.HasFinitelyGeneratedMembers ℋ`: all members of the set `ℋ` of subgroups are finitely
-  generated.
 
 ## Main results
 
@@ -137,42 +135,20 @@ theorem pairwiseNotConj_of_subsingleton [Subsingleton ι] (P : ι → Subgroup G
   injective_of_subsingleton _
 
 /-- An isomorphism preserves and reflects that a family is pairwise non-conjugate. -/
+@[simp]
 theorem _root_.MulEquiv.pairwiseNotConj_map_iff (φ : G ≃* H) :
-    PairwiseNotConj (fun i ↦ (P i).map φ.toMonoidHom) ↔ PairwiseNotConj P := by
+    PairwiseNotConj (fun i ↦ (P i).map (φ : G →* H)) ↔ PairwiseNotConj P := by
   simpa [comp_def, PairwiseNotConj] using φ.orbitRelQuotientSubgroupEquiv.comp_injective
     fun i ↦ (Quotient.mk'' (P i) : orbitRel.Quotient (ConjAct G) (Subgroup G))
-
-/-- All members of a set of subgroups are finitely generated. For the peripheral subgroups of a
-relatively hyperbolic group this is a condition of its own. -/
-def HasFinitelyGeneratedMembers (ℋ : Set (Subgroup G)) : Prop :=
-  ∀ Q ∈ ℋ, IsMulFG Q
-
-/-- The defining characterization of a set of finitely generated subgroups. -/
-theorem hasFinitelyGeneratedMembers_iff {ℋ : Set (Subgroup G)} :
-    HasFinitelyGeneratedMembers ℋ ↔ ∀ Q ∈ ℋ, IsMulFG Q := Iff.rfl
-
-/-- The empty set of subgroups has finitely generated members. -/
-@[simp]
-theorem hasFinitelyGeneratedMembers_empty :
-    HasFinitelyGeneratedMembers (∅ : Set (Subgroup G)) :=
-  fun _ ↦ False.elim
 
 /-- The conjugates of the members of a family are finitely generated if and only if the members
 are. -/
 @[simp]
 theorem hasFinitelyGeneratedMembers_familyConjugates_iff :
     HasFinitelyGeneratedMembers (familyConjugates P) ↔ ∀ i, IsMulFG (P i) := by
-  refine ⟨fun h i ↦ h _ (apply_mem_familyConjugates P i), fun h Q hQ ↦ ?_⟩
+  refine hasFinitelyGeneratedMembers_iff.trans
+    ⟨fun h i ↦ h _ (apply_mem_familyConjugates P i), fun h Q hQ ↦ ?_⟩
   obtain ⟨i, g, rfl⟩ := mem_familyConjugates_iff.1 hQ
   exact (isMulFG_congr (Subgroup.equivSMul (MulAut.conj g) (P i))).1 (h i)
-
-/-- An isomorphism preserves and reflects that the members of a set of subgroups are finitely
-generated. -/
-@[simp]
-theorem _root_.MulEquiv.hasFinitelyGeneratedMembers_image_map_iff (φ : G ≃* H)
-    {ℋ : Set (Subgroup G)} :
-    HasFinitelyGeneratedMembers (Subgroup.map φ.toMonoidHom '' ℋ) ↔
-      HasFinitelyGeneratedMembers ℋ :=
-  forall_mem_image.trans <| forall₂_congr fun Q _ ↦ (isMulFG_congr (φ.subgroupMap Q)).symm
 
 end TauCeti
