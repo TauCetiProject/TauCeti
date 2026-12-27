@@ -78,25 +78,16 @@ theorem periodMap_heckeSlashCuspFormEnd {Γ : Subgroup SL(2, ℤ)} [Γ.FiniteInd
     periodMap R Γ hk (heckeSlashCuspFormEnd k D hDpos f) =
       periodMap R Γ hk f ∘ₗ heckeSymbol Γ Γ D hDint := by
   refine Representation.Coinvariants.hom_ext (hom_ext_unimodular fun γ P ↦ ?_)
-  have hγ : 0 < ((mapGL ℚ γ : GL (Fin 2) ℚ) : Matrix (Fin 2) (Fin 2) ℚ).det := by
-    rw [← Matrix.GeneralLinearGroup.val_det_apply, det_mapGL, Units.val_one]
-    exact one_pos
   have hpos := det_rightCosetRep_pos D (ModularForm.map_mapGL_le_glpos Γ) hDpos
   have hA (v) := (map_intMatrix 2 ⟨rightCosetRep D v,
     rightCosetRep_mem D hDint (map_mapGL_le_intEntries 2 Γ) v⟩).symm
   -- both sides are read on the symbol `{γ∞, γ0} ⊗ P`: on the left as a period of the slash sum
   -- `∑ᵥ f ∣[k] aᵥ`, on the right as the sum of the periods of `f` on `{aᵥγ∞, aᵥγ0} ⊗ (P ∣ adj aᵥ)`
   simp only [LinearMap.comp_apply, ← symbol_apply, periodMap_symbol, heckeSymbol_symbol, map_sum,
-    coe_heckeSlashCuspFormEnd, heckeSlashSum_def, periodIntegrand_sum_left]
-  -- each summand is the substitution `z ↦ aᵥ z`; the summands are integrable along the geodesic
-  -- because they are themselves periods of `f`, along the geodesic moved by `aᵥ`
-  rw [cuspIntegral_sum _ fun v _ ↦ ?_]
-  · exact Finset.sum_congr rfl fun v _ ↦
-      cuspIntegral_periodIntegrand_slash hk f P (hA v) (hpos v) _ _
-  · rw [← periodIntegrand_adjugate_slash hk f P (hA v) (hpos v), ← SlashAction.slash_mul]
-    refine integrableOn_resToImagAxis_periodIntegrand_slash f hk _ ?_
-    rw [Units.val_mul, Matrix.det_mul]
-    exact mul_pos (hpos v) hγ
+    coe_heckeSlashCuspFormEnd, heckeSlashSum_def]
+  -- each summand is the substitution `z ↦ aᵥ z`
+  exact cuspIntegral_periodIntegrand_sum_slash f hk P _ (fun v _ ↦ hA v)
+    (fun v _ ↦ hpos v) _ _
 
 /-- **Hecke equivariance of the period map for `T_n`.** At level `Γ₁(N)`, the period map
 intertwines the Hecke operator `T_n` on cusp forms of weight `w + 2` with the transpose of the
@@ -105,10 +96,7 @@ theorem periodMap_heckeTCuspNat (N : ℕ) [NeZero N] (n : ℕ) [NeZero n] (hk : 
     (f : CuspForm ((Gamma1 N).map (mapGL ℝ)) k) :
     periodMap R (Gamma1 N) hk (heckeTCuspNat k n f) =
       periodMap R (Gamma1 N) hk f ∘ₗ heckeTSymbol R w N n := by
-  have h : heckeTCuspNat k n f =
-      heckeSlashCuspFormEnd k (diagCosetGamma1 N n) (out_mem_glpos_of_delta0 N _) f :=
-    DFunLike.coe_injective (by rw [coe_heckeTCuspNat, coe_heckeSlashCuspFormEnd])
-  rw [h, heckeTSymbol_def, periodMap_heckeSlashCuspFormEnd]
+  rw [heckeTCuspNat_eq_heckeSlashCuspFormEnd, heckeTSymbol_def, periodMap_heckeSlashCuspFormEnd]
 
 /-- **Diamond equivariance of the period map.** A diamond acts on symbols through the single
 double coset of any lift in `Γ₀(N)`, and on period functionals by precomposition. -/

@@ -36,8 +36,7 @@ character to the `d`-th power. -/
 theorem symmetricPower_charTwist {R G M : Type*} [CommSemiring R] [Monoid G]
     [AddCommMonoid M] [Module R M] (χ : G →* Rˣ) (ρ : Representation R G M) (d : ℕ) :
     (charTwist χ ρ).symmetricPower d = charTwist (χ ^ d) (ρ.symmetricPower d) := by
-  refine MonoidHom.ext fun g ↦ SymmetricPower.ext fun m ↦ ?_
-  simp [(SymmetricPower.tprod R).map_smul_univ]
+  exact MonoidHom.ext fun g ↦ by simp
 
 /-- Faithfully flat extension of scalars preserves and reflects equality of
 symmetric powers under the given identification of the two spaces. -/

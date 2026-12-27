@@ -64,6 +64,9 @@ coderivation with zero Taylor map, hence zero by
   graded coderivation.
 * `TauCeti.TensorWords.IsGradedCoderivation.comp_insertions`: graded coderivations pass through
   the insertions.
+* `TauCeti.TensorWords.IsGradedCoderivation.sum_antidiagonal_insertions_gradedCoderiv_eq_zero`: if
+  the Taylor map of a graded coderivation vanishes after that coderivation, the terms of the bar
+  equation with a fixed total number of inserted letters cancel.
 * `TauCeti.TensorWords.IsGradedCoderivation.sum_insertions_comp_gradedCoderiv_eq_zero`: if the
   Taylor map of a graded coderivation vanishes after that coderivation, then summing the
   insertions of a letter fixed by the Koszul twist into it gives a Taylor map that vanishes after
@@ -733,6 +736,25 @@ theorem IsGradedCoderivation.comp_insertions {a : M} (ha : G.koszulTwist q a = a
     Nat.add_one_ne_zero, ↓reduceIte, Finset.sum_const_zero, zero_add, Nat.sub_zero, hEt,
     sub_self]
 
+/-- **The bar equation with `k` inserted letters.**  Let `D` be a graded coderivation whose Taylor
+map `F` vanishes after `D`, and `a` a letter fixed by the Koszul twist.  Then the terms with `k`
+inserted copies of `a` in all cancel: `∑_{u + v = k} F ∘ Insᵤ ∘ Eᵥ = 0`, where `Insᵤ` is
+`insertions a u` and `Eᵥ` is the graded coderivation with Taylor map `F ∘ insertions a v`. -/
+theorem IsGradedCoderivation.sum_antidiagonal_insertions_gradedCoderiv_eq_zero {a : M}
+    (ha : G.koszulTwist q a = a) {D : TensorWords R M →ₗ[R] TensorWords R M}
+    (hD : IsGradedCoderivation G q D) {F : TensorWords R M →ₗ[R] M}
+    (hF : ∀ w, ReducedTensorWords.letter R M (reducedProjection R M (D w)) = F w)
+    (hFD : F ∘ₗ D = 0) (k : ℕ) (w : TensorWords R M) :
+    ∑ p ∈ Finset.antidiagonal k,
+      F (insertions R a p.1 (gradedCoderiv G (F ∘ₗ insertions R a p.2) q w)) = 0 := by
+  -- `D` passes through the insertions, with these graded coderivations.
+  have hk := LinearMap.congr_fun (hD.comp_insertions
+    (E := fun v ↦ gradedCoderiv G (F ∘ₗ insertions R a v) q) ha
+    (fun v ↦ isGradedCoderivation_gradedCoderiv G _ q)
+    (fun v w ↦ (letter_reducedProjection_gradedCoderiv G _ q w).trans (hF _).symm) k) w
+  simp only [LinearMap.comp_apply, LinearMap.sum_apply] at hk
+  rw [← map_sum, ← hk, ← LinearMap.comp_apply F, hFD, LinearMap.zero_apply]
+
 /-- **Inserting a letter preserves the bar equation.**  Let `D` be a graded coderivation whose
 Taylor map `F` vanishes after `D`, and `a` a letter fixed by the Koszul twist such that `F` vanishes
 after `t` insertions of `a` for every `t ≥ T`.  Then the Taylor map `∑_{t < T} F ∘ insertions a t`,
@@ -745,23 +767,17 @@ theorem IsGradedCoderivation.sum_insertions_comp_gradedCoderiv_eq_zero {a : M}
     (hFD : F ∘ₗ D = 0) {T : ℕ} (hT : ∀ t, T ≤ t → F ∘ₗ insertions R a t = 0) :
     (∑ t ∈ Finset.range T, F ∘ₗ insertions R a t) ∘ₗ
       gradedCoderiv G (∑ t ∈ Finset.range T, F ∘ₗ insertions R a t) q = 0 := by
-  -- `D` passes through the insertions, with the insertion coderivations `E v`.
-  set E : ℕ → TensorWords R M →ₗ[R] TensorWords R M :=
-    fun v ↦ gradedCoderiv G (F ∘ₗ insertions R a v) q with hE
-  have key := hD.comp_insertions (E := E) ha (fun v ↦ isGradedCoderivation_gradedCoderiv G _ q)
-    fun v w ↦ (letter_reducedProjection_gradedCoderiv G _ q w).trans (hF _).symm
   refine LinearMap.ext fun w ↦ ?_
-  rw [gradedCoderiv_sum, ← hE]
+  rw [gradedCoderiv_sum]
   simp only [LinearMap.comp_apply, LinearMap.sum_apply, map_sum, LinearMap.zero_apply]
   -- Reorganise the double sum by the total number of inserted letters.
   rw [Finset.sum_comm]
-  refine (sum_range_add_antidiagonal_of_support T T (fun p ↦ F (insertions R a p.1 (E p.2 w)))
+  exact (sum_range_add_antidiagonal_of_support T T
+    (fun p ↦ F (insertions R a p.1 (gradedCoderiv G (F ∘ₗ insertions R a p.2) q w)))
     fun u v h ↦ h.elim (fun hu ↦ by simp [← LinearMap.comp_apply F, hT u hu])
-      fun hv ↦ by simp [hE, hT v hv, gradedCoderiv_zero_left]).symm.trans
-    (Finset.sum_eq_zero fun k _ ↦ ?_)
-  have hk := LinearMap.congr_fun (key k) w
-  simp only [LinearMap.comp_apply, LinearMap.sum_apply] at hk
-  rw [← map_sum, ← hk, ← LinearMap.comp_apply F, hFD, LinearMap.zero_apply]
+      fun hv ↦ by simp [hT v hv, gradedCoderiv_zero_left]).symm.trans
+    (Finset.sum_eq_zero fun k _ ↦
+      hD.sum_antidiagonal_insertions_gradedCoderiv_eq_zero ha hF hFD k w)
 
 end Ring
 

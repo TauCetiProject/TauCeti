@@ -5,7 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.RingTheory.Ideal.Height
 public import Mathlib.RingTheory.KrullDimension.Regular
+import Mathlib.RingTheory.Regular.Flat
 import TauCeti.Order.KrullDimension
 
 /-!
@@ -39,7 +41,9 @@ dimension is the larger of their dimensions (`Module.supportDim_quotSMulTop_mul`
 Over any commutative ring, an `M`-regular element lies outside every minimal prime of the
 annihilator of `M` and so lowers the dimension of the support by at least one; by induction, the
 length of an `M`-regular sequence on a finite module `M` is at most the dimension of its support
-(`RingTheory.Sequence.IsRegular.length_le_supportDim`).
+(`RingTheory.Sequence.IsRegular.length_le_supportDim`). Localizing at a prime `p` containing a
+weakly `R`-regular sequence turns it into an `R_p`-regular sequence, so `p` has height at least its
+length (`RingTheory.Sequence.IsWeaklyRegular.length_le_height`).
 -/
 
 public section
@@ -201,5 +205,19 @@ theorem IsRegular.length_le_supportDim {R : Type*} [CommRing R]
       (fun _ ↦ hr.notMem_of_mem_minimalPrimes)
     simp only [List.length_cons, Nat.cast_add, Nat.cast_one]
     exact (by gcongr; exact ih hrs : (rs.length : WithBot ℕ∞) + 1 ≤ _ + 1).trans h2
+
+/-- In a commutative ring, a prime `p` containing a weakly `R`-regular sequence `r₁, …, rₖ` has
+height at least `k`: the images of the `rᵢ` form an `R_p`-regular sequence, whose length is at most
+`dim R_p = ht p`. -/
+theorem IsWeaklyRegular.length_le_height {R : Type*} [CommRing R] {rs : List R}
+    (hrs : IsWeaklyRegular R rs) (p : Ideal R) [p.IsPrime] (hp : Ideal.ofList rs ≤ p) :
+    (rs.length : ℕ∞) ≤ p.height := by
+  let Rp := Localization.AtPrime p
+  have hreg : IsRegular Rp (rs.map (algebraMap R Rp)) :=
+    hrs.isRegular_of_isLocalization_of_mem Rp p fun r hr ↦ hp (Ideal.subset_span hr)
+  have h := hreg.length_le_supportDim
+  rw [List.length_map, Module.supportDim_self_eq_ringKrullDim,
+    IsLocalization.AtPrime.ringKrullDim_eq_height p Rp] at h
+  exact_mod_cast h
 
 end RingTheory.Sequence

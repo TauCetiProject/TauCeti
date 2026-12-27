@@ -11,6 +11,7 @@ public import Mathlib.Algebra.GroupWithZero.Units.Lemmas
 public import Mathlib.Analysis.Normed.Algebra.Spectrum
 public import Mathlib.Topology.ContinuousMap.Units
 import TauCeti.Analysis.SpecialFunctions.Pow.Real
+import TauCeti.Topology.Circle.AddCircle
 import Mathlib.Analysis.CStarAlgebra.GelfandDuality
 import Mathlib.Analysis.SpecialFunctions.Complex.Circle
 import Mathlib.Topology.MetricSpace.Antilipschitz
@@ -192,9 +193,8 @@ theorem exists_forall_apply_eq_apply_single_zero (φ : CircleSobolev s A →ₐ[
   set w := φ (single 1 1)
   have hw : ‖w‖ = 1 := norm_algHom_single_one φ
   -- `w` is the value at some point `x` of the circle of the first Fourier character.
-  obtain ⟨x, hx⟩ := (AddCircle.homeomorphCircle (Fact.out : 0 < T).ne').surjective
+  obtain ⟨x, hx⟩ := AddCircle.surjective_toCircle (Fact.out : 0 < T).ne'
     ⟨w, mem_sphere_zero_iff_norm.2 hw⟩
-  rw [AddCircle.homeomorphCircle_apply] at hx
   have hfourier (n : ℤ) : AddCircle.fourier n x = w ^ n := by
     rw [AddCircle.fourier_apply, AddCircle.toCircle_zsmul, hx]
     exact Circle.coe_zpow _ n

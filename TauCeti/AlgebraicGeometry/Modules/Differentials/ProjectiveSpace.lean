@@ -11,6 +11,7 @@ public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.TwistingSheaf.LocalTr
 public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.TwistingSheaf.Quasicoherent
 public import TauCeti.Algebra.Category.ModuleCat.Sheaf.Hom
 public import TauCeti.AlgebraicGeometry.LineBundle.Class
+public import TauCeti.AlgebraicGeometry.LineBundle.Power
 public import TauCeti.LinearAlgebra.SymmetricAlgebra.HomogeneousLocalization
 import TauCeti.AlgebraicGeometry.Modules.AffineRestriction
 import TauCeti.AlgebraicGeometry.Modules.Differentials.Forms.Canonical
@@ -57,6 +58,8 @@ other charts, these local generators change exactly as the standard generators `
 * `Module.Basis.lineBundleClassMk_differentialForms`: the canonical class is `[𝒪(-n-1)]`;
 * `Module.Basis.lineBundleClassMk_det_relativeDifferentials_proj`: the class of `det Ω_{ℙ/R}` is
   `[𝒪(-n-1)]`;
+* `Module.Basis.lineBundleClassMk_objTensorPow_canonicalSheaf`: the class of `ω_{ℙ/R}^{⊗m}` is
+  `[𝒪(-(n+1)m)]`;
 * `Module.Basis.picardTwistEquiv_mk_differentialForms`: over a field and for `n ≥ 1`, under
   `Pic ℙ ≃ ℤ` the canonical class is `-(n + 1)`.
 
@@ -536,6 +539,17 @@ theorem lineBundleClassMk_det_relativeDifferentials_proj [Module.Free R M] [Modu
     rw [over_eq_projToSpec]
     simpa using smoothOfRelativeDimension_projToSpec R b
   rw [← LineBundleClass.mk_canonicalBundle_eq_mk_det R n, b.lineBundleClassMk_canonicalBundle]
+
+include b in
+/-- **The powers of the canonical sheaf of projective space**: the class of `ω_{ℙ/R}^{⊗m}` is the
+class of `𝒪(-(n+1)m)`. -/
+theorem lineBundleClassMk_objTensorPow_canonicalSheaf [Module.Free R M] [Module.Finite R M]
+    (m : ℕ) :
+    LineBundleClass.mk (((ℙ).canonicalSheaf R).objTensorPow m) =
+      LineBundleClass.mk ⟨Proj.twistingSheaf 𝒮 (-((n : ℤ) + 1) * m), inferInstance⟩ := by
+  rw [LineBundleClass.mk_objTensorPow, b.lineBundleClassMk_det_relativeDifferentials_proj,
+    lineBundleClass_twistingSheaf_eq_zpow, lineBundleClass_twistingSheaf_eq_zpow R M
+      (-((n : ℤ) + 1) * m), ← zpow_natCast, ← zpow_mul]
 
 /-- **The degree of the canonical class of projective space.** Over a field, under the
 identification `Pic ℙ ≃ ℤ` by the twisting degree, the canonical class of `ℙ = Proj (Sym V)` with

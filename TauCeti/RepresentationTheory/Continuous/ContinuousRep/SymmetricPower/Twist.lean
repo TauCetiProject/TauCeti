@@ -43,9 +43,7 @@ theorem symmetricPower_twist {Γ M : Type*} {A : Type} [Monoid Γ] [TopologicalS
   have := IsModuleTopology.toContinuousSMul A M
   have := IsModuleTopology.toContinuousSMul A (Sym[A]^d M)
   refine ext fun g x ↦ ?_
-  simpa [twist_apply_eq_smul, -Representation.symmetricPower_charTwist] using
-    LinearMap.congr_fun (DFunLike.congr_fun
-      (Representation.symmetricPower_charTwist (χ : Γ →* Aˣ) ρ.toRepresentation d) g) x
+  simp [twist_apply_eq_smul]
 
 variable {G K V : Type*} [Group G] [TopologicalSpace G] [SeparatelyContinuousMul G]
   [Field K] [AddCommGroup V] [Module K V] [TopologicalSpace V] [T2Space V]

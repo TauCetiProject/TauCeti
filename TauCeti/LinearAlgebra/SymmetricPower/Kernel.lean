@@ -10,7 +10,7 @@ public import Mathlib.LinearAlgebra.TensorProduct.Tower
 public import Mathlib.RingTheory.Flat.FaithfullyFlat.Basic
 import Mathlib.RingTheory.Flat.FaithfullyFlat.Algebra
 import TauCeti.Algebra.Bialgebra.SymmetricAlgebra.BaseChange
-import TauCeti.LinearAlgebra.TensorProduct.Submodule
+import TauCeti.LinearAlgebra.TensorProduct.Submodule.Basic
 import Mathlib.LinearAlgebra.Dual.Lemmas
 
 /-!
@@ -42,8 +42,7 @@ whose order divides the degree. -/
 theorem map_eq_map_iff (hd : d ≠ 0) :
     map (ι := Fin d) f = map g ↔ ∃ a : K, a ^ d = 1 ∧ f = a • g := by
   have hscale (a : K) (ha : a ^ d = 1) : map (ι := Fin d) (a • g) = map g := by
-    refine SymmetricPower.ext fun m ↦ ?_
-    simp [(tprod K).map_smul_univ, ha]
+    simp [ha]
   constructor
   · intro h
     have hspan (v : V) : f v ∈ Submodule.span K {g v} := by
