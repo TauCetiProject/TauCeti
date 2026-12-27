@@ -354,33 +354,6 @@ theorem one_add_mul_sum_range_add_choose_le (n m : ℕ) :
     _ = (n + m + 1).choose (m + 1) * (m + 1) := by ring
     _ = (n + 1) * (n + 1 + m).choose m := h2
 
-/-- A nonnegative ordered-ring multiple of a hockey-stick sum is absorbed by the next binomial
-coefficient whenever its scalar coefficient is at most `m`. -/
-theorem mul_sum_range_add_choose_le {K : Type*} [CommRing K] [LinearOrder K]
-    [IsStrictOrderedRing K]
-    {C B : K} {m n : ℕ} (hB : 0 ≤ B) (hm : C ≤ m) :
-    C * ∑ k ∈ range (n + 1), B * ((k + m).choose m : K) ≤
-      (n + 1) * (B * ((n + 1 + m).choose m : K)) := by
-  have hbinom :
-      (1 : K) + m * ∑ k ∈ range (n + 1), ((k + m).choose m : K) ≤
-        (n + 1) * ((n + 1 + m).choose m : K) := by
-    exact_mod_cast one_add_mul_sum_range_add_choose_le n m
-  have hsum : 0 ≤ ∑ k ∈ range (n + 1), ((k + m).choose m : K) :=
-    Finset.sum_nonneg fun k _ ↦ Nat.cast_nonneg _
-  calc
-    C * ∑ k ∈ range (n + 1), B * ((k + m).choose m : K) =
-        B * (C * ∑ k ∈ range (n + 1), ((k + m).choose m : K)) := by
-      rw [← Finset.mul_sum]
-      ring
-    _ ≤ B * (m * ∑ k ∈ range (n + 1), ((k + m).choose m : K)) :=
-      mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_right hm hsum) hB
-    _ ≤ B * (1 + m * ∑ k ∈ range (n + 1), ((k + m).choose m : K)) := by
-      gcongr
-      linarith
-    _ ≤ B * ((n + 1) * ((n + 1 + m).choose m : K)) :=
-      mul_le_mul_of_nonneg_left hbinom hB
-    _ = (n + 1) * (B * ((n + 1 + m).choose m : K)) := by ring
-
 /-- The reciprocals `1 / (j! (N - j)!)` add up to `2 ^ N / N!`: this is the binomial identity
 `∑ j ≤ N, N.choose j = 2 ^ N` divided by `N!`. -/
 theorem sum_range_one_div_factorial_mul_factorial {K : Type*} [DivisionSemiring K] [CharZero K]

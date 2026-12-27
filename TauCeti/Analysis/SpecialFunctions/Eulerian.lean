@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RingTheory.Polynomial.Eulerian
 public import Mathlib.Analysis.Analytic.Basic
+public import TauCeti.Analysis.Calculus.EulerDeriv.Shifted
 public import Mathlib.Analysis.Calculus.Deriv.Basic
 public import Mathlib.Analysis.Complex.Basic
 import Mathlib.Analysis.Calculus.Deriv.Add
@@ -58,27 +59,6 @@ public section
 open Filter Polynomial Topology
 
 namespace TauCeti
-
-/-- Shifted Euler differential operator `f ↦ (w ↦ w * deriv f w + c * f w)`. -/
-noncomputable def shiftedEulerOp (c : ℂ) (f : ℂ → ℂ) (w : ℂ) : ℂ :=
-  w * deriv f w + c * f w
-
-/-- Pointwise evaluation of `shiftedEulerOp`. -/
-@[simp]
-theorem shiftedEulerOp_apply (c : ℂ) (f : ℂ → ℂ) (w : ℂ) :
-    shiftedEulerOp c f w = w * deriv f w + c * f w := by rfl
-
-/-- Iterates of `shiftedEulerOp c` depend only on the germ of their argument: if `f` and `g` agree
-near `z`, so do `(shiftedEulerOp c)^[k] f` and `(shiftedEulerOp c)^[k] g`. -/
-theorem _root_.Filter.EventuallyEq.iterate_shiftedEulerOp {f g : ℂ → ℂ} {z : ℂ}
-    (h : f =ᶠ[𝓝 z] g) (c : ℂ) (k : ℕ) :
-    (shiftedEulerOp c)^[k] f =ᶠ[𝓝 z] (shiftedEulerOp c)^[k] g := by
-  induction k with
-  | zero => simpa using h
-  | succ k ih =>
-    filter_upwards [ih.eventuallyEq_nhds] with w hw
-    rw [Function.iterate_succ_apply', Function.iterate_succ_apply', shiftedEulerOp_apply,
-      shiftedEulerOp_apply, hw.deriv_eq, hw.eq_of_nhds]
 
 /-- Rational formula for the `m`-fold shifted Euler derivative of `(1 - w)⁻¹` away from `z = 1`.
 -/

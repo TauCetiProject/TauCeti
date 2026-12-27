@@ -55,7 +55,7 @@ theorem monicSerreOperator_firstOrder_comp_qParam (k : ℂ) (β : ℂ → ℂ)
       (fun j ↦ serreIter k j (fun z ↦ f (Function.Periodic.qParam 1 z))) τ =
         scalarEulerOperator 1 (firstOrderEulerCoeff β) f (Function.Periodic.qParam 1 τ) := by
   simp only [monicSerreOperator_apply, Fin.sum_univ_one, serreIter_one, serreIter_zero,
-    firstOrderSerreCoeff, firstOrderEulerCoeff, Fin.isValue, Fin.val_zero,
+    firstOrderSerreCoeff_apply, firstOrderEulerCoeff_apply, Fin.isValue, Fin.val_zero,
     Derivative.serreDerivative_apply, scalarEulerOperator_apply]
   rw [hf.normalizedDerivOfComplex_comp_qParam]
   simp only [Function.iterate_one, Function.iterate_zero_apply, TauCeti.eulerDeriv_apply,
@@ -70,15 +70,23 @@ theorem monicSerreOperator_firstOrder_comp_cuspLogCoordinate (k : ℂ) (β : ℂ
         scalarLogCoverOperator 1 (firstOrderEulerCoeff β) g (cuspLogCoordinate τ) := by
   rw [scalarLogCoverOperator_apply, exp_cuspLogCoordinate]
   simp only [monicSerreOperator_apply, Fin.sum_univ_one, serreIter_one, serreIter_zero,
-    firstOrderSerreCoeff, firstOrderEulerCoeff, Fin.isValue, Fin.val_zero,
+    firstOrderSerreCoeff_apply, firstOrderEulerCoeff_apply, Fin.isValue, Fin.val_zero,
     Derivative.serreDerivative_apply, iteratedDeriv_zero, iteratedDeriv_one]
   rw [hg.normalizedDerivOfComplex_comp_cuspLogCoordinate]
   ring
 
-/-- The actual upper-half-plane lift of a slit-plane Frobenius solution. -/
+/-- The totalized coefficient-series expression lifted to the upper half-plane.
+It is a solution only under the convergence and indicial hypotheses of the equation theorem. -/
 def frobeniusCuspSolution (s : ℕ) (u : Fin s → ℕ → ℂ) (a : ℂ) (τ : ℍ) : ℂ :=
   Complex.exp (cuspLogCoordinate τ * a) *
     frobeniusHolomorphicFactor s u a (Function.Periodic.qParam 1 τ)
+
+/-- Evaluation of the lifted normalized coefficient-series expression. -/
+@[simp] theorem frobeniusCuspSolution_apply
+    (s : ℕ) (u : Fin s → ℕ → ℂ) (a : ℂ) (τ : ℍ) :
+    frobeniusCuspSolution s u a τ = Complex.exp (τ.cuspLogCoordinate * a) *
+      frobeniusHolomorphicFactor s u a (Function.Periodic.qParam 1 τ) := by
+  simp only [frobeniusCuspSolution]
 
 /-- A normalized width-one Frobenius expansion is a positive-radius, actually summable series
 representation with constant coefficient one. Thus the asserted leading term is supported by
@@ -128,18 +136,18 @@ theorem hasNormalizedFrobeniusExpansion_iff (a : ℂ) (c : ℕ → ℂ) (f : ℍ
 /-- Convergent coefficient series give the lifted Frobenius solution its normalized Frobenius
 expansion. -/
 theorem hasNormalizedFrobeniusExpansion_frobeniusCuspSolution
-    {s : ℕ} {u : Fin s → ℕ → ℂ} {U : Fin s → ℂ → ℂ} {r : ℝ≥0∞}
+    {s : ℕ} {u : Fin s → ℕ → ℂ} {r : ℝ≥0∞}
     (hr : 0 < r)
-    (hU : ∀ j, HasFPowerSeriesOnBall (U j) (ofScalars ℂ (u j)) 0 r)
+    (hu : ∀ j, r ≤ (ofScalars ℂ (u j)).radius)
     (a : ℂ) :
     HasNormalizedFrobeniusExpansion a (normalizedFrobeniusCoeff s u a)
       (frobeniusCuspSolution s u a) := by
   have hf := hasFPowerSeriesOnBall_frobeniusHolomorphicFactor hr
-    (fun j ↦ (hU j).r_le) a
+    hu a
   refine ⟨normalizedFrobeniusCoeff_zero s u a, r, hf.r_pos, fun τ hτ ↦ ?_⟩
   refine ⟨?_, ?_⟩
   · simpa only [frobeniusHolomorphicFactor_apply] using hf.hasSum_ofScalars hτ
-  · rw [frobeniusCuspSolution, frobeniusHolomorphicFactor_apply]
+  · rw [frobeniusCuspSolution_apply, frobeniusHolomorphicFactor_apply]
 
 /-- The upper-half-plane expression is the restriction of the logarithmic-cover expression,
 including on vertical lines whose cusp coordinate lies on the principal `cpow` cut. -/
@@ -147,18 +155,7 @@ theorem frobeniusCuspSolution_eq_logCoverSolution
     (s : ℕ) (u : Fin s → ℕ → ℂ) (a : ℂ) (τ : ℍ) :
     frobeniusCuspSolution s u a τ =
       frobeniusLogCoverSolution s u a (cuspLogCoordinate τ) := by
-  rw [frobeniusCuspSolution, frobeniusLogCoverSolution_apply, exp_cuspLogCoordinate]
-
-/-- In order one, every indicial root has nonzero positive-shift denominators. -/
-theorem isNonresonantIndicialExponent_one {u : Fin 1 → ℕ → ℂ} {α : ℂ}
-    (hroot : eulerIndicial 1 u α = 0) : IsNonresonantIndicialExponent 1 u α := by
-  refine .mk' hroot fun n hn ↦ ?_
-  have hshift : eulerIndicial 1 u (α + n) = (n : ℂ) := by
-    simp only [eulerIndicial_apply, Fin.sum_univ_one, Fin.isValue, Fin.val_zero,
-      pow_one, pow_zero, mul_one] at hroot ⊢
-    linear_combination hroot
-  rw [hshift]
-  exact Nat.cast_ne_zero.mpr (Nat.ne_of_gt hn)
+  rw [frobeniusCuspSolution_apply, frobeniusLogCoverSolution_apply, exp_cuspLogCoordinate]
 
 /-- If `β` has a power series on the disc of radius `r` and `α` is its first-order indicial
 root, the lifted Frobenius branch solves the Serre equation with coefficient
@@ -179,7 +176,7 @@ theorem firstOrder_monicSerreOperator_frobeniusCuspSolution_eq_zero
     rwa [exp_cuspLogCoordinate]
   rw [funext fun z ↦ frobeniusCuspSolution_eq_logCoverSolution 1 u α z]
   rw [monicSerreOperator_firstOrder_comp_cuspLogCoordinate k β _ τ
-    (analyticAt_frobeniusLogCoverSolution hU hqr').differentiableAt]
+    (analyticAt_frobeniusLogCoverSolution (fun j ↦ (hU j).r_le) hqr').differentiableAt]
   exact scalarLogCoverOperator_frobeniusLogCoverSolution_eq_zero_of_isNonresonantIndicialExponent
     (isNonresonantIndicialExponent_one hroot) hU hqr'
 

@@ -8,7 +8,7 @@ module
 public import TauCeti.Analysis.ODE.Complex.AllOrderFrobenius.Convergence
 public import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
 
-import Mathlib.Analysis.Complex.Convex
+import TauCeti.Analysis.Complex.SlitPlane
 import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
 
 /-!
@@ -27,7 +27,7 @@ open scoped BigOperators ENNReal NNReal
 
 namespace TauCeti
 
-/-- The Euler-jet matrix of the actual slit-plane Frobenius solutions. -/
+/-- The Euler-jet matrix of the slit-plane coefficient-series expressions. -/
 def frobeniusEulerJetMatrix (s : ℕ) (u : Fin s → ℕ → ℂ)
     (a : Fin s → ℂ) (q : ℂ) : Matrix (Fin s) (Fin s) ℂ :=
   fun i ↦ eulerJet s (frobeniusSlitSolution s u (a i)) q
@@ -47,47 +47,47 @@ theorem frobeniusEulerJetMatrix_row (s : ℕ) (u : Fin s → ℕ → ℂ)
   ext d
   simp
 
-/-- On the slit disc, the actual Euler-jet matrix is obtained from its normalized holomorphic
+/-- On the slit disc, the coefficient-series Euler-jet matrix is obtained from its normalized holomorphic
 counterpart by multiplying row `i` by `q^(a i)`. -/
 theorem frobeniusEulerJetMatrix_eq_diagonal_mul {s : ℕ}
-    {u : Fin s → ℕ → ℂ} {U : Fin s → ℂ → ℂ} {r : ℝ≥0∞} {a : Fin s → ℂ}
-    (hU : ∀ j, HasFPowerSeriesOnBall (U j) (ofScalars ℂ (u j)) 0 r)
+    {u : Fin s → ℕ → ℂ} {r : ℝ≥0∞} {a : Fin s → ℂ}
+    (hu : ∀ j, r ≤ (ofScalars ℂ (u j)).radius)
     {q : ℂ} (hqS : q ∈ slitPlane) (hqr : ‖q‖ₑ < r) :
     frobeniusEulerJetMatrix s u a q =
       Matrix.diagonal (fun i ↦ q ^ (a i)) * normalizedEulerJetMatrix s u a q := by
   ext i d
-  have hf := hasFPowerSeriesOnBall_frobeniusHolomorphicFactor (hU i).r_pos
-    (fun j ↦ (hU j).r_le) (a i)
+  have hf := hasFPowerSeriesOnBall_frobeniusHolomorphicFactor (lt_of_le_of_lt bot_le hqr)
+    hu (a i)
   rw [frobeniusEulerJetMatrix_apply]
   rw [funext fun z ↦ frobeniusSlitSolution_apply s u (a i) z]
   rw [hf.eulerDeriv_iterate_cpow_mul_eq_cpow_mul_shifted (a := a i) hqS hqr]
   simp only [Matrix.diagonal_mul, normalizedEulerJetMatrix_apply]
 
-/-- Wherever the normalized determinant is nonzero on the slit disc, the actual solution-jet
+/-- Wherever the normalized determinant is nonzero on the slit disc, the coefficient-series jet
 determinant is nonzero as well. -/
 theorem det_frobeniusEulerJetMatrix_ne_zero {s : ℕ}
-    {u : Fin s → ℕ → ℂ} {U : Fin s → ℂ → ℂ} {r : ℝ≥0∞} {a : Fin s → ℂ}
-    (hU : ∀ j, HasFPowerSeriesOnBall (U j) (ofScalars ℂ (u j)) 0 r)
+    {u : Fin s → ℕ → ℂ} {r : ℝ≥0∞} {a : Fin s → ℂ}
+    (hu : ∀ j, r ≤ (ofScalars ℂ (u j)).radius)
     {q : ℂ} (hqS : q ∈ slitPlane) (hqr : ‖q‖ₑ < r)
     (hdet : (normalizedEulerJetMatrix s u a q).det ≠ 0) :
     (frobeniusEulerJetMatrix s u a q).det ≠ 0 := by
-  rw [frobeniusEulerJetMatrix_eq_diagonal_mul hU hqS hqr,
+  rw [frobeniusEulerJetMatrix_eq_diagonal_mul hu hqS hqr,
     Matrix.det_mul, Matrix.det_diagonal]
   exact mul_ne_zero (Finset.prod_ne_zero_iff.mpr fun i _ ↦
     Complex.cpow_ne_zero_iff.mpr (Or.inl (slitPlane_ne_zero hqS))) hdet
 
-/-- Near the cusp, the actual Frobenius solution-jet determinant is nonzero. -/
+/-- Near the cusp, the Frobenius coefficient-series jet determinant is nonzero. -/
 theorem exists_norm_lt_det_frobeniusEulerJetMatrix_ne_zero {s : ℕ}
-    {u : Fin s → ℕ → ℂ} {U : Fin s → ℂ → ℂ} {r : ℝ≥0∞} {a : Fin s → ℂ}
+    {u : Fin s → ℕ → ℂ} {r : ℝ≥0∞} {a : Fin s → ℂ}
     (ha : Function.Injective a)
-    (hU : ∀ j, HasFPowerSeriesOnBall (U j) (ofScalars ℂ (u j)) 0 r) :
+    (hr : 0 < r) (hu : ∀ j, r ≤ (ofScalars ℂ (u j)).radius) :
     ∃ ε : ℝ, 0 < ε ∧ ∀ q : ℂ, q ∈ slitPlane → ‖q‖ < ε → ‖q‖ₑ < r →
       (frobeniusEulerJetMatrix s u a q).det ≠ 0 := by
-  obtain ⟨ε, hε, hdet⟩ := exists_norm_lt_det_normalizedEulerJetMatrix_ne_zero ha hU
+  obtain ⟨ε, hε, hdet⟩ := exists_norm_lt_det_normalizedEulerJetMatrix_ne_zero ha hr hu
   exact ⟨ε, hε, fun q hqS hqε hqr ↦
-    det_frobeniusEulerJetMatrix_ne_zero hU hqS hqr (hdet q hqε)⟩
+    det_frobeniusEulerJetMatrix_ne_zero hu hqS hqr (hdet q hqε)⟩
 
-/-- The actual Frobenius Euler jets form a basis of all order-`s` initial Euler data at every
+/-- The Frobenius coefficient-series Euler jets form a basis of all order-`s` initial Euler data at every
 point where their determinant is nonzero. -/
 noncomputable def frobeniusEulerJetBasis {s : ℕ} {u : Fin s → ℕ → ℂ}
     {a : Fin s → ℂ} {q : ℂ} (hdet : (frobeniusEulerJetMatrix s u a q).det ≠ 0) :
@@ -95,7 +95,7 @@ noncomputable def frobeniusEulerJetBasis {s : ℕ} {u : Fin s → ℕ → ℂ}
   classical
   exact basisOfPiSpaceOfLinearIndependent (Matrix.linearIndependent_rows_of_det_ne_zero hdet)
 
-/-- Applying the Frobenius Euler-jet basis returns the corresponding solution row. -/
+/-- Applying the Frobenius Euler-jet basis returns the corresponding coefficient-series row. -/
 @[simp] theorem frobeniusEulerJetBasis_apply {s : ℕ} {u : Fin s → ℕ → ℂ}
     {a : Fin s → ℂ} {q : ℂ} (hdet : (frobeniusEulerJetMatrix s u a q).det ≠ 0)
     (i : Fin s) :
@@ -106,8 +106,8 @@ noncomputable def frobeniusEulerJetBasis {s : ℕ} {u : Fin s → ℕ → ℂ}
 /-- Constant linear combinations of Frobenius Euler jets are differentiable on the ordinary
 coefficient domain. -/
 private theorem differentiableOn_frobeniusEulerJet_combination {s : ℕ}
-    {u : Fin s → ℕ → ℂ} {U : Fin s → ℂ → ℂ} {r : ℝ≥0∞} {a : Fin s → ℂ}
-    (hU : ∀ j, HasFPowerSeriesOnBall (U j) (ofScalars ℂ (u j)) 0 r)
+    {u : Fin s → ℕ → ℂ} {r : ℝ≥0∞} {a : Fin s → ℂ}
+    (hu : ∀ j, r ≤ (ofScalars ℂ (u j)).radius)
     {Ω : Set ℂ} (hΩS : Ω ⊆ slitPlane) (hΩr : ∀ q ∈ Ω, ‖q‖ₑ < r)
     (c : Fin s → ℂ) :
     DifferentiableOn ℂ (fun q ↦
@@ -116,7 +116,7 @@ private theorem differentiableOn_frobeniusEulerJet_combination {s : ℕ}
   intro i _
   exact (differentiableOn_eulerJet fun d ↦
     differentiableOn_eulerDeriv_iterate_frobeniusSlitSolution
-      hU hΩS hΩr d).const_smul (c i)
+      hu hΩS hΩr d).const_smul (c i)
 
 /-- Constant linear combinations of Frobenius Euler jets solve the same companion system. -/
 private theorem hasDerivAt_frobeniusEulerJet_combination {s : ℕ}
@@ -134,7 +134,7 @@ private theorem hasDerivAt_frobeniusEulerJet_combination {s : ℕ}
           (eulerJet s (frobeniusSlitSolution s u (a i)) q)) q :=
     hasDerivAt_eulerJet_of_scalarEulerOperator_eq_zero (slitPlane_ne_zero (hΩS hq))
       (fun d ↦ (differentiableOn_eulerDeriv_iterate_frobeniusSlitSolution
-        hU hΩS hΩr d q hq).differentiableAt (hΩ.mem_nhds hq))
+        (fun j ↦ (hU j).r_le) hΩS hΩr d q hq).differentiableAt (hΩ.mem_nhds hq))
       (scalarEulerOperator_frobeniusSlitSolution_eq_zero hroots hnr hU i
         (hΩS hq) (hΩr q hq))
   have hsum := HasDerivAt.fun_sum fun i (_ : i ∈ Finset.univ) ↦
@@ -158,7 +158,7 @@ private theorem eqOn_zero_frobeniusEulerJet_combination {s : ℕ}
   let v : ℂ → Fin s → ℂ := fun q ↦
     ∑ i : Fin s, c i • eulerJet s (frobeniusSlitSolution s u (a i)) q
   have hvdiff : DifferentiableOn ℂ v Ω :=
-    differentiableOn_frobeniusEulerJet_combination hU hΩS hΩr c
+    differentiableOn_frobeniusEulerJet_combination (fun j ↦ (hU j).r_le) hΩS hΩr c
   have hordinary (q : ℂ) (hq : q ∈ Ω) : q ≠ 0 := slitPlane_ne_zero (hΩS hq)
   have hvode (q : ℂ) (hq : q ∈ Ω) :
       HasDerivAt v (eulerCompanionSystem s U q (v q)) q :=
@@ -207,17 +207,21 @@ private theorem det_frobeniusEulerJetMatrix_ne_zero_on_of_ne_zero_at {s : ℕ}
 positive-real cusp point seeds ODE uniqueness on a star-convex slit subdisc containing the
 given point. -/
 theorem det_frobeniusEulerJetMatrix_ne_zero_on_slitDisc {s : ℕ}
-    {u : Fin s → ℕ → ℂ} {U : Fin s → ℂ → ℂ} {r : ℝ≥0∞} {a : Fin s → ℂ}
+    {u : Fin s → ℕ → ℂ} {r : ℝ≥0∞} {a : Fin s → ℂ}
     (hroots : IsIndicialRootFamily s u a) (hnr : PairwiseNonintegral a)
-    (hU : ∀ j, HasFPowerSeriesOnBall (U j) (ofScalars ℂ (u j)) 0 r)
+    (hu : ∀ j, r ≤ (ofScalars ℂ (u j)).radius)
     {q : ℂ} (hqS : q ∈ slitPlane) (hqr : ‖q‖ₑ < r) :
     (frobeniusEulerJetMatrix s u a q).det ≠ 0 := by
+  have hr : 0 < r := lt_of_le_of_lt bot_le hqr
+  let U : Fin s → ℂ → ℂ := fun j z ↦ ∑' n : ℕ, u j n * z ^ n
+  have hU : ∀ j, HasFPowerSeriesOnBall (U j) (ofScalars ℂ (u j)) 0 r :=
+    fun j ↦ hasFPowerSeriesOnBall_tsum_mul_pow (u j) hr (hu j)
   have ha : Function.Injective a := by
     intro i j hij
     by_contra hne
     exact (pairwiseNonintegral_iff_sub_ne_int.mp hnr) i j hne 0 (by simp [hij])
   obtain ⟨ε, hε, hnear⟩ :=
-    exists_norm_lt_det_frobeniusEulerJetMatrix_ne_zero ha hU
+    exists_norm_lt_det_frobeniusEulerJetMatrix_ne_zero ha hr hu
   obtain ⟨R, hqR, hRr⟩ := ENNReal.lt_iff_exists_nnreal_btwn.mp hqr
   have hRₑ : (0 : ℝ≥0∞) < (R : ℝ≥0∞) := lt_of_le_of_lt bot_le hqR
   have hRₙₙ : 0 < R := by exact_mod_cast hRₑ
@@ -233,10 +237,7 @@ theorem det_frobeniusEulerJetMatrix_ne_zero_on_slitDisc {s : ℕ}
   have hq₀R : q₀ ∈ Metric.ball (0 : ℂ) R := by
     simpa [q₀, Metric.mem_ball, Complex.norm_real, abs_of_pos hδ] using hδR
   have hΩ : IsOpen Ω := isOpen_slitPlane.inter Metric.isOpen_ball
-  have hΩc : IsPreconnected Ω :=
-    ((Complex.starConvex_ofReal_slitPlane hδ).inter
-      ((convex_ball (0 : ℂ) R).starConvex hq₀R)).isPathConnected
-        ⟨hq₀S, hq₀R⟩ |>.isConnected.isPreconnected
+  have hΩc : IsPreconnected Ω := Complex.isPreconnected_slitPlane_inter_ball R
   have hqΩ : q ∈ Ω := ⟨hqS, by
     rw [Metric.mem_ball, dist_zero_right]
     exact_mod_cast hqR⟩
@@ -265,7 +266,7 @@ theorem existsUnique_frobeniusEulerJet_expansion_on_slitDomain {s : ℕ}
     ∃! c : Fin s → ℂ, Set.EqOn (eulerJet s y)
       (fun q ↦ ∑ i : Fin s, c i • eulerJet s (frobeniusSlitSolution s u (a i)) q) Ω := by
   classical
-  have hdet := det_frobeniusEulerJetMatrix_ne_zero_on_slitDisc hroots hnr hU
+  have hdet := det_frobeniusEulerJetMatrix_ne_zero_on_slitDisc hroots hnr (fun j ↦ (hU j).r_le)
     (hΩS hq₀) (hΩr q₀ hq₀)
   let b := frobeniusEulerJetBasis hdet
   let c : Fin s → ℂ := b.repr (eulerJet s y q₀)
@@ -274,7 +275,7 @@ theorem existsUnique_frobeniusEulerJet_expansion_on_slitDomain {s : ℕ}
   have hb (i : Fin s) : b i = eulerJet s (frobeniusSlitSolution s u (a i)) q₀ :=
     frobeniusEulerJetBasis_apply hdet i
   have hvdiff : DifferentiableOn ℂ v Ω :=
-    differentiableOn_frobeniusEulerJet_combination hU hΩS hΩr c
+    differentiableOn_frobeniusEulerJet_combination (fun j ↦ (hU j).r_le) hΩS hΩr c
   have hordinary (q : ℂ) (hq : q ∈ Ω) : q ≠ 0 := slitPlane_ne_zero (hΩS hq)
   have hvode (q : ℂ) (hq : q ∈ Ω) :
       HasDerivAt v (eulerCompanionSystem s U q (v q)) q :=

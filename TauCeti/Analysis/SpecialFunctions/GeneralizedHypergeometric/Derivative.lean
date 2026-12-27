@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Analysis.SpecialFunctions.Eulerian
 public import TauCeti.Analysis.SpecialFunctions.GeneralizedHypergeometric.EulerIntegral
-import TauCeti.Analysis.Analytic.OfScalars
+public import TauCeti.Analysis.Calculus.EulerDeriv.OfScalars
 import TauCeti.Analysis.Calculus.IteratedDeriv.Basic
 import TauCeti.Analysis.Complex.SlitPlane
 import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.Derivative
@@ -91,53 +91,6 @@ open FormalMultilinearSeries (ofScalars)
 open scoped ENNReal Topology
 
 namespace Complex
-
-/-- The operator `ϑ + c`, `ϑ = z d/dz`: the function `z ↦ z g′(z) + c g(z)`. -/
-def thetaShift (c : ℂ) (g : ℂ → ℂ) : ℂ → ℂ := fun z => z * deriv g z + c * g z
-
-/-- The defining formula of `Complex.thetaShift`. -/
-theorem thetaShift_def (c : ℂ) (g : ℂ → ℂ) :
-    thetaShift c g = fun z => z * deriv g z + c * g z :=
-  (rfl)
-
-/-- The value of `(ϑ + c) g` at `z`: `z g′(z) + c g(z)`. -/
-@[simp]
-theorem thetaShift_apply (c : ℂ) (g : ℂ → ℂ) (z : ℂ) :
-    thetaShift c g z = z * deriv g z + c * g z :=
-  (rfl)
-
-/-- The shifted Euler operator `TauCeti.shiftedEulerOp c` is the operator `ϑ + c`. -/
-theorem _root_.TauCeti.shiftedEulerOp_eq_thetaShift (c : ℂ) :
-    TauCeti.shiftedEulerOp c = thetaShift c := by
-  funext g z
-  rw [TauCeti.shiftedEulerOp_apply, thetaShift_apply]
-
-/-! ### The operators `ϑ + c` on power series and analytic functions -/
-
-/-- The operator `ϑ + s` on a power series: if `f(z) = ∑ cₙ zⁿ` on the ball of radius `r` about
-`0`, then `(ϑ + s) f(z) = ∑ (s + n) cₙ zⁿ` there. -/
-theorem _root_.HasFPowerSeriesOnBall.thetaShift {f : ℂ → ℂ} {c : ℕ → ℂ} {r : ℝ≥0∞}
-    (hf : HasFPowerSeriesOnBall f (ofScalars ℂ c) 0 r) (s : ℂ) :
-    HasFPowerSeriesOnBall (Complex.thetaShift s f) (ofScalars ℂ fun n => (s + n) * c n) 0 r := by
-  have hs {y : ℂ} (hy : ‖y‖ₑ < r) :
-      HasSum (fun n : ℕ => (s + n) * c n * y ^ n) (Complex.thetaShift s f y) := by
-    rw [thetaShift_apply]
-    refine ((hf.hasSum_mul_deriv_ofScalars hy).add
-      ((hf.hasSum_ofScalars hy).mul_left s)).congr_fun fun n => ?_
-    ring
-  exact TauCeti.hasFPowerSeriesOnBall_of_hasSum_mul_pow hf.r_pos fun _ hy =>
-    hs (mem_eball_zero_iff.mp hy)
-
-/-- The operator `(ϑ + s₁) ⋯ (ϑ + s_k)` on a power series: it multiplies the `n`-th coefficient by
-`(s₁ + n) ⋯ (s_k + n)`. -/
-theorem _root_.HasFPowerSeriesOnBall.foldr_thetaShift {f : ℂ → ℂ} {c : ℕ → ℂ} {r : ℝ≥0∞}
-    (hf : HasFPowerSeriesOnBall f (ofScalars ℂ c) 0 r) (l : List ℂ) :
-    HasFPowerSeriesOnBall (l.foldr Complex.thetaShift f)
-      (ofScalars ℂ fun n => (l.map (· + (n : ℂ))).prod * c n) 0 r := by
-  induction l with
-  | nil => simpa using hf
-  | cons s l ih => simpa only [List.foldr_cons, List.map_cons, List.prod_cons, mul_assoc] using
-      ih.thetaShift s
 
 /-- The operator `(ϑ + s₁) ⋯ (ϑ + s_k)` depends only on the germ of the function. -/
 theorem _root_.Filter.EventuallyEq.foldr_thetaShift {f g : ℂ → ℂ} {z : ℂ}

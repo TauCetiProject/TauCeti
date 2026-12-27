@@ -216,15 +216,15 @@ theorem normalizedDerivOfComplex_sum {ι : Type*} (s : Finset ι) {G : ι → �
 
 end TauCeti.UpperHalfPlane
 
-namespace TauCeti
+namespace UpperHalfPlane
 
-open Complex Filter Topology UpperHalfPlane
+open Complex Filter Topology
 
 /-- The canonical logarithmic covering coordinate of the upper half-plane. -/
 def cuspLogCoordinate (τ : ℍ) : ℂ := 2 * Real.pi * I * (τ : ℂ)
 
 /-- Evaluation of the width-one logarithmic cusp coordinate. -/
-theorem cuspLogCoordinate_apply (τ : ℍ) :
+@[simp] theorem cuspLogCoordinate_apply (τ : ℍ) :
     cuspLogCoordinate τ = 2 * Real.pi * I * (τ : ℂ) := by
   simp only [cuspLogCoordinate]
 
@@ -233,7 +233,7 @@ theorem exp_cuspLogCoordinate (τ : ℍ) :
     Complex.exp (cuspLogCoordinate τ) = Function.Periodic.qParam 1 τ := by
   simp [cuspLogCoordinate, Function.Periodic.qParam]
 
-end TauCeti
+end UpperHalfPlane
 
 namespace DifferentiableAt
 
@@ -247,8 +247,9 @@ theorem normalizedDerivOfComplex_comp_qParam {f : ℂ → ℂ} {τ : ℍ}
   have hlocal :
       ((fun z : ℍ ↦ f (Function.Periodic.qParam 1 z)) ∘ ofComplex) =ᶠ[𝓝 (τ : ℂ)]
         f ∘ Function.Periodic.qParam 1 := by
-    filter_upwards [isOpen_upperHalfPlaneSet.mem_nhds τ.im_pos] with z hz
-    simp [Function.Periodic.qParam, ofComplex_apply_of_im_pos hz]
+    simpa only [Function.comp_def] using
+      (UpperHalfPlane.eventuallyEq_coe_comp_ofComplex τ.im_pos).fun_comp
+        (f ∘ Function.Periodic.qParam 1)
   have hq := TauCeti.Periodic.hasDerivAt_qParam 1 (τ : ℂ)
   rw [Derivative.normalizedDerivOfComplex, hlocal.deriv_eq,
     (hf.hasDerivAt.comp (τ : ℂ) hq).deriv]
@@ -258,13 +259,14 @@ theorem normalizedDerivOfComplex_comp_qParam {f : ℂ → ℂ} {τ : ℍ}
 /-- In the canonical logarithmic coordinate, Mathlib's normalized derivative is the ordinary
 complex derivative. -/
 theorem normalizedDerivOfComplex_comp_cuspLogCoordinate {g : ℂ → ℂ} {τ : ℍ}
-    (hg : DifferentiableAt ℂ g (TauCeti.cuspLogCoordinate τ)) :
-    Derivative.normalizedDerivOfComplex (fun z : ℍ ↦ g (TauCeti.cuspLogCoordinate z)) τ =
-      deriv g (TauCeti.cuspLogCoordinate τ) := by
-  have hlocal : ((fun z : ℍ ↦ g (TauCeti.cuspLogCoordinate z)) ∘ ofComplex) =ᶠ[𝓝 (τ : ℂ)]
+    (hg : DifferentiableAt ℂ g (UpperHalfPlane.cuspLogCoordinate τ)) :
+    Derivative.normalizedDerivOfComplex (fun z : ℍ ↦ g (UpperHalfPlane.cuspLogCoordinate z)) τ =
+      deriv g (UpperHalfPlane.cuspLogCoordinate τ) := by
+  have hlocal : ((fun z : ℍ ↦ g (UpperHalfPlane.cuspLogCoordinate z)) ∘ ofComplex) =ᶠ[𝓝 (τ : ℂ)]
       g ∘ fun z : ℂ ↦ 2 * Real.pi * I * z := by
-    filter_upwards [isOpen_upperHalfPlaneSet.mem_nhds τ.im_pos] with z hz
-    simp [TauCeti.cuspLogCoordinate_apply, ofComplex_apply_of_im_pos hz]
+    simpa only [Function.comp_def, UpperHalfPlane.cuspLogCoordinate_apply] using
+      (UpperHalfPlane.eventuallyEq_coe_comp_ofComplex τ.im_pos).fun_comp
+        (g ∘ fun z : ℂ ↦ 2 * Real.pi * I * z)
   have hc : HasDerivAt (fun z : ℂ ↦ 2 * Real.pi * I * z) (2 * Real.pi * I) τ := by
     convert (hasDerivAt_id (τ : ℂ)).const_mul (2 * Real.pi * I) using 1 <;> simp
   rw [Derivative.normalizedDerivOfComplex, hlocal.deriv_eq,
