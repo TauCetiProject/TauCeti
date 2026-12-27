@@ -15,9 +15,9 @@ import TauCeti.RingTheory.Trace.EmbeddingsMatrix
 
 Let `V` be a complex subspace of `ℂ^I` and `f : I → ℤ` a form that agrees with a complex form `g`
 on the integer points of `V` and is divisible by `N` there. If every conjugate `σ ∘ x` of a vector
-`x` of algebraic integers of a number field lies in `V`, the coordinate vectors of `x` in an
+`x` of algebraic integers of a number field `F` lies in `V`, the coordinate vectors of `x` in an
 integral basis are integer points of `V` (`Module.Basis.algebraMap_repr_mem_of_forall_algHom_mem`),
-so `f ⬝ x` lies in `N 𝓞 K`, and its conjugates are the values `g ⬝ σ (x)`. If these all have
+so `f ⬝ x` lies in `N 𝓞 F`, and its conjugates are the values `g ⬝ σ (x)`. If these all have
 absolute value less than `|N|`, then `f ⬝ x = 0`, since a nonzero algebraic integer has a conjugate
 of absolute value at least `1` (`NumberField.exists_conjugate_one_le_norm`).
 

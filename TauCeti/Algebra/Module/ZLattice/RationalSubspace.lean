@@ -26,8 +26,9 @@ For a subspace `V` of `ℚ^ι`, the integral points `V ∩ ℤ^ι` form a full l
 of `V` inside the Euclidean space `ℝ^ι`. The lattice is the whole intersection `V ∩ ℤ^ι`, which
 is saturated in `ℤ^ι`, and a `ℤ`-basis of it is a `ℚ`-basis of `V` and an `ℝ`-basis of the real
 span. The integral points are defined for a submodule of `K^ι` over any ring `K`. For a field `K`
-of characteristic zero they are saturated, so `ℤ^ι` modulo them is torsion-free, hence free, and a
-form that is integral on them agrees there with an integral form.
+of characteristic zero they are saturated, so `ℤ^ι` modulo them is torsion-free. For finite `ι` this
+quotient is therefore free, and a form that is integral on the integral points agrees there with an
+integral form.
 
 ## Main definitions
 
@@ -47,8 +48,9 @@ form that is integral on them agrees there with an integral form.
 * `Submodule.mem_intPoints_of_smul_mem`: over a field of characteristic zero, the integral points
   of `V` are saturated in `ℤ^ι`, and the instance `Submodule.isTorsionFree_quotient_intPoints`
   says that `ℤ^ι` modulo them is torsion-free.
-* `Submodule.exists_int_forall_sum_mul_eq_of_mem_intPoints`: a form that takes integer values on
-  the integral points agrees there with an integral form.
+* `Submodule.exists_int_forall_sum_mul_eq_of_mem_intPoints`: for finite `ι` and a field of
+  characteristic zero, a form that takes integer values on the integral points agrees there with an
+  integral form.
 * `Submodule.gcd_eq_one_of_mem_intPoints`: a primitive integral point of `V` has coprime
   coordinates.
 * `Submodule.gcd_intPointsEquivIntLattice_symm_eq_one`: a primitive vector of `V.intLattice`
@@ -115,7 +117,7 @@ instance isTorsionFree_quotient_intPoints [Field K] [CharZero K] (V : Submodule 
 /-- **Forms that are integral on integral points.** Let `V` be a subspace of `K^ι` for a field `K`
 of characteristic zero. A form `g` with coefficients in a commutative ring `A` of characteristic
 zero that takes integer values on the integral points of `V` agrees there with an integral form,
-since `ℤ^ι` modulo these points is torsion-free, hence free. -/
+since `ℤ^ι` modulo these points is torsion-free and, as `ι` is finite, hence free. -/
 theorem exists_int_forall_sum_mul_eq_of_mem_intPoints [Fintype ι] [Field K] [CharZero K]
     {A : Type*} [CommRing A] [CharZero A] {V : Submodule K (ι → K)} {g : ι → A}
     (hg : ∀ d ∈ V.intPoints, ∃ m : ℤ, ∑ i, g i * d i = m) :
