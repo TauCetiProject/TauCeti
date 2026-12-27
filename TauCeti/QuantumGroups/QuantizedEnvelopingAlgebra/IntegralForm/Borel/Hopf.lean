@@ -180,21 +180,11 @@ section Negative
 variable [Module.Flat R (IntegralFormBaseChange D R)] [Module.Flat R (specializedNegativeBorel D R)]
 
 /-- **The Hopf algebra `B_R`**, with the operations of `U_R`, when `U_R` and `B_R` are flat over
-`R`. -/
+`R`. Its counit and antipode are computed in `U_R` by `Subalgebra.IsHopfSubalgebra.counit_apply` and
+`Subalgebra.IsHopfSubalgebra.coe_antipode_apply`. -/
 noncomputable instance instHopfAlgebraSpecializedNegativeBorel :
     HopfAlgebra R (specializedNegativeBorel D R) :=
   (isHopfSubalgebra_specializedNegativeBorel D R).hopfAlgebra
-
-/-- The counit of `B_R` is that of `U_R`. -/
-theorem counit_specializedNegativeBorel_apply (b : specializedNegativeBorel D R) :
-    Coalgebra.counit (R := R) b = Coalgebra.counit (R := R) (b : IntegralFormBaseChange D R) :=
-  (isHopfSubalgebra_specializedNegativeBorel D R).counit_apply b
-
-/-- The antipode of `B_R` is that of `U_R`. -/
-theorem coe_antipode_specializedNegativeBorel_apply (b : specializedNegativeBorel D R) :
-    ((HopfAlgebra.antipode R b : specializedNegativeBorel D R) : IntegralFormBaseChange D R) =
-      HopfAlgebra.antipode R (b : IntegralFormBaseChange D R) :=
-  (isHopfSubalgebra_specializedNegativeBorel D R).coe_antipode_apply b
 
 /-- `Δ(Fᵢ^(n)) = ∑ₐ vᵢ^(a(n - a)) Fᵢ^(a) ⊗ Fᵢ^(n - a) Kᵢ^(-a)` in `B_R`. -/
 theorem comul_specializedNegativeBorel_dividedF (i : ι) (n : ℕ) :
@@ -235,21 +225,11 @@ section Positive
 variable [Module.Flat R (IntegralFormBaseChange D R)] [Module.Flat R (specializedPositiveBorel D R)]
 
 /-- **The Hopf algebra `B_R⁺`**, with the operations of `U_R`, when `U_R` and `B_R⁺` are flat over
-`R`. -/
+`R`. Its counit and antipode are computed in `U_R` by `Subalgebra.IsHopfSubalgebra.counit_apply` and
+`Subalgebra.IsHopfSubalgebra.coe_antipode_apply`. -/
 noncomputable instance instHopfAlgebraSpecializedPositiveBorel :
     HopfAlgebra R (specializedPositiveBorel D R) :=
   (isHopfSubalgebra_specializedPositiveBorel D R).hopfAlgebra
-
-/-- The counit of `B_R⁺` is that of `U_R`. -/
-theorem counit_specializedPositiveBorel_apply (b : specializedPositiveBorel D R) :
-    Coalgebra.counit (R := R) b = Coalgebra.counit (R := R) (b : IntegralFormBaseChange D R) :=
-  (isHopfSubalgebra_specializedPositiveBorel D R).counit_apply b
-
-/-- The antipode of `B_R⁺` is that of `U_R`. -/
-theorem coe_antipode_specializedPositiveBorel_apply (b : specializedPositiveBorel D R) :
-    ((HopfAlgebra.antipode R b : specializedPositiveBorel D R) : IntegralFormBaseChange D R) =
-      HopfAlgebra.antipode R (b : IntegralFormBaseChange D R) :=
-  (isHopfSubalgebra_specializedPositiveBorel D R).coe_antipode_apply b
 
 /-- `Δ(Eᵢ^(n)) = ∑ₐ vᵢ^(a(n - a)) Eᵢ^(a) Kᵢ^(n - a) ⊗ Eᵢ^(n - a)` in `B_R⁺`. -/
 theorem comul_specializedPositiveBorel_dividedE (i : ι) (n : ℕ) :
