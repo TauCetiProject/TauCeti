@@ -34,8 +34,14 @@ zero. The sets need not be disjoint, and `S = ∅` gives independence, scaled by
 
 * `TauCeti.GraphicalModel.margin_empty`, `TauCeti.GraphicalModel.margin_univ`: the margin on no
   variable is the total mass, and the margin on all variables is the law itself.
-* `TauCeti.GraphicalModel.margin_univ_erase`: the margin on all variables but `i` sums the law over
-  the values of variable `i`.
+* `TauCeti.GraphicalModel.margin_univ_erase`, `TauCeti.GraphicalModel.margin_erase`: summing a
+  margin over the values of one variable erases that variable from the margin set.
+* `TauCeti.GraphicalModel.margin_eq_of_dependsOn_compl`: a margin on `A` of a function depending
+  only outside `A` is independent of the configuration.
+* `TauCeti.GraphicalModel.margin_mul_of_inter_subset`,
+  `TauCeti.GraphicalModel.margin_compl_union_mul`,
+  `TauCeti.GraphicalModel.margin_compl_biUnion_prod`: factorization of a margin of a product over
+  disjoint variable blocks.
 * `TauCeti.GraphicalModel.margin_update_of_notMem`: the margin on `A` does not see a change of a
   variable outside `A`.
 * `TauCeti.GraphicalModel.margin_anti`: the margin does not increase when the set of variables
@@ -204,6 +210,123 @@ theorem sum_margin_eq_margin_sdiff (h : A ⊆ T) (x : ∀ v, X v) :
     split_ifs with hvA
     · rfl
     · exact hz v hv hvA
+
+/-- If `f` depends only on the variables outside `A`, then `margin f A x` does not depend on
+`x`. -/
+theorem margin_eq_of_dependsOn_compl {f : (∀ v, X v) → ℝ≥0} (hf : DependsOn f (A : Set V)ᶜ)
+    (x₁ x₂ : ∀ v, X v) : margin f A x₁ = margin f A x₂ := by
+  simp only [margin_def]
+  refine sum_nbij' (fun y => A.piecewise x₂ y) (fun z => A.piecewise x₁ z)
+    (fun y _ => mem_filter.2 ⟨mem_univ _, fun v hv => piecewise_eq_of_mem _ _ _ hv⟩)
+    (fun z _ => mem_filter.2 ⟨mem_univ _, fun v hv => piecewise_eq_of_mem _ _ _ hv⟩)
+    (fun y hy => funext fun v => by
+      by_cases hv : v ∈ A
+      · rw [piecewise_eq_of_mem _ _ _ hv]; exact ((mem_filter.1 hy).2 v hv).symm
+      · rw [piecewise_eq_of_notMem _ _ _ hv, piecewise_eq_of_notMem _ _ _ hv])
+    (fun z hz => funext fun v => by
+      by_cases hv : v ∈ A
+      · rw [piecewise_eq_of_mem _ _ _ hv]; exact ((mem_filter.1 hz).2 v hv).symm
+      · rw [piecewise_eq_of_notMem _ _ _ hv, piecewise_eq_of_notMem _ _ _ hv])
+    (fun y _ => hf fun v hv => (piecewise_eq_of_notMem _ _ _ hv).symm)
+
+/-- Erasing one variable `r ∈ T` from the margin sums the margin on `T` over the values of
+variable `r`. -/
+theorem margin_erase {r : V} (hr : r ∈ T) :
+    margin p (T.erase r) x = ∑ a : X r, margin p T (Function.update x r a) := by
+  rw [← sdiff_singleton_eq_erase, ← sum_margin_eq_margin_sdiff (singleton_subset_iff.2 hr),
+    ← margin_univ_erase, margin_def]
+  exact sum_congr (by ext y; simp) fun _ _ => rfl
+
+/-- When `A ∩ B ⊆ S` and `A ∪ B ∪ S = univ`, for `f` depending only on `A ∪ S` and `g` only on
+`B ∪ S`, the margin of `f * g` on `S` is the product of the margin of `f` on `B ∪ S` and the
+margin of `g` on `A ∪ S`. -/
+theorem margin_mul_of_inter_subset {f g : (∀ v, X v) → ℝ≥0} (hAB : A ∩ B ⊆ S)
+    (hcover : A ∪ B ∪ S = univ) (hf : DependsOn f (A ∪ S : Set V))
+    (hg : DependsOn g (B ∪ S : Set V)) (x : ∀ v, X v) :
+    margin (fun y => f y * g y) S x = margin f (B ∪ S) x * margin g (A ∪ S) x := by
+  set A' := A \ S
+  have hA'B : Disjoint A' B := disjoint_left.2 fun v hv hvB =>
+    (mem_sdiff.1 hv).2 (hAB (mem_inter.2 ⟨(mem_sdiff.1 hv).1, hvB⟩))
+  have hA'S : Disjoint A' S := sdiff_disjoint
+  have hoff : ∀ v, v ∉ A' → v ∈ B ∪ S := fun v hv => by
+    have hmem : v ∈ A ∪ B ∪ S := hcover ▸ mem_univ v
+    simp only [A', mem_sdiff, mem_union] at hv hmem ⊢; tauto
+  rw [margin_def, margin_def, margin_def, sum_mul_sum, ← sum_product']
+  refine (sum_nbij' (fun yz => A'.piecewise yz.1 yz.2)
+    (fun w => (A'.piecewise w x, A'.piecewise x w)) ?_ ?_ ?_ ?_ ?_).symm
+  · rintro ⟨y, z⟩ h; simp only [mem_product, mem_filter, mem_univ, true_and] at h ⊢
+    intro v hv; rw [piecewise_eq_of_notMem _ _ _ (disjoint_right.1 hA'S hv)]
+    exact h.2 v (mem_union_right A hv)
+  · intro w hw; simp only [mem_product, mem_filter, mem_univ, true_and, mem_union] at hw ⊢
+    refine ⟨fun v hv => piecewise_eq_of_notMem _ _ _ fun h =>
+        hv.elim (disjoint_left.1 hA'B h) (disjoint_left.1 hA'S h), fun v hv => ?_⟩
+    by_cases hvA' : v ∈ A'
+    · rw [piecewise_eq_of_mem _ _ _ hvA']
+    · rw [piecewise_eq_of_notMem _ _ _ hvA', hw v (hv.elim (fun h =>
+        by_contra fun hS => hvA' (mem_sdiff.2 ⟨h, hS⟩)) id)]
+  · rintro ⟨y, z⟩ h; simp only [mem_product, mem_filter, mem_univ, true_and] at h
+    refine Prod.ext (funext fun v => ?_) (funext fun v => ?_) <;>
+      · dsimp only; by_cases hv : v ∈ A'
+        · first
+          | rw [piecewise_eq_of_mem _ _ _ hv, piecewise_eq_of_mem _ _ _ hv]
+          | (rw [piecewise_eq_of_mem _ _ _ hv]
+             exact (h.2 v (mem_union_left S (mem_sdiff.1 hv).1)).symm)
+        · first
+          | rw [piecewise_eq_of_notMem _ _ _ hv, piecewise_eq_of_notMem _ _ _ hv]
+          | (rw [piecewise_eq_of_notMem _ _ _ hv]; exact (h.1 v (hoff v hv)).symm)
+  · intro w _; ext v
+    by_cases hv : v ∈ A' <;> simp [piecewise_eq_of_mem, piecewise_eq_of_notMem, hv]
+  · rintro ⟨y, z⟩ h; simp only [mem_product, mem_filter, mem_univ, true_and] at h; dsimp only
+    refine congrArg₂ (· * ·) (hf fun v hv => ?_) (hg fun v hv => (piecewise_eq_of_notMem _ _ _
+      fun h' => hv.elim (disjoint_left.1 hA'B h') (disjoint_left.1 hA'S h')).symm)
+    by_cases hvA' : v ∈ A'
+    · rw [piecewise_eq_of_mem _ _ _ hvA']
+    · have hvS : v ∈ S := hv.elim (fun hA => by_contra fun hS => hvA' (mem_sdiff.2 ⟨hA, hS⟩)) id
+      rw [piecewise_eq_of_notMem _ _ _ hvA', h.1 v (mem_union_right B hvS),
+        h.2 v (mem_union_right A hvS)]
+
+/-- If `A` and `B` are disjoint, `f` depends only outside `B`, and `g` depends only outside `A`,
+then the margin of `f * g` outside `A ∪ B` factors as the product of the margins. -/
+theorem margin_compl_union_mul {f g : (∀ v, X v) → ℝ≥0} (hAB : Disjoint A B)
+    (hf : DependsOn f (B : Set V)ᶜ) (hg : DependsOn g (A : Set V)ᶜ) (x : ∀ v, X v) :
+    margin (fun y => f y * g y) (A ∪ B)ᶜ x = margin f Aᶜ x * margin g Bᶜ x := by
+  have hAS : A ∪ (A ∪ B)ᶜ = Bᶜ := by
+    ext v; simp only [mem_union, mem_compl, not_or]
+    exact ⟨fun h => h.elim (fun hA => disjoint_left.1 hAB hA) And.right, fun hv => by tauto⟩
+  have hBS : B ∪ (A ∪ B)ᶜ = Aᶜ := by
+    ext v; simp only [mem_union, mem_compl, not_or]
+    exact ⟨fun h => h.elim (fun hB => disjoint_right.1 hAB hB) And.left, fun hv => by tauto⟩
+  have h := margin_mul_of_inter_subset (A := A) (B := B) (S := (A ∪ B)ᶜ)
+    (by rw [disjoint_iff_inter_eq_empty.1 hAB]; exact empty_subset _) (by ext v; simp; tauto)
+    (by rwa [← coe_union, hAS, coe_compl]) (by rwa [← coe_union, hBS, coe_compl]) x
+  rwa [hAS, hBS] at h
+
+/-- If a family of vertex sets `B w` (`w ∈ N`) is pairwise disjoint and each `f w` depends only
+on `B w`, then the margin of `∏ w ∈ N, f w` outside `N.biUnion B` factors as the product of the
+margins of `f w` outside `B w`. -/
+theorem margin_compl_biUnion_prod {ι : Type*} {N : Finset ι} {B : ι → Finset V}
+    (hdisj : (N : Set ι).PairwiseDisjoint B) {f : ι → (∀ v, X v) → ℝ≥0}
+    (hf : ∀ w ∈ N, DependsOn (f w) (B w : Set V)) (x : ∀ v, X v) :
+    margin (fun y => ∏ w ∈ N, f w y) (N.biUnion B)ᶜ x =
+      ∏ w ∈ N, margin (f w) (B w)ᶜ x := by
+  classical
+  induction N using Finset.induction_on with
+  | empty => simp
+  | insert w s hws ih =>
+    have hd : Disjoint (B w) (s.biUnion B) :=
+      (Finset.disjoint_biUnion_right (B w) s B).2 fun w' hw' =>
+        hdisj (mem_coe.2 (mem_insert_self w s)) (mem_coe.2 (mem_insert_of_mem hw')) fun e =>
+          hws (e ▸ hw')
+    have hfw : DependsOn (f w) (s.biUnion B : Set V)ᶜ :=
+      (hf w (mem_insert_self w s)).mono (Set.disjoint_left.1 (disjoint_coe.2 hd))
+    have hfs : DependsOn (fun y => ∏ w' ∈ s, f w' y) (B w : Set V)ᶜ := fun _ _ h =>
+      prod_congr rfl fun w' hw' => hf w' (mem_insert_of_mem hw') fun v hv =>
+        h v (Set.disjoint_right.1 (disjoint_coe.2 hd)
+          (mem_coe.2 (mem_biUnion.2 ⟨w', hw', mem_coe.1 hv⟩)))
+    rw [biUnion_insert, prod_insert hws]
+    simp_rw [prod_insert hws]
+    rw [margin_compl_union_mul hd hfw hfs,
+      ih (hdisj.subset (by simp)) fun w' hw' => hf w' (mem_insert_of_mem hw')]
 
 /-! ### Conditional independence -/
 

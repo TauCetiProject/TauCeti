@@ -37,6 +37,8 @@ walks avoiding `S`, or outside `A'`.
   Markov for `G`.
 * `SimpleGraph.factorizes_iff_exists_maximal`: the products over the complete sets and over the
   maximal complete sets give the same laws.
+* `SimpleGraph.factorizes_of_isClique`, `SimpleGraph.Factorizes.mul`,
+  `SimpleGraph.factorizes_prod`: introduction and product-closure rules for factorization.
 
 ## References
 
@@ -184,6 +186,44 @@ theorem Factorizes.smul (h : G.Factorizes p) (c : ℝ≥0) : G.Factorizes (c •
     exact h1 C hC
   · rw [← Finset.prod_apply x, prod_update_mul_of_mem (mem_univ ∅), Pi.mul_apply,
       Finset.prod_apply, ← hp, Pi.smul_apply, smul_eq_mul, mul_comm]
+
+/-- A function that depends only on the variables of a complete set of `G` factorizes according
+to `G`. -/
+theorem factorizes_of_isClique {C : Set V} (hC : G.IsClique C) (hp : DependsOn p C) :
+    G.Factorizes p := by
+  classical
+  let C₀ : Finset V := C.toFinite.toFinset
+  have hC₀ : (C₀ : Set V) = C := Set.Finite.coe_toFinset _
+  refine factorizes_iff_exists_prod_univ.2 ⟨fun D => if D = C₀ then p else 1, fun D => ?_,
+    fun D hD => by simp [show D ≠ C₀ from fun h => hD (h ▸ hC₀ ▸ hC)],
+    fun x => by simp [apply_ite (fun f : (∀ v, X v) → ℝ≥0 => f x)]⟩
+  dsimp only
+  split_ifs with h
+  · exact h ▸ hC₀ ▸ hp
+  · exact (dependsOn_const 1).mono (Set.empty_subset _)
+
+/-- The product of two laws that factorize according to `G` factorizes according to `G`. -/
+theorem Factorizes.mul {q : (∀ v, X v) → ℝ≥0} (hp : G.Factorizes p) (hq : G.Factorizes q) :
+    G.Factorizes (p * q) := by
+  classical
+  obtain ⟨f, hf, hf1, hp⟩ := factorizes_iff_exists_prod_univ.1 hp
+  obtain ⟨g, hg, hg1, hq⟩ := factorizes_iff_exists_prod_univ.1 hq
+  exact factorizes_iff_exists_prod_univ.2 ⟨fun C x => f C x * g C x,
+    fun C _ _ h => by dsimp only; rw [hf C h, hg C h],
+    fun C hC => funext fun x => by simp [hf1 C hC, hg1 C hC],
+    fun x => by rw [Pi.mul_apply, hp, hq, prod_mul_distrib]⟩
+
+/-- A finite product of laws that each factorize according to `G` factorizes according to `G`. -/
+theorem factorizes_prod {ι : Type*} (s : Finset ι) {f : ι → (∀ v, X v) → ℝ≥0}
+    (hf : ∀ i ∈ s, G.Factorizes (f i)) : G.Factorizes (fun x => ∏ i ∈ s, f i x) := by
+  classical
+  induction s using Finset.induction_on with
+  | empty =>
+    simpa using factorizes_of_isClique (G := G) (C := ∅) (by simp)
+      (by simpa using dependsOn_const (1 : ℝ≥0))
+  | insert i t hit ih =>
+    simp_rw [prod_insert hit]
+    exact (hf i (mem_insert_self i t)).mul (ih fun j hj => hf j (mem_insert_of_mem hj))
 
 /-! ### Factorization implies the global Markov property -/
 

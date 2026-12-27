@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Combinatorics.SimpleGraph.Acyclic
 public import Mathlib.Combinatorics.SimpleGraph.Connectivity.Connected
+public import Mathlib.Combinatorics.SimpleGraph.Diam
 public import Mathlib.Combinatorics.SimpleGraph.Hamiltonian
 public import Mathlib.Combinatorics.SimpleGraph.Hasse
 public import Mathlib.Combinatorics.SimpleGraph.Maps
@@ -40,6 +41,7 @@ of `p`. The subgraph spanned by `p` is therefore all of `G`, and Mathlib's
   of a vertex of `pathGraph n`, products or sums over it, and its degree.
 * `SimpleGraph.degree_pathGraph_last`: the last vertex of `pathGraph (n + 2)` has degree `1`.
 * `SimpleGraph.dist_pathGraph`: graph distance is the absolute difference of the vertex labels.
+* `SimpleGraph.diam_pathGraph`: the diameter of `pathGraph n` is `n - 1`.
 * `SimpleGraph.edgeFinset_pathGraph_add_one`, `SimpleGraph.prod_edgeFinset_pathGraph_add_one`,
   `SimpleGraph.sum_edgeFinset_pathGraph_add_one`: the edges of `pathGraph (m + 1)` as an image of
   `Fin m`, and products or sums over them.
@@ -149,6 +151,24 @@ theorem dist_pathGraph {n : ℕ} (i j : Fin n) : (pathGraph n).dist i j = Nat.di
     rw [Nat.sub_le_iff_le_add', ← hp]
     simpa using hs.le_add_nsmul_of_adj_le_add Fin.val 1
       (fun u v huv ↦ by have := pathGraph_adj.mp huv; omega) (Fin.last _)
+
+/-- The diameter of the path graph on `n` vertices is `n - 1`. -/
+@[simp]
+theorem diam_pathGraph (n : ℕ) : (pathGraph n).diam = n - 1 := by
+  cases n with
+  | zero => simp [diam_eq_zero_of_not_connected]
+  | succ m =>
+    have hconn : (pathGraph (m + 1)).Connected := (isTree_pathGraph_add_one m).connected
+    apply le_antisymm
+    · obtain ⟨i, j, hij⟩ := (pathGraph (m + 1)).exists_dist_eq_diam
+      rw [← hij, dist_pathGraph]
+      have := i.isLt
+      have := j.isLt
+      simp only [Nat.dist]
+      omega
+    · have hle := (pathGraph (m + 1)).dist_le_diam (u := 0) (v := Fin.last m)
+        (connected_iff_ediam_ne_top.1 hconn)
+      simpa [dist_pathGraph, Nat.dist] using hle
 
 /-! ## Edges of a path graph -/
 
