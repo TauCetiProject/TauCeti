@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.MeasureTheory.Integral.CalderonZygmund.T1.Basic
+import TauCeti.Analysis.Distribution.SchwartzSpace.Cutoff
 import TauCeti.MeasureTheory.Function.LpSeminorm.Support
 
 /-!
@@ -38,7 +39,8 @@ theorem HasPairingOneBMO.norm_pairingOne_le (hT : HasPairingOneBMO B K μ A) (hR
     ‖pairingOne B K μ x₀ η g‖ ≤
       |A| * √(μ.real (ball (0 : V) 1)) * (R ^ finrank ℝ V * M) := by
   have hM0 : 0 ≤ M := (norm_nonneg _).trans (hM x₀)
-  obtain rfl | hV := eq_zero_or_finiteDimensional_of_tsupport_subset_ball hηc hη hg
+  obtain rfl | hV :=
+    SchwartzMap.eq_zero_or_finiteDimensional_of_tsupport_subset_ball hηc hη hg
   · rw [pairingOne_zero_right, norm_zero]
     positivity
   have hpow : √R ^ finrank ℝ V * √R ^ finrank ℝ V = R ^ finrank ℝ V := by

@@ -55,7 +55,8 @@ theorem HasOffDiagKernel.tendsto_apply_pairingOne {V : Type*} [NormedAddCommGrou
     [l.IsCountablyGenerated] {F : α → 𝓢(V, ℂ)} (hFc : ∀ᶠ a in l, HasCompactSupport (F a))
     (hFM : ∀ᶠ a in l, ∀ y, ‖F a y‖ ≤ M) (hF1 : ∀ R, ∀ᶠ a in l, ∀ y ∈ ball (0 : V) R, F a y = 1) :
     Tendsto (fun a ↦ B (F a) g) l (𝓝 (pairingOne B K μ x₀ η g)) := by
-  obtain rfl | hV := eq_zero_or_finiteDimensional_of_tsupport_subset_ball hηc hη hg
+  obtain rfl | hV :=
+    SchwartzMap.eq_zero_or_finiteDimensional_of_tsupport_subset_ball hηc hη hg
   · simpa only [map_zero, pairingOne_zero_right] using tendsto_const_nhds
   have : IsLocallyFiniteMeasure μ := ⟨fun x ↦ ⟨closedBall x 1, closedBall_mem_nhds x one_pos,
     (hμ x 1 one_pos).trans_lt (by finiteness)⟩⟩
