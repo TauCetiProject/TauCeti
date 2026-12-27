@@ -80,17 +80,6 @@ theorem four_mul_re_manifoldLeviForm_eq_hessian_add_of_leviCivita_hom_eq_zero
     hc, map_neg]
   ring
 
-omit [FiniteDimensional ℂ E] [RiemannianBundle (fun x : M ↦ TangentSpace 𝓘(ℝ, E) x)]
-  [IsContMDiffRiemannianBundle 𝓘(ℝ, E) 1 E (fun x : M ↦ TangentSpace 𝓘(ℝ, E) x)] in
-open Module in
-private theorem exists_compatible_basis {κ : SmoothTwoForm 𝓘(ℝ, E) M}
-    (hκ : κ.Compatible J) (x : M) :
-    ∃ b : Fin (finrank ℂ E) → E,
-      ∀ i j, twoFormHermitianForm E κ.val x (b i) (b j) = if i = j then 1 else 0 := by
-  obtain ⟨b, hb⟩ :=
-    (isRelEigenvalueVector_def _ _ _).1 ((hκ.isRelEigenvalueVector_self_iff x).2 rfl)
-  exact ⟨b, fun i j ↦ (hb i j).1⟩
-
 open Module in
 private def compatibleRealFamily (x : M) (b : Fin (finrank ℂ E) → E)
     (p : Fin (finrank ℂ E) × Fin 2) : TangentSpace 𝓘(ℝ, E) x := Complex.basisOneI p.2 • b p.1
@@ -130,7 +119,7 @@ theorem SmoothTwoForm.Compatible.two_mul_complexLaplacian_eq_laplaceBeltrami
     (hmetric : ∀ v w : TangentSpace 𝓘(ℝ, E) x, inner ℝ v w = κ.eval₂ x v (J x w))
     (hJ : (cov).hom cov (J).toEndomorphism x = 0) :
     2 * complexLaplacian E κ f x = Manifold.laplaceBeltrami 𝓘(ℝ, E) f x := by
-  obtain ⟨b, hb⟩ := exists_compatible_basis hκ x
+  obtain ⟨b, hb⟩ := hκ.exists_orthonormal_family x
   have hon := compatible_basis_real hκ x hmetric b hb
   have hcard : Module.finrank ℝ (TangentSpace 𝓘(ℝ, E) x) =
       Fintype.card (Fin (Module.finrank ℂ E) × Fin 2) := by

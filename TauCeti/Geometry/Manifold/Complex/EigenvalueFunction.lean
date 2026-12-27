@@ -51,6 +51,8 @@ decreasingly sorted eigenvalue vector of the Hermitian form
 * `TauCeti.complexLaplacian_const`: `Δ_κ c = 0` for a constant `c`.
 * `TauCeti.SmoothTwoForm.Compatible.complexLaplacian_eq_two_mul_sum`: `Δ_κ φ = 2·tr_h L_φ`, that is
   `Δ_κ φ(x) = 2·Σ_j Re L_φ(x)(b_j, b_j)` for any `h_x`-orthonormal basis `b`.
+* `TauCeti.SmoothTwoForm.Compatible.complexLaplacian_sub`: the complex Laplacian respects
+  subtraction of two `C²` potentials.
 
 ## References
 
@@ -233,6 +235,15 @@ theorem Compatible.relEigenvalueFunction_smul_smul
     ← coe_twoFormSesqForm (hκ.invariant.apply_I_smul_I_smul x), ← coe_ddbarSesqForm hα]
   exact relEigenvalueVector_smul_right hs
 
+/-- The Hermitian form of a compatible two-form admits an orthonormal family indexed by the
+complex dimension at each point. -/
+theorem Compatible.exists_orthonormal_family (x : X) :
+    ∃ b : Fin (finrank ℂ E) → E,
+      ∀ i j, twoFormHermitianForm E κ.val x (b i) (b j) = if i = j then 1 else 0 := by
+  obtain ⟨b, hb⟩ :=
+    (isRelEigenvalueVector_def _ _ _).1 ((hκ.isRelEigenvalueVector_self_iff x).2 rfl)
+  exact ⟨b, fun i j ↦ (hb i j).1⟩
+
 /-- **The sum of the eigenvalues is the trace**: where `α` has type (1,1) and `φ` is `C²`,
 `Σ_j λ_j[α + i ∂∂bar φ](x) = Σ_j Re H_{α + i ∂∂bar φ}(x)(b_j, b_j)` for any family `b`
 orthonormal for `h_x`. -/
@@ -258,6 +269,21 @@ theorem Compatible.complexLaplacian_eq_two_mul_sum (hφ : ContMDiffAt 𝓘(ℝ, 
   refine Finset.sum_congr rfl fun j _ ↦ ?_
   rw [ddbarHermitianForm_zero_form]
   simp
+
+/-- The complex Laplacian respects subtraction where both potentials are twice continuously
+differentiable. -/
+theorem Compatible.complexLaplacian_sub {u v : X → ℝ}
+    (hu : ContMDiffAt 𝓘(ℝ, E) 𝓘(ℝ) 2 u x) (hv : ContMDiffAt 𝓘(ℝ, E) 𝓘(ℝ) 2 v x) :
+    complexLaplacian E κ (u - v) x = complexLaplacian E κ u x - complexLaplacian E κ v x := by
+  obtain ⟨b, hb⟩ := hκ.exists_orthonormal_family x
+  have huv : ContMDiffAt 𝓘(ℝ, E) 𝓘(ℝ) 2 (u - v) x := hu.sub hv
+  rw [hκ.complexLaplacian_eq_two_mul_sum huv b hb,
+    hκ.complexLaplacian_eq_two_mul_sum hu b hb, hκ.complexLaplacian_eq_two_mul_sum hv b hb]
+  have hn : ContMDiffAt 𝓘(ℝ, E) 𝓘(ℝ) 2 (-v) x := hv.neg
+  rw [sub_eq_add_neg u v, manifoldLeviForm_add hu hn, manifoldLeviForm_neg]
+  simp only [LinearMap.add_apply, LinearMap.neg_apply, Complex.add_re, Complex.neg_re,
+    Finset.sum_add_distrib, Finset.sum_neg_distrib]
+  ring
 
 end SmoothTwoForm
 
