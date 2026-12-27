@@ -116,12 +116,7 @@ private noncomputable def geometricCharacterCoordinateMap (T : MultiplicativeTyp
     DiagonalizableGroup.coordinateRing (AlgebraicClosure k)
         DiagonalizableGroup.multiplicativeCharacterGroup ⟶
       FiniteTypeCommHopfAlgCat.baseChange (K := AlgebraicClosure k) T.obj :=
-  FiniteTypeCommHopfAlgCat.ofHom <|
-    (MonoidAlgebra.liftGroupLikeBialgHom (R := AlgebraicClosure k)
-      (A := FiniteTypeCommHopfAlgCat.baseChange (K := AlgebraicClosure k) T.obj)).comp <|
-        _root_.MonoidAlgebra.mapDomainBialgHom (AlgebraicClosure k)
-          (DiagonalizableGroup.uliftZPowersMulEquiv
-            (CommHopfAlgCat.geometricCharacterGroup T.obj.obj) x.toMul)
+  FiniteTypeCommHopfAlgCat.ofHom (GroupLike.characterCoordinateMap x.toMul)
 
 private theorem coordinateMap_comp_geometricCoordinateIso
     (T : MultiplicativeTypeCommHopfAlgCat k)
@@ -134,25 +129,24 @@ private theorem coordinateMap_comp_geometricCoordinateIso
   apply FiniteTypeCommHopfAlgCat.hom_ext
   ext z
   rw [FiniteTypeCommHopfAlgCat.toBialgHom_comp]
-  -- The bundled Hopf-algebra maps must be exposed as bialgebra maps before the `single` lemmas
-  -- can rewrite both sides.
+  -- Express the two bundled maps as bialgebra maps to evaluate on a Laurent monomial.
   change (geometricCoordinateIso T).hom.hom
       ((DiagonalizableGroup.coordinateMap (AlgebraicClosure k)
         (FGCommGrpCat.ofHom
           (DiagonalizableGroup.uliftZPowersMulEquiv (geometricCharacterFG T)
             (geometricCharacterFGEquiv T x.toMul)))).hom.hom
               (_root_.MonoidAlgebra.single z 1)) =
-    ((MonoidAlgebra.liftGroupLikeBialgHom (R := AlgebraicClosure k)
-      (A := FiniteTypeCommHopfAlgCat.baseChange (K := AlgebraicClosure k) T.obj)).comp
-        (_root_.MonoidAlgebra.mapDomainBialgHom (AlgebraicClosure k)
-          (DiagonalizableGroup.uliftZPowersMulEquiv
-            (CommHopfAlgCat.geometricCharacterGroup T.obj.obj) x.toMul)))
+    GroupLike.characterCoordinateMap x.toMul
               (_root_.MonoidAlgebra.single z 1)
   rw [DiagonalizableGroup.coordinateMap_single, geometricCoordinateIso_hom_single',
-    BialgHom.comp_apply, _root_.MonoidAlgebra.mapDomainBialgHom_single,
-    GroupLike.liftGroupLikeBialgHom_single, one_smul]
-  rw [geometricCharacterFGEquiv]
-  rfl
+    GroupLike.characterCoordinateMap_single, one_smul]
+  obtain ⟨n⟩ := z
+  -- Write the image of the Laurent generator using the inverse character equivalence.
+  change ((geometricCharacterFGEquiv T).symm
+    (DiagonalizableGroup.uliftZPowersMulEquiv _ (geometricCharacterFGEquiv T x.toMul)
+      (ULift.up n))).val = (x.toMul ^ n.toAdd).val
+  rw [DiagonalizableGroup.uliftZPowersMulEquiv_apply, ← map_zpow,
+    MulEquiv.symm_apply_apply]
 
 /-- The geometric fibre as an affine group scheme over the chosen algebraic closure. -/
 noncomputable abbrev geometricFiberGroupScheme (T : MultiplicativeTypeCommHopfAlgCat k) :=

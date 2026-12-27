@@ -395,6 +395,25 @@ lemma pullbackCongr_iso {h' : Y' ⟶ Y} (e : h = h') (w : s' ≫ h = g ≫ s)
     (pullbackCongr e w w' P).iso = (Scheme.Modules.pullbackCongr e).app P.lineBundle.obj :=
   (rfl)
 
+/-- Pullback of a trivially rigidified bundle has its canonical rigidified trivialization. -/
+def pullbackTrivial {W X Y Z : Scheme.{u}} {s : W ⟶ X} {t : Y ⟶ Z}
+    {a : X ⟶ Z} {b : W ⟶ Y} (w : s ≫ a = b ≫ t) :
+    RigidifiedIso ((RigidifiedLineBundle.trivial t).pullback w) (.trivial s) := by
+  refine ⟨Scheme.Modules.pullbackObjUnitIso a, ?_⟩
+  -- The rigidification of the trivial bundle is the unit comparison for pullback.
+  change (Scheme.Modules.pullback s).map (Scheme.Modules.pullbackObjUnitIso a).hom ≫
+      (Scheme.Modules.pullbackObjUnitIso s).hom =
+    (RigidifiedLineBundle.pullbackRigidification w (𝟙_ Z.Modules)
+      (Scheme.Modules.pullbackObjUnitIso t)).hom
+  rw [RigidifiedLineBundle.pullbackRigidification_hom_eq_pullbackCompIsoOfCommSq,
+    ← Category.assoc, Scheme.Modules.pullbackCompIsoOfCommSq_hom_app_unit_comp]
+  simp only [Category.assoc, Iso.inv_hom_id, Category.comp_id]
+
+/-- The underlying isomorphism is the unit comparison for pullback. -/
+@[simp]
+theorem pullbackTrivial_iso (w : s' ≫ h = g ≫ s) :
+    (pullbackTrivial w).iso = Scheme.Modules.pullbackObjUnitIso h := (rfl)
+
 /-- Pullback along the identity square recovers the original rigidified line bundle. -/
 def pullbackId (w : s ≫ 𝟙 Y = 𝟙 T ≫ s) (P : RigidifiedLineBundle s) :
     RigidifiedIso (P.pullback w) P :=
@@ -479,30 +498,7 @@ lemma pullback_trivial (w : s' ≫ h = g ≫ s) :
     pullback w (mk (RigidifiedLineBundle.trivial s)) =
       mk (RigidifiedLineBundle.trivial s') := by
   rw [pullback_mk, mk_eq_mk_iff]
-  let e : (RigidifiedLineBundle.pullback w (RigidifiedLineBundle.trivial s)).lineBundle.obj ≅
-      (RigidifiedLineBundle.trivial s').lineBundle.obj :=
-    Scheme.Modules.pullbackObjUnitIso h
-  refine ⟨⟨e, ?_⟩⟩
-  simp only [e, RigidifiedLineBundle.pullbackRigidification,
-    RigidifiedLineBundle.pullback_rigidification, RigidifiedLineBundle.trivial,
-    Iso.trans_hom, Iso.symm_hom, Functor.mapIso_hom]
-  -- Expose the unit sheaf underlying the pulled-back bundle so the pullback coherence lemmas match.
-  change (Scheme.Modules.pullback s').map (Scheme.Modules.pullbackObjUnitIso h).hom ≫
-      (Scheme.Modules.pullbackObjUnitIso s').hom =
-    (Scheme.Modules.pullbackComp s' h).hom.app (𝟙_ Y.Modules) ≫
-      (Scheme.Modules.pullbackCongr w).hom.app (𝟙_ Y.Modules) ≫
-      (Scheme.Modules.pullbackComp g s).inv.app (𝟙_ Y.Modules) ≫
-      (Scheme.Modules.pullback g).map (Scheme.Modules.pullbackObjUnitIso s).hom ≫
-      (Scheme.Modules.pullbackObjUnitIso g).hom
-  rw [← cancel_epi ((Scheme.Modules.pullbackComp s' h).inv.app _)]
-  simp only [Iso.inv_hom_id_app_assoc]
-  rw [Scheme.Modules.pullbackObjUnitIso_comp s' h]
-  calc
-    _ = (Scheme.Modules.pullbackCongr w).hom.app (𝟙_ Y.Modules) ≫
-          (Scheme.Modules.pullbackObjUnitIso (g ≫ s)).hom :=
-        (Scheme.Modules.pullbackObjUnitIso_congr w).symm
-    _ = _ := by
-        rw [← Scheme.Modules.pullbackObjUnitIso_comp g s]
+  exact ⟨RigidifiedIso.pullbackTrivial w⟩
 
 /-- Pullback along a square whose vertical morphisms are identities is the identity on classes of
 rigidified line bundles. -/
