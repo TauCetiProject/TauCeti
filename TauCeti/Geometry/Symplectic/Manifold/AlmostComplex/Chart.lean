@@ -38,9 +38,7 @@ part of the equivalence; native tangent-frame transitions give coordinate conjug
 
 ## Main declarations
 
-* `ContMDiffAlmostComplexStructure.inChart`, `contDiffOn_inChart`: the full finite coordinate field;
-  `continuous_inChart_comp`: it is continuous along a continuous map with values in the chart
-  target.
+* `ContMDiffAlmostComplexStructure.inChart`, `contDiffOn_inChart`: the full finite coordinate field.
 * `ContMDiffAlmostComplexStructure.chartEquiv`: chart-source reconstruction and both round trips.
 * `ContMDiffAlmostComplexStructure.inChart_extChartAt_eq_conj`: derivative conjugation on overlaps,
   with the intertwining form `ContMDiffAlmostComplexStructure.tangentCoordChange_comp_inChart` and,
@@ -150,12 +148,6 @@ theorem contDiffOn_inChart : ContDiffOn ℝ n (J.inChart x) (extChartAt I x).tar
   apply contMDiffOn_iff_contDiffOn.1
   exact (contMDiffOn_almostComplexCoordinates _ J).comp (contMDiffOn_extChartAt_symm x)
     fun _ hz ↦ TangentBundle.extChartAt_symm_mem_trivializationAt_baseSet hz
-
-/-- The coordinate field is continuous along a continuous map with values in the chart target. -/
-theorem continuous_inChart_comp {X : Type*} [TopologicalSpace X] {x : M} {g : X → E}
-    (hg : Continuous g) (h : ∀ t, g t ∈ (extChartAt I x).target) :
-    Continuous fun t ↦ J.inChart x (g t) :=
-  (J.contDiffOn_inChart x).continuousOn.comp_continuous hg h
 
 /-- On the actual chart target the model endomorphism squares to minus the identity. -/
 theorem inChart_inChart {z : E} (hz : z ∈ (extChartAt I x).target) (v : E) :
@@ -496,7 +488,7 @@ theorem continuous_inChart_coordChange_comp {X : Type*} [TopologicalSpace X] {x 
     (h : ∀ t, g t ∈ ((extChartAt I x).symm ≫ extChartAt I y).source) :
     Continuous fun t ↦ J.inChart y ((extChartAt I y ∘ (extChartAt I x).symm) (g t)) := by
   have : IsManifold I 1 M := .of_le (n := ∞) (by exact_mod_cast le_top)
-  exact J.continuous_inChart_comp
+  exact (J.contDiffOn_inChart y).continuousOn.comp_continuous
     ((contDiffOn_ext_coord_change (n := 1) y x).continuousOn.comp_continuous hg h)
     fun t ↦ (extChartAt I y).map_source (h t).2
 

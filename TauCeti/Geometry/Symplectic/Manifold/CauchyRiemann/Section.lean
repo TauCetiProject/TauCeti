@@ -92,7 +92,7 @@ theorem coeFn_cauchyRiemannSection_inChart_superposition (j : U →L[ℝ] U) {x 
   have : IsManifold I 1 M := .of_le (n := ∞) (by exact_mod_cast le_top)
   have hτ (z) := contDiffAt_ext_coord_change (n := 1) y x (hu z)
   refine coeFn_cauchyRiemannSection_superposition j hτ
-    (J.continuous_inChart_comp (prev _ u).continuous fun z ↦ (hu z).1)
+    ((J.contDiffOn_inChart x).continuousOn.comp_continuous (prev _ u).continuous fun z ↦ (hu z).1)
     (J.continuous_inChart_coordChange_comp (prev _ u).continuous hu)
     fun z ↦ (J.fderiv_extChartAt_comp_extChartAt_symm_comp_inChart (hu z)).symm
 
@@ -106,7 +106,7 @@ theorem cauchyRiemannSection_inChart_superposition_eq_zero_iff (j : U →L[ℝ] 
   have : IsManifold I 1 M := .of_le (n := ∞) (by exact_mod_cast le_top)
   have hτ (z) := contDiffAt_ext_coord_change (n := 1) y x (hu z)
   refine cauchyRiemannSection_superposition_eq_zero_iff j hτ
-    (J.continuous_inChart_comp (prev _ u).continuous fun z ↦ (hu z).1)
+    ((J.contDiffOn_inChart x).continuousOn.comp_continuous (prev _ u).continuous fun z ↦ (hu z).1)
     (J.continuous_inChart_coordChange_comp (prev _ u).continuous hu)
     (fun z ↦ (J.fderiv_extChartAt_comp_extChartAt_symm_comp_inChart (hu z)).symm) fun z ↦ ?_
   -- The derivative of the transition map is the tangent coordinate change, which is invertible.
