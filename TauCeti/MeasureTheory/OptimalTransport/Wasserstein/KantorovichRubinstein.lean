@@ -26,8 +26,10 @@ into estimates on the expectations of Lipschitz test functions, and conversely. 
 differences of expectations enter, the supremum may be restricted to the functions vanishing at a
 prescribed basepoint.
 
-The inequality bounding a difference of expectations by `W₁` (weak duality) holds on an arbitrary
-extended pseudometric space, for arbitrary measures, as soon as the test function is integrable.
+The inequality bounding the extended distance between expectations of an integrable `K`-Lipschitz
+map into a real normed space by `K * W₁` (weak duality) holds on an arbitrary extended pseudometric
+space, for arbitrary measures when `K ≠ 0` and for measures of equal total mass for every
+`K : ℝ≥0`.
 On a compact pseudometric space the full formula holds for all probability measures, with no
 moment hypothesis. In general, the finite-moment hypotheses make every `1`-Lipschitz function
 integrable (`TauCeti.HasFiniteMoment.integrable_of_lipschitzWith`), so that the Bochner integrals on
@@ -43,9 +45,11 @@ is at most `2 * R`; finite measures reduce to probability measures by normalizat
 
 ## Main statements
 
-* `TauCeti.ofReal_integral_sub_integral_le_wassersteinEDist_one` — the difference of expectations
-  of an integrable `1`-Lipschitz function is at most `W₁`, on an arbitrary extended pseudometric
-  space;
+* `TauCeti.edist_integral_le_mul_wassersteinEDist_one_of_ne_zero` and
+  `TauCeti.edist_integral_le_mul_wassersteinEDist_one` — vector-valued weak duality for integrable
+  `K`-Lipschitz maps into a real normed space;
+* `TauCeti.ofReal_integral_sub_integral_le_wassersteinEDist_one` — the real `1`-Lipschitz
+  difference-of-expectations specialization, on an arbitrary extended pseudometric space;
 * `TauCeti.wassersteinEDist_one_eq_iSup_of_compactSpace` — Kantorovich–Rubinstein duality for
   probability measures on a compact pseudometric space;
 * `TauCeti.wassersteinEDist_one_eq_iSup` — Kantorovich–Rubinstein duality for probability measures
@@ -88,27 +92,64 @@ section WeakDuality
 
 variable [PseudoEMetricSpace X]
 
+/-- **Vector-valued Kantorovich–Rubinstein weak duality.** For arbitrary measures `μ` and `ν` on an
+extended pseudometric space and `K ≠ 0`, the extended distance between the expectations of an
+integrable `K`-Lipschitz map into a real normed space is at most `K * W₁ (μ, ν)`. No measurability
+of the ground distance and no finiteness of the measures is needed. -/
+theorem edist_integral_le_mul_wassersteinEDist_one_of_ne_zero {E : Type*}
+    [NormedAddCommGroup E] [NormedSpace ℝ E] {K : ℝ≥0} (hK : K ≠ 0) {f : X → E}
+    (hf : LipschitzWith K f) (hμ : Integrable f μ) (hν : Integrable f ν) :
+    edist (∫ x, f x ∂μ) (∫ x, f x ∂ν) ≤ K * wassersteinEDist 1 μ ν := by
+  rw [mul_comm, ← ENNReal.div_le_iff (ENNReal.coe_ne_zero.2 hK) ENNReal.coe_ne_top]
+  refine le_wassersteinEDist fun π hπ ↦ ?_
+  rw [ENNReal.div_le_iff (ENNReal.coe_ne_zero.2 hK) ENNReal.coe_ne_top, mul_comm,
+    eDist_eq_eNorm_sub, ← hπ.integral_comp_fst hμ.aestronglyMeasurable,
+    ← hπ.integral_comp_snd hν.aestronglyMeasurable,
+    ← integral_sub (hπ.integrable_comp_fst hμ) (hπ.integrable_comp_snd hν)]
+  calc ‖∫ z, (f z.1 - f z.2) ∂π‖ₑ
+      ≤ ∫⁻ z, ‖f z.1 - f z.2‖ₑ ∂π := eNorm_integral_le_lintegral_eNorm _
+    _ ≤ ∫⁻ z, (K : ℝ≥0∞) * edist z.1 z.2 ∂π :=
+        lintegral_mono fun z ↦ by
+          rw [← eDist_eq_eNorm_sub]
+          exact hf.edist_le_mul z.1 z.2
+    _ = K * ∫⁻ z, edist z.1 z.2 ∂π := lintegral_const_mul' _ _ ENNReal.coe_ne_top
+    _ ≤ K * eLpNorm (fun z : X × X ↦ edist z.1 z.2) 1 π := by
+        gcongr
+        simpa using lintegral_eNorm_le_eLpNorm_one (μ := π) (f := fun z : X × X ↦ edist z.1 z.2)
+
+/-- **Vector-valued Kantorovich–Rubinstein weak duality for equal total mass.** For measures `μ` and
+`ν` with `μ univ = ν univ`, the extended distance between the expectations of an integrable
+`K`-Lipschitz map (including `K = 0`) into a real normed space is at most `K * W₁ (μ, ν)`. The
+equal-mass hypothesis is needed only when `K = 0`: with `0 * ∞ = 0`, nonzero constant maps have
+different expectations under unequal finite masses while `W₁ = ∞`. -/
+theorem edist_integral_le_mul_wassersteinEDist_one {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] {K : ℝ≥0} {f : X → E} (hf : LipschitzWith K f) (hμ : Integrable f μ)
+    (hν : Integrable f ν) (hmass : μ univ = ν univ) :
+    edist (∫ x, f x ∂μ) (∫ x, f x ∂ν) ≤ K * wassersteinEDist 1 μ ν := by
+  rcases eq_or_ne K 0 with rfl | hK
+  · by_cases hE : CompleteSpace E
+    · rcases isEmpty_or_nonempty X with _ | ⟨⟨x₀⟩⟩
+      · simp [Measure.eq_zero_of_isEmpty μ, Measure.eq_zero_of_isEmpty ν]
+      · have hconst : f = fun _ ↦ f x₀ := funext fun x ↦
+          edist_eq_zero.1 <| le_antisymm (by simpa using hf.edist_le_mul x x₀) zero_le
+        rw [hconst, integral_const, integral_const, measureReal_def, measureReal_def, hmass,
+          edist_self]
+        exact zero_le
+    · simp [integral_of_not_completeSpace hE]
+  · exact edist_integral_le_mul_wassersteinEDist_one_of_ne_zero hK hf hμ hν
+
 /-- **Kantorovich–Rubinstein weak duality.** The difference of the expectations of an integrable
 `1`-Lipschitz real function under two measures is at most their `1`-Wasserstein distance. No
 measurability of the ground distance and no finiteness of the measures is needed. -/
 theorem ofReal_integral_sub_integral_le_wassersteinEDist_one {f : X → ℝ}
     (hf : LipschitzWith 1 f) (hμ : Integrable f μ) (hν : Integrable f ν) :
     ENNReal.ofReal (∫ x, f x ∂μ - ∫ x, f x ∂ν) ≤ wassersteinEDist 1 μ ν := by
-  -- `(f, -f)` is a feasible dual pair for the cost `edist`, so Kantorovich weak duality applies
-  have hfeas : DualFeasible (fun z : X × X ↦ (edist z.1 z.2 : EReal)) f (fun y ↦ -f y) := by
-    refine dualFeasible_iff_ofReal_add_le.2 fun x y ↦ ?_
-    calc ENNReal.ofReal (f x + -f y) ≤ edist (f x) (f y) := by
-          rw [edist_dist, Real.dist_eq, ← sub_eq_add_neg]
-          exact ENNReal.ofReal_le_ofReal (le_abs_self _)
-      _ ≤ edist x y := by simpa using hf.edist_le_mul x y
-  have hdual := hfeas.ofReal_kantorovichDualValue_le_transportCost hμ hν.neg
-  rw [kantorovichDualValue_def, integral_neg, ← sub_eq_add_neg] at hdual
-  -- The identification of `W₁` with the transport cost of `edist` needs a jointly measurable
-  -- ground distance, but the inequality this direction does not: coupling by coupling,
-  -- `∫⁻ edist ≤ eLpNorm edist 1`, with the right-hand side `∞` when `edist` is not measurable.
-  refine le_wassersteinEDist fun π hπ ↦ hdual.trans
-    ((transportCost_le_lintegral hπ _).trans ?_)
-  simpa using lintegral_eNorm_le_eLpNorm_one (μ := π) (f := fun z : X × X ↦ edist z.1 z.2)
+  calc ENNReal.ofReal (∫ x, f x ∂μ - ∫ x, f x ∂ν)
+      ≤ edist (∫ x, f x ∂μ) (∫ x, f x ∂ν) := by
+        rw [edist_dist, Real.dist_eq]
+        exact ENNReal.ofReal_le_ofReal (le_abs_self _)
+    _ ≤ wassersteinEDist 1 μ ν := by
+        simpa using edist_integral_le_mul_wassersteinEDist_one_of_ne_zero one_ne_zero hf hμ hν
 
 end WeakDuality
 
