@@ -88,12 +88,14 @@ private noncomputable def cutoff (ht : MeasurableSet t) [SigmaFinite (μ.restric
     (indicatorMultiplication_mem_bochnerUpperEndpoint ht)
 
 private theorem coeFn_cutoff (ht : MeasurableSet t) [SigmaFinite (μ.restrict t)] (f : Lp X p μ) :
-    ⇑(cutoff ht f : Lp X p μ) =ᵐ[μ] t.indicator f :=
-  Lp.indicatorMultiplication_ae ht f
+    ⇑(cutoff ht f : Lp X p μ) =ᵐ[μ] t.indicator f := by
+  rw [cutoff, coe_codRestrict_apply]
+  exact Lp.indicatorMultiplication_ae ht f
 
 private theorem norm_cutoff_le (ht : MeasurableSet t) [SigmaFinite (μ.restrict t)]
-    (f : Lp X p μ) : ‖cutoff ht f‖ ≤ ‖f‖ :=
-  Lp.norm_indicatorMultiplication_apply_le ht f
+    (f : Lp X p μ) : ‖cutoff ht f‖ ≤ ‖f‖ := by
+  rw [← Submodule.norm_coe, cutoff, coe_codRestrict_apply]
+  exact Lp.norm_indicatorMultiplication_apply_le ht f
 
 end Localization
 
@@ -129,16 +131,19 @@ variable {t : Set α} (ht : MeasurableSet t) [SigmaFinite (μ.restrict t)]
 
 /-- The Riesz–Thorin operator of `T₀` and `T₁` precomposed with the multiplication by `𝟙_t`. -/
 private noncomputable def localized : Lp X p μ →L[ℂ] Lp Y q ν :=
-  (T₀.comp (cutoff ht)).rieszThorin (T₁.comp (cutoff ht)) (fun f₀ f₁ hf ↦ h _ _
-    ((coeFn_cutoff ht f₀).trans (hf.indicator.trans (coeFn_cutoff ht f₁).symm))) hθ hp hq
+  (T₀.comp (cutoff ht)).rieszThorin (T₁.comp (cutoff ht)) (fun f₀ f₁ hf ↦ by
+    rw [comp_apply, comp_apply]
+    exact h _ _ ((coeFn_cutoff ht f₀).trans (hf.indicator.trans (coeFn_cutoff ht f₁).symm)))
+    hθ hp hq
 
 /-- On a function that vanishes off `t`, the localized operator is `T₀ + T₁`, whatever `t` is. -/
 private theorem coeFn_localized {f : Lp X p μ} (hf : ∀ᵐ x ∂μ, x ∉ t → f x = 0)
     {f₀ : bochnerUpperEndpoint ℂ X p₀ μ} {f₁ : bochnerUpperEndpoint ℂ X p₁ μ}
     (hf' : ⇑f =ᵐ[μ] ⇑(f₀ : Lp X p₀ μ) + ⇑(f₁ : Lp X p₁ μ)) :
     ⇑(localized T₀ T₁ h hθ hp hq ht f) =ᵐ[ν] ⇑(T₀ f₀) + ⇑(T₁ f₁) := by
-  refine (coeFn_rieszThorin_of_ae_eq_add _ _ _ hθ hp hq hf').trans
-    (coeFn_add_ae_eq_of_ae_eq_add T₀ T₁ h (f₀ := cutoff ht f₀) (f₁ := cutoff ht f₁) ?_)
+  refine (coeFn_rieszThorin_of_ae_eq_add _ _ _ hθ hp hq hf').trans ?_
+  rw [comp_apply, comp_apply]
+  refine coeFn_add_ae_eq_of_ae_eq_add T₀ T₁ h ?_
   refine ((coeFn_cutoff ht _).add (coeFn_cutoff ht _)).trans ?_
   rw [← Set.indicator_add']
   exact (hf'.symm.indicator.trans (Lp.indicatorMultiplication_eq_iff.1
@@ -149,8 +154,10 @@ private theorem norm_localized_le {M₀ M₁ : ℝ} (hM₀ : 0 ≤ M₀) (hM₁ 
     ‖localized T₀ T₁ h hθ hp hq ht f‖ ≤ M₀ ^ (1 - θ) * M₁ ^ θ * ‖f‖ := by
   refine norm_rieszThorin_apply_le (T₀.comp (cutoff ht)) (T₁.comp (cutoff ht)) _ hθ hp hq hM₀ hM₁
     (fun g ↦ ?_) (fun g ↦ ?_) f
-  · exact (h₀ (cutoff ht g)).trans (mul_le_mul_of_nonneg_left (norm_cutoff_le ht g) hM₀)
-  · exact (h₁ (cutoff ht g)).trans (mul_le_mul_of_nonneg_left (norm_cutoff_le ht g) hM₁)
+  · rw [comp_apply]
+    exact (h₀ (cutoff ht g)).trans (mul_le_mul_of_nonneg_left (norm_cutoff_le ht g) hM₀)
+  · rw [comp_apply]
+    exact (h₁ (cutoff ht g)).trans (mul_le_mul_of_nonneg_left (norm_cutoff_le ht g) hM₁)
 
 end Localization
 
@@ -214,7 +221,7 @@ private theorem norm_upperFun_le {M₀ M₁ : ℝ} (hM₀ : 0 ≤ M₀) (hM₁ :
     (f : bochnerUpperEndpoint ℂ X p μ) :
     ‖upperFun T₀ T₁ h hθ hp hq f‖ ≤ M₀ ^ (1 - θ) * M₁ ^ θ * ‖f‖ := by
   obtain ⟨t, ht, _, hf⟩ := mem_bochnerUpperEndpoint_iff_exists_sigmaFinite.1 f.property
-  rw [upperFun_eq_localized T₀ T₁ h hθ hp hq ht _ hf]
+  rw [upperFun_eq_localized T₀ T₁ h hθ hp hq ht _ hf, ← Submodule.norm_coe]
   exact norm_localized_le T₀ T₁ h hθ hp hq ht hM₀ hM₁ h₀ h₁ f
 
 /-- **The Riesz–Thorin operator for functions of σ-finite support.** Let
@@ -313,8 +320,10 @@ theorem rieszThorinUpperEndpoint_comp_subtypeL (S₀ : Lp X p₀ μ →L[ℂ] Lp
       (S₀.rieszThorin S₁ hS hθ hp hq).comp (bochnerUpperEndpoint ℂ X p μ).subtypeL := by
   ext1 f
   obtain ⟨f₀, f₁, hf⟩ := exists_ae_eq_add_upperEndpoint hθ hp f
-  exact Lp.ext ((coeFn_rieszThorinUpperEndpoint_of_ae_eq_add _ _ _ hθ hp hq hf).trans
-    (coeFn_rieszThorin_of_ae_eq_add S₀ S₁ hS hθ hp hq hf).symm)
+  refine Lp.ext ((coeFn_rieszThorinUpperEndpoint_of_ae_eq_add _ _ _ hθ hp hq hf).trans ?_)
+  rw [comp_apply, comp_apply, comp_apply, Submodule.subtypeL_apply, Submodule.subtypeL_apply,
+    Submodule.subtypeL_apply]
+  exact (coeFn_rieszThorin_of_ae_eq_add S₀ S₁ hS hθ hp hq hf).symm
 
 /-- **Consistency.** The operators obtained at two parameters `θ` and `θ'` agree on common
 elements. -/

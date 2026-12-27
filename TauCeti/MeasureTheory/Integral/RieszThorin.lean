@@ -550,9 +550,15 @@ private theorem exists_linearMap_coe_eq (T : SimpleFunc α X →ₗ[ℂ] (β →
       ∀ f, MemLp (T f) ∞ ν → (U f : β →ₘ[ν] Y) = T f := by
   let U₀ : (Lp.LpSubmodule ℂ Y ∞ ν).comap T →ₗ[ℂ] Lp Y ∞ ν :=
     T.submoduleComap (Lp.LpSubmodule ℂ Y ∞ ν)
+  -- `Lp` is by definition the additive group of `Lp.LpSubmodule` (`Lp.coe_LpSubmodule`).
+  have hU₀ (f : (Lp.LpSubmodule ℂ Y ∞ ν).comap T) : (U₀ f : β →ₘ[ν] Y) = T f :=
+    LinearMap.submoduleComap_apply_coe T (Lp.LpSubmodule ℂ Y ∞ ν) f
   obtain ⟨U, hU⟩ := LinearMap.exists_extend U₀
-  exact ⟨U, fun f hf ↦
-    congrArg Subtype.val (LinearMap.congr_fun hU ⟨f, Lp.mem_Lp_iff_memLp.2 hf⟩)⟩
+  refine ⟨U, fun f hf ↦ ?_⟩
+  have hf' : f ∈ (Lp.LpSubmodule ℂ Y ∞ ν).comap T := Lp.mem_Lp_iff_memLp.2 hf
+  have hUf : U f = U₀ ⟨f, hf'⟩ := by
+    rw [← hU, LinearMap.comp_apply, Submodule.subtype_apply]
+  rw [hUf, hU₀]
 
 /-- The Riesz–Thorin bound into `L^∞` on an arbitrary measure space. The operator maps into the
 normed space `F = L^∞(ν; Y)`, that is, into the `F`-valued functions on a point of mass one. -/
@@ -566,11 +572,17 @@ private theorem eLpNorm_top_le {T : SimpleFunc α X →ₗ[ℂ] (β →ₘ[ν] Y
     not_lt_top_iff.1 (mt (memLp_iff_eLpNorm_of_ne_zero ENNReal.top_ne_zero).2 hg)
   by_cases hf : MemLp (T f) ∞ ν
   · obtain ⟨U, hU⟩ := exists_linearMap_coe_eq T
+    let ι : Lp (Lp Y ∞ ν) ∞ (Measure.dirac ()) →ₗ[ℂ] (Unit →ₘ[Measure.dirac ()] Lp Y ∞ ν) :=
+      (Lp.LpSubmodule ℂ (Lp Y ∞ ν) ∞ (Measure.dirac ())).subtype
+    -- `Lp` is by definition the additive group of `Lp.LpSubmodule` (`Lp.coe_LpSubmodule`).
+    have hι (u : Lp (Lp Y ∞ ν) ∞ (Measure.dirac ())) : ι u = u.val :=
+      Submodule.subtype_apply (p := Lp.LpSubmodule ℂ (Lp Y ∞ ν) ∞ (Measure.dirac ())) u
     let V : SimpleFunc α X →ₗ[ℂ] (Unit →ₘ[Measure.dirac ()] Lp Y ∞ ν) :=
-      (Lp.LpSubmodule ℂ (Lp Y ∞ ν) ∞ (Measure.dirac ())).subtype ∘ₗ
-        Lp.constₗ ∞ (Measure.dirac ()) ℂ ∘ₗ U
-    have hV (g : SimpleFunc α X) : eLpNorm (V g) ∞ (Measure.dirac ()) = ‖U g‖ₑ :=
-      (eLpNorm_congr_ae (AEEqFun.coeFn_const _ _)).trans (eLpNorm_dirac _ _ ENNReal.top_ne_zero)
+      ι ∘ₗ Lp.constₗ ∞ (Measure.dirac ()) ℂ ∘ₗ U
+    have hV (g : SimpleFunc α X) : eLpNorm (V g) ∞ (Measure.dirac ()) = ‖U g‖ₑ := by
+      rw [LinearMap.comp_apply, LinearMap.comp_apply, hι, Lp.constₗ_apply, Lp.const_val,
+        eLpNorm_congr_ae (AEEqFun.coeFn_const _ _), eLpNorm_dirac _ _ ENNReal.top_ne_zero,
+        Function.const_apply]
     have hVT (g : SimpleFunc α X) :
         eLpNorm (V g) ∞ (Measure.dirac ()) ≤ eLpNorm (T g) ∞ ν := by
       by_cases hg : MemLp (T g) ∞ ν

@@ -244,13 +244,15 @@ theorem bochnerUpperEndpoint.exists_add_ae_eq_of_mem_uIcc {p₀ p₁ : ℝ≥0�
     (zero_lt_one.trans_le Fact.out).ne' (zero_lt_one.trans_le Fact.out).ne' hp
   obtain ⟨t, ht, hσ, hft⟩ := mem_bochnerUpperEndpoint_iff_exists_sigmaFinite.1 f.property
   refine ⟨⟨_, indicatorMultiplication_mem_bochnerUpperEndpoint ht g⟩,
-    ⟨_, indicatorMultiplication_mem_bochnerUpperEndpoint ht h⟩, ?_,
-    (Lp.norm_indicatorMultiplication_apply_le ht g).trans hg,
-    (Lp.norm_indicatorMultiplication_apply_le ht h).trans hh⟩
-  refine ((Lp.indicatorMultiplication_ae ht g).add (Lp.indicatorMultiplication_ae ht h)).trans ?_
-  rw [← Set.indicator_add']
-  exact hgh.indicator.trans (Lp.indicatorMultiplication_eq_iff.1
-    (Lp.indicatorMultiplication_eq_self_of_ae_notMem (𝕜 := 𝕜) ht hft))
+    ⟨_, indicatorMultiplication_mem_bochnerUpperEndpoint ht h⟩, ?_, ?_, ?_⟩
+  · refine ((Lp.indicatorMultiplication_ae ht g).add (Lp.indicatorMultiplication_ae ht h)).trans ?_
+    rw [← Set.indicator_add']
+    exact hgh.indicator.trans (Lp.indicatorMultiplication_eq_iff.1
+      (Lp.indicatorMultiplication_eq_self_of_ae_notMem (𝕜 := 𝕜) ht hft))
+  · rw [← Submodule.norm_coe, ← Submodule.norm_coe f]
+    exact (Lp.norm_indicatorMultiplication_apply_le ht g).trans hg
+  · rw [← Submodule.norm_coe, ← Submodule.norm_coe f]
+    exact (Lp.norm_indicatorMultiplication_apply_le ht h).trans hh
 
 end Cutoff
 
