@@ -9,7 +9,7 @@ public import Mathlib.Analysis.Asymptotics.AsymptoticEquivalent
 public import Mathlib.Probability.Moments.Variance
 public import TauCeti.Probability.Combinatorics.BinomialRandomGraph.IsolatedCount
 public import TauCeti.Probability.Combinatorics.BinomialRandomGraph.LogTime
-import TauCeti.Analysis.SpecificLimits.LogThreshold
+import TauCeti.Analysis.SpecificLimits.Log.Threshold
 import TauCeti.Probability.Combinatorics.BinomialRandomGraph.NeighborSet
 import TauCeti.Probability.Moments.PaleyZygmund
 
@@ -44,7 +44,10 @@ are `(a log n + b) / n` clipped to `[0, 1]`.
   coupling inside the window, and
   `SimpleGraph.isEquivalent_two_mul_one_sub_exp_mul_integral_abs_isolatedCount`: the resulting
   bound `2 (1 - e^(-λ)) E|W + 1 - Wˢ|` of `TauCeti.Probability.tvDist_le_of_sizeBias`, with `λ` the
-  mean of `W`;
+  mean of `W`. Both fix a vertex of each graph. The closed forms of the error and of the bound need
+  no vertex, so they also cover `V n = Fin n` from `n = 0` on; their asymptotics are
+  `Real.isEquivalent_one_sub_pow_add_sub_one_mul_one_sub_pow` and
+  `Real.isEquivalent_two_mul_one_sub_exp_mul_one_sub_pow_add`;
 * `SimpleGraph.tendsto_binomialRandom_real_setOf_isolatedCount_pos_nhds_one`: isolated vertices
   exist below the window;
 * `SimpleGraph.tendsto_binomialRandom_real_setOf_isolatedCount_pos_nhds_zero`: they do not above it;
@@ -112,28 +115,8 @@ theorem isEquivalent_integral_abs_isolatedCount_add_one_sub (v : ∀ i, V i) :
     (fun i ↦ ∫ G, |(G.isolatedCount : ℝ) + 1 - (G.deleteIncidenceSet (v i)).isolatedCount|
         ∂G(V i, p i)) ~[l]
       fun i ↦ exp (-c) * (log (Fintype.card (V i)) / Fintype.card (V i)) := by
-  have hn : Tendsto (fun i ↦ (Fintype.card (V i) : ℝ)) l atTop :=
-    tendsto_natCast_atTop_atTop.comp hV
-  have hlog := tendsto_log_atTop.comp hn
-  have hp := tendsto_zero_of_tendsto_natCast_mul_sub_log hV h
-  have h1 := tendsto_natCast_mul_one_sub_pow_nhds_exp_neg hV h 1
-  have h2 := tendsto_natCast_mul_one_sub_pow_nhds_exp_neg hV h 2
-  refine (isEquivalent_iff_tendsto_one ?_).2 ?_
-  · filter_upwards [hn.eventually_gt_atTop 1] with i hi
-    have := log_pos hi
-    positivity
-  -- multiplied by `n / log n`, the error is
-  -- `n (1 - p) ^ (n - 1) / log n + (1 + (n p - log n - p) / log n) (n (1 - p) ^ (n - 2))`
-  have hlim := ((h1.div_atTop hlog).add
-    ((((h.sub hp).div_atTop hlog).const_add 1).mul h2)).div_const (exp (-c))
-  simp only [add_zero, one_mul, zero_add, div_self (exp_pos (-c)).ne'] at hlim
-  refine hlim.congr' ?_
-  filter_upwards [hn.eventually_gt_atTop 1] with i hi
-  have h0 := (log_pos hi).ne'
-  have h0' : (Fintype.card (V i) : ℝ) ≠ 0 := by positivity
-  rw [Pi.div_apply, integral_abs_isolatedCount_add_one_sub, Function.comp_apply]
-  field_simp
-  ring
+  simp_rw [integral_abs_isolatedCount_add_one_sub]
+  exact isEquivalent_one_sub_pow_add_sub_one_mul_one_sub_pow hV h
 
 /-- **The Poisson approximation bound in the window.** With `W` and `Wˢ` as in
 `SimpleGraph.isEquivalent_integral_abs_isolatedCount_add_one_sub` and `λ = n (1 - p) ^ (n - 1)` the
@@ -146,12 +129,8 @@ theorem isEquivalent_two_mul_one_sub_exp_mul_integral_abs_isolatedCount (v : ∀
           ∂G(V i, p i)) ~[l]
       fun i ↦ 2 * (1 - exp (-exp (-c))) *
         (exp (-c) * (log (Fintype.card (V i)) / Fintype.card (V i))) := by
-  have hne : 2 * (1 - exp (-exp (-c))) ≠ 0 := by
-    have : exp (-exp (-c)) < 1 := exp_lt_one_iff.2 (neg_lt_zero.2 (exp_pos _))
-    linarith
-  exact ((isEquivalent_const_iff_tendsto hne).2
-    (((tendsto_natCast_mul_one_sub_pow_nhds_exp_neg hV h 1).neg.rexp.const_sub 1).const_mul 2)).mul
-      (isEquivalent_integral_abs_isolatedCount_add_one_sub hV h v)
+  simp_rw [integral_abs_isolatedCount_add_one_sub]
+  exact isEquivalent_two_mul_one_sub_exp_mul_one_sub_pow_add hV h
 
 end Window
 
@@ -159,11 +138,11 @@ end Window
 
 /-- **Below the window**, the mean number of isolated vertices of `G(V, p)` tends to `∞`. -/
 theorem tendsto_integral_isolatedCount_atTop
-    (hV : Tendsto (fun i ↦ Fintype.card (V i)) l atTop)
     (h : Tendsto (fun i ↦ (Fintype.card (V i) : ℝ) * p i - log (Fintype.card (V i))) l atBot) :
     Tendsto (fun i ↦ ∫ G, (G.isolatedCount : ℝ) ∂G(V i, p i)) l atTop := by
   simp_rw [integral_isolatedCount]
-  exact tendsto_natCast_mul_one_sub_pow_atTop hV h 1
+  exact tendsto_natCast_mul_one_sub_pow_atTop
+    (tendsto_atTop_of_tendsto_natCast_mul_sub_log_atBot (.of_forall fun i ↦ nonneg (p i)) h) h 1
 
 /-- **Above the window**, the mean number of isolated vertices of `G(V, p)` tends to `0`. -/
 theorem tendsto_integral_isolatedCount_nhds_zero
@@ -175,14 +154,15 @@ theorem tendsto_integral_isolatedCount_nhds_zero
 /-- Below the window, the variance of the number of isolated vertices of `G(V, p)` is small compared
 with the square of the mean. -/
 theorem tendsto_variance_isolatedCount_div_sq_integral_nhds_zero
-    (hV : Tendsto (fun i ↦ Fintype.card (V i)) l atTop)
     (h : Tendsto (fun i ↦ (Fintype.card (V i) : ℝ) * p i - log (Fintype.card (V i))) l atBot) :
     Tendsto (fun i ↦ Var[fun G ↦ (G.isolatedCount : ℝ); G(V i, p i)] /
       (∫ G, (G.isolatedCount : ℝ) ∂G(V i, p i)) ^ 2) l (𝓝 0) := by
+  have hV := tendsto_atTop_of_tendsto_natCast_mul_sub_log_atBot
+    (.of_forall fun i ↦ nonneg (p i)) h
   have hp : Tendsto (fun i ↦ (p i : ℝ)) l (𝓝 0) :=
     tendsto_zero_of_isBoundedUnder_natCast_mul_sub_log hV (.of_forall fun i ↦ nonneg (p i))
       (h.isBoundedUnder_le_atBot)
-  have hμ := tendsto_integral_isolatedCount_atTop hV h
+  have hμ := tendsto_integral_isolatedCount_atTop h
   have hinv := tendsto_inv_atTop_zero.comp (tendsto_natCast_atTop_atTop (R := ℝ) |>.comp hV)
   -- `Var W / μ² = 1 / μ + (p - 1 / n) / (1 - p)`
   have hlim := (tendsto_inv_atTop_zero.comp hμ).add
@@ -199,18 +179,17 @@ theorem tendsto_variance_isolatedCount_div_sq_integral_nhds_zero
     pow_succ]
   field_simp
 
-/-- **Below the window there are isolated vertices.** If `n → ∞` and `n p - log n → -∞`, the
-probability that `G(V, p)` has an isolated vertex tends to `1`. -/
+/-- **Below the window there are isolated vertices.** If `n p - log n → -∞`, which forces
+`n → ∞`, the probability that `G(V, p)` has an isolated vertex tends to `1`. -/
 theorem tendsto_binomialRandom_real_setOf_isolatedCount_pos_nhds_one
-    (hV : Tendsto (fun i ↦ Fintype.card (V i)) l atTop)
     (h : Tendsto (fun i ↦ (Fintype.card (V i) : ℝ) * p i - log (Fintype.card (V i))) l atBot) :
     Tendsto (fun i ↦ G(V i, p i).real {G | 0 < G.isolatedCount}) l (𝓝 1) := by
-  have hlim := ((tendsto_variance_isolatedCount_div_sq_integral_nhds_zero hV h).const_add 1).inv₀
+  have hlim := ((tendsto_variance_isolatedCount_div_sq_integral_nhds_zero h).const_add 1).inv₀
     (by norm_num)
   simp only [add_zero, inv_one] at hlim
   refine tendsto_of_tendsto_of_tendsto_of_le_of_le' hlim tendsto_const_nhds ?_
     (.of_forall fun i ↦ measureReal_le_one)
-  filter_upwards [(tendsto_integral_isolatedCount_atTop hV h).eventually_gt_atTop 0] with i hi
+  filter_upwards [(tendsto_integral_isolatedCount_atTop h).eventually_gt_atTop 0] with i hi
   -- the second moment method: `μ² ≤ P(0 < W) (Var W + μ²)`
   have key := (MemLp.of_discrete (f := fun G : SimpleGraph (V i) ↦ (G.isolatedCount : ℝ)) (p := 2)
     (μ := G(V i, p i))).sq_integral_sub_le_measureReal_lt_mul_variance_add_sq hi.le
@@ -239,7 +218,7 @@ theorem tendsto_binomialRandom_logTime_real_setOf_isolatedCount_pos_nhds_one {a 
     (b : ℝ) :
     Tendsto (fun n : ℕ ↦ G(Fin n, logTime a b n).real {G | 0 < G.isolatedCount}) atTop (𝓝 1) :=
   tendsto_binomialRandom_real_setOf_isolatedCount_pos_nhds_one (V := fun n ↦ Fin n)
-    (tendsto_id.congr (by simp)) (by simpa using tendsto_natCast_mul_logTime_sub_log_atBot ha b)
+    (by simpa using tendsto_natCast_mul_logTime_sub_log_atBot ha b)
 
 /-- If `1 < a`, the probability that `G(n, p)` with `p = (a log n + b) / n`, clipped to `[0, 1]`,
 has an isolated vertex tends to `0`. -/

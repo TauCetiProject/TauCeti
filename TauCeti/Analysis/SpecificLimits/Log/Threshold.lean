@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.Asymptotics.AsymptoticEquivalent
 public import Mathlib.Analysis.SpecialFunctions.Log.Basic
 import TauCeti.Analysis.Real.Sqrt
 import TauCeti.Analysis.SpecialFunctions.Pow.Asymptotics
@@ -30,12 +31,20 @@ The parameters `n i : ℕ` and `p i : ℝ` run along any filter, and the positio
   `n (1 - p) ^ (n - k) → 0`;
 * `Real.tendsto_natCast_mul_sq_nhds_zero_of_isBoundedUnder` and
   `Real.tendsto_zero_of_isBoundedUnder_natCast_mul_sub_log`: if `n p - log n` is bounded above and
-  `p ≥ 0`, then `n p² → 0` and `p → 0`.
+  `p ≥ 0`, then `n p² → 0` and `p → 0`;
+* `Real.tendsto_atTop_of_tendsto_natCast_mul_sub_log_atBot`: if `n p - log n → -∞` and `p ≥ 0`, then
+  `n → ∞`;
+* `Real.isEquivalent_one_sub_pow_add_sub_one_mul_one_sub_pow`: if `n p - log n → c`, then the
+  probability `(1 - p) ^ (n - 1) + (n - 1) p (1 - p) ^ (n - 2)` of at most one success in `n - 1`
+  trials is asymptotic to `exp (-c) log n / n`, and
+  `Real.isEquivalent_two_mul_one_sub_exp_mul_one_sub_pow_add`: the product of this probability with
+  `2 (1 - exp (-n (1 - p) ^ (n - 1)))`, which bounds the distance to a Poisson law of the number of
+  isolated vertices of a random graph.
 -/
 
 public section
 
-open Filter
+open Asymptotics Filter
 open scoped Topology
 
 namespace Real
@@ -71,6 +80,17 @@ theorem tendsto_zero_of_isBoundedUnder_natCast_mul_sub_log (hn : Tendsto n l atT
   filter_upwards [hn.eventually_ge_atTop 1] with i hi
   exact le_mul_of_one_le_left (sq_nonneg _) (by exact_mod_cast hi)
 
+/-- If `p ≥ 0` and `n p - log n → -∞`, then `n → ∞`. -/
+theorem tendsto_atTop_of_tendsto_natCast_mul_sub_log_atBot (hp : ∀ᶠ i in l, 0 ≤ p i)
+    (h : Tendsto (fun i ↦ (n i : ℝ) * p i - log (n i)) l atBot) : Tendsto n l atTop := by
+  refine tendsto_natCast_atTop_iff.1 (tendsto_atTop_mono' l ?_ (tendsto_neg_atBot_atTop.comp h))
+  filter_upwards [hp] with i hi
+  -- `log n - n p ≤ log n ≤ n`
+  have h1 := log_le_self (Nat.cast_nonneg (α := ℝ) (n i))
+  have h2 : 0 ≤ (n i : ℝ) * p i := by positivity
+  simp only [Function.comp_apply]
+  linarith
+
 /-- If `n → ∞` and `n p - log n` converges, then eventually `p ≥ 0`. -/
 private theorem eventually_nonneg_of_tendsto_natCast_mul_sub_log {c : ℝ} (hn : Tendsto n l atTop)
     (h : Tendsto (fun i ↦ (n i : ℝ) * p i - log (n i)) l (𝓝 c)) : ∀ᶠ i in l, 0 ≤ p i := by
@@ -105,6 +125,51 @@ theorem tendsto_natCast_mul_one_sub_pow_nhds_exp_neg {c : ℝ} (hn : Tendsto n l
   rw [mul_assoc, mul_assoc, ← exp_add, ← exp_add, Nat.cast_sub (by omega), mul_comm]
   congr 1
   exact (congrArg exp (by ring)).trans (exp_log hni)
+
+/-- If `n → ∞` and `n p - log n → c`, then `(1 - p) ^ (n - 1) + (n - 1) p (1 - p) ^ (n - 2)`, the
+probability of at most one success in `n - 1` independent trials of probability `p`, is asymptotic
+to `exp (-c) log n / n`. -/
+theorem isEquivalent_one_sub_pow_add_sub_one_mul_one_sub_pow {c : ℝ} (hn : Tendsto n l atTop)
+    (h : Tendsto (fun i ↦ (n i : ℝ) * p i - log (n i)) l (𝓝 c)) :
+    (fun i ↦ (1 - p i) ^ (n i - 1) + ((n i : ℝ) - 1) * p i * (1 - p i) ^ (n i - 2)) ~[l]
+      fun i ↦ exp (-c) * (log (n i) / n i) := by
+  have hn' : Tendsto (fun i ↦ (n i : ℝ)) l atTop := tendsto_natCast_atTop_atTop.comp hn
+  have hlog := tendsto_log_atTop.comp hn'
+  have hp := tendsto_zero_of_tendsto_natCast_mul_sub_log hn h
+  have h1 := tendsto_natCast_mul_one_sub_pow_nhds_exp_neg hn h 1
+  have h2 := tendsto_natCast_mul_one_sub_pow_nhds_exp_neg hn h 2
+  refine (isEquivalent_iff_tendsto_one ?_).2 ?_
+  · filter_upwards [hn'.eventually_gt_atTop 1] with i hi
+    have := log_pos hi
+    positivity
+  -- multiplied by `n / log n`, the left side is
+  -- `n (1 - p) ^ (n - 1) / log n + (1 + (n p - log n - p) / log n) (n (1 - p) ^ (n - 2))`
+  have hlim := ((h1.div_atTop hlog).add
+    ((((h.sub hp).div_atTop hlog).const_add 1).mul h2)).div_const (exp (-c))
+  simp only [add_zero, one_mul, zero_add, div_self (exp_pos (-c)).ne'] at hlim
+  refine hlim.congr' ?_
+  filter_upwards [hn'.eventually_gt_atTop 1] with i hi
+  have h0 := (log_pos hi).ne'
+  have h0' : (n i : ℝ) ≠ 0 := by positivity
+  rw [Pi.div_apply, Function.comp_apply]
+  field_simp
+  ring
+
+/-- If `n → ∞` and `n p - log n → c`, then, with `λ = n (1 - p) ^ (n - 1)`, the quantity
+`2 (1 - e^(-λ)) ((1 - p) ^ (n - 1) + (n - 1) p (1 - p) ^ (n - 2))` is asymptotic to
+`2 (1 - exp (-e^(-c))) e^(-c) log n / n`. It bounds the total variation distance between the number
+of isolated vertices of a random graph and a Poisson variable of mean `λ`. -/
+theorem isEquivalent_two_mul_one_sub_exp_mul_one_sub_pow_add {c : ℝ} (hn : Tendsto n l atTop)
+    (h : Tendsto (fun i ↦ (n i : ℝ) * p i - log (n i)) l (𝓝 c)) :
+    (fun i ↦ 2 * (1 - exp (-(n i * (1 - p i) ^ (n i - 1)))) *
+        ((1 - p i) ^ (n i - 1) + ((n i : ℝ) - 1) * p i * (1 - p i) ^ (n i - 2))) ~[l]
+      fun i ↦ 2 * (1 - exp (-exp (-c))) * (exp (-c) * (log (n i) / n i)) := by
+  have hne : 2 * (1 - exp (-exp (-c))) ≠ 0 := by
+    have : exp (-exp (-c)) < 1 := exp_lt_one_iff.2 (neg_lt_zero.2 (exp_pos _))
+    linarith
+  exact ((isEquivalent_const_iff_tendsto hne).2
+    (((tendsto_natCast_mul_one_sub_pow_nhds_exp_neg hn h 1).neg.rexp.const_sub 1).const_mul 2)).mul
+      (isEquivalent_one_sub_pow_add_sub_one_mul_one_sub_pow hn h)
 
 /-- **Below the window.** If `n → ∞` and `n p - log n → -∞`, then `n (1 - p) ^ (n - k) → ∞`, for
 every fixed `k`. -/
