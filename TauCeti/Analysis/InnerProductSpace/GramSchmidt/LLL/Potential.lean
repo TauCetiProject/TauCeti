@@ -8,6 +8,8 @@ module
 public import Mathlib.Analysis.InnerProductSpace.GramMatrix
 public import TauCeti.Analysis.InnerProductSpace.GramSchmidt.LLL.Basic
 import TauCeti.Algebra.BigOperators.Fin
+import TauCeti.Algebra.BigOperators.Finset.Erase
+import TauCeti.Algebra.BigOperators.Finset.Pairs
 import TauCeti.Analysis.InnerProductSpace.Gram.Integral
 import TauCeti.Analysis.InnerProductSpace.GramSchmidt.GramDet
 import TauCeti.Analysis.InnerProductSpace.GramSchmidt.LLL.Swap
@@ -102,7 +104,7 @@ theorem lllPotential_eq_prod_det_gram (b : Fin n → E) :
     refine prod_congr rfl fun i _ ↦ ?_
     rw [← he, e.gramSchmidt_comp]
   simp_rw [hdet]
-  rw [lllPotential_def, prod_comm' (t' := univ) (s' := fun i ↦ Ioi i) (by simp)]
+  rw [lllPotential_def, prod_prod_Iio_eq_prod_prod_Ioi (fun _ i ↦ ‖gramSchmidt ℝ b i‖ ^ 2)]
   refine prod_congr rfl fun i _ ↦ ?_
   rw [prod_const, Fin.card_Ioi, pow_mul]
 
@@ -114,23 +116,20 @@ theorem lllPotential_comp_swap_mul (c : Fin n → E) {j k : Fin n} (hjk : j.val 
     lllPotential (c ∘ Equiv.swap j k) * ‖gramSchmidt ℝ c j‖ ^ 2 =
       lllPotential c * ‖gramSchmidt ℝ (c ∘ Equiv.swap j k) j‖ ^ 2 := by
   have hcov : j ⋖ k := Fin.covBy_iff.mpr (Nat.covBy_iff_add_one_eq.mpr hjk)
-  have hk : k ∈ univ.erase j := mem_erase.mpr ⟨hcov.lt.ne', mem_univ k⟩
   have hexp : 2 * (n - 1 - (j : ℕ)) = 2 * (n - 1 - (k : ℕ)) + 2 := by omega
-  have hrest : ∏ i ∈ (univ.erase j).erase k,
-      ‖gramSchmidt ℝ (c ∘ Equiv.swap j k) i‖ ^ (2 * (n - 1 - (i : ℕ))) =
-        ∏ i ∈ (univ.erase j).erase k, ‖gramSchmidt ℝ c i‖ ^ (2 * (n - 1 - (i : ℕ))) :=
-    prod_congr rfl fun i hi ↦ by
-      rw [gramSchmidt_comp_swap_of_ne c hcov (ne_of_mem_erase (mem_of_mem_erase hi))
-        (ne_of_mem_erase hi)]
+  -- Put the extra squared length at j so that only the two exchanged factors differ.
+  have hprod (d : Fin n → E) (r : ℝ) : lllPotential d * r =
+      ∏ i, (‖gramSchmidt ℝ d i‖ ^ (2 * (n - 1 - (i : ℕ))) * if i = j then r else 1) := by
+    rw [prod_mul_distrib, Fintype.prod_ite_eq' j (fun _ ↦ r), lllPotential_def]
+  rw [hprod, hprod]
+  refine prod_eq_of_eq_outside_two (mem_univ j) (mem_univ k) hcov.lt.ne ?_ ?_
+  · intro i _ hij hik
+    simp only [gramSchmidt_comp_swap_of_ne c hcov hij hik, ite_eq_right hij, mul_one]
   have hmul := congrArg (· ^ (2 * (n - 1 - (k : ℕ))))
     (norm_gramSchmidt_comp_swap_mul (𝕜 := ℝ) c hcov)
   simp only [mul_pow] at hmul
-  simp only [lllPotential_def]
-  rw [← mul_prod_erase _ _ (mem_univ j), ← mul_prod_erase _ _ hk,
-    ← mul_prod_erase univ (fun i ↦ ‖gramSchmidt ℝ c i‖ ^ _) (mem_univ j),
-    ← mul_prod_erase _ (fun i ↦ ‖gramSchmidt ℝ c i‖ ^ _) hk, hrest, hexp, pow_add, pow_add]
-  linear_combination (‖gramSchmidt ℝ (c ∘ Equiv.swap j k) j‖ ^ 2 * ‖gramSchmidt ℝ c j‖ ^ 2 *
-    ∏ i ∈ (univ.erase j).erase k, ‖gramSchmidt ℝ c i‖ ^ (2 * (n - 1 - (i : ℕ)))) * hmul
+  simp only [ite_true, ite_eq_right hcov.lt.ne', mul_one, hexp, pow_add]
+  linear_combination (‖gramSchmidt ℝ (c ∘ Equiv.swap j k) j‖ ^ 2 * ‖gramSchmidt ℝ c j‖ ^ 2) * hmul
 
 /-- **Decrease of the potential**: exchanging two adjacent vectors of a linearly independent family
 at which the Lovász condition fails multiplies the potential by a factor below `3/4`. -/

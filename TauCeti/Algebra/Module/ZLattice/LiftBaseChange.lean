@@ -107,13 +107,10 @@ set. -/
 theorem finite_inter_span_int [Finite ι] {b : ι → E} (hb : LinearIndependent ℝ b) {s : Set E}
     (hs : Bornology.IsBounded s) : (s ∩ Submodule.span ℤ (Set.range b)).Finite := by
   let : Fintype ι := Fintype.ofFinite ι
-  refine ((hb.finite_setOf_sum_intCast_smul_mem hs).image
-    (fun a : ι → ℤ ↦ ∑ i, (a i : ℝ) • b i)).subset ?_
-  rintro x ⟨hxs, hx⟩
-  obtain ⟨a, rfl⟩ := (Submodule.mem_span_range_iff_exists_fun ℤ).mp hx
-  refine ⟨a, ?_, ?_⟩
-  · simpa only [Set.mem_ofPred_eq, Int.cast_smul_eq_zsmul] using hxs
-  · simp only [Int.cast_smul_eq_zsmul]
+  rw [← Fintype.range_linearCombination, LinearMap.coe_range, ← Set.image_preimage_eq_inter_range]
+  apply Set.Finite.image
+  simpa only [Set.preimage, Fintype.linearCombination_apply, Int.cast_smul_eq_zsmul] using
+    hb.finite_setOf_sum_intCast_smul_mem hs
 
 end LinearIndependent
 

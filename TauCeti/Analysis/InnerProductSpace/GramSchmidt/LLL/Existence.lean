@@ -7,16 +7,19 @@ module
 
 public import TauCeti.Analysis.InnerProductSpace.GramSchmidt.LLL.Basic
 import TauCeti.Algebra.Module.ZLattice.LiftBaseChange
+import TauCeti.Analysis.InnerProductSpace.GramSchmidt.IntegerReduction
 import TauCeti.Analysis.InnerProductSpace.GramSchmidt.LLL.Swap
 import TauCeti.Analysis.InnerProductSpace.GramSchmidt.Swap
 import TauCeti.Analysis.InnerProductSpace.GramSchmidt.Unitriangular
+import TauCeti.Analysis.Normed.MulAction
 import TauCeti.LinearAlgebra.Span.Basic
 
 /-!
 # Size reduction and the existence of LLL-reduced bases
 
-Every ordered family `b` in a real inner product space can be *size-reduced*: subtracting from each
-vector an integer combination of the earlier ones, one reaches a family with the same `ℤ`-span and
+A linearly ordered family `b` in a real inner product space can be *size-reduced* if each index
+has finitely many predecessors. Subtracting from each vector an integer combination of the
+earlier ones gives a family with the same `ℤ`-span and
 the same Gram–Schmidt residuals whose Gram–Schmidt coefficients satisfy `|μᵢⱼ| ≤ 1/2` for `j < i`.
 Consequently the `ℤ`-span of every linearly independent `b : Fin n → E` has an LLL-reduced basis.
 
@@ -52,45 +55,9 @@ section SizeReduction
 
 variable {ι : Type*} [LinearOrder ι] [LocallyFiniteOrderBot ι]
 
-/-- Every vector `x` can be changed by an integer combination of the `f i`, `i ∈ s`, so that its
-coordinates along the Gram–Schmidt residuals of `f` with index in `s` are at most `1/2` in absolute
-value. -/
-private theorem exists_sub_mem_span_int_abs_inner_div_le (f : ι → E) (s : Finset ι) (x : E) :
-    ∃ y, x - y ∈ span ℤ (f '' s) ∧
-      ∀ j ∈ s, |inner ℝ y (gramSchmidt ℝ f j) / ‖gramSchmidt ℝ f j‖ ^ 2| ≤ 1 / 2 := by
-  induction s using Finset.induction_on_max generalizing x with
-  | empty => exact ⟨x, by simp⟩
-  | insert a s ha ih =>
-    -- Reduce first against the last vector, then against the earlier ones.
-    set g := gramSchmidt ℝ f a with hgdef
-    set q := inner ℝ x g / ‖g‖ ^ 2
-    obtain ⟨y, hy, hys⟩ := ih (x - round q • f a)
-    have hmono : span ℤ (f '' s) ≤ span ℤ (f '' ↑(insert a s)) := by
-      gcongr
-      exact subset_insert a s
-    refine ⟨y, ?_, fun j hj ↦ ?_⟩
-    · have hxy : x - y = (x - round q • f a - y) + round q • f a := by abel
-      rw [hxy]
-      exact add_mem (hmono hy) (smul_mem _ _ (subset_span ⟨a, by simp, rfl⟩))
-    rcases mem_insert.mp hj with rfl | hjs
-    · by_cases hg : g = 0
-      · simp [← hgdef, hg]
-      -- The later changes lie in the span of the vectors before `a`, so they are orthogonal to `g`.
-      have horth : inner ℝ (x - round q • f j - y) g = 0 :=
-        (mem_orthogonal _ _).mp (gramSchmidt_mem_orthogonal_span_Iio (𝕜 := ℝ) f j) _
-          (span_mono (Set.image_mono fun i hi ↦ ha i hi) (span_subset_span ℤ ℝ _ hy))
-      have hself : inner ℝ (f j) g = ‖g‖ ^ 2 := by
-        rw [real_inner_comm, inner_gramSchmidt_eq_norm_sq, RCLike.ofReal_real_eq_id, id]
-      have hyg : inner ℝ y g / ‖g‖ ^ 2 = q - round q := by
-        rw [inner_sub_left, inner_sub_left, ← Int.cast_smul_eq_zsmul ℝ, real_inner_smul_left,
-          hself, sub_eq_zero] at horth
-        rw [← horth, sub_div, mul_div_cancel_right₀ _ (by positivity)]
-      rw [hyg]
-      exact abs_sub_round q
-    · exact hys j hjs
-
-/-- **Size reduction**: for every ordered family `b` there is a family `b'` with the same `ℤ`-span
-and the same Gram–Schmidt residuals whose Gram–Schmidt coefficients below the diagonal are at most
+/-- **Size reduction**: for a linearly ordered family `b` in which each index has finitely many
+predecessors, there is a family `b'` with the same `ℤ`-span and the same Gram–Schmidt residuals
+whose Gram–Schmidt coefficients below the diagonal are at most
 `1/2` in absolute value. By `InnerProductSpace.linearIndependent_iff_of_gramSchmidt_eq`, `b'` is
 linearly independent exactly when `b` is. -/
 theorem exists_sizeReduced (b : ι → E) :
@@ -120,13 +87,12 @@ private theorem norm_le_sum_norm_gramSchmidt {c : Fin n → E}
     ‖c k‖ ≤ ∑ i, ‖gramSchmidt ℝ c i‖ := by
   rw [← gramSchmidt_add_sum_lllCoefficient_smul c k]
   calc ‖gramSchmidt ℝ c k + ∑ j ∈ Iio k, lllCoefficient c k j • gramSchmidt ℝ c j‖
-      ≤ ‖gramSchmidt ℝ c k‖ + ∑ j ∈ Iio k, ‖lllCoefficient c k j • gramSchmidt ℝ c j‖ :=
-        (norm_add_le _ _).trans (by gcongr; exact norm_sum_le _ _)
-    _ ≤ ‖gramSchmidt ℝ c k‖ + ∑ j ∈ Iio k, ‖gramSchmidt ℝ c j‖ := by
-        gcongr with j hj
-        rw [norm_smul, Real.norm_eq_abs]
-        exact mul_le_of_le_one_left (norm_nonneg _)
-          ((hμ k j (mem_Iio.mp hj)).trans (by norm_num))
+      ≤ ‖gramSchmidt ℝ c k‖ + ∑ j ∈ Iio k, ‖gramSchmidt ℝ c j‖ := by
+        refine (norm_add_le _ _).trans (add_le_add_right (norm_sum_le_of_le _ ?_) _)
+        intro j hj
+        apply TauCeti.norm_smul_le_of_norm_le_one
+        rw [Real.norm_eq_abs]
+        exact (hμ k j (mem_Iio.mp hj)).trans (by norm_num)
     _ = ∑ j ∈ insert k (Iio k), ‖gramSchmidt ℝ c j‖ := by rw [sum_insert notMem_Iio_self]
     _ ≤ ∑ i, ‖gramSchmidt ℝ c i‖ :=
         sum_le_univ_sum_of_nonneg fun _ ↦ norm_nonneg _

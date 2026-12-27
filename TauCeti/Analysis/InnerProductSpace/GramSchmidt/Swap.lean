@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.InnerProductSpace.GramSchmidtOrtho
+import TauCeti.Analysis.InnerProductSpace.Gram.Pair
 import TauCeti.Analysis.InnerProductSpace.GramSchmidt.OperatorBounds
 import TauCeti.Analysis.InnerProductSpace.GramSchmidt.Unitriangular
 import TauCeti.Order.Interval.Set.LinearOrder
@@ -47,19 +48,6 @@ namespace InnerProductSpace
 
 variable {𝕜 E ι : Type*} [RCLike 𝕜] [NormedAddCommGroup E] [InnerProductSpace 𝕜 E]
 variable [LinearOrder ι] [LocallyFiniteOrderBot ι] {j k : ι}
-
-/-- If `x` is orthogonal to `u`, the squared area spanned by `u` and `x + P w`, with `P` the
-projection onto the line of `u`, is `‖u‖ ^ 2 * ‖x‖ ^ 2`. -/
-private theorem norm_sq_mul_norm_add_starProjection_sq_sub_norm_inner_sq {u x : E}
-    (hux : inner 𝕜 u x = 0) (w : E) :
-    ‖u‖ ^ 2 * ‖x + (𝕜 ∙ u).starProjection w‖ ^ 2 -
-      ‖inner 𝕜 u (x + (𝕜 ∙ u).starProjection w)‖ ^ 2 = ‖u‖ ^ 2 * ‖x‖ ^ 2 := by
-  have hxu : inner 𝕜 x u = 0 := inner_eq_zero_symm.mp hux
-  rw [starProjection_singleton]
-  generalize inner 𝕜 u w / ((‖u‖ ^ 2 : ℝ) : 𝕜) = a
-  rw [norm_add_sq (𝕜 := 𝕜)]
-  simp [inner_add_right, inner_smul_right, hxu, hux, norm_smul, inner_self_eq_norm_sq_to_K]
-  ring
 
 /-- Exchanging two adjacent vectors of a family changes no other Gram–Schmidt residual. -/
 theorem gramSchmidt_comp_swap_of_ne (c : ι → E) (hjk : j ⋖ k) {i : ι} (hij : i ≠ j)
@@ -114,9 +102,9 @@ theorem norm_gramSchmidt_comp_swap_mul (c : ι → E) (hjk : j ⋖ k) :
     ‖gramSchmidt 𝕜 (c ∘ Equiv.swap j k) j‖ * ‖gramSchmidt 𝕜 (c ∘ Equiv.swap j k) k‖ =
       ‖gramSchmidt 𝕜 c j‖ * ‖gramSchmidt 𝕜 c k‖ := by
   -- Both squares are the squared area spanned by the old and the new residual at `j`.
-  have hold := norm_sq_mul_norm_add_starProjection_sq_sub_norm_inner_sq
+  have hold := TauCeti.norm_sq_mul_norm_add_starProjection_sq_sub_norm_inner_sq
     (gramSchmidt_orthogonal 𝕜 c hjk.lt.ne) (c k)
-  have hnew := norm_sq_mul_norm_add_starProjection_sq_sub_norm_inner_sq
+  have hnew := TauCeti.norm_sq_mul_norm_add_starProjection_sq_sub_norm_inner_sq
     (gramSchmidt_orthogonal 𝕜 (c ∘ Equiv.swap j k) hjk.lt.ne) (c j)
   rw [← gramSchmidt_comp_swap_left_eq_add_starProjection c hjk] at hold
   rw [eq_sub_iff_add_eq.mp (gramSchmidt_comp_swap_right c hjk)] at hnew

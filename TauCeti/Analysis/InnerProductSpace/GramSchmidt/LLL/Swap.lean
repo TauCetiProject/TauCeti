@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.InnerProductSpace.GramSchmidt.LLL.Basic
+import TauCeti.Analysis.InnerProductSpace.CompleteSquare
 import TauCeti.Analysis.InnerProductSpace.GramSchmidt.Swap
 
 /-!
@@ -49,8 +50,7 @@ Gram–Schmidt residual at `j` is `‖c*ₖ‖² + μₖⱼ² ‖c*ⱼ‖²`. -/
 theorem norm_gramSchmidt_comp_swap_left_sq (c : ι → E) {j k : ι} (hjk : j ⋖ k) :
     ‖gramSchmidt ℝ (c ∘ Equiv.swap j k) j‖ ^ 2 =
       ‖gramSchmidt ℝ c k‖ ^ 2 + lllCoefficient c k j ^ 2 * ‖gramSchmidt ℝ c j‖ ^ 2 := by
-  rw [gramSchmidt_comp_swap_left c hjk, norm_add_sq_real, real_inner_smul_right,
-    gramSchmidt_orthogonal ℝ c hjk.lt.ne', norm_smul, mul_pow, Real.norm_eq_abs, sq_abs]
-  ring
+  rw [gramSchmidt_comp_swap_left c hjk, TauCeti.norm_add_smul_sq_real_inner,
+    gramSchmidt_orthogonal ℝ c hjk.lt.ne', mul_zero, add_zero]
 
 end InnerProductSpace
