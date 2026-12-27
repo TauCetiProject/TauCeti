@@ -73,6 +73,8 @@ of `[K g K]` with a `ρ`-invariant sesquilinear form is in
 * `Representation.heckeOperator ρ K f`: the Hecke operator, given by Lean's `finsum`
   `∑ᶠ_{g K} f(g) ρ(g)`.
 * `Representation.doubleCosetOperator ρ K g`: the double coset operator `[K g K]`.
+* `Representation.invariantsDoubleCosetOperator ρ K g`: its restriction to the invariants `W^K`,
+  over a commutative ring.
 
 ## References
 
@@ -485,6 +487,22 @@ theorem doubleCosetOperator_apply_mem_weightSpace (g : G)
     exact DoubleCoset.indicator_doubleCoset_mul_left g x k.property
   rw [doubleCosetOperator_def]
   exact heckeOperator_apply_mem_weightSpace h_right h_left hv
+
+/-- The double coset operator `[K g K]` restricted to the invariants `W^K`. -/
+noncomputable def invariantsDoubleCosetOperator {A G W : Type*} [CommRing A] [Group G]
+    [AddCommGroup W] [Module A W] (ρ : Representation A G W) (K : Subgroup G) (g : G) :
+    Module.End A (invariants (ρ.comp K.subtype)) :=
+  (ρ.doubleCosetOperator K g).restrict fun v hv ↦ by
+    rw [← weightSpace_one] at hv ⊢
+    exact doubleCosetOperator_apply_mem_weightSpace g hv
+
+/-- The underlying value of `Representation.invariantsDoubleCosetOperator`. -/
+@[simp]
+theorem coe_invariantsDoubleCosetOperator_apply {A G W : Type*} [CommRing A] [Group G]
+    [AddCommGroup W] [Module A W] (ρ : Representation A G W) (K : Subgroup G) (g : G)
+    (v : invariants (ρ.comp K.subtype)) :
+    (ρ.invariantsDoubleCosetOperator K g v : W) = ρ.doubleCosetOperator K g v :=
+  (rfl)
 
 /-! ### Hecke operators of subgroups -/
 

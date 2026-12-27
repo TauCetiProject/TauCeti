@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Algebra.Equiv
+public import Mathlib.Algebra.Group.Commutator
 public import Mathlib.GroupTheory.OrderOfElement
 import Mathlib.Algebra.GroupWithZero.Units.Lemmas
 import TauCeti.Logic.Function.Iterate
@@ -16,8 +17,11 @@ import TauCeti.Logic.Function.Iterate
 The underlying ring automorphism of an algebra automorphism turns the identity and product of
 `A ≃ₐ[R] A` into the identity and composition of ring equivalences
 (`AlgEquiv.toRingEquiv_one`, `AlgEquiv.toRingEquiv_mul`, `AlgEquiv.toRingEquiv_pow`,
-`AlgEquiv.toRingEquiv_pow_eq_one`, `AlgEquiv.orderOf_toRingEquiv`). For inverses, Mathlib's
-`AlgEquiv.aut_inv` and `AlgEquiv.symm_toRingEquiv` already apply. An algebra with no nontrivial
+`AlgEquiv.toRingEquiv_pow_eq_one`, `AlgEquiv.orderOf_toRingEquiv`), and a power into the power of
+ring endomorphisms (`AlgEquiv.toRingHom_pow`). For inverses, Mathlib's
+`AlgEquiv.aut_inv` and `AlgEquiv.symm_toRingEquiv` already apply.
+`AlgEquiv.toRingHom_commutatorElement` computes the ring map of a commutator.
+An algebra with no nontrivial
 automorphisms admits at most one isomorphism from any algebra
 (`AlgEquiv.subsingleton_of_subsingleton_aut`). A group homomorphism into the algebra
 endomorphisms, lifted to the automorphisms through `AlgEquiv.algHomUnitsEquiv`, still acts by the
@@ -29,7 +33,9 @@ automorphism and of its inverse cancel (`AlgEquiv.iterate_apply_iterate_symm_app
 `AlgEquiv.iterate_symm_apply_iterate_apply`): these restate `Equiv.iterate_apply_iterate_symm_apply`
 and `Equiv.iterate_symm_apply_iterate_apply` with the coercions of `A ≃ₐ[R] A`, which `simp` and
 `rw` do not identify with those of `A ≃ A`. An automorphism that is an involution as a function
-squares to the identity (`AlgEquiv.mul_self_eq_one_of_involutive`).
+squares to the identity (`AlgEquiv.mul_self_eq_one_of_involutive`). If an automorphism of an
+algebra `B` over `A` extends one of `A`, then so do their powers
+(`AlgEquiv.pow_apply_algebraMap_of_apply_algebraMap`).
 
 The remaining lemmas relate the action of an algebra automorphism on one factor to its action
 on a product or quotient with a fixed cancellable factor. An automorphism negating a nonzero
@@ -55,6 +61,16 @@ variable {R A : Type*} [CommSemiring R]
 section Semiring
 
 variable [Semiring A] [Algebra R A]
+
+open scoped commutatorElement in
+/-- The underlying ring map of a commutator composes the four factors from right to left. -/
+theorem toRingHom_commutatorElement {R A : Type*} [NonAssocSemiring A] [SMul R A]
+    (X Y : A ≃ₐ[R] A) :
+    (⁅X, Y⁆ : A ≃ₐ[R] A).toRingHom =
+      X.toRingHom.comp (Y.toRingHom.comp (X.symm.toRingHom.comp Y.symm.toRingHom)) := by
+  ext a
+  simp only [commutatorElement_def, AlgEquiv.aut_inv, RingHom.comp_apply,
+    RingEquiv.coe_toRingHom, AlgEquiv.coe_toRingEquiv, AlgEquiv.mul_apply]
 
 /-- `n` steps of an algebra automorphism `σ` cancel `n` steps of `σ⁻¹`: the form of
 `Equiv.iterate_apply_iterate_symm_apply` that `simp` and `rw` find for `σ`. -/
@@ -90,6 +106,13 @@ theorem toRingEquiv_pow (σ : A ≃ₐ[R] A) (n : ℕ) :
   simpa only [MulSemiringAction.toRingEquiv_algEquiv] using
     map_pow (MulSemiringAction.toRingEquiv (A ≃ₐ[R] A) A) σ n
 
+/-- A power of an algebra automorphism has underlying ring endomorphism equal to the same power of
+its underlying ring endomorphism. -/
+@[simp]
+theorem toRingHom_pow (σ : A ≃ₐ[R] A) (n : ℕ) :
+    ((σ ^ n : A ≃ₐ[R] A) : A →+* A) = (σ : A →+* A) ^ n :=
+  RingHom.ext fun a => by simp only [RingHom.coe_pow, RingHom.coe_coe, coe_pow]
+
 /-- The underlying ring automorphism of an algebra automorphism `σ` with `σ ^ n = 1` also has
 `n`-th power `1`. -/
 theorem toRingEquiv_pow_eq_one {σ : A ≃ₐ[R] A} {n : ℕ} (hσ : σ ^ n = 1) :
@@ -108,6 +131,15 @@ theorem orderOf_toRingEquiv (σ : A ≃ₐ[R] A) : orderOf (σ : A ≃+* A) = or
 /-- Iterating an algebra automorphism by its group-theoretic order gives the identity. -/
 theorem iterate_orderOf_eq_id (σ : A ≃ₐ[R] A) : (σ : A → A)^[orderOf σ] = id :=
   (AlgEquiv.coe_pow σ _).symm.trans (congrArg DFunLike.coe (pow_orderOf_eq_one σ))
+
+/-- If an automorphism `τ` of an `A`-algebra `B` extends the automorphism `σ` of `A`, then `τ ^ n`
+extends `σ ^ n`. -/
+theorem pow_apply_algebraMap_of_apply_algebraMap {A B : Type*} [CommSemiring A] [Algebra R A]
+    [Semiring B] [Algebra R B] [Algebra A B] {σ : A ≃ₐ[R] A} {τ : B ≃ₐ[R] B}
+    (h : ∀ x, τ (algebraMap A B x) = algebraMap A B (σ x)) (n : ℕ) (x : A) :
+    (τ ^ n) (algebraMap A B x) = algebraMap A B ((σ ^ n) x) := by
+  rw [AlgEquiv.coe_pow, AlgEquiv.coe_pow]
+  exact (Function.Semiconj.iterate_right (f := algebraMap A B) (fun x ↦ (h x).symm) n x).symm
 
 /-- An algebra automorphism that is an involution as a function squares to the identity. -/
 theorem mul_self_eq_one_of_involutive {σ : A ≃ₐ[R] A} (hσ : Function.Involutive σ) : σ * σ = 1 :=

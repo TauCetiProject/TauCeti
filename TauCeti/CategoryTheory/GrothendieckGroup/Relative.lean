@@ -150,7 +150,7 @@ noncomputable def tripleBiprod (x y : T ⊡ T) : T ⊡ T :=
   letI := preservesBinaryBiproducts_of_preservesBiproducts T
   { fst := x.fst ⊞ y.fst
     snd := x.snd ⊞ y.snd
-    iso := T.mapBiprod _ _ ≪≫ biprod.mapIso x.iso y.iso ≪≫ (T.mapBiprod _ _).symm }
+    iso := Functor.mapBiprodIso x.iso y.iso }
 
 variable {T}
 
@@ -171,9 +171,7 @@ lemma tripleBiprod_iso_hom_map_fst (x y : T ⊡ T) :
     (tripleBiprod T x y).iso.hom ≫ T.map (biprod.fst : x.snd ⊞ y.snd ⟶ x.snd) =
       T.map biprod.fst ≫ x.iso.hom := by
   have := preservesBinaryBiproducts_of_preservesBiproducts T
-  dsimp only [tripleBiprod]
-  simp only [Iso.trans_hom, Iso.symm_hom, biprod.mapIso_hom, Category.assoc,
-    Functor.mapBiprod_inv_map_fst, biprod.map_fst, Functor.mapBiprod_hom, biprod.lift_fst_assoc]
+  exact Functor.mapBiprodIso_hom_map_fst x.iso y.iso
 
 /-- The second component of the isomorphism of a direct sum of triples. -/
 @[reassoc (attr := simp)]
@@ -181,9 +179,7 @@ lemma tripleBiprod_iso_hom_map_snd (x y : T ⊡ T) :
     (tripleBiprod T x y).iso.hom ≫ T.map (biprod.snd : x.snd ⊞ y.snd ⟶ y.snd) =
       T.map biprod.snd ≫ y.iso.hom := by
   have := preservesBinaryBiproducts_of_preservesBiproducts T
-  dsimp only [tripleBiprod]
-  simp only [Iso.trans_hom, Iso.symm_hom, biprod.mapIso_hom, Category.assoc,
-    Functor.mapBiprod_inv_map_snd, biprod.map_snd, Functor.mapBiprod_hom, biprod.lift_snd_assoc]
+  exact Functor.mapBiprodIso_hom_map_snd x.iso y.iso
 
 /-! ### Isomorphisms of direct sums of triples
 
@@ -201,13 +197,12 @@ noncomputable def tripleBiprodMapIso {x x' y y' : T ⊡ T} (e : x ≅ x') (e' : 
       have := preservesBinaryBiproducts_of_preservesBiproducts T
       dsimp only [tripleBiprod]
       refine Functor.map_biprod_hom_ext ?_ ?_ <;>
-        simp only [Category.assoc, Iso.trans_hom, Iso.symm_hom, biprod.mapIso_hom,
-          Functor.mapBiprod_hom, Functor.mapBiprod_inv_map_fst, Functor.mapBiprod_inv_map_snd,
-          biprod.map_fst, biprod.map_snd, biprod.lift_fst_assoc, biprod.lift_snd_assoc,
-          ← T.map_comp_assoc, ← T.map_comp, asIso_hom] <;>
-        simp only [T.map_comp, Category.assoc, Hom.w, Functor.mapBiprod_inv_map_fst_assoc,
-          Functor.mapBiprod_inv_map_snd_assoc, biprod.map_fst_assoc, biprod.map_snd_assoc,
-          biprod.lift_fst_assoc, biprod.lift_snd_assoc])
+        simp only [Category.assoc, Functor.mapBiprodIso_hom_map_fst,
+          Functor.mapBiprodIso_hom_map_snd,
+          biprod.mapIso_hom, ← T.map_comp_assoc, ← T.map_comp, biprod.map_fst, biprod.map_snd,
+          asIso_hom] <;>
+        simp only [T.map_comp, Category.assoc, Hom.w, Functor.mapBiprodIso_hom_map_fst_assoc,
+          Functor.mapBiprodIso_hom_map_snd_assoc])
 
 @[simp]
 lemma tripleBiprodMapIso_hom_fst {x x' y y' : T ⊡ T} (e : x ≅ x') (e' : y ≅ y') :
@@ -233,9 +228,7 @@ noncomputable def tripleBiprodComm (x y : T ⊡ T) :
     have := preservesBinaryBiproducts_of_preservesBiproducts T
     dsimp only [tripleBiprod]
     refine Functor.map_biprod_hom_ext ?_ ?_ <;>
-      simp only [Category.assoc, Iso.trans_hom, Iso.symm_hom, biprod.mapIso_hom,
-        Functor.mapBiprod_hom, Functor.mapBiprod_inv_map_fst, Functor.mapBiprod_inv_map_snd,
-        biprod.map_fst, biprod.map_snd, biprod.lift_fst_assoc, biprod.lift_snd_assoc,
+      simp only [Category.assoc, Functor.mapBiprodIso_hom_map_fst, Functor.mapBiprodIso_hom_map_snd,
         ← T.map_comp_assoc, ← T.map_comp, biprod.braiding_hom, biprod.lift_fst, biprod.lift_snd])
 
 @[simp]
@@ -260,7 +253,7 @@ noncomputable def tripleBiprodAssoc (x y z : T ⊡ T) :
     tripleBiprod T (tripleBiprod T x y) z ≅ tripleBiprod T x (tripleBiprod T y z) :=
   mkIso (biprod.associator _ _ _) (biprod.associator _ _ _) (by
     have := preservesBinaryBiproducts_of_preservesBiproducts T
-    dsimp only [tripleBiprod]
+    simp only [tripleBiprod, Functor.mapBiprodIso_def]
     refine Functor.map_biprod_hom_ext ?_ (Functor.map_biprod_hom_ext ?_ ?_) <;>
       simp only [Category.assoc, Iso.trans_hom, Iso.symm_hom, biprod.mapIso_hom,
         Functor.mapBiprod_hom, Functor.mapBiprod_inv_map_fst, Functor.mapBiprod_inv_map_snd,
@@ -293,12 +286,7 @@ noncomputable def tripleBiprodReflIso (S S' : C) :
     tripleBiprod T ⟨S, S, Iso.refl _⟩ ⟨S', S', Iso.refl _⟩ ≅ ⟨S ⊞ S', S ⊞ S', Iso.refl _⟩ :=
   mkIso (Iso.refl _) (Iso.refl _) (by
     have := preservesBinaryBiproducts_of_preservesBiproducts T
-    dsimp only [tripleBiprod]
-    refine Functor.map_biprod_hom_ext ?_ ?_ <;>
-      simp only [Category.assoc, Iso.trans_hom, Iso.symm_hom, biprod.mapIso_hom, Iso.refl_hom,
-        Functor.mapBiprod_hom, Functor.mapBiprod_inv_map_fst, Functor.mapBiprod_inv_map_snd,
-        biprod.map_fst, biprod.map_snd, T.map_id, Category.id_comp, Category.comp_id,
-        biprod.lift_fst, biprod.lift_snd])
+    simp [tripleBiprod])
 
 @[simp]
 lemma tripleBiprodReflIso_hom_fst (S S' : C) :
@@ -599,8 +587,8 @@ theorem of_conjugate {P Q : C} (σ : T.obj P ≅ T.obj Q) (β : T.obj P ≅ T.ob
 with `α ⊞ α'` read through the identifications `T (X ⊞ Y) ≅ T X ⊞ T Y`, is the sum of the classes
 of `(P, α, Q)` and `(P', α', Q')`. -/
 theorem of_biprod_mk {P Q P' Q' : C} (α : T.obj P ≅ T.obj Q) (α' : T.obj P' ≅ T.obj Q') :
-    (of ⟨P ⊞ P', Q ⊞ Q', T.mapBiprod P P' ≪≫ biprod.mapIso α α' ≪≫
-      (T.mapBiprod Q Q').symm⟩ : RelativeK0 T) = of ⟨P, Q, α⟩ + of ⟨P', Q', α'⟩ :=
+    (of ⟨P ⊞ P', Q ⊞ Q', Functor.mapBiprodIso α α'⟩ : RelativeK0 T) =
+      of ⟨P, Q, α⟩ + of ⟨P', Q', α'⟩ :=
   -- The triple on the left is `tripleBiprod T (P, α, Q) (P', α', Q')`, by the definition of
   -- `tripleBiprod`.
   of_tripleBiprod ⟨P, Q, α⟩ ⟨P', Q', α'⟩
@@ -609,19 +597,19 @@ theorem of_biprod_mk {P Q P' Q' : C} (α : T.obj P ≅ T.obj Q) (α' : T.obj P' 
 `(P ⊞ S, α ⊞ id, Q ⊞ S) = (P, α, Q)`, with `α ⊞ id` read through the identifications
 `T (X ⊞ Y) ≅ T X ⊞ T Y`. -/
 theorem of_biprod_refl {P Q : C} (α : T.obj P ≅ T.obj Q) (S : C) :
-    (of ⟨P ⊞ S, Q ⊞ S, T.mapBiprod P S ≪≫ biprod.mapIso α (Iso.refl _) ≪≫
-      (T.mapBiprod Q S).symm⟩ : RelativeK0 T) = of ⟨P, Q, α⟩ := by
+    (of ⟨P ⊞ S, Q ⊞ S, Functor.mapBiprodIso α (Iso.refl (T.obj S))⟩ : RelativeK0 T) =
+      of ⟨P, Q, α⟩ := by
   rw [of_biprod_mk, of_refl, add_zero]
 
 /-- Adding the identity triple `(S, id, S)` to a triple `(P, α, Q)` and then composing with the
 image of an isomorphism `g : Q ⊞ S ≅ R` of `C` does not change the class:
 `(P ⊞ S, T g ∘ (α ⊞ id), R) = (P, α, Q)`. -/
 theorem of_biprod_refl_trans_mapIso {P Q R : C} (α : T.obj P ≅ T.obj Q) (S : C) (g : Q ⊞ S ≅ R) :
-    (of ⟨P ⊞ S, R, T.mapBiprod P S ≪≫ biprod.mapIso α (Iso.refl _) ≪≫
-      (T.mapBiprod Q S).symm ≪≫ T.mapIso g⟩ : RelativeK0 T) = of ⟨P, Q, α⟩ := by
-  have h := of_trans (T.mapBiprod P S ≪≫ biprod.mapIso α (Iso.refl _) ≪≫ (T.mapBiprod Q S).symm)
+    (of ⟨P ⊞ S, R, Functor.mapBiprodIso α (Iso.refl (T.obj S)) ≪≫ T.mapIso g⟩ : RelativeK0 T) =
+      of ⟨P, Q, α⟩ := by
+  have h := of_trans (Functor.mapBiprodIso α (Iso.refl (T.obj S)))
     (T.mapIso g)
-  rwa [of_mapIso, add_zero, of_biprod_refl, Iso.trans_assoc, Iso.trans_assoc] at h
+  rwa [of_mapIso, add_zero, of_biprod_refl] at h
 
 /-- The classes of triples generate the relative group. -/
 theorem closure_range_of : AddSubgroup.closure (Set.range (of : T ⊡ T → RelativeK0 T)) = ⊤ :=
@@ -901,16 +889,15 @@ theorem of_eq_zero_of_inl_comp_eq_of_comp_snd_eq {Q₁ Q₂ : C}
   -- `(T Q₁ ⊞ T Q₂) ⊞ T Q₂`, where `u ⊞ 𝟙` becomes a commutator.
   set E : T.obj ((Q₁ ⊞ Q₂) ⊞ Q₂) ≅ (T.obj Q₁ ⊞ T.obj Q₂) ⊞ T.obj Q₂ :=
     T.mapBiprod (Q₁ ⊞ Q₂) Q₂ ≪≫ biprod.mapIso M (Iso.refl _)
-  have h : T.mapBiprod (Q₁ ⊞ Q₂) Q₂ ≪≫ biprod.mapIso u (Iso.refl _) ≪≫
-      (T.mapBiprod (Q₁ ⊞ Q₂) Q₂).symm =
+  have h : Functor.mapBiprodIso u (Iso.refl (T.obj Q₂)) =
       E ≪≫ (Aut.of (biprod.mapIso (M.symm ≪≫ u ≪≫ M) (Iso.refl _))).asIso ≪≫ E.symm := by
     have hu : biprod.mapIso u (Iso.refl (T.obj Q₂)) = biprod.mapIso M (Iso.refl _) ≪≫
         biprod.mapIso (M.symm ≪≫ u ≪≫ M) (Iso.refl _) ≪≫ (biprod.mapIso M (Iso.refl _)).symm := by
       ext <;> simp
-    rw [hu]
+    rw [Functor.mapBiprodIso_def, hu]
     simp only [E, Iso.trans_symm, Iso.trans_assoc]
-  have h' : (of ⟨(Q₁ ⊞ Q₂) ⊞ Q₂, (Q₁ ⊞ Q₂) ⊞ Q₂, T.mapBiprod (Q₁ ⊞ Q₂) Q₂ ≪≫
-      biprod.mapIso u (Iso.refl _) ≪≫ (T.mapBiprod (Q₁ ⊞ Q₂) Q₂).symm⟩ : RelativeK0 T) =
+  have h' : (of ⟨(Q₁ ⊞ Q₂) ⊞ Q₂, (Q₁ ⊞ Q₂) ⊞ Q₂,
+      Functor.mapBiprodIso u (Iso.refl (T.obj Q₂))⟩ : RelativeK0 T) =
       of ⟨Q₁ ⊞ Q₂, Q₁ ⊞ Q₂, u⟩ + of ⟨Q₂, Q₂, Iso.refl _⟩ :=
     of_tripleBiprod ⟨Q₁ ⊞ Q₂, Q₁ ⊞ Q₂, u⟩ ⟨Q₂, Q₂, Iso.refl _⟩
   rw [of_refl, add_zero, h, T.mapBiprod_symm_trans_trans_eq_unipotentLower u h₁ h₂,
@@ -927,7 +914,7 @@ theorem of_eq_add_of_inl_comp_eq_of_comp_snd_eq {P₁ P₂ Q₁ Q₂ : C} {α₁
     (h₂ : γ.hom ≫ T.map biprod.snd = T.map biprod.snd ≫ α₂.hom) :
     (of ⟨P₁ ⊞ P₂, Q₁ ⊞ Q₂, γ⟩ : RelativeK0 T) = of ⟨P₁, Q₁, α₁⟩ + of ⟨P₂, Q₂, α₂⟩ := by
   have := preservesBinaryBiproducts_of_preservesBiproducts T
-  set δ := T.mapBiprod P₁ P₂ ≪≫ biprod.mapIso α₁ α₂ ≪≫ (T.mapBiprod Q₁ Q₂).symm
+  set δ := Functor.mapBiprodIso α₁ α₂
   have hδ : (of ⟨P₁ ⊞ P₂, Q₁ ⊞ Q₂, δ⟩ : RelativeK0 T) = of ⟨P₁, Q₁, α₁⟩ + of ⟨P₂, Q₂, α₂⟩ :=
     of_tripleBiprod ⟨P₁, Q₁, α₁⟩ ⟨P₂, Q₂, α₂⟩
   have hδ₁ : T.map biprod.inl ≫ δ.inv = α₁.inv ≫ T.map biprod.inl := by simp [δ]
@@ -1045,17 +1032,15 @@ noncomputable def tripleMapTripleBiprodIso (x y : T ⊡ T) :
     rw [map_obj_iso, map_obj_iso, map_obj_iso]
     -- The ends of the image triples are by definition the images of the ends under `F`.
     change T'.map (F.mapBiprod x.fst y.fst).hom ≫
-        (T'.mapBiprod (F.obj x.fst) (F.obj y.fst) ≪≫
-          biprod.mapIso (W := T'.obj (F.obj x.fst)) (X := T'.obj (F.obj y.fst))
-            (Y := T'.obj (F.obj x.snd)) (Z := T'.obj (F.obj y.snd))
-            ((e.app x.fst).symm ≪≫ G.mapIso x.iso ≪≫ e.app x.snd)
-            ((e.app y.fst).symm ≪≫ G.mapIso y.iso ≪≫ e.app y.snd) ≪≫
-          (T'.mapBiprod (F.obj x.snd) (F.obj y.snd)).symm).hom =
-      ((e.app (x.fst ⊞ y.fst)).symm ≪≫ G.mapIso (T.mapBiprod x.fst y.fst ≪≫
-        biprod.mapIso x.iso y.iso ≪≫ (T.mapBiprod x.snd y.snd).symm) ≪≫
+        (Functor.mapBiprodIso (F := T') (G := T') (X := F.obj x.fst) (Y := F.obj y.fst)
+          (X' := F.obj x.snd) (Y' := F.obj y.snd)
+          ((e.app x.fst).symm ≪≫ G.mapIso x.iso ≪≫ e.app x.snd)
+          ((e.app y.fst).symm ≪≫ G.mapIso y.iso ≪≫ e.app y.snd)).hom =
+      ((e.app (x.fst ⊞ y.fst)).symm ≪≫ G.mapIso (Functor.mapBiprodIso x.iso y.iso) ≪≫
           e.app (x.snd ⊞ y.snd)).hom ≫ T'.map (F.mapBiprod x.snd y.snd).hom
     -- Compare both sides after the images under `T'` of the two projections, moving `e` past the
     -- projections by naturality.
+    simp only [Functor.mapBiprodIso_def]
     refine Functor.map_biprod_hom_ext ?_ ?_ <;>
       simp only [Category.assoc, Iso.trans_hom, Iso.symm_hom, biprod.mapIso_hom,
         Functor.mapIso_hom, Iso.app_hom, Iso.app_inv, Functor.mapBiprod_inv_map_fst,

@@ -9,6 +9,9 @@ public import Mathlib.FieldTheory.PrimitiveElement
 public import Mathlib.FieldTheory.Relrank
 public import TauCeti.FieldTheory.Galois.FixedField
 
+import TauCeti.FieldTheory.Galois.Basic
+import TauCeti.FieldTheory.Normal.Embeddings
+
 /-!
 # Fixed fields of subgroups of finite index
 
@@ -56,6 +59,8 @@ of moduli are shown to be finite over `ℚ`: the stabilizer of an object in a fi
   `[U : V]`.
 * `IntermediateField.relfinrank_fixedField_eq_relIndex`: for closed `V ≤ U`, the degree is
   `[U : V]`.
+* `IntermediateField.relIndex_fixingSubgroup_eq_relfinrank`: for `E ≤ L` with `M / E`
+  normal and `L / E` separable, the index of `Gal(M/L)` in `Gal(M/E)` is `[L : E]`.
 
 ## References
 
@@ -361,6 +366,15 @@ theorem relfinrank_fixedField_eq_relIndex (hVU : V ≤ U) (hV : (fixedField V).f
   · rw [Module.finrank_of_infinite_dimensional hfin, eq_comm]
     by_contra h
     exact hfin (finiteDimensional_fixedField_of_relIndex_ne_zero hVU h)
+
+/-- **The index of the subgroup fixing a larger field is the degree**: for intermediate fields
+`E ≤ L` of `M / K` with `M / E` normal and `L / E` separable, not necessarily finite,
+`[Gal(M/E) : Gal(M/L)] = [L : E]`. Both sides are `0` if `L / E` is infinite. -/
+theorem relIndex_fixingSubgroup_eq_relfinrank {E L : IntermediateField K M} [Normal E M]
+    (h : E ≤ L) [Algebra.IsSeparable E (extendScalars h)] :
+    L.fixingSubgroup.relIndex E.fixingSubgroup = E.relfinrank L := by
+  rw [relIndex_fixingSubgroup_eq_index_extendScalars h,
+    ← finrank_eq_fixingSubgroup_index_of_normal, relfinrank_eq_finrank_of_le h]
 
 end FiniteIndex
 

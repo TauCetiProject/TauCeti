@@ -51,6 +51,12 @@ its amalgam with that dihedral group along `g = rⁿ`. For `n = 2`, `r² = ⁅r,
   for a monoid that is identified with it by a bijective `Monoid.PushoutI.lift`.
 * `Monoid.PushoutI.base_range_le_of_range`: the image of `C` in the pushout lies in the image of
   every factor.
+* `Monoid.PushoutI.injective_of_injective_lift` and
+  `Monoid.PushoutI.base_injective_of_injective_lift`: if the maps `φ i` are injective, an injective
+  homomorphism of the pushout is injective on every factor and on the amalgamating group.
+* `Monoid.PushoutI.exists_sub_eq_of_injective_lift`: a function on a group containing an amalgam of
+  two groups that is invariant under right translation by the amalgamating group is the difference
+  of functions invariant under the two factors.
 * `Monoid.PushoutI.commute_of_base_of_mem_centralizer`: an element of a factor centralizing the
   image of `C` commutes with the image of `C` in the pushout.
 * `Monoid.PushoutI.exists_injective_comp_eq_comp`: two injective homomorphisms out of a group `C`
@@ -115,6 +121,77 @@ variable {ι : Type*} {G : ι → Type*} {C : Type*} [∀ i, Group (G i)] [Group
 theorem base_range_le_of_range (i : ι) : (base φ).range ≤ (of (φ := φ) i).range := by
   rintro _ ⟨c, rfl⟩
   exact ⟨φ i c, of_apply_eq_base φ i c⟩
+
+/-- If the maps `φ i : C →* G i` are injective, then any homomorphism of the pushout that is
+injective restricts to injective homomorphisms `f i` of the factors. In particular the factors embed
+in every monoid that the `f i` present as an amalgam. -/
+theorem injective_of_injective_lift (hφ : ∀ i, Function.Injective (φ i)) {K : Type*} [Monoid K]
+    {f : ∀ i, G i →* K} {k : C →* K} {hf : ∀ i, (f i).comp (φ i) = k}
+    (h : Function.Injective (lift f k hf)) (i : ι) : Function.Injective (f i) := by
+  have hi : ⇑(f i) = lift f k hf ∘ of i := funext fun x ↦ (lift_of f k hf x).symm
+  exact hi ▸ h.comp (of_injective hφ i)
+
+/-- If the maps `φ i : C →* G i` are injective, then any homomorphism of the pushout that is
+injective restricts to an injective homomorphism `k` of the amalgamating group. -/
+theorem base_injective_of_injective_lift (hφ : ∀ i, Function.Injective (φ i)) {K : Type*}
+    [Monoid K] {f : ∀ i, G i →* K} {k : C →* K} {hf : ∀ i, (f i).comp (φ i) = k}
+    (h : Function.Injective (lift f k hf)) : Function.Injective k := by
+  have hk : ⇑k = lift f k hf ∘ base φ := funext fun x ↦ (lift_base f k hf x).symm
+  exact hk ▸ h.comp (base_injective hφ)
+
+/-- Let homomorphisms `j b : K b →* G`, for `b : Bool`, agree on `H` and induce an injective
+homomorphism of the amalgamated product of `K false` and `K true` over `H` into `G`. A function on
+`G` with values in an additive commutative group that is invariant under right translation by `H` is
+the difference of a function invariant under `K false` and a function invariant under `K true`. The
+maps `φ b : H →* K b` need not be injective. -/
+theorem exists_sub_eq_of_injective_lift {G H X : Type*} {K : Bool → Type*} [Group G]
+    [Group H] [∀ b, Group (K b)] [AddCommGroup X] {φ : ∀ b, H →* K b} {j : ∀ b, K b →* G}
+    {c : H →* G} {hjc : ∀ b, (j b).comp (φ b) = c}
+    (h : Function.Injective (lift j c hjc)) (f : G → X) (hf : ∀ g x, f (g * c x) = f g) :
+    ∃ a : Bool → G → X, (∀ b g x, a b (g * j b x) = a b g) ∧
+      ∀ g, a false g - a true g = f g := by
+  -- `G` acts on `G × X` by right translation of `G`; conjugate this action on the factor `K b`
+  -- by the shear of `δ b`. The two actions agree on `H`, so they glue to an action `L` of the
+  -- amalgam. The orbits of the points `(r, 0)`, for representatives `r` of the cosets of the image
+  -- of the amalgam, form the graph of `a true`.
+  let δ (b : Bool) : G → X := cond b 0 f
+  have hδ (b g x) : δ b (g * c x) = δ b g := by cases b <;> simp [δ, hf]
+  let T : G →* Equiv.Perm (G × X) :=
+    { toFun g := (Equiv.mulRight g⁻¹).prodCongr (Equiv.refl X)
+      map_one' := by ext <;> simp
+      map_mul' g g' := by ext <;> simp [mul_assoc] }
+  let S (b : Bool) : Equiv.Perm (G × X) := (Equiv.refl G).prodShear fun g ↦ Equiv.addRight (δ b g)
+  let P (b : Bool) : K b →* Equiv.Perm (G × X) :=
+    (MulAut.conj (S b)⁻¹).toMonoidHom.comp (T.comp (j b))
+  have hP (b x g v) : P b x (g, v) = (g * (j b x)⁻¹, v + δ b g - δ b (g * (j b x)⁻¹)) := by
+    simp [P, T, S, Equiv.Perm.mul_apply, Equiv.Perm.inv_def, Equiv.prodShear, sub_eq_add_neg]
+  let L : PushoutI φ →* Equiv.Perm (G × X) := lift P (T.comp c) fun b ↦ by
+    ext x ⟨g, v⟩ : 2
+    have hx : (j b (φ b x))⁻¹ = c x⁻¹ := by rw [← hjc b]; simp
+    rw [MonoidHom.comp_apply, hP, hx, hδ, add_sub_cancel_right]
+    simp [T]
+  have hL (q : PushoutI φ) : ∀ y, (L q y).1 = y.1 * (lift j c hjc q)⁻¹ := by
+    induction q using PushoutI.induction_on with
+    | of b x => intro y; simp [L, hP]
+    | base x => intro y; simp [L, T]
+    | mul x y hx hy => intro z; simp [hx, hy, mul_assoc]
+  let r (g : G) : G := (g : G ⧸ (lift j c hjc).range).out
+  choose q hq using fun g ↦ show ∃ q, r g * lift j c hjc q = g by
+    obtain ⟨⟨_, q, rfl⟩, hq⟩ := QuotientGroup.mk_out_eq_mul (lift j c hjc).range g
+    exact ⟨q⁻¹, by simp [r, hq]⟩
+  let a (g : G) : X := (L (q g)⁻¹ (r g, 0)).2
+  have ha (b g x) : a (g * j b x) = a g + δ b g - δ b (g * j b x) := by
+    have h₁ : L (q g)⁻¹ (r g, 0) = (g, a g) := Prod.ext ((hL _ _).trans (by simp [hq])) rfl
+    have hr : r (g * j b x) = r g :=
+      congrArg Quotient.out (QuotientGroup.eq.2 ⟨(of b x)⁻¹, by simp⟩)
+    have hqj : q (g * j b x) = q g * of b x := h <| mul_left_cancel (a := r g) <| by
+      rw [map_mul, ← mul_assoc, hq, lift_of, ← hr, hq]
+    have h₂ : L (q (g * j b x))⁻¹ (r (g * j b x), 0) = P b x⁻¹ (g, a g) := by
+      rw [hr, hqj, mul_inv_rev, ← map_inv, map_mul, Equiv.Perm.mul_apply, h₁, lift_of]
+    exact (congrArg Prod.snd h₂).trans (by rw [hP, map_inv, inv_inv])
+  refine ⟨fun b g ↦ a g + δ b g, fun b g x ↦ ?_, fun g ↦ ?_⟩
+  · exact (congrArg (· + _) (ha b g x)).trans (sub_add_cancel _ _)
+  · simp [δ]
 
 /-- An element of a factor centralizing the image of the amalgamating group commutes in the
 pushout with every element of the image of the amalgamating group. -/

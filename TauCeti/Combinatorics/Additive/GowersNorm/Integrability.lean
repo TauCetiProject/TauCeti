@@ -38,8 +38,9 @@ The results are then specialized to the three shapes of cube that the norms use:
   finite product of probability measures.
 
 Along the way, `TauCeti.DiscreteCube.shift ω` is measurable, the map
-`(x⁰, x¹) ↦ select ω x⁰ x¹` is measurable and measure-preserving, and the directional cube point
-`(y⁰, y¹) ↦ ∑ i, select ω y⁰ y¹ i` is measurable.
+`(x⁰, x¹) ↦ select ω x⁰ x¹` is measurable and measure-preserving (for σ-finite factors,
+quasi-measure-preserving), and the directional cube point `(y⁰, y¹) ↦ ∑ i, select ω y⁰ y¹ i` is
+measurable.
 
 The dimension enters the statements through a hypothesis `Fintype.card ι = k`, so that for the
 cube `Fin k → Bool` the exponent is literally `2 ^ k` (take `Fintype.card_fin k`).
@@ -105,6 +106,16 @@ theorem measurePreserving_select (μ : ∀ i, Measure (X i)) [∀ i, IsProbabili
       ((Measure.pi μ).prod (Measure.pi μ)) (Measure.pi μ) := by
   simp_rw [select_eq_piecewise]
   exact measurePreserving_piecewise μ {i | ω i = true}
+
+/-- For σ-finite factors, the box vertex `(x⁰, x¹) ↦ select ω x⁰ x¹` pulls null sets of the product
+measure back to null sets. For probability measures it is measure-preserving, by
+`TauCeti.DiscreteCube.measurePreserving_select`. -/
+theorem quasiMeasurePreserving_select (μ : ∀ i, Measure (X i)) [∀ i, SigmaFinite (μ i)]
+    (ω : ι → Bool) :
+    QuasiMeasurePreserving (fun x : (∀ i, X i) × (∀ i, X i) ↦ select ω x.1 x.2)
+      ((Measure.pi μ).prod (Measure.pi μ)) (Measure.pi μ) := by
+  simp_rw [select_eq_piecewise]
+  exact quasiMeasurePreserving_piecewise μ {i | ω i = true}
 
 end Select
 
