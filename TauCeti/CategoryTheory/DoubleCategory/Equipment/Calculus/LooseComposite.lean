@@ -25,7 +25,7 @@ square (`TauCeti.beckChevalleyCell`), the identity cell of `m`, and the comparis
 
 No invertibility assumption is involved: the comparison, defined by the universal property of
 restriction and extension cells, is identified with an explicit pasting of binding cells of
-companions and conjoints. The first three statements below hold for arbitrary companions and
+companions and conjoints. The first four statements below hold for arbitrary companions and
 conjoints, with no equipment assumption.
 
 ## Main statements
@@ -37,7 +37,11 @@ conjoints, with no equipment assumption.
   cell followed by an extension cell, both given by the formulas, is a loose composite.
 * `TauCeti.Restriction.ofCompanionConjoint_beckChevalley_eq_hcomp`: the Beck–Chevalley comparison
   of the formula restrictions and extensions is a loose composite of binding cells.
-* `TauCeti.IsEquipment.beckChevalley_eq_hcomp`: the same for the chosen calculus of an equipment.
+* `TauCeti.Restriction.ofCompanionConjoint_beckChevalley_eq_comp_hcomp_beckChevalleyCell`: it is
+  the loose composite of the comparison cells of the two squares and the identity cell of `m`,
+  conjugated by associators.
+* `TauCeti.IsEquipment.beckChevalley_eq_hcomp`: the loose composite of binding cells for the
+  chosen calculus of an equipment.
 * `TauCeti.IsEquipment.beckChevalley_eq_comp_hcomp_beckChevalleyCell`: the chosen comparison is
   the loose composite of the comparison cells of the two squares and the identity cell of `m`,
   conjugated by associators.
@@ -62,26 +66,6 @@ open scoped PseudoDoubleCategoryStruct
 variable {D : Type u} [Category.{v} D] [PseudoDoubleCategory.{u, v, w, x} D]
 
 /-! ### Pasting with binding cells -/
-
-/-- The unit of a conjoint `F` of `f`, the counit of `F` followed by the unit of a companion `U`
-of `u`, and the counit of `U` paste to the unit cell of `f ≫ u`. -/
-private theorem Conjoint.unit_vcomp_vcomp_counit_unit_vcomp_counit {a x' x : D}
-    {f : a ⟶ x'} {u : x' ⟶ x} {φ : a ⟶ x} (hφ : f ≫ u = φ) (F : Conjoint f) (U : Companion u) :
-    vcomp F.unit (vcomp (vcomp F.counit U.unit (Category.id_comp _) hφ) U.counit
-      (Category.id_comp u) (Category.comp_id φ)) hφ (Category.id_comp φ) = unitCell φ := by
-  rw [PseudoDoubleCategory.vcomp_assoc F.counit U.unit U.counit (hf₂₃ := Category.id_comp u)
-      (hg₂₃ := Category.comp_id u) (hf' := Category.id_comp u) (hg' := hφ),
-    U.unit_vcomp_counit, F.unit_vcomp_counit_assoc, PseudoDoubleCategory.unitCell_comp f u hφ]
-
-/-- The unit of a companion `G` of `g`, the counit of `G` followed by the unit of a conjoint `V`
-of `v`, and the counit of `V` paste to the unit cell of `g ≫ v`. -/
-private theorem Companion.unit_vcomp_vcomp_counit_unit_vcomp_counit {b y' y : D}
-    {g : b ⟶ y'} {v : y' ⟶ y} {ψ : b ⟶ y} (hψ : g ≫ v = ψ) (G : Companion g) (V : Conjoint v) :
-    vcomp G.unit (vcomp (vcomp G.counit V.unit hψ (Category.id_comp _)) V.counit
-      (Category.comp_id ψ) (Category.id_comp v)) (Category.id_comp ψ) hψ = unitCell ψ := by
-  rw [PseudoDoubleCategory.vcomp_assoc G.counit V.unit V.counit (hf₂₃ := Category.comp_id v)
-      (hg₂₃ := Category.id_comp v) (hf' := hψ) (hg' := Category.id_comp v),
-    V.unit_vcomp_counit, G.unit_vcomp_counit_assoc, PseudoDoubleCategory.unitCell_comp g v hψ]
 
 /-- The middle of the pasting in
 `TauCeti.Extension.ofConjointCompanion_cell_vcomp_hcomp_vcomp_ofCompanionConjoint_cell`, before
@@ -226,25 +210,51 @@ theorem Restriction.ofCompanionConjoint_beckChevalley_eq_hcomp
   exact Extension.ofConjointCompanion_cell_vcomp_hcomp_vcomp_ofCompanionConjoint_cell hφ hψ
     F G U V _
 
-/-- Loose composition on the right with a cell `B` sends a cell `K` conjugated by globular cells
-`φ` and `ψ` to `hcomp K B` conjugated by the right whiskerings of `φ` and `ψ`. -/
-private theorem hcomp_vcomp_vcomp_globular {a b c a' b' c' : D} {m₀ m₁ : Loose a b}
-    {n₀ n₁ : Loose a' b'}
-    {p : Loose b c} {q : Loose b' c'} {f : a ⟶ a'} {g : b ⟶ b'} {h : c ⟶ c'}
-    (φ : Globular m₀ m₁) (K : Cell m₁ n₀ f g) (ψ : Globular n₀ n₁) (B : Cell p q g h) :
-    hcomp (vcomp (vcomp φ K (Category.id_comp f) (Category.id_comp g)) ψ
-        (Category.comp_id f) (Category.comp_id g)) B =
-      vcomp (vcomp (Globular.whiskerRight φ p) (hcomp K B)
-          (Category.id_comp f) (Category.id_comp h))
-        (Globular.whiskerRight ψ q) (Category.comp_id f) (Category.comp_id h) := by
-  have h₁ := PseudoDoubleCategory.interchange (vcomp φ K (Category.id_comp f) (Category.id_comp g))
-    ψ (vcomp (cellId p) B (Category.id_comp g) (Category.id_comp h)) (cellId q)
-    (Category.comp_id f) (Category.comp_id g) (Category.comp_id h)
-  have h₂ := PseudoDoubleCategory.interchange φ K (cellId p) B
-    (Category.id_comp f) (Category.id_comp g) (Category.id_comp h)
-  rw [PseudoDoubleCategory.id_vcomp, PseudoDoubleCategory.vcomp_id] at h₁
-  rw [PseudoDoubleCategory.id_vcomp] at h₂
-  rw [h₁, h₂, Globular.whiskerRight_def, Globular.whiskerRight_def]
+/-- For commuting squares `h ≫ p = f ≫ u` and `k ≫ q = g ≫ v` and companions and conjoints of
+their sides, the Beck–Chevalley comparison of the restrictions and extensions given by the
+formulas `(h_! ⊙ m) ⊙ k^*`, `(p^* ⊙ m) ⊙ q_!`, `(f^* ⊙ n) ⊙ g_!` and `(u_! ⊙ n) ⊙ v^*` is the
+loose composite of the comparison cell `f^* ⊙ h_! ⟶ u_! ⊙ p^*` of the first square, the identity
+cell of `m`, and the comparison cell `k^* ⊙ g_! ⟶ q_! ⊙ v^*` of the second square, preceded by
+the reassociation `(f^* ⊙ ((h_! ⊙ m) ⊙ k^*)) ⊙ g_! ⟶ ((f^* ⊙ h_!) ⊙ m) ⊙ (k^* ⊙ g_!)` and
+followed by the reassociation `((u_! ⊙ p^*) ⊙ m) ⊙ (q_! ⊙ v^*) ⟶ (u_! ⊙ ((p^* ⊙ m) ⊙ q_!)) ⊙ v^*`.
+-/
+theorem Restriction.ofCompanionConjoint_beckChevalley_eq_comp_hcomp_beckChevalleyCell
+    {a' b' a b x' y' x y : D}
+    {h : a' ⟶ a} {k : b' ⟶ b} {f : a' ⟶ x'} {g : b' ⟶ y'}
+    {p : a ⟶ x} {q : b ⟶ y} {u : x' ⟶ x} {v : y' ⟶ y}
+    (s : CommSq h f p u) (t : CommSq k g q v)
+    (H : Companion h) (K : Conjoint k) (F : Conjoint f) (G : Companion g)
+    (P : Conjoint p) (Q : Companion q) (U : Companion u) (V : Conjoint v) (m : Loose a b) :
+    (Restriction.ofCompanionConjoint H m K).beckChevalley (Extension.ofConjointCompanion P m Q)
+        (Extension.ofConjointCompanion F (Restriction.ofCompanionConjoint H m K).loose G)
+        (Restriction.ofCompanionConjoint U (Extension.ofConjointCompanion P m Q).loose V) s t =
+      Globular.comp
+        (Globular.comp
+          (Globular.whiskerRight (associatorInv F.loose (H.loose ⊙ m) K.loose) G.loose)
+          (Globular.comp
+            (Globular.whiskerRight
+              (Globular.whiskerRight (associatorInv F.loose H.loose m) K.loose) G.loose)
+            (associator ((F.loose ⊙ H.loose) ⊙ m) K.loose G.loose)))
+        (Globular.comp
+          (hcomp (hcomp (beckChevalleyCell s.w.symm F H U P) (cellId m))
+            (beckChevalleyCell t.w K G Q V))
+          (Globular.comp
+            (associatorInv ((U.loose ⊙ P.loose) ⊙ m) Q.loose V.loose)
+            (Globular.comp
+              (Globular.whiskerRight
+                (Globular.whiskerRight (associator U.loose P.loose m) Q.loose) V.loose)
+              (Globular.whiskerRight (associator U.loose (P.loose ⊙ m) Q.loose) V.loose)))) := by
+  rw [Restriction.ofCompanionConjoint_beckChevalley_eq_hcomp s t rfl s.w t.w.symm rfl,
+    beckChevalleyCell_def, beckChevalleyCell_def,
+    hcomp_hcomp_eq_associatorInv_vcomp _ (hcomp _ (cellId m)), hcomp_vcomp_globular_left_left,
+    hcomp_hcomp_eq_associatorInv_vcomp _ _ (cellId m), hcomp_vcomp_globular_left_left,
+    hcomp_vcomp_globular_left_left,
+    hcomp_hcomp_eq_associator_vcomp (hcomp (hcomp _ _) (cellId m))]
+  -- Every remaining cell is globular; normalize to right-nested globular composites. The two
+  -- sides then differ only in their endpoints, which on the left are the `loose` fields of the
+  -- formula structures and hence agree by definition.
+  simp only [← Globular.comp_def, Globular.comp_assoc]
+  rfl
 
 namespace IsEquipment
 
@@ -310,14 +320,10 @@ theorem beckChevalley_eq_comp_hcomp_beckChevalleyCell (s : CommSq h f p u)
               (Globular.whiskerRight (associator (Companion.choose u).loose
                 ((Conjoint.choose p).loose ⊙ m) (Companion.choose q).loose)
                 (Conjoint.choose v).loose)))) := by
-  rw [beckChevalley_eq_hcomp, beckChevalleyCell_def, beckChevalleyCell_def,
-    hcomp_hcomp_eq_associatorInv_vcomp _ (hcomp _ (cellId m)), hcomp_vcomp_vcomp_globular,
-    hcomp_hcomp_eq_associatorInv_vcomp _ _ (cellId m), hcomp_vcomp_vcomp_globular,
-    hcomp_vcomp_vcomp_globular,
-    hcomp_hcomp_eq_associator_vcomp (hcomp (hcomp _ _) (cellId m))]
-  -- Every remaining cell is globular; normalize to right-nested globular composites. The two
-  -- sides then differ only in their endpoints, written with `restrict` and `extend` on the left.
-  simp only [← Globular.comp_def, Globular.comp_assoc, restrict, extend]
+  rw [beckChevalley_eq_hcomp,
+    ← Restriction.ofCompanionConjoint_beckChevalley_eq_hcomp s t rfl s.w t.w.symm rfl]
+  exact Restriction.ofCompanionConjoint_beckChevalley_eq_comp_hcomp_beckChevalleyCell s t _ _ _ _
+    _ _ _ _ m
 
 end IsEquipment
 
