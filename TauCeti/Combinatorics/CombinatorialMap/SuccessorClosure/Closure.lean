@@ -25,12 +25,16 @@ from `i` to `j`, then the departing end `(j, true)`. The rotation `closureRotati
 these slices along the `σ`-orbits of the vertices. For each face of `T` that has active corners
 without successor, there is an extra vertex of that face, around which the rotation lists the ends
 `(i, false)` of these corners in decreasing contour order; when `T` has one face, as for a tree,
-this is a single vertex `v*`. When the bits are read as ends of arcs, these are the cyclic orders
-of the planar closure of Cori–Vauquelin–Schaeffer and Bouttier–Di Francesco–Guitter.
+this is a single vertex `v*`. When `T` is a plane tree and the labels satisfy the unit-drop
+condition `TauCeti.CombinatorialMap.IsUnitDrop`, as for labelled trees and mobiles, the arcs can be
+drawn without crossings, and these are the cyclic orders of the planar closure of
+Cori–Vauquelin–Schaeffer and Bouttier–Di Francesco–Guitter. Without the unit-drop condition arcs can
+cross. Planarity is not proved here.
 
 For every finite map and every `σ`-stable set of active corners, the closure rotation is a
-permutation of `A × Bool`, so the closed map `TauCeti.CombinatorialMap.closureMap` exists. The
-case with all corners active is `bijective_closureRotation_tree`.
+permutation of `A × Bool`, so the closed map `TauCeti.CombinatorialMap.closureMap` exists. This
+does not need the unit-drop condition. The case with all corners active is
+`bijective_closureRotation_tree`.
 
 ## Main definitions
 
@@ -50,6 +54,10 @@ case with all corners active is `bijective_closureRotation_tree`.
   `TauCeti.CombinatorialMap.closureRotation_false_of_closureSucc_eq_some`,
   `TauCeti.CombinatorialMap.closureRotation_false_of_closureSucc_eq_none`: the values of the
   closure rotation in the four cases.
+* `TauCeti.CombinatorialMap.closureCorner_closureTarget`,
+  `TauCeti.CombinatorialMap.closureCorner_closureRotation_true_of_mem`,
+  `TauCeti.CombinatorialMap.closureCorner_closureRotation_false`: the corners at which a closure
+  target and the images of the closure rotation sit.
 * `TauCeti.CombinatorialMap.bijective_closureRotation`,
   `TauCeti.CombinatorialMap.bijective_closureRotation_tree`: the closure rotation is a permutation
   for a finite map with a `σ`-stable set of active corners, and for a finite map with all corners
@@ -209,8 +217,9 @@ private theorem closureTarget_eq_or_closureSucc_eq {j : D} (hj : j ∈ A)
       ((mem_closureArrivals_iff (T := T) (ℓ := ℓ) (A := A)).mp
         (inducedMap_mem_closureArrivals_of_ne T ℓ A hy)).2⟩
 
-/-- The corner of a closure target is `j`. -/
-private theorem closureCorner_closureTarget {j : D} (hj : j ∈ A)
+/-- The closure target of any position of the closure corner set of `j` sits at the corner `j`. -/
+@[simp]
+theorem closureCorner_closureTarget {j : D} (hj : j ∈ A)
     (x : T.closureCornerSet ℓ A j) :
     T.closureCorner ℓ A (closureTarget T ℓ A j hj x) = some j := by
   rcases closureTarget_eq_or_closureSucc_eq T ℓ A hj x with ⟨h, h'⟩ | ⟨h, h'⟩ <;>
@@ -302,23 +311,19 @@ theorem closureCorner_closureRotation_true_of_mem {d : A} (hσ : T.σ d.val ∈ 
   rw [closureRotation_true_of_mem T ℓ A hσ]
   exact closureCorner_closureTarget T ℓ A hσ _
 
-/-- An arriving end with successor `j` sits at `j` after the rotation. -/
-theorem closureCorner_closureRotation_false_of_closureSucc_eq_some {i : A} {j : D}
-    (hsucc : T.closureSucc ℓ A i.val = some j) :
-    T.closureCorner ℓ A (T.closureRotation ℓ A (i, false)) = some j := by
-  rw [closureRotation_false_of_closureSucc_eq_some T ℓ A hsucc]
-  exact closureCorner_closureTarget T ℓ A (mem_of_closureSucc_eq_some hsucc) _
-
-/-- An arriving end without successor rotates into an extra vertex. -/
-theorem closureCorner_closureRotation_false_of_closureSucc_eq_none {i : A}
-    (hnone : T.closureSucc ℓ A i.val = none) :
-    T.closureCorner ℓ A (T.closureRotation ℓ A (i, false)) = none := by
-  rw [closureRotation_false_of_closureSucc_eq_none T ℓ A hnone]
-  have hZ : inducedMap T.facePerm.symm {x | x ∈ A ∧ T.closureSucc ℓ A x = none} i.val ∈
-      {x | x ∈ A ∧ T.closureSucc ℓ A x = none} :=
-    mapsTo_inducedMap T.facePerm.symm {x | x ∈ A ∧ T.closureSucc ℓ A x = none}
-      ⟨i.property, hnone⟩
-  simp [closureCorner, hZ.2]
+/-- The image of an arriving end `(i, false)` under the rotation sits at the successor of `i`, or at
+an extra vertex when `i` has no successor. So the rotation preserves the value of `closureCorner` at
+an arriving end. -/
+@[simp]
+theorem closureCorner_closureRotation_false (i : A) :
+    T.closureCorner ℓ A (T.closureRotation ℓ A (i, false)) = T.closureSucc ℓ A i.val := by
+  cases h : T.closureSucc ℓ A i.val with
+  | none =>
+      rw [closureRotation_false_of_closureSucc_eq_none T ℓ A h, closureCorner_false]
+      exact (mapsTo_inducedMap T.facePerm.symm {x | x ∈ A ∧ T.closureSucc ℓ A x = none}
+        ⟨i.property, h⟩).2
+  | some j =>
+      rw [closureRotation_false_of_closureSucc_eq_some T ℓ A h, closureCorner_closureTarget]
 
 /-! ### The closed map -/
 
@@ -384,16 +389,6 @@ private theorem closureRotation_false_some_data {i : A} {j : D}
     inducedMap_eq_closureTarget_fst T ℓ A (mem_of_closureSucc_eq_some hsucc)
       ⟨i.val, mem_closureCornerSet_of_closureSucc T ℓ A i.property hsucc⟩⟩
 
-/-- The corner used by the image of an arriving end under the closure rotation is the successor of
-its corner, whether or not a successor exists. -/
-private theorem closureCorner_closureRotation_false {i : A} :
-    T.closureCorner ℓ A (T.closureRotation ℓ A (i, false)) = T.closureSucc ℓ A i.val := by
-  cases h : T.closureSucc ℓ A i.val with
-  | none =>
-      simpa [h] using closureCorner_closureRotation_false_of_closureSucc_eq_none T ℓ A h
-  | some j =>
-      simpa [h] using closureCorner_closureRotation_false_of_closureSucc_eq_some T ℓ A h
-
 /-- If two images under the closure rotation sit at corners `j` and `j'` with first-return
 preimages `x` and `y`, then they agree only if `j = j'` and `x = y`. -/
 private theorem closureRotation_data_inj [Finite D]
@@ -438,8 +433,8 @@ private theorem closureRotation_false_false_injective [Finite D]
     {d e : A} (h : T.closureRotation ℓ A (d, false) =
       T.closureRotation ℓ A (e, false)) : d = e := by
   have hsucc : T.closureSucc ℓ A d.val = T.closureSucc ℓ A e.val := by
-    rw [← closureCorner_closureRotation_false (T := T) (ℓ := ℓ) (A := A) (i := d),
-      ← closureCorner_closureRotation_false (T := T) (ℓ := ℓ) (A := A) (i := e), h]
+    rw [← closureCorner_closureRotation_false T ℓ A d,
+      ← closureCorner_closureRotation_false T ℓ A e, h]
   cases hs : T.closureSucc ℓ A d.val with
   | none =>
       have hse : T.closureSucc ℓ A e.val = none := by rw [← hsucc]; exact hs

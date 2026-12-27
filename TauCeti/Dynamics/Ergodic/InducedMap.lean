@@ -33,6 +33,8 @@ is, first entering `A` at time `n`, inside `B`. These sets are disjoint, so `μ 
 
 ## Main results
 
+* `TauCeti.inducedMap_eq_of_iterate_eq_of_forall_notMem`: the induced map sends a point to its first
+  visit to `A` after time `0`.
 * `TauCeti.inducedMap_mem`: points with finite return time return to `A`.
 * `TauCeti.mapsTo_inducedMap`: the induced map sends `A` into `A`.
 * `TauCeti.exists_iterate_inducedMap_eq`: visits to `A` are iterates of the induced map.
@@ -69,6 +71,15 @@ theorem inducedMap_def (T : X → X) (A : Set X) (x : X) :
 theorem inducedMap_eq_iterate_of_positiveReturnTime_eq {T : X → X} {A : Set X} {x : X} {n : ℕ}
     (h : positiveReturnTime T A x = n) : inducedMap T A x = T^[n] x := by
   rw [inducedMap_def, h, ENat.toNat_natCast]
+
+/-- If the orbit of `x` is at `y ∈ A` at a time `n > 0` and does not visit `A` at the times
+`1, …, n - 1`, then the induced map sends `x` to `y`. -/
+theorem inducedMap_eq_of_iterate_eq_of_forall_notMem {T : X → X} {A : Set X} {x y : X} {n : ℕ}
+    (hn : 0 < n) (hxy : T^[n] x = y) (hy : y ∈ A) (hlt : ∀ i, 0 < i → i < n → T^[i] x ∉ A) :
+    inducedMap T A x = y := by
+  subst hxy
+  exact inducedMap_eq_iterate_of_positiveReturnTime_eq
+    ((positiveReturnTime_eq_coe_iff hn).2 ⟨hy, hlt⟩)
 
 /-- Where the return time is infinite, the induced map fixes the point. -/
 @[simp]
