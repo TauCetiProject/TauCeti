@@ -11,7 +11,7 @@ import TauCeti.Analysis.Normed.Operator.Dense
 /-!
 # Weak limits of bounded families from test vectors with dense span
 
-Let `u i` be vectors of a real or complex inner product space, eventually bounded by `C` along a
+Let `u i` be vectors of a real or complex seminormed inner product space, eventually bounded by `C` along a
 filter `l`. If the inner products `⟪u i, d⟫` converge along `l` for every `d` in a set `D` with
 dense span, then there is a continuous linear functional `φ` such that `⟪u i, g⟫ → φ g` along `l`
 for every vector `g`. This is `TauCeti.exists_tendsto_inner_of_dense_span`, the case of the
@@ -48,10 +48,14 @@ theorem abs_inner_sub_inner_le_of_norm_le {x g d : H} {C δ : ℝ} (hx : ‖x‖
     (mul_le_mul hx ?_ (norm_nonneg _) ((norm_nonneg _).trans hx))
   rwa [← dist_eq_norm]
 
-variable {𝕜 F : Type*} [RCLike 𝕜] [NormedAddCommGroup F] [InnerProductSpace 𝕜 F]
+variable {𝕜 F : Type*} [RCLike 𝕜]
+
+section Seminormed
+
+variable [SeminormedAddCommGroup F] [InnerProductSpace 𝕜 F]
 
 /-- **Weak limits of functionals from test vectors with dense span.** If vectors `u i` of a real or
-complex inner product space are eventually bounded by `C` along a filter `l`, and `⟪u i, d⟫`
+complex seminormed inner product space are eventually bounded by `C` along a filter `l`, and `⟪u i, d⟫`
 converges along `l` for every `d` in a set with dense span, then there is a continuous linear
 functional `φ` such that `⟪u i, g⟫ → φ g` along `l` for every `g`. -/
 theorem exists_tendsto_inner_of_dense_span {ι : Type*} {l : Filter ι} {u : ι → F} {C : ℝ}
@@ -63,7 +67,9 @@ theorem exists_tendsto_inner_of_dense_span {ι : Type*} {l : Filter ι} {u : ι 
       (hC.mono fun i hi ↦ by rwa [innerSL_apply_norm])
       fun d hd ↦ by simpa only [innerSL_apply_apply] using hlim d hd
 
-variable [CompleteSpace F]
+end Seminormed
+
+variable [NormedAddCommGroup F] [InnerProductSpace 𝕜 F] [CompleteSpace F]
 
 /-- **Weak limits from test vectors with dense span.** Let vectors `u i` of a real or complex
 Hilbert space `F` be eventually bounded by `C` along a nontrivial filter `l`. If `⟪u i, d⟫`
