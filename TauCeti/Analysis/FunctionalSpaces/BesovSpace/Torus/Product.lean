@@ -29,8 +29,8 @@ The product is Bony's decomposition `T_u v + T_v u + R(u, v)`. The first and the
 is a function in `L^{p₂}(𝕋ᵈ)`. The decomposition depends on a bump function and a gap `N`, but the
 product does not depend on `N`: it is the limit of the products `S_M u · S_M v` of the
 low-frequency cut-offs. On Fourier coefficients the product is the convolution
-`(u v)(n) = ∑ₘ u(m) v(n - m)` whenever this series converges absolutely, and if `u` is a function,
-the product is the pointwise product.
+`(u v)(n) = ∑ₘ u(m) v(n - m)` whenever this series converges absolutely, and if `u` is a function in
+`L^{p₃}(𝕋ᵈ)` with `1/p₃ + 1/p₂ ≤ 1`, the product is the pointwise product.
 
 ## Main declarations
 
@@ -47,7 +47,7 @@ the product is the pointwise product.
   `TauCeti.UnitAddTorus.BesovSpace.coeff_smulL_monomial_right`) and by smooth functions
   (`TauCeti.UnitAddTorus.BesovSpace.coeff_smulL_eq_coeff_smulLeftCLM`) as special cases.
 * `TauCeti.UnitAddTorus.BesovSpace.coeff_smulL_eq_mFourierCoeff_lpSMul`: if `u` is a function in
-  some `L^{p₃}(𝕋ᵈ)`, the product `u v` is the pointwise product.
+  `L^{p₃}(𝕋ᵈ)` with `1/p₃ + 1/p₂ ≤ 1`, the product `u v` is the pointwise product.
 * `TauCeti.UnitAddTorus.BesovSpace.exists_norm_timeWeighted_bilinear_smulL_apply_apply_le`: the
   product of time-weighted continuous functions with values in the two spaces.
 
@@ -359,9 +359,10 @@ private theorem tendsto_mFourierCoeff_lowPassLp_smul_toLpCLM {r₀ p₃ : ℝ≥
   linarith
 
 /-- **The product of two functions is their pointwise product.** Let `u ∈ B^α_{p₁,q₁}(𝕋ᵈ)` have
-the Fourier coefficients of a function `f ∈ L^{p₃}(𝕋ᵈ)`, and let `1/r₀ = 1/p₃ + 1/p₂`. Then
-`u v` has the Fourier coefficients of the pointwise product, an element of `L^{r₀}(𝕋ᵈ)`, of `f` with
-the function `toLpCLM φ p₂ q₂ _ v ∈ L^{p₂}(𝕋ᵈ)` of `v`. -/
+the Fourier coefficients of a function `f ∈ L^{p₃}(𝕋ᵈ)`, and let `1/r₀ = 1/p₃ + 1/p₂ ≤ 1`, so that
+the products of functions in `L^{p₃}(𝕋ᵈ)` and `L^{p₂}(𝕋ᵈ)` are integrable. Then `u v` has the
+Fourier coefficients of the pointwise product, an element of `L^{r₀}(𝕋ᵈ)`, of `f` with the function
+`toLpCLM φ p₂ q₂ _ v ∈ L^{p₂}(𝕋ᵈ)` of `v`. -/
 theorem coeff_smulL_eq_mFourierCoeff_lpSMul (r₀ : ℝ≥0∞) {p₃ : ℝ≥0∞} [Fact (1 ≤ p₃)]
     [Fact (1 ≤ r₀)] [p₃.HolderTriple p₂ r₀] (hα : α < 0) (hαβ : 0 < α + β)
     {u : BesovSpace φ α p₁ q₁} (v : BesovSpace φ β p₂ q₂)

@@ -55,9 +55,10 @@ roles of `u` and `v` exchanged.
   `TauCeti.UnitAddTorus.BesovSpace.exists_norm_paraproductNegCLM_le` and
   `TauCeti.UnitAddTorus.BesovSpace.exists_norm_resonantCLM_le`: their operator norms are bounded
   uniformly in the exponents.
-* `TauCeti.UnitAddTorus.BesovSpace.paraproductNegCLM_eq_zero_of_forall_ne` and
+* `TauCeti.UnitAddTorus.BesovSpace.paraproductLpCLM_eq_zero_of_forall_ne`,
+  `TauCeti.UnitAddTorus.BesovSpace.paraproductNegCLM_eq_zero_of_forall_ne` and
   `TauCeti.UnitAddTorus.BesovSpace.coeff_resonantCLM_of_forall_ne`: for two factors carried by the
-  same block, the paraproduct vanishes and the resonant term is the product.
+  same block, both paraproducts vanish and the resonant term is the product.
 
 ## References
 
@@ -156,6 +157,18 @@ theorem mFourierCoeff_littlewoodPaleyBlockLp_smul_sum_eq_zero {N j : ℕ} {t : F
   rw [mFourierCoeffCLM_apply]
   refine mFourierCoeff_littlewoodPaleyBlockLp_eq_zero_of_lt_norm (lt_of_le_of_lt ?_ hm)
   exact mul_le_mul_of_nonneg_right (pow_le_pow_right₀ one_le_two (ht k hk)) φ.rOut_pos.le
+
+/-- **Vanishing of a term of the paraproduct `T_c c'`.** If for every `k` with `k + N < j` one of
+the blocks `Δₖ c` and `Δⱼ c'` vanishes, then `S_{j-N} c · Δⱼ c' = 0`. -/
+theorem lowPassLp_smul_littlewoodPaleyBlockLp_eq_zero (N j : ℕ) {c c' : (d → ℤ) → ℂ}
+    (h : ∀ k, k + N < j →
+      littlewoodPaleyBlockLp φ p₁ k c = 0 ∨ littlewoodPaleyBlockLp φ p₂ j c' = 0) :
+    (lowPassLp φ p₁ (j - N) c • littlewoodPaleyBlockLp φ p₂ j c' :
+      Lp ℂ r (volume : Measure (UnitAddTorus d))) = 0 := by
+  by_cases hj : littlewoodPaleyBlockLp φ p₂ j c' = 0
+  · rw [hj, Lp.smul_zero]
+  · rw [lowPassLp_eq_sum, Finset.sum_eq_zero fun k hk ↦
+      (h k (by rw [Finset.mem_range] at hk; omega)).resolve_right hj, Lp.zero_smul]
 
 end Products
 
@@ -525,6 +538,20 @@ variable {φ : ContDiffBump (0 : EuclideanSpace ℝ d)} {N : ℕ} {α β : ℝ}
   [Fact (1 ≤ q₁)] [Fact (1 ≤ q₂)] [Fact (1 ≤ q)] [q₁.HolderTriple q₂ q] {j₀ : ℕ}
   {u : BesovSpace φ α p₁ q₁} {v : BesovSpace φ β p₂ q₂}
 
+/-- **The paraproduct of two factors of the same frequency vanishes**, for a low-frequency factor
+in `L^{p₁}(𝕋ᵈ)`. If every block of `f` and of `v` other than the `j₀`-th vanishes, then
+`T_f v = 0`. -/
+theorem paraproductLpCLM_eq_zero_of_forall_ne (hN : φ.rOut < 2 ^ N * φ.rIn)
+    {f : Lp ℂ p₁ (volume : Measure (UnitAddTorus d))} {v : BesovSpace φ β p₂ q}
+    (hf : ∀ k ≠ j₀, littlewoodPaleyBlockLp φ p₁ k (mFourierCoeff f) = 0)
+    (hv : ∀ k ≠ j₀, littlewoodPaleyBlockLp φ p₂ k v.coeff = 0) :
+    paraproductLpCLM r hN f v = 0 := by
+  refine ext ((hasSum_paraproductLpCLM (r := r) hN f v).unique
+    (hasSum_zero.congr_fun fun j ↦ funext fun n ↦ ?_))
+  rw [lowPassLp_smul_littlewoodPaleyBlockLp_eq_zero N j fun k hkj ↦
+      (eq_or_ne j j₀).imp (fun hj ↦ hf k (by omega)) (hv j),
+    ← mFourierCoeffCLM_apply, map_zero, Pi.zero_apply]
+
 /-- **The paraproduct of two factors of the same frequency vanishes.** If every block of `u` and of
 `v` other than the `j₀`-th vanishes, as for two exponentials `eₙ` with `‖n‖ = 2^{j₀}` when
 `1 ≤ φ.rIn` and `φ.rOut ≤ 2`, then `T_u v = 0`. -/
@@ -533,15 +560,10 @@ theorem paraproductNegCLM_eq_zero_of_forall_ne (hN : φ.rOut < 2 ^ N * φ.rIn) (
     (hv : ∀ k ≠ j₀, littlewoodPaleyBlockLp φ p₂ k v.coeff = 0) :
     paraproductNegCLM r q hN hα u v = 0 := by
   refine ext ((hasSum_paraproductNegCLM (r := r) (q := q) hN hα u v).unique
-    (hasSum_zero.congr_fun fun j ↦ ?_))
-  have h : (lowPassLp φ p₁ (j - N) u.coeff • littlewoodPaleyBlockLp φ p₂ j v.coeff :
-      Lp ℂ r (volume : Measure (UnitAddTorus d))) = 0 := by
-    rcases eq_or_ne j j₀ with rfl | hj
-    · rw [lowPassLp_eq_sum, Finset.sum_eq_zero fun k hk ↦
-        hu k (by rw [Finset.mem_range] at hk; omega), Lp.zero_smul]
-    · rw [hv j hj, Lp.smul_zero]
-  funext n
-  rw [h, ← mFourierCoeffCLM_apply, map_zero, Pi.zero_apply]
+    (hasSum_zero.congr_fun fun j ↦ funext fun n ↦ ?_))
+  rw [lowPassLp_smul_littlewoodPaleyBlockLp_eq_zero N j fun k hkj ↦
+      (eq_or_ne j j₀).imp (fun hj ↦ hu k (by omega)) (hv j),
+    ← mFourierCoeffCLM_apply, map_zero, Pi.zero_apply]
 
 /-- **The resonant term of two factors of the same frequency is their product.** If every block of
 `u` and of `v` other than the `j₀`-th vanishes, then `R(u, v) = Δ_{j₀} u · Δ_{j₀} v`. -/
