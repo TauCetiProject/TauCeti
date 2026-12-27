@@ -201,7 +201,7 @@ kernel; for `s = 0` both sides vanish, because `P ^ 0 = 1` and `Real.log 1 = 0`.
 @[simp]
 theorem PosSemidef.cfc_log_rpow {P : Matrix n n 𝕜} (hP : P.PosSemidef) (s : ℝ) :
     cfc Real.log (P ^ s) = s • cfc Real.log P :=
-  TauCeti.cfc_log_rpow hP.nonneg P.finite_real_spectrum s
+  TauCeti.cfc_log_rpow hP.nonneg (P.finite_real_spectrum.continuousOn _) s
 
 /-- Every real power `P ↦ P ^ s` is `C^n` on the positive definite matrices, for every
 `n : ℕ∞ω`. -/

@@ -23,15 +23,15 @@ import TauCeti.LinearAlgebra.Matrix.Kronecker.Basic
 For a positive definite first argument and a positive semidefinite second argument, the
 determinant of the weighted geometric mean is the weighted product of the determinants. On the
 commuting tensor pair `1 ⊗ₖ B`, `A ⊗ₖ 1`, the weighted geometric mean is the Kronecker product
-of real powers `A ^ p ⊗ₖ B ^ (1 - p)`. A single congruence carries the identity and two real
-powers of `A^(-1/2) B A^(-1/2)` to the weighted geometric mean and to `A` and `B`.
+of real powers `A ^ p ⊗ₖ B ^ (1 - p)`. A single congruence carries the real powers of
+`A^(-1/2) B A^(-1/2)` to the weighted geometric means of `A` and `B` at all weights.
 
 ## Main results
 
 * `Matrix.PosDef.wgm_eq_rpow_mul_rpow`: the usual product formula for commuting arguments.
 * `Matrix.PosDef.det_wgm`: determinant of the weighted geometric mean.
-* `Matrix.PosDef.exists_isUnit_conjTranspose_mul_eq_wgm`: `A #ₜ B`, `A` and `B` are
-  simultaneously congruent to `1`, `P^(-t)` and `P^(1-t)` for `P = A^(-1/2) B A^(-1/2)`.
+* `Matrix.PosDef.exists_isUnit_conjTranspose_mul_eq_wgm`: one congruence carries `P^(r - t)` to
+  `A #ᵣ B` for every `r`, where `P = A^(-1/2) B A^(-1/2)`.
 * `Matrix.PosDef.wgm_one_kronecker_kronecker_one`: the commuting pair `1 ⊗ₖ B` and `A ⊗ₖ 1` of
   positive definite matrices has weighted geometric mean `A ^ p ⊗ₖ B ^ (1 - p)`.
 -/
@@ -121,43 +121,28 @@ theorem PosDef.det_wgm (hA : A.PosDef) (hB : B.PosSemidef) (t : ℝ) :
   simp only [RCLike.ofReal_re]
   exact_mod_cast Real.mul_inv_mul_rpow_eq_rpow_one_sub_mul_rpow t hAd
 
-/-- **Simultaneous congruence to the identity.** For positive definite `A` and `B`, every weight
-`t` and `P = A^(-1/2) B A^(-1/2)`, the invertible matrix `Y = P^(t/2) A^(1/2)` carries `1`,
-`P^(-t)` and `P^(1-t)` to `A #ₜ B`, `A` and `B` under the congruence `X ↦ Yᴴ X Y`. -/
+/-- **Simultaneous congruence along the geodesic.** For positive definite `A` and `B`, every weight
+`t` and `P = A^(-1/2) B A^(-1/2)`, there is an invertible matrix `Y` whose congruence
+`X ↦ Yᴴ X Y` carries `P^(r - t)` to `A #ᵣ B` for every `r`. At `r = t`, `0` and `1` it carries
+`1`, `P^(-t)` and `P^(1-t)` to `A #ₜ B`, `A` and `B`. -/
 theorem PosDef.exists_isUnit_conjTranspose_mul_eq_wgm (hA : A.PosDef) (hB : B.PosDef) (t : ℝ) :
-    ∃ Y : Matrix n n 𝕜, IsUnit Y ∧ Yᴴ * Y = wgm t A B ∧
-      Yᴴ * ((CFC.sqrt A)⁻¹ * B * (CFC.sqrt A)⁻¹) ^ (-t) * Y = A ∧
-      Yᴴ * ((CFC.sqrt A)⁻¹ * B * (CFC.sqrt A)⁻¹) ^ (1 - t) * Y = B := by
+    ∃ Y : Matrix n n 𝕜, IsUnit Y ∧ ∀ r : ℝ,
+      Yᴴ * ((CFC.sqrt A)⁻¹ * B * (CFC.sqrt A)⁻¹) ^ (r - t) * Y = wgm r A B := by
   set S := CFC.sqrt A
   have hS : S.PosDef := isStrictlyPositive_iff_posDef.1 (hA.isStrictlyPositive.sqrt A)
-  have hdetS := (isUnit_iff_isUnit_det S).1 hS.isUnit
   set P := S⁻¹ * B * S⁻¹
   have hPs := (hA.posDef_inv_sqrt_mul_mul_inv_sqrt hB).isStrictlyPositive
-  -- Products of real powers of `P` add their exponents.
-  have hmul (x y z : ℝ) : P ^ x * P ^ y * P ^ z = P ^ (x + y + z) := by
-    rw [CFC.rpow_add hPs.isUnit, CFC.rpow_add hPs.isUnit]
   set F := P ^ (t / 2)
   have hF : F.PosDef := isStrictlyPositive_iff_posDef.1 (hPs.rpow P _)
   have hYh : (F * S)ᴴ = S * F := by rw [conjTranspose_mul, hF.isHermitian.eq, hS.isHermitian.eq]
-  refine ⟨F * S, hF.isUnit.mul hS.isUnit, ?_, ?_, ?_⟩
-  · have hFF : F * F = P ^ t := by rw [← CFC.rpow_add hPs.isUnit, add_halves]
-    calc (F * S)ᴴ * (F * S) = S * (F * F) * S := by simp only [hYh, Matrix.mul_assoc]
-      _ = wgm t A B := by
-          rw [hFF, wgm_eq_sqrt_mul_rpow_mul_sqrt t hB.posSemidef.nonneg,
-            ← nonsing_inv_eq_ringInverse]
-  · have h := hmul (t / 2) (-t) (t / 2)
-    rw [show t / 2 + -t + t / 2 = 0 by ring, CFC.rpow_zero P] at h
-    calc (F * S)ᴴ * P ^ (-t) * (F * S) = S * (F * P ^ (-t) * F) * S := by
-          simp only [hYh, Matrix.mul_assoc]
-      _ = A := by rw [h, Matrix.mul_one, CFC.sqrt_mul_sqrt_self A hA.posSemidef.nonneg]
-  · have h := hmul (t / 2) (1 - t) (t / 2)
-    rw [show t / 2 + (1 - t) + t / 2 = 1 by ring, CFC.rpow_one P] at h
-    calc (F * S)ᴴ * P ^ (1 - t) * (F * S) = S * (F * P ^ (1 - t) * F) * S := by
-          simp only [hYh, Matrix.mul_assoc]
-      _ = B := by
-          rw [h]
-          simp only [P, Matrix.mul_assoc, mul_nonsing_inv_cancel_left _ _ hdetS,
-            nonsing_inv_mul _ hdetS, Matrix.mul_one]
+  refine ⟨F * S, hF.isUnit.mul hS.isUnit, fun r ↦ ?_⟩
+  calc (F * S)ᴴ * P ^ (r - t) * (F * S) = S * (F * P ^ (r - t) * F) * S := by
+        simp only [hYh, Matrix.mul_assoc]
+    _ = S * P ^ r * S := by
+        rw [← CFC.rpow_add hPs.isUnit, ← CFC.rpow_add hPs.isUnit,
+          show t / 2 + (r - t) + t / 2 = r by ring]
+    _ = wgm r A B := by
+        rw [wgm_eq_sqrt_mul_rpow_mul_sqrt r hB.posSemidef.nonneg, ← nonsing_inv_eq_ringInverse]
 
 open scoped Kronecker in
 /-- **The commuting perspective at a tensor pair.** For positive definite `A` and `B`, the
