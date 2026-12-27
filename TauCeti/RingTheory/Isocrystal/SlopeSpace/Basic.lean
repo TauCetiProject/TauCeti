@@ -52,6 +52,8 @@ of an affine group.
   semilinear endomorphism of an algebra multiply like the pieces of a grading by `ℚ`.
 * `LinearMap.iSup_slopeSpace_eq_top_of_injective`: if `σ` fixes `π` and the slope spaces of `Φ`
   span, then so do those of every subobject.
+* `LinearMap.exists_hasNewtonSlopes_of_iSup_slopeSpace_eq_top`: if `σ` fixes `π` and the slope
+  spaces of `Φ` span a finite-dimensional space, then `Φ` has Newton slopes.
 
 The following assume that `σ` preserves a valuation `v` with `v π` neither `0` nor `1`.
 
@@ -465,6 +467,21 @@ theorem HasNewtonSlopes.iSup_slopeSpace_eq_top {ι : Type*} {s : ι → ℚ}
   rw [eq_top_iff, ← e.span_eq, Submodule.span_le]
   rintro _ ⟨i, rfl⟩
   exact Submodule.mem_iSup_of_mem (s i) (mem_slopeSpace_of_iterate_eq hr (ha i) (he i))
+
+/-- **Newton slopes from slope spaces.** If `σ` fixes `π` and the slope spaces of `Φ` span a
+finite-dimensional `V`, then `Φ` has Newton slopes. -/
+theorem exists_hasNewtonSlopes_of_iSup_slopeSpace_eq_top [FiniteDimensional L V] (hσπ : σ π = π)
+    (h : ⨆ q, Φ.slopeSpace π q = ⊤) :
+    ∃ s : Fin (finrank L V) → ℚ, Φ.HasNewtonSlopes π s := by
+  -- Choose a basis of `V` consisting of eigenvectors of iterates of `Φ`.
+  rw [iSup_slopeSpace] at h
+  obtain ⟨t, hts, hspan, hli⟩ :=
+    exists_linearIndependent L {x | ∃ (r : ℕ) (c : ℤ), 0 < r ∧ Φ^[r] x = π ^ c • x}
+  let e : Basis t L V := .mk hli (by rw [Subtype.range_coe, hspan, h])
+  have := Module.Finite.finite_basis e
+  choose r c hr hrc using fun i : t ↦ hts i.property
+  exact ⟨_, (hasNewtonSlopes_of_forall_iterate_eq hσπ e hr fun i ↦ by
+    simpa only [e, Basis.mk_apply] using hrc i).comp_equiv ((finBasis L V).indexEquiv e)⟩
 
 end AddCommGroup
 

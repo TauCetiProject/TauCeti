@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.Cocharacter.Weight
 public import TauCeti.Algebra.AlgebraicGroup.Dynamic.Points
 public import TauCeti.Algebra.AlgebraicGroup.SlopeProtorus.Basic
+import TauCeti.Algebra.Bialgebra.Hom.Basic
 import TauCeti.Algebra.Bialgebra.Hom.CodRestrictOfInjective
 import TauCeti.Algebra.Group.TypeTags.Hom
 import TauCeti.Data.Rat.ZMultiples
@@ -31,6 +32,8 @@ with weights multiplied by `n`.
 
 * `TauCeti.SlopeProtorus.exists_pos_forall_intCast_eq_mul_of_weightSpace_ne_bot`: clearing the
   denominators of the weights of a finitely generated representation.
+* `TauCeti.SlopeProtorus.weightSpace_le_weightSpace_toDiagonalizable_comp`: the weights of a
+  composite `D → D(X) → G`.
 * `TauCeti.SlopeProtorus.exists_pos_existsUnique_character_one_comp_eq`: **a positive multiple of a
   homomorphism from the slope protorus to an affine group of finite type is a cocharacter.**
 * `TauCeti.SlopeProtorus.weightSpace_scale_comp` and
@@ -96,6 +99,17 @@ theorem weightSpace_scale_comp (ν : H →ₐc[R] CoordinateRing R) {r : ℚ} (h
     DiagonalizableGroup.weightSpace_mapDomainBialgHom_comp_of_injective _ _
       ((AddMonoidHom.toMultiplicative_injective_iff _).mpr (mul_left_injective₀ hr))]
 
+/-- A vector of weight `x` for `D(X) → G` has weight `ν x` for the composite `D → D(X) → G` with the
+homomorphism attached to `ν : X → ℚ`. -/
+theorem weightSpace_le_weightSpace_toDiagonalizable_comp {X : Type*} [AddCommMonoid X]
+    (π : H →ₐc[R] MonoidAlgebra R (Multiplicative X)) (ν : X →+ ℚ) (x : X) :
+    DiagonalizableGroup.weightSpace V π.toCoalgHom (ofAdd x) ≤
+      DiagonalizableGroup.weightSpace V ((toDiagonalizable R ν).comp π).toCoalgHom
+        (ofAdd (ν x)) := by
+  rw [toDiagonalizable_def, BialgHom.comp_toCoalgHom,
+    DiagonalizableGroup.weightSpace_mapDomainBialgHom_comp]
+  exact le_iSup₂_of_le (ofAdd x) (by simp) le_rfl
+
 /-- For `q ≠ 0`, regard a cocharacter `l` as a homomorphism from the slope protorus through the
 character of slope `q`. Its vectors of weight `m q` are the vectors of weight `m` for `l`. -/
 theorem weightSpace_character_comp (l : H →ₐc[R] LaurentPolynomial R) {q : ℚ} (hq : q ≠ 0)
@@ -142,15 +156,26 @@ theorem exists_intCast_eq_mul_of_weightSpace_ne_bot {ν : H →ₐc[R] Coordinat
   -- integers.
   have hle : DiagonalizableGroup.weightSpace V ν.toCoalgHom (ofAdd q) ≤
       DiagonalizableGroup.weightSpace V ((scale R r).comp ν).toCoalgHom (ofAdd (q * r)) := by
-    rw [scale_def, toDiagonalizable_def, BialgHom.comp_toCoalgHom,
-      DiagonalizableGroup.weightSpace_mapDomainBialgHom_comp]
-    exact le_iSup₂_of_le (ofAdd q) (by simp) le_rfl
+    simpa only [scale_def, AddMonoidHom.mulRight_apply] using
+      weightSpace_le_weightSpace_toDiagonalizable_comp V ν (AddMonoidHom.mulRight r) q
   rw [← h, character_def, toDiagonalizable_def, BialgHom.comp_assoc, BialgHom.comp_toCoalgHom,
     DiagonalizableGroup.weightSpace_mapDomainBialgHom_comp] at hle
   refine eq_bot_iff.2 (hle.trans (iSup₂_le fun m hm ↦ (hq m.toAdd ?_).elim))
   simpa using congrArg toAdd hm
 
 /-! ### A multiple of a homomorphism from the slope protorus is a cocharacter -/
+
+variable (R H) in
+/-- The trivial cocharacter, regarded as a homomorphism from the slope protorus through the
+character of slope `q`, is the trivial homomorphism. -/
+@[simp]
+theorem character_comp_trivialCocharacter (q : ℚ) :
+    (character R q).comp (trivialCocharacter R H) =
+      (Bialgebra.unitBialgHom R (CoordinateRing R)).comp (Bialgebra.counitBialgHom R H) := by
+  ext x : 1
+  rw [BialgHom.comp_apply, trivialCocharacter_apply, LaurentPolynomial.C_eq_algebraMap,
+    AlgHomClass.commutes, BialgHom.comp_apply, Bialgebra.counitBialgHom_apply,
+    Bialgebra.unitBialgHom_apply]
 
 /-- The power `l ^ n` of a cocharacter, regarded as a homomorphism from the slope protorus through
 the character of slope `q`, is `l` regarded as one through the character of slope `n q`. -/
