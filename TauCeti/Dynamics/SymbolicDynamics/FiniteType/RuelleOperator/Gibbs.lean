@@ -121,6 +121,26 @@ theorem integral_comp_sftShift_iterate_mul_ruelleGibbsMeasure (H : IsRuelleEigen
         simp only [mul_apply, smul_apply, smul_eq_mul]
         ring
 
+/-- For the Gibbs measure `μ = h ν` of an eigentriple, the correlation of `f ∘ σ^n` and `g` is the
+integral of `f` against the error `r^(-n) L^n (g h) - (∫ g h dν) h` in the convergence of the
+iterates of the Ruelle operator. -/
+theorem integral_comp_sftShift_iterate_mul_sub_ruelleGibbsMeasure (H : IsRuelleEigentriple φ r h ν)
+    (f g : C(sftOneSided A, ℝ)) (n : ℕ) :
+    ∫ x, f ((sftShift A)^[n] x) * g x ∂ruelleGibbsMeasure h ν -
+      (∫ x, f x ∂ruelleGibbsMeasure h ν) * ∫ x, g x ∂ruelleGibbsMeasure h ν =
+        ∫ x, (f * ((r ^ n)⁻¹ • (ruelleOperator A φ ^ n) (g * h) -
+          (∫ y, (g * h) y ∂ν) • h)) x ∂ν := by
+  have := H.isProbabilityMeasure
+  have hg : ∫ x, g x ∂ruelleGibbsMeasure h ν = ∫ x, (g * h) x ∂ν := by
+    rw [H.integral_ruelleGibbsMeasure]
+    simp only [mul_apply, smul_eq_mul, mul_comm]
+  rw [H.integral_comp_sftShift_iterate_mul_ruelleGibbsMeasure, hg, H.integral_ruelleGibbsMeasure,
+    ← integral_mul_const]
+  refine (integral_sub ((f * ((r ^ n)⁻¹ • (ruelleOperator A φ ^ n) (g * h))).integrable ν)
+    (((h * f).integrable ν).mul_const _)).symm.trans (integral_congr_ae (ae_of_all _ fun x ↦ ?_))
+  simp only [mul_apply, sub_apply, smul_apply, smul_eq_mul]
+  ring
+
 /-- **Invariance.** The Gibbs measure of an eigentriple is invariant under the shift. -/
 theorem measurePreserving_sftShift_ruelleGibbsMeasure (H : IsRuelleEigentriple φ r h ν) :
     MeasurePreserving (sftShift A) (ruelleGibbsMeasure h ν) (ruelleGibbsMeasure h ν) := by

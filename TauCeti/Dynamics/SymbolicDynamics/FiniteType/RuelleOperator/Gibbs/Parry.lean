@@ -51,15 +51,18 @@ theorem eigenvalue_eq_root (H : IsRuelleEigentriple 0 r h ν) (P : ParryData A) 
   · rw [ruelleOperator_sftEvalZero (p := 0) (fun _ ↦ by simp), sftWeightMatrix_zero,
       ← Matrix.mulVec_transpose, P.left_eigen, map_smul]
 
-variable [DecidableEq α] [Nonempty α]
+variable [DecidableEq α]
 
 /-- If the transition matrix is primitive, the eigenvalue of the Ruelle operator of the zero
 potential is the spectral radius of the transition matrix. -/
 theorem ofReal_eigenvalue_eq_spectralRadius (H : IsRuelleEigentriple 0 r h ν)
     (hA : (sftTransitionMatrix ℝ A).IsPrimitive) :
     ENNReal.ofReal r = spectralRadius ℝ (sftTransitionMatrix ℝ A) := by
+  have : Nonempty α := H.nonempty.map fun x ↦ x.val 0
   obtain ⟨P⟩ := ParryData.nonempty hA.isIrreducible
   rw [H.eigenvalue_eq_root P, P.ofReal_root_eq_spectralRadius]
+
+variable [Nonempty α]
 
 /-- **The Gibbs measure of the zero potential is the Parry measure.** If the transition matrix is
 primitive, the Gibbs measure of the eigentriple of the zero potential is the one-sided stationary

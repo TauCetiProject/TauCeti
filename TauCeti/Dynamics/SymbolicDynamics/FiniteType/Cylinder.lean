@@ -105,11 +105,16 @@ theorem measurableSet_sftCylinder [MeasurableSpace (sftOneSided A)]
   (isClopen_sftCylinder x n).1.measurableSet
 
 /-- A real function on a one-sided subshift of finite type whose oscillation on the cylinders of
-length `m` is at most `K θ ^ m` for a `θ ∈ [0, 1)` is continuous. -/
-theorem continuous_of_forall_abs_sub_le_mul_pow {f : sftOneSided A → ℝ} {K θ : ℝ} (hθ₀ : 0 ≤ θ)
-    (hθ₁ : θ < 1)
+length `m` is at most `K θ ^ m` for a `θ < 1` is continuous. -/
+theorem continuous_of_forall_abs_sub_le_mul_pow {f : sftOneSided A → ℝ} {K θ : ℝ} (hθ₁ : θ < 1)
     (hf : ∀ (m : ℕ) (x y : sftOneSided A), (∀ k < m, x.val k = y.val k) →
       |f x - f y| ≤ K * θ ^ m) : Continuous f := by
+  rcases lt_or_ge θ 0 with hθ₀ | hθ₀
+  · -- For `θ < 0` the function is constant.
+    refine continuous_of_const fun x y ↦ ?_
+    have hK : K ≤ 0 := nonpos_of_mul_nonneg_left (by simpa using hf 1 x x fun _ _ ↦ rfl) hθ₀
+    have h : |f x - f y| ≤ K := by simpa using hf 0 x y (by simp)
+    exact sub_eq_zero.1 (abs_nonpos_iff.1 (h.trans hK))
   refine continuous_iff_continuousAt.2 fun x ↦ Metric.tendsto_nhds.2 fun ε hε ↦ ?_
   have hlim : Tendsto (fun m : ℕ ↦ K * θ ^ m) atTop (𝓝 0) := by
     simpa using (tendsto_pow_atTop_nhds_zero_of_lt_one hθ₀ hθ₁).const_mul K
