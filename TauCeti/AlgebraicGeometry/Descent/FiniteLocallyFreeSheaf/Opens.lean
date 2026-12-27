@@ -79,7 +79,8 @@ namespace FiniteLocallyFreeSheaf
 variable {X : Scheme.{u}} {E F : FiniteLocallyFreeSheaf X} {V V' W : X.Opens}
 
 /-- A morphism of finite locally free sheaves over an open `W`, as a section over `W` of the
-presheaf of morphisms of quasi-coherent modules. -/
+presheaf of morphisms of quasi-coherent modules. Such a section is, by
+definition of `qcohPseudofunctor`, a morphism of the pulled-back quasi-coherent modules. -/
 private noncomputable def toPresheafHom (W : X.Opens)
     (g : (pullback (ι W)).obj E ⟶ (pullback (ι W)).obj F) :
     (Descent.qcohPseudofunctor.presheafHom ((toQuasicoherent X).obj E)
@@ -105,6 +106,9 @@ private lemma map_toPresheafHom (h : V ≤ W)
     (g : (pullback (ι W)).obj E ⟶ (pullback (ι W)).obj F) :
     (Descent.qcohPseudofunctor.presheafHom _ _).map (overOfLE h).op (toPresheafHom W g) =
       toPresheafHom V (restrictOpenHom h g) :=
+  -- Restriction in `presheafHom` is `pullHom` by definition (`Pseudofunctor.presheafHom_map`). `rw`
+  -- can't use that lemma here, because the values of `qcohPseudofunctor` are categories of
+  -- quasi-coherent sheaves only by definition.
   ObjectProperty.hom_ext _ ((Descent.qcohPseudofunctor_pullHom_hom_eq (toPresheafHom W g)
     (X.homOfLE h) (ι V) (ι V) (X.homOfLE_ι h) (X.homOfLE_ι h)).trans
       (toModuleHom_restrictOpenHom_eq_pullbackCongr h g).symm)
@@ -207,34 +211,23 @@ theorem exists_glue_of_sup_eq_top (hV : V ⊔ V' = ⊤) (E F : FiniteLocallyFree
       restrictOpenHom inf_le_left s.hom ≫ e.hom = restrictOpenHom inf_le_right t.hom := by
   have hcover : Sieve.ofTwoArrows (ι V) (ι V') ∈ Scheme.fpqcTopology X :=
     Scheme.zariskiTopology_le_fpqcTopology X (Scheme.ofTwoArrows_mem_zariskiTopology hV)
-  have hE := Scheme.Modules.isFiniteLocallyFree_pullback (ι V) E.property
-  have hF := Scheme.Modules.isFiniteLocallyFree_pullback (ι V') F.property
-  obtain ⟨⟨(P : X.Modules), hP⟩, s, t, hst⟩ :=
-    Descent.exists_glue_of_pair (isPullback_opens_inf V V') hcover
-      ⟨_, Scheme.Modules.isQuasicoherent_of_isFiniteLocallyFree _ hE⟩
-      ⟨_, Scheme.Modules.isQuasicoherent_of_isFiniteLocallyFree _ hF⟩
-      ((Scheme.Modules.pullbackComp _ (ι V)).app E.obj ≪≫
-        (Scheme.Modules.pullbackCongr (X.homOfLE_ι inf_le_left)).app E.obj ≪≫
-        asIso (toModuleHom e.hom) ≪≫
-        ((Scheme.Modules.pullbackCongr (X.homOfLE_ι inf_le_right)).app F.obj).symm ≪≫
-        ((Scheme.Modules.pullbackComp _ (ι V')).app F.obj).symm)
-  have : P.IsQuasicoherent := hP
-  dsimp only at s t hst
-  let G : FiniteLocallyFreeSheaf X :=
-    ⟨P, (Scheme.Modules.isFiniteLocallyFree_iff_forall_pullback_of_mem_fpqcTopology
-      (pairArrows (ι V) (ι V')) hcover P).mpr fun
-        | .left => (Scheme.Modules.isFiniteLocallyFree _).prop_of_iso s.symm hE
-        | .right => (Scheme.Modules.isFiniteLocallyFree _).prop_of_iso t.symm hF⟩
+  obtain ⟨G, s, t, hst⟩ := exists_glue_of_pair (isPullback_opens_inf V V') hcover
+    (Scheme.Modules.isFiniteLocallyFree_pullback (ι V) E.property)
+    (Scheme.Modules.isFiniteLocallyFree_pullback (ι V') F.property)
+    ((Scheme.Modules.pullbackComp _ (ι V)).app E.obj ≪≫
+      (Scheme.Modules.pullbackCongr (X.homOfLE_ι inf_le_left)).app E.obj ≪≫
+      asIso (toModuleHom e.hom) ≪≫
+      ((Scheme.Modules.pullbackCongr (X.homOfLE_ι inf_le_right)).app F.obj).symm ≪≫
+      ((Scheme.Modules.pullbackComp _ (ι V')).app F.obj).symm)
   let s' : (pullback (ι V)).obj G ≅ (pullback (ι V)).obj E := ObjectProperty.isoMk _
     (eqToIso (pullback_obj_obj _ G) ≪≫ s ≪≫ eqToIso (pullback_obj_obj _ E).symm)
   let t' : (pullback (ι V')).obj G ≅ (pullback (ι V')).obj F := ObjectProperty.isoMk _
     (eqToIso (pullback_obj_obj _ G) ≪≫ t ≪≫ eqToIso (pullback_obj_obj _ F).symm)
-  have hs' : toModuleHom s'.hom = s.hom := by simp [toModuleHom_def, s', G]
-  have ht' : toModuleHom t'.hom = t.hom := by simp [toModuleHom_def, t', G]
+  have hs' : toModuleHom s'.hom = s.hom := by simp [toModuleHom_def, s']
+  have ht' : toModuleHom t'.hom = t.hom := by simp [toModuleHom_def, t']
   refine ⟨G, s', t', hom_ext_of_toModuleHom_eq ?_⟩
   rw [toModuleHom_comp, toModuleHom_restrictOpenHom_eq_pullbackCongr,
     toModuleHom_restrictOpenHom_eq_pullbackCongr, hs', ht']
-  -- `G.obj` is `P` by definition.
   exact pullbackConj_comp_eq_of_glue _ _ _ s.hom t.hom (asIso (toModuleHom e.hom)) hst
 
 /-- **Vector bundles of rank `n` glue along two opens.** The sheaf obtained in

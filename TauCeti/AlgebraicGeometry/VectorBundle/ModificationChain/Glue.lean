@@ -163,10 +163,14 @@ def pullback (e : IsoOver V C D) (g : Y ⟶ X) {B B' : Fin k → Y.Opens} (h : �
     have hj := congrArg (pullbackOpenHom g hW)
       (e.comm j (inf_le_left.trans inf_le_left) (inf_le_left.trans inf_le_right) inf_le_right)
     simp only [pullbackOpenHom_comp, pullbackOpenHom_restrictOpenHom] at hj
-    exact congr($(restrictOpenHom_pullbackOpenHom g hA (h j) _) ≫
-        $(restrictOpenHom_pullbackOpenHom g hV le_rfl _)).trans <|
-      hj.trans congr($(restrictOpenHom_pullbackOpenHom g hV le_rfl _) ≫
-        $(restrictOpenHom_pullbackOpenHom g hA' (h' j) _)).symm
+    have hC := (congrArg (restrictOpenHom hA)
+      (ModificationChain.pullback_obj_modification_hom g h C.toModificationChain j)).trans
+        (restrictOpenHom_pullbackOpenHom g hA (h j) _)
+    have hD := (congrArg (restrictOpenHom hA')
+      (ModificationChain.pullback_obj_modification_hom g h' D.toModificationChain j)).trans
+        (restrictOpenHom_pullbackOpenHom g hA' (h' j) _)
+    exact congr($hC ≫ $(restrictOpenHom_pullbackOpenHom g hV le_rfl _)).trans <|
+      hj.trans congr($(restrictOpenHom_pullbackOpenHom g hV le_rfl _) ≫ $hD).symm
   trivialization_comp_app_last := by
     have he := congrArg (pullbackOpenHom g (V := g ⁻¹ᵁ V) le_rfl) e.trivialization_comp_app_last
     simp only [pullbackOpenHom_comp, pullbackOpenHom_map] at he

@@ -362,7 +362,7 @@ lemma Point.restrictLegs_eq_reindex (a : Point f p n T) {ι : J → I} (hι : ι
   (a.restrictLegs_eq_reindex Function.surjective_id h).trans a.reindex_id
 
 /-- Restricting to isolated legs in two stages is restricting once. -/
-lemma Point.restrictLegs_restrictLegs [Fintype K] (a : Point f p n T) (ι : J → I)
+@[simp] lemma Point.restrictLegs_restrictLegs [Fintype K] (a : Point f p n T) (ι : J → I)
     (h : LegsIsolated (Set.range ι) a.legs) (κ : K → J)
     (h' : LegsIsolated (Set.range κ) (a.restrictLegs ι h).legs) :
     (a.restrictLegs ι h).restrictLegs κ h' =
