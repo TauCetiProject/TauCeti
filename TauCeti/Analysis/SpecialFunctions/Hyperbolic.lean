@@ -11,6 +11,7 @@ public import Mathlib.Analysis.Complex.Trigonometric
 public import Mathlib.Analysis.SpecialFunctions.Arcosh
 public import Mathlib.Analysis.SpecialFunctions.Artanh
 public import Mathlib.Analysis.SpecialFunctions.Sigmoid
+public import Mathlib.Analysis.SpecialFunctions.Trigonometric.ArctanDeriv
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.DerivHyp
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Series
 import Mathlib.Analysis.Calculus.Deriv.Polynomial
@@ -74,6 +75,8 @@ derivative. These facts support changes of variable in hypergeometric differenti
 * `Real.abs_lt_arcosh_iff`, `Real.abs_le_arcosh_iff` and `Real.image_cosh_Ioi_abs` — for
   `1 ≤ u`, `|s| < arcosh u ↔ cosh s < u` and `|s| ≤ arcosh u ↔ cosh s ≤ u`, so `Real.cosh` maps
   `(|s|, ∞)` onto `(cosh s, ∞)`.
+* `Real.hasDerivAt_log_tanh_div_two` and `Real.hasDerivAt_two_mul_arctan_exp` give primitives
+  of the hyperbolic cosecant and secant, with limits `0` and `π` at positive infinity.
 * `Real.hasDerivAt_log_cosh`, `Real.abs_sub_log_two_le_log_cosh` and `Real.log_cosh_le_abs` —
   `log (cosh x)` has derivative `tanh x` and lies between `|x| - log 2` and `|x|`, so it is a
   smooth version of `|x|`.
@@ -505,6 +508,42 @@ theorem image_cosh_Ioi_abs (s : ℝ) : cosh '' Set.Ioi |s| = Set.Ioi (cosh s) :=
   rw [← cosh_abs s]
   exact continuous_cosh.continuousOn.image_Ioi_of_strictMonoOn
     (cosh_strictMonoOn.mono (Set.Ici_subset_Ici.2 (abs_nonneg s))) tendsto_cosh_atTop
+
+/-- A primitive of the hyperbolic cosecant away from zero. -/
+theorem hasDerivAt_log_tanh_div_two {x : ℝ} (hx : x ≠ 0) :
+    HasDerivAt (fun t : ℝ ↦ log (tanh (t / 2))) (1 / sinh x) x := by
+  have hsinh := sinh_ne_zero.mpr (div_ne_zero hx two_ne_zero)
+  have ht : tanh (x / 2) ≠ 0 := by
+    rw [tanh_eq_sinh_div_cosh]
+    exact div_ne_zero hsinh (cosh_pos _).ne'
+  refine (((hasDerivAt_tanh (x / 2)).comp (h₂ := Real.tanh) x
+    ((hasDerivAt_id' x).div_const 2)).log ht).congr_deriv ?_
+  have hs : sinh x = 2 * sinh (x / 2) * cosh (x / 2) := by
+    rw [← sinh_two_mul, mul_div_cancel₀ _ two_ne_zero]
+  simp only [Function.comp_apply, tanh_eq_sinh_div_cosh, hs]
+  field_simp [hsinh]
+
+open Filter Topology in
+/-- The logarithmic primitive of the hyperbolic cosecant vanishes at infinity. -/
+theorem tendsto_log_tanh_div_two_atTop :
+    Tendsto (fun x : ℝ ↦ log (tanh (x / 2))) atTop (𝓝 0) := by
+  simpa using (tendsto_tanh_atTop.comp (tendsto_id.atTop_div_const two_pos)).log
+    (by norm_num : (1 : ℝ) ≠ 0)
+
+/-- A primitive of the hyperbolic secant. -/
+theorem hasDerivAt_two_mul_arctan_exp (x : ℝ) :
+    HasDerivAt (fun t : ℝ ↦ 2 * arctan (exp t)) (1 / cosh x) x := by
+  refine ((hasDerivAt_exp x).arctan.const_mul 2).congr_deriv ?_
+  rw [cosh_eq, exp_neg]
+  field_simp
+  ring
+
+open Filter Topology in
+/-- The primitive of the hyperbolic secant tends to π at infinity. -/
+theorem tendsto_two_mul_arctan_exp_atTop :
+    Tendsto (fun x : ℝ ↦ 2 * arctan (exp x)) atTop (𝓝 π) := by
+  simpa only [Function.comp_apply, mul_div_cancel₀ π two_ne_zero] using
+    ((tendsto_arctan_atTop.mono_right nhdsWithin_le_nhds).comp tendsto_exp_atTop).const_mul 2
 
 /-- The derivative of `log (cosh x)` is `tanh x`. -/
 theorem hasDerivAt_log_cosh (x : ℝ) :

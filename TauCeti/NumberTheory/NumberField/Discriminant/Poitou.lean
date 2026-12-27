@@ -6,6 +6,7 @@ Authors: Codex
 module
 
 public import TauCeti.NumberTheory.NumberField.Discriminant.OdlyzkoKernel
+public import TauCeti.MeasureTheory.Integral.Cosh
 public import TauCeti.MeasureTheory.Integral.Hyperbolic
 public import Mathlib.NumberTheory.Harmonic.EulerMascheroni
 import TauCeti.Analysis.PositiveDefinite.Strip
@@ -14,12 +15,17 @@ import Mathlib.Analysis.SpecificLimits.Basic
 /-!
 # Poitou's test function for discriminant bounds
 
-Divide the dilated Odlyzko kernel by the hyperbolic cosine to give a transform with
-nonnegative real part on the entire critical strip. For positive radius the test function
-has compact support. Its quadratic departure from one controls the apparent singularity
-of the first archimedean integral at zero. The two tails and the pole integral are
-evaluated exactly. In the totally complex case the normalized expression increases
-strictly with positive degree and tends to a limit below `log (4π exp γ)`.
+`poitouTestFunction b x` divides the dilated Odlyzko kernel by the hyperbolic cosine.
+Its transform has nonnegative real part on the entire critical strip. For positive radius
+the test function has compact support. Its quadratic departure from one controls the
+apparent singularity of the first archimedean integral at zero. We evaluate both tails
+and the pole integral exactly.
+
+`poitouLowerBound n r₁ b` consists of the terms left in the explicit formula after dropping
+the prime and zero sums. In the totally complex case (`r₁ = 0`), we normalize by dividing
+by the degree `n`. For fixed `b > 0`, the quotient increases strictly with positive degree
+and tends to a limit below `log (4π exp γ)`. The number-field inequality
+`poitouLowerBound n r₁ b ≤ log |d_K|` remains to be proved.
 
 See A. M. Odlyzko, *Bounds for discriminants and related estimates for class numbers,
 regulators and zeros of zeta functions*, §§1–2, pp. 121–123, especially (2.3)–(2.5).
@@ -57,6 +63,18 @@ theorem poitouTestFunction_neg_right (b x : ℝ) :
 theorem poitouTestFunction_neg_left (b x : ℝ) :
     poitouTestFunction (-b) x = poitouTestFunction b x := by
   simp [poitouTestFunction_def, div_neg]
+
+/-- Taking the absolute value of the argument preserves the test function. -/
+@[simp]
+theorem poitouTestFunction_abs_right (b x : ℝ) :
+    poitouTestFunction b |x| = poitouTestFunction b x := by
+  rcases abs_choice x with h | h <;> simp [h]
+
+/-- Only the absolute value of the dilation parameter matters. -/
+@[simp]
+theorem poitouTestFunction_abs_left (b x : ℝ) :
+    poitouTestFunction |b| x = poitouTestFunction b x := by
+  rcases abs_choice b with h | h <;> simp [h]
 
 /-- The sign needed for each prime-power term in the explicit formula. -/
 theorem poitouTestFunction_nonneg (b x : ℝ) : 0 ≤ poitouTestFunction b x := by
@@ -121,10 +139,18 @@ theorem re_integral_poitouTestFunction_mul_exp_nonneg (b : ℝ) {s : ℂ}
 variable {b : ℝ}
 
 /-- Exact cutoff, including the two endpoints. -/
+@[simp]
 theorem poitouTestFunction_eq_zero_iff (hb : 0 < b) {x : ℝ} :
     poitouTestFunction b x = 0 ↔ b ≤ |x| := by
   rw [poitouTestFunction_def, div_eq_zero_iff, or_iff_left (cosh_pos _).ne',
     odlyzkoKernel_eq_zero_iff, abs_div, abs_of_pos hb, le_div_iff₀ hb, one_mul]
+
+/-- The test function is strictly positive precisely inside the cutoff. -/
+@[simp]
+theorem poitouTestFunction_pos_iff (hb : 0 < b) {x : ℝ} :
+    0 < poitouTestFunction b x ↔ |x| < b := by
+  rw [poitouTestFunction_def, div_pos_iff_of_pos_right (cosh_pos _), odlyzkoKernel_pos_iff,
+    abs_div, abs_of_pos hb, div_lt_one hb]
 
 /-- Value at half the support radius. -/
 theorem poitouTestFunction_half (hb : b ≠ 0) :
@@ -142,13 +168,10 @@ theorem support_poitouTestFunction (hb : 0 < b) :
 /-- Compact support for a nonzero dilation parameter. -/
 theorem hasCompactSupport_poitouTestFunction (hb : b ≠ 0) :
     HasCompactSupport (poitouTestFunction b) := by
-  have heq : poitouTestFunction b = poitouTestFunction |b| := by
-    rcases lt_or_gt_of_ne hb with h | h
-    · rw [abs_of_neg h, funext (poitouTestFunction_neg_left b)]
-    · rw [abs_of_pos h]
-  rw [heq, HasCompactSupport, tsupport, support_poitouTestFunction (abs_pos.mpr hb),
-    closure_Ioo (neg_lt_self (abs_pos.mpr hb)).ne]
-  exact isCompact_Icc
+  rw [funext (poitouTestFunction_def b)]
+  simpa only [Pi.mul_def, smul_eq_mul, inv_mul_eq_div, div_eq_mul_inv] using
+    (hasCompactSupport_odlyzkoKernel.comp_smul (inv_ne_zero hb)).mul_right
+      (f' := fun x ↦ (cosh (x / 2))⁻¹)
 
 /-- The transform integral converges at every complex argument. -/
 theorem integrable_poitouTestFunction_mul_exp (hb : b ≠ 0) (s : ℂ) :
@@ -158,7 +181,7 @@ theorem integrable_poitouTestFunction_mul_exp (hb : b ≠ 0) (s : ℂ) :
   exact Continuous.integrable_of_hasCompactSupport (by fun_prop) hc.mul_right
 
 /-- The positive half-line integral giving the pole contribution before multiplication by −4. -/
-theorem integral_Ioi_poitouTestFunction_mul_cosh (hb : 0 < b) :
+theorem integral_Ioi_zero_poitouTestFunction_mul_cosh (hb : 0 < b) :
     ∫ x in Ioi 0, poitouTestFunction b x * cosh (x / 2) = 4 * b / π ^ 2 := by
   simp_rw [poitouTestFunction_def, div_mul_cancel₀ _ (cosh_pos _).ne', div_eq_mul_inv]
   rw [integral_comp_mul_right_Ioi _ _ (inv_pos.mpr hb), zero_mul, integral_Ioi_odlyzkoKernel]
@@ -237,7 +260,7 @@ private theorem integrableOn_poitou_of_integrableOn_one_div (b : ℝ) {a : ℝ} 
   exact div_le_div_of_nonneg_right (sub_le_self _ (poitouTestFunction_nonneg _ _)) hd.le
 
 /-- The first archimedean integral converges despite its vanishing denominator at zero. -/
-theorem integrableOn_Ioi_one_sub_poitouTestFunction_div_two_mul_sinh (b : ℝ) :
+theorem integrableOn_Ioi_zero_one_sub_poitouTestFunction_div_two_mul_sinh (b : ℝ) :
     IntegrableOn (fun x ↦ (1 - poitouTestFunction b x) / (2 * sinh (x / 2))) (Ioi 0) := by
   rw [← Ioc_union_Ioi_eq_Ioi zero_le_one, integrableOn_union]
   constructor
@@ -255,14 +278,14 @@ theorem integrableOn_Ioi_one_sub_poitouTestFunction_div_two_mul_sinh (b : ℝ) :
       (integrableOn_Ioi_one_div_sinh one_half_pos)
 
 /-- The real-place integral converges on the positive half-line. -/
-theorem integrableOn_Ioi_one_sub_poitouTestFunction_div_two_mul_cosh (b : ℝ) :
+theorem integrableOn_Ioi_zero_one_sub_poitouTestFunction_div_two_mul_cosh (b : ℝ) :
     IntegrableOn (fun x ↦ (1 - poitouTestFunction b x) / (2 * cosh (x / 2))) (Ioi 0) :=
   integrableOn_poitou_of_integrableOn_one_div b continuous_cosh
     (fun _ _ ↦ cosh_pos _) (integrableOn_Ioi_one_div_cosh _)
 
 /-- The first archimedean integral strictly exceeds the contribution of the hyperbolic
 weight alone. This gives the limiting ceiling for the normalized discriminant bound. -/
-theorem log_two_lt_integral_Ioi_one_sub_poitouTestFunction_div_two_mul_sinh (hb : 0 < b) :
+theorem log_two_lt_integral_Ioi_zero_one_sub_poitouTestFunction_div_two_mul_sinh (hb : 0 < b) :
     log 2 < ∫ x in Ioi 0, (1 - poitouTestFunction b x) / (2 * sinh (x / 2)) := by
   let f (c x : ℝ) := (1 - poitouTestFunction c x) / (2 * sinh (x / 2))
   -- At parameter zero, totalized division evaluates the kernel at its center everywhere.
@@ -276,7 +299,7 @@ theorem log_two_lt_integral_Ioi_one_sub_poitouTestFunction_div_two_mul_sinh (hb 
       zero_mul, inv_inv, smul_eq_mul, mul_div_cancel_left₀ _ two_ne_zero]
     exact integral_Ioi_one_sub_inv_cosh_div_sinh
   have hi (c : ℝ) : IntegrableOn (f c) (Ioi 0) :=
-    integrableOn_Ioi_one_sub_poitouTestFunction_div_two_mul_sinh c
+    integrableOn_Ioi_zero_one_sub_poitouTestFunction_div_two_mul_sinh c
   have hp : 0 < ∫ x in Ioi 0, f b x - f 0 x := by
     refine (setIntegral_pos_iff_support_of_nonneg_ae ?_ ((hi b).sub (hi 0))).mpr ?_
     · filter_upwards [ae_restrict_mem measurableSet_Ioi] with x hx
@@ -322,7 +345,7 @@ theorem poitouLowerBound_eq_integrals (n r₁ : ℕ) (hb : 0 < b) :
       - n * (∫ x in Ioi (0 : ℝ), (1 - poitouTestFunction b x) / (2 * sinh (x / 2)))
       - r₁ * (∫ x in Ioi (0 : ℝ), (1 - poitouTestFunction b x) / (2 * cosh (x / 2)))
       - 4 * (∫ x in Ioi 0, poitouTestFunction b x * cosh (x / 2)) := by
-  rw [poitouLowerBound_def, integral_Ioi_poitouTestFunction_mul_cosh hb]
+  rw [poitouLowerBound_def, integral_Ioi_zero_poitouTestFunction_mul_cosh hb]
   ring
 
 /-- In the totally complex case only the normalized pole contribution depends on the degree. -/
@@ -360,12 +383,12 @@ theorem tendsto_poitouLowerBound_div (b : ℝ) :
 
 /-- The limiting logarithmic bound for any fixed positive radius falls strictly
 below the unconditional asymptotic constant. -/
-theorem poitouLowerBound_limit_lt (hb : 0 < b) :
+theorem eulerMascheroniConstant_add_log_sub_integral_lt_log (hb : 0 < b) :
     eulerMascheroniConstant + log (8 * π) -
       (∫ x in Ioi (0 : ℝ), (1 - poitouTestFunction b x) / (2 * sinh (x / 2))) <
       log (4 * π * exp eulerMascheroniConstant) := by
   rw [log_mul (show 4 * π ≠ 0 by positivity) (by positivity), log_exp,
     show 8 * π = 2 * (4 * π) by ring, log_mul (by norm_num) (by positivity)]
-  linarith [log_two_lt_integral_Ioi_one_sub_poitouTestFunction_div_two_mul_sinh hb]
+  linarith [log_two_lt_integral_Ioi_zero_one_sub_poitouTestFunction_div_two_mul_sinh hb]
 
 end TauCeti

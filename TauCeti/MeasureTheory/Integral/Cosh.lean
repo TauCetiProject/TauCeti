@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.DerivHyp
+public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Arctan
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 import Mathlib.Analysis.SpecialFunctions.Log.Deriv
 import Mathlib.MeasureTheory.Function.L2Space
@@ -26,6 +27,9 @@ with integral `2`: `TauCeti.integrable_one_div_cosh_sq` and `TauCeti.integral_on
 So `(cosh x)⁻¹` is square integrable (`TauCeti.memLp_inv_cosh`), which makes it the decaying
 solution of `v' = -tanh(s) v`. This scalar equation describes both the kernel of `d/ds + tanh` and
 the cokernel (the kernel of the formal adjoint) of `d/ds - tanh`.
+
+The integral of `1 / cosh x` over `(a, ∞)` is `π - 2 * arctan (exp a)`
+(`TauCeti.integral_Ioi_one_div_cosh`).
 
 For `b > 0` and `a > -b`, `(a + b * cosh u)⁻¹` is integrable on `(0, ∞)`
 (`TauCeti.integrableOn_Ioi_inv_add_mul_cosh`). Its integral is evaluated for `0 ≤ b < a` by
@@ -103,6 +107,20 @@ theorem integral_one_div_cosh_sq : ∫ x : ℝ, 1 / Real.cosh x ^ 2 = 2 := by
 theorem memLp_inv_cosh : MemLp (fun x : ℝ ↦ (Real.cosh x)⁻¹) 2 :=
   (memLp_two_iff_integrable_sq (by fun_prop)).2 <| by
     simpa [inv_pow, one_div] using integrable_one_div_cosh_sq
+
+open Real in
+/-- The hyperbolic secant is integrable on every right half-line. -/
+theorem integrableOn_Ioi_one_div_cosh (a : ℝ) :
+    IntegrableOn (fun x ↦ 1 / cosh x) (Ioi a) :=
+  integrableOn_Ioi_deriv_of_nonneg' (fun x _ ↦ hasDerivAt_two_mul_arctan_exp x)
+    (fun x _ ↦ one_div_nonneg.mpr (cosh_pos x).le) tendsto_two_mul_arctan_exp_atTop
+
+open Real in
+/-- The tail of the hyperbolic secant. -/
+theorem integral_Ioi_one_div_cosh (a : ℝ) :
+    ∫ x in Ioi a, 1 / cosh x = π - 2 * arctan (exp a) :=
+  integral_Ioi_of_hasDerivAt_of_tendsto' (fun x _ ↦ hasDerivAt_two_mul_arctan_exp x)
+    (integrableOn_Ioi_one_div_cosh a) tendsto_two_mul_arctan_exp_atTop
 
 section AddMulCosh
 
