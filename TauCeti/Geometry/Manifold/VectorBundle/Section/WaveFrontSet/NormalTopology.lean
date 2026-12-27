@@ -490,6 +490,7 @@ instance instContinuousSMul : ContinuousSMul ℝ (ChartWaveFrontSpace R Γ) :=
   continuousSMul_induced (LinearMap.pi fun α : M ↦ readingₗ (R := R) (Γ := Γ) α)
 
 /-- The readings are homogeneous over the field of values `𝕜`. -/
+@[simp]
 theorem readingCLM_smul (α : M) (a : 𝕜) (u : ChartWaveFrontSpace R Γ) :
     readingCLM α (a • u) = algebraMap 𝕜 ℂ a • readingCLM α u :=
   TauCeti.WaveFrontSpace.ext (by simp [-algebraMap_smul])
