@@ -20,7 +20,8 @@ import TauCeti.Topology.Covering.Homeomorph
 
 Every bounded plane domain `Ω` has a pointed holomorphic universal cover by the unit disc at each
 of its points. More generally, existence of a pointed cover passes from a plane set to all its
-connected open subsets, and to every plane domain that has a holomorphic cover by a bounded set.
+connected open subsets, and to every plane domain that has a holomorphic cover by a nonempty bounded
+set.
 
 The construction is Koebe's, in the form given by Fisher, Hubbard and Wittner. It takes place inside
 the plane and uses neither the Riemann mapping theorem nor the abstract universal covering space.
@@ -49,7 +50,7 @@ preimage of `Ω` is one of them.
 * `TauCeti.PointedCover.isHolomorphicCoverOn` and `TauCeti.PointedCover.ofIsHolomorphicCoverOn`:
   pointed covers of a domain are the same as holomorphic covers of it by the unit disc.
 * `TauCeti.PointedCover.nonempty_of_isHolomorphicCoverOn`: a domain with a holomorphic cover by a
-  bounded set has a pointed cover.
+  nonempty bounded set has a pointed cover.
 * `TauCeti.PointedCover.nonempty_of_subset`: a subdomain of a set with a pointed cover has a pointed
   cover.
 * `TauCeti.PointedCover.nonempty_of_isBounded`: a bounded domain has a pointed cover.

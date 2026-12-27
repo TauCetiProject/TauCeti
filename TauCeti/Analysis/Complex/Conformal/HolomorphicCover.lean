@@ -19,6 +19,7 @@ import TauCeti.Analysis.Complex.Conformal.LocalDegree
 import TauCeti.Analysis.Complex.HolomorphicFunctions.Montel.Basic
 import TauCeti.Analysis.Convex.SimplyConnected
 import TauCeti.Analysis.Normed.Group.Basic
+import TauCeti.Topology.Covering.Clopen
 import TauCeti.Topology.Covering.LocalSection
 import TauCeti.Topology.UniformSpace.LocallyUniformConvergence
 
@@ -48,10 +49,10 @@ holomorphic covers whose sources contain the disc and shrink to it is again a ho
   open.
 * `TauCeti.IsHolomorphicCoverOn.div_le_norm_deriv`: a lower bound for the derivative of a
   holomorphic cover whose source lies in a disc.
-* `TauCeti.IsHolomorphicCoverOn.surjOn`: a holomorphic cover of a preconnected open set by a
-  nonempty set is surjective.
 * `TauCeti.IsHolomorphicCoverOn.isCoveringMap`: a holomorphic cover of an open set is a covering
   map.
+* `TauCeti.IsHolomorphicCoverOn.surjOn`: a holomorphic cover of a preconnected open set by a
+  nonempty set is surjective.
 * `TauCeti.IsHolomorphicCoverOn.of_tendstoLocallyUniformlyOn`: a nonconstant locally uniform limit
   on the unit disc of holomorphic covers whose sources contain the unit disc and shrink to it is a
   holomorphic cover.
@@ -182,23 +183,6 @@ theorem div_le_norm_deriv (hp : IsHolomorphicCoverOn p U Ω) {z : ℂ} (hz : z �
   rw [le_div_iff₀ hr] at hle
   nlinarith [mul_le_mul_of_nonneg_left hle (norm_nonneg (deriv p z))]
 
-/-- A holomorphic cover of a preconnected open set by a nonempty set is surjective. -/
-theorem surjOn (hp : IsHolomorphicCoverOn p U Ω) (hΩ : IsOpen Ω) (hΩc : IsPreconnected Ω)
-    (hU : U.Nonempty) : SurjOn p U Ω := by
-  -- A disc in `Ω` meeting the image lies in the image.
-  have key : ∀ w r, ball w r ⊆ Ω → (ball w r ∩ p '' U).Nonempty → ball w r ⊆ p '' U := by
-    rintro w r hr ⟨_, hx, z, hz, rfl⟩ y hy
-    obtain ⟨g, -, hgU, hpg, -⟩ := hp.exists_section hr hz hx
-    exact ⟨g y, hgU hy, hpg hy⟩
-  have hopen : IsOpen (p '' U) := Metric.isOpen_iff.mpr fun w hw => by
-    obtain ⟨r, hr, hrΩ⟩ := Metric.isOpen_iff.mp hΩ w (hp.mapsTo.image_subset hw)
-    exact ⟨r, hr, key w r hrΩ ⟨w, mem_ball_self hr, hw⟩⟩
-  obtain ⟨z, hz⟩ := hU
-  refine hΩc.subset_of_closure_inter_subset hopen ⟨p z, hp.mapsTo hz, z, hz, rfl⟩ ?_
-  rintro w ⟨hw, hwΩ⟩
-  obtain ⟨r, hr, hrΩ⟩ := Metric.isOpen_iff.mp hΩ w hwΩ
-  exact key w r hrΩ (mem_closure_iff_nhds.mp hw _ (ball_mem_nhds w hr)) (mem_ball_self hr)
-
 /-- **A holomorphic cover of an open plane set is a covering map.** -/
 theorem isCoveringMap (hp : IsHolomorphicCoverOn p U Ω) (hΩ : IsOpen Ω) :
     IsCoveringMap (hp.mapsTo.restrict p U Ω) := by
@@ -225,6 +209,13 @@ theorem isCoveringMap (hp : IsHolomorphicCoverOn p U Ω) (hΩ : IsOpen Ω) :
     · rw [Topology.IsInducing.subtypeVal.continuousOn_iff]
       exact (hg.continuousOn.comp continuous_subtypeVal.continuousOn fun _ hy => hy).congr hs
     · exact (congrArg p (hs y hy)).trans (hpg hy)
+
+/-- A holomorphic cover of a preconnected open set by a nonempty set is surjective. -/
+theorem surjOn (hp : IsHolomorphicCoverOn p U Ω) (hΩ : IsOpen Ω) (hΩc : IsPreconnected Ω)
+    (hU : U.Nonempty) : SurjOn p U Ω := by
+  have := isPreconnected_iff_preconnectedSpace.mp hΩc
+  have := hU.to_subtype
+  exact hp.mapsTo.restrict_surjective_iff.mp (hp.isCoveringMap hΩ).surjective
 
 /-- Points of nearby fibres: if `F z₀` is interior to `Ω`, `q n → F` at `z₀` and the
 sources of the holomorphic covers `q n` are uniformly bounded, then the fibres of `q n` over `F z₀`
