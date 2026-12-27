@@ -5,136 +5,208 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Topology.VectorBundle.Section.Basic
-public import Mathlib.Geometry.Manifold.ChartedSpace
+public import Mathlib.Geometry.Manifold.IsManifold.Basic
 public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
-import TauCeti.Analysis.Convex.Segment.Basic
-import TauCeti.Geometry.Manifold.SmoothApprox.NowhereZero
+public import Mathlib.Topology.VectorBundle.Basic
+
 import Mathlib.Geometry.Manifold.IsManifold.ExtChartAt
+import Mathlib.Topology.UrysohnsLemma
+import TauCeti.Geometry.Manifold.SmoothApprox.NowhereZero
+import TauCeti.Topology.VectorBundle.Section.Basic
+import TauCeti.Topology.VectorBundle.Smul
+import TauCeti.Topology.VectorBundle.Trivialization
+import TauCeti.Topology.VectorBundle.ZeroSection
 
 /-!
-# Nowhere-zero sections of bundles of rank above the dimension of the base
+# Nowhere vanishing sections of bundles of large rank
 
-Let `E → B` be a continuous real vector bundle over a compact Hausdorff space `B` which is locally
-homeomorphic to a normed space `X`, such as a compact topological manifold. If the rank of `E` is
-larger than the dimension of `X`, then `E` has a continuous section without zeros
-(`TauCeti.exists_continuous_section_forall_ne_zero_of_finrank_lt`). Neither the bundle nor the
-base is assumed to be smooth.
+Let `V` be a real vector bundle over a compact Hausdorff manifold `M` whose rank is greater than
+the dimension of `M`. Then `V` has a continuous nowhere vanishing section, and more generally a
+continuous section without zeros on a closed set `A` agrees on `A` with a continuous nowhere
+vanishing section.
 
-Locally this is an approximation statement: a continuous map from a compact subset of a chart domain
-to a normed space `F` of dimension larger than that of `X` is uniformly close to a map without zeros
-(`OpenPartialHomeomorph.exists_continuousOn_forall_ne_zero_dist_lt`), because the range of a
-differentiable map `X → F` has dense complement. Over a compact base finitely many such
-corrections, each too small to create a zero where the section is already nonzero, remove all the
-zeros of the zero section.
+Only the topology is used: the charts of `M` need not be smoothly compatible, `M` may have boundary
+or corners, and `V` is a topological vector bundle. For a compact topological manifold with charts
+in a normed space `X`, take the model `𝓘(ℝ, X)`. For a `C^n` bundle on a `C^n` manifold modelled
+on its tangent space, generic `C^n` sections have no zeros, by transversality
+(`TauCeti.exists_contMDiffSection_forall_ne_zero_of_finrank_lt`); bundles associated with a
+topological principal bundle, such as the spinor bundle of a `Spinᶜ` structure, carry no smooth
+structure to which that applies.
+
+The proof removes the zeros over one chart at a time. In a chart of `M` and a trivialization of `V`
+the section is a map from a compact subset of a vector space of dimension `dim M` to the model
+fibre. It is approximated by a nowhere vanishing map, since the target has larger dimension
+(`ContinuousOn.exists_continuous_forall_ne_zero_dist_lt`). A cutoff function inserts the
+approximation, which is close enough to the section not to create zeros where there were none.
 
 ## Main results
 
-* `TauCeti.exists_continuous_section_forall_ne_zero_of_finrank_lt`: a bundle of rank larger than
-  the dimension of its compact base has a continuous section without zeros.
+* `TauCeti.exists_continuous_section_forall_ne_zero_eqOn`: extension of a nowhere vanishing section
+  from a closed set.
+* `TauCeti.exists_continuous_section_forall_ne_zero_of_finrank_lt`: existence of a nowhere
+  vanishing section.
 
 ## References
 
-* M. W. Hirsch, *Differential Topology*, Graduate Texts in Mathematics 33, Springer, 1976,
-  Chapters 3 and 4.
+* M. W. Hirsch, *Differential Topology*, Chapter 3.
 -/
 
 public section
 
-open Bundle Module Set Topology
+open Bundle Function Module Set Topology
 open scoped Manifold
 
 namespace TauCeti
 
-variable {X B F : Type*} [NormedAddCommGroup X] [NormedSpace ℝ X]
-  [TopologicalSpace B] [ChartedSpace X B] [T2Space B] [CompactSpace B]
-  [NormedAddCommGroup F] [NormedSpace ℝ F] {E : B → Type*} [TopologicalSpace (TotalSpace F E)]
-  [∀ x, AddCommGroup (E x)] [∀ x, Module ℝ (E x)] [∀ x, TopologicalSpace (E x)]
-  [FiberBundle F E] [VectorBundle ℝ F E]
+variable {E' : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E']
+  {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
 
-/-- Every point has a closed neighbourhood `N` such that a continuous section without zeros on a
-closed set `K` can be replaced by one without zeros on `K ∪ N`. -/
-private theorem exists_nhds_forall_exists_section_ne_zero [FiniteDimensional ℝ X]
-    (hdim : finrank ℝ X < finrank ℝ F) (x₀ : B) :
-    ∃ N ∈ 𝓝 x₀, IsClosed N ∧ ∀ (K : Set B) (_ : IsClosed K) (σ : ∀ x, E x)
-      (_ : Continuous fun x ↦ (⟨x, σ x⟩ : TotalSpace F E)) (_ : ∀ x ∈ K, σ x ≠ 0),
-      ∃ σ' : ∀ x, E x, Continuous (fun x ↦ (⟨x, σ' x⟩ : TotalSpace F E)) ∧
-        ∀ x ∈ K ∪ N, σ' x ≠ 0 := by
-  let e := trivializationAt F E x₀
-  let φ := chartAt X x₀
-  let U := φ.source ∩ e.baseSet
-  have hU : IsOpen U := φ.open_source.inter e.open_baseSet
-  have hx₀ : U ∈ 𝓝 x₀ := hU.mem_nhds ⟨mem_chart_source X x₀, mem_baseSet_trivializationAt F E x₀⟩
-  obtain ⟨N, hN, hNc, hNU⟩ := exists_mem_nhds_isClosed_subset hx₀
-  refine ⟨N, hN, hNc, fun K hK σ hσ hσK ↦ ?_⟩
-  obtain ⟨χ, hχU, hχN, hχI⟩ := exists_tsupport_one_of_isOpen_isClosed hU
-    isClosed_closure.isCompact hNc hNU
-  have hT : IsCompact (tsupport χ) := (isClosed_tsupport _).isCompact
-  -- The section read in the trivialization, and a lower bound of its norm where it is nonzero.
-  let g : B → F := fun x ↦ (e ⟨x, σ x⟩).2
-  have hg : ContinuousOn g U :=
-    (e.continuousOn_section_iff (s := σ) inter_subset_right).1 hσ.continuousOn
-  have hge (x : B) (hx : x ∈ e.baseSet) : e.continuousLinearMapAt ℝ x (σ x) = g x :=
-    e.continuousLinearMapAt_apply_of_mem ℝ hx _
-  have hg₀ : ∀ x ∈ K ∩ tsupport χ, 0 < ‖g x‖ := fun x hx ↦ norm_pos_iff.2 fun h ↦ hσK x hx.1 <| by
-    have hxe := (hχU hx.2).2
-    rw [← e.symmL_continuousLinearMapAt (R := ℝ) hxe (σ x), hge x hxe, h, map_zero]
-  obtain ⟨δ, hδ, hδg⟩ := (hT.inter_left hK).exists_forall_le' (f := fun x ↦ ‖g x‖)
-    (hg.mono (inter_subset_right.trans hχU)).norm hg₀
-  -- Add the difference to a nowhere-zero approximation `h`, cut off by `χ`.
-  obtain ⟨h, hh, hh₀, hhg⟩ := φ.exists_continuousOn_forall_ne_zero_dist_lt hdim hT
-    (hχU.trans inter_subset_left) (hg.mono hχU) hδ
-  let τ : ∀ x, E x := fun x ↦ e.symmL ℝ x (h x - g x)
-  have hτ : ContinuousOn (fun x ↦ (⟨x, τ x⟩ : TotalSpace F E)) U :=
-    (e.continuousOn_section_iff (s := τ) inter_subset_right).2
-      (((hh.mono inter_subset_left).sub hg).congr fun x hx ↦
-        (e.continuousLinearMapAt_apply_of_mem ℝ hx.2 _).symm.trans
-          (e.continuousLinearMapAt_symmL hx.2 _))
-  refine ⟨fun x ↦ σ x + χ x • τ x, hσ.add_section ℝ
-    (ContinuousOn.smul_section_of_tsupport χ.continuous hU hχU hτ), fun x hx ↦ ?_⟩
-  by_cases hxT : x ∈ tsupport χ
-  · -- In the trivialization the new section is `g + χ • (h - g)`, which is `h` on `N`.
-    have hxe := (hχU hxT).2
-    refine fun h₀ ↦ (?_ : g x + χ x • (h x - g x) ≠ 0) ?_
-    · rcases hx with hxK | hxN
-      · have hlt : ‖h x - (1 : ℝ) • g x‖ < 1 * ‖g x‖ := by
-          simpa [dist_eq_norm] using (hhg x hxT).trans_le (hδg x ⟨hxK, hxT⟩)
-        refine fun h₁ ↦ zero_notMem_segment_of_norm_sub_smul_lt hlt ?_
-        rw [segment_symm, segment_eq_image']
-        exact ⟨χ x, hχI x, h₁⟩
-      · simpa [hχN hxN] using hh₀ x
-    · rw [← map_zero (e.continuousLinearMapAt ℝ x), ← h₀, map_add, map_smul, hge x hxe,
-        e.continuousLinearMapAt_symmL hxe]
-  · have hχx : χ x = 0 := image_eq_zero_of_notMem_tsupport hxT
-    have hxK : x ∈ K := hx.resolve_right fun hxN ↦ by simpa [hχx] using hχN hxN
-    simpa [hχx] using hσK x hxK
+variable {H : Type*} [TopologicalSpace H] (I : ModelWithCorners ℝ E' H)
+  {M : Type*} [TopologicalSpace M] [ChartedSpace H M] [CompactSpace M] [T2Space M]
+  {V : M → Type*} [∀ x, AddCommGroup (V x)] [∀ x, Module ℝ (V x)]
+  [TopologicalSpace (TotalSpace F V)] [∀ x, TopologicalSpace (V x)] [FiberBundle F V]
+  [VectorBundle ℝ F V]
 
-variable (X) in
-/-- **A bundle of rank larger than the dimension of its base has a section without zeros.** Let `E`
-be a continuous real vector bundle over a compact Hausdorff space `B` locally homeomorphic to the
-normed space `X`. If the fibre `F` of `E` has larger dimension than `X`, then `E` has a continuous
-section without zeros. -/
+omit [CompactSpace M] [T2Space M] in
+include I in
+/-- **Local approximation without zeros.** Over the domain `W` of a chart of `M` and a
+trivialization `e` of `V`, a continuous section `s` is approximated in `e`, uniformly on a compact
+subset of `W`, by nowhere vanishing sections over `W`. -/
+private theorem exists_section_forall_ne_zero_dist_lt [FiniteDimensional ℝ E']
+    (hdim : finrank ℝ E' < finrank ℝ F)
+    {s : ∀ x, V x} (hs : Continuous fun x ↦ TotalSpace.mk' F x (s x)) (x₀ : M) {L W : Set M}
+    (hW : W ⊆ (chartAt H x₀).source ∩ (trivializationAt F V x₀).baseSet) (hL : IsCompact L)
+    (hLW : L ⊆ W) {δ : ℝ} (hδ : 0 < δ) :
+    ∃ u : ∀ x, V x, ContinuousOn (fun x ↦ TotalSpace.mk' F x (u x)) W ∧ (∀ x ∈ W, u x ≠ 0) ∧
+      ∀ x ∈ L, dist (trivializationAt F V x₀ ⟨x, u x⟩).2
+        (trivializationAt F V x₀ ⟨x, s x⟩).2 < δ := by
+  let e := trivializationAt F V x₀
+  let φ := extChartAt I x₀
+  have hWφ : W ⊆ φ.source := fun x hx ↦ by simpa [φ] using (hW hx).1
+  have hWe : W ⊆ e.baseSet := fun x hx ↦ (hW hx).2
+  have hφ : ContinuousOn φ W := (continuousOn_extChartAt x₀).mono hWφ
+  have hinv : MapsTo φ.symm (φ '' L) L := by
+    rintro _ ⟨x, hx, rfl⟩
+    rwa [φ.left_inv (hWφ (hLW hx))]
+  -- Read `s` in the chart and the trivialization, and approximate it there.
+  obtain ⟨h, hh, hh₀, hhs⟩ := ContinuousOn.exists_continuous_forall_ne_zero_dist_lt hdim
+    (hL.image_of_continuousOn (hφ.mono hLW)).isClosed
+    (g := fun y ↦ (e ⟨φ.symm y, s (φ.symm y)⟩).2)
+    (((e.continuousOn_section_iff subset_rfl).1 hs.continuousOn).comp
+      ((continuousOn_extChartAt_symm x₀).mono
+        (image_subset_iff.2 fun x hx ↦ φ.map_source (hWφ (hLW hx))))
+      fun y hy ↦ hWe (hLW (hinv hy))) hδ
+  have hu (x : M) (hx : x ∈ W) : (e ⟨x, e.symm x (h (φ x))⟩).2 = h (φ x) := by
+    rw [e.apply_mk_symm (hWe hx)]
+  refine ⟨fun x ↦ e.symm x (h (φ x)), (e.continuousOn_section_iff hWe).2
+    ((hh.comp_continuousOn hφ).congr hu),
+    fun x hx ↦ (e.symm_apply_ne_zero_iff ℝ (hWe hx)).2 (hh₀ (φ x)), fun x hx ↦ ?_⟩
+  have := hhs (φ x) ⟨x, hx, rfl⟩
+  rwa [φ.left_inv (hWφ (hLW hx)), ← hu x (hLW hx)] at this
+
+include I in
+/-- **Removing zeros over a chart.** Let `s` be a continuous section with no zeros on a closed set
+`A`, and `K` a closed subset of an open set `W` over which a chart of `M` and a trivialization of
+`V` are defined. If the rank of `V` is greater than the dimension of `M`, some continuous section
+agrees with `s` outside `W` and has no zeros on `A ∪ K`. -/
+private theorem exists_section_ne_zero_on_union [FiniteDimensional ℝ E']
+    (hdim : finrank ℝ E' < finrank ℝ F)
+    {s : ∀ x, V x} (hs : Continuous fun x ↦ TotalSpace.mk' F x (s x)) {A K W : Set M}
+    (hA : IsClosed A) (hsA : ∀ x ∈ A, s x ≠ 0) (hK : IsClosed K) (hW : IsOpen W) (hKW : K ⊆ W)
+    (x₀ : M) (hWx₀ : W ⊆ (chartAt H x₀).source ∩ (trivializationAt F V x₀).baseSet) :
+    ∃ t : ∀ x, V x, Continuous (fun x ↦ TotalSpace.mk' F x (t x)) ∧ (∀ x ∉ W, t x = s x) ∧
+      ∀ x ∈ A ∪ K, t x ≠ 0 := by
+  let e := trivializationAt F V x₀
+  -- A cutoff function supported in `W` and equal to `1` on `K`.
+  obtain ⟨χ, hχW, hχK, hχ⟩ :=
+    exists_tsupport_one_of_isOpen_isClosed hW isClosed_closure.isCompact hK hKW
+  have hLc : IsCompact (tsupport χ) := (isClosed_tsupport χ).isCompact
+  have hLe : tsupport χ ⊆ e.baseSet := fun x hx ↦ (hWx₀ (hχW hx)).2
+  -- The section is bounded below in the trivialization over the compact set `A ∩ tsupport χ`.
+  obtain ⟨δ, hδ, hδs⟩ : ∃ δ > 0, ∀ x ∈ A ∩ tsupport χ, δ ≤ ‖(e ⟨x, s x⟩).2‖ := by
+    refine (hLc.inter_left hA).exists_forall_le' (((e.continuousOn_section_iff subset_rfl).1
+      hs.continuousOn).norm.mono (inter_subset_right.trans hLe)) fun x hx ↦
+      norm_pos_iff.2 ((e.snd_apply_ne_zero_iff ℝ (v := ⟨x, s x⟩) (hLe hx.2)).2 (hsA x hx.1))
+  obtain ⟨u, hu, hu₀, hus⟩ :=
+    exists_section_forall_ne_zero_dist_lt I hdim hs x₀ hWx₀ hLc hχW hδ
+  have hoff (x : M) (hx : x ∉ tsupport χ) : (1 - χ x) • s x + χ x • u x = s x := by
+    simp [image_eq_zero_of_notMem_tsupport hx]
+  refine ⟨fun x ↦ (1 - χ x) • s x + χ x • u x,
+    ((continuous_const.sub χ.continuous).smul_totalSpace hs).add_section ℝ
+      (hu.smul_section_of_tsupport (𝕜 := ℝ) χ.continuous hW hχW),
+    fun x hx ↦ hoff x fun h ↦ hx (hχW h), fun x hx ht ↦ ?_⟩
+  by_cases hxK : x ∈ K
+  · simp only [hχK hxK, Pi.one_apply, sub_self, zero_smul, one_smul, zero_add] at ht
+    exact hu₀ x (hKW hxK) ht
+  have hxA := hx.resolve_right hxK
+  by_cases hxL : x ∈ tsupport χ
+  · -- In the trivialization, the new section is within `δ` of `s`.
+    have hlin := e.linear ℝ (hLe hxL)
+    have h₀ := congrArg (fun v ↦ (e ⟨x, v⟩).2) ht
+    simp only [hlin.map_add, hlin.map_smul, hlin.map_zero] at h₀
+    have h₁ : (e ⟨x, s x⟩).2 = -(χ x • ((e ⟨x, u x⟩).2 - (e ⟨x, s x⟩).2)) := by
+      rw [eq_neg_iff_add_eq_zero, ← h₀, sub_smul, one_smul, smul_sub]
+      abel
+    refine (hδs x ⟨hxA, hxL⟩).not_gt ?_
+    rw [h₁, norm_neg, norm_smul, Real.norm_of_nonneg (hχ x).1]
+    exact (mul_le_of_le_one_left (norm_nonneg _) (hχ x).2).trans_lt
+      ((dist_eq_norm _ _).symm.trans_lt (hus x hxL))
+  · exact hsA x hxA ((hoff x hxL).symm.trans ht)
+
+include I in
+/-- **Extension of nowhere vanishing sections.** Let `V` be a real vector bundle over a compact
+Hausdorff manifold `M`, possibly with boundary or corners, of rank greater than the dimension of
+`M`. A continuous section with no zeros on a closed set `A` agrees on `A` with a continuous nowhere
+vanishing section. -/
+theorem exists_continuous_section_forall_ne_zero_eqOn (hdim : finrank ℝ E' < finrank ℝ F)
+    {s : ∀ x, V x} (hs : Continuous fun x ↦ TotalSpace.mk' F x (s x)) {A : Set M}
+    (hA : IsClosed A) (hsA : ∀ x ∈ A, s x ≠ 0) :
+    ∃ t : ∀ x, V x, Continuous (fun x ↦ TotalSpace.mk' F x (t x)) ∧ (∀ x ∈ A, t x = s x) ∧
+      ∀ x, t x ≠ 0 := by
+  classical
+  rcases isEmpty_or_nonempty M with _ | _
+  · exact ⟨s, hs, fun _ _ ↦ rfl, fun x ↦ isEmptyElim x⟩
+  have : FiniteDimensional ℝ E' := .of_locallyCompact_manifold M I
+  -- The section has no zeros on the closure of a neighbourhood `U` of `A`; the rest is covered by
+  -- finitely many closed sets `K x`, each inside a chart domain `W x` disjoint from `A`.
+  obtain ⟨U, hU, hAU, hUs⟩ :=
+    normal_exists_closure_subset hA (hs.isOpen_setOf_ne_zero ℝ) hsA
+  let W : M → Set M := fun x ↦
+    (chartAt H x).source ∩ (trivializationAt F V x).baseSet ∩ Aᶜ
+  have hW (x : M) : IsOpen (W x) :=
+    ((chartAt H x).open_source.inter (trivializationAt F V x).open_baseSet).inter hA.isOpen_compl
+  have hex (x : M) (hx : x ∈ Uᶜ) : ∃ K ∈ 𝓝 x, IsClosed K ∧ K ⊆ W x :=
+    exists_mem_nhds_isClosed_subset ((hW x).mem_nhds
+      ⟨⟨mem_chart_source H x, mem_baseSet_trivializationAt F V x⟩, fun h ↦ hx (hAU h)⟩)
+  choose! K hK hKc hKW using hex
+  obtain ⟨T, hTU, hT⟩ := hU.isClosed_compl.isCompact.elim_nhds_subcover K hK
+  suffices H : ∃ t : ∀ x, V x, Continuous (fun x ↦ TotalSpace.mk' F x (t x)) ∧
+      (∀ x ∈ A, t x = s x) ∧ ∀ x ∈ closure U ∪ ⋃ y ∈ T, K y, t x ≠ 0 by
+    obtain ⟨t, ht, hts, ht₀⟩ := H
+    exact ⟨t, ht, hts, fun x ↦ ht₀ x <| (em (x ∈ U)).imp (fun h ↦ subset_closure h) (@hT x)⟩
+  clear hT
+  induction T using Finset.induction_on with
+  | empty => exact ⟨s, hs, fun _ _ ↦ rfl, fun x hx ↦ hUs (by simpa using hx)⟩
+  | insert y T _ ih =>
+    obtain ⟨t, ht, hts, ht₀⟩ := ih fun x hx ↦ hTU x (Finset.mem_insert_of_mem hx)
+    have hy := hTU y (Finset.mem_insert_self y T)
+    obtain ⟨t', ht', htt', ht₀'⟩ := exists_section_ne_zero_on_union I hdim ht
+      (isClosed_closure.union (T.finite_toSet.isClosed_biUnion fun x hx ↦
+        hKc x (hTU x (Finset.mem_insert_of_mem hx)))) ht₀ (hKc y hy) (hW y) (hKW y hy) y
+      inter_subset_left
+    refine ⟨t', ht', fun x hx ↦ (htt' x fun h ↦ h.2 hx).trans (hts x hx), fun x hx ↦ ht₀' x ?_⟩
+    rw [Finset.set_biUnion_insert, union_left_comm] at hx
+    exact hx.symm
+
+include I in
+/-- **A bundle of rank greater than the dimension of its base has a nowhere vanishing section.**
+Here `V` is a topological real vector bundle over a compact Hausdorff manifold `M`, possibly with
+boundary or corners. -/
 theorem exists_continuous_section_forall_ne_zero_of_finrank_lt
-    (hdim : finrank ℝ X < finrank ℝ F) :
-    ∃ σ : ∀ x, E x, Continuous (fun x ↦ (⟨x, σ x⟩ : TotalSpace F E)) ∧ ∀ x, σ x ≠ 0 := by
-  rcases isEmpty_or_nonempty B with _ | ⟨⟨b⟩⟩
-  · exact ⟨0, Trivialization.continuous_zeroSection ℝ, fun x ↦ isEmptyElim x⟩
-  have : Nonempty B := ⟨b⟩
-  have : FiniteDimensional ℝ X := .of_locallyCompact_manifold B 𝓘(ℝ, X)
-  choose N hN hNc hstep using exists_nhds_forall_exists_section_ne_zero (E := E) hdim
-  obtain ⟨t, ht⟩ := CompactSpace.elim_nhds_subcover N hN
-  -- Correct the zero section successively over the closed sets of the finite cover.
-  have key (t : Finset B) : ∃ σ : ∀ x, E x, Continuous (fun x ↦ (⟨x, σ x⟩ : TotalSpace F E)) ∧
-      ∀ x ∈ ⋃ y ∈ t, N y, σ x ≠ 0 := by
-    classical
-    induction t using Finset.induction_on with
-    | empty => exact ⟨0, Trivialization.continuous_zeroSection ℝ, by simp⟩
-    | insert a t _ ih =>
-      obtain ⟨σ, hσ, hσt⟩ := ih
-      obtain ⟨σ', hσ', hσ't⟩ :=
-        hstep a _ (t.finite_toSet.isClosed_biUnion fun y _ ↦ hNc y) σ hσ hσt
-      exact ⟨σ', hσ', by simpa [union_comm] using hσ't⟩
-  obtain ⟨σ, hσ, hσt⟩ := key t
-  exact ⟨σ, hσ, fun x ↦ hσt x (ht ▸ mem_univ x)⟩
+    (hdim : finrank ℝ E' < finrank ℝ F) :
+    ∃ t : ∀ x, V x, Continuous (fun x ↦ TotalSpace.mk' F x (t x)) ∧ ∀ x, t x ≠ 0 := by
+  obtain ⟨t, ht, -, ht₀⟩ := exists_continuous_section_forall_ne_zero_eqOn I (V := V) hdim
+    (Trivialization.continuous_zeroSection ℝ) isClosed_empty (by simp)
+  exact ⟨t, ht, ht₀⟩
 
 end TauCeti
