@@ -16,6 +16,9 @@ Let every element of a seminormal crystal be reached from an element `x₀` of w
 lowering operators. The members of a closed family of crystals are of this form. This file
 determines some elements of such a crystal from `λ` alone.
 
+The statement on the weight `λ - αᵢ - αⱼ` and its proof are modelled on
+`TauCeti.PLPath.existsUnique_lowerWord_straight_endpoint_eq`, the corresponding statement for paths.
+
 ## Main results
 
 * `TauCeti.KashiwaraCrystal.IsSeminormal.exists_equiv_fin_of_subsingleton`,
@@ -62,7 +65,7 @@ theorem exists_equiv_fin_of_subsingleton [Subsingleton ι] {i : ι} {n : ℕ}
     have hwi : w = List.replicate w.length i :=
       List.eq_replicate_iff.2 ⟨rfl, fun _ _ => Subsingleton.elim _ _⟩
     rw [hwi] at hw
-    have hm := (hφ _).1 (by rw [hw]; rfl)
+    have hm := (hφ _).1 (by rw [hw, Option.isSome_some])
     exact ⟨⟨w.length, by omega⟩, Option.some.inj ((hg _).symm.trans hw)⟩
 
 /-- **One simple root.** Let there be one simple root `αᵢ`, and let every element of a seminormal
@@ -77,7 +80,8 @@ theorem natCard_of_subsingleton [Subsingleton ι] {i : ι} {n : ℕ}
 from an element `x₀` of weight `λ` by a lowering word. If `⟨λ, hᵢ⟩ ≥ 1`, `⟨λ, hⱼ⟩ = 0` and
 `aⱼᵢ ≤ -1`, then `fⱼ fᵢ x₀` is defined, and an element of the crystal has weight `λ - αᵢ - αⱼ` if
 and only if it is `fⱼ fᵢ x₀`. In type `A₁^(1)`, with `λ = Λ₀`, `i = 0` and `j = 1`, this is the
-weight `Λ₀ - δ`. -/
+weight `Λ₀ - δ`. The proof follows that of the corresponding statement for paths,
+`TauCeti.PLPath.existsUnique_lowerWord_straight_endpoint_eq`. -/
 theorem exists_fWord_eq_some_and_wt_eq_sub_root_sub_root_iff {i j : ι}
     (hi : 1 ≤ D.pairing (c.wt x₀) (D.coroot i)) (hj : D.pairing (c.wt x₀) (D.coroot j) = 0)
     (hji : D.cartan j i ≤ -1) :
@@ -86,14 +90,15 @@ theorem exists_fWord_eq_some_and_wt_eq_sub_root_sub_root_iff {i j : ι}
     (e_eq_none_of_forall_exists_fWord_eq_some hx₀ k)
   have hj0 : c.f j x₀ = none := by
     rw [hc.f_eq_none_iff, hφ₀, hj]
-    rfl
+    exact WithBot.coe_zero
   obtain ⟨y, hy⟩ : ∃ y, c.f i x₀ = some y := by
     rw [← Option.ne_none_iff_exists', Ne, hc.f_eq_none_iff, hφ₀]
     norm_cast
     omega
+  have hyj : D.pairing (c.wt y) (D.coroot j) = -D.cartan j i := by
+    simp [c.wt_of_f_eq_some hy, hj]
   obtain ⟨z, hz⟩ : ∃ z, c.f j y = some z := by
-    rw [← Option.ne_none_iff_exists', Ne, hc.f_eq_none_iff, c.φ_eq_ε_add, c.wt_of_f_eq_some hy,
-      map_sub, LinearMap.sub_apply, hj, D.pairing_root_coroot]
+    rw [← Option.ne_none_iff_exists', Ne, hc.f_eq_none_iff, c.φ_eq_ε_add, hyj]
     obtain ⟨m, hm⟩ := hc.isUpperSeminormal.exists_natCast_eq_ε j y
     rw [← hm]
     norm_cast

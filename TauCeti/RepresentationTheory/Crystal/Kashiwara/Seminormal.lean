@@ -45,7 +45,8 @@ seminormal crystals inducing a bijection `B₁ ⊔ {0} → B₂ ⊔ {0}` is a st
 * `TauCeti.KashiwaraCrystal.not_isSeminormal_of_f_ne_none`: neither is a nonempty crystal in which
   some lowering operator never vanishes.
 * `TauCeti.KashiwaraCrystal.tensor_e_eq_none_iff`, `TauCeti.KashiwaraCrystal.tensor_f_eq_none_iff`:
-  the vanishing of the root operators on a tensor product of seminormal crystals.
+  the vanishing of the root operators on a tensor product of seminormal crystals. For the raising
+  operators the second crystal need only be upper seminormal.
 * `TauCeti.KashiwaraCrystal.IsSeminormal.tensor`: the tensor product of seminormal crystals is
   seminormal.
 * `TauCeti.KashiwaraCrystal.IsSeminormal.transport`: the transport of a seminormal crystal along a
@@ -175,9 +176,9 @@ section Tensor
 
 variable {c : KashiwaraCrystal D B₁} {d : KashiwaraCrystal D B₂} {i : ι} {x₁ : B₁} {x₂ : B₂}
 
-/-- **Kashiwara's Lemma 4.1**: for seminormal crystals, `eᵢ (b₁ ⊗ b₂) = 0` exactly when
-`eᵢ b₁ = 0` and `εᵢ b₂ ≤ φᵢ b₁`. -/
-theorem tensor_e_eq_none_iff (hc : c.IsSeminormal) (hd : d.IsSeminormal) :
+/-- **Kashiwara's Lemma 4.1**: if the first crystal is seminormal and the second one is upper
+seminormal, then `eᵢ (b₁ ⊗ b₂) = 0` exactly when `eᵢ b₁ = 0` and `εᵢ b₂ ≤ φᵢ b₁`. -/
+theorem tensor_e_eq_none_iff (hc : c.IsSeminormal) (hd : d.IsUpperSeminormal) :
     (c.tensor d).e i (x₁, x₂) = none ↔ c.e i x₁ = none ∧ d.ε i x₂ ≤ c.φ i x₁ := by
   by_cases h : d.ε i x₂ ≤ c.φ i x₁
   · simp [tensor_e_of_le h, h]
@@ -217,7 +218,7 @@ theorem IsSeminormal.tensor (hc : c.IsSeminormal) (hd : d.IsSeminormal) :
   obtain ⟨x₁, x₂⟩ := x
   refine ⟨by rw [tensor_ε]; exact le_max_of_le_left (hc.zero_le_ε i x₁), ?_,
     by rw [tensor_φ]; exact le_max_of_le_right (hd.zero_le_φ i x₂), ?_⟩
-  · rw [tensor_e_eq_none_iff hc hd, hc.e_eq_none_iff, tensor_ε,
+  · rw [tensor_e_eq_none_iff hc hd.isUpperSeminormal, hc.e_eq_none_iff, tensor_ε,
       max_add_neg_eq_zero_iff _ (hc.zero_le_ε i x₁), c.φ_eq_ε_add]
   · rw [tensor_f_eq_none_iff hc hd, hd.f_eq_none_iff, tensor_φ, d.φ_eq_ε_add,
       max_add_eq_zero_iff _ (hc.zero_le_φ i x₁) (d.φ_eq_ε_add i x₂ ▸ hd.zero_le_φ i x₂)]

@@ -12,10 +12,11 @@ public import TauCeti.RepresentationTheory.Crystal.Kashiwara.Dual
 
 An element of a crystal is *highest* if every raising operator sends it to `0`, and *lowest* if
 every lowering operator does. For seminormal crystals, `b₁ ⊗ b₂` is highest if and only if `b₁` is
-highest and `εᵢ b₂ ≤ ⟨wt b₁, hᵢ⟩` for every `i`. If `u` is the only highest element of the first
-crystal and has weight `λ`, the highest elements of the tensor product are therefore the `u ⊗ b`
-with `εᵢ b ≤ ⟨λ, hᵢ⟩` for every `i`, and `u ⊗ b` has weight `λ + wt b`. This is the index set in
-the decomposition of `V(λ) ⊗ V(μ)` into irreducible modules, with `b` in the crystal of `V(μ)`.
+highest and `εᵢ b₂ ≤ ⟨wt b₁, hᵢ⟩` for every `i`. For this the second crystal need only be upper
+seminormal. If `u` is the only highest element of the first crystal and has weight `λ`, the highest
+elements of the tensor product are therefore the `u ⊗ b` with `εᵢ b ≤ ⟨λ, hᵢ⟩` for every `i`, and
+`u ⊗ b` has weight `λ + wt b`. This is the index set in the decomposition of `V(λ) ⊗ V(μ)` into
+irreducible modules, with `b` in the crystal of `V(μ)`.
 
 ## Main results
 
@@ -38,10 +39,10 @@ namespace KashiwaraCrystal
 variable {ι X Y : Type*} [AddCommGroup X] [AddCommGroup Y] {D : CartanDatum ι X Y}
   {B₁ B₂ : Type*} {c : KashiwaraCrystal D B₁} {d : KashiwaraCrystal D B₂}
 
-/-- For seminormal crystals, `eᵢ (b₁ ⊗ b₂) = 0` exactly when `eᵢ b₁ = 0` and
-`εᵢ b₂ ≤ ⟨wt b₁, hᵢ⟩`. -/
+/-- If the first crystal is seminormal and the second one is upper seminormal, then
+`eᵢ (b₁ ⊗ b₂) = 0` exactly when `eᵢ b₁ = 0` and `εᵢ b₂ ≤ ⟨wt b₁, hᵢ⟩`. -/
 theorem tensor_e_eq_none_iff_e_eq_none_and_ε_le_pairing (hc : c.IsSeminormal)
-    (hd : d.IsSeminormal) {i : ι} {x : B₁ × B₂} : (c.tensor d).e i x = none ↔
+    (hd : d.IsUpperSeminormal) {i : ι} {x : B₁ × B₂} : (c.tensor d).e i x = none ↔
       c.e i x.1 = none ∧ d.ε i x.2 ≤ (D.pairing (c.wt x.1) (D.coroot i) : WithBot ℤ) := by
   rw [← Prod.mk.eta (p := x), tensor_e_eq_none_iff hc hd]
   refine and_congr_right fun h => ?_
@@ -52,16 +53,18 @@ theorem tensor_e_eq_none_iff_e_eq_none_and_ε_le_pairing (hc : c.IsSeminormal)
 theorem tensor_f_eq_none_iff_f_eq_none_and_φ_le_neg_pairing (hc : c.IsSeminormal)
     (hd : d.IsSeminormal) {i : ι} {x : B₁ × B₂} : (c.tensor d).f i x = none ↔
       d.f i x.2 = none ∧ c.φ i x.1 ≤ ((-D.pairing (d.wt x.2) (D.coroot i) : ℤ) : WithBot ℤ) := by
-  have h := tensor_e_eq_none_iff_e_eq_none_and_ε_le_pairing hd.dual hc.dual (i := i) (x := x.swap)
+  have h := tensor_e_eq_none_iff_e_eq_none_and_ε_le_pairing hd.dual
+    hc.dual.isUpperSeminormal (i := i) (x := x.swap)
   have h1 := (StrictIso.dualTensor c d).e_apply (i := i) (x := x)
   rw [StrictIso.dualTensor_apply, dual_e] at h1
   rw [h1, Option.map_eq_none_iff] at h
   simpa using h
 
-/-- **The highest elements of a tensor product of seminormal crystals**: `b₁ ⊗ b₂` is highest if and
-only if `b₁` is highest and `εᵢ b₂ ≤ ⟨wt b₁, hᵢ⟩` for every `i`. -/
-theorem forall_tensor_e_eq_none_iff (hc : c.IsSeminormal) (hd : d.IsSeminormal) {x : B₁ × B₂} :
-    (∀ i, (c.tensor d).e i x = none) ↔ (∀ i, c.e i x.1 = none) ∧
+/-- **The highest elements of a tensor product of crystals**: if the first crystal is seminormal and
+the second one is upper seminormal, then `b₁ ⊗ b₂` is highest if and only if `b₁` is highest and
+`εᵢ b₂ ≤ ⟨wt b₁, hᵢ⟩` for every `i`. -/
+theorem forall_tensor_e_eq_none_iff (hc : c.IsSeminormal) (hd : d.IsUpperSeminormal)
+    {x : B₁ × B₂} : (∀ i, (c.tensor d).e i x = none) ↔ (∀ i, c.e i x.1 = none) ∧
       ∀ i, d.ε i x.2 ≤ (D.pairing (c.wt x.1) (D.coroot i) : WithBot ℤ) := by
   simp only [tensor_e_eq_none_iff_e_eq_none_and_ε_le_pairing hc hd, forall_and]
 
@@ -73,8 +76,9 @@ theorem forall_tensor_f_eq_none_iff (hc : c.IsSeminormal) (hd : d.IsSeminormal) 
   simp only [tensor_f_eq_none_iff_f_eq_none_and_φ_le_neg_pairing hc hd, forall_and]
 
 /-- **The highest elements of `B₁ ⊗ B₂` when `u` is the only highest element of `B₁`**: they are the
-`u ⊗ b` with `εᵢ b ≤ ⟨wt u, hᵢ⟩` for every `i`. -/
-def tensorHighestEquiv (hc : c.IsSeminormal) (hd : d.IsSeminormal) {u : B₁}
+`u ⊗ b` with `εᵢ b ≤ ⟨wt u, hᵢ⟩` for every `i`. Here `B₁` is seminormal and `B₂` is upper
+seminormal. -/
+def tensorHighestEquiv (hc : c.IsSeminormal) (hd : d.IsUpperSeminormal) {u : B₁}
     (hu : ∀ x, (∀ i, c.e i x = none) ↔ x = u) :
     {x // ∀ i, (c.tensor d).e i x = none} ≃
       {y // ∀ i, d.ε i y ≤ (D.pairing (c.wt u) (D.coroot i) : WithBot ℤ)} where
@@ -88,7 +92,7 @@ def tensorHighestEquiv (hc : c.IsSeminormal) (hd : d.IsSeminormal) {u : B₁}
 
 section Equiv
 
-variable (hc : c.IsSeminormal) (hd : d.IsSeminormal) {u : B₁}
+variable (hc : c.IsSeminormal) (hd : d.IsUpperSeminormal) {u : B₁}
   (hu : ∀ x, (∀ i, c.e i x = none) ↔ x = u)
 
 @[simp]
