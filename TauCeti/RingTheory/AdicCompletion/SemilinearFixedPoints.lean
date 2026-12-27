@@ -47,8 +47,8 @@ all iterates of `Ψ`. In this last statement `Ψ` is not assumed to be injective
 * `LinearMap.surjective_sub_id_of_residue_eq_pow`: `x ↦ Ψ x - x` is surjective.
 * `LinearMap.surjOn_sub_id_pow_smul_top_of_residue_eq_pow`: `x ↦ Ψ x - x` maps `𝔪 ^ n M` onto
   itself, so that `Ψ x - x = y` has a solution in the same step of the filtration as `y`.
-* `LinearMap.surjective_sub_id_of_residue_pow_eq`: the same if `φ` lifts the inverse of the
-  `p ^ f`-power Frobenius.
+* `LinearMap.surjective_sub_id_of_residue_pow_eq`: `x ↦ Ψ x - x` is also surjective if `φ` lifts the
+  inverse of the `p ^ f`-power Frobenius.
 * `LinearMap.surjOn_sub_id_of_mapsTo`, `LinearMap.surjOn_sub_id_of_subset_image`: `x ↦ Ψ x - x` maps
   a finite complete submodule `Λ` of a larger module onto a set containing `Λ`, if `Ψ` maps `Λ` into
   itself, or if `φ` is bijective, `Ψ` is injective and `Λ` is contained in the image of `Λ`.
@@ -221,7 +221,8 @@ theorem surjOn_sub_id_of_subset_image {E : Type*} [AddCommGroup E] [Module O E]
   have : Module.Finite O Λ := .iff_fg.2 hΛ
   -- the inverse of `Ψ` maps `Λ` into itself, and it is semilinear for the inverse of `φ`
   let e : O ≃+* O := .ofBijective φ hφ'
-  have he (c : O) : φ (e.symm c) = c := e.apply_symm_apply c
+  have he (c : O) : φ (e.symm c) = c :=
+    (RingEquiv.ofBijective_apply φ hφ' _).symm.trans (e.apply_symm_apply c)
   choose θ hθ using fun y : Λ ↦ hΨΛ y.property
   let Θ : Λ →ₛₗ[(e.symm : O →+* O)] Λ :=
     { toFun y := ⟨θ y, (hθ y).1⟩
@@ -230,7 +231,7 @@ theorem surjOn_sub_id_of_subset_image {E : Type*} [AddCommGroup E] [Module O E]
   -- the equation `Ψ x - x = y` reads `Ψ⁻¹ x - x = -Ψ⁻¹ y`
   intro y hy
   obtain ⟨x, hx⟩ := surjective_sub_id_of_residue_pow_eq h𝔪 hf
-    (fun c ↦ by rw [← hφ]; exact congrArg _ (he c)) Θ (-Θ ⟨y, hy⟩)
+    (fun c ↦ by rw [← hφ, RingHom.coe_coe, he]) Θ (-Θ ⟨y, hy⟩)
   have h : θ x - x = -θ ⟨y, hy⟩ := by simpa [Θ] using congrArg Subtype.val hx
   have h := congrArg Ψ h
   rw [map_sub, map_neg, (hθ _).2, (hθ _).2] at h
@@ -263,7 +264,7 @@ theorem surjOn_add_sub_id_of_surjOn_sub_id [IsNoetherianRing O] {π : O}
   have h := P.surjective_of_forall_exists_sub_eq_smul (a := π) (b := π) (fun x ↦ ?_) fun z ↦ ?_
   · intro y hy
     obtain ⟨x, hx⟩ := h ⟨y, hy⟩
-    exact ⟨x, x.property.1, congrArg Subtype.val hx⟩
+    exact ⟨x, x.property.1, (hP x).symm.trans (congrArg Subtype.val hx)⟩
   · ext
     simp only [hP, SetLike.val_smul, map_smulₛₗ, hφπ, RingHom.id_apply, smul_add, smul_sub]
   · obtain ⟨x, hx, hxz⟩ := hΨ z.property

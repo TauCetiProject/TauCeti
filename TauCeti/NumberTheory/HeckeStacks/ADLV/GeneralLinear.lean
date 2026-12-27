@@ -66,7 +66,7 @@ local notation "K₀" => integralGL 𝒪[Breve E] (Breve E) ι
 theorem nonempty_affineDeligneLusztigPoints_integralGL_one_iff {b : GL ι (Breve E)} :
     (affineDeligneLusztigPoints Φ K₀ b 1).Nonempty ↔
       TwistedConjClasses.mk Φ b = TwistedConjClasses.mk Φ 1 :=
-  nonempty_affineDeligneLusztigPoints_iff_mk_eq_mk fun _ ↦
+  affineDeligneLusztigPoints_nonempty_iff_mk_eq_mk fun _ ↦
     exists_twistedConjugate_eq_one_of_surjOn
       (surjOn_inv_mul_map_frobenius_range_map_algebraMap E ι)
 

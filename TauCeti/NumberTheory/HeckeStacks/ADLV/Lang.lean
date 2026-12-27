@@ -49,7 +49,7 @@ can have a locus with two points on which the `σ`-centralizer acts trivially.
 * `TauCeti.ADLV.exists_twistedConjugate_eq_of_mem_affineDeligneLusztigPoints`: every point has a
   representative `g` with `g⁻¹ * b * σ g = w`, if `I w I` is a single `σ`-conjugacy class under
   `I`.
-* `TauCeti.ADLV.nonempty_affineDeligneLusztigPoints_iff_mk_eq_mk`: under the same hypothesis the
+* `TauCeti.ADLV.affineDeligneLusztigPoints_nonempty_iff_mk_eq_mk`: under the same hypothesis the
   locus is nonempty exactly when `b` is `σ`-conjugate to `w`.
 * `TauCeti.ADLV.isPretransitive_affineDeligneLusztigSubMulAction`: under the same hypothesis the
   `σ`-centralizer of `b` acts transitively on the locus.
@@ -112,7 +112,7 @@ theorem exists_twistedConjugate_eq_of_mem_affineDeligneLusztigPoints
 
 /-- **Nonemptiness.** If every element of `I w I` is `σ`-conjugate to `w` by an element of `I`, the
 point locus for `b` and `w` is nonempty exactly when `b` is `σ`-conjugate to `w`. -/
-theorem nonempty_affineDeligneLusztigPoints_iff_mk_eq_mk
+theorem affineDeligneLusztigPoints_nonempty_iff_mk_eq_mk
     (hw : ∀ x ∈ DoubleCoset.doubleCoset w I I, ∃ g ∈ I, σ.twistedConjugate x g = w) :
     (affineDeligneLusztigPoints σ I b w).Nonempty ↔
       TwistedConjClasses.mk σ b = TwistedConjClasses.mk σ w := by

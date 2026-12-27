@@ -131,7 +131,7 @@ element `w` at Iwahori level is nonempty if and only if `b` is `σ`-conjugate to
 theorem affineDeligneLusztigPoints_nonempty_iff_of_isStraight :
     (affineDeligneLusztigPoints (GeneralLinearGroup.map σ) I b (iwahoriWeylLift u w)).Nonempty ↔
       TwistedConjClasses.mk (GeneralLinearGroup.map σ) b = .mk _ (iwahoriWeylLift u w) :=
-  nonempty_affineDeligneLusztigPoints_iff_mk_eq_mk
+  affineDeligneLusztigPoints_nonempty_iff_mk_eq_mk
     fun _ ↦ exists_twistedConjugate_eq_iwahoriWeylLift_of_isStraight hw hσ hf hφ hπ hφπ hu
 
 variable (b) in
@@ -178,7 +178,7 @@ theorem affineDeligneLusztigPoints_nonempty_iff_wittVector_of_isStraight :
     (affineDeligneLusztigPoints (GeneralLinearGroup.map φ(p, k)) I b
       (iwahoriWeylLift u w)).Nonempty ↔
       TwistedConjClasses.mk (GeneralLinearGroup.map φ(p, k)) b = .mk _ (iwahoriWeylLift u w) :=
-  nonempty_affineDeligneLusztigPoints_iff_mk_eq_mk
+  affineDeligneLusztigPoints_nonempty_iff_mk_eq_mk
     fun _ ↦ exists_twistedConjugate_eq_iwahoriWeylLift_wittVector_of_isStraight hw hu
 
 end WittVector
@@ -221,7 +221,7 @@ a straight element `w` at Iwahori level is nonempty if and only if `b` is `σ`-c
 theorem affineDeligneLusztigPoints_nonempty_iff_breve_of_isStraight :
     (affineDeligneLusztigPoints Φ I b (iwahoriWeylLift u w)).Nonempty ↔
       TwistedConjClasses.mk Φ b = .mk _ (iwahoriWeylLift u w) :=
-  nonempty_affineDeligneLusztigPoints_iff_mk_eq_mk
+  affineDeligneLusztigPoints_nonempty_iff_mk_eq_mk
     fun _ ↦ exists_twistedConjugate_eq_iwahoriWeylLift_breve_of_isStraight hw hπ hu
 
 end LocalField

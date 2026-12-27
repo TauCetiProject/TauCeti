@@ -13,6 +13,7 @@ public import TauCeti.Algebra.Group.Action.TwistedConj
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Iwahori.Basic
 import TauCeti.Algebra.Algebra.Hom
 import TauCeti.GroupTheory.FixedSubgroup.Torus
+import TauCeti.LinearAlgebra.Matrix.Defs
 import TauCeti.NumberTheory.HeckeStacks.ADLV.Lang
 import TauCeti.NumberTheory.HeckeStacks.ADLV.Levi.GeneralLinear
 import TauCeti.RingTheory.AdicCompletion.Finite
@@ -185,7 +186,9 @@ private theorem exists_map_eq_of_mem_box {e : Fin n → Fin n → ℤ} (he : ∀
 private theorem fg_box {e : Fin n → Fin n → ℤ} (he : ∀ i j, 0 ≤ e i j)
     (s : Fin n → Fin n → Prop) : (box O L e s).FG :=
   .of_le (T := LinearMap.range (Algebra.linearMap O L).mapMatrix)
-    (Module.Finite.iff_fg.1 inferInstance) fun _ hz ↦ exists_map_eq_of_mem_box he hz
+    (Module.Finite.iff_fg.1 inferInstance) fun _ hz ↦ by
+      obtain ⟨y, rfl⟩ := exists_map_eq_of_mem_box he hz
+      exact ⟨y, by rw [LinearMap.mapMatrix_apply, Algebra.coe_linearMap]⟩
 
 /-- The levels of the Iwahori order: the entries are integral, and those below the diagonal lie in
 the maximal ideal. -/
@@ -430,8 +433,7 @@ private theorem exists_twist_eq (hu : v u.val = exp (-1)) (hσ' : Surjective σ)
     ∃ z ∈ box O L e s, twist hσ x.val (a * iwahoriWeylLift u w) z = y := by
   obtain ⟨z, hz, h⟩ := exists_conj_eq (e := e) (s := s) hu hw
     (mul_mem_box hr (mul_mem_box hl ha' (mul_mem_box hl hx hy)) ha)
-  obtain ⟨z, rfl⟩ : ∃ z' : Matrix (Fin n) (Fin n) L, z'.map σ = z :=
-    ⟨z.map (surjInv hσ'), by ext; simp [surjInv_eq hσ']⟩
+  obtain ⟨z, rfl⟩ := Matrix.map_surjective hσ' z
   refine ⟨z, (map_mem_box_iff hσ hπ hφπ).1 hz, ?_⟩
   rw [twist_apply, _root_.mul_inv_rev, Units.val_mul, Units.val_mul]
   calc _ = x.val * (a.val * ((iwahoriWeylLift u w).val * z.map σ * (iwahoriWeylLift u w)⁻¹.val) *
@@ -671,17 +673,18 @@ private theorem surjOn_top {α : Type*} [LinearOrder α] {ν : Fin n → α}
     {Λ : Submodule O (Matrix (Fin n) (Fin n) L)}
     (hΛ : Λ = box O L (fun i j ↦ k + lev i j) fun _ _ ↦ True) :
     Set.SurjOn (fun z ↦ twist hσ 1 (iwahoriWeylLift u w) z - z) Λ Λ := by
-  have h1 : (1 : GL (Fin n) L).val ∈ box O L lev (· = ·) := by
-    simpa using one_mem_box fun _ ↦ rfl
+  have h : (1 : Matrix (Fin n) (Fin n) L) ∈ box O L lev (· = ·) := one_mem_box fun _ ↦ rfl
+  have h1 : (1 : GL (Fin n) L).val ∈ box O L lev (· = ·) := by rwa [Units.val_one]
   have h1' : (1 : GL (Fin n) L)⁻¹.val ∈ box O L lev (· = ·) := by rwa [inv_one]
   have hle := surjOn_le (x := 1) (a := 1) hσ hπ hφπ hf hφ hu hc k (r := (· = ·))
     (s := fun i j ↦ ν i ≤ ν j) (fun _ _ ↦ id) (fun i j ↦ (hν i j).2) (by simp +contextual)
-    (by simp +contextual) h1 h1 h1'
+    (by simp +contextual) h h1 h1'
   have hgt := surjOn_ge (x := 1) (a := 1) hσ hf hφ hπ hφπ hu hc k (r := (· = ·))
     (s := fun i j ↦ ν j < ν i) (fun _ _ ↦ le_of_lt)
     (fun i j h ↦ not_le.1 fun h' ↦ h.not_ge ((hν i j).2 h')) (by simp +contextual)
     (by simp +contextual) h1' h1 h1'
-  rw [one_mul] at hle hgt
+  rw [one_mul] at hle
+  rw [one_mul, Units.val_one] at hgt
   subst hΛ
   intro y hy
   obtain ⟨y₁, hy₁, y₂, hy₂, rfl⟩ := exists_add_eq ν hy
@@ -690,8 +693,7 @@ private theorem surjOn_top {α : Type*} [LinearOrder α] {ν : Fin n → α}
   refine ⟨z₁ + z₂, add_mem (box_mono (fun _ _ _ ↦ ⟨trivial, le_rfl⟩) hz₁)
     (box_mono (fun _ _ _ ↦ ⟨trivial, le_rfl⟩) hz₂), ?_⟩
   beta_reduce at h₁ h₂ ⊢
-  rw [map_add, add_sub_add_comm, h₁]
-  exact congrArg _ h₂
+  rw [map_add, add_sub_add_comm, h₁, h₂]
 
 include hf hφ hφπ hπ in
 /-- **Lang's theorem deep in the filtration**: for an element of the step `n` of the filtration,

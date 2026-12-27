@@ -30,6 +30,8 @@ factor in `J`, and the weight `j - i` for its position, and the total weight has
 
 ## Main results
 
+* `TauCeti.mem_iwahoriRadicalPow_zero_iff`, `TauCeti.mem_iwahoriRadicalPow_one_iff`,
+  `TauCeti.mem_iwahoriRadicalPow_mul_iff`: the matrices in `𝔓 ^ 0`, `𝔓 ^ 1` and `𝔓 ^ (n * k)`.
 * `TauCeti.mul_mem_iwahoriRadicalPow`: the product of `𝔓 ^ r` and `𝔓 ^ s` lies in `𝔓 ^ (r + s)`.
 * `TauCeti.mem_iwahoriFiltration_iff_sub_one_mem`: `g` lies in the step `r` exactly when `g - 1`
   lies in `𝔓 ^ r`.
@@ -92,6 +94,61 @@ noncomputable def iwahoriRadicalPow (n : ℕ) (J : Ideal R) (r : ℕ) :
 theorem mem_iwahoriRadicalPow_iff {r : ℕ} {A : Matrix (Fin n) (Fin n) R} :
     A ∈ iwahoriRadicalPow n J r ↔ ∀ i j : Fin n, A i j ∈ J ^ ⌈(r + i - j : ℚ) / n⌉₊ := by
   simp [iwahoriRadicalPow, mem_weightIdeal]
+
+/-- The power `𝔓 ^ (n * k)`: all entries lie in `J ^ k`, and those below the diagonal lie in
+`J ^ (k + 1)`. -/
+theorem mem_iwahoriRadicalPow_mul_iff {k : ℕ} {A : Matrix (Fin n) (Fin n) R} :
+    A ∈ iwahoriRadicalPow n J (n * k) ↔ ∀ i j, A i j ∈ J ^ (if j < i then k + 1 else k) := by
+  refine mem_iwahoriRadicalPow_iff.trans (forall₂_congr fun i j ↦ ?_)
+  have hn : (0 : ℚ) < n := by exact_mod_cast i.pos
+  have hi : (i : ℚ) < n := by exact_mod_cast i.isLt
+  have hj : (j : ℚ) < n := by exact_mod_cast j.isLt
+  have h : (((n * k : ℕ) : ℚ) + i - j) / n = (i - j : ℚ) / n + k := by
+    push_cast
+    field_simp
+    ring
+  congr! 2
+  rw [h]
+  split_ifs with hji
+  · have hji : (j : ℚ) < i := by exact_mod_cast hji
+    rw [Nat.ceil_add_natCast (div_nonneg (by linarith) hn.le), add_comm k,
+      (Nat.ceil_eq_iff one_ne_zero).2]
+    exact ⟨by simpa using div_pos (by linarith) hn, by rw [div_le_iff₀ hn]; push_cast; linarith⟩
+  · have hji : (i : ℚ) ≤ j := by exact_mod_cast not_lt.1 hji
+    refine le_antisymm (Nat.ceil_le.2 ?_) ?_
+    · linarith [div_nonpos_of_nonpos_of_nonneg (by linarith : (i - j : ℚ) ≤ 0) hn.le]
+    · obtain rfl | hk := Nat.eq_zero_or_pos k
+      · exact Nat.zero_le _
+      · have h' : (-1 : ℚ) < (i - j : ℚ) / n := by rw [lt_div_iff₀ hn]; linarith
+        have : k - 1 < ⌈(i - j : ℚ) / n + k⌉₊ := by
+          rw [Nat.lt_ceil, Nat.cast_sub hk, Nat.cast_one]
+          linarith
+        omega
+
+/-- The power `𝔓 ^ 0` consists of the matrices which are upper triangular modulo `J`. -/
+theorem mem_iwahoriRadicalPow_zero_iff {A : Matrix (Fin n) (Fin n) R} :
+    A ∈ iwahoriRadicalPow n J 0 ↔ ∀ i j, j < i → A i j ∈ J := by
+  rw [← mul_zero n, mem_iwahoriRadicalPow_mul_iff]
+  refine forall₂_congr fun i j ↦ ?_
+  split_ifs with hij <;> simp [hij]
+
+/-- The power `𝔓 ^ 1` consists of the matrices which are upper triangular modulo `J` and have
+diagonal entries in `J`. -/
+theorem mem_iwahoriRadicalPow_one_iff {A : Matrix (Fin n) (Fin n) R} :
+    A ∈ iwahoriRadicalPow n J 1 ↔ ∀ i j, j ≤ i → A i j ∈ J := by
+  refine mem_iwahoriRadicalPow_iff.trans (forall₂_congr fun i j ↦ ?_)
+  have hn : (0 : ℚ) < n := by exact_mod_cast i.pos
+  by_cases hij : j ≤ i
+  · have h : (j : ℚ) ≤ i := by exact_mod_cast hij
+    have hi : (i : ℚ) + 1 ≤ n := by exact_mod_cast i.isLt
+    rw [(Nat.ceil_eq_iff one_ne_zero).2 ⟨?_, ?_⟩, pow_one, forall_prop_of_true hij]
+    · simpa using div_pos (by linarith) hn
+    · rw [div_le_iff₀ hn]
+      push_cast
+      linarith
+  · have h : (i : ℚ) + 1 ≤ j := by exact_mod_cast not_le.1 hij
+    rw [Nat.ceil_eq_zero.2 (div_nonpos_of_nonpos_of_nonneg (by push_cast; linarith) hn.le)]
+    simp [hij]
 
 /-- The powers of `𝔓` are decreasing. -/
 theorem antitone_iwahoriRadicalPow : Antitone (iwahoriRadicalPow n J) := fun _ _ h ↦
@@ -174,31 +231,7 @@ theorem antitone_iwahoriFiltration : Antitone (iwahoriFiltration n J) := fun _ _
 theorem mem_iwahoriFiltration_mul_iff {k : ℕ} {g : GL (Fin n) R} :
     g ∈ iwahoriFiltration n J (n * k) ↔
       ∀ i j, (g.val - 1) i j ∈ J ^ (if j < i then k + 1 else k) := by
-  refine mem_iwahoriFiltration_iff.trans (forall₂_congr fun i j ↦ ?_)
-  have hn : (0 : ℚ) < n := by exact_mod_cast i.pos
-  have hi : (i : ℚ) < n := by exact_mod_cast i.isLt
-  have hj : (j : ℚ) < n := by exact_mod_cast j.isLt
-  have h : (((n * k : ℕ) : ℚ) + i - j) / n = (i - j : ℚ) / n + k := by
-    push_cast
-    field_simp
-    ring
-  congr! 2
-  rw [h]
-  split_ifs with hji
-  · have hji : (j : ℚ) < i := by exact_mod_cast hji
-    rw [Nat.ceil_add_natCast (div_nonneg (by linarith) hn.le), add_comm k,
-      (Nat.ceil_eq_iff one_ne_zero).2]
-    exact ⟨by simpa using div_pos (by linarith) hn, by rw [div_le_iff₀ hn]; push_cast; linarith⟩
-  · have hji : (i : ℚ) ≤ j := by exact_mod_cast not_lt.1 hji
-    refine le_antisymm (Nat.ceil_le.2 ?_) ?_
-    · linarith [div_nonpos_of_nonpos_of_nonneg (by linarith : (i - j : ℚ) ≤ 0) hn.le]
-    · obtain rfl | hk := Nat.eq_zero_or_pos k
-      · exact Nat.zero_le _
-      · have h' : (-1 : ℚ) < (i - j : ℚ) / n := by rw [lt_div_iff₀ hn]; linarith
-        have : k - 1 < ⌈(i - j : ℚ) / n + k⌉₊ := by
-          rw [Nat.lt_ceil, Nat.cast_sub hk, Nat.cast_one]
-          linarith
-        omega
+  rw [mem_iwahoriFiltration_iff_sub_one_mem, mem_iwahoriRadicalPow_mul_iff]
 
 /-- The first step of the filtration is the subgroup of matrices which are upper triangular
 modulo `J`. -/
@@ -206,37 +239,24 @@ modulo `J`. -/
 theorem iwahoriFiltration_zero :
     iwahoriFiltration n J 0 = upperTriangularCongruenceSubgroup (Fin n) J := by
   ext g
-  rw [← mul_zero n, mem_iwahoriFiltration_mul_iff, mem_upperTriangularCongruenceSubgroup_iff]
-  refine forall₂_congr fun i j ↦ ?_
-  split_ifs with hji
-  · simp [hji, Matrix.one_apply_ne hji.ne']
-  · simp [hji]
+  rw [mem_iwahoriFiltration_iff_sub_one_mem, mem_iwahoriRadicalPow_zero_iff,
+    mem_upperTriangularCongruenceSubgroup_iff]
+  refine forall₃_congr fun i j hij ↦ ?_
+  rw [Matrix.sub_apply, Matrix.one_apply_ne hij.ne', sub_zero]
 
 /-- The step `1` of the filtration is the subgroup of matrices which are upper unitriangular
 modulo `J`. -/
 @[simp]
 theorem iwahoriFiltration_one :
     iwahoriFiltration n J 1 = upperUnitriangularCongruenceSubgroup (Fin n) J := by
-  have key (i j : Fin n) : ⌈((1 : ℕ) + i - j : ℚ) / n⌉₊ = if j ≤ i then 1 else 0 := by
-    have hn : (0 : ℚ) < n := by exact_mod_cast i.pos
-    split_ifs with h
-    · have h : (j : ℚ) ≤ i := by exact_mod_cast h
-      have hi : (i : ℚ) + 1 ≤ n := by exact_mod_cast i.isLt
-      refine (Nat.ceil_eq_iff one_ne_zero).2 ⟨?_, ?_⟩
-      · simpa using div_pos (by linarith) hn
-      · rw [div_le_iff₀ hn]
-        push_cast
-        linarith
-    · have h : (i : ℚ) + 1 ≤ j := by exact_mod_cast not_le.1 h
-      exact Nat.ceil_eq_zero.2 (div_nonpos_of_nonpos_of_nonneg (by push_cast; linarith) hn.le)
   ext g
-  simp only [mem_iwahoriFiltration_iff, key, mem_upperUnitriangularCongruenceSubgroup_iff]
-  refine ⟨fun h ↦ ⟨fun i j hij ↦ ?_, fun i ↦ by simpa using h i i⟩, fun ⟨h, h'⟩ i j ↦ ?_⟩
-  · simpa [hij.le, Matrix.one_apply_ne hij.ne'] using h i j
-  · obtain hij | rfl | hij := lt_trichotomy i j
-    · simp [hij.not_ge]
-    · simpa using h' i
-    · simpa [hij.le, Matrix.one_apply_ne hij.ne'] using h hij
+  rw [mem_iwahoriFiltration_iff_sub_one_mem, mem_iwahoriRadicalPow_one_iff,
+    mem_upperUnitriangularCongruenceSubgroup_iff]
+  refine ⟨fun h ↦ ⟨fun i j hij ↦ ?_, fun i ↦ by simpa using h i i le_rfl⟩, fun ⟨h, h'⟩ i j hij ↦ ?_⟩
+  · simpa [Matrix.one_apply_ne hij.ne'] using h i j hij.le
+  · obtain rfl | hij := hij.eq_or_lt
+    · simpa using h' j
+    · simpa [Matrix.one_apply_ne hij.ne'] using h hij
 
 /-- Every step of the filtration is normalized by the first one. -/
 theorem conj_mem_iwahoriFiltration {r : ℕ} {g x : GL (Fin n) R} (hg : g ∈ iwahoriFiltration n J 0)
@@ -283,13 +303,9 @@ theorem exists_mem_iwahoriFiltration_coe_eq_one_add (hJ : J ≤ Ring.jacobson R)
     {A : Matrix (Fin n) (Fin n) R} (hA : A ∈ iwahoriRadicalPow n J r) :
     ∃ g ∈ iwahoriFiltration n J r, g.val = 1 + A := by
   -- the entries on and below the diagonal lie in `J`
-  have hA' {i j : Fin n} (hij : j ≤ i) : A i j ∈ J := by
-    have hij : (j : ℚ) ≤ i := by exact_mod_cast hij
-    have hr : (1 : ℚ) ≤ r := by exact_mod_cast Nat.one_le_iff_ne_zero.2 hr
-    refine Ideal.pow_le_self (Nat.ceil_pos.2 (div_pos ?_ ?_)).ne'
-      (mem_iwahoriRadicalPow_iff.1 hA i j)
-    · linarith
-    · exact_mod_cast i.pos
+  have hA' {i j : Fin n} (hij : j ≤ i) : A i j ∈ J :=
+    mem_iwahoriRadicalPow_one_iff.1
+      (antitone_iwahoriRadicalPow (Nat.one_le_iff_ne_zero.2 hr) hA) i j hij
   obtain ⟨g, -, hg⟩ := exists_mem_upperUnitriangularCongruenceSubgroup_coe_eq hJ (M := 1 + A)
     (fun i j hij ↦ by simpa [Matrix.one_apply_ne hij.ne'] using hA' hij.le)
     fun i ↦ by simpa using hA' le_rfl

@@ -266,8 +266,7 @@ theorem isStraight_diagonalExtendedAffineWeylGroupMulEquiv_iff {n m : ℕ}
       0 ≤ ((diagonalRootDatum.{u} (n + 1)).baseChange ℚ).root' p
         ((diagonalRootDatum.{u} (n + 1)).extendedAffineWeylGroup.subtype.newtonPoint (.id _)
           (diagonalExtendedAffineWeylGroupMulEquiv _ g)) ↔ x p.val.2 ≤ x p.val.1 := by
-    rw [RootPairing.root'_newtonPoint h, diagonalRootDatum_root'_apply,
-      le_div_iff₀ (Nat.cast_pos.2 hm), zero_mul, Int.cast_nonneg_iff, sub_nonneg]
+    rw [RootPairing.root'_newtonPoint_nonneg_iff h, diagonalRootDatum_root'_apply, sub_nonneg]
   rw [RootPairing.Base.isStraight_iff_forall_alcoveShift_nonneg (one_mem _) (fun f ↦ by simp)
     (mk_mem_periodicPts hm h.isPeriodicPt)]
   simp only [hν, alcoveShift_diagonalExtendedAffineWeylGroupMulEquiv]
