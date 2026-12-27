@@ -250,6 +250,22 @@ theorem IsEmbeddedSubmanifoldWith.inter_of_isOpen (h : IsEmbeddedSubmanifoldWith
     (hU : IsOpen U) : IsEmbeddedSubmanifoldWith I d P (S ∩ U) := by
   rw [isEmbeddedSubmanifoldWith_iff_eq, submanifoldLocus_inter_of_isOpen hU, h.submanifoldLocus_eq]
 
+/-- A continuous map pulls a discrete set back to an embedded submanifold if each
+fibre over the set is embedded with the same dimension and tangent condition.
+Near each point the preimage agrees with just one fibre. -/
+theorem isEmbeddedSubmanifoldWith_preimage_of_isDiscrete {Y : Type*} [TopologicalSpace Y]
+    {f : M → Y} {s : Set Y} (hf : Continuous f) (hs : IsDiscrete s)
+    (h : ∀ y ∈ s, IsEmbeddedSubmanifoldWith I d P (f ⁻¹' {y})) :
+    IsEmbeddedSubmanifoldWith I d P (f ⁻¹' s) := by
+  intro x hx
+  obtain ⟨U, hU, he⟩ := isDiscrete_iff_forall_mem_exists_isOpen.mp hs (f x) hx
+  have hxU : f x ∈ U := (he.superset (mem_singleton _)).1
+  have heq : f ⁻¹' s ∩ f ⁻¹' U = f ⁻¹' {f x} ∩ f ⁻¹' U := by
+    rw [← preimage_inter, ← preimage_inter, inter_comm s, he,
+      inter_eq_left.mpr (singleton_subset_iff.mpr hxU)]
+  exact ((submanifoldLocus_inter_congr (hU.preimage hf) heq).superset
+    ⟨(h (f x) hx).mem_submanifoldLocus rfl, hxU⟩).1
+
 /-- **The submanifold locus of `S` is open in `S`.** -/
 theorem exists_isOpen_submanifoldLocus_eq_inter :
     ∃ U : Set M, IsOpen U ∧ submanifoldLocus I d P S = S ∩ U := by

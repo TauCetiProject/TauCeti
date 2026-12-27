@@ -39,22 +39,16 @@ even if some omitted height is a limit point. -/
 theorem isEmbeddedSubmanifoldWith_horizontalLines (hs : IsDiscrete s) :
     IsEmbeddedSubmanifoldWith (𝓘(ℝ).prod 𝓘(ℝ)) (finrank ℝ (ℝ × ℝ) / 2)
       (fun x L ↦ (hσ.symplecticFormAt x).IsLagrangian L) ((univ : Set ℝ) ×ˢ s) := by
-  apply isEmbeddedSubmanifoldWith_iff_subset.mpr
-  rintro ⟨x, y⟩ ⟨-, hy⟩
-  obtain ⟨U, hU, he⟩ := isDiscrete_iff_forall_mem_exists_isOpen.mp hs y hy
-  have hyU := (he.superset (mem_singleton y)).1
+  rw [univ_prod]
+  refine isEmbeddedSubmanifoldWith_preimage_of_isDiscrete continuous_snd hs fun y _ ↦ ?_
+  have he : (Prod.snd : ℝ × ℝ → ℝ) ⁻¹' {y} = range (fun t : ℝ ↦ (t, y)) := by
+    ext ⟨a, b⟩
+    simp [eq_comm]
+  rw [he]
   have hline : hσ.IsLagrangianEmbedding 𝓘(ℝ) (fun t : ℝ ↦ (t, y)) :=
     SmoothTwoForm.IsNondegenerate.isLagrangianEmbedding_of_finrank_eq_one
       (isSmoothEmbedding_prodMkLeft y) (finrank_self ℝ) (by simp)
-  have hEq : ((univ : Set ℝ) ×ˢ s) ∩ Prod.snd ⁻¹' U =
-      range (fun t : ℝ ↦ (t, y)) ∩ Prod.snd ⁻¹' U := by
-    ext ⟨a, b⟩
-    simp only [mem_inter_iff, mem_prod, mem_univ, true_and, mem_preimage, mem_range,
-      Prod.mk.injEq]
-    have hb : b ∈ U ∧ b ∈ s ↔ b = y := Set.ext_iff.mp he b
-    grind
-  exact ((submanifoldLocus_inter_congr (hU.preimage continuous_snd) hEq).superset
-    ⟨hline.isEmbeddedSubmanifoldWith_range.mem_submanifoldLocus ⟨x, rfl⟩, hyU⟩).1
+  exact hline.isEmbeddedSubmanifoldWith_range
 
 /-- The union of horizontal lines at heights in `s` is mostly Lagrangian precisely
 when `s` is closed and discrete. -/
@@ -68,8 +62,6 @@ theorem isMostlyLagrangian_horizontalLines_iff :
       Continuous fun t : ℝ ↦ ((0 : ℝ), t))
   have hi := h.interior_eq_empty (by simp)
   rw [interior_prod_eq, interior_univ] at hi
-  have ht : IsTotallyDisconnected s :=
-    isTotallyDisconnected_of_interior_eq_empty (by simpa using hi)
   have hm := (h.isLowerDimensional_sdiff.image contMDiff_fst).isMeagre (by simp)
   obtain ⟨x, -, hx⟩ := Set.not_subset.mp
     (fun hs ↦ not_isMeagre_of_isOpen isOpen_univ univ_nonempty (hm.mono hs))
@@ -79,10 +71,8 @@ theorem isMostlyLagrangian_horizontalLines_iff :
   obtain ⟨hp, U, hU, hu, f, hf, he, -⟩ := mem_submanifoldLocus.mp hp
   have hc := isPreconnected_range hf.contMDiff.continuous
   rw [he] at hc
-  have hsub := ht (Prod.snd '' (((univ : Set ℝ) ×ˢ s) ∩ U)) (by
-    rintro _ ⟨p, hp, rfl⟩
-    exact hp.1.2)
-    (hc.image Prod.snd continuous_snd.continuousOn)
+  have hsub := hc.subsingleton_image_of_interior_eq_empty continuous_snd.continuousOn
+    (t := s) (fun _ hp ↦ hp.1.2) (by simpa using hi)
   refine ⟨(fun t ↦ (x, t)) ⁻¹' U, hU.preimage (continuous_const.prodMk continuous_id),
     Subset.antisymm ?_ (singleton_subset_iff.mpr ⟨hu, hy⟩)⟩
   rintro t ⟨htu, hts⟩
