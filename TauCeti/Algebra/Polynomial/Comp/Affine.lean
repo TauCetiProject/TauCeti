@@ -1,0 +1,69 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.Algebra.Polynomial.Taylor
+public import Mathlib.RingTheory.Polynomial.ScaleRoots
+
+/-!
+# Normalized affine substitution of polynomials
+
+Substituting `u X + b` for `X`, with `u` a unit, multiplies the leading coefficient
+of a degree-`d` polynomial by `u^d`. Divide by this factor to preserve the leading
+coefficient, in particular monicity. This makes affine substitution act on the monic
+equations defining polynomial quotient algebras.
+-/
+
+public section
+
+noncomputable section
+
+open scoped Polynomial
+
+namespace Polynomial
+
+variable {R : Type*} [CommSemiring R]
+
+/-- Substitute `u X + b` and normalize by `u⁻ᵈ`, where `d` is the degree of `p`. -/
+def affineChange (p : R[X]) (u : Rˣ) (b : R) : R[X] :=
+  (taylor b p).scaleRoots (↑u⁻¹ : R)
+
+/-- The normalized affine substitution has the same degree as the original polynomial. -/
+@[simp] theorem natDegree_affineChange (p : R[X]) (u : Rˣ) (b : R) :
+    (p.affineChange u b).natDegree = p.natDegree := by
+  simp [affineChange]
+
+/-- Normalization preserves the leading coefficient. -/
+@[simp] theorem leadingCoeff_affineChange (p : R[X]) (u : Rˣ) (b : R) :
+    (p.affineChange u b).leadingCoeff = p.leadingCoeff := by
+  simp [affineChange]
+
+/-- The transformed equation is monic exactly when the original equation is monic. -/
+@[simp] theorem monic_affineChange_iff (p : R[X]) (u : Rˣ) (b : R) :
+    (p.affineChange u b).Monic ↔ p.Monic := by
+  simp [Monic]
+
+/-- An affine change of slope one is Taylor translation. -/
+@[simp] theorem affineChange_one (p : R[X]) (b : R) :
+    p.affineChange 1 b = taylor b p := by
+  simp [affineChange, scaleRoots_one]
+
+/-- An affine change with zero translation scales the roots by the inverse slope. -/
+@[simp] theorem affineChange_zero (p : R[X]) (u : Rˣ) :
+    p.affineChange u 0 = p.scaleRoots (↑u⁻¹ : R) := by
+  simp [affineChange]
+
+/-- In terms of ordinary polynomial composition, the normalization is multiplication by
+the inverse slope to the degree of the polynomial. -/
+theorem affineChange_eq_C_mul_comp (p : R[X]) (u : Rˣ) (b : R) :
+    p.affineChange u b =
+      C ((↑u⁻¹ : R) ^ p.natDegree) * p.comp (C (u : R) * X + C b) := by
+  have h := (taylor b p).scaleRoots_aeval_smul (C (u : R) * X) (↑u⁻¹ : R)
+  rw [natDegree_taylor] at h
+  simpa [affineChange, Algebra.smul_def, ← comp_eq_aeval, ← mul_assoc, ← C_mul, taylor_apply,
+    comp_assoc] using h
+
+end Polynomial
