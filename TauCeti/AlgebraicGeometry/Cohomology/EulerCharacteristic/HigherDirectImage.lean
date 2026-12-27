@@ -36,10 +36,10 @@ characteristic form of the Leray spectral sequence `H^p(Y, R^q f_* M) ⇒ H^{p+q
 image of an injective sheaf of modules need not be injective, but it is flasque, so it is acyclic
 for global sections, which is what the composite of right derived functors needs.
 
-For proper schemes `X` and `Y` over a field `k` and a coherent `M` the finiteness conditions hold,
-by the coherence of higher direct images and their uniform vanishing in large degrees. Together
-with the projection formula for higher direct images this gives, for the class `c` of a line bundle
-on `Y`,
+For proper schemes `X` and `Y` over an Artinian ring and a coherent `M` the finiteness conditions
+hold, by the coherence of higher direct images and their uniform vanishing in large degrees.
+Together with the projection formula for higher direct images this gives, over a field and for the
+class `c` of a line bundle on `Y`,
 
 `χ(X, M ⊗ f^* c) = ∑_q (-1)^q χ(Y, R^q f_* M ⊗ c)`
 
@@ -50,7 +50,7 @@ on `Y`,
 * `AlgebraicGeometry.Scheme.Hom.lengthEulerChar_eq_finsum_higherDirectImage`: the formula for
   modules over a scheme over a commutative ring, under finiteness conditions.
 * `AlgebraicGeometry.Scheme.Hom.lengthEulerChar_eq_finsum_higherDirectImage_of_isProper`: the
-  formula for a coherent module, for proper schemes over a field.
+  formula for a coherent module, for proper schemes over an Artinian ring.
 * `AlgebraicGeometry.Scheme.Hom.twistedEulerChar_pullback_eq_finsum_higherDirectImage`: the formula
   for twists by the pullback of a line bundle.
 
@@ -90,9 +90,6 @@ theorem lengthEulerChar_eq_finsum_higherDirectImage (M : X.Modules)
     {N : ℕ} (hq : ∀ q, N ≤ q → IsZero ((f.higherDirectImage q).obj M)) :
     lengthEulerChar R M =
       ∑ᶠ q : ℕ, (-1) ^ q * lengthEulerChar R ((f.higherDirectImage q).obj M) := by
-  let := HasDerivedCategory.standard X.Modules
-  let := HasDerivedCategory.standard Y.Modules
-  let := HasDerivedCategory.standard (ModuleCat.{u} R)
   have e (K : Y.Modules) (p : ℕ) :
       ((globalSectionsBaseFunctor R Y).rightDerived p).obj K ≃ₗ[R] Cohomology K p :=
     ((rightDerivedGlobalSectionsBaseFunctorIso R Y p).app K).toLinearEquiv
@@ -105,10 +102,28 @@ theorem lengthEulerChar_eq_finsum_higherDirectImage (M : X.Modules)
     (fun p q ↦ (e _ p).symm.isFiniteLength (h p q))
     (fun q ↦ (hp q).imp fun N hN p hNp ↦ (ModuleCat.isZero_of_iff_subsingleton).2
       ((e _ p).toEquiv.subsingleton_congr.2 (hN p hNp))) hq
-    (fun I _ ↦ isRightAcyclic_globalSectionsBaseFunctor R ((pushforward f).obj I))
+    (fun I _ ↦ rightAcyclic_globalSectionsBaseFunctor R ((pushforward f).obj I))
   simp only [fun n ↦ (e' n).length_eq, fun K p ↦ (e K p).length_eq] at key
   simp only [lengthEulerChar_def]
   exact key
+
+/-- **Euler characteristics and higher direct images of coherent modules.** For a morphism
+`f : X ⟶ Y` of proper schemes over an Artinian ring `R` and a coherent `𝒪_X`-module `M`,
+`χ_R(X, M) = ∑_q (-1)^q χ_R(Y, R^q f_* M)`. -/
+theorem lengthEulerChar_eq_finsum_higherDirectImage_of_isProper [IsArtinianRing R]
+    [IsProper (X ↘ Spec (.of R))] [IsProper (Y ↘ Spec (.of R))] (M : X.Modules)
+    [M.IsFinitePresentation] :
+    lengthEulerChar R M =
+      ∑ᶠ q : ℕ, (-1) ^ q * lengthEulerChar R ((f.higherDirectImage q).obj M) := by
+  have := f.isProper_of_isOver (Spec (.of R))
+  have : IsNoetherian Y := isNoetherian_of_finiteType (Y ↘ Spec (.of R))
+  have (q : ℕ) := f.isFinitePresentation_higherDirectImage_of_isProper M q
+  obtain ⟨N, hN⟩ := f.exists_isZero_higherDirectImage
+  obtain ⟨N', hN'⟩ := exists_subsingleton_cohomology Y
+  exact f.lengthEulerChar_eq_finsum_higherDirectImage R M
+    (fun p q ↦ have := finite_cohomology_of_isProper R ((f.higherDirectImage q).obj M) p
+      isFiniteLength_of_finite R _)
+    (fun q ↦ ⟨N', hN' _⟩) (hN M)
 
 end Ring
 
@@ -117,23 +132,6 @@ section Field
 variable (k : Type u) [Field k] {X Y : Scheme.{u}} [X.Over (Spec (.of k))]
   [Y.Over (Spec (.of k))] [IsProper (X ↘ Spec (.of k))] [IsProper (Y ↘ Spec (.of k))]
   (f : X ⟶ Y) [f.IsOver (Spec (.of k))]
-
-/-- **Euler characteristics and higher direct images of coherent modules.** For a morphism
-`f : X ⟶ Y` of proper schemes over a field `k` and a coherent `𝒪_X`-module `M`,
-`χ(X, M) = ∑_q (-1)^q χ(Y, R^q f_* M)`. -/
-theorem lengthEulerChar_eq_finsum_higherDirectImage_of_isProper (M : X.Modules)
-    [M.IsFinitePresentation] :
-    lengthEulerChar k M =
-      ∑ᶠ q : ℕ, (-1) ^ q * lengthEulerChar k ((f.higherDirectImage q).obj M) := by
-  have := f.isProper_of_isOver (Spec (.of k))
-  have : IsNoetherian Y := isNoetherian_of_finiteType (Y ↘ Spec (.of k))
-  have (q : ℕ) := f.isFinitePresentation_higherDirectImage_of_isProper M q
-  obtain ⟨N, hN⟩ := f.exists_isZero_higherDirectImage
-  obtain ⟨N', hN'⟩ := exists_subsingleton_cohomology Y
-  exact f.lengthEulerChar_eq_finsum_higherDirectImage k M
-    (fun p q ↦ have := finite_cohomology_of_isProper k ((f.higherDirectImage q).obj M) p
-      isFiniteLength_of_finite k _)
-    (fun q ↦ ⟨N', hN' _⟩) (hN M)
 
 /-- **Twists by a pulled-back line bundle and higher direct images.** For a morphism `f : X ⟶ Y` of
 proper schemes over a field `k`, a coherent `𝒪_X`-module `M` and the class `c` of a line bundle on

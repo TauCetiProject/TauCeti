@@ -6,9 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Homology.DerivedCategory.RightDerivedFunctor.Homology
-public import TauCeti.Algebra.Homology.DerivedCategory.RightDerivedFunctor.Plus.Acyclic
 public import TauCeti.Algebra.Homology.ModelCategory.KInjective.Resolution
 public import TauCeti.AlgebraicGeometry.Cohomology.HigherDirectImage.GlobalSections
+public import TauCeti.CategoryTheory.Abelian.RightDerived.Acyclic
 
 /-!
 # Derived global sections over a base ring
@@ -42,7 +42,7 @@ No hypothesis on `X` or on the coefficients is needed.
 The functor `Γ_R(X, -)` is left exact
 (`AlgebraicGeometry.Scheme.Modules.preservesFiniteLimits_globalSectionsBaseFunctor`), and a sheaf of
 modules without cohomology in positive degrees, for instance a flasque one, is right acyclic for it
-(`AlgebraicGeometry.Scheme.Modules.isRightAcyclic_globalSectionsBaseFunctor`).
+(`AlgebraicGeometry.Scheme.Modules.rightAcyclic_globalSectionsBaseFunctor`).
 
 ## References
 
@@ -76,6 +76,16 @@ instance preservesFiniteLimits_globalSectionsBaseFunctor :
       forget₂ (ModuleCat Γ(X, ⊤)) AddCommGrpCat.{u}))
   exact preservesFiniteLimits_of_reflects_of_preserves _
     (forget₂ (ModuleCat.{u} R) AddCommGrpCat.{u})
+
+variable {X} in
+/-- A sheaf of modules without cohomology in positive degrees is right acyclic for global sections,
+as modules over the base ring. -/
+theorem rightAcyclic_globalSectionsBaseFunctor (M : X.Modules)
+    [h : ∀ n, Subsingleton (Cohomology M (n + 1))] :
+    (globalSectionsBaseFunctor R X).rightAcyclic M :=
+  (Functor.rightAcyclic_iff _ _).2 fun n ↦
+    (@ModuleCat.isZero_of_subsingleton R _ (.of R (Cohomology M (n + 1))) (h n)).of_iso
+      ((rightDerivedGlobalSectionsBaseFunctorIso R X (n + 1)).app M)
 
 variable [HasDerivedCategory.{w} X.Modules] [HasDerivedCategory.{w'} (ModuleCat.{u} R)]
 
@@ -137,15 +147,5 @@ theorem derivedGlobalSectionsHomologyIso_hom_app_rightDerivedFunctorSingleUnit (
   rw [h]
   -- Both sides apply the same three morphisms to `s`.
   rfl
-
-variable {X} in
-/-- A sheaf of modules without cohomology in positive degrees is right acyclic for global sections,
-as modules over the base ring. -/
-theorem isRightAcyclic_globalSectionsBaseFunctor (M : X.Modules)
-    [h : ∀ n, Subsingleton (Cohomology M (n + 1))] :
-    (globalSectionsBaseFunctor R X).IsRightAcyclic M :=
-  (Functor.isRightAcyclic_iff _ _).2 fun n ↦
-    (@ModuleCat.isZero_of_subsingleton R _ (.of R (Cohomology M (n + 1))) (h n)).of_iso
-      ((rightDerivedGlobalSectionsBaseFunctorIso R X (n + 1)).app M)
 
 end AlgebraicGeometry.Scheme.Modules

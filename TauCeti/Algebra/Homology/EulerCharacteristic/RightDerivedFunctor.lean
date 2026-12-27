@@ -5,9 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Homology.DerivedCategory.RightDerivedFunctor.Plus.Acyclic
+public import Mathlib.Algebra.Homology.DerivedCategory.RightDerivedFunctorPlus
 public import TauCeti.Algebra.Homology.EulerCharacteristic.HomologicalFunctor
+public import TauCeti.CategoryTheory.Abelian.RightDerived.Acyclic
 import TauCeti.Algebra.BigOperators.Finprod
+import TauCeti.Algebra.Homology.DerivedCategory.RightDerivedFunctor.Plus.Acyclic
 import TauCeti.Algebra.Homology.DerivedCategory.RightDerivedFunctor.Plus.Comp.Basic
 import TauCeti.Algebra.Homology.DerivedCategory.RightDerivedFunctor.Plus.TStructure
 import TauCeti.Algebra.Homology.EulerCharacteristic.DerivedCategory
@@ -48,12 +50,13 @@ universe w w' w'' v v' v'' u u' u''
 
 namespace CategoryTheory.Functor
 
-variable {C : Type u} [Category.{v} C] [Abelian C] [EnoughInjectives C] [HasDerivedCategory.{w} C]
-  {D : Type u'} [Category.{v'} D] [Abelian D] [EnoughInjectives D] [HasDerivedCategory.{w'} D]
-  {R : Type u''} [Ring R] [HasDerivedCategory.{w''} (ModuleCat.{v''} R)]
+variable {C : Type u} [Category.{v} C] [Abelian C] [EnoughInjectives C]
+  {D : Type u'} [Category.{v'} D] [Abelian D] [EnoughInjectives D] {R : Type u''} [Ring R]
   (F : C ⥤ D) [F.Additive] (G : D ⥤ ModuleCat.{v''} R) [G.Additive]
 
 section Single
+
+variable [HasDerivedCategory.{w'} D] [HasDerivedCategory.{w''} (ModuleCat.{v''} R)]
 
 /-- The `n`th shift of the homological functor `H⁰ ∘ RG` is `Hⁿ ∘ RG`. The two functors agree by
 definition of the shift sequence of a composite, so this isomorphism is the identity. -/
@@ -121,6 +124,11 @@ variable {X : C} (h : ∀ p q, IsFiniteLength R ((G.rightDerived p).obj ((F.righ
   (hp : ∀ q, ∃ N, ∀ p, N ≤ p → IsZero ((G.rightDerived p).obj ((F.rightDerived q).obj X))) {N : ℕ}
   (hq : ∀ q, N ≤ q → IsZero ((F.rightDerived q).obj X))
 
+section Derived
+
+variable [HasDerivedCategory.{w} C] [HasDerivedCategory.{w'} D]
+  [HasDerivedCategory.{w''} (ModuleCat.{v''} R)]
+
 include hp h in
 /-- The cohomology objects of `RF(X[0])` have finite length cohomology for `H⁰ ∘ RG`. -/
 private lemma hasFiniteLengthCohomology_homology (q : ℤ) :
@@ -146,17 +154,21 @@ private lemma hasFiniteLengthCohomology_rightDerivedFunctorPlus_obj :
   have := F.isLE_rightDerivedFunctorPlus_obj_singleFunctor_obj fun q hq' ↦ hq q hq'.le
   .of_homology _ 0 N (F.hasFiniteLengthCohomology_homology G h hp)
 
-variable [PreservesFiniteLimits G] (hF : ∀ I : C, Injective I → G.IsRightAcyclic (F.obj I))
-
 variable (X) in
 /-- The cohomology of `RF(X[0])` for `H⁰ ∘ RG` is `Rⁿ(F ⋙ G)(X)`. -/
-private def rightDerivedCompHomologyIso (n : ℕ) :
+private def rightDerivedCompHomologyIso [PreservesFiniteLimits G]
+    (hF : ∀ I : C, Injective I → G.rightAcyclic (F.obj I)) (n : ℕ) :
     ((G.rightDerivedFunctorPlus ⋙ Plus.homologyFunctor _ 0).shift (n : ℤ)).obj
       (F.rightDerivedFunctorPlus.obj ((Plus.singleFunctor C 0).obj X)) ≅
         ((F ⋙ G).rightDerived n).obj X :=
   (G.shiftHomologyIso n).app _ ≪≫ ((Plus.homologyFunctor _ n).mapIso
-    ((F.rightDerivedFunctorPlusCompIso G hF).app ((Plus.singleFunctor C 0).obj X))).symm ≪≫
+    ((F.rightDerivedFunctorPlusCompIso G fun I hI ↦ (G.isRightAcyclic_iff _).2
+      ((G.rightAcyclic_iff _).1 (hF I hI))).app ((Plus.singleFunctor C 0).obj X))).symm ≪≫
       ((F ⋙ G).rightDerivedFunctorPlusHomologyIso n).app X
+
+end Derived
+
+variable [PreservesFiniteLimits G] (hF : ∀ I : C, Injective I → G.rightAcyclic (F.obj I))
 
 include hF h hp hq
 
@@ -165,6 +177,9 @@ include hF h hp hq
 length and vanish for large `p`. Then the modules `Rⁿ(F ⋙ G)(X)` have finite length. -/
 theorem isFiniteLength_rightDerived_comp_obj (n : ℕ) :
     IsFiniteLength R (((F ⋙ G).rightDerived n).obj X) :=
+  let := HasDerivedCategory.standard C
+  let := HasDerivedCategory.standard D
+  let := HasDerivedCategory.standard (ModuleCat.{v''} R)
   (F.rightDerivedCompHomologyIso G X hF n).toLinearEquiv.isFiniteLength
     ((F.hasFiniteLengthCohomology_rightDerivedFunctorPlus_obj G h hp hq).isFiniteLength n)
 
@@ -176,6 +191,11 @@ theorem finsum_length_rightDerived_comp :
     ∑ᶠ n : ℕ, (-1) ^ n * ((Module.length R (((F ⋙ G).rightDerived n).obj X)).toNat : ℤ) =
       ∑ᶠ q : ℕ, (-1) ^ q * ∑ᶠ p : ℕ, (-1) ^ p *
         ((Module.length R ((G.rightDerived p).obj ((F.rightDerived q).obj X))).toNat : ℤ) := by
+  let := HasDerivedCategory.standard C
+  let := HasDerivedCategory.standard D
+  let := HasDerivedCategory.standard (ModuleCat.{v''} R)
+  have hF' (I : C) (hI : Injective I) : G.IsRightAcyclic (F.obj I) :=
+    (G.isRightAcyclic_iff _).2 ((G.rightAcyclic_iff _).1 (hF I hI))
   have := F.isLE_rightDerivedFunctorPlus_obj_singleFunctor_obj fun q hq' ↦ hq q hq'.le
   let K := F.rightDerivedFunctorPlus.obj ((Plus.singleFunctor C 0).obj X)
   have hK := lengthEulerChar_eq_finsum_homology
@@ -187,7 +207,7 @@ theorem finsum_length_rightDerived_comp :
     rw [lengthEulerChar_def, lengthEulerChar_def]
     exact finsum_congr fun n ↦ congrArg (fun l : ℕ∞ ↦ (n.negOnePow : ℤ) * (l.toNat : ℤ))
       (((F ⋙ G).shiftHomologyIso n).app _ ≪≫ (Plus.homologyFunctor _ n).mapIso
-        ((F.rightDerivedFunctorPlusCompIso G hF).app ((Plus.singleFunctor C 0).obj X)) ≪≫
+        ((F.rightDerivedFunctorPlusCompIso G hF').app ((Plus.singleFunctor C 0).obj X)) ≪≫
           ((G.shiftHomologyIso n).app _).symm).toLinearEquiv.length_eq
   rw [← lengthEulerChar_singleFunctor_obj, hχ, hK,
     ← TauCeti.finsum_comp_eq_of_injective (Nat.cast_injective (R := ℤ)) _ fun q hq' ↦ ?_]
