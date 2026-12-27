@@ -263,9 +263,11 @@ private theorem contMDiff_holonomyComparison :
   set σ' : B → ManifoldTotalSpace G P' := fun b ↦ horizontalLift A' (chartSegment IB b₁ b) 0 y₀ 1
   set σ : B → ManifoldTotalSpace G P :=
     fun b ↦ horizontalLift A (chartSegment IB b₁ b) 0 (holonomyComparison A A' x₀ x₀' g y₀) 1
-  have hσ' : ContMDiffAt IB (IB.prod IG) ∞ σ' b₁ := hA'.contMDiffAt_horizontalLift_chartSegment rfl
+  have hb : IB.IsInteriorPoint b₁ := BoundarylessManifold.isInteriorPoint
+  have hσ' : ContMDiffAt IB (IB.prod IG) ∞ σ' b₁ :=
+    hA'.contMDiffAt_horizontalLift_chartSegment hb rfl
   have hσ : ContMDiffAt IB (IB.prod IG) ∞ σ b₁ :=
-    hA.contMDiffAt_horizontalLift_chartSegment (proj_holonomyComparison hA hA' hx y₀)
+    hA.contMDiffAt_horizontalLift_chartSegment hb (proj_holonomyComparison hA hA' hx y₀)
   -- Near `b₁`, `σ' b` lies over `b` and the comparison map carries it to `σ b`.
   have hev : ∀ᶠ b in 𝓝 b₁,
       proj G P' (σ' b) = b ∧ holonomyComparison A A' x₀ x₀' g (σ' b) = σ b := by

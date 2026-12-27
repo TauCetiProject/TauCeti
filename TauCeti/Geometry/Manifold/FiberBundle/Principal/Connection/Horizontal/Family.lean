@@ -21,9 +21,9 @@ Banach space `F`, with starting points `S c` over `Γ c s` depending `C^n` on `c
 `horizontalLift A (Γ c) s (S c) t` are jointly `C^n` in `(c, t)`
 (`TauCeti.PrincipalBundle.IsConnectionForm.contMDiffOn_horizontalLift_param`). The statement is
 local in the base: the paths stay in the base set of one trivialization, which is how it is used to
-build smooth local sections by transport along short paths: over a Banach manifold without
-boundary, every point `y₀` of the total space has a local section, smooth at the base point of `y₀`,
-whose values are transports of `y₀` along smooth paths from its base point that rest at their
+build smooth local sections by transport along short paths. At an interior point of a Banach
+manifold, every point `y₀` above it admits a local section, smooth at the base point, whose
+values are transports of `y₀` along smooth paths from its base point that rest at their
 endpoints (`TauCeti.PrincipalBundle.IsConnectionForm.exists_contMDiffAt_section_eq_horizontalLift`).
 The paths can be chosen independently of the bundle and the connection, as the chart segments
 `TauCeti.chartSegment`
@@ -45,12 +45,12 @@ gives joint `C^n` regularity of the solutions of the group equation.
 
 * `TauCeti.PrincipalBundle.IsConnectionForm.contMDiffOn_horizontalLift_param`: parallel transport
   is jointly `C^n` for `C^(n + 1)` families of paths and `C^n` starting points, `1 ≤ n`.
-* `TauCeti.PrincipalBundle.IsConnectionForm.contMDiffAt_horizontalLift_chartSegment`: over a
-  boundaryless Banach manifold, parallel transport along the chart segments from a point
+* `TauCeti.PrincipalBundle.IsConnectionForm.contMDiffAt_horizontalLift_chartSegment`: on a
+  Banach manifold, parallel transport along chart segments from an interior point
   (`TauCeti.chartSegment`) is smooth at that point for every connection.
 * `TauCeti.PrincipalBundle.IsConnectionForm.exists_contMDiffAt_section_eq_horizontalLift`: every
-  point has a local section, smooth at its base point, whose values are transports of that point
-  along smooth paths resting at their endpoints.
+  point over an interior point of a Banach manifold has a local section, smooth at the base
+  point, whose values are transports along smooth paths resting at their endpoints.
 
 ## References
 
@@ -154,26 +154,24 @@ theorem contMDiffOn_horizontalLift_param (hA : IsConnectionForm A) {n : ℕ∞} 
 
 end IsConnectionForm
 
-/-- **Parallel transport along chart segments is smooth.** Over a Banach manifold without
-boundary, let `A` be a connection form and `y₀` a point over `b₀`. The transport of `y₀` from time
+/-- **Parallel transport along chart segments is smooth.** Let `A` be a connection form over
+a Banach manifold and `y₀` a point over an interior point `b₀`. The transport of `y₀` from time
 `0` to time `1` along the chart segment from `b₀` to `b` (`TauCeti.chartSegment`) is smooth in `b`
 at `b₀`. The chart segments depend only on the base, not on the bundle or the connection, so
 transports for connections on different bundles along the same paths are smooth together. -/
-theorem IsConnectionForm.contMDiffAt_horizontalLift_chartSegment [IB.Boundaryless]
-    [CompleteSpace EB] {A : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 1}
-    (hA : IsConnectionForm A) {b₀ : B} {y₀ : ManifoldTotalSpace G P} (hy₀ : proj G P y₀ = b₀) :
+theorem IsConnectionForm.contMDiffAt_horizontalLift_chartSegment [CompleteSpace EB]
+    {A : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 1} (hA : IsConnectionForm A)
+    {b₀ : B} {y₀ : ManifoldTotalSpace G P} (hb₀ : IB.IsInteriorPoint b₀) (hy₀ : proj G P y₀ = b₀) :
     ContMDiffAt IB (IB.prod IG) ∞ (fun b ↦ horizontalLift A (chartSegment IB b₀ b) 0 y₀ 1) b₀ := by
   set φ := extChartAt IB b₀
   set c₀ := φ b₀
   -- A ball around `c₀` whose points are charts of points of the base set of `P` at `b₀`.
-  have hV : IsOpen (φ.target ∩ φ.symm ⁻¹' (trivializationAt G P b₀).baseSet) :=
-    (continuousOn_extChartAt_symm b₀).isOpen_inter_preimage (isOpen_extChartAt_target b₀)
-      (trivializationAt G P b₀).open_baseSet
-  have hc₀ : c₀ ∈ φ.target ∩ φ.symm ⁻¹' (trivializationAt G P b₀).baseSet :=
-    ⟨mem_extChartAt_target b₀, by
-      rw [mem_preimage, extChartAt_to_inv]
-      exact mem_baseSet_trivializationAt G P b₀⟩
-  obtain ⟨r, hr, hrV⟩ := Metric.isOpen_iff.1 hV c₀ hc₀
+  have ht : φ.target ∈ 𝓝 c₀ := mem_interior_iff_mem_nhds.mp (IB.isInteriorPoint_iff.mp hb₀)
+  have hV : φ.symm ⁻¹' (trivializationAt G P b₀).baseSet ∈ 𝓝 c₀ := by
+    apply (continuousAt_extChartAt_symm b₀).preimage_mem_nhds
+    rw [extChartAt_to_inv]
+    exact (trivializationAt G P b₀).open_baseSet.mem_nhds (mem_baseSet_trivializationAt G P b₀)
+  obtain ⟨r, hr, hrV⟩ := Metric.mem_nhds_iff.mp (inter_mem ht hV)
   -- The chart segments from `c₀` to `c`, run with a smooth transition, stay in the ball.
   have hseg (c : EB) (hc : c ∈ ball c₀ r) (t : ℝ) :
       c₀ + Real.smoothTransition t • (c - c₀) ∈ ball c₀ r := by
@@ -204,17 +202,18 @@ namespace IsConnectionForm
 
 variable {A : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 1}
 
-/-- **Smooth local sections by parallel transport.** Over a Banach manifold without
-boundary, every point `y₀` of the total space has a local section `σ` near its base point `b₀`,
+/-- **Smooth local sections by parallel transport.** Over a Banach manifold, every
+point `y₀` of the total space over an interior point `b₀` admits a local section `σ` near `b₀`,
 smooth at `b₀`, whose value at each `b` near `b₀` is the parallel transport of `y₀` along a smooth
 path from `b₀` to `b` which rests at `b₀` up to time `0` and at `b` from time `1` on. -/
-theorem exists_contMDiffAt_section_eq_horizontalLift [IB.Boundaryless] [CompleteSpace EB]
-    (hA : IsConnectionForm A) (y₀ : ManifoldTotalSpace G P) :
+theorem exists_contMDiffAt_section_eq_horizontalLift [CompleteSpace EB]
+    (hA : IsConnectionForm A) (y₀ : ManifoldTotalSpace G P)
+    (hb₀ : IB.IsInteriorPoint (proj G P y₀)) :
     ∃ σ : B → ManifoldTotalSpace G P, ContMDiffAt IB (IB.prod IG) ∞ σ (proj G P y₀) ∧
       ∀ᶠ b in 𝓝 (proj G P y₀), ∃ γ : ℝ → B, ContMDiff 𝓘(ℝ, ℝ) IB ∞ γ ∧
         (∀ t ≤ 0, γ t = proj G P y₀) ∧ (∀ t, 1 ≤ t → γ t = b) ∧
         σ b = horizontalLift A γ 0 y₀ 1 :=
-  ⟨_, hA.contMDiffAt_horizontalLift_chartSegment rfl,
+  ⟨_, hA.contMDiffAt_horizontalLift_chartSegment hb₀ rfl,
     (eventually_contMDiff_chartSegment (n := ⊤) univ_mem).mono
       fun _ h ↦ ⟨_, h.1, h.2.1, h.2.2.1, rfl⟩⟩
 

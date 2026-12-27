@@ -267,7 +267,8 @@ theorem contMDiff_horizontalExtension {n : ℕ∞ω} (hn : n ≤ ∞) (hcn : Con
   -- smooth paths and a smooth `h`; then `s(y) = s(y₀ · h(y)) = c(k₀ h(y))` for an element `k₀`
   -- with `y₀ = z₀ · k₀`.
   intro y₀
-  obtain ⟨σ, hσ, hev⟩ := hA.exists_contMDiffAt_section_eq_horizontalLift y₀
+  obtain ⟨σ, hσ, hev⟩ :=
+    hA.exists_contMDiffAt_section_eq_horizontalLift y₀ BoundarylessManifold.isInteriorPoint
   obtain ⟨k₀, hk₀⟩ := exists_horizontalExtension_op_smul_eq hA hc y₀
   set b₁ := proj G P y₀
   set fc := ManifoldTotalSpace.fiberCoord G P b₁
