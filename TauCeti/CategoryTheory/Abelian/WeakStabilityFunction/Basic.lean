@@ -198,6 +198,18 @@ theorem slope_eq_top_iff {X : C} : W.slope X = ⊤ ↔ (W.centralCharge (Abelian
 theorem slope_eq_of_iso {X Y : C} (e : X ≅ Y) : W.slope X = W.slope Y := by
   rw [slope_def, slope_def, AbelianK0.of_congr e]
 
+/-- A finite lower bound on the slope is a linear inequality in the two components of the
+charge. This includes real charges, which are necessarily nonpositive. -/
+theorem coe_le_slope_iff {X : C} {b : ℝ} :
+    (b : WithTop ℝ) ≤ W.slope X ↔
+      b * (W.centralCharge (AbelianK0.of X)).im ≤ -(W.centralCharge (AbelianK0.of X)).re := by
+  rcases (W.im_centralCharge_nonneg X).eq_or_lt with h | h
+  · simp only [W.slope_eq_top_iff.mpr h.symm, ← h, mul_zero, le_top, true_iff, neg_nonneg]
+    by_cases hZ : W.centralCharge (AbelianK0.of X) = 0
+    · simp [hZ]
+    exact ((Complex.arg_pos_iff.mp (W.arg_pos X hZ)).resolve_left h.not_lt).2.le
+  · rw [slope_def, Complex.chargeSlope_of_im_pos h, WithTop.coe_le_coe, le_div_iff₀ h]
+
 /-- **Slopes and the oriented determinant.** For `X` of nonzero central charge, `μ(X) ≤ μ(Y)`
 exactly when `Re Z(X) · Im Z(Y) − Im Z(X) · Re Z(Y) ≥ 0`. -/
 theorem slope_le_iff_determinant {X Y : C} (hX : W.centralCharge (AbelianK0.of X) ≠ 0) :

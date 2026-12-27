@@ -8,6 +8,7 @@ module
 public import TauCeti.CategoryTheory.Abelian.StabilityFunction.HNProperty
 public import TauCeti.CategoryTheory.Abelian.WeakStabilityFunction.StabilityFunction
 public import Mathlib.Order.ConditionallyCompleteLattice.WithTop
+import TauCeti.CategoryTheory.GrothendieckGroup.HNFiltration
 
 /-!
 # Harder–Narasimhan filtrations for weak stability functions
@@ -226,6 +227,15 @@ theorem slope_factor_mem_Icc (F : W.HNFiltration X) {i : ℕ} (hi : i < F.n) :
   have hn : 0 < F.n := by omega
   rw [W.muPlus_eq_slope_factor_zero F hn, W.muMinus_eq_slope_factor_last F]
   exact ⟨F.phase_factor_le (by omega) (by omega), F.phase_factor_le (Nat.zero_le i) hi⟩
+
+/-- The slope of a filtered object is at least its lower extreme slope, also when the last
+factor has infinite slope or the filtration is empty. -/
+theorem muMinus_le_slope (F : W.HNFiltration X) : W.muMinus X ≤ W.slope X := by
+  refine WithTop.forall_coe_le_iff_le.mp fun b hb ↦ W.coe_le_slope_iff.mpr ?_
+  rw [F.abelianK0_of_eq_sum_factor, map_sum]
+  simp only [Complex.im_sum, Complex.re_sum, Finset.mul_sum, ← Finset.sum_neg_distrib]
+  exact Finset.sum_le_sum fun i hi ↦ W.coe_le_slope_iff.mp
+    (hb.trans (W.slope_factor_mem_Icc F (Finset.mem_range.mp hi)).1)
 
 /-- The upper slope bound defining the torsion-free class can be tested on every factor. -/
 theorem muPlus_le_iff (F : W.HNFiltration X) (hX : ¬ IsZero X) {b : WithTop ℝ} :
