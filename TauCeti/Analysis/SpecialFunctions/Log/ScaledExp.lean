@@ -16,15 +16,15 @@ Mathlib's `Real.log` is extended to nonpositive inputs by `log 0 = 0`, whereas `
 excludes every `R ≤ 0`.
 
 Above an explicit natural-number cutoff, half the exponential decay absorbs a constant
-prefactor and bounds the scaled exponential by a natural power. Similarly `e^(-t J)` is `O(1 / x)`
-once `t + 1 ≥ K log x` with `K J ≥ 1`.
+prefactor and bounds the scaled exponential by a natural power. Similarly, for `x ≥ 1` and `J ≥ 0`,
+`e^(-t J)` is at most `e^J / x` once `t + 1 ≥ K log x` with `K J ≥ 1`.
 
 ## Main results
 
 * `Real.mul_exp_le_iff_log_add_le_log`: for `0 < a`,
   `a * exp s ≤ R ↔ 0 < R ∧ log a + s ≤ log R`.
-* `Real.exp_neg_mul_le_exp_div`: a logarithmic cutoff `K * log x ≤ t + 1` with `1 ≤ K * J` gives
-  `exp (-(t * J)) ≤ exp L / x` for every `L ≥ J`.
+* `Real.exp_neg_mul_le_exp_div`: for `1 ≤ x` and `0 ≤ J`, a logarithmic cutoff
+  `K * log x ≤ t + 1` with `1 ≤ K * J` gives `exp (-(t * J)) ≤ exp L / x` for every `L ≥ J`.
 -/
 
 public section
@@ -62,8 +62,8 @@ theorem mul_exp_neg_mul_le_pow_of_ceil_le {D a c : ℝ} {d : ℕ}
     _ = exp (-(a / 2)) ^ d := exp_natCast_mul _ _
     _ ≤ c ^ d := pow_le_pow_left₀ (exp_pos _).le hc _
 
-/-- With a rate `J ≥ 0` such that `K J ≥ 1`, the exponential `e^(-t J)` is at most `e^L / x` for
-every `L ≥ J`, as soon as `t + 1 ≥ K log x`. -/
+/-- For `x ≥ 1` and a rate `J ≥ 0` such that `K J ≥ 1`, the exponential `e^(-t J)` is at most
+`e^L / x` for every `L ≥ J`, as soon as `t + 1 ≥ K log x`. -/
 theorem exp_neg_mul_le_exp_div {x t J K L : ℝ} (hx : 1 ≤ x) (hJ : 0 ≤ J) (hKJ : 1 ≤ K * J)
     (hJL : J ≤ L) (ht : K * log x ≤ t + 1) : exp (-(t * J)) ≤ exp L / x := by
   have hlog : log x ≤ (t + 1) * J := by
