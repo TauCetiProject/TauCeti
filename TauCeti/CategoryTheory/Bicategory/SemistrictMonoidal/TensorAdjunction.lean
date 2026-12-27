@@ -190,6 +190,8 @@ theorem tensorAdjunction_unit_eq (af : f ⊣ f') (ag : g ⊣ g') :
     Category.id_comp, Category.comp_id, Category.assoc,
     eqToHom_comp_heq_iff, comp_eqToHom_heq_iff,
     heq_eqToHom_comp_iff, heq_comp_eqToHom_iff]
+  simp only [tensorLeftMap_comp, tensorRightMap_comp, tensorLeftMap_id,
+    tensorRightMap_id, Strict.assoc, Strict.id_comp, Strict.comp_id]
 
 /-- The transported counit is the inverse compositor followed by the tensor of the counits.
 The identity comparison has the forward direction. -/
@@ -227,5 +229,7 @@ theorem tensorAdjunction_counit_eq (af : f ⊣ f') (ag : g ⊣ g') :
     Category.id_comp, Category.comp_id, Category.assoc,
     eqToHom_comp_heq_iff, comp_eqToHom_heq_iff,
     heq_eqToHom_comp_iff, heq_comp_eqToHom_iff]
+  simp only [tensorLeftMap_comp, tensorRightMap_comp, tensorLeftMap_id,
+    tensorRightMap_id, Strict.assoc, Strict.id_comp, Strict.comp_id]
 
 end TauCeti.SemistrictMonoidal
