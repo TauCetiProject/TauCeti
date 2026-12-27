@@ -195,6 +195,16 @@ private theorem sum_exponents_eq {a b c d e f r : ι → ℝ} {q E h ε : ℝ}
     ← Finset.sum_div, ← Finset.mul_sum] at key
   linarith
 
+/-- A term of the Nahm sum at `i ε / (2π)` as an exponential. -/
+private theorem residueMajorantSummand_one_eq_exp (D : NahmDatum ℝ ι) {ε : ℝ} (hε : 0 < ε)
+    (n : ι → ℕ) :
+    residueMajorantSummand D 1 n ε =
+      Real.exp (-(ε * quadraticExponent D.A D.B D.C fun i ↦ (n i : ℝ)) -
+        ∑ i, Real.log (qPochhammer (Real.exp (-ε)) (Real.exp (-ε)) (n i))) := by
+  rw [residueMajorantSummand_def, Real.exp_sub, Real.exp_sum]
+  simp only [Real.exp_log (qPochhammer_exp_neg_pos hε _), Nat.cast_one, one_pow, one_mul,
+    Nat.div_one, neg_mul]
+
 /-- **The terms near the saddle point.** Let `x` be the positive solution of the Nahm equations of
 `A`, let `H = A + diag (x / (1 - x))`, and write `ε n = √ε v - log x`. If `√ε |v i| ≤ ρ` for all
 `i`, then the term of index `n` of the Nahm sum at `i ε / (2π)` is
@@ -216,41 +226,49 @@ private theorem exists_residueMajorantSummand_one_eq [DecidableEq ι] (D : NahmD
   obtain ⟨C, ρ, hC, hρ, hT⟩ := exists_abs_dilogExpNeg_add_sub_le hs
   simp only [neg_neg, Real.exp_log (hx.pos _)] at hT
   choose c hc using fun i ↦ exists_abs_log_qPochhammer_exp_neg_sub_le (sub_pos.2 (hT i).1)
-  refine ⟨fun i ↦ -D.B i - x i / (1 - x i) / 2, fun i ↦ x i / (1 - x i) ^ 2 / 6,
-    ∑ i, |c i| + |D.C| + 2 * C, ρ, by positivity, hρ, fun ε hε n v hv hvρ ↦ ?_⟩
-  have hε₀ := hε.1
+  set α : ι → ℝ := fun i ↦ -D.B i - x i / (1 - x i) / 2 with hα
+  set β : ι → ℝ := fun i ↦ x i / (1 - x i) ^ 2 / 6 with hβ
+  refine ⟨α, β, ∑ i, |c i| + |D.C| + 2 * C, ρ, by positivity, hρ, fun ε hε n v hv hvρ ↦ ?_⟩
+  obtain ⟨hε₀, -⟩ := hε
   have h₂ : √ε ^ 2 = ε := Real.sq_sqrt hε₀.le
   have h₃ : √ε ^ 3 = ε * √ε := by rw [pow_succ, h₂]
   have h₄ : √ε ^ 4 = ε ^ 2 := by rw [← h₂, ← pow_mul, h₂]
-  have hu (i : ι) : ε * n i = -Real.log (x i) + √ε * v i := by rw [hv, sub_eq_neg_add]
-  set P : ι → ℝ := fun i ↦ qPochhammer (Real.exp (-ε)) (Real.exp (-ε)) (n i) with hP
-  have hPpos (i : ι) : 0 < P i := qPochhammer_exp_neg_pos hε₀ (n i)
-  -- The error terms of `log (P i)`, and of `F'` and `F`, where `F(t) = Li₂(exp (-t))`.
-  have hb₁ (i : ι) := (hc i ε hε.1 (n i) (by rw [hu]; linarith [(abs_le.1 (hvρ i)).1])).trans
-    (mul_le_mul_of_nonneg_right (le_abs_self (c i)) hε₀.le)
-  have hb₂ (i : ι) := ((hT i).2 _ (hvρ i)).1
-  have hb₃ (i : ι) := ((hT i).2 _ (hvρ i)).2
-  simp only [hu] at hb₁
-  simp only [mul_pow, h₂, h₃, h₄] at hb₂ hb₃
-  refine ⟨_, ?_, (congrArg abs (sub_sub_cancel_left _ _)).trans_le
-    ((abs_neg _).trans_le (abs_sum_add_mul_le hC hε₀ hb₁ hb₂ hb₃))⟩
-  have hT : residueMajorantSummand D 1 n ε =
-      Real.exp (-(ε * quadraticExponent D.A D.B D.C fun i ↦ (n i : ℝ)) - ∑ i, Real.log (P i)) := by
-    rw [residueMajorantSummand_def, Real.exp_sub, Real.exp_sum]
-    simp only [Real.exp_log (hPpos _)]
-    simp only [Nat.cast_one, one_pow, one_mul, Nat.div_one, neg_mul, hP]
+  -- The error terms of `log (q; q)_n`, and of `F'` and `F`, where `F(t) = Li₂(exp (-t))`.
+  set u : ι → ℝ := fun i ↦ -Real.log (x i) + √ε * v i
+  have hu (i : ι) : ε * n i = u i := by rw [hv, sub_eq_neg_add]
+  set r₁ : ι → ℝ := fun i ↦ Real.log (qPochhammer (Real.exp (-ε)) (Real.exp (-ε)) (n i)) -
+    ((dilogExpNeg (u i) - π ^ 2 / 6) / ε + Real.log (2 * π / ε) / 2 +
+      Real.log (1 - Real.exp (-u i)) / 2) with hr₁
+  set r₂ : ι → ℝ := fun i ↦ Real.log (1 - Real.exp (-u i)) - Real.log (1 - x i) -
+    x i / (1 - x i) * (√ε * v i) with hr₂
+  set r₃ : ι → ℝ := fun i ↦ dilogExpNeg (u i) - dilogExpNeg (-Real.log (x i)) -
+    (Real.log (1 - x i) * (√ε * v i) + x i / (1 - x i) * (√ε * v i) ^ 2 / 2 +
+      -x i / (1 - x i) ^ 2 * (√ε * v i) ^ 3 / 6) with hr₃
+  have hb₁ (i : ι) : |r₁ i| ≤ |c i| * ε := by
+    have h := hc i ε hε₀ (n i) (by rw [hv]; linarith [(abs_le.1 (hvρ i)).1])
+    rw [hu] at h
+    exact h.trans (mul_le_mul_of_nonneg_right (le_abs_self (c i)) hε₀.le)
+  have hb₂ (i : ι) : |r₂ i| ≤ C * (ε * v i ^ 2) :=
+    ((hT i).2 _ (hvρ i)).1.trans_eq (by rw [mul_pow, h₂])
+  have hb₃ (i : ι) : |r₃ i| ≤ C * (ε ^ 2 * v i ^ 4) :=
+    ((hT i).2 _ (hvρ i)).2.trans_eq (by rw [mul_pow, h₄])
+  refine ⟨√ε * ∑ i, (α i * v i + β i * v i ^ 3) -
+    (∑ i, (r₁ i + r₂ i / 2 + r₃ i / ε) + ε * D.C), ?_, by
+      rw [sub_sub_cancel_left, abs_neg]
+      exact abs_sum_add_mul_le hC hε₀ hb₁ hb₂ hb₃⟩
   have hvH : v ⬝ᵥ nahmHessian D.A x *ᵥ v =
       v ⬝ᵥ D.A *ᵥ v + ∑ i, x i / (1 - x i) * v i ^ 2 := by
     rw [nahmHessian_def, add_mulVec, dotProduct_add]
     simp only [dotProduct, mulVec_diagonal]
     exact congrArg _ (Finset.sum_congr rfl fun i _ ↦ by ring)
-  rw [hT, sqrt_pow_mul_prod_eq_exp (fun i ↦ ⟨hx.pos i, hx.lt_one i⟩) D.B hε₀, ← Real.exp_add,
+  rw [residueMajorantSummand_one_eq_exp D hε₀,
+    sqrt_pow_mul_prod_eq_exp (fun i ↦ ⟨hx.pos i, hx.lt_one i⟩) D.B hε₀, ← Real.exp_add,
     ← Real.exp_add, ← Real.exp_add,
     nahmRogersValue_eq_sum_dilogExpNeg (existsUnique_nahmEq D.posDef),
     mul_quadraticExponent_eq D hε₀ hv, hvH]
   congr 1
   refine sum_exponents_eq fun i ↦ ?_
-  simp only [P]
+  simp only [hα, hβ, hr₁, hr₂, hr₃, mul_pow, h₂, h₃]
   field_simp
   ring
 
@@ -569,9 +587,10 @@ theorem isBigO_exp_neg_mul_residueMajorant_sub [DecidableEq ι] (D : NahmDatum �
     set Q := quadraticExponent D.A D.B D.C fun i ↦ (s i : ℝ)
     set K := nahmLeadingConstant D.A (D.residue m fun i ↦ s i).B
     have h₁ : (fun t ↦ Real.exp (-(nahmRogersValue D.A / (m ^ 2 * t))) *
-        residueMajorant (D.residue m fun i ↦ s i) 1 (m ^ 2 * t) - K) =O[𝓝[>] 0] fun t ↦ t :=
-      ((isBigO_exp_neg_mul_residueMajorant_one_sub (D.residue m fun i ↦ s i)).comp_tendsto
-        hmt).trans (isBigO_const_mul_self _ _ _)
+        residueMajorant (D.residue m fun i ↦ s i) 1 (m ^ 2 * t) - K) =O[𝓝[>] 0] fun t ↦ t := by
+      have h := isBigO_exp_neg_mul_residueMajorant_one_sub (D.residue m fun i ↦ s i)
+      rw [NahmDatum.residue_A] at h
+      exact (h.comp_tendsto hmt).trans (isBigO_const_mul_self _ _ _)
     have h₂ : (fun t : ℝ ↦ Real.exp (-t * Q) - 1) =O[𝓝[>] 0] fun t ↦ t := by
       have : DifferentiableAt ℝ (fun t : ℝ ↦ Real.exp (-t * Q)) 0 := by fun_prop
       simpa using this.isBigO_sub.mono nhdsWithin_le_nhds

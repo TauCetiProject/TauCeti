@@ -8,6 +8,7 @@ module
 public import TauCeti.NumberTheory.NahmSeries.Potential
 public import TauCeti.NumberTheory.NahmSeries.PositiveSolution
 import TauCeti.LinearAlgebra.Matrix.PosSemidef
+import TauCeti.NumberTheory.Real.GoldenRatio
 
 /-!
 # The Rogers value and the leading constant of a Nahm sum
@@ -43,6 +44,8 @@ For a vector `B` the growth of the Nahm sum at `q = exp (-ε)` is `K_{A,B} exp (
   `F(t) = Li₂(exp (-t))` and of products of logarithms.
 * `TauCeti.nahmRogersValue_nonneg`, `TauCeti.nahmRogersValue_pos`: `Λ ≥ 0`, and `Λ > 0` if there is
   at least one variable.
+* `TauCeti.nahmRogersValue_reindex`, `TauCeti.nahmRogersValue_fromBlocks`: `Λ` is invariant under
+  permutations of the coordinates and additive for block sums.
 * `TauCeti.card_mul_add_le_nahmRogersValue_add_nahmPotential`: the quadratic lower bound for the
   Nahm potential in terms of `Λ`.
 * `TauCeti.nahmLeadingConstant_pos`, `TauCeti.nahmLeadingConstant_reindex`: `K_{A,B} > 0` for
@@ -124,6 +127,19 @@ theorem nahmRogersValue_reindex (e : ι ≃ κ) (A : Matrix ι ι ℝ) :
     nahmRogersValue (A.submatrix e.symm e.symm) = nahmRogersValue A := by
   simp only [nahmRogersValue_def, nahmSolution_reindex, Function.comp_apply]
   exact e.symm.sum_comp fun i ↦ rogers (1 - nahmSolution A i)
+
+/-- **The Rogers value of a block sum** is the sum of the Rogers values of the blocks, if the Nahm
+equations of each block have exactly one solution. -/
+theorem nahmRogersValue_fromBlocks {A : Matrix ι ι ℝ} {A' : Matrix κ κ ℝ}
+    (hA : ∃! x, NahmEq A x) (hA' : ∃! y, NahmEq A' y) :
+    nahmRogersValue (fromBlocks A 0 0 A') = nahmRogersValue A + nahmRogersValue A' := by
+  simp only [nahmRogersValue_def, nahmSolution_fromBlocks hA hA', Fintype.sum_sum_type,
+    Sum.elim_inl, Sum.elim_inr]
+
+/-- In rank zero the Rogers value is `0`. -/
+@[simp]
+theorem nahmRogersValue_of_isEmpty [IsEmpty ι] (A : Matrix ι ι ℝ) : nahmRogersValue A = 0 := by
+  simp [nahmRogersValue_def]
 
 /-- **The quadratic lower bound for the Nahm potential** of a symmetric matrix `A` with `N` rows and
 positive solution `x`: `N π² / 6 + (u + log x)ᵀ A (u + log x) / 2 ≤ Λ + V(u)` for every `u` in the
@@ -267,25 +283,19 @@ theorem nahmLeadingConstant_one [DecidableEq ι] (B : ι → ℝ) :
 @[simp]
 theorem nahmLeadingConstant_two [DecidableEq ι] (B : ι → ℝ) :
     nahmLeadingConstant (2 : Matrix ι ι ℝ) B = ∏ i, φ⁻¹ ^ B i * (φ / √(φ + 2)) := by
-  -- `φ` is reducible to `(1 + √5) / 2`; argue from `φ ^ 2 = φ + 1` for an opaque `t` instead.
-  have key (t : ℝ) (ht : t ^ 2 = t + 1) (h₀ : 0 < t) : 0 < 2 + t⁻¹ / (1 - t⁻¹) ∧
-      (2 + t⁻¹ / (1 - t⁻¹)) ^ (-(1 / 2) : ℝ) * (1 - t⁻¹) ^ (-(1 / 2) : ℝ) = t / √(t + 2) := by
-    have h₁ : 1 - t⁻¹ = (t ^ 2)⁻¹ := by
-      field_simp
-      linear_combination ht
-    have h₂ : 2 + t⁻¹ / (1 - t⁻¹) = t + 2 := by
-      rw [h₁]
-      field_simp
-      ring
-    rw [h₂, h₁, Real.rpow_neg (by positivity), Real.rpow_neg (by positivity), ← Real.sqrt_eq_rpow,
-      ← Real.sqrt_eq_rpow, Real.sqrt_inv, inv_inv, Real.sqrt_sq h₀.le, inv_mul_eq_div]
-    exact ⟨by positivity, rfl⟩
-  obtain ⟨hpos, hφ⟩ := key φ Real.goldenRatio_sq Real.goldenRatio_pos
+  have hφ₀ : φ⁻¹ ≠ 0 := inv_goldenRatio_mem_Ioo.1.ne'
+  have h₁ : 2 + φ⁻¹ / (1 - φ⁻¹) = φ + 2 := by
+    rw [← inv_goldenRatio_sq, sq, div_mul_cancel_left₀ hφ₀, inv_inv, add_comm]
+  have h₂ : (φ + 2) ^ (-(1 / 2) : ℝ) * (1 - φ⁻¹) ^ (-(1 / 2) : ℝ) = φ / √(φ + 2) := by
+    rw [Real.rpow_neg (by positivity), Real.rpow_neg (sub_pos.2 inv_goldenRatio_mem_Ioo.2).le,
+      ← Real.sqrt_eq_rpow, ← Real.sqrt_eq_rpow, sqrt_one_sub_inv_goldenRatio, inv_inv,
+      inv_mul_eq_div]
   have h : nahmHessian (2 : Matrix ι ι ℝ) (nahmSolution 2) =
-      diagonal fun _ ↦ 2 + φ⁻¹ / (1 - φ⁻¹) := by
+      diagonal fun _ ↦ φ + 2 := by
     rw [nahmHessian_def, nahmSolution_two, ← diagonal_ofNat, diagonal_add]
-  rw [nahmLeadingConstant_def, h, det_diagonal, ← Real.finsetProd_rpow _ _ fun _ _ ↦ hpos.le,
+    simp only [h₁]
+  rw [nahmLeadingConstant_def, h, det_diagonal, ← Real.finsetProd_rpow _ _ fun _ _ ↦ by positivity,
     ← Finset.prod_mul_distrib]
-  simp only [nahmSolution_two, mul_left_comm _ (_ ^ B _), hφ]
+  simp only [nahmSolution_two, mul_left_comm _ (_ ^ B _), h₂]
 
 end TauCeti
