@@ -83,7 +83,7 @@ section Pieces
 
 variable {q r : Puncture} (hq : q ≠ inf) (hrq : r ≠ q) (hr : r ≠ inf) {ι : Type*} {l : Filter ι}
   {w : ι → ℝ × ℝ → V} {R : ι → ℝ} (hR : Tendsto R l atTop) [l.IsCountablyGenerated]
-  (hw : ∀ k, ContDiffOn ℝ 1 (w k)
+  (hw : ∀ᶠ k in l, ContDiffOn ℝ 1 (w k)
     (movingEndsDomain ![q.endCenter, q.plumbingMap (2 * R k) 1, r.endCenter]))
   {H : ℝ → V → ℝ} (hH : Continuous (uncurry H)) {u : ℝ × ℝ → V}
   (hu : ContDiffOn ℝ 1 u thricePuncturedSphereReal)
@@ -101,7 +101,7 @@ private theorem tendsto_comp_positiveEndChart_and_tendsto_hamiltonianAction
   ω.tendsto_comp_and_tendsto_hamiltonianAction_of_tendstoLocallyUniformlyOn hH
     (isOpen_fst_positiveEndCoord_lt q (s + 1)) (hu.mono inter_subset_left)
     (eventually_contDiffOn_fst_positiveEndCoord_lt_of_movingEndsDomain_plumbingMap hq hrq hr hR
-      (.of_forall hw) _) (hwu.mono inter_subset_left)
+      hw _) (hwu.mono inter_subset_left)
     (hdwu.mono inter_subset_left) ((isOpen_Ioo (a := 0) (b := s + 1)).prod isOpen_univ)
     (contDiff_positiveEndChart q 1).contDiffOn
     (fun ζ hζ ↦ ⟨positiveEndChart_mem_thricePuncturedSphereReal hζ.1.1, by
@@ -121,7 +121,7 @@ private theorem tendsto_hamiltonianAction_comp_positiveEndChart_add
       (𝓝 (ω.hamiltonianAction H (fun t ↦ (u ∘ endChart inf) (s, t)))) := by
   refine (ω.tendsto_comp_and_tendsto_hamiltonianAction_of_tendstoLocallyUniformlyOn hH
     (isOpen_fst_positiveEndCoord_lt inf (1 - s)) (hu.mono inter_subset_left)
-    (eventually_contDiffOn_comp_realChart_plumbingMap hq hrq hr hR (.of_forall hw) _)
+    (eventually_contDiffOn_comp_realChart_plumbingMap hq hrq hr hR hw _)
     (hwu.mono inter_subset_left)
     (hdwu.mono inter_subset_left) ((isOpen_Ioo (a := s - 1) (b := 0)).prod isOpen_univ)
     (contDiff_endChart inf 1).contDiffOn
@@ -148,11 +148,12 @@ of `H_q` in `K`, `q ≠ ∞`, and let `y_e`, for `e ≠ q`, and `y'_e`, for `e �
 action and, except along the end at `∞` of `u'`, at `t = 0`, the end `q` of `u` and the end at `∞`
 of `u'`, read in `φ_∞` as `s → -∞`, both belonging to `x`.
 
-Let `R_k → ∞` and let `w_k` be `C³` maps on the plumbed spheres of neck lengths `2R_k`, with
-plumbing maps `ψ_k`, such that `w_k → u` and `w_k ∘ ψ_k → u'` in `C¹`, locally uniformly on `S`, and
-which, for large `k`, take values in `K` and solve the Floer equations of the end data on the neck
-`R₁ ≤ s ≤ 2R_k - R₁` of the end `q` and beyond the height `R₁` of the ends `e ≠ q` of the receiving
-and `e ≠ ∞` of the inserted pair of pants, with actions there tending to those of `y_e` and `y'_e`.
+Let `R_k → ∞` and let `w_k` be maps on the plumbed spheres of neck lengths `2R_k`, with plumbing
+maps `ψ_k`, such that `w_k → u` and `w_k ∘ ψ_k → u'` in `C¹`, locally uniformly on `S`, and which,
+for large `k`, are `C³`, take values in `K` and solve the Floer equations of the end data on the
+neck `R₁ ≤ s ≤ 2R_k - R₁` of the end `q` and beyond the height `R₁` of the ends `e ≠ q` of the
+receiving and `e ≠ ∞` of the inserted pair of pants, with actions there tending to those of `y_e`
+and `y'_e`.
 
 Then one choice of `C`, `κ > 0` and `ρ ≥ 0` gives, for all large `k` and `t ∈ [0, 1]`, the bound
 `C e^{-κ (R_k - |s - R_k|)}` on the distance of `w_k`, in values and derivatives, to the stationary
@@ -203,7 +204,7 @@ theorem exists_pos_eventually_norm_comp_sub_add_norm_fderiv_sub_smulRight_le_of_
       (fun s ↦ ω.hamiltonianAction (H' e) (fun t ↦ (u' ∘ positiveEndChart e) (s, t))) atTop
       (𝓝 (ω.hamiltonianAction (H' e) (y' e))))
     {w : ι → ℝ × ℝ → V} {R : ι → ℝ} (hR : Tendsto R l atTop)
-    (hw : ∀ k, ContDiffOn ℝ 3 (w k)
+    (hw : ∀ᶠ k in l, ContDiffOn ℝ 3 (w k)
       (movingEndsDomain ![q.endCenter, q.plumbingMap (2 * R k) 1, r.endCenter]))
     {R₁ : ℝ} (hwK : ∀ᶠ k in l, ∀ ζ : ℝ × ℝ, R₁ ≤ ζ.1 → ζ.1 ≤ 2 * R k - R₁ →
       (w k ∘ positiveEndChart q) ζ ∈ K)
@@ -260,8 +261,8 @@ theorem exists_pos_eventually_norm_comp_sub_add_norm_fderiv_sub_smulRight_le_of_
   have hneck := exists_pos_eventually_norm_sub_add_norm_fderiv_sub_smulRight_le_of_neck_of_tendsto
     (hH q) (hHper q) hW (hJ q) (hJper q) hK hKW (hJt q) (hL q) (hnd q) hxper hx hxK hux hAux hAu'x
     (w := fun k ↦ w k ∘ positiveEndChart q) (a₀ := max R₁ 0) hR
-    (.of_forall fun k ↦
-      (contDiffOn_fst_positiveEndCoord_lt_of_movingEndsDomain_plumbingMap hq hrq hr (hw k)
+    (hw.mono fun k hk ↦
+      (contDiffOn_fst_positiveEndCoord_lt_of_movingEndsDomain_plumbingMap hq hrq hr hk
         (sub_le_self _ (le_max_right R₁ 0))).comp (contDiff_positiveEndChart q 3).contDiffOn
         fun ζ hζ ↦ ⟨positiveEndChart_mem_thricePuncturedSphereReal
           ((le_max_right R₁ 0).trans_lt hζ.1.1), by
@@ -272,13 +273,14 @@ theorem exists_pos_eventually_norm_comp_sub_add_norm_fderiv_sub_smulRight_le_of_
     (hwF.mono fun k hk ζ hζ ↦ hk ζ ((le_max_left _ _).trans hζ.1.1.le) (by
       linarith [hζ.1.2, le_max_left R₁ 0]))
   have hslice {s : ℝ} (hs : 0 < s) := tendsto_comp_positiveEndChart_and_tendsto_hamiltonianAction
-    (ω := ω) hq hrq hr hR (fun k ↦ (hw k).of_le (by norm_num)) (hH q).continuous hu hwu hdwu hs
+    (ω := ω) hq hrq hr hR (hw.mono fun _ hk ↦ hk.of_le (by norm_num)) (hH q).continuous hu hwu
+    hdwu hs
   obtain ⟨C₁, κ₁, hκ₁, ρ₁, hρ₁, hb₁⟩ := hneck
     ((eventually_gt_atTop 0).mono fun s hs ↦ (hslice hs).1)
     ((eventually_gt_atTop 0).mono fun s hs ↦ (hslice hs).2)
     ((eventually_lt_atBot 0).mono fun s hs ↦
       tendsto_hamiltonianAction_comp_positiveEndChart_add hq hrq hr hR
-        (fun k ↦ (hw k).of_le (by norm_num)) (hH q).continuous hu' hwu' hdwu' hs)
+        (hw.mono fun _ hk ↦ hk.of_le (by norm_num)) (hH q).continuous hu' hwu' hdwu' hs)
   -- The ends of the two pairs of pants which are not glued; each lies below the height `1` of any
   -- other end.
   have hmem {e e' : Puncture} (h : e' ≠ e) (z : ℝ × ℝ) (hz : 0 < z.1) : positiveEndChart e' z ∈
@@ -303,14 +305,14 @@ theorem exists_pos_eventually_norm_comp_sub_add_norm_fderiv_sub_smulRight_le_of_
         (hmem he) (positiveEndChart_add_one e)
         (hu.mono inter_subset_left) (huy e he) (hAuy e he)
         (eventually_contDiffOn_fst_positiveEndCoord_lt_of_movingEndsDomain_plumbingMap hq hrq hr hR
-          (.of_forall hw) 1) (hwKy e he) (hwFy e he) (hAwy e he)
+          hw 1) (hwKy e he) (hwFy e he) (hAwy e he)
         (hwu.mono inter_subset_left) (hdwu.mono inter_subset_left)
     · exact exists_pos_eventually_norm_comp_sub_add_norm_fderiv_sub_smulRight_le_of_end_of_tendsto
         (hH' e he) (hH'per e he) hW (hJ' e he) (hJ'per e he) hK hKW (hJ't e he) (hL' e he)
         (hnd' e he) (hy'per e he) (hy' e he) (hy'K e he) (isOpen_fst_positiveEndCoord_lt inf 1)
         (contDiff_positiveEndChart e 3) (hmem he)
         (positiveEndChart_add_one e) (hu'.mono inter_subset_left) (hu'y e he) (hAu'y e he)
-        (eventually_contDiffOn_comp_realChart_plumbingMap hq hrq hr hR (.of_forall hw) 1)
+        (eventually_contDiffOn_comp_realChart_plumbingMap hq hrq hr hR hw 1)
         (hwKy' e he) (hwFy' e he) (hAwy' e he)
         (hwu'.mono inter_subset_left) (hdwu'.mono inter_subset_left))
   -- One choice of constants. Nothing is claimed beyond the neck.

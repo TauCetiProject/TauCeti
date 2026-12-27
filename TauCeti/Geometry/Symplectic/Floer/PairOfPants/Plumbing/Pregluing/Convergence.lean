@@ -112,21 +112,14 @@ private theorem contDiffOn_cutEnd (e : Puncture) (a : ℝ) {f : ℝ × ℝ → V
     (hf : ContDiffOn ℝ 1 f
       (thricePuncturedSphereReal ∩ (fun z ↦ (positiveEndCoord e z).1) ⁻¹' Iio (a + 2))) :
     ContDiffOn ℝ 1 (cutEnd e a f) thricePuncturedSphereReal :=
-  contDiffOn_smul_of_eventuallyEq_zero (isOpen_fst_positiveEndCoord_lt e (a + 2))
-    (fun z hz ↦ contDiffAt_truncationCutoffFactor
-      (ne_endCenter (mem_thricePuncturedSphereReal_iff.1 hz) e)) hf fun z hz hzW ↦
-    truncationCutoffFactor_eventuallyEq_zero
-      (ne_endCenter (mem_thricePuncturedSphereReal_iff.1 hz) e) (by
-        have : a + 2 ≤ (positiveEndCoord e z).1 := not_lt.1 fun h ↦ hzW ⟨hz, h⟩
-        linarith)
+  contDiffOn_truncationCutoffFactor_smul (n := 1) (by linarith) hf
 
 /-- Below the height `a - 1`, cutting off at the height `a` does not change a map. -/
 private theorem cutEnd_eventuallyEq (e : Puncture) {a : ℝ} (f : ℝ × ℝ → V)
     {z : ℝ × ℝ} (hz : z ∈ thricePuncturedSphereReal) (h : (positiveEndCoord e z).1 < a - 1) :
-    cutEnd e a f =ᶠ[𝓝 z] f := by
-  filter_upwards [truncationCutoffFactor_eventuallyEq_one
-    (ne_endCenter (mem_thricePuncturedSphereReal_iff.1 hz) e) h] with y hy
-  rw [cutEnd, hy, one_smul]
+    cutEnd e a f =ᶠ[𝓝 z] f :=
+  truncationCutoffFactor_smul_eventuallyEq f
+    (ne_endCenter (mem_thricePuncturedSphereReal_iff.1 hz) e) h
 
 /-- Beyond the height `a + 1` of the end, the map cut off at the height `a` vanishes. -/
 private theorem cutEnd_comp_positiveEndChart_eventuallyEq_zero (e : Puncture) {a : ℝ}

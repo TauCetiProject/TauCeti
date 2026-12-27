@@ -10,7 +10,6 @@ import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Plumbing.Domain
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Plumbing.Pregluing.Homothety
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Pregluing.NearOrbit
 import TauCeti.Geometry.Symplectic.Floer.Sobolev.Conformal.Homothety
-import TauCeti.Analysis.Calculus.ContDiff.Prod
 import TauCeti.Analysis.SpecialFunctions.Exp.Limits
 import TauCeti.Topology.MetricSpace.Pseudo.Basic
 import Mathlib.Analysis.Real.Pi.Bounds
@@ -797,21 +796,8 @@ theorem exists_eventually_exists_floerOperator_eq_zero_preglueComposition_of_reg
     exact_mod_cast this
   have h₀ := Real.tendsto_const_mul_exp_neg_mul_atTop C hκ
   have h₀' := Real.tendsto_const_mul_exp_mul_atBot C hκ
-  -- At a fixed height of the end `q` the structures `J_R` of a long neck are the end structures.
-  have hJe : ContDiff ℝ ℓ (uncurry fun t y ↦ (Je t y).toLinearMap.toContinuousLinearMap) := by
-    obtain ⟨R, hR, hTR⟩ := (hJℓ.and (eventually_ge_atTop (max T 1 + 2))).exists
-    have hs (t : ℝ) := endSign_mul_re_endCoord_positiveEndChart q (max T 1, t)
-    have hT1 := le_max_right T 1
-    refine contDiff_uncurry_of_comp_eq (χ := fun t ↦ positiveEndChart q (max T 1, t)) hR
-      ((contDiff_positiveEndChart q ℓ).comp (contDiff_const.prodMk contDiff_id)) (fun t ↦ ?_)
-      fun t ↦ ?_
-    · have hS : positiveEndChart q (max T 1, t) ∈ thricePuncturedSphereReal :=
-        positiveEndChart_mem_thricePuncturedSphereReal (zero_lt_one.trans_le hT1)
-      exact mem_movingEndsDomain_plumbingMap_of_fst_positiveEndCoord_le hq hrq hr hS
-        (by rw [fst_positiveEndCoord, hs]; linarith)
-    · have h := hs t
-      rw [endSign_eq_one hq, one_mul] at h
-      rw [hJb R _ (by rw [h]; linarith), hJbe _ (le_max_left T 1)]
+  have hJe : ContDiff ℝ ℓ (uncurry fun t y ↦ (Je t y).toLinearMap.toContinuousLinearMap) :=
+    contDiff_toContinuousLinearMap_of_eventually_contDiffOn_plumbed hq hrq hr hJℓ hJb hJbe
   -- The regular pieces give uniformly bounded right inverses along the pre-glued compositions.
   obtain ⟨C₁, hQ⟩ :=
     ω.exists_eventually_exists_rightInverse_floerConformalW1pOperator_preglueComposition hq hrq hr

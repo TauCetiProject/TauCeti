@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Complex.RealChart
 public import TauCeti.Analysis.Complex.ThricePuncturedSphere.Plumbing
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.MovingEnds.Chart
+import TauCeti.Analysis.Calculus.ContDiff.Prod
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Plumbing.Basic
 
 /-!
@@ -35,6 +36,9 @@ charts cover, and how the heights along the glued ends correspond.
 * `TauCeti.Floer.eventually_contDiffOn_fst_positiveEndCoord_lt_of_movingEndsDomain_plumbingMap`,
   `TauCeti.Floer.eventually_contDiffOn_comp_realChart_plumbingMap`: as the neck lengths tend to
   infinity, they are eventually regular below any fixed height of the glued ends.
+* `TauCeti.Floer.contDiff_toContinuousLinearMap_of_eventually_contDiffOn_plumbed`: the end
+  structure at the glued end is as regular as the almost complex structures on the plumbed spheres
+  of long necks it is read off.
 -/
 
 public section
@@ -136,6 +140,36 @@ theorem eventually_contDiffOn_comp_realChart_plumbingMap (a : ℝ) :
       (thricePuncturedSphereReal ∩ (fun z ↦ (positiveEndCoord inf z).1) ⁻¹' Iio a) :=
   (hw.and (hR.eventually_ge_atTop (a / 2))).mono fun _ hk ↦
     contDiffOn_comp_realChart_plumbingMap hq hrq hr hk.1 (by linarith [hk.2])
+
+omit hR hw in
+/-- **End structures read off structures on the plumbed spheres are as regular.** Let `J_R` be
+almost complex structures on the plumbed spheres of neck lengths `2R` which are the structures `J_b`
+of the receiving pair of pants up to the height `2R - 2` of the end `q`, and let `J_b` be the end
+structure `J_e(t)` beyond the height `T` of that end. If `J_R(z, y)` is `Cⁿ` jointly in `(z, y)` for
+large `R`, then `J_e` is `Cⁿ` jointly in `(t, y)`: at a fixed height of the end `q`, the structures
+`J_R` of a long neck are the end structures. This is the counterpart on the plumbed spheres of
+`TauCeti.Floer.contDiff_toContinuousLinearMap_of_forall_positiveEndChart_eq`. -/
+theorem contDiff_toContinuousLinearMap_of_eventually_contDiffOn_plumbed [FiniteDimensional ℝ V]
+    {J : ℝ → ℝ × ℝ → V → AlmostComplexStructure V} {Jb : ℝ × ℝ → V → AlmostComplexStructure V}
+    {Je : ℝ → V → AlmostComplexStructure V} {T : ℝ}
+    (hJ : ∀ᶠ R in atTop,
+      ContDiffOn ℝ n (uncurry fun z y ↦ (J R z y).toLinearMap.toContinuousLinearMap)
+        (movingEndsDomain ![q.endCenter, q.plumbingMap (2 * R) 1, r.endCenter] ×ˢ univ))
+    (hJb : ∀ R z, (q.endCoord (Complex.equivRealProdCLM.symm z)).re ≤ 2 * R - 2 → J R z = Jb z)
+    (hJbe : ∀ ζ : ℝ × ℝ, T ≤ ζ.1 → Jb (positiveEndChart q ζ) = Je ζ.2) :
+    ContDiff ℝ n (uncurry fun t y ↦ (Je t y).toLinearMap.toContinuousLinearMap) := by
+  obtain ⟨R, hR, hTR⟩ := (hJ.and (eventually_ge_atTop (max T 1 + 2))).exists
+  have hT1 := le_max_right T 1
+  have hs (t : ℝ) := fst_positiveEndCoord_positiveEndChart q (max T 1, t)
+  refine contDiff_uncurry_of_comp_eq (χ := fun t ↦ positiveEndChart q (max T 1, t)) hR
+    ((contDiff_positiveEndChart q n).comp (contDiff_const.prodMk contDiff_id)) (fun t ↦ ?_)
+    fun t ↦ ?_
+  · exact mem_movingEndsDomain_plumbingMap_of_fst_positiveEndCoord_le hq hrq hr
+      (positiveEndChart_mem_thricePuncturedSphereReal (zero_lt_one.trans_le hT1))
+      (by rw [hs]; linarith)
+  · have h := hs t
+    rw [fst_positiveEndCoord, endSign_eq_one hq, one_mul] at h
+    rw [hJb R _ (by rw [h]; linarith), hJbe _ (le_max_left T 1)]
 
 end Regularity
 

@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Plumbing.Pregluing.Convergence
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Plumbing.Pregluing.Surjectivity
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Plumbing.Pregluing.ThinNeck
+import TauCeti.Analysis.Calculus.PeriodicDeriv
 import TauCeti.Analysis.SpecialFunctions.Exp.Limits
 import TauCeti.Analysis.SpecialFunctions.Exp.NeckBounds
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Chart.FloerOperator
@@ -229,7 +230,8 @@ theorem eventually_memLp_and_tendsto_eLpNorm_orthonormalJet_sub_preglueCompositi
     exists_pos_eventually_norm_comp_sub_add_norm_fderiv_sub_smulRight_le_of_plumbed hq hrq hr hH hH'
       hHper hH'per hW hJ hJ' hJper hJ'per hK hKW hJt hJ't hL hL' hnd hnd' hx hxper hxK hy hyper hyK
       hy' hy'per hy'K hu hu' hux₀ hAux (fun e he ↦ (huy₀ e he).1) (fun e he ↦ (huy₀ e he).2) hAu'x
-      (fun e he ↦ (hu'y₀ e he).1) (fun e he ↦ (hu'y₀ e he).2) hR hw hwK hwF hwKy hwFy hAwy hwKy'
+      (fun e he ↦ (hu'y₀ e he).1) (fun e he ↦ (hu'y₀ e he).2) hR (.of_forall hw) hwK hwF hwKy
+      hwFy hAwy hwKy'
       hwFy' hAwy' hwu hdwu hwu' hdwu'
   have hC {D : ℝ} : C * exp D ≤ max C 0 * exp D :=
     mul_le_mul_of_nonneg_right (le_max_left _ _) (exp_pos _).le
@@ -270,6 +272,102 @@ theorem eventually_memLp_and_tendsto_eLpNorm_orthonormalJet_sub_preglueCompositi
     (by simpa only [(hx _).deriv] using hb')
     (fun e he ↦ by simpa only [(hy e he _).deriv, Sum.elim_inl] using hbe (.inl e) he)
     (fun e he ↦ by simpa only [(hy' e he _).deriv, Sum.elim_inr] using hbe (.inr e) he)
+
+/-! ### Bounded derivatives in the cylindrical metric -/
+
+section Bounds
+
+omit [FiniteDimensional ℝ V] in
+/-- If the derivative of a map of period one in the time `t` tends to that of a stationary cylinder
+over a `C¹` loop, uniformly for `t ∈ [0, 1]`, then it is eventually bounded, uniformly in `t`. -/
+private theorem exists_eventually_forall_norm_fderiv_le {f : ℝ × ℝ → V}
+    (hf : ∀ s t, f (s, t + 1) = f (s, t)) {X : ℝ → V} (hX : Continuous X) {g : ℝ → ℝ}
+    {l : Filter ℝ} (hg : Tendsto g l (𝓝 0)) (h : ∀ᶠ s in l, ∀ t ∈ Icc (0 : ℝ) 1,
+      ‖fderiv ℝ f (s, t) - (snd ℝ ℝ ℝ).smulRight (X t)‖ ≤ g s) :
+    ∃ C, ∀ᶠ s in l, ∀ t, ‖fderiv ℝ f (s, t)‖ ≤ C := by
+  obtain ⟨D, hD⟩ := (isCompact_Icc (a := (0 : ℝ)) (b := 1)).exists_bound_of_continuousOn
+    hX.continuousOn
+  refine ⟨1 + ‖snd ℝ ℝ ℝ‖ * D, (h.and (hg.eventually (ge_mem_nhds one_pos))).mono
+    fun s hs t ↦ ?_⟩
+  have hper : Periodic (fun t ↦ fderiv ℝ f (s, t)) 1 := TauCeti.fderiv_add_snd_of_periodic_snd hf s
+  have ht : Int.fract t ∈ Icc (0 : ℝ) 1 := ⟨Int.fract_nonneg t, (Int.fract_lt_one t).le⟩
+  have hfract : fderiv ℝ f (s, t) = fderiv ℝ f (s, Int.fract t) := by
+    simpa only [zsmul_one, Int.self_sub_floor] using (hper.sub_zsmul_eq ⌊t⌋ (x := t)).symm
+  rw [hfract]
+  refine (norm_le_norm_sub_add _ ((snd ℝ ℝ ℝ).smulRight (X (Int.fract t)))).trans
+    (add_le_add ((hs.1 _ ht).trans hs.2) ?_)
+  rw [norm_smulRight_apply]
+  exact mul_le_mul_of_nonneg_left (hD _ ht) (norm_nonneg _)
+
+/-- **Two pairs of pants broken at an orbit have bounded derivatives in the cylindrical metric.** If
+`u` and `u'` are `C¹` on the pair of pants and converge exponentially in `C¹` along all of their
+ends to orbits of the end Hamiltonians, the end at `∞` of `u'` being read in `φ_∞` as `s → -∞`, then
+`ρ^(-1/2) ‖du‖` and `ρ^(-1/2) ‖du'‖` are bounded for the cylindrical weight `ρ`. -/
+private theorem exists_forall_norm_inv_sqrt_cylindricalWeight_smul_fderiv_le_of_tendsto
+    {q : Puncture} {Ha Hb : Puncture → ℝ → V → ℝ} (hHa : ∀ e, ContDiff ℝ 1 (uncurry (Ha e)))
+    (hHb : ∀ e, ContDiff ℝ 1 (uncurry (Hb e))) {x : ℝ → V}
+    (hx : ∀ t, HasDerivAt x (ω.hamiltonianVectorField (Hb q t) (x t)) t) {y y' : Puncture → ℝ → V}
+    (hy : ∀ e ≠ q, ∀ t,
+      HasDerivAt (y e) (ω.hamiltonianVectorField (positiveEndHamiltonian Hb e t) (y e t)) t)
+    (hy' : ∀ e ≠ inf, ∀ t,
+      HasDerivAt (y' e) (ω.hamiltonianVectorField (positiveEndHamiltonian Ha e t) (y' e t)) t)
+    {u u' : ℝ × ℝ → V} (hu : ContDiffOn ℝ 1 u thricePuncturedSphereReal)
+    (hu' : ContDiffOn ℝ 1 u' thricePuncturedSphereReal) {C₀ κ₀ : ℝ} (hκ₀ : 0 < κ₀)
+    (hux : ∀ᶠ s in atTop, ∀ t ∈ Icc (0 : ℝ) 1, ‖(u ∘ positiveEndChart q) (s, t) - x t‖ +
+      ‖fderiv ℝ (u ∘ positiveEndChart q) (s, t) -
+        (snd ℝ ℝ ℝ).smulRight (ω.hamiltonianVectorField (Hb q t) (x t))‖ ≤ C₀ * exp (-(κ₀ * s)))
+    (huy : ∀ e ≠ q, ∀ᶠ s in atTop, ∀ t ∈ Icc (0 : ℝ) 1,
+      ‖(u ∘ positiveEndChart e) (s, t) - y e t‖ +
+        ‖fderiv ℝ (u ∘ positiveEndChart e) (s, t) - (snd ℝ ℝ ℝ).smulRight
+          (ω.hamiltonianVectorField (positiveEndHamiltonian Hb e t) (y e t))‖ ≤
+            C₀ * exp (-(κ₀ * s)))
+    (hu'x : ∀ᶠ s in atBot, ∀ t ∈ Icc (0 : ℝ) 1, ‖(u' ∘ endChart inf) (s, t) - x t‖ +
+      ‖fderiv ℝ (u' ∘ endChart inf) (s, t) -
+        (snd ℝ ℝ ℝ).smulRight (ω.hamiltonianVectorField (Hb q t) (x t))‖ ≤ C₀ * exp (κ₀ * s))
+    (hu'y : ∀ e ≠ inf, ∀ᶠ s in atTop, ∀ t ∈ Icc (0 : ℝ) 1,
+      ‖(u' ∘ positiveEndChart e) (s, t) - y' e t‖ +
+        ‖fderiv ℝ (u' ∘ positiveEndChart e) (s, t) - (snd ℝ ℝ ℝ).smulRight
+          (ω.hamiltonianVectorField (positiveEndHamiltonian Ha e t) (y' e t))‖ ≤
+            C₀ * exp (-(κ₀ * s))) :
+    ∃ B, (∀ z ∈ thricePuncturedSphereReal, ‖(√(cylindricalWeight z))⁻¹ • fderiv ℝ u z‖ ≤ B) ∧
+      ∀ z ∈ thricePuncturedSphereReal, ‖(√(cylindricalWeight z))⁻¹ • fderiv ℝ u' z‖ ≤ B := by
+  have hX {H : ℝ → V → ℝ} (hH : ContDiff ℝ 1 (uncurry H)) {y : ℝ → V}
+      (hy : ∀ t, HasDerivAt y (ω.hamiltonianVectorField (H t) (y t)) t) :
+      Continuous fun t ↦ ω.hamiltonianVectorField (H t) (y t) := by
+    simpa only [funext fun t ↦ (hy t).deriv] using
+      (ω.contDiff_one_of_hasDerivAt_hamiltonianVectorField hH hy).continuous_deriv le_rfl
+  have hend {v : ℝ × ℝ → V} {e : Puncture} {X y : ℝ → V} (hX : Continuous X)
+      (h : ∀ᶠ s in atTop, ∀ t ∈ Icc (0 : ℝ) 1, ‖(v ∘ positiveEndChart e) (s, t) - y t‖ +
+        ‖fderiv ℝ (v ∘ positiveEndChart e) (s, t) - (snd ℝ ℝ ℝ).smulRight (X t)‖ ≤
+          C₀ * exp (-(κ₀ * s))) :
+      ∃ b C, ∀ ζ : ℝ × ℝ, b ≤ ζ.1 → ‖fderiv ℝ (v ∘ positiveEndChart e) ζ‖ ≤ C := by
+    obtain ⟨C, hC⟩ := exists_eventually_forall_norm_fderiv_le
+      (fun s t ↦ by simp only [comp_apply, positiveEndChart_add_one]) hX
+      (tendsto_const_mul_exp_neg_mul_atTop C₀ hκ₀)
+      (h.mono fun s hs t ht ↦ (le_add_of_nonneg_left (norm_nonneg _)).trans (hs t ht))
+    obtain ⟨b, hb⟩ := eventually_atTop.1 hC
+    exact ⟨b, C, fun ζ hζ ↦ hb ζ.1 hζ ζ.2⟩
+  obtain ⟨B, hB⟩ := exists_forall_norm_inv_sqrt_cylindricalWeight_smul_fderiv_le hu fun e ↦ by
+    rcases eq_or_ne e q with rfl | he
+    · exact hend (hX (hHb e) hx) hux
+    · exact hend (hX (contDiff_uncurry_positiveEndHamiltonian (hHb e)) (hy e he)) (huy e he)
+  obtain ⟨B', hB'⟩ := exists_forall_norm_inv_sqrt_cylindricalWeight_smul_fderiv_le hu' fun e ↦ by
+    rcases eq_or_ne e inf with rfl | he
+    · -- The positive end chart at `∞` is `φ_∞` after a reflection, which preserves norms.
+      obtain ⟨C, hC⟩ := exists_eventually_forall_norm_fderiv_le (periodic_comp_endChart inf u')
+        (hX (hHb q) hx) (tendsto_const_mul_exp_mul_atBot C₀ hκ₀)
+        (hu'x.mono fun s hs t ht ↦ (le_add_of_nonneg_left (norm_nonneg _)).trans (hs t ht))
+      obtain ⟨b, hb⟩ := eventually_atBot.1 hC
+      refine ⟨-b, C, fun ζ hζ ↦ ?_⟩
+      have h : u' ∘ positiveEndChart inf = fun z ↦ (u' ∘ endChart inf) ((-1 : ℝ) • z) :=
+        funext fun z ↦ by rw [comp_apply, positiveEndChart_apply, endSign_inf, comp_apply]
+      rw [h, fderiv_comp_smul, neg_one_smul, neg_one_smul, norm_neg]
+      exact hb (-ζ.1) (by linarith) (-ζ.2)
+    · exact hend (hX (contDiff_uncurry_positiveEndHamiltonian (hHa e)) (hy' e he)) (hu'y e he)
+  exact ⟨max B B', fun z hz ↦ (hB z hz).trans (le_max_left _ _),
+    fun z hz ↦ (hB' z hz).trans (le_max_right _ _)⟩
+
+end Bounds
 
 /-! ### The Floer data on the plumbed spheres -/
 
@@ -384,13 +482,11 @@ variable
   {T : ℝ} (hJbT : ∀ e, ∀ ζ : ℝ × ℝ, T ≤ ζ.1 → Jb (positiveEndChart e ζ) = Jbe e ζ.2)
   (hJaT : ∀ e ≠ inf, ∀ ζ : ℝ × ℝ, T ≤ ζ.1 → Ja (positiveEndChart e ζ) = Jae e ζ.2)
   (hJainf : ∀ ζ : ℝ × ℝ, ζ.1 ≤ -T → Ja (endChart inf ζ) = Jbe q ζ.2)
-  (hJq : ContDiff ℝ 1 fun p : ℝ × V ↦ (Jbe q p.1 p.2).toLinearMap.toContinuousLinearMap)
   (hW : IsOpen W)
   (hJbe : ∀ e, ContDiffOn ℝ 2
     (fun p : ℝ × V ↦ (Jbe e p.1 p.2).toLinearMap.toContinuousLinearMap) W)
   (hJae : ∀ e ≠ inf, ContDiffOn ℝ 2
     (fun p : ℝ × V ↦ (Jae e p.1 p.2).toLinearMap.toContinuousLinearMap) W)
-  (hJbper : ∀ e, Periodic (Jbe e) 1) (hJaper : ∀ e ≠ inf, Periodic (Jae e) 1)
   (hK : IsCompact K) (hKW : univ ×ˢ K ⊆ W) (hJbt : ∀ e t, ∀ y ∈ K, ω.Tames (Jbe e t y))
   (hJat : ∀ e ≠ inf, ∀ t, ∀ y ∈ K, ω.Tames (Jae e t y)) {La Lb : Puncture → ℝ≥0}
   (hLb : ∀ e, LipschitzWith (Lb e)
@@ -442,9 +538,6 @@ variable
       ‖fderiv ℝ (u' ∘ positiveEndChart e) (s, t) - (snd ℝ ℝ ℝ).smulRight
         (ω.hamiltonianVectorField (positiveEndHamiltonian Ha e t) (y' e t))‖ ≤
           C₀ * exp (-(κ₀ * s)))
-  {B : ℝ}
-  (huB : ∀ z ∈ thricePuncturedSphereReal, ‖(√(cylindricalWeight z))⁻¹ • fderiv ℝ u z‖ ≤ B)
-  (hu'B : ∀ z ∈ thricePuncturedSphereReal, ‖(√(cylindricalWeight z))⁻¹ • fderiv ℝ u' z‖ ≤ B)
   {p : ℝ≥0∞} [Fact (1 ≤ p)] (hp : 2 < p) (hpt : p ≠ ∞)
   {J' : ℝ → ℝ × ℝ → V → V →L[ℝ] V →L[ℝ] V} {G' : ℝ → ℝ × ℝ → V → V →L[ℝ] V}
   (hJ₁ : ∀ᶠ R in atTop,
@@ -494,19 +587,56 @@ variable
       (fun z x ↦ plumbedPerturbation Ha Hb q (2 * R k) (Complex.equivRealProdCLM.symm z) x 1)
       (fun z x ↦ plumbedPerturbation Ha Hb q (2 * R k) (Complex.equivRealProdCLM.symm z) x
         Complex.I) (w k) z = 0)
-include hq hrq hr hab hHa hHb hHaper hHbper hJb hJa hJbT hJaT hJainf hJq hW hJbe hJae hJbper
-  hJaper hK hKW hJbt hJat hLb hLa hndb hnda hx hxper hxK hy hyper hyK hy' hy'per hy'K hu hu' huF
-  hu'F hκ₀ hux huy hu'x hu'y huB hu'B hp hpt hJ₁ hJ'c hG'c hJC hJ hJ'K hJ'L hG hG'K hG'L hKs hKt
-  hQu hQu' hR hw hwF
+include hq hrq hr hab hHa hHb hHaper hHbper hJb hJa hJbT hx hxper hu hu' hκ₀ hux hu'x hJ₁ hQu
+  hQu' in
+/-- Right inverses of the linearized operators along `u` and `u'` give right inverses along the
+pre-glued compositions, bounded independently of the neck length. The end structure at the glued end
+is `C¹` as the structures `J_R` are. -/
+private theorem exists_eventually_exists_rightInverse_preglueComposition_of_exp :
+    ∃ C₁, ∀ᶠ R in atTop, ∃ Q : Lp V p (areaMeasure
+          (movingEndsDomain ![q.endCenter, q.plumbingMap (2 * R) 1, r.endCenter])
+          (movingEndsWeight ![q.endCenter, q.plumbingMap (2 * R) 1, r.endCenter])) →L[ℝ]
+        W1p V (movingEndsDomain ![q.endCenter, q.plumbingMap (2 * R) 1, r.endCenter])
+          (movingEndsWeight ![q.endCenter, q.plumbingMap (2 * R) 1, r.endCenter]) p,
+      (ω.floerConformalW1pOperator
+          (movingEndsDomain ![q.endCenter, q.plumbingMap (2 * R) 1, r.endCenter])
+          (movingEndsWeight ![q.endCenter, q.plumbingMap (2 * R) 1, r.endCenter]) p
+          (fun z y ↦ (J R z y).toLinearMap.toContinuousLinearMap)
+          (fun z x ↦ plumbedPerturbation Ha Hb q (2 * R) (Complex.equivRealProdCLM.symm z) x 1)
+          (fun z x ↦ plumbedPerturbation Ha Hb q (2 * R) (Complex.equivRealProdCLM.symm z) x
+            Complex.I)
+          (preglueComposition q x u u' R)).comp Q = ContinuousLinearMap.id ℝ _ ∧ ‖Q‖ ≤ C₁ := by
+  have hval {a b c : ℝ} (h : a + b ≤ c) (hb : 0 ≤ b) : a ≤ c := by linarith
+  have hder {a b c : ℝ} (h : a + b ≤ c) (ha : 0 ≤ a) : b ≤ c := by linarith
+  have h₀ := tendsto_const_mul_exp_neg_mul_atTop C₀ hκ₀
+  have h₀' := tendsto_const_mul_exp_mul_atBot C₀ hκ₀
+  refine ω.exists_eventually_exists_rightInverse_floerConformalW1pOperator_preglueComposition hq hrq
+    hr hab hHaper hHbper (fun e ↦ (hHa e).of_le (by norm_num)) (fun e ↦ (hHb e).of_le (by norm_num))
+    (contDiff_toContinuousLinearMap_of_eventually_contDiffOn_plumbed hq hrq hr hJ₁ hJb (hJbT q))
+    (hJ₁.mono fun _ h z hz ↦ h.contDiffAt
+      (prod_mem_nhds ((isOpen_movingEndsDomain _).mem_nhds hz) univ_mem)) hJb hJa (hJbT q)
+    hx hxper (hu.of_le one_le_two) (hu'.of_le one_le_two)
+    (tendstoUniformlyOn_of_dist_le h₀ (hux.mono fun s hs t ht ↦ ?_))
+    (tendstoUniformlyOn_of_dist_le h₀ (hux.mono fun s hs t ht ↦ ?_))
+    (tendstoUniformlyOn_of_dist_le h₀' (hu'x.mono fun s hs t ht ↦ ?_))
+    (tendstoUniformlyOn_of_dist_le h₀' (hu'x.mono fun s hs t ht ↦ ?_)) hQu hQu'
+  · simpa only [dist_eq_norm, comp_apply] using hval (hs t ht) (norm_nonneg _)
+  · simpa only [dist_eq_norm] using hder (hs t ht) (norm_nonneg _)
+  · simpa only [dist_eq_norm, comp_apply] using hval (hs t ht) (norm_nonneg _)
+  · simpa only [dist_eq_norm] using hder (hs t ht) (norm_nonneg _)
+
+include hq hrq hr hab hHa hHb hHaper hHbper hJb hJa hJbT hJaT hJainf hW hJbe hJae hK hKW hJbt hJat
+  hLb hLa hndb hnda hx hxper hxK hy hyper hyK hy' hy'per hy'K hu hu' huF hu'F hκ₀ hux huy hu'x hu'y
+  hp hpt hJ₁ hJ'c hG'c hJC hJ hJ'K hJ'L hG hG'K hG'L hKs hKt hQu hQu' hR hw hwF
 
 /-- **Floer solutions on plumbed spheres converging to two regular pairs of pants broken at an orbit
 are glued solutions.** Let `H_a`, `H_b` be `C³` Hamiltonians of period one with `H_b(q) = H_a(∞)`,
 `q ≠ ∞`, and let `J_R` be almost complex structures on the plumbed spheres of neck lengths `2R`
 which are `J_b` on the receiving and `J_a` on the inserted pair of pants, up to the last collar of
 the neck, and which far out on the ends depend only on the time. For large `R` let `J_R` be `C¹` on
-the plumbed sphere, jointly with the point of `V`, and let the end structure `J_{b,q}(t)` at the
-glued end be `C¹` in `(t, y)` on all of `ℝ × V`. Let the resulting end data and the compact set `K`
-be as in `eventually_memLp_and_tendsto_eLpNorm_orthonormalJet_sub_preglueComposition_of_tendsto`,
+the plumbed sphere, jointly with the point of `V`. Let the resulting end data and the compact set
+`K` be as in
+`eventually_memLp_and_tendsto_eLpNorm_orthonormalJet_sub_preglueComposition_of_tendsto`,
 with every one-periodic orbit in `K` nondegenerate. Let `u` and `u'` be `C²` Floer pairs of pants
 for `(J_b, H_b)` and `(J_a, H_a)`, which converge exponentially in `C¹` to their asymptotic orbits
 in `K`, the end `q` of `u` and the output end of `u'` to the same orbit `x`. Assume that both are
@@ -675,22 +805,18 @@ exists_forall_eventually_exists_rightInverse_ae_eq_orthonormalJet_sub_preglueCom
     positiveEndHamiltonian_of_endSign_eq_one Hb (endSign_eq_one hq)
   have hHa₂ (e : Puncture) : ContDiff ℝ 2 (uncurry (Ha e)) := (hHa e).of_le (by norm_num)
   have hHb₂ (e : Puncture) : ContDiff ℝ 2 (uncurry (Hb e)) := (hHb e).of_le (by norm_num)
-  -- The regular pieces give uniformly bounded right inverses along the pre-glued compositions.
   have hux₀ := hux.mono fun s hs t ht ↦ hval (hs t ht) (norm_nonneg _)
   have hdux₀ := hux.mono fun s hs t ht ↦ hder (hs t ht) (norm_nonneg _)
   have hu'x₀ := hu'x.mono fun s hs t ht ↦ hval (hs t ht) (norm_nonneg _)
   have hdu'x₀ := hu'x.mono fun s hs t ht ↦ hder (hs t ht) (norm_nonneg _)
-  have h₀ := tendsto_const_mul_exp_neg_mul_atTop C₀ hκ₀
-  have h₀' := tendsto_const_mul_exp_mul_atBot C₀ hκ₀
-  obtain ⟨C₁, hQ⟩ :=
-    ω.exists_eventually_exists_rightInverse_floerConformalW1pOperator_preglueComposition hq hrq hr
-      hab hHaper hHbper hHa₂ hHb₂ hJq (hJ₁.mono fun _ h z hz ↦ h.contDiffAt
-        (prod_mem_nhds ((isOpen_movingEndsDomain _).mem_nhds hz) univ_mem)) hJb hJa (hJbT q)
-      hx hxper (hu.of_le one_le_two) (hu'.of_le one_le_two)
-      (tendstoUniformlyOn_of_dist_le h₀ (by simpa only [dist_eq_norm, comp_apply] using hux₀))
-      (tendstoUniformlyOn_of_dist_le h₀ (by simpa only [dist_eq_norm] using hdux₀))
-      (tendstoUniformlyOn_of_dist_le h₀' (by simpa only [dist_eq_norm, comp_apply] using hu'x₀))
-      (tendstoUniformlyOn_of_dist_le h₀' (by simpa only [dist_eq_norm] using hdu'x₀)) hQu hQu'
+  -- The derivatives of `u` and `u'` are bounded in the cylindrical metric.
+  obtain ⟨B, huB, hu'B⟩ :=
+    exists_forall_norm_inv_sqrt_cylindricalWeight_smul_fderiv_le_of_tendsto
+      (fun e ↦ (hHa e).of_le (by norm_num)) (fun e ↦ (hHb e).of_le (by norm_num)) hx hy hy'
+      (hu.of_le one_le_two) (hu'.of_le one_le_two) hκ₀ hux huy hu'x hu'y
+  -- The regular pieces give uniformly bounded right inverses along the pre-glued compositions.
+  obtain ⟨C₁, hQ⟩ := exists_eventually_exists_rightInverse_preglueComposition_of_exp hq hrq hr hab
+    hHa hHb hHaper hHbper hJb hJa hJbT hx hxper hu hu' hκ₀ hux hu'x hJ₁ hQu hQu'
   have hwd (k : ι) := (hw k).differentiableOn (by norm_num)
   -- The a priori estimate: the jets of `w_k - w_{R_k}` tend to zero.
   have hR₁ := le_max_left R₁ (max T 2)
@@ -702,8 +828,10 @@ exists_forall_eventually_exists_rightInverse_ae_eq_orthonormalJet_sub_preglueCom
       hq hrq hr (fun e ↦ contDiff_uncurry_positiveEndHamiltonian (hHb e))
       (fun e _ ↦ contDiff_uncurry_positiveEndHamiltonian (hHa e))
       (fun e ↦ periodic_positiveEndHamiltonian (hHbper e))
-      (fun e _ ↦ periodic_positiveEndHamiltonian (hHaper e)) hW hJbe hJae hJbper hJaper hK hKW hJbt
-      hJat hLb hLa hndb hnda (by simpa only [hHq] using hx) hxper hxK hy hyper hyK hy' hy'per hy'K
+      (fun e _ ↦ periodic_positiveEndHamiltonian (hHaper e)) hW hJbe hJae
+      (fun e ↦ periodic_of_forall_positiveEndChart_eq e (hJbT e))
+      (fun e he ↦ periodic_of_forall_positiveEndChart_eq e (hJaT e he)) hK hKW hJbt hJat
+      hLb hLa hndb hnda (by simpa only [hHq] using hx) hxper hxK hy hyper hyK hy' hy'per hy'K
       (hu.of_le one_le_two) (hu'.of_le one_le_two) hκ₀ (by simpa only [hHq] using hux) huy
       (by simpa only [hHq] using hu'x) hu'y hR hw
       (hwK.mono fun k hk ζ h h' ↦ hk ζ (hR₁.trans h) (h'.trans (by linarith)))
@@ -725,8 +853,9 @@ exists_forall_eventually_exists_rightInverse_ae_eq_orthonormalJet_sub_preglueCom
   exact ⟨C₁,
     ω.exists_pos_forall_eventually_exists_rightInverse_ae_eq_orthonormalJet_sub_preglueComposition
       hq hrq hr hab hHaper (fun e ↦ (hHa e).of_le (by norm_num)) (hHb₂ q)
-      hJq.continuous hJb hJa (hJbT q) hJainf hx hxper huF hu'F hκ₀ hux₀ hdux₀ hu'x₀ hdu'x₀ huB hu'B
-      hp hpt (hJ₁.mono fun _ h ↦ h.continuousOn)
+      (contDiff_toContinuousLinearMap_of_eventually_contDiffOn_plumbed hq hrq hr hJ₁ hJb
+        (hJbT q)).continuous hJb hJa (hJbT q) hJainf hx hxper huF hu'F hκ₀ hux₀ hdux₀ hu'x₀
+        hdu'x₀ huB hu'B hp hpt (hJ₁.mono fun _ h ↦ h.continuousOn)
       ((hJ₁.and (eventually_gt_atTop 2)).mono fun _ h ↦
         continuousOn_floerConformalZerothOrder_plumbedPerturbation hq hrq hr hab hHa₂ hHb₂ hHaper
           hHbper h.2 h.1) hJ'c hG'c hJC hJ hJ'K hJ'L hG hG'K hG'L hKs hKt
