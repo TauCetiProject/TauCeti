@@ -11,6 +11,8 @@ public import Mathlib.Algebra.Order.Archimedean.Basic
 public import Mathlib.Algebra.Order.Hom.Monoid
 public import Mathlib.Data.Int.Interval
 public import Mathlib.GroupTheory.GroupAction.Defs
+import TauCeti.Algebra.Group.Action.Pow
+import TauCeti.GroupTheory.Perm.Partition
 
 /-!
 # Divisors on an orbit set and invariant divisors
@@ -70,24 +72,8 @@ variable [IsStrictOrderedRing 𝕜] {φ : Equiv.Perm Y} {r : Y → 𝕜} {q : �
 omit [LinearOrder 𝕜] [IsStrictOrderedRing 𝕜] in
 private theorem apply_zpow_apply (hq : q ≠ 0) (hφ : ∀ y, r (φ y) = q * r y) (n : ℤ) (y : Y) :
     r ((φ ^ n) y) = q ^ n * r y := by
-  induction n generalizing y with
-  | zero => simp
-  | succ n ih =>
-    rw [zpow_add_one, Equiv.Perm.mul_apply, ih, hφ, zpow_add_one₀ hq, mul_assoc]
-  | pred n ih =>
-    have h : r (φ⁻¹ y) = q⁻¹ * r y := by
-      rw [eq_inv_mul_iff_mul_eq₀ hq, ← hφ, Equiv.Perm.coe_inv, Equiv.apply_symm_apply]
-    rw [zpow_sub_one, Equiv.Perm.mul_apply, ih, h, zpow_sub_one₀ hq, mul_assoc]
-
-omit [Field 𝕜] [LinearOrder 𝕜] [IsStrictOrderedRing 𝕜] in
-/-- A function invariant under `φ` is invariant under all integer powers of `φ`. -/
-private theorem apply_zpow_of_invariant {f : Y → ℤ} (hf : ∀ y, f (φ y) = f y) (n : ℤ) (y : Y) :
-    f ((φ ^ n) y) = f y := by
-  induction n generalizing y with
-  | zero => simp
-  | succ n ih => rw [zpow_add_one, Equiv.Perm.mul_apply, ih, hf]
-  | pred n ih =>
-    rw [zpow_sub_one, Equiv.Perm.mul_apply, ih, ← hf, Equiv.Perm.coe_inv, Equiv.apply_symm_apply]
+  simpa only [Equiv.Perm.smul_def, Units.smul_def, Units.val_zpow_eq_zpow_val, Units.val_mk0,
+    smul_eq_mul] using TauCeti.apply_zpow_smul (f := r) (a := φ) (b := Units.mk0 q hq) hφ n y
 
 variable [Archimedean 𝕜]
 
@@ -119,8 +105,7 @@ private theorem finite_support_comp_orbit (hr : ∀ y, 0 < r y) (hq : 1 < q)
     induction x using Quotient.inductionOn with | h z =>
     refine ((finite_zpow_mul_mem_Icc (b := b) hq (hr z) ha).image
       fun n : ℤ => (φ ^ n) z).subset fun y hy => ?_
-    obtain ⟨⟨g, hg⟩, rfl⟩ := Quotient.exact' hy.1
-    obtain ⟨n, rfl⟩ := Subgroup.mem_zpowers_iff.mp hg
+    obtain ⟨n, rfl⟩ := φ.sameCycle_iff_mem_orbit_zpowers.mpr (Quotient.exact' hy.1)
     exact ⟨n, by simpa [← apply_zpow_apply (zero_lt_one.trans hq).ne' hφ] using hy.2, rfl⟩
   exact (D.support.finite_toSet.biUnion fun x _ => horbit x).subset fun y hy =>
     Set.mem_biUnion (Finsupp.mem_support_iff.mpr hy.1) ⟨rfl, hy.2⟩
@@ -142,9 +127,11 @@ private theorem finite_support_of_comp_orbit (hr : ∀ y, 0 < r y) (hq : 1 < q)
     rw [← zpow_add_one₀ (zero_lt_one.trans hq).ne']
     exact hn.2.le
   refine ⟨(φ ^ (-n)) y, ⟨?_, hmem⟩, ?_⟩
-  · rw [Function.mem_support, apply_zpow_of_invariant f.property.1, ← hg]
+  · rw [Function.mem_support, ((Equiv.Perm.SameCycle.refl φ y).zpow_left
+      (n := -n)).apply_eq_of_apply_eq f.property.1, ← hg]
     exact hx
-  · exact Quotient.sound' ⟨⟨φ ^ (-n), zpow_mem (Subgroup.mem_zpowers φ) _⟩, rfl⟩
+  · exact MulAction.orbitRel.Quotient.quotient_smul_eq
+      (g := (⟨φ ^ (-n), Subgroup.zpow_mem_zpowers φ (-n)⟩ : Subgroup.zpowers φ))
 
 /-- Let `r` be positive with `r (φ y) = q * r y` and `q > 1`. Pullback along the orbit map is an
 order isomorphism from the Weil divisors on the set of `φ`-orbits to the `φ`-invariant integer
@@ -155,7 +142,8 @@ noncomputable def orbitPullbackEquiv (hr : ∀ y, 0 < r y) (hq : 1 < q)
       invariantLocallyFinite φ r :=
   have hmk (y : Y) : (Quotient.mk'' (φ y) :
       MulAction.orbitRel.Quotient (Subgroup.zpowers φ) Y) = Quotient.mk'' y :=
-    Quotient.sound' ⟨⟨φ, Subgroup.mem_zpowers φ⟩, rfl⟩
+    MulAction.orbitRel.Quotient.quotient_smul_eq
+      (g := (⟨φ, Subgroup.mem_zpowers φ⟩ : Subgroup.zpowers φ))
   let pull (D : WeilDivisor (MulAction.orbitRel.Quotient (Subgroup.zpowers φ) Y)) :
       invariantLocallyFinite φ r :=
     ⟨fun y => D (Quotient.mk'' y), fun y => congrArg D (hmk y),
@@ -165,10 +153,8 @@ noncomputable def orbitPullbackEquiv (hr : ∀ y, 0 < r y) (hq : 1 < q)
     · induction x using Quotient.inductionOn with | h y =>
       exact congrFun (congrArg Subtype.val h) y
     let g : MulAction.orbitRel.Quotient (Subgroup.zpowers φ) Y → ℤ :=
-      Quotient.lift f.val fun y z h => by
-        obtain ⟨⟨s, hs⟩, rfl⟩ := h
-        obtain ⟨n, rfl⟩ := Subgroup.mem_zpowers_iff.mp hs
-        exact apply_zpow_of_invariant f.property.1 n z
+      Quotient.lift f.val fun _ _ h =>
+        (φ.orbitRel_zpowers_apply.mp h).apply_eq_of_apply_eq f.property.1
     have hg := finite_support_of_comp_orbit hr hq hφ f g fun _ => rfl
     exact ⟨Finsupp.ofSupportFinite g hg, Subtype.ext (funext fun _ => rfl)⟩
   { Equiv.ofBijective pull hbij with
