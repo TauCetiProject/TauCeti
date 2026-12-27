@@ -48,6 +48,19 @@ theorem exteriorPowerFiniteLocallyFree_def (k : ℕ) :
         eqToHom (FiniteLocallyFreeSheaf.exteriorPower_obj_obj k Q).symm :=
   (rfl)
 
+/-- The exterior power of a morphism to a finite locally free sheaf is natural in the target: for
+`g : Q ⟶ Q'`, the composite of `⋀ᵏ p` with `⋀ᵏ g` is `⋀ᵏ (p ≫ g)`. -/
+@[reassoc]
+theorem exteriorPowerFiniteLocallyFree_comp_exteriorPower_map_hom {Q' : FiniteLocallyFreeSheaf X}
+    (g : Q ⟶ Q') (k : ℕ) :
+    p.exteriorPowerFiniteLocallyFree k ≫ ((FiniteLocallyFreeSheaf.exteriorPower X k).map g).hom =
+      (p ≫ g.hom).exteriorPowerFiniteLocallyFree k := by
+  rw [exteriorPowerFiniteLocallyFree_def, exteriorPowerFiniteLocallyFree_def,
+    FiniteLocallyFreeSheaf.exteriorPower_map_hom, Functor.map_comp, Category.assoc, Category.assoc]
+  -- `X.Modules` is the category of modules over `X.sheaf` only after unfolding `Scheme.sheaf`, so
+  -- the transports are cancelled by a term rather than by `simp`.
+  exact congrArg (_ ≫ ·) ((eqToHom_trans_assoc _ _ _).trans (Category.id_comp _))
+
 private theorem comp_eqToHom_comp_eqToIso_trans_hom {C : Type*} [Category* C] {A B B' D : C}
     (f : A ⟶ B) (h : B' = B) (i : B ≅ D) :
     (f ≫ eqToHom h.symm) ≫ (eqToIso h ≪≫ i).hom = f ≫ i.hom := by

@@ -14,7 +14,7 @@ import TauCeti.AlgebraicGeometry.Blowup.ExceptionalDivisor
 import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.Invertible
 import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.ZeroLocus
 import TauCeti.AlgebraicGeometry.IdealSheaf.Image.Pullback
-import TauCeti.AlgebraicGeometry.Morphisms.SchemeTheoreticallyDominant
+import TauCeti.AlgebraicGeometry.IdealSheaf.Tensor.Product
 import TauCeti.AlgebraicGeometry.VectorBundle.DenseOpen
 import TauCeti.AlgebraicGeometry.VectorBundle.Rank
 
@@ -40,8 +40,9 @@ Both morphisms come from universal properties, and so do the identities between 
   injection `φ|_U` of the invertible sheaf `F|_U`, so the inclusion of `U` lifts to the blowup, and
   the lift is scheme-theoretically dominant
   (`AlgebraicGeometry.Scheme.IdealSheafData.isSchemeTheoreticallyDominant_blowupLift`). It factors
-  through `π⁻¹(U)`, which is therefore scheme-theoretically dense in `Bl_I X`, and the universal
-  property of the Nash modification gives a morphism `Bl_I X ⟶ N` over `X`.
+  through `π⁻¹(U)`, which is therefore scheme-theoretically dense in `Bl_I X`
+  (`AlgebraicGeometry.Scheme.IdealSheafData.isSchemeTheoreticallyDominant_preimage_blowupToBase`),
+  and the universal property of the Nash modification gives a morphism `Bl_I X ⟶ N` over `X`.
 * *From `N` to the blowup.* On `N`, with projection `ν` and universal quotient `q : ν^* F ⟶ L`,
   the pullback `ν^* F ⟶ 𝒪_N` of `φ` kills the kernel of `q`, as it does so over the dense part
   `U` of `N`, where `q` is an isomorphism, and morphisms into the finite locally free `𝒪_N` are
@@ -129,23 +130,6 @@ private theorem rank_blowupQuotient (x : φ.imageIdealSheaf.blowup) :
     (blowupQuotient F φ).rank x = 1 :=
   InvertibleSheaf.rank_toFiniteLocallyFree_apply _ x
 
-include hF hr hφ in
-/-- The inverse image of `U` in the blowup is scheme-theoretically dense: it contains the image of
-the lift of the inclusion of `U`, which is scheme-theoretically dominant. -/
-private theorem isSchemeTheoreticallyDominant_preimage_blowupToBase [QuasiCompact U.ι]
-    [IsSchemeTheoreticallyDominant U.ι] :
-    IsSchemeTheoreticallyDominant (φ.imageIdealSheaf.blowupToBase ⁻¹ᵁ U).ι := by
-  have hc := isEffectiveCartier_comap_ι F U hF hr φ hφ
-  have := φ.imageIdealSheaf.isSchemeTheoreticallyDominant_blowupLift U.ι hc
-  have hrange : Set.range (φ.imageIdealSheaf.blowupLift U.ι hc) ⊆
-      Set.range (φ.imageIdealSheaf.blowupToBase ⁻¹ᵁ U).ι := by
-    rintro _ ⟨x, rfl⟩
-    rw [Scheme.Opens.range_ι, SetLike.mem_coe, Scheme.Hom.mem_preimage, ← Scheme.Hom.comp_apply,
-      IdealSheafData.blowupLift_blowupToBase]
-    exact x.property
-  rw [← IsOpenImmersion.lift_fac _ _ hrange] at this
-  exact .of_comp (IsOpenImmersion.lift _ _ hrange) _
-
 /-! ### From the Nash modification to the blowup -/
 
 include hφ in
@@ -164,20 +148,13 @@ private theorem exists_mono_nashModificationQuotientπ_comp_eq [QuasiCompact U.�
   have : IsIso ((pullback j).map q) := by
     have h := (nashModificationQuotientRestrictIso F 1 U hF hr).isIso_hom
     rw [nashModificationQuotientRestrictIso_hom] at h
-    have := @IsIso.of_isIso_comp_left _ _ _ _ _ _ _ _ h
-    exact IsIso.of_isIso_comp_left ((pullbackComp j ν).inv.app F) _
+    simpa only [isIso_comp_left_iff] using h
   have : Mono ((pullback j).map ψ) := by
     -- As `j ≫ ν` is the inclusion of `U`, the pullback of `ψ` along `j` is `φ|_U` up to the
     -- comparison isomorphisms of pullbacks.
-    have key : ∀ {f : U.toScheme ⟶ X} (h : j ≫ ν = f),
-        (pullback j).map ψ ≫ (pullbackObjUnitIso j).hom =
-          (pullbackComp j ν ≪≫ pullbackCongr h).hom.app F ≫ (pullback f).map φ ≫
-            (pullbackObjUnitIso f).hom := by
-      rintro _ rfl
-      rw [Functor.map_comp, Category.assoc, ← pullbackObjUnitIso_comp, pullbackCongr_refl,
-        Iso.trans_refl, ← NatTrans.naturality_assoc, Functor.comp_map, Iso.hom_inv_id_app_assoc]
     have : Mono ((pullback j).map ψ ≫ (pullbackObjUnitIso j).hom) := by
-      rw [key (toNashModification_nashModificationToBase F 1 U hF hr)]
+      rw [pullback_map_comp_pullbackObjUnitIso j ν
+        (toNashModification_nashModificationToBase F 1 U hF hr)]
       infer_instance
     exact mono_of_mono _ (pullbackObjUnitIso j).hom
   -- Morphisms into finite locally free sheaves on `N` vanish if they vanish over `U`.
@@ -228,7 +205,8 @@ of `X` along the image ideal sheaf of `φ`. The isomorphism and its inverse are 
 the universal properties of the blowup and of the Nash modification. -/
 def nashModificationBlowupIso [QuasiCompact U.ι] [IsSchemeTheoreticallyDominant U.ι] :
     nashModification F 1 U hF hr ≅ φ.imageIdealSheaf.blowup :=
-  have := isSchemeTheoreticallyDominant_preimage_blowupToBase F U hF hr φ hφ
+  have := φ.imageIdealSheaf.isSchemeTheoreticallyDominant_preimage_blowupToBase U
+    (isEffectiveCartier_comap_ι F U hF hr φ hφ)
   let ν := nashModificationToBase F 1 U hF hr
   let π := φ.imageIdealSheaf.blowupToBase
   let a := nashModificationLift F 1 U hF hr π (blowupQuotientπ F φ) (rank_blowupQuotient F φ)
@@ -283,17 +261,15 @@ theorem nashModificationQuotientπ_nashModificationQuotientIsoComap_hom_sheafι 
         (pullbackObjUnitIso (nashModificationToBase F 1 U hF hr)).hom := by
   have h := exists_mono_nashModificationQuotientπ_comp_eq F U hF hr φ hφ
   have := h.choose_spec.1
-  have hι : ∀ (I J : (nashModification F 1 U hF hr).IdealSheafData) (h : I = J),
-      eqToHom (congrArg IdealSheafData.sheaf h) ≫ J.sheafι = I.sheafι := by
-    rintro I _ rfl
-    exact Category.id_comp _
+  have hι := IdealSheafData.eqToHom_sheafιUnit
+    (imageIdealSheaf_eq_comap_nashModificationToBase F U hF hr φ _ h.choose_spec.2)
+  rw [IdealSheafData.sheafιUnit_def, IdealSheafData.sheafιUnit_def] at hι
   refine Eq.trans ?_ h.choose_spec.2
   simp only [nashModificationQuotientIsoComap, Iso.trans_hom, eqToIso.hom]
   -- The unit is presented both in `Scheme.Modules` and in `SheafOfModules`, so `rw` cannot
   -- reassociate these composites; the steps are applied as terms.
   exact congrArg (_ ≫ ·) ((Category.assoc _ _ _).trans
-    ((congrArg (_ ≫ ·) (hι _ _ (imageIdealSheaf_eq_comap_nashModificationToBase F U hF hr φ _
-      h.choose_spec.2))).trans (Hom.imageIdealSheafIso_hom_ι _)))
+    ((congrArg (_ ≫ ·) hι).trans (Hom.imageIdealSheafIso_hom_ι _)))
 
 end
 

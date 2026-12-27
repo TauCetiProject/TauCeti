@@ -45,6 +45,9 @@ The results on the blowup along an ideal sheaf are in the namespace
   Cartier divisor on `X`.
 * `isIso_blowupToBase_of_isSplitEpi`: a section of the blowup morphism is its inverse.
 * `isSplitEpi_blowupToBase_iff`: the Cartier criterion for the blowup to admit a section.
+* `isSchemeTheoreticallyDominant_preimage_blowupToBase`: the inverse image in `Bl_I X` of a
+  scheme-theoretically dense open of `X` over which `I` is effective Cartier is
+  scheme-theoretically dense.
 
 ## References
 
@@ -192,5 +195,18 @@ theorem isSchemeTheoreticallyDominant_blowupLift {V : Scheme.{u}} (f : V ⟶ X)
   rw [I.eq_comp_inv_blowupToBase_restrict_compl_support ((f ⁻¹ᵁ U).ι ≫ I.blowupLift f hf)
     (f ∣_ U) (by simp [U])]
   infer_instance
+
+/-- Let `U` be an open of `X` whose inclusion is quasi-compact and scheme-theoretically dominant,
+and over which `I` is effective Cartier. Then the inverse image of `U` in the blowup is
+scheme-theoretically dense: it contains the image of the lift of the inclusion of `U`. -/
+theorem isSchemeTheoreticallyDominant_preimage_blowupToBase (U : X.Opens) [QuasiCompact U.ι]
+    [IsSchemeTheoreticallyDominant U.ι] (hU : (I.comap U.ι).IsEffectiveCartier) :
+    IsSchemeTheoreticallyDominant (I.blowupToBase ⁻¹ᵁ U).ι := by
+  have := I.isSchemeTheoreticallyDominant_blowupLift U.ι hU
+  refine IsOpenImmersion.isSchemeTheoreticallyDominant_of_range_subset _ (I.blowupLift U.ι hU) ?_
+  rintro _ ⟨x, rfl⟩
+  rw [Scheme.Opens.range_ι, SetLike.mem_coe, Scheme.Hom.mem_preimage, ← Scheme.Hom.comp_apply,
+    blowupLift_blowupToBase]
+  exact x.property
 
 end AlgebraicGeometry.Scheme.IdealSheafData

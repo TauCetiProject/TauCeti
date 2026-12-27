@@ -36,8 +36,10 @@ dominant if its base change to each member of an open cover of the target is
 (`AlgebraicGeometry.IsSchemeTheoreticallyDominant.of_openCover`), and a quasi-compact
 scheme-theoretically dominant morphism stays so after corestriction along an open immersion
 containing its image
-(`AlgebraicGeometry.IsOpenImmersion.isSchemeTheoreticallyDominant_lift`). The scheme-theoretic
-image of a scheme-theoretically dominant morphism is its whole target
+(`AlgebraicGeometry.IsOpenImmersion.isSchemeTheoreticallyDominant_lift`). An open immersion whose
+range contains that of a scheme-theoretically dominant morphism is itself scheme-theoretically
+dominant (`AlgebraicGeometry.IsOpenImmersion.isSchemeTheoreticallyDominant_of_range_subset`). The
+scheme-theoretic image of a scheme-theoretically dominant morphism is its whole target
 (`AlgebraicGeometry.IsSchemeTheoreticallyDominant.isIso_imageι`). Two opens, one
 scheme-theoretically dense in the other, have the same scheme-theoretic closure
 (`AlgebraicGeometry.Scheme.Opens.ker_ι_eq_of_isSchemeTheoreticallyDominant`). The inclusion of a
@@ -193,6 +195,15 @@ instance IsOpenImmersion.isSchemeTheoreticallyDominant_lift {W V Z : Scheme.{u}}
     (H : Set.range u ⊆ Set.range v) :
     IsSchemeTheoreticallyDominant (IsOpenImmersion.lift v u H) :=
   IsSchemeTheoreticallyDominant.of_isPullback (IsOpenImmersion.isPullback_lift_id u v H).flip
+
+/-- An open immersion whose range contains the range of a scheme-theoretically dominant morphism is
+scheme-theoretically dominant. No quasi-compactness is needed. -/
+theorem IsOpenImmersion.isSchemeTheoreticallyDominant_of_range_subset {W V Z : Scheme.{u}}
+    (v : V ⟶ Z) [IsOpenImmersion v] (u : W ⟶ Z) [IsSchemeTheoreticallyDominant u]
+    (H : Set.range u ⊆ Set.range v) : IsSchemeTheoreticallyDominant v := by
+  have : IsSchemeTheoreticallyDominant (IsOpenImmersion.lift v u H ≫ v) := by
+    rwa [IsOpenImmersion.lift_fac]
+  exact .of_comp (IsOpenImmersion.lift v u H) v
 
 open IsLocalRing in
 /-- The affine case of `Scheme.presheaf_map_injective_of_exists_isSMulRegular`. -/
