@@ -498,9 +498,9 @@ def partialFrobeniusZeroCompPoleIso :
     partialFrobeniusZero (r := r) hz h ⋙ partialFrobeniusPole hp
         (disjoint_range_graphSection_of_comp_eq _ hp hz h) ≅
       baseChange (qPowerFrobeniusOver k a ha S) hp hz :=
-  -- The compatibilities are stated on the bundles of `E`. They fit `isoMk` after unfolding the
-  -- partial Frobenius functors and `baseChange` on objects. The identity removed by `id_comp` is the
-  -- Frobenius isomorphism `Iso.refl _` of a shtuka in the image of `partialFrobeniusPole`.
+  -- The compatibilities fit `isoMk` after unfolding the partial Frobenius functors and `baseChange`
+  -- on objects. The identity removed by `id_comp` is the Frobenius isomorphism `Iso.refl _` of a
+  -- shtuka in the image of `partialFrobeniusPole`.
   NatIso.ofComponents (fun E ↦ isoMk E.frobeniusBaseChangeE₀Iso
       (E.amalgamPartialFrobeniusZeroIso hp hz h) ((frobeniusTwistIso f S ha).app E.E₂)
       ((E.amalgamInl_amalgamPartialFrobeniusZeroIso_hom hp hz h).trans
@@ -538,13 +538,13 @@ theorem partialFrobeniusZeroCompPoleIso_inv_app_hom₂ :
       (frobeniusTwistIso f S ha).inv.app E.E₂ :=
   (rfl)
 
-@[simp]
+@[reassoc (attr := simp)]
 theorem amalgamInl_partialFrobeniusZeroCompPoleIso_hom_app_hom₁ :
     amalgamInl _ hp _ ≫ ((partialFrobeniusZeroCompPoleIso hp hz h).hom.app E).hom₁ =
       E.twistMap₀₁ ≫ (frobeniusTwistIso f S ha).hom.app E.E₁ :=
   E.amalgamInl_amalgamPartialFrobeniusZeroIso_hom hp hz h
 
-@[simp]
+@[reassoc (attr := simp)]
 theorem amalgamInr_partialFrobeniusZeroCompPoleIso_hom_app_hom₁ :
     amalgamInr _ hp _ ≫ ((partialFrobeniusZeroCompPoleIso hp hz h).hom.app E).hom₁ =
       (frobeniusTwist f S ha).map E.map₂₁ ≫ (frobeniusTwistIso f S ha).hom.app E.E₁ :=
@@ -618,8 +618,8 @@ private theorem map_intersectionFst_partialFrobeniusPole_comp :
           E.map₂₁ := by
   rw [Category.assoc _ _ ((FiniteLocallyFreeSheaf.pullback _).map _),
     ← (frobeniusTwistIso f S ha).hom.naturality, ← Functor.map_comp_assoc]
-  -- Both steps unfold `partialFrobeniusPole` on objects. The Frobenius isomorphism of the new shtuka
-  -- is `Iso.refl _` by definition.
+  -- Both steps unfold `partialFrobeniusPole` on objects. The Frobenius isomorphism of the new
+  -- shtuka is `Iso.refl _` by definition.
   refine (congrArg (· ≫ (frobeniusTwistIso f S ha).hom.app E.E₁) (Category.comp_id _)).trans ?_
   exact congrArg (fun g ↦ (frobeniusTwist f S ha).map g ≫ (frobeniusTwistIso f S ha).hom.app E.E₁)
     (E.intersectionPartialFrobeniusPoleIso_hom_map₂₁ hp h).symm

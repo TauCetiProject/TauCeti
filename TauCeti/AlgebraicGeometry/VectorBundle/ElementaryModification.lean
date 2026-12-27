@@ -168,12 +168,12 @@ theorem Hom.IsElementaryModification.isIso_stalkFunctor_map (hf : f.IsElementary
   obtain ⟨_, L, -, ⟨e⟩⟩ := hf
   have : Subsingleton ((cokernel f).presheaf.stalk z) :=
     AddCommGrpCat.isZero_iff_subsingleton.mp <|
-      (AddCommGrpCat.isZero_iff_subsingleton.mpr
-        (subsingleton_stalk_pushforward γ L hz)).of_iso ((stalkFunctor z).mapIso e)
+      .of_iso (AddCommGrpCat.isZero_iff_subsingleton.mpr (subsingleton_stalk_pushforward γ L hz))
+        ((stalkFunctor z).mapIso e)
   exact f.isIso_stalkFunctor_map_of_subsingleton_stalk_cokernel z
 
-/-- Of two elementary modifications along morphisms whose images have disjoint closures, at least one
-is an isomorphism on each stalk. -/
+/-- Of two elementary modifications along morphisms whose images have disjoint closures, at least
+one is an isomorphism on each stalk. -/
 theorem Hom.IsElementaryModification.isIso_stalkFunctor_map_or {M' N' : Z.Modules} {g : M' ⟶ N'}
     (hf : f.IsElementaryModification γ) (hg : g.IsElementaryModification δ)
     (h : Disjoint (closure (Set.range γ)) (closure (Set.range δ))) (z : Z) :
