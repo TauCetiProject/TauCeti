@@ -29,8 +29,6 @@ condition nor that `P` is homogeneous.
 
 ## Main results
 
-* `TauCeti.ModTwoSteenrodAlgebra.adjoin_image_steenrodSq_ne_zero`: the squares of positive degree
-  generate the algebra.
 * `TauCeti.ModTwoSteenrodAlgebra.toAddSubgroup_augmentationIdeal_smul`,
   `TauCeti.ModTwoSteenrodAlgebra.augmentationIdeal_smul_induction_on`: the elements of `I • P` are
   the sums of elements `Sq^i x` with `i > 0` and `x ∈ P`, and the resulting induction principle.
@@ -62,15 +60,6 @@ instance : augmentationIdeal.IsTwoSided :=
 theorem steenrodSq_mem_augmentationIdeal {i : ℕ} (hi : i ≠ 0) :
     steenrodSq i ∈ augmentationIdeal := by
   simp [hi]
-
-/-- The Steenrod squares of positive degree generate the mod 2 Steenrod algebra. -/
-theorem adjoin_image_steenrodSq_ne_zero :
-    Algebra.adjoin (ZMod 2) (steenrodSq '' {i | i ≠ 0}) = ⊤ := by
-  rw [← Algebra.adjoin_insert_one, eq_top_iff, ← adjoin_range_steenrodSq]
-  refine Algebra.adjoin_mono (Set.range_subset_iff.2 fun i ↦ ?_)
-  obtain rfl | hi := eq_or_ne i 0
-  · simp
-  · exact Set.mem_insert_of_mem _ (Set.mem_image_of_mem _ hi)
 
 /-- For the augmentation ideal `I` and a submodule `P`, the elements of `I • P` are the sums of
 elements `Sq^i x` with `i > 0` and `x ∈ P`. -/

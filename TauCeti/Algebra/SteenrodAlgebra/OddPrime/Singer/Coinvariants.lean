@@ -260,13 +260,10 @@ theorem augmentationIdeal_smul_ker_augmentation :
   have hq : Function.Surjective q := Finsupp.linearCombination_id_surjective _ M
   refine LinearMap.smul_ker_eq_of_map_ker_eq (q := map q) augmentation_surjective
     (fun w hw ↦ augmentation_mem_augmentationIdeal_smul_top_iff.1
-      (by simp [LinearMap.mem_ker.1 hw])) (le_antisymm ?_ fun v hv ↦ ?_)
-  · rintro _ ⟨w, hw, rfl⟩
-    rw [LinearMap.mem_ker, augmentation_map, LinearMap.mem_ker.1 hw, map_zero]
-  -- Lift `v` to an element `u`, and correct `u` to an element of the kernel.
-  obtain ⟨u, rfl⟩ := map_surjective hq v
-  rw [LinearMap.mem_ker, augmentation_map] at hv
-  exact ⟨u - single (-1) (augmentation p u), by simp, by simp [hv]⟩
+      (by simp [LinearMap.mem_ker.1 hw]))
+    (le_antisymm ?_ fun v hv ↦ exists_mem_ker_augmentation_map_eq hq hv)
+  rintro _ ⟨w, hw, rfl⟩
+  rw [LinearMap.mem_ker, augmentation_map, LinearMap.mem_ker.1 hw, map_zero]
 
 /-! ### Maps to modules which are bounded below -/
 

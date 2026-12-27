@@ -44,6 +44,8 @@ products.
 
 * `TauCeti.ModTwoSteenrodAlgebra.steenrodSq_mul_steenrodSq`: the Adem relations.
 * `TauCeti.ModTwoSteenrodAlgebra.adjoin_range_steenrodSq`: the squares generate the algebra.
+* `TauCeti.ModTwoSteenrodAlgebra.adjoin_image_steenrodSq_ne_zero`: the squares of positive degree
+  generate the algebra.
 
 ## References
 
@@ -158,6 +160,15 @@ theorem adjoin_range_steenrodSq : Algebra.adjoin (ZMod 2) (Set.range steenrodSq)
     Set.range_comp mkAlgHom (FreeAlgebra.ι (ZMod 2))
   rw [h, ← AlgHom.map_adjoin, FreeAlgebra.adjoin_range_ι, Algebra.map_top]
   exact (AlgHom.range_eq_top _).2 (RingQuot.mkAlgHom_surjective (ZMod 2) Rel)
+
+/-- The Steenrod squares of positive degree generate the mod 2 Steenrod algebra. -/
+theorem adjoin_image_steenrodSq_ne_zero :
+    Algebra.adjoin (ZMod 2) (steenrodSq '' {i | i ≠ 0}) = ⊤ := by
+  rw [← Algebra.adjoin_insert_one, eq_top_iff, ← adjoin_range_steenrodSq]
+  refine Algebra.adjoin_mono (Set.range_subset_iff.2 fun i ↦ ?_)
+  obtain rfl | hi := eq_or_ne i 0
+  · simp
+  · exact Set.mem_insert_of_mem _ (Set.mem_image_of_mem _ hi)
 
 /-- The augmentation of the mod 2 Steenrod algebra, which sends `Sq^i` to `0` for `i > 0`. -/
 noncomputable def counit : ModTwoSteenrodAlgebra →ₐ[ZMod 2] ZMod 2 :=

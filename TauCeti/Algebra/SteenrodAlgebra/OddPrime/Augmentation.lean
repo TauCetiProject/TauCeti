@@ -29,8 +29,6 @@ finiteness condition nor that `P` is homogeneous.
 
 ## Main results
 
-* `TauCeti.OddPrimeSteenrodAlgebra.adjoin_insert_bockstein_image_reducedPower_ne_zero`: `β` and the
-  `P^i` with `i > 0` generate the algebra.
 * `TauCeti.OddPrimeSteenrodAlgebra.toAddSubgroup_augmentationIdeal_smul`,
   `TauCeti.OddPrimeSteenrodAlgebra.augmentationIdeal_smul_induction_on`: the elements of `I • P`
   are the sums of elements `β x` and `P^i x` with `i > 0` and `x ∈ P`, and the resulting induction
@@ -69,17 +67,6 @@ theorem bockstein_mem_augmentationIdeal : bockstein ∈ augmentationIdeal p := b
 theorem reducedPower_mem_augmentationIdeal {i : ℕ} (hi : i ≠ 0) :
     reducedPower i ∈ augmentationIdeal p := by
   simp [hi]
-
-omit [Fact p.Prime] in
-/-- The Bockstein and the reduced powers of positive degree generate the mod `p` Steenrod
-algebra. -/
-theorem adjoin_insert_bockstein_image_reducedPower_ne_zero : Algebra.adjoin (ZMod p)
-    (insert bockstein (reducedPower '' {i | i ≠ 0}) : Set (OddPrimeSteenrodAlgebra p)) = ⊤ := by
-  rw [← Algebra.adjoin_insert_one, eq_top_iff, ← adjoin_insert_bockstein_range_reducedPower]
-  refine Algebra.adjoin_mono (Set.insert_subset (by simp) (Set.range_subset_iff.2 fun i ↦ ?_))
-  obtain rfl | hi := eq_or_ne i 0
-  · simp
-  · exact Set.mem_insert_of_mem _ (Set.mem_insert_of_mem _ (Set.mem_image_of_mem _ hi))
 
 /-- For the augmentation ideal `I` and a submodule `P`, the elements of `I • P` are the sums of
 elements `β x` and `P^i x` with `i > 0` and `x ∈ P`. -/

@@ -54,6 +54,8 @@ is a module over a different algebra; see `TauCeti.Algebra.SteenrodAlgebra.ModTw
   action.
 * `TauCeti.SingerModule.OddPrime.map_exact`: the Singer construction preserves exact sequences.
 * `TauCeti.SingerModule.OddPrime.augmentation_map`: the augmentation is natural.
+* `TauCeti.SingerModule.OddPrime.exists_mem_ker_augmentation_map_eq`: a surjective map induces a
+  surjective map between the kernels of the augmentations.
 * `TauCeti.SingerModule.OddPrime.augmentation_surjective`: the augmentation is surjective.
 * `TauCeti.SingerModule.OddPrime.map_augmentation_grading`: the augmentation is surjective in every
   degree.
@@ -778,6 +780,15 @@ theorem augmentation_map (f : M →ₗ[OddPrimeSteenrodAlgebra p] N) (v : Singer
     simp only [augmentation_single_two_mul, map_neg, map_zsmul, map_smul]
   · push Not at h₀ h₁
     rw [augmentation_single_eq_zero h₀ h₁, augmentation_single_eq_zero h₀ h₁, map_zero]
+
+/-- A surjective map `M → N` induces a surjective map between the kernels of the augmentations
+`R₊(M) → M` and `R₊(N) → N`. -/
+theorem exists_mem_ker_augmentation_map_eq {f : M →ₗ[OddPrimeSteenrodAlgebra p] N}
+    (hf : Function.Surjective f) {v : SingerModule N} (hv : v ∈ LinearMap.ker (augmentation p)) :
+    ∃ w ∈ LinearMap.ker (augmentation p (M := M)), map f w = v := by
+  obtain ⟨u, rfl⟩ := map_surjective hf v
+  rw [LinearMap.mem_ker, augmentation_map] at hv
+  exact ⟨u - single (-1) (augmentation p u), by simp, by simp [hv]⟩
 
 /-! ### Compatibility with gradings -/
 
