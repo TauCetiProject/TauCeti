@@ -199,12 +199,10 @@ statement, for every level, is `effResistance_levelNetwork_corner`. -/
 private theorem effResistance_levelNetwork_zero_corner {i j : Fin 3} (hij : i ≠ j) :
     (levelNetwork 0).effResistance (cornerVertex 0 i) (cornerVertex 0 j) = 2 / 3 := by
   classical
-  have hcard : Fintype.card ↥(vertices 0) = 3 := by
-    rw [Fintype.card_coe, show vertices 0 = Finset.univ.image corner by ext; simp,
-      Finset.card_image_of_injective _ corner_injective, Finset.card_univ, Fintype.card_fin]
   rw [levelNetwork_zero,
     SimpleGraph.effResistance_unitNetwork_top
-      (by simpa [Subtype.ext_iff] using corner_injective.ne hij), hcard]
+      (by simpa [Subtype.ext_iff] using corner_injective.ne hij), Fintype.card_coe,
+    card_vertices_zero]
   norm_num
 
 /-! ### Independence of the level -/
