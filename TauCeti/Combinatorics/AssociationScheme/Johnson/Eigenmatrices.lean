@@ -8,7 +8,7 @@ module
 public import Mathlib.LinearAlgebra.Matrix.ToLin
 public import TauCeti.Combinatorics.AssociationScheme.Eigenmatrices
 public import TauCeti.Combinatorics.AssociationScheme.Idempotents
-public import TauCeti.Combinatorics.AssociationScheme.Johnson.Basic
+public import TauCeti.Combinatorics.AssociationScheme.Johnson
 import TauCeti.LinearAlgebra.Trace.Idempotent
 
 /-!

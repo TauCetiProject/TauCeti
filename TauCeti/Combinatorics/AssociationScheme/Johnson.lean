@@ -28,6 +28,8 @@ association scheme with `k` classes. Its class `i` has valency
 Permutations of the ground type preserve the relations and act transitively on pairs in
 each class; this makes the intersection counts independent of the chosen pair. These
 relations provide the adjacency matrices whose spectra are the Eberlein values.
+For class `1`, these values strictly decrease with the layer index
+(`TauCeti.eberlein_one_strictAnti`), so this class alone distinguishes the layers.
 
 The eigenspaces come from the filtration `U_0 ⊆ U_1 ⊆ ⋯ ⊆ U_k` of the functions on the
 `k`-sets, where `U_j` is spanned by the indicators `T.containsVec k` of the `k`-sets containing
@@ -56,8 +58,6 @@ contain.
   `U_(j + 1) / U_j` as a scalar.
 * `TauCeti.eberlein`: the Eberlein values, with their values for the classes `0`, `1` and `k`
   and for `j = 0`.
-* `TauCeti.eberlein_one_strictAnti`: the Eberlein values of class `1` are strictly decreasing in
-  the layer index, so they are distinct.
 * `TauCeti.adjMat_johnsonRel_mulVec_sub_eberlein_smul_mem_span_containsVec`: that scalar on
   `U_(j + 1) / U_j` is `eberlein n k i (j + 1)`.
 
