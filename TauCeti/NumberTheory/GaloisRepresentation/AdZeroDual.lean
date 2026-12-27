@@ -75,7 +75,7 @@ def adZeroKummerDual :
     rw [InternalHom.toAddMonoidHom_smul, homAction_apply, smul_kummerCoeff_eq_self hζ]
     simp only [AddMonoidHom.coe_comp, Function.comp_apply, AddEquiv.coe_toAddMonoidHom,
       MonoidHom.id_apply, hψ, hinv,
-      adZeroTraceDual_adZeroRepresentation_eq_adZeroTraceDual_inv]
+      adZeroTraceDual_adZeroRepresentation_eq_adZeroTraceDual_adZeroRepresentation_inv]
 
 @[simp]
 theorem adZeroKummerDual_apply (m m' : M) :

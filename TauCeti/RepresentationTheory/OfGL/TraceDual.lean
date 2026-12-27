@@ -46,8 +46,8 @@ additive homomorphisms (`AddMonoidHom.toZModLinearMapEquiv`).
 * `TauCeti.adZeroTraceDual_bijective`: for finite `k` and `n` nonzero in `k`, the map is a bijection
   onto `ad⁰ →+ ZMod p`.
 * `TauCeti.adZeroTraceDual_adZeroRepresentation`: the pairing is invariant under `ad⁰ ρ`.
-* `TauCeti.adZeroTraceDual_adZeroRepresentation_eq_adZeroTraceDual_inv`: the adjoint of
-  `ad⁰ ρ(g)` is `ad⁰ ρ(g⁻¹)`.
+* `TauCeti.adZeroTraceDual_adZeroRepresentation_eq_adZeroTraceDual_adZeroRepresentation_inv`: the
+  adjoint of `ad⁰ ρ(g)` is `ad⁰ ρ(g⁻¹)`.
 -/
 
 public section
@@ -86,8 +86,9 @@ theorem adZeroTraceDual_adZeroRepresentation [DecidableEq n] {G : Type*} [Monoid
 
 /-- **The adjoint of `ad⁰ ρ(g)` for the prime-field trace form** is `ad⁰ ρ(g⁻¹)`:
 `⟨ρ(g) X ρ(g)⁻¹, Y⟩ = ⟨X, ρ(g)⁻¹ Y ρ(g)⟩`. -/
-theorem adZeroTraceDual_adZeroRepresentation_eq_adZeroTraceDual_inv [DecidableEq n]
-    {G : Type*} [Group G] (ρ : G →* GL n k) (g : G) (X Y : LinearMap.ker (traceLinearMap n k k)) :
+theorem adZeroTraceDual_adZeroRepresentation_eq_adZeroTraceDual_adZeroRepresentation_inv
+    [DecidableEq n] {G : Type*} [Group G] (ρ : G →* GL n k) (g : G)
+    (X Y : LinearMap.ker (traceLinearMap n k k)) :
     adZeroTraceDual p (adZeroRepresentation ρ g X) Y =
       adZeroTraceDual p X (adZeroRepresentation ρ g⁻¹ Y) := by
   rw [← adZeroTraceDual_adZeroRepresentation p ρ g X, ← mul_apply_eq_comp, ← map_mul,
@@ -108,9 +109,7 @@ theorem adZeroTraceDual_bijective [Fact p.Prime] [Finite k] (hn : (Fintype.card 
   let := invertibleOfNonzero hn
   -- The trace-zero matrices as a kernel and as `sl n k` are the same submodule.
   let e : LinearMap.ker (traceLinearMap n k k) ≃ₗ[k] LieAlgebra.SpecialLinear.sl n k :=
-    LinearEquiv.ofEq _ (LieAlgebra.SpecialLinear.sl n k).toSubmodule <| by
-      ext X
-      simp [LieAlgebra.SpecialLinear.mem_sl_iff]
+    LinearEquiv.ofEq _ _ (LieAlgebra.SpecialLinear.sl_toSubmodule k n).symm
   have he (X : LinearMap.ker (traceLinearMap n k k)) : (e X).val = X.val :=
     LinearEquiv.coe_ofEq_apply _ X
   have h : AddMonoidHom.toZModLinearMapEquiv p ∘ adZeroTraceDual (n := n) (k := k) p =
