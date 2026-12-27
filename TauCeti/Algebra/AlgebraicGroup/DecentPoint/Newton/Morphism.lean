@@ -31,6 +31,8 @@ the norm `b σ(b) ⋯ σ^(r-1)(b)`.
 * `TauCeti.IsDecentPoint.mapValue_lid_cocharacterCentralizerHom`: the element `(r ν_b)(π)` of
   `J_b(E)` is the norm of `b`. Over the completed maximal unramified extension this is
   `TauCeti.IsDecentPoint.mapValue_lid_maxUnramifiedCompletion_cocharacterCentralizerHom`.
+* `TauCeti.MaxUnramifiedCompletion.newtonHom_eq_newtonHom_one_of_twistedNorm_eq_one`: if
+  `b σ(b) ⋯ σ^(r-1)(b) = 1` for some `r ≠ 0`, then `ν_b` is trivial.
 
 ## References
 
@@ -162,6 +164,26 @@ theorem mapValue_lid_maxUnramifiedCompletion_cocharacterCentralizerHom {H : Type
   rw [MaxUnramifiedCompletion.coe_cocharacterCentralizerHom_apply,
     ← hb.mapValue_lid_cocharacterCentralizerHom hσ h (hπ₀ ▸ hϖ.symm),
     SlopeProtorus.coe_cocharacterCentralizerHom_apply]
+
+/-- **Points with trivial norm have trivial Newton morphism.** If `b σ(b) ⋯ σ^(r-1)(b) = 1` for some
+`r ≠ 0`, then the Newton morphism of `b` is that of the unit point, which is trivial. -/
+theorem _root_.TauCeti.MaxUnramifiedCompletion.newtonHom_eq_newtonHom_one_of_twistedNorm_eq_one
+    {b : WithConv (H →ₐ[E] Breve E)} {r : ℕ} (hr : r ≠ 0)
+    (hb : (AlgHom.mapValue (frobenius E : Breve E →ₐ[E] Breve E)).twistedNorm r b = 1) :
+    MaxUnramifiedCompletion.newtonHom b =
+      MaxUnramifiedCompletion.newtonHom (1 : WithConv (H →ₐ[E] Breve E)) := by
+  obtain ⟨π, hπ⟩ := IsDiscreteValuationRing.exists_irreducible 𝒪[E]
+  let ϖ : (Breve E)ˣ := Units.mk0 (algebraMap E (Breve E) π) hπ.algebraMap_breve_ne_zero
+  -- Both `b` and `1` are decent of period `r` with trivial cocharacter.
+  have h₁ := isDecentPoint_one (H := H) (frobenius E) ϖ (Nat.pos_of_ne_zero hr)
+  have h : IsDecentPoint (frobenius E) ϖ b r (trivialCocharacter _ _) :=
+    ⟨h₁.pos, h₁.scalarConjCocharacter_pow_eq, by
+      rw [hb, ← h₁.twistedNorm_eq, MonoidHom.twistedNorm_one]⟩
+  refine BialgHom.ext fun x ↦
+    (scale_apply_bijective (Breve E) (Nat.cast_ne_zero.mpr hr)).injective ?_
+  exact DFunLike.congr_fun
+    ((h.character_one_comp_eq_maxUnramifiedCompletion_newtonHom hπ rfl).symm.trans
+      (h₁.character_one_comp_eq_maxUnramifiedCompletion_newtonHom hπ rfl)) x
 
 end MaxUnramifiedCompletion
 
