@@ -73,8 +73,10 @@ example : √3 < (hypercube 4).secondAdjEigenvalue := by
 
 /-! ### The prism over the `10`-cycle -/
 
-/-- The prism `C₁₀ □ K₂` over the `10`-cycle is `3`-regular. -/
-theorem isRegularOfDegree_prism :
+/-- The prism `C₁₀ □ K₂` over the `10`-cycle is `3`-regular. The local finiteness instance is
+arbitrary and found by unification, so that the statement applies to whichever instance a use site
+has. -/
+theorem isRegularOfDegree_prism {_ : (cycleGraph 10 □ (⊤ : SimpleGraph (Fin 2))).LocallyFinite} :
     (cycleGraph 10 □ (⊤ : SimpleGraph (Fin 2))).IsRegularOfDegree 3 := by
   have htop : (⊤ : SimpleGraph (Fin 2)).IsRegularOfDegree 1 := by
     simpa using IsRegularOfDegree.top (V := Fin 2)
@@ -114,13 +116,8 @@ example : (cycleGraph 10 □ (⊤ : SimpleGraph (Fin 2))).secondAdjEigenvalue =
       Multiset.map_map, Function.comp_def, Multiset.mem_add, Multiset.mem_nsmul,
       Multiset.mem_map, Multiset.mem_range, Fintype.card_fin]
     norm_num
-  -- `isRegularOfDegree_prism` and `IsRegularOfDegree.largestEigenvalue_eq` see different
-  -- instances of local finiteness of `P`; counting the neighbours with `Nat.card` identifies them.
   have hθ₁ : P.largestEigenvalue = 3 := by
-    rw [IsRegularOfDegree.largestEigenvalue_eq (k := 3) fun v ↦ by
-      have h := isRegularOfDegree_prism v
-      rw [← card_neighborSet_eq_degree, Fintype.card_eq_nat_card] at h ⊢
-      exact h]
+    rw [IsRegularOfDegree.largestEigenvalue_eq isRegularOfDegree_prism]
     norm_num
   have hcos : cos (π / 5) < 1 := by
     rw [cos_pi_div_five]
@@ -149,12 +146,9 @@ example : (cycleGraph 10 □ (⊤ : SimpleGraph (Fin 2))).secondAdjEigenvalue =
 
 -- Quenell's bound for `m = 2` on the prism over the `10`-cycle: `θ₂ > 2 √2 cos (π / 4) = 2`.
 example : 2 < (cycleGraph 10 □ (⊤ : SimpleGraph (Fin 2))).secondAdjEigenvalue := by
-  -- The degree bound is proved against the instance of local finiteness that Quenell's bound
-  -- sees, through the instance-free `Nat.card` of the neighbour set.
-  have h := lt_adjEigenvalues_of_le_diam _ (k := 3) (fun v ↦ by
-      have h := isRegularOfDegree_prism v
-      rw [← card_neighborSet_eq_degree, Fintype.card_eq_nat_card] at h ⊢
-      exact h.ge) ⟨1, by simp⟩ le_rfl (by rw [diam_prism]; norm_num)
+  have h := lt_adjEigenvalues_of_le_diam (cycleGraph 10 □ (⊤ : SimpleGraph (Fin 2)))
+    (fun v ↦ isRegularOfDegree_prism.minDegree_eq.ge.trans (minDegree_le_degree _ v))
+    ⟨1, by simp⟩ le_rfl (by rw [diam_prism]; norm_num)
   rw [diam_prism, ← secondAdjEigenvalue_eq] at h
   norm_num at h
   nlinarith [sq_sqrt (show (0 : ℝ) ≤ 2 by norm_num)]

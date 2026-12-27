@@ -55,6 +55,7 @@ theorem IsRegularOfDegree.boxProd [G.LocallyFinite] [H.LocallyFinite] [(G □ H)
 
 /-- The extended diameter of a box product of graphs on nonempty vertex types is the sum of the
 extended diameters of the factors. -/
+@[simp]
 theorem ediam_boxProd [Nonempty α] [Nonempty β] : (G □ H).ediam = G.ediam + H.ediam := by
   refine le_antisymm (ediam_le_of_edist_le fun x y ↦ ?_) ?_
   · rw [edist_boxProd]
