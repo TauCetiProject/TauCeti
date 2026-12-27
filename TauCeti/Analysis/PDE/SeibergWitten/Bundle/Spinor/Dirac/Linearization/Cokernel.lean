@@ -458,7 +458,9 @@ theorem exists_forall_eq_zero_of_forall_integral_inner_gaugeFixedLinearization_s
             (⟪χ x, (s.gaugeFixedLinearization hs A' (√r • u) (θ, φ) x).2.2⟫_ℂ).re)
           ∂riemannianVolume IB B = 0) →
       f = 0 ∧ β = 0 ∧ χ = 0 := by
-  obtain ⟨R, hR⟩ := s.exists_forall_exists_le_norm_sqrt_smul_sq_and_mul_lt hs hA' hu hu₀ 6
+  obtain ⟨R, hR⟩ :=
+    s.exists_forall_exists_le_norm_sqrt_smul_sq_and_norm_covariantDerivative_sqrt_smul_le_and_mul_lt
+      hs hA' hu hu₀ 6
   refine ⟨R, fun r hr f β χ hf hβ hχ horth ↦ ?_⟩
   obtain ⟨m, -, κ, hm, hκ, hκm⟩ := hR r hr
   exact s.eq_zero_of_forall_integral_inner_gaugeFixedLinearization_eq_zero hs h₂ hA'

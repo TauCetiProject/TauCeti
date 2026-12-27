@@ -38,7 +38,6 @@ self-dual two-forms, such as orthogonality to the image of a differential operat
 * `TauCeti.SpinCStructure.selfDualTwoVector_selfDualPartForm`,
   `TauCeti.SpinCStructure.selfDualTwoVector_quadraticTwoFormSelfDualPolar`: the two-vectors of the
   self-dual part of a two-form and of the polarization of `q`.
-* `TauCeti.SpinCStructure.TwoFormModel.finrank_selfDual`: `Λ⁺` has rank three.
 * `TauCeti.SpinCStructure.contMDiff_twoFormBundleEquivAlternatingForm`: the two-form of a smooth
   section of `Λ²_s` is smooth.
 * `TauCeti.SpinCStructure.exists_smoothForm_eq_selfDualTwoVector`: a smooth section of `Λ⁺_s` is a
@@ -163,17 +162,6 @@ theorem selfDualTwoVector_selfDualPartForm (s : SpinCStructure F E 4) {x : X}
 
 end Fibre
 
-/-- The self-dual model `Λ⁺` has dimension three. -/
-theorem TwoFormModel.finrank_selfDual :
-    finrank ℝ (selfDual o hQ b) = 3 := by
-  have hdim : 2 + 2 = finrank ℝ V := (Fact.out : finrank ℝ V = 4).symm
-  rw [← o.finrank_eigenspace_hodgeStar_one_of_finrank_eq_four hdim]
-  refine LinearEquiv.finrank_eq (LinearEquiv.ofSubmodules
-    (toExteriorPower (hQ := hQ) (b := b)).toLinearEquiv _ _ ?_)
-  ext α
-  obtain ⟨α, rfl⟩ := (toExteriorPower (hQ := hQ) (b := b)).surjective α
-  simp [← toExteriorPower_hodgeStar]
-
 /-! ### Smooth sections as smooth two-forms -/
 
 section Smooth
@@ -218,8 +206,8 @@ theorem contMDiff_twoFormBundleEquivAlternatingForm [T2Space M]
     refine (s.contMDiff_twoFormBundleEquivAlternatingForm_symm (hQ := hQ) (b := b) hs
       (SmoothBundleForm.ofContMDiffSection (I := I) (F := ℝ) (V := Trivial M ℝ)
         ⟨η, hη⟩)).congr fun x ↦ ?_
-    rw [SmoothBundleForm.coe_ofContMDiffSection]
-    rfl
+    simp only [SmoothBundleForm.coe_ofContMDiffSection, ContMDiffSection.coeFn_mk, Φ,
+      ContinuousLinearEquiv.coe_coe, LinearEquiv.coe_toContinuousLinearEquiv']
   exact hΦ.clm_bundle_equiv_symm.clm_bundle_apply hα
 
 include hs in
@@ -241,7 +229,7 @@ theorem exists_smoothForm_eq_selfDualTwoVector [T2Space M]
   rw [SmoothBundleForm.coe_ofContMDiffSection, LinearEquiv.symm_apply_eq,
     selfDualTwoVector_apply, ← s.twoFormBundleEquivAlternatingForm_twoFormEquiv (hQ := hQ) (b := b),
     LinearEquiv.apply_symm_apply, selfDualTwoFormBundleInclusion_eq_continuousLinearMap]
-  rfl
+  simp only [η, ContMDiffSection.coeFn_mk]
 
 end Smooth
 

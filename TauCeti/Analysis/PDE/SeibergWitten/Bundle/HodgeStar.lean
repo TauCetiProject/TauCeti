@@ -66,6 +66,8 @@ the charts of the associated bundles, which are those of the principal bundle `P
 
 ## Main results
 
+* `TauCeti.SpinCStructure.TwoFormModel.finrank_selfDual`: the self-dual model has dimension
+  three.
 * `TauCeti.SpinCStructure.hodgeStarTwoFormBundle_twoFormEquiv`: the bundle map is the Hodge star
   of the fibre.
 * `TauCeti.SpinCStructure.hodgeStarTwoFormBundle_twoFormEquiv_eq_self_iff`: its fixed vectors are
@@ -196,6 +198,15 @@ instance : ContinuousSMul SpinC (selfDual o hQ b) where
 instance : IsIsometricSMul SpinC (selfDual o hQ b) where
   isometry_smul g := Isometry.of_dist_eq fun a a' ↦ by
     simp only [Subtype.dist_eq, coe_smul_selfDual, dist_smul]
+
+/-- The self-dual model `Λ⁺` has dimension three. -/
+theorem finrank_selfDual : finrank ℝ (selfDual o hQ b) = 3 := by
+  rw [← o.finrank_eigenspace_hodgeStar_one_of_finrank_eq_four hkl]
+  refine LinearEquiv.finrank_eq (LinearEquiv.ofSubmodules
+    (toExteriorPower (hQ := hQ) (b := b)).toLinearEquiv _ _ ?_)
+  ext α
+  obtain ⟨α, rfl⟩ := (toExteriorPower (hQ := hQ) (b := b)).surjective α
+  simp [← toExteriorPower_hodgeStar]
 
 /-- The restricted `SpinC` action is smooth, as a continuous linear action on a finite-dimensional
 space. -/

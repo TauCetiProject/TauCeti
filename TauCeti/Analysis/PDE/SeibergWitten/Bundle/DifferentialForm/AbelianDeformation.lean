@@ -149,36 +149,6 @@ theorem abelianDeformationSection_apply (θ : Γ¹) (x : M) :
 local notation "o[" s ", " x "]" => OrthonormalFrameLift.fiberOrientation
   (s : SpinCStructure _ _ 4) (Orientation.map (Fin 4) b.repr.toLinearEquiv o) x
 
-omit [ContinuousFiberNorm EM (fun x : M ↦ TangentSpace I x)]
-  [Fact (finrank ℝ (EuclideanSpace ℝ (Fin 4)) = finrank ℝ EM)] in
-/-- The metric dual is linear over the smooth functions. -/
-private theorem metricDual_smul_apply (f : C^∞⟮I, M; ℝ⟯) (θ : Γ¹) (x : M) :
-    (f • θ)♯ x = f x • θ♯ x := by
-  rw [← metricDualSection_apply, ← metricDualSection_apply, (metricDualSection I M).map_smul,
-    ContMDiffSection.smul_apply]
-
-omit [IsContMDiffRiemannianBundle I ∞ EM (fun x : M ↦ TangentSpace I x)]
-  [ContinuousFiberNorm EM (fun x : M ↦ TangentSpace I x)] in
-/-- The two-vector of `df ∧ θ` is `grad f ∧ θ♯`. -/
-private theorem alternatingFormEquiv_symm_mextDerivSection_smul (f : C^∞⟮I, M; ℝ⟯) (θ : Γ¹)
-    (x : M) :
-    (alternatingFormEquiv (TangentSpace I x) 2).symm (mextDerivSection I M 1 (f • θ) x) =
-      ιMulti ℝ 2 ![Riemannian.Tensor.rieszDual (I := I) x (mvfderiv I f x), θ♯ x] +
-        f x • (alternatingFormEquiv (TangentSpace I x) 2).symm (mextDerivSection I M 1 θ x) := by
-  apply (alternatingFormEquiv (TangentSpace I x) 2).injective
-  rw [LinearEquiv.apply_symm_apply, map_add, LinearEquiv.map_smul, LinearEquiv.apply_symm_apply]
-  ext w
-  have hw : ![w 0, w 1] = w := funext fun i ↦ by fin_cases i <;> rfl
-  rw [mextDerivSection_smul_apply, _root_.add_apply, _root_.smul_apply, smul_eq_mul,
-    alternatingFormEquiv_ιMulti_apply, Matrix.det_fin_two]
-  congr 1
-  rw [show w ∘ Fin.cast (Nat.add_comm 1 1) = ![w 0, w 1] from hw.symm,
-    ContinuousAlternatingMap.pairedWedge_apply_one_one]
-  simp only [Matrix.of_apply, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_fin_one,
-    Riemannian.Tensor.inner_rieszDual, RoughForm.inner_metricDual, ContinuousLinearMap.mul_apply',
-    ContinuousAlternatingMap.ofSubsingleton_apply_apply]
-  ring
-
 /-- The commutator of the abelian deformation operator with multiplication by a smooth function `f`
 is the pointwise symbol at `df`. -/
 theorem abelianDeformationSection_smul_sub_smul (f : C^∞⟮I, M; ℝ⟯) (θ : Γ¹) (x : M) :
@@ -192,7 +162,9 @@ theorem abelianDeformationSection_smul_sub_smul (f : C^∞⟮I, M; ℝ⟯) (θ :
       f x * divergence I θ♯ x + mvfderiv I f x (θ♯ x) := by
     have hθ (η : Γ¹) : η♯ = ⇑(metricDualSection I M η) :=
       funext fun y ↦ (metricDualSection_apply η y).symm
-    have h : (f • θ)♯ = ⇑f • θ♯ := funext fun y ↦ metricDual_smul_apply f θ y
+    have h : (f • θ)♯ = ⇑f • θ♯ := by
+      rw [hθ, hθ]
+      exact funext (metricDualSection_smul_apply f θ)
     rw [h]
     refine TauCeti.Manifold.divergence_smul_function I f θ♯ x
       (f.contMDiff.mdifferentiable (by simp) x) ?_
@@ -228,7 +200,8 @@ theorem abelianDeformationSection_mem_differentialOperators_one :
           f x * (s.abelianDeformationSection o hQ b hs θ x).1,
         s.selfDualTwoVector o hQ b x ((s.abelianDeformationSection o hQ b hs (f • θ) x).2 -
           f x • (s.abelianDeformationSection o hQ b hs θ x).2)) := by
-    rw [key, key, metricDual_smul_apply, LinearMap.map_smul]
+    rw [key, key, ← metricDualSection_apply, ← metricDualSection_apply,
+      metricDualSection_smul_apply, LinearMap.map_smul]
   rw [Prod.smul_mk, ← LinearIsometry.map_smul] at h
   simp only [smulCommutator_apply_apply, ContMDiffSection.coe_sub, Pi.sub_apply,
     ContMDiffSection.smul_apply]
@@ -254,8 +227,8 @@ theorem sectionPrincipalSymbol_abelianDeformationSection {x : M} (hx : I.IsInter
     (V := fun y : M ↦ TangentSpace I y [⋀^Fin 1]→L[ℝ] Trivial M ℝ y) ∞ x α
   have h := s.abelianDeformationSection_smul_sub_smul (o := o) (hQ := hQ) (b := b) hs f θ x
   rw [ContMDiffSection.evalLinearMap_apply, sectionPrincipalSymbol_mvfderiv_of_order_one,
-    ← RoughForm.metricDual_def (fun y ↦ θ y), ← h]
-  rfl
+    ← RoughForm.metricDual_def (fun y ↦ θ y), ← h, Prod.map_apply', Submodule.coe_mk,
+    Prod.fst_sub, Prod.snd_sub, Prod.smul_fst, Prod.smul_snd, smul_eq_mul, id_eq]
 
 /-- **The abelian deformation operator is elliptic**: its principal symbol at every nonzero covector
 is an isomorphism from `Λ¹ T*M` to `ℝ ⊕ Λ⁺_s`, both of rank four. -/

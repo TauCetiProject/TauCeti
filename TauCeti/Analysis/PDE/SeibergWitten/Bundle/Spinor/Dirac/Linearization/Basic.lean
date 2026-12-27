@@ -85,8 +85,9 @@ contain first derivatives of `θ` and `φ`. The formula for `D_A⁻ (c(θ♯) (i
   kernel at `√r u` is trivial for large `r`.
 * `TauCeti.SpinCStructure.exists_forall_injOn_gaugeFixedLinearization_sqrt_smul`: for large `r` a
   smooth variation is determined by its linearization at `√r u`.
-* `TauCeti.SpinCStructure.exists_forall_exists_le_norm_sqrt_smul_sq_and_mul_lt`: at `√r u` for
-  large `r`, the covariant derivative is small against the square of the norm.
+* `TauCeti.SpinCStructure.`
+  `exists_forall_exists_le_norm_sqrt_smul_sq_and_norm_covariantDerivative_sqrt_smul_le_and_mul_lt`:
+  at `√r u` for large `r`, the covariant derivative is small against the square of the norm.
 * `TauCeti.SpinCStructure.gaugeFixedLinearization_add`, `gaugeFixedLinearization_smul`,
   `gaugeFixedLinearization_sub` and the same lemmas for `curvatureRow` and `diracRow`: real
   linearity in the variation.
@@ -759,8 +760,10 @@ omit [IB.Boundaryless] [MeasurableSpace B] [BorelSpace B] in
 nowhere-vanishing smooth positive spinor `u` on a compact manifold and a real number `c`, for every
 sufficiently large `r` there are `m > 0` and `κ` with `c κ < m` such that `|√r u|² ≥ m` and
 `|∇_(A, v) (√r u)| ≤ κ |v|`. -/
-theorem exists_forall_exists_le_norm_sqrt_smul_sq_and_mul_lt (hA' : IsConnectionForm A')
-    {u : ∀ y, s.halfSpinorBundle o hQ b ρ hρ 1 y} (hu : Smooth[1] u) (hu₀ : ∀ x, u x ≠ 0) (c : ℝ) :
+theorem
+    exists_forall_exists_le_norm_sqrt_smul_sq_and_norm_covariantDerivative_sqrt_smul_le_and_mul_lt
+    (hA' : IsConnectionForm A') {u : ∀ y, s.halfSpinorBundle o hQ b ρ hρ 1 y} (hu : Smooth[1] u)
+    (hu₀ : ∀ x, u x ≠ 0) (c : ℝ) :
     ∃ R, ∀ r ≥ R, ∃ m > 0, ∃ κ, (∀ x, m ≤ ‖(√r • u) x‖ ^ 2) ∧
       (∀ x v, ‖(∇⁺) (√r • u) x v‖ ≤ κ * ‖v‖) ∧ c * κ < m := by
   obtain ⟨m, hm₀, K, hmK⟩ :=

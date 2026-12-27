@@ -39,7 +39,7 @@ the same reason the linearizations at two spinors differ by an operator of order
 The sections of `Λ⁺_s` are compared with two-vectors on `B` by
 `TauCeti.SpinCStructure.selfDualTwoVector`; through it, the operator on sections is the pointwise
 expression `gaugeFixedLinearization`
-(`TauCeti.SpinCStructure.gaugeFixedLinearizationSection_apply`).
+(`TauCeti.SpinCStructure.gaugeFixedLinearizationSection_apply_eq_gaugeFixedLinearization`).
 
 ## Main definitions
 
@@ -54,8 +54,9 @@ expression `gaugeFixedLinearization`
 * `TauCeti.SpinCStructure.gaugeFixedLinearizationSection_sub_mem_differentialOperators_zero`:
   changing `ψ` changes `ℒ` in order zero.
 * `TauCeti.SpinCStructure.isSectionElliptic_gaugeFixedLinearizationSection`: `ℒ` is elliptic.
-* `TauCeti.SpinCStructure.gaugeFixedLinearizationSection_apply`: the comparison with the pointwise
-  expression.
+* `TauCeti.SpinCStructure.gaugeFixedLinearizationSection_apply`: the value of `ℒ` at a point.
+* `TauCeti.SpinCStructure.gaugeFixedLinearizationSection_apply_eq_gaugeFixedLinearization`: the
+  comparison with the pointwise expression.
 
 ## References
 
@@ -145,11 +146,18 @@ abbrev gaugeFixedTargetBundle (s : SpinCStructure EB (fun x : B ↦ TangentSpace
 local notation "Γ(ℝ⊕Λ⁺⊕W⁻)" => Cₛ^∞⟮IB; (ℝ × Λ⁺) × S⁻,
   SpinCStructure.gaugeFixedTargetBundle o hQ b ρ hρ s⟯
 
+/-- The one-form of a variation, as a section of `Λ¹ T*B`. -/
+local notation "θₛ[" σ "]" => ContMDiffSection.fstLinearMap ℝ IB (EB [⋀^Fin 1]→L[ℝ] ℝ) S⁺ ∞
+  (fun x : B ↦ TangentSpace IB x [⋀^Fin 1]→L[ℝ] Trivial B ℝ x)
+  (SpinCStructure.halfSpinorBundle o hQ b ρ hρ 1 s) σ
+
+/-- The spinor of a variation, as a section of `W⁺`. -/
+local notation "φₛ[" σ "]" => ContMDiffSection.sndLinearMap ℝ IB (EB [⋀^Fin 1]→L[ℝ] ℝ) S⁺ ∞
+  (fun x : B ↦ TangentSpace IB x [⋀^Fin 1]→L[ℝ] Trivial B ℝ x)
+  (SpinCStructure.halfSpinorBundle o hQ b ρ hρ 1 s) σ
+
 /-- The one-form of a variation. -/
-local notation "θ[" σ "]" => SmoothBundleForm.ofContMDiffSection
-  (ContMDiffSection.fstLinearMap ℝ IB (EB [⋀^Fin 1]→L[ℝ] ℝ) S⁺ ∞
-    (fun x : B ↦ TangentSpace IB x [⋀^Fin 1]→L[ℝ] Trivial B ℝ x)
-    (SpinCStructure.halfSpinorBundle o hQ b ρ hρ 1 s) σ)
+local notation "θ[" σ "]" => SmoothBundleForm.ofContMDiffSection θₛ[σ]
 
 /-! ### The zeroth-order part -/
 
@@ -158,18 +166,19 @@ local notation "Γ(Λ¹)" => Cₛ^∞⟮IB; EB [⋀^Fin 1]→L[ℝ] ℝ,
   fun x : B ↦ TangentSpace IB x [⋀^Fin 1]→L[ℝ] Trivial B ℝ x⟯
 
 /-- The operator `φ ↦ Re⟪i ψ, φ⟫` for a smooth spinor `ψ`. -/
-private def reInnerSection (ψ : Γ(W⁺)) : Γ(W⁺) →ₗ[C^∞⟮IB, B; ℝ⟯] Cₛ^∞⟮IB; ℝ, Trivial B ℝ⟯ :=
-  (ContMDiffSection.trivialEquiv (𝕜 := ℝ) (I := IB) (M := B) (n := ∞)
-    (F := ℝ)).symm.toLinearMap ∘ₗ
-  { toFun := fun φ ↦ ⟨fun x ↦ (⟪Complex.I • ψ x, φ x⟫_ℂ).re, Complex.reCLM.contMDiff.comp
+private def reInnerSection (ψ : Γ(W⁺)) : Γ(W⁺) →ₗ[C^∞⟮IB, B; ℝ⟯] Cₛ^∞⟮IB; ℝ, Trivial B ℝ⟯ where
+  toFun φ := ⟨fun x ↦ (⟪Complex.I • ψ x, φ x⟫_ℂ).re, Bundle.Trivial.contMDiff_mk_iff.2
+    ⟨contMDiff_id, Complex.reCLM.contMDiff.comp
       ((contMDiff_I_smul_halfSpinorBundle s ψ.contMDiff).inner_associatedBundle (𝕜 := ℂ)
-        φ.contMDiff)⟩
-    map_add' := fun φ φ' ↦ ContMDiffMap.ext fun x ↦ by
-      exact (congrArg Complex.re (inner_add_right _ _ _)).trans (Complex.add_re _ _)
-    map_smul' := fun f φ ↦ ContMDiffMap.ext fun x ↦ by
-      have h : (⟪Complex.I • ψ x, (f • φ) x⟫_ℂ).re = f x * (⟪Complex.I • ψ x, φ x⟫_ℂ).re := by
-        rw [ContMDiffSection.smul_apply, inner_smul_right_eq_smul, Complex.smul_re, smul_eq_mul]
-      exact h }
+        φ.contMDiff)⟩⟩
+  map_add' φ φ' := by
+    ext x
+    simp only [ContMDiffSection.coeFn_mk, ContMDiffSection.coe_add, Pi.add_apply,
+      inner_add_right, Complex.add_re]
+  map_smul' f φ := by
+    ext x
+    simp only [ContMDiffSection.coeFn_mk, ContMDiffSection.smul_apply, RingHom.id_apply,
+      inner_smul_right_eq_smul, Complex.smul_re, smul_eq_mul]
 
 omit [FiniteDimensional ℝ EB] [T2Space B]
   [IsContMDiffRiemannianBundle IB ∞ EB (fun x : B ↦ TangentSpace IB x)]
@@ -178,8 +187,7 @@ omit [FiniteDimensional ℝ EB] [T2Space B]
   [ContMDiffFiberBundle ∞ SpinC s.P IB IC] in
 private theorem reInnerSection_apply (ψ φ : Γ(W⁺)) (x : B) :
     s.reInnerSection ψ φ x = (⟪Complex.I • ψ x, φ x⟫_ℂ).re := by
-  rw [reInnerSection, LinearMap.comp_apply]
-  exact ContMDiffSection.trivialEquiv_symm_apply _ x
+  rw [reInnerSection, LinearMap.coe_mk, AddHom.coe_mk, ContMDiffSection.coeFn_mk]
 
 /-- The operator `φ ↦ q'(ψ, φ)` for a smooth spinor `ψ`. -/
 private def polarSection (ψ : Γ(W⁺)) :
@@ -248,7 +256,8 @@ variable [SigmaCompactSpace B]
 connection `A` on the determinant circle bundle and a smooth positive spinor `ψ`: the operator
 `(θ, φ) ↦ (2 div θ♯ + Re⟪i ψ, φ⟫, d⁺θ - q'(ψ, φ), D_A⁺ φ + (i / 2) c(θ♯) ψ)` from the smooth
 sections of `Λ¹ T*B ⊕ W⁺` to those of `(ℝ ⊕ Λ⁺_s) ⊕ W⁻`. Its values are those of
-`TauCeti.SpinCStructure.gaugeFixedLinearization` by `gaugeFixedLinearizationSection_apply`. -/
+`TauCeti.SpinCStructure.gaugeFixedLinearization` by
+`gaugeFixedLinearizationSection_apply_eq_gaugeFixedLinearization`. -/
 def gaugeFixedLinearizationSection (hA' : IsConnectionForm A') (ψ : Γ(W⁺)) :
     Γ(Λ¹⊕W⁺) →ₗ[ℝ] Γ(ℝ⊕Λ⁺⊕W⁻) :=
   ContMDiffSection.blockLinearMap (s.abelianDeformationSection o hQ b hs) 0 0
@@ -301,11 +310,31 @@ theorem isSectionElliptic_gaugeFixedLinearizationSection (hA' : IsConnectionForm
       (s.gaugeFixedPotentialSection_mem_differentialOperators_zero hs ψ)⟩)
     (s.gaugeFixedPotentialSection_mem_differentialOperators_zero hs ψ)
 
+/-- **The value of the gauge-fixed linearization at a point.** For a smooth section `σ = (θ, φ)` of
+`Λ¹ T*B ⊕ W⁺`, `ℒ σ` at `x` is `(2 div θ♯ + Re⟪i ψ, φ⟫, d⁺θ - q'(ψ, φ), D_A⁺ φ + (i / 2) c(θ♯) ψ)`
+at `x`. -/
+@[simp]
+theorem gaugeFixedLinearizationSection_apply (hA' : IsConnectionForm A') (ψ : Γ(W⁺))
+    (σ : Γ(Λ¹⊕W⁺)) (x : B) :
+    s.gaugeFixedLinearizationSection hs hA' ψ σ x =
+      ((2 * TauCeti.Manifold.divergence IB (RoughForm.metricDual fun y ↦ (σ y).1) x +
+          (⟪Complex.I • ψ x, (σ x).2⟫_ℂ).re,
+        s.selfDualDerivSection o hQ b hs θₛ[σ] x -
+          s.quadraticTwoFormSelfDualPolar o hQ b ρ hρ x (ψ x) (σ x).2),
+        s.halfSpinorDiracSection o hQ b ρ hρ hs (leviCivitaConnection IB B) rfl
+            (isMetricCompatible_leviCivitaConnection IB) hA' φₛ[σ] x +
+          s.halfCliffordOneFormSection o hQ b ρ hρ hs rfl x (σ x).1 (ψ x)) := by
+  rw [gaugeFixedLinearizationSection_def, LinearMap.add_apply, ContMDiffSection.coe_add,
+    Pi.add_apply, ContMDiffSection.blockLinearMap_apply, gaugeFixedPotentialSection_apply,
+    abelianDeformationSection_apply]
+  simp only [LinearMap.zero_apply, ContMDiffSection.coe_zero, Pi.zero_apply, add_zero, zero_add,
+    Prod.mk_add_mk, ContMDiffSection.fstLinearMap_apply, sub_eq_add_neg]
+
 /-- **The operator on sections is the gauge-fixed linearization pointwise.** For a smooth section
 `σ = (θ, φ)` of `Λ¹ T*B ⊕ W⁺`, the components of `ℒ σ` at `x`, with the vector of `Λ⁺_s` read as a
 two-vector, are those of `TauCeti.SpinCStructure.gaugeFixedLinearization` at `(θ, φ)`. -/
-theorem gaugeFixedLinearizationSection_apply (hA' : IsConnectionForm A') (ψ : Γ(W⁺))
-    (σ : Γ(Λ¹⊕W⁺)) (x : B) :
+theorem gaugeFixedLinearizationSection_apply_eq_gaugeFixedLinearization
+    (hA' : IsConnectionForm A') (ψ : Γ(W⁺)) (σ : Γ(Λ¹⊕W⁺)) (x : B) :
     ((s.gaugeFixedLinearizationSection hs hA' ψ σ x).1.1,
       s.selfDualTwoVector o hQ b x (s.gaugeFixedLinearizationSection hs hA' ψ σ x).1.2,
       (s.gaugeFixedLinearizationSection hs hA' ψ σ x).2) =
@@ -327,10 +356,6 @@ theorem gaugeFixedLinearizationSection_apply (hA' : IsConnectionForm A') (ψ : �
     selfDualTwoVector_quadraticTwoFormSelfDualPolar, halfSpinorDiracSection_apply,
     halfCliffordOneFormSection_apply, gaugeFixedLinearization_apply, curvatureRow_apply,
     SeibergWitten.gaugeAdjoint_apply, diracRow_apply, ← ofContMDiffSection_mextDerivSection,
-    ← hθ, hφ, SmoothBundleForm.coe_ofContMDiffSection]
-  refine Prod.ext ?_ (Prod.ext ?_ ?_)
-  · rfl
-  · exact (sub_eq_add_neg _ _).symm
-  · rfl
+    ← hθ, hφ, SmoothBundleForm.coe_ofContMDiffSection, sub_eq_add_neg]
 
 end TauCeti.SpinCStructure

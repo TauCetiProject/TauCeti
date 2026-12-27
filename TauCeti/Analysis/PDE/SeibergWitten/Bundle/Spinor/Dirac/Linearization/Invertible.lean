@@ -175,8 +175,8 @@ theorem injective_gaugeFixedLinearizationSection (h₂ : finrank ℂ (positiveHa
   obtain ⟨hθ, hφ⟩ := s.eq_zero_of_gaugeFixedLinearization_eq_zero hs h₂ hA' (θ := θ[σ])
     (φ := fun x ↦ (σ x).2) ψ.contMDiff (Bundle.Prod.contMDiff_snd.comp σ.contMDiff)
     hm hκ hκm fun x ↦ by
-      rw [← s.gaugeFixedLinearizationSection_apply hs hA', hσ, ContMDiffSection.coe_zero,
-        Pi.zero_apply]
+      rw [← s.gaugeFixedLinearizationSection_apply_eq_gaugeFixedLinearization hs hA', hσ,
+        ContMDiffSection.coe_zero, Pi.zero_apply]
       exact Prod.ext rfl (Prod.ext (map_zero (s.selfDualTwoVector o hQ b x)) rfl)
   have hθ' := congrArg SmoothBundleForm.toContMDiffSection hθ
   rw [SmoothBundleForm.toContMDiffSection_ofContMDiffSection,
@@ -216,7 +216,7 @@ theorem surjective_gaugeFixedLinearizationSection (h₂ : finrank ℂ (positiveH
       obtain ⟨σ, hθ, hσ⟩ := s.exists_variation_eq (ρ := ρ) (hρ := hρ) θ ⟨φ, hφ⟩
       rw [← hw σ]
       refine integral_congr_ae (.of_forall fun x ↦ ?_)
-      have h := s.gaugeFixedLinearizationSection_apply hs hA' ψ σ x
+      have h := s.gaugeFixedLinearizationSection_apply_eq_gaugeFixedLinearization hs hA' ψ σ x
       rw [hθ, hσ] at h
       simp only [ContMDiffSection.coeFn_mk] at h
       dsimp only
@@ -250,7 +250,8 @@ theorem exists_forall_bijective_gaugeFixedLinearizationSection_sqrt_smul
     (hu₀ : ∀ x, u x ≠ 0) :
     ∃ R, ∀ r ≥ R, Function.Bijective (s.gaugeFixedLinearizationSection hs hA' (√r • u)) := by
   obtain ⟨R, hR⟩ :=
-    s.exists_forall_exists_le_norm_sqrt_smul_sq_and_mul_lt hs hA' u.contMDiff hu₀ 12
+    s.exists_forall_exists_le_norm_sqrt_smul_sq_and_norm_covariantDerivative_sqrt_smul_le_and_mul_lt
+      hs hA' u.contMDiff hu₀ 12
   refine ⟨R, fun r hr ↦ ?_⟩
   obtain ⟨m, hm₀, κ, hm, hκ, hκm⟩ := hR r hr
   exact s.bijective_gaugeFixedLinearizationSection hs h₂ hA' (√r • u) hm₀ hm hκ hκm
@@ -317,12 +318,8 @@ theorem index_sobolev_gaugeFixedLinearizationSection_eq_zero
     s.exists_forall_bijective_sobolev_gaugeFixedLinearizationSection_sqrt_smul hs P P' h₂ hA' u
       hu₀
   have hb := hR R le_rfl hk
-  rw [s.index_sobolev_gaugeFixedLinearizationSection_eq hs P P' hA'
-    (√R • u) ψ hk, ContinuousLinearMap.index_eq_finrank_sub, LinearMap.ker_eq_bot.2 hb.1,
-    LinearMap.range_eq_top.2 hb.2]
-  have : Subsingleton (P'.sobolevSpace t ⧸ (⊤ : Submodule ℝ (P'.sobolevSpace t))) :=
-    Submodule.Quotient.subsingleton_iff.2 rfl
-  rw [finrank_bot, finrank_zero_of_subsingleton, sub_self]
+  rw [s.index_sobolev_gaugeFixedLinearizationSection_eq hs P P' hA' (√R • u) ψ hk]
+  exact ContinuousLinearMap.index_eq_zero_of_bijective _ hb
 
 end Sobolev
 
