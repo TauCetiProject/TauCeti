@@ -79,6 +79,7 @@ def markedSphereBidegree :
 
 /-- The bidegree of the class of `(u, z)` is the pair of mapping degrees of the components of the
 continuous map `u`. -/
+@[simp]
 theorem markedSphereBidegree_mk (u : NonconstantMap (OnePoint ℂ) (OnePoint ℂ × OnePoint ℂ))
     (z : OnePoint ℂ) :
     markedSphereBidegree (Quotient.mk _ (u, z)) =

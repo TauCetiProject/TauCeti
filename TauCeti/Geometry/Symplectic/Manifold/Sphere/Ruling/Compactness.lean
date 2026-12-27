@@ -9,7 +9,7 @@ public import TauCeti.Geometry.Manifold.Instances.OnePoint.SimpleSphere
 public import TauCeti.Geometry.Symplectic.Manifold.Sphere.Moduli
 public import TauCeti.Geometry.Symplectic.Manifold.Sphere.Ruling.Bidegree
 import TauCeti.Geometry.Symplectic.Floer.Compactness.MinimalArea.Moduli
-import TauCeti.Geometry.Symplectic.Manifold.Sphere.Simple
+import TauCeti.Geometry.Symplectic.Manifold.PrestableMap.MinimalArea
 
 /-!
 # Compactness of the moduli spaces of the ruling classes of `S² × S²`
@@ -32,7 +32,8 @@ the two rulings of the product structure to every tame structure.
 A sphere of the class `m A + n B` has area `(m + n) a`
 (`TauCeti.sphereIntegral_prod_smul_fubiniStudyForm_eq`), so a nonconstant `J`-holomorphic sphere,
 whose area is positive, has area at least `a`
-(`TauCeti.le_sphereIntegral_prod_smul_fubiniStudyForm`). The classes `m A + n B` with `m + n = 1`
+(`TauCeti.le_sphereIntegral_prod_smul_fubiniStudyForm`); both are proved in
+`TauCeti.Geometry.Symplectic.Manifold.Sphere.ProductCurve`. The classes `m A + n B` with `m + n = 1`
 are thus those of minimal area `a`, and the space of all `J`-holomorphic spheres of area `a` is
 compact (`TauCeti.SmoothTwoForm.isCompact_areaMarkedSphereModuli`). Unlike in `S² × T`, the area
 does not determine the class. But the bidegree `(m, n)` is a locally constant function on the space
@@ -42,8 +43,6 @@ spheres of each class form a closed subset of this compact space
 
 ## Main results
 
-* `TauCeti.le_sphereIntegral_prod_smul_fubiniStudyForm`: for a tame `J`, a nonconstant
-  `J`-holomorphic sphere in equal-area `S² × S²` has area at least `a`.
 * `TauCeti.bidegreeMarkedSphereModuli_eq_areaMarkedSphereModuli_inter`: the spheres of bidegree
   `(m, n)` are the spheres of area `(m + n) a` on which the bidegree function is `(m, n)`.
 * `TauCeti.isCompact_setOf_mem_bidegreeMarkedSphereModuli`: compactness for `m + n = 1` over a
@@ -69,63 +68,6 @@ open scoped ContDiff Manifold MatrixGroups TauCeti.ComplexManifold
 namespace TauCeti
 
 attribute [local instance] Complex.finrank_real_complex_fact
-
-/-! ### Areas of spheres in `S² × S²` -/
-
-section Area
-
-/-- The split form `pr₁^*(a • ω_FS) + pr₂^*(b • ω_FS)` on `S² × S²` is closed. -/
-theorem isClosed_prod_smul_fubiniStudyForm (a b : ℝ) :
-    ((a • OnePoint.fubiniStudyForm).prod (b • OnePoint.fubiniStudyForm)).IsClosed :=
-  SmoothTwoForm.isClosed_prod_of_finrank_le (by simp [Complex.finrank_real_complex])
-    (by simp [Complex.finrank_real_complex]) _ _
-
-/-- **The area of the class of a sphere in `S² × S²`.** For a smooth map `u : S² → S² × S²`, the
-integral of the split form `pr₁^*(a • ω_FS) + pr₂^*(b • ω_FS)` over the class `u_*[S²] ∈ π₂` is
-`deg(pr₁ ∘ u) a + deg(pr₂ ∘ u) b`. -/
-theorem sphereIntegral_prod_smul_fubiniStudyForm_eq (a b : ℝ)
-    {u : OnePoint ℂ → OnePoint ℂ × OnePoint ℂ}
-    (hu : ContMDiff 𝓘(ℝ, ℂ) (𝓘(ℝ, ℂ).prod 𝓘(ℝ, ℂ)) ∞ u) :
-    sphereIntegral ((a • OnePoint.fubiniStudyForm).prod (b • OnePoint.fubiniStudyForm)).val
-        (u OnePoint.infty) (HomotopyGroup.map ⟨u, hu.continuous⟩ rfl ⟦riemannSphereSquare⟧) =
-      degree ((complexManifoldOrientation ℂ (OnePoint ℂ)).reindex
-          (finCongr ((finrank_real_of_complex ℂ).symm.trans Complex.finrank_real_complex)))
-        ((complexManifoldOrientation ℂ (OnePoint ℂ)).reindex
-          (finCongr ((finrank_real_of_complex ℂ).symm.trans Complex.finrank_real_complex)))
-        (Prod.fst ∘ u) * a +
-      degree ((complexManifoldOrientation ℂ (OnePoint ℂ)).reindex
-          (finCongr ((finrank_real_of_complex ℂ).symm.trans Complex.finrank_real_complex)))
-        ((complexManifoldOrientation ℂ (OnePoint ℂ)).reindex
-          (finCongr ((finrank_real_of_complex ℂ).symm.trans Complex.finrank_real_complex)))
-        (Prod.snd ∘ u) * b := by
-  rw [← integralTopForm_mpullback_eq_sphereIntegral (isClosed_prod_smul_fubiniStudyForm a b) hu,
-    ← SmoothForm.coe_mpullback u hu]
-  exact integralTopForm_mpullback_prod_smul_fubiniStudyForm_eq_degree_mul_add_degree_mul _ hu a b
-
-/-- **The minimal area of pseudoholomorphic spheres in equal-area `S² × S²`.** For an almost complex
-structure `J` on `S² × S²` tamed by the split form `pr₁^*(a • ω_FS) + pr₂^*(a • ω_FS)`, a smooth
-`J`-holomorphic sphere which is not constant has area at least `a`. The spheres of the ruling
-classes `[S² × pt]` and `[pt × S²]` have area `a`. -/
-theorem le_sphereIntegral_prod_smul_fubiniStudyForm {a : ℝ}
-    {J : SmoothAlmostComplexStructure (𝓘(ℝ, ℂ).prod 𝓘(ℝ, ℂ)) (OnePoint ℂ × OnePoint ℂ)}
-    (hJ : ((a • OnePoint.fubiniStudyForm).prod (a • OnePoint.fubiniStudyForm)).Tames J)
-    {u : OnePoint ℂ → OnePoint ℂ × OnePoint ℂ}
-    (hu : ContMDiff 𝓘(ℝ, ℂ) (𝓘(ℝ, ℂ).prod 𝓘(ℝ, ℂ)) ∞ u)
-    (hhol : IsPseudoholomorphic (SmoothAlmostComplexStructure.ofComplexManifold ℂ (OnePoint ℂ))
-      J u)
-    (hnc : ¬ ∀ z z', u z = u z') :
-    a ≤ sphereIntegral
-      ((a • OnePoint.fubiniStudyForm).prod (a • OnePoint.fubiniStudyForm)).val
-      (u OnePoint.infty) (HomotopyGroup.map ⟨u, hu.continuous⟩ rfl ⟦riemannSphereSquare⟧) := by
-  have hσ := isClosed_prod_smul_fubiniStudyForm a a
-  -- The area is positive, since the split form tames `J` and `u` is not constant.
-  have hpos := (hJ.sphereIntegral_nonneg hσ hu hhol).lt_of_ne
-    fun h ↦ hnc ((hJ.sphereIntegral_eq_zero_iff hσ hu hhol).1 h.symm)
-  rw [← integralTopForm_mpullback_eq_sphereIntegral hσ hu, ← SmoothForm.coe_mpullback u hu]
-    at hpos ⊢
-  exact le_integralTopForm_mpullback_prod_smul_fubiniStudyForm _ hu hpos
-
-end Area
 
 /-! ### The moduli spaces of the ruling classes -/
 
@@ -219,7 +161,7 @@ theorem isSimpleSphere_of_mk_mem_bidegreeMarkedSphereModuli
     refine (hJ.sphereIntegral_nonneg hσ hs hhol).lt_of_ne fun h ↦ ?_
     obtain ⟨y, y', hy⟩ := u.exists_apply_ne
     exact hy ((hJ.sphereIntegral_eq_zero_iff hσ hs hhol).1 h.symm y y')
-  exact SmoothTwoForm.isSimpleSphere_of_sphereIntegral_lt hσ hpos
+  exact SmoothTwoForm.isSimpleSphere_of_sphereIntegral_lt hJ hσ
     (fun _ hv hvh hnc ↦ le_sphereIntegral_prod_smul_fubiniStudyForm hJ hv hvh hnc) hs hhol
     u.exists_apply_ne (by rw [harea]; linarith)
 
