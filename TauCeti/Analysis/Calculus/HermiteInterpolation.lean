@@ -57,27 +57,39 @@ open Finset Polynomial
 
 namespace TauCeti
 
+/-- Hermite interpolation with arbitrary jet data on a finite family of nodes. Equal nodes
+contribute the sum of their multiplicities: for instance, two copies of weight two at `y`
+prescribe the four derivatives of orders zero through three at `y`. -/
+theorem exists_polynomial_degree_lt_eval_iterate_derivative_eq_of_weights
+    {K ι : Type*} [Field K] [CharZero K] [DecidableEq K] (s : Finset ι) (v : ι → K)
+    (m : ι → ℕ) (jet : ℕ → K → K) :
+    ∃ p : K[X], p.degree < ((∑ i ∈ s, m i : ℕ) : WithBot ℕ) ∧
+      ∀ y : K, ∀ k < ∑ i ∈ s with v i = y, m i, (derivative^[k] p).eval y = jet k y := by
+  classical
+  let M (y : K) := ∑ i ∈ s with v i = y, m i
+  have hv : ∀ i ∈ s, v i ∈ s.image v := fun i hi ↦ mem_image_of_mem v hi
+  have hsum : ∑ y : s.image v, M y = ∑ i ∈ s, m i := by
+    rw [sum_coe_sort (s.image v) M, sum_fiberwise_of_maps_to hv]
+  obtain ⟨p, hp⟩ := (ordinaryHermiteJet_bijective (a := ((↑) : s.image v → K))
+    Subtype.val_injective (fun y ↦ M y) fun _ k _ ↦
+      (Nat.cast_ne_zero.2 k.factorial_ne_zero).isUnit).surjective fun y k ↦ jet k y
+  refine ⟨p, (mem_degreeLT.mp p.property).trans_eq (by rw [hsum]), fun y k hk ↦ ?_⟩
+  have hy : y ∈ s.image v := by
+    by_contra h
+    have he : {i ∈ s | v i = y} = ∅ :=
+      filter_eq_empty_iff.mpr fun i hi e ↦ h (mem_image.mpr ⟨i, hi, e⟩)
+    simp [he] at hk
+  simpa only [ordinaryHermiteJet_apply] using congr_fun (congr_fun hp ⟨y, hy⟩) ⟨k, hk⟩
+
 /-- At any tuple of real nodes, repeated or unordered, a polynomial of degree less than
 the tuple length interpolates the jets prescribed by the node multiplicities. -/
 theorem exists_polynomial_degree_lt_eval_iterate_derivative_eq {n : ℕ}
     (f : ℝ → ℝ) (x : Fin n → ℝ) :
     ∃ p : ℝ[X], p.degree < (n : WithBot ℕ) ∧
       ∀ a : ℝ, ∀ k < #{i | x i = a}, (derivative^[k] p).eval a = iteratedDeriv k f a := by
-  let t := univ.image x
-  let m (a : ℝ) := #{i | x i = a}
-  have hm : ∑ a : t, m a = n := by
-    rw [sum_coe_sort]
-    simpa [t, m] using (card_eq_sum_card_image x univ).symm
-  obtain ⟨p, hp⟩ := (ordinaryHermiteJet_bijective (a := ((↑) : t → ℝ))
-    Subtype.val_injective (fun a => m a) (fun _ _ _ =>
-      isUnit_iff_ne_zero.mpr (by positivity))).surjective
-      (fun a k => iteratedDeriv k f a)
-  refine ⟨p, ?_, fun a k hk => ?_⟩
-  · have h := mem_degreeLT.mp p.property
-    exact h.trans_eq (congrArg (Nat.cast : ℕ → WithBot ℕ) hm)
-  obtain ⟨i, hi⟩ := card_pos.mp (Nat.zero_lt_of_lt hk)
-  have ha : a ∈ t := mem_image.mpr ⟨i, mem_univ _, (mem_filter.mp hi).2⟩
-  simpa only [ordinaryHermiteJet_apply] using congrFun (congrFun hp ⟨a, ha⟩) ⟨k, hk⟩
+  obtain ⟨p, hp, he⟩ := exists_polynomial_degree_lt_eval_iterate_derivative_eq_of_weights
+    univ x (fun _ ↦ 1) (fun k ↦ iteratedDeriv k f)
+  exact ⟨p, by simpa using hp, by simpa using he⟩
 
 /-- If a polynomial `q` agrees with `f` at a point `x ∈ [a, b]` and its derivatives of order
 `k < m i` agree with those of `f` at distinct nodes `v i ∈ [a, b]` other than `x` (or `m i = 0`),
@@ -208,7 +220,9 @@ theorem exists_hermite_interpolation_forall_exists_sub_eval_eq {ι : Type*} (s :
         iteratedDerivWithin (∑ i ∈ s, m i) f (Set.Icc a b) ξ / ((∑ i ∈ s, m i).factorial : ℝ) *
           ∏ i ∈ s, (x - v i) ^ m i := by
   classical
-  -- interpolate at the distinct nodes `y ∈ s.image v`, adding the multiplicities of equal nodes
+  obtain ⟨p, hp, he⟩ := exists_polynomial_degree_lt_eval_iterate_derivative_eq_of_weights
+    s v m (fun k ↦ iteratedDerivWithin k f (Set.Icc a b))
+  -- Group the factors of the error term by their distinct roots.
   set M : ℝ → ℕ := fun y ↦ ∑ i ∈ s with v i = y, m i
   have hv : ∀ i ∈ s, v i ∈ s.image v := fun i hi ↦ mem_image_of_mem v hi
   have hsum : ∑ y : s.image v, M y = ∑ i ∈ s, m i := by
@@ -218,20 +232,12 @@ theorem exists_hermite_interpolation_forall_exists_sub_eval_eq {ι : Type*} (s :
     refine prod_congr rfl fun y _ ↦ ?_
     rw [← prod_pow_eq_pow_sum]
     exact prod_congr rfl fun i hi ↦ by rw [(mem_filter.1 hi).2]
-  obtain ⟨p, hp⟩ := (ordinaryHermiteJet_bijective (a := ((↑) : s.image v → ℝ))
-    Subtype.val_injective (fun y ↦ M y) fun _ k _ ↦
-      (Nat.cast_ne_zero.2 k.factorial_ne_zero).isUnit).2
-    fun y k ↦ iteratedDerivWithin k f (Set.Icc a b) y
-  have hpdeg := mem_degreeLT.1 p.property
-  have hfit (y : s.image v) (k : ℕ) (hk : k < M y) :
-      iteratedDerivWithin k f (Set.Icc a b) y = (derivative^[k] (p : ℝ[X])).eval (y : ℝ) :=
-    (congr_fun (congr_fun hp y) ⟨k, hk⟩).symm.trans (ordinaryHermiteJet_apply _ _ p y ⟨k, hk⟩)
-  refine ⟨p, hpdeg.trans_eq (by rw [hsum]), fun i hi k hk ↦ hfit ⟨v i, hv i hi⟩ k <| hk.trans_le <|
-    single_le_sum (f := m) (fun _ _ ↦ Nat.zero_le _) (mem_filter.2 ⟨hi, rfl⟩), fun x hx ↦ ?_⟩
+  refine ⟨p, hp, fun i hi k hk ↦ (he (v i) k <| hk.trans_le <|
+    single_le_sum (f := m) (fun _ _ ↦ Nat.zero_le _) (mem_filter.2 ⟨hi, rfl⟩)).symm, fun x hx ↦ ?_⟩
   have h := exists_sub_eval_eq_hermite (s := univ) (v := ((↑) : s.image v → ℝ))
     Subtype.val_injective.injOn (fun y ↦ M y) (a := a) (b := b)
     (fun y _ ↦ by obtain ⟨i, hi, hiy⟩ := mem_image.1 y.property; exact hiy ▸ hvab i hi) (f := f)
-    (by rwa [hsum]) hpdeg (fun y _ ↦ hfit y) hx
+    (by rwa [hsum]) (p := p) (by rwa [hsum]) (fun y _ k hk ↦ (he y k hk).symm) hx
   simpa only [hsum, hprod] using h
 
 /-- **The error of cubic Hermite interpolation.** If `f` is four times continuously

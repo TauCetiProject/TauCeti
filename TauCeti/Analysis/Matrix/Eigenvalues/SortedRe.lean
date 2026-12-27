@@ -8,9 +8,12 @@ module
 public import Mathlib.Analysis.CStarAlgebra.Matrix
 public import Mathlib.Analysis.Complex.Polynomial.Basic
 public import Mathlib.LinearAlgebra.Matrix.Charpoly.Eigs
+public import TauCeti.LinearAlgebra.Matrix.JordanBlock.Polynomial
+import Mathlib.LinearAlgebra.Matrix.Charpoly.Minpoly
 import TauCeti.Analysis.Polynomial.SymmetricPower
+import TauCeti.LinearAlgebra.Matrix.Charpoly.Roots
 import TauCeti.Topology.Instances.Matrix
-import TauCeti.Topology.Order.OrderStatistic
+import TauCeti.Topology.Sym.Order
 
 /-!
 # Ordered real parts of the eigenvalues of a complex matrix
@@ -24,7 +27,7 @@ This gives continuous coordinates even at collisions and for nonreal eigenvalues
 public section
 
 open Finset Polynomial
-open TauCeti (continuous_orderStatistic orderStatistic_def)
+open TauCeti (jordanIndex jordanIndex_def)
 open scoped Matrix.Norms.L2Operator
 
 namespace Matrix
@@ -42,20 +45,6 @@ private theorem ofFn_orderedRe {r : ℕ} (s : Sym ℂ r) :
   simpa only [orderedRe, Sym.monotoneEquiv_apply] using
     (Sym.monotoneEquiv ℝ r).apply_symm_apply (Sym.map Complex.re s)
 
-private theorem orderedRe_ofFn {r : ℕ} (z : Fin r → ℂ) :
-    orderedRe (Sym.ofFn z) = (Complex.re ∘ z) ∘ Tuple.sort (Complex.re ∘ z) := by
-  refine Sym.ofFn_injOn_monotone (monotone_orderedRe (Sym.ofFn z))
-    (Tuple.monotone_sort (Complex.re ∘ z)) ?_
-  rw [ofFn_orderedRe, Sym.map_ofFn, Sym.ofFn_comp_perm]
-
-private theorem continuous_orderedRe (r : ℕ) :
-    Continuous (orderedRe (r := r)) := by
-  apply Sym.continuous_iff_comp_ofFn.mpr
-  refine continuous_pi fun i => ?_
-  simp only [Function.comp_apply, orderedRe_ofFn]
-  simpa only [Function.comp_def, orderStatistic_def] using (continuous_orderStatistic i).comp
-    (show Continuous (fun z : Fin r → ℂ => Complex.re ∘ z) by fun_prop)
-
 variable {n : Type*} [Fintype n] [DecidableEq n]
 
 /-- The real parts of the characteristic roots in increasing order with repetitions. -/
@@ -66,8 +55,10 @@ def sortedEigenvalueRe (A : Matrix n n ℂ) : Fin (Fintype.card n) → ℝ :=
 @[fun_prop]
 theorem continuous_sortedEigenvalueRe :
     Continuous (sortedEigenvalueRe (n := n)) :=
-  (continuous_orderedRe _).comp ((Sym.coeffHomeomorph ℂ (Fintype.card n)).symm.continuous.comp
-    (continuous_pi fun i => continuous_charpoly_coeff i))
+  continuous_subtypeVal.comp <| (Sym.continuous_monotoneEquiv_symm ℝ (Fintype.card n)).comp <|
+    (Sym.continuous_map Complex.continuous_re).comp <|
+      (Sym.coeffHomeomorph ℂ (Fintype.card n)).symm.continuous.comp
+        (continuous_pi fun i => continuous_charpoly_coeff i)
 
 /-- The real parts are ordered nondecreasingly. -/
 theorem monotone_sortedEigenvalueRe (A : Matrix n n ℂ) : Monotone (sortedEigenvalueRe A) := by
@@ -84,9 +75,6 @@ theorem map_sortedEigenvalueRe (A : Matrix n n ℂ) :
 
 variable {D : Set ℝ} {A : Matrix n n ℂ}
 
-private theorem root_mem_iff {z : ℂ} : z ∈ A.charpoly.roots ↔ z ∈ spectrum ℂ A := by
-  rw [mem_roots A.charpoly_monic.ne_zero, mem_spectrum_iff_isRoot_charpoly]
-
 /-- If all spectral values have real part in a set, every ordered coordinate lies there. -/
 theorem sortedEigenvalueRe_mem (hA : spectrum ℂ A ⊆ Complex.re ⁻¹' D)
     (i : Fin (Fintype.card n)) : sortedEigenvalueRe A i ∈ D := by
@@ -95,12 +83,29 @@ theorem sortedEigenvalueRe_mem (hA : spectrum ℂ A ⊆ Complex.re ⁻¹' D)
   rw [map_sortedEigenvalueRe] at h
   obtain ⟨z, hz, e⟩ := Multiset.mem_map.mp h
   rw [← e]
-  exact hA (root_mem_iff.mp hz)
+  exact hA (A.mem_roots_charpoly_iff_mem_spectrum.mp hz)
 
 /-- Equal characteristic polynomials give identical sorted real parts. -/
 theorem sortedEigenvalueRe_eq_of_charpoly_eq {B : Matrix n n ℂ}
     (h : A.charpoly = B.charpoly) : A.sortedEigenvalueRe = B.sortedEigenvalueRe := by
   rw [sortedEigenvalueRe, sortedEigenvalueRe, h]
+
+/-- Each Jordan index is bounded by the multiplicity of the corresponding real part
+in the sorted list of characteristic roots. -/
+theorem jordanIndex_le_card_sortedEigenvalueRe
+    (A : Matrix n n ℂ) (z : ℂ) :
+    jordanIndex A z ≤ #{i | sortedEigenvalueRe A i = z.re} := by
+  classical
+  rw [jordanIndex_def]
+  refine (rootMultiplicity_le_rootMultiplicity_of_dvd A.charpoly_monic.ne_zero
+    A.minpoly_dvd_charpoly z).trans ?_
+  rw [← count_roots]
+  calc
+    _ ≤ (A.charpoly.roots.map Complex.re).count z.re := by
+      rw [Multiset.count_eq_card_filter_eq, Multiset.count_map]
+      exact Multiset.card_le_card (Multiset.monotone_filter_right _ fun _ h =>
+        congrArg Complex.re h)
+    _ = _ := by rw [← map_sortedEigenvalueRe, Multiset.count_map]; simp [Finset.card, eq_comm]
 
 end
 

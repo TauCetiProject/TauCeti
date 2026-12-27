@@ -7,8 +7,7 @@ module
 
 public import TauCeti.Analysis.Matrix.Eigenvalues.SortedRe
 public import TauCeti.Analysis.Calculus.DividedDifference.Hermite
-public import TauCeti.LinearAlgebra.Matrix.PrimaryFunction.Block
-import Mathlib.LinearAlgebra.Matrix.Charpoly.Minpoly
+public import TauCeti.LinearAlgebra.Matrix.PrimaryFunction.Basic
 import TauCeti.Analysis.Calculus.IteratedFDeriv.CompLinear
 
 /-!
@@ -34,23 +33,6 @@ namespace TauCeti
 noncomputable section
 
 variable {n : Type*} [Fintype n] [DecidableEq n] {D : Set ℝ} {A : Matrix n n ℂ}
-
-/-- Each Jordan index is bounded by the multiplicity of the corresponding real part
-in the sorted list of characteristic roots. -/
-theorem _root_.Matrix.jordanIndex_le_card_sortedEigenvalueRe
-    (A : Matrix n n ℂ) (z : ℂ) :
-    jordanIndex A z ≤ #{i | sortedEigenvalueRe A i = z.re} := by
-  classical
-  rw [jordanIndex_def]
-  refine (rootMultiplicity_le_rootMultiplicity_of_dvd A.charpoly_monic.ne_zero
-    A.minpoly_dvd_charpoly z).trans ?_
-  rw [← count_roots]
-  calc
-    _ ≤ (A.charpoly.roots.map Complex.re).count z.re := by
-      rw [Multiset.count_eq_card_filter_eq, Multiset.count_map]
-      exact Multiset.card_le_card (Multiset.monotone_filter_right _ fun _ h =>
-        congrArg Complex.re h)
-    _ = _ := by rw [← map_sortedEigenvalueRe, Multiset.count_map]; simp [Finset.card, eq_comm]
 
 /-- Apply a function of a real variable to a matrix with real spectrum, using its ordinary
 real derivatives as the jet at each eigenvalue. -/
@@ -149,9 +131,8 @@ theorem continuousOn_realMatrixFunction (hD : IsOpen D)
     (hf : ContDiffOn ℝ (Fintype.card n - 1 : ℕ) f D) :
     ContinuousOn (realMatrixFunction (n := n) f) {X | spectrum ℂ X ⊆ Complex.ofReal '' D} := by
   have hc := continuousOn_realMatrixCoeffs (n := n) hD hf
-  have hsub : Complex.ofReal '' D ⊆ Complex.re ⁻¹' D := by
-    rintro _ ⟨x, hx, rfl⟩
-    exact hx
+  have hsub : Complex.ofReal '' D ⊆ Complex.re ⁻¹' D :=
+    Set.image_subset_preimage_of_inverse Complex.ofReal_re D
   refine ContinuousOn.congr ?_ fun X hX => realMatrixFunction_eq_sum hX ?_
   · exact continuousOn_finsetSum _ fun i _ =>
       (continuousOn_pi.mp (hc.mono (fun _ hx => Set.Subset.trans hx hsub)) i).smul

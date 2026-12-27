@@ -9,9 +9,10 @@ public import TauCeti.Analysis.Calculus.DividedDifference.MeanValue
 import TauCeti.Analysis.Calculus.DividedDifference.Leibniz
 public import TauCeti.Analysis.Calculus.Deriv.Polynomial
 public import TauCeti.Analysis.Calculus.HermiteInterpolation
+import TauCeti.Algebra.Polynomial.BigOperators
+import TauCeti.LinearAlgebra.Matrix.LDU
 import TauCeti.LinearAlgebra.Matrix.Nonsingular.Inverse
 import TauCeti.Topology.Instances.Matrix
-import Mathlib.RingTheory.Polynomial.Basic
 
 /-!
 # Hermite coefficients at moving nodes
@@ -49,17 +50,12 @@ private noncomputable def prefixMatrix (x : Fin n → ℝ) : Matrix (Fin n) (Fin
 
 private theorem det_prefixMatrix {x : Fin n → ℝ} (hx : Monotone x) :
     (prefixMatrix x).det = 1 := by
-  have h (i j : Fin n) (hji : j ≤ i) :
-      prefixMatrix x i j = if j = i then 1 else 0 := by
-    have e := dividedDifference_polynomial (X ^ j.val) i.val
-      (by simpa using (Fin.le_iff_val_le_val.mp hji)) (initialNodes_mono hx i)
-    simpa [prefixMatrix, prefixDiff, coeff_X_pow, Fin.val_inj, eq_comm] using e
-  have hu : (prefixMatrix x).IsUpperTriangular := by
-    intro i j hji
-    simp only [id_eq] at hji
-    rw [h i j hji.le, ite_eq_right hji.ne]
-  rw [det_of_isUpperTriangular hu]
-  exact prod_eq_one fun i _ => by rw [h i i le_rfl, ite_eq_left rfl]
+  refine Matrix.BlockUnitriangular.det_eq_one (b := id)
+    (Matrix.blockUnitriangular_iff_forall_le.mpr ?_)
+  intro i j hji
+  have e := dividedDifference_polynomial (X ^ j.val) i.val
+    (by simpa using (Fin.le_iff_val_le_val.mp hji)) (initialNodes_mono hx i)
+  simpa [prefixMatrix, prefixDiff, Matrix.one_apply, coeff_X_pow, Fin.val_inj, eq_comm] using e
 
 /-- Monomial coefficients of the Hermite interpolant on a nondecreasing tuple of nodes,
 computed by solving the triangular system of prefix divided differences. -/
@@ -85,27 +81,10 @@ theorem continuousOn_hermiteCoeffs {U : Set ℝ} (hU : IsOpen U) {f : ℝ → �
       continuousOn_prefixDiff hU (f := fun t => t ^ (j : Fin n).val) (by fun_prop) i
   have hi : ContinuousOn (fun x => (prefixMatrix x)⁻¹) s := by
     intro x hx
-    refine (continuousAt_matrix_inv _ ?_).comp_continuousWithinAt (hm x hx)
-    rw [show (Ring.inverse : ℝ → ℝ) = Inv.inv from funext Ring.inverse_eq_inv,
-      det_prefixMatrix hx.1]
-    exact continuousAt_inv₀ one_ne_zero
+    have hdet : (prefixMatrix x).det ≠ 0 := by rw [det_prefixMatrix hx.1]; exact one_ne_zero
+    exact (continuousAt_id.matrix_inv hdet).comp_continuousWithinAt
+      (f := prefixMatrix) (x := x) (hm x hx)
   exact hi.matrix_mulVec (continuousOn_pi.mpr (continuousOn_prefixDiff hU hf))
-
-private theorem sum_monomials {p : ℝ[X]} (hp : p.degree < (n : WithBot ℕ)) :
-    ∑ j : Fin n, C (p.coeff j) * X ^ j.val = p :=
-  (Polynomial.sum_fin (fun i a => C a * X ^ i) (by simp) hp).trans p.sum_C_mul_X_pow_eq
-
-private theorem dividedDifference_monomial_sum (c : Fin n → ℝ) (s : Finset (Fin n))
-    (r : ℕ) (z : Fin (r + 1) → ℝ) :
-    dividedDifference (fun t => ∑ j ∈ s, c j * t ^ j.val) r z =
-      ∑ j ∈ s, c j * dividedDifference (fun t => t ^ j.val) r z := by
-  induction s using Finset.induction_on with
-  | empty => simp [dividedDifference_const]
-  | @insert i s hi ih =>
-    simp only [sum_insert hi]
-    rw [dividedDifference_add _ (by intro; fun_prop)
-      (by intro; exact (ContDiff.sum fun _ _ => by fun_prop).contDiffAt),
-      dividedDifference_const_mul, ih]
 
 private theorem prefixDiff_eq_mulVec (f : ℝ → ℝ) {x : Fin n → ℝ} (hx : Monotone x)
     {p : ℝ[X]} (hp : p.degree < (n : WithBot ℕ))
@@ -116,8 +95,10 @@ private theorem prefixDiff_eq_mulVec (f : ℝ → ℝ) {x : Fin n → ℝ} (hx :
     exact funext (Polynomial.eval_eq_sum_degreeLTEquiv (mem_degreeLT.mpr hp))
   unfold prefixDiff
   rw [(initialNodes_mono hx i).dividedDifference_congr (g := fun t => p.eval t) ?_,
-    heval, dividedDifference_monomial_sum]
-  · exact sum_congr rfl fun _ _ => mul_comm _ _
+    heval, dividedDifference_sum univ (fun j : Fin n ↦ fun t ↦ p.coeff j * t ^ j.val)
+      (x := initialNodes x i) (fun _ _ _ ↦ by fun_prop)]
+  · simp only [dividedDifference_const_mul]
+    exact sum_congr rfl fun _ _ ↦ mul_comm _ _
   intro j k hk
   rw [Polynomial.iteratedDeriv]
   refine (he _ _ (hk.trans_le ?_)).symm
@@ -141,7 +122,7 @@ theorem eval_iterate_derivative_hermiteCoeffs (f : ℝ → ℝ) {x : Fin n → �
     (derivative^[k] (∑ j : Fin n, C (hermiteCoeffs f x j) * X ^ j.val)).eval a =
       iteratedDeriv k f a := by
   obtain ⟨p, hp, he⟩ := exists_polynomial_degree_lt_eval_iterate_derivative_eq f x
-  rw [hermiteCoeffs_eq_coeff f hx hp he, sum_monomials hp]
+  rw [hermiteCoeffs_eq_coeff f hx hp he, Polynomial.sum_fin_C_mul_X_pow_eq hp]
   exact he a k hk
 
 end TauCeti

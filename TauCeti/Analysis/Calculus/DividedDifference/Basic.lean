@@ -42,7 +42,8 @@ difference of `f` is `f' 0`, and the nodal weights vanish.
 * `Monotone.dividedDifference_congr`: on nondecreasing nodes the divided difference depends only on
   the derivatives of order less than `m` at each node of multiplicity `m`.
 * `TauCeti.dividedDifference_const`, `TauCeti.dividedDifference_add`,
-  `TauCeti.dividedDifference_const_mul`: the divided difference is linear in the function, for
+  `TauCeti.dividedDifference_sum`, `TauCeti.dividedDifference_const_mul`:
+  the divided difference is linear in the function, for
   functions that are `n` times continuously differentiable at the nodes.
 * `TauCeti.dividedDifference_one`: with two nodes, the divided difference is `dslope`.
 * `TauCeti.dividedDifference_eq_sum_nodalWeight`: the explicit formula on distinct nodes.
@@ -188,6 +189,21 @@ theorem dividedDifference_add {g : 𝕜 → 𝕜} {n : ℕ} {x : Fin (n + 1) →
         ih (x := Fin.tail x) (fun i ↦ (hf _).of_le hle) (fun i ↦ (hg _).of_le hle),
         ih (x := Fin.init x) (fun i ↦ (hf _).of_le hle) (fun i ↦ (hg _).of_le hle)]
       ring
+
+/-- A divided difference commutes with a finite sum of functions that are `n` times
+continuously differentiable at each node. -/
+theorem dividedDifference_sum {ι : Type*} (s : Finset ι) (g : ι → 𝕜 → 𝕜) {n : ℕ}
+    {x : Fin (n + 1) → 𝕜} (hg : ∀ j ∈ s, ∀ i, ContDiffAt 𝕜 n (g j) (x i)) :
+    dividedDifference (fun y ↦ ∑ j ∈ s, g j y) n x = ∑ j ∈ s, dividedDifference (g j) n x := by
+  classical
+  induction s using Finset.induction_on with
+  | empty => simp [dividedDifference_const]
+  | @insert j s hj ih =>
+    have hs : ∀ l ∈ s, ∀ i, ContDiffAt 𝕜 n (g l) (x i) :=
+      fun l hl ↦ hg l (mem_insert_of_mem hl)
+    simp only [sum_insert hj]
+    rw [dividedDifference_add _ (hg j (mem_insert_self _ _))
+      (fun i ↦ ContDiffAt.sum fun l hl ↦ hs l hl i), ih hs]
 
 /-- The divided difference commutes with multiplication of the function by a constant. -/
 @[simp]

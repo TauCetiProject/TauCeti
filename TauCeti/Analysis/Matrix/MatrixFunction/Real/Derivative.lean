@@ -6,11 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Matrix.MatrixFunction.Real.Spectrum
-import Mathlib.Analysis.Normed.Operator.Mul
 import Mathlib.LinearAlgebra.Matrix.Charpoly.Minpoly
 import TauCeti.Algebra.Ring.GeomSum
 import TauCeti.Data.Matrix.Block
+import TauCeti.LinearAlgebra.Matrix.Block.Polynomial
 import TauCeti.LinearAlgebra.Matrix.Block.Spectrum
+import TauCeti.LinearAlgebra.Matrix.PrimaryFunction.Block
 
 /-!
 # The derivative of a matrix function on the real-spectrum locus
@@ -24,6 +25,11 @@ roots. This list is independent of the upper-right block `E` of `[X E; 0 A]`. Th
 block of the resulting matrix function thus depends linearly on `E`, continuously on `X`,
 and gives the exact difference of the two matrix functions at `E = X - A`.
 Taking `X = A` gives the derivative.
+
+The block formula alone needs fewer derivatives. At each spectral value, only positive
+orders below the sum of the two Jordan indices matter: the block minimal polynomial
+divides the product of the two diagonal minimal polynomials. In particular, disjoint
+semisimple spectra require only function values, even at repeated eigenvalues.
 
 ## References
 
@@ -104,7 +110,7 @@ theorem continuousOn_realMatrixSlope (hD : IsOpen D)
 private theorem realMatrixFunction_blocks
     (hA : spectrum ℂ A ⊆ Complex.ofReal '' D) (hX : spectrum ℂ X ⊆ Complex.ofReal '' D)
     (hf : ∀ μ ∈ spectrum ℂ X ∪ spectrum ℂ A, ∀ j : ℕ, 0 < j →
-      j < (X.charpoly * A.charpoly).rootMultiplicity μ → ContDiffAt ℝ j f μ.re)
+      j < jordanIndex X μ + jordanIndex A μ → ContDiffAt ℝ j f μ.re)
     (E : Matrix n n ℂ) :
     let c := realMatrixCoeffs f (fromBlocks X 0 0 A)
     realMatrixFunction f (fromBlocks X E 0 A) =
@@ -117,21 +123,24 @@ private theorem realMatrixFunction_blocks
     intro μ hμ j hj hj'
     rw [spectrum_fromBlocks_zero₂₁] at hμ
     apply hf μ hμ j hj
-    let B := fromBlocks X E 0 A
+    have hn : minpoly ℂ X * minpoly ℂ A ≠ 0 :=
+      mul_ne_zero (minpoly.ne_zero (Matrix.isIntegral X)) (minpoly.ne_zero (Matrix.isIntegral A))
+    have h := Polynomial.rootMultiplicity_le_rootMultiplicity_of_dvd hn
+      (minpoly_fromBlocks_zero₂₁_dvd_mul X E A) μ
+    rw [Polynomial.rootMultiplicity_mul hn] at h
     rw [jordanIndex_def] at hj'
-    have h := hj'.trans_le (Polynomial.rootMultiplicity_le_rootMultiplicity_of_dvd
-      B.charpoly_monic.ne_zero B.minpoly_dvd_charpoly μ)
-    simpa [B] using h
+    rw [jordanIndex_def, jordanIndex_def]
+    exact hj'.trans_le h
   rw [realMatrixFunction_eq_sum (combined_spectrum hA hX E) hjet, hc]
   ext (i | i) (j | j) <;>
     simp [realMatrixSlope, Matrix.sum_apply, Matrix.fromBlocks_zero₂₁_pow, powSlope_apply]
 
 /-- **Block formula and exact difference.** Only positive derivative orders below the
-combined root multiplicity are required. Disjoint simple spectra require no derivatives. -/
+sum of the two Jordan indices are required. Disjoint semisimple spectra need no derivatives. -/
 theorem realMatrixSlope_spec
     (hA : spectrum ℂ A ⊆ Complex.ofReal '' D) (hX : spectrum ℂ X ⊆ Complex.ofReal '' D)
     (hf : ∀ μ ∈ spectrum ℂ X ∪ spectrum ℂ A, ∀ j : ℕ, 0 < j →
-      j < (X.charpoly * A.charpoly).rootMultiplicity μ → ContDiffAt ℝ j f μ.re) :
+      j < jordanIndex X μ + jordanIndex A μ → ContDiffAt ℝ j f μ.re) :
     realMatrixSlope f A X (X - A) = realMatrixFunction f X - realMatrixFunction f A ∧
       ∀ E, realMatrixFunction f (fromBlocks X E 0 A) =
         fromBlocks (realMatrixFunction f X) (realMatrixSlope f A X E) 0
@@ -144,6 +153,28 @@ theorem realMatrixSlope_spec
   refine ⟨?_, realMatrixFunction_blocks hA hX hf⟩
   simp [realMatrixSlope, powSlope_sub, smul_sub, sum_sub_distrib]
 
+/-- It suffices to check smoothness up to the combined characteristic multiplicity,
+excluding that order itself. This version needs no minimal polynomials in its hypotheses. -/
+theorem realMatrixSlope_spec_of_charpoly
+    (hA : spectrum ℂ A ⊆ Complex.ofReal '' D) (hX : spectrum ℂ X ⊆ Complex.ofReal '' D)
+    (hf : ∀ μ ∈ spectrum ℂ X ∪ spectrum ℂ A, ∀ j : ℕ, 0 < j →
+      j < (X.charpoly * A.charpoly).rootMultiplicity μ → ContDiffAt ℝ j f μ.re) :
+    realMatrixSlope f A X (X - A) = realMatrixFunction f X - realMatrixFunction f A ∧
+      ∀ E, realMatrixFunction f (fromBlocks X E 0 A) =
+        fromBlocks (realMatrixFunction f X) (realMatrixSlope f A X E) 0
+          (realMatrixFunction f A) := by
+  apply realMatrixSlope_spec hA hX
+  intro μ hμ j hj hj'
+  apply hf μ hμ j hj
+  rw [Polynomial.rootMultiplicity_mul (mul_ne_zero X.charpoly_monic.ne_zero
+    A.charpoly_monic.ne_zero)]
+  rw [jordanIndex_def, jordanIndex_def] at hj'
+  exact hj'.trans_le (Nat.add_le_add
+    (Polynomial.rootMultiplicity_le_rootMultiplicity_of_dvd X.charpoly_monic.ne_zero
+      X.minpoly_dvd_charpoly μ)
+    (Polynomial.rootMultiplicity_le_rootMultiplicity_of_dvd A.charpoly_monic.ne_zero
+      A.minpoly_dvd_charpoly μ))
+
 /-- Uniform smoothness through order twice the dimension minus one suffices
 for all pairs of matrices with spectra in the given open set of real numbers. -/
 theorem realMatrixSlope_spec_of_contDiffOn (hD : IsOpen D)
@@ -153,11 +184,10 @@ theorem realMatrixSlope_spec_of_contDiffOn (hD : IsOpen D)
       ∀ E, realMatrixFunction f (fromBlocks X E 0 A) =
         fromBlocks (realMatrixFunction f X) (realMatrixSlope f A X E) 0
           (realMatrixFunction f A) := by
-  apply realMatrixSlope_spec hA hX
+  apply realMatrixSlope_spec_of_charpoly hA hX
   intro μ hμ j _ hj
-  have hm : μ.re ∈ D := by
-    obtain ⟨a, ha, rfl⟩ := Set.union_subset hX hA hμ
-    exact ha
+  have hm : μ.re ∈ D :=
+    Set.image_subset_preimage_of_inverse Complex.ofReal_re D (Set.union_subset hX hA hμ)
   let B := fromBlocks X (0 : Matrix n n ℂ) 0 A
   have hj' : j < B.charpoly.rootMultiplicity μ := by simpa [B] using hj
   classical
@@ -182,9 +212,8 @@ theorem hasFDerivWithinAt_realMatrixFunction (hD : IsOpen D)
   refine ⟨?_, (realMatrixSlope_spec_of_contDiffOn hD hf hA hA).2⟩
   rw [hasFDerivWithinAt_iff_isLittleO, Asymptotics.isLittleO_iff]
   intro ε hε
-  have hsub : Complex.ofReal '' D ⊆ Complex.re ⁻¹' D := by
-    rintro _ ⟨x, hx, rfl⟩
-    exact hx
+  have hsub : Complex.ofReal '' D ⊆ Complex.re ⁻¹' D :=
+    Set.image_subset_preimage_of_inverse Complex.ofReal_re D
   have ht : ContinuousWithinAt (realMatrixSlope f A) {X | spectrum ℂ X ⊆ Complex.ofReal '' D} A :=
     (continuousOn_realMatrixSlope hD hf (hA.trans hsub) A (hA.trans hsub)).mono
       fun _ hX => Set.Subset.trans hX hsub
