@@ -40,9 +40,12 @@ The two characterizations below show that the definition is intrinsic.
   vector field.
 * `TauCeti.mlieDerivFormWithin_apply_vectorField`, `TauCeti.mlieDerivForm_apply_vectorField`:
   the bracket formula.
-* `TauCeti.mlieDerivForm_apply_one`: the bracket formula for a one-form.
+* `TauCeti.mlieDerivForm_apply_one`, `TauCeti.mlieDerivForm_apply_two`: the bracket formula for
+  a one-form and for a two-form.
 * `TauCeti.mlieDerivFormWithin_eq_interior_mextDerivWithin_add`,
   `TauCeti.mlieDerivForm_eq_interior_mextDeriv_add`: Cartan's magic formula.
+* `TauCeti.mpullback_mlieDerivForm_eq_mextDeriv_add_apply`: Cartan's magic formula pulled back
+  along a `C²` map, `f^* (L_Y β) = d (f^* (ι_Y β)) + f^* (ι_Y dβ)`.
 * `TauCeti.mlieDerivForm_apply_eq_mextDeriv_add`: Cartan's magic formula for a one-form,
   evaluated on a tangent vector.
 * `TauCeti.mlieDerivFormWithin_eq_mextDerivWithin_interior`,
@@ -273,6 +276,34 @@ theorem mlieDerivForm_apply_one {φ : RoughForm I M F 1} {W : (y : M) → Tangen
     rfl
   simpa only [htuple, Fin.sum_univ_one, Matrix.cons_val_zero, hupd] using h
 
+/-- **The bracket formula** for a two-form `φ` and differentiable vector fields `U` and `W`:
+`L_V φ (U, W) = V (φ (U, W)) - φ ([V, U], W) - φ (U, [V, W])`. -/
+theorem mlieDerivForm_apply_two {φ : RoughForm I M F 2} {U W : (y : M) → TangentSpace I y}
+    (hφ : MDifferentiableAt I (I.prod 𝓘(ℝ, E [⋀^Fin 2]→L[ℝ] F))
+      (fun y ↦ TotalSpace.mk' (E [⋀^Fin 2]→L[ℝ] F) y (φ y)) x)
+    (hU : MDifferentiableAt I I.tangent (fun y ↦ (U y : TangentBundle I M)) x)
+    (hW : MDifferentiableAt I I.tangent (fun y ↦ (W y : TangentBundle I M)) x) :
+    mlieDerivForm V φ x ![U x, W x] =
+      mvfderiv I (fun y ↦ φ y ![U y, W y]) x (V x) - φ x ![mlieBracket I V U x, W x] -
+        φ x ![U x, mlieBracket I V W x] := by
+  have h := mlieDerivForm_apply_vectorField (V := V) (X := ![U, W]) hφ
+    (fun i ↦ by fin_cases i; exacts [hU, hW])
+  -- Normalize the two-element tuples, which the general formula leaves as functions of `Fin 2`.
+  have htuple (y : M) : (![U, W] · y) = ![U y, W y] := by
+    funext i
+    fin_cases i <;> rfl
+  have hupd₀ : Function.update ![U x, W x] 0 (mlieBracket I V U x) =
+      ![mlieBracket I V U x, W x] := by
+    funext i
+    fin_cases i <;> rfl
+  have hupd₁ : Function.update ![U x, W x] 1 (mlieBracket I V W x) =
+      ![U x, mlieBracket I V W x] := by
+    funext i
+    fin_cases i <;> rfl
+  simp only [htuple, Fin.sum_univ_two, Matrix.cons_val_zero, Matrix.cons_val_one, hupd₀,
+    hupd₁] at h
+  rw [h, sub_sub]
+
 /-! ### Cartan's magic formula -/
 
 /-- **Cartan's magic formula** within a set, `L_V φ = ι_V dφ + d (ι_V φ)`, for a form and a vector
@@ -306,6 +337,39 @@ theorem mlieDerivForm_eq_interior_mextDeriv_add_apply {φ : RoughForm I M F (k +
   simpa only [mlieDerivFormWithin_univ, mextDerivWithin_univ] using
     mlieDerivFormWithin_eq_interior_mextDerivWithin_add hφ.mdifferentiableWithinAt
       hV.mdifferentiableWithinAt (uniqueMDiffWithinAt_univ I)
+
+section Pullback
+
+variable {E' H' N : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E'] [TopologicalSpace H']
+  {I' : ModelWithCorners ℝ E' H'} [TopologicalSpace N] [ChartedSpace H' N]
+
+omit [IsManifold I 1 M] in
+/-- **The pullback of Cartan's formula.** For a map `f` which is `C²` at `x`, and a vector field
+`Y` and a form `β` of positive degree on `N` which are `C¹` at `f x`,
+
+`f^* (L_Y β) = d (f^* (ι_Y β)) + f^* (ι_Y dβ)`
+
+at `x`. This is Cartan's formula `L_Y = d ι_Y + ι_Y d` at `f x`, pulled back along `f`, with `d`
+moved past the pullback. -/
+theorem mpullback_mlieDerivForm_eq_mextDeriv_add_apply [IsManifold I 2 M] [IsManifold I' 2 N]
+    {f : M → N} (hf : ContMDiffAt I I' 2 f x)
+    {Y : (y : N) → TangentSpace I' y}
+    (hY : ContMDiffAt I' I'.tangent 1 (fun y ↦ (Y y : TangentBundle I' N)) (f x))
+    {β : RoughForm I' N F (k + 1)}
+    (hβ : ContMDiffAt I' (I'.prod 𝓘(ℝ, E' [⋀^Fin (k + 1)]→L[ℝ] F)) 1
+      (fun y ↦ TotalSpace.mk' (E' [⋀^Fin (k + 1)]→L[ℝ] F) y (β y)) (f x)) :
+    mpullback I I' f (mlieDerivForm Y β) x =
+      mextDeriv (mpullback I I' f (β.interior Y)) x +
+        mpullback I I' f ((mextDeriv β).interior Y) x := by
+  rw [mpullback_apply_eq_compContinuousLinearMapCLM,
+    mlieDerivForm_eq_interior_mextDeriv_add_apply (hβ.mdifferentiableAt one_ne_zero)
+      (hY.mdifferentiableAt one_ne_zero), map_add,
+    ← mpullback_apply_eq_compContinuousLinearMapCLM,
+    ← mpullback_apply_eq_compContinuousLinearMapCLM,
+    mpullback_mextDeriv_at hf (RoughForm.contMDiffAt_interior hY hβ)]
+  exact add_comm _ _
+
+end Pullback
 
 /-- **Cartan's magic formula** for a one-form `φ`, evaluated on a tangent vector:
 `L_V φ (v) = dφ (V, v) + df (v)`, where the function `f = φ(V)` is the contraction `ι_V φ`. -/

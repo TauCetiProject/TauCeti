@@ -7,11 +7,9 @@ module
 
 public import TauCeti.Analysis.Optimization.GradientDescent.Basic
 import TauCeti.Analysis.Calculus.Gradient.LocalExtr
-import TauCeti.Analysis.Convex.Strong
 import TauCeti.Analysis.InnerProductSpace.Lipschitz
 import TauCeti.Analysis.Optimization.ConvexSmooth
 import TauCeti.Analysis.Optimization.GradientDescent.StrongConvex
-import TauCeti.Analysis.Optimization.SubgradientMethod
 
 /-!
 # Gradient descent on convex smooth functions
@@ -32,6 +30,8 @@ distance of the iterates to each minimizer is nonincreasing.
 
 * `ConvexOn.mul_apply_gradientStep_sub_le` bounds the scaled gap after one step by the
   difference of squared distances to `u`. This estimate also holds for `η = 0`.
+* `TauCeti.sub_le_div_of_forall_mul_sub_le_sub`: the telescoping argument turning a one-step
+  bound into the last-iterate `O(1 / k)` rate.
 * `TauCeti.gradientDescent_convex_rate` gives the bound relative to `u`.
 * `ConvexOn.lipschitzWith_gradientStep`: the gradient step of a convex `K`-smooth function is
   nonexpansive for `0 ≤ η` with `η * K ≤ 2`.
@@ -61,12 +61,7 @@ theorem ConvexOn.mul_apply_gradientStep_sub_le (hc : ConvexOn ℝ s f)
     (hf : LipschitzSmoothWith ℝ K f) (hη : 0 ≤ η) (hηK : η * K ≤ 1) {x u : E}
     (hx : x ∈ s) (hu : u ∈ s) :
     2 * η * (f (gradientStep f η x) - f u) ≤ ‖x - u‖ ^ 2 - ‖gradientStep f η x - u‖ ^ 2 := by
-  have htan := hc.add_le_of_hasFDerivWithinAt hx hu
-    (hf.differentiable x).hasFDerivAt.hasFDerivWithinAt
-  rw [← inner_gradient_left] at htan
-  have hdist := norm_sub_smul_sub_sq_le hη htan
-  rw [← gradientStep_def] at hdist
-  linear_combination hdist + 2 * η * hf.apply_gradientStep_le hη hηK x
+  simpa using (strongConvexOn_zero.2 hc).mul_apply_gradientStep_sub_le hf hη hηK hx hu
 
 /-- **The gradient step of a convex smooth function is nonexpansive.** For a convex `K`-smooth
 function, `0 ≤ η` and `η * K ≤ 2`, the map `gradientStep f η` is `1`-Lipschitz. -/
@@ -93,6 +88,24 @@ theorem ConvexOn.antitone_norm_gradientDescent_sub (hc : ConvexOn ℝ Set.univ f
 
 namespace TauCeti
 
+/-- **The last-iterate rate from a one-step bound.** Let `a i` be the objective values along a
+sequence of iterates, `d i` their squared distances to a comparison point with objective value
+`c`, and `0 < η`. If, for every `i < k`, `2 * η * (a (i + 1) - c) ≤ d i - d (i + 1)` and
+`a k ≤ a (i + 1)`, and `0 ≤ d k`, then for `k ≥ 1`, `a k - c ≤ d 0 / (2 * η * k)`. This is the
+telescoping argument behind the `O(1 / k)` rate of `TauCeti.gradientDescent_convex_rate`. -/
+theorem sub_le_div_of_forall_mul_sub_le_sub {a d : ℕ → ℝ} {c : ℝ} {k : ℕ} (hη : 0 < η)
+    (hk : 1 ≤ k) (hd : 0 ≤ d k) (hlast : ∀ i < k, a k ≤ a (i + 1))
+    (hstep : ∀ i < k, 2 * η * (a (i + 1) - c) ≤ d i - d (i + 1)) :
+    a k - c ≤ d 0 / (2 * η * k) := by
+  have h (i : ℕ) (hi : i ∈ range k) : 2 * η * (a k - c) ≤ d i - d (i + 1) := by
+    have hik := mem_range.mp hi
+    grw [hlast i hik]
+    exact hstep i hik
+  have hsum := (range k).card_nsmul_le_sum _ _ h
+  simp only [card_range, nsmul_eq_mul, sum_range_sub'] at hsum
+  rw [le_div_iff₀' (by positivity)]
+  linear_combination hsum + hd
+
 /-- For a `K`-smooth function `f`, take `k ≥ 1` steps of gradient descent from `x₀` with
 `0 < η` and `η * K ≤ 1`. If `f` is convex on a set containing `u` and every iterate of index
 `i < k`, then the final objective gap relative to `u` is at most `‖x₀ - u‖ ^ 2 / (2 * η * k)`.
@@ -103,18 +116,12 @@ theorem gradientDescent_convex_rate (hf : LipschitzSmoothWith ℝ K f)
     (hx : ∀ i < k, gradientDescent f η x₀ i ∈ s) (hu : u ∈ s) :
     f (gradientDescent f η x₀ k) - f u ≤ ‖x₀ - u‖ ^ 2 / (2 * η * k) := by
   have hanti := hf.antitone_apply_gradientDescent hη.le (hηK.trans one_le_two) x₀
-  let x := gradientDescent f η x₀
-  have hstep (i : ℕ) (hi : i ∈ range k) :
-      2 * η * (f (x k) - f u) ≤ ‖x i - u‖ ^ 2 - ‖x (i + 1) - u‖ ^ 2 := by
-    have hik := mem_range.mp hi
-    have hlast : f (x k) ≤ f (x (i + 1)) := hanti (Nat.succ_le_of_lt hik)
-    grw [hlast]
-    simpa only [x, gradientDescent_succ] using
-      hc.mul_apply_gradientStep_sub_le hf hη.le hηK (hx i hik) hu
-  have hsum := (range k).card_nsmul_le_sum _ _ hstep
-  simp only [card_range, nsmul_eq_mul, sum_range_sub', x, gradientDescent_zero] at hsum
-  rw [le_div_iff₀' (by positivity)]
-  linear_combination hsum + sq_nonneg ‖gradientDescent f η x₀ k - u‖
+  have h := sub_le_div_of_forall_mul_sub_le_sub (a := fun i ↦ f (gradientDescent f η x₀ i))
+    (c := f u) (d := fun i ↦ ‖gradientDescent f η x₀ i - u‖ ^ 2) hη hk (sq_nonneg _)
+    (fun i hi ↦ hanti (Nat.succ_le_of_lt hi)) fun i hi ↦ by
+      simpa only [gradientDescent_succ] using
+        hc.mul_apply_gradientStep_sub_le hf hη.le hηK (hx i hi) hu
+  rwa [gradientDescent_zero] at h
 
 end TauCeti
 

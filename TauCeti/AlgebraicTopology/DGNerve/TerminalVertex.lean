@@ -8,6 +8,7 @@ module
 public import TauCeti.AlgebraicTopology.DGNerve.Boundary
 public import TauCeti.AlgebraicTopology.Quasicategory.TerminalVertex
 import TauCeti.Data.Finset.Basic
+import TauCeti.Data.Finset.Image
 
 /-!
 # Terminal vertices of the differential graded nerve
@@ -163,9 +164,8 @@ totally degenerate simplex at `Y`. -/
 private lemma sphereCoh_comap_succ (z : DGHom R (-(m + 1 : ℕ) + 1) X Y) :
     (sphereCoh z).comap (Fin.strictMono_succ (n := m + 2)) = (degenerate (R := R) Y m).coh := by
   funext i j S p hij hS hp
-  have himg : (S.image Fin.succ).preimage Fin.succ (Fin.succ_injective _).injOn = S := by
-    ext s
-    simp
+  have himg : (S.image Fin.succ).preimage Fin.succ (Fin.succ_injective _).injOn = S :=
+    preimage_image_eq S (Fin.succ_injective _)
   rw [Coherences.comap_apply _ _ _ _ _ (Fin.succ_le_succ_iff.2 hij)
     ((Fin.strictMono_succ (n := m + 2)).image_subset_Ioo hS)
     (by rwa [card_image_of_injective _ (Fin.succ_injective _)])]

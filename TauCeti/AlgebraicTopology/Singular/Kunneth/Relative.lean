@@ -621,6 +621,7 @@ theorem singularHomologyCrossRelOfInclusion_def (hst : s ⊆ t) (hst' : s' ⊆ t
         TopPair.singularHomologyMap (prodSubspacePairIso hst' hs ht).hom _ n :=
   (rfl)
 
+variable (F) in
 /-- **The relative cross product for nested subspaces with homology in one degree.** If `R` is flat,
 `Hₐ(t, s; R)` is flat, and `(t, s)` has no relative homology outside degree `a`, the relative cross
 product `Hₐ(t, s; R) ⊗ H_b(F; S) ⟶ Hₙ(t', s'; R ⊗ S)` is an isomorphism, for every space `F` and

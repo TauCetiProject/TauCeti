@@ -284,6 +284,14 @@ theorem laurentSeries_coordinate_zpow (d : ℤ) :
     laurentSeries a (coordinate a ^ d) = single d 1 := by
   rw [map_zpow₀, laurentSeries_coordinate, ← RatFunc.single_zpow]
 
+/-- The Laurent expansion of a scalar multiple of an integer power of the coordinate. -/
+@[simp↓]
+theorem laurentSeries_smul_coordinate_zpow (c : 𝕜) (m : ℤ) :
+    laurentSeries a (c • coordinate a ^ m) = HahnSeries.single m c := by
+  ext k
+  rw [coeff_laurentSeries_smul, laurentSeries_coordinate_zpow, coeff_single, coeff_single]
+  split <;> simp
+
 /-- If `f` agrees with `(z - a) ^ m * u z` near `a` away from `a`, with `u` analytic at `a`,
 its Laurent expansion is `X ^ m` times the Taylor series of `u` at `a`. -/
 theorem laurentSeries_eq_zpow {f u : 𝕜 → 𝕜} {hf : MeromorphicAt f a} {m : ℤ}
@@ -316,6 +324,12 @@ theorem orderTop_laurentSeries (φ : meromorphicGerms 𝕜 a) :
         PowerSeries.isUnit_iff_constantCoeff.mpr (by simpa using hua)
     rw [laurentSeries_eq_zpow hu (hfu.mono fun z hz ↦ by simpa only [smul_eq_mul] using hz)]
     simp [orderTop_mul, orderTop_single, hu₀]
+
+/-- Order at least `b` means that every earlier Laurent coefficient vanishes. -/
+theorem mem_orderGE_iff_coeff (a : 𝕜) (b : ℤ) (x : meromorphicGerms 𝕜 a) :
+    x ∈ orderGE a b ↔ ∀ k : ℤ, k < b → (laurentSeries a x).coeff k = 0 := by
+  rw [mem_orderGE, ← orderTop_laurentSeries, le_orderTop_iff_forall]
+  simp only [WithTop.coe_lt_coe]
 
 /-- In any integer degree, the Laurent coefficient of a product is the finite convolution
 over the interval determined by lower bounds on the two germ orders. -/

@@ -43,6 +43,9 @@ Hartogs' principle.
   have height one.
 * `TauCeti.isIntegrallyClosed_of_satisfiesSerreR_one_of_satisfiesSerreS_two`: a Noetherian ring
   satisfying `(R_1)` and `(S_2)` is integrally closed in its total ring of fractions.
+* `IsLocalRing.isRegularLocalRing_of_isIntegrallyClosed_of_ringKrullDim_le_one` and
+  `IsLocalRing.min_two_ringKrullDim_le_depth_of_isIntegrallyClosed`: a Noetherian integrally closed
+  local domain is regular in dimension at most one and has depth at least `min (2, dim R)`.
 * `TauCeti.satisfiesSerreR_one_of_forall_isIntegrallyClosed` and
   `TauCeti.satisfiesSerreS_two_of_forall_isIntegrallyClosed`: a Noetherian normal ring satisfies
   `(R_1)` and `(S_2)`.
@@ -168,6 +171,43 @@ theorem span_singleton_eq_iInf_comap_map (h : SatisfiesSerreS 2 R R) {b : R} (hb
 
 end Module.SatisfiesSerreS
 
+namespace IsLocalRing
+
+variable [IsLocalRing R] [IsDomain R] [IsIntegrallyClosed R]
+
+/-- **The local form of the `(R_1)` half of Serre's criterion.** A Noetherian integrally closed
+local domain of dimension at most one is regular: it is a field or a discrete valuation ring.
+Stacks, Lemma 10.157.4 (031S). -/
+@[stacks 031S "the local form of normal implies (R₁)"]
+theorem isRegularLocalRing_of_isIntegrallyClosed_of_ringKrullDim_le_one
+    (hdim : ringKrullDim R ≤ 1) : IsRegularLocalRing R := by
+  -- a principal ideal local domain is regular
+  suffices IsPrincipalIdealRing R from inferInstance
+  rcases hdim.lt_or_eq with hlt | heq
+  · have : Ring.KrullDimLE 0 R :=
+      Ring.krullDimLE_iff.2 (ENat.WithBot.lt_add_one_iff.mp (by simpa using hlt))
+    exact (Ring.KrullDimLE.isField_of_isReduced (R := R)).isPrincipalIdealRing
+  · have := IsDiscreteValuationRing.of_ringKrullDim_eq_one heq
+    infer_instance
+
+/-- **The local form of the `(S_2)` half of Serre's criterion.** A Noetherian integrally closed
+local domain `R` has depth at least `min (2, dim R)`. Stacks, Lemma 10.157.4 (031S). -/
+@[stacks 031S "the local form of normal implies (S₂)"]
+theorem min_two_ringKrullDim_le_depth_of_isIntegrallyClosed :
+    min 2 (ringKrullDim R) ≤ (depth (ModuleCat.of R R) : WithBot ℕ∞) := by
+  -- in dimension at least two the depth is at least two; otherwise `R` is Cohen–Macaulay
+  by_cases h2 : 2 ≤ ringKrullDim R
+  · refine (min_le_left _ _).trans ?_
+    rw [← WithBot.coe_ofNat, WithBot.coe_le_coe]
+    exact two_le_depth_of_isIntegrallyClosed h2
+  have : Ring.KrullDimLE 1 R := Ring.krullDimLE_iff.mpr
+    (ENat.WithBot.lt_add_one_iff.mp (by simpa [one_add_one_eq_two] using not_le.mp h2))
+  refine (min_le_right _ _).trans ?_
+  rw [← Module.supportDim_self_eq_ringKrullDim]
+  exact (Module.isCohenMacaulay_self_of_isDomain_of_krullDimLE_one).depth_eq.ge
+
+end IsLocalRing
+
 namespace TauCeti
 
 /-- A Noetherian ring satisfying `(R_1)` and `(S_2)` is integrally closed in its total ring of
@@ -212,19 +252,9 @@ theorem satisfiesSerreR_one_of_forall_isIntegrallyClosed
     Ring.SatisfiesSerreR 1 R := by
   refine Ring.satisfiesSerreR_iff.2 fun p _ hp ↦ ?_
   obtain ⟨_, _⟩ := h p
-  -- `R_p` has dimension at most one, so it is a field or a discrete valuation ring
-  have hdim : ringKrullDim (Localization.AtPrime p) ≤ 1 := by
-    rw [IsLocalization.AtPrime.ringKrullDim_eq_height p]
-    exact_mod_cast hp
-  -- a principal ideal local domain is regular
-  suffices IsPrincipalIdealRing (Localization.AtPrime p) from inferInstance
-  rcases hdim.lt_or_eq with hlt | heq
-  · have : Ring.KrullDimLE 0 (Localization.AtPrime p) :=
-      Ring.krullDimLE_iff.2 (ENat.WithBot.lt_add_one_iff.mp (by simpa using hlt))
-    have hfield := Ring.KrullDimLE.isField_of_isReduced (R := Localization.AtPrime p)
-    exact hfield.isPrincipalIdealRing
-  · have := IsDiscreteValuationRing.of_ringKrullDim_eq_one heq
-    infer_instance
+  refine IsLocalRing.isRegularLocalRing_of_isIntegrallyClosed_of_ringKrullDim_le_one ?_
+  rw [IsLocalization.AtPrime.ringKrullDim_eq_height p]
+  exact_mod_cast hp
 
 /-- **The `(S_2)` half of Serre's criterion.** A Noetherian ring whose local rings are integrally
 closed domains satisfies `(S_2)`. Stacks, Lemma 10.157.4 (031S). -/
@@ -235,16 +265,7 @@ theorem satisfiesSerreS_two_of_forall_isIntegrallyClosed
     Module.SatisfiesSerreS 2 R R := by
   refine Module.satisfiesSerreS_self_iff.2 fun p _ ↦ ?_
   obtain ⟨_, _⟩ := h p
-  -- in dimension at least two the depth is at least two; otherwise `R_p` is Cohen–Macaulay
-  by_cases h2 : 2 ≤ ringKrullDim (Localization.AtPrime p)
-  · refine (min_le_left _ _).trans ?_
-    rw [← WithBot.coe_natCast, WithBot.coe_le_coe]
-    exact_mod_cast IsLocalRing.two_le_depth_of_isIntegrallyClosed h2
-  have : Ring.KrullDimLE 1 (Localization.AtPrime p) := Ring.krullDimLE_iff.mpr
-    (ENat.WithBot.lt_add_one_iff.mp (by simpa [one_add_one_eq_two] using not_le.mp h2))
-  refine (min_le_right _ _).trans ?_
-  rw [← Module.supportDim_self_eq_ringKrullDim]
-  exact (Module.isCohenMacaulay_self_of_isDomain_of_krullDimLE_one).depth_eq.ge
+  exact_mod_cast IsLocalRing.min_two_ringKrullDim_le_depth_of_isIntegrallyClosed
 
 /-- **Serre's criterion for normality.** A Noetherian ring is normal, that is, every localization
 at a prime is an integrally closed domain, if and only if it satisfies `(R_1)` and `(S_2)`.

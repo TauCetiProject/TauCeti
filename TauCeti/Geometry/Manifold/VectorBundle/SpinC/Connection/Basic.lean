@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Manifold.FiberBundle.Principal.Connection.Affine
+public import TauCeti.Geometry.Manifold.FiberBundle.Principal.Connection.Affine.Basic
 public import TauCeti.Geometry.Manifold.VectorBundle.Associated.CovariantDerivative
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.ScalarOneForm
 public import TauCeti.Geometry.Manifold.VectorBundle.SpinC.Basic

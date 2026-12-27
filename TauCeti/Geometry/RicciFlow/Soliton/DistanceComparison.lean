@@ -8,7 +8,7 @@ module
 public import TauCeti.Geometry.RicciFlow.Soliton.Basic
 public import TauCeti.Geometry.Manifold.Riemannian.Distance.DirectionalSupport
 import TauCeti.Analysis.SpecialFunctions.SmoothTransition
-import TauCeti.Geometry.Manifold.Riemannian.Geodesic.Minimizing
+import TauCeti.Geometry.Manifold.Riemannian.Geodesic.Minimizing.Basic
 import TauCeti.Geometry.Manifold.Riemannian.Hessian.Geodesic
 import TauCeti.Geometry.Manifold.IsManifold.Basic
 

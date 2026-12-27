@@ -20,10 +20,13 @@ public import Mathlib.RingTheory.Localization.BaseChange
 public import TauCeti.Algebra.Category.ModuleCat.RestrictScalars
 public import TauCeti.Algebra.Homology.HomologicalComplex.Basic
 import TauCeti.Algebra.Homology.ModuleCat.Basic
+import TauCeti.Algebra.DirectSum.BaseChange
 import TauCeti.Algebra.DirectSum.IsCompl
 import TauCeti.LinearAlgebra.TensorProduct.Balanced.Extension
 import TauCeti.LinearAlgebra.TensorProduct.Cyclic
 import TauCeti.LinearAlgebra.TensorProduct.ScalarExtension
+import TauCeti.RingTheory.Flat.Descent
+import TauCeti.RingTheory.RingHom.FaithfullyFlat
 
 /-!
 # Change of rings
@@ -57,6 +60,9 @@ naturally for linear maps compatible with the change of coefficients
 extension of scalars along any ring homomorphism preserves finitely generated, finitely presented,
 and projective modules (`ModuleCat.finite_extendScalars_obj`,
 `ModuleCat.finitePresentation_extendScalars_obj`, `ModuleCat.projective_extendScalars_obj`).
+Conversely, a module is finitely generated and projective if its extensions of scalars along a
+finite family `R → Sᵢ` with `R → ∏ Sᵢ` faithfully flat are
+(`ModuleCat.finite_and_projective_of_extendScalars_of_faithfullyFlat_pi`).
 When `S` is flat over `R`, this extension of scalars is exact and so preserves finite limits
 (`ModuleCat.preservesFiniteLimits_extendScalars_algebraMap`). For modules in any universe,
 extension of scalars along a flat ring homomorphism preserves exact short complexes and homology
@@ -91,8 +97,10 @@ its extension of scalars (`ModuleCat.ExtendScalars.basis`, `ModuleCat.ExtendScal
 on which extended maps act by the matrix of the original map with entries mapped by `f`
 (`ModuleCat.ExtendScalars.map_basis`).
 Extension of scalars of a morphism `g` acts by `1 ⊗ m ↦ 1 ⊗ g m`
-(`ModuleCat.ExtendScalars.map_oneTmul`). For a direct sum decomposition `M = P ⊕ Q`, the extension
-of scalars is the direct sum of the spans of `1 ⊗ P` and `1 ⊗ Q`
+(`ModuleCat.ExtendScalars.map_oneTmul`), so if `g` has image in `I N` and `f I ⊆ I'`, its
+extension has image in `I' (S ⊗_{R,f} N)` (`ModuleCat.ExtendScalars.range_map_le_smul_top`).
+For a direct sum decomposition `M = P ⊕ Q`, the extension of scalars is the direct sum of the
+spans of `1 ⊗ P` and `1 ⊗ Q`
 (`ModuleCat.ExtendScalars.isCompl_span_image_oneTmul`), and a basis `(bᵢ)` of `P` gives the basis
 `1 ⊗ bᵢ` of the span of `1 ⊗ P` (`ModuleCat.ExtendScalars.basisSpanImageOneTmul`). The
 identifications `R ⊗_R M ≅ M` and `R₃ ⊗_{R₁} M ≅ R₃ ⊗_{R₂} (R₂ ⊗_{R₁} M)` send `1 ⊗ m` to `m` and
@@ -110,10 +118,15 @@ The inverse equivalence agrees with the original map on `1 ⊗ m`
 linearized squares is equivalent to pointwise intertwining
 (`ModuleCat.extendScalars_map_comp_extendScalarsHomEquivSemilinearMap_symm_eq_iff`).
 
-For ring endomorphisms `σ` of `R` and `σ'` of `S` with `σ' ∘ f = f ∘ σ`, a `σ`-semilinear map
-`g : M → N` extends to the `σ'`-semilinear map `S ⊗_{R,f} M → S ⊗_{R,f} N`,
-`s ⊗ m ↦ σ' s ⊗ g m` (`ModuleCat.ExtendScalars.mapSemilinear`); this is how a Frobenius on `M`
-extends along a homomorphism of rings with Frobenius lifts.
+For ring homomorphisms `f : R → S`, `f' : R' → S'`, `σ : R → R'` and `σ' : S → S'` with
+`σ' ∘ f = f' ∘ σ`, a `σ`-semilinear map `g : M → N` extends to the `σ'`-semilinear map
+`S ⊗_{R,f} M → S' ⊗_{R',f'} N`, `s ⊗ m ↦ σ' s ⊗ g m` (`ModuleCat.ExtendScalars.mapSemilinear`),
+compatibly with composition and with commuting squares
+(`ModuleCat.ExtendScalars.mapSemilinear_comp_mapSemilinear`,
+`ModuleCat.ExtendScalars.map_comp_mapSemilinear_of_comm`). This is how a Frobenius on `M` extends
+along a homomorphism of rings with Frobenius lifts. For the identity of `M` it gives the change of
+coefficients `S ⊗_{R,f} M → T ⊗_{R,g ∘ f} M` along `g : S → T`
+(`ModuleCat.ExtendScalars.coeffMap`).
 -/
 
 public section
@@ -493,6 +506,27 @@ theorem _root_.Module.rankAtStalk_extendScalars_obj_eq (M N : ModuleCat.{w} R)
   ext p
   rw [Module.rankAtStalk_extendScalars_obj, Module.rankAtStalk_extendScalars_obj, h]
 
+/-- **Finite projectivity descends along an fpqc covering family.** If `R → ∏ Sᵢ` is faithfully
+flat for a finite family of ring maps `fᵢ : R →+* Sᵢ`, and each extension of scalars
+`Sᵢ ⊗_{R,fᵢ} M` is a finitely generated projective `Sᵢ`-module, then `M` is a finitely generated
+projective `R`-module. -/
+theorem finite_and_projective_of_extendScalars_of_faithfullyFlat_pi {ι : Type*} [Finite ι]
+    {S : ι → Type*} [∀ i, CommRing (S i)] {f : ∀ i, R →+* S i}
+    (hf : (RingHom.pi f).FaithfullyFlat) {M : ModuleCat.{w} R}
+    (h : ∀ i, Module.Finite (S i) ((extendScalars (f i)).obj M) ∧
+      Module.Projective (S i) ((extendScalars (f i)).obj M)) :
+    Module.Finite R M ∧ Module.Projective R M := by
+  let (i : ι) : Algebra R (S i) := (f i).toAlgebra
+  have := (TauCeti.faithfullyFlat_pi_iff_module f).1 hf
+  let e (i : ι) := (extendScalarsAlgebraMapIso (R := R) (S := S i) M).toLinearEquiv
+  have (i : ι) : Module.Finite (S i) (TensorProduct R (S i) M) :=
+    have := (h i).1
+    .equiv (e i)
+  have (i : ι) : Module.Projective (S i) (TensorProduct R (S i) M) :=
+    have := (h i).2
+    .of_equiv (e i)
+  exact Module.finite_and_projective_of_tensorProduct_of_faithfullyFlat_pi (B := S)
+
 end FiniteProjective
 
 section Flat
@@ -590,6 +624,17 @@ theorem ExtendScalars.one_tmul_smul (M : ModuleCat.{w} R) (r : R) (m : M) :
   let := Module.compHom S f
   exact (TensorProduct.smul_tmul r (1 : S) m).symm.trans (congrArg (· ⊗ₜ[R] m) (mul_one (f r)))
 
+/-- In the extension of scalars along `f` and then `g`, `1 ⊗ (s ⊗ m) = g s ⊗ (1 ⊗ m)`. -/
+theorem ExtendScalars.one_tmul_tmul {T : Type*} [CommRing T] (g : S →+* T)
+    (M : ModuleCat.{w} R) (s : S) (m : M) :
+    TensorProduct.tmul S (M := (restrictScalars g).obj (of T T))
+        (N := (extendScalars f).obj M) (1 : T) (s ⊗ₜ[R,f] m) =
+      TensorProduct.tmul S (M := (restrictScalars g).obj (of T T))
+        (N := (extendScalars f).obj M) (g s) ((1 : S) ⊗ₜ[R,f] m) :=
+  -- `s ⊗ m = s • (1 ⊗ m)`, and `s` moves across the outer tensor sign as `g s`.
+  (congrArg (fun x : (extendScalars f).obj M ↦ (1 : T) ⊗ₜ[S,g] x)
+    (ExtendScalars.smul_one_tmul f s m).symm).trans (ExtendScalars.one_tmul_smul g _ s _)
+
 /-- The extension of scalars of a module generated by `m₀` is generated by `1 ⊗ m₀`. -/
 theorem ExtendScalars.span_singleton_one_tmul_eq_top
     {M : ModuleCat.{v} R} {m₀ : M} (h : Submodule.span R {m₀} = ⊤) :
@@ -640,6 +685,18 @@ theorem ExtendScalars.oneTmul_mem_smul_top {M : ModuleCat.{w} R} {I : Ideal R} {
       exact Submodule.smul_mem_smul (hf hr) Submodule.mem_top :
     I • ⊤ ≤ (I' • ⊤ : Submodule S _).comap (ExtendScalars.oneTmul f M)) hm
 
+variable {f} in
+/-- For `f I ⊆ I'`, the extension of scalars of a morphism with image in `I N` has image in
+`I' (S ⊗_{R,f} N)`. -/
+theorem ExtendScalars.range_map_le_smul_top {M N : ModuleCat.{w} R} {I : Ideal R} {I' : Ideal S}
+    (hf : I ≤ I'.comap f) {g : M ⟶ N} (hg : LinearMap.range g.hom ≤ I • ⊤) :
+    LinearMap.range ((extendScalars f).map g).hom ≤ I' • ⊤ := by
+  rw [LinearMap.range_eq_map, ← ExtendScalars.span_range_oneTmul f M, Submodule.map_span,
+    Submodule.span_le]
+  rintro _ ⟨_, ⟨m, rfl⟩, rfl⟩
+  rw [SetLike.mem_coe, ExtendScalars.map_oneTmul]
+  exact ExtendScalars.oneTmul_mem_smul_top hf (hg ⟨m, rfl⟩)
+
 /-- The basis `1 ⊗ bᵢ` of the extension of scalars along `f` of a module with basis `(bᵢ)`. -/
 noncomputable def ExtendScalars.basis {M : ModuleCat.{w} R} {ι : Type*}
     (b : Module.Basis ι R M) : Module.Basis ι S ((extendScalars f).obj M) :=
@@ -681,7 +738,7 @@ theorem ExtendScalars.isCompl_span_image_oneTmul {M : ModuleCat.{w} R} {P Q : Su
   let := f.toAlgebra
   rw [ExtendScalars.span_image_oneTmul_eq_baseChange,
     ExtendScalars.span_image_oneTmul_eq_baseChange]
-  exact (DirectSum.IsInternal.baseChange (S := S) _ h.isInternal_pair).isCompl_fin_two
+  exact h.baseChange S
 
 /-- For a direct summand `P` of `M` with a basis `(bᵢ)`, the elements `1 ⊗ bᵢ` form a basis of the
 submodule of the extension of scalars along `f` spanned by `1 ⊗ P`. -/
@@ -810,31 +867,99 @@ theorem extendScalars_map_comp_extendScalarsHomEquivSemilinearMap_symm_eq_iff
     (semilinearMapAddEquiv f N Q G) (semilinearMapAddEquiv f M P F) b).trans ?_
   exact (ModuleCat.hom_ext_iff.trans LinearMap.ext_iff).trans (forall_congr' fun _ ↦ eq_comm)
 
-variable {σ : R →+* R} {σ' : S →+* S}
+variable {R' S' : Type*} [CommRing R'] [CommRing S'] {f' : R' →+* S'} {σ : R →+* R'}
+  {σ' : S →+* S'}
 
-/-- For ring endomorphisms `σ` of `R` and `σ'` of `S` with `σ' ∘ f = f ∘ σ`, the extension of
-scalars of a `σ`-semilinear map `g : M → N`: the `σ'`-semilinear map
-`S ⊗_{R,f} M → S ⊗_{R,f} N`, `s ⊗ m ↦ σ' s ⊗ g m`. -/
-noncomputable def ExtendScalars.mapSemilinear {M N : ModuleCat.{w} R}
-    (h : σ'.comp f = f.comp σ) (g : M →ₛₗ[σ] N) :
-    (extendScalars f).obj M →ₛₗ[σ'] (extendScalars f).obj N :=
+/-- For ring homomorphisms `f : R → S`, `f' : R' → S'`, `σ : R → R'` and `σ' : S → S'` with
+`σ' ∘ f = f' ∘ σ`, the extension of scalars of a `σ`-semilinear map `g : M → N`: the
+`σ'`-semilinear map `S ⊗_{R,f} M → S' ⊗_{R',f'} N`, `s ⊗ m ↦ σ' s ⊗ g m`. -/
+noncomputable def ExtendScalars.mapSemilinear {M : ModuleCat.{w} R} {N : ModuleCat.{w} R'}
+    (h : σ'.comp f = f'.comp σ) (g : M →ₛₗ[σ] N) :
+    (extendScalars f).obj M →ₛₗ[σ'] (extendScalars f').obj N :=
   -- With `S` an `R`-algebra through `f`, `S ⊗_{R,f} M` is `S ⊗[R] M`.
   letI := f.toAlgebra
-  LinearMap.baseChangeₛₗ (A := S) (B := S) (τ := σ') g fun r ↦ RingHom.congr_fun h r
+  letI := f'.toAlgebra
+  LinearMap.baseChangeₛₗ (A := S) (B := S') (τ := σ') g fun r ↦ RingHom.congr_fun h r
 
-variable {f} {M N : ModuleCat.{w} R} (h : σ'.comp f = f.comp σ) (g : M →ₛₗ[σ] N)
+section
+
+variable {f} {M : ModuleCat.{w} R} {N : ModuleCat.{w} R'} (h : σ'.comp f = f'.comp σ)
+  (g : M →ₛₗ[σ] N)
 
 @[simp]
 theorem ExtendScalars.mapSemilinear_tmul (s : S) (m : M) :
-    ExtendScalars.mapSemilinear f h g (s ⊗ₜ[R,f] m) = σ' s ⊗ₜ[R,f] g m :=
+    ExtendScalars.mapSemilinear f h g (s ⊗ₜ[R,f] m) = σ' s ⊗ₜ[R',f'] g m :=
   letI := f.toAlgebra
-  LinearMap.baseChangeₛₗ_tmul (A := S) (B := S) (τ := σ') g (fun r ↦ RingHom.congr_fun h r) s m
+  letI := f'.toAlgebra
+  LinearMap.baseChangeₛₗ_tmul (A := S) (B := S') (τ := σ') g (fun r ↦ RingHom.congr_fun h r) s m
 
 @[simp]
 theorem ExtendScalars.mapSemilinear_oneTmul (m : M) :
     ExtendScalars.mapSemilinear f h g (ExtendScalars.oneTmul f M m) =
-      ExtendScalars.oneTmul f N (g m) :=
-  (ExtendScalars.mapSemilinear_tmul h g 1 m).trans (congrArg (· ⊗ₜ[R,f] g m) (map_one σ'))
+      ExtendScalars.oneTmul f' N (g m) :=
+  (ExtendScalars.mapSemilinear_tmul h g 1 m).trans (congrArg (· ⊗ₜ[R',f'] g m) (map_one σ'))
+
+/-- The extension of scalars of the identity, along the identity of `S`, is the identity. -/
+@[simp]
+theorem ExtendScalars.mapSemilinear_id :
+    ExtendScalars.mapSemilinear f ((RingHom.id_comp f).trans (RingHom.comp_id f).symm)
+      (LinearMap.id : M →ₗ[R] M) = LinearMap.id :=
+  letI := f.toAlgebra
+  (LinearMap.baseChangeₛₗ_eq_baseChange (A := S) _ _).trans LinearMap.baseChange_id
+
+/-- The extensions of scalars of two composable semilinear maps compose to that of the
+composite. -/
+theorem ExtendScalars.mapSemilinear_comp_mapSemilinear {R'' S'' : Type*} [CommRing R'']
+    [CommRing S''] {f'' : R'' →+* S''} {τ : R' →+* R''} {τ' : S' →+* S''} {ρ : R →+* R''}
+    {ρ' : S →+* S''} [RingHomCompTriple σ τ ρ] [RingHomCompTriple σ' τ' ρ']
+    {P : ModuleCat.{w} R''} (hτ : τ'.comp f' = f''.comp τ) (g' : N →ₛₗ[τ] P) :
+    (ExtendScalars.mapSemilinear f' hτ g').comp (ExtendScalars.mapSemilinear f h g) =
+      ExtendScalars.mapSemilinear f (σ := ρ) (σ' := ρ') (by
+        rw [← RingHomCompTriple.comp_eq (σ₁₂ := σ') (σ₂₃ := τ') (σ₁₃ := ρ'),
+          ← RingHomCompTriple.comp_eq (σ₁₂ := σ) (σ₂₃ := τ) (σ₁₃ := ρ), RingHom.comp_assoc, h,
+          ← RingHom.comp_assoc, hτ, RingHom.comp_assoc]) (g'.comp g) :=
+  letI := f.toAlgebra
+  letI := f'.toAlgebra
+  letI := f''.toAlgebra
+  LinearMap.baseChangeₛₗ_comp_baseChangeₛₗ (A := S) (B := S') (C := S'') g' g
+    (fun r ↦ RingHom.congr_fun hτ r) (fun r ↦ RingHom.congr_fun h r)
+
+/-- Extension of scalars preserves a commuting square of two morphisms `p`, `q` and two semilinear
+maps `g`, `g'`. -/
+theorem ExtendScalars.map_comp_mapSemilinear_of_comm {M' : ModuleCat.{w} R}
+    {N' : ModuleCat.{w} R'} {g' : M' →ₛₗ[σ] N'} {p : M ⟶ M'} {q : N ⟶ N'}
+    (hpq : q.hom.comp g = g'.comp p.hom) :
+    ((extendScalars f').map q).hom.comp (ExtendScalars.mapSemilinear f h g) =
+      (ExtendScalars.mapSemilinear f h g').comp ((extendScalars f).map p).hom :=
+  letI := f.toAlgebra
+  letI := f'.toAlgebra
+  LinearMap.baseChange_comp_baseChangeₛₗ_of_comm (A := S) (B := S') (τ := σ') hpq
+    fun r ↦ RingHom.congr_fun h r
+
+end
+
+section CoeffMap
+
+variable {T : Type*} [CommRing T] (g : S →+* T) (M : ModuleCat.{w} R)
+
+/-- The map `S ⊗_{R,f} M → T ⊗_{R,g ∘ f} M`, `s ⊗ m ↦ g s ⊗ m`, induced by a ring homomorphism
+`g : S →+* T` of coefficients, semilinear along `g`. -/
+noncomputable def ExtendScalars.coeffMap :
+    (extendScalars f).obj M →ₛₗ[g] (extendScalars (g.comp f)).obj M :=
+  ExtendScalars.mapSemilinear f (σ := RingHom.id R) rfl LinearMap.id
+
+@[simp]
+theorem ExtendScalars.coeffMap_tmul (s : S) (m : M) :
+    ExtendScalars.coeffMap f g M (s ⊗ₜ[R,f] m) = g s ⊗ₜ[R,g.comp f] m :=
+  ExtendScalars.mapSemilinear_tmul _ _ s m
+
+@[simp]
+theorem ExtendScalars.coeffMap_oneTmul (m : M) :
+    ExtendScalars.coeffMap f g M (ExtendScalars.oneTmul f M m) =
+      ExtendScalars.oneTmul (g.comp f) M m :=
+  ExtendScalars.mapSemilinear_oneTmul _ _ m
+
+end CoeffMap
 
 end Semilinear
 

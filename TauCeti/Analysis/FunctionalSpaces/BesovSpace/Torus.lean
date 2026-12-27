@@ -951,19 +951,9 @@ theorem norm_le_of_forall_rpow_mul_norm_le_sum_Ico {K : ℝ} (hK : 0 ≤ K) {L :
     (h : ∀ j : ℕ, 2 ^ (s * j) * ‖littlewoodPaleyBlockLp φ p j v.coeff‖ ≤
       K * ∑ k ∈ Finset.Ico (j - L) (j + L), ‖b k‖) :
     ‖v‖ ≤ K * (2 * L) * ‖b‖ := by
-  -- The window sums of the `‖bₖ‖`, as an element of `ℓ^q`.
-  obtain ⟨w, hw, hwn⟩ := lp.exists_eq_sum_Ico_sub_add_and_norm_le (lp.toNorm b) L
-  rw [← norm_weightedBlocks]
-  calc ‖v.weightedBlocks‖ ≤ ‖K • w‖ :=
-        lp.norm_mono (zero_lt_one.trans_le Fact.out).ne' fun j ↦ by
-          rw [norm_weightedBlocks_apply, FunLike.coe_smul, Pi.smul_apply, smul_eq_mul, hw]
-          simp only [lp.coe_toNorm]
-          exact (h j).trans (Real.le_norm_self _)
-    _ = K * ‖w‖ := by rw [norm_smul, Real.norm_of_nonneg hK]
-    _ ≤ K * (2 * L * ‖b‖) := by
-        gcongr
-        exact hwn.trans_eq (by rw [lp.norm_toNorm])
-    _ = K * (2 * L) * ‖b‖ := by ring
+  obtain ⟨w, hw, hwn⟩ := lp.exists_eq_and_norm_le_of_forall_norm_le_sum_Ico_sub_add hK b
+    (f := fun j ↦ v.weightedBlocks j) fun j ↦ by rw [norm_weightedBlocks_apply]; exact h j
+  rwa [← norm_weightedBlocks, lp.ext (funext hw).symm]
 
 /-- **Window bounds.** If each weighted block `2^{js} ‖Δ'ⱼ v‖` of `v`, taken in a periodic Besov
 space built from a bump function `φ'`, is at most `K` times the sum of the weighted blocks
@@ -1036,7 +1026,7 @@ private theorem norm_le_of_coeff_eq_of_lt (hs : s' < s) {u : BesovSpace φ s p q
     {v : BesovSpace φ s' p q'} (h : u.coeff = v.coeff) :
     ‖v‖ ≤ (1 - 2 ^ (s' - s))⁻¹ * ‖u‖ := by
   rw [← norm_weightedBlocks, mul_comm]
-  refine lp.norm_le_of_norm_le_geometric (by positivity)
+  refine lp.norm_le_of_norm_le_geometric
     (Real.rpow_lt_one_of_one_lt_of_neg one_lt_two (sub_neg.2 hs)) fun j ↦ ?_
   rw [norm_weightedBlocks_apply, ← h, ← Real.rpow_sub_pow_mul_rpow_mul_natCast two_pos s' s j,
     mul_assoc, mul_comm ‖u‖]

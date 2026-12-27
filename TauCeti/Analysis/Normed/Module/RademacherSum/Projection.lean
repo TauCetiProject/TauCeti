@@ -55,7 +55,7 @@ theorem eLpNorm_rademacherProjection_eq_ofReal_rademacherMoment
       (fun ε : ι → ℤˣ ↦ ∑ i, ε i • walshCoeff f {i}) := by
     ext ε
     simp only [Function.comp_apply, rademacherProjection_apply,
-      walsh_singleton_signCubeEquiv, Int.cast_smul_eq_zsmul, Units.smul_def]
+      sum_walsh_singleton_signCubeEquiv_smul]
   rw [hs, eLpNorm_sum_units_smul_eq_ofReal_rademacherMoment hp] at h
   exact h.symm
 

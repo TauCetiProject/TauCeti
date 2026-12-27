@@ -68,7 +68,8 @@ None of these identities uses a property of `C`.
 * `TauCeti.ConstantFormSimilitude.definingHopfIdeal`: the Hopf ideal its entries generate, and
   `definingHopfIdeal_toIdeal_le_ker_iff`, the criterion for a coordinate morphism to kill it.
 * `TauCeti.ConstantFormSimilitude.coordinateMap`: the quotient coordinate morphism, with
-  `coordinateMap_relationMatrix`: the relations `X C Xᵀ = r C` hold in the quotient.
+  `coordinateMap_relationMatrix`: the relations `X C Xᵀ = r C` hold in the quotient, also written
+  with the generic matrix of `GLₙ` in `coordinateMap_inl_genericMatrix_mul_mul_transpose_apply`.
 * `TauCeti.ConstantFormSimilitude.groupScheme` and `TauCeti.ConstantFormSimilitude.inclusion`:
   the similitude group scheme and its closed immersion into `GLₙ × 𝔾_m`.
 * `TauCeti.ConstantFormSimilitude.multiplier` and
@@ -135,6 +136,12 @@ noncomputable def inr : _root_.CommHopfAlgCat.of R R[T;T⁻¹] ⟶ ambientHopfAl
 /-- The generic matrix of the `GLₙ` factor, read in the ambient product coordinate algebra. -/
 noncomputable def matrixCoord : Matrix (Fin n) (Fin n) (ambientHopfAlgebra R n) :=
   (GeneralLinear.genericMatrix R n).map (inl R n).hom
+
+/-- The generic matrix of the product is the image of that of `GLₙ` under the left tensor
+inclusion. -/
+theorem matrixCoord_def :
+    matrixCoord R n = (GeneralLinear.genericMatrix R n).map (inl R n).hom := by
+  rw [matrixCoord]
 
 /-- The coordinate `T` of the `𝔾_m` factor, read in the ambient product coordinate algebra: the
 multiplier coordinate. -/
@@ -389,6 +396,27 @@ theorem coordinateMap_relationMatrix (i j : Fin n) :
   exact (CommHopfAlgCat.mkQuotient_eq_zero_iff _ _ _).mpr
     (HopfIdeal.mem_toIdeal.mp (definingHopfIdeal_toIdeal R n C ▸
       Ideal.subset_span (relationMatrix_mem_relationSet R n C i j)))
+
+/-- In the coordinate Hopf algebra of the similitude group scheme of `C`, the image of the generic
+matrix `X` of `GLₙ` satisfies `X C Xᵀ = r C`, for the multiplier coordinate `r`. -/
+theorem coordinateMap_inl_genericMatrix_mul_mul_transpose_apply (i j : Fin n) :
+    (coordinateMap R n C).hom ((inl R n).hom ((GeneralLinear.genericMatrix R n *
+        C.map (algebraMap R (GeneralLinear.coordinateHopfAlgebra R n)) *
+          (GeneralLinear.genericMatrix R n)ᵀ) i j)) =
+      (coordinateMap R n C).hom (multiplierCoord R n) * algebraMap R _ (C i j) := by
+  have h := coordinateMap_relationMatrix R n C i j
+  rw [relationMatrix_def, Matrix.sub_apply, map_sub, sub_eq_zero, Matrix.smul_apply, smul_eq_mul,
+    map_mul] at h
+  have hC : (C.map (algebraMap R (GeneralLinear.coordinateHopfAlgebra R n))).map (inl R n).hom =
+      C.map (algebraMap R (ambientHopfAlgebra R n)) := by
+    ext a b
+    simp only [Matrix.map_apply, AlgHomClass.commutes]
+  have hX : (GeneralLinear.genericMatrix R n *
+        C.map (algebraMap R (GeneralLinear.coordinateHopfAlgebra R n)) *
+          (GeneralLinear.genericMatrix R n)ᵀ).map (inl R n).hom =
+      matrixCoord R n * C.map (algebraMap R _) * (matrixCoord R n)ᵀ := by
+    rw [matrixCoord_def, Matrix.map_mul, Matrix.map_mul, Matrix.transpose_map, hC]
+  rw [← Matrix.map_apply (f := (inl R n).hom), hX, h, Matrix.map_apply, AlgHomClass.commutes]
 
 /-! ### The group scheme, its closed immersion and the multiplier -/
 

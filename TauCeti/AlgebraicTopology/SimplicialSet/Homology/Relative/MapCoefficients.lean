@@ -44,20 +44,21 @@ open SSetPair
 namespace CategoryTheory.Functor
 
 variable {C D : Type*} [Category* C] [Category* D] [Preadditive C] [Preadditive D]
-  [HasCoproducts.{w} C] [HasCoproducts.{w} D] (F : C ⥤ D) [F.Additive] (R : C)
+  [HasCoproducts.{w} C] (F : C ⥤ D) [F.Additive] (R : C)
 
 /-- An additive functor `F` preserves the cokernel `C(Y, X; R)` of the map `C(X; R) ⟶ C(Y; R)` of
 chain complexes of a pair `X ⟶ Y`, since this map splits in each degree. -/
 def isColimitMapRelativeChainComplexπ (P : SSetPair.{w}) :
     IsColimit (CokernelCofork.ofπ ((F.mapHomologicalComplex (.down ℕ)).map (P.chainComplexπ R))
       ((P.chainComplexShortComplex R).map (F.mapHomologicalComplex (.down ℕ))).zero) :=
-  have := hasFiniteCoproducts_of_hasCoproducts.{w} D
-  have : HasZeroObject D := hasZeroObject_of_hasInitial_object
+  have := hasFiniteCoproducts_of_hasCoproducts.{w} C
+  have : HasZeroObject C := hasZeroObject_of_hasInitial_object
+  have : HasZeroObject D := F.hasZeroObject_of_additive
   HomologicalComplex.isColimitOfEval _ _ fun n ↦
     (CokernelCofork.isColimitMapCoconeEquiv _ _).symm
       ((chainComplexXSplitting R P n).map F).gIsCokernel
 
-variable [∀ T : Type w, PreservesColimitsOfShape (Discrete T) F]
+variable [HasCoproducts.{w} D] [∀ T : Type w, PreservesColimitsOfShape (Discrete T) F]
 
 /-- The component at a pair of `CategoryTheory.Functor.relativeChainComplexFunctorObjCompMapIso`:
 the map of cokernels

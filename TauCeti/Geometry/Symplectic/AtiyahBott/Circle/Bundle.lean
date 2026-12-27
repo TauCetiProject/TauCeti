@@ -9,7 +9,7 @@ public import TauCeti.Geometry.Lie.Exponential.Circle
 public import TauCeti.Geometry.Manifold.FiberBundle.Principal.Gauge.Commutative
 public import TauCeti.Geometry.Manifold.FiberBundle.Principal.Gauge.FlatModuli
 public import TauCeti.Geometry.Symplectic.AtiyahBott.Circle.Surface
-import TauCeti.Geometry.Manifold.FiberBundle.Principal.Connection.Affine
+import TauCeti.Geometry.Manifold.FiberBundle.Principal.Connection.Affine.Basic
 import TauCeti.Geometry.Lie.MaurerCartan.Circle
 import TauCeti.Geometry.Lie.Subgroup.Commutative
 

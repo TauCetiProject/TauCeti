@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Lie.SerreConstruction
 public import Mathlib.Algebra.Lie.Sl2
 public import TauCeti.Algebra.Lie.Presentation.Basic
 public import TauCeti.Algebra.Lie.Quotient
+public import TauCeti.Algebra.Lie.Sl2.TripleOrZero.Basic
 
 /-!
 # The Serre presentation: generators, relations, and the universal property
@@ -135,14 +136,19 @@ variable {R CM} {H E F : B → L}
 
 /-! ### Cartan weights and simple `sl₂` triples -/
 
-/-- A nonzero Cartan generator at a diagonal entry two forms an `sl₂` triple with its
+/-- A Cartan generator at a diagonal entry two forms a zero-inclusive `sl₂` triple with its
 raising and lowering generators. -/
-theorem isSl2Triple (hs : IsSerreSystem R CM H E F) {i : B}
-    (hii : CM i i = 2) (hH : H i ≠ 0) : IsSl2Triple (H i) (E i) (F i) where
-  h_ne_zero := hH
+theorem isSl2TripleOrZero (hs : IsSerreSystem R CM H E F) {i : B}
+    (hii : CM i i = 2) : IsSl2TripleOrZero (H i) (E i) (F i) where
   lie_e_f := hs.lie_E_F_self i
   lie_h_e_nsmul := by simpa [hii, two_smul] using hs.lie_H_E i i
   lie_h_f_nsmul := by simpa [hii, two_smul] using hs.lie_H_F i i
+
+/-- A nonzero Cartan generator at a diagonal entry two forms an `sl₂` triple with its
+raising and lowering generators. -/
+theorem isSl2Triple (hs : IsSerreSystem R CM H E F) {i : B}
+    (hii : CM i i = 2) (hH : H i ≠ 0) : IsSl2Triple (H i) (E i) (F i) :=
+  (hs.isSl2TripleOrZero hii).isSl2Triple hH
 
 /-- The raising weight relation with the Cartan entry read in the base ring. -/
 theorem lie_H_E_smul (hs : IsSerreSystem R CM H E F) (i j : B) :

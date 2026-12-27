@@ -80,4 +80,11 @@ theorem toLieHom_mul (k k' : K) :
     Ad.toLieHom (k * k') = (Ad.toLieHom k).comp (Ad.toLieHom k') :=
   LieHom.ext fun x ↦ by simp
 
+/-- The Lie algebra morphisms of a representation restricted along `f` are those of the images
+under `f`. -/
+@[simp]
+theorem toLieHom_comp {K' : Type*} [Monoid K'] (f : K' →* K) (k : K') :
+    toLieHom (Ad.comp f) k = Ad.toLieHom (f k) :=
+  LieHom.ext fun x ↦ by simp
+
 end Representation

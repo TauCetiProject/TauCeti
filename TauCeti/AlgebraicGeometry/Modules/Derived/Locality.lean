@@ -8,6 +8,7 @@ module
 import TauCeti.Algebra.Homology.DerivedCategory.ExactFunctor
 import TauCeti.Algebra.Homology.DerivedCategory.TStructure
 public import TauCeti.AlgebraicGeometry.Modules.Derived.Restrict
+import TauCeti.AlgebraicGeometry.Modules.Sheaf
 
 /-!
 # Local detection in the derived category of a scheme
@@ -15,7 +16,8 @@ public import TauCeti.AlgebraicGeometry.Modules.Derived.Restrict
 Derived restriction to the members of an open cover jointly detects isomorphisms and zero
 objects. These criteria reduce, via cohomology sheaves and the cone of a morphism, to the fact that
 a module sheaf is zero when its restrictions to an open cover are zero
-(`AlgebraicGeometry.Scheme.Modules.isZero_iff_of_iSup_eq_top`).
+(`AlgebraicGeometry.Scheme.Modules.isZero_iff_of_iSup_eq_top`). On an empty scheme every object of
+the derived category is zero (`AlgebraicGeometry.Scheme.Modules.isZero_derivedCategory_of_isEmpty`).
 -/
 
 public section
@@ -44,6 +46,11 @@ theorem isZero_derivedCategory_iff_of_iSup_eq_top (K : DerivedCategory X.Modules
       ((homologyFunctor (U i).toScheme.Modules n).map_isZero (h i)).of_iso
         (((restrictFunctor (U i).ι).mapDerivedCategoryCompHomologyFunctorIso n).app K).symm
   exact (isZero_iff_forall_isZero_homologyFunctor_obj K).2 hz
+
+/-- Every object of the derived category of module sheaves on an empty scheme is zero. -/
+theorem isZero_derivedCategory_of_isEmpty [IsEmpty X] (K : DerivedCategory X.Modules) :
+    IsZero K :=
+  (isZero_iff_forall_isZero_homologyFunctor_obj K).2 fun _ ↦ isZero_of_isEmpty _
 
 include hU in
 /-- A morphism in the derived category of module sheaves is invertible if and only if its

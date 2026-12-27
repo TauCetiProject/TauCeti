@@ -168,6 +168,15 @@ theorem mem_unitary_iff_star_eq_inv : (u : R) ∈ unitary R ↔ star (u : R) = �
   ⟨fun h ↦ (u.inv_eq_of_mul_eq_one_left (Unitary.star_mul_self_of_mem h)).symm,
     fun h ↦ u.isUnit.mem_unitary_of_star_mul_self (h ▸ u.inv_mul)⟩
 
+/-- The conjugate of a unit `x` by `c` is unitary if and only if `x` preserves
+`star c * c` under the action `A ↦ star x * A * x`. -/
+theorem conj_mem_unitarySubgroup_iff (c x : Rˣ) :
+    MulAut.conj c x ∈ unitarySubgroup Rˣ ↔
+      star x.val * (star c.val * c.val) * x.val = star c.val * c.val := by
+  rw [mem_unitarySubgroup_iff, MulAut.conj_apply, Unitary.mul_inv_mem_iff, star_mul]
+  simp only [mul_assoc]
+  exact ⟨fun h ↦ congrArg Units.val h, fun h ↦ Units.ext h⟩
+
 /-- The adjoint of the inverse of a unit whose underlying element is unitary is the unit. -/
 theorem star_inv_eq_of_mem_unitary (h : (u : R) ∈ unitary R) : star (↑u⁻¹ : R) = u := by
   rw [← mem_unitary_iff_star_eq_inv.1 h, star_star]

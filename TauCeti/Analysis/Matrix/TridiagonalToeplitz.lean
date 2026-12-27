@@ -111,24 +111,21 @@ theorem tridiagonalToeplitz_apply_eq_zero {n : ℕ} (a b : R) {i j : Fin n}
 theorem tridiagonalToeplitz_add (n : ℕ) (a b a' b' : R) :
     tridiagonalToeplitz n a b + tridiagonalToeplitz n a' b' =
       tridiagonalToeplitz n (a + a') (b + b') := by
-  ext i j
-  simp only [Matrix.add_apply, tridiagonalToeplitz_apply]
-  split_ifs <;> simp
+  simp only [tridiagonalToeplitz_def, jacobiMatrix_add]
+  rfl
 
 /-- Tridiagonal Toeplitz matrices subtract entrywise in their coefficients. -/
 theorem tridiagonalToeplitz_sub (n : ℕ) (a b a' b' : R) :
     tridiagonalToeplitz n a b - tridiagonalToeplitz n a' b' =
       tridiagonalToeplitz n (a - a') (b - b') := by
-  ext i j
-  simp only [Matrix.sub_apply, tridiagonalToeplitz_apply]
-  split_ifs <;> simp
+  simp only [tridiagonalToeplitz_def, jacobiMatrix_sub]
+  rfl
 
 /-- A scalar multiple of a tridiagonal Toeplitz matrix is tridiagonal Toeplitz. -/
 theorem smul_tridiagonalToeplitz (n : ℕ) (c a b : R) :
     c • tridiagonalToeplitz n a b = tridiagonalToeplitz n (c * a) (c * b) := by
-  ext i j
-  simp only [Matrix.smul_apply, tridiagonalToeplitz_apply, smul_eq_mul]
-  split_ifs <;> simp
+  simp only [tridiagonalToeplitz_def, smul_jacobiMatrix]
+  rfl
 
 /-- The tridiagonal Toeplitz matrix with coefficients `1` and `0` is the identity. -/
 @[simp]

@@ -10,7 +10,9 @@ import Mathlib.Algebra.Polynomial.Degree.SmallDegree
 import Mathlib.Analysis.Convex.Combination
 import Mathlib.Analysis.Convex.Topology
 import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
+import TauCeti.Algebra.Order.Interval.Set.Ring
 import TauCeti.Analysis.Calculus.IteratedDeriv.Within
+import TauCeti.MeasureTheory.Integral.IntervalIntegral.Basic
 
 /-!
 # The composite midpoint rule
@@ -158,38 +160,23 @@ private theorem exists_midpoint_error_eq_sum {f : ℝ → ℝ} {a b : ℝ} (hab 
       (∫ y in a..b, f y) - midpointRule f n a b =
         ((b - a) / n) ^ 3 / 24 * ∑ i, iteratedDerivWithin 2 f (Icc a b) (ξ i) := by
   have hnR : (0 : ℝ) < n := by exact_mod_cast hn
-  let h := (b - a) / n
-  let u := fun i : ℕ => a + i * h
+  set h := (b - a) / n
   have hh : 0 < h := div_pos (sub_pos.mpr hab) hnR
-  have hend : u n = b := by dsimp [u, h]; field_simp; ring
-  have hsub (i : Fin n) : Icc (u i) (u (i + 1)) ⊆ Icc a b := by
-    have hi : (i : ℝ) + 1 ≤ n := by exact_mod_cast i.isLt
-    intro x hx
-    obtain ⟨hl, hr⟩ := hx
-    dsimp [u] at hl hr hend
-    push_cast at hr
-    constructor <;> nlinarith [mul_nonneg (Nat.cast_nonneg i.val) hh.le,
-      mul_le_mul_of_nonneg_right hi hh.le]
-  have hstep (i : Fin n) : u i < u (i + 1) := by dsimp [u]; push_cast; nlinarith
+  have hend : a + n * h = b := by simp only [h]; field_simp; ring
+  have hsub (i : Fin n) : Icc (a + i * h) (a + (i + 1) * h) ⊆ Icc a b :=
+    hend ▸ Icc_add_mul_subset_Icc_add_mul i.isLt
+  have hstep (i : ℕ) : a + i * h < a + (i + 1) * h := by linarith
   choose ξ hξ herr using fun i : Fin n =>
     exists_midpoint_panel_error_eq (hstep i) (hsub i) hf
   refine ⟨ξ, hξ, ?_⟩
-  have hint (i : ℕ) (hi : i < n) : IntervalIntegrable f volume (u i) (u (i + 1)) :=
-    (hf.continuousOn.mono (hsub ⟨i, hi⟩)).intervalIntegrable_of_Icc (hstep ⟨i, hi⟩).le
-  have hsum := sum_integral_adjacent_intervals hint
+  have hint (i : ℕ) (hi : i < n) : IntervalIntegrable f volume (a + i * h) (a + (i + 1) * h) :=
+    (hf.continuousOn.mono (hsub ⟨i, hi⟩)).intervalIntegrable_of_Icc (hstep i).le
+  have hsum := TauCeti.intervalIntegral.sum_integral_adjacent_intervals_add_mul hint
   have hmid := sum_midpointRule_one_adjacent_intervals f n a h
-  have hzero : u 0 = a := by simp [u]
-  rw [hzero, hend] at hsum
-  have hend' : a + n * h = b := hend
-  rw [hend'] at hmid
-  rw [← hsum, ← hmid, ← Finset.sum_sub_distrib, ← Fin.sum_univ_eq_sum_range]
-  rw [Finset.mul_sum]
-  apply Finset.sum_congr rfl
-  intro i _hi
-  have hw : u (i + 1) - u i = h := by dsimp [u]; push_cast; ring
-  have he := herr i
-  rw [hw] at he
-  simpa only [u, Nat.cast_add, Nat.cast_one] using he
+  rw [hend] at hsum hmid
+  rw [← hsum, ← hmid, ← Finset.sum_sub_distrib, ← Fin.sum_univ_eq_sum_range, Finset.mul_sum]
+  refine Finset.sum_congr rfl fun i _ ↦ ?_
+  rw [herr i, show a + (i + 1) * h - (a + i * h) = h by ring]
 
 /-- **Composite midpoint error, mean value form.** For a `C²` function on `[a, b]` and `n > 0`,
 the integral minus the midpoint rule is `(b - a) * ((b - a) / n) ^ 2 / 24` times the second

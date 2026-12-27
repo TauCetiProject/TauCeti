@@ -258,18 +258,9 @@ theorem isFredholm_trajectoryOperator_iff (hA : Continuous A) {Aminus Aplus : E 
     exact not_isFredholm_trajectoryOperator_of_not_injective_of_tendsto_atBot AL hAL hbot h hF
   · by_contra h
     exact not_isFredholm_trajectoryOperator_of_not_injective_of_tendsto_atTop AL hAL htop h hF
-  -- Injective operators on a finite-dimensional space are bounded below, and a symmetric operator
-  -- bounded below has a Lyapunov form.
-  have hlyap {B : E →L[ℝ] E} (hBsym : (B : E →ₗ[ℝ] E).IsSymmetric)
-      (hB : Function.Injective B) : B.HasLyapunovForm := by
-    obtain ⟨K, -, hK⟩ := (B : E →ₗ[ℝ] E).injective_iff_antilipschitz.1 hB
-    refine ContinuousLinearMap.hasLyapunovForm_of_isSymmetric hBsym
-      (α := ((K : ℝ) + 1)⁻¹) (by positivity) fun v ↦ ?_
-    rw [inv_mul_le_iff₀ (by positivity)]
-    calc ‖v‖ ≤ K * ‖B v‖ := ZeroHomClass.bound_of_antilipschitz (B : E →ₗ[ℝ] E) hK v
-      _ ≤ ((K : ℝ) + 1) * ‖B v‖ := by gcongr; linarith
-  exact isFredholm_trajectoryOperator_of_hasLyapunovForm hA (hlyap hminus hm) (hlyap hplus hp) hbot
-    htop AL hAL
+  exact isFredholm_trajectoryOperator_of_hasLyapunovForm hA
+    (ContinuousLinearMap.hasLyapunovForm_of_isSymmetric_of_injective hminus hm)
+    (ContinuousLinearMap.hasLyapunovForm_of_isSymmetric_of_injective hplus hp) hbot htop AL hAL
 
 /-- **The index of the trajectory operator with hyperbolic limits.** Under the hypotheses of
 `TauCeti.WeakDerivStep.isFredholm_trajectoryOperator_of_hasLyapunovForm`, the index of

@@ -96,10 +96,9 @@ private theorem fundamentalWeight_cartanBasis_equiv (i : Fin t.rank)
   have h : (t.fundamentalWeight ht (σ i)).comp
       ((t.cartanBasis ht).equiv (t.cartanBasis ht) σ).toLinearMap = t.fundamentalWeight ht i :=
     (t.cartanBasis ht).ext fun k => by
-      have hb (j : Fin t.rank) : t.cartanBasis ht j = (t.lieBasis ht).h' j :=
-        Subtype.ext (t.coe_cartanBasis ht j)
-      rw [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, Basis.equiv_apply, hb, hb,
-        fundamentalWeight_apply_h', fundamentalWeight_apply_h']
+      rw [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, Basis.equiv_apply,
+        cartanBasis_apply, cartanBasis_apply, fundamentalWeight_apply_h',
+        fundamentalWeight_apply_h']
       simp only [σ.injective.eq_iff]
   exact congr($h x)
 

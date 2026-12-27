@@ -9,8 +9,12 @@ public import Mathlib.Analysis.CStarAlgebra.Matrix
 public import Mathlib.Analysis.Matrix.Order
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import TauCeti.Analysis.Matrix.L2OpNorm
+import TauCeti.Analysis.Matrix.Order
 import Mathlib.MeasureTheory.Integral.Bochner.ContinuousLinearMap
 import Mathlib.Topology.Algebra.Module.FiniteDimension
+import TauCeti.Analysis.Matrix.Resolvent.HermitianDilation
+import TauCeti.LinearAlgebra.Matrix.PosSemidef
+import TauCeti.MeasureTheory.Integral.PosSemidef
 
 /-!
 # Bochner integrals of matrix-valued functions
@@ -23,6 +27,8 @@ the Bochner integral of an integrable matrix-valued function is computed entry b
 * `MeasureTheory.integral_matrix_apply`: `(∫ ω, F ω ∂μ) i j = ∫ ω, F ω i j ∂μ`.
 * `MeasureTheory.integrable_matrix_iff`: a matrix-valued function is integrable exactly when its
   entries are.
+* `MeasureTheory.integral_dotProduct_matrix_mulVec`: the bilinear form `u ⬝ᵥ M *ᵥ v` commutes with
+  the integral.
 * `MeasureTheory.integral_fromBlocks`: the integral of a block matrix-valued function is the block
   matrix of the integrals of its blocks.
 * `MeasureTheory.MemLp.integrable_conjTranspose_mul_self`: the Gram product `Mᴴ M` of a
@@ -31,6 +37,9 @@ the Bochner integral of an integrable matrix-valued function is computed entry b
   random Hermitian matrix from that of its square, under a finite measure.
 * `MeasureTheory.integral_mul_self_nonneg`: the second moment of a random Hermitian matrix
   is positive semidefinite.
+* `MeasureTheory.sum_integral_fromBlocks_zero_conjTranspose_mul_self_le`: the sum of the second
+  moments of the Hermitian dilations of square-integrable random rectangular matrices is bounded by
+  the larger of the norms of the two sums of Gram moments.
 -/
 
 public section
@@ -72,6 +81,16 @@ theorem integrable_matrix_iff {F : Ω → Matrix m n 𝕜} :
   rw [hF]
   exact integrable_finsetSum _ fun i _ ↦ integrable_finsetSum _ fun j _ ↦
     (h i j).smul_const _
+
+open scoped Matrix in
+/-- The bilinear form `u ⬝ᵥ M *ᵥ v` of a matrix commutes with the Bochner integral of an integrable
+matrix-valued function. `TauCeti.dotProduct_mulVec_integral` is the version for the matrix of the
+integrals of the entries. -/
+theorem integral_dotProduct_matrix_mulVec {F : Ω → Matrix m n 𝕜} (hF : Integrable F μ)
+    (u : m → 𝕜) (v : n → 𝕜) : ∫ ω, u ⬝ᵥ F ω *ᵥ v ∂μ = u ⬝ᵥ (∫ ω, F ω ∂μ) *ᵥ v := by
+  have h : ∫ ω, F ω ∂μ = Matrix.of fun i j ↦ ∫ ω, F ω i j ∂μ :=
+    Matrix.ext (integral_matrix_apply hF)
+  rw [h, TauCeti.dotProduct_mulVec_integral (integrable_matrix_iff.1 hF)]
 
 /-- The Bochner integral of a block matrix-valued function with integrable blocks is the block
 matrix of their integrals. -/
@@ -118,6 +137,47 @@ theorem AEStronglyMeasurable.integrable_of_integrable_mul_self [IsFiniteMeasure 
 theorem integral_mul_self_nonneg (hX : ∀ᵐ ω ∂μ, (X ω).IsHermitian) :
     0 ≤ ∫ ω, X ω * X ω ∂μ :=
   integral_nonneg_of_ae (hX.mono fun _ hω ↦ hω.isSelfAdjoint.mul_self_nonneg)
+
+open scoped Matrix in
+/-- The second moments of the Hermitian dilations `[[0, Zᵢᴴ], [Zᵢ, 0]]` of square-integrable random
+rectangular matrices are block diagonal with the Gram moments `E Zᵢᴴ Zᵢ` and `E Zᵢ Zᵢᴴ`, so their
+sum over `s` is at most `max ‖∑ᵢ E Zᵢ Zᵢᴴ‖ ‖∑ᵢ E Zᵢᴴ Zᵢ‖` times the identity. -/
+theorem sum_integral_fromBlocks_zero_conjTranspose_mul_self_le [DecidableEq m] {ι : Type*}
+    {Z : ι → Ω → Matrix m n 𝕜} (s : Finset ι) (hZ : ∀ i ∈ s, MemLp (Z i) 2 μ) :
+    ∑ i ∈ s, ∫ ω, Matrix.fromBlocks 0 (Z i ω)ᴴ (Z i ω) 0 *
+        Matrix.fromBlocks 0 (Z i ω)ᴴ (Z i ω) 0 ∂μ ≤
+      max ‖∑ i ∈ s, ∫ ω, Z i ω * (Z i ω)ᴴ ∂μ‖ ‖∑ i ∈ s, ∫ ω, (Z i ω)ᴴ * Z i ω ∂μ‖ •
+        (1 : Matrix (n ⊕ m) (n ⊕ m) 𝕜) := by
+  have hZ₁ (i : ι) (hi : i ∈ s) : Integrable (fun ω ↦ (Z i ω)ᴴ * Z i ω) μ :=
+    (hZ i hi).integrable_conjTranspose_mul_self
+  -- `Z Zᴴ` is the Gram product of `Zᴴ`, which has the same norm.
+  have hZ₂ (i : ι) (hi : i ∈ s) : Integrable (fun ω ↦ Z i ω * (Z i ω)ᴴ) μ := by
+    have hZH : MemLp (fun ω ↦ (Z i ω)ᴴ) 2 μ :=
+      (hZ i hi).of_le (continuous_id.matrix_conjTranspose.comp_aestronglyMeasurable
+        (hZ i hi).aestronglyMeasurable)
+        (ae_of_all _ fun ω ↦ (Matrix.l2_opNorm_conjTranspose (Z i ω)).le)
+    simpa only [Matrix.conjTranspose_conjTranspose] using hZH.integrable_conjTranspose_mul_self
+  have hV : ∑ i ∈ s, ∫ ω, Matrix.fromBlocks 0 (Z i ω)ᴴ (Z i ω) 0 *
+      Matrix.fromBlocks 0 (Z i ω)ᴴ (Z i ω) 0 ∂μ = Matrix.fromBlocks
+        (∑ i ∈ s, ∫ ω, (Z i ω)ᴴ * Z i ω ∂μ) 0 0 (∑ i ∈ s, ∫ ω, Z i ω * (Z i ω)ᴴ ∂μ) := by
+    have hB (i : ι) (hi : i ∈ s) :
+        ∫ ω, Matrix.fromBlocks ((Z i ω)ᴴ * Z i ω) 0 0 (Z i ω * (Z i ω)ᴴ) ∂μ =
+        Matrix.fromBlocks (∫ ω, (Z i ω)ᴴ * Z i ω ∂μ) 0 0 (∫ ω, Z i ω * (Z i ω)ᴴ ∂μ) := by
+      simpa only [Pi.zero_apply, integral_zero] using integral_fromBlocks (hZ₁ i hi)
+        (integrable_zero Ω (Matrix n m 𝕜) μ) (integrable_zero Ω (Matrix m n 𝕜) μ) (hZ₂ i hi)
+    simp only [Matrix.fromBlocks_zero_conjTranspose_mul_self]
+    rw [Finset.sum_congr rfl hB]
+    ext (k | k) (l | l) <;> simp [Matrix.sum_apply]
+  -- Both Gram moments are Hermitian, hence at most their norms times the identity.
+  have hH := isSelfAdjoint_sum s fun i _ ↦ IsSelfAdjoint.of_nonneg
+    (integral_mul_self_nonneg (μ := μ) (ae_of_all _ fun ω ↦
+      Matrix.isHermitian_fromBlocks_zero_conjTranspose (Z i ω)))
+  rw [hV, ← Matrix.isHermitian_iff_isSelfAdjoint, Matrix.isHermitian_fromBlocks_iff] at hH
+  obtain ⟨h₁₁, -, -, h₂₂⟩ := hH
+  rw [hV, ← Matrix.fromBlocks_one, Matrix.fromBlocks_smul, smul_zero, smul_zero,
+    Matrix.fromBlocks_le_fromBlocks_iff]
+  exact ⟨Matrix.IsHermitian.le_smul_one_of_l2_opNorm_le h₁₁ (le_max_right _ _),
+    Matrix.IsHermitian.le_smul_one_of_l2_opNorm_le h₂₂ (le_max_left _ _)⟩
 
 end RealNormedSpace
 

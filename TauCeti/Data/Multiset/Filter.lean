@@ -21,7 +21,8 @@ summands. Conversely, a multiset is the sum of its parts cut out by a family of 
 which each element satisfies exactly one (`Multiset.sum_filter_eq_self`).
 
 It also counts the factors of a product of `if p x then a else 1` over a multiset: the product is
-`a` raised to the number of elements satisfying `p`. More generally, a product over the elements
+`a` raised to the number of elements satisfying `p`, and multiplying by `a` the factors `f x` with
+`p x` multiplies a product by that power (`Multiset.prod_map_ite_mul`). A product over the elements
 satisfying `p` is a product over all elements with the others replaced by `1`
 (`Multiset.prod_map_filter`), and the product of a function equal to `1` where `g = c` splits
 into the products over the elements with `g < c` and with `c < g`
@@ -110,6 +111,14 @@ theorem prod_map_ite_one {M : Type*} [CommMonoid M] (s : Multiset α) (a : M) :
     (s.map fun x ↦ if p x then a else 1).prod = a ^ (s.filter p).card :=
   Quot.inductionOn s fun l ↦ by simp [List.prod_map_ite]
 
+/-- Multiplying by `a` the factors `f x` of the elements satisfying `p` multiplies the product over
+a multiset by `a` raised to the number of those elements, counted with multiplicity. -/
+theorem prod_map_ite_mul {M : Type*} [CommMonoid M] (s : Multiset α) (f : α → M) (a : M) :
+    (s.map fun x ↦ if p x then f x * a else f x).prod =
+      (s.map f).prod * a ^ (s.filter p).card := by
+  rw [← prod_map_ite_one, ← prod_map_mul]
+  simp only [mul_ite, mul_one]
+
 /-- The product of `f` over the elements satisfying `p` is the product over all elements of
 `if p x then f x else 1`. -/
 @[to_additive /-- The sum of `f` over the elements satisfying `p` is the sum over all elements of
@@ -147,6 +156,17 @@ theorem count_map_fst_filter_snd_eq {β : Type*} [DecidableEq α] [DecidableEq �
   rcases x with ⟨x, y⟩
   simp only [Prod.mk.injEq]
   tauto
+
+/-- Selecting pairs with first coordinate `a` and retaining their second coordinates
+preserves the multiplicity of each pair `(a, b)` as the multiplicity of `b`. -/
+@[simp]
+theorem count_filterMap_fst_eq_some_snd {β : Type*} [DecidableEq α] [DecidableEq β]
+    (s : Multiset (α × β)) (a : α) (b : β) :
+    (s.filterMap fun p => if p.1 = a then some p.2 else none).count b = s.count (a, b) := by
+  rw [← map_filter_eq_filterMap Prod.snd (·.1 = a)]
+  have h := count_map_fst_filter_snd_eq (s.map Prod.swap) b a
+  rw [filter_map, map_map] at h
+  exact h.trans (count_map_eq_count' Prod.swap s Prod.swap_injective (a, b))
 
 section Tagged
 

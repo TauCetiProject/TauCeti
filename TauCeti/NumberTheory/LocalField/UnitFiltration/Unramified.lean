@@ -7,9 +7,9 @@ module
 
 public import TauCeti.NumberTheory.LocalField.Unramified.Basic
 public import TauCeti.NumberTheory.LocalField.UnitFiltration.HerbrandQuotient
-import TauCeti.FieldTheory.GaloisCohomology.Inflation
 import TauCeti.NumberTheory.LocalField.Norm.Unramified.Basic
 import TauCeti.NumberTheory.LocalField.ResidueCorrespondence
+import TauCeti.RingTheory.Invariant.Units
 
 /-!
 # The units of an unramified extension have no Tate cohomology
@@ -69,7 +69,8 @@ private theorem isZero_tateCohomology_zero_unitFiltration_zero_of_isUnramified :
     (Rep.toAdditive (y : Rep.ofMulDistribMulAction (L ≃ₐ[K] L) (unitFiltration L 0))).toMul
   -- `ρ σ` acts on `Additive (unitFiltration L 0)` through `σ`, by `rfl`
   -- (`Rep.ofMulDistribMulAction_ρ_apply_apply`, `TauCeti.val_coe_smul_unitFiltration`)
-  obtain ⟨a, ha⟩ := exists_unitsMap_eq_of_forall_apply_eq (F := K) (x := (u : Lˣ)) fun σ ↦
+  obtain ⟨a, ha⟩ := Algebra.IsInvariant.exists_unitsMap_eq (A := K) (G := L ≃ₐ[K] L)
+      (u := (u : Lˣ)) fun σ ↦ (AlgEquiv.smul_def σ _).trans
     congr(((((Rep.toAdditive $(y.property σ)).toMul : unitFiltration L 0) : Lˣ) : L))
   have haK : a ∈ unitFiltration K 0 := by
     rw [← ker_normalizedValuation, MonoidHom.mem_ker,

@@ -77,7 +77,7 @@ instance moduleProjective_cellularChainComplex_X [Module.Projective k M] (n : â„
 
 /-- The map from homology relative to the base to the cellular chains splits
 for projective coefficients over a principal ideal ring without zero divisors. -/
-lemma isSplitMono_singularHomologyMap_skeletonBasePairToSkeletonPair
+lemma _root_.ModuleCat.isSplitMono_singularHomologyMap_skeletonBasePairToSkeletonPair
     {X : Type w} [TopologicalSpace X] [T2Space X]
     {D C : Set X} [RelCWComplex C D] {k : Type u} [CommRing k] [NoZeroDivisors k]
     [IsPrincipalIdealRing k] (M : ModuleCat.{w} k) [Module.Projective k M] (n : â„•) :

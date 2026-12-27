@@ -139,6 +139,12 @@ variable (n : Type*) [Fintype n]
 def finiteVectorMeasure : Measure (n → FiniteAdeleRing R K) :=
   Measure.pi fun _ : n ↦ addHaarMeasure (integralAdelesPositiveCompacts R K)
 
+omit [Countable (HeightOneSpectrum R)] in
+theorem finiteVectorMeasure_def :
+    finiteVectorMeasure R K n =
+      Measure.pi fun _ : n ↦ addHaarMeasure (integralAdelesPositiveCompacts R K) :=
+  (rfl)
+
 /-- `finiteVectorMeasure` is an additive Haar measure. -/
 instance isAddHaarMeasure_finiteVectorMeasure : (finiteVectorMeasure R K n).IsAddHaarMeasure :=
   Measure.pi.isAddHaarMeasure _

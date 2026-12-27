@@ -12,7 +12,8 @@ public import Mathlib.Analysis.SpecialFunctions.ContinuousFunctionalCalculus.Rpo
 # Norm bounds for powers of positive elements
 
 For positive exponents, the norm controls the comparison between two powers of a
-nonnegative element of a C⋆-algebra.
+nonnegative element of a C⋆-algebra. The square root of a positive contraction is a contraction
+(`CFC.norm_sqrt_le_one`).
 -/
 
 public section
@@ -23,6 +24,11 @@ namespace CFC
 
 variable {B : Type*} [NonUnitalCStarAlgebra B] [PartialOrder B] [StarOrderedRing B]
   {p q : ℝ≥0}
+
+/-- The square root of a positive contraction is a contraction. -/
+theorem norm_sqrt_le_one {a : B} (ha : 0 ≤ a) (h : ‖a‖ ≤ 1) : ‖sqrt a‖ ≤ 1 := by
+  rw [norm_sqrt a ha]
+  exact Real.sqrt_le_one.mpr h
 
 /-- Higher powers of a positive element are bounded by lower powers scaled by
 `‖x‖₊ ^ ((q : ℝ) - p)`. -/

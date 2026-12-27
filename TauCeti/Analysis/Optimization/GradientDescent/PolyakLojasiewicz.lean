@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Optimization.GradientDescent.Basic
-public import TauCeti.Analysis.Optimization.PolyakLojasiewicz.Basic
+public import TauCeti.Analysis.Optimization.PolyakLojasiewicz.Smooth
 
 /-!
 # Linear convergence of gradient descent under the Polyak–Łojasiewicz condition
@@ -21,6 +21,9 @@ and hence the linear rate `f (x k) - f⋆ ≤ (1 - 2 * μ * η * (1 - K * η / 2
 along gradient descent. For the step `η = 1 / K` the factor is `1 - μ / K`. No convexity is
 assumed, and the rate holds for every real `μ`; it is a linear rate when the factor lies in
 `[0, 1)`. A factor below `0` can only occur when `f` is constant, and then both sides vanish.
+Indeed, the modulus of a nonconstant `K`-smooth function never exceeds `K`
+(`TauCeti.PolyakLojasiewicz.le_of_lipschitzSmoothWith`), so for `0 < μ` the factor `1 - μ / K`
+of the step `1 / K` lies in `[0, 1)`.
 
 ## Main statements
 

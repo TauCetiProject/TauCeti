@@ -25,9 +25,10 @@ homeomorphism over `B` (`TauCeti.ProjectiveBundle.modelChangeHomeomorph`). In a 
 `[φ, ℓ]` depends continuously on the pair `(φ, ℓ)`, and the pairs form a quotient map onto `P(E)`.
 
 The homeomorphism keeps tautological lines
-(`TauCeti.ProjectiveBundle.tautologicalLine_modelChange`), so over `𝕜 = ℝ` it restricts to an
-isomorphism of the tautological line bundles. Euler classes are natural for such isomorphisms and
-mod `2` Thom classes are unique, so it pulls the line class back to the line class
+(`TauCeti.ProjectiveBundle.tautologicalLine_modelChange`), so it restricts to an isomorphism of
+the tautological line bundles (`TauCeti.ProjectiveBundle.tautologicalModelChangeEquiv`). Over
+`𝕜 = ℝ`, Euler classes are natural for such isomorphisms and mod `2` Thom classes are unique, so it
+pulls the line class back to the line class
 (`TauCeti.ProjectiveBundle.singularCohomologyMap_modelChangeHomeomorph_modTwoLineClass`). It
 therefore carries the projective relation `aⁿ = ∑ π^* wᵢ(E) ⌣ aⁿ⁻ⁱ` defining the Stiefel–Whitney
 classes from one model space to the other, and the classes do not depend on the model space:
@@ -48,6 +49,9 @@ classes from one model space to the other, and the classes do not depend on the 
 * `TauCeti.ProjectiveBundle.modelChange_self`, `TauCeti.ProjectiveBundle.modelChange_modelChange`:
   changing to the same model space is the identity, and two changes compose to one.
 * `TauCeti.ProjectiveBundle.continuous_modelChange`: the change of model space is continuous.
+* `TauCeti.ProjectiveBundle.tautologicalModelChangeEquiv`,
+  `TauCeti.ProjectiveBundle.continuous_tautologicalModelChangeEquiv`: it restricts to an
+  isomorphism of the tautological line bundles.
 * `TauCeti.ProjectiveBundle.singularCohomologyMap_modelChangeHomeomorph_modTwoLineClass`: it pulls
   the line class back to the line class.
 * `TauCeti.stiefelWhitneyClass_modelSpace_eq`: the Stiefel–Whitney classes do not depend on the
@@ -204,6 +208,44 @@ theorem modelChangeHomeomorph_trans :
       modelChangeHomeomorph V V'' :=
   Homeomorph.ext modelChange_modelChange
 
+/-- **The change of model space on tautological lines.** The tautological line of `y` is that of
+`modelChange V y` (`TauCeti.ProjectiveBundle.tautologicalLine_modelChange`): the identity of
+`E y.proj` restricts to an isomorphism of the fibres of the two tautological line bundles. -/
+def tautologicalModelChangeEquiv
+    (y : TotalSpace (ℙ 𝕜 V') (ProjectiveBundle 𝕜 F E V')) :
+    TautologicalBundle 𝕜 F E V' y ≃L[𝕜] TautologicalBundle 𝕜 F E V (modelChange V y) :=
+  ContinuousLinearEquiv.ofEq _ _ <| Submodule.ext fun _ ↦ mem_pullbackTautologicalLine_iff.trans <|
+    (tautologicalLine_modelChange (V' := V) y).symm ▸ mem_pullbackTautologicalLine_iff.symm
+
+/-- The isomorphism `TauCeti.ProjectiveBundle.tautologicalModelChangeEquiv` is the identity on the
+underlying vectors of `E y.proj`. -/
+@[simp]
+theorem coe_tautologicalModelChangeEquiv_apply
+    (y : TotalSpace (ℙ 𝕜 V') (ProjectiveBundle 𝕜 F E V')) (v : TautologicalBundle 𝕜 F E V' y) :
+    (tautologicalModelChangeEquiv (V := V) y v).val = v.val :=
+  (rfl)
+
+/-- The inverse of `TauCeti.ProjectiveBundle.tautologicalModelChangeEquiv` is the identity on the
+underlying vectors of `E y.proj`. -/
+@[simp]
+theorem coe_tautologicalModelChangeEquiv_symm_apply
+    (y : TotalSpace (ℙ 𝕜 V') (ProjectiveBundle 𝕜 F E V'))
+    (v : TautologicalBundle 𝕜 F E V (modelChange V y)) :
+    ((tautologicalModelChangeEquiv (V := V) y).symm v).val = v.val :=
+  (rfl)
+
+/-- The isomorphism of tautological lines over the change of model space is continuous on total
+spaces: the total spaces of the tautological line bundles are subspaces of `P(E) × E`. -/
+theorem continuous_tautologicalModelChangeEquiv :
+    Continuous fun v : TotalSpace (Fin 1 → 𝕜) (TautologicalBundle 𝕜 F E V') ↦
+      TotalSpace.mk' (Fin 1 → 𝕜) (E := TautologicalBundle 𝕜 F E V) (modelChange V v.proj)
+        (tautologicalModelChangeEquiv v.proj v.snd) := by
+  refine (isEmbedding_totalSpace_subbundle F (Fin 1 → 𝕜)
+    (pullbackTautologicalLine 𝕜 F E V)).continuous_iff.2 ?_
+  refine (inducing_pullbackTotalSpaceEmbedding F E _).continuous_iff.2
+    (((continuous_modelChange V).comp (FiberBundle.continuous_proj _ _)).prodMk ?_)
+  exact continuous_tautologicalBundle_inclusion (𝕜 := 𝕜) (F := F) (E := E) (V := V')
+
 end ModelChange
 
 /-! ### The line class -/
@@ -219,25 +261,6 @@ variable {B : Type} [TopologicalSpace B] {F : Type} [NormedAddCommGroup F] [Norm
   {V' : Type} [NormedAddCommGroup V'] [InnerProductSpace ℝ V'] [CompleteSpace V']
   [FiniteDimensional ℝ V'] [Fact (finrank ℝ V' = finrank ℝ F)]
 
-/-- The tautological line of `y` is that of `modelChange V y`: the identity of `E y.proj` restricts
-to an isomorphism of the two tautological lines. -/
-private def tautologicalModelChangeEquiv (y : TotalSpace (ℙ ℝ V') (ProjectiveBundle ℝ F E V')) :
-    TautologicalBundle ℝ F E V' y ≃L[ℝ] TautologicalBundle ℝ F E V (modelChange V y) :=
-  ContinuousLinearEquiv.ofEq _ _ <| Submodule.ext fun _ ↦ mem_pullbackTautologicalLine_iff.trans <|
-    (tautologicalLine_modelChange (V' := V) y).symm ▸ mem_pullbackTautologicalLine_iff.symm
-
-/-- The isomorphism of tautological lines is continuous on total spaces: the total spaces of the
-tautological line bundles are subspaces of `P(E) × E`. -/
-private theorem continuous_tautologicalModelChangeEquiv :
-    Continuous fun v : TotalSpace (Fin 1 → ℝ) (TautologicalBundle ℝ F E V') ↦
-      TotalSpace.mk' (Fin 1 → ℝ) (E := TautologicalBundle ℝ F E V) (modelChange V v.proj)
-        (tautologicalModelChangeEquiv v.proj v.snd) := by
-  refine (isEmbedding_totalSpace_subbundle F (Fin 1 → ℝ)
-    (pullbackTautologicalLine ℝ F E V)).continuous_iff.2 ?_
-  refine (inducing_pullbackTotalSpaceEmbedding F E _).continuous_iff.2
-    (((modelChangeHomeomorph V' V).continuous.comp (FiberBundle.continuous_proj _ _)).prodMk ?_)
-  exact continuous_tautologicalBundle_inclusion (𝕜 := ℝ) (F := F) (E := E) (V := V')
-
 /-- **The change of model space preserves the line class.** Changing the model space of `P(E)`
 from `V'` to `V` pulls the line class back to the line class. -/
 theorem singularCohomologyMap_modelChangeHomeomorph_modTwoLineClass :
@@ -245,7 +268,8 @@ theorem singularCohomologyMap_modelChangeHomeomorph_modTwoLineClass :
       (modTwoLineClass F E V) = modTwoLineClass F E V' := by
   obtain ⟨u, hu⟩ := (existsUnique_isThomClass_of_subsingleton_units (F := Fin 1 → ℝ)
     (E := TautologicalBundle ℝ F E V) (ZMod 2)).exists
-  have hψ := continuous_tautologicalModelChangeEquiv (F := F) (E := E) (V := V) (V' := V')
+  have hψ :=
+    continuous_tautologicalModelChangeEquiv (𝕜 := ℝ) (F := F) (E := E) (V := V) (V' := V')
   -- Pulling the Thom class back along the isomorphism of tautological line bundles over the change
   -- of model space gives a Thom class of the tautological line bundle built on `V'`, whose Euler
   -- class is the pull-back of the Euler class.

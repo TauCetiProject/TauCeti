@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Category.ModuleCat.Flat.Homology
-public import TauCeti.Algebra.Homology.SpectralObject.Finrank
 public import TauCeti.AlgebraicTopology.Singular.Fibration.BaseRow
 public import TauCeti.AlgebraicTopology.Singular.Fibration.Product.Collapse
 
@@ -62,7 +61,7 @@ The tensor formula on the second page requires flat fibre homology in the releva
   `Hₙ(B × F; R)` starts at `0` and ends at the `n`-skeleton, so over a field `K` adding up the
   graded pieces gives the Künneth formula for ranks,
   `rank Hₙ(B × F; K) = ∑_{a + b = n} rank H_a(B; K) · rank H_b(F; K)`
-  (`TopCat.rank_singularHomology_tensor_of_cwComplex`). For any two spaces the same count
+  for arbitrary bases. The same count
   follows from the Künneth theorem (`TopCat.rank_singularHomology_tensor`).
 
 The cross product takes values in homology with coefficients in `R ⊗ R`. The two spectral sequences
@@ -100,8 +99,6 @@ is the page numbered `2`, the second page is the page numbered `3`, and the clas
 * `TopCat.homologyπ_comp_serreSpectralSequenceFstSecondPageXIsoTensor_hom`: the second
   page identification sends the class of a cycle to the class of the corresponding cycle of the
   skeletal filtration of `B`, tensored with `H_q(F; R)`.
-* `TopCat.rank_singularHomology_tensor_of_cwComplex`: the Künneth formula for ranks over a
-  field, read off the abutment.
 
 ## References
 
@@ -241,8 +238,8 @@ end Coefficients
 
 section SpectralSequence
 
-variable {B : _root_.TopCat.{u}} [T2Space B] {C D : Set B} [RelCWComplex C D]
-  (F : _root_.TopCat.{u}) (R : Type u) [CommRing R]
+variable {B : _root_.TopCat.{u}} [T2Space B] (F : _root_.TopCat.{u})
+  {C D : Set B} [RelCWComplex C D] (R : Type u) [CommRing R]
 
 variable (C) in
 /-- **The cross product on the first page of the Serre spectral sequence of a product.** For the
@@ -266,7 +263,7 @@ def singularHomologyCrossPreimageSkeletonPair (k q n : ℕ) (h : k + q = n) :
 variable (C) in
 /-- The skeletal cross product is the relative cross product followed by the coefficient unitor. -/
 lemma singularHomologyCrossPreimageSkeletonPair_def (k q n : ℕ) (h : k + q = n) :
-    singularHomologyCrossPreimageSkeletonPair C F R k q n h =
+    singularHomologyCrossPreimageSkeletonPair F C R k q n h =
       _root_.TopCat.singularHomologyCrossRelOfInclusion (ModuleCat.of R R) (ModuleCat.of R R)
           (preimage_mono (f := 𝟙 B) (skeletonLT_subset_skeletonLT_succ C k))
           (preimage_mono (f := fst B F) (skeletonLT_subset_skeletonLT_succ C k)) (fun _ ↦ Iff.rfl)
@@ -280,8 +277,8 @@ lemma singularHomologyCrossPreimageSkeletonPair_def (k q n : ℕ) (h : k + q = n
 commutative ring `R` and every space `F`: it is a summand of the relative Künneth isomorphism, whose
 other summands vanish since `H_a(Xᵏ, Xᵏ⁻¹; R) = 0` for `a ≠ k`. -/
 instance isIso_singularHomologyCrossPreimageSkeletonPair (k q n : ℕ) (h : k + q = n) :
-    IsIso (singularHomologyCrossPreimageSkeletonPair C F R k q n h) := by
-  have := isIso_singularHomologyCrossRelOfInclusion_skeletonPair C F (ModuleCat.of R R)
+    IsIso (singularHomologyCrossPreimageSkeletonPair F C R k q n h) := by
+  have := isIso_singularHomologyCrossRelOfInclusion_skeletonPair F C (ModuleCat.of R R)
     (ModuleCat.of R R) k q n h
   rw [singularHomologyCrossPreimageSkeletonPair, TopPair.singularHomologyCoefficientMap_def]
   infer_instance
@@ -295,7 +292,7 @@ lemma whiskerRight_singularHomologyπ_comp_singularHomologyCrossPreimageSkeleton
     (h : k + q = n) :
     ((preimageSkeletonPair (𝟙 B) C k).singularHomologyπ (ModuleCat.of R R) k ▷
         ((singularHomologyFunctor _ q).obj (ModuleCat.of R R)).obj F) ≫
-      singularHomologyCrossPreimageSkeletonPair C F R k q n h =
+      singularHomologyCrossPreimageSkeletonPair F C R k q n h =
     _root_.TopCat.singularHomologyCross (preimageSkeletonPair (𝟙 B) C k).fst F (ModuleCat.of R R)
         (ModuleCat.of R R) k q n h ≫
       ((singularHomologyFunctor _ n).obj _).map
@@ -429,13 +426,13 @@ first-page identifications of both spectral sequences with the relative homology
 lemma serreSpectralSequenceFstFirstPageXIsoTensor_inv (k q : ℕ) (pq : ℤ × ℤ) (hb : pq.2 = k - 1)
     (ha : pq.1 + pq.2 = -(q + k : ℕ)) (pq₀ : ℤ × ℤ) (hb₀ : pq₀.2 = k - 1)
     (ha₀ : pq₀.1 + pq₀.2 = -k) :
-    (serreSpectralSequenceFstFirstPageXIsoTensor C F R k q pq hb ha pq₀ hb₀ ha₀).inv =
+    (serreSpectralSequenceFstFirstPageXIsoTensor F C R k q pq hb ha pq₀ hb₀ ha₀).inv =
       (((filteredSpaceSpectralSequenceFirstPageXIso (ModuleCat.of R R)
           (monotone_preimageSkeleton (C := C) (𝟙 B)) pq₀ pq₀.2 (pq₀.2 + 1) rfl rfl _ rfl k
             ha₀).hom ≫
           eqToHom (congrArg (fun P : TopPair.{u} ↦ P.singularHomology (ModuleCat.of R R) k)
             (ofInclusion_preimageSkeleton_eq_preimageSkeletonPair k pq₀.2 hb₀))) ▷ _) ≫
-        singularHomologyCrossPreimageSkeletonPair C F R k q (k + q) rfl ≫
+        singularHomologyCrossPreimageSkeletonPair F C R k q (k + q) rfl ≫
           eqToHom (congrArg (fun P : TopPair.{u} ↦ P.singularHomology (ModuleCat.of R R) (k + q))
             (ofInclusion_preimageSkeleton_eq_preimageSkeletonPair k pq.2 hb)).symm ≫
           (filteredSpaceSpectralSequenceFirstPageXIso (ModuleCat.of R R)
@@ -484,10 +481,10 @@ theorem d_comp_serreSpectralSequenceFstFirstPageXIsoTensor_hom (k q : ℕ)
     (hb₀ : pq₀.2 = k) (ha₀ : pq₀.1 + pq₀.2 = -(k + 1 : ℕ)) (h' : pq' = (pq.1 + 2, pq.2 - 1))
     (h₀' : pq₀' = (pq₀.1 + 2, pq₀.2 - 1)) :
     ((serreSpectralSequence C (fst B F) R).page 2).d pq pq' ≫
-        (serreSpectralSequenceFstFirstPageXIsoTensor C F R k q pq' (by rw [h']; dsimp only; lia)
+        (serreSpectralSequenceFstFirstPageXIsoTensor F C R k q pq' (by rw [h']; dsimp only; lia)
           (by rw [h']; dsimp only; lia) pq₀' (by rw [h₀']; dsimp only; lia)
           (by rw [h₀']; dsimp only; lia)).hom =
-      (serreSpectralSequenceFstFirstPageXIsoTensor C F R (k + 1) q pq (by lia) ha pq₀ (by lia)
+      (serreSpectralSequenceFstFirstPageXIsoTensor F C R (k + 1) q pq (by lia) ha pq₀ (by lia)
           ha₀).hom ≫
         (((serreSpectralSequence C (𝟙 B) R).page 2).d pq₀ pq₀' ▷ _) := by
   obtain ⟨p, b⟩ := pq
@@ -529,7 +526,7 @@ private def thirdIso (q : ℕ) : (k : ℕ) → (pq pq₀ : ℤ × ℤ) → pq.2 
       (by dsimp only; lia)) ((tensorRight _).map_isZero
         (isZero_serreSpectralSequence_page_two_X_of_snd_le_neg_two R univ _ (by dsimp only; lia)))
   | k + 1, _, _, hb, hb₀, ha, ha₀ =>
-    serreSpectralSequenceFstFirstPageXIsoTensor univ F R k q _ (by dsimp only; lia)
+    serreSpectralSequenceFstFirstPageXIsoTensor F univ R k q _ (by dsimp only; lia)
       (by dsimp only; lia) _ (by dsimp only; lia) (by dsimp only; lia)
 
 /-- The identification of the first page commutes with the first differential out of the column
@@ -538,7 +535,7 @@ private lemma d_comp_thirdIso_hom (q k : ℕ) (pq pq₀ : ℤ × ℤ) (hb : pq.2
     (hb₀ : pq₀.2 = k - 1) (ha : pq.1 + pq.2 = -(q + k : ℕ)) (ha₀ : pq₀.1 + pq₀.2 = -k) :
     ((serreSpectralSequence univ (fst B F) R).page 2).d pq (pq.1 + 2, pq.2 - 1) ≫
         (thirdIso F R q k pq pq₀ hb hb₀ ha ha₀).hom =
-      (serreSpectralSequenceFstFirstPageXIsoTensor univ F R k q pq hb ha pq₀ hb₀ ha₀).hom ≫
+      (serreSpectralSequenceFstFirstPageXIsoTensor F univ R k q pq hb ha pq₀ hb₀ ha₀).hom ≫
         (((serreSpectralSequence univ (𝟙 B) R).page 2).d pq₀ (pq₀.1 + 2, pq₀.2 - 1) ▷ _) := by
   cases k with
   | zero =>
@@ -567,10 +564,10 @@ private def pageTwoHomologyIso (k q : ℕ)
     ShortComplex.homologyMapIso (ShortComplex.isoMk
       (S₂ := (((serreSpectralSequence univ (𝟙 B) R).page 2).sc' (pq₀.1 - 2, pq₀.2 + 1) pq₀
         (pq₀.1 + 2, pq₀.2 - 1)).map (tensorRight _))
-      (serreSpectralSequenceFstFirstPageXIsoTensor univ F R (k + 1) q (pq.1 - 2, pq.2 + 1)
+      (serreSpectralSequenceFstFirstPageXIsoTensor F univ R (k + 1) q (pq.1 - 2, pq.2 + 1)
         (by dsimp only; lia) (by dsimp only; lia) (pq₀.1 - 2, pq₀.2 + 1) (by dsimp only; lia)
         (by dsimp only; lia))
-      (serreSpectralSequenceFstFirstPageXIsoTensor univ F R k q pq hb ha pq₀ hb₀ ha₀)
+      (serreSpectralSequenceFstFirstPageXIsoTensor F univ R k q pq hb ha pq₀ hb₀ ha₀)
       (thirdIso F R q k pq pq₀ hb hb₀ ha ha₀)
       (d_comp_serreSpectralSequenceFstFirstPageXIsoTensor_hom (C := univ) (D := ∅) F R k q
         _ pq _ pq₀ (by dsimp only; lia) (by dsimp only; lia) (by dsimp only; lia)
@@ -594,7 +591,7 @@ private lemma homologyπ_comp_pageTwoHomologyIso_hom (k q : ℕ)
         ((singularHomologyFunctor _ q).obj (ModuleCat.of R R)).obj F)
     (hc : c ≫ (((serreSpectralSequence univ (𝟙 B) R).page 2).iCycles pq₀ ▷ _) =
       ((serreSpectralSequence univ (fst B F) R).page 2).iCycles pq ≫
-        (serreSpectralSequenceFstFirstPageXIsoTensor univ F R k q pq hb ha pq₀ hb₀ ha₀).hom) :
+        (serreSpectralSequenceFstFirstPageXIsoTensor F univ R k q pq hb ha pq₀ hb₀ ha₀).hom) :
     ((serreSpectralSequence univ (fst B F) R).page 2).homologyπ pq ≫
         (pageTwoHomologyIso F R k q pq pq₀ hb hb₀ ha ha₀).hom =
       c ≫ (((serreSpectralSequence univ (𝟙 B) R).page 2).homologyπ pq₀ ▷ _) := by
@@ -659,7 +656,7 @@ lemma homologyπ_comp_serreSpectralSequenceFstSecondPageXIsoTensor_hom (k q : �
         ((singularHomologyFunctor _ q).obj (ModuleCat.of R R)).obj F)
     (hc : c ≫ (((serreSpectralSequence univ (𝟙 B) R).page 2).iCycles (pq.1 + q, pq.2) ▷ _) =
       ((serreSpectralSequence univ (fst B F) R).page 2).iCycles pq ≫
-        (serreSpectralSequenceFstFirstPageXIsoTensor univ F R k q pq hb ha (pq.1 + q, pq.2) hb
+        (serreSpectralSequenceFstFirstPageXIsoTensor F univ R k q pq hb ha (pq.1 + q, pq.2) hb
           (by dsimp only; lia)).hom) :
     ((serreSpectralSequence univ (fst B F) R).page 2).homologyπ pq ≫
         ((serreSpectralSequence univ (fst B F) R).iso 2 3 pq).hom ≫
@@ -699,9 +696,9 @@ def cokernelSerreSpectralObjectFstAbutmentFiltrationMapIso (k q : ℕ)
     cokernel ((serreSpectralObject univ (fst B F) R).abutmentFiltrationMap b m) ≅
       ((singularHomologyFunctor (ModuleCat.{u} R) k).obj (ModuleCat.of R R)).obj B ⊗
         ((singularHomologyFunctor _ q).obj (ModuleCat.of R R)).obj F :=
-  serreGradedIsoPageThree mem_serreFibrations_fst R
-    (subset_univ _) k q b m hb hm
-    ((serreSpectralSequence_fst_degeneratesAt univ F R).stabilisesAt _) ≪≫
+  serreGradedIsoOfStabilises mem_serreFibrations_fst R
+    (subset_univ _) 3 b m (by norm_num)
+    ((serreSpectralSequence_fst_degeneratesAt F univ R).stabilisesAt _) ≪≫
     serreSpectralSequenceFstSecondPageXIsoTensor B F R k q (m - b, b) hb (by dsimp only; lia)
 
 variable (B) in
@@ -712,57 +709,12 @@ lemma cokernelSerreSpectralObjectFstAbutmentFiltrationMapIso_hom (k q : ℕ)
     [Module.Flat R (((singularHomologyFunctor (ModuleCat.{u} R) q).obj (ModuleCat.of R R)).obj F)]
     (b m : ℤ) (hb : b = k - 1) (hm : m = -(q + k : ℕ)) :
     (cokernelSerreSpectralObjectFstAbutmentFiltrationMapIso B F R k q b m hb hm).hom =
-      (serreGradedIsoPageThree mem_serreFibrations_fst R
-        (subset_univ _) k q b m hb hm
-        ((serreSpectralSequence_fst_degeneratesAt univ F R).stabilisesAt _)).hom ≫
+      (serreGradedIsoOfStabilises mem_serreFibrations_fst R
+        (subset_univ _) 3 b m (by norm_num)
+        ((serreSpectralSequence_fst_degeneratesAt F univ R).stabilisesAt _)).hom ≫
         (serreSpectralSequenceFstSecondPageXIsoTensor B F R k q (m - b, b) hb
           (by dsimp only; lia)).hom :=
   (rfl)
-
-variable (B) in
-/-- **The Serre spectral sequence of a product recovers the Künneth formula for ranks.** For a CW
-complex `B`, a space `F` and a field `K`, the rank of `Hₙ(B × F; K)` is the sum over `a + b = n` of
-the products of the ranks of `H_a(B; K)` and `H_b(F; K)`, with no finiteness assumption. This is the
-abutment of the Serre spectral sequence of the first projection: the graded pieces of the
-filtration of `Hₙ(B × F; K)` by the skeleta of `B` are the `H_a(B; K) ⊗ H_b(F; K)`
-(`TopCat.cokernelSerreSpectralObjectFstAbutmentFiltrationMapIso`). For any two spaces, the
-same count follows from the Künneth theorem instead (`TopCat.rank_singularHomology_tensor`, with
-coefficients in `K ⊗ K`). -/
-theorem rank_singularHomology_tensor_of_cwComplex (K : Type u) [Field K] (n : ℕ) :
-    Module.rank K (((singularHomologyFunctor (ModuleCat.{u} K) n).obj (ModuleCat.of K K)).obj
-      (B ⊗ F)) =
-      ∑ x ∈ Finset.antidiagonal n,
-        Module.rank K (((singularHomologyFunctor (ModuleCat.{u} K) x.1).obj
-          (ModuleCat.of K K)).obj B) *
-        Module.rank K (((singularHomologyFunctor (ModuleCat.{u} K) x.2).obj
-          (ModuleCat.of K K)).obj F) := by
-  -- `Hₙ(B × F; K)` is the abutment of the Serre spectral object in degree `-n`.
-  refine ((chainFiltrationAbutmentIso (singularChains K) (monotone_preimageSkeleton (C := univ)
-      (fst B F)) n).toLinearEquiv.rank_eq).symm.trans ?_
-  rw [(serreSpectralObject univ (fst B F) K).rank_abutment_eq_sum (a := -1) (b := n) (by lia)
-      (isZero_serreSpectralObject_abutmentFiltration (fst B F) K univ (by lia) _)
-      (isIso_serreSpectralObject_abutmentFiltrationι mem_serreFibrations_fst K univ
-        (subset_univ _) n le_rfl),
-    Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk]
-  -- The graded piece `F_a / F_{a-1}`, the cokernel at `a - 1 ∈ [-1, n)`, is `H_a(B) ⊗ H_{n-a}(F)`.
-  refine Finset.sum_nbij' (fun j ↦ (j + 1).toNat) (fun a ↦ (a : ℤ) - 1) ?_ ?_ ?_ ?_ ?_
-  · intro j hj
-    simp only [Finset.mem_Ico, Finset.mem_range] at hj ⊢
-    lia
-  · intro a ha
-    simp only [Finset.mem_Ico, Finset.mem_range] at ha ⊢
-    lia
-  · intro j hj
-    simp only [Finset.mem_Ico] at hj
-    lia
-  · intro a _
-    lia
-  intro j hj
-  simp only [Finset.mem_Ico] at hj
-  obtain ⟨a, rfl⟩ : ∃ a : ℕ, j = a - 1 := ⟨(j + 1).toNat, by lia⟩
-  rw [(cokernelSerreSpectralObjectFstAbutmentFiltrationMapIso B F K a (n - a) _ _ rfl
-      (by lia)).toLinearEquiv.rank_eq, show ((a : ℤ) - 1 + 1).toNat = a by lia]
-  exact rank_tensorProduct'
 
 end Abutment
 

@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Analytic.Submanifold.Immersion
 public import Mathlib.LinearAlgebra.FiniteDimensional.Basic
 import Mathlib.Analysis.Calculus.FDeriv.Comp
+import Mathlib.Analysis.Calculus.FDeriv.Const
 import Mathlib.Analysis.Calculus.FDeriv.Analytic
 import TauCeti.Topology.LocallyClosed
 
@@ -56,12 +57,13 @@ variable {𝕜 : Type*} [NontriviallyNormedField 𝕜]
   {n d e : ℕ} {S T : Set (Fin n → 𝕜)} {x : Fin n → 𝕜}
 
 /-- An immersion whose image lies locally in an analytic chart of dimension `d` has source
-dimension at most `d`. Only differentiability of the immersion at the point is required. -/
+dimension at most `d`. Only injectivity of its derivative at the point is required. -/
 theorem IsAnalyticChart.finrank_le_of_injective_fderiv
     {c : OpenPartialHomeomorph (Fin n → 𝕜) (Fin n → 𝕜)}
     (hc : IsAnalyticChart d T c) {φ : E → Fin n → 𝕜} {u : E}
-    (hφ : DifferentiableAt 𝕜 φ u) (hinj : Function.Injective (fderiv 𝕜 φ u))
+    (hinj : Function.Injective (fderiv 𝕜 φ u))
     (hu : φ u ∈ c.source) (hT : ∀ᶠ v in 𝓝 u, φ v ∈ T) : Module.finrank 𝕜 E ≤ d := by
+  have hφ : DifferentiableAt 𝕜 φ u := differentiableAt_of_fderiv_injective hinj
   let q := fun v ↦ firstCoords 𝕜 n d (c (φ v))
   let ψ := fun w ↦ c.symm (firstCoords 𝕜 d n w)
   have hq : DifferentiableAt 𝕜 q u :=
@@ -99,7 +101,7 @@ theorem IsAnalyticSubmanifold.dim_le_of_eventually_mem (hS : IsAnalyticSubmanifo
     tendsto_nhdsWithin_iff.2 ⟨hφ₀ ▸ hφ.continuousAt.tendsto, hφS⟩
   have hxT : x ∈ T := mem_of_mem_nhdsWithin hx hST
   obtain ⟨c', hxc', hc'⟩ := hT.exists_isAnalyticChart x hxT
-  simpa using hc'.finrank_le_of_injective_fderiv hφ.differentiableAt
+  simpa using hc'.finrank_le_of_injective_fderiv (φ := φ) (u := u)
     (hc.injective_fderiv_symm_firstCoords hxc hx hS.le) (by rw [hφ₀]; exact hxc')
     (htend.eventually hST)
 

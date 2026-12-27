@@ -8,6 +8,7 @@ module
 public import Mathlib.Geometry.Manifold.Instances.Real
 public import TauCeti.AlgebraicTopology.Singular.InvarianceOfDomain
 public import TauCeti.Geometry.Manifold.IsManifold.Interior.Boundary
+import Mathlib.Analysis.Normed.Operator.Banach
 
 /-!
 # Topological invariance of the boundary of a manifold
@@ -37,6 +38,9 @@ boundary; over `ℂ` the real invariance of domain applies after restricting sca
   `ModelWithCorners.mem_boundary_iff_mem_frontier_range_of_finiteDimensional`: the same for the
   extended preferred chart and the interior set `I.interior M`, and for membership in the
   boundary set `I.boundary M`.
+* `ModelWithCorners.mem_boundary_iff_extChartAt_eq_of_range_eq`: when the range of the model is
+  a closed half-space `{y | c ≤ ℓ y}`, every extended chart reads the boundary on the hyperplane
+  `ℓ = c`.
 * `ModelWithCorners.isOpen_interior_of_finiteDimensional`,
   `ModelWithCorners.isClosed_boundary_of_finiteDimensional`: the interior is open and the boundary
   is closed.
@@ -265,6 +269,34 @@ instance ModelWithCorners.compactSpace_boundary [FiniteDimensional 𝕜 E] [Comp
   isCompact_iff_compactSpace.mp (I.isClosed_boundary_of_finiteDimensional M).isCompact
 
 end ChartIndependence
+
+section HalfSpace
+
+namespace ModelWithCorners
+
+variable {E H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+  [TopologicalSpace H] {I : ModelWithCorners ℝ E H} {M : Type*} [TopologicalSpace M]
+  [ChartedSpace H M]
+
+/-- On a charted space modelled on a finite-dimensional space, with the range of the model the
+closed half-space `{y | c ≤ ℓ y}` of a nonzero functional `ℓ`, a point `y` of the source of the
+extended chart at `x₀` is a boundary point exactly when the chart reads it on the hyperplane
+`ℓ = c`. -/
+theorem mem_boundary_iff_extChartAt_eq_of_range_eq {ℓ : E →L[ℝ] ℝ}
+    (hℓ : ℓ ≠ 0) {c : ℝ} (hI : range I = {y | c ≤ ℓ y}) {x₀ y : M}
+    (hy : y ∈ (extChartAt I x₀).source) : y ∈ I.boundary M ↔ ℓ (extChartAt I x₀ y) = c := by
+  obtain ⟨u, hu⟩ := DFunLike.ne_iff.mp hℓ
+  have hsurj : Function.Surjective ℓ := fun t => ⟨(t / ℓ u) • u, by simp [div_mul_cancel₀ _ hu]⟩
+  have hfr : frontier (range I) = ℓ ⁻¹' {c} := by
+    rw [hI, show {y | c ≤ ℓ y} = ℓ ⁻¹' Ici c by ext; simp, ℓ.frontier_preimage hsurj,
+      frontier_Ici]
+  rw [extChartAt_source] at hy
+  rw [mem_boundary_iff_mem_frontier_range_of_finiteDimensional hy, hfr,
+    extChartAt_coe, Function.comp_apply, mem_preimage, mem_singleton_iff]
+
+end ModelWithCorners
+
+end HalfSpace
 
 namespace OpenPartialHomeomorph
 

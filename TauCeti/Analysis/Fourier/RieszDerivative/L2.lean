@@ -28,6 +28,10 @@ Riesz derivative is bounded by the Bessel potential:
 `‖D^s f‖_{L²} ≤ (2π) ^ s ‖J^s f‖_{L²}`
 (`MeasureTheory.Lp.IsRieszDerivOf.eNorm_le_of_besselPotential_eq`).
 
+At order `2` the symbol is `4π² ‖ξ‖²`, so the Riesz derivative is `-Δ`:
+`MeasureTheory.Lp.laplacian_toTemperedDistribution_eq_iff_isRieszDerivOf_neg`. By Plancherel,
+`‖Δf‖₂ = 4π² ‖ ‖ξ‖² 𝓕 f ‖₂` (`MeasureTheory.Lp.norm_laplacian_eq`).
+
 ## References
 
 * E. M. Stein, *Singular Integrals and Differentiability Properties of Functions*, Chapter V,
@@ -39,7 +43,7 @@ public section
 noncomputable section
 
 open MeasureTheory FourierTransform
-open scoped ENNReal SchwartzMap
+open scoped ENNReal Laplacian SchwartzMap
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
   [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E]
@@ -156,6 +160,34 @@ theorem IsRieszDerivOf.comp [Nontrivial E] {f g h : Lp F 2 (volume : Measure E)}
   rw [isRieszDerivOf_iff]
   filter_upwards [hg, hh, (volume : Measure E).ae_ne 0] with ξ hgξ hhξ hξ
   rw [hhξ, hgξ, smul_smul, Real.rpow_add (by positivity)]
+
+/-- **The Laplacian is minus the order-`2` Riesz derivative.** For `f, h ∈ L²`, the distributional
+Laplacian of `f` is `h` exactly when `-h` is the order-`2` Riesz derivative of `f`. -/
+theorem laplacian_toTemperedDistribution_eq_iff_isRieszDerivOf_neg
+    (f h : Lp F 2 (volume : Measure E)) :
+    Δ (f : 𝓢'(E, F)) = (h : 𝓢'(E, F)) ↔ IsRieszDerivOf f 2 (-h) := by
+  rw [laplacian_toTemperedDistribution_eq_iff, isRieszDerivOf_iff, FourierTransform.fourier_neg]
+  refine Filter.eventually_congr ?_
+  filter_upwards [Lp.coeFn_neg (𝓕 h : Lp F 2 (volume : Measure E))] with ξ hξ
+  have hs : (2 * Real.pi * ‖ξ‖) ^ (2 : ℝ) = -TauCeti.laplacianSymbol ξ := by
+    rw [TauCeti.laplacianSymbol_apply, Real.rpow_two]
+    ring
+  rw [hξ, Pi.neg_apply, hs, neg_smul, neg_inj, Complex.coe_smul]
+
+/-- **The `L²` norm of the Laplacian on the Fourier side**: `‖Δf‖₂ = 4π² ‖ ‖ξ‖² 𝓕 f ‖₂`. -/
+theorem norm_laplacian_eq {f h : Lp F 2 (volume : Measure E)}
+    (hfh : Δ (f : 𝓢'(E, F)) = (h : 𝓢'(E, F))) :
+    ‖h‖ = 4 * Real.pi ^ 2 * (eLpNorm (fun ξ ↦ ((‖ξ‖ ^ 2 : ℝ) : ℂ) •
+      (𝓕 f : Lp F 2 (volume : Measure E)) ξ) 2 volume).toReal := by
+  have hw : (fun ξ ↦ (2 * Real.pi * ‖ξ‖) ^ (2 : ℝ) • (𝓕 f : Lp F 2 (volume : Measure E)) ξ) =
+      (4 * Real.pi ^ 2) • fun ξ ↦ ((‖ξ‖ ^ 2 : ℝ) : ℂ) • (𝓕 f : Lp F 2 (volume : Measure E)) ξ := by
+    ext ξ
+    rw [Pi.smul_apply, Complex.coe_smul, smul_smul, Real.rpow_two]
+    congr 1
+    ring
+  have hn := ((laplacian_toTemperedDistribution_eq_iff_isRieszDerivOf_neg f h).1 hfh).eNorm_eq
+  rw [eHomogeneousSobolevNorm_def, hw, eLpNorm_const_smul] at hn
+  simpa [abs_of_pos Real.pi_pos] using congrArg ENNReal.toReal hn
 
 /-- For an integrable `L²` input the Riesz derivative can be characterized using the Fourier
 integral of the input, rather than its `L²` Fourier transform. -/

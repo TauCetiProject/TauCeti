@@ -29,11 +29,14 @@ Dropping the first entries of a tuple corresponds to `List.drop` on its list of 
 Inserting an entry commutes with dropping the first or last entry away from the insertion
 (`Fin.tail_insertNth_succ`, `Fin.init_insertNth_castSucc`) and with contracting two adjacent
 entries away from it (`Fin.contractNth_castSucc_castSucc_insertNth_succ`,
-`Fin.contractNth_succ_castSucc_insertNth_castSucc`).
-A tuple of length three is determined by its three entries. A tuple in a sum type that starts on
-the left and ends on the right steps from left to right, and does so exactly once if it never
-steps back from right to left. Finally, a tuple can be built by finite dependent choice, each
-entry chosen relative to the set of the earlier ones.
+`Fin.contractNth_succ_castSucc_insertNth_castSucc`). A deletion commutes with an insertion in
+another position, and for an associative operation two contractions of adjacent entries commute.
+A tuple of length three is determined by its three entries. Two injective tuples of length at least
+three have a common position at which they avoid two given values
+(`Function.Injective.exists_ne_and_ne`). A tuple in a sum type that starts on the left and ends on
+the right steps from left to right, and does so exactly once if it never steps back from right to
+left. Finally, a tuple can be built by finite dependent choice, each entry chosen relative to the
+set of the earlier ones.
 
 ## Main results
 
@@ -59,6 +62,8 @@ entry chosen relative to the set of the earlier ones.
   the tuple, up to reversing the operation.
 * `Fin.init_comp_rev`: dropping the last entry of the reversed tuple is reversing the tail.
 * `Fin.init_cons`: dropping the last entry commutes with prepending a first one.
+* `Fin.existsUnique_last_eq_and_forall_castSucc_eq`: a reverse recurrence has exactly one solution
+  with a given last entry.
 * `Fin.snoc_self_zero_succ`: in `q 0, …, q n, q 0`, the entry after the `i`-th is `q (i + 1)`.
 * `Fin.forall_snoc_eq_iff_snoc_eq`: appending one entry to each of two tuples gives the same
   equality pattern exactly when the old patterns agree and the new entries repeat the same
@@ -70,6 +75,7 @@ entry chosen relative to the set of the earlier ones.
 * `Fin.comp_append`, `Fin.comp_append_comp_cast`, `Fin.comp_cast_comp_cast`: postcomposing an
   appended (or casted appended) tuple with a function, and collapsing nested `Fin.cast`
   precompositions.
+* `Fin.append_comp_finAddFlip`: exchanging the two blocks of an appended tuple.
 * `Fin.append_apply_cast`: the entries of an appended tuple read through a cast of the index.
 * `Fin.append_comp_finSumFinEquiv`, `Fin.sumElim_comp_finSumFinEquiv_symm`: converting between
   `Fin.append` and `Sum.elim` across `finSumFinEquiv`.
@@ -112,6 +118,12 @@ entry chosen relative to the set of the earlier ones.
 * `Fin.removeNth_succ_cons`: deleting an entry of `Fin.cons x a` other than the first deletes
   the corresponding entry of `a`.
 * `Fin.removeNth_comp`: deleting an entry commutes with applying a function to every entry.
+* `Fin.removeNth_succAbove_insertNth`: deleting entry `j` after inserting at `j.succAbove i` is
+  inserting at `i` after deleting entry `i.predAbove j`.
+* `Fin.contractNth_contractNth`: for an associative operation, two contractions of adjacent
+  entries commute, up to reindexing.
+* `Set.image_comp_addNat_succ`: on sets of tuples, dropping the first `n + 1` entries is dropping
+  the first entry and then the first `n` of the remaining ones.
 * `Fin.insertNth_one_ne_zero`: inserting the entry `1` gives a nonzero tuple.
 * `Fin.injective_apply_zero_one_two`: a tuple of length three is determined by its entries.
 * `Fin.injective_comp_succAbove_of_eq` and `Fin.range_comp_succAbove_of_eq`: if `b p = b q`,
@@ -334,6 +346,13 @@ theorem append_apply_cast {n k : ℕ} (u : Fin m → α) (v : Fin n → α) (h :
 theorem comp_cast_comp_cast {k n : ℕ} (u : Fin n → α) (h₁ : k = m) (h₂ : m = n) :
     (u ∘ Fin.cast h₂) ∘ Fin.cast h₁ = u ∘ Fin.cast (h₁.trans h₂) :=
   rfl
+
+/-- Exchanging the two blocks of an appended tuple appends the tuples in the opposite order. -/
+@[simp]
+theorem append_comp_finAddFlip {n : ℕ} (u : Fin m → α) (v : Fin n → α) :
+    Fin.append u v ∘ finAddFlip = Fin.append v u := by
+  ext i
+  refine addCases (fun i ↦ ?_) (fun i ↦ ?_) i <;> simp
 
 /-- Reindexing `Fin.append u v` along `finSumFinEquiv` gives `Sum.elim u v`. -/
 theorem append_comp_finSumFinEquiv {n : ℕ} (u : Fin m → α) (v : Fin n → α) :
@@ -717,6 +736,19 @@ theorem image_cons_le_eq_insert {α : Type*} {n : ℕ} (x : α) (p : Fin m → �
   ext element
   simp [Set.mem_image, Fin.exists_fin_succ, eq_comm, Nat.add_one_le_iff]
 
+/-- Forgetting the first `n + 1` coordinates amounts to forgetting coordinate `0` and then the first
+`n` of the remaining coordinates. -/
+theorem _root_.Set.image_comp_addNat_succ {α : Type*} {n : ℕ} (C : Set (Fin (m + (n + 1)) → α)) :
+    (fun z ↦ z ∘ (addNat · (n + 1))) '' C =
+      (fun z : Fin (m + n) → α ↦ z ∘ (addNat · n)) '' (tail '' C) := by
+  rw [Set.image_image]
+  refine Set.image_congr fun z _ ↦ funext fun i ↦ ?_
+  have hi : i.addNat (n + 1) = (i.addNat n).succ := Fin.ext (by simp [Nat.add_assoc])
+  -- `Fin.tail` is stated for tuples of length `m + n + 1`, which is `m + (n + 1)` by definition.
+  have htail (w : Fin (m + n + 1) → α) (j : Fin (m + n)) : w j.succ = tail w j := by
+    rw [tail_def]
+  exact (congrArg z hi).trans (htail z _)
+
 /-- Inserting the entry `1` into a tuple gives a tuple that does not vanish. -/
 theorem insertNth_one_ne_zero {α : Type*} [Zero α] [One α] [NeZero (1 : α)] {n : ℕ}
     (i : Fin (n + 1)) (z : Fin n → α) : insertNth (α := fun _ ↦ α) i 1 z ≠ 0 :=
@@ -733,6 +765,16 @@ theorem injective_apply_zero_one_two {α : Type*} :
   | 1 => exact h.2.1
   | 2 => exact h.2.2
 
+/-- For two injective tuples `s` and `t` of length at least three and two values `a` and `b`, some
+position holds an entry of `s` other than `a` and an entry of `t` other than `b`. -/
+theorem _root_.Function.Injective.exists_ne_and_ne {α β : Type*} {n : ℕ} {s : Fin n → α}
+    {t : Fin n → β} (hs : Function.Injective s) (ht : Function.Injective t) (hn : 2 < n) (a : α)
+    (b : β) : ∃ i, s i ≠ a ∧ t i ≠ b := by
+  have : NeZero n := ⟨by omega⟩
+  obtain ⟨i, hia, hib⟩ :=
+    exists_ne_and_ne_of_two_lt (Function.invFun s a) (Function.invFun t b) hn
+  exact ⟨i, fun h ↦ hia (h ▸ (Function.leftInverse_invFun hs i).symm),
+    fun h ↦ hib (h ▸ (Function.leftInverse_invFun ht i).symm)⟩
 
 /-- If deleting the entry at `q` leaves an injective tuple, two positions other than `q` holding
 the same entry are equal. -/
@@ -954,6 +996,29 @@ theorem init_insertNth_castSucc (j : Fin (n + 1)) (x : α) (a : Fin (n + 1) → 
   exact (insertNth_comp_val_apply j.castSucc i.castSucc x g).trans
     (insertNth_comp_val_apply j i x g).symm
 
+/-- Deleting entry `j` after inserting `a` at `j.succAbove i` is inserting `a` at `i` after deleting
+entry `i.predAbove j`. -/
+theorem removeNth_succAbove_insertNth (j : Fin (n + 2)) (i : Fin (n + 1)) (a : α)
+    (x : Fin (n + 1) → α) :
+    j.removeNth ((j.succAbove i).insertNth (α := fun _ ↦ α) a x) =
+      i.insertNth a ((i.predAbove j).removeNth x) := by
+  symm
+  rw [insertNth_eq_iff]
+  refine ⟨by simp [removeNth_apply], funext fun k ↦ ?_⟩
+  simp only [removeNth_apply]
+  rw [← succAbove_succAbove_succAbove_predAbove j i k, insertNth_apply_succAbove]
+
+/-- For an associative operation, contracting adjacent entries at `i ≤ j` in either order gives the
+same tuple. For `i = j` this is associativity, applied to the entries `i`, `i + 1` and `i + 2`. -/
+theorem contractNth_contractNth {op : α → α → α} [Std.Associative op] {i j : Fin (n + 1)}
+    (h : i ≤ j) (x : Fin (n + 3) → α) :
+    contractNth j.castSucc op (contractNth i.castSucc.castSucc op x) =
+      contractNth i.castSucc op (contractNth j.succ.castSucc op x) := by
+  funext k
+  rw [le_def] at h
+  simp only [contractNth, val_castSucc, val_succ]
+  split_ifs <;> first | omega | rfl | (rw [Std.Associative.assoc (op := op)]; rfl)
+
 variable (op : α → α → α)
 
 /-- Contracting the adjacent entries at `k` and `k + 1` of a tuple read off a sequence `g` indexed
@@ -1007,5 +1072,17 @@ theorem range_fin_two {α : Type*} (u : Fin 2 → α) : Set.range u = {u 0, u 1}
 theorem range_fin_three {α : Type*} (u : Fin 3 → α) : Set.range u = {u 0, u 1, u 2} := by
   ext x
   simp [Fin.exists_fin_succ, eq_comm]
+
+/-- A tuple given by the reverse recurrence `u i.castSucc = f i (u i.succ)` exists and is unique
+once its last entry is fixed. -/
+theorem existsUnique_last_eq_and_forall_castSucc_eq {m : ℕ} {α : Fin (m + 1) → Sort*}
+    (x : α (last m)) (f : ∀ i : Fin m, α i.succ → α i.castSucc) :
+    ∃! u : ∀ i, α i, u (last m) = x ∧ ∀ i : Fin m, u i.castSucc = f i (u i.succ) := by
+  refine ⟨fun j ↦ reverseInduction (motive := α) x f j,
+    ⟨reverseInduction_last .., fun i ↦ reverseInduction_castSucc ..⟩, fun u ⟨hu, hu'⟩ ↦ ?_⟩
+  funext j
+  induction j using reverseInduction with
+  | last => rw [hu, reverseInduction_last]
+  | cast i ih => rw [hu', ih, reverseInduction_castSucc]
 
 end Fin

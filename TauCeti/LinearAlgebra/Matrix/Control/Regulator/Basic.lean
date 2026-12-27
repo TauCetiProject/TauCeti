@@ -412,12 +412,11 @@ theorem lqrCost_eq_iff (hS : S.IsHermitian) (hQ : ∀ k < N, (Q k).IsHermitian)
     lqrCost A B Q R S N x₀ u = x₀ ⬝ᵥ valueMatrix A B Q R S N 0 *ᵥ x₀ ↔
       ∀ k < N, u k = lqrGain (A k) (B k) (R k) (valueMatrix A B Q R S N (k + 1)) *ᵥ
         ltvState A B x₀ u k := by
-  rw [lqrCost_eq_add_sum_of_posDef hS hQ hM, add_eq_left,
-    sum_eq_zero_iff_of_nonneg fun k hk => by
-      simpa only [star_trivial] using (hM k (mem_range.1 hk)).posSemidef.dotProduct_mulVec_nonneg _]
-  simp only [mem_range]
-  exact forall₂_congr fun k hk => by
-    simpa only [star_trivial] using (hM k hk).dotProduct_mulVec_eq_zero_iff.trans sub_eq_zero
+  rw [lqrCost_eq_add_sum_of_posDef hS hQ hM, add_eq_left]
+  simpa only [star_trivial, mem_range, sub_eq_zero] using
+    PosDef.sum_dotProduct_mulVec_eq_zero_iff (s := range N)
+      (w := fun k => u k - lqrGain (A k) (B k) (R k) (valueMatrix A B Q R S N (k + 1)) *ᵥ
+        ltvState A B x₀ u k) fun k hk => hM k (mem_range.1 hk)
 
 /-- **The finite-horizon regulator: the least cost.** If `S` and every `Q k` with `k < N` are
 symmetric and every `R k + B kᵀ P (k+1) B k` with `k < N` is positive definite, the least value

@@ -19,7 +19,8 @@ identified finite-dimensional subspace directly usable in operator constructions
 direction, Bessel's inequality makes the analysis map of an orthonormal family a contraction.
 
 The orthogonal projection onto the span of a finite orthonormal family is `x ↦ ∑ᵢ ⟪vᵢ, x⟫ vᵢ`,
-synthesis after analysis, that is, the frame operator of the family. So Bessel's inequality
+synthesis after analysis, that is, the frame operator of the family. In terms of the synthesis
+isometry `V` it is `V V†` (`Orthonormal.synthesisMapIsometry_comp_adjoint`). So Bessel's inequality
 becomes an equality on the span: `‖P x‖² = ∑ᵢ ‖⟪vᵢ, x⟫‖²`. The same formula shows that the
 projection onto the span of a continuous family of orthonormal families depends continuously on
 the parameter (`Orthonormal.continuous_starProjection`).
@@ -36,6 +37,8 @@ A `k`-dimensional subspace `U` that meets each member `X j` of a family of subsp
 at least `j + 1` is spanned by an orthonormal family `v` with `v j ∈ X j`
 (`TauCeti.exists_orthonormal_mem_span_eq`): choose the vectors one at a time, each orthogonal to
 the ones before.
+In particular the span of finitely many vectors has a finite orthonormal basis, in which its members
+are expanded (`TauCeti.exists_orthonormal_forall_mem_span_range`).
 -/
 
 public section
@@ -116,6 +119,15 @@ theorem starProjection_apply_eq_sum (hv : Orthonormal 𝕜 v) {U : Submodule �
     U.starProjection x = ∑ i, ⟪v i, x⟫_𝕜 • v i := by
   simpa [inner_self_eq_norm_sq_to_K, hv.norm_eq_one] using
     U.starProjection_eq_sum_of_pairwise_orthogonal hv.2 hU x
+
+/-- For the synthesis isometry `V` of a finite orthonormal family, `V V†` is the orthogonal
+projection onto the span `U` of the family. -/
+theorem synthesisMapIsometry_comp_adjoint [CompleteSpace E] (hv : Orthonormal 𝕜 v)
+    {U : Submodule 𝕜 E} [U.HasOrthogonalProjection] (hU : Submodule.span 𝕜 (Set.range v) = U) :
+    hv.synthesisMapIsometry.toContinuousLinearMap ∘L
+      hv.synthesisMapIsometry.toContinuousLinearMap.adjoint = U.starProjection := by
+  ext x
+  simp [hv.starProjection_apply_eq_sum hU]
 
 omit [Fintype ι] in
 /-- The orthogonal projection onto the spans `U x` of a continuous family of finite orthonormal
@@ -305,5 +317,24 @@ theorem exists_orthonormal_mem_span_eq :
       · simpa using hvX j
     · rw [Matrix.range_cons, Submodule.span_union, hvspan]
       exact Submodule.sup_orthogonal_inf_of_hasOrthogonalProjection hLU
+
+/-- The span of finitely many vectors has a finite orthonormal basis: there is a finite orthonormal
+family `b` with the same span, every vector `x` of the span is `∑ₐ ⟪bₐ, x⟫ bₐ`, and
+`‖x‖² = ∑ₐ ‖⟪bₐ, x⟫‖²`. -/
+theorem exists_orthonormal_forall_mem_span_range {κ : Type*} [Finite κ] (ξ : κ → E) :
+    ∃ (k : ℕ) (b : Fin k → E), Orthonormal 𝕜 b ∧
+      Submodule.span 𝕜 (Set.range b) = Submodule.span 𝕜 (Set.range ξ) ∧
+      ∀ x ∈ Submodule.span 𝕜 (Set.range ξ),
+        x = ∑ a, ⟪b a, x⟫_𝕜 • b a ∧ ‖x‖ ^ 2 = ∑ a, ‖⟪b a, x⟫_𝕜‖ ^ 2 := by
+  have : FiniteDimensional 𝕜 (Submodule.span 𝕜 (Set.range ξ)) :=
+    .span_of_finite 𝕜 (Set.finite_range ξ)
+  obtain ⟨b, hb, -, hspan⟩ := exists_orthonormal_mem_span_eq (𝕜 := 𝕜) (X := fun _ ↦ ⊤)
+    (U := Submodule.span 𝕜 (Set.range ξ)) rfl fun j ↦ by
+      rw [inf_top_eq]
+      exact j.isLt
+  refine ⟨_, b, hb, hspan, fun x hx ↦ ?_⟩
+  rw [← hb.starProjection_apply_eq_sum hspan, ← hb.norm_starProjection_sq_eq_sum hspan,
+    Submodule.starProjection_eq_self_iff.2 hx]
+  exact ⟨rfl, rfl⟩
 
 end TauCeti

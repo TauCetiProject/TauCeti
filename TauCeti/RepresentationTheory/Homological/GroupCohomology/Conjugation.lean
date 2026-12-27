@@ -26,7 +26,8 @@ For a normal subgroup `N`, conjugation preserves `N`, so every `g ∈ G` acts on
 `A.ρ g` on coefficients (`TauCeti.groupCohomology.conjNormalCoeff`), and
 `TauCeti.groupCohomology.conjNormalRepresentation N A n` makes `Hⁿ(N, A)` a representation of `G`.
 On one-cocycles, `g` acts by `f ↦ (n ↦ g • f(g⁻¹ n g))`
-(`TauCeti.groupCohomology.conjNormalMap_H1π_apply`).
+(`TauCeti.groupCohomology.conjNormalMap_H1π_apply`). This action is also `conjRes` from `N` to
+itself along the inclusion of `N` (`TauCeti.groupCohomology.conjNormalMap_eq_conjRes`).
 -/
 
 open CategoryTheory Rep
@@ -282,6 +283,52 @@ public theorem conjRes_one (hβ : ∀ b, β b ∈ A) (n : ℕ) :
     simp only [conjResHom_coe, MonoidHom.codRestrict_apply, inv_one, one_mul, mul_one])) ?_ n
   rw [conjResCoeff_hom_toLinearMap, M.ρ.map_one, Module.End.one_eq_id]
   exact (congrArg (fun f ↦ f.toLinearMap) (Rep.hom_id (res β M))).symm
+
+variable {M} in
+/-- Conjugation and restriction is natural in the coefficients: a morphism `φ : M ⟶ N` of
+`G`-representations commutes with `conjRes`. -/
+@[reassoc]
+public theorem map_comp_conjRes {N : Rep k G} (φ : M ⟶ N) (n : ℕ) :
+    map (MonoidHom.id A) ((resFunctor A.subtype).map φ) n ≫ conjRes N A β g h n =
+      conjRes M A β g h n ≫ map (MonoidHom.id B) ((resFunctor β).map φ) n := by
+  rw [conjRes_def, conjRes_def, ← map_comp, ← map_comp]
+  refine map_congr rfl ?_ n
+  ext a
+  simp only [Rep.hom_comp_toLinearMap, Rep.resMap_hom_toLinearMap, conjResCoeff_hom_toLinearMap,
+    LinearMap.comp_apply]
+  -- `φ` intertwines the actions of `g` on `M` and on `N`.
+  exact (hom_comm_apply φ g a).symm
+
+/-- Conjugation and restriction composes: for a homomorphism `γ : G' →* G`, conjugation and
+restriction by `g` from `A` to a subgroup `L` of `G'`, followed by conjugation and restriction
+by `k : G'` from `L` along `β' : B' →* G'`, is conjugation and restriction by `γ k * g` from `A`
+along `γ.comp β'`. -/
+@[reassoc]
+public theorem conjRes_comp_conjRes {G' : Type u} [Group G'] (γ : G' →* G) (L : Subgroup G')
+    (β' : B' →* G') (k : G') (hg : ∀ y : L, g⁻¹ * γ.comp L.subtype y * g ∈ A)
+    (hk : ∀ b, k⁻¹ * β' b * k ∈ L) (n : ℕ) :
+    conjRes M A (γ.comp L.subtype) g hg n ≫ conjRes (res γ M) L β' k hk n =
+      conjRes M A (γ.comp β') (γ k * g)
+        (fun b ↦ by simpa [mul_assoc] using hg ⟨_, hk b⟩) n := by
+  rw [conjRes_def, conjRes_def, conjRes_def, ← map_comp]
+  refine map_congr (MonoidHom.ext fun b ↦ Subtype.ext ?_) ?_ n
+  · simp [mul_assoc]
+  · ext x
+    simp only [Rep.hom_comp_toLinearMap, Rep.resMap_hom_toLinearMap,
+      conjResCoeff_hom_toLinearMap, LinearMap.comp_apply, res_obj_ρ, MonoidHom.coe_comp,
+      Function.comp_apply, map_mul, mul_apply_eq_comp]
+
+/-- Conjugation by `g` on the cohomology of a normal subgroup `N` is conjugation and restriction
+from `N` to itself along the inclusion of `N`. -/
+public theorem conjNormalMap_eq_conjRes (N : Subgroup G) [N.Normal] (n : ℕ) :
+    conjNormalMap N M g n =
+      conjRes M N N.subtype g (fun y ↦ ‹N.Normal›.conj_mem' (N.subtype y) y.property g) n := by
+  rw [conjNormalMap_def, conjRes_def]
+  refine map_congr (MonoidHom.ext fun y ↦ Subtype.ext ?_) ?_ n
+  · simp
+  · ext a
+    rw [conjResCoeff_hom_toLinearMap, Representation.IntertwiningMap.toLinearMap_apply,
+      conjNormalCoeff_hom_apply]
 
 end TauCeti.groupCohomology
 

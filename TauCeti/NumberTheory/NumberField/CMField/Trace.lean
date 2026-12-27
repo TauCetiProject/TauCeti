@@ -27,6 +27,7 @@ a positive definite rational form. Since `x · conj x` lies in `K⁺` and `[K : 
 
 ## Main results
 
+* `NumberField.IsCMField.trace_complexConj`: `Tr_{K/ℚ}(conj x) = Tr_{K/ℚ}(x)`.
 * `NumberField.IsCMField.trace_mul_star_pos`: `0 < Tr_{K/ℚ}(x · conj x)` for `x ≠ 0`.
 * `NumberField.IsCMField.trace_algebraMap_maximalRealSubfield`: `Tr_{K/ℚ}(y) = 2 Tr_{K⁺/ℚ}(y)`
   for `y ∈ K⁺`.
@@ -46,6 +47,12 @@ variable {K : Type*} [Field K]
 local notation3 "K⁺" => maximalRealSubfield K
 
 variable [NumberField K] [IsCMField K]
+
+/-- The trace of a CM field over `ℚ` is invariant under complex conjugation. -/
+@[simp]
+theorem trace_complexConj (x : K) :
+    Algebra.trace ℚ K (complexConj K x) = Algebra.trace ℚ K x := by
+  simpa using Algebra.trace_eq_of_algEquiv ((complexConj K).restrictScalars ℚ) x
 
 /-- **Complex conjugation of a CM field is a positive involution**: `Tr_{K/ℚ}(x · conj x)` is
 positive for `x ≠ 0`, being the sum of the `|φ(x)|²` over the complex embeddings `φ`. -/

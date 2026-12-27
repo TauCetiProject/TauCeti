@@ -44,6 +44,8 @@ Mathlib's inner product on `V ⊗[𝕜] W` (`TensorProduct.instInnerProductSpace
 * `ContRepresentation.continuous_tprod` and
   `ContRepresentation.IsUnitary.tprod`: the tensor product of continuous representations is
   continuous, and of unitary ones is unitary.
+* `ContRepresentation.continuous_tprod_apply`: the tensor product of strongly continuous
+  representations is strongly continuous.
 * `ContRepresentation.matrixCoeff_tprod`: matrix coefficients of a tensor product at pure
   tensors are products of matrix coefficients.
 * `ContRepresentation.toRepresentation_externalTensor`: forgetting continuity takes the external
@@ -89,6 +91,20 @@ theorem continuous_tprod (hπ : Continuous π) (hρ : Continuous ρ) :
     Continuous (tprod π ρ) :=
   (lipschitzWith_one_rTensor.continuous.comp hπ).clm_comp
     (lipschitzWith_one_lTensor.continuous.comp hρ)
+
+/-- **The tensor product of strongly continuous representations is strongly continuous**: if
+`g ↦ π g v` and `g ↦ ρ g w` are continuous for all `v` and `w`, so is `g ↦ (π ⊗ ρ) g x` for every
+`x` in the algebraic tensor product. -/
+theorem continuous_tprod_apply {π : ContRepresentation 𝕜 G V} {ρ : ContRepresentation 𝕜 G W}
+    (hπ : ∀ v, Continuous fun g ↦ π g v) (hρ : ∀ w, Continuous fun g ↦ ρ g w) (x : V ⊗[𝕜] W) :
+    Continuous fun g ↦ π.tprod ρ g x := by
+  induction x using TensorProduct.inductionOn with
+  | tmul v w =>
+    simp_rw [tprod_apply, TensorProduct.mapL_tmul]
+    exact TensorProduct.continuous_tmul.comp ((hπ v).prodMk (hρ w))
+  | add x y hx hy =>
+    simp_rw [map_add]
+    exact hx.add hy
 
 omit [TopologicalSpace G] in
 /-- The tensor product of two unitary representations is unitary: the tensor product of two linear

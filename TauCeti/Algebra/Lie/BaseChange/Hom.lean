@@ -9,6 +9,8 @@ public import Mathlib.Algebra.Lie.BaseChange
 public import Mathlib.RingTheory.Flat.Equalizer
 public import TauCeti.LinearAlgebra.TensorProduct.Kernel
 public import TauCeti.RingTheory.TensorProduct.IsBaseChange
+import TauCeti.Algebra.Lie.BaseChange.Basic
+import TauCeti.LinearAlgebra.TensorProduct.Submodule.Basic
 
 /-!
 # Extension of scalars of a homomorphism of Lie algebras
@@ -37,6 +39,7 @@ complex Lie algebra.
 
 ## Main definitions
 
+* `TauCeti.LieAlgebra.includeRight`: the inclusion `x ↦ 1 ⊗ x` of `L` in `A ⊗[R] L`.
 * `LieHom.baseChange`: the extension of scalars `A ⊗[R] L →ₗ⁅A⁆ A ⊗[R] L'` of a homomorphism of
   Lie algebras.
 * `LieEquiv.baseChange`: the extension of scalars `A ⊗[R] L ≃ₗ⁅A⁆ A ⊗[R] L'` of an isomorphism of
@@ -50,6 +53,9 @@ complex Lie algebra.
 
 ## Main results
 
+* `TauCeti.LieAlgebra.span_range_includeRight`: the elements `1 ⊗ x` span `A ⊗[R] L` over `A`.
+* `LieAlgebra.ExtendScalars.map_mem_baseChange`: the extension of a homomorphism along a map of
+  coefficient algebras is compatible with the extensions of submodules.
 * `LieHom.baseChange_id` and `LieHom.baseChange_comp`: extension of scalars is functorial, and so
   is its version `LieEquiv.baseChange_refl`, `LieEquiv.baseChange_trans` for isomorphisms.
 * `LieHom.baseChange_surjective`: extension of scalars preserves surjectivity.
@@ -58,6 +64,8 @@ complex Lie algebra.
   a surjective homomorphism over an arbitrary one.
 * `LieHom.baseChange_ext` and `LieHom.eq_liftBaseChange_iff`: a homomorphism out of `A ⊗[R] L` is
   determined by its values on `1 ⊗ x`, so `LieHom.liftBaseChange` is the unique extension.
+* `LinearMap.lie_liftBaseChange_eq_zero`: the `A`-linear extension of a linear map with commuting
+  values has commuting values.
 * `IsBaseChange.liftBaseChange_injective_of_codRestrict` and
   `IsBaseChange.range_liftBaseChange_of_codRestrict`: if the corestriction of `f` to a Lie
   subalgebra `P` over `A` is a base change, then `LieHom.liftBaseChange A f` is injective with
@@ -69,6 +77,43 @@ complex Lie algebra.
 public section
 
 open TensorProduct
+
+namespace TauCeti.LieAlgebra
+
+variable (R : Type*) (L : Type*) (A : Type*) [CommRing R] [LieRing L] [LieAlgebra R L] [CommRing A]
+  [Algebra R A]
+
+/-- **The inclusion of a Lie algebra in its extension of scalars**, `x ↦ 1 ⊗ x`, as a homomorphism
+of Lie algebras over `R`. Its underlying linear map is `TensorProduct.mk R A L 1`. -/
+def includeRight : L →ₗ⁅R⁆ A ⊗[R] L where
+  toLinearMap := TensorProduct.mk R A L 1
+  map_lie' {x y} := by simp
+
+@[simp]
+theorem coe_includeRight : (includeRight R L A : L →ₗ[R] A ⊗[R] L) = TensorProduct.mk R A L 1 :=
+  (rfl)
+
+@[simp]
+theorem includeRight_apply (x : L) : includeRight R L A x = 1 ⊗ₜ[R] x :=
+  (rfl)
+
+/-- The elements `1 ⊗ x` span the extension of scalars `A ⊗[R] L` over `A`. -/
+theorem span_range_includeRight : Submodule.span A (Set.range (includeRight R L A)) = ⊤ := by
+  have h : Submodule.span R (Set.range (_root_.id : L → L)) = ⊤ := by simp
+  simpa only [← includeRight_apply, id_eq] using span_one_tmul_eq_top (A := A) h
+
+end TauCeti.LieAlgebra
+
+/-- If `f : L →ₗ⁅R⁆ L'` carries a submodule `p` into `q`, then the extension `g ⊗ f` of `f` along a
+map `g : A →ₐ[R] B` of coefficient algebras carries `p.baseChange A` into `q.baseChange B`. -/
+theorem LieAlgebra.ExtendScalars.map_mem_baseChange {R A B L L' : Type*} [CommRing R] [CommRing A]
+    [Algebra R A] [CommRing B] [Algebra R B] [LieRing L] [LieAlgebra R L] [LieRing L']
+    [LieAlgebra R L'] (g : A →ₐ[R] B) {f : L →ₗ⁅R⁆ L'} {p : Submodule R L} {q : Submodule R L'}
+    (h : p ≤ q.comap (f : L →ₗ[R] L')) {x : A ⊗[R] L} (hx : x ∈ p.baseChange A) :
+    LieAlgebra.ExtendScalars.map g f x ∈ q.baseChange B := by
+  rw [LieAlgebra.ExtendScalars.map_apply]
+  exact Submodule.baseChange_mono B (Submodule.map_le_iff_le_comap.2 h)
+    (Submodule.map_mem_baseChange p g.toLinearMap (f : L →ₗ[R] L') hx)
 
 namespace LieHom
 
@@ -204,6 +249,20 @@ theorem baseChange_trans (e : L ≃ₗ⁅R⁆ L') (e' : L' ≃ₗ⁅R⁆ L'') :
 end LieEquiv
 
 section LiftBaseChange
+
+/-- If the values of an `R`-linear map `θ` into a Lie algebra over the `R`-algebra `A` commute, then
+so do the values of its `A`-linear extension `a ⊗ m ↦ a • θ m`. -/
+theorem LinearMap.lie_liftBaseChange_eq_zero {R A M L' : Type*} [CommRing R] [CommRing A]
+    [Algebra R A] [AddCommGroup M] [Module R M] [LieRing L'] [LieAlgebra A L'] [Module R L']
+    [IsScalarTower R A L'] {θ : M →ₗ[R] L'} (hθ : ∀ y z, ⁅θ y, θ z⁆ = 0) (s t : A ⊗[R] M) :
+    ⁅θ.liftBaseChange A s, θ.liftBaseChange A t⁆ = 0 := by
+  induction s with
+  | add s s' h h' => rw [map_add, add_lie, h, h', add_zero]
+  | tmul a y =>
+    induction t with
+    | add t t' h h' => rw [map_add, lie_add, h, h', add_zero]
+    | tmul b z =>
+      rw [liftBaseChange_tmul, liftBaseChange_tmul, smul_lie, lie_smul, hθ, smul_zero, smul_zero]
 
 variable {R A L L' : Type*} [CommRing R] [CommRing A] [Algebra R A]
   [LieRing L] [LieAlgebra R L] [LieRing L'] [LieAlgebra A L'] [LieAlgebra R L']
