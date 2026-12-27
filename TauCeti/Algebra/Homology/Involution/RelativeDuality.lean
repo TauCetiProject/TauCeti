@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Homology.Involution.SymmetricPair
+import TauCeti.Algebra.Homology.ModuleCat.HomotopyCofiber
 
 /-!
 # The duality class of a relative symmetric structure
@@ -228,12 +229,9 @@ private lemma pairingConeMap_comp_mapArrowHom_inr (g : K' ⟶ K)
     ← Category.assoc]
   simp only [Arrow.homMk_left]
   refine AddCommGrpCat.hom_ext (AddMonoidHom.ext fun η ↦ pairingComplex_X_ext fun p q h x y ↦ ?_)
-  have e₁ : (homotopyCofiber.sndX g p).hom ((homotopyCofiber.inrX g p).hom x) = x :=
-    congr(($(homotopyCofiber.inrX_sndX g p)).hom x)
-  have e₂ : (homotopyCofiber.fstX g p (p - 1) (by simp)).hom ((homotopyCofiber.inrX g p).hom x) =
-      0 := congr(($(homotopyCofiber.inrX_fstX g p (p - 1) (by simp))).hom x)
   rw [AddCommGrpCat.hom_comp, AddMonoidHom.comp_apply, pairingComplexMap_f_apply,
-    J.pairingConeMap_f_fstX_apply g (r := p - 1) hmn η h (by simp), homotopyCofiber.inr_f, e₁, e₂]
+    J.pairingConeMap_f_fstX_apply g (r := p - 1) hmn η h (by simp), homotopyCofiber.inr_f,
+    homotopyCofiber.inrX_sndX_apply, homotopyCofiber.inrX_fstX_apply]
   simp
 
 /-- **Naturality of the pairings of a mapping cone.** -/

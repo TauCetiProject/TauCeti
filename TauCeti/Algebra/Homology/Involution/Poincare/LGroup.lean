@@ -173,7 +173,7 @@ end SymmetricPoincareComplex
 
 variable (J n) in
 /-- The setoid of `n`-dimensional symmetric Poincaré complexes up to isometry. -/
-def isometrySetoid : Setoid (J.SymmetricPoincareComplex n) where
+private def isometrySetoid : Setoid (J.SymmetricPoincareComplex n) where
   r := SymmetricPoincareComplex.IsIsometric
   iseqv := ⟨.refl, .symm, .trans⟩
 

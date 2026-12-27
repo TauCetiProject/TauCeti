@@ -8,8 +8,7 @@ module
 public import TauCeti.Algebra.Homology.Involution.Poincare.Basic
 public import TauCeti.Algebra.Homology.Involution.RelativeDuality
 public import TauCeti.CategoryTheory.Preadditive.Comma
-import Mathlib.Algebra.Category.ModuleCat.Biproducts
-import Mathlib.RingTheory.Finiteness.Prod
+import TauCeti.Algebra.Homology.ModuleCat.Biprod
 import TauCeti.Algebra.Homology.ShortComplex.Splitting
 
 /-!
@@ -332,14 +331,9 @@ instance : InvolutiveNeg (J.SymmetricPoincarePair n) where
   boundary := P.boundary.orthogonalSum Q.boundary
   complex := P.complex ⊞ Q.complex
   isZero_X i hi := by
-    exact ((biprod_isZero_iff _ _).2 ⟨P.isZero_X i hi, Q.isZero_X i hi⟩).of_iso
-      (biprodXIso P.complex Q.complex i)
-  finite i := by
-    exact .equiv (M := P.complex.X i × Q.complex.X i)
-      (biprodXIso P.complex Q.complex i ≪≫ ModuleCat.biprodIsoProd _ _).symm.toLinearEquiv
-  projective i := by
-    exact .of_equiv (M := P.complex.X i × Q.complex.X i)
-      (biprodXIso P.complex Q.complex i ≪≫ ModuleCat.biprodIsoProd _ _).symm.toLinearEquiv
+    exact (isZero_X_biprod_iff _ _ i).2 ⟨P.isZero_X i hi, Q.isZero_X i hi⟩
+  finite i := by exact finite_X_biprod _ _ i
+  projective i := by exact projective_X_biprod _ _ i
   hom := biprod.map P.hom Q.hom
   form := relativeOrthogonalSum P.form Q.form
   homologyδ_form := by

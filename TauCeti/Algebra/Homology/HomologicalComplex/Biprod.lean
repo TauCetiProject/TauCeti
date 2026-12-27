@@ -23,6 +23,8 @@ homology by morphisms into and out of `A ⊞ B` can be read off from their compo
 
 ## Main results
 
+* `HomologicalComplex.isZero_X_biprod_iff`: a term of `A ⊞ B` is zero if and only if those of `A`
+  and `B` are.
 * `HomologicalComplex.exactAt_biprod_iff`, `HomologicalComplex.acyclic_biprod_iff`: `A ⊞ B` is
   exact in a degree, or acyclic, if and only if `A` and `B` both are.
 * `HomologicalComplex.mono_biprod_lift_homologyMap_iff`,
@@ -48,6 +50,12 @@ instance instHasFiniteBiproducts {C ι : Type*} [Category* C] [Preadditive C]
     [HasFiniteBiproducts C] {c : ComplexShape ι} : HasFiniteBiproducts (HomologicalComplex C c) :=
   have : HasFiniteProducts (HomologicalComplex C c) := ⟨fun _ => inferInstance⟩
   HasFiniteBiproducts.of_hasFiniteProducts
+
+/-- A term of the binary biproduct `A ⊞ B` is zero if and only if those of `A` and `B` both are. -/
+lemma isZero_X_biprod_iff {C ι : Type*} [Category* C] [Preadditive C] {c : ComplexShape ι}
+    (A B : HomologicalComplex C c) [∀ i, HasBinaryBiproduct (A.X i) (B.X i)] (i : ι) :
+    IsZero ((A ⊞ B).X i) ↔ IsZero (A.X i) ∧ IsZero (B.X i) :=
+  (biprodXIso A B i).isZero_iff.trans (biprod_isZero_iff _ _)
 
 variable {C ι : Type*} [Category* C] [Preadditive C] [HasBinaryBiproducts C]
   [CategoryWithHomology C] {c : ComplexShape ι} (A B : HomologicalComplex C c)

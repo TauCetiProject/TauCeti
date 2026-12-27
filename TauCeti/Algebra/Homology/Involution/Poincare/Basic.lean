@@ -7,15 +7,14 @@ module
 
 public import Mathlib.Algebra.Homology.HomologicalComplexBiprod
 public import TauCeti.Algebra.Homology.Involution.DualityMap
-import Mathlib.Algebra.Category.ModuleCat.Biproducts
 import Mathlib.Algebra.Category.ModuleCat.Projective
-import Mathlib.RingTheory.Finiteness.Prod
 import TauCeti.Algebra.Category.ModuleCat.Finrank
 import TauCeti.Algebra.Homology.AddCommGrpCat.Basic
 import TauCeti.Algebra.Homology.DerivedCategory.KProjective
 import TauCeti.Algebra.Homology.Embedding.Restriction.Homotopy
 import TauCeti.Algebra.Homology.HomologicalComplex.ZeroDifferential
 import TauCeti.Algebra.Homology.HomotopyCategory.MappingCone.Basic
+import TauCeti.Algebra.Homology.ModuleCat.Biprod
 import TauCeti.CategoryTheory.Preadditive.IsIso
 
 /-!
@@ -317,16 +316,6 @@ theorem isPoincare_homologyπ_iff_bijective_of_isZero_X (hK : ∀ i, i ≠ 0 →
     have : Subsingleton (J.FormDual (K.X q)) := .of_zeroHomClass
     exact Function.bijective_of_subsingleton' _
 
-/-- Transport of symmetric structures along a composite is the composite of the transports. -/
-theorem homologyMap_formDualComplexMap_comp {C C' C'' : ChainComplex (ModuleCat.{v} R) ℤ}
-    (φ : C ⟶ C') (ψ : C' ⟶ C'')
-    (q : (J.symmetricPairingComplex (J.formDualComplex C)).homology n) :
-    (homologyMap (J.symmetricPairingComplexMap (J.formDualComplexMap (φ ≫ ψ))) n).hom q =
-      (homologyMap (J.symmetricPairingComplexMap (J.formDualComplexMap ψ)) n).hom
-        ((homologyMap (J.symmetricPairingComplexMap (J.formDualComplexMap φ)) n).hom q) := by
-  rw [formDualComplexMap_comp, symmetricPairingComplexMap_comp, homologyMap_comp,
-    AddCommGrpCat.comp_apply]
-
 /-! ### Symmetric Poincaré complexes -/
 
 variable (J) in
@@ -409,14 +398,9 @@ the biproduct. -/
 @[expose, implicit_reducible] def orthogonalSum : J.SymmetricPoincareComplex n where
   complex := X.complex ⊞ Y.complex
   isZero_X i hi := by
-    exact ((biprod_isZero_iff _ _).2 ⟨X.isZero_X i hi, Y.isZero_X i hi⟩).of_iso
-      (biprodXIso X.complex Y.complex i)
-  finite i := by
-    exact .equiv (M := X.complex.X i × Y.complex.X i)
-      (biprodXIso X.complex Y.complex i ≪≫ ModuleCat.biprodIsoProd _ _).symm.toLinearEquiv
-  projective i := by
-    exact .of_equiv (M := X.complex.X i × Y.complex.X i)
-      (biprodXIso X.complex Y.complex i ≪≫ ModuleCat.biprodIsoProd _ _).symm.toLinearEquiv
+    exact (isZero_X_biprod_iff _ _ i).2 ⟨X.isZero_X i hi, Y.isZero_X i hi⟩
+  finite i := by exact finite_X_biprod _ _ i
+  projective i := by exact projective_X_biprod _ _ i
   form :=
     (homologyMap (J.symmetricPairingComplexMap (J.formDualComplexMap biprod.inl)) n).hom X.form +
       (homologyMap (J.symmetricPairingComplexMap (J.formDualComplexMap biprod.inr)) n).hom Y.form
@@ -447,8 +431,7 @@ theorem homologyMap_orthogonalSum_form (ψ : K ⟶ J.formDualComplex (X.complex 
           (ψ ≫ J.formDualComplexMap biprod.inr)) n).hom Y.form := by
   rw [symmetricPairingComplexMap_comp, symmetricPairingComplexMap_comp, homologyMap_comp,
     homologyMap_comp, AddCommGrpCat.comp_apply, AddCommGrpCat.comp_apply, ← map_add]
-  -- The argument on the right is the definition of `(X.orthogonalSum Y).form`.
-  rfl
+  exact congrArg _ (orthogonalSum_form X Y)
 
 /-- The transport of the symmetric structure of an orthogonal sum along `ψ` is the sum of the
 transports of the two structures along the components of `ψ`. -/
@@ -479,8 +462,7 @@ theorem homologyMap_symmetricPairingHomologyForget_orthogonalSum_form
     AddCommGrpCat.comp_apply, AddCommGrpCat.comp_apply, ← map_add,
     ← symmetricPairingHomologyForget_homologyMap, ← symmetricPairingHomologyForget_homologyMap,
     ← map_add]
-  -- The argument on the right is the definition of `(X.orthogonalSum Y).form`.
-  rfl
+  exact congrArg _ (congrArg _ (orthogonalSum_form X Y))
 
 /-- The homotopy class of the duality map `DC ⟶ DDC⟦-n⟧` of a symmetric Poincaré complex `C` is an
 isomorphism in the homotopy category. -/
