@@ -167,23 +167,14 @@ theorem exists_eventually_exists_inverse_floerConformalW1pOperator_preglueEnd_pr
       hx hxp hu hF hv hvp hvF hvB hκ hux' hdux' hvx' hdvx' hM
   obtain ⟨hRot, -, hFv⟩ := memLp_endRotation_and_floerJetCoeff ω hHv hJe hv hvB
   -- On `W^{1,p}` the cylinder piece is a positive multiple `k` of the rotated operator of `D_v`.
-  obtain ⟨k, hk, G', hMG', hNG', hglued'⟩ :=
-    endLiftBandChart.exists_pos_smul_glued_areaTransferCoeff p two_pi_pos
-      tendsto_endLiftBandChart_scale_mul_sqrt_cylindricalWeight
-      (fun ζ ↦ norm_endRotation_comp_floerJetCoeff_le ω (hvB ζ))
-      (by simpa only [endLiftBandChart_chart] using hMG) hNG
-      (by simpa only [endLiftBandChart_chart, endLiftBandChart_bandCoord, endBandCoord_apply]
-        using hglued)
-  simp only [endLiftBandChart_chart, endLiftBandChart_bandCoord, endBandCoord_apply]
-    at hMG' hglued'
-  obtain ⟨Q₂, hQ₂⟩ := exists_jetOperator_smul_endRotation_comp_floerJetCoeff_comp_eq_id ω hHv hJe
-    hv hvB hk.ne' hQv
+  obtain ⟨k, hk, G', hMG', hNG', hglued', Q₂, hQ₂⟩ :=
+    exists_pos_smul_glued_areaTransferCoeff_and_rightInverse ω hJe hHv hv hvB hMG hNG hglued hQv
   -- The cylinder piece has the kernel of `D_v`: the factor `k` and the rotation are injective.
   have hker := (ker_jetOperator_comp_comp (p := p)
     (memLp_top_const (k • ContinuousLinearMap.id ℝ V)) (hRot.clm_comp ∞ hFv)
     (.of_forall fun _ ↦ smul_right_injective V hk.ne') (CylinderSobolev.W1p V p).subtypeL).trans
       (ker_jetOperator_endRotation_comp_floerJetCoeff ω p hHv hJe hv hvB)
-  simp only [smul_comp] at hQ₂ hker
+  simp only [smul_comp] at hker
   have hζ' := hker.ge (LinearMap.mem_ker.2 hζ)
   obtain ⟨δ, hδ, R₀, A, h⟩ := exists_forall_ge_exists_inverse_jetOperator_prod_endConstraint hp hpt
     hMG' hNG' hQu hDu hQ₂ (hker ▸ hdim) (LinearMap.mem_ker.1 hζ') hl B

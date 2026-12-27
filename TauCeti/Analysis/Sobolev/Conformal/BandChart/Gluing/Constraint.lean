@@ -63,10 +63,11 @@ variable {U : Set (ℝ × ℝ)} (Φ : ConformalBandChart U) {ρ β : ℝ × ℝ 
 
 /-! ### The end constraint -/
 
-/-- **The end constraint.** For a point `z₀` of the plane, a functional `l` on `V` and a gluing
-parameter `R`, the linear condition `ξ ↦ l (ξ (Φ.chart (z₀ + (2R, 0))))` on `W^{1,p}_0(U, V)`, read
-through the continuous representative: at this point of the end a map pre-glued from a map `v` of
-the cylinder has the value `v z₀`. -/
+/-- **The end constraint.** For a point `z₀` of the cylinder (in band coordinates), a functional
+`l` on `V` and a gluing parameter `R`, the linear condition
+`ξ ↦ l (ξ (Φ.chart (z₀ + (2R, 0))))` on `W^{1,p}_0(U, V)`, read through the continuous
+representative: at this point of the end a map pre-glued from a map `v` of the cylinder has the
+value `v z₀`. -/
 noncomputable def endConstraint (hρ : HasBoundedGeometry U ρ) (p : ℝ≥0∞) [Fact (1 ≤ p)]
     (z₀ : ℝ × ℝ) (l : V →L[ℝ] ℝ) (R : ℝ) : ConformalSobolev.W1p V U ρ p →L[ℝ] ℝ :=
   (l.comp (BoundedContinuousFunction.evalCLM ℝ (Φ.chart (z₀ + (2 * R, 0))))).comp
@@ -219,7 +220,9 @@ end Glued
 Let `2 < p < ∞`, let `Φ` be a `C²` conformal band chart of an end of `U`, whose height goes out of
 every compact subset of `U`, and let `Tr` be a far-end transfer: on `Lᵖ` jets it is the transfer
 along `Φ` with a cutoff `β`, and beyond some height `b` it is the change of coordinates, on jet
-coefficients and on values. Let the operators `D` on `U`, with coefficient field `M`, and `D_N` on
+coefficients and on values. Suppose that the `W^{1,p}` jet coefficient of this transfer is bounded,
+and that beyond the height `b` the conformal factor `r √ρ` read in the chart is at least `1`. Let
+the operators `D` on `U`, with coefficient field `M`, and `D_N` on
 the cylinder, with coefficient field `N`, match along the end, that is, `M` read in the chart as
 `s → ∞` and `N` as `s → -∞` converge to the same limit `G`, and let them have right inverses `Q₁`
 and `Q₂`. Suppose that `D` is injective, that the kernel of `D_N` is one-dimensional, and that

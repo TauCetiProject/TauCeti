@@ -52,11 +52,12 @@ namespace TauCeti.Floer.PSSPlane
 variable {V W : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [CompleteSpace V]
   [NormedAddCommGroup W] [NormedSpace ℝ W] {p : ℝ≥0∞} [Fact (1 ≤ p)]
 
-/-- **The end constraint.** For a point `z₀` of the plane, a functional `l` on `V` and a gluing
-parameter `R`, the linear condition `ξ ↦ l (ξ (φ(z₀ + (2R, 0))))` on `W^{1,p}(ℂ, V)`, read through
-the continuous representative, where `φ` is the end lift of the positive plane: at this point of the
-end a map pre-glued from a cylinder `v` has the value `v z₀`. It is the end constraint
-`TauCeti.ConformalBandChart.endConstraint` of the end lift as a band chart. -/
+/-- **The end constraint.** For a point `z₀` of the cylinder (in band coordinates), a functional
+`l` on `V` and a gluing parameter `R`, the linear condition `ξ ↦ l (ξ (φ(z₀ + (2R, 0))))` on
+`W^{1,p}(ℂ, V)`, read through the continuous representative, where `φ` is the end lift of the
+positive plane: at this point of the end a map pre-glued from a cylinder `v` has the value `v z₀`.
+It is the end constraint `TauCeti.ConformalBandChart.endConstraint` of the end lift as a band
+chart. -/
 noncomputable def endConstraint (p : ℝ≥0∞) [Fact (1 ≤ p)] (z₀ : ℝ × ℝ) (l : V →L[ℝ] ℝ) (R : ℝ) :
     ConformalSobolev.W1p V univ cylindricalWeight p →L[ℝ] ℝ :=
   endLiftBandChart.endConstraint hasBoundedGeometry_cylindricalWeight p z₀ l R

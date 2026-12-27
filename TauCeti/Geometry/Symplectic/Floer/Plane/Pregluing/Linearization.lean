@@ -319,6 +319,81 @@ theorem exists_jetOperator_smul_endRotation_comp_floerJetCoeff_comp_eq_id
       exact (Je _ _).rotation_comp_rotation_neg (Real.cos_sq_add_sin_sq _))
     (by rwa [floerSobolevOperator_def] at hQv)⟩
 
+/-- **Glued coefficient fields on the plane, read through the `W^{1,p}` transfer.** Let `M` be a
+coefficient field on the plane and `v` a `C¹` map of the cylinder along which the coefficient field
+`F_v` of `D_v` is bounded, and suppose that `M` and the rotated field of `D_v`
+(`TauCeti.Floer.PSSPlane.endRotation`) match along the end of the plane when `M` is read through
+the jet coefficient of the `W^{1,2}` transfer of the end lift, and that the fields `M'_R` are glued
+from them. If `D_v : W^{1,p}(ℝ × S¹) → Lᵖ` has a right inverse, then there is `k > 0` such that
+`M` and `k` times the rotated field of `D_v` match in the same way, and the `M'_R` are glued from
+them for the area measure, when fields on the plane are read through the `W^{1,p}` jet coefficient
+(`TauCeti.ConformalBandChart.exists_pos_smul_glued_areaTransferCoeff`); and the operator of `k`
+times the rotated field of `D_v` has a right inverse. -/
+theorem exists_pos_smul_glued_areaTransferCoeff_and_rightInverse [Fact (1 ≤ p)]
+    (ω : SymplecticForm V) {Je : ℝ → V → AlmostComplexStructure V}
+    (hJe : ContDiff ℝ 1 fun p : ℝ × V ↦ (Je p.1 p.2).toLinearMap.toContinuousLinearMap)
+    {Hv : ℝ × ℝ → V → ℝ} (hHv : ContDiff ℝ 2 (uncurry Hv)) {v : ℝ × ℝ → V} (hv : ContDiff ℝ 1 v)
+    {Bv : ℝ} (hvB : ∀ ζ, ‖ω.floerJetCoeff (fun p y ↦ (Je p.2 y).toLinearMap.toContinuousLinearMap)
+      (fun _ _ ↦ 0) Hv v ζ‖ ≤ Bv)
+    {M : ℝ × ℝ → V × V × V →L[ℝ] V} {G : ℝ → V × V × V →L[ℝ] V}
+    (hMG : TendstoUniformlyOn (fun s t ↦ (M (realChart positive.cylindricalEndLift (s, t))).comp
+        (endLiftBandChart.transferCoeff cylindricalWeight (fun _ ↦ 1) (s, t)))
+      G atTop (Icc 0 1))
+    (hNG : TendstoUniformlyOn (Function.curry fun ζ ↦ (endRotation (Je ζ.2 (v ζ)) ζ.2).comp
+        (ω.floerJetCoeff (fun p y ↦ (Je p.2 y).toLinearMap.toContinuousLinearMap) (fun _ _ ↦ 0)
+          Hv v ζ)) G atBot (Icc 0 1))
+    {M' : ℝ → ℝ × ℝ → V × V × V →L[ℝ] V} {B : ℝ}
+    (hglued : ∀ δ > 0, ∀ᶠ R in atTop,
+      MemLp (M' R) ∞ (volume.restrict (univ : Set (ℝ × ℝ))) ∧
+      (∀ᵐ z ∂(volume.restrict (univ : Set (ℝ × ℝ))), ‖M' R z‖ ≤ B) ∧
+      (∀ᵐ z ∂(volume.restrict (univ : Set (ℝ × ℝ))), (endLiftCoord z).1 < R →
+        ‖M' R z - M z‖ ≤ δ) ∧
+      (∀ᵐ ζ ∂stripMeasure, R ≤ ζ.1 →
+        ‖(M' R (realChart positive.cylindricalEndLift ζ)).comp
+            (endLiftBandChart.transferCoeff cylindricalWeight (fun _ ↦ 1) ζ) -
+          (endRotation (Je ζ.2 (v (ζ.1 - 2 * R, ζ.2))) ζ.2).comp
+            (ω.floerJetCoeff (fun p y ↦ (Je p.2 y).toLinearMap.toContinuousLinearMap)
+              (fun _ _ ↦ 0) Hv v (ζ.1 - 2 * R, ζ.2))‖ ≤ δ))
+    {Qv : Lp V p stripMeasure →L[ℝ] CylinderSobolev.W1p V p}
+    (hQv : (ω.floerSobolevOperator p (fun p y ↦ (Je p.2 y).toLinearMap.toContinuousLinearMap)
+      (fun _ _ ↦ 0) Hv v).comp Qv = ContinuousLinearMap.id ℝ _) :
+    ∃ k > (0 : ℝ), ∃ G' : ℝ → V × V × V →L[ℝ] V,
+      TendstoUniformlyOn (fun s t ↦ (M (realChart positive.cylindricalEndLift (s, t))).comp
+        (endLiftBandChart.areaTransferCoeff p cylindricalWeight (fun _ ↦ 1) (s, t))) G'
+          atTop (Icc 0 1) ∧
+      TendstoUniformlyOn (Function.curry fun ζ ↦ k • (endRotation (Je ζ.2 (v ζ)) ζ.2).comp
+        (ω.floerJetCoeff (fun p y ↦ (Je p.2 y).toLinearMap.toContinuousLinearMap) (fun _ _ ↦ 0)
+          Hv v ζ)) G' atBot (Icc 0 1) ∧
+      (∀ δ > 0, ∀ᶠ R in atTop,
+        MemLp (M' R) ∞ (ConformalSobolev.areaMeasure univ cylindricalWeight) ∧
+        (∀ᵐ z ∂ConformalSobolev.areaMeasure univ cylindricalWeight, ‖M' R z‖ ≤ B) ∧
+        (∀ᵐ z ∂ConformalSobolev.areaMeasure univ cylindricalWeight, (endLiftCoord z).1 < R →
+          ‖M' R z - M z‖ ≤ δ) ∧
+        (∀ᵐ ζ ∂stripMeasure, R ≤ ζ.1 →
+          ‖(M' R (realChart positive.cylindricalEndLift ζ)).comp
+              (endLiftBandChart.areaTransferCoeff p cylindricalWeight (fun _ ↦ 1) ζ) -
+            k • (endRotation (Je ζ.2 (v (ζ.1 - 2 * R, ζ.2))) ζ.2).comp
+              (ω.floerJetCoeff (fun p y ↦ (Je p.2 y).toLinearMap.toContinuousLinearMap)
+                (fun _ _ ↦ 0) Hv v (ζ.1 - 2 * R, ζ.2))‖ ≤ δ)) ∧
+      ∃ Q : Lp V p stripMeasure →L[ℝ] CylinderSobolev.W1p V p,
+        ((jetOperator p stripMeasure fun ζ ↦ k • (endRotation (Je ζ.2 (v ζ)) ζ.2).comp
+          (ω.floerJetCoeff (fun p y ↦ (Je p.2 y).toLinearMap.toContinuousLinearMap) (fun _ _ ↦ 0)
+            Hv v ζ)).comp (CylinderSobolev.W1p V p).subtypeL).comp Q =
+          ContinuousLinearMap.id ℝ _ := by
+  obtain ⟨k, hk, G', hMG', hNG', hglued'⟩ :=
+    endLiftBandChart.exists_pos_smul_glued_areaTransferCoeff p two_pi_pos
+      tendsto_endLiftBandChart_scale_mul_sqrt_cylindricalWeight
+      (fun ζ ↦ norm_endRotation_comp_floerJetCoeff_le ω (hvB ζ))
+      (by simpa only [endLiftBandChart_chart] using hMG) hNG
+      (by simpa only [endLiftBandChart_chart, endLiftBandChart_bandCoord, endBandCoord_apply]
+        using hglued)
+  obtain ⟨Q, hQ⟩ := exists_jetOperator_smul_endRotation_comp_floerJetCoeff_comp_eq_id ω hHv hJe
+    hv hvB hk.ne' hQv
+  simp only [endLiftBandChart_chart, endLiftBandChart_bandCoord, endBandCoord_apply]
+    at hMG' hglued'
+  simp only [smul_comp] at hQ
+  exact ⟨k, hk, G', hMG', hNG', hglued', Q, hQ⟩
+
 /-- **Uniformly bounded right inverses on `W^{1,p}` for a glued coefficient field.** Let
 `2 ≤ p < ∞`. Under the hypotheses on the coefficient fields of
 `exists_eventually_exists_rightInverse_floerConformalSobolevOperator_of_glued`, if the linearized
@@ -383,18 +458,8 @@ theorem exists_eventually_exists_rightInverse_floerConformalW1pOperator_of_glued
   obtain ⟨B, hglued⟩ := hglued
   obtain ⟨hRot, -, hFv⟩ := memLp_endRotation_and_floerJetCoeff ω hHv hJe hv hvB
   -- On `W^{1,p}` the cylinder piece is a positive multiple `k` of the rotated operator of `D_v`.
-  obtain ⟨k, hk, G', hMG', hNG', hglued'⟩ :=
-    endLiftBandChart.exists_pos_smul_glued_areaTransferCoeff p two_pi_pos
-      tendsto_endLiftBandChart_scale_mul_sqrt_cylindricalWeight
-      (fun ζ ↦ norm_endRotation_comp_floerJetCoeff_le ω (hvB ζ))
-      (by simpa only [endLiftBandChart_chart] using hMG) hNG
-      (by simpa only [endLiftBandChart_chart, endLiftBandChart_bandCoord, endBandCoord_apply]
-        using hglued)
-  simp only [endLiftBandChart_chart, endLiftBandChart_bandCoord, endBandCoord_apply]
-    at hMG' hglued'
-  obtain ⟨Q₂, hQ₂⟩ := exists_jetOperator_smul_endRotation_comp_floerJetCoeff_comp_eq_id ω hHv hJe
-    hv hvB hk.ne' hQv
-  simp only [smul_comp] at hQ₂
+  obtain ⟨k, hk, G', hMG', hNG', hglued', Q₂, hQ₂⟩ :=
+    exists_pos_smul_glued_areaTransferCoeff_and_rightInverse ω hJe hHv hv hvB hMG hNG hglued hQv
   obtain ⟨δ, hδ, R₀, Cg, hglue⟩ := exists_forall_ge_exists_rightInverse_jetOperator_endGluing_w1p
     hp hpt (hM.mono_ac_top ConformalSobolev.areaMeasure_absolutelyContinuous)
     ((hRot.clm_comp ∞ hFv).const_smul k) hMG' hNG'
