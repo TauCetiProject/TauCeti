@@ -16,7 +16,6 @@ import TauCeti.RingTheory.Huber.FiniteModuleTopology
 import TauCeti.RingTheory.Huber.OpenMapping
 import TauCeti.RingTheory.Huber.Pair.Finite.MonicRelation
 import TauCeti.Topology.Algebra.Module.Finite
-
 import TauCeti.Topology.Algebra.Ring.Ideal
 
 /-!
@@ -209,19 +208,8 @@ theorem isFormallyUnramified_quotientHom (J : Ideal B) : (quotientHom T J).IsFor
 /-- A morphism of Huber pairs whose underlying ring map is formally unramified is formally
 unramified. -/
 theorem isFormallyUnramified_of_formallyUnramified (hφ : φ.toRingHom.FormallyUnramified) :
-    φ.IsFormallyUnramified := by
-  intro C _ _ _ _ _ _ _ U I _ hI g₁ g₂ h₁ h₂
-  let _ := φ.toRingHom.toAlgebra
-  have : Algebra.FormallyUnramified A B := hφ
-  let _ := (g₁.toRingHom.comp φ.toRingHom).toAlgebra
-  have hg (x : A) : g₂.toRingHom (φ.toRingHom x) = algebraMap A C x := by
-    rw [RingHom.algebraMap_toAlgebra, RingHom.comp_apply]
-    simpa using congr(($h₁).toRingHom x).symm
-  have := (Algebra.FormallyUnramified.iff_comp_injective.mp ‹_›) I hI
-    (a₁ := { toRingHom := g₁.toRingHom, commutes' := fun _ ↦ rfl })
-    (a₂ := { toRingHom := g₂.toRingHom, commutes' := hg })
-    (AlgHom.ext fun b ↦ by simpa using congr(($h₂).toRingHom b))
-  exact Hom.ext (RingHom.ext fun b ↦ AlgHom.congr_fun this b)
+    φ.IsFormallyUnramified :=
+  fun _ _ _ _ _ _ _ _ _ _ _ hI _ _ ↦ eq_of_sqZero_quotient_of_formallyUnramified hφ hI
 
 section Comp
 
@@ -317,6 +305,23 @@ section Finite
 
 open KaehlerDifferential TensorProduct
 
+/-- If `b ⊗ 1` and `1 ⊗ b` agree modulo the square of the kernel of the multiplication
+`B ⊗[A] B → B` for every `b`, then every differential `D b` vanishes, so `B` is formally unramified
+over `A`. -/
+private theorem formallyUnramified_of_mk_tmul_one_eq {A B : Type*} [CommRing A] [CommRing B]
+    [Algebra A B] (h : ∀ b : B, Ideal.Quotient.mk (KaehlerDifferential.ideal A B ^ 2) (b ⊗ₜ[A] 1) =
+      Ideal.Quotient.mk (KaehlerDifferential.ideal A B ^ 2) (1 ⊗ₜ[A] b)) :
+    Algebra.FormallyUnramified A B := by
+  have hD : Set.range (D A B) ⊆ {0} := by
+    rintro _ ⟨b, rfl⟩
+    rw [Set.mem_singleton_iff, D_apply]
+    -- `Ω[B⁄A]` is by definition the cotangent space of the ideal `KaehlerDifferential.ideal A B`.
+    exact (Ideal.toCotangent_eq_zero _ _).mpr (Ideal.Quotient.eq.mp (h b).symm)
+  refine ⟨subsingleton_of_forall_eq 0 fun ω ↦ ?_⟩
+  have hω : ω ∈ Submodule.span B (Set.range (D A B)) := by
+    simp only [span_range_derivation, Submodule.mem_top]
+  rwa [Submodule.span_eq_bot.mpr hD, Submodule.mem_bot] at hω
+
 variable {A : Type*} [CommRing A] [UniformSpace A] [IsUniformAddGroup A] [IsTopologicalRing A]
   [IsTateRing A] [IsNoetherianRing A] [CompleteSpace A] [T2Space A]
   {B : Type*} [CommRing B] [UniformSpace B] [IsUniformAddGroup B] [IsTopologicalRing B]
@@ -354,28 +359,21 @@ theorem IsFinite.isFormallyUnramified_iff (hφ : φ.IsFinite) :
       f).comp e
   let f₁ : B →ₐ[A] C := (Ideal.Quotient.mkₐ A (J ^ 2)).comp Algebra.TensorProduct.includeLeft
   let f₂ : B →ₐ[A] C := (Ideal.Quotient.mkₐ A (J ^ 2)).comp Algebra.TensorProduct.includeRight
+  have hf₁ (b : B) : f₁ b = Ideal.Quotient.mk (J ^ 2) (b ⊗ₜ 1) := by simp [f₁]
+  have hf₂ (b : B) : f₂ b = Ideal.Quotient.mk (J ^ 2) (1 ⊗ₜ b) := by simp [f₂]
   have hgv (f : B →ₐ[A] C) (b : B) : (g f).toRingHom b = f b := by simp [g, e]
   have hg : g f₁ = g f₂ := by
     refine h C (S.finiteAlgebra C) J.cotangentIdeal
       ((isNoetherianRing_iff_forall_isClosed (A := C)).mp ‹_› _) J.cotangentIdeal_square
       _ _ (Hom.ext (RingHom.ext fun a ↦ ?_)) (Hom.ext (RingHom.ext fun b ↦ ?_))
     · simp only [toRingHom_comp, RingHom.comp_apply, hgv]
-      exact (f₁.commutes a).trans (f₂.commutes a).symm
+      rw [← RingHom.algebraMap_toAlgebra φ.toRingHom, f₁.commutes, f₂.commutes]
     · simp only [toRingHom_comp, toRingHom_quotientHom, RingHom.comp_apply, hgv]
-      have hb := J.neg_mem (one_smul_sub_smul_one_mem_ideal A b)
-      rw [neg_sub] at hb
-      refine Ideal.Quotient.eq.mpr ?_
-      exact Ideal.mk_mem_cotangentIdeal.mpr hb
-  have hD (b : B) : D A B b = 0 := by
-    have hgb := congr(($hg).toRingHom b)
-    rw [hgv, hgv] at hgb
-    rw [D_apply]
-    exact (Ideal.toCotangent_eq_zero _ _).mpr (Ideal.Quotient.eq.mp hgb.symm)
-  refine ⟨subsingleton_of_forall_eq 0 fun ω ↦ ?_⟩
-  have hω : ω ∈ Submodule.span B (Set.range (D A B)) := by
-    rw [span_range_derivation]
-    trivial
-  exact (Submodule.span_eq_bot.mpr (Set.forall_mem_range.mpr hD)).le hω
+      rw [Ideal.Quotient.eq, hf₁, hf₂, ← map_sub, Ideal.mk_mem_cotangentIdeal, ← neg_sub]
+      exact J.neg_mem (one_smul_sub_smul_one_mem_ideal A b)
+  refine formallyUnramified_of_mk_tmul_one_eq fun b ↦ ?_
+  have hgb := congr(($hg).toRingHom b)
+  rwa [hgv, hgv, hf₁, hf₂] at hgb
 
 end Finite
 

@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.RingTheory.RingHom.Unramified
 public import TauCeti.RingTheory.Huber.ModuleTopology.Pair
 public import TauCeti.Topology.Algebra.Module.ModuleTopology
 import Mathlib.RingTheory.Etale.Basic
@@ -23,8 +24,10 @@ transitivity of integrality on plus rings.
 Because the underlying ring map of a finite étale morphism `ψ : (A, A⁺) → (B, B⁺)` is formally
 étale and `ψ.exists_hom` upgrades every `A`-algebra lift out of `B` to a morphism of Huber pairs,
 finite étale morphisms of Huber pairs satisfy unique infinitesimal lifting along square-zero ideal
-quotients (`TauCeti.Huber.Pair.Hom.IsFiniteEtale.existsUnique_of_sqZero_quotient`). None of these
-results require completeness, separatedness, a Tate hypothesis, or sheafiness.
+quotients (`TauCeti.Huber.Pair.Hom.IsFiniteEtale.existsUnique_of_sqZero_quotient`). Uniqueness of
+the lifts only needs a formally unramified ring map
+(`TauCeti.Huber.Pair.Hom.eq_of_sqZero_quotient_of_formallyUnramified`). None of these results
+require completeness, separatedness, a Tate hypothesis, or sheafiness.
 
 ## References
 
@@ -107,17 +110,18 @@ theorem Hom.IsFiniteEtale.comp {f : Hom S T} {g : Hom T U} (hg : g.IsFiniteEtale
 
 section SqZeroLifting
 
-/-- **Formal unramifiedness of finite étale morphisms of Huber pairs.** Two morphisms `(B, B⁺) →
-(C, C⁺)` under `(A, A⁺)` that agree after composing with `quotientHom U I` for a square-zero ideal
-`I` (`I ^ 2 = ⊥`) are equal. -/
-theorem Hom.IsFiniteEtale.eq_of_sqZero_quotient {ψ : Hom S T} (hψ : ψ.IsFiniteEtale)
-    {I : Ideal C} (hI : I ^ 2 = ⊥) {σ₁ σ₂ : Hom T U}
+/-- **Uniqueness of infinitesimal lifts for formally unramified ring maps.** If the ring map of
+`ψ : (A, A⁺) → (B, B⁺)` is formally unramified, then two morphisms `(B, B⁺) → (C, C⁺)` under
+`(A, A⁺)` that agree after composing with `quotientHom U I` for a square-zero ideal `I`
+(`I ^ 2 = ⊥`) are equal. The ideal `I` need not be closed. -/
+theorem Hom.eq_of_sqZero_quotient_of_formallyUnramified {ψ : Hom S T}
+    (hψ : ψ.toRingHom.FormallyUnramified) {I : Ideal C} (hI : I ^ 2 = ⊥) {σ₁ σ₂ : Hom T U}
     (hψ_eq : σ₁.comp ψ = σ₂.comp ψ)
     (hq_eq : (quotientHom U I).comp σ₁ = (quotientHom U I).comp σ₂) :
     σ₁ = σ₂ := by
   let _ : Algebra A B := ψ.toRingHom.toAlgebra
   let _ : Algebra A C := (σ₁.toRingHom.comp ψ.toRingHom).toAlgebra
-  have _ : Algebra.Etale A B := hψ.etale
+  have _ : Algebra.FormallyUnramified A B := hψ
   have hring : σ₂.toRingHom.comp ψ.toRingHom = σ₁.toRingHom.comp ψ.toRingHom := by
     simpa only [Hom.toRingHom_comp] using congrArg Hom.toRingHom hψ_eq.symm
   let f₁ : B →ₐ[A] C := { σ₁.toRingHom with commutes' := fun _ ↦ rfl }
@@ -127,8 +131,18 @@ theorem Hom.IsFiniteEtale.eq_of_sqZero_quotient {ψ : Hom S T} (hψ : ψ.IsFinit
     simp only [AlgHom.comp_apply, Ideal.Quotient.mkₐ_eq_mk, f₁, f₂, AlgHom.coe_mk]
     simpa only [Hom.toRingHom_comp, Hom.toRingHom_quotientHom, RingHom.comp_apply] using
       RingHom.congr_fun (congrArg Hom.toRingHom hq_eq) b
-  have hf : f₁ = f₂ := (Algebra.FormallyEtale.comp_bijective A B I hI).injective hmk
+  have hf : f₁ = f₂ := Algebra.FormallyUnramified.comp_injective I hI hmk
   exact Hom.ext (RingHom.ext fun b ↦ AlgHom.congr_fun hf b)
+
+/-- **Formal unramifiedness of finite étale morphisms of Huber pairs.** Two morphisms `(B, B⁺) →
+(C, C⁺)` under `(A, A⁺)` that agree after composing with `quotientHom U I` for a square-zero ideal
+`I` (`I ^ 2 = ⊥`) are equal. -/
+theorem Hom.IsFiniteEtale.eq_of_sqZero_quotient {ψ : Hom S T} (hψ : ψ.IsFiniteEtale)
+    {I : Ideal C} (hI : I ^ 2 = ⊥) {σ₁ σ₂ : Hom T U}
+    (hψ_eq : σ₁.comp ψ = σ₂.comp ψ)
+    (hq_eq : (quotientHom U I).comp σ₁ = (quotientHom U I).comp σ₂) :
+    σ₁ = σ₂ :=
+  Hom.eq_of_sqZero_quotient_of_formallyUnramified hψ.etale.formallyUnramified hI hψ_eq hq_eq
 
 /-- **Infinitesimal lifting (existence) for finite étale morphisms of Huber pairs** along a
 square-zero ideal quotient `(C, C⁺) → (C ⧸ I, (U.quotient I)⁺)`. -/
