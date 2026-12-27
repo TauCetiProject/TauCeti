@@ -42,7 +42,7 @@ algebra up to isomorphism. The algebra of degree `n` with invariant `r/d` in low
   central simple algebra of degree `n ≥ 1` exactly when `n • x = 0`.
 * `AddCircle.exists_divisionAlgebra_invMap_eq`: every `x` in `ℚ/ℤ` is the invariant
   of a central division algebra, of dimension the square of the order of `x`.
-* `CSA.deg_eq_mul_addOrderOf_invMap_of_algEquiv_matrix`: if `A ≃ M_m(D)` for a division
+* `CSA.deg_eq_mul_addOrderOf_invMap_of_ringEquiv_matrix`: if `A ≃+* M_m(D)` for a division
   ring `D`, then the degree of `A` is `m` times the order of the invariant of `A`.
 
 ## References
@@ -105,16 +105,16 @@ theorem index_eq_addOrderOf_invMap (A : CSA.{0, 0} K) :
   rw [← BrauerGroup.index_mk, BrauerGroup.index_eq_addOrderOf_invMap]
 
 /-- **The degree and local invariant determine the matrix size.** If a central simple algebra
-`A` over a nonarchimedean local field is isomorphic to the `m × m` matrices over a division ring,
+`A` over a nonarchimedean local field is ring-isomorphic to `M_m(D)` for a division ring `D`,
 then the degree of `A` is `m` times the order of the local invariant of `A`. -/
-theorem deg_eq_mul_addOrderOf_invMap_of_algEquiv_matrix (A : CSA.{0, 0} K) {m : ℕ}
-    {D : Type*} [DivisionRing D] [Algebra K D]
-    (e : A ≃ₐ[K] Matrix (Fin m) (Fin m) D) :
+theorem deg_eq_mul_addOrderOf_invMap_of_ringEquiv_matrix (A : CSA.{0, 0} K) {m : ℕ}
+    {D : Type*} [DivisionRing D]
+    (e : A ≃+* Matrix (Fin m) (Fin m) D) :
     Algebra.deg K A =
       m * addOrderOf (invMap K (brauerGroupEquivBr K (.ofMul (TauCeti.BrauerGroup.mk A)))) := by
   obtain ⟨n, _, E, _, _, _, _, _, ⟨f⟩⟩ :=
     IsSimpleRing.exists_algEquiv_matrix_centralDivisionRing K A
-  have hsize := (TauCeti.wedderburn_data_unique f.toRingEquiv e.toRingEquiv).1
+  have hsize := (TauCeti.wedderburn_data_unique f.toRingEquiv e).1
   rw [Algebra.deg_eq_mul_index_of_algEquiv_matrix f, hsize, index_eq_addOrderOf_invMap]
 
 end CSA
