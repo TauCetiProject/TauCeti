@@ -9,7 +9,7 @@ public import TauCeti.Analysis.Sobolev.Conformal.W1p
 public import Mathlib.MeasureTheory.Function.L2Space
 import TauCeti.Analysis.Sobolev.Conformal.Orthogonal
 import TauCeti.Analysis.Complex.CauchyRiemann.RoughCoefficients.Annihilator.UniqueContinuation
-import TauCeti.MeasureTheory.Measure.OpenPos.Inter
+import TauCeti.MeasureTheory.Measure.OpenPos
 
 /-!
 # Unique continuation for the cokernel of a Cauchy–Riemann operator on conformal jets
@@ -84,21 +84,6 @@ theorem eq_zero_of_mem_orthogonal_range_jetOperator_firstOrderJetCoeff [InnerPro
   · simp [jet_apply]
   · have hzφ : z ∉ tsupport (φ : ℝ × ℝ → V) := fun h' ↦ hz (φ.tsupport_subset h')
     simp [image_eq_zero_of_notMem_tsupport hzφ, fderiv_of_notMem_tsupport ℝ hzφ]
-
-/-- **Vanishing on a set of full measure, for the area measure.** Let `ρ` be a conformal weight on
-`U` and let `U \ Ω` be a null set. If `√ρ η` vanishes almost everywhere on `Ω` for Lebesgue
-measure, then `η` vanishes almost everywhere for the area measure `ρ ds dt`. This is how unique
-continuation on a connected open set of full measure, such as the complement of finitely many
-points, gives vanishing in the `Lᵖ` spaces of the area measure. -/
-theorem IsWeight.ae_eq_zero_of_sqrt_smul_ae_restrict_eq_zero (hρ : IsWeight U ρ)
-    {Ω : Set (ℝ × ℝ)} (hUΩ : volume (U \ Ω) = 0) {E : Type*} [AddCommGroup E] [Module ℝ E]
-    {η : ℝ × ℝ → E} (h : (fun z ↦ √(ρ z) • η z) =ᵐ[volume.restrict Ω] 0) :
-    η =ᵐ[areaMeasure U ρ] 0 := by
-  have hUae : volume.restrict U ≤ volume.restrict Ω :=
-    Measure.restrict_mono_ae ((ae_subset (μ := volume)).2 hUΩ)
-  filter_upwards [areaMeasure_absolutelyContinuous.ae_le (ae_mono hUae h),
-    ae_areaMeasure_mem hρ.isOpen.measurableSet] with z hz hzU
-  exact (smul_eq_zero_iff_right (Real.sqrt_pos.2 (hρ.pos z hzU)).ne').1 hz
 
 /-- **Unique continuation for the annihilator of a real Cauchy–Riemann operator in the orthonormal
 frame.** Let `ρ` be a conformal weight on `U` and `Ω ⊆ U` a connected open set with `U \ Ω` a null

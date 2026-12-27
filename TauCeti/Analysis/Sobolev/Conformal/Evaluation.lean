@@ -152,7 +152,7 @@ theorem topologicalClosure_range_prod_pointEval_sup_prod_bot_eq (hρ : HasBounde
   rw [← range_pointEval hρ hp hpt hz]
   refine le_antisymm (Submodule.topologicalClosure_minimal _ (sup_le ?_ ?_) ?_) ?_
   · rintro _ ⟨ξ, rfl⟩
-    exact ⟨trivial, ξ, rfl⟩
+    exact ⟨Submodule.mem_top, ξ, rfl⟩
   · exact Submodule.prod_mono le_top bot_le
   · rw [Submodule.prod_coe]
     exact isClosed_univ.prod (Submodule.isClosed_of_finiteDimensional _)
@@ -182,7 +182,7 @@ theorem topologicalClosure_range_prod_pointEval_sup_prod_bot_eq (hρ : HasBounde
   rw [sup_eq_left.2 fun t ht ↦ by
     simpa using hΛ (t, 0) (Submodule.mem_sup_right ⟨ht, zero_mem _⟩)] at hS
   have hinl (w : Y) : Λ (w, 0) = 0 := by
-    simpa using (hS ▸ trivial : w ∈ (Λ.comp (ContinuousLinearMap.inl ℝ Y (κ → V))).ker)
+    simpa using (hS ▸ Submodule.mem_top : w ∈ (Λ.comp (ContinuousLinearMap.inl ℝ Y (κ → V))).ker)
   have hadd : ((y, pointEval p hρ z ξ) : Y × (κ → V)) =
       (y - D ξ, 0) + (D ξ, pointEval p hρ z ξ) := by simp
   exact (congrArg Λ hadd).trans (by rw [map_add, hinl, hD, add_zero])

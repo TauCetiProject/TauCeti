@@ -191,10 +191,10 @@ theorem exists_hamiltonianVariations_forall_exists_continuousValue_eq
   refine ⟨n, d, hd, fun g v ↦ ?_⟩
   have hmem : (g, fun i ↦ (Φ (z i)).inverse (v (z i))) ∈
       (⊤ : Submodule ℝ (Lp F p (areaMeasure U ρ))).prod (LinearMap.funLeft ℝ F z).range :=
-    ⟨trivial, fun w ↦ (Φ w).inverse (v w), rfl⟩
+    ⟨Submodule.mem_top, fun w ↦ (Φ w).inverse (v w), rfl⟩
   rw [← hspan] at hmem
   obtain ⟨_, ⟨ξ, rfl⟩, ⟨y, b⟩, ⟨hy, hb⟩, hsum⟩ := Submodule.mem_sup.1 hmem
-  obtain rfl : b = 0 := hb
+  obtain rfl := (Submodule.mem_bot ℝ).1 hb
   obtain ⟨c, rfl⟩ := (Submodule.mem_span_range_iff_exists_fun ℝ).1 hy
   refine ⟨ξ, c, congrArg Prod.fst hsum, fun i ↦ ?_⟩
   have hi : continuousValue p hρ ξ (z i) = (Φ (z i)).inverse (v (z i)) := by
