@@ -262,10 +262,7 @@ theorem hasSizeOver_empty_iff :
   · intro ha
     obtain ⟨p, hp, rfl⟩ := hasSizeOver_iff.mp ha
     refine ⟨p.constantCoeff, hp.natAbs_coeff_le 0, ?_⟩
-    have hz : (Subtype.val : (∅ : Set R) → R) = 0 := by
-      funext i
-      exact False.elim i.property
-    rw [hz, aeval_zero, eq_intCast]
+    rw [aeval_eq_constantCoeff_of_vars (fun i _ ↦ isEmptyElim i), eq_intCast]
   · rintro ⟨n, hn, rfl⟩
     exact hasSizeOver_intCast n hn
 
@@ -368,12 +365,9 @@ theorem isRelationOfSize_iff_exists_aeval {y : σ → R} {p : MvPolynomial σ R}
   have he (q : MvPolynomial (S ⊕ σ) ℤ) :
       eval y (aeval (Sum.elim (fun s : S ↦ C (s : R)) X) q) =
         aeval (Sum.elim Subtype.val y) q := by
-    calc
-      _ = aeval (fun i ↦ eval y (Sum.elim (fun s : S ↦ C (s : R)) X i)) q :=
-        comp_aeval_apply_int (eval y) (Sum.elim (fun s : S ↦ C (s : R)) X) q
-      _ = _ := by
-        refine congrArg (fun x : S ⊕ σ → R ↦ aeval x q) (funext fun i ↦ ?_)
-        cases i <;> simp
+    refine (comp_aeval_apply_int (eval y) (Sum.elim (fun s : S ↦ C (s : R)) X) q).trans ?_
+    rw [Sum.comp_elim]
+    simp only [Function.comp_def, eval_C, eval_X]
   constructor
   · rintro ⟨⟨q, hq, rfl⟩, hy⟩
     exact ⟨q, hq, rfl, he q ▸ hy⟩
