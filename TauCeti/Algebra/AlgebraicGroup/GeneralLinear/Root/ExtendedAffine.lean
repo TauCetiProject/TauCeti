@@ -14,7 +14,7 @@ public import TauCeti.LinearAlgebra.RootSystem.Weyl.IwahoriWeyl.AlcoveShift
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.IwahoriWeyl.NewtonPoint
 
 import TauCeti.GroupTheory.Perm.PermCongr
-import TauCeti.LinearAlgebra.RootSystem.Weyl.IwahoriWeyl.Straight
+import TauCeti.LinearAlgebra.RootSystem.Weyl.IwahoriWeyl.Straight.Basic
 
 /-!
 # Coordinates on the extended affine Weyl group of GL
