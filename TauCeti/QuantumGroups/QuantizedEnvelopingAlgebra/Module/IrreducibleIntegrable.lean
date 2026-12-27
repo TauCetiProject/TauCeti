@@ -9,6 +9,7 @@ public import TauCeti.QuantumGroups.HalfAlgebra.InverseBraiding
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Hopf
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Module.Verma
 import TauCeti.Algebra.Algebra.Basic
+import TauCeti.Algebra.Module.Submodule.Map
 import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Module.RankOneString
 import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Triangular.Decomposition
 import TauCeti.RingTheory.Ideal.Quotient.Defs
@@ -363,7 +364,7 @@ theorem halfEquivInv_symm_mem_integrableKernel_iff (lam : X) (hq : q ≠ 0)
       integrableKernel D q⁻¹ lam := by
     rw [integrableKernel_def, Submodule.map_iSup, integrableKernel_def]
     refine iSup_congr fun i => ?_
-    rw [Submodule.map_span, Set.image_singleton]
+    rw [Submodule.map_span_singleton]
     have hpow : φ (halfGenerator _ (cartanBraiding_symm D q) i ^
         ((D.coweight lam i).toNat + 1)) =
         halfGenerator _ (cartanBraiding_symm D q⁻¹) i ^ ((D.coweight lam i).toNat + 1) := by
