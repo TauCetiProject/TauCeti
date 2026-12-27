@@ -8,6 +8,7 @@ module
 public import Mathlib.LinearAlgebra.Basis.Defs
 public import TauCeti.RepresentationTheory.PeriodRing.Admissible
 public import TauCeti.RepresentationTheory.PeriodRing.Regular
+import Mathlib.LinearAlgebra.Basis.VectorSpace
 import TauCeti.LinearAlgebra.Basis.FixedBySemilinear
 import TauCeti.RepresentationTheory.PeriodRing.Filter.Basis
 
@@ -25,7 +26,8 @@ field `E`, so in particular `c ∣ b`; this is the hypothesis of
 
 * `Representation.periodComparison_surjective_iff_exists_basis_of_isField` shows that when
   `B` is a field the comparison map is surjective exactly when `B ⊗[F] V` admits a `B`-basis
-  of `G`-invariant periods. This does not require `E` to be the whole fixed field of `B`.
+  of `G`-invariant periods. The coefficient semiring `F` can be arbitrary and `E` need not
+  be the whole fixed field of `B`.
 * `TauCeti.IsRegularPeriodRing.exists_basis_forall_apply_eq`: a basis of invariant vectors.
 * `Representation.exists_basis_mem_periodInvariants`,
   `Representation.periodComparison_surjective_iff_exists_basis`: for a regular period ring `B`,
@@ -73,18 +75,18 @@ open scoped TensorProduct
 namespace Representation
 
 /-- Over a period field, surjectivity of the comparison map is equivalent to the
-existence of a fixed basis even without identifying the field of constants. -/
+existence of a fixed basis. The spanning argument is over `B`, so the coefficients
+of the representation may lie in any commutative semiring. -/
 theorem periodComparison_surjective_iff_exists_basis_of_isField
-    {F G B E V : Type*} [Field F] [CommRing B] [Algebra F B] [AddCommGroup V] [Module F V]
+    {F G B E V : Type*} [CommSemiring F] [CommRing B] [Algebra F B] [AddCommMonoid V] [Module F V]
     [Monoid G] [MulSemiringAction G B] [SMulCommClass G F B] [CommSemiring E] [Algebra E B]
     [SMulCommClass F E B] [SMulCommClass G E B] (ρ : Representation F G V) (h : IsField B) :
     Function.Surjective (ρ.periodComparison B E) ↔
       ∃ (s : Set (B ⊗[F] V)) (b : Basis s B (B ⊗[F] V)), ∀ i, b i ∈ ρ.periodInvariants B E := by
   let := h.toField
-  rw [← periodComparisonFilter_surjective_top_iff,
-    periodComparisonFilter_surjective_iff_exists_basis ρ ⊤
-      (fun _ _ hc _ ↦ (isUnit_iff_ne_zero.mpr hc).dvd)]
-  simp only [periodInvariantsFilter_top]
+  rw [ρ.periodComparison_surjective_iff_span_eq_top B E, eq_top_iff]
+  exact ⟨fun hs ↦ ⟨_, Basis.ofSpan hs, fun i ↦ Basis.ofSpan_subset hs ⟨i, rfl⟩⟩,
+    fun ⟨_, b, hb⟩ ↦ b.span_eq.ge.trans (Submodule.span_mono (Set.range_subset_iff.mpr hb))⟩
 
 variable {F G B E V : Type*} [Field F] [CommRing B] [Algebra F B] [AddCommGroup V] [Module F V]
   [Monoid G] [MulSemiringAction G B] [SMulCommClass G F B] [Field E] [Algebra E B]

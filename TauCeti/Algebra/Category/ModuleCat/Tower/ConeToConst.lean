@@ -52,7 +52,7 @@ natural map `F Y ⟶ Y`.
 
 ## References
 
-* [Stacks Project, Section 15.93](https://stacks.math.columbia.edu/tag/091N), for the use of such
+* [Stacks Project, Section 15.94](https://stacks.math.columbia.edu/tag/091N), for the use of such
   towers in the construction of derived completions.
 -/
 
