@@ -255,8 +255,7 @@ theorem rightPartialTrace_whiskerLeft_comp {X₁ X₂ Y Z : C} (f : X₁ ⟶ X�
       rw [whisker_exchange]
       monoidal
     _ = _ := by
-      rw [whisker_exchange_assoc, ← rightAdjointMate_comp_evaluation (fᘁ),
-        ← comp_whiskerRight_assoc, ← pivotalIsoApp_hom_naturality f]
+      rw [whiskerLeft_rightAdjointMate_comp_pivotalIsoApp_hom_whiskerRight]
       monoidal
 
 /-- The right partial trace is invariant under conjugation by an isomorphism in the traced
