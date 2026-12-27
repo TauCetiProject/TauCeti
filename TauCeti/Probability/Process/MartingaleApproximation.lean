@@ -134,12 +134,8 @@ theorem HasMartingaleDrift.of_setIntegral_sub_eq [SigmaFiniteFiltration μ F]
     (hZi t).mono_measure (Measure.prod_mono Measure.restrict_le_self le_rfl)
   have hint (t : ℝ≥0) : Integrable (fun ω ↦ ∫ s in Iic t, Z s ω ∂nnvolume) μ :=
     (hZi t).integral_prod_left
-  have hadapted : StronglyAdapted F fun t ω ↦ Y t ω - ∫ s in Iic t, Z s ω ∂nnvolume := by
-    have hIoc (t : ℝ≥0) : (Iic t : Set ℝ≥0) =ᵐ[nnvolume] Ioc 0 t := by
-      rw [← Icc_bot, bot_eq_zero]
-      exact Ioc_ae_eq_Icc.symm
-    simp only [setIntegral_congr_set (hIoc _)]
-    exact fun t ↦ (hY t).sub ((hZ.integral_Ioc nnvolume 0).stronglyAdapted t)
+  have hadapted : StronglyAdapted F fun t ω ↦ Y t ω - ∫ s in Iic t, Z s ω ∂nnvolume :=
+    fun t ↦ (hY t).sub ((hZ.integral_Iic nnvolume).stronglyAdapted t)
   refine (hadapted.martingale_iff_setIntegral_eq fun t ↦ (hi t).sub (hint t)).2
     fun s t hst A hA ↦ ?_
   -- By Fubini's theorem, the mean of the integrated drift is the integral of the means.
