@@ -13,6 +13,7 @@ public import Mathlib.AlgebraicGeometry.Morphisms.Smooth
 public import Mathlib.AlgebraicGeometry.Noetherian
 public import TauCeti.AlgebraicGeometry.Cohomology.Fiber.BaseChange
 public import TauCeti.AlgebraicGeometry.LineBundle.TensorProduct
+import Mathlib.AlgebraicGeometry.Morphisms.LocalFlatDescent
 import TauCeti.AlgebraicGeometry.Cohomology.Fiber.Semicontinuity
 import TauCeti.AlgebraicGeometry.Cohomology.Proper.Basic
 import TauCeti.AlgebraicGeometry.Cohomology.Proper.StructureSheaf
@@ -21,10 +22,13 @@ import TauCeti.AlgebraicGeometry.Fibers.Composition
 import TauCeti.AlgebraicGeometry.Geometrically.Connected
 import TauCeti.AlgebraicGeometry.Geometrically.Descent
 import TauCeti.AlgebraicGeometry.Geometrically.GlobalSections
+import TauCeti.AlgebraicGeometry.IdealSheaf.VanishingIdeal
 import TauCeti.AlgebraicGeometry.LineBundle.Stalk
+import TauCeti.AlgebraicGeometry.Morphisms.Flat.Generic
 import TauCeti.AlgebraicGeometry.Morphisms.Flat.StructureSheaf
 import TauCeti.AlgebraicGeometry.Morphisms.Smooth.GeometricallyReduced
 import TauCeti.AlgebraicGeometry.Morphisms.Smooth.Locus.Fiber
+import TauCeti.AlgebraicGeometry.Morphisms.Thickening
 import TauCeti.AlgebraicGeometry.Modules.BaseStalk
 import TauCeti.AlgebraicGeometry.Scheme.GenericPoint.Basic
 
@@ -49,10 +53,10 @@ connected over an open neighbourhood of `s`
 Without assuming the fibres geometrically reduced, the points of `S` whose fibre is smooth and
 geometrically connected still form an open set, since the smooth fibres of a proper flat morphism
 lie over an open set; see
-`Scheme.Hom.isOpen_setOf_smooth_and_geometricallyConnected_fiberToSpecResidueField`. So over an
-irreducible Noetherian base of dimension at most one, if the generic fibre is smooth and
-geometrically connected, then so are all but finitely many fibres
-(`Scheme.Hom.finite_setOf_not_smooth_and_geometricallyConnected_fiberToSpecResidueField`).
+`Scheme.Hom.isOpen_setOf_smooth_and_geometricallyConnected_fiberToSpecResidueField`. By
+generic flatness, if the generic fibre of a proper morphism to an irreducible Noetherian scheme of
+dimension at most one is smooth and geometrically connected, then so are all but finitely many
+fibres (`Scheme.Hom.finite_setOf_not_smooth_and_geometricallyConnected_fiberToSpecResidueField`).
 
 ## References
 
@@ -166,17 +170,46 @@ theorem isOpen_setOf_smooth_and_geometricallyConnected_fiberToSpecResidueField
     exact ⟨(hV _).2 t.property, (key t).1 ht⟩
 
 /-- **All but finitely many fibres are smooth and geometrically connected.** Let `f : X ⟶ S` be a
-proper flat morphism to an irreducible Noetherian scheme of dimension at most one. If the generic
-fibre is smooth and geometrically connected, then so are all but finitely many fibres. -/
+proper morphism to an irreducible Noetherian scheme of dimension at most one. If the generic fibre
+is smooth and geometrically connected, then so are all but finitely many fibres. Flatness is not
+assumed, since `f` is flat over a dense open subset of the reduction of `S`. -/
 theorem finite_setOf_not_smooth_and_geometricallyConnected_fiberToSpecResidueField
-    [IsNoetherian S] [IrreducibleSpace S] [IsProper f] [Flat f] (hS : topologicalKrullDim S ≤ 1)
+    [IsNoetherian S] [IrreducibleSpace S] [IsProper f] (hS : topologicalKrullDim S ≤ 1)
     (hsmooth : Smooth (f.fiberToSpecResidueField (genericPoint S)))
     (hconn : GeometricallyConnected (f.fiberToSpecResidueField (genericPoint S))) :
     {s : S | ¬ (Smooth (f.fiberToSpecResidueField s) ∧
-      GeometricallyConnected (f.fiberToSpecResidueField s))}.Finite :=
-  Scheme.finite_of_isClosed_of_genericPoint_notMem hS
-    f.isOpen_setOf_smooth_and_geometricallyConnected_fiberToSpecResidueField.isClosed_compl
-    fun h ↦ h ⟨hsmooth, hconn⟩
+      GeometricallyConnected (f.fiberToSpecResidueField s))}.Finite := by
+  let i := S.nilradical.subschemeι
+  let g := pullback.snd f i
+  have : IsLocallyNoetherian S.nilradical.subscheme := LocallyOfFiniteType.isLocallyNoetherian i
+  have hi : IsHomeomorph i := IsUniversalHomeomorphism.isHomeomorph i
+  have : IrreducibleSpace S.nilradical.subscheme := hi.homeomorph.symm.surjective.irreducibleSpace
+    hi.homeomorph.symm.continuous
+  obtain ⟨U, hU, _⟩ := g.exists_dense_open_flat
+  let j : U.toScheme ⟶ S := U.ι ≫ i
+  have hj : Topology.IsOpenEmbedding j := by
+    rw [Scheme.Hom.comp_base, TopCat.coe_comp]
+    exact hi.isOpenEmbedding.comp U.ι.isOpenEmbedding
+  -- The fibres of `f` over the image of `U` are those of the flat morphism `g ∣_ U`.
+  have key (t : U.toScheme) : (Smooth ((g ∣_ U).fiberToSpecResidueField t) ∧
+      GeometricallyConnected ((g ∣_ U).fiberToSpecResidueField t)) ↔
+      Smooth (f.fiberToSpecResidueField (j t)) ∧
+        GeometricallyConnected (f.fiberToSpecResidueField (j t)) := by
+    have h : IsPullback _ (g ∣_ U) f j :=
+      (isPullback_morphismRestrict g U).flip.paste_horiz (.of_hasPullback f i)
+    refine and_congr ?_ (fiberToSpecResidueField_iff_of_isPullback @GeometricallyConnected h t)
+    have : Surjective (Spec.map (j.residueFieldMap t)) := ⟨Function.surjective_to_subsingleton _⟩
+    exact MorphismProperty.iff_of_isPullback (Q := @Surjective ⊓ @Flat ⊓ @QuasiCompact)
+      (isPullback_fiberToSpecResidueField_of_isPullback h t).flip
+      ⟨⟨this, inferInstance⟩, inferInstance⟩
+  have hgen : genericPoint S.nilradical.subscheme ∈ U :=
+    ((genericPoint_spec _).mem_open_set_iff U.isOpen).2 (by simpa using hU.nonempty)
+  have hjgen : j ⟨_, hgen⟩ = genericPoint S := i.genericPoint_eq_of_isDominant
+  refine (Scheme.finite_of_isClosed_of_genericPoint_notMem hS (hj.isOpenMap _
+    (g ∣_ U).isOpen_setOf_smooth_and_geometricallyConnected_fiberToSpecResidueField).isClosed_compl
+    fun h ↦ h ⟨⟨_, hgen⟩, (key _).2 (hjgen ▸ ⟨hsmooth, hconn⟩), hjgen⟩).subset ?_
+  rintro _ hs ⟨t, ht, rfl⟩
+  exact hs ((key t).1 ht)
 
 end Scheme.Hom
 
