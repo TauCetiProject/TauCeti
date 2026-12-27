@@ -41,9 +41,9 @@ a unique reduction `Q ∈ W(F)` with `A - Q ∈ polePoints W w`, and `A ↦ Q` i
 `polePoints W w` is a subgroup.
 
 This is the reduction map `W(K) → W(F)` of Silverman VII.2.1, at a place whose residue field is
-the base field. `WeierstrassCurve.Affine.Point.reduction` (`Affine/Point/Reduction.lean`) reduces
-modulo an arbitrary valuation into the projective plane over the residue field; at a place of
-degree one it sends `A` to the projective class of the reduction here, read through
+the base field. `WeierstrassCurve.Affine.Point.reduction` (`Affine/Point/Reduction/Basic.lean`)
+reduces modulo an arbitrary valuation into the projective plane over the residue field; at a place
+of degree one it sends `A` to the projective class of the reduction here, read through
 `TauCeti.Place.residueFieldEquivOfDegreeEqOne`.
 
 ## Main definitions

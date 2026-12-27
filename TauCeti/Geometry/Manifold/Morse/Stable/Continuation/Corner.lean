@@ -5,71 +5,75 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Manifold.Morse.Stable.Continuation.Chart
-import TauCeti.Geometry.Manifold.Boundary.Collar.Arc
+public import TauCeti.Geometry.Manifold.Boundary.Collar.Global
+public import TauCeti.Geometry.Manifold.Corners.CornerBall
+public import TauCeti.Geometry.Manifold.Morse.Stable.Continuation.Manifold
+import TauCeti.Geometry.Manifold.Boundary.Collar.Brown
 import TauCeti.Geometry.Manifold.ChartedSpace
-import TauCeti.Geometry.Manifold.Morse.Stable.Broken.Collar
-import TauCeti.Geometry.Manifold.Morse.Stable.Continuation.MapCollar
-import TauCeti.Geometry.Manifold.Morse.Stable.Continuation.Rigid
-import TauCeti.Topology.Maps.IsEmbedding
-import TauCeti.Topology.OpenPartialHomeomorph.TwoArcs
+import TauCeti.Geometry.Manifold.Corners.FiberProduct
+import TauCeti.Geometry.Manifold.Morse.Stable.Continuation.Face
+import TauCeti.Geometry.Manifold.Morse.Stable.LatourCell.Breaks
+import TauCeti.Geometry.Manifold.Morse.Stable.LatourCell.Corner
+import TauCeti.LinearAlgebra.Dimension.LinearMap
 
 /-!
-# The corners of the continuation spaces in dimension two
+# The continuation spaces are manifolds with corners
 
 Let `f₀` and `f₁` be Morse functions on compact boundaryless manifolds `M` and `M'`, with
-Morse–Smale pseudo-gradients `X₀` and `X₁`, let `φ : M → M'` be a smooth Morse–Smale map for them
+Morse–Smale pseudo-gradients `X₀` and `X₁`, let `φ : M → M'` be a `C¹` Morse–Smale map for them
 (`TauCeti.IsAdaptedPseudoGradient.IsMorseSmaleMap`), and let `N(x, r)` be the continuation space
 along `φ` from a critical point `x` of `f₀` to a critical point `r` of `f₁`
 (`TauCeti.IsAdaptedPseudoGradient.morseContinuationSpace`). The identity of `M`, for a Morse–Smale
 pair of pseudo-gradients on `M`, is the case of continuation maps
 (`TauCeti.IsAdaptedPseudoGradient.isMorseSmaleMap_id_iff`); a general `φ` gives the direct maps
-of DG Morse homology along `φ`. The existence theorem for representing
-continuation chain systems of fundamental classes
-(`TauCeti.ContinuationChainSystem.exists_isRepresenting_of_subsingleton_units`) asks for the
-boundary `∂N(x, r)` to be a manifold of dimension `ind x - ind r - 1`. Away from the corners this
-is `IsMorseSmale.nonempty_chartedSpace_morseContinuationSpaceFaceInterior`. This file charts the
-corners in dimension two. For the trajectory spaces the charts of the boundary at the corners are in
-`TauCeti.Geometry.Manifold.Morse.Stable.Broken.Corner.Chart`, in every dimension.
+of DG Morse homology along `φ`.
 
-Let `ind x = ind r + 2`. A configuration of `∂N(x, r)` that is not broken exactly once is a corner
-broken exactly twice, in one of three ways, each break lowering the index by one through rigid
-pieces:
+Configurations are recorded on countably many levels `c₀` of `f₀` and `c₁` of `f₁` that avoid the
+critical values. The results on `N(x, r)` need these levels to be dense in the intervals of values
+that a break can cross: `c₀` in `(f₀ y, f₀ x)` for every critical point `y` of `f₀`, at the source,
+and `c₁` in `(f₁ r, f₁ y)` for every critical point `y` of `f₁`, at the target. Nothing is asked of
+the levels between other critical values.
 
-* twice at the source, `a ⋆ (a' ⋆ n) = (a ⋆ a') ⋆ n`, on the faces at the source of its two
-  breaks `z` and `z₂`;
-* once at the source and once at the target, `a ⋆ (n ⋆ b) = (a ⋆ n) ⋆ b`, on the face at the
-  source of `z` and the face at the target of `w`;
-* twice at the target, `(n ⋆ b') ⋆ b = n ⋆ (b' ⋆ b)`, on the faces at the target of its two
-  breaks `w₁` and `w₂`.
+This file charts `N(x, r)` near every configuration, in every index difference. If `w` breaks at
+exactly `k` critical points, counted at the source and at the target, an open neighbourhood of `w`
+is homeomorphic to the corner ball `[0, δ)^k × B(0, δ)` in `ℝ^k × ℝ^m` with
+`m = ind x - ind r - k`, where the coordinates in `[0, δ)` belong to the breaks of `w`, and a
+configuration near `w` breaks at one of them exactly when its coordinate there vanishes
+(`IsMorseSmaleMap.exists_homeomorph_cornerBall_morseContinuationSpace`). So `N(x, r)` is a
+topological manifold with corners of dimension `ind x - ind r`, whose strata are given by the
+breaks. Consequently:
 
-Such a corner lies on no other face. In each of its two faces one factor is rigid and the other is
-a boundary point of a one-dimensional space: a continuation space `N(z, r)` or `N(x, w)`, whose
-boundary is collared along `φ` (`IsMorseSmaleMap.isCollared_morseContinuationSpaceBoundary`), or a
-trajectory space `L₀(x, z₂)` or `L₁(w₂, r)` of index difference two, whose boundary is collared
-(`IsMorseSmale.isCollared_morseBrokenTrajectorySpaceBoundary`). Moving that factor along its
-collar is an arc in the face (`TauCeti.exists_arc_snd_of_isCollared`,
-`TauCeti.exists_arc_fst_of_isCollared`). The two arcs meet only at the
-corner, since away from it they are broken exactly once and the interiors of distinct faces are
-disjoint, and together they contain a neighbourhood of the corner, so running along one backwards
-and then along the other is a chart
-(`TauCeti.exists_openPartialHomeomorph_real_mem_source_of_arcs`). Hence the whole boundary is a
-topological manifold of dimension `ind x - ind r - 1` whenever `ind x ≤ ind r + 2`
-(`IsMorseSmaleMap.nonempty_chartedSpace_morseContinuationSpaceBoundary`): empty below, a finite
-set of points in dimension one, and a one-dimensional manifold in dimension two.
+* its boundary `∂N(x, r)`, the broken configurations, is locally collared, and by M. Brown's
+  theorem it is collared (`IsMorseSmaleMap.isCollared_morseContinuationSpaceBoundary`);
+* `∂N(x, r)` is a topological manifold of dimension `ind x - ind r - 1`, corners included
+  (`IsMorseSmaleMap.nonempty_chartedSpace_morseContinuationSpaceBoundary`).
 
-The levels on which configurations are recorded are dense between any two critical values, and
-for `∂N(x, r)` also below `f₀ x` and above `f₁ r`, as the collars of the one-dimensional
-continuation spaces require. In higher dimensions the charts at a corner need the gluing of
-configurations broken several times.
+These are the hypotheses on the boundary in the existence theorem for representing continuation
+chain systems of fundamental classes
+(`TauCeti.ContinuationChainSystem.exists_isRepresenting_of_subsingleton_units`). For the trajectory
+spaces the charts are in `TauCeti.Geometry.Manifold.Morse.Stable.Broken.Corner.Chart`.
+
+## Proof
+
+By definition `N(x, r)` is the fibre product over `M'` of the Latour cell of `x` for `X₀`, mapped by
+`φ` applied to the end, and the Latour cell of `r` for `-X₁`, mapped by the end. In the corner
+charts of the Latour cells these maps extend to `C¹` maps defined for all small gluing parameters,
+whose derivatives along the strata reach the tangent spaces of the unstable manifolds `W^u_{X₀}(q₀)`
+and `W^u_{-X₁}(q₁) = W^s_{X₁}(q₁)` containing the ends
+(`IsMorseSmale.exists_isCornerChartAt_morseLatourCell`). The Morse–Smale condition for `φ` at these
+points is transversality along the strata, so the fibre product is a corner ball
+(`TauCeti.IsCornerChartAt.exists_homeomorph_cornerBall_fiberProduct`).
 
 ## Main results
 
 In the namespace `TauCeti.IsAdaptedPseudoGradient.IsMorseSmaleMap`:
 
-* `nonempty_chartedSpace_morseContinuationSpaceBoundary`: along a smooth Morse–Smale map, in
-  dimension at most two, the boundary of a continuation space is a manifold of dimension
-  `ind x - ind r - 1`.
+* `exists_homeomorph_cornerBall_morseContinuationSpace`: near a configuration broken at `k`
+  critical points, the continuation space is a corner ball of codimension `k`.
+* `isLocallyCollared_morseContinuationSpaceBoundary`, `isCollared_morseContinuationSpaceBoundary`:
+  the boundary of a continuation space is locally collared, and collared.
+* `nonempty_chartedSpace_morseContinuationSpaceBoundary`: the boundary of a continuation space is a
+  manifold of dimension `ind x - ind r - 1`.
 
 ## References
 
@@ -78,11 +82,13 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient.IsMorseSmaleMap`:
 * J.-F. Barraud, M. Damian, V. Humilière, A. Oancea, *Morse homology with differential graded
   coefficients*, Progress in Mathematics 360, Birkhäuser, 2025, Chapter 6 (the spaces of
   continuation trajectories, their boundaries and their fundamental chains).
+* M. Brown, *Locally flat imbeddings of topological manifolds*, Ann. of Math. (2) **75** (1962),
+  331–341 (the collaring theorem).
 -/
 
 public section
 
-open Function Set Topology
+open Function Set Topology Module
 open scoped ContDiff Manifold
 
 namespace TauCeti
@@ -96,8 +102,6 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
 
 namespace IsAdaptedPseudoGradient
 
-/-! ### The boundary in dimension at most two, along a Morse–Smale map -/
-
 variable {f₀ : M → ℝ} {f₁ : M' → ℝ} {X₀ : (x : M) → TangentSpace 𝓘(ℝ, E) x}
   {X₁ : (x : M') → TangentSpace 𝓘(ℝ, E') x}
   {hX₀ : IsAdaptedPseudoGradient f₀ X₀} {hX₁ : IsAdaptedPseudoGradient f₁ X₁}
@@ -106,703 +110,235 @@ variable {f₀ : M → ℝ} {f₁ : M' → ℝ} {X₀ : (x : M) → TangentSpace
 namespace IsMorseSmaleMap
 
 variable (h : IsMorseSmaleMap hX₀ hX₁ φ) (h₀ : hX₀.IsMorseSmale) (h₁ : hX₁.IsMorseSmale)
-  (hf₀ : IsMorse 𝓘(ℝ, E) f₀)
-
-/-! #### Arcs in the faces through a corner -/
-
-variable (hc₀ : ∀ i (x : criticalPoints 𝓘(ℝ, E) f₀), c₀ i ≠ f₀ x)
+  (hf₀ : IsMorse 𝓘(ℝ, E) f₀) (hφ : ContMDiff 𝓘(ℝ, E) 𝓘(ℝ, E') 1 φ)
+  (hc₀ : ∀ i (x : criticalPoints 𝓘(ℝ, E) f₀), c₀ i ≠ f₀ x)
   (hc₁ : ∀ i (x : criticalPoints 𝓘(ℝ, E') f₁), c₁ i ≠ f₁ x)
-  (hdense₀ : ∀ x y : criticalPoints 𝓘(ℝ, E) f₀, Ioo (f₀ y) (f₀ x) ⊆ closure (range c₀))
-  (hdense₁ : ∀ x y : criticalPoints 𝓘(ℝ, E') f₁, Ioo (f₁ y) (f₁ x) ⊆ closure (range c₁))
-  (hφ : ContMDiff 𝓘(ℝ, E) 𝓘(ℝ, E') ∞ φ)
+  {x : criticalPoints 𝓘(ℝ, E) f₀} {r : criticalPoints 𝓘(ℝ, E') f₁}
+  (hdense₀ : ∀ y : criticalPoints 𝓘(ℝ, E) f₀, Ioo (f₀ y) (f₀ x) ⊆ closure (range c₀))
+  (hdense₁ : ∀ y : criticalPoints 𝓘(ℝ, E') f₁, Ioo (f₁ r) (f₁ y) ⊆ closure (range c₁))
 
-include h h₀ h₁ hf₀ hc₀ hc₁ hdense₀ hdense₁ hφ in
-/-- **The arc of a corner in a face at the source, moving the configuration.** For
-`ind x = ind z + 1 = ind r + 2`, a rigid trajectory `a` from `x` to `z` and a boundary point `u` of
-the one-dimensional `N(z, r)`, moving the second factor of the composite at the source of `a` and
-`u` into `N(z, r)` along the collar of its boundary is an arc `α` in `∂N(x, r)`, injective on
-`[0, 1/2]`, made of configurations broken exactly once at positive depth, with open image of
-`(0, 1/2)`, and containing the composites of `a` with the points of a neighbourhood of `u`. -/
-private theorem exists_arc_source_snd [Countable ι] {x z : criticalPoints 𝓘(ℝ, E) f₀}
-    {r : criticalPoints 𝓘(ℝ, E') f₁}
-    (hxz : manifoldMorseIndex 𝓘(ℝ, E) f₀ x = manifoldMorseIndex 𝓘(ℝ, E) f₀ z + 1)
-    (hzr : manifoldMorseIndex 𝓘(ℝ, E) f₀ z = manifoldMorseIndex 𝓘(ℝ, E') f₁ r + 1)
-    (hz : Iio (f₀ z) ⊆ closure (range c₀)) (hr : Ioi (f₁ r) ⊆ closure (range c₁))
-    {a : hX₀.morseBrokenTrajectorySpace c₀ x z}
-    (ha : a ∉ hX₀.morseBrokenTrajectorySpaceBoundary c₀ x z)
-    {u : hX₀.morseContinuationSpace φ hX₁ hf₁ c₀ c₁ z r}
-    (hu : u ∈ hX₀.morseContinuationSpaceBoundary φ hX₁ hf₁ c₀ c₁ z r) :
-    ∃ α : ℝ → hX₀.morseContinuationSpaceBoundary φ hX₁ hf₁ c₀ c₁ x r, Continuous α ∧
-      (α 0 : hX₀.morseContinuationSpace φ hX₁ hf₁ c₀ c₁ x r) =
-        hX₀.morseContinuationSpaceSourceComp φ hX₁ hf₁ hc₀ x z r (a, u) ∧
-      InjOn α (Icc 0 (1 / 2)) ∧
-      (∀ s ∈ Ioc (0 : ℝ) (1 / 2), (α s : hX₀.morseContinuationSpace φ hX₁ hf₁ c₀ c₁ x r) ∈
-        hX₀.morseContinuationSpaceSourceComp φ hX₁ hf₁ hc₀ x z r ''
-          ((hX₀.morseBrokenTrajectorySpaceBoundary c₀ x z)ᶜ ×ˢ
-            (hX₀.morseContinuationSpaceBoundary φ hX₁ hf₁ c₀ c₁ z r)ᶜ)) ∧
-      IsOpen (α '' Ioo 0 (1 / 2)) ∧
-      ∃ O : Set (hX₀.morseContinuationSpace φ hX₁ hf₁ c₀ c₁ z r), IsOpen O ∧ u ∈ O ∧
-        hX₀.morseContinuationSpaceSourceComp φ hX₁ hf₁ hc₀ x z r '' ({a} ×ˢ O) ⊆
-          Subtype.val '' (α '' Ico 0 (1 / 2)) := by
-  have := (h.finite_morseContinuationSpaceBoundary h₀ h₁ hf₀ (hf₁ := hf₁) (hφ.of_le (by simp))
-    hc₀ hc₁ (hdense₀ z) (hdense₁ · r) hzr.le).to_subtype
-  have := h₀.finite_coe_morseBrokenTrajectorySpace hf₀ (c := c₀) hxz.le
-  -- Composition at the source after the isolated `a` is open on the unbroken configurations.
-  exact exists_arc_snd_of_isCollared
-    (h.isCollared_morseContinuationSpaceBoundary h₀ h₁ hf₀ hφ hc₀ hc₁ hz hr hzr) (map_continuous _)
-    ((isEmbedding_morseContinuationSpaceSourceComp hc₀ _ _ _).injective)
-    (morseContinuationSpaceSourceComp_mem_morseContinuationSpaceBoundary hc₀ (hdense₀ x z))
-    (IsMorseSmale.isOpenEmbedding_morseContinuationSpaceSourceComp_compl_prod_compl hc₀ hc₁ h₀ h₁
-      hf₀ hdense₀ hdense₁ x z r).isOpenMap ha (isOpen_discrete _) hu
+include h h₀ h₁ hf₀ hφ hc₀ hc₁ hdense₀ hdense₁
 
-include h h₀ h₁ hf₀ hc₀ hc₁ hdense₀ hdense₁ hφ in
-/-- **The arc of a corner in a face at the source, moving the trajectory.** For
-`ind x = ind z + 2` and `ind z = ind r`, a boundary point `u` of the one-dimensional `L₀(x, z)` and
-a rigid configuration `n` from `z` to `r`, moving the first factor of the composite at the source
-of `u` and `n` into `L₀(x, z)` along the collar of its boundary, as in `exists_arc_source_snd`. -/
-private theorem exists_arc_source_fst [Countable ι] {x z : criticalPoints 𝓘(ℝ, E) f₀}
-    {r : criticalPoints 𝓘(ℝ, E') f₁}
-    (hxz : manifoldMorseIndex 𝓘(ℝ, E) f₀ x = manifoldMorseIndex 𝓘(ℝ, E) f₀ z + 2)
-    (hzr : manifoldMorseIndex 𝓘(ℝ, E) f₀ z = manifoldMorseIndex 𝓘(ℝ, E') f₁ r)
-    {u : hX₀.morseBrokenTrajectorySpace c₀ x z}
-    (hu : u ∈ hX₀.morseBrokenTrajectorySpaceBoundary c₀ x z)
-    (n : hX₀.morseContinuationSpace φ hX₁ hf₁ c₀ c₁ z r) :
-    ∃ α : ℝ → hX₀.morseContinuationSpaceBoundary φ hX₁ hf₁ c₀ c₁ x r, Continuous α ∧
-      (α 0 : hX₀.morseContinuationSpace φ hX₁ hf₁ c₀ c₁ x r) =
-        hX₀.morseContinuationSpaceSourceComp φ hX₁ hf₁ hc₀ x z r (u, n) ∧
-      InjOn α (Icc 0 (1 / 2)) ∧
-      (∀ s ∈ Ioc (0 : ℝ) (1 / 2), (α s : hX₀.morseContinuationSpace φ hX₁ hf₁ c₀ c₁ x r) ∈
-        hX₀.morseContinuationSpaceSourceComp φ hX₁ hf₁ hc₀ x z r ''
-          ((hX₀.morseBrokenTrajectorySpaceBoundary c₀ x z)ᶜ ×ˢ
-            (hX₀.morseContinuationSpaceBoundary φ hX₁ hf₁ c₀ c₁ z r)ᶜ)) ∧
-      IsOpen (α '' Ioo 0 (1 / 2)) ∧
-      ∃ O : Set (hX₀.morseBrokenTrajectorySpace c₀ x z), IsOpen O ∧ u ∈ O ∧
-        hX₀.morseContinuationSpaceSourceComp φ hX₁ hf₁ hc₀ x z r '' (O ×ˢ {n}) ⊆
-          Subtype.val '' (α '' Ico 0 (1 / 2)) := by
-  have hn := eq_empty_iff_forall_notMem.1
-    (h.morseContinuationSpaceBoundary_eq_empty h₀ h₁ hf₀ hzr.le) n
-  have := h₀.discreteTopology_morseBrokenTrajectorySpaceBoundary hc₀ hf₀ hdense₀ hxz.le
-  have := h.finite_morseContinuationSpace h₀ h₁ hf₀ (hf₁ := hf₁) (c₀ := c₀) (c₁ := c₁)
-    (hφ.of_le (by simp)) hzr.le
-  -- Composition at the source before the isolated `n` is open on the unbroken trajectories.
-  exact exists_arc_fst_of_isCollared
-    (h₀.isCollared_morseBrokenTrajectorySpaceBoundary hf₀ hc₀ hdense₀ x z) (map_continuous _)
-    ((isEmbedding_morseContinuationSpaceSourceComp hc₀ _ _ _).injective)
-    (morseContinuationSpaceSourceComp_mem_morseContinuationSpaceBoundary hc₀ (hdense₀ x z))
-    (IsMorseSmale.isOpenEmbedding_morseContinuationSpaceSourceComp_compl_prod_compl hc₀ hc₁ h₀ h₁
-      hf₀ hdense₀ hdense₁ x z r).isOpenMap hn (isOpen_discrete _) hu
+omit hc₁ in
+/-- The chart of `exists_homeomorph_cornerBall_morseContinuationSpace`, with the depth coordinates
+indexed by the breaks of the two half-trajectories. -/
+private theorem exists_homeomorph_cornerBall_breaks [Countable ι]
+    (hc₁' : ∀ i (z : criticalPoints 𝓘(ℝ, E') (-f₁)), (-c₁) i ≠ (-f₁) z)
+    {r' : criticalPoints 𝓘(ℝ, E') (-f₁)} (hr : r'.val = r)
+    (w : hX₀.morseContinuationSpace φ hX₁ hf₁ c₀ c₁ x r') :
+    ∃ (m : ℕ) (O : Set (hX₀.morseContinuationSpace φ hX₁ hf₁ c₀ c₁ x r')) (δ : ℝ)
+      (χ : O ≃ₜ cornerBall ({z : criticalPoints 𝓘(ℝ, E) f₀ //
+          w.val.1 ∈ range (hX₀.morseLatourCellComp hc₀ x z)} ⊕
+        {z : criticalPoints 𝓘(ℝ, E') (-f₁) //
+          w.val.2 ∈ range ((hX₁.neg hf₁).morseLatourCellComp hc₁' r' z)})
+        (EuclideanSpace ℝ (Fin m)) δ),
+      m + Nat.card ({z : criticalPoints 𝓘(ℝ, E) f₀ //
+          w.val.1 ∈ range (hX₀.morseLatourCellComp hc₀ x z)} ⊕
+        {z : criticalPoints 𝓘(ℝ, E') (-f₁) //
+          w.val.2 ∈ range ((hX₁.neg hf₁).morseLatourCellComp hc₁' r' z)}) +
+        manifoldMorseIndex 𝓘(ℝ, E') f₁ r = manifoldMorseIndex 𝓘(ℝ, E) f₀ x ∧
+      IsOpen O ∧ w ∈ O ∧ 0 < δ ∧ ∀ w' : O,
+        ((∀ z, w'.val.val.1 ∈ range (hX₀.morseLatourCellComp hc₀ x z) →
+          w.val.1 ∈ range (hX₀.morseLatourCellComp hc₀ x z)) ∧
+        ∀ z, w'.val.val.2 ∈ range ((hX₁.neg hf₁).morseLatourCellComp hc₁' r' z) →
+          w.val.2 ∈ range ((hX₁.neg hf₁).morseLatourCellComp hc₁' r' z)) ∧
+        (∀ z, w'.val.val.1 ∈ range (hX₀.morseLatourCellComp hc₀ x z.val) ↔
+          (χ w').val.1 (.inl z) = 0) ∧
+        ∀ z, w'.val.val.2 ∈ range ((hX₁.neg hf₁).morseLatourCellComp hc₁' r' z.val) ↔
+          (χ w').val.1 (.inr z) = 0 := by
+  have := hf₀.finite_criticalPoints.to_subtype
+  have := hf₁.neg.finite_criticalPoints.to_subtype
+  cases nonempty_fintype {z : criticalPoints 𝓘(ℝ, E) f₀ //
+    w.val.1 ∈ range (hX₀.morseLatourCellComp hc₀ x z)}
+  cases nonempty_fintype {z : criticalPoints 𝓘(ℝ, E') (-f₁) //
+    w.val.2 ∈ range ((hX₁.neg hf₁).morseLatourCellComp hc₁' r' z)}
+  -- Corner charts of the two Latour cells, in which the ends are `C¹`.
+  obtain ⟨m₀, O₀, δ₀, χ₀, G₀, hm₀, hχ₀, hsub₀, hz₀, ht₀⟩ :=
+    h₀.exists_isCornerChartAt_morseLatourCell hf₀ hc₀ hdense₀ w.val.1
+  obtain ⟨m₁, O₁, δ₁, χ₁, G₁, hm₁, hχ₁, hsub₁, hz₁, ht₁⟩ :=
+    (h₁.neg hf₁).exists_isCornerChartAt_morseLatourCell hf₁.neg hc₁' (fun y ↦ by
+      rw [hr]
+      exact Ioo_neg_neg_subset_closure_range_neg
+        (hdense₁ (Set.equivOfEq criticalPoints_neg y))) w.val.2
+  have hw : φ w.val.1.val.1 = w.val.2.val.1 := mem_morseContinuationSpace.1 w.property
+  have hφ' := hφ.contMDiffAt (x := w.val.1.val.1)
+  -- The Morse–Smale condition is transversality along the strata.
+  obtain ⟨q₀, -, hq₀⟩ := exists_fst_morseLatourCell_mem_unstableSet hc₀ w.val.1
+  obtain ⟨q₁, -, hq₁⟩ := exists_fst_morseLatourCell_mem_unstableSet hc₁' w.val.2
+  have hMS := isMorseSmaleMap_iff.1 h
+  have htrans := @hMS q₀ q₁ _ ⟨hq₀, by
+    rw [mem_preimage, hw, hX₁.stableSet_eq_unstableSet_neg hf₁]
+    exact hq₁⟩
+  rw [hw, hX₁.stableSet_eq_unstableSet_neg hf₁] at htrans
+  replace htrans := top_le_iff.1 (htrans.ge.trans (sup_le_sup
+    ((Submodule.map_mono (ht₀ q₀ hq₀)).trans_eq
+      (hχ₀.range_mfderiv_comp_comp_inr (hφ'.mdifferentiableAt one_ne_zero)).symm) (ht₁ q₁ hq₁)))
+  have hind := (hf₁.isManifoldNondegenerateCriticalPoint_of_mem_criticalPoints
+    r.property).manifoldMorseIndex_neg_add_manifoldMorseIndex_eq_finrank
+  rw [← hr, ← hm₁] at hind
+  obtain ⟨m, hm⟩ := Nat.exists_eq_add_of_le'
+    (LinearMap.finrank_le_add_of_range_sup_range_eq_top htrans)
+  replace hm : m₀ + m₁ = m + finrank ℝ E' := by
+    rwa [finrank_euclideanSpace_fin, finrank_euclideanSpace_fin] at hm
+  obtain ⟨O, δ, χ, hO, hwO, hδ, hχ⟩ := (hχ₀.comp hφ').exists_homeomorph_cornerBall_fiberProduct
+    (fun _ ↦ mem_morseContinuationSpace) hχ₁ htrans (F := EuclideanSpace ℝ (Fin m))
+    (by rw [finrank_euclideanSpace_fin, finrank_euclideanSpace_fin, finrank_euclideanSpace_fin,
+      hm])
+  refine ⟨m, O, δ, χ, ?_, hO, hwO, hδ, fun w' ↦ ?_⟩
+  · rw [Nat.card_eq_fintype_card, Fintype.card_sum, ← hr]
+    omega
+  · obtain ⟨hw₀, hw₁, hl, hr⟩ := hχ w'
+    exact ⟨⟨hsub₀ _ hw₀, hsub₁ _ hw₁⟩, fun z ↦ hl z ▸ hz₀ ⟨_, hw₀⟩ z,
+      fun z ↦ hr z ▸ hz₁ ⟨_, hw₁⟩ z⟩
 
-include h h₀ h₁ hf₀ hc₀ hc₁ hdense₀ hdense₁ hφ in
-/-- **The arc of a corner in a face at the target, moving the configuration.** For
-`ind x = ind w + 1 = ind r + 2`, a boundary point `u` of the one-dimensional `N(x, w)` and a rigid
-trajectory `b` from `w` to `r`, moving the first factor of the composite at the target of `u` and
-`b` into `N(x, w)` along the collar of its boundary, as in `exists_arc_source_snd`. -/
-private theorem exists_arc_target_fst [Countable ι] {x : criticalPoints 𝓘(ℝ, E) f₀}
-    {w r : criticalPoints 𝓘(ℝ, E') f₁}
-    (hxw : manifoldMorseIndex 𝓘(ℝ, E) f₀ x = manifoldMorseIndex 𝓘(ℝ, E') f₁ w + 1)
-    (hwr : manifoldMorseIndex 𝓘(ℝ, E') f₁ w = manifoldMorseIndex 𝓘(ℝ, E') f₁ r + 1)
-    (hx : Iio (f₀ x) ⊆ closure (range c₀)) (hw : Ioi (f₁ w) ⊆ closure (range c₁))
-    {u : hX₀.morseContinuationSpace φ hX₁ hf₁ c₀ c₁ x w}
-    (hu : u ∈ hX₀.morseContinuationSpaceBoundary φ hX₁ hf₁ c₀ c₁ x w)
-    {b : hX₁.morseBrokenTrajectorySpace c₁ w r}
-    (hb : b ∉ hX₁.morseBrokenTrajectorySpaceBoundary c₁ w r) :
-    ∃ α : ℝ → hX₀.morseContinuationSpaceBoundary φ hX₁ hf₁ c₀ c₁ x r, Continuous α ∧
-      (α 0 : hX₀.morseContinuationSpace φ hX₁ hf₁ c₀ c₁ x r) =
-        hX₀.morseContinuationSpaceTargetComp φ hX₁ hf₁ hc₁ x w r (u, b) ∧
-      InjOn α (Icc 0 (1 / 2)) ∧
-      (∀ s ∈ Ioc (0 : ℝ) (1 / 2), (α s : hX₀.morseContinuationSpace φ hX₁ hf₁ c₀ c₁ x r) ∈
-        hX₀.morseContinuationSpaceTargetComp φ hX₁ hf₁ hc₁ x w r ''
-          ((hX₀.morseContinuationSpaceBoundary φ hX₁ hf₁ c₀ c₁ x w)ᶜ ×ˢ
-            (hX₁.morseBrokenTrajectorySpaceBoundary c₁ w r)ᶜ)) ∧
-      IsOpen (α '' Ioo 0 (1 / 2)) ∧
-      ∃ O : Set (hX₀.morseContinuationSpace φ hX₁ hf₁ c₀ c₁ x w), IsOpen O ∧ u ∈ O ∧
-        hX₀.morseContinuationSpaceTargetComp φ hX₁ hf₁ hc₁ x w r '' (O ×ˢ {b}) ⊆
-          Subtype.val '' (α '' Ico 0 (1 / 2)) := by
-  have := (h.finite_morseContinuationSpaceBoundary h₀ h₁ hf₀ (hf₁ := hf₁) (hφ.of_le (by simp))
-    hc₀ hc₁ (hdense₀ x) (hdense₁ · w) hxw.le).to_subtype
-  have := h₁.finite_coe_morseBrokenTrajectorySpace hf₁ (c := c₁) hwr.le
-  -- Composition at the target before the isolated `b` is open on the unbroken configurations.
-  exact exists_arc_fst_of_isCollared
-    (h.isCollared_morseContinuationSpaceBoundary h₀ h₁ hf₀ hφ hc₀ hc₁ hx hw hxw) (map_continuous _)
-    ((isEmbedding_morseContinuationSpaceTargetComp hc₁ _ _ _).injective)
-    (morseContinuationSpaceTargetComp_mem_morseContinuationSpaceBoundary hc₁ (hdense₁ w r))
-    (IsMorseSmale.isOpenEmbedding_morseContinuationSpaceTargetComp_compl_prod_compl hc₀ hc₁ h₀ h₁
-      hf₀ hdense₀ hdense₁ x w r).isOpenMap hb (isOpen_discrete _) hu
+/-- **The continuation spaces are manifolds with corners.** Let `X₀` and `X₁` be Morse–Smale
+pseudo-gradients of Morse functions `f₀` on `M` and `f₁` on `M'`, let `φ : M → M'` be a Morse–Smale
+map of class `C¹` for them, and record configurations on countably many levels that avoid the
+critical values, dense between `f₀ x` and the critical values of `f₀` below it and between `f₁ r`
+and those of `f₁` above it. Near every configuration `w` from `x` to `r`, the continuation space
+`N(x, r)` along `φ` is homeomorphic to a corner ball `[0, δ)^k × B(0, δ)` in `ℝ^k × ℝ^m`, where `k`
+is the number of breaks of `w`, at the source and at the target, and `m + k + ind r = ind x`. A
+configuration near `w` breaks only at breaks of `w`, and it breaks at one of them exactly when its
+coordinate there vanishes. -/
+theorem exists_homeomorph_cornerBall_morseContinuationSpace [Countable ι]
+    (w : hX₀.morseContinuationSpace φ hX₁ hf₁ c₀ c₁ x r) :
+    ∃ (m : ℕ) (O : Set (hX₀.morseContinuationSpace φ hX₁ hf₁ c₀ c₁ x r)) (δ : ℝ)
+      (χ : O ≃ₜ cornerBall ({z : criticalPoints 𝓘(ℝ, E) f₀ //
+          w ∈ range (hX₀.morseContinuationSpaceSourceComp φ hX₁ hf₁ hc₀ x z r)} ⊕
+        {z : criticalPoints 𝓘(ℝ, E') f₁ //
+          w ∈ range (hX₀.morseContinuationSpaceTargetComp φ hX₁ hf₁ hc₁ x z r)})
+        (EuclideanSpace ℝ (Fin m)) δ),
+      m + Nat.card ({z : criticalPoints 𝓘(ℝ, E) f₀ //
+          w ∈ range (hX₀.morseContinuationSpaceSourceComp φ hX₁ hf₁ hc₀ x z r)} ⊕
+        {z : criticalPoints 𝓘(ℝ, E') f₁ //
+          w ∈ range (hX₀.morseContinuationSpaceTargetComp φ hX₁ hf₁ hc₁ x z r)}) +
+        manifoldMorseIndex 𝓘(ℝ, E') f₁ r = manifoldMorseIndex 𝓘(ℝ, E) f₀ x ∧
+      IsOpen O ∧ w ∈ O ∧ 0 < δ ∧
+      (∀ w' ∈ O,
+        (∀ z, w' ∈ range (hX₀.morseContinuationSpaceSourceComp φ hX₁ hf₁ hc₀ x z r) →
+          w ∈ range (hX₀.morseContinuationSpaceSourceComp φ hX₁ hf₁ hc₀ x z r)) ∧
+        ∀ z, w' ∈ range (hX₀.morseContinuationSpaceTargetComp φ hX₁ hf₁ hc₁ x z r) →
+          w ∈ range (hX₀.morseContinuationSpaceTargetComp φ hX₁ hf₁ hc₁ x z r)) ∧
+      ∀ w' : O,
+        (∀ z, w'.val ∈ range (hX₀.morseContinuationSpaceSourceComp φ hX₁ hf₁ hc₀ x z.val r) ↔
+          (χ w').val.1 (.inl z) = 0) ∧
+        ∀ z, w'.val ∈ range (hX₀.morseContinuationSpaceTargetComp φ hX₁ hf₁ hc₁ x z.val r) ↔
+          (χ w').val.1 (.inr z) = 0 := by
+  let r' : criticalPoints 𝓘(ℝ, E') (-f₁) := Set.equivOfEq criticalPoints_neg.symm r
+  have hc₁' := neg_apply_ne_of_forall_criticalPoints_ne hc₁
+  -- The breaks at the source and at the target are those of the two half-trajectories.
+  let e₀ : {z : criticalPoints 𝓘(ℝ, E) f₀ //
+      w.val.1 ∈ range (hX₀.morseLatourCellComp hc₀ x z)} ≃ {z : criticalPoints 𝓘(ℝ, E) f₀ //
+        w ∈ range (hX₀.morseContinuationSpaceSourceComp φ hX₁ hf₁ hc₀ x z r)} :=
+    Equiv.subtypeEquivRight fun z ↦ (mem_range_morseContinuationSpaceSourceComp_iff hc₀).symm
+  let e₁ : {z : criticalPoints 𝓘(ℝ, E') f₁ //
+      w ∈ range (hX₀.morseContinuationSpaceTargetComp φ hX₁ hf₁ hc₁ x z r)} ≃
+        {z : criticalPoints 𝓘(ℝ, E') (-f₁) //
+          w.val.2 ∈ range ((hX₁.neg hf₁).morseLatourCellComp hc₁' r' z)} :=
+    (Set.equivOfEq criticalPoints_neg.symm).subtypeEquiv fun z ↦
+      mem_range_morseContinuationSpaceTargetComp_iff hc₁
+  obtain ⟨m, O, δ, χ, hm, hO, hwO, hδ, hχ⟩ := exists_homeomorph_cornerBall_breaks h h₀ h₁ hf₀ hφ hc₀
+    hdense₀ hdense₁ hc₁' (r' := r') rfl w
+  let e := e₀.sumCongr e₁.symm
+  have hχe (w') := congrArg Prod.fst (coe_cornerBallCongr_apply e δ (χ w')).symm
+  refine ⟨m, O, δ, χ.trans (cornerBallCongr e δ), (Nat.card_congr e) ▸ hm, hO, hwO, hδ,
+    fun w' hw' ↦ ⟨fun z hz ↦ ?_, fun z hz ↦ ?_⟩, fun w' ↦ ⟨fun z ↦ ?_, fun z ↦ ?_⟩⟩
+  · exact (mem_range_morseContinuationSpaceSourceComp_iff hc₀).2 ((hχ ⟨w', hw'⟩).1.1 z
+      ((mem_range_morseContinuationSpaceSourceComp_iff hc₀).1 hz))
+  · exact (mem_range_morseContinuationSpaceTargetComp_iff hc₁).2 ((hχ ⟨w', hw'⟩).1.2 _
+      ((mem_range_morseContinuationSpaceTargetComp_iff hc₁).1 hz))
+  · exact ((mem_range_morseContinuationSpaceSourceComp_iff hc₀).trans
+      ((hχ w').2.1 (e₀.symm z))).trans (Eq.congr (congrFun (hχe w') (.inl z)) rfl)
+  · exact ((mem_range_morseContinuationSpaceTargetComp_iff hc₁).trans
+      ((hχ w').2.2 (e₁ z))).trans (Eq.congr (congrFun (hχe w') (.inr z)) rfl)
 
-include h h₀ h₁ hf₀ hc₀ hc₁ hdense₀ hdense₁ hφ in
-/-- **The arc of a corner in a face at the target, moving the trajectory.** For `ind x = ind w`
-and `ind w = ind r + 2`, a rigid configuration `n` from `x` to `w` and a boundary point `u` of the
-one-dimensional `L₁(w, r)`, moving the second factor of the composite at the target of `n` and `u`
-into `L₁(w, r)` along the collar of its boundary, as in `exists_arc_source_snd`. -/
-private theorem exists_arc_target_snd [Countable ι] {x : criticalPoints 𝓘(ℝ, E) f₀}
-    {w r : criticalPoints 𝓘(ℝ, E') f₁}
-    (hxw : manifoldMorseIndex 𝓘(ℝ, E) f₀ x = manifoldMorseIndex 𝓘(ℝ, E') f₁ w)
-    (hwr : manifoldMorseIndex 𝓘(ℝ, E') f₁ w = manifoldMorseIndex 𝓘(ℝ, E') f₁ r + 2)
-    (n : hX₀.morseContinuationSpace φ hX₁ hf₁ c₀ c₁ x w)
-    {u : hX₁.morseBrokenTrajectorySpace c₁ w r}
-    (hu : u ∈ hX₁.morseBrokenTrajectorySpaceBoundary c₁ w r) :
-    ∃ α : ℝ → hX₀.morseContinuationSpaceBoundary φ hX₁ hf₁ c₀ c₁ x r, Continuous α ∧
-      (α 0 : hX₀.morseContinuationSpace φ hX₁ hf₁ c₀ c₁ x r) =
-        hX₀.morseContinuationSpaceTargetComp φ hX₁ hf₁ hc₁ x w r (n, u) ∧
-      InjOn α (Icc 0 (1 / 2)) ∧
-      (∀ s ∈ Ioc (0 : ℝ) (1 / 2), (α s : hX₀.morseContinuationSpace φ hX₁ hf₁ c₀ c₁ x r) ∈
-        hX₀.morseContinuationSpaceTargetComp φ hX₁ hf₁ hc₁ x w r ''
-          ((hX₀.morseContinuationSpaceBoundary φ hX₁ hf₁ c₀ c₁ x w)ᶜ ×ˢ
-            (hX₁.morseBrokenTrajectorySpaceBoundary c₁ w r)ᶜ)) ∧
-      IsOpen (α '' Ioo 0 (1 / 2)) ∧
-      ∃ O : Set (hX₁.morseBrokenTrajectorySpace c₁ w r), IsOpen O ∧ u ∈ O ∧
-        hX₀.morseContinuationSpaceTargetComp φ hX₁ hf₁ hc₁ x w r '' ({n} ×ˢ O) ⊆
-          Subtype.val '' (α '' Ico 0 (1 / 2)) := by
-  have hn := eq_empty_iff_forall_notMem.1
-    (h.morseContinuationSpaceBoundary_eq_empty h₀ h₁ hf₀ hxw.le) n
-  have := h₁.discreteTopology_morseBrokenTrajectorySpaceBoundary hc₁ hf₁ hdense₁ hwr.le
-  have := h.finite_morseContinuationSpace h₀ h₁ hf₀ (hf₁ := hf₁) (c₀ := c₀) (c₁ := c₁)
-    (hφ.of_le (by simp)) hxw.le
-  -- Composition at the target after the isolated `n` is open on the unbroken trajectories.
-  exact exists_arc_snd_of_isCollared
-    (h₁.isCollared_morseBrokenTrajectorySpaceBoundary hf₁ hc₁ hdense₁ w r) (map_continuous _)
-    ((isEmbedding_morseContinuationSpaceTargetComp hc₁ _ _ _).injective)
-    (morseContinuationSpaceTargetComp_mem_morseContinuationSpaceBoundary hc₁ (hdense₁ w r))
-    (IsMorseSmale.isOpenEmbedding_morseContinuationSpaceTargetComp_compl_prod_compl hc₀ hc₁ h₀ h₁
-      hf₀ hdense₀ hdense₁ x w r).isOpenMap hn (isOpen_discrete _) hu
+omit h h₀ h₁ hf₀ hφ in
+/-- In the chart of `exists_homeomorph_cornerBall_morseContinuationSpace` at `w`, the broken
+configurations are the faces of the corner ball. -/
+private theorem mem_boundary_iff_exists_eq_zero
+    {w : hX₀.morseContinuationSpace φ hX₁ hf₁ c₀ c₁ x r}
+    {O : Set (hX₀.morseContinuationSpace φ hX₁ hf₁ c₀ c₁ x r)} {F : Type*} {g : O →
+      ({z : criticalPoints 𝓘(ℝ, E) f₀ //
+          w ∈ range (hX₀.morseContinuationSpaceSourceComp φ hX₁ hf₁ hc₀ x z r)} ⊕
+        {z : criticalPoints 𝓘(ℝ, E') f₁ //
+          w ∈ range (hX₀.morseContinuationSpaceTargetComp φ hX₁ hf₁ hc₁ x z r)} → ℝ) × F}
+    (hsub : ∀ w' ∈ O,
+      (∀ z, w' ∈ range (hX₀.morseContinuationSpaceSourceComp φ hX₁ hf₁ hc₀ x z r) →
+        w ∈ range (hX₀.morseContinuationSpaceSourceComp φ hX₁ hf₁ hc₀ x z r)) ∧
+      ∀ z, w' ∈ range (hX₀.morseContinuationSpaceTargetComp φ hX₁ hf₁ hc₁ x z r) →
+        w ∈ range (hX₀.morseContinuationSpaceTargetComp φ hX₁ hf₁ hc₁ x z r))
+    (hg : ∀ w' : O,
+      (∀ z, w'.val ∈ range (hX₀.morseContinuationSpaceSourceComp φ hX₁ hf₁ hc₀ x z.val r) ↔
+        (g w').1 (.inl z) = 0) ∧
+      ∀ z, w'.val ∈ range (hX₀.morseContinuationSpaceTargetComp φ hX₁ hf₁ hc₁ x z.val r) ↔
+        (g w').1 (.inr z) = 0) (w' : O) :
+    w'.val ∈ hX₀.morseContinuationSpaceBoundary φ hX₁ hf₁ c₀ c₁ x r ↔ ∃ i, (g w').1 i = 0 := by
+  rw [morseContinuationSpaceBoundary_eq_iUnion_range hc₀ hc₁ x r hdense₀ hdense₁, mem_union,
+    mem_iUnion, mem_iUnion, Sum.exists]
+  exact or_congr
+    ⟨fun ⟨z, hz⟩ ↦ ⟨⟨z, (hsub w' w'.property).1 z hz⟩, ((hg w').1 _).1 hz⟩,
+      fun ⟨z, hz⟩ ↦ ⟨z, ((hg w').1 z).2 hz⟩⟩
+    ⟨fun ⟨z, hz⟩ ↦ ⟨⟨z, (hsub w' w'.property).2 z hz⟩, ((hg w').2 _).1 hz⟩,
+      fun ⟨z, hz⟩ ↦ ⟨z, ((hg w').2 z).2 hz⟩⟩
 
-include h h₀ h₁ hf₀ in
-/-- **The corners in dimension two.** For `ind x = ind r + 2`, a configuration of `∂N(x, r)` that is
-not broken exactly once is broken exactly twice: twice at the source, through critical points `z`
-and `z₂` of `f₀`; once at the source, through `z`, and once at the target, through `w`; or twice at
-the target, through critical points `w₂` and `w₁` of `f₁`. Each break lowers the index by one, and
-the pieces are rigid. -/
-private theorem exists_eq_of_notMem_morseContinuationSpaceFaceInterior
-    {x : criticalPoints 𝓘(ℝ, E) f₀} {r : criticalPoints 𝓘(ℝ, E') f₁}
-    (hxr : manifoldMorseIndex 𝓘(ℝ, E) f₀ x = manifoldMorseIndex 𝓘(ℝ, E') f₁ r + 2)
-    {v : hX₀.morseContinuationSpaceBoundary φ hX₁ hf₁ c₀ c₁ x r}
-    (hv : v ∉ hX₀.morseContinuationSpaceFaceInterior φ hX₁ hf₁ c₀ c₁ hc₀ hc₁ x r) :
-    (∃ (z z₂ : criticalPoints 𝓘(ℝ, E) f₀) (a : hX₀.morseBrokenTrajectorySpace c₀ x z)
-        (a' : hX₀.morseBrokenTrajectorySpace c₀ z z₂)
-        (n : hX₀.morseContinuationSpace φ hX₁ hf₁ c₀ c₁ z₂ r),
-        manifoldMorseIndex 𝓘(ℝ, E) f₀ x = manifoldMorseIndex 𝓘(ℝ, E) f₀ z + 1 ∧
-        manifoldMorseIndex 𝓘(ℝ, E) f₀ z = manifoldMorseIndex 𝓘(ℝ, E) f₀ z₂ + 1 ∧
-        manifoldMorseIndex 𝓘(ℝ, E) f₀ z₂ = manifoldMorseIndex 𝓘(ℝ, E') f₁ r ∧
-        a ∉ hX₀.morseBrokenTrajectorySpaceBoundary c₀ x z ∧
-        a' ∉ hX₀.morseBrokenTrajectorySpaceBoundary c₀ z z₂ ∧
-        hX₀.morseContinuationSpaceSourceComp φ hX₁ hf₁ hc₀ x z r
-          (a, hX₀.morseContinuationSpaceSourceComp φ hX₁ hf₁ hc₀ z z₂ r (a', n)) = v) ∨
-      (∃ (z : criticalPoints 𝓘(ℝ, E) f₀) (w : criticalPoints 𝓘(ℝ, E') f₁)
-        (a : hX₀.morseBrokenTrajectorySpace c₀ x z)
-        (n : hX₀.morseContinuationSpace φ hX₁ hf₁ c₀ c₁ z w)
-        (b : hX₁.morseBrokenTrajectorySpace c₁ w r),
-        manifoldMorseIndex 𝓘(ℝ, E) f₀ x = manifoldMorseIndex 𝓘(ℝ, E) f₀ z + 1 ∧
-        manifoldMorseIndex 𝓘(ℝ, E) f₀ z = manifoldMorseIndex 𝓘(ℝ, E') f₁ w ∧
-        manifoldMorseIndex 𝓘(ℝ, E') f₁ w = manifoldMorseIndex 𝓘(ℝ, E') f₁ r + 1 ∧
-        a ∉ hX₀.morseBrokenTrajectorySpaceBoundary c₀ x z ∧
-        b ∉ hX₁.morseBrokenTrajectorySpaceBoundary c₁ w r ∧
-        hX₀.morseContinuationSpaceSourceComp φ hX₁ hf₁ hc₀ x z r
-          (a, hX₀.morseContinuationSpaceTargetComp φ hX₁ hf₁ hc₁ z w r (n, b)) = v) ∨
-      ∃ (w₂ w₁ : criticalPoints 𝓘(ℝ, E') f₁)
-        (n : hX₀.morseContinuationSpace φ hX₁ hf₁ c₀ c₁ x w₂)
-        (b' : hX₁.morseBrokenTrajectorySpace c₁ w₂ w₁) (b : hX₁.morseBrokenTrajectorySpace c₁ w₁ r),
-        manifoldMorseIndex 𝓘(ℝ, E) f₀ x = manifoldMorseIndex 𝓘(ℝ, E') f₁ w₂ ∧
-        manifoldMorseIndex 𝓘(ℝ, E') f₁ w₂ = manifoldMorseIndex 𝓘(ℝ, E') f₁ w₁ + 1 ∧
-        manifoldMorseIndex 𝓘(ℝ, E') f₁ w₁ = manifoldMorseIndex 𝓘(ℝ, E') f₁ r + 1 ∧
-        b' ∉ hX₁.morseBrokenTrajectorySpaceBoundary c₁ w₂ w₁ ∧
-        b ∉ hX₁.morseBrokenTrajectorySpaceBoundary c₁ w₁ r ∧
-        hX₀.morseContinuationSpaceTargetComp φ hX₁ hf₁ hc₁ x w₁ r
-          (hX₀.morseContinuationSpaceTargetComp φ hX₁ hf₁ hc₁ x w₂ w₁ (n, b'), b) = v := by
-  rcases mem_morseContinuationSpaceBoundary.1 v.property with hs | ht
-  · -- Broken at the source: split at the first break; the rest is broken, at the source or at the
-    -- target.
-    obtain ⟨z, a, d, ha, had⟩ := exists_morseContinuationSpaceSourceComp_eq hc₀ hs
-    have hd : d ∈ hX₀.morseContinuationSpaceBoundary φ hX₁ hf₁ c₀ c₁ z r := by
-      by_contra hd
-      exact hv ((mem_morseContinuationSpaceFaceInterior hc₀ hc₁).2 (Or.inl ⟨z, a, d, ha, hd, had⟩))
-    have hxz := h₀.manifoldMorseIndex_lt_of_mem_morseBrokenTrajectorySpace hf₀ a.property
-    have hzr := h.manifoldMorseIndex_lt_of_mem_morseContinuationSpaceBoundary h₀ h₁ hf₀ hd
-    rcases mem_morseContinuationSpaceBoundary.1 hd with hs' | ht'
-    · obtain ⟨z₂, a', n, ha', rfl⟩ := exists_morseContinuationSpaceSourceComp_eq hc₀ hs'
-      have hzz₂ := h₀.manifoldMorseIndex_lt_of_mem_morseBrokenTrajectorySpace hf₀ a'.property
-      have hz₂r := h.manifoldMorseIndex_le_of_nonempty_morseContinuationSpace h₀ h₁ hf₀ ⟨n⟩
-      exact Or.inl ⟨z, z₂, a, a', n, by omega, by omega, by omega, ha, ha', had⟩
-    · obtain ⟨w, n, b, hb, rfl⟩ := exists_morseContinuationSpaceTargetComp_eq hc₁ ht'
-      have hzw := h.manifoldMorseIndex_le_of_nonempty_morseContinuationSpace h₀ h₁ hf₀ ⟨n⟩
-      have hwr := h₁.manifoldMorseIndex_lt_of_mem_morseBrokenTrajectorySpace hf₁ b.property
-      exact Or.inr (Or.inl ⟨z, w, a, n, b, by omega, by omega, by omega, ha, hb, had⟩)
-  · -- Broken at the target: split at the last break; the rest is broken, at the source or at the
-    -- target.
-    obtain ⟨w₁, e, b, hb, heb⟩ := exists_morseContinuationSpaceTargetComp_eq hc₁ ht
-    have he : e ∈ hX₀.morseContinuationSpaceBoundary φ hX₁ hf₁ c₀ c₁ x w₁ := by
-      by_contra he
-      exact hv ((mem_morseContinuationSpaceFaceInterior hc₀ hc₁).2 (Or.inr ⟨w₁, e, b, he, hb, heb⟩))
-    have hw₁r := h₁.manifoldMorseIndex_lt_of_mem_morseBrokenTrajectorySpace hf₁ b.property
-    have hxw₁ := h.manifoldMorseIndex_lt_of_mem_morseContinuationSpaceBoundary h₀ h₁ hf₀ he
-    rcases mem_morseContinuationSpaceBoundary.1 he with hs' | ht'
-    · obtain ⟨z, a, n, ha, rfl⟩ := exists_morseContinuationSpaceSourceComp_eq hc₀ hs'
-      have hxz := h₀.manifoldMorseIndex_lt_of_mem_morseBrokenTrajectorySpace hf₀ a.property
-      have hzw₁ := h.manifoldMorseIndex_le_of_nonempty_morseContinuationSpace h₀ h₁ hf₀ ⟨n⟩
-      refine Or.inr (Or.inl ⟨z, w₁, a, n, b, by omega, by omega, by omega, ha, hb, ?_⟩)
-      rwa [← morseContinuationSpaceTargetComp_sourceComp]
-    · obtain ⟨w₂, n, b', hb', rfl⟩ := exists_morseContinuationSpaceTargetComp_eq hc₁ ht'
-      have hxw₂ := h.manifoldMorseIndex_le_of_nonempty_morseContinuationSpace h₀ h₁ hf₀ ⟨n⟩
-      have hw₂w₁ := h₁.manifoldMorseIndex_lt_of_mem_morseBrokenTrajectorySpace hf₁ b'.property
-      exact Or.inr (Or.inr ⟨w₂, w₁, n, b', b, by omega, by omega, by omega, hb', hb, heb⟩)
-
-include h h₀ h₁ hf₀ hdense₀ hdense₁ in
-/-- **The faces through a corner broken twice at the source.** Such a corner lies on no face at
-the target, and on the faces at the source of its two breaks only. -/
-private theorem faces_of_source_source {x z z₂ : criticalPoints 𝓘(ℝ, E) f₀}
-    {r : criticalPoints 𝓘(ℝ, E') f₁}
-    (hzz₂ : manifoldMorseIndex 𝓘(ℝ, E) f₀ z = manifoldMorseIndex 𝓘(ℝ, E) f₀ z₂ + 1)
-    (hz₂r : manifoldMorseIndex 𝓘(ℝ, E) f₀ z₂ = manifoldMorseIndex 𝓘(ℝ, E') f₁ r)
-    {a : hX₀.morseBrokenTrajectorySpace c₀ x z} {a' : hX₀.morseBrokenTrajectorySpace c₀ z z₂}
-    (ha : a ∉ hX₀.morseBrokenTrajectorySpaceBoundary c₀ x z)
-    (ha' : a' ∉ hX₀.morseBrokenTrajectorySpaceBoundary c₀ z z₂)
-    (n : hX₀.morseContinuationSpace φ hX₁ hf₁ c₀ c₁ z₂ r) :
-    (∀ w q, hX₀.morseContinuationSpaceTargetComp φ hX₁ hf₁ hc₁ x w r q ≠
-      hX₀.morseContinuationSpaceSourceComp φ hX₁ hf₁ hc₀ x z r
-        (a, hX₀.morseContinuationSpaceSourceComp φ hX₁ hf₁ hc₀ z z₂ r (a', n))) ∧
-    ∀ z' q, hX₀.morseContinuationSpaceSourceComp φ hX₁ hf₁ hc₀ x z' r q =
-      hX₀.morseContinuationSpaceSourceComp φ hX₁ hf₁ hc₀ x z r
-        (a, hX₀.morseContinuationSpaceSourceComp φ hX₁ hf₁ hc₀ z z₂ r (a', n)) →
-      z' = z ∨ z' = z₂ := by
-  have hassoc := morseContinuationSpaceSourceComp_assoc hX₀ φ hX₁ hf₁ hc₀ x z z₂ r a a' n
-  refine ⟨fun w q hq ↦ ?_, fun z' ⟨a'', d''⟩ hq ↦ ?_⟩
-  · -- The configuration after the second break is unbroken, at the target too.
-    exact disjoint_left.1 (disjoint_range_morseContinuationSpaceTargetComp_image_sourceComp
-      hc₀ hc₁ (hdense₁ w r)) ⟨q, hq.trans hassoc.symm⟩
-      ⟨(_, n), ⟨mem_univ _, eq_empty_iff_forall_notMem.1
-        (h.morseContinuationSpaceBoundary_eq_empty h₀ h₁ hf₀ hz₂r.le) n⟩, rfl⟩
-  by_cases ha'' : a'' ∈ hX₀.morseBrokenTrajectorySpaceBoundary c₀ x z'
-  · -- A broken first factor breaks first at `z`, and its rigid rest from `z` ends at `z' = z₂`.
-    obtain ⟨z₃, a₃, a₄, ha₃, rfl⟩ :=
-      hX₀.exists_morseBrokenTrajectorySpaceComp_eq_of_mem_morseBrokenTrajectorySpaceBoundary hc₀
-        ha''
-    rw [morseContinuationSpaceSourceComp_assoc] at hq
-    obtain rfl := eq_of_morseContinuationSpaceSourceComp_eq hc₀ hdense₀ ha₃ ha hq
-    have hq' :=
-      (Prod.mk.inj ((isEmbedding_morseContinuationSpaceSourceComp hc₀ _ _ _).injective hq)).2
-    have hz₃z' := h₀.manifoldMorseIndex_lt_of_mem_morseBrokenTrajectorySpace hf₀ a₄.property
-    have hz'r := h.manifoldMorseIndex_le_of_nonempty_morseContinuationSpace h₀ h₁ hf₀ ⟨d''⟩
-    have ha₄ : a₄ ∉ hX₀.morseBrokenTrajectorySpaceBoundary c₀ z₃ z' := by
-      rw [h₀.morseBrokenTrajectorySpaceBoundary_eq_empty hf₀ (by omega)]
-      exact notMem_empty _
-    exact Or.inr (eq_of_morseContinuationSpaceSourceComp_eq hc₀ hdense₀ ha₄ ha' hq')
-  · exact Or.inl (eq_of_morseContinuationSpaceSourceComp_eq hc₀ hdense₀ ha'' ha hq)
-
-include h h₀ h₁ hf₀ hdense₀ hdense₁ in
-/-- **The faces through a corner broken once at the source and once at the target.** Such a corner
-lies on the face at the source of its first break and on the face at the target of its last break
-only. -/
-private theorem faces_of_source_target {x z : criticalPoints 𝓘(ℝ, E) f₀}
-    {w r : criticalPoints 𝓘(ℝ, E') f₁}
-    (hxz : manifoldMorseIndex 𝓘(ℝ, E) f₀ x = manifoldMorseIndex 𝓘(ℝ, E) f₀ z + 1)
-    (hzw : manifoldMorseIndex 𝓘(ℝ, E) f₀ z = manifoldMorseIndex 𝓘(ℝ, E') f₁ w)
-    (hwr : manifoldMorseIndex 𝓘(ℝ, E') f₁ w = manifoldMorseIndex 𝓘(ℝ, E') f₁ r + 1)
-    {a : hX₀.morseBrokenTrajectorySpace c₀ x z}
-    (ha : a ∉ hX₀.morseBrokenTrajectorySpaceBoundary c₀ x z)
-    (n : hX₀.morseContinuationSpace φ hX₁ hf₁ c₀ c₁ z w)
-    {b : hX₁.morseBrokenTrajectorySpace c₁ w r}
-    (hb : b ∉ hX₁.morseBrokenTrajectorySpaceBoundary c₁ w r) :
-    (∀ z' q, hX₀.morseContinuationSpaceSourceComp φ hX₁ hf₁ hc₀ x z' r q =
-      hX₀.morseContinuationSpaceSourceComp φ hX₁ hf₁ hc₀ x z r
-        (a, hX₀.morseContinuationSpaceTargetComp φ hX₁ hf₁ hc₁ z w r (n, b)) → z' = z) ∧
-    ∀ w' q, hX₀.morseContinuationSpaceTargetComp φ hX₁ hf₁ hc₁ x w' r q =
-      hX₀.morseContinuationSpaceSourceComp φ hX₁ hf₁ hc₀ x z r
-        (a, hX₀.morseContinuationSpaceTargetComp φ hX₁ hf₁ hc₁ z w r (n, b)) → w' = w := by
-  have hcomm :=
-    morseContinuationSpaceTargetComp_sourceComp hX₀ φ hX₁ hf₁ hc₀ hc₁ x z w r a n b
-  refine ⟨fun z' ⟨a'', d''⟩ hq ↦ ?_, fun w' ⟨e'', b''⟩ hq ↦ ?_⟩
-  · by_cases ha'' : a'' ∈ hX₀.morseBrokenTrajectorySpaceBoundary c₀ x z'
-    · -- A broken first factor leaves a rigid configuration, unbroken at the target, unlike the
-      -- corner.
-      have hxz' : manifoldMorseIndex 𝓘(ℝ, E) f₀ z' + 1 < manifoldMorseIndex 𝓘(ℝ, E) f₀ x := by
-        by_contra hle
-        rw [h₀.morseBrokenTrajectorySpaceBoundary_eq_empty hf₀ (by omega)] at ha''
-        exact ha''
-      have hz'r := h.manifoldMorseIndex_le_of_nonempty_morseContinuationSpace h₀ h₁ hf₀ ⟨d''⟩
-      exact (disjoint_left.1 (disjoint_range_morseContinuationSpaceTargetComp_image_sourceComp
-        hc₀ hc₁ (hdense₁ w r)) ⟨_, hcomm⟩ ⟨(a'', d''), ⟨mem_univ _,
-          eq_empty_iff_forall_notMem.1
-            (h.morseContinuationSpaceBoundary_eq_empty h₀ h₁ hf₀ (by omega)) d''⟩, hq⟩).elim
-    · exact eq_of_morseContinuationSpaceSourceComp_eq hc₀ hdense₀ ha'' ha hq
-  · by_cases hb'' : b'' ∈ hX₁.morseBrokenTrajectorySpaceBoundary c₁ w' r
-    · -- A broken second factor leaves a rigid configuration, unbroken at the source, unlike the
-      -- corner.
-      have hw'r : manifoldMorseIndex 𝓘(ℝ, E') f₁ r + 1 < manifoldMorseIndex 𝓘(ℝ, E') f₁ w' := by
-        by_contra hle
-        rw [h₁.morseBrokenTrajectorySpaceBoundary_eq_empty hf₁ (by omega)] at hb''
-        exact hb''
-      have hxw' := h.manifoldMorseIndex_le_of_nonempty_morseContinuationSpace h₀ h₁ hf₀ ⟨e''⟩
-      exact (disjoint_left.1 (disjoint_range_morseContinuationSpaceSourceComp_image_targetComp
-        hc₀ hc₁ (hdense₀ x z)) ⟨_, rfl⟩ ⟨(e'', b''), ⟨eq_empty_iff_forall_notMem.1
-          (h.morseContinuationSpaceBoundary_eq_empty h₀ h₁ hf₀ (by omega)) e'', mem_univ _⟩,
-            hq⟩).elim
-    · exact eq_of_morseContinuationSpaceTargetComp_eq hc₁ hdense₁ hb'' hb (hq.trans hcomm.symm)
-
-include h h₀ h₁ hf₀ hdense₀ hdense₁ in
-/-- **The faces through a corner broken twice at the target.** Such a corner lies on no face at
-the source, and on the faces at the target of its two breaks only. -/
-private theorem faces_of_target_target {x : criticalPoints 𝓘(ℝ, E) f₀}
-    {w₂ w₁ r : criticalPoints 𝓘(ℝ, E') f₁}
-    (hxw₂ : manifoldMorseIndex 𝓘(ℝ, E) f₀ x = manifoldMorseIndex 𝓘(ℝ, E') f₁ w₂)
-    (hw₂w₁ : manifoldMorseIndex 𝓘(ℝ, E') f₁ w₂ = manifoldMorseIndex 𝓘(ℝ, E') f₁ w₁ + 1)
-    (hw₁r : manifoldMorseIndex 𝓘(ℝ, E') f₁ w₁ = manifoldMorseIndex 𝓘(ℝ, E') f₁ r + 1)
-    (n : hX₀.morseContinuationSpace φ hX₁ hf₁ c₀ c₁ x w₂)
-    {b' : hX₁.morseBrokenTrajectorySpace c₁ w₂ w₁} {b : hX₁.morseBrokenTrajectorySpace c₁ w₁ r}
-    (hb' : b' ∉ hX₁.morseBrokenTrajectorySpaceBoundary c₁ w₂ w₁)
-    (hb : b ∉ hX₁.morseBrokenTrajectorySpaceBoundary c₁ w₁ r) :
-    (∀ z q, hX₀.morseContinuationSpaceSourceComp φ hX₁ hf₁ hc₀ x z r q ≠
-      hX₀.morseContinuationSpaceTargetComp φ hX₁ hf₁ hc₁ x w₁ r
-        (hX₀.morseContinuationSpaceTargetComp φ hX₁ hf₁ hc₁ x w₂ w₁ (n, b'), b)) ∧
-    ∀ w q, hX₀.morseContinuationSpaceTargetComp φ hX₁ hf₁ hc₁ x w r q =
-      hX₀.morseContinuationSpaceTargetComp φ hX₁ hf₁ hc₁ x w₁ r
-        (hX₀.morseContinuationSpaceTargetComp φ hX₁ hf₁ hc₁ x w₂ w₁ (n, b'), b) →
-      w = w₁ ∨ w = w₂ := by
-  have hassoc := morseContinuationSpaceTargetComp_assoc hX₀ φ hX₁ hf₁ hc₁ x w₂ w₁ r n b' b
-  refine ⟨fun z q hq ↦ ?_, fun w ⟨e'', b''⟩ hq ↦ ?_⟩
-  · -- The configuration before the first break is unbroken, at the source too.
-    exact disjoint_left.1 (disjoint_range_morseContinuationSpaceSourceComp_image_targetComp
-      hc₀ hc₁ (hdense₀ x z)) ⟨q, hq.trans hassoc⟩
-      ⟨(n, _), ⟨eq_empty_iff_forall_notMem.1
-        (h.morseContinuationSpaceBoundary_eq_empty h₀ h₁ hf₀ hxw₂.le) n, mem_univ _⟩, rfl⟩
-  by_cases hb'' : b'' ∈ hX₁.morseBrokenTrajectorySpaceBoundary c₁ w r
-  · -- A broken second factor breaks first at `w = w₂`, and its rigid rest ends at `w₁`.
-    obtain ⟨w₃, b₃, b₄, hb₃, rfl⟩ :=
-      hX₁.exists_morseBrokenTrajectorySpaceComp_eq_of_mem_morseBrokenTrajectorySpaceBoundary hc₁
-        hb''
-    have hxw := h.manifoldMorseIndex_le_of_nonempty_morseContinuationSpace h₀ h₁ hf₀ ⟨e''⟩
-    have hww₃ := h₁.manifoldMorseIndex_lt_of_mem_morseBrokenTrajectorySpace hf₁ b₃.property
-    have hw₃r := h₁.manifoldMorseIndex_lt_of_mem_morseBrokenTrajectorySpace hf₁ b₄.property
-    have hb₄ : b₄ ∉ hX₁.morseBrokenTrajectorySpaceBoundary c₁ w₃ r := by
-      rw [h₁.morseBrokenTrajectorySpaceBoundary_eq_empty hf₁ (by omega)]
-      exact notMem_empty _
-    rw [← morseContinuationSpaceTargetComp_assoc] at hq
-    obtain rfl := eq_of_morseContinuationSpaceTargetComp_eq hc₁ hdense₁ hb₄ hb hq
-    have hq' :=
-      (Prod.mk.inj ((isEmbedding_morseContinuationSpaceTargetComp hc₁ _ _ _).injective hq)).1
-    exact Or.inr (eq_of_morseContinuationSpaceTargetComp_eq hc₁ hdense₁ hb₃ hb' hq')
-  · exact Or.inl (eq_of_morseContinuationSpaceTargetComp_eq hc₁ hdense₁ hb'' hb hq)
-
-/-! #### Charts at the corners -/
-
-include h₀ h₁ hf₀ hdense₀ hdense₁ in
-/-- **A neighbourhood of a point of `∂N(x, r)` read on the faces through it.** If `v` lies on no
-face at the source of a critical point outside `T₀` and on no face at the target of a critical
-point outside `T₁`, a set that is a neighbourhood of `v` within each face of `T₀` and of `T₁` is a
-neighbourhood of `v`: the other faces are closed, and with these they cover the boundary. -/
-private theorem mem_nhds_of_mem_nhdsWithin_faces [Countable ι] {x : criticalPoints 𝓘(ℝ, E) f₀}
-    {r : criticalPoints 𝓘(ℝ, E') f₁} (T₀ : Set (criticalPoints 𝓘(ℝ, E) f₀))
-    (T₁ : Set (criticalPoints 𝓘(ℝ, E') f₁))
-    {v : hX₀.morseContinuationSpaceBoundary φ hX₁ hf₁ c₀ c₁ x r}
-    (hv₀ : ∀ z ∉ T₀,
-      (v : hX₀.morseContinuationSpace φ hX₁ hf₁ c₀ c₁ x r) ∉
-        range (hX₀.morseContinuationSpaceSourceComp φ hX₁ hf₁ hc₀ x z r))
-    (hv₁ : ∀ w ∉ T₁,
-      (v : hX₀.morseContinuationSpace φ hX₁ hf₁ c₀ c₁ x r) ∉
-        range (hX₀.morseContinuationSpaceTargetComp φ hX₁ hf₁ hc₁ x w r))
-    {S : Set (hX₀.morseContinuationSpaceBoundary φ hX₁ hf₁ c₀ c₁ x r)}
-    (hS₀ : ∀ z ∈ T₀, S ∈
-      𝓝[Subtype.val ⁻¹' range (hX₀.morseContinuationSpaceSourceComp φ hX₁ hf₁ hc₀ x z r)] v)
-    (hS₁ : ∀ w ∈ T₁, S ∈
-      𝓝[Subtype.val ⁻¹' range (hX₀.morseContinuationSpaceTargetComp φ hX₁ hf₁ hc₁ x w r)] v) :
-    S ∈ 𝓝 v := by
+/-- **The boundary of a continuation space is locally collared**, in every index difference: each
+broken configuration has an open neighbourhood `U` in `∂N(x, r)` with a collar, an open embedding
+`U × [0, 1) → N(x, r)` which is the inclusion at depth `0`, whose points of positive depth are
+unbroken. In a corner chart, `∂N(x, r)` consists of the faces of the corner ball. -/
+theorem isLocallyCollared_morseContinuationSpaceBoundary [Countable ι] :
+    IsLocallyCollared (Subtype.val : hX₀.morseContinuationSpaceBoundary φ hX₁ hf₁ c₀ c₁ x r →
+      hX₀.morseContinuationSpace φ hX₁ hf₁ c₀ c₁ x r) := by
+  refine isLocallyCollared_iff.2 fun w ↦ ?_
   have := hf₀.finite_criticalPoints.to_subtype
   have := hf₁.finite_criticalPoints.to_subtype
-  -- The faces outside `T₀` and `T₁` form a closed set missing `v`.
-  set C : Set (hX₀.morseContinuationSpaceBoundary φ hX₁ hf₁ c₀ c₁ x r) := Subtype.val ⁻¹'
-    ((⋃ z ∈ T₀ᶜ, range (hX₀.morseContinuationSpaceSourceComp φ hX₁ hf₁ hc₀ x z r)) ∪
-      ⋃ w ∈ T₁ᶜ, range (hX₀.morseContinuationSpaceTargetComp φ hX₁ hf₁ hc₁ x w r))
-  have hC : IsClosed C := (((toFinite _).isClosed_biUnion fun z _ ↦
-      IsMorseSmale.isClosed_range_morseContinuationSpaceSourceComp hc₀ hc₁ h₀ h₁ hf₀ x z r).union
-    ((toFinite _).isClosed_biUnion fun w _ ↦
-      IsMorseSmale.isClosed_range_morseContinuationSpaceTargetComp hc₀ hc₁ h₀ h₁ hf₀ x w
-        r)).preimage continuous_subtypeVal
-  have hvC : v ∉ C := by
-    rintro (hv | hv)
-    · obtain ⟨z, hz, hvz⟩ := mem_iUnion₂.1 hv
-      exact hv₀ z hz hvz
-    · obtain ⟨w, hw, hvw⟩ := mem_iUnion₂.1 hv
-      exact hv₁ w hw hvw
-  -- Every boundary point lies on a face, so off `C` it lies on a face of `T₀` or of `T₁`.
-  have hcov : Cᶜ ⊆ (⋃ z ∈ T₀, Subtype.val ⁻¹'
-      range (hX₀.morseContinuationSpaceSourceComp φ hX₁ hf₁ hc₀ x z r)) ∪
-      ⋃ w ∈ T₁, Subtype.val ⁻¹'
-        range (hX₀.morseContinuationSpaceTargetComp φ hX₁ hf₁ hc₁ x w r) := by
-    intro p hp
-    rcases (morseContinuationSpaceBoundary_eq_iUnion_range hc₀ hc₁ x r (hdense₀ x)
-      (hdense₁ · r)).subset p.property with hp' | hp'
-    · obtain ⟨z, hz⟩ := mem_iUnion.1 hp'
-      by_cases hzT : z ∈ T₀
-      · exact Or.inl (mem_iUnion₂.2 ⟨z, hzT, hz⟩)
-      · exact absurd (Or.inl (mem_iUnion₂.2 ⟨z, hzT, hz⟩)) hp
-    · obtain ⟨w, hw⟩ := mem_iUnion.1 hp'
-      by_cases hwT : w ∈ T₁
-      · exact Or.inr (mem_iUnion₂.2 ⟨w, hwT, hw⟩)
-      · exact absurd (Or.inr (mem_iUnion₂.2 ⟨w, hwT, hw⟩)) hp
-  rw [← nhdsWithin_eq_nhds.2 (hC.isOpen_compl.mem_nhds hvC)]
-  refine nhdsWithin_mono v hcov ?_
-  rw [nhdsWithin_union, nhdsWithin_biUnion (toFinite T₀), nhdsWithin_biUnion (toFinite T₁)]
-  exact Filter.mem_sup.2 ⟨Filter.mem_iSup.2 fun z ↦ Filter.mem_iSup.2 (hS₀ z),
-    Filter.mem_iSup.2 fun w ↦ Filter.mem_iSup.2 (hS₁ w)⟩
+  obtain ⟨m, O, δ, χ, -, hO, hwO, -, hsub, hχ⟩ :=
+    h.exists_homeomorph_cornerBall_morseContinuationSpace h₀ h₁ hf₀ hφ hc₀ hc₁ hdense₀ hdense₁ w.val
+  exact ⟨_, hO.preimage continuous_subtypeVal, hwO,
+    hO.exists_isCollar_of_homeomorph_cornerBall χ
+      (mem_boundary_iff_exists_eq_zero hc₀ hc₁ hdense₀ hdense₁ hsub hχ)⟩
 
-include h₀ h₁ hf₀ hc₀ hc₁ hdense₀ hdense₁ in
-/-- **Two arcs through a corner form a chart.** Let `v ∈ ∂N(x, r)` lie on no face at the source of
-a critical point outside `T₀` and on no face at the target of a critical point outside `T₁`, and let
-`α` and `β` be arcs from `v` as in `TauCeti.exists_openPartialHomeomorph_real_mem_source_of_arcs`
-whose images of `[0, 1/2)` together form a neighbourhood of `v` within each face of `T₀` and of
-`T₁`. Then `v` lies in the source of an open partial homeomorphism from `∂N(x, r)` to `ℝ`. -/
-private theorem exists_openPartialHomeomorph_of_arcs [Countable ι]
-    {x : criticalPoints 𝓘(ℝ, E) f₀} {r : criticalPoints 𝓘(ℝ, E') f₁}
-    (T₀ : Set (criticalPoints 𝓘(ℝ, E) f₀)) (T₁ : Set (criticalPoints 𝓘(ℝ, E') f₁))
-    {v : hX₀.morseContinuationSpaceBoundary φ hX₁ hf₁ c₀ c₁ x r}
-    (hv₀ : ∀ z ∉ T₀,
-      (v : hX₀.morseContinuationSpace φ hX₁ hf₁ c₀ c₁ x r) ∉
-        range (hX₀.morseContinuationSpaceSourceComp φ hX₁ hf₁ hc₀ x z r))
-    (hv₁ : ∀ w ∉ T₁,
-      (v : hX₀.morseContinuationSpace φ hX₁ hf₁ c₀ c₁ x r) ∉
-        range (hX₀.morseContinuationSpaceTargetComp φ hX₁ hf₁ hc₁ x w r))
-    {α β : ℝ → hX₀.morseContinuationSpaceBoundary φ hX₁ hf₁ c₀ c₁ x r} (hαc : Continuous α)
-    (hβc : Continuous β) (hα0 : α 0 = v) (hβ0 : β 0 = v) (hαi : InjOn α (Icc 0 (1 / 2)))
-    (hβi : InjOn β (Icc 0 (1 / 2)))
-    (hαβ : ∀ s ∈ Ioc (0 : ℝ) (1 / 2), ∀ t ∈ Ioc (0 : ℝ) (1 / 2), α s ≠ β t)
-    (hαo : IsOpen (α '' Ioo 0 (1 / 2))) (hβo : IsOpen (β '' Ioo 0 (1 / 2)))
-    (hS₀ : ∀ z ∈ T₀, α '' Ico 0 (1 / 2) ∪ β '' Ico 0 (1 / 2) ∈
-      𝓝[Subtype.val ⁻¹' range (hX₀.morseContinuationSpaceSourceComp φ hX₁ hf₁ hc₀ x z r)] v)
-    (hS₁ : ∀ w ∈ T₁, α '' Ico 0 (1 / 2) ∪ β '' Ico 0 (1 / 2) ∈
-      𝓝[Subtype.val ⁻¹' range (hX₀.morseContinuationSpaceTargetComp φ hX₁ hf₁ hc₁ x w r)] v) :
-    ∃ e : OpenPartialHomeomorph (hX₀.morseContinuationSpaceBoundary φ hX₁ hf₁ c₀ c₁ x r) ℝ,
-      v ∈ e.source := by
-  subst hα0
-  exact exists_openPartialHomeomorph_real_mem_source_of_arcs hαc hβc hβ0 hαi hβi hαβ hαo hβo
-    (mem_nhds_of_mem_nhdsWithin_faces h₀ h₁ hf₀ hc₀ hc₁ hdense₀ hdense₁ T₀ T₁ hv₀ hv₁ hS₀ hS₁)
+/-- **The boundary of a continuation space along a Morse–Smale map is collared**, in every index
+difference: there is an open embedding `∂N(x, r) × [0, 1) → N(x, r)` which is the inclusion at depth
+`0`. Here `φ` is a Morse–Smale map of class `C¹` for Morse–Smale pseudo-gradients of Morse functions
+`f₀` and `f₁`, and configurations are recorded on countably many levels that avoid the critical
+values, dense between `f₀ x` and the critical values of `f₀` below it and between `f₁ r` and those
+of `f₁` above it. This is the collar hypothesis of
+`TauCeti.ContinuationChainSystem.exists_isRepresenting_of_subsingleton_units`. -/
+theorem isCollared_morseContinuationSpaceBoundary [Countable ι] :
+    IsCollared (Subtype.val : hX₀.morseContinuationSpaceBoundary φ hX₁ hf₁ c₀ c₁ x r →
+      hX₀.morseContinuationSpace φ hX₁ hf₁ c₀ c₁ x r) := by
+  have := h₀.compactSpace_morseContinuationSpace φ h₁ hf₀ hf₁ (mfderiv_ne_zero_of_apply_eq hc₀)
+    (mfderiv_ne_zero_of_apply_eq hc₁) x r
+  have : CompactSpace (hX₀.morseContinuationSpaceBoundary φ hX₁ hf₁ c₀ c₁ x r) :=
+    isCompact_iff_compactSpace.1 (IsMorseSmale.isClosed_morseContinuationSpaceBoundary hc₀ hc₁ h₀ h₁
+      hf₀ x r hdense₀ hdense₁).isCompact
+  exact (h.isLocallyCollared_morseContinuationSpaceBoundary h₀ h₁ hf₀ hφ hc₀ hc₁ hdense₀
+    hdense₁).isCollared Subtype.val_injective
 
-include h h₀ h₁ hf₀ hc₀ hc₁ hdense₀ hdense₁ hφ in
-/-- **A chart at a corner broken twice at the source.** The arcs in the faces of the two breaks,
-along the collars of the boundaries of `N(z, r)` and of `L₀(x, z₂)`, form a chart of `∂N(x, r)` at
-the corner. -/
-private theorem exists_openPartialHomeomorph_source_source [Countable ι]
-    {x z z₂ : criticalPoints 𝓘(ℝ, E) f₀} {r : criticalPoints 𝓘(ℝ, E') f₁}
-    (hx : Iio (f₀ x) ⊆ closure (range c₀)) (hr : Ioi (f₁ r) ⊆ closure (range c₁))
-    (hxz : manifoldMorseIndex 𝓘(ℝ, E) f₀ x = manifoldMorseIndex 𝓘(ℝ, E) f₀ z + 1)
-    (hzz₂ : manifoldMorseIndex 𝓘(ℝ, E) f₀ z = manifoldMorseIndex 𝓘(ℝ, E) f₀ z₂ + 1)
-    (hz₂r : manifoldMorseIndex 𝓘(ℝ, E) f₀ z₂ = manifoldMorseIndex 𝓘(ℝ, E') f₁ r)
-    {a : hX₀.morseBrokenTrajectorySpace c₀ x z} {a' : hX₀.morseBrokenTrajectorySpace c₀ z z₂}
-    (ha : a ∉ hX₀.morseBrokenTrajectorySpaceBoundary c₀ x z)
-    (ha' : a' ∉ hX₀.morseBrokenTrajectorySpaceBoundary c₀ z z₂)
-    (n : hX₀.morseContinuationSpace φ hX₁ hf₁ c₀ c₁ z₂ r)
-    {v : hX₀.morseContinuationSpaceBoundary φ hX₁ hf₁ c₀ c₁ x r}
-    (hv : hX₀.morseContinuationSpaceSourceComp φ hX₁ hf₁ hc₀ x z r
-      (a, hX₀.morseContinuationSpaceSourceComp φ hX₁ hf₁ hc₀ z z₂ r (a', n)) = v) :
-    ∃ e : OpenPartialHomeomorph (hX₀.morseContinuationSpaceBoundary φ hX₁ hf₁ c₀ c₁ x r) ℝ,
-      v ∈ e.source := by
-  have := h₀.finite_coe_morseBrokenTrajectorySpace hf₀ (c := c₀) hxz.le
-  have := h.finite_morseContinuationSpace h₀ h₁ hf₀ (hf₁ := hf₁) (c₀ := c₀) (c₁ := c₁)
-    (hφ.of_le (by simp)) hz₂r.le
-  have hassoc := morseContinuationSpaceSourceComp_assoc hX₀ φ hX₁ hf₁ hc₀ x z z₂ r a a' n
-  obtain ⟨α, hαc, hα0, hαi, hα₁, hαo, O₁, hO₁, hu₁, hαO⟩ :=
-    exists_arc_source_snd h h₀ h₁ hf₀ hc₀ hc₁ hdense₀ hdense₁ hφ (r := r) hxz (by omega)
-      ((Iio_subset_Iio (hX₀.value_lt_of_mem_morseBrokenTrajectorySpace a.property).le).trans hx) hr
-      ha (morseContinuationSpaceSourceComp_mem_morseContinuationSpaceBoundary hc₀ (hdense₀ z z₂)
-        (a', n))
-  obtain ⟨β, hβc, hβ0, hβi, hβ₁, hβo, O₂, hO₂, hu₂, hβO⟩ :=
-    exists_arc_source_fst h h₀ h₁ hf₀ hc₀ hc₁ hdense₀ hdense₁ hφ (x := x) (by omega) hz₂r
-      (hX₀.morseBrokenTrajectorySpaceComp_mem_morseBrokenTrajectorySpaceBoundary hc₀ hdense₀ x z z₂
-        (a, a')) n
-  have hzz₂' : z ≠ z₂ := ne_of_apply_ne Subtype.val (ne_of_manifoldMorseIndex_eq_add_one hzz₂)
-  obtain ⟨hF₁, hF₀⟩ :=
-    faces_of_source_source h h₀ h₁ hf₀ hc₀ hc₁ hdense₀ hdense₁ hzz₂ hz₂r ha ha' n
-  refine exists_openPartialHomeomorph_of_arcs h₀ h₁ hf₀ hc₀ hc₁ hdense₀ hdense₁ {z, z₂} ∅
-    (fun z' hz' ⟨q, hq⟩ ↦ hz' (hF₀ z' q (hq.trans hv.symm)))
-    (fun w _ ⟨q, hq⟩ ↦ hF₁ w q (hq.trans hv.symm)) hαc hβc (Subtype.ext (hα0.trans hv))
-    (Subtype.ext (hβ0.trans (hassoc.trans hv))) hαi hβi (fun s hs t ht hst ↦ ?_) hαo hβo ?_
-    fun w hw ↦ absurd hw (notMem_empty w)
-  · -- Away from the corner the arcs are broken exactly once, at `z` and at `z₂`, so they do not
-    -- meet.
-    exact disjoint_left.1 (disjoint_range_morseContinuationSpaceSourceComp_image hc₀ hdense₀ hzz₂')
-      (image_subset_range _ _ (hα₁ s hs)) (congrArg Subtype.val hst ▸ hβ₁ t ht)
-  -- Together the arcs contain a neighbourhood of the corner.
-  rintro z' (rfl | rfl)
-  · exact (isEmbedding_morseContinuationSpaceSourceComp hc₀ _ _ _).mem_nhdsWithin_of_image_subset
-      (morseContinuationSpaceSourceComp_mem_morseContinuationSpaceBoundary hc₀ (hdense₀ x z')) hv
-      (prod_mem_nhds ((isOpen_discrete {a}).mem_nhds rfl) (hO₁.mem_nhds hu₁))
-      (hαO.trans (image_mono subset_union_left))
-  · exact (isEmbedding_morseContinuationSpaceSourceComp hc₀ _ _ _).mem_nhdsWithin_of_image_subset
-      (morseContinuationSpaceSourceComp_mem_morseContinuationSpaceBoundary hc₀ (hdense₀ x z'))
-      (hassoc.trans hv) (prod_mem_nhds (hO₂.mem_nhds hu₂) ((isOpen_discrete {n}).mem_nhds rfl))
-      (hβO.trans (image_mono subset_union_right))
-
-include h h₀ h₁ hf₀ hc₀ hc₁ hdense₀ hdense₁ hφ in
-/-- **A chart at a corner broken once at the source and once at the target.** The arcs in the face
-at the source and in the face at the target, along the collars of the boundaries of `N(z, r)` and
-of `N(x, w)`, form a chart of `∂N(x, r)` at the corner. -/
-private theorem exists_openPartialHomeomorph_source_target [Countable ι]
-    {x z : criticalPoints 𝓘(ℝ, E) f₀} {w r : criticalPoints 𝓘(ℝ, E') f₁}
-    (hx : Iio (f₀ x) ⊆ closure (range c₀)) (hr : Ioi (f₁ r) ⊆ closure (range c₁))
-    (hxz : manifoldMorseIndex 𝓘(ℝ, E) f₀ x = manifoldMorseIndex 𝓘(ℝ, E) f₀ z + 1)
-    (hzw : manifoldMorseIndex 𝓘(ℝ, E) f₀ z = manifoldMorseIndex 𝓘(ℝ, E') f₁ w)
-    (hwr : manifoldMorseIndex 𝓘(ℝ, E') f₁ w = manifoldMorseIndex 𝓘(ℝ, E') f₁ r + 1)
-    {a : hX₀.morseBrokenTrajectorySpace c₀ x z}
-    (ha : a ∉ hX₀.morseBrokenTrajectorySpaceBoundary c₀ x z)
-    (n : hX₀.morseContinuationSpace φ hX₁ hf₁ c₀ c₁ z w)
-    {b : hX₁.morseBrokenTrajectorySpace c₁ w r}
-    (hb : b ∉ hX₁.morseBrokenTrajectorySpaceBoundary c₁ w r)
-    {v : hX₀.morseContinuationSpaceBoundary φ hX₁ hf₁ c₀ c₁ x r}
-    (hv : hX₀.morseContinuationSpaceSourceComp φ hX₁ hf₁ hc₀ x z r
-      (a, hX₀.morseContinuationSpaceTargetComp φ hX₁ hf₁ hc₁ z w r (n, b)) = v) :
-    ∃ e : OpenPartialHomeomorph (hX₀.morseContinuationSpaceBoundary φ hX₁ hf₁ c₀ c₁ x r) ℝ,
-      v ∈ e.source := by
-  have := h₀.finite_coe_morseBrokenTrajectorySpace hf₀ (c := c₀) hxz.le
-  have := h₁.finite_coe_morseBrokenTrajectorySpace hf₁ (c := c₁) hwr.le
-  have hcomm :=
-    morseContinuationSpaceTargetComp_sourceComp hX₀ φ hX₁ hf₁ hc₀ hc₁ x z w r a n b
-  obtain ⟨α, hαc, hα0, hαi, hα₁, hαo, O₁, hO₁, hu₁, hαO⟩ :=
-    exists_arc_source_snd h h₀ h₁ hf₀ hc₀ hc₁ hdense₀ hdense₁ hφ (r := r) hxz (by omega)
-      ((Iio_subset_Iio (hX₀.value_lt_of_mem_morseBrokenTrajectorySpace a.property).le).trans hx) hr
-      ha (morseContinuationSpaceTargetComp_mem_morseContinuationSpaceBoundary hc₁ (hdense₁ w r)
-        (n, b))
-  obtain ⟨β, hβc, hβ0, hβi, hβ₁, hβo, O₂, hO₂, hu₂, hβO⟩ :=
-    exists_arc_target_fst h h₀ h₁ hf₀ hc₀ hc₁ hdense₀ hdense₁ hφ (x := x) (by omega) hwr hx
-      ((Ioi_subset_Ioi (hX₁.value_lt_of_mem_morseBrokenTrajectorySpace b.property).le).trans hr)
-      (morseContinuationSpaceSourceComp_mem_morseContinuationSpaceBoundary hc₀ (hdense₀ x z)
-        (a, n)) hb
-  obtain ⟨hF₀, hF₁⟩ :=
-    faces_of_source_target h h₀ h₁ hf₀ hc₀ hc₁ hdense₀ hdense₁ hxz hzw hwr ha n hb
-  refine exists_openPartialHomeomorph_of_arcs h₀ h₁ hf₀ hc₀ hc₁ hdense₀ hdense₁ {z} {w}
-    (fun z' hz' ⟨q, hq⟩ ↦ hz' (hF₀ z' q (hq.trans hv.symm)))
-    (fun w' hw' ⟨q, hq⟩ ↦ hw' (hF₁ w' q (hq.trans hv.symm))) hαc hβc (Subtype.ext (hα0.trans hv))
-    (Subtype.ext (hβ0.trans (hcomm.trans hv))) hαi hβi (fun s hs t ht hst ↦ ?_) hαo hβo ?_ ?_
-  · -- Away from the corner the arcs are broken exactly once, at the source and at the target, so
-    -- they do not meet.
-    exact disjoint_left.1 (disjoint_range_morseContinuationSpaceSourceComp_image_targetComp hc₀ hc₁
-      (hdense₀ x z)) (image_subset_range _ _ (hα₁ s hs))
-      (image_mono (prod_mono subset_rfl (subset_univ _)) (congrArg Subtype.val hst ▸ hβ₁ t ht))
-  -- Together the arcs contain a neighbourhood of the corner.
-  · rintro z' rfl
-    exact (isEmbedding_morseContinuationSpaceSourceComp hc₀ _ _ _).mem_nhdsWithin_of_image_subset
-      (morseContinuationSpaceSourceComp_mem_morseContinuationSpaceBoundary hc₀ (hdense₀ x z')) hv
-      (prod_mem_nhds ((isOpen_discrete {a}).mem_nhds rfl) (hO₁.mem_nhds hu₁))
-      (hαO.trans (image_mono subset_union_left))
-  · rintro w' rfl
-    exact (isEmbedding_morseContinuationSpaceTargetComp hc₁ _ _ _).mem_nhdsWithin_of_image_subset
-      (morseContinuationSpaceTargetComp_mem_morseContinuationSpaceBoundary hc₁ (hdense₁ w' r))
-      (hcomm.trans hv) (prod_mem_nhds (hO₂.mem_nhds hu₂) ((isOpen_discrete {b}).mem_nhds rfl))
-      (hβO.trans (image_mono subset_union_right))
-
-include h h₀ h₁ hf₀ hc₀ hc₁ hdense₀ hdense₁ hφ in
-/-- **A chart at a corner broken twice at the target.** The arcs in the faces of the two breaks,
-along the collars of the boundaries of `N(x, w₁)` and of `L₁(w₂, r)`, form a chart of `∂N(x, r)` at
-the corner. -/
-private theorem exists_openPartialHomeomorph_target_target [Countable ι]
-    {x : criticalPoints 𝓘(ℝ, E) f₀} {w₂ w₁ r : criticalPoints 𝓘(ℝ, E') f₁}
-    (hx : Iio (f₀ x) ⊆ closure (range c₀)) (hr : Ioi (f₁ r) ⊆ closure (range c₁))
-    (hxw₂ : manifoldMorseIndex 𝓘(ℝ, E) f₀ x = manifoldMorseIndex 𝓘(ℝ, E') f₁ w₂)
-    (hw₂w₁ : manifoldMorseIndex 𝓘(ℝ, E') f₁ w₂ = manifoldMorseIndex 𝓘(ℝ, E') f₁ w₁ + 1)
-    (hw₁r : manifoldMorseIndex 𝓘(ℝ, E') f₁ w₁ = manifoldMorseIndex 𝓘(ℝ, E') f₁ r + 1)
-    (n : hX₀.morseContinuationSpace φ hX₁ hf₁ c₀ c₁ x w₂)
-    {b' : hX₁.morseBrokenTrajectorySpace c₁ w₂ w₁} {b : hX₁.morseBrokenTrajectorySpace c₁ w₁ r}
-    (hb' : b' ∉ hX₁.morseBrokenTrajectorySpaceBoundary c₁ w₂ w₁)
-    (hb : b ∉ hX₁.morseBrokenTrajectorySpaceBoundary c₁ w₁ r)
-    {v : hX₀.morseContinuationSpaceBoundary φ hX₁ hf₁ c₀ c₁ x r}
-    (hv : hX₀.morseContinuationSpaceTargetComp φ hX₁ hf₁ hc₁ x w₁ r
-      (hX₀.morseContinuationSpaceTargetComp φ hX₁ hf₁ hc₁ x w₂ w₁ (n, b'), b) = v) :
-    ∃ e : OpenPartialHomeomorph (hX₀.morseContinuationSpaceBoundary φ hX₁ hf₁ c₀ c₁ x r) ℝ,
-      v ∈ e.source := by
-  have := h₁.finite_coe_morseBrokenTrajectorySpace hf₁ (c := c₁) hw₁r.le
-  have := h.finite_morseContinuationSpace h₀ h₁ hf₀ (hf₁ := hf₁) (c₀ := c₀) (c₁ := c₁)
-    (hφ.of_le (by simp)) hxw₂.le
-  have hassoc := morseContinuationSpaceTargetComp_assoc hX₀ φ hX₁ hf₁ hc₁ x w₂ w₁ r n b' b
-  obtain ⟨α, hαc, hα0, hαi, hα₁, hαo, O₁, hO₁, hu₁, hαO⟩ :=
-    exists_arc_target_fst h h₀ h₁ hf₀ hc₀ hc₁ hdense₀ hdense₁ hφ (x := x) (by omega) hw₁r hx
-      ((Ioi_subset_Ioi (hX₁.value_lt_of_mem_morseBrokenTrajectorySpace b.property).le).trans hr)
-      (morseContinuationSpaceTargetComp_mem_morseContinuationSpaceBoundary hc₁ (hdense₁ w₂ w₁)
-        (n, b')) hb
-  obtain ⟨β, hβc, hβ0, hβi, hβ₁, hβo, O₂, hO₂, hu₂, hβO⟩ :=
-    exists_arc_target_snd h h₀ h₁ hf₀ hc₀ hc₁ hdense₀ hdense₁ hφ (r := r) hxw₂ (by omega) n
-      (hX₁.morseBrokenTrajectorySpaceComp_mem_morseBrokenTrajectorySpaceBoundary hc₁ hdense₁ w₂ w₁ r
-        (b', b))
-  have hw₁₂ : w₁ ≠ w₂ :=
-    ne_of_apply_ne Subtype.val (ne_of_manifoldMorseIndex_eq_add_one hw₂w₁).symm
-  obtain ⟨hF₀, hF₁⟩ :=
-    faces_of_target_target h h₀ h₁ hf₀ hc₀ hc₁ hdense₀ hdense₁ hxw₂ hw₂w₁ hw₁r n hb' hb
-  refine exists_openPartialHomeomorph_of_arcs h₀ h₁ hf₀ hc₀ hc₁ hdense₀ hdense₁ ∅ {w₁, w₂}
-    (fun z _ ⟨q, hq⟩ ↦ hF₀ z q (hq.trans hv.symm))
-    (fun w' hw' ⟨q, hq⟩ ↦ hw' (hF₁ w' q (hq.trans hv.symm))) hαc hβc (Subtype.ext (hα0.trans hv))
-    (Subtype.ext (hβ0.trans (hassoc.symm.trans hv))) hαi hβi (fun s hs t ht hst ↦ ?_) hαo hβo
-    (fun z hz ↦ absurd hz (notMem_empty z)) ?_
-  · -- Away from the corner the arcs are broken exactly once, at `w₁` and at `w₂`, so they do not
-    -- meet.
-    exact disjoint_left.1 (disjoint_range_morseContinuationSpaceTargetComp_image hc₁ hdense₁ hw₁₂)
-      (image_subset_range _ _ (hα₁ s hs)) (congrArg Subtype.val hst ▸ hβ₁ t ht)
-  -- Together the arcs contain a neighbourhood of the corner.
-  rintro w' (rfl | rfl)
-  · exact (isEmbedding_morseContinuationSpaceTargetComp hc₁ _ _ _).mem_nhdsWithin_of_image_subset
-      (morseContinuationSpaceTargetComp_mem_morseContinuationSpaceBoundary hc₁ (hdense₁ w' r)) hv
-      (prod_mem_nhds (hO₁.mem_nhds hu₁) ((isOpen_discrete {b}).mem_nhds rfl))
-      (hαO.trans (image_mono subset_union_left))
-  · exact (isEmbedding_morseContinuationSpaceTargetComp hc₁ _ _ _).mem_nhdsWithin_of_image_subset
-      (morseContinuationSpaceTargetComp_mem_morseContinuationSpaceBoundary hc₁ (hdense₁ w' r))
-      (hassoc.symm.trans hv) (prod_mem_nhds ((isOpen_discrete {n}).mem_nhds rfl) (hO₂.mem_nhds hu₂))
-      (hβO.trans (image_mono subset_union_right))
-
-include h h₀ h₁ hf₀ hc₀ hc₁ hdense₀ hdense₁ hφ in
-/-- **A chart at every corner in dimension two.** For `ind x = ind r + 2`, a configuration of
-`∂N(x, r)` that is not broken exactly once is a corner of one of the three kinds
-(`exists_eq_of_notMem_morseContinuationSpaceFaceInterior`), and the arcs of the two faces through it
-form a chart. -/
-private theorem exists_openPartialHomeomorph_of_notMem_morseContinuationSpaceFaceInterior
-    [Countable ι] {x : criticalPoints 𝓘(ℝ, E) f₀} {r : criticalPoints 𝓘(ℝ, E') f₁}
-    (hx : Iio (f₀ x) ⊆ closure (range c₀)) (hr : Ioi (f₁ r) ⊆ closure (range c₁))
-    (hxr : manifoldMorseIndex 𝓘(ℝ, E) f₀ x = manifoldMorseIndex 𝓘(ℝ, E') f₁ r + 2)
-    {v : hX₀.morseContinuationSpaceBoundary φ hX₁ hf₁ c₀ c₁ x r}
-    (hv : v ∉ hX₀.morseContinuationSpaceFaceInterior φ hX₁ hf₁ c₀ c₁ hc₀ hc₁ x r) :
-    ∃ e : OpenPartialHomeomorph (hX₀.morseContinuationSpaceBoundary φ hX₁ hf₁ c₀ c₁ x r) ℝ,
-      v ∈ e.source := by
-  rcases exists_eq_of_notMem_morseContinuationSpaceFaceInterior h h₀ h₁ hf₀ hc₀ hc₁ hxr hv with
-    ⟨z, z₂, a, a', n, hxz, hzz₂, hz₂r, ha, ha', hv⟩ |
-    ⟨z, w, a, n, b, hxz, hzw, hwr, ha, hb, hv⟩ |
-    ⟨w₂, w₁, n, b', b, hxw₂, hw₂w₁, hw₁r, hb', hb, hv⟩
-  · exact exists_openPartialHomeomorph_source_source h h₀ h₁ hf₀ hc₀ hc₁ hdense₀ hdense₁ hφ hx hr
-      hxz hzz₂ hz₂r ha ha' n hv
-  · exact exists_openPartialHomeomorph_source_target h h₀ h₁ hf₀ hc₀ hc₁ hdense₀ hdense₁ hφ hx hr
-      hxz hzw hwr ha n hb hv
-  · exact exists_openPartialHomeomorph_target_target h h₀ h₁ hf₀ hc₀ hc₁ hdense₀ hdense₁ hφ hx hr
-      hxw₂ hw₂w₁ hw₁r n hb' hb hv
-
-/-! #### The boundary is a manifold -/
-
-include h h₀ h₁ hf₀ hc₀ hc₁ hdense₀ hdense₁ hφ in
-/-- **In dimension at most two, the boundary of a continuation space along a Morse–Smale map is a
-manifold.** Let `X₀` and `X₁` be Morse–Smale pseudo-gradients of Morse functions `f₀` on `M` and
-`f₁` on `M'`, let `φ : M → M'` be a smooth Morse–Smale map for them, and record configurations on
-countably many levels, none of which is a critical value, dense between any two critical values,
-below `f₀ x` and above `f₁ r`. If `ind x ≤ ind r + 2`, the boundary `∂N(x, r)` of the
-continuation space along `φ` is a topological manifold modelled on `ℝᵈ`, `d + ind r + 1 = ind x`.
-In dimension one it is a finite set of points. In dimension two it is a one-dimensional manifold,
-also at the configurations broken twice, where two faces meet. When `ind x ≤ ind r` it is empty,
-and every `d` serves. -/
-theorem nonempty_chartedSpace_morseContinuationSpaceBoundary [Countable ι]
-    {x : criticalPoints 𝓘(ℝ, E) f₀} {r : criticalPoints 𝓘(ℝ, E') f₁} {d : ℕ}
-    (hx : Iio (f₀ x) ⊆ closure (range c₀)) (hr : Ioi (f₁ r) ⊆ closure (range c₁))
-    (hxr : manifoldMorseIndex 𝓘(ℝ, E) f₀ x ≤ manifoldMorseIndex 𝓘(ℝ, E') f₁ r + 2)
+/-- **The boundary of a continuation space is a manifold of dimension `ind x - ind r - 1`**, in
+every index difference, also at the configurations broken more than once: in a corner chart,
+`∂N(x, r)` consists of the faces of the corner ball, and projecting the corner along its diagonal
+straightens them. When `ind x ≤ ind r` the boundary is empty, and every `d` serves. -/
+theorem nonempty_chartedSpace_morseContinuationSpaceBoundary [Countable ι] {d : ℕ}
     (hd : manifoldMorseIndex 𝓘(ℝ, E') f₁ r < manifoldMorseIndex 𝓘(ℝ, E) f₀ x →
       d + manifoldMorseIndex 𝓘(ℝ, E') f₁ r + 1 = manifoldMorseIndex 𝓘(ℝ, E) f₀ x) :
     Nonempty (ChartedSpace (EuclideanSpace ℝ (Fin d))
       (hX₀.morseContinuationSpaceBoundary φ hX₁ hf₁ c₀ c₁ x r)) := by
-  rcases le_or_gt (manifoldMorseIndex 𝓘(ℝ, E) f₀ x) (manifoldMorseIndex 𝓘(ℝ, E') f₁ r + 1)
-    with hle | hlt
-  · -- In dimension at most one the boundary is empty or finite.
-    exact h.nonempty_chartedSpace_morseContinuationSpaceBoundary_of_le_add_one h₀ h₁ hf₀
-      (hφ.of_le (by simp)) hc₀ hc₁ (hdense₀ x) (hdense₁ · r) hle hd
-  -- In dimension two, chart the configurations broken once by the charts of their open subspace,
-  -- and the corners by the arcs of the two faces through them.
-  have h₂' : manifoldMorseIndex 𝓘(ℝ, E) f₀ x = manifoldMorseIndex 𝓘(ℝ, E') f₁ r + 2 := by omega
-  obtain rfl : d = 1 := by have := hd (by omega); omega
-  obtain ⟨C⟩ := IsMorseSmale.nonempty_chartedSpace_morseContinuationSpaceFaceInterior hc₀ hc₁ h₀ h₁
-    hf₀ hdense₀ hdense₁ h (hφ.of_le (by simp)) (x := x) (r := r) (d := 1) fun _ ↦ by omega
-  exact nonempty_chartedSpace_of_isOpen_of_homeomorph
-    (PiLp.equivOfUnique 2 ℝ fun _ : Fin 1 ↦ ℝ).symm.toHomeomorph
-    (IsMorseSmale.isOpen_morseContinuationSpaceFaceInterior (φ := φ) (hf₁ := hf₁) hc₀ hc₁ h₀ h₁
-      hf₀ hdense₀ hdense₁ x r) fun _ hp ↦
-    exists_openPartialHomeomorph_of_notMem_morseContinuationSpaceFaceInterior h h₀ h₁ hf₀ hc₀ hc₁
-      hdense₀ hdense₁ hφ hx hr h₂' hp
+  have := hf₀.finite_criticalPoints.to_subtype
+  have := hf₁.finite_criticalPoints.to_subtype
+  refine nonempty_chartedSpace_of_forall_exists_mem_source fun w ↦ ?_
+  obtain ⟨m, O, δ, χ, hm, hO, hwO, -, hsub, hχ⟩ :=
+    h.exists_homeomorph_cornerBall_morseContinuationSpace h₀ h₁ hf₀ hφ hc₀ hc₁ hdense₀ hdense₁ w.val
+  have hB := mem_boundary_iff_exists_eq_zero hc₀ hc₁ hdense₀ hdense₁ hsub hχ
+  -- `w` breaks somewhere, so the corner has positive codimension.
+  obtain ⟨i, -⟩ := (hB ⟨w, hwO⟩).1 w.property
+  have := Nonempty.intro i
+  have hk := Nat.card_pos (α := {z : criticalPoints 𝓘(ℝ, E) f₀ //
+      w.val ∈ range (hX₀.morseContinuationSpaceSourceComp φ hX₁ hf₁ hc₀ x z r)} ⊕
+    {z : criticalPoints 𝓘(ℝ, E') f₁ //
+      w.val ∈ range (hX₀.morseContinuationSpaceTargetComp φ hX₁ hf₁ hc₁ x z r)})
+  exact hO.exists_openPartialHomeomorph_of_homeomorph_cornerBall χ hB
+    (by rw [finrank_euclideanSpace_fin]; omega) hwO
 
 end IsMorseSmaleMap
 

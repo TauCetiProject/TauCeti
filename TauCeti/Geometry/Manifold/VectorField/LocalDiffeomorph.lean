@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Geometry.Manifold.ContMDiffMFDeriv
 public import Mathlib.Geometry.Manifold.LocalDiffeomorph
+public import Mathlib.Geometry.Manifold.VectorField.Pullback
 
 /-!
 # Vector fields related by a local diffeomorphism
@@ -21,17 +22,29 @@ and `V'` is `C^n` when `V` is `C^n` and `p` is a surjective local diffeomorphism
 how a vector field defined on a quotient, such as the negative gradient of a function for a metric
 which descends along a covering map, is seen to be smooth from a smooth field upstairs.
 
+Conversely, the pullback `mpullback J I p V'` of a vector field `V'` on `M` is `p`-related to `V'`
+where `p` is a local diffeomorphism (`IsLocalDiffeomorphAt.mfderiv_mpullback_apply`), so it has the
+same zeros (`IsLocalDiffeomorphAt.mpullback_vectorField_apply_eq_zero_iff`), and it is continuous
+when `V'` is continuous and `p` is a `C¹` local diffeomorphism
+(`IsLocalDiffeomorph.continuous_mpullback`).
+
 ## Main results
 
 * `IsLocalDiffeomorphAt.contMDiffAt_of_related`: a vector field `p`-related to a field which is
   `C^n` at `z` is `C^n` at `p z`.
 * `IsLocalDiffeomorph.contMDiff_of_related`: a vector field `p`-related to a `C^n` field along a
   surjective local diffeomorphism is `C^n`.
+* `IsLocalDiffeomorphAt.mfderiv_mpullback_apply`: the pullback of a vector field along a local
+  diffeomorphism is related to it.
+* `IsLocalDiffeomorphAt.mpullback_vectorField_apply_eq_zero_iff`: the pullback vanishes exactly
+  where the field vanishes.
+* `IsLocalDiffeomorph.continuous_mpullback`: the pullback of a continuous vector field along a `C¹`
+  local diffeomorphism is continuous.
 -/
 
 public section
 
-open Function Filter Bundle
+open Function Filter Bundle VectorField
 open scoped Manifold ContDiff Topology
 
 variable {𝕜 : Type*} [NontriviallyNormedField 𝕜]
@@ -81,3 +94,32 @@ theorem IsLocalDiffeomorph.contMDiff_of_related (hp : IsLocalDiffeomorph J I m p
     ContMDiff I I.tangent n fun y ↦ (⟨y, V' y⟩ : TangentBundle I M) := fun y ↦ by
   obtain ⟨z, rfl⟩ := hsurj y
   exact (hp z).contMDiffAt_of_related hmn (hV z) (.of_forall hVV')
+
+omit [IsManifold I 1 M] [IsManifold J 1 N] in
+/-- **The pullback of a vector field along a local diffeomorphism is related to it.** If `p` is a
+local diffeomorphism at `z`, its derivative at `z` carries the pullback of `V'` at `z` to
+`V' (p z)`. -/
+theorem IsLocalDiffeomorphAt.mfderiv_mpullback_apply {z : N} (hp : IsLocalDiffeomorphAt J I m p z)
+    (hm : m ≠ 0) (V' : Π y : M, TangentSpace I y) :
+    mfderiv J I p z (mpullback J I p V' z) = V' (p z) :=
+  (hp.isInvertible_mfderiv hm).self_apply_inverse _
+
+omit [IsManifold I 1 M] [IsManifold J 1 N] in
+/-- The pullback of a vector field along a local diffeomorphism at `z` vanishes at `z` exactly when
+the field vanishes at the image of `z`. -/
+theorem IsLocalDiffeomorphAt.mpullback_vectorField_apply_eq_zero_iff {z : N}
+    (hp : IsLocalDiffeomorphAt J I m p z) (hm : m ≠ 0) (V' : Π y : M, TangentSpace I y) :
+    mpullback J I p V' z = 0 ↔ V' (p z) = 0 := by
+  refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
+  · rw [← hp.mfderiv_mpullback_apply hm V', h, map_zero]
+  · rw [mpullback_apply, h, map_zero]
+
+/-- **The pullback of a continuous vector field is continuous.** The pullback of a continuous
+vector field along a `C^m` local diffeomorphism, `1 ≤ m`, from a manifold modelled on a complete
+space is continuous. -/
+theorem IsLocalDiffeomorph.continuous_mpullback [CompleteSpace E']
+    (hp : IsLocalDiffeomorph J I m p) (hm : 1 ≤ m)
+    (hV' : Continuous fun y ↦ (⟨y, V' y⟩ : TangentBundle I M)) :
+    Continuous fun z ↦ (⟨z, mpullback J I p V' z⟩ : TangentBundle J N) :=
+  (ContMDiff.mpullback_vectorField (m := 0) (contMDiff_zero_iff.2 hV') hp.contMDiff
+    (hp.isInvertible_mfderiv (zero_lt_one.trans_le hm).ne') (by simpa using hm)).continuous

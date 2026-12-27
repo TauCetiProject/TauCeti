@@ -55,7 +55,7 @@ of `A`.
 
 ## References
 
-* [Stacks Project, Lemma 10.24.1 (Tag 00EJ)](https://stacks.math.columbia.edu/tag/00EJ).
+* [Stacks Project, Lemma 10.24.2 (Tag 00EJ)](https://stacks.math.columbia.edu/tag/00EJ).
 -/
 
 public section

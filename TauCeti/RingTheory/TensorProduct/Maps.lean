@@ -69,6 +69,7 @@ ones, so the public `LinearMap.baseChange` API applies.
 * `Algebra.TensorProduct.lift_comp_assoc_comp_rTensor`: for `c : A →ₐ[R] B ⊗[R] C`, evaluation
   on `B ⊗ (C ⊗ D)` at `p`, `g` and `h` after `c ⊗ D` and the associator is evaluation
   at the point `(p, g) ∘ c` of `A` and at `h`.
+* `AlgHom.productMap_comp_map`: precomposition of a product map with a tensor product of maps.
 * `AlgHom.productMap_comp_lTensor`: precomposition of a product map along its second factor.
 * `AlgHom.productMap_comp_lTensor_of_comp_eq`: naturality of a product map under a compatible
   map of coefficient algebras.
@@ -86,6 +87,7 @@ ones, so the public `LinearMap.baseChange` API applies.
   `a ⊗ b ↦ x a * y b` for ring homomorphisms with commuting images, and
   `Algebra.TensorProduct.liftRingHom x y h` for a commutative target.
 * `Algebra.TensorProduct.productMap_eq_lift`: the product map is the tensor lift.
+* `Algebra.TensorProduct.congr_pow`: the powers of a tensor product of automorphisms.
 * `Algebra.TensorProduct.map_productMap_eq_zero_of_comp_eq`: if `p : T → U` equalizes
   `f, g : S → T`, then `p` kills `productMap f g e` (`s ⊗ t ↦ f s * g t`) for every `e` in the
   kernel of multiplication `S ⊗[R] S → S`.
@@ -134,6 +136,9 @@ ones, so the public `LinearMap.baseChange` API applies.
   `1 ⊗ b` to `algebraMap B S b`, producing a `B`-algebra equivalence `B ⊗[A] T ≃ₐ[B] S`.
 * `AlgEquiv.ofCommRight_comp_lTensor`: compatibility of `AlgEquiv.ofCommRight` with
   towers `A → B → C` via `Algebra.TensorProduct.cancelBaseChange`.
+
+The unit isomorphism `R ⊗[R] L ≃ L` is natural in `L`
+(`Algebra.TensorProduct.lid_comp_map_id`).
 -/
 
 public section
@@ -308,8 +313,17 @@ theorem AlgHom.lTensor_rTensor_comm {R B C D E : Type*} [CommSemiring R]
   exact LinearMap.lTensor_rTensor_comm ρ.toLinearMap φ.toLinearMap x
 
 open Algebra.TensorProduct in
-/-- Precomposing a product map with scalar extension precomposes its second factor. -/
+/-- Precomposing a product map with a tensor product of algebra maps precomposes each factor. -/
 @[simp]
+theorem AlgHom.productMap_comp_map {R A B C D E : Type*}
+    [CommSemiring R] [Semiring A] [Semiring B] [Semiring C] [Semiring D] [CommSemiring E]
+    [Algebra R A] [Algebra R B] [Algebra R C] [Algebra R D] [Algebra R E]
+    (f : A →ₐ[R] E) (g : B →ₐ[R] E) (h : C →ₐ[R] A) (k : D →ₐ[R] B) :
+    (productMap f g).comp (map h k) = productMap (f.comp h) (g.comp k) :=
+  Algebra.TensorProduct.ext' (by simp)
+
+open Algebra.TensorProduct in
+/-- Precomposing a product map with scalar extension precomposes its second factor. -/
 theorem AlgHom.productMap_comp_lTensor {R A B C D : Type*}
     [CommSemiring R] [Semiring A] [Semiring B] [Semiring C] [CommSemiring D]
     [Algebra R A] [Algebra R B]
@@ -360,6 +374,16 @@ theorem productMap_eq_lift {R A B S : Type*} [CommSemiring R] [Semiring A] [Semi
     (f : A →ₐ[R] S) (g : B →ₐ[R] S) :
     productMap f g = lift f g (fun _ _ ↦ .all _ _) :=
   (productMap_eq_comp_map f g).trans (lmul'_comp_map f g)
+
+/-- The powers of the tensor product `e₁ ⊗ e₂` of two algebra automorphisms are the automorphisms
+`e₁ ^ n ⊗ e₂ ^ n`. -/
+theorem congr_pow {R S A B : Type*} [CommSemiring R] [CommSemiring S] [Algebra R S] [Semiring A]
+    [Algebra R A] [Algebra S A] [IsScalarTower R S A] [Semiring B] [Algebra R B]
+    (e₁ : A ≃ₐ[S] A) (e₂ : B ≃ₐ[R] B) (n : ℕ) :
+    congr e₁ e₂ ^ n = congr (e₁ ^ n) (e₂ ^ n) := by
+  induction n with
+  | zero => simp only [pow_zero, AlgEquiv.aut_one, congr_refl]
+  | succ n ih => simp only [pow_succ, ih, AlgEquiv.aut_mul, congr_trans]
 
 /-- Specializing the left tensor factor to a scalar evaluates the product map. -/
 theorem lid_map_toLinearMap_apply {R A C B : Type*} [CommSemiring R] [Semiring A]
@@ -734,6 +758,14 @@ theorem map_aeval_eq_aeval_map (ψ : P →ₐ[R] T) (q : P[X]) (z : P ⊗[R] B) 
   simp [algebraMap_apply]
 
 end Aeval
+
+/-- The unit isomorphism `R ⊗[R] L ≃ L` intertwines `id ⊗ f` and `f`. -/
+theorem lid_comp_map_id {R L L' : Type*} [CommSemiring R] [Semiring L] [Algebra R L]
+    [Semiring L'] [Algebra R L'] (f : L →ₐ[R] L') :
+    (Algebra.TensorProduct.lid R L' : R ⊗[R] L' →ₐ[R] L').comp
+        (Algebra.TensorProduct.map (AlgHom.id R R) f) =
+      f.comp (Algebra.TensorProduct.lid R L : R ⊗[R] L →ₐ[R] L) :=
+  Algebra.TensorProduct.ext' fun r x ↦ by simp
 
 end Algebra.TensorProduct
 

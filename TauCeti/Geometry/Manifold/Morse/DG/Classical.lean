@@ -218,7 +218,7 @@ variable {hX : IsAdaptedPseudoGradient f X} {c : ι → ℝ}
   {Y : Type*} [TopologicalSpace Y] {θ : C(M, Y)} {y₀ : Y}
 
 /-- **The loop of the record of a trajectory is the image of the trajectory.** Let `w` record the
-trajectory through `z` from the critical point `x` to the critical point `y ≠ x`. Its loop at `y₀`,
+trajectory through `z` from the critical point `x` to the critical point `y`. Its loop at `y₀`,
 the Moore path of `w` mapped by `θ` (`TauCeti.IsAdaptedPseudoGradient.morseLoopEvaluation`), has as
 homotopy class the image under `θ` of the class of the path traced by the trajectory. -/
 theorem mk_toPath_morseLoopEvaluation (hf : IsMorse 𝓘(ℝ, E) f)

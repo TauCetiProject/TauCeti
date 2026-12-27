@@ -369,7 +369,7 @@ private theorem exists_coordinates (hMS : hX.IsMorseSmale) [Countable ι]
   have := hMS.compactSpace_morseBrokenTrajectorySpace hf hc p r
   have hcont := continuous_levels hf hdense (p := p) (r := r) D
   have hlev : Tendsto (levels D) (𝓝 w) (𝓝 D.m) := h.levels_eq ▸ hcont.tendsto w
-  obtain ⟨κ, L, U, hU, hκ, hinj, hL, hLs⟩ := D.exists_coordinates_isGlued hf hMS (F := F)
+  obtain ⟨κ, L, U, hU, hκ, hinj, hL, -, hLs⟩ := D.exists_coordinates_isGlued hf hMS (F := F)
     (by rw [h.x_zero, h.x_last]; exact hF)
   have hA := fun (q q' : criticalPoints 𝓘(ℝ, E) f) hq hq' hlt
     (_ : ∀ z : criticalPoints 𝓘(ℝ, E) f, w ∈ range (hX.morseBrokenTrajectorySpaceComp hc p z r) →

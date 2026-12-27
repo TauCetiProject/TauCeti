@@ -313,7 +313,7 @@ theorem mapsTo_sphereHeightCubeSweep_prodSubspace
       {hX.sphereHeightCubeSweep hdense
         (cubeOneInteriorEmbedding unitIntervalInteriorHalf, w)}ᶜ := by
   rintro ⟨y, w'⟩ hq heq
-  simp only [prodSubspace, range_ofSubset_map] at hq
+  rw [prodSubspace_ofSubset] at hq
   rcases hq with hq | hq
   · -- The first coordinate is an end of the interval, sent to a pole, while the point at half
     -- the duration of a trajectory is not a pole.
@@ -392,7 +392,7 @@ theorem mapsTo_sphereHeightCubeSweep_prodSubspace_poles :
           hX.morseBrokenTrajectorySpace c v (-v)))ᶜ))
       ({v, -v} : Set (TopCat.of (sphere (0 : E) 1))) := by
   rintro ⟨y, w'⟩ hq
-  simp only [prodSubspace, range_ofSubset_map] at hq
+  rw [prodSubspace_ofSubset] at hq
   rcases hq with hq | hq
   · -- The first coordinate is an end of the interval, which the sweep sends to a pole.
     obtain ⟨i, hi⟩ := (mem_compl_range_cubeOneInteriorEmbedding_iff y).1 hq

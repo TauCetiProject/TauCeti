@@ -8,6 +8,7 @@ module
 public import TauCeti.Combinatorics.Enumerative.Macaulay.Gotzmann
 public import TauCeti.RingTheory.MvPolynomial.Ideal.Lex
 import TauCeti.Combinatorics.Enumerative.Macaulay.LexSegment
+import TauCeti.Data.Finsupp.Weight
 
 /-!
 # Gotzmann representation for lex ideals
@@ -39,9 +40,7 @@ theorem eventually_hilbertFunction_succ_eq_macaulayUpper (hI : I.IsLex) :
   have := Fintype.ofFinite σ
   have hcount (d : ℕ) : I.hilbertFunction d =
       ({u : σ →₀ ℕ | u.degree = d} \ I.monomialsOfDegree d).ncard := by
-    have hsub : (I.monomialsOfDegree d : Set (σ →₀ ℕ)) ⊆ {u | u.degree = d} :=
-      fun _ hu ↦ (mem_monomialsOfDegree.mp hu).1
-    rw [Set.ncard_sdiff hsub, Finsupp.ncard_setOf_degree_eq, Set.ncard_coe_finset,
+    rw [Finsupp.ncard_setOf_degree_eq_sdiff (fun _ hu ↦ (mem_monomialsOfDegree.mp hu).1),
       hI.isMonomial.hilbertFunction_eq]
   filter_upwards [I.eventually_monomialUpShadow_monomialsOfDegree_eq, eventually_gt_atTop 0]
     with d hsh hd

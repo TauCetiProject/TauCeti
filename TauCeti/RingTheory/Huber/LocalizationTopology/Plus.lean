@@ -9,6 +9,7 @@ public import TauCeti.RingTheory.Huber.LocalizationTopology.Completion
 public import TauCeti.RingTheory.Huber.Pair
 import TauCeti.Algebra.Ring.Subgroup
 import TauCeti.RingTheory.IntegralClosure.IntegrallyClosed
+import TauCeti.RingTheory.IntegralClosure.IsIntegral.Adjoin
 
 /-!
 # The plus ring `A_U⁺` of a rational localisation
@@ -74,6 +75,8 @@ Wedhorn's Lemma 7.47(4) that this file needs.
   same hypotheses, `C` is a ring of integral elements of `Aₛ`.
 * `TauCeti.Huber.PairOfDefinition.isOpen_integralClosure_adjoin_plus`: openness of `C` on its own,
   at the topology of `locUniformSpace`.
+* `TauCeti.Huber.PairOfDefinition.exists_integral_approx`: modulo `ϖ ^ M A_U⁺`, an element of
+  `A_U⁺` comes from an element of `Aₛ` integral over `ℤ[β, T/s]`, with `β ⊆ A⁺` finite.
 
 ## Provenance
 
@@ -659,6 +662,37 @@ theorem isRingOfIntegralElements_completedPlusSubring (P : PairOfDefinition A) (
   exact ⟨isOpen_completedPlusSubring P Aplus hIplus T s S hden,
     isIntegrallyClosedIn_completedPlusSubring P Aplus hIplus T s S hden,
     completedPlusSubring_le_powerBoundedSubring P Aplus hAplus T s S hden⟩
+
+/-- **Sections of `A_U⁺` are approximated by integral elements.** Let `ϖ` be a unit of `A` and
+`u ∈ A_U⁺`. For every `M` there are a finite subset `β` of `A⁺` and `z ∈ Aₛ` with the following
+properties: `z` is integral over `ℤ[β, T/s]`, the image of `z` in `A⟨T/s⟩` lies in `A_U⁺`, and it
+is congruent to `u` modulo `ϖ ^ M A_U⁺`. No uniformity of `A` is used. -/
+theorem exists_integral_approx (P : PairOfDefinition A) (Aplus : Subring A)
+    (hIplus : ∀ j : P.ringOfDefinition, j ∈ P.idealOfDefinition → (j : A) ∈ Aplus) (T : Finset A)
+    (s : A) (S : Type*) [CommRing S] [Algebra A S] [IsLocalization.Away s S]
+    (hden : HasDenominatorPower P T s S) {ϖ : A} (hϖ : IsUnit ϖ) (M : ℕ) :
+    letI := locUniformSpace P T s S hden
+    letI := isUniformAddGroup_locUniformSpace P T s S hden
+    letI := isTopologicalRing_locUniformSpace P T s S hden
+    ∀ u ∈ completedPlusSubring P Aplus T s S hden, ∃ (β : Finset A) (z : S),
+      (β : Set A) ⊆ Aplus ∧
+      IsIntegral (Algebra.adjoin ℤ
+        (algebraMap A S '' β ∪ Set.range fun t : T ↦ (divBy (t : A) s : S))) z ∧
+      (z : UniformSpace.Completion S) ∈ completedPlusSubring P Aplus T s S hden ∧
+      ∃ v ∈ completedPlusSubring P Aplus T s S hden,
+        (z : UniformSpace.Completion S) - u = toCompletionLoc P T s S hden ϖ ^ M * v := by
+  let _ := locUniformSpace P T s S hden
+  have _ := isUniformAddGroup_locUniformSpace P T s S hden
+  have _ := isTopologicalRing_locUniformSpace P T s S hden
+  intro u hu
+  obtain ⟨π, hπ⟩ := (hϖ.map (toCompletionLoc P T s S hden)).pow M
+  have hopen := (isOpen_completedPlusSubring P Aplus hIplus T s S hden).preimage
+    (f := fun x ↦ ↑π⁻¹ * (x - u)) (by fun_prop)
+  obtain ⟨_, hx, z, hz, rfl⟩ := mem_closure_iff.1
+    ((mem_completedPlusSubring_iff P Aplus T s S hden u).1 hu) _ hopen (by simp)
+  obtain ⟨β, hβ, hint⟩ := Aplus.exists_finset_isIntegral_adjoin _ hz
+  refine ⟨β, z, hβ, hint, coeRingHom_mem_completedPlusSubring P Aplus T s S hden hz, _, hx, ?_⟩
+  rw [← hπ, Units.mul_inv_cancel_left]
 
 end Topological
 

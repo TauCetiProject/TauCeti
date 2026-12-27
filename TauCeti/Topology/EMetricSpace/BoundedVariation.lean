@@ -15,6 +15,7 @@ public import Mathlib.Topology.UnitInterval
 public import Mathlib.Algebra.Ring.Periodic
 public import Mathlib.Basic.Sign.Defs
 import Mathlib.Algebra.Order.Floor.Ring
+import Mathlib.Algebra.Order.Group.Indicator
 import Mathlib.Topology.Algebra.InfiniteSum.Real
 import Mathlib.Topology.Order.IsLUB
 import TauCeti.Order.Fin.Clamp
@@ -28,11 +29,14 @@ composition with an antitone map on an interval, proves stability of bounded var
 addition and subtraction when translations on both sides preserve the extended distance, shows
 that the variation is unchanged by postcomposition with a map that preserves the distances between
 the values of the function, bounds the variation of a nonnegative nondecreasing real function by
-the supremum of its norm, and computes the variation of constant extensions from closed
+the supremum of its norm, bounds by `2` the variation of the indicator of an order-connected set
+and of its complement, and computes the variation of constant extensions from closed
 intervals. Along a monotone grid, the distances between consecutive values of a function of
 bounded variation add up to at most its variation, so along a monotone sequence they form a
 summable series. A function of locally bounded variation with values in
 a complete space has a left limit at every point.
+Stopping a function of locally bounded variation at a point gives a function of locally bounded
+variation.
 Total variation on continuous maps is lower semicontinuous for the compact-open topology,
 allowing measurable path-space applications. Nested finite subsets recover the full extended
 variation, while containing any prescribed sequence of finite subsets. The variation is also the
@@ -69,9 +73,16 @@ interval, a `C`-Lipschitz map of total variation `C` has variation `C * (t - s)`
   the values of a function does not change its variation.
 * `MonotoneOn.eVariationOn_le_iSup_eNorm`: the variation of a nonnegative nondecreasing real
   function is at most the supremum of its norm.
+* `Set.OrdConnected.eVariationOn_indicator_one_le_two` and
+  `Set.OrdConnected.eVariationOn_indicator_compl_one_le_two`: the indicators of an
+  order-connected set and of its complement have variation at most `2` on every set.
 * `TauCeti.eVariationOn_sign_Icc`: the sign function has variation `2` on `[a, b]`, `a < 0 < b`.
 * `TauCeti.eVariationOn_IccExtend` and `TauCeti.boundedVariationOn_IccExtend_iff`: constant
   extension from a closed interval does not change the variation.
+* `LocallyBoundedVariationOn.comp_min_const` and
+  `LocallyBoundedVariationOn.boundedVariationOn_comp_min`: a function of locally bounded variation
+  stopped at a point has locally bounded variation, and bounded variation if the order has a bottom
+  element.
 * `LipschitzOnWith.eVariationOn_Icc_le`: a `C`-Lipschitz map on `[a, b]` has total variation at
   most `C * (b - a)` there.
 * `eVariationOn.Icc_add_Icc_add_Icc`: for `a ≤ s ≤ t ≤ b`, the variation on `[a, b]` splits at `s`
@@ -90,14 +101,17 @@ interval, a `C`-Lipschitz map of total variation `C` has variation `C * (t - s)`
 
 ## Provenance
 
-Two results come from brownian-motion (https://github.com/RemyDegenne/brownian-motion), commit
+Three results come from brownian-motion (https://github.com/RemyDegenne/brownian-motion), commit
 `3d15729500be9c7306cd6afa050b24e05d0d98f5`, Apache 2.0:
 
 * the statement of `eVariationOn.eq_iSup_fin` follows `eVariationOn_eq_iSup_fin` in
   `BrownianMotion/Auxiliary/EVariationOn.lean` by Yongxi Lin; no code was copied from that file;
 * `MonotoneOn.eVariationOn_le_iSup_eNorm` is adapted from
   `eVariationOn_univ_le_iSup_enorm_of_monotone` in `BrownianMotion/FiniteVariation/Process.lean`,
-  Copyright (c) 2026 Rémy Degenne, by Rémy Degenne.
+  Copyright (c) 2026 Rémy Degenne, by Rémy Degenne;
+* the statement of `LocallyBoundedVariationOn.boundedVariationOn_comp_min` follows the declaration
+  of the same name in `BrownianMotion/FiniteVariation/StieltjesIntegral.lean`, Copyright (c) 2026
+  Rémy Degenne, by Rémy Degenne.
 -/
 
 public section
@@ -338,6 +352,50 @@ theorem MonotoneOn.eVariationOn_le_iSup_eNorm {α : Type*} [LinearOrder α] {f :
   rw [Real.eNorm_of_nonneg (h0 _ hp.2.1)]
   exact ENNReal.ofReal_le_ofReal (sub_le_self _ (h0 _ hp.1))
 
+namespace Set.OrdConnected
+
+variable {α : Type*} [LinearOrder α] {s : Set α}
+
+open OrderDual in
+/-- The indicator of an order-connected set has variation at most `2` on every set: it is
+nondecreasing to the left of any point of the set and nonincreasing to the right of it. -/
+theorem eVariationOn_indicator_one_le_two (hs : s.OrdConnected) (t : Set α) :
+    eVariationOn (s.indicator (1 : α → ℝ)) t ≤ 2 := by
+  obtain rfl | ⟨c, hc⟩ := s.eq_empty_or_nonempty
+  · rw [Set.indicator_empty, eVariationOn.constant_on (by simp)]
+    exact zero_le
+  have h₀ (x : α) : 0 ≤ s.indicator (1 : α → ℝ) x := Set.indicator_nonneg (fun _ _ ↦ zero_le_one) x
+  have h₁ (u : Set α) (g : α → α) : ⨆ x ∈ u, ‖s.indicator (1 : α → ℝ) (g x)‖ₑ ≤ 1 :=
+    iSup₂_le fun x _ ↦ by
+      rw [Real.eNorm_of_nonneg (h₀ _)]
+      exact ENNReal.ofReal_le_one.2 (Set.indicator_le_self' (fun _ _ ↦ zero_le_one) _)
+  have hmono {a b : α} (h : a ∈ s → b ∈ s) : s.indicator (1 : α → ℝ) a ≤ s.indicator 1 b := by
+    by_cases ha : a ∈ s
+    · rw [Set.indicator_of_mem ha, Set.indicator_of_mem (h ha)]
+      exact le_rfl
+    · exact (Set.indicator_of_notMem ha _).trans_le (h₀ b)
+  refine (eVariationOn.mono _ (subset_univ t)).trans ?_
+  rw [← Set.Iic_union_Ici (a := c), eVariationOn.union _ isGreatest_Iic isLeast_Ici,
+    ← one_add_one_eq_two, ← eVariationOn.comp_ofDual _ (Ici c)]
+  refine add_le_add ((MonotoneOn.eVariationOn_le_iSup_eNorm
+    (fun a _ b hb hab ↦ hmono fun ha ↦ hs.out ha hc ⟨hab, hb⟩) fun x _ ↦ h₀ x).trans (h₁ _ id))
+    ((MonotoneOn.eVariationOn_le_iSup_eNorm (fun a _ b hb hab ↦ hmono fun ha ↦ hs.out hc ha
+      ⟨hb, hab⟩) fun x _ ↦ h₀ _).trans (h₁ _ ofDual))
+
+/-- The indicator of the complement of an order-connected set has variation at most `2` on every
+set, since it differs from the indicator of the set by the isometry `y ↦ 1 - y`. -/
+theorem eVariationOn_indicator_compl_one_le_two (hs : s.OrdConnected) (t : Set α) :
+    eVariationOn (sᶜ.indicator (1 : α → ℝ)) t ≤ 2 := by
+  have h : sᶜ.indicator (1 : α → ℝ) = (fun y ↦ 1 - y) ∘ s.indicator 1 := by
+    ext x
+    rw [Set.indicator_compl, Pi.sub_apply, Pi.one_apply, Function.comp_apply]
+  rw [h, eVariationOn.comp_eq_of_edist_eq fun _ _ _ _ ↦ by
+    rw [edist_dist, edist_dist, Real.dist_eq, Real.dist_eq, sub_sub_sub_cancel_left,
+      abs_sub_comm]]
+  exact hs.eVariationOn_indicator_one_le_two t
+
+end Set.OrdConnected
+
 namespace TauCeti
 
 /-- The sign function has variation `2` on every interval `[a, b]` with `a < 0 < b`. -/
@@ -376,6 +434,30 @@ outside the interval has bounded variation. -/
 end IccExtend
 
 end TauCeti
+
+section Stopping
+
+variable {α E : Type*} [LinearOrder α] [TopologicalSpace E] [WeakPseudoEMetricSpace E]
+  {f : α → E}
+
+/-- A function of locally bounded variation still has locally bounded variation once stopped at
+`t`. -/
+theorem LocallyBoundedVariationOn.comp_min_const (hf : LocallyBoundedVariationOn f univ) (t : α) :
+    LocallyBoundedVariationOn (fun s ↦ f (min s t)) univ :=
+  fun a b _ _ ↦ ne_top_of_le_ne_top (hf (min a t) (min b t) (mem_univ _) (mem_univ _)) <|
+    eVariationOn.comp_le_of_monotoneOn f (min · t) ((monotone_id.min monotone_const).monotoneOn _)
+      fun _ hs ↦ ⟨mem_univ _, min_le_min_right t hs.2.1, min_le_min_right t hs.2.2⟩
+
+/-- A function of locally bounded variation on an order with a bottom element has bounded variation
+once stopped at `t`. -/
+theorem LocallyBoundedVariationOn.boundedVariationOn_comp_min [OrderBot α]
+    (hf : LocallyBoundedVariationOn f univ) (t : α) :
+    BoundedVariationOn (fun s ↦ f (min s t)) univ :=
+  ne_top_of_le_ne_top (hf ⊥ t (mem_univ _) (mem_univ _)) <|
+    eVariationOn.comp_le_of_monotoneOn f (min · t) ((monotone_id.min monotone_const).monotoneOn _)
+      fun _ _ ↦ ⟨mem_univ _, bot_le, min_le_right _ _⟩
+
+end Stopping
 
 section Congruence
 
