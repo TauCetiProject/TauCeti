@@ -10,6 +10,7 @@ import Mathlib.Analysis.Calculus.ParametricIntegral
 import TauCeti.Analysis.Calculus.IteratedFDeriv.Prod
 import TauCeti.Analysis.SpecialFunctions.Exp.Bounds
 import TauCeti.Analysis.SpecialFunctions.Gaussian.Basic
+import TauCeti.MeasureTheory.Measure.Tilted
 
 /-!
 # Gauss–Weierstrass integrals of measures of Gaussian growth
@@ -52,6 +53,9 @@ absorbed by the Gaussian at a slightly faster rate `c' > c`. Mathlib's
 * `TauCeti.heatKernel_sub_le_mul_exp_real`, `TauCeti.norm_heatKernel_sub_mul_exp_le_real`: on
   the line, the Gaussian-growth bound, and the resulting bound on `y ↦ K_t(x - y) exp(c y²)`.
 * `TauCeti.integrable_heatKernel_sub`: the integral converges absolutely for `0 < t`, `4ct < 1`.
+* `TauCeti.integrable_heatKernel_sub_of_forall`, `TauCeti.integrable_heatKernel_sub_of_forall_real`:
+  for data of Gaussian growth at every rate it converges for all `t > 0`, and on the line for all
+  real `t`.
 * `TauCeti.measurable_gaussWeierstrass`: joint measurability in time and space.
 * `TauCeti.gaussWeierstrass_le_of_le_smul_volume`: a density bounded by `C` gives the bound `C`.
 * `TauCeti.gaussWeierstrass_nonneg`, `TauCeti.gaussWeierstrass_le`: positivity and the growth
@@ -81,7 +85,7 @@ noncomputable section
 namespace TauCeti
 
 open MeasureTheory Real Set Filter Topology InnerProductSpace Laplacian
-open scoped ContDiff ENNReal NNReal Nat RealInnerProductSpace
+open scoped ContDiff NNReal Nat RealInnerProductSpace
 
 section General
 
@@ -187,18 +191,11 @@ end General
 section Measurability
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [SecondCountableTopology E]
-  [MeasurableSpace E] [BorelSpace E]
-
-variable (E) in
-/-- The kernel `(t, x, y) ↦ K_t(x - y)` is jointly measurable, at all real times. -/
-theorem measurable_heatKernel_sub :
-    Measurable fun p : ℝ × E × E ↦ heatKernel p.1 (p.2.1 - p.2.2) := by
-  simp only [heatKernel_apply]
-  fun_prop
+  [MeasurableSpace E] [OpensMeasurableSpace E]
 
 /-- The Gauss–Weierstrass integral of a measure is jointly measurable in time and space. The measure
 is arbitrary: if the integral converges at one time and point where the kernel is not zero, then the
-measure is s-finite. -/
+measure is σ-finite. -/
 theorem measurable_gaussWeierstrass (ν : Measure E) :
     Measurable fun p : ℝ × E ↦ gaussWeierstrass ν p.1 p.2 := by
   simp only [gaussWeierstrass_def]
@@ -210,18 +207,12 @@ theorem measurable_gaussWeierstrass (ν : Measure E) :
   · convert measurable_const (a := (0 : ℝ)) using 2 with p
     by_contra h
     have hint := not_imp_comm.1 integral_undef h
-    -- at a fixed time the kernel vanishes identically or nowhere
-    have hne (y : E) : heatKernel p.1 (p.2 - y) ≠ 0 := fun hy ↦ h <| by
-      rw [heatKernel_apply, mul_eq_zero, or_iff_left (exp_pos _).ne'] at hy
-      simp [heatKernel_apply, hy]
-    have hm : Measurable fun y ↦ ‖heatKernel p.1 (p.2 - y)‖ₑ :=
-      ((measurable_heatKernel_sub E).comp (by fun_prop : Measurable fun y : E ↦
-        (p.1, p.2, y))).eNorm
-    have := isFiniteMeasure_withDensity hint.2.ne
-    refine hν ?_
-    rw [← withDensity_inv_same (μ := ν) hm (.of_forall fun y ↦ eNorm_ne_zero.2 (hne y))
-      (.of_forall fun y ↦ eNorm_ne_top)]
-    infer_instance
+    simp only [heatKernel_apply] at h hint
+    -- the constant factor of the kernel is not zero, so an exponential is integrable
+    have hne : (4 * π * p.1) ^ (-(Module.finrank ℝ E : ℝ) / 2) ≠ 0 := fun h₀ ↦ h (by simp [h₀])
+    have := Measure.sigmaFinite_of_integrable_exp
+      ((integrable_const_mul_iff (isUnit_iff_ne_zero.2 hne) _).1 hint)
+    exact hν inferInstance
 
 end Measurability
 
@@ -230,15 +221,8 @@ section Volume
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
   [MeasurableSpace E] [BorelSpace E] {ν : Measure E} {t : ℝ}
 
-/-- The squared `L²` norm of `y ↦ K_t(x - y)` is `K_{2t}(0)`. -/
-theorem lintegral_enorm_heatKernel_sub_sq (ht : 0 < t) (x : E) :
-    ∫⁻ y, ‖heatKernel t (x - y)‖ₑ ^ 2 = ENNReal.ofReal (heatKernel (2 * t) (0 : E)) := by
-  have h := lintegral_heatKernel_mul_heatKernel_sub ht ht (0 : E)
-  simp only [zero_sub, heatKernel_neg, ← pow_two, ← two_mul] at h
-  rw [lintegral_sub_left_eq_self (fun y ↦ ‖heatKernel t y‖ₑ ^ 2) x, ← h]
-  simp only [Real.eNorm_of_nonneg (heatKernel_pos ht _).le]
-
 /-- The Gauss–Weierstrass integral of the multiple `C` of Lebesgue measure is the constant `C`. -/
+@[simp]
 theorem gaussWeierstrass_smul_volume (C : ℝ≥0) (ht : 0 < t) (x : E) :
     gaussWeierstrass (C • (volume : Measure E)) t x = C := by
   rw [gaussWeierstrass_def, integral_smul_nnreal_measure,
@@ -260,15 +244,6 @@ section Line
 
 variable {ν : Measure ℝ} {c : ℝ}
 
-/-- On the line the formula for the heat kernel gives zero at nonpositive times, by the conventions
-for real powers of nonpositive numbers. -/
-theorem heatKernel_real_of_nonpos {t : ℝ} (ht : t ≤ 0) (y : ℝ) : heatKernel t y = 0 := by
-  rw [heatKernel_real_apply]
-  rcases ht.eq_or_lt with rfl | ht
-  · simp [zero_rpow]
-  · rw [rpow_def_of_neg (mul_neg_of_pos_of_neg (by positivity) ht),
-      show -(1 : ℝ) / 2 * π = -(π / 2) by ring, cos_neg, cos_pi_div_two, mul_zero, zero_mul]
-
 /-- **A Gaussian weight below the heat kernel on the line.** For `t > 0` and `4ct ≥ 1`, the
 weight `exp(-c y²)` is at most `(4πt)^(1/2) K_t(y)`. -/
 theorem exp_neg_mul_sq_le_mul_heatKernel_real {t : ℝ} (ht : 0 < t) (hct : 1 ≤ 4 * c * t)
@@ -284,6 +259,15 @@ theorem heatKernel_sub_le_mul_exp_real {t : ℝ} (ht : 0 < t) (hct : 4 * c * t <
   have h := heatKernel_sub_le_mul_exp ht hct x y
   rwa [Module.finrank_self, Nat.cast_one, Real.norm_eq_abs, Real.norm_eq_abs, sq_abs,
     sq_abs] at h
+
+/-- If `y ↦ exp(-c y²)` is `ν`-integrable for every `c > 0`, then on the line the Gauss–Weierstrass
+integral of `ν` converges absolutely at every real time, since the kernel is zero for `t ≤ 0`. -/
+theorem integrable_heatKernel_sub_of_forall_real
+    (hν : ∀ c > 0, Integrable (fun y ↦ exp (-c * y ^ 2)) ν) (t x : ℝ) :
+    Integrable (fun y ↦ heatKernel t (x - y)) ν := by
+  rcases le_or_gt t 0 with ht | ht
+  · simp [ht]
+  · exact integrable_heatKernel_sub_of_forall (by simpa using hν) ht x
 
 /-- For `t > 0` and `4ct < 1`, the function `y ↦ K_t(x - y) exp(c y²)` is bounded by
 `(4πt)^(-1/2) exp(c x² / (1 - 4ct))`. -/

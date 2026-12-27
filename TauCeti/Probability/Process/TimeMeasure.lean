@@ -138,12 +138,9 @@ theorem lintegral_sub_coe_timeMeasure (T : ℝ≥0) (f : ℝ → ℝ≥0∞) :
     ∫⁻ s : ℝ≥0, f (T - s) ∂timeMeasure T = ∫⁻ u in Ioo 0 (T : ℝ), f u := by
   rw [← NNReal.isClosedEmbedding_coe.measurableEmbedding.lintegral_map fun s : ℝ ↦ f (T - s),
     map_coe_timeMeasure, setLIntegral_congr Ioo_ae_eq_Ioc.symm,
-    ← lintegral_indicator measurableSet_Ioo, ← lintegral_indicator measurableSet_Ioo,
-    ← lintegral_sub_left_eq_self ((Ioo 0 (T : ℝ)).indicator f) (T : ℝ)]
-  refine lintegral_congr fun s ↦ ?_
-  have h : (T : ℝ) - s ∈ Ioo 0 (T : ℝ) ↔ s ∈ Ioo 0 (T : ℝ) := by
-    simp only [mem_Ioo, sub_pos, sub_lt_self_iff, and_comm]
-  simp only [indicator, h]
+    (volume.measurePreserving_sub_left (T : ℝ)).setLIntegral_comp_emb
+      (MeasurableEquiv.subLeft (T : ℝ)).measurableEmbedding, image_const_sub_Ioo, sub_self,
+    sub_zero]
 
 /-- The Cauchy–Schwarz inequality on a finite horizon: the square of a time integral is at most the
 length of the horizon times the integral of the square. The function need not be measurable. -/

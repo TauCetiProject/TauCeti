@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.WhiteNoise.Walsh.Existence
+import TauCeti.MeasureTheory.Integral.Bochner.Basic
 
 /-!
 # Mild solutions of linear stochastic heat equations driven by space-time white noise
@@ -16,8 +17,9 @@ on an interval with boundary conditions. A *mild solution* of the equation
 
 `∂_t Z = A Z + β Z ξ`, with `K` the kernel of `exp (t A)` and `ξ` the noise,
 
-on `(t₀, t₀ + T] × D` with initial datum the random measure `Z₀`, is a predictable random field `Z`
-such that for all `r ∈ (0, T]` and `x ∈ D`, almost surely
+on `(t₀, t₀ + T] × D` with initial datum a random measure `Z₀` that is known at the initial time
+(measurable for `ℱ 0`), is a predictable random field `Z` such that for all `r ∈ (0, T]` and `x ∈ D`
+the kernel `K_r(x, ·)` is almost surely integrable for `Z₀` and almost surely
 
 `Z(r, x) = ∫ K_r(x, y) Z₀(dy) + β ∫_(0,r) ∫_E K_(r-s)(x, y) Z(s, y) W(ds, dy)`,
 
@@ -29,8 +31,9 @@ asked to hold. If the noise lives on a part of `E`, as for the equation on `[0, 
 is Lebesgue measure on `[0, L]`, then `D` is that part, and the values of `Z` elsewhere play no
 role.
 
-A solution is determined by the definition only up to modification: replacing `Z` by a predictable
-field that agrees with it almost surely at every point gives another solution
+A solution is determined by the definition only up to modification: if `(t, y) ↦ K_t(x, y)` is
+measurable for every `x ∈ D` and the noise lives on `D`, replacing `Z` by a predictable field that
+agrees with it almost surely at every time in `(0, T]` and every point of `D` gives another solution
 (`TauCeti.IsWalshMildSolution.congr`). Existence and uniqueness of solutions are not treated here.
 
 ## Main definitions
@@ -42,15 +45,16 @@ field that agrees with it almost surely at every point gives another solution
 
 * `TauCeti.lintegral_fieldEnergy_duhamelField_le`: a bound on the second moments of `Z` and the
   `L²` norm of the kernel bound the mean energy of the integrand.
-* `TauCeti.IsWalshMildSolution.ae_fieldEnergy_lt_top`: the integrand has almost surely finite
-  energy.
+* `TauCeti.IsWalshMildSolution.ae_fieldEnergy_lt_top`: if `ν` is s-finite, the integrand has almost
+  surely finite energy.
 * `TauCeti.IsWalshMildSolution.add`, `TauCeti.IsWalshMildSolution.mul_of_measurable_zero` and
   `TauCeti.IsWalshMildSolution.const_smul`: superposition, and multiplication by a nonnegative
   factor that is known at the initial time.
 * `TauCeti.isWalshMildSolution_translateTime_iff`: translation in time.
 * `TauCeti.IsWalshMildSolution.integral_eq`: the mean of a solution is the mean of the flow of its
   initial datum, if the integrand has finite mean energy.
-* `TauCeti.isWalshMildSolution_zero_coupling_iff`: the solutions for `β = 0`.
+* `TauCeti.isWalshMildSolution_zero_coupling_iff`: the solutions for `β = 0`, for a measurable
+  kernel.
 
 ## References
 
@@ -116,26 +120,43 @@ variable [MeasurableSpace E] {mΩ : MeasurableSpace Ω} {P : Measure Ω} {ν : M
   {ℱ : Filtration ℝ≥0 mΩ} {t₀ β : ℝ} {W : Lp ℝ 2 ((volume : Measure ℝ).prod ν) → Ω → ℝ}
   {D : Set E} {Z₀ Z₀' : Ω → Measure E}
 
+/-- The integrand is measurable for every σ-algebra on `ℝ≥0 × Ω` that makes the time measurable and
+for which the field is measurable. -/
+private theorem measurable_duhamelField_of_measurable_fst {m : MeasurableSpace (ℝ≥0 × Ω)}
+    (hm : Measurable[m] Prod.fst)
+    (hZ : Measurable[m.prod inferInstance] fun p : (ℝ≥0 × Ω) × E ↦ Z p.1.1 p.2 p.1.2)
+    (hK : Measurable fun p : ℝ × E ↦ K p.1 x p.2) (r : ℝ≥0) :
+    Measurable[m.prod inferInstance]
+      fun p : (ℝ≥0 × Ω) × E ↦ duhamelField K r x Z p.1.1 p.2 p.1.2 := by
+  have hs : Measurable[m.prod inferInstance] fun p : (ℝ≥0 × Ω) × E ↦ p.1.1 :=
+    hm.comp measurable_fst
+  exact ((hK.comp ((measurable_const.sub hs.coe_nnreal_real).prodMk measurable_snd)).mul
+    hZ).indicator (hs measurableSet_Iio)
+
+/-- The integrand is jointly measurable if the field is, for a measurable kernel. -/
+theorem measurable_duhamelField (hZ : Measurable fun p : (ℝ≥0 × Ω) × E ↦ Z p.1.1 p.2 p.1.2)
+    (hK : Measurable fun p : ℝ × E ↦ K p.1 x p.2) (r : ℝ≥0) :
+    Measurable fun p : (ℝ≥0 × Ω) × E ↦ duhamelField K r x Z p.1.1 p.2 p.1.2 :=
+  measurable_duhamelField_of_measurable_fst measurable_fst hZ hK r
+
 /-- The integrand is predictable if the field is, for a measurable kernel. -/
 theorem IsPredictableField.duhamelField (hZ : IsPredictableField ℱ Z)
     (hK : Measurable fun p : ℝ × E ↦ K p.1 x p.2) (r : ℝ≥0) :
-    IsPredictableField ℱ (duhamelField K r x Z) := by
-  have h : Measurable fun z : ℝ≥0 × E ↦ (Iio r).indicator (fun s : ℝ≥0 ↦ K (r - s) x z.2) z.1 :=
-    (hK.comp ((measurable_const.sub measurable_fst.coe_nnreal_real).prodMk
-      measurable_snd)).indicator (measurable_fst measurableSet_Iio)
-  convert (IsPredictableField.of_measurable (ℱ := ℱ)
-    (f := fun s y ↦ (Iio r).indicator (fun s : ℝ≥0 ↦ K (r - s) x y) s) h).mul hZ using 4 with s y ω
-  rcases lt_or_ge s r with h | h <;> simp [h]
+    IsPredictableField ℱ (duhamelField K r x Z) :=
+  isPredictableField_iff.2 <| measurable_duhamelField_of_measurable_fst
+    ℱ.measurable_fst_predictable (isPredictableField_iff.1 hZ) hK r
 
-/-- **The mean energy of the integrand.** If the second moments of the field are at most `M`, the
-mean energy of the integrand is at most `M` times the squared `L²` norm of the kernel. -/
+/-- **The mean energy of the integrand.** If the field is jointly measurable and its second moments
+are at most `M` at almost every point of `(0, r] × E`, the mean energy of the integrand is at most
+`M` times the squared `L²` norm of the kernel. -/
 theorem lintegral_fieldEnergy_duhamelField_le [SFinite P] [SFinite ν]
-    (hZ : IsPredictableField ℱ Z) (hK : Measurable fun p : ℝ × E ↦ K p.1 x p.2) {M : ℝ≥0∞}
+    (hZ : Measurable fun p : (ℝ≥0 × Ω) × E ↦ Z p.1.1 p.2 p.1.2)
+    (hK : Measurable fun p : ℝ × E ↦ K p.1 x p.2) {M : ℝ≥0∞}
     (hM : ∀ᵐ z ∂(Probability.timeMeasure r).prod ν, ∫⁻ ω, ‖Z z.1 z.2 ω‖ₑ ^ 2 ∂P ≤ M) :
     ∫⁻ ω, ν.fieldEnergy (duhamelField K r x Z) r ω ∂P ≤
       M * ∫⁻ z, ‖K (r - z.1) x z.2‖ₑ ^ 2 ∂(Probability.timeMeasure r).prod ν := by
   have hm : Measurable fun q : Ω × ℝ≥0 × E ↦ duhamelField K r x Z q.2.1 q.2.2 q.1 :=
-    (hZ.duhamelField hK r).measurable.comp
+    (measurable_duhamelField hZ hK r).comp
       ((measurable_snd.fst.prodMk measurable_fst).prodMk measurable_snd.snd)
   have hKr : Measurable fun z : ℝ≥0 × E ↦ ‖K (r - z.1) x z.2‖ₑ ^ 2 :=
     (hK.comp ((measurable_const.sub measurable_fst.coe_nnreal_real).prodMk
@@ -159,8 +180,9 @@ integrable for `Z₀` and almost surely
 `Z(r, x) = ∫ K_r(x, y) Z₀(dy) + β ∫_(0,r) ∫_E K_(r-s)(x, y) Z(s, y) W(ds, dy)`,
 where the stochastic integral is a Walsh integral.
 
-The condition `∫_(0,r) ∫_E K_(r-s)(x, y)² Z(s, y)² ν(dy) ds < ∞` is part of the existence of the
-Walsh integral, see `TauCeti.IsWalshMildSolution.ae_fieldEnergy_lt_top`. -/
+If `ν` is s-finite, the existence of the Walsh integral implies that almost surely
+`∫_(0,r) ∫_E K_(r-s)(x, y)² Z(s, y)² ν(dy) ds < ∞`, see
+`TauCeti.IsWalshMildSolution.ae_fieldEnergy_lt_top`. -/
 structure IsWalshMildSolution (K : ℝ → E → E → ℝ) (D : Set E) (β : ℝ) (ℱ : Filtration ℝ≥0 mΩ)
     (t₀ : ℝ) (W : Lp ℝ 2 ((volume : Measure ℝ).prod ν) → Ω → ℝ) (P : Measure Ω) (T : ℝ≥0)
     (Z₀ : Ω → Measure E) (Z : ℝ≥0 → E → Ω → ℝ) : Prop where
@@ -203,8 +225,8 @@ theorem isPredictableField_duhamelField (hZ : IsWalshMildSolution K D β ℱ t�
   let ⟨_, hI, _⟩ := hZ.exists_isWalshIntegral r hr x hx
   hI.isPredictableField
 
-/-- The integrand of the stochastic integral in the mild equation has almost surely finite
-energy. -/
+/-- If `ν` is s-finite, the integrand of the stochastic integral in the mild equation has almost
+surely finite energy. -/
 theorem ae_fieldEnergy_lt_top [SFinite ν] (hZ : IsWalshMildSolution K D β ℱ t₀ W P T Z₀ Z)
     (hr : r ∈ Ioc 0 T) (hx : x ∈ D) :
     ∀ᵐ ω ∂P, ν.fieldEnergy (duhamelField K r x Z) r ω < ∞ :=
@@ -220,8 +242,9 @@ theorem ae_eq_of_isWalshIntegral [SFinite ν] (hZ : IsWalshMildSolution K D β �
   filter_upwards [hZJ, hJ.ae_eq hI hW] with ω h₁ h₂
   rw [h₁, h₂]
 
-/-- **Modifications.** If the noise lives on `D`, a predictable field that agrees with a solution
-almost surely at every time in `(0, T]` and every point of `D` is a solution. -/
+/-- **Modifications.** Suppose that `(t, y) ↦ K_t(x, y)` is measurable for every `x ∈ D` and that
+the noise lives on `D`. Then a predictable field that agrees with a solution almost surely at every
+time in `(0, T]` and every point of `D` is a solution. -/
 theorem congr [SFinite P] [SFinite ν] (hZ : IsWalshMildSolution K D β ℱ t₀ W P T Z₀ Z)
     (hK : ∀ x ∈ D, Measurable fun p : ℝ × E ↦ K p.1 x p.2) (hD : ∀ᵐ y ∂ν, y ∈ D)
     (hZ' : IsPredictableField ℱ Z') (h : ∀ r ∈ Ioc 0 T, ∀ x ∈ D, Z r x =ᵐ[P] Z' r x) :
@@ -318,16 +341,15 @@ theorem integral_eq [SigmaFinite ν] (hZ : IsWalshMildSolution K D β ℱ t₀ W
   have hI₀ : ∫ ω, β * I ω ∂P = 0 := by
     rw [integral_const_mul, hI.integral_eq_zero hW hfin, mul_zero]
   rw [integral_congr_ae hZI]
-  by_cases h : Integrable (fun ω ↦ ∫ y, K r x y ∂Z₀ ω) P
-  · rw [integral_add h hIint, hI₀, add_zero]
-  · rw [integral_undef h, integral_undef]
-    exact fun h' ↦ h ((integrable_add_iff_integrable_left hIint).1 h')
+  exact integral_add_of_integral_eq_zero hIint hI₀
 
 end IsWalshMildSolution
 
-/-- **Zero coupling.** For `β = 0` a predictable field is a solution exactly when it is, almost
-surely at every point, the flow of the initial datum, provided that the integrals converge and that
-the integrand of the stochastic integral has almost surely finite energy. -/
+/-- **Zero coupling.** Let `(t, y) ↦ K_t(x, y)` be measurable for every `x ∈ D`. For `β = 0` a field
+is a solution exactly when it is predictable, the initial datum is known at the initial time, and at
+every time in `(0, T]` and every point of `D` the integral defining the flow of the initial datum
+converges almost surely, the integrand of the stochastic integral has almost surely finite energy,
+and the field is almost surely equal to the flow. -/
 theorem isWalshMildSolution_zero_coupling_iff [SigmaFinite ν] (hW : IsSpaceTimeWhiteNoise ℱ t₀ W P)
     (hK : ∀ x ∈ D, Measurable fun p : ℝ × E ↦ K p.1 x p.2) :
     IsWalshMildSolution K D 0 ℱ t₀ W P T Z₀ Z ↔ IsPredictableField ℱ Z ∧ Measurable[ℱ 0] Z₀ ∧
