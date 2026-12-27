@@ -8,9 +8,8 @@ module
 public import TauCeti.Analysis.ODE.LyapunovStability.CompleteOrbit
 import Mathlib.Analysis.ODE.Transform
 import TauCeti.Analysis.ODE.LyapunovStability.Linear
-import TauCeti.Analysis.SpecialFunctions.Trigonometric.Angle
 import TauCeti.Examples.Analysis.ODE.LyapunovStability.Scalar
-import TauCeti.Geometry.Symplectic.Hamiltonian.Oscillator.Basic
+import TauCeti.Geometry.Symplectic.Hamiltonian.Oscillator.Reachability
 import TauCeti.Topology.MapClusterPt
 
 /-!
@@ -129,12 +128,6 @@ theorem setOf_mapClusterPt_one {x : ℝ} {γ : ℝ → ℝ}
   have h : y + 1 ≤ y := isClosed_Ici.mem_of_mapClusterPt hy (hlim.eventually_ge_atTop (y + 1))
   linarith
 
-private theorem energy_oscillatorEvolution (t : ℝ) (p : ℝ × ℝ) :
-    (oscillatorEvolution t p).1 ^ 2 + (oscillatorEvolution t p).2 ^ 2 = p.1 ^ 2 + p.2 ^ 2 := by
-  rw [oscillatorEvolution_apply]
-  dsimp only
-  linear_combination (p.1 ^ 2 + p.2 ^ 2) * Real.sin_sq_add_cos_sq t
-
 /-- Every energy level of the harmonic oscillator consists of complete orbits. -/
 theorem completeOrbitSet_harmonicOscillator (c : ℝ) :
     completeOrbitSet (fun p : ℝ × ℝ ↦ (p.2, -p.1)) {p | p.1 ^ 2 + p.2 ^ 2 = c} =
@@ -143,25 +136,6 @@ theorem completeOrbitSet_harmonicOscillator (c : ℝ) :
   refine mem_completeOrbitSet_iff.mpr ⟨fun t ↦ oscillatorEvolution t p,
     oscillatorEvolution_zero p, fun t ↦ hasDerivAt_oscillatorEvolution t p, fun t ↦ ?_⟩
   exact (energy_oscillatorEvolution t p).trans hp
-
-/-- A harmonic oscillator visits every point of its energy level after any prescribed time.
-The angle of the initial point fixes the time shift of the standard circular orbit. -/
-private theorem exists_ge_oscillatorEvolution_eq {p q : ℝ × ℝ}
-    (h : q.1 ^ 2 + q.2 ^ 2 = p.1 ^ 2 + p.2 ^ 2) (T : ℝ) :
-    ∃ t ≥ T, oscillatorEvolution t p = q := by
-  have phase (z : ℝ × ℝ) (a : ℝ) :
-      ∃ s ≥ a, oscillatorEvolution s (Real.sqrt (z.1 ^ 2 + z.2 ^ 2), 0) = z := by
-    obtain ⟨s, hs, hc, hsin⟩ :=
-      Real.exists_mem_Ico_sqrt_mul_cos_eq_and_sqrt_mul_sin_eq a z.1 (-z.2)
-    rw [neg_sq] at hc hsin
-    refine ⟨s, hs.1, ?_⟩
-    simp [oscillatorEvolution_apply, mul_comm (Real.cos s), mul_comm (Real.sin s), hc, hsin]
-  obtain ⟨s, -, hs⟩ := phase p 0
-  obtain ⟨u, hu, hq⟩ := phase q (T + s)
-  rw [h] at hq
-  refine ⟨u - s, le_sub_iff_add_le.mpr hu, ?_⟩
-  rw [← hs, ← oscillatorEvolution_add, sub_add_cancel]
-  exact hq
 
 /-- The ω-limit set of a harmonic oscillator is its entire energy level, including the
 degenerate level at the origin. From `(1, 0)` this is the unit circle. -/
