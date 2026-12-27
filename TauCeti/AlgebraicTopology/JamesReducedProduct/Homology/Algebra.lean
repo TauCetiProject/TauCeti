@@ -44,8 +44,6 @@ map from `X` to the Moore loops on its suspension whose extension is the James m
 
 ## Main definitions
 
-* `TauCeti.JamesReducedProduct.homologyLetter`: the map `H_*(X; R) ⟶ H_*(J X; R)` given by the
-  letters.
 * `TauCeti.JamesReducedProduct.tensorAlgebraHomologyMonIso`: the isomorphism of graded algebras.
 
 ## Main results
@@ -71,99 +69,11 @@ noncomputable section
 open CategoryTheory Limits MonoidalCategory Topology
 open scoped TensorProduct MonObj
 
-universe u v w
+universe u
 
 namespace TauCeti.JamesReducedProduct
 
 variable {X : Type u} {x₀ : X} [TopologicalSpace X]
-
-section Letter
-
-variable {C : Type v} [Category.{w} C] [HasCoproducts.{u} C] [Preadditive C]
-  [CategoryWithHomology C] (R : C)
-
-variable (X x₀) in
-/-- **The letters on homology**, `H_*(X; R) ⟶ H_*(J X; R)`: the map
-`TauCeti.JamesReducedProduct.letterHomologyMap` followed by the inclusion of `J_1 X`. The map
-sending a point to its letter need not be continuous on `X`; when it is, this is the map it induces
-(`TauCeti.JamesReducedProduct.homologyLetter_eq_map`). -/
-def homologyLetter : (gradedSingularHomology R).obj (TopCat.of X) ⟶
-    (gradedSingularHomology R).obj (TopCat.of (JamesReducedProduct X x₀)) :=
-  (fun n ↦ letterHomologyMap X x₀ R n) ≫ (gradedSingularHomology R).map
-    (TopCat.ofHom (ContinuousMap.subtypeVal (filtration X x₀ (0 + 1))))
-
-variable (X x₀) in
-/-- `homologyLetter` is `letterHomologyMap` followed by the inclusion of `J_1 X`. -/
-theorem homologyLetter_def : homologyLetter X x₀ R =
-    (fun n ↦ letterHomologyMap X x₀ R n) ≫ (gradedSingularHomology R).map
-      (TopCat.ofHom (ContinuousMap.subtypeVal (filtration X x₀ (0 + 1)))) :=
-  (rfl)
-
-variable (X x₀) in
-/-- In degree `n`, `homologyLetter` is the map on homology induced by the continuous map
-`k(X) ⟶ J X` that sends a point to its letter. -/
-theorem homologyLetter_eq_singularHomologyMapOfGeneratedBy (n : ℕ) : homologyLetter X x₀ R n =
-    singularHomologyMapOfGeneratedBy (X := TopCat.of X) R
-      (fun K : CompHaus.{u} ↦ K) (TopCat.ofHom (filtrationLetter X x₀) ≫
-        TopCat.ofHom (ContinuousMap.subtypeVal (filtration X x₀ (0 + 1)))) n := by
-  rw [homologyLetter_def, GradedObject.categoryOfGradedObjects_comp, letterHomologyMap_def,
-    Functor.pi'_map]
-  exact singularHomologyMapOfGeneratedBy_comp_map (X := TopCat.of X) _ _ _ _ n
-
-/-- If `g : J X → Z` and `ψ : X → Z` are continuous and `g` sends the letter of `x` to `ψ x`, then
-the letters on homology followed by the map induced by `g` are the map induced by `ψ`. -/
-theorem homologyLetter_comp_map {Z : Type u} [TopologicalSpace Z]
-    (g : C(JamesReducedProduct X x₀, Z)) (ψ : C(X, Z)) (h : ∀ x, g (letter x) = ψ x) :
-    homologyLetter X x₀ R ≫ (gradedSingularHomology R).map (TopCat.ofHom g) =
-      (gradedSingularHomology R).map (TopCat.ofHom ψ) := by
-  have hψ : (TopCat.ofHom (filtrationLetter X x₀) ≫
-      TopCat.ofHom (ContinuousMap.subtypeVal (filtration X x₀ (0 + 1)))) ≫ TopCat.ofHom g =
-        TopCat.ofHom (WithGeneratedByTopology.counit (fun K : CompHaus.{u} ↦ K) X) ≫
-          TopCat.ofHom ψ :=
-    TopCat.ext fun z ↦ (congrArg g (coe_filtrationLetter_eq_letter_counit (X := X) z)).trans (h _)
-  funext n
-  rw [GradedObject.categoryOfGradedObjects_comp, homologyLetter_eq_singularHomologyMapOfGeneratedBy,
-    Functor.pi'_map, Functor.pi'_map]
-  refine (singularHomologyMapOfGeneratedBy_comp_map (X := TopCat.of X) _ _ _ _ n).trans ?_
-  rw [hψ]
-  exact singularHomologyMapOfGeneratedBy_counit_comp (X := TopCat.of X) _ _ _ n
-
-/-- If the letters `X → J X` are continuous, for instance when `X` is compactly generated, then
-`homologyLetter` is the map they induce. -/
-theorem homologyLetter_eq_map (h : Continuous (letter : X → JamesReducedProduct X x₀)) :
-    homologyLetter X x₀ R = (gradedSingularHomology R).map (TopCat.ofHom ⟨letter, h⟩) := by
-  rw [← homologyLetter_comp_map R (ContinuousMap.id _) ⟨letter, h⟩ (by simp), TopCat.ofHom_id,
-    CategoryTheory.Functor.map_id, Category.comp_id]
-
-/-- The letters on homology are natural in pointed maps. -/
-@[reassoc]
-theorem homologyLetter_naturality {Y : Type u} [TopologicalSpace Y] {y₀ : Y} (f : C(X, Y))
-    (hf : f x₀ = y₀) :
-    (gradedSingularHomology R).map (TopCat.ofHom f) ≫ homologyLetter Y y₀ R =
-      homologyLetter X x₀ R ≫ (gradedSingularHomology R).map
-        (TopCat.ofHom (map f hf).toContinuousMap) := by
-  have h : (gradedSingularHomology R).map (TopCat.ofHom f) ≫
-      (fun n ↦ letterHomologyMap Y y₀ R n) =
-        (fun n ↦ letterHomologyMap X x₀ R n) ≫
-          (gradedSingularHomology R).map
-            (TopCat.ofHom (filtrationMap f hf (0 + 1))) :=
-    funext fun n ↦ letterHomologyMap_naturality R f hf n
-  rw [homologyLetter_def, homologyLetter_def, reassoc_of% h, Category.assoc, ← Functor.map_comp,
-    ← Functor.map_comp]
-  exact congrArg (fun g ↦ _ ≫ (gradedSingularHomology R).map g)
-    (TopCat.ext fun w ↦ coe_filtrationMap f hf (0 + 1) w)
-
-/-- The letters on homology followed by the map induced by the extension `J X → M` of a pointed map
-`g : X → M` to a topological monoid are the map induced by `g`. -/
-@[reassoc (attr := simp)]
-theorem homologyLetter_comp_map_lift {M : Type u} [TopologicalSpace M] [Monoid M]
-    [ContinuousMul M] (g : C(X, M)) (hg : g x₀ = 1) :
-    homologyLetter X x₀ R ≫ (gradedSingularHomology R).map
-        (TopCat.ofHom (lift g hg).toContinuousMap) =
-      (gradedSingularHomology R).map (TopCat.ofHom g) :=
-  homologyLetter_comp_map R _ g (lift_letter g hg)
-
-end Letter
 
 variable (k : Type u) [CommRing k]
 

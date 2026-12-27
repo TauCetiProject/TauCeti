@@ -258,14 +258,15 @@ theorem pontryaginMul_eq_topCatPontryaginMul [Monoid M] [ContinuousMul M] {p q n
   have h₁ := singularHomologyMapOfGeneratedBy_counit_comp_apply (X := TopCat.of (M × M)) G k
     (TopCat.ofHom m) n (TopCat.singularHomologyCrossBilinear k (TopCat.of M) (TopCat.of M) p q n h
       a b)
-  have h₂ := ConcreteCategory.congr_hom
-    (TopCat.pontryaginProduct_def (TopCat.of M) (𝟙_ (ModuleCat.{u} k)) p q n h) (a ⊗ₜ b)
-  rw [MonObj.mul_def, hm] at h₂
+  have h₂ := TopCat.pontryaginMul_apply (G := TopCat.of M) p q n h a b
   rw [← hM, TopCat.singularHomologyCrossBilinear_apply] at h₁
-  exact ((pontryaginMul_apply h a b).trans (congrArg _
-    (TopCat.singularHomologyCrossBilinear_apply k _ _ p q n h a b))).trans (h₁.trans
-      ((h₂.trans ((ModuleCat.comp_apply _ _ _).trans (ModuleCat.comp_apply _ _ _))).symm.trans
-        (TopCat.pontryaginMul_apply p q n h a b).symm))
+  rw [TopCat.pontryaginProduct_def, MonObj.mul_def, hm, ModuleCat.comp_apply,
+    ModuleCat.comp_apply] at h₂
+  rw [pontryaginMul_apply, TopCat.singularHomologyCrossBilinear_apply]
+  -- The two sides now agree up to identifications that hold by definition: the unit `𝟙_` of
+  -- `ModuleCat k` is `k`, the product `M ⊗ M` in `TopCat` is `M × M`, and the homology of
+  -- `singularChains k` and its maps are the singular homology functor.
+  exact h₁.trans h₂.symm
 
 end Laws
 
