@@ -8,7 +8,7 @@ module
 public import TauCeti.NumberTheory.ClassFieldTheory.Real.NormOne
 public import TauCeti.RepresentationTheory.Langlands.RealNormOneTorus.Basic
 public import TauCeti.Algebra.Module.CharacterModule.Cyclic
-import Mathlib.RingTheory.RootsOfUnity.PrimitiveRoots
+import TauCeti.Algebra.CharZero.OrderOfNegOne
 import TauCeti.Algebra.Group.Subgroup.ZPowers
 
 /-!
@@ -34,9 +34,6 @@ theorem fixedDualCenter_eq_zpowers :
   rw [fixedDualCenter_eq]
   exact Set.ext fun _ ↦ Subgroup.mem_zpowers_neg_one_iff.symm
 
-private theorem isPrimitiveRoot_neg_one : IsPrimitiveRoot (-1 : ℂˣ) 2 :=
-  IsPrimitiveRoot.coe_units_iff.mp (IsPrimitiveRoot.neg_one 0 (by decide))
-
 /-- Perfect duality between H¹(ℝ, U(1)) and the components of the fixed dual centre,
 using the sign classification of real norm classes. -/
 def dualityEquiv :
@@ -51,7 +48,7 @@ def dualityEquiv :
         exact ⟨k, congrArg Additive.ofMul (Subtype.ext hk)⟩)
       (by
         change Nat.card (Subgroup.zpowers (-1 : ℂˣ)) = 2
-        rw [Nat.card_zpowers, isPrimitiveRoot_neg_one.eq_orderOf.symm]))
+        rw [Nat.card_zpowers, TauCeti.Units.orderOf_neg_one_of_charZero]))
 
 /-- On the nonidentity component, a negative real unit pairs to a half modulo ℤ. -/
 @[simp]
