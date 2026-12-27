@@ -243,7 +243,7 @@ private theorem twistLeftMap_smul (x : X) (z : FiberProd (FiberProd s.P t.P) L x
     (P := FiberProd (s.twist L).P t.P) (FiberProd.mk _ z.fst.snd)
     (realCliffordSpinMulSign m (a, ε), b)).trans ?_
   rw [realCliffordSpinBlockSum_realCliffordSpinMulSign_mk]
-  -- Both sides are now `[(p, w), 1] • (a ⊕ b) ε`, up to unfolding the fibres of the direct sum
+  -- Both sides are now `[(w, q), 1] • (a ⊕ b) ε`, up to unfolding the fibres of the direct sum
   -- `(… .directSum …).P x` to the extensions they are defined as.
   rfl
 
