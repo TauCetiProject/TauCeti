@@ -33,7 +33,10 @@ import TauCeti.Data.Fintype.Fiber.Basic
   in which each letter `c` occurs `α c` times is `Nat.multinomial univ α` when `∑ c, α c = k`,
   and `0` otherwise (`Finset.card_filter_forall_card_filter_eq`). Likewise the maps from a finite
   type `N` with fibres of prescribed sizes `v b` number `Nat.multinomial univ v` when
-  `∑ b, v b = card N` (`Nat.card_subtype_card_fiber_eq_multinomial`). Summing `∏ j, f (t j)` over
+  `∑ b, v b = card N` (`Nat.card_subtype_card_fiber_eq_multinomial`). If `N` is divided into classes
+  and the fibre sizes are prescribed on each class, the number of maps is the product of the
+  multinomial coefficients of the classes
+  (`TauCeti.card_filter_forall_card_filter_and_eq_prod_multinomial`). Summing `∏ j, f (t j)` over
   the `k`-tuples with a fixed count vector `α` gives `Nat.multinomial univ α * ∏ i, f i ^ α i` when
   `∑ i, α i = k`, and `0` otherwise (`TauCeti.sum_filter_card_filter_prod_eq`). Splitting the words
   of length `∑ i, D i` into consecutive blocks of lengths `D i` along `finSigmaFinEquiv`, the same
@@ -279,6 +282,32 @@ end Nat
 namespace TauCeti
 
 open Finset
+
+/-- **Maps with prescribed fibre sizes on each class**: let `p : α → κ` divide `α` into classes, and
+let `d j : ι → ℕ` have the size of the class of `j` as its total. The maps `f : α → ι` that take
+each value `i` at exactly `d j i` points of the class of `j`, for every `j`, number the product over
+`j` of the multinomial coefficients of `d j`. -/
+theorem card_filter_forall_card_filter_and_eq_prod_multinomial {α ι κ : Type*} [Fintype α]
+    [DecidableEq α] [Fintype ι] [DecidableEq ι] [Fintype κ] [DecidableEq κ] (p : α → κ)
+    {d : κ → ι → ℕ} (hd : ∀ j, ∑ i, d j i = #{a | p a = j}) :
+    #{f : α → ι | ∀ j i, #{a | p a = j ∧ f a = i} = d j i} = ∏ j, Nat.multinomial univ (d j) := by
+  -- A map on `α` is a family of maps, one on each class.
+  let e : (α → ι) ≃ ∀ j, {a // p a = j} → ι :=
+    ((Equiv.sigmaFiberEquiv p).arrowCongr (.refl ι)).symm.trans (Equiv.piCurry fun _ _ => ι)
+  calc #{f : α → ι | ∀ j i, #{a | p a = j ∧ f a = i} = d j i}
+      = #(Fintype.piFinset fun j => {g : {a // p a = j} → ι | ∀ i, #{a | g a = i} = d j i}) := by
+        refine card_equiv e fun f => ?_
+        simp only [mem_filter, mem_univ, true_and, Fintype.mem_piFinset]
+        refine forall₂_congr fun j i => ?_
+        have he (a : {a // p a = j}) : e f j a = f a := by simp [e, Sigma.curry]
+        simp only [he, ← Fintype.card_subtype,
+          Fintype.card_congr (Equiv.subtypeSubtypeEquivSubtypeInter (p · = j) (f · = i))]
+    _ = ∏ j, Nat.multinomial univ (d j) := by
+        rw [Fintype.card_piFinset]
+        refine prod_congr rfl fun j _ => ?_
+        rw [← Nat.card_subtype_card_fiber_eq_multinomial
+          ((hd j).trans (Fintype.card_subtype _).symm), Nat.card_eq_fintype_card,
+          Fintype.card_subtype]
 
 /-- Summing `∏ j, f (t j)` over the `k`-tuples `t` in which each `i` occurs exactly `α i` times
 gives `Nat.multinomial univ α * ∏ i, f i ^ α i` when the counts add up to `k`, and `0` otherwise:

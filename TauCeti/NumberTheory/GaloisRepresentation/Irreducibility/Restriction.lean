@@ -29,6 +29,9 @@ image of the restriction still contains `SL_n(k)`.
   of absolute irreducibility from `F(S)` to `K(S)`.
 * `MonoidHom.isAbsolutelyIrreducible_ofGL_comp_restrictNormalHom_comp_restrictScalarsHom`:
   absolute irreducibility of a large-image representation on an abelian extension.
+* `Representation.isAbsolutelyIrreducible_comp_restrictScalarsHom_of_range_toGeneralLinearGroup_le`:
+  the same for a representation on a nonzero finite-dimensional vector space, without a choice of
+  basis.
 
 ## References
 
@@ -57,6 +60,26 @@ theorem IsAbsolutelyIrreducible.of_comp_fixingSubgroup_restrictScalars_adjoin
   apply IsAbsolutelyIrreducible.of_comp
     (f := Subgroup.inclusion (fixingSubgroup_antitone hle))
   rwa [MonoidHom.comp_assoc, Subgroup.subtype_comp_inclusion]
+
+/-- **Absolute irreducibility on an abelian extension.** Let `ρ` be a representation of `Gal(L/K)`
+on a nonzero finite-dimensional space `V` over a field `k`, where `L / K` need not be normal. If the
+image of `ρ` contains `SL(V)`, and `SL(V)` is perfect (for instance `k` finite with at least four
+elements, see `SpecialLinearGroup.isPerfect_iff`), then the restriction of `ρ` to `Gal(L/F)` is
+absolutely irreducible for every abelian extension `F / K` contained in `L`. -/
+theorem isAbsolutelyIrreducible_comp_restrictScalarsHom_of_range_toGeneralLinearGroup_le
+    {K L F k V : Type*} [Field K] [Field L] [Field F] [Algebra K L] [Algebra K F] [Algebra F L]
+    [IsScalarTower K F L] [IsAbelianGalois K F] [Field k] [AddCommGroup V] [Module k V]
+    [FiniteDimensional k V] [Nontrivial V] [Group.IsPerfect (SpecialLinearGroup k V)]
+    {ρ : Representation k Gal(L/K) V}
+    (h : (SpecialLinearGroup.toGeneralLinearGroup (R := k) (V := V)).range ≤ ρ.asGroupHom.range) :
+    IsAbsolutelyIrreducible
+      (ρ.comp (AlgEquiv.restrictScalarsHom K : Gal(L/F) →* Gal(L/K))) := by
+  have := Group.IsPerfect.range (SpecialLinearGroup.toGeneralLinearGroup (R := k) (V := V))
+  refine isAbsolutelyIrreducible_of_forall_specialLinearGroup_exists fun A ↦ ?_
+  obtain ⟨σ, hσ⟩ := MonoidHom.le_range_comp_restrictScalarsHom (F := F) h ⟨A, rfl⟩
+  exact ⟨σ, by simpa only [MonoidHom.comp_apply, asGroupHom_apply,
+    SpecialLinearGroup.coe_toGeneralLinearGroup_apply,
+    SpecialLinearGroup.toLinearEquiv_eq_coe] using congrArg Units.val hσ⟩
 
 end Representation
 

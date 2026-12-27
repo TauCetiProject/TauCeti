@@ -12,7 +12,9 @@ public import TauCeti.AlgebraicGeometry.IdealSheaf.BaseChange
 public import TauCeti.AlgebraicGeometry.IdealSheaf.Comap
 public import TauCeti.CategoryTheory.Comma.Over
 import TauCeti.CategoryTheory.Monoidal.Cartesian.Over
+import TauCeti.AlgebraicGeometry.GroupScheme.BaseChange
 import TauCeti.AlgebraicGeometry.GroupScheme.ClosedSubgroup.Criterion
+import TauCeti.CategoryTheory.Subobject.Functor
 
 /-!
 # Base change of closed subgroup schemes
@@ -81,24 +83,26 @@ theorem baseChange_def (P : ClosedSubgroupScheme G) :
     baseChange s P = mk ((Over.pullback s).mapGrp.map P.val.arrow) :=
   (rfl)
 
+/-- The subobject underlying the base change of `P` is the image of that of `P` under the base
+change functor. -/
+private theorem coe_baseChange (P : ClosedSubgroupScheme G) :
+    (baseChange s P).val = (Over.pullback s).mapGrp.mapSubobject G P.val := by
+  rw [baseChange_def, coe_mk, Functor.mapSubobject_apply]
+
 /-- The base change of the closed subgroup scheme represented by a closed immersion `i` is
 represented by the base change of `i`. -/
 @[simp]
 theorem baseChange_mk (i : K ⟶ G) [IsClosedImmersion i.hom.hom.left] :
     baseChange s (mk i) = mk ((Over.pullback s).mapGrp.map i) := by
   refine Subtype.ext ?_
-  rw [coe_mk, baseChange_def, coe_mk]
-  refine Subobject.mk_eq_mk_of_comm _ _ ((Over.pullback s).mapGrp.mapIso (mkIso i)) ?_
-  rw [Functor.mapIso_hom, ← Functor.map_comp, ← (Iso.inv_comp_eq _).1 (mkIso_inv_comp_arrow i)]
+  rw [coe_baseChange, coe_mk, coe_mk, Functor.mapSubobject_mk]
 
 /-- Base change preserves inclusions of closed subgroup schemes. -/
 theorem baseChange_mono : Monotone (baseChange (G := G) s) := by
   intro P Q h
   refine Subtype.coe_le_coe.1 ?_
-  rw [baseChange_def, baseChange_def, coe_mk, coe_mk]
-  exact Subobject.mk_le_mk_of_comm
-    ((Over.pullback s).mapGrp.map (Subobject.ofLE _ _ (Subtype.coe_le_coe.2 h)))
-    (by rw [← Functor.map_comp, Subobject.ofLE_arrow])
+  rw [coe_baseChange, coe_baseChange]
+  exact ((Over.pullback s).mapGrp.mapSubobject G).monotone (Subtype.coe_le_coe.2 h)
 
 end TauCeti.ClosedSubgroupScheme
 

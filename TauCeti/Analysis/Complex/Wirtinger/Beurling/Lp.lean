@@ -136,7 +136,7 @@ private theorem hasWeakFDerivOn_cauchyTransform_ball (hp : 1 < p) (hp_top : p �
     (fun v ↦ (((ContinuousLinearMap.apply ℝ F v).comp_memLp' hD).locallyIntegrable
       hp.le).locallyIntegrableOn _) hweak ?_ ?_
   · -- `T g → T f` in `L¹` on the disc.
-    refine (MeasureTheory.tendsto_eLpNorm_one_of_tendsto_eLpNorm hp.le ?_).congr fun n ↦
+    refine (MeasureTheory.tendsto_eLpNorm_zero_of_exponent_le hp.le ?_).congr fun n ↦
       eLpNorm_one_eq_lintegral_eNorm
         ((locallyIntegrable_cauchyTransform ((hg n).continuous.integrable_of_hasCompactSupport
           (hgc n))).aestronglyMeasurable.sub
@@ -146,7 +146,7 @@ private theorem hasWeakFDerivOn_cauchyTransform_ball (hp : 1 < p) (hp_top : p �
         (tendsto_toLp_cauchyTransform hf hgm hfs hgs hgLp R)) (fun _ ↦ zero_le)
       fun n ↦ eLpNorm_mono_measure _ (Measure.restrict_mono_set _ ball_subset_closedBall)
   · -- `D (T g) → D (T f)` in `L¹` on the disc.
-    refine (MeasureTheory.tendsto_eLpNorm_one_of_tendsto_eLpNorm hp.le ?_).congr fun n ↦
+    refine (MeasureTheory.tendsto_eLpNorm_zero_of_exponent_le hp.le ?_).congr fun n ↦
       eLpNorm_one_eq_lintegral_eNorm ((MemLp.wirtingerPartsCLM (Lp.memLp _)
         (hgm n)).aestronglyMeasurable.sub hD.aestronglyMeasurable).restrict
     exact tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds

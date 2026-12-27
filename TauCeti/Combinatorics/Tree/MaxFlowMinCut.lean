@@ -34,6 +34,8 @@ infimum over cutsets `C` of `∑_{x ∈ C} c x`.
 
 * `TauCeti.LocallyFiniteTree.IsFlow.tsum_setOf_isVertex_length_eq_strength`: a flow sends its
   whole strength through every generation `n ≥ 1`.
+* `TauCeti.LocallyFiniteTree.IsFlow.sum_filter_prefix_eq`: a flow sends exactly `θ z` through
+  the vertices of depth `n` below a non-root vertex `z`.
 * `TauCeti.LocallyFiniteTree.IsFlow.tsum_sq_div_le_tsum_mul_strength`: energy bound for a flow
   dominated by a summable profile (Lyons–Peres Proposition 3.4).
 * `TauCeti.LocallyFiniteTree.IsFlow.strength_le_tsum`: weak duality, the strength of a flow
@@ -145,6 +147,39 @@ theorem IsFlow.tsum_setOf_isVertex_length_eq_strength (hθ : T.IsFlow θ) {n : �
     refine Finset.sum_congr rfl fun j hj ↦ ?_
     rw [ih (hθ.child j), hθ.strength_child]
     exact isVertex_singleton.2 (Finset.mem_Icc.1 hj)
+
+/-- A flow sends its whole strength through every generation `n ≥ 1`; the finite-sum form of
+`TauCeti.LocallyFiniteTree.IsFlow.tsum_setOf_isVertex_length_eq_strength`. -/
+theorem IsFlow.sum_setOf_isVertex_length_eq_strength (hθ : T.IsFlow θ) {n : ℕ} (hn : n ≠ 0) :
+    ∑ y ∈ (T.finite_setOf_isVertex_length n).toFinset, θ y = T.strength θ := by
+  rw [← ENNReal.coe_inj, ← hθ.tsum_setOf_isVertex_length_eq_strength hn, ENNReal.ofNNReal_finsetSum,
+    ← Finset.tsum_subtype']
+  exact tsum_congr_set_coe (fun x ↦ (θ x : ℝ≥0∞)) (T.finite_setOf_isVertex_length n).coe_toFinset
+
+/-- **Flow below a vertex.** For a non-root vertex `z` and `n ≥ |z|`, the total flow through the
+vertices of depth `n` that have `z` as a prefix is `θ z`. -/
+theorem IsFlow.sum_filter_prefix_eq (hθ : T.IsFlow θ) {z : List ℕ} (hz : T.IsVertex z)
+    (hz0 : z ≠ []) {n : ℕ} (hzn : z.length ≤ n) :
+    ∑ y ∈ (T.finite_setOf_isVertex_length n).toFinset with z <+: y, θ y = θ z := by
+  induction n, hzn using Nat.le_induction with
+  | base =>
+    refine Finset.sum_eq_single_of_mem z (by simp [hz]) fun y hy hyz ↦ ?_
+    simp only [Finset.mem_filter, Set.Finite.mem_toFinset, Set.mem_ofPred_eq] at hy
+    exact absurd (hy.2.eq_of_length hy.1.2.symm).symm hyz
+  | succ n hzn ih =>
+    rw [Finset.sum_filter, sum_setOf_isVertex_length_succ_eq_sum_append, ← ih, Finset.sum_filter]
+    refine Finset.sum_congr rfl fun u hu ↦ ?_
+    rw [Set.Finite.mem_toFinset] at hu
+    obtain ⟨hu, rfl⟩ := hu
+    -- at depth at least `|z|`, a child `u ++ [j]` has the prefix `z` exactly when `u` has
+    have hpre : ∀ j, z <+: u ++ [j] ↔ z <+: u := fun j ↦
+      ⟨fun h ↦ List.prefix_of_prefix_length_le h (List.prefix_append u [j]) hzn,
+        fun h ↦ h.trans (List.prefix_append u [j])⟩
+    simp only [hpre]
+    split_ifs with h
+    · have hu0 : u ≠ [] := fun hu0 ↦ hz0 (List.prefix_nil.1 (hu0 ▸ h))
+      exact (hθ.apply_eq_sum hu hu0).symm
+    · exact Finset.sum_const_zero
 
 /-- **Energy bound for a flow dominated by a summable profile** (Lyons–Peres Proposition 3.4,
 with explicit constant): if a flow `θ` satisfies `θ x ≤ w x.length * c x` at every non-root

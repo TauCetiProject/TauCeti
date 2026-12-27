@@ -33,8 +33,8 @@ every characteristic: `g` preserves the form with coefficient matrix `M` exactly
 * `Matrix.IsAltMod.map`: stability under a ring morphism carrying the ideal into another.
 * `Matrix.altRelationSet`: the diagonal entries and symmetric sums, which generate the smallest
   ideal modulo which the matrix is alternating (`Matrix.span_altRelationSet_le_iff`), with
-  `Matrix.mem_altRelationSet_iff`, `Matrix.image_altRelationSet` and
-  `Matrix.IsAltMod.apply_mem_of_map`.
+  `Matrix.mem_altRelationSet_iff`, `Matrix.finite_altRelationSet`, `Matrix.image_altRelationSet`
+  and `Matrix.IsAltMod.apply_mem_of_map`.
 * `Matrix.isAltMod_bot_iff`: alternating modulo `⊥` means the quadratic form vanishes.
 * `Matrix.mul_mul_transpose_apply_self`: congruence `x ↦ h * x * hᵀ` by any matrix `h` keeps the
   diagonal of an alternating matrix (`xᵀ = -x` with zero diagonal) zero.
@@ -180,6 +180,11 @@ theorem altRelationSet_def (N : Matrix ι ι S) :
 theorem mem_altRelationSet_iff {N : Matrix ι ι S} {x : S} :
     x ∈ N.altRelationSet ↔ (∃ i, N i i = x) ∨ ∃ i j, N i j + N j i = x := by
   rw [altRelationSet_def, Set.mem_union, Set.mem_range, Set.mem_range, Prod.exists]
+
+/-- The set of alternating relations of a matrix with finitely many entries is finite. -/
+theorem finite_altRelationSet [Finite ι] (N : Matrix ι ι S) : N.altRelationSet.Finite := by
+  rw [altRelationSet_def]
+  exact (Set.finite_range _).union (Set.finite_range _)
 
 /-- The image of the alternating relations of `N` under a ring morphism `f` is the set of
 alternating relations of `N.map f`. -/
