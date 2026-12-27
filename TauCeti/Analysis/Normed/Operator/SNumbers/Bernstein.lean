@@ -136,6 +136,21 @@ theorem le_bernsteinNumber_of_rank_eq (T : E →L[𝕜] F) {n : ℕ} {M : Submod
     c ≤ T.bernsteinNumber n :=
   bernsteinNumber_le_iff.mp le_rfl M hM c h
 
+/-- In source dimension `n + 1`, the `n`-th Bernstein number is the least gain on the whole
+source. -/
+theorem bernsteinNumber_eq_iInf_of_finrank (T : E →L[𝕜] F) {n : ℕ}
+    (hE : Module.finrank 𝕜 E = n + 1) :
+    T.bernsteinNumber n = ⨅ x : {x : E // x ≠ 0}, ‖T x‖₊ / ‖(x : E)‖₊ := by
+  have : FiniteDimensional 𝕜 E := .of_finrank_eq_succ hE
+  have htop (M : {M : Submodule 𝕜 E // Module.rank 𝕜 M = n + 1}) : M.val = ⊤ :=
+    Submodule.eq_top_of_finrank_eq (by
+      rw [hE]; exact Module.finrank_eq_of_rank_eq (by simpa using M.property))
+  have : Subsingleton {M : Submodule 𝕜 E // Module.rank 𝕜 M = n + 1} :=
+    ⟨fun M N ↦ Subtype.ext ((htop M).trans (htop N).symm)⟩
+  rw [bernsteinNumber_def, ciSup_subsingleton ⟨⊤, by
+    rw [rank_top, ← Module.finrank_eq_rank, hE, Nat.cast_add_one]⟩]
+  exact Equiv.iInf_congr (Equiv.subtypeEquivRight fun _ ↦ by simp) fun _ ↦ rfl
+
 /-- **Supremum formula.** `bₙ(T)` is the least upper bound of the constants `c` for which
 `c ‖x‖ ≤ ‖T x‖` on some subspace of rank `n + 1`. -/
 theorem isLUB_bernsteinNumber (T : E →L[𝕜] F) (n : ℕ) :

@@ -51,6 +51,7 @@ From these data one gets a measure `θ_l` on `G_l` for every floor `l`
   `TauCeti.PlaceData.floorMeasure_succ_top`, `TauCeti.PlaceData.floorMeasure_of_gt`: the measure
   `θ_l` on each floor.
 * `TauCeti.measurable_frameOrbitPoint`: `σ ↦ σ⁻¹ f_b` is measurable.
+* `TauCeti.PlaceData.measureH_ne_zero`: the measure `μ_H` is nonzero.
 * `TauCeti.PlaceData.ae_floorMeasure_mem_floorFixingSubgroup`: `θ_l` is carried by `G_l`.
 
 ## Attribution
@@ -180,6 +181,10 @@ attribute [instance] sFinite_topFloorMeasure sFinite_measureH neZero_measureH
 
 variable {P : HermitianPlace A} {hT : T.IsHermitian} {ι : Type*} [Fintype ι] [DecidableEq ι]
   {m : ℕ} (F : PlaceData P ϱ hT ι m) {l : ℕ}
+
+/-- The measure `μ_H` of a place datum is nonzero. -/
+@[simp]
+theorem measureH_ne_zero : F.measureH ≠ 0 := NeZero.ne _
 
 /-! ### The measures of the floors -/
 

@@ -6,11 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.AlgebraicGeometry.EllipticCurve.IsomOfJ
-public import Mathlib.FieldTheory.Galois.Infinite
 public import TauCeti.AlgebraicGeometry.EllipticCurve.QuadraticTwist.Basic
 public import TauCeti.FieldTheory.Galois.FixedField
 
 import TauCeti.Data.Nat.Cast.Basic
+import TauCeti.FieldTheory.IntermediateField.Lift
+import TauCeti.RingTheory.RootsOfUnity.PowFiber
 
 /-!
 # The twists of an elliptic curve with `j ∉ {0, 1728}` are its quadratic twists
@@ -35,15 +36,16 @@ this is the classification of twists by `K^×/(K^×)²` of Silverman, X.5.4.
   of `E` split by a Galois extension `Ω/K`, possibly infinite, is isomorphic over `K` to `E` or to
   the quadratic twist of `E` by a quadratic subextension of `Ω/K`.
 * `WeierstrassCurve.exists_smul_quadraticTwist_eq_quadraticTwist_iff`: the quadratic twists by two
-  quadratic subextensions of a Galois extension `Ω/K` are isomorphic over `K` exactly when the
-  subextensions are equal.
+  separable quadratic subextensions of an extension `Ω/K` are isomorphic over `K` exactly when the
+  subextensions are equal; this needs only `j(E) ≠ 1728`.
 * `WeierstrassCurve.exists_smul_eq_or_exists_smul_eq_quadraticTwist_of_j_eq`: an elliptic curve
   over `K` with the same `j`-invariant as `E` is isomorphic over `K` to `E` or to the quadratic
   twist of `E` by a quadratic subextension of a separable closure of `K`.
 * `WeierstrassCurve.exists_smul_quadraticTwistOf_eq_of_j_eq`: the same, with the twist written as
   the twist by parameters `(t, n)` with `t² - 4n ≠ 0`.
-* `WeierstrassCurve.exists_eq_sq_mul_of_smul_quadraticTwistOf`: in characteristic other than `2`,
-  if the twists by `(0, -d)` and `(0, -d')` are isomorphic over `K`, then `d' / d` is a square.
+* `WeierstrassCurve.exists_eq_sq_mul_of_smul_quadraticTwistOf`: in characteristic other than `2`
+  and for `j(E) ≠ 1728`, if the twists by `(0, -d)` and `(0, -d')` are isomorphic over `K`, then
+  `d' = w² d` for some `w ∈ K`.
 
 ## References
 
@@ -157,60 +159,82 @@ theorem exists_smul_eq_or_exists_smul_eq_quadraticTwist_of_smul_baseChange_eq [I
     · exact .inl h
     · exact .inr ⟨F, inferInstance, h⟩
 
-/-- **Distinct quadratic extensions give distinct twists**, when `j(E) ∉ {0, 1728}`. For quadratic
-subextensions `L` and `L'` of a Galois extension `Ω/K`, the quadratic twists of `E` by `L` and by
-`L'` are isomorphic over `K` exactly when `L = L'`. With
-`exists_smul_eq_or_exists_smul_eq_quadraticTwist_of_j_eq`, this classifies the twists of `E`. -/
-@[simp]
-theorem exists_smul_quadraticTwist_eq_quadraticTwist_iff [IsGalois K Ω] (hj₀ : E.j ≠ 0)
-    (hj₁₇₂₈ : E.j ≠ 1728) (L L' : IntermediateField K Ω) [Algebra.IsQuadraticExtension K L]
-    [Algebra.IsQuadraticExtension K L'] :
-    (∃ C : VariableChange K, C • E.quadraticTwist L = E.quadraticTwist L') ↔ L = L' := by
-  refine ⟨fun ⟨C, hC⟩ ↦ ?_, fun h ↦ by subst h; exact ⟨1, one_smul _ _⟩⟩
-  by_contra hne
-  -- some `σ` fixes `L` pointwise but moves `L'`: otherwise `L' ⊆ L`, and both have degree two
-  obtain ⟨σ, hσL, hσL'⟩ : ∃ σ ∈ L.fixingSubgroup, σ ∉ L'.fixingSubgroup := by
-    by_contra! hle
-    have hL'L : L' ≤ L := by
-      rw [← InfiniteGalois.fixedField_fixingSubgroup L]
-      exact (le_fixedField_iff_le_fixingSubgroup _ _).mpr fun σ hσ ↦ hle σ hσ
-    refine hne (eq_of_le_of_finrank_eq hL'L ?_).symm
-    rw [Algebra.IsQuadraticExtension.finrank_eq_two, Algebra.IsQuadraticExtension.finrank_eq_two]
-  have hσL₀ (x : L) : σ (algebraMap L Ω x) = algebraMap L Ω x :=
-    (mem_fixingSubgroup_iff _ _).mp hσL x x.property
-  have hσL'₀ : ¬ ∀ x : L', σ (algebraMap L' Ω x) = algebraMap L' Ω x :=
-    fun h ↦ hσL' ((mem_fixingSubgroup_iff _ _).mpr fun x hx ↦ h ⟨x, hx⟩)
+/-- If `j(E) ≠ 1728` and an automorphism `σ` of `Ω/K` fixes pointwise the image of an embedding
+`f` of a quadratic extension `L` of `K`, but not the image of an embedding `f'` of another one `L'`,
+then the quadratic twists of `E` by `L` and by `L'` are not isomorphic over `K`. -/
+private theorem smul_quadraticTwist_ne_quadraticTwist (hj₁₇₂₈ : E.j ≠ 1728) {L L' : Type*}
+    [Field L] [Algebra K L] [Algebra.IsQuadraticExtension K L] [Algebra.IsSeparable K L]
+    [Field L'] [Algebra K L'] [Algebra.IsQuadraticExtension K L'] [Algebra.IsSeparable K L']
+    (f : L →ₐ[K] Ω) (f' : L' →ₐ[K] Ω) {σ : Ω ≃ₐ[K] Ω} (hσL : ∀ x, σ (f x) = f x)
+    (hσL' : ¬ ∀ x, σ (f' x) = f' x) (C : VariableChange K) :
+    C • E.quadraticTwist L ≠ E.quadraticTwist L' := by
+  intro hC
+  -- make `Ω` an extension of `L` and of `L'`, with `f` and `f'` as the algebra maps
+  let _ : Algebra L Ω := f.toRingHom.toAlgebra
+  let _ : Algebra L' Ω := f'.toRingHom.toAlgebra
+  have : IsScalarTower K L Ω := .of_algHom f
+  have : IsScalarTower K L' Ω := .of_algHom f'
   set N := (E.baseChange Ω).negVariableChange
   set A := (E.quadraticTwistVariableChange L).baseChange Ω
   set B := (E.quadraticTwistVariableChange L').baseChange Ω
-  -- `φ = B⁻¹ Cᴼ A` is an automorphism of `E_Ω`, hence `1` or `[-1]`, hence fixed by `σ`
+  -- `φ = B⁻¹ Cᴼ A` is an automorphism of `E_Ω`
   set φ := B⁻¹ * C.baseChange Ω * A
   have hφ : φ • E.baseChange Ω = E.baseChange Ω := by
     rw [mul_smul, mul_smul, E.quadraticTwistVariableChange_smul_baseChange L Ω,
       baseChange_smul_baseChange, hC, ← E.quadraticTwistVariableChange_smul_baseChange L' Ω,
       inv_smul_smul]
-  have hσN : N.map (σ : Ω →+* Ω) = N := E.negVariableChange_baseChange_map Ω (σ : Ω →ₐ[K] Ω)
-  have hσφ : φ.map (σ : Ω →+* Ω) = φ := by
-    rcases E.eq_one_or_eq_negVariableChange_map (f := algebraMap K Ω)
-      (FaithfulSMul.algebraMap_injective K Ω) hj₀ hj₁₇₂₈ hφ with h | h
-    · rw [h, VariableChange.map_one]
-    · rw [h]
-      exact hσN
-  -- but `σ` fixes `A`, defined over `L`, and `Cᴼ`, defined over `K`, while it sends `B` to `B N`
+  -- `σ` fixes `A`, defined over `L`, and `Cᴼ`, defined over `K`, while it sends `B` to `B N`
   have hσA : A.map (σ : Ω →+* Ω) = A := by
     simp only [A, VariableChange.baseChange, VariableChange.map_map]
-    exact congrArg _ (RingHom.ext hσL₀)
+    exact congrArg _ (RingHom.ext hσL)
   have hσC : (C.baseChange Ω).map (σ : Ω →+* Ω) = C.baseChange Ω :=
-    VariableChange.map_baseChange (C := C) (σ : Ω →ₐ[K] Ω)
+    C.map_baseChange (σ : Ω →ₐ[K] Ω)
   have hσB : B.map (σ : Ω →+* Ω) = B * N :=
-    E.map_quadraticTwistVariableChange_baseChange (L := L') Ω hσL'₀
+    E.map_quadraticTwistVariableChange_baseChange (L := L') Ω hσL'
   have hNinv : N⁻¹ = N := (E.baseChange Ω).negVariableChange_inv
-  have hNφ : N * φ = φ := by
-    conv_rhs => rw [← hσφ]
+  have hσφ : φ.map (σ : Ω →+* Ω) = N * φ := by
     rw [VariableChange.map_mul, VariableChange.map_mul, VariableChange.map_inv, hσA, hσB, hσC,
       mul_inv_rev, hNinv]
     simp only [φ, mul_assoc]
-  exact (E.baseChange Ω).negVariableChange_ne_one (mul_eq_right.mp hNφ)
+  refine (E.baseChange Ω).map_ne_negVariableChange_mul_of_smul_eq ?_ hφ (σ : Ω →+* Ω) hσφ
+  exact (E.baseChange Ω).j_eq_1728_iff.not.mpr
+    (E.baseChange_c₆_ne_zero (FaithfulSMul.algebraMap_injective K Ω)
+      (E.j_eq_1728_iff.not.mp hj₁₇₂₈))
+
+/-- **Distinct quadratic extensions give distinct twists**, when `j(E) ≠ 1728`. For separable
+quadratic subextensions `L` and `L'` of any field extension `Ω/K`, the quadratic twists of `E` by
+`L` and by `L'` are isomorphic over `K` exactly when `L = L'`. With
+`exists_smul_eq_or_exists_smul_eq_quadraticTwist_of_j_eq`, this classifies the twists of `E`
+when also `j(E) ≠ 0`. -/
+@[simp]
+theorem exists_smul_quadraticTwist_eq_quadraticTwist_iff
+    (hj₁₇₂₈ : E.j ≠ 1728) (L L' : IntermediateField K Ω) [Algebra.IsQuadraticExtension K L]
+    [Algebra.IsSeparable K L] [Algebra.IsQuadraticExtension K L'] [Algebra.IsSeparable K L'] :
+    (∃ C : VariableChange K, C • E.quadraticTwist L = E.quadraticTwist L') ↔ L = L' := by
+  refine ⟨fun ⟨C, hC⟩ ↦ ?_, fun h ↦ by subst h; exact ⟨1, one_smul _ _⟩⟩
+  by_contra hne
+  -- some automorphism of the Galois extension `M = L L'` of `K` fixes `L` but not `L'`
+  set M := L ⊔ L'
+  have hL : L ≤ M := le_sup_left
+  have hL' : L' ≤ M := le_sup_right
+  have : IsGalois K M := ⟨⟩
+  have hle : ¬ L' ≤ L := fun h ↦ hne <| .symm <| eq_of_le_of_finrank_eq h <| by
+    simp only [Algebra.IsQuadraticExtension.finrank_eq_two]
+  have hle' : ¬ restrict hL' ≤ restrict hL := by
+    rwa [← lift_le_lift_iff, lift_restrict, lift_restrict]
+  have : FiniteDimensional K M := finiteDimensional_sup L L'
+  have hfix : ¬ (restrict hL).fixingSubgroup ≤ (restrict hL').fixingSubgroup :=
+    mt (IsGalois.intermediateFieldEquivSubgroup (F := K) (E := M)).le_iff_le.mp hle'
+  obtain ⟨σ, hσL, hσL'⟩ := not_le_iff_exists_mem_notMem.mp hfix
+  refine E.smul_quadraticTwist_ne_quadraticTwist hj₁₇₂₈ (inclusion hL) (inclusion hL') (σ := σ)
+    (fun x ↦ (mem_fixingSubgroup_iff _ _).mp hσL _ ((mem_restrict hL _).mpr ?_))
+    (fun h ↦ hσL' ((mem_fixingSubgroup_iff _ _).mpr fun y hy ↦ ?_)) C hC
+  · -- `inclusion hL x` is `x` itself, seen in `M`
+    rw [coe_inclusion]
+    exact x.property
+  · have hy' : inclusion hL' ⟨y, (mem_restrict hL' y).mp hy⟩ = y := Subtype.ext (coe_inclusion _ _)
+    rw [← hy']
+    exact h _
 
 /-- **The twists of `E` are `E` and its quadratic twists**, when `j(E) ∉ {0, 1728}`. An elliptic
 curve `E'` over `K` with `j(E') = j(E)` is isomorphic over `K` either to `E` or to the quadratic
@@ -245,32 +269,28 @@ theorem exists_smul_quadraticTwistOf_eq_of_j_eq (hj₀ : E.j ≠ 0) (hj₁₇₂
       hC ▸ inferInstance
     exact ((E.isElliptic_quadraticTwistOf_iff _ _).mp this).1.ne_zero
 
-/-- **Isomorphic twists differ by a square**, when `j(E) ∉ {0, 1728}`. In characteristic other
-than `2`, if the twists of `E` by `(0, -d)` and by `(0, -d')` are isomorphic over `K`, then
-`d' / d` is a square in `K`: compare `c₄` and `c₆`, which are nonzero. -/
-theorem exists_eq_sq_mul_of_smul_quadraticTwistOf (hj₀ : E.j ≠ 0) (hj₁₇₂₈ : E.j ≠ 1728)
-    {d d' : K} (hd : d ≠ 0) (h2 : (2 : K) ≠ 0) {C : VariableChange K}
+/-- **Isomorphic twists differ by a square**, when `j(E) ≠ 1728`. In characteristic other than `2`,
+if the twists of `E` by `(0, -d)` and by `(0, -d')` are isomorphic over `K`, then `d'` is a square
+of `K` times `d`. Here `d = 0` is allowed. -/
+theorem exists_eq_sq_mul_of_smul_quadraticTwistOf (hj₁₇₂₈ : E.j ≠ 1728) {d d' : K}
+    (h2 : (2 : K) ≠ 0) {C : VariableChange K}
     (hC : C • E.quadraticTwistOf 0 (-d) = E.quadraticTwistOf 0 (-d')) :
     ∃ w : K, d' = w ^ 2 * d := by
-  have hc₄ : E.c₄ ≠ 0 := fun h ↦ hj₀ (E.j_eq_zero h)
-  have hc₆ : E.c₆ ≠ 0 := fun h ↦ hj₁₇₂₈ (E.j_eq_1728_iff.mpr h)
-  have h₄ := congrArg c₄ hC
+  -- comparing `c₆`, which is nonzero, `d'` is a square times `d` times a cube root of unity, and a
+  -- cube root of unity `ω` is the square of `ω²`
+  have hc₆ : E.c₆ ≠ 0 := E.j_eq_1728_iff.not.mp hj₁₇₂₈
+  have h4 : (4 : K) ≠ 0 := mt TauCeti.four_eq_zero_iff_two_eq_zero.1 h2
   have h₆ := congrArg c₆ hC
-  simp only [variableChange_c₄, variableChange_c₆, c₄_quadraticTwistOf,
-    c₆_quadraticTwistOf] at h₄ h₆
-  refine ⟨((C.u⁻¹ : Kˣ) : K), ?_⟩
-  -- with `x = 4d'`, `y = 4d` and `z = u⁻¹`: `x² = z⁴y²` and `x³ = z⁶y³`, so `x = z²y`
+  simp only [variableChange_c₆, c₆_quadraticTwistOf] at h₆
   set z : K := ((C.u⁻¹ : Kˣ) : K)
-  have h₄' : (4 * d') ^ 2 = z ^ 4 * (4 * d) ^ 2 := mul_right_cancel₀ hc₄ (by linear_combination -h₄)
-  have h₆' : (4 * d') ^ 3 = z ^ 6 * (4 * d) ^ 3 := mul_right_cancel₀ hc₆ (by linear_combination -h₆)
-  have h4 := mt TauCeti.four_eq_zero_iff_two_eq_zero.1 h2
-  have hs : z ^ 2 * (4 * d) ≠ 0 :=
-    mul_ne_zero (pow_ne_zero 2 (Units.ne_zero _)) (mul_ne_zero h4 hd)
-  have hx2 : (4 * d') ^ 2 = (z ^ 2 * (4 * d)) ^ 2 := by rw [h₄']; ring
-  have hx : (4 * d' - z ^ 2 * (4 * d)) * (4 * d') ^ 2 = 0 := by
-    linear_combination h₆' - z ^ 2 * (4 * d) * hx2
-  have hx' := sub_eq_zero.mp ((mul_eq_zero.mp hx).resolve_right (hx2 ▸ pow_ne_zero 2 hs))
-  exact mul_left_cancel₀ h4 (by linear_combination hx')
+  have hd' : d' ^ 3 = (z ^ 2 * d) ^ 3 :=
+    mul_left_cancel₀ (pow_ne_zero 3 h4) (mul_right_cancel₀ hc₆ (by linear_combination -h₆))
+  obtain ⟨ω, rfl⟩ :=
+    (TauCeti.pow_eq_pow_iff_exists_rootsOfUnity_smul (by decide : (3 : ℕ) ≠ 0)).mp hd'.symm
+  have hω : ((ω : Kˣ) : K) ^ 3 = 1 := (mem_rootsOfUnity' _ _).mp ω.property
+  exact ⟨((ω : Kˣ) : K) ^ 2 * z, by
+    rw [rootsOfUnity.smul_eq_mul]
+    linear_combination -(((ω : Kˣ) : K) * z ^ 2 * d) * hω⟩
 
 end WeierstrassCurve
 

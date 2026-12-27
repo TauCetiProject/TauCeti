@@ -56,6 +56,8 @@ types, and their tangent space is the space of `Λ`-derivations `R → k` (Stack
   `F` takes the fibre product squares of `C_Λ` to pullback squares of types.
 * `TauCeti.Deformation.PredeformationFunctor.IsDeformationFunctor.satisfiesH1` and its siblings:
   (RS) implies (H1), (H2) and (H4) (Stacks, Lemma 90.16.6 (06J7)).
+* `TauCeti.Deformation.PredeformationFunctor.IsDeformationFunctor.of_iso`: (RS) is invariant under
+  isomorphism.
 * `TauCeti.Deformation.PredeformationFunctor.prodEquiv`: under (H2),
   `F(A' ×_k k[ε]) ≃ F(A') × T_F`.
 * `TauCeti.Deformation.PredeformationFunctor.map_add_map`: the sum of two tangent vectors coming
@@ -196,6 +198,16 @@ instance (priority := 100) IsDeformationFunctor.satisfiesH2 [F.IsDeformationFunc
 instance (priority := 100) IsDeformationFunctor.satisfiesH4 [F.IsDeformationFunctor] :
     F.SatisfiesH4 :=
   ⟨fun _ _ f hf ↦ IsDeformationFunctor.bijective_fiberProductMap f f hf.surjective⟩
+
+/-- The Rim–Schlessinger condition (RS) is invariant under isomorphism of predeformation
+functors. -/
+theorem IsDeformationFunctor.of_iso {G : PredeformationFunctor.{w} Λ k} (e : F ≅ G)
+    [F.IsDeformationFunctor] : G.IsDeformationFunctor := by
+  let e' := (ObjectProperty.ι _).mapIso e
+  refine isDeformationFunctor_iff_isPullback.mpr fun _ _ _ f g hg ↦ ?_
+  exact (isDeformationFunctor_iff_isPullback.mp ‹_› f g hg).of_iso (e'.app _) (e'.app _)
+    (e'.app _) (e'.app _) (e'.hom.naturality _) (e'.hom.naturality _) (e'.hom.naturality _)
+    (e'.hom.naturality _)
 
 end Conditions
 

@@ -45,6 +45,8 @@ invertible, and the tautological quotient is an epimorphism: on the chart `D₊(
 
 In the namespace `TauCeti.AlgebraicGeometry.ProjectiveBundles.projectiveBundle`:
 
+* `iSup_basicOpen_symAlg_eq_top`: the standard opens of the elements of degree one cover every
+  chart of `P(E)`.
 * `universalQuotient_app_pullbackSections`: the tautological quotient sends the pullback of a
   section `e` of `E` over an affine open `U` to the section of `𝒪(1)` that is `e / 1` on the chart
   over `U`.
@@ -145,6 +147,22 @@ theorem universalQuotient_app_pullbackSections (U : S.Opens) (e : Γ(E, U)) :
 abbrev symAlg : CommMon (GradedObject ℕ S.Modules) :=
   ((gradedSymmetricAlgebra S).obj ⟨E, inferInstance⟩).obj
 
+/-- The **chart** of `P(E)` over an affine open `U` of `S`: the open immersion
+`Proj (⨁ n, Γ(Symⁿ E, U)) ⟶ P(E)` of the part of `P(E)` over `U`. -/
+abbrev chart (U : S.AffineZariskiSite) :
+    Proj ((symAlg S E).gradedSectionsGrading U.toOpens) ⟶ projectiveBundle S E :=
+  (symAlg S E).relativeProjCover.f U
+
+instance isOpenImmersion_chart (U : S.AffineZariskiSite) : IsOpenImmersion (chart S E U) :=
+  (symAlg S E).isOpenImmersion_relativeProjCover_f U
+
+/-- The chart of `P(E)` over an affine open `U` is the part of `P(E)` over `U`: it is the pullback
+of `π : P(E) ⟶ S` along `Spec Γ(S, U) ⟶ S`. -/
+theorem isPullback_chart_fromSpec (U : S.AffineZariskiSite) :
+    IsPullback (Proj.toSpecCoeff ((symAlg S E).gradedSectionsGrading U.toOpens)) (chart S E U)
+      U.property.fromSpec (projection S E) :=
+  (symAlg S E).isPullback_relativeProjCover_fromSpec U
+
 /-- A section over an affine open, viewed as a degree-one homogeneous element of the symmetric
 algebra on that chart. -/
 abbrev chartDegreeOne (U : S.AffineZariskiSite) (e : Γ(E, U.toOpens)) :
@@ -172,6 +190,14 @@ theorem adjoin_range_chartDegreeOne_eq_top (U : S.AffineZariskiSite) :
     ((chartDegreeOne_surjective S E U).range_comp Subtype.val).trans Subtype.range_val
   exact (congrArg (Algebra.adjoin Γ(S, U.toOpens)) hrange).trans
     (adjoin_gradedSectionsGrading_one_gradedSymmetricAlgebra_eq_top ⟨E, inferInstance⟩ U.property)
+
+/-- The standard opens of the degree-one elements cover every chart of `P(E)`, since `Sym E` is
+generated in degree one. -/
+theorem iSup_basicOpen_symAlg_eq_top (U : S.Opens) (hU : IsAffineOpen U) :
+    ⨆ f : (symAlg S E).gradedSectionsGrading U 1,
+      Proj.basicOpen ((symAlg S E).gradedSectionsGrading U) f = ⊤ :=
+  Proj.iSup_basicOpen_eq_top_of_adjoin_eq_top _ (CommMon.isGeneratedInDegreeOne_iff.mp
+    (isGeneratedInDegreeOne_gradedSymmetricAlgebra ⟨E, inferInstance⟩) U hU)
 
 /-- On the chart over an affine open `U`, the tautological quotient sends the pullback of a section
 `e` of `E` over `U` to the section `b / 1` of `𝒪(1)`, where `b` is the image of `e` in `Sym¹ E`. -/
@@ -255,8 +281,7 @@ instance epi_universalQuotient : Epi (universalQuotient S E) := by
     (symAlg S E).relativeProjCover.exists_eq x
   -- `y` lies in the standard open `D₊(b)` of a section `b` of degree one
   obtain ⟨⟨_, hb⟩, hyb⟩ := TopologicalSpace.Opens.mem_iSup.mp
-    ((Proj.iSup_basicOpen_eq_top_of_adjoin_eq_top _ (CommMon.isGeneratedInDegreeOne_iff.mp
-      (isGeneratedInDegreeOne_gradedSymmetricAlgebra _) U.toOpens U.property)).ge (Set.mem_univ y))
+    ((iSup_basicOpen_symAlg_eq_top S E U.toOpens U.property).ge (Set.mem_univ y))
   obtain ⟨b, rfl⟩ := DirectSum.mem_summand.mp hb
   -- `b` is the image of a section `e` of `E`
   let φ := (gradedSymmetricAlgebraXOneIso ⟨E, inferInstance⟩).inv

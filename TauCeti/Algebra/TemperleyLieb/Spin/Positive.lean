@@ -20,8 +20,9 @@ represented algebra, not in general on the entire matrix algebra.
 
 Every real loop parameter `δ ≥ 2`, including the boundary `δ = 2`, admits such a spin parameter.
 This gives positive receiving matrix models for the continuous range of loop parameters,
-without requiring a star structure on the presented Temperley–Lieb algebra. No injectivity of
-the spin representation is asserted.
+without requiring a star structure on the presented Temperley–Lieb algebra. This file does not use
+that the spin representation is injective, which is `TauCeti.TemperleyLieb.spinRep_injective` in
+`TauCeti.Algebra.TemperleyLieb.Spin.Faithful`.
 
 Use `open scoped ComplexOrder MatrixOrder` for the scalar and positive-semidefinite matrix
 orders when applying the positive functional.

@@ -32,9 +32,14 @@ The kernel of the coset action is the normal core of `Γ'`, so a power `σinf ^ 
 exactly when every conjugate `σ Tᵐ σ⁻¹`, `σ ∈ SL(2, ℤ)`, lies in the full preimage `±Γ'` of `Γ'`
 (`Subgroup.liftSL`). Hence the general level is the strict level of `±Γ'`: the least `N > 0` such
 that the normal closure of `Tᴺ` in `SL(2, ℤ)` is contained in `±Γ'`. It does not depend on the
-numbering and is a conjugacy invariant. For `Γ ≤ SL(2, ℤ)` the strict level of `Γ` is the general
-level of its image in `PSL(2, ℤ)` or twice it, with equality when `-1 ∈ Γ`. The image of `Γ(N)`
-has general level `N`, although for `N ≥ 3` it does not contain `-1`.
+numbering and is a conjugacy invariant. It is also the geometric level of `±Γ'`, the least common
+multiple of its signed cusp widths. Since `±(Γ'₁ ⊓ Γ'₂) = ±Γ'₁ ⊓ ±Γ'₂` and the normal core of
+`±Γ'` is the lift of the normal core of `Γ'`, the laws for geometric levels of subgroups
+containing `-1` give the general level of an intersection as the least common multiple of the
+general levels, cusp by cusp as well as globally, and show that the normal core has the general
+level of `Γ'`. For `Γ ≤ SL(2, ℤ)` the strict level of `Γ` is the general level of its image in
+`PSL(2, ℤ)` or twice it, with equality when `-1 ∈ Γ`. The image of `Γ(N)` has general level `N`,
+although for `N ≥ 3` it does not contain `-1`.
 
 For a normal subgroup `Γ'`, `σinf` is the left-regular image of `T` in the quotient group
 `PSL(2, ℤ) ⧸ Γ'`, so all its cycles have the same length, the general level: every cusp of `Γ'`
@@ -64,6 +69,13 @@ nonabelian simple composition factor of the monodromy group of `Γ'` is isomorph
   multiple of the cycle lengths of `σinf`.
 * `TauCeti.ModularGroup.generalLevel_congr`, `TauCeti.ModularGroup.generalLevel_conjAct_smul`:
   independence of the numbering and conjugation invariance.
+* `TauCeti.ModularGroup.generalLevel_eq_geometricLevel_liftSL`: the general level is the
+  geometric level of `±Γ'`.
+* `TauCeti.ModularGroup.generalLevel_inf`, `TauCeti.ModularGroup.minimalPeriod_permT_inf`,
+  `TauCeti.ModularGroup.generalLevel_normalCore`, `TauCeti.ModularGroup.generalLevel_dvd_of_le`:
+  the general level of an intersection is the least common multiple of the general levels, also
+  cusp by cusp; the normal core has the same general level; a larger subgroup has a general level
+  dividing that of a smaller one.
 * `TauCeti.ModularGroup.strictLevel_eq_generalLevel_or_eq_two_mul`: the strict level of
   `Γ ≤ SL(2, ℤ)` is the general level of its image or twice it.
 * `TauCeti.ModularGroup.minimalPeriod_permT_eq_generalLevel_of_normal`,
@@ -261,6 +273,55 @@ theorem generalLevel_mul_cuspCount_of_normal : generalLevel Γ' e * cuspCount Γ
   rw [← card_cuspWidths, cuspWidths_eq_replicate_of_normal, Multiset.card_replicate, mul_comm, hs]
 
 end Normal
+
+/-! ### Intersections and normal cores -/
+
+section InfNormalCore
+
+/-- **The general level is the geometric level of the full preimage** `±Γ' = Γ'.liftSL`, the
+least common multiple of its signed cusp widths. -/
+theorem generalLevel_eq_geometricLevel_liftSL :
+    generalLevel Γ' e = Γ'.liftSL.geometricLevel := by
+  rw [generalLevel_eq_strictLevel_liftSL,
+    Subgroup.geometricLevel_eq_strictLevel_of_neg_one_mem (Subgroup.neg_one_mem_liftSL Γ')]
+
+/-- **The general level of the normal core**: passing to the normal core of `Γ'` does not change
+the general level. -/
+theorem generalLevel_normalCore {m : ℕ} (e' : PSL(2, ℤ) ⧸ Γ'.normalCore ≃ Fin m) :
+    generalLevel Γ'.normalCore e' = generalLevel Γ' e := by
+  rw [generalLevel_eq_geometricLevel_liftSL, generalLevel_eq_geometricLevel_liftSL,
+    ← Subgroup.normalCore_liftSL,
+    Subgroup.geometricLevel_normalCore (Subgroup.neg_one_mem_liftSL Γ')]
+
+variable {Γ₁ Γ₂ : Subgroup PSL(2, ℤ)} {n₁ n₂ : ℕ}
+  (e₁ : PSL(2, ℤ) ⧸ Γ₁ ≃ Fin n₁) (e₂ : PSL(2, ℤ) ⧸ Γ₂ ≃ Fin n₂)
+
+/-- A larger subgroup has general level dividing that of a smaller one. -/
+theorem generalLevel_dvd_of_le (h : Γ₁ ≤ Γ₂) : generalLevel Γ₂ e₂ ∣ generalLevel Γ₁ e₁ := by
+  rw [generalLevel_eq_geometricLevel_liftSL, generalLevel_eq_geometricLevel_liftSL]
+  exact Subgroup.geometricLevel_dvd_of_le (Subgroup.liftSL_le_liftSL_iff.mpr h)
+
+/-- **The general level of an intersection** is the least common multiple of the general levels:
+`N(Γ₁ ⊓ Γ₂) = lcm (N Γ₁) (N Γ₂)`. -/
+theorem generalLevel_inf (e : PSL(2, ℤ) ⧸ (Γ₁ ⊓ Γ₂) ≃ Fin n) :
+    generalLevel (Γ₁ ⊓ Γ₂) e = (generalLevel Γ₁ e₁).lcm (generalLevel Γ₂ e₂) := by
+  rw [generalLevel_eq_geometricLevel_liftSL, generalLevel_eq_geometricLevel_liftSL,
+    generalLevel_eq_geometricLevel_liftSL, Subgroup.liftSL_inf,
+    Subgroup.geometricLevel_inf_of_neg_one_mem (Subgroup.neg_one_mem_liftSL Γ₁)]
+
+/-- **The cusp widths of an intersection, cusp by cusp**: the cycle of `σinf` through the coset
+of `g` has length, for `Γ₁ ⊓ Γ₂`, the least common multiple of its lengths for `Γ₁` and for `Γ₂`.
+This length is the width of the cusp `g⁻¹ ∞`. -/
+theorem minimalPeriod_permT_inf (e : PSL(2, ℤ) ⧸ (Γ₁ ⊓ Γ₂) ≃ Fin n) (g : PSL(2, ℤ)) :
+    Function.minimalPeriod (permT (Γ₁ ⊓ Γ₂) e) (e g) =
+      (Function.minimalPeriod (permT Γ₁ e₁) (e₁ g)).lcm
+        (Function.minimalPeriod (permT Γ₂ e₂) (e₂ g)) :=
+  Nat.dvd_right_iff_eq.mp fun j ↦ by
+    simp only [Nat.lcm_dvd_iff, ← Function.isPeriodicPt_iff_minimalPeriod_dvd,
+      Function.IsPeriodicPt, Function.IsFixedPt, Perm.iterate_eq_pow, permT_pow_apply_eq_iff,
+      Subgroup.mem_inf]
+
+end InfNormalCore
 
 /-! ### Comparison with the strict level and examples -/
 

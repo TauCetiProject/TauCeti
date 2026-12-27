@@ -5,9 +5,15 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Analysis.SpecialFunctions.Airy.HastingsMcLeod.Basic
 public import TauCeti.Analysis.SpecialFunctions.Airy.Kernel
 public import TauCeti.Probability.Determinantal.Kernel.Fredholm
+public import TauCeti.Probability.Determinantal.PointProcess
+import Mathlib.MeasureTheory.Measure.SeparableMeasure
 import TauCeti.MeasureTheory.Integral.Exp.TailL2
+import TauCeti.MeasureTheory.Integral.IntegralEqImproper
+import TauCeti.Probability.Determinantal.GeneratingFunction
+import TauCeti.Probability.Determinantal.Kernel.HalfLine
 
 /-!
 # The Tracy–Widom distribution function `F₂`
@@ -20,8 +26,8 @@ theorem of Tracy and Widom (Anderson–Guionnet–Zeitouni, Theorem 3.1.4), it i
 distribution functions of the rescaled largest eigenvalue `n^(2/3) (λ_max - 2)` of the GUE, which
 are the Fredholm determinants on `L²(s, ∞)` of the rescaled Hermite kernels
 (`TauCeti.Probability.measureReal_gueMeasure_forall_mul_sub_orderedEigenvalues_le_eq_fredholmDet`).
-That limit theorem, and with it the monotonicity of `F₂` and its limit `0` at `-∞`, are not
-proved here.
+That limit theorem, and with it the limit `0` of `F₂` at `-∞`, are proved in
+`TauCeti.Probability.RandomMatrices.GaussianEnsemble.LargestEigenvalue.TracyWidom`.
 
 The half-line `(s, ∞)` has infinite Lebesgue measure, so the convergence and continuity results
 for bounded kernels and finite measures of `TauCeti.Probability.Determinantal.Kernel.Fredholm` do
@@ -42,6 +48,13 @@ this gives:
 * `F₂(s) → 1` as `s → ∞` (`TauCeti.tendsto_tracyWidomTwo_atTop`), since the half-lines `(s, ∞)`
   then shrink to `∅` and `det(I - K) = 1` for the zero measure.
 
+The Tracy–Widom formula `F₂(s) = exp(-∫ₛ^∞ (x - s) q(x)² dx)` expresses `F₂` through the
+Hastings–McLeod solution `q` of the Painlevé II equation, `TauCeti.hastingsMcLeod`. Its proof is in
+two steps. The Airy kernel is the Gram kernel of the translates `Ai(· + x)` in `L²(0, ∞)`, so
+`F₂(s) = exp(-∫ₛ^∞ R_t(t, t) dt)` for the resolvent kernels `R_t` of the Airy kernel on `L²(t, ∞)`
+(`TauCeti.fredholmDet_inner_restrict_Ioi`). Then `R_t(t, t) = ∫ₜ^∞ q(x)² dx`
+(`TauCeti.airyResolventDiag_eq_integral`).
+
 ## Main definitions
 
 * `TauCeti.tracyWidomTwo s`: the Tracy–Widom distribution function `F₂(s) = det(I - K_Ai)` on
@@ -52,13 +65,22 @@ this gives:
 * `TauCeti.hasSum_tracyWidomTwo`: convergence of Fredholm's series for `F₂(s)`.
 * `TauCeti.continuous_tracyWidomTwo`: `F₂` is continuous.
 * `TauCeti.tendsto_tracyWidomTwo_atTop`: `F₂(s) → 1` as `s → ∞`.
+* `TauCeti.tendsto_fredholmDet_airyKernel_Ioc`: `F₂(s)` is the limit of the Fredholm determinants
+  of the Airy kernel on `(s, R]` as `R → ∞`.
+* `TauCeti.IsDeterminantal.measureReal_count_Ioi_eq_zero_eq_tracyWidomTwo`: `F₂(s)` is the
+  probability that a determinantal point process with the Airy kernel has no point in `(s, ∞)`.
+* `TauCeti.tracyWidomTwo_eq_exp`: the Tracy–Widom formula
+  `F₂(s) = exp(-∫ₛ^∞ (x - s) q(x)² dx)`.
+* `TauCeti.hasDerivAt_tracyWidomTwo`: `F₂` has the density `F₂(s) ∫ₛ^∞ q(x)² dx`.
+* `TauCeti.tracyWidomTwo_pos`, `TauCeti.tracyWidomTwo_lt_one`, `TauCeti.strictMono_tracyWidomTwo`:
+  `F₂` is strictly increasing with values in `(0, 1)`.
 
 ## References
 
 * C. A. Tracy and H. Widom, *Level-spacing distributions and the Airy kernel*, Comm. Math. Phys.
   159 (1994), 151–174.
 * G. W. Anderson, A. Guionnet and O. Zeitouni, *An Introduction to Random Matrices*, Cambridge
-  University Press, 2010, (3.1.6), Theorem 3.1.4 and §3.4.
+  University Press, 2010, (3.1.6), Theorems 3.1.4 and 3.1.5, §3.4 and §3.8.
 -/
 
 public section
@@ -147,5 +169,114 @@ theorem tendsto_tracyWidomTwo_atTop : Tendsto tracyWidomTwo atTop (𝓝 1) := by
   rw [Measure.restrict_empty, fredholmDet_zero_measure] at h
   exact h.congr' ((eventually_ge_atTop 0).mono fun s hs ↦
     (tracyWidomTwo_eq_fredholmDet_restrict_Ioi hs).symm)
+
+/-- **`F₂` as a limit of Fredholm determinants on bounded windows**: the Fredholm determinant of
+the Airy kernel on `(s, R]` tends to `F₂(s)` as `R → ∞`. -/
+theorem tendsto_fredholmDet_airyKernel_Ioc (s : ℝ) :
+    Tendsto (fun R ↦ fredholmDet airyKernel (volume.restrict (Ioc s R))) atTop
+      (𝓝 (tracyWidomTwo s)) := by
+  obtain ⟨C, hC⟩ := exists_norm_airyKernel_le_mul s
+  -- Every point of `(s, ∞)` eventually lies in `(s, R]`.
+  have hlim : ∀ᵐ x ∂volume.restrict (Ioi s), ∀ᶠ R in atTop, x ∈ Ioc s R ↔ x ∈ Ioi s :=
+    ae_of_all _ fun x ↦ (eventually_ge_atTop x).mono fun R hR ↦ and_iff_left hR
+  have h := tendsto_fredholmDet_restrict_of_norm_le_mul (.of_forall fun R ↦ measurableSet_Ioc)
+    measurableSet_Ioi continuous_airyKernel.measurable (by fun_prop)
+    (by simpa only [neg_mul, one_mul] using lintegral_Ioi_toNNReal_exp_neg_mul_sq_ne_top one_pos s)
+    (ae_restrict_mem measurableSet_Ioi) hC hlim
+  simpa only [Measure.restrict_restrict measurableSet_Ioc, Measure.restrict_restrict
+    measurableSet_Ioi, inter_self, inter_eq_left.2 Ioc_subset_Ioi_self, ← tracyWidomTwo_def] using h
+
+/-- **The gap probability of the Airy point process on a half-line**: a determinantal point
+process with the Airy kernel and Lebesgue reference measure has no point in `(s, ∞)` with
+probability `F₂(s)`. -/
+theorem IsDeterminantal.measureReal_count_Ioi_eq_zero_eq_tracyWidomTwo {Ω : Type*}
+    [MeasurableSpace Ω] {P : Measure Ω} {N : Ω → PointMeasure ℝ}
+    (h : IsDeterminantal P N airyKernel volume) (s : ℝ) :
+    P.real {ω | (N ω).count (Ioi s) = 0} = tracyWidomTwo s := by
+  have := h.isProbabilityMeasure
+  have hK : IsAEPSDKernel airyKernel volume := isAEPSDKernel_iff.2 fun n ↦
+    ae_of_all _ fun x ↦ posSemidef_airyKernel.submatrix x
+  have hgap (R : ℝ) : P.real {ω | (N ω).count (Ioc s R) = 0} =
+      fredholmDet airyKernel (volume.restrict (Ioc s R)) := by
+    have hc : IsCompact (closure (Ioc s R)) :=
+      isCompact_Icc.of_isClosed_subset isClosed_closure
+        (closure_minimal Ioc_subset_Icc_self isClosed_Icc)
+    refine h.measureReal_count_eq_zero_eq_fredholmDet (𝕜 := ℝ) hK measurableSet_Ioc hc ?_
+    exact ((integrableOn_airyKernel_self_Ioi s).mono_set Ioc_subset_Ioi_self).lintegral_lt_top.ne
+  -- `N` has no point in `(s, ∞)` exactly when it has none in any `(s, R]`.
+  have hinter : {ω | (N ω).count (Ioi s) = 0} = ⋂ R : ℝ, {ω | (N ω).count (Ioc s R) = 0} := by
+    ext ω
+    have hU : Ioi s = ⋃ n : ℕ, Ioc s (n : ℝ) := by
+      ext x
+      simp [exists_nat_ge x]
+    simp only [mem_ofPred_eq, mem_iInter, PointMeasure.count_eq_zero_iff]
+    refine ⟨fun h R ↦ measure_mono_null Ioc_subset_Ioi_self h, fun h ↦ ?_⟩
+    rw [hU]
+    exact measure_iUnion_null fun n ↦ h n
+  have hanti : Antitone fun R : ℝ ↦ {ω | (N ω).count (Ioc s R) = 0} := fun R R' hR ω hω ↦ by
+    simp only [mem_ofPred_eq, PointMeasure.count_eq_zero_iff] at hω ⊢
+    exact measure_mono_null (Ioc_subset_Ioc_right hR) hω
+  have hmeas (R : ℝ) : MeasurableSet {ω | (N ω).count (Ioc s R) = 0} :=
+    measurableSet_eq_fun ((PointMeasure.measurable_count measurableSet_Ioc).comp h.measurable)
+      measurable_const
+  have hlim := (ENNReal.tendsto_toReal (measure_ne_top P _)).comp
+    (tendsto_measure_iInter_atTop (fun R ↦ (hmeas R).nullMeasurableSet) hanti
+      ⟨0, measure_ne_top P _⟩)
+  rw [← hinter] at hlim
+  exact tendsto_nhds_unique hlim
+    ((tendsto_fredholmDet_airyKernel_Ioc s).congr fun R ↦ (hgap R).symm)
+
+/-! ### The Painlevé II representation -/
+
+/-- The Tracy–Widom distribution function is `F₂(s) = exp(-∫ₛ^∞ R_t(t, t) dt)`, where `R_t` is the
+resolvent kernel of the Airy kernel on `L²(t, ∞)`. -/
+theorem tracyWidomTwo_eq_exp_neg_integral_airyResolventDiag (s : ℝ) :
+    tracyWidomTwo s = exp (-∫ t in Ioi s, airyResolventDiag t) := by
+  have : Fact ((2 : ℝ≥0∞) ≠ ∞) := ⟨by simp⟩
+  rw [tracyWidomTwo_def, funext₂ airyKernel_eq_inner_tailTranslate, fredholmDet_inner_restrict_Ioi
+    continuous_tailTranslate_airyAi (memLp_tailTranslate_airyAi s)
+    (by simpa only [← airyGram_def] using norm_airyGram_lt_one s)]
+  simp only [← airyGram_def, ← airyResolventDiag_def]
+
+/-- **The Tracy–Widom formula**: `F₂(s) = exp(-∫ₛ^∞ (x - s) q(x)² dx)`, where `q` is the
+Hastings–McLeod solution of the Painlevé II equation (Anderson–Guionnet–Zeitouni,
+Theorem 3.1.5). -/
+theorem tracyWidomTwo_eq_exp (s : ℝ) :
+    tracyWidomTwo s = exp (-∫ x in Ioi s, (x - s) * hastingsMcLeod x ^ 2) := by
+  rw [tracyWidomTwo_eq_exp_neg_integral_airyResolventDiag, integral_airyResolventDiag]
+
+/-- The Tracy–Widom distribution function `F₂` is everywhere positive. -/
+theorem tracyWidomTwo_pos (s : ℝ) : 0 < tracyWidomTwo s := by
+  rw [tracyWidomTwo_eq_exp]
+  exact exp_pos _
+
+/-- The logarithmic derivative of the Tracy–Widom distribution function: `(log F₂)'(s)` is the
+diagonal value `R_s(s, s) = ∫ₛ^∞ q(x)² dx` of the resolvent kernel. Since the derivative of the
+latter is `-q(s)²` (`TauCeti.hasDerivAt_airyResolventDiag`), this gives `(log F₂)'' = -q²`. -/
+theorem hasDerivAt_log_tracyWidomTwo (s : ℝ) :
+    HasDerivAt (fun s ↦ log (tracyWidomTwo s)) (airyResolventDiag s) s := by
+  simp only [tracyWidomTwo_eq_exp_neg_integral_airyResolventDiag, log_exp]
+  have hint := superexponentialDecay_airyResolventDiag.integrableOn_Ioi (s - 1)
+  have h := hint.hasDerivAt_integral_Ioi continuous_airyResolventDiag.continuousAt (sub_one_lt s)
+  simpa using h.fun_neg
+
+/-- The Tracy–Widom distribution function has the density `F₂'(s) = F₂(s) ∫ₛ^∞ q(x)² dx`, where `q`
+is the Hastings–McLeod solution of the Painlevé II equation. -/
+theorem hasDerivAt_tracyWidomTwo (s : ℝ) :
+    HasDerivAt tracyWidomTwo (tracyWidomTwo s * ∫ x in Ioi s, hastingsMcLeod x ^ 2) s := by
+  have h := (hasDerivAt_log_tracyWidomTwo s).exp
+  simp only [exp_log (tracyWidomTwo_pos _), airyResolventDiag_eq_integral] at h
+  exact h
+
+/-- The Tracy–Widom distribution function is strictly increasing. -/
+theorem strictMono_tracyWidomTwo : StrictMono tracyWidomTwo :=
+  strictMono_of_deriv_pos fun s ↦ by
+    rw [(hasDerivAt_tracyWidomTwo s).deriv, ← airyResolventDiag_eq_integral]
+    exact mul_pos (tracyWidomTwo_pos s) (airyResolventDiag_pos s)
+
+/-- The Tracy–Widom distribution function is less than `1`. -/
+theorem tracyWidomTwo_lt_one (s : ℝ) : tracyWidomTwo s < 1 :=
+  (strictMono_tracyWidomTwo (lt_add_one s)).trans_le
+    (strictMono_tracyWidomTwo.monotone.ge_of_tendsto tendsto_tracyWidomTwo_atTop _)
 
 end TauCeti

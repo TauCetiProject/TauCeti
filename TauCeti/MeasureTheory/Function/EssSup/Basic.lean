@@ -6,9 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Function.EssSup
+public import Mathlib.MeasureTheory.Function.LpSeminorm.Defs
 public import Mathlib.MeasureTheory.Measure.Support
 public import Mathlib.Topology.Semicontinuity.Basic
 
+import Mathlib.MeasureTheory.Function.LpSeminorm.Basic
 import Mathlib.MeasureTheory.Measure.OpenPos
 
 /-!
@@ -29,7 +31,9 @@ An almost everywhere bound on the absolute value of a real function, with respec
 whose almost-everywhere filter is nontrivial, is nonnegative (`TauCeti.nonneg_of_ae_abs_le`), and
 so is one on a set of nonzero measure (`TauCeti.nonneg_of_ae_restrict_abs_le`). The same holds
 for an almost everywhere bound on the norm of a function into a seminormed group
-(`TauCeti.nonneg_of_ae_restrict_norm_le`).
+(`TauCeti.nonneg_of_ae_restrict_norm_le`). An essentially bounded real function is almost
+everywhere bounded above and below (`MeasureTheory.MemLp.isBoundedUnder_le` and
+`MeasureTheory.MemLp.isBoundedUnder_ge`), as Mathlib's `ae_le_essSup` and `ae_essInf_le` require.
 
 The file also records two facts about the essential oscillation `essSup f μ - essInf f μ` of a
 real function: a function with values in an interval of length `L` has essential oscillation at
@@ -102,6 +106,21 @@ theorem nonneg_of_ae_restrict_norm_le {E : Type*} [SeminormedAddGroup E] {s : Se
     (hs : ν s ≠ 0) {g : α → E} {W : ℝ} (h : ∀ᵐ x ∂ν.restrict s, ‖g x‖ ≤ W) : 0 ≤ W :=
   nonneg_of_ae_restrict_abs_le hs (g := fun x ↦ ‖g x‖)
     (h.mono fun _ hx ↦ (abs_norm _).trans_le hx)
+
+open scoped ENNReal in
+/-- An essentially bounded real function is almost everywhere bounded above. -/
+theorem _root_.MeasureTheory.MemLp.isBoundedUnder_le {f : α → ℝ} (hf : MemLp f ∞ ν) :
+    Filter.IsBoundedUnder (· ≤ ·) (ae ν) f := by
+  obtain ⟨C, hC⟩ := eLpNormEssSup_lt_top_iff_isBoundedUnder.1
+    (eLpNorm_exponent_top hf.aestronglyMeasurable ▸ hf.eLpNorm_lt_top)
+  exact Filter.isBoundedUnder_of_eventually_le (a := (C : ℝ))
+    ((Filter.eventually_map.1 hC).mono fun x hx ↦ (Real.le_norm_self _).trans hx)
+
+open scoped ENNReal in
+/-- An essentially bounded real function is almost everywhere bounded below. -/
+theorem _root_.MeasureTheory.MemLp.isBoundedUnder_ge {f : α → ℝ} (hf : MemLp f ∞ ν) :
+    Filter.IsBoundedUnder (· ≥ ·) (ae ν) f :=
+  Filter.isBoundedUnder_le_neg.1 hf.neg.isBoundedUnder_le
 
 /-- A real function taking values almost everywhere in an interval of length `L` has essential
 oscillation at most `L`. -/

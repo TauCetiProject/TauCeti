@@ -479,9 +479,7 @@ theorem exists_pos_mul_norm_sub_le_norm_sub (h : IsStarImmersion n f) (hn : 1 �
       c * ‖(x.val : ι → ℝ) - y.val‖ ≤ ‖f x - f y‖ := by
   classical
   rcases isEmpty_or_nonempty ι with hι | hι
-  · refine ⟨1, one_pos, 1, one_pos, fun x => absurd (Realization.sum_eq_one K x) ?_⟩
-    rw [Subsingleton.elim x.val 0, Finsupp.sum_zero_index]
-    exact zero_ne_one
+  · exact ⟨1, one_pos, 1, one_pos, fun x => isEmptyElim x⟩
   choose G G' hGf hGd hGc using fun σ : Face K => exists_coord (h.1 σ) hn
   -- Uniform local bounds for each of the finitely many pairs of faces.
   choose c hc δ hδ hpair using fun p : Face K × Face K =>

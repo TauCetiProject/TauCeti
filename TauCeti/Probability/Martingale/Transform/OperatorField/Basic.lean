@@ -52,7 +52,8 @@ The adjoint pairing of the transform with a dual-valued martingale is proved in
   `TauCeti.martingaleTransform_ae_eq_of_constant_after` are the almost everywhere versions.
 * `TauCeti.martingaleTransform_add_sub_min`: at any time `n ≤ b`, the transform of a process
   started at `a`, stopped at `b` and shifted by `c` is `z c` plus the weighted differences over
-  `(a, n]`.
+  `(a, n]`; by `TauCeti.martingaleTransform_eq_add_sub_min_add`, at time `b` the transform of the
+  process itself exceeds it by `z (g a - c)`.
 
 ## References
 
@@ -194,6 +195,17 @@ theorem martingaleTransform_add_sub_min (c : Ω → E) (hab : a ≤ b) (hnb : n 
   rw [min_eq_left (h₂.trans hnb), min_eq_right h₁.le, min_eq_left (by omega : j - 1 ≤ b),
     min_eq_right (by omega : a ≤ j - 1)]
   simp
+
+variable (z v) in
+/-- The transform at time `b` of `g` started at time `a ≤ b` is the transform of the shifted
+stopped process `k ↦ c + (g (min k b) - g (min k a))` plus the initial coefficient applied to
+`g a - c`. -/
+theorem martingaleTransform_eq_add_sub_min_add (c : Ω → E) (hab : a ≤ b) (ω : Ω) :
+    martingaleTransform z v a g b ω =
+      martingaleTransform z v a (fun k ↦ c + (g (min k b) - g (min k a))) b ω +
+        z ω (g a ω - c ω) := by
+  rw [martingaleTransform_add_sub_min z v c hab le_rfl, martingaleTransform_apply, map_sub]
+  abel
 
 /-- The weighted differences of a process vanish on a stretch of times where it is constant. -/
 private theorem clm_apply_sub_eq_zero_of_constant {ω : Ω} {c d : ℤ} {x : E}

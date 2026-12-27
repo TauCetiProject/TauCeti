@@ -87,30 +87,12 @@ theorem IsRegularCone.realCharacter_eq_zero_on_face_iff {I : Type*}
     (∀ y, y ∈ F → hi.realCharacter (m : N →+ ℤ) y = 0) ↔
       ∀ ρ ∈ hσ.faceOrderIso hi F,
         (regularDualSemigroupEquiv hi hσ.toIsToricCone hb m).1 ρ = 0 := by
-  constructor
-  · intro hm ρ hρ
-    have hmem : i (primitiveGenerator hi hσ.toIsToricCone ρ) ∈ F :=
-      (hσ.mem_faceOrderIso_iff hi F ρ).mp hρ
-    have hzero := hm _ hmem
-    rw [realCharacter_apply_primitiveGenerator hi hσ.toIsToricCone hb] at hzero
-    exact_mod_cast hzero
-  · intro hm y hy
-    have hF : F.toPointedCone = PointedCone.hull ℝ
-        (i '' (primitiveGenerator hi hσ.toIsToricCone '' hσ.faceOrderIso hi F)) := by
-      rw [← hσ.faceOrderIso_symm_apply_toPointedCone hi (hσ.faceOrderIso hi F),
-        OrderIso.symm_apply_apply]
-    have hle : PointedCone.hull ℝ
-        (i '' (primitiveGenerator hi hσ.toIsToricCone '' hσ.faceOrderIso hi F)) ≤
-        PointedCone.ofSubmodule (LinearMap.ker (hi.realCharacter (m : N →+ ℤ))) := by
-      apply Submodule.span_le.2
-      rintro _ ⟨_, ⟨ρ, hρ, rfl⟩, rfl⟩
-      apply PointedCone.mem_ofSubmodule_iff.mpr
-      apply LinearMap.mem_ker.mpr
-      rw [realCharacter_apply_primitiveGenerator hi hσ.toIsToricCone hb]
-      exact_mod_cast hm ρ hρ
-    rw [← PointedCone.Face.mem_toPointedCone, hF] at hy
-    have hker := hle hy
-    rw [PointedCone.mem_ofSubmodule_iff, LinearMap.mem_ker] at hker
-    exact hker
+  refine (hσ.toIsToricCone.realCharacter_eq_zero_on_face_iff hi F m).trans
+    (forall_congr' fun ρ ↦ ?_)
+  rw [hσ.mem_faceOrderIso_iff hi F ρ]
+  refine imp_congr_right fun _ ↦ ?_
+  rw [← Int.cast_inj (α := ℝ), ← hi.realCharacter_apply,
+    realCharacter_apply_primitiveGenerator hi hσ.toIsToricCone hb]
+  norm_cast
 
 end TauCeti.Toric

@@ -22,6 +22,10 @@ rate zero form the Pinsker σ-algebra. Restricting the ambient σ-algebra to the
 and trimming the measure yields a factor of measure entropy zero. Every zero-entropy factor
 pulls back its measurable sets to the Pinsker σ-algebra, so the Pinsker factor is maximal among
 zero-entropy factors; in particular a system of measure entropy zero is its own Pinsker factor.
+At the other extreme, the Pinsker σ-algebra is trivial modulo null sets exactly when every
+nontrivial finite label has positive entropy rate
+(`TauCeti.pinsker_trivial_iff_forall_partitionEntropyRate_pos`), and then every nontrivial factor
+has positive entropy.
 -/
 
 public section
@@ -273,5 +277,59 @@ theorem measureEntropy_pinsker_trim [IsProbabilityMeasure μ] (hT : MeasurePrese
     (@MeasurePreserving.measurable X X (pinsker T μ) (pinsker T μ) T ν ν hTp) a ha
   rw [Function.comp_id] at hrate
   rw [← hrate, partitionEntropyRate_eq_zero_of_measurable_pinsker hT ha]
+
+/-! ### Trivial Pinsker σ-algebra -/
+
+/-- If the Pinsker σ-algebra is trivial, a countable label with no atom of full measure has
+positive entropy rate. -/
+theorem partitionEntropyRate_pos_of_pinsker_trivial [IsProbabilityMeasure μ]
+    (h : ∀ s, MeasurableSet[pinsker T μ] s → μ s = 0 ∨ μ s = 1) {ι : Type*} [Countable ι]
+    [MeasurableSpace ι] [MeasurableSingletonClass ι] {a : X → ι} (ha : Measurable a)
+    (hne : ∀ i, μ (a ⁻¹' {i}) ≠ 1) : 0 < partitionEntropyRate μ T a := by
+  refine pos_iff_ne_zero.2 fun hz ↦ ?_
+  have ha' := measurable_pinsker_of_partitionEntropyRate_eq_zero ha hz
+  have h0 : μ (⋃ i, a ⁻¹' {i}) = 0 := measure_iUnion_null fun i ↦
+    (h _ (ha' (measurableSet_singleton i))).resolve_right (hne i)
+  rw [← preimage_iUnion, iUnion_of_singleton, preimage_univ, measure_univ] at h0
+  exact one_ne_zero h0
+
+/-- **Trivial Pinsker σ-algebra means completely positive entropy.** For a probability-preserving
+map, every set of the Pinsker σ-algebra has measure `0` or `1` exactly when every measurable finite
+label with no atom of full measure has positive entropy rate. -/
+theorem pinsker_trivial_iff_forall_partitionEntropyRate_pos [IsProbabilityMeasure μ]
+    (hT : MeasurePreserving T μ μ) :
+    (∀ s, MeasurableSet[pinsker T μ] s → μ s = 0 ∨ μ s = 1) ↔
+      ∀ (n : ℕ) (a : X → Fin n), Measurable a → (∀ i, μ (a ⁻¹' {i}) ≠ 1) →
+        0 < partitionEntropyRate μ T a := by
+  refine ⟨fun h n a ↦ partitionEntropyRate_pos_of_pinsker_trivial h, fun h s hs ↦ ?_⟩
+  by_contra! hcon
+  -- the two-valued label with atoms `s` and `sᶜ`
+  let a : X → Fin 2 := finTwoEquiv.symm ∘ s.boolIndicator
+  have ha : Measurable[pinsker T μ] a :=
+    (measurable_of_countable finTwoEquiv.symm).comp
+      (@MeasurableSet.measurable_boolIndicator X (pinsker T μ) s hs)
+  refine (h 2 a (ha.mono pinsker_le le_rfl) fun i ↦ ?_).ne'
+    (partitionEntropyRate_eq_zero_of_measurable_pinsker hT ha)
+  have hi : a ⁻¹' {i} = s.boolIndicator ⁻¹' {finTwoEquiv i} := by
+    ext x
+    simp [a, Equiv.symm_apply_eq]
+  rw [hi]
+  cases finTwoEquiv i
+  · rw [preimage_boolIndicator_false, Ne, prob_compl_eq_one_iff (pinsker_le s hs)]
+    exact hcon.1
+  · rw [preimage_boolIndicator_true]
+    exact hcon.2
+
+/-- If the Pinsker σ-algebra is trivial, every factor with a measurable set of measure neither `0`
+nor `1` has positive entropy. -/
+theorem IsFactorMap.measureEntropy_pos_of_pinsker_trivial {Y : Type*} [MeasurableSpace Y]
+    {ν : Measure Y} {S : Y → Y} {π : X → Y} (hπ : IsFactorMap π T S μ ν)
+    (hT : QuasiMeasurePreserving T μ μ) (hS : Measurable S)
+    (h : ∀ s, MeasurableSet[pinsker T μ] s → μ s = 0 ∨ μ s = 1) {u : Set Y}
+    (hu : MeasurableSet u) (h₀ : ν u ≠ 0) (h₁ : ν u ≠ 1) : 0 < measureEntropy ν S := by
+  refine pos_iff_ne_zero.2 fun hz ↦ ?_
+  have := h _ (hπ.comap_le_pinsker_of_measureEntropy_eq_zero hT hS hz _ ⟨u, hu, rfl⟩)
+  rw [hπ.measurePreserving.measure_preimage hu.nullMeasurableSet] at this
+  exact this.elim h₀ h₁
 
 end TauCeti

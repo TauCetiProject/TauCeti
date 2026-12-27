@@ -14,10 +14,10 @@ import TauCeti.Probability.Kernel.Invariance
 /-!
 # Positive recurrence, cycle occupation measures, and Kac's theorem
 
-Let `κ : Kernel α α` be a Markov transition kernel, write `ℙ_x = markovChainLaw (dirac x) κ` for the
-path law of the chain started at `x`, and write
-`T_x⁺ = fun ω ↦ Function.hittingAfter ω {x} 1` for the
-first positive return time to `x`, with extended expectation `κ.meanReturnTime x` in `ℝ≥0∞`.
+Let `κ : Kernel α α` be a Markov transition kernel on a space with measurable singletons, write
+`ℙ_x = markovChainLaw (dirac x) κ` for the path law of the chain started at `x`, and write
+`T_x⁺ = fun ω ↦ Function.hittingAfter ω {x} 1` for the first positive return time to `x`, with
+extended expectation `κ.meanReturnTime x` in `ℝ≥0∞`.
 
 * A state `x` is *positive recurrent* (`κ.IsPositiveRecurrent x`) when `κ.meanReturnTime x < ∞`.
   Since transient states have infinite mean return time, every positive recurrent state is
@@ -35,9 +35,10 @@ first positive return time to `x`, with extended expectation `κ.meanReturnTime 
   (`IsPositiveRecurrent.of_reaches`).
 * When singletons are measurable and `κ` is irreducible with respect to counting measure
   (`[IsIrreducible Measure.count κ]`, which forces `α` to be countable), every `κ`-invariant measure
-  `μ` finite at a recurrent state `x` equals `μ {x} • κ.cycleOccupation x`. An invariant probability
-  measure therefore exists if and only if some (equivalently, on a nonempty space, every) state is
-  positive recurrent; it is unique, equals `(κ.meanReturnTime x)⁻¹ • κ.cycleOccupation x`, and
+  `μ` equals `μ {x} • κ.cycleOccupation x` at any recurrent state `x`, even if `μ {x} = ∞`. A
+  `κ`-invariant probability measure exists if and only if some (equivalently, on a nonempty space,
+  every) state is positive recurrent. It is unique, equals
+  `(κ.meanReturnTime x)⁻¹ • κ.cycleOccupation x`, and
   satisfies Kac's formula `π {x} = (κ.meanReturnTime x)⁻¹` with no aperiodicity assumption. In
   particular, every finite nonempty irreducible chain is positive recurrent and admits a unique
   invariant probability measure.
@@ -64,8 +65,12 @@ point-mass kernel `const α (dirac a)` positive recurrence holds precisely at `x
 * `ProbabilityTheory.Kernel.IsPositiveRecurrent.of_reaches` and
   `ProbabilityTheory.Kernel.Communicates.isPositiveRecurrent_iff`: positive recurrence propagates
   to reachable states.
-* `ProbabilityTheory.Kernel.Invariant.eq_smul_cycleOccupation`: uniqueness up to scaling of
-  invariant measures on irreducible chains.
+* `ProbabilityTheory.Kernel.Invariant.eq_smul_cycleOccupation`: on a counting-measure-irreducible
+  chain with measurable singletons and a recurrent state, every invariant measure is a multiple
+  of the cycle occupation measure at that state.
+* `ProbabilityTheory.Kernel.Invariant.eq_measure_univ_smul`: on a counting-measure-irreducible
+  chain with measurable singletons and an invariant probability `π`, every invariant measure
+  equals its total mass times `π`.
 * `ProbabilityTheory.Kernel.Invariant.apply_singleton_eq_inv_meanReturnTime`: Kac's formula
   `π {x} = (κ.meanReturnTime x)⁻¹`.
 * `ProbabilityTheory.Kernel.exists_invariant_probability_iff_forall_isPositiveRecurrent`,
@@ -155,9 +160,10 @@ private noncomputable def cycleStep (κ : Kernel α α) [IsMarkovKernel κ] (x :
   ((markovChainLaw (Measure.dirac x) κ).restrict
     {w | (n : WithTop ℕ) < Function.hittingAfter w {x} 1}).map fun w => w n
 
-/-- **Expected occupation measure in one return cycle** started at `x`: for a measurable set `s`,
-`κ.cycleOccupation x s` is the expected number of times `n < T_x⁺` before the first positive return
-to `x` at which the chain started at `x` visits `s`. -/
+/-- **Expected occupation measure in one return cycle** started at `x`: when `{x}` is measurable,
+for a measurable set `s`, `κ.cycleOccupation x s` is the expected number of times `n < T_x⁺` before
+the first positive return to `x` at which the chain started at `x` visits `s`. In general it is the
+sum of outer measures in `ProbabilityTheory.Kernel.cycleOccupation_apply`. -/
 noncomputable def cycleOccupation (κ : Kernel α α) [IsMarkovKernel κ] (x : α) : Measure α :=
   (markovChainLaw (Measure.dirac x) κ).occupationMeasure (fun n w => w n)
     (fun ω : ℕ → α ↦ Function.hittingAfter ω {x} 1)
@@ -188,8 +194,9 @@ theorem cycleOccupation_congr {κ η : Kernel α α} [IsMarkovKernel κ] [IsMark
   subst h
   rfl
 
-/-- On any measurable set `s`, `κ.cycleOccupation x s` sums the pre-return visit probabilities
-`ℙ_x(X_n ∈ s ∧ n < T_x⁺)`. -/
+/-- On any measurable set `s`, `κ.cycleOccupation x s` sums the measures `ℙ_x(X_n ∈ s ∧ n < T_x⁺)`
+of the pre-return visits. For measurable `{x}` these are the visit probabilities; in general they
+are outer measures. -/
 theorem cycleOccupation_apply (κ : Kernel α α) [IsMarkovKernel κ] (x : α) {s : Set α}
     (hs : MeasurableSet s) :
     κ.cycleOccupation x s =
@@ -612,14 +619,18 @@ section Irreducible
 
 variable [MeasurableSingletonClass α]
 
-/-- **Uniqueness of invariant measures up to scaling.** On a counting-measure-irreducible chain, if
-`x` is recurrent and `μ` is a `κ`-invariant measure with `μ {x} ≠ ∞`, then
-`μ = μ {x} • κ.cycleOccupation x`. -/
+/-- **Uniqueness of invariant measures up to scaling.** On a counting-measure-irreducible chain
+with measurable singletons, every invariant measure `μ` equals `μ {x} • κ.cycleOccupation x` for
+any recurrent state `x`, even when `μ {x} = ∞`. -/
 theorem Invariant.eq_smul_cycleOccupation {κ : Kernel α α} [IsMarkovKernel κ]
     [IsIrreducible Measure.count κ] {μ : Measure α} (hμ : κ.Invariant μ) {x : α}
-    (hx : κ.IsRecurrent x) (hμx : μ {x} ≠ ∞) :
-    μ = μ {x} • κ.cycleOccupation x := by
+    (hx : κ.IsRecurrent x) : μ = μ {x} • κ.cycleOccupation x := by
   have := countable_of_isIrreducible_count (κ := κ)
+  rcases eq_or_ne (μ {x}) ∞ with hμx | hμx
+  · refine Measure.ext_of_singleton fun y => ?_
+    have hxy := isIrreducible_count_iff_forall_reaches.mp ‹_› x y
+    rw [hμ.apply_singleton_eq_top_of_reaches hμx hxy, smul_apply, smul_eq_mul, hμx,
+      ENNReal.top_mul (hx.cycleOccupation_singleton_pos_of_reaches hxy).ne']
   set ν := μ {x} • κ.cycleOccupation x
   have hle : ν ≤ μ := hμ.smul_cycleOccupation_le x
   have hν : κ.Invariant ν := hx.invariant_cycleOccupation.smul (μ {x})
@@ -670,7 +681,7 @@ theorem Invariant.apply_singleton_eq_inv_meanReturnTime {κ : Kernel α α} [IsM
     (hπ : κ.Invariant π) (x : α) :
     π {x} = (κ.meanReturnTime x)⁻¹ := by
   have hx : κ.IsPositiveRecurrent x := hπ.isPositiveRecurrent x
-  have hπ_eq := hπ.eq_smul_cycleOccupation hx.isRecurrent (measure_ne_top π {x})
+  have hπ_eq := hπ.eq_smul_cycleOccupation hx.isRecurrent
   have huniv : π Set.univ = π {x} * κ.meanReturnTime x := by
     simpa [smul_apply, smul_eq_mul] using congrArg (fun ν : Measure α => ν Set.univ) hπ_eq
   rw [measure_univ] at huniv
@@ -685,16 +696,26 @@ theorem Invariant.eq_inv_meanReturnTime_smul_cycleOccupation {κ : Kernel α α}
     π = (κ.meanReturnTime x)⁻¹ • κ.cycleOccupation x := by
   have hx : κ.IsPositiveRecurrent x := hπ.isPositiveRecurrent x
   rw [← hπ.apply_singleton_eq_inv_meanReturnTime x]
-  exact hπ.eq_smul_cycleOccupation hx.isRecurrent (measure_ne_top π {x})
+  exact hπ.eq_smul_cycleOccupation hx.isRecurrent
+
+/-- On a counting-measure-irreducible chain with measurable singletons and invariant probability
+`π`, every invariant measure is its total mass times `π`, even for infinite total mass. -/
+theorem Invariant.eq_measure_univ_smul {κ : Kernel α α} [IsMarkovKernel κ]
+    [IsIrreducible Measure.count κ] {μ : Measure α} (hμ : κ.Invariant μ) {π : Measure α}
+    [IsProbabilityMeasure π] (hπ : κ.Invariant π) : μ = μ Set.univ • π := by
+  obtain ⟨x⟩ := nonempty_of_isProbabilityMeasure π
+  have hx := hπ.isPositiveRecurrent x
+  rw [hμ.eq_smul_cycleOccupation hx.isRecurrent,
+    hπ.eq_inv_meanReturnTime_smul_cycleOccupation x, smul_apply, smul_eq_mul,
+    cycleOccupation_univ, smul_smul,
+    ENNReal.mul_inv_cancel_right (κ.meanReturnTime_ne_zero x) hx.meanReturnTime_ne_top]
 
 /-- **Uniqueness of the invariant probability measure** on a counting-measure-irreducible chain. -/
 theorem invariant_eq_of_isProbabilityMeasure {κ : Kernel α α} [IsMarkovKernel κ]
     [IsIrreducible Measure.count κ] {π π' : Measure α} [IsProbabilityMeasure π]
     [IsProbabilityMeasure π'] (hπ : κ.Invariant π) (hπ' : κ.Invariant π') :
     π = π' := by
-  obtain ⟨x⟩ := nonempty_of_isProbabilityMeasure π
-  exact (hπ.eq_inv_meanReturnTime_smul_cycleOccupation x).trans
-    (hπ'.eq_inv_meanReturnTime_smul_cycleOccupation x).symm
+  simpa only [measure_univ, one_smul] using hπ.eq_measure_univ_smul hπ'
 
 /-- **Existence of an invariant probability measure via a single positive recurrent state.** -/
 theorem exists_invariant_probability_iff_exists_isPositiveRecurrent (κ : Kernel α α)

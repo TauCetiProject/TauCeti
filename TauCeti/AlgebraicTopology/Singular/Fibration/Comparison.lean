@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicTopology.Homotopy.CWApproximation.Sigma
+public import TauCeti.AlgebraicTopology.Singular.Acyclic.Space
 public import TauCeti.AlgebraicTopology.Singular.Fibration.CellFiber
 public import TauCeti.AlgebraicTopology.Singular.Fibration.Skeleton
 public import TauCeti.AlgebraicTopology.Singular.Homotopy.WeakHomotopyEquivalence
@@ -26,7 +27,9 @@ on the homology of every fibre for `q ≤ k`, then it induces an isomorphism `H�
 (`TauCeti.TopCat.isIso_singularHomologyMap_of_commSq`). In particular, if every fibre of a Serre
 fibration `p : E ⟶ B` has the `R`-homology of a point in degrees `q ≤ k`, then `p` induces an
 isomorphism `Hₖ(E; R) ≅ Hₖ(B; R)`
-(`TauCeti.TopCat.isIso_singularHomologyMap_of_isIso_fiber_to_point`). Only homology enters:
+(`TauCeti.TopCat.isIso_singularHomologyMap_of_isIso_fiber_to_point`); for integral homology in
+every degree, this asks that the fibres be acyclic spaces
+(`TauCeti.TopCat.isIso_singularHomologyMap_of_isAcyclicSpace_fiber`). Only homology enters:
 unlike `TauCeti.TopCat.isWeakHomotopyEquivalence_of_commSq`, nothing is assumed about homotopy
 groups, and the base need not be simply connected. This is the comparison theorem for Serre
 spectral sequences with an isomorphism on the first page, proved without assembling the spectral
@@ -104,6 +107,8 @@ map over a weak homotopy equivalence `g : B ⟶ B'` factors as a map over `B` in
   degree `k`.
 * `TauCeti.TopCat.isIso_singularHomologyMap_of_isZero_fiber`: the same, with the hypothesis on the
   fibres stated as path-connectedness and vanishing of positive-degree homology.
+* `TauCeti.TopCat.isIso_singularHomologyMap_of_isAcyclicSpace_fiber`: a Serre fibration with
+  acyclic fibres is an integral homology isomorphism in every degree.
 
 ## References
 
@@ -517,7 +522,7 @@ theorem isoModSerre_singularHomologyMap_of_prop_fiber (hQP : Q ≤ P) (hp : serr
   have := hconn b
   rcases eq_or_ne q 0 with rfl | hq0
   · -- In degree zero the fibre and the point are path-connected, so the map is an isomorphism.
-    have := IsIso.of_isIso_fac_right (singularHomologyMap_singularHomology₀ε (ModuleCat.of R R) t)
+    have := isIso_singularHomologyMap_zero_of_pathConnectedSpace (ModuleCat.of R R) t
     exact ⟨Q.prop_of_isZero (isZero_kernel_of_mono _), Q.prop_of_isZero (isZero_cokernel_of_epi _)⟩
   · -- In positive degrees the homology of the point vanishes: the map is zero, its kernel is the
     -- homology of the fibre and its cokernel vanishes.
@@ -594,12 +599,23 @@ theorem isIso_singularHomologyMap_of_isZero_fiber (hp : serreFibrations p) (R : 
   refine isIso_singularHomologyMap_of_isIso_fiber_to_point hp R k fun b q hq ↦ ?_
   have := hconn b
   rcases eq_or_ne q 0 with rfl | hq0
-  · -- In degree zero both augmentations are isomorphisms, and the map commutes with them.
-    exact IsIso.of_isIso_fac_right
-      (singularHomologyMap_singularHomology₀ε (ModuleCat.of R R) _)
+  · -- In degree zero the fibre and the point are path-connected.
+    exact isIso_singularHomologyMap_zero_of_pathConnectedSpace (ModuleCat.of R R) _
   · -- In positive degrees both groups vanish; the point is contractible.
     exact (hfib b q hq0 hq).isIso
       (isZero_singularHomologyFunctor_of_contractibleSpace _ (_root_.TopCat.of PUnit) hq0) _
+
+/-- **A Serre fibration with acyclic fibres is an integral homology isomorphism.** If every fibre
+of a Serre fibration `p : E ⟶ B` is an acyclic space, then `p` induces isomorphisms on integral
+singular homology in every degree. -/
+theorem isIso_singularHomologyMap_of_isAcyclicSpace_fiber (hp : serreFibrations p)
+    (hfib : ∀ b, IsAcyclicSpace (p.fiber b)) (n : ℕ) :
+    IsIso (((AlgebraicTopology.singularHomologyFunctor (ModuleCat.{u} (ULift.{u} ℤ)) n).obj
+      (ModuleCat.of (ULift.{u} ℤ) (ULift.{u} ℤ))).map p) :=
+  isIso_singularHomologyMap_of_isZero_fiber hp (ULift.{u} ℤ) n
+    (fun b ↦ (hfib b).toPathConnectedSpace) fun b q hq _ ↦ by
+      obtain ⟨q, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hq
+      exact (hfib b).isZero_singularHomology q
 
 end TopCat
 

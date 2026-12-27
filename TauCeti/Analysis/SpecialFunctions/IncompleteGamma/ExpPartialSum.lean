@@ -7,8 +7,10 @@ module
 
 public import TauCeti.Analysis.SpecialFunctions.IncompleteGamma.Basic
 import Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics
+import Mathlib.Analysis.SpecialFunctions.Stirling
 import TauCeti.Analysis.SpecialFunctions.Artanh
 import TauCeti.Analysis.SpecialFunctions.Exp.Bounds
+import TauCeti.Analysis.SpecialFunctions.Exp.RpowMul
 
 /-!
 # The normalized exponential partial sums `e^{-nx} e_n(nx)`
@@ -49,6 +51,9 @@ tail bound beyond `n + n v`, this gives
 * `TauCeti.tendsto_exp_neg_mul_sum_pow_div_factorial_of_lt_one`,
   `TauCeti.tendsto_exp_neg_mul_sum_pow_div_factorial_self`,
   `TauCeti.tendsto_exp_neg_mul_sum_pow_div_factorial_of_one_lt`: DLMF 8.11.13.
+* `TauCeti.tendsto_exp_neg_mul_pow_div_factorial`: for `x ≥ 0` the last term `e^{-nx} (nx)ⁿ / n!`
+  of the normalized partial sum tends to `0`, so the partial sums with `n` terms have the same
+  limits.
 
 ## References
 
@@ -373,5 +378,27 @@ theorem tendsto_exp_neg_mul_sum_pow_div_factorial_of_one_lt {x : ℝ} (hx : 1 < 
   refine (exp_neg_mul_sum_pow_div_factorial_le_of_le (by nlinarith)).trans_eq ?_
   rw [mul_div_cancel_left₀ _ hN.ne', show (n : ℝ) - n * x = n * (1 - x) by ring,
     Real.exp_natCast_mul, mul_pow]
+
+/-- **The last term of the normalized partial sum vanishes**: `e^{-nx} (nx)ⁿ / n! → 0` as `n → ∞`,
+for every `x ≥ 0`. -/
+theorem tendsto_exp_neg_mul_pow_div_factorial {x : ℝ} (hx : 0 ≤ x) :
+    Tendsto (fun n : ℕ => rexp (-(n * x)) * (((n : ℝ) * x) ^ n / n !)) atTop (𝓝 0) := by
+  have hlim : Tendsto (fun n : ℕ => (√(2 * π * n))⁻¹) atTop (𝓝 0) :=
+    tendsto_inv_atTop_zero.comp (tendsto_sqrt_atTop.comp
+      (tendsto_natCast_atTop_atTop.const_mul_atTop (by positivity)))
+  -- The maximum of `yⁿ e^{-y}` over `y ≥ 0` is `(n / e)ⁿ`. By Stirling's lower bound
+  -- `√(2πn) (n / e)ⁿ ≤ n!`, the term is at most `1 / √(2πn)`.
+  refine squeeze_zero' (.of_forall fun n => by positivity) ?_ hlim
+  filter_upwards [eventually_ge_atTop 1] with n hn
+  have : (0 : ℝ) < n := Nat.cast_pos.2 hn
+  have hmax : ((n : ℝ) * x) ^ n * rexp (-(n * x)) ≤ (n / rexp 1) ^ n := by
+    simpa only [Real.rpow_natCast, one_mul, mul_one] using
+      rpow_mul_exp_neg_mul_le (x := n * x) one_pos n.cast_nonneg (by positivity)
+  calc rexp (-(n * x)) * (((n : ℝ) * x) ^ n / n !)
+      = ((n : ℝ) * x) ^ n * rexp (-(n * x)) / n ! := by ring
+    _ ≤ (n / rexp 1) ^ n / (√(2 * π * n) * (n / rexp 1) ^ n) := by
+        gcongr
+        exact Stirling.le_factorial_stirling n
+    _ = (√(2 * π * n))⁻¹ := by field_simp
 
 end TauCeti

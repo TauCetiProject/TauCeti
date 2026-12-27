@@ -106,7 +106,7 @@ theorem mem_affineχ₈Subgroup_iff (g : AffineGroup (ZMod 8)) :
 
 /-- The affine group of `ZMod 8` has order `32`. -/
 theorem card_affineGroup_zmod_eight : Nat.card (AffineGroup (ZMod 8)) = 32 := by
-  rw [SemidirectProduct.card, Nat.card_eq_fintype_card, Nat.card_eq_fintype_card,
+  rw [card_affineGroup_eq_card_mul_card_units, Nat.card_zmod, Nat.card_eq_fintype_card,
     ZMod.card_units_eq_totient]
   decide
 

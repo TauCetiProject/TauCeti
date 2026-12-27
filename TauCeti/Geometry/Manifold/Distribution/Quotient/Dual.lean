@@ -9,7 +9,7 @@ public import TauCeti.Geometry.Manifold.Distribution.Quotient
 public import TauCeti.Geometry.Manifold.VectorBundle.Cotangent.Annihilator
 public import TauCeti.Geometry.Manifold.VectorBundle.Hom.Basic
 import Mathlib.Topology.Algebra.Module.Equiv.Submodule
-import TauCeti.Analysis.LocallyConvex.Polar
+import TauCeti.Analysis.LocallyConvex.Polar.Basic
 import TauCeti.Geometry.Manifold.VectorBundle.FrameTrivialization
 import TauCeti.Geometry.Manifold.VectorBundle.Section.Nonvanishing.Dual
 

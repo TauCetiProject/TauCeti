@@ -60,19 +60,12 @@ and `1` at `(0, 1)`. -/
 theorem exists_signInvariant_orderAt_ne :
     ∃ (p : MvPolynomial (Fin 2) ℝ) (S : Set (Fin 2 → ℝ)), IsConnected S ∧
       SignInvariant (fun x ↦ eval x p) S ∧ ∃ x ∈ S, ∃ y ∈ S, p.orderAt x ≠ p.orderAt y := by
-  have hX₀ (t : ℝ) : (X 0 : MvPolynomial (Fin 2) ℝ).orderAt ![0, t] = 1 := by
-    simpa using orderAt_X_sub_C (![0, t] : Fin 2 → ℝ) 0
-  have hX₁ : (X 1 : MvPolynomial (Fin 2) ℝ).orderAt ![0, 0] = 1 := by
-    simpa using orderAt_X_sub_C (![0, 0] : Fin 2 → ℝ) 1
   refine ⟨X 0 * X 1, range fun t : ℝ ↦ ![0, t],
     ⟨range_nonempty _, isPreconnected_range (by fun_prop)⟩, ?_, ![0, 0], ⟨0, rfl⟩, ![0, 1],
     ⟨1, rfl⟩, ?_⟩
   · rw [signInvariant_def]
     rintro _ ⟨s, rfl⟩ _ ⟨t, rfl⟩
     simp
-  · have h₁ : (X 1 : MvPolynomial (Fin 2) ℝ).orderAt ![0, 1] = 0 := by
-      simp [orderAt_eq_zero_iff]
-    rw [orderAt_mul, orderAt_mul, hX₀, hX₀, hX₁, h₁]
-    decide
+  · simp [orderAt_mul]
 
 end TauCeti

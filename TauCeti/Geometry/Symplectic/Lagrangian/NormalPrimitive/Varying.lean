@@ -225,12 +225,12 @@ theorem normalPrimitiveForm_apply (x : V) (v : Fin 1 → V) :
   (rfl)
 
 /-- The exterior derivative of the normal primitive is the alternation of its derivative:
-`dβ_x(v, w) = dβ_x(v)(w) - dβ_x(w)(v)`. -/
-theorem extDeriv_normalPrimitiveForm_apply {x : V}
-    (hβ : DifferentiableAt ℝ (h.normalPrimitive J G) x) (v w : V) :
+`dβ_x(v, w) = dβ_x(v)(w) - dβ_x(w)(v)`. This formula also respects the derivative's junk-value
+convention. -/
+theorem extDeriv_normalPrimitiveForm_apply (x v w : V) :
     extDeriv (h.normalPrimitiveForm J G) x ![v, w] =
       fderiv ℝ (h.normalPrimitive J G) x v w - fderiv ℝ (h.normalPrimitive J G) x w v :=
-  TauCeti.extDeriv_ofSubsingletonLIE_apply_pair hβ v w
+  TauCeti.extDeriv_ofSubsingletonLIE_apply_pair x v w
 
 /-- **The exterior derivative of the normal primitive along `L`.** At `y ∈ L`,
 `dβ_y(v, w) = G(y)(P (J(y) (v - P v)), P w) - G(y)(P (J(y) (w - P w)), P v)`. -/
@@ -239,10 +239,7 @@ theorem extDeriv_normalPrimitiveForm_of_mem {y : V} (hy : y ∈ L) (hJ : Differe
     extDeriv (h.normalPrimitiveForm J G) y ![v, w] =
       G y (L.projectionL F h (J y (v - L.projectionL F h v))) (L.projectionL F h w) -
         G y (L.projectionL F h (J y (w - L.projectionL F h w))) (L.projectionL F h v) := by
-  have hPy : L.projectionL F h y = y := (projectionL_eq_self_iff h y).2 hy
-  have hJ' : DifferentiableAt ℝ J (L.projectionL F h y) := by rwa [hPy]
-  have hG' : DifferentiableAt ℝ G (L.projectionL F h y) := by rwa [hPy]
-  rw [h.extDeriv_normalPrimitiveForm_apply (h.differentiableAt_normalPrimitive hJ' hG'),
+  rw [h.extDeriv_normalPrimitiveForm_apply,
     h.fderiv_normalPrimitive_apply_of_mem hy hJ hG, h.fderiv_normalPrimitive_apply_of_mem hy hJ hG]
 
 /-- **The taming identity along `L`.** At `y ∈ L`, if `J(y)` maps `L` into `F` and `F` into `L`
@@ -323,10 +320,9 @@ theorem exists_pos_forall_extDeriv_normalPrimitiveForm_pos [FiniteDimensional �
     (ContinuousLinearMap.id ℝ _ -
       (ContinuousLinearMap.flipₗᵢ ℝ V V ℝ).toContinuousLinearEquiv.toContinuousLinearMap
       ).continuous.comp_continuousOn hd
-  have hdβ {x : V} (hx : x ∈ U) (v : V) :
+  have hdβ (x v : V) :
       extDeriv (h.normalPrimitiveForm J G) x ![v, J x v] = B x v (J x v) := by
-    rw [h.extDeriv_normalPrimitiveForm_apply
-      ((hβ.differentiableOn one_ne_zero x hx.2).differentiableAt (hPW.mem_nhds hx.2))]
+    rw [h.extDeriv_normalPrimitiveForm_apply]
     simp [B, β]
   -- Taming of `J(x)` by `B x` is an open condition on `(B x, J x)`, and it holds on `K`.
   set O := U ∩ (fun x ↦ (B x, J x)) ⁻¹' {p | ∀ u, u ≠ 0 → 0 < p.1 u (p.2 u)}
@@ -338,14 +334,14 @@ theorem exists_pos_forall_extDeriv_normalPrimitiveForm_pos [FiniteDimensional �
     have hyW : y ∈ W := hKW hy
     have hyU : y ∈ U := ⟨hyW, by rwa [mem_preimage, (projectionL_eq_self_iff h y).2 (hKL hy)]⟩
     refine ⟨hyU, fun v hv ↦ ?_⟩
-    rw [← hdβ hyU]
+    rw [← hdβ y]
     exact h.extDeriv_normalPrimitiveForm_pos_of_mem (hKL hy)
       ((hJ.differentiableOn one_ne_zero y hyW).differentiableAt (hW.mem_nhds hyW))
       ((hG.differentiableOn one_ne_zero y hyW).differentiableAt (hW.mem_nhds hyW))
       (hJL y hy) (hJF y hy) (hJJ y hy) (hGpos y hy) hv
   obtain ⟨δ, hδ, hδO⟩ := hK.exists_thickening_subset_open hO hKO
   refine ⟨δ, hδ, fun x hx v hv ↦ ?_⟩
-  rw [hdβ (hδO hx).1]
+  rw [hdβ x]
   exact (hδO hx).2 v hv
 
 /-- **The constant model.** For a constant almost complex structure `J₀`, with `L` maximal totally

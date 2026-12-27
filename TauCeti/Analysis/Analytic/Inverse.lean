@@ -10,6 +10,10 @@ public import Mathlib.Analysis.Calculus.ImplicitFunction.ProdDomain
 public import TauCeti.Analysis.Calculus.InverseFunctionTheorem
 public import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Invertible
 import TauCeti.Analysis.Calculus.FDeriv.Prod
+import TauCeti.Analysis.Calculus.ImplicitFunction.Data
+
+-- Mathlib does not export the coordinate projections of implicitFunctionDataOfComplemented.
+import all Mathlib.Analysis.Calculus.Implicit
 
 /-!
 # The analytic inverse and implicit function theorems
@@ -31,7 +35,8 @@ simple zero, the zeros of `f` form the graph of an analytic function of `w`
 (`AnalyticAt.exists_analyticAt_eventually_eq_zero_iff`).
 
 Everything holds over an arbitrary nontrivially normed field `𝕜`, in particular over `ℝ` and
-`ℂ`; the implicit root theorem asks `𝕜` to be complete.
+`ℂ`; the implicit root theorem and the finite-dimensional target specialization ask
+`𝕜` to be complete.
 
 ## Main results
 
@@ -42,6 +47,9 @@ Everything holds over an arbitrary nontrivially normed field `𝕜`, in particul
 * `ImplicitFunctionData.analyticAt_implicitFunction` and
   `HasStrictFDerivAt.analyticAt_implicitFunctionOfProdDomain`: the **analytic implicit function
   theorem**.
+* `HasStrictFDerivAt.analyticAt_implicitFunctionOfComplemented` and
+  `HasStrictFDerivAt.analyticAt_implicitFunction` give joint analyticity in the level and
+  kernel coordinates for a surjective derivative.
 * `AnalyticAt.exists_analyticAt_eventually_eq_zero_iff`: the **analytic implicit root theorem**.
 
 ## References
@@ -139,6 +147,31 @@ theorem analyticAt_implicitFunction {φ : ImplicitFunctionData 𝕜 E F G}
 end ImplicitFunctionData
 
 namespace HasStrictFDerivAt
+
+/-- For an analytic map with surjective derivative and complemented kernel, the implicit
+function is analytic jointly in the value of the map and the kernel coordinate. -/
+theorem analyticAt_implicitFunctionOfComplemented [CompleteSpace F] {f : E → F}
+    {D : E →L[𝕜] F} {a : E} (hd : HasStrictFDerivAt f D a) (hr : D.range = ⊤)
+    (hker : D.ker.ClosedComplemented) (hf : AnalyticAt 𝕜 f a) :
+    AnalyticAt 𝕜 (hd.implicitFunctionOfComplemented f D hr hker).uncurry (f a, 0) := by
+  rw [hd.implicitFunctionOfComplemented_def]
+  let φ := hd.implicitFunctionDataOfComplemented f D hr hker
+  have hpt : φ.prodFun φ.pt = (f a, 0) := by simp [φ, ImplicitFunctionData.prodFun_apply]
+  rw [← hpt]
+  exact φ.analyticAt_implicitFunction (by simpa [φ] using hf) (by
+    simp only [φ, implicitFunctionDataOfComplemented]
+    exact ((Classical.choose hker).analyticAt _).comp (analyticAt_id.sub analyticAt_const))
+
+/-- The implicit function of an analytic submersion to a finite-dimensional space
+is analytic jointly in the value of the map and the kernel coordinate. -/
+theorem analyticAt_implicitFunction [CompleteSpace 𝕜] [FiniteDimensional 𝕜 F]
+    {f : E → F} {D : E →L[𝕜] F} {a : E} (hd : HasStrictFDerivAt f D a)
+    (hr : D.range = ⊤) (hf : AnalyticAt 𝕜 f a) :
+    AnalyticAt 𝕜 (hd.implicitFunction f D hr).uncurry (f a, 0) := by
+  have := FiniteDimensional.completeSpace 𝕜 F
+  rw [hd.implicitFunction_eq_implicitFunctionOfComplemented]
+  exact hd.analyticAt_implicitFunctionOfComplemented hr
+    D.ker_closedComplemented_of_finiteDimensional_range hf
 
 variable [CompleteSpace F] {E₁ : Type*} [NormedAddCommGroup E₁] [NormedSpace 𝕜 E₁]
   [CompleteSpace E₁] {f : E₁ × E → F} {f'u : E₁ × E →L[𝕜] F} {u : E₁ × E}

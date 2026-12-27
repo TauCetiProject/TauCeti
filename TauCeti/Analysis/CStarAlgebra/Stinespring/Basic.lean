@@ -284,7 +284,8 @@ noncomputable def leftMulPreStinespring (c : A) : φ.PreStinespring →L[ℂ] φ
   | tmul c ξ => simp [mul_assoc]
   | add s₁ s₂ hs₁ hs₂ => simp [map_add, hs₁, hs₂]
 
-private theorem completion_ext {S T : φ.Stinespring →L[ℂ] φ.Stinespring}
+/-- Two operators on `φ.Stinespring` that agree on the classes `[a ⊗ ξ]` are equal. -/
+theorem ext_toPreStinespring_tmul {S T : φ.Stinespring →L[ℂ] φ.Stinespring}
     (h : ∀ a ξ, S (φ.toPreStinespring (a ⊗ₜ[ℂ] ξ)) = T (φ.toPreStinespring (a ⊗ₜ[ℂ] ξ))) :
     S = T := by
   ext x
@@ -299,16 +300,16 @@ private theorem completion_ext {S T : φ.Stinespring →L[ℂ] φ.Stinespring}
 /-- The canonical Stinespring `⋆`-representation of `A` on `φ.Stinespring`. -/
 noncomputable def stinespringHom : A →⋆ₙₐ[ℂ] (φ.Stinespring →L[ℂ] φ.Stinespring) where
   toFun a := (φ.leftMulPreStinespring a).completion
-  map_smul' m a := completion_ext φ fun b ξ => by
+  map_smul' m a := ext_toPreStinespring_tmul φ fun b ξ => by
     rw [ContinuousLinearMap.completion_apply_coe, leftMulPreStinespring_tmul, smul_mul_assoc,
       ← smul_tmul', map_smul, UniformSpace.Completion.coe_smul, MonoidHom.id_apply, smul_apply,
       ContinuousLinearMap.completion_apply_coe, leftMulPreStinespring_tmul]
-  map_zero' := completion_ext φ fun b ξ => by
+  map_zero' := ext_toPreStinespring_tmul φ fun b ξ => by
     simp [ContinuousLinearMap.completion_apply_coe, zero_tmul]
-  map_add' a b := completion_ext φ fun c ξ => by
+  map_add' a b := ext_toPreStinespring_tmul φ fun c ξ => by
     simp [ContinuousLinearMap.completion_apply_coe, add_mul, add_tmul,
       UniformSpace.Completion.coe_add]
-  map_mul' a b := completion_ext φ fun c ξ => by
+  map_mul' a b := ext_toPreStinespring_tmul φ fun c ξ => by
     simp [ContinuousLinearMap.completion_apply_coe]
   map_star' a := (ContinuousLinearMap.eq_adjoint_iff _ _).mpr fun x y => by
     induction x, y using UniformSpace.Completion.induction_on₂ with
@@ -588,7 +589,7 @@ variable {D : Type u} [CStarAlgebra D] [PartialOrder D] [StarOrderedRing D]
   (φ : D →CP (H →L[ℂ] H))
 
 @[simp] theorem stinespringHom_one : φ.stinespringHom 1 = 1 :=
-  completion_ext φ fun a ξ => by
+  ext_toPreStinespring_tmul φ fun a ξ => by
     simp [stinespringHom_apply, ContinuousLinearMap.completion_apply_coe]
 
 /-- The unital Stinespring `⋆`-representation of a unital C⋆-algebra `D` on `φ.Stinespring`. -/

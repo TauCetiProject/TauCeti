@@ -149,6 +149,20 @@ theorem apply_comp_ringHom_iff (hS : IsUniformlySemialgebraic S)
   obtain ⟨m, p, Φ, h⟩ := hS
   simp only [h, MvPolynomial.aeval_ringHom_comp, f.strictMono_of_isRealClosed.sign_comp]
 
+/-- A uniformly semialgebraic property without parameters has the same truth value in every
+ordered real closed field: its description is a condition on the signs of integer constants. -/
+theorem apply_iff_apply_of_isEmpty [IsEmpty σ] (hS : IsUniformlySemialgebraic S)
+    (R R' : Type u) [Field R] [LinearOrder R] [IsStrictOrderedRing R] [IsRealClosed R]
+    [Field R'] [LinearOrder R'] [IsStrictOrderedRing R'] [IsRealClosed R']
+    (x : σ → R) (x' : σ → R') :
+    S R x ↔ S R' x' := by
+  obtain ⟨m, p, Φ, h⟩ := hS
+  have hsign (K : Type u) [Field K] [LinearOrder K] [IsStrictOrderedRing K] (y : σ → K)
+      (i : Fin m) : sign (aeval y (p i)) = sign ((p i).coeff 0) := by
+    conv_lhs => rw [MvPolynomial.eq_C_of_isEmpty (p i)]
+    simp
+  simp only [h, hsign]
+
 end IsUniformlySemialgebraic
 
 /-! ## Specializing polynomial families -/

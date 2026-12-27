@@ -8,6 +8,7 @@ module
 public import TauCeti.Topology.MetricSpace.Length
 public import TauCeti.Topology.Path.Variation
 public import Mathlib.Topology.EMetricSpace.Lipschitz
+import TauCeti.Topology.Homotopy.Path
 
 /-!
 # The intrinsic distance
@@ -35,6 +36,16 @@ on a compact interval `[a, b]` bounds the intrinsic distance between its endpoin
 * `Path.intrinsicEDist_le_eVariationOn`, `TauCeti.le_intrinsicEDist_iff` and
   `TauCeti.intrinsicEDist_lt_iff`: bounds through the lengths of the joining paths.
 * `TauCeti.edist_le_intrinsicEDist`: the intrinsic distance dominates the original distance.
+* `TauCeti.intrinsicEDist_eq_zero_iff`: intrinsic distance is zero exactly at zero original
+  distance.
+* `TauCeti.le_mul_intrinsicEDist_of_locally_le`: a local upper bound by a nonzero factor times the
+  original distance gives a global bound by the intrinsic distance for a function satisfying the
+  triangle inequality.
+* `LipschitzWith.intrinsicEDist_le`: Lipschitz maps preserve their Lipschitz bound for intrinsic
+  distances.
+* `TauCeti.intrinsicEDist_le_edist_of_locally_edist_le`: locally Lipschitz maps from a length
+  space bound the intrinsic distance between images by the same Lipschitz constant times the
+  distance in the source.
 * `TauCeti.intrinsicEDist_comm` and `TauCeti.intrinsicEDist_triangle`: symmetry and the triangle
   inequality.
 * `TauCeti.intrinsicEDist_eq_iInf_isCurveJoining` and
@@ -54,7 +65,7 @@ on a compact interval `[a, b]` bounds the intrinsic distance between its endpoin
 public noncomputable section
 
 open Set
-open scoped ENNReal Topology unitInterval
+open scoped BigOperators ENNReal NNReal Topology unitInterval
 
 namespace TauCeti
 
@@ -113,6 +124,81 @@ theorem intrinsicEDist_triangle (x y z : X) :
   ENNReal.le_iInf_add_iInf fun γ δ ↦
     (γ.trans δ).intrinsicEDist_le_eVariationOn.trans_eq (Path.eVariationOn_trans γ δ)
 
+/-- A function satisfying the triangle law and locally bounded by a nonzero factor `c` times
+the distance is bounded everywhere by `c` times the intrinsic distance. -/
+theorem le_mul_intrinsicEDist_of_locally_le {d : X → X → ℝ≥0∞}
+    (htriangle : ∀ x y z, d x z ≤ d x y + d y z) {c : ℝ≥0∞} (hc₀ : c ≠ 0)
+    (hloc : ∀ x : X, ∃ U, IsOpen U ∧ x ∈ U ∧
+      ∀ a ∈ U, ∀ b ∈ U, d a b ≤ c * edist a b) (x y : X) :
+    d x y ≤ c * intrinsicEDist x y := by
+  by_cases hc₁ : c = ⊤
+  · subst c
+    by_cases hxy : intrinsicEDist x y = 0
+    · obtain ⟨U, hU, hx, hle⟩ := hloc x
+      have hed : edist x y = 0 := nonpos_iff_eq_zero.mp ((edist_le_intrinsicEDist x y).trans_eq hxy)
+      have hy := ((EMetric.inseparable_iff.mpr hed).mem_open_iff hU).mp hx
+      simpa only [hxy, hed, mul_zero] using hle x hx y hy
+    · simp [ENNReal.top_mul, hxy]
+  rw [intrinsicEDist_def, ENNReal.mul_iInf_of_ne hc₀ hc₁]
+  refine le_iInf fun γ ↦ ?_
+  obtain ⟨n, part, hsub⟩ := γ.exists_partition_with_property
+    (fun U ↦ ∀ a ∈ U, ∀ b ∈ U, d a b ≤ c * edist a b) (fun z _ ↦ hloc z)
+  let t (k : ℕ) : I := part.t ⟨min k n, Nat.lt_succ_of_le (min_le_right _ _)⟩
+  have ht : Monotone t := fun a b hab ↦
+    part.mono (show min a n ≤ min b n from min_le_min_right n hab)
+  have hsum (k : ℕ) (hk : k ≤ n) : d x (γ (t k)) ≤
+      ∑ i ∈ Finset.range k, c * edist (γ (t (i + 1))) (γ (t i)) := by
+    induction k with
+    | zero =>
+      obtain ⟨U, _, hx, hle⟩ := hloc x
+      simpa [t] using hle x hx x hx
+    | succ k ih =>
+      have hkn : k < n := by omega
+      let i : Fin n := ⟨k, hkn⟩
+      obtain ⟨U, _, hle, hmap⟩ := hsub i
+      have hi₀ : t k = part.t i.castSucc := by simp [t, i, min_eq_left hkn.le]
+      have hi₁ : t (k + 1) = part.t i.succ := by simp [t, i, min_eq_left hk]
+      have hmono := part.t_castSucc_le_succ i
+      rw [Finset.sum_range_succ, edist_comm (γ (t (k + 1)))]
+      refine (htriangle _ _ _).trans (add_le_add (ih (by omega)) ?_)
+      rw [hi₀, hi₁]
+      exact hle _ (hmap ⟨le_rfl, hmono⟩) _ (hmap ⟨hmono, le_rfl⟩)
+  have hfinal := hsum n le_rfl
+  have ht₁ : t n = 1 := by
+    rw [show t n = part.t (Fin.last n) by simp [t, Fin.last], part.t_last]
+  rw [ht₁, γ.target, ← Finset.mul_sum] at hfinal
+  exact hfinal.trans (mul_le_mul_right (eVariationOn.sum_le ht fun _ ↦ mem_univ _) c)
+
+/-- Intrinsic distance is zero exactly when the original distance is zero, even for distinct
+points in a pseudometric space. -/
+@[simp]
+theorem intrinsicEDist_eq_zero_iff {x y : X} : intrinsicEDist x y = 0 ↔ edist x y = 0 := by
+  refine ⟨fun h ↦ nonpos_iff_eq_zero.mp ((edist_le_intrinsicEDist x y).trans_eq h), fun hxy ↦ ?_⟩
+  obtain ⟨δ, hδ⟩ := (EMetric.inseparable_iff.mpr hxy).joinedIn
+    (F := {x, y}) (by simp) (by simp)
+  refine nonpos_iff_eq_zero.mp (δ.intrinsicEDist_le_eVariationOn.trans_eq
+    ((eVariationOn.eq_zero_iff _).mpr ?_))
+  intro a _ b _
+  rcases (show δ a = x ∨ δ a = y by simpa using hδ a) with ha | ha <;>
+    rcases (show δ b = x ∨ δ b = y by simpa using hδ b) with hb | hb <;>
+      simp [ha, hb, hxy, edist_comm y x]
+
+/-- A Lipschitz map satisfies the same Lipschitz bound for intrinsic distance. -/
+theorem _root_.LipschitzWith.intrinsicEDist_le {Y : Type*} [PseudoEMetricSpace Y]
+    {K : ℝ≥0} {f : X → Y} (hf : LipschitzWith K f) (x y : X) :
+    intrinsicEDist (f x) (f y) ≤ K * intrinsicEDist x y := by
+  by_cases hK : K = 0
+  · subst K
+    simp only [ENNReal.coe_zero, zero_mul]
+    exact (intrinsicEDist_eq_zero_iff.mpr (nonpos_iff_eq_zero.mp (by
+      simpa only [ENNReal.coe_zero, zero_mul] using hf x y))).le
+  rw [intrinsicEDist_def x y,
+    ENNReal.mul_iInf_of_ne (by exact_mod_cast hK) ENNReal.coe_ne_top]
+  refine le_iInf fun γ ↦ ?_
+  refine (γ.map hf.continuous).intrinsicEDist_le_eVariationOn.trans ?_
+  simpa only [Path.map_coe] using
+    (hf.lipschitzOnWith (s := univ)).comp_eVariationOn_le (g := γ) (s := univ) (mapsTo_univ _ _)
+
 /-- The intrinsic distance is the infimum of the lengths on `[0, 1]` of the curves `γ : ℝ → X`
 joining `x` to `y` there. -/
 theorem intrinsicEDist_eq_iInf_isCurveJoining (x y : X) :
@@ -142,6 +228,22 @@ theorem isLengthSpace_iff_edist_eq_intrinsicEDist :
     IsLengthSpace X ↔ ∀ x y : X, edist x y = intrinsicEDist x y := by
   simp only [intrinsicEDist_eq_iInf_isCurveJoining]
   exact ⟨fun h ↦ h.edist_eq_iInf, fun h ↦ ⟨h⟩⟩
+
+/-- A locally `K`-Lipschitz map (`K ≠ 0`) from a length space bounds the intrinsic distance between
+its images by `K` times the distance in the source. -/
+theorem intrinsicEDist_le_edist_of_locally_edist_le {A B : Type*}
+    [sourceMetric : PseudoEMetricSpace A] [targetMetric : PseudoEMetricSpace B]
+    (hlength : IsLengthSpace A) {f : A → B} {K : ℝ≥0} (hK : K ≠ 0)
+    (hloc : ∀ z : A, ∃ U, IsOpen U ∧ z ∈ U ∧
+      ∀ a ∈ U, ∀ b ∈ U, edist (f a) (f b) ≤ K * edist a b) (x y : A) :
+    intrinsicEDist (f x) (f y) ≤ K * edist x y := by
+  have hdist := isLengthSpace_iff_edist_eq_intrinsicEDist.mp hlength
+  have hLip : LipschitzWith K f := fun a b ↦ by
+    have hab := le_mul_intrinsicEDist_of_locally_le (d := fun u v ↦ edist (f u) (f v))
+      (fun _ _ _ ↦ edist_triangle _ _ _)
+      (by exact_mod_cast hK) hloc a b
+    simpa only [← hdist a b] using hab
+  simpa only [← hdist x y] using hLip.intrinsicEDist_le x y
 
 end PseudoEMetric
 

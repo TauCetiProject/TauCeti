@@ -14,6 +14,22 @@ An affine family `B * X + C` with invertible direction Gram matrix splits into a
 translated family in the column space of `B` and a constant orthogonal residual.
 The resulting Gram identity reduces integrals over such a family to a square change
 of variables on the parameter matrix `X`.
+
+The same normal equation solves for prescribed products with the columns of `B`
+(`Matrix.exists_conjTranspose_mul_eq_and_map_eq`): if `Bᴴ * B` is invertible, some `η` has
+`ηᴴ * B = w`. If moreover a ring homomorphism `f` commuting with `star` maps `w` to
+`(B.map f * s)ᴴ * B.map f`, then `η` can be chosen with `η.map f = B.map f * s`. Applied to the
+embedding of a number field in its finite adeles, this compares a solution over the adeles with
+one over the field.
+
+## Attribution
+
+`Matrix.exists_conjTranspose_mul_eq_and_map_eq` is adapted from the proof of
+`New.Filling.exists_conjTranspose_mul_eq_of_row_mem` in
+`src/New/Spanning/RemainingTerms/FrameParts.lean` of leanprover-community/riemann-hypothesis at
+`bc0e48a9c6` (https://github.com/leanprover-community/riemann-hypothesis, Apache 2.0, Copyright
+2026 Anthropic, PBC, descended from https://github.com/lsernau/grh-lean); there the target is the
+finite adeles of a CM field and `s` is integral.
 -/
 
 public section
@@ -51,5 +67,28 @@ theorem conjTranspose_mul_self_mul_add_eq_add_of_isUnit_det {ι κ ν A : Type*}
     _ = _ := by
       dsimp only [Y]
       simp only [conjTranspose_mul, Matrix.mul_assoc]
+
+/-- Let the columns of `B` have an invertible Gram matrix `Bᴴ * B`, and let `w` be a matrix of
+prescribed products. Then some matrix `η` has the products `ηᴴ * B = w` with the columns of `B`.
+If `f` is a ring homomorphism commuting with `star` and `w` maps under `f` to the products
+`(B s)ᴴ B` of the columns of `B s`, for some matrix `s` over the target, then `η` can be taken
+with `η` mapping to `B s` under `f`. -/
+theorem exists_conjTranspose_mul_eq_and_map_eq {ι ν κ R S : Type*} [Fintype ι] [DecidableEq ι]
+    [Fintype ν] [CommRing R] [StarRing R] [Semiring S] [StarRing S] {B : Matrix ν ι R}
+    (hB : IsUnit (Bᴴ * B).det) (w : Matrix κ ι R) {f : R →+* S}
+    (hf : ∀ a, f (star a) = star (f a)) {s : Matrix ι κ S}
+    (hw : w.map f = (B.map f * s)ᴴ * B.map f) :
+    ∃ η : Matrix ν κ R, ηᴴ * B = w ∧ η.map f = B.map f * s := by
+  -- The matrix `η = B (Bᴴ B)⁻¹ wᴴ` lies in the column space of `B` and has the products `w`.
+  refine ⟨B * (Bᴴ * B)⁻¹ * wᴴ, ?_, ?_⟩
+  · simp [conjTranspose_nonsing_inv, Matrix.mul_assoc, nonsing_inv_mul _ hB]
+  · have hG : ((Bᴴ * B)⁻¹).map f * ((B.map f)ᴴ * B.map f) = 1 := by
+      rw [← conjTranspose_map f hf, ← Matrix.map_mul, ← Matrix.map_mul, nonsing_inv_mul _ hB,
+        Matrix.map_one f f.map_zero f.map_one]
+    calc (B * (Bᴴ * B)⁻¹ * wᴴ).map f
+        = B.map f * (((Bᴴ * B)⁻¹).map f * ((B.map f)ᴴ * B.map f)) * s := by
+          rw [Matrix.map_mul, Matrix.map_mul, conjTranspose_map f hf, hw]
+          simp only [conjTranspose_mul, conjTranspose_conjTranspose, Matrix.mul_assoc]
+      _ = B.map f * s := by rw [hG, Matrix.mul_one]
 
 end Matrix

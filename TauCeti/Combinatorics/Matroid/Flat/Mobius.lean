@@ -7,16 +7,16 @@ module
 
 public import Mathlib.Combinatorics.Enumerative.IncidenceAlgebra
 public import TauCeti.Combinatorics.Matroid.Flat.Lattice
-import TauCeti.Data.Finset.Basic
+import TauCeti.Combinatorics.Enumerative.IncidenceAlgebra.Crosscut
 
 /-!
 # The Möbius function of the lattice of flats
 
 For a finite loopless matroid, `Matroid.Flat.mu_bot_eq_sum` expresses `μ(⊥, F)` over any ring
-as the sum of `(-1)^|A|` over ground subsets `A` with closure `F`. Summing over all flats below
-or equal to `G` gives the alternating sum over the subsets of `G`, which vanishes unless
-`G` is the empty flat. This identity gives the weights in the expansion of the characteristic
-polynomial over flats.
+as the sum of `(-1)^|A|` over ground subsets `A` with closure `F`. This is the dual crosscut theorem
+for the closures of the elements of the ground set, whose join over `A` is the closure of `A`; the
+closures are not the bottom flat because there are no loops. The identity gives the weights in the
+expansion of the characteristic polynomial over flats.
 
 ## References
 
@@ -40,24 +40,18 @@ theorem mu_bot_eq_sum {R : Type*} [Ring R] [M.Loopless] [DecidableEq M.Flat] (F 
     IncidenceAlgebra.mu R ⊥ F =
       ∑ A ∈ M.ground_finite.toFinset.powerset with Flat.closure M (A : Finset α) = F,
         (-1 : R) ^ #A := by
-  symm
-  refine (IncidenceAlgebra.moebius_inversion_bot
-    (fun G ↦ ∑ A ∈ M.ground_finite.toFinset.powerset with Flat.closure M (A : Finset α) = G,
-      (-1 : R) ^ #A) (fun G ↦ if G = ⊥ then 1 else 0) ?_ F).trans ?_
-  · intro G
-    rw [sum_fiberwise_eq_sum_filter _ _ (fun A : Finset α ↦ Flat.closure M A)]
-    symm
-    -- The subsets with closure below G are exactly the subsets of G.
-    trans ∑ A ∈ (M.set_finite G G.coe_subset_ground).toFinset.powerset, (-1 : R) ^ #A
-    · refine sum_congr ?_ fun _ _ ↦ rfl
-      ext A
-      simp only [mem_filter, mem_powerset, Set.Finite.subset_toFinset, mem_Iic]
-      exact ⟨fun h ↦ (Flat.closure_le_iff h.1).mp h.2,
-        fun h ↦ ⟨h.trans G.coe_subset_ground, Flat.closure_le_of_subset h⟩⟩
-    -- The alternating sum detects the empty set, which is the bottom flat by looplessness.
-    classical
-    simp only [sum_powerset_neg_one_pow_card_of_ring, Set.Finite.toFinset_eq_empty,
-      ← M.loops_eq_empty, ← Flat.coe_bot, SetLike.coe_set_eq]
-  · simp [mul_ite]
+  rw [IncidenceAlgebra.mu_bot_eq_sum_crosscut_dual M.ground_finite.toFinset
+    (fun e ↦ Flat.closure M {e}) (fun e he h ↦ ?_) fun G hG _ ↦ ?_]
+  · -- The join of the closures of the elements of `A` is the closure of `A`.
+    have hsup (A : Finset α) : (A.sup fun e ↦ Flat.closure M {e}) = Flat.closure M A := by
+      have h := M.closure_biUnion_closure_eq_closure_biUnion (fun e ↦ {e}) (A : Set α)
+      rw [Set.biUnion_of_singleton] at h
+      refine SetLike.coe_injective ?_
+      simpa [Finset.sup_eq_iSup, M.closure_iUnion_closure_eq_closure_iUnion] using h
+    simp only [hsup]
+  · have he : {e} ⊆ M.E := by simpa using he
+    simpa [M.loops_eq_empty] using (closure_le_iff he).1 h.le
+  · obtain ⟨e, he, -⟩ := exists_mem_notMem_of_lt (bot_lt_iff_ne_bot.2 hG)
+    exact ⟨e, by simpa using G.coe_subset_ground he, closure_le_of_subset (by simpa using he)⟩
 
 end Matroid.Flat

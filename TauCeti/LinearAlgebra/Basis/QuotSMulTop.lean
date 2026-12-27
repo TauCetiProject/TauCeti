@@ -35,14 +35,13 @@ theorem bijective_mapQSMulTop_of_lift {c : ι → N} (hc : span R (Set.range c) 
     {f : N →ₗ[R] M}
     (hf : ∀ i, Submodule.Quotient.mk (f (c i)) = b i) :
     Bijective (I.mapQSMulTop f) := by
-  let w := fun i ↦ Submodule.Quotient.mk (p := I • (⊤ : Submodule R N)) (c i)
+  let w := (I • (⊤ : Submodule R N)).mkQ ∘ c
   have hw : span (R ⧸ I) (Set.range w) = ⊤ := by
-    rw [← restrictScalars_eq_top_iff R,
-      ← map_mkQ_span_eq_restrictScalars_span (v := c) (w := w) (fun _ ↦ rfl),
-      hc, Submodule.map_top, range_mkQ]
+    rw [← restrictScalars_eq_top_iff R, Set.range_comp,
+      ← map_mkQ_span_eq_restrictScalars_span, hc, Submodule.map_top, range_mkQ]
   have he : I.mapQSMulTop f ∘ w = b := by
     funext i
-    simp only [comp_apply, w, Ideal.mapQSMulTop_mk, hf]
+    simp only [comp_apply, w, mkQ_apply, Ideal.mapQSMulTop_mk, hf]
   apply LinearMap.bijective_of_linearIndependent_of_span_eq_top hw
   · rw [he]
     exact b.linearIndependent

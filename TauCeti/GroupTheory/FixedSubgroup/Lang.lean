@@ -21,9 +21,10 @@ The left defect `x⁻¹ * F x` translates fixedness of `x * y * x⁻¹` into a t
 equation for `y`. For fixed `y`, the right defect translates fixedness of
 `x⁻¹ * y * x` into a commutation condition. For commuting endomorphisms, fixedness of the right
 Lang defect for one is equivalent to fixedness of the left Lang defect for the other, with the
-roles of the endomorphisms exchanged. On a commutative group, surjectivity for an iterate of `F`
-implies surjectivity for `F`, by the telescoping product of the iterates. In particular, if an
-iterate is a power map and the corresponding roots exist, the Lang map is surjective.
+roles of the endomorphisms exchanged. On a commutative group, every value of the Lang map of an
+iterate of `F` is a value of the Lang map of `F`, by the telescoping product of the iterates, so
+surjectivity for an iterate implies surjectivity for `F`. In particular, if an iterate is a power
+map and the corresponding roots exist, the Lang map is surjective.
 
 A surjective Lang map on an invariant subgroup corrects an element whose Frobenius defect
 lies in that subgroup to a fixed element in the same coset. This is useful for lifting
@@ -43,16 +44,21 @@ section CommGroup
 
 variable {T : Type*} [CommGroup T]
 
+/-- On a commutative group, every value of the Lang map of an iterate of `F` is a value of the
+Lang map of `F`. -/
+theorem range_commutatorMap_iterate_subset (F : T →* T) (m : ℕ) :
+    Set.range (commutatorMap ((⇑F)^[m])) ⊆ Set.range (commutatorMap F) := by
+  rintro _ ⟨t, rfl⟩
+  refine ⟨∏ i ∈ Finset.range m, (⇑F)^[i] t, ?_⟩
+  simpa only [commutatorMap_apply, inv_div] using
+    congrArg Inv.inv (TauCeti.map_prod_iterate_div F m t)
+
 /-- On a commutative group, surjectivity of the Lang map of any iterate implies
 surjectivity of the Lang map of the original endomorphism. -/
 theorem surjective_commutatorMap_of_iterate (F : T →* T) (m : ℕ)
     (h : Function.Surjective (commutatorMap ((⇑F)^[m]))) :
-    Function.Surjective (commutatorMap F) := by
-  intro a
-  obtain ⟨t, ht⟩ := h a
-  refine ⟨∏ i ∈ Finset.range m, (⇑F)^[i] t, Eq.trans ?_ ht⟩
-  simpa only [commutatorMap_apply, inv_div] using
-    congrArg Inv.inv (TauCeti.map_prod_iterate_div F m t)
+    Function.Surjective (commutatorMap F) :=
+  fun a ↦ F.range_commutatorMap_iterate_subset m (h a)
 
 /-- If an iterate of `F` is the `Q`-th power map, and every element has a
 `(Q - 1)`-st root, then the Lang map of `F` is surjective. -/
