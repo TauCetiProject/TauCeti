@@ -55,13 +55,6 @@ variable {E H M V G N : Type*}
 variable (hρ : IsNormalizedDefiningFunction f a c W ρ) (h : IsNormalTube i ν ε c)
   (hb : ∀ x, b ≤ ε x) (hW : riemannianExpAlong J i ν '' {p | |p.2| < b} ⊆ W)
 
-include hρ h hb hW in
-/-- On each normal segment inside the inner tube the defining function reads off the height. -/
-theorem apply_riemannianExpAlong {p : M × ℝ} (hp : |p.2| < b) :
-    ρ (riemannianExpAlong J i ν p) = p.2 :=
-  (hρ.eqOn (hW ⟨p, hp, rfl⟩)).trans
-    (h.coordinate_riemannianExpAlong (h.mem_source_iff.2 (hp.trans_le (hb p.1))))
-
 variable [J.Boundaryless] [T2Space N]
   (hf : MDifferentiable J 𝓘(ℝ) f) (hi : range i = f ⁻¹' {a})
   (hν : ∀ x, mvfderiv J f (i x) (ν x) < 0)
