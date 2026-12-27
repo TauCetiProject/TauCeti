@@ -130,6 +130,8 @@ with algebraic multiplicity. At a nondegenerate fixed point it is `(-1) ^ i₊`
 
 * `TauCeti.isNondegenerateFixedPt_iff_not_hasEigenvalue_one`: the eigenvalue test at a
   differentiable fixed point, without a finite-dimensionality assumption.
+* `TauCeti.IsNondegenerateFixedPt.of_leftInverse_of_rightInverse`: a nondegenerate fixed point of an
+  invertible map is one of its inverse.
 * `Diffeomorph.isNondegenerateFixedPt_iff_of_semiconj`: nondegeneracy is invariant under
   conjugation by a diffeomorphism.
 * `PartialDiffeomorph.isNondegenerateFixedPt_of_eventuallyEq_symm_comp`: nondegeneracy of a map
@@ -283,6 +285,23 @@ theorem congr_of_eventuallyEq {g : M → M} (h : IsNondegenerateFixedPt I f x) (
       -- `tangentSpaceCast` between the tangent spaces at `g x` and `f x` is the identity of `E`.
       rw [hfg.mfderiv_eq] at hv
       exact hv⟩
+
+/-- A nondegenerate fixed point of a map `f` with inverse `g` is a nondegenerate fixed point of `g`,
+if `g` is differentiable there. -/
+theorem of_leftInverse_of_rightInverse {g : M → M} (h : IsNondegenerateFixedPt I f x)
+    (hgf : LeftInverse g f) (hfg : RightInverse g f) (hg : MDifferentiableAt I I g x) :
+    IsNondegenerateFixedPt I g x := by
+  have hgx : g x = x := by
+    conv_lhs => rw [← h.isFixedPt.eq]
+    exact hgf x
+  refine ⟨hgx, hg, fun v hv ↦ h.eq_zero_of_mfderiv_apply_eq ?_⟩
+  -- The differentials are read as endomorphisms of the model space `E`.
+  have hcomp : HasMFDerivAt I I (f ∘ g) x
+      ((show E →L[𝕜] E from mfderiv I I f x) ∘L (show E →L[𝕜] E from mfderiv I I g x)) :=
+    HasMFDerivAt.comp x (by rw [hgx]; exact h.mdifferentiableAt.hasMFDerivAt) hg.hasMFDerivAt
+  rw [hfg.comp_eq_id] at hcomp
+  have hD := DFunLike.congr_fun (hasMFDerivAt_unique hcomp (hasMFDerivAt_id x)) v
+  exact (congrArg (mfderiv I I f x) hv).symm.trans hD
 
 end IsNondegenerateFixedPt
 

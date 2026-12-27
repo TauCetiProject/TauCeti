@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Symplectic.Floer.Chart
 public import TauCeti.Geometry.Symplectic.Floer.HalfCylinder.Manifold
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Pullback
 import Mathlib.Analysis.Convex.PathConnected
+import TauCeti.Geometry.Manifold.Flow.TimeDependent.Complete
 import TauCeti.Geometry.Symplectic.Hamiltonian.PeriodicOrbit
 
 /-!
@@ -55,7 +56,10 @@ orbits in a set, and
 orbits).
 On an input end `H'_q = H_q`, so the orbits of `H'_q` at every end are nondegenerate when those of
 `H_q` at the input ends and of `H'_∞` are
-(`TauCeti.SmoothTwoForm.isNondegenerateFixedPt_positiveEndHamiltonian`).
+(`TauCeti.SmoothTwoForm.isNondegenerateFixedPt_positiveEndHamiltonian`), and on a closed manifold
+those of `H'_∞` are when those of `H_∞` are
+(`isNondegenerateFixedPt_positiveEndHamiltonian_of_compactSpace`, in the namespace
+`TauCeti.SmoothTwoForm.IsNondegenerate`).
 Read in the charts of `M`, the data `H'_q` and `J_q(±t)` of the positive end chart are as smooth as
 those of the end (`TauCeti.Floer.contDiffOn_almostComplexInChartAt_endSign_mul`, and in the
 namespace `TauCeti.SmoothTwoForm.IsNondegenerate`,
@@ -241,6 +245,44 @@ theorem isNondegenerateFixedPt_positiveEndHamiltonian
     exact hndinf
   · rw [positiveEndHamiltonian_of_endSign_eq_one H (endSign_eq_one hr)]
     exact hnd r hr
+
+/-- **Nondegeneracy in the positive end chart.** On a closed manifold the one-periodic orbits of the
+end Hamiltonian `H'_q` are nondegenerate if those of `H_q` are: on the output end, the time-one map
+of `H'_q` is the inverse of that of `H_q`. -/
+theorem IsNondegenerate.isNondegenerateFixedPt_positiveEndHamiltonian_of_compactSpace
+    [FiniteDimensional ℝ E] [I.Boundaryless] [T2Space M] [CompactSpace M] (hω : ω.IsNondegenerate)
+    {q : Puncture} (hH : Periodic (H q) 1)
+    (hHs : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) (⊤ : ℕ∞) (uncurry (H q)))
+    (hnd : ∀ y ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (H q t)) 1,
+      IsNondegenerateFixedPt I
+        (timeDependentFlowOf (fun t ↦ ω.hamiltonianVectorField (H q t)) 0 1) (y 0)) :
+    ∀ y ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (positiveEndHamiltonian H q t)) 1,
+      IsNondegenerateFixedPt I (timeDependentFlowOf
+        (fun t ↦ ω.hamiltonianVectorField (positiveEndHamiltonian H q t)) 0 1) (y 0) := by
+  intro y hy
+  rcases q.endSign_eq_one_or_eq_neg_one with hq | hq
+  · rw [positiveEndHamiltonian_of_endSign_eq_one H hq] at hy ⊢
+    exact hnd y hy
+  have hX₀ := (hω.contMDiff_hamiltonianVectorField_uncurry le_rfl hHs).of_le (m := 1) (by simp)
+  have hX₁ := (hω.contMDiff_hamiltonianVectorField_uncurry le_rfl
+    (contMDiff_uncurry_positiveEndHamiltonian hHs)).of_le (m := 1) (by simp)
+  have hX (t : ℝ) (y : M) : ω.hamiltonianVectorField (positiveEndHamiltonian H q t) y =
+      -ω.hamiltonianVectorField (H q (1 - t)) y := by
+    have h := ω.hamiltonianVectorField_positiveEndHamiltonian_endSign_mul (H := H) q (-t) y
+    rwa [hq, neg_one_mul, neg_neg, neg_one_smul, ← (show H q (1 - t) = H q (-t) by
+      rw [sub_eq_neg_add, hH])] at h
+  have hc := isCompleteVectorField_timeDependentSuspensionField_of_compactSpace (I := I)
+    (X := fun t ↦ ω.hamiltonianVectorField (H q t)) hX₀
+  have h₀ := hnd _ (mem_periodicSolutions_comp_endSign_mul hy)
+  rw [mul_zero] at h₀
+  rw [timeDependentFlowOf_eq_timeDependentFlowOf_sub hc hX₀ hX₁ hX, sub_zero, sub_self]
+  have hinv (s t : ℝ) (z : M) : timeDependentFlowOf (fun t ↦ ω.hamiltonianVectorField (H q t)) s t
+      (timeDependentFlowOf (fun t ↦ ω.hamiltonianVectorField (H q t)) t s z) = z := by
+    rw [timeDependentFlowOf_trans hc hX₀, timeDependentFlowOf_self]
+  exact h₀.of_leftInverse_of_rightInverse (hinv 1 0) (hinv 0 1)
+    ((contMDiff_timeDependentFlowOf hc (n := 1) le_rfl hX₀).comp
+      (contMDiff_const (c := ((1 : ℝ), (0 : ℝ))) |>.prodMk contMDiff_id)
+        |>.mdifferentiable one_ne_zero _)
 
 /-- Let `u` be defined on an open set `U` containing the part `±s > a` of the end `q`, for some
 `a ≥ T₀`. Beyond `a`, `u ∘ φ'_q` is a `C¹`, `1`-periodic, `B`-valued, finite-energy solution of the

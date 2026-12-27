@@ -843,6 +843,24 @@ theorem pairOfPantsGlue_def (κ₀ : SphericalCapClass ω c γ₀) (κ₁ : Sphe
       (transport (pairOfPantsSeam hu (by decide) hγ₁ hγ) κ₁) :=
   (rfl)
 
+/-- Changing the cap class of the first input changes the glued cap class by the same class of the
+period group. -/
+@[simp]
+theorem pairOfPantsGlue_vsub_pairOfPantsGlue_left (κ₀' κ₀ : SphericalCapClass ω c γ₀)
+    (κ₁ : SphericalCapClass ω c γ₁) :
+    pairOfPantsGlue hu hγ₀ hγ₁ hγ κ₀' κ₁ -ᵥ pairOfPantsGlue hu hγ₀ hγ₁ hγ κ₀ κ₁ = κ₀' -ᵥ κ₀ := by
+  rw [pairOfPantsGlue_def, pairOfPantsGlue_def, pantsGlue_vsub_pantsGlue_left,
+    transport_vsub_transport]
+
+/-- Changing the cap class of the second input changes the glued cap class by the same class of the
+period group. -/
+@[simp]
+theorem pairOfPantsGlue_vsub_pairOfPantsGlue_right (κ₀ : SphericalCapClass ω c γ₀)
+    (κ₁' κ₁ : SphericalCapClass ω c γ₁) :
+    pairOfPantsGlue hu hγ₀ hγ₁ hγ κ₀ κ₁' -ᵥ pairOfPantsGlue hu hγ₀ hγ₁ hγ κ₀ κ₁ = κ₁' -ᵥ κ₁ := by
+  rw [pairOfPantsGlue_def, pairOfPantsGlue_def, pantsGlue_vsub_pantsGlue_right,
+    transport_vsub_transport]
+
 variable [PathConnectedSpace X]
 
 /-- Recapping the first input by a class `B` of the spherical period group recaps the glued cap

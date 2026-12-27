@@ -216,6 +216,20 @@ no path-connectedness. -/
 protected theorem vsub_self (q : OrbitCapClass ω c x) : q -ᵥ q = 0 := by
   rw [vsub_def, SphericalCapClass.vsub_self, neg_zero]
 
+/-- The classes of the period group by which orbit cap classes differ add up. Unlike the torsor
+lemma `vsub_add_vsub_cancel`, this needs no path-connectedness. -/
+protected theorem vsub_add_vsub_cancel (q'' q' q : OrbitCapClass ω c x) :
+    q'' -ᵥ q' + (q' -ᵥ q) = q'' -ᵥ q := by
+  rw [vsub_def, vsub_def, vsub_def, ← neg_add, SphericalCapClass.vsub_add_vsub_cancel]
+
+/-- Exchanging two orbit cap classes negates the class by which they differ. Unlike the torsor lemma
+`neg_vsub_eq_vsub_rev`, this needs no path-connectedness. -/
+protected theorem neg_vsub_eq_vsub_rev (q' q : OrbitCapClass ω c x) : -(q' -ᵥ q) = q -ᵥ q' := by
+  rw [vsub_def, vsub_def, SphericalCapClass.neg_vsub_eq_vsub_rev]
+
+instance : Nonempty (OrbitCapClass ω c x) :=
+  ⟨toSphericalCapClass.symm (SphericalCapClass.mk ω c (Classical.arbitrary _))⟩
+
 variable [PathConnectedSpace M]
 
 instance : VAdd (SphericalPeriodGroup ω c) (OrbitCapClass ω c x) :=
@@ -236,8 +250,6 @@ instance : AddTorsor (SphericalPeriodGroup ω c) (OrbitCapClass ω c x) where
   vsub q' q := q' -ᵥ q
   vsub_vadd' q' q := toSphericalCapClass.injective (by simp [vsub_def])
   vadd_vsub' B q := by simp [vsub_def]
-  nonempty := ⟨toSphericalCapClass.symm
-    (Classical.arbitrary (SphericalCapClass ω c (orbitLoop x)))⟩
 
 end OrbitCapClass
 
