@@ -795,9 +795,7 @@ theorem littlewoodPaleyBlock_postcomp {G : Type*} [NormedAddCommGroup G] [Normed
     (j : ℕ) (L : F →L[ℂ] G) (u : 𝓢'(E, F)) :
     littlewoodPaleyBlock G φ j (PointwiseConvergenceCLM.postcomp 𝓢(E, ℂ) L u) =
       PointwiseConvergenceCLM.postcomp 𝓢(E, ℂ) L (littlewoodPaleyBlock F φ j u) := by
-  ext ψ
-  simp only [littlewoodPaleyBlock_apply, PointwiseConvergenceCLM.postcomp_apply_apply,
-    fourierMultiplierCLM_apply_apply]
+  simp only [littlewoodPaleyBlock_apply, fourierMultiplierCLM_postcomp]
 
 /-- On a Schwartz function, the Littlewood–Paley block is the Schwartz Fourier multiplier
 by `ψⱼ`. -/

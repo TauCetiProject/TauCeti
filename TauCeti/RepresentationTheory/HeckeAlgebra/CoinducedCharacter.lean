@@ -85,7 +85,7 @@ theorem coindHeckeCharacter_indicatorDoubleCoset {g : G}
 /-- A factorization of each representative of `K g K / K` gives the scalar directly
 in terms of the inducing representation. The finite relative index ensures that
 there are only finitely many terms. -/
-theorem coindHeckeCharacter_indicatorDoubleCoset_mul {g : G}
+theorem coindHeckeCharacter_indicatorDoubleCoset_eq_finsum {g : G}
     [(ConjAct.toConjAct g • K).IsFiniteRelIndex K] {ι : Type*}
     (b : ι → B) (k : ι → K)
     (hr : K.IsCosetSystem K g fun i ↦ (b i).val * (k i).val) :

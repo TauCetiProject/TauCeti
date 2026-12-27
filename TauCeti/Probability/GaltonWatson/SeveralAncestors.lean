@@ -252,19 +252,6 @@ theorem tendsto_mul_sqrt_mul_bgwForestLaw_sum_vertexCount (hcrit : ν.offspringM
 
 /-! ### The Lévy limit as the number of trees tends to infinity -/
 
-/-- The Lévy density of scale `1 / v` at `n / r²`, in terms of `w = r / √n`. -/
-private theorem levyPDFReal_div_sq (v : ℝ≥0) (n r : ℕ) :
-    levyPDFReal 0 (v : ℝ)⁻¹ (n / r ^ 2) =
-      (r / √(n : ℝ)) ^ 3 * gaussianPDFReal 0 v (r / √(n : ℝ)) := by
-  have hw : (0 : ℝ) ≤ r / √(n : ℝ) := by positivity
-  have hx : (n : ℝ) / r ^ 2 = ((r / √(n : ℝ)) ^ 2)⁻¹ := by
-    rw [div_pow, Real.sq_sqrt n.cast_nonneg, inv_div]
-  have hpow : (((r / √(n : ℝ)) ^ 2)⁻¹) ^ (-(3 / 2 : ℝ)) = (r / √(n : ℝ)) ^ 3 := by
-    rw [Real.rpow_neg_eq_inv_rpow, inv_inv, ← Real.rpow_natCast_mul hw]
-    norm_num
-  rw [levyPDFReal_zero_inv_eq_rpow_mul_gaussianPDFReal, hx, hpow, Real.sqrt_inv, Real.sqrt_sq hw,
-    inv_inv]
-
 /-- For a critical law of finite variance and `w = r / √n` large, both terms of
 `localLimit_bgwForestLaw_sum_vertexCount_levyPDFReal` are small, uniformly in `n`. -/
 private theorem exists_forall_le_of_le_div_sqrt (hcrit : ν.offspringMean = 1)
@@ -328,7 +315,7 @@ theorem localLimit_bgwForestLaw_sum_vertexCount_levyPDFReal (hcrit : ν.offsprin
   rcases n.eq_zero_or_pos with rfl | hn
   · rw [measureReal_def, bgwForestLaw_sum_vertexCount_eq_zero_of_lt ν hr]
     simpa using hε.le
-  rw [levyPDFReal_div_sq]
+  rw [levyPDFReal_zero_inv_div_sq _ _ r.cast_nonneg]
   have _hr' : (0 : ℝ) < r := Nat.cast_pos.2 hr
   have hg := gaussianPDFReal_nonneg 0 v (r / √(n : ℝ))
   rcases le_total K (r / √(n : ℝ)) with hw | hw
