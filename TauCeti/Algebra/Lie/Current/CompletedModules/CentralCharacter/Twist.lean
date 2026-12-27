@@ -177,7 +177,20 @@ end Action
 
 namespace MaurerCartanAction
 
-variable {Γ G : Type*} [Group Γ] [Monoid G] (ρ : MaurerCartanAction Γ Φ) (γ : G →* Γ)
+variable {Γ : Type*} [Group Γ] (ρ : MaurerCartanAction Γ Φ)
+
+/-- The actions of `G` on the enveloping algebra and on its completion, through a homomorphism to
+`Γ`, are compatible along the canonical map. This is the compatibility required by
+`TauCeti.CurrentAlgebra.smoothCentralCharacterMonoidalLeftAction` and by the equivariance of
+`TauCeti.CurrentAlgebra.smoothCentralCharacterModulesEquivalence`. -/
+theorem completedEnvelopingAut_comp_toCompletedEnveloping {G : Type*} [MulOneClass G]
+    (γ : G →* Γ) (g : G)
+    (x : CentralQuotient R (centralElement (twoCocycleOfBilinear R L Φ hΦ hΦs)) a) :
+    (ρ.completedEnvelopingAut hΦ hΦs a).comp γ g (toCompletedEnveloping Φ hΦ hΦs a x) =
+      toCompletedEnveloping Φ hΦ hΦs a ((ρ.envelopingAut hΦ hΦs a).comp γ g x) := by
+  rw [MonoidHom.comp_apply, MonoidHom.comp_apply, completedEnvelopingAut_toCompletedEnveloping]
+
+variable {G : Type*} [Monoid G] (γ : G →* Γ)
   (hχ : ∀ g, χ.comp
     (Subalgebra.centerCongr (ρ.completedEnvelopingAut hΦ hΦs a (γ g)).symm).toAlgHom = χ)
 
@@ -188,7 +201,10 @@ twisting, on the discrete modules with central character `χ`. -/
 abbrev discreteCentralCharacterMonoidalLeftAction :
     MonoidalLeftAction (Discrete G) (discreteCentralCharacterModules.{v} χ).FullSubcategory :=
   ((ρ.completedEnvelopingAut hΦ hΦs a).comp γ).discreteCentralCharacterMonoidalLeftAction χ
-    (fun g ↦ ρ.continuous_completedEnvelopingAut_symm hΦ hΦs a (γ g)) hχ
+    (fun g ↦ by
+      rw [MonoidHom.comp_apply]
+      exact ρ.continuous_completedEnvelopingAut_symm hΦ hΦs a (γ g))
+    (by simpa only [MonoidHom.comp_apply] using hχ)
 
 /-- **The action on smooth modules with a fixed central character.** Let a group `Γ` act on the
 currents by a Maurer–Cartan action, and let a monoid `G` map to `Γ` such that its action on the
@@ -199,8 +215,11 @@ abbrev smoothCentralCharacterMonoidalLeftAction :
     MonoidalLeftAction (Discrete G) (smoothCentralCharacterModules.{v} χ).FullSubcategory :=
   CurrentAlgebra.smoothCentralCharacterMonoidalLeftAction χ ((ρ.envelopingAut hΦ hΦs a).comp γ)
     ((ρ.completedEnvelopingAut hΦ hΦs a).comp γ)
-    (fun g ↦ ρ.completedEnvelopingAut_toCompletedEnveloping hΦ hΦs a (γ g))
-    (fun g ↦ ρ.continuous_completedEnvelopingAut_symm hΦ hΦs a (γ g)) hχ
+    (ρ.completedEnvelopingAut_comp_toCompletedEnveloping γ)
+    (fun g ↦ by
+      rw [MonoidHom.comp_apply]
+      exact ρ.continuous_completedEnvelopingAut_symm hΦ hΦs a (γ g))
+    (by simpa only [MonoidHom.comp_apply] using hχ)
 
 end MaurerCartanAction
 

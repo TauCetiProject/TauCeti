@@ -186,8 +186,8 @@ abbrev leftLinearSymplecticLoopSmoothCentralCharacterModulesEquivalenceFunctor :
     (smoothCentralCharacterModulesEquivalence.{v} χ).functor.LeftLinear
       (Discrete (GLSymplecticFin m K⸨X⸩)) :=
   leftLinearSmoothCentralCharacterModulesEquivalenceFunctor χ _ _
-    (by exact fun _ ↦ MaurerCartanAction.completedEnvelopingAut_toCompletedEnveloping _ hΦ hΦs a _)
-    _ _
+    ((loopMaurerCartanAction K _ Φ).completedEnvelopingAut_comp_toCompletedEnveloping
+      (symplecticLoopEquiv K hΦ).toMonoidHom) _ _
 
 /-- Restriction to the enveloping algebra, from discrete to smooth modules with central character
 `χ`, is equivariant for the actions of `Sp₂ₘ(K⸨t⸩)`. -/
@@ -197,7 +197,7 @@ abbrev leftLinearSymplecticLoopSmoothCentralCharacterModulesEquivalenceInverse :
     (smoothCentralCharacterModulesEquivalence.{v} χ).inverse.LeftLinear
       (Discrete (GLSymplecticFin m K⸨X⸩)) :=
   leftLinearSmoothCentralCharacterModulesEquivalenceInverse χ _ _
-    (by exact fun _ ↦ MaurerCartanAction.completedEnvelopingAut_toCompletedEnveloping _ hΦ hΦs a _)
-    _ _
+    ((loopMaurerCartanAction K _ Φ).completedEnvelopingAut_comp_toCompletedEnveloping
+      (symplecticLoopEquiv K hΦ).toMonoidHom) _ _
 
 end TauCeti.CurrentAlgebra

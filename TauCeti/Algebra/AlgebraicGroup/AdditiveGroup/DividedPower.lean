@@ -526,8 +526,8 @@ variable {H : Type w} [Semiring H] [Bialgebra R H] (V) [Comodule R H V]
 variable {A : Type*} [CommSemiring A] [Algebra R A]
 
 /-- **A point of the additive group acts through the divided-power operators.** For a
-homomorphism `x : 𝔾ₐ → G` and a point `g` of `𝔾ₐ` with parameter `g s`, the point `x(g)` of `G`
-sends `a ⊗ v` to `∑ₙ a (g s)ⁿ ⊗ E⁽ⁿ⁾ v`, a sum with finitely many nonzero terms. -/
+homomorphism `x : 𝔾ₐ → G` and a point `g` of `𝔾ₐ` with parameter `b = g (ι R R 1)`, the point `x(g)`
+of `G` sends `a ⊗ v` to `∑ₙ a bⁿ ⊗ E⁽ⁿ⁾ v`, a sum with finitely many nonzero terms. -/
 theorem endOfPoint_comp_tmul_eq_finsum (x : H →ₐc[R] SymmetricAlgebra R R)
     (g : SymmetricAlgebra R R →ₐ[R] A) (a : A) (v : V) :
     Comodule.endOfPoint V (g.comp (x : H →ₐ[R] SymmetricAlgebra R R)) (a ⊗ₜ[R] v) =
@@ -552,8 +552,8 @@ variable {A : Type*} [CommRing A] [Algebra R A] [Module ℚ (A ⊗[R] V)]
 
 /-- **A point of the additive group acts by an exponential.** Let `x : 𝔾ₐ → G` be a homomorphism
 whose first divided-power operator `E = E⁽¹⁾` on a representation `V` of `G` is nilpotent. If
-`A ⊗[R] V` is a `ℚ`-module, then the image in `G` of the point `g` of `𝔾ₐ` with parameter `g s`
-acts on it by `exp (g s • E)`. -/
+`A ⊗[R] V` is a `ℚ`-module, then the image in `G` of the point `g` of `𝔾ₐ` with parameter
+`b = g (ι R R 1)` acts on it by `exp (b • E)`. -/
 theorem endOfPoint_comp_eq_exp (x : H →ₐc[R] SymmetricAlgebra R R)
     (hx : IsNilpotent (dividedPower V x.toCoalgHom 1)) (g : SymmetricAlgebra R R →ₐ[R] A) :
     Comodule.endOfPoint V (g.comp (x : H →ₐ[R] SymmetricAlgebra R R)) =
