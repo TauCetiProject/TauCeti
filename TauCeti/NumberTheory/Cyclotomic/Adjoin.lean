@@ -7,6 +7,7 @@ module
 
 public import Mathlib.NumberTheory.Cyclotomic.Basic
 public import Mathlib.RingTheory.RootsOfUnity.EnoughRootsOfUnity
+import Mathlib.RingTheory.Polynomial.Cyclotomic.Roots
 
 /-!
 # Adjoining roots of unity as an intermediate field
@@ -25,6 +26,8 @@ exact order.
 ## Main results
 
 * `IsPrimitiveRoot.adjoin_singleton_eq_adjoin_nth_roots`: `K(ζ) = K(μ_m)`.
+* `IsPrimitiveRoot.exists_sum_smul_sub_one_pow_eq`: the powers `(ζ - 1) ^ i` with `i < φ(m)` span
+  `K(μ_m)` over `K`.
 * `IsPrimitiveRoot.isCyclotomicExtension_adjoin_nth_roots`: `K(μ_m)` is an `m`-th cyclotomic
   extension of `K`.
 * `IsPrimitiveRoot.isCyclotomicExtension_rat_adjoin_nth_roots`: the same over `ℚ`, for the
@@ -53,6 +56,32 @@ theorem IsPrimitiveRoot.adjoin_singleton_eq_adjoin_nth_roots {K M : Type*} [Fiel
     adjoin_le_iff.mpr fun _ hb ↦ by
       obtain ⟨i, -, rfl⟩ := hζ.eq_pow_of_pow_eq_one hb
       exact pow_mem (mem_adjoin_simple_self K ζ) i
+
+open Polynomial in
+/-- **Expansion in powers of `ζ - 1`.** For a primitive `m`-th root of unity `ζ`, every element of
+`K(μ_m)` is a `K`-combination of the powers `(ζ - 1) ^ i` with `i < φ(m)`: the monic polynomial
+`Φ_m(X + 1)` of degree `φ(m)` vanishes at `ζ - 1`, and `ζ - 1` generates the field. -/
+theorem IsPrimitiveRoot.exists_sum_smul_sub_one_pow_eq {K M : Type*} [Field K] [Field M]
+    [Algebra K M] {m : ℕ} [NeZero m] {ζ z : M} (hζ : IsPrimitiveRoot ζ m)
+    (hz : z ∈ adjoin K {b : M | b ^ m = 1}) :
+    ∃ a : ℕ → K, ∑ i ∈ Finset.range m.totient, a i • (ζ - 1) ^ i = z := by
+  classical
+  have hζmem : ζ ∈ K⟮ζ - 1⟯ := by
+    simpa using add_mem (mem_adjoin_simple_self K (ζ - 1)) (one_mem K⟮ζ - 1⟯)
+  have hmem : z ∈ K⟮ζ - 1⟯ := by
+    rw [← hζ.adjoin_singleton_eq_adjoin_nth_roots] at hz
+    exact adjoin_simple_le_iff.2 hζmem hz
+  have hf : ((cyclotomic m K).comp (X + C 1)).Monic := (cyclotomic.monic m K).comp_X_add_C 1
+  have hroot : aeval (ζ - 1) ((cyclotomic m K).comp (X + C 1)) = 0 := by
+    have h := hζ.isRoot_cyclotomic (NeZero.pos m)
+    rw [IsRoot.def, ← map_cyclotomic m (algebraMap K M), eval_map_algebraMap] at h
+    simpa [aeval_comp] using h
+  have hspan := Submodule.span_range_natDegree_eq_adjoin hf hroot
+  rw [natDegree_comp, natDegree_X_add_C, mul_one, natDegree_cyclotomic] at hspan
+  rw [← Submodule.mem_span_image_finset_iff_exists_fun', ← Finset.coe_image, hspan,
+    Subalgebra.mem_toSubmodule, ← adjoin_simple_toSubalgebra_of_isAlgebraic
+      ⟨_, hf.ne_zero, hroot⟩]
+  exact hmem
 
 /-- **`K(μ_m)` is an `m`-th cyclotomic extension of `K`** inside any extension of `K` containing a
 primitive `m`-th root of unity. -/

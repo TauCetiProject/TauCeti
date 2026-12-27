@@ -15,6 +15,7 @@ import TauCeti.Analysis.Normed.Unbundled.SpectralNorm.Trace
 import TauCeti.FieldTheory.Galois.Basic
 import TauCeti.FieldTheory.Trace
 import TauCeti.GroupTheory.Index.Basic
+import TauCeti.NumberTheory.Cyclotomic.Adjoin
 import TauCeti.NumberTheory.Cyclotomic.Irreducible
 import TauCeti.NumberTheory.Padics.NormedAlgebra
 import TauCeti.RingTheory.Polynomial.Cyclotomic.PrimePow
@@ -109,34 +110,6 @@ theorem norm_normalizedTrace_sub_one_pow_le_one {ζ : PadicAlgCl p} {n : ℕ} (h
   exact (mul_le_of_le_one_left (norm_nonneg _) (IsUltrametricDist.norm_intCast_le_one _ _)).trans
     (norm_normalizedTrace_le_one_of_pow_eq_one hj)
 
-/-- An element of `ℚ_p(μ_{p^{n+1}})` is a `ℚ_p`-combination of the powers `(ζ - 1) ^ i` with `i`
-below `φ(p ^ (n + 1))`, for a primitive root `ζ` of order `p ^ (n + 1)`: the monic polynomial
-`Φ(X + 1)` of that degree kills `ζ - 1`, and `ζ - 1` generates the field. -/
-private theorem exists_sum_smul_sub_one_pow_eq {n : ℕ} {ζ z : PadicAlgCl p}
-    (hζ : IsPrimitiveRoot ζ (p ^ (n + 1)))
-    (hz : z ∈ IntermediateField.adjoin ℚ_[p] {y : PadicAlgCl p | y ^ p ^ (n + 1) = 1}) :
-    ∃ a : ℕ → ℚ_[p], ∑ i ∈ Finset.range (p ^ (n + 1)).totient, a i • (ζ - 1) ^ i = z := by
-  classical
-  have hζmem : ζ ∈ ℚ_[p]⟮ζ - 1⟯ := by
-    simpa using add_mem (mem_adjoin_simple_self ℚ_[p] (ζ - 1)) (one_mem ℚ_[p]⟮ζ - 1⟯)
-  have h_mem : z ∈ ℚ_[p]⟮ζ - 1⟯ := by
-    refine (IntermediateField.adjoin_le_iff.mpr ?_) hz
-    intro y (hy : y ^ p ^ (n + 1) = 1)
-    obtain ⟨k, -, rfl⟩ := hζ.eq_pow_of_pow_eq_one hy
-    exact pow_mem hζmem k
-  have hf : ((cyclotomic (p ^ (n + 1)) ℚ_[p]).comp (X + C 1)).Monic :=
-    (cyclotomic.monic _ ℚ_[p]).comp_X_add_C 1
-  have hroot : aeval (ζ - 1) ((cyclotomic (p ^ (n + 1)) ℚ_[p]).comp (X + C 1)) = 0 := by
-    rw [aeval_comp, hζ.minpoly_eq_cyclotomic_of_irreducible
-      (TauCeti.irreducible_cyclotomic_prime_pow_ratPadic p _)]
-    simp
-  have h_span := Submodule.span_range_natDegree_eq_adjoin hf hroot
-  rw [natDegree_comp, natDegree_X_add_C, mul_one, natDegree_cyclotomic] at h_span
-  rw [← Submodule.mem_span_image_finset_iff_exists_fun', ← Finset.coe_image, h_span,
-    Subalgebra.mem_toSubmodule, ← adjoin_simple_toSubalgebra_of_isAlgebraic
-      (Algebra.IsAlgebraic.isAlgebraic _)]
-  exact h_mem
-
 /-- **Tate's bound for the normalized trace.** On the full cyclotomic extension `ℚ_p(μ_{p^∞})`,
 the normalized trace to `ℚ_p` satisfies `‖T z‖ ≤ p ‖z‖`. -/
 theorem norm_normalizedTrace_le {z : PadicAlgCl p}
@@ -145,7 +118,7 @@ theorem norm_normalizedTrace_le {z : PadicAlgCl p}
   classical
   obtain ⟨n, hn⟩ := TauCeti.mem_cyclotomicTower_iff.mp hz
   obtain ⟨ζ, hζ⟩ := HasEnoughRootsOfUnity.exists_isPrimitiveRoot (PadicAlgCl p) (p ^ (n + 1))
-  obtain ⟨a, rfl⟩ := exists_sum_smul_sub_one_pow_eq hζ
+  obtain ⟨a, rfl⟩ := hζ.exists_sum_smul_sub_one_pow_eq
     (TauCeti.monotone_adjoin_pow_eq_one p ℚ_[p] (PadicAlgCl p) n.le_succ hn)
   set e := (p ^ (n + 1)).totient
   -- `π = ζ - 1` has `‖π‖ ^ e = p⁻¹`.

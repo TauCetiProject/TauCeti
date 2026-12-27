@@ -7,12 +7,13 @@ module
 
 public import Mathlib.NumberTheory.Padics.Complex
 public import Mathlib.Topology.Algebra.Field
+public import TauCeti.NumberTheory.Cyclotomic.Tower
 public import TauCeti.RingTheory.Perfectoid.Field
-import Mathlib.FieldTheory.IntermediateField.Adjoin.Basic
 import Mathlib.NumberTheory.Padics.RingHoms
 import Mathlib.RingTheory.RootsOfUnity.AlgebraicallyClosed
-import Mathlib.RingTheory.RootsOfUnity.EnoughRootsOfUnity
-import Mathlib.FieldTheory.IsAlgClosed.Basic
+import TauCeti.NumberTheory.Cyclotomic.Adjoin
+import TauCeti.NumberTheory.Padics.Complex.Basic
+import TauCeti.NumberTheory.Padics.NormedAlgebra
 import TauCeti.RingTheory.Huber.Normed
 import TauCeti.RingTheory.RootsOfUnity.Ultrametric
 
@@ -47,62 +48,40 @@ public section
 
 noncomputable section
 
-open IntermediateField Polynomial
+open IntermediateField
 
 namespace TauCeti.Perfectoid
 
 variable (p : ℕ) [Fact p.Prime]
 
 /-- The completed cyclotomic field: the closure in `ℂ_p` of the field generated over `ℚ_p` by all
-roots of unity of `p`-power order. -/
+roots of unity of `p`-power order, `TauCeti.cyclotomicTower p ℚ_[p] ℂ_[p]`. -/
 def cyclotomicCompletion : Subfield ℂ_[p] :=
-  (adjoin ℚ_[p] {z : ℂ_[p] | ∃ n : ℕ, z ^ p ^ n = 1}).toSubfield.topologicalClosure
+  (cyclotomicTower p ℚ_[p] ℂ_[p]).toSubfield.topologicalClosure
 
 /-- The completed cyclotomic field contains the roots of unity of `p`-power order. -/
 theorem mem_cyclotomicCompletion_of_pow_eq_one {z : ℂ_[p]} {n : ℕ} (hz : z ^ p ^ n = 1) :
     z ∈ cyclotomicCompletion p :=
-  Subfield.le_topologicalClosure _ (subset_adjoin ℚ_[p] _ ⟨n, hz⟩)
+  Subfield.le_topologicalClosure _ (mem_cyclotomicTower_of_pow_eq_one hz)
 
 instance : NontriviallyNormedField (cyclotomicCompletion p) where
   __ := (inferInstance : NormedField (cyclotomicCompletion p))
   non_trivial := by
     refine ⟨(p : cyclotomicCompletion p)⁻¹, ?_⟩
-    have h : ‖(p : ℂ_[p])‖ = (p : ℝ)⁻¹ := by
-      rw [← map_natCast (algebraMap ℚ_[p] ℂ_[p]), norm_algebraMap', Padic.norm_p]
     change 1 < ‖((p : ℂ_[p]))⁻¹‖
-    rw [norm_inv, h, inv_inv]
+    rw [norm_inv, PadicComplex.norm_p, inv_inv]
     exact_mod_cast (Fact.out : p.Prime).one_lt
 
 instance : CompleteSpace (cyclotomicCompletion p) :=
   (Subfield.isClosed_topologicalClosure _).completeSpace_coe
 
-/-- If `‖π‖ ^ φ = p⁻¹`, then two nonzero terms `aᵢ πⁱ` and `aⱼ πʲ` with `i, j < φ` and the same
-norm have the same exponent. -/
-private theorem eq_of_norm_smul_pow_eq {π : ℂ_[p]} {φ i j : ℕ} {u v : ℚ_[p]}
-    (hπφ : ‖π‖ ^ φ = (p : ℝ)⁻¹) (hi : i < φ) (hj : j < φ) (hu : u ≠ 0) (hv : v ≠ 0)
-    (h : ‖u • π ^ i‖ = ‖v • π ^ j‖) : i = j := by
-  have hp : p.Prime := Fact.out
-  have hp1 : (1 : ℝ) < p := mod_cast hp.one_lt
-  have hp0 : (0 : ℝ) < p := by positivity
-  have key (w : ℚ_[p]) (hw : w ≠ 0) (k : ℕ) :
-      ‖w • π ^ k‖ ^ φ = (p : ℝ) ^ (-(w.valuation * φ + k)) := by
-    rw [norm_smul, norm_pow, mul_pow, ← pow_mul, mul_comm k, pow_mul, hπφ,
-      Padic.norm_eq_zpow_neg_valuation hw, neg_add, zpow_add₀ hp0.ne', ← neg_mul, zpow_mul,
-      zpow_natCast, zpow_neg _ (k : ℤ), zpow_natCast, inv_pow]
-  have h2 := (key u hu i).symm.trans ((congrArg (· ^ φ) h).trans (key v hv j))
-  have h3 := neg_injective (zpow_right_injective₀ hp0 hp1.ne' h2)
-  have h4 := congrArg (· % (φ : ℤ)) h3
-  simp only [Int.mul_add_emod_self_right] at h4
-  rw [Int.emod_eq_of_lt (by positivity) (mod_cast hi),
-    Int.emod_eq_of_lt (by positivity) (mod_cast hj)] at h4
-  exact_mod_cast h4
-
-/-- If `‖π‖ ^ φ = p⁻¹` and `∑_{i < d} aᵢ πⁱ` has norm at most `1`, where `d ≤ φ`, then each
-coefficient `aᵢ` is a `p`-adic integer. -/
-private theorem norm_le_one_of_norm_sum_smul_pow_le_one {π : ℂ_[p]} {φ d : ℕ} {a : ℕ → ℚ_[p]}
-    (hπφ : ‖π‖ ^ φ = (p : ℝ)⁻¹) (hφ0 : φ ≠ 0) (hdim : d ≤ φ)
-    (hx1 : ‖∑ i ∈ Finset.range d, a i • π ^ i‖ ≤ 1) {i : ℕ} (hi : i ∈ Finset.range d) :
+/-- If `‖π‖ ^ φ = p⁻¹` and `∑_{i < φ} aᵢ πⁱ` has norm at most `1`, then each coefficient
+`aᵢ` is a `p`-adic integer. -/
+private theorem norm_le_one_of_norm_sum_smul_pow_le_one {π : ℂ_[p]} {φ : ℕ} {a : ℕ → ℚ_[p]}
+    (hπφ : ‖π‖ ^ φ = (p : ℝ)⁻¹) (hφ0 : φ ≠ 0)
+    (hx1 : ‖∑ i ∈ Finset.range φ, a i • π ^ i‖ ≤ 1) {i : ℕ} (hi : i ∈ Finset.range φ) :
     ‖a i‖ ≤ 1 := by
+  classical
   have hp : p.Prime := Fact.out
   have hp1 : (1 : ℝ) < p := mod_cast hp.one_lt
   have hp0 : (0 : ℝ) < p := by positivity
@@ -113,88 +92,48 @@ private theorem norm_le_one_of_norm_sum_smul_pow_le_one {π : ℂ_[p]} {φ d : �
   have hπ1 : ‖π‖ < 1 := by
     refine lt_of_not_ge fun h ↦ ?_
     exact (one_le_pow₀ h (n := φ)).not_gt (hπφ ▸ inv_lt_one_of_one_lt₀ hp1)
-  set t : ℕ → ℂ_[p] := fun i ↦ a i • π ^ i with ht
-  have hnt (i : ℕ) : ‖t i‖ = ‖a i‖ * ‖π‖ ^ i := by rw [ht, norm_smul, norm_pow]
-  have hterm : ‖t i‖ ≤ 1 := by
-    obtain ⟨j, hj, hmax⟩ := (Finset.range d).exists_max_image (‖t ·‖) ⟨i, hi⟩
-    refine (hmax i hi).trans (le_of_not_gt fun hj1 ↦ ?_)
-    have haj : a j ≠ 0 := fun h ↦ by
-      rw [hnt, h, norm_zero, zero_mul] at hj1
-      exact hj1.not_ge zero_le_one
-    have hrest : ‖∑ k ∈ (Finset.range d).erase j, t k‖ < ‖t j‖ := by
-      rcases ((Finset.range d).erase j).eq_empty_or_nonempty with h | h
-      · rw [h, Finset.sum_empty, norm_zero]
-        exact one_pos.trans hj1
-      obtain ⟨k, hk, hle⟩ := IsUltrametricDist.exists_norm_finsetSum_le_of_nonempty h t
-      obtain ⟨hkj, hk⟩ := Finset.mem_erase.1 hk
-      refine hle.trans_lt ((hmax k hk).lt_of_ne fun heq ↦ ?_)
-      have hak : a k ≠ 0 := fun h0 ↦ by
-        rw [hnt k, h0, norm_zero, zero_mul] at heq
-        exact (one_pos.trans hj1).ne heq
-      exact hkj (eq_of_norm_smul_pow_eq p hπφ ((Finset.mem_range.1 hk).trans_le hdim)
-        ((Finset.mem_range.1 hj).trans_le hdim) hak haj heq)
-    have hx' : ∑ i ∈ Finset.range d, t i = t j + ∑ k ∈ (Finset.range d).erase j, t k := by
-      rw [Finset.add_sum_erase _ _ hj]
-    change ‖∑ i ∈ Finset.range d, t i‖ ≤ 1 at hx1
-    rw [hx', IsUltrametricDist.norm_add_eq_max_of_norm_ne_norm hrest.ne',
-      max_eq_left hrest.le] at hx1
-    exact hx1.not_gt hj1
   rcases eq_or_ne (a i) 0 with h | h
   · simp [h]
+  have hi' : i ∈ {j ∈ Finset.range φ | a j • π ^ j ≠ 0} :=
+    Finset.mem_filter.2 ⟨hi, smul_ne_zero h (pow_ne_zero i (norm_pos_iff.1 hπ0))⟩
+  have hterm : ‖a i • π ^ i‖ ≤ 1 := by
+    refine le_trans ?_ hx1
+    rw [← Finset.sum_filter_ne_zero, IsUltrametricDist.norm_sum_eq_sup'_of_pairwise_ne ⟨i, hi'⟩
+      (pairwise_norm_smul_pow_ne hπφ fun j hj ↦ ?_)]
+    · exact Finset.le_sup' (fun j ↦ ‖a j • π ^ j‖) hi'
+    obtain ⟨hj, hj0⟩ := Finset.mem_filter.1 hj
+    exact ⟨Finset.mem_range.1 hj, fun h0 ↦ hj0 (by simp [h0])⟩
+  rw [norm_smul, norm_pow] at hterm
   have hlt : ‖π‖ ^ φ < ‖π‖ ^ i :=
-    pow_lt_pow_right_of_lt_one₀ hπ0 hπ1 ((Finset.mem_range.1 hi).trans_le hdim)
-  have := (mul_lt_mul_of_pos_left hlt (norm_pos_iff.2 h)).trans_le (hnt i ▸ hterm)
+    pow_lt_pow_right_of_lt_one₀ hπ0 hπ1 (Finset.mem_range.1 hi)
+  have := (mul_lt_mul_of_pos_left hlt (norm_pos_iff.2 h)).trans_le hterm
   rw [hπφ, ← div_eq_mul_inv, div_lt_one hp0] at this
   simpa using (Padic.norm_le_pow_iff_norm_lt_pow_add_one (a i) 0).2 (by simpa using this)
 
-/-- An element of `ℚ_p⟮ζ - 1⟯`, with `ζ` a primitive `p ^ (m + 1)`-th root of unity, is a
-polynomial in `ζ - 1` of degree less than `φ(p ^ (m + 1))`. -/
-private theorem exists_eq_sum_smul_sub_one_pow {m : ℕ} {ζ x : ℂ_[p]}
-    (hζ : IsPrimitiveRoot ζ (p ^ (m + 1))) (hx : x ∈ ℚ_[p]⟮ζ - 1⟯) :
-    ∃ d ≤ (p ^ (m + 1)).totient, ∃ a : ℕ → ℚ_[p],
-      x = ∑ i ∈ Finset.range d, a i • (ζ - 1) ^ i := by
-  have hp : p.Prime := Fact.out
-  have hζint : IsIntegral ℚ_[p] ζ :=
-    IsIntegral.of_pow (pow_pos hp.pos (m + 1)) (hζ.pow_eq_one ▸ isIntegral_one)
-  have hπint : IsIntegral ℚ_[p] (ζ - 1) := hζint.sub isIntegral_one
-  have hdeg : (minpoly ℚ_[p] (ζ - 1)).natDegree ≤ (p ^ (m + 1)).totient := by
-    have h1 : ζ - 1 = ζ - algebraMap ℚ_[p] ℂ_[p] 1 := by rw [map_one]
-    rw [h1, minpoly.sub_algebraMap, natDegree_comp, natDegree_X_add_C, mul_one,
-      ← natDegree_cyclotomic _ ℚ_[p]]
-    refine natDegree_le_of_dvd (minpoly.dvd _ _ ?_) (cyclotomic_ne_zero _ _)
-    have := (isRoot_cyclotomic_iff_charZero (R := ℂ_[p]) (pow_pos hp.pos _)).2 hζ
-    rwa [IsRoot.def, ← map_cyclotomic _ (algebraMap ℚ_[p] ℂ_[p]), eval_map_algebraMap] at this
-  set B := adjoin.powerBasis hπint
-  obtain ⟨f, hf, h⟩ := B.exists_eq_aeval ⟨x, hx⟩
-  refine ⟨B.dim, by simpa only [B, adjoin.powerBasis_dim] using hdeg, f.coeff, ?_⟩
-  have := congrArg (ℚ_[p]⟮ζ - 1⟯.val) h
-  rw [← aeval_algHom_apply] at this
-  simpa only [B, adjoin.powerBasis_gen, coe_val, AdjoinSimple.coe_gen,
-    aeval_eq_sum_range' hf] using this
-
-/-- In `ℚ_p⟮ζ - 1⟯`, with `ζ` a primitive `p ^ (m + 1)`-th root of unity, an element of norm at
-most `1` is congruent modulo `p` to a polynomial in `ζ - 1` with natural coefficients. -/
+/-- In `ℚ_p(μ_{p^(m+1)})`, with `ζ` a primitive `p ^ (m + 1)`-th root of unity, an element of norm
+at most `1` is congruent modulo `p` to a polynomial in `ζ - 1` with natural coefficients. -/
 private theorem exists_norm_sub_sum_le {m : ℕ} {ζ x : ℂ_[p]}
-    (hζ : IsPrimitiveRoot ζ (p ^ (m + 1))) (hx : x ∈ ℚ_[p]⟮ζ - 1⟯) (hx1 : ‖x‖ ≤ 1) :
+    (hζ : IsPrimitiveRoot ζ (p ^ (m + 1)))
+    (hx : x ∈ adjoin ℚ_[p] {y : ℂ_[p] | y ^ p ^ (m + 1) = 1}) (hx1 : ‖x‖ ≤ 1) :
     ∃ (d : ℕ) (b : ℕ → ℕ), ‖(∑ i ∈ Finset.range d, (b i : ℂ_[p]) * (ζ - 1) ^ i) - x‖ ≤
       (p : ℝ)⁻¹ := by
   have hp : p.Prime := Fact.out
-  have hnp : ‖(p : ℂ_[p])‖ = (p : ℝ)⁻¹ := by
-    rw [← map_natCast (algebraMap ℚ_[p] ℂ_[p]), norm_algebraMap', Padic.norm_p]
   have hπφ : ‖ζ - 1‖ ^ (p ^ (m + 1)).totient = (p : ℝ)⁻¹ :=
-    hnp ▸ hζ.norm'_sub_one_pow_totient_prime_pow
+    PadicComplex.norm_p p ▸ hζ.norm'_sub_one_pow_totient_prime_pow
   have hπ1 : ‖ζ - 1‖ ≤ 1 := by
     refine le_of_not_gt fun h ↦ ?_
     exact (one_le_pow₀ h.le).not_gt
       (hπφ ▸ inv_lt_one_of_one_lt₀ (mod_cast hp.one_lt : (1 : ℝ) < p))
-  obtain ⟨d, hd, a, ha⟩ := exists_eq_sum_smul_sub_one_pow p hζ hx
-  have hb : ∀ i, ∃ b : ℕ, i ∈ Finset.range d → ‖(b : ℚ_[p]) - a i‖ ≤ (p : ℝ)⁻¹ := by
+  have : NeZero (p ^ (m + 1)) := ⟨(pow_pos hp.pos _).ne'⟩
+  obtain ⟨a, rfl⟩ := hζ.exists_sum_smul_sub_one_pow_eq hx
+  have hb : ∀ i, ∃ b : ℕ, i ∈ Finset.range (p ^ (m + 1)).totient →
+      ‖(b : ℚ_[p]) - a i‖ ≤ (p : ℝ)⁻¹ := by
     intro i
-    by_cases hi : i ∈ Finset.range d
+    by_cases hi : i ∈ Finset.range (p ^ (m + 1)).totient
     swap
     · exact ⟨0, fun h ↦ (hi h).elim⟩
     have ha1 : ‖a i‖ ≤ 1 := norm_le_one_of_norm_sum_smul_pow_le_one p hπφ
-      (Nat.totient_pos.2 (pow_pos hp.pos _)).ne' hd (ha ▸ hx1) hi
+      (Nat.totient_pos.2 (pow_pos hp.pos _)).ne' hx1 hi
     let c : ℤ_[p] := ⟨a i, ha1⟩
     refine ⟨c.appr 1, fun _ ↦ ?_⟩
     have := (PadicInt.norm_le_pow_iff_mem_span_pow _ 1).2 (PadicInt.appr_spec 1 c)
@@ -202,31 +141,11 @@ private theorem exists_norm_sub_sum_le {m : ℕ} {ζ x : ℂ_[p]}
     rw [PadicInt.coe_sub, PadicInt.coe_natCast, norm_sub_rev] at this
     exact this.trans_eq (by simp)
   choose b hb using hb
-  refine ⟨d, b, ?_⟩
-  rw [ha, ← Finset.sum_sub_distrib]
+  refine ⟨(p ^ (m + 1)).totient, b, ?_⟩
+  rw [← Finset.sum_sub_distrib]
   refine IsUltrametricDist.norm_sum_le_of_forall_le_of_nonneg (by positivity) fun i hi ↦ ?_
   rw [← map_natCast (algebraMap ℚ_[p] ℂ_[p]), ← Algebra.smul_def, ← sub_smul, norm_smul, norm_pow]
   exact (mul_le_of_le_one_right (norm_nonneg _) (pow_le_one₀ (norm_nonneg _) hπ1)).trans (hb i hi)
-
-/-- Every element of `ℚ_p(μ_{p^∞})` lies in the field generated by one primitive root of unity. -/
-private theorem exists_mem_adjoin_sub_one {ζ : ℕ → ℂ_[p]} (hζ : ∀ n, IsPrimitiveRoot (ζ n) (p ^ n))
-    {x : ℂ_[p]} (hx : x ∈ adjoin ℚ_[p] {z : ℂ_[p] | ∃ n : ℕ, z ^ p ^ n = 1}) :
-    ∃ m, x ∈ ℚ_[p]⟮ζ m - 1⟯ := by
-  have hp : p.Prime := Fact.out
-  have hmem (n : ℕ) : ζ n ∈ ℚ_[p]⟮ζ n - 1⟯ := by
-    simpa using add_mem (mem_adjoin_simple_self ℚ_[p] (ζ n - 1)) (one_mem _)
-  have hroot (z : ℂ_[p]) (n k : ℕ) (hz : z ^ p ^ n = 1) (hk : n ≤ k) : z ∈ ℚ_[p]⟮ζ k - 1⟯ := by
-    have : NeZero (p ^ k) := ⟨(pow_pos hp.pos k).ne'⟩
-    obtain ⟨c, -, hc⟩ := (hζ k).eq_pow_of_pow_eq_one (ξ := z) (by
-      obtain ⟨d, hd⟩ := pow_dvd_pow p hk
-      rw [hd, pow_mul, hz, one_pow])
-    exact hc ▸ pow_mem (hmem k) c
-  have hmono : Monotone fun k ↦ ℚ_[p]⟮ζ k - 1⟯ := fun n k hnk ↦
-    adjoin_simple_le_iff.2 (sub_mem (hroot _ n k (hζ n).pow_eq_one hnk) (one_mem _))
-  have hle : adjoin ℚ_[p] {z : ℂ_[p] | ∃ n : ℕ, z ^ p ^ n = 1} ≤ ⨆ k, ℚ_[p]⟮ζ k - 1⟯ :=
-    adjoin_le_iff.2 fun z ⟨n, hz⟩ ↦ le_iSup (fun k ↦ ℚ_[p]⟮ζ k - 1⟯) n (hroot z n n hz le_rfl)
-  have := hle hx
-  rwa [← SetLike.mem_coe, coe_iSup_of_directed hmono.directed_le, Set.mem_iUnion] at this
 
 /-- Modulo `p`, the `p`-th power of `∑ bᵢ (e - 1)ⁱ` with natural `bᵢ` is `∑ bᵢ (e ^ p - 1)ⁱ`. -/
 private theorem mk_sum_sub_one_pow_pow {O : Type*} [CommRing O] [Fact ¬IsUnit (p : O)] (e : O)
@@ -243,14 +162,12 @@ instance isPerfectoidField_cyclotomicCompletion :
     IsPerfectoidField p (cyclotomicCompletion p) := by
   have hp : p.Prime := Fact.out
   have hp1 : (1 : ℝ) < p := mod_cast hp.one_lt
-  have hnp : ‖(p : ℂ_[p])‖ = (p : ℝ)⁻¹ := by
-    rw [← map_natCast (algebraMap ℚ_[p] ℂ_[p]), norm_algebraMap', Padic.norm_p]
-  have hnp' : ‖(p : cyclotomicCompletion p)‖ = (p : ℝ)⁻¹ := hnp
+  have hnp : ‖(p : cyclotomicCompletion p)‖ = (p : ℝ)⁻¹ := PadicComplex.norm_p p
   have hζex (n : ℕ) : ∃ z : ℂ_[p], IsPrimitiveRoot z (p ^ n) := by
     have : NeZero (p ^ n) := ⟨(pow_pos hp.pos n).ne'⟩
     exact HasEnoughRootsOfUnity.exists_isPrimitiveRoot ℂ_[p] (p ^ n)
   choose ζ hζ using hζex
-  refine isPerfectoidField_iff.2 ⟨fun ε hε ↦ ?_, hnp' ▸ inv_lt_one_of_one_lt₀ hp1, ?_⟩
+  refine isPerfectoidField_iff.2 ⟨fun ε hε ↦ ?_, hnp ▸ inv_lt_one_of_one_lt₀ hp1, ?_⟩
   · obtain ⟨m, hm⟩ := pow_unbounded_of_one_lt (p : ℝ) hε
     set φ := (p ^ (m + 1)).totient with hφ
     have hmφ : m ≤ φ := by
@@ -260,7 +177,8 @@ instance isPerfectoidField_cyclotomicCompletion :
     have hmem : (ζ (m + 1) - 1)⁻¹ ∈ cyclotomicCompletion p :=
       inv_mem (sub_mem (mem_cyclotomicCompletion_of_pow_eq_one p (hζ _).pow_eq_one) (one_mem _))
     have hn : ‖(ζ (m + 1) - 1)⁻¹‖ ^ φ = p := by
-      rw [norm_inv, inv_pow, (hζ (m + 1)).norm'_sub_one_pow_totient_prime_pow, hnp, inv_inv]
+      rw [norm_inv, inv_pow, (hζ (m + 1)).norm'_sub_one_pow_totient_prime_pow, PadicComplex.norm_p,
+        inv_inv]
     refine ⟨⟨_, hmem⟩, ?_, ?_⟩
     · refine lt_of_not_ge fun h ↦ ?_
       exact (pow_le_one₀ (norm_nonneg _) h (n := φ)).not_gt (hn ▸ hp1)
@@ -270,13 +188,9 @@ instance isPerfectoidField_cyclotomicCompletion :
       w ∈ TauCeti.Huber.powerBoundedSubring (cyclotomicCompletion p) ↔ ‖w‖ ≤ 1 := by
     rw [TauCeti.Huber.mem_powerBoundedSubring, TauCeti.Huber.isPowerBounded_iff_norm_le_one]
   set O := TauCeti.Huber.powerBoundedSubring (cyclotomicCompletion p)
-  have : Fact ¬IsUnit (p : O) := ⟨fun h ↦ by
-    obtain ⟨u, hu⟩ := h.exists_right_inv
-    have h1 := congrArg (fun w : O ↦ ‖(w : cyclotomicCompletion p)‖) hu
-    simp only [MulMemClass.coe_mul, SubringClass.coe_natCast, norm_mul, hnp',
-      OneMemClass.coe_one, norm_one] at h1
-    exact ((mul_le_of_le_one_right (by positivity) ((hle _).1 u.property)).trans_lt
-      (inv_lt_one_of_one_lt₀ hp1)).ne h1⟩
+  have : Fact ¬IsUnit (p : O) := ⟨fun h ↦
+    (inv_lt_one_of_one_lt₀ hp1).ne
+      (hnp.symm.trans (TauCeti.Huber.powerBoundedSubring.isUnit_iff_norm_eq_one.1 h))⟩
   intro q
   obtain ⟨x, rfl⟩ := Ideal.Quotient.mk_surjective q
   have hx1 : ‖((x : cyclotomicCompletion p) : ℂ_[p])‖ ≤ 1 := (hle _).1 x.property
@@ -289,20 +203,13 @@ instance isPerfectoidField_cyclotomicCompletion :
       (-(((x : cyclotomicCompletion p) : ℂ_[p]) - x₀))
     rw [norm_neg, ← sub_eq_add_neg, sub_sub_cancel] at h
     exact h.trans (max_le hx1 (hdist.le.trans (inv_le_one_of_one_le₀ hp1.le)))
-  obtain ⟨m, hm⟩ := exists_mem_adjoin_sub_one p hζ hx₀
+  obtain ⟨m, hm⟩ := mem_cyclotomicTower_iff.1 hx₀
   -- Pass to level `m + 2`, so that there is a `p`-th root of the generator.
   set η := ζ (m + 2)
   have hξ : IsPrimitiveRoot (η ^ p) (p ^ (m + 1)) :=
     (hζ (m + 2)).pow (pow_pos hp.pos _) (pow_succ' p (m + 1))
-  have hx₀ξ : x₀ ∈ ℚ_[p]⟮η ^ p - 1⟯ := by
-    refine adjoin_simple_le_iff.2 (?_ : ζ m - 1 ∈ ℚ_[p]⟮η ^ p - 1⟯) hm
-    have : NeZero (p ^ (m + 1)) := ⟨(pow_pos hp.pos _).ne'⟩
-    obtain ⟨c, -, hc⟩ := hξ.eq_pow_of_pow_eq_one (ξ := ζ m) (by
-      rw [pow_succ, pow_mul, (hζ m).pow_eq_one, one_pow])
-    have hmem : η ^ p ∈ ℚ_[p]⟮η ^ p - 1⟯ := by
-      simpa using add_mem (mem_adjoin_simple_self ℚ_[p] (η ^ p - 1)) (one_mem _)
-    exact hc ▸ sub_mem (pow_mem hmem c) (one_mem _)
-  obtain ⟨d, b, hb⟩ := exists_norm_sub_sum_le p hξ hx₀ξ hx₀1
+  obtain ⟨d, b, hb⟩ := exists_norm_sub_sum_le p hξ
+    (monotone_adjoin_pow_eq_one p ℚ_[p] ℂ_[p] m.le_succ hm) hx₀1
   have hηmem : η ∈ cyclotomicCompletion p :=
     mem_cyclotomicCompletion_of_pow_eq_one p (hζ _).pow_eq_one
   have hη1 : ‖η‖ = 1 :=
@@ -314,24 +221,18 @@ instance isPerfectoidField_cyclotomicCompletion :
   set z : O := ∑ i ∈ Finset.range d, (b i : O) * (e ^ p - 1) ^ i with hz
   refine ⟨Ideal.Quotient.mk _ y, ?_⟩
   refine (mk_sum_sub_one_pow_pow p e d b).trans
-    (Ideal.Quotient.eq.2 (Ideal.mem_span_singleton.2 ?_))
-  have hzx : ‖(((z - x : O) : cyclotomicCompletion p) : ℂ_[p])‖ ≤ (p : ℝ)⁻¹ := by
-    have hz' : (((z - x : O) : cyclotomicCompletion p) : ℂ_[p]) =
-        ((∑ i ∈ Finset.range d, (b i : ℂ_[p]) * (η ^ p - 1) ^ i) - x₀) +
-          (x₀ - ((x : cyclotomicCompletion p) : ℂ_[p])) := by
-      rw [sub_add_sub_cancel]
-      simp only [hz, he, AddSubgroupClass.coe_sub, AddSubmonoidClass.coe_finsetSum,
-        MulMemClass.coe_mul, SubmonoidClass.coe_pow, SubringClass.coe_natCast,
-        OneMemClass.coe_one]
-    rw [hz']
-    exact (IsUltrametricDist.norm_add_le_max _ _).trans
-      (max_le hb ((norm_sub_rev _ _).trans_le hdist.le))
-  have hp0 : (p : cyclotomicCompletion p) ≠ 0 := by
-    rw [← norm_pos_iff, hnp']
-    positivity
-  have hw : ((z - x : O) : cyclotomicCompletion p) / p ∈ O := by
-    rw [hle, norm_div, hnp', div_le_one (by positivity)]
-    exact hzx
-  exact ⟨⟨_, hw⟩, Subtype.ext (mul_div_cancel₀ _ hp0).symm⟩
+    (Ideal.Quotient.eq.2 (Ideal.mem_span_singleton.2
+      (TauCeti.Huber.powerBoundedSubring.dvd_iff_norm_le.2 (le_of_le_of_eq ?_ hnp.symm))))
+  change ‖(((z - x : O) : cyclotomicCompletion p) : ℂ_[p])‖ ≤ (p : ℝ)⁻¹
+  have hz' : (((z - x : O) : cyclotomicCompletion p) : ℂ_[p]) =
+      ((∑ i ∈ Finset.range d, (b i : ℂ_[p]) * (η ^ p - 1) ^ i) - x₀) +
+        (x₀ - ((x : cyclotomicCompletion p) : ℂ_[p])) := by
+    rw [sub_add_sub_cancel]
+    simp only [hz, he, AddSubgroupClass.coe_sub, AddSubmonoidClass.coe_finsetSum,
+      MulMemClass.coe_mul, SubmonoidClass.coe_pow, SubringClass.coe_natCast,
+      OneMemClass.coe_one]
+  rw [hz']
+  exact (IsUltrametricDist.norm_add_le_max _ _).trans
+    (max_le hb ((norm_sub_rev _ _).trans_le hdist.le))
 
 end TauCeti.Perfectoid
