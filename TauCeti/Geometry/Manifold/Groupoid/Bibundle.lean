@@ -65,7 +65,6 @@ biprincipal, the identity Morita equivalence of `Γ`.
   the action is principal exactly when the principal action map is a diffeomorphism.
 * `TauCeti.IsPrincipalLieGroupoidAction.contMDiff_div_comp`: the arrow carrying one smooth family
   of points to another depends smoothly on the parameter.
-* `TauCeti.IsPrincipalLieGroupoidAction.continuous_div_comp`: the same for continuous families.
 * `TauCeti.IsPrincipalLieGroupoidAction.contMDiff_anchor`: the anchor of a smooth principal action
   is smooth.
 * `TauCeti.IsPrincipalLieGroupoidAction.isOpenQuotientMap`: the base map of a smooth principal
@@ -155,16 +154,11 @@ theorem contMDiff_div_comp {EY HY Y : Type*} [NormedAddCommGroup EY] [NormedSpac
 
 omit [FiniteDimensional ℝ E'] [J.Boundaryless] [IsGroupoid C] [TopologicalSpace C]
   [IsManifold J ∞ (Quiver.Total C)] in
-/-- **Arrows between points depending continuously on a parameter depend continuously on it.** For a
-principal action and two continuous families of points `x y` and `x' y` with the same image under
-`a`, the arrow carrying `x y` to `x' y` is a continuous function of `y`. -/
-theorem continuous_div_comp {Y : Type*} [TopologicalSpace Y] {x x' : Y → X} (hx : Continuous x)
-    (hx' : Continuous x') (h : ∀ y, a (x y) = a (x' y)) :
-    Continuous fun y ↦ hP.isPrincipal.div (h y) :=
+/-- The division map of a smooth principal action is continuous. -/
+theorem continuous_div :
+    Continuous fun z : {z : X × X // a z.1 = a z.2} ↦ hP.isPrincipal.div z.property :=
   let := hP.isSubmersion.fiberPairsChartedSpace (by simp)
-  hP.contMDiff_div.continuous.comp
-    (f := fun y ↦ (⟨(x y, x' y), h y⟩ : {z : X × X // a z.1 = a z.2}))
-    ((hx.prodMk hx').subtype_mk _)
+  hP.contMDiff_div.continuous
 
 /-- **The anchor of a smooth principal action is smooth**: `p x` is the source of the arrow carrying
 `x` to itself, which depends smoothly on `x`. -/

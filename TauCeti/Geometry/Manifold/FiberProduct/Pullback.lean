@@ -10,13 +10,14 @@ public import TauCeti.Geometry.Manifold.FiberProduct.Submersion
 /-!
 # The pullback of a submersion
 
-A `C^n` submersion `g : Y → N` (`1 ≤ n`) is transverse to every `C^n` map `f : X → N`, so the fibre
-product `X ×_N Y = {(x, y) | f x = g y}` is a `C^n` manifold of dimension `dim X + dim Y - dim N`
+Let `X`, `Y` and `N` be finite-dimensional real `C^n` manifolds without boundary, `1 ≤ n`. A `C^n`
+submersion `g : Y → N` is transverse to every `C^n` map `f : X → N`, so the fibre product `X ×_N Y =
+{(x, y) | f x = g y}` is a `C^n` manifold of dimension `dim X + dim Y - dim N`
 (`Manifold.IsSubmersion.pullbackChartedSpace`), embedded in `X × Y`, and its projection to `X` is a
-submersion, the pullback of `g` along `f`. A map into it is smooth exactly when its two components
-are (`Manifold.IsSubmersion.contMDiff_pullback_iff`). These are the specialisations of the
-transverse fibre product `TauCeti.transverseFiberProductChartedSpace` in which the transversality
-hypothesis is supplied by the submersion.
+submersion, the pullback of `g` along `f`. For `m ≤ n`, a map into it is `C^m` exactly when its two
+components are (`Manifold.IsSubmersion.contMDiff_pullback_iff`). These are the specialisations of
+the transverse fibre product `TauCeti.transverseFiberProductChartedSpace` in which the
+transversality hypothesis is supplied by the submersion.
 
 ## Main definitions
 

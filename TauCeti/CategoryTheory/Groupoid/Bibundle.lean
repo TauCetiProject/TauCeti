@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.CategoryTheory.Groupoid.Action
+public import TauCeti.CategoryTheory.Groupoid.Action.Orbit
 
 /-!
 # Principal groupoid actions and bibundles
@@ -18,7 +18,8 @@ and any two points with the same image under `a` are related by exactly one arro
 the orbits of the action (`TauCeti.GroupoidAction.IsPrincipal.apply_eq_apply_iff`), and the action
 is free: an arrow fixing a point is the identity at that point
 (`TauCeti.GroupoidAction.IsPrincipal.act_eq_self_iff`). This is the algebraic part of a principal
-bundle over `B` with structure groupoid `C`.
+bundle over `B` with structure groupoid `C`. Conversely, a free action of a groupoid is principal
+over the projection to its orbit space (`TauCeti.GroupoidAction.isPrincipal_quotientMk`).
 
 The unique arrow carrying `x` to `y` is the **division map**
 `(x, y) ↦ x⁻¹ y` (`TauCeti.GroupoidAction.IsPrincipal.div`), defined on the pairs of points with the
@@ -62,6 +63,7 @@ are the `a ≫ g` (`TauCeti.GroupoidAction.isPrincipal_totalRight`), with divisi
   one point to the other.
 * `TauCeti.GroupoidAction.IsPrincipal.div_trans`, `TauCeti.GroupoidAction.IsPrincipal.div_symm`:
   the division map is multiplicative.
+* `TauCeti.GroupoidAction.isPrincipal_quotientMk`: a free action is principal over its orbit space.
 * `TauCeti.GroupoidAction.isBibundle_totalRight_totalLeft`,
   `TauCeti.GroupoidAction.isPrincipal_totalLeft`,
   `TauCeti.GroupoidAction.isPrincipal_totalRight`: the unit bibundle of a groupoid is
@@ -181,6 +183,27 @@ theorem div_symm [IsGroupoid C] {x y : X} (hxy : a x = a y) :
   exact (act_congr rfl (hP.act_div hxy).symm _ _).trans (act_inv_act g x hg)
 
 end IsPrincipal
+
+/-- **A free action is principal over its orbit space**: if only identity arrows fix points, then
+two points of an orbit are related by exactly one arrow. -/
+theorem isPrincipal_quotientMk [IsGroupoid C]
+    (hfree : ∀ (g : Quiver.Total C) (x : X) (h : g.left = p x), act g x h = x →
+      g = ⟨p x, p x, 𝟙 (p x)⟩) :
+    IsPrincipal p (Quotient.mk (orbitSetoid p)) where
+  apply_act g x h := (Quotient.sound (orbitSetoid_iff.2 ⟨g, h, rfl⟩)).symm
+  existsUnique_act_eq {x y} hxy := by
+    obtain ⟨g, hg, rfl⟩ := orbitSetoid_iff.1 (Quotient.exact hxy)
+    refine ⟨g, ⟨hg, rfl⟩, ?_⟩
+    rintro k ⟨hk, hkx⟩
+    -- The arrow `k ≫ g⁻¹` fixes `x`, so it is an identity, and `k = (k ≫ g⁻¹) ≫ g = g`.
+    have hr : k.right = g.right := (p_act k x hk).symm.trans ((congrArg p hkx).trans (p_act g x hg))
+    have hinv := hfree (k.comp ⟨g.right, g.left, inv g.hom⟩ hr) x
+      ((Quiver.Total.comp_left _ _ _).trans hk) <| by
+        rw [act_comp k _ x hk hr]
+        exact (act_congr rfl hkx _ (p_act g x hg).symm).trans (act_inv_act g x hg)
+    rw [← hg] at hinv
+    exact (Quiver.Total.comp_inv_comp_right k g hr (Quiver.Total.comp_right _ _ _)).symm.trans
+      ((Quiver.Total.comp_congr hinv rfl _ rfl).trans (Quiver.Total.unit_comp g))
 
 /-! ### Bibundles -/
 

@@ -13,8 +13,9 @@ public import TauCeti.Geometry.Manifold.Submersion.Basic
 A `C^n` **local section** of a map `f : M → N` of manifolds (`TauCeti.LocalSection I J n f`) is a
 `C^n` map `σ : U → M` on an open subset `U` of `N` with `f (σ u) = u`. Bundling the section with its
 domain, an open submanifold of `N`, allows the family of all local sections of `f` to index an
-atlas. A submersion has a local section through every point of its source
-(`Manifold.IsSubmersion.exists_localSection_apply_eq`).
+atlas. If the model of `M` has no boundary, then a map which is a submersion at `x` has a local
+section through `x` (`Manifold.IsSubmersionAt.exists_localSection_apply_eq`), and a submersion has
+one through every point of `M` (`Manifold.IsSubmersion.exists_localSection_apply_eq`).
 
 ## Main definitions
 
@@ -22,8 +23,9 @@ atlas. A submersion has a local section through every point of its source
 
 ## Main results
 
-* `Manifold.IsSubmersion.exists_localSection_apply_eq`: a submersion has a local section through
-  every point.
+* `Manifold.IsSubmersionAt.exists_localSection_apply_eq`,
+  `Manifold.IsSubmersion.exists_localSection_apply_eq`: a submersion whose source has a boundaryless
+  model has a local section through every point.
 
 ## References
 
@@ -71,16 +73,29 @@ protected theorem contMDiff (σ : LocalSection I J n f) : ContMDiff J I n σ :=
 theorem map_apply (σ : LocalSection I J n f) (u : σ.domain) : f (σ u) = u :=
   σ.map_toFun u
 
+/-- The composite of `f` with a local section is the inclusion of the domain of the section. -/
+@[simp]
+theorem comp_coe (σ : LocalSection I J n f) : f ∘ σ = Subtype.val :=
+  funext σ.map_apply
+
 end LocalSection
 
 end TauCeti
 
-/-- **Local sections of a submersion.** A `C^n` submersion with boundaryless source has a `C^n`
-local section through every point of its source. -/
+/-- **Local sections of a submersion.** A map from a manifold with boundaryless model which is a
+`C^n` submersion at `x` has a `C^n` local section through `x`. -/
+theorem Manifold.IsSubmersionAt.exists_localSection_apply_eq {I : ModelWithCorners 𝕜 E H}
+    [I.Boundaryless] {J : ModelWithCorners 𝕜 F G} {n : ℕ∞ω} {f : M → N} {x : M}
+    (hf : Manifold.IsSubmersionAt I J n f x) :
+    ∃ (σ : TauCeti.LocalSection I J n f) (u : σ.domain), σ u = x := by
+  obtain ⟨U, hU, hxU, s, hsx, hs, hfs⟩ := hf.exists_contMDiffOn_section
+  exact ⟨⟨⟨U, hU⟩, fun u ↦ s u, hs.comp_contMDiff contMDiff_subtypeVal fun u ↦ u.property,
+    fun u ↦ hfs u u.property⟩, ⟨f x, hxU⟩, hsx⟩
+
+/-- A `C^n` submersion from a manifold with boundaryless model has a `C^n` local section through
+every point of its source. -/
 theorem Manifold.IsSubmersion.exists_localSection_apply_eq {I : ModelWithCorners 𝕜 E H}
     [I.Boundaryless] {J : ModelWithCorners 𝕜 F G} {n : ℕ∞ω} {f : M → N}
     (hf : Manifold.IsSubmersion I J n f) (x : M) :
-    ∃ (σ : TauCeti.LocalSection I J n f) (u : σ.domain), σ u = x := by
-  obtain ⟨U, hU, hxU, s, hsx, hs, hfs⟩ := hf.exists_contMDiffOn_section x
-  exact ⟨⟨⟨U, hU⟩, fun u ↦ s u, hs.comp_contMDiff contMDiff_subtypeVal fun u ↦ u.property,
-    fun u ↦ hfs u u.property⟩, ⟨f x, hxU⟩, hsx⟩
+    ∃ (σ : TauCeti.LocalSection I J n f) (u : σ.domain), σ u = x :=
+  (hf.isSubmersionAt x).exists_localSection_apply_eq

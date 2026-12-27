@@ -5,22 +5,16 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.CategoryTheory.Groupoid.Action.FiberProduct
 public import TauCeti.CategoryTheory.Groupoid.Bibundle
 
 /-!
-# Orbit spaces and balanced products of groupoid actions
+# Balanced products of groupoid actions
 
-Let a groupoid `C` act on a map `p : X → C` (`TauCeti.GroupoidAction C p`). Two points of `X` are
-in the same orbit when an arrow carries one to the other
-(`TauCeti.GroupoidAction.orbitSetoid p`). If the action is free, it is principal over the
-projection `X → X / C` to the orbit space
-(`TauCeti.GroupoidAction.isPrincipal_quotientMk`).
-
-Let `C` act on `p : X → C` and on `q : Y → C`. It then acts diagonally on the fibre product
-`X ×_C Y = {(x, y) | p x = q y}` along the common value of the anchors
-(`TauCeti.GroupoidAction.fiberProductAnchor p q`), by `g · (x, y) = (g · x, g · y)`. The orbit space
-of this action is the **balanced product** `X ×_C Y / C`
-(`TauCeti.GroupoidAction.BalancedProduct p q`). When the action on `X` is written as a right action,
+Let a groupoid `C` act on `p : X → C` and on `q : Y → C` (`TauCeti.GroupoidAction`). The
+**balanced product** `X ×_C Y / C` (`TauCeti.GroupoidAction.BalancedProduct p q`) is the orbit space
+of the diagonal action `g · (x, y) = (g · x, g · y)` on the fibre product
+`X ×_C Y = {(x, y) | p x = q y}`. When the action on `X` is written as a right action,
 `x · g = g⁻¹ · x`, the orbits are those of `(x, y) · g = (x · g, g⁻¹ · y)`. The balanced product is
 the space underlying the composite of two bibundles.
 
@@ -32,20 +26,27 @@ arrow carrying `(x, y)` to `(x', y')` is the arrow carrying `x` to `x'`
 and the arrow carrying `x` to `x'` carries `y` to `y'`
 (`TauCeti.GroupoidAction.BalancedProduct.mk_eq_mk_iff_of_isPrincipal`).
 
+**Slices.** A map `σ : S → X` gives a map `(s, y) ↦ [σ s, y]` from the *slice*
+`{(s, y) | p (σ s) = q y}` to the balanced product (`TauCeti.GroupoidAction.sliceMap`). If the
+action on `X` is principal over `a` and `a ∘ σ` is injective, for instance if `σ` is a section of
+`a` over a subset of `B`, then this map is injective
+(`TauCeti.GroupoidAction.IsPrincipal.sliceMap_injective`). Its values are the classes `[x, y]` with
+`a x = a (σ s)` for some `s`, and `[x, y]` is the image of `(s, g · y)`, where `g` is the arrow
+carrying `x` to `σ s` (`TauCeti.GroupoidAction.IsPrincipal.sliceCoord`).
+
 ## Main definitions
 
-* `TauCeti.GroupoidAction.orbitSetoid p`: the orbit relation of a groupoid action.
-* `TauCeti.GroupoidAction.instFiberProduct`: the diagonal action on a fibre product.
 * `TauCeti.GroupoidAction.BalancedProduct p q`: the balanced product of two actions.
 * `TauCeti.GroupoidAction.BalancedProduct.lift`: the map out of the balanced product induced by an
   invariant map.
+* `TauCeti.GroupoidAction.sliceMap`: the map from a slice to the balanced product.
+* `TauCeti.GroupoidAction.IsPrincipal.sliceCoord`: the coordinates of a point in a slice.
 
 ## Main results
 
-* `TauCeti.GroupoidAction.isPrincipal_quotientMk`: a free action is principal over its orbit
-  space.
 * `TauCeti.GroupoidAction.IsPrincipal.fiberProduct`: the diagonal action is principal over the
   balanced product when the first action is principal.
+* `TauCeti.GroupoidAction.IsPrincipal.sliceMap_eq_mk_iff`: the slice map in coordinates.
 
 ## References
 
@@ -65,115 +66,9 @@ namespace TauCeti
 
 namespace GroupoidAction
 
-variable {C : Type*} [Category C] {X Y : Type*}
-
-/-! ### Orbit spaces -/
-
-section Orbit
-
-variable [IsGroupoid C]
-
-/-- The **orbit relation** of an action of a groupoid on `p : X → C`: two points are related when
-an arrow carries the first to the second. -/
-def orbitSetoid (p : X → C) [GroupoidAction C p] : Setoid X where
-  r x y := ∃ (g : Quiver.Total C) (h : g.left = p x), act g x h = y
-  iseqv :=
-    { refl := fun x ↦ ⟨⟨p x, p x, 𝟙 (p x)⟩, rfl, act_unit x⟩
-      symm := by
-        rintro x _ ⟨g, h, rfl⟩
-        exact ⟨⟨g.right, g.left, inv g.hom⟩, (p_act g x h).symm,
-          act_inv_act g x h⟩
-      trans := by
-        rintro x _ _ ⟨g, hg, rfl⟩ ⟨k, hk, rfl⟩
-        have hgk : g.right = k.left := (p_act g x hg).symm.trans hk.symm
-        exact ⟨g.comp k hgk, (Quiver.Total.comp_left g k hgk).trans hg, act_comp g k x hg hgk⟩ }
-
-variable {p : X → C} [GroupoidAction C p]
-
-/-- Two points are in the same orbit exactly when an arrow carries one to the other. -/
-theorem orbitSetoid_iff {x y : X} :
-    orbitSetoid p x y ↔ ∃ (g : Quiver.Total C) (h : g.left = p x), act g x h = y :=
-  Iff.rfl
-
-/-- **A free action is principal over its orbit space**: if only identity arrows fix points, then
-two points of an orbit are related by exactly one arrow. -/
-theorem isPrincipal_quotientMk
-    (hfree : ∀ (g : Quiver.Total C) (x : X) (h : g.left = p x), act g x h = x →
-      g = ⟨p x, p x, 𝟙 (p x)⟩) :
-    IsPrincipal p (Quotient.mk (orbitSetoid p)) where
-  apply_act g x h := (Quotient.sound (orbitSetoid_iff.2 ⟨g, h, rfl⟩)).symm
-  existsUnique_act_eq {x y} hxy := by
-    obtain ⟨g, hg, rfl⟩ := orbitSetoid_iff.1 (Quotient.exact hxy)
-    refine ⟨g, ⟨hg, rfl⟩, ?_⟩
-    rintro k ⟨hk, hkx⟩
-    -- The arrow `k ≫ g⁻¹` fixes `x`, so it is an identity, and `k = (k ≫ g⁻¹) ≫ g = g`.
-    have hr : k.right = g.right := (p_act k x hk).symm.trans ((congrArg p hkx).trans (p_act g x hg))
-    have hinv := hfree (k.comp ⟨g.right, g.left, inv g.hom⟩ hr) x
-      ((Quiver.Total.comp_left _ _ _).trans hk) <| by
-        rw [act_comp k _ x hk hr]
-        exact (act_congr rfl hkx _ (p_act g x hg).symm).trans (act_inv_act g x hg)
-    obtain ⟨a, b, f⟩ := k
-    obtain ⟨c, d, f'⟩ := g
-    obtain rfl : b = d := hr
-    obtain rfl : a = p x := hk
-    obtain rfl : c = p x := hg
-    rw [Quiver.Total.mk_comp_mk] at hinv
-    simpa [IsIso.comp_inv_eq] using hinv
-
-end Orbit
-
-/-! ### The diagonal action on a fibre product -/
-
-section FiberProduct
-
-variable (p : X → C) (q : Y → C)
-
-/-- The common value `p x = q y` of two maps to `C` at a point `(x, y)` of their fibre product. -/
-@[expose]
-def fiberProductAnchor (z : {z : X × Y // p z.1 = q z.2}) : C :=
-  p z.val.1
-
-variable {p q}
-
-omit [Category C] in
-/-- The anchor of a fibre product is the anchor of the first component. -/
-theorem fiberProductAnchor_eq_fst (z : {z : X × Y // p z.1 = q z.2}) :
-    fiberProductAnchor p q z = p z.val.1 :=
-  (rfl)
-
-omit [Category C] in
-/-- The anchor of a fibre product is the anchor of the second component. -/
-theorem fiberProductAnchor_eq_snd (z : {z : X × Y // p z.1 = q z.2}) :
-    fiberProductAnchor p q z = q z.val.2 :=
-  z.property
-
-variable [GroupoidAction C p] [GroupoidAction C q]
-
-/-- **The diagonal action.** For actions of `C` on `p : X → C` and `q : Y → C`, an arrow `g` acts on
-the points `(x, y)` of the fibre product `X ×_C Y` over its source by
-`g · (x, y) = (g · x, g · y)`. -/
-instance instFiberProduct : GroupoidAction C (fiberProductAnchor p q) where
-  act g z h := ⟨(act g z.val.1 h, act g z.val.2 (h.trans z.property)),
-    (p_act g _ _).trans (p_act g _ _).symm⟩
-  p_act g z h := p_act g z.val.1 h
-  act_unit z := Subtype.ext <| Prod.ext (act_unit z.val.1) <|
-    (act_congr (by rw [fiberProductAnchor_eq_snd]) rfl _ _).trans (act_unit z.val.2)
-  act_comp g k z hg hgk := Subtype.ext <| Prod.ext (act_comp g k z.val.1 hg hgk)
-    (act_comp g k z.val.2 (hg.trans z.property) hgk)
-
-/-- An arrow acts on both components of a point of a fibre product. -/
-@[simp]
-theorem coe_act_fiberProduct (g : Quiver.Total C) (z : {z : X × Y // p z.1 = q z.2})
-    (h : g.left = fiberProductAnchor p q z) :
-    (act g z h).val = (act g z.val.1 (h.trans (fiberProductAnchor_eq_fst z)),
-      act g z.val.2 (h.trans (fiberProductAnchor_eq_snd z))) :=
-  (rfl)
-
-end FiberProduct
+variable {C : Type*} [Category C] [IsGroupoid C] {X Y : Type*}
 
 /-! ### Balanced products -/
-
-variable [IsGroupoid C]
 
 /-- The **balanced product** of two actions of a groupoid `C`, on `p : X → C` and on `q : Y → C`:
 the orbit space of the diagonal action on the fibre product `X ×_C Y`. -/
@@ -267,18 +162,120 @@ include hP in
 /-- **The diagonal action is principal over the balanced product** when the action on the first
 factor is principal. -/
 theorem fiberProduct : IsPrincipal (fiberProductAnchor p q) (BalancedProduct.mk p q) :=
-  isPrincipal_quotientMk fun _ _ h hz ↦ (hP.act_eq_self_iff h).1 <|
-    (congrArg Prod.fst (coe_act_fiberProduct _ _ h)).symm.trans
-      (congrArg (fun z ↦ z.val.1) hz)
+  isPrincipal_quotientMk fun _ z h hz ↦ by
+    rw [fiberProductAnchor_eq_fst]
+    exact (hP.act_eq_self_iff (h.trans (fiberProductAnchor_eq_fst z))).1 <|
+      (congrArg Prod.fst (coe_act_fiberProduct _ _ h)).symm.trans (congrArg (fun z ↦ z.val.1) hz)
 
 /-- The arrow carrying a point `(x, y)` of the fibre product to a point `(x', y')` of the same orbit
 is the arrow carrying `x` to `x'`. -/
 theorem div_fiberProduct {z z' : {z : X × Y // p z.1 = q z.2}}
-    (h : BalancedProduct.mk p q z = BalancedProduct.mk p q z') (h' : a z.val.1 = a z'.val.1) :
-    (hP.fiberProduct q).div h = hP.div h' := by
-  refine (hP.eq_div_iff _).2 ⟨(hP.fiberProduct q).div_left h, ?_⟩
+    (h : BalancedProduct.mk p q z = BalancedProduct.mk p q z') :
+    (hP.fiberProduct q).div h =
+      hP.div (by simpa only [BalancedProduct.base_mk] using congrArg (BalancedProduct.base q hP) h :
+        a z.val.1 = a z'.val.1) := by
+  refine (hP.eq_div_iff _).2
+    ⟨((hP.fiberProduct q).div_left h).trans (fiberProductAnchor_eq_fst z), ?_⟩
   exact (congrArg Prod.fst (coe_act_fiberProduct _ _ _)).symm.trans
     (congrArg (fun z ↦ z.val.1) ((hP.fiberProduct q).act_div h))
+
+end IsPrincipal
+
+/-! ### Slices -/
+
+section Slice
+
+variable {S : Type*} (p : X → C) (q : Y → C) (σ : S → X)
+
+omit [Category C] [IsGroupoid C] in
+/-- The inclusion `(s, y) ↦ (σ s, y)` of the slice `{(s, y) | p (σ s) = q y}` of a map `σ : S → X`
+into the fibre product `X ×_C Y`. -/
+def sliceInclusion (w : {w : S × Y // p (σ w.1) = q w.2}) : {z : X × Y // p z.1 = q z.2} :=
+  ⟨(σ w.val.1, w.val.2), w.property⟩
+
+omit [Category C] [IsGroupoid C] in
+/-- The inclusion of a slice sends `(s, y)` to `(σ s, y)`. -/
+@[simp]
+theorem coe_sliceInclusion (w : {w : S × Y // p (σ w.1) = q w.2}) :
+    (sliceInclusion p q σ w).val = (σ w.val.1, w.val.2) :=
+  (rfl)
+
+variable [GroupoidAction C p] [GroupoidAction C q]
+
+/-- The **slice map** `(s, y) ↦ [σ s, y]` of a map `σ : S → X`, from the slice
+`{(s, y) | p (σ s) = q y}` to the balanced product. -/
+def sliceMap (w : {w : S × Y // p (σ w.1) = q w.2}) : BalancedProduct p q :=
+  BalancedProduct.mk p q (sliceInclusion p q σ w)
+
+/-- The slice map sends `(s, y)` to the class of `(σ s, y)`. -/
+@[simp]
+theorem sliceMap_apply (w : {w : S × Y // p (σ w.1) = q w.2}) :
+    sliceMap p q σ w = BalancedProduct.mk p q (sliceInclusion p q σ w) :=
+  (rfl)
+
+end Slice
+
+namespace IsPrincipal
+
+variable {S : Type*} {p : X → C} {q : Y → C} [GroupoidAction C p] [GroupoidAction C q]
+  {B : Type*} {a : X → B} (hP : IsPrincipal p a) (σ : S → X)
+
+omit [IsGroupoid C] in
+/-- The coordinates `(s, g · y)` in the slice of `σ` of a point `(x, y)` of the fibre product with
+`a x = a (σ s)`, where `g` is the arrow carrying `x` to `σ s`. -/
+def sliceCoord (z : {z : X × Y // p z.1 = q z.2}) (s : S) (h : a z.val.1 = a (σ s)) :
+    {w : S × Y // p (σ w.1) = q w.2} :=
+  ⟨(s, act (hP.div h) z.val.2 ((hP.div_left h).trans z.property)),
+    (hP.div_right h).symm.trans (p_act _ _ _).symm⟩
+
+omit [IsGroupoid C] in
+/-- The coordinates in a slice of `(x, y)` are `(s, g · y)`, where `g` is the arrow carrying `x` to
+`σ s`. -/
+@[simp]
+theorem coe_sliceCoord (z : {z : X × Y // p z.1 = q z.2}) (s : S) (h : a z.val.1 = a (σ s)) :
+    (hP.sliceCoord σ z s h).val =
+      (s, act (hP.div h) z.val.2 ((hP.div_left h).trans z.property)) :=
+  (rfl)
+
+omit [IsGroupoid C] in
+/-- The coordinates in a slice of a point of the slice are the point itself. -/
+@[simp]
+theorem sliceCoord_sliceInclusion (w : {w : S × Y // p (σ w.1) = q w.2})
+    (h : a (sliceInclusion p q σ w).val.1 = a (σ w.val.1)) :
+    hP.sliceCoord σ (sliceInclusion p q σ w) w.val.1 h = w :=
+  Subtype.ext <| Prod.ext rfl <|
+    (act_congr (p := q) ((hP.div_self (σ w.val.1)).trans (by rw [w.property])) rfl _ rfl).trans
+      (act_unit (p := q) w.val.2)
+
+/-- **The slice map in coordinates**: a point `w = (s, y')` of the slice of `σ` parametrises the
+class of `z = (x, y)` exactly when `a x = a (σ s)` and `w` is the coordinate of `z`. -/
+theorem sliceMap_eq_mk_iff {w : {w : S × Y // p (σ w.1) = q w.2}}
+    {z : {z : X × Y // p z.1 = q z.2}} :
+    sliceMap p q σ w = BalancedProduct.mk p q z ↔
+      ∃ h : a z.val.1 = a (σ w.val.1), hP.sliceCoord σ z w.val.1 h = w := by
+  rw [sliceMap_apply, eq_comm, BalancedProduct.mk_eq_mk_iff_of_isPrincipal hP]
+  refine exists_congr fun h ↦ ⟨fun h₂ ↦ Subtype.ext (Prod.ext rfl h₂), fun h₂ ↦ ?_⟩
+  exact (congrArg Prod.snd (hP.coe_sliceCoord σ z w.val.1 h)).symm.trans
+    (congrArg (fun w ↦ w.val.2) h₂)
+
+/-- The coordinate of a point in a slice parametrises its class. -/
+@[simp]
+theorem mk_sliceInclusion_sliceCoord (z : {z : X × Y // p z.1 = q z.2}) (s : S)
+    (h : a z.val.1 = a (σ s)) :
+    BalancedProduct.mk p q (sliceInclusion p q σ (hP.sliceCoord σ z s h)) =
+      BalancedProduct.mk p q z :=
+  (hP.sliceMap_eq_mk_iff σ).2 ⟨h, rfl⟩
+
+variable {σ} in
+include hP in
+/-- The slice map of `σ` is injective when `a ∘ σ` is, for instance for a section `σ` of `a` over a
+subset of `B`. -/
+theorem sliceMap_injective (hσ : Function.Injective (a ∘ σ)) :
+    Function.Injective (sliceMap p q σ) := by
+  rintro ⟨⟨s, y⟩, hw⟩ ⟨⟨s', y'⟩, hw'⟩ h
+  obtain ⟨h₁, h₂⟩ := (hP.sliceMap_eq_mk_iff σ).1 (h.trans (sliceMap_apply p q σ _))
+  obtain rfl : s' = s := hσ h₁
+  exact h₂.symm.trans (hP.sliceCoord_sliceInclusion σ _ _)
 
 end IsPrincipal
 
