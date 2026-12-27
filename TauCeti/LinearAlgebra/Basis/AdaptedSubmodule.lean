@@ -7,6 +7,7 @@ module
 
 public import TauCeti.LinearAlgebra.Basis.QuotientSpan
 import TauCeti.LinearAlgebra.Basis.Basic
+import TauCeti.LinearAlgebra.Submodule.Quotient
 
 /-!
 # Submodules over a larger ring that are spanned by part of a basis
@@ -138,11 +139,10 @@ theorem coe_adaptedSubmodule (i : s) : (b.adaptedSubmodule hN i : M) = b i := by
 @[simp]
 theorem adaptedSubmodule_repr_apply (x : N) (i : s) :
     (b.adaptedSubmodule hN).repr x i = b.repr x i := by
-  classical
   refine LinearMap.congr_fun ((b.adaptedSubmodule hN).ext
     (f₁ := (b.adaptedSubmodule hN).coord i)
     (f₂ := b.coord i ∘ₗ N.subtype.restrictScalars R) fun j => ?_) x
-  simp [Finsupp.single_apply, Subtype.ext_iff]
+  simp [Finsupp.single_apply_left Subtype.val_injective]
 
 end Submodule
 
@@ -155,8 +155,7 @@ variable {ι R S M : Type*} [Ring R] [Ring S] [SMul R S] [AddCommGroup M] [Modul
 /-- The classes of the `b i` with `i ∉ s`, as an `R`-basis of the quotient of `M` by an
 `S`-submodule that is the `R`-span of the `b i` with `i ∈ s`. -/
 noncomputable def adaptedQuotient : Basis (sᶜ : Set ι) R (M ⧸ N) :=
-  (b.quotientSpanImage s).map <|
-    (Submodule.quotEquivOfEq _ _ hN.symm).trans (Submodule.Quotient.restrictScalarsEquiv R N)
+  (b.quotientSpanImage s).map (quotEquivOfEqRestrictScalars _ N hN.symm)
 
 /-- The vector of `Module.Basis.adaptedQuotient` at `i` is the class of `b i`. -/
 @[simp]
@@ -169,9 +168,7 @@ at the indices outside `s`. -/
 @[simp]
 theorem adaptedQuotient_repr_mk (x : M) (i : (sᶜ : Set ι)) :
     (b.adaptedQuotient hN).repr (Submodule.Quotient.mk x) i = b.repr x i := by
-  have h : (Submodule.quotEquivOfEq _ _ hN.symm).symm (Submodule.Quotient.mk x) =
-      Submodule.Quotient.mk x := (LinearEquiv.symm_apply_eq _).2 (by simp)
-  simp [adaptedQuotient, h]
+  simp [adaptedQuotient]
 
 /-- The class of each `b i` in `M ⧸ N` is `0` or a vector of `Module.Basis.adaptedQuotient`. -/
 theorem mkQ_eq_zero_or_mem_range_adaptedQuotient (i : ι) :
