@@ -24,10 +24,11 @@ nonzero `H`-linear map from `M` to the generalized character space of `V` for th
 
 This is a relation between Hecke modules and parameters. It uses the action of the full algebra `H`,
 and so it is stronger than equality of the eigenvalues of the Hecke operators at the good places.
-The equality of eigenvalues is a consequence: if an element `z` of `H` acts on `V` as the excursion
-operator of an invariant function `f` and a tuple `γ`, then `z` can act on `M` only by the scalar
-`f(c(γ))` (`TauCeti.InvariantWordAlgebra.BelongsTo.val_eq`). For an operator at an unramified place,
-`γ` is a Frobenius element.
+The equality of eigenvalues is a consequence if `K` is a domain and `V` is torsion-free over `K`:
+if an element `z` of `H` acts on `V` as the excursion operator of an invariant function `f` and a
+tuple `γ`, then `z` can act on `M` only by the scalar `f(c(γ))`
+(`TauCeti.InvariantWordAlgebra.BelongsTo.val_eq`). For an operator at an unramified place, `γ` is a
+Frobenius element.
 
 ## Main definitions
 
@@ -40,9 +41,13 @@ operator of an invariant function `f` and a tuple `γ`, then `z` can act on `M` 
 * `TauCeti.InvariantWordAlgebra.belongsTo_smul_iff`: the relation depends only on the gauge orbit of
   the parameter, that is, on its conjugacy class under `N(K)`.
 * `TauCeti.InvariantWordAlgebra.BelongsTo.comp_eq` and
-  `TauCeti.InvariantWordAlgebra.BelongsTo.val_eq`: the parameter determines the Hecke eigenvalues.
-* `TauCeti.InvariantWordAlgebra.exists_belongsTo`: if each occurring character comes from a
-  parameter, then each module with a nonzero map to `V` belongs to a parameter.
+  `TauCeti.InvariantWordAlgebra.BelongsTo.val_eq`: if `K` is a domain and `V` is torsion-free over
+  `K`, then the parameter determines the Hecke eigenvalues.
+* `TauCeti.InvariantWordAlgebra.exists_belongsTo`: let `K` be a field. If each occurring character
+  comes from a parameter, then each module `M` with a nonzero map to `V` belongs to a parameter,
+  provided that the space of these maps has finite dimension and the excursion operators act
+  triangularizably on it. The second condition holds if `K` is algebraically closed
+  (`TauCeti.InvariantWordAlgebra.exists_belongsTo_of_isAlgClosed`).
 
 ## References
 
@@ -138,17 +143,28 @@ variable {K : Type u} [Field K] {N : CommAlgCat.{u} K ⥤ GrpCat.{b}}
   [Algebra K H] [Module K V] [IsScalarTower K H V]
   {ρ : InvariantWordAlgebra N φ hφ q →ₐ[K] Module.End H V}
 
+/-- Suppose that each character of the invariant word algebra with a nonzero block in `V` is the
+evaluation at a parameter. Let `M` be an `H`-module with a nonzero multiplicity space of finite
+dimension, on which the invariant word algebra acts by triangularizable operators. Then `M` belongs
+to at least one parameter. -/
+theorem exists_belongsTo [FiniteDimensional K (M →ₗ[H] V)] [Nontrivial (M →ₗ[H] V)]
+    (hρ : ∀ χ : InvariantWordAlgebra N φ hφ q →ₐ[K] K, ρ.maxGenCharSubmodule χ ≠ ⊥ →
+      ∃ c : CrossedCocycle ((φ (.of K K)).comp q), evalCocycle c = χ)
+    (htri : ∀ a, ⨆ μ, (Algebra.lsmul K K (M →ₗ[H] V) (ρ a)).maxGenEigenspace μ = ⊤) :
+    ∃ c : CrossedCocycle ((φ (.of K K)).comp q), BelongsTo ρ c M := by
+  obtain ⟨χ, h⟩ := AlgHom.exists_occursAt (fun a b ↦ (Commute.all a b).map ρ) htri
+  obtain ⟨c, rfl⟩ := hρ χ h.maxGenCharSubmodule_ne_bot
+  exact ⟨c, h⟩
+
 /-- Let `K` be algebraically closed, and suppose that each character of the invariant word algebra
 with a nonzero block in `V` is the evaluation at a parameter. Then each `H`-module with a nonzero
 multiplicity space of finite dimension belongs to at least one parameter. -/
-theorem exists_belongsTo [IsAlgClosed K] [FiniteDimensional K (M →ₗ[H] V)]
+theorem exists_belongsTo_of_isAlgClosed [IsAlgClosed K] [FiniteDimensional K (M →ₗ[H] V)]
     [Nontrivial (M →ₗ[H] V)]
     (hρ : ∀ χ : InvariantWordAlgebra N φ hφ q →ₐ[K] K, ρ.maxGenCharSubmodule χ ≠ ⊥ →
       ∃ c : CrossedCocycle ((φ (.of K K)).comp q), evalCocycle c = χ) :
-    ∃ c : CrossedCocycle ((φ (.of K K)).comp q), BelongsTo ρ c M := by
-  obtain ⟨χ, h⟩ := AlgHom.exists_occursAt (M := M) fun a b ↦ (Commute.all a b).map ρ
-  obtain ⟨c, rfl⟩ := hρ χ h.maxGenCharSubmodule_ne_bot
-  exact ⟨c, h⟩
+    ∃ c : CrossedCocycle ((φ (.of K K)).comp q), BelongsTo ρ c M :=
+  exists_belongsTo hρ fun _ ↦ Module.End.iSup_maxGenEigenspace_eq_top _
 
 end Field
 

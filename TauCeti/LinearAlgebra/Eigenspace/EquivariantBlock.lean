@@ -9,6 +9,7 @@ public import TauCeti.LinearAlgebra.Eigenspace.Character
 public import Mathlib.RingTheory.SimpleModule.Basic
 import TauCeti.Algebra.Module.Submodule.RestrictScalars
 import TauCeti.LinearAlgebra.Dimension.DirectSum
+import TauCeti.LinearAlgebra.LinearMap.RangeLE
 
 /-!
 # Modules occurring in the blocks of an algebra of module endomorphisms
@@ -23,12 +24,14 @@ The algebra `A` also acts on the multiplicity space `M →ₗ[H] V`, by composit
 generated, then the maps from `M` to the block for `χ` form the generalized character space of the
 multiplicity space for `χ`. The following results hold without this finiteness assumption.
 
-* The multiplicity spaces of `M` in the blocks for different characters are independent. So a module
-  of multiplicity at most one occurs in the block of at most one character. In general a module can
-  occur in more than one block.
-* If the operators `ρ a` commute with each other, then over an algebraically closed field, a
-  multiplicity space of finite dimension is the direct sum of the multiplicity spaces in the blocks.
-  So the multiplicities add up, and a module with a nonzero map to `V` occurs in at least one block.
+* If `R` is a domain and `V` is torsion-free over `R`, then the multiplicity spaces of `M` in the
+  blocks for different characters are independent. So a module of multiplicity at most one occurs in
+  the block of at most one character. In general a module can occur in more than one block.
+* Let `R` be a field, and let the multiplicity space have finite dimension. If the operators `ρ a`
+  commute with each other and act triangularizably on the multiplicity space, then it is the direct
+  sum of the multiplicity spaces in the blocks. So the multiplicities add up, and a module with a
+  nonzero map to `V` occurs in at least one block. Over an algebraically closed field all operators
+  on a space of finite dimension are triangularizable.
 
 The block is defined with generalized eigenvectors. The multiplicity of `M` in the joint eigenspace
 for `χ` can be smaller than the multiplicity in the block.
@@ -45,16 +48,23 @@ The typical example is the space of cusp forms of level `U`, with the full Hecke
 
 ## Main results
 
-* `AlgHom.isInternal_maxGenCharSubmodule_of_isAlgClosed`: the decomposition into blocks.
+* `AlgHom.isInternal_maxGenCharSubmodule`: the decomposition into blocks, for commuting
+  triangularizable operators on a space of finite dimension.
 * `AlgHom.occursAt_iff_exists_injective`: a simple module occurs in a block if and only if it embeds
   in the block.
 * `AlgHom.mem_maxGenCharSpace_linearMap_iff`: for finitely generated `M`, the maps to the block are
   the generalized character space of the multiplicity space.
-* `AlgHom.OccursAt.apply_eq`: if an operator `ρ a` is the action of an element `z` of `H`, then `z`
-  can act on a module that occurs in the block for `χ` only by the scalar `χ a`.
-* `AlgHom.finsum_finrank_linearMap_maxGenCharSubmodule`: the multiplicities in the blocks add up.
-* `AlgHom.exists_occursAt` and `AlgHom.OccursAt.eq_of_rank_le_one`: existence of a block, and its
-  uniqueness for multiplicity at most one.
+* `AlgHom.OccursAt.apply_eq`: let `R` be a domain and `V` torsion-free over `R`. If an operator
+  `ρ a` is the action of an element `z` of `H`, then `z` can act on a module that occurs in the
+  block for `χ` only by the scalar `χ a`.
+* `AlgHom.OccursAt.eq_of_rank_le_one`: if `R` is a domain and `V` is torsion-free over `R`, then a
+  module of multiplicity at most one occurs in the block of at most one character.
+* `AlgHom.finsum_finrank_linearMap_maxGenCharSubmodule` and `AlgHom.exists_occursAt`: for commuting
+  operators that act triangularizably on a multiplicity space of finite dimension, the
+  multiplicities in the blocks add up, and a module with a nonzero map to `V` occurs in a block.
+
+The decomposition into blocks, the sum of the multiplicities and the existence of a block also have
+versions over an algebraically closed field, with the suffix `_of_isAlgClosed`.
 
 ## References
 
@@ -139,18 +149,31 @@ theorem iSupIndep_maxGenCharSubmodule :
 
 end Domain
 
-/-- Over an algebraically closed field, a finite-dimensional `H`-module is the internal direct sum
-of its blocks for the characters of a commuting algebra of `H`-linear endomorphisms. -/
-theorem isInternal_maxGenCharSubmodule_of_isAlgClosed {K H A V : Type*} [Field K] [IsAlgClosed K]
-    [Ring H] [Algebra K H] [Semiring A] [Algebra K A] [AddCommGroup V] [Module K V] [Module H V]
-    [IsScalarTower K H V] [FiniteDimensional K V] [DecidableEq (A →ₐ[K] K)]
-    (ρ : A →ₐ[K] Module.End H V) (hρ : ∀ a b, Commute (ρ a) (ρ b)) :
+section Field
+
+variable {K H A V : Type*} [Field K] [Ring H] [Algebra K H] [Semiring A] [Algebra K A]
+  [AddCommGroup V] [Module K V] [Module H V] [IsScalarTower K H V] [FiniteDimensional K V]
+  [DecidableEq (A →ₐ[K] K)] (ρ : A →ₐ[K] Module.End H V)
+
+/-- If the operators `ρ a` commute with each other and are triangularizable over `K`, then a
+finite-dimensional `H`-module is the internal direct sum of its blocks for the characters of
+`A`. -/
+theorem isInternal_maxGenCharSubmodule (hρ : ∀ a b, Commute (ρ a) (ρ b))
+    (htri : ∀ a, ⨆ μ, (Algebra.lsmul K K V (ρ a)).maxGenEigenspace μ = ⊤) :
     DirectSum.IsInternal fun χ : A →ₐ[K] K ↦ ρ.maxGenCharSubmodule χ := by
   refine (DirectSum.isInternal_submodule_iff_iSupIndep_and_iSup_eq_top _).mpr
     ⟨ρ.iSupIndep_maxGenCharSubmodule, Submodule.restrictScalars_injective K H V ?_⟩
-  rw [Submodule.restrictScalars_iSup, Submodule.restrictScalars_top]
-  exact (isInternal_maxGenCharSpace_of_isAlgClosed _
-    fun a b ↦ (hρ a b).map (Algebra.lsmul K K V)).submodule_iSup_eq_top
+  simpa [Submodule.restrictScalars_iSup] using iSup_maxGenCharSpace_eq_top
+    ((Algebra.lsmul K K V).comp ρ) (fun a b ↦ (hρ a b).map (Algebra.lsmul K K V)) htri
+
+/-- Over an algebraically closed field, a finite-dimensional `H`-module is the internal direct sum
+of its blocks for the characters of a commuting algebra of `H`-linear endomorphisms. -/
+theorem isInternal_maxGenCharSubmodule_of_isAlgClosed [IsAlgClosed K]
+    (hρ : ∀ a b, Commute (ρ a) (ρ b)) :
+    DirectSum.IsInternal fun χ : A →ₐ[K] K ↦ ρ.maxGenCharSubmodule χ :=
+  ρ.isInternal_maxGenCharSubmodule hρ fun _ ↦ End.iSup_maxGenEigenspace_eq_top _
+
+end Field
 
 end Block
 
@@ -194,40 +217,32 @@ def multiplicitySubmodule (χ : A → R) : Submodule R (M →ₗ[H] V) :=
 
 @[simp]
 theorem mem_multiplicitySubmodule {χ : A → R} {f : M →ₗ[H] V} :
-    f ∈ ρ.multiplicitySubmodule M χ ↔ LinearMap.range f ≤ ρ.maxGenCharSubmodule χ := by
-  refine ⟨?_, fun hf ↦ ⟨f.codRestrict _ fun m ↦ hf (LinearMap.mem_range_self f m), rfl⟩⟩
-  rintro ⟨g, rfl⟩
-  exact (LinearMap.range_comp_le_range g _).trans (Submodule.range_subtype _).le
+    f ∈ ρ.multiplicitySubmodule M χ ↔ LinearMap.range f ≤ ρ.maxGenCharSubmodule χ :=
+  Submodule.mem_range_compRight_subtype
 
 variable (M) in
 /-- The `H`-linear maps from `M` to the block of `V` for `χ` are the elements of
 `multiplicitySubmodule`. -/
 noncomputable def multiplicitySubmoduleEquiv (χ : A → R) :
     (M →ₗ[H] ρ.maxGenCharSubmodule χ) ≃ₗ[R] ρ.multiplicitySubmodule M χ :=
-  LinearEquiv.ofInjective _ (Submodule.injective_subtype _).injective_linearMapComp_left
+  (ρ.maxGenCharSubmodule χ).compRightSubtypeEquiv R M
 
 @[simp]
 theorem coe_multiplicitySubmoduleEquiv_apply (χ : A → R) (f : M →ₗ[H] ρ.maxGenCharSubmodule χ) :
     (ρ.multiplicitySubmoduleEquiv M χ f : M →ₗ[H] V) =
       (ρ.maxGenCharSubmodule χ).subtype ∘ₗ f :=
-  (rfl)
+  Submodule.coe_compRightSubtypeEquiv_apply ..
+
+@[simp]
+theorem coe_multiplicitySubmoduleEquiv_symm_apply (χ : A → R) (f : ρ.multiplicitySubmodule M χ)
+    (m : M) : ((ρ.multiplicitySubmoduleEquiv M χ).symm f m : V) = (f : M →ₗ[H] V) m :=
+  Submodule.coe_compRightSubtypeEquiv_symm_apply ..
 
 variable (M) in
 /-- The submodules of the maps from `M` to the blocks for the characters of `A` are independent. -/
 theorem iSupIndep_multiplicitySubmodule [IsDomain R] [IsTorsionFree R V] :
-    iSupIndep fun χ : A →ₐ[R] R ↦ ρ.multiplicitySubmodule M χ := by
-  refine iSupIndep_def.mpr fun χ ↦ Submodule.disjoint_def.mpr fun f hf hf' ↦ ?_
-  ext m
-  refine Submodule.disjoint_def.mp
-    (iSupIndep_def.mp (iSupIndep_maxGenCharSpace ((Algebra.lsmul R R V).comp ρ)) χ) (f m)
-    (ρ.mem_multiplicitySubmodule.mp hf (LinearMap.mem_range_self f m)) ?_
-  -- Evaluation at `m` sends the maps to a block to the block.
-  have hle : ⨆ ψ : A →ₐ[R] R, ⨆ _ : ψ ≠ χ, ρ.multiplicitySubmodule M ψ ≤
-      (⨆ ψ : A →ₐ[R] R, ⨆ _ : ψ ≠ χ, ((Algebra.lsmul R R V).comp ρ).maxGenCharSpace ψ).comap
-        (LinearMap.applyₗ' R m) :=
-    iSup₂_le fun ψ hψ g hg ↦ Submodule.mem_iSup_of_mem ψ <| Submodule.mem_iSup_of_mem hψ <|
-      ρ.mem_multiplicitySubmodule.mp hg (LinearMap.mem_range_self g m)
-  exact hle hf'
+    iSupIndep fun χ : A →ₐ[R] R ↦ ρ.multiplicitySubmodule M χ :=
+  ρ.iSupIndep_maxGenCharSubmodule.range_compRight_subtype R M
 
 /-- The `H`-module `M` **occurs** in the block of `V` for `χ`: there is a nonzero `H`-linear map
 `M → V` with range in the block. -/
@@ -340,39 +355,67 @@ variable {K H A V M : Type*} [Field K] [Ring H] [Algebra K H] [Semiring A] [Alge
   [AddCommGroup M] [Module H M] {ρ : A →ₐ[K] Module.End H V}
 
 variable (M) in
+/-- If the operators `ρ a` commute with each other and act triangularizably on a multiplicity space
+of finite dimension, then this space is the internal direct sum of the submodules of the maps to the
+blocks. -/
+theorem isInternal_multiplicitySubmodule [FiniteDimensional K (M →ₗ[H] V)]
+    [DecidableEq (A →ₐ[K] K)] (hρ : ∀ a b, Commute (ρ a) (ρ b))
+    (htri : ∀ a, ⨆ μ, (Algebra.lsmul K K (M →ₗ[H] V) (ρ a)).maxGenEigenspace μ = ⊤) :
+    DirectSum.IsInternal fun χ : A →ₐ[K] K ↦ ρ.multiplicitySubmodule M χ := by
+  refine (DirectSum.isInternal_submodule_iff_iSupIndep_and_iSup_eq_top _).mpr
+    ⟨ρ.iSupIndep_multiplicitySubmodule M, eq_top_iff.mpr ?_⟩
+  rw [← iSup_maxGenCharSpace_eq_top ((Algebra.lsmul K K (M →ₗ[H] V)).comp ρ)
+    (fun a b ↦ (hρ a b).map (Algebra.lsmul K K (M →ₗ[H] V))) htri]
+  exact iSup_mono fun χ _ hf ↦ ρ.mem_multiplicitySubmodule.mpr (ρ.range_le_maxGenCharSubmodule hf)
+
+variable (M) in
 /-- Over an algebraically closed field, a multiplicity space of finite dimension is the internal
 direct sum of the submodules of the maps to the blocks. -/
 theorem isInternal_multiplicitySubmodule_of_isAlgClosed [IsAlgClosed K]
     [FiniteDimensional K (M →ₗ[H] V)] [DecidableEq (A →ₐ[K] K)]
     (hρ : ∀ a b, Commute (ρ a) (ρ b)) :
-    DirectSum.IsInternal fun χ : A →ₐ[K] K ↦ ρ.multiplicitySubmodule M χ := by
-  refine (DirectSum.isInternal_submodule_iff_iSupIndep_and_iSup_eq_top _).mpr
-    ⟨ρ.iSupIndep_multiplicitySubmodule M, eq_top_iff.mpr ?_⟩
-  rw [← (isInternal_maxGenCharSpace_of_isAlgClosed ((Algebra.lsmul K K (M →ₗ[H] V)).comp ρ)
-    fun a b ↦ (hρ a b).map (Algebra.lsmul K K (M →ₗ[H] V))).submodule_iSup_eq_top]
-  exact iSup_mono fun χ _ hf ↦ ρ.mem_multiplicitySubmodule.mpr (ρ.range_le_maxGenCharSubmodule hf)
+    DirectSum.IsInternal fun χ : A →ₐ[K] K ↦ ρ.multiplicitySubmodule M χ :=
+  isInternal_multiplicitySubmodule M hρ fun _ ↦ End.iSup_maxGenEigenspace_eq_top _
 
 variable (M) in
-/-- **The multiplicity is the sum of the multiplicities in the blocks**, over an algebraically
-closed field and for a multiplicity space of finite dimension. -/
-theorem finsum_finrank_linearMap_maxGenCharSubmodule [IsAlgClosed K]
-    [FiniteDimensional K (M →ₗ[H] V)] (hρ : ∀ a b, Commute (ρ a) (ρ b)) :
+/-- **The multiplicity is the sum of the multiplicities in the blocks**, if the operators `ρ a`
+commute with each other and act triangularizably on a multiplicity space of finite dimension. -/
+theorem finsum_finrank_linearMap_maxGenCharSubmodule [FiniteDimensional K (M →ₗ[H] V)]
+    (hρ : ∀ a b, Commute (ρ a) (ρ b))
+    (htri : ∀ a, ⨆ μ, (Algebra.lsmul K K (M →ₗ[H] V) (ρ a)).maxGenEigenspace μ = ⊤) :
     ∑ᶠ χ : A →ₐ[K] K, finrank K (M →ₗ[H] ρ.maxGenCharSubmodule χ) = finrank K (M →ₗ[H] V) := by
   classical
   simp only [(ρ.multiplicitySubmoduleEquiv M _).finrank_eq]
   exact TauCeti.finsum_finrank_eq_finrank_of_isInternal
-    (isInternal_multiplicitySubmodule_of_isAlgClosed M hρ)
+    (isInternal_multiplicitySubmodule M hρ htri)
 
-/-- Over an algebraically closed field, a module with a nonzero multiplicity space of finite
-dimension occurs in the block of at least one character of `A`. -/
-theorem exists_occursAt [IsAlgClosed K] [FiniteDimensional K (M →ₗ[H] V)]
-    [Nontrivial (M →ₗ[H] V)] (hρ : ∀ a b, Commute (ρ a) (ρ b)) :
+variable (M) in
+/-- Over an algebraically closed field, the multiplicity is the sum of the multiplicities in the
+blocks, for a multiplicity space of finite dimension. -/
+theorem finsum_finrank_linearMap_maxGenCharSubmodule_of_isAlgClosed [IsAlgClosed K]
+    [FiniteDimensional K (M →ₗ[H] V)] (hρ : ∀ a b, Commute (ρ a) (ρ b)) :
+    ∑ᶠ χ : A →ₐ[K] K, finrank K (M →ₗ[H] ρ.maxGenCharSubmodule χ) = finrank K (M →ₗ[H] V) :=
+  finsum_finrank_linearMap_maxGenCharSubmodule M hρ fun _ ↦ End.iSup_maxGenEigenspace_eq_top _
+
+/-- If the operators `ρ a` commute with each other and act triangularizably on a nonzero
+multiplicity space of finite dimension, then `M` occurs in the block of at least one character of
+`A`. -/
+theorem exists_occursAt [FiniteDimensional K (M →ₗ[H] V)] [Nontrivial (M →ₗ[H] V)]
+    (hρ : ∀ a b, Commute (ρ a) (ρ b))
+    (htri : ∀ a, ⨆ μ, (Algebra.lsmul K K (M →ₗ[H] V) (ρ a)).maxGenEigenspace μ = ⊤) :
     ∃ χ : A →ₐ[K] K, ρ.OccursAt χ M := by
   classical
   by_contra! h
-  have htop := (isInternal_multiplicitySubmodule_of_isAlgClosed M hρ).submodule_iSup_eq_top
+  have htop := (isInternal_multiplicitySubmodule M hρ htri).submodule_iSup_eq_top
   simp only [occursAt_iff_multiplicitySubmodule_ne_bot, not_not] at h
   simp [h] at htop
+
+/-- Over an algebraically closed field, a module with a nonzero multiplicity space of finite
+dimension occurs in the block of at least one character of `A`. -/
+theorem exists_occursAt_of_isAlgClosed [IsAlgClosed K] [FiniteDimensional K (M →ₗ[H] V)]
+    [Nontrivial (M →ₗ[H] V)] (hρ : ∀ a b, Commute (ρ a) (ρ b)) :
+    ∃ χ : A →ₐ[K] K, ρ.OccursAt χ M :=
+  exists_occursAt hρ fun _ ↦ End.iSup_maxGenEigenspace_eq_top _
 
 end Field
 

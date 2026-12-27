@@ -15,10 +15,10 @@ Let the invariant word algebra of a group `Γ` and `GL_d` over a commutative rin
 `V` over a `K`-algebra `H` by `H`-linear endomorphisms. This file specializes the relation
 `TauCeti.InvariantWordAlgebra.BelongsTo` to homomorphisms `σ : Γ →* GL_d(K)`.
 
-If an element of `H` acts on `V` as the excursion operator of the trace at `γ`, then it can act on a
-module that belongs to `σ` only by the scalar `tr (σ γ)`. For a Hecke operator at an unramified
-place and a Frobenius element `γ`, this is the relation between Hecke eigenvalues and traces of
-Frobenius elements.
+Suppose that `K` is a domain and `V` is torsion-free over `K`. If an element of `H` acts on `V` as
+the excursion operator of the trace at `γ`, then it can act on a module that belongs to `σ` only by
+the scalar `tr (σ γ)`. For a Hecke operator at an unramified place and a Frobenius element `γ`, this
+is the relation between Hecke eigenvalues and traces of Frobenius elements.
 
 If `K` is a field and `M` has multiplicity at most one in `V`, then the semisimple parameter to
 which `M` belongs is unique up to conjugation. Without semisimplicity this fails, because the
@@ -28,8 +28,10 @@ evaluation at `σ` depends only on the semisimplification of `σ`.
 
 * `TauCeti.GeneralLinear.belongsTo_ofMonoidHom_toPoints_iff`: the relation in terms of the
   evaluation at `σ`.
-* `TauCeti.GeneralLinear.trace_eq_of_occursAt`: Hecke eigenvalues are traces.
-* `TauCeti.GeneralLinear.exists_conj_eq_of_occursAt`: uniqueness for multiplicity at most one.
+* `TauCeti.GeneralLinear.trace_eq_of_occursAt`: Hecke eigenvalues are traces, if `K` is a domain and
+  `V` is torsion-free over `K`.
+* `TauCeti.GeneralLinear.exists_conj_eq_of_occursAt`: over a field, uniqueness of the semisimple
+  parameter for multiplicity at most one.
 
 ## References
 
