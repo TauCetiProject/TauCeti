@@ -5,10 +5,14 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.CharP.Algebra
+public import Mathlib.RingTheory.Derivation.Lie
 public import Mathlib.RingTheory.Etale.Kaehler
 public import Mathlib.RingTheory.Localization.Module
 public import TauCeti.RingTheory.Derivation.DerivationIdeal
+public import TauCeti.RingTheory.Derivation.Lie
 import TauCeti.RingTheory.Derivation.Ideal
+import TauCeti.RingTheory.Derivation.MapCoeffs
 
 /-!
 # Derivations of a localization
@@ -37,16 +41,34 @@ the extension of `δ` to `A` equals `algebraMap R A s • D`: lifting `Ω[R⁄k]
 `A`. Under the same finite-presentation hypothesis on `Ω[R⁄k]`, taking derivative ideals therefore
 commutes with localization (`Ideal.map_derivativeIdeal`).
 
+Likewise, a compatible pair in `Derivation.couple k R S` (derivations of `S` and `R`
+compatible with `algebraMap R S`) extends uniquely to a localization `T` of `S` with the
+same base derivation on `R`, preserving addition, `k`-scalars, Lie brackets, and iterated
+localization.
+
+A differential identity `e D x = 0` that is natural in the ring can be checked on units
+(`Derivation.eq_zero_of_semiconj_of_forall_unit`): it pulls back from the localization of `A[X]`
+at the monic polynomial `X + x`, with `D` acting coefficientwise, and specializes at `X = 0`.
+
 ## Main declarations
 
 * `IsLocalization.eq_of_leibniz`: two maps `T → N` satisfying the Leibniz rule and agreeing on
   the image of `A` are equal;
 * `Derivation.extendOfIsLocalization`: the extension of a derivation of `A` to `T`, with
-  `Derivation.extendOfIsLocalization_algebraMap` stating that it extends and
-  `Derivation.extendOfIsLocalization_smul_apply` that it commutes with multiplication by `A`;
+  `Derivation.extendOfIsLocalization_algebraMap`, `Derivation.eq_extendOfIsLocalization`,
+  `Derivation.extendOfIsLocalization_add`, `Derivation.extendOfIsLocalization_smul`,
+  `Derivation.extendOfIsLocalization_lie`, `Derivation.extendOfIsLocalization_smul_apply`, and
+  `Derivation.extendOfIsLocalization_trans`;
+* `Derivation.Compatible.extendOfIsLocalization`,
+  `Derivation.Compatible.eq_extendOfIsLocalization`, and
+  `Derivation.Compatible.extendOfIsLocalization_trans`: unique extension and transitivity
+  for compatible derivation pairs;
 * `Derivation.exists_extendOfIsLocalization_eq_smul`: when `Ω[R⁄k]` is finitely presented over
   `R`, for every derivation `D` of a localization `A` of `R`, there exist `s ∈ S` and a global
   derivation `δ` of `R` whose extension to `A` equals `algebraMap R A s • D`;
+* `Derivation.eq_zero_of_semiconj_of_forall_unit`: a natural differential identity in
+  characteristic `p` that
+  holds at units holds at every element;
 * `Ideal.map_derivativeIdeal_le`, `Ideal.map_derivativeIdeal`: unconditional inclusion and
   (under `[Module.FinitePresentation R Ω[R⁄k]]`) equality for derivative ideals under localization;
 * `Derivation.algebraMap_notMem_maximalIdeal_sq`: if `D f ∉ Q` for a prime `Q` of `A`, then the
@@ -104,18 +126,71 @@ theorem extendOfIsLocalization_algebraMap (S : Submonoid A) [IsLocalization S T]
   -- Keep the differential in the image of `map` so the localization lift simplifies.
   simp [-KaehlerDifferential.map_D]
 
+/-- Uniqueness of the extension of an `R`-derivation `D : A → N` to a localization `T` of `A`
+at `S`: any `R`-derivation `E : T → N` agreeing with `D` on `algebraMap A T` equals
+`D.extendOfIsLocalization S`. -/
+theorem eq_extendOfIsLocalization (S : Submonoid A) [IsLocalization S T] {D : Derivation R A N}
+    {E : Derivation R T N} (h : ∀ a : A, E (algebraMap A T a) = D a) :
+    E = D.extendOfIsLocalization S :=
+  Derivation.ext fun t ↦ congrFun
+    (IsLocalization.eq_of_leibniz (A := A) (T := T) S E.leibniz
+      (D.extendOfIsLocalization S).leibniz fun a ↦ by
+        rw [extendOfIsLocalization_algebraMap, h a]) t
+
+/-- Extension of the zero derivation to a localization is zero. -/
+@[simp]
+theorem extendOfIsLocalization_zero (S : Submonoid A) [IsLocalization S T] :
+    (0 : Derivation R A N).extendOfIsLocalization (T := T) S = 0 :=
+  (eq_extendOfIsLocalization S fun _ ↦ by simp).symm
+
+/-- Extension of derivations to a localization is additive. -/
+@[simp]
+theorem extendOfIsLocalization_add (S : Submonoid A) [IsLocalization S T]
+    (D E : Derivation R A N) :
+    (D + E).extendOfIsLocalization (T := T) S =
+      D.extendOfIsLocalization S + E.extendOfIsLocalization S :=
+  (eq_extendOfIsLocalization S fun a ↦ by simp).symm
+
+/-- Extension of derivations to a localization preserves negation. -/
+@[simp]
+theorem extendOfIsLocalization_neg (S : Submonoid A) [IsLocalization S T]
+    (D : Derivation R A N) :
+    (-D).extendOfIsLocalization (T := T) S = -D.extendOfIsLocalization S :=
+  (eq_extendOfIsLocalization S fun a ↦ by simp).symm
+
+/-- Extension of derivations to a localization preserves subtraction. -/
+@[simp]
+theorem extendOfIsLocalization_sub (S : Submonoid A) [IsLocalization S T]
+    (D E : Derivation R A N) :
+    (D - E).extendOfIsLocalization (T := T) S =
+      D.extendOfIsLocalization S - E.extendOfIsLocalization S :=
+  (eq_extendOfIsLocalization S fun a ↦ by simp).symm
+
+/-- Extension of derivations to a localization commutes with every scalar action on `N` that
+commutes with the actions of `R`, `A` and `T`; for example, the actions of `A` and `T`. -/
+@[simp]
+theorem extendOfIsLocalization_smul {G : Type*} [Monoid G] [DistribMulAction G N]
+    [SMulCommClass R G N] [SMulCommClass G A N] [SMulCommClass G T N]
+    (S : Submonoid A) [IsLocalization S T] (c : G) (D : Derivation R A N) :
+    (c • D).extendOfIsLocalization (T := T) S = c • D.extendOfIsLocalization S :=
+  (eq_extendOfIsLocalization S fun a ↦ by simp).symm
+
+/-- Extension of self-derivations of `A` to a localization `T` preserves the Lie bracket. -/
+@[simp]
+theorem extendOfIsLocalization_lie (S : Submonoid A) [IsLocalization S T]
+    (D E : Derivation R A A) :
+    ((Algebra.linearMap A T).compDer ⁅D, E⁆).extendOfIsLocalization (T := T) S =
+      ⁅((Algebra.linearMap A T).compDer D).extendOfIsLocalization (T := T) S,
+        ((Algebra.linearMap A T).compDer E).extendOfIsLocalization (T := T) S⁆ :=
+  (eq_extendOfIsLocalization S fun a ↦ by
+    simp [Derivation.commutator_apply, Ring.lie_def]).symm
+
 /-- Extension of derivations to the localization `T` commutes with multiplication by elements of
 `A`. -/
-@[simp]
 theorem extendOfIsLocalization_smul_apply (S : Submonoid A) [IsLocalization S T] (a : A)
     (D : Derivation R A N) (t : T) :
-    (a • D).extendOfIsLocalization S t = algebraMap A T a • D.extendOfIsLocalization S t :=
-  congrFun (IsLocalization.eq_of_leibniz (T := T) S
-    (δ₁ := ⇑((a • D).extendOfIsLocalization (T := T) S))
-    (δ₂ := fun t ↦ algebraMap A T a • D.extendOfIsLocalization (T := T) S t)
-    (fun x y ↦ leibniz _ x y)
-    (fun x y ↦ by rw [leibniz, smul_add, smul_comm _ x, smul_comm _ y])
-    fun r ↦ by simp [algebraMap_smul]) t
+    (a • D).extendOfIsLocalization S t = algebraMap A T a • D.extendOfIsLocalization S t := by
+  rw [extendOfIsLocalization_smul, _root_.smul_apply, algebraMap_smul]
 
 /-- If a derivation `D` of `A` maps `f` outside the prime ideal `Q`, then the image of `f` in the
 local ring `A_Q` does not lie in the square of its maximal ideal. -/
@@ -131,6 +206,23 @@ theorem algebraMap_notMem_maximalIdeal_sq (D : Derivation R A A) {Q : Ideal A} [
   exact hf ((IsLocalization.AtPrime.to_map_mem_maximal_iff _ Q _).mp h')
 
 end Extend
+
+/-- **Transitivity of the extension to localizations.** Extending `D : Derivation k S N₁` to `T₁`,
+composing with a `T₁`-linear map `g : N₁ → N₂`, and extending to `T₂` agrees with extending the
+composite of `D` and `g` directly to `T₂`. -/
+theorem extendOfIsLocalization_trans {k S T₁ T₂ N₁ N₂ : Type*} [CommRing k] [CommRing S]
+    [CommRing T₁] [CommRing T₂] [Algebra k S] [Algebra k T₁] [Algebra S T₁] [IsScalarTower k S T₁]
+    [Algebra k T₂] [Algebra S T₂] [Algebra T₁ T₂] [IsScalarTower k S T₂] [IsScalarTower k T₁ T₂]
+    [IsScalarTower S T₁ T₂] [AddCommGroup N₁] [Module k N₁] [Module S N₁] [Module T₁ N₁]
+    [IsScalarTower k S N₁] [IsScalarTower k T₁ N₁] [IsScalarTower S T₁ N₁]
+    [AddCommGroup N₂] [Module k N₂] [Module S N₂] [Module T₁ N₂] [Module T₂ N₂]
+    [IsScalarTower k S N₂] [IsScalarTower k T₁ N₂] [IsScalarTower S T₁ N₂] [IsScalarTower S T₂ N₂]
+    [IsScalarTower T₁ T₂ N₂] (M₁ : Submonoid S) (M₂ : Submonoid T₁) (M₁₂ : Submonoid S)
+    [IsLocalization M₁ T₁] [IsLocalization M₂ T₂] [IsLocalization M₁₂ T₂]
+    (g : N₁ →ₗ[T₁] N₂) (D : Derivation k S N₁) :
+    (g.compDer (D.extendOfIsLocalization M₁)).extendOfIsLocalization (T := T₂) M₂ =
+      ((g.restrictScalars S).compDer D).extendOfIsLocalization M₁₂ :=
+  eq_extendOfIsLocalization M₁₂ fun s ↦ by simp [IsScalarTower.algebraMap_apply S T₁ T₂]
 
 /-- On a localization `A` of a `k`-algebra `R` with finitely presented Kähler differentials
 `Ω[R⁄k]`, for every `k`-derivation `D` of `A` there exist `s ∈ S` and a global `k`-derivation `δ`
@@ -149,20 +241,205 @@ theorem exists_extendOfIsLocalization_eq_smul {k R A : Type*} [CommRing k] [Comm
   have hf (r : R) : f (KaehlerDifferential.D k R r) = D (algebraMap R A r) := by
     simp only [f, LinearMap.comp_apply, LinearMap.coe_restrictScalars,
       KaehlerDifferential.map_D, Derivation.liftKaehlerDifferential_comp_D]
-  have hδ (r : R) :
-      ((Algebra.linearMap R A).compDer δ).extendOfIsLocalization S (algebraMap R A r) =
-        (Algebra.linearMap R A ∘ₗ g) (KaehlerDifferential.D k R r) := by
-    simp only [extendOfIsLocalization_algebraMap, δ, coe_comp, LinearMap.comp_apply, coeFn_coe,
-      LinearMap.coe_restrictScalars]
-  refine ⟨s, δ, Derivation.ext fun a ↦ congrFun (IsLocalization.eq_of_leibniz S
-    (δ₁ := ((Algebra.linearMap R A).compDer δ).extendOfIsLocalization S)
-    (δ₂ := algebraMap R A s • D)
-    (fun x y ↦ (((Algebra.linearMap R A).compDer δ).extendOfIsLocalization S).leibniz x y)
-    (fun x y ↦ (algebraMap R A s • D).leibniz x y)
-    fun r ↦ ?_) a⟩
+  refine ⟨s, δ, (eq_extendOfIsLocalization S fun r ↦ ?_).symm⟩
   have hg_r := LinearMap.congr_fun hg (KaehlerDifferential.D k R r)
   rw [LinearMap.smul_apply, hf, Submonoid.smul_def, Algebra.smul_def] at hg_r
-  exact (hδ r).trans hg_r
+  rw [_root_.smul_apply, smul_eq_mul, ← hg_r]
+  simp [δ]
+
+section Compatible
+
+variable {k R S T : Type*} [CommRing k] [CommRing R] [CommRing S] [CommRing T]
+  [Algebra k R] [Algebra k S] [Algebra R S] [IsScalarTower k R S]
+  [Algebra k T] [Algebra R T] [Algebra S T]
+  [IsScalarTower k S T] [IsScalarTower R S T] [IsScalarTower k R T]
+
+/-- Extend a compatible derivation pair `P : Derivation.couple k R S` to a localization `T` of `S`
+at a submonoid `M`, keeping the same base derivation on `R`. -/
+noncomputable def Compatible.extendOfIsLocalization (M : Submonoid S) (T : Type*) [CommRing T]
+    [Algebra k T] [Algebra R T] [Algebra S T]
+    [IsScalarTower k S T] [IsScalarTower R S T] [IsScalarTower k R T]
+    [IsLocalization M T] (P : Derivation.couple k R S) : Derivation.couple k R T :=
+  Compatible.mk
+    (Derivation.extendOfIsLocalization M ((Algebra.linearMap S T).compDer P.val.1))
+    P.val.2 <| funext fun r ↦ by
+      have hP : P.val.1 (algebraMap R S r) = algebraMap R S (P.val.2 r) := by
+        simpa only [Algebra.ofId_apply] using Compatible.apply P r
+      simp [IsScalarTower.algebraMap_apply R S T, hP]
+
+/-- The upper component of `Compatible.extendOfIsLocalization M T P` is
+`Derivation.extendOfIsLocalization M ((Algebra.linearMap S T).compDer P.val.1)`. -/
+theorem Compatible.extendOfIsLocalization_left (M : Submonoid S) [IsLocalization M T]
+    (P : Derivation.couple k R S) :
+    (Compatible.extendOfIsLocalization M T P).val.1 =
+      Derivation.extendOfIsLocalization M ((Algebra.linearMap S T).compDer P.val.1) :=
+  Compatible.mk_left _ _ _
+
+/-- The upper derivation of `Compatible.extendOfIsLocalization M T P` agrees with `P.val.1` on the
+image of `S`. -/
+@[simp]
+theorem Compatible.extendOfIsLocalization_left_algebraMap (M : Submonoid S) [IsLocalization M T]
+    (P : Derivation.couple k R S) (s : S) :
+    (Compatible.extendOfIsLocalization M T P).val.1 (algebraMap S T s) =
+      algebraMap S T (P.val.1 s) := by
+  simp [Compatible.extendOfIsLocalization_left]
+
+/-- `Compatible.extendOfIsLocalization M T P` has the same base derivation on `R` as `P`. -/
+@[simp]
+theorem Compatible.extendOfIsLocalization_right (M : Submonoid S) [IsLocalization M T]
+    (P : Derivation.couple k R S) :
+    (Compatible.extendOfIsLocalization M T P).val.2 = P.val.2 :=
+  Compatible.mk_right _ _ _
+
+/-- Uniqueness of the localized compatible derivation pair: any compatible pair `Q` over `T`
+extending `P.val.1` on `S` and having the same base derivation `P.val.2` equals
+`Compatible.extendOfIsLocalization M T P`. -/
+theorem Compatible.eq_extendOfIsLocalization (M : Submonoid S) [IsLocalization M T]
+    (P : Derivation.couple k R S) {Q : Derivation.couple k R T}
+    (h₁ : ∀ s : S, Q.val.1 (algebraMap S T s) = algebraMap S T (P.val.1 s))
+    (h₂ : Q.val.2 = P.val.2) :
+    Q = Compatible.extendOfIsLocalization M T P := by
+  apply Subtype.ext
+  apply Prod.ext
+  · rw [Compatible.extendOfIsLocalization_left]
+    exact Derivation.eq_extendOfIsLocalization M fun s ↦ h₁ s
+  · simpa [extendOfIsLocalization_right] using h₂
+
+/-- Repeated localization of a compatible derivation pair agrees with a single localization. -/
+theorem Compatible.extendOfIsLocalization_trans {T₁ T₂ : Type*} [CommRing T₁] [CommRing T₂]
+    [Algebra k T₁] [Algebra R T₁] [Algebra S T₁]
+    [IsScalarTower k S T₁] [IsScalarTower R S T₁] [IsScalarTower k R T₁]
+    [Algebra k T₂] [Algebra R T₂] [Algebra S T₂] [Algebra T₁ T₂]
+    [IsScalarTower k S T₂] [IsScalarTower R S T₂] [IsScalarTower k R T₂]
+    [IsScalarTower k T₁ T₂] [IsScalarTower R T₁ T₂] [IsScalarTower S T₁ T₂]
+    (M₁ : Submonoid S) (M₂ : Submonoid T₁) (M₁₂ : Submonoid S)
+    [IsLocalization M₁ T₁] [IsLocalization M₂ T₂] [IsLocalization M₁₂ T₂]
+    (P : Derivation.couple k R S) :
+    Compatible.extendOfIsLocalization M₂ T₂ (Compatible.extendOfIsLocalization M₁ T₁ P) =
+      Compatible.extendOfIsLocalization M₁₂ T₂ P := by
+  apply Subtype.ext
+  apply Prod.ext
+  · simp only [Compatible.extendOfIsLocalization_left]
+    refine (Derivation.extendOfIsLocalization_trans M₁ M₂ M₁₂ (Algebra.linearMap T₁ T₂) _).trans
+      (congrArg _ (Derivation.ext fun s ↦ ?_))
+    simp [IsScalarTower.algebraMap_apply S T₁ T₂]
+  · simp
+
+/-- Localization of the zero compatible derivation pair is zero. -/
+@[simp]
+theorem Compatible.extendOfIsLocalization_zero (M : Submonoid S) [IsLocalization M T] :
+    Compatible.extendOfIsLocalization (k := k) (R := R) M T 0 = 0 :=
+  (Compatible.eq_extendOfIsLocalization M 0 (fun _ ↦ by simp) (by simp)).symm
+
+/-- Localization of compatible derivation pairs preserves addition. -/
+@[simp]
+theorem Compatible.extendOfIsLocalization_add (M : Submonoid S) [IsLocalization M T]
+    (P Q : Derivation.couple k R S) :
+    Compatible.extendOfIsLocalization M T (P + Q) =
+      Compatible.extendOfIsLocalization M T P + Compatible.extendOfIsLocalization M T Q :=
+  (Compatible.eq_extendOfIsLocalization M (P + Q) (fun _ ↦ by simp) (by simp)).symm
+
+/-- Localization of compatible derivation pairs preserves negation. -/
+@[simp]
+theorem Compatible.extendOfIsLocalization_neg (M : Submonoid S) [IsLocalization M T]
+    (P : Derivation.couple k R S) :
+    Compatible.extendOfIsLocalization M T (-P) = -Compatible.extendOfIsLocalization M T P :=
+  (Compatible.eq_extendOfIsLocalization M (-P) (fun _ ↦ by simp) (by simp)).symm
+
+/-- Localization of compatible derivation pairs preserves subtraction. -/
+@[simp]
+theorem Compatible.extendOfIsLocalization_sub (M : Submonoid S) [IsLocalization M T]
+    (P Q : Derivation.couple k R S) :
+    Compatible.extendOfIsLocalization M T (P - Q) =
+      Compatible.extendOfIsLocalization M T P - Compatible.extendOfIsLocalization M T Q :=
+  (Compatible.eq_extendOfIsLocalization M (P - Q) (fun _ ↦ by simp) (by simp)).symm
+
+/-- Localization of compatible derivation pairs preserves `R`-scalar multiplication
+(`Derivation.Compatible.smul`). -/
+@[simp]
+theorem Compatible.extendOfIsLocalization_compatibleSMul (M : Submonoid S) [IsLocalization M T]
+    (r : R) (P : Derivation.couple k R S) :
+    Compatible.extendOfIsLocalization M T (Compatible.smul r P) =
+      Compatible.smul r (Compatible.extendOfIsLocalization M T P) := by
+  refine (Compatible.eq_extendOfIsLocalization M (Compatible.smul r P) ?_ ?_).symm
+  · intro s
+    simp [Algebra.smul_def, IsScalarTower.algebraMap_apply R S T]
+  · simp
+
+/-- Localization of compatible derivation pairs preserves `k`-scalar multiplication. -/
+@[simp]
+theorem Compatible.extendOfIsLocalization_smul (M : Submonoid S) [IsLocalization M T]
+    (c : k) (P : Derivation.couple k R S) :
+    Compatible.extendOfIsLocalization M T (c • P) =
+      c • Compatible.extendOfIsLocalization M T P := by
+  have hS : c • P = Compatible.smul (algebraMap k R c) P := by
+    apply Subtype.ext; apply Prod.ext
+    · simp [← IsScalarTower.algebraMap_apply k R S, algebraMap_smul]
+    · simp [algebraMap_smul]
+  have hT : c • Compatible.extendOfIsLocalization M T P =
+      Compatible.smul (algebraMap k R c) (Compatible.extendOfIsLocalization M T P) := by
+    apply Subtype.ext; apply Prod.ext
+    · simp [← IsScalarTower.algebraMap_apply k R T, algebraMap_smul]
+    · simp [algebraMap_smul]
+  rw [hS, hT, Compatible.extendOfIsLocalization_compatibleSMul]
+
+/-- Localization of compatible derivation pairs preserves the Lie bracket. -/
+@[simp]
+theorem Compatible.extendOfIsLocalization_lie (M : Submonoid S) [IsLocalization M T]
+    (P Q : Derivation.couple k R S) :
+    Compatible.extendOfIsLocalization M T ⁅P, Q⁆ =
+      ⁅Compatible.extendOfIsLocalization M T P, Compatible.extendOfIsLocalization M T Q⁆ := by
+  apply Subtype.ext
+  apply Prod.ext
+  · simp [Compatible.extendOfIsLocalization_left]
+  · simp
+
+end Compatible
+
+end Derivation
+
+namespace Derivation
+
+open Polynomial
+
+universe u
+
+/-- **Reduction to units.** Let `e f b` be an expression in a self-map `f` of a commutative ring and
+an element `b`, natural for ring homomorphisms intertwining the self-maps. If `e E u = 0` for
+every derivation `E` of a ring of characteristic `p` and every unit `u`, then `e D x = 0` for every
+derivation `D` of a ring of characteristic `p` and every element `x`. -/
+theorem eq_zero_of_semiconj_of_forall_unit (p : ℕ)
+    (e : ∀ (B : Type u) [CommRing B], (B → B) → B → B)
+    (he : ∀ {B C : Type u} [CommRing B] [CommRing C] (φ : B →+* C) {f : B → B} {g : C → C},
+      Function.Semiconj φ f g → ∀ b, φ (e B f b) = e C g (φ b))
+    (hunit : ∀ {B : Type u} [CommRing B] [Algebra ℤ B] [CharP B p]
+      (E : @Derivation ℤ B B _ _ _ _ _ Algebra.toModule) (v : Bˣ), e B E v = 0)
+    {R : Type*} {A : Type u} [CommSemiring R] [CommRing A] [Algebra R A] [CharP A p]
+    (D : Derivation R A A) (x : A) : e A D x = 0 := by
+  -- Pass to `A[X]` with `D` acting coefficientwise, where `y = X + C x` is monic, hence a
+  -- nonzerodivisor, and invert `y`. The identity for the unit `y` pulls back to `A[X]`, and
+  -- evaluating at `0` gives it for `x`.
+  let D' : Derivation ℤ A[X] A[X] := (D.restrictScalars ℤ).mapCoeffsToPolynomial
+  let y : A[X] := X + C x
+  let L := Localization.Away y
+  -- `E` must be a derivation for the `ℤ`-module structure of the `ℤ`-algebra `L`, which `hunit`
+  -- uses; the default `AddCommGroup.toIntModule L` is not definitionally equal to it here, since
+  -- the addition of a localization is not exposed.
+  let : Module ℤ L := Algebra.toModule
+  let E : Derivation ℤ L L :=
+    ((Algebra.linearMap A[X] L).compDer D').extendOfIsLocalization (Submonoid.powers y)
+  have hinj : Function.Injective (algebraMap A[X] L) :=
+    IsLocalization.injective L (Submonoid.powers_le.mpr (monic_X_add_C x).mem_nonZeroDivisors)
+  have : CharP L p := charP_of_injective_algebraMap hinj p
+  have hE : Function.Semiconj (algebraMap A[X] L) D' E := fun f ↦ by
+    simp [E]
+  have hD' : Function.Semiconj (constantCoeff (R := A)) D' D := fun f ↦ by
+    simp [D']
+  have hy := hunit E (IsLocalization.Away.algebraMap_isUnit (S := L) y).unit
+  rw [IsUnit.unit_spec, ← he _ hE, map_eq_zero_iff _ hinj] at hy
+  have h0 := congr(constantCoeff $hy)
+  rwa [he _ hD', map_zero, constantCoeff_apply, coeff_add, coeff_X_zero, coeff_C_zero,
+    zero_add] at h0
 
 end Derivation
 

@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.Coalgebra.BaseChange
 public import TauCeti.Algebra.Coalgebra.Comodule.Basic
+public import TauCeti.Algebra.Coalgebra.Comodule.Corestrict
 public import Mathlib.RingTheory.Flat.FaithfullyFlat.Basic
 import TauCeti.LinearAlgebra.TensorProduct.Tower
 import TauCeti.LinearAlgebra.LinearMap.BaseChange
@@ -41,6 +42,8 @@ needed to compare geometric unipotence before and after a field extension.
 * `TauCeti.Comodule.baseChangeCoact_tmul`: the coaction formula on pure tensors.
 * `TauCeti.Comodule.baseChange_self`: base change of the regular comodule agrees with the
   regular comodule of the base-changed coalgebra.
+* `TauCeti.Comodule.baseChange_corestrict`: base change commutes with corestriction along a
+  coalgebra morphism.
 * `TauCeti.Comodule.Hom.baseChange`: base change of a comodule morphism.
 * `LinearMap.map_coact_of_baseChange`: a linear map between comodules is colinear if its
   scalar extension along a faithfully flat algebra is colinear.
@@ -200,6 +203,28 @@ theorem baseChange_self :
   intro a h
   rw [baseChangeCoact_tmul, instSelf_coact,
     TauCeti.Coalgebra.baseChange_comul_tmul]
+
+/-- **Base change commutes with corestriction.** For a coalgebra morphism `f : H → K`, extending
+scalars in the `K`-comodule obtained from `M` by corestriction along `f` gives the corestriction of
+the base-changed `H`-comodule along the base change `A ⊗ f` of `f`. -/
+theorem baseChange_corestrict {K : Type*} [AddCommMonoid K] [Module R K] [Coalgebra R K]
+    (f : H →ₗc[R] K) :
+    letI : Comodule R K M := Corestrict f
+    baseChange (R := R) (H := K) (M := M) A =
+      letI := baseChange (R := R) (H := H) (M := M) A
+      Corestrict (M := A ⊗[R] M) (Coalgebra.TensorProduct.map (CoalgHom.id A A) f) := by
+  let _ : Comodule R K M := Corestrict f
+  apply Comodule.ext
+  apply TensorProduct.AlgebraTensorModule.ext
+  intro a m
+  rw [baseChange_coact, baseChangeCoact_tmul]
+  rw [corestrict_coact_apply (M := M)]
+  let _ := baseChange (R := R) (H := H) (M := M) A
+  rw [corestrict_coact_apply (M := A ⊗[R] M)]
+  rw [baseChange_coact, baseChangeCoact_tmul]
+  induction coact (R := R) (C := H) (M := M) m using TensorProduct.inductionOn with
+  | add x y hx hy => simp only [map_add, TensorProduct.tmul_add, hx, hy]
+  | tmul n h => simp
 
 namespace Hom
 

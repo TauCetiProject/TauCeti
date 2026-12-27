@@ -10,7 +10,7 @@ public import Mathlib.RepresentationTheory.Invariants
 import TauCeti.Algebra.MonoidAlgebra.MapDomain
 import TauCeti.LinearAlgebra.End.Restrict
 import TauCeti.RepresentationTheory.AsAlgebraHom
-import TauCeti.RepresentationTheory.HeckeAlgebra.Spherical
+import TauCeti.RepresentationTheory.HeckeAlgebra.Spherical.Basic
 import TauCeti.RepresentationTheory.Invariants
 import TauCeti.RepresentationTheory.OfMulAction.Coset.Lift
 import TauCeti.RepresentationTheory.Stabilizer

@@ -10,6 +10,7 @@ public import TauCeti.Geometry.Manifold.DifferentialForm.DegreeOne
 public import TauCeti.Geometry.Manifold.DifferentialForm.Pullback.Smooth
 import TauCeti.Geometry.Manifold.ContMDiffMap.Chart.Comp
 import TauCeti.Geometry.Manifold.ContMDiffMap.Chart.Evaluation
+import TauCeti.Geometry.Manifold.ContMDiffMap.Chart.LocalFamily
 
 /-!
 # The weak Whitney topology on smooth one-forms
@@ -43,6 +44,8 @@ after `open scoped TauCeti.ManifoldWeakWhitney`.
   functions on the tangent bundle.
 * `TauCeti.SmoothForm.continuous_eval_weakWhitney`: joint continuity of evaluation.
 * `TauCeti.SmoothForm.continuous_mpullback_weakWhitney`: pullback is continuous.
+* `TauCeti.SmoothForm.tendsto_weakWhitney_of_eventually_contMDiffAt`: convergence of one-forms given
+  near every point by a jointly smooth family.
 
 ## References
 
@@ -132,5 +135,50 @@ theorem continuous_mpullback_weakWhitney {E' H' M' : Type*} [NormedAddCommGroup 
   simp only [comp_def, tangentBundleMap_mpullback]
   exact ContMDiffMap.continuous_comp_manifoldWeakWhitney.comp
     (isEmbedding_tangentBundleMap.continuous.prodMk continuous_const)
+
+open Filter in
+/-- **Convergence of one-forms given by local smooth families.** Let `c : X → P` tend to `p₀` along
+`l`. Suppose that every point `x₀` of `M` has a neighbourhood `W` on which the one-forms `s a`, for
+`a` eventually along `l`, are the members `f (c a)`, and `s₀` is the member `f p₀`, of a family `f`
+of forms which is jointly smooth near `(p₀, x₀)`. Then `s a` tends to `s₀` along `l`. -/
+theorem tendsto_weakWhitney_of_eventually_contMDiffAt [LocallyCompactSpace E]
+    {E' H' P : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E'] [TopologicalSpace H']
+    {I' : ModelWithCorners ℝ E' H'} [TopologicalSpace P] [ChartedSpace H' P] [IsManifold I' ∞ P]
+    {X : Type*} {l : Filter X} {s : X → SmoothForm I M F 1} {s₀ : SmoothForm I M F 1}
+    {c : X → P} {p₀ : P} (hc : Tendsto c l (𝓝 p₀))
+    (h : ∀ x₀ : M, ∃ f : P → RoughForm I M F 1,
+      (∀ᶠ z in 𝓝 (p₀, x₀), ContMDiffAt (I'.prod I) (I.prod 𝓘(ℝ, E [⋀^Fin 1]→L[ℝ] F)) ∞
+        (fun z : P × M ↦ TotalSpace.mk' (E [⋀^Fin 1]→L[ℝ] F)
+          (E := fun x : M ↦ TangentSpace I x [⋀^Fin 1]→L[ℝ] Trivial M F x) z.2 (f z.1 z.2)) z) ∧
+      ∃ W ∈ 𝓝 x₀, (∀ x ∈ W, s₀.val x = f p₀ x) ∧ ∀ᶠ a in l, ∀ x ∈ W, (s a).val x = f (c a) x) :
+    Tendsto s l (𝓝 s₀) := by
+  refine isEmbedding_tangentBundleMap.isInducing.tendsto_nhds_iff.2 <|
+    ContMDiffMap.tendsto_manifoldWeakWhitney_of_eventually_contMDiffAt (I' := I') hc fun v₀ ↦ ?_
+  obtain ⟨f, hf, W, hW, hW₀, hWl⟩ := h v₀.proj
+  have hπ : Continuous (TotalSpace.proj : TangentBundle I M → M) :=
+    (contMDiff_proj (n := ∞) (IB := I) (TangentSpace I)).continuous
+  refine ⟨fun p v ↦ f p v.proj ![v.snd], ?_, _, hπ.continuousAt.preimage_mem_nhds hW,
+    fun v hv ↦ ?_, hWl.mono fun a ha v hv ↦ ?_⟩
+  · -- The value on tangent vectors of a jointly smooth family of forms is jointly smooth.
+    have hlim : ContinuousAt (fun z : P × TangentBundle I M ↦ (z.1, z.2.proj)) (p₀, v₀) :=
+      (continuous_fst.prodMk (hπ.comp continuous_snd)).continuousAt
+    filter_upwards [hlim.eventually hf] with z hz
+    have hb : ContMDiffAt (I'.prod I.tangent) (I'.prod I) ∞
+        (fun z : P × TangentBundle I M ↦ (z.1, z.2.proj)) z :=
+      contMDiffAt_fst.prodMk ((contMDiff_proj (TangentSpace I) _).comp z contMDiffAt_snd)
+    have hL : ContMDiffAt (I'.prod I.tangent) (I.prod 𝓘(ℝ, E →L[ℝ] F)) ∞
+        (fun z : P × TangentBundle I M ↦ TotalSpace.mk' (E →L[ℝ] F)
+          (E := fun x : M ↦ TangentSpace I x →L[ℝ] Trivial M F x) z.2.proj
+          ((f z.1).evalL z.2.proj)) z :=
+      (contMDiffAt_sectionAlong_ofSubsingleton_iff (V := Trivial M F)
+        (b := fun z : P × TangentBundle I M ↦ z.2.proj)
+        (α := fun z ↦ (f z.1).evalL z.2.proj)).1 <|
+          (hz.comp z hb).congr_of_eventuallyEq (.of_forall fun w ↦ by simp)
+    have h := hL.clm_bundle_apply (E₂ := Trivial M F)
+      (v := fun z : P × TangentBundle I M ↦ z.2.snd) contMDiffAt_snd
+    exact ((contMDiffAt_totalSpace_iff.1 h).2).congr_of_eventuallyEq
+      (.of_forall fun w ↦ by simp [Function.uncurry_def])
+  · simp [hW₀ _ hv]
+  · simp [ha _ hv]
 
 end TauCeti.SmoothForm

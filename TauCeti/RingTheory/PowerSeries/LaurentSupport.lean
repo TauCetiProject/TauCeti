@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.LaurentSeries
+import TauCeti.RingTheory.LaurentSeries.Lattice
 import Mathlib.Tactic.Ring
 
 /-!
@@ -17,9 +18,10 @@ the plethystic exponential (`PowerSeries.exists_map_eq_plethysticExp`):
 
 * **Slope-`m` lower vanishing**: vanishing below `q`-degree `a * m` in `t`-degree `a` is
   satisfied by `1` and preserved under multiplication and powers.
-* **Uniform lower vanishing under positive powers**: for `0 ≤ N`, vanishing of all positive
-  `t`-coefficients below `q`-degree `N` when `constantCoeff = 0` is preserved under all positive
-  powers (`PowerSeries.coeff_coeff_pow_eq_zero_of_lt_of_constantCoeff_eq_zero`).
+* **Uniform lower vanishing under powers**: for `0 ≤ N`, vanishing of all positive
+  `t`-coefficients below `q`-degree `N`, when `constantCoeff` vanishes below `q`-degree `0`, is
+  preserved under all powers
+  (`PowerSeries.coeff_coeff_pow_eq_zero_of_lt_of_coeff_constantCoeff_eq_zero`).
 * **Product comparison**: if `G₁` satisfies the slope-`m` lower bound (`m ≤ 0`) and `G₂` has
   constant term `1` with positive `t`-coefficients vanishing below `q`-degree `N`, then
   `[q ^ r t ^ k] (G₁ * G₂) = [q ^ r t ^ k] G₁` whenever `r < k * m + N`
@@ -32,9 +34,9 @@ the plethystic exponential (`PowerSeries.exists_map_eq_plethysticExp`):
   multiplication.
 * `PowerSeries.coeff_coeff_pow_eq_zero_of_lt_mul`: slope-`m` lower vanishing is preserved by
   powers.
-* `PowerSeries.coeff_coeff_pow_eq_zero_of_lt_of_constantCoeff_eq_zero`: uniform lower vanishing
-  below `q`-degree `N` (`0 ≤ N`) on positive `t`-coefficients, when `constantCoeff = 0`, is
-  preserved by positive powers.
+* `PowerSeries.coeff_coeff_pow_eq_zero_of_lt_of_coeff_constantCoeff_eq_zero`: uniform lower
+  vanishing below `q`-degree `N` (`0 ≤ N`) on positive `t`-coefficients, when `constantCoeff`
+  vanishes below `q`-degree `0`, is preserved by powers.
 * `PowerSeries.coeff_coeff_mul_eq_left_of_lt_mul`: multiplying a slope-`m` bounded series `G₁` by a
   series `G₂` with constant term `1` and positive `t`-coefficients vanishing below `N`
   preserves `[q ^ r t ^ k] G₁` whenever `r < k * m + N` and `m ≤ 0`.
@@ -44,6 +46,7 @@ public section
 
 namespace PowerSeries
 
+open TauCeti.LaurentSeries
 open scoped LaurentSeries PowerSeries
 
 /-- Every `a`-th `t`-coefficient of `1 : (R⸨X⸩)⟦X⟧` vanishes below `q`-degree `a * m`. -/
@@ -65,12 +68,8 @@ theorem coeff_coeff_mul_eq_zero_of_lt_mul {R : Type*} [Semiring R] {m : ℤ} {G�
   have hab : (x.1 : ℤ) * m + (x.2 : ℤ) * m = (a : ℤ) * m := by
     have : x.1 + x.2 = a := Finset.HasAntidiagonal.mem_antidiagonal.mp hx
     push_cast [← this]; ring
-  exact HahnSeries.le_orderTop_iff_forall.mp
-    ((add_le_add
-      (HahnSeries.le_orderTop_iff_forall.mpr fun _ hi ↦ h₁ x.1 _ (WithTop.coe_lt_coe.mp hi))
-      (HahnSeries.le_orderTop_iff_forall.mpr fun _ hi ↦ h₂ x.2 _ (WithTop.coe_lt_coe.mp hi))).trans
-      HahnSeries.orderTop_add_le_mul)
-    s (by rw [← WithTop.coe_add, WithTop.coe_lt_coe, hab]; exact hs)
+  exact mem_lattice_iff.mp (mul_mem_lattice (mem_lattice_iff.mpr (h₁ x.1))
+    (mem_lattice_iff.mpr (h₂ x.2))) s (by omega)
 
 /-- If every `a`-th `t`-coefficient of `G` vanishes below `q`-degree `a * m`, then the same holds
 for `G ^ n`. -/
@@ -81,35 +80,35 @@ theorem coeff_coeff_pow_eq_zero_of_lt_mul {R : Type*} [Semiring R] {m : ℤ} {G 
   | zero => simpa using coeff_coeff_one_eq_zero_of_lt_mul (R := R) (m := m)
   | succ n ih => rw [pow_succ]; exact coeff_coeff_mul_eq_zero_of_lt_mul ih hG
 
-/-- If `G : (R⸨X⸩)⟦X⟧` has zero `t`-constant coefficient and every positive `t`-coefficient
-vanishes below `q`-degree `N ≥ 0`, then every positive `t`-coefficient of `G ^ d` (`1 ≤ d`)
-vanishes below `q`-degree `N`. -/
-theorem coeff_coeff_pow_eq_zero_of_lt_of_constantCoeff_eq_zero {R : Type*} [Semiring R]
-    {G : (R⸨X⸩)⟦X⟧} {N : ℤ} (hN : 0 ≤ N) (hG0 : constantCoeff G = 0)
+/-- If the `t`-constant coefficient of `G : (R⸨X⸩)⟦X⟧` vanishes below `q`-degree `0` and every
+positive `t`-coefficient vanishes below `q`-degree `N ≥ 0`, then every positive `t`-coefficient of
+`G ^ d` vanishes below `q`-degree `N`. -/
+theorem coeff_coeff_pow_eq_zero_of_lt_of_coeff_constantCoeff_eq_zero {R : Type*} [Semiring R]
+    {G : (R⸨X⸩)⟦X⟧} {N : ℤ} (hN : 0 ≤ N) (hG0 : ∀ s < 0, (constantCoeff G).coeff s = 0)
     (hG : ∀ a, 1 ≤ a → ∀ s < N, (coeff a G).coeff s = 0) :
-    ∀ d, 1 ≤ d → ∀ a, 1 ≤ a → ∀ s < N, (coeff a (G ^ d)).coeff s = 0 := by
-  intro d hd
-  induction d with
-  | zero => omega
-  | succ d ih =>
-    rcases d with _ | d
-    · simpa using hG
-    · intro a _ s hs
-      rw [pow_succ, coeff_mul, HahnSeries.coeff_sum]
-      refine Finset.sum_eq_zero fun x _ ↦ ?_
-      rcases eq_or_ne x.1 0 with h1 | h1
-      · rw [h1, coeff_zero_eq_constantCoeff_apply, map_pow, hG0,
-          zero_pow (Nat.succ_ne_zero d), zero_mul, HahnSeries.coeff_zero]
-      · rcases eq_or_ne x.2 0 with h2 | h2
-        · rw [h2, coeff_zero_eq_constantCoeff_apply, hG0, mul_zero, HahnSeries.coeff_zero]
-        · exact HahnSeries.le_orderTop_iff_forall.mp
-            ((add_le_add
-              (HahnSeries.le_orderTop_iff_forall.mpr fun _ hi ↦
-                ih (Nat.succ_pos d) x.1 (Nat.pos_of_ne_zero h1) _ (WithTop.coe_lt_coe.mp hi))
-              (HahnSeries.le_orderTop_iff_forall.mpr fun _ hi ↦
-                hG x.2 (Nat.pos_of_ne_zero h2) _ (WithTop.coe_lt_coe.mp hi))).trans
-              HahnSeries.orderTop_add_le_mul)
-            s (by rw [← WithTop.coe_add, WithTop.coe_lt_coe]; omega)
+    ∀ d a, 1 ≤ a → ∀ s < N, (coeff a (G ^ d)).coeff s = 0 := by
+  have hG' (a : ℕ) : coeff a G ∈ lattice R R (if a = 0 then 0 else N) := by
+    split_ifs with ha
+    · subst ha
+      exact mem_lattice_iff.mpr (by simpa using hG0)
+    · exact mem_lattice_iff.mpr (hG a (Nat.pos_of_ne_zero ha))
+  have key : ∀ d a, coeff a (G ^ d) ∈ lattice R R (if a = 0 then 0 else N) := by
+    intro d
+    induction d with
+    | zero =>
+      intro a
+      rw [pow_zero, coeff_one]
+      split_ifs with ha
+      · exact mem_lattice_iff.mpr fun n hn ↦ by rw [HahnSeries.coeff_one, ite_eq_right hn.ne]
+      · exact zero_mem _
+    | succ d ih =>
+      intro a
+      rw [pow_succ, coeff_mul]
+      refine sum_mem fun x hx ↦ lattice_antitone ?_ (mul_mem_lattice (ih x.1) (hG' x.2))
+      have := Finset.HasAntidiagonal.mem_antidiagonal.mp hx
+      split_ifs <;> omega
+  intro d a ha s hs
+  exact mem_lattice_iff.mp (key d a) s (by rwa [ite_eq_right (by omega : a ≠ 0)])
 
 /-- Multiplying a slope-`m` bounded series `G₁` by a series `G₂` with constant term `1` and
 positive `t`-coefficients vanishing below `N` preserves `[q ^ r t ^ k]` whenever
@@ -129,13 +128,7 @@ theorem coeff_coeff_mul_eq_left_of_lt_mul {R : Type*} [Semiring R] {G₁ G₂ : 
     have hx2 : 1 ≤ x.2 := Nat.pos_of_ne_zero fun h0 ↦ hne (Prod.ext (by omega) h0)
     have hxm : (k : ℤ) * m ≤ (x.1 : ℤ) * m :=
       mul_le_mul_of_nonpos_right (by exact_mod_cast (by omega : x.1 ≤ k)) hm
-    exact HahnSeries.le_orderTop_iff_forall.mp
-      ((add_le_add
-        (HahnSeries.le_orderTop_iff_forall.mpr fun _ hi ↦
-          h₁ x.1 _ (WithTop.coe_lt_coe.mp hi))
-        (HahnSeries.le_orderTop_iff_forall.mpr fun _ hi ↦
-          h₂ x.2 hx2 _ (WithTop.coe_lt_coe.mp hi))).trans
-        HahnSeries.orderTop_add_le_mul)
-      r (by rw [← WithTop.coe_add, WithTop.coe_lt_coe]; omega)
+    exact mem_lattice_iff.mp (mul_mem_lattice (mem_lattice_iff.mpr (h₁ x.1))
+      (mem_lattice_iff.mpr (h₂ x.2 hx2))) r (by omega)
 
 end PowerSeries
