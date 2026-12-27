@@ -384,9 +384,8 @@ theorem mateEquiv_restrict (f : F ⊣ R) (g : G ⊣ T) (j : J ⊣ S) (k : K ⊣ 
       S.map ((mateEquiv g f (inv ((mateEquiv j k).symm α))).app X) ≫
       (mateEquiv f g α).app (K.obj X) ≫ T.map (inv (k.unit.app X)) =
         𝟙 (T.obj X) := by
-  rw [← assoc (S.map _), ← assoc, f.mateEquiv_restrict_eq_map_unit g j k α X,
-    ← T.map_comp, IsIso.hom_inv_id]
-  exact T.map_id X
+  rw [← assoc (S.map _), ← assoc, f.mateEquiv_restrict_eq_map_unit g j k α X]
+  exact IsIso.hom_inv_id_map (k.unit.app X) T
 
 end Adjunction
 
