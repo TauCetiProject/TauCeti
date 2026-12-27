@@ -14,6 +14,7 @@ import TauCeti.Data.Nat.ModEq
 import TauCeti.LinearAlgebra.End.Basic
 import TauCeti.LinearAlgebra.ExteriorPower.Basic
 import TauCeti.RingTheory.Kaehler.DeRham.Cartier.Euler
+import TauCeti.RingTheory.Kaehler.DeRham.Coordinates
 import TauCeti.RingTheory.Kaehler.DeRham.Polynomial.Basic
 import TauCeti.RingTheory.Kaehler.MvPolynomial
 
