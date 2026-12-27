@@ -8,11 +8,11 @@ module
 public import TauCeti.RingTheory.Derivation.Frobenius.Basic
 public import TauCeti.RingTheory.Kaehler.DualDerivation
 import Mathlib.Algebra.CharP.Invertible
-import Mathlib.RingTheory.TensorProduct.DirectLimitFG
 import TauCeti.RingTheory.Adjoin.FG
 import TauCeti.RingTheory.Adjoin.Polynomial.Basic
 import TauCeti.RingTheory.Derivation.Basic
 import TauCeti.RingTheory.Derivation.PMonomialOperator
+import TauCeti.RingTheory.TensorProduct.DirectLimitFG
 
 /-!
 # Kernel of the exterior differential in coordinates
@@ -39,84 +39,98 @@ open TensorProduct Finset
 
 namespace TauCeti
 
+section CoordinateRange
+
+variable {K A ι : Type*} [CommRing K] [CommRing A] [Algebra K A] {s : ι → A} {N : Type*}
+  [AddCommGroup N] [Module K N]
+
+/-- The image in `A ⊗ N` of `B ⊗ N`, for `B` the subalgebra of polynomials in the coordinates
+`s i` with `i ∈ t`. -/
+private abbrev coordinateRange (K : Type*) {A ι : Type*} [CommRing K] [CommRing A] [Algebra K A]
+    (s : ι → A) (N : Type*) [AddCommGroup N] [Module K N] (t : Set ι) :
+    Submodule K (A ⊗[K] N) :=
+  LinearMap.range ((Algebra.adjoin K (s '' t)).val.toLinearMap.rTensor N)
+
+private theorem exists_of_mem_coordinateRange_empty {z : A ⊗[K] N}
+    (hz : z ∈ coordinateRange K s N ∅) : ∃ n : N, 1 ⊗ₜ n = z := by
+  obtain ⟨y, rfl⟩ := hz
+  induction y using TensorProduct.inductionOn with
+  | tmul a n =>
+    obtain ⟨a, ha⟩ := a
+    rw [Set.image_empty, Algebra.adjoin_empty, Algebra.mem_bot] at ha
+    obtain ⟨r, hr⟩ := ha
+    refine ⟨r • n, ?_⟩
+    rw [← smul_tmul, ← Algebra.algebraMap_eq_smul_one, hr]
+    simp
+  | add y z hy hz =>
+    obtain ⟨m, hm⟩ := hy
+    obtain ⟨n, hn⟩ := hz
+    exact ⟨m + n, by rw [tmul_add, hm, hn, map_add]⟩
+
+private theorem exists_of_mem_coordinateRange_insert {n : ℕ} (hn : n ≠ 0) {i : ι} {t : Set ι}
+    (hi : s i ^ n ∈ Algebra.adjoin K (s '' t)) {z : A ⊗[K] N}
+    (hz : z ∈ coordinateRange K s N (insert i t)) :
+    ∃ w : ℕ → A ⊗[K] N, (∀ k, w k ∈ coordinateRange K s N t) ∧
+      z = ∑ k ∈ range n, s i ^ k • w k := by
+  obtain ⟨y, rfl⟩ := hz
+  induction y using TensorProduct.inductionOn with
+  | tmul a m =>
+    obtain ⟨a, ha⟩ := a
+    rw [Set.image_insert_eq] at ha
+    obtain ⟨u, hu, rfl⟩ := TauCeti.Algebra.exists_sum_pow_mul_of_mem_adjoin_insert hn hi ha
+    exact ⟨fun k ↦ u k ⊗ₜ m, fun k ↦ ⟨⟨u k, hu k⟩ ⊗ₜ m, by simp⟩,
+      by simp [sum_tmul, smul_tmul']⟩
+  | add y z hy hz =>
+    obtain ⟨u, hu, hy⟩ := hy
+    obtain ⟨v, hv, hz⟩ := hz
+    exact ⟨u + v, fun k ↦ add_mem (hu k) (hv k), by simp [hy, hz, sum_add_distrib]⟩
+
+/-- Finitely many elements of `A` are polynomials in finitely many coordinates. -/
+private theorem exists_finset_subset_adjoin_image
+    (hs : Algebra.adjoin K (Set.range s) = ⊤) (g : Finset A) :
+    ∃ t : Finset ι, (g : Set A) ⊆ Algebra.adjoin K (s '' t) := by
+  classical
+  have hgt (a : A) : ∃ t : Finset ι, a ∈ Algebra.adjoin K (s '' t) := by
+    have ha : a ∈ Algebra.adjoin K (s '' Set.univ) := by
+      rw [Set.image_univ, hs]
+      exact Algebra.mem_top
+    obtain ⟨t, -, ht⟩ := TauCeti.Algebra.exists_finset_of_mem_adjoin_image ha
+    exact ⟨t, ht⟩
+  choose f hf using hgt
+  exact ⟨g.biUnion f, fun a ha ↦ Algebra.adjoin_mono
+    (Set.image_mono (coe_subset.2 (subset_biUnion_of_mem f ha))) (hf a)⟩
+
+private theorem exists_mem_coordinateRange (hs : Algebra.adjoin K (Set.range s) = ⊤)
+    (z : A ⊗[K] N) : ∃ t : Finset ι, z ∈ coordinateRange K s N t := by
+  obtain ⟨g, hg⟩ := TensorProduct.Algebra.exists_finset_mem_range_rTensor z
+  obtain ⟨t, ht⟩ := exists_finset_subset_adjoin_image hs g
+  exact ⟨t, hg _ ht⟩
+
+private theorem rTensor_eq_zero_of_mem_coordinateRange {t : Set ι} {f : A →ₗ[K] A}
+    (hf : ∀ a ∈ Algebra.adjoin K (s '' t), f a = 0) {z : A ⊗[K] N}
+    (hz : z ∈ coordinateRange K s N t) : f.rTensor N z = 0 := by
+  obtain ⟨y, rfl⟩ := hz
+  have h : f ∘ₗ (Algebra.adjoin K (s '' t)).val.toLinearMap = 0 :=
+    LinearMap.ext fun a ↦ hf a a.property
+  rw [← LinearMap.comp_apply, ← LinearMap.rTensor_comp, h, LinearMap.rTensor_zero,
+    LinearMap.zero_apply]
+
+end CoordinateRange
+
 section Coordinates
 
 variable {R A ι : Type*} [CommRing R] [CommRing A] [Algebra R A] {p : ℕ} [Fact p.Prime] [CharP A p]
   {D : ι → Derivation R A A} {s : ι → A} {N : Type*} [AddCommGroup N]
   [Module (frobeniusImage R A p) N]
 
-/-- The span of the tensors `a ⊗ n` with `a` a polynomial in the coordinates in `t`. -/
-private def tensorSpan (p : ℕ) (s : ι → A) (N : Type*) [AddCommGroup N]
-    [Module (frobeniusImage R A p) N] (t : Set ι) :
-    AddSubgroup (A ⊗[frobeniusImage R A p] N) :=
-  .closure {z | ∃ a ∈ Algebra.adjoin (frobeniusImage R A p) (s '' t), ∃ n : N, a ⊗ₜ n = z}
-
 private theorem isUnit_natCast (k : ℕ) (h₀ : 0 < k) (h : k < p) : IsUnit (k : A) :=
   (CharP.isUnit_natCast_iff Fact.out).2 (Nat.not_dvd_of_pos_of_lt h₀ h)
 
 omit [Fact p.Prime] [CharP A p] in
-private theorem exists_of_mem_tensorSpan_empty {z : A ⊗[frobeniusImage R A p] N}
-    (hz : z ∈ tensorSpan p s N ∅) : ∃ n : N, 1 ⊗ₜ n = z := by
-  induction hz using AddSubgroup.closure_induction with
-  | mem z hz =>
-    obtain ⟨a, ha, n, rfl⟩ := hz
-    rw [Set.image_empty, Algebra.adjoin_empty, Algebra.mem_bot] at ha
-    obtain ⟨r, rfl⟩ := ha
-    exact ⟨r • n, by rw [← smul_tmul, Algebra.algebraMap_eq_smul_one]⟩
-  | zero => exact ⟨0, tmul_zero ..⟩
-  | add y z _ _ hy hz =>
-    obtain ⟨m, rfl⟩ := hy
-    obtain ⟨n, rfl⟩ := hz
-    exact ⟨m + n, tmul_add ..⟩
-  | neg y _ hy =>
-    obtain ⟨m, rfl⟩ := hy
-    exact ⟨-m, tmul_neg ..⟩
-
-omit [CharP A p] in
-private theorem exists_of_mem_tensorSpan_insert {i : ι} {t : Set ι}
-    {z : A ⊗[frobeniusImage R A p] N} (hz : z ∈ tensorSpan p s N (insert i t)) :
-    ∃ w : ℕ → A ⊗[frobeniusImage R A p] N, (∀ k, w k ∈ tensorSpan p s N t) ∧
-      z = ∑ k ∈ range p, s i ^ k • w k := by
-  induction hz using AddSubgroup.closure_induction with
-  | mem z hz =>
-    obtain ⟨a, ha, n, rfl⟩ := hz
-    rw [Set.image_insert_eq] at ha
-    obtain ⟨u, hu, rfl⟩ := TauCeti.Algebra.exists_sum_pow_mul_of_mem_adjoin_insert
-      (Fact.out : p.Prime).ne_zero
-      (Subalgebra.algebraMap_mem _
-        (⟨_, pow_mem_frobeniusImage R A p (s i)⟩ : frobeniusImage R A p)) ha
-    exact ⟨fun k ↦ u k ⊗ₜ n, fun k ↦ AddSubgroup.subset_closure ⟨_, hu k, n, rfl⟩,
-      by simp [sum_tmul, smul_tmul']⟩
-  | zero => exact ⟨0, fun _ ↦ zero_mem _, by simp⟩
-  | add y z _ _ hy hz =>
-    obtain ⟨u, hu, rfl⟩ := hy
-    obtain ⟨v, hv, rfl⟩ := hz
-    exact ⟨u + v, fun k ↦ add_mem (hu k) (hv k), by simp [sum_add_distrib]⟩
-  | neg y _ hy =>
-    obtain ⟨u, hu, rfl⟩ := hy
-    exact ⟨-u, fun k ↦ neg_mem (hu k), by simp⟩
-
-omit [Fact p.Prime] [CharP A p] in
-private theorem exists_mem_tensorSpan
-    (hs : Algebra.adjoin (frobeniusImage R A p) (Set.range s) = ⊤)
-    (z : A ⊗[frobeniusImage R A p] N) : ∃ t : Finset ι, z ∈ tensorSpan p s N t := by
-  classical
-  have mono {t t' : Finset ι} (h : t ⊆ t') :
-      tensorSpan (R := R) p s N t ≤ tensorSpan (R := R) p s N t' := by
-    refine AddSubgroup.closure_mono ?_
-    rintro _ ⟨a, ha, n, rfl⟩
-    exact ⟨a, Algebra.adjoin_mono (Set.image_mono (coe_subset.2 h)) ha, n, rfl⟩
-  induction z using TensorProduct.inductionOn with
-  | tmul a n =>
-    have ha : a ∈ Algebra.adjoin (frobeniusImage R A p) (s '' Set.univ) := by
-      rw [Set.image_univ, hs]
-      exact Algebra.mem_top
-    obtain ⟨t, -, ht⟩ := TauCeti.Algebra.exists_finset_of_mem_adjoin_image ha
-    exact ⟨t, AddSubgroup.subset_closure ⟨a, ht, n, rfl⟩⟩
-  | add y z hy hz =>
-    obtain ⟨t, ht⟩ := hy
-    obtain ⟨t', ht'⟩ := hz
-    exact ⟨t ∪ t', add_mem (mono subset_union_left ht) (mono subset_union_right ht')⟩
+private theorem pow_mem_adjoin (i : ι) (t : Set ι) :
+    s i ^ p ∈ Algebra.adjoin (frobeniusImage R A p) (s '' t) :=
+  Subalgebra.algebraMap_mem _
+    (⟨_, pow_mem_frobeniusImage R A p (s i)⟩ : frobeniusImage R A p)
 
 variable [DecidableEq ι] (hD : ∀ i j, D i (s j) = if j = i then 1 else 0)
 include hD
@@ -137,16 +151,11 @@ private theorem apply_eq_zero_of_mem_adjoin {i : ι} {t : Set ι} (hi : i ∉ t)
   simpa only [D', Derivation.coe_ofMapAlgebraMap] using Derivation.mem_kerSubalgebra.1 (hle ha)
 
 omit [Fact p.Prime] in
-private theorem rTensor_eq_zero_of_mem_tensorSpan {i : ι} {t : Set ι} (hi : i ∉ t)
-    {z : A ⊗[frobeniusImage R A p] N} (hz : z ∈ tensorSpan p s N t) :
-    ((D i).toLinearMapFrobeniusImage p).rTensor N z = 0 := by
-  induction hz using AddSubgroup.closure_induction with
-  | mem z hz =>
-    obtain ⟨a, ha, n, rfl⟩ := hz
-    simp [apply_eq_zero_of_mem_adjoin hD hi ha]
-  | zero => simp
-  | add y z _ _ hy hz => rw [map_add, hy, hz, add_zero]
-  | neg y _ hy => rw [map_neg, hy, neg_zero]
+private theorem rTensor_toLinearMapFrobeniusImage_eq_zero {i : ι} {t : Set ι} (hi : i ∉ t)
+    {z : A ⊗[frobeniusImage R A p] N} (hz : z ∈ coordinateRange (frobeniusImage R A p) s N t) :
+    ((D i).toLinearMapFrobeniusImage p).rTensor N z = 0 :=
+  rTensor_eq_zero_of_mem_coordinateRange
+    (fun a ha ↦ by simpa using apply_eq_zero_of_mem_adjoin hD hi ha) hz
 
 /-- **Injectivity of descent in coordinates.** Let `D i` be derivations of `A` and `s i` elements
 generating `A` over `frobeniusImage R A p`, with `D i (s j) = δ_{ij}`. Let `E i` be additive
@@ -164,29 +173,31 @@ theorem liftBaseChange_injective_of_apply_eq_zero {M : Type*} [AddCommGroup M] [
     | tmul a n => simp [hE, hEf]
     | add y z hy hz => simp only [map_add, hy, hz]
   refine (injective_iff_map_eq_zero _).2 fun z hz ↦ ?_
-  obtain ⟨t, ht⟩ := exists_mem_tensorSpan hs z
+  obtain ⟨t, ht⟩ := exists_mem_coordinateRange hs z
   induction t using Finset.induction_on generalizing z with
   | empty =>
-    obtain ⟨n, rfl⟩ := exists_of_mem_tensorSpan_empty (by simpa using ht)
+    obtain ⟨n, rfl⟩ := exists_of_mem_coordinateRange_empty (by simpa using ht)
     rw [(injective_iff_map_eq_zero f).1 hf n (by simpa using hz), tmul_zero]
   | insert i t hi ih =>
-    obtain ⟨w, hw, rfl⟩ := exists_of_mem_tensorSpan_insert (by simpa using ht)
+    obtain ⟨w, hw, rfl⟩ := exists_of_mem_coordinateRange_insert
+      (Fact.out : p.Prime).ne_zero (pow_mem_adjoin i t) (by simpa using ht)
     refine sum_eq_zero fun k hk ↦ ?_
     suffices h : f.liftBaseChange A (w k) = 0 by rw [ih (w k) h (hw k), smul_zero]
     refine eq_zero_of_sum_pow_smul_eq_zero (x := s i) (w := fun k ↦ f.liftBaseChange A (w k))
       (hE i) (by simp [hD]) isUnit_natCast (fun k ↦ ?_)
       (by simpa [-LinearMap.liftBaseChange_tmul] using hz) k (mem_range.1 hk)
-    rw [← hcomm, rTensor_eq_zero_of_mem_tensorSpan hD (by simpa using hi) (hw k), map_zero]
+    rw [← hcomm, rTensor_toLinearMapFrobeniusImage_eq_zero hD (by simpa using hi) (hw k), map_zero]
 
 /-- An element of `A ⊗ N` killed by every `D i ⊗ 1` has the form `1 ⊗ n`. -/
 private theorem exists_one_tmul_eq (hs : Algebra.adjoin (frobeniusImage R A p) (Set.range s) = ⊤)
     {z : A ⊗[frobeniusImage R A p] N}
     (hz : ∀ i, ((D i).toLinearMapFrobeniusImage p).rTensor N z = 0) : ∃ n : N, 1 ⊗ₜ n = z := by
-  obtain ⟨t, ht⟩ := exists_mem_tensorSpan hs z
+  obtain ⟨t, ht⟩ := exists_mem_coordinateRange hs z
   induction t using Finset.induction_on generalizing z with
-  | empty => exact exists_of_mem_tensorSpan_empty (by simpa using ht)
+  | empty => exact exists_of_mem_coordinateRange_empty (by simpa using ht)
   | insert i t hi ih =>
-    obtain ⟨w, hw, rfl⟩ := exists_of_mem_tensorSpan_insert (by simpa using ht)
+    obtain ⟨w, hw, rfl⟩ := exists_of_mem_coordinateRange_insert
+      (Fact.out : p.Prime).ne_zero (pow_mem_adjoin i t) (by simpa using ht)
     obtain ⟨q, hq⟩ := Nat.exists_eq_succ_of_ne_zero (Fact.out : p.Prime).ne_zero
     have h : ∑ k ∈ range p, s i ^ k • w k = w 0 := by
       have := sum_pow_smul_eq_of_apply_eq_zero
@@ -194,7 +205,7 @@ private theorem exists_one_tmul_eq (hs : Algebra.adjoin (frobeniusImage R A p) (
           A ⊗[frobeniusImage R A p] N →+ A ⊗[frobeniusImage R A p] N)) (x := s i) (w := w) (n := q)
         (Derivation.rTensor_toLinearMapFrobeniusImage_smul (D i)) (by simp [hD])
         (fun k h₀ h₁ ↦ isUnit_natCast (p := p) k h₀ (hq ▸ h₁))
-        (fun k ↦ rTensor_eq_zero_of_mem_tensorSpan hD (by simpa using hi) (hw k))
+        (fun k ↦ rTensor_toLinearMapFrobeniusImage_eq_zero hD (by simpa using hi) (hw k))
       have hr : range p = range (q + 1) := congrArg range hq
       rw [hr] at hz ⊢
       exact this (hz i)
@@ -250,9 +261,7 @@ private theorem exists_retraction (t : Finset ι) :
       rw [LinearMap.comp_apply, this, h₁]
     · rw [coe_insert, Set.image_insert_eq] at ha
       obtain ⟨u, hu, rfl⟩ := TauCeti.Algebra.exists_sum_pow_mul_of_mem_adjoin_insert
-        (Fact.out : p.Prime).ne_zero
-        (Subalgebra.algebraMap_mem _
-          (⟨_, pow_mem_frobeniusImage R A p (s i)⟩ : frobeniusImage R A p)) ha
+        (Fact.out : p.Prime).ne_zero (pow_mem_adjoin i t) ha
       rw [LinearMap.comp_apply, hφ u hu]
       exact h _ (hu 0)
 
@@ -266,20 +275,8 @@ private theorem injective_one_tmul
     simpa using hn
   obtain ⟨B, hB_le, ⟨g, hg⟩, hBn⟩ :=
     TensorProduct.Algebra.eq_of_fg_of_subtype_eq Subalgebra.fg_bot h0
-  have hgt (a : g) : ∃ t : Finset ι, (a : A) ∈ Algebra.adjoin (frobeniusImage R A p) (s '' t) := by
-    have ha : (a : A) ∈ Algebra.adjoin (frobeniusImage R A p) (s '' Set.univ) := by
-      rw [Set.image_univ, hs]
-      exact Algebra.mem_top
-    obtain ⟨t, -, ht⟩ := TauCeti.Algebra.exists_finset_of_mem_adjoin_image ha
-    exact ⟨t, ht⟩
-  choose f hf using hgt
-  let t : Finset ι := g.attach.biUnion f
-  have hBt : B ≤ Algebra.adjoin (frobeniusImage R A p) (s '' t) := by
-    rw [← hg, Algebra.adjoin_le_iff]
-    intro a ha
-    exact Algebra.adjoin_mono
-      (Set.image_mono (coe_subset.2 (subset_biUnion_of_mem f (mem_attach g ⟨a, ha⟩))))
-      (hf ⟨a, ha⟩)
+  obtain ⟨t, ht⟩ := exists_finset_subset_adjoin_image hs g
+  have hBt : B ≤ Algebra.adjoin (frobeniusImage R A p) (s '' t) := hg ▸ Algebra.adjoin_le ht
   obtain ⟨ρ, h₁, hρ⟩ := exists_retraction hD t
   let r : B →ₗ[frobeniusImage R A p] frobeniusImage R A p :=
     { toFun := fun b ↦ ⟨ρ b.val, hρ b.val (hBt b.property)⟩
