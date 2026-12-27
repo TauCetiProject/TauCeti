@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.Asymptotics.AsymptoticEquivalent
 public import Mathlib.Analysis.SpecialFunctions.Log.Basic
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 import Mathlib.Analysis.PSeries
@@ -25,6 +26,7 @@ together with its exact domain of summability and truncated power-series remaind
 
 * `Real.neg_log_one_sub_sub_pos` and `Real.neg_log_one_sub_sub_le`: for nonzero `x < 1` the
   remainder is strictly positive, and for `0 ≤ x < 1` it is at most `x² / (2 (1 - x))`.
+* `Real.isEquivalent_neg_log_one_sub_sub`: the remainder is asymptotic to `x² / 2` as `x → 0`.
 * `Real.neg_log_one_sub_rpow_sub_le_div`: for `2 ≤ y` and `0 < s`, it is at most
   `y ^ (-2s) / (2 (1 - 2 ^ (-s)))`.
 * `Real.neg_log_one_sub_rpow_sub_le` and `Real.neg_log_one_sub_inv_sub_inv_le`: for `2 ≤ y` and
@@ -97,6 +99,24 @@ theorem neg_log_one_sub_sub_le {x : ℝ} (hx0 : 0 ≤ x) (hx1 : x < 1) :
     _ ≤ ‖(x : ℂ)‖ ^ 2 * (1 - ‖(x : ℂ)‖)⁻¹ / 2 :=
       Complex.norm_log_one_sub_inv_sub_self_le hz
     _ = x ^ 2 / (2 * (1 - x)) := by rw [hnx]; field_simp
+
+open Asymptotics Filter Topology in
+/-- The quadratic remainder `-log (1 - x) - x` is asymptotic to `x ^ 2 / 2` as `x → 0`. -/
+theorem isEquivalent_neg_log_one_sub_sub :
+    (fun x : ℝ ↦ -log (1 - x) - x) ~[𝓝 0] fun x ↦ x ^ 2 / 2 := by
+  have hbig : (fun x : ℝ ↦ -log (1 - x) - x - x ^ 2 / 2) =O[𝓝 0] fun x ↦ x ^ 3 := by
+    refine .of_bound 2 ?_
+    filter_upwards [Metric.closedBall_mem_nhds (0 : ℝ) one_half_pos] with x hx
+    have hx : |x| ≤ 1 / 2 := by simpa using hx
+    have h := abs_log_sub_add_sum_range_le (x := x) (by linarith) 2
+    norm_num [Finset.sum_range_succ] at h
+    rw [norm_eq_abs, norm_eq_abs, abs_pow, ← abs_neg,
+      show -(-log (1 - x) - x - x ^ 2 / 2) = x + x ^ 2 / 2 + log (1 - x) by ring]
+    refine h.trans ((div_le_iff₀ (by linarith)).2 ?_)
+    nlinarith [pow_nonneg (abs_nonneg x) 3]
+  refine hbig.trans_isLittleO ?_
+  simpa [div_eq_inv_mul] using
+    (isLittleO_pow_pow (𝕜 := ℝ) (show 2 < 3 by norm_num)).const_mul_right (c := (2 : ℝ)⁻¹) (by simp)
 
 /-- For `1 < y` and `0 < s`, the quadratic remainder of `-log (1 - y ^ (-s))` is
 nonnegative. -/
