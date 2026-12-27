@@ -39,8 +39,6 @@ The explicit interval witnesses are `TauCeti.isTriadFunction_Icc` and `TauCeti.i
 * M. W. Hirsch, *Differential Topology*, Chapter 6, §1.
 -/
 
-
-
 public section
 
 open Filter Function Set TauCeti
@@ -53,15 +51,16 @@ variable {E H W : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   {k : WithTop ℕ∞}
 
 /-- A bounded scalar height associated to a boundary-defining function. -/
-@[expose] noncomputable def boundaryHeight (ρ : W → ℝ) (x : W) : ℝ := 1 - Real.exp (-ρ x)
+noncomputable def boundaryHeight (ρ : W → ℝ) (x : W) : ℝ := 1 - Real.exp (-ρ x)
 
 /-- Interpolate between the boundary height at one end and one minus it at the other. -/
-@[expose] noncomputable def triadInterpolation (ρ χ : W → ℝ) (x : W) : ℝ :=
+noncomputable def triadInterpolation (ρ χ : W → ℝ) (x : W) : ℝ :=
   AffineMap.lineMap (boundaryHeight ρ x) (1 - boundaryHeight ρ x) (χ x)
 
 omit [TopologicalSpace W] in
 /-- The defining equation for `boundaryHeight`. -/
-theorem boundaryHeight_apply (ρ : W → ℝ) (x : W) : boundaryHeight ρ x = 1 - Real.exp (-ρ x) := rfl
+theorem boundaryHeight_apply (ρ : W → ℝ) (x : W) : boundaryHeight ρ x = 1 - Real.exp (-ρ x) :=
+  (rfl)
 
 omit [TopologicalSpace W] in
 /-- The expanded evaluation equation for `triadInterpolation`. -/
@@ -158,7 +157,7 @@ theorem triadInterpolation_eq_one_iff {ρ χ : W → ℝ} {x : W} (hρ : 0 ≤ �
   exact and_congr_right fun _ ↦ boundaryHeight_eq_zero_iff
 
 /-- A nonzero derivative of the original function rules out criticality of the boundary height. -/
-theorem _root_.MDifferentiableAt.notMem_criticalPoints_boundaryHeight {ρ : W → ℝ} {x : W}
+theorem notMem_criticalPoints_boundaryHeight {ρ : W → ℝ} {x : W}
     (hd : mvfderiv I ρ x ≠ 0) : x ∉ criticalPoints I (boundaryHeight ρ) := by
   have hρ : MDifferentiableAt I 𝓘(ℝ) ρ x := by
     by_contra h
@@ -225,9 +224,8 @@ theorem triadInterpolation_apply_eq_one_iff {V₀ V₁ : Set W}
     exact ⟨hχ₁ x hx₁, hρ.eq_zero x (mem_univ x) hb⟩
 
 /-- The explicit interpolation associated to a boundary-defining function and an endpoint cutoff
-is a triad function. -/
--- Local cutoff agreement is needed for the boundary critical-point argument; the fibre
--- characterizations themselves use only endpoint values.
+is a triad function. That the cutoff is constant near each end, and not only on it, is used to see
+that there are no critical points on the boundary. -/
 theorem isTriadFunction_triadInterpolation {V₀ V₁ : Set W}
     (hV : (𝓡∂ (n + 1)).boundary W = V₀ ∪ V₁) {ρ χ : W → ℝ}
     (hρ : IsBoundaryDefiningFunctionOn n ρ univ)
@@ -245,7 +243,7 @@ theorem isTriadFunction_triadInterpolation {V₀ V₁ : Set W}
     rw [disjoint_left]
     intro x hxc hxb
     have hρs := contMDiffOn_univ.1 hρ.contMDiffOn
-    have hn := MDifferentiableAt.notMem_criticalPoints_boundaryHeight
+    have hn := notMem_criticalPoints_boundaryHeight
       (hρ.mvfderiv_ne_zero x (mem_univ x) hxb)
     rw [hV] at hxb
     rcases hxb with hx₀ | hx₁
@@ -266,8 +264,6 @@ section InteriorApproximation
 variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   [FiniteDimensional ℝ E] [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
   [TopologicalSpace M] [ChartedSpace H M] [IsManifold I ∞ M] [T2Space M] [CompactSpace M]
-
-
 
 /-- Construct the protected interior approximation, preserving a closed neighbourhood of the
 boundary and controlling its values on the complementary compact set. -/
@@ -383,7 +379,7 @@ private theorem exists_extended_of_approximation
     have hδx : δ x = 0 := image_eq_zero_of_notMem_tsupport fun hxT ↦ hδsupp hxT hxU
     simp [f, hδx]
   have hfm : IsMorseOn I f (I.interior M) := by
-    apply (ContMDiffOn.isMorse_comp_subtypeVal_interior_iff).1
+    apply (isMorse_comp_subtypeVal_interior_iff).1
     rw [show f ∘ (Subtype.val : I.interior M → M) = g from funext hf_int]
     exact isMorse_of_approximation hclU hC hcover hgs hgK
   have hgval' : MapsTo f (I.interior M) (Ioo 0 1) := fun x hx ↦ by
@@ -411,9 +407,7 @@ theorem IsTriadFunction.exists_isTriadFunction_isMorseOn_interior
     exists_relative_approximation hV hf
   exact exists_extended_of_approximation hV hf hU hbU hclU hC hcover hgc hgs hgK hgval
 
-
 end InteriorApproximation
-
 
 section ExplicitSeed
 
