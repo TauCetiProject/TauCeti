@@ -47,11 +47,11 @@ changes sign with `t` when `m` is odd, while `P^{-m}_τ(cosh t)` is even in `t`.
 The `−sinh²` form of `𝔓^τ_{k0}`
 (`TauCeti.SU11.boostMatrixElement_eq_gaussHypergeometric_neg_sinh_sq`) carries the Gauss function
 `F(-τ, τ + 1; k + 1; -sinh²(t/2))`, which is `k!` times the regularized one; since
-`(1 - cosh t) / 2 = -sinh²(t/2)` and `((cosh t + 1) / (cosh t - 1))^{-k/2} = tanh^k(t/2)` for
-`t ≥ 0` (`Real.cosh_add_one_div_cosh_sub_one_cpow`), this is the definition of
-`P^{-k}_τ(cosh t)`. Negative `m` reduces to positive `m` by
-the sign reversal `𝔓^τ_{-m,0} = 𝔓^τ_{m0}` and the relation `(τ - m + 1)_{2m} P^{-m}_τ = P^m_τ`
-(`Complex.associatedLegendreP_neg_nat_order`).
+`(1 - cosh t) / 2 = -sinh²(t/2)` (`Complex.associatedLegendreP_cosh`) and
+`((cosh t + 1) / (cosh t - 1))^{-k/2} = tanh^k(t/2)` for `t ≥ 0`
+(`Real.cosh_add_one_div_cosh_sub_one_cpow`), this is the definition of `P^{-k}_τ(cosh t)`.
+Negative `m` reduces to positive `m` by the sign reversal `𝔓^τ_{-m,0} = 𝔓^τ_{m0}` and the
+relation `(τ - m + 1)_{2m} P^{-m}_τ = P^m_τ` (`Complex.associatedLegendreP_neg_nat_order`).
 
 ## References
 
@@ -67,18 +67,6 @@ noncomputable section
 open Complex
 
 namespace TauCeti.SU11
-
-/-- The associated Legendre function of `cosh t` in the variable `-sinh²(t/2)`: its
-hypergeometric argument `(1 - cosh t) / 2` is `-sinh²(t/2)`. -/
-private theorem associatedLegendreP_cosh (τ μ : ℂ) (t : ℝ) :
-    associatedLegendreP τ μ (Real.cosh t) =
-      (((Real.cosh t : ℂ) + 1) / ((Real.cosh t : ℂ) - 1)) ^ (μ / 2) *
-        regularizedGaussHypergeometric (τ + 1) (-τ) (1 - μ) (-(Real.sinh (t / 2) : ℂ) ^ 2) := by
-  rw [associatedLegendreP_def]
-  congr 2
-  rw [Real.cosh_eq_one_add_two_mul_sinh_half_sq]
-  simp only [ofReal_add, ofReal_mul, ofReal_pow, ofReal_one, ofReal_ofNat]
-  ring
 
 /-- **The first column as associated Legendre functions**, Pochhammer form
 (Vilenkin–Klimyk, §6.5.10 (2)). For `τ ∈ ℂ`, `k ∈ ℕ` and `t ≥ 0`,
