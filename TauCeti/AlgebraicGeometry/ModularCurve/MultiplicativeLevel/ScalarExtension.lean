@@ -10,8 +10,8 @@ public import TauCeti.Algebra.Category.CommAlgCat.RestrictScalars
 public import TauCeti.AlgebraicGeometry.EllipticCurve.VariableChange.Representable
 public import TauCeti.AlgebraicGeometry.ModularCurve.MultiplicativeLevel.Universal
 public import TauCeti.AlgebraicGeometry.ModularCurve.MultiplicativeLevel.WeakArithmeticForm
+import Mathlib.RingTheory.Flat.IsBaseChange
 import TauCeti.LinearAlgebra.TensorProduct.Range
-import TauCeti.RingTheory.Flat.IsBaseChange
 import TauCeti.RingTheory.TensorProduct.IsBaseChange
 
 /-!
@@ -316,12 +316,12 @@ private theorem isBaseChange_extendScalarsLinearMap :
   obtain ⟨R, _, _, U, hU⟩ := MuMarkedWeierstrassCurve.exists_isUniversal K N hN
   let i : R →ₐ[K] K' ⊗[K] R := Algebra.TensorProduct.includeRight
   have hi : IsBaseChange K' i.toLinearMap := TensorProduct.isBaseChange K R K'
-  refine IsBaseChange.of_left_exact_of_injective K' (h₂ := i.toLinearMap)
+  refine IsBaseChange.of_left_exact K' _ (h₂ := i.toLinearMap)
     (h₃ := (ChangeRing.mapAlgHom i).toLinearMap) (f := U.eval K k) (g := hU.weightDefect k)
     (f' := (U.map (i : R →+* K' ⊗[K] R)).eval K' k) (g' := (hU.baseChange K').weightDefect k)
     (LinearMap.ext fun f ↦ ?_) (LinearMap.ext fun r ↦ (hU.weightDefect_baseChange K' r).symm) hi
-    (ChangeRing.isBaseChange_mapAlgHom hi).liftBaseChange_injective hU.exact_eval_weightDefect
-    hU.eval_injective (hU.baseChange K').exact_eval_weightDefect (hU.baseChange K').eval_injective
+    (ChangeRing.isBaseChange_mapAlgHom hi) hU.exact_eval_weightDefect hU.eval_injective
+    (hU.baseChange K').exact_eval_weightDefect (hU.baseChange K').eval_injective
   rw [LinearMap.comp_apply, LinearMap.comp_apply, LinearMap.restrictScalars_apply,
     coe_extendScalarsLinearMap, eval_extendScalars, MuMarkedWeierstrassCurve.eval_map,
     AlgHom.toLinearMap_apply]
@@ -390,7 +390,8 @@ theorem mem_range_extendScalars_iff {A B : Type u} [CommRing A] [Algebra K A] [C
     -- hence `a` is the value at `X` of a form over `K`, by faithfully flat descent
     obtain ⟨f, rfl⟩ :=
       ((X.eval K k).one_tmul_mem_range_baseChange_iff (A := K') a).mp ⟨t, hta⟩
-    have hf' : t = 1 ⊗ₜ f := Module.Flat.lTensor_preserves_injective_linearMap (M := K') _ hX hta
+    have hf' : t = 1 ⊗ₜ f := (LinearMap.baseChange_injective_iff K _).mpr hX
+      (hta.trans (LinearMap.baseChange_tmul _ _ _).symm)
     exact ⟨f, by rw [hf', baseChangeEquiv_tmul, one_smul]⟩
 
 end FaithfullyFlat

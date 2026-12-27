@@ -14,6 +14,7 @@ import TauCeti.AlgebraicGeometry.EllipticCurve.Universal
 import TauCeti.AlgebraicGeometry.ModularCurve.Ell.Weierstrass
 import TauCeti.AlgebraicGeometry.ModularCurve.ModuliProblem.Rep
 import TauCeti.AlgebraicGeometry.ModularCurve.MultiplicativeLevel.Representability
+import TauCeti.AlgebraicGeometry.Scheme.SpecOver
 
 /-!
 # The universal marked Weierstrass curve
@@ -173,16 +174,12 @@ private theorem exists_classifyingMap_eq (b : Spec (.of A) ⟶ (D.rep (universal
     (hb : b ≫ (D.rep (universalObj K)).hom ≫ (universalObj K).structureMap =
       Spec.map (CommRingCat.ofHom (algebraMap K A))) :
     ∃ X : MuMarkedWeierstrassCurve A N, classifyingMap D X = b := by
-  obtain ⟨f, hf⟩ := Spec.map_surjective (b ≫ (D.rep (universalObj K)).hom)
-  have hfK : f.hom.comp (algebraMap K _) = algebraMap K A := by
-    rw [← Category.assoc, ← hf, ← Spec.map_comp] at hb
-    exact congrArg CommRingCat.Hom.hom (Spec.map_injective hb)
-  let φ : Universal.EllipticRingOver K →ₐ[K] A :=
-    { f.hom with commutes' := RingHom.congr_fun hfK }
+  obtain ⟨φ, hφ⟩ := exists_algHom_SpecMap_eq (R := K) (A := Universal.EllipticRingOver K)
+    (b ≫ (D.rep (universalObj K)).hom) ((Category.assoc _ _ _).trans hb)
   let W := (Universal.ellipticCurveOver K).map (φ : _ →+* A)
   have hW : (toUniversalCurve K W).base = b ≫ (D.rep (universalObj K)).hom := by
-    rw [← hf, toUniversalCurve_base, specializeEllipticOver_map_ellipticCurveOver]
-    exact congrArg (fun g ↦ Spec.map (CommRingCat.ofHom g)) (AlgHom.toRingHom_mk _ _)
+    rw [toUniversalCurve_base, specializeEllipticOver_map_ellipticCurveOver, ← hφ,
+      AlgHom.toRingHom_eq_coe]
   let k : W.toEllObjOver K ⟶ (universalObj K).baseChangeFunctor.obj (D.rep (universalObj K)) :=
     EllObj.Hom.lift ((universalObj K).baseChangeFunctorHom _) (toUniversalCurve K W) b
       (by rw [EllObj.baseChangeFunctorHom_base]; exact hW.symm)
@@ -442,19 +439,15 @@ private theorem exists_isUniversal_flat (hN : IsUnit (N : K)) :
         Spec.map (CommRingCat.ofHom (φ : R →+* A)) := by
     rw [classifyingMap_map, hU, Category.assoc, e.inv_hom_id, Category.comp_id]
   refine ⟨R, inferInstance, inferInstance, U, isUniversal_iff.mpr fun A _ _ X ↦ ?_, hflat⟩
-  obtain ⟨f, hf⟩ := Spec.map_surjective (classifyingMap D X ≫ e.hom)
-  have hfK : f.hom.comp (algebraMap K R) = algebraMap K A := by
-    refine congrArg CommRingCat.Hom.hom (Spec.map_injective
-      (?_ : Spec.map (CommRingCat.ofHom (algebraMap K R) ≫ f) =
-        Spec.map (CommRingCat.ofHom (algebraMap K A))))
-    rw [Spec.map_comp, ha, hf, Category.assoc, e.hom_inv_id_assoc,
-      reassoc_of% classifyingMap_comp_hom D X]
+  have hX : (classifyingMap D X ≫ e.hom) ≫ Spec.map (CommRingCat.ofHom (algebraMap K R)) =
+      Spec.map (CommRingCat.ofHom (algebraMap K A)) := by
+    rw [ha, Category.assoc, e.hom_inv_id_assoc, reassoc_of% classifyingMap_comp_hom D X]
     exact (toUniversalCurve K X.curve).base_structureMap
-  let φ : R →ₐ[K] A := { f.hom with commutes' := RingHom.congr_fun hfK }
-  refine ⟨φ, classifyingMap_injective D ((cancel_mono e.hom).mp ((hmap φ).trans hf)),
-    fun ψ hψ ↦ AlgHom.ext (RingHom.congr_fun (congrArg CommRingCat.Hom.hom
-      (Spec.map_injective (?_ : Spec.map (CommRingCat.ofHom (ψ : R →+* A)) = Spec.map f))))⟩
-  rw [← hmap ψ, hψ, hf]
+  obtain ⟨φ, hφ⟩ := exists_algHom_SpecMap_eq (R := K) (A := R) _ hX
+  refine ⟨φ, classifyingMap_injective D ((cancel_mono e.hom).mp ((hmap φ).trans hφ)),
+    fun ψ hψ ↦ Spec.homEquivAlgHom.symm.injective (Subtype.ext ?_)⟩
+  rw [Spec.homEquivAlgHom_symm_apply_val, Spec.homEquivAlgHom_symm_apply_val, hφ, ← hψ]
+  exact (hmap ψ).symm
 
 variable (K N) in
 /-- **The universal marked curve.** Let `N` be invertible in `K`. There is a universal `μ_N`-marked
