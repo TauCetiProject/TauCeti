@@ -80,8 +80,6 @@ finite set depends only on its size (`Finset.sum_finpartition_prod_eq_blockProdu
 * `Finset.factorial_card_mul_coeff_egf_pow`: the same on a finite set `s`: if `c 0 = 0`, then
   `(#s)! [X^#s] (egf c)^k` is `k!` times the sum over the partitions of `s` into `k` blocks of
   `∏ B, c #B`.
-* `Finset.sum_finpartition_card_parts_eq_prod_eq_sum_fin`: over every commutative semiring, the sum
-  over the partitions of `s` into `k` blocks of `∏ B, c #B` is the same sum for `Fin #s`.
 * `Finset.sum_finpartition_prod_eq_of_smul_egf_eq_pow`: if `c 0 = 0` and `k! egf a = (egf c)^k`,
   then the sum over the partitions of `s` into `k` blocks of `∏ B, c #B` is `a #s`.
 * `Finset.sum_finpartition_prod_eq_blockProductSum`: on a finite set `s`, the sum over the
@@ -346,20 +344,6 @@ theorem factorial_mul_coeff_egf_pow (c : ℕ → R) (hc : c 0 = 0) (n k : ℕ) :
     (fun B : Finset (Fin n) => c #B) (by simpa using hc)
   rw [Fintype.card_fin] at h
   rw [h, ← factorial_mul_coeff_prod_egf, prod_const, card_univ, Fintype.card_fin]
-
-omit [Algebra ℚ R] in
-/-- **Relabelling the partitions into `k` blocks.** For every finite set `s`, the sum over the
-partitions `P` of `s` into exactly `k` blocks of `∏ B ∈ P.parts, c #B` is the same sum over the
-partitions of `Fin #s`. -/
-theorem _root_.Finset.sum_finpartition_card_parts_eq_prod_eq_sum_fin {α : Type*} [DecidableEq α]
-    (s : Finset α) (c : ℕ → R) (k : ℕ) :
-    ∑ P : Finpartition s with #P.parts = k, ∏ B ∈ P.parts, c #B =
-      ∑ P : Finpartition (univ : Finset (Fin #s)) with #P.parts = k, ∏ B ∈ P.parts, c #B := by
-  -- Both sides are sums of one function of the multiset of block sizes.
-  have h := sum_finpartition_eq_of_card_eq (s := s) (t := (univ : Finset (Fin #s))) (by simp)
-    fun m => if Multiset.card m = k then (m.map c).prod else 0
-  simpa only [Multiset.card_map, card_val, Multiset.map_map, Function.comp_def,
-    ← prod_eq_multiset_prod, ← sum_filter] using h
 
 /-- **The exponential formula with `k` blocks, on a finite set.** If `c 0 = 0`, then for every
 finite set `s`, `(#s)!` times the coefficient of `X^#s` in `(egf c)^k` is `k!` times the sum,

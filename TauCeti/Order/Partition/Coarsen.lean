@@ -163,14 +163,6 @@ theorem le_coarsen (P : Finpartition a) (R : Finpartition P.parts) : P ≤ P.coa
     obtain ⟨u, hu, hcu⟩ := R.exists_mem hc
     exact ⟨u.sup id, mem_parts_coarsen.2 ⟨u, hu, rfl⟩, le_sup (f := id) hcu⟩
 
-omit [IsModularLattice α] [DecidableEq α] in
-/-- Distinct sets of parts of `P` have distinct suprema. -/
-theorem injOn_sup_id (P : Finpartition a) :
-    Set.InjOn (·.sup id) (P.parts.powerset : Set (Finset α)) := by
-  classical
-  intro u hu v hv (huv : u.sup id = v.sup id)
-  rw [← P.filter_le_sup_id_eq (mem_powerset.1 hu), huv, P.filter_le_sup_id_eq (mem_powerset.1 hv)]
-
 /-- The coarsening of `P` along `R` has as many parts as `R`. -/
 @[simp]
 theorem card_parts_coarsen (P : Finpartition a) (R : Finpartition P.parts) :

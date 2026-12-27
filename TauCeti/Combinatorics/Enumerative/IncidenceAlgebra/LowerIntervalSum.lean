@@ -8,9 +8,12 @@ module
 public import TauCeti.Combinatorics.Enumerative.IncidenceAlgebra.MultiplicativeSequence
 public import TauCeti.Combinatorics.Enumerative.RiordanArray.Exponential.Basic
 public import TauCeti.Combinatorics.Enumerative.Stirling.Basic
-import TauCeti.Algebra.BigOperators.TriangularInversion
 import TauCeti.Combinatorics.Enumerative.ExponentialFormula.SetPartitions
 import TauCeti.Combinatorics.Enumerative.IncidenceAlgebra
+import TauCeti.Combinatorics.Enumerative.IncidenceAlgebra.FallingFactorial
+import TauCeti.Data.Setoid.Finite
+import TauCeti.Order.Partition.Equiv
+import TauCeti.Order.Partition.Setoid
 
 /-!
 # Lower-interval sums of incidence functions on the partition lattices
@@ -32,8 +35,8 @@ partitions `π` of `Fin n` into `k` parts, which is the value of the partial Bel
 
 For the zeta functions the lower-interval sums are the Stirling numbers of the second kind, and for
 the Möbius functions they are the signed Stirling numbers of the first kind. The second statement
-follows from the first by the product rule for `μ * ζ = 1` and the orthogonality of the Stirling
-numbers.
+is `TauCeti.sum_filter_card_quotient_mu_setoid`, transported from equivalence relations to
+partitions along `Finpartition.equivSetoid`.
 
 ## Main definitions
 
@@ -237,21 +240,17 @@ theorem lowerIntervalSum_mu [NonAssocRing R] (n k : ℕ) :
       signedStirlingFirst n k by
     simp_rw [← h, lowerIntervalSum_def, Int.cast_sum, ← Int.coe_castAddHom,
       IncidenceAlgebra.map_mu (Int.castAddHom R) (by simp)]
-  set M : PartitionIncidence ℤ := fun _ ↦ IncidenceAlgebra.mu ℤ
-  -- The product rule for `μ * ζ = 1`.
-  have hmul (n m : ℕ) : ∑ j ∈ range (n + 1), M.lowerIntervalSum n j * (Nat.stirlingSecond j m : ℤ) =
-      if n = m then 1 else 0 := by
-    have h : M * (fun _ ↦ IncidenceAlgebra.zeta ℤ) = 1 :=
-      funext fun _ ↦ IncidenceAlgebra.mu_mul_zeta ℤ _
-    simpa [h] using (M.lowerIntervalSum_mul isMultiplicativeWith_zeta.isMultiplicative n m).symm
-  -- Invert the orthogonality relation `δ_{nk} = ∑ S(n, j) s(j, k)`.
-  rw [eq_sum_of_eq_sum_of_lowerTriangular (u := M.lowerIntervalSum)
-    (v := fun i j ↦ (Nat.stirlingSecond i j : ℤ)) (a := fun j ↦ signedStirlingFirst j k)
-    (fun i j h ↦ by rw [Nat.stirlingSecond_eq_zero_of_lt h, Nat.cast_zero]) (fun n m _ ↦ hmul n m)
-    (fun n ↦ (sum_stirlingSecond_mul_signedStirlingFirst n k).symm) n]
-  rcases le_or_gt k n with h | h
-  · simp [Nat.lt_succ_of_le h]
-  · simp [h.not_ge, M.lowerIntervalSum_eq_zero_of_lt h]
+  classical
+  let _ := Fintype.ofFinite (Setoid (Fin n))
+  let _ : LocallyFiniteOrder (Setoid (Fin n)) := .ofFiniteIcc fun _ _ ↦ Set.toFinite _
+  -- Transport the statement for equivalence relations along the isomorphism of the two lattices.
+  have h := sum_filter_card_quotient_mu_setoid ℤ (Fin n) k
+  rw [Nat.card_fin, Int.cast_id] at h
+  rw [← h, lowerIntervalSum_def]
+  refine sum_equiv Finpartition.equivSetoid.toEquiv (fun π ↦ ?_) fun π _ ↦ ?_
+  · rw [mem_filter_univ, mem_filter_univ, RelIso.coe_fn_toEquiv,
+      Finpartition.card_quotient_equivSetoid]
+  · rw [← Finpartition.equivSetoid.mu_map, map_bot, RelIso.coe_fn_toEquiv]
 
 end PartitionIncidence
 
