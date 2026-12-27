@@ -31,6 +31,7 @@ inductive EnrichedTensorUnit
   /-- The unique object of the unit enriched category. -/
   | unit
 
+/-- The unit enriched category has only one object. -/
 instance : Subsingleton EnrichedTensorUnit where
   allEq x y := by cases x; cases y; rfl
 
