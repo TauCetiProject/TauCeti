@@ -5,9 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Homology.GradedCochainComplex
-public import TauCeti.RingTheory.Kaehler.DeRham.LieDerivative
-import TauCeti.LinearAlgebra.ExteriorAlgebra.Derivation.Basic
+public import TauCeti.RingTheory.Kaehler.DeRham.CochainComplex
+public import TauCeti.RingTheory.Kaehler.DeRham.LieDerivative.Basic
 
 /-!
 # The Lie derivative as a map of de Rham complexes
@@ -15,14 +14,12 @@ import TauCeti.LinearAlgebra.ExteriorAlgebra.Derivation.Basic
 Let `k → R → S` be maps of commutative rings and let `δ` be a `k`-derivation of `S` such that
 `d (δ r) = 0` in `Ω[S⁄R]` for all `r : R`, for instance a lift of a `k`-derivation of `R`. The Lie
 derivative along `δ` on the de Rham complex of `S` over `R` is `k`-linear, but not `R`-linear in
-general. This file regards the de Rham complex as a complex of `k`-modules, constructs the map of
-complexes given by the Lie derivative, and shows that two lifts of the same derivation give
-homotopic maps. The homotopy is the contraction with the difference of the two lifts.
+general. This file constructs the map of complexes of `k`-modules given by the Lie derivative, and
+shows that two lifts of the same derivation give homotopic maps. The homotopy is the contraction
+with the difference of the two lifts.
 
 ## Main definitions
 
-* `TauCeti.KaehlerDeRham.cochainComplexRestrictScalars`: the de Rham complex of `S` over `R` as a
-  complex of `k`-modules.
 * `Derivation.deRhamLieDerivHom`: the Lie derivative as a map of complexes.
 * `Derivation.deRhamLieDerivHomotopy`: the homotopy given by the contraction.
 -/
@@ -37,16 +34,6 @@ universe uk uR u
 
 variable {k : Type uk} {R : Type uR} {S : Type u} [CommRing k] [CommRing R] [CommRing S]
   [Algebra k R] [Algebra k S] [Algebra R S] [IsScalarTower k R S]
-
-variable (k R S) in
-/-- The algebraic de Rham complex of `S` over `R`, as a complex of `k`-modules. The elements of its
-terms are described by `TauCeti.gradedCochainComplexXEquiv`. -/
-abbrev TauCeti.KaehlerDeRham.cochainComplexRestrictScalars : CochainComplex (ModuleCat.{u} k) ℤ :=
-  gradedCochainComplex
-    (fun p ↦ (ExteriorAlgebra.restrictScalarsIntegerGrading R S Ω[S⁄R] p).restrictScalars k)
-    ((extDeriv R S).restrictScalars k)
-    (LinearMap.isHomogeneous_def.mpr fun _ _ hx ↦ (isDGAlgebra R S).map_mem hx)
-    fun _ x ↦ extDeriv_extDeriv x.val
 
 namespace Derivation
 
@@ -73,7 +60,7 @@ theorem gradedCochainComplexXEquiv_deRhamLieDerivHom_f_apply (δ : Derivation k 
 /-- **Two lifts give homotopic maps of complexes.** Let `P` and `Q` be `k`-derivations of `S` whose
 difference is an `R`-derivation `ε`. The contraction with `ε` is a homotopy between the maps of
 complexes given by the Lie derivatives along `P` and `Q`. -/
-def deRhamLieDerivHomotopy {P Q : Derivation k S S} {ε : Derivation R S S}
+def deRhamLieDerivHomotopy (P : Derivation k S S) {Q : Derivation k S S} {ε : Derivation R S S}
     (hP : ∀ r : R, KaehlerDifferential.D R S (P (algebraMap R S r)) = 0)
     (hε : ∀ s, P s - Q s = ε s) :
     Homotopy (P.deRhamLieDerivHom hP)
@@ -90,11 +77,11 @@ def deRhamLieDerivHomotopy {P Q : Derivation k S S} {ε : Derivation R S S}
 
 /-- On elements, `deRhamLieDerivHomotopy` is the contraction with `ε`. -/
 theorem gradedCochainComplexXEquiv_deRhamLieDerivHomotopy_hom_apply
-    {P Q : Derivation k S S} {ε : Derivation R S S}
+    (P : Derivation k S S) {Q : Derivation k S S} {ε : Derivation R S S}
     (hP : ∀ r : R, KaehlerDifferential.D R S (P (algebraMap R S r)) = 0)
     (hε : ∀ s, P s - Q s = ε s) {p q : ℤ} (hpq : p + -1 = q)
     (x : (cochainComplexRestrictScalars k R S).X p) :
-    (gradedCochainComplexXEquiv q (((deRhamLieDerivHomotopy hP hε).hom p q).hom x) :
+    (gradedCochainComplexXEquiv q (((P.deRhamLieDerivHomotopy hP hε).hom p q).hom x) :
       ExteriorAlgebra S Ω[S⁄R]) =
       contractLeft (Q := (0 : QuadraticForm S Ω[S⁄R])) ε.liftKaehlerDifferential
         (gradedCochainComplexXEquiv p x : ExteriorAlgebra S Ω[S⁄R]) :=

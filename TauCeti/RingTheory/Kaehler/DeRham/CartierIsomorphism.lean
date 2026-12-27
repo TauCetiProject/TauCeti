@@ -11,7 +11,7 @@ public import Mathlib.RingTheory.Kaehler.Polynomial
 public import Mathlib.RingTheory.MvPolynomial.Basic
 import Mathlib.FieldTheory.Finite.Basic
 import TauCeti.LinearAlgebra.ExteriorAlgebra.Contraction
-import TauCeti.RingTheory.Kaehler.DeRham.LieDerivative
+import TauCeti.RingTheory.Kaehler.DeRham.LieDerivative.Basic
 import TauCeti.RingTheory.Kaehler.DeRham.Polynomial
 
 /-!
