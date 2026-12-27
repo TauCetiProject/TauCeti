@@ -34,8 +34,8 @@ through `c = -1` when `y₁ < y₂`, as a sum of Mathlib's curve integrals along
 depends only on `v₂ - v₁` (`incompleteBetaKernel_add_right`); on the diagonal it is `arg ξ / π`
 for `ξ` in the slit plane `ℂ \ (-∞, 0]` (`incompleteBetaKernel_self`), and along a row it is
 `K_ξ(v; v + (m, 0)) = |ξ|^m sin(m arg ξ) / (πm)` for `m ≠ 0` (`incompleteBetaKernel_add_row`).
-For `ξ = ξ(s, t)` these are the density `s` and the discrete sine kernel `sin(πsm) / (πm)`
-twisted by `|ξ|^m`.
+For `ξ = ξ(s, t)` these are the density `s` (`incompleteBetaKernel_complexSlope_self`) and the
+discrete sine kernel `sin(πsm) / (πm)` twisted by `|ξ|^m`.
 
 The kernel gives the correlations of the incomplete beta process, the ergodic translation-invariant
 Gibbs measure on lozenge tilings of slope `(s, t)`.
@@ -294,6 +294,16 @@ theorem incompleteBetaKernel_self {ξ : ℂ} (hξ : ξ ∈ slitPlane) (v : ℤ �
     zpow_neg_one]
   have hc : (if v.2 ≤ v.2 then (1 / 2 : ℂ) else -1) = 1 / 2 := by simp
   rw [hc, hlog, log_conj ξ (mem_slitPlane_iff_arg.1 hξ).1, sub_conj, log_im]
+  push_cast
+  field_simp
+
+/-- At the complex slope, the diagonal of the kernel is the density `K_ξ(v; v) = s`. -/
+theorem incompleteBetaKernel_complexSlope_self {s t : ℝ} (hs : 0 < s) (ht : 0 < t)
+    (hst : s + t < 1) (v : ℤ × ℤ) :
+    incompleteBetaKernel (complexSlope s t) v v = s := by
+  rw [incompleteBetaKernel_self
+      (mem_slitPlane_iff.2 (Or.inr (im_complexSlope_pos hs ht hst).ne')),
+    arg_complexSlope hs ht hst]
   push_cast
   field_simp
 

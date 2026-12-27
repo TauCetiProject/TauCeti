@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Combinatorics.Tiling.Lozenge.IncompleteBeta
 import TauCeti.Examples.Analysis.SpecialFunctions.IncompleteBeta.Neighbours
-import TauCeti.Examples.Combinatorics.Tiling.Lozenge.KernelAngles
 
 /-!
 # Checks: the lozenge kernel and the incomplete beta kernel
@@ -55,32 +54,8 @@ theorem lozengeKernel_one_one_one_zero_eq :
       -incompleteBetaKernel (complexSlope (1 / 3) (1 / 3)) (0, 0) (0, 1) := by
   simpa using lozengeKernel_one_one_one_eq (0, 1) (0, 0)
 
-/-- The two-point determinant of the incomplete beta kernel at `(0, 0)` and `(0, 1)`, at slope
-`(1/3, 1/3)`, is `2/9 − √3/(6π)`. -/
-theorem det_incompleteBetaKernel_third :
-    (Matrix.of fun i j => incompleteBetaKernel (complexSlope (1 / 3) (1 / 3))
-      ((![(0, 0), (0, 1)] : Fin 2 → ℤ × ℤ) i) (![(0, 0), (0, 1)] j)).det =
-      ((2 / 9 - √3 / (6 * π) : ℝ) : ℂ) := by
-  have hs : (0 : ℝ) < 1 / 3 := by norm_num
-  have hst : (1 : ℝ) / 3 + 1 / 3 < 1 := by norm_num
-  have hself (v : ℤ × ℤ) :
-      incompleteBetaKernel (complexSlope (1 / 3) (1 / 3)) v v = 1 / 3 := by
-    have him := im_complexSlope_pos hs hs hst
-    rw [incompleteBetaKernel_self (mem_slitPlane_iff.2 (Or.inr him.ne')),
-      arg_complexSlope hs hs hst]
-    push_cast
-    field_simp
-  have h₁ := lozengeKernel_one_one_one_zero_eq
-  have h₂ := lozengeKernel_one_one_one_zero_neg_two_eq
-  rw [LozengeKernelAngles.lozengeKernel_one_one_one_zero] at h₁
-  rw [LozengeKernelAngles.lozengeKernel_one_one_one_zero_neg_two] at h₂
-  simp only [Matrix.det_fin_two, Matrix.of_apply, Matrix.cons_val_zero, Matrix.cons_val_one, hself]
-  rw [← neg_eq_iff_eq_neg.2 h₁, ← neg_eq_iff_eq_neg.2 h₂]
-  push_cast
-  field_simp
-  ring
-
-/-- The same two-point determinant for the lozenge kernel of uniform weights. -/
+/-- The two-point determinant of the lozenge kernel of uniform weights at `(0, 0)` and `(0, 1)` is
+`2/9 − √3/(6π)`, that of the incomplete beta kernel at slope `(1/3, 1/3)`. -/
 theorem det_lozengeKernel_one_one_one :
     (Matrix.of fun i j => lozengeKernel 1 1 1
       ((![(0, 0), (0, 1)] : Fin 2 → ℤ × ℤ) i - ![(0, 0), (0, 1)] j - (0, 1))).det =

@@ -833,25 +833,20 @@ theorem setIntegral_Ioc_eq_intervalIntegral_neg_arc {E : Type*} [NormedAddCommGr
     (hper : Function.Periodic f (2 * π))
     (hf : ∀ θ, Real.cos θ ≠ Real.cos α → f θ = if Real.cos α < Real.cos θ then g θ else 0) :
     ∫ θ in Ioc 0 (2 * π), f θ = ∫ θ in -α..α, g θ := by
-  have hae : ∀ᵐ θ : ℝ, Real.cos θ ≠ Real.cos α := Real.ae_cos_ne (Real.cos α)
-  have hsub : Ioo (-α) α ⊆ Ioc (-π) π := fun x hx =>
-    ⟨by linarith [hα.2, hx.1], by linarith [hα.2, hx.2]⟩
+  have harc := setIntegral_Ioc_eq_intervalIntegral_arc (α := π - α)
+    (f := fun θ => f (θ - π)) (g := fun θ => g (θ - π))
+    ⟨by linarith [hα.2], by linarith [hα.1]⟩ fun θ hθ => by
+      rw [Real.cos_pi_sub] at hθ ⊢
+      have h := hf (θ - π)
+      rw [Real.cos_sub_pi] at h
+      simpa only [lt_neg] using h fun h' => hθ (neg_eq_iff_eq_neg.1 h')
   have hshift := hper.intervalIntegral_add_eq 0 (-π)
-  rw [zero_add, show -π + 2 * π = π by ring,
-    intervalIntegral.integral_of_le (by positivity),
-    intervalIntegral.integral_of_le (by linarith [Real.pi_pos])] at hshift
-  rw [hshift, MeasureTheory.setIntegral_congr_ae measurableSet_Ioc
-      (g := (Ioo (-α) α).indicator g) (hae.mono fun θ hθ hmem => ?_),
-    MeasureTheory.setIntegral_indicator measurableSet_Ioo, inter_eq_right.2 hsub,
-    ← MeasureTheory.integral_Ioc_eq_integral_Ioo,
-    ← intervalIntegral.integral_of_le (by linarith [hα.1])]
-  have hiff : Real.cos α < Real.cos θ ↔ θ ∈ Ioo (-α) α := by
-    rw [← Real.cos_abs θ, Real.strictAntiOn_cos.lt_iff_gt hα
-      ⟨abs_nonneg θ, abs_le.2 ⟨hmem.1.le, hmem.2⟩⟩, abs_lt, mem_Ioo]
-  rw [hf θ hθ]
-  rcases em (θ ∈ Ioo (-α) α) with h | h
-  · rw [indicator_of_mem h, ite_eq_left (hiff.2 h)]
-  · rw [indicator_of_notMem h, ite_eq_right (mt hiff.1 h)]
+  rw [← intervalIntegral.integral_of_le (by positivity),
+    intervalIntegral.integral_comp_sub_right, intervalIntegral.integral_comp_sub_right] at harc
+  rw [← intervalIntegral.integral_of_le (by positivity)]
+  convert harc using 1
+  · convert hshift using 2 <;> ring
+  · congr 1 <;> ring
 
 open MeasureTheory Set in
 /-- The integral of the Fourier character `(θ, φ) ↦ exp ((d₁ θ + d₂ φ) i)` over the torus

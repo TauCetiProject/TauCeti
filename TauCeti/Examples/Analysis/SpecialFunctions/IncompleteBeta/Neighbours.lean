@@ -12,8 +12,9 @@ public import TauCeti.Analysis.SpecialFunctions.IncompleteBeta.Neighbours
 # Examples: the incomplete beta kernel at the slopes `(1/3, 1/3)` and `(1/2, t)`
 
 At `s = t = 1/3` the complex slope is `ξ = e^{πi/3}`, with `|ξ| = |1 - ξ| = 1`. The kernel between
-the vertical neighbours `(0, 0)` and `(0, 1)` is `-1/3` going up and `1/3 - √3/(2π)` going down,
-and along a row the kernel is the discrete sine kernel `sin(πm/3) / (πm)`.
+vertical neighbours `v` and `v + (0, 1)` is `-1/3` going up and `1/3 - √3/(2π)` going down, so its
+two-point determinant at `(0, 0)` and `(0, 1)` is `2/9 - √3/(6π)`. Along a row the kernel is the
+discrete sine kernel `sin(πm/3) / (πm)`.
 
 At slope `(1/2, t)` the two-point determinant of the kernel at the adjacent points `(0, 0)` and
 `(1, 0)` of a row is `1/4 - 1/π²`.
@@ -52,22 +53,35 @@ theorem im_complexSlope_third : (complexSlope (1 / 3) (1 / 3)).im = √3 / 2 := 
   rw [← norm_mul_sin_arg, norm_complexSlope_third, arg_complexSlope pos pos sum_lt, one_mul,
     show π * (1 / 3) = π / 3 by ring, Real.sin_pi_div_three]
 
--- Going up, `K_ξ((0, 0); (0, 1)) = -1/3`.
-example : incompleteBetaKernel (complexSlope (1 / 3) (1 / 3)) (0, 0) (0, 1) = -1 / 3 := by
-  have h := incompleteBetaKernel_complexSlope_add_snd_one pos pos sum_lt (0, 0)
-  simp only [Prod.mk_add_mk, add_zero, zero_add] at h
-  rw [h]
+/-- At slope `(1/3, 1/3)` the kernel going up is `K_ξ(v; v + (0, 1)) = -1/3`. -/
+theorem incompleteBetaKernel_third_add_snd_one (v : ℤ × ℤ) :
+    incompleteBetaKernel (complexSlope (1 / 3) (1 / 3)) v (v + (0, 1)) = -1 / 3 := by
+  rw [incompleteBetaKernel_complexSlope_add_snd_one pos pos sum_lt]
   push_cast
   ring
 
--- Going down, `K_ξ((0, 1); (0, 0)) = 1/3 - √3 / (2π)`.
-example : incompleteBetaKernel (complexSlope (1 / 3) (1 / 3)) (0, 1) (0, 0) =
-    ((1 / 3 - √3 / (2 * π) : ℝ) : ℂ) := by
-  have h := incompleteBetaKernel_complexSlope_add_snd_one_left pos pos sum_lt (0, 0)
-  simp only [Prod.mk_add_mk, add_zero, zero_add] at h
-  rw [h, im_complexSlope_third]
+/-- At slope `(1/3, 1/3)` the kernel going down is `K_ξ(v + (0, 1); v) = 1/3 - √3 / (2π)`. -/
+theorem incompleteBetaKernel_third_add_snd_one_left (v : ℤ × ℤ) :
+    incompleteBetaKernel (complexSlope (1 / 3) (1 / 3)) (v + (0, 1)) v =
+      ((1 / 3 - √3 / (2 * π) : ℝ) : ℂ) := by
+  rw [incompleteBetaKernel_complexSlope_add_snd_one_left pos pos sum_lt, im_complexSlope_third]
   congr 1
   field_simp
+
+/-- At slope `(1/3, 1/3)` the determinant of the incomplete beta kernel at the vertical neighbours
+`(0, 0)` and `(0, 1)` is `2/9 - √3/(6π)`. -/
+theorem det_incompleteBetaKernel_third :
+    (Matrix.of fun i j => incompleteBetaKernel (complexSlope (1 / 3) (1 / 3))
+      ((![(0, 0), (0, 1)] : Fin 2 → ℤ × ℤ) i) (![(0, 0), (0, 1)] j)).det =
+      ((2 / 9 - √3 / (6 * π) : ℝ) : ℂ) := by
+  have h₁ := incompleteBetaKernel_third_add_snd_one (0, 0)
+  have h₂ := incompleteBetaKernel_third_add_snd_one_left (0, 0)
+  simp only [Prod.mk_add_mk, add_zero, zero_add] at h₁ h₂
+  simp only [Matrix.det_fin_two, Matrix.of_apply, Matrix.cons_val_zero, Matrix.cons_val_one,
+    incompleteBetaKernel_complexSlope_self pos pos sum_lt, h₁, h₂]
+  push_cast
+  field_simp
+  ring
 
 -- Along a row the kernel is the discrete sine kernel `sin(πm/3) / (πm)`.
 example (v : ℤ × ℤ) {m : ℤ} (hm : m ≠ 0) :
@@ -93,19 +107,15 @@ theorem det_incompleteBetaKernel_half_row {t : ℝ} (ht : 0 < t) (ht' : t < 1 / 
   have hn : ‖complexSlope (1 / 2) t‖ ≠ 0 := norm_ne_zero_iff.2 fun h => by
     rw [h, zero_im] at him
     exact him.false
-  have hself (v : ℤ × ℤ) : incompleteBetaKernel (complexSlope (1 / 2) t) v v = 1 / 2 := by
-    rw [incompleteBetaKernel_self (mem_slitPlane_iff.2 (Or.inr him.ne')), harg]
-    push_cast
-    field_simp
   have h₁ := incompleteBetaKernel_add_row (complexSlope (1 / 2) t) (0, 0) one_ne_zero
   have h₂ := incompleteBetaKernel_add_row (complexSlope (1 / 2) t) (1, 0) (m := -1) (by norm_num)
   rw [harg, Prod.mk_add_mk] at h₁ h₂
   simp only [zero_add, add_zero, add_neg_cancel, Int.cast_one, Int.cast_neg, one_mul, neg_mul,
     mul_one, mul_neg, zpow_one, zpow_neg_one, Real.sin_neg, mul_one_div,
     Real.sin_pi_div_two] at h₁ h₂
-  simp only [Matrix.det_fin_two, Matrix.of_apply, Matrix.cons_val_zero, Matrix.cons_val_one, hself,
-    h₁, h₂]
-  rw [← ofReal_mul]
+  simp only [Matrix.det_fin_two, Matrix.of_apply, Matrix.cons_val_zero, Matrix.cons_val_one,
+    incompleteBetaKernel_complexSlope_self hs ht hst, h₁, h₂]
+  rw [← ofReal_mul, ← ofReal_mul]
   have : ‖complexSlope (1 / 2) t‖ / π * (-‖complexSlope (1 / 2) t‖⁻¹ / -π) = 1 / π ^ 2 := by
     field_simp
   rw [this]
