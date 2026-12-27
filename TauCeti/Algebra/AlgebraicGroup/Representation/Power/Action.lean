@@ -8,6 +8,7 @@ module
 public import Mathlib.CategoryTheory.Action.Limits
 public import TauCeti.Algebra.AlgebraicGroup.Representation.Power.ExternalTensor
 public import TauCeti.Algebra.Coalgebra.Comodule.Finite.Preadditive
+public import TauCeti.CategoryTheory.Action.Coefficient
 public import TauCeti.CategoryTheory.Action.External
 public import TauCeti.CategoryTheory.Action.Monoidal
 import TauCeti.CategoryTheory.Action.FunctorLift
@@ -41,6 +42,8 @@ representations of `Q^I`. This additional datum is the structure
   and `W` along the fold map `I ⊕ I → I`, the functor for `I` is the tensor product of its values at
   `V` and `W`.
 
+* TauCeti.PowerRepAction.externalTensorTripleIso compares three finite blocks.
+
 ## Main results
 
 * `TauCeti.PowerRepAction.ρ_tensorUnit`: `I → Γ` acts trivially on the value at the trivial
@@ -49,6 +52,10 @@ representations of `Q^I`. This additional datum is the structure
 * `TauCeti.PowerRepAction.externalTensorIso_hom_naturality` and
   `TauCeti.PowerRepAction.diagonalFusionIso_hom_naturality`: the comparisons for the external tensor
   product and for the fusion are natural in both representations.
+
+* TauCeti.PowerRepAction.externalTensorTripleIso_hom_naturality and
+  TauCeti.PowerRepAction.coefficient_externalTensorTriple give naturality and coefficient transport
+  for three finite blocks and arbitrary endpoints in E.
 
 ## References
 
@@ -271,6 +278,84 @@ theorem diagonalFusionIso_hom_naturality {V V' W W' : PowerRep R H I} (a : V ⟶
   simp only [diagonalFusionIso, Iso.trans_hom, Iso.app_hom, Functor.mapIso_hom, Category.assoc]
   rw [reassoc_of% h, ← Functor.map_comp_assoc, externalTensorIso_hom_naturality,
     Functor.map_comp_assoc, Action.externalProductFoldIso_hom_naturality]
+
+variable {K : Type} [Finite K]
+
+/-- The comparison for three blocks of legs, with the last two grouped together. -/
+noncomputable def externalTensorTripleIso (V : PowerRep R H I) (W : PowerRep R H J)
+    (U : PowerRep R H K) :
+    (T.functor (I ⊕ J ⊕ K)).obj (PowerRep.externalTensor V (PowerRep.externalTensor W U)) ≅
+      Action.externalProduct ((T.functor I).obj V)
+        (Action.externalProduct ((T.functor J).obj W) ((T.functor K).obj U)) :=
+  T.externalTensorIso V (PowerRep.externalTensor W U) ≪≫
+    { hom := Action.externalProductHom (𝟙 _) (T.externalTensorIso W U).hom
+      inv := Action.externalProductHom (𝟙 _) (T.externalTensorIso W U).inv
+      hom_inv_id := by
+        rw [← Action.externalProductHom_comp, Category.id_comp, Iso.hom_inv_id,
+          Action.externalProductHom_id]
+      inv_hom_id := by
+        rw [← Action.externalProductHom_comp, Category.id_comp, Iso.inv_hom_id,
+          Action.externalProductHom_id] }
+
+/-- The underlying comparison first separates the first block, then the last two. -/
+@[simp]
+theorem externalTensorTripleIso_hom_hom (V : PowerRep R H I) (W : PowerRep R H J)
+    (U : PowerRep R H K) :
+    (T.externalTensorTripleIso V W U).hom.hom =
+      (T.externalTensorIso V (PowerRep.externalTensor W U)).hom.hom ≫
+        (𝟙 ((T.functor I).obj V).V ⊗ₘ (T.externalTensorIso W U).hom.hom) := by
+  rw [externalTensorTripleIso, Iso.trans_hom, Action.comp_hom]
+  rw [Action.externalProductHom_hom, Action.id_hom]
+  -- The middle object is written as an external product on one side and a tensor on the other.
+  -- Their underlying objects agree by Action.externalProduct_V, which cannot rewrite the types.
+  exact Eq.refl _
+
+/-- The inverse comparison first combines the last two blocks. -/
+@[simp]
+theorem externalTensorTripleIso_inv_hom (V : PowerRep R H I) (W : PowerRep R H J)
+    (U : PowerRep R H K) :
+    (T.externalTensorTripleIso V W U).inv.hom =
+      (𝟙 ((T.functor I).obj V).V ⊗ₘ (T.externalTensorIso W U).inv.hom) ≫
+        (T.externalTensorIso V (PowerRep.externalTensor W U)).inv.hom := by
+  rw [externalTensorTripleIso, Iso.trans_inv, Action.comp_hom]
+  rw [Action.externalProductHom_hom, Action.id_hom]
+  -- The middle object is written as an external product on one side and a tensor on the other.
+  -- Their underlying objects agree by Action.externalProduct_V, which cannot rewrite the types.
+  exact Eq.refl _
+
+/-- The three-block comparison is natural in all three representations. -/
+@[reassoc]
+theorem externalTensorTripleIso_hom_naturality {V V' : PowerRep R H I}
+    {W W' : PowerRep R H J} {U U' : PowerRep R H K}
+    (a : V ⟶ V') (b : W ⟶ W') (c : U ⟶ U') :
+    (T.functor (I ⊕ J ⊕ K)).map
+        (PowerRep.externalTensorMap a (PowerRep.externalTensorMap b c)) ≫
+      (T.externalTensorTripleIso V' W' U').hom =
+    (T.externalTensorTripleIso V W U).hom ≫ Action.externalProductHom ((T.functor I).map a)
+      (Action.externalProductHom ((T.functor J).map b) ((T.functor K).map c)) := by
+  simp only [externalTensorTripleIso, Iso.trans_hom, Category.assoc]
+  rw [T.externalTensorIso_hom_naturality_assoc]
+  rw [← Action.externalProductHom_comp, ← Action.externalProductHom_comp]
+  rw [Category.comp_id, Category.id_comp, T.externalTensorIso_hom_naturality]
+
+/-- A coefficient of the image of the three-block representation equals the coefficient of the
+three actions with the input transported by the comparison and the output by its inverse. -/
+theorem coefficient_externalTensorTriple (V : PowerRep R H I) (W : PowerRep R H J)
+    (U : PowerRep R H K) {A B : E}
+    (a : A ⟶ ((T.functor (I ⊕ J ⊕ K)).obj
+      (PowerRep.externalTensor V (PowerRep.externalTensor W U))).V)
+    (b : ((T.functor (I ⊕ J ⊕ K)).obj
+      (PowerRep.externalTensor V (PowerRep.externalTensor W U))).V ⟶ B)
+    (γ : I ⊕ J ⊕ K → Γ) :
+    (Action.externalProduct ((T.functor I).obj V)
+      (Action.externalProduct ((T.functor J).obj W) ((T.functor K).obj U))).coefficient
+        (a ≫ (T.externalTensorTripleIso V W U).hom.hom)
+        ((T.externalTensorTripleIso V W U).inv.hom ≫ b) γ =
+      ((T.functor (I ⊕ J ⊕ K)).obj
+        (PowerRep.externalTensor V (PowerRep.externalTensor W U))).coefficient a b γ := by
+  have h := congrArg Action.Hom.hom (T.externalTensorTripleIso V W U).hom_inv_id
+  rw [Action.comp_hom, Action.id_hom] at h
+  rw [Action.coefficient_comp_hom_left, ← Category.assoc, h, Category.id_comp]
 
 end PowerRepAction
 
