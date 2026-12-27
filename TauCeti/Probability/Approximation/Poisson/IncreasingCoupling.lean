@@ -9,6 +9,7 @@ public import Mathlib.Probability.ConditionalProbability
 public import Mathlib.Probability.Moments.Variance
 public import TauCeti.MeasureTheory.OptimalTransport.Coupling
 public import TauCeti.Probability.Approximation.Poisson.ChenStein
+import TauCeti.Algebra.BigOperators.Finset.OffDiagonal
 
 /-!
 # Poisson approximation by increasing couplings
@@ -88,9 +89,10 @@ private theorem occurrences_add_one_le_add_toNat {x y : ι → Bool} {i : ι} (h
   · rw [Finset.insert_eq_of_mem (by simp [hx])] at hcard
     simpa using hcard
 
-/-- The quantity `Var W - λ + 2 ∑ pᵢ²`, which bounds the Poisson approximation under increasing
-couplings, in terms of the pairs of indicators: it is the sum of the covariances
-`P(xᵢ = xⱼ = true) - pᵢ pⱼ` over the ordered pairs of distinct indices, plus `∑ pᵢ²`. -/
+/-- The variance factor `Var W - λ + 2 ∑ pᵢ²` of the Poisson approximation bound under increasing
+couplings (`TauCeti.Probability.tvDist_le_of_increasingCoupling`), in terms of the pairs of
+indicators: it is the sum of the covariances `P(xᵢ = xⱼ = true) - pᵢ pⱼ` over the ordered pairs of
+distinct indices, plus `∑ pᵢ²`. -/
 theorem variance_occurrences_sub_intensity_add_eq (ξ : Measure (ι → Bool))
     [IsProbabilityMeasure ξ] :
     variance (fun x ↦ (occurrences x : ℝ)) ξ - intensity ξ +
@@ -98,13 +100,9 @@ theorem variance_occurrences_sub_intensity_add_eq (ξ : Measure (ι → Bool))
       ∑ q ∈ Finset.univ.offDiag, (ξ.real {x | x q.1 = true ∧ x q.2 = true} -
         ξ.real {x | x q.1 = true} * ξ.real {x | x q.2 = true}) +
       ∑ i, ξ.real {x | x i = true} ^ 2 := by
-  classical
-  have hsq := Finset.sum_mul_sum Finset.univ Finset.univ (fun i ↦ ξ.real {x | x i = true})
-    fun j ↦ ξ.real {x | x j = true}
-  rw [← Finset.sum_product', ← Finset.diag_union_offDiag,
-    Finset.sum_union (Finset.disjoint_diag_offDiag _), Finset.sum_diag, ← coe_intensity] at hsq
+  have hsq := Finset.sq_sum_eq_sum_sq_add_sum_offDiag Finset.univ fun i ↦ ξ.real {x | x i = true}
+  rw [← coe_intensity] at hsq
   have h := intensity_sub_variance_occurrences ξ
-  simp only [← sq] at hsq
   rw [Finset.sum_sub_distrib]
   linarith
 

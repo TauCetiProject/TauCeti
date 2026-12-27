@@ -76,10 +76,8 @@ theorem tvDist_two_equal_indicators_le :
       bernoulliMeasure 2 0 unitInterval.half := by
     have hmeas : Measurable fun q : I ↦ binomial 2 q := by fun_prop
     ext s hs
-    rw [Measure.bind_apply hs hmeas.aemeasurable, bernoulliMeasure_def, bernoulliMeasure_def,
-      lintegral_add_measure, lintegral_smul_measure, lintegral_smul_measure, lintegral_dirac,
-      lintegral_dirac]
-    simp
+    rw [Measure.bind_apply hs hmeas.aemeasurable, lintegral_bernoulliMeasure]
+    simp [bernoulliMeasure_def]
   rw [hrate, hlaw] at h
   refine h.trans_eq ?_
   norm_num
