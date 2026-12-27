@@ -86,25 +86,24 @@ theorem dualSubmodule_neg (B : LinearMap.BilinForm K V) (N : Submodule R V) :
   ext x
   simp only [mem_dualSubmodule, LinearMap.neg_apply, neg_mem_iff]
 
+/-- If `(n : K) ≠ 0` and `L₀ = {u | n • u ∈ L}`, the dual of `L₀` for `n • B` is that of `L`. -/
+theorem dualSubmodule_nsmul_eq (B : LinearMap.BilinForm K V) {n : ℕ} (hn : (n : K) ≠ 0)
+    {L L₀ : Submodule R V} (hL₀ : ∀ u : V, u ∈ L₀ ↔ n • u ∈ L) :
+    (n • B).dualSubmodule L₀ = B.dualSubmodule L := by
+  have h : L₀ = (n : K)⁻¹ • L := by
+    refine SetLike.coe_injective (Set.ext fun u ↦ ?_)
+    rw [Submodule.coe_pointwise_smul, Set.mem_inv_smul_set_iff₀ hn, Nat.cast_smul_eq_nsmul,
+      SetLike.mem_coe, SetLike.mem_coe, hL₀]
+  rw [h, dualSubmodule_smul (B := B) (a' := (1 : Kˣ)) (fun v w ↦ by simp [hn]) L, inv_one,
+    one_smul]
+
 /-- If `(n : K) ≠ 0` and `L₀` contains every `u` with `n • u ∈ L`, then the dual of `L₀` for
 `n • B` lies in the dual of `L` for `B`. -/
 theorem dualSubmodule_le_of_nsmul_mem (B : LinearMap.BilinForm K V) {n : ℕ} (hn : (n : K) ≠ 0)
     {L L₀ : Submodule R V} (hL₀ : ∀ u : V, n • u ∈ L → u ∈ L₀) :
     (n • B).dualSubmodule L₀ ≤ B.dualSubmodule L := by
-  intro u hu l hl
-  have hl' : n • ((n : K)⁻¹ • l) = l := by
-    rw [← Nat.cast_smul_eq_nsmul K, smul_inv_smul₀ hn]
-  have h := hu _ (hL₀ _ (hl'.symm ▸ hl))
-  rwa [LinearMap.smul_apply, LinearMap.smul_apply, ← map_nsmul, hl'] at h
-
-/-- If `(n : K) ≠ 0` and `L₀ = {u | n • u ∈ L}`, the dual of `L₀` for `n • B` is that of `L`. -/
-theorem dualSubmodule_nsmul_eq (B : LinearMap.BilinForm K V) {n : ℕ} (hn : (n : K) ≠ 0)
-    {L L₀ : Submodule R V} (hL₀ : ∀ u : V, u ∈ L₀ ↔ n • u ∈ L) :
-    (n • B).dualSubmodule L₀ = B.dualSubmodule L := by
-  refine le_antisymm (B.dualSubmodule_le_of_nsmul_mem hn fun u ↦ (hL₀ u).mpr) fun u hu ↦ ?_
-  refine (mem_dualSubmodule (n • B)).mpr fun l hl ↦ ?_
-  rw [LinearMap.smul_apply, LinearMap.smul_apply, ← map_nsmul]
-  exact (mem_dualSubmodule B).mp hu _ ((hL₀ l).mp hl)
+  rw [← B.dualSubmodule_nsmul_eq hn (L₀ := L.comap (n • LinearMap.id)) fun u ↦ by simp]
+  exact (n • B).dualSubmodule_anti fun u hu ↦ hL₀ u (by simpa using hu)
 
 /-- **Cramer's rule for dual lattices.** Let `b` be a basis of `V` over the field `K` such that
 every Gram matrix entry `B (b i) (b j)` lies in `R`. Then the Gram determinant

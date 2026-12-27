@@ -11,6 +11,7 @@ public import Mathlib.CategoryTheory.Retract
 public import Mathlib.RingTheory.TensorProduct.Maps
 import Mathlib.RingTheory.Localization.BaseChange
 import Mathlib.RingTheory.Localization.FractionRing
+import TauCeti.LinearAlgebra.BilinearMap.BaseChange
 
 /-!
 # Coefficient homomorphisms of abelian varieties
@@ -118,18 +119,13 @@ private def integralComp :
 /-- Compose coefficient homomorphisms in categorical order, extending the native composition
 linearly in both arguments. -/
 def comp : CoefficientHom R A B →ₗ[R] CoefficientHom R B C →ₗ[R] CoefficientHom R A C :=
-  TensorProduct.curry <|
-    (TensorProduct.lift integralComp).baseChange R ∘ₗ
-      (AlgebraTensorModule.distribBaseChange ℤ R
-        (Additive (A ⟶ B)) (Additive (B ⟶ C))).symm.toLinearMap
+  integralComp.baseChange₂ R
 
 /-- Composition on pure tensors multiplies the coefficients and composes the homomorphisms. -/
 @[simp] lemma comp_tmul (r s : R) (f : A ⟶ B) (g : B ⟶ C) :
     comp (r ⊗ₜ[ℤ] Additive.ofMul f) (s ⊗ₜ[ℤ] Additive.ofMul g) =
       (r * s) ⊗ₜ[ℤ] Additive.ofMul (f ≫ g) := by
-  simp only [comp, TensorProduct.curry_apply, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
-    AlgebraTensorModule.distribBaseChange_symm_tmul, LinearMap.baseChange_tmul,
-    TensorProduct.lift.tmul, integralComp, AddMonoidHom.coe_toIntLinearMap,
+  simp only [comp, LinearMap.baseChange₂_tmul_tmul, integralComp, AddMonoidHom.coe_toIntLinearMap,
     AddMonoidHom.coe_mk, ZeroHom.coe_mk, MonoidHom.coe_toAdditive, Function.comp_apply,
     toMul_ofMul, Hom.leftComp_apply]
 

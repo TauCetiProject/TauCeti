@@ -48,6 +48,7 @@ identifies `M` with the module of linear maps `N → L`, the same holds after ex
 
 ## Main results
 
+* `LinearMap.baseChangePairing_def`: the extended pairing in terms of `LinearMap.baseChange₂`.
 * `LinearMap.baseChangePairing_tmul_tmul`: the extended pairing on pure tensors.
 * `LinearMap.flip_baseChangePairing`: extending scalars commutes with swapping the two sides.
 * `LinearMap.baseChangePairing_compl₁₂`, `LinearMap.baseChangePairing_smul`: extending scalars
@@ -97,6 +98,12 @@ noncomputable def baseChangePairing (p : M →ₗ[R] N →ₗ[R] R) :
   (p.baseChange₂ S).compr₂ (AlgebraTensorModule.rid R S S).toLinearMap
 
 variable (p : M →ₗ[R] N →ₗ[R] R)
+
+/-- The extended pairing is the extension of scalars `LinearMap.baseChange₂` followed by the
+identification `S ⊗[R] R ≃ S`. -/
+theorem baseChangePairing_def : p.baseChangePairing S =
+    (p.baseChange₂ S).compr₂ (AlgebraTensorModule.rid R S S).toLinearMap :=
+  (rfl)
 
 @[simp]
 theorem baseChangePairing_tmul_tmul (a b : S) (m : M) (n : N) :
@@ -166,9 +173,9 @@ theorem bijective_baseChange₂ {L : Type*} [AddCommMonoid L] [Module R L]
 only if the base change of `p`, viewed as a map into `Dual R N`, is bijective. -/
 theorem bijective_baseChangePairing_iff [Projective R N] [Module.Finite R N] :
     Function.Bijective (p.baseChangePairing S) ↔ Function.Bijective (p.baseChange S) := by
-  -- By definition, the extended pairing is `p.baseChange₂ S` followed by `S ⊗[R] R ≃ S`.
   have h : ⇑(p.baseChangePairing S) =
-      (AlgebraTensorModule.rid R S S).congrRight (M := S ⊗[R] N) ∘ p.baseChange₂ S := rfl
+      (AlgebraTensorModule.rid R S S).congrRight (M := S ⊗[R] N) ∘ p.baseChange₂ S :=
+    funext fun _ ↦ LinearMap.ext fun _ ↦ by simp [baseChangePairing_def]
   rw [h, EquivLike.comp_bijective, bijective_baseChange₂_iff]
 
 /-- If `p` identifies `M` with `Dual R N` and `N` is finite and projective, then the extended
@@ -192,9 +199,7 @@ instance isPerfPair_baseChangePairing [p.IsPerfPair] [Projective R N] [Module.Fi
 /-- For a bilinear form, the extended pairing is the base change of the form. -/
 theorem BilinForm.baseChange_eq_baseChangePairing (B : LinearMap.BilinForm R M) :
     B.baseChange S = B.baseChangePairing S := by
-  refine TensorProduct.AlgebraTensorModule.ext fun a m ↦ ?_
-  refine TensorProduct.AlgebraTensorModule.ext fun b n ↦ ?_
-  simp [Algebra.smul_def, mul_comm]
+  rw [baseChange_eq_compr₂_baseChange₂, baseChangePairing_def]
 
 /-- **Extension of scalars preserves perfect bilinear forms** on a finite projective module. -/
 instance BilinForm.isPerfPair_baseChange (B : LinearMap.BilinForm R M) [B.IsPerfPair]

@@ -254,15 +254,13 @@ noncomputable def baseChangeTowerIso (M : PolarizedModuleChain.{u, w, x} D R) (S
     [IsScalarTower R S T] : ((M.baseChange S).baseChange T).Iso (M.baseChange T) where
   toIso := M.toPeriodicSystem.baseChangeTowerIso S T
   lineEquiv := AlgebraTensorModule.cancelBaseChange R S T T M.line
-  -- As in `Iso.baseChange`, the equation is checked on the tensors `1 ⊗ₜ (1 ⊗ₜ m)`.
-  pairing_equiv Λ := LinearMap.congr_fun₂
-      (f := ((M.polarization.pairing Λ).baseChange₂ T).compl₁₂
-        (Representation.baseChangeTowerEquiv (M.rep Λ)).toLinearMap
-        (Representation.baseChangeTowerEquiv (M.rep (D.dual Λ))).toLinearMap)
-      (g := (((M.polarization.pairing Λ).baseChange₂ S).baseChange₂ T).compr₂
-        (AlgebraTensorModule.cancelBaseChange R S T T M.line).toLinearMap) <| by
-    ext m n
-    simp
+  -- The modules of the extended chains are tensor products by definition, as in `Iso.baseChange`, so
+  -- the equations are composed and not rewritten.
+  pairing_equiv Λ m n :=
+    (congrArg₂ (fun x y ↦ (M.polarization.pairing Λ).baseChange₂ T x y)
+      (Representation.baseChangeTowerEquiv_apply (M.rep Λ) m)
+      (Representation.baseChangeTowerEquiv_apply (M.rep (D.dual Λ)) n)).trans
+    ((M.polarization.pairing Λ).baseChange₂_baseChange₂_apply S (T := T) m n).symm
 
 end BaseChange
 
@@ -298,7 +296,7 @@ noncomputable def standardBaseChangeIso (S : Type v) [CommRing S] [Algebra O S] 
     [IsScalarTower O R S] : ((standard D R).baseChange S).Iso (standard D S) where
   toIso := D.latticeSystem.baseChangeTowerIso R S
   lineEquiv := AlgebraTensorModule.rid R S S
-  -- As in `Iso.baseChange`, the equation is checked on the tensors `1 ⊗ₜ (1 ⊗ₜ v)`.
+  -- As in `Iso.baseChange`, the equation is one of bilinear maps, checked on `1 ⊗ₜ (1 ⊗ₜ v)`.
   pairing_equiv Λ := LinearMap.congr_fun₂
       (f := (((D.latticePolarization.pairing Λ).baseChange₂ S).compr₂
         (AlgebraTensorModule.rid O S S).toLinearMap).compl₁₂

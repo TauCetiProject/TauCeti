@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.InnerProductSpace.HodgeStar.Isometry
 public import TauCeti.LinearAlgebra.BilinearForm.Complexification
 public import TauCeti.LinearAlgebra.ExteriorPower.AlmostComplexType
+import TauCeti.LinearAlgebra.PerfectPairing.BaseChange
 
 /-!
 # The complex-linear Hodge star and the conjugate Hodge star
@@ -95,10 +96,7 @@ theorem sesqComplexification_complexHodgeStar {k l : ℕ} (hkl : k + l = finrank
 obtained by scalar extension of the real wedge pairing. -/
 def complexWedgePairing {k l : ℕ} (hkl : k + l = finrank ℝ V) :
     ℂ ⊗[ℝ] ⋀[ℝ]^k V →ₗ[ℂ] ℂ ⊗[ℝ] ⋀[ℝ]^l V →ₗ[ℂ] ℂ :=
-  TensorProduct.curry <|
-    (TensorProduct.AlgebraTensorModule.rid ℝ ℂ ℂ).toLinearMap ∘ₗ
-      (TensorProduct.lift (wedgePairing o.volumeEquiv hkl)).baseChange ℂ ∘ₗ
-        (TensorProduct.AlgebraTensorModule.distribBaseChange ℝ ℂ _ _).symm.toLinearMap
+  (wedgePairing o.volumeEquiv hkl).baseChangePairing ℂ
 
 /-- On pure tensors the complex wedge pairing multiplies the scalar coefficients. -/
 @[simp]
@@ -106,7 +104,7 @@ theorem complexWedgePairing_tmul_tmul {k l : ℕ} (hkl : k + l = finrank ℝ V)
     (c d : ℂ) (x : ⋀[ℝ]^k V) (y : ⋀[ℝ]^l V) :
     o.complexWedgePairing hkl (c ⊗ₜ x) (d ⊗ₜ y) =
       c * d * (wedgePairing o.volumeEquiv hkl x y : ℝ) := by
-  simp [complexWedgePairing, Complex.real_smul, mul_comm]
+  simp [complexWedgePairing]
 
 /-- The complex wedge characterization uses the bilinear extension of the real Gram metric,
 not its Hermitian extension. -/

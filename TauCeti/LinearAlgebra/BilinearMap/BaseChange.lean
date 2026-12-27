@@ -31,7 +31,9 @@ complexification `ℂ ⊗[ℝ] M` of a real bilinear map with values in a comple
 * `LinearMap.baseChange₂`: the base change of a bilinear map on two different modules. It commutes
   with swapping the sides (`LinearMap.flip_baseChange₂`), with precomposition
   (`LinearMap.baseChange₂_compl₁₂`) and with postcomposition (`LinearMap.baseChange₂_compr₂`), and
-  agrees with Mathlib's when the sides are equal (`LinearMap.BilinMap.baseChange_eq_baseChange₂`).
+  agrees with Mathlib's when the sides are equal (`LinearMap.BilinMap.baseChange_eq_baseChange₂`,
+  `LinearMap.BilinForm.baseChange_eq_compr₂_baseChange₂`).
+* `LinearMap.baseChange₂_baseChange₂_apply`: it is transitive in towers of algebras.
 * `LinearMap.baseChange₂_tmul` and `LinearMap.baseChange₂_apply_tmul`: with one argument a pure
   tensor, it is a multiple of the base change of a linear map.
 * `LinearMap.baseChange₂_add`, `LinearMap.baseChange₂_smul`, `LinearMap.baseChange₂_neg_apply`: it
@@ -173,11 +175,35 @@ theorem baseChange₂_baseChange_left {p : M' →ₗ[R] N' →ₗ[R] L} {q : M �
     exact h m n
   simpa [baseChange₂_compl₁₂] using congr($(congrArg (baseChange₂ S) h') x y)
 
+/-- **Transitivity of extension of scalars**: along a tower `R → S → T`, extending the scalars of
+`p` in two steps is extending them to `T` at once, under the identifications
+`T ⊗[S] (S ⊗[R] M) ≃ T ⊗[R] M`. -/
+theorem baseChange₂_baseChange₂_apply {T : Type*} [CommSemiring T] [Algebra R T] [Algebra S T]
+    [IsScalarTower R S T] (p : M →ₗ[R] N →ₗ[R] L) (x : T ⊗[S] (S ⊗[R] M))
+    (y : T ⊗[S] (S ⊗[R] N)) :
+    AlgebraTensorModule.cancelBaseChange R S T T L ((p.baseChange₂ S).baseChange₂ T x y) =
+      p.baseChange₂ T (AlgebraTensorModule.cancelBaseChange R S T T M x)
+        (AlgebraTensorModule.cancelBaseChange R S T T N y) := by
+  have h : ((p.baseChange₂ S).baseChange₂ T).compr₂
+      (AlgebraTensorModule.cancelBaseChange R S T T L).toLinearMap =
+        (p.baseChange₂ T).compl₁₂ (AlgebraTensorModule.cancelBaseChange R S T T M).toLinearMap
+          (AlgebraTensorModule.cancelBaseChange R S T T N).toLinearMap := by
+    ext
+    simp
+  exact LinearMap.congr_fun₂ h x y
+
 /-- When the two sides agree, the extended bilinear map is Mathlib's. -/
 theorem BilinMap.baseChange_eq_baseChange₂ (p : BilinMap R M L) :
     p.baseChange S = p.baseChange₂ S := by
   refine TensorProduct.AlgebraTensorModule.ext fun a m ↦ ?_
   refine TensorProduct.AlgebraTensorModule.ext fun b n ↦ ?_
+  simp
+
+/-- For a bilinear form, Mathlib's extension of scalars is `LinearMap.baseChange₂` followed by the
+identification `S ⊗[R] R ≃ S`. -/
+theorem BilinForm.baseChange_eq_compr₂_baseChange₂ (B : LinearMap.BilinForm R M) :
+    B.baseChange S = (B.baseChange₂ S).compr₂ (AlgebraTensorModule.rid R S S).toLinearMap := by
+  ext
   simp
 
 end BaseChange₂
