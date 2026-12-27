@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.CliffordGroup.Norm
-public import TauCeti.Algebra.AlgebraicGroup.GeneralSpin.VectorAction
+public import TauCeti.Algebra.AlgebraicGroup.GeneralSpin.Basic
 import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.Points.Hom
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Kernel
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.QuotientIso

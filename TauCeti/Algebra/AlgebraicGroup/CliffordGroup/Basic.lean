@@ -8,7 +8,6 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.CliffordGroup.Equations
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Scheme
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Scheme.Basic
-public import TauCeti.LinearAlgebra.CliffordAlgebra.BaseChange.Form.Map
 
 /-!
 # The group scheme `GPin(q)`
@@ -57,22 +56,6 @@ universe u w w'
 
 variable {R : Type u} [CommRing R] {n N : ℕ} {q : QuadraticForm R (Fin n → R)}
   (b : Module.Basis (Fin N) R (CliffordAlgebra q))
-
-namespace CliffordGroup
-
-/-- Under `CliffordGroup.unitsEquiv`, the map `φ ⊗ C(q)` on units is `baseChangeFormMap q φ`. -/
-theorem unitsEquiv_map_unitsEquiv_symm {A : Type w} [CommRing A] [Algebra R A] {B : Type w'}
-    [CommRing B] [Algebra R B] (φ : A →ₐ[R] B) (x : (CliffordAlgebra (baseChangeForm q A))ˣ) :
-    unitsEquiv q B
-        (Units.map (Algebra.TensorProduct.map φ (AlgHom.id R (CliffordAlgebra q)) :
-            A ⊗[R] CliffordAlgebra q →* B ⊗[R] CliffordAlgebra q) ((unitsEquiv q A).symm x)) =
-      Units.map (baseChangeFormMap q φ : CliffordAlgebra (baseChangeForm q A) →*
-        CliffordAlgebra (baseChangeForm q B)) x := by
-  ext
-  rw [coe_unitsEquiv, Units.coe_map, Units.coe_map, coe_unitsEquiv_symm]
-  exact (baseChangeFormMap_apply φ _).symm
-
-end CliffordGroup
 
 namespace GeneralPin
 

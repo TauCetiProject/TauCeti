@@ -13,7 +13,6 @@ import TauCeti.LinearAlgebra.CliffordAlgebra.Contraction
 import TauCeti.LinearAlgebra.ExteriorAlgebra.Contraction
 import TauCeti.LinearAlgebra.QuadraticForm.Projective
 import Mathlib.LinearAlgebra.BilinearForm.Properties
-import Mathlib.Tactic.NoncommRing
 import Mathlib.LinearAlgebra.QuadraticForm.Basis
 
 /-!
