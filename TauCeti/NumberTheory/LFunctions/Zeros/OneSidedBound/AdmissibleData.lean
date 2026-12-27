@@ -302,6 +302,10 @@ theorem three_pow_eight_le_cutoff (D : AdmissibleData P vacuumBound x) : 3 ^ 8 �
     _ ≤ x := D.log_b_pow_le
   exact_mod_cast h
 
+/-- At admissible scales the short cutoff is at least `2`. -/
+theorem two_le_cutoff (D : AdmissibleData P vacuumBound x) : 2 ≤ x :=
+  (by decide : 2 ≤ 3 ^ 8).trans D.three_pow_eight_le_cutoff
+
 /-- The ninth power of the large cutoff is at least two. -/
 theorem two_le_b_pow_nine (D : AdmissibleData P vacuumBound x) : 2 ≤ D.b ^ 9 := by
   have hb : (2 : ℝ) ≤ D.b := by

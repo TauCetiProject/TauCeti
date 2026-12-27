@@ -9,12 +9,14 @@ public import Mathlib.NumberTheory.NumberField.ClassNumber
 public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Chain.LiftBudget
 public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Level.ClassCount
 public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.NegligibleNumbers
+public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Place.Auxiliary.ReductionOrder
 public import TauCeti.NumberTheory.ThetaLift.Clearing.Bound
 import TauCeti.Analysis.SpecialFunctions.Log.ProdPowDvd
 import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Host.Size
+import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.JetScale.Admissible
 import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.OddClassBudget
-import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Place.Auxiliary.ReductionOrder
 import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Place.Host
+import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Row.Budget
 import TauCeti.NumberTheory.ThetaLift.Clearing.Budget
 
 /-!
@@ -23,7 +25,7 @@ import TauCeti.NumberTheory.ThetaLift.Clearing.Budget
 For admissible data `D` with host field `E`, chain length `m = 2 ^ D.e`, target rank
 `r = 3 ^ D.e'`, source rank `k = r + 1 - m`, spacing parameter `t = 5 r` and half-gap `h = r ^ 8`,
 this file instantiates the primewise clearing constants of `TauCeti.ThetaLift.ClearingParameters`
-using the auxiliary reduction group order `D.chosenGroupOrder` and any odd-class bound `o`
+using the auxiliary reduction group order `D.auxiliaryReductionOrder` and any odd-class bound `o`
 satisfying the cyclotomic size estimate `o ≤ 2 ^ (4 * (d * q₁ + t + 3) ^ 27) * h_E`.
 
 It proves:
@@ -39,8 +41,8 @@ It proves:
 * the `log p`-weighted sum of the clearing bounds and the `U(1)` class-count multiplicities over
   any finite set of natural numbers is at most `D.denominatorBudget`
   (`AdmissibleData.sum_clearingBound_add_factorization_mul_log_le_denominatorBudget`, and
-  `AdmissibleData.sum_clearingBound_add_factorization_chosenLevel_mul_log_le_denominatorBudget`
-  at the chosen level `(D.auxiliaryLevelFactor)`).
+  `sum_clearingBound_add_factorization_principalUnitaryLevel_mul_log_le_denominatorBudget`
+  at the principal congruence level `(D.auxiliaryLevelFactor)`).
 
 ## Provenance
 
@@ -48,8 +50,7 @@ Adapted from `New.Selmer.sum_localDefectBound_mul_log_le`,
 `New.Selmer.isNegligible_padicValNat_oddClassBound`, `New.Selmer.isNegligible_twistError`,
 `New.Selmer.isNegligible_denominatorError`, `New.Selmer.isNegligible_padicValNat_card_stdClasses`,
 and `New.Selmer.sum_clearingBound_add_padicValNat_le` in
-`grh/src/New/Congruences/FitTwistsExist.lean`, and `New.Data.chosenGroupOrder` in
-`grh/src/New/UpperBound/Objects/LiftChains.lean`, of
+`grh/src/New/Congruences/FitTwistsExist.lean` of
 [lsernau/grh-lean](https://github.com/lsernau/grh-lean/tree/72fead1) (commit `72fead1`,
 Apache 2.0, Copyright 2026 Anthropic, PBC). Here the odd-class bound `o` is supplied explicitly
 with its size estimate, and the prime-weighted sums hold over any finite set of natural numbers
@@ -67,24 +68,6 @@ variable {P : Parameters} {vacuumBound : ℝ≥0} {x : ℕ} (D : AdmissibleData 
 
 local notation "E" => P.hostField (22 * D.e)
 
-/-- The product, over the chosen auxiliary places of `D`, of the orders of `GL (r * t)` over the
-residue fields, where `r = 3 ^ D.e'` and `t = 5 * r`. -/
-def chosenGroupOrder : ℕ :=
-  Nat.card ((w : D.auxiliaryPrimePlaces) →
-    GL (Fin (3 ^ D.e' * (5 * 3 ^ D.e'))) (𝓞 E ⧸ w.val.asIdeal))
-
-/-- The definition of the auxiliary reduction group order. -/
-theorem chosenGroupOrder_def :
-    D.chosenGroupOrder =
-      Nat.card ((w : D.auxiliaryPrimePlaces) →
-        GL (Fin (3 ^ D.e' * (5 * 3 ^ D.e'))) (𝓞 E ⧸ w.val.asIdeal)) :=
-  (rfl)
-
-/-- The logarithm of the auxiliary reduction group order is at most `x ^ 32`. -/
-theorem log_chosenGroupOrder_le : log (D.chosenGroupOrder : ℝ) ≤ (x : ℝ) ^ 32 := by
-  rw [chosenGroupOrder_def]
-  exact D.log_natCard_auxiliaryReduction_le_cutoff_pow (by ring_nf; exact le_rfl)
-
 /-- The clearing parameters of admissible data `D` with odd-class bound `o`. -/
 def clearingParameters (o : ℕ) : ClearingParameters where
   f := Fintype.card (InfinitePlace E)
@@ -96,7 +79,7 @@ def clearingParameters (o : ℕ) : ClearingParameters where
   r := 3 ^ D.e'
   t := 5 * 3 ^ D.e'
   oddClass := o
-  groupOrder := D.chosenGroupOrder
+  groupOrder := D.auxiliaryReductionOrder
 
 /-- The place count of `D.clearingParameters o` is the number of infinite places of the host. -/
 @[simp] theorem clearingParameters_f (o : ℕ) :
@@ -134,24 +117,9 @@ def clearingParameters (o : ℕ) : ClearingParameters where
 @[simp] theorem clearingParameters_oddClass (o : ℕ) :
     (D.clearingParameters o).oddClass = o := (rfl)
 
-/-- The reduction group order of `D.clearingParameters o` is `D.chosenGroupOrder`. -/
+/-- The reduction group order of `D.clearingParameters o` is `D.auxiliaryReductionOrder`. -/
 @[simp] theorem clearingParameters_groupOrder (o : ℕ) :
-    (D.clearingParameters o).groupOrder = D.chosenGroupOrder := (rfl)
-
-include D in
-private theorem two_le_cutoff : 2 ≤ x :=
-  le_trans (by decide : 2 ≤ 3 ^ 8) D.three_pow_eight_le_cutoff
-
-private theorem halfGap_pow_six_le_b : ((3 ^ D.e') ^ 8) ^ 6 ≤ D.b := by
-  have hx : 3 ≤ x := le_trans (by decide : 3 ≤ 3 ^ 8) D.three_pow_eight_le_cutoff
-  have hr : 3 ^ D.e' ≤ x ^ 6 := by
-    calc 3 ^ D.e' ≤ 3 * x ^ 5 := D.rank_mem.2
-      _ ≤ x * x ^ 5 := Nat.mul_le_mul_right _ hx
-      _ = x ^ 6 := by ring
-  calc ((3 ^ D.e') ^ 8) ^ 6 = (3 ^ D.e') ^ 48 := by ring
-    _ ≤ (x ^ 6) ^ 48 := Nat.pow_le_pow_left hr 48
-    _ = x ^ 288 := by ring
-    _ ≤ D.b := D.pow_x_le_b (by decide)
+    (D.clearingParameters o).groupOrder = D.auxiliaryReductionOrder := (rfl)
 
 /-- **The local defect budget for admissible data.** Over any finite set `S` of natural numbers,
 the `log p`-weighted sum of the local defect bounds of `D` is at most
@@ -163,16 +131,22 @@ theorem sum_localDefectBound_mul_log_le (S : Finset ℕ) :
         (((2 ^ D.e : ℕ) : ℝ) / (3 ^ D.e' + 1 - 2 ^ D.e : ℕ)) * D.b * log D.b := by
   have hb : 2 ≤ D.b :=
     D.two_le_cutoff.trans (D.x_le_x₁_and_x₁_le_b.1.trans D.x_le_x₁_and_x₁_le_b.2)
-  have hM : D.p₀ * D.p₁ ≤ D.b ^ 22 := by
-    calc D.p₀ * D.p₁ ≤ D.b ^ 11 * D.b ^ 11 := Nat.mul_le_mul D.p₀_mem.2 D.p₁_mem.2
-      _ = D.b ^ 22 := by ring
-  exact ThetaLift.sum_localDefectBound_mul_log_le S hb D.halfGap_pow_six_le_b hM
+  have hh : ((3 ^ D.e') ^ 8) ^ 6 ≤ D.b :=
+    (Nat.pow_le_pow_left D.halfGap_le_pow_forty_one 6).trans <| by
+      rw [← pow_mul]
+      exact D.pow_x_le_b (by decide)
+  have hM : D.p₀ * D.p₁ ≤ D.b ^ 22 := by exact_mod_cast D.auxiliaryLevel_mem_Icc.2
+  exact ThetaLift.sum_localDefectBound_mul_log_le S hb hh hM
+
+private theorem sum_factorization_auxiliaryReductionOrder_mul_log_le (S : Finset ℕ) :
+    ∑ p ∈ S, (D.auxiliaryReductionOrder.factorization p : ℝ) * log p ≤ (x : ℝ) ^ 32 :=
+  (D.auxiliaryReductionOrder.sum_factorization_mul_log_le_log S).trans
+    D.log_auxiliaryReductionOrder_le
 
 private theorem sum_oddClass_factorization_mul_log_le {o : ℕ}
     (ho : o ≤ 2 ^ (4 * (P.d * P.q₁ (22 * D.e) + 5 * 3 ^ D.e' + 3) ^ 27) *
       NumberField.classNumber E) (S : Finset ℕ) :
     ∑ p ∈ S, (o.factorization p : ℝ) * log p ≤ (x : ℝ) ^ 2000 := by
-  classical
   have hx : (2 : ℝ) ≤ x := by exact_mod_cast D.two_le_cutoff
   have hN : ((P.d * P.q₁ (22 * D.e) : ℕ) : ℝ) ≤ (x : ℝ) ^ 13 := by
     push_cast
@@ -181,22 +155,23 @@ private theorem sum_oddClass_factorization_mul_log_le {o : ℕ}
     have hr : ((3 ^ D.e' : ℕ) : ℝ) ≤ 3 * (x : ℝ) ^ 5 := by exact_mod_cast D.rank_mem.2
     push_cast at hr ⊢
     linarith
-  let f : {p : ℕ // p ∈ S.filter Nat.Prime} ↪ Nat.Primes :=
-    ⟨fun q ↦ ⟨q.val, (Finset.mem_filter.mp q.property).2⟩, fun _ _ h ↦
-      Subtype.ext (congrArg (fun p : Nat.Primes ↦ (p : ℕ)) h)⟩
-  let Sp : Finset Nat.Primes := (S.filter Nat.Prime).attach.map f
-  have hsum : ∑ p ∈ S, (o.factorization p : ℝ) * log p =
-      ∑ p ∈ Sp, (padicValNat p.val o : ℝ) * log p.val := by
-    rw [← Finset.sum_filter_of_ne (p := Nat.Prime) fun p _ hp ↦ by
-      by_contra hnot
-      exact hp (by simp [Nat.factorization_eq_zero_of_not_prime o hnot])]
-    rw [Finset.sum_map, ← Finset.sum_attach (S.filter Nat.Prime)]
-    refine Finset.sum_congr rfl fun q _ ↦ ?_
-    have hq : q.val.Prime := (Finset.mem_filter.mp q.property).2
-    have hfq : (f q : ℕ) = q.val := rfl
-    rw [hfq, Nat.padicValNat_def, Nat.multiplicity_eq_factorization hq]
-  rw [hsum]
-  exact sum_padicValNat_oddClassBound_mul_log_le hx hN ht D.log_classNumber_hostField_le ho
+  exact sum_factorization_oddClassBound_mul_log_le hx hN ht D.log_classNumber_hostField_le ho
+
+private theorem sum_twistAllowance_mul_log_le (S : Finset ℕ) :
+    ∑ p ∈ S, twistAllowance (Fintype.card (InfinitePlace E)) (3 ^ D.e')
+        D.auxiliaryReductionOrder p * log p ≤ (x : ℝ) ^ 999 :=
+  ThetaLift.sum_twistAllowance_mul_log_le_pow D.two_le_cutoff
+    (by exact_mod_cast D.host_place_count_le) D.rank_mem.2 D.log_auxiliaryReductionOrder_le S
+
+private theorem sum_denominatorError_mul_log_le {o : ℕ}
+    (ho : o ≤ 2 ^ (4 * (P.d * P.q₁ (22 * D.e) + 5 * 3 ^ D.e' + 3) ^ 27) *
+      NumberField.classNumber E) (S : Finset ℕ) :
+    ∑ p ∈ S, (denominatorError (Fintype.card (InfinitePlace E)) (5 * 3 ^ D.e') ((3 ^ D.e') ^ 8)
+        o D.auxiliaryReductionOrder p : ℝ) * log p ≤ (x : ℝ) ^ 4000 :=
+  ThetaLift.sum_denominatorError_mul_log_le S (by exact_mod_cast D.two_le_cutoff)
+    D.host_place_count_le (by exact_mod_cast D.rank_mem.2)
+    (D.sum_oddClass_factorization_mul_log_le ho S)
+    (D.sum_factorization_auxiliaryReductionOrder_mul_log_le S)
 
 /-- Any odd-class bound `o` satisfying the cyclotomic size estimate has prime multiplicities
 negligible with exponent `2000` against `x`. -/
@@ -210,11 +185,9 @@ theorem isNegligible_oddClass_factorization {o : ℕ}
 /-- The twist allowance of admissible data `D` is negligible with exponent `999` against `x`. -/
 theorem isNegligible_twistAllowance :
     IsNegligible x 999 (fun ℓ ↦
-      twistAllowance (Fintype.card (InfinitePlace E)) (3 ^ D.e') D.chosenGroupOrder ℓ) where
+      twistAllowance (Fintype.card (InfinitePlace E)) (3 ^ D.e') D.auxiliaryReductionOrder ℓ) where
   nonneg ℓ _ := (twistAllowance_pos _ _ _ ℓ).le
-  sum_mul_log_le T _ :=
-    ThetaLift.sum_twistAllowance_mul_log_le_pow D.two_le_cutoff
-      (by exact_mod_cast D.host_place_count_le) D.rank_mem.2 D.log_chosenGroupOrder_le T
+  sum_mul_log_le T _ := D.sum_twistAllowance_mul_log_le T
 
 /-- The denominator error of admissible data `D` with an odd-class bound `o` satisfying the
 cyclotomic size estimate is negligible with exponent `4000` against `x`. -/
@@ -223,13 +196,9 @@ theorem isNegligible_denominatorError {o : ℕ}
       NumberField.classNumber E) :
     IsNegligible x 4000 (fun ℓ ↦
       (denominatorError (Fintype.card (InfinitePlace E)) (5 * 3 ^ D.e') ((3 ^ D.e') ^ 8)
-        o D.chosenGroupOrder ℓ : ℝ)) where
+        o D.auxiliaryReductionOrder ℓ : ℝ)) where
   nonneg _ _ := Nat.cast_nonneg _
-  sum_mul_log_le T _ :=
-    ThetaLift.sum_denominatorError_mul_log_le T (by exact_mod_cast D.two_le_cutoff)
-      D.host_place_count_le (by exact_mod_cast D.rank_mem.2)
-      (D.sum_oddClass_factorization_mul_log_le ho T)
-      ((D.chosenGroupOrder.sum_factorization_mul_log_le_log T).trans D.log_chosenGroupOrder_le)
+  sum_mul_log_le T _ := D.sum_denominatorError_mul_log_le ho T
 
 private theorem sum_factorization_natCard_doubleCosetQuotient_mul_log_le
     {K : Subgroup (finiteAdelicUnitaryGroup E Unit)}
@@ -280,10 +249,10 @@ private theorem clearingBound_clearingParameters_eq (o p : ℕ) :
       localDefectBound (Fintype.card (InfinitePlace E)) (2 ^ D.e)
         (3 ^ D.e' + 1 - 2 ^ D.e) (D.p₀ * D.p₁) ((3 ^ D.e') ^ 8) D.b p +
         (1 + 10 * ((3 ^ D.e' : ℕ) : ℝ)) *
-          twistAllowance (Fintype.card (InfinitePlace E)) (3 ^ D.e') D.chosenGroupOrder p +
+          twistAllowance (Fintype.card (InfinitePlace E)) (3 ^ D.e') D.auxiliaryReductionOrder p +
         (denominatorError (Fintype.card (InfinitePlace E)) (5 * 3 ^ D.e')
-          ((3 ^ D.e') ^ 8) o D.chosenGroupOrder p : ℝ) +
-        (D.chosenGroupOrder.factorization p : ℝ) := by
+          ((3 ^ D.e') ^ 8) o D.auxiliaryReductionOrder p : ℝ) +
+        (D.auxiliaryReductionOrder.factorization p : ℝ) := by
   rw [ClearingParameters.clearingBound_def]
   simp only [clearingParameters_f, clearingParameters_m, clearingParameters_k,
     clearingParameters_M, clearingParameters_h, clearingParameters_b, clearingParameters_r,
@@ -314,15 +283,16 @@ theorem sum_clearingBound_add_factorization_mul_log_le_denominatorBudget {o : �
   rw [← hrhs]
   simp_rw [D.clearingBound_clearingParameters_eq]
   exact ThetaLift.sum_clearing_cost_mul_log_le S
-    (groupCost := fun p ↦ (D.chosenGroupOrder.factorization p : ℝ))
+    (groupCost := fun p ↦ (D.auxiliaryReductionOrder.factorization p : ℝ))
     (classCost := fun p ↦ ((Nat.card (DoubleCoset.Quotient
       ((FramedHermitianSpace.standard E Unit).finiteRationalPoints :
         Set (finiteAdelicUnitaryGroup E Unit)) K)).factorization p : ℝ))
     (defect := localDefectBound (Fintype.card (InfinitePlace E)) (2 ^ D.e)
       (3 ^ D.e' + 1 - 2 ^ D.e) (D.p₀ * D.p₁) ((3 ^ D.e') ^ 8) D.b)
-    (allowance := twistAllowance (Fintype.card (InfinitePlace E)) (3 ^ D.e') D.chosenGroupOrder)
+    (allowance := twistAllowance (Fintype.card (InfinitePlace E)) (3 ^ D.e')
+      D.auxiliaryReductionOrder)
     (err := fun p ↦ (denominatorError (Fintype.card (InfinitePlace E)) (5 * 3 ^ D.e')
-      ((3 ^ D.e') ^ 8) o D.chosenGroupOrder p : ℝ))
+      ((3 ^ D.e') ^ 8) o D.auxiliaryReductionOrder p : ℝ))
     (hx := by exact_mod_cast D.two_le_cutoff)
     (hb := by exact_mod_cast D.pow_x_le_b (by decide : 4010 ≤ 10 ^ 6))
     (hL := D.exp_200_le_log_b)
@@ -335,19 +305,16 @@ theorem sum_clearingBound_add_factorization_mul_log_le_denominatorBudget {o : �
       exact_mod_cast (Nat.sub_le_of_le_add (Nat.add_le_add_left hm (3 ^ D.e'))))
     (hr := by exact_mod_cast D.rank_mem.2)
     (hdefect := D.sum_localDefectBound_mul_log_le S)
-    (hallowance := ThetaLift.sum_twistAllowance_mul_log_le_pow D.two_le_cutoff
-      (by exact_mod_cast D.host_place_count_le) D.rank_mem.2 D.log_chosenGroupOrder_le S)
-    (herr := ThetaLift.sum_denominatorError_mul_log_le S (by exact_mod_cast D.two_le_cutoff)
-      D.host_place_count_le (by exact_mod_cast D.rank_mem.2)
-      (D.sum_oddClass_factorization_mul_log_le ho S)
-      ((D.chosenGroupOrder.sum_factorization_mul_log_le_log S).trans D.log_chosenGroupOrder_le))
-    (hGL := (D.chosenGroupOrder.sum_factorization_mul_log_le_log S).trans D.log_chosenGroupOrder_le)
+    (hallowance := D.sum_twistAllowance_mul_log_le S)
+    (herr := D.sum_denominatorError_mul_log_le ho S)
+    (hGL := D.sum_factorization_auxiliaryReductionOrder_mul_log_le S)
     (hclass := D.sum_factorization_natCard_doubleCosetQuotient_mul_log_le hK S)
 
-/-- **The clearing bounds at the chosen level fit the denominator budget.** Specializes
-`sum_clearingBound_add_factorization_mul_log_le_denominatorBudget` to the chosen level
+/-- **The clearing bounds at the principal congruence level fit the denominator budget.**
+Specializes `sum_clearingBound_add_factorization_mul_log_le_denominatorBudget` to
 `principalUnitaryLevel E Unit (Ideal.span {D.auxiliaryLevelFactor})`. -/
-theorem sum_clearingBound_add_factorization_chosenLevel_mul_log_le_denominatorBudget {o : ℕ}
+theorem sum_clearingBound_add_factorization_principalUnitaryLevel_mul_log_le_denominatorBudget
+    {o : ℕ}
     (ho : o ≤ 2 ^ (4 * (P.d * P.q₁ (22 * D.e) + 5 * 3 ^ D.e' + 3) ^ 27) *
       NumberField.classNumber E)
     (S : Finset ℕ) :
