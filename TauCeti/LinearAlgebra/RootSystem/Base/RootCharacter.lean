@@ -41,7 +41,7 @@ is the coroot lattice of `P`, and the cocharacter is half the sum of the positiv
 * `RootPairing.Base.rootCharacter_root`: its value on a root `α` is `u ^ ht α`.
 * `RootPairing.Base.rootCharacter_apply_eq_of_mem_basedAut`: it is invariant under the
   automorphisms of the root datum which preserve the base.
-* `RootPairing.Base.rootCharacter_map`: it commutes with homomorphisms of monoids.
+* `RootPairing.Base.rootCharacter_unitsMap`: it commutes with homomorphisms of monoids.
 * `RootPairing.Base.rootCharacter_sq`: the character attached to `u ^ 2` is `u ^ ⟨·, 2ρ^∨⟩`.
 
 ## References
@@ -93,7 +93,7 @@ theorem rootCharacter_mul (u v : Aˣ) :
     simp only [add_apply, b.rootCharacter_simpleRoot _ hi, ofMul_mul]
 
 /-- **The character commutes with homomorphisms of monoids.** -/
-theorem rootCharacter_map (φ : A →* B) (u : Aˣ) :
+theorem rootCharacter_unitsMap (φ : A →* B) (u : Aˣ) :
     b.rootCharacter (Units.map φ u) =
       (Units.map φ).toAdditive.comp (b.rootCharacter u) :=
   b.rootSpan_addMonoidHom_ext fun i hi ↦ by
