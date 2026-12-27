@@ -36,6 +36,8 @@ cocycle `g ↦ w ^ e`, where `δ g = (-1) ^ e`.
 * `AlgEquiv.quadraticTwistInvolution`: the involution of the twist induced by `w`.
 * `AlgEquiv.quadraticTwistMap`: an algebra map intertwining two involutions induces a map of
   twists.
+* `AlgEquiv.quadraticTwistCongr`: an isomorphism intertwining two involutions induces an
+  isomorphism of twists.
 * `AlgEquiv.quadraticTwistBaseChangeEquiv`: the twist becomes isomorphic to `A` over `M`, as an
   `M`-algebra.
 * `AlgEquiv.equivQuadraticTwist`: an algebra that becomes isomorphic to `A ⊗[F] M` over `M`,
@@ -243,6 +245,26 @@ theorem quadraticTwistMap_comp_quadraticTwistMap {C : Type*} [Semiring C] [Algeb
   ext x
   simp only [AlgHom.comp_apply, coe_quadraticTwistMap_apply]
   rw [← AlgHom.comp_apply, ← Algebra.TensorProduct.map_comp, AlgHom.id_comp]
+
+/-- An isomorphism of algebras intertwining two involutions induces an isomorphism of their
+twists along the same character. -/
+noncomputable def quadraticTwistCongr (f : A ≃ₐ[F] B) (hf : ∀ x, f (w x) = v (f x)) :
+    w.quadraticTwist hw δ ≃ₐ[F] v.quadraticTwist hv δ :=
+  have hf₁ (x : A) : (f : A →ₐ[F] B) (w x) = v ((f : A →ₐ[F] B) x) := hf x
+  have hf₂ (x : B) : (f.symm : B →ₐ[F] A) (v x) = w ((f.symm : B →ₐ[F] A) x) := by
+    simp [symm_apply_eq, hf]
+  .ofAlgHom (w.quadraticTwistMap hw δ v hv f hf₁) (v.quadraticTwistMap hv δ w hw f.symm hf₂)
+    (by simp [quadraticTwistMap_comp_quadraticTwistMap])
+    (by simp [quadraticTwistMap_comp_quadraticTwistMap])
+
+/-- The isomorphism of twists is the restriction of the scalar extension of the original
+isomorphism. -/
+@[simp]
+theorem coe_quadraticTwistCongr_apply (f : A ≃ₐ[F] B) (hf : ∀ x, f (w x) = v (f x))
+    (x : w.quadraticTwist hw δ) :
+    (w.quadraticTwistCongr hw δ v hv f hf x : B ⊗[F] M) =
+      Algebra.TensorProduct.map (f : A →ₐ[F] B) (AlgHom.id F M) x :=
+  (rfl)
 
 /-- A map of twists commutes with the induced involutions. -/
 theorem quadraticTwistInvolution_comp_quadraticTwistMap (f : A →ₐ[F] B)

@@ -1,0 +1,394 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.AlgebraicGeometry.Curves.BaseChange
+public import TauCeti.AlgebraicGeometry.Curves.Normalization
+public import TauCeti.AlgebraicGeometry.Curves.TwoChartModel.AntiEquivalence
+public import TauCeti.RingTheory.TensorProduct.QuadraticTwist
+import TauCeti.AlgebraicGeometry.Curves.Genus.ConstantExtension
+import TauCeti.AlgebraicGeometry.Morphisms.Smooth.GeometricallyReduced
+import TauCeti.FieldTheory.FunctionField.ConstantExtension.QuadraticTwist
+
+/-!
+# Quadratic twists of curves with an involution
+
+Let `X` be a geometrically integral regular proper curve over a perfect field `k`, let `w` be an
+involution of `X` over `k`, and let `δ` be a sign character of a finite Galois extension `M / k`.
+Since `w` is defined over `k` and `w ^ 2 = 1`, the map with value `1` or `w` at `g`, according as
+`δ g` is `1` or `-1`, is a cocycle. The *quadratic twist* `X^δ` is the twist of `X` by this cocycle:
+a geometrically integral regular proper curve over `k`, hence smooth, with an isomorphism
+`φ : X^δ_M ≅ X_M` over `M` carrying the conjugation by `g` on `X^δ_M` to the conjugation by `g` on
+`X_M` preceded by `1` or `w`.
+
+The curve `X^δ` is constructed as the regular proper model of the quadratic twist of the function
+field `k(X)` (`AlgEquiv.quadraticTwist`), and `φ` from the identification of the two function fields
+over `M`. No effectivity of descent data for schemes is needed. Everything else is Galois descent of
+morphisms along `φ` (`TauCeti.AlgebraicGeometry.Curves.BaseChange`).
+
+## Main definitions
+
+* `RegularProperCurveCat.quadraticTwist`: the twist `X^δ`.
+* `RegularProperCurveCat.quadraticTwistFunctionFieldEquiv`: its function field is the quadratic
+  twist of `k(X)`.
+* `RegularProperCurveCat.quadraticTwistBaseChangeIso`: the isomorphism `φ : X^δ_M ≅ X_M`.
+* `RegularProperCurveCat.twistedConj`: the twisted conjugation on `X_M`.
+* `RegularProperCurveCat.quadraticTwistMap`: a morphism intertwining two involutions induces a
+  morphism of twists.
+* `RegularProperCurveCat.quadraticTwistInvolution`: the involution of `X^δ` induced by `w`.
+
+## Main results
+
+* `RegularProperCurveCat.genus_quadraticTwist`: twisting preserves the genus.
+* `RegularProperCurveCat.baseChangeConj_quadraticTwistBaseChangeIso_hom`: `φ` carries the
+  conjugation to the twisted conjugation.
+* `RegularProperCurveCat.existsUnique_iso_quadraticTwist`: the twist is unique up to a unique
+  isomorphism compatible with `φ`.
+* `RegularProperCurveCat.existsUnique_quadraticTwist_hom`: morphisms `X_M ⟶ Y_M` commuting with the
+  twisted conjugations descend to the twists.
+* `RegularProperCurveCat.existsUnique_quadraticTwist_point`: a rational point of `X` fixed by `w`
+  gives a rational point of `X^δ`.
+
+## References
+
+* S. Bosch, W. Lütkebohmert, M. Raynaud, *Néron Models*, Springer, 1990, Section 6.2.
+* J.-P. Serre, *Galois Cohomology*, Springer, 1997, Chapter III, §1.
+-/
+
+public section
+
+open CategoryTheory Opposite _root_.AlgebraicGeometry
+open scoped TensorProduct
+
+universe u
+
+namespace TauCeti.AlgebraicGeometry.RegularProperCurveCat
+
+variable {k : Type u} [Field k] {X Y Z : RegularProperCurveCat k}
+
+/-- The involution of the function field `k(X)` given by an involution `w` of the curve `X`. -/
+noncomputable def involutionAlgEquiv (w : X ⟶ X) (hw : w ≫ w = 𝟙 X) :
+    X.toScheme.functionField ≃ₐ[k] X.toScheme.functionField :=
+  have h : (w.hom.functionFieldAlgHom k).comp (w.hom.functionFieldAlgHom k) = .id k _ := by
+    simpa using congrArg (fun f : X ⟶ X ↦ f.hom.functionFieldAlgHom k) hw
+  .ofAlgHom (w.hom.functionFieldAlgHom k) (w.hom.functionFieldAlgHom k) h h
+
+/-- The automorphism of `k(X)` given by `w` is the pullback of rational functions along `w`. -/
+@[simp]
+theorem involutionAlgEquiv_apply (w : X ⟶ X) (hw : w ≫ w = 𝟙 X) (a : X.toScheme.functionField) :
+    involutionAlgEquiv w hw a = w.hom.functionFieldMap a :=
+  Scheme.Hom.functionFieldAlgHom_apply ..
+
+/-- The automorphism of `k(X)` given by an involution of `X` is an involution. -/
+theorem involutionAlgEquiv_mul_self (w : X ⟶ X) (hw : w ≫ w = 𝟙 X) :
+    involutionAlgEquiv w hw * involutionAlgEquiv w hw = 1 :=
+  AlgEquiv.self_trans_symm (involutionAlgEquiv w hw)
+
+/-- The twisted action on `k(X) ⊗ M`, in terms of the pullback along `1` or `w`. -/
+private theorem quadraticTwistAction_involutionAlgEquiv (w : X ⟶ X) (hw : w ≫ w = 𝟙 X)
+    {M : Type u} [Field M] [Algebra k M] (δ : (M ≃ₐ[k] M) →* ℤˣ) (g : M ≃ₐ[k] M)
+    (z : X.toScheme.functionField ⊗[k] M) :
+    (involutionAlgEquiv w hw).quadraticTwistAction (involutionAlgEquiv_mul_self w hw) δ g z =
+      Algebra.TensorProduct.map ((if δ g = 1 then 𝟙 X else w).hom.functionFieldAlgHom k)
+        (AlgHom.id k M) (Algebra.TensorProduct.congr (1 : _ ≃ₐ[k] _) g z) := by
+  induction z with
+  | add x y hx hy => simp only [map_add, hx, hy]
+  | tmul a c =>
+    split_ifs with h <;>
+      simp [h, Algebra.TensorProduct.congr_apply, Scheme.Hom.functionFieldAlgHom_apply]
+
+/-! ### The twisted conjugation -/
+
+section TwistedConj
+
+variable [SmoothOfRelativeDimension 1 (X.toScheme ↘ Spec (.of k))]
+  [GeometricallyIntegral (X.toScheme ↘ Spec (.of k))]
+  [SmoothOfRelativeDimension 1 (Y.toScheme ↘ Spec (.of k))]
+  [GeometricallyIntegral (Y.toScheme ↘ Spec (.of k))]
+  (w : X ⟶ X) (hw : w ≫ w = 𝟙 X) (v : Y ⟶ Y)
+  {M : Type u} [Field M] [Algebra k M] (δ : (M ≃ₐ[k] M) →* ℤˣ)
+
+/-- **The conjugation of `X_M` twisted by `w` along `δ`**: the conjugation by `g`, preceded by `w`
+when `δ g = -1`. -/
+noncomputable def twistedConj (g : M ≃ₐ[k] M) :
+    (X.baseChange M).toScheme ⟶ (X.baseChange M).toScheme :=
+  (baseChangeMap M (if δ g = 1 then 𝟙 X else w)).hom ≫ X.baseChangeConj g
+
+/-- The twisted conjugation is the cocycle followed by the conjugation. -/
+theorem twistedConj_def (g : M ≃ₐ[k] M) : twistedConj w δ g =
+    (baseChangeMap M (if δ g = 1 then 𝟙 X else w)).hom ≫ X.baseChangeConj g :=
+  (rfl)
+
+variable {δ} in
+/-- The twisted conjugation is the conjugation at the kernel of `δ`. -/
+theorem twistedConj_of_eq_one {g : M ≃ₐ[k] M} (hg : δ g = 1) :
+    twistedConj w δ g = X.baseChangeConj g := by
+  simp [twistedConj_def, hg]
+
+variable {δ} in
+/-- The twisted conjugation is `w` followed by the conjugation off the kernel of `δ`. -/
+theorem twistedConj_of_ne_one {g : M ≃ₐ[k] M} (hg : δ g ≠ 1) :
+    twistedConj w δ g = (baseChangeMap M w).hom ≫ X.baseChangeConj g := by
+  simp [twistedConj_def, hg]
+
+/-- The twisted conjugation by `g` lies over the action of `g` on `Spec M`. -/
+@[reassoc]
+theorem twistedConj_over (g : M ≃ₐ[k] M) :
+    twistedConj w δ g ≫ ((X.baseChange M).toScheme ↘ Spec (.of M)) =
+      ((X.baseChange M).toScheme ↘ Spec (.of M)) ≫ Spec.map (CommRingCat.ofHom (g : M →+* M)) := by
+  rw [twistedConj_def, Category.assoc, baseChangeConj_over, comp_over_assoc]
+
+/-- The twisted conjugation by the identity is the identity. -/
+@[simp]
+theorem twistedConj_one : twistedConj w δ 1 = 𝟙 _ := by
+  simp [twistedConj_def]
+
+include hw in
+/-- The twisted conjugations form an action, because `w` is an involution defined over `k`. -/
+theorem twistedConj_mul (g h : M ≃ₐ[k] M) :
+    twistedConj w δ (g * h) = twistedConj w δ g ≫ twistedConj w δ h := by
+  have hmul : (if δ (g * h) = 1 then 𝟙 X else w) =
+      (if δ g = 1 then 𝟙 X else w) ≫ (if δ h = 1 then 𝟙 X else w) := by
+    rw [map_mul]
+    rcases Int.units_eq_one_or (δ g) with hg | hg <;>
+      rcases Int.units_eq_one_or (δ h) with hh | hh <;> simp [hg, hh, hw]
+  simp only [twistedConj_def, hmul, ← baseChangeMap_comp_baseChangeMap, comp_hom, Category.assoc,
+    baseChangeConj_mul, baseChangeMap_hom_baseChangeConj_assoc]
+
+/-- A morphism intertwining two involutions is equivariant for the twisted conjugations. -/
+@[reassoc]
+theorem twistedConj_baseChangeMap {f : X ⟶ Y} (hf : w ≫ f = f ≫ v) (g : M ≃ₐ[k] M) :
+    twistedConj w δ g ≫ (baseChangeMap M f).hom = (baseChangeMap M f).hom ≫ twistedConj v δ g := by
+  have h : (if δ g = 1 then 𝟙 X else w) ≫ f = f ≫ (if δ g = 1 then 𝟙 Y else v) := by
+    split_ifs <;> simp [hf]
+  rw [twistedConj_def, twistedConj_def, Category.assoc, ← baseChangeMap_hom_baseChangeConj,
+    ← Category.assoc, ← Category.assoc, ← comp_hom, ← comp_hom, baseChangeMap_comp_baseChangeMap,
+    baseChangeMap_comp_baseChangeMap, h]
+
+end TwistedConj
+
+/-! ### The twist -/
+
+variable [PerfectField k] [GeometricallyIntegral (X.toScheme ↘ Spec (.of k))]
+  [GeometricallyIntegral (Y.toScheme ↘ Spec (.of k))]
+  [GeometricallyIntegral (Z.toScheme ↘ Spec (.of k))]
+  (w : X ⟶ X) (hw : w ≫ w = 𝟙 X) (v : Y ⟶ Y) (hv : v ≫ v = 𝟙 Y)
+  {M : Type u} [Field M] [Algebra k M] [FiniteDimensional k M] (δ : (M ≃ₐ[k] M) →* ℤˣ)
+
+/-- The function field of the quadratic twist, as an object of `FunctionFieldCat k`. -/
+private noncomputable def twistField : FunctionFieldCat k :=
+  letI := ((involutionAlgEquiv w hw).isField_quadraticTwist_of_isIntegrallyClosedIn
+    (involutionAlgEquiv_mul_self w hw) δ
+      isIntegrallyClosedIn_functionField_of_geometricallyIntegral).toField
+  .of ((involutionAlgEquiv w hw).quadraticTwist (involutionAlgEquiv_mul_self w hw) δ)
+    (.of_algEquiv_quadraticTwist _ _ δ .refl Scheme.IsCurveOver.isFunctionField)
+
+/-- `twistField` is the quadratic twist of `k(X)`, by definition. -/
+private noncomputable def twistFieldEquiv :
+    twistField w hw δ ≃ₐ[k]
+      (involutionAlgEquiv w hw).quadraticTwist (involutionAlgEquiv_mul_self w hw) δ :=
+  .refl
+
+/-- **The quadratic twist `X^δ` of a curve `X` with an involution `w`** along a sign character `δ`
+of the finite extension `M / k`: the regular proper curve over `k` whose function field is the
+quadratic twist of `k(X)` by `w` along `δ` (`quadraticTwistFunctionFieldEquiv`). When `M / k` is
+Galois it is characterized by `existsUnique_iso_quadraticTwist`. -/
+noncomputable def quadraticTwist : RegularProperCurveCat k :=
+  (twoChartModelFunctor k).obj (op (twistField w hw δ))
+
+/-- The function field of the twist `X^δ` is the quadratic twist of `k(X)`. -/
+noncomputable def quadraticTwistFunctionFieldEquiv :
+    (quadraticTwist w hw δ).toScheme.functionField ≃ₐ[k]
+      (involutionAlgEquiv w hw).quadraticTwist (involutionAlgEquiv_mul_self w hw) δ :=
+  (twoChartModel.functionFieldEquiv (transcendental_modelGenerator (twistField w hw δ))).trans
+    (twistFieldEquiv w hw δ)
+
+variable [IsGalois k M]
+
+/-- **The twist of a geometrically integral curve is geometrically integral.** -/
+instance : GeometricallyIntegral ((quadraticTwist w hw δ).toScheme ↘ Spec (.of k)) :=
+  have := SmoothOfRelativeDimension.smooth 1 ((quadraticTwist w hw δ).toScheme ↘ Spec (.of k))
+  Scheme.geometricallyIntegral_of_isIntegrallyClosedIn_functionField _ <|
+    .of_algEquiv_quadraticTwist _ _ δ (quadraticTwistFunctionFieldEquiv w hw δ)
+      isIntegrallyClosedIn_functionField_of_geometricallyIntegral
+
+/-- **Quadratic twists preserve the genus.** -/
+theorem genus_quadraticTwist :
+    (quadraticTwist w hw δ).toScheme.genus k = X.toScheme.genus k := by
+  rw [Scheme.genus_eq_genus_functionField_of_smooth, Scheme.genus_eq_genus_functionField_of_smooth]
+  exact genus_eq_of_algEquiv_quadraticTwist _ _ δ (quadraticTwistFunctionFieldEquiv w hw δ)
+    Scheme.IsCurveOver.isFunctionField isIntegrallyClosedIn_functionField_of_geometricallyIntegral
+
+attribute [local instance] Algebra.TensorProduct.rightAlgebra
+
+/-- The identification of the function fields of `X^δ` and `X` over `M`. -/
+private noncomputable def twistTensorEquiv :
+    (quadraticTwist w hw δ).toScheme.functionField ⊗[k] M ≃ₐ[M] X.toScheme.functionField ⊗[k] M :=
+  (AlgEquiv.ofCommutes (e := (Algebra.TensorProduct.congr
+    (quadraticTwistFunctionFieldEquiv w hw δ) (1 : M ≃ₐ[k] M)).toRingEquiv) fun c ↦ by
+      simp [Algebra.TensorProduct.right_algebraMap_apply]).trans <|
+    (involutionAlgEquiv w hw).quadraticTwistBaseChangeEquiv (involutionAlgEquiv_mul_self w hw) δ
+
+/-- **The twist becomes isomorphic to `X` over `M`**: the isomorphism `φ : X^δ_M ≅ X_M` given by the
+identification `k(X^δ) ⊗ M ≃ k(X) ⊗ M`. Its compatibility with conjugation is
+`baseChangeConj_quadraticTwistBaseChangeIso_hom`. -/
+noncomputable def quadraticTwistBaseChangeIso :
+    (quadraticTwist w hw δ).baseChange M ≅ X.baseChange M :=
+  baseChangeIsoOfAlgEquiv (twistTensorEquiv w hw δ).symm
+
+/-! ### The cocycle -/
+
+/-- The identification of the function fields over `M` carries the twisted action to `1 ⊗ g`. -/
+private theorem twistTensorEquiv_symm_quadraticTwistAction (g : M ≃ₐ[k] M)
+    (z : X.toScheme.functionField ⊗[k] M) :
+    (twistTensorEquiv w hw δ).symm ((involutionAlgEquiv w hw).quadraticTwistAction
+        (involutionAlgEquiv_mul_self w hw) δ g z) =
+      Algebra.TensorProduct.congr (1 : _ ≃ₐ[k] _) g ((twistTensorEquiv w hw δ).symm z) := by
+  obtain ⟨z, rfl⟩ := (twistTensorEquiv w hw δ).surjective z
+  rw [AlgEquiv.symm_apply_apply, AlgEquiv.symm_apply_eq]
+  simp only [twistTensorEquiv, AlgEquiv.trans_apply]
+  rw [← AlgEquiv.quadraticTwistBaseChangeEquiv_tensorProductCongr]
+  congr 1
+  induction z with
+  | add x y hx hy => simp only [map_add, hx, hy]
+  | tmul a c => simp [Algebra.TensorProduct.congr_apply]
+
+/-- **The cocycle of the twist.** The isomorphism `φ : X^δ_M ≅ X_M` carries the conjugation by `g`
+to the twisted conjugation by `g`. -/
+@[reassoc]
+theorem baseChangeConj_quadraticTwistBaseChangeIso_hom (g : M ≃ₐ[k] M) :
+    (quadraticTwist w hw δ).baseChangeConj g ≫ (quadraticTwistBaseChangeIso w hw δ).hom.hom =
+      (quadraticTwistBaseChangeIso w hw δ).hom.hom ≫ twistedConj w δ g := by
+  rw [twistedConj_def]
+  refine baseChange_hom_ext_of_functionFieldMap (by simp [baseChangeConj_over]) fun z ↦ ?_
+  simp only [Scheme.Hom.functionFieldMap_comp, ConcreteCategory.comp_apply,
+    quadraticTwistBaseChangeIso, functionFieldMap_baseChangeIsoOfAlgEquiv_hom,
+    functionFieldMap_baseChangeConj, functionFieldMap_baseChangeMap]
+  rw [← twistTensorEquiv_symm_quadraticTwistAction, quadraticTwistAction_involutionAlgEquiv]
+
+/-- The inverse of `φ` carries the twisted conjugation by `g` to the conjugation by `g`. -/
+@[reassoc]
+theorem twistedConj_quadraticTwistBaseChangeIso_inv (g : M ≃ₐ[k] M) :
+    twistedConj w δ g ≫ (quadraticTwistBaseChangeIso w hw δ).inv.hom =
+      (quadraticTwistBaseChangeIso w hw δ).inv.hom ≫ (quadraticTwist w hw δ).baseChangeConj g := by
+  calc _ = (quadraticTwistBaseChangeIso w hw δ).inv.hom ≫
+        ((quadraticTwistBaseChangeIso w hw δ).hom.hom ≫ twistedConj w δ g) ≫
+          (quadraticTwistBaseChangeIso w hw δ).inv.hom := by simp
+    _ = _ := by rw [← baseChangeConj_quadraticTwistBaseChangeIso_hom]; simp
+
+/-! ### Morphisms into and between twists -/
+
+/-- **Morphisms between twists.** An `M`-morphism `X_M ⟶ Y_M` commuting with the twisted
+conjugations descends to a unique `k`-morphism `X^δ ⟶ Y^δ`. -/
+theorem existsUnique_quadraticTwist_hom (f : X.baseChange M ⟶ Y.baseChange M)
+    (hf : ∀ g, twistedConj w δ g ≫ f.hom = f.hom ≫ twistedConj v δ g) :
+    ∃! f' : quadraticTwist w hw δ ⟶ quadraticTwist v hv δ,
+      baseChangeMap M f' ≫ (quadraticTwistBaseChangeIso v hv δ).hom =
+        (quadraticTwistBaseChangeIso w hw δ).hom ≫ f := by
+  simp_rw [← Iso.eq_comp_inv, Category.assoc]
+  refine existsUnique_baseChangeMap_eq _ fun g ↦ ?_
+  simp only [comp_hom, Category.assoc, baseChangeConj_quadraticTwistBaseChangeIso_hom_assoc,
+    reassoc_of% (hf g), twistedConj_quadraticTwistBaseChangeIso_inv]
+
+/-- **Uniqueness of the twist.** A curve `Y` over `k` with an isomorphism `ψ : Y_M ≅ X_M` carrying
+the conjugation to the twisted conjugation is isomorphic to `X^δ`, by exactly one isomorphism
+compatible with `ψ`. -/
+theorem existsUnique_iso_quadraticTwist (ψ : Y.baseChange M ≅ X.baseChange M)
+    (hψ : ∀ g, Y.baseChangeConj g ≫ ψ.hom.hom = ψ.hom.hom ≫ twistedConj w δ g) :
+    ∃! e : Y ≅ quadraticTwist w hw δ,
+      baseChangeMap M e.hom ≫ (quadraticTwistBaseChangeIso w hw δ).hom = ψ.hom := by
+  simp_rw [← Iso.eq_comp_inv]
+  refine existsUnique_iso_baseChangeMap_eq (ψ ≪≫ (quadraticTwistBaseChangeIso w hw δ).symm)
+    fun g ↦ ?_
+  simp only [Iso.trans_hom, Iso.symm_hom, comp_hom, Category.assoc, reassoc_of% (hψ g),
+    twistedConj_quadraticTwistBaseChangeIso_inv]
+
+variable {w v} in
+/-- **Functoriality of the twist.** A morphism of curves intertwining two involutions induces a
+morphism between their twists. -/
+noncomputable def quadraticTwistMap (f : X ⟶ Y) (hf : w ≫ f = f ≫ v) :
+    quadraticTwist w hw δ ⟶ quadraticTwist v hv δ :=
+  (existsUnique_quadraticTwist_hom w hw v hv δ (baseChangeMap M f)
+    (twistedConj_baseChangeMap w v δ hf)).choose
+
+/-- Over `M`, the morphism of twists induced by `f` is the base change of `f`. -/
+@[reassoc (attr := simp)]
+theorem baseChangeMap_quadraticTwistMap (f : X ⟶ Y) (hf : w ≫ f = f ≫ v) :
+    baseChangeMap M (quadraticTwistMap hw hv δ f hf) ≫ (quadraticTwistBaseChangeIso v hv δ).hom =
+      (quadraticTwistBaseChangeIso w hw δ).hom ≫ baseChangeMap M f :=
+  (existsUnique_quadraticTwist_hom w hw v hv δ (baseChangeMap M f)
+    (twistedConj_baseChangeMap w v δ hf)).choose_spec.1
+
+variable {w hw v hv δ} in
+/-- Morphisms into a twist agree if they agree over `M`, read in `Y_M`. -/
+theorem quadraticTwist_hom_ext {f f' : X ⟶ quadraticTwist v hv δ}
+    (h : baseChangeMap M f ≫ (quadraticTwistBaseChangeIso v hv δ).hom =
+      baseChangeMap M f' ≫ (quadraticTwistBaseChangeIso v hv δ).hom) : f = f' :=
+  baseChangeMap_injective M ((cancel_mono _).1 h)
+
+/-- The identity induces the identity of the twist. -/
+@[simp]
+theorem quadraticTwistMap_id : quadraticTwistMap hw hw δ (𝟙 X) (by simp) = 𝟙 _ :=
+  quadraticTwist_hom_ext (by simp)
+
+/-- The morphism of twists induced by a composite is the composite of the morphisms of twists. -/
+@[reassoc (attr := simp)]
+theorem quadraticTwistMap_comp_quadraticTwistMap (u : Z ⟶ Z) (hu : u ≫ u = 𝟙 Z) (f : X ⟶ Y)
+    (hf : w ≫ f = f ≫ v) (f' : Y ⟶ Z) (hf' : v ≫ f' = f' ≫ u) :
+    quadraticTwistMap hw hv δ f hf ≫ quadraticTwistMap hv hu δ f' hf' =
+      quadraticTwistMap hw hu δ (f ≫ f') (by rw [reassoc_of% hf, hf', Category.assoc]) :=
+  quadraticTwist_hom_ext (by simp [← baseChangeMap_comp_baseChangeMap])
+
+/-- **The involution of the twist** induced by `w`. -/
+noncomputable def quadraticTwistInvolution : quadraticTwist w hw δ ⟶ quadraticTwist w hw δ :=
+  quadraticTwistMap hw hw δ w rfl
+
+/-- Over `M`, the involution of the twist is `w`. -/
+@[reassoc (attr := simp)]
+theorem baseChangeMap_quadraticTwistInvolution :
+    baseChangeMap M (quadraticTwistInvolution w hw δ) ≫ (quadraticTwistBaseChangeIso w hw δ).hom =
+      (quadraticTwistBaseChangeIso w hw δ).hom ≫ baseChangeMap M w :=
+  baseChangeMap_quadraticTwistMap ..
+
+/-- The induced endomorphism of the twist is again an involution. -/
+@[simp]
+theorem quadraticTwistInvolution_comp_self :
+    quadraticTwistInvolution w hw δ ≫ quadraticTwistInvolution w hw δ = 𝟙 _ :=
+  quadraticTwist_hom_ext <| by
+    rw [← baseChangeMap_comp_baseChangeMap, Category.assoc, baseChangeMap_quadraticTwistInvolution,
+      baseChangeMap_quadraticTwistInvolution_assoc, baseChangeMap_comp_baseChangeMap, hw]
+    simp
+
+/-- The morphisms of twists commute with the induced involutions. -/
+@[reassoc]
+theorem quadraticTwistInvolution_comp_quadraticTwistMap (f : X ⟶ Y) (hf : w ≫ f = f ≫ v) :
+    quadraticTwistInvolution w hw δ ≫ quadraticTwistMap hw hv δ f hf =
+      quadraticTwistMap hw hv δ f hf ≫ quadraticTwistInvolution v hv δ := by
+  simp [quadraticTwistInvolution, hf]
+
+/-! ### Fixed points -/
+
+/-- **A rational point fixed by the involution gives a rational point of the twist.** If
+`x : Spec k ⟶ X` is a rational point with `w(x) = x`, then exactly one rational point of `X^δ`
+corresponds to `x` over `M`. -/
+theorem existsUnique_quadraticTwist_point (x : Spec (.of k) ⟶ X.toScheme)
+    (hx : x ≫ (X.toScheme ↘ Spec (.of k)) = 𝟙 _) (hwx : x ≫ w.hom = x) :
+    ∃! x' : Spec (.of k) ⟶ (quadraticTwist w hw δ).toScheme, ∃ hx',
+      baseChangePoint x' hx' ≫ (quadraticTwistBaseChangeIso w hw δ).hom.hom =
+        baseChangePoint x hx := by
+  have hσ (g : M ≃ₐ[k] M) : baseChangePoint x hx ≫ twistedConj w δ g =
+      Spec.map (CommRingCat.ofHom (g : M →+* M)) ≫ baseChangePoint x hx := by
+    have h : x ≫ (if δ g = 1 then 𝟙 X else w).hom = x := by split_ifs <;> simp [hwx]
+    rw [twistedConj_def, baseChangePoint_baseChangeMap_assoc, ← baseChangePoint_baseChangeConj]
+    simp only [h]
+  obtain ⟨x', ⟨hx', h⟩, huniq⟩ := existsUnique_baseChangePoint_eq
+    (baseChangePoint x hx ≫ (quadraticTwistBaseChangeIso w hw δ).inv.hom) (by simp) fun g ↦ by
+      rw [Category.assoc, ← twistedConj_quadraticTwistBaseChangeIso_inv, reassoc_of% (hσ g)]
+  refine ⟨x', ⟨hx', by simp [h]⟩, ?_⟩
+  rintro x'' ⟨hx'', h''⟩
+  exact huniq x'' ⟨hx'', by simp [← h'']⟩
+
+end TauCeti.AlgebraicGeometry.RegularProperCurveCat
