@@ -103,7 +103,8 @@ private theorem exists_finiteDimensional_mk_mem_of_orientation
     ∃ V : Submodule ℝ (compactlySupportedDeRhamCohomology I M l), FiniteDimensional ℝ V ∧
       ∀ φ : compactlySupportedClosedForms I M l,
         _root_.tsupport (α := E [⋀^Fin l]→L[ℝ] ℝ) φ.val.val ⊆ K → mk I l φ ∈ V := by
-  obtain ⟨W, hKW, hW, hWfin⟩ := exists_opens_finiteDimensional_deRhamCohomology (I := I) hK
+  obtain ⟨W, hKW, -, hW, hWfin⟩ := exists_opens_finiteDimensional_deRhamCohomology (I := I) hK
+    (V := ⊤) (subset_univ K)
   have : LocallyCompactSpace H := I.locallyCompactSpace
   have : LocallyCompactSpace W := ChartedSpace.locallyCompactSpace H W
   have := hWfin k
