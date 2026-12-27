@@ -30,6 +30,8 @@ pre-return tail probabilities when singletons are measurable, and is infinite at
 A measurable state-space map intertwining two Markov kernels projects recurrence and bounds the
 target mean return time from above whenever target singletons are measurable.
 
+With measurable singletons, the chain started at `x` almost surely never visits `y` exactly when `x`
+does not reach `y` (`ProbabilityTheory.Kernel.ae_forall_ne_iff_not_reaches`).
 Every state reachable from a recurrent state is recurrent and hits the original state
 almost surely. Consequently a recurrent communicating class is closed. In an irreducible
 chain with a recurrent state, every state is hit almost surely from every initial law, and almost
@@ -377,19 +379,22 @@ theorem IsRecurrent.ae_hittingAfter_ne_top_of_reaches (hx : κ.IsRecurrent x)
   by_contra hy
   exact hn.ne' (measure_mono_null (Set.singleton_subset_iff.mpr hy) (ae_iff.mp hrows))
 
+/-- The chain started at `x` almost surely never visits `y` exactly when `x` does not reach `y`. -/
+theorem ae_forall_ne_iff_not_reaches :
+    (∀ᵐ ω ∂markovChainLaw (Measure.dirac x) κ, ∀ n, ω n ≠ y) ↔ ¬ κ.Reaches x y := by
+  rw [ae_all_iff, reaches_def, not_exists]
+  refine forall_congr' fun n => ?_
+  rw [ae_iff, ← Measure.dirac_bind (κ ^ n).measurable x,
+    ← Measure.markovChainLaw_setOf_apply_eq_comp]
+  simp
+
 /-- Every state reachable from a recurrent state can reach it back. -/
 theorem IsRecurrent.reaches_of_reaches (hx : κ.IsRecurrent x) (hxy : κ.Reaches x y) :
     κ.Reaches y x := by
   by_contra hyx
-  have hzero : ∀ n : ℕ, markovChainLaw (Measure.dirac y) κ {ω | ω n = x} = 0 := by
-    intro n
-    rw [Measure.markovChainLaw_setOf_apply_eq_comp, Measure.dirac_bind (κ ^ n).measurable]
-    exact nonpos_iff_eq_zero.mp (not_lt.mp fun h => hyx ((reaches_def y x).mpr ⟨n, h⟩))
-  have havoid : ∀ᵐ ω ∂markovChainLaw (Measure.dirac y) κ, ∀ n, ω n ≠ x :=
-    ae_all_iff.mpr fun n => ae_iff.mpr (by simpa using hzero n)
   have hhit := hx.ae_hittingAfter_ne_top_of_reaches hxy
   have : ∀ᵐ _ ∂markovChainLaw (Measure.dirac y) κ, False := by
-    filter_upwards [havoid, hhit] with ω hω hH
+    filter_upwards [ae_forall_ne_iff_not_reaches.mpr hyx, hhit] with ω hω hH
     exact hH (Function.hittingAfter_eq_top_iff.mpr fun n _ => hω n)
   exact (Filter.Eventually.exists this).elim fun _ h => h
 

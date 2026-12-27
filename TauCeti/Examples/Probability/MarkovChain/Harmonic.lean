@@ -54,11 +54,8 @@ end Group
 is not irreducible: it does not reach `false` from `true`. -/
 example : (Kernel.const Bool (Measure.dirac true)).HasLiouvilleProperty ∧
     ¬ (Kernel.const Bool (Measure.dirac true)).IsIrreducible Measure.count := by
-  have hconst : Kernel.const Bool (Measure.dirac true) =
-      Kernel.deterministic (fun _ : Bool => true) measurable_const := by
-    ext1 x
-    rw [Kernel.const_apply, Kernel.deterministic_apply]
-  rw [hconst, Kernel.hasLiouvilleProperty_iff_exists_forall_reaches,
+  rw [Kernel.const_dirac_eq_deterministic true,
+    Kernel.hasLiouvilleProperty_iff_exists_forall_reaches,
     Kernel.isIrreducible_count_iff_forall_reaches]
   simp only [Kernel.reaches_deterministic]
   refine ⟨⟨true, fun _ => ⟨1, rfl⟩⟩, fun h => ?_⟩
