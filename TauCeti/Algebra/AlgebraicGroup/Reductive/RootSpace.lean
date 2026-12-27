@@ -184,26 +184,18 @@ theorem lieSubalgebra_definingIdeal_le_center_iff
       T.definingIdeal.lieSubalgebra (B := k) = ⊤ := by
   refine ⟨fun hT ↦ ?_, fun hT x hx ↦ (LieModule.mem_maxTrivSubmodule k _ _ _).mpr fun y ↦
     T.lie_eq_zero_of_mem_lieSubalgebra_definingIdeal (hT ▸ LieSubalgebra.mem_top y) hx⟩
-  -- The differential of a root is nonzero on some tangent vector of `T`, which is central.
-  have hw : Derivation.nontrivialAdjointWeights T.coordinateMap.hom = ∅ := by
-    refine Set.eq_empty_of_forall_notMem fun χ hχ ↦ ?_
-    rw [Derivation.mem_nontrivialAdjointWeights] at hχ
-    obtain ⟨e, he⟩ := SplitTorus.exists_derivation_ne_zero (R := k) (B := k) hχ.1
-    refine hχ.2 ((Submodule.eq_bot_iff _).mpr fun x hx ↦ ?_)
-    have h :=
-      Derivation.lie_cotangentDualLieEquiv_symm_derivationComp_of_mem_adjointWeightSpace e hx
-    have hc : Derivation.cotangentDualLieEquiv.symm
-        (derivationComp (B := k) T.coordinateMap.hom e) ∈
-          LieAlgebra.center k (Dual k (Bialgebra.CotangentSpace k H)) := by
-      refine (LieEquiv.apply_mem_center_iff _).mpr (hT ?_)
-      rw [lieSubalgebra_definingIdeal]
-      exact ⟨e, derivationCompLieHom_apply _ _⟩
-    rw [← lie_skew, (LieModule.mem_maxTrivSubmodule k _ _ _).mp hc x, neg_zero] at h
-    exact (smul_eq_zero.mp h.symm).resolve_left he
-  rw [Derivation.nontrivialAdjointWeights_eq_empty_iff] at hw
+  -- Some tangent vector of `T` centralizes only the zero weight space. It is central, so the zero
+  -- weight space is everything.
+  obtain ⟨e, he⟩ := T.exists_regular
+  have hc : Derivation.cotangentDualLieEquiv.symm
+      (derivationComp (B := k) T.coordinateMap.hom e) ∈
+        LieAlgebra.center k (Dual k (Bialgebra.CotangentSpace k H)) := by
+    refine (LieEquiv.apply_mem_center_iff _).mpr (hT ?_)
+    rw [lieSubalgebra_definingIdeal]
+    exact ⟨e, derivationCompLieHom_apply _ _⟩
   refine eq_top_iff.mpr fun d _ ↦ ?_
   have h := (T.mem_adjointWeightSpace_one_iff hH (x := Derivation.cotangentLinearEquiv.symm d)).mp
-    (hw ▸ Submodule.mem_top)
+    (he _ (by rw [← lie_skew, (LieModule.mem_maxTrivSubmodule k _ _ _).mp hc _, neg_zero]))
   rwa [LinearEquiv.apply_symm_apply] at h
 
 private theorem finrank_adjointWeightSpace_eq_one_of_isAlgClosed

@@ -164,7 +164,7 @@ theorem IsEllipticIn.levi_eq_top_of_le_parabolic (hI : I.IsNormal)
   obtain ⟨u, hu, hw⟩ := W.exists_mem_invariants_sub_mem (v := ⟨_, hlI⟩)
     fun γ ↦ by
       rw [hW, AddSubgroupClass.coe_sub, MonoidHom.comp_apply, hI.coe_adjointRepresentation_apply]
-      exact l.adjointRepresentation_derivationComp_sub_mem_of_mem_parabolic (hP γ.property)
+      exact l.adjointRepresentation_derivationComp_sub_mem_of_mem_parabolic (hP γ.property) _
   rw [hW, AddSubgroupClass.coe_sub] at hw
   exact l.levi_eq_top_of_derivationComp_sub_mem
     (isEllipticIn_quotientPointsSubgroup_iff.mp h u u.property <|
