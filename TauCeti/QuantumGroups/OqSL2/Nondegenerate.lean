@@ -10,7 +10,7 @@ public import TauCeti.QuantumGroups.OqSL2.PairedAction
 import TauCeti.QuantumGroups.QuantumInteger.Factorial
 import TauCeti.QuantumGroups.UqSl2.ComulPow
 import TauCeti.QuantumGroups.UqSl2.PBW
-import Mathlib.LinearAlgebra.Vandermonde
+import TauCeti.LinearAlgebra.Vandermonde
 
 /-!
 # Nondegeneracy of the Hopf pairing of `U_q(sl₂)` and `O_q(SL₂)`
@@ -30,8 +30,6 @@ As a consequence, the paired action is fully faithful: a linear map between two
   `U_q(sl₂)`, because `[n]_q = 0`.
 * `TauCeti.UqSl2.hopfPairing_b_pow_eq_zero`: if `[n]_q! = 0`, then `b ^ n` pairs to zero with all
   of `U_q(sl₂)`.
-* `TauCeti.UqSl2.tensor_eq_of_forall_tensorComponent_hopfPairing_eq`: for generic `q`, an element
-  of `N ⊗ O_q(SL₂)` is determined by its contractions with the functionals `⟨x, -⟩`.
 * `TauCeti.Comodule.Hom.ofPairedAction`: for generic `q`, a linear map intertwining the paired
   actions, as a comodule morphism.
 
@@ -518,22 +516,16 @@ theorem hopfPairing_flip_injective (hgen : IsGenericQuantumParameter q) :
   -- Separate the remaining terms by their distinct ratios `q ^ n q^(-j₀) q^k₀` (Vandermonde).
   set T := c.support.filter fun x => x.2 = (x₁.2.1, x₁.2.2)
   have hq0 : q ≠ 0 := hgen.ne_zero
-  have hinj : Function.Injective fun i : Fin T.card =>
-      q ^ (T.equivFin.symm i : ℤ × ℕ × ℕ).1 * q⁻¹ ^ x₁.2.1 * q ^ x₁.2.2 := by
-    intro i i' h
-    have hT := (Finset.mem_filter.mp (T.equivFin.symm i).property).right
-    have hT' := (Finset.mem_filter.mp (T.equivFin.symm i').property).right
-    exact T.equivFin.symm.injective (Subtype.ext (Prod.ext (hgen.zpow_injective
-      (by simpa [hq0] using h)) (hT.trans hT'.symm)))
-  let W : ℤ × ℕ × ℕ → ℂ := fun x => c x * ((q ^ x.1) ^ x₁.2.1 * quantumFactorial q x₁.2.1 *
-    quantumFactorial q x₁.2.2 * (β : ℂ) ^ x₁.2.1 * ((β⁻¹ : ℂˣ) : ℂ) ^ x₁.2.2)
-  have hv := Matrix.eq_zero_of_forall_pow_sum_mul_pow_eq_zero
-    (v := fun i : Fin T.card => W (T.equivFin.symm i)) hinj fun l => by
-      rw [← key l, ← Finset.sum_coe_sort T]
-      exact Equiv.sum_comp T.equivFin.symm
-        (fun x : T => W x * (q ^ (x : ℤ × ℕ × ℕ).1 * q⁻¹ ^ x₁.2.1 * q ^ x₁.2.2) ^ (l : ℕ))
-  have h₁ := congrFun hv (T.equivFin ⟨x₁, Finset.mem_filter.mpr ⟨hx₁, rfl⟩⟩)
-  simp [W, Finsupp.mem_support_iff.mp hx₁, quantumFactorial_ne_zero hgen, hq0, β.ne_zero] at h₁
+  have hθ : Set.InjOn (fun x : ℤ × ℕ × ℕ =>
+      q ^ x.1 * q⁻¹ ^ x₁.2.1 * q ^ x₁.2.2) T := by
+    intro x hx y hy h
+    have hx' := (Finset.mem_filter.mp hx).2
+    have hy' := (Finset.mem_filter.mp hy).2
+    exact Prod.ext (hgen.zpow_injective (by simpa [hq0] using h)) (hx'.trans hy'.symm)
+  have hθne : q ^ x₁.1 * q⁻¹ ^ x₁.2.1 * q ^ x₁.2.2 ≠ 0 := by simp [hq0]
+  have h₁ := TauCeti.eq_zero_of_forall_ge_sum_mul_pow_eq_zero (m₀ := 0) hθ
+    (fun l _ => key l) (Finset.mem_filter.mpr ⟨hx₁, rfl⟩) hθne
+  simp [Finsupp.mem_support_iff.mp hx₁, quantumFactorial_ne_zero hgen, hq0, β.ne_zero] at h₁
 
 /-- **Degeneracy at roots of unity.** If `[n]_q! = 0`, then `b ^ n` pairs to zero with every
 element of `U_q(sl₂)`. -/
@@ -573,18 +565,6 @@ theorem hopfPairing_flip_injective_iff :
     rw [OqSL2.monomialBasis_apply, OqSL2.monomial_natCast] at this
     simpa using this
   exact hb (hinj (LinearMap.ext fun y => by simpa using hopfPairing_b_pow_eq_zero hn y))
-
-/-- For a generic parameter, an element of `N ⊗ O_q(SL₂)` is determined by its contractions with
-the functionals `⟨x, -⟩`, `x ∈ U_q(sl₂)`. -/
-theorem tensor_eq_of_forall_tensorComponent_hopfPairing_eq (hgen : IsGenericQuantumParameter q)
-    {N : Type*} [AddCommMonoid N] [Module ℂ N] {w w' : N ⊗[ℂ] OqSL2 q}
-    (h : ∀ x, LinearMap.tensorComponent (hopfPairing hq β x) w =
-      LinearMap.tensorComponent (hopfPairing hq β x) w') : w = w' := by
-  let := Module.addCommMonoidToAddCommGroup ℂ (M := N)
-  let := Module.Free.of_divisionRing ℂ N
-  exact tensor_eq_of_forall_tensorComponent_family_eq
-    (fun x => hopfPairing hq β x) (fun h => hopfPairing_flip_injective hq β hgen
-      (LinearMap.ext fun x => h x)) h
 
 end TauCeti.UqSl2
 

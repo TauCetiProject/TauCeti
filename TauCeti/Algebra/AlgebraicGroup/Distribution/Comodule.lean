@@ -133,19 +133,19 @@ theorem Hom.toDistributionLinearMap_comp (g : Hom R A N P) (f : Hom R A M N) :
 /-- **Comodule morphisms are the linear maps over the algebra of distributions**, when the
 distributions separate the functions and the target is a projective module. This is the
 analogue for the distributions of `TauCeti.Comodule.Hom.convolutionLinearEquiv`, with inverse
-built as in `LinearMap.toComoduleHom`. -/
+using `Hom.ofCoactComponent` for the separating family of distributions. -/
 def Hom.distributionLinearEquiv [Module.Projective R N]
     (hsep : ∀ a : A, (∀ μ ∈ distributionAlgebra R A, μ.ofConv a = 0) → a = 0) :
     Hom R A M N ≃ₗ[R] (M →ₗ[distributionAlgebra R A] N) where
   toFun := Hom.toDistributionLinearMap
   invFun g :=
-    { toLinearMap := g.restrictScalars R
-      map_coact := by
-        ext m
-        refine tensor_eq_of_forall_mem_distributionAlgebra_tensorComponent_eq hsep fun μ hμ ↦ ?_
-        simp only [LinearMap.comp_apply, LinearMap.tensorComponent_map, LinearMap.comp_id]
-        simpa only [LinearMap.restrictScalars_apply, distributionAlgebra_smul] using
-          g.map_smul ⟨μ, hμ⟩ m }
+    Hom.ofCoactComponent
+      (fun μ : distributionAlgebra R A => (μ : ConvolutionDual R A).ofConv)
+      (fun {a b} h => sub_eq_zero.mp (hsep (a - b) fun μ hμ => by
+        rw [map_sub, h ⟨μ, hμ⟩, sub_self]))
+      (g.restrictScalars R) fun μ m => by
+        simpa only [LinearMap.restrictScalars_apply, coactComponent_apply,
+          distributionAlgebra_smul] using g.map_smul μ m
   left_inv f := by ext; simp
   right_inv g := by ext; simp
   map_add' f g := by ext; simp
