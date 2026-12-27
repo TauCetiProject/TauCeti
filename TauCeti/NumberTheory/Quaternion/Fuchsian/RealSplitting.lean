@@ -14,6 +14,7 @@ import Mathlib.RingTheory.SimpleRing.Matrix
 import TauCeti.Algebra.CentralSimple.SkolemNoether
 import TauCeti.Algebra.Quaternion.Definite
 import TauCeti.Algebra.Quaternion.CentralSimple
+import TauCeti.Algebra.Quaternion.MatrixSplitting
 import TauCeti.Algebra.Quaternion.SpecialLinear
 import TauCeti.NumberTheory.HilbertSymbol.Archimedean
 import TauCeti.NumberTheory.NumberField.InfinitePlace.Basic
@@ -245,10 +246,9 @@ theorem splitting_star (x : ℍ[k,a,b]) :
 /-- The trace of the splitting is the reduced trace `x + star x = 2 x.re` read through the place. -/
 @[simp]
 theorem trace_splitting (x : ℍ[k,a,b]) : (S.splitting x).trace = 2 * S.place x.re := by
-  have h := congrArg S.splitting (_root_.QuaternionAlgebra.self_add_star' x)
-  rw [map_add, splitting_star, Matrix.adjugate_fin_two_eq_trace_smul_one_sub, add_sub_cancel,
-    splitting_coe] at h
-  simpa [Matrix.algebraMap_eq_diagonal, map_ofNat] using congrFun₂ h 0 0
+  rw [← S.realAlgEquiv_map, _root_.QuaternionAlgebra.trace_apply_eq_reducedTrace_of_algEquiv_matrix,
+    _root_.QuaternionAlgebra.reducedTrace_apply]
+  simp [QuaternionAlgebra.re_map]
 
 /-- **The scalar quaternions are the quaternions with scalar image.** The splitting sends `x` to a
 real scalar matrix exactly when `x` is a scalar of `k`. -/
