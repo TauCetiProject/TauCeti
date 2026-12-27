@@ -56,12 +56,12 @@ namespace MonoidHom
 /-- **Conjugate primes.** The inertia subgroup of a conjugate prime `σ • Q` lies in the kernel of
 `ρ` exactly when that of `Q` does: it is the conjugate `σ I_Q σ⁻¹`, and the kernel is normal. -/
 theorem inertia_smul_le_ker_iff {G R H : Type*} [Group G] [Ring R] [MulSemiringAction G R]
-    [Group H] (ρ : G →* H) (σ : G) (Q : Ideal R) :
+    [MulOneClass H] (ρ : G →* H) (σ : G) (Q : Ideal R) :
     (σ • Q).inertia G ≤ ρ.ker ↔ Q.inertia G ≤ ρ.ker :=
   ρ.normal_ker.inertia_smul_le_iff σ Q
 
 variable {G : Type*} [Group G] (R : Type*) [CommRing R] [MulSemiringAction G R]
-  {H : Type*} [Group H]
+  {H : Type*} [MulOneClass H]
 
 /-- A homomorphism `ρ : G →* H` is **unramified at** `ℓ`, for an action of `G` on the commutative
 ring `R`, if for every prime `Q` of `R` lying over the ideal `(ℓ)` of `ℤ`, the inertia subgroup
@@ -93,25 +93,26 @@ theorem isUnramifiedAt_iff_natCast_mem (hℓ : ℓ.Prime) :
   rw [Ideal.liesOver_span_iff hQ.ne_top (Nat.prime_iff_prime_int.1 hℓ), map_natCast]
 
 /-- If every element killed by `ρ` is killed by `τ`, then `τ` is unramified wherever `ρ` is. -/
-theorem IsUnramifiedAt.of_ker_le {H' : Type*} [Group H'] {τ : G →* H'} (h : ρ.IsUnramifiedAt R ℓ)
-    (hker : ρ.ker ≤ τ.ker) : τ.IsUnramifiedAt R ℓ :=
+theorem IsUnramifiedAt.of_ker_le {H' : Type*} [MulOneClass H'] {τ : G →* H'}
+    (h : ρ.IsUnramifiedAt R ℓ) (hker : ρ.ker ≤ τ.ker) : τ.IsUnramifiedAt R ℓ :=
   fun Q hQ hQℓ ↦ (h Q hQ hQℓ).trans hker
 
 /-- **Change of target.** Composing with any homomorphism `f : H →* H'`, such as a change of
 coefficients `GL₂(A) →* GL₂(B)`, preserves unramifiedness. -/
-theorem IsUnramifiedAt.comp {H' : Type*} [Group H'] (h : ρ.IsUnramifiedAt R ℓ) (f : H →* H') :
-    (f.comp ρ).IsUnramifiedAt R ℓ :=
+theorem IsUnramifiedAt.comp {H' : Type*} [MulOneClass H'] (h : ρ.IsUnramifiedAt R ℓ)
+    (f : H →* H') : (f.comp ρ).IsUnramifiedAt R ℓ :=
   h.of_ker_le fun g hg ↦ by simp [(mem_ker).1 hg]
 
 /-- Composing with an injective homomorphism neither creates nor destroys ramification. -/
-theorem isUnramifiedAt_comp_iff_of_injective {H' : Type*} [Group H'] {f : H →* H'}
+theorem isUnramifiedAt_comp_iff_of_injective {H' : Type*} [MulOneClass H'] {f : H →* H'}
     (hf : Function.Injective f) : (f.comp ρ).IsUnramifiedAt R ℓ ↔ ρ.IsUnramifiedAt R ℓ := by
-  rw [IsUnramifiedAt, IsUnramifiedAt, ker_comp_of_injective ρ f hf]
+  simp only [isUnramifiedAt_iff_forall_apply_eq_one, coe_comp, Function.comp_apply,
+    map_eq_one_iff f hf]
 
 /-- **Conjugating the representation.** Conjugating `ρ` by an element of `H`, for instance by an
 invertible matrix, does not change whether it is unramified at `ℓ`. -/
 @[simp]
-theorem isUnramifiedAt_conj_iff (M : H) :
+theorem isUnramifiedAt_conj_iff {H : Type*} [Group H] {ρ : G →* H} (M : H) :
     ((MulAut.conj M : H →* H).comp ρ).IsUnramifiedAt R ℓ ↔ ρ.IsUnramifiedAt R ℓ :=
   isUnramifiedAt_comp_iff_of_injective (MulAut.conj M).injective
 
