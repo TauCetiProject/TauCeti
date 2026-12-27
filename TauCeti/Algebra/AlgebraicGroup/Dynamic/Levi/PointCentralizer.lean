@@ -36,8 +36,9 @@ every `R`-algebra, including those in which `1 - uⁿ` becomes `0`.
 * `TauCeti.Cocharacter.pointCentralizer_singleton_pointsHom_eq_centralizerHopfIdeal`: the
   centralizer of `l(u)` is the centralizer of a homomorphism from a diagonalizable group.
 * `TauCeti.Cocharacter.pointCentralizer_singleton_pointsHom`: the case of the dynamic Levi subgroup.
-* `TauCeti.Cocharacter.smooth_quotient_pointCentralizer_singleton_pointsHom`: smoothness over a
-  field.
+* `TauCeti.Cocharacter.smooth_quotient_pointCentralizer_singleton_pointsHom_of_isUnit`: the
+  centralizer of `l(u)` in a smooth group is smooth. Over a field this is the instance
+  `TauCeti.Cocharacter.smooth_quotient_pointCentralizer_singleton_pointsHom`.
 
 ## References
 
@@ -116,9 +117,9 @@ theorem pointCentralizer_singleton_pointsHom_eq_centralizerHopfIdeal {u : Rˣ}
   refine HopfIdeal.eq_of_forall_quotientPointsSubgroup_eq (H := .of R H) fun A ↦ ?_
   ext g
   rw [HopfIdeal.mem_quotientPointsSubgroup_pointCentralizer_iff, Set.forall_mem_singleton,
-    mapValue_pointsHom, CommHopfAlgCat.mem_quotientPointsSubgroup_iff]
-  refine Iff.trans ⟨fun hg ↦ ?_, fun hg ↦ ?_⟩
-    (forall_congr' fun x ↦ imp_congr_left HopfIdeal.mem_toIdeal)
+    mapValue_pointsHom, CommHopfAlgCat.mem_quotientPointsSubgroup_iff_toIdeal_le_ker,
+    AlgHom.toRingHom_eq_coe]
+  refine ⟨fun hg ↦ ?_, fun hg ↦ ?_⟩
   · refine (centralizerHopfIdeal_le_ker_iff _ g).2 fun B _ _ φ t ↦ ?_
     let v : Bˣ := Units.map (t.ofConv : MonoidAlgebra R Rˣ →* B)
       ((MonoidAlgebra.of R Rˣ).toHomUnits u)
@@ -152,12 +153,22 @@ theorem pointCentralizer_singleton_pointsHom {u : Rˣ}
     exact HopfIdeal.ext fun x ↦ by simp [Subsingleton.elim x 0]
   have hinj : Function.Injective (zpowersHom Rˣ u) := by
     refine (injective_iff_map_eq_one _).2 fun n hn ↦ ?_
+    rw [zpowersHom_apply] at hn
     by_contra h
-    exact not_isUnit_zero (M₀ := R) (by simpa [show u ^ n.toAdd = 1 from hn] using hu n.toAdd h)
+    exact not_isUnit_zero (M₀ := R) (by simpa [hn] using hu n.toAdd (toAdd_eq_zero.not.2 h))
   rw [pointCentralizer_singleton_pointsHom_eq_centralizerHopfIdeal l fun n hn ↦
       hu n (by rintro rfl; exact hn (zpow_zero u)),
     centralizerHopfIdeal_mapDomainBialgHom_comp_eq_of_injective _ _ hinj,
     leviDefiningHopfIdeal_eq_centralizerHopfIdeal]
+
+/-- **The centralizer of a value of a cocharacter of a smooth group is smooth**, if `1 - uⁿ` is a
+unit whenever `uⁿ ≠ 1`. -/
+theorem smooth_quotient_pointCentralizer_singleton_pointsHom_of_isUnit [Algebra.Smooth R H] {u : Rˣ}
+    (hu : ∀ n : ℤ, u ^ n ≠ 1 → IsUnit (1 - ((u ^ n : Rˣ) : R))) :
+    Algebra.Smooth R (H ⧸ (HopfIdeal.pointCentralizer {pointsHom R l u}).toIdeal) := by
+  rw [pointCentralizer_singleton_pointsHom_eq_centralizerHopfIdeal l hu]
+  exact (smoothCommHopfAlgProperty_iff _).mp <|
+    smoothCommHopfAlgProperty_quotient_centralizerHopfIdeal (H := FiniteTypeCommHopfAlgCat.of R H) _
 
 end CommRing
 
@@ -165,10 +176,8 @@ end CommRing
 `l(u)` may have finite order. -/
 instance smooth_quotient_pointCentralizer_singleton_pointsHom {K H : Type*} [Field K] [CommRing H]
     [HopfAlgebra K H] [Algebra.Smooth K H] (l : H →ₐc[K] LaurentPolynomial K) (u : Kˣ) :
-    Algebra.Smooth K (H ⧸ (HopfIdeal.pointCentralizer {pointsHom K l u}).toIdeal) := by
-  rw [pointCentralizer_singleton_pointsHom_eq_centralizerHopfIdeal l fun n hn ↦
-    (sub_ne_zero.2 (Ne.symm (Units.val_eq_one.not.2 hn))).isUnit]
-  exact (smoothCommHopfAlgProperty_iff _).mp <|
-    smoothCommHopfAlgProperty_quotient_centralizerHopfIdeal (H := FiniteTypeCommHopfAlgCat.of K H) _
+    Algebra.Smooth K (H ⧸ (HopfIdeal.pointCentralizer {pointsHom K l u}).toIdeal) :=
+  smooth_quotient_pointCentralizer_singleton_pointsHom_of_isUnit l fun _ hn ↦
+    (sub_ne_zero.2 (Ne.symm (Units.val_eq_one.not.2 hn))).isUnit
 
 end TauCeti.Cocharacter

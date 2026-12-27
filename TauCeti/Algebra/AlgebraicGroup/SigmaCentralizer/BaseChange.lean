@@ -8,7 +8,7 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.BaseChange
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.PointCentralizer
 public import TauCeti.Algebra.AlgebraicGroup.SigmaCentralizer.Basic
-public import TauCeti.RingTheory.Etale.Torsor.GaloisMap
+public import TauCeti.RingTheory.Etale.Torsor.Basic
 import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.PointsIso
 import TauCeti.Algebra.AlgebraicGroup.Hopf.NormCentralizer
 
@@ -95,6 +95,7 @@ variable {A}
 
 /-- The bijection `sigmaCentralizerBaseChangePointsMulEquiv` is induced by the map `A ⊗[R] S → A`,
 `a ⊗ s ↦ a ι(s)`. -/
+@[simp]
 theorem coe_sigmaCentralizerBaseChangePointsMulEquiv
     (y : WithConv (baseChange (K := T) (sigmaCentralizer σ δ) →ₐ[T] A)) :
     (sigmaCentralizerBaseChangePointsMulEquiv ι hσ hg δ hJ A y : WithConv (T ⊗[R] H →ₐ[T] A)) =
@@ -142,7 +143,8 @@ private theorem ofInjective_quotientPointsHom_mapValue_eq {A : Type v} {B : Type
         (AlgHom.mapValue φ x) =
       sigmaCentralizerBaseChangePointsMulEquiv ι hσ hg δ hJ B (AlgHom.mapValue φ y) :=
   Subtype.ext <| by
-    rw [← mapValue_sigmaCentralizerBaseChangePointsMulEquiv, ← hxy]
+    rw [← mapValue_sigmaCentralizerBaseChangePointsMulEquiv, ← hxy, MonoidHom.ofInjective_apply,
+      MonoidHom.ofInjective_apply, coe_quotientPointsHom, coe_quotientPointsHom]
     exact BialgHom.mapDomain_mapValue_apply (mkQuotient _ _).hom φ x
 
 /-- **The `σ`-centralizer is a form of the centralizer of the twisted norm.** Let `S / R` be a

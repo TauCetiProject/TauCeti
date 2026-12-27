@@ -28,7 +28,7 @@ multiple always exists.
 * `TauCeti.SlopeProtorus.leviDefiningHopfIdeal_eq_centralizerHopfIdeal_of_character_one_comp_eq`: if
   `r ν = l` with `r ≠ 0`, then the centralizer of `ν` is the dynamic Levi subgroup of `l`.
 * `TauCeti.SlopeProtorus.exists_leviDefiningHopfIdeal_eq_centralizerHopfIdeal`: in a group of finite
-  type the centralizer of every `ν` is a dynamic Levi subgroup.
+  type the centralizer of every `ν` is the dynamic Levi subgroup of a positive multiple of `ν`.
 
 ## References
 
@@ -72,12 +72,14 @@ theorem leviDefiningHopfIdeal_eq_centralizerHopfIdeal_of_character_one_comp_eq
   rw [← centralizerHopfIdeal_character_comp l one_ne_zero, h, centralizerHopfIdeal_scale_comp ν hr]
 
 /-- In an affine group of finite type, the centralizer of every homomorphism `ν` from the slope
-protorus is the dynamic Levi subgroup of a cocharacter, namely of a positive multiple of `ν`. -/
+protorus is the dynamic Levi subgroup of a cocharacter `l` that is a positive multiple `n ν`. -/
 theorem exists_leviDefiningHopfIdeal_eq_centralizerHopfIdeal [Algebra.FiniteType R H]
     (ν : H →ₐc[R] CoordinateRing R) :
-    ∃ l : H →ₐc[R] LaurentPolynomial R, leviDefiningHopfIdeal l = centralizerHopfIdeal ν := by
+    ∃ n : ℕ, 0 < n ∧ ∃ l : H →ₐc[R] LaurentPolynomial R,
+      (character R 1).comp l = (scale R n).comp ν ∧
+        leviDefiningHopfIdeal l = centralizerHopfIdeal ν := by
   obtain ⟨n, hn, l, hl, -⟩ := exists_pos_existsUnique_character_one_comp_eq ν
-  exact ⟨l, leviDefiningHopfIdeal_eq_centralizerHopfIdeal_of_character_one_comp_eq
+  exact ⟨n, hn, l, hl, leviDefiningHopfIdeal_eq_centralizerHopfIdeal_of_character_one_comp_eq
     (Nat.cast_ne_zero.2 hn.ne') hl⟩
 
 end TauCeti.SlopeProtorus

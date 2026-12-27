@@ -44,7 +44,8 @@ become isomorphic over `Breve E` if and only if `b` is basic.
 * `TauCeti.MaxUnramifiedCompletion.smooth_frobeniusCentralizer`: smoothness.
 * `TauCeti.MaxUnramifiedCompletion.frobeniusCentralizerBaseChangeIso`: the isomorphism over
   `Breve E` of `J_b` with the centralizer of `ν_b`, described on points by
-  `mapDomain_mkQuotient_comp_frobeniusCentralizerBaseChangeIso_inv` in the same namespace.
+  `mapDomain_mkQuotient_comp_frobeniusCentralizerBaseChangeIso_inv` and, in the other direction, by
+  `mapValue_productMap_frobeniusCentralizerPointsMulEquiv_mapDomain_hom` in the same namespace.
 * `TauCeti.MaxUnramifiedCompletion.nonempty_baseChange_frobeniusCentralizer_iso_iff_isBasic`: `J_b`
   and `G` are isomorphic over `Breve E` if and only if the class of `b` is basic.
 
@@ -207,7 +208,7 @@ theorem smooth_frobeniusCentralizer [Algebra.Smooth E H] {π : (Breve E)ˣ}
     Algebra.Smooth E (frobeniusCentralizer b₀) := by
   -- Over `Breve E` the group becomes the centralizer of the point `l(π)`.
   let i := CommHopfAlgCat.sigmaCentralizerBaseChangeIso (T := Breve E)
-    (unramifiedExtensionEmbedding E r) (fun _ ↦ rfl) (mem_zpowers_frobeniusAlgEquiv _ _) b₀
+    (unramifiedExtensionEmbedding E r) (fun _ ↦ by simp) (mem_zpowers_frobeniusAlgEquiv _ _) b₀
     (congrArg (fun x ↦ HopfIdeal.pointCentralizer {x}) (twistedNorm_orderOf_eq h))
   have := Cocharacter.smooth_quotient_pointCentralizer_singleton_pointsHom (K := Breve E)
     (H := Breve E ⊗[E] H) l π
@@ -251,7 +252,8 @@ noncomputable def frobeniusCentralizerBaseChangeIso :
         (BialgHom.centralizerHopfIdeal (R := Breve E) (H := Breve E ⊗[E] H)
           (newtonHom (AlgHom.mapValue (unramifiedExtensionEmbedding E r) b₀))) :=
   CommHopfAlgCat.sigmaCentralizerBaseChangeIso (T := Breve E) (unramifiedExtensionEmbedding E r)
-    (fun _ ↦ rfl) (mem_zpowers_frobeniusAlgEquiv _ _) b₀ (pointCentralizer_twistedNorm_eq hπ hϖ h)
+    (fun _ ↦ by simp) (mem_zpowers_frobeniusAlgEquiv _ _) b₀
+    (pointCentralizer_twistedNorm_eq hπ hϖ h)
 
 /-- On points, the isomorphism `frobeniusCentralizerBaseChangeIso`, followed by the inclusion of the
 centralizer of `ν_b` into `G_{Breve E}`, sends `g ∈ G(A ⊗[E] Breve E)` with `b σ(g) = g b` to its
@@ -272,6 +274,28 @@ theorem mapDomain_mkQuotient_comp_frobeniusCentralizerBaseChangeIso_inv {A : Typ
   unfold frobeniusCentralizerBaseChangeIso
   exact (CommHopfAlgCat.mapDomain_mkQuotient_comp_sigmaCentralizerBaseChangeIso_inv
     (T := Breve E) ..).trans (CommHopfAlgCat.coe_sigmaCentralizerBaseChangePointsMulEquiv ..)
+
+/-- On points, `frobeniusCentralizerBaseChangeIso` sends a point `x` of the centralizer of `ν_b`
+over a `Breve E`-algebra `A` to the point `g ∈ G(A ⊗[E] Breve E)` of `J_b` whose image in `G(A)`
+under the multiplication `A ⊗[E] Breve E → A` is `x`. -/
+theorem mapValue_productMap_frobeniusCentralizerPointsMulEquiv_mapDomain_hom {A : Type w}
+    [CommRing A] [Algebra E A] [Algebra (Breve E) A] [IsScalarTower E (Breve E) A]
+    (x : WithConv (_root_.CommHopfAlgCat.quotient (.of (Breve E) (Breve E ⊗[E] H))
+      (BialgHom.centralizerHopfIdeal (R := Breve E) (H := Breve E ⊗[E] H)
+        (newtonHom (AlgHom.mapValue (unramifiedExtensionEmbedding E r) b₀))) →ₐ[Breve E] A)) :
+    AlgHom.baseChangePointsMulEquiv (k := E) (K := Breve E)
+        (AlgHom.mapValue (Algebra.TensorProduct.productMap (.id E A)
+            (IsScalarTower.toAlgHom E (Breve E) A))
+          (frobeniusCentralizerPointsMulEquiv h (hϖ ▸ hπ.isUniformizer_valuation.val_lt_one.ne) A
+            ((AlgHom.baseChangePointsMulEquiv (k := E)).symm
+              (BialgHom.mapDomain (frobeniusCentralizerBaseChangeIso hπ hϖ h).hom.hom x)))) =
+      BialgHom.mapDomain
+        (_root_.CommHopfAlgCat.mkQuotient (.of (Breve E) (Breve E ⊗[E] H)) _).hom x := by
+  rw [coe_frobeniusCentralizerPointsMulEquiv, AlgHom.mapValue_mapValue,
+    AlgHom.productMap_comp_lTensor]
+  unfold frobeniusCentralizerBaseChangeIso
+  exact (CommHopfAlgCat.coe_sigmaCentralizerBaseChangePointsMulEquiv ..).symm.trans
+    (CommHopfAlgCat.coe_sigmaCentralizerBaseChangePointsMulEquiv_mapDomain_hom (T := Breve E) ..)
 
 include hπ hϖ h in
 /-- **`J_b` is a form of `G` exactly when `b` is basic.** Let `G` be of finite type, let `ϖ` be a

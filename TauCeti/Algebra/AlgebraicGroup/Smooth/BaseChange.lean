@@ -63,7 +63,8 @@ base ring. The version for bundled finite-type coordinate rings is
 `FiniteTypeCommHopfAlgCat.smooth_baseChange_iff`. -/
 theorem CommHopfAlgCat.smooth_baseChange_iff [Module.FaithfullyFlat k K] :
     Algebra.Smooth K (CommHopfAlgCat.baseChange (K := K) H) ↔ Algebra.Smooth k H :=
-  ⟨fun h ↦ have : Algebra.Smooth K (K ⊗[k] H) := h
+  ⟨fun _ ↦ have : Algebra.Smooth K (K ⊗[k] H) :=
+      Algebra.Smooth.of_equiv (CommHopfAlgCat.baseChangeAlgEquiv (K := K) H)
     Algebra.Smooth.of_smooth_tensorProduct_of_faithfullyFlat K, fun _ ↦ inferInstance⟩
 
 /-- The base change of a smooth closed subgroup is smooth. -/
