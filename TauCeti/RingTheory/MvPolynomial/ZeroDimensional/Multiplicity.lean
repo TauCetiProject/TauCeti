@@ -199,9 +199,9 @@ theorem pointMultiplicity_eq_finrank_of_vanishingIdeal_le_radical {I : Ideal (Mv
       rw [add_sub_cancel] at this
       exact this
     rw [pointMultiplicity_eq_finrank_localization P hP]
-    exact (LinearEquiv.ofBijective (IsScalarTower.toAlgHom K _ (Localization.AtPrime P)).toLinearMap
-      (IsLocalization.atUnits _ P.primeCompl hunit (S := Localization.AtPrime P)).bijective
-      ).finrank_eq.symm
+    let e : (MvPolynomial σ K ⧸ I) ≃ₗ[MvPolynomial σ K ⧸ I] Localization.AtPrime P :=
+      (IsLocalization.atUnits _ P.primeCompl hunit).toLinearEquiv
+    exact (e.restrictScalars K).finrank_eq.symm
   · -- The ideal of `a` is maximal, so `I.radical` is `⊤`, or it is that ideal and contains `I`.
     have hI : I = ⊤ := by
       by_contra hI
