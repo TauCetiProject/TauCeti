@@ -53,6 +53,8 @@ the empty set is the whole space by its universal definition.
   recession cone.
 * `Bornology.IsVonNBounded.recessionCone_eq_bot`: a nonempty von Neumann bounded set has zero
   recession cone.
+* `TauCeti.mem_asymptoticCone_of_frequently_add_smul_mem`: a set that meets the translates
+  `K + t • v` of a bounded set `K` for arbitrarily large `t` has the asymptotic direction `v`.
 * `Convex.isOpen_inter_convexHull_frontier`: the part of an open convex set lying in the convex
   hull of its frontier is open.
 * `AffineMap.eventually_mem_atBot_iff`: the backward-ray eventual-membership criterion.
@@ -258,14 +260,34 @@ open Filter Topology
 variable {V : Type*} [AddCommGroup V] [Module ℝ V] [TopologicalSpace V]
   [IsTopologicalAddGroup V] [ContinuousSMul ℝ V]
 
+/-- If a set contains, along some `t i → ∞`, points `y + t i • v` with `y` in a fixed bounded set
+frequently often, then `v` is an asymptotic direction of the set. -/
+theorem _root_.TauCeti.mem_asymptoticCone_of_frequently_add_smul_mem {ι : Type*} {l : Filter ι}
+    {t : ι → ℝ} (ht : Tendsto t l atTop) {P K : Set V} (hK : Bornology.IsVonNBounded ℝ K) {v : V}
+    (h : ∃ᶠ i in l, ∃ y ∈ K, y + t i • v ∈ P) : v ∈ asymptoticCone ℝ P := by
+  obtain ⟨-, y₀, hy₀, -⟩ := h.exists
+  have hy (i : ι) : ∃ y ∈ K, (∃ y ∈ K, y + t i • v ∈ P) → y + t i • v ∈ P := by
+    by_cases hi : ∃ y ∈ K, y + t i • v ∈ P
+    · obtain ⟨y, hyK, hyP⟩ := hi
+      exact ⟨y, hyK, fun _ ↦ hyP⟩
+    · exact ⟨y₀, hy₀, fun hi' ↦ (hi hi').elim⟩
+  choose y hyK hyP using hy
+  -- The points are `t i • (v + (t i)⁻¹ • y i)`, and `(t i)⁻¹ • y i → 0`.
+  have hlim : Tendsto (fun i ↦ v + (t i)⁻¹ • y i) l (𝓝 v) := by
+    simpa using tendsto_const_nhds.add
+      (hK.smul_tendsto_zero (.of_forall hyK) ht.inv_tendsto_atTop)
+  rw [mem_asymptoticCone_iff]
+  refine (ht.atTop_smul_nhds_tendsto_asymptoticNhds hlim).frequently ?_
+  refine (h.and_eventually (ht.eventually_ne_atTop 0)).mono fun i hi ↦ ?_
+  rw [smul_add, smul_inv_smul₀ hi.2, add_comm]
+  exact hyP i hi.1
+
 /-- The direction of a ray contained in a set is an asymptotic direction of the set. -/
 theorem _root_.TauCeti.mem_asymptoticCone_of_forall_add_smul_mem {P : Set V} {p v : V}
-    (h : ∀ t : ℝ, 0 ≤ t → p + t • v ∈ P) : v ∈ asymptoticCone ℝ P := by
-  rw [mem_asymptoticCone_iff]
-  refine tendsto_id.atTop_smul_const_tendsto_asymptoticNhds v
-    |>.asymptoticNhds_vadd_const p |>.frequently (Eventually.frequently ?_)
-  filter_upwards [eventually_ge_atTop 0] with t ht
-  simpa [vadd_eq_add, add_comm] using h t ht
+    (h : ∀ t : ℝ, 0 ≤ t → p + t • v ∈ P) : v ∈ asymptoticCone ℝ P :=
+  TauCeti.mem_asymptoticCone_of_frequently_add_smul_mem tendsto_id
+    (Bornology.isVonNBounded_singleton p)
+    ((eventually_ge_atTop 0).mono fun t ht ↦ ⟨p, rfl, h t ht⟩).frequently
 
 /-- For a nonempty closed convex set, recession and asymptotic directions coincide. -/
 theorem _root_.Convex.recessionCone_eq_asymptoticCone {P : Set V}

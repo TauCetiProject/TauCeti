@@ -132,20 +132,13 @@ theorem isDecentPoint_pointsMulEquiv_symm_zpow (σ : L ≃ₐ[E] L) (π : Lˣ) (
 
 /-- The identity of `G(L)` is decent of every positive period, with the trivial cocharacter. -/
 theorem isDecentPoint_one (σ : L ≃ₐ[E] L) (π : Lˣ) (hr : 0 < r) :
-    IsDecentPoint (H := H) σ π 1 r
-      ((Bialgebra.unitBialgHom L (LaurentPolynomial L)).comp (Bialgebra.counitBialgHom L _)) where
+    IsDecentPoint (H := H) σ π 1 r (trivialCocharacter L (L ⊗[E] H)) where
   pos := hr
-  scalarConjCocharacter_pow_eq := by
-    refine BialgHom.coe_toAlgHom_injective
-      (Algebra.TensorProduct.ext_ring (AlgHom.ext fun h ↦ ?_))
-    ext n
-    simp [← LaurentPolynomial.C_eq_algebraMap, Algebra.smul_def, LaurentPolynomial.C_apply,
-      apply_ite]
-    split_ifs <;> simp_all
+  scalarConjCocharacter_pow_eq := BialgHom.scalarConjCocharacter_trivialCocharacter _
   twistedNorm_eq := by
     rw [MonoidHom.twistedNorm_one, map_one]
     ext h
-    simp [pointsHom_apply]
+    simp
 
 namespace IsDecentPoint
 

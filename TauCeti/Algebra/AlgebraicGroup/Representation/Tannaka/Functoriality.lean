@@ -11,6 +11,7 @@ public import TauCeti.Algebra.AlgebraicGroup.Hopf.Map
 public import TauCeti.Algebra.AlgebraicGroup.Representation.Tannaka.BaseChange
 public import TauCeti.Algebra.AlgebraicGroup.Representation.Tannaka.Equivalence
 public import TauCeti.Algebra.AlgebraicGroup.Representation.Tannaka.Evaluation
+public import TauCeti.Algebra.AlgebraicGroup.Representation.Tannaka.FiberFunctor
 public import TauCeti.Algebra.Coalgebra.Comodule.Finite.Corestrict.StrongMonoidal
 public import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.Corestrict
 public import TauCeti.CategoryTheory.Monoidal.Whiskering
@@ -52,6 +53,8 @@ same order (`bialgHomOfFunctor_comp`), while the maps of points compose in the o
 
 * `TauCeti.Tannaka.fiberLinearEquiv`: the fibre comparison of `e` at a comodule.
 * `TauCeti.Tannaka.tensorAutRestrict`: restriction of tensor automorphisms along `U`.
+* `TauCeti.Tannaka.fiberFunctorTensorAutEquiv_tensorAutMapOfIso`: over commutative rings it is the
+  general map `CategoryTheory.Functor.tensorAutMapOfIso`.
 * `TauCeti.Tannaka.tensorAutRestrict_id` and `TauCeti.Tannaka.tensorAutRestrict_comp`: its
   identity and composition laws.
 * `TauCeti.Tannaka.pointsMapOfFunctor`: restriction along `U` as a natural map of points
@@ -303,6 +306,64 @@ theorem tensorAutMapValue_tensorAutRestrict (f : A →ₐ[R] B)
     (scalarExtensionComponent_tensorAutRestrict_comp_baseChange U e A η M).symm
 
 end Restrict
+
+section FiberFunctor
+
+variable {R : Type u} [CommRing R]
+variable {H₁ : Type v} [Semiring H₁] [Bialgebra R H₁]
+variable {H₂ : Type w} [Semiring H₂] [Bialgebra R H₂]
+variable (U : FGComoduleCat.{u, v, u} R H₁ ⥤ FGComoduleCat.{u, w, u} R H₂) [U.LaxMonoidal]
+variable (e : U ⋙ forget₂ (FGComoduleCat.{u, w, u} R H₂) (SemimoduleCat.{u} R) ≅
+    forget₂ (FGComoduleCat.{u, v, u} R H₁) (SemimoduleCat.{u} R)) [NatTrans.IsMonoidal e.hom]
+variable (ι : U ⋙ FGComoduleCat.moduleFiberFunctor R H₂ ≅ FGComoduleCat.moduleFiberFunctor R H₁)
+  [NatTrans.IsMonoidal ι.hom]
+variable (A : Type u) [CommRing A] [Algebra R A]
+
+/-- Over commutative rings, `tensorAutRestrict` is the general restriction map
+`CategoryTheory.Functor.tensorAutMapOfIso`, read through the identification
+`fiberFunctorTensorAutEquiv` of the two groups of tensor automorphisms. Here `e` and `ι` are the
+same fibre comparison, with values in semimodules and in modules. -/
+theorem fiberFunctorTensorAutEquiv_tensorAutMapOfIso
+    (h : ∀ (M : FGComoduleCat.{u, v, u} R H₁) (x : U.obj M),
+      fiberLinearEquiv U e M x = (ι.hom.app M).hom x)
+    (η : Aut (LaxMonoidalFunctor.of ((FGComoduleCat.moduleFiberFunctor R H₂).scalarExtension A))) :
+    fiberFunctorTensorAutEquiv R H₁ A (Functor.tensorAutMapOfIso U ι A η) =
+      tensorAutRestrict U e A (fiberFunctorTensorAutEquiv R H₂ A η) := by
+  refine scalarExtensionComponent_ext _ _ _ _ _ fun M ↦ ?_
+  refine (LinearMap.cancel_right
+    (LinearMap.baseChange_surjective A (fiberLinearEquiv U e M).surjective)).mp ?_
+  rw [scalarExtensionComponent_tensorAutRestrict_comp_baseChange,
+    scalarExtensionComponent_fiberFunctorTensorAutEquiv,
+    scalarExtensionComponent_fiberFunctorTensorAutEquiv,
+    Functor.tensorAutMapOfIso_apply_asIso_hom_hom_app]
+  let F := ModuleCat.extendScalars.{u, u, u} (algebraMap R A)
+  let E₁ := FGComoduleCat.scalarExtensionForgetEquiv R H₁ A M
+  let E₂ := FGComoduleCat.scalarExtensionForgetEquiv R H₂ A (U.obj M)
+  let f := (F.map (ι.hom.app M)).hom
+  let g := (η.asIso.hom.hom.app (U.obj M)).hom
+  -- The identifications with `A ⊗ M` turn the scalar extension of `ι` into that of `e`.
+  have hE (y : A ⊗[R] U.obj M) :
+      E₁ (f (E₂.symm y)) = (fiberLinearEquiv U e M).toLinearMap.baseChange A y := by
+    have hι : (fiberLinearEquiv U e M).toLinearMap = (ι.hom.app M).hom := LinearMap.ext (h M)
+    simp only [E₁, E₂, f, F, FGComoduleCat.scalarExtensionForgetEquiv_def, hι]
+    -- These terms match the goal only by unfolding the `ModuleCat` composites and the local `let`s.
+    refine (ConcreteCategory.congr_hom
+      (ModuleCat.extendScalarsAlgebraMapIso_hom_naturality (S := A) (ι.hom.app M)) _).trans ?_
+    exact congrArg ((ι.hom.app M).hom.baseChange A) ((ModuleCat.extendScalarsAlgebraMapIso
+      (S := A) ((FGComoduleCat.moduleFiberFunctor R H₂).obj (U.obj M))).toLinearEquiv
+      |>.apply_symm_apply y)
+  refine LinearMap.ext fun y ↦ ?_
+  have hy : (F.map (ι.inv.app M)).hom
+      (E₁.symm ((fiberLinearEquiv U e M).toLinearMap.baseChange A y)) = E₂.symm y :=
+    (congrArg _ ((E₁.symm_apply_eq).mpr (hE y).symm)).trans
+      (ConcreteCategory.congr_hom (F.mapIso (ι.app M)).hom_inv_id (E₂.symm y))
+  -- The term matches the goal only by unfolding the `ModuleCat` composite, the compositions of
+  -- linear maps and the local `let`s `F`, `E₁`, `E₂`, `f` and `g`. The same unfolding of `F`
+  -- and of the composite is used in `hy` above.
+  exact (congrArg (fun z ↦ E₁ (f (g z))) hy).trans
+    ((congrArg (fun z ↦ E₁ (f z)) (E₂.symm_apply_apply (g (E₂.symm y))).symm).trans (hE _))
+
+end FiberFunctor
 
 section Laws
 

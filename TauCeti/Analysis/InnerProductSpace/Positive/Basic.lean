@@ -10,6 +10,7 @@ public import Mathlib.Analysis.InnerProductSpace.StarOrder
 public import Mathlib.Analysis.InnerProductSpace.Trace
 public import TauCeti.Analysis.InnerProductSpace.Symmetric.Basic
 import Mathlib.LinearAlgebra.Center
+import TauCeti.Analysis.InnerProductSpace.QuadraticForm.OpNorm
 
 /-!
 # Elementary inequalities for positive operators
@@ -307,6 +308,20 @@ theorem forall_nonneg_mul_nonneg_iff {T : E →L[𝕜] E} :
     rw [smul_mul_assoc, one_mul]
     exact smul_nonneg hc ha
 
+/-- A positive operator with norm at most `C` has real spectrum contained in `[0, C]`. -/
+theorem IsPositive.spectrum_subset_Icc_of_norm_le [CompleteSpace E]
+    [Algebra ℝ (E →L[𝕜] E)] [IsScalarTower ℝ 𝕜 (E →L[𝕜] E)]
+    {T : E →L[𝕜] E} (hT : T.IsPositive) {C : ℝ} (h : ‖T‖ ≤ C) :
+    spectrum ℝ T ⊆ Set.Icc 0 C := by
+  intro μ hμ
+  constructor
+  · exact spectrum_nonneg_of_nonneg (𝕜 := ℝ) hT.nonneg hμ
+  · have hμ' : algebraMap ℝ 𝕜 μ ∈ spectrum 𝕜 T := spectrum.algebraMap_mem 𝕜 hμ
+    have hnorm : |μ| ≤ ‖T‖ := by
+      simpa only [RCLike.algebraMap_eq_ofReal, RCLike.norm_ofReal, Real.norm_eq_abs] using
+        spectrum.norm_le_norm_of_mem hμ'
+    exact (le_abs_self μ).trans (hnorm.trans h)
+
 /-- A positive operator dominated by `C` in the Loewner order satisfies
 `‖D x‖² ≤ ‖C‖ re ⟪D x, x⟫`. -/
 theorem norm_apply_sq_le_of_nonneg_of_le {D C : E →L[𝕜] E} (hD : 0 ≤ D) (hDC : D ≤ C)
@@ -333,15 +348,9 @@ theorem norm_apply_sq_le_of_nonneg_of_le {D C : E →L[𝕜] E} (hD : 0 ≤ D) (
 
 /-- On positive operators the operator norm is monotone for the Loewner order. -/
 theorem norm_le_norm_of_nonneg_of_le {D C : E →L[𝕜] E} (hD : 0 ≤ D) (hDC : D ≤ C) :
-    ‖D‖ ≤ ‖C‖ := by
-  refine opNorm_le_bound _ (norm_nonneg C) fun x => ?_
-  rcases (norm_nonneg (D x)).eq_or_lt with h0 | h0
-  · rw [← h0]
-    positivity
-  · have h := norm_apply_sq_le_of_nonneg_of_le hD hDC x
-    have h' := re_inner_le_norm (𝕜 := 𝕜) (D x) x
-    refine le_of_mul_le_mul_left ?_ h0
-    nlinarith [norm_nonneg C]
+    ‖D‖ ≤ ‖C‖ :=
+  norm_le_of_norm_sq_le_mul_re_inner D (norm_nonneg C)
+    (norm_apply_sq_le_of_nonneg_of_le hD hDC)
 
 /-- An operator lying between `A` and `B` in the Loewner order has norm at most `‖A‖ + ‖B - A‖`. -/
 theorem norm_le_norm_add_norm_sub_of_le_of_le {A S B : E →L[𝕜] E} (hAS : A ≤ S) (hSB : S ≤ B) :

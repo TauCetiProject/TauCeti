@@ -27,13 +27,13 @@ of `S(X)` is `0` or all of `S(X)`
 of `X` has a compact neighbourhood, so that `S(X) ≠ 0`, the representation is irreducible
 (`LinearMap.isIrreducible_schroedingerCompactlySupported`).
 
-For a finite-dimensional symplectic space `X × Y` over a nonarchimedean local field, with `Y`
-identified with the dual of `X` by `B` and `ψ` a nontrivial continuous unitary character, the
-separation hypothesis holds (`LinearMap.SeparatingLeft.eq_zero_of_forall_addChar_apply_eq_one`),
-so this is the irreducibility of the smooth Schrödinger model. It is the input that turns a
-nonzero intertwiner from an irreducible representation with central character `ψ` into an
-isomorphism in the smooth Stone–von Neumann theorem, and, with Schur's lemma, gives the model
-scalar endomorphisms.
+For a finite-dimensional symplectic space `X × Y` over a nonarchimedean local field of
+characteristic different from two, with `Y` identified with the dual of `X` by `B` and `ψ` a
+nontrivial continuous unitary character, the separation hypothesis holds
+(`LinearMap.SeparatingLeft.eq_zero_of_forall_addChar_apply_eq_one`), so this is the irreducibility
+of the smooth Schrödinger model. It is the input that turns a nonzero intertwiner from an
+irreducible representation with central character `ψ` into an isomorphism in the smooth Stone–von
+Neumann theorem, and, with Schur's lemma, gives the model scalar endomorphisms.
 
 No restriction on the residue characteristic, on the characteristic of `k`, or on Haar measures
 is needed. The operators `(0, (x, 0))` translate, `φ ↦ φ (· + x)`, and the operators
@@ -278,8 +278,8 @@ variable {F X Y k : Type*} [Field F] [Invertible (2 : F)] [AddCommGroup X] [Modu
 pairing `B : X × Y → F` of vector spaces over a field, with `X` weakly locally compact and each
 `B · y` continuous, and a nontrivial locally constant additive character `ψ`, the Schrödinger
 representation on the locally constant compactly supported functions `X → k` is irreducible. This
-applies to a finite-dimensional polarization over a nonarchimedean local field and a nontrivial
-continuous unitary character. -/
+applies to a finite-dimensional polarization over a nonarchimedean local field of characteristic
+different from two and a nontrivial continuous unitary character. -/
 theorem isIrreducible_schroedingerCompactlySupported_of_separatingLeft
     (hψ : IsLocallyConstant ψ) (hB : ∀ y, Continuous fun u ↦ B u y) (hsep : B.SeparatingLeft)
     (hψ1 : ψ ≠ 1) : (B.schroedingerCompactlySupported ψ k hψ hB).IsIrreducible :=
