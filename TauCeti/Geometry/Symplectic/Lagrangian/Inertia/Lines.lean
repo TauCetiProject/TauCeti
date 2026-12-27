@@ -7,7 +7,6 @@ module
 
 public import Mathlib.Basic.Sign.Basic
 public import TauCeti.Geometry.Symplectic.Lagrangian.Inertia.Index
-import TauCeti.Data.SignType.Basic
 import TauCeti.LinearAlgebra.QuadraticForm.Signature
 
 /-!
@@ -120,30 +119,5 @@ theorem inertiaIndex_span_singleton_smul_add (v w : V) (s t : ℝ) :
   by_cases h : σ v w = 0
   · simp [h]
   rw [sign_mul, sign_pos (sq_pos_of_ne_zero h), mul_one]
-
-/-- For three points on an affine line, the inertia index of their spans is
-the sum of the signs of the cyclic pairings. This includes coinciding points. -/
-theorem inertiaIndex_affineLine (v w : V) (r s t : ℝ) :
-    σ.inertiaIndex (ℝ ∙ (r • v + w)) (ℝ ∙ (s • v + w)) (ℝ ∙ (t • v + w)) =
-      (SignType.sign ((r - s) * σ v w) : ℤ) + SignType.sign ((s - t) * σ v w) +
-        SignType.sign ((t - r) * σ v w) := by
-  have pair (a b : ℝ) : σ (a • v + w) (b • v + w) = (a - b) * σ v w := by
-    have hw : σ w v = -σ v w := (σ.neg_eq v w).symm
-    simp [self_eq_zero, hw, add_mul, sub_eq_add_neg]
-  rw [inertiaIndex_span_singleton, pair, pair, pair]
-  exact neg_sign_triple_of_add_eq_zero _ _ _ (by ring)
-
-/-- The four-term cocycle identity for graph lines in a common slope chart.
-This specializes the four-term identity in Guillermou, §10.6, proof of Lemma 10.6.1.
-The chart need not be symplectic or even injective. -/
-theorem inertiaIndex_affineLine_cocycle (v w : V) (r s t u : ℝ) :
-    σ.inertiaIndex (ℝ ∙ (r • v + w)) (ℝ ∙ (s • v + w)) (ℝ ∙ (t • v + w)) -
-      σ.inertiaIndex (ℝ ∙ (s • v + w)) (ℝ ∙ (t • v + w)) (ℝ ∙ (u • v + w)) +
-      σ.inertiaIndex (ℝ ∙ (t • v + w)) (ℝ ∙ (u • v + w)) (ℝ ∙ (r • v + w)) -
-      σ.inertiaIndex (ℝ ∙ (u • v + w)) (ℝ ∙ (r • v + w)) (ℝ ∙ (s • v + w)) = 0 := by
-  simp only [inertiaIndex_affineLine]
-  rw [← neg_sub r t, ← neg_sub s u, neg_mul, neg_mul, Left.sign_neg, Left.sign_neg]
-  simp only [SignType.coe_neg]
-  ring
 
 end TauCeti.SymplecticForm
