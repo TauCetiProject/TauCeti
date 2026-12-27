@@ -10,7 +10,7 @@ public import Mathlib.Algebra.BigOperators.Group.Finset.Basic
 /-!
 # Basic identities for finite products and sums in monoids and groups
 
-This file complements `Mathlib.Algebra.BigOperators.Group.Finset.Basic` with three identities over
+This file complements `Mathlib.Algebra.BigOperators.Group.Finset.Basic` with identities over
 arbitrary finsets:
 
 * `Finset.mul_prod_congr` (`Finset.add_sum_congr`): if `a * f i = a * g i` for every `i ∈ s`, then
@@ -21,6 +21,10 @@ arbitrary finsets:
 * `Finset.prod_div_prod_eq_prod_div` (`Finset.sum_sub_sum_eq_sum_sub`): if two functions `a` and `b`
   into a commutative group agree on the symmetric difference of two finsets `s` and `t`, then
   `(∏ i ∈ t, b i) / (∏ i ∈ t, a i) = ∏ i ∈ s, (b i / a i)`.
+* `Finset.sum_count_eq_countP_mem`: the multiplicities in a list of the elements of a finset `s` add
+  up to the number of entries of the list lying in `s`. In Mathlib's
+  `Finset.sum_filter_count_eq_countP` the sum is over the entries of the list which satisfy a
+  predicate.
 -/
 
 public section
@@ -64,5 +68,13 @@ theorem prod_div_prod_eq_prod_div {ι G : Type*} [CommGroup G] {a b : ι → G}
     (fun i hi his ↦ by rw [ht i hi his, div_self'])
     (fun i hi hit ↦ by rw [hs i hi hit, div_self'])
     fun _ _ _ ↦ rfl
+
+/-- The multiplicities in a list `l` of the elements of a finset `s` add up to the number of
+entries of `l` lying in `s`. -/
+theorem sum_count_eq_countP_mem {ι : Type*} [DecidableEq ι] (s : Finset ι) (l : List ι) :
+    ∑ x ∈ s, l.count x = l.countP (· ∈ s) := by
+  rw [← sum_filter_count_eq_countP]
+  refine (sum_subset (fun x hx ↦ (mem_filter.mp hx).2) fun x hx hxl ↦ ?_).symm
+  exact List.count_eq_zero.mpr fun h ↦ hxl (mem_filter.mpr ⟨List.mem_toFinset.mpr h, hx⟩)
 
 end Finset

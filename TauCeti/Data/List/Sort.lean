@@ -17,8 +17,11 @@ import Mathlib.Data.List.Chain
 # Increasing lists and insertion sort
 
 A weakly increasing list stays weakly increasing after appending an entry exactly when its last
-entry, if any, is at most the new one. A list without repeated entries is strictly increasing
-exactly when it is weakly increasing (`List.Nodup.sortedLT_iff_sortedLE`).
+entry, if any, is at most the new one. A sublist of a weakly increasing list is weakly increasing
+(`List.SortedLE.sublist`); in particular, if the image of `l₁ ++ l₂` under a map is weakly
+increasing, then so is the image of `l₁` (`List.SortedLE.of_map_append_left`). A list without
+repeated entries is strictly increasing exactly when it is weakly increasing
+(`List.Nodup.sortedLT_iff_sortedLE`).
 
 For a linear order, inserting two entries into a list in either order gives the same list
 (`List.orderedInsert_comm`), and two lists which are permutations of each other have the same
@@ -61,6 +64,16 @@ theorem sortedLE_append_singleton {l : List α} {a : α} :
     (l ++ [a]).SortedLE ↔ l.SortedLE ∧ ∀ b ∈ l.getLast?, b ≤ a := by
   rw [sortedLE_iff_isChain, sortedLE_iff_isChain, isChain_append]
   cases l.getLast? <;> simp
+
+/-- A sublist of a weakly increasing list is weakly increasing. -/
+theorem SortedLE.sublist {l₁ l₂ : List α} (h : l₂.SortedLE) (hs : l₁ <+ l₂) : l₁.SortedLE :=
+  (h.pairwise.sublist hs).sortedLE
+
+/-- If the image of `l₁ ++ l₂` under a map `f` is weakly increasing, then so is the image of its
+initial part `l₁`. -/
+theorem SortedLE.of_map_append_left {β : Type*} {f : β → α} {l₁ l₂ : List β}
+    (h : ((l₁ ++ l₂).map f).SortedLE) : (l₁.map f).SortedLE :=
+  h.sublist ((sublist_append_left l₁ l₂).map f)
 
 /-- A list without repeated entries is strictly increasing exactly when it is weakly increasing. -/
 theorem Nodup.sortedLT_iff_sortedLE {α : Type*} [PartialOrder α] {l : List α} (hl : l.Nodup) :

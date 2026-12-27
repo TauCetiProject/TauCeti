@@ -239,12 +239,6 @@ theorem sortedLE_map_toLex_ofFn_prodMk {γ : Type*} [Preorder γ] {n : ℕ} (f :
   rw [map_ofFn, sortedLE_ofFn_iff]
   exact StrictMono.monotone fun i j hij => Prod.Lex.toLex_lt_toLex.mpr (.inl hij)
 
-/-- Dropping the last pair of a two-line array leaves a two-line array. -/
-theorem sortedLE_map_toLex_of_append_singleton {γ δ : Type*} [Preorder γ] [Preorder δ]
-    {ws : List (γ × δ)} {w : γ × δ} (h : ((ws ++ [w]).map toLex).SortedLE) :
-    (ws.map toLex).SortedLE :=
-  (sortedLE_append_singleton.mp (by rwa [map_append] at h)).1
-
 section PartialOrder
 
 variable [PartialOrder α]
@@ -303,7 +297,7 @@ theorem isTableauRows_robinsonSchenstedKnuth_snd {ws : List (α × β)}
   induction ws using reverseRecOn with
   | nil => simp
   | append_singleton ws w ih =>
-    have hws := sortedLE_map_toLex_of_append_singleton h
+    have hws := h.of_map_append_left
     have hP := isTableauRows_robinsonSchenstedKnuth_fst ws
     rw [robinsonSchenstedKnuth_append_singleton]
     have hle {i : ℕ} {x : α} (hx : x ∈ (robinsonSchenstedKnuth ws).2.getD i []) : x ≤ w.1 :=
@@ -362,8 +356,7 @@ theorem notMem_getD_robinsonSchenstedKnuth_snd_of_lt {ws : List (α × β)} {a :
   refine (getLast?_getD_robinsonSchenstedKnuth_snd ws a b h).2 i hi ?_
   have hne := ne_nil_of_mem ha
   have hsorted : ((robinsonSchenstedKnuth ws).2.getD i []).SortedLE :=
-    (isTableauRows_robinsonSchenstedKnuth_snd (sortedLE_map_toLex_of_append_singleton h)).sortedLE _
-      ((getD_mem_or_eq_default _ i []).resolve_right hne)
+    (isTableauRows_robinsonSchenstedKnuth_snd h.of_map_append_left).sortedLE_getD i
   rw [robinsonSchenstedKnuth_append_singleton,
     getD_appendToRow _ (rowInsertIndex_le_length_snd ws b), ite_eq_right hi.ne,
     getLast?_eq_some_getLast hne]
@@ -410,12 +403,10 @@ private theorem eq_and_robinsonSchenstedKnuth_eq_of_append_singleton {ws vs : Li
   -- Removing the last cell, in the row it was added to, recovers the earlier recording tableaux.
   have hQ : (robinsonSchenstedKnuth ws).2 = (robinsonSchenstedKnuth vs).2 := by
     rw [← dropLastOfRow_appendToRow a
-        (isTableauRows_robinsonSchenstedKnuth_snd
-          (sortedLE_map_toLex_of_append_singleton hws)).nil_notMem
+        (isTableauRows_robinsonSchenstedKnuth_snd hws.of_map_append_left).nil_notMem
         (rowInsertIndex_le_length_snd ws b), hrec, ← hk,
       dropLastOfRow_appendToRow a
-        (isTableauRows_robinsonSchenstedKnuth_snd
-          (sortedLE_map_toLex_of_append_singleton hvs)).nil_notMem
+        (isTableauRows_robinsonSchenstedKnuth_snd hvs.of_map_append_left).nil_notMem
         (hk ▸ rowInsertIndex_le_length_snd vs b)]
   exact ⟨rfl, Prod.ext hP hQ⟩
 
@@ -438,8 +429,7 @@ theorem robinsonSchenstedKnuth_injOn :
       simp at this
     -- Peel off the last pair and recurse on the earlier two-line arrays.
     obtain ⟨rfl, hrsk⟩ := eq_and_robinsonSchenstedKnuth_eq_of_append_singleton hws hvs h
-    rw [ih (sortedLE_map_toLex_of_append_singleton hws)
-      (sortedLE_map_toLex_of_append_singleton hvs) hrsk]
+    rw [ih hws.of_map_append_left hvs.of_map_append_left hrsk]
 
 /-- **Recovering the order of a two-line array**: appending `(a, b)` to a two-line array gives a
 two-line array if `a` is at least every top letter so far, and no row of the recording tableau

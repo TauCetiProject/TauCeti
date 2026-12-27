@@ -128,9 +128,9 @@ private theorem exists_length_getD_eq_of_perm_swap {ws : List (α × α)} {a b :
     have h := hperm.symm.trans (hsymm.trans (hperm.map Prod.swap))
     simpa using h.trans (Perm.swap _ _ _)
   have hvsa : ((vs ++ [(a, b)]).map toLex).SortedLE :=
-    (hws.pairwise.sublist ((erase_sublist.append_right _).map _)).sortedLE
-  have hvs := sortedLE_map_toLex_of_append_singleton hvsa
-  have hws' := sortedLE_map_toLex_of_append_singleton hws
+    hws.sublist ((erase_sublist.append_right _).map _)
+  have hvs := hvsa.of_map_append_left
+  have hws' := hws.of_map_append_left
   refine ⟨vs, hvs, hvsymm, hperm, ?_⟩
   -- The transpose of `ws` is `vs` followed by `(a, b)`, whose recording tableau is that of `vs`
   -- with `a` appended to the row `r` in which `b` ends.
@@ -179,7 +179,7 @@ private theorem sum_neg_one_pow_mul_length_getD_robinsonSchenstedKnuth_fst {ws :
   · -- The last pair is diagonal and adds a cell to the first row.
     have hsymm' : ws.Perm (ws.map Prod.swap) :=
       (perm_append_right_iff [(b, b)]).mp (by simpa using hsymm)
-    have hws' := sortedLE_map_toLex_of_append_singleton hws
+    have hws' := hws.of_map_append_left
     have hidx : rowInsertIndex b (robinsonSchenstedKnuth ws).1 = 0 :=
       rowInsertIndex_of_forall_le fun z hz =>
         le_of_mem_flatten_robinsonSchenstedKnuth_snd hws <|

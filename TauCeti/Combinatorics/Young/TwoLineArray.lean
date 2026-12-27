@@ -10,6 +10,7 @@ public import Mathlib.Data.Multiset.Sort
 public import Mathlib.LinearAlgebra.Matrix.Symmetric
 public import Mathlib.LinearAlgebra.Matrix.Trace
 public import Mathlib.Order.Prod.Lex.Basic
+import TauCeti.Algebra.BigOperators.Group.Finset.Basic
 
 /-!
 # Two-line arrays and matrices of natural numbers
@@ -92,35 +93,30 @@ column sum of its matrix. -/
 theorem count_map_snd_eq_sum_twoLineArrayEquivMatrix
     (ws : {ws : List (α × β) // (ws.map toLex).SortedLE}) (j : β) :
     (ws.val.map Prod.snd).count j = ∑ i, twoLineArrayEquivMatrix ws i j := by
-  simp only [twoLineArrayEquivMatrix_apply]
-  induction ws.val with
-  | nil => simp
-  | cons p l ih =>
-    simp only [map_cons, count_cons, ih, Finset.sum_add_distrib, beq_iff_eq, Prod.ext_iff]
-    by_cases h : p.2 = j <;> simp [h]
+  have h := Finset.sum_count_eq_countP_mem (Finset.univ.map (.sectL α j)) ws.val
+  simp only [Finset.sum_map, Function.Embedding.sectL_apply] at h
+  simp only [twoLineArrayEquivMatrix_apply, h]
+  rw [count_eq_countP, countP_map]
+  exact countP_congr fun ⟨_, _⟩ _ => by simp [eq_comm (a := j)]
 
 /-- The number of occurrences of `i` among the top letters of a two-line array is the `i`-th
 row sum of its matrix. -/
 theorem count_map_fst_eq_sum_twoLineArrayEquivMatrix
     (ws : {ws : List (α × β) // (ws.map toLex).SortedLE}) (i : α) :
     (ws.val.map Prod.fst).count i = ∑ j, twoLineArrayEquivMatrix ws i j := by
-  simp only [twoLineArrayEquivMatrix_apply]
-  induction ws.val with
-  | nil => simp
-  | cons p l ih =>
-    simp only [map_cons, count_cons, ih, Finset.sum_add_distrib, beq_iff_eq, Prod.ext_iff]
-    by_cases h : p.1 = i <;> simp [h]
+  have h := Finset.sum_count_eq_countP_mem (Finset.univ.map (.sectR i β)) ws.val
+  simp only [Finset.sum_map, Function.Embedding.sectR_apply] at h
+  simp only [twoLineArrayEquivMatrix_apply, h]
+  rw [count_eq_countP, countP_map]
+  exact countP_congr fun ⟨_, _⟩ _ => by simp [eq_comm (a := i)]
 
 /-- The number of pairs `(i, i)` in a two-line array is the trace of its matrix. -/
 theorem countP_fst_eq_snd_eq_trace_twoLineArrayEquivMatrix
     (ws : {ws : List (α × α) // (ws.map toLex).SortedLE}) :
     ws.val.countP (fun w => w.1 = w.2) = (twoLineArrayEquivMatrix ws).trace := by
-  simp only [Matrix.trace, Matrix.diag_apply, twoLineArrayEquivMatrix_apply]
-  induction ws.val with
-  | nil => simp
-  | cons p l ih =>
-    simp only [countP_cons, count_cons, ih, Finset.sum_add_distrib, beq_iff_eq, Prod.ext_iff]
-    by_cases h : p.1 = p.2 <;> simp [h, Ne.symm]
+  have h := Finset.sum_count_eq_countP_mem Finset.univ.diag ws.val
+  rw [Finset.sum_diag] at h
+  simpa [Matrix.trace] using h.symm
 
 /-- A two-line array is unchanged, up to order, by swapping its two lines exactly when its matrix
 is symmetric. -/
