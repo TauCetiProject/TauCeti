@@ -141,10 +141,17 @@ theorem zexpand_val_unitX_zpow (n : ℤ) :
   rw [zpow_mul]
   exact Units.map_val_zpow (by simp) n
 
+/-- The power map sends the inverse of `q ^ n` to the inverse of `q ^ (a * n)`, for every integer
+`n`. -/
+@[simp]
+theorem zexpand_val_inv_unitX_zpow (n : ℤ) :
+    zexpand R a h ↑(unitX R S ^ n)⁻¹ = ↑(unitX R T ^ (a * n))⁻¹ := by
+  simpa only [zpow_neg, mul_neg] using zexpand_val_unitX_zpow h (-n)
+
 /-- The power map sends `q⁻¹` to the inverse of `q ^ a`. -/
 @[simp]
 theorem zexpand_val_inv_unitX : zexpand R a h ↑(unitX R S)⁻¹ = ↑(unitX R T ^ a)⁻¹ := by
-  simpa using zexpand_val_unitX_zpow h (-1)
+  simpa only [zpow_one, mul_one] using zexpand_val_inv_unitX_zpow h 1
 
 /-- The power map extends the substitution `T ↦ T ^ a` of Laurent polynomials. -/
 @[simp]
@@ -163,8 +170,8 @@ theorem zexpand_fromLaurent (p : R[T;T⁻¹]) :
 
 end Basic
 
-/-- For a natural exponent the integer power map is `CycloCompletion.expand`. -/
-@[simp]
+/-- For a natural exponent the integer power map is `CycloCompletion.expand`. This is not a `simp`
+lemma, since `expand` has no lemmas for the inverse of `q`. -/
 theorem zexpand_natCast (a : ℕ) (h : ∀ m ∈ T, 0 < m → m / m.gcd a ∈ S) :
     zexpand R (a : ℤ) h = expand R a h :=
   (eq_zexpand _ (by simp)).symm
@@ -201,7 +208,7 @@ theorem zexpand_expand {a : ℕ} (h₁ : ∀ m ∈ T, 0 < m → m / m.gcd a ∈ 
     zexpand R b h₂ (expand R a h₁ x) =
       zexpand R (b * a) (by
         simpa only [Int.natAbs_mul, Int.natAbs_natCast] using div_gcd_mul_mem h₁ h₂) x := by
-  simpa using zexpand_zexpand (a := a) (b := b) h₁ h₂ x
+  simpa only [zexpand_natCast] using zexpand_zexpand (a := a) (b := b) h₁ h₂ x
 
 /-- The composition law `(q ^ a) ^ b = q ^ (b * a)` for an integer exponent `a` followed by a
 natural exponent `b`. -/
@@ -211,7 +218,7 @@ theorem expand_zexpand {b : ℕ} (h₁ : ∀ m ∈ T, 0 < m → m / m.gcd a.natA
     expand R b h₂ (zexpand R a h₁ x) =
       zexpand R (b * a) (by
         simpa only [Int.natAbs_mul, Int.natAbs_natCast] using div_gcd_mul_mem h₁ h₂) x := by
-  simpa using zexpand_zexpand (a := a) (b := b) h₁ h₂ x
+  simpa only [zexpand_natCast] using zexpand_zexpand (a := a) (b := b) h₁ h₂ x
 
 /-- Restricting the target of the integer power map to `U ⊆ T` gives the power map into `U`. -/
 @[simp]
@@ -333,11 +340,17 @@ theorem invert_fromPoly (p : R[X]) :
 theorem invert_val_inv_unitX : invert R S ↑(unitX R S)⁻¹ = fromPoly R S X := by
   rw [← aeval_X (R := R) (↑(unitX R S)⁻¹ : CycloCompletion R S), ← invert_fromPoly, invert_invert]
 
-/-- The involution sends `q ^ n` to `q ^ (-n)`, for every integer `n`. -/
+/-- The involution sends `q ^ n` to its inverse, for every integer `n`. -/
 @[simp]
 theorem invert_val_unitX_zpow (n : ℤ) :
-    invert R S ↑(unitX R S ^ n) = ↑(unitX R S ^ (-n)) := by
-  rw [invert_apply, zexpand_val_unitX_zpow, neg_one_mul]
+    invert R S ↑(unitX R S ^ n) = ↑(unitX R S ^ n)⁻¹ := by
+  rw [invert_apply, zexpand_val_unitX_zpow, neg_one_mul, zpow_neg]
+
+/-- The involution sends the inverse of `q ^ n` to `q ^ n`, for every integer `n`. -/
+@[simp]
+theorem invert_val_inv_unitX_zpow (n : ℤ) :
+    invert R S ↑(unitX R S ^ n)⁻¹ = ↑(unitX R S ^ n) := by
+  rw [← invert_val_unitX_zpow, invert_invert]
 
 /-- On Laurent polynomials, the involution is Mathlib's `LaurentPolynomial.invert`. -/
 @[simp]
