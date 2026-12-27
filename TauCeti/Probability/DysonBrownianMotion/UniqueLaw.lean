@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Probability.BrownianMotion.Vector.Basic
 public import TauCeti.Probability.DysonBrownianMotion.Adapted
+import TauCeti.MeasureTheory.Measure.Comap
 import TauCeti.Probability.Process.PathLaw.Continuous
 
 /-!
@@ -70,7 +71,8 @@ theorem identDistrib (hX : IsDysonSolution β n x P B X)
     (fun t ↦ (measurable_pi_apply t).comp_aemeasurable hcB.aemeasurable_snd)
     (hX'.ae_isDysonPath.mono fun _ h ↦ h.continuous_driving)
   have hlaw : IdentDistrib F F' P P' := by
-    refine ⟨hFm.aemeasurable, hFm'.aemeasurable, ContinuousMap.measure_ext_of_map_coeFun ?_⟩
+    refine ⟨hFm.aemeasurable, hFm'.aemeasurable,
+      Measure.map_injective_of_comap ContinuousMap.measurableSpace_eq_comap_coe ?_⟩
     have hcoeF : DFunLike.coe ∘ F =ᵐ[P] c ∘ fun ω i t ↦ B i t ω := hF.mono fun ω hω ↦ funext hω
     have hcoeF' : DFunLike.coe ∘ F' =ᵐ[P'] c ∘ fun ω i t ↦ B' i t ω :=
       hF'.mono fun ω hω ↦ funext hω

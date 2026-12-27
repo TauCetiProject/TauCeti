@@ -37,8 +37,8 @@ prove adaptedness after null augmentation.
   measurable in the start and the driving path up to time `t`.
 * `TauCeti.Probability.IsDysonSolution.ae_eq_dysonSolutionMap`: a solution is almost surely
   `dysonSolutionMap` at a continuous realization of its scaled driving noise.
-* `TauCeti.Probability.IsDysonSolution.measurable_nullAugment`: a solution is adapted to the
-  null augmentation of any filtration to whose null augmentation the noise is adapted.
+* `TauCeti.Probability.IsDysonSolution.stronglyAdapted_nullAugment`: a solution is strongly
+  adapted to the null-augmented filtration whenever the driving noise is adapted to it.
 
 The truncation construction follows G. W. Anderson, A. Guionnet, O. Zeitouni,
 *An Introduction to Random Matrices* (2010), §4.3.1.
@@ -143,9 +143,8 @@ theorem ae_eq_dysonSolutionMap (hX : IsDysonSolution β n x P B X)
   have : IsDysonPath n x (W ω) (X · ω) := (funext hWω : (W ω : ℝ≥0 → Fin n → ℝ) = _) ▸ hω
   exact this.eq_dysonSolutionMap
 
-/-- **Solutions of the Dyson system are strong solutions.** If the driving noise is adapted to the
-null-augmented filtration of `ℱ`, then so is every solution. Adaptedness of the noise to `ℱ`
-itself is sufficient by `MeasureTheory.Filtration.le_nullAugment`. -/
+/-- At each time, a Dyson solution is measurable for the null-augmented filtration if its
+driving noise is adapted to that filtration. -/
 theorem measurable_nullAugment {ℱ : Filtration ℝ≥0 mΩ} (hX : IsDysonSolution β n x P B X)
     (hB : ∀ i t, Measurable[ℱ.nullAugment P t] (B i t)) (t : ℝ≥0) :
     Measurable[ℱ.nullAugment P t] (X t) := by
@@ -169,6 +168,14 @@ theorem measurable_nullAugment {ℱ : Filtration ℝ≥0 mΩ} (hX : IsDysonSolut
   refine EventuallyMeasurable.congr hsol ?_
   filter_upwards [hX.ae_eq_dysonSolutionMap hW] with ω hω
   exact congrFun hω t
+
+/-- **Solutions of the Dyson system are strong solutions.** If the driving noise is adapted to the
+null-augmented filtration of `ℱ`, then so is every solution. Adaptedness of the noise to `ℱ`
+itself is sufficient by `MeasureTheory.Filtration.le_nullAugment`. -/
+theorem stronglyAdapted_nullAugment {ℱ : Filtration ℝ≥0 mΩ} (hX : IsDysonSolution β n x P B X)
+    (hB : ∀ i t, Measurable[ℱ.nullAugment P t] (B i t)) :
+    StronglyAdapted (ℱ.nullAugment P) X :=
+  fun t ↦ (hX.measurable_nullAugment hB t).stronglyMeasurable
 
 end IsDysonSolution
 
