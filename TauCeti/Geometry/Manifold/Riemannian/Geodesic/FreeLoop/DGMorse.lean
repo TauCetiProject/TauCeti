@@ -12,6 +12,7 @@ public import TauCeti.Geometry.Manifold.Morse.Stable.Existence
 public import TauCeti.Geometry.Manifold.RegularValue
 public import TauCeti.Geometry.Manifold.Riemannian.Geodesic.FreeLoop.Sublevel
 import TauCeti.Geometry.Manifold.CollapsePoints
+import TauCeti.Geometry.Manifold.ModelTransport.RegularValue
 import TauCeti.Geometry.Manifold.Morse.ModelTransport
 import TauCeti.Geometry.Manifold.Riemannian.Geodesic.FreeLoop.Morse
 
@@ -55,7 +56,9 @@ of these regions require, for coefficients in any ring:
   path-connected union `S` of path components of `𝓛M`, such as the contractible loops
   (`TauCeti.MooreFreeLoopSpace.isPathConnected_contractibleLoops`).
 
-The direct maps also need continuation chain systems along `ιⁿ`, which are not constructed here.
+The direct maps also need continuation chain systems along maps homotopic to `ιⁿ`. They are
+constructed, with the direct limit of the DG Morse complexes along the direct maps, in
+`TauCeti.Geometry.Manifold.Riemannian.Geodesic.FreeLoop.DGMorse.DirectLimit`.
 
 The power `Mⁿ⁺¹` is modelled on the model space of `M`, through a product model with corners, while
 the DG Morse complex is defined for manifolds charted on a vector space. The region is therefore
@@ -74,6 +77,9 @@ the same Morse functions and the same critical points.
 
 * `TauCeti.Manifold.isOpen_freeLoopRegion`, `TauCeti.Manifold.isSublevelSaturated_freeLoopRegion`:
   over a union of path components of `𝓛M`, the region is open and saturated.
+* `TauCeti.Manifold.apply_eq_of_mem_frontier_freeLoopRegion`: the frontier of such a region lies on
+  the energy level of the cut-off.
+* `TauCeti.Manifold.contMDiff_repeatFirstVertex`: repeating the base vertex is smooth.
 * `TauCeti.Manifold.freeLoopRegion_eq_image`: the region over `S` is the image in `Mⁿ⁺¹` of the
   preimage of `S` under the broken geodesics.
 * `TauCeti.Manifold.freeLoopRegionMap_comp_repeatFirstVertex`: repeating the base vertex does not
@@ -136,6 +142,22 @@ theorem homeomorph_symm_repeatFirstVertex {n : ℕ} (q : VertexManifold I M n) :
         ((BoundarylessModel.homeomorph _ _).symm q) : Fin (n + 2) → M) := by
   rw [BoundarylessModel.homeomorph_symm_apply, BoundarylessModel.homeomorph_symm_apply,
     repeatFirstVertex_apply]
+
+/-- **Repeating the base vertex is smooth.** -/
+theorem contMDiff_repeatFirstVertex [I.Boundaryless] [ChartedSpace H M] (n : ℕ) {m : ℕ∞ω} :
+    ContMDiff 𝓘(ℝ, Fin (n + 1) → E) 𝓘(ℝ, Fin (n + 2) → E) m (repeatFirstVertex I M n) := by
+  have hcons : ContMDiff (ModelWithCorners.pi fun _ : Fin (n + 1) ↦ I)
+      (ModelWithCorners.pi fun _ : Fin (n + 2) ↦ I) m
+        fun q : Fin (n + 1) → M ↦ (Fin.cons (q 0) q : Fin (n + 2) → M) :=
+    contMDiff_pi_iff.2 fun i ↦ by
+      cases i using Fin.cases with
+      | zero => simpa only [Fin.cons_zero] using contMDiff_apply
+      | succ i => simpa only [Fin.cons_succ] using contMDiff_apply
+  refine (((BoundarylessModel.diffeomorph _ m).contMDiff.comp hcons).comp
+    (BoundarylessModel.diffeomorph _ m).symm.contMDiff).congr fun q ↦ ?_
+  simp only [Function.comp_apply, BoundarylessModel.coe_diffeomorph,
+    BoundarylessModel.coe_diffeomorph_symm, ← homeomorph_symm_repeatFirstVertex,
+    Homeomorph.apply_symm_apply]
 
 end Vertices
 
@@ -231,6 +253,31 @@ theorem isOpen_freeLoopRegion (hS : ∀ γ ∈ S, pathComponent γ ⊆ S) :
   refine hO.isOpenMap_subtypeVal _ (isOpen_iff_mem_nhds.2 fun q hq ↦
     Filter.mem_of_superset ((IsOpen.pathComponent q).mem_nhds (mem_pathComponent_self q))
       fun q' hq' ↦ hS _ hq (hq'.map (carrierMap hr hc n).continuous))
+
+/-- **The frontier of the region over a union of path components of the free loop space** lies on
+the energy level of the cut-off: every continuous function whose strict sublevel at some level is
+the energy carrier takes this level there. The rest of the energy carrier is the region over the
+other path components, which is open. -/
+theorem apply_eq_of_mem_frontier_freeLoopRegion (hS : ∀ γ ∈ S, pathComponent γ ⊆ S)
+    {f : BoundarylessModel (ModelWithCorners.pi fun _ : Fin (n + 1) ↦ I) (Fin (n + 1) → M) → ℝ}
+    (hfc : Continuous f) {b : ℝ} (hf : {q | f q < b} =
+      (BoundarylessModel.homeomorph _ _).symm ⁻¹' cyclicDiscreteEnergyStrictSublevel 1 c)
+    {q : BoundarylessModel (ModelWithCorners.pi fun _ : Fin (n + 1) ↦ I) (Fin (n + 1) → M)}
+    (hq : q ∈ frontier (freeLoopRegion hr hc n S)) : f q = b := by
+  have hSc : ∀ γ ∈ Sᶜ, pathComponent γ ⊆ Sᶜ := fun γ hγ δ hδ hδS ↦
+    hγ (hS δ hδS (Joined.symm hδ))
+  have hsub : freeLoopRegion hr hc n S ⊆ {q | f q < b} := hf ▸ fun _ h ↦ h.fst
+  refine le_antisymm ?_ (not_lt.1 fun hlt ↦ ?_)
+  · exact closure_minimal (fun x hx ↦ (hsub hx).le) (isClosed_le hfc continuous_const)
+      (frontier_subset_closure hq)
+  · -- A point of the energy carrier outside the region over `S` has a neighbourhood outside it.
+    have hqS : q ∉ freeLoopRegion hr hc n S :=
+      ((isOpen_freeLoopRegion hr hc hS).frontier_eq ▸ hq).2
+    have hqc : q ∈ (BoundarylessModel.homeomorph _ _).symm ⁻¹'
+        cyclicDiscreteEnergyStrictSublevel 1 c := hf ▸ hlt
+    obtain ⟨p, ⟨_, hp⟩, ⟨_, hpS⟩⟩ := mem_closure_iff.1 (frontier_subset_closure hq) _
+      (isOpen_freeLoopRegion hr hc hSc) ⟨hqc, fun h ↦ hqS ⟨hqc, h⟩⟩
+    exact hp hpS
 
 variable (n S)
 
@@ -392,17 +439,19 @@ variable
 manifold, `c` a cut-off with `√(2c) < r` which is a regular value of the energy on `Mⁿ⁺¹`, and `γ₀`
 a free loop. With coefficients in a ring whose only unit is `1`, the region of the energy carrier
 over the path component of `γ₀` has a DG Morse datum for the closed broken geodesic map to
-`(𝓛M, γ₀)`, whose Morse function has the energy carrier as strict sublevel at `c`. -/
+`(𝓛M, γ₀)`, whose Morse function has `c` as a regular value and the energy carrier as strict
+sublevel at `c`. -/
 theorem exists_dgMorseRegionDatum_freeLoopRegion {c : ℝ} (hc : √(2 * c) < r) {n : ℕ}
     (hreg : IsRegularValue (ModelWithCorners.pi fun _ : Fin (n + 1) ↦ I) 𝓘(ℝ)
       (cyclicDiscreteEnergy (X := M) (1 : Fin (n + 1) → ℝ)) c) :
     ∃ D : DGMorseRegionDatum (Fin (n + 1) → E) (freeLoopRegionMap hr hc n (pathComponent γ₀)) γ₀ k,
+      IsRegularValue 𝓘(ℝ, Fin (n + 1) → E) 𝓘(ℝ) D.morseFunction c ∧
       {q | D.morseFunction q < c} =
         (BoundarylessModel.homeomorph _ _).symm ⁻¹' cyclicDiscreteEnergyStrictSublevel 1 c := by
   have hcr : c < r ^ 2 / 2 := by
     have := (Real.sqrt_lt' ((Real.sqrt_nonneg _).trans_lt hc)).1 hc
     linarith
-  obtain ⟨f, hf, -, hlt, -⟩ := exists_isMorse_sublevel_eq_cyclicDiscreteEnergy hr (τ := 1)
+  obtain ⟨f, hf, hfc, hlt, -⟩ := exists_isMorse_sublevel_eq_cyclicDiscreteEnergy hr (τ := 1)
     (fun _ ↦ one_pos) (c := r ^ 2 / 2) (fun _ ↦ by simp [mul_div_cancel₀]) hcr hreg one_pos
   let σ := BoundarylessModel.homeomorph (ModelWithCorners.pi fun _ : Fin (n + 1) ↦ I)
     (Fin (n + 1) → M)
@@ -418,19 +467,21 @@ theorem exists_dgMorseRegionDatum_freeLoopRegion {c : ℝ} (hc : √(2 * c) < r)
     (φ := freeLoopRegionMap hr hc n (pathComponent γ₀)) ((BoundarylessModel.isMorse_iff _ f).2 hf)
     (isOpen_freeLoopRegion hr hc hS) (isSublevelSaturated_freeLoopRegion hr hc hS hf')
     fun x ↦ hjoined ⟨_, x.property⟩
-  exact ⟨D, by rw [hD]; exact hf'⟩
+  rw [← BoundarylessModel.isRegularValue_comp_homeomorph_symm_iff f c] at hfc
+  exact ⟨D, by rw [hD]; exact ⟨hfc, hf'⟩⟩
 
 /-- **DG Morse data on all finite approximations of the free loop space, at one level.** On a closed
 Riemannian manifold, with coefficients in a ring whose only unit is `1`, such as `ZMod 2`, every
 interval `(a, b)` with `2 b ≤ r²` contains a level `t` such that, for every number `n + 1` of
 vertices, the region of the energy carrier `{E < t} ⊆ Mⁿ⁺¹` over the path component of `γ₀` has a
-DG Morse datum for the closed broken geodesic map to `(𝓛M, γ₀)`, whose Morse function has the
-energy carrier as strict sublevel at `t`. -/
+DG Morse datum for the closed broken geodesic map to `(𝓛M, γ₀)`, whose Morse function has `t` as a
+regular value and the energy carrier as strict sublevel at `t`. -/
 theorem exists_forall_exists_dgMorseRegionDatum_freeLoopRegion {a b : ℝ}
     (hab : a < b) (hb : 2 * b ≤ r ^ 2) :
     ∃ t ∈ Ioo a b, ∃ ht : √(2 * t) < r, ∀ n : ℕ,
       ∃ D : DGMorseRegionDatum (Fin (n + 1) → E)
         (freeLoopRegionMap hr ht n (pathComponent γ₀)) γ₀ k,
+        IsRegularValue 𝓘(ℝ, Fin (n + 1) → E) 𝓘(ℝ) D.morseFunction t ∧
         {q | D.morseFunction q < t} =
           (BoundarylessModel.homeomorph _ _).symm ⁻¹' cyclicDiscreteEnergyStrictSublevel 1 t := by
   have hr₀ : 0 < r := by simpa using (hr γ₀.basepoint).zero_mem
