@@ -7,7 +7,6 @@ module
 
 public import Mathlib.Analysis.Real.Sqrt
 public import TauCeti.Topology.MetricSpace.Coarse.Embedding
-import Mathlib.Topology.Bornology.Real
 import TauCeti.Analysis.Real.Sqrt
 
 /-!
