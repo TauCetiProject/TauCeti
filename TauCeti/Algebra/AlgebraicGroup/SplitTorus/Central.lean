@@ -18,6 +18,7 @@ import TauCeti.Algebra.AlgebraicGroup.RealCharacterSpace.Basic
 import TauCeti.Algebra.AlgebraicGroup.SplitTorus.Quotient
 import TauCeti.Algebra.AlgebraicGroup.Torus.Characterization
 import TauCeti.Algebra.AlgebraicGroup.Torus.Product
+import TauCeti.Algebra.Coalgebra.Hom
 
 /-!
 # The largest central split torus of an affine group
@@ -130,31 +131,15 @@ theorem exists_le_le (hI : I.IsCentralSplitTorus) (hJ : J.IsCentralSplitTorus) :
   -- The two factors are recovered from the product by the counits.
   have hl (h : H) : TensorProduct.rid k _ ((Coalgebra.counit (R := k)).lTensor _ (m h)) =
       Ideal.Quotient.mk I.toIdeal h := by
-    have key (x) : (Coalgebra.counit (R := k)).lTensor _ (Bialgebra.TensorProduct.map p q x) =
-        TensorProduct.map (p : _ →ₗ[k] _) LinearMap.id
-          ((Coalgebra.counit (R := k)).lTensor _ x) := by
-      induction x with
-      | add x y hx hy => simp only [map_add, hx, hy]
-      | tmul a b =>
-        rw [Bialgebra.TensorProduct.map_tmul, LinearMap.lTensor_tmul, LinearMap.lTensor_tmul,
-          TensorProduct.map_tmul, CoalgHomClass.counit_comp_apply]
-        rfl
-    refine (congrArg _ ((key _).trans (congrArg _ (Coalgebra.lTensor_counit_comul _)))).trans ?_
-    rw [TensorProduct.map_tmul, TensorProduct.rid_tmul, LinearMap.id_apply, one_smul]
+    refine (congrArg _ (CoalgHom.lTensor_counit_map_comul q.toCoalgHom p.toCoalgHom.toLinearMap
+      ((_root_.CommHopfAlgCat.mkQuotient H.obj Z).hom h))).trans ?_
+    rw [TensorProduct.rid_tmul, one_smul]
     exact hp h
   have hr (h : H) : TensorProduct.lid k _ ((Coalgebra.counit (R := k)).rTensor _ (m h)) =
       Ideal.Quotient.mk J.toIdeal h := by
-    have key (x) : (Coalgebra.counit (R := k)).rTensor _ (Bialgebra.TensorProduct.map p q x) =
-        TensorProduct.map LinearMap.id (q : _ →ₗ[k] _)
-          ((Coalgebra.counit (R := k)).rTensor _ x) := by
-      induction x with
-      | add x y hx hy => simp only [map_add, hx, hy]
-      | tmul a b =>
-        rw [Bialgebra.TensorProduct.map_tmul, LinearMap.rTensor_tmul, LinearMap.rTensor_tmul,
-          TensorProduct.map_tmul, CoalgHomClass.counit_comp_apply]
-        rfl
-    refine (congrArg _ ((key _).trans (congrArg _ (Coalgebra.rTensor_counit_comul _)))).trans ?_
-    rw [TensorProduct.map_tmul, TensorProduct.lid_tmul, LinearMap.id_apply, one_smul]
+    refine (congrArg _ (CoalgHom.rTensor_counit_map_comul p.toCoalgHom q.toCoalgHom.toLinearMap
+      ((_root_.CommHopfAlgCat.mkQuotient H.obj Z).hom h))).trans ?_
+    rw [TensorProduct.lid_tmul, one_smul]
     exact hq h
   have hker : Z ≤ HopfIdeal.ker m := fun h hh ↦ (mem_ker m).2 <| by
     have : (_root_.CommHopfAlgCat.mkQuotient H.obj Z).hom h = 0 :=
