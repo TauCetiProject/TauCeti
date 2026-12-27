@@ -169,7 +169,7 @@ theorem finite_of_forall_list_prod_f_smul_eq_zero [Finite ι] (hv : v ∈ weight
   have hF : Submodule.span K (Set.range F) = ⊤ := span_list_prod_f_smul_eq_top hv he hspan
   have hfin : (Set.range F \ {0}).Finite := ((List.finite_length_lt ι l).image F).subset <| by
     rintro _ ⟨⟨w, rfl⟩, hw⟩
-    exact ⟨w, not_le.mp fun h => hw (list_prod_map_smul_eq_zero_of_length_le hf h), rfl⟩
+    exact ⟨w, not_le.mp fun h => hw (list_prod_map_smul_eq_zero_of_le_length hf h), rfl⟩
   exact ⟨by simpa [hF] using Submodule.fg_span (R := K) hfin⟩
 
 /-- The degree in `Q⁺` of a word in the simple generators. -/

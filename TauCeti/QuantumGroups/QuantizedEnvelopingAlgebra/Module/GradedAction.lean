@@ -223,7 +223,7 @@ theorem isPositiveLocallyFinite_of_forall_exists_list_prod_e_smul_eq_zero [Finit
   have hlen : γ.degree = w.length := by
     simp [← hw, map_list_sum, Function.comp_def]
   exact (Submodule.mem_bot K).mpr
-    (list_prod_map_smul_eq_zero_of_length_le hl (hlen ▸ (not_le.mp hγ).le))
+    (list_prod_map_smul_eq_zero_of_le_length hl (hlen ▸ (not_le.mp hγ).le))
 
 /-- For finitely many simple roots, the positive half acts locally finitely on a module in
 `O_int`. -/

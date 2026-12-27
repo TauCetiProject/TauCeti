@@ -800,7 +800,7 @@ theorem InOint.of_iSup_range (hg : ⨆ a, LinearMap.range (g a) = ⊤)
   | image a x =>
     obtain ⟨l, hl⟩ := (hP a).exists_list_prod_e_smul_eq_zero x
     exact ⟨l, fun w hw => by
-      rw [← map_smul, list_prod_map_smul_eq_zero_of_length_le hl hw, map_zero]⟩
+      rw [← map_smul, list_prod_map_smul_eq_zero_of_le_length hl hw, map_zero]⟩
   | zero => exact ⟨0, fun w _ => smul_zero _⟩
   | add x y hx hy =>
     obtain ⟨l, hl⟩ := hx
