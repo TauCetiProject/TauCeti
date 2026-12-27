@@ -39,8 +39,6 @@ For a vector `B` the growth of the Nahm sum at `q = exp (-ε)` is `K_{A,B} exp (
 ## Main results
 
 * `TauCeti.nahmRogersValue_add_sum_rogers`: `Λ + ∑ i, R(x i) = N π² / 6`.
-* `TauCeti.nahmRogersValue_add_nahmPotential`: `Λ + V(-log x) = N π² / 6` for the Nahm potential
-  `V`, if the Nahm equations have exactly one solution.
 * `TauCeti.nahmRogersValue_nonneg`, `TauCeti.nahmRogersValue_pos`: `Λ ≥ 0`, and `Λ > 0` if there is
   at least one variable.
 * `TauCeti.card_mul_add_le_nahmRogersValue_add_nahmPotential`: the quadratic lower bound for the
@@ -90,13 +88,6 @@ theorem nahmRogersValue_add_sum_rogers (A : Matrix ι ι ℝ) :
     nahmRogersValue A + ∑ i, rogers (nahmSolution A i) = Fintype.card ι * (π ^ 2 / 6) := by
   rw [nahmRogersValue_def, ← Finset.sum_add_distrib]
   simp [add_comm (rogers (1 - _)), rogers_add_rogers_one_sub]
-
-/-- **The Rogers value and the critical value of the Nahm potential**: `Λ + V(-log x) = N π² / 6`,
-where `N` is the number of variables and `x` is the positive solution of the Nahm equations. -/
-theorem nahmRogersValue_add_nahmPotential {A : Matrix ι ι ℝ} (h : ∃! x, NahmEq A x) :
-    nahmRogersValue A + nahmPotential A (-fun i ↦ Real.log (nahmSolution A i)) =
-      Fintype.card ι * (π ^ 2 / 6) := by
-  rw [(nahmEq_nahmSolution_of_existsUnique h).nahmPotential_neg_log, nahmRogersValue_add_sum_rogers]
 
 theorem nahmRogersValue_nonneg (A : Matrix ι ι ℝ) : 0 ≤ nahmRogersValue A := by
   rw [nahmRogersValue_def]
