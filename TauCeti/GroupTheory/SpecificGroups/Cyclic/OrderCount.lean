@@ -12,22 +12,28 @@ public import TauCeti.GroupTheory.OrderOfElement.Basic
 public import TauCeti.Data.Nat.Totient.DivisorPhi
 
 /-!
-# Counting the elements of a cyclic group by a condition on their order
+# Sums over a cyclic group of a function of the order
 
-In a finite cyclic group, the number of elements whose order satisfies a predicate `p` is the sum
-of `φ d` over the divisors `d` of the group order that satisfy `p`.
+In a finite cyclic group `α` of order `n`, a sum of values depending only on the order of the
+element is a sum over the divisors of `n`:
 
-Mathlib counts elements of an *exact* order: `IsCyclic.card_orderOf_eq_totient` says there are
-`φ d` of them for each `d` dividing the group order. Summing that over the divisors selected by
-`p` is the whole content here.
+`∑ τ : α, F (orderOf τ) = ∑ d ∣ n, φ d • F d`,
 
-The point of stating it for a predicate is that it turns a count defined by a condition on orders
-into an arithmetic sum over divisors, where the group has disappeared. Whatever `p` is, the answer
-is a totient sum over `{d ∣ #α | p d}`, so it can then be evaluated or estimated by number theory
-alone.
+because exactly `φ d` elements have order `d` for each `d ∣ n` (Mathlib's
+`IsCyclic.card_orderOf_eq_totient`). The group has disappeared from the right-hand side, which can
+then be evaluated or estimated by number theory alone. This file proves the identity and applies it
+to two kinds of `F`:
+
+* the indicator of a predicate `p`: the number of elements whose order satisfies `p` is the sum of
+  `φ d` over the divisors `d` of `n` that satisfy `p`. For `p = (f ∣ ·)` the count is also given in
+  closed form and bounded below;
+* the inverse `F d = 1 / d`: the inverse orders of the elements sum to
+  `Nat.divisorPhi n = ∑ d ∣ n, φ d / d`, written `Φ(n)`.
 
 ## Main results
 
+* `IsCyclic.sum_comp_orderOf`, and its additive counterpart: a sum of `F (orderOf τ)` over the
+  group is `∑ φ d • F d` over the divisors `d` of the group order.
 * `IsCyclic.card_filter_orderOf_eq_sum_totient`, and its additive counterpart: the count of
   elements whose order satisfies `p` is `∑ φ d` over the divisors `d` of the group order with
   `p d`.
@@ -39,8 +45,6 @@ alone.
 * `IsCyclic.le_card_filter_dvd_orderOf`, and its additive counterpart: the uniform lower bound
   `(1 - 2 ^ -r) ^ #f.primeFactors` for the proportion of elements of order divisible by `f`, when
   `f ^ r ∣ #α`.
-* `IsCyclic.sum_comp_orderOf`, and its additive counterpart: a sum of `F (orderOf τ)` over the
-  group is `∑ φ d • F d` over the divisors `d` of the group order.
 * `IsCyclic.sum_inv_orderOf`, and its additive counterpart: the inverse orders of the elements of a
   cyclic group of order `n` sum to `Nat.divisorPhi n = ∑_{d ∣ n} φ(d) / d`.
 * `IsCyclic.sum_filter_sq_ne_one_inv_orderOf`, and its additive counterpart: for `n` even, the
