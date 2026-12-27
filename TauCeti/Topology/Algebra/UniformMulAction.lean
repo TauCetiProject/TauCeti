@@ -10,6 +10,8 @@ public import Mathlib.Topology.Algebra.GroupCompletion
 public import Mathlib.Topology.Algebra.Module.Basic
 public import Mathlib.Topology.Algebra.UniformRing
 
+import TauCeti.Topology.Algebra.GroupAction.InvariantBasis
+
 /-!
 # Scalar actions on completions
 
@@ -24,6 +26,12 @@ The proof checks the three neighbourhood conditions of `ContinuousSMul.of_nhds_z
 neighbourhoods of `0` in `M` are neighbourhoods of `0` in `M̂`, and `a • ·` carries such a closure
 into the closure of the image, which gives continuity at `(0, 0)`. Continuity of `a ↦ a • x` at
 `0` for a fixed `x ∈ M̂` follows by approximating `x` by an element of `M`.
+
+Joint continuity of an action of a monoid `G` with a topology on `M` passes to `M̂` when zero
+has a basis of `G`-stable neighbourhoods in `M`. Their closures are `G`-stable neighbourhoods of
+zero in `M̂`, which makes the maps `x ↦ c • x` equicontinuous, and the orbit map of a point of `M̂`
+is then a uniform limit of orbit maps of points of `M`. This is how a profinite group acting on a
+union of finite Galois extensions with a nondiscrete topology acts continuously on its completion.
 
 The file also records two algebraic properties that a uniformly continuous action keeps on the
 completion. An action by ring automorphisms of a topological ring extends to an action by ring
@@ -40,6 +48,9 @@ algebra automorphism `σ` acting through `AlgEquiv.applyMulSemiringAction`, this
 
 * `UniformSpace.Completion.continuousSMul`: the completion of a topological module is a
   topological module.
+* `UniformSpace.Completion.continuousSMul_of_hasBasis`: an action jointly continuous on `M`, with a
+  basis of stable neighbourhoods of zero, extends to a jointly continuous action on `M̂`;
+  `UniformSpace.Completion.continuous_orbitMap_of_hasBasis` is its statement for orbit maps.
 * `UniformSpace.Completion.instMulSemiringAction`: the completion of a topological ring with a
   uniformly continuous action by ring automorphisms carries the extended action by ring
   automorphisms.
@@ -109,6 +120,67 @@ instance continuousSMul [IsTopologicalRing R] : ContinuousSMul R (Completion M) 
     have hmem := hNO (Set.mk_mem_prod haN hm)
     exact hU'U _ ham _ hmem
   · simpa using (continuous_const_smul a).tendsto (0 : Completion M)
+
+section InvariantBasis
+
+variable {G M : Type*} [Monoid G] [TopologicalSpace G] [AddGroup M] [UniformSpace M]
+  [IsUniformAddGroup M] [DistribMulAction G M] [UniformContinuousConstSMul G M]
+  {ι : Type*} {p : ι → Prop} {s : ι → Set M}
+
+omit [TopologicalSpace G] in
+/-- If zero has a basis of `G`-stable neighbourhoods in `M`, the closures of their images are a
+basis of `G`-stable neighbourhoods of zero in `M̂`. -/
+private theorem hasBasis_closure_image (hs : (𝓝 (0 : M)).HasBasis p s)
+    (hinv : ∀ i, p i → ∀ (g : G), ∀ x ∈ s i, g • x ∈ s i) :
+    (𝓝 (0 : Completion M)).HasBasis p (fun i ↦ closure (((↑) : M → Completion M) '' s i)) ∧
+      ∀ i, p i → ∀ (g : G), ∀ x ∈ closure (((↑) : M → Completion M) '' s i),
+        g • x ∈ closure (((↑) : M → Completion M) '' s i) := by
+  refine ⟨by simpa using hs.hasBasis_of_isDenseInducing isDenseInducing_coe,
+    fun i hi g ↦ Set.MapsTo.closure ?_ (continuous_const_smul g)⟩
+  rintro _ ⟨y, hy, rfl⟩
+  exact ⟨g • y, hinv i hi g y hy, coe_smul g y⟩
+
+/-- **Orbit maps on the completion.** If the action of `G` on `M` is jointly continuous and zero has
+a basis of `G`-stable neighbourhoods, the orbit maps `g ↦ g • x` of `M̂` are continuous. -/
+theorem continuous_orbitMap_of_hasBasis [ContinuousSMul G M]
+    (hs : (𝓝 (0 : M)).HasBasis p s) (hinv : ∀ i, p i → ∀ (g : G), ∀ x ∈ s i, g • x ∈ s i)
+    (x : Completion M) : Continuous fun g : G ↦ g • x := by
+  obtain ⟨hs', hinv'⟩ := hasBasis_closure_image hs hinv
+  refine continuous_iff_continuousAt.mpr fun g₀ ↦ ?_
+  refine tendsto_sub_nhds_zero_iff.mp ?_
+  refine (nhds_basis_opens (0 : Completion M)).tendsto_right_iff.mpr fun V ⟨hV0, hV⟩ ↦ ?_
+  -- split `V` into three small pieces, and approximate `x` by some `m ∈ M`
+  obtain ⟨V₁, hV₁, hV₁V⟩ := exists_nhds_zero_half (hV.mem_nhds hV0)
+  obtain ⟨V₂, hV₂, hV₂V₁⟩ := exists_nhds_zero_half hV₁
+  obtain ⟨i, hi, hiV⟩ := hs'.mem_iff.mp (Filter.inter_mem hV₁ hV₂)
+  have hW := hs'.mem_of_mem hi
+  have hx : {y | x - y ∈ closure (((↑) : M → Completion M) '' s i) ∧
+      y - x ∈ closure (((↑) : M → Completion M) '' s i)} ∈ 𝓝 x :=
+    Filter.inter_mem (Filter.mem_map.mp ((continuous_sub_left x).tendsto' x 0 (sub_self x) hW))
+      (Filter.mem_map.mp ((continuous_sub_right x).tendsto' x 0 (sub_self x) hW))
+  obtain ⟨m, hmx, hxm⟩ := (denseRange_coe (X := M)).mem_nhds hx
+  have hm : Tendsto (fun g : G ↦ ((g • m : M) : Completion M) - ((g₀ • m : M) : Completion M))
+      (𝓝 g₀) (𝓝 0) := by
+    rw [← sub_self ((g₀ • m : M) : Completion M)]
+    exact (((continuous_coe M).comp (continuous_id.smul continuous_const)).tendsto g₀).sub_const _
+  filter_upwards [hm hV₂] with g hg
+  -- `g • x - g₀ • x = g • (x - m) + (g • m - g₀ • m) + g₀ • (m - x)`
+  have hsplit : g • x - g₀ • x = (g • (x - (m : Completion M)) +
+      (((g • m : M) : Completion M) - ((g₀ • m : M) : Completion M))) +
+      g₀ • ((m : Completion M) - x) := by
+    simp only [smul_sub, coe_smul, sub_add_sub_cancel]
+  rw [hsplit]
+  exact hV₁V _ (hV₂V₁ _ (hiV (hinv' i hi g _ hmx)).2 _ hg) _ (hiV (hinv' i hi g₀ _ hxm)).1
+
+/-- **Joint continuity of an action passes to the completion** when zero has a basis of
+`G`-stable neighbourhoods: the extended action `G × M̂ → M̂` is then jointly continuous. -/
+theorem continuousSMul_of_hasBasis [ContinuousSMul G M] (hs : (𝓝 (0 : M)).HasBasis p s)
+    (hinv : ∀ i, p i → ∀ (g : G), ∀ x ∈ s i, g • x ∈ s i) : ContinuousSMul G (Completion M) :=
+  have ⟨hs', hinv'⟩ := hasBasis_closure_image hs hinv
+  TauCeti.continuousSMul_of_continuous_orbitMap_of_hasBasis
+    (continuous_orbitMap_of_hasBasis hs hinv) hs' hinv'
+
+end InvariantBasis
 
 section Ring
 
