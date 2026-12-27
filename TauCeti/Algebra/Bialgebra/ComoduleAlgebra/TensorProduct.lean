@@ -31,6 +31,8 @@ the contracted product of `V ⊗ W`.
 
 * `TauCeti.Comodule.tensorCombine_mul`: the map `(a ⊗ c) ⊗ (b ⊗ d) ↦ (a ⊗ b) ⊗ cd` is
   multiplicative.
+* `TauCeti.Comodule.tensorCoact_tmul_of_coact_eq_tmul_one`: the diagonal coaction of `m ⊗ v` for
+  a vector `m` fixed by the coaction.
 * `TauCeti.Comodule.tensorCoact_one_tmul`: the diagonal coaction of `1 ⊗ v`.
 * `TauCeti.Comodule.isRightComoduleAlgebra_tensor`: the diagonal coaction on a tensor product of
   comodule algebras is unital and multiplicative.
@@ -87,16 +89,24 @@ theorem isRightComoduleAlgebra_tensor : IsRightComoduleAlgebra (tensor R H A B) 
           tensorCoact_tmul, ComoduleAlgebra.coact_mul, ComoduleAlgebra.coact_mul,
           ← Algebra.TensorProduct.tmul_mul_tmul, tensorCombine_mul]
 
+/-- The coaction of `m ⊗ v` is `(m ⊗ v₀) ⊗ v₁` if `m` is fixed by the coaction. -/
+theorem tensorCoact_tmul_of_coact_eq_tmul_one {R H M V : Type*} [CommSemiring R] [Semiring H]
+    [Bialgebra R H] [AddCommMonoid M] [Module R M] [Comodule R H M] [AddCommMonoid V] [Module R V]
+    [Comodule R H V] {m : M} (hm : coact (R := R) (C := H) m = m ⊗ₜ 1) (v : V) :
+    tensorCoact (R := R) (C := H) (m ⊗ₜ[R] v) =
+      (TensorProduct.mk R M V m).rTensor H (coact (R := R) (C := H) v) := by
+  rw [tensorCoact_tmul, hm]
+  induction coact (R := R) (C := H) v with
+  | add x y hx hy => simp only [TensorProduct.tmul_add, map_add, hx, hy]
+  | tmul v h => simp
+
 /-- The coaction of `1 ⊗ v` is the image of the coaction of `v` under `v' ↦ 1 ⊗ v'`. -/
 theorem tensorCoact_one_tmul {R H A V : Type*} [CommSemiring R] [Semiring H] [Bialgebra R H]
     [Semiring A] [Algebra R A] [ComoduleAlgebra R H A] [AddCommMonoid V] [Module R V]
     [Comodule R H V] (v : V) :
     tensorCoact (R := R) (C := H) ((1 : A) ⊗ₜ[R] v) =
-      (TensorProduct.mk R A V 1).rTensor H (coact (R := R) (C := H) v) := by
-  rw [tensorCoact_tmul, ComoduleAlgebra.coact_one, Algebra.TensorProduct.one_def]
-  induction coact (R := R) (C := H) v with
-  | add x y hx hy => simp only [TensorProduct.tmul_add, map_add, hx, hy]
-  | tmul v h => simp
+      (TensorProduct.mk R A V 1).rTensor H (coact (R := R) (C := H) v) :=
+  tensorCoact_tmul_of_coact_eq_tmul_one ComoduleAlgebra.coact_one v
 
 end Comodule
 
