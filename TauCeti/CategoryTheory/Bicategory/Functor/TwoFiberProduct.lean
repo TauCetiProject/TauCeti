@@ -7,6 +7,7 @@ module
 
 public import Mathlib.CategoryTheory.Bicategory.Functor.Cat
 public import Mathlib.CategoryTheory.Limits.Shapes.Pullback.Categorical.Basic
+public import TauCeti.CategoryTheory.Bicategory.Basic
 public import TauCeti.CategoryTheory.Bicategory.Functor.LocallyDiscrete
 public import TauCeti.CategoryTheory.Bicategory.NaturalTransformation.Cat
 public import TauCeti.CategoryTheory.Bicategory.NaturalTransformation.Pseudo
@@ -806,8 +807,7 @@ private lemma homMk_w (m₁ : φ ≫ fst α β ⟶ ψ ≫ fst α β) (m₂ : φ 
         ((ψ.app X).toFunctor.obj k).iso.hom =
       ((φ.app X).toFunctor.obj k).iso.hom ≫
         (β.app X).toFunctor.map ((m₂.as.app X).toNatTrans.app k) := by
-  have h := Pseudofunctor.StrongTrans.map_app_comp_app_of_whiskerRight_comp_eq
-    (iso α β).hom m₁ m₂ w X k
+  have h := (Pseudofunctor.StrongTrans.whiskerRight_comp_whiskerLeft_eq_iff _ _ _).mp w X k
   rwa [iso_hom_as_app_toNatTrans_app, iso_hom_as_app_toNatTrans_app] at h
 
 /-- A modification `φ ⟶ ψ` between strong transformations into the 2-fiber product, from
@@ -872,11 +872,8 @@ def isoMk (e₁ : φ ≫ fst α β ≅ ψ ≫ fst α β) (e₂ : φ ≫ snd α �
     (w : e₁.hom ▷ α ≫ (α_ _ _ _).hom ≫ ψ ◁ (iso α β).hom ≫ (α_ _ _ _).inv =
       (α_ _ _ _).hom ≫ φ ◁ (iso α β).hom ≫ (α_ _ _ _).inv ≫ e₂.hom ▷ β) : φ ≅ ψ where
   hom := homMk α β e₁.hom e₂.hom w
-  inv := homMk α β e₁.inv e₂.inv (by
-    rw [← cancel_epi (e₁.hom ▷ α), ← cancel_mono (e₂.hom ▷ β)]
-    simp only [Category.assoc, hom_inv_whiskerRight_assoc, inv_hom_whiskerRight,
-      Category.comp_id]
-    exact w.symm)
+  inv := homMk α β e₁.inv e₂.inv
+    (whiskerRight_inv_comp_eq_of_whiskerRight_hom_comp_eq _ _ _ w)
   hom_inv_id := hom_ext α β (by simp) (by simp)
   inv_hom_id := hom_ext α β (by simp) (by simp)
 

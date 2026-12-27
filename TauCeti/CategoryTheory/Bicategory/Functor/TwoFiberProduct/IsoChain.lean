@@ -153,6 +153,15 @@ lemma exists_map_proj_eq_iff {x y : (isoChain.{u', v'} r).obj X}
   exact ⟨fun ⟨f, hf⟩ ↦ congrFun (h.mp ⟨f, funext hf⟩),
     fun H ↦ (h.mpr (funext H)).imp fun f hf ↦ congrFun hf⟩
 
+/-- The isomorphisms of a chain are natural in the chain. -/
+@[reassoc]
+lemma stepIso_hom_naturality {x y : (isoChain.{u', v'} r).obj X} (f : x ⟶ y) (j : Fin k) :
+    ((r j).app X).toFunctor.map (((proj.{u', v'} r j.castSucc).app X).toFunctor.map f) ≫
+        (stepIso y j).hom =
+      (stepIso x j).hom ≫
+        ((r j).app X).toFunctor.map (((proj.{u', v'} r j.succ).app X).toFunctor.map f) :=
+  (exists_map_proj_eq_iff _).mp ⟨f, fun _ ↦ rfl⟩ j
+
 /-- A chain of length zero is a single object of `M`. -/
 instance isEquivalence_proj_app
     {R : Fin 0 → Pseudofunctor (LocallyDiscrete Cᵒᵖ) Cat.{v', max u' v'}}
@@ -291,8 +300,7 @@ private lemma homMk_w (m : ∀ j, φ ≫ proj.{u', v'} r j ⟶ ψ ≫ proj.{u', 
         (stepIso ((ψ.app X).toFunctor.obj x) j).hom =
       (stepIso ((φ.app X).toFunctor.obj x) j).hom ≫
         ((r j).app X).toFunctor.map (((m j.succ).as.app X).toNatTrans.app x) := by
-  have h := Pseudofunctor.StrongTrans.map_app_comp_app_of_whiskerRight_comp_eq
-    (isoChain.step r j).hom (m j.castSucc) (m j.succ) w X x
+  have h := (Pseudofunctor.StrongTrans.whiskerRight_comp_whiskerLeft_eq_iff _ _ _).mp w X x
   rwa [step_hom_as_app_toNatTrans_app, step_hom_as_app_toNatTrans_app] at h
 
 /-- The modification between the composites with `isoInserter.forget` given by the `m j`. -/
@@ -315,23 +323,14 @@ private lemma homMkForget_w (m : ∀ j, φ ≫ proj.{u', v'} r j ⟶ ψ ≫ proj
     homMkForget m ▷ _ ≫ (α_ _ _ _).hom ≫ ψ ◁ (isoInserter.iso.{u', v'} _ _).hom ≫ (α_ _ _ _).inv =
       (α_ _ _ _).hom ≫ φ ◁ (isoInserter.iso.{u', v'} _ _).hom ≫ (α_ _ _ _).inv ≫
         homMkForget m ▷ _ := by
-  ext X x
+  refine (Pseudofunctor.StrongTrans.whiskerRight_comp_whiskerLeft_eq_iff _ _ _).mpr fun X x ↦ ?_
+  rw [isoInserter.iso_hom_as_app_toNatTrans_app, isoInserter.iso_hom_as_app_toNatTrans_app]
   funext j
   have h := homMk_w m j (w j) X x
   rw [← homMkForget_app, ← homMkForget_app] at h
-  -- The associators have identities as components, and those of `pi.lift` are composites with the
-  -- `r j`, by definition.
-  change ((r j).app X).toFunctor.map (((homMkForget m).as.app X).toNatTrans.app x j.castSucc) ≫
-      𝟙 _ ≫ ((isoInserter.iso _ _).hom.as.app X).toNatTrans.app ((ψ.app X).toFunctor.obj x) j ≫
-        𝟙 _ =
-    𝟙 _ ≫ ((isoInserter.iso _ _).hom.as.app X).toNatTrans.app ((φ.app X).toFunctor.obj x) j ≫ 𝟙 _ ≫
-      ((r j).app X).toFunctor.map (((homMkForget m).as.app X).toNatTrans.app x j.succ)
-  rw [isoInserter.iso_hom_as_app_toNatTrans_app, isoInserter.iso_hom_as_app_toNatTrans_app]
-  simp only [Category.id_comp]
-  -- `stepIso` is the `j`-th component of `structureIso`, and the remaining identities live over
-  -- objects that agree with those of `stepIso`, by definition.
-  exact (congrArg (_ ≫ ·) (Category.comp_id _)).trans
-    (h.trans (congrArg (_ ≫ ·) (Category.id_comp _)).symm)
+  -- `stepIso` is the `j`-th component of `structureIso`, and the components of `pi.lift` are
+  -- composites with the `r j`, by definition.
+  exact h
 
 /-- A modification `φ ⟶ ψ` between strong transformations into the pseudofunctor of chains, from
 modifications `m j : φ ≫ proj r j ⟶ ψ ≫ proj r j` compatible with the `2`-cells `step r j`. -/
@@ -365,11 +364,8 @@ def isoMk (e : ∀ j, φ ≫ proj.{u', v'} r j ≅ ψ ≫ proj.{u', v'} r j)
       (α_ _ _ _).hom ≫ φ ◁ (isoChain.step.{u', v'} r j).hom ≫ (α_ _ _ _).inv ≫
         (e j.succ).hom ▷ r j) : φ ≅ ψ where
   hom := homMk (fun j ↦ (e j).hom) w
-  inv := homMk (fun j ↦ (e j).inv) fun j ↦ by
-    rw [← cancel_epi ((e j.castSucc).hom ▷ r j), ← cancel_mono ((e j.succ).hom ▷ r j)]
-    simp only [Category.assoc, hom_inv_whiskerRight_assoc, inv_hom_whiskerRight,
-      Category.comp_id]
-    exact (w j).symm
+  inv := homMk (fun j ↦ (e j).inv) fun j ↦
+    whiskerRight_inv_comp_eq_of_whiskerRight_hom_comp_eq _ _ _ (w j)
   hom_inv_id := hom_ext fun j ↦ by
     rw [comp_whiskerRight, homMk_whiskerRight_proj, homMk_whiskerRight_proj, Iso.hom_inv_id,
       id_whiskerRight]

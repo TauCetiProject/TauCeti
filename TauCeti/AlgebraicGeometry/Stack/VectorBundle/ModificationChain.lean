@@ -34,6 +34,7 @@ If `Y` is the product of `S` with a curve and `U_j` is the complement of the gra
 * `TauCeti.AlgebraicGeometry.modificationChainStack.bundle`: the projection to the `j`-th bundle;
 * `TauCeti.AlgebraicGeometry.modificationChainStack.objEquiv`: the fibre over `T` is the groupoid of
   chains of modifications on `T ×_S Y`;
+* `TauCeti.AlgebraicGeometry.modificationChainStack.ofChain`: the point over `T` given by a chain;
 * `TauCeti.AlgebraicGeometry.modificationChainStack.isEquivalence_bundle_app`: a chain of length
   zero is a vector bundle.
 
@@ -163,8 +164,7 @@ private def toChain : (modificationChainStack n U).obj (.mk (op T)) ⥤
     (fun j ↦ (FixedRank.toFiniteLocallyFree _ n).mapIso
       ((objEquiv n Y T).functor.map (((bundle n U j).app _).toFunctor.map f)).iso)
     fun j ↦ (FixedRank.comp_pullback_core_map_eq_iff _ _ _ _ _).mp <|
-      (pointModification_comp_eq_iff j _ _).mpr
-        ((Stack.isoChain.exists_map_proj_eq_iff _).mp ⟨f, fun _ ↦ rfl⟩ j)
+      (pointModification_comp_eq_iff j _ _).mpr (Stack.isoChain.stepIso_hom_naturality f j)
   -- In the compatibility condition for `map f`, the bundles and modifications of `obj x` are the
   -- sheaves underlying `pointBundle x j` and `pointModification x j` by definition.
   -- The `j`-th component of the image of `f` is the morphism of sheaves underlying the image of `f`
@@ -197,41 +197,98 @@ private instance : (toChain n U T).Full where
       congrArg (fun q ↦ q.iso.hom.hom)
         ((congrArg _ (hf j)).trans (Functor.map_preimage _ (e j)))⟩
 
-private instance : (toChain n U T).EssSurj where
-  mem_essImage C := by
-    let E := objEquiv n Y T
-    let P (j : Fin k) := (FixedRank.pullback (r := n) (pullback.snd T.hom Y.hom ⁻¹ᵁ U j).ι).core
-    let c (j : Fin (k + 1)) : E.functor.obj (E.inverse.obj (.mk (C.of.bundle j))) ≅
-      .mk (C.of.bundle j) := E.counitIso.app _
-    let m (j : Fin k) : (P j).obj (.mk (C.of.bundle j.castSucc)) ⟶
-        (P j).obj (.mk (C.of.bundle j.succ)) :=
-      .mk (ObjectProperty.isoMk _ (C.of.modification j))
-    -- The point of the stack whose bundles are the images of those of `C` under the inverse of `E`,
-    -- with the modifications of `C` transported along the counit.
-    let x (j : Fin (k + 1)) := E.inverse.obj (.mk (C.of.bundle j))
-    let φ (j : Fin k) := asIso ((restrictOpensHomEquiv (U j) (x j.castSucc) (x j.succ)).symm
-      ((P j).map (c j.castSucc).hom ≫ m j ≫ (P j).map (c j.succ).inv))
-    have hφ (j : Fin k) := (pointModification_mk x φ j).trans
-      ((restrictOpensHomEquiv (U j) (x j.castSucc) (x j.succ)).apply_symm_apply _)
-    have h (j : Fin k) : ((P j).map (c j.castSucc).hom ≫ m j ≫ (P j).map (c j.succ).inv) ≫
-        (P j).map (c j.succ).hom = (P j).map (c j.castSucc).hom ≫ m j := by
-      simp [← Functor.map_comp]
-    -- The bundles of `toChain` at `Stack.isoChain.mk x φ` are the images of the points `x j` under
-    -- `E.functor`, and its modifications are the morphisms of sheaves underlying
+variable {n U T}
+
+/-- The `j`-th modification of a chain on `T ×_S Y`, as a morphism in the groupoid of vector bundles
+on the preimage of `U_j`. -/
+private def coreModification (C : ModificationChain n fun j ↦ pullback.snd T.hom Y.hom ⁻¹ᵁ U j)
+    (j : Fin k) :
+    (FixedRank.pullback (pullback.snd T.hom Y.hom ⁻¹ᵁ U j).ι).core.obj
+        (.mk (C.bundle j.castSucc)) ⟶
+      (FixedRank.pullback (pullback.snd T.hom Y.hom ⁻¹ᵁ U j).ι).core.obj (.mk (C.bundle j.succ)) :=
+  .mk (ObjectProperty.isoMk _ (C.modification j))
+
+/-- The `j`-th bundle of a chain on `T ×_S Y` is the bundle of the corresponding point of
+`vectorBundleStack n Y`. -/
+private def bundleIso (C : ModificationChain n fun j ↦ pullback.snd T.hom Y.hom ⁻¹ᵁ U j)
+    (j : Fin (k + 1)) :
+    (objEquiv n Y T).functor.obj ((objEquiv n Y T).inverse.obj (.mk (C.bundle j))) ≅
+      .mk (C.bundle j) :=
+  (objEquiv n Y T).counitIso.app _
+
+/-- The `j`-th modification of a chain on `T ×_S Y`, transported along `bundleIso` to the bundles of
+points of `vectorBundleStack n Y`. -/
+private def ofChainHom (C : ModificationChain n fun j ↦ pullback.snd T.hom Y.hom ⁻¹ᵁ U j)
+    (j : Fin k) :
+    (FixedRank.pullback (pullback.snd T.hom Y.hom ⁻¹ᵁ U j).ι).core.obj
+        ((objEquiv n Y T).functor.obj ((objEquiv n Y T).inverse.obj (.mk (C.bundle j.castSucc)))) ⟶
+      (FixedRank.pullback (pullback.snd T.hom Y.hom ⁻¹ᵁ U j).ι).core.obj
+        ((objEquiv n Y T).functor.obj ((objEquiv n Y T).inverse.obj (.mk (C.bundle j.succ)))) :=
+  (FixedRank.pullback _).core.map (bundleIso C j.castSucc).hom ≫ coreModification C j ≫
+    (FixedRank.pullback _).core.map (bundleIso C j.succ).inv
+
+private lemma ofChainHom_comp (C : ModificationChain n fun j ↦ pullback.snd T.hom Y.hom ⁻¹ᵁ U j)
+    (j : Fin k) :
+    ofChainHom C j ≫ (FixedRank.pullback _).core.map (bundleIso C j.succ).hom =
+      (FixedRank.pullback _).core.map (bundleIso C j.castSucc).hom ≫ coreModification C j := by
+  simp [ofChainHom, ← Functor.map_comp]
+
+/-- The point of the stack of chains given by a chain of modifications on `T ×_S Y`. Its bundles are
+the points of `vectorBundleStack n Y` corresponding to those of the chain
+(`bundle_app_obj_ofChain`). It is the image of the chain under the inverse of
+`modificationChainStack.objEquiv n U T` (`objEquiv_inverse_obj`), whose counit identifies the chain
+of this point with the given one. -/
+def ofChain (C : ModificationChain n fun j ↦ pullback.snd T.hom Y.hom ⁻¹ᵁ U j) :
+    (modificationChainStack n U).obj (.mk (op T)) :=
+  Stack.isoChain.mk (fun j ↦ (objEquiv n Y T).inverse.obj (.mk (C.bundle j)))
+    fun j ↦ asIso ((restrictOpensHomEquiv (U j) _ _).symm (ofChainHom C j))
+
+/-- The bundles of `ofChain C` correspond to those of `C`. -/
+lemma bundle_app_obj_ofChain (C : ModificationChain n fun j ↦ pullback.snd T.hom Y.hom ⁻¹ᵁ U j)
+    (j : Fin (k + 1)) :
+    ((bundle n U j).app (.mk (op T))).toFunctor.obj (ofChain C) =
+      (objEquiv n Y T).inverse.obj (.mk (C.bundle j)) := (rfl)
+
+/-- The chain of the point `ofChain C` is isomorphic to `C`, by `bundleIso` on every bundle. -/
+private def toChainObjOfChainIso
+    (C : ModificationChain n fun j ↦ pullback.snd T.hom Y.hom ⁻¹ᵁ U j) :
+    (toChain n U T).obj (ofChain C) ≅ .mk C :=
+  Core.isoMk <| ModificationChain.isoMk
+    (fun j ↦ (FixedRank.toFiniteLocallyFree _ n).mapIso (bundleIso C j).hom.iso) fun j ↦ by
+    -- The bundles of `toChain` at `ofChain C` are the images of those of `ofChain C` under
+    -- `objEquiv n Y T`, and its modifications are the morphisms of sheaves underlying
     -- `pointModification`, by definition. So the compatibility condition is the equation of
-    -- sheaves in `h'`.
-    refine ⟨Stack.isoChain.mk x φ, ⟨Core.isoMk (ModificationChain.isoMk
-      (fun j ↦ (FixedRank.toFiniteLocallyFree _ n).mapIso (c j).hom.iso) fun j ↦ ?_)⟩⟩
-    have h' := (congrArg (· ≫ (P j).map (c j.succ).hom) (hφ j)).trans (h j)
+    -- sheaves underlying `ofChainHom_comp`.
+    have h : pointModification (ofChain C) j = ofChainHom C j :=
+      (pointModification_mk _ _ j).trans ((restrictOpensHomEquiv (U j) _ _).apply_symm_apply _)
+    have h' := (congrArg (· ≫ (FixedRank.pullback _).core.map (bundleIso C j.succ).hom) h).trans
+      (ofChainHom_comp C j)
     exact (FixedRank.comp_pullback_core_map_eq_iff _ _ _ _ _).mp h'
 
-private instance : (toChain n U T).IsEquivalence where
+variable (n U T)
+
+/-- The functor sending a chain of modifications on `T ×_S Y` to the point `ofChain C`. -/
+private def ofChainFunctor : Core (ModificationChain n fun j ↦ pullback.snd T.hom Y.hom ⁻¹ᵁ U j) ⥤
+    (modificationChainStack n U).obj (.mk (op T)) where
+  obj C := ofChain C.of
+  map {C D} f := (toChain n U T).preimage
+    ((toChainObjOfChainIso C.of).hom ≫ f ≫ (toChainObjOfChainIso D.of).inv)
+  map_id C := (toChain n U T).map_injective (by simp)
+  map_comp f g := (toChain n U T).map_injective (by simp)
 
 /-- **The points of the stack of chains.** The fibre of `modificationChainStack n U` over `T` is the
 groupoid of chains of modifications of rank `n` on `T ×_S Y`, along the preimages of the `U_j`. -/
 protected def objEquiv : (modificationChainStack n U).obj (.mk (op T)) ≌
-    Core (ModificationChain n fun j ↦ pullback.snd T.hom Y.hom ⁻¹ᵁ U j) :=
-  (toChain n U T).asEquivalence
+    Core (ModificationChain n fun j ↦ pullback.snd T.hom Y.hom ⁻¹ᵁ U j) where
+  functor := toChain n U T
+  inverse := ofChainFunctor n U T
+  unitIso := NatIso.ofComponents
+    (fun x ↦ (toChain n U T).preimageIso (toChainObjOfChainIso ((toChain n U T).obj x).of).symm)
+    fun f ↦ (toChain n U T).map_injective (by simp [ofChainFunctor])
+  counitIso := NatIso.ofComponents (fun C ↦ toChainObjOfChainIso C.of)
+    fun f ↦ by simp [ofChainFunctor]
+  functor_unitIso_comp x :=
+    (congrArg (· ≫ _) ((toChain n U T).map_preimage _)).trans (Iso.inv_hom_id _)
 
 variable {n U T}
 
@@ -251,6 +308,12 @@ lemma objEquiv_functor_obj_modification_hom
           eqToHom (by rw [objEquiv_functor_obj_bundle]; rfl) :=
   -- By `objEquiv_functor_obj_bundle`, which holds by definition, both `eqToHom` are identities.
   ((Category.id_comp _).trans (Category.comp_id _)).symm
+
+/-- The point of the stack corresponding to a chain `C` is `ofChain C`. -/
+@[simp]
+lemma objEquiv_inverse_obj
+    (C : Core (ModificationChain n fun j ↦ pullback.snd T.hom Y.hom ⁻¹ᵁ U j)) :
+    (modificationChainStack.objEquiv n U T).inverse.obj C = ofChain C.of := (rfl)
 
 variable (n U T) in
 /-- The `j`-th bundle of the chain corresponding to a point of the stack is the vector bundle

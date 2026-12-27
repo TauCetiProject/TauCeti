@@ -240,6 +240,15 @@ lemma exists_map_forget_eq_iff {k l : (isoInserter.{u', v'} α β).obj X}
       | ⟨0⟩ => h
       | ⟨1⟩ => (Iso.hom_inv_id_assoc (isoOne k) _).symm⟩, rfl⟩
 
+/-- The structure isomorphisms are natural in the object of the iso-inserter. -/
+@[reassoc]
+lemma structureIso_hom_naturality {k l : (isoInserter.{u', v'} α β).obj X} (f : k ⟶ l) :
+    (α.app X).toFunctor.map (((forget.{u', v'} α β).app X).toFunctor.map f) ≫
+        (structureIso l).hom =
+      (structureIso k).hom ≫
+        (β.app X).toFunctor.map (((forget.{u', v'} α β).app X).toFunctor.map f) :=
+  (exists_map_forget_eq_iff _).mp ⟨f, rfl⟩
+
 section lift
 
 variable (α β) (a : K ⟶ F) (e : a ≫ α ≅ a ≫ β)
@@ -371,8 +380,7 @@ private lemma homMk_w (m : φ ≫ forget α β ⟶ ψ ≫ forget α β)
         (structureIso ((ψ.app X).toFunctor.obj k)).hom =
       (structureIso ((φ.app X).toFunctor.obj k)).hom ≫
         (β.app X).toFunctor.map ((m.as.app X).toNatTrans.app k) := by
-  have h := Pseudofunctor.StrongTrans.map_app_comp_app_of_whiskerRight_comp_eq
-    (isoInserter.iso α β).hom m m w X k
+  have h := (Pseudofunctor.StrongTrans.whiskerRight_comp_whiskerLeft_eq_iff _ _ _).mp w X k
   rwa [iso_hom_as_app_toNatTrans_app, iso_hom_as_app_toNatTrans_app] at h
 
 /-- If `m` is compatible with `iso`, then `m` and `homMkAux m` are compatible with the `2`-cell of
@@ -382,32 +390,12 @@ private lemma homMkAux_w (m : φ ≫ forget α β ⟶ ψ ≫ forget α β)
       (α_ _ _ _).hom ≫ φ ◁ (isoInserter.iso α β).hom ≫ (α_ _ _ _).inv ≫ m ▷ β) :
     m ▷ _ ≫ (α_ _ _ _).hom ≫ ψ ◁ (twoFiberProduct.iso _ _).hom ≫ (α_ _ _ _).inv =
       (α_ _ _ _).hom ≫ φ ◁ (twoFiberProduct.iso _ _).hom ≫ (α_ _ _ _).inv ≫ homMkAux m ▷ _ := by
-  ext X k
+  refine (Pseudofunctor.StrongTrans.whiskerRight_comp_whiskerLeft_eq_iff _ _ _).mpr fun X k ↦ ?_
   obtain ⟨f, hf⟩ := (exists_map_forget_eq_iff _).mpr (homMk_w m w X k)
-  have h := homMkAux_app m k f hf
-  -- The associators have identities as components, and the `i`-th components of the whiskerings
-  -- of `iso` are `isoZero` and `isoOne`, by definition. The identities that `simp` leaves live over
-  -- objects that agree with those of `isoZero` and `isoOne` by definition.
-  funext ⟨i⟩
-  match i with
-  | 0 =>
-    change (α.app X).toFunctor.map ((m.as.app X).toNatTrans.app k) ≫ 𝟙 _ ≫
-      (isoZero ((ψ.app X).toFunctor.obj k)).hom ≫ 𝟙 _ =
-        𝟙 _ ≫ (isoZero ((φ.app X).toFunctor.obj k)).hom ≫ 𝟙 _ ≫
-          ((homMkAux m).as.app X).toNatTrans.app k
-    rw [h, ← hf]
-    simp only [Category.id_comp]
-    exact (congrArg (_ ≫ ·) (Category.comp_id _)).trans
-      ((map_forget_comp_isoZero_hom f).trans (congrArg (_ ≫ ·) (Category.id_comp _)).symm)
-  | 1 =>
-    change (β.app X).toFunctor.map ((m.as.app X).toNatTrans.app k) ≫ 𝟙 _ ≫
-      (isoOne ((ψ.app X).toFunctor.obj k)).hom ≫ 𝟙 _ =
-        𝟙 _ ≫ (isoOne ((φ.app X).toFunctor.obj k)).hom ≫ 𝟙 _ ≫
-          ((homMkAux m).as.app X).toNatTrans.app k
-    rw [h, ← hf]
-    simp only [Category.id_comp]
-    exact (congrArg (_ ≫ ·) (Category.comp_id _)).trans
-      ((map_forget_comp_isoOne_hom f).trans (congrArg (_ ≫ ·) (Category.id_comp _)).symm)
+  rw [homMkAux_app m k f hf, ← hf, twoFiberProduct.iso_hom_as_app_toNatTrans_app,
+    twoFiberProduct.iso_hom_as_app_toNatTrans_app]
+  -- `forget` and `aux` send `f` to its two components, by definition.
+  exact f.w
 
 /-- A modification `φ ⟶ ψ` between strong transformations into the iso-inserter, from a modification
 `m : φ ≫ forget ⟶ ψ ≫ forget` compatible with `iso`. -/
@@ -431,11 +419,7 @@ def isoMk (e : φ ≫ forget α β ≅ ψ ≫ forget α β)
     (w : e.hom ▷ α ≫ (α_ _ _ _).hom ≫ ψ ◁ (isoInserter.iso α β).hom ≫ (α_ _ _ _).inv =
       (α_ _ _ _).hom ≫ φ ◁ (isoInserter.iso α β).hom ≫ (α_ _ _ _).inv ≫ e.hom ▷ β) : φ ≅ ψ where
   hom := homMk e.hom w
-  inv := homMk e.inv (by
-    rw [← cancel_epi (e.hom ▷ α), ← cancel_mono (e.hom ▷ β)]
-    simp only [Category.assoc, hom_inv_whiskerRight_assoc, inv_hom_whiskerRight,
-      Category.comp_id]
-    exact w.symm)
+  inv := homMk e.inv (whiskerRight_inv_comp_eq_of_whiskerRight_hom_comp_eq _ _ _ w)
   hom_inv_id := hom_ext (by simp)
   inv_hom_id := hom_ext (by simp)
 

@@ -125,6 +125,19 @@ lemma objEquiv_functor (hy : ∀ i, t ≫ x i = y i) :
         Functor.core F)
     (ModificationChain.pullbackEquivOfIso_inverse _ (fun j ↦ (preimage_legsCompl p t hy j).le) _)
 
+/-- The point of the Hecke stack corresponding to a chain on `T ×_B X` is the point corresponding to
+its pullback along `pullbackFstBaseChangeIso f t`, a chain on `T ×_S (S ×_B X)`. -/
+lemma objEquiv_inverse (hy : ∀ i, t ≫ x i = y i) :
+    (objEquiv p n t hy).inverse =
+      (ModificationChain.pullback (pullbackFstBaseChangeIso f t).hom fun j ↦
+        (preimage_legsCompl p t hy j).le).core ⋙ (modificationChainStack.objEquiv n
+          (Y := Over.mk (pullback.fst S.hom f)) (legsCompl p x) (Over.mk t.left)).inverse :=
+  -- The inverse of `e.trans e'.symm.core` is `e'.functor.core ⋙ e.inverse` by definition.
+  congrArg (fun F ↦ Functor.core F ⋙ (modificationChainStack.objEquiv n
+      (Y := Over.mk (pullback.fst S.hom f)) (legsCompl p x) (Over.mk t.left)).inverse)
+    (ModificationChain.pullbackEquivOfIso_functor _ _
+      fun j ↦ (inv_preimage_preimage_legsCompl p t hy j).ge)
+
 end Fibre
 
 end heckeStack
