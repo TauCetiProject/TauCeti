@@ -5,8 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Manifold.Lorentzian.Acoustical.Minkowski
+public import TauCeti.Geometry.Manifold.Lorentzian.Acoustical
+public import TauCeti.Geometry.Manifold.VectorBundle.Tangent.Prod.TimeSpace
 import TauCeti.Geometry.Manifold.ContMDiff.Prod
+import TauCeti.Geometry.Manifold.Riemannian.Basic
 import TauCeti.Geometry.Manifold.VectorField.Regularity
 
 /-!
@@ -22,8 +24,8 @@ is a Lorentzian metric of class `C^k` on `U`, time oriented by the material fiel
 the acoustical metric `Bundle.ContMDiffRiemannianMetric.acousticalMetric` over the Euclidean metric
 of `E`. This file states its values and its future-directed vectors in terms of components in
 `ℝ × E`, where they are given by the algebraic form `LinearMap.BilinForm.acousticalForm`. The field
-of a fluid flow is `TauCeti.CompressibleEuler.EquationOfState.acousticalCone`, and constant fields
-give `TauCeti.Manifold.uniformAcousticalMetric`.
+of a fluid flow is `TauCeti.CompressibleEuler.EquationOfState.acousticalCone`; the metric of a
+constant field is `TauCeti.Manifold.uniformAcousticalMetric`, which is flat.
 
 ## Main definitions
 
@@ -104,14 +106,6 @@ theorem euclideanAcousticalMetric_apply_symm (p : U) (u w : ℝ × E) :
       LinearMap.BilinForm.acousticalForm (innerₗ E) (F p).1 (F p).2 u w := by
   rw [euclideanAcousticalMetric_apply, ContinuousLinearEquiv.apply_symm_apply,
     ContinuousLinearEquiv.apply_symm_apply]
-
-/-- The acoustical metric of a constant sound-cone field is that of the uniform flow. -/
-theorem euclideanAcousticalMetric_const {c : ℝ} (hc : c ≠ 0) (v : E) :
-    euclideanAcousticalMetric (k := k) (F := fun _ ↦ (c, v)) (U := U) contDiffOn_const
-      (fun _ _ ↦ hc) = uniformAcousticalMetric k U c hc v :=
-  Subtype.ext <| ContMDiffNondegenerateMetric.ext fun p u w ↦ by
-    rw [LorentzianMetric.val_apply, LorentzianMetric.val_apply, euclideanAcousticalMetric_apply,
-      uniformAcousticalMetric_apply]
 
 omit [FiniteDimensional ℝ E] in
 /-- The square of `X - a v` for the Euclidean metric is `‖X - a v‖²`. -/
