@@ -89,7 +89,7 @@ theorem isStable_standardWeight_of_map_revPerm_eq {J : Finset (Fin n)}
 acts on `GLₙ₊₁` trivially or by `g ↦ t w₀ (g⁻¹)ᵀ w₀⁻¹ t⁻¹` for an upper-triangular matrix `t`, where
 `w₀` reverses the coordinates, and that `W` does not act trivially. Then the standard block
 parabolic subgroup `P_J` is stable exactly when its label `J` is symmetric under `j ↦ n - 1 - j`. -/
-theorem isStable_standardWeight_iff_map_revPerm_eq [Nontrivial k] (J : Finset (Fin n))
+theorem isStable_standardWeight_iff_map_revPerm_eq (J : Finset (Fin n))
     (hσ : ∀ w, σ w = 1 ∨ ∃ t : GL (Fin (n + 1)) k, t ∈ upperTriangularGroup (Fin (n + 1)) k ∧
       (σ w).asIso = conjCoordinateIso t ≪≫ reverseInverseTransposeCoordinateIso k n)
     (hne : σ ≠ 1) :
@@ -99,6 +99,11 @@ theorem isStable_standardWeight_iff_map_revPerm_eq [Nontrivial k] (J : Finset (F
   obtain ⟨w, hw⟩ : ∃ w, σ w ≠ 1 := by
     by_contra! hc
     exact hne (MonoidHom.ext hc)
+  -- Over the zero ring the coordinate algebra is zero, so it has no nontrivial automorphism.
+  have : Nontrivial k := by
+    by_contra! hk
+    have := Module.subsingleton k (coordinateHopfAlgebra k (n + 1))
+    exact hw (Aut.ext (Iso.ext (by ext x; exact Subsingleton.elim _ _)))
   obtain ⟨t, ht, hwt⟩ := (hσ w).resolve_left hw
   have h' := HopfIdeal.isStable_iff_comapOfSurjective_eq.mp h w
   simp only [hwt,
