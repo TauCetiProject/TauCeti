@@ -9,8 +9,10 @@ public import TauCeti.Analysis.Fredholm.CompactPerturbation
 public import TauCeti.Analysis.Fredholm.Regularity
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.BesselPotential.Basic
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.DensityTranspose.LocalRegularity
+import TauCeti.Analysis.Normed.Ring.PseudoUniformizer
 import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.Density.Lp
 import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.Rellich.Lp
+import TauCeti.Topology.Algebra.OpenMapping.FSpace
 
 /-!
 # Pseudodifferential operators on the `H^{s,p}` scale of distributional sections

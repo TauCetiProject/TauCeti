@@ -5,11 +5,18 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Category.ModuleCat.Colimits
+public import Mathlib.Algebra.Category.ModuleCat.Monoidal.Closed
 public import Mathlib.Algebra.Category.ModuleCat.Monoidal.Symmetric
+public import Mathlib.Algebra.Category.ModuleCat.Products
+public import Mathlib.Algebra.Homology.Monoidal
+public import Mathlib.CategoryTheory.Monoidal.Closed.Braided
+public import Mathlib.RingTheory.Regular.IsSMulRegular
 public import TauCeti.Algebra.Category.ModuleCat.Monoidal.Unit
 public import TauCeti.Algebra.Homology.Monoidal.Summand
 public import TauCeti.Algebra.Homology.Monoidal.Tensor.Differential
 public import TauCeti.Algebra.Homology.Monoidal.Tensor.Symmetry
+import TauCeti.Algebra.Homology.ModuleCat.Single
 
 /-!
 # Morphisms of complexes of modules on pure tensors
@@ -52,6 +59,12 @@ are determined by their values on such pure tensors.
 * `HomologicalComplex.associator_hom_f_ιTensorObj_tmul` and
   `HomologicalComplex.associator_inv_f_ιTensorObj_tmul`: the associator and its inverse on pure
   tensors.
+* `HomologicalComplex.tensor_tensor_X_hom_ext`: morphisms out of a term of `(K ⊗ L) ⊗ M` agree
+  once they agree on the elements `(x ⊗ y) ⊗ z`.
+* `HomologicalComplex.isSMulRegular_tensorObj_X`: multiplication by `f` is injective on the terms
+  of `K ⊗ L` if it is injective on every `Kᵖ ⊗ L^q`, in particular if it is on the terms of one
+  complex and the terms of the other are flat.
+* `HomologicalComplex.isSMulRegular_tensorUnit_X`: the same for the terms of the unit complex.
 -/
 public section
 
@@ -267,6 +280,64 @@ lemma associator_inv_f_ιTensorObj_tmul (X Y Z : HomologicalComplex (ModuleCat.{
     ModuleCat.MonoidalCategory.associator_inv_apply] at hα
   exact hα
 
+/-- Two morphisms out of a term of `(K ⊗ L) ⊗ M` agree once they agree on the elements
+`(x ⊗ y) ⊗ z`. -/
+lemma tensor_tensor_X_hom_ext {K L M : HomologicalComplex (ModuleCat.{v} R) c} {n : I}
+    {Z : ModuleCat.{v} R} {φ ψ : ((K ⊗ L) ⊗ M).X n ⟶ Z}
+    (h : ∀ (p q r : I) (hn : p + q + r = n) (x : K.X p) (y : L.X q) (z : M.X r),
+      φ.hom ((ιTensorObj (K ⊗ L) M (p + q) r n hn).hom
+          ((ιTensorObj K L p q (p + q) rfl).hom (x ⊗ₜ[R] y) ⊗ₜ[R] z)) =
+        ψ.hom ((ιTensorObj (K ⊗ L) M (p + q) r n hn).hom
+          ((ιTensorObj K L p q (p + q) rfl).hom (x ⊗ₜ[R] y) ⊗ₜ[R] z))) : φ = ψ := by
+  refine mapBifunctor₁₂.hom_ext fun p q r hn ↦ ?_
+  rw [mapBifunctor₁₂.ι_eq_whiskerRight K L M p q r (p + q) n rfl hn]
+  exact ModuleCat.hom_ext (TensorProduct.ext_threefold fun x y z ↦ h p q r hn x y z)
+
 end Unitor
+
+end HomologicalComplex
+
+namespace HomologicalComplex
+
+section Regular
+
+variable {R : Type v} [CommRing R] {f : R}
+variable {I : Type} [AddMonoid I] {c : ComplexShape I} [c.TensorSigns] [DecidableEq I]
+variable {K L : HomologicalComplex (ModuleCat.{v} R) c}
+
+/-- Multiplication by `f` is injective on the terms of `K ⊗ L` if it is injective on every
+`Kᵖ ⊗ L^q`. -/
+lemma isSMulRegular_tensorObj_X (h : ∀ p q, IsSMulRegular (K.X p ⊗ L.X q : ModuleCat R) f)
+    (n : I) : IsSMulRegular ((K ⊗ L).X n) f := by
+  -- The term of degree `n` is by definition the coproduct of the `Kᵖ ⊗ L^q` with `p + q = n`.
+  let e := (ModuleCat.coprodIsoDirectSum
+    fun i : (fun i : I × I ↦ i.fst + i.snd) ⁻¹' {n} ↦
+      K.X i.val.fst ⊗ L.X i.val.snd).toLinearEquiv
+  have h' : IsSMulRegular (DirectSum _
+      fun i : (fun i : I × I ↦ i.fst + i.snd) ⁻¹' {n} ↦
+        (K.X i.val.fst ⊗ L.X i.val.snd : ModuleCat R)) f :=
+    fun x y hxy ↦ DFinsupp.ext fun i ↦ h _ _ (DFunLike.congr_fun hxy i)
+  exact h'.of_injective e.toLinearMap e.injective
+
+/-- Multiplication by `f` is injective on the terms of `K ⊗ L` if it is so on the terms of `K` and
+the terms of `L` are flat. -/
+lemma isSMulRegular_tensorObj_X_of_flat_right (hK : ∀ n, IsSMulRegular (K.X n) f)
+    [∀ n, Module.Flat R (L.X n)] (n : I) : IsSMulRegular ((K ⊗ L).X n) f :=
+  isSMulRegular_tensorObj_X (fun p q ↦ (hK p).rTensor (L.X q)) n
+
+/-- Multiplication by `f` is injective on the terms of `K ⊗ L` if it is so on the terms of `L` and
+the terms of `K` are flat. -/
+lemma isSMulRegular_tensorObj_X_of_flat_left (hL : ∀ n, IsSMulRegular (L.X n) f)
+    [∀ n, Module.Flat R (K.X n)] (n : I) : IsSMulRegular ((K ⊗ L).X n) f :=
+  isSMulRegular_tensorObj_X (fun p q ↦ (hL q).lTensor (K.X p)) n
+
+variable (c) in
+/-- If `f` is a nonzerodivisor of `R`, multiplication by `f` is injective on the terms of the unit
+complex. -/
+lemma isSMulRegular_tensorUnit_X (hf : IsSMulRegular R f) (n : I) :
+    IsSMulRegular ((𝟙_ (HomologicalComplex (ModuleCat.{v} R) c)).X n) f :=
+  isSMulRegular_single_obj_X c (N := 𝟙_ (ModuleCat.{v} R)) hf 0 n
+
+end Regular
 
 end HomologicalComplex

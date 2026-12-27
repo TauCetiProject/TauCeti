@@ -58,6 +58,9 @@ these classes are closed under quotients and direct sums, and under submodules.
   `IsIntegrable.exists_pow_e_smul_eq_zero` and `InOint.exists_list_prod_e_smul_eq_zero`.
 * `TauCeti.QuantizedEnvelopingAlgebra.mem_weightSpace_of_repr_ne_zero`: the vectors of a basis of
   weight vectors that occur in a vector of weight `μ` have weight `μ`, for every `q`.
+* `TauCeti.QuantizedEnvelopingAlgebra.zpow_pairing_ne_zero_of_mem_weightSpace`,
+  `TauCeti.QuantizedEnvelopingAlgebra.zpow_pairing_add_of_mem_weightSpace`: if `M_λ ≠ 0`, then
+  `q^⟨λ, y⟩ ≠ 0` and `q^⟨λ + μ, y⟩ = q^⟨λ, y⟩ q^⟨μ, y⟩`, for every `q`.
 * `TauCeti.QuantizedEnvelopingAlgebra.e_smul_mem_weightSpace`,
   `TauCeti.QuantizedEnvelopingAlgebra.f_smul_mem_weightSpace`: `Eᵢ M_λ ⊆ M_(λ+αᵢ)` and
   `Fᵢ M_λ ⊆ M_(λ-αᵢ)`, with the powers `e_pow_smul_mem_weightSpace`, `f_pow_smul_mem_weightSpace`
@@ -66,6 +69,10 @@ these classes are closed under quotients and direct sums, and under submodules.
 * `TauCeti.QuantizedEnvelopingAlgebra.list_prod_f_smul_mem_weightSpace`,
   `TauCeti.QuantizedEnvelopingAlgebra.list_prod_quantumDividedPower_f_smul_mem_weightSpace`: a word
   in the `Fᵢ`, or in their divided powers, lowers the weight by the weight of the word.
+* `TauCeti.QuantizedEnvelopingAlgebra.f_smul_quantumDividedPower_f_smul`,
+  `TauCeti.QuantizedEnvelopingAlgebra.simpleK_smul_quantumDividedPower_f_smul`:
+  `Fᵢ Fᵢ^(n) m = [n + 1] Fᵢ^(n+1) m` for every `m`, when `[n + 1] ≠ 0`, and
+  `Kᵢ Fᵢ^(n) m = qᵢ^(⟨λ, hᵢ⟩ - 2n) Fᵢ^(n) m` for `m ∈ M_λ`.
 * `TauCeti.QuantizedEnvelopingAlgebra.e_smul_f_pow_succ_smul`: `EᵢFᵢⁿ⁺¹` on `M_λ`.
 * `TauCeti.QuantizedEnvelopingAlgebra.iSupIndep_weightSpace`: for generic `q` the weight spaces
   are independent; `IsTypeOneWeightModule.isInternal_weightSpace`: a type-1 weight module is their
@@ -81,6 +88,9 @@ these classes are closed under quotients and direct sums, and under submodules.
   `[Kᵢ; 0 choose n + 1]` kills `M_λ` when `⟨λ, hᵢ⟩ = 0`.
 * `TauCeti.QuantizedEnvelopingAlgebra.inf_iSup_weightSpace`: a `U`-submodule meets `⨆ λ, M_λ` in
   `⨆ λ, (S ⊓ M_λ)`, for every `q`.
+* `TauCeti.QuantizedEnvelopingAlgebra.IsTypeOneWeightModule.mem_of_forall_mem_e_smul_eq_zero`: in a
+  type-1 weight module, the vectors killed by the `Eᵢ` with `i ∈ S` are sums of weight vectors
+  killed by the same `Eᵢ`, for every `q`.
 * `TauCeti.QuantizedEnvelopingAlgebra.list_prod_e_smul_mem_weightSpace`,
   `TauCeti.QuantizedEnvelopingAlgebra.list_prod_f_smul_mem_weightSpace`: words in the `Eᵢ` raise,
   and words in the `Fᵢ` lower, weights by the sum of the corresponding simple roots.
@@ -286,6 +296,26 @@ theorem mem_weightSpace_of_repr_ne_zero {I : Type*} {b : Basis I K M}
       (fun y => mem_weightSpace.mp hm y) hne
   exact mem_weightSpace.mpr fun y => by rw [mem_weightSpace.mp (hν j) y, congrFun h y]
 
+/-- If `M_λ` contains a nonzero vector, then `q^⟨λ, y⟩ ≠ 0` for every `y`, since `K_y` is
+invertible. This holds for every `q`, also for `q = 0`. -/
+theorem zpow_pairing_ne_zero_of_mem_weightSpace {lam : X} {m : M} (hm : m ∈ weightSpace D q M lam)
+    (hm0 : m ≠ 0) (y : Y) : q ^ D.pairing lam y ≠ 0 := fun h =>
+  hm0 ((isUnit_k D q y).smul_eq_zero.mp (by rw [mem_weightSpace.mp hm y, h, zero_smul]))
+
+/-- If `M_λ` contains a nonzero vector, then `q^⟨λ + μ, y⟩ = q^⟨λ, y⟩ q^⟨μ, y⟩` for every `μ` and
+`y`. This holds for every `q`, also for `q = 0`. -/
+theorem zpow_pairing_add_of_mem_weightSpace {lam : X} {m : M} (hm : m ∈ weightSpace D q M lam)
+    (hm0 : m ≠ 0) (mu : X) (y : Y) :
+    q ^ D.pairing (lam + mu) y = q ^ D.pairing lam y * q ^ D.pairing mu y := by
+  have h := zpow_pairing_ne_zero_of_mem_weightSpace hm hm0 y
+  rw [map_add, LinearMap.add_apply]
+  rcases eq_or_ne q 0 with rfl | hq
+  · have h0 : D.pairing lam y = 0 := by
+      by_contra h0
+      exact h (zero_zpow _ h0)
+    simp [h0]
+  · exact zpow_add₀ hq _ _
+
 /-- `Eᵢ` raises weights by `αᵢ`: `Eᵢ M_λ ⊆ M_(λ+αᵢ)`. -/
 theorem e_smul_mem_weightSpace {lam : X} {m : M} (hm : m ∈ weightSpace D q M lam) (i : ι) :
     e D q i • m ∈ weightSpace D q M (lam + D.root i) := by
@@ -353,6 +383,25 @@ theorem simpleKInv_smul_of_mem_weightSpace {lam : X} {m : M} (hm : m ∈ weightS
     simpleKInv D q i • m = (q ^ D.symmetrizer i) ^ (-D.pairing lam (D.coroot i)) • m := by
   rw [simpleKInv_def, mem_weightSpace.mp hm, D.simpleTorus_def, map_neg, map_nsmul, nsmul_eq_mul,
     ← zpow_natCast, ← zpow_mul, mul_neg]
+
+/-- `Fᵢ Fᵢ^(n) m = [n + 1]_d Fᵢ^(n+1) m` for every vector `m` of a module, where the divided powers
+are those for a parameter `d` with `[n + 1]_d ≠ 0`. -/
+theorem f_smul_quantumDividedPower_f_smul (i : ι) {d : K} {n : ℕ}
+    (hn : quantumInteger d ((n : ℤ) + 1) ≠ 0) (m : M) :
+    f D q i • quantumDividedPower d (f D q i) n • m =
+      quantumInteger d ((n : ℤ) + 1) • quantumDividedPower d (f D q i) (n + 1) • m := by
+  rw [quantumDividedPower_succ, smul_assoc, smul_inv_smul₀ hn, mul_smul]
+
+/-- `Kᵢ` acts on `Fᵢ^(n) m`, for `m ∈ M_λ`, by `qᵢ^(⟨λ, hᵢ⟩ - 2n)`. The divided powers may be those
+for any parameter `d`. -/
+theorem simpleK_smul_quantumDividedPower_f_smul {lam : X} {m : M} (hm : m ∈ weightSpace D q M lam)
+    (i : ι) (n : ℕ) (d : K) :
+    simpleK D q i • quantumDividedPower d (f D q i) n • m =
+      (q ^ D.symmetrizer i) ^ (D.pairing lam (D.coroot i) - 2 * n) •
+        quantumDividedPower d (f D q i) n • m := by
+  rw [simpleK_smul_of_mem_weightSpace (quantumDividedPower_f_smul_mem_weightSpace hm i n d) i]
+  congr 2
+  simp [mul_comm]
 
 /-- When `⟨λ, hᵢ⟩ = 0`, the simple-coroot binomial `[Kᵢ; 0 choose n + 1]` kills `M_λ`. -/
 theorem simpleToralBinomial_succ_smul_eq_zero_of_coweight_eq_zero {lam : X} {m : M}
@@ -485,6 +534,25 @@ theorem inf_iSup_weightSpace (S : Submodule (QuantizedEnvelopingAlgebra D q) M) 
   simp_rw [weightSpace_eq_iInf_eigenspace]
   exact (S.restrictScalars K).inf_iSup_iInf_eigenspace (fun y _ hx => S.smul_mem (k D q y) hx)
     fun lam y => q ^ D.pairing lam y
+
+/-- In a type-1 weight module, let `P` be a subspace that contains all weight vectors killed by the
+`Eᵢ` with `i ∈ S`. Then `P` contains all vectors killed by these `Eᵢ`, since their weight components
+are killed by the same `Eᵢ`. Here `q` is arbitrary. -/
+theorem IsTypeOneWeightModule.mem_of_forall_mem_e_smul_eq_zero (h : IsTypeOneWeightModule D q M)
+    {S : Set ι} {P : Submodule K M}
+    (hP : ∀ lam, ∀ m ∈ weightSpace D q M lam, (∀ i ∈ S, e D q i • m = 0) → m ∈ P) {m : M}
+    (hm : ∀ i ∈ S, e D q i • m = 0) : m ∈ P := by
+  let N : Submodule K M := ⨅ i ∈ S, LinearMap.ker (DistribSMul.toLinearMap K M (e D q i))
+  have hN {n : M} : n ∈ N ↔ ∀ i ∈ S, e D q i • n = 0 := by simp [N]
+  -- `N` is stable under the `K_y`, so it is the sum of its intersections with the weight spaces.
+  have hstable (y : Y) : Set.MapsTo (DistribSMul.toLinearMap K M (k D q y)) N N := fun n hn =>
+    hN.mpr fun i hi => by
+      rw [DistribSMul.toLinearMap_apply, ← mul_smul, e_mul_k, smul_assoc, mul_smul, hN.mp hn i hi,
+        smul_zero, smul_zero]
+  have hsum := N.inf_iSup_iInf_eigenspace hstable fun lam y => q ^ D.pairing lam y
+  simp_rw [← weightSpace_eq_iInf_eigenspace, isTypeOneWeightModule_iff.mp h, inf_top_eq] at hsum
+  have hle : N ≤ P := hsum.le.trans (iSup_le fun lam n hn => hP lam n hn.2 (hN.mp hn.1))
+  exact hle (hN.mpr hm)
 
 /-! ### Highest-weight vectors -/
 

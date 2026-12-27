@@ -141,7 +141,7 @@ variable {n m : ℕ} {β ν : I →₀ ℕ}
 
 /-! ### Shuffles of concatenated sequences -/
 
-omit [Fintype I] in
+omit [Fintype I] [DecidableEq I] in
 /-- **A sequence of content `β + ν` is a shuffled concatenation.** If `β` and `ν` have heights `n`
 and `m`, every sequence of content `β + ν` is `(ij) ∘ u⁻¹` for a sequence `i` of content `β`, a
 sequence `j` of content `ν` and an `(n, m)`-shuffle `u`. -/

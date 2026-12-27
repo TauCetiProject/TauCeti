@@ -9,9 +9,9 @@ public import Mathlib.Analysis.Calculus.ContDiff.Defs
 public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import TauCeti.Analysis.ODE.RungeKutta.Basic
 import Mathlib.Analysis.Calculus.ContDiff.Operations
-import Mathlib.Analysis.Calculus.Deriv.Shift
 import TauCeti.Analysis.Asymptotics.Lemmas
 import TauCeti.Analysis.Calculus.Taylor.LipschitzDeriv
+import TauCeti.Analysis.ODE.Regularity
 
 /-!
 # The order of a Runge–Kutta method
@@ -36,7 +36,9 @@ scalar equations some order conditions coincide, from order four on for autonomo
 The two notions are related through the row-sum condition `c i = ∑ j, A i j`: under it, a
 non-autonomous equation `y' = f(t, y)` becomes the autonomous system `(t, y)' = (1, f(t, y))`,
 whose Runge–Kutta step reproduces the non-autonomous one, so the local and the autonomous orders
-coincide.
+coincide. The stages of the autonomous system are described by
+`TauCeti.ButcherTableau.isStage_autonomous_iff` and its solutions by
+`TauCeti.eventually_hasDerivAt_autonomous`.
 
 ## Main declarations
 
@@ -129,14 +131,12 @@ theorem hasLocalOrder_iff {p : ℕ} :
 /-- Autonomous order is antitone in `p`. -/
 theorem HasAutonomousOrder.mono {p q : ℕ} (hT : T.HasAutonomousOrder p) (hqp : q ≤ p) :
     T.HasAutonomousOrder q := fun d f u k hf hu hk hstage ↦
-  (hT d f u k hf hu hk hstage).trans <| isBigO_norm_norm.1 <| by
-    simpa only [norm_pow] using isBigO_norm_pow_norm_pow_nhds_zero_of_le (E := ℝ) (by omega)
+  (hT d f u k hf hu hk hstage).trans (isBigO_pow_pow_nhds_zero_of_le (by omega))
 
 /-- Local order is antitone in `p`. -/
 theorem HasLocalOrder.mono {p q : ℕ} (hT : T.HasLocalOrder p) (hqp : q ≤ p) :
     T.HasLocalOrder q := fun d f u k t₀ hf hu hk hstage ↦
-  (hT d f u k t₀ hf hu hk hstage).trans <| isBigO_norm_norm.1 <| by
-    simpa only [norm_pow] using isBigO_norm_pow_norm_pow_nhds_zero_of_le (E := ℝ) (by omega)
+  (hT d f u k t₀ hf hu hk hstage).trans (isBigO_pow_pow_nhds_zero_of_le (by omega))
 
 /-- **Local order implies autonomous order**: an autonomous field is a non-autonomous one that
 does not depend on time, with the same solutions and stage equations. -/
@@ -158,8 +158,9 @@ private theorem tendsto_sum_smul_of_continuousAt {E : Type*} [NormedAddCommGroup
 private theorem isBigO_smul_sum_smul_of_continuousAt {E : Type*} [NormedAddCommGroup E]
     [NormedSpace ℝ E] {k : ℝ → Fin s → E} (hk : ContinuousAt k 0) (a : Fin s → ℝ) :
     (fun h ↦ h • ∑ i, a i • k h i) =O[𝓝 0] fun h ↦ h := by
-  simpa using (isBigO_refl (fun h : ℝ ↦ h) (𝓝 0)).smul
-    ((tendsto_sum_smul_of_continuousAt hk a).isBigO_one ℝ)
+  refine (isBigO_smul_sum (n := 0) a fun i ↦ by
+    simpa only [pow_zero] using (continuousAt_pi.1 hk i).isBigO_one ℝ).congr_right fun h ↦ ?_
+  rw [zero_add, pow_one]
 
 /-- Every tableau has local order `0`: the solution and the step both move by `O(h)`. -/
 @[simp]
@@ -211,19 +212,11 @@ for every stage, the non-autonomous equation `y' = f(t, y)` becomes the autonomo
 theorem HasAutonomousOrder.hasLocalOrder (hc : ∀ i, T.c i = ∑ j, T.A i j) {p : ℕ}
     (hT : T.HasAutonomousOrder p) : T.HasLocalOrder p := by
   intro d f u k t₀ hf hu hk hstage
-  have hU : ∀ᶠ τ in 𝓝 (0 : ℝ), HasDerivAt (fun τ ↦ (t₀ + τ, u (t₀ + τ)))
-      ((1 : ℝ), f (t₀ + τ) (u (t₀ + τ))) τ := by
-    have : Tendsto (t₀ + ·) (𝓝 (0 : ℝ)) (𝓝 t₀) :=
-      (continuous_const_add t₀).tendsto' 0 t₀ (add_zero t₀)
-    filter_upwards [this.eventually hu] with τ hτ
-    exact ((hasDerivAt_id τ).const_add t₀).prodMk (hτ.comp_const_add t₀ τ)
   have H := hT.isBigO (f := fun z : ℝ × EuclideanSpace ℝ (Fin d) ↦ ((1 : ℝ), uncurry f z))
     (u := fun τ ↦ (t₀ + τ, u (t₀ + τ))) (k := fun h i ↦ ((1 : ℝ), k h i))
-    (contDiff_const.prodMk hf) hU
+    (contDiff_const.prodMk hf) (eventually_hasDerivAt_autonomous hu)
     (continuousAt_pi.2 fun i ↦ continuousAt_const.prodMk (continuousAt_pi.1 hk i))
-    (hstage.mono fun h hh ↦ isStage_iff.2 fun i ↦ by
-      rw [isStage_iff.1 hh i, uncurry_def]
-      simp [Prod.fst_sum, Prod.snd_sum, hc i, mul_comm])
+    (hstage.mono fun h hh ↦ (isStage_autonomous_iff hc).2 (by simpa using hh))
   simpa [Prod.snd_sum] using
     (ContinuousLinearMap.snd ℝ ℝ (EuclideanSpace ℝ (Fin d))).isBigO_comp _ _ |>.trans H
 
@@ -268,10 +261,8 @@ private theorem hasLocalOrder_one_of_sum_eq_one (hb : ∑ i, T.b i = 1) : T.HasL
     filter_upwards [hstage] with h hh
     rw [isStage_iff.1 hh i]
     simp [z₀]
-  have hstep : (fun h ↦ h • ∑ i, T.b i • (f t₀ (u t₀) - k h i)) =O[𝓝 0] fun h ↦ h ^ 2 := by
-    have : (fun h ↦ ∑ i, T.b i • (f t₀ (u t₀) - k h i)) =O[𝓝 0] fun h ↦ h :=
-      IsBigO.fun_sum fun i _ ↦ (hstage' i).const_smul_left (T.b i)
-    simpa [sq] using (isBigO_refl (fun h : ℝ ↦ h) (𝓝 0)).smul this
+  have hstep : (fun h ↦ h • ∑ i, T.b i • (f t₀ (u t₀) - k h i)) =O[𝓝 0] fun h ↦ h ^ 2 :=
+    isBigO_smul_sum (n := 1) T.b fun i ↦ (hstage' i).congr_right fun h ↦ (pow_one h).symm
   refine ((isBigO_add_sub_sub_smul_sq hu hslope).add hstep).congr_left fun h ↦ ?_
   simp only [smul_sub, Finset.sum_sub_distrib, ← Finset.sum_smul, hb, one_smul]
   abel

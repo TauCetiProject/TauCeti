@@ -79,7 +79,11 @@ line of the extended operator is read off this sequence in
   dimension of `G`, a right inverse of `D.prod L` is a two-sided inverse
   (`ContinuousLinearMap.comp_prod_eq_id_of_finrank_ker_eq`), so along a filter such operators with
   uniform bounds are eventually invertible, with uniformly bounded inverses
-  (`ContinuousLinearMap.eventually_exists_inverse_prod_of_tendsto`). The restriction of such an
+  (`ContinuousLinearMap.eventually_exists_inverse_prod_of_tendsto`). For an operator with a
+  finite-dimensional kernel on which the constraints are injective, the pair is bounded below
+  (`ContinuousLinearMap.exists_forall_norm_le_of_injective_domRestrict_ker`), and injectivity of the
+  pair can replace the dimension of the kernel in making the right inverse two-sided
+  (`ContinuousLinearMap.exists_inverse_prod_of_norm_comp_le`). The restriction of such an
   inverse to `F × 0`, a right inverse of `D` with range `ker L`, is the map `L.kerSection D` of
   `TauCeti.Analysis.Normed.Operator.Splitting.Basic`.
 
@@ -516,6 +520,48 @@ theorem exists_rightInverse_prod_of_norm_comp_le [CompleteSpace F] [CompleteSpac
   rw [hS₀, add_mul, mul_assoc m]
   exact (norm_add_le _ _).trans (add_le_add (Q.le_of_opNorm_le_of_le hQC (_root_.norm_fst_le z))
     (P.le_of_opNorm_le_of_le hP (hres z)))
+
+/-- **A lower bound with constraints.** Let `A : E → F` have a bounded right inverse and a
+finite-dimensional kernel, on which the constraints `ℓ : E → G` are injective. Then `A` and `ℓ`
+together are bounded below: `‖x‖ ≤ C (‖A x‖ + ‖ℓ x‖)` for a constant `C`. -/
+theorem exists_forall_norm_le_of_injective_domRestrict_ker [CompleteSpace 𝕜]
+    {A : E →L[𝕜] F} [FiniteDimensional 𝕜 A.ker] {Q : F →L[𝕜] E}
+    (hQ : A.comp Q = ContinuousLinearMap.id 𝕜 F) {ℓ : E →L[𝕜] G}
+    (hℓ : Function.Injective (ℓ.toLinearMap.domRestrict A.ker)) :
+    ∃ C, ∀ x, ‖x‖ ≤ C * (‖A x‖ + ‖ℓ x‖) := by
+  obtain ⟨K, -, hK⟩ := (ℓ.toLinearMap.domRestrict A.ker).exists_antilipschitzWith
+    (LinearMap.ker_eq_bot.2 hℓ)
+  refine ⟨‖Q‖ + K * (1 + ‖ℓ‖ * ‖Q‖), fun x ↦ ?_⟩
+  -- `x - Q (A x)` lies in the kernel of `A`, where `ℓ` is bounded below.
+  have hx : x - Q (A x) ∈ A.ker := by
+    have h : A (Q (A x)) = A x := DFunLike.congr_fun hQ (A x)
+    rw [LinearMap.mem_ker, coe_coe, map_sub, h, sub_self]
+  have h₁ : ‖x - Q (A x)‖ ≤ K * ‖ℓ (x - Q (A x))‖ := by
+    simpa using hK.le_mul_dist ⟨_, hx⟩ 0
+  have hQA := Q.le_opNorm (A x)
+  have h₂ : ‖ℓ (x - Q (A x))‖ ≤ ‖ℓ x‖ + ‖ℓ‖ * (‖Q‖ * ‖A x‖) := by
+    rw [map_sub]
+    exact (norm_sub_le _ _).trans (add_le_add_right (ℓ.le_opNorm_of_le hQA) _)
+  calc ‖x‖ ≤ ‖Q (A x)‖ + ‖x - Q (A x)‖ := by simpa using norm_add_le (Q (A x)) (x - Q (A x))
+    _ ≤ ‖Q‖ * ‖A x‖ + K * (‖ℓ x‖ + ‖ℓ‖ * (‖Q‖ * ‖A x‖)) :=
+        add_le_add hQA (h₁.trans (by gcongr))
+    _ ≤ (‖Q‖ + K * (1 + ‖ℓ‖ * ‖Q‖)) * (‖A x‖ + ‖ℓ x‖) := by
+        have : 0 ≤ ‖Q‖ * ‖ℓ x‖ + K * ‖A x‖ + K * (‖ℓ‖ * ‖Q‖) * ‖ℓ x‖ := by positivity
+        linarith
+
+/-- **Inverses of an operator with constraints.** Under the hypotheses of
+`ContinuousLinearMap.exists_rightInverse_prod_of_norm_comp_le`, if `x ↦ (A x, ℓ x)` is injective,
+then its bounded right inverse is a two-sided inverse, of norm at most `2 (C + m (1 + L C))`. -/
+theorem exists_inverse_prod_of_norm_comp_le [CompleteSpace F] [CompleteSpace G]
+    {A : E →L[𝕜] F} {ℓ : E →L[𝕜] G} {Q : F →L[𝕜] E} (hQ : A.comp Q = ContinuousLinearMap.id 𝕜 F)
+    {P : G →L[𝕜] E} {C L m δ : ℝ}
+    (hQC : ‖Q‖ ≤ C) (hℓ : ‖ℓ‖ ≤ L) (hP : ‖P‖ ≤ m) (hAP : ‖A.comp P‖ ≤ δ)
+    (hℓP : ‖ℓ.comp P - ContinuousLinearMap.id 𝕜 G‖ ≤ δ) (hδ : δ * (1 + L * C) ≤ 1 / 2)
+    (hinj : Function.Injective (A.prod ℓ)) :
+    ∃ S : F × G →L[𝕜] E, (A.prod ℓ).comp S = ContinuousLinearMap.id 𝕜 _ ∧
+      S.comp (A.prod ℓ) = ContinuousLinearMap.id 𝕜 _ ∧ ‖S‖ ≤ 2 * (C + m * (1 + L * C)) := by
+  obtain ⟨S, hS, hSn⟩ := exists_rightInverse_prod_of_norm_comp_le hQ hQC hℓ hP hAP hℓP hδ
+  exact ⟨S, hS, ContinuousLinearMap.ext fun x ↦ hinj (DFunLike.congr_fun hS (A.prod ℓ x)), hSn⟩
 
 /-- **Uniform invertibility of operators bordered by constraints.** Let `D i : E → F` be operators
 between Banach spaces with uniformly bounded right inverses, whose kernels have the finite

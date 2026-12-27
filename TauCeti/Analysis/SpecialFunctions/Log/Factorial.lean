@@ -41,6 +41,8 @@ every real `x ≥ 0`.
   for `1 ≤ x`.
 * `Real.abs_log_floor_factorial_sub_le`: `|log ⌊x⌋₊! - (x log x - x)| ≤ (1 / 2) log x + 1`
   for `1 ≤ x`.
+* `Stirling.add_half_div_exp_one_pow_le_factorial_sq`: `((m + 1/2) / e) ^ (2 m + 1) ≤ (m!) ^ 2`
+  for every `m`, including `m = 0`.
 * `TauCeti.factorial_le_exp_one_mul_sqrt_mul_pow`: `n! ≤ e √n (n / e) ^ n` for `n ≠ 0`.
 * `TauCeti.eventually_factorial_succ_mul_pow_le`: for `0 < d < e`, eventually
   `(n + 1)! d ^ (n + 1) ≤ (n + 1) ^ (n + 1)`.
@@ -175,6 +177,47 @@ theorem sum_log_div_le (hx : 0 ≤ x) : ∑ k ∈ Finset.Icc 1 ⌊x⌋₊, log (
   exact (log_le_iff_le_exp (by positivity)).mpr (pow_div_factorial_le_exp x hx _)
 
 end Real
+
+namespace Stirling
+
+open Real in
+/-- A lower bound for the squared factorial, valid for every natural `m`:
+`((m + 1/2) / e) ^ (2 m + 1) ≤ (m!) ^ 2`. -/
+theorem add_half_div_exp_one_pow_le_factorial_sq (m : ℕ) :
+    ((m + 1 / 2) / exp 1) ^ (2 * m + 1) ≤ (m ! : ℝ) ^ 2 := by
+  rcases eq_or_ne m 0 with rfl | hm
+  · have h : (1 / 2 : ℝ) / exp 1 ≤ 1 :=
+      (div_le_one (exp_pos 1)).2 (by linarith [one_le_exp zero_le_one])
+    simpa using h
+  have hm' : (1 : ℝ) ≤ m := mod_cast Nat.one_le_iff_ne_zero.2 hm
+  -- `(1 + 1 / (2 m)) ^ (2 m) ≤ e` replaces `m + 1/2` by `m` in the base.
+  have hbase : ((m : ℝ) + 1 / 2) ^ (2 * m) ≤ m ^ (2 * m) * exp 1 := by
+    have h : (m : ℝ) + 1 / 2 ≤ m * exp (1 / (2 * m)) := by
+      have := mul_le_mul_of_nonneg_left (add_one_le_exp (1 / (2 * m : ℝ))) m.cast_nonneg
+      refine le_trans (le_of_eq ?_) this
+      field_simp
+      ring
+    calc ((m : ℝ) + 1 / 2) ^ (2 * m) ≤ (m * exp (1 / (2 * m))) ^ (2 * m) := by gcongr
+      _ = m ^ (2 * m) * exp 1 := by
+        rw [mul_pow, ← exp_natCast_mul]
+        congr 2
+        push_cast
+        field_simp
+  calc ((m + 1 / 2) / exp 1) ^ (2 * m + 1)
+      = ((m : ℝ) + 1 / 2) ^ (2 * m) * (m + 1 / 2) / exp 1 ^ (2 * m + 1) := by
+        rw [div_pow, pow_succ ((m : ℝ) + 1 / 2)]
+    _ ≤ m ^ (2 * m) * exp 1 * (2 * π * m) / exp 1 ^ (2 * m + 1) := by
+        gcongr
+        nlinarith [two_le_pi]
+    _ = (√(2 * π * m) * (m / exp 1) ^ m) ^ 2 := by
+        rw [mul_pow, sq_sqrt (by positivity), div_pow, div_pow, ← pow_mul, ← pow_mul, pow_succ,
+          mul_comm m 2]
+        field_simp
+    _ ≤ (m ! : ℝ) ^ 2 := by
+        gcongr
+        exact le_factorial_stirling m
+
+end Stirling
 
 namespace TauCeti
 
