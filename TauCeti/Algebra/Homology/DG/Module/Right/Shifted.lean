@@ -5,9 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Homology.GradedCochainComplex
 public import TauCeti.Algebra.Homology.ModuleCat.Basic
-public import TauCeti.Algebra.Homology.DG.Module.Right.Cohomology
+public import TauCeti.LinearAlgebra.LinearMap.Ker
 public import TauCeti.Algebra.Homology.DG.Module.Right.Hom.Cohomology
 
 /-!
@@ -96,6 +95,7 @@ theorem shiftedModuleComplexXEquiv_mem {p n j : ℤ} (hj : j = n + p)
 
 omit [SMulCommClass R Aᵐᵒᵖ M] in
 /-- Transport along an equality of degrees does not change the underlying element of `ℳ`. -/
+@[simp]
 theorem shiftedModuleComplexXEquiv_XIsoOfEq_hom (p i j : ℤ) (hij : i = j)
     (z : (shiftedModuleComplex.{uR, uA, uM, uP} hM p).X i) :
     (shiftedModuleComplexXEquiv hM p j
@@ -115,25 +115,40 @@ theorem shiftedModuleComplexXEquiv_d_eq_zero_iff (p n : ℤ)
     (shiftedModuleComplexXEquiv hM p (n + 1)).injective.eq_iff]
 
 omit [SMulCommClass R Aᵐᵒᵖ M] in
-/-- The class of an element of `shiftedModuleComplex hM p` whose value is `dM` of a value of the
-previous degree vanishes. -/
+private theorem shiftedModuleComplex_boundary_iff (p n : ℤ)
+    (α : (shiftedModuleComplex.{uR, uA, uM, uP} hM p).X n) :
+    (∃ y, ((shiftedModuleComplex.{uR, uA, uM, uP} hM p).d (n - 1) n).hom y = α) ↔
+      (shiftedModuleComplexXEquiv hM p n α : M) ∈ LinearMap.range dM := by
+  constructor
+  · rintro ⟨y, rfl⟩
+    refine ⟨shiftedModuleComplexXEquiv hM p (n - 1) y, ?_⟩
+    have hd := shiftedModuleComplexXEquiv_d hM p (n - 1) y
+    rw [sub_add_cancel] at hd
+    exact hd.symm
+  · intro hα
+    obtain ⟨y, hy, hdy⟩ := hM.exists_mem_and_map_eq_of_mem_range
+      (shiftedModuleComplexXEquiv hM p n α).property hα
+    rw [show n + p - 1 = n - 1 + p by ring] at hy
+    refine ⟨(shiftedModuleComplexXEquiv hM p (n - 1)).symm ⟨y, hy⟩,
+      (shiftedModuleComplexXEquiv hM p n).injective (Subtype.ext ?_)⟩
+    have hd := shiftedModuleComplexXEquiv_d hM p (n - 1)
+      ((shiftedModuleComplexXEquiv hM p (n - 1)).symm ⟨y, hy⟩)
+    rw [sub_add_cancel, LinearEquiv.apply_symm_apply] at hd
+    exact hd.trans hdy
+
+omit [SMulCommClass R Aᵐᵒᵖ M] in
+/-- A cycle has zero class if its value is the differential of any element of the module. -/
 theorem shiftedModuleComplex_homologyπ_eq_zero (p n : ℤ)
     (α : (shiftedModuleComplex.{uR, uA, uM, uP} hM p).X n)
     (hα : ((shiftedModuleComplex.{uR, uA, uM, uP} hM p).d n (n + 1)).hom α = 0)
-    (b : (shiftedModuleComplex.{uR, uA, uM, uP} hM p).X (n - 1))
-    (hb : (shiftedModuleComplexXEquiv hM p n α : M) = dM (shiftedModuleComplexXEquiv hM p _ b)) :
+    (b : M) (hb : (shiftedModuleComplexXEquiv hM p n α : M) = dM b) :
     ((shiftedModuleComplex.{uR, uA, uM, uP} hM p).homologyπ n).hom
       ((shiftedModuleComplex.{uR, uA, uM, uP} hM p).moduleCatCyclesMk α (n + 1) (by simp) hα) =
       0 := by
-  refine ((shiftedModuleComplex.{uR, uA, uM, uP} hM p).moduleCat_homologyπ_eq_zero_iff (n := n)
-    (m := n - 1) (by simp) _).2 ⟨b, ?_⟩
-  refine (shiftedModuleComplex.{uR, uA, uM, uP} hM p).moduleCat_iCycles_injective n ?_
-  rw [HomologicalComplex.moduleCat_iCycles_toCycles_apply,
-    HomologicalComplex.iCycles_moduleCatCyclesMk]
-  refine (shiftedModuleComplexXEquiv hM p n).injective (Subtype.ext ?_)
-  have hd := shiftedModuleComplexXEquiv_d hM p (n - 1) b
-  rw [sub_add_cancel] at hd
-  rw [hd, hb]
+  rw [(shiftedModuleComplex.{uR, uA, uM, uP} hM p).moduleCat_homologyπ_eq_zero_iff_exists_d_eq
+    (m := n - 1) (by simp), HomologicalComplex.iCycles_moduleCatCyclesMk,
+    shiftedModuleComplex_boundary_iff]
+  exact ⟨b, hb.symm⟩
 
 end Complex
 
@@ -204,32 +219,11 @@ private theorem ker_homologyπ_shiftedModuleComplex (p n : ℤ) :
       LinearMap.ker (cyclesToCohomologyGrading.{uR, uA, uM, uP} hM p n) := by
   ext z
   rw [LinearMap.mem_ker, LinearMap.mem_ker,
-    (shiftedModuleComplex.{uR, uA, uM, uP} hM p).moduleCat_homologyπ_eq_zero_iff
+    (shiftedModuleComplex.{uR, uA, uM, uP} hM p).moduleCat_homologyπ_eq_zero_iff_exists_d_eq
       (m := n - 1) (by simp),
     ← Subtype.coe_inj, cyclesToCohomologyGrading_apply, Submodule.coe_zero,
     hM.quotientMk_eq_zero_iff, hM.mem_boundaries]
-  constructor
-  · rintro ⟨y, rfl⟩
-    refine ⟨shiftedModuleComplexXEquiv hM p (n - 1) y, ?_⟩
-    have hd := shiftedModuleComplexXEquiv_d hM p (n - 1) y
-    rw [sub_add_cancel] at hd
-    rw [← hd]
-    simp
-  · rintro ⟨x, hx⟩
-    have hmem : (DirectSum.decompose ℳ x (n - 1 + p) : M) ∈ ℳ (n - 1 + p) :=
-      Submodule.coe_mem _
-    refine ⟨(shiftedModuleComplexXEquiv hM p (n - 1)).symm ⟨_, hmem⟩, ?_⟩
-    apply (shiftedModuleComplex.{uR, uA, uM, uP} hM p).moduleCat_iCycles_injective n
-    apply (shiftedModuleComplexXEquiv hM p n).injective
-    ext
-    have hd := shiftedModuleComplexXEquiv_d hM p (n - 1)
-      ((shiftedModuleComplexXEquiv hM p (n - 1)).symm ⟨_, hmem⟩)
-    rw [sub_add_cancel] at hd
-    rw [HomologicalComplex.moduleCat_iCycles_toCycles_apply, hd, LinearEquiv.apply_symm_apply,
-      hM.map_decompose, hx]
-    have hdeg : n - 1 + p + 1 = n + p := by ring
-    rw [hdeg]
-    exact DirectSum.decompose_of_mem_same ℳ (shiftedModuleComplexXEquiv hM p n _).property
+  exact shiftedModuleComplex_boundary_iff hM p n _
 
 /-- **The cohomology of the shifted complex of a DG module is its intrinsic cohomology**: the
 cohomology of `shiftedModuleComplex hM p` in degree `n` is the piece `H^{n + p}(ℳ)` of the
@@ -238,20 +232,16 @@ cohomology `H(ℳ)`, the class of a cycle going to its class in `H(ℳ)`
 noncomputable def shiftedModuleComplexHomologyEquiv (p n : ℤ) :
     (shiftedModuleComplex.{uR, uA, uM, uP} hM p).homology n ≃ₗ[R]
       hM.cohomologyGrading (n + p) :=
-  (LinearMap.quotKerEquivOfSurjective _
-      ((shiftedModuleComplex.{uR, uA, uM, uP} hM p).moduleCat_homologyπ_surjective n)).symm ≪≫ₗ
-    Submodule.quotEquivOfEq _ _ (ker_homologyπ_shiftedModuleComplex hM p n) ≪≫ₗ
-    (cyclesToCohomologyGrading.{uR, uA, uM, uP} hM p n).quotKerEquivOfSurjective
-      (cyclesToCohomologyGrading_surjective hM p n)
+  LinearMap.equivOfSurjectiveOfKerEq _ _
+    ((shiftedModuleComplex.{uR, uA, uM, uP} hM p).moduleCat_homologyπ_surjective n)
+    (cyclesToCohomologyGrading_surjective hM p n) (ker_homologyπ_shiftedModuleComplex hM p n)
 
 private theorem shiftedModuleComplexHomologyEquiv_homologyπ_apply (p n : ℤ)
     (z : (shiftedModuleComplex.{uR, uA, uM, uP} hM p).cycles n) :
     shiftedModuleComplexHomologyEquiv.{uR, uA, uM, uP} hM p n
         (((shiftedModuleComplex.{uR, uA, uM, uP} hM p).homologyπ n).hom z) =
       cyclesToCohomologyGrading.{uR, uA, uM, uP} hM p n z := by
-  rw [shiftedModuleComplexHomologyEquiv, LinearEquiv.trans_apply, LinearEquiv.trans_apply,
-    (LinearEquiv.symm_apply_eq _).2 (LinearMap.quotKerEquivOfSurjective_apply_mk _ _ z).symm,
-    Submodule.quotEquivOfEq_mk, LinearMap.quotKerEquivOfSurjective_apply_mk]
+  rw [shiftedModuleComplexHomologyEquiv, LinearMap.equivOfSurjectiveOfKerEq_apply]
 
 /-- The identification of `shiftedModuleComplexHomologyEquiv` sends the class of a cycle `α` of
 `shiftedModuleComplex hM p` to the class in `H(ℳ)` of its value in `ℳ`. -/
@@ -329,41 +319,17 @@ variable {R : Type uR} {A : Type uA} {M N K : Type uM}
   {dM : M →ₗ[R] M} {dN : N →ₗ[R] N} {dK : K →ₗ[R] K}
   (hM : IsDGRightModule h ℳ dM) (hN : IsDGRightModule h 𝒩 dN) (hK : IsDGRightModule h 𝒦 dK)
 
-/-- The restriction `ℳ (n + p) → 𝒩 (n + p)` of a morphism of DG right modules, on the degree-`n`
-terms of the shifted module complexes. -/
-private noncomputable def shiftedModuleComplexMapX (f : DGRightModuleHom hM hN) (p n : ℤ) :
-    (shiftedModuleComplex.{uR, uA, uM, uP} hM p).X n →ₗ[R]
-      (shiftedModuleComplex.{uR, uA, uM, uP} hN p).X n :=
-  (shiftedModuleComplexXEquiv hN p n).symm.toLinearMap ∘ₗ
-    ((f.toLinearMap.restrictScalars R ∘ₗ (ℳ (n + p)).subtype).codRestrict _ fun x ↦
-      GradedFunLike.map_mem f x.property) ∘ₗ (shiftedModuleComplexXEquiv hM p n).toLinearMap
-
-private theorem shiftedModuleComplexXEquiv_shiftedModuleComplexMapX (f : DGRightModuleHom hM hN)
-    (p n : ℤ) (α : (shiftedModuleComplex.{uR, uA, uM, uP} hM p).X n) :
-    (shiftedModuleComplexXEquiv hN p n (shiftedModuleComplexMapX hM hN f p n α) : N) =
-      f (shiftedModuleComplexXEquiv hM p n α : M) := by
-  simp only [shiftedModuleComplexMapX, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
-    LinearEquiv.apply_symm_apply]
-  rw [LinearMap.codRestrict_apply (h := fun x ↦ GradedFunLike.map_mem f x.property),
-    LinearMap.comp_apply, LinearMap.restrictScalars_apply, Submodule.subtype_apply,
-    DGRightModuleHom.coe_toLinearMap]
-
 /-- **The morphism of shifted module complexes of a morphism of DG coefficients**: a morphism
 `f : ℳ → 𝒩` of DG right modules, restricted to the pieces `ℳ (n + p) → 𝒩 (n + p)`, as a morphism
 from `shiftedModuleComplex hM p` to `shiftedModuleComplex hN p`. On the summands of the first page
 of the index spectral sequence it induces the morphism of index spectral sequences of `f`
 (`TauCeti.RowFiniteTwistingCocycle.indexSpectralSequenceCoefficientMap_hom_two_f_comp`). -/
 noncomputable def shiftedModuleComplexMap (f : DGRightModuleHom hM hN) (p : ℤ) :
-    shiftedModuleComplex.{uR, uA, uM, uP} hM p ⟶ shiftedModuleComplex.{uR, uA, uM, uP} hN p where
-  f n := ModuleCat.ofHom (shiftedModuleComplexMapX hM hN f p n)
-  comm' i j hij := by
-    obtain rfl : i + 1 = j := hij
-    refine ModuleCat.hom_ext (LinearMap.ext fun α ↦
-      (shiftedModuleComplexXEquiv hN p (i + 1)).injective (Subtype.ext ?_))
-    simp only [ModuleCat.hom_comp, ModuleCat.hom_ofHom, LinearMap.comp_apply]
-    rw [shiftedModuleComplexXEquiv_shiftedModuleComplexMapX, shiftedModuleComplexXEquiv_d,
-      shiftedModuleComplexXEquiv_d, shiftedModuleComplexXEquiv_shiftedModuleComplexMapX]
-    exact f.map_d' _
+    shiftedModuleComplex.{uR, uA, uM, uP} hM p ⟶ shiftedModuleComplex.{uR, uA, uM, uP} hN p :=
+  gradedCochainComplexLiftHom.{uR, uM, uP}
+    (hdeg := hM.isHomogeneous.reindex p) (hsq := fun _ x ↦ hM.sq_zero x)
+    (hdegN := hN.isHomogeneous.reindex p) (hsqN := fun _ x ↦ hN.sq_zero x)
+    (f.toLinearMap.restrictScalars R) (f.isHomogeneous.reindex p) fun _ x ↦ f.map_d x
 
 /-- `shiftedModuleComplexMap` applies `f` to the underlying elements of `ℳ`. -/
 @[simp]
@@ -371,7 +337,10 @@ theorem shiftedModuleComplexXEquiv_shiftedModuleComplexMap_f (f : DGRightModuleH
     (p n : ℤ) (α : (shiftedModuleComplex.{uR, uA, uM, uP} hM p).X n) :
     (shiftedModuleComplexXEquiv hN p n (((shiftedModuleComplexMap hM hN f p).f n).hom α) : N) =
       f (shiftedModuleComplexXEquiv hM p n α : M) :=
-  shiftedModuleComplexXEquiv_shiftedModuleComplexMapX hM hN f p n α
+  gradedCochainComplexLiftHom_f_apply.{uR, uM, uP}
+    (hdeg := hM.isHomogeneous.reindex p) (hsq := fun _ x ↦ hM.sq_zero x)
+    (hdegN := hN.isHomogeneous.reindex p) (hsqN := fun _ x ↦ hN.sq_zero x)
+    (f.toLinearMap.restrictScalars R) (f.isHomogeneous.reindex p) (fun _ x ↦ f.map_d x) n α
 
 /-- The identity of a DG right module induces the identity of the shifted module complexes. -/
 @[simp]

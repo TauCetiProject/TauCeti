@@ -632,6 +632,37 @@ theorem gradedCochainComplexLift_d_apply (p : ℤ) (x : ℳ p) :
     gradedCochainComplexLift_X_proof_eq_rfl]
   rfl
 
+section LiftHom
+
+variable {N : Type uM} [AddCommGroup N] [Module R N]
+  {𝒩 : ℤ → Submodule R N} {dN : N →ₗ[R] N}
+  {hdegN : LinearMap.IsHomogeneous dN 𝒩 𝒩 1}
+  {hsqN : ∀ p (x : 𝒩 p), dN (dN x) = 0}
+
+/-- Lift the induced cochain map by the same universe as both complexes, without enlarging
+the lift by the universe of the carriers. -/
+noncomputable def gradedCochainComplexLiftHom (f : M →ₗ[R] N)
+    (hf : LinearMap.IsHomogeneous f ℳ 𝒩 0) (hcomm : ∀ p (x : ℳ p), dN (f x) = f (dM x)) :
+    gradedCochainComplexLift.{uR, uM, uExtra} ℳ dM hdeg hsq ⟶
+      gradedCochainComplexLift.{uR, uM, uExtra} 𝒩 dN hdegN hsqN :=
+  ((ModuleCat.uliftFunctor.{uExtra, uM} R).mapHomologicalComplex (ComplexShape.up ℤ)).map
+    (gradedCochainComplexHom (hdeg := hdeg) (hsq := hsq) (hdegN := hdegN) (hsqN := hsqN)
+      f hf hcomm)
+
+/-- On underlying elements the lifted cochain map acts by the original linear map. -/
+theorem gradedCochainComplexLiftHom_f_apply (f : M →ₗ[R] N)
+    (hf : LinearMap.IsHomogeneous f ℳ 𝒩 0) (hcomm : ∀ p (x : ℳ p), dN (f x) = f (dM x))
+    (n : ℤ) (x : (gradedCochainComplexLift.{uR, uM, uExtra} ℳ dM hdeg hsq).X n) :
+    (eqToHom (gradedCochainComplexLift_X.{uR, uM, uExtra} (hdeg := hdegN) (hsq := hsqN) n)
+      ((gradedCochainComplexLiftHom.{uR, uM, uExtra} (hdeg := hdeg) (hsq := hsq)
+        (hdegN := hdegN) (hsqN := hsqN) f hf hcomm).f n x)).down.val =
+    f (eqToHom (gradedCochainComplexLift_X (hdeg := hdeg) (hsq := hsq) n) x).down.val := by
+  rw [gradedCochainComplexLift_X_proof_eq_rfl, gradedCochainComplexLift_X_proof_eq_rfl]
+  -- The lifted restriction sends the underlying element to its image under f.
+  rfl
+
+end LiftHom
+
 universe uN uP
 
 variable {N : Type uN} [AddCommGroup N] [Module R N]

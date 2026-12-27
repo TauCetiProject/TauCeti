@@ -108,8 +108,6 @@ which is `-op (d (m x z)) • α` by the twisting equation, a coboundary by the 
 theorem sum_indexClassicalEntry_comp (q : ℤ) (x : {x : P // ind x = q + 1 + 1})
     (z : {z : P // ind z = q}) :
     ∑ y, m.indexClassicalEntry hM k (q + 1) x y ≫ m.indexClassicalEntry hM k q y z = 0 := by
-  have hx := x.property
-  have hz := z.property
   refine ModuleCat.hom_ext (LinearMap.ext fun c ↦ ?_)
   obtain ⟨α, hα, rfl⟩ := (shiftedModuleComplex.{uR, uA, uM, uP} hM
     (q + 1 + 1)).exists_homologyπ_moduleCatCyclesMk_eq (k - (q + 1 + 1) + 1) (by simp) c
@@ -131,15 +129,10 @@ theorem sum_indexClassicalEntry_comp (q : ℤ) (x : {x : P // ind x = q + 1 + 1}
   set α₀ := (shiftedModuleComplexXEquiv hM (q + 1 + 1) _ α : M)
   have hα₀ : α₀ ∈ ℳ k := shiftedModuleComplexXEquiv_mem hM (by ring) α
   have hdα₀ : dM α₀ = 0 := (shiftedModuleComplexXEquiv_d_eq_zero_iff hM _ _ α).1 hα
-  have hb : -((k.negOnePow : ℤ) • (op (m.m x z) • α₀)) ∈ ℳ (k - q - 1 + q) := by
-    have hdeg : k - q - 1 + q = k + -1 := by ring
-    rw [hdeg]
-    exact neg_mem (zsmul_mem (op_smul_mem_of_mem_graded (m.m_mem_neg_one_of_eq_add_two
-      (by rw [hx, hz]; ring)) hα₀) _)
-  -- The sum of the composites is a boundary: it is `dM` of the element `hb`-membership provides.
+  -- The twisting equation gives an ambient preimage of the sum.
   refine shiftedModuleComplex_homologyπ_eq_zero hM q (k - q) _ _
-    ((shiftedModuleComplexXEquiv hM q _).symm ⟨_, hb⟩) ?_
-  rw [LinearEquiv.apply_symm_apply, map_sum, Submodule.coe_sum]
+    (-((k.negOnePow : ℤ) • (op (m.m x z) • α₀))) ?_
+  rw [map_sum, Submodule.coe_sum]
   simp only [hγ, hβ]
   -- The twisting equation at index difference two: the double action is by `∑ y, m x y * m y z`.
   rw [Finset.sum_congr rfl fun y _ ↦ op_smul_koszulTwist_op_smul_koszulTwist
