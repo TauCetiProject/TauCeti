@@ -25,8 +25,9 @@ orbit tori `(ℝ / ℤ) × γ` of `X_φ` are such tori.
 * **Genus.** The orbit torus of a point `x` of least period `d` is a pseudoholomorphic embedding of
   the Riemann surface `ℂ ⧸ (ℤ + d i ℤ)` for every `J` sending `∂_s` to the suspension vector field
   along it, so its image has genus one.
-* **Square.** The classes of the orbit tori are isotropic for the intersection form of every product
-  orientation of `X_φ`
+* **Square.** The classes of the orbit tori are isotropic for the intersection form of the product
+  of the circle orientation with fundamental class `[ℝ / ℤ]` (the reversal of
+  `AddCircle.orientation 1`) and any homological orientation of `Y_φ`
   (`TauCeti.SmoothMappingTorus.intersectionForm_embeddedCurveClass_range_orbitTorus_eq_zero`).
 * **Orientation.** If `Ω = ds ∧ dt + σ_v` tames `J`, the orientation of `X_φ` by `J` is the
   symplectic orientation of `Ω`, that is, the orientation of the circle followed by the one of
@@ -46,7 +47,8 @@ orbit tori `(ℝ / ℤ) × γ` of `X_φ` are such tori.
   the image of an embedded pseudoholomorphic curve of genus one.
 * `TauCeti.SmoothMappingTorus.range_orbitTorus_mem_squareZeroTorusImages_prod`,
   `TauCeti.SmoothMappingTorus.range_orbitTorus_mem_squareZeroTorusImages`: it is a square-zero torus
-  for every product orientation, and for the orientation by a tamed `J`.
+  for the product of the circle orientation with fundamental class `[ℝ / ℤ]` and any homological
+  orientation of `Y_φ`, and for the orientation by a tamed `J`.
 
 ## References
 
@@ -146,8 +148,10 @@ variable [CompactSpace M]
 include hd hmin in
 /-- **Orbit tori are square-zero tori for product orientations.** Let `x` be a periodic point of `φ`
 of least period `d > 0`, and let `J` send `∂_s` to the suspension vector field `T` along the orbit
-torus of `x`. For a homological orientation of the closed three-manifold `Y_φ` and the product
-orientation of `X_φ = (ℝ / ℤ) × Y_φ`, the image of the orbit torus is a square-zero torus of `J`. -/
+torus of `x`. For a homological orientation of the closed three-manifold `Y_φ`, give
+`X_φ = (ℝ / ℤ) × Y_φ` the product of the circle orientation with fundamental class `[ℝ / ℤ]` (the
+reversal of `AddCircle.orientation 1`) and that orientation. Then the image of the orbit torus is a
+square-zero torus of `J`. -/
 theorem range_orbitTorus_mem_squareZeroTorusImages_prod {F : Type} [NormedAddCommGroup F]
     [NormedSpace ℝ F] [FiniteDimensional ℝ F] [ChartedSpace F (SmoothMappingTorus φ)]
     [ChartedSpace (ℝ × F) (UnitAddCircle × SmoothMappingTorus φ)]
