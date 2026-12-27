@@ -132,9 +132,9 @@ theorem eq_top_of_normal_of_blockScalarPoints_mem {K : Type w} [Field K] [Algebr
     simp [u, GeneralLinearGroup.mkOfDetNeZero] at hij
   refine eq_top_iff.2 fun p _ ↦ ?_
   -- Divide `p` by the image of `diag(1, c)`, where `c` is the multiplier of `p`.
-  let σ := blockScalarPoints R m K (GeneralLinearGroup.diagonal ![1, multiplierPoints R m K p])
-  have hσ : multiplierPoints R m K σ = multiplierPoints R m K p := by
-    rw [show σ = _ from blockScalarPoints_diagonal_one _, multiplierPoints_siegelCocharacterPoints]
+  have hσ := multiplierPoints_siegelCocharacterPoints (R := R) (m := m) (multiplierPoints R m K p)
+  rw [← blockScalarPoints_diagonal_one] at hσ
+  set σ := blockScalarPoints R m K (GeneralLinearGroup.diagonal ![1, multiplierPoints R m K p])
   have hker : p * σ⁻¹ ∈ (multiplierPoints R m K).ker := by
     rw [MonoidHom.mem_ker, map_mul, map_inv, hσ, mul_inv_cancel]
   have hp : ι (E ⟨_, hker⟩) ∈ N := Subgroup.mem_comap.1 (hSp ▸ Subgroup.mem_top _)

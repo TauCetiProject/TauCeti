@@ -166,8 +166,8 @@ theorem innerConjugationIso_eq_inverseTransposeCoordinateIso
   rw [pointsMulEquiv_mapValue, GLSymplecticFin.coe_map, ← JFin_map m (algebraMap R A),
     ← Matrix.map_smul' _ _ _ (map_mul _), ← hj]
   ext i k
-  rw [Matrix.GeneralLinearGroup.map_apply, Matrix.map_apply]
-  rfl
+  rw [Matrix.GeneralLinearGroup.map_apply, Matrix.map_apply, AlgHom.coe_toRingHom,
+    Algebra.ofId_apply]
 
 end GeneralRing
 

@@ -16,8 +16,9 @@ matrix `J`. It therefore preserves the group over every commutative ring. Over t
 its fixed subgroup is the orthogonal symplectic subgroup, identified with the realified
 unitary group by `TauCeti.GLSymplectic.inf_unitarySubgroup`.
 
-In `Fin (m + m)` coordinates, conjugation by any invertible multiple of `TauCeti.JFin` is inverse
-transpose too (`TauCeti.GLSymplecticFin.mul_mul_inv_eq_inverseTranspose`).
+Conjugation by any invertible multiple of `J` is inverse transpose too
+(`TauCeti.GLSymplectic.mul_mul_inv_eq_inverseTranspose`, and
+`TauCeti.GLSymplecticFin.mul_mul_inv_eq_inverseTranspose` in `Fin (m + m)` coordinates).
 
 The construction reuses `Matrix.GeneralLinearGroup.inverseTranspose` and `MulAut.conj`.
 Its infinitesimal counterpart is negative transpose on the symplectic Lie algebra.
@@ -37,6 +38,17 @@ namespace TauCeti.GLSymplectic
 
 variable {l : Type*} [Fintype l] [DecidableEq l] {R : Type*} [CommRing R]
 
+/-- **Conjugation by an invertible multiple of `J` is inverse transpose on symplectic matrices.** -/
+theorem mul_mul_inv_eq_inverseTranspose {c : R} {a g : GL (l ⊕ l) R} (ha : a.val = c • J l R)
+    (hg : g ∈ GLSymplectic l R) : a * g * a⁻¹ = inverseTranspose g := by
+  rw [mul_inv_eq_iff_eq_mul]
+  refine Units.ext ?_
+  have hinv : (g⁻¹.val)ᵀ * g.valᵀ = 1 := by
+    rw [← Matrix.transpose_mul, Units.mul_inv, Matrix.transpose_one]
+  rw [Units.val_mul, Units.val_mul, coe_inverseTranspose, ha, Matrix.smul_mul, Matrix.mul_smul]
+  nth_rw 2 [← mem_iff'.1 hg]
+  rw [← Matrix.mul_assoc, ← Matrix.mul_assoc, hinv, Matrix.one_mul]
+
 /-- The inverse-transpose involution on the symplectic group, realized as conjugation by `J`. -/
 def cartanInvolution : GLSymplectic l R ≃* GLSymplectic l R :=
   MulAut.conj (symJ l R)
@@ -50,12 +62,8 @@ theorem cartanInvolution_apply (g : GLSymplectic l R) :
 @[simp]
 theorem coe_cartanInvolution (g : GLSymplectic l R) :
     (cartanInvolution g : GL (l ⊕ l) R) = inverseTranspose (g : GL (l ⊕ l) R) := by
-  apply Units.ext
-  rw [cartanInvolution_apply]
-  simp only [Subgroup.coe_mul, Subgroup.coe_inv, Units.val_mul, coe_symJ,
-    coe_inverseTranspose, coe_units_inv]
-  rw [SymplecticGroup.inv_eq_symplectic_inv _ (mem_iff_mem_symplecticGroup.mp g.property)]
-  simp [transpose_mul, J_transpose, J_inv, mul_assoc]
+  rw [cartanInvolution_apply, Subgroup.coe_mul, Subgroup.coe_mul, Subgroup.coe_inv]
+  exact mul_mul_inv_eq_inverseTranspose (c := 1) (by rw [coe_symJ, one_smul]) g.property
 
 /-- The matrix of the inverse of `θ g = (gᵀ)⁻¹` is `gᵀ`. -/
 theorem coe_cartanInvolution_inv (g : GLSymplectic l R) :
@@ -110,18 +118,14 @@ namespace TauCeti.GLSymplecticFin
 variable {m : ℕ} {R : Type*} [CommRing R]
 
 /-- **Conjugation by an invertible multiple of `Jₘ` is inverse transpose on symplectic matrices**,
-in `Fin (m + m)` coordinates. For the matrix `J` itself this is
-`TauCeti.GLSymplectic.coe_cartanInvolution`. -/
+in `Fin (m + m)` coordinates. -/
 theorem mul_mul_inv_eq_inverseTranspose {c : R} {a g : GL (Fin (m + m)) R}
     (ha : a.val = c • JFin m R) (hg : g ∈ GLSymplecticFin m R) :
-    a * g * a⁻¹ = Matrix.GeneralLinearGroup.inverseTranspose g := by
-  rw [mul_inv_eq_iff_eq_mul]
-  refine Units.ext ?_
-  have hinv : (g⁻¹.val)ᵀ * g.valᵀ = 1 := by
-    rw [← Matrix.transpose_mul, Units.mul_inv, Matrix.transpose_one]
-  rw [Units.val_mul, Units.val_mul, Matrix.GeneralLinearGroup.coe_inverseTranspose, ha,
-    Matrix.smul_mul, Matrix.mul_smul]
-  nth_rw 2 [← mem_iff'.1 hg]
-  rw [← Matrix.mul_assoc, ← Matrix.mul_assoc, hinv, Matrix.one_mul]
+    a * g * a⁻¹ = inverseTranspose g := by
+  apply (Equiv.reindexGL finSumFinEquiv.symm R).injective
+  rw [map_mul, map_mul, map_inv, ← inverseTranspose_reindexGL]
+  refine GLSymplectic.mul_mul_inv_eq_inverseTranspose (c := c) ?_ (mem_iff_reindexGL.1 hg)
+  rw [Equiv.coe_reindexGL, Equiv.symm_symm, ha, Matrix.submatrix_smul, Pi.smul_apply,
+    Pi.smul_apply, JFin_submatrix]
 
 end TauCeti.GLSymplecticFin

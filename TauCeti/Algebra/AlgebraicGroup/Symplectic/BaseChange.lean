@@ -24,8 +24,8 @@ subgroup schemes (`TauCeti.ConstantForm.coordinateHopfAlgebraBaseChangeIso`).
   algebra of `Sp₂ₘ`.
 * `TauCeti.Symplectic.baseChangeMap_coordinateMap_comp_coordinateHopfAlgebraBaseChangeIso_hom`:
   compatibility with the quotient coordinate morphisms from `O(GL (m + m))`.
-* `TauCeti.Symplectic.pointsMulEquiv_baseChangePointsMulEquiv_symm`: base change does not change the
-  matrix of a point.
+* `TauCeti.Symplectic.pointsMulEquiv_baseChangePointsMulEquiv_symm_mapDomain`: base change does not
+  change the matrix of a point.
 * `TauCeti.Symplectic.finiteTypeCoordinateHopfAlgebraBaseChangeIso`: the finite-type form of the
   same isomorphism.
 
@@ -101,8 +101,9 @@ theorem coordinateHopfAlgebraBaseChangeIso_hom_tmul_coordinateMap
 base change of `Sp₂ₘ/R` and then restricted to `O(Sp₂ₘ/R)`, keeps its matrix. -/
 -- Simplify before `BialgHom.mapDomain` is unfolded.
 @[simp↓]
-theorem pointsMulEquiv_baseChangePointsMulEquiv_symm {A : Type*} [CommRing A] [Algebra K A]
-    [Algebra R A] [IsScalarTower R K A] (f : WithConv (coordinateHopfAlgebra K m →ₐ[K] A)) :
+theorem pointsMulEquiv_baseChangePointsMulEquiv_symm_mapDomain {A : Type*} [CommRing A]
+    [Algebra K A] [Algebra R A] [IsScalarTower R K A]
+    (f : WithConv (coordinateHopfAlgebra K m →ₐ[K] A)) :
     pointsMulEquiv R m (A := A) ((AlgHom.baseChangePointsMulEquiv (k := R) (K := K)
         (A := coordinateHopfAlgebra R m) (R := A)).symm
           (BialgHom.mapDomain (coordinateHopfAlgebraBaseChangeIso R K m).hom.hom f)) =

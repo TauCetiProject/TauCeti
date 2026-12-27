@@ -179,7 +179,8 @@ theorem hasShimuraAdjointHodgeTypes_siegelHom : HasShimuraAdjointHodgeTypes (sie
       ⟨?_, hasShimuraAdjointHodgeTypes_of_isCocomm _⟩
   have h := hasShimuraAdjointHodgeTypes_inl_comp_siegelHom m
   rw [← ConstantFormSimilitude.includeLeft_comp_tensorProductIsoAmbient_hom, Category.assoc,
-    ← CommHopfAlgCat.baseChangeFunctor_map, Functor.map_comp, Category.assoc] at h
+    ← CommHopfAlgCat.baseChangeFunctor_map, Functor.map_comp, Category.assoc,
+    CommHopfAlgCat.baseChangeFunctor_map, CommHopfAlgCat.baseChangeFunctor_map] at h
   exact h
 
 /-! ### Axiom SV2 -/
@@ -220,7 +221,8 @@ private theorem mapDomain_centerQuotientι_comp_siegelHom :
   rw [pointsMulEquiv_baseChangePointsMulEquiv_symm_siegelHom,
     SymplecticSimilitude.coe_blockScalarPoints,
     SymplecticSimilitude.coe_pointsMulEquiv_mapDomain_kernelInclusionCoordinateMap,
-    Symplectic.pointsMulEquiv_baseChangePointsMulEquiv_symm, negJPoint, MulEquiv.apply_symm_apply]
+    Symplectic.pointsMulEquiv_baseChangePointsMulEquiv_symm_mapDomain, negJPoint,
+    MulEquiv.apply_symm_apply]
   refine Prod.ext rfl (Units.ext ?_)
   rw [GeneralLinearGroup.val_det_apply, coe_standardMatrix_imaginaryUnitPoint]
   simp
@@ -240,8 +242,8 @@ theorem isCartanInvolutionAtI_baseChangeMap_centerQuotientι_comp_siegelHom :
       ← BialgHom.mapDomain_apply, ← BialgHom.mapDomain_apply]
     exact mapDomain_centerQuotientι_comp_siegelHom
   rw [IsCartanInvolutionAtI.iff_innerConjugationIso, hi]
-  exact SymplecticSimilitude.isCartanInvolution_innerConjugationIso_of_eq_smul_JFin ℚ (c := -1)
-    (coe_pointsMulEquiv_negJPoint.trans (neg_one_smul ℝ _).symm)
+  exact SymplecticSimilitude.isCartanInvolution_innerConjugationIso_centerQuotient_of_eq_smul
+    ℚ (c := -1) (coe_pointsMulEquiv_negJPoint.trans (neg_one_smul ℝ _).symm)
 
 namespace PureDatum
 

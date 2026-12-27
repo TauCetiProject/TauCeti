@@ -132,13 +132,11 @@ theorem blockScalarMatrixFin_apply (g : Matrix (Fin 2) (Fin 2) R) :
 /-- For `m = 1` the block-scalar matrix `g ⊗ 1` is `g`. -/
 theorem blockScalarMatrixFin_one (g : Matrix (Fin (1 + 1)) (Fin (1 + 1)) R) :
     blockScalarMatrixFin 1 g = g := by
+  have h₀ : finSumFinEquiv.symm (0 : Fin (1 + 1)) = .inl 0 := by decide
+  have h₁ : finSumFinEquiv.symm (1 : Fin (1 + 1)) = .inr 0 := by decide
   rw [blockScalarMatrixFin_apply]
   ext i j
-  obtain ⟨i, rfl⟩ := finSumFinEquiv.surjective i
-  obtain ⟨j, rfl⟩ := finSumFinEquiv.surjective j
-  rcases i with i | i <;> rcases j with j | j <;> obtain rfl := Subsingleton.elim i 0 <;>
-    obtain rfl := Subsingleton.elim j 0 <;>
-    simp only [submatrix_apply, Equiv.symm_apply_apply] <;> simp <;> rfl
+  fin_cases i <;> fin_cases j <;> simp [h₀, h₁]
 
 end Semiring
 

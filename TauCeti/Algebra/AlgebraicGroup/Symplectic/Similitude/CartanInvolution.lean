@@ -11,6 +11,7 @@ public import TauCeti.Algebra.AlgebraicGroup.Symplectic.Similitude.CenterQuotien
 import Mathlib.Analysis.Complex.Polynomial.Basic
 import TauCeti.Algebra.AlgebraicGroup.Symplectic.CartanInvolution
 import TauCeti.Analysis.Matrix.UnitaryGroup.Basic
+import TauCeti.LinearAlgebra.Matrix.ConjTranspose
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Symplectic.Center
 
 /-!
@@ -26,8 +27,9 @@ onto the twisted real form of `(GSp₂ₘ / Z)_ℝ`.
 
 ## Main results
 
-* `TauCeti.SymplecticSimilitude.isCartanInvolution_innerConjugationIso_of_eq_smul_JFin`: conjugation
-  by the image of a symplectic multiple of `J` is a Cartan involution of `(GSp₂ₘ / Z)_ℝ`.
+* `TauCeti.SymplecticSimilitude.isCartanInvolution_innerConjugationIso_centerQuotient_of_eq_smul`:
+  conjugation by the image of a symplectic multiple of `J` is a Cartan involution of
+  `(GSp₂ₘ / Z)_ℝ`.
 
 ## References
 
@@ -59,40 +61,35 @@ private theorem mem_unitaryGroup_of_comp_mem_twistedRealPoints
     ((Symplectic.pointsMulEquiv ℝ m (A := ℂ) q : GL (Fin (m + m)) ℂ) :
       Matrix (Fin (m + m)) (Fin (m + m)) ℂ) ∈ Matrix.unitaryGroup (Fin (m + m)) ℂ := by
   let π := symplecticCenterQuotientBaseChangeMap k m ℝ
-  let θ := (Symplectic.inverseTransposeCoordinateIso ℝ m).hom
   have hcomm := π.innerConjugationIso_hom_comp j
   rw [Symplectic.innerConjugationIso_eq_inverseTransposeCoordinateIso hj] at hcomm
-  rw [mem_twistedRealPoints_iff_comp_eq] at hq
-  -- The points `θ(q)` and `conj q` of `Sp₂ₘ` have the same image in the adjoint group.
-  have hpt : BialgHom.mapDomain π.hom (toConv (q.ofConv.comp θ.hom.toAlgHom)) =
-      BialgHom.mapDomain π.hom (AlgHom.mapValue (Complex.conjAe : ℂ →ₐ[ℝ] ℂ) q) := by
-    refine ofConv_injective (AlgHom.ext fun x ↦ ?_)
-    rw [BialgHom.mapDomain_apply_apply, BialgHom.mapDomain_apply_apply, AlgHom.mapValue_apply]
-    exact (congrArg q.ofConv (ConcreteCategory.congr_hom hcomm x).symm).trans
-      (DFunLike.congr_fun hq x)
+  -- The inverse transpose of `q` and `conj q` have the same image in the adjoint group.
+  have hpt := mapDomain_comp_eq_mapDomain_conj_of_comp_mem_twistedRealPoints hcomm hq
   rw [← inv_mul_eq_one, ← map_inv, ← map_mul,
     mapDomain_symplecticCenterQuotientBaseChangeMap_eq_one_iff k,
     GLSymplecticFin.mem_center_iff] at hpt
   obtain ⟨c, hc, -⟩ := hpt
-  -- The matrix `g` of `q` satisfies `gᵀ (conj g) = c`; transpose this identity.
+  -- The matrix `g` of `q` satisfies `gᵀ (conj g) = c`, that is `gᴴ g = c`.
   rw [map_mul, map_inv, Symplectic.pointsMulEquiv_mapValue, Subgroup.coe_mul, Subgroup.coe_inv,
     GLSymplecticFin.coe_map, Symplectic.coe_pointsMulEquiv_comp_inverseTransposeCoordinateIso,
     toConv_ofConv] at hc
   have hdet := GLSymplecticFin.det_eq_one (Symplectic.pointsMulEquiv ℝ m (A := ℂ) q)
   generalize (Symplectic.pointsMulEquiv ℝ m (A := ℂ) q : GL (Fin (m + m)) ℂ) = g at hc hdet ⊢
   refine Matrix.mem_unitaryGroup_of_star_mul_self_eq_scalar (u := c) (by rw [hdet, norm_one]) ?_
-  have h := congrArg Matrix.transpose hc
-  rw [Units.val_mul, Matrix.GeneralLinearGroup.coe_inv_inverseTranspose, Matrix.transpose_mul,
-    Matrix.transpose_transpose, Matrix.scalar_apply, Matrix.diagonal_transpose,
-    ← Matrix.scalar_apply] at h
-  refine Eq.trans (congrArg (· * _) (Matrix.ext fun i j ↦ ?_)) h
-  simp
+  have hconj : (Matrix.GeneralLinearGroup.map ((Complex.conjAe : ℂ →ₐ[ℝ] ℂ) : ℂ →+* ℂ) g).val =
+      g.val.map star := by
+    ext i j
+    simp
+  have h := (Matrix.transpose_mul_mul_map_star_eq_iff g.val 1 (Matrix.scalar _ c)).1 (by
+    rw [Matrix.mul_one, ← hc, ← hconj, Units.val_mul,
+      Matrix.GeneralLinearGroup.coe_inv_inverseTranspose])
+  simpa [Matrix.star_eq_conjTranspose] using h
 
 variable (k) in
 /-- **Conjugation by a multiple of `J` is a Cartan involution of the adjoint group of `GSp₂ₘ`**: if
 the matrix of the real point `j` of `Sp₂ₘ` is `c • J`, then conjugation by the image of `j` is a
 Cartan involution of `(GSp₂ₘ / Z)_ℝ`. This applies to `J` and to `-J`. -/
-theorem isCartanInvolution_innerConjugationIso_of_eq_smul_JFin
+theorem isCartanInvolution_innerConjugationIso_centerQuotient_of_eq_smul
     (hj : ((Symplectic.pointsMulEquiv ℝ m (A := ℝ) j : GL (Fin (m + m)) ℝ) :
       Matrix (Fin (m + m)) (Fin (m + m)) ℝ) = c • JFin m ℝ) :
     IsCartanInvolution (CommHopfAlgCat.innerConjugationIso _

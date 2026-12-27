@@ -185,7 +185,7 @@ theorem mapDomain_symplecticCenterQuotientBaseChangeMap_eq_one_iff
   rw [← MulEquiv.map_eq_one_iff (AlgHom.baseChangePointsMulEquiv (k := k) (K := K) (R := A)).symm,
     baseChangePointsMulEquiv_symm_mapDomain_symplecticCenterQuotientBaseChangeMap,
     mapDomain_symplecticCenterQuotientMap_eq_one_iff,
-    Symplectic.pointsMulEquiv_baseChangePointsMulEquiv_symm]
+    Symplectic.pointsMulEquiv_baseChangePointsMulEquiv_symm_mapDomain]
 
 /-- **`Sp₂ₘ → (GSp₂ₘ / Z)_K` is surjective on points over algebraically closed fields.** -/
 theorem mapDomain_symplecticCenterQuotientBaseChangeMap_surjective (L : Type*) [Field L]

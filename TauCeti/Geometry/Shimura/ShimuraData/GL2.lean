@@ -321,6 +321,9 @@ theorem pointEquiv_smul
     Subtype.ext <| (coe_pointEquivOrbit _).trans <| (CommHopfAlgCat.Hom.comp_smul _ g x.val).trans
       (congrArg (_ • ·) (coe_pointEquivOrbit x).symm)
   rw [pointEquiv, Equiv.trans_apply, Equiv.trans_apply, h, orbitStandardHomEquiv_smul]
+  -- `realPointsMulEquiv` is by definition `baseChangePointsMulEquiv.symm` followed by
+  -- `pointsMulEquiv 2`. `rw` cannot unfold the composite here, because the group of `gl2` is `GL₂`
+  -- only by definition (`gl2_G`).
   exact congrArg (· • _) (GeneralLinear.pointsMulEquiv_baseChangePointsMulEquiv_symm ℚ ℝ 2 g).symm
 
 /-- The inverse of `pointEquiv` sends `z = x + i y` to the conjugate of the standard homomorphism

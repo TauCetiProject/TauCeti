@@ -10,6 +10,7 @@ public import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.Conjugation
 import Mathlib.Analysis.Complex.Polynomial.Basic
 import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.CentralIsogeny
 import TauCeti.Analysis.Matrix.UnitaryGroup.Basic
+import TauCeti.LinearAlgebra.Matrix.ConjTranspose
 
 /-!
 # A Cartan involution of `PGL₂`
@@ -49,26 +50,24 @@ private theorem mem_specialUnitaryGroup_of_comp_mem_twistedRealPoints
     (SpecialLinear.pointsMulEquiv (R := ℝ) (A := ℂ) 2 q : Matrix (Fin 2) (Fin 2) ℂ) ∈
       Matrix.specialUnitaryGroup (Fin 2) ℂ := by
   let κ := SpecialLinear.conjugationMap 2 ℝ
-  let θ := (SpecialLinear.inverseTransposeCoordinateIso ℝ 2).hom
   have hcomm := κ.innerConjugationIso_hom_comp
     ((SpecialLinear.pointsMulEquiv (R := ℝ) (A := ℝ) 2).symm
       ((ModularGroup.S : SL(2, ℤ)) : SL(2, ℝ))⁻¹)
   rw [SpecialLinear.innerConjugationIso_S_inv] at hcomm
-  rw [mem_twistedRealPoints_iff_comp_eq] at hq
-  -- The points `θ(q)` and `conj q` of `SL₂` have the same image in `PGL₂`.
-  have hpt : κ.mapPointsFunctor.app (CommAlgCat.of ℝ ℂ) (toConv (q.ofConv.comp θ.hom.toAlgHom)) =
+  -- The inverse transpose of `q` and `conj q` have the same image in `PGL₂`.
+  have hpt : κ.mapPointsFunctor.app (CommAlgCat.of ℝ ℂ) (toConv (q.ofConv.comp
+        (SpecialLinear.inverseTransposeCoordinateIso ℝ 2).hom.hom.toAlgHom)) =
       κ.mapPointsFunctor.app (CommAlgCat.of ℝ ℂ)
         (AlgHom.mapValue (Complex.conjAe : ℂ →ₐ[ℝ] ℂ) q) := by
-    refine ofConv_injective (AlgHom.ext fun x ↦ ?_)
-    rw [CommHopfAlgCat.Hom.mapPointsFunctor_app_apply_apply,
-      CommHopfAlgCat.Hom.mapPointsFunctor_app_apply_apply, AlgHom.mapValue_apply]
-    exact (congrArg q.ofConv (ConcreteCategory.congr_hom hcomm x).symm).trans
-      (DFunLike.congr_fun hq x)
+    rw [CommHopfAlgCat.Hom.mapPointsFunctor_app_apply,
+      CommHopfAlgCat.Hom.mapPointsFunctor_app_apply, ← BialgHom.mapDomain_apply κ.hom,
+      ← BialgHom.mapDomain_apply κ.hom]
+    exact mapDomain_comp_eq_mapDomain_conj_of_comp_mem_twistedRealPoints hcomm hq
   rw [SpecialLinear.mapPointsFunctor_conjugationMap_app_eq_iff,
     SpecialLinear.pointsMulEquiv_comp_inverseTransposeCoordinateIso, toConv_ofConv,
     SpecialLinear.pointsMulEquiv_mapValue, Matrix.SpecialLinearGroup.mem_center_iff] at hpt
   obtain ⟨c, -, hc⟩ := hpt
-  -- The matrix `s` of `q` satisfies `sᵀ (conj s) = c`; transpose this identity.
+  -- The matrix `s` of `q` satisfies `sᵀ (conj s) = c`, that is `sᴴ s = c`.
   generalize SpecialLinear.pointsMulEquiv (R := ℝ) (A := ℂ) 2 q = s at hc ⊢
   refine Matrix.mem_specialUnitaryGroup_iff.2 ⟨Matrix.mem_unitaryGroup_of_star_mul_self_eq_scalar
     (u := c) (by rw [s.det_coe, norm_one]) ?_, s.det_coe⟩
@@ -79,11 +78,13 @@ private theorem mem_specialUnitaryGroup_of_comp_mem_twistedRealPoints
         ← Matrix.SpecialLinearGroup.coe_mul, inv_mul_cancel, Matrix.SpecialLinearGroup.coe_one,
         Matrix.transpose_one]
   rw [hinv, Matrix.SpecialLinearGroup.coe_mul, Matrix.SpecialLinearGroup.coe_transpose] at hc
-  have h := congrArg Matrix.transpose hc
-  rw [Matrix.transpose_mul, Matrix.transpose_transpose, Matrix.scalar_apply,
-    Matrix.diagonal_transpose, ← Matrix.scalar_apply] at h
-  refine Eq.trans (congrArg (· * _) (Matrix.ext fun i j ↦ ?_)) h.symm
-  simp
+  have hconj : (Matrix.SpecialLinearGroup.map (Complex.conjAe : ℂ →ₐ[ℝ] ℂ).toRingHom s).val =
+      s.val.map star := by
+    ext i j
+    simp
+  have h := (Matrix.transpose_mul_mul_map_star_eq_iff s.val 1 (Matrix.scalar _ c)).1 (by
+    rw [Matrix.mul_one, ← hconj, hc])
+  simpa [Matrix.star_eq_conjTranspose] using h
 
 /-- **Conjugation by `J = (0, 1; -1, 0)` is a Cartan involution of `PGL₂` over `ℝ`**: its twisted
 real form is the image of `SU(2)`. The point `J` of `PGL₂` is the image of the real point `J` of
