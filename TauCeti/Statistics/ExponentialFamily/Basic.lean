@@ -23,7 +23,8 @@ integrable. It is convex. The associated law is Mathlib's exponential tilt. Push
 reference measure forward by the statistic preserves the parameter space, the log
 partition function, and minimality (`TauCeti.isMinimalExponentialFamily_map_iff`), and gives the
 law of the statistic under each tilt. Every nonzero measure on `ℝ` with null singletons is
-minimal for the identity statistic (`TauCeti.isMinimalExponentialFamily_id_of_nullSingletonClass`).
+minimal for the identity statistic
+(`MeasureTheory.Measure.isMinimalExponentialFamily_id_of_nullSingletonClass`).
 On the natural parameter
 space, integrability and a vanishing Bochner integral under the law are integrability and a
 vanishing Bochner integral of the exponentially weighted observable under the reference measure;
@@ -181,8 +182,8 @@ theorem IsMinimalExponentialFamily.neZero (hmin : IsMinimalExponentialFamily ν 
 
 /-- Any nonzero measure on `ℝ` with null singletons generates a minimal exponential family for the
 identity statistic. -/
-theorem isMinimalExponentialFamily_id_of_nullSingletonClass (ν : Measure ℝ) [NeZero ν]
-    [NullSingletonClass ν] :
+theorem _root_.MeasureTheory.Measure.isMinimalExponentialFamily_id_of_nullSingletonClass
+    (ν : Measure ℝ) [NeZero ν] [NullSingletonClass ν] :
     IsMinimalExponentialFamily ν id := by
   rw [isMinimalExponentialFamily_iff]
   intro u hu c hc

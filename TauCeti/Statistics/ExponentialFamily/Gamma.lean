@@ -92,7 +92,7 @@ variable {a r η t : ℝ}
 theorem isMinimalExponentialFamily_gammaMeasure (ha : 0 < a) (hr : 0 < r) :
     IsMinimalExponentialFamily (gammaMeasure a r) id := by
   have _ : IsProbabilityMeasure (gammaMeasure a r) := isProbabilityMeasure_gammaMeasure ha hr
-  exact isMinimalExponentialFamily_id_of_nullSingletonClass (gammaMeasure a r)
+  exact (gammaMeasure a r).isMinimalExponentialFamily_id_of_nullSingletonClass
 
 /-- The natural parameter space of `gammaMeasure a r` is the open half-line `Iio r`, so the
 known-shape Gamma family is regular. -/
@@ -189,7 +189,7 @@ range has nonempty interior whenever it is nonempty. -/
 theorem isCompleteStatistic_id_gammaMeasure {Θ : Type*} (ha : 0 < a) (r : Θ → ℝ)
     (hr : ∀ θ, 0 < r θ) (hint : (range r).Nonempty → (interior (range r)).Nonempty) :
     IsCompleteStatistic (fun θ ↦ gammaMeasure a (r θ)) id := by
-  refine isCompleteStatistic_of_eq_exponentialFamilyMeasure (gammaMeasure a 1)
+  refine (gammaMeasure a 1).isCompleteStatistic_of_eq_exponentialFamilyMeasure
     (fun θ ↦ 1 - r θ) (fun θ ↦ ?_) (fun θ ↦ ?_) fun hne ↦ ?_
   · have hlt : 1 - r θ < 1 := sub_lt_self 1 (hr θ)
     rw [exponentialFamilyMeasure_gammaMeasure ha one_pos hlt, sub_sub_cancel]
