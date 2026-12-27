@@ -110,6 +110,8 @@ derivative. These facts support changes of variable in hypergeometric differenti
 * `Real.cosh_eq_one_add_two_mul_sinh_half_sq` — `cosh x = 1 + 2 * sinh (x / 2) ^ 2`, the
   half-argument formula that turns `cosh` into a square under the substitution
   `s = 2 sinh (x / 2)`.
+* `Real.cosh_add_one_div_cosh_sub_one` — `(cosh x + 1) / (cosh x - 1) = (tanh² (x / 2))⁻¹`,
+  written with `sinh (x / 2) / cosh (x / 2)`.
 * `Real.one_add_sq_div_two_le_cosh` — `1 + x ^ 2 / 2 ≤ cosh x`, the lower companion of
   Mathlib's `Real.cosh_le_exp_half_sq`, which bounds Laplace-type integrals of `exp (-c cosh x)`
   by Gaussian ones.
@@ -387,6 +389,16 @@ theorem cosh_eq_one_add_two_mul_sinh_half_sq (x : ℝ) : cosh x = 1 + 2 * sinh (
   have h := cosh_two_mul (x / 2)
   rw [show 2 * (x / 2) = x by ring, cosh_sq] at h
   linarith
+
+/-- The half-argument form of `(cosh x + 1) / (cosh x - 1)`: it is the reciprocal of
+`tanh² (x / 2) = (sinh (x / 2) / cosh (x / 2)) ^ 2`, since `cosh x + 1 = 2 cosh² (x / 2)` and
+`cosh x - 1 = 2 sinh² (x / 2)`. -/
+theorem cosh_add_one_div_cosh_sub_one (x : ℝ) :
+    (cosh x + 1) / (cosh x - 1) = ((sinh (x / 2) / cosh (x / 2)) ^ 2)⁻¹ := by
+  rw [div_pow, inv_div, cosh_eq_one_add_two_mul_sinh_half_sq,
+    show 1 + 2 * sinh (x / 2) ^ 2 + 1 = 2 * cosh (x / 2) ^ 2 by rw [cosh_sq]; ring,
+    show 1 + 2 * sinh (x / 2) ^ 2 - 1 = 2 * sinh (x / 2) ^ 2 by ring,
+    mul_div_mul_left _ _ two_ne_zero]
 
 /-- `1 + x ^ 2 / 2 ≤ cosh x`: the first two terms of the power series of `Real.cosh` bound it
 from below. -/

@@ -273,7 +273,7 @@ theorem tendsto_eLpNorm_condExp_of_ae_bdd [IsFiniteMeasure μ]
   -- The local `m` would otherwise be found as the measurable structure of `Ω`.
   let _ : MeasurableSpace Ω := mΩ
   rcases le_total p 1 with hp1 | hp
-  · exact tendsto_eLpNorm_of_tendsto_eLpNorm_one hp1 h_L1
+  · exact MeasureTheory.tendsto_eLpNorm_zero_of_exponent_le hp1 h_L1
   -- The conditional expectations of `g` inherit its essential bound, so they are uniformly
   -- integrable in `Lᵖ`, and Vitali's theorem upgrades the convergence in measure, which follows
   -- from the `L¹` convergence, to `Lᵖ` convergence.
@@ -399,7 +399,7 @@ theorem MemLp.tendsto_eLpNorm_condExp_of_tendsto [IsFiniteMeasure μ]
   let _ : MeasurableSpace Ω := mΩ
   -- For `p ≤ 1` the `L¹` convergence suffices.
   rcases le_total p 1 with hp1 | hp1
-  · exact tendsto_eLpNorm_of_tendsto_eLpNorm_one hp1
+  · exact MeasureTheory.tendsto_eLpNorm_zero_of_exponent_le hp1
       (tendsto_eLpNorm_condExp_of_tendsto_of_one_le h_L1 le_rfl ENNReal.one_ne_top
         (memLp_one_iff_integrable.2 hfi))
   · exact tendsto_eLpNorm_condExp_of_tendsto_of_one_le h_L1 hp1 hp hf
@@ -430,7 +430,7 @@ exponent `1 ≤ p < ∞` and `f ∈ Lᵖ` with values in a real Banach space, th
 converges in `Lᵖ` to `μ[f | ⨅ₙ 𝔽ₙ]`. The measure `μ` itself may be infinite. For a real `f` and
 `p = 1` the integrability hypothesis is superfluous; see `tendsto_eLpNorm_condExp_iInf`. For a
 finite measure and `p < 1`, the `L¹` convergence gives the `Lᵖ` convergence through
-`TauCeti.MeasureTheory.tendsto_eLpNorm_of_tendsto_eLpNorm_one`. -/
+`MeasureTheory.tendsto_eLpNorm_zero_of_exponent_le`. -/
 theorem MemLp.tendsto_eLpNorm_condExp_iInf {𝔽 : ℕ → MeasurableSpace Ω}
     (h_filtration : Antitone 𝔽) (h_le0 : 𝔽 0 ≤ (inferInstance : MeasurableSpace Ω))
     [SigmaFinite (μ.trim ((iInf_le 𝔽 0).trans h_le0))]
