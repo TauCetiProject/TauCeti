@@ -22,7 +22,7 @@ of right modules, has the determinant of the matrix.
 
 ## Main results
 
-* `LinearMap.projectiveDet_eq_of_semilinearEquiv`: the determinant is compatible with semilinear
+* `LinearMap.projectiveDet_eq_map_of_comp_eq`: the determinant is compatible with semilinear
   equivalences over a ring isomorphism.
 * `LinearMap.projectiveDet_mulVecBilin`: the determinant of a square matrix acting on columns, as a
   map of right modules.
@@ -37,7 +37,7 @@ let `e : M ≃ M'` be a `σ`-semilinear equivalence between a finite projective 
 projective `R'`-module. If `e` intertwines the endomorphisms `f` and `g`, then `det g = σ (det f)`.
 The conjugate `g` of `f` by a linear equivalence is the case `σ = id`
 (`LinearMap.projectiveDet_conj`). -/
-theorem projectiveDet_eq_of_semilinearEquiv {R R' M M' : Type*} [CommRing R] [CommRing R']
+theorem projectiveDet_eq_map_of_comp_eq {R R' M M' : Type*} [CommRing R] [CommRing R']
     [AddCommGroup M] [Module R M] [Module.Finite R M] [Module.Projective R M]
     [AddCommGroup M'] [Module R' M'] [Module.Finite R' M'] [Module.Projective R' M']
     {σ : R →+* R'} {σ' : R' →+* R} [RingHomInvPair σ σ'] [RingHomInvPair σ' σ]
@@ -60,7 +60,7 @@ theorem projectiveDet_mulVecBilin {R ι : Type*} [CommRing R] [Fintype ι] [Deci
   let e : (ι → R) ≃ₛₗ[(RingEquiv.toOpposite R : R →+* Rᵐᵒᵖ)] (ι → R) :=
     { AddEquiv.refl (ι → R) with map_smul' := fun r v ↦ funext fun i ↦ mul_comm r (v i) }
   have he (v : ι → R) : e v = v := rfl
-  have h := projectiveDet_eq_of_semilinearEquiv e u.mulVecLin (Matrix.mulVecBilin R Rᵐᵒᵖ u)
+  have h := projectiveDet_eq_map_of_comp_eq e u.mulVecLin (Matrix.mulVecBilin R Rᵐᵒᵖ u)
     fun v ↦ by rw [he, he, Matrix.mulVecBilin_apply, Matrix.mulVecLin_apply]
   rw [h, projectiveDet_eq_det, Matrix.det_mulVecLin, RingHom.coe_coe, RingEquiv.toOpposite_apply]
 

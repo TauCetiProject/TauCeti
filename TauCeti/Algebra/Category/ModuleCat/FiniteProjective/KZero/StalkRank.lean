@@ -88,8 +88,11 @@ so `S ⊗_R P_U ≅ S ⧸ (1 - f e_U)` is the module of that preimage, and hence
   `rank` is surjective and `rankSection` is injective.
 * `TauCeti.FiniteProjectiveModules.rank_comp_extend`,
   `TauCeti.FiniteProjectiveModules.rank_extend`: the rank commutes with extension of scalars.
-* `TauCeti.FiniteProjectiveModules.finiteProjectiveModulesSplitK0Extend_atPrime`: over any
-  commutative ring the image of a class `x` in `K₀(Rₚ)` is the integer `rank x p`.
+* `TauCeti.FiniteProjectiveModules.finiteProjectiveModulesSplitK0Extend_of_isLocalRing`: along a
+  ring homomorphism to a local ring `A`, the image of a class `x` in `K₀(A)` is the integer
+  `rank x p`, for `p` the preimage of the maximal ideal;
+  `TauCeti.FiniteProjectiveModules.finiteProjectiveModulesSplitK0Extend_atPrime` is the case of the
+  localization `Rₚ`.
 * `TauCeti.FiniteProjectiveModules.rank_eq_zero_iff_forall_extend_eq_zero`: over any commutative
   ring a class has rank zero if and only if its image in `K₀(Rₚ)` vanishes for every prime `p`.
 * `TauCeti.FiniteProjectiveModules.extend_clopenProjective`: extension of scalars along `f` sends
@@ -385,6 +388,23 @@ theorem rank_extend_apply (f : R →+* S)
     rank S (f.finiteProjectiveModulesSplitK0Extend x) q = rank R x (q.comap f) := by
   rw [rank_extend, LocallyConstant.coe_comap_apply, ContinuousMap.coe_mk]
 
+/-- **The image of a class in `K₀` of a local ring is its rank.** Along a ring homomorphism
+`f : R →+* A` to a commutative local ring, the image of a class `x ∈ K₀(R)` in `K₀(A)` under
+extension of scalars is the integer `rank x p`, for `p` the preimage of the maximal ideal of `A`. -/
+theorem finiteProjectiveModulesSplitK0Extend_of_isLocalRing {A : Type u} [CommRing A]
+    [IsLocalRing A] (f : R →+* A) (x : SplitK0.{u} (finiteProjectiveModules R).FullSubcategory) :
+    f.finiteProjectiveModulesSplitK0Extend x =
+      (rank R x ((IsLocalRing.closedPoint A).comap f) : ℤ) := by
+  -- Every class over the local ring `A` is an integer, which is read off at the closed point.
+  obtain ⟨n, hn⟩ := exists_zsmul_of_finiteProjectiveModulesRegular_eq A
+    (fun P ↦ have : Module.Free A P.obj := Module.free_of_flat_of_isLocalRing; inferInstance)
+    (f.finiteProjectiveModulesSplitK0Extend x)
+  rw [splitK0_of_finiteProjectiveModulesRegular, zsmul_one] at hn
+  have h := rank_extend_apply f x (IsLocalRing.closedPoint A)
+  rw [← hn, map_intCast] at h
+  rw [← hn, ← h]
+  simp
+
 /-- **The localization of a class is its rank.** For a commutative ring `R`, the image of a class
 `x ∈ K₀(R)` in `K₀(Rₚ)` under extension of scalars is the integer `rank x p`. -/
 @[simp]
@@ -392,19 +412,11 @@ theorem finiteProjectiveModulesSplitK0Extend_atPrime
     (x : SplitK0.{u} (finiteProjectiveModules R).FullSubcategory) (p : PrimeSpectrum R) :
     (algebraMap R (Localization.AtPrime p.asIdeal)).finiteProjectiveModulesSplitK0Extend x =
       (rank R x p : ℤ) := by
-  let A := Localization.AtPrime p.asIdeal
-  -- Every class over the local ring `A` is an integer, which is read off at the closed point.
-  obtain ⟨n, hn⟩ := exists_zsmul_of_finiteProjectiveModulesRegular_eq A
-    (fun P ↦ have : Module.Free A P.obj := Module.free_of_flat_of_isLocalRing; inferInstance)
-    ((algebraMap R A).finiteProjectiveModulesSplitK0Extend x)
-  rw [splitK0_of_finiteProjectiveModulesRegular, zsmul_one] at hn
   -- The closed point of `Spec Rₚ` lies over `p`.
-  have hp : (IsLocalRing.closedPoint A).comap (algebraMap R A) = p :=
+  have hp : (IsLocalRing.closedPoint (Localization.AtPrime p.asIdeal)).comap
+      (algebraMap R (Localization.AtPrime p.asIdeal)) = p :=
     PrimeSpectrum.ext Localization.AtPrime.under_maximalIdeal
-  have h := rank_extend_apply (algebraMap R A) x (IsLocalRing.closedPoint A)
-  rw [hp, ← hn, map_intCast] at h
-  rw [← hn, ← h]
-  simp
+  rw [finiteProjectiveModulesSplitK0Extend_of_isLocalRing, hp]
 
 /-- **A class has rank zero exactly when it vanishes at every localization.** For a commutative
 ring `R`, a class `x ∈ K₀(R)` lies in the kernel of the rank if and only if its image in `K₀(Rₚ)`

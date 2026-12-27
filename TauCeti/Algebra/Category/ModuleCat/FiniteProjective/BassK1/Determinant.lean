@@ -202,7 +202,7 @@ theorem unop_projectiveDet_finiteProjectiveModulesRestrictScalars_map
     { a.hom.hom.toAddMonoidHom with
       map_smul' := fun s x ↦ map_smul a.hom.hom (MulOpposite.op s) x }
   -- `eS` is the identity on elements, and `f` is `a` as a function
-  have hS := LinearMap.projectiveDet_eq_of_semilinearEquiv eS f a.hom.hom fun _ ↦ rfl
+  have hS := LinearMap.projectiveDet_eq_map_of_comp_eq eS f a.hom.hom fun _ ↦ rfl
   have heR (x : X.obj) : (F.map a).hom.hom (eR x) = eR (f.restrictScalars R x) := by
     -- `eR` is `eR₀` followed by `i⁻¹`, and `eR₀` is the identity on elements
     have hx (x : X.obj) : eR x = (i.inv.app X).hom (eR₀ x) := rfl
@@ -210,7 +210,7 @@ theorem unop_projectiveDet_finiteProjectiveModulesRestrictScalars_map
       (eR₀ x) := rfl
     rw [hx, LinearMap.restrictScalars_apply, hx, hf]
     exact (congr(($(i.inv.naturality a)).hom (eR₀ x))).symm
-  have hR := LinearMap.projectiveDet_eq_of_semilinearEquiv eR (f.restrictScalars R)
+  have hR := LinearMap.projectiveDet_eq_map_of_comp_eq eR (f.restrictScalars R)
     (F.map a).hom.hom heR
   rw [hR, hS, LinearMap.projectiveDet_restrictScalars]
   simp
