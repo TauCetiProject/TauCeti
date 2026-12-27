@@ -44,6 +44,8 @@ normalisation only for total mass `1`: a finite total mass `M` would call for `2
   `TauCeti.Condensation.LongTailedMass.tendsto_sub_div`: the ratio for every fixed shift.
 * `TauCeti.Condensation.LongTailedMass.tendsto_sumMass_two_sub_sum_Ioo_div`: the contribution of the
   two ends of the convolution at a fixed cutoff.
+* `TauCeti.Condensation.SubexponentialMass.isLittleO_sum_Ioo`: for a subexponential probability
+  law, the middle of the convolution is negligible for every cutoff that tends to infinity.
 * `TauCeti.Condensation.LongTailedMass.subexponentialMass_iff_forall_isLittleO`: for a long-tailed
   probability law, subexponentiality is equivalent to a negligible middle of the convolution.
 * `TauCeti.Condensation.LongTailedMass.subexponentialMass_of_dyadic`: the dyadic criterion.
@@ -127,8 +129,8 @@ theorem tendsto_sumMass_two_sub_sum_Ioo_div [SigmaFinite μ] (h : LongTailedMass
       atTop (𝓝 (2 * μ.real (Set.Iic H))) := by
   have hIic : ∑ j ∈ Finset.range (H + 1), μ.real {j} = μ.real (Set.Iic H) := by
     rw [sum_measureReal_singleton, Nat.range_succ_eq_Iic, Finset.coe_Iic]
-  have hend := (Filter.Tendsto.sum_range_mul_apply_sub_div_apply (u := fun k : ℕ ↦ μ.real {k})
-    h.tendsto_succ_div one_ne_zero (fun j ↦ μ.real {j}) (H + 1)).const_mul 2
+  have hend := (Filter.Tendsto.sum_mul_apply_sub_div_apply (u := fun k : ℕ ↦ μ.real {k})
+    h.tendsto_succ_div one_ne_zero (fun j ↦ μ.real {j}) (Finset.range (H + 1))).const_mul 2
   simp only [one_pow, div_one, hIic] at hend
   refine hend.congr' ?_
   filter_upwards [eventually_gt_atTop (2 * H)] with k hk
@@ -141,6 +143,32 @@ theorem tendsto_sumMass_two_sub_sum_Ioo_div [SigmaFinite μ] (h : LongTailedMass
   simp only [mul_comm (μ.real {k - _})]
   ring
 
+end LongTailedMass
+
+/-- **The middle of the convolution is negligible.** For a probability law on `ℕ` with a
+subexponential mass function and every cutoff `h k → ∞`, the part `h k < j < k - h k` of the
+convolution `∑_{j ≤ k} μ.real {j} * μ.real {k - j}` is negligible compared with `μ.real {k}`. The
+part is empty when `k ≤ 2 * h k`. -/
+theorem SubexponentialMass.isLittleO_sum_Ioo [IsProbabilityMeasure μ] (hμ : SubexponentialMass μ)
+    {h : ℕ → ℕ} (hh : Tendsto h atTop atTop) :
+    (fun k ↦ ∑ j ∈ Finset.Ioo (h k) (k - h k), μ.real {j} * μ.real {k - j}) =o[atTop]
+      fun k ↦ μ.real {k} := by
+  refine Asymptotics.isLittleO_iff.2 fun c hc ↦ ?_
+  have hIic : Tendsto (fun H : ℕ ↦ 2 * μ.real (Set.Iic H)) atTop (𝓝 2) := by
+    simpa using μ.tendsto_measureReal_Iic_atTop.const_mul 2
+  -- The middle at the cutoff `h k` is at most the middle at a fixed cutoff `H`, which, divided by
+  -- `μ.real {k}`, tends to `2 - 2 * μ.real (Set.Iic H)`.
+  obtain ⟨H, hH⟩ := (hIic.eventually_const_lt (by linarith : 2 - c < 2)).exists
+  have hlim := hμ.tendsto_sumMass_two_div.sub (hμ.tendsto_sumMass_two_sub_sum_Ioo_div H)
+  simp only [← sub_div, sub_sub_cancel] at hlim
+  filter_upwards [hμ.eventually_pos, hh.eventually_ge_atTop H,
+    hlim.eventually_lt_const (by linarith : 2 - 2 * μ.real (Set.Iic H) < c)] with k hk hHk hlt
+  rw [Real.norm_of_nonneg measureReal_nonneg, Real.norm_of_nonneg (by positivity)]
+  exact (Finset.sum_le_sum_of_subset_of_nonneg (Finset.Ioo_subset_Ioo hHk (by omega))
+    fun _ _ _ ↦ by positivity).trans ((div_lt_iff₀ hk).1 hlt).le
+
+namespace LongTailedMass
+
 /-- **Subexponentiality and the middle of the convolution.** A long-tailed probability law on `ℕ`
 has a subexponential mass function exactly when, for every cutoff `h k → ∞` with `2 * h k < k` for
 large `k`, the part `h k < j < k - h k` of the convolution
@@ -150,27 +178,17 @@ theorem subexponentialMass_iff_forall_isLittleO [IsProbabilityMeasure μ] (hμ :
       ∀ h : ℕ → ℕ, Tendsto h atTop atTop → (∀ᶠ k in atTop, 2 * h k < k) →
         (fun k ↦ ∑ j ∈ Finset.Ioo (h k) (k - h k), μ.real {j} * μ.real {k - j}) =o[atTop]
           fun k ↦ μ.real {k} := by
+  refine ⟨fun hsub _ hh _ ↦ hsub.isLittleO_sum_Ioo hh, fun hmid ↦ ⟨hμ, ?_⟩⟩
   have hIic : Tendsto (fun H : ℕ ↦ 2 * μ.real (Set.Iic H)) atTop (𝓝 2) := by
     simpa using μ.tendsto_measureReal_Iic_atTop.const_mul 2
-  refine ⟨fun hsub h hh _ ↦ Asymptotics.isLittleO_iff.2 fun c hc ↦ ?_, fun hmid ↦ ⟨hμ, ?_⟩⟩
-  · -- The middle at the cutoff `h k` is at most the middle at a fixed cutoff `H`, which is
-    -- asymptotic to `(2 - 2 * μ.real (Set.Iic H)) * μ.real {k}`.
-    obtain ⟨H, hH⟩ := (hIic.eventually_const_lt (by linarith : 2 - c < 2)).exists
-    have hlim := hsub.tendsto_sumMass_two_div.sub (hμ.tendsto_sumMass_two_sub_sum_Ioo_div H)
-    simp only [← sub_div, sub_sub_cancel] at hlim
-    filter_upwards [hμ.eventually_pos, hh.eventually_ge_atTop H,
-      hlim.eventually_lt_const (by linarith : 2 - 2 * μ.real (Set.Iic H) < c)] with k hk hHk hlt
-    rw [Real.norm_of_nonneg measureReal_nonneg, Real.norm_of_nonneg (by positivity)]
-    exact (Finset.sum_le_sum_of_subset_of_nonneg (Finset.Ioo_subset_Ioo hHk (by omega))
-      fun _ _ _ ↦ by positivity).trans ((div_lt_iff₀ hk).1 hlt).le
-  · -- Let the cutoff `κ` tend to infinity so slowly that the limits at fixed cutoffs still apply.
-    obtain ⟨κ, hκ, hκP⟩ := exists_tendsto_atTop_of_forall_eventually fun H ↦
-      (eventually_gt_atTop (2 * H)).and (Metric.tendsto_nhds.1
-        (hμ.tendsto_sumMass_two_sub_sum_Ioo_div H) (1 / ((H : ℝ) + 1)) (by positivity))
-    have hdist := squeeze_zero' (.of_forall fun _ ↦ dist_nonneg) (hκP.mono fun k hk ↦ hk.2.le)
-      (tendsto_one_div_add_atTop_nhds_zero_nat.comp hκ)
-    simpa [← add_div] using ((tendsto_iff_of_dist hdist).2 (hIic.comp hκ)).add
-      (hmid κ hκ (hκP.mono fun k hk ↦ hk.1)).tendsto_div_nhds_zero
+  -- Let the cutoff `κ` tend to infinity so slowly that the limits at fixed cutoffs still apply.
+  obtain ⟨κ, hκ, hκP⟩ := exists_tendsto_atTop_of_forall_eventually fun H ↦
+    (eventually_gt_atTop (2 * H)).and (Metric.tendsto_nhds.1
+      (hμ.tendsto_sumMass_two_sub_sum_Ioo_div H) (1 / ((H : ℝ) + 1)) (by positivity))
+  have hdist := squeeze_zero' (.of_forall fun _ ↦ dist_nonneg) (hκP.mono fun k hk ↦ hk.2.le)
+    (tendsto_one_div_add_atTop_nhds_zero_nat.comp hκ)
+  simpa [← add_div] using ((tendsto_iff_of_dist hdist).2 (hIic.comp hκ)).add
+    (hmid κ hκ (hκP.mono fun k hk ↦ hk.1)).tendsto_div_nhds_zero
 
 /-- **The dyadic criterion.** Let the masses of a probability law on `ℕ` be long-tailed. If there is
 `c > 0` such that for all large `k` the masses at `k < j ≤ 2 * k` are at least `c * μ.real {k}`,

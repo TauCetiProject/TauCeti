@@ -6,8 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.Condensation.SubexponentialMass
-import Mathlib.Analysis.PSeries
+import Mathlib.NumberTheory.LSeries.Dirichlet
 import TauCeti.Analysis.SpecificLimits.ReciprocalSeries
+import TauCeti.Probability.Distributions.Zipf.Basic
 import TauCeti.Probability.ProbabilityMassFunction.HasSum
 
 /-!
@@ -59,14 +60,13 @@ example : ∃ c : ℝ, 0 < c ∧ ∃ μ : Measure ℕ, IsProbabilityMeasure μ �
     (∀ j : ℕ, j ≠ 0 → μ.real {2 * j} = c / (j : ℝ) ^ 3) ∧ μ.real {0} = 0 ∧
       (∀ j : ℕ, μ.real {2 * j + 1} = 0) ∧ (¬ ∀ᶠ k : ℕ in atTop, 0 < μ.real {k}) ∧
         ¬ LongTailedMass μ ∧ ¬ SubexponentialMass μ := by
-  have hs : Summable fun j : ℕ ↦ 1 / (j : ℝ) ^ 3 :=
-    Real.summable_one_div_nat_pow.2 (by norm_num)
-  have hpos : 0 < ∑' j : ℕ, 1 / (j : ℝ) ^ 3 := hs.tsum_pos (fun j ↦ by positivity) 1 (by norm_num)
-  let c := (∑' j : ℕ, 1 / (j : ℝ) ^ 3)⁻¹
-  have hc0 : 0 < c := inv_pos.2 hpos
-  have hc1 : c * ∑' j : ℕ, 1 / (j : ℝ) ^ 3 = 1 := inv_mul_cancel₀ hpos.ne'
+  -- The masses `c / j ^ 3` are those of the Zipf law with exponent `3`.
+  let c := (riemannZeta (3 : ℝ)).re⁻¹
+  have hc0 : 0 < c := inv_pos.2 (riemannZeta_re_pos_of_one_lt (by norm_num))
   have hsum : HasSum (fun j : ℕ ↦ c / (j : ℝ) ^ 3) 1 := by
-    simpa only [mul_one_div, hc1] using hs.hasSum.mul_left c
+    refine (Probability.hasSum_zipfWeightReal (s := 3) (by norm_num)).congr_fun fun j ↦ ?_
+    rw [Probability.zipfWeightReal_def, Real.rpow_neg j.cast_nonneg, Real.rpow_ofNat,
+      div_eq_mul_inv, div_eq_mul_inv, mul_comm]
   -- Put the mass `c / j ^ 3` at `2 * j`, and no mass outside the range of `j ↦ 2 * j`.
   have hinj : Function.Injective fun j : ℕ ↦ 2 * j := mul_right_injective₀ two_ne_zero
   obtain ⟨μ, hprob, hμ⟩ := exists_isProbabilityMeasure_measureReal_singleton_eq

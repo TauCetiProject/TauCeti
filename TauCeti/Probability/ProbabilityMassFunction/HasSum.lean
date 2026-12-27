@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Measure.Real
-import Mathlib.Probability.ProbabilityMassFunction.Basic
+import Mathlib.MeasureTheory.Measure.Dirac.Basic
 
 /-!
 # The probability measure with given real point masses
@@ -25,11 +25,8 @@ measure. -/
 theorem exists_isProbabilityMeasure_measureReal_singleton_eq {α : Type*} [MeasurableSpace α]
     [MeasurableSingletonClass α] {p : α → ℝ} (hp : ∀ x, 0 ≤ p x) (h : HasSum p 1) :
     ∃ μ : Measure α, IsProbabilityMeasure μ ∧ ∀ x, μ.real {x} = p x := by
-  let q : PMF α := ⟨fun x ↦ ENNReal.ofReal (p x), by
-    rw [CompleteLattice.summable.hasSum_iff, ← ENNReal.ofReal_tsum_of_nonneg hp h.summable,
-      h.tsum_eq, ENNReal.ofReal_one]⟩
-  refine ⟨q.toMeasure, inferInstance, fun x ↦ ?_⟩
-  rw [measureReal_def, PMF.toMeasure_apply_singleton _ _ (measurableSet_singleton x)]
-  exact ENNReal.toReal_ofReal (hp x)
+  refine ⟨Measure.sum fun x ↦ ENNReal.ofReal (p x) • Measure.dirac x,
+    HasSum.isProbabilityMeasure_sum_dirac (d := id) hp h, fun x ↦ ?_⟩
+  rw [measureReal_def, Measure.sum_smul_dirac_singleton, ENNReal.toReal_ofReal (hp x)]
 
 end MeasureTheory

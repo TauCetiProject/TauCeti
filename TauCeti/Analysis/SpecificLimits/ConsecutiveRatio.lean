@@ -13,9 +13,9 @@ import Mathlib.Algebra.BigOperators.Field
 # Sequences whose consecutive ratios converge
 
 Let `u` be a sequence with `u (k + 1) / u k → l` and `l ≠ 0`. Then `u` has the same behaviour under
-every fixed shift: `u (k + m) / u k → l ^ m` and `u (k - m) / u k → (l ^ m)⁻¹`. Consequently the
-terms with `j < n` of the convolution `∑ⱼ a j * u (k - j)` of `u` with a sequence `a` are
-asymptotic to a multiple of `u k`: divided by `u k`, their sum tends to `∑_{j < n} a j / l ^ j`.
+every fixed shift: `u (k + m) / u k → l ^ m` and `u (k - m) / u k → (l ^ m)⁻¹`. Consequently, for
+a sequence `a` and a fixed finite set `s` of indices, the sum of the terms with `j ∈ s` of the
+convolution `∑ⱼ a j * u (k - j)`, divided by `u k`, tends to `∑_{j ∈ s} a j / l ^ j`.
 
 For `l = 1` these are the basic estimates for long-tailed sequences. They compare the ends of a
 convolution with one of its factors.
@@ -25,8 +25,7 @@ convolution with one of its factors.
 * `Filter.Tendsto.apply_add_div_apply`: the limit of `u (k + m) / u k`, also for `l = 0` if `u` is
   eventually nonzero.
 * `Filter.Tendsto.apply_sub_div_apply`: the limit of `u (k - m) / u k`.
-* `Filter.Tendsto.sum_range_mul_apply_sub_div_apply`: the limit of
-  `(∑_{j < n} a j * u (k - j)) / u k`.
+* `Filter.Tendsto.sum_mul_apply_sub_div_apply`: the limit of `(∑_{j ∈ s} a j * u (k - j)) / u k`.
 -/
 
 public section
@@ -68,14 +67,15 @@ theorem apply_sub_div_apply [T1Space 𝕜] [ContinuousInv₀ 𝕜]
 
 end GroupWithZero
 
-/-- **One end of a convolution.** If the consecutive ratios `u (k + 1) / u k` tend to `l ≠ 0`, then
-the terms with `j < n` of the convolution `∑ⱼ a j * u (k - j)`, divided by `u k`, have the sum
-`∑_{j < n} a j / l ^ j` in the limit `k → ∞`, for every sequence `a` and every fixed `n`. -/
-theorem sum_range_mul_apply_sub_div_apply {𝕜 : Type*} [DivisionSemiring 𝕜] [TopologicalSpace 𝕜]
+/-- **Finitely many terms of a convolution.** If the consecutive ratios `u (k + 1) / u k` tend to
+`l ≠ 0`, then the terms with `j ∈ s` of the convolution `∑ⱼ a j * u (k - j)`, divided by `u k`, have
+the sum `∑_{j ∈ s} a j / l ^ j` in the limit `k → ∞`, for every sequence `a` and every fixed finite
+set `s`. For `s = range n` this is one end of the convolution. -/
+theorem sum_mul_apply_sub_div_apply {𝕜 : Type*} [DivisionSemiring 𝕜] [TopologicalSpace 𝕜]
     [T1Space 𝕜] [IsTopologicalSemiring 𝕜] [ContinuousInv₀ 𝕜] {u : ℕ → 𝕜} {l : 𝕜}
-    (hu : Tendsto (fun k ↦ u (k + 1) / u k) atTop (𝓝 l)) (hl : l ≠ 0) (a : ℕ → 𝕜) (n : ℕ) :
-    Tendsto (fun k ↦ (∑ j ∈ range n, a j * u (k - j)) / u k) atTop
-      (𝓝 (∑ j ∈ range n, a j / l ^ j)) := by
+    (hu : Tendsto (fun k ↦ u (k + 1) / u k) atTop (𝓝 l)) (hl : l ≠ 0) (a : ℕ → 𝕜)
+    (s : Finset ℕ) :
+    Tendsto (fun k ↦ (∑ j ∈ s, a j * u (k - j)) / u k) atTop (𝓝 (∑ j ∈ s, a j / l ^ j)) := by
   simp_rw [Finset.sum_div, mul_div_assoc]
   refine tendsto_finsetSum _ fun j _ ↦ ?_
   simpa only [div_eq_mul_inv] using (apply_sub_div_apply hu hl j).const_mul (a j)
