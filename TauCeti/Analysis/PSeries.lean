@@ -11,6 +11,7 @@ public import TauCeti.Analysis.SpecialFunctions.Log.Base
 public import Mathlib.Topology.Algebra.InfiniteSum.Real
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 import TauCeti.Analysis.PSeries.Shifted
+import TauCeti.Topology.Algebra.InfiniteSum.Order
 import TauCeti.Analysis.SpecialFunctions.Pow.Real
 import Mathlib.Analysis.Real.Pi.Bounds
 import Mathlib.NumberTheory.ZetaValues
@@ -290,19 +291,18 @@ theorem not_summable_one_div_add_add_two_sq :
   refine Real.not_summable_one_div_natCast ((summable_nat_add_iff 1).1 ?_)
   refine .of_nonneg_of_le (fun _ ↦ by positivity) (fun a ↦ ?_) (h.prod.mul_left 4)
   -- the terms with `b ≤ a` contribute at least `(a + 1) / (2 (a + 1))²`
-  have hle := (h.prod_factor a).sum_le_tsum (Finset.range (a + 1)) fun b _ ↦ by positivity
-  have hlow : ∀ b ∈ Finset.range (a + 1),
-      (1 : ℝ) / (2 * (a + 1)) ^ 2 ≤ 1 / ((a : ℝ) + b + 2) ^ 2 := fun b hb ↦ by
-    have : (b : ℝ) ≤ a := by exact_mod_cast Nat.lt_succ_iff.1 (Finset.mem_range.1 hb)
-    gcongr
-    linarith
-  have hsum := (Finset.sum_le_sum hlow).trans hle
-  rw [Finset.sum_const, Finset.card_range, nsmul_eq_mul] at hsum
+  have hsum := (h.prod_factor a).card_add_one_nsmul_le_tsum
+    (s := Finset.range a) (j := a) (by simp) (fun b hb ↦ by
+      have := (Finset.mem_range.mp hb).le
+      gcongr) (fun _ _ _ ↦ by positivity)
+  rw [Finset.card_range, nsmul_eq_mul] at hsum
   calc (1 : ℝ) / ((a + 1 : ℕ) : ℝ) = 4 * (((a + 1 : ℕ) : ℝ) * (1 / (2 * (a + 1)) ^ 2)) := by
         push_cast
         field_simp
         norm_num
-    _ ≤ _ := by gcongr
+    _ ≤ _ := by
+      rw [show 2 * ((a : ℝ) + 1) = a + a + 2 by ring]
+      exact mul_le_mul_of_nonneg_left hsum (by norm_num)
 
 end TauCeti
 
