@@ -12,7 +12,8 @@ public import TauCeti.Algebra.Module.Trace.Basic
 # Generation by a projective module
 
 A projective module generates a module exactly when it generates its projective cover.
-Consequently any ideal annihilating the generator also annihilates the cover.
+The Loewy length argument in `ProjectiveCover/Loewy` combines this transfer of generation
+with `Module.smul_trace_eq_bot` to control the radical powers that annihilate the cover.
 -/
 
 public section

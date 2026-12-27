@@ -22,8 +22,14 @@ Suppose the Jacobson radical of a ring `A` is nil. If all left ideals generated 
 by copies of `Ae` are projective, for `e` primitive, then `AeA` is a left heredity ideal.
 Indeed, right multiplication by a nonzero element of `e(rad A)e` would be both injective
 and nilpotent on `Ae`. This is the final step of the minimal Loewy length argument of
-Dlab and Ringel, *Quasi-hereditary algebras*, Proposition used in the proof of Theorem 2,
-pp. 282–283.
+Dlab and Ringel.
+
+## References
+
+* V. Dlab and C. M. Ringel,
+  [*Quasi-hereditary algebras*](https://noah.nrw/ubbihs/download/pdf/5107513#page=3),
+  Illinois J. Math. 33 (1989), 280–291. Theorem 2 and the Proposition immediately
+  following its statement, pp. 282–283. We use left modules throughout.
 -/
 
 public section

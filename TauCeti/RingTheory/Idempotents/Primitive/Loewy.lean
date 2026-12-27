@@ -17,9 +17,17 @@ import TauCeti.RingTheory.Jacobson.Semiprimary
 # Primitive idempotents of minimal projective Loewy length
 
 Over a left perfect ring every nonzero projective module maps onto a primitive principal
-left ideal. In the semiprimary case a lower bound on their Loewy lengths holds for all
-nonzero projectives, even infinitely generated ones. This supplies the minimality step in
-the Dlab–Ringel construction of heredity ideals for global dimension at most two.
+left ideal. A lower bound on the Loewy lengths of these ideals therefore holds for all
+nonzero projective modules, including infinitely generated ones. Over a nonzero semiprimary
+ring we can also choose a primitive idempotent attaining a finite minimum. This supplies
+the minimality step in the Dlab–Ringel construction of heredity ideals.
+
+## References
+
+* V. Dlab and C. M. Ringel,
+  [*Quasi-hereditary algebras*](https://noah.nrw/ubbihs/download/pdf/5107513#page=3),
+  Illinois J. Math. 33 (1989), 280–291. Theorem 2 and the Proposition immediately
+  following its statement, pp. 282–283. We use left modules throughout.
 -/
 
 public section
