@@ -9,7 +9,6 @@ public import TauCeti.AlgebraicGeometry.AdicSpace.FarguesFontaine.Window
 public import TauCeti.AlgebraicGeometry.AdicSpace.ValuationSpectrum.Fractional.Exponent
 
 import TauCeti.Algebra.Group.Basic
-import TauCeti.RingTheory.WittVector.Frobenius.Basic
 
 /-!
 # The real radius on `𝒴`

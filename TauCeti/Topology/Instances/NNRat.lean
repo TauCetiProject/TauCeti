@@ -24,8 +24,6 @@ The canonical coercions `ℚ≥0 → ℝ≥0` and `ℚ≥0 → ℝ` are isometri
 * `NNRat.dist_cast_real`, `NNRat.nndist_cast_real`, `NNRat.edist_cast_real`: metric preservation
   under `ℚ≥0 → ℝ`.
 * `NNRat.denseRange_cast_nnreal`: the coercion `ℚ≥0 → ℝ≥0` has dense range.
-* `NNRat.exists_cast_btwn`: in an Archimedean ordered field, between an element and a larger
-  positive element there is a nonnegative rational.
 -/
 
 public section
@@ -94,15 +92,5 @@ theorem denseRange_cast_nnreal : DenseRange ((↑) : ℚ≥0 → ℝ≥0) := by
     conv_rhs => rw [← Rat.coe_toNNRat q hq]
     norm_cast
   exact ⟨_, Set.mem_range_self q.toNNRat, by rwa [hcast], by rwa [hcast]⟩
-
-/-- In an Archimedean ordered field, between an element and a larger positive element there is a
-nonnegative rational. -/
-theorem exists_cast_btwn {K : Type*} [Field K] [LinearOrder K] [IsStrictOrderedRing K]
-    [Archimedean K] {a b : K} (h : a < b) (hb : 0 < b) : ∃ q : ℚ≥0, a < q ∧ (q : K) < b := by
-  obtain ⟨q, h₁, h₂⟩ := exists_rat_btwn (max_lt h hb)
-  have hq : 0 ≤ q := by exact_mod_cast ((le_max_right a 0).trans_lt h₁).le
-  have hcast : ((q.toNNRat : ℚ≥0) : K) = q := by
-    rw [← Rat.cast_nnratCast, Rat.coe_toNNRat q hq]
-  exact ⟨q.toNNRat, hcast ▸ (le_max_left a 0).trans_lt h₁, hcast ▸ h₂⟩
 
 end NNRat

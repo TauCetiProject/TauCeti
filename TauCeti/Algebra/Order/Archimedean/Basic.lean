@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Order.Archimedean.Basic
 public import Mathlib.Order.CompleteLattice.Basic
+import Mathlib.Data.Rat.Cast.Lemmas
 import Mathlib.Data.Nat.Cast.Order.Field
 import Mathlib.Tactic.GCongr
 import Mathlib.Tactic.Linarith
@@ -76,9 +77,25 @@ lines, and that the inverse of a positive twist lift twists negatively.
   multiples of a nonzero element are unbounded above.
 * `Antitone.iSup_pos_eq_iSup_one_div`: for an antitone family on an Archimedean field, the
   supremum over the positive parameters is the supremum over the parameters `1 / (m + 1)`.
+* `NNRat.exists_cast_btwn`: in an Archimedean ordered field, between an element and a larger
+  positive element there is a nonnegative rational.
 -/
 
 public section
+
+namespace NNRat
+
+/-- In an Archimedean ordered field, between an element and a larger positive element there is a
+nonnegative rational. -/
+theorem exists_cast_btwn {K : Type*} [Field K] [LinearOrder K] [IsStrictOrderedRing K]
+    [Archimedean K] {a b : K} (h : a < b) (hb : 0 < b) : ∃ q : ℚ≥0, a < q ∧ (q : K) < b := by
+  obtain ⟨q, h₁, h₂⟩ := exists_rat_btwn (max_lt h hb)
+  have hq : 0 ≤ q := by exact_mod_cast ((le_max_right a 0).trans_lt h₁).le
+  have hcast : ((q.toNNRat : ℚ≥0) : K) = q := by
+    rw [← Rat.cast_nnratCast, Rat.coe_toNNRat q hq]
+  exact ⟨q.toNNRat, hcast ▸ (le_max_left a 0).trans_lt h₁, hcast ▸ h₂⟩
+
+end NNRat
 
 namespace Nat
 

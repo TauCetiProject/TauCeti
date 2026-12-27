@@ -248,18 +248,12 @@ every commutative ring. -/
 @[simp]
 theorem frobenius_teichmuller {p : ℕ} [Fact p.Prime] {R : Type*} [CommRing R] (r : R) :
     frobenius (teichmuller p r) = teichmuller p r ^ p := by
-  -- Check the universal element of `ℤ[X]` on ghost components over `ℚ[X]`, then specialise.
+  -- The ghost map is injective over `ℤ[X]`, so check the universal element there first.
   have key : frobenius (teichmuller p (MvPolynomial.X () : MvPolynomial Unit ℤ)) =
       teichmuller p (MvPolynomial.X ()) ^ p := by
-    apply map_injective (MvPolynomial.map (Int.castRingHom ℚ))
-      (MvPolynomial.map_injective _ Int.cast_injective)
-    have hp : IsUnit (p : MvPolynomial Unit ℚ) := by
-      rw [← map_natCast (MvPolynomial.C : ℚ →+* MvPolynomial Unit ℚ)]
-      exact (isUnit_iff_ne_zero.mpr (Nat.cast_ne_zero.mpr (Fact.out : p.Prime).ne_zero)).map _
-    let := hp.invertible
-    refine (ghostMap.bijective_of_invertible p (MvPolynomial Unit ℚ)).injective (funext fun n ↦ ?_)
-    simp only [WittVector.map_frobenius, map_pow, map_teichmuller, ghostMap_apply,
-      ghostComponent_frobenius, ghostComponent_teichmuller]
+    refine TauCeti.WittVector.ghostMap_injective
+      (TauCeti.natCast_mem_nonZeroDivisors (Fact.out : p.Prime).ne_zero) (funext fun n ↦ ?_)
+    simp only [map_pow, ghostMap_apply, ghostComponent_frobenius, ghostComponent_teichmuller]
     rw [pow_succ, pow_mul]
   have h := congrArg (map (MvPolynomial.eval₂Hom (Int.castRingHom R) fun _ ↦ r)) key
   simpa only [WittVector.map_frobenius, map_pow, map_teichmuller, MvPolynomial.eval₂Hom_X'] using h

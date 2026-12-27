@@ -9,8 +9,8 @@ public import TauCeti.AlgebraicGeometry.AdicSpace.ValuationSpectrum.Fractional.B
 public import Mathlib.Topology.Instances.Real.Lemmas
 
 import Mathlib.Basic.Real.Pointwise
+import TauCeti.Algebra.Order.Archimedean.Basic
 import TauCeti.Data.NNRat.CommonDenominator
-import TauCeti.Topology.Instances.NNRat
 
 /-!
 # The real exponent of one element with respect to another
