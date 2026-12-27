@@ -16,18 +16,21 @@ Let `E` be a CM field with CM type `Φ` and Weil data `W`, and let `(L, t, a₁)
 `ω = (1 + √-d) / 2` with `d` squarefree and `d ≡ 7 mod 8`. Suppose `F ∈ W.finitePart 1` is a
 resolution product of the degree-one theta sections `L.monomialSection t a₁ 1 0 0`, which equal
 `L.translatedTheta t`, along a frame `w` whose frame matrix carries every rational real image into
-a torsion point of `L.lattice`. Then one constant bounds the absolute value of every
-field-automorphism conjugate of
-the finite adelic theta values of `F`.
+a torsion point of `L.lattice`. If `M` bounds the conjugates of every single twisted-translate
+factor, then `max M 0 ^ Fintype.card (I × n)` bounds the absolute value of every
+field-automorphism conjugate of the finite adelic theta values of `F`.
 
 The finite values of `F` are products of the values at `0` of twisted translates of
 `L.translatedTheta t` by torsion periods
 (`TauCeti.WeilData.IsResolutionProduct.theta_translate`). A torsion period is a rational multiple
 of a lattice period, so each factor is a translate by `cmEmbedding d x · Ω₀` with `x` in the
-quadratic base and `Ω₀ ∈ L.lattice`, and
-`PeriodPair.IsCMLattice.exists_norm_map_twistedTranslate_translatedTheta_zero_le` bounds its
-conjugates uniformly. The product over the frame then has a bound independent of the automorphism
-and the finite point. This is the archimedean half of the input to the vacuum scale criterion
+quadratic base and `Ω₀ ∈ L.lattice`, and the factor hypothesis `hM` — discharged by
+`PeriodPair.IsCMLattice.exists_norm_map_twistedTranslate_translatedTheta_zero_le` — bounds its
+conjugates uniformly by `M`. The product over the frame then has the explicit bound
+`max M 0 ^ Fintype.card (I × n)`, with a base depending only on the single-factor bound (hence,
+through `hM`, only on `d`) and independent of the automorphism and the finite point. Keeping `M`
+explicit lets a consumer track how the bound grows with the frame size across levels. This is the
+archimedean half of the input to the vacuum scale criterion
 `TauCeti.WeilData.exists_isVacuumScale_of_forall_norm_le`, whose ultrametric half is
 `TauCeti.WeilData.IsResolutionProduct.norm_map_apply_finVec_le_one_of_monomialSection`.
 
@@ -56,26 +59,31 @@ variable {E : Type*} [Field E] [NumberField E] [IsCMField E] {Φ : CMType E} (W 
 /-- **Conjugates of a resolution product of degree-one sections are bounded.** Let `(L, t, a₁)` be
 a CM lattice for `d` squarefree and `d ≡ 7 mod 8`, and let `F` be a resolution product of the
 degree-one theta sections `L.monomialSection t a₁ 1 0 0` along a frame `w` whose frame matrix
-carries every rational real image into a torsion point of `L.lattice`. Then there is one real
-`B` bounding `‖σ (θ (ϱ(finVec y) F))‖` over every automorphism `σ` of `ℂ` and every finite adelic
-vector `y`. This is the conjugate-bound hypothesis consumed by
+carries every rational real image into a torsion point of `L.lattice`. If `M` bounds the
+conjugates of each single twisted-translate factor (the hypothesis `hM`, discharged by
+`PeriodPair.IsCMLattice.exists_norm_map_twistedTranslate_translatedTheta_zero_le`, whose `M`
+depends only on `d`), then `max M 0 ^ Fintype.card (I × n)` bounds `‖σ (θ (ϱ(finVec y) F))‖` over
+every automorphism `σ` of `ℂ` and every finite adelic vector `y`. The explicit base `max M 0`
+exposes how the bound grows with the frame size, uniformly across levels. Taking
+`B := max M 0 ^ Fintype.card (I × n)` supplies the conjugate-bound hypothesis consumed by
 `TauCeti.WeilData.exists_isVacuumScale_of_forall_norm_le`. -/
-theorem IsResolutionProduct.exists_norm_map_apply_finVec_le
-    {L : PeriodPair} {d : ℕ} {t a₁ b : ℂ} {w : I → E}
+theorem IsResolutionProduct.norm_map_apply_finVec_le
+    {L : PeriodPair} {d : ℕ} {t a₁ b : ℂ} {M : ℝ} {w : I → E}
     {θ : W.spaceOfData (1 : n → ℤˣ) →L[ℂ] ℂ} {F : W.spaceOfData (1 : n → ℤˣ)}
-    (hs : Squarefree d) (hd : d % 8 = 7) (hcm : L.IsCMLattice d t a₁)
+    (hcm : L.IsCMLattice d t a₁)
+    (hM : ∀ (L' : PeriodPair) (t' a₁' : ℂ), L'.IsCMLattice d t' a₁' → ∀ Ω₀ ∈ L'.lattice,
+      ∀ (σ : ℂ ≃+* ℂ) (x : QuadraticAlgebra ℚ ((-d : ℤ) : ℚ) 0),
+        ‖σ ((ZLattice.sigmaSignData L'.lattice).twistedTranslate (cmEmbedding d x * Ω₀)
+          (L'.translatedTheta t') 0)‖ ≤ M)
     (hF : W.IsResolutionProduct L b w (fun _ ↦ 1) θ (fun _ ↦ L.monomialSection t a₁ 1 0 0) F)
     (htors : ∀ (γ : n → E) (i : I × n),
       (W.frameMatrix n b w *ᵥ W.realImage γ) i ∈ L.lattice.torsionPoints) :
-    ∃ B : ℝ, ∀ (σ : ℂ ≃+* ℂ) (y : n → 𝔸ᶠ[E]),
-      ‖σ (θ (W.dataHeisenbergRep 1 (W.finVec y) F))‖ ≤ B := by
-  obtain ⟨M, hM⟩ :=
-    PeriodPair.IsCMLattice.exists_norm_map_twistedTranslate_translatedTheta_zero_le
-      (d := d) hs hd
+    ∀ (σ : ℂ ≃+* ℂ) (y : n → 𝔸ᶠ[E]),
+      ‖σ (θ (W.dataHeisenbergRep 1 (W.finVec y) F))‖ ≤ max M 0 ^ Fintype.card (I × n) := by
   -- The degree-one monomial section is the translated theta function.
   have hmono : L.monomialSection t a₁ 1 0 0 = L.translatedTheta t := by
     funext z; simp
-  refine ⟨max M 0 ^ Fintype.card (I × n), fun σ y ↦ ?_⟩
+  intro σ y
   -- Replace `y` by a rational vector `γ`, where the value factors along the frame.
   obtain ⟨γ, -, hγ⟩ := W.exists_finImage_approx hF.mem_finitePart y
   rw [← hγ, hF.theta_translate γ, map_prod]
