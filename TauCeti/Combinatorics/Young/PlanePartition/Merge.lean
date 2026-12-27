@@ -8,7 +8,6 @@ module
 public import TauCeti.Combinatorics.Young.Frobenius.OfCoordinates
 public import TauCeti.Combinatorics.Young.PlanePartition.Basic
 public import TauCeti.Combinatorics.Young.ReverseTableau
-import Mathlib.Combinatorics.Enumerative.DoubleCounting
 import TauCeti.Combinatorics.Young.OfRowLens
 import TauCeti.Data.Nat.Count
 
@@ -128,18 +127,15 @@ at `(i, s)` is the number of merged columns containing the cell `(i, s)`, that i
 columns `c` such that `(i, c) ∈ ν`, `i ≤ s` and `s - i ≤ P i c`, or `(s, c) ∈ ν`, `s ≤ i` and
 `i - s ≤ Q s c`. -/
 noncomputable def merge : PlanePartition where
-  entries := Finsupp.onFinset ((range (ν.rowLen 0)).biUnion fun c => (P.mergeColumn Q c).cells)
-    (fun x => #{c ∈ range (ν.rowLen 0) | x ∈ P.mergeColumn Q c}) fun x h => by
-      obtain ⟨c, hc⟩ := card_ne_zero.1 h
-      exact mem_biUnion.2 ⟨c, (mem_filter.1 hc).1, (YoungDiagram.mem_cells x).2 (mem_filter.1 hc).2⟩
+  entries := ∑ c ∈ range (ν.rowLen 0), (PlanePartition.ofYoungDiagram (P.mergeColumn Q c)).entries
   antitone_entries x y h := by
-    simp only [Finsupp.onFinset_apply]
-    exact card_le_card <| monotone_filter_right _ fun c _ (hc : y ∈ P.mergeColumn Q c) =>
-      (P.mergeColumn Q c).up_left_mem h.1 h.2 hc
+    simp only [_root_.sum_apply, PlanePartition.coe_entries]
+    exact sum_le_sum fun c _ => (PlanePartition.ofYoungDiagram (P.mergeColumn Q c)).antitone h
 
 /-- The entries of the merge count the merged columns. -/
 theorem merge_apply (x : ℕ × ℕ) :
-    P.merge Q x = #{c ∈ range (ν.rowLen 0) | x ∈ P.mergeColumn Q c} := (rfl)
+    P.merge Q x = #{c ∈ range (ν.rowLen 0) | x ∈ P.mergeColumn Q c} :=
+  (congrFun (PlanePartition.coe_mk _ _) x).trans (by simp)
 
 /-- The entries of the merge in terms of the entries of the two tableaux. -/
 theorem merge_apply_mk (i s : ℕ) : P.merge Q (i, s) =
@@ -183,22 +179,22 @@ theorem transpose_merge : (P.merge Q).transpose = Q.merge P :=
 
 /-- **The diagonal entries of the merge** are the row lengths of the common shape. -/
 @[simp]
-theorem merge_apply_self (i : ℕ) : P.merge Q (i, i) = ν.rowLen i :=
+theorem merge_apply_diag (i : ℕ) : P.merge Q (i, i) = ν.rowLen i :=
   eq_of_forall_lt_iff fun c => by
     simpa [YoungDiagram.mem_iff_lt_rowLen] using lt_merge_add_right_iff (P := P) (Q := Q) (t := 0)
 
 /-- The largest part of the merge is the number of columns of the common shape. -/
 @[simp]
 theorem maxPart_merge : (P.merge Q).maxPart = ν.rowLen 0 := by
-  rw [← PlanePartition.apply_zero_zero, merge_apply_self]
+  rw [← PlanePartition.apply_zero_zero, merge_apply_diag]
 
 /-- **The trace of the merge** is the number of cells of the common shape. -/
 @[simp]
 theorem trace_merge : (P.merge Q).trace = ν.card := by
   rw [PlanePartition.trace_eq_sum_range (r := ν.colLen 0),
     YoungDiagram.card_eq_sum_range_rowLen ν le_rfl]
-  · simp only [merge_apply_self]
-  · rw [merge_apply_self, YoungDiagram.rowLen_eq_zero_iff]
+  · simp only [merge_apply_diag]
+  · rw [merge_apply_diag, YoungDiagram.rowLen_eq_zero_iff]
 
 variable {P Q}
 
@@ -243,20 +239,10 @@ theorem numCols_merge (h : (0, 0) ∈ ν) : (P.merge Q).numCols = P 0 0 + 1 := b
 /-- **The size of the merge** is the sum of the sizes of the two tableaux and of their shape. -/
 @[simp]
 theorem size_merge : (P.merge Q).size = P.size + Q.size + ν.card := by
-  let D (c : ℕ) : Finset (ℕ × ℕ) := (P.mergeColumn Q c).cells
-  have h : ∀ x ∉ (range (ν.rowLen 0)).biUnion D, P.merge Q x = 0 := fun x hx => by
-    rw [merge_apply, card_eq_zero, filter_eq_empty_iff]
-    exact fun c hc hxc => hx (mem_biUnion.2 ⟨c, hc, hxc⟩)
   calc (P.merge Q).size
-      = ∑ x ∈ (range (ν.rowLen 0)).biUnion D, #{c ∈ range (ν.rowLen 0) | x ∈ D c} := by
-        rw [PlanePartition.size_eq_sum h]
-        exact sum_congr rfl fun x _ => merge_apply P Q x
-    _ = ∑ c ∈ range (ν.rowLen 0), #{x ∈ (range (ν.rowLen 0)).biUnion D | x ∈ D c} :=
-        sum_card_bipartiteAbove_eq_sum_card_bipartiteBelow fun x c => x ∈ D c
-    _ = ∑ c ∈ range (ν.rowLen 0), ∑ r ∈ range (ν.colLen c), (P r c + Q r c + 1) :=
-        sum_congr rfl fun c hc => by
-          rw [filter_mem_eq_inter, inter_eq_right.2 (subset_biUnion_of_mem D hc),
-            ← card_mergeColumn, YoungDiagram.card]
+      = ∑ c ∈ range (ν.rowLen 0), ∑ r ∈ range (ν.colLen c), (P r c + Q r c + 1) := by
+        rw [PlanePartition.size_def, merge, map_sum]
+        simp [← PlanePartition.size_def]
     _ = ∑ u ∈ ν.cells, (P u.1 u.2 + Q u.1 u.2 + 1) := by
         simpa using (ν.transpose.sum_cells_eq_sum_range (N := ν.rowLen 0) (by simp)
           fun u => P u.2 u.1 + Q u.2 u.1 + 1).symm
@@ -318,7 +304,7 @@ theorem merge_bijective : Function.Bijective
   · rintro ⟨ν, P, Q⟩ ⟨ν', P', Q'⟩ h
     dsimp only at h
     obtain rfl : ν = ν' := YoungDiagram.rowLen_injective <| funext fun i => by
-      rw [← merge_apply_self P Q, h, merge_apply_self]
+      rw [← merge_apply_diag P Q, h, merge_apply_diag]
     obtain ⟨rfl, rfl⟩ := merge_inj.1 h
     rfl
   · obtain ⟨ν, hν⟩ := YoungDiagram.exists_rowLen_eq (g := fun i => π (i, i)) (n := π.numRows)
@@ -358,7 +344,7 @@ entries. -/
 @[simp]
 theorem rowLen_fst_mergeEquiv_symm (π : PlanePartition) (i : ℕ) :
     (mergeEquiv.symm π).1.rowLen i = π (i, i) := by
-  rw [← merge_apply_self (mergeEquiv.symm π).2.1 (mergeEquiv.symm π).2.2, merge_mergeEquiv_symm]
+  rw [← merge_apply_diag (mergeEquiv.symm π).2.1 (mergeEquiv.symm π).2.2, merge_mergeEquiv_symm]
 
 end ReverseSSYT
 
