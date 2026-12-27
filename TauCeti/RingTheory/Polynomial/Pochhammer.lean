@@ -21,6 +21,7 @@ import Mathlib.RingTheory.Binomial
 import Mathlib.Tactic.LinearCombination
 import TauCeti.Algebra.Polynomial.Sequence
 import TauCeti.Algebra.Ring.Commutator
+import TauCeti.Data.Nat.Factorial.NatCast
 
 /-!
 # Pochhammer polynomials
@@ -715,6 +716,48 @@ theorem ascPochhammer_eval_two_mul {K : Type*} [Semifield K] (x : K) (k : ℕ) :
     Nat.cast_ofNat, mul_div_cancel_left₀ x h2, add_div, mul_div_cancel_left₀ x h2,
     mul_comm k 2, eq_div_iff (pow_ne_zero _ h2)] at h
   rw [← h, pow_mul, show (2 : K) ^ 2 = 4 by norm_num]
+  ring
+
+/-- In characteristic two, `(x)ₘ 4ᵐ m!` and `k!` both vanish for `m ≥ 1` and `k ≥ 2`. -/
+private theorem ascPochhammer_eval_mul_four_pow_mul_factorial_of_two_eq_zero {K : Type*}
+    [Semifield K] (h2 : (2 : K) = 0) (x : K) {m k : ℕ} (hm : m ≠ 0) (hk : 2 ≤ k) :
+    (ascPochhammer K m).eval x * (4 ^ m * m.factorial) = k.factorial := by
+  have h4 : (4 : K) = 0 := by rw [show (4 : K) = 2 * 2 by norm_num, h2, mul_zero]
+  rw [h4, zero_pow hm, zero_mul, mul_zero,
+    Nat.cast_factorial_eq_zero_of_le two_pos (by exact_mod_cast h2) hk]
+
+/-- `(1/2)ₘ 4ᵐ m! = (2m)!`, the duplication formula `(1)₂ₘ = 4ᵐ (1/2)ₘ (1)ₘ`. In characteristic
+two both sides vanish for `m ≥ 1`. -/
+theorem ascPochhammer_eval_one_half_mul_four_pow_mul_factorial {K : Type*} [Semifield K]
+    (m : ℕ) :
+    (ascPochhammer K m).eval (1 / 2) * (4 ^ m * m.factorial) = (2 * m).factorial := by
+  by_cases h2 : (2 : K) = 0
+  · rcases eq_or_ne m 0 with rfl | hm
+    · simp
+    exact ascPochhammer_eval_mul_four_pow_mul_factorial_of_two_eq_zero h2 _ hm (by omega)
+  have : NeZero (2 : K) := ⟨h2⟩
+  have h := ascPochhammer_eval_two_mul (1 / 2 : K) m
+  rw [mul_one_div_cancel h2, add_halves, ascPochhammer_eval_one, ascPochhammer_eval_one] at h
+  rw [h]
+  ring
+
+/-- `(3/2)ₘ 4ᵐ m! = (2m + 1)!`, the duplication formula `(2)₂ₘ = 4ᵐ (1)ₘ (3/2)ₘ`. In
+characteristic two both sides vanish for `m ≥ 1`. -/
+theorem ascPochhammer_eval_three_halves_mul_four_pow_mul_factorial {K : Type*} [Semifield K]
+    (m : ℕ) :
+    (ascPochhammer K m).eval (3 / 2) * (4 ^ m * m.factorial) = (2 * m + 1).factorial := by
+  by_cases h2 : (2 : K) = 0
+  · rcases eq_or_ne m 0 with rfl | hm
+    · simp
+    exact ascPochhammer_eval_mul_four_pow_mul_factorial_of_two_eq_zero h2 _ hm (by omega)
+  have h := ascPochhammer_eval_two_mul (1 : K) m
+  have h1 := ascPochhammer_succ_eval_left (2 * m) (1 : K)
+  rw [ascPochhammer_eval_one, one_mul, one_add_one_eq_two] at h1
+  have h3 : (1 : K) + 1 / 2 = 3 / 2 := by
+    rw [eq_div_iff h2, add_mul, one_div_mul_cancel h2]
+    norm_num
+  rw [mul_one, h3, ascPochhammer_eval_one, ← h1] at h
+  rw [h]
   ring
 
 /-- The falling factorial at `-r` is the signed rising factorial at `r`:
