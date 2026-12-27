@@ -226,9 +226,7 @@ theorem eventually_card_le_localCharge [LocallyPathConnectedSpace P] (hZ : IsClo
   rw [← hw s hs, Finset.card_eq_sum_ones, Nat.cast_sum, Nat.cast_one]
   refine Finset.sum_le_sum fun z hz ↦ ?_
   have hzs := (Finset.mem_filter.1 hz).1
-  obtain ⟨R', hR', hiso'⟩ := z.exists_pos_forall_mem_ball_eq s
-  have hpos := A.localCharge_pos (σ := u.curry w) (v w) (hv w) hhol ((hs z).2 hzs) hR'
-    fun z' hz' ↦ hiso' z' ((hs z').1 hz')
+  have hpos := A.localCharge_pos_of_finite (σ := u.curry w) s hs (v w) (hv w) hhol ((hs z).2 hzs)
   omega
 
 end TauCeti.PositiveCohomologyAssignment

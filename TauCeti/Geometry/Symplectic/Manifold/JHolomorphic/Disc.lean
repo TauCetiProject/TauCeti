@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Symplectic.Manifold.PositiveCohomologyAssignment
 public import Mathlib.MeasureTheory.Measure.Hausdorff
+import TauCeti.Geometry.Manifold.MFDeriv.IsInvertible
 import TauCeti.Geometry.Symplectic.JHolomorphic.Disc.Pencil
 import TauCeti.Geometry.Symplectic.Manifold.CauchyRiemann
 
@@ -127,14 +128,18 @@ theorem exists_isPseudoholomorphicOn_and_norm_le_of_mem (hE : 4 ≤ finrank ℝ 
   · exact (isPseudoholomorphicAt_extChartAt_symm_comp J y (hvd hz) (hv hz).1
       (hCR z (h1R hz))).isPseudoholomorphicWithinAt
   · -- The derivative of the inverse chart is invertible, and the first jet of `v` is not `0`.
-    have hinv := isInvertible_mfderivWithin_extChartAt_symm (I := I) (x := y) (hv h0).1
-    rw [I.range_eq_univ, mfderivWithin_univ] at hinv
+    have hinv := isInvertible_mfderiv_extChartAt_symm (I := I) (x := y) (hv h0).1
+    have hvm := (hvd h0).mdifferentiableAt
     intro h
-    refine hv1 (hinv.injective ?_)
-    have h1 := mfderiv_comp_apply (I' := 𝓘(ℝ, E)) (0 : ℂ)
-      (mdifferentiableAt_of_isInvertible_mfderiv hinv) (hvd h0).mdifferentiableAt (1 : ℂ)
-    rw [h, mfderiv_eq_fderiv] at h1
-    exact h1.symm.trans (map_zero _).symm
+    have hvm0 : mfderiv 𝓘(ℝ, ℂ) 𝓘(ℝ, E) v 0 = 0 :=
+      ContinuousLinearMap.ext fun w ↦ hinv.injective (by
+        rw [← mfderiv_comp_apply (0 : ℂ) (mdifferentiableAt_of_isInvertible_mfderiv hinv) hvm w, h,
+          zero_apply, zero_apply, map_zero])
+    have hvm' := hvm.hasMFDerivAt
+    rw [hvm0] at hvm'
+    -- `HasMFDerivAt.hasFDerivAt` identifies the tangent spaces of `ℂ` and `E` with `ℂ` and `E`.
+    have hv' : HasFDerivAt v (0 : ℂ →L[ℝ] E) 0 := hvm'.hasFDerivAt
+    exact hv1 (by rw [hv'.fderiv, zero_apply])
 
 /-- **A pseudoholomorphic disc through a point of a closed set of finite area.** Let `(Y, J)` be
 an almost complex manifold without boundary, modelled on a finite-dimensional space of dimension
@@ -169,6 +174,25 @@ theorem exists_isCompact_preimage_and_isPseudoholomorphicOn (hE : 4 ≤ finrank 
     simpa [σ] using h (.mk z (mem_ball_zero_iff.1 hz)) 0
   rw [hconst.mfderiv_eq]
   exact mfderiv_const
+
+omit [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] [I.Boundaryless]
+  [IsManifold I ∞ Y] in
+/-- A map `u` with nonzero derivative at `c`, read in the coordinate `w ↦ c + r w` with `r ≠ 0`, has
+nonzero derivative at `0`. -/
+private theorem mfderiv_comp_add_mul_ne_zero {u : ℂ → Y} {c : ℂ} {r : ℝ} (hr : r ≠ 0)
+    (hu : MDifferentiableAt 𝓘(ℝ, ℂ) I u c) (hu0 : mfderiv 𝓘(ℝ, ℂ) I u c ≠ 0) :
+    mfderiv 𝓘(ℝ, ℂ) I (fun w : ℂ ↦ u (c + r * w)) 0 ≠ 0 := by
+  -- The derivative of the coordinate change is the invertible map `r • id`.
+  let e : ℂ ≃L[ℝ] ℂ := ContinuousLinearEquiv.smulLeft (Units.mk0 r hr)
+  have he : HasFDerivAt (fun w : ℂ ↦ c + r * w) (e : ℂ →L[ℝ] ℂ) 0 :=
+    (e.hasFDerivAt (x := 0)).const_add c
+  have hc : c = c + r * 0 := by simp
+  rw [hc] at hu hu0
+  have hcomp := mfderiv_comp (0 : ℂ) hu he.hasMFDerivAt.mdifferentiableAt
+  rw [he.hasMFDerivAt.mfderiv] at hcomp
+  intro h
+  exact hu0 ((ContinuousLinearMap.comp_continuousLinearEquiv_eq_zero_iff _ e).1
+    (hcomp.symm.trans h))
 
 namespace PositiveCohomologyAssignment
 
@@ -207,21 +231,10 @@ theorem exists_preimage_eq_singleton_of_mem (hE : 4 ≤ finrank ℝ E) (hZc : Is
     (ball_subset_ball' (by simpa [add_comm] using hr1))
   refine ⟨σ.comp e, by simp [he0, hσ0], (range_comp_subset_range e σ).trans hσU, hpre,
     A.localCharge_pos_of_finite {0} (fun z ↦ by simpa using Set.ext_iff.1 hpre z) _ hv
-      hhol' (by simpa [he0, hσ0] using hy), _, hv, hhol', ?_⟩
-  -- The derivative of `w ↦ u (r w)` at `0` is `r` times that of `u`.
-  have hd : HasFDerivAt (fun w : ℂ ↦ ((0 : 𝔻) : ℂ) + r * w) (r • ContinuousLinearMap.id ℝ ℂ) 0 := by
-    simpa using ((hasFDerivAt_id (𝕜 := ℝ) (0 : ℂ)).const_smul r).const_add ((0 : 𝔻) : ℂ)
-  have hu0 : MDifferentiableAt 𝓘(ℝ, ℂ) I u 0 :=
-    ((hhol.isPseudoholomorphicWithinAt (mem_ball_self one_pos)).isPseudoholomorphicAt_of_mem_nhds
-      (ball_mem_nhds 0 one_pos)).mdifferentiableAt
-  refine fun h ↦ hu1 (ContinuousLinearMap.ext fun w ↦ ?_)
-  have hw := mfderiv_comp_apply_of_eq (0 : ℂ) hu0 hd.differentiableAt.mdifferentiableAt
-    (by simp) (r⁻¹ • w)
-  have hdw : mfderiv 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) (fun w : ℂ ↦ ((0 : 𝔻) : ℂ) + r * w) 0 (r⁻¹ • w) = w := by
-    rw [hd.hasMFDerivAt.mfderiv]
-    exact smul_inv_smul₀ hr.ne' w
-  rw [hdw] at hw
-  exact hw.symm.trans congr($h (r⁻¹ • w))
+      hhol' (by simpa [he0, hσ0] using hy), _, hv, hhol',
+    mfderiv_comp_add_mul_ne_zero hr.ne' ?_ hu1⟩
+  exact (hhol.isPseudoholomorphicWithinAt (mem_ball_self one_pos)
+    |>.isPseudoholomorphicAt_of_mem_nhds (ball_mem_nhds 0 one_pos)).mdifferentiableAt
 
 /-- **A disc of positive charge through every point of the support.** Let `A` be a positive
 cohomology assignment to a closed subset `Z` of an almost complex manifold without boundary,

@@ -11,7 +11,6 @@ public import TauCeti.AlgebraicTopology.Singular.LocalHomology.LocalIndex
 public import TauCeti.Analysis.Complex.UnitDisc.Manifold
 public import TauCeti.Analysis.Complex.UnitDisc.Subdisc
 public import TauCeti.Geometry.Manifold.Complex.FundamentalClass
-public import TauCeti.Geometry.Symplectic.JHolomorphic.ComplexDifferentiable
 public import TauCeti.Geometry.Symplectic.Manifold.AlmostComplex.Pullback
 public import TauCeti.Geometry.Symplectic.Manifold.AlmostComplex.Restriction
 public import TauCeti.Geometry.Symplectic.Manifold.JHolomorphic
@@ -604,26 +603,6 @@ theorem localCharge_pos {σ : C(𝔻, Y)} (u : ℂ → Y)
   · rw [ContinuousMap.comp_apply, ← hu, coe_subdisc_apply]
   · rwa [ContinuousMap.comp_apply, subdisc_zero]
 
-/-- **Counting bound.** If `σ` is the restriction to `𝔻` of a map that is `J`-holomorphic on the
-unit disc and `σ⁻¹(Z)` is the finite set `s`, then the integer of `σ` is at least the number of
-points of `s`. -/
-theorem card_le_charge {σ : C(𝔻, Y)} (h : IsCompact (σ ⁻¹' Z)) (u : ℂ → Y)
-    (hu : ∀ z : 𝔻, u z = σ z)
-    (hhol : IsPseudoholomorphicOn (AlmostComplexStructure.ofComplexModule ℂ).constSmooth J u
-      (ball 0 1))
-    (s : Finset 𝔻) (hs : ∀ z, σ z ∈ Z ↔ z ∈ s) : (s.card : ℤ) ≤ A.charge σ h := by
-  rw [A.charge_eq_sum_localCharge h s hs, Finset.card_eq_sum_ones, Nat.cast_sum, Nat.cast_one]
-  refine Finset.sum_le_sum fun z hz ↦ ?_
-  obtain ⟨R, hR, hiso⟩ := z.exists_pos_forall_mem_ball_eq s
-  exact A.localCharge_pos u hu hhol ((hs z).2 hz) hR fun w hw ↦ hiso w ((hs w).1 hw)
-
-/-- The integer of a `J`-holomorphic disc vanishes exactly when the disc misses `Z`. -/
-theorem charge_eq_zero_iff {σ : C(𝔻, Y)} (h : IsCompact (σ ⁻¹' Z)) (u : ℂ → Y)
-    (hu : ∀ z : 𝔻, u z = σ z)
-    (hhol : IsPseudoholomorphicOn (AlmostComplexStructure.ofComplexModule ℂ).constSmooth J u
-      (ball 0 1)) : A.charge σ h = 0 ↔ ∀ z, σ z ∉ Z :=
-  ⟨fun h0 _ hz ↦ (A.charge_pos_of_mem h u hu hhol hz).ne' h0, A.charge_eq_zero σ h⟩
-
 /-- **Positivity of local charges on a finite intersection.** Let `σ` be the restriction to `𝔻` of
 a map `u` that is `J`-holomorphic on the unit disc, meeting `Z` in a finite set `s`. Then the local
 charge of `σ` at every point of `s` is positive. -/
@@ -634,6 +613,24 @@ theorem localCharge_pos_of_finite {σ : C(𝔻, Y)} (s : Finset 𝔻) (hs : ∀ 
     {z : 𝔻} (hz : σ z ∈ Z) : 0 < A.localCharge σ z := by
   obtain ⟨R, hR, hiso⟩ := z.exists_pos_forall_mem_ball_eq s
   exact A.localCharge_pos u hu hhol hz hR fun w hw ↦ hiso w ((hs w).1 hw)
+
+/-- **Counting bound.** If `σ` is the restriction to `𝔻` of a map that is `J`-holomorphic on the
+unit disc and `σ⁻¹(Z)` is the finite set `s`, then the integer of `σ` is at least the number of
+points of `s`. -/
+theorem card_le_charge {σ : C(𝔻, Y)} (h : IsCompact (σ ⁻¹' Z)) (u : ℂ → Y)
+    (hu : ∀ z : 𝔻, u z = σ z)
+    (hhol : IsPseudoholomorphicOn (AlmostComplexStructure.ofComplexModule ℂ).constSmooth J u
+      (ball 0 1))
+    (s : Finset 𝔻) (hs : ∀ z, σ z ∈ Z ↔ z ∈ s) : (s.card : ℤ) ≤ A.charge σ h := by
+  rw [A.charge_eq_sum_localCharge h s hs, Finset.card_eq_sum_ones, Nat.cast_sum, Nat.cast_one]
+  exact Finset.sum_le_sum fun z hz ↦ A.localCharge_pos_of_finite s hs u hu hhol ((hs z).2 hz)
+
+/-- The integer of a `J`-holomorphic disc vanishes exactly when the disc misses `Z`. -/
+theorem charge_eq_zero_iff {σ : C(𝔻, Y)} (h : IsCompact (σ ⁻¹' Z)) (u : ℂ → Y)
+    (hu : ∀ z : 𝔻, u z = σ z)
+    (hhol : IsPseudoholomorphicOn (AlmostComplexStructure.ofComplexModule ℂ).constSmooth J u
+      (ball 0 1)) : A.charge σ h = 0 ↔ ∀ z, σ z ∉ Z :=
+  ⟨fun h0 _ hz ↦ (A.charge_pos_of_mem h u hu hhol hz).ne' h0, A.charge_eq_zero σ h⟩
 
 /-- The local charges of a `J`-holomorphic disc meeting `Z` in a finite set are nonnegative. -/
 theorem localCharge_nonneg_of_finite {σ : C(𝔻, Y)} (s : Finset 𝔻) (hs : ∀ z, σ z ∈ Z ↔ z ∈ s)
@@ -657,18 +654,24 @@ theorem charge_nonneg (σ : C(𝔻, Y)) (h : IsCompact (σ ⁻¹' Z)) (u : ℂ �
 /-- **Counting discs.** If finitely many pairwise disjoint round discs `B(cᵢ, rᵢ) ⊆ 𝔻` contain
 `σ⁻¹(Z)`, for a `J`-holomorphic disc `σ`, and each of them meets it, then the integer of `σ` is at
 least the number of discs. -/
-theorem card_le_charge_of_disjoint_ball {ι : Type} [Fintype ι] {σ : C(𝔻, Y)}
+theorem card_le_charge_of_disjoint_ball {ι : Type*} [Fintype ι] {σ : C(𝔻, Y)}
     (h : IsCompact (σ ⁻¹' Z)) (u : ℂ → Y) (hu : ∀ z : 𝔻, u z = σ z)
     (hhol : IsPseudoholomorphicOn (AlmostComplexStructure.ofComplexModule ℂ).constSmooth J u
-      (ball 0 1)) {c : ι → ℂ} {r : ι → ℝ} (hc : ∀ i, ‖c i‖ + r i ≤ 1) (hr : ∀ i, 0 < r i)
+      (ball 0 1)) {c : ι → ℂ} {r : ι → ℝ} (hc : ∀ i, ‖c i‖ + r i ≤ 1)
     (hdisj : Pairwise fun i j ↦ Disjoint (ball (c i) (r i)) (ball (c j) (r j)))
     (hcov : ∀ z, σ z ∈ Z → ∃ i, (z : ℂ) ∈ ball (c i) (r i))
     (hne : ∀ i, ∃ z, σ z ∈ Z ∧ (z : ℂ) ∈ ball (c i) (r i)) :
     (Fintype.card ι : ℤ) ≤ A.charge σ h := by
+  have hr (i : ι) : 0 < r i := let ⟨_, _, hz⟩ := hne i; pos_of_mem_ball hz
   have h' (i : ι) : IsCompact ((σ.comp (subdisc (c i) (r i) (hc i) (hr i))) ⁻¹' Z) :=
     isCompact_subdisc_preimage_of_subset_iUnion hc hr hdisj h hcov i
-  rw [A.charge_eq_sum σ h c r hc hr hdisj hcov h', Fintype.card_eq_sum_ones, Nat.cast_sum,
-    Nat.cast_one]
+  -- The additivity law is stated for index types in `Type`, so number the discs.
+  let e := (Fintype.equivFin ι).symm
+  have hsum : A.charge σ h = ∑ i, A.charge _ (h' i) :=
+    (A.charge_eq_sum σ h (c ∘ e) (r ∘ e) (fun k ↦ hc (e k)) (fun k ↦ hr (e k))
+      (hdisj.comp_of_injective e.injective) (fun z hz ↦ e.surjective.exists.1 (hcov z hz))
+      fun k ↦ h' (e k)).trans (e.sum_comp fun i ↦ A.charge _ (h' i))
+  rw [hsum, Fintype.card_eq_sum_ones, Nat.cast_sum, Nat.cast_one]
   refine Finset.sum_le_sum fun i _ ↦ ?_
   obtain ⟨z, hz, hzi⟩ := hne i
   obtain ⟨w, rfl⟩ := (mem_range_subdisc (hc := hc i) (hr := hr i)).2 hzi
@@ -682,18 +685,15 @@ radius `r`. Then the integer of `σ` is greater than the number of points of `s`
 private theorem card_lt_charge_of_ball {σ : C(𝔻, Y)} (h : IsCompact (σ ⁻¹' Z)) (u : ℂ → Y)
     (hu : ∀ z : 𝔻, u z = σ z)
     (hhol : IsPseudoholomorphicOn (AlmostComplexStructure.ofComplexModule ℂ).constSmooth J u
-      (ball 0 1)) {r : ℝ} (hr0 : 0 < r) (hr1 : r ≤ 1) (hr : ∃ z, σ z ∈ Z ∧ ‖(z : ℂ)‖ < r)
+      (ball 0 1)) {r : ℝ} (hr1 : r ≤ 1) (hr : ∃ z, σ z ∈ Z ∧ ‖(z : ℂ)‖ < r)
     (s : Finset 𝔻) (hs : ∀ z ∈ s, σ z ∈ Z ∧ r < ‖(z : ℂ)‖)
     (hs' : ∀ z, σ z ∈ Z → r ≤ ‖(z : ℂ)‖ → z ∈ s) : (s.card : ℤ) < A.charge σ h := by
   -- Small discs about the points of `s`, disjoint from each other and from the disc `B(0, r)`.
-  obtain ⟨ρ, hρ, hρ1, hρs, -⟩ := exists_isolating_radius s (g := fun _ ↦ (0 : ℝ))
+  obtain ⟨ρ, hρ, hρ1, -, -, huniq⟩ := exists_isolating_radius s (g := fun _ ↦ (0 : ℝ))
     (fun _ _ ↦ continuousAt_const) one_pos
   set δ : 𝔻 → ℝ := fun z ↦ min (ρ z) (‖(z : ℂ)‖ - r)
   have hδ (z : s) : 0 < δ z := lt_min (hρ z) (sub_pos.2 (hs z z.property).2)
   have hδρ (z : 𝔻) : δ z ≤ ρ z := min_le_left _ _
-  have hρd {z w : s} (h : z ≠ w) : 2 * ρ z ≤ dist ((w : 𝔻) : ℂ) (z : 𝔻) := by
-    by_contra! hlt
-    exact h (Subtype.ext (hρs z w w.property (mem_ball.2 hlt)).symm)
   have hdisj₀ (z : s) : Disjoint (ball (0 : ℂ) r) (ball ((z : 𝔻) : ℂ) (δ z)) := by
     refine ball_disjoint_ball ?_
     rw [dist_zero_left]
@@ -703,18 +703,15 @@ private theorem card_lt_charge_of_ball {σ : C(𝔻, Y)} (h : IsCompact (σ ⁻�
     (by rintro (_ | z)
         · simpa using hr1
         · exact (add_le_add_right (hδρ z) _).trans (hρ1 z))
-    (by rintro (_ | z); exacts [hr0, hδ z])
     (by rintro (_ | z) (_ | w) hzw
         · exact (hzw rfl).elim
         · exact hdisj₀ w
         · exact (hdisj₀ z).symm
-        · have hne : z ≠ w := fun h ↦ hzw (congrArg some h)
-          have hw := hρd hne.symm
-          rw [dist_comm] at hw
-          refine ball_disjoint_ball ?_
-          simp only [Option.elim_some]
-          rw [dist_comm]
-          linarith [hρd hne, hδρ z, hδρ w])
+        · refine Set.disjoint_left.2 fun x hxz hxw ↦ hzw (congrArg some (Subtype.ext ?_))
+          have hxz' := ball_subset_ball (hδρ z) hxz
+          exact huniq (.mk x (mem_ball_zero_iff.1 (ball_subset_ball'
+            (by simpa [add_comm] using hρ1 z) hxz'))) z z.property w w.property hxz'
+            (ball_subset_ball (hδρ w) hxw))
     (fun z hz ↦ by
       by_cases hzr : ‖(z : ℂ)‖ < r
       · exact ⟨none, mem_ball_zero_iff.2 hzr⟩
@@ -760,7 +757,7 @@ private theorem finite_preimage_of_derivedSet_subset {σ : C(𝔻, Y)} (h : IsCo
       (h.inter_right (isClosed_le continuous_const continuous_coe.norm)) subset_rfl
     have hz0 : z = 0 := hacc (derivedSet_mono _ _ inter_subset_left hzK)
     exact absurd hz.2 (by simpa [hz0] using hr.1)
-  have hlt := A.card_lt_charge_of_ball h u hu hhol hr.1 hr1.le ⟨0, h0, by simpa using hr.1⟩
+  have hlt := A.card_lt_charge_of_ball h u hu hhol hr1.le ⟨0, h0, by simpa using hr.1⟩
     hsfin.toFinset (fun z hz ↦ by
       obtain ⟨hzK, hzr⟩ := hsfin.mem_toFinset.1 hz
       exact ⟨hzK, lt_of_le_of_ne hzr fun h ↦ hrK ⟨z, hzK, h.symm⟩⟩)
