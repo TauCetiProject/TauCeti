@@ -47,6 +47,11 @@ variable (K : Type*) [Semiring K] (V : Type*) [AddCommGroup V] [Module K V]
 def scalarInt : Subgroup (V ≃ₗ[ℤ] V) :=
   (DistribMulAction.toModuleAut ℤ V : Kˣ →* (V ≃ₗ[ℤ] V)).range
 
+/-- The group of scalars is the image of the action of `Kˣ` on `V` by additive automorphisms. -/
+theorem range_toModuleAut_eq_scalarInt :
+    (DistribMulAction.toModuleAut ℤ V : Kˣ →* (V ≃ₗ[ℤ] V)).range = scalarInt K V :=
+  (rfl)
+
 variable {K V}
 
 /-- An additive automorphism is a scalar if it is multiplication by a unit. -/
