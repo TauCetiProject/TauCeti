@@ -24,6 +24,9 @@ paths, such that plaque agreement does not depend on the chart used.
 The last step holds for slidings of two different paths with a common endpoint: if, for all
 parameters near the base point, their paths end in the same plaque of a foliation chart, then
 their endpoint maps have the same germ (`TauCeti.Foliation.IsSliding.germ_eq_of_eventually_snd_eq`).
+It rests on `TauCeti.Foliation.IsFoliationChart.germ_eq_of_eventually_snd_eq`, from the
+transversal API: two maps to a transversal that agree at the base point, are continuous there and
+stay in the same plaques of a foliation chart have the same germ.
 `TauCeti.Foliation.IsSliding.germ_eq_of_isLeafwiseHomotopy` uses this to show that leafwise
 homotopic paths have the same holonomy germ.
 
@@ -108,18 +111,15 @@ theorem IsSliding.germ_eq_of_eventually_snd_eq {γ' : ℝ → M} (hs : F.IsSlidi
     (hφ : F.IsFoliationChart φ) (hm : m ≠ 0) (hγ : γ 1 = γ' 1) (hφ₁ : γ 1 ∈ φ.source)
     (he : ∀ᶠ z in 𝓝 z₀, (φ (Γ z 1)).2 = (φ (Δ z 1)).2) :
     (h : Germ (𝓝 z₀) N₁) = (g : Germ (𝓝 z₀) N₁) := by
-  apply Filter.Germ.coe_eq.2
   have := hι.finiteDimensional hm' (h z₀)
-  have hbase : h z₀ = g z₀ := hs.apply_eq_of_injective hι.injective (hγ.trans hs'.path_one)
-  obtain ⟨W, hW, hinj⟩ := hφ.exists_mem_nhds_injOn_snd_comp hι hm hm' (hs.path_one ▸ hφ₁)
-  have hhs := (hs.continuousOn hι.isSmoothEmbedding.isEmbedding.isInducing).continuousAt
-    (hs.isOpen.mem_nhds hs.mem)
-  have hhs' := (hs'.continuousOn hι.isSmoothEmbedding.isEmbedding.isInducing).continuousAt
-    (hs'.isOpen.mem_nhds hs'.mem)
-  filter_upwards [he, hhs hW, hhs' (hbase ▸ hW),
-    hs.isOpen.mem_nhds hs.mem, hs'.isOpen.mem_nhds hs'.mem] with z he hh hg hz hz'
-  apply hinj hh hg
-  simpa only [Function.comp_apply, hs.apply_one z hz, hs'.apply_one z hz'] using he
+  refine hφ.germ_eq_of_eventually_snd_eq hm hι hm'
+    ((hs.continuousOn hι.isSmoothEmbedding.isEmbedding.isInducing).continuousAt
+      (hs.isOpen.mem_nhds hs.mem))
+    ((hs'.continuousOn hι.isSmoothEmbedding.isEmbedding.isInducing).continuousAt
+      (hs'.isOpen.mem_nhds hs'.mem))
+    (hs.apply_eq_of_injective hι.injective (hγ.trans hs'.path_one)) (hs.path_one ▸ hφ₁) ?_
+  filter_upwards [he, hs.isOpen.mem_nhds hs.mem, hs'.isOpen.mem_nhds hs'.mem] with z he hz hz'
+  rwa [← hs.apply_one z hz, ← hs'.apply_one z hz']
 
 /-- Two slidings of the same leafwise path to a transversal have the same holonomy germ at the
 starting point. The starting map can be arbitrary because the slidings start at the same point
