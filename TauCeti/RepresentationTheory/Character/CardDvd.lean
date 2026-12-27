@@ -8,6 +8,7 @@ module
 public import Mathlib.RepresentationTheory.Character
 import Mathlib.LinearAlgebra.Lagrange
 import TauCeti.Algebra.Polynomial.AlgebraMap
+import TauCeti.RepresentationTheory.Character.Basic
 import TauCeti.RepresentationTheory.Tensor.Power
 
 /-!
@@ -51,16 +52,10 @@ theorem exists_sum_aeval_character_eq_card_mul [Fintype G] (P : ℤ[X]) :
     exact ⟨a + b, by simp [Finset.sum_add_distrib, ha, hb, mul_add]⟩
   | monomial d c =>
     by_cases hG : (Nat.card G : K) = 0
-    · -- the norm element `N` of the tensor power has `N ^ 2 = |G| • N = 0`, so `tr N = 0`
-      have hN : IsNilpotent (ρ.tensorPower d).norm := by
-        refine ⟨2, ?_⟩
-        rw [sq]
-        nth_rw 2 [Representation.norm]
-        simp only [Finset.mul_sum, Module.End.mul_eq_comp, norm_comp_self]
-        rw [Finset.sum_const, Finset.card_univ, ← Nat.card_eq_fintype_card,
-          ← Nat.cast_smul_eq_nsmul K, hG, zero_smul]
-      have htr := (LinearMap.isNilpotent_trace_of_isNilpotent hN).eq_zero
-      simp only [Representation.norm, map_sum, ← character.eq_1, char_tensorPower] at htr
+    · have htr : ∑ g : G, ρ.character g ^ d = 0 := by
+        simpa [char_tensorPower, char_trivial, Module.finrank_self] using
+          (ρ.tensorPower d).sum_character_mul_character_inv_eq_zero_of_natCard_eq_zero
+            (trivial K G K) hG
       exact ⟨0, by simp [aeval_monomial, ← Finset.mul_sum, htr]⟩
     let : Invertible (Nat.card G : K) := invertibleOfNonzero hG
     refine ⟨c * finrank K (invariants (ρ.tensorPower d)), ?_⟩

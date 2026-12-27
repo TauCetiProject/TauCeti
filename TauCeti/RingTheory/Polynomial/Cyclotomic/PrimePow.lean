@@ -228,20 +228,25 @@ end CommRing
 
 /-- For a prime `p`, the coefficient below the leading one of `Φ_{p ^ i}` plus its degree is
 `p * y` for some natural number `y` with `y * (p - 1) ≤ deg Φ_{p ^ i}`. -/
-theorem exists_nextCoeff_cyclotomic_add_natDegree_eq_prime_mul (R : Type*) [CommRing R] {p : ℕ}
+theorem exists_nextCoeff_cyclotomic_add_natDegree_eq_prime_mul (R : Type*) [Ring R] {p : ℕ}
     (hp : p.Prime) (i : ℕ) :
     ∃ y : ℕ, y * (p - 1) ≤ (cyclotomic (p ^ i) R).natDegree ∧
       (cyclotomic (p ^ i) R).nextCoeff + (cyclotomic (p ^ i) R).natDegree = p * y := by
   rcases subsingleton_or_nontrivial R with hR | hR
   · exact ⟨0, by simp, Subsingleton.elim _ _⟩
-  have : Fact p.Prime := ⟨hp⟩
+  have hnext (m : ℕ) :
+      (cyclotomic (p ^ (m + 1)) R).nextCoeff = if m = 0 then 1 else 0 := by
+    have : Fact p.Prime := ⟨hp⟩
+    rw [← map_cyclotomic_int, nextCoeff_map_eq_of_isUnit_leadingCoeff _
+      (by simp [(cyclotomic.monic _ ℤ).leadingCoeff]), nextCoeff_cyclotomic_prime_pow,
+      apply_ite (Int.castRingHom R), map_one, map_zero]
   have hp1 : ((p - 1 : ℕ) : R) = p - 1 := by rw [Nat.cast_sub hp.one_le, Nat.cast_one]
   rcases i with _ | _ | j
   · refine ⟨0, by simp, ?_⟩
     rw [pow_zero, cyclotomic_one, ← C_1, nextCoeff_X_sub_C, natDegree_X_sub_C]
     simp
   · refine ⟨1, by simp [natDegree_cyclotomic, Nat.totient_prime hp], ?_⟩
-    rw [nextCoeff_cyclotomic_prime_pow, natDegree_cyclotomic, zero_add, pow_one,
+    rw [hnext, natDegree_cyclotomic, zero_add, pow_one,
       Nat.totient_prime hp, hp1]
     simp
   · have hdeg : (cyclotomic (p ^ (j + 1 + 1)) R).natDegree = p * (p ^ j * (p - 1)) := by
@@ -250,7 +255,7 @@ theorem exists_nextCoeff_cyclotomic_add_natDegree_eq_prime_mul (R : Type*) [Comm
     refine ⟨p ^ j * (p - 1), ?_, ?_⟩
     · rw [hdeg, mul_comm p]
       exact Nat.mul_le_mul_left _ (Nat.sub_le p 1)
-    · rw [nextCoeff_cyclotomic_prime_pow, hdeg]
+    · rw [hnext, hdeg]
       simp
 
 open scoped IsMulCommutative in

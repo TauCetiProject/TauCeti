@@ -47,7 +47,8 @@ theorem exists_trace_eq_finrank_sub_prime_mul {p : ℕ} (hp : p.Prime) {k : ℕ}
     pow_eq_one_of_isRoot_charpoly hfC <| by
       rwa [LinearMap.charpoly_baseChange, IsRoot, eval_map_algebraMap]
   obtain ⟨y, hy, hy'⟩ :=
-    f.charpoly_monic.exists_nextCoeff_add_natDegree_eq_prime_mul_of_forall_pow_eq_one hp hroot
+    f.charpoly_monic.exists_nextCoeff_add_natDegree_eq_prime_mul_of_forall_pow_eq_one
+      (IsAlgClosed.splits _) hp hroot
   rw [f.charpoly_natDegree] at hy hy'
   have htr : LinearMap.trace ℚ V f = finrank ℚ V - p * y := by
     rw [LinearMap.trace_eq_neg_charpoly_nextCoeff]
