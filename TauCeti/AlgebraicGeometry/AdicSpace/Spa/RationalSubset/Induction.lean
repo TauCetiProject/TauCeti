@@ -94,8 +94,7 @@ private theorem exists_spaBasicOpen_forall_vle {Aplus : Subring A}
         Finset.forall_mem_insert, Finset.mem_singleton, forall_eq]
       tauto
     have hopen : IsOpen (Ideal.span ((insert (t * s) T₀ : Finset A) : Set A) : Set A) :=
-      AddSubgroup.isOpen_mono (H₁ := (Ideal.span (T₀ : Set A)).toAddSubgroup)
-        (H₂ := (Ideal.span ((insert (t * s) T₀ : Finset A) : Set A)).toAddSubgroup)
+      Ideal.isOpen_of_isOpen_subideal
         (Ideal.span_mono (Finset.coe_subset.mpr (Finset.subset_insert _ _))) hT₀
     have hle' : spaBasicOpen Aplus (insert (t * s) T₀) (s' * s) ≤
         spaBasicOpen Aplus T₀ (s' * s) := hnew ▸ inf_le_left
