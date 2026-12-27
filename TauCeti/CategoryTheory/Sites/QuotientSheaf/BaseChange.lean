@@ -9,6 +9,7 @@ public import Mathlib.CategoryTheory.Sites.PreservesLimits
 public import TauCeti.CategoryTheory.EquivalenceRelation
 public import TauCeti.CategoryTheory.Limits.Shapes.Pullback.Section
 public import TauCeti.CategoryTheory.Sites.EpiMono
+public import TauCeti.CategoryTheory.Sites.QuotientSheaf.Map
 public import TauCeti.CategoryTheory.Sites.QuotientSheaf.Represented
 
 /-!
@@ -24,13 +25,26 @@ quotient sheaf of `R'` on `U'` is the base change of the quotient sheaf of `R` o
 The statement is used to compute charts of a quotient `U/R` over a representable base `T`: the
 chart `U' → T` of the base change is presented by `R'`.
 
+More generally, the base may be any sheaf: for `φ : U/R ⟶ Z` and `ψ : F ⟶ Z`, a representable
+chart `h_{U'}` of `h_U ×_Z F` presents `(U/R) ×_Z F`. In particular this applies to a morphism
+`U/R ⟶ V/S` of quotient sheaves and the projection `h_V ⟶ V/S`, where the chart is `U ×_V S`.
+
 ## Main definitions
 
 * `TauCeti.CategoryTheory.quotientSheaf.toBaseChange`: the map `h_{U'} ⟶ (U/R) ×_{h_B} h_T`.
 * `TauCeti.CategoryTheory.quotientSheaf.baseChangeIso`: the isomorphism
   `U'/R' ≅ (U/R) ×_{h_B} h_T`.
+* `TauCeti.CategoryTheory.quotientSheaf.isoPullbackOfIsPullback`: the isomorphism
+  `U'/R' ≅ (U/R) ×_Z F` for an arbitrary sheaf base `Z`.
 
 ## Main results
+
+* `TauCeti.CategoryTheory.quotientSheaf.isPullback_lift_of_isPullback`,
+  `TauCeti.CategoryTheory.quotientSheaf.epi_lift_of_isPullback`,
+  `TauCeti.CategoryTheory.quotientSheaf.isKernelPair_lift_of_isPullback`: a representable chart
+  `h_{U'}` of `h_U ×_Z F` covers `(U/R) ×_Z F` with kernel pair `R'`.
+* `TauCeti.CategoryTheory.quotientSheaf.isPullback_uliftYoneda_map_π_map`: `U ×_V S` is a chart of
+  `h_U ×_{V/S} h_V`.
 
 * `TauCeti.CategoryTheory.quotientSheaf.isPullback_toBaseChange`: `h_{U'} ⟶ (U/R) ×_{h_B} h_T`
   is the base change of `π : h_U ⟶ U/R`.
@@ -68,6 +82,101 @@ variable {C : Type u} [Category.{v} C] (J : GrothendieckTopology C) [J.Subcanoni
   [HasSheafify J (Type (max v w))] {R R' U U' B T : C} {s t : R ⟶ U} {s' t' : R' ⟶ U'}
   {q : U ⟶ B} {f : T ⟶ B} {u : U' ⟶ U} {g : U' ⟶ T} {ρ : R' ⟶ R} {r : R' ⟶ T}
 
+section SheafBase
+
+variable {F Z : Sheaf J (Type (max v w))} {φ : quotientSheaf.{w} J s t ⟶ Z} {ψ : F ⟶ Z}
+  {g : J.uliftYoneda.{w}.obj U' ⟶ F}
+
+/-- If `h_{U'} = h_U ×_Z F`, then the map `h_{U'} ⟶ (U/R) ×_Z F` is the base change of the
+projection `π : h_U ⟶ U/R`. -/
+theorem quotientSheaf.isPullback_lift_of_isPullback
+    (hU' : IsPullback (J.uliftYoneda.{w}.map u) g (quotientSheaf.π J s t ≫ φ) ψ)
+    (w : (J.uliftYoneda.{w}.map u ≫ quotientSheaf.π J s t) ≫ φ = g ≫ ψ) :
+    IsPullback (pullback.lift (J.uliftYoneda.{w}.map u ≫ quotientSheaf.π J s t) g w)
+      (J.uliftYoneda.{w}.map u) (pullback.fst φ ψ) (quotientSheaf.π J s t) := by
+  have big : IsPullback
+      (pullback.lift (J.uliftYoneda.{w}.map u ≫ quotientSheaf.π J s t) g w ≫ pullback.snd φ ψ)
+      (J.uliftYoneda.{w}.map u) ψ (quotientSheaf.π J s t ≫ φ) := by
+    rw [pullback.lift_snd]
+    exact hU'.flip
+  exact IsPullback.of_right big (pullback.lift_fst _ _ _)
+    (IsPullback.flip (IsPullback.of_hasPullback _ _))
+
+/-- If `h_{U'} = h_U ×_Z F`, then the map `h_{U'} ⟶ (U/R) ×_Z F` is an epimorphism. -/
+theorem quotientSheaf.epi_lift_of_isPullback
+    (hU' : IsPullback (J.uliftYoneda.{w}.map u) g (quotientSheaf.π J s t ≫ φ) ψ)
+    (w : (J.uliftYoneda.{w}.map u ≫ quotientSheaf.π J s t) ≫ φ = g ≫ ψ) :
+    Epi (pullback.lift (J.uliftYoneda.{w}.map u ≫ quotientSheaf.π J s t) g w) := by
+  have : Sheaf.IsLocallySurjective (quotientSheaf.π.{w} J s t) :=
+    quotientSheaf.isLocallySurjective_π
+  have := Sheaf.isLocallySurjective_of_isPullback
+    (quotientSheaf.isPullback_lift_of_isPullback J hU' w).flip
+  exact (Sheaf.isLocallySurjective_iff_epi _).1 this
+
+/-- **Kernel pair of a chart.** If `h_{U'} = h_U ×_Z F` and `R' = R ×_U U'` along `t`, with
+`s' : R' ⟶ U'` over `s` and with the same image in `F` as `t'`, then `h_{R'} ⇉ h_{U'}` is the
+kernel pair of `h_{U'} ⟶ (U/R) ×_Z F`. -/
+theorem quotientSheaf.isKernelPair_lift_of_isPullback [IsEquivalenceRelation t s]
+    (hU' : IsPullback (J.uliftYoneda.{w}.map u) g (quotientSheaf.π J s t ≫ φ) ψ)
+    (w : (J.uliftYoneda.{w}.map u ≫ quotientSheaf.π J s t) ≫ φ = g ≫ ψ)
+    (hR' : IsPullback ρ t' t u) (hs'u : s' ≫ u = ρ ≫ s)
+    (hg : J.uliftYoneda.{w}.map t' ≫ g = J.uliftYoneda.{w}.map s' ≫ g) :
+    IsKernelPair (pullback.lift (J.uliftYoneda.{w}.map u ≫ quotientSheaf.π J s t) g w)
+      (J.uliftYoneda.{w}.map t') (J.uliftYoneda.{w}.map s') := by
+  refine (quotientSheaf.kernelPair.{w} (J := J) ‹IsEquivalenceRelation t s›).of_isPullback
+    (quotientSheaf.isPullback_lift_of_isPullback J hU' w).flip (hR'.map J.uliftYoneda.{w})
+    (by rw [← Functor.map_comp, ← Functor.map_comp, hs'u]) ?_
+  apply pullback.hom_ext
+  · rw [Category.assoc, Category.assoc, pullback.lift_fst, ← Functor.map_comp_assoc,
+      ← Functor.map_comp_assoc, ← hR'.w, hs'u, Functor.map_comp_assoc, Functor.map_comp_assoc,
+      quotientSheaf.condition J s t]
+  · rw [Category.assoc, Category.assoc, pullback.lift_snd, hg]
+
+/-- **Base change of a quotient sheaf over a sheaf.** If `h_{U'} = h_U ×_Z F` and `R' = R ×_U U'`
+with the pair `t' s'`, then the quotient sheaf `U'/R'` is `(U/R) ×_Z F`. -/
+noncomputable def quotientSheaf.isoPullbackOfIsPullback [IsEquivalenceRelation t s]
+    (hU' : IsPullback (J.uliftYoneda.{w}.map u) g (quotientSheaf.π J s t ≫ φ) ψ)
+    (hR' : IsPullback ρ t' t u) (hs'u : s' ≫ u = ρ ≫ s)
+    (hg : J.uliftYoneda.{w}.map t' ≫ g = J.uliftYoneda.{w}.map s' ≫ g) :
+    quotientSheaf.{w} J s' t' ≅ pullback φ ψ :=
+  have w : (J.uliftYoneda.{w}.map u ≫ quotientSheaf.π J s t) ≫ φ = g ≫ ψ :=
+    (Category.assoc _ _ _).trans hU'.w
+  have := quotientSheaf.epi_lift_of_isPullback J hU' w
+  have hk := quotientSheaf.isKernelPair_lift_of_isPullback J hU' w hR' hs'u hg
+  have := quotientSheaf.isIso_desc_of_isKernelPair _ hk
+  asIso (quotientSheaf.desc _ hk.w)
+
+/-- The projection `h_{U'} ⟶ U'/R'`, followed by `U'/R' ≅ (U/R) ×_Z F`, is the map with
+components `h u ≫ π` and `g`. -/
+@[reassoc (attr := simp)]
+theorem quotientSheaf.π_isoPullbackOfIsPullback_hom [IsEquivalenceRelation t s]
+    (hU' : IsPullback (J.uliftYoneda.{w}.map u) g (quotientSheaf.π J s t ≫ φ) ψ)
+    (hR' : IsPullback ρ t' t u) (hs'u : s' ≫ u = ρ ≫ s)
+    (hg : J.uliftYoneda.{w}.map t' ≫ g = J.uliftYoneda.{w}.map s' ≫ g) :
+    quotientSheaf.π J s' t' ≫ (quotientSheaf.isoPullbackOfIsPullback J hU' hR' hs'u hg).hom =
+      pullback.lift (J.uliftYoneda.{w}.map u ≫ quotientSheaf.π J s t) g
+        ((Category.assoc _ _ _).trans hU'.w) :=
+  quotientSheaf.π_desc _ _
+
+end SheafBase
+
+section QuotientBase
+
+variable {S V : C} {sV tV : S ⟶ V} {a : U ⟶ V} {r : R ⟶ S} {u : U' ⟶ U} {e : U' ⟶ S}
+
+/-- **The chart over a quotient base.** For a morphism `U/R ⟶ V/S` of quotient sheaves induced by
+`a : U ⟶ V`, the fibre product `U' = U ×_V S` along `a` and `sV` represents `h_U ×_{V/S} h_V`,
+with projections `u : U' ⟶ U` and `e ≫ tV : U' ⟶ V`. -/
+theorem quotientSheaf.isPullback_uliftYoneda_map_π_map [IsEquivalenceRelation tV sV]
+    (hs : r ≫ sV = s ≫ a) (ht : r ≫ tV = t ≫ a) (hU' : IsPullback u e a sV) :
+    IsPullback (J.uliftYoneda.{w}.map u) (J.uliftYoneda.{w}.map (e ≫ tV))
+      (quotientSheaf.π J s t ≫ quotientSheaf.map J a r hs ht) (quotientSheaf.π J sV tV) := by
+  rw [quotientSheaf.π_map, Functor.map_comp]
+  exact (hU'.map J.uliftYoneda.{w}).paste_vert
+    (quotientSheaf.kernelPair.{w} (J := J) ‹IsEquivalenceRelation tV sV›).flip
+
+end QuotientBase
+
 /-- The map `h_{U'} ⟶ (U/R) ×_{h_B} h_T` with components `h u ≫ π` and `h g`, where `U'` is the
 pullback of `q : U ⟶ B` and `f : T ⟶ B` with projections `u` and `g`. -/
 noncomputable def quotientSheaf.toBaseChange (hq : t ≫ q = s ≫ q) (w : u ≫ q = g ≫ f) :
@@ -94,24 +203,17 @@ theorem quotientSheaf.toBaseChange_snd (hq : t ≫ q = s ≫ q) (w : u ≫ q = g
 theorem quotientSheaf.isPullback_toBaseChange (hq : t ≫ q = s ≫ q) (hU' : IsPullback u g q f) :
     IsPullback (quotientSheaf.toBaseChange J hq hU'.w) (J.uliftYoneda.{w}.map u)
       (pullback.fst _ _) (quotientSheaf.π J s t) := by
-  have big : IsPullback (quotientSheaf.toBaseChange J hq hU'.w ≫ pullback.snd _ _)
-      (J.uliftYoneda.{w}.map u) (J.uliftYoneda.{w}.map f)
-      (quotientSheaf.π J s t ≫ quotientSheaf.desc (J.uliftYoneda.{w}.map q)
-        (quotientSheaf.uliftYoneda_map_condition hq)) := by
-    rw [quotientSheaf.toBaseChange_snd, quotientSheaf.π_desc]
-    exact (hU'.map J.uliftYoneda.{w}).flip
-  exact IsPullback.of_right big (quotientSheaf.toBaseChange_fst J hq hU'.w)
-    (IsPullback.flip (IsPullback.of_hasPullback _ _))
+  refine quotientSheaf.isPullback_lift_of_isPullback J ?_ _
+  rw [quotientSheaf.π_desc]
+  exact hU'.map J.uliftYoneda.{w}
 
 /-- If `U' = U ×_B T`, the map `h_{U'} ⟶ (U/R) ×_{h_B} h_T` is an epimorphism, being a base change
 of the epimorphism `π : h_U ⟶ U/R`. -/
 theorem quotientSheaf.epi_toBaseChange (hq : t ≫ q = s ≫ q) (hU' : IsPullback u g q f) :
     Epi (quotientSheaf.toBaseChange J hq hU'.w) := by
-  have : Sheaf.IsLocallySurjective (quotientSheaf.π.{w} J s t) :=
-    quotientSheaf.isLocallySurjective_π
-  have := Sheaf.isLocallySurjective_of_isPullback
-    (quotientSheaf.isPullback_toBaseChange J hq hU').flip
-  exact (Sheaf.isLocallySurjective_iff_epi _).1 this
+  refine quotientSheaf.epi_lift_of_isPullback J ?_ _
+  rw [quotientSheaf.π_desc]
+  exact hU'.map J.uliftYoneda.{w}
 
 /-- **Kernel pair of the base change.** For an equivalence relation `(t, s)` on `U`, an invariant
 map `q : U ⟶ B` and `f : T ⟶ B`, let `U' = U ×_B T` and `R' = R ×_B T` be given by pullback
@@ -124,15 +226,10 @@ theorem quotientSheaf.isKernelPair_toBaseChange [IsEquivalenceRelation t s]
       (J.uliftYoneda.{w}.map s') := by
   -- `R'` is the pullback of `t : R ⟶ U` and `u : U' ⟶ U`, by pasting over `U' = U ×_B T`.
   have hR : IsPullback ρ t' t u := IsPullback.of_bot (by rwa [ht'g]) ht'u.symm hU'
-  refine (quotientSheaf.kernelPair.{w} (J := J) ‹IsEquivalenceRelation t s›).of_isPullback
-    (quotientSheaf.isPullback_toBaseChange J hq hU').flip (hR.map J.uliftYoneda.{w})
-    (by rw [← Functor.map_comp, ← Functor.map_comp, hs'u]) ?_
-  apply pullback.hom_ext
-  · rw [Category.assoc, Category.assoc, quotientSheaf.toBaseChange_fst, ← Functor.map_comp_assoc,
-      ← Functor.map_comp_assoc, ht'u, hs'u, Functor.map_comp_assoc, Functor.map_comp_assoc,
-      quotientSheaf.condition J s t]
-  · rw [Category.assoc, Category.assoc, quotientSheaf.toBaseChange_snd, ← Functor.map_comp,
-      ← Functor.map_comp, ht'g, hs'g]
+  refine quotientSheaf.isKernelPair_lift_of_isPullback J ?_ _ hR hs'u
+    (by rw [← Functor.map_comp, ← Functor.map_comp, ht'g, hs'g])
+  rw [quotientSheaf.π_desc]
+  exact hU'.map J.uliftYoneda.{w}
 
 /-- **Base change of a quotient sheaf.** For an equivalence relation `(t, s)` on `U`, an invariant
 map `q : U ⟶ B` and `f : T ⟶ B`, let `U' = U ×_B T` and `R' = R ×_B T` be given by pullback
