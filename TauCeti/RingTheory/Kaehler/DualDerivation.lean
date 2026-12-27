@@ -33,13 +33,13 @@ combination `D = ∑ i, D (s i) • ∂_i` when the coordinates are finite in nu
   `b.dualDerivation i` induces is the `i`-th coordinate.
 * `KaehlerDifferential.exists_basis_D`: over a field `k`, `Ω[k⁄R]` has a basis of exact
   differentials.
-* `Module.Basis.sum_liftKaehlerDifferential_smul_dualDerivation`: a derivation of `A` as a
-  combination of the derivations dual to a finite basis.
 * `Module.Basis.lie_dualDerivation_eq_zero`: the derivations dual to a basis of exact
   differentials commute; `Module.Basis.pairwise_commute_dualDerivation` is the same statement for
   the underlying endomorphisms.
-* `Module.Basis.sum_dualDerivation_smul`, `Module.Basis.sum_smul_dualDerivation`: a derivation
-  is the combination of the dual derivations with coefficients its values on the coordinates;
+* `Module.Basis.sum_liftKaehlerDifferential_smul_dualDerivation`: a derivation of `A` is a
+  combination of the derivations dual to a finite basis.
+* `Module.Basis.sum_smul_dualDerivation`, `Module.Basis.sum_dualDerivation_smul`: for a basis of
+  exact differentials, the coefficients are the values of the derivation on the coordinates;
   conversely a combination `∑ i, c i • ∂_i` takes the value `c j` at `s_j`
   (`Module.Basis.sum_smul_dualDerivation_apply_of_kaehlerD_eq`).
 
@@ -97,8 +97,9 @@ theorem sum_liftKaehlerDifferential_smul_dualDerivation [Fintype ι] (b : Basis 
   ext a
   have h : D.liftKaehlerDifferential (∑ i, b.repr (KaehlerDifferential.D R A a) i • b i) = D a := by
     rw [b.sum_repr, Derivation.liftKaehlerDifferential_comp_D]
-  rw [map_sum] at h
-  simpa [mul_comm] using h
+  simp only [map_sum, map_smul, smul_eq_mul] at h
+  simp only [sum_apply, smul_apply, smul_eq_mul, dualDerivation_apply]
+  exact (Finset.sum_congr rfl fun i _ ↦ mul_comm _ _).trans h
 
 variable {b : Basis ι A Ω[A⁄R]} {s : ι → A}
 
@@ -178,8 +179,8 @@ theorem sum_smul_dualDerivation_apply_of_kaehlerD_eq [Fintype ι]
 every derivation `D` of `A` is the combination `∑ i, D (s i) • ∂_i` of the dual derivations. -/
 theorem sum_smul_dualDerivation [Fintype ι] (hs : ∀ i, KaehlerDifferential.D R A (s i) = b i)
     (D : Derivation R A A) : ∑ i, D (s i) • b.dualDerivation i = D := by
-  ext a
-  simp [← sum_dualDerivation_smul hs D a, mul_comm]
+  simpa only [← hs, Derivation.liftKaehlerDifferential_comp_D] using
+    b.sum_liftKaehlerDifferential_smul_dualDerivation D
 
 /-- For a field `k` over any base ring `R`, the space `Ω[k⁄R]` has a basis of exact
 differentials. -/

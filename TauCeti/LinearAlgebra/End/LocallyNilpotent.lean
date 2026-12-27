@@ -80,6 +80,8 @@ a grading by `ℕ`, such as divided differences on a polynomial ring, form local
   generated module has a uniform exponent.
 * `Module.End.wordKer_eq_bot_of_iInf_ker_eq_bot`: if the family `f` has no common nonzero kernel
   vector, then neither do its composites of any length.
+* `Module.End.wordKer_le_wordKer_pow`, `Module.End.wordKer_le_wordKer_of_mem_span`: words of length
+  `d` in positive powers, or in linear combinations, of members of `f` kill `wordKer f d`.
 * `Module.End.iSup_wordKer_eq_top_of_surjective`, `Module.End.iSup_wordKer_eq_top_of_injective`:
   local nilpotence of a family passes to quotients and to submodules.
 -/
@@ -528,6 +530,37 @@ theorem wordKer_const [Nonempty ι] (g : Module.End R M) (d : ℕ) :
   | zero => rw [wordKer_zero, pow_zero, Module.End.one_eq_id, LinearMap.ker_id]
   | succ d ih => rw [wordKer_succ, ih, iInf_const, pow_succ, Module.End.mul_eq_comp,
       LinearMap.ker_comp]
+
+/-- Words in the positive powers `f i ^ p` kill what words of the same length in `f` kill. -/
+theorem wordKer_le_wordKer_pow {p : ℕ} (hp : p ≠ 0) (d : ℕ) :
+    wordKer f d ≤ wordKer (fun i ↦ f i ^ p) d := by
+  induction d with
+  | zero => simp
+  | succ d ih =>
+    intro x hx
+    rw [mem_wordKer_succ] at hx ⊢
+    intro i
+    obtain ⟨k, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hp
+    have hstep : ∀ y ∈ wordKer f d, f i y ∈ wordKer f d := fun y hy ↦
+      (mem_wordKer_succ f).1 (monotone_wordKer f d.le_succ hy) i
+    rw [pow_succ, _root_.mul_apply_eq_comp]
+    exact ih (Module.End.pow_apply_mem_of_forall_mem k hstep _ (hx i))
+
+/-- If every `g k` is a linear combination of members of `f`, then every vector killed by the words
+of length `d` in `f` is killed by the words of length `d` in `g`. -/
+theorem wordKer_le_wordKer_of_mem_span {R κ : Type*} [CommSemiring R] [Module R M]
+    {f : ι → Module.End R M} {g : κ → Module.End R M}
+    (h : ∀ k, g k ∈ Submodule.span R (Set.range f)) (d : ℕ) : wordKer f d ≤ wordKer g d := by
+  induction d with
+  | zero => simp
+  | succ d ih =>
+    intro x hx
+    rw [mem_wordKer_succ] at hx ⊢
+    intro k
+    have hle : Submodule.span R (Set.range f) ≤
+        (wordKer f d).comap (LinearMap.applyₗ x : Module.End R M →ₗ[R] M) :=
+      Submodule.span_le.2 (Set.range_subset_iff.2 hx)
+    exact ih (hle (h k))
 
 variable {f} {f' : ι → Module.End R N} {g : M →ₗ[R] N}
 

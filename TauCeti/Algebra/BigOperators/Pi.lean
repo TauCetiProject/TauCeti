@@ -42,7 +42,8 @@ coordinate `i` to another coordinate.
   finset containing `i` by `1`.
 * `Fintype.sum_add_pi_single_sq`: adding `a` at coordinate `j` changes `∑ i, f i ^ 2` by
   `2 a f j + a²`.
-* `Pi.exists_eq_add_single_one`: an exponent vector with a positive `i`-th entry is `γ + e_i`.
+* `Pi.exists_eq_add_single_of_le`: an exponent vector with `i`-th entry at least `k` is
+  `γ + k e_i`; `Pi.exists_eq_add_single_one` is the case `k = 1`.
 * `Pi.eq_single_of_apply_eq_sum`: a nonnegative vector of sum `d` with `i`-th entry `d` is
   `Pi.single i d`.
 * `Fintype.exists_ne_pos_of_apply_lt_sum`: an exponent vector whose `i`-th entry is less than its
@@ -142,13 +143,16 @@ theorem Fintype.sum_add_pi_single_sq [Fintype ι] [DecidableEq ι] {R : Type*} [
     · simp [Pi.single_eq_of_ne hi]
   simp only [h, Finset.sum_add_distrib, Finset.sum_pi_single', Finset.mem_univ, ite_true]
 
+/-- An exponent vector whose `i`-th entry is at least `k` is of the form `γ + k e_i`. -/
+theorem Pi.exists_eq_add_single_of_le [DecidableEq ι] {β : ι → ℕ} {i : ι} {k : ℕ} (h : k ≤ β i) :
+    ∃ γ : ι → ℕ, β = γ + Pi.single i k :=
+  ⟨β - Pi.single i k, funext fun j ↦
+    (Nat.sub_add_cancel (Pi.single_le_iff.2 h j)).symm⟩
+
 /-- An exponent vector with a positive `i`-th entry is of the form `γ + e_i`. -/
 theorem Pi.exists_eq_add_single_one [DecidableEq ι] {β : ι → ℕ} {i : ι} (h : 0 < β i) :
-    ∃ γ : ι → ℕ, β = γ + Pi.single i 1 := by
-  refine ⟨Function.update β i (β i - 1), funext fun k ↦ ?_⟩
-  by_cases hk : k = i
-  · subst hk; simp; omega
-  · simp [hk]
+    ∃ γ : ι → ℕ, β = γ + Pi.single i 1 :=
+  Pi.exists_eq_add_single_of_le h
 
 /-- A nonnegative vector whose sum equals its `i`-th entry is supported at `i`. -/
 theorem Pi.eq_single_of_apply_eq_sum [Fintype ι] [DecidableEq ι] {M : Type*}

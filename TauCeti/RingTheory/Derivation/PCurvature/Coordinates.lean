@@ -56,8 +56,7 @@ theorem IsFlat.wordKer_pCurvature_eq (hc : c.IsFlat) (b : Module.Basis ι A Ω[A
   refine le_antisymm (wordKer_le_wordKer_of_mem_span
     (fun i ↦ Submodule.subset_span ⟨b.dualDerivation i, rfl⟩) n)
     (wordKer_le_wordKer_of_mem_span (fun D ↦ ?_) n)
-  rw [← b.sum_liftKaehlerDifferential_smul_dualDerivation D, hc.pCurvature_sum p]
-  simp only [pCurvature_smul]
+  rw [hc.pCurvature_eq_sum_liftKaehlerDifferential_smul p b D]
   exact Submodule.sum_mem _ fun i _ ↦ Submodule.smul_mem _ _ (Submodule.subset_span ⟨i, rfl⟩)
 
 variable (hs : ∀ i, KaehlerDifferential.D R A (s i) = b i)
