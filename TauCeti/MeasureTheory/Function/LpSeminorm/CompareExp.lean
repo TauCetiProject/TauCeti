@@ -29,8 +29,9 @@ common exponent `p * s.card`.
 
 On an arbitrary measure space, a common bound for the `Lᵖ` seminorm and the essential supremum
 also bounds every intermediate `Lᵠ` seminorm (`MeasureTheory.eLpNorm_le_of_exponent_le`).
-This comparison is useful for embeddings of real interpolation spaces. With separate bounds,
-`‖f‖ ≤ C` almost everywhere gives `‖f‖_q ^ q ≤ C ^ (q - p) ‖f‖_p ^ p` for `0 < p ≤ q < ∞`
+This comparison is useful for embeddings of real interpolation spaces. With separate bounds, an
+almost everywhere strongly measurable function `f` with `‖f‖ ≤ C` almost everywhere satisfies
+`‖f‖_q ^ q ≤ C ^ (q - p) ‖f‖_p ^ p` for `0 < p ≤ q < ∞`
 (`MeasureTheory.eLpNorm_rpow_le_rpow_sub_mul_eLpNorm_rpow_of_ae_le`). A function bounded almost
 everywhere and vanishing off a set of finite measure lies in every `Lᵖ`
 (`MeasureTheory.memLp_of_norm_le_of_measure_support_ne_top`), and so does the restriction of a
@@ -265,8 +266,9 @@ namespace MeasureTheory
 variable {α E : Type*} [MeasurableSpace α] [SeminormedAddCommGroup E]
   {μ : Measure α} {f : α → E} {p q : ℝ≥0∞}
 
-/-- **`Lᵖ`–`L^∞` interpolation for a bounded function.** If `‖f‖ ≤ C` almost everywhere and
-`0 < p ≤ q < ∞`, then `‖f‖_q ^ q ≤ C ^ (q - p) ‖f‖_p ^ p`. -/
+/-- **`Lᵖ`–`L^∞` interpolation for a bounded function.** Let `f` be an almost everywhere strongly
+measurable function. If `‖f‖ ≤ C` almost everywhere and `0 < p ≤ q < ∞`, then
+`‖f‖_q ^ q ≤ C ^ (q - p) ‖f‖_p ^ p`. -/
 theorem eLpNorm_rpow_le_rpow_sub_mul_eLpNorm_rpow_of_ae_le {ε : Type*} [TopologicalSpace ε]
     [ContinuousENorm ε] {f : α → ε} {C : ℝ≥0∞} (hf : AEStronglyMeasurable f μ) (hp : p ≠ 0)
     (hpq : p ≤ q) (hq : q ≠ ∞) (hC : ∀ᵐ x ∂μ, ‖f x‖ₑ ≤ C) :
