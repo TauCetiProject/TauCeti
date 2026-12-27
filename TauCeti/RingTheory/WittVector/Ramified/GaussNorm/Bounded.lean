@@ -287,6 +287,14 @@ theorem boundedTeichmuller_mul_boundedVerschiebung_pow (a : A) (n : ℕ)
       (boundedVerschiebung hf hO hπ ^ n) (boundedTeichmuller hf hO hπ (a ^ q ^ n) * x) :=
   Subtype.ext (by simp [teichmuller_mul_verschiebung_pow])
 
+/-- A factor `a ^ (qⁿ k)` comes out of `V ^ n [a ^ (qⁿ k) b]` as `[a] ^ k`, on bounded vectors. -/
+theorem boundedVerschiebung_pow_boundedTeichmuller_pow_mul (n k : ℕ) (a b : A) :
+    (boundedVerschiebung hf hO hπ ^ n) (boundedTeichmuller hf hO hπ (a ^ (q ^ n * k) * b)) =
+      boundedTeichmuller hf hO hπ a ^ k *
+        (boundedVerschiebung hf hO hπ ^ n) (boundedTeichmuller hf hO hπ b) := by
+  rw [← map_pow, boundedTeichmuller_mul_boundedVerschiebung_pow, ← map_mul, ← pow_mul,
+    mul_comm k]
+
 /-- The powers of `V ^ n x` are `(V ^ n x) ^ (k + 1) = π ^ (n k) V ^ n (x ^ (k + 1))`, on bounded
 vectors. -/
 theorem boundedVerschiebung_pow_pow_succ (n k : ℕ)

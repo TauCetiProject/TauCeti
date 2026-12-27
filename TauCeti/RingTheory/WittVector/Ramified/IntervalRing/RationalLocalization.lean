@@ -119,24 +119,17 @@ namespace IsSubintervalPresentation
 
 variable {A : Type*} [Monoid A] {f : A → ℝ} {c r' s' : ℝ} {ϖ : A} {a b a' b' : ℕ}
 
-omit [Monoid A] in
-/-- In an equation `f(ϖ) ^ (ρ b) = c ^ a` with `ρ b > 0`, also `a` is positive. -/
-private theorem num_pos_of_eq (hϖ0 : 0 ≤ f ϖ) (hϖ : f ϖ < 1) {ρ : ℝ} (hρ : 0 < ρ) (hb : 0 < b)
-    (h : f ϖ ^ (ρ * b) = c ^ a) : 0 < a := by
-  refine Nat.pos_of_ne_zero fun ha ↦ ?_
-  have := Real.rpow_lt_one hϖ0 hϖ (mul_pos hρ (Nat.cast_pos.2 hb))
-  rw [h, ha, pow_zero] at this
-  exact this.false
-
 /-- The exponent of `π` at the smaller endpoint is positive. -/
 theorem lower_num_pos (h : IsSubintervalPresentation f c r' s' ϖ a b a' b') (hϖ : 0 ≤ f ϖ)
     (hr' : 0 < r') : 0 < a :=
-  num_pos_of_eq hϖ h.map_lt_one hr' h.lower_den_pos h.lower_eq
+  Nat.pos_of_ne_zero fun ha ↦ (Real.rpow_lt_one hϖ h.map_lt_one
+    (mul_pos hr' (Nat.cast_pos.2 h.lower_den_pos))).ne (by rw [h.lower_eq, ha, pow_zero])
 
 /-- The exponent of `π` at the larger endpoint is positive. -/
 theorem upper_num_pos (h : IsSubintervalPresentation f c r' s' ϖ a b a' b') (hϖ : 0 ≤ f ϖ)
     (hs' : 0 < s') : 0 < a' :=
-  num_pos_of_eq hϖ h.map_lt_one hs' h.upper_den_pos h.upper_eq
+  Nat.pos_of_ne_zero fun ha' ↦ (Real.rpow_lt_one hϖ h.map_lt_one
+    (mul_pos hs' (Nat.cast_pos.2 h.upper_den_pos))).ne (by rw [h.upper_eq, ha', pow_zero])
 
 /-- **Rational endpoints.** If `f(ϖ) = c` is the value of `π`, the interval `[a / b, a' / b']` is
 presented by `a, b, a', b'`. -/
@@ -161,20 +154,6 @@ variable {O : Type*} [CommRing O] [IsLocalRing O] {π : O} {A : Type*}
   {F : Type*} [FunLike F A ℝ] [RingSeminormClass F A ℝ] {f : F} {c r s r' s' : ℝ}
   {hpow : IsPowMul f} {hπ : algebraMap O A π = 0} {hc : c ∈ Set.Ioo 0 1} {hr : 0 < r} {hs : 0 < s}
   {ϖ : A} {a b a' b' : ℕ} (h₁ : r ≤ r') (h₁₂ : r' ≤ s') (h₂ : s' ≤ s)
-
-/-- Multiplication of `x` by `ϖ ^ (m k j)` multiplies `f(x) ^ (σ / m)` by `f(ϖ) ^ (σ k j)`, which is
-a power of `c` if `f(ϖ) ^ (σ k)` is. -/
-private theorem map_pow_mul_rpow_div {F A : Type*} [MonoidWithZero A] [FunLike F A ℝ]
-    [NonnegHomClass F A ℝ] {f : F} {ϖ : A} (hmul : ∀ x, f (ϖ * x) = f ϖ * f x) {c σ : ℝ}
-    {k i m : ℕ} (hki : f ϖ ^ (σ * k) = c ^ i) (hm : 0 < m) (j : ℕ) (x : A) :
-    f (ϖ ^ (m * (k * j)) * x) ^ (σ / m) = c ^ (j * i) * f x ^ (σ / m) := by
-  have hϖ := apply_nonneg f ϖ
-  have : (m : ℝ) ≠ 0 := Nat.cast_ne_zero.2 hm.ne'
-  rw [pow_mul_apply_eq_pow_mul f hmul, Real.mul_rpow (pow_nonneg hϖ _) (apply_nonneg f x),
-    mul_comm j, pow_mul c, ← hki, ← Real.rpow_natCast_mul hϖ, ← Real.rpow_mul_natCast hϖ]
-  congr 2
-  push_cast
-  field_simp
 
 local notation "q" => Nat.card (ResidueField O)
 local notation "W" => RamifiedWittVector π
@@ -294,12 +273,6 @@ private theorem exists_mem_algebraMap_pow_mul_eq {S : Subring B}
   exact mul_le_mul_of_nonneg_left (max_le (Real.rpow_le_one (apply_nonneg f β) hβ (by positivity))
     (Real.rpow_le_one (apply_nonneg f β) hβ (by positivity))) (pow_nonneg hc.1.le n)
 
-/-- `V ^ n [ϖ ^ (qⁿ k) β] = [ϖ] ^ k V ^ n [β]`. -/
-private theorem verschiebung_pow_teichmuller_pow_mul (n k : ℕ) (β : A) :
-    V[n, ϖ ^ (q ^ n * k) * β] = τ[ϖ] ^ k * V[n, β] := by
-  rw [← map_pow, ← map_pow, ← map_mul, boundedTeichmuller_mul_boundedVerschiebung_pow, ← map_mul,
-    ← pow_mul, mul_comm k]
-
 /-- **The key step.** Let `S ⊆ B_[r,s]` be a subring which contains the unit ball and the fractions
 `u = [ϖ] ^ b / π ^ a` and `v = π ^ a' / [ϖ] ^ b'`, and let `y = πˡ⁻ᵐ V ^ n [α]` have norm at most
 `1` on `[r', s']`. If `m - (l + n)` is `j a + t` or `-j a' + t`, then `πᵗ y ∈ S`: it is the product
@@ -314,12 +287,15 @@ private theorem algebraMap_pow_mul_mem (h : IsSubintervalPresentation f c r' s' 
   obtain ⟨v, hv, hav⟩ := hv
   have hp := (isPseudoUniformizer_algebraMap_self_intervalRing hpow hπ hc hr hs).isUnit
   have hr' : 0 < r' := hr.trans_le h₁
-  have hqn : 0 < q ^ n := pow_pos Nat.card_pos n
-  have hq : (0 : ℝ) < (q : ℝ) ^ n := by exact_mod_cast hqn
+  have hq : (0 : ℝ) < (q : ℝ) ^ n := pow_pos (Nat.cast_pos.2 Nat.card_pos) n
   have hscale {σ : ℝ} {k i : ℕ} (hki : f ϖ ^ (σ * k) = c ^ i) (β : A) :
       f (ϖ ^ (q ^ n * (k * j)) * β) ^ (σ / (q : ℝ) ^ n) =
         c ^ (j * i) * f β ^ (σ / (q : ℝ) ^ n) := by
-    simpa using map_pow_mul_rpow_div h.map_mul hki hqn j β
+    have hϖ := apply_nonneg f ϖ
+    rw [pow_mul_apply_eq_pow_mul f h.map_mul, Real.mul_rpow (pow_nonneg hϖ _) (apply_nonneg f β),
+      mul_comm j, pow_mul c, ← hki, ← Real.rpow_natCast_mul hϖ, ← Real.rpow_mul_natCast hϖ]
+    congr 2
+    push_cast; field_simp
   have hle {σ x : ℝ} (hσ : 0 < σ) (h : x ^ (σ / (q : ℝ) ^ n) ≤ 1) : x ≤ 1 :=
     not_lt.1 fun h' ↦ h.not_gt (Real.one_lt_rpow h' (by positivity))
   -- The bound on `[r', s']`, in terms of `α`.
@@ -336,8 +312,8 @@ private theorem algebraMap_pow_mul_mem (h : IsSubintervalPresentation f c r' s' 
     obtain ⟨z, hzS, hz⟩ := exists_mem_algebraMap_pow_mul_eq hball n hβ
     convert S.mul_mem (S.pow_mem hu j) hzS using 1
     refine (hp.pow (l + n + j * a)).mul_left_cancel ?_
-    rw [← mul_assoc, ← pow_add, ← hjt, hy, verschiebung_pow_teichmuller_pow_mul, ← hz, pow_mul,
-      ← hau]
+    rw [← mul_assoc, ← pow_add, ← hjt, hy, boundedVerschiebung_pow_boundedTeichmuller_pow_mul,
+      map_mul, map_pow, ← hz, pow_mul, ← hau]
     ring
   · -- Here `πᵗ y = vʲ (V ^ n [ϖ ^ (qⁿ b' j) α] / πⁿ)`.
     obtain ⟨z, hzS, hz⟩ :=
@@ -349,13 +325,14 @@ private theorem algebraMap_pow_mul_mem (h : IsSubintervalPresentation f c r' s' 
         ((mul_le_mul_of_nonneg_left (le_max_right _ _) hcl).trans hα)
     convert S.mul_mem (S.pow_mem hv j) hzS using 1
     refine (hp.pow (m + n)).mul_left_cancel ?_
+    rw [boundedVerschiebung_pow_boundedTeichmuller_pow_mul, map_mul, map_pow] at hz
     calc algebraMap O B π ^ (m + n) * (algebraMap O B π ^ t * y)
         = algebraMap O B π ^ (n + t) * (algebraMap O B π ^ m * y) := by ring
       _ = algebraMap O B π ^ (l + n + t) * V[n, α] := by rw [hy]; ring
       _ = algebraMap O B π ^ m * v ^ j * (τ[ϖ] ^ (b' * j) * V[n, α]) := by
         rw [hjt, pow_add, mul_comm j, pow_mul _ a', ← hav]; ring
       _ = algebraMap O B π ^ (m + n) * (v ^ j * z) := by
-        rw [← verschiebung_pow_teichmuller_pow_mul, ← hz]; ring
+        rw [← hz]; ring
 
 /-- Let `S ⊆ B_[r,s]` be a subring which contains the unit ball and the fractions
 `[ϖ] ^ b / π ^ a` and `π ^ a' / [ϖ] ^ b'`. Then `π ^ (a + a') x ∈ S` for every `x` which is at most
