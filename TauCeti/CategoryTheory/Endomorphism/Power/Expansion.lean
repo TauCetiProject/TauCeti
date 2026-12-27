@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Algebra.BigOperators.Group.Finset.Basic
 public import Mathlib.CategoryTheory.Preadditive.Basic
-public import TauCeti.CategoryTheory.Endomorphism.Power
+public import TauCeti.CategoryTheory.Endomorphism.Power.Basic
 
 /-!
 # Powers of an endomorphism with a diagonal and a superdiagonal part
