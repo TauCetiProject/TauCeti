@@ -76,8 +76,7 @@ private theorem topExteriorEquivOfIso_natural (e : (standardTorus n) ≅ X)
       (exteriorPower.map n ((H 1).map e'.inv).hom (exteriorPower.map n ((H 1).map f).hom w))) =
     (H n).map f ((H n).map e.hom (standardTopExteriorEquiv n
       (exteriorPower.map n ((H 1).map e.inv).hom w)))
-  rw [← LinearMap.comp_apply, ← exteriorPower.map_comp, h₁, exteriorPower.map_comp,
-    LinearMap.comp_apply, standardTopExteriorEquiv_natural]
+  rw [exteriorPower.map_apply_map_of_comp_eq h₁ w, standardTopExteriorEquiv_natural]
   simpa only [Functor.map_comp, ModuleCat.comp_apply] using congrArg
     (fun k ↦ (H n).map k
       (standardTopExteriorEquiv n (exteriorPower.map n ((H 1).map e.inv).hom w))) h₂
