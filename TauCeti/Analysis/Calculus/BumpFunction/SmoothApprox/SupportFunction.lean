@@ -13,8 +13,9 @@ import TauCeti.Analysis.Calculus.BumpFunction.Semiconcavity
 # Smooth convex approximation of support functions
 
 The support function of a bounded set in a finite-dimensional real inner product space is convex
-and Lipschitz, so its mollifications are smooth convex functions that approximate it uniformly on
-the whole space (`Bornology.IsBounded.exists_contDiff_convexOn_abs_sub_realSupportFunction_le`).
+and Lipschitz. There are smooth convex functions uniformly close to it on the whole space, to any
+prescribed accuracy (`Bornology.IsBounded.exists_contDiff_convexOn_abs_sub_realSupportFunction_le`).
+They are obtained by mollification.
 -/
 
 public section
@@ -25,7 +26,7 @@ open scoped ContDiff
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
 
 /-- The support function of a bounded set is uniformly approximated on the whole space, to any
-prescribed accuracy `ε > 0`, by smooth convex functions: its mollifications. -/
+prescribed accuracy `ε > 0`, by smooth convex functions. -/
 theorem Bornology.IsBounded.exists_contDiff_convexOn_abs_sub_realSupportFunction_le
     [FiniteDimensional ℝ E] {K : Set E} (hK : Bornology.IsBounded K) {ε : ℝ} (hε : 0 < ε) :
     ∃ u : E → ℝ, ContDiff ℝ ∞ u ∧ ConvexOn ℝ univ u ∧

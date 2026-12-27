@@ -26,7 +26,7 @@ twice differentiable
   `μ K = ∫ det (D²u) dμ`
 
 (`MeasureTheory.Measure.integral_det_hessianOperator_eq_of_abs_sub_realSupportFunction_le`). Such
-`u` exist for every `K`: mollify the support function
+`u` exist for every `K`
 (`Bornology.IsBounded.exists_contDiff_convexOn_abs_sub_realSupportFunction_le`).
 
 Since support functions turn Minkowski combinations into linear combinations, this expresses the
