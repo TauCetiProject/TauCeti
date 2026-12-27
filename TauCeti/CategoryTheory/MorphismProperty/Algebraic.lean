@@ -8,6 +8,8 @@ module
 public import TauCeti.CategoryTheory.MorphismProperty.Factorization
 public import Mathlib.CategoryTheory.Monad.Basic
 public import Mathlib.CategoryTheory.Presentable.LocallyPresentable
+import Mathlib.CategoryTheory.Presentable.Comma
+import TauCeti.CategoryTheory.Comma.Arrow.Accessible
 
 /-!
 # Algebraic weak factorization systems
@@ -31,6 +33,12 @@ components `Z f ⟶ Z i_f` and `Z p_f ⟶ Z f`, and the canonical transformation
 * `AlgebraicWFS.toComonad`, `AlgebraicWFS.toMonad`: the comonad and the monad on `Arrow C`.
 * `AlgebraicWFS.IsAccessible`: the base category is locally presentable and the middle-object
   functor is accessible.
+
+## Main results
+
+* `AlgebraicWFS.IsAccessible.isAccessible_toMonad` and
+  `AlgebraicWFS.IsAccessible.isAccessible_toComonad`: the monad and the comonad of an accessible
+  algebraic weak factorization system are accessible functors on the arrow category.
 
 ## References
 
@@ -152,6 +160,34 @@ structure IsAccessible : Prop where
   isLocallyPresentable : IsLocallyPresentable.{w} C
   /-- The middle-object functor is accessible. -/
   isAccessible_Z : A.fact.Z.IsAccessible.{w}
+
+namespace IsAccessible
+
+variable {A}
+
+/-- The monad of an accessible algebraic weak factorization system is an accessible functor on the
+arrow category. -/
+theorem isAccessible_toMonad (h : A.IsAccessible.{w}) :
+    A.toMonad.toFunctor.IsAccessible.{w} := by
+  have := h.isLocallyPresentable
+  -- The domain of `p_f` is the middle object of `f`, and its codomain is the codomain of `f`.
+  have : (A.toMonad.toFunctor ⋙ Arrow.leftFunc).IsAccessible.{w} := h.isAccessible_Z
+  have : (A.toMonad.toFunctor ⋙ Arrow.rightFunc).IsAccessible.{w} :=
+    inferInstanceAs (Arrow.rightFunc : Arrow C ⥤ C).IsAccessible
+  exact Arrow.isAccessible_of_comp _
+
+/-- The comonad of an accessible algebraic weak factorization system is an accessible functor on
+the arrow category. -/
+theorem isAccessible_toComonad (h : A.IsAccessible.{w}) :
+    A.toComonad.toFunctor.IsAccessible.{w} := by
+  have := h.isLocallyPresentable
+  -- The domain of `i_f` is the domain of `f`, and its codomain is the middle object of `f`.
+  have : (A.toComonad.toFunctor ⋙ Arrow.leftFunc).IsAccessible.{w} :=
+    inferInstanceAs (Arrow.leftFunc : Arrow C ⥤ C).IsAccessible
+  have : (A.toComonad.toFunctor ⋙ Arrow.rightFunc).IsAccessible.{w} := h.isAccessible_Z
+  exact Arrow.isAccessible_of_comp _
+
+end IsAccessible
 
 end AlgebraicWFS
 
