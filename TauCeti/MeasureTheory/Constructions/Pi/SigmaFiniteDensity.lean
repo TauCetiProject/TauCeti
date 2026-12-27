@@ -22,9 +22,9 @@ sides the factors are σ-finite.
 
 ## Main statements
 
-* `MeasureTheory.Measure.exists_sigmaFinite_restrict_subset_pi_union`: countably many sets of finite
-  product measure are covered by a box with σ-finite sides and the preimages of null sets of the
-  factors.
+* `TauCeti.MeasureTheory.Measure.exists_sigmaFinite_restrict_subset_pi_union`: countably many sets
+  of finite product measure are covered by a box with σ-finite sides and the preimages of null
+  sets of the factors.
 * `AEMeasurable.exists_sigmaFinite_withDensity_pi_eq`: a density of finite integral against
   `Measure.pi μ` gives the same measure against the product of the restrictions of the factors to
   suitable measurable sets with σ-finite restriction, and vanishes almost everywhere off these sets
@@ -44,8 +44,8 @@ variable {ι : Type*} [Fintype ι] {α : ι → Type*} [∀ i, MeasurableSpace (
 /-- Countably many sets of finite measure for a product of arbitrary measures `μ i` are covered by
 the box of measurable sets `T i` on which `μ i` is σ-finite, together with the preimages of null
 sets `N i` of the factors. -/
-theorem exists_sigmaFinite_restrict_subset_pi_union {κ : Type*} [Countable κ]
-    {D : κ → Set (∀ i, α i)}
+theorem _root_.TauCeti.MeasureTheory.Measure.exists_sigmaFinite_restrict_subset_pi_union
+    {κ : Type*} [Countable κ] {D : κ → Set (∀ i, α i)}
     (hD : ∀ n, Measure.pi μ (D n) ≠ ∞) :
     ∃ T N : ∀ i, Set (α i), (∀ i, MeasurableSet (T i)) ∧
       (∀ i, SigmaFinite ((μ i).restrict (T i))) ∧ (∀ i, μ i (N i) = 0) ∧
@@ -94,7 +94,8 @@ theorem _root_.AEMeasurable.exists_sigmaFinite_withDensity_pi_eq [DecidableEq ι
     ∃ T : ∀ i, Set (α i), (∀ i, MeasurableSet (T i)) ∧ (∀ i, SigmaFinite ((μ i).restrict (T i))) ∧
       (Measure.pi μ).withDensity f = (Measure.pi fun i ↦ (μ i).restrict (T i)).withDensity f ∧
       ∀ i, ∀ᵐ x ∂Measure.pi μ, (f ∘ update x i) =ᵐ[(μ i).restrict (T i)ᶜ] 0 := by
-  obtain ⟨T, N, hT, hσ, hN, hsub⟩ := exists_sigmaFinite_restrict_subset_pi_union (μ := μ)
+  obtain ⟨T, N, hT, hσ, hN, hsub⟩ :=
+    TauCeti.MeasureTheory.Measure.exists_sigmaFinite_restrict_subset_pi_union (μ := μ)
     (D := fun n : ℕ ↦ {x | (n + 1 : ℝ≥0∞)⁻¹ ≤ f x}) fun n ↦
       ((meas_ge_le_lintegral_div hf (by simp) (by simp)).trans_lt
         (ENNReal.div_lt_top hfi (by simp))).ne
