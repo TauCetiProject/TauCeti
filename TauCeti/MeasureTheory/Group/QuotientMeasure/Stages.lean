@@ -319,9 +319,14 @@ theorem measurable_lintegral_quotientMeasure_stages (h : H₁ ≤ H₂)
         ∂(measureSubgroupOf h ν₁).quotientMeasure ν₂ := by
   have := locallyCompactSpace_subgroupOf h
   let e := subgroupOfContinuousMulEquivOfLe h
+  -- The isomorphism `e` from `H₁.subgroupOf H₂` to `H₁` does not change the element of `H₂`.
+  have he (a : H₁.subgroupOf H₂) : (⟨e a, h (e a).property⟩ : H₂) = a :=
+    Subtype.ext <| by
+      rw [subgroupOfContinuousMulEquivOfLe_apply, subgroupOfEquivOfLe_apply_coe]
+  have hmod' (a : H₁.subgroupOf H₂) : modularCharacter (a : H₂) = modularCharacter a := by
+    rw [← he a, hmod, e.modularCharacter_apply]
   exact Measure.measurable_lintegral_quotientMeasure_stages h
-    ((H₁.subgroupOf H₂).measurePreserving_smul_cutoffMeasure
-      fun a ↦ (hmod (e a)).trans (e.modularCharacter_apply a)) hF
+    ((H₁.subgroupOf H₂).measurePreserving_smul_cutoffMeasure hmod') hF
 
 /-- **Integration in stages for nonnegative functions**: for closed subgroups `H₁ ≤ H₂` of `G`
 whose modular characters are restrictions of that of `G`, and almost everywhere measurable `F` on
