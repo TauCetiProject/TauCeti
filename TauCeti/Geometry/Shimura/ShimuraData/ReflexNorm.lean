@@ -9,9 +9,11 @@ public import Mathlib.Analysis.Complex.Polynomial.Basic
 public import TauCeti.Algebra.AlgebraicGroup.MultiplicativeGroup.WeilRestriction.Cocharacter.Norm
 public import TauCeti.FieldTheory.IsAlgClosed.AlgebraicEmbedding
 public import TauCeti.FieldTheory.IsAlgClosed.Automorphism
+public import TauCeti.Geometry.Shimura.ShimuraData.Level
 public import TauCeti.Geometry.Shimura.ShimuraData.ReflexField.Torus
 public import TauCeti.Geometry.Shimura.ShimuraData.SpecialPair
 public import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.WeilRestriction
+public import TauCeti.NumberTheory.NumberField.Ideal.IntegersRat
 
 /-!
 # The reflex norm of a special torus
@@ -34,6 +36,8 @@ special points of a Shimura variety is stated in terms of this homomorphism.
 * `TauCeti.Shimura.reflexNorm`: the reflex norm of `(T, h)`, given on coordinate algebras.
 * `TauCeti.Shimura.rationalReflexNorm`: the reflex norm `Eˣ → T(ℚ)`.
 * `TauCeti.Shimura.finiteIdelicReflexNorm`: the reflex norm on finite ideles.
+* `TauCeti.Shimura.finiteAdelicReflexNorm`: the same homomorphism with values in the finite adelic
+  points of the Shimura datum `(T, h)`, which are formed with `ℤ` instead of `𝓞 ℚ`.
 * `TauCeti.Shimura.PureDatum.SpecialPair.reflexNorm`: the reflex norm of a special pair.
 
 ## Main results
@@ -146,6 +150,15 @@ def finiteIdelicReflexNorm :
     (FiniteAdeleRing (𝓞 E) E)ˣ →ₜ* AdelicPoints.FiniteAdelicPoints (𝓞 ℚ) ℚ T.obj.obj :=
   finiteIdelePointsHom (reflexNorm T h)
 
+/-- **The reflex norm on finite ideles**, `r_h : 𝔸_{E,f}^× → T(𝔸_f)`, with values in the finite
+adelic points of the Shimura datum `(T, h)`. These are formed with `ℤ`, whereas
+`TauCeti.Shimura.finiteIdelicReflexNorm` has values in the points formed with `𝓞 ℚ`. -/
+def finiteAdelicReflexNorm :
+    (FiniteAdeleRing (𝓞 E) E)ˣ →ₜ* (PureDatum.ofTorus T h).FiniteAdelicPoints :=
+  (AdelicPoints.finiteAdelicPointsEquiv ℤ ℚ T.obj.obj (𝓞 ℚ)
+    Rat.algebraMap_int_ringOfIntegers_bijective.surjective).symm.toContinuousMonoidHom.comp
+    (finiteIdelicReflexNorm T h)
+
 variable {T h}
 
 /-- On rational points, the reflex norm evaluates `reflexNorm` at the point of `Res_{E/ℚ} 𝔾ₘ`
@@ -169,6 +182,38 @@ theorem finiteIdelicReflexNorm_unitEmbedding (b : (E)ˣ) :
     finiteIdelicReflexNorm T h (FiniteAdeleRing.unitEmbedding (𝓞 E) E b) =
       AdelicPoints.finiteDiagonal (𝓞 ℚ) ℚ T.obj.obj (rationalReflexNorm T h b) :=
   finiteIdelePointsHom_unitEmbedding ..
+
+/-- The two versions of the reflex norm on finite ideles correspond under the change of the ring of
+integers `ℤ → 𝓞 ℚ`. -/
+theorem finiteAdelicPointsEquiv_finiteAdelicReflexNorm (s : (FiniteAdeleRing (𝓞 E) E)ˣ) :
+    AdelicPoints.finiteAdelicPointsEquiv ℤ ℚ T.obj.obj (𝓞 ℚ)
+      Rat.algebraMap_int_ringOfIntegers_bijective.surjective (finiteAdelicReflexNorm T h s) =
+      finiteIdelicReflexNorm T h s :=
+  ContinuousMulEquiv.apply_symm_apply _ _
+
+/-- The reflex norm of a principal finite idele is rational: `r_h` maps `Eˣ` to `T(ℚ)`. -/
+@[simp]
+theorem finiteAdelicReflexNorm_unitEmbedding (b : (E)ˣ) :
+    finiteAdelicReflexNorm T h (FiniteAdeleRing.unitEmbedding (𝓞 E) E b) =
+      AdelicPoints.finiteDiagonal ℤ ℚ (PureDatum.ofTorus T h).G.obj.obj
+        (rationalReflexNorm T h b) := by
+  apply (AdelicPoints.finiteAdelicPointsEquiv ℤ ℚ T.obj.obj (𝓞 ℚ)
+    Rat.algebraMap_int_ringOfIntegers_bijective.surjective).injective
+  rw [finiteAdelicPointsEquiv_finiteAdelicReflexNorm, finiteIdelicReflexNorm_unitEmbedding]
+  exact (AdelicPoints.finiteAdelicPointsEquiv_finiteDiagonal _ _).symm
+
+/-- If the cocharacter `μ_h` is trivial, so is the reflex norm on finite ideles. -/
+theorem finiteAdelicReflexNorm_eq_one
+    (hμ : μ = (1 : WithConv (ℂ ⊗[ℚ] T.obj.obj →ₐc[ℂ] ℂ[T;T⁻¹])).ofConv) :
+    finiteAdelicReflexNorm T h = 1 := by
+  ext1 s
+  apply (AdelicPoints.finiteAdelicPointsEquiv ℤ ℚ T.obj.obj (𝓞 ℚ)
+    Rat.algebraMap_int_ringOfIntegers_bijective.surjective).injective
+  rw [finiteAdelicPointsEquiv_finiteAdelicReflexNorm, finiteIdelicReflexNorm_apply,
+    reflexNorm_eq_convOne T h hμ]
+  refine .trans ?_ (map_one _).symm
+  ext c
+  simp
 
 /-- **The reflex norm of a special pair** `(T, h)` of a pure Shimura datum. -/
 abbrev PureDatum.SpecialPair.reflexNorm {D : PureDatum} (P : D.SpecialPair) :

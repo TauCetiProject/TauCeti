@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.ClassFieldTheory.Global.IdeleClass.FiniteExistence
-import TauCeti.NumberTheory.NumberField.Global.Ideles.IdentityComponent.Basic
 import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Units.UnitFiltration
 
 /-!
@@ -187,24 +186,14 @@ normalization, hence the inverse. The infinite components of the idele `y` do no
 theorem finiteIdeleArtinLift_absoluteGlobalArtinMap (y : IdeleGroup (𝓞 K) K) :
     θ.finiteIdeleArtinLift hθ (absoluteGlobalArtinMap K y) =
       (θ (IdeleGroup.toFiniteIdele (𝓞 K) K y))⁻¹ := by
-  obtain ⟨z, d, a, hd, hdf, rfl⟩ :=
-    IdeleGroup.exists_mem_connectedComponentOfOne_and_unitEmbedding_mul_mul_ofFiniteIdele_eq y
-  -- The principal factor and the identity-component factor have trivial Artin symbol.
-  have hz : (IdeleGroup.unitEmbedding (𝓞 K) K z : IdeleClassGroup (𝓞 K) K) = 1 :=
-    (QuotientGroup.eq_one_iff _).mpr ⟨z, rfl⟩
-  have hd' : absoluteGlobalArtinMap K (d : IdeleClassGroup (𝓞 K) K) = 1 :=
-    absoluteGlobalArtinMap_eq_one_of_mem_connectedComponent K <|
-      Subgroup.map_connectedComponentOfOne_le (f := QuotientGroup.mk' _)
-        QuotientGroup.continuous_mk ⟨d, hd, rfl⟩
-  have ha := θ.finiteIdeleArtinLift_finiteIdeleArtinMap hθ a
-  rw [finiteIdeleArtinMap_apply, map_inv, inv_eq_iff_eq_inv] at ha
-  simp [hz, hd', hdf, hθ, ha]
+  obtain ⟨z, a, hy, hart⟩ := exists_toFiniteIdele_eq_and_absoluteGlobalArtinMap_eq y
+  simp [hy, hart, hθ]
 
 variable {θ} in
-/-- The factorization through the Artin map is unique. No continuity is needed, since the Artin map
-is surjective on finite ideles. -/
-theorem eq_finiteIdeleArtinLift {μ : Field.absoluteGaloisGroupAbelianization K →ₜ* C}
-    (h : ∀ a, μ (finiteIdeleArtinMap K a) = θ a) : μ = θ.finiteIdeleArtinLift hθ :=
-  ContinuousMonoidHom.ext <| (surjective_finiteIdeleArtinMap K).forall.2 fun a ↦ by simp [h]
+/-- The factorization through the Artin map is unique, even among homomorphisms `G_K^ab → C` that
+are not assumed to be continuous. -/
+theorem eq_finiteIdeleArtinLift {μ : Field.absoluteGaloisGroupAbelianization K →* C}
+    (h : ∀ a, μ (finiteIdeleArtinMap K a) = θ a) : μ = (θ.finiteIdeleArtinLift hθ).toMonoidHom :=
+  MonoidHom.ext <| (surjective_finiteIdeleArtinMap K).forall.2 fun a ↦ by simp [h]
 
 end ContinuousMonoidHom

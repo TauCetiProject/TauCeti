@@ -8,7 +8,6 @@ module
 public import TauCeti.Geometry.Shimura.AnalyticPoints.Torus
 public import TauCeti.Geometry.Shimura.ShimuraData.ReflexNorm
 public import TauCeti.NumberTheory.ClassFieldTheory.Global.IdeleClass.ContinuousExistence
-public import TauCeti.NumberTheory.NumberField.Ideal.IntegersRat
 
 /-!
 # The reciprocity law of a torus at finite level
@@ -39,8 +38,6 @@ depends only on `art_E(s)` and not on the finite idele `s`.
 
 ## Main definitions
 
-* `TauCeti.Shimura.adelicReflexNorm`: the reflex norm on finite ideles, with values in the finite
-  adelic points of the Shimura datum `(T, h)`.
 * `TauCeti.Shimura.torusReciprocity`: the homomorphism `G_E^ab → T(𝔸_f) / closure(T(ℚ))`.
 * `TauCeti.Shimura.torusGaloisAction`: the action of `G_E^ab` on `Sh_K(T, h)` for open `K`.
 
@@ -75,68 +72,22 @@ variable (T : TorusCommHopfAlgCat ℚ)
 /-- The reflex field `E(T, h)`. -/
 local notation "E" => PureDatum.reflexField (PureDatum.ofTorus T h)
 
-/-! ### The reflex norm with values in the finite adelic points of the datum -/
-
-/-- **The reflex norm on finite ideles**, `r_h : 𝔸_{E,f}^× → T(𝔸_f)`, with values in the finite
-adelic points of the Shimura datum `(T, h)`. It is `TauCeti.Shimura.finiteIdelicReflexNorm`, whose
-finite adeles are formed with the ring of integers `𝓞 ℚ` instead of `ℤ`. -/
-def adelicReflexNorm :
-    (FiniteAdeleRing (𝓞 E) E)ˣ →ₜ* (PureDatum.ofTorus T h).FiniteAdelicPoints :=
-  (AdelicPoints.finiteAdelicPointsEquiv ℤ ℚ T.obj.obj (𝓞 ℚ)
-    Rat.algebraMap_int_ringOfIntegers_bijective.surjective).symm.toContinuousMonoidHom.comp
-    (finiteIdelicReflexNorm T h)
-
-variable {T h} in
-/-- The two versions of the reflex norm on finite ideles correspond under the change of the ring of
-integers `ℤ → 𝓞 ℚ`. -/
-theorem finiteAdelicPointsEquiv_adelicReflexNorm (s : (FiniteAdeleRing (𝓞 E) E)ˣ) :
-    AdelicPoints.finiteAdelicPointsEquiv ℤ ℚ T.obj.obj (𝓞 ℚ)
-      Rat.algebraMap_int_ringOfIntegers_bijective.surjective (adelicReflexNorm T h s) =
-      finiteIdelicReflexNorm T h s :=
-  ContinuousMulEquiv.apply_symm_apply _ _
-
-variable {T h} in
-/-- The reflex norm of a principal finite idele is rational: `r_h` maps `Eˣ` to `T(ℚ)`. -/
-@[simp]
-theorem adelicReflexNorm_unitEmbedding (b : (E)ˣ) :
-    adelicReflexNorm T h (FiniteAdeleRing.unitEmbedding (𝓞 E) E b) =
-      AdelicPoints.finiteDiagonal ℤ ℚ (PureDatum.ofTorus T h).G.obj.obj
-        (rationalReflexNorm T h b) := by
-  apply (AdelicPoints.finiteAdelicPointsEquiv ℤ ℚ T.obj.obj (𝓞 ℚ)
-    Rat.algebraMap_int_ringOfIntegers_bijective.surjective).injective
-  rw [finiteAdelicPointsEquiv_adelicReflexNorm, finiteIdelicReflexNorm_unitEmbedding]
-  exact (AdelicPoints.finiteAdelicPointsEquiv_finiteDiagonal _ _).symm
-
-/-- If the cocharacter `μ_h` is trivial, so is the reflex norm on finite ideles. -/
-theorem adelicReflexNorm_eq_one
-    (hμ : (PureDatum.cocharacter (PureDatum.ofTorus.point T h)).hom =
-      (1 : WithConv (ℂ ⊗[ℚ] T.obj.obj →ₐc[ℂ] ℂ[T;T⁻¹])).ofConv) :
-    adelicReflexNorm T h = 1 := by
-  ext1 s
-  apply (AdelicPoints.finiteAdelicPointsEquiv ℤ ℚ T.obj.obj (𝓞 ℚ)
-    Rat.algebraMap_int_ringOfIntegers_bijective.surjective).injective
-  rw [finiteAdelicPointsEquiv_adelicReflexNorm, finiteIdelicReflexNorm_apply,
-    reflexNorm_eq_convOne T h hμ]
-  refine .trans ?_ (map_one _).symm
-  ext c
-  simp
-
 /-! ### The reciprocity homomorphism -/
 
 /-- **The reciprocity homomorphism of `(T, h)`**, the continuous homomorphism
 `G_E^ab → T(𝔸_f) / closure(T(ℚ))` that maps `art_E(s)` to the class of `r_h(s)`. -/
 def torusReciprocity : Field.absoluteGaloisGroupAbelianization E →ₜ*
     (PureDatum.ofTorus T h).FiniteAdelicPoints ⧸ (PureDatum.ofTorus T h).rationalClosure :=
-  ((QuotientTopGroup.mk _).comp (adelicReflexNorm T h)).finiteIdeleArtinLift fun b ↦
+  ((QuotientTopGroup.mk _).comp (finiteAdelicReflexNorm T h)).finiteIdeleArtinLift fun b ↦
     (QuotientGroup.eq_one_iff _).2 <| Subgroup.le_topologicalClosure _
-      ⟨rationalReflexNorm T h b, (adelicReflexNorm_unitEmbedding b).symm⟩
+      ⟨rationalReflexNorm T h b, (finiteAdelicReflexNorm_unitEmbedding b).symm⟩
 
 variable {T h}
 
 /-- The reciprocity homomorphism maps `art_E(s)` to the class of `r_h(s)`. -/
 @[simp]
 theorem torusReciprocity_finiteIdeleArtinMap (s : (FiniteAdeleRing (𝓞 E) E)ˣ) :
-    torusReciprocity T h (finiteIdeleArtinMap E s) = (adelicReflexNorm T h s : _ ⧸ _) :=
+    torusReciprocity T h (finiteIdeleArtinMap E s) = (finiteAdelicReflexNorm T h s : _ ⧸ _) :=
   ContinuousMonoidHom.finiteIdeleArtinLift_finiteIdeleArtinMap _ _ s
 
 /-- **The reciprocity homomorphism on full ideles.** The absolute global Artin map is in the
@@ -144,14 +95,14 @@ arithmetic normalization, hence the inverse. The infinite components of `y` do n
 @[simp]
 theorem torusReciprocity_absoluteGlobalArtinMap (y : IdeleGroup (𝓞 E) E) :
     torusReciprocity T h (absoluteGlobalArtinMap E y) =
-      ((adelicReflexNorm T h (IdeleGroup.toFiniteIdele (𝓞 E) E y))⁻¹ : _ ⧸ _) :=
+      ((finiteAdelicReflexNorm T h (IdeleGroup.toFiniteIdele (𝓞 E) E y))⁻¹ : _ ⧸ _) :=
   ContinuousMonoidHom.finiteIdeleArtinLift_absoluteGlobalArtinMap _ _ y
 
 /-- Finite ideles with the same Artin symbol have reflex norms that agree modulo the closure of
 `T(ℚ)`. -/
-theorem adelicReflexNorm_inv_mul_mem_rationalClosure {s t : (FiniteAdeleRing (𝓞 E) E)ˣ}
+theorem finiteAdelicReflexNorm_inv_mul_mem_rationalClosure {s t : (FiniteAdeleRing (𝓞 E) E)ˣ}
     (hst : finiteIdeleArtinMap E s = finiteIdeleArtinMap E t) :
-    (adelicReflexNorm T h s)⁻¹ * adelicReflexNorm T h t ∈
+    (finiteAdelicReflexNorm T h s)⁻¹ * finiteAdelicReflexNorm T h t ∈
       (PureDatum.ofTorus T h).rationalClosure := by
   rw [← QuotientGroup.eq, ← torusReciprocity_finiteIdeleArtinMap,
     ← torusReciprocity_finiteIdeleArtinMap, hst]
@@ -176,7 +127,7 @@ variable (hK : IsOpen (K : Set (PureDatum.ofTorus T h).FiniteAdelicPoints))
 theorem torusGaloisAction_finiteIdeleArtinMap_mk (s : (FiniteAdeleRing (𝓞 E) E)ˣ)
     (x : (PureDatum.ofTorus T h).Point) (a : (PureDatum.ofTorus T h).FiniteAdelicPoints) :
     torusGaloisAction hK (finiteIdeleArtinMap E s) (.mk K x a) =
-      .mk K x (adelicReflexNorm T h s * a) := by
+      .mk K x (finiteAdelicReflexNorm T h s * a) := by
   simp [torusGaloisAction, mul_comm a]
 
 /-- **The reciprocity action on full ideles.** The absolute global Artin symbol of `y` sends
@@ -186,7 +137,7 @@ because the absolute global Artin map is in the arithmetic normalization. -/
 theorem torusGaloisAction_absoluteGlobalArtinMap_mk (y : IdeleGroup (𝓞 E) E)
     (x : (PureDatum.ofTorus T h).Point) (a : (PureDatum.ofTorus T h).FiniteAdelicPoints) :
     torusGaloisAction hK (absoluteGlobalArtinMap E y) (.mk K x a) =
-      .mk K x ((adelicReflexNorm T h (IdeleGroup.toFiniteIdele (𝓞 E) E y))⁻¹ * a) := by
+      .mk K x ((finiteAdelicReflexNorm T h (IdeleGroup.toFiniteIdele (𝓞 E) E y))⁻¹ * a) := by
   simp [torusGaloisAction, mul_comm a]
 
 /-- An open subgroup of `G_E^ab` acts trivially on `Sh_K(T, h)`. -/
@@ -205,7 +156,7 @@ theorem reciprocity_finite_action :
         Equiv.Perm (AnalyticPoints (PureDatum.ofTorus T h) K),
       IsOpen (φ.ker : Set (Field.absoluteGaloisGroupAbelianization E)) ∧
         ∀ s x a, φ (finiteIdeleArtinMap E s) (.mk K x a) =
-          .mk K x (adelicReflexNorm T h s * a) := by
+          .mk K x (finiteAdelicReflexNorm T h s * a) := by
   refine ⟨torusGaloisAction hK, ⟨isOpen_ker_torusGaloisAction hK,
     torusGaloisAction_finiteIdeleArtinMap_mk hK⟩, fun φ hφ ↦ MonoidHom.ext <|
       (surjective_finiteIdeleArtinMap E).forall.2 fun s ↦ Equiv.ext fun x ↦ ?_⟩
@@ -219,12 +170,11 @@ theorem torusGaloisAction_eq_one
     torusGaloisAction hK = 1 := by
   refine MonoidHom.ext <| (surjective_finiteIdeleArtinMap E).forall.2 fun s ↦ Equiv.ext fun z ↦ ?_
   cases z
-  simp [adelicReflexNorm_eq_one T h hμ]
+  simp [finiteAdelicReflexNorm_eq_one hμ]
 
 /-- The reciprocity action at level `K` factors through a finite quotient of `G_E^ab`. -/
-theorem finite_range_torusGaloisAction : Finite (torusGaloisAction hK).range := by
-  have := Subgroup.quotient_finite_of_isOpen _ (isOpen_ker_torusGaloisAction hK)
-  exact .of_equiv _ (QuotientGroup.quotientKerEquivRange _).toEquiv
+theorem finite_range_torusGaloisAction : Finite (torusGaloisAction hK).range :=
+  ((torusGaloisAction hK).finite_range_of_isOpen_ker (isOpen_ker_torusGaloisAction hK)).to_subtype
 
 /-- The permutation of `Sh_K(T, h)` given by `σ` is locally constant in `σ`. -/
 theorem isLocallyConstant_torusGaloisAction : IsLocallyConstant (torusGaloisAction hK) :=
