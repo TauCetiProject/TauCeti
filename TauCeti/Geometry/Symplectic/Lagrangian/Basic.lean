@@ -65,7 +65,8 @@ dimension count but no isotropic/Lagrangian vocabulary, which this file supplies
   `finrank_ker_add_finrank_of_isCoisotropic` gives `dim ker B + dim W = dim V` when `ι` is
   injective with coisotropic image.
 * `TauCeti.SymplecticForm.IsLagrangian.two_mul_finrank`: a Lagrangian subspace is half-dimensional,
-  `2 · dim L = dim V`, and `IsIsotropic.isLagrangian_of_finrank` and
+  `2 · dim L = dim V`, so two Lagrangian subspaces have complementary dimensions
+  (`IsLagrangian.finrank_add_finrank`), and `IsIsotropic.isLagrangian_of_finrank` and
   `IsCoisotropic.isLagrangian_of_finrank` are the converses for an isotropic or coisotropic subspace
   of half the dimension. Isotropic subspaces have at most and coisotropic subspaces at least half
   the dimension (`IsIsotropic.two_mul_finrank_le`, `IsCoisotropic.finrank_le_two_mul_finrank`).
@@ -424,6 +425,13 @@ lemma IsLagrangian.two_mul_finrank (h : ω.IsLagrangian L) :
   have hf : finrank ℝ (ω.orthogonal L) = finrank ℝ L := by rw [h]
   rw [finrank_orthogonal] at hf
   have := L.finrank_le
+  omega
+
+/-- Two Lagrangian subspaces have complementary dimensions: `dim L + dim L' = dim V`. -/
+lemma IsLagrangian.finrank_add_finrank (h : ω.IsLagrangian L) (h' : ω.IsLagrangian L') :
+    finrank ℝ L + finrank ℝ L' = finrank ℝ V := by
+  have := h.two_mul_finrank
+  have := h'.two_mul_finrank
   omega
 
 /-- An isotropic subspace of half the dimension of the ambient space is Lagrangian. -/

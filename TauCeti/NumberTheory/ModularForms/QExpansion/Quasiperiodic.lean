@@ -78,12 +78,7 @@ private theorem tendsto_zero_of_quasiperiodic_phase
     congr 2
     push_cast
     field_simp
-  have hdhol : MDiff d :=
-    Function.Periodic.differentiable_qParam.mdifferentiable.comp mdifferentiable_coe
-  have hghol : MDiff g := by
-    convert hdhol.mul hfhol using 1
-    funext z
-    exact (hdg z).symm
+  have hghol : MDiff g := mdifferentiable_exponentGauge hfhol
   have hgper : Function.Periodic (g ∘ ofComplex) h := by
     apply (periodic_exponentGauge_comp_ofComplex_iff hh.ne').2
     intro z

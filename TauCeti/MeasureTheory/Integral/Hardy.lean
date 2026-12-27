@@ -8,6 +8,7 @@ module
 public import TauCeti.MeasureTheory.Measure.Haar.MultHaar
 import TauCeti.Analysis.SpecialFunctions.Pow.Integral
 import TauCeti.Analysis.SpecialFunctions.Pow.NNReal
+import TauCeti.Analysis.SpecialFunctions.Pow.Real
 import TauCeti.Data.ENNReal.Inv
 import TauCeti.MeasureTheory.Integral.SchurTest
 import TauCeti.MeasureTheory.Integral.MeanInequalities
@@ -260,13 +261,6 @@ theorem hardy_rpow_weight_le {p ε : ℝ} (hp : 1 ≤ p) (hε : ε < 1 - p⁻¹)
     (by ring) (monotone_setLIntegral_Ioc f 0).measurable.aemeasurable hf
     (eLpNorm_rpow_neg_mul_setLIntegral_Ioc_le hc (ENNReal.one_le_ofReal.2 hp) hf)
 
-/-- At the weight exponent `ε = 0`, the constant `(1 - 1/p - ε)^(-p)` of the weighted Hardy
-inequality is `(p / (p - 1))^p`. -/
-private theorem one_sub_inv_sub_zero_rpow_neg {p : ℝ} (hp : 1 < p) :
-    (1 - p⁻¹ - 0) ^ (-p) = (p / (p - 1)) ^ p := by
-  rw [sub_zero, (Real.HolderConjugate.conjExponent hp).one_sub_inv, Real.rpow_neg_eq_inv_rpow,
-    inv_inv, Real.conjExponent]
-
 /-- **Hardy's inequality** (Hardy–Littlewood–Pólya, Theorem 327): for `p > 1`,
 `∫₀^∞ ((∫₀ˣ f) / x)^p dx ≤ (p / (p - 1))^p ∫₀^∞ f^p dx`. This is the case `ε = 0` of
 `TauCeti.hardy_rpow_weight_le`. -/
@@ -275,7 +269,7 @@ theorem hardy_le {p : ℝ} (hp : 1 < p) {f : ℝ → ℝ≥0∞}
     ∫⁻ x in Ioi 0, ((∫⁻ t in Ioc 0 x, f t) / ENNReal.ofReal x) ^ p ≤
       ENNReal.ofReal ((p / (p - 1)) ^ p) * ∫⁻ x in Ioi 0, f x ^ p := by
   have h := hardy_rpow_weight_le hp.le (ε := 0) (by linarith [inv_lt_one_of_one_lt₀ hp]) hf
-  simp only [one_sub_inv_sub_zero_rpow_neg hp, zero_mul, Real.rpow_zero, ENNReal.ofReal_one,
+  simp only [sub_zero, Real.one_sub_inv_rpow_neg, zero_mul, Real.rpow_zero, ENNReal.ofReal_one,
     mul_one, zero_sub, mul_neg] at h
   exact le_of_eq_of_le (setLIntegral_congr_fun measurableSet_Ioi fun x (hx : 0 < x) ↦
     ENNReal.div_ofReal_rpow_of_pos hx _) h
@@ -390,7 +384,7 @@ theorem hardy_sharp {p : ℝ} (hp : 1 < p) {c : ℝ≥0∞}
       c * ∫⁻ x in Ioi 0, f x ^ p <
         ∫⁻ x in Ioi 0, ((∫⁻ t in Ioc 0 x, f t) / ENNReal.ofReal x) ^ p := by
   obtain ⟨f, hf, hfin, hlt⟩ := hardy_rpow_weight_sharp (zero_lt_one.trans hp) (ε := 0)
-    (by linarith [inv_lt_one_of_one_lt₀ hp]) ((one_sub_inv_sub_zero_rpow_neg hp).symm ▸ hc)
+    (c := c) (by linarith [inv_lt_one_of_one_lt₀ hp]) (by rwa [sub_zero, Real.one_sub_inv_rpow_neg])
   simp only [zero_mul, Real.rpow_zero, ENNReal.ofReal_one, mul_one, zero_sub, mul_neg]
     at hfin hlt
   exact ⟨f, hf, hfin, hlt.trans_eq (setLIntegral_congr_fun measurableSet_Ioi fun x (hx : 0 < x) ↦

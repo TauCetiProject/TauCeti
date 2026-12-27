@@ -21,6 +21,7 @@ import Mathlib.FieldTheory.SeparableClosure
 import Mathlib.LinearAlgebra.CliffordAlgebra.BaseChange
 import Mathlib.RingTheory.SimpleRing.Congr
 import TauCeti.Algebra.CentralSimple.BaseChange
+import TauCeti.Algebra.Ring.Invertible
 import TauCeti.LinearAlgebra.QuadraticForm.BaseChange
 import TauCeti.RepresentationTheory.Spin.Structure
 
@@ -71,16 +72,10 @@ section Invertible
 -- `NeZero (2 : K)` and install the invertibility locally.
 variable [Invertible (2 : K)]
 
-omit [FiniteDimensional K V] in
-/-- `2` stays invertible in a separable closure. -/
-@[instance_reducible]
-private noncomputable def invertibleTwoSepClosure : Invertible (2 : SeparableClosure K) :=
-  (Invertible.map (algebraMap K (SeparableClosure K)) 2).copy 2 (map_ofNat _ _).symm
-
 /-- Polarization data for the extension of a nondegenerate form to a separable closure. -/
 private noncomputable def polarizationSepClosure (hQ : Q.Nondegenerate) :
     TauCeti.SpinPolarizationData (Q.baseChange (SeparableClosure K)) :=
-  letI := invertibleTwoSepClosure (K := K)
+  letI := TauCeti.invertibleTwoOfRingHom (algebraMap K (SeparableClosure K))
   TauCeti.SpinPolarizationData.ofNondegenerate _
     (QuadraticForm.Nondegenerate.baseChange (A := SeparableClosure K) hQ)
 
@@ -108,7 +103,7 @@ dimension, then the centre of `CliffordAlgebra Q` is the base field. -/
 theorem isCentral_of_even_finrank (hQ : Q.Nondegenerate) (heven : Even (finrank K V)) :
     Algebra.IsCentral K (CliffordAlgebra Q) := by
   let : Invertible (2 : K) := invertibleOfNonzero (NeZero.ne (2 : K))
-  let := invertibleTwoSepClosure (K := K)
+  let := TauCeti.invertibleTwoOfRingHom (algebraMap K (SeparableClosure K))
   have h : Algebra.IsCentral (SeparableClosure K)
       (CliffordAlgebra (Q.baseChange (SeparableClosure K))) :=
     (polarizationSepClosure hQ).isCentral_cliffordAlgebra
@@ -125,7 +120,7 @@ finite-dimensional central simple `K`-algebra. -/
 theorem isSimpleRing_of_even_finrank (hQ : Q.Nondegenerate) (heven : Even (finrank K V)) :
     IsSimpleRing (CliffordAlgebra Q) := by
   let : Invertible (2 : K) := invertibleOfNonzero (NeZero.ne (2 : K))
-  let := invertibleTwoSepClosure (K := K)
+  let := TauCeti.invertibleTwoOfRingHom (algebraMap K (SeparableClosure K))
   have h : IsSimpleRing (CliffordAlgebra (Q.baseChange (SeparableClosure K))) :=
     (polarizationSepClosure hQ).isSimpleRing_cliffordAlgebra
       (even_finrank_baseChange_sepClosure heven)

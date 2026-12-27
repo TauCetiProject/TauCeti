@@ -17,6 +17,10 @@ This file relates the two natural descriptions of the fraction field of a discre
 ring. Besides being the localization at all non-zero elements, it is the localization away from
 any uniformizer. This is what makes the induced map of spectra a principal open immersion.
 
+If `R'` is an algebra over a discrete valuation ring `R` that is not a field, but becomes one after
+inverting the image of a submonoid of `R`, then a uniformizer of `R` is not a unit of `R'`
+(`Irreducible.not_isUnit_algebraMap_of_isLocalization`).
+
 A group acting on a discrete valuation ring preserves its uniformizers up to units, so it moves
 each element of the fraction field by a unit of the ring
 (`IsDiscreteValuationRing.exists_smul_eq_units_smul`). In a vector space over the fraction field
@@ -26,17 +30,44 @@ membership in a submodule over the ring (`IsDiscreteValuationRing.smul_smul_mem_
 
 public section
 
+/-- A ring over a discrete valuation ring is a localization at the powers of a uniformizer exactly
+when it is a fraction field. Here uniformizers are expressed using Mathlib's equivalent
+`Irreducible` predicate. -/
+theorem Irreducible.isLocalizationAway_iff_isFractionRing {R K : Type*} [CommRing R] [IsDomain R]
+    [IsDiscreteValuationRing R] [CommSemiring K] [Algebra R K] {ϖ : R} (hϖ : Irreducible ϖ) :
+    IsLocalization.Away ϖ K ↔ IsFractionRing R K :=
+  IsLocalization.iff_of_le_of_exists_dvd _ _
+    (powers_le_nonZeroDivisors_of_noZeroDivisors hϖ.ne_zero) fun _ hx ↦
+      have ⟨n, hn⟩ :=
+        IsDiscreteValuationRing.associated_pow_irreducible (nonZeroDivisors.ne_zero hx) hϖ
+      ⟨ϖ ^ n, pow_mem (Submonoid.mem_powers ϖ) n, hn.dvd⟩
+
 /-- The fraction field of a discrete valuation ring is the localization away from any
 uniformizer. Here uniformizers are expressed using Mathlib's equivalent `Irreducible` predicate.
 -/
 lemma Irreducible.isLocalizationAway_fractionRing {R K : Type*} [CommRing R] [IsDomain R]
     [IsDiscreteValuationRing R] [CommSemiring K] [Algebra R K] [IsFractionRing R K]
     {ϖ : R} (hϖ : Irreducible ϖ) : IsLocalization.Away ϖ K :=
-  (IsLocalization.iff_of_le_of_exists_dvd _ _
-    (powers_le_nonZeroDivisors_of_noZeroDivisors hϖ.ne_zero) fun _ hx ↦
-      have ⟨n, hn⟩ :=
-        IsDiscreteValuationRing.associated_pow_irreducible (nonZeroDivisors.ne_zero hx) hϖ
-      ⟨ϖ ^ n, pow_mem (Submonoid.mem_powers ϖ) n, hn.dvd⟩).mpr inferInstance
+  hϖ.isLocalizationAway_iff_isFractionRing.mpr inferInstance
+
+/-- Let `R'` be an algebra over a discrete valuation ring `R`. If `R'` is not a field, but its
+localization at the image of a submonoid of `R` is one, then a uniformizer of `R` is not a unit of
+`R'`. -/
+theorem Irreducible.not_isUnit_algebraMap_of_isLocalization {R R' : Type*} [CommRing R] [IsDomain R]
+    [IsDiscreteValuationRing R] [CommRing R'] [Algebra R R'] {ϖ : R} (hϖ : Irreducible ϖ)
+    (hR' : ¬ IsField R') (S : Submonoid R) (K' : Type*) [Field K'] [Algebra R' K']
+    [IsLocalization (Algebra.algebraMapSubmonoid R' S) K'] : ¬ IsUnit (algebraMap R R' ϖ) := by
+  -- Otherwise the localization `K'` of `R'` at the image of `S` would be `R'` itself.
+  refine fun h ↦ hR' <|
+    (IsLocalization.atUnits R' (Algebra.algebraMapSubmonoid R' S) (S := K') ?_).toMulEquiv.isField
+      (Field.toIsField K')
+  rintro _ ⟨s, hs, rfl⟩
+  have hs₀ : s ≠ 0 := by
+    rintro rfl
+    simpa using IsLocalization.map_units K'
+      (⟨_, Algebra.mem_algebraMapSubmonoid_of_mem ⟨0, hs⟩⟩ : Algebra.algebraMapSubmonoid R' S)
+  obtain ⟨m, hm⟩ := IsDiscreteValuationRing.associated_pow_irreducible hs₀ hϖ
+  exact (hm.map (algebraMap R R')).isUnit_iff.mpr (by simpa using h.pow m)
 
 /-- A discrete valuation ring has an irreducible element (uniformizer) whose image in its
 fraction ring is a unit. -/

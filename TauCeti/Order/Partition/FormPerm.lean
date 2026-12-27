@@ -13,6 +13,8 @@ public import TauCeti.GroupTheory.Perm.Partition
 import Mathlib.Data.Finset.Sort
 import TauCeti.GroupTheory.Perm.SwapFactors
 import TauCeti.Order.Partition.Finpartition
+import TauCeti.Order.Partition.SameCycle
+import TauCeti.Order.Partition.Setoid
 
 /-!
 # The permutation of a finite partition in a linear order
@@ -372,26 +374,12 @@ variable [Fintype α] (P : Finpartition (univ : Finset α))
 included, is `P` itself. -/
 theorem ofSetoid_sameCycle_formPerm [DecidableRel (SameCycle.setoid P.formPerm)] :
     ofSetoid (SameCycle.setoid P.formPerm) = P :=
-  ext_of_part fun x hx => Finset.ext fun y => by
-    rw [mem_part_ofSetoid_iff_rel]
-    exact P.sameCycle_formPerm_iff hx
+  ofSetoid_eq_iff.2 fun x _ => P.sameCycle_formPerm_iff (mem_univ x)
 
 /-- The cycle lengths of the permutation of `P`, one for each fixed point included, are the
 sizes of the parts of `P`. -/
-theorem fullCycleType_formPerm : P.formPerm.fullCycleType = P.parts.val.map card := by
-  rw [fullCycleType_eq_map_card_filter P.formPerm P.part fun x y => by
-    rw [P.sameCycle_formPerm_iff (mem_univ x), P.mem_part_iff_part_eq_part (mem_univ y)
-      (mem_univ x), eq_comm]]
-  refine Multiset.map_congr (congrArg Finset.val ?_) fun B hB => ?_
-  · ext B
-    simp only [mem_image, mem_univ, true_and]
-    exact ⟨fun ⟨x, hx⟩ => hx ▸ P.part_mem.2 (mem_univ x), fun hB => by
-      obtain ⟨x, hx⟩ := P.nonempty_of_mem_parts hB
-      exact ⟨x, P.part_eq_of_mem hB hx⟩⟩
-  · congr 1
-    ext x
-    simp only [mem_filter, mem_univ, true_and]
-    exact P.part_eq_iff_mem hB
+theorem fullCycleType_formPerm : P.formPerm.fullCycleType = P.parts.val.map card :=
+  P.fullCycleType_eq_map_card_parts fun x _ => P.sameCycle_formPerm_iff (mem_univ x)
 
 /-- The lengths of the nontrivial cycles of the permutation of `P` are the sizes of the parts of
 `P` with at least two points. -/
