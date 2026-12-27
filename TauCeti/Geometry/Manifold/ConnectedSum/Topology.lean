@@ -41,6 +41,9 @@ connected manifolds, such as two closed `3`-manifolds, among the closed connecte
 
 ## Main results
 
+* `TauCeti.ConnectedSum.neckMap` and `TauCeti.ConnectedSum.range_neckMap`: the overlap is the
+  embedded punctured coordinate space.
+
 * `TauCeti.ConnectedSum.isPreconnected_puncture`: a preconnected space with the centre of a ball of
   dimension at least two removed is preconnected.
 * `TauCeti.ConnectedSum.pathConnectedSpace_puncture`: a locally path-connected preconnected
@@ -63,6 +66,30 @@ namespace TauCeti.ConnectedSum
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
   {M : Type*} [TopologicalSpace M] [T1Space M] {N : Type*} [TopologicalSpace N] [T1Space N]
   {e₁ : E → M} {e₂ : E → N}
+
+/-- The punctured coordinate-space map into the connected-sum neck, through its first summand. -/
+def neckMap (h₁ : IsOpenEmbedding e₁) : ({0}ᶜ : Set E) → ConnectedSum e₁ e₂ :=
+  fun v ↦ inl e₁ e₂ ⟨e₁ v, mem_puncture.2 (h₁.injective.ne v.property)⟩
+
+/-- The coordinate-space map into the neck is an embedding. -/
+theorem isEmbedding_neckMap (h₁ : IsOpenEmbedding e₁) (h₂ : IsOpenEmbedding e₂) :
+    IsEmbedding (neckMap (e₂ := e₂) h₁) := by
+  have he : IsEmbedding (fun v : ({0}ᶜ : Set E) ↦
+      (⟨e₁ v, mem_puncture.2 (h₁.injective.ne v.property)⟩ : puncture e₁)) :=
+    IsEmbedding.subtypeVal.of_comp_iff.mp (h₁.isEmbedding.comp IsEmbedding.subtypeVal)
+  exact (isOpenEmbedding_inl h₁ h₂).isEmbedding.comp he
+
+/-- The neck is exactly the overlap of the two native punctured summand inclusions. -/
+theorem range_neckMap (h₁ : IsOpenEmbedding e₁) (h₂ : IsOpenEmbedding e₂) :
+    range (neckMap (e₂ := e₂) h₁) = range (inl e₁ e₂) ∩ range (inr e₁ e₂) := by
+  ext z
+  constructor
+  · rintro ⟨v, rfl⟩
+    exact ⟨⟨_, rfl⟩, ⟨⟨_, apply_inversion_mem_puncture h₂.injective v.property⟩,
+      (inl_eq_inr (v : E) _ _).symm⟩⟩
+  · rintro ⟨⟨x, rfl⟩, y, hy⟩
+    obtain ⟨v, hv, hvx, -⟩ := (inl_eq_inr_iff h₁.injective).1 hy.symm
+    exact ⟨⟨v, hv⟩, congrArg (inl e₁ e₂) (Subtype.ext hvx)⟩
 
 omit [InnerProductSpace ℝ E] in
 /-- **Removing the centre of a ball keeps a space preconnected**, when the ball `e : E → M` is an

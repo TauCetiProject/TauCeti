@@ -52,27 +52,6 @@ variable {E M N : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
   [TopologicalSpace M] [T1Space M] [TopologicalSpace N] [T1Space N]
   {e₁ : E → M} {e₂ : E → N}
 
-private def neckMap (h₁ : IsOpenEmbedding e₁) : ({0}ᶜ : Set E) → ConnectedSum e₁ e₂ :=
-  fun v ↦ inl e₁ e₂ ⟨e₁ v, mem_puncture.2 (h₁.injective.ne v.property)⟩
-
-private theorem isEmbedding_neckMap (h₁ : IsOpenEmbedding e₁) (h₂ : IsOpenEmbedding e₂) :
-    IsEmbedding (neckMap (e₂ := e₂) h₁) := by
-  have he : IsEmbedding (fun v : ({0}ᶜ : Set E) ↦
-      (⟨e₁ v, mem_puncture.2 (h₁.injective.ne v.property)⟩ : puncture e₁)) :=
-    IsEmbedding.subtypeVal.of_comp_iff.mp (h₁.isEmbedding.comp IsEmbedding.subtypeVal)
-  exact (isOpenEmbedding_inl h₁ h₂).isEmbedding.comp he
-
-private theorem range_neckMap (h₁ : IsOpenEmbedding e₁) (h₂ : IsOpenEmbedding e₂) :
-    range (neckMap (e₂ := e₂) h₁) = range (inl e₁ e₂) ∩ range (inr e₁ e₂) := by
-  ext z
-  constructor
-  · rintro ⟨v, rfl⟩
-    exact ⟨⟨_, rfl⟩, ⟨⟨_, apply_inversion_mem_puncture h₂.injective v.property⟩,
-      (inl_eq_inr (v : E) _ _).symm⟩⟩
-  · rintro ⟨⟨x, rfl⟩, y, hy⟩
-    obtain ⟨v, hv, hvx, -⟩ := (inl_eq_inr_iff h₁.injective).1 hy.symm
-    exact ⟨⟨v, hv⟩, congrArg (inl e₁ e₂) (Subtype.ext hvx)⟩
-
 /-- The overlap of the two punctured summands is simply connected in dimension at least three.
 It is the embedded punctured coordinate space. -/
 theorem isSimplyConnected_range_inl_inter_range_inr (h : 2 < Module.rank ℝ E)
