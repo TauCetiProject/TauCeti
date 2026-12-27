@@ -10,6 +10,7 @@ public import TauCeti.AlgebraicTopology.FundamentalGroup.OfCurve
 public import TauCeti.Geometry.Manifold.FiberBundle.Principal.Connection.Flat
 import Mathlib.Analysis.Convex.Contractible
 import TauCeti.Geometry.Manifold.Topology
+import TauCeti.Topology.Path.Basic
 
 /-!
 # The holonomy representation of a flat connection
@@ -206,7 +207,7 @@ theorem _root_.Continuous.exists_isHorizontalSectionOn_mem_image_mk_of_continuou
     refine tendsto_nhds_generateFrom_iff.2 ?_
     rintro _ ⟨ξ, U, hU, hξ, rfl⟩ hx
     exact (hn ⟨ξ, U, hU, hξ, hx⟩).elim
-  exact hb (specializes_iff_eq.1 (hy.map hp))
+  exact hb ((proj_mk y).symm.trans (specializes_iff_eq.1 (hy.map hp)))
 
 /-- A continuous lift for the leaf topology is locally a horizontal section composed with the
 underlying map, provided the leaf projection is continuous. -/
@@ -272,8 +273,8 @@ theorem toTotalSpace_smul (g : Gᵐᵒᵖ) (x : WithHorizontalLeafTopology A) :
   rfl
 
 @[simp]
-theorem proj_smul (g : Gᵐᵒᵖ) (x : WithHorizontalLeafTopology A) : proj (g • x) = proj x :=
-  ManifoldTotalSpace.proj_smul g x.toTotalSpace
+theorem proj_smul (g : Gᵐᵒᵖ) (x : WithHorizontalLeafTopology A) : proj (g • x) = proj x := by
+  simp only [proj_def, toTotalSpace_smul, ManifoldTotalSpace.proj_smul]
 
 /-! ### Horizontal maps are continuous for the leaf topology -/
 
@@ -407,7 +408,8 @@ theorem continuous_toTotalSpace
     Continuous (toTotalSpace : WithHorizontalLeafTopology A → ManifoldTotalSpace G P) := by
   refine continuous_def.2 fun W hW ↦ isOpen_iff_mem_nhds.2 fun x hx ↦ ?_
   obtain ⟨U, hU, hbU, s, hs, hsx⟩ := hsec x.toTotalSpace
-  have hsW : s (proj x) ∈ W := by rw [proj_def, hsx]; exact hx
+  rw [← proj_def] at hbU hsx
+  have hsW : s (proj x) ∈ W := by rw [hsx]; exact hx
   -- The image of `s` over the open set `U ∩ s⁻¹(W)` is a neighbourhood of `x` inside `W`.
   have hV : IsOpen (U ∩ s ⁻¹' W) := hs.contMDiffOn.continuousOn.isOpen_inter_preimage hU hW
   refine Filter.mem_of_superset ((isOpen_image_mk (hs.mono inter_subset_left) hV).mem_nhds
@@ -429,11 +431,12 @@ theorem isQuotientCoveringMap_proj_of_continuous [PrincipalBundle G P] (hA : IsC
       simp only [proj_mk]
       rwa [image_congr (fun b hb ↦ hs.proj_apply b hb), image_id']
     · obtain ⟨x, hx⟩ := ManifoldTotalSpace.proj_surjective G P b
-      exact ⟨⟨x⟩, hx⟩
+      exact ⟨⟨x⟩, (proj_mk x).trans hx⟩
   continuous_const_smul := continuous_const_smul hA
   apply_eq_iff_mem_orbit {e₁ e₂} := by
     refine ⟨fun h ↦ ?_, ?_⟩
-    · obtain ⟨g, hg⟩ := exists_op_smul_eq_of_proj_eq h.symm
+    · rw [proj_def, proj_def] at h
+      obtain ⟨g, hg⟩ := exists_op_smul_eq_of_proj_eq h.symm
       exact ⟨op g, WithHorizontalLeafTopology.ext hg⟩
     · rintro ⟨g, rfl⟩
       exact proj_smul g e₂
@@ -458,8 +461,9 @@ theorem isQuotientCoveringMap_proj [PrincipalBundle G P] [FiniteDimensional ℝ 
     (hA : IsConnectionForm A) (hF : gaugeCurvature β A = 0) :
     IsQuotientCoveringMap (proj : WithHorizontalLeafTopology A → B) Gᵐᵒᵖ :=
   isQuotientCoveringMap_proj_of_continuous hA <|
-    (ManifoldTotalSpace.contMDiff_proj ∞ G P IB IG).continuous.comp
-      (continuous_toTotalSpace (hA.exists_isHorizontalSectionOn_of_gaugeCurvature_eq_zero hF))
+    Continuous.congr ((ManifoldTotalSpace.contMDiff_proj ∞ G P IB IG).continuous.comp
+      (continuous_toTotalSpace (hA.exists_isHorizontalSectionOn_of_gaugeCurvature_eq_zero hF)))
+      fun x ↦ (proj_def x).symm
 
 /-! ### Parallel transport along continuous paths -/
 
@@ -474,10 +478,12 @@ theorem _root_.IsCoveringMap.proj_horizontalLift
     (hx₀ : ManifoldTotalSpace.proj G P x₀ = c s) (t : ℝ) :
     ManifoldTotalSpace.proj G P (horizontalLift A c s x₀ t) = c t := by
   obtain ⟨F, hFs, hFc⟩ :=
-    (hp.existsUnique_continuousMap_lifts ⟨c, hc.continuous⟩ s ⟨x₀⟩ hx₀).exists
+    (hp.existsUnique_continuousMap_lifts ⟨c, hc.continuous⟩ s ⟨x₀⟩
+      ((proj_mk x₀).trans hx₀)).exists
   let f := toTotalSpace ∘ F
   have hf : Continuous fun u ↦ (⟨f u⟩ : WithHorizontalLeafTopology A) := F.continuous
-  have hfc : ∀ u, ManifoldTotalSpace.proj G P (f u) = c u := congrFun hFc
+  have hfc : ∀ u, ManifoldTotalSpace.proj G P (f u) = c u := fun u ↦
+    (proj_def (F u)).symm.trans (congrFun hFc u)
   have hd : MDifferentiable 𝓘(ℝ, ℝ) (IB.prod IG) f := fun u ↦ by
     obtain ⟨ξ, U, hU, hu, hξ, h⟩ :=
       hp.continuous.exists_isHorizontalSectionOn_eventuallyEq_of_continuous_mk hf hfc u
@@ -521,7 +527,8 @@ covering, read through the free right action on the fibre of `x₀`. -/
 def holonomy (hp : IsQuotientCoveringMap (proj : WithHorizontalLeafTopology A → B) Gᵐᵒᵖ)
     {b : B} (x₀ : ManifoldTotalSpace G P) (hx₀ : ManifoldTotalSpace.proj G P x₀ = b) :
     FundamentalGroup B b →* G :=
-  (MulEquiv.opOp G).symm.toMonoidHom.comp (hp.fundamentalGroupToMulOpposite ⟨⟨x₀⟩, hx₀⟩)
+  (MulEquiv.opOp G).symm.toMonoidHom.comp
+    (hp.fundamentalGroupToMulOpposite ⟨⟨x₀⟩, (proj_mk x₀).trans hx₀⟩)
 
 /-- Equal forms have equal holonomy representations for any proofs that their leaf projections
 are quotient coverings for the right action of `G`. -/
@@ -543,7 +550,7 @@ theorem holonomy_eq_iff
     holonomy hp x₀ hx₀ (FundamentalGroup.fromPath (.mk γ)) = g ↔ Γ 1 = ⟨op g • x₀⟩ := by
   simp only [holonomy, MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom, MulEquiv.symm_apply_eq]
   rw [IsQuotientCoveringMap.fundamentalGroupToMulOpposite_apply_eq_iff,
-    hp.isCoveringMap.monodromy_eq_apply_one hΓ (e := ⟨⟨x₀⟩, hx₀⟩) hΓ₀]
+    hp.isCoveringMap.monodromy_eq_apply_one hΓ (e := ⟨⟨x₀⟩, (proj_mk x₀).trans hx₀⟩) hΓ₀]
   simp [eq_comm]
 
 /-- **The holonomy representation is read off from the monodromy**: the holonomy of `γ` based at
@@ -579,14 +586,14 @@ theorem holonomy_op_smul
     (γ : FundamentalGroup B b) :
     holonomy hp (op g • x₀) ((ManifoldTotalSpace.proj_smul _ x₀).trans hx₀) γ =
       g⁻¹ * holonomy hp x₀ hx₀ γ * g := by
-  have h := hp.fundamentalGroupToMulOpposite_toPermFiber (g := op g) (e := ⟨⟨x₀⟩, hx₀⟩)
-    (γ := γ)
-  have he : hp.toPermFiber b (op g) ⟨⟨x₀⟩, hx₀⟩ =
-      ⟨⟨op g • x₀⟩, (ManifoldTotalSpace.proj_smul _ x₀).trans hx₀⟩ :=
+  have hx : proj (⟨x₀⟩ : WithHorizontalLeafTopology A) = b := (proj_mk x₀).trans hx₀
+  have h := hp.fundamentalGroupToMulOpposite_toPermFiber (g := op g) (e := ⟨⟨x₀⟩, hx⟩) (γ := γ)
+  have he : hp.toPermFiber b (op g) ⟨⟨x₀⟩, hx⟩ =
+      ⟨⟨op g • x₀⟩, (proj_mk _).trans ((ManifoldTotalSpace.proj_smul _ x₀).trans hx₀)⟩ :=
     Subtype.ext (by simp)
   rw [he] at h
   simp only [holonomy, MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom, h]
-  generalize hp.fundamentalGroupToMulOpposite ⟨⟨x₀⟩, hx₀⟩ γ = a
+  generalize hp.fundamentalGroupToMulOpposite ⟨⟨x₀⟩, hx⟩ γ = a
   simp [mul_assoc]
 
 end Holonomy
@@ -633,7 +640,8 @@ theorem holonomy_ofCurve_of_proj_horizontalLift (hA : IsConnectionForm A)
       hcont.comp (show Continuous fun u : I ↦ s + u * (t - s) by fun_prop)⟩
   rw [FundamentalGroup.ofCurve_eq_fromPath]
   refine (holonomy_eq_iff hp hx₀ (Γ := Γ) ?_ (by simp [Γ])).2 ?_
-  · exact funext hproj
+  · funext u
+    simpa only [Γ, comp_apply, ContinuousMap.coe_mk, proj_mk, Path.ofLine_apply] using hproj u
   · simp [Γ, horizontalLift_eq_op_holonomy_smul (ht.trans hs.symm)]
 
 /-- **The holonomy representation at the loop class of a differentiable curve.** Suppose
@@ -677,9 +685,11 @@ theorem horizontalLift_eq_of_homotopic {b' : B} {γ γ' : Path b b'}
     have hne {u : B} (hu : u = b) : ManifoldTotalSpace.proj G P x₀ ≠ u :=
       fun h ↦ hx₀ (h.trans hu)
     rw [horizontalLift_of_proj_ne A c 0 _ (hne hc₀), horizontalLift_of_proj_ne A c' 0 _ (hne hc₀')]
+  have hx : WithHorizontalLeafTopology.proj (⟨x₀⟩ : WithHorizontalLeafTopology A) = b :=
+    (WithHorizontalLeafTopology.proj_mk x₀).trans hx₀
   have he := hp.liftPath_apply_one_eq_of_homotopicRel
     (γ₀ := γ.toContinuousMap) (γ₁ := γ'.toContinuousMap) h ⟨x₀⟩
-    (γ.source.trans hx₀.symm) (γ'.source.trans hx₀.symm)
+    (γ.source.trans hx.symm) (γ'.source.trans hx.symm)
   rw [WithHorizontalLeafTopology.liftPath_apply_eq_mk_horizontalLift hA hp hc hγc,
     WithHorizontalLeafTopology.liftPath_apply_eq_mk_horizontalLift hA hp hc' hγc',
     Set.Icc.coe_one] at he
