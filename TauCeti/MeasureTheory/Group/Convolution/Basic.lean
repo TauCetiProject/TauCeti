@@ -9,6 +9,7 @@ public import Mathlib.Analysis.RCLike.Basic
 public import Mathlib.MeasureTheory.Integral.Prod
 import Mathlib.MeasureTheory.Group.Integral
 import Mathlib.MeasureTheory.Group.Prod
+import TauCeti.MeasureTheory.Group.Convolution.Support
 import TauCeti.MeasureTheory.Group.Opposite
 
 /-!
@@ -45,6 +46,15 @@ the convolutions of Mathlib in `TauCeti.MeasureTheory.Group.Convolution.Comparis
 * `MeasureTheory.mconvolution_comp_mul_left`, `MeasureTheory.mconvolution_comp_mul_right`:
   convolution commutes with left translation of the first factor and with right translation of
   the second.
+* `MeasureTheory.mconvolution_apply_inv`: `(f ⋆ₘ[μ] g) x⁻¹` is the convolution of the inverted
+  factors in the opposite order, evaluated at `x`.
+* `MeasureTheory.const_mconvolution`, `MeasureTheory.const_mconvolution_of_isInvInvariant`:
+  convolving a constant `c` with `g` gives the constant `c * ∫ y, g y⁻¹ ∂μ` for a left-invariant
+  measure, which is `c * ∫ g` when the measure is also inversion invariant.
+* `MeasureTheory.support_mconvolution_subset`: `f ⋆ₘ[μ] g` is supported in
+  `support f * support g`.
+* `Set.indicator_one_mul_indicator_one_inv_mul`: the integrand `y ↦ 1_A y * 1_B (y⁻¹ * x)` of
+  the convolution of two indicators is the indicator of `A ∩ x • B⁻¹`.
 * `MeasureTheory.mconvolution_map_op_apply`: convolution on the opposite group `Gᵐᵒᵖ` with respect
   to `μ.map MulOpposite.op` reverses the factors.
 * `MeasureTheory.mconvolution_assoc_apply`: pointwise associativity
@@ -203,6 +213,52 @@ theorem mconvolution_comp_mul_left [MeasurableMul G] [μ.IsMulLeftInvariant] (x 
   rw [← integral_mul_left_eq_self (fun z ↦ f z * g (z⁻¹ * (x * y))) x]
   simp [mul_assoc]
 
+/-- Inverting the point at which a convolution is evaluated exchanges its factors and inverts
+both of them: `(f ⋆ₘ[μ] g) x⁻¹ = ((fun y ↦ g y⁻¹) ⋆ₘ[μ] fun y ↦ f y⁻¹) x` for a left-invariant
+measure. -/
+theorem mconvolution_apply_inv [MeasurableMul G] [μ.IsMulLeftInvariant] (f g : G → 𝕜) (x : G) :
+    (f ⋆ₘ[μ] g) x⁻¹ = ((fun y ↦ g y⁻¹) ⋆ₘ[μ] fun y ↦ f y⁻¹) x := by
+  rw [mconvolution_def, mconvolution_def,
+    ← integral_mul_left_eq_self (fun y ↦ g y⁻¹ * f (y⁻¹ * x)⁻¹) x]
+  refine integral_congr_ae (.of_forall fun y ↦ ?_)
+  simp only [mul_inv_rev, inv_inv, inv_mul_cancel_left, mul_comm (f y)]
+
+/-- Convolving a constant function `c` with `g` gives the constant `c * ∫ y, g y⁻¹ ∂μ`, for a
+left-invariant measure. -/
+theorem const_mconvolution [MeasurableMul G] [μ.IsMulLeftInvariant] (c : 𝕜) (g : G → 𝕜) :
+    ((fun _ ↦ c) ⋆ₘ[μ] g) = fun _ ↦ c * ∫ y, g y⁻¹ ∂μ := by
+  ext x
+  rw [mconvolution_def, integral_const_mul, ← integral_mul_left_eq_self (fun y ↦ g (y⁻¹ * x)) x]
+  simp
+
+/-- Convolving a constant function `c` with `g` gives the constant `c * ∫ g`, for a measure
+invariant under left translation and inversion. -/
+@[simp]
+theorem const_mconvolution_of_isInvInvariant [MeasurableMul G] [MeasurableInv G]
+    [μ.IsMulLeftInvariant] [μ.IsInvInvariant] (c : 𝕜) (g : G → 𝕜) :
+    ((fun _ ↦ c) ⋆ₘ[μ] g) = fun _ ↦ c * ∫ y, g y ∂μ := by
+  rw [const_mconvolution, integral_inv_eq_self g μ]
+
+open scoped Pointwise in
+/-- The convolution `f ⋆ₘ[μ] g` vanishes off the pointwise product `support f * support g`. -/
+theorem support_mconvolution_subset (f g : G → 𝕜) (μ : Measure G) :
+    Function.support (f ⋆ₘ[μ] g) ⊆ Function.support f * Function.support g := by
+  rw [show f ⋆ₘ[μ] g = fun x ↦ ∫ y, f y * g (y⁻¹ * x) ∂μ from funext mconvolution_def]
+  exact TauCeti.support_integral_subset_mul μ fun _ _ h ↦
+    ⟨left_ne_zero_of_mul h, right_ne_zero_of_mul h⟩
+
+open scoped Pointwise in
+/-- The integrand `y ↦ 1_A y * 1_B (y⁻¹ * x)` of the convolution of the indicators of `A` and `B`
+at `x` is the indicator of `A ∩ x • B⁻¹`, the set of `a ∈ A` with `a⁻¹ * x ∈ B`. -/
+theorem _root_.Set.indicator_one_mul_indicator_one_inv_mul {M₀ : Type*} [MulZeroOneClass M₀]
+    (A B : Set G) (x : G) :
+    (fun y ↦ A.indicator (1 : G → M₀) y * B.indicator 1 (y⁻¹ * x)) =
+      (A ∩ x • B⁻¹).indicator 1 := by
+  ext y
+  rw [Set.inter_indicator_one, Pi.mul_apply]
+  congr 1
+  exact Set.indicator_const_eq_indicator_const (by simp [Set.mem_smul_set_iff_inv_smul_mem])
+
 /-- Convolution on the opposite group `Gᵐᵒᵖ` with respect to `μ.map MulOpposite.op` reverses the
 factors: `((g ∘ unop) ⋆ₘ[μ.map op] (f ∘ unop)) (op y) = (f ⋆ₘ[μ] g) y`. -/
 theorem mconvolution_map_op_apply [MeasurableMul G] [MeasurableInv G] [μ.IsMulLeftInvariant]
@@ -216,7 +272,7 @@ theorem mconvolution_map_op_apply [MeasurableMul G] [MeasurableInv G] [μ.IsMulL
   refine integral_congr_ae (.of_forall fun u ↦ ?_)
   simp only [Function.comp_apply, div_eq_mul_inv, mul_inv_rev, inv_inv, ← MulOpposite.op_inv,
     ← MulOpposite.op_mul, MulOpposite.unop_op]
-  rw [mul_assoc, inv_mul_cancel, mul_one, mul_comm]
+  rw [inv_mul_cancel_right u y, mul_comm (f (y * u⁻¹)) (g u)]
 
 variable [SFinite μ] [SFinite ν]
 

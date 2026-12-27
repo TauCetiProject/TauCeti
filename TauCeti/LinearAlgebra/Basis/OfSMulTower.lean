@@ -7,6 +7,8 @@ module
 
 public import Mathlib.LinearAlgebra.Basis.Defs
 import Mathlib.LinearAlgebra.Finsupp.VectorSpace
+import TauCeti.LinearAlgebra.Basis.Basic
+import TauCeti.LinearAlgebra.Basis.OfTriangular
 
 /-!
 # Recognizing a basis over a larger ring
@@ -14,11 +16,14 @@ import Mathlib.LinearAlgebra.Finsupp.VectorSpace
 Let `R` act on a ring `S`, and let `S` act on `M` compatibly. If `b` is a basis of `S` over `R` and
 `v` is a basis of `M` over `S`, then the products `b j • v i` form a basis of `M` over `R`
 (`Module.Basis.smulTower'`). This file proves the converse: if these products form a basis of `M`
-over `R`, then `v` is a basis of `M` over `S`. Neither ring has to be commutative.
+over `R`, then `v` is a basis of `M` over `S`. It is enough that the products are related to a basis
+of `M` over `R` by a unitriangular change of coordinates. Neither ring has to be commutative.
 
 ## Main definitions
 
 * `Module.Basis.ofSMulTower'`: the family `v`, as a basis of `M` over `S`.
+* `Module.Basis.ofSMulTowerOfTriangular`: the same, if the products `b j • v i` are a unitriangular
+  modification of a basis of `M` over `R`.
 -/
 
 public section
@@ -53,5 +58,33 @@ noncomputable def ofSMulTower' (h : ∀ i j, c (i, j) = b j • v i) : Basis ι 
 theorem ofSMulTower'_apply (h : ∀ i j, c (i, j) = b j • v i) (i : ι) :
     b.ofSMulTower' c v h i = v i := by
   simp [ofSMulTower']
+
+section Triangular
+
+variable {R S M ι κ α : Type*} [Ring R] [Semiring S] [AddCommGroup M] [Module R S] [Module S M]
+  [Module R M] [IsScalarTower R S M] [Preorder α] [WellFoundedLT α]
+  (b : Basis κ R S) (c : Basis (ι × κ) R M) (v : ι → M) (f : ι × κ → α)
+
+/-- **A triangular form of `Module.Basis.ofSMulTower'`.** Let `b` be a basis of `S` over `R` and `c`
+a basis of `M` over `R` indexed by pairs, and let `f` rank the pairs by a well-founded preorder. If
+each product `b j • v i` is `c (i, j)` plus a combination of basis vectors of smaller rank, then the
+family `v` is a basis of `M` over `S`. -/
+noncomputable def ofSMulTowerOfTriangular
+    (h : ∀ i j x, ¬ f x < f (i, j) → c.repr (b j • v i) x = Finsupp.single (i, j) 1 x) :
+    Basis ι S M :=
+  b.ofSMulTower' (c.ofTriangular (u := fun _ ↦ 1) (v := fun x ↦ b x.2 • v x.1) f
+    (fun _ ↦ isUnit_one) fun x ↦ by
+      rw [mem_span_image_iff_repr_eq_zero]
+      intro y hy
+      rw [one_smul, map_sub, sub_apply, repr_self, h _ _ _ hy, sub_self]) v
+    fun _ _ ↦ ofTriangular_apply ..
+
+@[simp]
+theorem ofSMulTowerOfTriangular_apply
+    (h : ∀ i j x, ¬ f x < f (i, j) → c.repr (b j • v i) x = Finsupp.single (i, j) 1 x) (i : ι) :
+    b.ofSMulTowerOfTriangular c v f h i = v i :=
+  ofSMulTower'_apply ..
+
+end Triangular
 
 end Module.Basis

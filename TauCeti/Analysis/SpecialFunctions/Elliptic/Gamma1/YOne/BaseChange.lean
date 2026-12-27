@@ -5,12 +5,16 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.AlgebraicGeometry.Morphisms.Smooth.Regular
 public import TauCeti.AlgebraicGeometry.Scheme.SectionValue
 public import TauCeti.Analysis.SpecialFunctions.Elliptic.Gamma1.YOne.Basic
+import Mathlib.AlgebraicGeometry.AlgClosed.Basic
 import Mathlib.Analysis.Complex.Polynomial.Basic
 import TauCeti.AlgebraicGeometry.Limits.Affine.Product
 import TauCeti.AlgebraicGeometry.ModularCurve.YOne.BaseChange
 import TauCeti.AlgebraicGeometry.Morphisms.Smooth.DensePoints
+import TauCeti.AlgebraicGeometry.Morphisms.Smooth.RelativeDimension
+import TauCeti.AlgebraicGeometry.RationalPoint.ClosedPoint
 
 /-!
 # The complex curve `Y₁(N)_ℂ` and its points `u₁(z)`
@@ -33,7 +37,12 @@ are dense, so a regular function is determined by its values at the points `u₁
 ## Main results
 
 * `TauCeti.smooth_complexYOne_over`: the scheme `Y₁(N)_ℂ` is smooth over `ℂ`.
+* `TauCeti.smoothOfRelativeDimension_one_complexYOne_over`: for `N ≠ 0` it is smooth of
+  relative dimension one over `ℂ` (and empty for `N < 4`).
 * `TauCeti.exists_complexYOnePoint_eq`: every point of `Y₁(N)_ℂ` over `ℂ` is `u₁(z)` for some `z`.
+* `TauCeti.exists_complexYOnePoint_apply_eq`: the closed points of `Y₁(N)_ℂ` are the `u₁(z)`.
+* `TauCeti.isDiscreteValuationRing_stalk_complexYOnePoint`: the local ring at `u₁(z)` is a discrete
+  valuation ring.
 * `TauCeti.exactOrderToComplexYOne_eq_iff_exists_smul_eq` and
   `TauCeti.exists_exactOrderToComplexYOne_eq`: the points of `Y₁(N)_ℂ` over `ℂ` are the isomorphism
   classes of complex elliptic curves with a point of exact order `N`.
@@ -49,8 +58,9 @@ are dense, so a regular function is determined by its values at the points `u₁
 
 public section
 
-open CategoryTheory Limits AlgebraicGeometry CongruenceSubgroup UpperHalfPlane
-open TauCeti.AlgebraicGeometry.UniversalTate TauCeti.PointedWeierstrassCurve
+open CategoryTheory Limits AlgebraicGeometry CongruenceSubgroup UpperHalfPlane IsLocalRing
+open TauCeti.AlgebraicGeometry TauCeti.AlgebraicGeometry.UniversalTate
+open TauCeti.PointedWeierstrassCurve
 
 namespace TauCeti
 
@@ -67,6 +77,12 @@ noncomputable instance (N : ℕ) : (complexYOne N).Over (Spec (.of ℂ)) :=
 theorem complexYOne_over (N : ℕ) : complexYOne N ↘ Spec (.of ℂ) = prod.fst :=
   (rfl)
 
+/-- For `N ≠ 0` the scheme `Y₁(N)_ℂ` is smooth of relative dimension one over `ℂ`. -/
+theorem smoothOfRelativeDimension_one_complexYOne_over {N : ℕ} (hN : N ≠ 0) :
+    SmoothOfRelativeDimension 1 (complexYOne N ↘ Spec (.of ℂ)) :=
+  smoothOfRelativeDimension_one_prod_fst_yOne fun b ↦
+    (Spec.natCast_residueField_ne_zero_iff b).2 (Nat.cast_ne_zero.2 hN)
+
 /-- The scheme `Y₁(N)_ℂ` is smooth over `ℂ`. For `N ≥ 4` it is a curve; for `N = 0` it is the base
 change of `Spec ℤ[A, B][Δ⁻¹]`. -/
 instance smooth_complexYOne_over (N : ℕ) : Smooth (complexYOne N ↘ Spec (.of ℂ)) := by
@@ -76,8 +92,11 @@ instance smooth_complexYOne_over (N : ℕ) : Smooth (complexYOne N ↘ Spec (.of
       infer_instance
     exact MorphismProperty.of_isPullback (P := @Smooth)
       (IsPullback.of_hasBinaryProduct' _ _).flip this
-  · exact (smoothOfRelativeDimension_one_prod_fst_yOne fun b ↦
-      (Spec.natCast_residueField_ne_zero_iff b).2 (Nat.cast_ne_zero.2 hN)).smooth
+  · exact (smoothOfRelativeDimension_one_complexYOne_over hN).smooth
+
+/-- The scheme `Y₁(N)_ℂ` is locally Noetherian, being locally of finite type over `ℂ`. -/
+instance isLocallyNoetherian_complexYOne (N : ℕ) : IsLocallyNoetherian (complexYOne N) :=
+  LocallyOfFiniteType.isLocallyNoetherian (complexYOne N ↘ Spec (.of ℂ))
 
 variable {N : ℕ}
 
@@ -103,6 +122,31 @@ theorem exists_complexYOnePoint_eq (hN : 4 ≤ N) {x : Spec (.of ℂ) ⟶ comple
   obtain ⟨q, hq⟩ := (gamma1QuotientEquivYOnePoints N hN).surjective (x ≫ prod.snd)
   obtain ⟨z, rfl⟩ := Quotient.exists_rep q
   exact ⟨z, by ext1 <;> simp [hx, hq]⟩
+
+/-! ### The closed points of `Y₁(N)_ℂ` -/
+
+/-- The point `u₁(z)` of `Y₁(N)_ℂ` is closed. -/
+theorem isClosed_singleton_complexYOnePoint (hN : 4 ≤ N) (z : ℍ) :
+    IsClosed {complexYOnePoint hN z (closedPoint ℂ)} := by
+  refine Scheme.Hom.isClosed_singleton_apply_closedPoint (L := ℂ) (complexYOne N ↘ Spec (.of ℂ)) ?_
+  simp [Spec.algebraMap]
+
+/-- Every closed point of `Y₁(N)_ℂ` is `u₁(z)` for some `z ∈ ℍ`. -/
+theorem exists_complexYOnePoint_apply_eq (hN : 4 ≤ N) {x : complexYOne N} (hx : IsClosed {x}) :
+    ∃ z, complexYOnePoint hN z (closedPoint ℂ) = x := by
+  let f : complexYOne N ⟶ Spec (.of ℂ) := complexYOne N ↘ Spec (.of ℂ)
+  obtain ⟨z, hz⟩ := exists_complexYOnePoint_eq hN (pointOfClosedPoint_comp f x hx)
+  exact ⟨z, hz ▸ pointOfClosedPoint_apply f x hx _⟩
+
+/-- The local ring of `Y₁(N)_ℂ` at `u₁(z)` is a discrete valuation ring. -/
+theorem isDiscreteValuationRing_stalk_complexYOnePoint (hN : 4 ≤ N) (z : ℍ) :
+    haveI := isRegularLocalRing_stalk_of_smooth (complexYOne N ↘ Spec (.of ℂ))
+      (complexYOnePoint hN z (closedPoint ℂ))
+    IsDiscreteValuationRing
+      ((complexYOne N).presheaf.stalk (complexYOnePoint hN z (closedPoint ℂ))) := by
+  have := smoothOfRelativeDimension_one_complexYOne_over (N := N) (by omega)
+  exact isDiscreteValuationRing_stalk_of_isClosed_of_smoothOfRelativeDimension
+    (complexYOne N ↘ Spec (.of ℂ)) (isClosed_singleton_complexYOnePoint hN z)
 
 /-! ### The point of `Y₁(N)_ℂ` of an elliptic curve with a point of exact order `N` -/
 

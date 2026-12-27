@@ -46,8 +46,9 @@ values, and represents every function harmonic in the ball and continuous on its
 * `TauCeti.harmonicOnNhd_rescaledBallPoissonIntegral`: the Poisson integral is harmonic off the
   sphere.
 * `TauCeti.rescaledBallPoissonIntegral_const`, `TauCeti.rescaledBallPoissonIntegral_add`,
-  `TauCeti.rescaledBallPoissonIntegral_smul`, `TauCeti.rescaledBallPoissonIntegral_mono`: it is a
-  positive linear operator preserving constants.
+  `TauCeti.rescaledBallPoissonIntegral_smul`, `TauCeti.rescaledBallPoissonIntegral_mono`,
+  `TauCeti.rescaledBallPoissonIntegral_mono_ae`: it is a positive linear operator preserving
+  constants.
 * `TauCeti.tendsto_rescaledBallPoissonIntegral_of_tendsto_lintegral`,
   `TauCeti.tendsto_rescaledBallPoissonIntegral_of_dominated`: continuity in the boundary data.
 * `TauCeti.tendsto_rescaledBallPoissonIntegral`: the Poisson integral of continuous boundary data
@@ -226,6 +227,23 @@ theorem rescaledBallPoissonIntegral_const (hn : n ≠ 0) {c x : EuclideanSpace �
   rw [rescaledBallPoissonIntegral_def]
   exact ballPoissonIntegral_const hn (mem_ball_zero_iff.1 (inv_smul_sub_mem_ball_zero_one hx)) a
 
+/-- The Poisson integral of `ball c R` preserves almost-everywhere order on the sphere between
+data integrable there, at every point of the open ball. The sphere is parametrized by
+`θ ↦ c + R • θ`, as in the definition. -/
+theorem rescaledBallPoissonIntegral_mono_ae {c x : EuclideanSpace ℝ (Fin n)} {R : ℝ}
+    {g₁ g₂ : EuclideanSpace ℝ (Fin n) → ℝ}
+    (hg₁ : Integrable (fun θ : sphere (0 : EuclideanSpace ℝ (Fin n)) 1 ↦ g₁ (c + R • (θ : _)))
+      volume.toSphere)
+    (hg₂ : Integrable (fun θ : sphere (0 : EuclideanSpace ℝ (Fin n)) 1 ↦ g₂ (c + R • (θ : _)))
+      volume.toSphere)
+    (hle : ∀ᵐ θ : sphere (0 : EuclideanSpace ℝ (Fin n)) 1 ∂volume.toSphere,
+      g₁ (c + R • (θ : _)) ≤ g₂ (c + R • (θ : _)))
+    (hx : x ∈ ball c R) :
+    rescaledBallPoissonIntegral c R g₁ x ≤ rescaledBallPoissonIntegral c R g₂ x := by
+  simp only [rescaledBallPoissonIntegral_def]
+  exact ballPoissonIntegral_mono_ae hg₁ hg₂ hle
+    (mem_ball_zero_iff.1 (inv_smul_sub_mem_ball_zero_one hx))
+
 /-- The Poisson integral of `ball c R` preserves order between data integrable on the sphere, at
 every point of the open ball. -/
 theorem rescaledBallPoissonIntegral_mono {c x : EuclideanSpace ℝ (Fin n)} {R : ℝ}
@@ -235,11 +253,9 @@ theorem rescaledBallPoissonIntegral_mono {c x : EuclideanSpace ℝ (Fin n)} {R :
     (hg₂ : Integrable (fun θ : sphere (0 : EuclideanSpace ℝ (Fin n)) 1 ↦ g₂ (c + R • (θ : _)))
       volume.toSphere)
     (hle : ∀ y ∈ sphere c R, g₁ y ≤ g₂ y) (hx : x ∈ ball c R) :
-    rescaledBallPoissonIntegral c R g₁ x ≤ rescaledBallPoissonIntegral c R g₂ x := by
-  have hR : 0 < R := pos_of_mem_ball hx
-  simp only [rescaledBallPoissonIntegral_def]
-  exact ballPoissonIntegral_mono hg₁ hg₂ (fun θ ↦ hle _ (add_smul_mem_sphere_one hR.le θ.property))
-    (mem_ball_zero_iff.1 (inv_smul_sub_mem_ball_zero_one hx))
+    rescaledBallPoissonIntegral c R g₁ x ≤ rescaledBallPoissonIntegral c R g₂ x :=
+  rescaledBallPoissonIntegral_mono_ae hg₁ hg₂
+    (ae_of_all _ fun θ ↦ hle _ (add_smul_mem_sphere_one (pos_of_mem_ball hx).le θ.property)) hx
 
 /-- Data nonnegative on `sphere c R` have a nonnegative Poisson integral in `ball c R`. -/
 theorem rescaledBallPoissonIntegral_nonneg {c x : EuclideanSpace ℝ (Fin n)} {R : ℝ}

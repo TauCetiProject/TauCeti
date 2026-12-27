@@ -227,7 +227,7 @@ private theorem reflected_source_index (hr : M.FiniteRight)
     (indecomposableIndexEquiv _ ((finite_indecomposable_rightDual_iff h hr).mpr hf)
       (toSkeleton ⟨_, hi⟩)).val + 2 = Nat.card (M.IndecomposableClasses h) := by
   have hs := indecomposable_sourceObj (M.tensorFunctor h)
-  haveI : Epi (sourceObj (M.tensorFunctor h)).hom :=
+  have : Epi (sourceObj (M.tensorFunctor h)).hom :=
     inferInstanceAs (Epi (0 : (M.tensorFunctor h).obj (of M.right M.right) ⟶ 0))
   have hp := (indecomposableIndexEquiv_pos_iff_epi h hf hs).mpr inferInstance
   have hd := reflectionIndexEquiv_add_of_le h hf 1 (toSkeleton ⟨_, hs⟩) hp
@@ -300,7 +300,7 @@ theorem nonempty_iso_rightDualIterate_card :
   have hs := finiteRight_of_finite_indecomposable h₁ hf₁
   have hf₂ := (finite_indecomposable_rightDual_iff h₁ hs).mpr hf₁
   have h₂ := M.rightDual.finiteLeft_rightDual_iff.mpr hs
-  haveI : Epi (sourceObj (M.rightDual.tensorFunctor h₁)).hom :=
+  have : Epi (sourceObj (M.rightDual.tensorFunctor h₁)).hom :=
     inferInstanceAs (Epi (0 : (M.rightDual.tensorFunctor h₁).obj (of M.left M.left) ⟶ 0))
   have hx := (M.rightDual.tensorAdjunction h₁ hs).indecomposable_commaSinkReflection_obj_of_epi
     (indecomposable_sourceObj (M.rightDual.tensorFunctor h₁))

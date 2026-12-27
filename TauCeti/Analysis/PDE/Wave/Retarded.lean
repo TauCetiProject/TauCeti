@@ -72,7 +72,8 @@ time exponents are not both `2`. At the endpoint the dual estimate is that of Ke
 (`ContDiffBump.exists_enorm_integral_halfWavePropagator_neg_littlewoodPaley_le_of_endpoint`). The
 `W₊(-τ)` halves use the same argument for the operators `W₊(-t) Pⱼ`, whose dual estimates follow
 by reversing time (`TauCeti.enorm_integral_adjoint_neg_le`). When both pairs are at the endpoint,
-the Christ–Kiselev lemma does not apply, and the Keel–Tao bound on every region of times,
+the Christ–Kiselev constant is infinite and that lemma gives no useful bound, so the Keel–Tao bound
+on every region of times,
 `ContDiffBump.exists_enorm_setIntegral_inner_halfWavePropagator_sub_littlewoodPaley_le_of_endpoint`,
 is used on the region `s < t`, and, after reflecting time, on the region `t < s` for the `W₊(-τ)`
 halves. Finally, testing against `L²`-valued functions

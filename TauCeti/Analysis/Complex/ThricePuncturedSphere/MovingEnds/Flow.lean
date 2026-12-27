@@ -239,7 +239,8 @@ theorem isCompleteVectorField_timeDependentSuspensionField_configurationField :
 /-- **The flow moving the input discs is the identity outside the disc of radius `R`.** -/
 theorem configurationFlow_of_lt_norm {w : ℂ} (hw : R < ‖w‖) (s t : ℝ) :
     configurationFlow c a s t w = w :=
-  timeDependentFlowOf_eq_self_of_forall_eq_zero (contMDiff_configurationField hc ha ha₀)
+  timeDependentFlowOf_eq_self_of_forall_eq_zero
+    (fun _ ↦ (contMDiff_configurationField hc ha ha₀).contMDiffAt)
     (fun _ ↦ configurationField_eq_zero_of_lt_norm ha₀ hR hw) s t
 
 /-- **Flowing the input discs from `s` to `t` and then from `t` to `u` is flowing them from `s`
@@ -291,7 +292,8 @@ theorem configurationFlow_add_mul
     configurationFlow c a s t (c s i + a s i * v) = c t i + a t i * v := by
   have hci : Differentiable ℝ fun σ ↦ c σ i := (contDiff_pi.1 hc i).differentiable (by norm_num)
   have hai : Differentiable ℝ fun σ ↦ a σ i := (contDiff_pi.1 ha i).differentiable (by norm_num)
-  refine timeDependentFlowOf_eq_of_forall_hasMFDerivAt (contMDiff_configurationField hc ha ha₀)
+  refine timeDependentFlowOf_eq_of_forall_hasMFDerivAt
+    (fun _ ↦ (contMDiff_configurationField hc ha ha₀).contMDiffAt)
     (γ := fun σ ↦ c σ i + a σ i * v) (fun σ ↦ ?_) s t
   have h : HasDerivAt (fun σ ↦ c σ i + a σ i * v)
       (configurationField c a σ (c σ i + a σ i * v)) σ := by

@@ -468,22 +468,13 @@ theorem ker_augmentation :
 exceeds the rank of the matroid. -/
 theorem irrelevant_pow_eq_bot {n : ℕ} (hn : M.eRank < n) :
     (HomogeneousIdeal.irrelevant (M.gradedMoebiusGrading R)).toIdeal ^ n = ⊥ := by
-  -- The irrelevant ideal is the first term of the filtration by degree, whose powers land
-  -- in the higher terms, and the `n`-th term vanishes since no flat has rank `n` or more.
+  -- The `n`-th power lies in degrees at least `n`, and no flat has rank `n` or more.
   have hneg (i : ℕ) (hi : Nat.castAddMonoidHom ℤ i < 0) : M.gradedMoebiusGrading R i = ⊥ := by
     rw [Nat.coe_castAddMonoidHom] at hi
     exact absurd hi (Int.natCast_nonneg i).not_gt
-  have h₁ : (HomogeneousIdeal.irrelevant (M.gradedMoebiusGrading R)).toIdeal ≤
-      (TauCeti.GradedAlgebra.degreeFiltration _ (Nat.castAddMonoidHom ℤ) hneg).ideal 1 := by
-    intro f hf
-    rw [HomogeneousIdeal.mem_iff, HomogeneousIdeal.mem_irrelevant_iff, GradedRing.proj_apply] at hf
-    rw [TauCeti.GradedAlgebra.mem_degreeFiltration_ideal_iff]
-    intro i hi
-    obtain rfl : i = 0 := by simpa using hi
-    exact hf
-  refine eq_bot_iff.2 <| (Ideal.pow_right_mono h₁ n).trans <|
-    (TauCeti.AlgFiltration.ideal_one_pow_le _ n).trans ?_
-  rw [TauCeti.GradedAlgebra.degreeFiltration_ideal, TauCeti.GradedAlgebra.degreeIdeal_le_iff]
+  refine eq_bot_iff.2 <| (TauCeti.GradedAlgebra.irrelevant_pow_le_degreeIdeal _
+    (Nat.castAddMonoidHom ℤ) hneg (by simp) n).trans ?_
+  rw [TauCeti.GradedAlgebra.degreeIdeal_le_iff]
   intro i hi f hf
   rw [gradedMoebiusGrading_def, Set.image_eq_empty.2, Submodule.span_empty] at hf
   · exact Ideal.mem_bot.2 ((Submodule.mem_bot R).1 hf)
