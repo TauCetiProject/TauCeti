@@ -7,7 +7,6 @@ module
 
 public import Mathlib.MeasureTheory.Measure.ProbabilityMeasure
 public import TauCeti.Probability.LatticeFieldTheory.GibbsMeasure
-import TauCeti.MeasureTheory.Integral.Pi
 import TauCeti.MeasureTheory.Measure.FiniteMeasure.UniformIntegrable
 import TauCeti.MeasureTheory.Measure.ProbabilityMeasure.Pi
 
@@ -31,8 +30,6 @@ of `exp (c φ²)`. For admissible `ρ_i` a bound on the Bochner integrals is eno
 ## Main declarations
 
 * `TauCeti.LatticeFieldTheory.isAdmissible_of_tendsto`: the limit `ρ` is admissible.
-* `TauCeti.LatticeFieldTheory.tendsto_integral_pi_of_tendsto`: expectations of continuous
-  observables of at most Gaussian growth under the product measures `ρ_i^{⊗V}` converge.
 * `TauCeti.LatticeFieldTheory.tendsto_partitionFunction`: convergence of the partition functions.
 * `TauCeti.LatticeFieldTheory.tendsto_integral_gibbsMeasure`: convergence of expectations under the
   Gibbs measures.
@@ -40,12 +37,10 @@ of `exp (c φ²)`. For admissible `ρ_i` a bound on the Bochner integrals is eno
 
 ## Proof
 
-The products `ρ_i^{⊗V}` converge weakly to `ρ^{⊗V}`
-(`MeasureTheory.ProbabilityMeasure.tendsto_pi`). For a continuous `G` with
-`|G φ| ≤ C exp (c ∑_x φ_x²)` the second moments `∫ G² dρ_i^{⊗V}` are eventually at most
-`C² (∫ exp (2 c φ²) dρ_i)^{|V|}`, hence bounded, so the integrals of `G` converge
-(`TauCeti.tendsto_integral_of_rpow_bound`). This applies to `G = exp (-H)` and `G = F exp (-H)`,
-whose quotient of integrals is `⟨F⟩`.
+The integrals of a continuous function `G` with `|G φ| ≤ C exp (c ∑_x φ_x²)` under the products
+`ρ_i^{⊗V}` converge to its integral under `ρ^{⊗V}`
+(`MeasureTheory.ProbabilityMeasure.tendsto_integral_pi_of_exp_mul_sq_bound`). This applies to
+`G = exp (-H)` and `G = F exp (-H)`, whose quotient of integrals is `⟨F⟩`.
 
 ## References
 
@@ -82,55 +77,6 @@ theorem isAdmissible_of_tendsto [l.NeBot] (hlim : Tendsto ρs l (𝓝 ρ))
       ProbabilityMeasure.toMeasure_comp_toFiniteMeasure_eq_toMeasure] using hC)
   exact memLp_one_iff_integrable.1 (by simpa using h)
 
-/-- The second moments of an observable of at most Gaussian growth are eventually bounded along the
-product measures. -/
-private theorem exists_lintegral_rpow_le
-    (hbound : ∀ c : ℝ, ∃ C : ℝ≥0, ∀ᶠ i in l,
-      ∫⁻ φ, ENNReal.ofReal (Real.exp (c * φ ^ 2)) ∂(ρs i : Measure ℝ) ≤ C)
-    {G : (V → ℝ) → ℝ} {C c : ℝ} (hGC : ∀ φ, |G φ| ≤ C * Real.exp (c * ∑ x, φ x ^ 2)) :
-    ∃ D : ℝ≥0, ∀ᶠ i in l, ∫⁻ φ, ‖G φ‖ₑ ^ (2 : ℝ) ∂(Measure.pi fun _ : V ↦ (ρs i : Measure ℝ)) ≤
-      D := by
-  obtain ⟨B, hB⟩ := hbound (2 * c)
-  refine ⟨(C ^ 2).toNNReal * B ^ Fintype.card V, hB.mono fun i hi ↦ ?_⟩
-  have hpt (φ : V → ℝ) : ‖G φ‖ₑ ^ (2 : ℝ) ≤
-      ENNReal.ofReal (C ^ 2) * ∏ x, ENNReal.ofReal (Real.exp (2 * c * φ x ^ 2)) := by
-    rw [ENNReal.rpow_two, Real.eNorm_eq_ofReal_abs, ← ENNReal.ofReal_pow (abs_nonneg _),
-      ← ENNReal.ofReal_prod_of_nonneg fun _ _ ↦ (Real.exp_pos _).le,
-      ← ENNReal.ofReal_mul (sq_nonneg C), ← Real.exp_sum, ← mul_sum]
-    refine ENNReal.ofReal_le_ofReal ((pow_le_pow_left₀ (abs_nonneg _) (hGC φ) 2).trans_eq ?_)
-    rw [mul_pow, ← Real.exp_natCast_mul]
-    push_cast
-    ring_nf
-  calc ∫⁻ φ, ‖G φ‖ₑ ^ (2 : ℝ) ∂(Measure.pi fun _ : V ↦ (ρs i : Measure ℝ))
-      ≤ ∫⁻ φ, ENNReal.ofReal (C ^ 2) * ∏ x, ENNReal.ofReal (Real.exp (2 * c * φ x ^ 2))
-          ∂(Measure.pi fun _ : V ↦ (ρs i : Measure ℝ)) := lintegral_mono hpt
-    _ = ENNReal.ofReal (C ^ 2) *
-          ∏ _x : V, ∫⁻ t, ENNReal.ofReal (Real.exp (2 * c * t ^ 2)) ∂(ρs i : Measure ℝ) := by
-        rw [lintegral_const_mul _ (by fun_prop), lintegral_fintype_prod_eq_prod
-          (fun _ : V ↦ (ρs i : Measure ℝ))
-          (f := fun _ t ↦ ENNReal.ofReal (Real.exp (2 * c * t ^ 2))) fun _ ↦ by fun_prop]
-    _ ≤ ENNReal.ofReal (C ^ 2) * ∏ _x : V, (B : ℝ≥0∞) := by gcongr
-    _ = ((C ^ 2).toNNReal * B ^ Fintype.card V : ℝ≥0) := by
-        rw [ENNReal.coe_mul, ENNReal.ofNNReal_toNNReal, ENNReal.coe_pow, prod_const, card_univ]
-
-/-- **Continuity of product expectations.** If `ρ_i → ρ` weakly and `∫ exp (c φ²) dρ_i` is
-eventually bounded for every real `c`, then `∫ G dρ_i^{⊗V} → ∫ G dρ^{⊗V}` for every continuous `G`
-with `|G φ| ≤ C exp (c ∑_x φ_x²)`. -/
-theorem tendsto_integral_pi_of_tendsto (hlim : Tendsto ρs l (𝓝 ρ))
-    (hbound : ∀ c : ℝ, ∃ C : ℝ≥0, ∀ᶠ i in l,
-      ∫⁻ φ, ENNReal.ofReal (Real.exp (c * φ ^ 2)) ∂(ρs i : Measure ℝ) ≤ C)
-    {G : (V → ℝ) → ℝ} (hG : Continuous G) {C c : ℝ}
-    (hGC : ∀ φ, |G φ| ≤ C * Real.exp (c * ∑ x, φ x ^ 2)) :
-    Tendsto (fun i ↦ ∫ φ, G φ ∂(Measure.pi fun _ : V ↦ (ρs i : Measure ℝ))) l
-      (𝓝 (∫ φ, G φ ∂(Measure.pi fun _ : V ↦ (ρ : Measure ℝ)))) := by
-  obtain ⟨D, hD⟩ := exists_lintegral_rpow_le hbound hGC
-  have h := tendsto_integral_of_rpow_bound (C := D) hG
-    ((ProbabilityMeasure.tendsto_nhds_iff_toFiniteMeasure_tendsto_nhds l).1
-      (ProbabilityMeasure.tendsto_pi fun _ : V ↦ hlim)) one_lt_two
-  simp only [Function.comp_apply, ProbabilityMeasure.toMeasure_comp_toFiniteMeasure_eq_toMeasure,
-    ProbabilityMeasure.toMeasure_pi] at h
-  exact h hD
-
 variable [DecidableEq V]
 
 /-- `exp (-H)` has at most Gaussian growth. -/
@@ -149,17 +95,9 @@ theorem tendsto_partitionFunction (hlim : Tendsto ρs l (𝓝 ρ))
     Tendsto (fun i ↦ partitionFunction J (ρs i : Measure ℝ)) l
       (𝓝 (partitionFunction J (ρ : Measure ℝ))) := by
   obtain ⟨K, hK⟩ := exists_exp_neg_hamiltonian_le J
-  obtain ⟨D, hD⟩ := exists_lintegral_rpow_le (G := fun φ ↦ Real.exp (-hamiltonian J φ)) (C := 1)
-    hbound fun φ ↦ by simpa only [Real.abs_exp, one_mul] using hK φ
-  simp_rw [Real.eNorm_eq_ofReal (Real.exp_pos _).le] at hD
   simp_rw [partitionFunction_def]
-  have h := tendsto_lintegral_of_rpow_bound (C := D)
-    (g := fun φ ↦ (Real.exp (-hamiltonian J φ)).toNNReal) (by fun_prop)
-    ((ProbabilityMeasure.tendsto_nhds_iff_toFiniteMeasure_tendsto_nhds l).1
-      (ProbabilityMeasure.tendsto_pi fun _ : V ↦ hlim)) one_lt_two
-  simp only [Function.comp_apply, ProbabilityMeasure.toMeasure_comp_toFiniteMeasure_eq_toMeasure,
-    ProbabilityMeasure.toMeasure_pi, ENNReal.ofNNReal_toNNReal] at h
-  exact h hD
+  exact ProbabilityMeasure.tendsto_lintegral_pi_of_exp_mul_sq_bound (C := 1) (fun _ ↦ hlim)
+    (fun _ ↦ hbound _) (by fun_prop) fun φ ↦ by simpa only [Real.abs_exp, one_mul] using hK φ
 
 /-- **Continuity of Gibbs expectations in the single-site measure.** If `ρ_i → ρ` weakly and
 `∫ exp (c φ²) dρ_i` is eventually bounded for every real `c`, then `⟨F⟩_{V,J,ρ_i} → ⟨F⟩_{V,J,ρ}` for
@@ -176,8 +114,9 @@ theorem tendsto_integral_gibbsMeasure (hlim : Tendsto ρs l (𝓝 ρ))
   rcases l.eq_or_neBot with rfl | _
   · exact tendsto_bot
   obtain ⟨K, hK⟩ := exists_exp_neg_hamiltonian_le J
-  have hnum := tendsto_integral_pi_of_tendsto (G := fun φ ↦ F φ * Real.exp (-hamiltonian J φ))
-    (C := C) (c := c + K) hlim hbound (by fun_prop) fun φ ↦ by
+  have hnum := ProbabilityMeasure.tendsto_integral_pi_of_exp_mul_sq_bound
+    (G := fun φ ↦ F φ * Real.exp (-hamiltonian J φ)) (C := C) (c := c + K)
+    (fun _ : V ↦ hlim) (fun _ ↦ hbound _) (by fun_prop) fun φ ↦ by
       rw [abs_mul, Real.abs_exp, add_mul, Real.exp_add, ← mul_assoc]
       exact mul_le_mul (hFC φ) (hK φ) (Real.exp_pos _).le ((abs_nonneg _).trans (hFC φ))
   have htop := (isAdmissible_of_tendsto hlim hbound).partitionFunction_ne_top J
