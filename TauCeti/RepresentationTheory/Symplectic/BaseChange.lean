@@ -79,7 +79,7 @@ namespace TauCeti
 
 namespace EquivariantSymplecticModule
 
-open SemilinearTensor (leftEquiv tmul)
+open SemilinearTensor (equiv tmul)
 
 variable {G A V L : Type*} [Monoid G] [CommRing A] [MulSemiringAction G A]
   [AddCommGroup V] [Module A V] [DistribMulAction G V] [SMulDistribClass G A V]
@@ -96,19 +96,19 @@ diagonal action of `G`. For `B = ℚ_p`, made an `A`-algebra by a point `ψ` of 
 stabiliser of `ψ` acting trivially on `ℚ_p`, it is the fibre `V_ψ = ℚ_p ⊗_{A,ψ} V`. -/
 noncomputable def baseChange :
     EquivariantSymplecticModule G B (SemilinearTensor A B V) (SemilinearTensor A B L) where
-  form := ((LinearMap.BilinMap.baseChange B M.form).compl₁₂ (leftEquiv A B V B).toLinearMap
-    (leftEquiv A B V B).toLinearMap).compr₂ (leftEquiv A B L B).symm.toLinearMap
+  form := ((LinearMap.BilinMap.baseChange B M.form).compl₁₂ (equiv A B V B).toLinearMap
+    (equiv A B V B).toLinearMap).compr₂ (equiv A B L B).symm.toLinearMap
   isAlt z := by
-    simpa using M.isAlt.baseChange B (leftEquiv A B V B z)
+    simpa using M.isAlt.baseChange B (equiv A B V B z)
   form_bijective := by
     have := M.finite
     have := M.projective
     -- The pairing is Mathlib's base change of `ω`, conjugated by the identifications
-    -- `leftEquiv` of the semilinear tensor products with the ordinary ones.
+    -- `equiv` of the semilinear tensor products with the ordinary ones.
     have hbc := LinearMap.BilinMap.bijective_baseChange B M.nonempty_linearEquiv_self
       M.form_bijective
-    convert (LinearEquiv.arrowCongr (leftEquiv A B V B).symm
-      (leftEquiv A B L B).symm).bijective.comp (hbc.comp (leftEquiv A B V B).bijective) using 1
+    convert (LinearEquiv.arrowCongr (equiv A B V B).symm
+      (equiv A B L B).symm).bijective.comp (hbc.comp (equiv A B V B).bijective) using 1
     ext z w
     simp
   smul_form g z w := by
@@ -118,11 +118,11 @@ noncomputable def baseChange :
       | tmul b y => simp [M.smul_form]
       | add w w' hw hw' => simp only [map_add, smul_add, hw, hw']
     | add z z' hz hz' => simp only [map_add, LinearMap.add_apply, smul_add, hz, hz']
-  finite := have := M.finite; Module.Finite.equiv (leftEquiv A B V B).symm
-  projective := have := M.projective; Module.Projective.of_equiv (leftEquiv A B V B).symm
+  finite := have := M.finite; Module.Finite.equiv (equiv A B V B).symm
+  projective := have := M.projective; Module.Projective.of_equiv (equiv A B V B).symm
   nonempty_linearEquiv_self := by
     obtain ⟨e⟩ := M.nonempty_linearEquiv_self
-    exact ⟨(leftEquiv A B L B).trans <| (LinearEquiv.baseChange A B L A e).trans
+    exact ⟨(equiv A B L B).trans <| (LinearEquiv.baseChange A B L A e).trans
       (TensorProduct.AlgebraTensorModule.rid A B B)⟩
 
 /-- The pairing of the extension of scalars on pure tensors:
@@ -135,8 +135,8 @@ theorem baseChange_form_tmul_tmul (b b' : B) (x y : V) :
 /-- The pairing of the extension of scalars is Mathlib's base change of `ω`, through the
 identifications of the semilinear tensor products with the ordinary ones. -/
 theorem baseChange_form_apply (z w : SemilinearTensor A B V) :
-    leftEquiv A B L B ((M.baseChange B).form z w) =
-      LinearMap.BilinMap.baseChange B M.form (leftEquiv A B V B z) (leftEquiv A B V B w) := by
+    equiv A B L B ((M.baseChange B).form z w) =
+      LinearMap.BilinMap.baseChange B M.form (equiv A B V B z) (equiv A B V B w) := by
   simp [baseChange]
 
 end BaseChange
@@ -145,29 +145,14 @@ section ToBaseChange
 
 variable (k : Type*) [CommSemiring k] [Algebra k A] [Algebra k B] [IsScalarTower k A B]
 
-/-- The pure tensors `x ↦ 1 ⊗ x` of an extension of scalars, as a semilinear map along any ring
-homomorphism `σ` equal to `algebraMap A B`, such as the structure map of an algebra over `k`. -/
-private noncomputable def oneTmul (D : Type*) [AddCommGroup D] [Module A D] (σ : A →+* B)
-    (hσ : ∀ a, σ a = algebraMap A B a) : D →ₛₗ[σ] SemilinearTensor A B D where
-  toFun x := tmul A 1 x
-  map_add' := SemilinearTensor.tmul_add A 1
-  map_smul' a x := by
-    rw [SemilinearTensor.tmul_smul, ← SemilinearTensor.smul_tmul_left, SemilinearTensor.smul_tmul',
-      hσ, Algebra.smul_def, smul_eq_mul, mul_one]
-
-@[simp]
-private theorem oneTmul_apply (D : Type*) [AddCommGroup D] [Module A D] (σ : A →+* B)
-    (hσ : ∀ a, σ a = algebraMap A B a) (x : D) : oneTmul B D σ hσ x = tmul A 1 x :=
-  (rfl)
-
 /-- The **canonical morphism** of symplectic pairs `(A, V) → (B, B ⊗[A] V)` into an extension of
 scalars, over a common base `k`: the structure map `A → B` on algebras, and `x ↦ 1 ⊗ x` on
 modules and on similitude lines. -/
 noncomputable def toBaseChange : Hom k M (M.baseChange B) where
   algHom := IsScalarTower.toAlgHom k A B
   algHom_smul g a := by simpa using algebraMap.smul' g a B
-  moduleHom := oneTmul B V _ (congrFun (IsScalarTower.coe_toAlgHom' k A B))
-  lineHom := oneTmul B L _ (congrFun (IsScalarTower.coe_toAlgHom' k A B))
+  moduleHom := SemilinearTensor.oneTmul A V _ (IsScalarTower.coe_toAlgHom k A B)
+  lineHom := SemilinearTensor.oneTmul A L _ (IsScalarTower.coe_toAlgHom k A B)
   moduleHom_smul g x := by simp
   lineHom_smul g l := by simp
   lineHom_form x y := by simp
@@ -178,11 +163,11 @@ theorem toBaseChange_algHom : (M.toBaseChange B k).algHom = IsScalarTower.toAlgH
 
 @[simp]
 theorem toBaseChange_moduleHom_apply (x : V) : (M.toBaseChange B k).moduleHom x = tmul A 1 x :=
-  (rfl)
+  SemilinearTensor.oneTmul_apply A _ _ x
 
 @[simp]
 theorem toBaseChange_lineHom_apply (l : L) : (M.toBaseChange B k).lineHom l = tmul A 1 l :=
-  (rfl)
+  SemilinearTensor.oneTmul_apply A _ _ l
 
 end ToBaseChange
 
@@ -196,33 +181,6 @@ variable {k : Type*} [CommSemiring k] [Algebra k A] [Algebra k B]
 
 variable {M B}
 
-/-- The extension `b ⊗ x ↦ g b • φ x` of a semilinear map `φ : D → D'` along a ring homomorphism
-`g : B → A'` that restricts to the underlying ring homomorphism `σ` of `φ` on `A`. -/
-private noncomputable def liftTmul {D D' : Type*} [AddCommGroup D] [Module A D] [AddCommGroup D']
-    [Module A' D'] {σ : A →+* A'} (g : B →+* A') (φ : D →ₛₗ[σ] D')
-    (hg : g.comp (algebraMap A B) = σ) : SemilinearTensor A B D →ₛₗ[g] D' where
-  toFun z := TensorProduct.liftAddHom
-    { toFun b :=
-        { toFun x := g b • φ x
-          map_zero' := by rw [map_zero, smul_zero]
-          map_add' x x' := by rw [map_add, smul_add] }
-      map_zero' := by ext x; simp
-      map_add' b b' := by ext x; simp [add_smul] }
-    (fun a b x ↦ by simp [Algebra.smul_def, ← hg, mul_smul, mul_comm (g (algebraMap A B a))])
-    (leftEquiv A B D B z)
-  map_add' z z' := by rw [map_add, map_add]
-  map_smul' b z := by
-    induction z using SemilinearTensor.induction_on with
-    | tmul b' x => simp [SemilinearTensor.smul_tmul', mul_smul]
-    | add z z' hz hz' => simp only [smul_add, map_add] at hz hz' ⊢; rw [hz, hz']
-
-@[simp]
-private theorem liftTmul_tmul {D D' : Type*} [AddCommGroup D] [Module A D] [AddCommGroup D']
-    [Module A' D'] {σ : A →+* A'} (g : B →+* A') (φ : D →ₛₗ[σ] D')
-    (hg : g.comp (algebraMap A B) = σ) (b : B) (x : D) :
-    liftTmul g φ hg (tmul A b x) = g b • φ x := by
-  simp [liftTmul]
-
 /-- The **universal property of extension of scalars**: a morphism of symplectic pairs
 `f : (A, V) → (A', V')` together with a `G`-equivariant `k`-algebra map `g : B → A'` extending
 the algebra component of `f` induces the morphism `(B, B ⊗[A] V) → (A', V')` given by
@@ -232,8 +190,8 @@ noncomputable def liftBaseChange (f : Hom k M M') (g : B →ₐ[k] A')
     Hom k (M.baseChange B) M' where
   algHom := g
   algHom_smul := hgG
-  moduleHom := liftTmul (g : B →+* A') f.moduleHom (RingHom.ext hg)
-  lineHom := liftTmul (g : B →+* A') f.lineHom (RingHom.ext hg)
+  moduleHom := SemilinearTensor.liftBaseChange A (g : B →+* A') f.moduleHom (RingHom.ext hg)
+  lineHom := SemilinearTensor.liftBaseChange A (g : B →+* A') f.lineHom (RingHom.ext hg)
   moduleHom_smul h z := by
     induction z using SemilinearTensor.induction_on with
     | tmul b x => simp [hgG, f.moduleHom_smul, smul_distrib_smul]
@@ -260,12 +218,12 @@ theorem liftBaseChange_algHom : (liftBaseChange f g hg hgG).algHom = g :=
 @[simp]
 theorem liftBaseChange_moduleHom_tmul (b : B) (x : V) :
     (liftBaseChange f g hg hgG).moduleHom (tmul A b x) = g b • f.moduleHom x :=
-  liftTmul_tmul (g : B →+* A') f.moduleHom (RingHom.ext hg) b x
+  SemilinearTensor.liftBaseChange_tmul A (g : B →+* A') f.moduleHom (RingHom.ext hg) b x
 
 @[simp]
 theorem liftBaseChange_lineHom_tmul (b : B) (l : L) :
     (liftBaseChange f g hg hgG).lineHom (tmul A b l) = g b • f.lineHom l :=
-  liftTmul_tmul (g : B →+* A') f.lineHom (RingHom.ext hg) b l
+  SemilinearTensor.liftBaseChange_tmul A (g : B →+* A') f.lineHom (RingHom.ext hg) b l
 
 variable [IsScalarTower k A B]
 
@@ -286,14 +244,10 @@ theorem Hom.ext_baseChange {f f' : Hom k (M.baseChange B) M'} (hA : f.algHom = f
     simpa using congr(($h).lineHom l)
   refine Hom.ext hA (fun z ↦ ?_) (fun z ↦ ?_)
   · induction z using SemilinearTensor.induction_on with
-    | tmul b x =>
-      rw [← mul_one b, ← smul_eq_mul, ← SemilinearTensor.smul_tmul', LinearMap.map_smulₛₗ,
-        LinearMap.map_smulₛₗ, hV, hA]
+    | tmul b x => rw [SemilinearTensor.tmul_eq_smul_one_tmul, map_smulₛₗ, map_smulₛₗ, hV, hA]
     | add z z' hz hz' => rw [map_add, map_add, hz, hz']
   · induction z using SemilinearTensor.induction_on with
-    | tmul b l =>
-      rw [← mul_one b, ← smul_eq_mul, ← SemilinearTensor.smul_tmul', LinearMap.map_smulₛₗ,
-        LinearMap.map_smulₛₗ, hL, hA]
+    | tmul b l => rw [SemilinearTensor.tmul_eq_smul_one_tmul, map_smulₛₗ, map_smulₛₗ, hL, hA]
     | add z z' hz hz' => rw [map_add, map_add, hz, hz']
 
 /-- A morphism of symplectic pairs out of `(B, B ⊗[A] V)` is the morphism induced by its
