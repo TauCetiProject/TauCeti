@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Topology.Order.LocalExtr
 public import TauCeti.Topology.JordanCurve.Basic
 import TauCeti.AlgebraicTopology.Singular.InvarianceOfDomain
 import Mathlib.Tactic.TypeStar
@@ -17,13 +18,15 @@ The homeomorphism with the circle lets us apply invariance of domain to a Jordan
 ## Main results
 
 * `TauCeti.IsJordanCurve.eq_of_subset` proves that nested Jordan curves coincide.
-* `TauCeti.IsJordanCurve.not_injOn_inter_of_max` excludes injectivity for a continuous real-valued
-  function attaining a maximum on a relatively open neighborhood in a Jordan curve.
+* `TauCeti.IsJordanCurve.not_injOn_of_isLocalMaxOn` rules out injectivity for a real-valued
+  function continuous on a neighborhood within a Jordan curve and locally maximal along the
+  curve at the same point.
 -/
 
 public section
 
 open Function Set
+open scoped Topology
 
 namespace TauCeti
 
@@ -44,25 +47,26 @@ theorem IsJordanCurve.eq_of_subset (hC : IsJordanCurve C) (hD : IsJordanCurve D)
       hginj rfl
   exact eq_of_inclusion_surjective (hsurj.of_comp_left eC.injective).of_comp
 
-/-- A real-valued function that is continuous on a relatively open neighborhood in a Jordan curve
-and attains a maximum there cannot be injective on that neighborhood. -/
-theorem IsJordanCurve.not_injOn_inter_of_max (hC : IsJordanCurve C) (hU : IsOpen U)
-    {x : X} (hxC : x ∈ C) (hxU : x ∈ U) {f : X → ℝ} (hf : ContinuousOn f (C ∩ U))
-    (hmax : ∀ y ∈ C ∩ U, f y ≤ f x) : ¬ InjOn f (C ∩ U) := by
+/-- If a real-valued function has a local maximum along a Jordan curve at `x`, it fails to be
+injective on any neighborhood of `x` within the curve on which it is continuous. -/
+theorem IsJordanCurve.not_injOn_of_isLocalMaxOn (hC : IsJordanCurve C) {x : X} (hx : x ∈ C)
+    (hU : U ∈ 𝓝[C] x) {f : X → ℝ} (hf : ContinuousOn f U)
+    (hmax : IsLocalMaxOn f C x) : ¬ InjOn f U := by
   intro hinj
+  obtain ⟨W, hW, hxW, hsub⟩ := mem_nhdsWithin.mp (Filter.inter_mem hU hmax)
   obtain ⟨e⟩ := isJordanCurve_iff.mp hC
   let : ChartedSpace (EuclideanSpace ℝ (Fin 1)) C := e.symm.chartedSpace
-  let V : Set C := Subtype.val ⁻¹' U
+  let V : Set C := Subtype.val ⁻¹' W
   let g : C → ℝ := f ∘ Subtype.val
-  have hV : IsOpen V := hU.preimage continuous_subtypeVal
-  have hmaps : MapsTo Subtype.val V (C ∩ U) := fun y hy ↦ ⟨y.property, hy⟩
+  have hV : IsOpen V := hW.preimage continuous_subtypeVal
+  have hmaps : MapsTo Subtype.val V U := fun y hy ↦ (hsub ⟨hy, y.property⟩).1
   have hopen : IsOpen (g '' V) :=
     hV.image_of_continuousOn_of_injOn (E := EuclideanSpace ℝ (Fin 1)) (F := ℝ)
       (hf.comp continuous_subtypeVal.continuousOn hmaps)
       (hinj.comp Subtype.val_injective.injOn hmaps) (by simp)
   have hbound : g '' V ⊆ Iic (f x) :=
-    image_subset_iff.mpr fun y hy ↦ hmax y (hmaps hy)
-  have hmem : f x ∈ g '' V := ⟨⟨x, hxC⟩, hxU, rfl⟩
+    image_subset_iff.mpr fun y hy ↦ (hsub ⟨hy, y.property⟩).2
+  have hmem : f x ∈ g '' V := ⟨⟨x, hx⟩, hxW, rfl⟩
   simpa [interior_Iic] using interior_maximal hbound hopen hmem
 
 end TauCeti
