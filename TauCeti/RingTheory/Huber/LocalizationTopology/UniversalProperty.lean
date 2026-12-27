@@ -27,6 +27,11 @@ the fractions `t/s` form a power-bounded set in `Aₛ`, since they lie in the bo
 
 ## Main results
 
+* `map_mul_mem_of_mem_span_locIdeal_pow`: the bound for an additive map on generators
+  extends to the ideal they span.
+* `continuous_of_forall_exists_pow_mul_locSubring_mem`: the resulting continuity criterion
+  for additive maps.
+
 * `continuous_of_continuous_algebraMap_of_isBounded_submonoidClosure`: a sufficient criterion for
   a ring homomorphism out of `Aₛ` to be continuous, for an arbitrary numerator set. The converse
   is not proved here.
@@ -186,10 +191,10 @@ private theorem exists_pow_mul_locSubring_mem {B : Type*} [Ring B] [TopologicalS
 /-- If `f` sends every `x · b` with `x ∈ D` and `b ∈ Iᵐ` into `W`, then it sends `r · d` into `W`
 for every `r ∈ D` and every `d` in the `D`-span of the image of `Iᵐ`. `W` is an arbitrary additive
 subgroup. -/
-private theorem map_mul_mem_of_mem_span_locIdeal_pow {B : Type*} [Ring B]
+theorem map_mul_mem_of_mem_span_locIdeal_pow {B : Type*} [Ring B]
     (P : PairOfDefinition A) (T : Set A) (s : A)
     (S : Type*) [CommRing S] [Algebra A S] [IsLocalization.Away s S]
-    (f : S →+* B) (W : AddSubgroup B) {m : ℕ}
+    (f : S →+ B) (W : AddSubgroup B) {m : ℕ}
     (hm : ∀ x ∈ locSubring P T s S, ∀ b ∈ P.idealOfDefinition ^ m,
       f (x * algebraMap A S (b : A)) ∈ (W : Set B))
     {d : locSubring P T s S}
@@ -213,11 +218,11 @@ private theorem map_mul_mem_of_mem_span_locIdeal_pow {B : Type*} [Ring B]
 /-- If `f` sends `x · b` into any prescribed open subgroup for `x ∈ D` and `b` in a high enough
 power of `I`, then `f` is continuous for the localisation topology: the basic neighbourhoods are
 spanned by such products. -/
-private theorem continuous_of_forall_exists_pow_mul_locSubring_mem {B : Type*}
+theorem continuous_of_forall_exists_pow_mul_locSubring_mem {B : Type*}
     [Ring B] [TopologicalSpace B] [NonarchimedeanRing B] [IsTopologicalRing A]
     (P : PairOfDefinition A) (T : Set A) (s : A)
     (S : Type*) [CommRing S] [Algebra A S] [IsLocalization.Away s S]
-    (hden : HasDenominatorPower P T s S) (f : S →+* B)
+    (hden : HasDenominatorPower P T s S) (f : S →+ B)
     (hfull : ∀ G : OpenAddSubgroup B, ∃ m : ℕ, ∀ x ∈ locSubring P T s S,
       ∀ b ∈ P.idealOfDefinition ^ m, f (x * algebraMap A S (b : A)) ∈ (G : Set B)) :
     @Continuous _ _ (locTopology P T s S hden) _ f := by
@@ -253,7 +258,7 @@ theorem continuous_of_continuous_algebraMap_of_isBounded_submonoidClosure {B : T
     (hf : Continuous (f.comp (algebraMap A S)))
     (hpow : IsBounded (Submonoid.closure ((fun t ↦ f (divBy t s)) '' T) : Set B)) :
     @Continuous _ _ (locTopology P T s S hden) _ f :=
-  continuous_of_forall_exists_pow_mul_locSubring_mem P T s S hden f
+  continuous_of_forall_exists_pow_mul_locSubring_mem P T s S hden f.toAddMonoidHom
     (exists_pow_mul_locSubring_mem_of_isBounded P T s S f hf hpow)
 
 /-- A ring homomorphism out of `Aₛ`, for a finite numerator set `T`, is continuous for the
@@ -274,7 +279,7 @@ theorem continuous_of_continuous_algebraMap_of_isPowerBounded {B : Type*}
     (hf : Continuous (f.comp (algebraMap A S)))
     (hpow : ∀ t ∈ T, IsPowerBounded (f (divBy t s))) :
     @Continuous _ _ (locTopology P T s S hden) _ f :=
-  continuous_of_forall_exists_pow_mul_locSubring_mem P T s S hden f
+  continuous_of_forall_exists_pow_mul_locSubring_mem P T s S hden f.toAddMonoidHom
     (exists_pow_mul_locSubring_mem P s S f hf T hpow)
 
 /-- **The localisation topology does not depend on the pair of definition.** Two pairs of
