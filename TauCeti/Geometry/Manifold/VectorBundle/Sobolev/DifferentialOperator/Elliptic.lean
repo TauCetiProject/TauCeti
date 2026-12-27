@@ -82,6 +82,8 @@ points of conjugation in complex ones, are studied in
   `TauCeti.IsSectionElliptic.exists_ofContMDiffSection_eq`: elliptic regularity.
 * `TauCeti.IsSectionElliptic.exists_norm_le_mul_norm_sobolevDifferentialOperatorCLM_add`: the
   elliptic estimate.
+* `TauCeti.IsSectionElliptic.isCompl_range_sobolevDifferentialOperatorCLM_map`: a finite-dimensional
+  complement of the range of `D` on smooth sections is one on Sobolev spaces.
 * `TauCeti.IsSectionElliptic.isCompl_range_sobolevDifferentialOperatorCLM`: the Fredholm alternative
   on Sobolev spaces.
 * `TauCeti.IsSectionElliptic.isFredholm_sobolevDifferentialOperatorCLM`: elliptic operators are
@@ -321,6 +323,22 @@ private theorem codisjoint_range_sobolevDifferentialOperatorCLM_map
   rw [map_add]
   exact Submodule.add_mem_sup ⟨A.ofContMDiffSection s v, by simp⟩ ⟨k, hk, rfl⟩
 
+/-- **A finite-dimensional complement of the smooth range is one of the Sobolev range.** If a
+finite-dimensional space `K` of smooth sections is a complement of the range of the elliptic
+operator `D` on smooth sections, then its image is a complement of the range of
+`D : H^(t + m)(V) → H^t(W)`. No measure or metric is involved. -/
+theorem isCompl_range_sobolevDifferentialOperatorCLM_map
+    (hDe : IsSectionElliptic ⟨D, hD⟩) (h : t + m = s) {K : Submodule ℝ Cₛ^∞⟮I₀; G, W⟯}
+    [FiniteDimensional ℝ K] (hK : IsCompl (LinearMap.range D) K) :
+    IsCompl (A.sobolevDifferentialOperatorCLM B hD h.le).range
+      (K.map (B.ofContMDiffSection t)) := by
+  refine ⟨?_, codisjoint_range_sobolevDifferentialOperatorCLM_map A B hDe h hK.codisjoint⟩
+  -- By regularity, an element of the range that is smooth is `D v` with `v` smooth.
+  rw [Submodule.disjoint_def]
+  rintro _ ⟨u, rfl⟩ ⟨f, hf, hfu⟩
+  obtain ⟨v, -, rfl⟩ := hDe.exists_ofContMDiffSection_eq A B h.le hfu.symm
+  rw [← hfu, Submodule.disjoint_def.1 hK.disjoint (D v) ⟨v, rfl⟩ hf, map_zero]
+
 /-- **Elliptic operators are Fredholm on Sobolev spaces**, as operators `H^(t + m)(V) → H^t(W)`.
 No measure, metric or formal adjoint enters: the kernel consists of smooth sections, and a
 finite-dimensional complement of the range of `D` on smooth sections
@@ -386,15 +404,9 @@ theorem isCompl_range_sobolevDifferentialOperatorCLM
     (hDD' : D.IsFormalAdjoint D' μ) (h : t + m = s) :
     IsCompl (A.sobolevDifferentialOperatorCLM B hD h.le).range
       ((LinearMap.ker D').map (B.ofContMDiffSection t)) := by
-  have hsplit := isCompl_range_ker_of_isFormalAdjoint hμ hD hDe hDD'
-  constructor
-  · -- By regularity, an element of the range that is smooth is `D v` with `v` smooth.
-    rw [Submodule.disjoint_def]
-    rintro _ ⟨u, rfl⟩ ⟨f, hf, hfu⟩
-    obtain ⟨v, -, rfl⟩ := hDe.exists_ofContMDiffSection_eq A B h.le hfu.symm
-    rw [← hfu, Submodule.disjoint_def.1 hsplit.disjoint (D v) ⟨v, rfl⟩ hf, map_zero]
-  · have := finiteDimensional_ker_of_isFormalAdjoint hμ hD hDe hDD'
-    exact codisjoint_range_sobolevDifferentialOperatorCLM_map A B hDe h hsplit.codisjoint
+  have := finiteDimensional_ker_of_isFormalAdjoint hμ hD hDe hDD'
+  exact hDe.isCompl_range_sobolevDifferentialOperatorCLM_map A B h
+    (isCompl_range_ker_of_isFormalAdjoint hμ hD hDe hDD')
 
 /-- **The index of an elliptic operator on Sobolev spaces** is `dim ker D - dim ker D'`, for the
 kernels on smooth sections. In particular it does not depend on the order `t`. -/
