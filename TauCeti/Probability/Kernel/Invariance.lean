@@ -10,6 +10,7 @@ public import Mathlib.Probability.Kernel.Invariance
 public import Mathlib.Probability.Kernel.Composition.MeasureCompProd
 public import Mathlib.MeasureTheory.Function.LpSeminorm.Defs
 import TauCeti.MeasureTheory.Integral.Bind
+import TauCeti.MeasureTheory.Measure.GiryMonad
 import TauCeti.Probability.Kernel.Composition.Power
 
 /-!
@@ -68,6 +69,10 @@ row-vector and symmetric-matrix forms are in `TauCeti.Probability.Kernel.Matrix.
 * `ProbabilityTheory.Kernel.invariant_iff_of_apply_eq_smul_dirac_add_smul`: a kernel that
   stays put with weight `a` and otherwise moves by `κ` has the same finite invariant measures
   as `κ`.
+* `ProbabilityTheory.Kernel.Invariant.smul_apply_le` and
+  `ProbabilityTheory.Kernel.Invariant.integrable_apply`: an invariant measure dominates each row of
+  the kernel weighted by the mass of its state, so a function integrable for the measure is
+  integrable for every row at a state of positive mass.
 * `ProbabilityTheory.Kernel.Invariant.integral_integral` and
   `ProbabilityTheory.Kernel.Invariant.eLpNorm_integral_le_eLpNorm`: averaging against a kernel
   preserves the integrals of an invariant measure and contracts its `L^p` seminorms for
@@ -206,6 +211,26 @@ theorem IsReversible.measurePreserving_swap {κ : Kernel α α} [IsFiniteKernel 
     {π : Measure α} [IsFiniteMeasure π] (h : κ.IsReversible π) :
     MeasurePreserving Prod.swap (π ⊗ₘ κ) (π ⊗ₘ κ) :=
   ⟨measurable_swap, isReversible_iff_map_swap_compProd_eq.1 h⟩
+
+/-- **An invariant measure dominates its weighted rows.** If `μ` is `κ`-invariant, then
+`μ {x} • κ x ≤ μ` for every state `x`: the mass that `μ` gives to a set includes the part that
+flows into it from `x` in one step. -/
+theorem Invariant.smul_apply_le {κ : Kernel α α} {μ : Measure α} (h : κ.Invariant μ) (x : α) :
+    μ {x} • κ x ≤ μ := fun s => by
+  simpa only [smul_apply, smul_eq_mul, h.def] using
+    Measure.singleton_mul_apply_le_bind_apply μ κ.measurable.aemeasurable x (s := s)
+
+/-- **Integrability for an invariant measure passes to the rows.** If `μ` is `κ`-invariant, a
+function integrable for `μ` is integrable for the row `κ x` at every state `x` of positive
+`μ`-mass. When that mass is infinite, such a function vanishes almost everywhere for `κ x`. -/
+theorem Invariant.integrable_apply {ε : Type*} [TopologicalSpace ε] [ESeminormedAddMonoid ε]
+    {κ : Kernel α α} {μ : Measure α} (h : κ.Invariant μ) {x : α} (hx : μ {x} ≠ 0) {f : α → ε}
+    (hf : Integrable f μ) : Integrable f (κ x) := by
+  have hle := hf.mono_measure (h.smul_apply_le x)
+  refine ⟨hle.1.mono_ac (Measure.absolutelyContinuous_smul hx), ?_⟩
+  have hfin := hle.2
+  rw [HasFiniteIntegral, lintegral_smul_measure] at hfin
+  exact ENNReal.lt_top_of_mul_ne_top_right hfin.ne hx
 
 section Integral
 

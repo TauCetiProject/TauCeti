@@ -173,7 +173,8 @@ private theorem Setting.abs_residual_le (H : Setting σ Lam k M D q a f u uh) {m
   obtain ⟨w, hw, -⟩ := M.exists_W1p0_of_mem_lagrangeSpace (p := 2) (by simp) hv hv0
   have hrep := M.energyFormH1_sub_eq_sum_sub_of_continuousOn H.coeff H.weak H.value
     (M.continuousOn_of_mem_lagrangeSpace m hv) hw
-  have hcell := M.exists_eqOn_and_gradient_ae_eq_of_mem_lagrangeSpace hv hw
+  have hvg (j) := M.eqOn_cellPolynomial m ⟨v, hv⟩ j
+  have hgw (j) := M.gradient_ae_eq_gradient_cellPolynomial ⟨v, hv⟩ hw j
   rw [← Finset.sum_subset (Finset.subset_univ S) fun j _ hj ↦ ?_] at hrep
   swap
   · exact setIntegral_mul_eq_zero _ (hS j hj)
@@ -181,22 +182,23 @@ private theorem Setting.abs_residual_le (H : Setting σ Lam k M D q a f u uh) {m
   rw [M.energyFormH1_zero_zero_eq_sum_setIntegral H.coeff,
     ← Finset.sum_subset (Finset.subset_univ S) fun j _ hj ↦ ?_]
   · refine (Finset.abs_sum_le_sum_abs _ _).trans (Finset.sum_le_sum fun j _ ↦ ?_)
-    obtain ⟨g, hg, hvg, hgw⟩ := hcell j
     refine abs_setIntegral_le_mul_sqrt (M.cell j).isCompact_closedInterior.measure_lt_top.ne
       (M.memLp_closedInterior_of_memLp_domainOpens (Lp.memLp (W1p.gradient (u - uh))) j) ?_
-    filter_upwards [hgw, ae_restrict_mem (M.cell j).isClosed_closedInterior.measurableSet]
+    filter_upwards [hgw j, ae_restrict_mem (M.cell j).isClosed_closedInterior.measurableSet]
       with x hx hxK
     rw [real_inner_comm, Matrix.inner_toEuclideanCLM, hx]
     refine (H.bound j _ _).trans ?_
     gcongr
-    exact hC _ (H.shape j) g hg B (fun y hy ↦ hvg hy ▸ hB j y hy) x hxK
-  · obtain ⟨g, hg, hvg, hgw⟩ := hcell j
-    have hg0 : ∀ y ∈ (M.cell j).closedInterior, |g y| ≤ 0 := fun y hy ↦ by
-      simp [← hvg hy, hS j hj hy]
+    exact hC _ (H.shape j) _ (M.cellPolynomial m j ⟨v, hv⟩).property B
+      (fun y hy ↦ hvg j hy ▸ hB j y hy) x hxK
+  · set g := M.cellPolynomial m j ⟨v, hv⟩
+    have hg0 : ∀ y ∈ (M.cell j).closedInterior, |(g : EuclideanSpace ℝ (Fin d) → ℝ) y| ≤ 0 :=
+      fun y hy ↦ by simp [g, ← hvg j hy, hS j hj hy]
     refine (integral_congr_ae (g := fun _ ↦ 0) ?_).trans (by simp)
-    filter_upwards [hgw, ae_restrict_mem (M.cell j).isClosed_closedInterior.measurableSet]
+    filter_upwards [hgw j, ae_restrict_mem (M.cell j).isClosed_closedInterior.measurableSet]
       with x hx hxK
-    have h0 : ∇ g x = 0 := norm_le_zero_iff.1 (by simpa using hC _ (H.shape j) g hg 0 hg0 x hxK)
+    have h0 : ∇ (g : EuclideanSpace ℝ (Fin d) → ℝ) x = 0 :=
+      norm_le_zero_iff.1 (by simpa using hC _ (H.shape j) g g.property 0 hg0 x hxK)
     rw [hx, h0]
     simp
 

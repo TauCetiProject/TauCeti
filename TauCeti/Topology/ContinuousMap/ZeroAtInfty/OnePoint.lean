@@ -24,6 +24,8 @@ This file supplies metric, norm, and boundary behavior results for one-point com
 * `ZeroAtInftyContinuousMap.range_toOnePoint`, `ZeroAtInftyContinuousMap.isometry_toOnePoint`, and
   `ZeroAtInftyContinuousMap.norm_toOnePoint`: the image of `toOnePoint` is the set of continuous
   functions vanishing at `∞`, and `toOnePoint` is an isometry preserving the supremum norm;
+* `Dense.image2_toOnePoint_add_const`: if `H` is dense in `C₀(X, E)`, then the extensions of the
+  elements of `H` plus constants are dense in `C(OnePoint X, E)`;
 * `ZeroAtInftyContinuousMap.toContinuousMap_extendZero_complSingleton`: for compact Hausdorff
   `K`, extending `g : C₀({x : K // x ≠ x₀}, β)` by zero at `x₀` via
   `ZeroAtInftyContinuousMap.extendZero` agrees with `g.toOnePoint` precomposed with
@@ -78,6 +80,17 @@ theorem isometry_toOnePoint [PseudoMetricSpace β] [Zero β] :
 theorem norm_toOnePoint [SeminormedAddCommGroup E] (f : C₀(X, E)) :
     ‖f.toOnePoint‖ = ‖f‖ :=
   isometry_toOnePoint.norm_map_of_map_zero toOnePoint_zero f
+
+/-- If `H` is dense in `C₀(X, E)`, then the functions `f.toOnePoint + c`, with `f ∈ H` and `c` a
+constant, are dense in the continuous functions on the one-point compactification. -/
+theorem _root_.Dense.image2_toOnePoint_add_const [PseudoMetricSpace E] [AddCommGroup E]
+    [IsTopologicalAddGroup E] {H : Set C₀(X, E)} (hH : Dense H) :
+    Dense (image2 (fun f c ↦ f.toOnePoint + .const (OnePoint X) c) H (univ : Set E)) := by
+  rw [← image_prod]
+  refine (Surjective.denseRange fun g ↦ ?_).dense_image ?_ (hH.prod dense_univ)
+  · exact ⟨(g.toZeroAtInfty, g ∞), by ext x; induction x using OnePoint.rec <;> simp⟩
+  · exact (isometry_toOnePoint.continuous.comp continuous_fst).add
+      (ContinuousMap.continuous_const'.comp continuous_snd)
 
 /-- Extending `g : C₀({x : K // x ≠ x₀}, β)` by zero across `x₀` via
 `ZeroAtInftyContinuousMap.extendZero` agrees with `g.toOnePoint` composed with
