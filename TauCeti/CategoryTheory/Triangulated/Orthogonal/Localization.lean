@@ -137,8 +137,9 @@ theorem preservesColimitsOfShape_of_adjunction_of_rightOrthogonal {R : D ⥤ C} 
   preservesColimitsOfShape_of_natIso ((rightOrthogonalAdjunction P L).rightAdjointUniq adj)
 
 /-- Let `L` be a localization with respect to `P.trW` that restricts to an equivalence on the right
-orthogonal of `P`. If only the zero objects of `C` receive no nonzero morphism from the shifts of the
-objects of `G`, then the same holds in the localization for the images of the objects of `G`. -/
+orthogonal of `P`. If only the zero objects of `C` receive no nonzero morphism from the shifts of
+the objects of `G`, then the same holds in the localization for the images of the objects of
+`G`. -/
 theorem rightOrthogonal_shiftClosure_map_eq_isZero_of_isEquivalence [Preadditive D] [HasShift D ℤ]
     [L.CommShift ℤ] {G : ObjectProperty C} (hG : (G.shiftClosure ℤ).rightOrthogonal = IsZero) :
     ((G.map L).shiftClosure ℤ).rightOrthogonal = IsZero :=

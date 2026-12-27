@@ -302,8 +302,8 @@ instance instIsTriangulated : ObjectProperty.IsTriangulated (IsCompactForCoprodu
   compactAlong_id T ▸ inferInstance
 
 variable (T) in
-/-- Idempotents split in the category of compact objects of a pretriangulated category with countable
-coproducts. -/
+/-- Idempotents split in the category of compact objects of a pretriangulated category with
+countable coproducts. -/
 theorem isIdempotentComplete_fullSubcategory [HasCoproductsOfShape ℕ T] :
     IsIdempotentComplete
       (ObjectProperty.FullSubcategory (IsCompactForCoproducts (C := T))) :=

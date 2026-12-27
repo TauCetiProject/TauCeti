@@ -64,8 +64,8 @@ compatibilities behind the extension of triangulated functors to idempotent comp
   `(functorExtension₂ C D).obj F` with the inverse of `toKaroubiEquivalence D`.
 * `NatTrans.CommShift` instances for the isomorphism by which `(functorExtension₂ C D).obj F`
   restricts to `F`, for the corresponding isomorphism `F.toKaroubiCompFunctorExtensionIso` of
-  `(functorExtension C D).obj F`, for `functorExtension₂Id C` and `functorExtension₂Comp F G`, and for
-  the extension `(functorExtension₂ C D).map τ` of a natural transformation commuting with the
+  `(functorExtension C D).obj F`, for `functorExtension₂Id C` and `functorExtension₂Comp F G`, and
+  for the extension `(functorExtension₂ C D).map τ` of a natural transformation commuting with the
   shifts. The instance `(toKaroubiEquivalence D).CommShift A` makes the unit and counit of this
   equivalence commute with the shifts.
 

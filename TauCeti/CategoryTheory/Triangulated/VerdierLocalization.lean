@@ -37,8 +37,8 @@ consequences for Verdier quotients:
 * An object becomes zero in the Verdier quotient by a thick triangulated subcategory `P` exactly
   when it belongs to `P`. A morphism becomes zero in the Verdier quotient by `P` exactly when it
   factors through an object of `P`.
-* If a triangulated subcategory `A` is left or right localizing for `P` in the sense of Verdier, then
-  its image in the Verdier quotient by `P` is a triangulated subcategory.
+* If a triangulated subcategory `A` is left or right localizing for `P` in the sense of Verdier,
+  then its image in the Verdier quotient by `P` is a triangulated subcategory.
 * If moreover `Q` is triangulated, then for `P ≤ Q` the localizer morphism induces a comparison
   triangle functor between the Verdier quotients by `P` and by `Q`
   (`CategoryTheory.LocalizerMorphism.isTriangulated_localizedFunctor`), compatible with the two
