@@ -19,12 +19,14 @@ presentation of the curve. Over a Henselian discrete valuation ring with perfect
 is positive. Over a nonarchimedean local field it agrees with the local index computed by Tate's
 algorithm.
 
-When `F` is complete with respect to `v` (for instance the completion `K_v` of a global field),
-or more generally Henselian with perfect residue field, the index is the local Tamagawa number
-`c_v`. Over a field that is not Henselian it is only the index over `F` itself, which can be
-smaller than `c_v`: for Cremona's curve 121d1 over `ℚ` with the `11`-adic valuation, `E(ℚ)` is
-trivial, so the index is `1`, while `c₁₁ = 2`. This is why `WeierstrassCurve.tamagawaNumberAt`
-applies it to the completed field.
+When `F` is Henselian with respect to `v` with finite residue field (for instance a completion `K_v`
+of a global field), the index is the local Tamagawa number `c_v`. Over other fields it is only the
+index over `F` itself, which can be smaller than `c_v`. If `F` is Henselian with infinite perfect
+residue field, this can happen at nonsplit multiplicative reduction of even type `I₂ₘ`, where the
+index can be `1` (see `WeierstrassCurve.Affine.index_nonsingularReduction_eq_tateLocalIndex`) while
+`c_v = 2`. If `F` is not Henselian, it happens for Cremona's curve 121d1 over `ℚ` with the `11`-adic
+valuation: `E(ℚ)` is trivial, so the index is `1`, while `c₁₁ = 2`. This is why
+`WeierstrassCurve.tamagawaNumberAt` applies it to the completed field.
 
 The definition uses `WeierstrassCurve.minimal` and
 `WeierstrassCurve.Affine.nonsingularReduction`; `tamagawaNumber_eq_index_of_isMinimal_smul`
@@ -50,10 +52,10 @@ variable {F Γ₀ : Type*} [Field F] [LinearOrderedCommGroupWithZero Γ₀]
 
 open scoped Classical in
 /-- The index `[E(F) : E₀(F)]` of nonsingular reduction on a chosen minimal equation. For an
-elliptic curve over a field `F` that is complete with respect to `v`, or more generally Henselian
-with perfect residue field, this is the local Tamagawa number `c_v`. Over other fields it is the
-index over `F` itself, which can be smaller than `c_v`; for a global field, apply it to the
-completion, as `WeierstrassCurve.tamagawaNumberAt` does. -/
+elliptic curve over a field `F` that is Henselian with respect to `v` with finite residue field, for
+instance a completion of a global field, this is the local Tamagawa number `c_v`. Over other fields
+it is the index over `F` itself, which can be smaller than `c_v`; for a global field, apply it to
+the completion, as `WeierstrassCurve.tamagawaNumberAt` does. -/
 noncomputable def tamagawaNumber : ℕ :=
   ((E.minimal v.valuationSubring).toAffine.nonsingularReduction v).index
 

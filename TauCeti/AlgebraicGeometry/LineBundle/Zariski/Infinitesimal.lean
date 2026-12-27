@@ -185,23 +185,22 @@ theorem LineBundleClass.infinitesimalH1_mk (L : InvertibleSheaf Y) :
 
 open _root_.AlgebraicGeometry.Scheme.Modules
 
-/-- For frames with equations `t - εa` and `s - εb` on a quasi-compact, quasi-separated open,
+/-- For frames with equations `t - εa` and `s - εb` on an open,
 the additive coordinate of their transition satisfies the difference identity after clearing
 denominators. The frame torsor uses the inverse multiplication action. -/
-theorem infinitesimalFrame_sdiv_of_frameValue_eq
-    (U : X.Opens) (hU : IsCompact (U : Set X)) (hU' : IsQuasiSeparated (U : Set X))
+theorem infinitesimalFrame_sdiv_of_frameValue_eq (U : X.Opens)
     (L : InvertibleSheaf Y)
     (ι : L.obj ⟶ 𝟙_ Y.Modules) {a b s t : Γ(X, U)}
     (p q : L.obj.smallFrameTorsor.sheaf.obj.obj (op (g ⁻¹ᵁ U)))
     (hp : (Y.restrictFunctorΓ.hom.app (op (g ⁻¹ᵁ U))).hom
       (ι.frameValue (hJ := Scheme.zariskiTopology_le_fpqcTopology)
         (Y.restrictFunctor.obj (g ⁻¹ᵁ U)) p) =
-      (dualNumberSectionsEquiv H hU hU').symm
+      (dualNumberSectionsEquiv H U).symm
         (inl t - inr a))
     (hq : (Y.restrictFunctorΓ.hom.app (op (g ⁻¹ᵁ U))).hom
       (ι.frameValue (hJ := Scheme.zariskiTopology_le_fpqcTopology)
         (Y.restrictFunctor.obj (g ⁻¹ᵁ U)) q) =
-      (dualNumberSectionsEquiv H hU hU').symm
+      (dualNumberSectionsEquiv H U).symm
         (inl s - inr b)) :
     -- The additive structure sheaf has the same section type as the section ring.
     s * t * (show Γ(X, U) from
@@ -209,7 +208,7 @@ theorem infinitesimalFrame_sdiv_of_frameValue_eq
           ((infinitesimalFrameTorsor H L).sdiv (infinitesimalFrame H L U p)
             (infinitesimalFrame H L U q))).toAdd) = a * s - b * t := by
   rw [infinitesimalFrame_sdiv, MulEquiv.symm_apply_apply, toAdd_ofAdd]
-  apply dualNumberUnitsSheafIso_hom_snd_app_of_mul_eq H U hU hU'
+  apply dualNumberUnitsSheafIso_hom_snd_app_of_mul_eq H U
   let W := g ⁻¹ᵁ U
   let T := Y.restrictFunctor.obj W
   let r : Γ(T.left, ⊤) →+* Γ(Y, W) := (Y.restrictFunctorΓ.hom.app (op W)).hom
@@ -227,7 +226,7 @@ theorem infinitesimalFrame_sdiv_of_frameValue_eq
     calc
       (Units.map r.toMonoidHom w : Γ(Y, W)) = r ↑w := Units.coe_map r.toMonoidHom w
       _ = r ↑v := congrArg (fun z : Γ(T.left, ⊤)ˣ ↦ r ↑z) (congrArg e.symm hs)
-  let E := dualNumberSectionsEquiv H hU hU'
+  let E := dualNumberSectionsEquiv H U
   calc
     (Units.map r.toMonoidHom w : Γ(Y, W)) * E.symm (inl t - inr a) =
         r ↑v * E.symm (inl t - inr a) := by rw [hc]
