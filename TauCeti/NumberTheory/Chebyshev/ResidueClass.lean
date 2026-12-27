@@ -217,6 +217,15 @@ theorem primeCountAP_eq_zero_of_lt_two (hx : x < 2) : primeCountAP q a x = 0 := 
   refine card_eq_zero.2 <| filter_eq_empty_iff.2 fun p hp ↦ absurd ?_ hN.not_ge
   exact (Nat.prime_of_mem_primesLE hp).two_le.trans (Nat.le_of_mem_primesLE hp)
 
+/-- At the first prime, every prime counted in a residue class has weight `log 2`. -/
+theorem thetaAP_two_eq_primeCountAP_mul_log (q : ℕ) (a : ZMod q) :
+    thetaAP q a 2 = (primeCountAP q a 2 : ℝ) * Real.log 2 := by
+  rw [thetaAP_def, primeCountAP_def, ← nsmul_eq_mul, ← Finset.sum_const]
+  refine Finset.sum_congr rfl fun p hp ↦ ?_
+  obtain ⟨hle, hprime⟩ := Nat.mem_primesLE.mp (Finset.mem_filter.mp hp).1
+  have h : p = 2 := le_antisymm (by simpa using hle) hprime.two_le
+  simp [h]
+
 /-! ### The trivial modulus and summation over residue classes -/
 
 @[simp]
