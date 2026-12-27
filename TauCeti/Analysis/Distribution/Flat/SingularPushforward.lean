@@ -29,7 +29,8 @@ closed set `B` have pushforwards whose difference has mass at most the integral 
 of their Lipschitz constants over `B`
 (`Distribution.mass_lipschitzPushforward_sub_le_setLIntegral`). So the pushforwards `fₘ# T` form a
 Cauchy family for the mass as `m → 0`, and their limit is `Distribution.singularPushforward T fs`.
-Two families of truncations of `f` with the same `u` and `σ` have the same limit
+Two families of truncations of `f` have the same limit, even if they come with different `u` and
+`σ`, provided that both satisfy these conditions and one of the bounds `σ` is measurable
 (`TauCeti.IsLipschitzTruncation.singularPushforward_eq`).
 
 ## Main results
@@ -41,6 +42,8 @@ Two families of truncations of `f` with the same `u` and `σ` have the same limi
   `M(∂ (f_# T)) ≤ ∫ σ ^ (k - 1) d‖∂T‖`.
 * `TauCeti.IsLipschitzTruncation.singularPushforward_comp_extDerivCLM`:
   `∂ (f_# T) = f_# (∂ T)`.
+* `TauCeti.IsLipschitzTruncation.isNormal_singularPushforward`,
+  `TauCeti.IsLipschitzTruncation.isNormal_singularPushforward_finZero`: `f_# T` is normal.
 * `TauCeti.IsLipschitzTruncation.dsupport_singularPushforward_subset`: the support of `f_# T`
   lies in the closure of the image of the part of the support of `T` off the bad set.
 * `Distribution.singularPushforward_const`: for a constant family of truncations it is the Lipschitz
@@ -75,9 +78,9 @@ open scoped Classical in
 /-- The **pushforward along a singular map** given by Lipschitz truncations `fs m`, `m > 0`: the
 limit in mass of the Lipschitz pushforwards `fs m # T` as `m → 0`. It exists if
 `TauCeti.IsLipschitzTruncation u σ f fs` holds, the mass measure of `T` does not charge
-`{u ≤ 0}` and `∫ σ ^ k d‖T‖ < ∞`, and then it is the same for all families of truncations of `f`
-with these `u` and `σ` (`TauCeti.IsLipschitzTruncation.singularPushforward_eq`). If there is no
-limit, it is `0`. -/
+`{u ≤ 0}` and `∫ σ ^ k d‖T‖ < ∞`. Families of truncations of `f` for which these conditions hold,
+one of them with a measurable `σ`, give the same limit
+(`TauCeti.IsLipschitzTruncation.singularPushforward_eq`). If there is no limit, it is `0`. -/
 def singularPushforward (T : 𝓓(Ω, E [⋀^Fin k]→L[ℝ] F) →L[ℝ] ℝ) (fs : ℝ → E → E') :
     𝓓(Ω', E' [⋀^Fin k]→L[ℝ] F) →L[ℝ] ℝ :=
   if h : ∃ P : 𝓓(Ω', E' [⋀^Fin k]→L[ℝ] F) →L[ℝ] ℝ, Tendsto (fun m ↦ mass
@@ -296,9 +299,8 @@ theorem tendsto_lipschitzPushforward_apply (ω : 𝓓(Ω', E' [⋀^Fin k]→L[�
       (𝓝 (singularPushforward T fs ω)) :=
   tendsto_apply_of_tendsto_mass_sub (h.tendsto_mass_singularPushforward_sub h0 hσ) ω
 
-/-- Two families of truncations of `f` with the same `u` and `σ` give the same pushforward, if the
-mass measure of `T` does not charge `{u ≤ 0}` and `∫ σ ^ k d‖T‖ < ∞`. -/
-theorem singularPushforward_eq (h' : IsLipschitzTruncation u σ f fs') :
+/-- Two families of truncations of `f` with the same `u` and `σ` give the same pushforward. -/
+private theorem singularPushforward_eq_of_same_bounds (h' : IsLipschitzTruncation u σ f fs') :
     (singularPushforward T fs : 𝓓(Ω', E' [⋀^Fin k]→L[ℝ] F) →L[ℝ] ℝ) =
       singularPushforward T fs' := by
   -- The pushforwards along the truncations `fs m` also converge to the limit for `fs'`.
@@ -314,6 +316,28 @@ theorem singularPushforward_eq (h' : IsLipschitzTruncation u σ f fs') :
       (eventually_nhdsWithin_of_forall fun m hm ↦ ?_))
   rw [← sub_add_sub_cancel _ (lipschitzPushforward T (fs' m))]
   exact mass_add_le.trans (add_le_add_right (h'.mass_sub_le_two_mul h hm hm le_rfl le_rfl) _)
+
+omit h0 hσ in
+/-- **The pushforward along a singular map does not depend on the truncations**: two families of
+truncations of `f`, with their own functions `u`, `u'` and bounds `σ`, `σ'`, give the same
+pushforward, if the mass measure of `T` does not charge `{u ≤ 0}` and `{u' ≤ 0}`, the integrals of
+`σ ^ k` and `σ' ^ k` are finite, and `σ` is measurable for the mass measure. -/
+theorem singularPushforward_eq {u' : E → ℝ} {σ' : E → ℝ≥0∞}
+    (h' : IsLipschitzTruncation u' σ' f fs') (hσm : AEMeasurable (fun x : Ω ↦ σ x) (massMeasure T))
+    (h0 : ∀ᵐ x : Ω ∂massMeasure T, 0 < u x) (hσ : ∫⁻ x, σ x ^ k ∂massMeasure T ≠ ⊤)
+    (h0' : ∀ᵐ x : Ω ∂massMeasure T, 0 < u' x) (hσ' : ∫⁻ x, σ' x ^ k ∂massMeasure T ≠ ⊤) :
+    (singularPushforward T fs : 𝓓(Ω', E' [⋀^Fin k]→L[ℝ] F) →L[ℝ] ℝ) =
+      singularPushforward T fs' := by
+  have hu := h.continuous.min h'.continuous
+  refine (h.mono hu (fun _ ↦ min_le_left _ _) le_sup_left).singularPushforward_eq_of_same_bounds
+    ?_ ?_ (h'.mono hu (fun _ ↦ min_le_right _ _) le_sup_right)
+  · filter_upwards [h0, h0'] with x hx hx' using lt_min hx hx'
+  · refine ne_top_of_le_ne_top (ENNReal.add_ne_top.2 ⟨hσ, hσ'⟩) ?_
+    rw [← lintegral_add_left' (hσm.pow_const k)]
+    refine lintegral_mono fun x ↦ ?_
+    rcases le_total (σ x) (σ' x) with hx | hx
+    · simp [hx]
+    · simp [hx]
 
 /-- **The support of the pushforward along a singular map** lies in the closure of the image of the
 part of the support off the singular set. -/
@@ -435,6 +459,13 @@ theorem isNormal_singularPushforward (h : IsLipschitzTruncation u σ f fs)
   rw [← sub_add_cancel (singularPushforward T fs) (lipschitzPushforward T (fs m))]
   exact ne_top_of_le_ne_top (ENNReal.add_ne_top.2 ⟨hm1.ne_top,
     (isNormal_lipschitzPushforward hTK.1 hTK.2.1 hTK.2.2 hL hU).mass_ne_top⟩) mass_add_le
+
+/-- The pushforward of a `0`-current of finite mass along a singular map is normal. -/
+theorem isNormal_singularPushforward_finZero (h : IsLipschitzTruncation u σ f fs)
+    {T : 𝓓(Ω, E [⋀^Fin 0]→L[ℝ] F) →L[ℝ] ℝ} (hT : mass T ≠ ⊤) :
+    IsNormal (singularPushforward T fs : 𝓓(Ω', E' [⋀^Fin 0]→L[ℝ] F) →L[ℝ] ℝ) := by
+  refine isNormal_finZero_iff.2 (ne_top_of_le_ne_top hT (h.mass_singularPushforward_le.trans ?_))
+  simpa using massMeasure_le_mass (T := T) univ
 
 /-- The homotopy decomposition for one of the truncations. -/
 private theorem exists_lipschitzPushforward_sub_eq_add (h : IsLipschitzTruncation u σ f fs)
@@ -561,10 +592,9 @@ theorem exists_singularPushforward_sub_finZero_eq_comp_extDerivCLM
   have hpos : ∀ᶠ m in 𝓝[>] (0 : ℝ), 0 < m := self_mem_nhdsWithin
   have hSlim := limsup_le_of_le (h := hpos.mono hS)
   obtain ⟨L, U, hU, hL⟩ := hKc.exists_mem_nhdsSet_lipschitzOnWith hf₀
-  have hn : IsNormal (singularPushforward T fs : 𝓓(Ω', E' [⋀^Fin 0]→L[ℝ] F) →L[ℝ] ℝ) :=
-    isNormal_finZero_iff.2 (ne_top_of_le_ne_top hσ h.mass_singularPushforward_le)
   obtain ⟨S', hSn, hS'Z, heq', hmS⟩ :=
-    (hn.sub (isNormal_lipschitzPushforward hT hKc hKΩ hL hU)).exists_eq_comp_extDerivCLM_of_tendsto
+    ((h.isNormal_singularPushforward_finZero (Ω' := Ω') hT.mass_ne_top).sub
+      (isNormal_lipschitzPushforward hT hKc hKΩ hL hU)).exists_eq_comp_extDerivCLM_of_tendsto
       (P := fun m ↦ lipschitzPushforward T (fs m) - lipschitzPushforward T f₀)
       (fun ω ↦ by simpa using (h.tendsto_lipschitzPushforward_apply h0 hσ ω).sub_const _)
       (hpos.mono heq)

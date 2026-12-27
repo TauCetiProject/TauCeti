@@ -21,6 +21,7 @@ the dual skeleton.
 ## Main declarations
 
 * `TauCeti.IsLipschitzTruncation`: the maps `fs m`, `m > 0`, are Lipschitz truncations of `f`.
+* `TauCeti.IsLipschitzTruncation.mono`: `u` may be decreased and `σ` increased.
 * `TauCeti.IsLipschitzTruncation.exists_mem_nhdsSet_lipschitzOnWith`: every truncation is Lipschitz
   on a neighbourhood of a given compact set.
 -/
@@ -45,6 +46,18 @@ structure IsLipschitzTruncation {X Y : Type*} [PseudoEMetricSpace X] [PseudoEMet
   /-- The local Lipschitz constants are bounded by `σ`, uniformly in `m`. -/
   exists_lipschitzOnWith : ∀ m > 0, ∀ x, ∃ r : ℝ≥0, (r : ℝ≥0∞) ≤ σ x ∧
     ∀ L : ℝ≥0, r < L → ∃ V ∈ 𝓝 x, LipschitzOnWith L (fs m) V
+
+/-- The function measuring the distance to the singular set may be decreased, and the bound for the
+local Lipschitz constants may be increased. -/
+theorem IsLipschitzTruncation.mono {X Y : Type*} [PseudoEMetricSpace X] [PseudoEMetricSpace Y]
+    {u u' : X → ℝ} {σ σ' : X → ℝ≥0∞} {f : X → Y} {fs : ℝ → X → Y}
+    (h : IsLipschitzTruncation u σ f fs) (hu' : Continuous u') (hu : u' ≤ u) (hσ : σ ≤ σ') :
+    IsLipschitzTruncation u' σ' f fs where
+  continuous := hu'
+  eqOn m hm := (h.eqOn m hm).mono fun x hx ↦ le_trans hx (hu x)
+  exists_lipschitzOnWith m hm x :=
+    let ⟨r, hr, hL⟩ := h.exists_lipschitzOnWith m hm x
+    ⟨r, hr.trans (hσ x), hL⟩
 
 /-- The truncations are Lipschitz near a compact set. -/
 theorem IsLipschitzTruncation.exists_mem_nhdsSet_lipschitzOnWith {X Y : Type*}

@@ -45,13 +45,6 @@ variable {E E' F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDime
   {Ω : Opens E} {Ω' : Opens E'} {k : ℕ} {B : Set E} {T : 𝓓(Ω, E [⋀^Fin k]→L[ℝ] F) →L[ℝ] ℝ}
   {f g : E → E'} {ρ σ : E → ℝ≥0}
 
-omit [NormedSpace ℝ E'] [FiniteDimensional ℝ E'] [CompleteSpace F] [FiniteDimensional ℝ E] in
-/-- A bounded function has finite integral against the mass measure of a normal current. -/
-private theorem lintegral_massMeasure_ne_top (hT : IsNormal T) {h : Ω → ℝ≥0∞} {L : ℝ≥0}
-    (hL : ∀ x, h x ≤ L) : ∫⁻ x, h x ∂massMeasure T ≠ ⊤ :=
-  ne_top_of_le_ne_top (ENNReal.mul_ne_top ENNReal.coe_ne_top hT.mass_ne_top)
-    (lintegral_massMeasure_le_mul_mass hT.isLocallyNormal.hasLocallyFiniteMass hL)
-
 /-- The mass bound for the pushforward of a current `T₁` supported in the support of `T`, with the
 local Lipschitz constants capped by a Lipschitz constant `M` near the support of `T`. -/
 private theorem mass_lipschitzPushforward_le_lintegral_min
@@ -75,8 +68,10 @@ private theorem exists_lipschitzPushforward_eq_add (hT : IsNormal T) (hKc : IsCo
       ∀ (f : E → E') (M : ℝ≥0), ∀ U ∈ 𝓝ˢ (dsupport T), LipschitzOnWith M f U →
         (lipschitzPushforward T f : 𝓓(Ω', E' [⋀^Fin k]→L[ℝ] F) →L[ℝ] ℝ) =
           lipschitzPushforward T₁ f + lipschitzPushforward T₂ f := by
+  have := (isFiniteMeasure_massMeasure_iff hT.isLocallyNormal.hasLocallyFiniteMass).2 hT.mass_ne_top
   obtain ⟨T₁, T₂, hTT, hT₁, hT₂, hs₁, hs₂, hle⟩ := hT.exists_eq_add_dsupport_subset hKc hKΩ hB
-    (lintegral_massMeasure_ne_top hT hL) (ENNReal.coe_ne_zero.2 hδ.ne')
+    (IsFiniteMeasure.lintegral_lt_top_of_bounded_to_ennreal _ ⟨L, hL⟩).ne
+    (ENNReal.coe_ne_zero.2 hδ.ne')
   have hs₂' := hs₂.trans sdiff_subset
   refine ⟨T₁, T₂, hT₂, hs₁, hs₂, hle, fun f M U hU hfU ↦ ?_⟩
   rw [hTT, lipschitzPushforward_add hT₁ hT₂ (hKc.of_isClosed_subset isClosed_dsupport hs₁)

@@ -11,6 +11,7 @@ import TauCeti.Analysis.Convex.Segment.Union
 import TauCeti.Analysis.Convex.Topology
 import TauCeti.Analysis.Distribution.Flat.Pushforward
 import TauCeti.Analysis.Distribution.Mass.Compactness
+import TauCeti.MeasureTheory.Integral.Lebesgue.DominatedConvergence
 import TauCeti.Topology.MetricSpace.Lipschitz.Compact
 
 /-!
@@ -97,24 +98,16 @@ private theorem exists_lintegral_le_and_limsup_lintegral_le [MeasurableSpace E] 
     rw [lintegral_const, massMeasure_univ hTf]
     finiteness
   refine ⟨_, hfin, fun j ↦ lintegral_mono_ae (hbound j), ?_⟩
-  refine (limsup_lintegral_le _ (fun j ↦ ?_) hbound hfin).trans (lintegral_mono_ae ?_)
+  refine TauCeti.limsup_lintegral_mul_pow_le (fun j ↦ ?_) hbound hfin
+    (.of_forall fun _ ↦ eNorm_ne_top) ?_ ?_
   · exact ((((hgs j).continuous.sub (hfs j).continuous).measurable.eNorm).mul
       (((measurable_fderiv ℝ (fs j)).eNorm.max (measurable_fderiv ℝ (gs j)).eNorm).pow_const
         m)).comp measurable_subtypeVal
-  filter_upwards [ae_mem_dsupport_massMeasure hTf] with x hx
-  have hx := hTK hx
-  have hlim : Tendsto (fun j ↦ ‖gs j x - fs j x‖ₑ) atTop (𝓝 ‖g x - f x‖ₑ) :=
-    ((hgsg.tendsto_at hx).sub (hfsf.tendsto_at hx)).eNorm
-  -- Bound the derivatives by `L > ρ x`, and let `L → ρ x`.
-  refine ge_of_tendsto (((ENNReal.Tendsto.const_mul (((ENNReal.continuous_pow m).comp
-    ENNReal.continuous_coe).tendsto (ρ x)) (Or.inr eNorm_ne_top)).mono_left
-      nhdsWithin_le_nhds : Tendsto _ (𝓝[>] ρ x) _)) ?_
-  filter_upwards [self_mem_nhdsWithin] with L hL
-  refine (limsup_le_limsup ?_).trans_eq
-    (ENNReal.Tendsto.mul_const hlim (Or.inr (by simp : (L : ℝ≥0∞) ^ m ≠ ⊤))).limsup_eq
-  filter_upwards [hfsρ x hx L hL, hgsρ x hx L hL] with j h1 h2
-  gcongr
-  exact max_le (eNorm_le_coe.2 h1) (eNorm_le_coe.2 h2)
+  · filter_upwards [ae_mem_dsupport_massMeasure hTf] with x hx
+    exact ((hgsg.tendsto_at (hTK hx)).sub (hfsf.tendsto_at (hTK hx))).eNorm
+  · filter_upwards [ae_mem_dsupport_massMeasure hTf] with x hx L hL
+    filter_upwards [hfsρ x (hTK hx) L hL, hgsρ x (hTK hx) L hL] with j h1 h2
+    exact max_le (eNorm_le_coe.2 h1) (eNorm_le_coe.2 h2)
 
 variable [CompleteSpace F]
 

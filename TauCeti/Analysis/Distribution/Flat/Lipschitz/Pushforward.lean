@@ -10,6 +10,7 @@ public import TauCeti.Analysis.Distribution.Mass.Normal
 import TauCeti.Analysis.Calculus.BumpFunction.FiniteDimension
 import TauCeti.Analysis.Calculus.BumpFunction.SmoothApprox.Basic
 import TauCeti.Analysis.Distribution.Flat.Pushforward
+import TauCeti.MeasureTheory.Integral.Lebesgue.DominatedConvergence
 import TauCeti.Topology.MetricSpace.Lipschitz.Compact
 
 /-!
@@ -640,12 +641,10 @@ theorem mass_lipschitzPushforward_le_lintegral [MeasurableSpace E] [BorelSpace E
   swap
   · simp [lipschitzPushforward_of_not_isCompact_and_subset hK]
   obtain ⟨hKc, hKΩ⟩ := hK
-  obtain ⟨L, U, hU, hf⟩ := hKc.exists_mem_nhdsSet_lipschitzOnWith fun x hx ↦
-    ⟨ρ x + 1, hρ x hx _ (lt_add_one _)⟩
   borelize E'
   obtain ⟨χ, hχ, -⟩ := TestFunction.exists_eventually_eq_one (n := ⊤) hKc hKΩ
-  obtain ⟨g, hg, hgf, hgL, hgρ⟩ :=
-    hf.exists_seq_contDiff_tendstoUniformlyOn hKc hU
+  obtain ⟨L, g, hg, hgf, hgL, -, hgρ⟩ :=
+    hKc.exists_seq_contDiff_tendstoUniformlyOn_of_lipschitzOnWith hρ one_pos
   have hTf := hasLocallyFiniteMass_of_mass_ne_top T hT.mass_ne_top
   have hle (j : ℕ) := mass_comp_cutoffPullbackCLM_le_lintegral (Ω' := Ω') hTf (χ := χ)
     (fun x hx ↦ by simp [hχ.self_of_nhdsSet x hx]) (hΦ := (hg j).contDiffOn)
@@ -657,25 +656,24 @@ theorem mass_lipschitzPushforward_le_lintegral [MeasurableSpace E] [BorelSpace E
           (tendsto_lipschitzPushforward hT hχ (fun j ↦ (hg j).contDiffOn) hgf hgL)
     _ ≤ limsup (fun j ↦ ∫⁻ x, ‖fderiv ℝ (g j) x‖ₑ ^ k ∂massMeasure T) atTop :=
         (liminf_le_liminf (.of_forall hle)).trans liminf_le_limsup
-    _ ≤ ∫⁻ x, limsup (fun j ↦ ‖fderiv ℝ (g j) (x : E)‖ₑ ^ k) atTop ∂massMeasure T := by
-        refine limsup_lintegral_le (fun _ ↦ (L : ℝ≥0∞) ^ k) (fun j ↦ ?_) (fun j ↦ ?_) ?_
-        · exact ((measurable_fderiv ℝ (g j)).eNorm.pow_const k).comp measurable_subtypeVal
-        · filter_upwards [ae_mem_dsupport_massMeasure hTf] with x hx
-          gcongr
-          exact eNorm_le_coe.2 (hgL j x hx)
-        · rw [lintegral_const, massMeasure_univ hTf]
-          exact ENNReal.mul_ne_top (by simp) hT.mass_ne_top
     _ ≤ ∫⁻ x, (ρ x : ℝ≥0∞) ^ k ∂massMeasure T := by
-        refine lintegral_mono_ae ?_
-        filter_upwards [ae_mem_dsupport_massMeasure hTf] with x hx
-        refine ge_of_tendsto (((ENNReal.continuous_pow k).comp
-          ENNReal.continuous_coe).continuousWithinAt (s := Ioi (ρ x)) (x := ρ x)) ?_
-        filter_upwards [self_mem_nhdsWithin] with K hK
-        obtain ⟨V, hV, hKV⟩ := hρ x hx K hK
-        refine limsup_le_of_le (h := (hgρ x hx K V hV hKV).mono fun j hj ↦ ?_)
-        rw [Function.comp_apply]
-        gcongr
-        exact eNorm_le_coe.2 hj
+        have hfin : ∫⁻ _, (L : ℝ≥0∞) ^ k ∂massMeasure T ≠ ⊤ := by
+          rw [lintegral_const, massMeasure_univ hTf]
+          exact ENNReal.mul_ne_top (by simp) hT.mass_ne_top
+        simpa only [one_mul] using TauCeti.limsup_lintegral_mul_pow_le
+          (w := fun _ _ ↦ 1) (w₀ := fun _ ↦ 1) (d := fun j (x : Ω) ↦ ‖fderiv ℝ (g j) x‖ₑ)
+          (ρ := fun x : Ω ↦ ρ x) (m := k)
+          (fun j ↦ by
+            simpa only [one_mul] using
+              ((measurable_fderiv ℝ (g j)).eNorm.pow_const k).comp measurable_subtypeVal)
+          (fun j ↦ by
+            filter_upwards [ae_mem_dsupport_massMeasure hTf] with x hx
+            rw [one_mul]
+            gcongr
+            exact eNorm_le_coe.2 (hgL j x hx)) hfin
+          (.of_forall fun _ ↦ ENNReal.one_ne_top) (.of_forall fun _ ↦ tendsto_const_nhds) (by
+            filter_upwards [ae_mem_dsupport_massMeasure hTf] with x hx K hK
+            exact (hgρ x hx K hK).mono fun j hj ↦ eNorm_le_coe.2 hj)
 
 /-- **The mass of a pushforward along a strictly differentiable map as an integral**: if `f` has
 strict derivative `f' x` at every point `x` of the support of `T`, then

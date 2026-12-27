@@ -25,6 +25,9 @@ skeleton, where `ρ = 0`, and has no Lipschitz constant near it. Stretching with
   (`TauCeti.exists_lipschitzOnWith_gridRetractionTrunc`);
 * moves points by at most `√n ε / 2` (`TauCeti.norm_gridRetractionTrunc_sub_self_le`).
 
+The bound `TauCeti.gridLipschitzBound ε j` is measurable (`TauCeti.measurable_gridLipschitzBound`),
+and it is finite exactly off the dual skeleton (`TauCeti.gridLipschitzBound_lt_top_iff`).
+
 So the truncations, translated by any vector, are Lipschitz truncations of the translated retraction
 in the sense of `TauCeti.IsLipschitzTruncation`
 (`TauCeti.isLipschitzTruncation_gridRetractionTrunc`). A current can be pushed forward along the
@@ -127,14 +130,28 @@ theorem lipschitzWith_gridRetractionTrunc (hε : 0 < ε) (hm : 0 < m) (j : Fin n
 
 /-- The bound `√n ε / ρ(x)` for the local Lipschitz constants of the retraction onto the
 `j`-skeleton of the cubical grid of side `ε` and of its truncations, where `ρ(x)` is the sup-norm
-distance `TauCeti.gridDualDist ε j x` to the dual skeleton. For `ε > 0` it is infinite on the dual
-skeleton. -/
+distance `TauCeti.gridDualDist ε j x` to the dual skeleton. For `ε > 0` it is infinite exactly on
+the dual skeleton (`TauCeti.gridLipschitzBound_lt_top_iff`). -/
 noncomputable def gridLipschitzBound (ε : ℝ) (j : Fin n) (x : EuclideanSpace ℝ (Fin n)) : ℝ≥0∞ :=
   ENNReal.ofReal √n * (ENNReal.ofReal ε / ENNReal.ofReal (gridDualDist ε j x))
 
 theorem gridLipschitzBound_def (ε : ℝ) (j : Fin n) (x : EuclideanSpace ℝ (Fin n)) :
     gridLipschitzBound ε j x =
       ENNReal.ofReal √n * (ENNReal.ofReal ε / ENNReal.ofReal (gridDualDist ε j x)) := (rfl)
+
+/-- The bound for the local Lipschitz constants is measurable. -/
+@[fun_prop]
+theorem measurable_gridLipschitzBound (ε : ℝ) (j : Fin n) :
+    Measurable (gridLipschitzBound ε j) := by
+  simp only [funext (gridLipschitzBound_def ε j)]
+  fun_prop
+
+/-- The bound for the local Lipschitz constants is finite exactly off the dual skeleton. -/
+@[simp]
+theorem gridLipschitzBound_lt_top_iff (hε : 0 < ε) :
+    gridLipschitzBound ε j x < ⊤ ↔ 0 < gridDualDist ε j x := by
+  have hn : 0 < √(n : ℝ) := Real.sqrt_pos.2 (mod_cast j.pos)
+  simp [gridLipschitzBound_def, lt_top_iff_ne_top, ENNReal.mul_eq_top, ENNReal.div_eq_top, hn, hε]
 
 /-- The bound for the local Lipschitz constants is at least one. -/
 theorem one_le_gridLipschitzBound (hε : 0 < ε) (j : Fin n) (x : EuclideanSpace ℝ (Fin n)) :
