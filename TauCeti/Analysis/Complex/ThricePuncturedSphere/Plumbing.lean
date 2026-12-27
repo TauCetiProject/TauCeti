@@ -56,6 +56,10 @@ maps on the plumbed sphere is computed.
   lift of `q` at `z + L` is the plumbing map applied to the end lift of `∞` at `z`.
 * `TauCeti.ThricePuncturedSphere.Puncture.endCoord_plumbingMap`: in end coordinates the plumbing
   map is the translation `z ↦ z + L`, exactly, including the angular coordinate.
+* `TauCeti.ThricePuncturedSphere.Puncture.lt_re_endCoord_plumbingMap_one`,
+  `TauCeti.ThricePuncturedSphere.Puncture.ne_plumbingMap_one_of_re_endCoord_le`: the new puncture
+  `ψ_{q,L}(1)` lies beyond the height `L` of the end `q`, so it is none of the points up to that
+  height.
 * `TauCeti.ThricePuncturedSphere.Puncture.endAngularForm_plumbingMap`: the plumbing map pulls the
   angular form `dt` of the end `q` back to the angular form of the end at `∞`.
 * `TauCeti.ThricePuncturedSphere.Puncture.plumbingMap_image_union`: the image of the part
@@ -420,6 +424,19 @@ theorem re_endCoord_plumbingMap (q : Puncture) (L : ℝ) {w : ℂ} (hw : w ≠ 0
     (q.endCoord (q.plumbingMap L w)).re = (inf.endCoord w).re + L := by
   rw [endCoord_plumbingMap q L hw, Complex.add_re, Complex.ofReal_re]
 
+/-- The new puncture `ψ(1)` lies beyond the height `L` of the end `q`. -/
+theorem lt_re_endCoord_plumbingMap_one (q : Puncture) (L : ℝ) :
+    L < (q.endCoord (q.plumbingMap L 1)).re := by
+  rw [re_endCoord_plumbingMap q L one_ne_zero]
+  linarith [re_endCoord_inf_one_pos]
+
+/-- A point whose longitudinal coordinate on the end `q` is at most `L` is not the new puncture
+`ψ(1)`. -/
+theorem ne_plumbingMap_one_of_re_endCoord_le (q : Puncture) {L : ℝ} {w : ℂ}
+    (hw : (q.endCoord w).re ≤ L) : w ≠ q.plumbingMap L 1 := by
+  rintro rfl
+  exact (q.lt_re_endCoord_plumbingMap_one L).not_ge hw
+
 /-- The point `(w - c_q) / ψ'` undoing the plumbing map is not the puncture `0` unless `w` is the
 center of the end. -/
 theorem sub_endCenter_div_plumbingFactor_ne_zero (q : Puncture) (L : ℝ) {w : ℂ}
@@ -589,6 +606,17 @@ theorem endAngularForm_plumbingMap (q : Puncture) (L : ℝ) (w v : ℂ) :
   · congr 1
     field_simp
 
+/-- The plumbing map sends the part `Re z > -L` of the inserted thrice-punctured sphere, measured
+in the end coordinate at `∞`, into the four-punctured sphere `ℂ ∖ {0, 1, ψ_{q,L}(1)}`. -/
+theorem mapsTo_plumbingMap {q : Puncture} (hq : q ≠ inf) {L : ℝ} :
+    MapsTo (q.plumbingMap L) {w | (w ≠ 0 ∧ w ≠ 1) ∧ -L < (inf.endCoord w).re}
+      {w | (w ≠ 0 ∧ w ≠ 1) ∧ w ≠ q.plumbingMap L 1} := fun w hw ↦ by
+  -- The image lies on the part `Re z > 0` of the end `q`, away from both finite punctures.
+  refine ⟨q.ne_zero_and_ne_one_of_endSign_mul_re_endCoord_pos ?_,
+    (q.plumbingMap_injective L).ne hw.1.2⟩
+  rw [endSign_eq_one hq, one_mul, re_endCoord_plumbingMap q L hw.1.1]
+  linarith [hw.2]
+
 /-- **The plumbed four-punctured sphere.** For a positive end `q` and a neck length `L > 0`, the
 image under the plumbing map of the part `Re z > -L` of the inserted thrice-punctured sphere,
 measured in the end coordinate at `∞`, together with the part `Re z < L` of the receiving one,
@@ -600,15 +628,9 @@ theorem plumbingMap_image_union {q : Puncture} (hq : q ≠ inf) {L : ℝ} (hL : 
   ext w
   simp only [mem_union, mem_image, mem_ofPred_eq]
   constructor
-  · rintro (⟨w', ⟨⟨hw0, hw1⟩, hw'⟩, rfl⟩ | ⟨hw, hwL⟩)
-    · -- The image lies on the part `Re z > 0` of the end `q`, away from both finite punctures.
-      refine ⟨q.ne_zero_and_ne_one_of_endSign_mul_re_endCoord_pos ?_,
-        (q.plumbingMap_injective L).ne hw1⟩
-      rw [endSign_eq_one hq, one_mul, re_endCoord_plumbingMap q L hw0]
-      linarith
-    · refine ⟨hw, fun h => ?_⟩
-      rw [h, re_endCoord_plumbingMap q L one_ne_zero] at hwL
-      linarith [re_endCoord_inf_one_pos]
+  · rintro (⟨w', hw', rfl⟩ | ⟨hw, hwL⟩)
+    · exact mapsTo_plumbingMap hq hw'
+    · exact ⟨hw, q.ne_plumbingMap_one_of_re_endCoord_le hwL.le⟩
   · rintro ⟨hw, hw1⟩
     rcases lt_or_ge (q.endCoord w).re L with hwL | hwL
     · exact Or.inr ⟨hw, hwL⟩
@@ -620,14 +642,6 @@ theorem plumbingMap_image_union {q : Puncture} (hq : q ≠ inf) {L : ℝ} (hL : 
         fun h => hw1 (by rw [← hw', h])⟩, ?_⟩, hw'⟩
       rw [re_endCoord_inf_sub_endCenter_div q L hc]
       linarith
-
-/-- The plumbing map sends the part `Re z > -L` of the inserted thrice-punctured sphere, measured
-in the end coordinate at `∞`, into the four-punctured sphere `ℂ ∖ {0, 1, ψ_{q,L}(1)}`. -/
-theorem mapsTo_plumbingMap {q : Puncture} (hq : q ≠ inf) {L : ℝ} (hL : 0 < L) :
-    MapsTo (q.plumbingMap L) {w | (w ≠ 0 ∧ w ≠ 1) ∧ -L < (inf.endCoord w).re}
-      {w | (w ≠ 0 ∧ w ≠ 1) ∧ w ≠ q.plumbingMap L 1} := fun _ hw => by
-  rw [← plumbingMap_image_union hq hL]
-  exact Or.inl (mem_image_of_mem _ hw)
 
 /-- **The neck of the plumbing.** The two pieces of `plumbingMap_image_union` overlap exactly in
 the image of the neck `-L < Re z < 0` of the end at `∞` of the inserted sphere, which is the part
@@ -778,9 +792,8 @@ plumbed four-punctured sphere. -/
 theorem mem_plumbedSphere_of_endSign_mul_re_endCoord_le (hq : q ≠ inf) (hL : 0 < L) {w : ℂ}
     (hw : w ≠ 0 ∧ w ≠ 1) (hwL : q.endSign * (q.endCoord w).re ≤ L / 2) :
     (w ≠ 0 ∧ w ≠ 1) ∧ w ≠ q.plumbingMap L 1 := by
-  refine ⟨hw, fun h ↦ ?_⟩
-  rw [h, endSign_eq_one hq, one_mul, re_endCoord_plumbingMap q L one_ne_zero] at hwL
-  linarith [re_endCoord_inf_one_pos]
+  rw [endSign_eq_one hq, one_mul] at hwL
+  exact ⟨hw, q.ne_plumbingMap_one_of_re_endCoord_le (by linarith)⟩
 
 /-- The receiving truncation `S_{L/2}` lies in the plumbed four-punctured sphere. -/
 theorem mem_plumbedSphere_of_mem_truncation (hq : q ≠ inf) (hL : 4 < L) {w : ℂ}
@@ -803,11 +816,8 @@ theorem le_re_endCoord_plumbingMap {w : ℂ}
 theorem plumbingMap_mem_plumbedSphere_of_endSign_mul_re_endCoord_le (hq : q ≠ inf) (hL : 0 < L)
     {w : ℂ} (hw : w ≠ 0 ∧ w ≠ 1) (hwL : inf.endSign * (inf.endCoord w).re ≤ L / 2) :
     (q.plumbingMap L w ≠ 0 ∧ q.plumbingMap L w ≠ 1) ∧ q.plumbingMap L w ≠ q.plumbingMap L 1 := by
-  refine ⟨q.ne_zero_and_ne_one_of_endSign_mul_re_endCoord_pos ?_,
-    fun h ↦ hw.2 (q.plumbingMap_injective L h)⟩
-  rw [endSign_eq_one hq, one_mul, re_endCoord_plumbingMap q L hw.1]
   rw [endSign_inf, neg_one_mul] at hwL
-  linarith
+  exact mapsTo_plumbingMap hq ⟨hw, by linarith⟩
 
 /-- The plumbing map `ψ_L` of a finite end `q`, for `L > 1`, carries every point of the inserted
 plane `ℂ` outside the circle `s_∞ = -L/2` of the end at `∞` to the capped puncture `c_q` or a point

@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Topology.MetricSpace.HausdorffAlexandroff
-import Mathlib.Topology.Homeomorph.Lemmas
 
 /-!
 # A closed equivalence relation on Cantor space with a connected quotient

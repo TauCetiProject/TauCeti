@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.ModularCurve.MultiplicativeLevel.Diamond
-public import TauCeti.Analysis.SpecialFunctions.Elliptic.Gamma1.ArithmeticForm
+public import TauCeti.Analysis.SpecialFunctions.Elliptic.Gamma1.ArithmeticForm.Basic
 public import TauCeti.NumberTheory.ModularForms.DiamondOperators
 
 /-!
