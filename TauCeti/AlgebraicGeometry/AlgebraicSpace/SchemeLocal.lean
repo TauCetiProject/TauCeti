@@ -31,8 +31,6 @@ stable under base change, surjectivity on points, and the conjunction of two suc
   `TauCeti.AlgebraicGeometry.Spaces.IsTestedOnSchemes.presheaf`,
   `TauCeti.AlgebraicGeometry.Spaces.IsTestedOnSchemes.surjectiveOnPoints`,
   `TauCeti.AlgebraicGeometry.Spaces.IsTestedOnSchemes.inf`: the instances.
-* `TauCeti.AlgebraicGeometry.Spaces.EtaleAtlas.surjectiveOnPoints`: étale atlases are surjective on
-  points.
 -/
 
 public section
@@ -101,11 +99,5 @@ instance inf (P Q : MorphismProperty SchemePresheaf.{u}) [IsTestedOnSchemes P]
     ⟨fun h _ t ↦ ⟨h.1 t, h.2 t⟩, fun h ↦ ⟨fun _ t ↦ (h t).1, fun _ t ↦ (h t).2⟩⟩⟩
 
 end IsTestedOnSchemes
-
-/-- An étale atlas of an algebraic space is surjective on points. -/
-theorem EtaleAtlas.surjectiveOnPoints {F : SchemePresheaf.{u}} {U : Scheme.{u}}
-    {a : yoneda.obj U ⟶ F} (ha : EtaleAtlas a) : SurjectiveOnPoints a :=
-  SurjectiveOnPoints.iff_surjective_map.2
-    ((pointSet.map_surjective_iff ha.relativelyRepresentable).2 ha.surjective)
 
 end TauCeti.AlgebraicGeometry.Spaces

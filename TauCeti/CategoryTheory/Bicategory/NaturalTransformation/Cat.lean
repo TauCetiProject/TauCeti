@@ -50,8 +50,9 @@ the target pseudofunctor are groupoids, every modification between strong transf
 is invertible (`Pseudofunctor.StrongTrans.isGroupoid_of_isGroupoid`). An invertible modification
 into a discrete-valued pseudofunctor gives equality (`StrongTrans.eq_of_iso_of_isDiscrete`).
 
-Strong transformations into `Cat` whose component functors are equivalences are stable under
-composition (`StrongTrans.isEquivalence_comp_app`). A strong transformation into `Cat` is an
+Strong transformations into `Cat` whose component functors are equivalences contain the identities
+(`StrongTrans.isEquivalence_id_app`) and are stable under composition
+(`StrongTrans.isEquivalence_comp_app`). A strong transformation into `Cat` is an
 equivalence whenever its component functors are equivalences, for an arbitrary source bicategory.
 Specializing `StrongTrans.equivalenceMk` to the chosen component quasi-inverses, units, and counits
 gives `StrongTrans.equivalenceOfIsEquivalence`. Its inverse naturality satisfies compatibility with
@@ -417,6 +418,11 @@ namespace CategoryTheory.Pseudofunctor.StrongTrans
 open Bicategory
 
 variable {B : Type u₁} [Bicategory.{w₁, v₁} B] {F G : B ⥤ᵖ Cat.{v, w}}
+
+/-- The components of the identity strong transformation are equivalences. -/
+instance isEquivalence_id_app (a : B) : ((𝟙 F : F ⟶ F).app a).toFunctor.IsEquivalence := by
+  rw [categoryStruct_id_app, Cat.Hom.id_toFunctor]
+  infer_instance
 
 /-- If the components at `a` of two strong transformations into `Cat` are equivalences, so is the
 component at `a` of their composite. -/

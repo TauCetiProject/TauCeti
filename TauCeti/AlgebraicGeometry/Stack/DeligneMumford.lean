@@ -114,16 +114,23 @@ end EtaleAtlas
 
 namespace StackInGroupoids
 
-/-- **Étale atlases of an algebraic space.** A morphism from a scheme to an algebraic space `F`
-induces an étale atlas of the stack of `F` exactly when it is étale and surjective as a morphism of
-algebraic spaces. -/
+/-- **Étale atlases of an algebraic space.** Let `F` be an fppf sheaf with an étale atlas, for
+instance an algebraic space. A morphism from a scheme to `F` induces an étale atlas of the stack of
+`F` exactly when it is étale and surjective as a morphism of algebraic spaces. -/
 theorem etaleAtlas_ofSheafMap_iff {F : Sheaf Scheme.fppfTopology.{u} (Type u)}
-    (hF : Spaces.IsAlgebraicSpace F.obj) {U : Scheme.{u}}
+    (hF : ∃ (V : Scheme.{u}) (b : yoneda.obj V ⟶ F.obj), Spaces.EtaleAtlas b) {U : Scheme.{u}}
     (a : Scheme.fppfTopology.yoneda.obj U ⟶ F) :
     EtaleAtlas (X := (ofSheaf F).toSchPseudofunctor) (U := U) (ofSheafMap a) ↔
-      Spaces.IsEtaleSpace a.hom ∧ Spaces.SurjectiveOnPoints a.hom :=
-  etaleAtlas_iff_representableProperty.trans
-    (representableProperty_ofSheafMap_iff_of_isAlgebraicSpace (.yoneda_obj U) hF a)
+      Spaces.IsEtaleSpace a.hom ∧ Spaces.SurjectiveOnPoints a.hom := by
+  refine ⟨fun ha ↦ ⟨?_, ((smoothAtlas_ofSheafMap_iff hF a).1 ha.smoothAtlas).2⟩, fun ⟨he, hs⟩ ↦ ?_⟩
+  · have he := (representableProperty_ofSheafMap_iff a).1 ha.etale
+    rw [Spaces.isEtaleSpace_def] at he ⊢
+    exact (Spaces.EtaleLocal.iff_forall_pullback_snd hF).2 fun _ t ↦ (he t).2
+  · -- `a` is a smooth atlas, so its base changes to schemes are algebraic spaces.
+    have ha := (smoothAtlas_ofSheafMap_iff hF a).2 ⟨Spaces.smoothSpace_def ▸ he.smoothSpace, hs⟩
+    exact ⟨(representableProperty_ofSheafMap_iff a).2 fun T t ↦
+      ⟨((representableProperty_ofSheafMap_iff a).1 ha.surjective t).1,
+        he.pullback_snd ⟨T, 𝟙 _, .of_isIso _⟩ t⟩, ha.surjective⟩
 
 /-- **Étale atlases of a scheme.** A morphism of schemes induces an étale atlas of the stack of its
 target exactly when it is étale and surjective. -/
@@ -131,7 +138,7 @@ target exactly when it is étale and surjective. -/
 theorem etaleAtlas_ofSheafMap_yoneda_map_iff {U V : Scheme.{u}} (f : U ⟶ V) :
     EtaleAtlas (X := (ofScheme V).toSchPseudofunctor) (U := U)
       (ofSheafMap (Scheme.fppfTopology.yoneda.map f)) ↔ Etale f ∧ Surjective f :=
-  (etaleAtlas_ofSheafMap_iff (.yoneda_obj V) _).trans
+  (etaleAtlas_ofSheafMap_iff ⟨V, 𝟙 _, .of_isIso _⟩ _).trans
     (and_congr Spaces.IsEtaleSpace.yoneda_map_iff Spaces.SurjectiveOnPoints.yoneda_map_iff)
 
 end StackInGroupoids
@@ -143,13 +150,14 @@ theorem Spaces.EtaleAtlas.isEtaleSpace_inf_surjectiveOnPoints {F : SchemePreshea
     (Spaces.IsEtaleSpace ⊓ Spaces.SurjectiveOnPoints) w :=
   ⟨.of_etale hw.etale, hw.surjectiveOnPoints⟩
 
-/-- An étale atlas of an algebraic space induces an étale atlas of its stack. -/
-theorem Spaces.EtaleAtlas.etaleAtlas {F : Sheaf Scheme.fppfTopology.{u} (Type u)}
-    (hF : Spaces.IsAlgebraicSpace F.obj) {U : Scheme.{u}}
+/-- An étale atlas of an fppf sheaf, in particular of an algebraic space, induces an étale atlas of
+its stack. -/
+theorem Spaces.EtaleAtlas.etaleAtlas {F : Sheaf Scheme.fppfTopology.{u} (Type u)} {U : Scheme.{u}}
     {a : Scheme.fppfTopology.yoneda.obj U ⟶ F} (ha : Spaces.EtaleAtlas (U := U) a.hom) :
     AlgebraicGeometry.EtaleAtlas (X := (StackInGroupoids.ofSheaf F).toSchPseudofunctor) (U := U)
       (StackInGroupoids.ofSheafMap a) :=
-  (StackInGroupoids.etaleAtlas_ofSheafMap_iff hF a).2 ha.isEtaleSpace_inf_surjectiveOnPoints
+  (StackInGroupoids.etaleAtlas_ofSheafMap_iff ⟨U, a.hom, ha⟩ a).2
+    ha.isEtaleSpace_inf_surjectiveOnPoints
 
 /-! ### Deligne-Mumford stacks -/
 
@@ -185,7 +193,7 @@ theorem diagonal (hX : IsDeligneMumford X) :
 theorem ofSpace {F : Sheaf Scheme.fppfTopology.{u} (Type u)} (hF : Spaces.IsAlgebraicSpace F.obj) :
     IsDeligneMumford (StackInGroupoids.ofSheaf F) :=
   have ⟨U, a, ha⟩ := hF.exists_etaleAtlas
-  ⟨.ofSpace hF, U, _, Spaces.EtaleAtlas.etaleAtlas hF (a := ⟨a⟩) ha⟩
+  ⟨.ofSpace hF, U, _, Spaces.EtaleAtlas.etaleAtlas (a := ⟨a⟩) ha⟩
 
 /-- **Schemes are Deligne-Mumford stacks.** -/
 theorem ofScheme (X : Scheme.{u}) : IsDeligneMumford (StackInGroupoids.ofScheme X) :=

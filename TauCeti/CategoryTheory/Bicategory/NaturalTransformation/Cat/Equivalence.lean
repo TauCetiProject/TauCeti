@@ -11,13 +11,13 @@ public import TauCeti.CategoryTheory.Bicategory.NaturalTransformation.Cat
 # Strong transformations whose components are equivalences
 
 For strong transformations between pseudofunctors with values in `Cat`, the property that the
-component at an object is an equivalence of categories holds for identities, is invariant under
-invertible modifications, and satisfies left cancellation. Stability under composition is
+component at an object is an equivalence of categories is invariant under invertible modifications
+and satisfies left cancellation. The cases of identities and composites are
+`CategoryTheory.Pseudofunctor.StrongTrans.isEquivalence_id_app` and
 `CategoryTheory.Pseudofunctor.StrongTrans.isEquivalence_comp_app`.
 
 ## Main results
 
-* `CategoryTheory.Pseudofunctor.StrongTrans.isEquivalence_id_app`: identities.
 * `CategoryTheory.Pseudofunctor.StrongTrans.isEquivalence_app_of_iso`: invariance under
   invertible modifications.
 * `CategoryTheory.Pseudofunctor.StrongTrans.isEquivalence_app_of_comp_iso`: if `η ≫ θ` is
@@ -33,11 +33,6 @@ namespace CategoryTheory.Pseudofunctor.StrongTrans
 open Bicategory
 
 variable {B : Type u₁} [Bicategory.{w₁, v₁} B] {F G H : B ⥤ᵖ Cat.{v, w}}
-
-/-- The components of the identity strong transformation are equivalences. -/
-instance isEquivalence_id_app (a : B) : ((𝟙 F : F ⟶ F).app a).toFunctor.IsEquivalence := by
-  rw [categoryStruct_id_app, Cat.Hom.id_toFunctor]
-  infer_instance
 
 /-- If two strong transformations are isomorphic and the component of one of them at `a` is an
 equivalence, so is that of the other. -/

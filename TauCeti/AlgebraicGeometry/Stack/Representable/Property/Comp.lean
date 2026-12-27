@@ -12,25 +12,23 @@ public import TauCeti.CategoryTheory.Bicategory.NaturalTransformation.Cat.Equiva
 /-!
 # Composites of morphisms with a property representable by algebraic spaces
 
-Let `P` be a property of morphisms of algebraic spaces and `f` a morphism of pseudofunctors on
-schemes. Having the representable property `P` (`TauCeti.AlgebraicGeometry.RepresentableProperty`)
-does not change when `f` is replaced by an isomorphic morphism or composed with a fibrewise
-equivalence of its target. If `P` is stable under composition and tested on schemes over the target
-(`TauCeti.AlgebraicGeometry.Spaces.IsTestedOnSchemes`), then the morphisms with the representable
-property `P` are stable under composition. This applies to smooth, étale and surjective morphisms.
+Let `P` be a property of morphisms of algebraic spaces that respects isomorphisms, is stable under
+composition and is tested on schemes over the target
+(`TauCeti.AlgebraicGeometry.Spaces.IsTestedOnSchemes`). Then the morphisms of pseudofunctors on
+schemes with the representable property `P` (`TauCeti.AlgebraicGeometry.RepresentableProperty`) are
+stable under composition. This applies to smooth, étale and surjective morphisms.
+
+For `f : X ⟶ Y`, `g : Y ⟶ Z` and a scheme `T` over `Z`, the projection `T ×_Z X ⟶ T` is the
+composite of the base change `X ×_Y (Y ×_Z T) ⟶ Y ×_Z T` of `f` and the base change `Y ×_Z T ⟶ T`
+of `g`. This reduces the statement to the case where `Z` is a scheme, and there to morphisms of
+algebraic spaces.
 
 ## Main results
 
-* `TauCeti.AlgebraicGeometry.representableProperty_iff_of_iso`,
-  `TauCeti.AlgebraicGeometry.isRepresentableBySpaces_iff_of_iso`: invariance under isomorphism.
-* `TauCeti.AlgebraicGeometry.representableProperty_comp_iff_of_isEquivalence`: invariance under
-  fibrewise equivalences of the target.
-* `TauCeti.AlgebraicGeometry.representableProperty_inf_iff`: the representable property `P ⊓ Q`.
 * `TauCeti.AlgebraicGeometry.representableProperty_iff_forall_fst`: a representable property is
   tested on the base changes to schemes.
-* `TauCeti.AlgebraicGeometry.RepresentableProperty.baseChange_snd`,
-  `TauCeti.AlgebraicGeometry.IsRepresentableBySpaces.baseChange_snd`: base change, as the second
-  projection of a 2-fibre product.
+* `StackInGroupoids.representableProperty_ofSheafMap_iff_of_isAlgebraicSpace`:
+  for a morphism of algebraic spaces, the representable property `P` is `P`.
 * `TauCeti.AlgebraicGeometry.RepresentableProperty.comp`: stability under composition.
 
 ## References
@@ -49,53 +47,7 @@ open _root_.AlgebraicGeometry TauCeti.Stack
 
 universe u
 
-variable {P Q : MorphismProperty SchemePresheaf.{u}} {X Y Z : SchPseudofunctor.{u}}
-
-/-- Representable properties are invariant under isomorphism of morphisms. -/
-theorem representableProperty_iff_of_iso {f f' : X ⟶ Y} (e : f ≅ f') :
-    RepresentableProperty P f ↔ RepresentableProperty P f' :=
-  representableProperty_iff_of_sourceEquiv (𝟙 X) (e ≪≫ (λ_ f').symm)
-
-/-- Representability by algebraic spaces is invariant under isomorphism of morphisms. -/
-theorem isRepresentableBySpaces_iff_of_iso {f f' : X ⟶ Y} (e : f ≅ f') :
-    IsRepresentableBySpaces f ↔ IsRepresentableBySpaces f' :=
-  isRepresentableBySpaces_iff_of_sourceEquiv (𝟙 X) (e ≪≫ (λ_ f').symm)
-
-/-- A morphism has the representable property `P ⊓ Q` exactly when it has both `P` and `Q`. -/
-theorem representableProperty_inf_iff {f : X ⟶ Y} :
-    RepresentableProperty (P ⊓ Q) f ↔ RepresentableProperty P f ∧ RepresentableProperty Q f := by
-  refine ⟨fun h ↦ ⟨h.of_le inf_le_left, h.of_le inf_le_right⟩, fun ⟨hP, hQ⟩ ↦
-    (representableProperty_iff _ _).2 ⟨hP.isRepresentableBySpaces, fun T y F φ α hφ hα ↦ ?_⟩⟩
-  exact ⟨hP.prop y φ α hα, hQ.prop y φ α hα⟩
-
-/-- If `f : X ⟶ Y` has the representable property `P` and the components of `ψ : Y ⟶ Y'` are
-equivalences, then `f ≫ ψ` has the representable property `P`: it is equivalent to the base change
-of `f` along an inverse of `ψ`. -/
-theorem RepresentableProperty.comp_of_isEquivalence {Y' : SchPseudofunctor.{u}} {f : X ⟶ Y}
-    (hf : RepresentableProperty P f) (ψ : Y ⟶ Y') [∀ S, (ψ.app S).toFunctor.IsEquivalence] :
-    RepresentableProperty P (f ≫ ψ) := by
-  let E := ψ.equivalenceOfIsEquivalence
-  -- `κ : X ⟶ Y' ×_Y X` is a section of the second projection, which is an equivalence.
-  let κ : X ⟶ twoFiberProduct.{u + 1, u} E.inv f :=
-    twoFiberProduct.lift.{u + 1, u} E.inv f (f ≫ ψ) (𝟙 X)
-      (α_ _ _ _ ≪≫ whiskerLeftIso f E.unit.symm ≪≫ ρ_ f ≪≫ (λ_ f).symm)
-  have hE := E.isEquivalence_inv_app
-  have hκ (S : LocallyDiscrete Scheme.{u}ᵒᵖ) : (κ.app S).toFunctor.IsEquivalence :=
-    Pseudofunctor.StrongTrans.isEquivalence_app_of_comp_iso κ
-      (twoFiberProduct.snd.{u + 1, u} E.inv f)
-      (twoFiberProduct.liftCompSnd.{u + 1, u} _ _ _ _ _) S
-  exact (representableProperty_iff_of_sourceEquiv κ
-    (twoFiberProduct.liftCompFst.{u + 1, u} _ _ _ _ _).symm).2 (hf.baseChange E.inv)
-
-/-- Representable properties are invariant under fibrewise equivalences of the target. -/
-theorem representableProperty_comp_iff_of_isEquivalence {Y' : SchPseudofunctor.{u}} {f : X ⟶ Y}
-    (ψ : Y ⟶ Y') [∀ S, (ψ.app S).toFunctor.IsEquivalence] :
-    RepresentableProperty P (f ≫ ψ) ↔ RepresentableProperty P f := by
-  refine ⟨fun h ↦ ?_, fun h ↦ h.comp_of_isEquivalence ψ⟩
-  let E := ψ.equivalenceOfIsEquivalence
-  have hE := E.isEquivalence_inv_app
-  exact (representableProperty_iff_of_iso
-    (α_ _ _ _ ≪≫ whiskerLeftIso f E.unit.symm ≪≫ ρ_ f)).1 (h.comp_of_isEquivalence E.inv)
+variable {P : MorphismProperty SchemePresheaf.{u}} {X Y Z : SchPseudofunctor.{u}}
 
 /-- **Representable properties are tested on schemes over the target.** A morphism `f : X ⟶ Y` has
 the representable property `P` exactly when the projection `T ×_Y X ⟶ T` has it for every scheme
@@ -119,26 +71,13 @@ theorem representableProperty_iff_forall_fst {f : X ⟶ Y} :
   exact (h y).prop (𝟙 _) s α (hα ▸ Pseudofunctor.StrongTrans.eq_of_iso_of_isDiscrete
     (twoFiberProduct.liftCompFst.{u + 1, u} _ _ _ _ _))
 
-/-- The base change of a morphism with the representable property `P`, as the second projection of a
-2-fibre product: if `f : X ⟶ Z` has `P`, so does `X ×_Z Y ⟶ Y`. -/
-theorem RepresentableProperty.baseChange_snd {f : X ⟶ Z} (hf : RepresentableProperty P f)
-    (g : Y ⟶ Z) : RepresentableProperty P (twoFiberProduct.snd.{u + 1, u} f g) :=
-  (representableProperty_iff_of_sourceEquiv (twoFiberProduct.swap.{u + 1, u} f g)
-    (twoFiberProduct.swapCompFst.{u + 1, u} f g).symm).2 (hf.baseChange g)
-
-/-- The base change of a morphism representable by algebraic spaces, as the second projection of a
-2-fibre product: if `f : X ⟶ Z` is representable by algebraic spaces, so is `X ×_Z Y ⟶ Y`. -/
-theorem IsRepresentableBySpaces.baseChange_snd {f : X ⟶ Z} (hf : IsRepresentableBySpaces f)
-    (g : Y ⟶ Z) : IsRepresentableBySpaces (twoFiberProduct.snd.{u + 1, u} f g) :=
-  (isRepresentableBySpaces_iff_of_sourceEquiv (twoFiberProduct.swap.{u + 1, u} f g)
-    (twoFiberProduct.swapCompFst.{u + 1, u} f g).symm).2 (hf.baseChange g)
-
 section Comp
 
 variable [P.RespectsIso] [Spaces.IsTestedOnSchemes P]
 
-/-- Let `P` be tested on schemes over the target. The morphism of stacks induced by a morphism `g`
-of algebraic spaces has the representable property `P` exactly when `g` has `P`. -/
+/-- Let `P` respect isomorphisms and be tested on schemes over the target. The morphism of stacks
+induced by a morphism `g` of algebraic spaces has the representable property `P` exactly when `g`
+has `P`. -/
 theorem StackInGroupoids.representableProperty_ofSheafMap_iff_of_isAlgebraicSpace
     {F G : Sheaf Scheme.fppfTopology.{u} (Type u)} (hF : Spaces.IsAlgebraicSpace F.obj)
     (hG : Spaces.IsAlgebraicSpace G.obj) (g : F ⟶ G) :
@@ -180,18 +119,17 @@ private theorem RepresentableProperty.comp_of_ofScheme {T : Scheme.{u}} {a : X �
     α_ _ _ _ ≪≫ whiskerLeftIso φ (α_ _ _ _ ≪≫
       whiskerLeftIso a ((α_ _ _ _).symm ≪≫ whiskerRightIso E.counit b ≪≫ λ_ b))
 
-/-- **Composites of morphisms with a representable property.** Let `P` be stable under composition
-and tested on schemes over the target. If `f : X ⟶ Y` and `g : Y ⟶ Z` have the representable
-property `P`, so does `f ≫ g`: for a scheme `T` over `Z`, the projection `T ×_Z X ⟶ T` is the
-composite of the base change `X ×_Y (Y ×_Z T) ⟶ Y ×_Z T` of `f` and the base change
-`Y ×_Z T ⟶ T` of `g`. -/
+/-- **Composites of morphisms with a representable property.** Let `P` respect isomorphisms, be
+stable under composition and be tested on schemes over the target. If `f : X ⟶ Y` and `g : Y ⟶ Z`
+have the representable property `P`, so does `f ≫ g`. -/
 theorem RepresentableProperty.comp {f : X ⟶ Y} {g : Y ⟶ Z} (hf : RepresentableProperty P f)
     (hg : RepresentableProperty P g) : RepresentableProperty P (f ≫ g) := by
   refine representableProperty_iff_forall_fst.2 fun T z ↦ ?_
+  -- `T ×_Z X ⟶ T` is `X ×_Y (Y ×_Z T) ⟶ Y ×_Z T ⟶ T`, a composite of base changes of `f` and `g`.
   let p := twoFiberProduct.pullbackRightPullbackFst.{u + 1, u} g z f
   let s := twoFiberProduct.swap.{u + 1, u} (f ≫ g) z
   exact (representableProperty_iff_of_sourceEquiv (p ≫ s)
-    ((twoFiberProduct.liftCompSnd.{u + 1, u} (f ≫ g) z _ _ _).symm ≪≫
+    ((twoFiberProduct.pullbackRightPullbackFstCompSnd.{u + 1, u} g z f).symm ≪≫
       whiskerLeftIso p (twoFiberProduct.swapCompFst.{u + 1, u} (f ≫ g) z).symm ≪≫
         (α_ _ _ _).symm)).1
     ((hf.baseChange_snd (twoFiberProduct.fst.{u + 1, u} g z)).comp_of_ofScheme

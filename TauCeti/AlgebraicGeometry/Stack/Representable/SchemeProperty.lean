@@ -5,7 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicGeometry.Stack.Representable.Property.Comp
+public import TauCeti.AlgebraicGeometry.AlgebraicSpace.SchemeLocal
+public import TauCeti.AlgebraicGeometry.Stack.Representable.Property
 
 /-!
 # Morphisms of stacks whose base changes to schemes are morphisms of schemes with a property
@@ -16,15 +17,13 @@ schemes and its base changes along morphisms from schemes satisfy `Q`. The morph
 with `RepresentableProperty Q.presheaf` are those for which each base change `T ×_Y X ⟶ T` to a
 scheme `T` is, up to equivalence, a morphism of schemes `U ⟶ T` with `Q`
 (`representableProperty_presheaf_iff`). They are stable under composition when `Q` is, by the
-general result `RepresentableProperty.comp`.
+general result `RepresentableProperty.comp` of `Stack/Representable/Property/Comp.lean`.
 
 ## Main results
 
 * `TauCeti.AlgebraicGeometry.representableProperty_presheaf_iff`: a morphism has the property
   `Q.presheaf` exactly when each base change to a scheme `T` is equivalent over `T` to the stack
   of a scheme `U` with `U ⟶ T` satisfying `Q`.
-* `TauCeti.AlgebraicGeometry.RepresentableProperty.comp_presheaf`: a composite of morphisms with
-  the property `Q.presheaf` has it, when `Q` is stable under composition.
 * `TauCeti.AlgebraicGeometry.StackInGroupoids.representableProperty_presheaf_ofSheafMap_iff`: a
   morphism of fppf sheaves satisfies `Q.presheaf` exactly when the morphism of stacks it induces
   has the property `Q.presheaf`.
@@ -45,7 +44,7 @@ open _root_.AlgebraicGeometry TauCeti.Stack StackInGroupoids
 
 universe u
 
-variable {Q : MorphismProperty Scheme.{u}} {X Y Z : SchPseudofunctor.{u}}
+variable {Q : MorphismProperty Scheme.{u}} {X Y : SchPseudofunctor.{u}}
 
 /-- Let `Q` be a property of morphisms of schemes stable under base change. A morphism `f : X ⟶ Y`
 has the representable property `Q.presheaf` exactly when, for every scheme `T` and every
@@ -81,18 +80,6 @@ theorem representableProperty_presheaf_iff [Q.IsStableUnderBaseChange] (f : X �
   rw [← hw]
   exact Pseudofunctor.StrongTrans.eq_of_iso_of_isDiscrete
     (α_ _ _ _ ≪≫ whiskerLeftIso (ofSheafMap β) (eqToIso hα) ≪≫ (ofSheafMapComp β α).symm)
-
-namespace RepresentableProperty
-
-/-- **Composites.** Let `Q` be a property of morphisms of schemes stable under base change and
-composition. A composite of morphisms with the representable property `Q.presheaf` has it: this is
-`RepresentableProperty.comp` for the property `Q.presheaf`, which is tested on schemes. -/
-theorem comp_presheaf [Q.IsStableUnderBaseChange] [Q.IsStableUnderComposition]
-    {f : X ⟶ Y} {g : Y ⟶ Z} (hf : RepresentableProperty Q.presheaf f)
-    (hg : RepresentableProperty Q.presheaf g) : RepresentableProperty Q.presheaf (f ≫ g) :=
-  hf.comp hg
-
-end RepresentableProperty
 
 namespace StackInGroupoids
 

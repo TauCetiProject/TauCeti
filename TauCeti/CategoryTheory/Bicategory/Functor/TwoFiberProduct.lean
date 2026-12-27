@@ -963,6 +963,12 @@ components are equivalences (`isEquivalence_pullbackRightPullbackFst_app`). -/
 def pullbackRightPullbackFst : twoFiberProduct γ (fst α β) ⟶ twoFiberProduct (γ ≫ α) β :=
   lift (γ ≫ α) β _ _ (pullbackRightPullbackFstSquareIso α β γ)
 
+/-- The second projection after the pasting comparison `pullbackRightPullbackFst` is the composite
+of the second projections `twoFiberProduct γ (fst α β) ⟶ twoFiberProduct α β ⟶ G`. -/
+def pullbackRightPullbackFstCompSnd :
+    pullbackRightPullbackFst α β γ ≫ snd (γ ≫ α) β ≅ snd γ (fst α β) ≫ snd α β :=
+  liftCompSnd (γ ≫ α) β _ _ (pullbackRightPullbackFstSquareIso α β γ)
+
 /-- The component of `pullbackRightPullbackFst` over `X` is the functor of the pasting
 equivalence of categorical pullbacks. -/
 def pullbackRightPullbackFstAppIso (X : LocallyDiscrete Cᵒᵖ) :

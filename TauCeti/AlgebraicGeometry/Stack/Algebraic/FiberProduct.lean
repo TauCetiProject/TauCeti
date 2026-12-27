@@ -16,12 +16,13 @@ A stack in groupoids equivalent to an algebraic stack is algebraic, the 2-fibre 
 stacks is algebraic (Stacks, Lemma 94.14.3 (04T2)), and a stack with a morphism to an algebraic
 stack that is representable by algebraic spaces is algebraic.
 
-The atlases are constructed for any property `P` of morphisms of algebraic spaces that is stable
-under composition, tested on schemes over the target, and satisfied by étale atlases of algebraic
-spaces. For `P` smooth and surjective this gives the results above; for `P` étale and surjective it
-gives those on Deligne-Mumford stacks. Let `a : U ⟶ X` and `b : V ⟶ Y` have `P`, where `U` and `V`
-are schemes, and let `X ⟶ Z ⟵ Y`. If `U ⟶ Z` is representable by algebraic spaces then `U ×_Z V` is
-an algebraic space, and an étale atlas `W` of it gives a morphism `W ⟶ U ×_Z V ⟶ X ×_Z Y` with `P`.
+The atlases are constructed for any property `P` of morphisms of presheaves on schemes that respects
+isomorphisms, is stable under composition, is tested on schemes over the target, and is satisfied by
+every étale atlas `h_W ⟶ F` of a presheaf `F`. For `P` smooth and surjective this gives the results
+above; for `P` étale and surjective it gives those on Deligne-Mumford stacks. Let `a : U ⟶ X` and
+`b : V ⟶ Y` have `P`, where `U` and `V` are schemes, and let `X ⟶ Z ⟵ Y`. If `U ⟶ Z` is
+representable by algebraic spaces then `U ×_Z V` is an algebraic space, and an étale atlas `W` of it
+gives a morphism `W ⟶ U ×_Z V ⟶ X ×_Z Y` with `P`.
 
 ## Main results
 
@@ -59,10 +60,10 @@ variable {X Y Z : SchPseudofunctor.{u}} {f : X ⟶ Z} {g : Y ⟶ Z}
   {P : MorphismProperty SchemePresheaf.{u}} [P.RespectsIso] [P.IsStableUnderComposition]
   [Spaces.IsTestedOnSchemes P]
 
-/-- **Atlases from algebraic spaces.** Let `P` be stable under composition, tested on schemes over
-the target and satisfied by étale atlases of algebraic spaces. If `c : Q ⟶ X` has the representable
-property `P` and `Q` is representable by an algebraic space, then there is a morphism to `X` from a
-scheme with the representable property `P`, the composite of `c` with an étale atlas of `Q`. -/
+/-- **Atlases from algebraic spaces.** Let `P` respect isomorphisms, be stable under composition,
+tested on schemes over the target and satisfied by every étale atlas `h_W ⟶ F` of a presheaf `F`. If
+`c : Q ⟶ X` has the representable property `P` and `Q` is representable by an algebraic space, then
+there is a morphism to `X` from a scheme with the representable property `P`. -/
 theorem exists_representableProperty_of_isRepresentableBySpace
     (hP : ∀ ⦃F : SchemePresheaf.{u}⦄ ⦃W : Scheme.{u}⦄ (w : yoneda.obj W ⟶ F),
       Spaces.EtaleAtlas w → P w)
@@ -77,11 +78,11 @@ theorem exists_representableProperty_of_isRepresentableBySpace
     ((StackInGroupoids.representableProperty_ofSheafMap_iff_of_isAlgebraicSpace (.yoneda_obj W) hF
       w').2 (hP w hw)).comp ((representableProperty_iff_of_sourceEquiv φ (Iso.refl _)).2 hc)⟩
 
-/-- **Atlases of 2-fibre products.** Let `P` be stable under composition, tested on schemes over the
-target and satisfied by étale atlases of algebraic spaces. Let `a : U ⟶ X` and `b : V ⟶ Y` be
-morphisms from schemes with the representable property `P`, and `X ⟶ Z ⟵ Y` morphisms such that
-`U ⟶ Z` is representable by algebraic spaces. Then there is a morphism `W ⟶ X ×_Z Y` from a scheme
-with the representable property `P`. -/
+/-- **Atlases of 2-fibre products.** Let `P` respect isomorphisms, be stable under composition,
+tested on schemes over the target and satisfied by every étale atlas `h_W ⟶ F` of a presheaf `F`.
+Let `a : U ⟶ X` and `b : V ⟶ Y` be morphisms from schemes with the representable property `P`,
+and `X ⟶ Z ⟵ Y` morphisms such that `U ⟶ Z` is representable by algebraic spaces. Then there is a
+morphism `W ⟶ X ×_Z Y` from a scheme with the representable property `P`. -/
 theorem exists_representableProperty_twoFiberProduct
     (hP : ∀ ⦃F : SchemePresheaf.{u}⦄ ⦃W : Scheme.{u}⦄ (w : yoneda.obj W ⟶ F),
       Spaces.EtaleAtlas w → P w)
@@ -99,10 +100,10 @@ theorem exists_representableProperty_twoFiberProduct
   exact exists_representableProperty_of_isRepresentableBySpace hP hQ
     ((hb.baseChange q).comp (ha.baseChange_snd _))
 
-/-- Let `P` be stable under composition, tested on schemes over the target and satisfied by étale
-atlases of algebraic spaces. Let `f : X ⟶ Y` be representable by algebraic spaces. If there is a
-morphism `V ⟶ Y` from a scheme with the representable property `P`, there is such a morphism to `X`:
-an étale atlas of the algebraic space `V ×_Y X` gives one. -/
+/-- Let `P` respect isomorphisms, be stable under composition, tested on schemes over the target and
+satisfied by every étale atlas `h_W ⟶ F` of a presheaf `F`. Let `f : X ⟶ Y` be representable by
+algebraic spaces. If there is a morphism `V ⟶ Y` from a scheme with the representable property `P`,
+there is such a morphism to `X`. -/
 theorem exists_representableProperty_of_isRepresentableBySpaces
     (hP : ∀ ⦃F : SchemePresheaf.{u}⦄ ⦃W : Scheme.{u}⦄ (w : yoneda.obj W ⟶ F),
       Spaces.EtaleAtlas w → P w)
@@ -110,6 +111,7 @@ theorem exists_representableProperty_of_isRepresentableBySpaces
     {b : (StackInGroupoids.ofScheme V).toSchPseudofunctor ⟶ Y} (hb : RepresentableProperty P b) :
     ∃ (W : Scheme.{u}) (c : (StackInGroupoids.ofScheme W).toSchPseudofunctor ⟶ X),
       RepresentableProperty P c :=
+  -- An étale atlas of the algebraic space `V ×_Y X` gives the morphism.
   exists_representableProperty_of_isRepresentableBySpace hP
     ((isRepresentableBySpaces_iff f).1 hf b) (hb.baseChange_snd f)
 
@@ -117,26 +119,11 @@ end Pseudofunctor
 
 /-! ### Smooth atlases -/
 
-/-- Smooth atlases are the morphisms from schemes with the representable property of being smooth
-and surjective. -/
-theorem smoothAtlas_iff_representableProperty {X : SchPseudofunctor.{u}} {U : Scheme.{u}}
-    {a : (StackInGroupoids.ofScheme U).toSchPseudofunctor ⟶ X} :
-    SmoothAtlas a ↔
-      RepresentableProperty (Spaces.SmoothSpace ⊓ Spaces.SurjectiveOnPoints) a := by
-  rw [representableProperty_inf_iff, Spaces.smoothSpace_def]
-  exact ⟨fun h ↦ ⟨h.smooth, h.surjective⟩, fun h ↦ ⟨h.1, h.2⟩⟩
-
 /-- An étale atlas of an algebraic space is smooth and surjective. -/
 theorem Spaces.EtaleAtlas.smoothSpace_inf_surjectiveOnPoints {F : SchemePresheaf.{u}}
     {W : Scheme.{u}} {w : yoneda.obj W ⟶ F} (hw : Spaces.EtaleAtlas w) :
     (Spaces.SmoothSpace ⊓ Spaces.SurjectiveOnPoints) w :=
   ⟨(Spaces.IsEtaleSpace.of_etale hw.etale).smoothSpace, hw.surjectiveOnPoints⟩
-
-/-- The composite of a smooth atlas with a fibrewise equivalence is a smooth atlas. -/
-theorem SmoothAtlas.comp_of_isEquivalence {X Y : SchPseudofunctor.{u}} {U : Scheme.{u}}
-    {a : (StackInGroupoids.ofScheme U).toSchPseudofunctor ⟶ X} (ha : SmoothAtlas a) (ψ : X ⟶ Y)
-    [∀ S, (ψ.app S).toFunctor.IsEquivalence] : SmoothAtlas (a ≫ ψ) :=
-  ⟨ha.smooth.comp_of_isEquivalence ψ, ha.surjective.comp_of_isEquivalence ψ⟩
 
 /-! ### Algebraic stacks -/
 
@@ -150,7 +137,7 @@ theorem StackInGroupoids.isRepresentableBySpaces_diagonal_twoFiberProduct
     (g : Y.toSchPseudofunctor ⟶ Z.toSchPseudofunctor) :
     IsRepresentableBySpaces (diagonal (twoFiberProduct f g)) :=
   (isRepresentableBySpaces_diagonal_iff _).2 fun _ _ ↦
-    .of_twoFiberProduct f g (hX.of_diagonal _) (hY.of_diagonal _) (hZ.of_diagonal _)
+    .of_comp_fst_of_comp_snd f g (hX.of_diagonal _) (hY.of_diagonal _) (hZ.of_diagonal _)
 
 /-- If `f : X ⟶ Y` is representable by algebraic spaces and the diagonal of `Y` is, so is the
 diagonal of `X`. In particular this holds for a fibrewise equivalence `f`. -/

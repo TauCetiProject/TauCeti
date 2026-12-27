@@ -12,11 +12,10 @@ public import TauCeti.AlgebraicGeometry.Stack.Inertia
 # Checks for algebraic and Deligne-Mumford stacks
 
 * An étale morphism of schemes is an étale atlas exactly when it is surjective.
-* Algebraic spaces, schemes and their 2-fibre products over an algebraic stack are Deligne-Mumford
-  stacks.
-* The fibre product of a Deligne-Mumford stack with an algebraic space over a scheme is a
-  Deligne-Mumford stack, for instance the base change of a Deligne-Mumford stack over a scheme `S`
-  to a scheme over `S`.
+* For schemes `U` and `V` over an algebraic stack `X`, the 2-fibre product `U ×_X V` is a
+  Deligne-Mumford stack.
+* The base change of a Deligne-Mumford stack over a scheme `S` along a morphism of schemes `T ⟶ S`
+  is a Deligne-Mumford stack.
 * The inertia of an algebraic stack is an algebraic stack, and that of a Deligne-Mumford stack is a
   Deligne-Mumford stack.
 -/

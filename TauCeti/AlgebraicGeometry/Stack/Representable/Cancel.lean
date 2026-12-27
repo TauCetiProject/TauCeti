@@ -21,8 +21,9 @@ This gives a criterion for morphisms to a 2-fibre product.
 * `TauCeti.AlgebraicGeometry.IsRepresentableBySpace.isRepresentableBySpaces`: morphisms between
   pseudofunctors representable by algebraic spaces.
 * `TauCeti.AlgebraicGeometry.IsRepresentableBySpaces.of_postcomp`: cancellation.
-* `TauCeti.AlgebraicGeometry.IsRepresentableBySpaces.of_twoFiberProduct`: a morphism to a 2-fibre
-  product `X ×_Z Y` is representable by algebraic spaces if its composites to `X`, `Y` and `Z` are.
+* `TauCeti.AlgebraicGeometry.IsRepresentableBySpaces.of_comp_fst_of_comp_snd`: a morphism to a
+  2-fibre product `X ×_Z Y` is representable by algebraic spaces if its composites to `X`, `Y` and
+  `Z` are.
 
 ## References
 
@@ -91,26 +92,26 @@ section TwoFiberProduct
 variable (f : X ⟶ Z) (g : Y ⟶ Z)
 
 /-- Let `x : S ⟶ X` be a morphism whose composite with `f : X ⟶ Z` is representable by algebraic
-spaces. Then `S ×_X (X ×_Z Y) ⟶ Y` is representable by algebraic spaces: it is the base change of
-`x ≫ f` along `g : Y ⟶ Z`. -/
+spaces. Then `S ×_X (X ×_Z Y) ⟶ Y` is representable by algebraic spaces. -/
 theorem IsRepresentableBySpaces.snd_comp_snd {S : SchPseudofunctor.{u}} (x : S ⟶ X)
     (hx : IsRepresentableBySpaces (x ≫ f)) :
     IsRepresentableBySpaces (twoFiberProduct.snd.{u + 1, u} x (twoFiberProduct.fst.{u + 1, u} f g) ≫
       twoFiberProduct.snd.{u + 1, u} f g) :=
+  -- By the pasting law, this is the base change of `x ≫ f` along `g`.
   (isRepresentableBySpaces_iff_of_sourceEquiv
     (twoFiberProduct.pullbackRightPullbackFst.{u + 1, u} f g x)
-    (twoFiberProduct.liftCompSnd.{u + 1, u} _ _ _ _ _).symm).2 (hx.baseChange_snd g)
+    (twoFiberProduct.pullbackRightPullbackFstCompSnd.{u + 1, u} f g x).symm).2 (hx.baseChange_snd g)
 
 /-- **Morphisms to a 2-fibre product.** A morphism `p : S ⟶ X ×_Z Y` is representable by algebraic
-spaces if its composites with the projections to `X` and `Y` and with the morphism to `Z` are:
-`p` is a section of the base change `S ×_X (X ×_Z Y) ⟶ X ×_Z Y` of `S ⟶ X`, and the composite of
-this section with `S ×_X (X ×_Z Y) ⟶ Y` is `S ⟶ Y`. -/
-theorem IsRepresentableBySpaces.of_twoFiberProduct {S : SchPseudofunctor.{u}}
+spaces if its composites with the projections to `X` and `Y` and with the morphism to `Z` are. -/
+theorem IsRepresentableBySpaces.of_comp_fst_of_comp_snd {S : SchPseudofunctor.{u}}
     {p : S ⟶ twoFiberProduct.{u + 1, u} f g}
     (hX : IsRepresentableBySpaces (p ≫ twoFiberProduct.fst.{u + 1, u} f g))
     (hY : IsRepresentableBySpaces (p ≫ twoFiberProduct.snd.{u + 1, u} f g))
     (hZ : IsRepresentableBySpaces ((p ≫ twoFiberProduct.fst.{u + 1, u} f g) ≫ f)) :
     IsRepresentableBySpaces p := by
+  -- `p` is a section `s` of `S ×_X (X ×_Z Y) ⟶ S`, followed by the base change `c` of `S ⟶ X`.
+  -- The composite of `s` with `S ×_X (X ×_Z Y) ⟶ Y` is `S ⟶ Y`, so cancellation applies to `s`.
   let x := p ≫ twoFiberProduct.fst.{u + 1, u} f g
   let c := twoFiberProduct.snd.{u + 1, u} x (twoFiberProduct.fst.{u + 1, u} f g)
   let s := twoFiberProduct.lift.{u + 1, u} x (twoFiberProduct.fst.{u + 1, u} f g) (𝟙 S) p (λ_ x)
