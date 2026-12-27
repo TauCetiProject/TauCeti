@@ -52,8 +52,8 @@ The proof works in finite dimension throughout, without the duality of `L¹` and
 `TauCeti.exists_sum_smul_eq_card_fractional_le` the weights on the pieces can be replaced by
 weights in `[0, 1]` with the same weighted sum of integrals, at most `finrank ℝ E` of which are
 fractional. The pieces of weight `1` are kept, and the fractional pieces are rounded again with
-`η` halved. The kept pieces are disjoint, the fractional ones shrink to a null set, so the
-remainders tend to `0` and the union of the kept pieces is the required set.
+`η` halved. The kept pieces are disjoint and the measures of the fractional ones tend to `0`, so
+the remainders tend to `0` and the union of the kept pieces is the required set.
 
 *Closedness*, by induction on the dimension. A point `x` of the closure of the (convex) range
 either lies in its interior, hence in the range, or maximizes a nonzero functional `u` on it. In
@@ -232,39 +232,22 @@ private theorem exists_isRounding_seq [IsFiniteMeasure P] [NoAtoms P] (hf : Inte
 
 omit [FiniteDimensional ℝ E] in
 /-- The remainders of the iterated rounding tend to `0`: the fractional pieces have weights in
-`[0, 1]` and lie in decreasing sets of measure at most `d * 2⁻¹ ^ n`. -/
+`[0, 1]` and measure at most `2⁻¹ ^ n`. -/
 private theorem tendsto_sum_smul_setIntegral (hf : Integrable f P) {d : ℕ}
-    {D : ℕ → Fin d → Set Ω} (hDm : ∀ n k, MeasurableSet (D n k)) {w : ℕ → Fin d → ℝ}
-    (hw : ∀ n k, w n k ∈ Icc (0 : ℝ) 1) (hDμ : ∀ n k, P (D n k) ≤ 2⁻¹ ^ n)
-    (hanti : Antitone fun n ↦ ⋃ k, D n k) :
+    {D : ℕ → Fin d → Set Ω} {w : ℕ → Fin d → ℝ} (hw : ∀ n k, w n k ∈ Icc (0 : ℝ) 1)
+    (hDμ : ∀ n k, P (D n k) ≤ 2⁻¹ ^ n) :
     Tendsto (fun n ↦ ∑ k, w n k • ∫ ω in D n k, f ω ∂P) atTop (𝓝 0) := by
-  set U : ℕ → Set Ω := fun n ↦ ⋃ k, D n k
-  have hnull : P (⋂ n, U n) = 0 := by
-    have hlim : Tendsto (fun n : ℕ ↦ (d : ℝ≥0∞) * 2⁻¹ ^ n) atTop (𝓝 0) := by
-      simpa using ENNReal.Tendsto.const_mul
-        (ENNReal.tendsto_pow_atTop_nhds_zero_of_lt_one (by norm_num))
-        (Or.inr (ENNReal.natCast_ne_top d))
-    refine le_antisymm (ge_of_tendsto' hlim fun n ↦ (measure_mono (iInter_subset U n)).trans ?_)
-      zero_le
-    calc P (U n) ≤ ∑ k, P (D n k) := measure_iUnion_fintype_le _ _
-      _ ≤ ∑ _k : Fin d, (2⁻¹ : ℝ≥0∞) ^ n := Finset.sum_le_sum fun k _ ↦ hDμ n k
-      _ = d * 2⁻¹ ^ n := by simp
-  have hint : Tendsto (fun n ↦ ∫ ω in U n, ‖f ω‖ ∂P) atTop (𝓝 0) := by
-    have := tendsto_setIntegral_of_antitone (fun n ↦ .iUnion (hDm n)) hanti
-      ⟨0, hf.norm.integrableOn⟩
-    rwa [Measure.restrict_eq_zero.2 hnull, integral_zero_measure] at this
-  refine squeeze_zero_norm (fun n ↦ ?_) (by simpa using hint.const_mul (d : ℝ))
-  calc ‖∑ k, w n k • ∫ ω in D n k, f ω ∂P‖ ≤ ∑ k, ‖w n k • ∫ ω in D n k, f ω ∂P‖ :=
-        norm_sum_le _ _
-    _ ≤ ∑ _k : Fin d, ∫ ω in U n, ‖f ω‖ ∂P := Finset.sum_le_sum fun k _ ↦ ?_
-    _ = d * ∫ ω in U n, ‖f ω‖ ∂P := by simp
-  rw [norm_smul, ← one_mul (∫ ω in U n, ‖f ω‖ ∂P)]
-  have hw1 : ‖w n k‖ ≤ 1 := by
-    rw [Real.norm_eq_abs, abs_le]
+  -- Each term tends to `0`: the pieces have vanishing measure and the weights are bounded.
+  have hterm (k : Fin d) : Tendsto (fun n ↦ w n k • ∫ ω in D n k, f ω ∂P) atTop (𝓝 0) := by
+    have hμ : Tendsto (P ∘ fun n ↦ D n k) atTop (𝓝 0) :=
+      tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds
+        (ENNReal.tendsto_pow_atTop_nhds_zero_of_lt_one (by norm_num)) (fun _ ↦ zero_le)
+        fun n ↦ hDμ n k
+    refine IsBoundedUnder.smul_tendsto_zero (isBoundedUnder_of ⟨1, fun n ↦ ?_⟩)
+      (hf.tendsto_setIntegral_nhds_zero hμ)
+    rw [Function.comp_apply, Real.norm_eq_abs, abs_le]
     exact ⟨by linarith [(hw n k).1], (hw n k).2⟩
-  gcongr
-  exact (norm_integral_le_integral_norm _).trans (setIntegral_mono_set hf.norm.integrableOn
-    (ae_of_all _ fun _ ↦ norm_nonneg _) (Eventually.of_forall (subset_iUnion (D n) k)))
+  simpa using tendsto_finsetSum Finset.univ fun k _ ↦ hterm k
 
 /-- **Purification of simple densities.** For a finite measure without atoms and an integrable
 function `f` with values in a finite-dimensional real normed space, every weighted sum
@@ -313,8 +296,7 @@ theorem exists_measurableSet_subset_setIntegral_eq_sum [IsFiniteMeasure P] [NoAt
   have h₂ : Tendsto (fun n ↦ ∑ m ∈ Finset.range (n + 1), ∫ ω in Bs m, f ω ∂P) atTop
       (𝓝 (∑ i, v i • ∫ ω in C i, f ω ∂P)) := by
     have := (tendsto_const_nhds (x := ∑ i, v i • ∫ ω in C i, f ω ∂P)).sub
-      (tendsto_sum_smul_setIntegral hf (fun n ↦ (D n).measurableSet_sets)
-        (fun n ↦ (D n).weight_mem_Icc) hDμ hanti)
+      (tendsto_sum_smul_setIntegral hf (fun n ↦ (D n).weight_mem_Icc) hDμ)
     rw [sub_zero] at this
     exact this.congr fun n ↦ by rw [hsum n, add_sub_cancel_right]
   exact tendsto_nhds_unique ((tendsto_add_atTop_iff_nat 1).2 h₁) h₂
@@ -403,10 +385,12 @@ private theorem tendsto_setIntegral_inter_setOf_eq_zero [CompleteSpace E]
   have hnn₁ (n) : 0 ≤ ∫ ω in Pos \ s n, |h ω| ∂P := integral_nonneg fun _ ↦ abs_nonneg _
   have hnn₂ (n) : 0 ≤ ∫ ω in s n ∩ Neg, |h ω| ∂P := integral_nonneg fun _ ↦ abs_nonneg _
   have h₁ := hg.tendsto_setIntegral_of_tendsto_setIntegral_abs (u.integrable_comp hg)
-    (B := fun n ↦ Pos \ s n) (fun n ω (hω : ω ∈ Pos \ s n) ↦ (show 0 < h ω from hω.1).ne')
+    (B := fun n ↦ Pos \ s n) (fun n ↦ hPos.diff (hs n))
+    (fun n ω (hω : ω ∈ Pos \ s n) ↦ (show 0 < h ω from hω.1).ne')
     (squeeze_zero hnn₁ (fun n ↦ by linarith [hle n, hnn₂ n]) hlimu)
   have h₂ := hg.tendsto_setIntegral_of_tendsto_setIntegral_abs (u.integrable_comp hg)
-    (B := fun n ↦ s n ∩ Neg) (fun n ω (hω : ω ∈ s n ∩ Neg) ↦ (show h ω < 0 from hω.2).ne)
+    (B := fun n ↦ s n ∩ Neg) (fun n ↦ (hs n).inter hNeg)
+    (fun n ω (hω : ω ∈ s n ∩ Neg) ↦ (show h ω < 0 from hω.2).ne)
     (squeeze_zero hnn₂ (fun n ↦ by linarith [hle n, hnn₁ n]) hlimu)
   refine (by simpa using (hsx.add (h₁.sub h₂)).sub (tendsto_const_nhds (x := ∫ ω in Pos, g ω ∂P)) :
     Tendsto _ atTop _).congr fun n ↦ ?_

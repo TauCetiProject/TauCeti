@@ -7,7 +7,9 @@ module
 
 public import Mathlib.MeasureTheory.Integral.Bochner.Set
 public import Mathlib.MeasureTheory.Integral.DominatedConvergence
+import Mathlib.MeasureTheory.Measure.WithDensity
 import TauCeti.MeasureTheory.Function.LocallyIntegrable
+import TauCeti.MeasureTheory.Measure.AbsolutelyContinuous
 
 /-!
 # Convergence estimates for Bochner integrals
@@ -77,10 +79,11 @@ constant bound alone.
 
 ## Sets of small `|h|`-mass
 
-* `MeasureTheory.Integrable.tendsto_setIntegral_of_tendsto_setIntegral_abs`: if sets `B n` lie
-  where an integrable real function `h` does not vanish and `∫_{B n} |h| → 0`, then
-  `∫_{B n} g → 0` for every integrable `g`. Where `|h|` is at least some `δ > 0` this is Markov's
-  inequality; where `0 < |h| < δ` the integral of `‖g‖` is small for small `δ`.
+* `MeasureTheory.Integrable.tendsto_setIntegral_of_tendsto_setIntegral_abs`: if measurable sets
+  `B n` lie where an integrable real function `h` does not vanish and `∫_{B n} |h| → 0`, then
+  `∫_{B n} g → 0` for every integrable `g`. On `{h ≠ 0}` the finite measure with density `‖g‖` is
+  absolutely continuous with respect to the measure with density `|h|`, so this is
+  `MeasureTheory.Measure.AbsolutelyContinuous.tendsto_measure_zero`.
 -/
 
 public section
@@ -444,86 +447,38 @@ theorem tendsto_integral_of_norm_le_of_support_subset {E : Type*} [NormedAddComm
 
 end BoundedSupport
 
-/-- `MeasureTheory.Integrable.tendsto_setIntegral_of_tendsto_setIntegral_abs` for a measurable
-`h`. -/
-private theorem tendsto_setIntegral_of_tendsto_setIntegral_abs_of_measurable
-    {Ω F : Type*} {mΩ : MeasurableSpace Ω} {P : Measure Ω} [NormedAddCommGroup F]
-    [NormedSpace ℝ F] {g : Ω → F} {h : Ω → ℝ} (hg : Integrable g P) (hh : Integrable h P)
-    (hhm : Measurable h) {B : ℕ → Set Ω} (hBh : ∀ n, B n ⊆ {ω | h ω ≠ 0})
-    (hlim : Tendsto (fun n ↦ ∫ ω in B n, |h ω| ∂P) atTop (𝓝 0)) :
-    Tendsto (fun n ↦ ∫ ω in B n, g ω ∂P) atTop (𝓝 0) := by
-  refine Metric.tendsto_atTop.2 fun ε hε ↦ ?_
-  -- Where `0 < |h| < δ` for small `δ`, the integral of `‖g‖` is small.
-  let G : ℕ → Set Ω := fun k ↦ {ω | h ω ≠ 0} ∩ {ω | |h ω| < 1 / (k + 1)}
-  have hGm (k) : MeasurableSet (G k) :=
-    (hhm (measurableSet_singleton 0).compl).inter
-      (measurableSet_lt (continuous_abs.measurable.comp hhm) measurable_const)
-  have hGanti : Antitone G := by
-    intro k l hkl ω ⟨hω₁, hω₂⟩
-    have hkl' : (1 : ℝ) / (l + 1) ≤ 1 / (k + 1) :=
-      one_div_le_one_div_of_le (by positivity) (by linarith [(Nat.cast_le (α := ℝ)).2 hkl])
-    exact ⟨hω₁, hω₂.trans_le hkl'⟩
-  have hGempty : ⋂ k, G k = ∅ := by
-    refine Set.eq_empty_of_forall_notMem fun ω hω ↦ ?_
-    obtain ⟨k, hk⟩ := exists_nat_one_div_lt (abs_pos.2 (Set.mem_iInter.1 hω 0).1)
-    exact (Set.mem_iInter.1 hω k).2.not_gt hk
-  have hGlim := tendsto_setIntegral_of_antitone hGm hGanti ⟨0, hg.norm.integrableOn⟩
-  rw [hGempty, Measure.restrict_empty, integral_zero_measure] at hGlim
-  obtain ⟨k, hk⟩ := (hGlim.eventually (gt_mem_nhds (half_pos hε))).exists
-  set δ : ℝ := 1 / (k + 1)
-  have hδ : 0 < δ := by positivity
-  -- Where `δ ≤ |h|` (a set of finite measure), `B n` has measure tending to `0`, by Markov.
-  let S : Set Ω := {ω | δ ≤ |h ω|}
-  have hSm : MeasurableSet S :=
-    measurableSet_le measurable_const (continuous_abs.measurable.comp hhm)
-  have hSfin : P S < ∞ := hh.measure_norm_ge_lt_top hδ
-  have hμ : Tendsto (P ∘ fun n ↦ B n ∩ S) atTop (𝓝 0) := by
-    have hupper : Tendsto (fun n ↦ ENNReal.ofReal (δ⁻¹ * ∫ ω in B n, |h ω| ∂P)) atTop
-        (𝓝 0) := by
-      simpa using ENNReal.tendsto_ofReal (hlim.const_mul δ⁻¹)
-    refine tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds hupper
-      (fun _ ↦ zero_le) fun n ↦ ?_
-    have hmarkov := mul_meas_ge_le_integral_of_nonneg (ae_of_all (P.restrict (B n))
-      fun ω ↦ abs_nonneg (h ω)) hh.abs.integrableOn δ
-    rw [measureReal_restrict_apply hSm, Set.inter_comm] at hmarkov
-    rw [Function.comp_apply, ← ofReal_measureReal
-      ((measure_mono Set.inter_subset_right).trans_lt hSfin).ne]
-    exact ENNReal.ofReal_le_ofReal ((le_inv_mul_iff₀ hδ).2 hmarkov)
-  obtain ⟨N, hN⟩ := Metric.tendsto_atTop.1 (hg.tendsto_setIntegral_nhds_zero hμ) (ε / 2)
-    (half_pos hε)
-  refine ⟨N, fun n hn ↦ ?_⟩
-  have hsub : B n \ S ⊆ G k := fun ω hω ↦ ⟨hBh n hω.1, show |h ω| < δ from not_le.1 hω.2⟩
-  have hsmall : ‖∫ ω in B n \ S, g ω ∂P‖ ≤ ∫ ω in G k, ‖g ω‖ ∂P :=
-    (norm_integral_le_integral_norm _).trans (setIntegral_mono_set hg.norm.integrableOn
-      (ae_of_all _ fun _ ↦ norm_nonneg _) (Eventually.of_forall hsub))
-  have hbig : ‖∫ ω in B n ∩ S, g ω ∂P‖ < ε / 2 := by simpa using hN n hn
-  rw [dist_zero_right, ← integral_inter_add_sdiff hSm hg.integrableOn]
-  calc ‖∫ ω in B n ∩ S, g ω ∂P + ∫ ω in B n \ S, g ω ∂P‖
-      ≤ ‖∫ ω in B n ∩ S, g ω ∂P‖ + ‖∫ ω in B n \ S, g ω ∂P‖ := norm_add_le _ _
-    _ < ε / 2 + ε / 2 := add_lt_add_of_lt_of_le hbig (hsmall.trans hk.le)
-    _ = ε := add_halves ε
-
-/-- If the sets `B n` lie where an integrable real function `h` does not vanish and the integrals of
-`|h|` over them tend to `0`, then so do the integrals over them of every integrable `g`. -/
+/-- If the measurable sets `B n` lie where an integrable real function `h` does not vanish and the
+integrals of `|h|` over them tend to `0`, then so do the integrals over them of every integrable
+`g`. -/
 theorem _root_.MeasureTheory.Integrable.tendsto_setIntegral_of_tendsto_setIntegral_abs
     {Ω F : Type*} {mΩ : MeasurableSpace Ω} {P : Measure Ω} [NormedAddCommGroup F]
     [NormedSpace ℝ F] {g : Ω → F} {h : Ω → ℝ} (hg : Integrable g P) (hh : Integrable h P)
-    {B : ℕ → Set Ω} (hBh : ∀ n, B n ⊆ {ω | h ω ≠ 0})
+    {B : ℕ → Set Ω} (hBm : ∀ n, MeasurableSet (B n)) (hBh : ∀ n, B n ⊆ {ω | h ω ≠ 0})
     (hlim : Tendsto (fun n ↦ ∫ ω in B n, |h ω| ∂P) atTop (𝓝 0)) :
     Tendsto (fun n ↦ ∫ ω in B n, g ω ∂P) atTop (𝓝 0) := by
-  -- Pass to a measurable representative `h'` of `h`, off a measurable null set `N`.
-  obtain ⟨h', hh'm, hhh'⟩ := hh.aemeasurable
-  set N := toMeasurable P {ω | h ω ≠ h' ω}
-  have hN : P N = 0 := by
-    rw [measure_toMeasurable]
-    exact ae_iff.1 hhh'
-  have hBN (n) : B n \ N ⊆ {ω | h' ω ≠ 0} := fun ω hω ↦ by
-    have heq : h ω = h' ω := not_not.1 fun hne ↦ hω.2 (subset_toMeasurable _ _ hne)
-    simpa [heq] using hBh n hω.1
-  have hae (n) : (B n \ N : Set Ω) =ᵐ[P] B n := sdiff_null_ae_eq_self hN
-  refine (tendsto_setIntegral_of_tendsto_setIntegral_abs_of_measurable hg (hh.congr hhh') hh'm hBN
-    (hlim.congr fun n ↦ ?_)).congr fun n ↦ setIntegral_congr_set (hae n)
-  rw [setIntegral_congr_set (hae n)]
-  exact integral_congr_ae (ae_restrict_of_ae (hhh'.mono fun ω hω ↦ congrArg abs hω))
+  -- On `S = {h ≠ 0}`, the finite measure with density `‖g‖` is absolutely continuous with
+  -- respect to the measure with density `|h|`, which gives `B n` vanishing mass.
+  set S : Set Ω := {ω | h ω ≠ 0}
+  have hS : NullMeasurableSet S P :=
+    hh.aemeasurable.nullMeasurableSet_preimage (measurableSet_singleton 0).compl
+  have hres (n) : (P.restrict S).restrict (B n) = P.restrict (B n) := by
+    rw [Measure.restrict_restrict (hBm n), Set.inter_eq_left.2 (hBh n)]
+  set ρ := (P.restrict S).withDensity (‖h ·‖ₑ)
+  set ν := (P.restrict S).withDensity (‖g ·‖ₑ)
+  have : IsFiniteMeasure ν := isFiniteMeasure_withDensity hg.restrict.2.ne
+  have hνρ : ν ≪ ρ := (withDensity_absolutelyContinuous _ _).trans
+    (withDensity_absolutelyContinuous' hh.aemeasurable.eNorm.restrict
+      ((ae_restrict_mem₀ hS).mono fun _ hω ↦ eNorm_ne_zero.2 hω))
+  have hρ : Tendsto (fun n ↦ ρ (B n)) atTop (𝓝 0) := by
+    refine (ENNReal.ofReal_zero ▸ ENNReal.tendsto_ofReal hlim).congr fun n ↦ ?_
+    rw [withDensity_apply _ (hBm n), hres, ← ofReal_integral_norm_eq_lintegral_eNorm
+      hh.integrableOn]
+    simp only [Real.norm_eq_abs]
+  refine tendsto_zero_iff_norm_tendsto_zero.2 (squeeze_zero (fun _ ↦ norm_nonneg _) (fun n ↦ ?_)
+    (ENNReal.toReal_zero ▸ (ENNReal.tendsto_toReal ENNReal.zero_ne_top).comp
+      (hνρ.tendsto_measure_zero hρ)))
+  rw [Function.comp_apply, withDensity_apply _ (hBm n), hres]
+  simpa only [ofReal_norm] using
+    norm_integral_le_lintegral_norm (μ := P.restrict (B n)) g
 
 end TauCeti.MeasureTheory
