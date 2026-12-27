@@ -11,6 +11,7 @@ public import TauCeti.AlgebraicGeometry.VectorBundle.ProjectionFormula
 public import TauCeti.AlgebraicGeometry.Modules.Pullback.Sections
 public import TauCeti.AlgebraicGeometry.Cohomology.Module.Base
 public import TauCeti.AlgebraicGeometry.IdealSheaf.Tensor.Product
+import TauCeti.AlgebraicGeometry.Modules.Pushforward.Unit
 
 /-!
 # Tensoring the exact sequence of a closed subscheme
@@ -142,17 +143,8 @@ theorem tensorPushforwardSubschemeHom_unit (M : X.Modules) :
       (pullbackPushforwardAdjunction I.subschemeι).unit.app M := by
   have hε : I.toPushforwardSubscheme = ε (pushforward I.subschemeι) :=
     I.toPushforwardSubscheme_def.trans (pushforward_ε I.subschemeι).symm
-  simp only [hε, tensorPushforwardSubschemeHom, Scheme.Hom.tensorPushforwardHom_def, Category.assoc]
-  let u : M ⟶ (pushforward I.subschemeι).obj ((pullback I.subschemeι).obj M) :=
-    (pullbackPushforwardAdjunction I.subschemeι).unit.app M
-  have h := whisker_exchange_assoc u (ε (pushforward I.subschemeι))
-    (μ (pushforward I.subschemeι) ((pullback I.subschemeι).obj M)
-        (𝟙_ I.subscheme.Modules) ≫
-      (pushforward I.subschemeι).map (ρ_ ((pullback I.subschemeι).obj M)).hom)
-  refine (congrArg ((ρ_ M).inv ≫ ·) h).trans ?_
-  rw [← Functor.LaxMonoidal.right_unitality (pushforward I.subschemeι)
-      ((pullback I.subschemeι).obj M),
-    rightUnitor_naturality u, Iso.inv_hom_id_assoc]
+  rw [hε, tensorPushforwardSubschemeHom_def]
+  exact (I.subschemeι.pullbackPushforwardAdjunction_unit_app_eq M).symm
 
 /-- The projection formula for the closed immersion `ι : V(I) ⟶ X`:
 `E ⊗ ι_* 𝒪_{V(I)} ≅ ι_* (ι^* E)` for a vector bundle `E` on `X`. -/
