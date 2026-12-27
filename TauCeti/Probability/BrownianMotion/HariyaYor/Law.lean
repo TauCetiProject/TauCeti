@@ -43,6 +43,9 @@ Paths are defined on all of `ℝ≥0`, so a drift that is only seen on `[0, L]` 
 * `TauCeti.hariyaYorMeasure_of_add_eq_zero`, `TauCeti.hariyaYorLaw_of_add_eq_zero`: for `u + v = 0`
   the two paths are independent Brownian motions with drifts `u` and `-u`, and the Hariya–Yor law
   is Brownian motion with drift `u`.
+* `TauCeti.hasLaw_eval_sub_eval_hariyaYorLaw_neg` and
+  `TauCeti.integral_exp_mul_eval_hariyaYorLaw_neg` compute the Gaussian increment law and
+  exact exponential moments when `v = -u`.
 * `TauCeti.ae_eval_zero_hariyaYorLaw`: the paths start at `0`.
 * `TauCeti.integral_exp_mul_eval_hariyaYorLaw_le`: a bound on the exponential moments of the values
   of the path, uniform over `[0, L]`.
@@ -316,5 +319,37 @@ theorem integral_exp_mul_eval_hariyaYorLaw_le (u v p : ℝ) (x : Icc 0 L) :
   refine (le_abs_self _).trans (abs_le_sqrt ?_)
   simpa only [ContinuousMap.restrict_apply, ContinuousMap.comp_apply,
     ContinuousMap.realToNNReal_apply, smul_eq_mul] using hCS
+
+/-- On the line `v = -u`, increments under the Hariya–Yor law are Gaussian.
+Reversing the endpoints negates the mean and preserves the variance. -/
+theorem hasLaw_eval_sub_eval_hariyaYorLaw_neg (u : ℝ) (x y : Icc 0 L) :
+    HasLaw (fun h : C(Icc 0 L, ℝ) ↦ h x - h y)
+      (gaussianReal (u * (x - y : ℝ)) (nnDist (x : ℝ) (y : ℝ))) (hariyaYorLaw L u (-u)) := by
+  have hm : Measurable fun h : C(Icc 0 L, ℝ) ↦ h x - h y :=
+    (ContinuousMap.measurable_eval x).sub (ContinuousMap.measurable_eval y)
+  refine ⟨hm.aemeasurable, ?_⟩
+  rw [hariyaYorLaw_of_add_eq_zero L (add_neg_cancel u),
+    Measure.map_map hm ((measurable_restrict_comp_realToNNReal L).add_const _)]
+  have h := (gaussianReal_add_const (isPreBrownianReal_eval_wienerMeasure.hasLaw_sub
+    x.val.toNNReal y.val.toNNReal) (u * (x - y : ℝ))).map_eq
+  have hd : nnDist x.val.toNNReal.val y.val.toNNReal.val = nnDist (x : ℝ) (y : ℝ) := by
+    exact congrArg₂ nnDist (coe_toNNReal _ x.property.1) (coe_toNNReal _ y.property.1)
+  rw [zero_add, hd] at h
+  rw [← h]
+  congr 1
+  ext ω
+  change ω x.val.toNNReal + u * x - (ω y.val.toNNReal + u * y) =
+    ω x.val.toNNReal - ω y.val.toNNReal + u * (x - y : ℝ)
+  ring
+
+/-- Exact exponential moments on the Brownian drift line, including the starting point. -/
+theorem integral_exp_mul_eval_hariyaYorLaw_neg (u p : ℝ) (x : Icc 0 L) :
+    ∫ h, exp (p * h x) ∂hariyaYorLaw L u (-u) = exp (u * x * p + x * p ^ 2 / 2) := by
+  have hL := x.property.1.trans x.property.2
+  have h := hasLaw_eval_sub_eval_hariyaYorLaw_neg u x ⟨0, left_mem_Icc.2 hL⟩
+  have he := h.congr (Y := fun w ↦ w x) (by
+    filter_upwards [ae_eval_zero_hariyaYorLaw hL u (-u)] with w hw
+    simp [hw])
+  simpa [mgf, Real.dist_eq, abs_of_nonneg x.property.1] using mgf_gaussianReal he p
 
 end TauCeti
