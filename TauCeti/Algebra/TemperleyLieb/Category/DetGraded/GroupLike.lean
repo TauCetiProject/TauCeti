@@ -92,6 +92,9 @@ theorem Lines.ofGroupLike_mul (h : f.mapGroupLike d = 1) (a b : ℤ) :
     (Lines.ofGroupLike f h).mul a b =
       (d ^ a).lineTensorIso (d ^ b) ≪≫ GroupLike.lineCongr (zpow_add d a b).symm := (rfl)
 
+-- The element lemmas below are not `@[simp]`: as for `corestrict_ε_apply` and the lemmas beside it
+-- in `Corestrict/StrongMonoidal.lean`, `simp` rewrites the carrier type of the corestriction first.
+
 /-- The identification of the restricted lines with the unit object is the identity on elements. -/
 theorem Lines.ofGroupLike_iso_hom_apply (h : f.mapGroupLike d = 1) (a : ℤ) (r : R) :
     ((Lines.ofGroupLike f h).iso a).hom r = r :=

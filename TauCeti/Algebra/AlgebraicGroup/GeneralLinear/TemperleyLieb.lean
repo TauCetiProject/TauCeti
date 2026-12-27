@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Determinant.Line
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.TensorPowDet
 public import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.Standard.Pairing
+public import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.Standard.Restrict
 public import TauCeti.Algebra.Coalgebra.Comodule.Finite.Corestrict.Braided
 public import TauCeti.Algebra.Coalgebra.Comodule.Finite.Corestrict.Exact
 public import TauCeti.Algebra.Coalgebra.Comodule.Finite.DetLinePairing
@@ -179,16 +180,45 @@ theorem detPowerData_cap : (detPowerData e he).cap = detCap R := (rfl)
 @[simp]
 theorem detPowerData_cup : (detPowerData e he).cup = detCup R := (rfl)
 
+@[simp]
+theorem detPowerData_one :
+    (detPowerData e he).one =
+      GroupLike.lineOneIso.symm ≪≫ GroupLike.lineCongr (zpow_zero _).symm := (rfl)
+
+@[simp]
+theorem detPowerData_mul (a b : ℤ) :
+    (detPowerData e he).mul a b =
+      (determinantGroupLike R 2 ^ a).lineTensorIso (determinantGroupLike R 2 ^ b) ≪≫
+        GroupLike.lineCongr (zpow_add _ a b).symm := (rfl)
+
+/-- The identification of the restricted lines with the unit object is that of
+`TauCeti.TLDetCat.Lines.ofGroupLike`. -/
+@[simp]
+theorem detPowerData_iso (a : ℤ) :
+    (detPowerData e he).iso a = (TLDetCat.Lines.ofGroupLike _
+      (SpecialLinear.mapGroupLike_coordinateMap_determinantGroupLike R 2)).iso a := (rfl)
+
+-- The two element lemmas below are not `@[simp]`, as for `TLDetCat.Lines.ofGroupLike`. In both, the
+-- object of `detPowerData` in degree `a` is that of `Lines.ofGroupLike`, by definition.
+
+/-- The identification of the restricted lines with the unit object is the identity on elements. -/
+theorem detPowerData_iso_hom_apply (a : ℤ) (r : R) : ((detPowerData e he).iso a).hom r = r := by
+  rw [detPowerData_iso]
+  exact TLDetCat.Lines.ofGroupLike_iso_hom_apply _ _ a r
+
+/-- The identification of the unit object with the restricted lines is the identity on elements. -/
+theorem detPowerData_iso_inv_apply (a : ℤ) (r : R) : ((detPowerData e he).iso a).inv r = r := by
+  rw [detPowerData_iso]
+  exact TLDetCat.Lines.ofGroupLike_iso_inv_apply _ _ a r
+
 /-- The multiplication `det ⊗ det ^ 0 ≅ det` of the lines in `detPowerData`. -/
 private theorem detPowerData_mul_one_zero :
-    ((detPowerData e he).mul 1 0).hom ≫ eqToHom (congrArg (detPowerData e he).obj (add_zero 1)) =
-      ((determinantGroupLike R 2 ^ (1 : ℤ)).lineTensorIso (determinantGroupLike R 2 ^ (0 : ℤ)) ≪≫
-        GroupLike.lineCongr (by rw [zpow_zero, mul_one])).hom := by
-  rw [GroupLike.lineCongr_eq_eqToIso, Iso.trans_hom, eqToIso.hom]
-  -- `mul 1 0` is `lineTensorIso`, followed by `lineCongr`.
-  refine (Category.assoc (GroupLike.lineTensorIso _ _).hom (GroupLike.lineCongr _).hom _).trans ?_
-  rw [GroupLike.lineCongr_eq_eqToIso, eqToIso.hom]
-  exact congrArg _ (eqToHom_trans _ _)
+    (detPowerData e he).mul 1 0 ≪≫ eqToIso (congrArg (detPowerData e he).obj (add_zero 1)) =
+      (determinantGroupLike R 2 ^ (1 : ℤ)).lineTensorIso (determinantGroupLike R 2 ^ (0 : ℤ)) ≪≫
+        GroupLike.lineCongr (by rw [zpow_zero, mul_one]) := by
+  rw [detPowerData_mul, GroupLike.lineCongr_eq_eqToIso]
+  -- The objects of `detPowerData` are the lines, by definition (`detPowerData_obj`).
+  exact (Iso.trans_assoc _ _ _).trans (congrArg _ (eqToIso_trans _ _))
 
 /-- The lifting data given by `detPowerData`. The value at `(n, a)` is `V^⊗n ⊗ det ^ a`. -/
 noncomputable abbrev detLiftData : TLDetCat.LiftData R δ G (restrictSpecialLinear R 2) :=
@@ -226,7 +256,8 @@ theorem detLiftDataMkIso_inv_comp_detTemperleyLiebFunctor_map_cap :
         ((determinantGroupLike R 2 ^ (1 : ℤ)).lineTensorIso (determinantGroupLike R 2 ^ (0 : ℤ)) ≪≫
           GroupLike.lineCongr (by rw [zpow_zero, mul_one])).hom) ≫
             (λ_ (determinantGroupLike R 2 ^ (1 : ℤ)).line).inv := by
-  rw [TLDetCat.LiftData.functor_map_cap, ← detPowerData_mul_one_zero e he]
+  rw [TLDetCat.LiftData.functor_map_cap, ← detPowerData_mul_one_zero e he, Iso.trans_hom,
+    eqToIso.hom]
   exact TLDetCat.PowerData.liftDataMkIso_inv_comp_cap (G := G) (W := restrictSpecialLinear R 2)
     (detPowerData e he)
 
@@ -240,11 +271,8 @@ theorem detLiftDataMkIso_inv_comp_detTemperleyLiebFunctor_map_cup :
         ((determinantGroupLike R 2 ^ (1 : ℤ)).lineTensorIso (determinantGroupLike R 2 ^ (0 : ℤ)) ≪≫
           GroupLike.lineCongr (by rw [zpow_zero, mul_one])).inv ≫
             (detCup R ≫ (tensorPowTwoIso V₂).inv) ▷ (determinantGroupLike R 2 ^ (0 : ℤ)).line := by
-  have h : eqToHom (congrArg (detPowerData e he).obj (add_zero 1).symm) ≫
-      ((detPowerData e he).mul 1 0).inv = _ :=
-    congrArg Iso.inv (Iso.ext (detPowerData_mul_one_zero e he) :
-      (detPowerData e he).mul 1 0 ≪≫ eqToIso (congrArg (detPowerData e he).obj (add_zero 1)) = _)
-  rw [TLDetCat.LiftData.functor_map_cup, ← h]
+  rw [TLDetCat.LiftData.functor_map_cup, ← detPowerData_mul_one_zero e he, Iso.trans_inv,
+    eqToIso.inv]
   exact TLDetCat.PowerData.liftDataMkIso_inv_comp_cup (G := G) (W := restrictSpecialLinear R 2)
     (detPowerData e he)
 
