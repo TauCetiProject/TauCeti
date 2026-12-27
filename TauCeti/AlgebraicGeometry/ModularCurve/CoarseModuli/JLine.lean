@@ -151,8 +151,8 @@ theorem existsUnique_toJLine_appTop_eq : ∃! p : R[X], ∀ X : EllObj (Spec (.o
   let F {S : Scheme.{u}} (x : Γ(S, ⊤)) := (AffineSpace.toSpecMvPolyIntEquiv PUnit).symm fun _ ↦ x
   have hF {S T : Scheme.{u}} (f : S ⟶ T) (x : Γ(T, ⊤)) : f ≫ F x = F (f.appTop x) :=
     AffineSpace.comp_toSpecMvPolyIntEquiv_symm f _
-  have hFi {S : Scheme.{u}} : Function.Injective (F (S := S)) := fun _ _ h ↦
-    congrFun ((AffineSpace.toSpecMvPolyIntEquiv PUnit).symm.injective h) ⟨⟩
+  have hFi {S : Scheme.{u}} : Function.Injective (F (S := S)) :=
+    (AffineSpace.toSpecMvPolyIntEquiv PUnit).symm.injective.comp Function.const_injective
   refine ⟨p, fun X ↦ hFi ?_, fun q hq ↦ aeval_ellipticCurveOver_j_injective R ?_⟩
   · refine invariant_ext_of_weierstrassCurve (fun X ↦ F
       ((X.curve.toJLine X.structureMap).appTop ((Scheme.ΓSpecIso (.of R[X])).inv p)))

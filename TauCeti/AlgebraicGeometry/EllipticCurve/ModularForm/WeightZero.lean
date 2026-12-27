@@ -94,7 +94,7 @@ private theorem lift_comp_ellipticRightUnit {S : Type v} [CommRing S] (W : Weier
     rw [← map_variableChange, map_lift, WeierstrassCurve.map_map, lift_comp_algebraMap,
       map_specializeElliptic]
   rw [ellipticRightUnit, ← specializeElliptic_map]
-  congr 1
+  simp only [h]
 
 /-- The `R`-algebra of **modular functions of level one over `R`**: the functions on elliptic
 Weierstrass equations over `R`-algebras which are invariant under changes of variables

@@ -103,7 +103,7 @@ theorem function_ext {x y : Γ(C.M, ⊤)}
   have h' := C.hom_ext (φ := (AffineSpace.toSpecMvPolyIntEquiv PUnit).symm fun _ ↦ x)
     (ψ := (AffineSpace.toSpecMvPolyIntEquiv PUnit).symm fun _ ↦ y) fun X α ↦ by
       simp only [AffineSpace.comp_toSpecMvPolyIntEquiv_symm, Function.comp_def, h]
-  exact congrFun ((AffineSpace.toSpecMvPolyIntEquiv PUnit).symm.injective h') ⟨⟩
+  exact Function.const_injective ((AffineSpace.toSpecMvPolyIntEquiv PUnit).symm.injective h')
 
 section Desc
 
