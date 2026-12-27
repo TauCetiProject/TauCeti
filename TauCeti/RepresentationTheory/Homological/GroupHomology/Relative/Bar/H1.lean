@@ -338,9 +338,13 @@ def liftOfSurjective : RelativeBarH1 H' M' →ₗ[k] T :=
       obtain ⟨⟨h, hh, rfl⟩, ⟨m, rfl⟩⟩ := hf' hg, hu m
       rw [hα, mk_apply_eq_zero_of_mem hh, map_zero, LinearMap.zero_apply])
 
+-- The type of `u.hom` contains the functor application `Rep.res f _`, which `simp` indexes
+-- differently in a lemma and in a goal, hence the `no_index`.
 /-- The map `liftOfSurjective φ` sends `[f g] ⊗ u m` to `φ ([g] ⊗ m)`. -/
+@[simp]
 lemma liftOfSurjective_mk (g : G) (m : M.V) :
-    liftOfSurjective hf' hsurj hu φ hφu hφf (mk H' M' (f g) (u.hom m)) = φ (mk H M g m) := by
+    liftOfSurjective hf' hsurj hu φ hφu hφf (mk H' M' (f g) (no_index (u.hom m))) =
+      φ (mk H M g m) := by
   rw [liftOfSurjective, lift_mk]
   exact (LinearMap.equivOfSurjective_apply (f := u.hom.toLinearMap) hu (hφu _)).trans <|
     LinearMap.congr_fun (comp_mk_eq_of_map_eq hφf (Function.surjInv_eq hsurj _)) m
