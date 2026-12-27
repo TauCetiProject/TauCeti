@@ -93,8 +93,8 @@ theorem isCompleteVectorField_of_surjective (hf : MDifferentiable I I' f)
 variable [T2Space M'] [IsManifold I' 1 M']
 
 /-- A related map intertwines flows when the target field is `C¹` along the images of the
-source solutions between times zero and `t`. The domain implication also covers the case when
-neither flow is defined. -/
+source solutions between times zero and `t`, provided existence at `(t, f x)` implies existence
+at `(t, x)`. This also covers the case when neither flow is defined. -/
 theorem apply_flowOf_of_contMDiffAt_along (hf : MDifferentiable I I' f) {t : ℝ} {x : M}
     (hY : ∀ γ : ℝ → M, IsMIntegralCurveOn γ X (uIcc 0 t) → γ 0 = x → ∀ u ∈ uIcc 0 t,
       CMDiffAt 1 (fun y ↦ (⟨y, Y y⟩ : TangentBundle I' M')) (f (γ u)))

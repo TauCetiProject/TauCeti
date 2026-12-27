@@ -244,8 +244,8 @@ theorem exists_Ioo_of_mem_timeDependentFlowDomain (h : ((s, t), x) ∈ timeDepen
   rw [mem_timeDependentFlowDomain, mem_flowDomain]
   exact hγ.subset_maximalIntegralCurveInterval h0 hγ0 ⟨by linarith [hu.1], by linarith [hu.2]⟩
 
-/-- Along any integral curve of the suspension through `(s, x)` at zero, the clock at elapsed
-time `τ` is `s + τ`. -/
+/-- Along an integral curve of the suspension through `(s, x)` at zero, the clock at elapsed
+time `τ` is `s + τ` if zero and `τ` belong to the same preconnected parameter set. -/
 theorem _root_.IsMIntegralCurveOn.fst_timeDependentSuspensionField {γ : ℝ → ℝ × M}
     {S : Set ℝ} {τ : ℝ} (hγ : IsMIntegralCurveOn γ (timeDependentSuspensionField X) S)
     (hS : IsPreconnected S) (h0 : 0 ∈ S) (hγ0 : γ 0 = (s, x)) (hτ : τ ∈ S) :

@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Geometry.Manifold.Flow.TimeDependent
 public import TauCeti.Geometry.Manifold.VectorBundle.Tangent.Restriction
-import TauCeti.Geometry.Manifold.ContMDiff.Subtype
 import TauCeti.Geometry.Manifold.Flow.TimeDependent.Related
 
 /-!
@@ -15,7 +14,7 @@ import TauCeti.Geometry.Manifold.Flow.TimeDependent.Related
 
 Let `X` be a time-dependent vector field on a manifold `M` and `U` an open subset of `M`. The
 tangent spaces of `U` are those of `M`, so `X` restricts to a time-dependent vector field on `U`,
-with the same values. This file compares the two.
+with the same values. This file compares the two flows.
 
 * A time-dependent field jointly `C^n` on `ℝ × U` restricts to a jointly
   `C^n` field on `U` (`ContMDiffOn.contMDiff_timeDependentField_opens`). Conversely, a field
@@ -23,8 +22,9 @@ with the same values. This file compares the two.
   (`TauCeti.contMDiffAt_timeDependentField_of_opens`); this glues local constructions.
 * Wherever the restricted flow is defined, so is the ambient flow, without any regularity
   assumptions (`TauCeti.mem_timeDependentFlowDomain_of_restrict_opens`).
-* On a Hausdorff `C¹` manifold, values agree if `X` is jointly `C¹` near the time segment
-  over `U` (`ContMDiffOn.timeDependentFlowOf_restrict_opens`). For a complete model,
+* On a Hausdorff `C¹` manifold, both comparisons are on the domain of the restricted flow.
+  Values agree if `X` is jointly `C¹` near the time segment over `U`
+  (`ContMDiffOn.timeDependentFlowOf_restrict_opens`). For a complete model,
   boundaryless `U` and `X` jointly `C¹` on `ℝ × U`, the differentials agree as well
   (`ContMDiffOn.mfderiv_timeDependentFlowOf_restrict_opens_apply`).
 
@@ -43,55 +43,6 @@ namespace TauCeti
 
 variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSpace H]
   {I : ModelWithCorners ℝ E H} [TopologicalSpace M] [ChartedSpace H M] {U : Opens M}
-
-section Regularity
-
-variable [IsManifold I 1 M]
-
-/-- **A time-dependent vector field jointly `C^n` on `ℝ × U` restricts to a jointly `C^n` field
-on the open submanifold `U`.** -/
-theorem _root_.ContMDiffOn.contMDiff_timeDependentField_opens {n : ℕ∞ω}
-    {X : ℝ → (x : M) → TangentSpace I x}
-    (hX : ContMDiffOn (𝓘(ℝ, ℝ).prod I) I.tangent n
-      (fun p : ℝ × M ↦ (⟨p.2, X p.1 p.2⟩ : TangentBundle I M)) (univ ×ˢ (U : Set M))) :
-    ContMDiff (𝓘(ℝ, ℝ).prod I) I.tangent n
-      (fun p : ℝ × U ↦ (⟨p.2, X p.1 p.2⟩ : TangentBundle I U)) := fun p ↦
-  Manifold.contMDiffAt_tangentBundle_opens_iff.2
-    ((hX.contMDiffAt (prod_mem_nhds univ_mem (U.isOpen.mem_nhds p.2.property))).comp p
-      (contMDiff_fst.prodMk (contMDiff_subtypeVal.comp contMDiff_snd)).contMDiffAt)
-
-/-- **A time-dependent vector field is `C^n` where it agrees with a `C^n` field on an open
-submanifold.** If, for times in an open set `T`, the time-dependent field `X` on `M` is on `U` the
-time-dependent field `Y` of the open submanifold `U` read in `M`, and `Y` is jointly `C^n` on
-`T × U`, then `X` is jointly `C^n` at every point of `T × U`. -/
-theorem contMDiffAt_timeDependentField_of_opens {n : ℕ∞ω} {X : ℝ → (x : M) → TangentSpace I x}
-    {Y : ℝ → (x : U) → TangentSpace I x} {T : Set ℝ} (hT : IsOpen T)
-    (hY : ContMDiffOn (𝓘(ℝ, ℝ).prod I) I.tangent n
-      (fun q : ℝ × U ↦ (⟨q.2, Y q.1 q.2⟩ : TangentBundle I U)) (T ×ˢ univ))
-    (hXY : ∀ t ∈ T, ∀ x : U, X t x = mfderiv I I (Subtype.val : U → M) x (Y t x))
-    {t₀ : ℝ} (ht₀ : t₀ ∈ T) {x₀ : M} (hx₀ : x₀ ∈ U) :
-    ContMDiffAt (𝓘(ℝ, ℝ).prod I) I.tangent n
-      (fun p : ℝ × M ↦ (⟨p.2, X p.1 p.2⟩ : TangentBundle I M)) (t₀, x₀) := by
-  -- On the open set `T × U`, the field `X` is `Y` pushed forward to `M`.
-  let W : Opens (ℝ × M) := ⟨T ×ˢ U, hT.prod U.isOpen⟩
-  let e : W → ℝ × U := fun q ↦ (q.val.1, ⟨q.val.2, q.property.2⟩)
-  have he : ContMDiff (𝓘(ℝ, ℝ).prod I) (𝓘(ℝ, ℝ).prod I) n e :=
-    (contMDiff_fst.comp contMDiff_subtypeVal).prodMk
-      ((TauCeti.ContMDiff.subtypeVal_comp_iff U (fun q : W ↦ (⟨q.val.2, q.property.2⟩ : U))).1
-        (contMDiff_snd.comp contMDiff_subtypeVal))
-  have heq : (fun q : W ↦ (⟨q.val.2, X q.val.1 q.val.2⟩ : TangentBundle I M)) =
-      tangentMap I I (Subtype.val : U → M) ∘
-        (fun q : ℝ × U ↦ (⟨q.2, Y q.1 q.2⟩ : TangentBundle I U)) ∘ e := by
-    funext q
-    simp only [Function.comp_apply, tangentMap, e]
-    rw [hXY _ q.property.1 ⟨q.val.2, q.property.2⟩]
-  refine contMDiffAt_subtype_iff (U := W) (x := ⟨(t₀, x₀), ht₀, hx₀⟩) |>.1 ?_
-  rw [heq]
-  exact (((contMDiff_subtypeVal (n := ω)).contMDiff_tangentMap le_top).contMDiffAt).comp _
-    ((hY.contMDiffAt (x := e ⟨(t₀, x₀), ht₀, hx₀⟩)
-      (prod_mem_nhds (hT.mem_nhds ht₀) univ_mem)).comp _ he.contMDiffAt)
-
-end Regularity
 
 section Flow
 
