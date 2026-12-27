@@ -86,8 +86,8 @@ theorem Representation.exists_mem_invariants_sub_mem {k G V : Type*} [Field k] [
   have h : W.mkQ v ∈ LinearMap.range W.mkQ.toLinearMap ⊓ W.quotient.invariants := by
     refine ⟨⟨v, rfl⟩, fun g ↦ ?_⟩
     rw [← W.mkQ.isIntertwining, W.coe_mkQ, Submodule.mkQ_apply, Submodule.mkQ_apply]
-    exact (Submodule.Quotient.eq _).mpr (hv g)
+    exact (Submodule.Quotient.eq _).mpr (Subrepresentation.mem_toSubmodule.mpr (hv g))
   rw [← W.mkQ.map_invariants_eq_range_inf_invariants] at h
   obtain ⟨u, hu, huv⟩ := h
   rw [W.toLinearMap_mkQ, W.coe_mkQ] at huv
-  exact ⟨u, hu, (Submodule.Quotient.eq _).mp huv.symm⟩
+  exact ⟨u, hu, Subrepresentation.mem_toSubmodule.mp ((Submodule.Quotient.eq _).mp huv.symm)⟩

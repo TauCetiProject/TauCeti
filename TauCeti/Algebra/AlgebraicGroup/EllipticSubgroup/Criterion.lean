@@ -20,6 +20,7 @@ import TauCeti.Algebra.AlgebraicGroup.Reductive.RootSpace
 import TauCeti.Algebra.AlgebraicGroup.Torus.Maximal.Split
 import TauCeti.Algebra.GroupWithZero.Units.Basic
 import TauCeti.RepresentationTheory.Invariants.Semisimple
+import TauCeti.RepresentationTheory.Subrepresentation
 
 /-!
 # Elliptic subgroups are those contained in no proper Levi or parabolic subgroup
@@ -144,20 +145,27 @@ theorem IsEllipticIn.levi_eq_top_of_le_parabolic (hI : I.IsNormal)
         (Derivation.cotangentLinearEquiv (R := k) (A := H) (B := k)).toLinearMap).comap
           (I.lieSubalgebra (B := k)).toSubmodule.subtype
       apply_mem_toSubmodule := by
-        rintro g ⟨_, hd⟩ ⟨x, hx, rfl⟩
-        refine ⟨_, (l.map_weightFiltration_basePointsRepresentation_of_mem_parabolic _
-          (hP g.property) 1).le (Submodule.mem_map_of_mem hx),
-          (Derivation.cotangentLinearEquiv_basePointsRepresentation _ _).trans ?_⟩
-        exact (hI.coe_adjointRepresentation_apply (B := k) g.val ⟨_, hd⟩).symm }
+        intro g d hd
+        rw [Submodule.mem_comap, Submodule.subtype_apply] at hd ⊢
+        obtain ⟨x, hx, hxd⟩ := hd
+        rw [MonoidHom.comp_apply, Subgroup.subtype_apply, hI.coe_adjointRepresentation_apply, ← hxd,
+          LinearEquiv.coe_toLinearMap, ← Derivation.cotangentLinearEquiv_basePointsRepresentation]
+        exact Submodule.mem_map_of_mem
+          ((l.map_weightFiltration_basePointsRepresentation_of_mem_parabolic _
+            (hP g.property) 1).le (Submodule.mem_map_of_mem hx)) }
+  have hW (d : I.lieSubalgebra (B := k)) : d ∈ W ↔ d.val ∈
+      (l.weightFiltration (Module.Dual k (Bialgebra.CotangentSpace k H)) 1).map
+        (Derivation.cotangentLinearEquiv (R := k) (A := H) (B := k)).toLinearMap := by
+    rw [← Subrepresentation.mem_toSubmodule, Submodule.mem_comap, Submodule.subtype_apply]
   have hlI : derivationComp l ((MultiplicativeGroup.tangentLinearEquiv (R := k) (B := k)).symm 1) ∈
       I.lieSubalgebra (B := k) :=
     HopfIdeal.derivationComp_mem_lieSubalgebra_of_forall_eq_zero
       ((range_pointsHom_le_quotientPointsSubgroup_iff I l).mp hl) _
   obtain ⟨u, hu, hw⟩ := Representation.exists_mem_invariants_sub_mem W (v := ⟨_, hlI⟩)
-    fun γ ↦ Submodule.mem_comap.mpr <| by
-      rw [Submodule.subtype_apply, AddSubgroupClass.coe_sub, MonoidHom.comp_apply,
-        hI.coe_adjointRepresentation_apply]
+    fun γ ↦ by
+      rw [hW, AddSubgroupClass.coe_sub, MonoidHom.comp_apply, hI.coe_adjointRepresentation_apply]
       exact l.adjointRepresentation_derivationComp_sub_mem_of_mem_parabolic (hP γ.property)
+  rw [hW, AddSubgroupClass.coe_sub] at hw
   exact l.levi_eq_top_of_derivationComp_sub_mem
     (isEllipticIn_quotientPointsSubgroup_iff.mp h u u.property <|
       (HopfIdeal.mem_lieSubalgebra_pointCentralizer_iff _ _).mp <|
@@ -182,9 +190,8 @@ theorem isEllipticIn_quotientPointsSubgroup_iff_forall_levi_eq_top (hI : I.IsNor
   have hC : CommHopfAlgCat.quotientPointsSubgroup H.obj C.identityComponent (CommAlgCat.of k k) ≤
       CommHopfAlgCat.quotientPointsSubgroup H.obj I (CommAlgCat.of k k) ⊓
         centralizer (Γ : Set (WithConv (H →ₐ[k] k))) := by
-    refine (CommHopfAlgCat.quotientPointsSubgroup_le_of_le H.obj C.le_identityComponent _).trans ?_
-    rw [CommHopfAlgCat.quotientPointsSubgroup_sup]
-    exact inf_le_inf_left _ (HopfIdeal.quotientPointsSubgroup_pointCentralizer _).le
+    rw [← HopfIdeal.quotientPointsSubgroup_sup_pointCentralizer]
+    exact CommHopfAlgCat.quotientPointsSubgroup_le_of_le H.obj C.le_identityComponent _
   refine adjointRepresentation_eq_self_of_forall_levi_eq_top
     (HopfIdeal.reductive_quotient_identityComponent_iff.mpr
       ((linearlyReductiveCommHopfAlgProperty_iff_reductive_identityComponent_of_isAlgClosed _).mp

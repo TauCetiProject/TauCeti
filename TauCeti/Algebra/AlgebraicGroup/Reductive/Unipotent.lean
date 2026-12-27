@@ -9,7 +9,6 @@ public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Tangent
 public import TauCeti.Algebra.AlgebraicGroup.Unipotent.Connected
 public import TauCeti.Algebra.AlgebraicGroup.Unipotent.Radical.Reductive.Basic
 import TauCeti.Algebra.AlgebraicGroup.Center.Lie
-import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Central.Tangent
 
 /-!
 # Unipotent subgroups of reductive groups in characteristic zero
