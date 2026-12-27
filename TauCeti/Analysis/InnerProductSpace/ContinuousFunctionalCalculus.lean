@@ -15,6 +15,7 @@ public import TauCeti.Analysis.InnerProductSpace.Complexification
 import Mathlib.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Commute
 import Mathlib.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Order
 import TauCeti.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Intertwining
+import TauCeti.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Resolvent
 import TauCeti.Analysis.Normed.Operator.Banach
 import TauCeti.Analysis.InnerProductSpace.Positive.Basic
 import Mathlib.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.RealImaginaryPart
@@ -300,39 +301,8 @@ theorem smul_one_add_mul_cfc_div {T : E →L[𝕜] E} {α : ℝ}
       (α : 𝕜) • cfc f T := by
   have hcast : algebraMap ℝ (E →L[𝕜] E) α = (α : 𝕜) • (1 : E →L[𝕜] E) := by
     rw [IsScalarTower.algebraMap_apply ℝ 𝕜, Algebra.algebraMap_eq_smul_one]
-  have hnot : -α ∉ spectrum ℝ T := by
-    rw [spectrum.notMem_iff, IsUnit.sub_iff, map_neg, sub_neg_eq_add, hcast, add_comm]
-    exact hA
-  have hd (t : ℝ) (ht : t ∈ spectrum ℝ T) : α + t ≠ 0 := by
-    intro he
-    rw [eq_neg_of_add_eq_zero_right he] at ht
-    exact hnot ht
-  by_cases hT : IsSelfAdjoint T
-  swap
-  · rw [cfc_apply_of_not_predicate _ hT, cfc_apply_of_not_predicate _ hT, mul_zero, smul_zero]
-  by_cases hf : ContinuousOn f (spectrum ℝ T)
-  swap
-  · by_cases hα : α = 0
-    · simp [hα]
-    have hb : ¬ContinuousOn (fun t ↦ α * f t / (α + t)) (spectrum ℝ T) := by
-      intro h
-      apply hf
-      have ha : ContinuousOn (fun t ↦ α + t) (spectrum ℝ T) := by fun_prop
-      refine ((h.mul ha).div_const α).congr ?_
-      intro t ht
-      simp only [Pi.mul_apply]
-      rw [div_mul_cancel₀ _ (hd t ht), mul_div_cancel_left₀ _ hα]
-    rw [cfc_apply_of_not_continuousOn _ hb, cfc_apply_of_not_continuousOn _ hf, mul_zero,
-      smul_zero]
-  have hb : ContinuousOn (fun t ↦ α * f t / (α + t)) (spectrum ℝ T) :=
-    (continuousOn_const.mul hf).div (continuousOn_const.add continuousOn_id) hd
-  have ha : cfc (fun t : ℝ ↦ α + t) T = (α : 𝕜) • (1 : E →L[𝕜] E) + T := by
-    simpa only [id_eq, cfc_id' ℝ T hT, hcast] using
-      cfc_const_add α (id : ℝ → ℝ) T continuousOn_id hT
-  have hs : cfc (fun t ↦ α * f t) T = (α : 𝕜) • cfc f T := by
-    rw [cfc_const_mul α f T hf, ← IsScalarTower.algebraMap_smul 𝕜]
-  rw [← ha, ← hs, ← cfc_mul (fun t : ℝ ↦ α + t) _ T (by fun_prop) hb]
-  exact cfc_congr fun t ht ↦ mul_div_cancel₀ _ (hd t ht)
+  rw [← hcast] at hA ⊢
+  rw [TauCeti.algebraMap_add_mul_cfc_div hA, IsScalarTower.algebraMap_smul 𝕜]
 
 /-- The eigenvector action on a real Hilbert space, the case `𝕜 = ℝ` of
 `IsSelfAdjoint.cfc_apply_of_apply_eq_smul`. -/
