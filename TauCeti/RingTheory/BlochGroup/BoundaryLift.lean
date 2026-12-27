@@ -287,19 +287,11 @@ private theorem mul_D_mul_D (g : GL (Fin 2) F) {x y x' y' z t : Fˣ} (hz : x * x
     g * rankTwoDiag x y * rankTwoDiag x' y' = g * rankTwoDiag z t := by
   rw [mul_assoc, D_mul_D, hz, ht]
 
-private theorem D_mul_weyl (x y : Fˣ) :
-    rankTwoDiag x y * GL2WeylElement F = GL2WeylElement F * rankTwoDiag y x := by
-  rw [← inv_mul_eq_iff_eq_mul, ← mul_assoc]
-  exact GL2Borel.inv_weyl_mul_torusHom_mul_weyl (x, y)
-
 /-- Diagonal matrices fix the pair `(0, ∞)`. -/
 private theorem D_smul (x y : Fˣ) :
     rankTwoDiag x y • GL2WeylElement F • inftyZeroEmbedding F =
       GL2WeylElement F • inftyZeroEmbedding F := by
-  have h : rankTwoDiag y x • inftyZeroEmbedding F = inftyZeroEmbedding F := by
-    rw [rankTwoDiag, ← coe_stabilizerInftyZeroEquiv_symm_apply_eq_torusHom]
-    exact mem_stabilizer_iff.1 (SetLike.coe_mem _)
-  rw [smul_smul, D_mul_weyl, mul_smul, h]
+  rw [smul_smul, GL2Borel.torusHom_mul_weyl, mul_smul, torusHom_smul_inftyZeroEmbedding]
 
 private theorem rankTwoPairChain_mul_D (g h : GL (Fin 2) F) (x y : Fˣ) :
     rankTwoPairChain k ![g * rankTwoDiag x y, h * rankTwoDiag x y] =
@@ -375,8 +367,7 @@ theorem rankTwo_d3_lift {a b : Fˣ} (h : (a : F) + b = 1) :
         (rankTwoPairChain k ![g, h', j]) =
           rankTwoPairChain k ![h', j] - rankTwoPairChain k ![g, j] + rankTwoPairChain k ![g, h'] :=
     d_homogeneousChain_triple _ _ _ _
-  rw [map_add, map_sub, map_add, map_sub, map_add, map_sub, map_sub]
-  simp only [hd₂]
+  simp only [map_add, map_sub, hd₂]
   rw [e₁, e₂, e₃, e₄, e₅, rankTwoPairChain_mul_D, hBA]
   simp only [one_mul]
   abel
@@ -448,11 +439,12 @@ private theorem torusPart_mul (g : GL (Fin 2) F) (h : GL2Borel F) :
   by_cases h₀ : g 0 0 = 0
   · refine torusPart_of_eq (by simp [Matrix.mul_apply, h₀, h₁]) ?_ ?_
     · simp [torusPart, h₀, Matrix.mul_apply, h₁]
-    · simp [torusPart, h₀, h₂]; 
+    · simp [torusPart, h₀, h₂]
       field_simp [(GL2Borel.isUnit_apply_one_zero_of_apply_zero_zero_eq_zero h₀).ne_zero]
   · refine torusPart_of_ne ?_ ?_
     · simp [torusPart, h₀, Matrix.mul_apply, h₁]
-    · simp [torusPart, h₀, h₂]; field_simp
+    · simp [torusPart, h₀, h₂]
+      field_simp
 
 private theorem torusPart_mul_D (g : GL (Fin 2) F) (x y : Fˣ) :
     torusPart (g * rankTwoDiag x y) = torusPart g * (x, y) := by
@@ -461,7 +453,7 @@ private theorem torusPart_mul_D (g : GL (Fin 2) F) (x y : Fˣ) :
 private theorem torusPart_mul_D_mul_weyl (g : GL (Fin 2) F) (x y : Fˣ) :
     torusPart (g * rankTwoDiag x y * GL2WeylElement F) =
       torusPart (g * GL2WeylElement F) * (y, x) := by
-  rw [← torusPart_mul_D, mul_assoc, D_mul_weyl, mul_assoc]
+  rw [← torusPart_mul_D, mul_assoc, GL2Borel.torusHom_mul_weyl, mul_assoc]
 
 private theorem torusPart_mul_weyl_of_ne {g : GL (Fin 2) F} {x y : Fˣ} (h : g 0 1 = x)
     (hd : (g : Matrix (Fin 2) (Fin 2) F).det = -(x * y)) :
@@ -597,9 +589,10 @@ private theorem torusChain_rankTwoPairChain {g h j : GL (Fin 2) F} {x y x' y' : 
     refine (chainsIso₂_hom_homogeneousChain p _).trans ?_
     rw [mul_inv_eq_of_eq_mul hs, mul_inv_eq_of_eq_mul ht, Rep.trivial_ρ_apply]
   rw [torusChain_apply, chainsMap_configurationDifferential_homogeneousChain, Fin.sum_univ_two,
-    f₀, f₁, homogeneousChain_single_smul _ _ (zeroEmbedding F), map_add, map_zsmul, map_zsmul,
-    shapiroChainsMap_f_homogeneousChain, shapiroChainsMap_f_homogeneousChain, map_add, map_zsmul,
-    map_zsmul, hbar (torusPart ∘ fun i ↦ ![g, h, j] i * GL2WeylElement F) h₁ h₂,
+    f₀, f₁, homogeneousChain_single_smul _ _ (zeroEmbedding F)]
+  simp only [map_add, map_zsmul]
+  rw [shapiroChainsMap_f_homogeneousChain, shapiroChainsMap_f_homogeneousChain,
+    hbar (torusPart ∘ fun i ↦ ![g, h, j] i * GL2WeylElement F) h₁ h₂,
     hbar (torusPart ∘ ![g, h, j]) h₃ h₄]
   simp [sub_eq_add_neg]
 
@@ -634,7 +627,7 @@ private theorem torusChain_rankTwoLiftTwo_eq_sub {a b : Fˣ} (h : (a : F) + b = 
   generalize rankTwoFaceMatrices a b 0 = A at *
   generalize rankTwoFaceMatrices a b 1 = B at *
   generalize rankTwoFaceMatrices a b 2 = C at *
-  rw [map_add, map_sub, map_add, map_sub, map_add, map_sub, map_sub]
+  simp only [map_add, map_sub]
   -- `congr 7` splits the sum of eight terms into the equalities of its terms, in the same order.
   congr 7
   all_goals
