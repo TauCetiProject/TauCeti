@@ -49,6 +49,8 @@ classical specialization at `v = 1` at the same time.
 * `TauCeti.laurentEval_one_laurentQuantumInteger`: the value at `v = 1` is `r`.
 * `TauCeti.algebraMap_laurentEval_T`: evaluation at `T^d`, mapped to `K`, is evaluation at the
   power `v^d` of the parameter `v` of `K`.
+* `TauCeti.algebraMap_mem_of_laurentParameter_mem`: a subring of `K` that contains `v` and `v⁻¹`
+  contains the image of `ℤ[v, v⁻¹]`.
 * `TauCeti.laurentQuantumInteger_ne_zero`: `[n]_v` is nonzero for `n ≠ 0`.
 * `TauCeti.laurentQuantumInteger_add`: the addition formula `[a + b]_v = v^a [b]_v + v^(-b) [a]_v`.
 * `TauCeti.laurentQuantumInteger_sub`: `[a - b]_v = [a]_v [b + 1]_v - [a + 1]_v [b]_v`.
@@ -320,6 +322,20 @@ theorem algebraMap_laurentEval_genericUnit_pow (d : ℕ) (p : ℤ[T;T⁻¹]) :
   have h : genericUnit ℤ ^ d = (isUnit_T (R := ℤ) d).unit :=
     Units.ext (by simp [genericUnit_val, T_pow])
   rw [h, algebraMap_laurentEval_T]
+
+/-- A subring of `K` that contains `v` and `v⁻¹` contains the image of `ℤ[v, v⁻¹]`. -/
+theorem algebraMap_mem_of_laurentParameter_mem {S : Subring K} (hv : laurentParameter K ∈ S)
+    (hv' : (laurentParameter K)⁻¹ ∈ S) (a : ℤ[T;T⁻¹]) : algebraMap ℤ[T;T⁻¹] K a ∈ S := by
+  induction a using LaurentPolynomial.induction_on' with
+  | add p q hp hq => rw [map_add]; exact add_mem hp hq
+  | C_mul_T n a =>
+    rw [map_mul, algebraMap_T_eq_laurentParameter_zpow, eq_intCast LaurentPolynomial.C, map_intCast]
+    refine mul_mem (intCast_mem S a) ?_
+    obtain ⟨m, rfl | rfl⟩ := Int.eq_nat_or_neg n
+    · rw [zpow_natCast]
+      exact pow_mem hv m
+    · rw [zpow_neg, zpow_natCast, ← inv_pow]
+      exact pow_mem hv' m
 
 /-- Every `ℤ[v, v⁻¹]`-subalgebra of a `K`-algebra is stable under multiplication by `v^n`. -/
 theorem laurentParameter_zpow_smul_mem {B : Type*} [Semiring B] [Algebra K B]

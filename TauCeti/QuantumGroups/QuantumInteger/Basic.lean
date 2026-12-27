@@ -220,6 +220,20 @@ theorem sub_inv_mul_quantumInteger_natCast (q : K) (n : ℕ) :
     exact (sub_eq_zero.mpr (congrArg (· ^ n) (sub_eq_zero.mp hq))).symm
   · rw [quantumInteger_def, mul_div_cancel₀ _ hq, zpow_neg, zpow_natCast, inv_pow]
 
+/-- `(1 - q⁻²)⁻¹ / [n + 1] = q⁻ⁿ (1 - q^(-2(n + 1)))⁻¹` for `q ≠ 0`, also when a denominator
+vanishes. -/
+theorem inv_quantumInteger_mul_inv {q : K} (hq : q ≠ 0) (n : ℕ) :
+    (quantumInteger q ((n : ℤ) + 1))⁻¹ * (1 - (q ^ 2)⁻¹)⁻¹ =
+      (q ^ n)⁻¹ * (1 - (q ^ (2 * (n + 1)))⁻¹)⁻¹ := by
+  have h := sub_inv_mul_quantumInteger_natCast q (n + 1)
+  push_cast at h
+  have h1 : 1 - (q ^ 2)⁻¹ = q⁻¹ * (q - q⁻¹) := by field_simp
+  rw [← mul_inv, ← mul_inv, h1, mul_left_comm, mul_comm (quantumInteger _ _), h,
+    inv_pow]
+  congr 1
+  field_simp
+  ring
+
 /-- The zeroth quantum integer is zero. -/
 @[simp] theorem quantumInteger_zero (q : K) : quantumInteger q 0 = 0 := by
   simp [quantumInteger]
