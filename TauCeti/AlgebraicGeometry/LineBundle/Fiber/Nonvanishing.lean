@@ -1,7 +1,7 @@
 /-
 Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Axel Delaval, Jie Xu, Shitan Xu
+Authors: Axel Delaval, Jie Xu, Shitan Xu, Kim Morrison
 -/
 module
 
@@ -12,6 +12,7 @@ import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.Stalk
 import TauCeti.AlgebraicGeometry.Fibers.BaseChange
 import TauCeti.AlgebraicGeometry.IdealSheaf.Locality
 import TauCeti.AlgebraicGeometry.IdealSheaf.SchemeTheoreticallyDominant
+import TauCeti.AlgebraicGeometry.Modules.Pullback.BaseChange
 import TauCeti.AlgebraicGeometry.Modules.Pushforward.BaseChange
 import TauCeti.AlgebraicGeometry.Morphisms.SchemeTheoreticallyDominant
 
@@ -23,6 +24,9 @@ the fibre meets its nonvanishing locus. For an open morphism, this is an open co
 on the base point. A section whose zero scheme is a relative effective Cartier divisor is nonzero
 on every nonempty residue fibre. The adjoint of a twisted section cutting out such
 a divisor is nonzero at each base point with nonempty residue fibre.
+
+Over an affine base, a section nonzero on every residue fibre has the same zero ideal as any
+section of which it is a base-ring multiple.
 -/
 
 public section
@@ -172,5 +176,32 @@ theorem pullback_map_homEquiv_ne_zero_of_isRelativeEffectiveCartier
     (Scheme.IdealSheafData.stalkIdeal_bot _)
 
 end
+
+omit L f in
+/-- A section which is nonzero on every residue fibre and is a scalar multiple of another
+section has the same zero ideal as that section: its scalar must be a unit. -/
+theorem zeroIdealSheaf_eq_of_base_smul {A : Type u} [CommRing A] {Y : Scheme.{u}}
+    [Y.Over (Spec (.of A))] (L : InvertibleSheaf Y) {s t : Γ(L.obj, ⊤)} {a : A}
+    (ha : t = a • s)
+    (ht : ∀ q : Spec (.of A), ((Y ↘ Spec (.of A)).fiberι q).pullbackSections L.obj ⊤ t ≠ 0) :
+    L.zeroIdealSheaf t = L.zeroIdealSheaf s := by
+  have hu : IsUnit a := by
+    by_contra hu
+    obtain ⟨m, hm, ham⟩ := exists_max_ideal_of_mem_nonunits hu
+    let q : PrimeSpectrum A := ⟨m, hm.isPrime⟩
+    let K := q.asIdeal.ResidueField
+    let f := Y ↘ Spec (.of A)
+    have Hq : IsPullback (pullback.fst f (Spec.algebraMap A K))
+        (Limits.pullback f (Spec.algebraMap A K) ↘ Spec (.of K)) f (Spec.algebraMap A K) :=
+      IsPullback.of_hasPullback _ _
+    have h0 : (pullback.fst f (Spec.algebraMap A K)).pullbackSections L.obj ⊤ t = 0 := by
+      have h1 : algebraMap A K a = 0 := (Ideal.algebraMap_residueField_eq_zero).mpr ham
+      rw [ha, pullbackSections_base_smul_of_commSq Hq.toCommSq, h1]
+      -- Pullback lands over the inverse image of the top open, which is definitionally top.
+      exact zero_smul K (show Γ((Scheme.Modules.pullback _).obj L.obj, ⊤) from _)
+    refine (L.pullbackSections_fiberι_ne_zero_iff_of_isPullback f Hq t
+      (IsLocalRing.closedPoint K)).mpr (ht _) ?_
+    exact (congrArg _ h0).trans (map_zero _)
+  exact (congrArg L.zeroIdealSheaf ha).trans (L.zeroIdealSheaf_base_smul hu s)
 
 end TauCeti.AlgebraicGeometry.InvertibleSheaf

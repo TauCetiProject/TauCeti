@@ -60,81 +60,13 @@ universe u v w
 variable {k : Type w} [CommRing k] {H : Type v} [CommRing H] [HopfAlgebra k H]
   {L : Type u} [CommRing L] [Algebra k L]
 
-open ComoduleAlgebra (cofree cofreeCounit cofreeLift)
+open ComoduleAlgebra (cofree cofreeCounit cofreeCounit_algebraMap cofreeLift
+  cofreeLift_productMap_algebraMap cofreeLift_productMap_comp cofreeLift_productMap_injective
+  cofreeLift_productMap_one)
 open MonoidHom.TwistedConjGroupoid (objEquiv conjugator conjugator_mul_mul_inv conjugator_homMk
   conjugator_id conjugator_comp homMk isIsomorphic_objEquiv_iff)
 
 attribute [local instance] cofree
-
-/-! ### Semilinear translations of the trivial torsor -/
-
-section Translation
-
-/-- The composite of two left translations, semilinear over `θ` and `θ'`, is the translation by the
-product of the two points. -/
-private theorem productMap_comp_cofreeLift (θ θ' : L →ₐ[k] L) (g g' : WithConv (H →ₐ[k] L)) :
-    (productMap θ' g.ofConv).comp (cofreeLift H (productMap θ g'.ofConv)) =
-      productMap (θ'.comp θ) (AlgHom.mapValue θ' g' * g).ofConv := by
-  refine Algebra.TensorProduct.ext' fun l h ↦ ?_
-  have hx (x : H ⊗[k] H) : productMap θ' g.ofConv
-      (Algebra.TensorProduct.map (productMap θ g'.ofConv) (AlgHom.id k H)
-        ((Algebra.TensorProduct.assoc k k k L H H).symm (l ⊗ₜ x))) =
-      θ' (θ l) * Algebra.TensorProduct.lift (AlgHom.mapValue θ' g').ofConv g.ofConv
-        (fun _ _ ↦ .all ..) x := by
-    induction x with
-    | add x y hx hy => simp only [TensorProduct.tmul_add, map_add, hx, hy, mul_add]
-    | tmul x y => simp [mul_assoc]
-  rw [AlgHom.comp_apply, ComoduleAlgebra.cofreeLift_apply, ComoduleAlgebra.coact_cofree_tmul, hx,
-    Algebra.TensorProduct.productMap_apply_tmul, AlgHom.comp_apply]
-  exact congrArg _ (AlgHom.convMul_apply _ _ h).symm
-
-private theorem cofreeLift_comp_cofreeLift (θ θ' : L →ₐ[k] L) (g g' : WithConv (H →ₐ[k] L)) :
-    (cofreeLift H (productMap θ' g.ofConv)).comp (cofreeLift H (productMap θ g'.ofConv)) =
-      cofreeLift H (productMap (θ'.comp θ) (AlgHom.mapValue θ' g' * g).ofConv) := by
-  rw [ComoduleAlgebra.cofreeLift_comp _ _ (ComoduleAlgebra.coact_cofreeLift _),
-    productMap_comp_cofreeLift]
-
-private theorem cofreeLift_algebraMap (θ : L →ₐ[k] L) (g : WithConv (H →ₐ[k] L)) (l : L) :
-    cofreeLift H (productMap θ g.ofConv) (algebraMap L (L ⊗[k] H) l) =
-      algebraMap L (L ⊗[k] H) (θ l) := by
-  rw [Algebra.TensorProduct.algebraMap_apply, Algebra.algebraMap_self_apply,
-    ComoduleAlgebra.cofreeLift_apply, ComoduleAlgebra.coact_cofree_tmul, Bialgebra.comul_one]
-  simp [Algebra.TensorProduct.one_def]
-
-/-- An algebra map on `L ⊗[k] H` that is `θ` on `L` is given by `θ` and a point of the group. -/
-private theorem eq_productMap (θ : L →ₐ[k] L) (x : L ⊗[k] H →ₐ[k] L)
-    (hx : ∀ l, x (algebraMap L (L ⊗[k] H) l) = θ l) :
-    x = productMap θ
-      (toConv (x.comp (Algebra.TensorProduct.includeRight : H →ₐ[k] L ⊗[k] H))).ofConv := by
-  refine Algebra.TensorProduct.ext (AlgHom.ext fun l ↦ ?_) ?_
-  · rw [Algebra.TensorProduct.productMap_left]
-    exact hx l
-  · exact AlgHom.ext fun h ↦ by simp
-
-private theorem cofreeCounit_algebraMap (l : L) :
-    cofreeCounit k H L (algebraMap L (L ⊗[k] H) l) = l := by
-  simp [Algebra.TensorProduct.algebraMap_apply]
-
-private theorem cofreeLift_productMap_injective (θ : L →ₐ[k] L) :
-    Function.Injective fun g : WithConv (H →ₐ[k] L) ↦ cofreeLift H (productMap θ g.ofConv) := by
-  intro g g' h
-  have h' := congrArg (fun φ ↦ ((cofreeCounit k H L).comp φ).comp
-    (Algebra.TensorProduct.includeRight : H →ₐ[k] L ⊗[k] H)) h
-  simp only [ComoduleAlgebra.cofreeCounit_comp_cofreeLift,
-    Algebra.TensorProduct.productMap_right] at h'
-  exact WithConv.ofConv_injective h'
-
-private theorem cofreeLift_one :
-    cofreeLift H (productMap (AlgHom.id k L) (1 : WithConv (H →ₐ[k] L)).ofConv) =
-      AlgHom.id k (L ⊗[k] H) := by
-  have h : productMap (AlgHom.id k L) (1 : WithConv (H →ₐ[k] L)).ofConv =
-      (cofreeCounit k H L).comp (AlgHom.id k _) := by
-    refine Algebra.TensorProduct.ext' fun l h ↦ ?_
-    rw [Algebra.TensorProduct.productMap_apply_tmul, AlgHom.id_apply, AlgHom.comp_id,
-      ComoduleAlgebra.cofreeCounit_tmul, Algebra.smul_def, mul_comm]
-    rfl
-  rw [h]
-  exact ComoduleAlgebra.cofreeLift_cofreeCounit_comp _ fun a ↦ by simp
 
 /-- The translation by `g` commutes with the Frobenii `cσ` and `bσ` if and only if `g` conjugates
 `b` to `c`. -/
@@ -144,11 +76,9 @@ private theorem cofreeLift_comp_eq_iff (σ : L →ₐ[k] L) (b c g : WithConv (H
       (cofreeLift H (productMap σ (b⁻¹).ofConv)).comp
         (cofreeLift H (productMap (AlgHom.id k L) g.ofConv)) ↔
       g * b * (AlgHom.mapValue σ g)⁻¹ = c := by
-  rw [cofreeLift_comp_cofreeLift, cofreeLift_comp_cofreeLift, AlgHom.id_comp, AlgHom.comp_id,
+  rw [cofreeLift_productMap_comp, cofreeLift_productMap_comp, AlgHom.id_comp, AlgHom.comp_id,
     (cofreeLift_productMap_injective σ).eq_iff, AlgHom.mapValue_id, MonoidHom.id_apply,
     inv_mul_eq_iff_eq_mul, ← mul_assoc, eq_mul_inv_iff_mul_eq, mul_inv_eq_iff_eq_mul]
-
-end Translation
 
 /-! ### The torsor of a loop element -/
 
@@ -162,7 +92,7 @@ noncomputable def ofPoint (b : WithConv (H →ₐ[k] L)) : FrobeniusTorsor H σ 
   carrier := L ⊗[k] H
   isTorsor := ComoduleAlgebra.isTorsor_cofree k H L
   frob := cofreeLift H (productMap σ (b⁻¹).ofConv)
-  frob_algebraMap := cofreeLift_algebraMap σ b⁻¹
+  frob_algebraMap := cofreeLift_productMap_algebraMap σ (b⁻¹).ofConv
   coact_frob := ComoduleAlgebra.coact_cofreeLift _
 
 /-- The coordinate ring of the torsor of a loop element is `L ⊗[k] H`. -/
@@ -193,7 +123,7 @@ noncomputable def ofPointHom {b c : WithConv (H →ₐ[k] L)} (g : WithConv (H �
     (hg : g * b * (AlgHom.mapValue σ g)⁻¹ = c) : ofPoint σ b ⟶ ofPoint σ c where
   comorphism :=
     { toAlgHom := cofreeLift H (productMap (AlgHom.id k L) g.ofConv)
-      map_algebraMap := cofreeLift_algebraMap (AlgHom.id k L) g
+      map_algebraMap := cofreeLift_productMap_algebraMap (AlgHom.id k L) g.ofConv
       coact_map := ComoduleAlgebra.coact_cofreeLift _
       map_frob := DFunLike.congr_fun ((cofreeLift_comp_eq_iff σ b c g).2 hg) }
 
@@ -209,11 +139,13 @@ theorem comorphism_ofPointHom {b c : WithConv (H →ₐ[k] L)} (g : WithConv (H 
 theorem existsUnique_eq_ofPointHom {b c : WithConv (H →ₐ[k] L)} (f : ofPoint σ b ⟶ ofPoint σ c) :
     ∃! g : WithConv (H →ₐ[k] L), ∃ hg, f = ofPointHom g hg := by
   let φ : L ⊗[k] H →ₐ[k] L ⊗[k] H := f.comorphism.toAlgHom
-  let g := toConv (((cofreeCounit k H L).comp φ).comp
-    (Algebra.TensorProduct.includeRight : H →ₐ[k] L ⊗[k] H))
-  have hφ : φ = cofreeLift H (productMap (AlgHom.id k L) g.ofConv) := by
-    rw [← eq_productMap (AlgHom.id k L) ((cofreeCounit k H L).comp φ) fun l ↦
-      (congrArg _ (f.comorphism.map_algebraMap l)).trans (cofreeCounit_algebraMap l)]
+  have hleft : ((cofreeCounit k H L).comp φ).comp Algebra.TensorProduct.includeLeft =
+      AlgHom.id k L := AlgHom.ext fun l ↦
+    (congrArg _ (f.comorphism.map_algebraMap l)).trans (cofreeCounit_algebraMap l)
+  obtain ⟨g, hφ⟩ : ∃ g : WithConv (H →ₐ[k] L),
+      φ = cofreeLift H (productMap (AlgHom.id k L) g.ofConv) := by
+    refine ⟨toConv (((cofreeCounit k H L).comp φ).comp Algebra.TensorProduct.includeRight), ?_⟩
+    rw [ofConv_toConv, ← hleft, AlgHom.productMap_comp_includeLeft_includeRight]
     exact (ComoduleAlgebra.cofreeLift_cofreeCounit_comp φ f.comorphism.coact_map).symm
   have hg : g * b * (AlgHom.mapValue σ g)⁻¹ = c := by
     rw [← cofreeLift_comp_eq_iff, ← hφ]
@@ -235,12 +167,13 @@ noncomputable def ofPointFunctor : σ.TwistedConjGroupoid H ⥤ FrobeniusTorsor 
   map_id a := hom_ext <| DFunLike.congr_fun <| by
     rw [comorphism_id, SemilinearHom.toAlgHom_id]
     exact (congrArg (fun g ↦ cofreeLift H (productMap (AlgHom.id k L) (ofConv g)))
-      (conjugator_id a)).trans cofreeLift_one
+      (conjugator_id a)).trans (cofreeLift_productMap_one k H L)
   map_comp f f' := hom_ext <| DFunLike.congr_fun <| by
     rw [comorphism_comp, SemilinearHom.toAlgHom_comp]
-    refine Eq.trans ?_ (cofreeLift_comp_cofreeLift (AlgHom.id k L) (AlgHom.id k L)
-      (conjugator f) (conjugator f')).symm
+    refine Eq.trans ?_ (cofreeLift_productMap_comp (AlgHom.id k L) (AlgHom.id k L)
+      (conjugator f') (conjugator f)).symm
     rw [AlgHom.mapValue_id, MonoidHom.id_apply, AlgHom.id_comp, ← conjugator_comp]
+    -- By definition, the map of coordinate rings of `ofPointHom g` is the translation by `g`.
     rfl
 
 /-- An element of `G(L)` is determined by its left translation. -/
@@ -294,26 +227,31 @@ theorem exists_nonempty_iso_ofPoint_iff (P : FrobeniusTorsor H σ) :
       (ComoduleAlgebra.isTorsor_cofree k H L).bijective_of_coact_eq
         P.isTorsor.bijective_galoisMap φL (ComoduleAlgebra.coact_cofreeLift (x.restrictScalars k))
     let e := AlgEquiv.ofBijective φL hbij
+    -- `e` is `φ`, bundled as an equivalence over `L`.
+    have he (a : P.carrier) : e.symm (φ a) = a := e.symm_apply_apply a
     -- In this trivialization, the Frobenius is `bσ` for the following element `b`.
     let y : L ⊗[k] H →ₐ[k] L :=
       ((x.restrictScalars k).comp P.frob).comp (e.symm.toAlgHom.restrictScalars k)
-    have hy (l : L) : y (algebraMap L (L ⊗[k] H) l) = σ l := by
-      change x (P.frob (e.symm (algebraMap L (L ⊗[k] H) l))) = σ l
-      rw [e.symm.commutes, P.frob_algebraMap, x.commutes, Algebra.algebraMap_self_apply]
-    let b := toConv (y.comp (Algebra.TensorProduct.includeRight : H →ₐ[k] L ⊗[k] H))
-    have hb : y = productMap σ (b⁻¹⁻¹).ofConv := by
-      rw [inv_inv]
-      exact eq_productMap σ y hy
-    have hfrob : φ.comp P.frob = (cofreeLift H (productMap σ (b⁻¹⁻¹).ofConv)).comp φ := by
+    have hy (z : L ⊗[k] H) : y z = x (P.frob (e.symm z)) := by
+      simp only [y, AlgHom.comp_apply, AlgHom.restrictScalars_apply, AlgEquiv.toAlgHom_apply]
+    have hleft : y.comp Algebra.TensorProduct.includeLeft = σ := AlgHom.ext fun l ↦ by
+      rw [AlgHom.comp_apply, Algebra.TensorProduct.includeLeft_apply, hy,
+        ← Algebra.algebraMap_self_apply l, ← Algebra.TensorProduct.algebraMap_apply,
+        e.symm.commutes, P.frob_algebraMap, x.commutes, Algebra.algebraMap_self_apply,
+        Algebra.algebraMap_self_apply]
+    obtain ⟨b, hb⟩ : ∃ b : WithConv (H →ₐ[k] L), y = productMap σ (b⁻¹).ofConv := by
+      refine ⟨(toConv (y.comp Algebra.TensorProduct.includeRight))⁻¹, ?_⟩
+      rw [inv_inv, ofConv_toConv, ← hleft, AlgHom.productMap_comp_includeLeft_includeRight]
+    have hfrob : φ.comp P.frob = (cofreeLift H (productMap σ (b⁻¹).ofConv)).comp φ := by
       rw [← hb, ComoduleAlgebra.cofreeLift_comp _ _ P.coact_frob,
         ComoduleAlgebra.cofreeLift_comp _ _ (ComoduleAlgebra.coact_cofreeLift _)]
       refine congrArg _ (AlgHom.ext fun a ↦ ?_)
-      exact congrArg (fun a ↦ x (P.frob a)) (e.symm_apply_apply a).symm
-    let f : ofPoint σ b⁻¹ ⟶ P :=
+      rw [AlgHom.comp_apply, AlgHom.comp_apply, AlgHom.restrictScalars_apply, hy, he]
+    let f : ofPoint σ b ⟶ P :=
       ⟨{ toAlgHom := φ
          map_algebraMap := hφ
          coact_map := ComoduleAlgebra.coact_cofreeLift _
          map_frob := DFunLike.congr_fun hfrob }⟩
-    exact ⟨b⁻¹, ⟨(asIso f).symm⟩⟩
+    exact ⟨b, ⟨(asIso f).symm⟩⟩
 
 end TauCeti.FrobeniusTorsor
