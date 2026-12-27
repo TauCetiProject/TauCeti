@@ -447,22 +447,6 @@ private theorem amalgamInr_amalgamPartialFrobeniusZeroIso_hom :
       (frobeniusTwist f S ha).map E.map₂₁ ≫ (frobeniusTwistIso f S ha).hom.app E.E₁ :=
   IsPushout.inr_isoIsPushout_hom _ _ _ _
 
-private theorem twistMap₀₁_comp_amalgamPartialFrobeniusZeroIso_inv :
-    E.twistMap₀₁ ≫ (frobeniusTwistIso f S ha).hom.app E.E₁ ≫
-        (E.amalgamPartialFrobeniusZeroIso hp hz h).inv =
-      amalgamInl ((partialFrobeniusZero hz h).obj E) hp _ := by
-  rw [← Category.assoc]
-  -- `exact` unfolds `partialFrobeniusZero` on objects, in the types of the morphisms.
-  exact (Iso.comp_inv_eq _).2 (E.amalgamInl_amalgamPartialFrobeniusZeroIso_hom hp hz h).symm
-
-private theorem map_map₂₁_comp_amalgamPartialFrobeniusZeroIso_inv :
-    (frobeniusTwist f S ha).map E.map₂₁ ≫ (frobeniusTwistIso f S ha).hom.app E.E₁ ≫
-        (E.amalgamPartialFrobeniusZeroIso hp hz h).inv =
-      amalgamInr ((partialFrobeniusZero hz h).obj E) hp _ := by
-  rw [← Category.assoc]
-  -- `exact` unfolds `partialFrobeniusZero` on objects, in the types of the morphisms.
-  exact (Iso.comp_inv_eq _).2 (E.amalgamInr_amalgamPartialFrobeniusZeroIso_hom hp hz h).symm
-
 private theorem amalgamPartialFrobeniusZeroIso_hom_naturality {E E' : TwoLegShtuka ha pole zero r}
     (φ : E ⟶ E') :
     amalgamMap hp _ ((partialFrobeniusZero hz h).map φ) ≫
@@ -538,13 +522,13 @@ theorem partialFrobeniusZeroCompPoleIso_inv_app_hom₂ :
       (frobeniusTwistIso f S ha).inv.app E.E₂ :=
   (rfl)
 
-@[reassoc (attr := simp)]
+@[reassoc, simp]
 theorem amalgamInl_partialFrobeniusZeroCompPoleIso_hom_app_hom₁ :
     amalgamInl _ hp _ ≫ ((partialFrobeniusZeroCompPoleIso hp hz h).hom.app E).hom₁ =
       E.twistMap₀₁ ≫ (frobeniusTwistIso f S ha).hom.app E.E₁ :=
   E.amalgamInl_amalgamPartialFrobeniusZeroIso_hom hp hz h
 
-@[reassoc (attr := simp)]
+@[reassoc, simp]
 theorem amalgamInr_partialFrobeniusZeroCompPoleIso_hom_app_hom₁ :
     amalgamInr _ hp _ ≫ ((partialFrobeniusZeroCompPoleIso hp hz h).hom.app E).hom₁ =
       (frobeniusTwist f S ha).map E.map₂₁ ≫ (frobeniusTwistIso f S ha).hom.app E.E₁ :=
@@ -555,14 +539,20 @@ theorem twistMap₀₁_partialFrobeniusZeroCompPoleIso_inv_app_hom₁ :
     E.twistMap₀₁ ≫ (frobeniusTwistIso f S ha).hom.app E.E₁ ≫
         ((partialFrobeniusZeroCompPoleIso hp hz h).inv.app E).hom₁ =
       amalgamInl ((partialFrobeniusZero hz h).obj E) hp _ :=
-  E.twistMap₀₁_comp_amalgamPartialFrobeniusZeroIso_inv hp hz h
+  -- The component is the inverse of `amalgamPartialFrobeniusZeroIso` by definition.
+  (Category.assoc _ _ _).symm.trans <|
+    (Iso.comp_inv_eq (E.amalgamPartialFrobeniusZeroIso hp hz h)).2
+      (E.amalgamInl_amalgamPartialFrobeniusZeroIso_hom hp hz h).symm
 
 @[reassoc (attr := simp)]
 theorem map_map₂₁_partialFrobeniusZeroCompPoleIso_inv_app_hom₁ :
     (frobeniusTwist f S ha).map E.map₂₁ ≫ (frobeniusTwistIso f S ha).hom.app E.E₁ ≫
         ((partialFrobeniusZeroCompPoleIso hp hz h).inv.app E).hom₁ =
       amalgamInr ((partialFrobeniusZero hz h).obj E) hp _ :=
-  E.map_map₂₁_comp_amalgamPartialFrobeniusZeroIso_inv hp hz h
+  -- The component is the inverse of `amalgamPartialFrobeniusZeroIso` by definition.
+  (Category.assoc _ _ _).symm.trans <|
+    (Iso.comp_inv_eq (E.amalgamPartialFrobeniusZeroIso hp hz h)).2
+      (E.amalgamInr_amalgamPartialFrobeniusZeroIso_hom hp hz h).symm
 
 end
 
