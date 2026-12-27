@@ -16,38 +16,44 @@ The total arrow type of the inclusion category on `Finset I` and that of its opp
 are small in a given universe exactly when `I` is small in that universe. The reverse
 inclusion case supplies the universe condition for products indexed by finite subsets
 in the proof of Proposition 11.24 of Scholze's *Étale cohomology of diamonds*.
+
+The inclusion case combines the size criterion for a thin category with the singleton
+and coercion embeddings for finite subsets. The opposite case uses `Arrow.opEquiv`.
+
+## References
+
+* Peter Scholze, *Étale cohomology of diamonds*, Proposition 11.24.
+* Mathlib, `CategoryTheory.small_of_small_arrow` and `CategoryTheory.Arrow.opEquiv`.
 -/
 
 public section
 
+universe w v u
+
+/-- Finite subsets are small in the same universes as their elements. -/
+@[simp] theorem small_finset_iff (I : Type u) : Small.{w} (Finset I) ↔ Small.{w} I :=
+  ⟨fun _ => small_of_injective Finset.singleton_injective,
+    fun _ => small_of_injective Finset.coe_injective⟩
+
 namespace CategoryTheory
 
-universe u w
+/-- In a thin category the objects determine the size of the total arrow type. -/
+theorem small_arrow_iff_of_isThin (C : Type u) [Category.{v} C] [Quiver.IsThin C] :
+    Small.{w} (Arrow C) ↔ Small.{w} C :=
+  ⟨fun _ => small_of_small_arrow C, fun _ => inferInstance⟩
 
 /-- The total arrow type of the inclusion category on finite subsets is small exactly
 when the indexing type is small. -/
-@[simp] theorem small_finset_arrow_inclusion_iff (I : Type u) :
-    Small.{w} (Arrow (Finset I)) ↔ Small.{w} I := by
-  constructor
-  · intro h
-    have : Small.{w} (Finset I) := small_of_small_arrow (Finset I)
-    exact small_of_injective Finset.singleton_injective
-  · intro h
-    have : Small.{w} (Finset I) := small_of_injective Finset.coe_injective
-    infer_instance
+@[simp] theorem small_arrow_finset_iff (I : Type u) :
+    Small.{w} (Arrow (Finset I)) ↔ Small.{w} I :=
+  (small_arrow_iff_of_isThin (Finset I)).trans (small_finset_iff I)
 
 /-- The total arrow type of the reverse-inclusion category on finite subsets is small
 exactly when the indexing type is small. In particular, the same criterion applies in
 universe zero even when `I` belongs to a higher universe. -/
 @[simp] theorem small_finset_arrow_iff (I : Type u) :
-    Small.{w} (Arrow (Finset I)ᵒᵖ) ↔ Small.{w} I := by
-  constructor
-  · intro h
-    have : Small.{w} (Finset I)ᵒᵖ := small_of_small_arrow (Finset I)ᵒᵖ
-    exact small_of_injective (Opposite.op_injective.comp Finset.singleton_injective)
-  · intro h
-    have : Small.{w} (Finset I) := small_of_injective Finset.coe_injective
-    infer_instance
+    Small.{w} (Arrow (Finset I)ᵒᵖ) ↔ Small.{w} I :=
+  (small_congr (Arrow.opEquiv (Finset I))).trans (small_arrow_finset_iff I)
 
 example : Unique (Arrow (Finset Empty)ᵒᵖ) := by
   let X := Opposite.op (∅ : Finset Empty)

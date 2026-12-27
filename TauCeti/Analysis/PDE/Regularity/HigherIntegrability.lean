@@ -16,7 +16,7 @@ import TauCeti.MeasureTheory.Measure.Haar.Average
 /-!
 # Meyers' higher integrability for divergence-form equations
 
-Let `a` be measurable and uniformly elliptic on an open set `Ω ⊆ ℝⁿ`, `n ≥ 1`, with constants
+Let `a` be measurable and uniformly elliptic on an open set `Ω ⊆ ℝⁿ` with constants
 `0 < λ ≤ Λ`, and let `u ∈ H¹(Ω)` be a weak solution of
 
 `-∂ᵢ(aⁱʲ ∂ⱼu) = ∂ᵢFⁱ` in `Ω`, with `F ∈ L²(Ω; ℝⁿ)`,
@@ -24,8 +24,8 @@ Let `a` be measurable and uniformly elliptic on an open set `Ω ⊆ ℝⁿ`, `n 
 that is, `a(u, v) = -∫_Ω ⟪F, ∇v⟫` for every `v ∈ H¹₀(Ω)`. No regularity of `a` beyond
 measurability is assumed, and no boundary condition is imposed on `u`.
 
-**Meyers' theorem** says that `∇u` is better than square integrable: there is `ε₀ > 0`,
-depending on an upper bound `K` for the ellipticity ratio `Λ/λ` but not on the domain, the
+**Meyers' theorem** says that `∇u` is better than square integrable: in dimension `n ≥ 1` there is
+`ε₀ > 0`, depending on an upper bound `K` for the ellipticity ratio `Λ/λ` but not on the domain, the
 coefficients, the solution or the datum, such that for `0 < ε ≤ ε₀` and every ball
 `B = B(x₀, R) ⊆ Ω`, with `½B = B(x₀, R/2)`,
 
@@ -54,7 +54,9 @@ higher integrability. With `s = 2n/(n + 1)` this makes the gain explicit through
 
 `ε₀ = meyersGain n (A (1 + K²)) = (2n / (n + 1)) · gehringGain n ((n + 1) / n) (A (1 + K²))`
 
-(`TauCeti.PDE.meyersGain`) is positive and decreases as `K ≥ 0` grows.
+(`TauCeti.PDE.meyersGain`). For `n ≥ 1` this gain is positive and decreases as `K ≥ 0` grows. For
+`n = 0` it is zero: the estimates below are still stated, but no positive `ε` is admissible, so
+they assert nothing.
 
 ## Up to the boundary
 
@@ -144,7 +146,7 @@ omit [DecidableEq ι] in
 /-- The Sobolev–Poincaré inequality from `Lˢ` to `L²` for `u ∈ H¹(Ω)` on a ball `B(y, r) ⊆ Ω`,
 squared, with a constant `c` depending only on `n` and `s`:
 `⨍_B |u - u_B|² ≤ c² r² (⨍_B ‖∇u‖ ^ s) ^ (2/s)`. -/
-private theorem exists_setLAverage_enorm_value_sub_setAverage_sq_le [Nonempty ι] {s : ℝ≥0}
+private theorem exists_setLAverage_enorm_value_sub_setAverage_sq_le {s : ℝ≥0}
     [Fact (1 ≤ (s : ℝ≥0∞))] (hs2 : s ≤ 2)
     (hsn : (s : ℝ)⁻¹ - 2⁻¹ < (finrank ℝ (EuclideanSpace ℝ ι) : ℝ)⁻¹) :
     ∃ c : ℝ, 0 ≤ c ∧ ∀ {Omega : Opens (EuclideanSpace ℝ ι)} (u : W1p mu Omega 2)
@@ -152,6 +154,14 @@ private theorem exists_setLAverage_enorm_value_sub_setAverage_sq_le [Nonempty ι
       ⨍⁻ x in ball y r, ‖W1p.value u x - ⨍ z in ball y r, W1p.value u z ∂mu‖ₑ ^ (2 : ℝ) ∂mu ≤
         ENNReal.ofReal (c ^ 2 * r ^ 2) *
           (⨍⁻ x in ball y r, ‖W1p.gradient u x‖ₑ ^ (s : ℝ) ∂mu) ^ (2 / (s : ℝ)) := by
+  -- In dimension `0` the hypothesis reads `1 / s < 1 / 2`, which `s ≤ 2` excludes.
+  have hι : Nonempty ι := by
+    by_contra hι
+    have := not_nonempty_iff.1 hι
+    have hs0 : (0 : ℝ) < s := one_pos.trans_le (by exact_mod_cast Fact.out (p := 1 ≤ (s : ℝ≥0∞)))
+    have := inv_anti₀ hs0 (by exact_mod_cast hs2 : (s : ℝ) ≤ 2)
+    simp only [finrank_euclideanSpace, Fintype.card_of_isEmpty, Nat.cast_zero, inv_zero] at hsn
+    linarith
   have hn1 : (1 : ℝ) ≤ finrank ℝ (EuclideanSpace ℝ ι) := by exact_mod_cast Module.finrank_pos
   have hδ1 : (s : ℝ)⁻¹ - 2⁻¹ < 1 := hsn.trans_le (inv_le_one_of_one_le₀ hn1)
   have hc : 0 ≤ 2 ^ finrank ℝ (EuclideanSpace ℝ ι) / (finrank ℝ (EuclideanSpace ℝ ι) : ℝ) *
@@ -255,7 +265,7 @@ private theorem coeff_le_two_pow_mul_mul_one_add_sq (n : ℕ) (C c K s : ℝ) :
   have hP : (0 : ℝ) ≤ 2 ^ n := by positivity
   constructor <;> nlinarith [mul_nonneg hX (sq_nonneg K), mul_nonneg hP (sq_nonneg K)]
 
-/-- **The reverse Hölder inequality for the gradient of a weak solution.** Let `n ≥ 1` be the
+/-- **The reverse Hölder inequality for the gradient of a weak solution.** Let `n` be the
 dimension and let `1 ≤ s ≤ 2` with `1/s - 1/2 < 1/n`. There is a constant `A`, depending only on
 `n`, `s` and the normalization of `mu`, with the following property. Let `K` bound the
 ellipticity ratio, let `a` be measurable and uniformly elliptic on `Ω` with constants
@@ -266,7 +276,7 @@ every `v ∈ H¹₀(Ω)`. For every ball with `B(y, 2ρ) ⊆ Ω`, with `b = A (1
 
 The constant `b` is independent of the domain, the coefficients, the solution, the datum and the
 ball, and grows quadratically in the ellipticity ratio. The averages are extended-valued. -/
-theorem exists_setLAverage_enorm_gradient_sq_le_divergence [Nonempty ι] {s : ℝ≥0}
+theorem exists_setLAverage_enorm_gradient_sq_le_divergence {s : ℝ≥0}
     (hs1 : 1 ≤ s) (hs2 : s ≤ 2)
     (hsn : (s : ℝ)⁻¹ - 2⁻¹ < (finrank ℝ (EuclideanSpace ℝ ι) : ℝ)⁻¹) :
     ∃ A : ℝ≥0, ∀ {K : ℝ} {Omega : Opens (EuclideanSpace ℝ ι)}
@@ -359,6 +369,11 @@ theorem meyersGain_def (n : ℕ) (b : ℝ) :
     meyersGain n b = 2 * n / (n + 1) * gehringGain n ((n + 1) / n) b :=
   (rfl)
 
+/-- The gain in Meyers' theorem is `0` in dimension `0`. -/
+@[simp]
+theorem meyersGain_zero (b : ℝ) : meyersGain 0 b = 0 := by
+  simp [meyersGain_def]
+
 /-- The gain in Meyers' theorem is positive in every dimension `n ≥ 1` for `b > -1`. -/
 theorem meyersGain_pos {n : ℕ} (hn : 0 < n) {b : ℝ} (hb : -1 < b) : 0 < meyersGain n b := by
   have hn' : (0 : ℝ) < n := by exact_mod_cast hn
@@ -366,7 +381,10 @@ theorem meyersGain_pos {n : ℕ} (hn : 0 < n) {b : ℝ} (hb : -1 < b) : 0 < meye
     (gehringGain_pos n ((one_lt_div hn').2 (by linarith)) hb)
 
 /-- The gain in Meyers' theorem decreases as the reverse Hölder constant grows. -/
-theorem meyersGain_antitoneOn {n : ℕ} (hn : 0 < n) : AntitoneOn (meyersGain n) (Ioi (-1)) := by
+theorem meyersGain_antitoneOn (n : ℕ) : AntitoneOn (meyersGain n) (Ioi (-1)) := by
+  rcases n.eq_zero_or_pos with rfl | hn
+  · intro b _ b' _ _
+    simp
   have hn' : (0 : ℝ) < n := by exact_mod_cast hn
   intro b hb b' hb' hbb'
   exact mul_le_mul_of_nonneg_left
@@ -381,7 +399,7 @@ private theorem mul_gehringGain_eq_meyersGain {n : ℕ} (hn : 0 < n) {s : ℝ}
   congr 2
   field_simp
 
-/-- **Meyers' higher integrability estimate.** Let `n ≥ 1` be the dimension. There is a constant
+/-- **Meyers' higher integrability estimate.** Let `n` be the dimension. There is a constant
 `A`, depending only on `n` and the normalization of `mu`, with the following property. Let `K`
 bound the ellipticity ratio and let `0 < ε ≤ meyersGain n (A (1 + K²))`, explicitly
 
@@ -397,7 +415,7 @@ constants `0 < λ ≤ Λ ≤ K λ`, let `F ∈ L²(Ω; ℝⁿ)`, and let `u ∈ 
 
 The averages are extended-valued. When `F` is `(2 + ε)`-integrable on `B(x₀, R)` the right-hand
 side is finite, so `∇u` is `(2 + ε)`-integrable on `B(x₀, R/2)`. -/
-theorem exists_setLAverage_enorm_gradient_rpow_le_divergence [Nonempty ι] :
+theorem exists_setLAverage_enorm_gradient_rpow_le_divergence :
     ∃ A : ℝ≥0, ∀ K ε : ℝ, 0 < ε →
       ε ≤ meyersGain (finrank ℝ (EuclideanSpace ℝ ι)) (A * (1 + K ^ 2)) → ∃ C : ℝ≥0,
       ∀ {Omega : Opens (EuclideanSpace ℝ ι)} {a : EuclideanSpace ℝ ι → Matrix ι ι ℝ}
@@ -411,6 +429,9 @@ theorem exists_setLAverage_enorm_gradient_rpow_le_divergence [Nonempty ι] :
       ⨍⁻ x in ball x₀ (R / 2), ‖W1p.gradient u x‖ₑ ^ (2 + ε) ∂mu ≤
         C * ((⨍⁻ x in ball x₀ R, ‖W1p.gradient u x‖ₑ ^ (2 : ℝ) ∂mu) ^ ((2 + ε) / 2) +
           ⨍⁻ x in ball x₀ R, (‖F x‖ₑ / ENNReal.ofReal lam) ^ (2 + ε) ∂mu) := by
+  -- In dimension `0` the gain is `0`, so there is no admissible `ε`.
+  rcases isEmpty_or_nonempty ι with hι | hι
+  · exact ⟨0, fun K ε hε hεle => absurd hεle (by simp [hε])⟩
   have hn := Module.finrank_pos (R := ℝ) (M := EuclideanSpace ℝ ι)
   obtain ⟨s, hs, hs1', hs2', hsn⟩ := exists_one_le_lt_two_inv_sub_inv_lt hn
   have hs1 : 1 ≤ s := by exact_mod_cast hs1'
@@ -422,7 +443,7 @@ theorem exists_setLAverage_enorm_gradient_rpow_le_divergence [Nonempty ι] :
   -- constant `b = A (1 + K²)`; its gain `s · gehringGain n (2 / s) b` is `meyersGain n b`.
   set b : ℝ≥0 := (A * (1 + K ^ 2) : ℝ).toNNReal
   have hb : (b : ℝ) = A * (1 + K ^ 2) := Real.coe_toNNReal _ (by positivity)
-  obtain ⟨C, hC⟩ := exists_setLAverage_rpow_add_le_of_rpow (μ := mu) hs0 hs2' b hε
+  obtain ⟨C, hC⟩ := exists_setLAverage_rpow_add_le_of_rpow (μ := mu) hs0 b hε
     (hεle.trans_eq (by rw [mul_gehringGain_eq_meyersGain hn hs, hb]))
   refine ⟨C, fun {Omega a lam Lam F u x₀ R} h hK ha hF hu hball => ?_⟩
   have hball' : mu.restrict (ball x₀ R) ≤ mu.restrict Omega := Measure.restrict_mono hball le_rfl
@@ -433,14 +454,14 @@ theorem exists_setLAverage_enorm_gradient_rpow_le_divergence [Nonempty ι] :
       rw [← ENNReal.ofReal_coe_nnreal, hb]
       exact hA h hK ha hF hu hρ (hsub.trans hball)
 
-/-- **Meyers' theorem: higher integrability of the gradient.** Let `n ≥ 1` be the dimension. There
+/-- **Meyers' theorem: higher integrability of the gradient.** Let `n` be the dimension. There
 is a constant `A`, depending only on `n` and the normalization of `mu`, with the following
 property. Let `K` bound the ellipticity ratio, let `a` be measurable and uniformly elliptic on `Ω`
 with constants `0 < λ ≤ Λ ≤ K λ`, let `F ∈ L²(Ω; ℝⁿ)`, and let `u ∈ H¹(Ω)` satisfy
 `a(u, v) = -∫_Ω ⟪F, ∇v⟫` for every `v ∈ H¹₀(Ω)`. If `B(x₀, R) ⊆ Ω`,
 `0 < ε ≤ meyersGain n (A (1 + K²))` and `F` lies in `L^{2 + ε}(B(x₀, R))`, then `∇u` lies in
 `L^{2 + ε}(B(x₀, R/2))`. -/
-theorem exists_memLp_gradient_ball_divergence [Nonempty ι] :
+theorem exists_memLp_gradient_ball_divergence :
     ∃ A : ℝ≥0, ∀ K ε : ℝ, 0 < ε →
       ε ≤ meyersGain (finrank ℝ (EuclideanSpace ℝ ι)) (A * (1 + K ^ 2)) →
       ∀ {Omega : Opens (EuclideanSpace ℝ ι)} {a : EuclideanSpace ℝ ι → Matrix ι ι ℝ}
@@ -560,7 +581,7 @@ open Filter in
 Caccioppoli inequality for `u` minus its mean on `B(y, 3ρ/2)` and the Sobolev–Poincaré inequality
 there. Its constant is `A₁ (1 + K²)`, with `A₁` depending only on `n`, `s` and the normalization
 of `mu`. -/
-private theorem exists_setLAverage_enorm_indicator_gradient_sq_le_of_ball_subset [Nonempty ι]
+private theorem exists_setLAverage_enorm_indicator_gradient_sq_le_of_ball_subset
     {s : ℝ≥0} (hs1 : 1 ≤ s) (hs2 : s ≤ 2)
     (hsn : (s : ℝ)⁻¹ - 2⁻¹ < (finrank ℝ (EuclideanSpace ℝ ι) : ℝ)⁻¹) :
     ∃ A₁ : ℝ, 0 ≤ A₁ ∧ ∀ {K : ℝ} {Omega : Opens (EuclideanSpace ℝ ι)}
@@ -596,8 +617,6 @@ private theorem exists_setLAverage_enorm_indicator_gradient_sq_le_of_ball_subset
     (indicator_ae_eq_restrict hOm.nullMeasurableSet))
   have hgrad := hgrad0.restrict.trans (ae_restrict_of_ae_restrict_of_subset hin
     (indicator_ae_eq_restrict hOm.nullMeasurableSet))
-  have hF' := ae_restrict_of_ae_restrict_of_subset hin
-    (indicator_ae_eq_restrict (μ := mu) (f := F) hOm.nullMeasurableSet)
   -- The Caccioppoli inequality for `u` minus its mean, written for the zero extension.
   have hcacc : ∫ x in ball y ρ, ‖W1p.gradient ub x‖ ^ 2 ∂mu ≤
       2 * ((2 * K) ^ 2 + 1) * (C / (3 / 2 * ρ - ρ)) ^ 2 *
@@ -619,20 +638,19 @@ private theorem exists_setLAverage_enorm_indicator_gradient_sq_le_of_ball_subset
     have e3 : ∫ x in ball y (3 / 2 * ρ),
           ‖(Omega : Set (EuclideanSpace ℝ ι)).indicator F x‖ ^ 2 ∂mu =
         ∫ x in ball y (3 / 2 * ρ), ‖F x‖ ^ 2 ∂mu :=
-      integral_congr_ae (hF'.mono fun x hx => by simp only [hx])
+      setIntegral_congr_fun measurableSet_ball fun x hx => by simp only [indicator_of_mem (hin hx)]
     have hA := two_mul_sq_add_one_le_of_le_mul h hK
     rw [e1, e2, e3]
     exact hc.trans (by gcongr)
   -- The Sobolev–Poincaré inequality for the zero extension, and the assembly.
-  have hPB := hP ub (by positivity : 0 < 3 / 2 * ρ)
-    (by simp : ball y (3 / 2 * ρ) ⊆ ((⊤ : Opens (EuclideanSpace ℝ ι)) : Set (EuclideanSpace ℝ ι)))
   exact setLAverage_enorm_sq_le_of_setIntegral_le_of_le_mul_sq
     (W := fun x => W1p.value ub x - ⨍ z in ball y (3 / 2 * ρ), W1p.value ub z ∂mu)
     hρ (by norm_num) (by norm_num) (one_pos.trans_le (by exact_mod_cast hs1)) (by positivity)
     (sq_nonneg c) (by positivity) (coeff_three_halves_le _ C c K (by exact_mod_cast hs1))
     (((Lp.memLp (W1p.gradient ub)).mono_measure (by simp)).restrict _)
     ((((Lp.memLp (W1p.value ub)).mono_measure (by simp)).restrict _).sub (memLp_const _))
-    (((memLp_indicator_iff_restrict hOm.nullMeasurableSet).2 hF).restrict _) hcacc hPB
+    (((memLp_indicator_iff_restrict hOm.nullMeasurableSet).2 hF).restrict _) hcacc
+    (hP ub (by positivity) (by simp))
 
 omit [DecidableEq ι] in
 /-- If the complement of `T` fills a proportion `θ` of `B(z, ρ/2)`, then `B(z, ρ/2) \ T` has
@@ -666,7 +684,7 @@ inequality from `B(y, ρ)` to `B(y, 2ρ)`: the Caccioppoli inequality up to the 
 by `u₀` itself, and `u₀` vanishes on a proportion `θ / 4ⁿ` of `B(y, 2ρ)`, which turns the
 Sobolev–Poincaré inequality for `u₀` minus its mean into one for `u₀`. Its constant is
 `A₂ (1 + K²) (1 + θ⁻¹)`, with `A₂` depending only on `n`, `s` and the normalization of `mu`. -/
-private theorem exists_setLAverage_enorm_indicator_gradient_sq_le_of_mul_le [Nonempty ι]
+private theorem exists_setLAverage_enorm_indicator_gradient_sq_le_of_mul_le
     {s : ℝ≥0} (hs1 : 1 ≤ s) (hs2 : s ≤ 2)
     (hsn : (s : ℝ)⁻¹ - 2⁻¹ < (finrank ℝ (EuclideanSpace ℝ ι) : ℝ)⁻¹) :
     ∃ A₂ : ℝ, 0 ≤ A₂ ∧ ∀ {K θ : ℝ} {Omega : Opens (EuclideanSpace ℝ ι)}
@@ -727,9 +745,7 @@ private theorem exists_setLAverage_enorm_indicator_gradient_sq_le_of_mul_le [Non
         (⨍⁻ x in ball y (2 * ρ), ‖W1p.gradient ub x‖ₑ ^ (s : ℝ) ∂mu) ^ (2 / (s : ℝ)) := by
     refine (setLAverage_enorm_sq_le_of_ae_eq_zero (Real.toNNReal_pos.2 hθ4).ne' hSsub hSmeas hS0
       (⨍ z in ball y (2 * ρ), W1p.value ub z ∂mu)).trans ?_
-    have hPB := hP ub (by positivity : 0 < 2 * ρ)
-      (by simp : ball y (2 * ρ) ⊆ ((⊤ : Opens (EuclideanSpace ℝ ι)) : Set (EuclideanSpace ℝ ι)))
-    refine (mul_le_mul_right hPB _).trans_eq ?_
+    refine (mul_le_mul_right (hP ub (by positivity) (by simp)) _).trans_eq ?_
     rw [ENNReal.ofNNReal_toNNReal, ← ENNReal.ofReal_inv_of_pos hθ4]
     simp (disch := positivity) only [ENNReal.ofReal_mul, ENNReal.ofReal_add, ENNReal.ofReal_one,
       ENNReal.ofReal_ofNat]
@@ -742,7 +758,7 @@ private theorem exists_setLAverage_enorm_indicator_gradient_sq_le_of_mul_le [Non
     (((memLp_indicator_iff_restrict hOm.nullMeasurableSet).2 hF).restrict _) hcacc hPB
 
 open Filter in
-/-- **The reverse Hölder inequality up to the boundary.** Let `n ≥ 1` be the dimension and let
+/-- **The reverse Hölder inequality up to the boundary.** Let `n` be the dimension and let
 `1 ≤ s ≤ 2` with `1/s - 1/2 < 1/n`. There is a constant `A`, depending only on `n`, `s` and the
 normalization of `mu`, with the following property. Let `K` bound the ellipticity ratio and let
 `θ > 0`. Let `a` be measurable and uniformly elliptic on `Ω` with constants `0 < λ ≤ Λ ≤ K λ`, let
@@ -757,7 +773,7 @@ gradient of the zero extension of `u`, for every ball with `ρ ≤ 2 r₀`, with
 The constant `b` is independent of the domain, the coefficients, the solution, the datum and the
 ball, grows quadratically in the ellipticity ratio and like `θ⁻¹` as the exterior density
 degenerates. The ball need not lie in `Ω`. The averages are extended-valued. -/
-theorem exists_setLAverage_enorm_indicator_gradient_sq_le_divergence [Nonempty ι] {s : ℝ≥0}
+theorem exists_setLAverage_enorm_indicator_gradient_sq_le_divergence {s : ℝ≥0}
     (hs1 : 1 ≤ s) (hs2 : s ≤ 2)
     (hsn : (s : ℝ)⁻¹ - 2⁻¹ < (finrank ℝ (EuclideanSpace ℝ ι) : ℝ)⁻¹) :
     ∃ A : ℝ≥0, ∀ {K θ : ℝ} {Omega : Opens (EuclideanSpace ℝ ι)}
@@ -821,7 +837,7 @@ theorem exists_setLAverage_enorm_indicator_gradient_sq_le_divergence [Nonempty �
     gcongr ?_ * _
     refine ENNReal.ofReal_le_ofReal ((le_of_eq (by ring)).trans (hle _ (by linarith)))
 
-/-- **Meyers' higher integrability estimate up to the boundary.** Let `n ≥ 1` be the dimension.
+/-- **Meyers' higher integrability estimate up to the boundary.** Let `n` be the dimension.
 There is a constant `A`, depending only on `n` and the normalization of `mu`, with the following
 property. Let `K` bound the ellipticity ratio, let `θ > 0` and let
 `0 < ε ≤ meyersGain n (A (1 + K²) (1 + θ⁻¹))`, explicitly
@@ -840,7 +856,7 @@ least `θ` at its points up to the scale `r₀`: `θ |B(z, r)| ≤ |B(z, r) \ Ω
 where `1_Ω ∇u` is the gradient of the zero extension of `u`. The averages are extended-valued.
 When `F` is `(2 + ε)`-integrable on `Ω ∩ B` the right-hand side is finite, so `∇u` is
 `(2 + ε)`-integrable on `Ω ∩ ½B`. -/
-theorem exists_setLAverage_enorm_indicator_gradient_rpow_le_divergence [Nonempty ι] :
+theorem exists_setLAverage_enorm_indicator_gradient_rpow_le_divergence :
     ∃ A : ℝ≥0, ∀ (K : ℝ) {θ : ℝ}, 0 < θ → ∀ ε : ℝ, 0 < ε →
       ε ≤ meyersGain (finrank ℝ (EuclideanSpace ℝ ι)) (A * (1 + K ^ 2) * (1 + θ⁻¹)) →
       ∃ C : ℝ≥0,
@@ -861,6 +877,9 @@ theorem exists_setLAverage_enorm_indicator_gradient_rpow_le_divergence [Nonempty
           ⨍⁻ x in ball x₀ R,
             (‖(Omega : Set (EuclideanSpace ℝ ι)).indicator F x‖ₑ / ENNReal.ofReal lam) ^ (2 + ε)
               ∂mu) := by
+  -- In dimension `0` the gain is `0`, so there is no admissible `ε`.
+  rcases isEmpty_or_nonempty ι with hι | hι
+  · exact ⟨0, fun K θ _ ε hε hεle => absurd hεle (by simp [hε])⟩
   have hn := Module.finrank_pos (R := ℝ) (M := EuclideanSpace ℝ ι)
   obtain ⟨s, hs, hs1', hs2', hsn⟩ := exists_one_le_lt_two_inv_sub_inv_lt hn
   have hs1 : 1 ≤ s := by exact_mod_cast hs1'
@@ -873,7 +892,7 @@ theorem exists_setLAverage_enorm_indicator_gradient_rpow_le_divergence [Nonempty
   -- `meyersGain n b`.
   set b : ℝ≥0 := (A * (1 + K ^ 2) * (1 + θ⁻¹) : ℝ).toNNReal
   have hb : (b : ℝ) = A * (1 + K ^ 2) * (1 + θ⁻¹) := Real.coe_toNNReal _ (by positivity)
-  obtain ⟨C, hC⟩ := exists_setLAverage_rpow_add_le_of_rpow (μ := mu) hs0 hs2' b hε
+  obtain ⟨C, hC⟩ := exists_setLAverage_rpow_add_le_of_rpow (μ := mu) hs0 b hε
     (hεle.trans_eq (by rw [mul_gehringGain_eq_meyersGain hn hs, hb]))
   refine ⟨C, fun {Omega a lam Lam F u r₀ x₀ R} h hK ha hF hu hdens hR => ?_⟩
   have hOm : MeasurableSet (Omega : Set (EuclideanSpace ℝ ι)) := Omega.isOpen.measurableSet
@@ -887,7 +906,7 @@ theorem exists_setLAverage_enorm_indicator_gradient_rpow_le_divergence [Nonempty
       exact hA hθ h hK ha hF hu hdens hρ (by
         linarith [(ball_subset_ball_iff (by positivity)).1 hsub, dist_nonneg (x := y) (y := x₀)])
 
-/-- **Meyers' theorem up to the boundary: higher integrability of the gradient.** Let `n ≥ 1` be
+/-- **Meyers' theorem up to the boundary: higher integrability of the gradient.** Let `n` be
 the dimension. There is a constant `A`, depending only on `n` and the normalization of `mu`, with
 the following property. Let `K` bound the ellipticity ratio, let `θ > 0` and let
 `0 < ε ≤ meyersGain n (A (1 + K²) (1 + θ⁻¹))`. Let `Ω` be bounded, and suppose that the
@@ -899,7 +918,7 @@ elliptic on `Ω` with constants `0 < λ ≤ Λ ≤ K λ`, and let `u ∈ H¹₀(
 
 Bounded Lipschitz domains satisfy the density condition. Without a condition on the boundary
 the conclusion is only local (`TauCeti.PDE.exists_memLp_gradient_ball_divergence`). -/
-theorem exists_memLp_gradient_divergence [Nonempty ι] :
+theorem exists_memLp_gradient_divergence :
     ∃ A : ℝ≥0, ∀ (K : ℝ) {θ : ℝ}, 0 < θ → ∀ ε : ℝ, 0 < ε →
       ε ≤ meyersGain (finrank ℝ (EuclideanSpace ℝ ι)) (A * (1 + K ^ 2) * (1 + θ⁻¹)) →
       ∀ {Omega : Opens (EuclideanSpace ℝ ι)} {a : EuclideanSpace ℝ ι → Matrix ι ι ℝ}

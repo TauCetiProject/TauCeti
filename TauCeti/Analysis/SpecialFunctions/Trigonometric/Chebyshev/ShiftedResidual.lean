@@ -32,6 +32,8 @@ Chebyshev polynomial of the first kind. For `0 ≤ α < β` the affine map
 
 * `TauCeti.chebyshevResidual_spec`: for `0 ≤ α < β`, the residual polynomial has degree at most
   `k`, value `1` at `0`, and absolute value at most `1/T_k(μ)` on `[α, β]`.
+* `TauCeti.exists_polynomial_abs_eval_le_inv_chebyshev`: the corresponding bound on
+  `[c, a]` for a polynomial normalized at any point `lam ≤ c`.
 * `TauCeti.eval_zero_le_eval_T_of_abs_le_one`: for `0 ≤ α < β`, a real polynomial of degree at
   most `k` with absolute value at most `1` on `[α, β]` has value at most `T_k(μ)` at `0`.
 * `TauCeti.exists_inv_eval_T_le_abs_eval`: the min-max property. For `0 ≤ α < β`, every real
@@ -121,6 +123,31 @@ theorem chebyshevResidual_spec {α β : ℝ} (hα : 0 ≤ α) (hαβ : α < β) 
         ((Chebyshev.T ℝ k).eval ((β + α) / (β - α)))⁻¹ :=
   ⟨natDegree_chebyshevResidual_le α β k, eval_zero_chebyshevResidual hα hαβ k,
     fun _ ht => abs_eval_chebyshevResidual_le hα hαβ k ht⟩
+
+/-- A shifted Chebyshev polynomial of degree at most `k`, normalized to one at
+`lam ≤ c`, has absolute value at most `1 / T_k(1 + 2 * (c - lam) / (a - c))` on
+`[c, a]`. The constant polynomial one suffices if the interval is a singleton or empty. -/
+theorem exists_polynomial_abs_eval_le_inv_chebyshev {lam c a : ℝ} (hc : lam ≤ c) (k : ℕ) :
+    ∃ p : ℝ[X], p.natDegree ≤ k ∧ p.eval lam = 1 ∧
+      ∀ t ∈ Set.Icc c a, |p.eval t| ≤
+        ((Chebyshev.T ℝ k).eval (1 + 2 * (c - lam) / (a - c)))⁻¹ := by
+  rcases lt_or_ge c a with h | h
+  · obtain ⟨hd, he, hb⟩ := chebyshevResidual_spec (sub_nonneg.mpr hc)
+      (sub_lt_sub_right h lam) k
+    refine ⟨(chebyshevResidual (c - lam) (a - lam) k).comp (X - C lam), ?_, ?_, ?_⟩
+    · simpa only [natDegree_comp, natDegree_X_sub_C, mul_one] using hd
+    · simpa only [eval_comp, eval_sub, eval_X, eval_C, sub_self] using he
+    · intro t ht
+      have hx : (a - lam + (c - lam)) / (a - lam - (c - lam)) =
+          1 + 2 * (c - lam) / (a - c) := by
+        rw [sub_sub_sub_cancel_right]
+        field_simp [(sub_pos.mpr h).ne']
+        ring
+      rw [eval_comp, eval_sub, eval_X, eval_C, ← hx]
+      exact hb (t - lam) ⟨sub_le_sub ht.1 le_rfl, sub_le_sub ht.2 le_rfl⟩
+  · refine ⟨1, by simp, by simp, fun t ht ↦ ?_⟩
+    have : a = c := h.antisymm (ht.1.trans ht.2)
+    simp [this, Chebyshev.T_eval_one]
 
 /-- For `0 ≤ α < β`, a real polynomial of degree at most `k` with absolute value at most `1` on
 `[α, β]` has value at most `T_k((β + α)/(β - α))` at `0`. -/
