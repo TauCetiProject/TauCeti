@@ -58,6 +58,8 @@ Finally, the image of a path connected subgroup under a continuous homomorphism 
   the ambient group, with carrier `connectedComponentIn H 1`; it is closed when `H` is,
   compact when `H` is, and preserved by continuous self-maps of `G` that preserve `H` and fix `1`
   (`Subgroup.mapsTo_ambientConnectedComponentOfOne`).
+* `Subgroup.mem_ambientConnectedComponentOfOne_conj_iff`: the identity component of a conjugate
+  subgroup `g H g⁻¹` is the conjugate of the identity component of `H`.
 * `TauCeti.exists_pow_mem_connectedComponentOfOne`: in a group with finitely many connected
   components, some positive power of each element lies in the identity component.
 * `Subgroup.connectedSpace_connectedComponentOfOne`,
@@ -315,6 +317,23 @@ theorem _root_.Subgroup.mapsTo_ambientConnectedComponentOfOne {H : Subgroup G} {
   have h := (hf.continuousOn.mapsTo_connectedComponentIn H.one_mem).mono_right
     (connectedComponentIn_mono _ (Set.mapsTo_iff_image_subset.1 hfH))
   rwa [hf1] at h
+
+/-- **Identity components of conjugate subgroups.** If the members of `K` are the conjugates
+`g x g⁻¹` of the members `x` of `H`, then the members of the identity component of `K` are the
+conjugates of the members of the identity component of `H`. -/
+theorem _root_.Subgroup.mem_ambientConnectedComponentOfOne_conj_iff {H K : Subgroup G} {g : G}
+    (hK : ∀ x, x ∈ K ↔ g⁻¹ * x * g ∈ H) {x : G} :
+    x ∈ K.ambientConnectedComponentOfOne ↔ g⁻¹ * x * g ∈ H.ambientConnectedComponentOfOne := by
+  -- Conjugation `x ↦ g⁻¹ x g` is a homeomorphism carrying `K` onto `H` and fixing `1`.
+  let e : G ≃ₜ G := (Homeomorph.mulLeft g⁻¹).trans (Homeomorph.mulRight g)
+  have he (y : G) : e y = g⁻¹ * y * g := rfl
+  have hKH : e '' (K : Set G) = H := by
+    ext y
+    rw [e.image_eq_preimage_symm, Set.mem_preimage, SetLike.mem_coe, hK, ← he, e.apply_symm_apply,
+      SetLike.mem_coe]
+  rw [← SetLike.mem_coe, ← SetLike.mem_coe, Subgroup.coe_ambientConnectedComponentOfOne,
+    Subgroup.coe_ambientConnectedComponentOfOne, ← he, ← e.injective.mem_set_image,
+    e.image_connectedComponentIn K.one_mem, hKH, he 1, mul_one, inv_mul_cancel]
 
 open scoped Pointwise in
 /-- In a topological group with finitely many connected components, some positive power of each
