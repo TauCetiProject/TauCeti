@@ -25,9 +25,8 @@ This file records general-purpose facts about open subsets of schemes.
 * `AlgebraicGeometry.Scheme.Opens.preirreducibleSpace` and
   `AlgebraicGeometry.Scheme.Opens.irreducibleSpace`: an open subscheme of a preirreducible scheme
   is preirreducible, and a nonempty open subscheme of an irreducible scheme is irreducible.
-* `AlgebraicGeometry.Scheme.Opens.ι_appTop_injective_of_dense` and
-  `AlgebraicGeometry.Scheme.Opens.ι_appTop_injective`: restriction of functions to an open is
-  injective for a dense open of a reduced scheme, and for a nonempty open of an integral scheme.
+* `AlgebraicGeometry.Scheme.Opens.ι_appTop_injective_of_dense`: restriction of functions to a dense
+  open of a reduced scheme is injective.
 * `AlgebraicGeometry.IsAffineOpen.presheaf_map_fromSpec_appIso_hom` identifies restriction of
   structure-sheaf sections along the affine chart `Spec Γ(X, U)`.
 * `AlgebraicGeometry.Scheme.Hom.disjoint_preimage` and
@@ -820,12 +819,9 @@ theorem Scheme.Opens.ι_appTop_injective_of_dense {X : Scheme.{u}} [IsReduced X]
   by_contra hne
   obtain ⟨x, hx, hxU⟩ := hU.inter_open_nonempty _ (X.basicOpen s).isOpen
     (Set.ne_empty_iff_nonempty.1 hne)
-  exact (h.le (show (⟨x, hxU⟩ : U) ∈ U.ι ⁻¹ᵁ X.basicOpen s from hx)).elim
-
-/-- Functions on an integral scheme are determined by their restriction to a nonempty open. -/
-theorem Scheme.Opens.ι_appTop_injective {X : Scheme.{u}} [IsIntegral X] (U : X.Opens)
-    [hU : Nonempty U] : Function.Injective U.ι.appTop :=
-  U.ι_appTop_injective_of_dense (U.isOpen.dense (Set.nonempty_coe_sort.1 hU))
+  rw [← U.range_ι] at hxU
+  obtain ⟨y, rfl⟩ := hxU
+  exact (h.le (U.ι.mem_preimage.2 hx)).elim
 
 variable {X Y : Scheme.{u}} (f : X ⟶ Y)
 

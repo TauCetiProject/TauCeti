@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.Sites.Fppf.Support
 import TauCeti.AlgebraicGeometry.Scheme.Opens
+import TauCeti.Topology.Sets.Closeds
 
 /-!
 # Sections with proper closed support on reduced and integral schemes
@@ -21,9 +22,9 @@ every closed subset `Z ≠ T`.
 * `AlgebraicGeometry.Scheme.fppfCohomologyWithSupport.subsingleton_zero_Ga_of_dense` and
   `AlgebraicGeometry.Scheme.fppfCohomologyWithSupport.subsingleton_zero_Gm_of_dense`: the vanishing
   of degree-zero cohomology with supports on a reduced scheme;
-* `AlgebraicGeometry.Scheme.fppfCohomologyWithSupport.subsingleton_zero_Ga` and
-  `AlgebraicGeometry.Scheme.fppfCohomologyWithSupport.subsingleton_zero_Gm`: the case of an integral
-  scheme.
+* `AlgebraicGeometry.Scheme.fppfCohomologyWithSupport.subsingleton_zero_Ga_of_ne_top` and
+  `AlgebraicGeometry.Scheme.fppfCohomologyWithSupport.subsingleton_zero_Gm_of_ne_top`: the case of
+  an integral scheme.
 -/
 
 public section
@@ -42,12 +43,6 @@ private lemma overOpensι_left_appTop_injective [IsReduced T.left]
     Function.Injective (overOpensι T Z.compl).left.appTop := by
   simp only [overOpensι, Over.homMk_left]
   exact Opens.ι_appTop_injective_of_dense _ hZ
-
-/-- On an integral scheme, the complement of a closed subset other than the whole scheme is
-dense. -/
-private lemma dense_compl_of_ne_top [IsIntegral T.left] (hZ : Z ≠ ⊤) :
-    Dense (Z.compl : Set T.left) :=
-  Z.compl.isOpen.dense ((Set.ne_univ_iff_exists_notMem _).1 fun h ↦ hZ (Closeds.ext h))
 
 namespace fppfCohomologyWithSupport
 
@@ -72,15 +67,15 @@ theorem subsingleton_zero_Gm_of_dense [IsReduced T.left] (hZ : Dense (Z.compl : 
 
 /-- On an integral scheme there are no nonzero sections of `𝔾_a` supported in a closed subset other
 than the whole scheme. -/
-theorem subsingleton_zero_Ga [IsIntegral T.left] (hZ : Z ≠ ⊤) :
+theorem subsingleton_zero_Ga_of_ne_top [IsIntegral T.left] (hZ : Z ≠ ⊤) :
     Subsingleton (fppfCohomologyWithSupport ((fppfSheafLift S).obj (Ga S)) T Z 0) :=
-  subsingleton_zero_Ga_of_dense T (dense_compl_of_ne_top T hZ)
+  subsingleton_zero_Ga_of_dense T (Closeds.dense_compl_of_ne_top hZ)
 
 /-- On an integral scheme there are no nontrivial sections of `𝔾_m` supported in a closed subset
 other than the whole scheme. -/
-theorem subsingleton_zero_Gm [IsIntegral T.left] (hZ : Z ≠ ⊤) :
+theorem subsingleton_zero_Gm_of_ne_top [IsIntegral T.left] (hZ : Z ≠ ⊤) :
     Subsingleton (fppfCohomologyWithSupport ((fppfSheafLift S).obj (Gm S)) T Z 0) :=
-  subsingleton_zero_Gm_of_dense T (dense_compl_of_ne_top T hZ)
+  subsingleton_zero_Gm_of_dense T (Closeds.dense_compl_of_ne_top hZ)
 
 end fppfCohomologyWithSupport
 

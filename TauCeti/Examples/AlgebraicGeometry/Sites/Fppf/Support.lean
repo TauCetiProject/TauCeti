@@ -73,14 +73,14 @@ theorem subsingleton_zero_Ga_affineLine :
     Subsingleton
       (fppfCohomologyWithSupport ((fppfSheafLift S).obj (Ga S)) (Over.mk f) (origin k) 0) :=
   have : IsIntegral (Over.mk f).left := inferInstanceAs (IsIntegral (Spec (.of k[X])))
-  fppfCohomologyWithSupport.subsingleton_zero_Ga (Over.mk f) (origin_ne_top k)
+  fppfCohomologyWithSupport.subsingleton_zero_Ga_of_ne_top (Over.mk f) (origin_ne_top k)
 
 /-- **`H⁰_{0}(𝔸¹_k, 𝔾_m) = 0`.** -/
 theorem subsingleton_zero_Gm_affineLine :
     Subsingleton
       (fppfCohomologyWithSupport ((fppfSheafLift S).obj (Gm S)) (Over.mk f) (origin k) 0) :=
   have : IsIntegral (Over.mk f).left := inferInstanceAs (IsIntegral (Spec (.of k[X])))
-  fppfCohomologyWithSupport.subsingleton_zero_Gm (Over.mk f) (origin_ne_top k)
+  fppfCohomologyWithSupport.subsingleton_zero_Gm_of_ne_top (Over.mk f) (origin_ne_top k)
 
 /-- Restriction of polynomials to functions on the complement of the origin. -/
 noncomputable def polynomialRestrict :
@@ -226,6 +226,18 @@ noncomputable def zeroGaEquivOfKrullDimLEZero [Ring.KrullDimLE 0 R] {S : Scheme.
     ((fppfCohomology.zeroEquivFppfSheafLift _ _).trans
       (AddEquiv.ulift.trans ((gaObjSpecEquiv _ (.of R) _).trans AddEquiv.ulift.symm)))
 
+/-- `zeroGaEquivOfKrullDimLEZero` sends a class to the element of `R` given by its underlying
+function on `Spec R`. -/
+lemma down_zeroGaEquivOfKrullDimLEZero_apply [Ring.KrullDimLE 0 R] {S : Scheme.{u}}
+    (f : Spec (.of R) ⟶ S)
+    (x : fppfCohomologyWithSupport ((fppfSheafLift S).obj (Ga S)) (Over.mk f)
+      (closedPointCloseds R) 0) :
+    (zeroGaEquivOfKrullDimLEZero R f x).down =
+      (Scheme.ΓSpecIso (.of R)).hom (fppfCohomology.zeroEquivFppfSheafLift (Ga S) (Over.mk f)
+        (fppfCohomologyWithSupport.toFppfCohomology _ _ _ 0 x)).down :=
+  -- the other equivalences in the composite only change the universe or forget the support
+  gaObjSpecEquiv_apply S (.of R) f _
+
 /-- **Supports depend only on the closed set.** For the closed point `Z` of `T = Spec k[ε]`,
 `H⁰_Z(T, 𝔾_a)` is `k[ε]`, and not `k`. -/
 noncomputable def zeroGaDualNumberEquiv (k : Type u) [Field k] {S : Scheme.{u}}
@@ -233,6 +245,19 @@ noncomputable def zeroGaDualNumberEquiv (k : Type u) [Field k] {S : Scheme.{u}}
     fppfCohomologyWithSupport ((fppfSheafLift S).obj (Ga S)) (Over.mk f)
       (closedPointCloseds (DualNumber k)) 0 ≃+ ULift.{u + 1} (DualNumber k) :=
   zeroGaEquivOfKrullDimLEZero (DualNumber k) f
+
+/-- `zeroGaDualNumberEquiv` sends a class to the dual number given by its underlying function on
+`Spec k[ε]`. -/
+lemma down_zeroGaDualNumberEquiv_apply (k : Type u) [Field k] {S : Scheme.{u}}
+    (f : Spec (.of (DualNumber k)) ⟶ S)
+    (x : fppfCohomologyWithSupport ((fppfSheafLift S).obj (Ga S)) (Over.mk f)
+      (closedPointCloseds (DualNumber k)) 0) :
+    (zeroGaDualNumberEquiv k f x).down =
+      (Scheme.ΓSpecIso (.of (DualNumber k))).hom
+        (fppfCohomology.zeroEquivFppfSheafLift (Ga S) (Over.mk f)
+          (fppfCohomologyWithSupport.toFppfCohomology _ _ _ 0 x)).down :=
+  -- `zeroGaDualNumberEquiv` is by definition the case `R = k[ε]`
+  down_zeroGaEquivOfKrullDimLEZero_apply (DualNumber k) f x
 
 end Artinian
 
@@ -289,7 +314,7 @@ theorem pow_eq_one_iff_sub_one_mem (x : TruncatedPolynomial p) :
 
 /-- The `p`-th roots of unity in `𝔽_p[t]/(tᵖ)` are the `1 + y` with `y` of constant
 coefficient zero. -/
-noncomputable def rootsOfUnityEquivKer :
+private noncomputable def rootsOfUnityEquivKer :
     rootsOfUnity p (TruncatedPolynomial p) ≃ (constantCoeff p).toAddMonoidHom.ker where
   toFun ζ := ⟨((ζ : (TruncatedPolynomial p)ˣ) : TruncatedPolynomial p) - 1, by
     have h := (pow_eq_one_iff_constantCoeff_eq_one p _).1
@@ -333,6 +358,24 @@ noncomputable def zeroMuTruncatedPolynomialEquiv {S : Scheme.{0}}
     ((fppfCohomology.zeroEquivFppfSheafLift _ _).trans
       (AddEquiv.ulift.trans
         ((muObjSpecEquiv _ p (.of (TruncatedPolynomial p)) _).trans AddEquiv.ulift.symm)))
+
+omit [Fact p.Prime] in
+/-- `zeroMuTruncatedPolynomialEquiv` sends a class to the root of unity given by its underlying
+function on `Spec 𝔽_p[t]/(tᵖ)`. -/
+lemma coe_zeroMuTruncatedPolynomialEquiv_apply {S : Scheme.{0}}
+    (f : Spec (.of (TruncatedPolynomial p)) ⟶ S)
+    (x : fppfCohomologyWithSupport ((fppfSheafLift S).obj (mu S p)) (Over.mk f) ⊤ 0) :
+    (((zeroMuTruncatedPolynomialEquiv p f x).down.toMul : (TruncatedPolynomial p)ˣ) :
+        TruncatedPolynomial p) =
+      (Scheme.ΓSpecIso (.of (TruncatedPolynomial p))).hom
+        ((Additive.toMul (α := rootsOfUnity p Γ(Spec (.of (TruncatedPolynomial p)), ⊤))
+          (fppfCohomology.zeroEquivFppfSheafLift (mu S p) (Over.mk f)
+            (fppfCohomologyWithSupport.toFppfCohomology _ _ _ 0 x)).down :
+              Γ(Spec (.of (TruncatedPolynomial p)), ⊤)ˣ) :
+                Γ(Spec (.of (TruncatedPolynomial p)), ⊤)) := by
+  rw [← fppfCohomologyWithSupport.topAddEquiv_apply]
+  -- the remaining equivalences in the composite only change the universe
+  exact coe_muObjSpecEquiv_apply S p (.of (TruncatedPolynomial p)) f _
 
 /-- For `T = Spec 𝔽_p[t]/(tᵖ)`, the group `H⁰_T(T, μ_p)` has order `p ^ (p - 1)`, although `μ_p` has
 no nontrivial sections over a reduced scheme of characteristic `p`. -/

@@ -45,16 +45,14 @@ noncomputable def unitsδ :
     Additive Γ((overOpens T Z.compl).left, ⊤)ˣ →+
       fppfCohomologyWithSupport ((fppfSheafLift S).obj (Gm S)) T Z 1 :=
   (δ ((fppfSheafLift S).obj (Gm S)) T Z (add_zero 1)).comp
-    ((AddEquiv.ulift.symm.trans (fppfSheafLiftGmObjEquiv S (overOpens T Z.compl))).trans
-      (fppfCohomology.zeroEquiv ((fppfSheafLift S).obj (Gm S)) (overOpens T Z.compl)).symm)
+    (fppfCohomology.unitsAddEquivZero (overOpens T Z.compl))
 
 /-- The class of a unit is the image under the connecting map of the corresponding degree-zero
 class. -/
 lemma unitsδ_apply (u : Additive Γ((overOpens T Z.compl).left, ⊤)ˣ) :
     unitsδ T Z u =
       δ ((fppfSheafLift S).obj (Gm S)) T Z (add_zero 1)
-        ((fppfCohomology.zeroEquiv ((fppfSheafLift S).obj (Gm S)) (overOpens T Z.compl)).symm
-          (fppfSheafLiftGmObjEquiv S (overOpens T Z.compl) (ULift.up u))) :=
+        (fppfCohomology.unitsAddEquivZero (overOpens T Z.compl) u) :=
   (rfl)
 
 variable {T Z}
@@ -64,7 +62,7 @@ on `T`. -/
 theorem unitsδ_eq_zero_iff {u : Γ((overOpens T Z.compl).left, ⊤)ˣ} :
     unitsδ T Z (Additive.ofMul u) = 0 ↔
       ∃ v : Γ(T.left, ⊤)ˣ, Units.map (overOpensι T Z.compl).left.appTop.hom v = u := by
-  rw [unitsδ_apply, exact_restrict_δ _ T Z (add_zero 1)]
+  rw [unitsδ_apply, fppfCohomology.unitsAddEquivZero_apply, exact_restrict_δ _ T Z (add_zero 1)]
   constructor
   · rintro ⟨x, hx⟩
     rw [AddEquiv.eq_symm_apply, fppfCohomology.zeroEquiv_restrict, fppfSheafLift_Gm_map_apply,
@@ -82,11 +80,8 @@ variable (T Z) in
 theorem exact_unitsδ_toFppfCohomology :
     Function.Exact (unitsδ T Z) (toFppfCohomology ((fppfSheafLift S).obj (Gm S)) T Z 1) :=
   fun x ↦ by
-    rw [exact_δ_toFppfCohomology _ T Z (add_zero 1) x]
-    -- `unitsδ` is `δ` composed with this identification of units with degree-zero classes
-    let e := (AddEquiv.ulift.symm.trans (fppfSheafLiftGmObjEquiv S (overOpens T Z.compl))).trans
-      (fppfCohomology.zeroEquiv ((fppfSheafLift S).obj (Gm S)) (overOpens T Z.compl)).symm
-    exact e.surjective.exists (p := fun y ↦ δ _ T Z (add_zero 1) y = x)
+    rw [exact_δ_toFppfCohomology _ T Z (add_zero 1) x, unitsδ, AddMonoidHom.coe_comp,
+      AddMonoidHom.coe_ofClass, (fppfCohomology.unitsAddEquivZero _).surjective.range_comp]
 
 /-- If `H¹(T, 𝔾_m) = 0`, every class in `H¹_Z(T, 𝔾_m)` is the class of a unit on `T ∖ Z`. -/
 theorem unitsδ_surjective

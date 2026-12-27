@@ -11,6 +11,7 @@ public import TauCeti.CategoryTheory.Abelian.GrothendieckAxioms.Sheaf
 public import TauCeti.CategoryTheory.Sites.SheafCohomology.LongExactSequence
 public import TauCeti.CategoryTheory.Sites.SheafCohomology.Terminal
 public import TauCeti.CategoryTheory.Sites.SheafCohomology.ULift.Pushforward
+import TauCeti.Algebra.Homology.Ext.Basic
 
 /-!
 # Fppf cohomology on the big site
@@ -39,6 +40,7 @@ where `ℤ_T` is the free abelian fppf sheaf on `T`, and proves its basic proper
 * `AlgebraicGeometry.Scheme.fppfCohomology F T n`: the group `Hⁿ_fppf(T, F)`;
 * `AlgebraicGeometry.Scheme.fppfCohomology.zeroEquiv`: `H⁰_fppf(T, F) ≃+ F(T)`, with the special
   case `fppfCohomology.zeroEquivFppfSheafLift` of lifted fpqc sheaves;
+* `AlgebraicGeometry.Scheme.fppfCohomology.unitsAddEquivZero`: `𝒪(T)ˣ ≃+ H⁰_fppf(T, 𝔾_m)`;
 * `AlgebraicGeometry.Scheme.fppfCohomology.subsingleton_of_isEmpty`: the cohomology of the empty
   scheme vanishes;
 * `AlgebraicGeometry.Scheme.fppfCohomology.restrict`: the restriction maps in `T`;
@@ -137,6 +139,19 @@ def zeroEquivFppfSheafLift (F : Sheaf (fpqcTopology.over S) AddCommGrpCat.{u}) (
     fppfCohomology ((fppfSheafLift S).obj F) T 0 ≃+ ULift.{u + 1} (F.obj.obj (op T)) :=
   zeroEquiv ((fppfSheafLift S).obj F) T
 
+/-- Units on `T` are the degree-zero fppf cohomology of `𝔾_m`: `𝒪(T)ˣ = H⁰_fppf(T, 𝔾_m)`. -/
+def unitsAddEquivZero (T : Over S) :
+    Additive Γ(T.left, ⊤)ˣ ≃+ fppfCohomology ((fppfSheafLift S).obj (Gm S)) T 0 :=
+  (AddEquiv.ulift.symm.trans (fppfSheafLiftGmObjEquiv S T)).trans
+    (zeroEquiv ((fppfSheafLift S).obj (Gm S)) T).symm
+
+/-- The degree-zero class of a unit on `T` is that of the corresponding section of `𝔾_m`. -/
+lemma unitsAddEquivZero_apply {T : Over S} (a : Additive Γ(T.left, ⊤)ˣ) :
+    unitsAddEquivZero T a =
+      (zeroEquiv ((fppfSheafLift S).obj (Gm S)) T).symm
+        (fppfSheafLiftGmObjEquiv S T (ULift.up a)) :=
+  (rfl)
+
 /-- The fppf cohomology of the empty scheme vanishes in every degree, since the empty family covers
 it. -/
 instance subsingleton_of_isEmpty (T : Over S) [IsEmpty T.left] (n : ℕ) :
@@ -181,23 +196,18 @@ variable (F) in
 `Hⁿ_fppf(T', F) ≃ Hⁿ_fppf(T, F)`. -/
 def restrictAddEquiv {T T' : Over S} (e : T ≅ T') (n : ℕ) :
     fppfCohomology F T' n ≃+ fppfCohomology F T n :=
-  (restrict F e.hom n).toAddEquiv (restrict F e.inv n)
-    (AddMonoidHom.ext fun x ↦ by
-      rw [AddMonoidHom.comp_apply, ← restrict_comp, e.inv_hom_id, restrict_id,
-        AddMonoidHom.id_apply])
-    (AddMonoidHom.ext fun x ↦ by
-      rw [AddMonoidHom.comp_apply, ← restrict_comp, e.hom_inv_id, restrict_id,
-        AddMonoidHom.id_apply])
+  TauCeti.extAddEquivOfIso
+    ((uliftFreeYonedaSheafFunctor.{u + 1} (fppfTopology.over S)).mapIso e.symm) (Iso.refl F) n
 
 @[simp]
 lemma restrictAddEquiv_apply {T T' : Over S} (e : T ≅ T') {n : ℕ} (x : fppfCohomology F T' n) :
-    restrictAddEquiv F e n x = restrict F e.hom n x :=
-  (rfl)
+    restrictAddEquiv F e n x = restrict F e.hom n x := by
+  simp [restrictAddEquiv, restrict_apply]
 
 @[simp]
 lemma restrictAddEquiv_symm_apply {T T' : Over S} (e : T ≅ T') {n : ℕ}
-    (x : fppfCohomology F T n) : (restrictAddEquiv F e n).symm x = restrict F e.inv n x :=
-  (rfl)
+    (x : fppfCohomology F T n) : (restrictAddEquiv F e n).symm x = restrict F e.inv n x := by
+  rw [AddEquiv.symm_apply_eq, restrictAddEquiv_apply, ← restrict_comp, e.hom_inv_id, restrict_id]
 
 /-- `zeroEquivFppfSheafLift` is `zeroEquiv` for the lifted sheaf. -/
 lemma zeroEquivFppfSheafLift_apply {F : Sheaf (fpqcTopology.over S) AddCommGrpCat.{u}}
@@ -234,21 +244,17 @@ lemma map_comp {H : Sheaf (fppfTopology.over S) AddCommGrpCat.{u + 1}} (φ : F �
 coefficient sheaves. -/
 def mapAddEquiv (e : F ≅ G) (T : Over S) (n : ℕ) :
     fppfCohomology F T n ≃+ fppfCohomology G T n :=
-  (map e.hom T n).toAddEquiv (map e.inv T n)
-    (AddMonoidHom.ext fun x ↦ by
-      rw [AddMonoidHom.comp_apply, ← map_comp, e.hom_inv_id, map_id, AddMonoidHom.id_apply])
-    (AddMonoidHom.ext fun x ↦ by
-      rw [AddMonoidHom.comp_apply, ← map_comp, e.inv_hom_id, map_id, AddMonoidHom.id_apply])
+  TauCeti.extAddEquivOfIso (Iso.refl _) e n
 
 @[simp]
 lemma mapAddEquiv_apply (e : F ≅ G) {T : Over S} {n : ℕ} (x : fppfCohomology F T n) :
-    mapAddEquiv e T n x = map e.hom T n x :=
-  (rfl)
+    mapAddEquiv e T n x = map e.hom T n x := by
+  simp [mapAddEquiv, map_apply]
 
 @[simp]
 lemma mapAddEquiv_symm_apply (e : F ≅ G) {T : Over S} {n : ℕ} (x : fppfCohomology G T n) :
-    (mapAddEquiv e T n).symm x = map e.inv T n x :=
-  (rfl)
+    (mapAddEquiv e T n).symm x = map e.inv T n x := by
+  rw [AddEquiv.symm_apply_eq, mapAddEquiv_apply, ← map_comp, e.inv_hom_id, map_id]
 
 /-- Under `H⁰_fppf(T, F) = F(T)`, the map induced by `φ : F ⟶ G` is `φ` on sections over `T`. -/
 @[simp]
@@ -511,8 +517,8 @@ lemma equivHOfIso_apply {T : Over S} {G : Sheaf (fppfTopology.over T.left) AddCo
     equivHOfIso e n x =
       equivH G n (map e.hom _ n (baseEquiv F T.hom (Over.mk (𝟙 T.left)) n
         (restrict F (Over.isoMk (Iso.refl _) :
-          (Over.map T.hom).obj (Over.mk (𝟙 T.left)) ≅ T).hom n x))) :=
-  (rfl)
+          (Over.map T.hom).obj (Over.mk (𝟙 T.left)) ≅ T).hom n x))) := by
+  simp only [equivHOfIso, AddEquiv.trans_apply, restrictAddEquiv_apply, mapAddEquiv_apply]
 
 end
 

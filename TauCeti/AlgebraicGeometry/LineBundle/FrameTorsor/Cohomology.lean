@@ -152,8 +152,9 @@ def lineBundleClassMulEquivFppfCohomology {S : Scheme.{u}} (T : Over S) :
 lemma fppfCohomologyGmAddEquivH_lineBundleClassMulEquivFppfCohomology {S : Scheme.{u}}
     (T : Over S) (L : LineBundleClass T.left) :
     fppfCohomologyGmAddEquivH T 1 (lineBundleClassMulEquivFppfCohomology T L).toAdd =
-      (lineBundleClassMulEquivFppfH1 T.left L).toAdd :=
-  (fppfCohomologyGmAddEquivH T 1).apply_symm_apply _
+      (lineBundleClassMulEquivFppfH1 T.left L).toAdd := by
+  rw [lineBundleClassMulEquivFppfCohomology, MulEquiv.trans_apply,
+    AddEquiv.toMultiplicative_apply_apply, toAdd_ofAdd, AddEquiv.apply_symm_apply]
 
 /-- For an `S`-scheme `T`, the group `H¹_fppf(T, 𝔾_m)` vanishes exactly when every invertible sheaf
 on `T` is trivial. -/
