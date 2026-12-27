@@ -17,8 +17,9 @@ An integral matrix `δ ∈ GL(2, ℚ)` acts on `Div⁰(ℙ¹(ℚ)) ⊗_R Sym^w(R
 the Möbius action on the cusps tensored with the adjugate action `TauCeti.binaryFormAdjugateRep`
 on binary forms (`TauCeti.ModularSymbols.symbolIntRep`). On `SL(2, ℤ)` the adjugate is the
 inverse, so this extends the action `TauCeti.ModularSymbols.symbolRep` through which the module
-of modular symbols `𝕄_w(Γ; R)` is defined as coinvariants. For `det δ > 0` it is adjoint to
-Mathlib's weight-`k` slash action, `k = w + 2`, under the period pairing `∫_β^α f(z) P(z, 1) dz`:
+of modular symbols `𝕄_w(Γ; R)` is defined as coinvariants. When `R` has an algebra map to `ℂ`
+(`[Algebra R ℂ]`, which gives `P(z, 1)` a value) and `det δ > 0`, the action is adjoint to Mathlib's
+weight-`k` slash action, `k = w + 2`, under the period pairing `∫_β^α f(z) P(z, 1) dz`:
 substituting `z ↦ δz` gives `⟪f ∣[k] δ, {α, β} ⊗ P⟫ = ⟪f, δ · ({α, β} ⊗ P)⟫` with no determinant
 factor (`TauCeti.ModularSymbols.cuspIntegral_periodIntegrand_slash`). For `det δ < 0` this identity
 fails in general, because the slash action then involves a complex conjugation; see
