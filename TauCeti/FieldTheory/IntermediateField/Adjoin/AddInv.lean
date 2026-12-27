@@ -96,7 +96,7 @@ theorem aeval_sq_sub_add_div_mul_add_eq_zero_iff {x : Ω} (hx : x ≠ 0) (a : k)
     aeval y (X ^ 2 - C ⟨x + algebraMap k Ω a / x, mem_adjoin_simple_self k _⟩ * X +
         C (algebraMap k _ a) : k⟮x + algebraMap k Ω a / x⟯[X]) = 0 ↔
       y = x ∨ y = algebraMap k Ω a / x :=
-  aeval_sq_sub_C_mul_X_add_C_eq_zero_iff rfl
+  aeval_X_sq_sub_C_mul_X_add_C_eq_zero_iff rfl
     (by rw [← IsScalarTower.algebraMap_apply, mul_div_cancel₀ _ hx]) y
 
 /-- **The roots of `X ^ 2 - (x + x⁻¹) X + 1`.** For `x ≠ 0`, the quadratic
@@ -106,7 +106,7 @@ theorem aeval_sq_sub_add_inv_mul_add_one_eq_zero_iff {x : Ω} (hx : x ≠ 0) (y 
     aeval y (X ^ 2 - C ⟨x + x⁻¹, mem_adjoin_simple_self k _⟩ * X + 1 : k⟮x + x⁻¹⟯[X]) = 0 ↔
       y = x ∨ y = x⁻¹ := by
   rw [← C_1]
-  exact aeval_sq_sub_C_mul_X_add_C_eq_zero_iff rfl (by rw [map_one, mul_inv_cancel₀ hx]) y
+  exact aeval_X_sq_sub_C_mul_X_add_C_eq_zero_iff rfl (by rw [map_one, mul_inv_cancel₀ hx]) y
 
 /-- A monic polynomial of degree at most `2` over `k(x + a / x)` with roots `x` and `a / x`: the
 quadratic `X ^ 2 - (x + a / x) X + a` for `x ≠ 0`, and `X` for `x = 0`, where `a / x = 0`. -/

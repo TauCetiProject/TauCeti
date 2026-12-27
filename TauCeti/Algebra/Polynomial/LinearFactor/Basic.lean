@@ -52,7 +52,7 @@ polynomial by at most `k`, provided `q` commutes with its own Hasse derivatives 
   coefficient `1`, is nonzero.
 * `Polynomial.X_sub_C_mul_X_sub_C_eq_iff`: two products of monic linear factors over a
   noncommutative ring agree if and only if their sums and products of constant terms agree.
-* `Polynomial.aeval_sq_sub_C_mul_X_add_C_eq_zero_iff`: if `s` and `p` map to `x + z` and `x * z`
+* `Polynomial.aeval_X_sq_sub_C_mul_X_add_C_eq_zero_iff`: if `s` and `p` map to `x + z` and `x * z`
   in a commutative algebra without zero divisors, then the roots of `X ^ 2 - C s * X + C p` there
   are exactly `x` and `z`.
 * `Polynomial.isRoot_iff_exists_eq_C_mul_X_sub_C_of_natDegree_le_one`: a polynomial of
@@ -161,7 +161,7 @@ theorem X_sub_C_mul_X_sub_C_eq_iff {a b c d : R} :
 
 /-- A monic quadratic whose coefficients map to the sum `x + z` and the product `x * z` has
 exactly the roots `x` and `z`. -/
-theorem aeval_sq_sub_C_mul_X_add_C_eq_zero_iff {S A : Type*} [CommRing S] [CommRing A]
+theorem aeval_X_sq_sub_C_mul_X_add_C_eq_zero_iff {S A : Type*} [CommRing S] [CommRing A]
     [NoZeroDivisors A] [Algebra S A] {s p : S} {x z : A} (hs : algebraMap S A s = x + z)
     (hp : algebraMap S A p = x * z) (y : A) :
     aeval y (X ^ 2 - C s * X + C p) = 0 ↔ y = x ∨ y = z := by
