@@ -10,6 +10,7 @@ public import TauCeti.Geometry.Symplectic.Manifold.SliceChart
 import TauCeti.Geometry.Lie.Representation
 import TauCeti.Geometry.Manifold.GroupAction.EquivariantSlice
 import TauCeti.Geometry.Manifold.GroupAction.Restrict
+import TauCeti.Geometry.Manifold.LocalDiffeomorph.Basic
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.MFDeriv
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.OpenSubset
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Prod.Basic
@@ -218,16 +219,17 @@ theorem IsMomentMap.exists_weightModelSlice [T2Space A] [CommGroup A] [LieGroup 
       Subtype.ext (by rw [Opens.coe_smul_invariantCore, smul_zero])
   have hB {z : EuclideanSpace ℝ (Fin n) × EuclideanSpace ℝ (Fin n)}
       (hz : ‖z.1‖ ^ 2 + ‖z.2‖ ^ 2 < r ^ 2) : z ∈ c.target := by rwa [hct]
-  refine ⟨n, χ, β, r, j ∘ c.symm, hχ, hr, by rw [← hc0]; exact congrArg j (c.left_inv h0c), ?_,
+  refine ⟨n, χ, β, r, j ∘ c.symm, hχ, hr,
+    by rw [← hc0]; exact congrArg j (c.symm_apply_apply h0c), ?_,
     fun z hz ↦ ⟨fun a ↦ ?_, eval₂_mfderiv_comp_symm hj c hcσ (hB hz), fun ξ ↦ ?_⟩⟩
   · rintro ⟨⟨k, z⟩, -, hz⟩
     exact IsLocalDiffeomorphAt.comp (hf := ((Diffeomorph.refl IK K ∞).isLocalDiffeomorph k).prodMap
       (c.symm.isLocalDiffeomorphAt _ _ _ (hB hz))) (hg := hjloc (k, c.symm z))
   · obtain ⟨h₁, h₂⟩ := hcA a (c.symm z) (c.symm.map_source (hB hz))
-    rw [show c (c.symm z) = z from c.right_inv (hB hz)] at h₂
+    rw [c.apply_symm_apply (hB hz)] at h₂
     rw [← h₂, comp_apply, comp_apply, ← hjA]
-    exact congrArg j (c.left_inv h₁)
+    exact congrArg j (c.symm_apply_apply h₁)
   · have h := hcμ (c.symm z) (c.symm.map_source (hB hz)) ξ
-    rwa [show c (c.symm z) = z from c.right_inv (hB hz)] at h
+    rwa [c.apply_symm_apply (hB hz)] at h
 
 end TauCeti.SmoothTwoForm

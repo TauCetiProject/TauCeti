@@ -8,7 +8,6 @@ module
 public import TauCeti.Geometry.Manifold.Morse.Hessian
 public import TauCeti.Geometry.Symplectic.Hamiltonian.EquivariantMomentMap.Basic
 public import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.NormSq.Basic
-import TauCeti.Analysis.Calculus.FDeriv.Comp
 import TauCeti.Geometry.Lie.Subgroup.Differential
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.MFDeriv
 import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.Convexity
