@@ -26,7 +26,7 @@ public section
 
 open WeierstrassCurve Filter Topology
 
-namespace TauCeti
+namespace Int
 
 /-- Removing the square factor four preserves every Dirichlet coefficient, including
 those at bad primes. At zero the two displayed equations coincide. -/
@@ -43,6 +43,13 @@ those at bad primes. At zero the two displayed equations coincide. -/
 @[simp] theorem congruentTwist_four_mul_lNonvanishingAtOne_iff (n : ℤ) :
     (congruentTwist (4 * n)).LNonvanishingAtOne ↔ (congruentTwist n).LNonvanishingAtOne :=
   lNonvanishingAtOne_congr (congruentTwist_four_mul_LFunction n)
+
+end Int
+
+namespace TauCeti
+
+open _root_.Int (congruentTwist quadraticTwistOf_zero_neg_congruentTwist
+  congruentTwist_four_mul_lNonvanishingAtOne_iff)
 
 open scoped Classical in
 /-- Even Goldfeld for the congruent-number curve as a count of the signed models at

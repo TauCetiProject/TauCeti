@@ -16,17 +16,18 @@ and Rubin*, Theorem 1.2, use the equation `y² = x³ - n²x` for positive square
 `n ≡ 1, 2, 3 mod 8`. The even Goldfeld question in §1.0.2 counts fundamental
 discriminants of both signs. Here we allow every integer `n`, including zero.
 
-* `isElliptic_congruentTwist_iff` excludes exactly the singular parameter zero.
-* `quadraticTwistOf_zero_neg_congruentTwist` computes the native twist on the displayed models.
-* `exists_smul_quadraticTwistOf_congruentTwist` removes the extra factor of four
+* `Int.isElliptic_congruentTwist_iff` excludes exactly the singular parameter zero.
+* `Int.quadraticTwistOf_zero_neg_congruentTwist` computes the native twist on the displayed models.
+* `Int.exists_smul_quadraticTwistOf_congruentTwist` removes the extra factor of four
   by a rational change of variables.
 -/
 
 public section
 
 open WeierstrassCurve
+open TauCeti (squareClass)
 
-namespace TauCeti
+namespace Int
 
 /-- The congruent-number model `y² = x³ - n²x` over the rationals, including the
 singular equation at zero. -/
@@ -98,4 +99,4 @@ theorem twistClass_squareClass_eq_congruentTwist (hn : n ≠ 0) :
       Quotient.mk'' (congruentTwist n) := by
   simp [congruentTwist_def]
 
-end TauCeti
+end Int
