@@ -62,10 +62,9 @@ theorem spectralSequence_degeneratesAt_two_iff_forall_epi :
         (isZero_cokernel_of_epi _)).eq_of_tgt _ _
     | succ t ih =>
       have := (epi_homologyMap_cokernelMapOfLE_iff G (show q - t ≤ q by lia)
-        (show q ≤ q + 1 by lia) n).2
-        (ih (by lia))
-      have h0 := (spectralSequence_page_d_eq_zero_iff G (t + 2) (by lia) (n - q) q (q - (t + 1 : ℕ)) (q - t) n
-        (by push_cast; lia) (by lia) (by lia)).1 (hG _ (by lia) _ _)
+        (show q ≤ q + 1 by lia) n).2 (ih (by lia))
+      have h0 := (spectralSequence_page_d_eq_zero_iff G (t + 2) (by lia) (n - q) q
+        (q - (t + 1 : ℕ)) (q - t) n (by push_cast; lia) (by lia) (by lia)).1 (hG _ (by lia) _ _)
       exact (cancel_epi _).1 (h0.trans comp_zero.symm)
   · intro h r hr i j
     by_cases hij : (ComplexShape.up' (⟨r, 1 - r⟩ : ℤ × ℤ)).Rel i j
@@ -73,7 +72,8 @@ theorem spectralSequence_degeneratesAt_two_iff_forall_epi :
       obtain rfl : (p + r, q - r + 1) = j := by
         rw [← hij, Prod.mk_add_mk, add_sub_assoc', sub_add]
         congr 1; lia
-      rw [spectralSequence_page_d_eq_zero_iff G r hr p q _ _ _ rfl rfl rfl, h _ q (p + q) (by lia), comp_zero]
+      rw [spectralSequence_page_d_eq_zero_iff G r hr p q _ _ _ rfl rfl rfl, h _ q (p + q) (by lia),
+        comp_zero]
     · exact ((spectralSequence G).page r).shape _ _ hij
 
 end CochainComplex

@@ -323,8 +323,8 @@ theorem d_fromSpectralSequencePageX (r : ℤ) (hr : 2 ≤ r) (p q a b c : ℤ) (
 
 /-- The differential of page `r` at `(p, q)` vanishes if and only if the connecting map
 `H^n(G_{q+1}/G_q) ⟶ H^{n+1}(G_q/G_{q-r+1})` vanishes on the image of `H^n(G_{q+1}/G_{q-r+2})`. -/
-theorem spectralSequence_page_d_eq_zero_iff (r : ℤ) (hr : 2 ≤ r) (p q a b n : ℤ) (ha : a = q - r + 1)
-    (hb : b = q - r + 2) (hn : n = p + q) :
+theorem spectralSequence_page_d_eq_zero_iff (r : ℤ) (hr : 2 ≤ r) (p q a b n : ℤ)
+    (ha : a = q - r + 1) (hb : b = q - r + 2) (hn : n = p + q) :
     ((spectralSequence G).page r).d (p, q) (p + r, q - r + 1) = 0 ↔
       HomologicalComplex.homologyMap
         (cokernelMapOfLE G (show b ≤ q by lia) (show q ≤ q + 1 by lia)) n ≫
