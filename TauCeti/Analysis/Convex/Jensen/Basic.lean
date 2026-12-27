@@ -34,9 +34,9 @@ variable {𝕜 E β ι : Type*} [DivisionSemiring 𝕜] [LinearOrder 𝕜] [IsSt
 
 /-- **Jensen's inequality** for finite sums over a linearly ordered division semiring. Over a
 field this is Mathlib's `ConvexOn.map_sum_le`. -/
-theorem ConvexOn.map_sum_le_of_divisionSemiring [AddCommMonoid β] [PartialOrder β] [IsOrderedAddMonoid β]
-    [Module 𝕜 β] [PosSMulMono 𝕜 β] {f : E → β} (hf : ConvexOn 𝕜 s f) (h₀ : ∀ i ∈ t, 0 ≤ w i)
-    (h₁ : ∑ i ∈ t, w i = 1) (hp : ∀ i ∈ t, p i ∈ s) :
+theorem ConvexOn.map_sum_le_of_divisionSemiring [AddCommMonoid β] [PartialOrder β]
+    [IsOrderedAddMonoid β] [Module 𝕜 β] [PosSMulMono 𝕜 β] {f : E → β} (hf : ConvexOn 𝕜 s f)
+    (h₀ : ∀ i ∈ t, 0 ≤ w i) (h₁ : ∑ i ∈ t, w i = 1) (hp : ∀ i ∈ t, p i ∈ s) :
     f (∑ i ∈ t, w i • p i) ≤ ∑ i ∈ t, w i • f (p i) := by
   have h := (hf.convex_epigraph.sum_mem_of_divisionSemiring h₀ h₁
     (p := fun i ↦ (p i, f (p i))) fun i hi ↦ ⟨hp i hi, le_rfl⟩).2
