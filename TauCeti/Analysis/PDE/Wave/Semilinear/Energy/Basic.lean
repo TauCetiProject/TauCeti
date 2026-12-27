@@ -36,6 +36,8 @@ For `1 ≤ p` up to the energy-critical power, `(d - 2)(p + 1) ≤ 2d` (that is
 `p ≤ (d + 2)/(d - 2)` when `d ≥ 3`, and every `p` when `d ≤ 2`), Sobolev's embedding
 `H¹ ⊆ L^{p+1}` makes both quantities finite and continuous on the energy space `H¹ × L²`:
 
+* `TauCeti.NLW.integrable_norm_rpow_of_eHomogeneousSobolevNorm_ne_top`: `|f|^{p+1}` is integrable
+  for `f ∈ H¹`;
 * `TauCeti.NLW.exists_potentialEnergy_le`: `∫ |f|^{p+1} ≤ C (‖f‖₂ + ‖∇f‖₂)^{p+1}` for `f ∈ H¹`;
 * `TauCeti.NLW.tendsto_potentialEnergy` and `TauCeti.NLW.tendsto_energy`: if `fᵢ → f` in `H¹`,
   that is `fᵢ → f` in `L²` and `‖∇(fᵢ - f)‖₂ → 0`, and `gᵢ → g` in `L²`, then
@@ -71,8 +73,9 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDim
 
 /-- The **potential term** `∫ |f|^{p+1}` of the semilinear wave equation with the power
 nonlinearity `μ|u|^{p-1}u`, at position `f ∈ L²(E, ℂ)`. It is a Bochner integral, so it is `0`
-when `|f|^{p+1}` is not integrable; for `f ∈ H¹` and `p` at most the energy-critical power it
-converges (`TauCeti.NLW.exists_potentialEnergy_le`). -/
+when `|f|^{p+1}` is not integrable; for `f ∈ H¹` and `1 ≤ p` at most the energy-critical power,
+`(d - 2)(p + 1) ≤ 2d` where `d` is the dimension of `E`, it converges
+(`TauCeti.NLW.integrable_norm_rpow_of_eHomogeneousSobolevNorm_ne_top`). -/
 def potentialEnergy (p : ℝ) (f : Lp ℂ 2 (volume : Measure E)) : ℝ :=
   ∫ x, ‖(f : E → ℂ) x‖ ^ (p + 1)
 
@@ -119,37 +122,41 @@ private theorem exists_eLpNorm_le {p : ℝ} (hp : 1 ≤ p)
   have hq : 2 ≤ (p + 1).toNNReal := by
     rw [← Real.toNNReal_ofNat, Real.toNNReal_le_toNNReal_iff (by linarith)]
     linarith
-  have hqd : ((finrank ℝ E : ℝ) - 2) * ((p + 1).toNNReal : ℝ) ≤ 2 * finrank ℝ E := by
-    rwa [Real.coe_toNNReal _ (by linarith)]
-  obtain ⟨C, hC⟩ := Lp.exists_eLpNorm_le_mul_enorm_add_eHomogeneousSobolevNorm_one (F := ℂ) hq hqd
+  have hqd : ((finrank ℝ E : ℝ) - 2 * 1) * ((p + 1).toNNReal : ℝ) ≤ 2 * finrank ℝ E := by
+    rwa [mul_one, Real.coe_toNNReal _ (by linarith)]
+  obtain ⟨C, hC⟩ := Lp.exists_eLpNorm_le_mul_enorm_add_eHomogeneousSobolevNorm_of_le (F := ℂ) hq hqd
   refine ⟨C, fun f ↦ ⟨?_, fun hf ↦ ?_⟩⟩
   · simpa only [ENNReal.ofNNReal_toNNReal] using hC f
   · simpa only [ENNReal.ofNNReal_toNNReal] using
-      Lp.memLp_of_eHomogeneousSobolevNorm_one_ne_top hq hqd hf
+      Lp.memLp_of_eHomogeneousSobolevNorm_ne_top hq hqd hf
 
-/-- **The potential term is finite on `H¹`.** Let `1 ≤ p` with `(d - 2)(p + 1) ≤ 2d`, where `d` is
+/-- **The potential term converges on `H¹`.** Let `1 ≤ p` with `(d - 2)(p + 1) ≤ 2d`, where `d` is
 the dimension of `E`: `p` is at most the energy-critical power `(d + 2)/(d - 2)` when `d ≥ 3`, and
 arbitrary when `d ≤ 2`. Then `|f|^{p+1}` is integrable for every `f ∈ L²` with finite
-`‖∇f‖₂ = |f|_{\dot H^1}`, and `∫ |f|^{p+1} ≤ C (‖f‖₂ + ‖∇f‖₂)^{p+1}` with `C` independent of `f`. -/
+`‖∇f‖₂ = |f|_{\dot H^1}`. -/
+theorem integrable_norm_rpow_of_eHomogeneousSobolevNorm_ne_top {p : ℝ} (hp : 1 ≤ p)
+    (hpd : ((finrank ℝ E : ℝ) - 2) * (p + 1) ≤ 2 * finrank ℝ E)
+    {f : Lp ℂ 2 (volume : Measure E)} (hf : Lp.eHomogeneousSobolevNorm f 1 ≠ ∞) :
+    Integrable (fun x ↦ ‖(f : E → ℂ) x‖ ^ (p + 1)) := by
+  obtain ⟨C, hC⟩ := exists_eLpNorm_le hp hpd
+  simpa [ENNReal.toReal_ofReal (by linarith : (0 : ℝ) ≤ p + 1)] using
+    ((hC f).2 hf).integrable_norm_rpow (by simp; linarith) ENNReal.ofReal_ne_top
+
+/-- **The potential term is bounded on `H¹`.** Let `1 ≤ p` with `(d - 2)(p + 1) ≤ 2d`, where `d` is
+the dimension of `E`. Then `∫ |f|^{p+1} ≤ C (‖f‖₂ + ‖∇f‖₂)^{p+1}` for every `f ∈ L²` with finite
+`‖∇f‖₂ = |f|_{\dot H^1}`, with `C` independent of `f`. -/
 theorem exists_potentialEnergy_le {p : ℝ} (hp : 1 ≤ p)
     (hpd : ((finrank ℝ E : ℝ) - 2) * (p + 1) ≤ 2 * finrank ℝ E) :
     ∃ C : ℝ, ∀ f : Lp ℂ 2 (volume : Measure E), Lp.eHomogeneousSobolevNorm f 1 ≠ ∞ →
-      Integrable (fun x ↦ ‖(f : E → ℂ) x‖ ^ (p + 1)) ∧
-        potentialEnergy p f ≤
-          C * (‖f‖ + (Lp.eHomogeneousSobolevNorm f 1).toReal) ^ (p + 1) := by
+      potentialEnergy p f ≤ C * (‖f‖ + (Lp.eHomogeneousSobolevNorm f 1).toReal) ^ (p + 1) := by
   obtain ⟨C, hC⟩ := exists_eLpNorm_le hp hpd
-  refine ⟨(C : ℝ) ^ (p + 1), fun f hf ↦ ⟨?_, ?_⟩⟩
-  · simpa [ENNReal.toReal_ofReal (by linarith : (0 : ℝ) ≤ p + 1)] using
-      ((hC f).2 hf).integrable_norm_rpow (by simp; linarith) ENNReal.ofReal_ne_top
-  · have h := (hC f).1
-    rw [potentialEnergy_eq_lpNorm_rpow (by linarith), ← Real.mul_rpow C.coe_nonneg
-      (by positivity)]
-    refine Real.rpow_le_rpow lpNorm_nonneg ?_ (by linarith)
-    rw [← toReal_eLpNorm, ← ENNReal.toReal_ofReal (by positivity : (0 : ℝ) ≤ C * _)]
-    refine ENNReal.toReal_mono ENNReal.ofReal_ne_top (h.trans_eq ?_)
-    rw [ENNReal.ofReal_mul C.coe_nonneg, ENNReal.ofReal_coe_nnreal,
-      ENNReal.ofReal_add (norm_nonneg _) ENNReal.toReal_nonneg, ofReal_norm,
-      ENNReal.ofReal_toReal hf]
+  refine ⟨(C : ℝ) ^ (p + 1), fun f hf ↦ ?_⟩
+  rw [potentialEnergy_eq_lpNorm_rpow (by linarith), ← Real.mul_rpow C.coe_nonneg (by positivity)]
+  refine Real.rpow_le_rpow lpNorm_nonneg ?_ (by linarith)
+  rw [← toReal_eLpNorm, ← ENNReal.toReal_ofReal (by positivity : (0 : ℝ) ≤ C * _)]
+  refine ENNReal.toReal_mono ENNReal.ofReal_ne_top ((hC f).1.trans_eq ?_)
+  rw [ENNReal.ofReal_mul C.coe_nonneg, ENNReal.ofReal_coe_nnreal,
+    ENNReal.ofReal_add (norm_nonneg _) ENNReal.toReal_nonneg, ofReal_norm, ENNReal.ofReal_toReal hf]
 
 /-- **Continuity of the potential term on `H¹`.** Let `1 ≤ p` with `(d - 2)(p + 1) ≤ 2d`, where
 `d` is the dimension of `E`. If `fᵢ → f` in `H¹`, that is `fᵢ → f` in `L²` and
@@ -194,8 +201,11 @@ theorem tendsto_potentialEnergy {ι : Type*} {l : Filter ι} {p : ℝ} (hp : 1 �
 /-- The **energy** `E(f, g) = ½‖g‖₂² + ½‖∇f‖₂² + ½m²‖f‖₂² + (μ / (p + 1)) ∫ |f|^{p+1}` of the
 semilinear wave or Klein–Gordon equation `∂ₜ²u - Δu + m²u + μ|u|^{p-1}u = 0` at position `f` and
 velocity `g` in `L²(E, ℂ)`, where `‖∇f‖₂ = |f|_{\dot H^1}`
-(`MeasureTheory.Lp.eHomogeneousSobolevNorm`). It is meaningful on the energy space `H¹ × L²`; when
-`|f|_{\dot H^1} = ∞` the gradient term is read as `0`. -/
+(`MeasureTheory.Lp.eHomogeneousSobolevNorm`). It is meaningful on the energy space `H¹ × L²` for
+`1 ≤ p` at most the energy-critical power, `(d - 2)(p + 1) ≤ 2d` where `d` is the dimension of `E`
+(`TauCeti.NLW.tendsto_energy`). Outside this range junk values may enter: when
+`|f|_{\dot H^1} = ∞` the gradient term is read as `0`, and when `|f|^{p+1}` is not integrable the
+potential term is `0`. -/
 def energy (μ m p : ℝ) (f g : Lp ℂ 2 (volume : Measure E)) : ℝ :=
   ‖g‖ ^ 2 / 2 + (Lp.eHomogeneousSobolevNorm f 1).toReal ^ 2 / 2 + m ^ 2 * ‖f‖ ^ 2 / 2 +
     μ / (p + 1) * potentialEnergy p f
