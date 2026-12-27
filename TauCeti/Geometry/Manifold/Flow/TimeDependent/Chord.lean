@@ -17,8 +17,9 @@ Let `X` be a jointly `C¹` time-dependent vector field on a Hausdorff manifold `
 time-dependent flow `φ_{s,t} = TauCeti.timeDependentFlowOf X s t`. A **chord** of `X` from a set
 `A₀` to a set `A₁` is a solution `γ` of `γ' t = X t (γ t)`, defined for all time, which starts in
 `A₀` at time `0` and lies in `A₁` at time `1` (`TauCeti.chords`). For a time-dependent Hamiltonian
-vector field and two Lagrangian submanifolds `L₀`, `L₁`, their restrictions to `[0, 1]` are the
-Hamiltonian chords from `L₀` to `L₁`, the critical points of the action of paths from `L₀` to `L₁`
+vector field with complete suspension and two Lagrangian submanifolds `L₀`, `L₁`, their
+restrictions to `[0, 1]` are the Hamiltonian chords from `L₀` to `L₁`, the critical points of the
+action of paths from `L₀` to `L₁`
 (`TauCeti.SmoothTwoForm.IsNondegenerate.isLagrangianPathActionCritical_iff`) and the generators of
 the Floer complex of the pair. For the zero field they are the constant paths at the points of
 `A₀ ∩ A₁`.
@@ -29,20 +30,21 @@ chords from `A₀` to `A₁` correspond to the points `x ∈ A₀` with `φ_{0,1
 
 For the differential results assume that `M` is boundaryless and modelled on a complete space.
 Let `A₀` and `A₁` be the images of maps `i₀ : N₀ → M` and `i₁ : N₁ → M`, such as Lagrangian
-immersions. A pair `(y₀, y₁)` with `φ_{0,1}(i₀ y₀) = i₁ y₁`, which gives the chord through `i₀ y₀`,
-is **nondegenerate** (`TauCeti.IsNondegenerateChord`) when the differential of `φ_{0,1}` carries
-the tangent space of `i₀` at `y₀` to a complement of the tangent space of `i₁` at `y₁`, that is,
-when the ranges of the differentials of `φ_{0,1} ∘ i₀` at `y₀` and of `i₁` at `y₁` are
-complementary (`TauCeti.isNondegenerateChord_iff_isCompl_range_mfderiv_comp`). For immersions of
-complementary dimensions, such as two Lagrangian immersions, this is the transversality of
-`φ_{0,1} ∘ i₀` and `i₁` at `(y₀, y₁)`: the chords between two Lagrangians are nondegenerate exactly
-when the image of `L₀` under the time-one map meets `L₁` transversally. Along a chord `γ`
-the differential of `φ_{0,1}` is the linearized flow `TauCeti.linearizedFlowAlong` at time `1`
-(`TauCeti.isNondegenerateChord_iff_linearizedFlowAlong`). As motivation only: in a
-trivialization along `γ`, this linearized flow plays the role of the propagator in
+immersions. A pair `(y₀, y₁)` with `φ_{0,1}` defined at `i₀ y₀` and `φ_{0,1}(i₀ y₀) = i₁ y₁`, which
+for a complete suspension gives the chord through `i₀ y₀`, is **nondegenerate**
+(`TauCeti.IsNondegenerateChord`) when the differential of `φ_{0,1}` carries the tangent space of
+`i₀` at `y₀` to a complement of the tangent space of `i₁` at `y₁`, that is, when the ranges of the
+differentials of `φ_{0,1} ∘ i₀` at `y₀` and of `i₁` at `y₁` are complementary
+(`TauCeti.isNondegenerateChord_iff_isCompl_range_mfderiv_comp`). For immersions of complementary
+dimensions, such as two Lagrangian immersions, this is the transversality of `φ_{0,1} ∘ i₀` and `i₁`
+at `(y₀, y₁)`: the chords between two Lagrangians are nondegenerate exactly when the image of `L₀`
+under the time-one map meets `L₁` transversally. Along a chord `γ` the differential of `φ_{0,1}` is
+the linearized flow `TauCeti.linearizedFlowAlong` at time `1`
+(`TauCeti.isNondegenerateChord_iff_linearizedFlowAlong`). As motivation only: in a trivialization
+along `γ`, this linearized flow plays the role of the propagator in
 `TauCeti.PathSobolev.isInvertible_boundaryValueOperator_iff`, whose action on the boundary
-conditions decides the invertibility of a boundary value operator; no identification of the two
-is proved here.
+conditions decides the invertibility of a boundary value operator; no identification of the two is
+proved here.
 
 For immersions modelled on finite-dimensional spaces, nondegenerate chords are isolated
 (`TauCeti.IsNondegenerateChord.eventually_timeDependentFlowOf_apply_ne_apply`), by the isolation of
@@ -159,7 +161,9 @@ end Complete
 `i₀ : N₀ → M` to `i₁ : N₁ → M`: the time-dependent flow `φ_{0,1}` of `X` from time `0` to time `1`
 is defined at `i₀ y₀` and carries it to `i₁ y₁`, and the differential of `φ_{0,1}` at `i₀ y₀`
 carries the range of the differential of `i₀` at `y₀` to a complement of the range of the
-differential of `i₁` at `y₁`. -/
+differential of `i₁` at `y₁`. The solution through `i₀ y₀` at time `0` need only exist up to time
+`1`; for a jointly `C¹` field `X` with complete suspension on a Hausdorff manifold it is an element
+of `TauCeti.chords X (range i₀) (range i₁)`. -/
 def IsNondegenerateChord (I₀ : ModelWithCorners ℝ E₀ H₀) (I₁ : ModelWithCorners ℝ E₁ H₁)
     (X : ℝ → (x : M) → TangentSpace I x) (i₀ : N₀ → M) (i₁ : N₁ → M)
     (y₀ : N₀) (y₁ : N₁) : Prop :=
