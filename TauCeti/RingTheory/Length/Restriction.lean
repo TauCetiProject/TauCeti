@@ -22,9 +22,9 @@ import TauCeti.RingTheory.Length
 
 For a finite-length module over a commutative ring, each simple factor contributes
 at a single maximal ideal. Its weight is the length of the residue field over the base.
-This gives the local multiplicities in proper pushforward after flat base change, even
-when the module is not cyclic. For a finite algebra over a local ring the weights are
-residue degrees, by `MaximalSpectrum.length_quotient_eq_length_residueField`.
+For quotients of a Dedekind domain the local lengths are the exponents in the ideal
+factorization. For a finite algebra over a local ring the weights are residue degrees,
+as in the pushforward of cycles.
 
 Adapted under Apache 2.0 from the GromovWitten contributors’
 [`Algebra/OrderSemilocal.lean`](https://github.com/Paul-Lez/GromovWitten/blob/f27f369076556f42df6f09bb02cdd802fc0bfa2f/GromovWitten/Algebra/OrderSemilocal.lean#L366-L432).
