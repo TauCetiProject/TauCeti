@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.NumberTheory.NumberField.Cyclotomic.Galois
 public import TauCeti.NumberTheory.NumberField.Cyclotomic.Frobenius.Subfield
 
 /-!
@@ -35,11 +34,10 @@ all residue units acting trivially on the subfield. -/
 theorem mem_intermediateFieldEquivSubgroupChar_iff_ker_le (χ : DirichletCharacter R N) :
     χ ∈ intermediateFieldEquivSubgroupChar N L R E ↔
       (E.cyclotomicArtin N).ker ≤ χ.toUnitHom.ker := by
-  rw [mem_intermediateFieldEquivSubgroupChar_iff, E.ker_cyclotomicArtin]
+  rw [mem_intermediateFieldEquivSubgroupChar_iff, E.ker_cyclotomicArtin,
+    ← Subgroup.map_equiv_eq_comap_symm', Subgroup.map_le_iff_le_comap]
   simp only [le_iff_mem_imp_mem, Subgroup.mem_comap, MulEquiv.coe_toMonoidHom, MonoidHom.mem_ker,
     Units.ext_iff, MulChar.toUnitHom_eq, MulChar.coe_equivToUnitHom, Units.val_one]
-  exact ⟨fun h a ha ↦ by simpa only [MulEquiv.apply_symm_apply] using h _ ha,
-    fun h σ hσ ↦ @h (galEquivZMod N L σ) (by simpa only [MulEquiv.symm_apply_apply] using hσ)⟩
 
 variable (N R) in
 /-- Pullback along the surjective cyclotomic Artin map, with image the character
@@ -68,9 +66,9 @@ noncomputable def cyclotomicArtinCharEquiv :
 @[simp] theorem cyclotomicArtinCharEquiv_symm_apply
     (χ : intermediateFieldEquivSubgroupChar N L R E) (a : (ZMod N)ˣ) :
     (E.cyclotomicArtinCharEquiv N R).symm χ (E.cyclotomicArtin N a) = χ.val.toUnitHom a := by
-  obtain ⟨ψ, rfl⟩ := (E.cyclotomicArtinCharEquiv N R).surjective χ
-  rw [MulEquiv.symm_apply_apply, coe_cyclotomicArtinCharEquiv_apply,
-    MulChar.toUnitHom_eq, MulChar.ofUnitHom_eq, Equiv.apply_symm_apply, MonoidHom.comp_apply]
+  exact (E.cyclotomicArtin N).liftOfRightInverse_comp_apply _
+    (Function.rightInverse_surjInv E.cyclotomicArtin_surjective)
+    ⟨χ.val.toUnitHom, (E.mem_intermediateFieldEquivSubgroupChar_iff_ker_le χ.val).mp χ.property⟩ a
 
 /-- At arguments coprime to the level, passage to the primitive character preserves
 evaluation on the Artin image. At primes away from the level this is the Frobenius value. -/
