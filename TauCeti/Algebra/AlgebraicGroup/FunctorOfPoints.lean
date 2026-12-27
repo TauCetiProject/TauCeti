@@ -22,8 +22,8 @@ Mathlib already constructs the convolution `Monoid` on `WithConv (H →ₐ[R] A)
 bialgebra (`Mathlib/RingTheory/Bialgebra/Convolution.lean`): multiplication is the
 convolution product `(f * g)(h) = ∑ f(h₍₁₎) * g(h₍₂₎)` and the unit is
 `algebraMap ∘ ε`.
-What is added here is the **inverse** and hence the **group** structure, available exactly
-when `H` carries an antipode `S`: the inverse of `f` is `f ∘ S`.
+What is added here is the **inverse** and hence the **group** structure, available when `H`
+carries an antipode `S`: the inverse of `f` is `f ∘ S`.
 Mathlib's `AlgHom.convInv` and `AlgHom.convGroup` additionally assume that the source is
 commutative and the value algebra is a bialgebra; the constructions here remove those requirements.
 
@@ -34,10 +34,10 @@ on `H` (the convolution monoid), so it lives in its own `Bialgebra` section.
 
 ## Application: affine group schemes
 
-When `H` is moreover *commutative*, `Spec H` is an affine group scheme, and the above is
-the group structure on its functor of points `A ↦ (H →ₐ[R] A)`, with functoriality in
-`A` realizing the `R-Alg ⥤ Grp` structure, where the counit is the identity and `f ∘ S` is
-the inverse.
+When `R` and `H` are commutative rings, `Spec H` is an affine group scheme over `Spec R`, and
+the above is the group structure on its functor of points `A ↦ (H →ₐ[R] A)` for commutative rings
+`A` over `R`, with functoriality in `A` realizing the `R-Alg ⥤ Grp` structure, where the counit is
+the identity and `f ∘ S` is the inverse.
 
 ## Main results
 
@@ -137,8 +137,8 @@ lemma _root_.WithConv.algHom_inv_apply (f : WithConv (H →ₐ[R] A)) (h : H) :
 
 /-- For a Hopf algebra `H` over `R` and a commutative `R`-algebra `A`, the convolution
 monoid of `R`-algebra homomorphisms `H →ₐ[R] A` is a group, with inverse `f ↦ f ∘ S`. When
-`H` is moreover commutative, `Spec H` is an affine group scheme and this is the group
-structure on its functor of points evaluated at `A`. -/
+`R`, `H` and `A` are commutative rings, `Spec H` is an affine group scheme over `Spec R` and this
+is the group structure on its functor of points evaluated at `A`. -/
 noncomputable instance convGroupOfSemiring : Group (WithConv (H →ₐ[R] A)) where
   inv_mul_cancel f := by
     -- Pass to linear maps to use the Sweedler formula for convolution.
