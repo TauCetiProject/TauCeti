@@ -11,6 +11,7 @@ public import Mathlib.MeasureTheory.Measure.CharacteristicFunction.Basic
 public import Mathlib.Analysis.SpecialFunctions.Exp
 import TauCeti.Probability.PointProcess.Poisson.ComplexMGF
 import TauCeti.Probability.PointProcess.Poisson.Dichotomy
+import TauCeti.Probability.PointProcess.Poisson.Intensity
 import TauCeti.MeasureTheory.Integral.Exp.TruncatedIntegrand
 import TauCeti.MeasureTheory.Measure.Measurability
 import TauCeti.MeasureTheory.Function.StronglyMeasurable.TruncatedIntegral
@@ -121,8 +122,7 @@ theorem IsPoissonRandomMeasure.integral_cexp_integral (h : IsPoissonRandomMeasur
     (lintegral_congr_ae (hfg.mono fun x (hx : f x = g x) ↦ by simp only [hx])).symm.trans_lt hfin
   -- Almost surely `f` and its strongly measurable modification `g` agree `N ω`-almost
   -- everywhere, as `Λ` is the intensity of `N`.
-  have hN : ∀ᵐ ω ∂P, ∫ x, f x ∂N ω = ∫ x, g x ∂N ω :=
-    (h.ae_eq_zero (ae_iff.mp hfg)).mono fun ω hω ↦ integral_congr_ae (ae_iff.mpr hω)
+  have hN : ∀ᵐ ω ∂P, ∫ x, f x ∂N ω = ∫ x, g x ∂N ω := h.ae_integral_eq_of_ae_eq hfg
   calc ∫ ω, cexp (I * ∫ x, f x ∂N ω) ∂P = ∫ ω, cexp (I * ∫ x, g x ∂N ω) ∂P :=
         integral_congr_ae (hN.mono fun ω hω ↦ by simp only [hω])
     _ = cexp (∫ x, (cexp (I * g x) - 1) ∂Λ) :=
@@ -143,7 +143,7 @@ theorem IsPoissonRandomMeasure.charFun_map_integral (h : IsPoissonRandomMeasure 
   have hY : AEMeasurable (fun ω ↦ ∫ x, f x ∂N ω) P :=
     ⟨fun ω ↦ ∫ x, hf.mk f x ∂N ω,
       (hf.stronglyMeasurable_mk.integral_measure.comp_measurable h.measurable).measurable,
-      (h.ae_eq_zero (ae_iff.mp hf.ae_eq_mk)).mono fun ω hω ↦ integral_congr_ae (ae_iff.mpr hω)⟩
+      h.ae_integral_eq_of_ae_eq hf.ae_eq_mk⟩
   -- The truncated integral of `u f` is at most `max |u| 1` times that of `f`.
   have hfin' : ∫⁻ x, min ‖u * f x‖ₑ 1 ∂Λ < ∞ := by
     refine (lintegral_mono fun x ↦ ?_).trans_lt

@@ -121,12 +121,13 @@ theorem IsPoissonRandomMeasure.isLevyProcess_drift_add_brownian_add_largeJumpSum
     (hN.isLevyProcess_largeJumpSum (T.measure_abs_gt_lt_top one_pos))
     (indepFun_drift_add_brownian_largeJumpSum hBN _ _)
 
-/-- **The triplet of drift, Brownian motion and large jumps.** Under the hypotheses of
-`TauCeti.Probability.IsPoissonRandomMeasure.isLevyProcess_drift_add_brownian_add_largeJumpSum`, the
-law at time `1` of `b t + σ B_t + L_t` has the triplet `(b, σ², ν|_{|r| > 1})`. -/
+/-- **The triplet of drift, Brownian motion and large jumps.** Let `T = (b, σ², ν)` be a triplet,
+`N` a Poisson random measure of intensity `ds ⊗ ν` and `B` a pre-Brownian motion whose path is
+independent of `N`. Then the law at time `1` of `b t + σ B_t + L_t` has the triplet
+`(b, σ², ν|_{|r| > 1})`, where `L` is the sum of the marks of `N` of size larger than `1`. -/
 theorem IsPoissonRandomMeasure.hasLevyTriplet_map_drift_add_brownian_add_largeJumpSum
-    (hN : IsPoissonRandomMeasure P N (nnvolume.prod T.levyMeasure)) (hB : IsBrownianReal B P)
-    (hBm : ∀ t, Measurable (B t)) (hBN : IndepFun (fun ω t ↦ B t ω) N P) :
+    (hN : IsPoissonRandomMeasure P N (nnvolume.prod T.levyMeasure)) (hB : IsPreBrownianReal B P)
+    (hBN : IndepFun (fun ω t ↦ B t ω) N P) :
     HasLevyTriplet
       (P.map fun ω ↦ T.drift + √(T.gaussVar : ℝ) * B 1 ω + largeJumpSum N 1 ω)
       (T.restrict {r : ℝ | 1 < |r|}) := by
@@ -148,7 +149,7 @@ theorem IsPoissonRandomMeasure.hasLevyTriplet_map_drift_add_brownian_add_largeJu
   have hL := hN.hasLevyTriplet_map_largeJumpSum 1
   rw [one_smul] at hL
   rw [← hT]
-  refine hG.map_add hL ((hBm 1).const_mul _ |>.const_add _).aemeasurable
+  refine hG.map_add hL (((hB.aemeasurable 1).const_mul _).const_add _)
     (measurable_largeJumpSum hN.measurable 1).aemeasurable ?_
   simpa only [Function.comp_def, NNReal.coe_one, mul_one] using
     (indepFun_drift_add_brownian_largeJumpSum hBN T.drift √(T.gaussVar : ℝ)).comp

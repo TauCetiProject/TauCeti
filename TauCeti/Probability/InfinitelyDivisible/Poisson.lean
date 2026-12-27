@@ -42,6 +42,8 @@ More generally, the compound Poisson law with finite jump measure `λ` has the t
   with jump measure `λ` is `∫ (e^{itx} - 1) dλ(x)`.
 * `TauCeti.LevyTriplet.exponent_compoundPoisson_smul`: for the jump measure `c • ν` with `ν` a
   probability law, it is `c (φ_ν(t) - 1)`.
+* `TauCeti.LevyTriplet.smul_compoundPoisson`: `c` times the triplet with jump measure `λ` is the
+  triplet with jump measure `c λ`.
 * `TauCeti.LevyTriplet.gaussian_add_compoundPoisson`: a triplet with a finite Lévy measure is the
   sum of a Gaussian and a compound Poisson triplet.
 * `TauCeti.hasLevyTriplet_compoundPoissonMeasure`: the compound Poisson law with jump measure `λ`
@@ -136,6 +138,13 @@ theorem compoundPoisson_levyMeasure : (compoundPoisson l).levyMeasure = l.restri
 instance : IsFiniteMeasure (compoundPoisson l).levyMeasure := by
   rw [compoundPoisson_levyMeasure]
   infer_instance
+
+/-- Scaling the compound Poisson triplet with jump measure `λ` by `c` gives the one with jump
+measure `c λ`. -/
+@[simp]
+theorem smul_compoundPoisson (c : ℝ≥0) :
+    c • compoundPoisson l = compoundPoisson (c • l) := by
+  ext1 <;> simp [integral_smul_nnreal_measure, NNReal.smul_def]
 
 /-- The exponent of the compound Poisson triplet with jump measure `λ` is
 `ψ(t) = ∫ (e^{itx} - 1) dλ(x)`. -/
