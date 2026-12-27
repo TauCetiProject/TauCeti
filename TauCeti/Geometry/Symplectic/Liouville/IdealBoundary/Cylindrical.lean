@@ -122,7 +122,7 @@ theorem liouvilleBoundaryAtInfinity_eq_image [IsManifold I 1 M] [T2Space M]
     have hcont := (hc.isMIntegralCurve_flowOf hZ x).continuous
     obtain ⟨t, hat, ht⟩ :=
       hcont.continuousOn.exists_flowOf_notMem_of_notMem_liouvilleSkeleton a x.property hC
-    have hy := (flowOf_mem_liouvilleSkeleton_iff hZ hc t).not.2 x.property
+    have hy := (flowOf_mem_liouvilleSkeleton_iff hZ t).not.2 x.property
     exact ⟨⟨flowOf Z t x, hy⟩, ⟨ha t hat, hCK ht⟩,
       (IdealContactBoundary.mk_eq_mk_of_flowOf_eq (x := x) (t := t) rfl).symm⟩
   · rintro ⟨x, hx, rfl⟩
@@ -136,8 +136,8 @@ variable [IsManifold I (⊤ : ℕ∞) M] [T2Space M] [I.Boundaryless]
   (h : IsLiouvilleCompletion ω α W) (hZ : RoughForm.interior Z ω.val = α.val)
 include h hZ
 
-/-- Changing a subset on a compact set preserves its boundary at infinity, since each
-trajectory off the skeleton eventually leaves that compact set. -/
+/-- On a Liouville completion, subsets agreeing outside a compact set have the same
+boundary at infinity. -/
 theorem liouvilleBoundaryAtInfinity_congr (he : ∀ᶠ x in cocompact M, x ∈ s ↔ x ∈ u) :
     liouvilleBoundaryAtInfinity Z s = liouvilleBoundaryAtInfinity Z u := by
   rw [liouvilleBoundaryAtInfinity_def, liouvilleBoundaryAtInfinity_def]
@@ -154,18 +154,37 @@ variable [IsManifold I 1 M] [T2Space M]
   (hZ : ContMDiff I I.tangent 1 (T% Z)) (hc : IsCompleteVectorField Z)
 include hZ hc
 
-/-- Membership in a cylindrical set stabilizes along each trajectory off the skeleton. -/
+omit hc in
+/-- Along a trajectory off the skeleton, membership in a cylindrical set eventually
+agrees with membership at a fixed time, even for an incomplete field. -/
+theorem IsCylindricalAtInfinity.exists_eventually_mem_flowOf_iff
+    (hs : IsCylindricalAtInfinity Z s) (x : ↥(liouvilleSkeleton Z)ᶜ) :
+    ∃ a : ℝ, ∀ᶠ t in atTop, flowOf Z t x ∈ s ↔ flowOf Z a x ∈ s := by
+  by_cases hd : ∀ t : ℝ, 0 ≤ t → (t, (x : M)) ∈ flowDomain Z
+  · obtain ⟨K, hK, hs⟩ := isCylindricalAtInfinity_iff_exists_isCompact.mp hs
+    obtain ⟨a, ha, hout⟩ : ∃ a : ℝ, 0 ≤ a ∧ flowOf Z a x ∉ K := by
+      by_contra! h
+      exact x.property (mem_liouvilleSkeleton.mpr ⟨K, hK, h⟩)
+    refine ⟨a, ?_⟩
+    filter_upwards [eventually_ge_atTop a] with t ht
+    have he := (mem_flowDomain_flowOf_and_flowOf_eq_add hZ (hd t (ha.trans ht))
+      (hd a ha) right_mem_uIcc).2
+    simpa only [he, add_sub_cancel] using hs _ hout (t - a) (sub_nonneg.mpr ht)
+  · push Not at hd
+    obtain ⟨a, ha, hout⟩ := hd
+    refine ⟨a, ?_⟩
+    filter_upwards [eventually_ge_atTop a] with t ht
+    have ht' : (t, (x : M)) ∉ flowDomain Z := fun h ↦
+      hout (uIcc_subset_setOf_mem_flowDomain h (Icc_subset_uIcc ⟨ha, ht⟩))
+    rw [flowOf_of_notMem ht', flowOf_of_notMem hout]
+
+/-- For a complete field, membership in a cylindrical set stabilizes to membership of the
+direction in the boundary at infinity. -/
 theorem eventually_mem_iff_of_isCylindricalAtInfinity (hs : IsCylindricalAtInfinity Z s)
     (x : ↥(liouvilleSkeleton Z)ᶜ) :
     ∀ᶠ t in atTop, flowOf Z t x ∈ s ↔
       IdealContactBoundary.mk x ∈ liouvilleBoundaryAtInfinity Z s := by
-  obtain ⟨K, hK, hs⟩ := isCylindricalAtInfinity_iff_exists_isCompact.mp hs
-  have hcont := (hc.isMIntegralCurve_flowOf hZ x).continuous
-  obtain ⟨a, _, ha⟩ :=
-    hcont.continuousOn.exists_flowOf_notMem_of_notMem_liouvilleSkeleton 0 x.property hK
-  have he : ∀ᶠ t in atTop, flowOf Z t x ∈ s ↔ flowOf Z a x ∈ s := by
-    filter_upwards [eventually_ge_atTop a] with t ht
-    simpa only [flowOf_flowOf hZ hc, sub_add_cancel] using hs _ ha (t - a) (sub_nonneg.mpr ht)
+  obtain ⟨a, he⟩ := hs.exists_eventually_mem_flowOf_iff hZ x
   rw [mk_mem_liouvilleBoundaryAtInfinity_iff hZ hc,
     eventually_congr he, eventually_const]
   exact he
@@ -179,16 +198,21 @@ theorem liouvilleBoundaryAtInfinity_compl (hs : IsCylindricalAtInfinity Z s) :
   exact (eventually_congr ((eventually_mem_iff_of_isCylindricalAtInfinity hZ hc hs x).mono
     fun _ ht ↦ not_congr ht)).trans eventually_const
 
+omit hc in
 /-- The boundary distributes over a union if just the first set is cylindrical. -/
 theorem liouvilleBoundaryAtInfinity_union (hs : IsCylindricalAtInfinity Z s) :
     liouvilleBoundaryAtInfinity Z (s ∪ u) =
       liouvilleBoundaryAtInfinity Z s ∪ liouvilleBoundaryAtInfinity Z u := by
-  ext q
-  obtain ⟨x, rfl⟩ := IdealContactBoundary.mk_surjective q
-  have test := mk_mem_liouvilleBoundaryAtInfinity_iff hZ hc (s := u) x
-  rw [mem_union, test, mk_mem_liouvilleBoundaryAtInfinity_iff hZ hc]
-  exact (eventually_congr ((eventually_mem_iff_of_isCylindricalAtInfinity hZ hc hs x).mono
-    fun _ ht ↦ or_congr ht Iff.rfl)).trans eventually_or_distrib_left
+  refine Subset.antisymm ?_ (union_subset (liouvilleBoundaryAtInfinity_mono subset_union_left)
+    (liouvilleBoundaryAtInfinity_mono subset_union_right))
+  intro q hq
+  obtain ⟨x, hx, rfl⟩ := mem_liouvilleBoundaryAtInfinity_iff.mp hq
+  obtain ⟨a, he⟩ := hs.exists_eventually_mem_flowOf_iff hZ x
+  by_cases ha : flowOf Z a x ∈ s
+  · exact Or.inl (mem_liouvilleBoundaryAtInfinity_iff.mpr
+      ⟨x, he.mono fun _ ht ↦ ht.mpr ha, rfl⟩)
+  · exact Or.inr (mem_liouvilleBoundaryAtInfinity_iff.mpr
+      ⟨x, (hx.and he).mono fun _ ht ↦ ht.1.resolve_left (mt ht.2.mp ha), rfl⟩)
 
 /-- If the skeleton lies in a compact set, two cylindrical sets have the same ideal
 boundary precisely when they agree outside some compact set. -/

@@ -113,8 +113,8 @@ theorem mem_liouvilleSkeleton :
     x ∈ liouvilleSkeleton Z ↔ ∃ K : Set M, IsCompact K ∧ ∀ t : ℝ, 0 ≤ t → flowOf Z t x ∈ K :=
   Iff.rfl
 
-/-- Off the skeleton, a forward orbit visits the complement of every compact set
-at arbitrarily late times. Otherwise the compact tail bound and the initial arc trap it. -/
+/-- If the trajectory of a point off the skeleton is continuous on `[0, b]`, then for each
+compact set there is a time `t ≥ b` at which the trajectory lies outside that set. -/
 theorem _root_.ContinuousOn.exists_flowOf_notMem_of_notMem_liouvilleSkeleton (b : ℝ)
     (hcont : ContinuousOn (fun t ↦ flowOf Z t x) (Icc 0 b))
     (hx : x ∉ liouvilleSkeleton Z) {K : Set M} (hk : IsCompact K) :
@@ -174,29 +174,36 @@ theorem mem_liouvilleSkeleton_of_flowOf_eq (hZ : ContMDiff I I.tangent 1 (T% Z))
   ⟨range fun s ↦ flowOf Z s x, (periodic_flowOf_of_flowOf_eq hZ ht hx).compact_of_continuous ht₀
     (continuous_flowOf_of_flowOf_eq hZ ht hx ht₀), fun s _ ↦ mem_range_self s⟩
 
-/-- A point lies in the skeleton exactly when any given translate along its complete
-trajectory does. Only continuity along individual trajectories is required. -/
-theorem flowOf_mem_liouvilleSkeleton_iff (hZ : ContMDiff I I.tangent 1 (T% Z))
-    (hc : IsCompleteVectorField Z) (s : ℝ) :
+/-- For a `C¹` field on a Hausdorff `C¹` manifold, skeleton membership is invariant under
+`flowOf`, including at times outside the maximal flow domain. -/
+theorem flowOf_mem_liouvilleSkeleton_iff (hZ : ContMDiff I I.tangent 1 (T% Z)) (s : ℝ) :
     flowOf Z s x ∈ liouvilleSkeleton Z ↔ x ∈ liouvilleSkeleton Z := by
-  have back (y : M) (r : ℝ) (hy : flowOf Z r y ∈ liouvilleSkeleton Z) :
-      y ∈ liouvilleSkeleton Z := by
-    by_contra hn
-    obtain ⟨K, hK, htrap⟩ := mem_liouvilleSkeleton.mp hy
-    have hcont := (hc.isMIntegralCurve_flowOf hZ y).continuous
-    obtain ⟨t, ht, hnot⟩ :=
-      hcont.continuousOn.exists_flowOf_notMem_of_notMem_liouvilleSkeleton r hn hK
-    apply hnot
-    simpa only [flowOf_flowOf hZ hc, sub_add_cancel] using htrap (t - r) (sub_nonneg.mpr ht)
-  refine ⟨back x s, fun hx ↦ back _ (-s) ?_⟩
-  rwa [flowOf_flowOf hZ hc, neg_add_cancel, flowOf_zero]
+  by_cases hs : (s, x) ∈ flowDomain Z
+  · have back {y : M} {r : ℝ} (hr : (r, y) ∈ flowDomain Z)
+        (hy : flowOf Z r y ∈ liouvilleSkeleton Z) : y ∈ liouvilleSkeleton Z := by
+      by_contra hn
+      obtain ⟨K, hK, htrap⟩ := mem_liouvilleSkeleton.mp hy
+      have hcont := (isMIntegralCurveOn_flowOf hZ y).continuousOn.mono
+        (Icc_subset_uIcc.trans (uIcc_subset_setOf_mem_flowDomain hr))
+      obtain ⟨t, ht, hnot⟩ :=
+        hcont.exists_flowOf_notMem_of_notMem_liouvilleSkeleton r hn (hK.insert y)
+      apply hnot
+      by_cases ht' : (t, y) ∈ flowDomain Z
+      · have he := (mem_flowDomain_flowOf_and_flowOf_eq_add hZ ht' hr right_mem_uIcc).2
+        rw [add_sub_cancel] at he
+        exact Or.inr (he ▸ htrap (t - r) (sub_nonneg.mpr ht))
+      · rw [flowOf_of_notMem ht']
+        exact mem_insert _ _
+    refine ⟨back hs, fun hx ↦ back (neg_mem_flowDomain_flowOf hZ hs) ?_⟩
+    rwa [flowOf_neg_flowOf hZ hs]
+  · rw [flowOf_of_notMem hs]
 
 /-- The flow of a complete `C¹` vector field maps its skeleton onto itself. -/
 theorem image_flowOf_liouvilleSkeleton (hZ : ContMDiff I I.tangent 1 (T% Z))
     (hc : IsCompleteVectorField Z) (s : ℝ) :
     flowOf Z s '' liouvilleSkeleton Z = liouvilleSkeleton Z := by
   have h : flowOf Z s ⁻¹' liouvilleSkeleton Z = liouvilleSkeleton Z :=
-    Set.ext fun _ ↦ flowOf_mem_liouvilleSkeleton_iff hZ hc s
+    Set.ext fun _ ↦ flowOf_mem_liouvilleSkeleton_iff hZ s
   simpa only [h] using Set.image_preimage_eq (liouvilleSkeleton Z) (flowOf_surjective hZ hc s)
 
 variable [CompleteSpace E] [BoundarylessManifold I M]
@@ -213,7 +220,7 @@ theorem mem_flowDomain_of_mem_liouvilleSkeleton (hZ : ContMDiff I I.tangent 1 (T
 theorem isInvariant_liouvilleSkeleton (hZ : ContMDiff I I.tangent 1 (T% Z))
     (hc : IsCompleteVectorField Z) : IsInvariant (globalFlow Z hZ hc) (liouvilleSkeleton Z) := by
   rw [← flowOf_eq_globalFlow hZ hc]
-  exact fun s _ hx ↦ (flowOf_mem_liouvilleSkeleton_iff hZ hc s).2 hx
+  exact fun s _ hx ↦ (flowOf_mem_liouvilleSkeleton_iff hZ s).2 hx
 
 end Flow
 
