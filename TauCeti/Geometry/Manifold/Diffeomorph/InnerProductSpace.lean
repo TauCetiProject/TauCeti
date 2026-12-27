@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Analysis.InnerProductSpace.Adjoint
 public import TauCeti.Geometry.Manifold.Diffeomorph.NormedSpace
-import TauCeti.Analysis.Calculus.ContDiff.Adjoint
+import TauCeti.Analysis.InnerProductSpace.Adjoint
 
 /-!
 # The cotangent map of a diffeomorphism of inner product spaces

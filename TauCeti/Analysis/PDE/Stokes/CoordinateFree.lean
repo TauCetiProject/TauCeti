@@ -10,7 +10,7 @@ public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import TauCeti.Analysis.InnerProductSpace.Trace.Continuous
 public import TauCeti.Analysis.PDE.Stokes.LocalIdentities
 import Mathlib.Analysis.Calculus.FDeriv.Mul
-import TauCeti.Analysis.Calculus.ContDiff.Adjoint
+import TauCeti.Analysis.InnerProductSpace.Adjoint
 import TauCeti.Analysis.InnerProductSpace.Trace.FDeriv
 import TauCeti.Topology.Algebra.Module.FiniteDimension
 
