@@ -13,7 +13,6 @@ public import Mathlib.CategoryTheory.Abelian.GrothendieckCategory.HomologyFuncto
 public import TauCeti.Algebra.Homology.HomologicalComplex.QuotSMulTop
 import Mathlib.CategoryTheory.Limits.ConcreteCategory.Basic
 import Mathlib.CategoryTheory.Limits.ConcreteCategory.Filtered
-import TauCeti.Algebra.Category.Grp.FilteredColimits
 import TauCeti.CategoryTheory.Limits.Constructions.EventuallyConstant
 
 /-!
@@ -30,19 +29,21 @@ complexes.
 It also records that, in an abelian category whose colimits of shape `J` are exact, the homology
 functors of homological complexes preserve colimits of shape `J`
 (`HomologicalComplex.preservesColimitsOfShape_homologyFunctor`). Consequently, if all transition
-maps out of some index `i₀` of a filtered diagram are quasi-isomorphisms, then so is the leg at `i₀`
-of a colimit cocone (`HomologicalComplex.quasiIso_ι_of_isColimit`); for a sequence it suffices
-that the successive transition maps are quasi-isomorphisms
-(`HomologicalComplex.quasiIso_ι_zero_of_isColimit`).
+maps out of some index `i₀` of a filtered diagram are quasi-isomorphisms and the homology functors
+preserve its colimit, then the leg at `i₀` of a colimit cocone is a quasi-isomorphism
+(`HomologicalComplex.quasiIso_ι_of_isColimit`); for a sequence it suffices that the successive
+transition maps from `i₀` on are quasi-isomorphisms
+(`HomologicalComplex.quasiIso_ι_of_isColimit_of_quasiIso_map_succ`).
+
+Reduction modulo a natural number commutes with colimits of complexes of abelian groups
+(`HomologicalComplex.isColimitMapCoconeQuotSMulTopFunctor`).
 
 For complexes in a concrete category whose forgetful functor preserves filtered colimits, the
 elements of a filtered colimit are described as usual: each comes from some term of the diagram
 (`HomologicalComplex.isColimit_exists_rep`), and two elements of a term agree in the colimit iff
 they agree in a later term (`HomologicalComplex.isColimit_ι_eq_iff`). A filtered colimit of
 complexes of abelian groups that are `p`-torsion-free in some degree is therefore `p`-torsion-free
-in that degree (`HomologicalComplex.isSMulRegular_of_isColimit`), and reduction modulo a natural
-number commutes with filtered colimits of complexes of abelian groups
-(`HomologicalComplex.isColimitMapCoconeQuotSMulTopFunctor`).
+in that degree (`HomologicalComplex.isSMulRegular_of_isColimit`).
 -/
 
 public section
@@ -51,7 +52,7 @@ open CategoryTheory Limits
 
 namespace HomologicalComplex
 
-universe w w' v u
+universe w w' w'' v u
 
 variable {C : Type u} [Category.{v} C] [HasZeroMorphisms C] {ι : Type*} (c : ComplexShape ι)
 
@@ -72,13 +73,14 @@ instance preservesColimitsOfShape_homologyFunctor {A : Type*} [Category* A] [Abe
 
 section QuasiIso
 
-variable {A : Type*} [Category* A] [Abelian A] {c}
+variable {A : Type*} [Category* A] [HasZeroMorphisms A] [CategoryWithHomology A] {c}
 
-/-- In an abelian category whose colimits of shape `J` exist and are exact, for `J` filtered, the
-leg at `i₀` of a colimit cocone on a diagram of homological complexes is a quasi-isomorphism if all
-the transition maps out of `i₀` are quasi-isomorphisms. -/
+/-- For `J` filtered, the leg at `i₀` of a colimit cocone on a diagram `G` of homological complexes
+is a quasi-isomorphism if all the transition maps out of `i₀` are quasi-isomorphisms and the
+homology functors preserve the colimit of `G`, for instance in an abelian category whose colimits
+of shape `J` exist and are exact (`HomologicalComplex.preservesColimitsOfShape_homologyFunctor`). -/
 lemma quasiIso_ι_of_isColimit {J : Type*} [Category* J] [IsFiltered J]
-    [HasColimitsOfShape J A] [HasExactColimitsOfShape J A] {G : J ⥤ HomologicalComplex A c}
+    {G : J ⥤ HomologicalComplex A c} [∀ i, PreservesColimit G (homologyFunctor A c i)]
     {s : Cocone G} (hs : IsColimit s) {i₀ : J} (hG : ∀ ⦃j : J⦄ (f : i₀ ⟶ j), QuasiIso (G.map f)) :
     QuasiIso (s.ι.app i₀) := by
   rw [quasiIso_iff]
@@ -89,20 +91,64 @@ lemma quasiIso_ι_of_isColimit {J : Type*} [Category* J] [IsFiltered J]
     exact (quasiIsoAt_iff_isIso_homologyMap (G.map f) i).1 inferInstance
   exact h.isIso_ι_of_isColimit (isColimitOfPreserves (homologyFunctor A c i) hs)
 
-/-- In an abelian category whose sequential colimits exist and are exact, the leg at `0` of a
-colimit cocone on a sequence of homological complexes is a quasi-isomorphism if every transition
-map `G k ⟶ G (k + 1)` is a quasi-isomorphism. -/
-lemma quasiIso_ι_zero_of_isColimit [HasColimitsOfShape ℕ A] [HasExactColimitsOfShape ℕ A]
-    {G : ℕ ⥤ HomologicalComplex A c} {s : Cocone G} (hs : IsColimit s)
-    (hG : ∀ k, QuasiIso (G.map (homOfLE (Nat.le_succ k)))) :
-    QuasiIso (s.ι.app 0) := by
+/-- The leg at `m` of a colimit cocone on a sequence `G` of homological complexes is a
+quasi-isomorphism if every transition map `G k ⟶ G (k + 1)` with `m ≤ k` is a quasi-isomorphism and
+the homology functors preserve the colimit of `G`. -/
+lemma quasiIso_ι_of_isColimit_of_quasiIso_map_succ {G : ℕ ⥤ HomologicalComplex A c}
+    [∀ i, PreservesColimit G (homologyFunctor A c i)] {s : Cocone G} (hs : IsColimit s) {m : ℕ}
+    (hG : ∀ k, m ≤ k → QuasiIso (G.map (homOfLE (Nat.le_succ k)))) :
+    QuasiIso (s.ι.app m) := by
   refine quasiIso_ι_of_isColimit hs fun j f ↦ (quasiIso_iff _).2 fun i ↦ ?_
   rw [quasiIsoAt_iff_isIso_homologyMap]
-  -- In each degree the homology of the sequence is eventually constant from `0`.
+  -- In each degree the homology of the sequence is eventually constant from `m`.
   exact Functor.isEventuallyConstantFrom_of_isIso_map_succ (F := G ⋙ homologyFunctor A c i)
-    (fun k _ ↦ (quasiIsoAt_iff_isIso_homologyMap _ i).1 ((quasiIso_iff _).1 (hG k) i)) f
+    (fun k hk ↦ (quasiIsoAt_iff_isIso_homologyMap _ i).1 ((quasiIso_iff _).1 (hG k hk) i)) f
 
 end QuasiIso
+
+section QuotSMulTop
+
+variable {c} {J : Type*} [Category* J] (a : ℕ)
+
+/-- Reduction modulo `a` commutes with colimits of complexes of abelian groups: it sends a colimit
+cocone to a colimit cocone. A cocone on the reduced diagram gives, by precomposing with the
+projections, a cocone on the original diagram; the induced map out of the colimit kills `a`, so it
+factors through the reduction of the colimit. -/
+noncomputable def isColimitMapCoconeQuotSMulTopFunctor
+    {G : J ⥤ HomologicalComplex AddCommGrpCat.{w} c} {s : Cocone G} (hs : IsColimit s) :
+    IsColimit ((quotSMulTopFunctor c a).mapCocone s) :=
+  let t' (t : Cocone (G ⋙ quotSMulTopFunctor c a)) : Cocone G :=
+    { pt := t.pt
+      ι := { app j := (G.obj j).toQuotSMulTop a ≫ t.ι.app j
+             naturality j k f :=
+               (toQuotSMulTop_comp_quotSMulTopMap_assoc (G.map f) (t.ι.app k)).symm.trans
+                 (congr((G.obj j).toQuotSMulTop a ≫ $(t.w f)).trans (Category.comp_id _).symm) } }
+  have ht' (t : Cocone (G ⋙ quotSMulTopFunctor c a)) : a • hs.desc (t' t) = 0 :=
+    hs.hom_ext fun j ↦ by
+      have h : a • (G.obj j).toQuotSMulTop a = 0 := by
+        ext i x
+        simp
+      rw [Preadditive.comp_nsmul, hs.fac, comp_zero]
+      exact (Preadditive.nsmul_comp _ (t.ι.app j) a).symm.trans
+        (congr($h ≫ t.ι.app j).trans zero_comp)
+  { desc t := quotSMulTopDesc (hs.desc (t' t)) fun i x ↦ by
+      simpa using congr((($(ht' t)).f i).hom x)
+    fac t j := quotSMulTop_hom_ext <|
+      (toQuotSMulTop_comp_quotSMulTopMap_assoc (s.ι.app j) _).trans <| by
+        rw [toQuotSMulTop_comp_quotSMulTopDesc, hs.fac]
+    uniq t m hm := quotSMulTop_hom_ext <| hs.hom_ext fun j ↦ by
+      rw [toQuotSMulTop_comp_quotSMulTopDesc, hs.fac]
+      exact (toQuotSMulTop_comp_quotSMulTopMap_assoc (s.ι.app j) m).symm.trans
+        congr((G.obj j).toQuotSMulTop a ≫ $(hm j)) }
+
+/-- Reduction modulo `a` preserves colimits of complexes of abelian groups. -/
+instance preservesColimitsOfSize_quotSMulTopFunctor :
+    PreservesColimitsOfSize.{w', w''}
+      (quotSMulTopFunctor c a : HomologicalComplex AddCommGrpCat.{w} c ⥤ _) where
+  preservesColimitsOfShape :=
+    { preservesColimit := { preserves hs := ⟨isColimitMapCoconeQuotSMulTopFunctor a hs⟩ } }
+
+end QuotSMulTop
 
 section Elements
 
@@ -145,78 +191,6 @@ lemma isSMulRegular_of_isColimit [IsFiltered J] [HasColimitsOfShape J AddCommGrp
   obtain ⟨k, f, hf⟩ := hx
   rw [← map_zero ((s.ι.app j).f i).hom, isColimit_ι_eq_iff hs]
   exact ⟨k, f, hG k (by simpa using hf)⟩
-
-section QuotSMulTop
-
-/-- An element of a term of a diagram of complexes has the same image in the apex of a cocone as
-its image in a later term. -/
-private lemma ι_app_f_map_f_apply {G : J ⥤ HomologicalComplex AddCommGrpCat.{w} c} (s : Cocone G)
-    {j k : J} (f : j ⟶ k) {i : ι} (x : (G.obj j).X i) :
-    ((s.ι.app k).f i).hom (((G.map f).f i).hom x) = ((s.ι.app j).f i).hom x :=
-  ConcreteCategory.congr_hom (congr_hom (s.w f) i) x
-
-variable [IsFiltered J] [HasColimitsOfShape J AddCommGrpCat.{w}]
-  [PreservesColimitsOfShape J (CategoryTheory.forget AddCommGrpCat.{w})] (a : ℕ)
-
-section Cocone
-
-variable {G : J ⥤ HomologicalComplex AddCommGrpCat.{w} c} {s : Cocone G} (hs : IsColimit s)
-
-include hs
-
-/-- Two elements of terms of a filtered diagram of complexes whose images in a colimit are
-congruent modulo `a` become congruent modulo `a` in a later term. -/
-private lemma exists_toQuotSMulTop_map_eq {j k : J} {i : ι} (x : (G.obj j).X i)
-    (y : (G.obj k).X i)
-    (h : ((s.pt.toQuotSMulTop a).f i).hom (((s.ι.app j).f i).hom x) =
-      ((s.pt.toQuotSMulTop a).f i).hom (((s.ι.app k).f i).hom y)) :
-    ∃ (l : J) (f : j ⟶ l) (g : k ⟶ l),
-      (((G.obj l).toQuotSMulTop a).f i).hom (((G.map f).f i).hom x) =
-        (((G.obj l).toQuotSMulTop a).f i).hom (((G.map g).f i).hom y) := by
-  obtain ⟨z, hz⟩ := toQuotSMulTop_f_apply_eq_iff.1 h
-  obtain ⟨m, z, rfl⟩ := isColimit_exists_rep hs z
-  -- Move `x`, `y` and `z` to a common term, where `x - y - a • z` vanishes in the colimit.
-  let fj := IsFiltered.firstToMax₃ j k m
-  let fk := IsFiltered.secondToMax₃ j k m
-  let fm := IsFiltered.thirdToMax₃ j k m
-  have key : ((s.ι.app _).f i).hom (((G.map fj).f i).hom x - ((G.map fk).f i).hom y -
-      a • ((G.map fm).f i).hom z) = ((s.ι.app _).f i).hom 0 := by
-    rw [map_zero, map_sub, map_sub, map_nsmul, ι_app_f_map_f_apply, ι_app_f_map_f_apply,
-      ι_app_f_map_f_apply, hz, sub_self]
-  obtain ⟨l, g, hg⟩ := (isColimit_ι_eq_iff hs _ _).1 key
-  refine ⟨l, fj ≫ g, fk ≫ g, toQuotSMulTop_f_apply_eq_iff.2 ⟨((G.map (fm ≫ g)).f i).hom z, ?_⟩⟩
-  rw [map_zero, map_sub, map_sub, map_nsmul, sub_eq_zero] at hg
-  simp only [G.map_comp, comp_f, AddCommGrpCat.hom_comp, AddMonoidHom.comp_apply]
-  exact hg.symm
-
-/-- Reduction modulo `a` commutes with filtered colimits of complexes of abelian groups: it sends a
-colimit cocone to a colimit cocone. -/
-noncomputable def isColimitMapCoconeQuotSMulTopFunctor :
-    IsColimit ((quotSMulTopFunctor c a).mapCocone s) :=
-  isColimitOfEval _ _ fun i ↦ TauCeti.AddCommGrpCat.isColimitOfJointlySurjective _
-    (fun x ↦ by
-      obtain ⟨y, rfl⟩ := s.pt.toQuotSMulTop_f_surjective a i x
-      obtain ⟨j, z, rfl⟩ := isColimit_exists_rep hs y
-      exact ⟨j, ((G.obj j).toQuotSMulTop a).f i z, quotSMulTopMap_f_apply _ _⟩)
-    (fun j k x y h ↦ by
-      obtain ⟨x, rfl⟩ := (G.obj j).toQuotSMulTop_f_surjective a i x
-      obtain ⟨y, rfl⟩ := (G.obj k).toQuotSMulTop_f_surjective a i y
-      obtain ⟨l, f, g, h⟩ := exists_toQuotSMulTop_map_eq a hs x y
-        ((quotSMulTopMap_f_apply _ _).symm.trans (h.trans (quotSMulTopMap_f_apply _ _)))
-      -- The legs of the reduced diagram are the reductions of the maps of `G`.
-      exact ⟨l, f, g, (quotSMulTopMap_f_apply (G.map f) x).trans
-        (h.trans (quotSMulTopMap_f_apply (G.map g) y).symm)⟩)
-
-end Cocone
-
-/-- Reduction modulo `a` preserves filtered colimits of complexes of abelian groups. -/
-instance preservesColimitsOfShape_quotSMulTopFunctor :
-    PreservesColimitsOfShape J
-      (quotSMulTopFunctor c a : HomologicalComplex AddCommGrpCat.{w} c ⥤ _) where
-  preservesColimit := preservesColimit_of_preserves_colimit_cocone (colimit.isColimit _)
-    (isColimitMapCoconeQuotSMulTopFunctor a (colimit.isColimit _))
-
-end QuotSMulTop
 
 end Elements
 

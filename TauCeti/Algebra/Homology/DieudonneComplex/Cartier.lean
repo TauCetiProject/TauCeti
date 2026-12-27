@@ -9,7 +9,6 @@ public import TauCeti.Algebra.Homology.CochainComplex.NormalizedDecalage.Bockste
 public import TauCeti.Algebra.Homology.DieudonneComplex.Saturation
 public import TauCeti.Algebra.Homology.DieudonneComplex.Verschiebung.Cohomology
 import Mathlib.Algebra.Category.Grp.AB
-import TauCeti.Algebra.Category.Grp.FilteredColimits
 import TauCeti.Algebra.Homology.HomologicalComplex.Colimits
 
 /-!
@@ -26,8 +25,10 @@ motivates the name.
 `M` is *of Cartier type* (Bhatt–Lurie–Mathew) if the Cartier map is an isomorphism. The
 **Cartier criterion** says that then the saturation `M ⟶ Sat(M)` induces a quasi-isomorphism
 `M / p ⟶ Sat(M) / p`. So for such `M` the cohomology of `M` modulo `p`, which for a de Rham complex
-is algebraic de Rham cohomology in characteristic `p`, is computed by `Sat(M)`, and then by the
-finite quotients `W_r(Sat(M))` from which the saturated de Rham–Witt complex is built.
+is algebraic de Rham cohomology in characteristic `p`, is computed by `Sat(M) / p`, and so by the
+first finite quotient `W_1(Sat(M))`. More generally, for every `r ≥ 1` the cohomology of `M / pʳ`
+is computed by `Sat(M) / pʳ` and by the finite quotient `W_r(Sat(M))`; these quotients are the
+terms from which the saturated de Rham–Witt complex is built.
 
 The proof follows Bhatt–Lurie–Mathew. Since the Bockstein comparison is a quasi-isomorphism, the
 Cartier condition says that `α_F` is a quasi-isomorphism modulo `p`. The décalage `E_p` preserves
@@ -48,10 +49,13 @@ term to the colimit is one too.
   complex is of Cartier type iff its Cartier map is an isomorphism of complexes.
 * `TauCeti.DieudonneComplex.IsCartierType.quasiIso_quotSMulTopMap_toNormalizedDecalage`: for `M`
   of Cartier type, `α_F : M ⟶ E_p(M)` is a quasi-isomorphism modulo `p`.
+* `TauCeti.DieudonneComplex.quasiIso_quotSMulTopMap_toSaturation_of_toDecalage`: if
+  `α_F : M ⟶ E_p(M)` is a quasi-isomorphism modulo `p`, then so is the saturation `M ⟶ Sat(M)`.
 * `TauCeti.DieudonneComplex.IsCartierType.quasiIso_quotSMulTopMap_toSaturation`: the Cartier
   criterion, `M / p ⟶ Sat(M) / p` is a quasi-isomorphism.
 * `TauCeti.DieudonneComplex.IsCartierType.quasiIso_quotSMulTopMap_pow_succ_toSaturation` and
-  `TauCeti.DieudonneComplex.IsCartierType.quasiIso_quotSMulTopToVerschiebungQuotient_saturation`:
+  (in the same namespace)
+  `quasiIso_quotSMulTopMap_toSaturation_comp_quotSMulTopToVerschiebungQuotient`:
   `M / pʳ ⟶ Sat(M) / pʳ` and `M / pʳ ⟶ W_r(Sat(M))` are quasi-isomorphisms for every `r ≥ 1`.
 
 ## References
@@ -179,17 +183,17 @@ private lemma quasiIso_quotSMulTopMap_decalageSequence_map
   | succ k ih => exact quasiIso_quotSMulTopMap_toDecalage_decalage _ ih
 
 /-- If `α_F : M ⟶ E_p(M)` is a quasi-isomorphism modulo `p`, then so is the saturation
-`M ⟶ Sat(M)`. -/
-private lemma quasiIso_quotSMulTopMap_toSaturation_of_toDecalage
-    [QuasiIso (quotSMulTopMap p (M.toDecalage hM).hom)] :
+`M ⟶ Sat(M)` (Bhatt–Lurie–Mathew, proof of Theorem 2.4.2). -/
+theorem quasiIso_quotSMulTopMap_toSaturation_of_toDecalage
+    (h : QuasiIso (quotSMulTopMap p (M.toDecalage hM).hom)) :
     QuasiIso (quotSMulTopMap p M.toSaturation.hom) := by
   -- `M ⟶ Sat(M)` is the leg at `0` of the colimit of the iterated décalages, and reduction modulo
   -- `p` commutes with this colimit.
   let G := M.decalageSequence hM ⋙ forget p
   have hι : QuasiIso (quotSMulTopMap p (colimit.ι G 0)) :=
-    quasiIso_ι_zero_of_isColimit
+    quasiIso_ι_of_isColimit_of_quasiIso_map_succ
       (isColimitMapCoconeQuotSMulTopFunctor p (colimit.isColimit G))
-      (quasiIso_quotSMulTopMap_decalageSequence_map hM)
+      fun k _ ↦ quasiIso_quotSMulTopMap_decalageSequence_map hM k
   have : IsIso (quotSMulTopMap p (M.saturationForgetIsoColimit hM).hom) :=
     inferInstanceAs (IsIso ((quotSMulTopFunctor _ p).map (M.saturationForgetIsoColimit hM).hom))
   rw [← quasiIso_iff_comp_right _ (quotSMulTopMap p (M.saturationForgetIsoColimit hM).hom),
@@ -207,7 +211,7 @@ theorem quasiIso_quotSMulTopMap_toSaturation : QuasiIso (quotSMulTopMap p M.toSa
   have : QuasiIso (quotSMulTopMap p (M.toDecalage hC.isSMulRegular).hom) := by
     rw [toDecalage_hom]
     exact hC.quasiIso_quotSMulTopMap_toNormalizedDecalage
-  quasiIso_quotSMulTopMap_toSaturation_of_toDecalage hC.isSMulRegular
+  quasiIso_quotSMulTopMap_toSaturation_of_toDecalage hC.isSMulRegular this
 
 /-- For a Dieudonné complex `M` of Cartier type, the saturation `M ⟶ Sat(M)` induces a
 quasi-isomorphism `M / pʳ ⟶ Sat(M) / pʳ` for every `r ≥ 1`. -/
@@ -219,7 +223,7 @@ theorem quasiIso_quotSMulTopMap_pow_succ_toSaturation (r : ℕ) :
 /-- For a Dieudonné complex `M` of Cartier type, the composite `M / pʳ ⟶ Sat(M) / pʳ ⟶ W_r(Sat(M))`
 of the reduction of the saturation and the projection to the finite Verschiebung quotient is a
 quasi-isomorphism for every `r ≥ 1`. -/
-theorem quasiIso_quotSMulTopToVerschiebungQuotient_saturation (r : ℕ) :
+theorem quasiIso_quotSMulTopMap_toSaturation_comp_quotSMulTopToVerschiebungQuotient (r : ℕ) :
     QuasiIso (quotSMulTopMap (p ^ (r + 1)) M.toSaturation.hom ≫
       M.isSaturated_saturation.quotSMulTopToVerschiebungQuotient (r + 1)) :=
   have := hC.quasiIso_quotSMulTopMap_pow_succ_toSaturation r
