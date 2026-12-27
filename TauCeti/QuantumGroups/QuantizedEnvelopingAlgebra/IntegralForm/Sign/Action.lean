@@ -19,6 +19,8 @@ class of `y` multiplies `Eᵢ^(n)` and `Fᵢ^(n)` by `(-1)^(n⟨αᵢ, y⟩)` an
 
 * `TauCeti.QuantizedEnvelopingAlgebra.integralFormSignAut D K`: the action of `Y / 2Y` on the
   integral form. It is also an instance of `MulSemiringAction`.
+* `TauCeti.QuantizedEnvelopingAlgebra.integralFormInclusion D K`: the inclusion of the integral form
+  as an equivariant ring homomorphism.
 
 ## Main results
 
@@ -79,9 +81,22 @@ theorem coe_signGroup_smul (g : SignGroup Y) (x : integralForm D K) :
       g • (x : QuantizedEnvelopingAlgebra D (laurentParameter K)) := by
   rw [integralForm_signGroup_smul_def, coe_integralFormSignAut, signGroup_smul_def]
 
+variable (D K) in
+/-- The inclusion of the integral form, as a ring homomorphism equivariant for the sign actions. -/
+def integralFormInclusion :
+    integralForm D K →+*[SignGroup Y] QuantizedEnvelopingAlgebra D (laurentParameter K) where
+  __ := (integralForm D K).subtype
+  map_smul' := coe_signGroup_smul
+
+@[simp]
+theorem integralFormInclusion_apply (x : integralForm D K) : integralFormInclusion D K x = x :=
+  (rfl)
+
+theorem integralFormInclusion_injective : Function.Injective (integralFormInclusion D K) :=
+  fun x y h => Subtype.ext (by simpa only [integralFormInclusion_apply] using h)
+
 instance integralForm_signGroup_smulCommClass :
-    SMulCommClass (SignGroup Y) ℤ[T;T⁻¹] (integralForm D K) where
-  smul_comm g a x := by
-    rw [integralForm_signGroup_smul_def, integralForm_signGroup_smul_def, map_smul]
+    SMulCommClass (SignGroup Y) ℤ[T;T⁻¹] (integralForm D K) :=
+  SMul.comp.smulCommClass (integralFormSignAut D K)
 
 end TauCeti.QuantizedEnvelopingAlgebra

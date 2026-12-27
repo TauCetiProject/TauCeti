@@ -9,6 +9,7 @@ public import Mathlib.GroupTheory.QuotientGroup.Defs
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Grading
 
 import TauCeti.Algebra.BigOperators.ZPow
+import TauCeti.GroupTheory.QuotientGroup.PowMonoidHom
 
 /-!
 # The sign action of the coweight lattice
@@ -48,9 +49,7 @@ abbrev SignGroup (Y : Type*) [AddCommGroup Y] : Type _ :=
 
 /-- Every element of `Y / 2Y` has square one. -/
 theorem signGroup_mul_self (g : SignGroup Y) : g * g = 1 := by
-  obtain ⟨y, rfl⟩ := QuotientGroup.mk_surjective g
-  rw [← QuotientGroup.mk_mul, QuotientGroup.eq_one_iff]
-  exact ⟨y, by rw [powMonoidHom_apply, pow_two]⟩
+  simpa only [pow_two] using QuotientGroup.pow_eq_one_quotient_range_powMonoidHom 2 g
 
 /-- The signs `(-1)^⟨αᵢ, y⟩` in a ring `R`, as a homomorphism on `Y / 2Y`. -/
 def rootSigns (D : CartanDatum ι X Y) (R : Type*) [Ring R] : SignGroup Y →* (ι → Rˣ) :=
@@ -72,10 +71,7 @@ theorem map_rootSigns (D : CartanDatum ι X Y) {R S : Type*} [Ring R] [Ring S] (
     (g : SignGroup Y) (i : ι) :
     Units.map (φ : R →* S) (rootSigns D R g i) = rootSigns D S g i := by
   obtain ⟨y, rfl⟩ := QuotientGroup.mk_surjective g
-  rw [rootSigns_mk, rootSigns_mk, map_zpow]
-  congr 1
-  ext
-  simp
+  rw [rootSigns_mk, rootSigns_mk, map_zpow, Units.map_neg_one φ]
 
 variable [DecidableEq ι] {D : CartanDatum ι X Y} {K : Type*} [Field K]
 
@@ -137,7 +133,7 @@ theorem signGroup_smul_def {q : K} (g : SignGroup Y) (x : QuantizedEnvelopingAlg
     g • x = signAut D q g x := (rfl)
 
 instance signGroup_smulCommClass (q : K) :
-    SMulCommClass (SignGroup Y) K (QuantizedEnvelopingAlgebra D q) where
-  smul_comm g c x := by rw [signGroup_smul_def, signGroup_smul_def, map_smul]
+    SMulCommClass (SignGroup Y) K (QuantizedEnvelopingAlgebra D q) :=
+  SMul.comp.smulCommClass (signAut D q)
 
 end TauCeti.QuantizedEnvelopingAlgebra

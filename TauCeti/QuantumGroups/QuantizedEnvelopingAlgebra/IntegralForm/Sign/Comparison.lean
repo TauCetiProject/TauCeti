@@ -65,20 +65,9 @@ namespace TauCeti.QuantizedEnvelopingAlgebra
 variable {ι X Y : Type*} [AddCommGroup X] [AddCommGroup Y] [DecidableEq ι] {D : CartanDatum ι X Y}
   {K L : Type*} [Field K] [Field L] [Algebra ℤ[T;T⁻¹] K] [Algebra ℤ[T;T⁻¹] L]
 
-variable (D L) in
-/-- The inclusion of the integral form, as a ring homomorphism equivariant for the sign actions. -/
-def integralFormInclusion :
-    integralForm D L →+*[SignGroup Y] QuantizedEnvelopingAlgebra D (laurentParameter L) where
-  __ := (integralForm D L).subtype
-  map_smul' := coe_signGroup_smul
-
-@[simp]
-theorem integralFormInclusion_apply (x : integralForm D L) : integralFormInclusion D L x = x :=
-  (rfl)
-
 private theorem mapRingHom_inclusion_injective :
     Function.Injective (SkewMonoidAlgebra.mapRingHom (integralFormInclusion D L)) :=
-  mapRingHom_injective Subtype.val_injective
+  mapRingHom_injective integralFormInclusion_injective
 
 private theorem coe_intCast_smul (c : ℤ) (x : integralForm D L) :
     ((c • x : integralForm D L) : QuantizedEnvelopingAlgebra D (laurentParameter L)) =
