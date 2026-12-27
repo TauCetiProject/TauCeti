@@ -7,7 +7,7 @@ module
 
 public import TauCeti.CategoryTheory.SmallObject.LocallyPresentable
 public import TauCeti.CategoryTheory.Comma.Arrow.Basic
-public import TauCeti.CategoryTheory.Limits.Shapes.Products
+public import Mathlib.CategoryTheory.Limits.EssentiallySmall
 public import TauCeti.CategoryTheory.Presentable.AccessibleColimits
 public import TauCeti.CategoryTheory.Presentable.ShrinkYoneda
 public import Mathlib.CategoryTheory.Presentable.Comma
@@ -38,7 +38,7 @@ result.
 
 public section
 
-universe w v u
+universe w v u uι
 
 namespace CategoryTheory
 
@@ -50,11 +50,14 @@ open MorphismProperty
 
 variable {C : Type u} [Category.{v} C]
 
-
+/-- Mathlib's `hasCoproductsOfShape_of_small` with a hypothesis on all colimits of size `w`, for
+use as a local instance. The hypothesis of the original is a family of coproduct instances, so as
+an instance it would apply to its own hypothesis again and the search would not end. -/
+private lemma hasColimitsOfShape_discrete_of_small {ι : Type*} [Small.{w} ι]
+    [HasColimitsOfSize.{w, w} C] : HasColimitsOfShape (Discrete ι) C :=
+  hasCoproductsOfShape_of_small.{w} C ι
 
 section OneStep
-
-universe uι
 
 variable {ι : Type uι} [Small.{w} ι] {A B : ι → C} (f : ∀ i, A i ⟶ B i)
   [LocallySmall.{w} C] [HasColimitsOfSize.{w, w} C]
@@ -63,7 +66,7 @@ variable {ι : Type uι} [Small.{w} ι] {A B : ι → C} (f : ∀ i, A i ⟶ B i
 private noncomputable abbrev squareRepresentable (i : ι) : Arrow C ⥤ Type w :=
   shrinkCoyoneda.{w}.obj (op (Arrow.mk (f i)))
 
-attribute [local instance] Limits.hasColimitsOfShape_discrete_index
+attribute [local instance] hasColimitsOfShape_discrete_of_small
 
 /-- The coproduct of copies of a family of objects indexed by shrunken square types. -/
 private noncomputable abbrev cellCoproduct (X : ι → C) : Arrow C ⥤ C :=
@@ -208,7 +211,6 @@ private noncomputable def cellCoproductIso (X : ι → C) :
     apply FunctorObjIndex.ext <;>
       simp [squaresEquiv])
 
-
 /-- The family of upper maps in the one-step pushouts is natural. -/
 private noncomputable def squareCoproductTop : squareCoproduct f A ⟶ Arrow.leftFunc where
   app π := functorObjTop f π.hom
@@ -258,7 +260,6 @@ private noncomputable def isColimitOneStepPushoutCocone :
   apply (PushoutCocone.isColimitMapCoconeEquiv _ _).invFun
   exact (functorObj_isPushout f π.hom).isColimit
 
-
 end OneStep
 
 private lemma isCardinalAccessible_arrowLeftFunc (κ : Cardinal.{w}) [Fact κ.IsRegular]
@@ -276,7 +277,7 @@ variable {ι : Type uι} [Small.{w} ι] {A B : ι → C} (f : ∀ i, A i ⟶ B i
   (κ : Cardinal.{w}) [Fact κ.IsRegular]
   [∀ i, IsCardinalPresentable (A i) κ] [∀ i, IsCardinalPresentable (B i) κ]
 
-attribute [local instance] Limits.hasColimitsOfShape_discrete_index
+attribute [local instance] hasColimitsOfShape_discrete_of_small
 attribute [local instance] hasColimitsOfShape_functorObjIndex
 
 /-- The square coproduct of copies of a fixed family is accessible when both endpoints of every
@@ -345,7 +346,6 @@ lemma isCardinalAccessible_oneStep : (functor f).IsCardinalAccessible κ := by
 
 end AccessibleOneStep
 
-
 section IterationAccessibility
 
 variable (I : MorphismProperty C) (κ κ' : Cardinal.{w}) [Fact κ.IsRegular]
@@ -354,7 +354,7 @@ variable (I : MorphismProperty C) (κ κ' : Cardinal.{w}) [Fact κ.IsRegular]
   [∀ f : I.toSet, IsCardinalPresentable f.val.left κ']
   [∀ f : I.toSet, IsCardinalPresentable f.val.right κ']
 
-attribute [local instance] Limits.hasColimitsOfShape_discrete_index
+attribute [local instance] hasColimitsOfShape_discrete_of_small
 attribute [local instance] hasColimitsOfShape_functorObjIndex
 
 /-- Every stage of the small-object iteration is accessible. -/
@@ -413,7 +413,6 @@ lemma isCardinalAccessible_iterationCompLeft :
 end IterationAccessibility
 
 end SmallObject
-
 
 namespace MorphismProperty
 

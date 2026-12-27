@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.CategoryTheory.Limits.Shapes.Products
-public import Mathlib.CategoryTheory.Limits.EssentiallySmall
 public import Mathlib.CategoryTheory.Limits.Shapes.ZeroMorphisms
 public import Mathlib.Algebra.Homology.ShortComplex.Exact
 public import Mathlib.Algebra.Group.End
@@ -116,8 +115,7 @@ outside of which every summand is initial gives a colimit cofan
 (`Sigma.compIsoOfInjectiveOfIsInitial`). So a category with an initial object and coproducts indexed
 by `J` has coproducts indexed by any type which embeds in `J`
 (`hasCoproductsOfShape_of_injective`), for instance binary coproducts if it has coproducts indexed
-by `ℕ`. A `w`-small index type similarly has coproducts in any `w`-cocomplete category
-(`hasColimitsOfShape_discrete_index`).
+by `ℕ`.
 
 A morphism `Sigma.desc F` out of a coproduct is an isomorphism exactly when the morphism out of
 the coproduct of the family reindexed along an equivalence of index types is
@@ -488,11 +486,6 @@ end IsColimit
 end CategoryTheory.Limits.Cofan
 
 namespace CategoryTheory.Limits
-
-/-- A `w`-small index type has discrete coproducts in a `w`-cocomplete category. -/
-lemma hasColimitsOfShape_discrete_index.{w, v, u, uι} {C : Type u} [Category.{v} C] (ι : Type uι)
-    [Small.{w} ι] [HasColimitsOfSize.{w, w} C] : HasColimitsOfShape (Discrete ι) C :=
-  hasCoproductsOfShape_of_small.{w} C ι
 
 /-- A category with an initial object and coproducts indexed by `J` has coproducts indexed by any
 type `K` which embeds in `J`: extend a family by the initial object. -/
