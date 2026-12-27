@@ -62,6 +62,11 @@ depends continuously, and over `ℝ` or `ℂ` real-smoothly, on `κ`.
   `ContinuousLinearMap.gramProjection_inner_eq_zero`), continuous and real `C^n` in `κ`
   (`ContinuousLinearMap.continuousAt_gramProjection`,
   `ContinuousLinearMap.contDiffAt_gramProjection`).
+* `LinearMap.starProjection_range_apply`, `LinearMap.starProjection_range_comp`,
+  `LinearMap.starProjection_orthogonal_range_apply`,
+  `LinearMap.starProjection_orthogonal_range_comp`: the orthogonal projection onto the range of a
+  linear map fixes its values and left-composition, and the orthogonal-complement projection kills
+  them (with `ContinuousLinearMap` specializations).
 * `LinearMap.finrank_orthogonal_range_of_injective`: the dimension of the orthogonal
   complement of the range of an injective operator.
 * `Submodule.starProjection_inverse_apply`: if the compression to `W` of the orthogonal projection
@@ -97,6 +102,42 @@ differentials are injective only on the planes concerned.
 public section
 
 open Function Filter Topology
+
+section LinearMapRange
+
+variable {𝕜 F V : Type*} [RCLike 𝕜] [AddCommMonoid F] [Module 𝕜 F]
+  [NormedAddCommGroup V] [InnerProductSpace 𝕜 V]
+
+namespace LinearMap
+
+/-- The orthogonal projection onto the range of `B` fixes every value of `B`. -/
+@[simp]
+theorem starProjection_range_apply (B : F →ₗ[𝕜] V) [(range B).HasOrthogonalProjection] (x : F) :
+    (range B).starProjection (B x) = B x :=
+  Submodule.starProjection_eq_self_iff.2 (mem_range_self B x)
+
+/-- The orthogonal projection onto the complement of the range of `B` kills every value of `B`. -/
+theorem starProjection_orthogonal_range_apply (B : F →ₗ[𝕜] V) [(range B).HasOrthogonalProjection]
+    (x : F) : (range B)ᗮ.starProjection (B x) = 0 :=
+  Submodule.starProjection_orthogonal_apply_eq_zero (mem_range_self B x)
+
+/-- A linear map followed by the orthogonal projection onto its range is unchanged. -/
+@[simp]
+theorem starProjection_range_comp (B : F →ₗ[𝕜] V) [(range B).HasOrthogonalProjection] :
+    (range B).starProjection.toLinearMap ∘ₗ B = B :=
+  LinearMap.ext (starProjection_range_apply B)
+
+/-- A linear map followed by the orthogonal projection onto the complement of its range is
+zero. -/
+@[simp]
+theorem starProjection_orthogonal_range_comp (B : F →ₗ[𝕜] V)
+    [(range B).HasOrthogonalProjection] :
+    (range B)ᗮ.starProjection.toLinearMap ∘ₗ B = 0 :=
+  LinearMap.ext (starProjection_orthogonal_range_apply B)
+
+end LinearMap
+
+end LinearMapRange
 
 namespace ContinuousLinearMap
 
@@ -303,26 +344,24 @@ variable [AddCommMonoid F] [Module 𝕜 F] [TopologicalSpace F]
 @[simp]
 theorem starProjection_range_apply (B : F →L[𝕜] V) [B.range.HasOrthogonalProjection] (x : F) :
     B.range.starProjection (B x) = B x :=
-  Submodule.starProjection_eq_self_iff.2 (LinearMap.mem_range_self (B : F →ₗ[𝕜] V) x)
+  LinearMap.starProjection_range_apply (B : F →ₗ[𝕜] V) x
 
 /-- The orthogonal projection onto the complement of the range of `B` kills every value of `B`. -/
 theorem starProjection_orthogonal_range_apply (B : F →L[𝕜] V) [B.range.HasOrthogonalProjection]
     (x : F) : B.rangeᗮ.starProjection (B x) = 0 :=
-  Submodule.starProjection_orthogonal_apply_eq_zero (LinearMap.mem_range_self (B : F →ₗ[𝕜] V) x)
+  LinearMap.starProjection_orthogonal_range_apply (B : F →ₗ[𝕜] V) x
 
 /-- An operator followed by the orthogonal projection onto its range is unchanged. -/
 @[simp]
 theorem starProjection_range_comp (B : F →L[𝕜] V) [B.range.HasOrthogonalProjection] :
-    B.range.starProjection ∘L B = B := by
-  ext x
-  simp
+    B.range.starProjection ∘L B = B :=
+  coe_inj.mp (LinearMap.starProjection_range_comp (B : F →ₗ[𝕜] V))
 
 /-- An operator followed by the orthogonal projection onto the complement of its range is zero. -/
 @[simp]
 theorem starProjection_orthogonal_range_comp (B : F →L[𝕜] V) [B.range.HasOrthogonalProjection] :
-    B.rangeᗮ.starProjection ∘L B = 0 := by
-  ext x
-  simp
+    B.rangeᗮ.starProjection ∘L B = 0 :=
+  coe_inj.mp (LinearMap.starProjection_orthogonal_range_comp (B : F →ₗ[𝕜] V))
 
 end Range
 
