@@ -28,10 +28,9 @@ for instance the means against the closed unit ball of `L∞(μ)`. Such a family
 situations, with explicit constants, for every field-symmetric coefficient law, such as uniform
 signs or phases (R-bounds) or standard Gaussians (γ-bounds).
 
-* `TauCeti.RBounded.familyBound_le_lintegral_eNorm_of_forall_eq_integral_smul`: if the orbits
-  `t ↦ A(t) x` are almost everywhere strongly measurable, then at every equal moment
-  `1 ≤ p ≤ ∞` the family bound of `T` is at most `∫⁻ ‖A(t)‖ₑ dμ`. The operator norm need not be
-  measurable, so any integrable majorant of `‖A(t)‖` gives a bound.
+* `TauCeti.RBounded.familyBound_le_lintegral_eNorm_of_forall_eq_integral_smul`: at every equal
+  moment `1 ≤ p ≤ ∞` the family bound of `T` is at most `∫⁻ ‖A(t)‖ₑ dμ`. The operator norm need not
+  be measurable, so any integrable majorant of `‖A(t)‖` gives a bound.
 * `TauCeti.RBounded.familyBound_one_le_of_forall_eq_integral_smul`: if the orbits are almost
   everywhere strongly measurable with `∫ ‖A(t) x‖ dμ ≤ C ‖x‖`, then the family bound from any
   input moment `1 ≤ q` to the output moment `1` is at most `C`. No bound on the operator norms is
@@ -50,7 +49,8 @@ If the weights are indicators, so that `F x` is an integral over a measurable se
 for every coefficient law invariant under negation, such as signs with complex scalars.
 
 * `TauCeti.RBounded.familyBound_le_lintegral_eNorm_of_forall_eq_setIntegral`: the bound
-  `∫⁻ ‖A(t)‖ₑ dμ` for the integrals `F x = ∫ t in s, A(t) x dμ(t)`.
+  `∫⁻ ‖A(t)‖ₑ dμ` for the integrals `F x = ∫ t in s, A(t) x dμ(t)`. Here the law need only be
+  σ-finite.
 * `TauCeti.RBounded.familyBound_one_le_eNorm_of_forall_eq_setIntegral`: the bound `‖D‖` at output
   moment `1` for the integrals `F x = ∫ t in s, (D x)(t) dμ(t)`.
 
@@ -81,24 +81,12 @@ variable {Ω 𝕜 X Y : Type*} [MeasurableSpace Ω] {μ : Measure Ω} [RCLike �
 
 omit [IsProbabilityMeasure ν] in
 /-- If every finite test of `T` at moment `p` is at most the integral of the tests of the values of
-`A`, then the family bound of `T` at equal moments `p` is at most `∫⁻ ‖A t‖ₑ dμ`. The tests need
-only be bounded when the orbits of `A` are integrable. -/
+`A`, then the family bound of `T` at equal moments `p` is at most `∫⁻ ‖A t‖ₑ dμ`. -/
 private theorem familyBound_le_lintegral_eNorm_of_forall_lawNorm_le {A : Ω → X →L[𝕜] Y}
-    (hA : ∀ x, AEStronglyMeasurable (fun t ↦ A t x) μ)
-    (hT : (∀ x, Integrable (fun t ↦ A t x) μ) → ∀ (k : ℕ) (F : Fin k → X →L[𝕜] Y),
-      (∀ i, F i ∈ T) → ∀ x : Fin k → X,
-        lawNorm ν p (fun i ↦ F i (x i)) ≤ ∫⁻ t, lawNorm ν p (fun i ↦ A t (x i)) ∂μ) :
+    (hT : ∀ (k : ℕ) (F : Fin k → X →L[𝕜] Y), (∀ i, F i ∈ T) → ∀ x : Fin k → X,
+      lawNorm ν p (fun i ↦ F i (x i)) ≤ ∫⁻ t, lawNorm ν p (fun i ↦ A t (x i)) ∂μ) :
     familyBound ν p p T ≤ ∫⁻ t, ‖A t‖ₑ ∂μ := by
-  rcases eq_or_ne (∫⁻ t, ‖A t‖ₑ ∂μ) ∞ with h | h
-  · exact h ▸ le_top
-  -- Every orbit is integrable, with the operator norm as a majorant.
-  have hint (x : X) : Integrable (fun t ↦ A t x) μ := by
-    refine ⟨hA x, ?_⟩
-    calc ∫⁻ t, ‖A t x‖ₑ ∂μ ≤ ∫⁻ t, ‖A t‖ₑ * ‖x‖ₑ ∂μ :=
-          lintegral_mono fun t ↦ (A t).le_opENorm x
-      _ = (∫⁻ t, ‖A t‖ₑ ∂μ) * ‖x‖ₑ := lintegral_mul_const' _ _ eNorm_ne_top
-      _ < ∞ := ENNReal.mul_lt_top h.lt_top eNorm_lt_top
-  refine familyBound_le_of_forall_of_ne_top fun k F hF x hx ↦ (hT hint k F hF x).trans ?_
+  refine familyBound_le_of_forall_of_ne_top fun k F hF x hx ↦ (hT k F hF x).trans ?_
   calc ∫⁻ t, lawNorm ν p (fun i ↦ A t (x i)) ∂μ ≤ ∫⁻ t, ‖A t‖ₑ * lawNorm ν p x ∂μ := by
         refine lintegral_mono fun t ↦ ?_
         have h := (A t).toLinearMap.lawNorm_comp_le (ν := ν) (s := p) (A t).le_opNorm x
@@ -128,34 +116,33 @@ private theorem familyBound_one_le_eNorm_of_forall_lawNorm_le (hq : 1 ≤ q) (D 
 variable [NormedSpace ℝ Y]
 
 /-- **Integral means against bounded weights under a norm majorant.** Let the operators of `T` be
-integral means `F x = ∫ φ(t) • A(t) x dμ(t)` of an operator field `A` with almost everywhere
-strongly measurable orbits, against weights with `‖φ‖ ≤ 1` almost everywhere. Then at every
-equal moment `1 ≤ p ≤ ∞` and for every field-symmetric coefficient law, the family bound of
-`T` is at most `∫⁻ ‖A(t)‖ₑ dμ`. The measure is arbitrary and the operator norm need not be
-measurable. -/
+integral means `F x = ∫ φ(t) • A(t) x dμ(t)` of an operator field `A` against weights with
+`‖φ‖ ≤ 1` almost everywhere. Then at every equal moment `1 ≤ p ≤ ∞` and for every field-symmetric
+coefficient law, the family bound of `T` is at most `∫⁻ ‖A(t)‖ₑ dμ`. The measure is arbitrary, and
+neither the orbits of `A` nor its operator norm need be measurable. -/
 theorem familyBound_le_lintegral_eNorm_of_forall_eq_integral_smul (hν : SymmetricLaw 𝕜 id ν)
     (hp : 1 ≤ p) {A : Ω → X →L[𝕜] Y}
-    (hA : ∀ x, AEStronglyMeasurable (fun t ↦ A t x) μ)
-    (hT : ∀ F ∈ T, ∃ φ : Ω → 𝕜, AEStronglyMeasurable φ μ ∧ (∀ᵐ t ∂μ, ‖φ t‖ ≤ 1) ∧
+    (hT : ∀ F ∈ T, ∃ φ : Ω → 𝕜, (∀ᵐ t ∂μ, ‖φ t‖ ≤ 1) ∧
       ∀ x, F x = ∫ t, φ t • A t x ∂μ) :
     familyBound ν p p T ≤ ∫⁻ t, ‖A t‖ₑ ∂μ := by
-  refine familyBound_le_lintegral_eNorm_of_forall_lawNorm_le hA fun hint k F hF x ↦ ?_
-  choose φ hφm hφ hFφ using fun i ↦ hT (F i) (hF i)
+  refine familyBound_le_lintegral_eNorm_of_forall_lawNorm_le fun k F hF x ↦ ?_
+  choose φ hφ hFφ using fun i ↦ hT (F i) (hF i)
   simpa only [hFφ, ENNReal.coe_one, one_mul] using
-    lawNorm_integral_smul_le_lintegral_lawNorm hν hp (M := 1) (fun i ↦ hint (x i)) hφm hφ
+    lawNorm_integral_smul_le_lintegral_lawNorm hν hp (M := 1) (fun i t ↦ A t (x i)) hφ
 
+omit [IsProbabilityMeasure ν] in
 /-- **Integrals over sets under a norm majorant.** Let the operators of `T` be integrals
-`F x = ∫ t in s, A t x ∂μ` over null measurable sets `s` of an operator field `A` with almost
-everywhere strongly measurable orbits. Then at every equal moment `1 ≤ p ≤ ∞` and for every
-coefficient law invariant under negation, the family bound of `T` is at most `∫⁻ ‖A t‖ₑ dμ`. The
-measure is arbitrary and the operator norm need not be measurable. -/
-theorem familyBound_le_lintegral_eNorm_of_forall_eq_setIntegral [ν.IsNegInvariant] (hp : 1 ≤ p)
-    {A : Ω → X →L[𝕜] Y} (hA : ∀ x, AEStronglyMeasurable (fun t ↦ A t x) μ)
+`F x = ∫ t in s, A t x ∂μ` over null measurable sets `s` of an operator field `A`. Then at every
+equal moment `1 ≤ p ≤ ∞` and for every σ-finite coefficient law invariant under negation, the family
+bound of `T` is at most `∫⁻ ‖A t‖ₑ dμ`. The measure `μ` is arbitrary, and neither the orbits of `A`
+nor its operator norm need be measurable. -/
+theorem familyBound_le_lintegral_eNorm_of_forall_eq_setIntegral [SigmaFinite ν]
+    [ν.IsNegInvariant] (hp : 1 ≤ p) {A : Ω → X →L[𝕜] Y}
     (hT : ∀ F ∈ T, ∃ s : Set Ω, NullMeasurableSet s μ ∧ ∀ x, F x = ∫ t in s, A t x ∂μ) :
     familyBound ν p p T ≤ ∫⁻ t, ‖A t‖ₑ ∂μ := by
-  refine familyBound_le_lintegral_eNorm_of_forall_lawNorm_le hA fun hint k F hF x ↦ ?_
+  refine familyBound_le_lintegral_eNorm_of_forall_lawNorm_le fun k F hF x ↦ ?_
   choose s hs hFs using fun i ↦ hT (F i) (hF i)
-  simpa only [hFs] using lawNorm_setIntegral_le_lintegral_lawNorm hp (fun i ↦ hint (x i)) hs
+  simpa only [hFs] using lawNorm_setIntegral_le_lintegral_lawNorm hp (fun i t ↦ A t (x i)) hs
 
 /-- **Integral means against bounded weights of a map into `L¹`.** Let `D : X → L¹(μ; Y)` be a
 bounded operator and let the operators of `T` be integral means `F x = ∫ φ(t) • (D x)(t) dμ(t)`
@@ -164,14 +151,13 @@ the family bound of `T` from any input moment `1 ≤ q` to the output moment `1`
 The measure is arbitrary, and `D` need not come from a field of operators `X →L[𝕜] Y`. -/
 theorem familyBound_one_le_eNorm_of_forall_eq_integral_smul (hν : SymmetricLaw 𝕜 id ν)
     (hq : 1 ≤ q) (D : X →L[𝕜] Lp Y 1 μ)
-    (hT : ∀ F ∈ T, ∃ φ : Ω → 𝕜, AEStronglyMeasurable φ μ ∧ (∀ᵐ t ∂μ, ‖φ t‖ ≤ 1) ∧
+    (hT : ∀ F ∈ T, ∃ φ : Ω → 𝕜, (∀ᵐ t ∂μ, ‖φ t‖ ≤ 1) ∧
       ∀ x, F x = ∫ t, φ t • D x t ∂μ) :
     familyBound ν 1 q T ≤ ‖D‖ₑ := by
   refine familyBound_one_le_eNorm_of_forall_lawNorm_le hq D fun k F hF x ↦ ?_
-  choose φ hφm hφ hFφ using fun i ↦ hT (F i) (hF i)
+  choose φ hφ hFφ using fun i ↦ hT (F i) (hF i)
   simpa only [hFφ, ENNReal.coe_one, one_mul] using
-    lawNorm_integral_smul_le_lintegral_lawNorm hν le_rfl (M := 1)
-      (fun i ↦ L1.integrable_coeFn (D (x i))) hφm hφ
+    lawNorm_integral_smul_le_lintegral_lawNorm hν le_rfl (M := 1) (fun i ↦ ⇑(D (x i))) hφ
 
 /-- **Integrals over sets of a map into `L¹`.** Let `D : X → L¹(μ; Y)` be a bounded operator and let
 the operators of `T` be integrals `F x = ∫ t in s, D x t ∂μ` over null measurable sets `s`. Then for
@@ -184,8 +170,7 @@ theorem familyBound_one_le_eNorm_of_forall_eq_setIntegral [ν.IsNegInvariant] (h
     familyBound ν 1 q T ≤ ‖D‖ₑ := by
   refine familyBound_one_le_eNorm_of_forall_lawNorm_le hq D fun k F hF x ↦ ?_
   choose s hs hFs using fun i ↦ hT (F i) (hF i)
-  simpa only [hFs] using lawNorm_setIntegral_le_lintegral_lawNorm le_rfl
-    (fun i ↦ L1.integrable_coeFn (D (x i))) hs
+  simpa only [hFs] using lawNorm_setIntegral_le_lintegral_lawNorm le_rfl (fun i ↦ ⇑(D (x i))) hs
 
 /-- **Integral means against bounded weights of a map into `L¹`, at higher moments.** Under the
 hypotheses of `TauCeti.RBounded.familyBound_one_le_eNorm_of_forall_eq_integral_smul`, a moment
@@ -193,7 +178,7 @@ comparison `MomentBound ν Y p 1 a` on the output space bounds the family bound 
 means from any input moment `1 ≤ q` to the output moment `p` by `a * ‖D‖`. -/
 theorem familyBound_le_mul_eNorm_of_forall_eq_integral_smul (hν : SymmetricLaw 𝕜 id ν)
     (hq : 1 ≤ q) {a : ℝ≥0} (ha : MomentBound ν Y p 1 a) (D : X →L[𝕜] Lp Y 1 μ)
-    (hT : ∀ F ∈ T, ∃ φ : Ω → 𝕜, AEStronglyMeasurable φ μ ∧ (∀ᵐ t ∂μ, ‖φ t‖ ≤ 1) ∧
+    (hT : ∀ F ∈ T, ∃ φ : Ω → 𝕜, (∀ᵐ t ∂μ, ‖φ t‖ ≤ 1) ∧
       ∀ x, F x = ∫ t, φ t • D x t ∂μ) :
     familyBound ν p q T ≤ a * ‖D‖ₑ :=
   (familyBound_le_mul_familyBound_of_momentBound ha).trans <|
@@ -209,7 +194,7 @@ is needed. -/
 theorem familyBound_one_le_of_forall_eq_integral_smul (hν : SymmetricLaw 𝕜 id ν) (hq : 1 ≤ q)
     {A : Ω → X →L[𝕜] Y} (hA : ∀ x, AEStronglyMeasurable (fun t ↦ A t x) μ) {C : ℝ≥0∞}
     (hC : ∀ x, ∫⁻ t, ‖A t x‖ₑ ∂μ ≤ C * ‖x‖ₑ)
-    (hT : ∀ F ∈ T, ∃ φ : Ω → 𝕜, AEStronglyMeasurable φ μ ∧ (∀ᵐ t ∂μ, ‖φ t‖ ≤ 1) ∧
+    (hT : ∀ F ∈ T, ∃ φ : Ω → 𝕜, (∀ᵐ t ∂μ, ‖φ t‖ ≤ 1) ∧
       ∀ x, F x = ∫ t, φ t • A t x ∂μ) :
     familyBound ν 1 q T ≤ C := by
   rcases eq_or_ne C ∞ with rfl | hCtop
@@ -224,8 +209,8 @@ theorem familyBound_one_le_of_forall_eq_integral_smul (hν : SymmetricLaw 𝕜 i
       ENNReal.toReal_mono (ENNReal.mul_ne_top hCtop eNorm_ne_top) (hC v)
   let D : X →L[𝕜] Lp Y 1 μ := (orbitLp A hint).mkContinuous C.toReal hJ
   refine (familyBound_one_le_eNorm_of_forall_eq_integral_smul hν hq D fun F hF ↦ ?_).trans ?_
-  · obtain ⟨φ, hφm, hφ, hFφ⟩ := hT F hF
-    refine ⟨φ, hφm, hφ, fun x ↦ (hFφ x).trans (integral_congr_ae ?_)⟩
+  · obtain ⟨φ, hφ, hFφ⟩ := hT F hF
+    refine ⟨φ, hφ, fun x ↦ (hFφ x).trans (integral_congr_ae ?_)⟩
     filter_upwards [coeFn_orbitLp A hint x] with t ht
     exact congrArg (φ t • ·) ht.symm
   · rw [← ofReal_norm]
@@ -240,7 +225,7 @@ theorem familyBound_le_mul_of_forall_eq_integral_smul (hν : SymmetricLaw 𝕜 i
     {a : ℝ≥0} (ha : MomentBound ν Y p 1 a) {A : Ω → X →L[𝕜] Y}
     (hA : ∀ x, AEStronglyMeasurable (fun t ↦ A t x) μ) {C : ℝ≥0∞}
     (hC : ∀ x, ∫⁻ t, ‖A t x‖ₑ ∂μ ≤ C * ‖x‖ₑ)
-    (hT : ∀ F ∈ T, ∃ φ : Ω → 𝕜, AEStronglyMeasurable φ μ ∧ (∀ᵐ t ∂μ, ‖φ t‖ ≤ 1) ∧
+    (hT : ∀ F ∈ T, ∃ φ : Ω → 𝕜, (∀ᵐ t ∂μ, ‖φ t‖ ≤ 1) ∧
       ∀ x, F x = ∫ t, φ t • A t x ∂μ) :
     familyBound ν p q T ≤ a * C :=
   (familyBound_le_mul_familyBound_of_momentBound ha).trans <|
@@ -254,7 +239,7 @@ norm of the orbit map, from any input moment `1 ≤ q` to the output moment `p`.
 theorem familyBound_le_mul_eNorm_orbitLpCLM [CompleteSpace X] [CompleteSpace Y]
     (hν : SymmetricLaw 𝕜 id ν) (hq : 1 ≤ q) {a : ℝ≥0} (ha : MomentBound ν Y p 1 a)
     {A : Ω → X →L[𝕜] Y} (hA : ∀ x, MemLp (fun t ↦ A t x) 1 μ)
-    (hT : ∀ F ∈ T, ∃ φ : Ω → 𝕜, AEStronglyMeasurable φ μ ∧ (∀ᵐ t ∂μ, ‖φ t‖ ≤ 1) ∧
+    (hT : ∀ F ∈ T, ∃ φ : Ω → 𝕜, (∀ᵐ t ∂μ, ‖φ t‖ ≤ 1) ∧
       ∀ x, F x = ∫ t, φ t • A t x ∂μ) :
     familyBound ν p q T ≤ a * ‖orbitLpCLM A hA‖ₑ := by
   refine familyBound_le_mul_of_forall_eq_integral_smul hν hq ha

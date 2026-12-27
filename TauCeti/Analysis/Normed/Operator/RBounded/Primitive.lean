@@ -24,7 +24,7 @@ Let `f : ℝ → X →L[𝕜] Y` be a field of bounded operators whose orbits ar
 
 `f t x = L x + ∫ s in I ∩ (-∞, t), D x s` for `t ∈ I`.
 
-This file bounds the range `f '' I` for every coefficient law invariant under negation, such as
+This file bounds the range `f '' I` for every probability law invariant under negation, such as
 uniform signs or phases (R-bounds) or standard Gaussians (γ-bounds), at equal moments `1 ≤ p`. The
 law need not be invariant under all unit scalars, so real signs are allowed for complex spaces.
 
@@ -32,7 +32,8 @@ law need not be invariant under all unit scalars, so real signs are allowed for 
   operator and `a` compares the moments `p` and `1` of random sums in `Y`, the bound is
   `‖L‖ + a * ‖D‖`.
 * `TauCeti.RBounded.familyBound_image_le_eNorm_add_lintegral_eNorm`: if `D x s = G s x` for a field
-  `G` of bounded operators, the bound is `‖L‖ + ∫ ‖G s‖ ds`, without a moment comparison.
+  `G` of bounded operators, the bound is `‖L‖ + ∫ ‖G s‖ ds`, without a moment comparison and also
+  for σ-finite laws.
 
 Between Banach spaces the operators `L` and `D` need not be given in advance. Suppose that the
 moments `p` and `1` of random sums in `Y` are comparable, that is, `MomentBound ν Y p 1 a` for some
@@ -95,18 +96,19 @@ theorem familyBound_image_le_eNorm_add_mul_eNorm (hp : 1 ≤ p) {a : ℝ≥0}
       (familyBound_one_le_eNorm_of_forall_eq_setIntegral hp D
         (exists_set_of_forall_eq_add_setIntegral h)) _
 
+omit [IsProbabilityMeasure ν] in
 /-- **The range of a field of operators with an operator-valued derivative.** Let `G` be a field of
-bounded operators with almost everywhere strongly measurable orbits and
-`f t x = L x + ∫ s in I ∩ (-∞, t), G s x ∂μ` for `t ∈ I`. Then for every coefficient law invariant
-under negation and `1 ≤ p`, the family bound of `f '' I` at equal moments `p` is at most
-`‖L‖ + ∫⁻ s in I, ‖G s‖ₑ ∂μ`. The operator norm of `G` need not be measurable. -/
-theorem familyBound_image_le_eNorm_add_lintegral_eNorm (hp : 1 ≤ p) {G : ℝ → X →L[𝕜] Y}
-    (hG : ∀ x, AEStronglyMeasurable (fun s ↦ G s x) (μ.restrict I))
+bounded operators with `f t x = L x + ∫ s in I ∩ (-∞, t), G s x ∂μ` for `t ∈ I`. Then for every
+σ-finite coefficient law invariant under negation and `1 ≤ p`, the family bound of `f '' I` at equal
+moments `p` is at most `‖L‖ + ∫⁻ s in I, ‖G s‖ₑ ∂μ`. Neither the orbits of `G` nor its operator norm
+need be measurable. -/
+theorem familyBound_image_le_eNorm_add_lintegral_eNorm [SigmaFinite ν] (hp : 1 ≤ p)
+    {G : ℝ → X →L[𝕜] Y}
     (h : ∀ x, ∀ t ∈ I, f t x = L x + ∫ s in I ∩ Iio t, G s x ∂μ) :
     familyBound ν p p (f '' I) ≤ ‖L‖ₑ + ∫⁻ s in I, ‖G s‖ₑ ∂μ :=
   (familyBound_le_eNorm_add_familyBound_image_sub hp L).trans <| by
     gcongr
-    exact familyBound_le_lintegral_eNorm_of_forall_eq_setIntegral hp hG
+    exact familyBound_le_lintegral_eNorm_of_forall_eq_setIntegral hp
       (exists_set_of_forall_eq_add_setIntegral h)
 
 variable [CompleteSpace X] [CompleteSpace Y]
