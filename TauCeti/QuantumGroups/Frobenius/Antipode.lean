@@ -8,7 +8,7 @@ module
 public import TauCeti.QuantumGroups.Frobenius.ModifiedDatum
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.TypeOne.Dual
 import TauCeti.QuantumGroups.Frobenius.SerreRelation
-import TauCeti.QuantumGroups.QuantumInteger.RootOfUnity.Sign
+import TauCeti.RingTheory.RootsOfUnity.Sign
 
 /-!
 # The antipode on weights in the modified lattice

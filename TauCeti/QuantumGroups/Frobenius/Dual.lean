@@ -97,7 +97,9 @@ theorem dualEquiv_contractionDualEquiv_symm_apply (hG : {μ | G.dualPiece μ ≠
     (G.coe_contractDualEquiv_symm_apply hG (D.modifiedWeightLattice L).subtype.toAddMonoidHom ψ)
 
 /-- `contractionDualEquiv` preserves the gradings by `X*`, where a functional on the contraction of
-`M` has weight `ν` if it vanishes on all weight spaces except that of weight `-ν`. -/
+`M` has weight `ν` if it vanishes on all weight spaces except that of weight `-ν`. It is a `simp↓`
+lemma, so that it applies before `InternalGrading.mem_dualPiece_iff`. -/
+@[simp↓]
 theorem contractionDualEquiv_mem_dualPiece_iff (hG : {μ | G.dualPiece μ ≠ ⊥}.Finite)
     {φ : contraction D L ((G.dual hG).map (dualEquiv k 𝒰 M).symm)}
     {ν : D.modifiedWeightLattice L} :

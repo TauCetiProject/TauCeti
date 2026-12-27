@@ -9,17 +9,19 @@ public import Mathlib.RingTheory.RootsOfUnity.PrimitiveRoots
 import TauCeti.RingTheory.RootsOfUnity.PrimitiveRoots
 
 /-!
-# The coefficient of the antipode of a divided power at a root of unity
+# A sign identity for primitive roots of unity
 
-The antipode of the divided power `E^(r)` in the quantized enveloping algebra of `sl₂` has the
-coefficient `(-1)^r q^(r(r - 1))`. If `q²` has order `l ≥ 1` and `r = l n`, this is `(-1)^n`,
-whether `q^l` is `1` or `-1`.
+If `q²` is a primitive `l`-th root of unity in a domain and `l > 0`, then
+`(-1)^(l n) q^(l n (l n - 1)) = (-1)^n` for every `n`, whether `q^l` is `1` or `-1`. The case
+`n = 1` is `IsPrimitiveRoot.neg_one_pow_mul_pow_mul_sub_one_eq_neg_one` in
+`TauCeti.RingTheory.RootsOfUnity.PrimitiveRoots`.
 
-The case `n = 1` is `IsPrimitiveRoot.neg_one_pow_mul_pow_mul_sub_one_eq_neg_one`.
+For `r = l n` the left side is the coefficient `(-1)^r q^(r(r - 1))` of the antipode of the divided
+power `E^(r)` in the quantized enveloping algebra of `sl₂`.
 
 ## Main results
 
-* `IsPrimitiveRoot.neg_one_pow_mul_pow_mul_sub_one_eq_neg_one_pow`: the coefficient for `r = l n`.
+* `IsPrimitiveRoot.neg_one_pow_mul_pow_mul_sub_one_eq_neg_one_pow`: the identity.
 -/
 
 public section
