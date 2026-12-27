@@ -138,15 +138,8 @@ theorem
   -- The pullback of the nowhere vanishing section `t` vanishes nowhere on the nonempty fibre.
   have hne := (pullback.fst (X ↘ Spec (.of R)) (Spec.map (CommRingCat.ofHom
     (algebraMap R p.asIdeal.ResidueField)))).pullbackSections_ne_zero_of_nonvanishingLocus_eq_top ht
-  refine surjective_of_ne_zero_of_finrank_eq_one (finrank_cohomology_zero_trivial_fiber R X p)
-    fun hz ↦ hne ?_
-  let x := (cohomologyZeroEquiv (InvertibleSheaf.trivial X).obj).symm t
-  have h₁ := (cohomologyBaseChange_tmul _ _ 0 1 x).symm.trans (LinearMap.congr_fun hz (1 ⊗ₜ x))
-  rw [one_smul, LinearMap.zero_apply] at h₁
-  have h₂ := congrArg (cohomologyZeroEquiv _) h₁
-  rw [Scheme.Hom.cohomologyZeroEquiv_cohomologyPullback, AddEquiv.apply_symm_apply,
-    map_zero] at h₂
-  exact h₂
+  exact CommSq.surjective_cohomologyBaseChange_zero_of_pullbackSections_ne_zero_of_finrank_eq_one
+    _ _ hne (finrank_cohomology_zero_trivial_fiber R X p)
 
 /-- **Global functions on a proper flat family over a Noetherian ring.** Let `R` be a Noetherian
 ring and `X` a proper flat scheme over `R` with geometrically reduced and geometrically connected

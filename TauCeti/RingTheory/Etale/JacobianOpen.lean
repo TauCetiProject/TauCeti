@@ -10,7 +10,7 @@ public import TauCeti.RingTheory.Smooth.Jacobian
 public import Mathlib.RingTheory.Smooth.StandardSmoothCotangent
 public import Mathlib.RingTheory.Unramified.Finite
 import TauCeti.FieldTheory.Separable.AlgHom
-import TauCeti.RingTheory.Unramified.Separable
+import TauCeti.RingTheory.Etale.Field
 
 /-!
 # The Jacobian-open algebra of a square polynomial system
@@ -25,10 +25,14 @@ presentation of `R[X] ⧸ (p i)` has Jacobian the class of `jacobian p`, so it b
 relative dimension zero once that class is inverted. No finiteness over `R` follows in general;
 over a field, an étale algebra is a finite product of finite separable field extensions
 (`Algebra.Etale.iff_exists_algEquiv_prod`), so the Jacobian-open algebra of a system over a field
-is finite-dimensional and separable. Consequently the coordinates of a zero of a square system over
-a field at which the Jacobian determinant is not a zero divisor are separable over the field, and in
-particular integral: this is the Jacobian criterion for the algebraicity of a nondegenerate
-solution.
+is finite-dimensional, and each of its elements is separable over the field
+(`Algebra.FormallyUnramified.isSeparable'`). Consequently the coordinates of a zero of a square
+system over a field at which the Jacobian determinant is not a zero divisor are separable, hence
+integral, over the field, since the determinant becomes a unit in a localization containing the
+solution: this is the Jacobian criterion for the separable algebraicity of a nondegenerate
+solution. For a solution in an algebra without zero divisors, for instance a field, the hypothesis
+is that the determinant of the partial derivatives `∂pᵢ/∂Xⱼ` at the solution does not vanish
+(`TauCeti.isSeparable_of_aeval_eq_zero_of_det_ne_zero`).
 
 Its `R`-algebra maps to an `R`-algebra `A` are its `A`-points: tuples `x : σ → A` at which every
 equation vanishes and the Jacobian determinant is a unit (`TauCeti.JacobianOpenAlgebra.homEquiv`).
@@ -56,23 +60,23 @@ Couveignes' count of number fields.
 * `TauCeti.JacobianOpenAlgebra.finite`: over a field the Jacobian-open algebra is finite.
 * `TauCeti.JacobianOpenAlgebra.isSeparable`: over a field the Jacobian-open algebra is separable.
 * `TauCeti.isSeparable_of_aeval_jacobian_mem_nonZeroDivisors`: hence the coordinates of a zero of a
-  square system over a field at which the Jacobian determinant is not a zero divisor are separable.
-* `TauCeti.isSeparable_of_aeval_eq_zero_of_det_ne_zero`: the Jacobian criterion in an algebra
-  without zero divisors, in terms of the determinant of the evaluated partial derivatives.
+  square system over a field at which the Jacobian determinant is not a zero divisor are separable,
+  and `TauCeti.isSeparable_of_aeval_eq_zero_of_det_ne_zero` is the case of coordinates in an algebra
+  without zero divisors, where the determinant need only be nonzero.
 
 ## References
 
 * J.-M. Couveignes, *Enumerating number fields*, Ann. of Math. 192 (2020), 487–497,
   Proposition 2, for the Jacobian-open model of a number field.
 * Stacks Project, Tag 00T7, for standard smooth algebras, here of relative dimension zero.
-* R. P. Stanley, *Enumerative Combinatorics, Volume 2*, Cambridge University Press, 1999,
-  Lemma 6.6.9, p. 206, for the Jacobian criterion over an extension field.
+* R. P. Stanley, *Enumerative Combinatorics*, Vol. 2, Lemma 6.6.9, for the Jacobian criterion
+  for the separability of the coordinates of a nondegenerate zero.
 * C. Defant, https://github.com/AxiomMath/EnumerativeCombinatorics, commit
   21382f1a5df31de0b713e59fd2bd0f8318cd6bfa (Apache-2.0),
-  `EnumerativeCombinatorics/NoncommutativeSeries/Jacobian.lean`: the statement of
-  `TauCeti.isSeparable_of_aeval_eq_zero_of_det_ne_zero` is adapted from
-  `EnumerativeCombinatorics.isSeparable_of_aeval_eq_zero_of_det_ne_zero`, which is proved there
-  with Kähler differentials.
+  `EnumerativeCombinatorics/NoncommutativeSeries/Jacobian.lean`:
+  `EnumerativeCombinatorics.isSeparable_of_aeval_eq_zero_of_det_ne_zero` is
+  `TauCeti.isSeparable_of_aeval_eq_zero_of_det_ne_zero` for a field extension and variables indexed
+  by `Fin n`, proved there with Kähler differentials.
 -/
 
 public section
@@ -261,13 +265,13 @@ instance isSeparable {K : Type*} [Field K] (p : σ → MvPolynomial σ K) :
 
 end JacobianOpenAlgebra
 
-/-- **The coordinates of a nondegenerate zero of a square system are separable.** Let `p` be a
-square system of polynomials over a field `K` and `x` a point of a commutative `K`-algebra `A` at
-which every `p i` vanishes and the Jacobian determinant is not a zero divisor, for instance a unit.
-Then every coordinate of `x` is separable, and in particular integral, over `K`. No
-zero-dimensionality of the whole zero locus of `p` is assumed: over a field `A` the hypothesis is
-that the Jacobian determinant does not vanish at `x`, and other components of the zero locus may be
-positive-dimensional. -/
+/-- **The Jacobian criterion: the coordinates of a nondegenerate zero of a square system are
+separable.** Let `p` be a square system of polynomials over a field `K` and `x` a point of a
+commutative `K`-algebra `A` at which every `p i` vanishes and the Jacobian determinant is not a zero
+divisor, for instance a unit. Then every coordinate of `x` is separable, in particular integral,
+over `K`. No zero-dimensionality of the whole zero locus of `p` is assumed, and `A` need not be a
+field nor reduced: over a field `A` the hypothesis is that the Jacobian determinant does not vanish
+at `x`, and other components of the zero locus may be positive-dimensional. -/
 theorem isSeparable_of_aeval_jacobian_mem_nonZeroDivisors {K A : Type*} [Field K] [CommRing A]
     [Algebra K A] {p : σ → MvPolynomial σ K} {x : σ → A} (hx : ∀ i, aeval x (p i) = 0)
     (hJ : aeval x (jacobian p) ∈ nonZeroDivisors A) (i : σ) : IsSeparable K (x i) := by
@@ -284,18 +288,17 @@ theorem isSeparable_of_aeval_jacobian_mem_nonZeroDivisors {K A : Type*} [Field K
   simpa using (Algebra.IsSeparable.isSeparable K
     (JacobianOpenAlgebra.ofMvPolynomial p (X i))).algHom (JacobianOpenAlgebra.lift _ hy hu)
 
-/-- **The Jacobian criterion.** Let `p` be a system of as many polynomials as variables over a field
-`K`, and `x` a common zero of the `p i` in a commutative `K`-algebra `A` without zero divisors, for
-instance an extension field of `K`. If the determinant of the matrix of the partial derivatives
-`∂(p i)/∂X_j` at `x` is nonzero, then every coordinate of `x` is separable over `K`. For one
+/-- **The Jacobian criterion over a field.** Let `f` be `n` polynomials in `n` variables over a
+field `F` and `a` a common zero of them in a commutative `F`-algebra `L` without zero divisors, for
+instance a field extension of `F`. If the determinant of the partial derivatives `∂fᵢ/∂Xⱼ` at `a` is
+nonzero, then every coordinate of `a` is separable, in particular algebraic, over `F`. For one
 polynomial in one variable this says that a simple root is separable, as in
 `TauCeti.isSeparable_of_aeval_derivative_ne_zero`. -/
-theorem isSeparable_of_aeval_eq_zero_of_det_ne_zero {K A : Type*} [Field K] [CommRing A]
-    [NoZeroDivisors A] [Algebra K A] {p : σ → MvPolynomial σ K} {x : σ → A}
-    (hx : ∀ i, aeval x (p i) = 0)
-    (hdet : (Matrix.of fun i j ↦ aeval x (pderiv j (p i))).det ≠ 0) (i : σ) :
-    IsSeparable K (x i) :=
-  isSeparable_of_aeval_jacobian_mem_nonZeroDivisors hx
+theorem isSeparable_of_aeval_eq_zero_of_det_ne_zero {F L : Type*} [Field F] [CommRing L]
+    [NoZeroDivisors L] [Algebra F L] {f : σ → MvPolynomial σ F} {a : σ → L}
+    (hf : ∀ i, aeval a (f i) = 0) (hdet : (Matrix.of fun i j ↦ aeval a (pderiv j (f i))).det ≠ 0)
+    (i : σ) : IsSeparable F (a i) :=
+  isSeparable_of_aeval_jacobian_mem_nonZeroDivisors hf
     (mem_nonZeroDivisors_of_ne_zero (by rwa [aeval_jacobian])) i
 
 end TauCeti

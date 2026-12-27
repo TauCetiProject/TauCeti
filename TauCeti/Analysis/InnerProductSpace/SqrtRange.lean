@@ -1,0 +1,138 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Analysis.InnerProductSpace.ContinuousFunctionalCalculus
+import TauCeti.Analysis.InnerProductSpace.DouglasFactorization
+import TauCeti.Analysis.Real.Inequalities
+
+/-!
+# The range of the square root of a positive operator
+
+For a positive bounded operator `C` on a Hilbert space `E` over `𝕜 = ℝ` or `ℂ`, this file studies
+the range of the square root `C^{1/2} = cfc Real.sqrt C`. When `E` is a real Hilbert space and `C`
+is the covariance operator of a Gaussian measure on `E`, this range is the Cameron–Martin space of
+the measure.
+
+Since `‖C^{1/2} x‖² = ⟪C x, x⟫`, Douglas's lemma describes the range by quadratic forms. It
+contains `y` exactly when `|⟪y, x⟫|² ≤ K ⟪C x, x⟫` for some `K` and every `x`, and
+`C₁^{1/2} E ⊆ C₂^{1/2} E` exactly when `⟪C₁ x, x⟫ ≤ K ⟪C₂ x, x⟫` for some `K` and every `x`.
+
+## Main definitions
+
+* `ContinuousLinearMap.sqrtRange C`: the range of `C^{1/2}`, a submodule of `E`.
+
+## Main results
+
+* `ContinuousLinearMap.topologicalClosure_sqrtRange`: the closure of the range of `C^{1/2}` is the
+  orthogonal complement of its kernel.
+* `ContinuousLinearMap.IsPositive.range_le_sqrtRange`: the range of `C^{1/2}` contains the range of
+  `C`.
+* `ContinuousLinearMap.IsPositive.mem_sqrtRange_iff_exists_sq_norm_inner_le`: membership in
+  `sqrtRange C` as a bound by the quadratic form of `C`.
+* `ContinuousLinearMap.IsPositive.sqrtRange_le_sqrtRange_iff`: inclusion of two such ranges as a
+  bound between the quadratic forms.
+
+## References
+
+* A. M. Stuart, *Inverse problems: a Bayesian perspective*, Acta Numerica 19 (2010), 451–559,
+  Lemma 6.15, p. 531.
+* R. G. Douglas, *On majorization, factorization, and range inclusion of operators on Hilbert
+  space*, Proc. Amer. Math. Soc. 17 (1966), 413–415.
+-/
+
+public section
+
+open RCLike
+open scoped InnerProductSpace
+
+namespace ContinuousLinearMap
+
+variable {𝕜 E : Type*} [RCLike 𝕜] [NormedAddCommGroup E] [InnerProductSpace 𝕜 E] [CompleteSpace E]
+  [Algebra ℝ (E →L[𝕜] E)] [IsScalarTower ℝ 𝕜 (E →L[𝕜] E)]
+
+/-- The range of the square root `C^{1/2} = cfc Real.sqrt C` of an operator `C` on a Hilbert
+space. It is meant for positive `C`; for the covariance operator of a Gaussian measure on a real
+Hilbert space it is the Cameron–Martin space of the measure. -/
+noncomputable def sqrtRange (C : E →L[𝕜] E) : Submodule 𝕜 E :=
+  (cfc Real.sqrt C).range
+
+theorem sqrtRange_def (C : E →L[𝕜] E) : C.sqrtRange = (cfc Real.sqrt C).range :=
+  (rfl)
+
+theorem mem_sqrtRange_iff {C : E →L[𝕜] E} {y : E} :
+    y ∈ C.sqrtRange ↔ ∃ x, cfc Real.sqrt C x = y :=
+  .rfl
+
+/-- The values of `C^{1/2}` lie in its range. -/
+@[simp]
+theorem cfc_sqrt_apply_mem_sqrtRange (C : E →L[𝕜] E) (x : E) :
+    cfc Real.sqrt C x ∈ C.sqrtRange :=
+  mem_sqrtRange_iff.2 ⟨x, rfl⟩
+
+/-- The closure of the range of `C^{1/2}` is the orthogonal complement of its kernel, since
+`C^{1/2}` is self-adjoint. -/
+theorem topologicalClosure_sqrtRange (C : E →L[𝕜] E) :
+    C.sqrtRange.topologicalClosure = (cfc Real.sqrt C).kerᗮ := by
+  rw [sqrtRange_def, orthogonal_ker, IsSelfAdjoint.cfc.adjoint_eq]
+
+/-- The range of `C^{1/2}` is orthogonal to its kernel. -/
+theorem sqrtRange_le_orthogonal_ker (C : E →L[𝕜] E) :
+    C.sqrtRange ≤ (cfc Real.sqrt C).kerᗮ :=
+  C.sqrtRange.le_topologicalClosure.trans_eq C.topologicalClosure_sqrtRange
+
+/-- The square root of the operator `0` has range `0`. -/
+@[simp]
+theorem sqrtRange_zero : (0 : E →L[𝕜] E).sqrtRange = ⊥ := by
+  rw [sqrtRange_def, cfc_apply_zero, Real.sqrt_zero, map_zero]
+  exact LinearMap.range_zero
+
+namespace IsPositive
+
+variable {C C₁ C₂ : E →L[𝕜] E}
+
+/-- The values of a positive operator `C = C^{1/2} C^{1/2}` lie in the range of `C^{1/2}`. -/
+theorem apply_mem_sqrtRange (hC : C.IsPositive) (x : E) : C x ∈ C.sqrtRange := by
+  have h := DFunLike.congr_fun hC.adjoint_comp_cfc_sqrt x
+  rw [IsSelfAdjoint.cfc.adjoint_eq] at h
+  exact mem_sqrtRange_iff.2 ⟨_, h⟩
+
+/-- The range of a positive operator `C` is contained in the range of `C^{1/2}`. -/
+theorem range_le_sqrtRange (hC : C.IsPositive) : C.range ≤ C.sqrtRange := by
+  rintro _ ⟨x, rfl⟩
+  exact hC.apply_mem_sqrtRange x
+
+/-- For a positive operator `C`, a vector `y` lies in the range of `C^{1/2}` exactly when the
+functional `⟪y, ·⟫` is bounded by the quadratic form of `C`: `|⟪y, x⟫|² ≤ K ⟪C x, x⟫` for some
+`K` and every `x`. -/
+theorem mem_sqrtRange_iff_exists_sq_norm_inner_le (hC : C.IsPositive) {y : E} :
+    y ∈ C.sqrtRange ↔ ∃ K : ℝ, ∀ x, ‖⟪y, x⟫_𝕜‖ ^ 2 ≤ K * re ⟪C x, x⟫_𝕜 := by
+  have key : y ∈ C.sqrtRange ↔ (toSpanSingleton 𝕜 y).range ≤ (cfc Real.sqrt C).range := by
+    rw [sqrtRange_def, toLinearMap_toSpanSingleton, LinearMap.range_toSpanSingleton,
+      Submodule.span_singleton_le_iff_mem]
+  rw [key, range_le_range_iff_exists_norm_adjoint_le]
+  have hadj (x : E) : ‖adjoint (toSpanSingleton 𝕜 y) x‖ = ‖⟪y, x⟫_𝕜‖ := by
+    rw [adjoint_toSpanSingleton]
+    simp
+  have hself : adjoint (cfc Real.sqrt C) = cfc Real.sqrt C := IsSelfAdjoint.cfc.adjoint_eq
+  simp_rw [hadj, hself, ← hC.sq_norm_cfc_sqrt_apply]
+  exact Real.exists_le_mul_iff_exists_sq_le_mul_sq (fun _ ↦ norm_nonneg _) fun _ ↦ norm_nonneg _
+
+/-- For positive operators `C₁` and `C₂`, the range of `C₁^{1/2}` is contained in the range of
+`C₂^{1/2}` exactly when `⟪C₁ x, x⟫ ≤ K ⟪C₂ x, x⟫` for some `K` and every `x`. -/
+theorem sqrtRange_le_sqrtRange_iff (h₁ : C₁.IsPositive) (h₂ : C₂.IsPositive) :
+    C₁.sqrtRange ≤ C₂.sqrtRange ↔
+      ∃ K : ℝ, ∀ x, re ⟪C₁ x, x⟫_𝕜 ≤ K * re ⟪C₂ x, x⟫_𝕜 := by
+  rw [sqrtRange_def, sqrtRange_def, range_le_range_iff_exists_norm_adjoint_le]
+  have hself (C : E →L[𝕜] E) : adjoint (cfc Real.sqrt C) = cfc Real.sqrt C :=
+    IsSelfAdjoint.cfc.adjoint_eq
+  simp_rw [hself, ← h₁.sq_norm_cfc_sqrt_apply,
+    ← h₂.sq_norm_cfc_sqrt_apply]
+  exact Real.exists_le_mul_iff_exists_sq_le_mul_sq (fun _ ↦ norm_nonneg _) fun _ ↦ norm_nonneg _
+
+end IsPositive
+
+end ContinuousLinearMap

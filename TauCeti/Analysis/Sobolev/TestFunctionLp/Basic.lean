@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Analysis.Calculus.Gradient
 public import TauCeti.Analysis.Sobolev.WeakDeriv.Basic
-public import Mathlib.MeasureTheory.Function.LpSpace.Basic
+public import Mathlib.MeasureTheory.Function.L2Space
 public import TauCeti.Analysis.Distribution.TestFunction.Translation
 public import TauCeti.MeasureTheory.Function.Lp.Translation
 public import TauCeti.Analysis.Distribution.TestFunction.Dilation
@@ -16,9 +16,9 @@ public import TauCeti.MeasureTheory.Measure.Haar.Restrict
 import Mathlib.Analysis.InnerProductSpace.Dual
 import Mathlib.Analysis.Normed.Module.HahnBanach
 import Mathlib.LinearAlgebra.Isomorphisms
-import Mathlib.MeasureTheory.Function.L2Space
 import TauCeti.MeasureTheory.Function.LocallyIntegrable
 import TauCeti.MeasureTheory.Function.Holder
+import TauCeti.MeasureTheory.Function.L2Space
 
 /-!
 # Test functions as elements of `Lp`
@@ -73,6 +73,14 @@ def testFunctionLp (q : ENNReal) (phi : 𝓓(Omega, ℝ)) : Lp ℝ q (mu.restric
 theorem testFunctionLp_apply_ae (q : ENNReal) (phi : 𝓓(Omega, ℝ)) :
     ∀ᵐ x ∂mu.restrict Omega, testFunctionLp (mu := mu) q phi x = phi x :=
   (memLp_testFunction (mu := mu) q phi).coeFn_toLp
+
+/-- Pairing an `L²(Omega)` function with a test function gives the integral of their product
+over the whole space, since the test function vanishes outside `Omega`. -/
+theorem _root_.MeasureTheory.Lp.inner_testFunctionLp (g : Lp ℝ 2 (mu.restrict Omega))
+    (phi : 𝓓(Omega, ℝ)) :
+    ⟪g, testFunctionLp 2 phi⟫_ℝ = ∫ x, phi x • g x ∂mu := by
+  rw [testFunctionLp, L2.inner_toLp, ← setIntegral_smul_eq_integral_smul (w := ⇑g) phi]
+  simp
 
 /-- The norm of a test function's `Lᵖ` class is its `eLpNorm`, converted to `ℝ`. -/
 theorem norm_testFunctionLp (q : ENNReal) (phi : 𝓓(Omega, ℝ)) :
@@ -238,17 +246,8 @@ private theorem exists_norm_le_hasWeakLineDerivOn_of_dual {u : E → ℝ}
       locallyIntegrableOn_of_locallyIntegrable_restrict
         (((Lp.memLp g).locallyIntegrable (by norm_num)).mono_measure hres.ge)
     refine hasWeakLineDerivOn_iff_testFunction.2 ⟨inferInstance, hu, hg, fun phi => ?_⟩
-    have hinner : ⟪g, testFunctionLp (mu := mu.restrict Omega) 2 phi⟫_ℝ =
-        ∫ x, (phi : E → ℝ) x • g x ∂mu := by
-      rw [L2.inner_def, ← setIntegral_smul_eq_integral_smul (w := (g : E → ℝ)) phi]
-      have hrestrict (F : E → ℝ) :
-          ∫ x in Omega, F x ∂mu.restrict Omega = ∫ x in Omega, F x ∂mu := by
-        rw [hres]
-      refine Eq.trans ?_ (hrestrict fun x => phi x • g x)
-      refine integral_congr_ae ?_
-      filter_upwards [testFunctionLp_apply_ae (mu := mu.restrict Omega) 2 phi] with x hx
-      simp [hx]
-    rw [← hinner, InnerProductSpace.toDual_symm_apply, neg_apply, hΛphi, neg_neg, hld]
+    rw [← setIntegral_smul_eq_integral_smul (w := ⇑g) phi, ← Lp.inner_testFunctionLp g phi,
+      InnerProductSpace.toDual_symm_apply, neg_apply, hΛphi, neg_neg, hld]
     simp only [smul_eq_mul]
 
 omit [IsFiniteMeasureOnCompacts mu] in
@@ -372,6 +371,14 @@ def gradientTestFunctionLp (q : ENNReal) (phi : 𝓓(Omega, ℝ)) : Lp E q (mu.r
 theorem gradientTestFunctionLp_apply_ae (q : ENNReal) (phi : 𝓓(Omega, ℝ)) :
     ∀ᵐ x ∂mu.restrict Omega, gradientTestFunctionLp (mu := mu) q phi x = ∇ (phi : E → ℝ) x :=
   (memLp_gradient_testFunction (mu := mu) q phi).coeFn_toLp
+
+/-- Pairing an `L²(Omega, E)` field with a test gradient gives the integral of their pointwise
+inner product over the whole space, since the gradient vanishes outside `Omega`. -/
+theorem _root_.MeasureTheory.Lp.inner_gradientTestFunctionLp (v : Lp E 2 (mu.restrict Omega))
+    (phi : 𝓓(Omega, ℝ)) :
+    ⟪v, gradientTestFunctionLp 2 phi⟫_ℝ = ∫ x, ⟪v x, ∇ (phi : E → ℝ) x⟫_ℝ ∂mu := by
+  rw [gradientTestFunctionLp, L2.inner_toLp]
+  exact phi.setIntegral_inner_gradient_eq_integral_inner_gradient v phi.tsupport_subset
 
 /-- The norm of a test function gradient's `Lᵖ` class is its `eLpNorm`, converted to `ℝ`. -/
 theorem norm_gradientTestFunctionLp (q : ENNReal) (phi : 𝓓(Omega, ℝ)) :

@@ -8,6 +8,7 @@ module
 public import Mathlib.LinearAlgebra.Matrix.ToLin
 public import Mathlib.LinearAlgebra.TensorProduct.Pi
 public import TauCeti.LinearAlgebra.TensorProduct.Quotient
+import Mathlib.LinearAlgebra.Dual.Lemmas
 import TauCeti.Algebra.Algebra.Pi
 
 /-!
@@ -25,6 +26,10 @@ In the other direction, the `R`-rational solutions of a system `A x = 0` over `S
 vectors `x : n → R` with `A *ᵥ (algebraMap R S ∘ x) = 0`, form the kernel of the `R`-linear map
 `A.mulVecLin.restrictScalars R ∘ₗ Pi.algebraMap n R S`
 (`Matrix.mem_ker_mulVecLin_restrictScalars_comp_piAlgebraMap_iff`).
+
+A matrix over a field with finitely many columns is injective on tuples over a nontrivial
+commutative algebra exactly when it is injective on tuples over the field
+(`Matrix.injective_mulVecLin_map_algebraMap_iff`).
 -/
 
 public section
@@ -67,6 +72,25 @@ theorem mem_ker_mulVecLin_restrictScalars_comp_piAlgebraMap_iff (A : Matrix m n 
     hx]
 
 end RationalSolutions
+
+/-- **Injectivity of a matrix does not depend on the field of scalars.** A matrix over a field `K`
+with finitely many columns is injective on tuples over a nontrivial commutative `K`-algebra `S` if
+and only if it is injective on tuples over `K`. -/
+@[simp]
+theorem injective_mulVecLin_map_algebraMap_iff {K S m n : Type*} [Field K] [CommSemiring S]
+    [Nontrivial S] [Algebra K S] [Fintype n] {A : Matrix m n K} :
+    Function.Injective (A.map (algebraMap K S)).mulVecLin ↔ Function.Injective A.mulVecLin := by
+  refine ⟨fun h u v huv ↦ (algebraMap K S).injective.comp_left (h (funext fun i ↦ ?_)),
+    fun h u v huv ↦ funext fun j ↦ ?_⟩
+  · simpa only [mulVecLin_apply, ← RingHom.map_mulVec] using
+      congrArg (algebraMap K S) (congrFun huv i)
+  · -- Linear functionals `φ : S → K` separate points and commute with `A`.
+    let := Module.addCommMonoidToAddCommGroup K (M := S)
+    have hφ (φ : S →ₗ[K] K) : φ ∘ u = φ ∘ v := h <| funext fun i ↦ by
+      simpa [mulVec, dotProduct, ← Algebra.smul_def] using congrArg φ (congrFun huv i)
+    refine sub_eq_zero.mp ((Module.forall_dual_apply_eq_zero_iff K _).mp fun φ ↦ ?_)
+    rw [map_sub, sub_eq_zero]
+    exact congrFun (hφ φ) j
 
 variable {R S m n : Type*} [CommRing R] [CommRing S] [Algebra R S]
   [Fintype m] [Fintype n] [DecidableEq m] [DecidableEq n]

@@ -247,13 +247,15 @@ theorem exists_pos_forall_exists_isBubbleTree_off_finset_capping_ne_zero
         (hA _) hS₀.measurableSet subset_rfl).1)
       hZ ((prod_mono (singleton_subset_iff.2 hL₀) hZ).trans
         (subset_inter hCW (prod_mono hC₄ subset_rfl)))
-      (fun z hz ↦ hJ₀ L₀ hL₀ z (hZ hz)) hint_v hm fun z hz ↦ hδ.trans_le (hδm z hz)
+      (fun z hz ↦ hJ₀ L₀ hL₀ z (hZ hz)) hint_v hm (fun z hz ↦ hδ.trans_le (hδm z hz))
+      (θ := fun _ ↦ 1) fun _ _ ↦ one_pos
   have hχt := hχ.tendsto_atTop
   exact ⟨φ ∘ χ, hφ.comp hχ, L₀, hL₀, hLφ.comp hχt, Z, v, m, hZ,
     card_mul_le_of_setIntegral_floerEnergyDensity_add_sum_le hω hS₀.measurableSet
       (fun z hz ↦ hJt (L₀, z) (hCW ⟨hL₀, hz.1⟩) hz.1 _) hvfl hδm hmE,
     fun z hz ε hε ↦ hχt.eventually (hconc z hz ε hε), hv, hconv.comp_tendsto hχt,
     fun y hy ↦ (hpt y hy).comp hχt, fun α ↦ (hdconv α).comp_tendsto hχt, hvfl, hint_v, hδm,
-    fun z hz ↦ (hm z hz).mono fun _ h ↦ h.comp hχt, hmE, htree⟩
+    fun z hz ↦ (hm z hz).mono fun _ h ↦ h.comp hχt, hmE,
+    fun z hz ↦ (htree z hz).imp fun _ ⟨hJz, η, hη, _, hT⟩ ↦ ⟨hJz, η, hη, hT⟩⟩
 
 end TauCeti.SmoothTwoForm.IsNondegenerate

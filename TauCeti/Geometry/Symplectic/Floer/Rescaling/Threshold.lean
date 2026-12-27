@@ -5,9 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Symplectic.Floer.Compactness.Closed
+public import TauCeti.Geometry.Symplectic.Floer.Compactness.CompactSet
 public import TauCeti.Geometry.Symplectic.Floer.Rescaling.Manifold
-import TauCeti.Analysis.Normed.Module.Ball.Rescale
+import TauCeti.Analysis.Normed.Module.Ball.Rescale.Basic
 import TauCeti.Geometry.Manifold.ContMDiff.AddSmul
 import TauCeti.MeasureTheory.Group.Integral
 import TauCeti.MeasureTheory.Integral.ShrinkingAffineImage
@@ -119,24 +119,28 @@ private theorem IsNondegenerate.exists_pos_forall_eventually_le_setIntegral_resc
     ((isCompact_closedBall (0 : ℝ × ℝ) 1).eventually_forall_prodMk_add_smul_mem
       (prod_mem_nhds hC hD)).and <| (continuous_snd.abs.tendsto ((p₀, z₀), (0 : ℝ))).eventually
         (ge_mem_nhds (abs_zero.trans_lt one_pos))
+  have : T2Space M := .of_injective_continuous he_inj
+    (continuous_iff_continuousAt.2 fun x ↦ (he x).continuousAt)
   obtain ⟨δ, hδ, hconc⟩ := hω.exists_pos_forall_eventually_le_setIntegral_floerEnergyDensity_ball
     (J := fun (q : (P × (ℝ × ℝ)) × ℝ) v ↦ J q.1.1 (q.1.2 + q.2 • v))
     (Ks := fun q v x ↦ q.2 * Ks q.1.1 (q.1.2 + q.2 • v) x)
-    (Kt := fun q v x ↦ q.2 * Kt q.1.1 (q.1.2 + q.2 • v) x) he he_inj
+    (Kt := fun q v x ↦ q.2 * Kt q.1.1 (q.1.2 + q.2 • v) x)
+    isCompact_univ (fun x _ ↦ he x) he_inj.injOn
     (W := {qv | (qv.1.1.1, qv.1.1.2 + qv.1.2 • qv.2) ∈ W}) (hW.preimage (by fun_prop))
     (isCompact_closedBall _ η) (isCompact_closedBall (0 : ℝ × ℝ) 1)
     (fun qv hqv ↦ hCDW ((hηCD hqv.1).1 _ hqv.2))
     (fun α ↦ Floer.contDiffOn_almostComplexInChartAt_rescale (hJ α) fun _ hq ↦ hq)
     (fun α ↦ contDiffOn_hamiltonianVectorFieldInChartAt_rescale (hXs α) fun _ hq ↦ hq)
     (fun α ↦ contDiffOn_hamiltonianVectorFieldInChartAt_rescale (hXt α) fun _ hq ↦ hq)
-    (fun q hq v hv ↦ hJt _ ((hηCD hq).1 v hv).1 _ ((hηCD hq).1 v hv).2) hc
-    (fun q hq v hv ↦ hJc _ ((hηCD hq).1 v hv).1 _ ((hηCD hq).1 v hv).2)
-    (fun q hq v hv x ↦ norm_mvfderiv_hamiltonianVectorField_const_mul_le (hηCD hq).2
+    (fun q hq v hv x _ ↦ hJt _ ((hηCD hq).1 v hv).1 _ ((hηCD hq).1 v hv).2 x) hc
+    (fun q hq v hv x _ ↦ hJc _ ((hηCD hq).1 v hv).1 _ ((hηCD hq).1 v hv).2 x)
+    (fun q hq v hv x _ ↦ norm_mvfderiv_hamiltonianVectorField_const_mul_le (hηCD hq).2
       (hBs _ ((hηCD hq).1 v hv).1 _ ((hηCD hq).1 v hv).2 x))
-    (fun q hq v hv x ↦ norm_mvfderiv_hamiltonianVectorField_const_mul_le (hηCD hq).2
+    (fun q hq v hv x _ ↦ norm_mvfderiv_hamiltonianVectorField_const_mul_le (hηCD hq).2
       (hBt _ ((hηCD hq).1 v hv).1 _ ((hηCD hq).1 v hv).2 x))
   exact ⟨η, hη, fun _ hq ↦ (hηCD hq).1, δ, hδ, fun ι l q u w hq hu hfl hint hw hblow ↦
-    hconc isOpen_ball ball_subset_closedBall hq hu hfl hint (mem_ball_self one_pos) hw hblow⟩
+    hconc isOpen_ball ball_subset_closedBall hq (fun _ ↦ mapsTo_univ _ _) hu hfl hint
+      (mem_ball_self one_pos) hw hblow⟩
 
 /-- **The uniform threshold at the origin of the rescaled maps.** This is
 `IsNondegenerate.exists_pos_forall_eventually_le_setIntegral_floerEnergyDensity_rescale` for

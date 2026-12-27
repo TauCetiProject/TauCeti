@@ -98,15 +98,9 @@ supremum-norm space has Rademacher moment one at every real moment. -/
 theorem rademacherMoment_pi_single_one (s : ℝ) :
     rademacherMoment s (fun i : κ ↦ Pi.single i (1 : 𝕜)) = 1 := by
   have hn (ε : κ → ℤˣ) : ‖∑ i, ε i • (Pi.single i (1 : 𝕜) : κ → 𝕜)‖ = 1 := by
-    have heq : (∑ i, ε i • (Pi.single i (1 : 𝕜) : κ → 𝕜)) =
-        fun i ↦ ε i • (1 : 𝕜) := by
-      ext j
-      simp [Finset.sum_apply, Pi.single_apply]
-    rw [heq, ← PiLp.norm_toLp (fun i ↦ ε i • (1 : 𝕜))]
-    calc
-      _ = ‖WithLp.toLp ∞ (fun _ : κ ↦ (1 : ℝ))‖ :=
-        PiLp.norm_eq_of_forall_norm_eq fun i ↦ by simp
-      _ = 1 := by simp
+    simpa only [← PiLp.toLp_single, ← WithLp.toLp_smul, ← WithLp.toLp_sum,
+      PiLp.norm_toLp, pi_norm_const, norm_one] using
+      PiLp.norm_sum_units_smul_single (p := ∞) ε (fun _ : κ ↦ (1 : 𝕜))
   simp [rademacherMoment_def, hn]
 
 omit [DecidableEq κ] in

@@ -71,8 +71,6 @@ theorem IsMinimal.isLinear_iff_subsingleton_ext_gradedPositiveMulQuotient
       (hr.subsingleton_ext_iff
         ((H.shiftObj p).positive_smul_top_eq_bot_of_concentrated p (hH p)) n).1
         (hExt n p hpn.symm)
-    have : Epi ((r.termObj n).degreeQuotientπ p) :=
-      (GradedModuleCat.epi_iff_surjective _).2 ((r.termObj n).degreeQuotientπ_surjective p)
     have hQzero : Subsingleton Q :=
       GradedModuleCat.subsingleton_of_subsingleton_hom_gradedPositiveMulQuotient hneg p hQ
         (subsingleton_of_forall_eq 0 fun f => (cancel_epi ((r.termObj n).degreeQuotientπ p)).1
