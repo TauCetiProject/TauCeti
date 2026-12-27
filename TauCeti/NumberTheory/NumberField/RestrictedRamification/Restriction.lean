@@ -67,7 +67,7 @@ variable {K Ω S}
 theorem coe_restrictionS_apply (σ : Gal(Ω/K)) (x : maxUnramifiedOutside K Ω S) :
     ((restrictionS K Ω S σ x : maxUnramifiedOutside K Ω S) : Ω) = σ x := by
   rw [restrictionS, IntermediateField.restrictNormalContinuousMonoidHom_apply]
-  exact AlgEquiv.restrictNormal_commutes σ (maxUnramifiedOutside K Ω S) x
+  exact AlgEquiv.restrictNormalHom_apply (maxUnramifiedOutside K Ω S) σ x
 
 /-- `restrictionS` is `AlgEquiv.restrictNormalHom` on `K_S`. -/
 theorem restrictionS_apply (σ : Gal(Ω/K)) :

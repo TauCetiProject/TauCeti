@@ -68,8 +68,7 @@ theorem eq_of_forall_e_smul_eq_zero_of_span_singleton_eq_top (hq : IsGenericQuan
   obtain ⟨δ, hδ⟩ := exists_add_eq_of_weightSpace_ne_bot hq hv he hspan (mu := mu)
     fun h => hm0 (by simpa [h] using hm)
   have hmem : lam - mu ∈ AddSubmonoid.closure (Set.range D.root) :=
-    AddSubmonoid.mem_closure_range_iff.mpr
-      ⟨δ, by rw [← hδ, add_sub_cancel_left, Finsupp.linearCombination_apply]⟩
+    D.mem_closure_range_root_iff.mpr ⟨δ, by rw [← hδ, add_sub_cancel_left]⟩
   have h := (casimirOperator_apply_of_span_singleton_eq_top hq hM hfin hφ hv he hspan m).symm.trans
     (casimirOperator_apply_of_forall_e_smul_eq_zero hq hM hfin hφ hm hem)
   by_contra hne
