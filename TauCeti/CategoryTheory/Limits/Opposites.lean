@@ -12,12 +12,12 @@ import Mathlib.CategoryTheory.Limits.Shapes.Opposites.Products
 /-!
 # Limits in the opposite category, as functors
 
-For a single functor `F : J ⥤ Cᵒᵖ`, Mathlib identifies the limit of `F` with the opposite of the
-colimit of the corresponding functor `Jᵒᵖ ⥤ C`, for each of the ways to pass between the two
-functors but `F.leftOp`. This file adds that one
-(`CategoryTheory.Limits.limitIsoOpColimitLeftOp`), gives the same identification as an isomorphism
-of functors `(J ⥤ Cᵒᵖ) ⥤ Cᵒᵖ` (`CategoryTheory.Limits.limIsoOpColim`), and records that
-`Cᵒᵖ` has countable products when `C` has countable coproducts
+For a functor `F : J ⥤ Cᵒᵖ`, Mathlib identifies the colimit of `F.leftOp : Jᵒᵖ ⥤ C` with the
+unopposite of the limit of `F` (`CategoryTheory.Limits.colimitLeftOpIsoUnopLimit`). This file reads
+it as an isomorphism `limit F ≅ op (colimit F.leftOp)` in `Cᵒᵖ`
+(`CategoryTheory.Limits.limitIsoOpColimitLeftOp`), and shows that it is natural in `F`, which gives
+an isomorphism of functors `(J ⥤ Cᵒᵖ) ⥤ Cᵒᵖ` (`CategoryTheory.Limits.limIsoOpColim`). It also
+records that `Cᵒᵖ` has countable products when `C` has countable coproducts
 (`CategoryTheory.Limits.hasCountableProducts_opposite`).
 -/
 
@@ -33,26 +33,26 @@ variable (C : Type*) [Category* C]
 
 section
 
-variable {C} {J : Type*} [Category* J] (F : J ⥤ Cᵒᵖ) [HasColimit F.leftOp] [HasLimit F]
+variable {C} {J : Type*} [Category* J] (F : J ⥤ Cᵒᵖ) [HasLimit F]
 
 /-- The limit of a functor `F : J ⥤ Cᵒᵖ` is the opposite of the colimit of `F.leftOp : Jᵒᵖ ⥤ C`.
 For the naturality in `F` see `limIsoOpColim`. -/
 def limitIsoOpColimitLeftOp : limit F ≅ op (colimit F.leftOp) :=
-  HasLimit.isoOfNatIso F.leftOpRightOpIso.symm ≪≫ limitRightOpIsoOpColimit F.leftOp
+  (colimitLeftOpIsoUnopLimit F).op
 
 /-- Under `limitIsoOpColimitLeftOp`, the opposites of the inclusions in the colimit are the
 projections of the limit. -/
 @[reassoc (attr := simp)]
 lemma limitIsoOpColimitLeftOp_hom_comp_ι (j : Jᵒᵖ) :
-    (limitIsoOpColimitLeftOp F).hom ≫ (colimit.ι F.leftOp j).op = limit.π F j.unop := by
-  simp [limitIsoOpColimitLeftOp]
+    (limitIsoOpColimitLeftOp F).hom ≫ (colimit.ι F.leftOp j).op = limit.π F j.unop :=
+  Quiver.Hom.unop_inj <| by simp [limitIsoOpColimitLeftOp]
 
 /-- Under the inverse of `limitIsoOpColimitLeftOp`, the projections of the limit are the opposites
 of the inclusions in the colimit. -/
 @[reassoc (attr := simp)]
 lemma limitIsoOpColimitLeftOp_inv_comp_π (j : J) :
-    (limitIsoOpColimitLeftOp F).inv ≫ limit.π F j = (colimit.ι F.leftOp (op j)).op := by
-  simp [limitIsoOpColimitLeftOp]
+    (limitIsoOpColimitLeftOp F).inv ≫ limit.π F j = (colimit.ι F.leftOp (op j)).op :=
+  Quiver.Hom.unop_inj <| by simp [limitIsoOpColimitLeftOp]
 
 end
 

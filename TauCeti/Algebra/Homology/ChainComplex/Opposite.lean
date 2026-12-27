@@ -43,7 +43,8 @@ variable {C}
 
 /-- The homology in degree `i` of the regraded opposite of `K` is the opposite of the homology of `K`
 in degree `-i`. -/
-noncomputable def opEquivalenceHomologyIso [CategoryWithHomology C] (K : ChainComplex C ℤ) (i : ℤ) :
+noncomputable def opEquivalenceHomologyIso [CategoryWithHomology C] (K : ChainComplex C ℤ)
+    (i : ℤ) :
     ((opEquivalence C).functor.obj (op K)).homology i ≅ op (K.homology (-i)) :=
   -- The regraded opposite is by definition the restriction of the opposite along `n ↦ -n`.
   K.op.restrictionHomologyIsoOfSurjective embeddingDownIntUpInt neg_surjective i (-i) rfl ≪≫
