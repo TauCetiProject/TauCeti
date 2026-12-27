@@ -11,7 +11,6 @@ public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.LeviCiv
 import TauCeti.Geometry.Manifold.IsManifold.Basic
 import TauCeti.Geometry.Manifold.Riemannian.Sphere.Curvature
 import TauCeti.Geometry.Manifold.Riemannian.Sphere.Nondegenerate
-import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.LeviCivita.Nondegenerate.Curvature.ConstantCurvature
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.LeviCivita.Nondegenerate.Curvature.WarpedProd
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.LeviCivita.Nondegenerate.Regularity
 
@@ -97,6 +96,13 @@ theorem isStaticPlane_schwarzschildBaseMetric (hm : 0 ≤ m) :
   isStaticPlane_iff.mpr fun p v w ↦ by
     rw [LorentzianMetric.val_apply, schwarzschildBaseMetric_apply]
 
+/-- The values of the metric of the Schwarzschild plane do not depend on the class in which it is
+bundled. -/
+private theorem schwarzschildBaseMetric_val_apply_eq (hm : 0 ≤ m) (l : ℕ∞ω)
+    (p : ℝ × schwarzschildRadii m) (v w : TangentSpace (𝓘(ℝ).prod 𝓘(ℝ)) p) :
+    (schwarzschildBaseMetric hm k).val p v w = (schwarzschildBaseMetric hm l).val p v w := by
+  simp only [LorentzianMetric.val_apply, schwarzschildBaseMetric_apply]
+
 /-- On the Schwarzschild plane `g(grad r, grad r) = 1 - 2m/r`. -/
 theorem schwarzschildBaseMetric_apply_gradient_radius_gradient_radius (hm : 0 ≤ m)
     (p : ℝ × schwarzschildRadii m) :
@@ -111,12 +117,15 @@ variable {hm : 0 ≤ m}
     (fun p : ℝ × schwarzschildRadii m ↦ TangentSpace (𝓘(ℝ).prod 𝓘(ℝ)) p)}
 
 /-- **The Hessian of the radius** on the Schwarzschild plane: `∇_v (grad r) = (m / r²) v`. -/
-theorem cov_gradient_radius_schwarzschildBaseMetric (hk : 1 ≤ k)
+theorem cov_gradient_radius_schwarzschildBaseMetric
     (hD : (schwarzschildBaseMetric hm k).val.IsLeviCivitaConnection D)
     (p : ℝ × schwarzschildRadii m) (v : TangentSpace (𝓘(ℝ).prod 𝓘(ℝ)) p) :
     D ((schwarzschildBaseMetric hm k).val.gradient fun q ↦ (q.2 : ℝ)) p v =
       (m / (p.2 : ℝ) ^ 2) • v := by
-  rw [(isStaticPlane_schwarzschildBaseMetric hm).cov_gradient_radius hk hD
+  have h := schwarzschildBaseMetric_val_apply_eq (k := k) hm ∞
+  rw [gradient_eq_of_forall_apply_eq h,
+    (isStaticPlane_schwarzschildBaseMetric hm).cov_gradient_radius (by simp)
+      ((isLeviCivitaConnection_iff_of_forall_apply_eq h).mp hD)
     (((contDiffOn_one_sub_div_schwarzschildRadii hm 1).contDiffAt
       ((schwarzschildRadii m).isOpen.mem_nhds p.2.property)).differentiableAt (by simp)),
     deriv_factor, mul_div_cancel_left₀ _ two_ne_zero]
@@ -126,21 +135,22 @@ the metric. -/
 theorem contMDiffCovariantDerivative_of_isLeviCivitaConnection_schwarzschildBaseMetric
     (hD : (schwarzschildBaseMetric hm k).val.IsLeviCivitaConnection D) :
     ContMDiffCovariantDerivative D ∞ :=
-  hD.contMDiffCovariantDerivative_of_forall_apply_eq (g' := (schwarzschildBaseMetric hm ∞).val)
-    fun p v w ↦ by simp only [LorentzianMetric.val_apply, schwarzschildBaseMetric_apply]
+  hD.contMDiffCovariantDerivative_of_forall_apply_eq (schwarzschildBaseMetric_val_apply_eq hm ∞)
 
 /-- **The Schwarzschild plane has Gauss curvature `2m / r³`**:
 `R(u, v) w = (2m / r³) (g(v, w) u - g(u, w) v)`. The curvature tensor is defined for smooth
 connections; every Levi-Civita connection `D` of the plane is smooth by
 `contMDiffCovariantDerivative_of_isLeviCivitaConnection_schwarzschildBaseMetric`. -/
-theorem curvatureTensor_schwarzschildBaseMetric [ContMDiffCovariantDerivative D ∞] (hk : 2 ≤ k)
+theorem curvatureTensor_schwarzschildBaseMetric [ContMDiffCovariantDerivative D ∞]
     (hD : (schwarzschildBaseMetric hm k).val.IsLeviCivitaConnection D)
     (p : ℝ × schwarzschildRadii m) (u v w : TangentSpace (𝓘(ℝ).prod 𝓘(ℝ)) p) :
     D.curvatureTensor p u v w = (2 * m / (p.2 : ℝ) ^ 3) •
       (schwarzschildBaseMetric hm k p v w • u - schwarzschildBaseMetric hm k p u w • v) := by
-  rw [(isStaticPlane_schwarzschildBaseMetric hm).curvatureTensor_eq_smul_apply_sub hk hD
+  have h := schwarzschildBaseMetric_val_apply_eq (k := k) hm ∞
+  rw [(isStaticPlane_schwarzschildBaseMetric hm).curvatureTensor_eq_smul_apply_sub (by simp)
+    ((isLeviCivitaConnection_iff_of_forall_apply_eq h).mp hD)
     (contDiffOn_one_sub_div_schwarzschildRadii hm ∞),
-    deriv_deriv_factor m (schwarzschildRadii_pos hm p.2).ne']
+    deriv_deriv_factor m (schwarzschildRadii_pos hm p.2).ne', ← h, ← h]
   simp only [LorentzianMetric.val_apply]
   congr 1
   ring
@@ -157,43 +167,54 @@ variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V]
     (fun p : (ℝ × schwarzschildRadii m) × Metric.sphere (0 : V) 1 ↦
       TangentSpace ((𝓘(ℝ).prod 𝓘(ℝ)).prod (𝓡 2)) p)}
 
+/-- The values of the metric of the Schwarzschild exterior do not depend on the class in which it is
+bundled. -/
+private theorem schwarzschildExteriorMetric_val_apply_eq (hm : 0 ≤ m) (l : ℕ∞ω)
+    (p : (ℝ × schwarzschildRadii m) × Metric.sphere (0 : V) 1)
+    (v w : TangentSpace ((𝓘(ℝ).prod 𝓘(ℝ)).prod (𝓡 2)) p) :
+    (schwarzschildExteriorMetric V hm k).val p v w =
+      (schwarzschildExteriorMetric V hm l).val p v w := by
+  simp only [LorentzianMetric.val_apply, schwarzschildExteriorMetric_apply,
+    schwarzschildBaseMetric_apply]
+
 /-- Every Levi-Civita connection of the Schwarzschild exterior is smooth, whatever the class `C^k`
 of the metric. -/
 theorem contMDiffCovariantDerivative_of_isLeviCivitaConnection_schwarzschildExteriorMetric
     (hcov : (schwarzschildExteriorMetric V hm k).val.IsLeviCivitaConnection cov) :
     ContMDiffCovariantDerivative cov ∞ :=
   hcov.contMDiffCovariantDerivative_of_forall_apply_eq
-    (g' := (schwarzschildExteriorMetric V hm ∞).val) fun p v w ↦ by
-      simp only [LorentzianMetric.val_apply, schwarzschildExteriorMetric_apply,
-        schwarzschildBaseMetric_apply]
+    (schwarzschildExteriorMetric_val_apply_eq hm ∞)
 
 variable [ContMDiffCovariantDerivative cov ∞]
 
 /-- **The Schwarzschild exterior is Ricci flat.** The Ricci tensor is defined for smooth
 connections; every Levi-Civita connection `cov` of the exterior is smooth by
 `contMDiffCovariantDerivative_of_isLeviCivitaConnection_schwarzschildExteriorMetric`. -/
-theorem isRicciFlat_schwarzschildExteriorMetric (hk : 2 ≤ k)
+theorem isRicciFlat_schwarzschildExteriorMetric
     (hcov : (schwarzschildExteriorMetric V hm k).val.IsLeviCivitaConnection cov) :
     cov.IsRicciFlat := by
   obtain ⟨D, hD, _⟩ := exists_isLeviCivitaConnection_of_forall_apply_eq
-    (g := (schwarzschildBaseMetric hm k).val) (g' := (schwarzschildBaseMetric hm ∞).val)
-    fun p v w ↦ by
-      simp only [LorentzianMetric.val_apply, schwarzschildBaseMetric_apply]
+    (g := (schwarzschildBaseMetric hm ∞).val) fun _ _ _ ↦ rfl
+  -- The metric may be taken of class `C^∞`, since its Levi-Civita connections depend only on its
+  -- values.
+  replace hcov := (isLeviCivitaConnection_iff_of_forall_apply_eq
+    (schwarzschildExteriorMetric_val_apply_eq hm ∞)).mp hcov
   rw [schwarzschildExteriorMetric_eq, LorentzianMetric.val_warpedProdTangentSpace] at hcov
   refine cov.isRicciFlat_iff.mpr fun p ↦ LinearMap.ext₂ fun u v ↦ ?_
   have hr := (schwarzschildRadii_pos hm p.1.2).ne'
-  have hess := cov_gradient_radius_schwarzschildBaseMetric (one_le_two.trans hk) hD p.1
-  have hlin : (D ((schwarzschildBaseMetric hm k).val.gradient fun q ↦ (q.2 : ℝ)) p.1 :
+  have hess := cov_gradient_radius_schwarzschildBaseMetric hD p.1
+  have hlin : (D ((schwarzschildBaseMetric hm ∞).val.gradient fun q ↦ (q.2 : ℝ)) p.1 :
       TangentSpace (𝓘(ℝ).prod 𝓘(ℝ)) p.1 →ₗ[ℝ] TangentSpace (𝓘(ℝ).prod 𝓘(ℝ)) p.1) =
         (m / (p.1.2 : ℝ) ^ 2) • LinearMap.id := LinearMap.ext hess
   have hfin : Module.finrank ℝ (TangentSpace (𝓘(ℝ).prod 𝓘(ℝ)) p.1) = 2 := by
     rw [TauCeti.finrank_tangentSpace, Module.finrank_prod, Module.finrank_self]
   have hric : D.ricciTensor p.1 = _ :=
-    (schwarzschildBaseMetric hm k).val.ricciTensor_eq_of_curvatureTensor_eq_smul_apply_sub
+    (schwarzschildBaseMetric hm ∞).val.ricciTensor_eq_of_curvatureTensor_eq_smul_apply_sub
       (κ := 2 * m / (p.1.2 : ℝ) ^ 3) fun u v w ↦ by
-        rw [curvatureTensor_schwarzschildBaseMetric hk hD, LorentzianMetric.val_apply]
-  rw [hcov.ricciTensor_warpedProdTangentSpace hD isLeviCivitaConnection_sphereRoundMetric hk, hlin,
-    hess, hric, ricciTensor_sphere, inner_tangentSpace_sphere, ← sphereRoundMetric_inner,
+        rw [curvatureTensor_schwarzschildBaseMetric hD, LorentzianMetric.val_apply]
+  rw [hcov.ricciTensor_warpedProdTangentSpace hD isLeviCivitaConnection_sphereRoundMetric
+    (by simp), hlin, hess, hric, ricciTensor_sphere, inner_tangentSpace_sphere,
+    ← sphereRoundMetric_inner,
     schwarzschildBaseMetric_apply_gradient_radius_gradient_radius]
   simp only [map_smul, smul_apply, LinearMap.smul_apply, LinearMap.trace_id, hfin,
     ContinuousLinearMap.toBilinForm_apply, smul_eq_mul, Module.finrank_prod, Module.finrank_self,
@@ -205,11 +226,11 @@ theorem isRicciFlat_schwarzschildExteriorMetric (hk : 2 ≤ k)
 
 /-- **The Schwarzschild exterior is a vacuum**: it solves the Einstein equation `G = 0`, with zero
 cosmological constant. -/
-theorem isVacuumEinstein_schwarzschildExteriorMetric (hk : 2 ≤ k)
+theorem isVacuumEinstein_schwarzschildExteriorMetric
     (hcov : (schwarzschildExteriorMetric V hm k).val.IsLeviCivitaConnection cov) :
     (schwarzschildExteriorMetric V hm k).val.IsVacuumEinstein cov 0 :=
   (schwarzschildExteriorMetric V hm k).val.isVacuumEinstein_zero_of_isRicciFlat
-    (isRicciFlat_schwarzschildExteriorMetric hk hcov)
+    (isRicciFlat_schwarzschildExteriorMetric hcov)
 
 end Exterior
 
