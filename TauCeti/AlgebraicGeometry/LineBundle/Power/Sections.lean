@@ -26,11 +26,6 @@ global sections (`AlgebraicGeometry.Scheme.Hom.IsSectionLift`), so it is an `R`-
 of the image of a section is the preimage of the nonvanishing locus of the section
 (`nonvanishingLocus_pullbackTensorPowSectionsOfIso`).
 
-Conversely, a section `s` of `f^* M` over `f⁻¹ U` need not be the pullback of a section of `M`, but
-if a power `sⁿ` with `n > 0` is the pullback of a section `t` of `M^{⊗n}`, then the nonvanishing
-locus of `s` is the preimage of that of `t`
-(`AlgebraicGeometry.Scheme.Hom.preimage_nonvanishingLocus_eq_of_mapTensorPowIso_hom_app_eq`).
-
 Taking for `e` a comparison of twisted canonical lines, this is the pullback of pluriforms along
 a morphism with invertible cotangent map, and their restriction to a smooth fiber.
 
@@ -44,9 +39,6 @@ a morphism with invertible cotangent map, and their restriction to a smooth fibe
   powers along an identification `f^* L ≅ M` of line bundles.
 * `TauCeti.AlgebraicGeometry.nonvanishingLocus_pullbackTensorPowSectionsOfIso`: its nonvanishing
   locus is the preimage of that of the section.
-* `AlgebraicGeometry.Scheme.Hom.preimage_nonvanishingLocus_eq_of_mapTensorPowIso_hom_app_eq`: if
-  `t` extends a positive power of a section `s` of `f^* M`, the nonvanishing locus of `s` is the
-  preimage of that of `t`.
 -/
 
 public section
@@ -80,25 +72,6 @@ theorem mulTensorPowSections_ne_zero [IsReduced X] [IrreducibleSpace X] {U : X.O
   exact tmulRight_ne_zero hs ht
 
 end AlgebraicGeometry.Scheme.Modules
-
-namespace AlgebraicGeometry.Scheme.Hom
-
-open Scheme.Modules
-
-/-- **Extensions of powers have the same zeros.** Let `t` be a section of `M^{⊗n}`, `n > 0`, whose
-pullback along `g` is the `n`-th power of a section `s` of `g^* M`. Then the nonvanishing locus of
-`s` is the preimage of that of `t`. -/
-theorem preimage_nonvanishingLocus_eq_of_mapTensorPowIso_hom_app_eq {X Y : Scheme.{u}} {g : Y ⟶ X}
-    {M : X.Modules} [TauCeti.AlgebraicGeometry.SheafOfModules.isInvertible X M] {U : X.Opens}
-    {n : ℕ} (hn : 0 < n) {t : Γ(TauCeti.tensorPow M n, U)} {s : Γ((pullback g).obj M, g ⁻¹ᵁ U)}
-    (h : ((pullback g).mapTensorPowIso M n).hom.app (g ⁻¹ᵁ U) (g.pullbackSections _ U t) =
-      tensorPowSection s n) :
-    g ⁻¹ᵁ (TauCeti.tensorPow M n).nonvanishingLocus t =
-      ((pullback g).obj M).nonvanishingLocus s := by
-  rw [← nonvanishingLocus_pullbackSections, ← nonvanishingLocus_tensorPowSection s hn, ← h,
-    nonvanishingLocus_hom_app]
-
-end AlgebraicGeometry.Scheme.Hom
 
 namespace TauCeti.AlgebraicGeometry
 
