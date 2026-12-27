@@ -77,26 +77,6 @@ variable {m : Type*} [Fintype m] [DecidableEq m]
 
 /-! ### The compact dual `𝔨 + i𝔭` -/
 
-/-- The entrywise inclusion of the real matrices in the complex ones. -/
-private def cplx : Matrix m m ℝ →+* Matrix m m ℂ := ofRealHom.mapMatrix
-
-private theorem cplx_apply (A : Matrix m m ℝ) (i j : m) : cplx A i j = (A i j : ℂ) := rfl
-
-private theorem cplx_injective : Function.Injective (cplx (m := m)) := fun A B h ↦
-  Matrix.ext fun i j ↦ ofReal_injective (by rw [← cplx_apply, h, cplx_apply])
-
-private theorem cplx_eq_map (A : Matrix m m ℝ) : cplx A = A.map ((↑) : ℝ → ℂ) := rfl
-
-/-- The matrix of the complexification of `k`. -/
-private theorem coe_map_ofRealHom (k : GL m ℝ) :
-    ((GeneralLinearGroup.map ofRealHom k : GL m ℂ) : Matrix m m ℂ) = cplx (k : Matrix m m ℝ) := by
-  ext i j
-  rw [GeneralLinearGroup.map_apply, cplx_apply, ofRealHom_eq_coe]
-
-private theorem commute_cplx_iff {Z : Matrix m m ℂ} {A : Matrix m m ℝ} :
-    Commute Z (cplx A) ↔ Commute (Z.map re) A ∧ Commute (Z.map im) A := by
-  rw [cplx_eq_map, commute_map_ofReal_iff]
-
 /-- The real subspace `𝔨 + i𝔭` of the complex matrices, for the skew and the symmetric part `𝔨` and
 `𝔭` of the Lie algebra `𝔤` of `G`: the skew-Hermitian matrices with real and imaginary part in
 `𝔤`. -/
@@ -115,13 +95,13 @@ private theorem mem_dualSubmodule {Z : Matrix m m ℂ} : Z ∈ dualSubmodule G �
   simp only [dualSubmodule, Submodule.mem_inf, Submodule.mem_comap, LieSubalgebra.mem_toSubmodule,
     mem_linearLieSubalgebra_iff, hre, him, hskew]
 
-private theorem I_smul_cplx_mem_dualSubmodule {A : Matrix m m ℝ} (hA : A ∈ G.linearLieAlgebra)
-    (hs : A.IsSymm) : I • cplx A ∈ dualSubmodule G := by
-  have h1 : (I • cplx A).map re = 0 := by ext; simp [cplx_apply]
-  have h2 : (I • cplx A).map im = A := by ext; simp [cplx_apply]
+private theorem I_smul_map_ofReal_mem_dualSubmodule {A : Matrix m m ℝ} (hA : A ∈ G.linearLieAlgebra)
+    (hs : A.IsSymm) : I • A.map ((↑) : ℝ → ℂ) ∈ dualSubmodule G := by
+  have h1 : (I • A.map ((↑) : ℝ → ℂ)).map re = 0 := by ext; simp
+  have h2 : (I • A.map ((↑) : ℝ → ℂ)).map im = A := by ext; simp
   refine mem_dualSubmodule.2 ⟨⟨by rw [h1]; exact zero_mem_linearLieAlgebra, by rwa [h2]⟩, ?_⟩
   ext i j
-  simp [cplx_apply, hs.apply i j]
+  simp [hs.apply i j]
 
 private theorem commutator_mem_dualSubmodule {Z W : Matrix m m ℂ} (hZ : Z ∈ dualSubmodule G)
     (hW : W ∈ dualSubmodule G) : Z * W - W * Z ∈ dualSubmodule G := by
@@ -214,22 +194,21 @@ private theorem map_mem_dualNormalizer {k : GL m ℝ} (hk : k ∈ G ⊓ unitaryS
         (conj_mem_linearLieSubalgebra (mem_inf.1 hk).1 (mem_linearLieSubalgebra_iff.2 hA))
     obtain ⟨⟨h1, h2⟩, h3⟩ := mem_dualSubmodule.1 hZ
     have hkZ : Units.conjLinear ℝ (GeneralLinearGroup.map ofRealHom k) Z =
-        cplx (k : Matrix m m ℝ) * Z * cplx ((k⁻¹ : GL m ℝ) : Matrix m m ℝ) := by
+        (k : Matrix m m ℝ).map ((↑) : ℝ → ℂ) * Z *
+          ((k⁻¹ : GL m ℝ) : Matrix m m ℝ).map ((↑) : ℝ → ℂ) := by
       rw [Units.conjLinear_apply, Units.inv_eq_val_inv, ← map_inv, coe_map_ofRealHom,
         coe_map_ofRealHom]
     rw [hkZ, mem_dualSubmodule]
     refine ⟨⟨?_, ?_⟩, ?_⟩
     · convert hconj h1 using 1
       ext i j
-      simp only [map_apply, Matrix.mul_apply, cplx_apply, re_sum, re_mul_ofReal, re_ofReal_mul]
+      simp only [map_apply, Matrix.mul_apply, re_sum, re_mul_ofReal, re_ofReal_mul]
     · convert hconj h2 using 1
       ext i j
-      simp only [map_apply, Matrix.mul_apply, cplx_apply, im_sum, im_mul_ofReal, im_ofReal_mul]
-    · have ht (A : Matrix m m ℝ) : (cplx A)ᴴ = cplx Aᵀ := by
-        ext
-        simp [cplx_apply]
-      rw [conjTranspose_mul, conjTranspose_mul, ht, ht, h3,
-        TauCeti.coe_inv_eq_transpose_of_mem_unitarySubgroup (mem_inf.1 hk).2, transpose_transpose,
+      simp only [map_apply, Matrix.mul_apply, im_sum, im_mul_ofReal, im_ofReal_mul]
+    · rw [conjTranspose_mul, conjTranspose_mul, h3,
+        TauCeti.coe_inv_eq_transpose_of_mem_unitarySubgroup (mem_inf.1 hk).2,
+        conjTranspose_map_ofReal_transpose, conjTranspose_map_ofReal, ← transpose_map,
         neg_mul, mul_neg, mul_assoc]
   exact mem_inf.2 ⟨Submodule.mem_conjStabilizer_iff.2 ⟨fun Z hZ ↦ key hk hZ, fun Z hZ ↦ by
     rw [← map_inv]; exact key (inv_mem hk) hZ⟩, hu hk⟩
@@ -250,8 +229,8 @@ theorem IsRegularElement.commute_of_mem_ambientConnectedComponentOfOne
     isClosed_ambientConnectedComponentOfOne isClosed_dualNormalizer
   have hU : IsCompact (U : Set (GL m ℂ)) := isCompact_unitarySubgroup.of_isClosed_subset hUc
     ((ambientConnectedComponentOfOne_le _).trans inf_le_right)
-  have hy : I • cplx H₀ ∈ U.linearLieAlgebra := by
-    have hd := I_smul_cplx_mem_dualSubmodule (hle H₀ hH₀.mem) (hs H₀ hH₀.mem)
+  have hy : I • H₀.map ((↑) : ℝ → ℂ) ∈ U.linearLieAlgebra := by
+    have hd := I_smul_map_ofReal_mem_dualSubmodule (hle H₀ hH₀.mem) (hs H₀ hH₀.mem)
     refine mem_linearLieAlgebra_iff.2 fun t ↦ expUnit_mem_ambientConnectedComponentOfOne
       (smul_mem_linearLieAlgebra t (mem_linearLieAlgebra_dualNormalizer.2
         ⟨fun W hW ↦ commutator_mem_dualSubmodule hd hW, (mem_dualSubmodule.1 hd).2⟩))
@@ -263,11 +242,13 @@ theorem IsRegularElement.commute_of_mem_ambientConnectedComponentOfOne
       (continuous_ofReal.generalLinearGroup_map.comp continuous_subtypeVal)
       (fun k ↦ map_mem_dualNormalizer (ambientConnectedComponentOfOne_le _ k.property))
       (x₀ := 1) (by simp) ⟨k, hk⟩
-  have hI {A : Matrix m m ℝ} {Z : Matrix m m ℂ} : Commute Z (I • cplx A) ↔ Commute Z (cplx A) :=
+  have hI {A : Matrix m m ℝ} {Z : Matrix m m ℂ} :
+      Commute Z (I • A.map ((↑) : ℝ → ℂ)) ↔ Commute Z (A.map ((↑) : ℝ → ℂ)) :=
     ⟨fun h ↦ by simpa [smul_smul] using h.smul_right (-I), fun h ↦ h.smul_right I⟩
   have hkc {A : Matrix m m ℝ} : Commute ((GeneralLinearGroup.map ofRealHom k : GL m ℂ) :
-      Matrix m m ℂ) (I • cplx A) ↔ Commute (k : Matrix m m ℝ) A := by
-    rw [hI, coe_map_ofRealHom, commute_map_iff cplx_injective]
+      Matrix m m ℂ) (I • A.map ((↑) : ℝ → ℂ)) ↔ Commute (k : Matrix m m ℝ) A := by
+    rw [hI, coe_map_ofRealHom, commute_iff_eq, commute_iff_eq, ← map_ofReal_mul, ← map_ofReal_mul,
+      map_ofReal_injective.eq_iff]
   refine hkc.1 (commute_of_forall_linearLieAlgebra_commute hU
     ⟨⟨1, one_mem _⟩, isPreconnected_ambientConnectedComponentOfOne _⟩ hy (fun z hz hzH ↦ ?_) hkU
     (hkc.2 hkH))
@@ -276,12 +257,13 @@ theorem IsRegularElement.commute_of_mem_ambientConnectedComponentOfOne
     ambientConnectedComponentOfOne_le _ (mem_linearLieAlgebra_iff.1 hz t)
   obtain ⟨a, ha, hb⟩ := exists_mem_dualSubmodule_forall_commute_sub
     (mem_linearLieAlgebra_dualNormalizer.1 hz').1
-  have haH : Commute a (I • cplx H₀) := by
-    simpa using hzH.sub_left (hb _ (I_smul_cplx_mem_dualSubmodule (hle H₀ hH₀.mem) (hs H₀ hH₀.mem)))
-  obtain ⟨h1, h2⟩ := commute_cplx_iff.1 (hI.1 haH)
+  have haH : Commute a (I • H₀.map ((↑) : ℝ → ℂ)) := by
+    simpa using hzH.sub_left
+      (hb _ (I_smul_map_ofReal_mem_dualSubmodule (hle H₀ hH₀.mem) (hs H₀ hH₀.mem)))
+  obtain ⟨h1, h2⟩ := commute_map_ofReal_iff.1 (hI.1 haH)
   obtain ⟨⟨ha1, ha2⟩, -⟩ := mem_dualSubmodule.1 ha
-  have haH' : Commute a (I • cplx H) := hI.2 (commute_cplx_iff.2
+  have haH' : Commute a (I • H.map ((↑) : ℝ → ℂ)) := hI.2 (commute_map_ofReal_iff.2
     ⟨hH₀.commute_of_commute _ ha1 h1 H hH, hH₀.commute_of_commute _ ha2 h2 H hH⟩)
-  simpa using (hb _ (I_smul_cplx_mem_dualSubmodule (hle H hH) (hs H hH))).add_left haH'
+  simpa using (hb _ (I_smul_map_ofReal_mem_dualSubmodule (hle H hH) (hs H hH))).add_left haH'
 
 end Subgroup

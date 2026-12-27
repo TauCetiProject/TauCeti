@@ -51,6 +51,9 @@ and `H` is regular, so
   chambers.
 * `Subgroup.IsMaximalAbelianSymmetric.mem_orthogonalCentralizer_of_forall_pos`: an element of
   `N_K(𝔞) ∩ K⁰` preserving a chamber centralizes `𝔞`.
+* `orthogonalNormalizerToLinearEquiv_mem_restrictedWeylGroup_of_forall_mul_eq_one`, in the namespace
+  `Subgroup.IsMaximalAbelianSymmetric`: `k ∈ N_K(𝔞)` acts by an element of `W(Σ)` if the elements of
+  `W(Σ)` correcting `k` to preserve a chamber are inverse to the action of `k`.
 * `Subgroup.IsMaximalAbelianSymmetric.mem_restrictedWeylGroup_iff_exists`: `W(Σ)` consists of the
   actions of the elements of `N_K(𝔞) ∩ K⁰`.
 * `range_orthogonalNormalizerToLinearEquiv_le_normalizer_restrictedWeylGroup`, in the namespace
@@ -100,14 +103,14 @@ transposition: it is determined by its permutation of the finitely many restrict
 theorem finite_restrictedWeylGroup
     (hstar : ∀ X ∈ G.linearLieAlgebra, Xᵀ ∈ G.linearLieAlgebra) :
     Finite (G.restrictedWeylGroup 𝔞) := by
-  have hfin := LinearMap.BilinForm.finite_closure_reflection
+  have hfin := LinearMap.BilinForm.finite_reflectionGroup
     (hB := (TauCeti.posDef_reTraceForm_restrict 𝔞).anisotropic) (G.finite_restrictedRoots 𝔞)
     fun γ hγ hγ0 δ hδ ↦ ?_
   · refine Set.Finite.subset (Set.finite_coe_iff.1 hfin)
       (SetLike.coe_subset_coe.2 (restrictedWeylGroup_le_iff.2 ?_))
     rintro μ hμ ⟨Z, hZ, hZ0, hZμ⟩
-    exact subset_closure ⟨μ, hμ, mem_restrictedRoots_iff_exists.2
-      ⟨hμ, Z, mem_restrictedRootSpace.2 ⟨hZ, hZμ⟩, hZ0⟩, rfl⟩
+    exact LinearMap.BilinForm.reflection_mem_reflectionGroup hμ (mem_restrictedRoots_iff_exists.2
+      ⟨hμ, Z, mem_restrictedRootSpace.2 ⟨hZ, hZμ⟩, hZ0⟩)
   · -- The reflection in `γ` is the action of an element of `N_K(𝔞)`, which permutes the roots.
     obtain ⟨-, X, hX, hX0⟩ := mem_restrictedRoots_iff_exists.1 hγ
     obtain ⟨hXG, hXγ⟩ := mem_restrictedRootSpace.1 hX
@@ -229,6 +232,22 @@ theorem eq_one_of_forall_pos
   rw [← MonoidHom.mem_ker.1 h2]
   exact LinearEquiv.toLinearMap_injective (hkw.symm.trans (by simp))
 
+/-- **Correcting an element of `N_K(𝔞)` by the Weyl group.** Let `H₀ ∈ 𝔞` be regular and
+`k ∈ N_K(𝔞)`. Some element of `W(Σ)` moves `k * H₀ * kᵀ` back to the chamber of `H₀`. If every such
+element is inverse to the action of `k` on `𝔞`, then `k` acts by an element of `W(Σ)`. -/
+theorem orthogonalNormalizerToLinearEquiv_mem_restrictedWeylGroup_of_forall_mul_eq_one
+    (hstar : ∀ X ∈ G.linearLieAlgebra, Xᵀ ∈ G.linearLieAlgebra) {H₀ : 𝔞}
+    (hH₀ : G.IsRegularElement 𝔞 H₀) {k : G.orthogonalNormalizer 𝔞}
+    (h : ∀ w ∈ G.restrictedWeylGroup 𝔞, (∀ μ ∈ G.restrictedRoots 𝔞, 0 < μ H₀ →
+      0 < μ (w (G.orthogonalNormalizerToLinearEquiv 𝔞 k H₀))) →
+        w * G.orthogonalNormalizerToLinearEquiv 𝔞 k = 1) :
+    G.orthogonalNormalizerToLinearEquiv 𝔞 k ∈ G.restrictedWeylGroup 𝔞 := by
+  obtain ⟨w, hw, hwk⟩ := h𝔞.exists_mem_restrictedWeylGroup_forall_pos_iff hstar
+    (hH₀.orthogonalNormalizerRepresentation k) hH₀
+  rw [← orthogonalNormalizerToLinearEquiv_apply] at hwk
+  rw [eq_inv_of_mul_eq_one_right (h w hw fun μ hμ ↦ (hwk μ hμ).2)]
+  exact inv_mem hw
+
 /-- **`N_{K⁰}(𝔞)` acts by the restricted Weyl group**: the action on `𝔞` of an element of `N_K(𝔞)`
 in the identity component of `G ⊓ unitarySubgroup (GL m ℝ)` lies in `W(Σ)`. -/
 theorem orthogonalNormalizerToLinearEquiv_mem_restrictedWeylGroup
@@ -238,22 +257,16 @@ theorem orthogonalNormalizerToLinearEquiv_mem_restrictedWeylGroup
     G.orthogonalNormalizerToLinearEquiv 𝔞 k ∈ G.restrictedWeylGroup 𝔞 := by
   obtain ⟨H₀, hH₀⟩ := h𝔞.exists_isRegularElement
   lift H₀ to 𝔞 using hH₀.mem
-  set φ := G.orthogonalNormalizerToLinearEquiv 𝔞
-  -- Some `w ∈ W(Σ)` moves `k H₀ kᵀ` back to the chamber of `H₀`, and `w` is realized in `K⁰`.
-  obtain ⟨w, hw, h⟩ := h𝔞.exists_mem_restrictedWeylGroup_forall_pos_iff hstar (x := φ k H₀)
-    (by
-      rw [orthogonalNormalizerToLinearEquiv_apply]
-      exact hH₀.orthogonalNormalizerRepresentation k) hH₀
+  refine h𝔞.orthogonalNormalizerToLinearEquiv_mem_restrictedWeylGroup_of_forall_mul_eq_one hstar hH₀
+    fun w hw h ↦ ?_
+  -- `w` is realized by some `k₁ ∈ K⁰`, and `k₁ * k ∈ K⁰` preserves the chamber of `H₀`.
   obtain ⟨k₁, hk₁, hk₁w⟩ := h𝔞.exists_orthogonalNormalizerRepresentation_eq hstar hw
-  have hφ : φ k₁ = w := LinearEquiv.toLinearMap_injective (by simpa [φ] using hk₁w)
-  have h1 := h𝔞.mem_orthogonalCentralizer_of_forall_pos hH₀ (k := k₁ * k)
-    (by rw [coe_mul]; exact mul_mem hk₁ hk) fun μ hμ h0 ↦ by
-      rw [← orthogonalNormalizerToLinearEquiv_apply, map_mul, hφ]
-      exact (h μ hμ).2 h0
-  have h2 : k₁ * k ∈ φ.ker := by rwa [ker_orthogonalNormalizerToLinearEquiv, mem_subgroupOf]
-  rw [MonoidHom.mem_ker, map_mul, hφ] at h2
-  rw [eq_inv_of_mul_eq_one_right h2]
-  exact inv_mem hw
+  have hφ : G.orthogonalNormalizerToLinearEquiv 𝔞 k₁ = w :=
+    LinearEquiv.toLinearMap_injective (by simpa using hk₁w)
+  rw [← hφ] at h ⊢
+  rw [← map_mul, ← MonoidHom.mem_ker, ker_orthogonalNormalizerToLinearEquiv, mem_subgroupOf]
+  refine h𝔞.mem_orthogonalCentralizer_of_forall_pos hH₀ (by rw [coe_mul]; exact mul_mem hk₁ hk) ?_
+  simpa using h
 
 /-- **`W(Σ)` is the group of the actions of `N_{K⁰}(𝔞)`**: if the Lie algebra of `G` is stable
 under transposition, an automorphism of `𝔞` lies in the restricted Weyl group if and only if it is

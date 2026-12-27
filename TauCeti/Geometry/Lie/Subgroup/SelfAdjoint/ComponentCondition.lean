@@ -34,8 +34,8 @@ element `H₀` of `𝔞` with `N = G.dynamicUnipotent H₀` and `P = G.minimalPa
 is the statement that every `k ∈ N_K(𝔞)` with `k N k⁻¹ ⊆ N` commutes with `𝔞`, or that every `g ∈ G`
 with `g P g⁻¹ ⊆ P` lies in `P`.
 
-Under the condition the dynamic parabolic subgroup of `H₀` is `P`. In general it is larger: it
-contains the elements of `N_K(𝔞)` commuting with `H₀`.
+Under the condition the dynamic parabolic subgroup of `H₀` is `P`. Without the condition it can be
+larger: it contains the elements of `N_K(𝔞)` commuting with `H₀`.
 
 ## Main definitions
 
@@ -222,19 +222,15 @@ theorem linearComponentCondition_iff (hG : IsClosed (G : Set (GL m ℝ)))
     refine (hker (k := ⟨k, hk⟩)).1 (h𝔞.eq_one_of_forall_pos hstar' hH₀ (h.le ⟨_, rfl⟩) ?_)
     simpa only [φ, orthogonalNormalizerToLinearEquiv_apply] using
       (h𝔞.smul_dynamicUnipotent_le_iff hG H₀ ⟨k, hk⟩).1 hkN
-  · -- Correct `k` by an element of `W(Σ)` to preserve the chamber of `H₀`.
+  · -- If `w ∈ W(Σ)`, the action of `k₁`, moves `k H₀ kᵀ` to the chamber of `H₀`, then `k₁ * k`
+    -- preserves that chamber.
     rintro _ ⟨k, rfl⟩
-    obtain ⟨w, hw, hwk⟩ := h𝔞.exists_mem_restrictedWeylGroup_forall_pos_iff hstar'
-      (hH₀.orthogonalNormalizerRepresentation k) hH₀
-    obtain ⟨k₁, -, hk₁⟩ := (h𝔞.mem_restrictedWeylGroup_iff_exists hstar').1 hw
-    have h1 : φ (k₁ * k) = 1 := hker.2 <| h _ (k₁ * k).property <|
-      (h𝔞.smul_dynamicUnipotent_le_iff hG H₀ _).2 fun μ hμ h0 ↦ by
-        rw [← orthogonalNormalizerToLinearEquiv_apply, map_mul, hk₁]
-        have h2 := (hwk μ hμ).2 h0
-        rwa [← orthogonalNormalizerToLinearEquiv_apply] at h2
-    rw [map_mul, hk₁] at h1
-    rw [eq_inv_of_mul_eq_one_right h1]
-    exact inv_mem hw
+    refine h𝔞.orthogonalNormalizerToLinearEquiv_mem_restrictedWeylGroup_of_forall_mul_eq_one hstar'
+      hH₀ fun w hw hwk ↦ ?_
+    obtain ⟨k₁, -, rfl⟩ := (h𝔞.mem_restrictedWeylGroup_iff_exists hstar').1 hw
+    rw [← map_mul]
+    refine hker.2 (h _ (k₁ * k).property ((h𝔞.smul_dynamicUnipotent_le_iff hG H₀ _).2 ?_))
+    simpa using hwk
   · obtain ⟨k, -, rfl⟩ := (h𝔞.mem_restrictedWeylGroup_iff_exists hstar').1 hw
     exact ⟨k, rfl⟩
 

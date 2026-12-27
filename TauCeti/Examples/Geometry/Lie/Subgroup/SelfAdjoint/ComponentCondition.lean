@@ -12,7 +12,6 @@ import TauCeti.Examples.Geometry.Lie.Subgroup.SelfAdjoint.GeneralLinear
 import TauCeti.Geometry.Lie.Subgroup.SelfAdjoint.ParabolicConjugacy
 import TauCeti.LinearAlgebra.Matrix.Diagonal
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Unitary
-import TauCeti.Topology.Algebra.OrthogonalGroup
 import TauCeti.Topology.Algebra.Matrix.UnitaryGroup.Basic
 
 /-!

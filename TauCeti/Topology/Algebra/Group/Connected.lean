@@ -328,12 +328,9 @@ theorem _root_.Subgroup.mem_connectedComponentIn_iff {H : Subgroup G} {x y : G} 
 /-- A subgroup normalizes its identity component. -/
 theorem _root_.Subgroup.le_normalizer_ambientConnectedComponentOfOne (H : Subgroup G) :
     H ≤ Subgroup.normalizer (H.ambientConnectedComponentOfOne : Set G) := by
-  have key {g n : G} (hg : g ∈ H) (hn : n ∈ H.ambientConnectedComponentOfOne) :
-      g * n * g⁻¹ ∈ H.ambientConnectedComponentOfOne :=
-    Subgroup.mapsTo_ambientConnectedComponentOfOne (f := fun n ↦ g * n * g⁻¹) (by fun_prop)
-      (fun n hn ↦ H.mul_mem (H.mul_mem hg hn) (H.inv_mem hg)) (by simp) hn
-  exact fun g hg ↦ Subgroup.mem_normalizer_iff.2 fun n ↦
-    ⟨key hg, fun h ↦ by simpa [mul_assoc] using key (H.inv_mem hg) h⟩
+  have h := Subgroup.le_normalizer_map (H := Subgroup.connectedComponentOfOne H) H.subtype
+  rwa [Subgroup.normalizer_eq_top, ← MonoidHom.range_eq_map, Subgroup.range_subtype,
+    ← Subgroup.ambientConnectedComponentOfOne_eq_map] at h
 
 open scoped Pointwise in
 /-- In a topological group with finitely many connected components, some positive power of each

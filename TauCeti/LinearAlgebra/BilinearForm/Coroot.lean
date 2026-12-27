@@ -36,6 +36,8 @@ abelian subalgebra.
   `B(X, γ^∨) = 0` (`LinearMap.BilinForm.apply_coroot_eq_zero_of_apply_eq_zero`). It is the only
   vector `h` of `t` with `γ(h) = 2` and `B(h, X) = 0` when `γ X = 0`
   (`LinearMap.BilinForm.coroot_eq_of_apply_eq_two`).
+* A combination of the coroots of a set of forms on which these forms vanish is `0`
+  (`LinearMap.BilinForm.eq_zero_of_mem_span_coroot`).
 * The coroot of `c γ` is `c⁻¹ γ^∨` (`LinearMap.BilinForm.coroot_smul`), in particular the coroot of
   `-γ` is `-γ^∨` (`LinearMap.BilinForm.coroot_neg`), and the coroot of a nonzero form is nonzero
   (`LinearMap.BilinForm.coroot_ne_zero`).
@@ -121,6 +123,16 @@ coroot `γ^∨` satisfies `B(X, γ^∨) = 0` for every vector `X` of `t` on whic
 theorem apply_coroot_eq_zero_of_apply_eq_zero (hBs : B.IsSymm) {γ : Dual K t} {X : t}
     (hX : γ X = 0) : B X (B.coroot hB γ) = 0 :=
   (hBs.eq _ _).trans (coroot_apply_eq_zero_of_apply_eq_zero hX)
+
+/-- A combination of coroots of elements of `S` on which `S` vanishes is `0`. -/
+theorem eq_zero_of_mem_span_coroot {S : Set (Dual K t)} {x : t}
+    (hx : x ∈ Submodule.span K (B.coroot hB '' S)) (h : ∀ γ ∈ S, γ x = 0) : x = 0 := by
+  have key : Submodule.span K (B.coroot hB '' S) ≤
+      LinearMap.ker ((B.restrict t).flip x) := by
+    refine Submodule.span_le.2 ?_
+    rintro _ ⟨γ, hγ, rfl⟩
+    exact coroot_apply_eq_zero_of_apply_eq_zero (hB := hB) (h γ hγ)
+  exact hB x (key hx)
 
 /-- **The coroot is determined by its value and orthogonality.** A vector `h` of `t` with `γ(h) = 2`
 and `B(h, X) = 0` for every vector `X` of `t` on which `γ` vanishes is the coroot of `γ`. -/
