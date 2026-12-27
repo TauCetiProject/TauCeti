@@ -132,8 +132,8 @@ theorem memLp_indicator_one_mconvolution_indicator_one {p : ℝ≥0∞} (hp : 1 
   ((integrable_indicator_iff hA).2 (integrableOn_const hAfin)).memLp_mconvolution
     (memLp_indicator_const p hB.nullMeasurableSet (1 : 𝕜) (.inr hBfin)) hp
 
-/-- The integral of the convolution of the indicators of sets `A` and `B` of finite measure is
-`μ.real A * μ.real B`. -/
+/-- The integral of the convolution of the indicators of measurable sets `A` and `B` of finite
+measure is `μ.real A * μ.real B`. -/
 theorem integral_indicator_one_mconvolution_indicator_one (hA : MeasurableSet A)
     (hB : MeasurableSet B) (hAfin : μ A ≠ ∞) (hBfin : μ B ≠ ∞) :
     ∫ x, (A.indicator (1 : G → 𝕜) ⋆ₘ[μ] B.indicator 1) x ∂μ = μ.real A * μ.real B := by
