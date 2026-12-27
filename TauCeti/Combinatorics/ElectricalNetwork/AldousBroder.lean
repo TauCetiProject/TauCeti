@@ -243,25 +243,8 @@ theorem markovChainLaw_firstEntranceTree_unitNetwork {T : Finset (Sym2 V)}
     (hT : T ∈ G.spanningTrees) (ν : Measure V) [IsProbabilityMeasure ν] :
     markovChainLaw ν G.unitNetwork.walk {ω | TauCeti.firstEntranceTree ω = T} =
       (G.numSpanningTrees : ℝ≥0∞)⁻¹ := by
-  classical
   have hG : G.Preconnected := (spanningTrees_nonempty_iff.1 ⟨_, hT⟩).preconnected
-  have hS : G.unitNetwork.graph.spanningTrees = G.spanningTrees := by
-    ext; simp [subset_iff]
-  -- Every spanning tree has weight `1`, so the total weight is the number of spanning trees.
-  have hw : ∀ T ∈ G.spanningTrees, ∏ e ∈ T, G.unitNetwork.edgeCond e = 1 := by
-    refine fun T hT => prod_eq_one fun e he => ?_
-    have hadj := mem_edgeFinset.1 ((mem_spanningTrees.1 hT).1 he)
-    induction e using Sym2.ind with
-    | _ x y => simpa using hadj
-  have hZ : ∑ T ∈ G.unitNetwork.graph.spanningTrees, ∏ e ∈ T, G.unitNetwork.edgeCond e =
-      G.numSpanningTrees := by
-    simp [hS, sum_congr rfl hw, numSpanningTrees_def]
-  have hpos : (0 : ℝ) < G.numSpanningTrees := by
-    rw [numSpanningTrees_def]
-    exact_mod_cast card_pos.2 ⟨T, hT⟩
-  have hust : G.unitNetwork.ust {T} = ENNReal.ofReal (G.numSpanningTrees : ℝ)⁻¹ := by
-    rw [G.unitNetwork.ust_singleton_of_mem (hS ▸ hT), hZ, hw T hT, one_div]
-  rw [G.unitNetwork.markovChainLaw_firstEntranceTree_eq (by simpa using hG), hust,
-    ENNReal.ofReal_inv_of_pos hpos, ENNReal.ofReal_natCast]
+  rw [G.unitNetwork.markovChainLaw_firstEntranceTree_eq (by simpa using hG),
+    ust_unitNetwork_singleton hT]
 
 end SimpleGraph

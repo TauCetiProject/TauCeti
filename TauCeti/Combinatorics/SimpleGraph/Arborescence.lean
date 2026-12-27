@@ -43,6 +43,8 @@ rooted forests on `V` with trees on `Option V`, and the roots become the neighbo
 ## Main results
 
 * `TauCeti.arborescenceEquivTree`: arborescences converging to `r` correspond to trees.
+* `SimpleGraph.numSpanningTrees_top`: Cayley's formula, that the complete graph on `n ≥ 1` vertices
+  has `n ^ (n - 2)` spanning trees.
 * `SimpleGraph.bijOn_image_spanningTrees`: arborescences along edges of `G` correspond to the
   spanning trees of `G`.
 * `TauCeti.IsArborescence.treeStep_image`: moving the root of a tree from `r` to `r'` lets `r'` be
@@ -314,6 +316,19 @@ theorem card_isArborescence (r : V) :
   have : Nonempty V := ⟨r⟩
   rw [← Nat.card_eq_fintype_card, Nat.card_congr (arborescenceEquivTree r),
     SimpleGraph.card_isTree, Nat.card_eq_fintype_card]
+
+omit [DecidableEq V] in
+/-- **Cayley's formula for spanning trees.** The complete graph on `n ≥ 1` vertices has
+`n ^ (n - 2)` spanning trees. It has none when there are no vertices, as a tree is nonempty. -/
+@[simp]
+theorem _root_.SimpleGraph.numSpanningTrees_top [Nonempty V]
+    [Fintype (⊤ : SimpleGraph V).edgeSet] :
+    (⊤ : SimpleGraph V).numSpanningTrees = Fintype.card V ^ (Fintype.card V - 2) := by
+  classical
+  obtain ⟨r⟩ := ‹Nonempty V›
+  rw [← card_isArborescence r, Fintype.card_congr (arborescenceEquivSpanningTree r),
+    Fintype.card_coe, SimpleGraph.numSpanningTrees_def]
+  congr!
 
 /-- The edges of the parent graph of an arborescence are its unordered parent arcs. -/
 theorem IsArborescence.edgeFinset_parentGraph [Fintype (parentGraph r p).edgeSet]

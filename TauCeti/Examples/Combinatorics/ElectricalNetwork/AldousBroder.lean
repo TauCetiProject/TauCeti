@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-import Mathlib.Tactic.FinCases
 public import TauCeti.Combinatorics.ElectricalNetwork.AldousBroder
 public import TauCeti.Examples.Combinatorics.ElectricalNetwork.TransferCurrent
 
@@ -45,10 +44,8 @@ theorem markovChainLaw_firstEntranceTree_complete (ν : Measure V) [IsProbabilit
     {T : Finset (Sym2 V)} (hT : T ∈ (⊤ : SimpleGraph V).spanningTrees) :
     markovChainLaw ν (⊤ : SimpleGraph V).unitNetwork.walk {ω | firstEntranceTree ω = T} =
       ((Fintype.card V ^ (Fintype.card V - 2) : ℕ) : ENNReal)⁻¹ := by
-  obtain ⟨r⟩ := nonempty_of_isProbabilityMeasure ν
-  rw [markovChainLaw_firstEntranceTree_unitNetwork hT ν, numSpanningTrees_def,
-    ← card_isArborescence r, Fintype.card_congr (arborescenceEquivSpanningTree r),
-    Fintype.card_coe]
+  have := nonempty_of_isProbabilityMeasure ν
+  rw [markovChainLaw_firstEntranceTree_unitNetwork hT ν, numSpanningTrees_top]
 
 /-- On the unit triangle, each of the three spanning trees has probability `1/3`. -/
 theorem markovChainLaw_firstEntranceTree_triangle (x : Fin 3)
@@ -58,11 +55,6 @@ theorem markovChainLaw_firstEntranceTree_triangle (x : Fin 3)
   simpa using markovChainLaw_firstEntranceTree_complete (Measure.dirac x) hT
 
 /-! ### A weighted triangle -/
-
-/-- The graph of the weighted triangle is the complete graph on `0, 1, 2`. -/
-theorem graph_weightedTriangle : weightedTriangle.graph = ⊤ := by
-  ext i j
-  fin_cases i <;> fin_cases j <;> simp [weightedTriangle_cond]
 
 /-- The spanning trees of the triangle are the three pairs of edges: there are three spanning trees
 by Cayley's formula, and each has two edges. -/
@@ -74,8 +66,7 @@ theorem spanningTrees_triangle :
   rw [← hpairs]
   refine eq_of_subset_of_card_le (fun T hT => mem_powersetCard.2
     ⟨(mem_spanningTrees.1 hT).1, by simpa using card_add_one_of_mem_spanningTrees hT⟩) ?_
-  rw [← Fintype.card_coe (⊤ : SimpleGraph (Fin 3)).spanningTrees,
-    ← Fintype.card_congr (arborescenceEquivSpanningTree 0), card_isArborescence, hpairs]
+  rw [← numSpanningTrees_def, numSpanningTrees_top, hpairs]
   decide
 
 /-- On the weighted triangle, from every starting vertex, the first-entrance tree is `{01, 02}`,
