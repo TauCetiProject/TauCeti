@@ -11,6 +11,7 @@ import Mathlib.Algebra.BigOperators.Intervals
 import Mathlib.Tactic.LinearCombination
 import TauCeti.Algebra.BigOperators.NatAntidiagonal
 import TauCeti.Combinatorics.Enumerative.Descent.Periodic.Inversions
+import TauCeti.Data.Nat.RoundUp
 
 /-!
 # Periodic descent classes
@@ -134,7 +135,7 @@ theorem sum_neg_one_pow_mul_choose_mul_betaDescent {N : ℕ} (hk : k ≠ 0) (hN 
       congr 1
       omega
     have hdiv : (k * (m + 1) - 1) / k = m := by
-      simpa using Nat.mul_sub_div 0 k (m + 1) (Nat.mul_pos hk' m.succ_pos)
+      rw [mul_comm, Nat.mul_sub_one_div hk', Nat.add_sub_cancel]
     rw [hsub, hdiv, ← Nat.choose_symm (Nat.mul_le_mul_left k hmN), ← Nat.mul_sub,
       show N - (m + 1) = N - 1 - m by omega, pow_succ]
     ring

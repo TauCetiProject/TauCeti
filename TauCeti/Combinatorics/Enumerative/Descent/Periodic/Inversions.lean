@@ -11,6 +11,7 @@ public import TauCeti.Combinatorics.Enumerative.Descent.Class
 public import TauCeti.RingTheory.Polynomial.GaussianBinomial.Basic
 import TauCeti.Combinatorics.Enumerative.Eulerian
 import TauCeti.GroupTheory.Perm.Parabolic.Poincare
+import TauCeti.RingTheory.PowerSeries.Basic
 
 /-!
 # Permutations with a periodic descent set, counted by inversions
@@ -298,10 +299,8 @@ theorem mk_aeval_periodicDescentPoly_div_qFactorial {K : Type*} [Field K] {q : K
       rcases eq_or_ne m 0 with rfl | hm <;> simp [PowerSeries.coeff_one, *]
     rw [hone]
     simp
-  rw [mul_comm, PowerSeries.coeff_mul, Nat.sum_antidiagonal_eq_sum_range_succ_mk,
-    sum_range_succ]
-  simp only [PowerSeries.coeff_mk, Nat.sub_self, ite_true, mul_zero, add_zero, hn.ne', ite_false,
-    ite_mul, zero_mul, ← sum_filter]
+  rw [mul_comm, PowerSeries.coeff_mul_of_constantCoeff_eq_zero_right _ (by simp)]
+  simp only [PowerSeries.coeff_mk, hn.ne', ite_false, ite_mul, zero_mul, ← sum_filter]
   -- The multiples of `k` below `n` are the `k * j`, and `[n kj]_q [kj]_q! [n-kj]_q! = [n]_q!`.
   calc _ = ∑ j ∈ range n with k * j < n, (qFactorial q n)⁻¹ * ((-1) ^ ((n - k * j - 1) / k) *
         gaussianBinomial q n (k * j) * aeval q (periodicDescentPoly (n - k * j) k)) := by
