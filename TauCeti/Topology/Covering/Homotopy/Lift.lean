@@ -9,13 +9,15 @@ public import Mathlib.Topology.Covering.Basic
 public import Mathlib.Topology.Covering.Deck
 public import Mathlib.Topology.Homotopy.Basic
 import Mathlib.Topology.Homotopy.Lifting
+import TauCeti.Topology.Homotopy.OfApplyZero
 
 /-!
 # Homotopy lifting with a prescribed initial lift
 
 The endpoint of a lifted homotopy is a lift of the terminal map that is homotopic to the
-prescribed initial lift. A deck transformation relating the two possible points of each
-fiber gives a choice of source lift when the target lift is prescribed as well.
+prescribed initial lift. For maps from a preconnected domain, a deck transformation relating
+the two possible points of each fiber gives a choice of source lift when the target lift is
+prescribed as well.
 
 When two annulus rim maps have homotopic projections in an orientation double cover, one of
 the two lifts of the source projection is homotopic to the chosen target lift.
@@ -44,10 +46,8 @@ theorem exists_homotopic_lift {p : E → X} (hp : IsCoveringMap p)
   have hzero (a : A) : H.toContinuousMap (0, a) = p (u a) :=
     (H.apply_zero a).trans (congr_fun hu a).symm
   let L := hp.liftHomotopy H.toContinuousMap u hzero
-  refine ⟨L.curry 1, ?_, ⟨{
-    toContinuousMap := L
-    map_zero_left := hp.liftHomotopy_zero _ _ hzero
-    map_one_left a := (L.curry_apply 1 a).symm }⟩⟩
+  refine ⟨L.curry 1, ?_,
+    ⟨ContinuousMap.Homotopy.ofApplyZero L (hp.liftHomotopy_zero _ _ hzero)⟩⟩
   funext a
   rw [Function.comp_apply, ContinuousMap.curry_apply]
   exact (congr_fun (hp.liftHomotopy_lifts _ _ hzero) (1, a)).trans (H.apply_one a)
@@ -64,8 +64,9 @@ theorem exists_lift_iff_of_homotopic {p : E → X} (hp : IsCoveringMap p)
     obtain ⟨u, hu, _⟩ := hp.exists_homotopic_lift hfg.symm v hv
     exact ⟨u, hu⟩
 
-/-- If any two points of a fiber agree or are related by `τ`, a homotopy of the projections
-of `u` and `v` gives a homotopy to `v` from either `u` or its deck translate. -/
+/-- If the domain is preconnected and any two points of a fiber agree or are related by `τ`,
+a homotopy of the projections of `u` and `v` gives a homotopy to `v` from either `u` or its
+deck translate. -/
 theorem homotopic_or_deck_comp_of_homotopic_projection [PreconnectedSpace A]
     {p : C(E, X)} (hp : IsCoveringMap p) (τ : deck p)
     (hfib : ∀ x y, p x = p y → y = x ∨ y = (τ : E ≃ₜ E) x)
