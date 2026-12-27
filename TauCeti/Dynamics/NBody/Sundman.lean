@@ -11,6 +11,7 @@ public import TauCeti.Analysis.InnerProductSpace.ExteriorPower.Basic
 import Mathlib.Analysis.InnerProductSpace.Completion
 import TauCeti.Analysis.InnerProductSpace.ExteriorPower.Trace
 import TauCeti.Analysis.InnerProductSpace.InnerPairings
+import TauCeti.LinearAlgebra.FiniteDimensional.Lift
 
 /-!
 # Sundman's inequality
@@ -155,22 +156,13 @@ theorem angularMomentumSq_eq {m : Fin n → ℝ} {x v : ℝ → Fin n → E} {s 
     angularMomentumSq m (x t) (v t) = angularMomentumSq m (x t₀) (v t₀) :=
   angularMomentumSq_congr (angularMomentum_eq h hs ht₀ ht)
 
-/-- The positions and velocities lie in a finite-dimensional subspace. -/
-private theorem exists_finiteDimensional (x v : Fin n → E) :
-    ∃ (W : Submodule ℝ E) (_ : FiniteDimensional ℝ W) (x' v' : Fin n → W),
-      (∀ j, (x' j : E) = x j) ∧ ∀ j, (v' j : E) = v j :=
-  ⟨.span ℝ (Set.range x ∪ Set.range v),
-    .span_of_finite ℝ ((Set.finite_range x).union (Set.finite_range v)),
-    fun j ↦ ⟨x j, Submodule.subset_span (.inl ⟨j, rfl⟩)⟩,
-    fun j ↦ ⟨v j, Submodule.subset_span (.inr ⟨j, rfl⟩)⟩, fun _ ↦ rfl, fun _ ↦ rfl⟩
-
 /-- `|C|² = 0` exactly when the angular momentum vanishes as a bilinear form, for all real
 masses. -/
 @[simp]
 theorem angularMomentumSq_eq_zero_iff {m : Fin n → ℝ} {x v : Fin n → E} :
     angularMomentumSq m x v = 0 ↔ angularMomentum m x v = 0 := by
   refine ⟨fun h ↦ ?_, fun h ↦ by simp [angularMomentumSq_eq_sum_mul_angularMomentum, h]⟩
-  obtain ⟨W, _, x', v', hx, hv⟩ := exists_finiteDimensional x v
+  obtain ⟨W, _, x', v', hx, hv⟩ := exists_finiteDimensional_lift (K := ℝ) x v
   have h' : angularMomentumSq m x' v' = 0 := by
     simpa only [angularMomentumSq_def, Submodule.coe_inner, hx, hv] using h
   rw [angularMomentumSq_eq_norm_sq, sq_eq_zero_iff, norm_eq_zero] at h'
@@ -187,7 +179,7 @@ theorem angularMomentumSq_eq_zero_iff {m : Fin n → ℝ} {x v : Fin n → E} :
 theorem angularMomentumSq_nonneg {F : Type*} [SeminormedAddCommGroup F] [InnerProductSpace ℝ F]
     (m : Fin n → ℝ) (x v : Fin n → F) : 0 ≤ angularMomentumSq m x v := by
   -- In a finite-dimensional subspace of the separation quotient `|C|²` is a square.
-  obtain ⟨W, _, x', v', hx, hv⟩ := exists_finiteDimensional
+  obtain ⟨W, _, x', v', hx, hv⟩ := exists_finiteDimensional_lift (K := ℝ)
     (fun j ↦ SeparationQuotient.mk (x j)) fun j ↦ SeparationQuotient.mk (v j)
   have h : angularMomentumSq m x v = angularMomentumSq m x' v' := by
     simp only [angularMomentumSq_def, Submodule.coe_inner, hx, hv,

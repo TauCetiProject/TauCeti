@@ -7,6 +7,8 @@ module
 
 public import TauCeti.Analysis.InnerProductSpace.Euclidean.CrossProduct
 public import TauCeti.Dynamics.NBody.Sundman
+import TauCeti.Analysis.InnerProductSpace.Euclidean.VolumeForm
+import TauCeti.Analysis.InnerProductSpace.TwoDim
 
 /-!
 # Sundman's inequality: checks
@@ -38,7 +40,8 @@ theorem angularMomentumSq_eq_norm_cross_sq {n : ℕ} (m : Fin n → ℝ)
   rw [inner_sum]
   refine Finset.sum_congr rfl fun k _ ↦ ?_
   rw [real_inner_smul_left, real_inner_smul_right]
-  simp [PiLp.inner_apply, Fin.sum_univ_three, cross_apply]
+  simp only [euclideanCrossProduct_apply, EuclideanSpace.inner_eq_star_dotProduct, star_trivial,
+    cross_dot_cross]
   ring
 
 /-- In `ℝ²` the squared norm `|C|²` is the square of the number `Σ mⱼ (xⱼ₁ vⱼ₂ - xⱼ₂ vⱼ₁)`. -/
@@ -46,7 +49,10 @@ theorem angularMomentumSq_eq_sq {n : ℕ} (m : Fin n → ℝ) (x v : Fin n → E
     angularMomentumSq m x v = (∑ j, m j * (x j 0 * v j 1 - x j 1 * v j 0)) ^ 2 := by
   rw [sq, Finset.sum_mul_sum, angularMomentumSq_def]
   refine Finset.sum_congr rfl fun j _ ↦ Finset.sum_congr rfl fun k _ ↦ ?_
-  simp [PiLp.inner_apply, Fin.sum_univ_two]
+  have : Fact (Module.finrank ℝ (EuclideanSpace ℝ (Fin 2)) = 2) := ⟨by simp⟩
+  rw [← (EuclideanSpace.basisFun (Fin 2) ℝ).toBasis.orientation.areaForm_mul_areaForm]
+  simp only [Orientation.areaForm_to_volumeForm,
+    EuclideanSpace.volumeForm_basisFun_orientation_two, Matrix.cons_val_zero, Matrix.cons_val_one]
   ring
 
 /-- One body of mass `1` at `(1, 2, 3)` with velocity `(-2, 0, 5)`: both sides are `406`. -/
