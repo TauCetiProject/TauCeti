@@ -15,6 +15,7 @@ import TauCeti.FieldTheory.Galois.AbsoluteGaloisGroup.Torsion
 import TauCeti.FieldTheory.GaloisCohomology.FiniteOrder
 import TauCeti.FieldTheory.GaloisCohomology.KalethaGroup.FirstCohomology.Archimedean
 import TauCeti.FieldTheory.GaloisCohomology.KalethaGroup.Hom
+import TauCeti.GroupTheory.Index.DomRestrict
 import TauCeti.GroupTheory.QuotientGroup.KerEquiv
 import TauCeti.NumberTheory.ClassFieldTheory.Brauer.Archimedean.ClassFormation
 import TauCeti.RepresentationTheory.Homological.ContCohomology.FiniteCyclic
@@ -42,8 +43,8 @@ continuous homomorphisms `u → ℤ/2`. This is the kernel of `χ`, so `χ` iden
 
 ## Main results
 
-* `TauCeti.KalethaGroup.existsUnique_continuous_hom_zmod_two`: if `Γ` has order two, there is
-  exactly one nonzero continuous homomorphism `χ : u → ℤ/2`.
+* `TauCeti.KalethaGroup.existsUnique_continuous_ne_zero_hom_zmod_two`: if `Γ` has order two,
+  there is exactly one nonzero continuous homomorphism `χ : u → ℤ/2`.
 * `TauCeti.KalethaGroup.ker_eq_range_nsmul_two`: if `Γ` has order two, the kernel of each
   nonzero homomorphism `u → ℤ/2` is `2u`.
 * `TauCeti.KalethaGroup.nonempty_H2_real_addEquiv`: `H²(Γ, u) ≃ ℤ/2` for `F = ℝ`.
@@ -87,7 +88,7 @@ private theorem natCast_two_ne_zero : ((2 : ℕ) : F) ≠ 0 := by
 
 /-- **If the absolute Galois group has order two, then there is exactly one nonzero continuous
 homomorphism `u → ℤ/2`.** -/
-theorem existsUnique_continuous_hom_zmod_two :
+theorem existsUnique_continuous_ne_zero_hom_zmod_two :
     ∃! χ : KalethaGroup F →+ ZMod 2, Continuous χ ∧ χ ≠ 0 := by
   have hF := natCast_two_ne_zero h2
   have hneg := smul_kummerCoeff_eq_neg h2
@@ -133,7 +134,7 @@ private theorem ker_eq_range_nsmul_two_of_continuous {χ : KalethaGroup F →+ Z
     by_cases hψ : ψ' = 0
     · exact ⟨1, ContinuousMonoidHom.ext fun y ↦
         congrArg Multiplicative.ofAdd (DFunLike.congr_fun hψ y.toAdd).symm⟩
-    · have h := (existsUnique_continuous_hom_zmod_two h2).unique
+    · have h := (existsUnique_continuous_ne_zero_hom_zmod_two h2).unique
         (y₁ := χ) (y₂ := ψ') ⟨hχ, h0⟩ ⟨ψ.continuous_toFun, hψ⟩
       exact ⟨.id _, ContinuousMonoidHom.ext fun y ↦
         congrArg Multiplicative.ofAdd (DFunLike.congr_fun h y.toAdd)⟩
@@ -145,23 +146,15 @@ private theorem ker_eq_range_nsmul_two_of_continuous {χ : KalethaGroup F →+ Z
 `2u`. So the homomorphism is unique and continuous. -/
 theorem ker_eq_range_nsmul_two {χ : KalethaGroup F →+ ZMod 2} (h0 : χ ≠ 0) :
     χ.ker = (nsmulAddMonoidHom (α := KalethaGroup F) 2).range := by
-  obtain ⟨ψ, ⟨hψ, hψ0⟩, -⟩ := existsUnique_continuous_hom_zmod_two h2
+  obtain ⟨ψ, ⟨hψ, hψ0⟩, -⟩ := existsUnique_continuous_ne_zero_hom_zmod_two h2
   have hker := ker_eq_range_nsmul_two_of_continuous h2 hψ hψ0
   have hle : ψ.ker ≤ χ.ker := by
     rw [hker]
     rintro - ⟨y, rfl⟩
     rw [AddMonoidHom.mem_ker, nsmulAddMonoidHom_apply, map_nsmul, ZModModule.char_nsmul_eq_zero]
-  refine (le_antisymm (fun y hy ↦ ?_) hle).trans hker
-  -- if `ψ y = 1`, then `x - y` is in the kernel of `ψ` for each `x` with `χ x = 1`
-  obtain ⟨x, hx⟩ := AddMonoidHom.exists_eq_one_of_ne_zero h0
-  have h1 {z : KalethaGroup F} (hz : z ∉ ψ.ker) : ψ z = 1 :=
-    (ψ z).eq_zero_or_eq_one.resolve_left hz
-  by_contra hy1
-  have hx1 : x ∉ ψ.ker := fun h ↦ one_ne_zero (hx.symm.trans (hle h))
-  have hxy : x - y ∈ ψ.ker := by rw [AddMonoidHom.mem_ker, map_sub, h1 hx1, h1 hy1, sub_self]
-  have hχ := hle hxy
-  rw [AddMonoidHom.mem_ker, map_sub, hx, AddMonoidHom.mem_ker.1 hy, sub_zero] at hχ
-  exact one_ne_zero hχ
+  obtain rfl := ((AddMonoidHom.domRestrict_ker_eq_zero_iff_zmod_two hψ0).1
+    (AddMonoidHom.ext fun y ↦ hle y.property)).resolve_left h0
+  exact hker
 
 /-- **The second cohomology of `u` is `ℤ/2`** if the absolute Galois group has order two:
 the isomorphism is given by the nonzero homomorphism `χ : u → ℤ/2`. -/
@@ -208,7 +201,7 @@ theorem nonempty_H2_addEquiv_of_natCard_eq_two :
   have : Nontrivial (AbsoluteGaloisGroup F) :=
     Finite.one_lt_card_iff_nontrivial.1 (h2 ▸ one_lt_two)
   obtain ⟨σ, hσ⟩ := exists_ne (1 : AbsoluteGaloisGroup F)
-  obtain ⟨χ, ⟨-, h0⟩, -⟩ := existsUnique_continuous_hom_zmod_two h2
+  obtain ⟨χ, ⟨-, h0⟩, -⟩ := existsUnique_continuous_ne_zero_hom_zmod_two h2
   exact ⟨H2EquivZModTwo h2 hσ h0⟩
 
 end OrderTwo

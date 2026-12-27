@@ -542,11 +542,12 @@ theorem mem_range_algebraMap_of_fieldAbsoluteGaloisGroup_apply_eq
       hτ hσ]
 
 /-- At an infinite place a nontrivial automorphism of `AlgebraicClosure K_w` inverts every root of
-unity: the absolute Galois group is finite, so this is
-`TauCeti.RealClosure.apply_eq_inv_of_pow_eq_one`. -/
+unity. See `TauCeti.RealClosure.apply_eq_inv_of_pow_eq_one` for automorphisms of finite order of an
+arbitrary algebraically closed field. -/
 theorem fieldAbsoluteGaloisGroup_apply_eq_inv
     {σ : Gal(AlgebraicClosure w.Completion/w.Completion)} (hσ : σ ≠ 1) {m : ℕ} (hm : m ≠ 0)
     {z : AlgebraicClosure w.Completion} (hz : z ^ m = 1) : σ z = z⁻¹ := by
+  -- the absolute Galois group is finite
   have : Finite (Field.absoluteGaloisGroup w.Completion) :=
     .of_equiv _ (absoluteGaloisGroupRestrictEquiv w.Completion).symm.toEquiv
   -- `Field.absoluteGaloisGroup w.Completion` is by definition

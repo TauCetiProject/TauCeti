@@ -242,8 +242,7 @@ theorem isRealClosed_fixedField_zpowers {k : Type*} [Field k] [Algebra k C] {σ 
   isRealClosed_of_isAlgClosed_of_one_lt_finrank (one_lt_finrank_fixedField_zpowers hσ h1)
 
 /-- **A nontrivial automorphism `σ` of finite order of an algebraically closed field inverts the
-roots of unity.** For a root of unity `z = w ^ 2`, the product `w * σ w` is a root of unity in the
-real closed fixed field of `σ`. Its square `z * σ z` is a nonnegative root of unity, hence `1`. -/
+roots of unity**: `σ z = z⁻¹` if `z ^ n = 1` for some `n ≠ 0`. -/
 theorem apply_eq_inv_of_pow_eq_one {k : Type*} [Field k] [Algebra k C] {σ : C ≃ₐ[k] C}
     (hσ : IsOfFinOrder σ) (h1 : σ ≠ 1) {n : ℕ} (hn : n ≠ 0) {z : C} (hz : z ^ n = 1) :
     σ z = z⁻¹ := by
@@ -253,12 +252,10 @@ theorem apply_eq_inv_of_pow_eq_one {k : Type*} [Field k] [Algebra k C] {σ : C �
     rw [← AlgEquiv.mul_apply, ← sq, ← orderOf_eq_two_of_isOfFinOrder hσ h1, pow_orderOf_eq_one,
       AlgEquiv.one_apply]
   obtain ⟨w, rfl⟩ := IsAlgClosed.exists_pow_nat_eq z two_pos
+  -- for a square root `w` of `z`, the product `w * σ w` is a root of unity in the real closed fixed
+  -- field of `σ`, so its square `z * σ z` is a nonnegative root of unity, hence `1`
   have hmem : w * σ w ∈ fixedField (Subgroup.zpowers σ) := by
-    refine (mem_fixedField_iff _ _).mpr fun τ hτ ↦ ?_
-    have hle : Subgroup.zpowers σ ≤ MulAction.stabilizer (C ≃ₐ[k] C) (w * σ w) := by
-      rw [Subgroup.zpowers_le, MulAction.mem_stabilizer_iff, AlgEquiv.smul_def, map_mul, hσσ,
-        mul_comm]
-    exact MulAction.mem_stabilizer_iff.mp (hle hτ)
+    rw [mem_fixedField_zpowers_iff, map_mul, hσσ, mul_comm]
   have hpow : ((⟨w * σ w, hmem⟩ : fixedField (Subgroup.zpowers σ)) ^ 2) ^ n = 1 :=
     Subtype.ext <| by
       push_cast

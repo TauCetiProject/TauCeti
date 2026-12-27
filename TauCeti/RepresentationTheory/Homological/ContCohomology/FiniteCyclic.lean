@@ -8,6 +8,7 @@ module
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.LowDegree
 
 import TauCeti.Data.Nat.Carry
+import TauCeti.GroupTheory.QuotientGroup.Basic
 import TauCeti.GroupTheory.SpecificGroups.Cyclic.Log
 import TauCeti.GroupTheory.SpecificGroups.Cyclic.Basic
 
@@ -385,10 +386,8 @@ theorem explicitH2CyclicEquivOfSMulEqSelf_mk (G' : Type u) [Group G'] [Topologic
     (f : Z2 G' M') :
     explicitH2CyclicEquivOfSMulEqSelf G' M' g' hg' h (f : H2 G' M') =
       QuotientAddGroup.mk (∑ x : G', (f : G' × G' → M') (x, g')) := by
-  rw [explicitH2CyclicEquivOfSMulEqSelf, AddEquiv.trans_apply, explicitH2CyclicEquiv_mk]
-  -- Mathlib's `QuotientGroup.congr_mk`, a definitional equality, has no additive version
-  refine congrArg QuotientAddGroup.mk ?_
-  rw [AddMonoidHom.coe_ofClass, AddEquiv.trans_apply, AddSubgroup.topEquiv_apply,
+  rw [explicitH2CyclicEquivOfSMulEqSelf, AddEquiv.trans_apply, explicitH2CyclicEquiv_mk,
+    QuotientAddGroup.congr_mk, AddEquiv.trans_apply, AddSubgroup.topEquiv_apply,
     AddEquiv.addSubgroupCongr_apply]
 
 end DegreeTwo
