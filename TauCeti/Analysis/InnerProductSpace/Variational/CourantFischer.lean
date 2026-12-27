@@ -42,7 +42,8 @@ space, the same formula holds over the `(n + 1)`-dimensional subspaces of `S`, w
 the maximum attained (`TauCeti.CompactFormPair.isLeast_isGreatest_rayleigh`). No topology on `S` is
 needed, and no density beyond the existence of the eigenbasis. The argument applies the estimates of
 `TauCeti.re_apply_self_le_mul_norm_sq_of_mem_span`,
-`TauCeti.sum_mul_norm_inner_sq_le_re_apply_self` and
+`TauCeti.sum_mul_norm_inner_sq_le_re_apply_self`,
+`TauCeti.mul_norm_sq_sub_sum_le_re_apply_self` and
 `TauCeti.exists_mem_apply_ne_zero_mul_norm_sq_le_re_apply_self`, stated for a Hermitian form `B`
 with `re B v v ≥ 0` and a linear map `J`, to `J = j` and to `B = a + ω ⟪j ·, j ·⟫` for a shift
 `ω` that makes this form nonnegative; the eigenvalues of the shifted form are `λₖ + ω`:
@@ -318,28 +319,23 @@ theorem energy_le_mul_norm_sq_of_mem_span {u : ℕ → V} {lam : ℕ → ℝ} {n
 
 /-- **The lower half of Courant–Fischer, with defect.** Let `j u₀, j u₁, …` be a Hilbert basis of
 `H` formed by variational eigenvectors, with eigenvalues `λₖ ≥ λₙ` for `k ≥ n`. Every `v` satisfies
-`λₙ ‖j v‖² - ∑_{k < n} (λₙ - λₖ) |⟪j uₖ, j v⟫|² ≤ q(v)`. -/
+`λₙ ‖j v‖² - ∑_{k < n} (λₙ - λₖ) |⟪j uₖ, j v⟫|² ≤ q(v)`. This is
+`TauCeti.mul_norm_sq_sub_sum_le_re_apply_self` for a shifted form. -/
 theorem mul_norm_sq_sub_sum_le_energy (P : CompactFormPair 𝕜 V H) (b : HilbertBasis ℕ 𝕜 H)
     {u : ℕ → V} {lam : ℕ → ℝ} {n : ℕ} (hb : ∀ k, P.inclusion (u k) = b k)
     (hlam : ∀ k, n ≤ k → lam n ≤ lam k) (heq : ∀ k, u k ∈ P.formEigenspace (lam k)) (v : V) :
     lam n * ‖P.inclusion v‖ ^ 2 -
       ∑ k ∈ Finset.range n, (lam n - lam k) * ‖⟪b k, P.inclusion v⟫_𝕜‖ ^ 2 ≤ P.energy v := by
-  obtain ⟨c, hc, ω, hω⟩ := P.exists_mul_norm_sq_le_energy_add
-  -- Bessel's inequality for the shifted energy on the first `m ≥ n` eigenvectors; let `m → ∞`.
-  have hlim := (b.hasSum_norm_inner_sq (P.inclusion v)).tendsto_sum_nat.const_mul (lam n + ω)
-  have hle := le_of_tendsto hlim (b := P.energy v + ω * ‖P.inclusion v‖ ^ 2 +
-      ∑ k ∈ Finset.range n, (lam n - lam k) * ‖⟪b k, P.inclusion v⟫_𝕜‖ ^ 2) <| by
-    filter_upwards [Filter.eventually_ge_atTop n] with m hm
-    have hB := sum_mul_norm_inner_sq_le_energy_add (P := P) (α := ω)
-      (fun w ↦ (by positivity : 0 ≤ c * ‖w‖ ^ 2).trans (hω w))
-      (by simpa only [hb] using b.orthonormal) heq v (Finset.range m)
-    simp only [hb] at hB
-    refine le_trans ?_ (add_le_add_left hB _)
-    rw [Finset.mul_sum, ← Finset.sum_range_add_sum_Ico _ hm, ← Finset.sum_range_add_sum_Ico _ hm,
-      add_right_comm, ← Finset.sum_add_distrib]
-    refine add_le_add (Finset.sum_le_sum fun k _ ↦ by linarith) (Finset.sum_le_sum fun k hk ↦ ?_)
-    gcongr
-    exact hlam k (Finset.mem_Ico.1 hk).1
+  -- The shifted form `a + ω ⟪j ·, j ·⟫` is nonnegative, with eigenvalues `λₖ + ω`.
+  obtain ⟨ω, hω⟩ := P.exists_re_shiftedForm_nonneg
+  have := mul_norm_sq_sub_sum_le_re_apply_self
+    (B := (ContinuousLinearMap.shiftedForm P.inclusion P.form ω).toLinearMap₁₂)
+    (J := (P.inclusion : V →ₗ[𝕜] H)) (shiftedForm_toLinearMap₁₂_eq_star ω) hω b
+    (c := lam n + ω) (by simpa only [ContinuousLinearMap.coe_coe] using hb)
+    (shiftedForm_apply_of_mem_formEigenspace ω heq) (v := v) (Finset.range n) fun k hk hkn ↦ by
+      linarith [hlam k (by simpa using hk)]
+  simp only [re_shiftedForm_toLinearMap₁₂_self, ContinuousLinearMap.coe_coe,
+    add_sub_add_right_eq_sub] at this
   linarith
 
 /-- **The lower half of Courant–Fischer.** Let `j u₀, j u₁, …` be a Hilbert basis of `H` formed by

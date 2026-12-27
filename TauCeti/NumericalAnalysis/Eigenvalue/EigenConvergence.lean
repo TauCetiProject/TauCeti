@@ -12,9 +12,9 @@ import TauCeti.Analysis.InnerProductSpace.Variational.CompactFormPair.EigenExpan
 import TauCeti.Analysis.InnerProductSpace.Variational.CompactFormPair.NormConvergence
 import TauCeti.Analysis.InnerProductSpace.Variational.CompactFormPair.Resolvent
 import TauCeti.Analysis.InnerProductSpace.Variational.KyFan
-import TauCeti.Analysis.InnerProductSpace.Variational.RitzGalerkin
 import TauCeti.Analysis.Normed.Algebra.OneAddSmulInverse
 import TauCeti.Analysis.Normed.Operator.Dense
+import TauCeti.NumericalAnalysis.Eigenvalue.RitzValueConvergence
 import TauCeti.NumericalAnalysis.Eigenvalue.SolutionOperatorConvergence
 
 /-!
@@ -77,7 +77,7 @@ assumed, and `V` need not be complete.
 
 public section
 
-open Filter Metric Module Submodule Topology
+open Filter Module Submodule Topology
 open scoped InnerProductSpace
 
 namespace TauCeti
@@ -317,9 +317,9 @@ private theorem EigenConverges.tendsto_solutionMap_apply {α : ℝ} (hα : 0 < �
   rw [tendsto_iff_norm_sub_tendsto_zero]
   simpa using hsq.sqrt
 
-/-- If the solution operators converge in norm, then the discrete eigenvalues converge. The form
-need not be coercive. Unlike `TauCeti.CompactFormPair.tendsto_rayleighMinMax_of_tendsto_norm`, this
-starts from a given eigenbasis and does not need `V` to be complete. -/
+/-- If the solution operators converge in norm, then for every `k` eventually `k < finrank ℝ (L i)`,
+and the `k`-th discrete eigenvalues, which are then Ritz values, converge to `λₖ`. The form need not
+be coercive. -/
 private theorem tendsto_eigenvalue_of_tendsto_norm (b : HilbertBasis ℕ ℝ H)
     (hb : ∀ k, P.inclusion (u k) = b k) (hlam : Monotone lam)
     (heq : ∀ k, u k ∈ P.formEigenspace (lam k)) [∀ i, FiniteDimensional ℝ (L i)]
@@ -328,30 +328,21 @@ private theorem tendsto_eigenvalue_of_tendsto_norm (b : HilbertBasis ℕ ℝ H)
     (hw : ∀ i, P.IsDiscreteEigenbasis (L i) (w i) (μ i))
     (h : Tendsto (fun i ↦ ‖P.inclusion ∘L S₀ - P.inclusion ∘L S i‖) l (𝓝 0)) (k : ℕ) :
     (∀ᶠ i in l, k < finrank ℝ (L i)) ∧ Tendsto (fun i ↦ μ i k) l (𝓝 (lam k)) := by
-  -- The Galerkin approximations `Sᵢ (λₘ j uₘ) ∈ Lᵢ` of the eigenvectors converge in `V`.
-  have hSu (m : ℕ) : Tendsto (fun i ↦ S i (lam m • P.inclusion (u m))) l (𝓝 (u m)) := by
-    have hT : Tendsto (fun i ↦ P.inclusion (S i (lam m • P.inclusion (u m)))) l
-        (𝓝 (P.inclusion (S₀ (lam m • P.inclusion (u m))))) :=
-      ((ContinuousLinearMap.apply ℝ H (lam m • P.inclusion (u m))).continuous.tendsto _).comp
-        (tendsto_iff_norm_sub_tendsto_zero.2 (by simpa only [norm_sub_rev] using h))
-    rw [h₀.apply_smul_inclusion_of_mem_formEigenspace (heq m)] at hT
-    exact P.tendsto_solutionMap_smul_inclusion_of_mem_formEigenspace hS (heq m) hT
-  -- For large `i` they are linearly independent, so that `k < finrank ℝ (L i)`.
+  -- For large `i` the Galerkin approximations `Sᵢ (λₘ j uₘ) ∈ Lᵢ` of the eigenvectors are linearly
+  -- independent, so that `k < finrank ℝ (L i)`.
   have hdim : ∀ᶠ i in l, k < finrank ℝ (L i) := by
     have hli : LinearIndependent ℝ fun m : Fin (k + 1) ↦ u m :=
       (linearIndependent_of_orthonormal_inclusion
         (orthonormal_inclusion_of_hilbertBasis b hb)).comp _ Fin.val_injective
-    filter_upwards [(tendsto_pi_nhds.2 fun m : Fin (k + 1) ↦ hSu m).eventually hli.eventually]
-      with i hi
+    filter_upwards [(tendsto_pi_nhds.2 fun m : Fin (k + 1) ↦
+      P.tendsto_solutionMap_smul_inclusion_of_tendsto_norm h₀ hS h (heq m)).eventually
+        hli.eventually] with i hi
     have hi' : LinearIndependent ℝ fun m : Fin (k + 1) ↦
         (⟨S i (lam m • P.inclusion (u m)), (hS i).apply_mem _⟩ : L i) :=
       LinearIndependent.of_comp (L i).subtype hi
     simpa using hi'.fintype_card_le_finrank
-  refine ⟨hdim, (tendsto_rayleighMinMax_of_tendsto_infDist b hb hlam heq fun m _ ↦ ?_).congr'
-    (hdim.mono fun i hi ↦ ((hw i).eq_rayleighMinMax hi).symm)⟩
-  refine squeeze_zero (fun _ ↦ infDist_nonneg)
-    (fun i ↦ infDist_le_dist_of_mem ((hS i).apply_mem (lam m • P.inclusion (u m)))) ?_
-  simpa [dist_comm] using tendsto_iff_dist_tendsto_zero.1 (hSu m)
+  exact ⟨hdim, (P.tendsto_rayleighMinMax_of_hilbertBasis_of_tendsto_norm b hb hlam heq h₀ hS h
+    k).congr' (hdim.mono fun i hi ↦ ((hw i).eq_rayleighMinMax hi).symm)⟩
 
 /-- The equivalence of `EigenConverges` with norm convergence for a coercive form, to which the
 general case reduces by a shift. -/
