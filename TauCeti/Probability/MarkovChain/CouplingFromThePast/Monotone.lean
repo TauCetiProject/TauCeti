@@ -71,6 +71,10 @@ Taking the union over starts gives `P(T > t) ≤ |S|² · D(t)`.
 * `TauCeti.Probability.backwardCoalescenceTime_eq_iInf_bot_eq_top`,
   `TauCeti.Probability.forwardCoalescenceTime_eq_iInf_bot_eq_top` identify the coalescence times
   of monotone updates with the first agreement of the respective extreme trajectories.
+* `TauCeti.Probability.backwardCoalescenceTime_le_iff_bot_eq_top`,
+  `TauCeti.Probability.forwardCoalescenceTime_le_iff_bot_eq_top`: for a monotone update on an
+  order with `⊥` and `⊤`, the coalescence time is at most `t` iff the extreme trajectories agree
+  at time `t`.
 * `TauCeti.Probability.lt_backwardCoalescenceTime_iff_bot_ne_top` and
   `TauCeti.Probability.lt_forwardCoalescenceTime_iff_bot_ne_top` characterize each strict tail
   by disagreement of the respective extreme trajectories at the given time.
@@ -163,19 +167,33 @@ theorem forwardCoalescenceTime_eq_iInf_bot_eq_top (hmono : ∀ a : ξ, Monotone 
       ⨅ (t : ℕ) (_ : forwardMap f u t ⊥ = forwardMap f u t ⊤), (t : ℕ∞) := by
   simp only [forwardCoalescenceTime_eq_iInf, forall_forwardMap_eq_iff_bot_eq_top hmono]
 
+/-- For a monotone update on a partial order with `⊥` and `⊤`, the backward coalescence time is at
+most `t` exactly when the extreme trajectories `F_t ⊥` and `F_t ⊤` agree. -/
+theorem backwardCoalescenceTime_le_iff_bot_eq_top
+    (hmono : ∀ v : ξ, Monotone fun x => f x v) (u : ℕ → ξ) (t : ℕ) :
+    backwardCoalescenceTime f u ≤ t ↔ backwardMap f u t ⊥ = backwardMap f u t ⊤ :=
+  backwardCoalescenceTime_le_iff.trans (forall_backwardMap_eq_iff_bot_eq_top hmono u t)
+
+/-- For a monotone update on a partial order with `⊥` and `⊤`, the forward coalescence time is at
+most `t` exactly when the extreme trajectories `G_t ⊥` and `G_t ⊤` agree. -/
+theorem forwardCoalescenceTime_le_iff_bot_eq_top
+    (hmono : ∀ v : ξ, Monotone fun x => f x v) (u : ℕ → ξ) (t : ℕ) :
+    forwardCoalescenceTime f u ≤ t ↔ forwardMap f u t ⊥ = forwardMap f u t ⊤ :=
+  forwardCoalescenceTime_le_iff.trans (forall_forwardMap_eq_iff_bot_eq_top hmono u t)
+
 /-- Under monotone updates the backward coalescence time exceeds `t` exactly when the
 two extreme trajectories still differ at `t`. -/
 theorem lt_backwardCoalescenceTime_iff_bot_ne_top (hmono : ∀ a : ξ, Monotone fun x => f x a)
     (u : ℕ → ξ) (t : ℕ) :
     (t : ℕ∞) < backwardCoalescenceTime f u ↔ backwardMap f u t ⊥ ≠ backwardMap f u t ⊤ := by
-  rw [← not_le, backwardCoalescenceTime_le_iff, forall_backwardMap_eq_iff_bot_eq_top hmono]
+  rw [← not_le, backwardCoalescenceTime_le_iff_bot_eq_top hmono]
 
 /-- Under monotone updates the forward coalescence time exceeds `t` exactly when the
 two extreme trajectories still differ at `t`. -/
 theorem lt_forwardCoalescenceTime_iff_bot_ne_top (hmono : ∀ a : ξ, Monotone fun x => f x a)
     (u : ℕ → ξ) (t : ℕ) :
     (t : ℕ∞) < forwardCoalescenceTime f u ↔ forwardMap f u t ⊥ ≠ forwardMap f u t ⊤ := by
-  rw [← not_le, forwardCoalescenceTime_le_iff, forall_forwardMap_eq_iff_bot_eq_top hmono]
+  rw [← not_le, forwardCoalescenceTime_le_iff_bot_eq_top hmono]
 
 end Deterministic
 

@@ -13,6 +13,7 @@ import Mathlib.Algebra.BigOperators.Fin
 import Mathlib.Analysis.Normed.Group.InfiniteSum
 import Mathlib.Data.Fin.Tuple.Basic
 import Mathlib.Data.Nat.Choose.Sum
+import Mathlib.Logic.Equiv.Fin.Basic
 import Mathlib.Topology.Order.MonotoneConvergence
 import TauCeti.Algebra.BigOperators.Intervals
 import TauCeti.Algebra.Order.Antidiag.Pi
@@ -103,6 +104,7 @@ infinite.
 * `ENNReal.tendsto_tsum_subtype_of_ne_top`: sums over sets which converge pointwise inside a set
   with finite sum converge.
 * `ENNReal.tsum_indicator_one`: summing the indicator of `s` with value one gives `s.encard`.
+* `ENNReal.tsum_div_eq_mul_tsum`: repeat each term of a series a fixed number of times.
 * `ENNReal.tsum_ite_eq_div` factors a common divisor out of a sum omitting one index.
 * `ENNReal.le_one_add_tsum_pow_indicator`: `y ≤ 1 + ∑ₖ 2^k 1{2^k < y}`.
 * `ENNReal.le_tsum_ite_natCast_mul_lt`: `y ≤ ∑ⱼ a 1{j a < y}` for every step `a ≠ 0`.
@@ -544,6 +546,18 @@ theorem ENNReal.tsum_encard_sep_eq_mul {α β : Type*} (A : Set α) (f : α → 
   rw [tsum_congr hconst, heq, ENNReal.tsum_set_const]
 
 namespace ENNReal
+
+/-- Grouping an `ℝ≥0∞`-valued sum `∑' i, a (i / t)` into blocks of length `t > 0` yields
+`t * ∑' k, a k`. -/
+theorem tsum_div_eq_mul_tsum {t : ℕ} (ht : 0 < t) (a : ℕ → ℝ≥0∞) :
+    ∑' i : ℕ, a (i / t) = (t : ℝ≥0∞) * ∑' k : ℕ, a k := by
+  have : NeZero t := ⟨ht.ne'⟩
+  rw [← (Nat.divModEquiv t).symm.tsum_eq, tsum_prod
+    (f := fun k j => a ((Nat.divModEquiv t).symm (k, j) / t))]
+  have hdiv (k : ℕ) (j : Fin t) : (Nat.divModEquiv t).symm (k, j) / t = k :=
+    congrArg Prod.fst ((Nat.divModEquiv t).apply_symm_apply (k, j))
+  simp only [hdiv, tsum_fintype, Finset.sum_const, Finset.card_univ, Fintype.card_fin,
+    nsmul_eq_mul, ENNReal.tsum_mul_left]
 
 variable {I Y : Type*} {v : I → ℝ≥0∞} {w : Y → ℝ≥0∞}
 
