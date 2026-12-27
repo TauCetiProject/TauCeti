@@ -9,6 +9,7 @@ public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
 public import TauCeti.MeasureTheory.Function.Lp.ExtendByZero
 public import TauCeti.MeasureTheory.Function.Lp.Product
 public import TauCeti.MeasureTheory.Function.Lp.VanishingOn
+public import TauCeti.Probability.Process.TimeMeasure
 import TauCeti.Analysis.InnerProductSpace.L2.Product
 
 /-!
@@ -41,12 +42,16 @@ and translation in time are isometries that carry slabs to slabs.
   `1_{(c, d]} ⊗ ψ` is `|(a, b] ∩ (c, d]| ⟪φ, ψ⟫`.
 * `TauCeti.WhiteNoise.extendSpace_mem_timeSlab_iff`,
   `TauCeti.WhiteNoise.translateTime_mem_timeSlab`: the effect of the two isometries on slabs.
+* `TauCeti.WhiteNoise.measurePreserving_add_timeMeasure_prod`: counting times from `t₀` identifies
+  `(t₀, t₀ + T] × E` with `(0, T] × E`, and
+  `TauCeti.WhiteNoise.integral_add_timeMeasure_prod_mul` expresses the inner product in `L²(dt ⊗ ν)`
+  in elapsed time.
 -/
 
 public section
 
 open MeasureTheory Set
-open scoped ENNReal RealInnerProductSpace
+open scoped ENNReal NNReal RealInnerProductSpace
 
 namespace TauCeti.WhiteNoise
 
@@ -280,5 +285,93 @@ theorem translateTime_timeTensor (a b c : ℝ) (φ : Lp ℝ 2 ν) :
   simpa [indicator_apply, Prod.map] using h₃
 
 end TranslateTime
+
+section ElapsedTime
+
+variable (ν) in
+/-- Counting times from `t₀` carries the time measure on `(0, T]` to Lebesgue measure on
+`(t₀, t₀ + T]`, on products with `E`. -/
+theorem measurePreserving_add_timeMeasure_prod (t₀ : ℝ) (T : ℝ≥0) :
+    MeasurePreserving (fun z : ℝ≥0 × E ↦ (t₀ + z.1, z.2)) ((Probability.timeMeasure T).prod ν)
+      (((volume : Measure ℝ).prod ν).restrict (Ioc t₀ (t₀ + T) ×ˢ univ)) := by
+  by_cases hν : SFinite ν
+  swap
+  · -- The product with a measure that is not s-finite is the zero measure.
+    exact ⟨by fun_prop, by simp [Measure.prod_eq_zero_of_not_sfinite hν]⟩
+  have h₁ : MeasurePreserving ((↑) : ℝ≥0 → ℝ) (Probability.timeMeasure T)
+      (volume.restrict (Ioc (0 : ℝ) T)) :=
+    ⟨by fun_prop, Probability.map_coe_timeMeasure T⟩
+  have h₂ := (measurePreserving_add_left volume t₀).restrict_preimage
+    (measurableSet_Ioc (a := t₀) (b := t₀ + T))
+  rw [preimage_const_add_Ioc, sub_self, add_sub_cancel_left] at h₂
+  rw [← Measure.restrict_prod_eq_prod_univ]
+  exact (h₂.comp h₁).prodMap_of_sfinite_imp (.id ν) id
+
+variable (ν) in
+/-- Null sets of space-time are null sets when times are counted from `t₀`. -/
+theorem quasiMeasurePreserving_add_timeMeasure_prod (t₀ : ℝ) (T : ℝ≥0) :
+    QuasiMeasurePreserving (fun z : ℝ≥0 × E ↦ (t₀ + z.1, z.2))
+      ((Probability.timeMeasure T).prod ν) ((volume : Measure ℝ).prod ν) :=
+  (measurePreserving_add_timeMeasure_prod ν t₀ T).quasiMeasurePreserving.mono_right
+    Measure.restrict_le_self.absolutelyContinuous
+
+/-- A function in `L²(dt ⊗ ν)` is square integrable on `(0, T] × E` with times counted from `t₀`. -/
+theorem memLp_add_timeMeasure_prod (φ : Lp ℝ 2 ((volume : Measure ℝ).prod ν))
+    (t₀ : ℝ) (T : ℝ≥0) :
+    MemLp (fun z : ℝ≥0 × E ↦ φ (t₀ + z.1, z.2)) 2 ((Probability.timeMeasure T).prod ν) :=
+  ((Lp.memLp φ).restrict _).comp_measurePreserving (measurePreserving_add_timeMeasure_prod ν t₀ T)
+
+/-- For a function supported in the times `(t₀, t₀ + T]`, the `L²` seminorm on `(0, T] × E`, with
+times counted from `t₀`, is the norm in `L²(dt ⊗ ν)`. -/
+theorem eLpNorm_add_timeMeasure_prod {t₀ : ℝ} {T : ℝ≥0}
+    (hφ : φ ∈ timeSlab ν (Ioc t₀ (t₀ + T))) :
+    eLpNorm (fun z : ℝ≥0 × E ↦ φ (t₀ + z.1, z.2)) 2 ((Probability.timeMeasure T).prod ν) =
+      ‖φ‖ₑ := by
+  have h₀ : (Ioc t₀ (t₀ + T) ×ˢ univ).indicator φ =ᵐ[(volume : Measure ℝ).prod ν] φ := by
+    filter_upwards [mem_timeSlab_iff.1 hφ] with z hz
+    by_cases h : z.1 ∈ Ioc t₀ (t₀ + T)
+    · exact indicator_of_mem (mk_mem_prod h (mem_univ _)) _
+    · rw [hz h]
+      exact indicator_of_notMem (fun hz' : z ∈ Ioc t₀ (t₀ + T) ×ˢ univ ↦ h hz'.1) _
+  rw [Lp.eNorm_def, ← eLpNorm_congr_ae h₀,
+    eLpNorm_indicator_eq_eLpNorm_restrict (measurableSet_Ioc.prod .univ).nullMeasurableSet]
+  exact eLpNorm_comp_measurePreserving (Lp.aestronglyMeasurable φ).restrict
+    (measurePreserving_add_timeMeasure_prod ν t₀ T)
+
+/-- If one of the two functions is supported in the times `(t₀, t₀ + T]`, the inner product in
+`L²(dt ⊗ ν)` is the integral over `(0, T] × E` with times counted from `t₀`. -/
+theorem integral_add_timeMeasure_prod_mul {t₀ : ℝ} {T : ℝ≥0}
+    (φ : Lp ℝ 2 ((volume : Measure ℝ).prod ν)) (hψ : ψ ∈ timeSlab ν (Ioc t₀ (t₀ + T))) :
+    ∫ z, φ (t₀ + z.1, z.2) * ψ (t₀ + z.1, z.2) ∂(Probability.timeMeasure T).prod ν = ⟪φ, ψ⟫ := by
+  have h := (measurePreserving_add_timeMeasure_prod ν t₀ T)
+  rw [L2.inner_def, ← setIntegral_eq_integral_of_ae_compl_eq_zero (s := Ioc t₀ (t₀ + T) ×ˢ univ),
+    ← h.map_eq, integral_map h.measurable.aemeasurable]
+  · simp [mul_comm]
+  · rw [h.map_eq]
+    exact ((Lp.aestronglyMeasurable φ).inner (Lp.aestronglyMeasurable ψ)).restrict
+  · filter_upwards [mem_timeSlab_iff.1 hψ] with z hz hzs
+    rw [hz fun h ↦ hzs ⟨h, mem_univ _⟩, inner_zero_right]
+
+/-- The values of `1_{(t₀ + r, t₀ + r']} ⊗ 1_A` with times counted from `t₀`, for an interval
+clipped at the horizon `T`. -/
+theorem timeTensor_min_indicatorConstLp_ae_eq (t₀ : ℝ) (r r' T : ℝ≥0) {A : Set E}
+    (hA : MeasurableSet A) (hνA : ν A ≠ ∞) :
+    ∀ᵐ z ∂(Probability.timeMeasure T).prod ν,
+      timeTensor ν (t₀ + (min r T : ℝ≥0)) (t₀ + (min r' T : ℝ≥0)) (indicatorConstLp 2 hA hνA 1)
+        (t₀ + z.1, z.2) = (Ioc r r').indicator 1 z.1 * A.indicator 1 z.2 := by
+  filter_upwards [(quasiMeasurePreserving_add_timeMeasure_prod ν t₀ T).ae
+    (coeFn_timeTensor (t₀ + (min r T : ℝ≥0)) (t₀ + (min r' T : ℝ≥0)) (indicatorConstLp 2 hA hνA 1)),
+    Measure.quasiMeasurePreserving_snd.ae (indicatorConstLp_coeFn (p := 2) (hs := hA) (hμs := hνA)
+      (c := (1 : ℝ))), Probability.ae_mem_Ioc_timeMeasure_prod ν T] with z hz hzA hzT
+  have hiff : t₀ + (z.1 : ℝ) ∈ Ioc (t₀ + (min r T : ℝ≥0)) (t₀ + (min r' T : ℝ≥0)) ↔
+      z.1 ∈ Ioc r r' := by
+    simp only [mem_Ioc, add_lt_add_iff_left, add_le_add_iff_left, NNReal.coe_lt_coe,
+      NNReal.coe_le_coe, min_lt_iff, le_min_iff, hzT.2, hzT.2.not_gt, or_false, and_true]
+  rw [hz, hzA]
+  by_cases hs : z.1 ∈ Ioc r r'
+  · simp only [indicator_of_mem hs, indicator_of_mem (hiff.2 hs), one_mul, Pi.one_def]
+  · simp only [indicator_of_notMem hs, indicator_of_notMem (mt hiff.1 hs), zero_mul]
+
+end ElapsedTime
 
 end TauCeti.WhiteNoise
