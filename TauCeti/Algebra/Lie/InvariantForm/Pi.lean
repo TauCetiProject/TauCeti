@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Algebra.Lie.InvariantForm.Basic
 public import TauCeti.Algebra.Lie.Pi.Basic
-public import TauCeti.Algebra.Lie.BaseChange.Perfect
+import TauCeti.Algebra.Lie.Solvable.Basic
 import TauCeti.LinearAlgebra.BilinearForm.Basic
 import TauCeti.LinearAlgebra.BilinearMap.Sum
 
@@ -52,7 +52,8 @@ theorem apply_pi_single_eq_zero (hΦ : Φ.lieInvariant (∀ i, L i)) {i j : ι}
     have hs := (LieHom.single R L i).map_lie a b
     simp only [LieHom.single_apply] at hs
     simpa [f, hs] using h
-  simpa [f] using f.apply_eq_zero_of_lie_eq_zero hi hf x
+  have hx : x ∈ derivedSeries R (L i) 1 := hi ▸ LieSubmodule.mem_top x
+  simpa [f] using LinearMap.mem_ker.mp (derivedSeries_one_le_ker f hf hx)
 
 end LinearMap.BilinForm.lieInvariant
 

@@ -119,8 +119,9 @@ theorem continuousSecondCohomologyPiRestrict_inflate_of_ne {i j : ι} (hij : i �
 variable [Fintype ι]
 
 /-- For perfect factors, the diagonal restrictions determine the whole class. -/
+@[simp]
 theorem sum_continuousSecondCohomologyPiInflate_restrict
-    (hL : ∀ i, _root_.LieAlgebra.derivedSeries R (L i) 1 = ⊤)
+    (hL : ∀ i, ⁅(⊤ : LieIdeal R (L i)), (⊤ : LieIdeal R (L i))⁆ = ⊤)
     (a : continuousSecondCohomology R (∀ j, L j) (TrivialLieModule R (∀ j, L j) Z)) :
     ∑ i, continuousSecondCohomologyPiInflate R L Z i
       (continuousSecondCohomologyPiRestrict R L Z i a) = a := by

@@ -8,7 +8,7 @@ module
 public import TauCeti.Algebra.Lie.Pi.Basic
 public import Mathlib.Algebra.Lie.Cochain
 public import Mathlib.Algebra.Lie.Solvable
-import TauCeti.Algebra.Lie.BaseChange.Perfect
+import TauCeti.Algebra.Lie.Solvable.Basic
 import TauCeti.LinearAlgebra.BilinearMap.Sum
 
 /-!
@@ -45,7 +45,8 @@ theorem twoCocycle_apply_single_single_of_ne (hc : c ∈ twoCocycle R (∀ i, L 
     have hab := (LieHom.single R L i).map_lie a b
     simp only [LieHom.single_apply] at hab
     simpa [f, hab, LieAlgebra.Pi.lie_single_single_of_ne hij] using h.symm
-  simpa [f] using f.apply_eq_zero_of_lie_eq_zero hi hf x
+  have hx : x ∈ derivedSeries R (L i) 1 := hi ▸ LieSubmodule.mem_top x
+  simpa [f] using LinearMap.mem_ker.mp (derivedSeries_one_le_ker f hf hx)
 
 /-- On a finite product of perfect factors, every two-cocycle with trivial coefficients
 is the sum of its diagonal blocks. -/
