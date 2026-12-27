@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Fourier.L2Multiplier.Basic
 public import TauCeti.Analysis.Fourier.Multiplier.Norm
+import TauCeti.Analysis.Distribution.SchwartzSpace.Lp
 import TauCeti.Analysis.Fourier.L2Multiplier.LowPass
 import TauCeti.Analysis.Fourier.L2Multiplier.SquareIntegrableSymbol
 import TauCeti.Analysis.Fourier.LpSpace
@@ -187,9 +188,7 @@ theorem _root_.ContinuousLinearMap.apply_toLp_ae_eq_fourierMultiplierCLM_of_four
   -- `T` agrees on the dense Schwartz functions with the extension of `T_m` from `L² ∩ Lᵖ`.
   suffices T = LinearMap.strongTypeExtension (fourierMultiplierCLM H m).toLinearMap ‖T‖₊ hb from
     this ▸ LinearMap.strongTypeExtension_apply_of_memLp _ _ hb hp f hf
-  refine DFunLike.coe_injective ((SchwartzMap.denseRange_toLpCLM (E := V) (F := H)
-    (μ := volume) hp).equalizer T.continuous (ContinuousLinearMap.continuous _)
-    (funext fun s ↦ Lp.ext ?_))
+  refine ContinuousLinearMap.ext_schwartzMap_toLp hp fun s ↦ Lp.ext ?_
   have hs₂ := s.coeFn_toLp two_ne_zero (volume : Measure V)
   have hsp : MemLp (s.toLp 2 (volume : Measure V)) p volume := (s.memLp p hp0 volume).ae_eq hs₂.symm
   have hs : hsp.toLp _ = s.toLp p volume :=
