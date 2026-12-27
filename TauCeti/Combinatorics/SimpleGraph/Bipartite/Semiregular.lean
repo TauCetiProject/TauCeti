@@ -66,10 +66,6 @@ theorem isBipartiteSemiregular_iff : G.IsBipartiteSemiregular ↔
     ∃ c : G.Coloring Bool, ∀ x y, c x = c y → G.degree x = G.degree y :=
   Iff.rfl
 
-/-- Two colours of `Bool` that differ from a third colour are equal. -/
-private theorem eq_of_ne_of_ne {a b c : Bool} (hab : a ≠ b) (hbc : b ≠ c) : a = c := by
-  cases a <;> cases b <;> cases c <;> simp_all
-
 /-- A bipartite semiregular graph is bipartite. -/
 theorem IsBipartiteSemiregular.isBipartite (h : G.IsBipartiteSemiregular) : G.IsBipartite :=
   let ⟨c, _⟩ := h
@@ -83,8 +79,10 @@ theorem IsBipartiteSemiregular.degree_add_degree_eq (h : G.IsBipartiteSemiregula
   have h₁ := c.valid hxy
   have h₂ := c.valid hxy'
   by_cases hx : c x = c x'
-  · rw [hc x x' hx, hc y y' (eq_of_ne_of_ne (Ne.symm h₁) (hx ▸ h₂))]
-  · rw [hc x y' (eq_of_ne_of_ne hx h₂), hc y x' (eq_of_ne_of_ne (Ne.symm h₁) hx), add_comm]
+  · have hy : c y = c y' := by rw [Bool.eq_not_iff.2 h₁.symm, Bool.eq_not_iff.2 h₂.symm, hx]
+    rw [hc x x' hx, hc y y' hy]
+  · rw [hc x y' ((Bool.eq_not_iff.2 hx).trans (Bool.eq_not_iff.2 h₂.symm).symm),
+      hc y x' ((Bool.eq_not_iff.2 h₁.symm).trans (Bool.eq_not_iff.2 (Ne.symm hx)).symm), add_comm]
 
 /-- In a bipartite semiregular graph every edge `xy` has `d(x) + d(y) = maxEdgeDegreeSum`. -/
 theorem IsBipartiteSemiregular.degree_add_degree_eq_maxEdgeDegreeSum
@@ -113,7 +111,7 @@ theorem Preconnected.isBipartiteSemiregular_iff (hG : G.Preconnected) :
   refine ⟨fun hb ↦ ?_, fun hb ↦ ?_⟩
   · have := ha' (hb ▸ hne)
     omega
-  · have := ha (eq_of_ne_of_ne hne hb)
+  · have := ha ((Bool.eq_not_iff.2 hne).trans (Bool.eq_not_iff.2 hb.symm).symm)
     omega
 
 /-- A regular bipartite graph is bipartite semiregular. -/

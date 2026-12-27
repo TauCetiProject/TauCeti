@@ -40,7 +40,9 @@ a connected graph on at least two vertices, are collected in
   (`SimpleGraph.Connected.largestLapEigenvalue_eq_maxEdgeDegreeSum_iff`); the reverse implication
   needs no connectivity (`SimpleGraph.IsBipartiteSemiregular.largestLapEigenvalue_eq`);
 * `ν₁ = 2Δ` exactly when the graph is bipartite and regular
-  (`SimpleGraph.Connected.largestLapEigenvalue_eq_two_mul_maxDegree_iff`).
+  (`SimpleGraph.Connected.largestLapEigenvalue_eq_two_mul_maxDegree_iff`); the reverse
+  implication needs no connectivity
+  (`SimpleGraph.IsRegularOfDegree.largestLapEigenvalue_eq_two_mul`).
 
 Connectivity is needed in all three: the disjoint union of the star `K_{1,3}` and an edge has
 `ν₁ = 4 = Δ + 1` with `Δ = 3 < n - 1`, the disjoint union of the path on three vertices and an
@@ -77,7 +79,8 @@ side of a bipartition and every edge has the maximal degree sum; such a graph is
 semiregular (`SimpleGraph.Preconnected.isBipartiteSemiregular_iff`). Conversely, for a bipartite
 semiregular graph with degree sum `s` on its edges, the vector equal to `d(x)` on one colour class
 and to `-d(x)` on the other is an eigenvector of the Laplacian for `s`. The case `2Δ` follows,
-since `max_{xy ∈ E} (d(x) + d(y)) = 2Δ` forces an edge whose two ends have degree `Δ`.
+since if `max_{xy ∈ E} (d(x) + d(y)) = 2Δ` is attained on every edge, every vertex that is not
+isolated has degree `Δ`.
 
 ## References
 
@@ -108,17 +111,22 @@ private theorem abs_lapMatrix_mulVec_apply_le {ψ : V → ℝ} {M : ℝ} {u : V}
   exact (abs_sum_le_sum_abs _ _).trans
     (sum_le_card_nsmul _ _ _ fun w hw ↦ hM w ((mem_neighborFinset G u w).mp hw))
 
+/-- A graph with an edge has an edge `xy` maximizing `f x y` among the edges. -/
+private theorem exists_adj_forall_adj_le {W : Type*} [Finite W] {H : SimpleGraph W}
+    (hH : H ≠ ⊥) (f : W → W → ℝ) : ∃ x y, H.Adj x y ∧ ∀ a b, H.Adj a b → f a b ≤ f x y := by
+  obtain ⟨a, b, hab⟩ := ne_bot_iff_exists_adj.mp hH
+  have : Nonempty {p : W × W // H.Adj p.1 p.2} := ⟨⟨(a, b), hab⟩⟩
+  obtain ⟨⟨⟨x, y⟩, hxy⟩, hmax⟩ :=
+    Finite.exists_max fun p : {p : W × W // H.Adj p.1 p.2} ↦ f p.val.1 p.val.2
+  exact ⟨x, y, hxy, fun a b hab ↦ hmax ⟨(a, b), hab⟩⟩
+
 /-- **The Anderson–Morley bound for every Laplacian eigenvalue.** If `Lψ = μψ` for a nonzero
 `ψ` and `G` has an edge, then `μ ≤ d(x) + d(y)` for some edge `xy`. -/
 theorem exists_adj_le_degree_add_degree_of_lapMatrix_mulVec_eq_smul (hG : G ≠ ⊥) {μ : ℝ}
     {ψ : V → ℝ} (hψ : ψ ≠ 0) (hLψ : G.lapMatrix ℝ *ᵥ ψ = μ • ψ) :
     ∃ x y, G.Adj x y ∧ μ ≤ G.degree x + G.degree y := by
   -- Choose an edge `xy` maximizing the edge difference `M = |ψ x - ψ y|`.
-  have hne : ({p : V × V | G.Adj p.1 p.2} : Finset (V × V)).Nonempty := by
-    obtain ⟨a, b, hab⟩ := ne_bot_iff_exists_adj.mp hG
-    exact ⟨(a, b), by simpa using hab⟩
-  obtain ⟨⟨x, y⟩, hxy, hmax⟩ := exists_max_image _ (fun p : V × V ↦ |ψ p.1 - ψ p.2|) hne
-  simp only [mem_filter, mem_univ, true_and, Prod.forall] at hxy hmax
+  obtain ⟨x, y, hxy, hmax⟩ := exists_adj_forall_adj_le hG fun a b ↦ |ψ a - ψ b|
   refine ⟨x, y, hxy, ?_⟩
   have hdeg : (0 : ℝ) ≤ G.degree x + G.degree y := by positivity
   rcases (abs_nonneg (ψ x - ψ y)).eq_or_lt with hM | hM
@@ -307,9 +315,7 @@ theorem IsBipartiteSemiregular.largestLapEigenvalue_eq [Nonempty V]
     have hterm (w : V) (hw : w ∈ G.neighborFinset x) :
         f x - f w = if c x then s else -s := by
       have hxw := (mem_neighborFinset G x w).1 hw
-      have hcw : c w = !c x := by
-        have := c.valid hxw
-        cases hcx : c x <;> cases hcw : c w <;> simp_all
+      have hcw : c w = !c x := Bool.eq_not_iff.2 (c.valid hxw).symm
       have hs : (G.degree x : ℝ) + G.degree w = s := by
         rw [hs_def]
         exact_mod_cast h.degree_add_degree_eq_maxEdgeDegreeSum hxw
@@ -365,10 +371,10 @@ private theorem eq_of_lapMatrix_mulVec_eq_smul {u : V → ℝ} {μ M : ℝ}
   have hB0 := sum_nonneg hB
   have hle : ((G.degree x : ℝ) + G.degree y - μ) * M ≤ 0 :=
     mul_nonpos_of_nonpos_of_nonneg (by linarith) hM0.le
-  have hsA0 : ∑ w ∈ G.neighborFinset x, (M - (u x - u w)) = 0 := by nlinarith
-  have hsB0 : ∑ w ∈ G.neighborFinset y, (M - (u w - u y)) = 0 := by nlinarith
+  have hsA0 : ∑ w ∈ G.neighborFinset x, (M - (u x - u w)) = 0 := by linarith
+  have hsB0 : ∑ w ∈ G.neighborFinset y, (M - (u w - u y)) = 0 := by linarith
   have hμeq : (G.degree x : ℝ) + G.degree y = μ := by
-    have : ((G.degree x : ℝ) + G.degree y - μ) * M = 0 := by nlinarith
+    have : ((G.degree x : ℝ) + G.degree y - μ) * M = 0 := by linarith
     linarith [(mul_eq_zero.1 this).resolve_right hM0.ne']
   have hsum : (G.degree x : ℝ) + G.degree y = G.maxEdgeDegreeSum := le_antisymm hdeg (hμeq ▸ hμ)
   refine ⟨fun w hw ↦ ?_, fun w hw ↦ ?_, by exact_mod_cast hsum⟩
@@ -430,21 +436,15 @@ theorem Connected.isBipartiteSemiregular_of_largestLapEigenvalue_eq [Nonempty V]
   obtain ⟨u, hu0, hu⟩ := G.exists_lapMatrix_mulVec_eq_lapEigenvalues_smul ⟨0, Fintype.card_pos⟩
   rw [← largestLapEigenvalue_def] at hu
   -- Choose an edge `x₀ y₀` maximizing the edge difference `M = u x₀ - u y₀`.
-  have hne : ({p : V × V | G.Adj p.1 p.2} : Finset (V × V)).Nonempty := by
-    obtain ⟨a, b, hab⟩ := ne_bot_iff_exists_adj.mp hbot
-    exact ⟨(a, b), by simpa using hab⟩
-  obtain ⟨⟨x₀, y₀⟩, hxy₀, hmax⟩ := exists_max_image _ (fun p : V × V ↦ u p.1 - u p.2) hne
-  simp only [mem_filter, mem_univ, true_and, Prod.forall] at hxy₀ hmax
+  obtain ⟨x₀, y₀, hxy₀, hmax⟩ := exists_adj_forall_adj_le hbot fun a b ↦ u a - u b
   -- `M > 0`: otherwise `u` is constant along the edges, so `Lu = 0` and `ν₁ = 0`, while the
   -- graph has an edge.
   have hM0 : 0 < u x₀ - u y₀ := by
     by_contra hM
     have hL : G.lapMatrix ℝ *ᵥ u = 0 := by
       ext a
-      rw [lapMatrix_mulVec_apply', Pi.zero_apply]
-      refine sum_eq_zero fun b hb ↦ ?_
-      have hab := (mem_neighborFinset G a b).1 hb
-      linarith [hmax a b hab, hmax b a hab.symm]
+      simpa using G.abs_lapMatrix_mulVec_apply_le (M := 0) (u := a) fun b hab ↦
+        abs_sub_le_iff.2 ⟨by linarith [hmax a b hab], by linarith [hmax b a hab.symm]⟩
     rw [hL, eq_comm, smul_eq_zero] at hu
     have : (0 : ℝ) < G.maxEdgeDegreeSum := by exact_mod_cast (maxEdgeDegreeSum_pos_iff G).2 hbot
     exact hu0 (hu.resolve_left (by linarith))
@@ -457,6 +457,20 @@ Corollary 3.9.2). -/
 theorem Connected.largestLapEigenvalue_eq_maxEdgeDegreeSum_iff [Nonempty V] (hG : G.Connected) :
     G.largestLapEigenvalue = G.maxEdgeDegreeSum ↔ G.IsBipartiteSemiregular :=
   ⟨hG.isBipartiteSemiregular_of_largestLapEigenvalue_eq, (·.largestLapEigenvalue_eq)⟩
+
+/-- A `k`-regular bipartite graph has `ν₁ = 2k`. -/
+theorem IsRegularOfDegree.largestLapEigenvalue_eq_two_mul [Nonempty V] {k : ℕ}
+    (hr : G.IsRegularOfDegree k) (hb : G.IsBipartite) : G.largestLapEigenvalue = 2 * k := by
+  rw [(hr.isBipartiteSemiregular hb).largestLapEigenvalue_eq]
+  by_cases hbot : G = ⊥
+  · obtain ⟨v⟩ := ‹Nonempty V›
+    have hk : k ≤ G.maxDegree := hr.degree_eq v ▸ G.degree_le_maxDegree v
+    rw [maxDegree_eq_zero_iff.2 hbot, Nat.le_zero] at hk
+    simp [(maxEdgeDegreeSum_eq_zero_iff G).2 hbot, hk]
+  obtain ⟨x, y, -, hsum⟩ := G.exists_adj_degree_add_degree_eq_maxEdgeDegreeSum hbot
+  rw [← hsum, hr.degree_eq x, hr.degree_eq y]
+  push_cast
+  ring
 
 /-- **`ν₁ = 2Δ` exactly for regular bipartite graphs.** A connected graph with maximum degree `Δ`
 has `ν₁ = 2Δ` exactly when it is bipartite and `Δ`-regular. -/
@@ -473,30 +487,15 @@ theorem Connected.largestLapEigenvalue_eq_two_mul_maxDegree_iff [Nonempty V] (hG
     refine ⟨hsr.isBipartite, fun z ↦ le_antisymm (G.degree_le_maxDegree z) ?_⟩
     by_cases hbot : G = ⊥
     · simp [maxDegree_eq_zero_iff.2 hbot]
-    -- An edge `xy` attaining `d(x) + d(y) = 2Δ` has both ends of degree `Δ`, and every vertex
-    -- shares the colour of one of them.
-    obtain ⟨x, y, hxy, hsum⟩ := G.exists_adj_degree_add_degree_eq_maxEdgeDegreeSum hbot
-    have hsum' : G.degree x + G.degree y = 2 * G.maxDegree := by
-      have : (G.degree x : ℝ) + G.degree y = 2 * G.maxDegree := by exact_mod_cast hsum ▸ hmax
-      exact_mod_cast this
-    have hx := G.degree_le_maxDegree x
-    have hy := G.degree_le_maxDegree y
-    obtain ⟨c, hc⟩ := isBipartiteSemiregular_iff.1 hsr
-    have hcxy := c.valid hxy
-    by_cases hz : c z = c x
-    · rw [hc z x hz]
-      omega
-    · have : c z = c y := by
-        cases hcz : c z <;> cases hcx : c x <;> cases hcy : c y <;> simp_all
-      rw [hc z y this]
-      omega
-  · rw [(hr.isBipartiteSemiregular hb).largestLapEigenvalue_eq]
-    by_cases hbot : G = ⊥
-    · simp [maxDegree_eq_zero_iff.2 hbot, (maxEdgeDegreeSum_eq_zero_iff G).2 hbot]
-    obtain ⟨x, y, -, hsum⟩ := G.exists_adj_degree_add_degree_eq_maxEdgeDegreeSum hbot
-    rw [← hsum, hr.degree_eq x, hr.degree_eq y]
-    push_cast
-    ring
+    -- `z` has a neighbour `w`, and `d(z) + d(w) = 2Δ` with `d(w) ≤ Δ`.
+    obtain ⟨a, b, hab⟩ := ne_bot_iff_exists_adj.1 hbot
+    have : Nontrivial V := ⟨a, b, hab.ne⟩
+    obtain ⟨w, hzw⟩ := hG.preconnected.exists_adj_of_nontrivial z
+    have hsum := hsr.degree_add_degree_eq_maxEdgeDegreeSum hzw
+    have hmax' : G.maxEdgeDegreeSum = 2 * G.maxDegree := by exact_mod_cast hmax
+    have := G.degree_le_maxDegree w
+    omega
+  · exact hr.largestLapEigenvalue_eq_two_mul hb
 
 /-- **The equality cases of the degree bounds on `ν₁`** (Brouwer–Haemers, Corollary 3.9.2 and
 Proposition 3.9.3). For a connected graph on at least two vertices with maximum degree `Δ`:
