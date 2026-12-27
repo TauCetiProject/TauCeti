@@ -65,8 +65,8 @@ vertices. This case is Theorem 2 of Kortchemski, whose Lemma 4 is about exactly 
 * `MeasureTheory.Measure.exists_sizeConditionedLaw_heights_sub_le`: the same for a tree with exactly
   `n` vertices, up to time `a n`.
 * `MeasureTheory.Measure.tendsto_cond_exists_forall_nonneg_lt_abs_forestHeight_sub`: for critical
-  `ν` of finite variance, the heights of a tree with at least `n` vertices are close to `2 / σ²`
-  times its walk, over the whole tree;
+  `ν` of finite positive variance `σ² > 0`, the heights of a tree with at least `n` vertices are
+  close to `2 / σ²` times its walk, over the whole tree;
   `MeasureTheory.Measure.tendsto_cond_exists_lt_abs_forestHeight_sub` is the statement for its first
   `n` vertices, and `MeasureTheory.Measure.tendsto_cond_pi_exists_lt_abs_forestHeight_sub` that for
   a word of `n` independent offspring numbers.

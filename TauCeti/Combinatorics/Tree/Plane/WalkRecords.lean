@@ -94,11 +94,8 @@ theorem forestWalkInf_add_of_forall_le {m : ℕ} (h : ∀ j < m, forestWalk x m 
   refine eq_of_forall_le_iff fun a ↦ ?_
   rw [← sub_le_iff_le_add', le_forestWalkInf_iff, le_forestWalkInf_iff]
   simp only [sub_le_iff_le_add', ← forestWalk_add]
-  refine ⟨fun ha j hj ↦ ha _ (by omega), fun ha j hj ↦ ?_⟩
-  rcases lt_or_ge j m with hjm | hjm
-  · exact (ha 0 k.zero_le).trans (h j hjm)
-  · obtain ⟨i, rfl⟩ := Nat.exists_eq_add_of_le hjm
-    exact ha i (by omega)
+  have hdual := partialSups_add_of_forall_lt_le (S := fun j ↦ OrderDual.toDual (forestWalk x j)) h k
+  simpa [partialSups_le_iff] using congrArg (· ≤ OrderDual.toDual a) hdual
 
 /-- The walk of the sequence with its first `k` entries reversed is the walk read backwards from
 time `k`. -/
