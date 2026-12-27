@@ -22,8 +22,8 @@ translation. It is the subcomodule `GroupLike.leftWeightSubcomodule` of `H`.
 
 * Let `D(X) → G` factor through `B`, and let `B × U(l) → G` be dominant. Every nonzero
   subrepresentation of `Ind_B^G χ` has exactly one highest weight, the restriction of `χ` to `D(X)`
-  (`BialgHom.isHighestWeight_iff_of_le_leftWeightSubcomodule_of_ne_bot`). The base ring is a domain
-  over which `H` is flat.
+  (`BialgHom.isHighestWeight_iff_of_le_leftWeightSubcomodule_of_ne_bot`). Here `Spec R` is connected
+  and `H` is flat over `R`.
 * In particular, over a field and for `G` smooth and connected, this holds for a character `χ` of
   the opposite dynamic parabolic `P(-l)`, since the big cell `P(-l) × U(l) → G` is dense
   (`BialgHom.isHighestWeight_iff_eq_of_le_leftWeightSubcomodule_parabolic_of_ne_bot`).
@@ -39,11 +39,11 @@ subrepresentation (`GroupLike.existsUnique_isAtom_le_leftWeightSubcomodule`), an
 here this is the simple representation of highest weight `x`. This file does not decide for which
 `x` the representation `∇(x)` is nonzero.
 
-The matrix coefficients of a linear functional on which `P(-l)` acts through `χ` give a morphism
-from a representation into `Ind_{P(-l)}^G χ`. The morphism is injective when the representation is
-simple and the functional is nonzero. When the image of `D(X)` contains `Z(l)`, and
-the weights `y ≠ x` of the representation satisfy `⟨y, ψ⟩ < ⟨x, ψ⟩`, such a functional is a
-coordinate along a nonzero vector of weight `x`
+The matrix coefficients of a linear functional `φ` satisfying `φ (b m) = χ(b) φ(m)` for
+`b` in `P(-l)` give a morphism into `Ind_{P(-l)}^G χ`. The morphism is injective when the
+representation is simple and the functional is nonzero. When the image of `D(X)`
+contains `Z(l)`, and the weights `y ≠ x` of the representation satisfy `⟨y, ψ⟩ < ⟨x, ψ⟩`, such a
+functional is a coordinate along a nonzero vector of weight `x`
 (`BialgHom.exists_mem_semiInvariantFunctionals_apply_eq_one_of_forall_pairing_lt`).
 
 ## References
@@ -62,16 +62,17 @@ namespace BialgHom
 
 section Weight
 
-variable {R H X D : Type*} [CommRing R] [IsDomain R] [CommRing H] [HopfAlgebra R H]
-  [Module.Flat R H] [CommGroup X] {π : H →ₐc[R] MonoidAlgebra R X} {ψ : X →* Multiplicative ℤ}
+variable {R H X D : Type*} [CommRing R] [ConnectedSpace (PrimeSpectrum R)] [CommRing H]
+  [HopfAlgebra R H] [Module.Flat R H] [CommGroup X]
+  {π : H →ₐc[R] MonoidAlgebra R X} {ψ : X →* Multiplicative ℤ}
   {x : X} [AddCommMonoid D] [Module R D] [Coalgebra R D] {χ : GroupLike R D} {f : H →ₗc[R] D}
   {r : D →ₗc[R] MonoidAlgebra R X}
 
-/-- **The weight of a highest weight vector in an induced representation.** Over a domain over which
-`H` is flat, let `D(X) → G` factor through `B = Spec D`, and let `B × U(l) → G` be dominant, in the
-sense that a function on `G` is determined by its pullback to `B × U(l)`, for the cocharacter `l` of
-`G` given by `ψ`. The weight of a highest weight vector in `Ind_B^G χ` is the restriction of `χ` to
-`D(X)`. -/
+/-- **The weight of a highest weight vector in an induced representation.** Let `Spec R` be
+connected, let `H` be flat over `R`, let `D(X) → G` factor through `B = Spec D`, and let
+`B × U(l) → G` be dominant, in the sense that a function on `G` is determined by its pullback to
+`B × U(l)`, for the cocharacter `l` of `G` given by `ψ`. The weight of a highest weight vector in
+`Ind_B^G χ` is the restriction of `χ` to `D(X)`. -/
 theorem IsHighestWeightVector.apply_val_eq_single_of_mem_leftWeightSubcomodule
     (hfg : Function.Injective (TensorProduct.map (f : H →ₗ[R] D)
       (Ideal.Quotient.mkₐ R (π.cocharacter ψ).unipotentDefiningHopfIdeal.toIdeal).toLinearMap ∘ₗ
@@ -94,13 +95,17 @@ theorem IsHighestWeightVector.apply_val_eq_single_of_mem_leftWeightSubcomodule
     (by rw [MonoidAlgebra.val_groupLikeOf]
         exact DiagonalizableGroup.mem_weightSpace.mp hv.mem_weightSpace)
   rw [MonoidAlgebra.val_groupLikeOf, CoalgHom.id_apply] at h
-  exact smul_right_injective _ hε h
+  obtain ⟨y, hy, _⟩ :=
+    (MonoidAlgebra.isGroupLikeElem_iff_eq_single _).mp (χ.isGroupLikeElem_val.map r)
+  rw [hy, MonoidAlgebra.of_apply, MonoidAlgebra.smul_single', MonoidAlgebra.smul_single',
+    mul_one] at h
+  rw [hy, MonoidAlgebra.single_left_injective hε h]
 
-/-- **The highest weight of an induced representation.** Over a domain over which `H` is flat,
-let `D(X) → G` factor through `B = Spec D`, and let `B × U(l) → G` be dominant, in the sense that a
-function on `G` is determined by its pullback to `B × U(l)`, for the cocharacter `l` of `G` given by
-`ψ`. A nonzero subrepresentation of `Ind_B^G χ`, for instance `Ind_B^G χ` itself if it is nonzero,
-has exactly one highest weight, the restriction of `χ` to `D(X)`. -/
+/-- **The highest weight of an induced representation.** Let `Spec R` be connected and
+`H` flat over `R`. Let `D(X) → G` factor through `B = Spec D`, and let `B × U(l) → G` be dominant,
+in the sense that a function on `G` is determined by its pullback to `B × U(l)`, for the cocharacter
+`l` of `G` given by `ψ`. A nonzero subrepresentation of `Ind_B^G χ`, for instance `Ind_B^G χ` itself
+if it is nonzero, has exactly one highest weight, the restriction of `χ` to `D(X)`. -/
 theorem isHighestWeight_iff_of_le_leftWeightSubcomodule_of_ne_bot
     (hfg : Function.Injective (TensorProduct.map (f : H →ₗ[R] D)
       (Ideal.Quotient.mkₐ R (π.cocharacter ψ).unipotentDefiningHopfIdeal.toIdeal).toLinearMap ∘ₗ
@@ -117,6 +122,7 @@ theorem isHighestWeight_iff_of_le_leftWeightSubcomodule_of_ne_bot
   have : Nontrivial W :=
     Submodule.nontrivial_iff_ne_bot.mpr (Subcomodule.toSubmodule_eq_bot.not.mpr hW₀)
   obtain ⟨y, hy⟩ := exists_isHighestWeight π ψ W
+  let : Nontrivial R := PrimeSpectrum.nonempty_iff_nontrivial.mp inferInstance
   rwa [MonoidAlgebra.single_left_injective one_ne_zero (hx.symm.trans (h hy))]
 
 end Weight

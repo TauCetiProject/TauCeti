@@ -195,8 +195,10 @@ theorem comp_cocharacterWeightProj_mem_semiInvariantFunctionals
   calc q (matrixCoefficient (φ ∘ₗ l.cocharacterWeightProj V a) v)
       = TensorProduct.lid R N
           (TensorProduct.map (φ ∘ₗ l.cocharacterWeightProj V a) q (Comodule.coact v)) := by
-        rw [matrixCoefficient_def, ← LinearMap.lid_lTensor_apply, ← LinearMap.comp_apply,
-          LinearMap.lTensor_comp_map, LinearMap.comp_id]
+        rw [matrixCoefficient_def]
+        exact (LinearMap.congr_fun
+          (CoassocSimps.lid_comp_map (φ ∘ₗ l.cocharacterWeightProj V a) q)
+          (Comodule.coact v)).symm
     _ = φ (l.cocharacterWeightProj V a v) • d := by
         rw [← LinearMap.rTensor_comp_map, LinearMap.comp_apply, hv, LinearMap.rTensor_tmul,
           TensorProduct.lid_tmul]
