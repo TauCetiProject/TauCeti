@@ -5,9 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.LinearAlgebra.BilinearMap.BaseChange
 public import TauCeti.RepresentationTheory.PeriodRing.Filter.Basic
 
-import TauCeti.LinearAlgebra.BilinearMap.BaseChange
 import TauCeti.LinearAlgebra.TensorProduct.Submodule
 
 /-!
@@ -24,14 +24,14 @@ is closed under tensor products. Moreover, the `B`-bilinear extension of `Φ` in
 
 ## Main definitions and results
 
-* `Representation.liftBaseChange_mem_periodInvariantsFilter`: the `B`-bilinear scalar extension of
+* `Representation.baseChange₂_mem_periodInvariantsFilter`: the `B`-bilinear scalar extension of
   `Φ` preserves `periodInvariantsFilter B E l`.
 * `Representation.periodInvariantsFilter.bilinearMap` and `coe_bilinearMap`: the induced
   `E`-bilinear map on `periodInvariantsFilter B E l` and its coercion to `B ⊗[F] V₃`.
 * `Representation.periodComparisonFilter_surjective_of_bilinear` and
   `Representation.periodComparisonFilter_surjective_tprod`: closure of admissibility along `l`
   under surjective `G`-equivariant bilinear maps and tensor products.
-* `Representation.liftBaseChange_compl₁₂_eq_compr₂_of_periodComparisonFilter_surjective`:
+* `Representation.baseChange₂_compl₁₂_eq_compr₂_of_periodComparisonFilter_surjective`:
   intertwining of `B`-linear extensions agreeing with `φ ⊗ fᵢ` on `periodInvariantsFilter B E l`.
 
 ## References
@@ -66,17 +66,16 @@ variable {F G : Type*} (B E : Type*) {V₁ V₂ V₃ : Type*} [Field F] [Monoid 
 
 /-- The `B`-bilinear scalar extension of a `G`-equivariant `F`-bilinear map `Φ` preserves
 filter-based period invariants `periodInvariantsFilter B E l`. -/
-theorem liftBaseChange_mem_periodInvariantsFilter (l : Filter G)
+theorem baseChange₂_mem_periodInvariantsFilter (l : Filter G)
     {ρ₁ : Representation F G V₁} {ρ₂ : Representation F G V₂} {ρ₃ : Representation F G V₃}
     (Φ : V₁ →ₗ[F] V₂ →ₗ[F] V₃) (hΦ : ∀ g v₁ v₂, Φ (ρ₁ g v₁) (ρ₂ g v₂) = ρ₃ g (Φ v₁ v₂))
     {x : B ⊗[F] V₁} {y : B ⊗[F] V₂}
     (hx : x ∈ ρ₁.periodInvariantsFilter B E l) (hy : y ∈ ρ₂.periodInvariantsFilter B E l) :
-    (LinearMap.baseChangeHom F B V₂ V₃ ∘ₗ Φ).liftBaseChange B x y ∈
-      ρ₃.periodInvariantsFilter B E l :=
+    Φ.baseChange₂ B x y ∈ ρ₃.periodInvariantsFilter B E l :=
   (ρ₃.mem_periodInvariantsFilter_iff l).mpr <|
     (((ρ₁.mem_periodInvariantsFilter_iff l).mp hx).and
       ((ρ₂.mem_periodInvariantsFilter_iff l).mp hy)).mono fun g ⟨hgx, hgy⟩ ↦ by
-      rw [← periodAction_liftBaseChange Φ hΦ g, hgx, hgy]
+      rw [← periodAction_baseChange₂ Φ hΦ g, hgx, hgy]
 
 /-- A `G`-equivariant `F`-bilinear map `Φ : V₁ →ₗ[F] V₂ →ₗ[F] V₃` induces an `E`-bilinear map on
 filter-based period invariants `periodInvariantsFilter B E l`. -/
@@ -87,9 +86,8 @@ noncomputable def periodInvariantsFilter.bilinearMap (l : Filter G)
       ρ₂.periodInvariantsFilter B E l →ₗ[E] ρ₃.periodInvariantsFilter B E l :=
   LinearMap.restrictScalarsRange₂
     (ρ₁.periodInvariantsFilter B E l).subtype (ρ₂.periodInvariantsFilter B E l).subtype
-    (ρ₃.periodInvariantsFilter B E l).subtype Subtype.val_injective
-    ((LinearMap.baseChangeHom F B V₂ V₃ ∘ₗ Φ).liftBaseChange B) fun x y ↦
-    ⟨⟨_, liftBaseChange_mem_periodInvariantsFilter B E l Φ hΦ x.property y.property⟩, rfl⟩
+    (ρ₃.periodInvariantsFilter B E l).subtype Subtype.val_injective (Φ.baseChange₂ B) fun x y ↦
+    ⟨⟨_, baseChange₂_mem_periodInvariantsFilter B E l Φ hΦ x.property y.property⟩, rfl⟩
 
 variable {B E} in
 /-- Evaluating `periodInvariantsFilter.bilinearMap` agrees with the `B`-bilinear extension of
@@ -101,7 +99,7 @@ theorem periodInvariantsFilter.coe_bilinearMap (l : Filter G)
     (x : ρ₁.periodInvariantsFilter B E l) (y : ρ₂.periodInvariantsFilter B E l) :
     ((periodInvariantsFilter.bilinearMap B E l Φ hΦ x y :
         ρ₃.periodInvariantsFilter B E l) : B ⊗[F] V₃) =
-      (LinearMap.baseChangeHom F B V₂ V₃ ∘ₗ Φ).liftBaseChange B x.val y.val :=
+      Φ.baseChange₂ B x.val y.val :=
   LinearMap.restrictScalarsRange₂_apply
     (ρ₁.periodInvariantsFilter B E l).subtype (ρ₂.periodInvariantsFilter B E l).subtype
     (ρ₃.periodInvariantsFilter B E l).subtype Subtype.val_injective _ _ x y
@@ -116,21 +114,20 @@ theorem periodComparisonFilter_surjective_of_bilinear (l : Filter G)
     (h₁ : Function.Surjective (ρ₁.periodComparisonFilter B E l))
     (h₂ : Function.Surjective (ρ₂.periodComparisonFilter B E l)) :
     Function.Surjective (ρ₃.periodComparisonFilter B E l) := by
-  let ΦB := (LinearMap.baseChangeHom F B V₂ V₃ ∘ₗ Φ).liftBaseChange B
+  let ΦB := Φ.baseChange₂ B
   have hrange : Submodule.map₂ ΦB ⊤ ⊤ ≤ LinearMap.range (ρ₃.periodComparisonFilter B E l) := by
     rw [← (ρ₁.periodComparisonFilter_surjective_iff_span_eq_top l).mp h₁,
       ← (ρ₂.periodComparisonFilter_surjective_iff_span_eq_top l).mp h₂,
       range_periodComparisonFilter, Submodule.map₂_span_span, Submodule.span_le]
     exact Set.image2_subset_iff.mpr fun x₁ hx₁ x₂ hx₂ ↦
-      Submodule.subset_span (liftBaseChange_mem_periodInvariantsFilter B E l Φ hΦ hx₁ hx₂)
+      Submodule.subset_span (baseChange₂_mem_periodInvariantsFilter B E l Φ hΦ hx₁ hx₂)
   let S : Submodule F V₃ :=
     ((LinearMap.range (ρ₃.periodComparisonFilter B E l)).restrictScalars F).comap
       (TensorProduct.mk F B V₃ 1)
   have hmap₂_le : Submodule.map₂ Φ ⊤ ⊤ ≤ S :=
     Submodule.map₂_le.mpr fun v₁ _ v₂ _ ↦ by
       simpa only [S, Submodule.mem_comap, Submodule.restrictScalars_mem, TensorProduct.mk_apply,
-        ΦB, LinearMap.liftBaseChange_tmul, LinearMap.comp_apply, LinearMap.baseChangeHom_apply,
-        one_smul, LinearMap.baseChange_tmul] using
+        ΦB, LinearMap.baseChange₂_tmul_tmul, mul_one] using
         hrange (Submodule.apply_mem_map₂ ΦB
           (Submodule.mem_top (x := (1 : B) ⊗ₜ[F] v₁))
           (Submodule.mem_top (x := (1 : B) ⊗ₜ[F] v₂)))
@@ -153,7 +150,7 @@ theorem periodComparisonFilter_surjective_tprod (l : Filter G)
 /-- The `B`-bilinear extension of a `G`-equivariant `F`-bilinear map `Φ` intertwining `f₁, f₂, f₃`
 intertwines any `B`-linear endomorphisms `β₁, β₂, β₃` agreeing with `φ ⊗ fᵢ` on
 `periodInvariantsFilter B E l`, provided `ρ₁` and `ρ₂` are admissible along `l`. -/
-theorem liftBaseChange_compl₁₂_eq_compr₂_of_periodComparisonFilter_surjective (l : Filter G)
+theorem baseChange₂_compl₁₂_eq_compr₂_of_periodComparisonFilter_surjective (l : Filter G)
     {ρ₁ : Representation F G V₁} {ρ₂ : Representation F G V₂} {ρ₃ : Representation F G V₃}
     (Φ : V₁ →ₗ[F] V₂ →ₗ[F] V₃) (hΦ : ∀ g v₁ v₂, Φ (ρ₁ g v₁) (ρ₂ g v₂) = ρ₃ g (Φ v₁ v₂))
     (hsurj₁ : Function.Surjective (ρ₁.periodComparisonFilter B E l))
@@ -168,14 +165,13 @@ theorem liftBaseChange_compl₁₂_eq_compr₂_of_periodComparisonFilter_surject
       β₂ x = TensorProduct.map φ.toLinearMap f₂ x)
     (hβ₃ : ∀ x ∈ ρ₃.periodInvariantsFilter B E l,
       β₃ x = TensorProduct.map φ.toLinearMap f₃ x) :
-    ((LinearMap.baseChangeHom F B V₂ V₃ ∘ₗ Φ).liftBaseChange B).compl₁₂ β₁ β₂ =
-      ((LinearMap.baseChangeHom F B V₂ V₃ ∘ₗ Φ).liftBaseChange B).compr₂ β₃ := by
+    (Φ.baseChange₂ B).compl₁₂ β₁ β₂ = (Φ.baseChange₂ B).compr₂ β₃ := by
   refine LinearMap.ext_on ((ρ₁.periodComparisonFilter_surjective_iff_span_eq_top l).mp hsurj₁)
     fun x₁ hx₁ ↦ ?_
   refine LinearMap.ext_on ((ρ₂.periodComparisonFilter_surjective_iff_span_eq_top l).mp hsurj₂)
     fun x₂ hx₂ ↦ ?_
   simp only [LinearMap.compl₁₂_apply, LinearMap.compr₂_apply, hβ₁ x₁ hx₁, hβ₂ x₂ hx₂]
-  rw [hβ₃ _ (liftBaseChange_mem_periodInvariantsFilter B E l Φ hΦ hx₁ hx₂)]
-  exact Φ.liftBaseChange_tensorMap φ f₁ f₂ f₃ hf x₁ x₂
+  rw [hβ₃ _ (baseChange₂_mem_periodInvariantsFilter B E l Φ hΦ hx₁ hx₂)]
+  exact Φ.baseChange₂_tensorMap φ f₁ f₂ f₃ hf x₁ x₂
 
 end Representation

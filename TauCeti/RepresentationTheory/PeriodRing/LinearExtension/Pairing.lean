@@ -5,9 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.LinearAlgebra.BilinearMap.BaseChange
 public import TauCeti.RepresentationTheory.PeriodRing.LinearExtension.Ops
 import TauCeti.LinearAlgebra.BilinearMap.Adjoint
-import TauCeti.LinearAlgebra.BilinearMap.BaseChange
 import TauCeti.RepresentationTheory.PeriodRing.Filter.Bilinear
 
 /-!
@@ -21,7 +21,7 @@ operators on twisted duals.
 
 ## Main results
 
-* `LinearMap.liftBaseChange_periodLinearExt_adjoint`: adjointness of `B`-linear extensions of
+* `LinearMap.baseChange₂_periodLinearExt_adjoint`: adjointness of `B`-linear extensions of
   `(φ', f₁')` and `(φ, f₂)` under a `G`-equivariant pairing intertwining `(f₁, f₂, f₃)` when
   `(φ', f₁')` is a right inverse to `(φ, f₁)` and the target extension on `B ⊗[F] V₃` is `1`.
 * `LinearMap.eval₂_periodLinearExt_eq_zero_of_pairing`: annihilating-polynomial transfer across a
@@ -79,32 +79,31 @@ include hΦ hf hφ_comp hf₁_comp hβ₃ in
 /-- If a `G`-equivariant pairing `Φ` intertwines `(f₁, f₂, f₃)`, `(φ', f₁')` is a right inverse to
 `(φ, f₁)`, and the `B`-linear extension of `(φ, f₃)` on `B ⊗[F] V₃` is `1`, then the `B`-linear
 extensions of `(φ', f₁')` and `(φ, f₂)` are adjoint under the scalar extension of `Φ`. -/
-theorem liftBaseChange_periodLinearExt_adjoint (x : B ⊗[F] V₁) (y : B ⊗[F] V₂) :
-    (LinearMap.baseChangeHom F B V₂ V₃ ∘ₗ Φ).liftBaseChange B
+theorem baseChange₂_periodLinearExt_adjoint (x : B ⊗[F] V₁) (y : B ⊗[F] V₂) :
+    Φ.baseChange₂ B
         (ρ₁.periodLinearExt B E hbij₁ (ρ₁.periodInvariantsEnd B E φ' f₁' hφ'E hmem₁') x) y =
-      (LinearMap.baseChangeHom F B V₂ V₃ ∘ₗ Φ).liftBaseChange B x
+      Φ.baseChange₂ B x
         (ρ₂.periodLinearExt B E hbij₂ (ρ₂.periodInvariantsEnd B E φ f₂ hφE hmem₂) y) := by
   suffices h :
-      ((LinearMap.baseChangeHom F B V₂ V₃ ∘ₗ Φ).liftBaseChange B).compl₁₂
+      (Φ.baseChange₂ B).compl₁₂
           (ρ₁.periodLinearExt B E hbij₁ (ρ₁.periodInvariantsEnd B E φ' f₁' hφ'E hmem₁'))
           LinearMap.id =
-        ((LinearMap.baseChangeHom F B V₂ V₃ ∘ₗ Φ).liftBaseChange B).compl₁₂ LinearMap.id
+        (Φ.baseChange₂ B).compl₁₂ LinearMap.id
           (ρ₂.periodLinearExt B E hbij₂ (ρ₂.periodInvariantsEnd B E φ f₂ hφE hmem₂)) from
     congrArg (fun M ↦ M x y) h
   -- Because `(φ, f₁)` is not assumed to preserve `ρ₁.periodInvariants B E`, we reduce on period
-  -- invariants using `hβ₃` and the shared `liftBaseChange_tensorMap` identity.
+  -- invariants using `hβ₃` and the shared `baseChange₂_tensorMap` identity.
   refine ρ₁.ext_of_periodComparison_surjective hbij₁.surjective fun x₁ ↦ ?_
   refine ρ₂.ext_of_periodComparison_surjective hbij₂.surjective fun x₂ ↦ ?_
   simp only [LinearMap.compl₁₂_apply, LinearMap.id_apply, periodLinearExt_apply_coe]
   let u : ρ₁.periodInvariants B E := ρ₁.periodInvariantsEnd B E φ' f₁' hφ'E hmem₁' x₁
   -- Since `Ψ(u, x₂)` lies in `ρ₃.periodInvariants B E`, `hβ₃` says `φ ⊗ f₃` fixes `Ψ(u, x₂)`.
-  have hfix : (LinearMap.baseChangeHom F B V₂ V₃ ∘ₗ Φ).liftBaseChange B (u : B ⊗[F] V₁) x₂ =
+  have hfix : Φ.baseChange₂ B (u : B ⊗[F] V₁) x₂ =
       TensorProduct.map φ.toLinearMap f₃
-        ((LinearMap.baseChangeHom F B V₂ V₃ ∘ₗ Φ).liftBaseChange B (u : B ⊗[F] V₁) x₂) := by
-    have hmem : (LinearMap.baseChangeHom F B V₂ V₃ ∘ₗ Φ).liftBaseChange B (u : B ⊗[F] V₁) x₂ ∈
-        ρ₃.periodInvariants B E := by
+        (Φ.baseChange₂ B (u : B ⊗[F] V₁) x₂) := by
+    have hmem : Φ.baseChange₂ B (u : B ⊗[F] V₁) x₂ ∈ ρ₃.periodInvariants B E := by
       rw [← periodInvariantsFilter_top]
-      exact liftBaseChange_mem_periodInvariantsFilter B E ⊤ Φ hΦ
+      exact baseChange₂_mem_periodInvariantsFilter B E ⊤ Φ hΦ
         (by rw [periodInvariantsFilter_top]; exact u.property)
         (by rw [periodInvariantsFilter_top]; exact x₂.property)
     let w : ρ₃.periodInvariants B E := ⟨_, hmem⟩
@@ -118,15 +117,12 @@ theorem liftBaseChange_periodLinearExt_adjoint (x : B ⊗[F] V₁) (y : B ⊗[F]
       ← AlgHom.comp_toLinearMap, hφ_comp, hf₁_comp, AlgHom.toLinearMap_id,
       TensorProduct.map_id, LinearMap.id_apply]
   calc
-    (LinearMap.baseChangeHom F B V₂ V₃ ∘ₗ Φ).liftBaseChange B (u : B ⊗[F] V₁) x₂
-      = TensorProduct.map φ.toLinearMap f₃
-          ((LinearMap.baseChangeHom F B V₂ V₃ ∘ₗ Φ).liftBaseChange B (u : B ⊗[F] V₁) x₂) := hfix
-    _ = (LinearMap.baseChangeHom F B V₂ V₃ ∘ₗ Φ).liftBaseChange B
-          (TensorProduct.map φ.toLinearMap f₁ (u : B ⊗[F] V₁))
+    Φ.baseChange₂ B (u : B ⊗[F] V₁) x₂
+      = TensorProduct.map φ.toLinearMap f₃ (Φ.baseChange₂ B (u : B ⊗[F] V₁) x₂) := hfix
+    _ = Φ.baseChange₂ B (TensorProduct.map φ.toLinearMap f₁ (u : B ⊗[F] V₁))
           (TensorProduct.map φ.toLinearMap f₂ x₂) :=
-      (Φ.liftBaseChange_tensorMap φ f₁ f₂ f₃ hf u x₂).symm
-    _ = (LinearMap.baseChangeHom F B V₂ V₃ ∘ₗ Φ).liftBaseChange B x₁
-          (ρ₂.periodInvariantsEnd B E φ f₂ hφE hmem₂ x₂) := by
+      (Φ.baseChange₂_tensorMap φ f₁ f₂ f₃ hf u x₂).symm
+    _ = Φ.baseChange₂ B x₁ (ρ₂.periodInvariantsEnd B E φ f₂ hφE hmem₂ x₂) := by
       rw [hinv, periodInvariantsEnd_apply_coe]
 
 include hΦ hf hφ_comp hf₁_comp hβ₃ in
@@ -145,21 +141,20 @@ theorem eval₂_periodLinearExt_eq_zero_of_pairing {R : Type*} [Semiring R]
       (ρ₂.periodLinearExt B E hbij₂ (ρ₂.periodInvariantsEnd B E φ f₂ hφE hmem₂)) Q = 0) :
     Polynomial.eval₂ ((Module.End.baseChangeHom F B V₁).toRingHom.comp c₁)
       (ρ₁.periodLinearExt B E hbij₁ (ρ₁.periodInvariantsEnd B E φ' f₁' hφ'E hmem₁')) Q = 0 := by
-  refine LinearMap.ext fun x ↦ Φ.eq_zero_of_forall_liftBaseChange_one_tmul_eq_zero hnd fun v₂ ↦ ?_
+  refine LinearMap.ext fun x ↦ Φ.eq_zero_of_forall_baseChange₂_one_tmul_eq_zero hnd fun v₂ ↦ ?_
   have hc_adj : ∀ (r : R) (u : B ⊗[F] V₁) (v : B ⊗[F] V₂),
-      (LinearMap.baseChangeHom F B V₂ V₃ ∘ₗ Φ).liftBaseChange B
-        (((Module.End.baseChangeHom F B V₁).toRingHom.comp c₁) r u) v =
-      (LinearMap.baseChangeHom F B V₂ V₃ ∘ₗ Φ).liftBaseChange B u
-        (((Module.End.baseChangeHom F B V₂).toRingHom.comp c₂) r v) := fun r u v ↦ by
+      Φ.baseChange₂ B (((Module.End.baseChangeHom F B V₁).toRingHom.comp c₁) r u) v =
+      Φ.baseChange₂ B u (((Module.End.baseChangeHom F B V₂).toRingHom.comp c₂) r v) :=
+    fun r u v ↦ by
     simp only [RingHom.comp_apply, AlgHom.toRingHom_eq_coe, RingHom.coe_coe,
       Module.End.baseChangeHom_apply_apply]
-    exact Φ.liftBaseChange_baseChange_adjoint (c₁ r) (c₂ r) (hcΦ r) u v
+    exact LinearMap.baseChange₂_baseChange_left B (hcΦ r) u v
   have hcomm : ∀ r : R, Commute (((Module.End.baseChangeHom F B V₂).toRingHom.comp c₂) r)
       (ρ₂.periodLinearExt B E hbij₂ (ρ₂.periodInvariantsEnd B E φ f₂ hφE hmem₂)) := fun r ↦
     ρ₂.commute_baseChange_periodLinearExt hbij₂ φ f₂
       ⟨c₂ r, fun g ↦ LinearMap.ext (hc₂G r g)⟩ hφE hmem₂ (hc₂f₂ r)
   rw [eval₂_adjoint_of_pairing _ _ _ _ _ hc_adj
-    (Φ.liftBaseChange_periodLinearExt_adjoint hΦ hbij₁ hbij₂ hbij₃
+    (Φ.baseChange₂_periodLinearExt_adjoint hΦ hbij₁ hbij₂ hbij₃
       φ φ' f₁ f₁' f₂ f₃ hφE hφ'E hf hφ_comp hf₁_comp hmem₁' hmem₂ hmem₃ hβ₃)
     hcomm Q x (1 ⊗ₜ[F] v₂), hQ, LinearMap.zero_apply, map_zero]
 

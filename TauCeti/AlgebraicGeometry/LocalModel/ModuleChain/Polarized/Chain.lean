@@ -12,12 +12,13 @@ public import TauCeti.AlgebraicGeometry.LocalModel.ModuleChain.Polarized.Polariz
 /-!
 # Polarized chains of modules
 
-Let `𝓛` be the set of lattices of a PEL datum over `O`, and assume that the lattices are projective,
-for instance that `O` is a discrete valuation ring. A *polarized chain of modules* over an
-`O`-algebra `R` is a chain `Λ ↦ M_Λ` of modules of type `𝓛` with an invertible `R`-module `L` and a
-polarization with values in `L`. The line `L` belongs to the data. An isomorphism of polarized
-chains includes an isomorphism of the lines, which is the similitude factor, so the automorphisms of
-the standard polarized chain are a group of similitudes and not of isometries.
+Let `𝓛` be the set of lattices of a PEL datum over `O`, and assume that `K` is the fraction field
+of `O` and that the lattices are projective, for instance that `O` is a discrete valuation ring. A
+*polarized chain of modules* over an `O`-algebra `R` is a chain `Λ ↦ M_Λ` of modules of type `𝓛`
+with an invertible `R`-module `L` and a polarization with values in `L`. The line `L` belongs to the
+data. An isomorphism of polarized chains includes an isomorphism of the lines, which is the
+similitude factor, so the automorphisms of the standard polarized chain are a group of similitudes
+and not of isometries.
 
 The form of the datum restricts to perfect pairings `Λ × Λ* → O`. They are a polarization of the
 system of lattices, and their extension of scalars is the polarization of the standard chain
@@ -35,8 +36,8 @@ system of lattices, and their extension of scalars is the polarization of the st
 
 ## Main results
 
-* `TauCeti.PELDatum.bijective_latticePairing`: the pairing `Λ × Λ* → O` identifies `Λ` with the dual
-  of `Λ*`.
+* `TauCeti.PELDatum.bijective_latticePairing`: the pairing `Λ × Λ* → O` identifies a projective
+  lattice `Λ` with the dual of `Λ*`.
 * `TauCeti.PELDatum.PolarizedModuleChain.congrLineIso`: changing the line, for instance changing the
   trivialization of a trivial line, does not change the isomorphism class.
 * `TauCeti.PELDatum.PolarizedModuleChain.baseChangeTowerIso`: extension of scalars in two steps.

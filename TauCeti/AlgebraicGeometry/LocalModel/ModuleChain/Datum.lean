@@ -42,8 +42,8 @@ The definition makes sense for every field `K` over `O`, every ring `B` over `K`
 
 ## Main results
 
-* `TauCeti.ELDatum.Lattice.mem_order_iff`: if `B` acts faithfully on `V`, then `O_B` is the set of
-  elements of `B` preserving any given lattice of the datum.
+* `TauCeti.ELDatum.Lattice.mem_order_iff`: if `B` acts faithfully on `V` and `K` is the fraction
+  field of `O`, then `O_B` is the set of elements of `B` preserving any given lattice of the datum.
 
 ## References
 
@@ -174,8 +174,8 @@ theorem smul_le_iff {b : D.normalizer} {Λ Λ' : D.Lattice} :
     Submodule.map_le_iff_le_comap, le_iff_mem_imp_mem]
   simp
 
-/-- If `B` acts faithfully on `V`, the maximal order `O_B` consists of the elements of `B` which
-preserve a given lattice of the datum. -/
+/-- If `B` acts faithfully on `V` and `K` is the fraction field of `O`, the maximal order `O_B`
+consists of the elements of `B` which preserve a given lattice of the datum. -/
 theorem mem_order_iff [IsFractionRing O K] [FaithfulSMul B V]
     (Λ : D.Lattice) {b : B} : b ∈ D.order ↔ ∀ v ∈ Λ.toSubmodule, b • v ∈ Λ.toSubmodule := by
   refine ⟨fun hb v hv ↦ Λ.smul_mem hb hv, fun hb ↦ ?_⟩

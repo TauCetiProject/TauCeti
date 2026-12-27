@@ -107,8 +107,7 @@ theorem Module.End.finite_adjoin_of_mapsTo [IsNoetherianRing R] {L : Submodule R
   simpa [φ] using congrArg Subtype.val (congrFun hfg ⟨x, hx⟩)
 
 /-- **Finitely many endomorphisms of a finite module generate a finite algebra**, over any
-commutative ring `R`. Their entries with respect to a finite generating set of the module generate a
-noetherian subring `A` of `R`, over which `Module.End.finite_adjoin_of_mapsTo` applies. -/
+commutative ring `R`. -/
 theorem Module.End.finite_adjoin_of_finite {R M : Type*} [CommRing R] [AddCommGroup M] [Module R M]
     [Module.Finite R M] {s : Set (Module.End R M)} (hs : s.Finite) :
     Module.Finite R (Algebra.adjoin R s) := by
@@ -119,7 +118,8 @@ theorem Module.End.finite_adjoin_of_finite {R M : Type*} [CommRing R] [AddCommGr
     obtain ⟨c, -, hc⟩ := Submodule.mem_span_finset.1 this
     exact ⟨c, hc.symm⟩
   choose c hc using hc
-  -- The matrix entries of the elements of `s` generate a noetherian subring `A` of `R`.
+  -- The matrix entries of the elements of `s` generate a noetherian subring `A` of `R`, over which
+  -- `Module.End.finite_adjoin_of_mapsTo` applies.
   let e : Finset R := (hs.toFinset ×ˢ t ×ˢ t).image fun p ↦ c p.1 p.2.1 p.2.2
   let A : Subring R := Subring.closure e
   have : IsNoetherianRing A := is_noetherian_subring_closure _ e.finite_toSet

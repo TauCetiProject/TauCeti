@@ -36,11 +36,12 @@ maps are usually not injective, for example when a uniformizer of `O` vanishes i
 * `TauCeti.ELDatum.isLocallyStandard_standard`: the standard system is a chain of modules.
 * `TauCeti.ELDatum.PeriodicSystem.IsLocallyStandard.baseChange`: the local conditions are stable
   under extension of scalars.
-* `TauCeti.ELDatum.PeriodicSystem.IsLocallyStandard.projective`,
-  `TauCeti.ELDatum.PeriodicSystem.IsLocallyStandard.finitePresentation`: the modules of a chain are
-  finite projective if the lattices are projective.
+* `TauCeti.ELDatum.PeriodicSystem.IsLocallyStandard.finite`,
+  `TauCeti.ELDatum.PeriodicSystem.IsLocallyStandard.finitePresentation`,
+  `TauCeti.ELDatum.PeriodicSystem.IsLocallyStandard.projective`: the modules of a chain are finite,
+  and they are finitely presented, or projective, if the lattices are.
 * `TauCeti.ELDatum.finrank_standard_obj`: the modules of the standard system have rank `dim V` if
-  the lattices are free.
+  the lattices are free and `K` is the fraction field of `O`.
 
 ## References
 
@@ -87,6 +88,10 @@ def latticeSystem : D.PeriodicSystem O where
 -- The module of `D.latticeSystem` at `Λ` is `Λ.toSubmodule` by definition.
 instance (Λ : D.Lattice) : Module.Finite O (D.latticeSystem.obj Λ) :=
   inferInstanceAs (Module.Finite O Λ.toSubmodule)
+
+instance (Λ : D.Lattice) [Module.FinitePresentation O Λ.toSubmodule] :
+    Module.FinitePresentation O (D.latticeSystem.obj Λ) :=
+  inferInstanceAs (Module.FinitePresentation O Λ.toSubmodule)
 
 instance (Λ : D.Lattice) [Module.Projective O Λ.toSubmodule] :
     Module.Projective O (D.latticeSystem.obj Λ) :=
@@ -135,8 +140,8 @@ theorem range_latticeSystem_transition {Λ' Λ : D.Lattice} (h : Λ' ≤ Λ) :
 noncomputable abbrev standard (R : Type u) [CommRing R] [Algebra O R] : D.PeriodicSystem R :=
   D.latticeSystem.baseChange R
 
-/-- The modules `R ⊗ Λ` of the standard system have rank `dim V` if the lattice `Λ` is free, for
-instance if `O` is a discrete valuation ring. -/
+/-- If `K` is the fraction field of `O` and the lattice `Λ` is free, for instance if `O` is a
+discrete valuation ring, the module `R ⊗ Λ` of the standard system has rank `dim V`. -/
 theorem finrank_standard_obj [IsFractionRing O K] (R : Type u) [CommRing R] [Nontrivial R]
     [Algebra O R] (Λ : D.Lattice) [Module.Free O Λ.toSubmodule] :
     Module.finrank R ((D.standard R).obj Λ) = Module.finrank K V :=
@@ -166,11 +171,15 @@ structure IsLocallyStandard (P : D.PeriodicSystem R) : Prop where
 
 namespace IsLocallyStandard
 
-/-- The modules of a chain are finitely presented if the lattices are projective. -/
+/-- The modules of a chain are finite. -/
+theorem finite {P : PeriodicSystem.{u, w} D R} (hP : P.IsLocallyStandard) (Λ : D.Lattice) :
+    Module.Finite R (P.obj Λ) :=
+  (hP.isLocallyIsomorphic_rep Λ).finite
+
+/-- The modules of a chain are finitely presented if the lattices are. -/
 theorem finitePresentation {P : PeriodicSystem.{u, w} D R} (hP : P.IsLocallyStandard)
-    (Λ : D.Lattice) [Module.Projective O Λ.toSubmodule] :
+    (Λ : D.Lattice) [Module.FinitePresentation O Λ.toSubmodule] :
     Module.FinitePresentation R (P.obj Λ) :=
-  have := Module.finitePresentation_of_projective R (R ⊗[O] D.latticeSystem.obj Λ)
   (hP.isLocallyIsomorphic_rep Λ).finitePresentation
 
 /-- The modules of a chain are projective if the lattices are projective. -/
@@ -236,10 +245,8 @@ instance (M : ModuleChain.{u, w} D R) (Λ : D.Lattice) [Module.Projective O Λ.t
     Module.Projective R (M.obj Λ) :=
   M.isLocallyStandard.projective Λ
 
-instance (M : ModuleChain.{u, w} D R) (Λ : D.Lattice) [Module.Projective O Λ.toSubmodule] :
-    Module.Finite R (M.obj Λ) :=
-  have := M.isLocallyStandard.finitePresentation Λ
-  inferInstance
+instance (M : ModuleChain.{u, w} D R) (Λ : D.Lattice) : Module.Finite R (M.obj Λ) :=
+  M.isLocallyStandard.finite Λ
 
 /-- The extension of scalars `Λ ↦ S ⊗ M_Λ` of a chain of modules along a map `R → S` of
 `O`-algebras. -/

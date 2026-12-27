@@ -36,10 +36,10 @@ multiplication by `b*` from `Λ'*` to `Λ*` is the adjoint of multiplication by 
 ## Main results
 
 * `TauCeti.ELDatum.star_mem_order`: the stability of `O_B` under the involution follows from the
-  other conditions if `B` acts faithfully on `V`.
+  other conditions if `B` acts faithfully on `V` and `K` is the fraction field of `O`.
 * `TauCeti.PELDatum.dual_smul`: `(b Λ)* = (b*)⁻¹ Λ*`.
 * `TauCeti.PELDatum.dual_dual`: `Λ** = Λ` if `Λ` is projective, for instance if `O` is a discrete
-  valuation ring.
+  valuation ring, and `K` is the fraction field of `O`.
 
 ## References
 
@@ -69,8 +69,9 @@ structure PELDatum (O K B V : Type*) [CommRing O] [Field K] [Algebra O K] [Ring 
   nondegenerate : form.Nondegenerate
   /-- The involution gives the adjoint for the form: `(b v, w) = (v, b* w)`. -/
   form_smul_left : ∀ (b : B) (v w : V), form (b • v) w = form v (star b • w)
-  /-- The order `O_B` is stable under the involution. If `B` acts faithfully on `V`, this
-  follows from the other conditions, by `TauCeti.ELDatum.star_mem_order`. -/
+  /-- The order `O_B` is stable under the involution. If `B` acts faithfully on `V` and `K`
+  is the fraction field of `O`, this follows from the other conditions, by
+  `TauCeti.ELDatum.star_mem_order`. -/
   star_mem : ∀ a ∈ order, star a ∈ order
   /-- The set `𝓛` contains the dual lattices of its members. -/
   dual_mem : ∀ Λ ∈ lattices, form.dualSubmodule Λ ∈ lattices
@@ -80,15 +81,17 @@ variable {O K B V : Type*} [CommRing O] [Field K] [Algebra O K] [Ring B] [StarRi
   [IsScalarTower O K V] [IsScalarTower O B V]
 
 omit [StarRing B] in
-/-- The condition `star_mem` in the definition of a PEL datum follows from the others if `B` acts
-faithfully on `V`: the maximal order `O_B` is then the stabilizer of the dual lattice `Λ*` of a
-member `Λ` of `𝓛`, and `a*` preserves `Λ*` because `a` preserves `Λ`. -/
+/-- If `B` acts faithfully on `V` and `K` is the fraction field of `O`, the condition `star_mem` in
+the definition of a PEL datum follows from the others: the involution maps the maximal order `O_B`
+into itself. -/
 theorem ELDatum.star_mem_order [InvolutiveStar B] [IsFractionRing O K] [FaithfulSMul B V]
     (D : ELDatum O K B V) (form : LinearMap.BilinForm K V)
     (form_smul_left : ∀ (b : B) (v w : V), form (b • v) w = form v (star b • w))
     (dual_mem : ∀ Λ ∈ D.lattices, form.dualSubmodule Λ ∈ D.lattices) {a : B} (ha : a ∈ D.order) :
     star a ∈ D.order := by
   obtain ⟨Λ⟩ : Nonempty D.Lattice := inferInstance
+  -- The order `O_B` is the stabilizer of the dual lattice `Λ*`, and `a*` preserves `Λ*` because `a`
+  -- preserves `Λ`.
   let Λ' : D.Lattice := ⟨_, dual_mem _ Λ.toSubmodule_mem⟩
   refine Λ'.mem_order_iff.2 fun v hv w hw ↦ ?_
   rw [form_smul_left, star_star]
@@ -173,8 +176,9 @@ section Reflexive
 
 variable [IsFractionRing O K]
 
-/-- A projective lattice of a PEL datum agrees with its double dual. Every lattice is projective if
-`O` is a Prüfer domain, for instance a discrete valuation ring. -/
+/-- If `K` is the fraction field of `O`, a projective lattice of a PEL datum agrees with its double
+dual. Every lattice is projective if `O` is a Prüfer domain, for instance a discrete valuation
+ring. -/
 @[simp]
 theorem dual_dual (Λ : D.Lattice) [Module.Projective O Λ.toSubmodule] :
     D.dual (D.dual Λ) = Λ := by
@@ -187,15 +191,16 @@ theorem dual_dual (Λ : D.Lattice) [Module.Projective O Λ.toSubmodule] :
   exact LinearMap.dualSubmodule_dualSubmodule_of_projective (ε := -1)
     (fun v w ↦ by simp [D.isAlt.neg_eq]) D.nondegenerate.1 _
 
-/-- An inclusion of dual lattices comes from an inclusion of the lattices. -/
+/-- If `K` is the fraction field of `O` and `Λ` is projective, `Λ* ⊆ Λ'*` if and only if
+`Λ' ⊆ Λ`. -/
 @[simp]
 theorem dual_le_dual_iff {Λ Λ' : D.Lattice} [Module.Projective O Λ.toSubmodule] :
     D.dual Λ ≤ D.dual Λ' ↔ Λ' ≤ Λ :=
   ⟨fun h ↦ (D.le_dual_dual Λ').trans <| by simpa using D.dual_antitone h,
     fun h ↦ D.dual_antitone h⟩
 
-/-- Multiplication by `b*` maps `Λ'*` into `Λ*` if and only if multiplication by `b` maps `Λ` into
-`Λ'`. -/
+/-- If `K` is the fraction field of `O` and `Λ'` is projective, multiplication by `b*` maps `Λ'*`
+into `Λ*` if and only if multiplication by `b` maps `Λ` into `Λ'`. -/
 @[simp]
 theorem star_smul_dual_le_iff {b : D.normalizer} {Λ Λ' : D.Lattice}
     [Module.Projective O Λ'.toSubmodule] : star b • D.dual Λ' ≤ D.dual Λ ↔ b • Λ ≤ Λ' :=

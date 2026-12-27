@@ -12,13 +12,13 @@ public import Mathlib.RepresentationTheory.Basic
 public import Mathlib.RepresentationTheory.Intertwining
 public import Mathlib.RepresentationTheory.Invariants
 public import Mathlib.RingTheory.TensorProduct.Free
+public import TauCeti.LinearAlgebra.BilinearMap.BaseChange
 -- Public, because the compiled definition `Representation.periodAction` uses
 -- `LinearMap.baseChangeₛₗ`.
 public import TauCeti.LinearAlgebra.TensorProduct.ScalarExtension
 public import TauCeti.RepresentationTheory.PeriodRing.Regular
 public import TauCeti.RepresentationTheory.RestrictScalars
 import Mathlib.RingTheory.Flat.Basic
-import TauCeti.LinearAlgebra.BilinearMap.BaseChange
 import TauCeti.LinearAlgebra.TensorProduct.Basis
 import TauCeti.LinearAlgebra.TensorProduct.Submodule
 import TauCeti.RingTheory.TensorProduct.Free
@@ -71,7 +71,7 @@ is nonzero because `α_V` is injective, so it is a unit, and `α_V` is bijective
 * `Representation.periodAction_smul`: the diagonal action is `B`-semilinear along the action of
   `G` on `B`; in particular (`Representation.periodAction_smul_of_smul_eq`) `ρ.periodAction B g`
   commutes with multiplication by an element of `B` fixed by `g`.
-* `Representation.periodAction_baseChange` and `Representation.periodAction_liftBaseChange`:
+* `Representation.periodAction_baseChange` and `Representation.periodAction_baseChange₂`:
   base change of an intertwining map or equivariant bilinear map commutes with
   `Representation.periodAction`.
 * `Representation.periodAction_eq_baseChange_of_smul_eq`,
@@ -103,7 +103,7 @@ is nonzero because `α_V` is injective, so it is a unit, and `α_V` is bijective
 
 ## Provenance
 
-`Representation.periodAction_liftBaseChange` is adapted from `grh-lean`
+`Representation.periodAction_baseChange₂` is adapted from `grh-lean`
 (https://github.com/lsernau/grh-lean at commit `72fead102f663d5c7a407964a13dc0cf9d977207`,
 Apache 2.0, Copyright 2026 Anthropic, PBC), `src/Lib/PadicHodge/Crystalline/Basic.lean`
 (`New.Lift.baseChangePairing_map`).
@@ -180,16 +180,15 @@ theorem periodAction_baseChange {V₁ V₂ : Type*} [AddCommMonoid V₁] [Module
 
 /-- The `B`-bilinear scalar extension of a `G`-equivariant `F`-bilinear map `Φ` is equivariant
 for the diagonal action `periodAction B`. -/
-theorem periodAction_liftBaseChange {V₁ V₂ V₃ : Type*} [AddCommMonoid V₁] [Module F V₁]
+theorem periodAction_baseChange₂ {V₁ V₂ V₃ : Type*} [AddCommMonoid V₁] [Module F V₁]
     [AddCommMonoid V₂] [Module F V₂] [AddCommMonoid V₃] [Module F V₃]
     {ρ₁ : Representation F G V₁} {ρ₂ : Representation F G V₂} {ρ₃ : Representation F G V₃}
     (Φ : V₁ →ₗ[F] V₂ →ₗ[F] V₃) (hΦ : ∀ g v₁ v₂, Φ (ρ₁ g v₁) (ρ₂ g v₂) = ρ₃ g (Φ v₁ v₂))
     (g : G) (x : B ⊗[F] V₁) (y : B ⊗[F] V₂) :
-    (LinearMap.baseChangeHom F B V₂ V₃ ∘ₗ Φ).liftBaseChange B
-        (ρ₁.periodAction B g x) (ρ₂.periodAction B g y) =
-      ρ₃.periodAction B g ((LinearMap.baseChangeHom F B V₂ V₃ ∘ₗ Φ).liftBaseChange B x y) := by
+    Φ.baseChange₂ B (ρ₁.periodAction B g x) (ρ₂.periodAction B g y) =
+      ρ₃.periodAction B g (Φ.baseChange₂ B x y) := by
   simpa only [periodAction_apply] using
-    Φ.liftBaseChange_tensorMap (MulSemiringAction.toAlgHom F B g) (ρ₁ g) (ρ₂ g) (ρ₃ g) (hΦ g) x y
+    Φ.baseChange₂_tensorMap (MulSemiringAction.toAlgHom F B g) (ρ₁ g) (ρ₂ g) (ρ₃ g) (hΦ g) x y
 
 /-- If `g : G` acts trivially on `B`, then `ρ.periodAction B g` coincides with the `B`-linear
 base change `(ρ g).baseChange B`. -/
