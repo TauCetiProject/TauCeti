@@ -218,6 +218,7 @@ theorem contDiff_coreTangent {n : ℕ∞ω} : ContDiff ℝ n coreTangent := by
     coreTangent_apply_one, coreTangent_apply_two] <;> fun_prop
 
 /-- The strip on the covering plane is `C^n` for every `n`, including the analytic case `n = ω`. -/
+@[fun_prop]
 theorem contDiff_stripMap {n : ℕ∞ω} : ContDiff ℝ n (fun p : ℝ × ℝ ↦ stripMap p.1 p.2) := by
   simp only [stripMap_def]
   fun_prop
@@ -247,15 +248,14 @@ theorem hasDerivAt_stripMap_right (t s : ℝ) :
   rw [one_smul] at h
   exact h
 
-/-- The velocity of the core `t ↦ f(t, 0)` is `4π` times the unit tangent of the core circle. -/
-theorem hasDerivAt_stripMap_zero (t : ℝ) :
-    HasDerivAt (fun t ↦ stripMap t 0) ((4 * π) • coreTangent t) t := by
+/-- The velocity of the core circle is `4π` times its unit tangent. -/
+theorem hasDerivAt_coreCircle (t : ℝ) :
+    HasDerivAt coreCircle ((4 * π) • coreTangent t) t := by
   have hθ : HasDerivAt (fun t ↦ 2 * π * t) (2 * π * 1) t := (hasDerivAt_id' t).const_mul _
-  have hfun : (fun t ↦ stripMap t 0) = fun t ↦
+  have hfun : coreCircle = fun t ↦
       (2 * Real.cos (2 * π * t)) • EuclideanSpace.single 0 1 +
         (2 * Real.sin (2 * π * t)) • EuclideanSpace.single (1 : Fin 3) (1 : ℝ) := by
     funext t
-    rw [stripMap_zero_right]
     ext i
     fin_cases i <;> simp
   have hder : (4 * π) • coreTangent t =
