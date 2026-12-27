@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
+import TauCeti.MeasureTheory.Integral.Bochner.Basic
 
 /-!
 # The covariance of two functions close to constants
@@ -33,14 +34,10 @@ theorem Integrable.norm_integral_mul_sub_mul_integral_le {Ω 𝕜 : Type*} [RCLi
       ∫ ω, ‖f ω - a‖ * ‖g ω - b‖ ∂P + (∫ ω, ‖f ω - a‖ ∂P) * ∫ ω, ‖g ω - b‖ ∂P := by
   have h₁ : ∫ ω, (f ω - a) * (g ω - b) ∂P =
       ∫ ω, f ω * g ω ∂P - (∫ ω, f ω ∂P) * b - a * (∫ ω, g ω ∂P - b) := by
-    calc ∫ ω, (f ω - a) * (g ω - b) ∂P
-        = ∫ ω, (f ω * g ω - f ω * b) - a * (g ω - b) ∂P := by congr 1 with ω; ring
-      _ = _ := by
-        rw [integral_sub (f := fun ω ↦ f ω * g ω - f ω * b) (g := fun ω ↦ a * (g ω - b))
-          (hfg.sub (hf.mul_const b)) ((hg.sub (integrable_const b)).const_mul a),
-          integral_sub hfg (hf.mul_const b), integral_mul_const, integral_const_mul,
-          integral_sub hg (integrable_const b)]
-        simp
+    rw [integral_sub_mul_sub (u₂ := fun _ ↦ a) (v₂ := fun _ ↦ b) hfg (hf.mul_const b)
+      (hg.const_mul a) (integrable_const (a * b))]
+    simp only [integral_mul_const, integral_const_mul, integral_const, probReal_univ, one_smul]
+    ring
   have h : ∫ ω, f ω * g ω ∂P - (∫ ω, f ω ∂P) * ∫ ω, g ω ∂P =
       ∫ ω, (f ω - a) * (g ω - b) ∂P - (∫ ω, (f ω - a) ∂P) * ∫ ω, (g ω - b) ∂P := by
     rw [h₁, integral_sub hf (integrable_const a), integral_sub hg (integrable_const b)]

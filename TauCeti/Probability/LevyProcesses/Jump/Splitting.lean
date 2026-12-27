@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Probability.LevyProcesses.Jump.Measure
 public import TauCeti.Probability.LevyProcesses.Basic
-import Mathlib.Topology.UrysohnsBounded
 import TauCeti.Analysis.Normed.Group.Basic
 import TauCeti.MeasureTheory.Integral.Cadlag
 import TauCeti.MeasureTheory.Measure.Measurability
@@ -15,11 +14,11 @@ import TauCeti.MeasureTheory.Function.ConvergenceInMeasure
 import TauCeti.Probability.Independence.Process.DisjointJumps
 import TauCeti.Probability.Independence.Process.Windows
 import TauCeti.Probability.LevyProcesses.CadlagLaw
-import TauCeti.Probability.LevyProcesses.Jump.Sum
+import TauCeti.Probability.LevyProcesses.Jump.Poisson
+import TauCeti.Probability.PointProcess.Poisson.Intensity
 import TauCeti.Probability.Process.SkorokhodSpace.Jump.Restrict
 import TauCeti.Probability.Process.SkorokhodSpace.Measurable
 import TauCeti.Topology.Order.Cadlag
-import TauCeti.Topology.Order.Cadlag.Jumps
 
 /-!
 # The jumps of a Lévy process in a set away from `0` split off independently
@@ -225,7 +224,7 @@ private theorem hasIndepIncrements_prodMk (hX : IsLevyProcess X P)
       (add_tsub_cancel_of_le hab).le).symm.trans (hsh _).symm)
   simp only [Prod.mk_sub_mk, hwJ]
   exact (hcoord b ⟨hab, le_rfl⟩).prodMk
-    ((Cadlag.stronglyMeasurable_setIntegral_jumpPointMeasure measurable_snd.stronglyMeasurable
+    ((measurable_snd.stronglyMeasurable.setIntegral_measure Cadlag.measurable_jumpPointMeasure
       (measurableSet_Ioc.prod hU)).measurable.comp hw)
 
 /-- The process `X` and the sum of its jumps in `U` have jointly stationary increments: the path of
@@ -249,7 +248,7 @@ private theorem identDistrib_prodMk (hX : IsLevyProcess X P)
       (Cadlag.measurable_iff_eval.2 hx.measurable).aemeasurable,
       hy.map_cadlag_eq hx (by simp only [hyX]; exact (hX.identDistrib_eval_add_sub s 1).map_eq)⟩
   convert hlaw.comp ((Cadlag.measurable_eval t).prodMk
-    (Cadlag.stronglyMeasurable_setIntegral_jumpPointMeasure measurable_snd.stronglyMeasurable
+    (measurable_snd.stronglyMeasurable.setIntegral_measure Cadlag.measurable_jumpPointMeasure
       ((measurableSet_Ioc (a := 0) (b := t)).prod hU)).measurable) using 1
   · refine funext fun ω ↦ Prod.ext (hyX t ω).symm ?_
     simp only [Prod.snd_sub, comp_apply]
@@ -312,33 +311,20 @@ theorem integrable_measureReal_levyJumpMeasure (hX : IsLevyProcess X P)
     (hc : ∀ ω, IsCadlag fun t ↦ X t ω) (hU : MeasurableSet U) (hU0 : ∃ ε > 0, ∀ r ∈ U, ε ≤ |r|)
     (t : ℝ≥0) :
     Integrable (fun ω ↦ (levyJumpMeasure X ω).real (Ioc 0 t ×ˢ U)) P := by
+  have := hX.isProbabilityMeasure
+  obtain ⟨T, hT⟩ := hX.exists_hasLevyTriplet
   obtain ⟨ε, hε, hU0⟩ := hU0
   have hS : MeasurableSet (Ioc 0 t ×ˢ U) := measurableSet_Ioc.prod hU
-  -- Bound the indicator of `U` by a continuous function vanishing near `0`.
-  obtain ⟨f, hfs, hft, hf01⟩ := exists_bounded_zero_one_of_closed
-    (s := {r : ℝ | |r| ≤ ε / 2}) (t := {r | ε ≤ |r|}) (isClosed_le (by fun_prop) (by fun_prop))
-    (isClosed_le (by fun_prop) (by fun_prop))
-    (disjoint_left.2 fun r hr ↦ not_le.2 (lt_of_le_of_lt hr (half_lt_self hε)))
-  have hf0 (r : ℝ) : 0 ≤ f r := (hf01 r).1
-  have hf (r : ℝ) (hr : |r| < ε / 2) : f r = 0 := hfs hr.le
-  have hf1 (r : ℝ) (hr : r ∈ U) : 1 ≤ f r := (hft (hU0 r hr)).ge
-  refine (hX.integrable_finsum_mem_jump f ⟨ε / 2, half_pos hε, hf⟩ 0 t).mono'
-    ((Measure.measurable_coe hS).comp
-      (measurable_levyJumpMeasure hX.measurable hc)).ennreal_toReal.aestronglyMeasurable
-    (.of_forall fun ω ↦ ?_)
-  have hfin := (hc ω).finite_Ioc_inter_support_jump (half_pos hε) hf 0 t
-  set A := {s | leftLim (fun t ↦ X t ω) s ≠ X s ω ∧
-    (s, X s ω - leftLim (fun t ↦ X t ω) s) ∈ Ioc 0 t ×ˢ U}
-  have hA : A ⊆ hfin.toFinset := fun s hs ↦ by
-    simpa using ⟨hs.2.1, (zero_lt_one.trans_le (hf1 _ hs.2.2)).ne'⟩
-  have hAfin : A.Finite := (Finset.finite_toSet _).subset hA
-  rw [Real.norm_of_nonneg measureReal_nonneg, measureReal_def, levyJumpMeasure_apply (hc ω) hS,
-    hAfin.encard_eq_coe_toFinset_card]
-  refine le_of_le_of_eq ?_ (finsum_mem_eq_sum _ hfin).symm
-  calc _ = ∑ _ ∈ hAfin.toFinset, (1 : ℝ) := by simp
-    _ ≤ ∑ s ∈ hAfin.toFinset, f (X s ω - leftLim (X · ω) s) :=
-      Finset.sum_le_sum fun s hs ↦ hf1 _ (hAfin.mem_toFinset.1 hs).2.2
-    _ ≤ _ := Finset.sum_le_sum_of_subset_of_nonneg (hAfin.toFinset_subset.2 hA) fun _ _ _ ↦ hf0 _
+  have hν : T.levyMeasure U < ∞ := T.measure_lt_top_of_eventually_notMem <| by
+    filter_upwards [Metric.ball_mem_nhds 0 hε] with r hr hrU
+    exact (hU0 r hrU).not_gt (by simpa using hr)
+  -- The jump measure is a Poisson random measure, whose intensity is finite on `(0, t] × U`.
+  have hint : Integrable ((Ioc 0 t ×ˢ U).indicator fun _ ↦ (1 : ℝ))
+      (nnvolume.prod T.levyMeasure) := (integrable_indicator_iff hS).2 <| integrableOn_const <| by
+    rw [Measure.nnvolume_prod_Ioc]
+    exact (ENNReal.mul_lt_top ENNReal.coe_lt_top hν).ne
+  simpa [integral_indicator hS] using
+    (hX.isPoissonRandomMeasure_levyJumpMeasure hc hT).integrable_integral hint
 
 /-- If the sum of the jumps in `U` changes between `s` and `t`, then there is at least one jump in
 `U` in between. -/

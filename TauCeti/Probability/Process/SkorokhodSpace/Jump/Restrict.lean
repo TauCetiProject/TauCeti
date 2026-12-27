@@ -40,8 +40,6 @@ exactly the jumps of `x` in `U`. Subtracting it from `x` leaves the jumps off `U
   over the jumps in a set at positive distance from `0`.
 * `TauCeti.Cadlag.setIntegral_jumpPointMeasure_sub_leftLim`: the jumps of an integral of a function
   of the jumps.
-* `TauCeti.Cadlag.stronglyMeasurable_setIntegral_jumpPointMeasure`: such an integral is a measurable
-  function of the path.
 
 ## References
 
@@ -252,14 +250,6 @@ theorem integrableOn_jumpPointMeasure [SeminormedAddCommGroup E] [MeasurableSing
   by_cases hpT : p.1 ∈ T
   · exact .inl (mem_biUnion hpT ⟨rfl, hp.2⟩)
   · exact .inr ⟨⟨hp.1, hpT⟩, hp.2⟩
-
-/-- The integral of a strongly measurable function over a measurable set against the jump point
-measure is a strongly measurable function of the path. -/
-theorem stronglyMeasurable_setIntegral_jumpPointMeasure [NormedAddCommGroup E] [BorelSpace E]
-    [SecondCountableTopology E] {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
-    {g : ℝ≥0 × E → F} (hg : StronglyMeasurable g) {S : Set (ℝ≥0 × E)} (hS : MeasurableSet S) :
-    StronglyMeasurable fun x : Cadlag E ↦ ∫ p in S, g p ∂x.jumpPointMeasure :=
-  hg.setIntegral_measure measurable_jumpPointMeasure hS
 
 end Normed
 
