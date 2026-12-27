@@ -53,10 +53,7 @@ theorem prod_primitiveCharacter_comp_prime_eq {M : Type*} [CommMonoid M]
     rw [primitiveCharacter_apply_prime_eq_zero _ hp hd, hF]
   · intro ψ
     obtain ⟨u, hu, rfl⟩ := (f.mem_frobeniusCoset_iff hp).mp hg
-    have hI : I ≤ (ψ.comp π).ker := by
-      intro x hx
-      have hπ : x ∈ π.ker := by rwa [QuotientGroup.ker_mk']
-      exact mem_ker.mpr (by rw [comp_apply, mem_ker.mp hπ, map_one])
+    have hI : I ≤ (ψ.comp π).ker := QuotientGroup.le_comap_mk' I ψ.ker
     exact congrArg F (by simpa only [pow_one, comp_apply] using
       (f.primitiveCharacter_apply_pow_eq_of_le_ker (ψ.comp π) hp hI hu).symm)
 
@@ -78,8 +75,7 @@ theorem prod_one_sub_primitiveCharacter_comp_prime_mul
     let a := QuotientGroup.mk' (f.cyclotomicInertia p) g
     ∏ χ : G →* Rˣ, (1 - (primitiveCharacter (MulChar.ofUnitHom (χ.comp f))) p * z) =
       (1 - z ^ orderOf a) ^ (Nat.card (G ⧸ f.cyclotomicInertia p) / orderOf a) := by
-  have h := congrArg (Polynomial.eval z)
-    (f.prod_one_sub_C_primitiveCharacter_comp_prime_mul_X (R := R) hp hg)
-  simpa [eval_prod] using h
+  rw [f.prod_primitiveCharacter_comp_prime_eq hp hg (F := fun w : R ↦ 1 - w * z) (by simp)]
+  exact CommGroup.prod_one_sub_monoidHom_mul _ z
 
 end MonoidHom
