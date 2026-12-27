@@ -63,6 +63,8 @@ weight-space vectors.
   preserves coroot values and intertwines the reflection at a root with the reflection at its
   image. These generalise Mathlib's `RootPairing.Equiv.coroot'_weightEquiv` and
   `RootPairing.Equiv.weightEquiv_reflection` from equivalences to morphisms.
+* `RootPairing.Hom.eq_of_weightMap_eq_of_sub_mem_rootSpan`: for finite crystallographic pairings in
+  characteristic zero the weight map is injective on every coset of the root lattice.
 * `RootPairing.smul_eq_self_of_mem_ker_indexHom`: an automorphism fixing every root index fixes
   the root span pointwise.
 
@@ -152,6 +154,15 @@ theorem weightMap_reflection (f : P.Hom P₂) (i : ι) (x : M) :
     f.weightMap (P.reflection i x) = P₂.reflection (f.indexEquiv i) (f.weightMap x) := by
   rw [reflection_apply, reflection_apply, map_sub, map_smul, Hom.root_weightMap_apply,
     coroot'_weightMap]
+
+/-- **The weight map of a homomorphism of root pairings is injective on every coset of the root
+lattice**, for a finite crystallographic source over a domain of characteristic zero: weights with
+the same image have the same values on all coroots. -/
+theorem eq_of_weightMap_eq_of_sub_mem_rootSpan [CharZero R] [IsDomain R] [Finite ι]
+    [P.IsCrystallographic] (f : P.Hom P₂) {x y : M} (hxy : x - y ∈ P.rootSpan ℤ)
+    (h : f.weightMap x = f.weightMap y) : x = y :=
+  sub_eq_zero.mp <| P.eq_zero_of_mem_rootSpan_of_forall_coroot'_eq_zero hxy fun i ↦ by
+    rw [← f.coroot'_weightMap, map_sub, h, sub_self, map_zero]
 
 section Injective
 

@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.LinearAlgebra.RootSystem.Weyl.Sign
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.Transport
 import TauCeti.LinearAlgebra.RootSystem.InvariantForm.Hom
 import TauCeti.LinearAlgebra.RootSystem.Weyl.ReflectionPerm
@@ -34,12 +33,15 @@ hypotheses.
 
 * `RootPairing.Hom.weylGroupEquiv_ofIdx` and `RootPairing.Hom.weylGroupEquiv_symm_ofIdx`: the
   isomorphism matches the reflections in corresponding roots.
+* `RootPairing.Hom.weylGroupEquiv_id` and `RootPairing.Hom.weylGroupEquiv_comp`: the construction
+  is functorial.
 * `RootPairing.Hom.weylGroupEquiv_smul_weightMap`: the weight map is equivariant.
 * `RootPairing.Equiv.weylGroupEquiv_toHom`: for an equivalence of root pairings the isomorphism is
   `RootPairing.Equiv.weylGroupEquiv`.
-* `RootPairing.Hom.mem_inversions_weylGroupEquiv_iff` and
-  `RootPairing.Hom.weylSign_weylGroupEquiv`: the isomorphism preserves signs, and inversions if the
-  morphism sends simple roots to simple roots.
+
+The isomorphism preserves inversions if the morphism sends simple roots to simple roots
+(`RootPairing.Hom.mem_inversions_weylGroupEquiv_iff`), and it always preserves signs
+(`RootPairing.Hom.weylSign_weylGroupEquiv`).
 
 ## References
 
@@ -53,16 +55,12 @@ noncomputable section
 
 namespace RootPairing
 
-open TauCeti
-
 variable {ι ι₂ R M N M₂ N₂ : Type*} [CommRing R]
   [AddCommGroup M] [Module R M] [AddCommGroup N] [Module R N]
   [AddCommGroup M₂] [Module R M₂] [AddCommGroup N₂] [Module R N₂]
   {P : RootPairing ι R M N} {Q : RootPairing ι₂ R M₂ N₂}
 
 namespace Hom
-
-section WeylGroup
 
 variable [Fintype ι] [IsDomain R] [P.IsAnisotropic] (f : P.Hom Q)
 
@@ -100,12 +98,27 @@ theorem weylGroupEquiv_ofIdx (i : ι) :
     f.weylGroupEquiv (weylGroup.ofIdx P i) = weylGroup.ofIdx Q (f.indexEquiv i) :=
   weylGroupEquivOfIndexEquiv_ofIdx ..
 
-/-- The inverse isomorphism of Weyl groups sends the reflection in the root corresponding to a root
-of the source to the reflection in that root. -/
+/-- The inverse isomorphism of Weyl groups sends the reflection in a root of the target to the
+reflection in the corresponding root of the source. -/
 @[simp]
-theorem weylGroupEquiv_symm_ofIdx (i : ι) :
-    f.weylGroupEquiv.symm (weylGroup.ofIdx Q (f.indexEquiv i)) = weylGroup.ofIdx P i := by
-  rw [← weylGroupEquiv_ofIdx, MulEquiv.symm_apply_apply]
+theorem weylGroupEquiv_symm_ofIdx (j : ι₂) :
+    f.weylGroupEquiv.symm (weylGroup.ofIdx Q j) = weylGroup.ofIdx P (f.indexEquiv.symm j) :=
+  weylGroupEquivOfIndexEquiv_symm_ofIdx ..
+
+/-- The isomorphism of Weyl groups induced by the identity morphism is the identity. -/
+@[simp]
+theorem weylGroupEquiv_id : (Hom.id P).weylGroupEquiv = MulEquiv.refl P.weylGroup :=
+  weylGroupEquivOfIndexEquiv_refl ..
+
+/-- The isomorphism of Weyl groups induced by a composite is the composite of the induced
+isomorphisms. -/
+@[simp]
+theorem weylGroupEquiv_comp {ι₃ M₃ N₃ : Type*} [AddCommGroup M₃] [Module R M₃] [AddCommGroup N₃]
+    [Module R N₃] {S : RootPairing ι₃ R M₃ N₃} [Fintype ι₂] [Q.IsAnisotropic] (g : Q.Hom S)
+    (f : P.Hom Q) : (g.comp f).weylGroupEquiv = f.weylGroupEquiv.trans g.weylGroupEquiv :=
+  (weylGroupEquivOfIndexEquiv_trans P Q f.indexEquiv f.indexEquiv_reflectionPerm
+    weylGroupToPerm_injective_of_isAnisotropic f.weylGroupToPerm_target_injective S g.indexEquiv
+    g.indexEquiv_reflectionPerm g.weylGroupToPerm_target_injective).symm
 
 /-- For an equivalence of root pairings, the isomorphism of Weyl groups induced by the underlying
 morphism is `RootPairing.Equiv.weylGroupEquiv`. -/
@@ -116,6 +129,7 @@ theorem _root_.RootPairing.Equiv.weylGroupEquiv_toHom (e : P.Equiv Q) :
 
 /-- The weight map of a morphism of root pairings is equivariant for the isomorphism of Weyl
 groups. -/
+@[simp]
 theorem weylGroupEquiv_smul_weightMap (w : P.weylGroup) (x : M) :
     f.weylGroupEquiv w • f.weightMap x = f.weightMap (w • x) := by
   suffices ∀ (g : P.Aut) (hg : g ∈ P.weylGroup) (x : M),
@@ -135,36 +149,6 @@ theorem weylGroupEquiv_smul_weightMap (w : P.weylGroup) (x : M) :
   | mul a b ha hb iha ihb =>
     intro x
     rw [← Submonoid.mk_mul_mk _ _ _ ha hb, map_mul, mul_smul, mul_smul, ihb, iha]
-
-end WeylGroup
-
-section Base
-
-variable [CharZero R] {b : P.Base} {b' : Q.Base} (f : P.Hom Q)
-  (hb : ∀ i ∈ b.support, f.indexEquiv i ∈ b'.support)
-
-include hb
-
-variable [Fintype ι] [IsDomain R] [P.IsAnisotropic]
-
-/-- **A morphism of root pairings sending simple roots to simple roots preserves and reflects
-inversions.** -/
-theorem mem_inversions_weylGroupEquiv_iff (w : P.weylGroup) (i : ι) :
-    f.indexEquiv i ∈ inversions Q b' (f.weylGroupEquiv w) ↔ i ∈ inversions P b w := by
-  rw [mem_inversions, mem_inversions, weylGroupToPerm_weylGroupEquiv_indexEquiv,
-    f.isPos_indexEquiv_iff hb, f.isPos_indexEquiv_iff hb]
-
-end Base
-
-/-- The isomorphism of Weyl groups induced by a morphism of root pairings preserves the sign
-character, whatever the bases. -/
-theorem weylSign_weylGroupEquiv [Fintype ι] [Finite ι₂] [CharZero R] [IsDomain R]
-    [P.IsCrystallographic] [P.IsReduced] [Q.IsCrystallographic] [Q.IsReduced]
-    (b : P.Base) (b' : Q.Base) (f : P.Hom Q) (w : P.weylGroup) :
-    weylSign Q b' (f.weylGroupEquiv w) = weylSign P b w :=
-  DFunLike.congr_fun (eq_weylSign_of_forall_ofIdx P b
-    (f := (weylSign Q b').comp f.weylGroupEquiv.toMonoidHom) fun i ↦ by
-      simp) w
 
 end Hom
 

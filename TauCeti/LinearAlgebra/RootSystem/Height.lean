@@ -66,21 +66,21 @@ weight map need be neither injective nor surjective. -/
 theorem _root_.RootPairing.Hom.height_indexEquiv [CharZero R] {b : P.Base} {b' : P₂.Base}
     (f : P.Hom P₂) (hb : ∀ j ∈ b.support, f.indexEquiv j ∈ b'.support) (i : ι) :
     b'.height (f.indexEquiv i) = b.height i := by
-  classical
-  obtain ⟨c, -, -, hc⟩ := b.exists_root_eq_sum_int i
-  -- The coefficients of the image root: those of the root, extended by zero.
-  let c' (k : ι₂) : ℤ := if f.indexEquiv.symm k ∈ b.support then c (f.indexEquiv.symm k) else 0
-  have hc' (k : ι₂) (hk : k ∉ f.indexEquiv '' b.support) : c' k = 0 :=
-    ite_eq_right fun h ↦ hk ⟨_, h, f.indexEquiv.apply_symm_apply k⟩
-  have hcb (j : ι) (hj : j ∈ b.support) : c' (f.indexEquiv j) = c j := by simp [c', hj]
-  have hroot : P₂.root (f.indexEquiv i) = ∑ k ∈ b'.support, c' k • P₂.root k := by
+  obtain ⟨c, hcsupp, -, hc⟩ := b.exists_root_eq_sum_int i
+  -- The coefficients of the image root are those of the root, read along the bijection of indices.
+  have hc' (k : ι₂) (hk : k ∉ f.indexEquiv '' b.support) : (c ∘ f.indexEquiv.symm) k = 0 :=
+    Function.support_subset_iff'.mp hcsupp _ (by simpa [Equiv.image_eq_preimage_symm] using hk)
+  have hcb (j : ι) : (c ∘ f.indexEquiv.symm) (f.indexEquiv j) = c j :=
+    congrArg c (f.indexEquiv.symm_apply_apply j)
+  have hroot : P₂.root (f.indexEquiv i) =
+      ∑ k ∈ b'.support, (c ∘ f.indexEquiv.symm) k • P₂.root k := by
     rw [← Hom.root_weightMap_apply, hc, map_sum]
     refine Finset.sum_of_injOn f.indexEquiv f.indexEquiv.injective.injOn hb
-      (fun k _ hk ↦ by rw [hc' k hk, zero_smul]) fun j hj ↦ ?_
-    rw [map_zsmul, Hom.root_weightMap_apply, hcb j hj]
+      (fun k _ hk ↦ by rw [hc' k hk, zero_smul]) fun j _ ↦ ?_
+    rw [map_zsmul, Hom.root_weightMap_apply, hcb]
   rw [height_eq_sum hroot, height_eq_sum hc]
   exact (Finset.sum_of_injOn f.indexEquiv f.indexEquiv.injective.injOn hb
-    (fun k _ hk ↦ hc' k hk) fun j hj ↦ (hcb j hj).symm).symm
+    (fun k _ hk ↦ hc' k hk) fun j _ ↦ (hcb j).symm).symm
 
 /-- **A morphism of root pairings sending simple roots to simple roots preserves and reflects
 positivity.** -/

@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.Demazure.LongestElement
-import TauCeti.LinearAlgebra.RootSystem.PairingInvariance
 
 /-!
 # Weyl characters under a morphism of root data
@@ -84,14 +83,12 @@ theorem coeff_dotAlternatization_weylCharacter_mul [Fintype P.weylGroup] [Fintyp
       (dotAlternatization P b (weylCharacter P b lam * weylCharacter P b mu)).coeff nu := by
   rw [← f.mapDomain_weylCharacter hb, ← f.mapDomain_weylCharacter hb, ← mapDomain_mul,
     ← f.mapDomain_dotAlternatization hb]
-  refine Finsupp.mapDomain_apply' {x | lam + mu - x ∈ P.rootSpan ℤ} _ (fun x hx ↦ ?_)
-    (fun x (hx : lam + mu - x ∈ P.rootSpan ℤ) y (hy : lam + mu - y ∈ P.rootSpan ℤ) hxy ↦ ?_) h
-  · by_contra hx'
+  refine f.coeff_mapDomain_weightMap fun x hx ↦ ?_
+  have hx' : lam + mu - x ∈ P.rootSpan ℤ := by
+    by_contra hx'
     exact Finsupp.mem_support_iff.mp hx
       (coeff_dotAlternatization_weylCharacter_mul_eq_zero P b hx')
-  · refine sub_eq_zero.mp (P.eq_zero_of_mem_rootSpan_of_forall_coroot'_eq_zero ?_ fun i ↦ ?_)
-    · exact sub_sub_sub_cancel_left y x (lam + mu) ▸ sub_mem hy hx
-    · rw [← f.coroot'_weightMap, map_sub, hxy, sub_self, map_zero]
+  exact sub_sub_sub_cancel_left nu x (lam + mu) ▸ sub_mem h hx'
 
 end Hom
 

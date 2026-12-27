@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.RootSystem.LongestElement
+public import TauCeti.LinearAlgebra.RootSystem.Weyl.Hom
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.Orbit.Basic
 
 /-!
@@ -42,6 +43,8 @@ the same character.
 * `TauCeti.weylSign_wordProd`: a word of `n` letters spells an element of sign `(-1) ^ n`.
 * `TauCeti.weylSign_eq_one_iff` and `TauCeti.weylSign_eq_neg_one_iff`: the sign reads off the
   parity of the inversion count.
+* `RootPairing.Hom.weylSign_weylGroupEquiv`: the isomorphism of Weyl groups induced by a morphism of
+  root pairings preserves the sign character, whatever the bases.
 * `TauCeti.eq_weylSign_of_forall_ofIdx`: **the sign character is the unique homomorphism to `ℤˣ`
   sending every reflection to `-1`**, whence `TauCeti.weylSign_eq_weylSign`: **it does not depend
   on the base**.
@@ -199,6 +202,17 @@ theorem eq_weylSign_of_forall_ofIdx {f : P.weylGroup →* ℤˣ}
   | one => rw [map_one, map_one]
   | mul x y _ _ hx hy => rw [map_mul, map_mul, hx, hy]
   | inv x _ hx => rw [map_inv, map_inv, hx]
+
+/-- **The isomorphism of Weyl groups induced by a morphism of root pairings preserves the sign
+character**, whatever the bases: it matches reflections with reflections. -/
+theorem _root_.RootPairing.Hom.weylSign_weylGroupEquiv {ι ι₂ R M N M₂ N₂ : Type*} [Fintype ι]
+    [Finite ι₂] [CommRing R] [CharZero R] [IsDomain R] [AddCommGroup M] [Module R M]
+    [AddCommGroup N] [Module R N] [AddCommGroup M₂] [Module R M₂] [AddCommGroup N₂] [Module R N₂]
+    {P : RootPairing ι R M N} {Q : RootPairing ι₂ R M₂ N₂} [P.IsCrystallographic] [P.IsReduced]
+    [Q.IsCrystallographic] [Q.IsReduced] (b : P.Base) (b' : Q.Base) (f : P.Hom Q)
+    (w : P.weylGroup) : weylSign Q b' (f.weylGroupEquiv w) = weylSign P b w :=
+  DFunLike.congr_fun (eq_weylSign_of_forall_ofIdx P b
+    (f := (weylSign Q b').comp f.weylGroupEquiv.toMonoidHom) fun i ↦ by simp) w
 
 /-- **The sign character does not depend on the base.** Both characters send every reflection to
 `-1`, and that pins a homomorphism to `ℤˣ` uniquely. So the sign is an invariant of the Weyl group

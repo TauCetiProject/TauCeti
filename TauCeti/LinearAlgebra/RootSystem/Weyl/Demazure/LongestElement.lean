@@ -369,11 +369,6 @@ variable {ι M N : Type*} [AddCommGroup M] [AddCommGroup N] (P : RootPairing ι 
 private abbrev cosetPart (q : M ⧸ P.rootSpan ℤ) : Submodule ℤ (AddMonoidAlgebra ℤ M) :=
   gradeBy ℤ (P.rootSpan ℤ).mkQ.toAddMonoidHom q
 
-omit [Finite ι] in
-private lemma single_mem_cosetPart {q : M ⧸ P.rootSpan ℤ} {x : M}
-    (hx : (P.rootSpan ℤ).mkQ x = q) : single x (1 : ℤ) ∈ cosetPart P q :=
-  hx ▸ single_mem_gradeBy (P.rootSpan ℤ).mkQ.toAddMonoidHom x 1
-
 variable [P.IsReduced] [Fintype P.weylGroup]
 
 private lemma dotAlternatization_mem_cosetPart {q : M ⧸ P.rootSpan ℤ} {g : AddMonoidAlgebra ℤ M}
@@ -400,7 +395,8 @@ private lemma weylCharacter_mem_cosetPart (lam : M) :
   rw [eq_weylCharacter_iff, ← DirectSum.coe_decompose_mul_of_left_mem_zero (cosetPart P) hdenom,
     weylDenominator_mul_weylCharacter]
   exact DirectSum.decompose_of_mem_same _
-    (dotAlternatization_mem_cosetPart P b (single_mem_cosetPart P rfl))
+    (dotAlternatization_mem_cosetPart P b
+      (single_mem_gradeBy (P.rootSpan ℤ).mkQ.toAddMonoidHom lam 1))
 
 omit [Fintype P.weylGroup] in
 /-- **The weights of the Weyl character `χ(λ)` lie in `λ + ℤΦ`**, for every weight `λ` of a root

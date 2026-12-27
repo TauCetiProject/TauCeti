@@ -5,13 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.MonoidAlgebra.MapDomain
 public import TauCeti.LinearAlgebra.RootSystem.Chamber
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.Denominator.WeylGroup
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.Invariant
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.DotAction.Lattice
 import Mathlib.Algebra.BigOperators.Field
-import TauCeti.LinearAlgebra.RootSystem.Weyl.Hom
+import TauCeti.LinearAlgebra.RootSystem.Inversions.Hom
 import TauCeti.LinearAlgebra.RootSystem.Weyl.Vector.Inversions
 
 /-!
@@ -430,21 +429,15 @@ theorem mapDomain_dotAlternatization [P.IsReduced] [Q.IsReduced] [Fintype P.weyl
     mapDomain f.weightMap (dotAlternatization P b g) =
       dotAlternatization Q b' (mapDomain f.weightMap g) := by
   let _ := Fintype.ofFinite ι
-  have hshift (w : P.weylGroup) : f.weightMap (∑ i ∈ inversionsFinset P b w⁻¹, P.root i) =
-      ∑ i ∈ inversionsFinset Q b' (f.weylGroupEquiv w)⁻¹, Q.root i := by
-    rw [map_sum, ← map_inv]
-    refine Finset.sum_equiv f.indexEquiv (fun i ↦ ?_) fun i _ ↦ f.root_weightMap_apply P Q i
-    rw [mem_inversionsFinset, mem_inversionsFinset, f.mem_inversions_weylGroupEquiv_iff hb]
-  have hcomp (w : P.weylGroup) : mapDomain f.weightMap (mapDomain (w • ·) g) =
+  have hsmul (w : P.weylGroup) : mapDomain f.weightMap (mapDomain (w • ·) g) =
       mapDomain (f.weylGroupEquiv w • ·) (mapDomain f.weightMap g) := by
-    simp only [AddMonoidAlgebra.mapDomain_mapDomain, Function.comp_def,
-      f.weylGroupEquiv_smul_weightMap]
+    simpa only [comapSMul_eq_mapDomain] using f.mapDomain_weylGroup_smul w g
   rw [← LinearMap.toAddMonoidHom_coe, ← mapDomainRingHom_apply ℤ f.weightMap.toAddMonoidHom,
     dotAlternatization_apply, dotAlternatization_apply, map_sum,
     ← f.weylGroupEquiv.bijective.sum_comp]
   refine Finset.sum_congr rfl fun w _ ↦ ?_
   rw [map_zsmul, map_mul, mapDomainRingHom_apply, mapDomainRingHom_apply,
-    LinearMap.toAddMonoidHom_coe, mapDomain_single, map_neg, hshift, hcomp,
-    f.weylSign_weylGroupEquiv b b']
+    LinearMap.toAddMonoidHom_coe, mapDomain_single, map_neg,
+    f.weightMap_sum_root_inversionsFinset hb, map_inv, hsmul, f.weylSign_weylGroupEquiv b b']
 
 end RootPairing.Hom
