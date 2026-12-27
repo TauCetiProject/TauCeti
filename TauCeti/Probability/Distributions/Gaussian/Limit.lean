@@ -15,6 +15,7 @@ import Mathlib.Probability.Distributions.Gaussian.IsGaussianProcess.Basic
 import TauCeti.Analysis.SpecialFunctions.Exp.CharacterLimit
 import TauCeti.MeasureTheory.Measure.CharacteristicFunction.LocallyUniform
 import TauCeti.Probability.Distributions.Gaussian.CharFun
+import TauCeti.Probability.Distributions.Gaussian.MeanVariance
 
 /-!
 # Limits of Gaussian laws
@@ -168,19 +169,14 @@ private theorem tendsto_integral_and_variance_of_ae_tendsto [l.NeBot] [l.IsCount
     aemeasurable_of_tendsto_metrizable_ae l (fun n ↦ (hX n).aemeasurable) hlim
   have hconv := tendstoInDistribution_of_ae_tendsto (fun n ↦ (hX n).aemeasurable) hY hlim
   obtain ⟨m₀, v₀, hm, hv, h⟩ := exists_tendsto_and_eq_gaussianReal_of_tendsto_charFun
-    (l := l) (μ := P.map Y) (m := fun n ↦ (P.map (X n))[id])
-    (v := fun n ↦ Var[id; P.map (X n)].toNNReal) fun u ↦ by
-      simp_rw [← (hX _).isGaussian_map.eq_gaussianReal]
+    (l := l) (μ := P.map Y) (m := fun n ↦ P[X n]) (v := fun n ↦ Var[X n; P].toNNReal) fun u ↦ by
+      simp_rw [← (hX _).map_eq_gaussianReal]
       simpa only [Measure.coe_toProbabilityMeasure] using
         TauCeti.tendsto_charFun_apply_of_tendsto hconv.tendsto (tendsto_const_nhds (x := u))
-  have hmean {Z : Ω → ℝ} (hZ : AEMeasurable Z P) : (P.map Z)[id] = P[Z] :=
-    integral_map hZ aestronglyMeasurable_id
-  constructor
-  · rw [← hmean hY, h, show (gaussianReal m₀ v₀)[id] = m₀ from integral_id_gaussianReal]
-    exact hm.congr fun n ↦ hmean (hX n).aemeasurable
-  · rw [← variance_id_map hY, h, variance_id_gaussianReal]
-    refine (NNReal.tendsto_coe.2 hv).congr fun n ↦ ?_
-    rw [← variance_id_map (hX n).aemeasurable, Real.coe_toNNReal _ (variance_nonneg _ _)]
+  have hlaw : HasLaw Y (gaussianReal m₀ v₀) P := ⟨hY, h⟩
+  rw [hlaw.integral_gaussianReal, hlaw.variance_gaussianReal]
+  refine ⟨hm, (NNReal.tendsto_coe.2 hv).congr fun n ↦ ?_⟩
+  rw [Real.coe_toNNReal _ (variance_nonneg _ _)]
 
 /-- **Means of almost sure limits of Gaussian variables.** If real random variables `X n` with
 Gaussian laws converge almost surely to `Y`, then their means converge to the mean of `Y`. No

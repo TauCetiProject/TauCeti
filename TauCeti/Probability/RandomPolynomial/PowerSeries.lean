@@ -22,7 +22,7 @@ import TauCeti.Probability.Distributions.Gaussian.Series
 
 Let `F(t) = ∑ k, a k t ^ k` with independent centred Gaussian coefficients `a k`. The value
 `F(t)` and the derivative `F'(t)` are jointly Gaussian
-(`TauCeti.Probability.isGaussianProcess_iteratedDeriv_randomPowerSeries`), and the
+(`ProbabilityTheory.IsGaussianProcess.iteratedDeriv_tsum_mul_pow`), and the
 Edelman–Kostlan density of the real zeros of `F` at `t` is computed from their covariance matrix:
 it is `π⁻¹ (A(t) C(t) − B(t) ²) ^ (1/2) / A(t)`, where `A(t) = Var F(t)`,
 `B(t) = cov(F(t), F'(t))` and `C(t) = Var F'(t)`. This file computes the covariances
