@@ -11,6 +11,8 @@ public import TauCeti.Analysis.SpecialFunctions.QPochhammer.Log
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 import TauCeti.Analysis.Asymptotics.Sum.EulerMaclaurin
 import TauCeti.Analysis.Complex.SlitPlane
+import TauCeti.Analysis.SpecialFunctions.Complex.Exp.Basic
+import TauCeti.Analysis.SpecialFunctions.Exp.Image
 import TauCeti.Analysis.SpecialFunctions.Polylogarithm.Holomorphy
 
 /-!
@@ -50,20 +52,7 @@ open Polylog
 
 variable {K : Set ℂ} {w : ℂ} {ε : ℝ}
 
-/-- If `ζ ^ n = 1` with `n ≠ 0`, then the base `ζ exp (-ε / n)` lies in the open unit disc for
-every `ε > 0`. It tends radially to `ζ` as `ε → 0⁺`. -/
-theorem norm_mul_exp_neg_div_lt_one {n : ℕ} {ζ : ℂ} (hζ : ζ ^ n = 1) (hn : n ≠ 0) (hε : 0 < ε) :
-    ‖ζ * (Real.exp (-(ε / n)) : ℂ)‖ < 1 := by
-  have : 0 < ε / n := div_pos hε (by positivity)
-  rw [norm_mul, Complex.norm_eq_one_of_pow_eq_one hζ hn, one_mul, Complex.norm_real,
-    Real.norm_of_nonneg (Real.exp_pos _).le]
-  exact Real.exp_lt_one_iff.2 (by linarith)
-
 /-! ### The Euler–Maclaurin formula -/
-
-private theorem exp_neg_mul_mem_Icc {x : ℝ} (hε : 0 ≤ ε) (hx : 0 ≤ x) :
-    Real.exp (-ε * x) ∈ Icc (0 : ℝ) 1 :=
-  ⟨(Real.exp_pos _).le, Real.exp_le_one_iff.2 (by nlinarith)⟩
 
 /-- The `i`-th derivative of `x ↦ Li₁(exp (-ε x) w)`. -/
 private noncomputable def radialDeriv (w : ℂ) (ε : ℝ) (i : ℕ) (x : ℝ) : ℂ :=
@@ -76,7 +65,7 @@ private theorem radialDeriv_zero (w : ℂ) (ε x : ℝ) :
 private theorem hasDerivAt_radialDeriv (hw : 1 - w ∈ Complex.slitPlane) (hε : 0 ≤ ε) (i : ℕ)
     {x : ℝ} (hx : 0 ≤ x) : HasDerivAt (radialDeriv w ε i) (radialDeriv w ε (i + 1) x) x := by
   refine ((hasDerivAt_polylog_exp_mul (1 - i) (Complex.one_sub_ofReal_mul_mem_slitPlane hw
-    (exp_neg_mul_mem_Icc hε hx))).const_mul ((-ε : ℂ) ^ i)).congr_deriv ?_
+    (Real.exp_neg_mul_mem_Icc hε hx))).const_mul ((-ε : ℂ) ^ i)).congr_deriv ?_
   simp only [radialDeriv, pow_succ]
   push_cast
   rw [sub_sub]
@@ -102,21 +91,12 @@ private theorem integral_norm_radialDeriv_le {M : ℝ} (hε : 0 ≤ ε) (k : ℕ
     (Eventually.of_forall fun x hx ↦ ?_) (hEc.intervalIntegrable 0 N)).trans ?_)
   · rw [norm_norm, radialDeriv, norm_mul, norm_pow, norm_neg, Complex.norm_real,
       Real.norm_of_nonneg hε]
-    exact (mul_le_mul_of_nonneg_left (hM _ (exp_neg_mul_mem_Icc hε hx.1.le))
+    exact (mul_le_mul_of_nonneg_left (hM _ (Real.exp_neg_mul_mem_Icc hε hx.1.le))
       (by positivity)).trans_eq (by ring)
   · rw [intervalIntegral.integral_eq_sub_of_hasDerivAt (fun x _ ↦ hE x)
       (hEc.intervalIntegrable 0 N)]
     have : 0 ≤ M * ε ^ k * Real.exp (-ε * N) := by positivity
     simpa using this
-
-private theorem tendsto_polylog_exp_neg_mul (hε : 0 < ε) (n : ℤ) (w : ℂ) :
-    Tendsto (fun N : ℕ ↦ polylog n ((Real.exp (-ε * N) : ℂ) * w)) atTop (𝓝 0) := by
-  have h : Tendsto (fun N : ℕ ↦ (Real.exp (-ε * N) : ℂ) * w) atTop (𝓝 0) := by
-    have := Real.tendsto_exp_atBot.comp
-      ((tendsto_natCast_atTop_atTop (R := ℝ)).const_mul_atTop_of_neg (neg_neg_of_pos hε))
-    simpa using ((Complex.continuous_ofReal.tendsto 0).comp this).mul_const w
-  simpa [Function.comp_def] using
-    (differentiableAt_polylog n (z := 0) (by simp)).continuousAt.tendsto.comp h
 
 /-- The terms of the Euler–Maclaurin formula at the endpoint `0`. -/
 private theorem sum_range_bernoulli_mul_polylog_eq (w : ℂ) (ε : ℝ) (k : ℕ) :
@@ -149,7 +129,7 @@ private theorem exists_norm_logQPochhammerInf_exp_neg_sub_le (hK : IsCompact K)
   have hD₀ : 0 ≤ D := div_nonneg (Real.iSup_nonneg fun _ ↦ abs_nonneg _) (by positivity)
   refine ⟨D * M, fun w hw ε hε ↦ ?_⟩
   have hq : ‖(Real.exp (-ε) : ℂ)‖ < 1 := by
-    simpa using norm_mul_exp_neg_div_lt_one (one_pow 1) one_ne_zero hε
+    simpa using Complex.norm_mul_exp_neg_div_lt_one (one_pow 1) one_ne_zero hε
   have hEM (N : ℕ) := (norm_sum_range_add_sub_eulerMaclaurin_le_of_hasDerivAt
     (g := radialDeriv w ε) (a := 0) (θ := 0) (M := N) (k := k + 1) (by simp) (by omega)
     (fun i _ ↦ (continuousOn_radialDeriv (hKΩ hw) hε.le i).mono Icc_subset_Ici_self)
@@ -178,16 +158,18 @@ private theorem exists_norm_logQPochhammerInf_exp_neg_sub_le (hK : IsCompact K)
     · simp
       ring
     · refine ((hasDerivAt_polylog_exp_mul 2 (Complex.one_sub_ofReal_mul_mem_slitPlane (hKΩ hw)
-        (exp_neg_mul_mem_Icc hε.le (hN hx)))).div_const (ε : ℂ)).neg.congr_deriv ?_
+        (Real.exp_neg_mul_mem_Icc hε.le (hN hx)))).div_const (ε : ℂ)).neg.congr_deriv ?_
       rw [radialDeriv_zero]
       push_cast
       field_simp
+  have hlim (n : ℤ) : Tendsto (fun N : ℕ ↦ polylog n ((Real.exp (-ε * N) : ℂ) * w)) atTop (𝓝 0) :=
+    (tendsto_polylog_exp_mul_atTop n (neg_neg_of_pos hε) w).comp tendsto_natCast_atTop_atTop
   have hint : Tendsto (fun N : ℕ ↦ ∫ x in (0 : ℝ)..0 + N, radialDeriv w ε 0 x) atTop
       (𝓝 (polylog 2 w / ε)) := by
     simp only [zero_add, hprim]
-    simpa using (tendsto_const_nhds.sub (tendsto_polylog_exp_neg_mul hε 2 w)).div_const (ε : ℂ)
+    simpa using (tendsto_const_nhds.sub (hlim 2)).div_const (ε : ℂ)
   have hbdry (i : ℕ) : Tendsto (fun N : ℕ ↦ radialDeriv w ε i (0 + N)) atTop (𝓝 0) := by
-    simpa [radialDeriv] using (tendsto_polylog_exp_neg_mul hε (1 - i) w).const_mul ((-ε : ℂ) ^ i)
+    simpa [radialDeriv] using (hlim (1 - i)).const_mul ((-ε : ℂ) ^ i)
   have hlimit := (hsum.sub (hint.add (tendsto_finsetSum (Finset.Icc 1 (k + 1)) fun i _ ↦
     ((hbdry (i - 1)).sub_const (radialDeriv w ε (i - 1) 0)).const_smul
       (bernoulliFun i 0 / i !)))).norm
@@ -221,20 +203,21 @@ private theorem sum_range_bernoulli_eq (hε : ε ≠ 0) (s w : ℂ) (n : ℕ) :
     Nat.cast_choose ℂ hr, eq_ratCast]
   field_simp
 
-/-- A summand of the error in the expansion with a shift `s`. -/
-private theorem norm_bernoulli_mul_le {C : ℝ} {r J : ℕ} {s x : ℂ} (hε : 0 < ε) (hC : 0 ≤ C)
-    (hr : r ≤ J + 1) (hx : ‖x‖ ≤ C * ‖ε * s‖ ^ (J + 1 - r)) :
-    ‖(-ε : ℂ) ^ (r - 1 : ℤ) / r ! * bernoulli r * x‖ ≤
-      |(bernoulli r : ℝ)| / r ! * C * (ε ^ J * (1 + ‖s‖) ^ (J + 1)) := by
+/-- The powers of `ε` and `s` in a summand of the error of the expansion with a shift `s`: `b` is
+the Bernoulli number and `x` the remainder of the Taylor expansion of the polylogarithm. -/
+private theorem norm_zpow_div_mul_mul_le {C : ℝ} {r J : ℕ} {s x : ℂ} (b : ℂ) (hε : 0 < ε)
+    (hC : 0 ≤ C) (hr : r ≤ J + 1) (hx : ‖x‖ ≤ C * ‖ε * s‖ ^ (J + 1 - r)) :
+    ‖(-ε : ℂ) ^ (r - 1 : ℤ) / r ! * b * x‖ ≤
+      ‖b‖ / r ! * C * (ε ^ J * (1 + ‖s‖) ^ (J + 1)) := by
   have hpow : ε ^ (r - 1 : ℤ) * ε ^ (J + 1 - r) = ε ^ J := by
     rw [← zpow_natCast, ← zpow_natCast, ← zpow_add₀ hε.ne']
     congr 1
     omega
   rw [norm_mul, norm_mul, norm_div, norm_zpow, norm_neg, Complex.norm_real,
-    Real.norm_of_nonneg hε.le, Complex.norm_natCast, Complex.norm_ratCast]
-  calc _ ≤ ε ^ (r - 1 : ℤ) / r ! * |(bernoulli r : ℝ)| * (C * ‖(ε : ℂ) * s‖ ^ (J + 1 - r)) := by
+    Real.norm_of_nonneg hε.le, Complex.norm_natCast]
+  calc _ ≤ ε ^ (r - 1 : ℤ) / r ! * ‖b‖ * (C * ‖(ε : ℂ) * s‖ ^ (J + 1 - r)) := by
         gcongr
-    _ = |(bernoulli r : ℝ)| / r ! * C * (ε ^ J * ‖s‖ ^ (J + 1 - r)) := by
+    _ = ‖b‖ / r ! * C * (ε ^ J * ‖s‖ ^ (J + 1 - r)) := by
         rw [norm_mul, Complex.norm_real, Real.norm_of_nonneg hε.le, mul_pow, ← hpow]
         ring
     _ ≤ _ := by
@@ -258,7 +241,7 @@ theorem exists_norm_logQPochhammerInf_exp_neg_mul_sub_sum_le (hK : IsCompact K)
   obtain ⟨C₀, hC₀⟩ := exists_norm_logQPochhammerInf_exp_neg_sub_le hK hKΩ J
   choose C hC hT using fun r : ℕ ↦
     exists_norm_polylog_exp_neg_mul_sub_sum_le (2 - r) (J + 1 - r) hK hKΩ
-  refine ⟨|C₀| + ∑ r ∈ range (J + 2), |(bernoulli r : ℝ)| / r ! * C r,
+  refine ⟨|C₀| + ∑ r ∈ range (J + 2), ‖(bernoulli r : ℂ)‖ / r ! * C r,
     add_nonneg (abs_nonneg _) (sum_nonneg fun r _ ↦ mul_nonneg (by positivity) (hC r)),
     fun ε hε s w hs ↦ ?_⟩
   -- Expand at the shifted point, then expand each polylogarithm there around `w`.
@@ -269,8 +252,9 @@ theorem exists_norm_logQPochhammerInf_exp_neg_mul_sub_sum_le (hK : IsCompact K)
     gcongr
     · exact le_abs_self C₀
     · exact le_mul_of_one_le_right (by positivity) (one_le_pow₀ (by simp))
-  have h1 := norm_sum_le_of_le (range (J + 2)) fun r hr ↦ norm_bernoulli_mul_le hε (hC r)
-    (Nat.lt_succ_iff.1 (Finset.mem_range.1 hr)) (hT r _ w hs)
+  have h1 := norm_sum_le_of_le (range (J + 2)) fun r hr ↦
+    norm_zpow_div_mul_mul_le (bernoulli r) hε (hC r)
+      (Nat.lt_succ_iff.1 (Finset.mem_range.1 hr)) (hT r _ w hs)
   simp only [mul_sub, sum_sub_distrib, ← sum_mul] at h1
   -- The last polylogarithm is only bounded, so it does not contribute to the expansion.
   have hlast := sum_range_succ (fun r ↦ (-ε : ℂ) ^ (r - 1 : ℤ) / r ! * bernoulli r *

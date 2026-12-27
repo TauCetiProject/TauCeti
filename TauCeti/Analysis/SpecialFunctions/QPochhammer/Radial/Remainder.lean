@@ -10,10 +10,12 @@ public import Mathlib.RingTheory.RootsOfUnity.PrimitiveRoots
 public import TauCeti.Analysis.SpecialFunctions.Polylogarithm.Basic
 public import TauCeti.Analysis.SpecialFunctions.QPochhammer.Log
 import TauCeti.Analysis.Complex.SlitPlane
+import TauCeti.Analysis.SpecialFunctions.Complex.Exp.Basic
 import TauCeti.Analysis.SpecialFunctions.Polylogarithm.Distribution
 import TauCeti.Analysis.SpecialFunctions.Polylogarithm.Holomorphy
 import TauCeti.Analysis.SpecialFunctions.QPochhammer.Radial.Expansion
 import TauCeti.NumberTheory.Bernoulli.Polynomials
+import TauCeti.RingTheory.RootsOfUnity.Averaging
 
 /-!
 # The radial remainder of the infinite q-Pochhammer product at a root of unity
@@ -30,10 +32,11 @@ and this file expands the remainder `ψ_{w,ζ}(ν, ε)`:
 (Bᵣ(1 - (a + ν) / m) - [r = 2] ν ^ 2 / m ^ 2) Li_{2 - r}(ζ ^ a w)`.
 
 The truncation after `r = J` has an error `O(ε ^ J (1 + ‖ν‖) ^ (J + 1))`, uniformly in `w` and `ν`
-as long as the factors of the product stay away from `0`. The uniformity in `ν` matters for a sum
-over `ν` that is concentrated on `ν = O(ε ^ (-1 / 2))`, such as a Nahm sum near a root of unity.
-There the quadratic term `ε ν ^ 2 w ^ m / (2 m (1 - w ^ m))` has order one and is part of the
-leading terms, and the remainder is small.
+as long as the `m` paths `t ↦ exp (-t ε (a + ν) / m) ζ ^ a w`, `0 ≤ t ≤ 1`, `1 ≤ a ≤ m`, stay in a
+fixed compact subset of `ℂ ∖ [1, ∞)`. The uniformity in `ν` matters for a sum over `ν` that is
+concentrated on `ν = O(ε ^ (-1 / 2))`, such as a Nahm sum near a root of unity. There the quadratic
+term `ε ν ^ 2 w ^ m / (2 m (1 - w ^ m))` has order one and is part of the leading terms, and the
+remainder is small.
 
 ## Main definitions
 
@@ -46,7 +49,8 @@ leading terms, and the remainder is small.
 * `TauCeti.exists_norm_logQPochhammerInf_radial_sub_sum_le`: the expansion of the logarithm of the
   product as a double sum, before the leading terms are collected.
 * `TauCeti.exists_norm_pochhammerRadialPsi_sub_sum_le`: the expansion of the remainder for complex
-  shifts, uniformly on compact sets on which no factor vanishes.
+  shifts, uniformly as long as the `m` paths from `ζ ^ a w` to `exp (-ε (a + ν) / m) ζ ^ a w` stay
+  in a fixed compact subset of `ℂ ∖ [1, ∞)`.
 * `TauCeti.exists_norm_pochhammerRadialPsi_sub_sum_le_of_norm_le`: the same expansion for
   `‖w‖ ≤ ρ < 1`, with an explicit condition on the shift.
 * `IsPrimitiveRoot.pochhammerRadialPsi_mul_left`: the effect of replacing `w` by `ζ w`.
@@ -162,21 +166,6 @@ theorem pochhammerRadialPsi_zero (m : ℕ) (ζ ν : ℂ) (ε : ℝ) :
     pochhammerRadialPsi m ζ 0 ν ε = 0 := by
   rcases eq_or_ne m 0 with rfl | hm <;> simp [pochhammerRadialPsi, *]
 
-/-- Rotating the summation index of a sum over the powers of an `m`-th root of unity. -/
-private theorem sum_range_pow_succ (hζ : ζ ^ m = 1) (f : ℂ → ℂ) :
-    ∑ a ∈ range m, f (ζ ^ (a + 1) * w) = ∑ a ∈ range m, f (ζ ^ a * w) := by
-  have h := (sum_range_succ' (fun a ↦ f (ζ ^ a * w)) m).symm.trans
-    (sum_range_succ (fun a ↦ f (ζ ^ a * w)) m)
-  simpa [hζ] using h
-
-/-- Rotating the summation index of a weighted sum over the powers of an `m`-th root of unity. -/
-private theorem sum_range_mul_pow_succ (hζ : ζ ^ m = 1) (f : ℂ → ℂ) :
-    ∑ a ∈ range m, (a + 1 : ℂ) * f (ζ ^ (a + 1) * w) =
-      ∑ a ∈ range m, (a : ℂ) * f (ζ ^ a * w) + m * f w := by
-  have h := (sum_range_succ' (fun a : ℕ ↦ (a : ℂ) * f (ζ ^ a * w)) m).symm.trans
-    (sum_range_succ (fun a : ℕ ↦ (a : ℂ) * f (ζ ^ a * w)) m)
-  simpa [hζ] using h
-
 /-- **Cyclic root shift.** Replacing `w` by `ζ w` amounts to replacing `ν` by `ν - 1`, up to the
 first factor of the product and the change of the term quadratic in `ν`. -/
 theorem _root_.IsPrimitiveRoot.pochhammerRadialPsi_mul_left (hζ : IsPrimitiveRoot ζ m)
@@ -186,7 +175,7 @@ theorem _root_.IsPrimitiveRoot.pochhammerRadialPsi_mul_left (hζ : IsPrimitiveRo
       ε * (2 * ν - 1) * w ^ m / (2 * m * (1 - w ^ m)) := by
   have hm : m ≠ 0 := by rintro rfl; exact hw (pow_zero w)
   have hm' : (m : ℂ) ≠ 0 := by exact_mod_cast hm
-  have hq := norm_mul_exp_neg_div_lt_one hζ.pow_eq_one hm hε
+  have hq := Complex.norm_mul_exp_neg_div_lt_one hζ.pow_eq_one hm hε
   have hexp : ζ * Real.exp (-(ε / m)) * w * Complex.exp (-((ν - 1) * ε / m)) =
       ζ * w * Complex.exp (-(ν * ε / m)) := by
     rw [mul_right_comm ζ, mul_assoc (ζ * w), Complex.ofReal_exp, ← Complex.exp_add]
@@ -195,9 +184,10 @@ theorem _root_.IsPrimitiveRoot.pochhammerRadialPsi_mul_left (hζ : IsPrimitiveRo
   have hL := logQPochhammerInf_eq_add hq (ζ * w * Complex.exp (-(ν * ε / m)))
   have hlog : Complex.log (1 - w ^ m) = ∑ r ∈ range m, Complex.log (1 - ζ ^ r * w) := by
     simpa using polylog_distribution_of_isPrimitiveRoot 1 hζ hm (.inl hw)
-  have hD := sum_range_mul_pow_succ (w := w) hζ.pow_eq_one fun z ↦ Complex.log (1 - z)
-  have hD' := sum_range_pow_succ (w := w) hζ.pow_eq_one fun z ↦ Complex.log (1 - z)
-  simp only [add_mul, one_mul, sum_add_distrib, hD', ← hlog] at hD
+  have hD := sum_range_succ_nsmul_pow_succ_of_pow_eq_one hζ.pow_eq_one
+    fun z ↦ Complex.log (1 - z * w)
+  have hD' := sum_range_pow_succ_of_pow_eq_one hζ.pow_eq_one fun z ↦ Complex.log (1 - z * w)
+  simp only [nsmul_eq_mul, Nat.cast_add_one, add_mul, one_mul, sum_add_distrib, hD', ← hlog] at hD
   have hrot (r : ℕ) : ζ ^ r * (ζ * w) = ζ ^ (r + 1) * w := by ring
   have harg : ζ * w * Complex.exp (-(ν * ε / m)) * (ζ * Real.exp (-(ε / m))) =
       ζ * Real.exp (-(ε / m)) * (ζ * w) * Complex.exp (-(ν * ε / m)) := by ring
@@ -223,9 +213,11 @@ private theorem pochhammerRadialPsi_eq_sub_sum (hζ : IsPrimitiveRoot ζ m) (hw 
     simpa using polylog_distribution_of_isPrimitiveRoot 1 hζ hm (.inl hw)
   have hdil : polylog 2 (w ^ m) = m * ∑ r ∈ range m, polylog 2 (ζ ^ r * w) := by
     simpa using polylog_distribution_of_isPrimitiveRoot 2 hζ hm (.inr le_rfl)
-  have hD := sum_range_mul_pow_succ (w := w) hζ.pow_eq_one fun z ↦ Complex.log (1 - z)
-  have hD' := sum_range_pow_succ (w := w) hζ.pow_eq_one fun z ↦ Complex.log (1 - z)
-  have hP := sum_range_pow_succ (w := w) hζ.pow_eq_one (polylog 2)
+  have hD := sum_range_succ_nsmul_pow_succ_of_pow_eq_one hζ.pow_eq_one
+    fun z ↦ Complex.log (1 - z * w)
+  have hD' := sum_range_pow_succ_of_pow_eq_one hζ.pow_eq_one fun z ↦ Complex.log (1 - z * w)
+  simp only [nsmul_eq_mul, Nat.cast_add_one, one_mul] at hD
+  have hP := sum_range_pow_succ_of_pow_eq_one hζ.pow_eq_one fun z ↦ polylog 2 (z * w)
   have hsum : ∑ a ∈ range m, ∑ r ∈ range 2, (-ε : ℂ) ^ (r - 1 : ℤ) / r ! *
       Polynomial.aeval ((a + 1 + ν) / m) (Polynomial.bernoulli r) *
         polylog (2 - r) (ζ ^ (a + 1) * w) =
@@ -326,7 +318,8 @@ private theorem pow_mul_eval_pochhammerRadialCoeff (hζ : IsPrimitiveRoot ζ m) 
   split_ifs with h
   · subst h
     have hzero : polylog 0 (w ^ m) = (m : ℂ)⁻¹ * ∑ a ∈ range m, polylog 0 (ζ ^ (a + 1) * w) := by
-      rw [sum_range_pow_succ hζ.pow_eq_one, polylog_zero_weight_pow_of_isPrimitiveRoot hζ hw]
+      rw [sum_range_pow_succ_of_pow_eq_one hζ.pow_eq_one fun z ↦ polylog 0 (z * w),
+        polylog_zero_weight_pow_of_isPrimitiveRoot hζ hw]
     simp only [Nat.cast_ofNat, sub_self, hzero, ← mul_sum, mul_assoc, Nat.factorial_two]
     generalize ∑ a ∈ range m, _ * polylog 0 (ζ ^ (a + 1) * w) = S
     generalize ∑ a ∈ range m, polylog 0 (ζ ^ (a + 1) * w) = T
@@ -390,8 +383,8 @@ theorem exists_norm_pochhammerRadialPsi_sub_sum_le (hm : m ≠ 0) (hK : IsCompac
   · obtain rfl : J = 1 := by omega
     have hzero : ‖polylog 0 (w ^ m)‖ ≤ |M| := by
       rw [polylog_zero_weight_pow_of_isPrimitiveRoot hζ hwm,
-        ← sum_range_pow_succ hζ.pow_eq_one, norm_mul, norm_inv, Complex.norm_natCast,
-        inv_mul_le_iff₀ (by positivity)]
+        ← sum_range_pow_succ_of_pow_eq_one hζ.pow_eq_one fun z ↦ polylog 0 (z * w),
+        norm_mul, norm_inv, Complex.norm_natCast, inv_mul_le_iff₀ (by positivity)]
       refine (norm_sum_le_of_le _ fun a ha ↦
         (hM _ (hwK a (Finset.mem_range.1 ha))).trans (le_abs_self M)).trans_eq (by simp)
     have hm₁ : (1 : ℝ) ≤ m := by exact_mod_cast Nat.one_le_iff_ne_zero.2 hm

@@ -10,6 +10,8 @@ public import TauCeti.Algebra.Ring.CyclicDilog.Basic
 public import TauCeti.Analysis.SpecialFunctions.Polylogarithm.Basic
 import TauCeti.Analysis.Complex.RootsOfUnity.SlitPlane
 import TauCeti.Analysis.Complex.SlitPlane
+import TauCeti.Analysis.SpecialFunctions.Complex.Exp.Basic
+import TauCeti.Analysis.SpecialFunctions.Exp.Image
 import TauCeti.Analysis.SpecialFunctions.Polylogarithm.Distribution
 import TauCeti.Analysis.SpecialFunctions.QPochhammer
 import TauCeti.Analysis.SpecialFunctions.QPochhammer.Radial.Expansion
@@ -82,20 +84,18 @@ theorem exists_tprod_one_sub_exp_neg_mul_eq (hK : IsCompact K)
       rintro _ ⟨p, hp, rfl⟩
       exact Complex.one_sub_ofReal_mul_mem_slitPlane (hKΩ hp.2) hp.1) 1
   refine ⟨C * 4, fun w hw a ha ε hε ↦ ?_⟩
-  have hmem {x : ℝ} (hx : 0 ≤ x) : Real.exp (-ε * x) ∈ Icc (0 : ℝ) 1 :=
-    ⟨(Real.exp_pos _).le, Real.exp_le_one_iff.2 (by nlinarith)⟩
   have hexp (x : ℝ) : (Real.exp (-ε * x) : ℂ) = Complex.exp (-(ε * x)) := by
     push_cast
     ring_nf
   have h := hC ε hε a w fun t ht ↦
-    ⟨(_, w), ⟨hmem (mul_nonneg ht.1 ha.1), hw⟩,
+    ⟨(_, w), ⟨Real.exp_neg_mul_mem_Icc hε.le (mul_nonneg ht.1 ha.1), hw⟩,
       congrArg (· * w) ((hexp _).trans (by push_cast; ring_nf))⟩
   have ha' : (1 + ‖(a : ℂ)‖) ^ 2 ≤ 4 := by
     rw [Complex.norm_real, Real.norm_of_nonneg ha.1]
     nlinarith [ha.1, ha.2]
   refine ⟨_, (h.trans (mul_le_mul_of_nonneg_left ha' (by positivity))).trans_eq (by ring), ?_⟩
   have hq : ‖(Real.exp (-ε) : ℂ)‖ < 1 := by
-    simpa using norm_mul_exp_neg_div_lt_one (one_pow 1) one_ne_zero hε
+    simpa using Complex.norm_mul_exp_neg_div_lt_one (one_pow 1) one_ne_zero hε
   rw [hexp, ← exp_logQPochhammerInf hq fun k hk ↦ ?_]
   · congr 1
     simp [sum_range_succ, polylog_one, Polynomial.bernoulli_one]
@@ -106,7 +106,7 @@ theorem exists_tprod_one_sub_exp_neg_mul_eq (hK : IsCompact K)
         ← Complex.ofReal_mul, ← Real.exp_add]
       ring_nf
     refine Complex.slitPlane_ne_zero (Complex.one_sub_ofReal_mul_mem_slitPlane (hKΩ hw)
-      (hmem (add_nonneg ha.1 k.cast_nonneg))) ?_
+      (Real.exp_neg_mul_mem_Icc hε.le (add_nonneg ha.1 k.cast_nonneg))) ?_
     rw [← hk', hk, sub_self]
 
 /-! ### Roots of unity -/
@@ -192,8 +192,8 @@ theorem _root_.IsPrimitiveRoot.exists_tprod_one_sub_mul_pow_zpow_neg_eq
   have hleft : ∏' k : ℕ, (1 - x * (ζ * (Real.exp (-(ε / n)) : ℂ)) ^ k) =
       Complex.exp (∑ r ∈ range n, (-(polylog 2 (ζ ^ r * x) / ε) +
         (1 / 2 - (r / n : ℝ)) * Complex.log (1 - ζ ^ r * x) + R r)) := by
-    rw [tprod_one_sub_mul_pow_eq_prod_range (norm_mul_exp_neg_div_lt_one hζ.pow_eq_one hn hε) x hn,
-      Complex.exp_sum]
+    rw [tprod_one_sub_mul_pow_eq_prod_range
+      (Complex.norm_mul_exp_neg_div_lt_one hζ.pow_eq_one hn hε) x hn, Complex.exp_sum]
     exact prod_congr rfl fun r hr ↦
       (tprod_one_sub_mul_pow_mul_pow_eq hζ.pow_eq_one hn r).trans (hprod r hr)
   rw [hleft, ← Complex.exp_intCast_mul, cyclicDilog_mul_cpow_mul_exp_mul_exp_eq
