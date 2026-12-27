@@ -11,6 +11,7 @@ public import Mathlib.Topology.MetricSpace.Holder
 import TauCeti.Topology.MetricSpace.Holder
 import Mathlib.Analysis.SpecialFunctions.Integrability.Basic
 import Mathlib.MeasureTheory.Measure.Haar.Unique
+import TauCeti.Analysis.Distribution.SchwartzSpace.Basic
 
 /-!
 # Existence of the Hilbert transform at points of Hölder continuity
@@ -126,6 +127,7 @@ of a Schwartz function exists at every point `x` and equals
 theorem SchwartzMap.hasHilbertTransformAt {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
     (φ : 𝓢(ℝ, E)) (x : ℝ) :
     TauCeti.HasHilbertTransformAt φ
-      (Real.pi⁻¹ • ∫ t in Ioi 0, t⁻¹ • (φ (x - t) - φ (x + t))) x := by
-  exact TauCeti.hasHilbertTransformAt_of_differentiableAt le_rfl ENNReal.one_ne_top
-    (memLp_one_iff_integrable.2 φ.integrable) (φ.differentiable x)
+      (Real.pi⁻¹ • ∫ t in Ioi 0, t⁻¹ • (φ (x - t) - φ (x + t))) x :=
+  TauCeti.hasHilbertTransformAt_of_holderOnWith le_rfl ENNReal.one_ne_top
+    (memLp_one_iff_integrable.2 φ.integrable) one_pos one_pos
+    ((φ.lipschitzWith ℝ).holderWith.holderOnWith _)
