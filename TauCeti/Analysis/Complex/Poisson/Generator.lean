@@ -282,18 +282,10 @@ theorem tendsto_integral_sub_poissonDilation_div_mul_re_sum_fourier (s : Finset 
         ∂AddCircle.haarAddCircle)) := by
   intro f
   let c := (s : Set ℤ).indicator a
-  have hc0 (n : ℤ) (hn : n ∉ s) : c n = 0 := Set.indicator_of_notMem (mem_coe.not.mpr hn) a
-  have hc1 (n : ℤ) (hn : n ∈ s) : c n = a n := Set.indicator_of_mem (mem_coe.mpr hn) a
-  have hsum (x : UnitAddCircle) : ∑' n, c n * AddCircle.fourier n x =
-      ∑ n ∈ s, a n * AddCircle.fourier n x := by
-    rw [tsum_eq_sum fun n hn ↦ by rw [hc0 n hn, zero_mul]]
-    exact sum_congr rfl fun n hn ↦ by rw [hc1 n hn]
-  have hgen (x : UnitAddCircle) : ∑' n, (n.natAbs : ℂ) * c n * AddCircle.fourier n x =
-      ∑ n ∈ s, (n.natAbs : ℂ) * a n * AddCircle.fourier n x := by
-    rw [tsum_eq_sum fun n hn ↦ by rw [hc0 n hn, mul_zero, zero_mul]]
-    exact sum_congr rfl fun n hn ↦ by rw [hc1 n hn]
   have hc : Summable (fun n ↦ (1 + (n.natAbs : ℝ)) * ‖c n‖) :=
-    summable_of_ne_finset_zero (s := s) fun n hn ↦ by rw [hc0 n hn, norm_zero, mul_zero]
-  simpa only [f, hsum, hgen] using hc.tendsto_integral_sub_poissonDilation_div_mul_re hg
+    summable_of_ne_finset_zero (s := s) fun n hn ↦ by simp [c, hn]
+  simpa only [f, c, sum_eq_tsum_indicator _ s (.unconditional ℤ), Set.indicator_mul_left,
+    Set.indicator_mul_right _ (fun n : ℤ ↦ (n.natAbs : ℂ)) a] using
+    hc.tendsto_integral_sub_poissonDilation_div_mul_re hg
 
 end Finset
