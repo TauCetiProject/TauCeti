@@ -40,6 +40,9 @@ over the open lift along the same inclusion.
   and then over the preimage of `V` is isomorphic to restricting `f` over `V`.
 * `AlgebraicGeometry.IsZariskiLocalAtTarget.morphismRestrict_of_isPullback`: a target-local
   property of a pullback along an open immersion holds over the image of the immersion.
+* `AlgebraicGeometry.IsZariskiLocalAtTarget.iff_of_isPullback_of_isPullback`: a target-local
+  property holds for `f` if and only if it holds for its base changes along two open immersions
+  which cover `Y`.
 * `AlgebraicGeometry.IsZariskiLocalAtTarget.restrict_of_le`: a property local on the target
   passes from `f ∣_ U` to `f ∣_ V` when `V ≤ U`.
 * `AlgebraicGeometry.IsZariskiLocalAtTarget.restrict_iSup`: a property local on the target passes
@@ -169,6 +172,21 @@ theorem IsZariskiLocalAtTarget.morphismRestrict_of_isPullback
   refine (MorphismProperty.arrow_mk_iso_iff _ (Arrow.isoMk hbc.isoPullback (Iso.refl _) ?_)).mp hc
   rw [Iso.refl_hom, Category.comp_id]
   exact hbc.isoPullback_hom_snd
+
+/-- Let `V₁` and `V₂` be open subschemes covering `Y`. A property local on the target holds for
+`f : X ⟶ Y` if and only if it holds for its base changes `U₁ ⟶ V₁` and `U₂ ⟶ V₂`. -/
+theorem IsZariskiLocalAtTarget.iff_of_isPullback_of_isPullback
+    {P : MorphismProperty Scheme.{u}} [IsZariskiLocalAtTarget P] {U₁ U₂ V₁ V₂ : Scheme.{u}}
+    {f : X ⟶ Y} {f₁ : U₁ ⟶ V₁} {f₂ : U₂ ⟶ V₂} {a₁ : U₁ ⟶ X} {a₂ : U₂ ⟶ X} {j₁ : V₁ ⟶ Y}
+    {j₂ : V₂ ⟶ Y} [IsOpenImmersion j₁] [IsOpenImmersion j₂] (h₁ : IsPullback a₁ f₁ f j₁)
+    (h₂ : IsPullback a₂ f₂ f j₂) (hcover : j₁.opensRange ⊔ j₂.opensRange = ⊤) :
+    P f ↔ P f₁ ∧ P f₂ := by
+  refine ⟨fun hf ↦ ⟨of_isPullback h₁ hf, of_isPullback h₂ hf⟩, fun ⟨hf₁, hf₂⟩ ↦
+    of_iSup_eq_top (P := P) (fun b ↦ cond b j₁.opensRange j₂.opensRange)
+      (by rwa [iSup_bool_eq]) fun b ↦ ?_⟩
+  cases b
+  · exact morphismRestrict_of_isPullback h₂ hf₂
+  · exact morphismRestrict_of_isPullback h₁ hf₁
 
 /-- A property local on the target passes from the restriction over `U` to the restriction
 over every open `V ≤ U`. -/
