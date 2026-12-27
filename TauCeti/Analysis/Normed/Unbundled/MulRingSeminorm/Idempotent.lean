@@ -9,6 +9,8 @@ public import Mathlib.Algebra.Order.Hom.RingNorm
 public import Mathlib.Basic.Real.Basic
 public import Mathlib.RingTheory.Idempotents
 
+import TauCeti.Analysis.Normed.Group.Seminorm
+
 /-!
 # Multiplicative seminorms on idempotents
 
@@ -33,11 +35,7 @@ idempotents. -/
 theorem IsIdempotentElem.apply_one_sub [NonAssocRing R] [MulRingSeminormClass F R ℝ] {e : R}
     (he : IsIdempotentElem e) (x : F) : x (1 - e) = 1 - x e := by
   rcases (he.map x).eq_zero_or_one with h | h
-  · have hle : (1 : ℝ) ≤ x (1 - e) := by
-      simpa [h] using map_add_le_add x e (1 - e)
-    rcases (he.one_sub.map x).eq_zero_or_one with h' | h'
-    · linarith
-    · simp [h, h']
+  · simpa [h] using (TauCeti.map_add_eq_left_of_map_eq_zero x (1 - e) h).symm
   · have hmul : x e * x (1 - e) = 0 := by rw [← map_mul, he.mul_one_sub_self, map_zero]
     simpa [h] using hmul
 
