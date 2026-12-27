@@ -10,7 +10,7 @@ public import TauCeti.Analysis.Fourier.Multiplier.Extension
 public import TauCeti.Analysis.Normed.Module.UMD.Basic
 import TauCeti.Analysis.Normed.Module.UMD.ChangeExponent.Basic
 import TauCeti.Analysis.Normed.Module.UMD.Randomized.Comparison
-import TauCeti.Analysis.Normed.Operator.Dense
+import TauCeti.Analysis.Normed.Operator.Dense.Basic
 import TauCeti.Data.ENNReal.InterpolatedExponent
 import TauCeti.MeasureTheory.Function.Lp.IntermediateExponent
 import TauCeti.MeasureTheory.Function.LpSeminorm.Tendsto

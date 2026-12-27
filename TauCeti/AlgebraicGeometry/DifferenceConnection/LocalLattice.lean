@@ -108,6 +108,48 @@ theorem coe_modifiedLattice_connectionIso (A : RationalDifferenceConnection σ) 
       A.toFrobeniusModule.obj.frobenius '' (A.bundle.localLattice (σ.hom x) : Set _) := by
   rw [coe_modifiedLattice, localLattice_pullback_set, frobenius_eq_comp, Set.image_comp]
 
+/-- The inverse image of the pullback lattice under the connection is the
+Frobenius image of the lattice at the next point. -/
+theorem image_frobenius_localLattice (A : RationalDifferenceConnection σ) (x : X) :
+    A.toFrobeniusModule.obj.frobenius '' (A.bundle.localLattice (σ.hom x) : Set _) =
+      (modifiedLattice A.connectionIso x : Set _) := by
+  rw [modifiedLattice_def, Submodule.map_coe, LinearMap.coe_restrictScalars,
+    frobenius_eq_comp, Set.image_comp, localLattice_pullback_set]
+
+/-- A rational horizontal isomorphism transports the Frobenius image of a local
+lattice into the original generic fiber. -/
+theorem image_frobenius_modifiedLattice {A B : RationalDifferenceConnection σ}
+    (e : (toWithRationalHom σ).obj A ≅ (toWithRationalHom σ).obj B) (x : X) :
+    A.toFrobeniusModule.obj.frobenius ''
+        (modifiedLattice (WithRationalHom.fiberIso e) (σ.hom x) : Set _) =
+      (WithRationalHom.fiberIso e).inv.hom '' (modifiedLattice B.connectionIso x : Set _) := by
+  have h : Function.Semiconj (WithRationalHom.fiberIso e).inv.hom
+      B.toFrobeniusModule.obj.frobenius A.toFrobeniusModule.obj.frobenius := by
+    rw [WithRationalHom.fiberIso_inv, WithRationalHom.fiberMap_hom]
+    exact FrobeniusModuleCat.map_frobenius e.inv.hom.hom
+  rw [modifiedLattice_def, Submodule.map_coe, LinearMap.coe_restrictScalars,
+    ← image_frobenius_localLattice B x]
+  exact (h.set_image _).symm
+
+section
+variable {A B : RationalDifferenceConnection σ}
+    (e : (toWithRationalHom σ).obj A ≅ (toWithRationalHom σ).obj B)
+
+/-- At a regular point the new lattice is the Frobenius image of the new lattice
+at its successor. This condition is also sufficient. -/
+theorem modifiedLattice_connectionIso_eq_iff (x : X) :
+    modifiedLattice B.connectionIso x = B.bundle.localLattice x ↔
+      A.toFrobeniusModule.obj.frobenius ''
+          (modifiedLattice (WithRationalHom.fiberIso e) (σ.hom x) : Set _) =
+        (modifiedLattice (WithRationalHom.fiberIso e) x : Set _) := by
+  let u := WithRationalHom.fiberIso e
+  have hi : Function.LeftInverse u.hom.hom u.inv.hom := Iso.inv_hom_id_apply u
+  rw [image_frobenius_modifiedLattice, modifiedLattice_def (WithRationalHom.fiberIso e),
+    Submodule.map_coe, LinearMap.coe_restrictScalars, hi.injective.image_injective.eq_iff,
+    SetLike.coe_set_eq]
+
+end
+
 /-- `A⁻¹` preserves local lattices iff `Φ` sends `localLattice (σ x)` into `localLattice x`. -/
 theorem mapsTo_connectionIso_inv_localLattice_iff_mapsTo_frobenius
     (E : RationalDifferenceConnection σ) (x : X) :

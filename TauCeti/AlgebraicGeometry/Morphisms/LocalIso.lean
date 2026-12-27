@@ -5,11 +5,18 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.AlgebraicGeometry.Morphisms.Etale
 public import Mathlib.AlgebraicGeometry.Morphisms.LocalIso
 public import Mathlib.AlgebraicGeometry.Morphisms.Separated
 
 /-!
-# Local isomorphisms out of irreducible separated schemes
+# Local isomorphisms
+
+A local isomorphism is étale, since being étale is local on the source and holds for open
+immersions (`AlgebraicGeometry.IsLocalIso.etale`). In particular, it is smooth, flat and locally of
+finite presentation.
+
+## Local isomorphisms out of irreducible separated schemes
 
 A local isomorphism `f : X ⟶ Y` (Mathlib's `AlgebraicGeometry.IsLocalIso`: every point of `X` has
 an open neighbourhood on which `f` is an open immersion) need not be injective, as the projection
@@ -33,6 +40,24 @@ open CategoryTheory
 universe u
 
 namespace AlgebraicGeometry
+
+section Etale
+
+variable {X Y : Scheme.{u}}
+
+/-- A local isomorphism is étale: being étale is local on the source and holds for open
+immersions. In particular, a local isomorphism is smooth, flat and locally of finite
+presentation. -/
+instance (priority := 100) IsLocalIso.etale (f : X ⟶ Y) [IsLocalIso f] : Etale f := by
+  -- Instance search does not find this instance of `HasRingHomProperty.instIsZariskiLocalAtSource`
+  -- on its own.
+  have : IsZariskiLocalAtSource @Etale.{u} :=
+    HasRingHomProperty.instIsZariskiLocalAtSource (Q := @RingHom.Etale)
+  have : MorphismProperty.ContainsIdentities @Etale.{u} :=
+    (inferInstance : MorphismProperty.IsMultiplicative @Etale.{u}).toContainsIdentities
+  exact IsLocalIso.le_of_isZariskiLocalAtSource @Etale _ _ f ‹_›
+
+end Etale
 
 variable {X Y : Scheme.{u}} [IrreducibleSpace X] [IsReduced X]
 

@@ -228,6 +228,65 @@ theorem map_map_heq {Λ' : Type v} [Add Λ'] {Λ'' : Type w} [Add Λ'']
       map_cast, cast_heq_iff, heq_cast_iff, AddHom.comp_apply] <;> congr! 1 <;>
     simp_all only [List.map_map, Function.comp_def, Prod.map_map] <;> rfl
 
+/-- The edge labels of an expression, one entry for each edge occurrence in the expression tree:
+the strands of an identity, the strand of a cup or cap, and the three ends of a vertex. A common
+boundary of a stacking is listed once from each side. Conditions on all edge labels, such as a
+rank bound or the absence of zero labels, are stated as membership conditions on this list. -/
+def labels : {s t : WebBoundary Λ} → WebExpr Λ s t → List Λ
+  | _, _, .id s => s.map Prod.fst
+  | _, _, .cup a _ | _, _, .cap a _ => [a]
+  | _, _, .merge (a := a) (b := b) (c := c) _ | _, _, .split (a := a) (b := b) (c := c) _ =>
+    [a, b, c]
+  | _, _, .comp f g | _, _, .tensor f g => f.labels ++ g.labels
+
+@[simp] theorem labels_id (s : WebBoundary Λ) :
+    (id s : WebExpr Λ s s).labels = s.map Prod.fst := (rfl)
+@[simp] theorem labels_cup (a : Λ) (b : Bool) : (cup a b).labels = [a] := (rfl)
+@[simp] theorem labels_cap (a : Λ) (b : Bool) : (cap a b).labels = [a] := (rfl)
+@[simp] theorem labels_merge {a b c : Λ} (h : a + b = c) : (merge h).labels = [a, b, c] := (rfl)
+@[simp] theorem labels_split {a b c : Λ} (h : a + b = c) : (split h).labels = [a, b, c] := (rfl)
+@[simp] theorem labels_comp (f : WebExpr Λ s t) (g : WebExpr Λ t r) :
+    (comp f g).labels = f.labels ++ g.labels := (rfl)
+@[simp] theorem labels_tensor {s' t'} (f : WebExpr Λ s t) (g : WebExpr Λ s' t') :
+    (tensor f g).labels = f.labels ++ g.labels := (rfl)
+
+@[simp] theorem labels_cast {s' t' : WebBoundary Λ} (hs : s = s') (ht : t = t')
+    (f : WebExpr Λ s t) : (f.cast hs ht).labels = f.labels := by
+  subst hs ht
+  rfl
+
+/-- Reflection preserves which labels occur on edges. The label lists themselves may differ
+in order, since reflection reverses stacking. -/
+@[simp] theorem mem_labels_flip {a : Λ} (f : WebExpr Λ s t) :
+    a ∈ f.flip.labels ↔ a ∈ f.labels := by
+  induction f <;> simp_all [or_comm]
+
+/-- Changing labels changes the edge labels accordingly. -/
+@[simp] theorem labels_map {Λ' : Type v} [Add Λ'] (f : Λ →ₙ+ Λ') (g : WebExpr Λ s t) :
+    (g.map f).labels = g.labels.map f := by
+  induction g <;> simp_all [List.map_map, Function.comp_def]
+
+/-- Every source strand is an edge of the expression. -/
+theorem mem_labels_of_mem_source {x : Λ × Bool} (f : WebExpr Λ s t) (hx : x ∈ s) :
+    x.1 ∈ f.labels := by
+  induction f with
+  | id s => exact List.mem_map_of_mem hx
+  | cup => simp at hx
+  | cap a b => rcases List.mem_pair.mp hx with rfl | rfl <;> simp
+  | merge h => rcases List.mem_pair.mp hx with rfl | rfl <;> simp
+  | split h => obtain rfl := List.mem_singleton.mp hx; simp
+  | comp f g ihf _ => exact List.mem_append_left _ (ihf hx)
+  | tensor f g ihf ihg =>
+    rcases List.mem_append.mp hx with hx | hx
+    · exact List.mem_append_left _ (ihf hx)
+    · exact List.mem_append_right _ (ihg hx)
+
+/-- Every target strand is an edge of the expression. -/
+theorem mem_labels_of_mem_target {x : Λ × Bool} (f : WebExpr Λ s t) (hx : x ∈ t) :
+    x.1 ∈ f.labels := by
+  simpa using f.flip.mem_labels_of_mem_source hx
+
+
 /-- Number of trivalent vertices, counting their occurrences in the expression tree. -/
 def vertexCount : {s t : WebBoundary Λ} → WebExpr Λ s t → ℕ
   | _, _, .id _ | _, _, .cup _ _ | _, _, .cap _ _ => 0
