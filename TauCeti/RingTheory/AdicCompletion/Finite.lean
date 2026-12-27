@@ -76,8 +76,9 @@ their restrictions to the module.
   `AdicCompletion.ofTensorProduct` is surjective.
 * `AdicCompletion.finite`: the `I`-adic completion of a finite `R`-module is a finite module over
   `AdicCompletion I R`.
-* `AdicCompletion.ofTensorProduct_bijective_of_finite`: `R̂ ⊗[R] M → M̂` is bijective for a finite
-  module `M` over a Noetherian ring `R`, with `R` and `M` in arbitrary universes.
+* `AdicCompletion.ofTensorProduct_bijective_of_finite_of_isNoetherianRing`: `R̂ ⊗[R] M → M̂` is
+  bijective for a finite module `M` over a Noetherian ring `R`, with `R` and `M` in arbitrary
+  universes.
 
 ## References
 
@@ -293,8 +294,8 @@ instance AdicCompletion.finite [Module.Finite R M] :
 `AdicCompletion I R ⊗[R] M → AdicCompletion I M` is bijective. This is Mathlib's
 `AdicCompletion.ofTensorProduct_bijective_of_finite_of_isNoetherian` without the assumption that `R`
 and `M` are in the same universe. -/
-theorem AdicCompletion.ofTensorProduct_bijective_of_finite [IsNoetherianRing R]
-    [Module.Finite R M] :
+theorem AdicCompletion.ofTensorProduct_bijective_of_finite_of_isNoetherianRing
+    [IsNoetherianRing R] [Module.Finite R M] :
     Function.Bijective (ofTensorProduct I M) := by
   -- `M` is isomorphic to a quotient of some `Rⁿ`, which is in the universe of `R`.
   obtain ⟨n, f, hf⟩ := Module.Finite.exists_fin' R M

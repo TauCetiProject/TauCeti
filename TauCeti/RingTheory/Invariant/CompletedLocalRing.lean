@@ -14,6 +14,7 @@ public import TauCeti.RingTheory.LocalRing.MaximalIdeal.Basic
 import TauCeti.RingTheory.AdicCompletion.LocalRing
 import TauCeti.RingTheory.Invariant.AdicCompletion
 import TauCeti.RingTheory.Invariant.Finite
+import TauCeti.RingTheory.LocalRing.MaximalIdeal.Finite
 import TauCeti.RingTheory.RegularLocalRing.RingEquiv
 import TauCeti.SetTheory.Cardinal.Finite
 
@@ -74,8 +75,11 @@ open TauCeti.IsLocalRing (maximalIdeal_le_comap_ofId)
 namespace TauCeti.Algebra.IsInvariant
 
 variable (R A : Type*) [CommRing R] [IsLocalRing R] [CommRing A] [IsLocalRing A] [Algebra R A]
-  [IsLocalHom (algebraMap R A)] (G : Type*) [Group G] [MulSemiringAction G A]
-  [SMulCommClass G R A]
+  (G : Type*) [Group G] [MulSemiringAction G A] [SMulCommClass G R A]
+
+section Map
+
+variable [IsLocalHom (algebraMap R A)]
 
 /-- Let `G` act on a local algebra `A` over a local ring `R`. This is the map from the completion of
 `R` to the invariants of the completion of `A`. -/
@@ -94,6 +98,8 @@ theorem coe_completionToFixedPoints (x : AdicCompletion (maximalIdeal R) R) :
       AdicCompletion.mapₐ (Algebra.ofId R A) (maximalIdeal_le_comap_ofId R A) x :=
   (rfl)
 
+end Map
+
 section Finite
 
 variable [IsNoetherianRing R] [Module.Finite R A] [Finite G] [Algebra.IsInvariant R A G]
@@ -101,7 +107,7 @@ variable [IsNoetherianRing R] [Module.Finite R A] [Finite G] [Algebra.IsInvarian
 /-- **Completion commutes with invariants.** Let a finite group `G` act on a local ring `A` which is
 finite over a Noetherian local ring `R` whose image in `A` is the ring of invariants. Then
 `completionToFixedPoints` is surjective. It is not assumed that `R → A` is injective. -/
-theorem completionToFixedPoints_surjective :
+theorem completionToFixedPoints_surjective [IsLocalHom (algebraMap R A)] :
     Function.Surjective (completionToFixedPoints R A G) := by
   rintro ⟨y, hy⟩
   obtain ⟨x, hx⟩ := (mem_range_mapₐ_ofId_iff_of_isMaximal (G := G) (maximalIdeal R)
@@ -163,7 +169,8 @@ end Finite
 
 section Tame
 
-variable [IsNoetherianRing A] [Algebra.IsInvariant R A G] [FaithfulSMul R A]
+variable [IsLocalHom (algebraMap R A)] [IsNoetherianRing A] [Algebra.IsInvariant R A G]
+  [FaithfulSMul R A]
 
 /-- **Completion commutes with invariants of a tame action.** Let a finite group `G` act on a
 Noetherian local ring `A` with ring of invariants `R`, and let the order of `G` be invertible in
@@ -187,9 +194,8 @@ theorem ofTensorProductₐ_bijective_of_isUnit_card (hG : IsUnit (Nat.card G : A
       (maximalIdeal_le_comap_ofId R A)) := by
   have := isNoetherian_of_isUnit_card R A G hG
   have := isNoetherianRing_of_isUnit_card R A G hG
-  rw [← funext (AdicCompletion.ofTensorProductₐEquivOfFiniteNoetherian_apply _ _ _ _)]
-  exact (AdicCompletion.ofTensorProductₐEquivOfIsLocalRing
-    (maximalIdeal_le_comap_ofId R A)).bijective
+  obtain ⟨N, -, hN⟩ := TauCeti.IsLocalRing.exists_maximalIdeal_pow_le_map (R := R) (S := A)
+  exact AdicCompletion.ofTensorProductₐ_bijective _ _ _ ⟨N, hN⟩
 
 end Tame
 
