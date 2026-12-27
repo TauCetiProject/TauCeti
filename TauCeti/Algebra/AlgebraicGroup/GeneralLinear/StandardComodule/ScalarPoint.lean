@@ -32,13 +32,8 @@ variable {R A : Type*} [CommRing R] [CommRing A] [Algebra R A] {n : ℕ}
 theorem endOfPoint_eq_smul_id {g : WithConv (coordinateHopfAlgebra R n →ₐ[R] A)} {c : A}
     (hg : (pointToGeneralLinear n g : Matrix (Fin n) (Fin n) A) = Matrix.scalar (Fin n) c) :
     Comodule.endOfPoint (Fin n → R) g.ofConv = c • LinearMap.id := by
-  have hc : (Matrix.scalar (Fin n) c).mulVecLin = c • LinearMap.id :=
-    LinearMap.ext fun v ↦ funext fun i ↦ by simp [Matrix.mulVec_diagonal]
-  have h := piScalarRight_comp_endOfPoint R n g
-  rw [Matrix.GeneralLinearGroup.coe_toLin, hg, hc] at h
-  refine (LinearMap.cancel_left (LinearEquiv.injective
-    (TensorProduct.piScalarRight R A A (Fin n)))).mp ?_
-  simpa only [LinearMap.smul_comp, LinearMap.id_comp, LinearMap.comp_smul, LinearMap.comp_id]
-    using h
+  let b := (Pi.basisFun R (Fin n)).baseChange A
+  simpa only [b, Matrix.toLin_toMatrix, Matrix.toLin_scalar] using congrArg (Matrix.toLin b b)
+    ((toMatrix_baseChange_basisFun_endOfPoint_standardComodule R n g).trans hg)
 
 end TauCeti.GeneralLinear
