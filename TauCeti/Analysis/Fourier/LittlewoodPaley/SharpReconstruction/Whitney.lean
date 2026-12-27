@@ -25,6 +25,11 @@ Using a common coefficient for all shapes instead gives the shell randomization.
 Reconstruction here uses complete shells with independent upper and lower cutoffs.
 It does not require unconditional convergence of the cube projections.
 
+The rectangle comparison follows
+`dyadicFrequencyCubeProjectionSymbol_ae_eq_rectangleProjectionSymbol`.
+The construction of the operators adapts `exists_sharp_dyadic_reconstruction`, and the passage
+to a projection family follows `exists_dyadicFrequencyShellProjectionFamily`.
+
 ## References
 
 * T. Hytönen, J. van Neerven, M. Veraar and L. Weis, *Analysis in Banach Spaces I*,
@@ -78,10 +83,14 @@ theorem dyadicWhitneyProjectionSymbol_ae_eq_rectangleProjectionSymbol
     rw [interior_dyadicCube, dyadicCube_eq_pi]
     exact Measure.ae_eq_set_pi fun _ _ ↦ Ioo_ae_eq_Ico.symm
   have h := (PiLp.volume_preserving_ofLp d).quasiMeasurePreserving.preimage_ae_eq he
-  filter_upwards [h] with ξ hξ
-  simp only [mem_preimage, interior_dyadicCube, mem_univ_pi, mem_Ioo] at hξ
-  simp only [dyadicWhitneyProjectionSymbol_apply, rectangleProjectionSymbol_apply, hξ]
-  split_ifs <;> rfl
+  have hr (a b : d → ℝ) :=
+    comp_rectangleProjectionSymbol_eq_indicator a b (ContinuousLinearMap.id ℂ X)
+  simp only [ContinuousLinearMap.id_comp] at hr
+  rw [dyadicWhitneyProjectionSymbol]
+  refine EventuallyEq.trans ?_ (hr _ _).symm.eventuallyEq
+  refine indicator_ae_eq_of_ae_eq_set (h.trans (EventuallyEqSet.of_eq ?_))
+  ext ξ
+  simp only [mem_preimage, interior_dyadicCube, mem_univ_pi, mem_Ioo, mem_ofPred_eq]
 
 /-- Each Whitney projection is a Fourier symbol on every complex normed fibre. -/
 theorem isFourierSymbol_dyadicWhitneyProjectionSymbol
@@ -167,8 +176,7 @@ theorem sum_dyadicWhitneyProjection_eq_shell (hp : p ≠ ∞) (k : ℤ)
   simp only [Function.comp_apply, sum_apply, fourierInvLpDomain.toLp_def]
   apply Lp.ext
   refine (Lp.coeFn_finsetSum _ _).trans (EventuallyEq.trans ?_ hsum.symm)
-  filter_upwards [ae_all_iff.mpr (fun s ↦ hD s a ha hap)] with x hx
-  simp only [Finset.sum_apply, hx]
+  exact eventuallyEq_sum fun s _ ↦ hD s a ha hap
 
 /-- A line Hilbert bound yields pairwise annihilating Whitney projections with the
 prescribed full-core action. In positive dimension, summing over all the shapes between
@@ -208,6 +216,37 @@ theorem exists_dyadicWhitneyProjectionFamily [Nonempty d]
   exact mem_closure_of_tendsto (hconv f)
     (.of_forall fun _ ↦ D.partialSum_mem_finiteSumsOfRanges _ f)
 
+/-- If a projection family acts by frequency restrictions on the inverse Fourier core,
+density of finite sums of ranges gives density of finite sums of inverse transforms
+of core data supported in the corresponding sets. -/
+theorem ProjectionFamily.dense_sum_fourierInv_of_indicator
+    {V ι : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V]
+    [FiniteDimensional ℝ V] [MeasurableSpace V] [BorelSpace V]
+    (D : ProjectionFamily ι ℂ (Lp X p (volume : Measure V))) (hp : p ≠ ∞)
+    (hd : Dense D.finiteSumsOfRanges) {Q : ι → Set V}
+    (hQ : ∀ i, NullMeasurableSet (Q i) volume)
+    (hD : ∀ i (a : V → X) (_ha : Integrable a) (hap : MemLp (𝓕⁻ a) p volume),
+      (D.component i (hap.toLp (𝓕⁻ a)) : V → X) =ᵐ[volume] 𝓕⁻ ((Q i).indicator a)) :
+    Dense {f : Lp X p (volume : Measure V) |
+      ∃ (S : Finset ι) (a : S → fourierInvLpDomain V X p),
+        (∀ i : S, Function.support (a i : V → X) ⊆ Q i.val) ∧
+        f = ∑ i, fourierInvLpDomain.toLp (a i)} := by
+  intro f
+  refine closure_minimal ?_ isClosed_closure (hd f)
+  intro x hx
+  obtain ⟨S, y, rfl⟩ := (D.mem_finiteSumsOfRanges_iff x).mp hx
+  refine (fourierInvLpDomain.denseRange_toLp hp).induction_on y
+    (isClosed_closure.preimage (D.partialSum S).continuous) fun a ↦ subset_closure ?_
+  have ha := fourierInvLpDomain.integrable a
+  have he (i : S) := hD i.val a ha (fourierInvLpDomain.memLp a)
+  let b (i : S) : fourierInvLpDomain V X p :=
+    ⟨(Q i.val).indicator (a : V → X), mem_fourierInvLpDomain.mpr
+      ⟨ha.indicator₀ (hQ i.val), (Lp.memLp _).ae_eq (he i)⟩⟩
+  refine ⟨S, b, fun _ ↦ Set.support_indicator_subset, ?_⟩
+  rw [D.partialSum_apply, ← Finset.sum_coe_sort, fourierInvLpDomain.toLp_def a]
+  exact Finset.sum_congr rfl fun i _ ↦
+    Lp.ext ((he i).trans (fourierInvLpDomain.toLp_ae (b i)).symm)
+
 /-- Finite sums of inverse transforms of integrable data supported in distinct Whitney
 cubes are dense in Bochner `Lᵖ`. Each summand separately belongs to `Lᵖ`, as required
 when testing a randomized inequality on the individual pieces. -/
@@ -222,26 +261,11 @@ theorem dense_sum_fourierInv_dyadicWhitney [Nonempty d]
           WithLp.ofLp ⁻¹' dyadicCube q.val.1 (dyadicWhitneyPosition q.val.2.val)) ∧
         f = ∑ q, fourierInvLpDomain.toLp (a q)} := by
   obtain ⟨D, -, hD, -, hd⟩ := exists_dyadicWhitneyProjectionFamily (d := d) h hp hp_top
-  intro f
-  refine closure_minimal ?_ isClosed_closure (hd f)
-  intro x hx
-  obtain ⟨S, y, rfl⟩ := (D.mem_finiteSumsOfRanges_iff x).mp hx
-  refine (fourierInvLpDomain.denseRange_toLp hp_top).induction_on y
-    (isClosed_closure.preimage (D.partialSum S).continuous) fun a ↦ subset_closure ?_
-  let b (q : S) (ξ : EuclideanSpace ℝ d) :=
-    dyadicWhitneyProjectionSymbol X q.val ξ ((a : EuclideanSpace ℝ d → X) ξ)
-  have hb (q : S) : b q ∈ fourierInvLpDomain (EuclideanSpace ℝ d) X p := by
-    have hq := h.dyadicWhitneyProjection_of_hilbert hp.le q.val
-    have ha := fourierInvLpDomain.integrable a
-    exact mem_fourierInvLpDomain.mpr ⟨hq.isFourierSymbol.integrable_apply ha,
-      (hq.memLp_and_eLpNorm_le ha (fourierInvLpDomain.memLp a)).1⟩
-  refine ⟨S, fun q ↦ ⟨b q, hb q⟩, fun q ↦ ?_, ?_⟩
-  · simp only [b, dyadicWhitneyProjectionSymbol_apply_eq_indicator]
-    exact Set.support_indicator_subset
-  · rw [D.partialSum_apply, ← Finset.sum_coe_sort]
-    refine Finset.sum_congr rfl fun q _ ↦ Lp.ext ?_
-    rw [fourierInvLpDomain.toLp_def a]
-    exact (hD q.val a (fourierInvLpDomain.integrable a) (fourierInvLpDomain.memLp a)).trans
-      (fourierInvLpDomain.toLp_ae ⟨b q, hb q⟩).symm
+  refine D.dense_sum_fourierInv_of_indicator hp_top hd
+    (Q := fun q ↦ WithLp.ofLp ⁻¹' dyadicCube q.1 (dyadicWhitneyPosition q.2.val)) ?_ ?_
+  · exact fun _ ↦ ((measurableSet_dyadicCube _ _).preimage
+      (PiLp.continuous_ofLp 2 _).measurable).nullMeasurableSet
+  · intro q a ha hap
+    simpa only [dyadicWhitneyProjectionSymbol_apply_eq_indicator] using hD q a ha hap
 
 end TauCeti
