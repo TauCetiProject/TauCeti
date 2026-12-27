@@ -137,7 +137,7 @@ is negligible, `P(X 0 < -x) = o(P(X 0 > x))` as `x → ∞`, and let `a n > 0` f
 `ν` is stable with an index `1 < α ≤ 2`, and there is `t > 0` with `log ∫ e^{-l x} dν(x) = t l ^ α`
 for `l ≥ 0`, and the continuous density `ν.charFunDensity` of `ν` is `stableDensity α t`. The
 constant `t` depends on the norming `a`. The hypotheses imply that the `X i` have mean `0`, by
-`ProbabilityTheory.iIndepFun.tendsto_centering_div_natCast_of_integrable`. -/
+`Pairwise.tendsto_centering_div_natCast_of_integrable`. -/
 theorem exists_cgf_eq_and_charFunDensity_eq_stableDensity_of_integrable (hindep : iIndepFun X P)
     (hident : ∀ i, IdentDistrib (X i) (X 0) P P) (hint : Integrable (X 0) P)
     (ha : ∀ᶠ n in atTop, 0 < a n) (hν : ¬ IsDegenerate ν)
@@ -161,7 +161,8 @@ theorem exists_cgf_eq_and_charFunDensity_eq_stableDensity_of_integrable (hindep 
       stableCentering_one_eq_zero_iff hs.ne' m one_lt_two] at hc
     exact one_ne_zero hc
   have hX0 : P[X 0] = 0 := tendsto_nhds_unique
-    (hindep.tendsto_centering_div_natCast_of_integrable hident hint hν hconv') (by simp)
+    (Pairwise.tendsto_centering_div_natCast_of_integrable (fun _ _ hij ↦ hindep.indepFun hij)
+      hident hint hν hconv') (by simp)
   have hmean : ∫ x, x ∂ν = 0 := tendsto_nhds_unique
     (hindep.tendsto_mul_integral_sub_div_of_tendstoInDistribution hident hindex hconv' hα1)
     (by simp [hX0])

@@ -74,6 +74,7 @@ theorem stableCentering_one (β : ℝ) (s : ℝ≥0) (m : ℝ) (n : ℕ) :
 
 /-- At `α = 1`, a sum of `n ≥ 2` draws from a law of positive scale needs no centering exactly when
 the skewness vanishes. -/
+@[simp]
 theorem stableCentering_one_eq_zero_iff {β : ℝ} {s : ℝ≥0} (hs : s ≠ 0) (m : ℝ) {n : ℕ}
     (hn : 1 < n) : stableCentering 1 β s m n = 0 ↔ β = 0 := by
   have hlog : Real.log n ≠ 0 := (Real.log_pos (Nat.one_lt_cast.2 hn)).ne'
