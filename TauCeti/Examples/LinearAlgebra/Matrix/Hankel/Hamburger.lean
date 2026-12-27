@@ -15,11 +15,11 @@ import TauCeti.Probability.Distributions.LogNormal.MomentIndeterminacy
 /-!
 # Examples for the Hamburger moment problem
 
-The moments of two distinct atoms determine the measure uniquely, and the atoms and their weights
-can be read off the kernel of a singular Hankel section: for `2 δ₋₁ + 3 δ₂` that kernel is spanned
-by the coefficients of `(X + 1) (X - 2)`. Gaussian and log-normal moments both have positive
-definite Hankel sections, yet the log-normal family gives infinitely many solutions of one moment
-problem.
+The moments of two distinct atoms determine the measure uniquely, and the atoms can be read off
+the kernel of a singular Hankel section: for `2 δ₋₁ + 3 δ₂` that kernel is spanned by the
+coefficients of `(X + 1) (X - 2)`, whose roots are the atoms, and the weights then follow from the
+first moments. Gaussian and log-normal moments both have positive definite Hankel sections, yet
+the log-normal family gives infinitely many solutions of one moment problem.
 -/
 
 open MeasureTheory ProbabilityTheory
