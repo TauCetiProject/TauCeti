@@ -7,9 +7,11 @@ module
 
 public import Mathlib.Algebra.MonoidAlgebra.Basic
 public import Mathlib.GroupTheory.FreeGroup.Basic
-public import Mathlib.RingTheory.PowerSeries.Basic
+public import Mathlib.RingTheory.PowerSeries.Inverse
 public import TauCeti.GroupTheory.FreeGroup.Sphere
 import Mathlib.Logic.Equiv.Bool
+import Mathlib.Tactic.LinearCombination
+import TauCeti.Algebra.MonoidAlgebra.Augmentation.Basic
 import TauCeti.GroupTheory.FreeGroup.Reduce
 import TauCeti.GroupTheory.FreeGroup.StartsWith
 
@@ -47,6 +49,7 @@ and of its images in other groups, are computed.
   `FreeGroup.sphereSum_one_mul_sphereSum_add_two`: the sphere recursion.
 * `FreeGroup.coeff_sphereSum_one_mul`: left multiplication by `A₁` is the adjacency operator of
   the Cayley tree.
+* `FreeGroup.card_sphere_succ`: the sphere of radius `m + 1` has `2 |α| (2 |α| - 1)ᵐ` elements.
 * `FreeGroup.mul_powerSeriesMk_sphereSum_eq_one_sub_X_sq`: the generating series of the sphere
   sums.
 
@@ -134,14 +137,12 @@ private theorem coeff_sphereSum_one_mul_sphereSum (m : ℕ) (g : FreeGroup α) :
         (2 * Fintype.card α - if g = 1 then 0 else 1) •
           (if norm g + 1 = m then 1 else 0 : R) := by
   rw [coeff_sphereSum_one_mul]
-  simp_rw [coeff_sphereSum, norm_mk_singleton_mul,
-    apply_ite (fun k : ℕ ↦ if k = m then (1 : R) else 0)]
-  rw [Finset.sum_ite, sum_const, sum_const, card_filter_head?_toWord_eq]
-  congr 2
-  have h := card_filter_add_card_filter_not (s := (univ : Finset (α × Bool)))
-    (fun x ↦ g.toWord.head? = some (x.1, !x.2))
-  rw [card_filter_head?_toWord_eq, card_univ, Fintype.card_prod, Fintype.card_bool] at h
-  omega
+  simp_rw [coeff_sphereSum]
+  rw [sum_apply_norm_mk_singleton_mul (fun k : ℕ ↦ if k = m then (1 : R) else 0)]
+  by_cases hg : g = 1
+  · subst hg
+    simp
+  · simp [hg]
 
 /-- **The sphere recursion at radius one.** `A₁ * A₁ = A₂ + 2 |α|`: the closed walks of length
 two are the `2 |α|` steps out and back. -/
@@ -175,11 +176,58 @@ theorem sphereSum_one_mul_sphereSum_add_two (m : ℕ) :
   · simp only [hg, ite_false, one_smul, show norm g - 1 = m + 2 ↔ norm g = m + 3 by omega,
       show norm g + 1 = m + 2 ↔ norm g = m + 1 by omega]
 
+/-- **The number of elements of word length `m + 1`.** The sphere of radius `m + 1` in the free
+group on `k` letters has `2k (2k - 1)ᵐ` elements. -/
+theorem card_sphere_succ (m : ℕ) :
+    #(sphere (α := α) (m + 1)) = 2 * Fintype.card α * (2 * Fintype.card α - 1) ^ m := by
+  rcases isEmpty_or_nonempty α with hα | hα
+  · rw [Fintype.card_eq_zero, mul_zero, zero_mul, card_eq_zero, eq_empty_iff_forall_notMem]
+    intro g hg
+    rw [mem_sphere, Subsingleton.elim g 1, norm_one] at hg
+    omega
+  have hk : 1 ≤ 2 * Fintype.card α := by
+    have := Fintype.card_pos (α := α)
+    omega
+  zify [hk]
+  -- the augmentation `ℤ[FreeGroup α] → ℤ` sends each sphere sum to the size of its sphere, so it
+  -- turns the sphere recursion into a recursion for the sizes
+  set ε := MonoidAlgebra.augmentation ℤ (FreeGroup α)
+  have hε (j : ℕ) : ε (sphereSum ℤ j) = #(sphere (α := α) j) := by
+    simp [ε, sphereSum, map_sum]
+  induction m using Nat.strong_induction_on with
+  | _ m ih =>
+    rcases m with _ | _ | m
+    · simp [card_sphere_one]
+    · have h := congrArg ε (sphereSum_one_mul_sphereSum_one (R := ℤ) (α := α))
+      rw [_root_.map_mul, map_add, map_nsmul, _root_.map_one] at h
+      simp only [hε, card_sphere_one] at h
+      push_cast at h ⊢
+      linear_combination -h
+    · have h := congrArg ε (sphereSum_one_mul_sphereSum_add_two (R := ℤ) (α := α) m)
+      rw [_root_.map_mul, map_add, map_nsmul] at h
+      simp only [hε, card_sphere_one] at h
+      rw [ih (m + 1) (by omega), ih m (by omega), nsmul_eq_mul] at h
+      push_cast [Nat.cast_sub hk] at h ⊢
+      linear_combination -h
+
 end Semiring
 
 section Ring
 
 variable {R : Type*} [Ring R] {α : Type*} [DecidableEq α] [Fintype α]
+
+/-- The sphere recursion with the branching factor computed in the coefficient ring.
+For an empty alphabet the positive-radius sphere sums vanish. -/
+theorem sphereSum_one_mul_sphereSum_add_two_of_ring (m : ℕ) :
+    sphereSum (α := α) R 1 * sphereSum R (m + 2) =
+      sphereSum R (m + 3) + (2 * Fintype.card α - 1 : R) • sphereSum R (m + 1) := by
+  rw [sphereSum_one_mul_sphereSum_add_two]
+  cases isEmpty_or_nonempty α
+  · simp [sphereSum_succ_of_isEmpty]
+  · have hd : 1 ≤ 2 * Fintype.card α := by
+      have := Fintype.card_pos (α := α)
+      omega
+    rw [← Nat.cast_smul_eq_nsmul R, Nat.cast_sub hd, Nat.cast_mul, Nat.cast_ofNat, Nat.cast_one]
 
 open PowerSeries in
 /-- **The generating series of the sphere sums.** Over a ring, `S = ∑ₘ A_m zᵐ` satisfies
@@ -195,13 +243,18 @@ theorem mul_powerSeriesMk_sphereSum_eq_one_sub_X_sq :
   · simp [coeff_succ_X_mul, coeff_X_pow_mul', coeff_X_pow, coeff_C_mul]
   · simp [coeff_succ_X_mul, coeff_X_pow_mul', coeff_X_pow, coeff_C_mul,
       sphereSum_one_mul_sphereSum_one]
-  · rcases isEmpty_or_nonempty α with hα | hα
-    · simp [coeff_X_pow_mul', coeff_X_pow, coeff_one, sphereSum_succ_of_isEmpty]
-    · have hd : 1 ≤ 2 * Fintype.card α := by
-        have := Fintype.card_pos (α := α)
-        omega
-      simp [coeff_succ_X_mul, coeff_X_pow_mul', coeff_X_pow, coeff_C_mul, coeff_one,
-        sphereSum_one_mul_sphereSum_add_two, Nat.cast_sub hd, sub_mul, mul_assoc]
+  · simp [coeff_succ_X_mul, coeff_X_pow_mul', coeff_X_pow, coeff_C_mul, coeff_one,
+      sphereSum_one_mul_sphereSum_add_two_of_ring, sub_smul, Nat.cast_smul_eq_nsmul,
+      two_mul, add_smul, nsmul_eq_mul]
+
+open PowerSeries in
+/-- Recover the sphere series by inverting the quadratic series with constant term one. -/
+theorem powerSeriesMk_sphereSum_eq_invOfUnit_mul :
+    PowerSeries.mk (sphereSum (α := α) R) =
+      invOfUnit (1 + (2 * Fintype.card α - 1 : (MonoidAlgebra R (FreeGroup α))⟦X⟧) * X ^ 2 -
+        X * C (sphereSum R 1)) 1 * (1 - X ^ 2) := by
+  rw [← mul_powerSeriesMk_sphereSum_eq_one_sub_X_sq (α := α) (R := R),
+    ← mul_assoc, invOfUnit_mul _ _ (by simp), one_mul]
 
 end Ring
 

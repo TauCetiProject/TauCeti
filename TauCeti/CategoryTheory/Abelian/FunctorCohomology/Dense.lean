@@ -181,11 +181,6 @@ private lemma LocalToGlobal.denseBelow_inf (hL : LocalToGlobal.{t} F n)
 /-- The corepresentable functor of `c` used to cover functors. -/
 private abbrev coyo (c : C) : C ⥤ Type (max u v w) := uliftCoyoneda.{max u w}.obj (Opposite.op c)
 
-/-- The corepresentation of `coyo c` by `c`. -/
-private noncomputable abbrev coyoRepr (c : C) : (coyo.{w} c).CorepresentableBy c :=
-  Functor.corepresentableByUliftFunctorEquiv.symm
-    (Functor.CorepresentableBy.coyoneda (Opposite.op c))
-
 /-- Given the local-to-global statement below `n`, the sections of `N` at `d` whose annihilator is
 dense below `n` form a subgroup. -/
 private def denseBelowSubgroup (hL : LocalToGlobal.{t} F n)
@@ -249,7 +244,8 @@ private lemma subsingleton_ext_of_cover (hL : LocalToGlobal.{t} F n)
   let Q (j : J) := cokernel (Functor.whiskerRight (U j).ι AddCommGrpCat.free)
   -- the map `ℤ[h_{c j}] / ℤ[U j] ⟶ N` sending the class of `𝟙` to `s j`
   let q (j : J) : Q j ⟶ N :=
-    cokernel.desc _ (((coyoRepr.{w} (c j)).freeHomAddEquiv N).symm (s j)) <| by
+    cokernel.desc _ (((Functor.CorepresentableBy.uliftCoyoneda.{max u w}
+      (Opposite.op (c j))).freeHomAddEquiv N).symm (s j)) <| by
       refine AddCommGrpCat.free_natTrans_ext fun d f ↦ ?_
       rw [Subfunctor.whiskerRight_ι_free_comp_app_freeMk,
         uliftCoyoneda_freeHomAddEquiv_symm_app_freeMk, NatTrans.app_zero, AddCommGrpCat.zero_apply]
@@ -257,7 +253,8 @@ private lemma subsingleton_ext_of_cover (hL : LocalToGlobal.{t} F n)
   let p : (∐ Q) ⟶ N := Sigma.desc q
   have hιq (j : J) : Sigma.ι Q j ≫ p = q j := Sigma.ι_comp_desc q j
   have hπq (j : J) :
-      cokernel.π _ ≫ q j = ((coyoRepr.{w} (c j)).freeHomAddEquiv N).symm (s j) :=
+      cokernel.π _ ≫ q j = ((Functor.CorepresentableBy.uliftCoyoneda.{max u w}
+        (Opposite.op (c j))).freeHomAddEquiv N).symm (s j) :=
     cokernel.π_desc _ _ _
   have hp_app (d : C) : Epi (p.app d) := by
     refine (AddCommGrpCat.epi_iff_surjective _).2 fun x ↦ ?_

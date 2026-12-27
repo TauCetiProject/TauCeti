@@ -11,6 +11,7 @@ public import TauCeti.AlgebraicTopology.Quasicategory.Postcomposition
 public import TauCeti.AlgebraicTopology.SimplicialSet.Join.Associator
 import TauCeti.CategoryTheory.DG.Composition
 import TauCeti.Data.Finset.Basic
+import TauCeti.Order.Interval.Finset.Fin
 
 /-!
 # Strict postcomposition in the differential graded nerve
@@ -346,7 +347,7 @@ theorem rightMappingSpaceEquiv_rightPostcomp_val (g : dgCycles R Y Z) {n : ℕ}
     have hs := (mem_rightMappingSpace_iff σ).1 s.property
     have hc := σ.postcompLast_coh_last (dgCyclesCast hs.2.1.symm rfl g) (Fin.castSucc_lt_last i)
       (d := d) (S := S.map Fin.castSuccEmb)
-      (Fin.map_castSuccEmb_Ioi i ▸ map_subset_map.2 hS)
+      (Fin.map_castSuccEmb_subset_Ioo_last_iff.2 hS)
       (by rwa [card_map])
     have hfs := rightMappingSpaceEquiv_apply_val_insert_heq σ s.property hS hdi
     have hft := rightMappingSpaceEquiv_apply_val_insert_heq τ t.property hS hdi
@@ -425,7 +426,7 @@ theorem append_coh_last (g : dgCycles R (x.obj (Fin.last n)) Z)
     {i : Fin (n + 1)} {S : Finset (Fin (n + 1))} {d : ℤ}
     (hS : S ⊆ Ioo i (Fin.last n)) (hd : d + #S = 0) :
     (x.append g).coh i.castSucc (Fin.last (n + 1)) (S.map Fin.castSuccEmb) d (Fin.le_last _)
-        (Fin.map_castSuccEmb_Ioi i ▸ map_subset_map.2 (hS.trans Ioo_subset_Ioi_self))
+        (by exact Fin.map_castSuccEmb_subset_Ioo_last_iff.2 (hS.trans Ioo_subset_Ioi_self))
         (by rwa [card_map]) ≍
       dgComp R (x.coh i (Fin.last n) S d (Fin.le_last _) hS hd) g.val (add_zero d) :=
   (postcompLast_coh_last _ _ (Fin.castSucc_lt_last i) _ _).trans

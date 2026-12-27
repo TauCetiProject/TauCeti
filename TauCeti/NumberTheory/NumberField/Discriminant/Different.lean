@@ -9,20 +9,26 @@ public import Mathlib.NumberTheory.NumberField.Discriminant.Different
 public import Mathlib.RingTheory.FractionalIdeal.Norm
 
 /-!
-# The norm of the inverse different
+# The inverse different of a number field
 
 The inverse different `𝔇_K⁻¹` of a number field `K`, the trace dual of `𝓞 K`, has absolute norm
 `|D_K|⁻¹`, since the different `𝔇_K` has norm `|D_K|` (Mathlib's
 `NumberField.absNorm_differentIdeal`).
 
+As a fractional ideal it is written `FractionalIdeal.dual ℤ ℚ 1`. For use as a coefficient module it
+is also given a name as an `𝓞 K`-submodule of `K`.
+
 ## Main declarations
 
+* `TauCeti.NumberField.inverseDifferent`: the inverse different as an `𝓞 K`-submodule of `K`, with
+  `TauCeti.NumberField.mem_inverseDifferent_iff`: it is the trace dual of `𝓞 K`.
 * `NumberField.absNorm_dual_one`: `N(𝔇_K⁻¹) = |D_K|⁻¹`.
 
 ## Provenance
 
-Factored out of the proof of `TauCeti.exists_isAddFundamentalDomain_selfAdjointAdele`, which is
-ported from `New.exists_isAddFundamentalDomain_realAdele` in
+`NumberField.absNorm_dual_one` is factored out of the proof of
+`TauCeti.exists_isAddFundamentalDomain_selfAdjointAdele`, which is ported from
+`New.exists_isAddFundamentalDomain_realAdele` in
 `src/Lib/SiegelWeil/OneVector/SiegelClassSum.lean` of
 https://github.com/leanprover-community/riemann-hypothesis at `bc0e48a9c6` (Apache 2.0, descended
 from https://github.com/lsernau/grh-lean).
@@ -30,7 +36,7 @@ from https://github.com/lsernau/grh-lean).
 
 public section
 
-open scoped nonZeroDivisors
+open scoped NumberField nonZeroDivisors
 
 namespace NumberField
 
@@ -47,3 +53,20 @@ theorem absNorm_dual_one :
   simp
 
 end NumberField
+
+namespace TauCeti.NumberField
+
+variable (K : Type*) [Field K] [NumberField K]
+
+/-- The inverse different `𝔇_K⁻¹ = dual ℤ ℚ 1` of a number field `K`, as an `𝓞 K`-submodule
+of `K`. -/
+noncomputable abbrev inverseDifferent : Submodule (𝓞 K) K :=
+  (FractionalIdeal.dual ℤ ℚ (1 : FractionalIdeal (𝓞 K)⁰ K) : FractionalIdeal (𝓞 K)⁰ K)
+
+variable {K} in
+/-- The inverse different of a number field `K` is the trace dual of `𝓞 K`. -/
+theorem mem_inverseDifferent_iff {x : K} :
+    x ∈ inverseDifferent K ↔ x ∈ Submodule.traceDual ℤ ℚ (1 : Submodule (𝓞 K) K) := by
+  rw [inverseDifferent, FractionalIdeal.coeToSubmodule_dual_one]
+
+end TauCeti.NumberField

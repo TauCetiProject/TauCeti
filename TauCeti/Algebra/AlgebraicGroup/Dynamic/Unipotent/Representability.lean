@@ -154,6 +154,17 @@ theorem quotientPointsSubgroup_unipotentDefiningHopfIdeal
   rw [hker, unipotentDefiningHopfIdeal_toIdeal]
   exact unipotentCoefficientIdeal_le_ker_iff l g
 
+/-- For a commutative affine group, the defining Hopf ideal of the dynamic unipotent subgroup of any
+cocharacter is the augmentation ideal: that subgroup is trivial. -/
+theorem unipotentDefiningHopfIdeal_eq_augmentation [Coalgebra.IsCocomm R H]
+    (l : H →ₐc[R] LaurentPolynomial R) :
+    l.unipotentDefiningHopfIdeal = HopfIdeal.augmentation R H := by
+  apply HopfIdeal.eq_of_forall_quotientPointsSubgroup_eq (H := _root_.CommHopfAlgCat.of R H)
+  intro A
+  ext g
+  rw [quotientPointsSubgroup_unipotentDefiningHopfIdeal, unipotent_eq_bot, Subgroup.mem_bot]
+  exact (CommHopfAlgCat.mem_quotientPointsSubgroup_augmentation_iff _ A g).symm
+
 /-- If the dynamic parabolic of a cocharacter is the whole group, then the dynamic unipotent
 subgroup is a normal closed subgroup of the whole group. -/
 theorem isNormal_unipotentDefiningHopfIdeal_of_parabolicDefiningHopfIdeal_eq_bot

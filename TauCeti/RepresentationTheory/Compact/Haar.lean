@@ -18,9 +18,10 @@ invariances come from
 `MeasureTheory.Measure.isInvInvariant_of_isHaarMeasure_of_isFiniteMeasure`, which hold for every
 finite Haar measure on a locally compact group.
 
-Since `haarProb` is a Haar measure and a probability measure, Mathlib's generic API applies to
-it directly: `MeasureTheory.Measure.isHaarMeasure_eq_of_isProbabilityMeasure` identifies it with
-any other Haar probability measure, and `MeasureTheory.integral_mul_left_eq_self`,
+Every left-invariant probability measure equals `haarProb`
+(`TauCeti.eq_haarProb_of_isMulLeftInvariant_of_isProbabilityMeasure`). This follows from
+`MeasureTheory.Measure.isMulLeftInvariant_eq_of_measure_univ_eq` since both measures have mass
+one. Mathlib's `MeasureTheory.integral_mul_left_eq_self`,
 `MeasureTheory.integral_mul_right_eq_self` and `MeasureTheory.integral_inv_eq_self` give the
 translation and inversion identities used for averaging representations.
 
@@ -76,6 +77,13 @@ instance isMulRightInvariant_haarProb : (haarProb G).IsMulRightInvariant :=
 /-- Normalized Haar measure is invariant under inversion. -/
 instance isInvInvariant_haarProb : (haarProb G).IsInvInvariant :=
   Measure.isInvInvariant_of_isHaarMeasure_of_isFiniteMeasure _
+
+/-- Every left-invariant probability measure on a compact group equals `haarProb G`.
+Left invariance is essential. On the discrete group `ZMod 2`, translation by `1`
+sends the Dirac probability measure at `0` to the Dirac measure at `1`. -/
+theorem eq_haarProb_of_isMulLeftInvariant_of_isProbabilityMeasure (μ : Measure G)
+    [μ.IsMulLeftInvariant] [IsProbabilityMeasure μ] : μ = haarProb G :=
+  Measure.isMulLeftInvariant_eq_of_measure_univ_eq μ (haarProb G) (by simp)
 
 end CompactGroup
 

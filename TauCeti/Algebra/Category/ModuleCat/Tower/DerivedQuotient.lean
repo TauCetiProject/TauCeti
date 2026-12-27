@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Category.ModuleCat.Injective
-public import TauCeti.Algebra.Category.ModuleCat.Tower.DerivedLimit
+public import TauCeti.Algebra.Category.ModuleCat.Tower.ConeToConst
 public import TauCeti.Algebra.Category.ModuleCat.Tower.SeqSMul
 
 /-!
@@ -18,7 +18,8 @@ cochain complex `K` of `A`-modules, the derived quotients `K / Pₙ`, that is, t
 multiplication by `aₙ` on the source copy of `K` and the identity on the target copy. All these
 squares commute strictly, so the tower is a complex of towers of modules
 (`TauCeti.ModuleTower.quotientTowerComplex`): it is the mapping cone of the map from the tower
-`K ←a₀ K ←a₁ K ← ⋯` to the constant tower on `K` given by the `Pₙ`. It preserves quasi-isomorphisms
+`K ←a₀ K ←a₁ K ← ⋯` to the constant tower on `K` given by the `Pₙ`, a case of the general
+construction `TauCeti.ModuleTower.coneToConst`. It preserves quasi-isomorphisms
 in `K` and induces a functor `D(A) ⥤ D(ℕᵒᵖ ⥤ ModuleCat A)`
 (`TauCeti.ModuleTower.derivedQuotientTower`), to which the derived limit `Rlim` applies.
 
@@ -79,42 +80,35 @@ mapping cone of the map `(a₀ ⋯ aₙ₋₁)ₙ` from the tower `K ←a₀ K �
 @[expose]
 def quotientTowerComplex :
     CochainComplex (ModuleCat.{v} A) ℤ ⥤ CochainComplex (ModuleTower.{v} A) ℤ :=
-  NatTrans.mappingConeFunctor (NatTrans.mapHomologicalComplex (seqSMulToConst a) (.up ℤ))
+  coneToConst (seqSMulToConst a)
 
 /-- The tower of derived quotients of `K` is the mapping cone of the map given by the products
 `a₀ ⋯ aₙ₋₁`. -/
 theorem quotientTowerComplex_obj (K : CochainComplex (ModuleCat.{v} A) ℤ) :
     (quotientTowerComplex a).obj K =
       mappingCone ((NatTrans.mapHomologicalComplex (seqSMulToConst a) (.up ℤ)).app K) :=
-  (rfl)
+  coneToConst_obj (seqSMulToConst a) K
 
 /-- The tower of derived quotients preserves quasi-isomorphisms. -/
 instance quasiIso_quotientTowerComplex_map {K L : CochainComplex (ModuleCat.{v} A) ℤ} (f : K ⟶ L)
-    [QuasiIso f] : QuasiIso ((quotientTowerComplex a).map f) := by
-  have h₁ : QuasiIso (((seqSMul a).mapHomologicalComplex (.up ℤ)).map f) :=
+    [QuasiIso f] : QuasiIso ((quotientTowerComplex a).map f) :=
+  have : QuasiIso (((seqSMul a).mapHomologicalComplex (.up ℤ)).map f) :=
     HomologicalComplex.quasiIso_map_of_preservesHomology f _
-  have h₂ : QuasiIso (((Functor.const ℕᵒᵖ : ModuleCat.{v} A ⥤ _).mapHomologicalComplex
-      (.up ℤ)).map f) :=
-    HomologicalComplex.quasiIso_map_of_preservesHomology f _
-  exact mappingCone.quasiIso_map _ _ _ _
-    ((NatTrans.mapHomologicalComplex (seqSMulToConst a) (.up ℤ)).naturality f).symm
+  quasiIso_coneToConst_map (seqSMulToConst a) f
 
 /-- The maps `K ⟶ K / (a₀ ⋯ aₙ₋₁)`, as a natural map from the constant tower on `K` to the tower of
 derived quotients. -/
 def quotientTowerComplexInr :
     (Functor.const ℕᵒᵖ : ModuleCat.{v} A ⥤ ModuleTower.{v} A).mapHomologicalComplex (.up ℤ) ⟶
-      quotientTowerComplex a where
-  app K := mappingCone.inr ((NatTrans.mapHomologicalComplex (seqSMulToConst a) (.up ℤ)).app K)
-  naturality K L f := by
-    exact (mappingCone.triangleMap _ _ _ _
-      ((NatTrans.mapHomologicalComplex (seqSMulToConst a) (.up ℤ)).naturality f).symm).comm₂.symm
+      quotientTowerComplex a :=
+  coneToConstInr (seqSMulToConst a)
 
 /-- The map from the constant tower on `K` to the tower of derived quotients is the inclusion into
 the mapping cone. -/
 theorem quotientTowerComplexInr_app (K : CochainComplex (ModuleCat.{v} A) ℤ) :
     (quotientTowerComplexInr a).app K =
       mappingCone.inr ((NatTrans.mapHomologicalComplex (seqSMulToConst a) (.up ℤ)).app K) :=
-  (rfl)
+  coneToConstInr_app (seqSMulToConst a) K
 
 /-- The natural map from `K` to the termwise limit of its derived quotients `K / (a₀ ⋯ aₙ₋₁)`. -/
 def toLimQuotientTowerComplex :
@@ -149,13 +143,8 @@ theorem subsingleton_limOne_quotientTowerComplex (J : CochainComplex (ModuleCat.
     [∀ n, Injective (J.X n)] (n : ℤ) :
     Subsingleton (((quotientTowerComplex a).obj J).X n).limOne := by
   have := Module.injective_module_of_injective_object A (J.X (n + 1))
-  -- Write the complex of towers as a mapping cone, so that `mappingCone.id_X` decomposes the
-  -- identity of its `n`-th term through the `(n + 1)`-st term of the source and the `n`-th term of
-  -- the target. By definition (`Functor.mapHomologicalComplex_obj_X`) these two terms are the
-  -- towers `(seqSMul a).obj (J.X (n + 1))` and `(Functor.const ℕᵒᵖ).obj (J.X n)`.
-  rw [quotientTowerComplex_obj]
-  exact subsingleton_limOne_of_add_eq_id (subsingleton_limOne_seqSMul a (J.X (n + 1)))
-    (subsingleton_limOne_const (J.X n)) _ _ _ _ (mappingCone.id_X _ n (n + 1) rfl)
+  exact subsingleton_limOne_coneToConst (seqSMulToConst a) J n
+    (subsingleton_limOne_seqSMul a (J.X (n + 1)))
 
 end Complex
 
@@ -189,8 +178,7 @@ private theorem evalSeqSMulIso_comm (n : ℕ) (K : CochainComplex (ModuleCat.{v}
 def quotientTowerComplexEvalIso (n : ℕ) (K : CochainComplex (ModuleCat.{v} A) ℤ) :
     (((evaluation ℕᵒᵖ (ModuleCat.{v} A)).obj (op n)).mapHomologicalComplex _).obj
       ((quotientTowerComplex a).obj K) ≅ mappingCone ((∏ k ∈ range n, a k) • 𝟙 K) :=
-  mappingCone.mapHomologicalComplexIso _ _ ≪≫
-    mappingCone.mapIso (evalSeqSMulIso a n K) (constComplexEvalIso n K) (evalSeqSMulIso_comm a n K)
+  coneToConstEvalIso (evalSeqSMulIso a n K) (evalSeqSMulIso_comm a n K)
 
 /-- In level `n`, the map from the constant tower on `K` to the tower of derived quotients is the
 inclusion of `K` into the mapping cone of `a₀ ⋯ aₙ₋₁ : K ⟶ K`. -/
@@ -199,12 +187,9 @@ theorem map_quotientTowerComplexInr_app_comp_quotientTowerComplexEvalIso_hom (n 
     (K : CochainComplex (ModuleCat.{v} A) ℤ) :
     (((evaluation ℕᵒᵖ (ModuleCat.{v} A)).obj (op n)).mapHomologicalComplex _).map
       ((quotientTowerComplexInr a).app K) ≫ (quotientTowerComplexEvalIso a n K).hom =
-        (constComplexEvalIso n K).hom ≫ mappingCone.inr _ := by
-  -- Write the complex of towers as a mapping cone (`quotientTowerComplex_obj`), so that the lemmas
-  -- on mapping cones apply.
-  dsimp only [quotientTowerComplex, NatTrans.mappingConeFunctor, quotientTowerComplexEvalIso]
-  rw [quotientTowerComplexInr_app, Iso.trans_hom, ← Category.assoc, mappingCone.map_inr]
-  exact (mappingCone.triangleMap _ _ _ _ (evalSeqSMulIso_comm a n K)).comm₂
+        (constComplexEvalIso n K).hom ≫ mappingCone.inr _ :=
+  map_coneToConstInr_app_comp_coneToConstEvalIso_hom (evalSeqSMulIso a n K)
+    (evalSeqSMulIso_comm a n K)
 
 /-- The square inducing the transition `K / (a₀ ⋯ aₙ) ⟶ K / (a₀ ⋯ aₙ₋₁)` commutes. -/
 theorem prod_range_succ_smul_id_comp_id (n : ℕ) (K : CochainComplex (ModuleCat.{v} A) ℤ) :
@@ -220,33 +205,16 @@ theorem transition_comp_quotientTowerComplexEvalIso_hom (n : ℕ)
           ((quotientTowerComplex a).obj K) ≫ (quotientTowerComplexEvalIso a n K).hom =
       (quotientTowerComplexEvalIso a (n + 1) K).hom ≫
         mappingCone.map _ _ (a n • 𝟙 K) (𝟙 K) (prod_range_succ_smul_id_comp_id a n K) := by
-  -- Both sides are maps of mapping cones; compare them on the source and on the target.
-  have hsource : (NatTrans.mapHomologicalComplex ((evaluation ℕᵒᵖ (ModuleCat.{v} A)).map
-        (homOfLE (Nat.le_succ n)).op) _).app (((seqSMul a).mapHomologicalComplex (.up ℤ)).obj K) ≫
-      (evalSeqSMulIso a n K).hom = (evalSeqSMulIso a (n + 1) K).hom ≫ (a n • 𝟙 K) := by
-    ext i : 1
-    simp only [HomologicalComplex.comp_f, NatTrans.mapHomologicalComplex_app_f, evaluation_map_app,
-      evalSeqSMulIso_hom_f, HomologicalComplex.smul_f_apply, HomologicalComplex.id_f]
-    -- In degree `i` the tower is `(seqSMul a).obj (K.X i)`, by definition of
-    -- `Functor.mapHomologicalComplex`.
-    exact (Category.comp_id _).trans
-      ((seqSMul_obj_map_homOfLE_succ a (K.X i) n).trans (Category.id_comp _).symm)
-  have htarget : (NatTrans.mapHomologicalComplex ((evaluation ℕᵒᵖ (ModuleCat.{v} A)).map
-        (homOfLE (Nat.le_succ n)).op) _).app
-          (((Functor.const ℕᵒᵖ).mapHomologicalComplex (.up ℤ)).obj K) ≫
-      (constComplexEvalIso n K).hom = (constComplexEvalIso (n + 1) K).hom ≫ 𝟙 K := by
-    ext i : 1
-    simp
-  -- Write the complex of towers as a mapping cone (`quotientTowerComplex_obj`), so that the lemmas
-  -- on mapping cones apply.
-  dsimp only [quotientTowerComplex, NatTrans.mappingConeFunctor, quotientTowerComplexEvalIso]
-  rw [Iso.trans_hom, Iso.trans_hom, Category.assoc,
-    mappingCone.mapHomologicalComplexIso_hom_naturality_assoc]
-  congr 1
-  refine (mappingCone.map_comp _ _ _ _ _ _ _ _ (evalSeqSMulIso_comm a n K)).symm.trans
-    (Eq.trans ?_ (mappingCone.map_comp _ _ _ _ _ (evalSeqSMulIso_comm a (n + 1) K) _ _ _))
-  -- `congr 1` closes the goals on the source and on the target with `hsource` and `htarget`.
-  congr 1
+  refine transition_comp_coneToConstEvalIso_hom (evalSeqSMulIso a n K) (evalSeqSMulIso_comm a n K)
+    (evalSeqSMulIso a (n + 1) K) (evalSeqSMulIso_comm a (n + 1) K) _ (a n • 𝟙 K) ?_
+    (prod_range_succ_smul_id_comp_id a n K)
+  ext i : 1
+  simp only [HomologicalComplex.comp_f, NatTrans.mapHomologicalComplex_app_f, evaluation_map_app,
+    evalSeqSMulIso_hom_f, HomologicalComplex.smul_f_apply, HomologicalComplex.id_f]
+  -- In degree `i` the tower is `(seqSMul a).obj (K.X i)`, by definition of
+  -- `Functor.mapHomologicalComplex`.
+  exact (Category.comp_id _).trans
+    ((seqSMul_obj_map_homOfLE_succ a (K.X i) n).trans (Category.id_comp _).symm)
 
 /-- The map from `K` to the homotopy limit, followed by the projection to the `n`-th level, is the
 inclusion of `K` into the mapping cone of `a₀ ⋯ aₙ₋₁ : K ⟶ K`. -/
@@ -260,29 +228,10 @@ theorem toHomotopyLimitQuotientTowerComplex_app_comp_quotientTowerComplexEvalIso
         (constComplexEvalIso n K).inv ≫
           (((evaluation ℕᵒᵖ (ModuleCat.{v} A)).obj (op n)).mapHomologicalComplex _).map
             ((quotientTowerComplexInr a).app K) := by
-    -- For modules: the constant family with value `x` has `n`-th coordinate `x`.
-    have hmodule (M : ModuleCat.{v} A) :
-        constLimIso.hom.app M ≫ (limι A).app _ ≫ (productπ A n).app _ = 𝟙 M := by
-      have hlinear : LinearMap.proj n ∘ₗ (lim ((Functor.const ℕᵒᵖ).obj M)).subtype ∘ₗ
-          constToLim M = LinearMap.id := LinearMap.ext fun x ↦ by
-        simp only [LinearMap.comp_apply, Submodule.subtype_apply, LinearMap.proj_apply,
-          constToLim_apply_coe, LinearMap.id_apply]
-      rw [constLimIso_hom_app, limι_app, productπ_app]
-      -- By definition (`ModuleCat.hom_comp`, `ModuleCat.hom_id`), the linear maps underlying the
-      -- two sides are those of `hlinear`.
-      exact ModuleCat.hom_ext hlinear
-    have hconst : (constLimComplexIso A).hom.app K ≫ (limComplexι A).app _ ≫
-        (NatTrans.mapHomologicalComplex (productπ A n) _).app _ =
-          (constComplexEvalIso n K).inv := by
-      ext i : 1
-      rw [HomologicalComplex.comp_f, HomologicalComplex.comp_f, constLimComplexIso_hom_app_f,
-        limComplexι_app_f, NatTrans.mapHomologicalComplex_app_f, constComplexEvalIso_inv_f]
-      -- In degree `i` the constant tower on `K` is the constant tower on `K.X i`, by definition of
-      -- `Functor.mapHomologicalComplex`.
-      exact hmodule (K.X i)
     rw [toHomotopyLimitQuotientTowerComplex_app, Category.assoc,
       homotopyLimitLift_comp_homotopyLimitFst_assoc, toLimQuotientTowerComplex_app, Category.assoc,
-      NatTrans.naturality_assoc, NatTrans.naturality, reassoc_of% hconst]
+      NatTrans.naturality_assoc, NatTrans.naturality,
+      reassoc_of% (constLimComplexIso_hom_app_comp_productπ K n)]
   rw [reassoc_of% h, Iso.inv_comp_eq,
     map_quotientTowerComplexInr_app_comp_quotientTowerComplexEvalIso_hom]
 
@@ -320,8 +269,7 @@ of the mapping cones of the `a₀ ⋯ aₙ₋₁ : K ⟶ K`. -/
 def derivedLimitQuotientTowerFactors :
     DerivedCategory.Q ⋙ derivedQuotientTower a ⋙ derivedLimit A ≅
       (quotientTowerComplex a ⋙ homotopyLimitFunctor A) ⋙ DerivedCategory.Q :=
-  Functor.isoWhiskerRight (derivedQuotientTowerFactors a) (derivedLimit A) ≪≫
-    Functor.isoWhiskerLeft (quotientTowerComplex a) (derivedLimitFactors A)
+  compDerivedLimitFactors (derivedQuotientTowerFactors a)
 
 /-- The inverse of `derivedLimitQuotientTowerFactors` in terms of the identifications for the
 derived limit and for the tower of derived quotients. -/
@@ -329,7 +277,7 @@ theorem derivedLimitQuotientTowerFactors_inv_app (K : CochainComplex (ModuleCat.
     (derivedLimitQuotientTowerFactors a).inv.app K =
       (derivedLimitFactors A).inv.app ((quotientTowerComplex a).obj K) ≫
         (derivedLimit A).map ((derivedQuotientTowerFactors a).inv.app K) :=
-  (rfl)
+  compDerivedLimitFactors_inv_app (derivedQuotientTowerFactors a) K
 
 /-- The natural map `M ⟶ Rlim (M / (a₀ ⋯ aₙ₋₁))` from an object of `D(A)` to the derived limit of
 its derived quotients. -/
@@ -386,7 +334,7 @@ theorem toDerivedLimitQuotientTower_app_comp_derivedLimitQuotientTowerπ
       Q.map (mappingCone.inr _) := by
   rw [← toHomotopyLimitQuotientTowerComplex_app_comp_quotientTowerComplexEvalIso_hom a n K,
     toDerivedLimitQuotientTower_app, derivedLimitQuotientTowerπ, derivedLimitπ_def]
-  simp [derivedLimitQuotientTowerFactors]
+  simp [derivedLimitQuotientTowerFactors_inv_app]
 
 end Derived
 

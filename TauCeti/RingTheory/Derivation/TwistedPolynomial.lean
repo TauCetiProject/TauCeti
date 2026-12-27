@@ -20,8 +20,9 @@ Let `(R, f ↦ f′)` be a commutative differential ring (Mathlib's `Differentia
 
 `T * a = a * T + a′`.
 
-It is the Ore extension `R[T; id, ∂]` (`TauCeti.OreExtension`) for the identity twist and the
-derivation of `R`, that is, the ring of linear differential operators with coefficients in `R`.
+It is the ring `Derivation.OperatorRing` of linear differential operators for the derivation of `R`,
+that is, the Ore extension `R[T; id, ∂]` (`TauCeti.OreExtension`) for the identity twist, and the
+multiplication rule is `Derivation.OperatorRing.X_mul_C`.
 
 A differential module `(V, D)` over `R` (`TauCeti.IsDifferentialModuleMap R D`) is the same thing as
 a left `R{T}`-module extending the `R`-module structure: `T` acts by `D`, and the Leibniz rule
@@ -54,7 +55,6 @@ left module over the twisted polynomials for `-∂`.
 
 ## Main definitions
 
-* `TauCeti.twistedDerivation R`: the derivation of `R` as a skew derivation for the identity twist.
 * `TauCeti.TwistedPolynomial R`: the twisted polynomial ring `R{T}`.
 * `TauCeti.IsDifferentialModuleMap.TwistedModule hD`: a differential module `(V, D)`, regarded as a
   left `R{T}`-module in which `T` acts by `D`.
@@ -67,7 +67,6 @@ left module over the twisted polynomials for `-∂`.
 
 ## Main results
 
-* `TauCeti.TwistedPolynomial.X_mul_C`: `T * a = a * T + a′`.
 * `TauCeti.TwistedPolynomial.isDifferentialModuleMap_X_smul`: `T` acts on every left `R{T}`-module
   by a differential module map.
 * `TauCeti.TwistedPolynomial.twistedEndHom_isDifferentialModuleMap_X_smul`: a left `R{T}`-module
@@ -105,30 +104,16 @@ section TwistedPolynomial
 
 variable (R : Type*) [CommRing R] [Differential R]
 
-/-- The derivation `f ↦ f′` of a differential ring, as a skew derivation for the identity twist. -/
-def twistedDerivation : SigmaDerivation (AlgHom.id ℤ R) :=
-  derivationLieAlgebra.toSigmaDerivation (derivationEquivDerivationLieAlgebra Differential.deriv)
-
-variable {R} in
-@[simp]
-theorem twistedDerivation_apply (a : R) : twistedDerivation R a = a′ := by
-  simp [twistedDerivation]
-
 /-- The ring `R{T}` of twisted polynomials over a differential ring `(R, f ↦ f′)`: the polynomials
 `∑ aᵢ Tⁱ` with left coefficients and the multiplication rule `T * a = a * T + a′`
-(`TauCeti.TwistedPolynomial.X_mul_C`). It is the Ore extension of `R` by its derivation, the ring of
+(`Derivation.OperatorRing.X_mul_C`). It is the Ore extension of `R` by its derivation, the ring of
 linear differential operators with coefficients in `R`. -/
 abbrev TwistedPolynomial : Type _ :=
-  OreExtension (AlgHom.id ℤ R) (twistedDerivation R)
+  (Differential.deriv : Derivation ℤ R R).OperatorRing
 
 namespace TwistedPolynomial
 
 variable {R}
-
-/-- **The commutation rule of twisted polynomials**: `T * a = a * T + a′`. -/
-theorem X_mul_C (a : R) :
-    (X : TwistedPolynomial R) * C a = C a * X + C a′ := by
-  rw [OreExtension.X_mul_C, AlgHom.id_apply, twistedDerivation_apply]
 
 variable {M : Type*} [AddCommGroup M] [Module (TwistedPolynomial R) M] [Module R M]
   [IsScalarTower R (TwistedPolynomial R) M]
@@ -140,7 +125,8 @@ theorem isDifferentialModuleMap_X_smul :
   leibniz f v := by
     -- Rewrite `T • (f • v)` as `(T * C f) • v` and apply the commutation rule.
     simp only [DistribSMul.toAddMonoidHom_apply]
-    rw [← C_smul (σ := AlgHom.id ℤ R) (δ := twistedDerivation R) f v, ← mul_smul, X_mul_C]
+    rw [← C_smul (σ := AlgHom.id ℤ R) (δ := Differential.deriv.toSigmaDerivation) f v, ← mul_smul,
+      Derivation.OperatorRing.X_mul_C]
     simp [add_smul, mul_smul, add_comm]
 
 /-- **The opposite ring of the twisted polynomials**: `R{T}ᵐᵒᵖ` is the twisted polynomial ring for
@@ -148,7 +134,8 @@ the derivation `-∂`, by the isomorphism fixing the coefficients and the variab
 products, so `op (a Tⁿ)` goes to `Tⁿ * a`, computed with `T * a = a * T - a′`: this is the formal
 adjoint of a linear differential operator, written with `T` in place of `-T`. -/
 def opRingEquiv :
-    (TwistedPolynomial R)ᵐᵒᵖ ≃+* OreExtension (AlgHom.id ℤ R) (-twistedDerivation R) :=
+    (TwistedPolynomial R)ᵐᵒᵖ ≃+*
+      OreExtension (AlgHom.id ℤ R) (-Differential.deriv.toSigmaDerivation) :=
   OreExtension.opRingEquiv (fun _ ↦ rfl) (fun _ ↦ rfl) fun _ ↦ by simp
 
 /-- The isomorphism with the opposite ring fixes the coefficients. -/

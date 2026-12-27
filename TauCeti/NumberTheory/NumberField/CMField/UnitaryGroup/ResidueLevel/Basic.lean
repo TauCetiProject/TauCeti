@@ -8,12 +8,11 @@ module
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.PrincipalLevel
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SplitPlace.Basic
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Residue
+public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Residue.Level
 import Mathlib.Topology.Algebra.Group.Units
 import TauCeti.Algebra.Group.Subgroup.Map
-import TauCeti.Algebra.Order.GroupWithZero.WithZeroInt
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Congruence.Kernel
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Lift
-import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Residue.Level
 import TauCeti.RingTheory.Valuation.ValuationSubring
 import TauCeti.Topology.Algebra.Group.OpenSubgroup.FiniteIndex
 
@@ -52,6 +51,9 @@ also contains every element of `K₀` that is trivial at all the `wᵢ`.
 
 ## Main results
 
+* `TauCeti.integralAdelicUnitaryGroup.residueProj_eq_map_integralAdelicUnitaryReduction`: at a
+  place `w` dividing `N`, the reduction at `w` is the reduction modulo `NÔ` followed by the residue
+  map `Ô ⧸ NÔ → k_w`.
 * `TauCeti.integralAdelicUnitaryGroup.residuePi_integralAdelicUnitaryGroupEquiv`: the reduction
   of an integral unitary matrix in `K₀` is its reduction as a matrix over `Ô`.
 * `TauCeti.integralAdelicUnitaryGroup.exists_mem_supportedOn_residuePi_eq`,
@@ -121,6 +123,18 @@ theorem residueProj_apply (w : HeightOneSpectrum (𝓞 E)) (g : integralAdelicUn
     residueProj E ι w g =
       GeneralLinearGroup.map (residue (w.adicCompletionIntegers E)) (integralProj E ι w g) :=
   (rfl)
+
+/-- At a place `w` dividing `N`, the reduction at `w` factors through the reduction modulo `NÔ`:
+it is the reduction modulo `NÔ` followed by the residue map `Ô ⧸ NÔ → k_w`. -/
+theorem residueProj_eq_map_integralAdelicUnitaryReduction {N : Ideal (𝓞 E)}
+    {w : HeightOneSpectrum (𝓞 E)} (h : N ≤ w.asIdeal) (g : integralAdelicUnitaryGroup E ι) :
+    residueProj E ι w g = GeneralLinearGroup.map (w.quotientCompletedIdealResidue E h)
+      (integralAdelicUnitaryReduction E ι N g) := by
+  ext i j
+  rw [residueProj_apply, GeneralLinearGroup.map_apply, GeneralLinearGroup.map_apply,
+    integralAdelicUnitaryReduction_apply_apply, quotientCompletedIdealResidue_mk]
+  exact congrArg _ (Subtype.ext (by
+    rw [coe_integralProj_apply, FiniteAdeleRing.coe_integralProj_apply]))
 
 open FiniteAdeleRing in
 /-- The residue of an integral scalar matrix is the scalar matrix of the reduced idele. -/
@@ -477,15 +491,8 @@ theorem integralAdelicUnitaryGroup.residueProj_eq_one_of_mem_principalUnitaryLev
     {v : HeightOneSpectrum (𝓞 E)} (hN : N ≤ v.asIdeal) {g : finiteAdelicUnitaryGroup E ι}
     (hg : g ∈ principalUnitaryLevel E ι N) :
     residueProj E ι v ⟨g, principalUnitaryLevel_le_integralAdelicUnitaryGroup E ι N hg⟩ = 1 := by
-  refine residueProj_eq_one_iff.2 fun a b ↦ ?_
-  obtain ⟨h, hgh, hh⟩ := mem_principalUnitaryLevel_iff.1 hg
-  have hle := FiniteAdeleRing.valued_le_of_mem_completedIdeal (hN.trans (pow_one _).ge) (hh a b)
-  rw [Nat.cast_one] at hle
-  refine lt_one_iff_le_exp_neg_one.2 (Eq.trans_le ?_ hle)
-  rw [proj_apply, ← hgh, FiniteAdeleRing.integralGL_apply]
-  rcases eq_or_ne a b with rfl | hab
-  · simp
-  · simp [one_apply_ne hab]
+  rw [residueProj_eq_map_integralAdelicUnitaryReduction hN,
+    integralAdelicUnitaryReduction_eq_one_iff.2 hg, map_one]
 
 /-- **`K_H` contains the principal level of every ideal contained in all the `wᵢ`**: an element
 congruent to `1` modulo `NÔ` has components congruent to `1` modulo the maximal ideal at every

@@ -12,13 +12,16 @@ public import Mathlib.RingTheory.DiscreteValuationRing.Basic
 public import Mathlib.RingTheory.LocalRing.ResidueField.Defs
 public import Mathlib.RingTheory.AdicCompletion.Basic
 public import Mathlib.RingTheory.Jacobson.Radical
+public import TauCeti.Algebra.Module.ProjectiveCover.Basic
 public import TauCeti.RepresentationTheory.BaseChange
 public import TauCeti.RingTheory.KrullSchmidt.Indecomposable
 import Mathlib.LinearAlgebra.FreeModule.PID
 import Mathlib.RingTheory.LocalRing.ResidueField.Basic
 import TauCeti.Algebra.Module.Projective.Reduction.Lift
+import TauCeti.Algebra.Module.ProjectiveCover.Existence
 import TauCeti.Algebra.MonoidAlgebra.Basic
 import TauCeti.Algebra.MonoidAlgebra.Jacobson
+import TauCeti.RepresentationTheory.AsModule
 import TauCeti.RepresentationTheory.OfModule
 import TauCeti.RepresentationTheory.Subrepresentation
 import TauCeti.RingTheory.Ideal.Operations
@@ -63,6 +66,8 @@ reduction `𝔽₂[C₂]`, the projective cover of the trivial module.
 * `TauCeti.exists_representation_projective_nonempty_equiv_baseChange_ofModule'`: every finitely
   generated projective `k[G]`-module is the reduction of a projective representation of `G` on an
   `O`-lattice.
+* `TauCeti.exists_representation_projective_isProjectiveCover`: every finitely generated
+  `k[G]`-module has a projective cover that is the reduction of such a representation.
 
 ## References
 
@@ -338,6 +343,26 @@ theorem exists_representation_projective_nonempty_equiv_baseChange_ofModule'
   exact ⟨n, X, _root_.Representation.ofModule' (k := O) (G := G) X, inferInstance, inferInstance,
     .of_equiv (Representation.ofModule'AsModuleEquiv X).symm,
     ⟨baseChangeEquivOfReduction hf hfker ((IsLocalRing.mem_maximalIdeal ϖ).mpr hϖ.not_isUnit)⟩⟩
+
+/-- **Projective covers lift to `O`-lattices.** For a complete discrete valuation ring `O` with
+residue field `k` and a finite group `G`, every finitely generated `k[G]`-module `M` has a
+projective cover by the reduction `k ⊗_O W` of a representation `ρ` of `G` on a free `O`-module `W`
+of finite rank whose `O[G]`-module is projective. -/
+theorem exists_representation_projective_isProjectiveCover (M : Type*) [AddCommGroup M]
+    [Module (IsLocalRing.ResidueField O)[G] M] [Module.Finite (IsLocalRing.ResidueField O)[G] M] :
+    ∃ (n : ℕ) (W : Submodule O[G] (Fin n → O[G])) (ρ : _root_.Representation O G W),
+      Module.Free O W ∧ Module.Finite O W ∧ Module.Projective O[G] ρ.asModule ∧
+      ∃ q : (_root_.Representation.baseChange (IsLocalRing.ResidueField O) ρ).asModule
+        →ₗ[(IsLocalRing.ResidueField O)[G]] M, IsProjectiveCover q := by
+  obtain ⟨P, hP⟩ := exists_isProjectiveCover_of_finite (IsLocalRing.ResidueField O)
+    (IsLocalRing.ResidueField O)[G] M
+  have := hP.projective
+  have : Module.Finite (IsLocalRing.ResidueField O)[G] P := IsProjectiveCover.finite (P := P) hP
+  obtain ⟨n, W, ρ, hfree, hfin, hproj, ⟨e⟩⟩ :=
+    exists_representation_projective_nonempty_equiv_baseChange_ofModule' (O := O) (G := G) P
+  exact ⟨n, W, ρ, hfree, hfin, hproj, _, hP.comp_linearEquiv
+    ((Representation.asModuleLinearEquivOfEquiv e).trans
+      (Representation.ofModule'AsModuleEquiv (k := IsLocalRing.ResidueField O) (G := G) P))⟩
 
 end Lattice
 

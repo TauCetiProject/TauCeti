@@ -6,8 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Data.List.Chain
+public import Mathlib.SetTheory.Cardinal.Finite
 public import TauCeti.Combinatorics.Enumerative.IncidenceAlgebra.GeometricInverse
 import Mathlib.Order.RelSeries
+import Mathlib.Data.List.ChainOfFn
+import TauCeti.Order.Interval.Finset.Basic
 
 /-!
 # Powers of a zero-diagonal incidence function as sums over strict chains
@@ -15,7 +18,9 @@ import Mathlib.Order.RelSeries
 In a locally finite partial order, `TauCeti.strictChains a b m` is the finite set of strictly
 increasing lists `[a₀, a₁, …, a_m]` with `a₀ = a` and `a_m = b`; such a chain has `m` steps
 (`TauCeti.mem_strictChains`). It is finite because every entry lies in the interval `[a, b]`,
-even when the order itself is infinite.
+even when the order itself is infinite. For a relation contained in `<`, the chains whose steps all
+lie in it may also be counted as sequences indexed by `Fin (m + 1)`
+(`TauCeti.card_filter_strictChains_eq_natCard`).
 
 For an incidence function `f` with zero diagonal, the `m`th power of `f` in the incidence
 algebra expands as a sum over these chains of the products of `f` along their steps
@@ -126,6 +131,37 @@ theorem le_of_mem_strictChains {a b : α} {m : ℕ} {l : List α}
     obtain ⟨c, hc, l', hl', -⟩ := mem_strictChains_succ.1 hl
     exact (mem_Ioc.1 hc).1.le.trans (ih hl')
 
+/-- A strict chain with `m` steps from `a` to `b` has `m + 1` elements in `[a, b]`, so there is
+none when `#[a, b] ≤ m`. -/
+theorem strictChains_eq_empty_of_card_le {a b : α} {m : ℕ} (hm : #(Icc a b) ≤ m) :
+    strictChains a b m = ∅ := by
+  induction m generalizing a with
+  | zero =>
+    have hab : a ≠ b := by
+      rintro rfl
+      simp at hm
+    rw [strictChains_zero, ite_eq_right hab]
+  | succ m ih =>
+    refine eq_empty_of_forall_notMem fun l hl => ?_
+    obtain ⟨c, hc, l', hl', -⟩ := mem_strictChains_succ.1 hl
+    obtain ⟨hac, hcb⟩ := mem_Ioc.1 hc
+    have := card_Icc_lt_card_Icc_left (hac.le.trans hcb) hac le_rfl
+    simp [ih (a := c) (by omega)] at hl'
+
+/-- The elements of a strict chain from `a` to `b` lie in the interval `[a, b]`. -/
+theorem mem_Icc_of_mem_strictChains {a b x : α} {m : ℕ} {l : List α}
+    (hl : l ∈ strictChains a b m) (hx : x ∈ l) : x ∈ Icc a b := by
+  induction m generalizing a l with
+  | zero =>
+    obtain ⟨rfl, rfl⟩ := mem_strictChains_zero.1 hl
+    simpa using hx
+  | succ m ih =>
+    have hab := le_of_mem_strictChains hl
+    obtain ⟨c, hc, l', hl', rfl⟩ := mem_strictChains_succ.1 hl
+    rcases List.mem_cons.1 hx with rfl | hx
+    · exact left_mem_Icc.2 hab
+    · exact Icc_subset_Icc_left (mem_Ioc.1 hc).1.le (ih hl' hx)
+
 /-- A list is a strict chain with `m` steps from `a` to `b` exactly when it has `m + 1`
 entries, starts at `a`, ends at `b`, and is strictly increasing. -/
 theorem mem_strictChains {a b : α} {m : ℕ} {l : List α} :
@@ -231,6 +267,36 @@ theorem prod_zipWith_congr_of_mem_strictChains {R : Type*} [Monoid R] {f g : α 
     obtain ⟨c, hc, l', hl', rfl⟩ := mem_strictChains_succ.1 hl
     rw [prod_zipWith_cons_of_mem_strictChains f a hl',
       prod_zipWith_cons_of_mem_strictChains g a hl', h a c (mem_Ioc.1 hc).1, ih hl']
+
+/-- For a relation `r` contained in the strict order, there are as many strict chains with `m` steps
+from `a` to `b` whose steps all lie in `r` as sequences `a = x₀, x₁, …, x_m = b` with `r xᵢ xᵢ₊₁`
+for every `i`. -/
+theorem card_filter_strictChains_eq_natCard {r : α → α → Prop} [DecidableRel r]
+    (hr : ∀ a b, r a b → a < b) (m : ℕ) (a b : α) :
+    #{l ∈ strictChains a b m | l.IsChain r} = Nat.card {x : Fin (m + 1) → α //
+      x 0 = a ∧ x (Fin.last m) = b ∧ ∀ i : Fin m, r (x i.castSucc) (x i.succ)} := by
+  -- a sequence corresponds to the list of its entries
+  have hmem (x : Fin (m + 1) → α) : List.ofFn x ∈ {l ∈ strictChains a b m | l.IsChain r} ↔
+      x 0 = a ∧ x (Fin.last m) = b ∧ ∀ i : Fin m, r (x i.castSucc) (x i.succ) := by
+    have hchain (s : α → α → Prop) :
+        (List.ofFn x).IsChain s ↔ ∀ i : Fin m, s (x i.castSucc) (x i.succ) :=
+      List.isChain_ofFn.trans ⟨fun h i => h i (by omega), fun h i hi => h ⟨i, by omega⟩⟩
+    have hhead : (List.ofFn x).head? = some (x 0) := by simp
+    have hlast : (List.ofFn x).getLast? = some (x (Fin.last m)) := by
+      rw [List.ofFn_succ', List.concat_eq_append, List.getLast?_concat]
+    simp only [mem_filter, mem_strictChains, hchain, hhead, hlast, List.length_ofFn,
+      Option.some_inj, true_and]
+    exact ⟨fun ⟨⟨h0, hm, _⟩, h⟩ => ⟨h0, hm, h⟩,
+      fun ⟨h0, hm, h⟩ => ⟨⟨h0, hm, fun i => hr _ _ (h i)⟩, h⟩⟩
+  rw [← Nat.card_eq_finsetCard]
+  symm
+  refine Nat.card_eq_of_bijective (fun x => ⟨List.ofFn x.val, (hmem x).2 x.property⟩)
+    ⟨fun x y hxy => Subtype.ext (List.ofFn_injective (congrArg Subtype.val hxy)), fun ⟨l, hl⟩ => ?_⟩
+  have hlen : l.length = m + 1 := (mem_strictChains.1 (mem_filter.1 hl).1).1
+  obtain ⟨x, rfl⟩ : ∃ x : Fin (m + 1) → α, List.ofFn x = l :=
+    ⟨fun i => l[i], List.ext_getElem (by simp [hlen]) fun i _ _ => by
+      rw [List.getElem_ofFn, Fin.getElem_fin]⟩
+  exact ⟨⟨x, (hmem x).1 hl⟩, rfl⟩
 
 end TauCeti
 

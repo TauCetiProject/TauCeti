@@ -220,7 +220,7 @@ def derivedReductionCompletionIso (hf : f ∈ B⁰) :
         (singleFunctor _ 0).obj (ModuleCat.of (B ⧸ Ideal.span {f}) D) :=
   haveI := isIso_derivedExtendScalarsCounit_app_single.{w, w'} hf
     (N := ModuleCat.of B L.completion) (L.isSMulRegular_completion hf)
-  derivedExtendScalarsSingleIso.{u, w, w'} _ _ ≪≫
+  RingHom.derivedExtendScalarsSingleIso.{u, w, w'} _ _ 0 ≪≫
     (singleFunctor _ 0).mapIso L.extendScalarsCompletionIso
 
 /-- Under `derivedReductionCompletionIso`, the unit `Ê ⟶ Ê ⊗^L_B B/f` is the reduction map `Ê → D`,
@@ -241,8 +241,9 @@ theorem unit_app_comp_derivedReductionCompletionIso (hf : f ∈ B⁰) :
       L.extendScalarsCompletionIso.hom
   dsimp only [Functor.comp_map] at hn
   rw [derivedReductionCompletionIso, Iso.trans_hom, Functor.map_comp,
-    derivedExtendScalarsAdj_unit_app_comp_derivedExtendScalarsSingleIso_assoc, Functor.mapIso_hom,
-    ← hn, ← Functor.map_comp_assoc, completionReduction]
+    RingHom.derivedExtendScalarsSingleIso_hom,
+    RingHom.derivedExtendScalarsAdj_unit_app_comp_derivedExtendScalarsSingleHom_app_assoc,
+    Functor.mapIso_hom, ← hn, ← Functor.map_comp_assoc, completionReduction]
 
 /-- **Uniqueness of the completed étale lift, in terms of derived reductions.** Let `f` be a
 nonzerodivisor of `B` and `C` a commutative `B`-algebra which, placed in degree zero of `D(B)`, is

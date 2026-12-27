@@ -13,10 +13,10 @@ import Mathlib.Analysis.Normed.Lp.LpEquiv
 import TauCeti.Analysis.Normed.Lp.PiLp.ExponentComparison
 import TauCeti.MeasureTheory.Function.Lp.Iterated
 import TauCeti.MeasureTheory.Function.Lp.Norm
-import TauCeti.MeasureTheory.Function.Lp.Restriction
 import TauCeti.MeasureTheory.Function.StronglyMeasurable.Pi
 import TauCeti.MeasureTheory.Function.LpSeminorm.Lintegral
 import TauCeti.MeasureTheory.Function.LpSeminorm.Count
+import TauCeti.MeasureTheory.Integral.Bochner.Holder
 import TauCeti.MeasureTheory.Measure.Prod
 
 /-!
@@ -46,7 +46,9 @@ the finite `ℓᵖ` sum and the `Lᵖ` seminorm, including infinite values. Its 
 `MeasureTheory.eLpNorm_count_eLpNorm_mul_norm_eval_piLp` applies a scalar weight to the coordinate
 norms before taking the seminorms.
 The counting-measure seminorm of a finite family is its `PiLp` norm
-(`MeasureTheory.eLpNorm_count_eq_enorm_toLp`); for a sigma-indexed family, the `ℓᵖ` norm of
+(`MeasureTheory.eLpNorm_count_eq_enorm_toLp`). For a finite measure `μ`, it is the `PiLp` norm
+of the family rescaled by coefficients of norm `μ {i} ^ (1 / p)`, vanishing on null atoms
+(`MeasureTheory.eLpNorm_eq_enorm_toLp_smul`); for a sigma-indexed family, the `ℓᵖ` norm of
 its row norms is its `ℓᵖ` norm over all entries
 (`MeasureTheory.eLpNorm_count_enorm_toLp_sigma`). The counting-measure seminorm does not
 increase as the exponent increases, including `∞`
@@ -67,8 +69,8 @@ same hypotheses the slices identify `Lᵖ(μ ⊗ count)` linear-isometrically wi
 unitary `L²(Ω × ι) ≅ L²(Ω)^ι`.
 
 In the other direction, `TauCeti.norm_toLp_smul_setIntegral_le` bounds the `ℓᵖ` norm of the
-rescaled set integrals `(c i ∫_{A i} f)ᵢ` over pairwise disjoint cells `A i` by `‖f‖_p`, when
-`μ(A i) ^ (1 - 1 / p) ‖c i‖ ≤ 1`.
+rescaled set integrals `(c i ∫_{A i} f)ᵢ` over almost everywhere disjoint cells `A i` by `‖f‖_p`,
+when `μ(A i) ^ (1 - 1 / p) ‖c i‖ ≤ 1`.
 -/
 
 public noncomputable section
@@ -283,6 +285,46 @@ theorem eLpNorm_count_enorm_toLp_sigma {ι E : Type*} {κ : ι → Type*} [Finty
       simpa only [LinearIsometryEquiv.piLpCurry_apply, WithLp.ofLp_toLp, Sigma.curry.eq_unfold]
         using (LinearIsometryEquiv.piLpCurry ℤ p (fun _ _ ↦ E)).eNorm_map (WithLp.toLp p x)
 
+/-- For a finite measure with measurable singletons on a finite type, the seminorm of a finite
+family is the finite-product norm of the family rescaled by coefficients `c i` of norm
+`μ {i} ^ (1 / p)`, and zero on null atoms. -/
+theorem eLpNorm_eq_enorm_toLp_smul {ι 𝕜 E : Type*} [Fintype ι] [MeasurableSpace ι]
+    [MeasurableSingletonClass ι] [NormedField 𝕜] [SeminormedAddCommGroup E] [NormedSpace 𝕜 E]
+    {p : ℝ≥0∞} [Fact (1 ≤ p)] {μ : Measure ι} [IsFiniteMeasure μ] {c : ι → 𝕜}
+    (hc : ∀ i, ‖c i‖ = if μ {i} = 0 then 0 else μ.real {i} ^ p.toReal⁻¹) (f : ι → E) :
+    eLpNorm f p μ = ‖WithLp.toLp p fun i ↦ c i • f i‖ₑ := by
+  have hp0 : p ≠ 0 := (zero_lt_one.trans_le (Fact.out : 1 ≤ p)).ne'
+  have hc' (i : ι) : ‖c i‖ₑ = if μ {i} = 0 then 0 else μ {i} ^ p.toReal⁻¹ := by
+    rw [← ofReal_norm, hc i]
+    split_ifs
+    · simp
+    · rw [← ENNReal.ofReal_rpow_of_nonneg measureReal_nonneg (inv_nonneg.2 ENNReal.toReal_nonneg),
+        ofReal_measureReal]
+  rw [← eLpNorm_count_eq_enorm_toLp]
+  rcases eq_or_ne p ∞ with rfl | hp
+  · simp only [ENNReal.toReal_top, _root_.inv_zero, ENNReal.rpow_zero] at hc'
+    rw [eLpNorm_exponent_top .of_discrete, eLpNorm_exponent_top .of_discrete,
+      eLpNormEssSup_eq_iSup (fun i ↦ by simp) (fun i ↦ c i • f i)]
+    refine le_antisymm (eLpNormEssSup_le_of_ae_eNorm_bound (ae_iff_of_countable.2 fun i hi ↦ ?_))
+      (iSup_le fun i ↦ ?_)
+    · refine le_iSup_of_le i ?_
+      simp [eNorm_smul, hc', hi]
+    · rw [eNorm_smul, hc']
+      split_ifs with hi
+      · simp
+      · rw [one_mul]
+        exact ae_iff_of_countable.1 (eNorm_ae_le_eLpNormEssSup f μ) i hi
+  · have hr : 0 < p.toReal := ENNReal.toReal_pos hp0 hp
+    rw [eLpNorm_eq_lintegral_rpow_eNorm_toReal hp0 hp .of_discrete,
+      eLpNorm_eq_lintegral_rpow_eNorm_toReal hp0 hp .of_discrete, lintegral_fintype,
+      lintegral_fintype]
+    congr 1
+    refine Finset.sum_congr rfl fun i _ ↦ ?_
+    rw [eNorm_smul, ENNReal.mul_rpow_of_nonneg _ _ hr.le, hc', Measure.count_singleton, mul_one]
+    split_ifs with hi
+    · rw [hi, mul_zero, ENNReal.zero_rpow_of_pos hr, zero_mul]
+    · rw [← ENNReal.rpow_mul, inv_mul_cancel₀ hr.ne', ENNReal.rpow_one, mul_comm]
+
 /-- On a finite index type, the counting-measure seminorm does not increase when the
 exponent increases. The comparison includes the essential-supremum endpoint. -/
 theorem eLpNorm_count_le_of_exponent_le {ι E : Type*} [Finite ι] [MeasurableSpace ι]
@@ -419,20 +461,20 @@ open _root_.MeasureTheory
 
 variable {α F : Type*} [MeasurableSpace α] [NormedAddCommGroup F] {μ : Measure α} {p : ℝ≥0∞}
 
-/-- On pairwise disjoint measurable sets `A i` of finite measure, the set integrals `∫_{A i} f`,
-rescaled by scalars with `μ(A i) ^ (1 - 1 / p) ‖c i‖ ≤ 1`, form a family whose `ℓᵖ` norm is at
-most `‖f‖_p`, for `1 ≤ p ≤ ∞`. For `c i = μ(A i) ^ (1 / p - 1)` the coordinate on a cell of
-positive measure is the weighted average `μ(A i) ^ (1 / p) ⨍_{A i} f`; on a null cell the set
-integral, and hence the coordinate, is zero. -/
-theorem norm_toLp_smul_setIntegral_le [NormedSpace ℝ F] {𝕜 : Type*} [NormedField 𝕜]
-    [NormedSpace 𝕜 F] [Fact (1 ≤ p)] {ι : Type*} [Fintype ι] {A : ι → Set α}
-    (hA : ∀ i, MeasurableSet (A i)) (hμA : ∀ i, μ (A i) ≠ ∞)
-    (hd : Pairwise (Function.onFun Disjoint A)) {c : ι → 𝕜}
+/-- On null-measurable sets `A i` of finite measure that are pairwise disjoint up to null sets, the
+set integrals `∫_{A i} f`, rescaled by scalars with `μ(A i) ^ (1 - 1 / p) ‖c i‖ ≤ 1`, form a family
+whose `ℓᵖ` norm is at most `‖f‖_p`, for `1 ≤ p ≤ ∞`. For `c i = μ(A i) ^ (1 / p - 1)` the
+coordinate on a cell of positive measure is the weighted average `μ(A i) ^ (1 / p) ⨍_{A i} f`; on a
+null cell the set integral, and hence the coordinate, is zero. -/
+theorem norm_toLp_smul_setIntegral_le [NormedSpace ℝ F] {𝕜 : Type*} [SeminormedRing 𝕜]
+    [Module 𝕜 F] [IsBoundedSMul 𝕜 F] [Fact (1 ≤ p)] {ι : Type*} [Fintype ι] {A : ι → Set α}
+    (hA : ∀ i, NullMeasurableSet (A i) μ) (hμA : ∀ i, μ (A i) ≠ ∞)
+    (hd : Pairwise (Function.onFun (AEDisjoint μ) A)) {c : ι → 𝕜}
     (hc : ∀ i, μ.real (A i) ^ (1 - p.toReal⁻¹) * ‖c i‖ ≤ 1) (f : Lp F p μ) :
     ‖WithLp.toLp p fun i => c i • ∫ a in A i, f a ∂μ‖ ≤ ‖f‖ := by
   have hf := Lp.aestronglyMeasurable f
   have hle (i : ι) : ‖c i • ∫ a in A i, f a ∂μ‖ₑ ≤ eLpNorm f p (μ.restrict (A i)) :=
-    eNorm_smul_setIntegral_le Fact.out (hμA i) (hc i) hf.restrict
+    eNorm_smul_setIntegral_le Fact.out (hμA i) (hc i) f
   rcases eq_or_ne p ∞ with rfl | hp
   · rw [PiLp.norm_eq_ciSup]
     refine Real.iSup_le (fun i => ?_) (norm_nonneg f)
@@ -446,7 +488,7 @@ theorem norm_toLp_smul_setIntegral_le [NormedSpace ℝ F] {𝕜 : Type*} [Normed
         ≤ ∑ i, eLpNorm f p (μ.restrict (A i)) ^ p.toReal :=
           Finset.sum_le_sum fun i _ => ENNReal.rpow_le_rpow (hle i) hp'.le
       _ = ∫⁻ a in ⋃ i, A i, ‖f a‖ₑ ^ p.toReal ∂μ := by
-          rw [lintegral_iUnion hA hd, tsum_fintype]
+          rw [lintegral_iUnion₀ hA hd, tsum_fintype]
           exact Finset.sum_congr rfl fun i _ =>
             (lintegral_rpow_enorm_eq_eLpNorm_rpow hp₀ hp hf.restrict).symm
       _ ≤ ∫⁻ a, ‖f a‖ₑ ^ p.toReal ∂μ := setLIntegral_le_lintegral _ _

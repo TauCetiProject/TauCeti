@@ -5,9 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+import TauCeti.Analysis.Bochner.CharFun.Basic
 public import Mathlib.Probability.Distributions.Poisson.Basic
 public import TauCeti.Probability.Distributions.CompoundPoisson.Intensity
 public import TauCeti.Probability.InfinitelyDivisible.Exponent
+public import TauCeti.Probability.InfinitelyDivisible.LaplaceExponent
 
 /-!
 # The Lévy–Khintchine triplets of Poisson and compound Poisson laws
@@ -28,6 +30,8 @@ More generally, the compound Poisson law with finite jump measure `λ` has the t
 ## Main results
 
 * `TauCeti.LevyTriplet.exponent_poisson`: its exponent is `r (e^{iu} - 1)`.
+* `TauCeti.laplaceExponent_poisson`: its Laplace exponent is `r (1 - e^{-s})`: the jump `1` is
+  compensated exactly by the drift `r`.
 * `TauCeti.hasLevyTriplet_map_cast_poissonMeasure`: the Poisson law of mean `r` has triplet
   `(r, 0, r δ₁)`.
 * `TauCeti.hasLevyTriplet_poisson_iff`: a law has triplet `(r, 0, r δ₁)` iff it is the Poisson
@@ -151,14 +155,18 @@ theorem exponent_compoundPoisson (t : ℝ) :
 `c` and jump law `ν`. -/
 theorem exponent_compoundPoisson_smul (c : ℝ≥0) (ν : Measure ℝ) [IsProbabilityMeasure ν]
     (t : ℝ) : (compoundPoisson (c • ν)).exponent t = (c : ℝ) * (charFun ν t - 1) := by
-  have hint : Integrable (fun x : ℝ ↦ cexp (t * x * I)) ν :=
-    (integrable_const (1 : ℝ)).mono' (by fun_prop) (ae_of_all _ fun x ↦ by
-      rw [← ofReal_mul, norm_exp_ofReal_mul_I])
   rw [exponent_compoundPoisson, integral_smul_nnreal_measure,
-    integral_sub hint (integrable_const _), ← charFun_apply_real]
+    integral_sub (integrable_exp_mul_mul_I t) (integrable_const _), ← charFun_apply_real]
   simp [NNReal.smul_def, Complex.real_smul]
 
 end LevyTriplet
+
+/-- The Laplace exponent of the Poisson triplet `(r, 0, r δ₁)` is `r (1 - e^{-s})`: the drift `r`
+cancels the compensation of the jump `1`, which lies in `(0, 1]`. -/
+theorem laplaceExponent_poisson (r : ℝ≥0) (s : ℝ) :
+    laplaceExponent (LevyTriplet.poisson r) s = r * (1 - Real.exp (-s)) := by
+  simp [laplaceExponent_apply, Measure.restrict_smul, integral_smul_nnreal_measure,
+    setIntegral_dirac, NNReal.smul_def]
 
 /-- The Poisson law of mean `r`, pushed to `ℝ`, has the triplet `(r, 0, r δ₁)`. -/
 theorem hasLevyTriplet_map_cast_poissonMeasure (r : ℝ≥0) :

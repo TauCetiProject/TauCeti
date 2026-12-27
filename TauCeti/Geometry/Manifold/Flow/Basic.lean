@@ -38,6 +38,7 @@ compact set.
   `TauCeti.flowOf_of_notMem`.
 * `TauCeti.ordConnected_setOf_mem_flowDomain`: the times of the flow through a point form an
   interval, and `TauCeti.isLUB_setOf_mem_flowDomain_of_notMem` identifies a finite right endpoint.
+* `TauCeti.flowOf_mem_connectedComponent`: the flow keeps every point in its connected component.
 * `TauCeti.isMIntegralCurveAt_flowOf`: a trajectory is an integral curve near every time in its
   domain.
 * `TauCeti.mfderiv_flowOf_trajectory_apply`, `TauCeti.mfderiv_flowOf_trajectory_zero_apply`: the
@@ -207,6 +208,21 @@ it is defined. -/
 theorem uIcc_subset_setOf_mem_flowDomain {v : (x : M) → TangentSpace I x} {t : ℝ} {x : M}
     (ht : (t, x) ∈ flowDomain v) : uIcc 0 t ⊆ {s | (s, x) ∈ flowDomain v} :=
   (ordConnected_setOf_mem_flowDomain v x).uIcc_subset (mem_flowDomain_zero_of_mem ht) ht
+
+/-- The maximal flow keeps every point in its connected component. At a time of the flow domain,
+the point and its image lie on a common integral curve; at any other time the flow takes the junk
+value `x`. No hypothesis on `M` or `v` is needed. -/
+theorem flowOf_mem_connectedComponent (v : (x : M) → TangentSpace I x) (t : ℝ) (x : M) :
+    flowOf v t x ∈ connectedComponent x := by
+  by_cases ht : (t, x) ∈ flowDomain v
+  · obtain ⟨γ, a, b, hγ, rfl, h0, htab, hγt⟩ :=
+      exists_isMIntegralCurveOn_maximalIntegralCurve_eq (mem_flowDomain.1 ht)
+    rw [flowOf_apply, hγt]
+    exact (isPreconnected_uIcc.image γ (hγ.continuousOn.mono
+      (ordConnected_Ioo.uIcc_subset h0 htab))).subset_connectedComponent
+      ⟨0, left_mem_uIcc, rfl⟩ ⟨t, right_mem_uIcc, rfl⟩
+  · rw [flowOf_of_notMem ht]
+    exact mem_connectedComponent
 
 /-- If a trajectory is defined on `(0, b)` with `0 < b` but not at `b`, then `b` is the least
 upper bound of its flow-domain times. -/
@@ -752,11 +768,10 @@ theorem mvfderiv_apply_eq_of_comp_flowOf_eventuallyEq
     {F : M → ℝ} {x : M} (hF : MDifferentiableAt I 𝓘(ℝ) F x)
     (heq : (F ∘ fun s ↦ flowOf v s x) =ᶠ[𝓝 0] fun s ↦ Real.exp s * F x) :
     mvfderiv I F x (v x) = F x := by
-  have hcurve := hasDerivAt_comp_flowOf hv (mem_flowDomain_zero (hv x))
-    (by rwa [flowOf_zero v])
-  rw [flowOf_zero v] at hcurve
-  refine hcurve.unique (HasDerivAt.congr_of_eventuallyEq ?_ heq)
-  simpa using (Real.hasDerivAt_exp 0).mul_const (F x)
+  have hγ := isMIntegralCurveAt_flowOf hv (mem_flowDomain_zero (hv x))
+  have h := hγ.mvfderiv_apply_eq_smul_of_eventuallyEq_exp_smul (g := F) (a := 1)
+  simp only [flowOf_zero, sub_zero, one_mul, smul_eq_mul] at h
+  exact (congrArg (fun y ↦ mvfderiv I F y (v y)) (flowOf_zero v x)).symm.trans (h hF heq)
 
 /-- **A function translated by a flow has unit derivative along the field.** If `F` is
 differentiable at `x` and `F(φ_s x) = F(x) + s` for `s` near `0`, then `dF(v) = 1` at `x`. -/

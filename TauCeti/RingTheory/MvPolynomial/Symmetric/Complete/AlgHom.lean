@@ -7,6 +7,7 @@ module
 
 public import Mathlib.RingTheory.AlgebraicIndependent.Defs
 public import Mathlib.RingTheory.MvPolynomial.Symmetric.FundamentalTheorem
+public import TauCeti.RingTheory.MvPolynomial.Symmetric.Complete.Basic
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.VarSeq
 import Mathlib.RingTheory.MvPolynomial.Tower
 import Mathlib.Tactic.LinearCombination
@@ -81,8 +82,8 @@ theorem hsymmAlgHom_apply (p : MvPolynomial (Fin n) R) :
 /-- `hsymmAlgHom σ R n` sends the variable `i` to `h_{i+1}`. -/
 @[simp]
 theorem hsymmAlgHom_X (i : Fin n) :
-    (hsymmAlgHom σ R n (X i) : MvPolynomial σ R) = hsymm σ R (i + 1) := by
-  simp [hsymmAlgHom_apply]
+    hsymmAlgHom σ R n (X i) = symmetricHsymm σ R (i + 1) :=
+  Subtype.ext (by simp [hsymmAlgHom_apply])
 
 end CommSemiring
 

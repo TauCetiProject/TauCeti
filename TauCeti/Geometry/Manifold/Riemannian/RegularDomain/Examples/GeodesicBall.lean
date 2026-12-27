@@ -33,7 +33,8 @@ the superlevel sets (`TauCeti.isStrictlyConvexBoundary_geodesicBallSublevel`). B
 is not enough for this: on the unit sphere the normal radius at `p` is `π`, but the geodesic sphere
 of radius `R` is strictly concave from the superlevel sets only for `R < π/2`. What is needed is
 that the Hessian of `d(p, ·)²`, which is `2 g` at `p`, stays positive definite. This holds on every
-small enough normal ball (`TauCeti.Manifold.exists_isNormalDomain_ball_norm_sq_le_hessian_dist_sq`),
+small enough normal ball
+(`TauCeti.Manifold.exists_isNormalDomain_ball_mul_norm_sq_le_hessian_dist_sq`),
 so every point is the centre of a normal ball `B(p, r)` on which the level sets of `d(p, ·)²` are
 strictly concave from the superlevel sets away from `p`
 (`TauCeti.exists_isNormalDomain_ball_isStrictlyConcaveLevelSetOn_dist_sq`). For such `r` and
@@ -115,9 +116,10 @@ through every point other than `p` is strictly concave from the superlevel sets.
 theorem exists_isNormalDomain_ball_isStrictlyConcaveLevelSetOn_dist_sq (p : M) :
     ∃ r > 0, IsNormalDomain I M p (Metric.ball 0 r) ∧
       IsStrictlyConcaveLevelSetOn I (fun x ↦ dist p x ^ 2) (Metric.ball p r \ {p}) := by
-  obtain ⟨r, hr, h, hH⟩ := exists_isNormalDomain_ball_norm_sq_le_hessian_dist_sq (I := I) p
+  obtain ⟨r, hr, h, hH⟩ :=
+    exists_isNormalDomain_ball_mul_norm_sq_le_hessian_dist_sq (I := I) p one_lt_two
   exact ⟨r, hr, h, isStrictlyConcaveLevelSetOn_dist_sq_of_hessian_bound h
-    fun q hq ↦ hH q (Metric.mem_ball'.1 hq)⟩
+    fun q hq v ↦ by simpa using hH q (Metric.mem_ball'.1 hq) v⟩
 
 section Sublevel
 
@@ -273,10 +275,12 @@ theorem exists_pos_isNormalDomain_ball_compactSpace_isStrictlyConvexBoundary_geo
         (W := ⟨Metric.ball p r, Metric.isOpen_ball⟩) h subset_rfl subset_rfl hR.ne' hn
       IsStrictlyConvexBoundary n {z : (⟨Metric.ball p r, Metric.isOpen_ball⟩ : Opens M) |
         dist p (z : M) ^ (2 : ℕ) ≤ R ^ (2 : ℕ)} := by
-  obtain ⟨r, hr, hh⟩ := hK.exists_pos_isNormalDomain_ball_norm_sq_le_hessian_dist_sq (I := I)
+  obtain ⟨r, hr, hh⟩ :=
+    hK.exists_pos_isNormalDomain_ball_mul_norm_sq_le_hessian_dist_sq (I := I) one_lt_two
   refine ⟨r, hr, fun p hp ↦ ?_⟩
   obtain ⟨h, hH⟩ := hh p hp
-  have hconc := isStrictlyConcaveLevelSetOn_dist_sq_of_hessian_bound h hH
+  have hconc := isStrictlyConcaveLevelSetOn_dist_sq_of_hessian_bound h
+    fun q hq v ↦ by simpa using hH q hq v
   exact ⟨h, fun R hR hRr ↦
     ⟨compactSpace_geodesicBallSublevel h (Metric.closedBall_subset_ball hRr) hR.le
       (Metric.closedBall_subset_ball hRr),

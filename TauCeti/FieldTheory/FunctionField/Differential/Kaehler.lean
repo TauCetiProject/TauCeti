@@ -88,7 +88,7 @@ noncomputable section
 
 namespace TauCeti
 
-open Module Polynomial KaehlerDifferential
+open Module Polynomial _root_.KaehlerDifferential
 
 open scoped IntermediateField nonZeroDivisors
 

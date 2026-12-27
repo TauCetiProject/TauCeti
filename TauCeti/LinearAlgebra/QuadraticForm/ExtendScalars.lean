@@ -71,6 +71,10 @@ derived from this characterization. Anisotropy is not preserved in general: the 
 * `QuadraticForm.map_extendScalars`, `QuadraticForm.map_polar_extendScalars`: algebra
   homomorphisms carry values and polar pairings of the extension to `L` to those of the extension
   to their codomain.
+* `QuadraticMap.Represents.map_algHom`, `QuadraticMap.Represents.map_of_isFractionRing`: a value
+  of the extension to `L` is carried to a value of the extension to `M` by an algebra homomorphism
+  `L →ₐ[K] M`, and a value `h ∈ A` of the extension to a model `L` of the fraction ring of `A` to
+  a value `f h` of the extension to a field `F`, along any injective algebra map `f : A →ₐ[K] F`.
 * `QuadraticForm.natDegree_extendScalars_le`, `QuadraticForm.natDegree_polar_extendScalars_le`:
   over the polynomial ring `K[X]`, the value of the extension at a polynomial vector of degree at
   most `D` has degree at most `2 D`, and the polar pairing of polynomial vectors of degrees at most
@@ -316,6 +320,29 @@ theorem map_polar_extendScalars {M : Type*} [CommRing M] [Algebra K M]
     f (polar (extendScalars L Q) x y) = polar (extendScalars M Q) (f ∘ x) (f ∘ y) := by
   have hadd : f ∘ (x + y) = f ∘ x + f ∘ y := funext fun i ↦ map_add f (x i) (y i)
   simp only [polar, map_sub, map_extendScalars, hadd]
+
+variable {L} in
+/-- An algebra homomorphism `L →ₐ[K] M` carries values of the extension of `Q` to `L` to values of
+its extension to `M`. -/
+theorem _root_.QuadraticMap.Represents.map_algHom {M : Type*} [CommRing M] [Algebra K M]
+    {Q : QuadraticForm K (ι → K)} {a : L} (ha : (extendScalars L Q).Represents a)
+    (f : L →ₐ[K] M) : (extendScalars M Q).Represents (f a) := by
+  obtain ⟨v, rfl⟩ := (represents_iff _ _).1 ha
+  exact (represents_iff _ _).2 ⟨f ∘ v, (map_extendScalars L Q f v).symm⟩
+
+variable {L} in
+/-- A value `h ∈ A` of the extension of `Q` to a model `L` of the fraction ring of `A` maps, along
+any injective `K`-algebra map `f : A →ₐ[K] F` into a field, to a value of the extension of `Q`
+to `F`. -/
+theorem _root_.QuadraticMap.Represents.map_of_isFractionRing {A : Type*} [CommRing A]
+    [Algebra K A] [Algebra A L] [IsScalarTower K A L] [IsFractionRing A L] {F : Type*} [Field F]
+    [Algebra K F] {Q : QuadraticForm K (ι → K)} {h : A}
+    (hv : (extendScalars L Q).Represents (algebraMap A L h)) {f : A →ₐ[K] F}
+    (hf : Function.Injective f) : (extendScalars F Q).Represents (f h) := by
+  have hφ := hv.map_algHom (IsLocalization.liftAlgHom (M := nonZeroDivisors A)
+    fun y ↦ IsFractionRing.isUnit_map_of_injective hf y)
+  rwa [IsLocalization.liftAlgHom_apply, IsLocalization.lift_eq, AlgHom.toRingHom_eq_coe,
+    RingHom.coe_coe] at hφ
 
 /-- The value of the extension of `Q` to the polynomial ring `K[X]` at a polynomial vector of
 degree at most `D` has degree at most `2 D`. -/

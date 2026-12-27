@@ -24,11 +24,11 @@ a finite locally free sheaf `Y`, it is
 
 ## Main definitions
 
-* `CategoryTheory.Adjunction.tensorIdentity`: the tensor identity.
+* `CategoryTheory.Adjunction.tensorIdentityIso`: the tensor identity.
 
 ## Main results
 
-* `CategoryTheory.Adjunction.homEquiv_symm_tensorIdentity_hom_app`: the tensor identity is the
+* `CategoryTheory.Adjunction.homEquiv_symm_tensorIdentityIso_hom_app`: the tensor identity is the
   transpose of `L (Y ⊗ R N) ≅ L Y ⊗ L (R N) ⟶ L Y ⊗ N`.
 
 ## References
@@ -56,7 +56,7 @@ variable {C D : Type*} [Category* C] [Category* D] [MonoidalCategory C] [Monoida
 /-- **The tensor identity.** For a monoidal functor `L` with right adjoint `R` and an object `Y`
 with right dual `Y'`, `Y ⊗ R N ≅ R (L Y ⊗ N)`, naturally in `N`. It is the conjugate of the
 isomorphism `L Y' ⊗ L M ≅ L (Y' ⊗ M)`. -/
-def tensorIdentity : R ⋙ tensorLeft Y ≅ tensorLeft (L.obj Y) ⋙ R :=
+def tensorIdentityIso : R ⋙ tensorLeft Y ≅ tensorLeft (L.obj Y) ⋙ R :=
   letI := L.mapExactPairing Y Y'
   conjugateIsoEquiv ((tensorLeftAdjunction Y Y').comp adj)
     (adj.comp (tensorLeftAdjunction (L.obj Y) (L.obj Y'))) (Functor.Monoidal.commTensorLeft L Y')
@@ -65,8 +65,8 @@ def tensorIdentity : R ⋙ tensorLeft Y ≅ tensorLeft (L.obj Y) ⋙ R :=
 `L (Y ⊗ R N) ≅ L Y ⊗ L (R N) ⟶ L Y ⊗ N`. In particular it does not depend on the right dual
 `Y'`. -/
 @[simp]
-theorem homEquiv_symm_tensorIdentity_hom_app (N : C) :
-    (adj.homEquiv (Y ⊗ R.obj N) (L.obj Y ⊗ N)).symm ((adj.tensorIdentity Y Y').hom.app N) =
+theorem homEquiv_symm_tensorIdentityIso_hom_app (N : C) :
+    (adj.homEquiv (Y ⊗ R.obj N) (L.obj Y ⊗ N)).symm ((adj.tensorIdentityIso Y Y').hom.app N) =
       Functor.OplaxMonoidal.δ L Y (R.obj N) ≫ L.obj Y ◁ adj.counit.app N := by
   let := L.mapExactPairing Y Y'
   let t := tensorLeftAdjunction (L.obj Y) (L.obj Y')
@@ -77,7 +77,7 @@ theorem homEquiv_symm_tensorIdentity_hom_app (N : C) :
   have hn := t.counit.naturality (adj.counit.app N)
   rw [Adjunction.comp_counit_app, Adjunction.comp_counit_app,
     Functor.Monoidal.commTensorLeft_hom_app] at h
-  rw [tensorIdentity, conjugateIsoEquiv_apply_hom, Adjunction.homEquiv_counit,
+  rw [tensorIdentityIso, conjugateIsoEquiv_apply_hom, Adjunction.homEquiv_counit,
     Adjunction.homEquiv_counit, Adjunction.homEquiv_counit, Functor.map_comp, Functor.map_comp,
     Category.assoc, Category.assoc]
   refine h.trans ?_
