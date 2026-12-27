@@ -8,6 +8,7 @@ module
 public import TauCeti.RepresentationTheory.Smooth.FinitelyPresented
 import TauCeti.RepresentationTheory.Smooth.CompactInduction.FiniteKernel
 import TauCeti.RingTheory.Artinian.FiniteLength
+import TauCeti.Topology.Algebra.Group.OpenSubgroup.FiniteIndex
 
 /-!
 # Exact sequences of finitely presented smooth representations
@@ -124,8 +125,10 @@ private theorem exists_lift [IsNoetherianRing A] {U : OpenSubgroup G} (hU : IsCo
   have hπv (v : Fin n → A) : π v = Fintype.linearCombination A w v := rfl
   have hπ : Function.Surjective π :=
     LinearMap.range_eq_top.1 ((Fintype.range_linearCombination A w).trans hw)
+  have : (U' : Subgroup G).IsFiniteRelIndex U :=
+    Subgroup.isFiniteRelIndex_of_isOpen_of_isCompact U'.isOpen hU
   obtain ⟨F, hF, hFs, hFk⟩ := IntertwiningMap.exists_compactInduction_surjective_of_surjective hπ
-    (IsNoetherian.noetherian _) U.isOpen U'.isOpen hU
+    (IsNoetherian.noetherian _) U.isOpen U'.isOpen
   let μ : IntertwiningMap (trivial A (U' : Subgroup G) (Fin n → A))
       (σ.comp (U' : Subgroup G).subtype) :=
     (Fintype.linearCombination A m).intertwiningMap_of_isIntertwiningMap _ _
@@ -133,11 +136,8 @@ private theorem exists_lift [IsNoetherianRing A] {U : OpenSubgroup G} (hU : IsCo
   have hμv (v : Fin n → A) : μ v = Fintype.linearCombination A m v := rfl
   let T := μ.compactInductionLift U'.isOpen
   refine ⟨U', n, F, T, hFs, hFk, IntertwiningMap.compactInduction_ext U'.isOpen fun v hv ↦ ?_⟩
-  rw [← compactInductionUnit_apply U'.isOpen v hv, IntertwiningMap.comp_apply,
-    IntertwiningMap.comp_apply, hF, IntertwiningMap.compactInductionLift_apply_compactInductionUnit,
-    hμv, hπv, Fintype.linearCombination_apply, Fintype.linearCombination_apply, map_sum, map_sum,
-    map_sum]
-  simp [e, hm]
+  rw [← compactInductionUnit_apply U'.isOpen v hv]
+  simp [T, hF, hμv, hπv, Fintype.linearCombination_apply, e, hm]
 
 /-- **Kernels of surjections onto finitely presented representations are of finite type.** Over a
 Noetherian ring, a surjection onto a finitely presented representation from a smooth

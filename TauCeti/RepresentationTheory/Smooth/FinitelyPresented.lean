@@ -10,6 +10,7 @@ import TauCeti.Algebra.Module.Torsion.Basic
 import TauCeti.RepresentationTheory.Smooth.CompactInduction.FiniteKernel
 import TauCeti.RingTheory.Artinian.FiniteLength
 import TauCeti.RingTheory.Artinian.Torsion
+import TauCeti.Topology.Algebra.Group.OpenSubgroup.FiniteIndex
 
 /-!
 # Finitely presented smooth representations
@@ -218,9 +219,11 @@ theorem IsFinitelyPresented.exists_forall_le_surjective (h : IsFinitelyPresented
   have : IsNoetherian A W.obj.V := (isFiniteLength_iff_isNoetherian_isArtinian.1 hW).1
   let τ : Representation A (U' : Subgroup G) W.obj.V := W.obj.ρ.comp (Subgroup.inclusion hle)
   have : IsSmooth τ := IsSmooth.comp (continuous_inclusion hle)
+  have : (U' : Subgroup G).IsFiniteRelIndex U :=
+    Subgroup.isFiniteRelIndex_of_isOpen_of_isCompact U'.isOpen hU
   obtain ⟨F, -, hF, hFk⟩ := IntertwiningMap.exists_compactInduction_surjective_of_surjective
     (τ := W.obj.ρ) (π := IntertwiningMap.id τ) Function.surjective_id
-    (IsNoetherian.noetherian _) U.isOpen U'.isOpen hU
+    (IsNoetherian.noetherian _) U.isOpen U'.isOpen
   exact ⟨TauCeti.SmoothRep.of τ, hW, p.comp F, hp.comp hF,
     IntertwiningMap.finite_asModule_ker_comp (V := τ.compactInduction.toSubmodule)
       (W := W.obj.ρ.compactInduction.toSubmodule) hF hFk hpk⟩
