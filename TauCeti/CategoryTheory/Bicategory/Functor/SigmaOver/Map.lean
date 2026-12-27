@@ -249,9 +249,9 @@ lemma mapStrongTrans_naturality_hom_toNatTrans_app {T T' : LocallyDiscrete Cᵒ�
 section Functoriality
 
 /-! The functors on fibres of `𝟙 F` and `η ≫ θ` agree with the identity and with the composite of
-the functors of `η` and `θ` only by definition, as do the objects in the types of the morphisms below.
-So the identities and associativities of composites in this section are given as terms, where `rw`
-would not find them. -/
+the functors of `η` and `θ` only by definition, as do the objects in the types of the morphisms
+below. So the identities and associativities of composites in this section are given as terms, where
+`rw` would not find them. -/
 
 variable {F'' : LocallyDiscrete (Over S)ᵒᵖ ⥤ᵖ Cat.{v', max v u'}} (θ : F' ⟶ F'')
 
