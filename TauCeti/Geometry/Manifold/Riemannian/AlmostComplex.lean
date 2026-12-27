@@ -55,6 +55,8 @@ smooth differential forms:
   `-J.toEndomorphism.realAlternatingDerivation`.
 * `TauCeti.SmoothAlmostComplexStructure.inner_almostComplexStructureAt_almostComplexStructureAt`:
   fibrewise orthogonality of `J.almostComplexStructureAt x` for an orthogonal `J`.
+* `TauCeti.SmoothAlmostComplexStructure.norm_apply`: an orthogonal `J` preserves the norms of
+  tangent vectors.
 * `TauCeti.SmoothAlmostComplexStructure.IsCompatibleOrientation.exists_frame` and
   `TauCeti.SmoothAlmostComplexStructure.IsCompatibleOrientation.inner_apply_apply`: fibrewise
   unitary frames and orthogonality for metric- and orientation-compatible smooth almost complex
@@ -286,6 +288,15 @@ theorem tangentLinearIsometryEquiv_apply (J : SmoothAlmostComplexStructure I M)
     (hJ : ∀ (x : M) (u v : TangentSpace I x), ⟪J x u, J x v⟫ = ⟪u, v⟫) (x : M)
     (v : TangentSpace I x) : J.tangentLinearIsometryEquiv hJ x v = J x v := by
   simp [tangentLinearIsometryEquiv]
+
+omit [FiniteDimensional ℝ E] in
+/-- A fibrewise orthogonal smooth almost complex structure preserves the norms of tangent
+vectors. -/
+@[simp]
+theorem norm_apply (J : SmoothAlmostComplexStructure I M)
+    (hJ : ∀ (x : M) (u v : TangentSpace I x), ⟪J x u, J x v⟫ = ⟪u, v⟫) (x : M)
+    (v : TangentSpace I x) : ‖J x v‖ = ‖v‖ := by
+  simpa using (J.tangentLinearIsometryEquiv hJ x).norm_map v
 
 omit [FiniteDimensional ℝ E] in
 /-- The isometries of an orthogonal almost complex structure square to `-1`. -/

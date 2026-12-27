@@ -12,10 +12,11 @@ public import Mathlib.Topology.Algebra.ContinuousMonoidHom
 import Mathlib.FieldTheory.Galois.Profinite
 import Mathlib.Topology.Algebra.OpenSubgroup
 import TauCeti.FieldTheory.Galois.FiniteOrbit
-import TauCeti.GroupTheory.GroupAction.Orbit.Card
 import TauCeti.FieldTheory.Galois.IsGaloisGroup
 import TauCeti.GroupTheory.GroupAction.Effective
+import TauCeti.GroupTheory.GroupAction.Orbit.Card
 import TauCeti.Topology.Algebra.GroupAction.Discrete
+import TauCeti.Topology.LocallyConstant.SeparatesPoints
 
 /-!
 # Profinite Galois groups
@@ -132,13 +133,15 @@ theorem of_isOpen_stabilizer (Γ Ω : Type*) [Group Γ] [TopologicalSpace Γ] [I
     [CompactSpace Γ] [Field Ω] [MulSemiringAction Γ Ω] [FaithfulSMul Γ Ω]
     (h : ∀ x : Ω, IsOpen (stabilizer Γ x : Set Γ)) :
     IsProfiniteGaloisGroup Γ (FixedPoints.subfield Γ Ω) Ω := by
-  -- Two different group elements differ at a point, and a fibre of its orbit map separates them.
-  have : TotallySeparatedSpace Γ := totallySeparatedSpace_iff_exists_isClopen.mpr fun g g' hne ↦ by
+  have : TotallySeparatedSpace Γ := by
+    apply LocallyConstant.totallySeparatedSpace_of_separatesPoints
+      (S := Set.range fun x : Ω ↦ (⟨fun g ↦ g • x,
+        isLocallyConstant_smul_of_isOpen_stabilizer (h x)⟩ : LocallyConstant Γ Ω))
+    intro g g' hne
     obtain ⟨x, hx⟩ : ∃ x : Ω, g • x ≠ g' • x := by
       by_contra! H
       exact hne (FaithfulSMul.eq_of_smul_eq_smul H)
-    exact ⟨{k | k • x = g • x},
-      (isLocallyConstant_smul_of_isOpen_stabilizer (h x)).isClopen_fiber _, rfl, hx.symm⟩
+    exact ⟨fun g : Γ ↦ g • x, ⟨_, Set.mem_range_self x, LocallyConstant.coe_mk _ _⟩, hx⟩
   have : IsGaloisGroup Γ (FixedPoints.subfield Γ Ω) Ω :=
     { faithful := inferInstance
       commutes := inferInstance

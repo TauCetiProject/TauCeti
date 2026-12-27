@@ -11,6 +11,7 @@ public import TauCeti.Geometry.Symplectic.Floer.Cap.ThricePuncturedSphere
 import TauCeti.Geometry.Manifold.DifferentialForm.Integration.Cylinder.Reflection
 import TauCeti.Geometry.Symplectic.Floer.Cap.Smoothing
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Annulus
+import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Chart.Center
 import TauCeti.MeasureTheory.Integral.IntegralEqImproper
 
 /-!
@@ -106,6 +107,8 @@ therefore has area `area κ₀ + area κ₁ + ∫_S u^* φ`
 
 * `TauCeti.Floer.exists_isSmoothBasedCap_pairOfPantsInputLoop`: the loop of a smooth pair of pants
   at height `0` of an input end has a smooth cap when the asymptotic loop is contractible.
+* `TauCeti.Floer.exists_isSmoothBasedCap_pairOfPantsInputLoop_of_contMDiff`: the input loops of a
+  smooth map of the whole plane have smooth based caps.
 * `TauCeti.Floer.RawCap.tendsto_rectangleIntegral_pairOfPantsOutputHomotopy`: the integrals over
   the output end converge to the change of area of the glued cap.
 * `TauCeti.Floer.RawCap.area_transportAlong_pairOfPantsOutputHomotopy`,
@@ -532,6 +535,15 @@ theorem exists_isSmoothBasedCap_pairOfPantsInputLoop {u : ℝ × ℝ → M}
     (contDiff_const.prodMk contDiff_id)).contMDiff fun t ↦ ?_
   exact endChart_mem_thricePuncturedSphereReal_of_neg_log_two_lt (by
     simpa using Real.log_pos one_lt_two)
+
+/-- **Smooth caps of the input loops of a map of the plane.** For a smooth map `u` of the plane the
+loop of `u` at height `0` of an input end `q` has a smooth based cap: it contracts to the value of
+`u` at the pole of the end, along the circles around the pole. -/
+theorem exists_isSmoothBasedCap_pairOfPantsInputLoop_of_contMDiff {u : ℝ × ℝ → M}
+    (hu : ContMDiff 𝓘(ℝ, ℝ × ℝ) I ∞ u) {q : Puncture} (hq : q ≠ .inf) :
+    ∃ v, IsSmoothBasedCap I (pairOfPantsInputLoop hu.continuous.continuousOn hq) v :=
+  exists_isSmoothBasedCap_pairOfPantsInputLoop hu.contMDiffOn hq
+    (tendsto_comp_endChart_of_continuousAt hu.continuous.continuousAt) (Path.Homotopic.refl _)
 
 end InputLoop
 

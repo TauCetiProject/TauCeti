@@ -9,16 +9,19 @@ public import Mathlib.Algebra.CharP.Algebra
 public import Mathlib.FieldTheory.Fixed
 public import Mathlib.FieldTheory.Perfect
 public import Mathlib.GroupTheory.QuotientGroup.Defs
+public import Mathlib.RingTheory.LocalRing.ResidueField.Ideal
 import Mathlib.Algebra.CharP.Lemmas
 import Mathlib.Tactic.LinearCombination
+import TauCeti.Algebra.CharP.Lemmas
 import TauCeti.Algebra.Group.PowMonoidHom
-
 import TauCeti.RingTheory.Perfect.Action
+import TauCeti.RingTheory.Perfect.Basic
 
 /-!
-# Perfect fraction fields, simple roots and imperfect fields
+# Perfect fraction fields and residue fields, simple roots and imperfect fields
 
 The fraction field of a perfect ring is perfect: `a / b = (a ^ (1 / p) / b ^ (1 / p)) ^ p`.
+The same holds for its residue fields at prime ideals.
 
 Over a perfect field irreducible polynomials are separable, so their roots in any domain over the
 field are simple.
@@ -37,6 +40,7 @@ units have finitely many classes modulo `p`-th powers is therefore perfect. This
 perfectness of residue fields is deduced from finiteness of power classes.
 
 * `IsFractionRing.perfectRing`: the fraction field of a perfect ring is perfect.
+* `Ideal.perfectRing_residueField`: the residue field of a perfect ring at a prime ideal is perfect.
 * `FixedPoints.perfectField_subfield`: the fixed subfield of an action on a perfect field is
   perfect.
 * `Irreducible.nodup_aroots`: an irreducible polynomial over a perfect field has no repeated roots.
@@ -60,6 +64,18 @@ theorem IsFractionRing.perfectRing (R : Type*) {K : Type*} [CommRing R] [Field K
     refine ⟨algebraMap R K ((frobeniusEquiv R p).symm a) /
       algebraMap R K ((frobeniusEquiv R p).symm b), ?_⟩
     simp only [frobenius_def, div_pow, ← map_pow (algebraMap R K), frobeniusEquiv_symm_pow_p]
+
+/-- The residue field of a perfect ring of exponential characteristic `p` at a prime ideal is
+perfect. -/
+instance Ideal.perfectRing_residueField {R : Type*} [CommRing R] (𝔭 : Ideal R) [𝔭.IsPrime] (p : ℕ)
+    [hp : ExpChar R p] [PerfectRing R p] : PerfectRing 𝔭.ResidueField p := by
+  cases hp with
+  | zero => exact PerfectRing.one _
+  | prime hp =>
+    have : Fact p.Prime := ⟨hp⟩
+    have : CharP (R ⧸ 𝔭) p := TauCeti.charP_of_ringHom_of_prime (Ideal.Quotient.mk 𝔭) p
+    have : PerfectRing (R ⧸ 𝔭) p := (inferInstance : 𝔭.IsPrime).isRadical.perfectRing_quotient p
+    exact IsFractionRing.perfectRing (R ⧸ 𝔭) p
 
 /-- **The fixed subfield of an action by ring endomorphisms on a perfect field is perfect.** -/
 instance FixedPoints.perfectField_subfield {G F : Type*} [Monoid G] [Field F]
@@ -106,10 +122,8 @@ theorem perfectField_of_finite_quotient_range_powMonoidHom {k : Type*} [Field k]
   have hinj : Function.Injective fun c : k ↦
       (Units.mk0 (a + c ^ p) (hne c) : kˣ ⧸ (powMonoidHom p : kˣ →* kˣ).range) := by
     intro c d hcd
-    obtain ⟨z, hz'⟩ := (powMonoidHom_range_mk_eq_one_iff_exists_pow p
-      (Units.mk0 (a + d ^ p) (hne d) / Units.mk0 (a + c ^ p) (hne c))).1
-      (by rw [QuotientGroup.mk_div, div_eq_one.mpr hcd.symm])
-    rw [Units.val_div_eq_div_val, Units.val_mk0, Units.val_mk0, eq_div_iff (hne c)] at hz'
+    obtain ⟨z, hz'⟩ := powMonoidHom_range_mk_eq_mk_iff_exists_pow_mul.1 hcd
+    rw [Units.val_mk0, Units.val_mk0] at hz'
     -- If `z ≠ 1`, then `a = ((d - z c) / (z - 1)) ^ p`.
     have hz1 : (z : k) = 1 := by
       by_contra hz1
