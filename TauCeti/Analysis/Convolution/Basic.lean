@@ -15,6 +15,7 @@ import Mathlib.MeasureTheory.Integral.Prod
 import Mathlib.MeasureTheory.Measure.Haar.Unique
 import TauCeti.MeasureTheory.Function.Lp.Norm
 import TauCeti.MeasureTheory.Integral.Bochner.ContinuousLinearMap
+import TauCeti.MeasureTheory.Integral.Bochner.MeanZero
 import TauCeti.MeasureTheory.Integral.Dilation
 import TauCeti.MeasureTheory.Group.Prod
 
@@ -948,26 +949,16 @@ theorem norm_convolution_le_of_integral_eq_zero (L : E →L[𝕜] E' →L[𝕜] 
     (hf0 : ∫ t, f t ∂μ = 0) (hf : Function.support f ⊆ Metric.ball 0 R)
     (hg : ∀ x ∈ Metric.ball x₀ R, dist (g x) z₀ ≤ w) :
     ‖(f ⋆[L, μ] g) x₀‖ ≤ (‖L‖ * ∫ t, ‖f t‖ ∂μ) * w := by
-  rcases le_or_gt R 0 with hR | hR
-  · have hf' : f = 0 := by simpa [Metric.ball_eq_empty.2 hR] using hf
-    simp [hf']
-  have hw : 0 ≤ w := dist_nonneg.trans (hg x₀ (Metric.mem_ball_self hR))
   rw [convolution_def]
-  -- A non-integrable integrand gives the value `0`.
-  by_cases hi : Integrable (fun t ↦ L (f t) (g (x₀ - t))) μ
-  swap
-  · rw [integral_undef hi, norm_zero]
-    positivity
   have h0 : ∫ t, L (f t) z₀ ∂μ = 0 := by
     by_cases hF : CompleteSpace F
     · simpa only [ContinuousLinearMap.flip_apply, hf0, map_zero] using
         (L.flip z₀).integral_comp_comm hif
     · exact integral_of_not_completeSpace hF
-  have hsub : ∫ t, L (f t) (g (x₀ - t)) ∂μ = ∫ t, L (f t) (g (x₀ - t) - z₀) ∂μ := by
-    simp only [map_sub]
-    have hi0 : Integrable (fun t ↦ L (f t) z₀) μ := (L.flip z₀).integrable_comp hif
-    rw [integral_sub hi hi0, h0, sub_zero]
-  rw [hsub, ← integral_const_mul, ← integral_mul_const]
+  have hi0 : Integrable (fun t ↦ L (f t) z₀) μ := (L.flip z₀).integrable_comp hif
+  rw [← integral_sub_eq_left_of_integral_eq_zero (fun t ↦ L (f t) (g (x₀ - t))) hi0 h0]
+  simp only [← map_sub]
+  rw [← integral_const_mul, ← integral_mul_const]
   refine norm_integral_le_of_norm_le ((hif.norm.const_mul _).mul_const _) (.of_forall fun t ↦ ?_)
   by_cases ht : f t = 0
   · simp [ht]
