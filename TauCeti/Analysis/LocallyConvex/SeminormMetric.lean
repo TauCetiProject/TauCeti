@@ -178,14 +178,8 @@ seminorms `p`, the uniformity of `E` is the uniformity of the pseudometric
 `(x, y) ↦ p.frechetSeminorm (-x + y)` of `AddGroupSeminorm.toSeminormedAddCommGroup`. -/
 theorem uniformity_eq_frechetSeminorm [UniformSpace E] [IsUniformAddGroup E]
     (hp : WithSeminorms p) :
-    𝓤 E = @uniformity E p.frechetSeminorm.toSeminormedAddCommGroup.toUniformSpace := by
-  refine hp.hasBasis_uniformity_frechetSeminorm.eq_of_same_basis ?_
-  let := p.frechetSeminorm.toSeminormedAddCommGroup
-  convert Metric.uniformity_basis_dist (X := E) using 3 with ε
-  ext xy
-  -- The norm of `AddGroupSeminorm.toSeminormedAddCommGroup` is the seminorm itself.
-  rw [dist_eq_norm]
-  rfl
+    𝓤 E = @uniformity E p.frechetSeminorm.toSeminormedAddCommGroup.toUniformSpace :=
+  p.frechetSeminorm.uniformity_eq_of_hasBasis_nhds_zero hp.hasBasis_frechetSeminorm_lt
 
 /-- The **Fréchet metric** of a countable family of seminorms inducing the topology of a uniform
 additive group `E`: the seminormed additive group structure on `E` with norm

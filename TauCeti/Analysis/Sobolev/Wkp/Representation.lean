@@ -143,12 +143,9 @@ private theorem setIntegral_kernelL_ae_eq_of_ne_top
     simp [hΩ] at hx
   have hsΩ : tsupport ψ ⊆ Ω := fun y hy ↦ (hstar y hy).mem hΩ
   obtain ⟨M, hM⟩ := hψ.continuous.bounded_above_of_compact_support hc
-  have hM0 : 0 ≤ M := (norm_nonneg _).trans (hM 0)
-  have hC : 0 ≤ (m ! : ℝ)⁻¹ * (M * diam (Ω : Set (EuclideanSpace ℝ ι)) ^
-      finrank ℝ (EuclideanSpace ℝ ι) / finrank ℝ (EuclideanSpace ℝ ι)) := by positivity
   -- The representation operator `D^(m+1) u ↦ (x ↦ ∫_Ω K(x, z) D^(m+1) u(z) dz)` on `Lᵖ(Ω)`.
   set T := integralOperatorLpOfRieszBound (μ := μ) Ω.isOpen.measurableSet hb (kernelL ψ m) p
-    (aestronglyMeasurable_kernelL hψ.continuous.measurable _) (α := (m : ℝ) + 1) (by positivity) hC
+    (aestronglyMeasurable_kernelL hψ.continuous.measurable _) (α := (m : ℝ) + 1) (by positivity)
     (norm_kernelL_le hb hM hsΩ)
   have hT : ∀ g, ⇑(T g) =ᵐ[μ.restrict Ω] fun x ↦ ∫ z in Ω, kernelL ψ m x z (g z) ∂μ :=
     fun g ↦ coeFn_integralOperatorLpOfRieszBound g

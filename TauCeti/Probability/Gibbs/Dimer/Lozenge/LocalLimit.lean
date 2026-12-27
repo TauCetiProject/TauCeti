@@ -14,7 +14,7 @@ import TauCeti.Combinatorics.Tiling.Lozenge.PartitionFunction
 import TauCeti.Combinatorics.Tiling.Lozenge.Region.Window
 import TauCeti.MeasureTheory.Constructions.Cylinder.FullShift
 import TauCeti.MeasureTheory.Measure.ProbabilityMeasure.Basic
-import TauCeti.Probability.UniformSampling
+import TauCeti.Probability.Distributions.Uniform.Finite.Basic
 
 /-!
 # Local convergence and local limits of uniform measures on tilings
@@ -73,6 +73,8 @@ proving invariance, and identifying the limit, is the content of Aggarwal's univ
 * `TauCeti.localConvergence_iff_tendsto`, `TauCeti.localConvergence_zero_iff_tendsto`: local
   convergence of probability measures is weak convergence of the translated measures.
 * `TauCeti.localConvergence_iff_forall_tendsto_true`: the criterion by correlation functions.
+* `TauCeti.LocalConvergence.tendsto_real_setOf_forall_eq_true`: local convergence gives convergence
+  of the probabilities that finitely many edges all occur.
 * `TauCeti.localConvergence_zero_iff`: around the origin, local convergence is convergence of the
   cylinder masses.
 * `TauCeti.exists_localConvergence`, `TauCeti.exists_strictMono_localConvergence`: local limits of
@@ -126,6 +128,20 @@ theorem localConvergence_zero_iff :
     LocalConvergence l μ (fun _ => 0) ν ↔ ∀ (E : Finset TriEdge) (σ : TriEdge → Bool),
       Tendsto (fun k => μ k {ω | ∀ e ∈ E, ω e = σ e}) l (𝓝 (ν {ω | ∀ e ∈ E, ω e = σ e})) := by
   simp only [localConvergence_iff, zero_vadd]
+
+/-- **Local convergence gives convergence of correlations**: if the local statistics of `μ k` around
+`v k` converge to a finite measure `ν`, then for every finite family of edges `e i` the probability
+under `μ k` that all the translated edges `v k +ᵥ e i` occur converges to the probability under `ν`
+that all the `e i` occur. -/
+theorem LocalConvergence.tendsto_real_setOf_forall_eq_true [IsFiniteMeasure ν]
+    (h : LocalConvergence l μ v ν) {κ : Type*} [Finite κ] (e : κ → TriEdge) :
+    Tendsto (fun k => (μ k).real {ω | ∀ i, ω (v k +ᵥ e i) = true}) l
+      (𝓝 (ν.real {ω | ∀ i, ω (e i) = true})) := by
+  classical
+  have := Fintype.ofFinite κ
+  simpa only [Finset.forall_mem_image, Finset.mem_univ, true_implies, measureReal_def,
+    Function.comp_def] using
+    (ENNReal.tendsto_toReal (measure_ne_top ν _)).comp (h (Finset.univ.image e) fun _ => true)
 
 /-- The mass of a cylinder under the translate `τ_{−w *} μ` of a measure is the mass under `μ` of
 the translated cylinder. -/

@@ -46,6 +46,10 @@ instance the holonomy of a flat bundle, `p_𝔷` maps vectors fixed by `Ad ∘ �
 ## Main definitions
 
 * `TauCeti.Lie.centerProjection`: the projection `p_𝔷` of `𝔤` onto its centre along `[𝔤, 𝔤]`.
+* `TauCeti.Lie.centerSubmodule`: the centre `𝔷` as a subspace of the model space of `G`, a normed
+  space.
+* `TauCeti.Lie.toCenterSubmodule`: the projection `p_𝔷` as a map onto that normed space.
+* `TauCeti.Lie.centerCoord`: the coordinates of `p_𝔷 X` in a basis of the centre.
 
 ## Main results
 
@@ -161,6 +165,80 @@ theorem adjointContinuousLinearMap_centerProjection_adjointContinuousLinearMap_i
       (centerProjection I G (adjointContinuousLinearMap (I := I) g⁻¹ z)) = z := by
   rw [centerProjection_adjointContinuousLinearMap, centerProjection_apply_eq_self_iff.2 hz,
     adjointContinuousLinearMap_adjointContinuousLinearMap_inv]
+
+/-! ### The centre as a normed space -/
+
+variable (I G) in
+/-- The **centre `𝔷` of the Lie algebra, as a subspace of the model space** `E` of the group. It
+carries the norm of `E`, so it can serve as a space of coefficients for differential forms. -/
+def centerSubmodule : Submodule ℝ E :=
+  (center ℝ (GroupLieAlgebra I G)).toSubmodule
+
+omit [CompactSpace G] in
+variable (I G) in
+theorem centerSubmodule_def :
+    centerSubmodule I G = (center ℝ (GroupLieAlgebra I G)).toSubmodule :=
+  (rfl)
+
+omit [CompactSpace G] in
+@[simp]
+theorem mem_centerSubmodule {X : E} :
+    X ∈ centerSubmodule I G ↔ (X : GroupLieAlgebra I G) ∈ center ℝ (GroupLieAlgebra I G) :=
+  Iff.rfl
+
+variable (I G) in
+/-- The projection `p_𝔷` onto the centre of the Lie algebra of a compact Lie group, as a continuous
+linear map from the model space onto the normed space `𝔷`. -/
+def toCenterSubmodule : E →L[ℝ] centerSubmodule I G :=
+  (centerProjection I G).codRestrict _ centerProjection_apply_mem_center
+
+@[simp]
+theorem coe_toCenterSubmodule (X : E) :
+    (toCenterSubmodule I G X : E) = centerProjection I G X :=
+  (rfl)
+
+@[simp]
+theorem toCenterSubmodule_coe (X : centerSubmodule I G) : toCenterSubmodule I G X = X :=
+  Subtype.ext (centerProjection_apply_eq_self_iff.2 X.property)
+
+/-- The **`i`-th coordinate of the central part** in a basis `z` of the centre `𝔷`: the continuous
+linear form `X ↦ zᵢ(p_𝔷 X)` on the model space. -/
+def centerCoord {ι : Type*} (z : Module.Basis ι ℝ (centerSubmodule I G)) (i : ι) : E →L[ℝ] ℝ :=
+  (LinearMap.toContinuousLinearMap (z.coord i)).comp (toCenterSubmodule I G)
+
+theorem centerCoord_def {ι : Type*} (z : Module.Basis ι ℝ (centerSubmodule I G)) (i : ι) :
+    centerCoord z i =
+      (LinearMap.toContinuousLinearMap (z.coord i)).comp (toCenterSubmodule I G) :=
+  (rfl)
+
+@[simp]
+theorem centerCoord_apply {ι : Type*} (z : Module.Basis ι ℝ (centerSubmodule I G)) (i : ι)
+    (X : E) : centerCoord z i X = z.repr (toCenterSubmodule I G X) i :=
+  (rfl)
+
+section Invariant
+
+variable (hZ : ∀ (g : G), ∀ X ∈ center ℝ (GroupLieAlgebra I G),
+  adjointContinuousLinearMap (I := I) g X = X)
+include hZ
+
+/-- When the adjoint action fixes the centre, for instance for a connected group
+(`TauCeti.Lie.adjointContinuousLinearMap_apply_eq_self_of_mem_center`), the projection onto the
+centre is invariant under the adjoint action. -/
+theorem toCenterSubmodule_adjointContinuousLinearMap (g : G) (X : E) :
+    toCenterSubmodule I G (adjointContinuousLinearMap (I := I) g X) = toCenterSubmodule I G X :=
+  Subtype.ext <| (coe_toCenterSubmodule _).trans <|
+    ((centerProjection_adjointContinuousLinearMap g X).trans
+      (hZ g _ (centerProjection_apply_mem_center X))).trans (coe_toCenterSubmodule X).symm
+
+/-- When the adjoint action fixes the centre, the coordinates of the central part are invariant
+under the adjoint action. -/
+theorem centerCoord_adjointContinuousLinearMap {ι : Type*}
+    (z : Module.Basis ι ℝ (centerSubmodule I G)) (i : ι) (g : G) (X : E) :
+    centerCoord z i (adjointContinuousLinearMap (I := I) g X) = centerCoord z i X :=
+  congrArg (z.coord i) (toCenterSubmodule_adjointContinuousLinearMap hZ g X)
+
+end Invariant
 
 /-! ### Invariant forms and the projection onto the centre -/
 

@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Category.CommAlgCat.ProjectiveSpace
+public import TauCeti.Algebra.Category.CommAlgCat.ProjectiveSpace.LinearProjection
 public import TauCeti.RingTheory.NoetherNormalization.GaloisClosure
 public import TauCeti.RingTheory.TestRing
 import TauCeti.RingTheory.Ideal.Maps
@@ -14,12 +14,13 @@ import TauCeti.RingTheory.IntegralClosure.AbsolutelyIntegrallyClosed.LiftNearPri
 /-!
 # The cone locus of linear forms in projective space and its Galois cover
 
-Let `k` be a commutative ring, `g : ι → L` a tuple in a `k`-algebra `L` and `Λ : κ → ι → k`
-linear forms. The *cone locus* `TauCeti.CommAlgCat.projSpace.coneLocus Λ g` is the subfunctor of
-projective space `projSpace k ι` of the points `[v]` such that `v` lies on the cone of `g`, some
-entry of `v` is a unit and the values `TauCeti.evalForms Λ v` of the forms generate the unit
-ideal. The forms give a map `coneProjection Λ g` from the cone locus to `projSpace k κ`,
-`[v] ↦ [Λ v]`.
+Let `k` be a commutative ring, `g : ι → L` a tuple in a `k`-algebra `L` and `Λ : κ → ι → k` linear
+forms. The *cone locus* `TauCeti.CommAlgCat.projSpace.coneLocus Λ g` is the subfunctor of projective
+space `projSpace k ι` of the points `[v]` such that `v` lies on the cone of `g`, some entry of `v`
+is a unit and the values `TauCeti.evalForms Λ v` of the forms generate the unit ideal. It lies in
+the domain of the linear projection of `Λ` (`coneLocus_le_linearProjectionDomain`), so the linear
+projection `TauCeti.CommAlgCat.projSpace.linearProjection Λ` restricts to a map `coneProjection Λ g`
+from the cone locus to `projSpace k κ`, `[v] ↦ [Λ v]`.
 
 A Galois closure `Γ` of `Λ` at `g` (`TauCeti.IsNoetherNormalization.GaloisClosure`) gives the
 *Galois cover* `galoisCover Γ`, with one map `galoisCoverToCone Γ σ` to the cone locus for each
@@ -79,55 +80,29 @@ theorem mk_mem_coneLocus_iff {Λ : κ → ι → k} {g : ι → L} {A : CommAlgC
     · rw [Units.smul_def]
       exact hc.smul_right _
     · simpa [Units.smul_def] using u.isUnit.mul hi
-    · rw [Units.smul_def, evalForms_smul, Pi.smul_def, Set.range_smul, Ideal.span,
-        Submodule.span_smul_eq_of_isUnit _ _ u.isUnit]
-      exact hs
+    · exact (mk_mem_linearProjectionDomain_iff _).1
+        (h ▸ (mk_mem_linearProjectionDomain_iff hw).2 hs)
   · rintro ⟨hc, hu, hs⟩
     exact ⟨v, hv, rfl, hc, hu, hs⟩
 
-/-- The point `[Λ v]` of `projSpace k κ` for a point `[v]` of the cone locus; the component of
-`coneProjection`. -/
-private noncomputable def coneProjectionApp (Λ : κ → ι → k) (g : ι → L) (A : CommAlgCat.{w} k)
-    (x : (coneLocus Λ g).toFunctor.obj A) : (projSpace.{w} k κ).obj A :=
-  mk (evalForms Λ x.property.choose) x.property.choose_spec.choose_spec.2.2.2
+/-- The cone locus lies in the domain of the linear projection of `Λ`. -/
+theorem coneLocus_le_linearProjectionDomain (Λ : κ → ι → k) (g : ι → L) :
+    coneLocus Λ g ≤ linearProjectionDomain Λ := by
+  rintro A _ ⟨v, hv, rfl, -, -, hs⟩
+  exact (mk_mem_linearProjectionDomain_iff hv).2 hs
 
-private theorem coneProjectionApp_of_val_eq {Λ : κ → ι → k} {g : ι → L} {A : CommAlgCat.{w} k}
-    (x : (coneLocus Λ g).toFunctor.obj A) {v : ι → A} {hv : Ideal.span (Set.range v) = ⊤}
-    (hx : x.val = mk v hv) (hs : Ideal.span (Set.range (evalForms Λ v)) = ⊤) :
-    coneProjectionApp Λ g A x = mk (evalForms Λ v) hs := by
-  obtain ⟨u, hu⟩ := mk_eq_mk_iff_exists_units.mp
-    (x.property.choose_spec.choose_spec.1.trans hx)
-  refine mk_eq_mk_iff_exists_units.mpr ⟨u, ?_⟩
-  have h' := congrArg (evalForms Λ) hu
-  rw [Units.smul_def, evalForms_smul] at h'
-  rw [Units.smul_def]
-  exact h'
-
-/-- The projection `[v] ↦ [Λ v]` from the cone locus of `Λ` and `g` to `projSpace k κ`. -/
+/-- The projection `[v] ↦ [Λ v]` from the cone locus of `Λ` and `g` to `projSpace k κ`: the
+restriction of the linear projection of `Λ`. -/
 noncomputable def coneProjection (Λ : κ → ι → k) (g : ι → L) :
-    (coneLocus Λ g).toFunctor ⟶ projSpace.{w} k κ where
-  app A := TypeCat.ofHom (coneProjectionApp Λ g A)
-  naturality A B f := by
-    ext ⟨x, hx⟩
-    obtain ⟨v, hv, rfl, -, -, hs⟩ := id hx
-    have hs' : Ideal.span (Set.range (evalForms Λ (f.hom ∘ v))) = ⊤ := by
-      rw [evalForms_comp]
-      exact Ideal.span_range_comp_eq_top f.hom hs
-    have h₁ : coneProjectionApp Λ g B ((coneLocus Λ g).toFunctor.map f ⟨_, hx⟩) =
-        mk (evalForms Λ (f.hom ∘ v)) hs' :=
-      coneProjectionApp_of_val_eq _ (map_mk f v hv) hs'
-    have h₂ : coneProjectionApp Λ g A ⟨_, hx⟩ = mk (evalForms Λ v) hs :=
-      coneProjectionApp_of_val_eq _ rfl hs
-    refine h₁.trans (Eq.trans ?_ (congrArg ((projSpace.{w} k κ).map f) h₂).symm)
-    rw [map_mk]
-    exact mk_eq_mk_iff_exists_units.mpr ⟨1, by rw [one_smul, evalForms_comp]⟩
+    (coneLocus Λ g).toFunctor ⟶ projSpace.{w} k κ :=
+  Subfunctor.homOfLe (coneLocus_le_linearProjectionDomain Λ g) ≫ linearProjection Λ
 
 /-- The projection of the cone locus sends a point `x = [v]` to `[Λ v]`. -/
 theorem coneProjection_app_of_val_eq {Λ : κ → ι → k} {g : ι → L} {A : CommAlgCat.{w} k}
     (x : (coneLocus Λ g).toFunctor.obj A) {v : ι → A} {hv : Ideal.span (Set.range v) = ⊤}
     (hx : x.val = mk v hv) (hs : Ideal.span (Set.range (evalForms Λ v)) = ⊤) :
     (coneProjection Λ g).app A x = mk (evalForms Λ v) hs :=
-  coneProjectionApp_of_val_eq x hx hs
+  linearProjection_app_of_val_eq _ hx hs
 
 variable {Λ : κ → ι → k} {g : ι → L}
 

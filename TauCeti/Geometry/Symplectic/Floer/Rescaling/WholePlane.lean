@@ -9,7 +9,7 @@ public import TauCeti.Geometry.Symplectic.Floer.Compactness.Infinity
 public import TauCeti.Geometry.Symplectic.Floer.Rescaling.Soft
 public import TauCeti.Geometry.Symplectic.Floer.Rescaling.Threshold
 import TauCeti.Analysis.Complex.EquivRealProd
-import TauCeti.Analysis.Normed.Module.Ball.Rescale
+import TauCeti.Analysis.Normed.Module.Ball.Rescale.Basic
 import TauCeti.Geometry.Manifold.ExtChartAt.ClosedBall
 import TauCeti.Geometry.Symplectic.Floer.Manifold.Germ
 import TauCeti.MeasureTheory.Integral.Bochner.Set
@@ -602,9 +602,10 @@ theorem IsNondegenerate.exists_pos_forall_exists_tendsto_cocompact_rescale_subse
       (by linarith [mem_closedBall_zero_iff.1 (hZ1 hyZ)])))
   have hz₀ := mem_closedBall_self (x := z₀) hρ.le
   have hp₀ := mem_of_mem_nhds hC
+  have : T2Space M :=
+    .of_injective_continuous he_inj (continuous_iff_continuousAt.2 fun x ↦ (he x).continuousAt)
   obtain ⟨q, hq, hqC, hqhol⟩ := hω.exists_tendsto_cocompact_and_contMDiffOn_update_comp_inv J₀
-    (fun x ↦ hJ₀ x ▸ hJt p₀ hp₀ z₀ hz₀ x) he he_inj hc (fun x w ↦ hJ₀ x ▸ hJc p₀ hp₀ z₀ hz₀ x w)
-    (hvC.mono hext) (fun y hy ↦ hholJ₀ y (hext hy))
+    (fun x ↦ hJ₀ x ▸ hJt p₀ hp₀ z₀ hz₀ x) (hvC.mono hext) (fun y hy ↦ hholJ₀ y (hext hy))
     (funext (floerEnergyDensity_zero ω v) ▸ hintv.mono_set hext)
   obtain ⟨Zf, rfl⟩ := hZfin.exists_finset_coe
   exact ⟨φ, Zf, v, q, hφ, hZ1, hZc, hvC, hlim, hpt, hd, hholJ₀, hintv, hAv, hq,

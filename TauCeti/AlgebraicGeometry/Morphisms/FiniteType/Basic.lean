@@ -37,6 +37,10 @@ universe (`LocallyOfFiniteType.SpecMap_ulift_algebraMap`).
 field for every nonempty scheme locally of finite type over that field. Such points are used
 to represent field-valued Picard sections by line bundles after a finite extension.
 
+Mathlib's cancellation `locallyOfFiniteType_of_comp` is registered as an instance of
+`CategoryTheory.MorphismProperty.HasOfPostcompProperty`
+(`locallyOfFiniteType_hasOfPostcompProperty`).
+
 This complements Mathlib's `Scheme.Hom.closedPoints_subset_preimage_closedPoints` with the
 lifting direction, needed to compare rational and topological orbit images.
 
@@ -52,6 +56,11 @@ open CategoryTheory Topology
 namespace AlgebraicGeometry.Scheme.Hom
 
 universe u v
+
+/-- A morphism `f` of schemes is locally of finite type if `f ≫ g` is, for any `g`. -/
+instance _root_.AlgebraicGeometry.locallyOfFiniteType_hasOfPostcompProperty :
+    MorphismProperty.HasOfPostcompProperty @LocallyOfFiniteType.{u} ⊤ :=
+  ⟨fun f g _ (_ : LocallyOfFiniteType (f ≫ g)) ↦ locallyOfFiniteType_of_comp f g⟩
 
 section Chart
 

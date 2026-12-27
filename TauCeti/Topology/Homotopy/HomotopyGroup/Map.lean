@@ -197,6 +197,15 @@ theorem map_comp_map_of_comp_eq {g : C(Y, Z)} {f : C(X, Y)} {h : C(X, Z)} (hgf :
   subst hgf
   exact map_comp_map g hg f hf
 
+/-- Composition law for a commuting square: if `g ∘ f = g' ∘ f'`, then the composites of the maps
+induced by `f` and `g` and by `f'` and `g'` agree on homotopy classes. -/
+theorem map_map_of_comp_eq_comp {W : Type*} [TopologicalSpace W] {w : W} {f : C(W, X)}
+    {g : C(X, Z)} {f' : C(W, Y)} {g' : C(Y, Z)} (h : g.comp f = g'.comp f') (hg : g x = z)
+    (hf : f w = x) (hg' : g' y = z) (hf' : f' w = y) (a : HomotopyGroup N W w) :
+    map g hg (map f hf a) = map g' hg' (map f' hf' a) := by
+  rw [map_comp_apply, map_comp_apply]
+  exact map_congr h _ _ a
+
 /-- If `g ∘ f` is the identity, then the induced map of `g` undoes the induced map of `f` on
 homotopy classes. -/
 theorem map_map_of_comp_eq_id (g : C(Y, X)) (f : C(X, Y)) (hf : f x = y) (hg : g y = x)

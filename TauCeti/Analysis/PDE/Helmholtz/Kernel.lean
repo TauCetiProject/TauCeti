@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.InnerProductSpace.Laplacian
 public import TauCeti.Analysis.SpecialFunctions.Bessel.Hankel
+import TauCeti.Analysis.Calculus.FDeriv.Norm
 import TauCeti.Analysis.Complex.SlitPlane
 import TauCeti.Analysis.InnerProductSpace.NormPow
 import TauCeti.Analysis.SpecialFunctions.Bessel.HalfOrder
@@ -44,6 +45,8 @@ and three come from `ν = 0` and from the elementary Bessel functions of order `
 
 * `TauCeti.contDiffAt_helmholtzKernel`, `TauCeti.contDiffOn_helmholtzKernel`: `Φ_k` is smooth
   away from the origin.
+* `TauCeti.hasFDerivAt_helmholtzKernel`, `TauCeti.fderiv_helmholtzKernel_apply`: the derivative
+  of `Φ_k` away from the origin, in terms of `H⁽¹⁾_{ν+1}(k|x|)`.
 * `TauCeti.laplacian_helmholtzKernel`: `ΔΦ_k = −k²Φ_k` away from the origin.
 * `TauCeti.helmholtzKernel_of_finrank_eq_two`: `Φ_k(x) = (i/4) H⁽¹⁾_0(k|x|)` in the plane.
 * `TauCeti.helmholtzKernel_of_finrank_eq_three`: `Φ_k(x) = e^{ik|x|}/(4π|x|)` in space.
@@ -61,7 +64,7 @@ and three come from `ν = 0` and from the elementary Bessel functions of order `
 public section
 
 open Filter Topology Module Complex
-open scoped Real Laplacian
+open scoped Real Laplacian RealInnerProductSpace
 
 namespace TauCeti
 
@@ -104,15 +107,23 @@ theorem helmholtzKernel_of_ne_zero (k : ℝ) {x : V} (hx : x ≠ 0) :
       hankelH1 (besselIndex V) (k * ‖x‖) := by
   simp [helmholtzKernel, hx]
 
+/-- The fundamental solution is radial: `Φ_k(x)` depends only on `|x|`. -/
+theorem helmholtzKernel_eq_of_norm_eq (k : ℝ) {x y : V} (h : ‖x‖ = ‖y‖) :
+    helmholtzKernel V k x = helmholtzKernel V k y := by
+  rcases eq_or_ne x 0 with rfl | hx
+  · rw [norm_zero, eq_comm, norm_eq_zero] at h
+    rw [h]
+  · have hy : y ≠ 0 := norm_ne_zero_iff.1 (h ▸ norm_ne_zero_iff.2 hx)
+    rw [helmholtzKernel_of_ne_zero k hx, helmholtzKernel_of_ne_zero k hy, h]
+
 /-- The fundamental solution is even, since it depends only on `|x|`. -/
 @[simp]
-theorem helmholtzKernel_neg (k : ℝ) (x : V) : helmholtzKernel V k (-x) = helmholtzKernel V k x := by
-  rcases eq_or_ne x 0 with rfl | hx
-  · rw [neg_zero]
-  · rw [helmholtzKernel_of_ne_zero k (neg_ne_zero.2 hx), helmholtzKernel_of_ne_zero k hx, norm_neg]
+theorem helmholtzKernel_neg (k : ℝ) (x : V) : helmholtzKernel V k (-x) = helmholtzKernel V k x :=
+  helmholtzKernel_eq_of_norm_eq k (norm_neg x)
 
-/-- Away from the origin, `Φ_k(x)` is a constant times `w(|x|)`, `w(z) = z^{−ν} H⁽¹⁾_ν(kz)`. -/
-private theorem helmholtzKernel_eq_mul_cpow {k : ℝ} (hk : 0 ≤ k) {x : V} (hx : x ≠ 0) :
+/-- Away from the origin, `Φ_k(x)` is the constant `(i/4) (k/(2π))^ν` times `w(|x|)`, where
+`w(z) = z^{−ν} H⁽¹⁾_ν(kz)` is the radial profile. -/
+theorem helmholtzKernel_eq_mul_cpow {k : ℝ} (hk : 0 ≤ k) {x : V} (hx : x ≠ 0) :
     helmholtzKernel V k x = I / 4 * (((k / (2 * π)) ^ besselIndex V : ℝ) : ℂ) *
       ((‖x‖ : ℂ) ^ (-(besselIndex V : ℂ)) * hankelH1 (besselIndex V) (k * ‖x‖)) := by
   have hr : 0 < ‖x‖ := norm_pos_iff.2 hx
@@ -146,6 +157,44 @@ theorem contDiffAt_helmholtzKernel {k : ℝ} (hk : 0 < k) {x : V} (hx : x ≠ 0)
 theorem contDiffOn_helmholtzKernel {k : ℝ} (hk : 0 < k) {n : WithTop ℕ∞} :
     ContDiffOn ℝ n (helmholtzKernel V k) {0}ᶜ :=
   fun _ hx ↦ (contDiffAt_helmholtzKernel hk hx).contDiffWithinAt
+
+/-- **The derivative of the fundamental solution**: for `k > 0` and `x ≠ 0`, `Φ_k` has derivative
+`v ↦ (x·v/|x|) c w′(|x|)` at `x`, where `c = (i/4) (k/(2π))^ν` and
+`w′(r) = −k r^{−ν} H⁽¹⁾_{ν+1}(kr)` is the derivative of the radial profile
+`w(r) = r^{−ν} H⁽¹⁾_ν(kr)`. -/
+theorem hasFDerivAt_helmholtzKernel {k : ℝ} (hk : 0 < k) {x : V} (hx : x ≠ 0) :
+    HasFDerivAt (helmholtzKernel V k)
+      ((‖x‖⁻¹ • innerSL ℝ x).smulRight
+        (I / 4 * (((k / (2 * π)) ^ besselIndex V : ℝ) : ℂ) *
+          -(k * ((‖x‖ : ℂ) ^ (-(besselIndex V : ℂ)) *
+            hankelH1 (besselIndex V + 1) (k * ‖x‖))))) x := by
+  have hr : (‖x‖ : ℂ) ∈ slitPlane := ofReal_mem_slitPlane.2 (norm_pos_iff.2 hx)
+  have hw := ((hasDerivAt_cpow_neg_mul_hankelH1_const_mul (besselIndex V : ℂ) hr
+    (ofReal_mul_mem_slitPlane hk hr)).comp_ofReal.const_mul
+      (I / 4 * (((k / (2 * π)) ^ besselIndex V : ℝ) : ℂ))).hasFDerivAt.comp x
+        (hasFDerivAt_norm_of_ne hx)
+  refine (hw.congr_fderiv ?_).congr_of_eventuallyEq ?_
+  · ext v
+    simp [mul_assoc]
+  · filter_upwards [isOpen_ne.mem_nhds hx] with y hy
+    exact helmholtzKernel_eq_mul_cpow hk.le hy
+
+/-- The derivative of the fundamental solution at `x ≠ 0` in the direction `v`, for `k > 0`:
+`∂_v Φ_k(x) = −(x·v/|x|) (i/4) (k/(2π))^ν k |x|^{−ν} H⁽¹⁾_{ν+1}(k|x|)`. -/
+theorem fderiv_helmholtzKernel_apply {k : ℝ} (hk : 0 < k) {x : V} (hx : x ≠ 0) (v : V) :
+    fderiv ℝ (helmholtzKernel V k) x v =
+      ((‖x‖⁻¹ * ⟪x, v⟫ : ℝ) : ℂ) * (I / 4 * (((k / (2 * π)) ^ besselIndex V : ℝ) : ℂ) *
+        -(k * ((‖x‖ : ℂ) ^ (-(besselIndex V : ℂ)) *
+          hankelH1 (besselIndex V + 1) (k * ‖x‖)))) := by
+  rw [(hasFDerivAt_helmholtzKernel hk hx).fderiv, ContinuousLinearMap.smulRight_apply,
+    smul_apply, coe_innerSL_apply, smul_eq_mul, real_smul]
+
+/-- The outward radial derivative of the fundamental solution depends only on `|x|`:
+`∂_r Φ_k(x) = ∂_r Φ_k(y)` whenever `|x| = |y|`, for every real `k`. -/
+theorem fderiv_helmholtzKernel_inv_norm_smul_eq_of_norm_eq (k : ℝ) {x y : V} (h : ‖x‖ = ‖y‖) :
+    fderiv ℝ (helmholtzKernel V k) x (‖x‖⁻¹ • x) =
+      fderiv ℝ (helmholtzKernel V k) y (‖y‖⁻¹ • y) :=
+  fderiv_inv_norm_smul_eq_of_norm_eq (fun _ _ ↦ helmholtzKernel_eq_of_norm_eq k) h
 
 variable [FiniteDimensional ℝ V]
 

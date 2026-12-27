@@ -53,8 +53,9 @@ For an elementary abelian `2`-group the outer exponent `1` is smaller than the e
 * `TauCeti.outerExponent_eq_of_mulEquiv`: isomorphic monoids have the same outer exponent.
 * `TauCeti.isConjPowModulus_iff_pow_eq_pow`: in a commutative monoid the moduli are read on
   elements rather than classes.
-* `TauCeti.outerExponent_eq_one_of_exponent_dvd_two`: the outer exponent is `1` when the exponent
-  divides `2`.
+* `TauCeti.outerExponent_eq_one_of_isConjPowModulus_two`: the outer exponent is `1` when `2` is a
+  modulus, in particular when the exponent divides `2`
+  (`TauCeti.outerExponent_eq_one_of_exponent_dvd_two`).
 
 ## Implementation notes
 
@@ -263,15 +264,24 @@ theorem isConjPowModulus_iff_pow_eq_self {e : ℕ} :
         C.pow_eq_pow_of_modEq (by simpa [mul_left_comm, mul_comm] using (hbb'.mul_left a).symm)
     _ = C ^ b := by rw [← ConjClasses.pow_mul, hfix]
 
+/-- The outer exponent is `1` when `2` is a modulus for the powering of conjugacy classes. If the
+exponent is even, every number prime to it is odd, hence congruent to `1` modulo `2`; if it is
+odd, the modulus `gcd 2 (exponent M)` is `1`. -/
+theorem outerExponent_eq_one_of_isConjPowModulus_two (h : IsConjPowModulus M 2) :
+    outerExponent M = 1 := by
+  rw [outerExponent_eq_one_iff]
+  rcases Nat.even_or_odd (exponent M) with he | ho
+  · refine isConjPowModulus_iff_pow_eq_self.mpr fun a ha _ C ↦ ?_
+    have ha2 : a ≡ 1 [MOD 2] :=
+      Nat.odd_iff.mp (Nat.coprime_two_right.mp (ha.coprime_dvd_right he.two_dvd))
+    exact isConjPowModulus_iff_pow_eq_self.mp h ha ha2 C
+  · have h1 : Nat.gcd 2 (exponent M) = 1 := Nat.coprime_two_left.mpr ho
+    exact h1 ▸ h.gcd (isConjPowModulus_exponent M)
+
 /-- The outer exponent is `1` when the exponent divides `2`: every number prime to the exponent is
 then congruent to `1` modulo the exponent. -/
-theorem outerExponent_eq_one_of_exponent_dvd_two (h : exponent M ∣ 2) : outerExponent M = 1 := by
-  refine outerExponent_eq_one_iff.mpr (isConjPowModulus_iff_pow_eq_self.mpr fun a ha _ C ↦ ?_)
-  have ha1 : a ≡ 1 [MOD exponent M] := by
-    rcases (Nat.dvd_prime Nat.prime_two).mp h with hd | hd <;> rw [hd] at ha ⊢
-    · exact Nat.modEq_one
-    · exact Nat.odd_iff.mp (Nat.coprime_two_right.mp ha)
-  rw [C.pow_eq_pow_of_modEq ha1, C.pow_one]
+theorem outerExponent_eq_one_of_exponent_dvd_two (h : exponent M ∣ 2) : outerExponent M = 1 :=
+  outerExponent_eq_one_of_isConjPowModulus_two ((isConjPowModulus_exponent M).of_dvd h)
 
 /-- **Moduli in a commutative monoid.** The conjugacy classes of a commutative monoid are its
 elements, so `e` is a modulus exactly when powers by numbers prime to the exponent that are

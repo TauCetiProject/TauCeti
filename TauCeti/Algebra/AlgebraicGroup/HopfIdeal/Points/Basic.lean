@@ -33,6 +33,10 @@ the point factors uniquely through the quotient algebra.
 * `CommHopfAlgCat.quotientPointsSubgroup`: the subgroup of ambient points cut out by `I`;
   membership is containment of `I` in the kernel of the point
   (`CommHopfAlgCat.mem_quotientPointsSubgroup_iff_toIdeal_le_ker`).
+* `CommHopfAlgCat.universalPoint`: the quotient map `H → H ⧸ I`, as an ambient point with values in
+  `H ⧸ I`. The functions vanishing at it are those in `I`
+  (`CommHopfAlgCat.universalPoint_apply_eq_zero_iff`), and the points of the closed subgroup are its
+  specializations (`CommHopfAlgCat.mem_quotientPointsSubgroup_iff_exists_mapValue_universalPoint`).
 * `CommHopfAlgCat.eq_one_of_mem_quotientPointsSubgroup_augmentation`: the subgroup cut out by
   the augmentation ideal consists only of the identity point.
 * `CommHopfAlgCat.instIsMulCommutativeQuotientPointsSubgroup`: when the quotient Hopf algebra is
@@ -249,6 +253,51 @@ lemma mem_quotientPointsSubgroup_iff_toIdeal_le_ker (H : _root_.CommHopfAlgCat.{
   (mem_quotientPointsSubgroup_iff H I A g).trans
     ⟨fun h _ hx ↦ RingHom.mem_ker.mpr (h _ (HopfIdeal.mem_toIdeal.mp hx)),
       fun h _ hx ↦ RingHom.mem_ker.mp (h (HopfIdeal.mem_toIdeal.mpr hx))⟩
+
+/-- The universal point of the closed subgroup cut out by a Hopf ideal `I`: the quotient map
+`H → H ⧸ I`, as a point of the ambient group with values in the coordinate ring of the subgroup. -/
+noncomputable def _root_.CommHopfAlgCat.universalPoint (H : _root_.CommHopfAlgCat.{v} R)
+    (I : HopfIdeal R H) :
+    HopfAlgebra.points (R := R) (H := H) (CommAlgCat.of R (quotient H I)) :=
+  toConv (mkQuotient H I).hom.toAlgHom
+
+/-- The algebra map underlying the universal point is the quotient map. -/
+@[simp]
+lemma _root_.CommHopfAlgCat.ofConv_universalPoint (H : _root_.CommHopfAlgCat.{v} R)
+    (I : HopfIdeal R H) : (universalPoint H I).ofConv = (mkQuotient H I).hom.toAlgHom :=
+  (rfl)
+
+/-- The functions vanishing at the universal point of a closed subgroup are those in its Hopf
+ideal. -/
+lemma _root_.CommHopfAlgCat.universalPoint_apply_eq_zero_iff (H : _root_.CommHopfAlgCat.{v} R)
+    (I : HopfIdeal R H) {x : H} : (universalPoint H I).ofConv x = 0 ↔ x ∈ I := by
+  rw [ofConv_universalPoint, BialgHom.coe_toAlgHom, mkQuotient_eq_zero_iff]
+
+/-- The universal point of a closed subgroup belongs to that subgroup. -/
+lemma _root_.CommHopfAlgCat.universalPoint_mem_quotientPointsSubgroup
+    (H : _root_.CommHopfAlgCat.{v} R) (I : HopfIdeal R H) :
+    universalPoint H I ∈ quotientPointsSubgroup H I (CommAlgCat.of R _) :=
+  (mem_quotientPointsSubgroup_iff H I _ _).mpr fun _ ↦ (universalPoint_apply_eq_zero_iff H I).mpr
+
+/-- Specializing the universal point of a closed subgroup along a point of the subgroup gives that
+point, included in the ambient group. -/
+lemma _root_.CommHopfAlgCat.mapValue_universalPoint (H : _root_.CommHopfAlgCat.{v} R)
+    (I : HopfIdeal R H) (A : CommAlgCat.{w} R)
+    (f : HopfAlgebra.points (R := R) (H := quotient H I) A) :
+    AlgHom.mapValue f.ofConv (universalPoint H I) = quotientPointsHom H I A f := by
+  rw [AlgHom.mapValue_apply, ofConv_universalPoint, quotientPointsHom_apply]
+
+/-- The points of a closed subgroup are exactly the specializations of its universal point. -/
+lemma _root_.CommHopfAlgCat.mem_quotientPointsSubgroup_iff_exists_mapValue_universalPoint
+    (H : _root_.CommHopfAlgCat.{v} R) (I : HopfIdeal R H) (A : CommAlgCat.{w} R)
+    (g : HopfAlgebra.points (R := R) (H := H) A) :
+    g ∈ quotientPointsSubgroup H I A ↔
+      ∃ r : quotient H I →ₐ[R] A, AlgHom.mapValue r (universalPoint H I) = g := by
+  constructor
+  · rintro ⟨f, rfl⟩
+    exact ⟨f.ofConv, mapValue_universalPoint H I A f⟩
+  · rintro ⟨r, rfl⟩
+    exact ⟨toConv r, (mapValue_universalPoint H I A (toConv r)).symm⟩
 
 /-- A point killing the augmentation ideal is the identity point: the trivial subgroup has only
 the identity over every value algebra. -/

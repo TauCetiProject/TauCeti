@@ -225,13 +225,14 @@ theorem exists_pos_forall_exists_isBubbleTree_off_finset_cappedComparison_univ
     hRφ (fun n ↦ (hu (φ n)).contMDiffOn) (fun n y _ ↦ hfl (φ n) y)
     (fun n ↦ (hint (φ n)).integrableOn) (subset_univ _)
     (fun z _ ↦ ⟨_, fun x v ↦ SmoothAlmostComplexStructure.almostComplexStructureAt_apply _ x v⟩)
-    (by rwa [← compl_eq_univ_sdiff]) hm fun z hz ↦ hδ.trans_le (hδm z hz)
+    (by rwa [← compl_eq_univ_sdiff]) hm (fun z hz ↦ hδ.trans_le (hδm z hz)) (θ := fun _ ↦ 1)
+    fun _ _ ↦ one_pos
   have hχt := hχ.tendsto_atTop
   refine ⟨φ ∘ χ, hφ.comp hχ, R₀, hR₀, hRφ.comp hχt, Z, v, m,
     fun z hz ε hε ↦ hχt.eventually (hconc z hz ε hε), hv, hconv.comp_tendsto hχt,
     fun y hy ↦ (hpt y hy).comp hχt, fun α ↦ (hdconv α).comp_tendsto hχt, hvfl, hint_v, hδm,
     fun z hz ↦ (hm z hz).mono fun _ h ↦ h.comp hχt, hmE, fun z hz ↦ ?_⟩
-  obtain ⟨J₀', hJ₀', η, hη, hT⟩ := htree z hz
+  obtain ⟨J₀', hJ₀', η, hη, -, hT⟩ := htree z hz
   -- The structure frozen at `z` is the structure of the family at `(R₀, z)`.
   obtain rfl : h₀.cappedComparisonAlmostComplex J hJ R₀ (equivRealProdCLM.symm z) = J₀' :=
     SmoothAlmostComplexStructure.ext fun x v ↦

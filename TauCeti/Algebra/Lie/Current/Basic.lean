@@ -13,7 +13,9 @@ public import TauCeti.RingTheory.HahnSeries.TensorProduct
 -- Non-public: used only inside proofs.
 import TauCeti.Algebra.Lie.BaseChange.MaxTrivSubmodule
 import TauCeti.Algebra.Lie.BaseChange.Perfect
+import TauCeti.LinearAlgebra.TensorProduct.Kernel
 import TauCeti.RingTheory.HahnSeries.Addition
+import TauCeti.RingTheory.HahnSeries.PowerSeries
 
 /-!
 # Formal currents and their order filtration
@@ -29,13 +31,15 @@ currents of a perfect Lie algebra are perfect.
 Every current has a finite lower bound. The coefficient, order and truncation API
 also applies to any coefficient module, without a Lie structure.
 
-When `L` is free, coefficients determine a current. For any coefficient module, membership
+When `L` is projective, coefficients determine a current. For any coefficient module, membership
 in an order submodule is equivalent to vanishing of all lower coefficients. These descriptions
-make the filtration independent of a choice of basis. No finite-dimensionality is
+make the filtration independent of a choice of basis. A power-series current that vanishes modulo
+`Xⁿ` has order at least `n`, again for any coefficient module. No finite-dimensionality is
 needed for these statements: in infinite dimension, the tensor product still only
 contains finite sums of scalar series times vectors. It need not contain every
-`L`-valued Laurent series. When `L` is finite, free or not, every coefficient family vanishing
-below some order is the coefficient family of a current.
+`L`-valued Laurent series. When `L` is finite, projective or not, every coefficient family vanishing
+below some order is the coefficient family of a current. The coefficients also detect the currents
+`W((t))` in a submodule `W` with projective quotient `L ⧸ W`.
 
 Polynomial currents embed through `LieAlgebra.ExtendScalars.map` and the existing
 Laurent-polynomial inclusion. Their coefficients agree with Mathlib's
@@ -47,7 +51,8 @@ current whose difference from the original lies in `orderSubmodule R L N`, and i
 The polynomial currents of order below `N`, spanned by the modes `t^m ⊗ x` with `m < N`, form the
 submodule `truncSubmodule R L N`. It is the range of truncation below `N` and a complement of
 `orderSubmodule R L N`, over every commutative ring, and its intersection with
-`orderSubmodule R L P` is spanned by the modes `t^m ⊗ x` with `P ≤ m < N`. The bracket of
+`orderSubmodule R L P` is spanned by the modes `t^m ⊗ x` with `P ≤ m < N`. If `L` has a basis `b`,
+the modes `t^m ⊗ bᵢ` with `m < N` form a basis of `truncSubmodule R L N`. The bracket of
 polynomial currents of orders below `M` and `N` has order below `M + N - 1`; for `N = 0` this
 makes the negative currents `t⁻¹ L[t⁻¹]` a Lie subalgebra.
 
@@ -63,7 +68,7 @@ public section
 
 noncomputable section
 
-open scoped TensorProduct LaurentSeries LaurentPolynomial
+open scoped TensorProduct LaurentSeries LaurentPolynomial PowerSeries
 
 namespace TauCeti
 
@@ -126,13 +131,34 @@ theorem _root_.HahnModule.coeff_tensorProductToHahnModule {V : Type*}
   | add u v hu hv =>
     simp only [map_add, HahnModule.of_symm_add, HahnSeries.coeff_add, hu, hv]
 
-/-- Coefficients determine a formal current over a free coefficient module. -/
+/-- Coefficients determine a formal current over a projective coefficient module. -/
 @[ext]
-theorem ext [Module.Free R L] {u v : currentAlgebra R L}
+theorem ext [Module.Projective R L] {u v : currentAlgebra R L}
     (h : ∀ n, coeff R L n u = coeff R L n v) : u = v := by
   apply HahnModule.tensorProductToHahnModule_injective
   ext n
   simpa only [HahnModule.coeff_tensorProductToHahnModule] using h n
+
+/-- The coefficients of the image of a formal current under a linear map of coefficient modules. -/
+@[simp]
+theorem coeff_baseChange {V : Type*} [AddCommGroup V] [Module R V] (f : L →ₗ[R] V)
+    (u : currentAlgebra R L) (n : ℤ) :
+    coeff R V n (f.baseChange R⸨X⸩ u) = f (coeff R L n u) := by
+  induction u using TensorProduct.inductionOn with
+  | tmul g x => simp
+  | add u v hu hv => simp only [map_add, hu, hv]
+
+variable {R L} in
+/-- A formal current lies in the extension of scalars of a submodule `W` exactly when all its
+coefficients lie in `W`, provided that `L ⧸ W` is projective. -/
+theorem mem_baseChange_iff_forall_coeff_mem {W : Submodule R L} [Module.Projective R (L ⧸ W)]
+    {u : currentAlgebra R L} : u ∈ W.baseChange R⸨X⸩ ↔ ∀ n, coeff R L n u ∈ W := by
+  rw [← W.ker_mkQ, ← LinearMap.ker_baseChange_of_surjective _ _ W.mkQ_surjective,
+    LinearMap.mem_ker]
+  refine ⟨fun h n ↦ ?_, fun h ↦ ext R _ fun n ↦ ?_⟩
+  · rw [LinearMap.mem_ker, ← coeff_baseChange, h, map_zero]
+  · rw [coeff_baseChange, map_zero]
+    exact h n
 
 /-- Over a finite coefficient module, every coefficient family vanishing below some order is the
 coefficient family of a formal current. Freeness is not needed. -/
@@ -184,9 +210,9 @@ theorem orderSubmodule_antitone : Antitone (orderSubmodule R L) := by
   rintro u ⟨f, x, hf, rfl⟩
   exact tmul_mem_orderSubmodule R L M ((WithTop.coe_le_coe.mpr hMN).trans hf) x
 
-/-- The order filtration is separated over a free coefficient module. -/
+/-- The order filtration is separated over a projective coefficient module. -/
 @[simp]
-theorem iInf_orderSubmodule [Module.Free R L] :
+theorem iInf_orderSubmodule [Module.Projective R L] :
     ⨅ N, orderSubmodule R L N = ⊥ := by
   apply le_antisymm _ bot_le
   intro u hu
@@ -300,6 +326,28 @@ theorem rTensor_toLaurentSeries_trunc_sub_mem_orderSubmodule (N : ℤ) (u : curr
   | add u v hu hv =>
     simpa only [map_add, add_sub_add_comm] using (orderSubmodule R L N).add_mem hu hv
 
+variable {R L} in
+/-- **Power-series currents which vanish modulo `Xⁿ` have order at least `n`**, for any coefficient
+module. -/
+theorem rTensor_ofPowerSeriesAlg_mem_orderSubmodule {n : ℕ} {z : R⟦X⟧ ⊗[R] L}
+    (hz : (Ideal.Quotient.mkₐ R (Ideal.span {(PowerSeries.X : R⟦X⟧) ^ n})).toLinearMap.rTensor L z =
+      0) :
+    (HahnSeries.ofPowerSeriesAlg ℤ R).toLinearMap.rTensor L z ∈ orderSubmodule R L n := by
+  have hexact : Function.Exact
+      ((Ideal.span {(PowerSeries.X : R⟦X⟧) ^ n}).restrictScalars R).subtype
+      (Ideal.Quotient.mkₐ R (Ideal.span {(PowerSeries.X : R⟦X⟧) ^ n})).toLinearMap := fun f ↦ by
+    simp [Ideal.Quotient.eq_zero_iff_mem]
+  -- Tensoring is right exact, so `z` is a sum of tensors `f ⊗ x` with `Xⁿ ∣ f`.
+  obtain ⟨w, rfl⟩ := (rTensor_exact L hexact (Ideal.Quotient.mkₐ_surjective R _) z).1 hz
+  clear hz
+  induction w using TensorProduct.inductionOn with
+  | tmul f x =>
+    refine tmul_mem_orderSubmodule R L n (HahnSeries.le_orderTop_iff_forall.2 fun k hk ↦ ?_) x
+    have hf := PowerSeries.X_pow_dvd_iff.1 (Ideal.mem_span_singleton.1 f.property)
+    have hkn : k < n := WithTop.coe_lt_coe.1 hk
+    simpa [PowerSeries.coeff_coe] using fun _ ↦ hf k.natAbs (by omega)
+  | add u v hu hv => simpa only [map_add] using add_mem hu hv
+
 /-- Vanishing of lower coefficients characterizes order for any coefficient module. -/
 theorem mem_orderSubmodule_iff (N : ℤ) (u : currentAlgebra R L) :
     u ∈ orderSubmodule R L N ↔ ∀ n < N, coeff R L n u = 0 := by
@@ -337,6 +385,54 @@ theorem truncSubmodule_mono : Monotone (truncSubmodule R L) := by
   refine Submodule.span_le.mpr ?_
   rintro _ ⟨m, hm, x, rfl⟩
   exact single_tmul_mem_truncSubmodule R L (hm.trans_le hMN) 1 x
+
+variable {R L} in
+/-- The monomial currents `tᵐ ⊗ bᵢ`, for a basis `b` of the coefficient module, are linearly
+independent. -/
+theorem linearIndependent_single_tmul {ι : Type*} (b : Module.Basis ι R L) :
+    LinearIndependent R fun x : ℤ × ι ↦
+      (HahnSeries.single x.1 (1 : R) ⊗ₜ[R] b x.2 : currentAlgebra R L) := by
+  have : Module.Flat R L := have := Module.Free.of_basis b; inferInstance
+  have hX : LinearIndependent R fun m : ℤ ↦ (HahnSeries.single m (1 : R) : R⸨X⸩) := by
+    simpa [Function.comp_def] using
+      (AddMonoidAlgebra.basis ℤ R).linearIndependent.map'
+        (LaurentPolynomial.toLaurentSeriesAlgHom R).toLinearMap (LinearMap.ker_eq_bot.2 (by
+          simpa using LaurentPolynomial.toLaurentSeries_injective))
+  exact hX.tmul_of_flat_right b.linearIndependent
+
+variable {R L} in
+/-- The polynomial currents of order below `N` are spanned by the monomial currents `tᵐ ⊗ bᵢ` with
+`m < N`, for a basis `b` of the coefficient module. -/
+theorem truncSubmodule_eq_span_basis {ι : Type*} (b : Module.Basis ι R L) (N : ℤ) :
+    truncSubmodule R L N = Submodule.span R (Set.range fun x : {x : ℤ × ι // x.1 < N} ↦
+      HahnSeries.single x.val.1 (1 : R) ⊗ₜ[R] b x.val.2) := by
+  rw [truncSubmodule_def]
+  refine le_antisymm (Submodule.span_le.2 ?_) (Submodule.span_le.2 ?_)
+  · rintro _ ⟨m, hm, x, rfl⟩
+    have hx : x ∈ Submodule.span R (Set.range b) := b.span_eq ▸ Submodule.mem_top
+    refine (Submodule.map_span_le (TensorProduct.mk R R⸨X⸩ L (HahnSeries.single m 1)) _ _).2 ?_
+      (Submodule.mem_map_of_mem hx)
+    rintro _ ⟨i, rfl⟩
+    exact Submodule.subset_span ⟨⟨(m, i), hm⟩, rfl⟩
+  · rintro _ ⟨x, rfl⟩
+    exact Submodule.subset_span ⟨x.val.1, x.property, b x.val.2, rfl⟩
+
+variable {R L} in
+/-- **The monomial basis of the polynomial currents of order below `N`**: the currents `tᵐ ⊗ bᵢ`
+with `m < N`, for a basis `b` of the coefficient module. -/
+def truncBasis {ι : Type*} (b : Module.Basis ι R L) (N : ℤ) :
+    Module.Basis {x : ℤ × ι // x.1 < N} R (truncSubmodule R L N) :=
+  (Module.Basis.span ((linearIndependent_single_tmul b).comp _ Subtype.val_injective)).map
+    (LinearEquiv.ofEq _ _ (truncSubmodule_eq_span_basis b N).symm)
+
+variable {R L} in
+/-- The member of index `(m, i)` of the monomial basis is `tᵐ ⊗ bᵢ`. -/
+@[simp]
+theorem coe_truncBasis {ι : Type*} (b : Module.Basis ι R L) (N : ℤ)
+    (x : {x : ℤ × ι // x.1 < N}) :
+    (truncBasis b N x : currentAlgebra R L) =
+      HahnSeries.single x.val.1 (1 : R) ⊗ₜ[R] b x.val.2 := by
+  simp [truncBasis, Module.Basis.span_apply]
 
 end Module
 
@@ -376,6 +472,17 @@ theorem orderLieSubalgebra_toSubmodule (n : ℕ) :
 theorem mem_orderLieSubalgebra (n : ℕ) (u : currentAlgebra R L) :
     u ∈ orderLieSubalgebra R L n ↔ u ∈ orderSubmodule R L n :=
   (Iff.rfl)
+
+/-- Membership in `a_0` is the condition of having order at least the integer `0`. -/
+theorem mem_orderLieSubalgebra_zero (u : currentAlgebra R L) :
+    u ∈ orderLieSubalgebra R L 0 ↔ u ∈ orderSubmodule R L 0 := by
+  rw [mem_orderLieSubalgebra, Nat.cast_zero]
+
+variable {R L} in
+/-- The elements of `a_0` have order at least the integer `0`. -/
+theorem coe_mem_orderSubmodule_zero (x : orderLieSubalgebra R L 0) :
+    (x : currentAlgebra R L) ∈ orderSubmodule R L 0 :=
+  (mem_orderLieSubalgebra_zero R L x).mp x.property
 
 /-- The current Lie subalgebras decrease with the order. -/
 theorem orderLieSubalgebra_antitone : Antitone (orderLieSubalgebra R L) :=

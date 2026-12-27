@@ -24,11 +24,16 @@ The bound `m - 1` cannot be improved to `m`: for `λ₁ = 2πi` the exponential 
 This is why Waldschmidt's rank argument (Proposition 9.16) assumes only that the
 `αⱼ` have multiplicative rank at least `m - 1`.
 
+Conversely, if the `αⱼ` are multiplicatively independent, then the `λⱼ` are linearly independent
+over `ℚ`: an integer relation `s₁ λ₁ + ⋯ + sₘ λₘ = 0` exponentiates to `α₁ ^ s₁ ⋯ αₘ ^ sₘ = 1`.
+
 ## Main results
 
 * `LinearIndependent.le_finrank_span_ofMul_add_one_of_coe_eq_exp`: if `λ₁, …, λₘ` are linearly
   independent over `ℚ` and `αⱼ = exp λⱼ`, then the `αⱼ` generate a subgroup of `ℂˣ` of rank at
   least `m - 1`.
+* `TauCeti.linearIndependent_rat_of_forall_prod_exp_zpow_eq_one`: if the `αⱼ = exp λⱼ` are
+  multiplicatively independent, then the `λⱼ` are linearly independent over `ℚ`.
 
 ## References
 
@@ -71,3 +76,17 @@ theorem le_finrank_span_ofMul_add_one_of_coe_eq_exp {m : ℕ} {l : Fin m → ℂ
   omega
 
 end LinearIndependent
+
+namespace TauCeti
+
+/-- If the exponentials `αᵢ = exp λᵢ` are multiplicatively independent, that is,
+`∏ᵢ αᵢ ^ kᵢ = 1` with `k ∈ ℤ^ι` only for `k = 0`, then the `λᵢ` are linearly independent over
+`ℚ`. -/
+theorem linearIndependent_rat_of_forall_prod_exp_zpow_eq_one {ι : Type*} [Fintype ι]
+    {l : ι → ℂ} (h : ∀ k : ι → ℤ, ∏ i, Complex.exp (l i) ^ k i = 1 → k = 0) :
+    LinearIndependent ℚ l := by
+  rw [← LinearIndependent.iff_fractionRing ℤ ℚ, Fintype.linearIndependent_iff]
+  refine fun k hk ↦ congrFun (h k ?_)
+  simp_rw [← Complex.exp_intCast_mul, ← Complex.exp_sum, ← zsmul_eq_mul, hk, Complex.exp_zero]
+
+end TauCeti
