@@ -206,25 +206,18 @@ theorem _root_.Set.Nonempty.exists_span_range_eq_of_finrank_le {s : Set M} (hs :
     [Module.Finite R (span R s)] [Module.Flat R (span R s)]
     {n : ℕ} (h : Module.finrank R (span R s) ≤ n) :
     ∃ v : Fin n → M, range v ⊆ s ∧ span R (range v) = span R s := by
-  classical
   obtain ⟨x, hx⟩ := hs
-  let P := span R s
-  let u : s → P := fun y ↦ ⟨y, subset_span y.property⟩
-  have hu : span R (range u) = ⊤ := by
-    rw [← P.span_val_image_eq_iff, ← Set.range_comp]
-    exact congrArg (span R) (Subtype.range_coe (s := s))
-  obtain ⟨b, hb⟩ := exists_basis_forall_mem_of_span_eq_top hu
-  choose a ha using hb
-  -- Pad unused slots with a point of the set.
-  let e := Fin.castLEEmb h
-  let pad : Fin n → s := fun _ ↦ ⟨x, hx⟩
-  let w := Function.extend e a pad
-  refine ⟨Subtype.val ∘ w, range_subset_iff.mpr fun k ↦ (w k).property, ?_⟩
-  apply (P.span_range_subtype_eq_top_iff (s := Subtype.val ∘ w)
-    (fun k ↦ subset_span (w k).property)).mp
-  refine top_unique (b.span_eq.ge.trans (span_mono ?_))
-  rintro _ ⟨j, rfl⟩
-  exact ⟨e j, (congrArg u (e.injective.extend_apply a pad j)).trans (ha j)⟩
+  obtain ⟨b, hb⟩ := exists_basis_forall_mem_of_span_eq_top
+    (span_span_coe_preimage (R := R) (s := s))
+  have hspan := ((span R s).span_range_subtype_eq_top_iff fun i ↦ (b i).property).mp b.span_eq
+  let v := Function.extend (Fin.castLEEmb h) (fun i ↦ (b i : M)) (fun _ ↦ x)
+  have hsub : range v ⊆ s :=
+    (Set.range_extend_subset _ _ _).trans
+      (union_subset (range_subset_iff.mpr hb) (image_subset_iff.mpr fun _ _ ↦ hx))
+  refine ⟨v, hsub, le_antisymm (span_mono hsub) (hspan.ge.trans (span_mono ?_))⟩
+  unfold v
+  rw [Set.range_extend (Fin.castLEEmb h).injective]
+  exact subset_union_left
 
 /-- **A family with linearly independent residues is a basis.** If `M` has a basis `b` indexed by
 `ι`, and `v` is a family of `|ι|` elements whose coordinates in `b`, read in the residue field,

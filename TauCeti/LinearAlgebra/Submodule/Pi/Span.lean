@@ -53,7 +53,7 @@ theorem _root_.Submodule.piRing_component_eq_of_fg
 
 /-- A common finite number of generators chosen inside each factor gives the same
 number of generators for the span of the product. -/
-theorem exists_span_range_pi_of_forall (s : ∀ i, Set (M i)) {n : ℕ}
+theorem exists_span_range_eq_span_univ_pi (s : ∀ i, Set (M i)) {n : ℕ}
     (h : ∀ i, ∃ v : Fin n → M i, range v ⊆ s i ∧ span (R i) (range v) = span (R i) (s i)) :
     ∃ v : Fin n → ∀ i, M i, range v ⊆ univ.pi s ∧
       span (∀ i, R i) (range v) = span (∀ i, R i) (univ.pi s) := by
@@ -84,7 +84,7 @@ theorem fg_span_univ_pi_of_finrank_le {ι : Type*} {R : ι → Type*} {M : ι �
     exact fg_bot
   suffices ∀ i, ∃ v : Fin n → M i, range v ⊆ s i ∧
       span (R i) (range v) = span (R i) (s i) by
-    obtain ⟨v, _, hv⟩ := exists_span_range_pi_of_forall s this
+    obtain ⟨v, _, hv⟩ := exists_span_range_eq_span_univ_pi s this
     exact fg_iff_exists_fin_generating_family.mpr ⟨n, v, hv⟩
   exact fun i ↦ Set.Nonempty.exists_span_range_eq_of_finrank_le ⟨x i, hx i (mem_univ i)⟩ (h i)
 
