@@ -122,11 +122,6 @@ theorem mem_productStop {p : E × F} {s : Set E} {t : Set F} :
   ext p
   simp [and_comm]
 
-/-- The product of two unstopped spaces is unstopped. -/
-@[simp] theorem productStop_empty_empty :
-    productStop (∅ : Set E) (∅ : Set F) = ∅ := by
-  simp
-
 /-- Two closed stops give a closed stop on the product. -/
 theorem isClosed_productStop {s : Set E} {t : Set F} (hs : IsClosed s) (ht : IsClosed t) :
     IsClosed (productStop s t) := by
