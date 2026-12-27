@@ -173,27 +173,6 @@ theorem supportedOn_simple_iff (s : Set I) (i : I) : D.supportedOn s (D.L i) ↔
   have hji := D.distinct j i ((D.nonempty_iso_simple_iff_exists_ne_zero j _).2 ⟨f, hf⟩)
   exact hj (hji.symm ▸ hi)
 
-/-- If `M` is supported on `s`, a nonzero map from `M` to a module with atomic submodule
-lattice gives a nonzero map to that module from a labelled simple with label in `s`. -/
-theorem exists_hom_ne_zero_of_supportedOn_of_ne_zero
-    {M N : ModuleCat.{v} R} [IsAtomic (Submodule R N)]
-    {s : Set I} (hm : D.supportedOn s M) {f : M ⟶ N} (hf : f ≠ 0) :
-    ∃ j ∈ s, ∃ g : D.L j ⟶ N, g ≠ 0 := by
-  have hn : LinearMap.range f.hom ≠ ⊥ :=
-    fun e ↦ hf (ModuleCat.hom_ext (LinearMap.range_eq_bot.mp e))
-  obtain ⟨U, hU, hle⟩ := (eq_bot_or_exists_atom_le _).resolve_left hn
-  have := isSimpleModule_iff_isAtom.mpr hU
-  obtain ⟨j, ⟨e⟩⟩ := D.complete (ModuleCat.of R U)
-  let p : M ⟶ ModuleCat.of R (LinearMap.range f.hom) := ModuleCat.ofHom f.hom.rangeRestrict
-  have : Epi p := (ModuleCat.epi_iff_surjective p).mpr f.hom.surjective_rangeRestrict
-  let a := ModuleCat.ofHom (Submodule.inclusion hle)
-  have : Mono a := (ModuleCat.mono_iff_injective _).mpr (Submodule.inclusion_injective hle)
-  have hs := (D.supportedOn s).prop_of_mono (e.inv ≫ a) ((D.supportedOn s).prop_of_epi p hm)
-  let u := ModuleCat.ofHom U.subtype
-  have : Mono u := (ModuleCat.mono_iff_injective _).mpr (Submodule.injective_subtype _)
-  exact ⟨j, (D.supportedOn_simple_iff _ _).mp hs, e.inv ≫ u, fun hz ↦
-    Simple.not_isZero (D.L j) (IsZero.of_mono_eq_zero _ hz)⟩
-
 /-- If the image of a nonzero morphism is supported on `s`, then `s` contains the label
 of any essential simple socle of its target. -/
 theorem mem_of_supportedOn_range {M X : ModuleCat.{v} R} {i : I} {s : Set I}
