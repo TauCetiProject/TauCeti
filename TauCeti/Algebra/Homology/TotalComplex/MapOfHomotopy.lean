@@ -7,7 +7,9 @@ module
 
 public import Mathlib.Algebra.Homology.Homotopy
 public import Mathlib.Algebra.Homology.TotalComplex
+public import Mathlib.Algebra.Homology.TotalComplexSymmetry
 import Mathlib.Tactic.Abel
+import Mathlib.Tactic.Ring
 import TauCeti.Algebra.Homology.ComplexShape.Signs
 
 /-!
@@ -26,6 +28,8 @@ and the `H p p'` together define a map of total complexes. Its component of bide
 ## Main results
 
 * `HomologicalComplex₂.total.ι_mapOfHomotopy_f`: its value on the summand of bidegree `(p, q)`.
+* `HomologicalComplex₂.total.ι_mapOfHomotopy_flip_f_up_int`: the component formula after
+  switching the totalization convention.
 * `HomologicalComplex₂.total.mapOfHomotopy_ofEq`: for a morphism of bicomplexes and the trivial
   homotopies it is `HomologicalComplex₂.total.map`.
 -/
@@ -246,5 +250,31 @@ theorem ι_mapOfHomotopy_f_up_int
   rw [ι_mapOfHomotopy_f f H _ hH (p' := p + 1) rfl (q' := q - 1) (sub_add_cancel q 1) n h
     (by dsimp; omega)]
   simp [ComplexShape.ε₁_def, ComplexShape.ε₂_def]
+
+/-- Conjugating by the signed flip changes the coefficient of the homotopy from
+`(-1)^p` to `(-1)^(q-1)`. In particular a correction written using the opposite
+homotopy has coefficient `(-1)^q` in the vertical-first convention. -/
+theorem ι_mapOfHomotopy_flip_f_up_int
+    {K L : HomologicalComplex₂ C (ComplexShape.up ℤ) (ComplexShape.up ℤ)}
+    [K.HasTotal (ComplexShape.up ℤ)] [L.HasTotal (ComplexShape.up ℤ)] (f : ∀ p, K.X p ⟶ L.X p)
+    (H : ∀ p p', (ComplexShape.up ℤ).Rel p p' → Homotopy (f p ≫ L.d p p') (K.d p p' ≫ f p')) (hH)
+    (p q n : ℤ) (h : p + q = n) :
+    K.flip.ιTotal (ComplexShape.up ℤ) q p n (by simp [add_comm, ← h]) ≫
+      (K.totalFlipIso (ComplexShape.up ℤ)).hom.f n ≫
+      (mapOfHomotopy f H (ComplexShape.up ℤ) hH).f n ≫
+      (L.totalFlipIso (ComplexShape.up ℤ)).inv.f n =
+      (f p).f q ≫ L.flip.ιTotal (ComplexShape.up ℤ) q p n (by simp [add_comm, ← h]) +
+        (q - 1).negOnePow • ((H p (p + 1) rfl).hom q (q - 1) ≫
+          L.flip.ιTotal (ComplexShape.up ℤ) (q - 1) (p + 1) n (by simp; omega)) := by
+  have hs : (p * q).negOnePow * (p.negOnePow * ((p + 1) * (q - 1)).negOnePow) =
+      (q - 1).negOnePow := by
+    rw [← Int.negOnePow_add, ← Int.negOnePow_add,
+      show p * q + (p + (p + 1) * (q - 1)) = p * q + p * q + (q - 1) by ring,
+      Int.negOnePow_add, Int.negOnePow_add, Int.units_mul_self, one_mul]
+  rw [ιTotal_totalFlipIso_f_hom_assoc, Linear.units_smul_comp,
+    ι_mapOfHomotopy_f_up_int_assoc f H hH p q n h]
+  simp only [Preadditive.add_comp, Linear.units_smul_comp, Category.assoc,
+    ιTotal_totalFlipIso_f_inv, Linear.comp_units_smul, ComplexShape.σ_up_ℤ, smul_add,
+    smul_smul, Int.units_mul_self, one_smul, hs]
 
 end HomologicalComplex₂.total
