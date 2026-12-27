@@ -180,24 +180,23 @@ up to `X / 2`. -/
 private theorem count_modEq_eight_eq_count_modEq_four {r : ℕ} (hr : r % 4 = 2) (X : ℝ) :
     natFamily.count ({n | n ≡ r [MOD 8]} ∩ posSquarefree) X =
       natFamily.count ({m | m ≡ r / 2 [MOD 4]} ∩ posSquarefree) (X / 2) := by
-  rw [count_eq_ncard, count_eq_ncard, eq_comm,
-    ← Set.ncard_image_of_injective _ (mul_right_injective₀ (two_ne_zero (α := ℕ)))]
-  congr 1
-  ext n
-  simp only [Set.mem_image, Set.mem_ofPred_eq, Set.mem_inter_iff, mem_posSquarefree,
-    height_natFamily, Nat.ModEq]
-  constructor
-  · rintro ⟨m, ⟨⟨hm, hsq⟩, hle⟩, rfl⟩
-    have hodd : Odd m := Nat.odd_iff.2 (by omega)
-    refine ⟨⟨by omega, Nat.squarefree_mul_iff.2 ⟨Nat.coprime_two_left.2 hodd,
-      Nat.squarefree_two, hsq⟩⟩, ?_⟩
-    push_cast
-    linarith
-  · rintro ⟨⟨hn, hsq⟩, hle⟩
-    obtain ⟨m, rfl⟩ : ∃ m, n = 2 * m := ⟨n / 2, by omega⟩
-    refine ⟨m, ⟨⟨by omega, (Nat.squarefree_mul_iff.1 hsq).2.2⟩, ?_⟩, rfl⟩
-    push_cast at hle
-    linarith
+  have hinj : Function.Injective (2 * · : ℕ → ℕ) := mul_right_injective₀ two_ne_zero
+  have := Filter.tendstoCofinite_of_injective hinj
+  have hS : {n | n ≡ r [MOD 8]} ∩ posSquarefree =
+      (2 * ·) '' ({m | m ≡ r / 2 [MOD 4]} ∩ posSquarefree) := by
+    ext n
+    simp only [Set.mem_image, Set.mem_inter_iff, Set.mem_ofPred_eq, mem_posSquarefree, Nat.ModEq]
+    constructor
+    · rintro ⟨hn, hsq⟩
+      obtain ⟨m, rfl⟩ : ∃ m, n = 2 * m := ⟨n / 2, by omega⟩
+      exact ⟨m, ⟨by omega, (Nat.squarefree_mul_iff.1 hsq).2.2⟩, rfl⟩
+    · rintro ⟨m, ⟨hm, hsq⟩, rfl⟩
+      have hodd : Odd m := Nat.odd_iff.2 (by omega)
+      exact ⟨by omega, Nat.squarefree_mul_iff.2 ⟨Nat.coprime_two_left.2 hodd,
+        Nat.squarefree_two, hsq⟩⟩
+  rw [hS, natFamily.count_image_of_injOn hinj.injOn,
+    natFamily.count_eq_count_div_of_eqOn (natFamily.comap (2 * ·)) two_pos
+      (fun m _ ↦ by simp)]
 
 /-- The classes `r ≡ 2 (mod 4)` modulo `8` contain `X / π² + O(√X)` squarefree integers up to
 `X`, through the classes of `r / 2` modulo `4` up to `X / 2`. -/
