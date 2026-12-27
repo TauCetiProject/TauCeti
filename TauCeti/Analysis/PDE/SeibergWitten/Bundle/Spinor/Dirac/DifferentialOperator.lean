@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.PDE.SeibergWitten.Bundle.Spinor.Dirac.Basic
+public import TauCeti.Geometry.Manifold.DifferentialOperator.Elliptic
 public import TauCeti.Geometry.Manifold.VectorBundle.SpinC.HalfSpinor
 import TauCeti.Geometry.Manifold.Riemannian.OneForm.Basic
 import TauCeti.Geometry.Manifold.VectorBundle.Hom.Basic
@@ -19,6 +20,10 @@ half-spinor bundles `W^ε`, let `∇` be a smooth metric connection on `TB`, and
 connection on the determinant circle bundle. The chiral Dirac operator `D_A : Γ(W^ε) → Γ(W^{-ε})`
 (`TauCeti.SpinCStructure.halfSpinorDiracOperator`) sends smooth sections to smooth sections, and it
 is a differential operator of order one. This is the form in which it acts on Sobolev spaces.
+
+Its principal symbol at a covector `ξ` is Clifford multiplication `c(ξ♯) : W^ε → W^{-ε}` by the
+metric dual vector. By the Clifford relation `c(v) c(v) = -‖v‖²` this is invertible for `ξ ≠ 0`,
+with inverse `-c(ξ♯) / ‖ξ‖²`, so `D_A` is elliptic.
 
 Translating `A` by an imaginary one-form `i θ` adds the term `(i / 2) c(θ♯) ψ` of order zero. This
 file records that term as a smooth section of `Hom(Λ¹ T*B, Hom(W^ε, W^{-ε}))`.
@@ -37,6 +42,12 @@ The opposite chirality is a parameter `ε'` with `ε' = -ε`, as in
   has order one.
 * `TauCeti.SpinCStructure.halfSpinorDiracSection_add_mpullback_proj_mapCoeff`:
   `D_{A + iθ} ψ = D_A ψ + (i / 2) c(θ♯) ψ`.
+* `TauCeti.SpinCStructure.halfSpinorDiracSection_sub_mem_differentialOperators_zero`:
+  `D_{A + iθ} - D_A` has order zero.
+* `TauCeti.SpinCStructure.sectionPrincipalSymbol_halfSpinorDiracSection`: the principal symbol is
+  `ξ ↦ c(ξ♯)`.
+* `TauCeti.SpinCStructure.isSectionElliptic_halfSpinorDiracSection`: the Dirac operator is
+  elliptic.
 
 ## References
 
@@ -230,5 +241,69 @@ theorem halfSpinorDiracSection_add_mpullback_proj_mapCoeff (hε : ε' = -ε)
     (SmoothBundleForm.toContMDiffSection_apply θ x)
   exact (s.halfSpinorDiracSection_add_mpullback_proj_mapCoeff_apply hs cov hε hcov hA' θ hA''
     ψ x).trans (congrArg _ h.symm)
+
+/-- **Changing the determinant connection changes the Dirac operator by an operator of order
+zero**: `D_(A + i θ) - D_A` is the bundle map `ψ ↦ (i / 2) c(θ♯) ψ`, which commutes with
+multiplication by functions. -/
+theorem halfSpinorDiracSection_sub_mem_differentialOperators_zero (hε : ε' = -ε)
+    (hcov : CovariantDerivative.IsMetricCompatible (V := fun x : B ↦ TangentSpace IB x) cov)
+    (hA' : IsConnectionForm A') (θ : SmoothForm IB B ℝ 1)
+    (hA'' : IsConnectionForm
+      (A' + SmoothForm.mpullback _ (ManifoldTotalSpace.contMDiff_proj ∞ Circle _ IB (𝓡 1))
+        (SmoothForm.mapCoeff realToCircleLieAlgebra θ))) :
+    s.halfSpinorDiracSection o hQ b ρ hρ hs cov hε hcov hA'' -
+        s.halfSpinorDiracSection o hQ b ρ hρ hs cov hε hcov hA' ∈
+      differentialOperators ℝ C^∞⟮IB, B; ℝ⟯ Cₛ^∞⟮IB; S[ε], s.halfSpinorBundle o hQ b ρ hρ ε⟯
+        Cₛ^∞⟮IB; S[ε'], s.halfSpinorBundle o hQ b ρ hρ ε'⟯ 0 := by
+  refine mem_differentialOperators_zero_iff.2 fun f ψ ↦ ContMDiffSection.ext fun x ↦ ?_
+  simp only [LinearMap.sub_apply, ContMDiffSection.coe_sub, Pi.sub_apply,
+    halfSpinorDiracSection_add_mpullback_proj_mapCoeff_apply s hs cov hε hcov hA' θ hA'',
+    add_sub_cancel_left, ContMDiffSection.smul_apply, _root_.map_smul]
+
+/-! ### The principal symbol and ellipticity -/
+
+/-- **The principal symbol of the chiral Dirac operator** at a covector `ξ` is Clifford
+multiplication by its metric dual vector: `σ(D_A)(ξ) = c(ξ♯) : W^ε_x → W^{ε'}_x`. -/
+@[simp]
+theorem sectionPrincipalSymbol_halfSpinorDiracSection (hε : ε' = -ε)
+    (hcov : CovariantDerivative.IsMetricCompatible (V := fun x : B ↦ TangentSpace IB x) cov)
+    (hA' : IsConnectionForm A') {x : B} (hx : IB.IsInteriorPoint x)
+    (ξ : TangentSpace IB x →L[ℝ] ℝ) :
+    sectionPrincipalSymbol IB hx ⟨s.halfSpinorDiracSection o hQ b ρ hρ hs cov hε hcov hA',
+        s.halfSpinorDiracSection_mem_differentialOperators_one hs cov hε hcov hA'⟩ ξ =
+      (s.cliffordMulL o hQ b ρ hρ hε x (Riemannian.Tensor.rieszDual (I := IB) x ξ) :
+        s.halfSpinorBundle o hQ b ρ hρ ε x →ₗ[ℝ] s.halfSpinorBundle o hQ b ρ hρ ε' x) := by
+  have := AssociatedBundle.contMDiffCovariantDerivative_covariantDerivative
+    (F := o.HalfSpinModel hQ b ρ hρ ε) (s.isConnectionForm_connectionForm hs _ A'
+      (cov.isConnectionForm_orthonormalFrameConnectionForm hcov) hA') ⊤
+  -- `halfSpinorDiracSection` is by definition the Dirac operator of the `Spinᶜ` connection and
+  -- of Clifford multiplication, whose principal symbol is computed in general.
+  exact CovariantDerivative.sectionPrincipalSymbol_smoothDiracOperator _ _ hx ξ
+
+/-- **The chiral Dirac operator is elliptic.** Its principal symbol at a nonzero covector `ξ` is
+`c(ξ♯) : W^ε_x → W^{ε'}_x`, which is invertible with inverse `-c(ξ♯) / ‖ξ‖²` by the Clifford
+relation `c(v) c(v) = -‖v‖²`. -/
+theorem isSectionElliptic_halfSpinorDiracSection (hε : ε' = -ε)
+    (hcov : CovariantDerivative.IsMetricCompatible (V := fun x : B ↦ TangentSpace IB x) cov)
+    (hA' : IsConnectionForm A') :
+    IsSectionElliptic ⟨s.halfSpinorDiracSection o hQ b ρ hρ hs cov hε hcov hA',
+      s.halfSpinorDiracSection_mem_differentialOperators_one hs cov hε hcov hA'⟩ := by
+  refine isSectionElliptic_iff.2 fun x ↦ isSectionEllipticAt_iff.2 fun hx ξ hξ ↦ ?_
+  rw [sectionPrincipalSymbol_halfSpinorDiracSection]
+  set v := Riemannian.Tensor.rieszDual (I := IB) x ξ
+  have hv : ‖v‖ ≠ 0 := fun h ↦
+    hξ ((LinearIsometryEquiv.map_eq_zero_iff _).1 (norm_eq_zero.1 h))
+  have hε' : ε = -ε' := neg_eq_iff_eq_neg.mp hε.symm
+  refine ⟨(injective_iff_map_eq_zero _).2 fun ψ hψ ↦ ?_, fun φ ↦
+    ⟨((-(‖v‖ ^ 2)⁻¹ : ℝ) : ℂ) • s.cliffordMul o hQ b ρ hρ hε' x v φ, ?_⟩⟩
+  · -- `‖c(v) ψ‖ = ‖v‖ ‖ψ‖`.
+    have h := congrArg norm hψ
+    rw [ContinuousLinearMap.coe_coe, cliffordMulL_apply_apply, norm_cliffordMul, norm_zero,
+      mul_eq_zero] at h
+    exact norm_eq_zero.1 (h.resolve_left hv)
+  · -- `c(v) (-c(v) φ / ‖v‖²) = φ`.
+    rw [ContinuousLinearMap.coe_coe, cliffordMulL_apply_apply, _root_.map_smul,
+      cliffordMul_cliffordMul, smul_smul, ← Complex.ofReal_mul, neg_mul_neg,
+      inv_mul_cancel₀ (pow_ne_zero 2 hv), Complex.ofReal_one, one_smul]
 
 end TauCeti.SpinCStructure
