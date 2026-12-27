@@ -13,7 +13,6 @@ public import Mathlib.CategoryTheory.Subobject.ArtinianObject
 public import Mathlib.CategoryTheory.Subobject.Limits
 public import Mathlib.CategoryTheory.Subobject.NoetherianObject
 import Mathlib.CategoryTheory.Limits.Preserves.Shapes.BinaryProducts
-import TauCeti.CategoryTheory.Subobject.Limits
 
 /-!
 # Subobjects and chain conditions along a functor
@@ -42,7 +41,8 @@ equivalences; see `CategoryTheory.Equivalence.subobjectOrderIso`.
   functor preserves.
 * `CategoryTheory.Functor.mapSubobject_imageSubobject`,
   `CategoryTheory.Functor.mapSubobject_exists`: a functor that preserves monomorphisms and
-  epimorphisms, with balanced target, commutes with images.
+  epimorphisms, with balanced target, commutes with images, if morphisms of the source map onto
+  their images by epimorphisms.
 * `CategoryTheory.Functor.mapSubobject_sup`, `CategoryTheory.Functor.mapSubobject_finset_sup`: if it
   also preserves binary coproducts, it commutes with finite suprema. For abelian categories this
   holds for each additive functor that preserves monomorphisms and epimorphisms, exact or not.
@@ -65,24 +65,22 @@ variable {C D : Type*} [Category* C] [Category* D] (F : C ⥤ D) [F.PreservesMon
 
 /-- A functor that preserves monomorphisms sends a subobject `B` of `X` to the subobject of
 `F.obj X` represented by the image of the inclusion of `B`. -/
-noncomputable def mapSubobject : Subobject X →o Subobject (F.obj X) where
-  toFun B := Subobject.mk (F.map B.arrow)
-  monotone' A B h := Subobject.mk_le_mk_of_comm (F.map (Subobject.ofLE A B h))
-    (by rw [← F.map_comp, Subobject.ofLE_arrow])
-
-/-- The value of `mapSubobject` on `B` is represented by the image of the inclusion of `B`. -/
-theorem mapSubobject_apply (B : Subobject X) :
-    F.mapSubobject X B = Subobject.mk (F.map B.arrow) :=
-  (rfl)
+noncomputable def mapSubobject : Subobject X →o Subobject (F.obj X) :=
+  (Subobject.lower (MonoOver.lift (Over.post F) fun f ↦ by dsimp; infer_instance)).toOrderHom
 
 variable {X} in
 /-- The subobject represented by a monomorphism `f` is sent to the one represented by `F.map f`. -/
 @[simp]
 theorem mapSubobject_mk {A : C} (f : A ⟶ X) [Mono f] :
-    F.mapSubobject X (Subobject.mk f) = Subobject.mk (F.map f) := by
-  rw [mapSubobject_apply]
-  exact Subobject.mk_eq_mk_of_comm _ _ (F.mapIso (Subobject.underlyingIso f))
-    (by simp [← F.map_comp])
+    F.mapSubobject X (Subobject.mk f) = Subobject.mk (F.map f) :=
+  -- `Subobject.lower` is defined on representatives, and Mathlib has no lemma for its value on
+  -- `Subobject.mk f`.
+  (rfl)
+
+/-- The value of `mapSubobject` on `B` is represented by the image of the inclusion of `B`. -/
+theorem mapSubobject_apply (B : Subobject X) :
+    F.mapSubobject X B = Subobject.mk (F.map B.arrow) := by
+  rw [← mapSubobject_mk, Subobject.mk_arrow]
 
 variable {X} in
 /-- The map on subobjects commutes with composition with a monomorphism. -/
@@ -125,14 +123,15 @@ end Zero
 
 section Images
 
-variable [F.PreservesEpimorphisms] [HasImages C] [HasEqualizers C] [Balanced D] [HasImages D]
-  {X} {Y : C}
+variable [F.PreservesEpimorphisms] [Balanced D] {X} {Y : C}
 
 /-- A functor that preserves monomorphisms and epimorphisms, with balanced target, commutes with
-images of morphisms. -/
+the image of a morphism `f` if `f` and `F.map f` have images and `f` maps onto its image by an
+epimorphism. -/
 -- `imageSubobject` abbreviates a `Subobject.mk`, so this must come before `mapSubobject_mk`.
 @[simp high]
-theorem mapSubobject_imageSubobject (f : X ⟶ Y) :
+theorem mapSubobject_imageSubobject (f : X ⟶ Y) [HasImage f] [HasImage (F.map f)]
+    [Epi (factorThruImage f)] :
     F.mapSubobject Y (imageSubobject f) = imageSubobject (F.map f) := by
   -- `F` sends the image factorization of `f` to an epimorphism followed by a monomorphism.
   let Φ : MonoFactorisation (F.map f) :=
@@ -140,17 +139,17 @@ theorem mapSubobject_imageSubobject (f : X ⟶ Y) :
       m := F.map (image.ι f)
       e := F.map (factorThruImage f)
       fac := by rw [← F.map_comp, image.fac] }
-  have : Epi (factorThruImage (F.map f) ≫ image.lift Φ) := by
-    rw [image.fac_lift]
-    exact F.map_epi (factorThruImage f)
+  have : Epi Φ.e := F.map_epi (factorThruImage f)
   -- The comparison with the image of `F.map f` is a monomorphism and an epimorphism.
-  have : Epi (image.lift Φ) := epi_of_epi (factorThruImage (F.map f)) _
+  have : Epi (image.lift Φ) := epi_of_epi_fac (image.fac_lift Φ)
   have : IsIso (image.lift Φ) := isIso_of_mono_of_epi _
   rw [mapSubobject_mk]
   exact (Subobject.mk_eq_mk_of_comm _ _ (asIso (image.lift Φ)) (image.lift_fac Φ)).symm
 
+variable [HasImages C] [HasImages D] [∀ {A B : C} (g : A ⟶ B), Epi (factorThruImage g)]
+
 /-- A functor that preserves monomorphisms and epimorphisms, with balanced target, commutes with
-images of subobjects. -/
+images of subobjects, if each morphism of the source maps onto its image by an epimorphism. -/
 @[simp]
 theorem mapSubobject_exists (f : X ⟶ Y) (B : Subobject X) :
     F.mapSubobject Y ((Subobject.exists f).obj B) =
@@ -162,7 +161,8 @@ variable [HasBinaryCoproducts C] [HasBinaryCoproducts D]
   [PreservesColimitsOfShape (Discrete WalkingPair) F]
 
 /-- A functor that preserves monomorphisms, epimorphisms and binary coproducts, with balanced
-target, commutes with suprema of subobjects. -/
+target, commutes with suprema of subobjects, if each morphism of the source maps onto its image by
+an epimorphism. -/
 @[simp]
 theorem mapSubobject_sup (A B : Subobject X) :
     F.mapSubobject X (A ⊔ B) = F.mapSubobject X A ⊔ F.mapSubobject X B := by
@@ -180,7 +180,8 @@ theorem mapSubobject_sup (A B : Subobject X) :
 
 open scoped ZeroObject in
 /-- A functor that preserves monomorphisms, epimorphisms and binary coproducts, with balanced
-target, commutes with finite suprema of subobjects. -/
+target, commutes with finite suprema of subobjects, if each morphism of the source maps onto its
+image by an epimorphism. -/
 @[simp]
 theorem mapSubobject_finset_sup [HasZeroObject C] [HasZeroObject D] {ι : Type*} (s : Finset ι)
     (B : ι → Subobject X) :
