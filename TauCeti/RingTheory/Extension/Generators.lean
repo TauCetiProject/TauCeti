@@ -8,7 +8,7 @@ module
 public import Mathlib.RingTheory.Extension.Generators
 
 /-!
-# Families of generators: extensionality and base change
+# Families of generators: extensionality, base change and extension of scalars
 
 Let `P` be a family of generators of an `R`-algebra `S`, that is, a surjection `R[ι] → S`.
 
@@ -19,6 +19,8 @@ Let `P` be a family of generators of an `R`-algebra `S`, that is, a surjection `
 * `Algebra.Generators.algebraMap_baseChange_map`: the base change of `P` along `R → T` is
   compatible with `P`: on polynomials with coefficients in `R`, the map `T[ι] → T ⊗[R] S` is
   `R[ι] → S` followed by `S → T ⊗[R] S`.
+* `Algebra.Generators.extendScalars_σ`: for a tower `R → T → S`, the section `S → T[ι]` of
+  `P.extendScalars T` is the section of `P` followed by `R[ι] → T[ι]`.
 -/
 
 public section
@@ -40,5 +42,12 @@ theorem algebraMap_baseChange_map (T : Type*) [CommRing T] [Algebra R T] (x : P.
     algebraMap (P.baseChange T).Ring (T ⊗[R] S) (map (algebraMap R T) x) =
       Algebra.TensorProduct.includeRight (algebraMap P.Ring S x) := by
   simp [algebraMap_apply, aeval_map_algebraMap, comp_aeval_apply, funext (baseChange_val T P)]
+
+/-- Let `R → T → S` be a tower of algebras. The section `S → T[ι]` of the generators
+`P.extendScalars T` of `S` over `T` is the section `S → R[ι]` of `P` followed by `R[ι] → T[ι]`. -/
+theorem extendScalars_σ (T : Type*) [CommRing T] [Algebra R T] [Algebra T S] [IsScalarTower R T S]
+    (x : S) : (P.extendScalars T).σ x = map (algebraMap R T) (P.σ x) :=
+  -- This is how `Algebra.Generators.extendScalars` defines its section.
+  (rfl)
 
 end Algebra.Generators
