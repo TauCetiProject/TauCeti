@@ -421,7 +421,8 @@ theorem W1p.exists_seq_norm_ofTestFunctionₗ_le_and_le_norm_testFunctionLp_sub
         c ≤ ‖testFunctionLp (mu := mu) pstar (u i) - testFunctionLp (mu := mu) pstar (u j)‖ := by
   have hp0 : p ≠ 0 := (zero_lt_one.trans_le (Fact.out : (1 : ℝ≥0∞) ≤ p)).ne'
   have : Nontrivial E :=
-    Module.nontrivial_of_finrank_pos (Nat.pos_of_ne_zero (ne_zero_of_inv_add_inv_eq_inv hp0 hexp))
+    Module.nontrivial_of_finrank_pos (Nat.pos_of_ne_zero
+      (Nat.cast_ne_zero.1 (ENNReal.ne_zero_of_inv_add_inv_eq_inv hp0 hexp)))
   -- A ball `ball x₀ r ⊆ Ω` and a nonzero profile on `ball 0 r` carried by an annulus.
   obtain ⟨x₀, hx₀⟩ := hΩ
   obtain ⟨r, hr, hball⟩ := Metric.isOpen_iff.1 Omega.isOpen x₀ hx₀
