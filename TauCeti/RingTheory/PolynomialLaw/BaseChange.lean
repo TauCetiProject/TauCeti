@@ -30,6 +30,11 @@ of the law of a determinant is how a determinant over `R` becomes a determinant 
   the universe of `S`.
 * `PolynomialLaw.ground_baseChange`: the ground map of `f.baseChange S` is the scalar extension
   `f.toFun S` of `f`.
+* `PolynomialLaw.baseChange_comp`, `LinearMap.toPolynomialLaw_baseChange`: scalar extension
+  commutes with composition, and the scalar extension of the law of a linear map `u` is the law
+  of `u.baseChange S`.
+* `PolynomialLaw.baseChange_baseChange`: scalar extension in two steps `R → S → T` is scalar
+  extension to `T`, under `T ⊗[S] (S ⊗[R] -) ≃ T ⊗[R] -`.
 * `PolynomialLaw.IsHomogeneousOfDegree.baseChange`, `PolynomialLaw.IsMultiplicative.baseChange`:
   scalar extension preserves homogeneity of a given degree and multiplicativity.
 
@@ -119,6 +124,57 @@ theorem ground_baseChange (f : M →ₚₗ[R] N) : (f.baseChange S).ground = f.t
   rw [ground_apply, toFun'_baseChange, AlgebraTensorModule.cancelBaseChange_self_eq_lid,
     AlgebraTensorModule.cancelBaseChange_self_eq_lid, lid_tmul, LinearEquiv.apply_symm_apply]
   exact congrArg (f.toFun S) (_root_.one_smul S x)
+
+/-- Scalar extension commutes with composition of polynomial laws. -/
+@[simp]
+theorem baseChange_comp {P : Type*} [AddCommMonoid P] [Module R P] (g : N →ₚₗ[R] P)
+    (f : M →ₚₗ[R] N) : (g.comp f).baseChange S = (g.baseChange S).comp (f.baseChange S) := by
+  ext T _ _ x
+  let : Algebra R T := Algebra.compHom T (algebraMap R S)
+  have : IsScalarTower R S T := IsScalarTower.of_algebraMap_eq' rfl
+  rw [comp_toFun', Function.comp_apply, toFun'_baseChange, toFun'_baseChange, toFun'_baseChange,
+    toFun_comp_apply, LinearEquiv.apply_symm_apply]
+
+/-- The scalar extension of the polynomial law of a linear map `u` is the polynomial law of the
+scalar extension `u.baseChange S` of `u`. -/
+@[simp]
+theorem _root_.LinearMap.toPolynomialLaw_baseChange (u : M →ₗ[R] N) :
+    u.toPolynomialLaw.baseChange S = (u.baseChange S).toPolynomialLaw := by
+  ext T _ _ x
+  let : Algebra R T := Algebra.compHom T (algebraMap R S)
+  have : IsScalarTower R S T := IsScalarTower.of_algebraMap_eq' rfl
+  rw [toFun'_baseChange, LinearMap.toPolynomialLaw_toFun, LinearMap.toPolynomialLaw_toFun',
+    LinearEquiv.symm_apply_eq]
+  induction x using TensorProduct.inductionOn with
+  | add y z hy hz => simp only [map_add, hy, hz]
+  | tmul t y =>
+    induction y using TensorProduct.inductionOn with
+    | add y z hy hz => simp only [tmul_add, map_add, hy, hz]
+    | tmul s m => simp
+
+/-- Scalar extension in two steps `R → S → T` is scalar extension to `T`, read through the
+cancellation isomorphisms `T ⊗[S] (S ⊗[R] -) ≃ T ⊗[R] -`. -/
+theorem baseChange_baseChange (f : M →ₚₗ[R] N) (T : Type*) [CommSemiring T] [Algebra R T]
+    [Algebra S T] [IsScalarTower R S T] :
+    (f.baseChange S).baseChange T =
+      (AlgebraTensorModule.cancelBaseChange R S T T N).symm.toLinearMap.toPolynomialLaw.comp
+        ((f.baseChange T).comp
+          (AlgebraTensorModule.cancelBaseChange R S T T M).toLinearMap.toPolynomialLaw) := by
+  ext U _ _ x
+  let : Algebra S U := Algebra.compHom U (algebraMap S T)
+  let : Algebra R U := Algebra.compHom U (algebraMap R T)
+  have : IsScalarTower S T U := IsScalarTower.of_algebraMap_eq' rfl
+  have : IsScalarTower R T U := IsScalarTower.of_algebraMap_eq' rfl
+  have : IsScalarTower R S U := IsScalarTower.of_algebraMap_eq fun a ↦
+    congrArg (algebraMap T U) (IsScalarTower.algebraMap_apply R S T a)
+  rw [toFun'_baseChange, toFun_baseChange, comp_toFun', comp_toFun', Function.comp_apply,
+    Function.comp_apply, toFun'_baseChange, LinearMap.toPolynomialLaw_toFun',
+    LinearMap.toPolynomialLaw_toFun', AlgebraTensorModule.cancelBaseChange_cancelBaseChange,
+    LinearEquiv.symm_apply_eq, LinearEquiv.symm_apply_eq,
+    AlgebraTensorModule.cancelBaseChange_cancelBaseChange, ← LinearMap.comp_apply,
+    ← LinearMap.baseChange_comp, LinearEquiv.comp_coe, LinearEquiv.symm_trans_self,
+    LinearEquiv.refl_toLinearMap, LinearMap.baseChange_id, LinearMap.id_apply,
+    LinearEquiv.apply_symm_apply]
 
 /-- Scalar extension preserves homogeneity of a given degree. -/
 theorem IsHomogeneousOfDegree.baseChange {n : ℕ} {f : M →ₚₗ[R] N}

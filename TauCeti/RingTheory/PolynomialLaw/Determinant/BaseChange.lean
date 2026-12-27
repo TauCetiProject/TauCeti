@@ -36,6 +36,8 @@ specializations, for instance modulo an ideal or to a residue field.
   characteristic polynomial commute with scalar extension.
 * `TauCeti.Determinant.comap_baseChange_self`: scalar extension to `A` itself is `D`, under
   `A ⊗[A] R ≃ R`.
+* `TauCeti.Determinant.baseChange_comap`: scalar extension commutes with restriction along an
+  algebra map.
 * `TauCeti.Determinant.baseChange_baseChange`: scalar extension in two steps `A → S → T` is
   scalar extension to `T`, under `T ⊗[S] (S ⊗[A] R) ≃ T ⊗[A] R`.
 * `TauCeti.Determinant.algHomDet_baseChange`: the scalar extension of `det ∘ ρ` is the determinant
@@ -153,6 +155,18 @@ theorem comap_baseChange_self :
   | add y z hy hz => simp only [map_add, hy, hz]
   | tmul t r => simp
 
+/-- Scalar extension commutes with restriction: the scalar extension of `D.comap φ` is the
+restriction of `D ⊗_A S` along `φ` extended to `S`. -/
+@[simp]
+theorem baseChange_comap {R' : Type*} [Semiring R'] [Algebra A R'] (φ : R' →ₐ[A] R) :
+    (D.comap φ).baseChange S =
+      (D.baseChange S).comap (Algebra.TensorProduct.map (AlgHom.id S S) φ) := by
+  refine Determinant.ext ?_
+  rw [toLaw_baseChange, toLaw_comap, toLaw_comap, toLaw_baseChange,
+    PolynomialLaw.baseChange_comp, LinearMap.toPolynomialLaw_baseChange,
+    PolynomialLaw.comp_assoc]
+  congr 2
+
 /-- Scalar extension in two steps `A → S → T` is scalar extension to `T`, under
 `T ⊗[S] (S ⊗[A] R) ≃ T ⊗[A] R`. -/
 theorem baseChange_baseChange (T : Type*) [CommSemiring T] [Algebra A T] [Algebra S T]
@@ -160,26 +174,17 @@ theorem baseChange_baseChange (T : Type*) [CommSemiring T] [Algebra A T] [Algebr
     (D.baseChange S).baseChange T =
       (D.baseChange T).comap
         (TauCeti.Algebra.TensorProduct.baseChangeTowerAlgEquiv A S R T).toAlgHom := by
-  ext U _ _ x
-  let : Algebra S U := Algebra.compHom U (algebraMap S T)
-  let : Algebra A U := Algebra.compHom U (algebraMap A T)
-  have : IsScalarTower S T U := IsScalarTower.of_algebraMap_eq' rfl
-  have : IsScalarTower A T U := IsScalarTower.of_algebraMap_eq' rfl
-  have : IsScalarTower A S U := IsScalarTower.of_algebraMap_eq fun a ↦
-    congrArg (algebraMap T U) (IsScalarTower.algebraMap_apply A S T a)
-  rw [comap_toFun', PolynomialLaw.toFun'_eq_toFun, PolynomialLaw.toFun'_eq_toFun]
-  apply (Algebra.TensorProduct.rid T T U).injective
-  rw [rid_toFun_baseChange, rid_toFun_baseChange, rid_toFun_baseChange]
+  refine Determinant.ext ?_
+  rw [toLaw_baseChange, toLaw_baseChange, PolynomialLaw.baseChange_comp,
+    LinearMap.toPolynomialLaw_baseChange, PolynomialLaw.baseChange_baseChange, toLaw_comap,
+    toLaw_baseChange, PolynomialLaw.comp_assoc, PolynomialLaw.comp_assoc,
+    PolynomialLaw.comp_assoc, ← LinearMap.toPolynomialLaw_comp, ← LinearMap.toPolynomialLaw_comp]
   congr 2
-  induction x using TensorProduct.inductionOn with
-  | add y z hy hz => simp only [map_add, hy, hz]
-  | tmul u y =>
-    induction y using TensorProduct.inductionOn with
-    | add y z hy hz => simp only [tmul_add, map_add, hy, hz]
-    | tmul t y =>
-      induction y using TensorProduct.inductionOn with
-      | add y z hy hz => simp only [tmul_add, map_add, hy, hz]
-      | tmul s r => simp
+  · congr 1
+    ext
+    simp
+  · rw [← TauCeti.Algebra.TensorProduct.baseChangeTowerAlgEquiv_toLinearEquiv]
+    rfl
 
 end CommSemiring
 
@@ -197,6 +202,7 @@ theorem charpoly_baseChange (x : R) :
 
 /-- The scalar extension of `det ∘ ρ` is `det ∘ (ρ ⊗ S)`, the determinant of `ρ` extended to
 matrices over `S`. -/
+@[simp]
 theorem algHomDet_baseChange {n : Type*} [Fintype n] [DecidableEq n]
     (ρ : R →ₐ[A] Matrix n n A) :
     (algHomDet ρ).baseChange S =
