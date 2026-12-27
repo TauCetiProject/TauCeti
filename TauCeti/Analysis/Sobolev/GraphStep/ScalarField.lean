@@ -24,7 +24,9 @@ So the graph `W^{k,p}(Ω; X)` is a normed space over `𝕜`
 * so are the weak iterated line derivatives of every order at most `k`, hence the weak partial
   derivatives `∂ᵅu`, `|α| ≤ k`, in the coordinates of a basis of `E`, and the maps to the graphs of
   lower order (`TauCeti.sobolevGraphIteratedLineDerivL_smul`,
-  `TauCeti.sobolevGraphCoordinatesL_smul`, `TauCeti.sobolevGraphToOrderL_smul`);
+  `TauCeti.sobolevGraphCoordinatesL_smul`, `TauCeti.sobolevGraphToOrderL_smul`); as continuous
+  `𝕜`-linear maps the derivatives are `TauCeti.sobolevGraphIteratedLineDerivScalarL` and
+  `TauCeti.sobolevGraphCoordinatesScalarL`;
 * the real scalar multiplication of the graph is the restriction of the `𝕜`-scalar
   multiplication (`TauCeti.sobolevGraph_isScalarTower`);
 * it is the only `𝕜`-module structure making the value map `𝕜`-linear
@@ -205,6 +207,25 @@ theorem sobolevGraphIteratedLineDerivL_smul {m : ℕ} (h : m ≤ k) (v : Fin m �
   exact (((hasWeakIteratedLineDerivOn_sobolevGraphIteratedLineDerivL h v u).const_smul c).congr_ae
     (Lp.coeFn_smul c _).symm).congr_ae_deriv (Lp.coeFn_smul c _).symm
 
+variable (𝕜) in
+/-- The weak iterated line derivative `TauCeti.sobolevGraphIteratedLineDerivL` along
+`v : Fin m → E`, as a continuous linear map over the scalar field `𝕜` of `X`, for the structure
+`TauCeti.sobolevGraphNormedSpace` on the graph. -/
+def sobolevGraphIteratedLineDerivScalarL {m : ℕ} (h : m ≤ k) (v : Fin m → E) :
+    letI := sobolevGraphNormedSpace 𝕜 μ Ω p X k
+    (sobolevGraph μ Ω p X k).Carrier →L[𝕜] Lp X p (μ.restrict Ω) :=
+  letI := sobolevGraphNormedSpace 𝕜 μ Ω p X k
+  { sobolevGraphIteratedLineDerivL h v with
+    map_smul' := sobolevGraphIteratedLineDerivL_smul h v }
+
+/-- As a function, the `𝕜`-linear weak iterated line derivative is the real-linear one. -/
+@[simp]
+theorem sobolevGraphIteratedLineDerivScalarL_apply {m : ℕ} (h : m ≤ k) (v : Fin m → E)
+    (u : (sobolevGraph μ Ω p X k).Carrier) :
+    letI := sobolevGraphNormedSpace 𝕜 μ Ω p X k
+    sobolevGraphIteratedLineDerivScalarL 𝕜 h v u = sobolevGraphIteratedLineDerivL h v u :=
+  (rfl)
+
 /-- **The coordinate map is `𝕜`-linear.** Each weak partial derivative `∂ᵅ(c • u)`, `|α| ≤ k`, in
 the coordinates of a basis is `c • ∂ᵅu`. -/
 @[simp]
@@ -214,6 +235,27 @@ theorem sobolevGraphCoordinatesL_smul {ι : Type*} [LinearOrder ι] (b : Module.
     sobolevGraphCoordinatesL b k (c • u) = c • sobolevGraphCoordinatesL b k u :=
   funext fun a => by
     simp only [sobolevGraphCoordinatesL_apply, sobolevGraphIteratedLineDerivL_smul, Pi.smul_apply]
+
+variable (𝕜) in
+/-- **The weak partial derivatives over `𝕜`.** The coordinate map
+`TauCeti.sobolevGraphCoordinatesL` of a basis `b` of `E`, listing the weak partial derivatives
+`∂ᵅu`, `|α| ≤ k`, as a continuous linear map over the scalar field `𝕜` of `X`, for the structure
+`TauCeti.sobolevGraphNormedSpace` on the graph. -/
+def sobolevGraphCoordinatesScalarL {ι : Type*} [LinearOrder ι] (b : Module.Basis ι ℝ E) (k : ℕ) :
+    letI := sobolevGraphNormedSpace 𝕜 μ Ω p X k
+    (sobolevGraph μ Ω p X k).Carrier →L[𝕜]
+      ((a : Σ n : Fin (k + 1), {w : Fin n → ι // Monotone w}) → Lp X p (μ.restrict Ω)) :=
+  letI := sobolevGraphNormedSpace 𝕜 μ Ω p X k
+  { sobolevGraphCoordinatesL b k with
+    map_smul' := sobolevGraphCoordinatesL_smul b }
+
+/-- As a function, the `𝕜`-linear coordinate map is the real-linear one. -/
+@[simp]
+theorem sobolevGraphCoordinatesScalarL_apply {ι : Type*} [LinearOrder ι] (b : Module.Basis ι ℝ E)
+    (u : (sobolevGraph μ Ω p X k).Carrier) :
+    letI := sobolevGraphNormedSpace 𝕜 μ Ω p X k
+    sobolevGraphCoordinatesScalarL 𝕜 b k u = sobolevGraphCoordinatesL b k u :=
+  (rfl)
 
 /-- The real scalar multiplication of the graph is the restriction of its `𝕜`-scalar
 multiplication. -/

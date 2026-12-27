@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import Mathlib.MeasureTheory.Function.L2Space
 public import TauCeti.Analysis.InnerProductSpace.OfLinearIsometry
 public import TauCeti.Analysis.Sobolev.GraphStep.ScalarField
@@ -66,15 +65,18 @@ so for `k ≥ 2` it is in general not induced by an inner product, even for `X =
 ## Implementation notes
 
 The norm depends on the basis `b`, so `b` is a parameter of the type synonym. The norm is induced
-from `PiLp p` through the coordinate map by `NormedAddCommGroup.induced`; its injectivity is the
-bound of the graph norm by the coordinates
-(`TauCeti.norm_le_mul_sum_norm_sobolevGraphCoordinatesL_apply`). The inner product is pulled back
+from `PiLp p` through the coordinate map by `NormedAddCommGroup.induced`; the coordinate map is
+injective because it is antilipschitz for the graph norm
+(`TauCeti.antilipschitz_sobolevGraphCoordinatesL`). The inner product is pulled back
 along the resulting isometry by `InnerProductSpace.ofLinearIsometry`, which keeps this norm.
 
 The scalar action is a single instance for all scalar fields `𝕜` of `X`, the case `𝕜 = ℝ` included.
-It is defined through the additive coordinate map
-`TauCeti.SobolevCoordinateSpace.toPiLpAddHom`, which does not involve `𝕜`, so it unfolds to the
-action on `Lᵖ(Ω; X)`. Hence for a complex space `X` with its underlying real structure, restricting
+The element `c • u` is chosen by the condition that its image under the additive coordinate map
+`TauCeti.SobolevCoordinateSpace.toPiLpAddHom` is `c` times that of `u`; that it satisfies this
+condition is the theorem `TauCeti.SobolevCoordinateSpace.toPiLpAddHom_smul`, not a definitional
+unfolding. The additive map does not involve `𝕜`, so the condition depends on the scalar action only
+through the coordinatewise action on `Lᵖ(Ω; X)`. Hence for a complex space `X` with its underlying
+real structure, the real and the complex action are chosen by the same condition, and restricting
 the complex structure of the Sobolev space to `ℝ` gives the real instance by definition. On the
 graph itself, `TauCeti.sobolevGraphNormedSpace` is not an instance, because the graph carries its
 own real structure.
@@ -166,20 +168,18 @@ variable [BorelSpace E] {p : ℝ≥0∞} [Fact (1 ≤ p)] {X : Type v} [NormedAd
 theorem toPiLpAddHom_injective [Finite ι] :
     Function.Injective (toPiLpAddHom (μ := μ) (Ω := Ω) (p := p) (X := X) b k) := by
   have := Fintype.ofFinite ι
-  refine (injective_iff_map_eq_zero _).2 fun u hu => ?_
-  obtain ⟨u, rfl⟩ := (ofGraphAdd b k).surjective u
-  rw [toPiLpAddHom_ofGraphAdd, graphToPiLp_apply, WithLp.toLp_eq_zero] at hu
-  have h := norm_le_mul_sum_norm_sobolevGraphCoordinatesL_apply b u
-  simp only [hu, Pi.zero_apply, norm_zero, Finset.sum_const_zero, mul_zero] at h
-  rw [norm_le_zero_iff.1 h, map_zero]
+  exact ((PiLp.continuousLinearEquiv p ℝ _).symm.injective.comp
+    (antilipschitz_sobolevGraphCoordinatesL b).injective).comp (ofGraphAdd b k).symm.injective
 
 variable {𝕜} in
 /-- Multiplying the weak partial derivatives by `c` gives the weak partial derivatives of an
 element of the graph. -/
-private theorem toPiLpAddHom_ofGraphAdd_smul [FiniteDimensional ℝ E] (c : 𝕜)
+private theorem toPiLpAddHom_ofGraphAdd_smul [Finite ι] (c : 𝕜)
     (u : (sobolevGraph μ Ω p X k).Carrier) :
+    haveI := Module.Finite.of_basis b
     letI := sobolevGraphNormedSpace 𝕜 μ Ω p X k
     toPiLpAddHom b k (ofGraphAdd b k (c • u)) = c • toPiLpAddHom b k (ofGraphAdd b k u) := by
+  have := Module.Finite.of_basis b
   rw [toPiLpAddHom_ofGraphAdd, toPiLpAddHom_ofGraphAdd, graphToPiLp_apply, graphToPiLp_apply,
     sobolevGraphCoordinatesL_smul, WithLp.toLp_smul]
 
@@ -188,7 +188,6 @@ private theorem toPiLpAddHom_ofGraphAdd_smul [FiniteDimensional ℝ E] (c : 𝕜
 `TauCeti.sobolevGraphNormedSpace` on the graph (`TauCeti.SobolevCoordinateSpace.ofGraph_smul`). -/
 instance [Finite ι] : SMul 𝕜 (SobolevCoordinateSpace μ Ω p X b k) :=
   ⟨fun c u => Classical.choose (p := fun v => toPiLpAddHom b k v = c • toPiLpAddHom b k u) <| by
-    have := Module.Finite.of_basis b
     obtain ⟨u, rfl⟩ := (ofGraphAdd b k).surjective u
     exact ⟨_, toPiLpAddHom_ofGraphAdd_smul b k c u⟩⟩
 
@@ -206,13 +205,12 @@ instance [Finite ι] : Module 𝕜 (SobolevCoordinateSpace μ Ω p X b k) :=
 instance [Finite ι] : IsScalarTower ℝ 𝕜 (SobolevCoordinateSpace μ Ω p X b k) :=
   ⟨fun r c u => toPiLpAddHom_injective b k <| by simp only [toPiLpAddHom_smul, smul_assoc]⟩
 
-variable {𝕜} in
-/-- The identity from the graph is linear over the scalar field `𝕜` of `X`. -/
-private theorem ofGraphAdd_smul [Finite ι] [FiniteDimensional ℝ E] (c : 𝕜)
-    (u : (sobolevGraph μ Ω p X k).Carrier) :
-    letI := sobolevGraphNormedSpace 𝕜 μ Ω p X k
-    ofGraphAdd b k (c • u) = c • ofGraphAdd b k u :=
-  toPiLpAddHom_injective b k <| by rw [toPiLpAddHom_ofGraphAdd_smul, toPiLpAddHom_smul]
+/-- The weak partial derivatives, as a linear map over the scalar field `𝕜` of `X`. -/
+private def toPiLpₗ [Finite ι] : SobolevCoordinateSpace μ Ω p X b k →ₗ[𝕜]
+    PiLp p (fun _ : Σ n : Fin (k + 1), {w : Fin n → ι // Monotone w} =>
+      Lp X p (μ.restrict Ω)) where
+  __ := toPiLpAddHom b k
+  map_smul' := toPiLpAddHom_smul b k
 
 /-- The identity from the graph, as a linear equivalence. -/
 private def ofGraphₗ [Finite ι] :
@@ -226,15 +224,16 @@ instance : NormedAddCommGroup (SobolevCoordinateSpace μ Ω p X b k) :=
   NormedAddCommGroup.induced _ _ (toPiLpAddHom b k) (toPiLpAddHom_injective b k)
 
 /-- The norm is that of the tuple of weak partial derivatives. -/
-private theorem norm_toPiLpAddHom (u : SobolevCoordinateSpace μ Ω p X b k) :
+@[simp]
+theorem norm_toPiLpAddHom (u : SobolevCoordinateSpace μ Ω p X b k) :
     ‖toPiLpAddHom b k u‖ = ‖u‖ :=
-  rfl
+  (rfl)
 
 /-- The coordinate norm is homogeneous over the scalar field of `X`. -/
 instance : NormedSpace 𝕜 (SobolevCoordinateSpace μ Ω p X b k) where
-  norm_smul_le c u := by
-    rw [← norm_toPiLpAddHom, ← norm_toPiLpAddHom, toPiLpAddHom_smul]
-    exact norm_smul_le c _
+  norm_smul_le := by
+    exact (NormedSpace.induced 𝕜 (SobolevCoordinateSpace μ Ω p X b k) _
+      (toPiLpₗ 𝕜 b k)).norm_smul_le
 
 /-- **The coordinate map.** The weak partial derivatives `∂ᵅu`, `|α| ≤ k`, in the coordinates of
 `b`, as a linear isometry into the finite `ℓᵖ` product of copies of `Lᵖ(Ω; X)`. It is linear over
@@ -242,8 +241,7 @@ the scalar field `𝕜` of `X`. -/
 def toPiLp : SobolevCoordinateSpace μ Ω p X b k →ₗᵢ[𝕜]
     PiLp p (fun _ : Σ n : Fin (k + 1), {w : Fin n → ι // Monotone w} =>
       Lp X p (μ.restrict Ω)) where
-  __ := toPiLpAddHom b k
-  map_smul' := toPiLpAddHom_smul b k
+  toLinearMap := toPiLpₗ 𝕜 b k
   norm_map' := norm_toPiLpAddHom b k
 
 /-- On the graph, `TauCeti.SobolevCoordinateSpace.toPiLp` is `graphToPiLp`. -/
@@ -296,12 +294,15 @@ private theorem ofGraph_apply (u : (sobolevGraph μ Ω p X k).Carrier) :
 
 variable {𝕜} in
 /-- The identity from the graph is linear over the scalar field `𝕜` of `X`, for the structure
-`TauCeti.sobolevGraphNormedSpace` on the graph. -/
+`TauCeti.sobolevGraphNormedSpace` on the graph. That structure needs `E` to be finite-dimensional,
+which the finite basis `b` provides. -/
 @[simp]
-theorem ofGraph_smul [FiniteDimensional ℝ E] (c : 𝕜) (u : (sobolevGraph μ Ω p X k).Carrier) :
+theorem ofGraph_smul (c : 𝕜) (u : (sobolevGraph μ Ω p X k).Carrier) :
+    haveI := Module.Finite.of_basis b
     letI := sobolevGraphNormedSpace 𝕜 μ Ω p X k
     ofGraph b k (c • u) = c • ofGraph b k u :=
-  ofGraphAdd_smul b k c u
+  toPiLpAddHom_injective b k <|
+    (toPiLpAddHom_ofGraphAdd_smul b k c u).trans (toPiLpAddHom_smul b k c _).symm
 
 /-- The tuple `toPiLpAddHom b k (ofGraph b k u)` consists of the weak partial derivatives of `u`. -/
 @[simp]
