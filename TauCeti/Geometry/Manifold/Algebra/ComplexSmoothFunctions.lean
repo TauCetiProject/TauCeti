@@ -100,6 +100,10 @@ theorem complex_smul_apply (z : ℂ) (f : C^n⟮I, M; 𝓘(ℝ, ℂ), ℂ⟯) (x
     (z • f) x = z * f x := by
   rfl
 
+@[simp]
+theorem coe_complex_smul (z : ℂ) (f : C^n⟮I, M; 𝓘(ℝ, ℂ), ℂ⟯) : ⇑(z • f) = z • ⇑f :=
+  funext (complex_smul_apply z f)
+
 section Pullback
 
 variable {E' H' N : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E']
@@ -335,6 +339,11 @@ def conj : C^n⟮I, M; 𝓘(ℝ, ℂ), ℂ⟯ ≃ₐ[ℝ] C^n⟮I, M; 𝓘(ℝ, 
 @[simp]
 theorem conj_apply (f : C^n⟮I, M; 𝓘(ℝ, ℂ), ℂ⟯) (x : M) : conj f x = star (f x) := by
   rfl
+
+/-- The conjugate of a smooth function as a composite with a real continuous linear map. -/
+theorem coe_conj_eq_conjCLE_comp (f : C^n⟮I, M; 𝓘(ℝ, ℂ), ℂ⟯) :
+    ⇑(conj f) = Complex.conjCLE.toContinuousLinearMap ∘ f :=
+  funext fun x ↦ by simp
 
 @[simp]
 theorem conj_symm : (conj (I := I) (M := M) (n := n)).symm = conj := by

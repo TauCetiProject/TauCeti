@@ -192,6 +192,16 @@ def sobolevDiracL : P₂.sobolevSpace r →L[ℝ] P₄.sobolevSpace t :=
     (s.halfSpinorDiracSection_mem_differentialOperators_one hs cov hε hcov hA')
     (by exact_mod_cast ht)
 
+/-- The Dirac operator on Sobolev spaces is the extension of the Dirac operator on smooth sections
+as a differential operator of order one
+(`TauCeti.SquareChartPartition.sobolevDifferentialOperatorCLM`), for any proof `h` of
+`t + 1 ≤ r` (taken as a binder, so that the statement carries no proof term). -/
+theorem sobolevDiracL_def (h : t + ((1 : ℕ) : ℝ) ≤ r) :
+    sobolevDiracL hs ht cov hcov hA' hε P₂ P₄ =
+      P₂.sobolevDifferentialOperatorCLM P₄
+        (s.halfSpinorDiracSection_mem_differentialOperators_one hs cov hε hcov hA') h :=
+  (rfl)
+
 /-- **On smooth sections** the Dirac operator on Sobolev spaces is the Dirac operator. -/
 @[simp]
 theorem sobolevDiracL_ofContMDiffSection
