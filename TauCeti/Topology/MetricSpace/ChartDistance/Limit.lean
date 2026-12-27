@@ -21,6 +21,8 @@ cross distance converges locally uniformly. The extraction follows the compact p
 
 Along any nontrivial filter, the pointwise limits of the cross distances give a pseudometric on
 the disjoint union of the parameter spaces. Its separation quotient realizes the limit distances.
+Open embedding criteria for the realized charts are in
+`TauCeti/Topology/MetricSpace/ChartDistance/Coverage.lean`.
 
 ## References
 
@@ -30,7 +32,7 @@ the disjoint union of the parameter spaces. Its separation quotient realizes the
 
 public section
 
-open Filter Set
+open Filter Metric Set
 open scoped NNReal Topology
 
 namespace TauCeti
