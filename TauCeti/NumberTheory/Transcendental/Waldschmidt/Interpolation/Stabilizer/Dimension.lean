@@ -183,11 +183,7 @@ either `β₀ ≠ 0` or `(S - S)[2]` meets the line through `(β₁, …, β_{m-
 `F ≠ 0` have bidegree at most `(T₀, 2T₁)`, let `r ∈ ℕ`, and let `p` contain
 `I((r + 1) (S - S), (r + 1) S₀)` and have a zero `x` in the torus; write its stabilizer as
 `U × μ_N`. Then the dimension of the stabilizer, `dim U + 1` if `N = 0` and `dim U` otherwise, is
-smaller than `dim K[z, Y] ⧸ I(r (S - S), r S₀)`.
-
-Otherwise Philippon's inequality (`TauCeti.add_one_mul_ncard_mul_waldschmidtMultidegree_le`,
-`TauCeti.ncard_mul_waldschmidtMultidegree_le`) would hold for `U × μ_N`, which the counts of the
-rank argument exclude. -/
+smaller than `dim K[z, Y] ⧸ I(r (S - S), r S₀)`. -/
 theorem lt_ringKrullDim_quotient_waldschmidtDifferentialTranslateIdeal (b : Fin (n + 1) → K)
     (α : Fin (n + 1) → Kˣ)
     (hα : n + 1 ≤ finrank ℤ (Submodule.span ℤ (range fun j ↦ Additive.ofMul (α j))) + 1)

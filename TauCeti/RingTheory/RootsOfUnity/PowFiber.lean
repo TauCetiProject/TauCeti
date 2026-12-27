@@ -38,7 +38,7 @@ most `m`.
 * `TauCeti.preimage_image_pow_eq`: an invariant set is saturated for `u ↦ u ^ m`.
 * `TauCeti.stabilizer_rootsOfUnity_of_ne_zero`, `TauCeti.stabilizer_rootsOfUnity_zero`: the
   stabilizer is trivial away from `0` and everything at `0`.
-* `TauCeti.ncard_image_le_mul_ncard_image_pow`: raising the unit coordinate to the `m`-th power
+* `Set.ncard_image_le_mul_ncard_image_pow`: raising the unit coordinate to the `m`-th power
   divides the number of values of a family by at most `m`.
 -/
 
@@ -107,6 +107,10 @@ theorem stabilizer_rootsOfUnity_zero [CommMonoidWithZero M] :
   Subgroup.eq_top_iff' _ |>.mpr fun ζ ↦ mem_stabilizer_iff.mpr (by
     rw [rootsOfUnity.smul_eq_mul, mul_zero])
 
+end TauCeti
+
+namespace Set
+
 open scoped Finset in
 /-- In a domain `R`, for `m ≠ 0`, raising the unit coordinate of the family `s ↦ (f s, g s)` on
 `A` to the `m`-th power divides its number of values by at most `m`: an element of `Rˣ` has at most
@@ -143,4 +147,4 @@ theorem ncard_image_le_mul_ncard_image_pow {ι Q R : Type*} [CommRing R] [IsDoma
         rw [Polynomial.nthRootsFinset]
         exact (Multiset.toFinset_card_le _).trans (Polynomial.card_nthRoots m _)
 
-end TauCeti
+end Set
