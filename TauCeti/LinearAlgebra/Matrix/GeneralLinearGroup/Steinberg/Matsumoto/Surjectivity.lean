@@ -45,7 +45,6 @@ ring `R`, in particular for a field: every element of `K₂(R)` is the image of 
 degree-two symbol group. -/
 theorem toAlgebraicK2_surjective (R : Type*) [CommRing R] [IsSemilocalRing R] :
     Function.Surjective (toAlgebraicK2 R) := fun y ↦
-  AddMonoidHom.mem_range.1
-    (by simp [range_toAlgebraicK2, AlgebraicK2.symbolSubgroup_eq_top_of_isSemilocalRing])
+  AddMonoidHom.mem_range.1 (by simp [range_toAlgebraicK2])
 
 end TauCeti.SymbolGroup

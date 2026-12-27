@@ -47,8 +47,9 @@ matrices commute. For a field, Matsumoto's theorem presents `K₂` by these symb
   symbols lie in the diagonal subgroup of `St(R)`.
 * `TauCeti.AlgebraicK2.map_symbolSubgroup_le`: ring homomorphisms map symbol subgroups into
   symbol subgroups.
-* `TauCeti.AlgebraicK2.map_symbolSubgroup_of_surjective_units_map`: a ring homomorphism to which
-  units lift maps the symbol subgroup onto the symbol subgroup.
+* `TauCeti.AlgebraicK2.map_symbolSubgroup_of_surjective_units_map`: a ring homomorphism
+  from a ring with commuting units, to which units lift, maps the symbol subgroup onto the symbol
+  subgroup.
 
 ## References
 

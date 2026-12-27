@@ -186,12 +186,12 @@ theorem exists_isUnit_and_isUnit_add_iff [Finite (MaximalSpectrum A)] {c : A} :
       ∀ m : Ideal A, m.IsMaximal → Nat.card (A ⧸ m) = 2 → c ∈ m := by
   have key := exists_forall_isUnit_add_mul_iff (a := ![0, c]) (b := 1)
   simp only [Fin.forall_fin_two, Matrix.cons_val_zero, Matrix.cons_val_one, Pi.one_apply, one_mul,
-    zero_add, add_comm c] at key
-  refine key.trans (forall₂_congr fun m hm ↦ ?_)
-  -- in the field `A ⧸ m`, some `u ≠ 0` has `u + c ≠ 0`, unless `-c` is the only nonzero element
+    zero_add] at key
+  refine (exists_congr fun u ↦ by rw [add_comm u]).trans (key.trans (forall₂_congr fun m hm ↦ ?_))
+  -- in the field `A ⧸ m`, some `u ≠ 0` has `c + u ≠ 0`, unless `-c` is the only nonzero element
   simp only [← Ideal.Quotient.eq_zero_iff_mem, map_add]
   rw [← (Ideal.Quotient.mk_surjective (I := m)).exists
-    (p := fun x ↦ x ≠ 0 ∧ x + Ideal.Quotient.mk m c ≠ 0), Nat.card_eq_two_iff' 0]
+    (p := fun x ↦ x ≠ 0 ∧ Ideal.Quotient.mk m c + x ≠ 0), Nat.card_eq_two_iff' 0]
   have : Nontrivial (A ⧸ m) := Ideal.Quotient.nontrivial_iff.mpr hm.ne_top
   generalize Ideal.Quotient.mk m c = d
   refine ⟨fun ⟨x, hx, hxd⟩ ⟨y, _, hy⟩ ↦ ?_, fun h ↦ ?_⟩
@@ -199,7 +199,7 @@ theorem exists_isUnit_and_isUnit_add_iff [Finite (MaximalSpectrum A)] {c : A} :
   · by_contra! hd
     obtain ⟨y, hy⟩ := exists_ne (0 : A ⧸ m)
     have hd₀ : d ≠ 0 := fun h₀ ↦ hy (by simpa [h₀] using hd y hy)
-    exact hd₀ (h ⟨-d, neg_ne_zero.mpr hd₀, fun x hx ↦ eq_neg_of_add_eq_zero_left (hd x hx)⟩)
+    exact hd₀ (h ⟨-d, neg_ne_zero.mpr hd₀, fun x hx ↦ eq_neg_of_add_eq_zero_right (hd x hx)⟩)
 
 /-- A semilocal commutative ring all of whose residue fields have at least four elements is
 threefold stable: choose `t` in each residue field and glue by the Chinese remainder theorem. -/
