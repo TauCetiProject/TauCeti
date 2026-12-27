@@ -8,18 +8,15 @@ module
 public import TauCeti.Analysis.Matrix.UnitaryGroup.Torus
 public import TauCeti.RepresentationTheory.ClassicalGroups.SymmetricPower.MatrixPolynomial
 public import TauCeti.RepresentationTheory.ClassicalGroups.WeylModule.Character
-import TauCeti.LinearAlgebra.SymmetricPower.Basis
-import TauCeti.RepresentationTheory.ClassicalGroups.Diagonal
 import TauCeti.RingTheory.MvPolynomial.Symmetric.Schur.Cauchy
 
 /-!
 # The characters of rectangular matrix forms
 
-Over any commutative ring, a pair of diagonal matrices scales each standard basis tensor
-`eᵢ ⊗ eⱼ` by `xᵢ yⱼ`. The trace on the symmetric power is the complete homogeneous symmetric
-polynomial in these products. Over a field of characteristic zero, the Cauchy identity expresses
-this torus character as a sum of products of Weyl characters, the character identity of polynomial
-Howe duality. Unitary diagonalization extends the identity to the product of unitary groups.
+Over a field of characteristic zero, the Cauchy identity expresses the torus character computed
+in `TauCeti.char_rectangularHomogeneousMatrixRep_diagGL` as a sum of products of Weyl characters.
+This is the character identity of polynomial Howe duality. Unitary diagonalization extends the
+identity to the product of unitary groups.
 
 ## References
 
@@ -30,31 +27,11 @@ Howe duality. Unitary diagonalization extends the identity to the product of uni
 
 public section
 
-open Matrix Module MvPolynomial
-open scoped TensorProduct
+open Matrix MvPolynomial
 
 namespace TauCeti
 
 variable {k : Type*} {m n : ℕ}
-
-/-- The character of degree-`d` rectangular forms on a pair of diagonal matrices is the
-complete homogeneous symmetric polynomial in the pairwise products of their diagonal entries. -/
-theorem char_rectangularHomogeneousMatrixRep_diagGL [CommRing k] (d : ℕ)
-    (x : Fin m → kˣ) (y : Fin n → kˣ) :
-    (rectangularHomogeneousMatrixRep d).character (GeneralLinearGroup.diagonal x,
-        GeneralLinearGroup.diagonal y) =
-      eval (fun p : Fin m × Fin n ↦ (x p.1 : k) * (y p.2 : k)) (hsymm _ k d) := by
-  let b := (Pi.basisFun k (Fin m)).tensorProduct (Pi.basisFun k (Fin n))
-  -- Supply the additive group inducing the additive monoid used by the tensor action.
-  let _ : AddCommGroup ((Fin m → k) ⊗[k] (Fin n → k)) := TensorProduct.addCommGroup
-  have hchar := Representation.char_iso
-    (V := Sym[k]^d ((Fin m → k) ⊗[k] (Fin n → k)))
-    (symmetricPowerExternalTensorStdEquivMatrixForms k m n d)
-  rw [← hchar, Representation.character, Representation.symmetricPower_apply, eval_hsymm]
-  refine b.trace_map_symmetricPower_of_apply _ _ d fun ⟨i, j⟩ ↦ ?_
-  simp only [b, Basis.tensorProduct_apply, Representation.externalTensor_apply_tmul,
-    stdRep_diagGL_apply_basisFun, TensorProduct.smul_tmul', TensorProduct.tmul_smul, mul_smul,
-    smul_comm (x i : k) (y j : k)]
 
 /-- The Cauchy character identity for rectangular matrix forms on the pair of diagonal tori:
 there is one product of Weyl characters per partition of the degree with at most `min m n`
