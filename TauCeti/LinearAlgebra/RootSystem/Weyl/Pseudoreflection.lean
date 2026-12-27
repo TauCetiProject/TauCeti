@@ -195,17 +195,6 @@ theorem two_mul_natCard_pseudoreflections_weylGroupRootRep_of_base (b : P.Base) 
       Nat.card ι := by
   rw [P.natCard_pseudoreflections_weylGroupRootRep b, two_mul_ncard_posRoots P b]
 
-omit [P.IsReduced] in
-/-- Every coroot hyperplane belongs to the reflecting arrangement of `P.weylGroupRootRep`: it is the
-fixed space of the reflection `weylGroup.ofIdx P i`. This needs neither a base nor reducedness. -/
-theorem ker_coroot'_mem_reflectingHyperplanes_weylGroupRootRep (i : ι) :
-    letI := P.finite_weylGroup_of_isCrystallographic
-    LinearMap.ker (P.coroot' i) ∈ P.weylGroupRootRep.reflectingHyperplanes := by
-  let := P.finite_weylGroup_of_isCrystallographic
-  rw [Representation.mem_reflectingHyperplanes]
-  exact ⟨weylGroup.ofIdx P i, P.finrank_quotient_fixedSubmodule_weylGroupRootRep_ofIdx i,
-    P.fixedSubmodule_weylGroupRootRep_ofIdx i⟩
-
 /-- A subspace of `M` is a reflecting hyperplane of `P.weylGroupRootRep` if and only if it is the
 kernel of some coroot functional `P.coroot' i`. -/
 theorem mem_reflectingHyperplanes_weylGroupRootRep_iff_of_base (b : P.Base) {H : Submodule K M} :

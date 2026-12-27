@@ -360,11 +360,9 @@ theorem eq_zero_of_mem_posRootCone_of_forall_coroot'_nonpos [LinearOrder R]
     ring
   -- They are pairwise distinct: `M` is reflexive, hence torsion-free.
   have : Module.IsReflexive R M := .of_isPerfPair P.toLinearMap
-  have hinj : Function.Injective fun j : ℕ => -(j • nu) := by
-    intro p q hpq
-    have hh : (p : R) • nu = (q : R) • nu := by
-      simpa only [neg_inj, Nat.cast_smul_eq_nsmul] using hpq
-    exact Nat.cast_injective (smul_left_injective R hne hh)
+  have := HasUniqueDiv.of_isTorsionFree R M
+  have hinj : Function.Injective fun j : ℕ => -(j • nu) :=
+    neg_injective.comp (IsAddTorsionFree.nsmul_left_injective hne)
   exact Set.infinite_of_injective_forall_mem hinj hmem
     (finite_setOf_dominant_sub_mem_posRootCone b 0)
 
