@@ -292,6 +292,30 @@ def toChart (T : Current I M k) : 𝓓(extChartTargetOpens I x, A) →L[ℝ] ℝ
   rw [toChart]
   rfl
 
+/-- The expression of the zero current in a chart is zero. -/
+@[simp]
+theorem toChart_zero : toChart x (0 : Current I M k) = 0 := by
+  ext φ
+  simp
+
+/-- The expression of a sum of currents in a chart is the sum of their expressions. -/
+@[simp]
+theorem toChart_add (T S : Current I M k) : toChart x (T + S) = toChart x T + toChart x S := by
+  ext φ
+  simp
+
+/-- The expression of the opposite of a current in a chart is the opposite of its expression. -/
+@[simp]
+theorem toChart_neg (T : Current I M k) : toChart x (-T) = -toChart x T := by
+  ext φ
+  simp
+
+/-- The expression of a real multiple of a current in a chart is the multiple of its expression. -/
+@[simp]
+theorem toChart_smul (c : ℝ) (T : Current I M k) : toChart x (c • T) = c • toChart x T := by
+  ext φ
+  simp
+
 end Current
 
 end TauCeti

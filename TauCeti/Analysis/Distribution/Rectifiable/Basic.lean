@@ -10,6 +10,7 @@ public import TauCeti.Analysis.Distribution.Mass.Basic
 public import TauCeti.Analysis.InnerProductSpace.Comass
 import Mathlib.Analysis.Distribution.AEEqOfIntegralContDiff
 import Mathlib.MeasureTheory.Function.SpecialFunctions.Inner
+import TauCeti.Analysis.Distribution.TestFunction.Basic
 import TauCeti.Analysis.Matrix.MeasurableSpace
 import TauCeti.Analysis.InnerProductSpace.ExteriorPower.Basic
 import TauCeti.Analysis.InnerProductSpace.Orthonormal.Alternating
@@ -322,19 +323,13 @@ theorem ae_frameDensity_eq_of_comp_monoCLM_eq {T : 𝓓^{n}(Ω, V [⋀^Fin k]→
     (hT : T ∘L (monoCLM ℝ : 𝓓^{n}(W, V [⋀^Fin k]→L[ℝ] ℝ) →L[ℝ] _) = frameCurrent θ τ)
     (hT' : T ∘L (monoCLM ℝ : 𝓓^{n}(W', V [⋀^Fin k]→L[ℝ] ℝ) →L[ℝ] _) = frameCurrent θ' τ') :
     ∀ᵐ x ∂μHE[k], x ∈ W → x ∈ W' → frameDensity θ τ x = frameDensity θ' τ' x := by
-  have hle {U : Opens V} (hU : U ≤ Ω) (hWU : W ⊓ W' ≤ U) :
-      (T ∘L (monoCLM ℝ : 𝓓^{n}(U, V [⋀^Fin k]→L[ℝ] ℝ) →L[ℝ] _)) ∘L
-        (monoCLM ℝ : 𝓓^{n}(W ⊓ W', V [⋀^Fin k]→L[ℝ] ℝ) →L[ℝ] _) = T ∘L monoCLM ℝ := by
-    ext φ
-    simp only [ContinuousLinearMap.comp_apply]
-    congr 1
-    ext x : 1
-    simp [monoCLM_apply, hWU, hU, hWU.trans hU]
   have h : (frameCurrent θ τ : 𝓓^{n}(W ⊓ W', V [⋀^Fin k]→L[ℝ] ℝ) →L[ℝ] ℝ) =
       frameCurrent θ' τ' := by
     rw [← frameCurrent_comp_monoCLM inf_le_left hθ hτ hτo,
-      ← frameCurrent_comp_monoCLM inf_le_right hθ' hτ' hτo', ← hT, ← hT', hle hW inf_le_left,
-      hle hW' inf_le_right]
+      ← frameCurrent_comp_monoCLM inf_le_right hθ' hτ' hτo', ← hT, ← hT',
+      ContinuousLinearMap.comp_assoc, ContinuousLinearMap.comp_assoc,
+      monoCLM_comp_monoCLM le_rfl le_rfl inf_le_left hW,
+      monoCLM_comp_monoCLM le_rfl le_rfl inf_le_right hW']
   exact (ae_frameDensity_eq_of_frameCurrent_eq (hθ.mono_set inter_subset_left) hτ hτo
     (hθ'.mono_set inter_subset_right) hτ' hτo' h).mono fun x hx hxW hxW' ↦ hx ⟨hxW, hxW'⟩
 

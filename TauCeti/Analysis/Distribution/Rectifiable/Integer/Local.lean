@@ -103,10 +103,10 @@ theorem IsIntegerRectifiable.of_iSup_eq {T : 𝓓^{n}(Ω, V [⋀^Fin k]→L[ℝ]
     (hθi i).mono_ae_restrict (measurable_from_top.comp hϑm).aestronglyMeasurable
       ((ae_restrict_iff' (W i).isOpen.measurableSet).2
         ((hnorm i).mono fun _ hx hxi ↦ (hx hxi).le))
-  have hϑi' : LocallyIntegrableOn (fun x ↦ (ϑ x : ℝ)) Ω μHE[k] := fun x hx ↦ by
-    obtain ⟨i, hi, -⟩ := hϑσ x hx
-    obtain ⟨t, ht, hint⟩ := hϑi i x hi
-    exact ⟨t, mem_nhdsWithin_of_mem_nhds ((W i).isOpen.nhdsWithin_eq hi ▸ ht), hint⟩
+  have hϑi' : LocallyIntegrableOn (fun x ↦ (ϑ x : ℝ)) Ω μHE[k] :=
+    locallyIntegrableOn_of_forall_exists_mem_nhdsWithin fun x hx ↦
+      let ⟨i, hi, _⟩ := hϑσ x hx
+      ⟨W i, mem_nhdsWithin_of_mem_nhds ((W i).isOpen.mem_nhds hi), hϑi i⟩
   refine isIntegerRectifiable_iff.2 ⟨ϑ, σ, hϑm, hσm, ?_, hϑi', hσo, ?_, ?_⟩
   · refine (CountablyRectifiable.iUnion hS).mono fun x hx ↦ ?_
     obtain ⟨i, -, h1, -⟩ := hϑσ x (hϑΩ x hx)

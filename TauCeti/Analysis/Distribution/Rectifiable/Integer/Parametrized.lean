@@ -9,7 +9,6 @@ public import Mathlib.Analysis.InnerProductSpace.NormDet
 public import TauCeti.Analysis.Distribution.Rectifiable.Integer.Basic
 import TauCeti.Analysis.Distribution.Rectifiable.Integer.Series
 import TauCeti.Analysis.Distribution.Rectifiable.LipschitzPatch
-import TauCeti.Analysis.InnerProductSpace.NormDet.Basic
 import TauCeti.MeasureTheory.Function.AreaFormula.Lipschitz
 import TauCeti.MeasureTheory.Function.Jacobian.Decomposition
 

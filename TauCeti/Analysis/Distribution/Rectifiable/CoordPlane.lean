@@ -7,8 +7,6 @@ module
 
 public import TauCeti.Analysis.Distribution.Constancy.CoordPlane
 public import TauCeti.Analysis.Distribution.Rectifiable.Integral.Basic
-import TauCeti.Analysis.Distribution.AELeOfIntegral
-import TauCeti.Analysis.InnerProductSpace.AlternatingForm
 import TauCeti.Analysis.InnerProductSpace.ExteriorPower.Basic
 import TauCeti.Geometry.Euclidean.Volume.Measure
 import TauCeti.MeasureTheory.Constructions.BorelSpace.Basic
@@ -31,12 +29,10 @@ integer-rectifiable, in particular locally integral, then `c` is an integer
 (`Distribution.IsIntegerRectifiable.exists_eq_zsmul_coordPlaneCurrent`).
 
 Write `T = ∫ θ ξ dμHE[k]` with integer multiplicity `θ` and orientation `ξ = τ₁ ∧ ⋯ ∧ τₖ` for
-orthonormal frames `τ`. The `k`-vector field `D = θ ξ − c 1_P e_I` integrates to zero against
-every test field of `k`-vectors, so by the fundamental lemma for vector fields
-`TauCeti.ae_eq_zero_of_forall_integral_inner_eq_zero`, which holds for every measure, `D = 0` for
-`μHE[k]`-almost every point of `U`. The plane meets `U` in a set of
-positive `μHE[k]` measure, so at some point `y ∈ P ∩ U` we have `θ(y) ξ(y) = c e_I`, and taking
-norms gives `|c| = |θ(y)|`.
+orthonormal frames `τ`. A frame current determines its field of `k`-vectors almost everywhere
+(`Distribution.ae_frameDensity_eq_of_frameCurrent_eq`), so `θ ξ = c 1_P e_I` at `μHE[k]`-almost
+every point of `U`. The plane meets `U` in a set of positive `μHE[k]` measure, so at some point
+`y ∈ P ∩ U` we have `θ(y) ξ(y) = c e_I`, and taking norms gives `|c| = |θ(y)|`.
 
 ## Main declarations
 
@@ -59,7 +55,7 @@ public section
 noncomputable section
 
 open Set TopologicalSpace TestFunction MeasureTheory exteriorPower
-open scoped Distributions ENNReal RealInnerProductSpace
+open scoped Distributions ENNReal
 
 namespace TauCeti
 
@@ -147,17 +143,6 @@ open TauCeti
 variable {k n : ℕ} {I : Fin (k + 1) ↪ Fin n} {x : EuclideanSpace ℝ (Fin n)}
   {U : Opens (EuclideanSpace ℝ (Fin n))}
 
-/-- The test `k`-form `ω_y = ⟪φ y, ·⟫` of a test field `φ` of `k`-vectors. -/
-private def vectorForm (φ : 𝓓(U, ⋀[ℝ]^(k + 1) (EuclideanSpace ℝ (Fin n)))) :
-    𝓓(U, EuclideanSpace ℝ (Fin n) [⋀^Fin (k + 1)]→L[ℝ] ℝ) :=
-  postcompCLM (LinearMap.toContinuousLinearMap
-    (alternatingFormEquiv (EuclideanSpace ℝ (Fin n)) (k + 1)).toLinearMap) φ
-
-private theorem vectorForm_apply (φ : 𝓓(U, ⋀[ℝ]^(k + 1) (EuclideanSpace ℝ (Fin n))))
-    (y : EuclideanSpace ℝ (Fin n)) (v : Fin (k + 1) → EuclideanSpace ℝ (Fin n)) :
-    vectorForm φ y v = ⟪φ y, ιMulti ℝ (k + 1) v⟫ := by
-  simp [vectorForm, postcompCLM_apply]
-
 /-- If `m (v₀ ∧ ⋯ ∧ vₖ) = c (e₀ ∧ ⋯ ∧ eₖ)` for an integer `m`, an orthonormal family `e`, and a
 family `v` that is orthonormal unless `m = 0`, then taking norms gives `|c| = |m|`, so `c` is an
 integer. -/
@@ -191,41 +176,15 @@ private theorem exists_int_eq_of_frameCurrent_eq_smul_coordPlaneCurrent
   have hτo' : ∀ y, (θ y : ℝ) ≠ 0 → Orthonormal ℝ (τ y) := fun y hy ↦ hτo y (by exact_mod_cast hy)
   have hP : LocallyIntegrableOn (P.indicator 1) U μHE[k + 1] :=
     (locallyIntegrable_indicator_range_coordPlaneMap I x).locallyIntegrableOn _
-  -- The `k`-vector field `D = θ ξ - c 1_P e_I`.
-  set D : EuclideanSpace ℝ (Fin n) → ⋀[ℝ]^(k + 1) (EuclideanSpace ℝ (Fin n)) := fun y ↦
-    frameDensity (fun y ↦ (θ y : ℝ)) τ y - c • frameDensity (P.indicator 1) (fun _ ↦ e) y
-  have hD : LocallyIntegrableOn D U μHE[k + 1] :=
-    (locallyIntegrableOn_frameDensity hθ hτ hτo').sub
-      ((locallyIntegrableOn_frameDensity hP measurable_const fun _ _ ↦ he).smul c)
-  -- `D` integrates to zero against every test field of `k`-vectors.
-  have hzero (φ : 𝓓(U, ⋀[ℝ]^(k + 1) (EuclideanSpace ℝ (Fin n)))) :
-      ∫ y, ⟪φ y, D y⟫ ∂μHE[k + 1] = 0 := by
-    have h1 := DFunLike.congr_fun h (vectorForm φ)
-    rw [smul_apply, coordPlaneCurrent_eq_frameCurrent, smul_eq_mul,
-      frameCurrent_apply hθ hτ hτo', frameCurrent_apply hP measurable_const fun _ _ ↦ he] at h1
-    calc ∫ y, ⟪φ y, D y⟫ ∂μHE[k + 1]
-        = ∫ y, ((θ y : ℝ) * vectorForm φ y (τ y) -
-            c * (P.indicator 1 y * vectorForm φ y e)) ∂μHE[k + 1] := by
-          congr 1
-          funext y
-          simp only [D, frameDensity_apply, vectorForm_apply, inner_sub_right,
-            real_inner_smul_right (F := ⋀[ℝ]^(k + 1) (EuclideanSpace ℝ (Fin n)))]
-      _ = 0 := by
-          rw [integral_sub (integrable_frameCurrent_integrand hθ hτ hτo' _)
-            ((integrable_frameCurrent_integrand hP measurable_const (fun _ _ ↦ he) _).const_mul c),
-            integral_const_mul, h1, sub_self]
-  -- Hence `D = 0` almost everywhere on `U`.
-  have hDU : ∀ᵐ y ∂(μHE[k + 1] : Measure (EuclideanSpace ℝ (Fin n))).restrict U, D y = 0 := by
-    rw [ae_restrict_iff_subtype U.isOpen.measurableSet]
-    refine TauCeti.ae_eq_zero_of_forall_integral_inner_eq_zero
-      ((locallyIntegrable_comap U.isOpen.measurableSet).2 hD) fun φ ↦ ?_
-    refine (integral_subtype_comap U.isOpen.measurableSet fun y ↦ ⟪φ y, D y⟫).trans
-      ((setIntegral_eq_integral_of_forall_compl_eq_zero fun y hy ↦ ?_).trans (hzero φ))
-    rw [image_eq_zero_of_notMem_tsupport fun hmem ↦ hy (φ.tsupport_subset hmem), inner_zero_left]
-  obtain ⟨y, hyP, hy⟩ := exists_mem_range_coordPlaneMap_of_ae_restrict hU hDU
+  -- The `k`-vector fields of the two frame currents agree almost everywhere on `U`.
+  rw [coordPlaneCurrent_eq_frameCurrent, ← frameCurrent_smul] at h
+  have hU' := (ae_restrict_iff' U.isOpen.measurableSet).2
+    (ae_frameDensity_eq_of_frameCurrent_eq hθ hτ hτo' (hP.smul c) measurable_const
+      (fun _ _ ↦ he) h)
+  obtain ⟨y, hyP, hy⟩ := exists_mem_range_coordPlaneMap_of_ae_restrict hU hU'
   -- At such a point `θ(y) ξ(y) = c e_I`.
   refine exists_int_eq_of_intCast_smul_ιMulti_eq_smul (hτo y) he ?_
-  simpa [D, sub_eq_zero, frameDensity_apply, indicator_of_mem (show y ∈ P from hyP)] using hy
+  simpa [frameDensity_apply, indicator_of_mem (show y ∈ P from hyP)] using hy
 
 /-- **Integral constancy in a coordinate plane.** An integer-rectifiable `(k + 1)`-current `T` on
 `U`, supported in `U` in a coordinate plane whose part in `U` is connected, with `∂T = 0` in `U`,

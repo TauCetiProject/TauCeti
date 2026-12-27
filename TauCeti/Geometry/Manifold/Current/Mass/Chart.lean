@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Distribution.Mass.Basic
 public import TauCeti.Geometry.Manifold.Current.Chart.Pullback
 public import TauCeti.Geometry.Manifold.Current.Measure
+import TauCeti.Geometry.Manifold.ExtChartAt.Image
 
 /-!
 # Riemannian mass in a current chart
@@ -158,7 +159,7 @@ theorem hasLocallyFiniteMass_of_forall_toChart
   -- trivialization of the tangent bundle is bounded by `C`.
   obtain ⟨O, hO, hOo, hpO⟩ := mem_nhds_iff.1 hC
   have hWo : IsOpen ((extChartAt I p).target ∩ (extChartAt I p).symm ⁻¹' O) :=
-    (continuousOn_extChartAt_symm p).isOpen_inter_preimage (isOpen_extChartAt_target p) hOo
+    isOpen_extChartAt_target_inter_preimage hOo p
   have hpW : extChartAt I p p ∈ (extChartAt I p).target ∩ (extChartAt I p).symm ⁻¹' O :=
     ⟨mem_extChartAt_target p, by rwa [mem_preimage, extChartAt_to_inv]⟩
   obtain ⟨W, hW, hpW', hWO, hWc⟩ := exists_open_between_and_isCompact_closure

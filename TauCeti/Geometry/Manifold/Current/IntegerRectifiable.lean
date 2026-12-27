@@ -13,6 +13,7 @@ import TauCeti.Analysis.Distribution.Rectifiable.Integer.Local
 import TauCeti.Analysis.Distribution.Rectifiable.Integer.Pushforward
 import TauCeti.Geometry.Manifold.Current.Chart.Change
 import TauCeti.Geometry.Manifold.Current.Mass.Chart
+import TauCeti.Geometry.Manifold.ExtChartAt.Image
 
 /-!
 # Integer-rectifiable currents on a manifold
@@ -105,7 +106,7 @@ private theorem exists_isIntegerRectifiable_comp_monoCLM {x y : M} {Ω : Opens E
     rw [(extChartAt I x).symm_image_eq_source_inter_preimage hΩx]
     exact (continuousOn_extChartAt x).isOpen_inter_preimage (isOpen_extChartAt_source x) Ω.isOpen
   let c (p : M) : Opens E := ⟨(extChartAt I p).target ∩ (extChartAt I p).symm ⁻¹' O,
-    (continuousOn_extChartAt_symm p).isOpen_inter_preimage (isOpen_extChartAt_target p) hO⟩
+    isOpen_extChartAt_target_inter_preimage hO p⟩
   have hc (p : M) : c p ≤ extChartTargetOpens I p := fun w hw ↦ mem_extChartTargetOpens.2 hw.1
   have himage (p : M) (hp : O ⊆ (extChartAt I p).source) : (extChartAt I p).symm '' c p = O := by
     ext q
@@ -127,15 +128,7 @@ private theorem exists_isIntegerRectifiable_comp_monoCLM {x y : M} {Ω : Opens E
   rw [toChart_comp_monoCLM_eq_comp_pullbackCLM T (hc x) (hc y)
     ((himage x hOx).trans (himage y inter_subset_right).symm)]
   refine Distribution.IsIntegerRectifiable.comp_pullbackCLM ?_
-  have heq : Current.toChart x T ∘L (TestFunction.monoCLM ℝ : 𝓓(c x, A) →L[ℝ] _) =
-      (Current.toChart x T ∘L (TestFunction.monoCLM ℝ : 𝓓(Ω, A) →L[ℝ] _)) ∘L
-        (TestFunction.monoCLM ℝ : 𝓓(c x, A) →L[ℝ] _) := by
-    ext φ
-    simp only [ContinuousLinearMap.comp_apply]
-    congr 1
-    ext w : 1
-    simp [TestFunction.monoCLM_apply, hcΩ, hΩ, hc x]
-  rw [heq]
+  rw [← TestFunction.monoCLM_comp_monoCLM le_rfl le_rfl hcΩ hΩ, ← ContinuousLinearMap.comp_assoc]
   exact hT.comp_monoCLM hcΩ
 
 /-- **Integer rectifiability is local and independent of the charts.** A current is
@@ -176,7 +169,7 @@ theorem isIntegerRectifiable_of_dsupport_subset_source {x : M}
   · -- Near a point off the chart source the current vanishes.
     obtain ⟨U, hU, hpU, hTU⟩ := BundleTest.notMem_dsupport_iff.1 fun h ↦ hp (hs h)
     let Ω : Opens E := ⟨(extChartAt I p).target ∩ (extChartAt I p).symm ⁻¹' U,
-      (continuousOn_extChartAt_symm p).isOpen_inter_preimage (isOpen_extChartAt_target p) hU⟩
+      isOpen_extChartAt_target_inter_preimage hU p⟩
     have hΩ : Ω ≤ extChartTargetOpens I p := fun w hw ↦ mem_extChartTargetOpens.2 hw.1
     refine ⟨p, Ω, hΩ, ⟨extChartAt I p p, ⟨mem_extChartAt_target p, ?_⟩, extChartAt_to_inv p⟩, ?_⟩
     · rwa [mem_preimage, extChartAt_to_inv]
@@ -193,26 +186,20 @@ variable {T S : Current I M k}
 /-- The zero current is integer-rectifiable. -/
 @[simp]
 theorem isIntegerRectifiable_zero : IsIntegerRectifiable (0 : Current I M k) := fun x ↦ by
-  have h : Current.toChart x (0 : Current I M k) = 0 := by
-    ext φ
-    simp
-  exact h ▸ Distribution.isIntegerRectifiable_zero
+  rw [toChart_zero]
+  exact Distribution.isIntegerRectifiable_zero
 
 /-- The sum of two integer-rectifiable currents is integer-rectifiable. -/
 theorem IsIntegerRectifiable.add (hT : IsIntegerRectifiable T) (hS : IsIntegerRectifiable S) :
     IsIntegerRectifiable (T + S) := fun x ↦ by
-  have h : Current.toChart x (T + S) = Current.toChart x T + Current.toChart x S := by
-    ext φ
-    simp
-  exact h ▸ (hT x).add (hS x)
+  rw [toChart_add]
+  exact (hT x).add (hS x)
 
 /-- The opposite of an integer-rectifiable current is integer-rectifiable. -/
 theorem IsIntegerRectifiable.neg (hT : IsIntegerRectifiable T) : IsIntegerRectifiable (-T) :=
   fun x ↦ by
-    have h : Current.toChart x (-T) = -Current.toChart x T := by
-      ext φ
-      simp
-    exact h ▸ (hT x).neg
+    rw [toChart_neg]
+    exact (hT x).neg
 
 variable (I M k) in
 /-- The **integer-rectifiable currents** of degree `k` on `M`, an additive subgroup of the
