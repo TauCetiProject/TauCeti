@@ -108,11 +108,8 @@ theorem totalDeriv_substitution (ψ : β → PolynomialJet R ι α) (i : ι)
 theorem iteratedTotalDeriv_substitution (ψ : β → PolynomialJet R ι α) (K : ι →₀ ℕ)
     (p : PolynomialJet R ι β) :
     iteratedTotalDeriv K (substitution ψ p) = substitution ψ (iteratedTotalDeriv K p) := by
-  induction K using Finsupp.induction_add_single_one with
-  | zero => simp
-  | add_single_one i K ih =>
-    rw [iteratedTotalDeriv_add_single_one, iteratedTotalDeriv_add_single_one, ih,
-      totalDeriv_substitution]
+  rw [iteratedTotalDeriv_def]
+  exact multiIndexDeriv_fieldEval _ _ _ _ (fun i j ↦ totalDeriv_X_base i j) K p
 
 /-- **Characterization of differential substitutions**: an algebra map of polynomial jets which
 fixes the base coordinates and commutes with every total derivative is the differential

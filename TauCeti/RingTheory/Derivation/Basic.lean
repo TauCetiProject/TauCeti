@@ -223,6 +223,12 @@ theorem iterate_sum_smul {ι : Type*} (D : Derivation R A A) (m : ℕ) (s : Fins
   simp only [LinearMap.map_smul] at h
   simpa only [pow_apply_eq_iterate, coeFn_coe] using h
 
+/-- Commuting derivations give equal mixed derivatives at every argument. -/
+theorem _root_.Commute.derivation_apply {D F : Derivation R A A}
+    (h : Commute (D : Module.End R A) (F : Module.End R A)) (x : A) :
+    D (F x) = F (D x) := by
+  simpa only [mul_apply_eq_comp, Derivation.coeFn_coe] using LinearMap.congr_fun h.eq x
+
 /-- The linear map underlying a derivation satisfies the Leibniz rule
 `D (x * y) = D x * y + x * D y`, in the form taken by the Leibniz lemmas for linear endomorphisms
 such as `Module.End.pow_apply_mul_of_leibniz`. -/

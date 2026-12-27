@@ -232,7 +232,7 @@ theorem eq_zero_of_sum_X_inr_mul_mem_range_totalDivergence [Finite ι] [Fintype 
   rw [Pi.zero_apply, ← euler_inr_sum_X_inr_mul hH b, ← hΘ, euler_totalDivergence]
 
 /-- The Euler operator in a field direction preserves the parameter degree. -/
-private theorem isWeightedHomogeneous_parameterWeight_euler_inl {L : PolynomialJet R ι (α ⊕ β)}
+theorem isWeightedHomogeneous_parameterWeight_euler_inl {L : PolynomialJet R ι (α ⊕ β)}
     {m : ℕ} (hL : L.IsWeightedHomogeneous (parameterWeight ι α β) m) (a : α) :
     (euler (Sum.inl a) L).IsWeightedHomogeneous (parameterWeight ι α β) m := by
   rw [parameterWeight_eq_sumElim] at hL ⊢
