@@ -15,9 +15,9 @@ In the first split coordinate of the norm-one torus of ℂ/ℝ, complex conjugat
 by conjugate inversion. Thus its first Galois cohomology is the degree-one case of
 the odd cohomology of `Complex.conjAe.unitsInvRep`.
 
-The norm quotient identifies this cohomology with the real Brauer group. Under this
-comparison a real unit represents the cyclic algebra for the same unit, so sign
-distinguishes the two cohomology classes in every odd degree.
+The norm quotient identifies this cohomology with the cohomological Brauer group `Br ℝ`.
+The class of each real unit maps to the cyclic class of the same unit under `realClass`.
+Thus sign distinguishes the two cohomology classes in every odd degree.
 -/
 
 public section

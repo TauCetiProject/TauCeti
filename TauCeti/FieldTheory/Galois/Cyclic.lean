@@ -7,6 +7,7 @@ module
 
 public import Mathlib.FieldTheory.Galois.Basic
 public import Mathlib.GroupTheory.SpecificGroups.Cyclic
+public import TauCeti.FieldTheory.Galois.Basic
 import TauCeti.FieldTheory.Galois.FixedField
 import Mathlib.FieldTheory.Galois.Profinite
 import Mathlib.GroupTheory.SpecificGroups.Cyclic.Subgroup
@@ -205,6 +206,14 @@ theorem mem_zpowers_of_prime_finrank [FiniteDimensional F L] (hp : (finrank F L)
   mem_zpowers_of_prime_card (IsGalois.card_aut_eq_finrank F L) hσ
 
 end AlgEquiv
+
+open Algebra.IsQuadraticExtension in
+/-- A nonidentity automorphism of a quadratic extension generates its Galois group. -/
+theorem AlgEquiv.mem_zpowers_of_quadratic {F E : Type*} [Field F] [Field E] [Algebra F E]
+    [Algebra.IsQuadraticExtension F E] (σ τ : E ≃ₐ[F] E) (h : σ ≠ 1) :
+    τ ∈ Subgroup.zpowers σ := by
+  have := isGalois_of_algEquiv_ne_one F E h
+  exact mem_zpowers_of_prime_finrank (by rw [finrank_eq_two F E]; exact Nat.prime_two) h τ
 
 /-! ### The field fixed by a power of an automorphism -/
 
