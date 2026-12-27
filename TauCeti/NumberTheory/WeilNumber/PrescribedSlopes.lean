@@ -7,6 +7,7 @@ module
 
 public import TauCeti.NumberTheory.NumberField.CMType.PadicPrescribedCounts
 public import TauCeti.NumberTheory.WeilNumber.TateInvariant
+import Mathlib.RingTheory.DedekindDomain.Factorization
 import TauCeti.NumberTheory.NumberField.CMField.Basic
 import TauCeti.NumberTheory.NumberField.CMField.DivisibleLocalDegree
 import TauCeti.NumberTheory.NumberField.ComplexConjugation.MaximalRealOrCMSubfield
@@ -184,8 +185,8 @@ theorem exists_isCMField_cmType_ncard_eq_mul_slope (hK : IsTotallyReal K ∨ IsC
     rw [hΦ, RingHom.ncard_setOf_padicPrime_comp_eq ι hpw,
       tateInvariant_algebraMap a π w.ne_bot (v := v),
       tateInvariant_eq_mul_div (Nat.cast_ne_zero.2 (Fact.out : p.Prime).ne_zero),
-      multiplicity_eq_count_normalizedFactors_of_isPrime,
-      multiplicity_eq_count_normalizedFactors_of_isPrime,
+      ← Ideal.count_normalizedFactors_eq_multiplicity,
+      ← Ideal.count_normalizedFactors_eq_multiplicity,
       ramificationIdx_tower (R := ℤ) v w.asIdeal, inertiaDeg_tower (R := ℤ) v w.asIdeal]
     push_cast
     ring

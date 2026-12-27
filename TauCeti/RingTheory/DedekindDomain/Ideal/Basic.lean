@@ -287,21 +287,6 @@ theorem span_singleton_sup_eq {I Q : Ideal B} (hI : I ≠ ⊥) [hQ : Q.IsPrime]
   · simp [Multiset.count_eq_zero.mpr hP]
 
 open UniqueFactorizationMonoid in
-/-- The multiplicity of a prime ideal `P`, possibly zero, in an ideal `I` of a Dedekind domain is
-the number of occurrences of `P` in the prime factorization of `I`. For `P = ⊥` both sides
-are `0`. -/
-theorem multiplicity_eq_count_normalizedFactors_of_isPrime [DecidableEq (Ideal B)] {P : Ideal B}
-    [hP : P.IsPrime] (I : Ideal B) : multiplicity P I = (normalizedFactors I).count P := by
-  by_cases hP0 : P = ⊥
-  · subst hP0
-    rw [Multiset.count_eq_zero.2 fun h ↦ (prime_of_normalized_factor _ h).ne_zero bot_eq_zero]
-    by_cases hI : I = ⊥
-    · rw [hI, bot_eq_zero, multiplicity_zero_right]
-    · exact multiplicity_eq_zero_of_not_dvd fun h ↦ hI (by rwa [bot_eq_zero, zero_dvd_iff] at h)
-  · rw [multiplicity_eq_count_normalizedFactors (prime_of_isPrime hP0 hP).irreducible,
-      normalize_eq]
-
-open UniqueFactorizationMonoid in
 /-- Two nonzero ideals of a Dedekind domain are equal as soon as every prime factor of either of
 them has the same multiplicity in both. -/
 theorem eq_of_forall_count_normalizedFactors_eq [DecidableEq (Ideal B)] {I J : Ideal B}

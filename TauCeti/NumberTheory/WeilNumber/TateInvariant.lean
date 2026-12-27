@@ -10,6 +10,7 @@ public import TauCeti.NumberTheory.WeilNumber.Norm
 public import TauCeti.RingTheory.Ideal.Norm.AbsNorm
 
 import Mathlib.Data.Nat.Factorization.PrimePow
+import Mathlib.RingTheory.DedekindDomain.Factorization
 import TauCeti.RingTheory.DedekindDomain.Ideal.Basic
 import TauCeti.RingTheory.Ideal.Maps
 import TauCeti.RingTheory.RamificationInertia.Basic
@@ -213,8 +214,8 @@ theorem tateInvariant_algebraMap {T : Type*} [CommRing T] [IsDedekindDomain T] [
   have : v.IsPrime := isPrime_of_liesOver w v
   have hcount : (normalizedFactors (span {algebraMap S T π})).count w =
       w.ramificationIdx S * (normalizedFactors (span {π})).count v := by
-    rw [← multiplicity_eq_count_normalizedFactors_of_isPrime,
-      ← multiplicity_eq_count_normalizedFactors_of_isPrime, ← Set.image_singleton, ← map_span,
+    rw [Ideal.count_normalizedFactors_eq_multiplicity,
+      Ideal.count_normalizedFactors_eq_multiplicity, ← Set.image_singleton, ← map_span,
       IsDedekindDomain.multiplicity_map_eq_ramificationIdx_mul v w hw]
   rw [tateInvariant_def, tateInvariant_def, hcount, inertiaDeg_tower (R := ℤ) v w]
   push_cast
