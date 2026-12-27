@@ -203,14 +203,11 @@ def relativeBarH1StabilizerEquivZPowers [IsScalarTower F H L] [IsGalois F L] [No
       hw (IsCyclotomicExtension.Rat.under_eq_under_of_natCast_mem p n K hpw hP)) M hM htors)).trans
   (LinearEquiv.ofBijective _ (relativeBarH1_map_zpowers_bijective n e
     (P := P.under (𝓞 H)) (by simpa [Ideal.under_def] using hP) M hc
-    fun m ↦ by
-      -- `c - 1` is multiplication by `-2`.
-      obtain ⟨x, hx⟩ := (htors.nsmulEquiv
-        (Nat.coprime_two_right.2 ((Fact.out : p.Prime).odd_of_ne_two hodd))).surjective (-m)
-      rw [IsAddPGroup.nsmulEquiv_apply] at hx
-      refine ⟨x, ?_⟩
-      dsimp only
-      rw [hneg, ← neg_add', ← two_nsmul, hx, neg_neg])).symm
+    -- `c - 1` is multiplication by `-2`.
+    (by
+      have h2 := Nat.coprime_two_right.2 ((Fact.out : p.Prime).odd_of_ne_two hodd)
+      simpa [Function.comp_def, hneg, two_nsmul, sub_eq_add_neg] using
+        neg_surjective.comp (htors.nsmulEquiv h2).surjective))).symm
 
 @[simp]
 theorem relativeBarH1StabilizerEquivZPowers_mk [IsScalarTower F H L] [IsGalois F L] [Normal F H]

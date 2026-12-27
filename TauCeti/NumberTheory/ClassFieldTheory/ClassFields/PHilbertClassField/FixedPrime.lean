@@ -11,7 +11,6 @@ public import Mathlib.NumberTheory.NumberField.CMField
 public import TauCeti.GroupTheory.FixedSubgroup
 public import TauCeti.NumberTheory.ClassFieldTheory.ClassFields.PHilbertClassField.Basic
 public import TauCeti.NumberTheory.NumberField.AutomorphismAction
-import TauCeti.NumberTheory.ClassFieldTheory.ClassFields.PHilbertClassField.Decomposition
 import TauCeti.NumberTheory.ClassFieldTheory.ClassFields.Splitting
 import TauCeti.NumberTheory.ClassGroup.GaloisInvariant
 import TauCeti.NumberTheory.NumberField.Cyclotomic.RamifiedPrimes

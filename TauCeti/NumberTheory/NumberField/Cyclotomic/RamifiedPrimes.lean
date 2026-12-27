@@ -176,14 +176,14 @@ theorem exists_prime_forall_natCast_mem_iff (p n : ℕ) [hp : Fact p.Prime] (K :
       ∀ 𝔭 : Ideal (𝓞 K), 𝔭.IsPrime → ((p : 𝓞 K) ∈ 𝔭 ↔ 𝔭 = Ideal.span {π}) := by
   obtain _ | k := n
   · -- Here `K = ℚ`, and `p` generates a maximal ideal of `𝓞 K ≃ ℤ`.
-    rw [pow_zero] at *
+    have : IsCyclotomicExtension {1} ℚ K := by simpa using ‹IsCyclotomicExtension {p ^ 0} ℚ K›
     have hsurj : Function.Surjective (algebraMap ℚ K) :=
       Algebra.surjective_algebraMap_iff.2 (singleton_one ℚ K).symm
     let f : ℤ ≃+* 𝓞 K := Rat.ringOfIntegersEquiv.symm.trans
       (RingOfIntegers.mapRingEquiv (RingEquiv.ofBijective _ ⟨(algebraMap ℚ K).injective, hsurj⟩))
     have hπ : Prime (p : 𝓞 K) := by
-      have := (MulEquiv.prime_iff f.toMulEquiv (p := (p : ℤ))).2 (Nat.prime_iff_prime_int.1 hp.out)
-      simpa using this
+      rw [← Int.cast_natCast, ← map_intCast f]
+      exact (MulEquiv.prime_iff f).2 (Nat.prime_iff_prime_int.1 hp.out)
     refine ⟨p, hπ, fun 𝔭 h𝔭 ↦ ⟨fun h ↦ ?_, fun h ↦ h ▸ Ideal.mem_span_singleton_self _⟩⟩
     have : (Ideal.span {(p : 𝓞 K)}).IsPrime := (Ideal.span_singleton_prime hπ.ne_zero).2 hπ
     exact ((this.isMaximal (by simpa using hπ.ne_zero)).eq_of_le h𝔭.ne_top

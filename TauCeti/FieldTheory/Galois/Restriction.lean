@@ -94,8 +94,9 @@ restriction, and conjugation transport properties.
 * `AlgEquiv.mem_range_restrictScalarsHom_iff_restrictNormal_eq_one` and
   `AlgEquiv.range_restrictScalarsHom_eq_ker_restrictNormalHom`: the restriction kernel is
   the image of restriction of scalars.
-* `TauCeti.isGalois_iff_restrictNormalHom_surjective`: a tower of Galois extensions is Galois
-  exactly when the automorphisms of the lower extension extend to the top field.
+* `TauCeti.normal_iff_restrictNormalHom_surjective` and
+  `TauCeti.isGalois_iff_restrictNormalHom_surjective`: a tower of normal (Galois) extensions is
+  normal (Galois) exactly when the automorphisms of the lower extension extend to the top field.
 * `AlgEquiv.restrictScalarsHom_algAutCongr`: for a normal intermediate field, conjugation by an
   automorphism `c` of the top field restricts to conjugation by `c`.
 * `AlgEquiv.isOpen_range_restrictScalarsHom`, `AlgEquiv.isOpenEmbedding_restrictScalarsHom`: in a
@@ -687,14 +688,14 @@ theorem AlgEquiv.range_restrictScalarsHom_eq_ker_restrictNormalHom :
   rw [TauCeti.range_restrictScalarsHom_eq_embeddingSubgroup, TauCeti.embeddingSubgroup_def,
     AlgEquiv.ker_restrictNormalHom]
 
-/-- **A tower of Galois extensions is Galois exactly when automorphisms extend.** For `L/K` and
-`M/L` Galois, `M/K` is Galois exactly when every element of `Gal(L/K)` is the restriction of an
+/-- **A tower of normal extensions is normal exactly when automorphisms extend.** For `L/K` and
+`M/L` normal, `M/K` is normal exactly when every element of `Gal(L/K)` is the restriction of an
 element of `Gal(M/K)`. The extensions may be infinite. -/
-theorem TauCeti.isGalois_iff_restrictNormalHom_surjective [IsGalois K L] [IsGalois L M] :
-    IsGalois K M ↔
+theorem TauCeti.normal_iff_restrictNormalHom_surjective [Normal L M] :
+    Normal K M ↔
       Function.Surjective (AlgEquiv.restrictNormalHom L : Gal(M/K) →* Gal(L/K)) := by
   refine ⟨fun _ ↦ AlgEquiv.restrictNormalHom_surjective M, fun h ↦ ?_⟩
-  have : Algebra.IsSeparable K M := .trans K L M
+  have : Algebra.IsAlgebraic K M := .trans K L M
   let Ω := AlgebraicClosure M
   have : IsAlgClosure K Ω := ⟨inferInstance, .trans K M Ω⟩
   have : Normal K Ω := IsAlgClosure.normal K Ω
@@ -704,8 +705,7 @@ theorem TauCeti.isGalois_iff_restrictNormalHom_surjective [IsGalois K L] [IsGalo
     have : Normal K ι.fieldRange := IntermediateField.normal_iff_forall_fieldRange_le.2 fun σ ↦ by
       rintro _ ⟨⟨_, x, rfl⟩, rfl⟩
       exact H (σ.comp ι.rangeRestrict) x
-    have : Normal K M := .of_algEquiv ι.equivFieldRange.symm
-    exact {}
+    exact .of_algEquiv ι.equivFieldRange.symm
   intro σ x
   -- `σ` restricts to some `τ ∈ Gal(L/K)`, which extends to `M`; divide `σ` by this extension.
   obtain ⟨τ, hτ⟩ := AlgHom.exists_comp_eq_of_normal
@@ -723,6 +723,15 @@ theorem TauCeti.isGalois_iff_restrictNormalHom_surjective [IsGalois K L] [IsGalo
         exact (congrArg σ (τ.symm_apply_eq.2 h₂)).trans h₁.symm }
   obtain ⟨g, hg⟩ := AlgHom.exists_comp_eq_of_normal (IsScalarTower.toAlgHom L M Ω) ρ
   exact ⟨g (τ x), (DFunLike.congr_fun hg (τ x)).trans (congrArg σ (τ.symm_apply_apply x))⟩
+
+/-- **A tower of Galois extensions is Galois exactly when automorphisms extend.** For `L/K` and
+`M/L` Galois, `M/K` is Galois exactly when every element of `Gal(L/K)` is the restriction of an
+element of `Gal(M/K)`. The extensions may be infinite. -/
+theorem TauCeti.isGalois_iff_restrictNormalHom_surjective [IsGalois K L] [IsGalois L M] :
+    IsGalois K M ↔
+      Function.Surjective (AlgEquiv.restrictNormalHom L : Gal(M/K) →* Gal(L/K)) := by
+  have : Algebra.IsSeparable K M := .trans K L M
+  rw [← TauCeti.normal_iff_restrictNormalHom_surjective, isGalois_iff, and_iff_right this]
 
 variable {K L M} in
 /-- **Conjugation on `Gal(M/L)` restricts to conjugation in `Gal(M/K)`**, for `L/K` normal: the

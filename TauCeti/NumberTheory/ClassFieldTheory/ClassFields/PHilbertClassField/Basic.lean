@@ -15,6 +15,7 @@ import TauCeti.Algebra.Group.Primary.Coprime
 import TauCeti.FieldTheory.Galois.Abelian.Maximal
 import TauCeti.FieldTheory.Galois.Restriction
 import TauCeti.NumberTheory.ClassFieldTheory.ClassFields.Conjugation
+import TauCeti.NumberTheory.ClassFieldTheory.ClassFields.Splitting
 import TauCeti.NumberTheory.RamificationInertia.InfiniteGalois
 
 /-!
@@ -69,6 +70,8 @@ is `K` (`pHilbertClassField_zero`, `pHilbertClassField_one`).
 * `TauCeti.ClassFieldTheory.monoidHom_apply_eq_one_of_inertia_le_ker`: for odd `p`, a homomorphism
   from `Gal(L/K)` to an abelian group, with values of `p`-power order and trivial on all inertia
   groups, factors through the `p`-Hilbert class field.
+* `TauCeti.ClassFieldTheory.ncard_primesOver_pHilbertClassField_eq_finrank_of_isPrincipal`:
+  principal primes split completely in the `p`-Hilbert class field.
 * `RingEquiv.apply_mem_pHilbertClassField_iff`: a ring automorphism of `H` restricting to an
   automorphism of `K` preserves `pHilbertClassField p K`, so every ring automorphism of `K` extends
   to it (`RingEquiv.exists_ringEquiv_pHilbertClassField_extends`).
@@ -388,6 +391,16 @@ theorem monoidHom_apply_eq_one_of_inertia_le_ker {H L : Type*} [Field H] [Algebr
     ((IsScalarTower.toAlgHom K H L).comp ((e : _ →ₐ[K] H).comp j))] at hx
   obtain ⟨y, rfl⟩ := hx
   exact hσ _
+
+/-- **Principal primes split completely in the `p`-Hilbert class field**, for any realization `H` of
+it. -/
+theorem ncard_primesOver_pHilbertClassField_eq_finrank_of_isPrincipal {H : Type*} [Field H]
+    [Algebra K H] (e : pHilbertClassField p K ≃ₐ[K] H) (𝔭 : Ideal (𝓞 K)) [𝔭.IsPrime]
+    (h0 : 𝔭 ≠ ⊥) (hpr : 𝔭.IsPrincipal) :
+    (𝔭.primesOver (𝓞 H)).ncard = Module.finrank K H := by
+  rw [Ideal.ncard_primesOver_congr (RingOfIntegers.mapAlgEquiv e), ← e.toLinearEquiv.finrank_eq]
+  exact (pHilbertClassField p K).ncard_primesOver_hilbertClassField_eq_finrank_of_isPrincipal
+    𝔭 h0 hpr
 
 /-- **The `p`-Hilbert class field of a Galois extension `K/F` is Galois over `F`**, for any
 realization `H` of it. -/
