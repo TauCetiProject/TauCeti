@@ -10,6 +10,7 @@ import TauCeti.Analysis.Complex.Conformal.GlobalBranch
 import TauCeti.Analysis.Complex.Fuchsian.LevelOne.Sphere
 import TauCeti.Analysis.Convex.SimplyConnected
 import TauCeti.Analysis.Meromorphic.BivariatePolynomial
+import TauCeti.NumberTheory.ModularForms.LevelOne.WeaklyHolomorphic
 import TauCeti.NumberTheory.ModularForms.QExpansion.Affine
 import TauCeti.NumberTheory.ModularForms.QExpansion.PolynomialRelation
 import TauCeti.NumberTheory.ModularForms.UnboundedDenominators.WeightReduction
@@ -60,7 +61,7 @@ weight `-1` on `Γ(24)` without zeros whose expansion has integer coefficients.
 public section
 
 open Filter Function Polynomial Set Topology UpperHalfPlane
-open TauCeti.ModularForm (analyticAt_j_comp_ofComplex j periodic_j_comp_ofComplex
+open TauCeti.ModularForm (analyticAt_j_comp_ofComplex isWeakForm_j j periodic_j_comp_ofComplex
   weightReductionForm)
 open TauCeti.RiemannSurface (localMultiplicity)
 open scoped LaurentSeries Manifold MatrixGroups ModularForm Polynomial.Bivariate
@@ -161,10 +162,7 @@ private theorem splitsOverJ_of_map_aeval_j_eq_prod {S : Finset (ℍ → ℂ)} (h
     (fun g hg ↦ (UpperHalfPlane.analyticAt_comp_ofComplex (hS g hg) z.im_pos).meromorphicAt)
     (.of_forall fun w ↦ ?_)
   have h := congrArg (Polynomial.map (Pi.evalRingHom (fun _ ↦ ℂ) (ofComplex w))) hP
-  have he : (Pi.evalRingHom (fun _ : ℍ ↦ ℂ) (ofComplex w)).comp (aeval j).toRingHom =
-      evalRingHom ((j ∘ ofComplex) w) := by
-    ext <;> simp
-  rw [Polynomial.map_map, he] at h
+  rw [Polynomial.map_evalRingHom_map_aeval] at h
   simpa [Polynomial.map_prod] using h
 
 /-- The conjugate of a weak form of weight `0`. -/
@@ -225,22 +223,29 @@ private theorem IsWeakForm.exists_of_periodic_mul {Γ : Subgroup SL(2, ℤ)} [Γ
       (cuspFunction ((N * 24 : ℕ+) : ℕ) (weightReductionForm ^ l)) 0 :=
     hN ▸ (ModularForm.isWeakForm_weightReductionForm_zpow l
       ).meromorphicAt_cuspFunction_nat_mul_level N
-  have hWσ := ModularForm.mapRingHom_laurentQExpansion_weightReductionForm_zpow (σ : ℂ →+* ℂ) N k
-  rw [← Nat.cast_ofNat, ← hN] at hWσ
-  have hWW : weightReductionForm ^ k * weightReductionForm ^ (-k) = 1 := by
-    ext τ
-    simp [ModularForm.weightReductionForm_ne_zero]
+  -- the expansion of `h₀ ^ k` is fixed by `σ`, and its inverse is that of `h₀ ^ (-k)`
+  have hWσ : HahnSeries.mapRingHom (σ : ℂ →+* ℂ)
+      (UpperHalfPlane.laurentQExpansion ((N * 24 : ℕ+) : ℕ) (weightReductionForm ^ k)) =
+        UpperHalfPlane.laurentQExpansion ((N * 24 : ℕ+) : ℕ) (weightReductionForm ^ k) := by
+    simp
+  have hWW : UpperHalfPlane.laurentQExpansion ((N * 24 : ℕ+) : ℕ) (weightReductionForm ^ k) *
+      UpperHalfPlane.laurentQExpansion ((N * 24 : ℕ+) : ℕ) (weightReductionForm ^ (-k)) = 1 := by
+    have h1 : weightReductionForm ^ k * weightReductionForm ^ (-k) = 1 := by
+      ext τ
+      simp [ModularForm.weightReductionForm_ne_zero]
+    rw [← UpperHalfPlane.laurentQExpansion_mul (hWm k) (hWm (-k)), h1,
+      UpperHalfPlane.laurentQExpansion_one]
   obtain ⟨Γ', G, hΓ', hG, hGper, hGσ⟩ := IsWeakForm.exists_of_weight_zero (h := N * 24)
     (by simpa using hf.mul_weightReductionForm_zpow k)
     (by rw [Pi.mul_comp]; exact hper.mul (hW k)) σ
   refine ⟨Γ' ⊓ CongruenceSubgroup.Gamma 24, G * weightReductionForm ^ (-k), inferInstance,
     by simpa using hG.mul_weightReductionForm_zpow (-k),
     by rw [Pi.mul_comp]; exact hGper.mul (hW (-k)), ?_⟩
-  rw [UpperHalfPlane.laurentQExpansion_mul (hG.meromorphicAt_cuspFunction (mod_cast hGper))
-      (hWm (-k)), hGσ, UpperHalfPlane.laurentQExpansion_mul
-      (hf.meromorphicAt_cuspFunction (mod_cast hper)) (hWm k), map_mul, hWσ, mul_assoc,
-    ← UpperHalfPlane.laurentQExpansion_mul (hWm k) (hWm (-k)), hWW,
-    UpperHalfPlane.laurentQExpansion_one, mul_one]
+  have hGW := UpperHalfPlane.laurentQExpansion_mul
+    (hG.meromorphicAt_cuspFunction (mod_cast hGper)) (hWm (-k))
+  have hfW := UpperHalfPlane.laurentQExpansion_mul
+    (hf.meromorphicAt_cuspFunction (mod_cast hper)) (hWm k)
+  rw [hGW, hGσ, hfW, map_mul, hWσ, mul_assoc, hWW, mul_one]
 
 /-- **Galois conjugates of weak forms.** Let `f` be a weak form of weight `k` on a finite-index
 subgroup of `SL₂(ℤ)`, of period `h`, with Laurent expansion `∑ aₙ qⁿ` at `∞` in

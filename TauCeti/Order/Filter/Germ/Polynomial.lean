@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Polynomial.AlgebraMap
+public import Mathlib.Algebra.Polynomial.Splits
 public import Mathlib.Order.Filter.Germ.Basic
 import Mathlib.Order.Filter.Finite
 
@@ -16,7 +17,9 @@ A polynomial with coefficients in `S` evaluated at the germ of a function `f : �
 coefficients act on germs through a ring homomorphism `S →+* (α → T)` followed by the coercion to
 germs, is the germ of the pointwise evaluations (`Filter.Germ.eval₂_coeRingHom_comp_coe`).
 Two polynomials whose coefficients are functions agree on germs exactly when they agree at almost
-every point (`Filter.Germ.map_coeRingHom_eq_map_coeRingHom_iff`).
+every point (`Filter.Germ.map_coeRingHom_eq_map_coeRingHom_iff`). So a polynomial over a ring of
+germs splits if at almost every point it is a product of linear factors whose roots are the values
+of functions with germs in that ring (`Filter.Germ.splits_of_eventually_map_eq_prod`).
 -/
 
 public section
@@ -58,5 +61,26 @@ theorem map_coeRingHom_eq_map_coeRingHom_iff {α T : Type*} [Semiring T] {l : Fi
   · ext i : 2
     rw [coeff_map, coeff_map, coe_coeRingHom, coe_eq]
     exact h.mono fun y hy ↦ by simpa using congrArg (fun R ↦ R.coeff i) hy
+
+/-- Let `p` be a polynomial over a ring `A` of germs, represented by a polynomial `Q` whose
+coefficients are functions. If for almost every `y` the specialization of `Q` at `y` is the product
+of the linear factors `X - v i y`, for finitely many functions `v i` with germs in `A`, then `p`
+splits. -/
+theorem splits_of_eventually_map_eq_prod {α T : Type*} [CommRing T] {l : Filter α}
+    {A : Subring (Germ l T)} {p : A[X]} {Q : (α → T)[X]}
+    (hQ : p.map A.subtype = Q.map (coeRingHom l)) {ι : Type*} {s : Finset ι} {v : ι → α → T}
+    (hv : ∀ i ∈ s, (v i : Germ l T) ∈ A)
+    (h : ∀ᶠ y in l, Q.map (Pi.evalRingHom (fun _ ↦ T) y) = ∏ i ∈ s, (X - C (v i y))) :
+    p.Splits := by
+  suffices p = ∏ i : s, (X - C ⟨v i, hv i i.property⟩) by
+    rw [this]
+    exact Splits.prod fun i _ ↦ Splits.X_sub_C _
+  refine Polynomial.map_injective _ A.subtype_injective ?_
+  have hr : (∏ i : s, (X - C (⟨v i, hv i i.property⟩ : A))).map A.subtype =
+      (∏ i ∈ s, (X - C (v i))).map (coeRingHom l) := by
+    simp [Polynomial.map_prod, Finset.prod_attach s fun i ↦ X - C (v i : Germ l T)]
+  rw [hQ, hr, map_coeRingHom_eq_map_coeRingHom_iff]
+  filter_upwards [h] with y hy
+  simp [hy, Polynomial.map_prod]
 
 end Filter.Germ

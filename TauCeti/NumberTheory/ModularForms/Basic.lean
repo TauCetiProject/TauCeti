@@ -220,17 +220,17 @@ theorem finite_range_slash_iff {β H A : Type*} [Group H] [AddMonoid A] [SlashAc
     {k : β} {f : A} : (Set.range fun γ : H ↦ f ∣[k] γ).Finite ↔
       ∃ H₁ : Subgroup H, H₁.FiniteIndex ∧ ∀ γ ∈ H₁, f ∣[k] γ = f := by
   -- the translates are the orbit of `f` under the left action `γ • f = f ∣[k] γ⁻¹`
+  let _ : SMul H A := ⟨fun γ g ↦ g ∣[k] γ⁻¹⟩
+  -- this is the definition of the scalar multiplication just introduced
+  have hsmul (γ : H) (g : A) : γ • g = g ∣[k] γ⁻¹ := rfl
   let _ : MulAction H A :=
-    { smul := fun γ f ↦ f ∣[k] γ⁻¹
-      one_smul := fun f ↦ by
-        change f ∣[k] (1 : H)⁻¹ = f
-        rw [inv_one, SlashAction.slash_one]
-      mul_smul := fun a b f ↦ by
-        change f ∣[k] (a * b)⁻¹ = (f ∣[k] b⁻¹) ∣[k] a⁻¹
-        rw [_root_.mul_inv_rev, SlashAction.slash_mul] }
-  have hsmul (γ : H) : γ • f = f ∣[k] γ⁻¹ := rfl
-  have horbit : MulAction.orbit H f = Set.range fun γ : H ↦ f ∣[k] γ :=
-    (Equiv.inv H).surjective.range_comp fun γ ↦ f ∣[k] γ
+    { one_smul := fun g ↦ by rw [hsmul, inv_one, SlashAction.slash_one]
+      mul_smul := fun a b g ↦ by
+        rw [hsmul, hsmul, hsmul, _root_.mul_inv_rev, SlashAction.slash_mul] }
+  have horbit : MulAction.orbit H f = Set.range fun γ : H ↦ f ∣[k] γ := by
+    ext g
+    simp only [MulAction.mem_orbit_iff, hsmul, Set.mem_range]
+    exact (inv_surjective.exists (p := fun γ : H ↦ f ∣[k] γ = g)).symm
   rw [← horbit, MulAction.finite_orbit_iff_finiteIndex_stabilizer]
   refine ⟨fun h ↦ ⟨_, h, fun γ hγ ↦ ?_⟩, fun ⟨H₁, _, hf⟩ ↦
     Subgroup.finiteIndex_of_le (H := H₁) fun γ hγ ↦ ?_⟩

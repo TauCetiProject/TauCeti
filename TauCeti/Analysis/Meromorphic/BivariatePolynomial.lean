@@ -71,13 +71,14 @@ theorem coe_aevalAeval_mk (P : 𝕜[X][Y]) {f g : 𝕜 → 𝕜} (hf : Meromorph
     (hg : MeromorphicAt g a) :
     ((aevalAeval (mk f hf) (mk g hg) P : meromorphicGerms 𝕜 a) : Germ (𝓝[≠] a) 𝕜) =
       (fun w ↦ P.evalEval (f w) (g w) : 𝕜 → 𝕜) := by
-  rw [← Subring.subtype_apply, aevalAeval_eq_eval₂, hom_eval₂, Subring.subtype_apply, coe_mk,
-    ← eval_map, ← Polynomial.map_map, map_subtype_map_aeval_mk, Polynomial.map_map, eval_map,
+  -- the value at the germ of `g` of the polynomial `P (f, Y)`, over the ring of all germs
+  have h : ((aevalAeval (mk f hf) (mk g hg) P : meromorphicGerms 𝕜 a) : Germ (𝓝[≠] a) 𝕜) =
+      ((P.map (aeval (mk f hf)).toRingHom).map (Subring.subtype _)).eval (g : Germ (𝓝[≠] a) 𝕜) := by
+    rw [← coe_mk g hg, aevalAeval_eq_eval₂, ← eval_map]
+    exact (eval_map_apply (meromorphicGerms 𝕜 a).subtype (mk g hg)).symm
+  rw [h, map_subtype_map_aeval_mk, eval_map, ← RingHom.comp_id (Germ.coeRingHom _),
     Germ.eval₂_coeRingHom_comp_coe]
-  refine congrArg _ (funext fun w ↦ ?_)
-  rw [← map_evalRingHom_eval]
-  congr 2
-  ext <;> simp
+  simp only [RingHom.comp_id, map_evalRingHom_map_aeval, map_evalRingHom_eval]
 
 /-- The germs of `f` and `g` satisfy `P (f, g) = 0` exactly when the functions do on a punctured
 neighbourhood. -/
@@ -85,7 +86,7 @@ theorem aevalAeval_mk_eq_zero_iff {P : 𝕜[X][Y]} {f g : 𝕜 → 𝕜} (hf : M
     (hg : MeromorphicAt g a) :
     aevalAeval (mk f hf) (mk g hg) P = 0 ↔ ∀ᶠ w in 𝓝[≠] a, P.evalEval (f w) (g w) = 0 := by
   rw [← Subring.coe_eq_zero_iff, coe_aevalAeval_mk, ← Germ.coe_zero, Germ.coe_eq]
-  rfl
+  simp only [EventuallyEq, Pi.zero_apply]
 
 /-- **Splitting along an analytic function gives analytic branches.** Let `f` be analytic at `a` and
 let `P` be a polynomial in two variables, monic in the second one. If `P (f, Y)` splits over the
@@ -118,13 +119,8 @@ theorem exists_finite_eventually_setOf_evalEval_eq {P : 𝕜[X][Y]} (hP : P.Moni
     filter_upwards [Germ.map_coeRingHom_eq_map_coeRingHom_iff.mp
       ((map_subtype_map_aeval_mk P _).symm.trans h2.symm)] with w hw y
     have := congrArg (eval y) hw
-    rw [Polynomial.map_multiset_prod, eval_multiset_prod, Multiset.map_map, Multiset.map_map,
-      Polynomial.map_map] at this
-    rw [← map_evalRingHom_eval]
-    convert this using 2
-    · congr 1
-      ext <;> simp
-    · simp
+    rw [map_evalRingHom_map_aeval, map_evalRingHom_eval] at this
+    simpa [Polynomial.map_multiset_prod, eval_multiset_prod] using this
   -- and at `a` by continuity
   have hfac' : ∀ᶠ w in 𝓝 a, ∀ y, P.evalEval (f w) y = (p.roots.map fun r ↦ y - s r w).prod := by
     rw [← nhdsNE_sup_pure, eventually_sup, eventually_pure]
@@ -147,20 +143,9 @@ theorem splits_map_aeval_mk_of_eventually {P : 𝕜[X][Y]} {f : 𝕜 → 𝕜} (
     {ι : Type*} {s : Finset ι} {v : ι → 𝕜 → 𝕜} (hv : ∀ i ∈ s, MeromorphicAt (v i) a)
     (h : ∀ᶠ w in 𝓝[≠] a, P.map (evalRingHom (f w)) = ∏ i ∈ s, (X - C (v i w))) :
     (P.map (aeval (mk f hf)).toRingHom).Splits := by
-  suffices P.map (aeval (mk f hf)).toRingHom =
-      ∏ i : s, (X - C (mk (v i) (hv i i.property))) by
-    rw [this]
-    exact Splits.prod fun i _ ↦ Splits.X_sub_C _
-  refine map_injective _ (Subring.subtype_injective _) ?_
-  have hr : (∏ i : s, (X - C (mk (v i) (hv i i.property)))).map (Subring.subtype _) =
-      (∏ i ∈ s, (X - C (v i))).map (Germ.coeRingHom (𝓝[≠] a)) := by
-    simp [Polynomial.map_prod, Finset.prod_attach s fun i ↦ X - C (v i : Germ (𝓝[≠] a) 𝕜)]
-  rw [map_subtype_map_aeval_mk, hr, Germ.map_coeRingHom_eq_map_coeRingHom_iff]
-  filter_upwards [h] with w hw
-  have he : (Pi.evalRingHom (fun _ ↦ 𝕜) w).comp (aeval f).toRingHom = evalRingHom (f w) := by
-    ext <;> simp
-  rw [Polynomial.map_map, he, hw]
-  simp [Polynomial.map_prod]
+  refine Germ.splits_of_eventually_map_eq_prod (map_subtype_map_aeval_mk P hf)
+    (fun i hi ↦ coe_mem_meromorphicGerms.mpr (hv i hi)) (h.mono fun w hw ↦ ?_)
+  rw [map_evalRingHom_map_aeval, hw]
 
 /-- **Splitting along an analytic function is preserved by automorphisms of the constants.** Let
 `f₀` and `f₁` be analytic at `z₀` and `z₁`, with `f₁ z₁ = σ (f₀ z₀)` for a ring endomorphism `σ` of
@@ -179,7 +164,7 @@ theorem splits_map_mapRingHom_of_dvd {P : ℂ[X][Y]} (σ : ℂ →+* ℂ) {f₀ 
   have hφ {A B : Type} [CommRing A] [CommRing B] [Algebra ℂ A] [Algebra ℂ B] (φ : A →ₐ[ℂ] B)
       (Q : ℂ[X][Y]) (x : A) : (Q.map (aeval x).toRingHom).map (φ : A →+* B) =
         Q.map (aeval (φ x)).toRingHom := by
-    simpa using map_map_aeval_eq_map_map_aeval (φ := .id ℂ) (φ : A →+* B) (by simp) x Q
+    simpa using map_map_aeval_eq_map_aeval_map_mapRingHom (φ := .id ℂ) (φ : A →+* B) (by simp) x Q
   -- in a coordinate `T`, `f₀` is `f₀ z₀ + T ^ m₀`; as `σ` acts on formal Laurent series in `T`, it
   -- gives a splitting for `f₁ z₁ + T ^ m₀`, over these series and hence over the convergent ones
   have hsplit : ((P.map (mapRingHom σ)).map
@@ -188,11 +173,10 @@ theorem splits_map_mapRingHom_of_dvd {P : ℂ[X][Y]} (σ : ℂ →+* ℂ) {f₀ 
     refine splits_of_splits_map_laurentSeries ?_
     have h := (hP.map (φ₀ : _ →+* meromorphicGerms ℂ 0)).map
       ((HahnSeries.mapRingHom σ).comp (laurentSeries (𝕜 := ℂ) 0).toRingHom)
-    rw [hφ, hφ₀, map_map_aeval_eq_map_map_aeval (φ := σ) _
+    rw [hφ, hφ₀, map_map_aeval_eq_map_aeval_map_mapRingHom (φ := σ) _
       (by ext; simp [LaurentSeries.algebraMap_apply])] at h
-    refine (hφ (laurentSeries (𝕜 := ℂ) 0) _ _).symm ▸ ?_
-    convert h using 4
-    simp [LaurentSeries.algebraMap_apply, hσ]
+    rw [AlgHom.toRingHom_eq_coe, hφ]
+    simpa [LaurentSeries.algebraMap_apply, hσ] using h
   have h := hsplit.map (φ₁ : _ →+* meromorphicGerms ℂ z₁)
   rwa [hφ, hφ₁] at h
 

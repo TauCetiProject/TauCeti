@@ -100,22 +100,15 @@ private theorem splits_map_pullbackPow_of_order_nonneg {q : (meromorphicGerms �
       exact (hball y hy).2 hy0) n.ne_zero
     ((pow_le_of_le_one hR1.le (min_le_left _ _) n.ne_zero).trans (min_le_right _ _)) hn
   have huan (i : Fin d) : AnalyticAt ℂ (u i) 0 := hu i 0 (mem_ball_self hR1)
-  suffices q.map (pullbackPow n).toRingHom =
-      ∏ i, (X - C (mk (u i) (huan i).meromorphicAt)) by
-    rw [this]
-    exact Splits.prod fun i _ ↦ Splits.X_sub_C _
-  refine map_injective _ (Subring.subtype_injective (meromorphicGerms ℂ 0)) ?_
   have hl : (q.map (pullbackPow n).toRingHom).map (Subring.subtype _) =
       (monicOfCoeff fun i : Fin d ↦ fun ζ ↦ g i (ζ ^ (n : ℕ))).map
         (Germ.coeRingHom (𝓝[≠] (0 : ℂ))) := by
     conv_lhs => rw [← TauCeti.Polynomial.monicOfCoeff_coeff hq hd.symm]
     simp [TauCeti.Polynomial.map_monicOfCoeff, ← hgq]
-  have hr : (∏ i, (X - C (mk (u i) (huan i).meromorphicAt))).map (Subring.subtype _) =
-      (∏ i, (X - C (u i)) : (ℂ → ℂ)[X]).map (Germ.coeRingHom (𝓝[≠] (0 : ℂ))) := by
-    simp [Polynomial.map_prod]
-  rw [hl, hr, Germ.map_coeRingHom_eq_map_coeRingHom_iff]
+  refine Germ.splits_of_eventually_map_eq_prod hl (s := .univ)
+    (fun i _ ↦ coe_mem_meromorphicGerms.mpr (huan i).meromorphicAt) ?_
   filter_upwards [nhdsWithin_le_nhds (ball_mem_nhds 0 hR1)] with ζ hζ
-  simpa [hF, TauCeti.Polynomial.map_monicOfCoeff, Polynomial.map_prod] using hfac ζ hζ
+  simpa [hF, TauCeti.Polynomial.map_monicOfCoeff] using hfac ζ hζ
 
 /-- **Puiseux's theorem for meromorphic germs.** Every polynomial over the field of meromorphic
 germs at `0` splits after the substitution `z ↦ z ^ n`, for some `n ≥ 1`. -/

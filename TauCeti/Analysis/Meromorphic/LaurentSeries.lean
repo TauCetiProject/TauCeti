@@ -336,10 +336,10 @@ theorem order_nonneg_of_isRoot {p : (meromorphicGerms 𝕜 a)[X]} (hp : p.Monic)
     (hcoeff : ∀ i, 0 ≤ order (p.coeff i)) {φ : meromorphicGerms 𝕜 a} (hφ : p.IsRoot φ) :
     0 ≤ order φ := by
   let v := (HahnSeries.addVal ℤ 𝕜).comap (laurentSeries a).toRingHom
-  have hv (ψ : meromorphicGerms 𝕜 a) : v ψ = order ψ := by
+  have hv (ψ : meromorphicGerms 𝕜 a) : v.toValuation ψ ≤ 1 ↔ 0 ≤ order ψ := by
+    rw [← Valuation.mem_integer_iff, AddValuation.mem_integer_toValuation_iff]
     simp [v, HahnSeries.addVal_apply]
-  -- `v.toValuation ψ ≤ 1` is by definition `0 ≤ v ψ`
-  exact hv φ ▸ v.toValuation.le_one_of_root_monic hp (fun i _ ↦ (hv _).symm ▸ hcoeff i) hφ
+  exact (hv φ).mp (v.toValuation.le_one_of_root_monic hp (fun i _ ↦ (hv _).mpr (hcoeff i)) hφ)
 
 /-- Order at least `b` means that every earlier Laurent coefficient vanishes. -/
 theorem mem_orderGE_iff_coeff (a : 𝕜) (b : ℤ) (x : meromorphicGerms 𝕜 a) :

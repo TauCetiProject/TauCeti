@@ -31,7 +31,6 @@ this is a way to produce weak forms on noncongruence subgroups.
 
 ## Main results
 
-* `TauCeti.isWeakForm_j`: the modular invariant is a weak form of weight `0` on `SL₂(ℤ)`.
 * `TauCeti.IsWeakForm.exists_monic_map_aeval_j_eq_prod`: a weak form of weight `0` is one of the
   roots of a monic polynomial over `ℂ[j]` that is a product of linear factors `Y - g` with `g`
   holomorphic.
@@ -49,20 +48,12 @@ this is a way to produce weak forms on noncongruence subgroups.
 public section
 
 open Asymptotics Filter Function Polynomial Topology UpperHalfPlane
-open TauCeti.ModularForm (j j_mdifferentiable)
+open TauCeti.ModularForm (isWeakForm_j j j_mdifferentiable)
 open scoped Manifold MatrixGroups ModularForm Polynomial.Bivariate
 
 namespace TauCeti
 
 variable {Γ : Subgroup SL(2, ℤ)} {f g : ℍ → ℂ}
-
-/-- The modular invariant `j` is a weak form of weight `0` on `SL₂(ℤ)`. -/
-theorem isWeakForm_j : IsWeakForm ⊤ 0 j :=
-  isWeakForm_iff_meromorphicAt_cuspFunction.mpr ⟨j_mdifferentiable,
-    fun γ _ ↦ by rw [ModularForm.SL_slash_zero]; exact funext (ModularForm.j_smul_SL2Z γ),
-    fun γ ↦ ⟨1, one_pos, by
-    rw [ModularForm.SL_slash_zero, funext (ModularForm.j_smul_SL2Z γ)]
-    simpa using ⟨ModularForm.periodic_j_comp_ofComplex, ModularForm.meromorphicAt_cuspFunction_j⟩⟩⟩
 
 /-- **Weight-zero weak forms are integral over `ℂ[j]`.** A weak form `f` of weight `0` on a
 finite-index subgroup is a root of a monic polynomial over `ℂ[j]`, which is the product of `Y - g`
@@ -81,16 +72,18 @@ theorem IsWeakForm.exists_monic_map_aeval_j_eq_prod [Γ.FiniteIndex] (hf : IsWea
       add_mem' := fun ha hb ↦ ha.add hb
       zero_mem' := isWeakForm_zero
       neg_mem' := fun ha ↦ ha.neg }
+  have hW {g : ℍ → ℂ} : g ∈ W ↔ IsWeakForm Γ.normalCore 0 g := Iff.rfl
   have hSW : ∀ g ∈ S, g ∈ W := fun g hg ↦ by
     obtain ⟨γ, rfl⟩ := hS.mp hg
-    exact (hf.mono Γ.normalCore_le).slash_of_normal γ
+    exact hW.mpr <| (hf.mono Γ.normalCore_le).slash_of_normal γ
   set Q : (ℍ → ℂ)[X] := ∏ g ∈ S, (X - C g) with hQ
   have hQW (i : ℕ) : IsWeakForm Γ.normalCore 0 (Q.coeff i) := by
     have hlift : Q ∈ liftsRing W.subtype := prod_mem fun g hg ↦
       sub_mem ((lifts_iff_liftsRing _ _).mp (X_mem_lifts _))
         ((lifts_iff_liftsRing _ _).mp (C_mem_lifts W.subtype ⟨g, hSW g hg⟩))
     obtain ⟨a, ha⟩ := (lifts_iff_coeff_lifts _).mp ((lifts_iff_liftsRing _ _).mpr hlift) i
-    exact ha ▸ a.property
+    rw [← ha]
+    exact hW.mp a.property
   -- translation by `SL₂(ℤ)` permutes them, so the coefficients of `Q` have level one
   have hinv (γ : SL(2, ℤ)) (i : ℕ) : Q.coeff i ∣[(0 : ℤ)] γ = Q.coeff i := by
     let κ : (ℍ → ℂ) →+* (ℍ → ℂ) := RingHom.pi fun τ ↦ Pi.evalRingHom (fun _ ↦ ℂ) (γ • τ)
@@ -116,8 +109,8 @@ theorem IsWeakForm.exists_monic_map_aeval_j_eq_prod [Γ.FiniteIndex] (hf : IsWea
     exact ⟨P, funext fun τ ↦ (congrFun (aeval_pi_apply j P) τ).trans (hP τ)⟩
   obtain ⟨P, hPQ, -, hP⟩ := lifts_and_natDegree_eq_and_monic
     ((lifts_iff_coeff_lifts _).mpr hj) (monic_prod_of_monic _ _ fun g _ ↦ monic_X_sub_C g)
-  exact ⟨S, P, hS.mpr ⟨1, SlashAction.slash_one _ _⟩, fun g hg ↦ (hSW g hg).mdifferentiable, hP,
-    hPQ⟩
+  exact ⟨S, P, hS.mpr ⟨1, SlashAction.slash_one _ _⟩,
+    fun g hg ↦ (hW.mp (hSW g hg)).mdifferentiable, hP, hPQ⟩
 
 /-- A nonzero polynomial over `ℂ[j]` has finitely many roots among the holomorphic functions on the
 upper half-plane. -/
