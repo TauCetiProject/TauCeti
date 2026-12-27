@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.SpecialFunctions.Complex.Circle
+public import TauCeti.Algebra.Group.PowMonoidHom
 public import TauCeti.Topology.Algebra.ContinuousMonoidHom.QuotientKerEquiv
 public import TauCeti.Topology.Algebra.Group.ClosedSubgroup
 public import TauCeti.Topology.Algebra.Group.Quotient.Basic
@@ -43,13 +44,6 @@ abbrev powKer (n : ℕ) : Subgroup Circle := (powMonoidHom (α := Circle) n).ker
 theorem mem_powKer {n : ℕ} {z : Circle} : z ∈ powKer n ↔ z ^ n = 1 := by
   rw [powKer, MonoidHom.mem_ker, powMonoidHom_apply]
 
-/-- Inclusion of the subgroups of roots of unity for a divisibility relation. -/
-theorem powKer_le_of_dvd {n k : ℕ} (h : n ∣ k) : powKer n ≤ powKer k := by
-  obtain ⟨m, rfl⟩ := h
-  intro z hz
-  rw [mem_powKer] at hz ⊢
-  rw [pow_mul, hz, one_pow]
-
 variable (n : ℕ) [NeZero n]
 
 /-- The `n`-th power identifies the residual circle `𝕋/Cₙ` with `𝕋` as a topological group. -/
@@ -81,9 +75,8 @@ theorem map_powKer_powQuotientEquiv :
   have hcomp : (powQuotientEquiv n).toMulEquiv.toMonoidHom.comp
       (QuotientGroup.mk' (powKer n)) = powMonoidHom n :=
     MonoidHom.ext (powQuotientEquiv_mk n)
-  have hker : powKer (n * m) = (powKer m).comap (powMonoidHom n) := by
-    ext z
-    rw [Subgroup.mem_comap, mem_powKer, mem_powKer, powMonoidHom_apply, pow_mul]
+  have hker : powKer (n * m) = (powKer m).comap (powMonoidHom n) :=
+    TauCeti.ker_powMonoidHom_mul n m
   rw [Subgroup.map_map, hcomp, hker]
   exact Subgroup.map_comap_eq_self_of_surjective (f := powMonoidHom (α := Circle) n)
     (isQuotientCoveringMap_npow n).surjective _
@@ -91,7 +84,8 @@ theorem map_powKer_powQuotientEquiv :
 /-- The residual group `Cₙₘ/Cₙ` identifies with `Cₘ` by the same `n`-th power map. -/
 def powKerQuotientEquiv :
     powKer (n * m) ⧸ (powKer n).subgroupOf (powKer (n * m)) ≃ₜ* powKer m :=
-  (Subgroup.quotientSubgroupOfEquivMapOfLe (powKer_le_of_dvd (dvd_mul_right n m))).trans
+  (Subgroup.quotientSubgroupOfEquivMapOfLe
+    (TauCeti.ker_powMonoidHom_le_of_dvd (dvd_mul_right n m))).trans
     ((powQuotientEquiv n).ofSubgroups _ _ (map_powKer_powQuotientEquiv n m))
 
 /-- On `Cₙₘ` the residual quotient isomorphism takes the class of `z` to `zⁿ`. -/
@@ -111,14 +105,15 @@ variable [NeZero m]
 /-- In the power coordinates, quotienting the residual circle by `Cₘ` raises to the `m`-th power. -/
 theorem powQuotientEquiv_mapOfLE (x : Circle ⧸ powKer n) :
     powQuotientEquiv (n * m)
-      (TauCeti.QuotientGroup.mapOfLE (powKer_le_of_dvd (dvd_mul_right n m)) x) =
+      (TauCeti.QuotientGroup.mapOfLE
+        (TauCeti.ker_powMonoidHom_le_of_dvd (dvd_mul_right n m)) x) =
     powQuotientEquiv n x ^ m := by
   induction x using QuotientGroup.induction_on with
   | H z => rw [TauCeti.QuotientGroup.mapOfLE_mk, powQuotientEquiv_mk, powQuotientEquiv_mk, pow_mul]
 
 /-- The inverse power identifications intertwine the `m`-th power with the quotient projection. -/
 theorem mapOfLE_powQuotientEquiv_symm (z : Circle) :
-    TauCeti.QuotientGroup.mapOfLE (powKer_le_of_dvd (dvd_mul_right n m))
+    TauCeti.QuotientGroup.mapOfLE (TauCeti.ker_powMonoidHom_le_of_dvd (dvd_mul_right n m))
       ((powQuotientEquiv n).symm z) = (powQuotientEquiv (n * m)).symm (z ^ m) := by
   rw [ContinuousMulEquiv.eq_symm_apply, powQuotientEquiv_mapOfLE,
     ContinuousMulEquiv.apply_symm_apply]
@@ -129,7 +124,8 @@ theorem powQuotientEquiv_trans :
     ((powQuotientEquiv n).quotientCongr _ _ (map_powKer_powQuotientEquiv n m)).trans
       (powQuotientEquiv m) =
     (Subgroup.quotientQuotientContinuousMulEquiv _ _
-      (powKer_le_of_dvd (dvd_mul_right n m))).trans (powQuotientEquiv (n * m)) := by
+      (TauCeti.ker_powMonoidHom_le_of_dvd (dvd_mul_right n m))).trans
+        (powQuotientEquiv (n * m)) := by
   ext x : 1
   induction x using QuotientGroup.induction_on with
   | H x =>

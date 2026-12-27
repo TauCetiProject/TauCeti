@@ -16,7 +16,6 @@ public import TauCeti.Algebra.AlgebraicGroup.Tangent.FiniteType
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.Representation
 public import TauCeti.NumberTheory.LocalField.Unramified.KottwitzSet
 import TauCeti.Algebra.AlgebraicGroup.Center.BaseChange
-import TauCeti.Algebra.AlgebraicGroup.Center.Functoriality
 import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Centralizer.BaseChange
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.StandardComodule.Central
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.StandardComodule.Semilinear
@@ -146,14 +145,8 @@ theorem IsBasic.mapDomain {E : Type*} {H H' : Type w} [Field E] [ValuativeRel E]
     {x : KottwitzSet E H} (hx : x.IsBasic) :
     IsBasic (AlgHom.TwistedConjClasses.mapDomain _ f x) := by
   obtain ⟨b, rfl⟩ := MonoidHom.TwistedConjClasses.mk_surjective _ x
-  have hfL : Function.Injective
-      (Bialgebra.TensorProduct.map (BialgHom.id (Breve E) (Breve E)) f) := by
-    rw [BialgHom.coe_tensorProduct_map_id]
-    exact Module.Flat.lTensor_preserves_injective_linearMap _ hf
-  have h := HopfAlgebra.IsCentralPoint.mapDomain_of_injective (k := Breve E)
-    (K := Breve E ⊗[E] H) (isBasic_mk_iff.mp hx) hfL
-  rwa [BialgHom.mapDomain_apply, ofConv_toConv, ← BialgHom.comp_toAlgHom, newtonHom_comp_map,
-    ← isBasic_mk_iff, ← AlgHom.TwistedConjClasses.mapDomain_mk] at h
+  rw [AlgHom.TwistedConjClasses.mapDomain_mk, isBasic_mk_iff, ← newtonHom_comp_map]
+  exact (isBasic_mk_iff.mp hx).comp_tensorProduct_map_of_injective hf
 
 variable {E : Type u} [Field E] [ValuativeRel E] [TopologicalSpace E]
   [IsNonarchimedeanLocalField E] {π : 𝒪[E]}
@@ -230,12 +223,7 @@ theorem isBasic_mk_iff_exists_forall_eq_of_hasNewtonSlopes (hπ : Irreducible π
     IsBasic (.mk _ b : KottwitzSet E (GeneralLinear.coordinateHopfAlgebra E n)) ↔
       ∃ q, ∀ i, s i = q := by
   rw [← AlgEquiv.toAlgHom_toRingHom] at hs
-  have hs₁ : (Comodule.semilinearEndOfPoint (Fin n → E) (frobenius E : Breve E →ₐ[E] Breve E)
-      b).HasNewtonSlopes (algebraMap E (Breve E) π) s := by
-    refine hs.of_linearEquiv (TensorProduct.piScalarRight E (Breve E) (Breve E) (Fin n)).symm
-      fun x ↦ ?_
-    rw [LinearEquiv.symm_apply_eq, GeneralLinear.piScalarRight_semilinearEndOfPoint,
-      LinearEquiv.apply_symm_apply]
+  have hs₁ := (GeneralLinear.hasNewtonSlopes_semilinearEndOfPoint_iff n).2 hs
   rw [isBasic_mk_iff_exists_slopeSpace_standardComodule_eq_top hπ]
   exact exists_congr fun q ↦ hs₁.slopeSpace_eq_top_iff (frobenius_valuation_eq (E := E))
     hπ.algebraMap_breve_ne_zero hπ.valuation_algebraMap_breve_lt_one.ne
