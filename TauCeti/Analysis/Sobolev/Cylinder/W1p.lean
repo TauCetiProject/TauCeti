@@ -56,7 +56,11 @@ continuous representative is a section of the cylinder, of period one in `t`
 uniformly in `t` (`TauCeti.CylinderSobolev.tendsto_continuousValue_comap_fst_cocompact`). In
 particular a nonzero constant section, although bounded with vanishing derivative, is the
 continuous representative of no element of `W^{1,p}`. Since `continuousValue p` is continuous,
-convergence in `W^{1,p}` implies uniform convergence of the continuous representatives.
+convergence in `W^{1,p}` implies uniform convergence of the continuous representatives: the values
+of `x` are bounded by `‖continuousValue p‖ * ‖x‖`
+(`TauCeti.CylinderSobolev.norm_continuousValue_apply_le_of_norm_le`), and `w + x` stays in a given
+neighbourhood of a compact set containing the values of `w` once `x` is small
+(`TauCeti.CylinderSobolev.eventually_forall_add_continuousValue_mem`).
 
 This is the setting of the nonlinear Floer operator on increments of a map of the cylinder: for
 `p > 2` an element of `W^{1,p}` is a continuous section, so it can be inserted into the nonlinear
@@ -254,6 +258,24 @@ theorem coe_continuousValue_toW1p (hp : 2 < p) (hpt : p ≠ ∞) (ξ : testSecti
 theorem continuous_eval_const_continuousValue (z : ℝ × ℝ) :
     Continuous fun x : W1p V p ↦ continuousValue p x z :=
   (BoundedContinuousFunction.evalCLM ℝ z).continuous.comp (continuousValue p).continuous
+
+/-- The Sobolev embedding bounds the values of an element of `W^{1,p}` by its norm. -/
+theorem norm_continuousValue_apply_le_of_norm_le {x : W1p V p} {r : ℝ} (hx : ‖x‖ ≤ r)
+    (z : ℝ × ℝ) : ‖continuousValue p x z‖ ≤ ‖continuousValue (V := V) p‖ * r :=
+  ((continuousValue p x).norm_coe_le_norm z).trans ((continuousValue p).le_opNorm_of_le hx)
+
+/-- Maps `w + x`, for `w` with values in a compact set `K` and `x` small in `W^{1,p}`, take values
+in a given neighbourhood of `K`. -/
+theorem eventually_forall_add_continuousValue_mem {w : ℝ × ℝ → V} {K U : Set V}
+    (hK : IsCompact K) (hw : ∀ z, w z ∈ K) (hU : U ∈ 𝓝ˢ K) :
+    ∀ᶠ x : W1p V p in 𝓝 0, ∀ z, w z + continuousValue p x z ∈ U := by
+  obtain ⟨δ, hδ, hδU⟩ := (Metric.hasBasis_nhdsSet_thickening hK).mem_iff.1 hU
+  have h : Tendsto (fun x : W1p V p ↦ ‖continuousValue p x‖) (𝓝 0) (𝓝 0) := by
+    simpa using ((continuousValue (V := V) p).continuous.tendsto 0).norm
+  filter_upwards [h.eventually_lt_const hδ] with x hx z
+  refine hδU (Metric.mem_thickening_iff.2 ⟨w z, hw z, ?_⟩)
+  rw [dist_eq_norm, add_sub_cancel_left]
+  exact ((continuousValue p x).norm_coe_le_norm z).trans_lt hx
 
 /-- **The continuous representative.** For `2 < p < ∞`, the value of an element of
 `W^{1,p}(ℝ × S¹, V)` agrees almost everywhere on the strip with its image under the Sobolev
