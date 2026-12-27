@@ -108,6 +108,22 @@ theorem mk_eq_zero_iff {a : V} : mk A a = 0 ↔ a ∈ A.cTwoSpan :=
 theorem ker_mk : LinearMap.ker (mk A) = A.cTwoSpan :=
   A.cTwoSpan.ker_mkQ
 
+/-- The generators `a₍₋₂₎ b` of `C₂(V)` have class zero. -/
+@[simp]
+theorem mk_ncoeff_neg_two (a b : V) : mk A (((A.field a)[[-2]]) b) = 0 :=
+  mk_eq_zero_iff.2 (A.ncoeff_neg_two_field_apply_mem_cTwoSpan a b)
+
+/-- Over a `ℚ`-module, `[a₍ₙ₎ b] = 0` for every `n ≤ -2`. -/
+@[simp]
+theorem mk_ncoeff_of_le_neg_two [Module ℚ V] (a b : V) {n : ℤ} (hn : n ≤ -2) :
+    mk A (((A.field a)[[n]]) b) = 0 :=
+  mk_eq_zero_iff.2 (A.ncoeff_field_apply_mem_cTwoSpan a b hn)
+
+/-- Translates have class zero: `[T a] = 0`. -/
+@[simp]
+theorem mk_translation (a : V) : mk A (A.translation a) = 0 :=
+  mk_eq_zero_iff.2 (A.translation_apply_mem_cTwoSpan a)
+
 /-! ### The commutative algebra structure -/
 
 section Algebra
@@ -135,8 +151,21 @@ def nthProduct (n : ℤ) (hn : n ≤ 0) :
 /-- The descended `n`-th product on classes of states: `[a]₍ₙ₎ [b] = [a₍ₙ₎ b]`. -/
 @[simp]
 theorem nthProduct_mk_mk (n : ℤ) (hn : n ≤ 0) (a b : V) :
-    nthProduct A n hn (mk A a) (mk A b) = mk A (((A.field a)[[n]]) b) :=
-  (rfl)
+    nthProduct A n hn (mk A a) (mk A b) = mk A (((A.field a)[[n]]) b) := by
+  rw [nthProduct]
+  -- `mk A` is the quotient map of `C₂(V)`, in terms of which `liftQ₂_mk` is stated.
+  exact LinearMap.liftQ₂_mk _ _ a b
+
+/-- The descended `n`-th product is zero for `n ≤ -2`. -/
+@[simp]
+theorem nthProduct_of_le_neg_two {n : ℤ} (hn : n ≤ 0) (hn' : n ≤ -2) :
+    nthProduct A n hn = 0 := by
+  let := Module.compHom V (algebraMap ℚ R)
+  ext x y
+  induction x using induction_on with | h a =>
+  induction y using induction_on with | h b =>
+  rw [nthProduct_mk_mk, mk_ncoeff_of_le_neg_two a b hn', LinearMap.zero_apply,
+    LinearMap.zero_apply]
 
 instance : Mul A.CTwoAlgebra :=
   ⟨fun x y ↦ nthProduct A (-1) (by norm_num) x y⟩
@@ -152,8 +181,8 @@ theorem nthProduct_neg_one (hn : (-1 : ℤ) ≤ 0) (x y : A.CTwoAlgebra) :
 
 /-- The class of the `(-1)`-product is the product of the classes: `[a₍₋₁₎ b] = [a] [b]`. -/
 @[simp]
-theorem mk_ncoeff_neg_one (a b : V) : mk A (((A.field a)[[-1]]) b) = mk A a * mk A b :=
-  (rfl)
+theorem mk_ncoeff_neg_one (a b : V) : mk A (((A.field a)[[-1]]) b) = mk A a * mk A b := by
+  rw [← nthProduct_neg_one (by norm_num), nthProduct_mk_mk]
 
 omit [Algebra ℚ R] in
 /-- The vacuum class is the unit of `R_V`. -/
@@ -210,9 +239,9 @@ def poissonBracket : PoissonBracket R A.CTwoAlgebra :=
       induction x using induction_on with | h a =>
       induction y using induction_on with | h b =>
       induction z using induction_on with | h c =>
-      rw [← mk_ncoeff_neg_one, nthProduct_mk_mk, A.ncoeff_zero_field_ncoeff_apply, map_add,
-        mk_ncoeff_neg_one, mk_ncoeff_neg_one, nthProduct_mk_mk, nthProduct_mk_mk, add_comm,
-        mul_comm (mk A c)])
+      rw [← mk_ncoeff_neg_one, nthProduct_mk_mk, A.ncoeff_zero_field_ncoeff_apply]
+      simp only [map_add, mk_ncoeff_neg_one, nthProduct_mk_mk]
+      ac_rfl)
     (fun x y z ↦ by
       induction x using induction_on with | h a =>
       induction y using induction_on with | h b =>
@@ -275,8 +304,10 @@ def lift (f : V →ₗ[R] S) (hC : ∀ a b, f (((A.field a)[[-2]]) b) = 0)
 @[simp]
 theorem lift_mk (f : V →ₗ[R] S) (hC : ∀ a b, f (((A.field a)[[-2]]) b) = 0)
     (hmul : ∀ a b, f (((A.field a)[[-1]]) b) = f a * f b) (hvac : f A.vacuum = 1) (a : V) :
-    lift A f hC hmul hvac (mk A a) = f a :=
-  (rfl)
+    lift A f hC hmul hvac (mk A a) = f a := by
+  -- The additive group structure on `S` used in the definition of `lift`.
+  let := Module.addCommMonoidToAddCommGroup R (M := S)
+  rw [lift, AlgHom.ofLinearMap_apply, liftLinear_mk]
 
 /-- Algebra homomorphisms out of `R_V` agree once they agree on the classes of states. -/
 @[ext]
@@ -300,8 +331,8 @@ def map (f : A.Hom B) : A.CTwoAlgebra →ₐ[R] B.CTwoAlgebra :=
 
 /-- The induced homomorphism on classes of states. -/
 @[simp]
-theorem map_mk (f : A.Hom B) (a : V) : map f (mk A a) = mk B (f a) :=
-  (rfl)
+theorem map_mk (f : A.Hom B) (a : V) : map f (mk A a) = mk B (f a) := by
+  rw [map, lift_mk, LinearMap.comp_apply, Hom.coe_toLinearMap]
 
 /-- The identity morphism induces the identity. -/
 @[simp]
@@ -340,7 +371,7 @@ def congr (e : A.Equiv B) : A.CTwoAlgebra ≃ₐ[R] B.CTwoAlgebra :=
 @[simp]
 theorem coe_congr (e : A.Equiv B) :
     (congr e : A.CTwoAlgebra →ₐ[R] B.CTwoAlgebra) = map e.toHom :=
-  (rfl)
+  AlgEquiv.toAlgHom_ofAlgHom _ _ _ _
 
 /-- The isomorphism induced by an equivalence, on classes of states. -/
 @[simp]
