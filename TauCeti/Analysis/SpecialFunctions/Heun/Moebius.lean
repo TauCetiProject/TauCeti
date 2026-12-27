@@ -141,12 +141,6 @@ theorem heunEps_moebius_div_sub_one (α β γ δ : ℂ) :
   simp only [heunEps]
   ring
 
-private theorem hasDerivAt_div_sub_one {z : ℂ} (hz : z - 1 ≠ 0) :
-    HasDerivAt (fun y ↦ y / (y - 1)) (-((z - 1) ^ 2)⁻¹) z := by
-  simpa only [one_mul, zero_mul, add_zero, neg_zero, neg_div, one_div, sub_eq_add_neg] using
-    (hasDerivAt_mul_add_div_mul_add (k := 1) (l := 0) (m := 1) (n := -1) (z := z)
-      (by simpa only [one_mul, sub_eq_add_neg] using hz))
-
 private theorem analyticAt_div_sub_one {z : ℂ} (hz : z - 1 ≠ 0) :
     AnalyticAt ℂ (fun y ↦ y / (y - 1)) z :=
   analyticAt_id.div (analyticAt_id.sub analyticAt_const) hz
@@ -186,7 +180,7 @@ private theorem heun_lhs_moebius_div_sub_one {a q α β γ δ z : ℂ} {w : ℂ 
     (continuous_const.sub continuous_id).continuousAt.preimage_mem_nhds
       (isOpen_slitPlane.mem_nhds hz)
   -- Specialize the existing first and second derivatives of fractional-linear maps.
-  have hφ' := hasDerivAt_div_sub_one hz1
+  have hφ' := hasDerivAt_div_sub_one (sub_ne_zero.1 hz1)
   have hφ'' : HasDerivAt (deriv fun y ↦ y / (y - 1)) (2 * ((z - 1) ^ 3)⁻¹) z := by
     simpa [sub_eq_add_neg, div_eq_mul_inv] using
       (hasDerivAt_deriv_mul_add_div_mul_add (k := 1) (l := 0) (m := 1) (n := -1) (z := z)
@@ -230,7 +224,7 @@ theorem heun_moebius_div_sub_one {a q α β γ δ : ℂ} (ha : a ≠ 1) {U : Set
   have hwa (z : ℂ) (hz : z ∈ U) : AnalyticAt ℂ w (z / (z - 1)) := by
     have hz1 : z - 1 ≠ 0 := sub_ne_zero.2 (ne_of_mem_of_not_mem hz h₁)
     have hd : deriv (fun y ↦ y / (y - 1)) z ≠ 0 := by
-      rw [(hasDerivAt_div_sub_one hz1).deriv]
+      rw [(hasDerivAt_div_sub_one (sub_ne_zero.1 hz1)).deriv]
       simp [hz1]
     refine hw.differentiableOn.analyticAt ?_
     rw [← (hφa z hz).hasStrictDerivAt.map_nhds_eq hd]

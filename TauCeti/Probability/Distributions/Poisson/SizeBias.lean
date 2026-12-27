@@ -21,7 +21,9 @@ size-biased probability structure is needed. The unnormalized identity also desc
 of count-weighted observables, including at rate zero.
 
 Pointwise, the identity is the recurrence `(n + 1) Po(r){n + 1} = r Po(r){n}` of the Poisson
-masses. This recurrence characterizes the Poisson law among probability measures on `ℕ`.
+masses. This recurrence characterizes the Poisson law among probability measures on `ℕ`. It
+makes the masses log-concave, `Po(r){a} Po(r){b + 1} ≤ Po(r){a + 1} Po(r){b}` for `a ≤ b`, and
+summed over `{0, …, m}` it gives `∑_{j ≤ m} (r - j) Po(r){j} = r Po(r){m}`.
 Evaluated on a set `s`, the identity reads `∫_s n dPo(r) = r Po(r)(s - 1)`; comparing the count with
 a constant on `s` gives `r Po(r)(s - 1) ≤ k Po(r)(s)` when `s` lies below `k` and
 `k Po(r)(s) ≤ r Po(r)(s - 1)` when it lies above. These inequalities fix the signs in the
@@ -50,6 +52,34 @@ theorem add_one_mul_poissonMeasure_real_singleton_add_one (r : ℝ≥0) (n : ℕ
     Nat.cast_mul, pow_succ]
   push_cast
   field_simp
+
+/-- The Poisson masses are log-concave: `Po(r){a} Po(r){b + 1} ≤ Po(r){a + 1} Po(r){b}` for
+`a ≤ b`. -/
+theorem poissonMeasure_real_singleton_mul_le (r : ℝ≥0) {a b : ℕ} (hab : a ≤ b) :
+    Po(r).real {a} * Po(r).real {b + 1} ≤ Po(r).real {a + 1} * Po(r).real {b} := by
+  have ha := add_one_mul_poissonMeasure_real_singleton_add_one r a
+  have hb := add_one_mul_poissonMeasure_real_singleton_add_one r b
+  have hrab : 0 ≤ (r : ℝ) * Po(r).real {a} * Po(r).real {b} := by positivity
+  have hab' : (a : ℝ) ≤ b := Nat.cast_le.2 hab
+  refine le_of_mul_le_mul_left ?_ (by positivity : 0 < ((a : ℝ) + 1) * ((b : ℝ) + 1))
+  calc ((a : ℝ) + 1) * ((b : ℝ) + 1) * (Po(r).real {a} * Po(r).real {b + 1})
+      = ((a : ℝ) + 1) * Po(r).real {a} * (((b : ℝ) + 1) * Po(r).real {b + 1}) := by ring
+    _ = ((a : ℝ) + 1) * Po(r).real {a} * (r * Po(r).real {b}) := by rw [hb]
+    _ ≤ ((b : ℝ) + 1) * Po(r).real {b} * (r * Po(r).real {a}) := by nlinarith
+    _ = ((b : ℝ) + 1) * Po(r).real {b} * (((a : ℝ) + 1) * Po(r).real {a + 1}) := by rw [ha]
+    _ = ((a : ℝ) + 1) * ((b : ℝ) + 1) * (Po(r).real {a + 1} * Po(r).real {b}) := by ring
+
+/-- The recurrence summed over `{0, …, m}`, a truncated first moment identity:
+`∑_{j ≤ m} (r - j) Po(r){j} = r Po(r){m}`. -/
+theorem sum_range_sub_mul_poissonMeasure_real (r : ℝ≥0) (m : ℕ) :
+    ∑ j ∈ Finset.range (m + 1), ((r : ℝ) - j) * Po(r).real {j} = r * Po(r).real {m} := by
+  induction m with
+  | zero => simp
+  | succ m ih =>
+    rw [Finset.sum_range_succ, ih]
+    have h := add_one_mul_poissonMeasure_real_singleton_add_one r m
+    push_cast
+    linarith
 
 /-- The recurrence `(k + 1) μ{k + 1} = r μ{k}` characterizes the Poisson law among
 probability measures on `ℕ`, including at rate zero. -/

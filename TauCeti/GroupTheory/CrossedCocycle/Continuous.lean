@@ -7,17 +7,18 @@ module
 
 public import Mathlib.GroupTheory.GroupAction.SubMulAction
 public import Mathlib.Topology.Algebra.OpenSubgroup
-public import TauCeti.GroupTheory.CrossedCocycle.Basic
+public import TauCeti.GroupTheory.CrossedCocycle.CentralTwist
 import TauCeti.Topology.Algebra.ContinuousMonoidHom.Basic
 
 /-!
 # Continuity of crossed cocycles
 
 The continuous crossed cocycles are the subtype cut out by continuity of the underlying map.
-Restriction along a continuous homomorphism and continuous equivariant change of coefficients
-preserve this subtype. When every action orbit map on the coefficient group is continuous,
-the subtype is stable under gauge and inherits the gauge action. If the action factors through a
-discrete group, gauge also preserves the crossed cocycles that are trivial on an open subgroup.
+Restriction along a continuous homomorphism, continuous equivariant change of coefficients and
+continuous central twists preserve this subtype. When every action orbit map on the coefficient
+group is continuous, the subtype is stable under gauge and inherits the gauge action. If the action
+factors through a discrete group, gauge also preserves the crossed cocycles that are trivial on an
+open subgroup.
 -/
 
 public section
@@ -40,21 +41,37 @@ theorem continuous_map {K : Type*} [Group K] [TopologicalSpace K] {β : Γ →* 
   convert hu'.comp hc using 1
   exact funext (map_apply u hu c)
 
+/-- Change of coefficients along an equivariant isomorphism that is a homeomorphism preserves and
+reflects continuity. -/
+theorem continuous_mapEquiv_iff {K : Type*} [Group K] [TopologicalSpace K] {β : Γ →* MulAut K}
+    {e : H ≃* K} (he : ∀ γ x, e (α γ x) = β γ (e x))
+    (h : Continuous e) (h' : Continuous e.symm) :
+    Continuous (mapEquiv e he c) ↔ Continuous c := by
+  rw [funext (mapEquiv_apply e he c)]
+  exact ⟨fun hc ↦ by simpa [Function.comp_def] using h'.comp hc, h.comp⟩
+
+/-- A continuous central twist of a continuous crossed cocycle is continuous. -/
+theorem continuous_centralTwist [ContinuousMul H] {a : CrossedCocycle α.centerAction}
+    (hc : Continuous c) (ha : Continuous a) : Continuous (c.centralTwist a) := by
+  rw [funext (centralTwist_apply c a)]
+  exact (continuous_subtypeVal.comp ha).mul hc
+
 section Gauge
 
-variable [IsTopologicalGroup H]
+variable [ContinuousMul H]
 
-/-- Gauge by `h` preserves continuity when the action orbit map of `h` is continuous. -/
-theorem continuous_smul {h : H} (hc : Continuous c) (hh : Continuous fun γ ↦ α γ h) :
+/-- Gauge by `h` preserves continuity when the action orbit map of `h⁻¹` is continuous. -/
+theorem continuous_smul {h : H} (hc : Continuous c) (hh : Continuous fun γ ↦ α γ h⁻¹) :
     Continuous (h • c) := by
   rw [funext (smul_apply h c)]
-  exact (hc.const_mul h).mul hh.inv
+  simp only [← map_inv]
+  exact (hc.const_mul h).mul hh
 
 /-- Continuous crossed cocycles as a subaction for gauge, with the inherited gauge action. -/
 def continuousSubMulAction (α : Γ →* MulAut H)
     (hα : ∀ h : H, Continuous fun γ ↦ α γ h) : SubMulAction H (CrossedCocycle α) where
   carrier := {c | Continuous c}
-  smul_mem' h {_} hc := continuous_smul hc (hα h)
+  smul_mem' h _ hc := continuous_smul hc (hα h⁻¹)
 
 @[simp]
 theorem mem_continuousSubMulAction (hα : ∀ h : H, Continuous fun γ ↦ α γ h) :

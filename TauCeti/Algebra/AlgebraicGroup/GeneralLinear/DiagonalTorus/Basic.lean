@@ -40,6 +40,8 @@ by the same equation required of a pinned Chevalley--Demazure group scheme.
 * `TauCeti.GeneralLinear.diagonalTorusPoints`: the diagonal embedding on algebra-valued points.
 * `TauCeti.GeneralLinear.diagonalTorusCoordinateMap`: its coordinate Hopf-algebra morphism.
 * `TauCeti.GeneralLinear.diagonalTorusCoordinateMap_X`: its value on each generic matrix entry.
+* `TauCeti.GeneralLinear.map_genericMatrix_diagonalTorusCoordinateMap`: the generic matrix
+  restricts to the diagonal matrix of coordinate characters.
 * `TauCeti.GeneralLinear.diagonalTorusCoordinateMap_baseChange`: compatibility with scalar
   extension and the canonical coordinate Hopf-algebra base-change isomorphisms.
 * `TauCeti.GeneralLinear.diagonalTorus`: the corresponding group-scheme morphism.
@@ -367,6 +369,17 @@ theorem diagonalTorusCoordinateMap_X (i j : Fin N) :
   have h := heval.trans hdiag
   dsimp only [p, WithConv.toConv_ofConv, AlgHom.id_apply] at h
   exact h
+
+/-- The generic matrix restricts to the diagonal matrix of the coordinate characters. -/
+-- Match the mapped matrix before simplifying the coordinate morphism's coercion.
+@[simp↓]
+theorem map_genericMatrix_diagonalTorusCoordinateMap :
+    (genericMatrix R N).map (diagonalTorusCoordinateMap (R := R) (N := N)).hom =
+      Matrix.diagonal fun i ↦ MonoidAlgebra.single
+        (Multiplicative.ofAdd (Finsupp.single (ULift.up i) 1)) 1 := by
+  ext i j : 1
+  rw [Matrix.map_apply, genericMatrix_apply, Matrix.diagonal_apply]
+  exact diagonalTorusCoordinateMap_X (R := R) i j
 
 /-- **The diagonal-torus coordinate morphism commutes with base change.** After identifying the
 base changes of the general-linear and split-torus coordinate Hopf algebras with their direct

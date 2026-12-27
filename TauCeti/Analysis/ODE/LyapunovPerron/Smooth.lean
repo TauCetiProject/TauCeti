@@ -72,6 +72,9 @@ Lipschitz constant `ε` alone, through the bound on the derivative of a Lipschit
   `C^n` at such parameters.
 * `ContinuousLinearMap.contDiffAt_lyapunovPerronGraphMap`: the Lyapunov--Perron graph map is `C¹`
   at such parameters.
+* `ContinuousLinearMap.contDiff_lyapunovPerronSolution` and
+  `ContinuousLinearMap.contDiff_lyapunovPerronGraphMap`: on a proper space, a globally `C^n`
+  nonlinearity, `n` finite or infinite, has a globally `C^n` solution map and graph map.
 * `ContinuousLinearMap.contDiffAt_lyapunovPerronSolution_prod_of_uniformContDiffOn` and
   `ContinuousLinearMap.contDiffAt_lyapunovPerronGraphMap_prod_of_uniformContDiffOn`: the solution
   and the graph map of a family of nonlinearities `M c` are jointly `C^n` in `ξ` and `c`.
@@ -314,6 +317,35 @@ theorem fderiv_lyapunovPerronGraphMap
     P.hasFDerivAt
   rw [lyapunovPerronGraphMap_eq_evalCLM_sub]
   exact h.fderiv
+
+section Global
+
+variable [ProperSpace X] {n : ℕ∞} (hNn : ContDiff ℝ n N)
+include hNn
+
+/-- **The Lyapunov--Perron solution of a globally `C^n` nonlinearity is globally `C^n`** in its
+parameter, for finite or infinite `n`, as a bounded continuous curve with the sup norm. On a proper
+space no uniformity is needed: each solution is bounded, so it stays inside a compact ball. -/
+theorem contDiff_lyapunovPerronSolution :
+    ContDiff ℝ n (lyapunovPerronSolution A P N hs hu hα hN hsmall) := by
+  refine contDiff_iff_forall_nat_le.2 fun m hm ↦ contDiff_iff_contDiffAt.2 fun ξ ↦ ?_
+  set γ := lyapunovPerronSolution A P N hs hu hα hN hsmall ξ
+  refine contDiffAt_lyapunovPerronSolution_of_uniformContDiffOn hs hu hα hN hsmall
+    (s := closedBall 0 (‖γ‖ + 1))
+    (ContDiffOn.uniformContDiffOn Filter.univ_mem (isCompact_closedBall _ _)
+      (hNn.of_le (by exact_mod_cast hm)).contDiffOn) one_pos fun t y hy ↦ ?_
+  rw [mem_closedBall_zero_iff]
+  linarith [norm_le_norm_add_norm_sub' y (γ t), mem_ball_iff_norm.1 hy, γ.norm_coe_le_norm t]
+
+/-- **The Lyapunov--Perron graph map of a globally `C^n` nonlinearity is globally `C^n`**, for
+finite or infinite `n`. -/
+theorem contDiff_lyapunovPerronGraphMap :
+    ContDiff ℝ n (lyapunovPerronGraphMap A P N hs hu hα hN hsmall) := by
+  rw [lyapunovPerronGraphMap_eq_evalCLM_sub]
+  exact ((BoundedContinuousFunction.evalCLM ℝ 0).contDiff.comp
+    (contDiff_lyapunovPerronSolution hs hu hα hN hsmall hNn)).sub P.contDiff
+
+end Global
 
 section Parametric
 

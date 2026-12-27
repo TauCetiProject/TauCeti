@@ -7,9 +7,10 @@ module
 
 public import Mathlib.Topology.Algebra.Order.Group
 public import Mathlib.Topology.Order.MonotoneConvergence
+import TauCeti.Algebra.Order.Group.MinMax
 
 /-!
-# Telescoping comparison, right shifts and one-sided nets in ordered additive groups
+# Telescoping comparison, right shifts, moduli and one-sided nets in ordered additive groups
 
 Two sequences `f g : ℕ → α` in an ordered topological additive group that tend to the same limit
 can be compared through their decrements: if from index `m` on every decrement
@@ -22,6 +23,13 @@ It also records that a translation `u ↦ c + u` maps the right neighbourhoods o
 neighbourhoods of `c`, the change of variables `t = c + u` used to move a one-sided limit at `c`
 to one at `0`.
 
+A bound `|f i| ≤ ω (d i)` by a function `ω` tending to `0` at `0⁺`, such as a modulus of
+continuity, gives a uniform estimate: `|f i|` is small wherever `d i ≥ 0` is small.
+
+Clipping `x` to the symmetric interval `[-M, M]` converges to `x` as the height `M` grows, since
+it is `x` itself once `|x| ≤ M`. This is how a bounded truncation of the identity is removed in a
+limit, for instance by dominated convergence.
+
 Finally, for `δ > 0`, finitely many points of a dense set meet every interval `(a, a + δ)` whose
 left endpoint `a` lies in a given compact set. In contrast to a finite `δ`-net, the points lie to
 the right of `a`.
@@ -30,6 +38,10 @@ the right of `a`.
 
 * `TauCeti.le_of_tendsto_of_sub_succ_le` — the telescoping comparison above.
 * `TauCeti.tendsto_const_add_nhdsGT_zero` — `u ↦ c + u` maps `𝓝[>] 0` into `𝓝[>] c`.
+* `TauCeti.exists_pos_forall_abs_lt_of_tendsto_nhdsGT_zero` — a bound `|f i| ≤ ω (d i)` by a
+  function `ω` tending to `0` at `0⁺` makes `|f i|` uniformly small where `d i ≥ 0` is small,
+  provided `f i = 0` wherever `d i = 0`.
+* `TauCeti.tendsto_max_neg_min_atTop` — `max (-M) (min M x) → x` as `M → ∞`.
 * `Dense.exists_finset_forall_exists_mem_Ioo_add` — for `δ > 0`, a finite set of points of a
   dense set meeting all intervals `(a, a + δ)` with `a` in a compact set.
 -/
@@ -64,6 +76,31 @@ theorem tendsto_const_add_nhdsGT_zero {β : Type*} [AddZeroClass β] [Preorder �
   tendsto_nhdsWithin_iff.2 ⟨((continuous_const.add continuous_id).tendsto' 0 c
     (add_zero c)).mono_left nhdsWithin_le_nhds,
     eventually_nhdsWithin_of_forall fun _ ↦ lt_add_of_pos_right c⟩
+
+/-- **Uniform estimates from a modulus.** A bound `|f i| ≤ ω (d i)` by a function `ω` tending to
+`0` as its argument tends to `0` from above, with `d i ≥ 0` and `f i = 0` wherever `d i = 0`, makes
+`|f i|` uniformly small wherever `d i` is small: for every `θ > 0` some `r > 0` gives `|f i| < θ`
+whenever `d i < r`. The value `ω 0` is never used. -/
+theorem exists_pos_forall_abs_lt_of_tendsto_nhdsGT_zero {𝕜 ι : Type*} [AddCommGroup 𝕜]
+    [LinearOrder 𝕜] [IsOrderedAddMonoid 𝕜] [TopologicalSpace 𝕜] [OrderTopology 𝕜] {ω : 𝕜 → 𝕜}
+    (hω : Tendsto ω (𝓝[>] 0) (𝓝 0)) {f d : ι → 𝕜} (hf : ∀ i, |f i| ≤ ω (d i))
+    (hd : ∀ i, 0 ≤ d i) (hd₀ : ∀ i, d i = 0 → f i = 0) {θ : 𝕜} (hθ : 0 < θ) :
+    ∃ r > 0, ∀ i, d i < r → |f i| < θ := by
+  obtain ⟨r, hr, hsub⟩ :=
+    (mem_nhdsGT_iff_exists_Ioo_subset' hθ).1 (hω.eventually (gt_mem_nhds hθ))
+  refine ⟨r, hr, fun i hi ↦ ?_⟩
+  rcases (hd i).eq_or_lt with h₀ | hpos
+  · simpa [hd₀ i h₀.symm] using hθ
+  · exact (hf i).trans_lt (hsub ⟨hpos, hi⟩)
+
+/-- Clipping to the symmetric interval `[-M, M]` tends to the identity as the height `M` grows:
+`max (-M) (min M x) = x` as soon as `|x| ≤ M`. No compatibility between the order and the
+topology is needed. -/
+theorem tendsto_max_neg_min_atTop {β : Type*} [AddCommGroup β] [LinearOrder β]
+    [IsOrderedAddMonoid β] [TopologicalSpace β] (x : β) :
+    Tendsto (fun M ↦ max (-M) (min M x)) atTop (𝓝 x) :=
+  tendsto_const_nhds.congr' <| (eventually_ge_atTop |x|).mono fun _ hM ↦
+    (max_neg_min_eq_self_of_abs_le hM).symm
 
 end TauCeti
 

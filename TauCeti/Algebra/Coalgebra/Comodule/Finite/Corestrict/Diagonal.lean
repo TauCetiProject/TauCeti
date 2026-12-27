@@ -8,7 +8,7 @@ module
 import TauCeti.LinearAlgebra.TensorProduct.Basic
 public import TauCeti.Algebra.Coalgebra.Comodule.Finite.Corestrict.Basic
 public import TauCeti.Algebra.Coalgebra.Comodule.Finite.ExternalTensor
-public import TauCeti.Algebra.Coalgebra.Comodule.Finite.TensorProduct
+public import TauCeti.Algebra.Coalgebra.Comodule.Finite.Tensor.Product
 public import TauCeti.Algebra.Coalgebra.Comodule.TensorProduct.External
 
 /-!

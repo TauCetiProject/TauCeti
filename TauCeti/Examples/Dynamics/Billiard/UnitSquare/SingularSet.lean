@@ -23,6 +23,8 @@ the open unit square is singular exactly when the line `x + ℝ v` contains a la
   (`TauCeti.Examples.UnitSquare.mk_centerPoint_mem_singularSet`).
 * `(1/2 + i/4, exp(iπ/4))` is not singular
   (`TauCeti.Examples.UnitSquare.mk_quarterPoint_notMem_singularSet`).
+* `((1 + i)/2, 1)` is not singular: its line is horizontal at height `1/2`
+  (`TauCeti.Examples.UnitSquare.mk_centerPoint_one_notMem_singularSet`).
 * Every state with direction `1` and position on the bottom side is singular
   (`TauCeti.Examples.UnitSquare.mk_one_mem_singularSet_of_im_eq_zero`).
 * The singular set is not closed (`TauCeti.Examples.UnitSquare.not_isClosed_singularSet`): the
@@ -210,6 +212,21 @@ theorem mk_quarterPoint_notMem_singularSet :
       I_re, I_im, intCast_re, intCast_im] at hre him
     linarith
   norm_cast at hab
+  omega
+
+/-- **From the center, the direction `1` is regular**: its line is horizontal at height `1/2`, so it
+contains no lattice point. -/
+theorem mk_centerPoint_one_notMem_singularSet :
+    PhaseSpace.mk (centerPoint, 1) ∉ unitSquareTable.singularSet := by
+  rw [mk_mem_singularSet_iff center_mem_interior]
+  rintro ⟨t, h⟩
+  obtain ⟨a, b, h⟩ := isLatticePoint_iff.1 h
+  have h2 : ((2 * b : ℤ) : ℝ) = 1 := by
+    have him := congrArg im h
+    simp [center] at him
+    push_cast
+    linarith
+  norm_cast at h2
   omega
 
 /-- **Every state with direction `1` and position on the bottom side is singular**: it runs along
