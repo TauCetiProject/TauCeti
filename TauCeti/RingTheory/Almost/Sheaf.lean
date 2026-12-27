@@ -128,8 +128,9 @@ theorem isoModSerre_sheafAlmostZero_classical [HasSheafify J (ModuleCat.{v} V)] 
     ((classical V).sheafAlmostZero J).isoModSerre =
       MorphismProperty.isomorphisms (Sheaf J (ModuleCat.{v} V)) := by
   ext F G f
-  exact (and_congr sheafAlmostZero_classical_iff sheafAlmostZero_classical_iff).trans
-    (ObjectProperty.isoModSerre_isZero_iff f)
+  rw [MorphismProperty.isomorphisms.iff, ← ObjectProperty.isoModSerre_isZero_iff]
+  simp only [ObjectProperty.isoModSerre_iff, ObjectProperty.monoModSerre_iff,
+    ObjectProperty.epiModSerre_iff, sheafAlmostZero_classical_iff]
 
 end Almost.BasicSetup
 
