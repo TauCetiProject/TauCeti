@@ -8,7 +8,6 @@ module
 public import TauCeti.RingTheory.Perfectoid.AMax.BDeRham.Galois
 public import TauCeti.RingTheory.Perfectoid.Chart.BMaxPlus
 
-import TauCeti.RingTheory.DiscreteValuationRing.AlgebraicRatio
 import TauCeti.RingTheory.DiscreteValuationRing.ResidueRatio
 import TauCeti.RingTheory.Perfectoid.Chart.Divisibility
 import TauCeti.RingTheory.WittVector.FiniteField
@@ -33,8 +32,9 @@ period ring.
 
 The hypothesis on `α` says that `α` is congruent modulo `ξ` to an element of `S_B ⊆ B⁺_max`. As `α`
 is separable over `ℚ_p`, Newton approximation gives such an element modulo every power of `ξ`, so
-the extended coordinates of the chart, which are `S_B`-linear, preserve the relation `a = α b`. The
-coordinates lie in `S_B`, where reduction modulo `z` has values in `Λ[1/p]`.
+after clearing a common period denominator from `a, b ∈ B_max` to get a relation `x = α y` in
+`B⁺_max`, the extended coordinates of the chart (which are defined on `B⁺_max` and `S_B`-linear)
+preserve it. The coordinates lie in `S_B`, where reduction modulo `z` has values in `Λ[1/p]`.
 
 ## Main result
 
@@ -100,10 +100,7 @@ private theorem exists_natCast_pow_mul_eq_mul_of_extendedCoord [IsDomain (PreTil
     ((algebraMap (BMaxPlus p ε) L).comp (algebraMap (WittVector p k) _)).toAlgebra
   have : IsScalarTower (WittVector p k) (BMaxPlus p ε) L := .of_algebraMap_eq fun _ ↦ rfl
   have : IsScalarTower (WittVector p k) (BMaxAwayPeriod p ε) L :=
-    .of_algebraMap_eq (R := WittVector p k) (S := BMaxAwayPeriod p ε) fun y ↦ by
-      rw [IsScalarTower.algebraMap_apply (WittVector p k) (BMaxPlus p ε) (BMaxAwayPeriod p ε),
-        ← IsScalarTower.algebraMap_apply (BMaxPlus p ε) (BMaxAwayPeriod p ε) L,
-        ← IsScalarTower.algebraMap_apply (WittVector p k) (BMaxPlus p ε) L]
+    IsScalarTower.to₁₃₄ (WittVector p k) (BMaxPlus p ε) (BMaxAwayPeriod p ε) L
   have hcop : IsCoprime (algebraMap (WittVector p (PreTilt A p)) (BMaxPlus p ε) c.z)
       (algebraMap (WittVector p k) (BMaxPlus p ε) p) := by
     rw [map_natCast]

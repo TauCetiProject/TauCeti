@@ -17,7 +17,6 @@ import TauCeti.RingTheory.Ideal.ActionCongruence
 import TauCeti.RingTheory.Perfectoid.Chart.Invariance
 import TauCeti.RingTheory.Perfectoid.Chart.ShiftedTheta
 import TauCeti.RingTheory.Perfectoid.AMax.Theta
-import TauCeti.RingTheory.WittVector.PadicInt
 import TauCeti.RingTheory.WittVector.Primitive.FrobeniusUnits
 
 /-!

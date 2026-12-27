@@ -17,13 +17,11 @@ import TauCeti.FieldTheory.Finite.Frobenius
 import TauCeti.GroupTheory.OrderOfElement.Basic
 import TauCeti.NumberTheory.Padics.FreeModuleReduction
 import TauCeti.NumberTheory.Padics.PadicInt.Basic
-import TauCeti.NumberTheory.Padics.RingHoms
 import TauCeti.RingTheory.AdicCompletion.Finite
 import TauCeti.RingTheory.IntegralClosure.IntegrallyClosed
 import TauCeti.RingTheory.Perfect.Basic
 import TauCeti.RingTheory.RootsOfUnity.Finite
 import TauCeti.RingTheory.WittVector.HomEquiv
-import TauCeti.RingTheory.WittVector.PadicConstants
 import TauCeti.RingTheory.WittVector.Quotient
 import TauCeti.RingTheory.WittVector.Teichmuller.Coeff
 import TauCeti.RingTheory.WittVector.Units
@@ -172,10 +170,9 @@ theorem isIntegral_map_frobeniusFixedSubring {R : Type*} [CommRing R] [CharP R p
   have := perfectRing_frobeniusFixedSubring R p f hf
   let : Algebra ℤ_[p] (𝕎 (frobeniusFixedSubring R p f)) := (padicIntHom p _).toAlgebra
   have := instFinitePadicInt p (frobeniusFixedSubring R p f)
-  refine (Algebra.IsIntegral.isIntegral (R := ℤ_[p]) w).map_of_comp_eq (RingHom.id ℤ_[p])
-    (WittVector.map (frobeniusFixedSubring R p f).subtype) ?_
-  rw [RingHom.comp_id, RingHom.algebraMap_toAlgebra, map_comp_padicIntHom]
-  exact PadicInt.ringHom_eq_of_isHausdorff _ _
+  simpa using (Algebra.IsIntegral.isIntegral (R := ℤ_[p]) w).map
+    ((frobeniusFixedSubring R p f).subtype.wittVectorMapAlgHom (R := ℤ_[p]) (p := p)
+      (fun z ↦ by simp))
 
 section End
 
