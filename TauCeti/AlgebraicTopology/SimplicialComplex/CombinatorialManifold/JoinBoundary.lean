@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicTopology.SimplicialComplex.CombinatorialManifold.Boundary
+public import TauCeti.AlgebraicTopology.SimplicialComplex.Cone
 public import TauCeti.AlgebraicTopology.SimplicialComplex.Join.Link
 
 /-!
@@ -37,7 +38,7 @@ and that of a boundary vertex is its link together with the cone over the bounda
   the join of a combinatorial ball and a combinatorial sphere.
 * `PreAbstractSimplicialComplex.IsCombinatorialBall.manifoldBoundary_join`: the boundary of
   the join of two combinatorial balls.
-* `PreAbstractSimplicialComplex.IsCombinatorialSphere.manifoldBoundary_join_simplex_singleton`:
+* `PreAbstractSimplicialComplex.IsCombinatorialSphere.manifoldBoundary_cone`:
   the boundary of the cone on a combinatorial sphere.
 * `PreAbstractSimplicialComplex.IsCombinatorialManifold.manifoldBoundary_map_closedStar_of_notMem`
   and
@@ -158,13 +159,19 @@ theorem IsCombinatorialBall.manifoldBoundary_join_sphere (hL : IsCombinatorialBa
     obtain ⟨e, he⟩ := hL.link_ball_of_empty_or_mem hl
     exact join_ball_of_sphere_or_bot he (hK.link_sphere_or_bot σ.toRight)
 
-/-- **The boundary of the cone on a sphere.** The join of a single vertex with a combinatorial
-sphere `K` has boundary `K`, tagged on the right. -/
-theorem IsCombinatorialSphere.manifoldBoundary_join_simplex_singleton
-    (hK : IsCombinatorialSphere K m) (x : α) :
-    manifoldBoundary (PreAbstractSimplicialComplex.join (simplex {x}) K) = K.map Sum.inr := by
-  rw [(isCombinatorialBall_simplex (V := {x}) (n := 0) (by simp)).manifoldBoundary_join_sphere hK,
-    manifoldBoundary_simplex, simplexBoundary_singleton, bot_join]
+/-- **The boundary of the cone on a sphere.** The cone on a combinatorial sphere `K` has
+boundary `K`, tagged into the base vertices. -/
+theorem IsCombinatorialSphere.manifoldBoundary_cone (hK : IsCombinatorialSphere K m) :
+    manifoldBoundary (cone K) = K.map Sum.inl := by
+  have huniv : (Finset.univ : Finset PUnit) = {PUnit.unit} := by
+    ext x
+    simp
+  rw [cone_eq_join, ← simplex_univ, ← map_join_swap,
+    ← map_manifoldBoundary _ Sum.swap_injective,
+    (isCombinatorialBall_simplex (V := Finset.univ) (n := 0) (by simp)).manifoldBoundary_join_sphere
+      hK,
+    manifoldBoundary_simplex, huniv, simplexBoundary_singleton, bot_join, map_map]
+  rfl
 
 /-- Joining the boundary of the left ball with the right ball gives boundary faces of the join. -/
 private theorem IsCombinatorialBall.join_manifoldBoundary_le (hL : IsCombinatorialBall L n)

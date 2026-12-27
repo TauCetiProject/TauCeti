@@ -26,26 +26,26 @@ namespace TauCeti.ConeOnCircle
 abbrev circle : _root_.PreAbstractSimplicialComplex (Fin 3) :=
   simplexBoundary Finset.univ
 
-/-- The cone on the triangulated circle, with apex `Sum.inl ()`. -/
-abbrev cone : _root_.PreAbstractSimplicialComplex (Unit ⊕ Fin 3) :=
-  join (simplex {()}) circle
-
 /-- The triangulated circle is a combinatorial `1`-sphere. -/
 theorem isCombinatorialSphere_circle : IsCombinatorialSphere circle 1 :=
   isCombinatorialSphere_simplexBoundary (by simp)
 
 /-- The cone on the circle is a combinatorial `2`-ball. -/
-theorem isCombinatorialBall_cone : IsCombinatorialBall cone 2 := by
-  exact (isCombinatorialBall_simplex (V := {()}) (n := 0) (by simp)).join_sphere
-    isCombinatorialSphere_circle
+theorem isCombinatorialBall_cone : IsCombinatorialBall (cone circle) 2 := by
+  rw [cone_eq_join]
+  have hpoint : IsCombinatorialBall
+      (⊤ : _root_.PreAbstractSimplicialComplex PUnit) 0 := by
+    rw [← simplex_univ]
+    exact isCombinatorialBall_simplex (by simp)
+  exact isCombinatorialSphere_circle.join_ball hpoint
 
 /-- The boundary of the cone on the circle is the circle. -/
-theorem manifoldBoundary_cone : manifoldBoundary cone = circle.map Sum.inr :=
-  isCombinatorialSphere_circle.manifoldBoundary_join_simplex_singleton ()
+theorem manifoldBoundary_cone : manifoldBoundary (cone circle) = circle.map Sum.inl :=
+  isCombinatorialSphere_circle.manifoldBoundary_cone
 
 /-- A circle edge is a boundary edge of the cone. -/
 theorem circle_edge_mem_manifoldBoundary :
-    ({Sum.inr 0, Sum.inr 1} : Finset (Unit ⊕ Fin 3)) ∈ manifoldBoundary cone := by
+    ({Sum.inl 0, Sum.inl 1} : Finset (Fin 3 ⊕ PUnit)) ∈ manifoldBoundary (cone circle) := by
   rw [manifoldBoundary_cone, mem_map_iff]
   refine ⟨{0, 1}, ?_, by simp⟩
   rw [mem_simplexBoundary]
@@ -55,10 +55,11 @@ theorem circle_edge_mem_manifoldBoundary :
 
 /-- An edge through the apex is not a boundary edge of the cone. -/
 theorem apex_edge_notMem_manifoldBoundary :
-    ({Sum.inl (), Sum.inr 0} : Finset (Unit ⊕ Fin 3)) ∉ manifoldBoundary cone := by
+    ({Sum.inr PUnit.unit, Sum.inl 0} : Finset (Fin 3 ⊕ PUnit)) ∉
+      manifoldBoundary (cone circle) := by
   rw [manifoldBoundary_cone, mem_map_iff]
   rintro ⟨σ, -, hσ⟩
-  have : Sum.inl () ∈ σ.image Sum.inr := hσ ▸ by simp
+  have : Sum.inr PUnit.unit ∈ σ.image Sum.inl := hσ ▸ by simp
   simp at this
 
 end TauCeti.ConeOnCircle

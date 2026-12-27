@@ -39,6 +39,7 @@ point.
 
 ## Main results
 
+* `cone_eq_join`: the cone is the join of its base with the full one-point complex.
 * `mem_cone_iff`: a face of the cone is nonempty and has either an empty base projection or a
   face of the original complex as its base projection.
 * `map_inl_mem_cone`: every original face is a face of the cone.
@@ -82,6 +83,18 @@ theorem mem_cone_iff {σ : Finset (α ⊕ PUnit)} :
     by_cases hright : σ.toRight = ∅
     · exact Or.inl hright
     · exact Or.inr (Finset.ne_empty_iff_nonempty.mp hright)
+
+/-- The cone is the join of its base with the full complex on the one-point type. -/
+theorem cone_eq_join (K : PreAbstractSimplicialComplex α) : cone K = join K ⊤ := by
+  ext σ
+  rw [mem_faces, mem_faces, mem_cone_iff, mem_join_iff]
+  constructor
+  · rintro ⟨hσ, hleft⟩
+    refine ⟨hσ, hleft, ?_⟩
+    by_cases hright : σ.toRight = ∅
+    · exact Or.inl hright
+    · exact Or.inr (Finset.ne_empty_iff_nonempty.mp hright)
+  · exact fun h => ⟨h.1, h.2.1⟩
 
 /-- A finite set tagged into the left summand is a face of the cone exactly when it is a face of
 the base complex. -/
