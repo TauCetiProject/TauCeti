@@ -14,10 +14,10 @@ public import TauCeti.RingTheory.Nilpotent.Log
 /-!
 # Polynomial equations for unipotence and the logarithm
 
-A linear subspace condition on a matrix of polynomial functions defines an
-algebraic set. A power equation detects unipotence. On this set, the finite logarithm
-is a polynomial in the matrix entries. Requiring this logarithm to lie
-in a linear subspace therefore gives algebraic equations.
+Over a field of characteristic zero, the unipotent matrices whose finite
+logarithm lies in a given subspace form an algebraic set. A power equation
+detects unipotence. On this set the finite logarithm is polynomial in the
+matrix entries.
 
 ## References
 

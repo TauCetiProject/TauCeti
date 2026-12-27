@@ -54,8 +54,9 @@ theorem exists_polynomial_path_of_isClosed_unipotent
       exact ⟨fun t ↦ f t * g t, d + e, hf.mul hg, by simp only [hf₀, hg₀, one_mul],
         by simp only [hf₁, hg₁], IsPolynomialPath.matrix_mul
           (M := fun t ↦ (f t).val.val) (N := fun t ↦ (g t).val.val) hp hq⟩ }
-  -- The carrier of S is the set of endpoints of polynomial paths from the identity.
-  suffices S = ⊤ from show u ∈ S by rw [this]; exact Submonoid.mem_top _
+  suffices hS : S = ⊤ by
+    have hu : u ∈ S := by rw [hS]; exact Submonoid.mem_top _
+    simpa only [S, Submonoid.mem_mk, Subsemigroup.mem_mk, Set.mem_ofPred_eq] using hu
   apply Submonoid.eq_top_of_mem_nhds_one
   filter_upwards [K.eventually_exists_expUnit_of_isClosed hK] with a ha
   obtain ⟨X, hx, he⟩ := ha

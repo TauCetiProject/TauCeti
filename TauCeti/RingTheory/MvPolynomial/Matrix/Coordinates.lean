@@ -13,8 +13,10 @@ public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
 # Translations of algebraic sets in matrix coordinates
 
 For a representation `ρ`, each entry of `ρ (a * x * b)` is a linear combination of
-entries of `ρ x`. Thus the preimage of an algebraic set under a two-sided translation
-is algebraic in the same coordinates. The representation need not be faithful.
+entries of `ρ x`. Left, right and two-sided translations therefore preserve
+`polynomialsDegLEVia (matrixCoordinates ρ) d`. It follows that the preimage of an
+algebraic set under a two-sided translation is algebraic in the same coordinates.
+The representation need not be faithful.
 -/
 
 public section

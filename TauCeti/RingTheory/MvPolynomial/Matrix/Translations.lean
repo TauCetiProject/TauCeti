@@ -59,7 +59,7 @@ theorem exists_vanishing_translation_space {U : Submonoid G} {y : G}
   · exact Module.Finite.of_injective (Submodule.inclusion hle) (Submodule.inclusion_injective hle)
   · simpa only [R, OneMemClass.coe_one, mul_one] using hy
   · rintro ⟨f, hf⟩ u hu
-    change f u = 0
+    dsimp only
     induction hf using Submodule.span_induction with
     | mem _ h =>
       obtain ⟨v, rfl⟩ := h
@@ -68,7 +68,7 @@ theorem exists_vanishing_translation_space {U : Submonoid G} {y : G}
     | add _ _ _ _ h k => simp only [Pi.add_apply, h, k, add_zero]
     | smul _ _ _ h => simp only [Pi.smul_apply, h, smul_zero]
   · rintro ⟨f, hf⟩ u hu
-    change (fun x ↦ f (x * u)) ∈ V
+    dsimp only
     induction hf using Submodule.span_induction with
     | mem _ h =>
       obtain ⟨v, rfl⟩ := h

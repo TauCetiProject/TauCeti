@@ -30,9 +30,9 @@ theorem isAlgebraicSet_mem_submodule_of_basis {A σ K M J : Type*} [Field K] [Ad
     IsAlgebraicSet c {a | F a ∈ V} := by
   apply isAlgebraicSet_iff.mpr
   intro a ha
+  simp only [Set.mem_ofPred_eq] at ha ⊢
   by_contra hn
-  obtain ⟨f, hf, hv⟩ := Submodule.exists_dual_map_eq_bot_of_notMem
-    (show F a ∉ V from hn) inferInstance
+  obtain ⟨f, hf, hv⟩ := Submodule.exists_dual_map_eq_bot_of_notMem hn inferInstance
   obtain ⟨p, -, he⟩ := mem_polynomialsDegLEVia_iff.mp
     (linearMap_apply_mem_polynomialsDegLEVia_of_basis b h f)
   apply hf

@@ -18,8 +18,9 @@ A polynomial whose right translates are scalar multiples of itself is
 invariant under the subgroup because its character is trivial. Translate
 the polynomial on the left to distinguish two different cosets. A finite
 family of invariant polynomials suffices for all pairs of points.
-Interpolation at finitely many points recovers the invariant tests of bounded
-degree and is compatible with right translation by the normalizer.
+Interpolation at finitely many points gives tests that recover every invariant
+polynomial function of degree at most `d`. The interpolation formula also holds
+after right translation by an element of the normalizer.
 
 ## References
 
