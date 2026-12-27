@@ -70,8 +70,8 @@ theorem isIntegralHom_toJLine_of_isPullback {R T K : Type u} [CommRing R] [CommR
   algebraize [(V.curve.toJLine V.structureMap).specHomRingHom]
   refine h _ ?_
   convert isIntegral_algebraMap (R := R[X]) (x := X)
-  rw [← hj, RingHom.algebraMap_toAlgebra, Scheme.Hom.specHomRingHom_def]
-  exact ((V.curve.toJLine_appTop V.structureMap X).trans (eval₂_X _ _)).symm
+  rw [← hj, RingHom.algebraMap_toAlgebra, Scheme.Hom.specHomRingHom_def, CommRingCat.hom_comp,
+    RingHom.comp_apply, EllipticCurveGeom.toJLine_appTop, eval₂_X]
 
 /-- **`Y(3)` is integral over the `j`-line.** If `3` is a unit of `R`, then the morphism to `Spec
 R[X]` given by the `j`-invariant of the universal elliptic curve with full level three over `R` is
@@ -84,7 +84,8 @@ theorem isIntegralHom_toJLine_universalLevelThree {R : Type u} [CommRing R] (h3 
     (j₀ := WeierstrassCurve.UniversalLevelThree.curveULift.j) ?_ fun φ hφ t ↦ ?_
   · rw [EllipticCurveGeom.j_baseChange, WeierstrassCurve.j_toEllipticCurveGeom,
       Scheme.Hom.specHomRingHom_def, CommRingCat.hom_comp, RingHom.comp_apply]
-  · refine WeierstrassCurve.UniversalLevelThree.isIntegral_of_isIntegral_j (A := R[X])
+  · -- `ULift.ringEquiv.symm t.down` is `t`, by definition of `ULift.ringEquiv`
+    refine WeierstrassCurve.UniversalLevelThree.isIntegral_of_isIntegral_j (A := R[X])
       (by simpa only [map_ofNat] using h3.map (C : R →+* R[X]))
       (φ.comp (ULift.ringEquiv.symm : _ ≃+* ULift _).toRingHom) ?_ t.down
     rw [RingHom.comp_apply, ← WeierstrassCurve.map_j]
@@ -117,7 +118,8 @@ theorem isIntegralHom_toJLine_yOne_four {R : Type u} [CommRing R] (h2 : IsUnit (
     rw [Scheme.Hom.comp_SpecMap_specHomRingHom, Scheme.Hom.comp_specHomRingHom (yOneι _ 4).base,
       Scheme.Hom.specHomRingHom_def prod.snd] at h
     exact (RingHom.congr_fun h _).symm
-  · refine WeierstrassCurve.UniversalGammaOneFour.isIntegral_of_isIntegral_j (A := R[X])
+  · -- `ULift.ringEquiv.symm t.down` is `t`, by definition of `ULift.ringEquiv`
+    refine WeierstrassCurve.UniversalGammaOneFour.isIntegral_of_isIntegral_j (A := R[X])
       (by simpa only [map_ofNat] using h2.map (C : R →+* R[X]))
       (φ.comp (ULift.ringEquiv.symm : _ ≃+* ULift _).toRingHom) ?_ t.down
     have hU : WeierstrassCurve.UniversalTate.curveULift.{u}.map
@@ -128,9 +130,11 @@ theorem isIntegralHom_toJLine_yOne_four {R : Type u} [CommRing R] (h2 : IsUnit (
         WeierstrassCurve.map_tateNormalForm,
         WeierstrassCurve.UniversalGammaOneFour.toUniversalTate_ulift_a₁,
         WeierstrassCurve.UniversalGammaOneFour.toUniversalTate_ulift_a₃,
+        ← WeierstrassCurve.UniversalGammaOneFour.curveULift_a₃,
+        WeierstrassCurve.UniversalGammaOneFour.curveULift_eq, WeierstrassCurve.map_a₃,
+        WeierstrassCurve.UniversalGammaOneFour.curve_a₃,
         WeierstrassCurve.UniversalGammaOneFour.curve_eq, WeierstrassCurve.map_tateNormalForm,
         map_one]
-      rfl
     rw [← WeierstrassCurve.map_j] at hφ
     rw [RingHom.comp_apply, ← WeierstrassCurve.map_j]
     convert hφ using 3

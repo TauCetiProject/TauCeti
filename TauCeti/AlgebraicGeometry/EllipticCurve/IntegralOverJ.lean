@@ -9,6 +9,7 @@ public import Mathlib.RingTheory.IntegralClosure.IsIntegralClosure.Basic
 public import TauCeti.AlgebraicGeometry.EllipticCurve.LevelThreeNormalForm
 public import TauCeti.AlgebraicGeometry.EllipticCurve.TateNormalForm
 import Mathlib.Tactic.ComputeDegree
+import TauCeti.AlgebraicGeometry.EllipticCurve.Weierstrass
 
 /-!
 # Level structures are integral over the `j`-invariant
@@ -19,22 +20,22 @@ an explicit equation: the level-three normal form `Y² + 3μXY + (μ³ - 1)Y = X
 basis of the `3`-torsion, when `3` is invertible, and the Tate normal form
 `Y² + XY + bY = X³ + bX²`, which carries a point of order `4`, when `2` is invertible.
 
-Both equations come from the relation `c₄³ = jΔ`, in which `c₄` and `Δ` are polynomials in the
-parameter. For the level-three normal form the degree of `c₄³` exceeds that of `Δ` and its leading
-coefficient is a power of `3`, so that `μ` is integral. Moreover `c₄³` and `Δ` generate the unit
-ideal, so `Δ⁻¹` is a polynomial in `μ` and `j`, and it is integral too. For the Tate normal form the
-relation becomes the monic equation `(β² - 16β + 16)³ = j(β² - 16β)` for `β = b⁻¹`, and both `Δ⁻¹`
-and `4096b` are polynomials in `β` and `j`. Geometrically: a curve with such a level structure and
-integral `j`-invariant has good reduction.
+Both equations come from the relation `c₄³ = jΔ` (`WeierstrassCurve.c₄_pow_three_eq_j_mul_Δ`), in
+which `c₄` and `Δ` are polynomials in the parameter. For the level-three normal form the degree of
+`c₄³` exceeds that of `Δ` and its leading coefficient is a power of `3`, so that `μ` is integral.
+Moreover `c₄³` and `Δ` generate the unit ideal, so `Δ⁻¹` is a polynomial in `μ` and `j`, and it is
+integral too. For the Tate normal form the relation becomes the monic equation
+`(β² - 16β + 16)³ = j(β² - 16β)` for `β = b⁻¹`, and both `Δ⁻¹` and `4096b` are polynomials in `β`
+and `j`. Geometrically: a curve with such a level structure and integral `j`-invariant has good
+reduction.
 
 ## Main results
 
-* `WeierstrassCurve.c₄_pow_three_eq_j_mul_Δ`: the relation `c₄³ = jΔ`.
 * `WeierstrassCurve.isIntegral_of_isIntegral_levelThreeNormalForm_j`,
-  `WeierstrassCurve.isIntegral_levelThreeNormalForm_inv_Δ'`: the parameter and the inverse
+  `WeierstrassCurve.isIntegral_inv_levelThreeNormalForm_Δ'`: the parameter and the inverse
   discriminant of a level-three normal form are integral over the `j`-invariant.
 * `WeierstrassCurve.isIntegral_of_isIntegral_tateNormalForm_one_j`,
-  `WeierstrassCurve.isIntegral_tateNormalForm_one_inv_Δ'`: the same for the Tate normal form with a
+  `WeierstrassCurve.isIntegral_inv_tateNormalForm_one_Δ'`: the same for the Tate normal form with a
   point of order `4`.
 * `WeierstrassCurve.UniversalLevelThree.isIntegral_of_isIntegral_j`,
   `WeierstrassCurve.UniversalGammaOneFour.isIntegral_of_isIntegral_j`: hence so are the coordinate
@@ -53,12 +54,6 @@ namespace WeierstrassCurve
 open Polynomial
 
 variable {A S : Type*} [CommRing A] [CommRing S] [Algebra A S]
-
-/-- The relation `c₄³ = jΔ` defining the `j`-invariant of an elliptic Weierstrass curve. -/
-theorem c₄_pow_three_eq_j_mul_Δ (W : WeierstrassCurve S) [W.IsElliptic] :
-    W.c₄ ^ 3 = W.j * W.Δ := by
-  rw [j, ← W.coe_Δ']
-  linear_combination (- W.c₄ ^ 3) * W.Δ'.inv_mul
 
 /-! ### The two normal forms -/
 
@@ -94,7 +89,7 @@ theorem isIntegral_of_isIntegral_levelThreeNormalForm_j (h3 : IsUnit (3 : A))
 `A` in which `3` is a unit as soon as the `j`-invariant is. With `a = μ³ - 1`, the relation
 `c₄³ = jΔ` reads `729(a + 1)(a + 9)³ = 27ja³`, which exhibits `a⁻¹` as a polynomial in `a`, `j` and
 `1/3`; and `Δ = 27a³`. -/
-theorem isIntegral_levelThreeNormalForm_inv_Δ' (h3 : IsUnit (3 : A))
+theorem isIntegral_inv_levelThreeNormalForm_Δ' (h3 : IsUnit (3 : A))
     (hj : IsIntegral A (levelThreeNormalForm μ).j) :
     IsIntegral A (↑(levelThreeNormalForm μ).Δ'⁻¹ : S) := by
   obtain ⟨w, hw⟩ := h3.exists_left_inv
@@ -140,11 +135,8 @@ private theorem exists_mul_eq_one_and_pow_three_eq (b : S) [(tateNormalForm 1 b)
     ∃ β : S, b * β = 1 ∧
       (β ^ 2 - 16 * β + 16) ^ 3 = (tateNormalForm 1 b).j * (β ^ 2 - 16 * β) := by
   have h := (tateNormalForm 1 b).c₄_pow_three_eq_j_mul_Δ
-  have hΔ := (tateNormalForm 1 b).Δ'.inv_mul
-  rw [coe_Δ', tateNormalForm_one_Δ] at hΔ
   rw [tateNormalForm_one_c₄, tateNormalForm_one_Δ] at h
-  have hb : IsUnit b := .of_mul_eq_one
-    (b ^ 3 * (1 - 16 * b) * ↑(tateNormalForm 1 b).Δ'⁻¹) (by linear_combination hΔ)
+  have hb : IsUnit b := isUnit_of_isUnit_tateNormalForm_Δ (tateNormalForm 1 b).isUnit_Δ
   obtain ⟨β, hβ⟩ := hb.exists_right_inv
   refine ⟨β, hβ, (hb.pow 6).mul_left_cancel ?_⟩
   have e₁ : b ^ 2 * (β ^ 2 - 16 * β + 16) = 16 * b ^ 2 - 16 * b + 1 := by
@@ -168,7 +160,7 @@ private theorem isIntegral_of_pow_three_eq {j β : S} (hj : IsIntegral A j)
 /-- The inverse of the discriminant of an elliptic Tate normal form `Y² + XY + bY = X³ + bX²` is
 integral over every ring `A` over which the `j`-invariant is: it is a polynomial with integral
 coefficients in `b⁻¹` and `j`. The number `2` need not be a unit of `A`. -/
-theorem isIntegral_tateNormalForm_one_inv_Δ' (hj : IsIntegral A (tateNormalForm 1 b).j) :
+theorem isIntegral_inv_tateNormalForm_one_Δ' (hj : IsIntegral A (tateNormalForm 1 b).j) :
     IsIntegral A (↑(tateNormalForm 1 b).Δ'⁻¹ : S) := by
   obtain ⟨β, hβ, h⟩ := exists_mul_eq_one_and_pow_three_eq b
   let β' : integralClosure A S := ⟨β, isIntegral_of_pow_three_eq hj h⟩
@@ -233,12 +225,13 @@ theorem UniversalLevelThree.isIntegral_of_isIntegral_j (h3 : IsUnit (3 : A))
   let μ' : integralClosure A S := ⟨_, isIntegral_of_isIntegral_levelThreeNormalForm_j h3 hj⟩
   let ζ' : integralClosure A S := ⟨φ rootOfUnity, X ^ 2 + X + 1, by monicity!, by simpa using hζ⟩
   have hμ : (integralClosure A S).val (levelThreeNormalForm μ').Δ =
-      (levelThreeNormalForm (φ parameter)).Δ := by
-    simp only [levelThreeNormalForm_Δ, map_mul, map_pow, map_sub, map_one, map_ofNat, μ',
+      (levelThreeNormalForm (φ parameter)).Δ' := by
+    simp only [coe_Δ', levelThreeNormalForm_Δ, map_mul, map_pow, map_sub, map_one, map_ofNat, μ',
       Subalgebra.coe_val]
   have hΔ : IsUnit (levelThreeNormalForm μ').Δ :=
-    .of_mul_eq_one ⟨_, isIntegral_levelThreeNormalForm_inv_Δ' h3 hj⟩ <| Subtype.ext <|
-      .trans (congrArg (· * _) hμ) (levelThreeNormalForm (φ parameter)).Δ'.mul_inv
+    .of_mul_eq_one ⟨_, isIntegral_inv_levelThreeNormalForm_Δ' h3 hj⟩ <| Subtype.ext <| by
+      rw [MulMemClass.coe_mul, ← Subalgebra.coe_val, hμ, Subalgebra.coe_val, Units.mul_inv,
+        OneMemClass.coe_one]
   have hφ : φ = (integralClosure A S).val.toRingHom.comp
       (lift (μ := μ') (ζ := ζ') hΔ (Subtype.ext hζ)) := by
     ext <;> simp [μ', ζ']
@@ -259,12 +252,13 @@ theorem UniversalGammaOneFour.isIntegral_of_isIntegral_j (h2 : IsUnit (2 : A))
   simp_rw [hc] at hj
   let b' : integralClosure A S := ⟨_, isIntegral_of_isIntegral_tateNormalForm_one_j h2 hj⟩
   have hb : (integralClosure A S).val (tateNormalForm 1 b').Δ =
-      (tateNormalForm 1 (φ param)).Δ := by
-    simp only [tateNormalForm_one_Δ, map_mul, map_pow, map_sub, map_one, map_ofNat, b',
+      (tateNormalForm 1 (φ param)).Δ' := by
+    simp only [coe_Δ', tateNormalForm_one_Δ, map_mul, map_pow, map_sub, map_one, map_ofNat, b',
       Subalgebra.coe_val]
   have hΔ : IsUnit (tateNormalForm 1 b').Δ :=
-    .of_mul_eq_one ⟨_, isIntegral_tateNormalForm_one_inv_Δ' hj⟩ <| Subtype.ext <|
-      .trans (congrArg (· * _) hb) (tateNormalForm 1 (φ param)).Δ'.mul_inv
+    .of_mul_eq_one ⟨_, isIntegral_inv_tateNormalForm_one_Δ' hj⟩ <| Subtype.ext <| by
+      rw [MulMemClass.coe_mul, ← Subalgebra.coe_val, hb, Subalgebra.coe_val, Units.mul_inv,
+        OneMemClass.coe_one]
   have hφ : φ = (integralClosure A S).val.toRingHom.comp (lift hΔ) := by
     ext
     simp [b']

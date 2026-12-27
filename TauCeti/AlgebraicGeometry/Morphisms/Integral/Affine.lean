@@ -39,12 +39,9 @@ theorem IsIntegralHom.of_comp_of_appTop_injective {X Y Z : Scheme.{u}}
     (f : X ⟶ Y) (g : Y ⟶ Z) [IsAffine Y] [IsAffine Z] (hf : Function.Injective f.appTop)
     [h : IsIntegralHom (f ≫ g)] : IsIntegralHom g := by
   rw [HasAffineProperty.iff_of_isAffine (P := @IsIntegralHom)] at h ⊢
-  refine ⟨inferInstance, fun y ↦ ?_⟩
-  obtain ⟨p, hp, hpy⟩ := h.2 (f.appTop y)
-  refine ⟨p, hp, hf ?_⟩
-  rw [map_zero, ← hpy]
-  exact (hom_eval₂ p g.appTop.hom f.appTop.hom y).trans <| by
-    rw [Scheme.Hom.comp_appTop, CommRingCat.hom_comp]
+  refine ⟨inferInstance, RingHom.IsIntegral.tower_bot _ f.appTop.hom hf ?_⟩
+  rw [← CommRingCat.hom_comp, ← Scheme.Hom.comp_appTop]
+  exact h.2
 
 /-- Let `X = Spec R ×_K Spec T`, and let `f : X ⟶ Spec A` be a morphism through which the first
 projection factors. If the pullback to `X` of every element of `T` is integral over `A`, then `f` is
