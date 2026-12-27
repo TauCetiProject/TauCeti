@@ -216,10 +216,14 @@ private theorem IncreasingConvexOrderLE.integral_max_sub_zero_conv_le [IsProbabi
   -- The stop-loss transform of `ξ ∗ ρ` is the `ξ`-integral of `g x = ∫ (x + y - t)⁺ dρ(y)`.
   have hint (x : ℝ) : Integrable (fun y ↦ max (x + y - t) 0) ρ := by
     convert hρ.max_sub_zero (t := t - x) (measure_ne_top _ _) using 3; ring
+  -- Under a law `ξ` with a first moment, `(z - t)⁺` is integrable under `ξ ∗ ρ`.
+  have hZ (ξ : Measure ℝ) [IsProbabilityMeasure ξ] (hξ : Integrable id ξ) :
+      Integrable (fun z ↦ max (z - t) 0) (ξ ∗ ρ) :=
+    ((Measure.integrable_id_conv_iff ξ ρ (IsProbabilityMeasure.ne_zero ξ)
+      (IsProbabilityMeasure.ne_zero ρ)).2 ⟨hξ, hρ⟩).max_sub_zero (measure_ne_top _ _)
   have hstop (ξ : Measure ℝ) [IsProbabilityMeasure ξ] (hξ : Integrable id ξ) :
       ∫ z, max (z - t) 0 ∂(ξ ∗ ρ) = ∫ x, ∫ y, max (x + y - t) 0 ∂ρ ∂ξ :=
-    integral_conv (((Measure.integrable_id_conv_iff ξ ρ (IsProbabilityMeasure.ne_zero ξ)
-      (IsProbabilityMeasure.ne_zero ρ)).2 ⟨hξ, hρ⟩).max_sub_zero (measure_ne_top _ _))
+    integral_conv (hZ ξ hξ)
   -- `g` is nondecreasing and convex, as an average of translates of `x ↦ (x - t)⁺`.
   have hmono : Monotone fun x ↦ ∫ y, max (x + y - t) 0 ∂ρ :=
     monotoneOn_univ.1 <| integral_monotoneOn_of_integrand_ae (f := fun y x ↦ max (x + y - t) 0)
@@ -230,21 +234,11 @@ private theorem IncreasingConvexOrderLE.integral_max_sub_zero_conv_le [IsProbabi
     integral_convexOn_of_integrand_ae (f := fun y x ↦ max (x + y - t) 0) convex_univ
       (ae_of_all _ fun y ↦ by simpa only [sub_sub_eq_add_sub] using convexOn_max_sub_zero (t - y))
       fun x _ ↦ hint x
-  -- `g` is at most `(x - t)⁺ + ∫ y⁺ dρ`, so it is integrable under every law with a first moment.
+  -- `g` is integrable under every law with a first moment, by integrability on the convolution.
   have hg (ξ : Measure ℝ) [IsProbabilityMeasure ξ] (hξ : Integrable id ξ) :
       Integrable (fun x ↦ ∫ y, max (x + y - t) 0 ∂ρ) ξ := by
-    have hpos : Integrable (fun y : ℝ ↦ max y 0) ρ := hρ.pos_part
-    refine ((hξ.max_sub_zero (t := t) (measure_ne_top _ _)).add
-      (integrable_const (∫ y, max y 0 ∂ρ))).mono'
-      (continuousOn_univ.1 (hconv.continuousOn isOpen_univ)).aestronglyMeasurable
-      (ae_of_all _ fun x ↦ ?_)
-    rw [Pi.add_apply, Real.norm_of_nonneg (integral_nonneg fun y ↦ le_max_right (x + y - t) 0)]
-    calc ∫ y, max (x + y - t) 0 ∂ρ ≤ ∫ y, (max (x - t) 0 + max y 0) ∂ρ :=
-          integral_mono (hint x) ((integrable_const _).add hpos) fun y ↦
-            max_le (by linarith [le_max_left (x - t) 0, le_max_left y 0])
-              (add_nonneg (le_max_right _ _) (le_max_right _ _))
-      _ = max (x - t) 0 + ∫ y, max y 0 ∂ρ := by
-          rw [integral_add (integrable_const _) hpos, integral_const, probReal_univ, one_smul]
+    have hZξ := hZ ξ hξ
+    simpa only [Real.norm_of_nonneg (le_max_right _ _)] using ((integrable_conv_iff hZξ.1).1 hZξ).2
   rw [hstop μ h.integrable_left, hstop ν h.integrable_right]
   exact h.integral_le hmono hconv (hg μ h.integrable_left) (hg ν h.integrable_right)
 
