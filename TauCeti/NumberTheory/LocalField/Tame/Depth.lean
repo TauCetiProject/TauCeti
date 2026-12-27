@@ -8,6 +8,7 @@ module
 public import Mathlib.Data.ZMod.Defs
 public import Mathlib.Order.Fin.Basic
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.UpperTriangular.Basic
+import TauCeti.Order.Fin.Antitone
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Ring
 
@@ -71,23 +72,15 @@ public section
 
 namespace TauCeti.TamePresentation
 
-open GeneralLinear.UpperTriangular (weights weights_apply)
+open GeneralLinear.UpperTriangular (weights weights_apply weights_sub_weights)
 
 variable {n f : ℕ}
 
-/-! ### The vector `η`
+/-! ### Depth
 
 The vector `η = (n - 1, …, 1, 0)`, half the sum of the positive roots of `GL_n` up to a central
 shift, is `TauCeti.GeneralLinear.UpperTriangular.weights n`, the weights defining the standard
 upper-triangular subgroup of `GL_n`. -/
-
-/-- The coordinate of `μ + η` at the coroot of `e_a - e_b` is `μ a - μ b + (b - a)`. -/
-theorem add_weights_sub_add_weights (μ : Fin n → ℤ) (a b : Fin n) :
-    (μ a + weights n a) - (μ b + weights n b) = μ a - μ b + ((b : ℤ) - a) := by
-  simp only [weights_apply]
-  ring
-
-/-! ### Depth -/
 
 /-- A weight `μ = (μ_j)_{j ∈ ℤ/f}` of rank `n` is *`N`-deep* for `p` if
 `N < ⟨μ_j + η, α^∨⟩ < p - N` for every `j` and every positive root `α = e_a - e_b`, `a < b`, of
@@ -107,7 +100,7 @@ theorem isDeep_def {p N : ℕ} {μ : ZMod f → Fin n → ℤ} :
 theorem isDeep_iff {p N : ℕ} {μ : ZMod f → Fin n → ℤ} :
     IsDeep p N μ ↔ ∀ j a b, a < b →
       (N : ℤ) < μ j a - μ j b + ((b : ℤ) - a) ∧ μ j a - μ j b + ((b : ℤ) - a) < p - N := by
-  simp only [isDeep_def, add_weights_sub_add_weights]
+  simp only [isDeep_def, add_sub_add_comm, weights_sub_weights]
 
 /-- The weight `μ - η` is `N`-deep exactly when `N < μ_j a - μ_j b < p - N` for all `j` and
 `a < b`. This is the form in which depth is a hypothesis on the shifted weight `μ` of a tame type
@@ -138,27 +131,17 @@ theorem isDeep_add_const_iff {p N : ℕ} {μ : ZMod f → Fin n → ℤ} (c : ZM
 
 /-! ### Simple roots and the highest root -/
 
-/-- If `N < h i - h (i + 1) + 1` for all consecutive `i`, then
-`(N + 1)(b - a) ≤ h a - h b + (b - a)` for `a ≤ b`. -/
-private theorem mul_sub_le_of_lt {m N : ℕ} {h : Fin (m + 1) → ℤ}
-    (hh : ∀ i : Fin m, (N : ℤ) < h i.castSucc - h i.succ + 1) {a b : Fin (m + 1)} (hab : a ≤ b) :
-    ((N : ℤ) + 1) * ((b : ℤ) - a) ≤ h a - h b + ((b : ℤ) - a) := by
-  have hg : Antitone fun x : Fin (m + 1) => h x + N * (x : ℤ) :=
-    Fin.antitone_iff_succ_le.2 fun i => by
-      have := hh i
-      simp only [Fin.val_succ, Fin.val_castSucc, Nat.cast_add, Nat.cast_one]
-      linarith
-  have := hg hab
-  linarith
-
-/-- The coordinate of an `N`-deep weight at the coroot of `e_a - e_b`, `a ≤ b`, is at least
-`(N + 1)(b - a)`. -/
+/-- The coordinate `⟨μ_j + η, (e_a - e_b)^∨⟩ = μ_j a - μ_j b + (b - a)` of an `N`-deep weight `μ`,
+`a ≤ b`, is at least `(N + 1)(b - a)`. -/
 theorem IsDeep.mul_sub_le {p N : ℕ} {μ : ZMod f → Fin n → ℤ} (h : IsDeep p N μ) (j : ZMod f)
     {a b : Fin n} (hab : a ≤ b) :
     ((N : ℤ) + 1) * ((b : ℤ) - a) ≤ μ j a - μ j b + ((b : ℤ) - a) := by
   obtain ⟨m, rfl⟩ : ∃ m, n = m + 1 := ⟨n - 1, by have := a.pos; omega⟩
-  refine mul_sub_le_of_lt (fun i => ?_) hab
-  simpa using (isDeep_iff.1 h j i.castSucc i.succ i.castSucc_lt_succ).1
+  have := Fin.mul_sub_le_sub_of_le_sub_succ (d := (N : ℤ)) (h := μ j) (fun i => by
+    have := (isDeep_iff.1 h j i.castSucc i.succ i.castSucc_lt_succ).1
+    simp only [Fin.val_succ, Fin.val_castSucc, Nat.cast_add, Nat.cast_one] at this
+    linarith) hab
+  linarith
 
 /-- **Depth on the simple roots and the highest root.** In rank `n + 2`, a weight `μ` is
 `N`-deep exactly when `N < μ_j i - μ_j (i + 1) + 1` for every simple root `e_i - e_{i+1}` and
@@ -174,19 +157,29 @@ theorem isDeep_iff_simple_highest {p N : ℕ} {μ : ZMod f → Fin (n + 2) → �
     · simpa using (h j i.castSucc i.succ i.castSucc_lt_succ).1
     · simpa using (h j 0 (Fin.last (n + 1)) (by simp [Fin.lt_def])).2
   · rintro ⟨hs, hh⟩ j a b hab
-    have hab' := mul_sub_le_of_lt (hs j) hab.le
-    have h0 := mul_sub_le_of_lt (hs j) (Fin.zero_le a)
-    have hl := mul_sub_le_of_lt (hs j) (Fin.le_last b)
-    have hlt : (a : ℤ) < b := by exact_mod_cast hab
+    -- Each simple-root drop of `μ_j` is at least `N`, so drops add up to `N` times the distance.
+    have hd : ∀ i : Fin (n + 1), (N : ℤ) ≤ μ j i.castSucc - μ j i.succ :=
+      fun i => Int.lt_add_one_iff.1 (hs j i)
+    have hab' := Fin.mul_sub_le_sub_of_le_sub_succ hd hab.le
+    have h0 := Fin.mul_sub_le_sub_of_le_sub_succ hd (Fin.zero_le a)
+    have hl := Fin.mul_sub_le_sub_of_le_sub_succ hd (Fin.le_last b)
+    have hN : (0 : ℤ) ≤ N := by positivity
+    have h1 : (1 : ℤ) ≤ (b : ℤ) - a := by
+      have : (a : ℤ) < b := by exact_mod_cast hab
+      omega
     have hb : (b : ℤ) ≤ n + 1 := by have := b.isLt; omega
     have hhj := hh j
     simp only [Fin.val_zero, Fin.val_last, Nat.cast_zero, Nat.cast_add, Nat.cast_one] at h0 hl
-    refine ⟨by nlinarith, by nlinarith⟩
+    constructor
+    · -- `N (b - a) ≥ N` because `b - a ≥ 1`.
+      linarith [mul_le_mul_of_nonneg_left h1 hN]
+    · -- The drops from `0` to `a` and from `b` to `n + 1` are nonnegative.
+      linarith [mul_nonneg hN (Nat.cast_nonneg (α := ℤ) (a : ℕ)), mul_nonneg hN (sub_nonneg.2 hb)]
 
 /-! ### Existence of deep weights -/
 
 /-- The weight `N η = (N (n - 1), …, N, 0)`, at every `j`, is `N`-deep as soon as
-`n (N + 1) ≤ p`: its coordinate at the coroot of `e_a - e_b` is `(N + 1)(b - a)`. -/
+`n (N + 1) ≤ p`: the coordinate `⟨N η + η, (e_a - e_b)^∨⟩` is `(N + 1)(b - a)`. -/
 theorem isDeep_mul_weights {p N : ℕ} (h : n * (N + 1) ≤ p) :
     IsDeep p N (fun (_ : ZMod f) x => N * weights n x) := by
   rw [isDeep_iff]
