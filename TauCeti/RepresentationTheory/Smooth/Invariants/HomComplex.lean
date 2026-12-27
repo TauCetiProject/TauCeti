@@ -21,6 +21,8 @@ degree zero, to a cochain complex `X` of smooth representations is the complex `
   `Hom^•(A[G ⧸ U][0], X) ≅ X^U`.
 * `TauCeti.SmoothRep.linearHomComplexOfMulActionQuotientIso_hom_app_f_apply`: its value on a
   cochain.
+* `TauCeti.SmoothRep.linearHomComplexOfMulActionQuotientIso_inv_app_f_apply`: the cochain
+  associated to an invariant vector.
 
 ## References
 
@@ -46,7 +48,7 @@ noncomputable def linearHomComplexOfMulActionQuotientIso :
     (linearHomComplexFunctor A).obj (op ((CochainComplex.singleFunctor _ 0).obj
       (SmoothRep.of (ofMulAction A G (G ⧸ (U : Subgroup G)))))) ≅
       (invariantsFunctor A (U : Subgroup G)).mapHomologicalComplex (ComplexShape.up ℤ) :=
-  CochainComplex.linearHomComplexSingleSourceIso A _ ≪≫
+  TauCeti.linearHomComplexSingleSourceIso A _ ≪≫
     NatIso.mapHomologicalComplex (linearCoyonedaObjIsoInvariantsFunctor A U) _
 
 /-- In degree `n`, the isomorphism `Hom^•(A[G ⧸ U][0], X) ≅ X^U` sends a cochain to the invariant
@@ -60,6 +62,15 @@ theorem linearHomComplexOfMulActionQuotientIso_hom_app_f_apply
       ((linearCoyonedaObjIsoInvariantsFunctor A U).hom.app (X.X n)).hom
         (Cochain.fromSingleEquiv (zero_add n) α) :=
   congrArg ((linearCoyonedaObjIsoInvariantsFunctor A U).hom.app (X.X n)).hom
-    (CochainComplex.linearHomComplexSingleSourceIso_hom_app_f_apply _ X n α)
+    (TauCeti.linearHomComplexSingleSourceIso_hom_app_f_apply _ X n α)
+
+/-- The inverse sends an invariant vector to the cochain given by its representing morphism. -/
+theorem linearHomComplexOfMulActionQuotientIso_inv_app_f_apply
+    (X : CochainComplex (SmoothRep.{max u v} A G) ℤ) (n : ℤ)
+    (x : (invariantsFunctor A (U : Subgroup G)).obj (X.X n)) :
+    ((linearHomComplexOfMulActionQuotientIso A U).inv.app X).f n x =
+      Cochain.fromSingleMk
+        (((linearCoyonedaObjIsoInvariantsFunctor A U).inv.app (X.X n)).hom x) (zero_add n) :=
+  TauCeti.linearHomComplexSingleSourceIso_inv_app_f_apply _ X n _
 
 end TauCeti.SmoothRep

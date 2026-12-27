@@ -5,11 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.CategoryTheory.Linear.Yoneda
 public import TauCeti.Algebra.Homology.LinearHomComplex.Basic
 public import Mathlib.Algebra.Homology.CochainComplexOpposite
 public import Mathlib.Algebra.Homology.Embedding.RestrictionHomology
 public import Mathlib.Algebra.Homology.HomotopyCategory.HomComplexSingle
+import Mathlib.Tactic.DSimpPercent
 public import TauCeti.Algebra.Homology.Embedding.Regrade
 public import TauCeti.Algebra.Homology.ModuleCat.Basic
 public import TauCeti.Algebra.Homology.UniversalCoefficient.Basic
@@ -44,7 +44,7 @@ without any sign (`CochainComplex.homologyπ_linearHomComplexSingleKronecker`).
 
 ## Main definitions and results
 
-* `CochainComplex.linearHomComplexSingleSourceIso`: for an object `P` placed in degree zero in the
+* `TauCeti.linearHomComplexSingleSourceIso`: for an object `P` placed in degree zero in the
   source, the natural isomorphism `Hom^•(P[0], -) ≅ Hom(P, -)`, applied degreewise.
 
 * `CochainComplex.linearHomComplexSingleIso`: the isomorphism `Hom(K, Y[0]) ≅ Hom(K⁻, Y)`.
@@ -446,6 +446,12 @@ theorem exact_linearHomComplexSingleExtToHomology_linearHomComplexSingleKronecke
 
 end Ext
 
+end CochainComplex
+
+namespace TauCeti
+
+open CochainComplex CochainComplex.HomComplex Opposite
+
 section SingleSource
 
 variable (k : Type*) [Ring k] {C : Type*} [Category* C] [Preadditive C] [Linear k C]
@@ -484,20 +490,22 @@ variable {k}
 
 /-- In degree `n`, `linearHomComplexSingleSourceIso` sends a cochain to the morphism
 `P ⟶ K.X n` that it consists of. -/
+@[simp]
 lemma linearHomComplexSingleSourceIso_hom_app_f_apply (P : C) (K : CochainComplex C ℤ) (n : ℤ)
     (α : Cochain ((singleFunctor C 0).obj P) K n) :
-    ((linearHomComplexSingleSourceIso k P).hom.app K).f n α =
+    (dsimp% (((linearHomComplexSingleSourceIso k P).hom.app K).f n).hom α) =
       Cochain.fromSingleEquiv (zero_add n) α :=
   (rfl)
 
 /-- The inverse of `linearHomComplexSingleSourceIso` sends a morphism `f : P ⟶ K.X n` to the
 cochain of degree `n` that it defines. -/
+@[simp]
 lemma linearHomComplexSingleSourceIso_inv_app_f_apply (P : C) (K : CochainComplex C ℤ) (n : ℤ)
     (f : P ⟶ K.X n) :
-    ((linearHomComplexSingleSourceIso k P).inv.app K).f n f =
+    (dsimp% (((linearHomComplexSingleSourceIso k P).inv.app K).f n).hom f) =
       Cochain.fromSingleMk f (zero_add n) :=
   (rfl)
 
 end SingleSource
 
-end CochainComplex
+end TauCeti
