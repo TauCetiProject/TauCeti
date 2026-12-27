@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.Cohomology.Support.Adjunction
+public import TauCeti.AlgebraicGeometry.Cohomology.Support.DerivedGlobalSections
+public import TauCeti.AlgebraicGeometry.Modules.Derived.GlobalSections.OpenImmersion
 public import TauCeti.AlgebraicGeometry.Modules.Derived.OpenImmersion
 public import TauCeti.CategoryTheory.Adjunction.IsZero
 
@@ -39,12 +41,34 @@ onto the morphisms `E ⟶ K`: for `F` this is the long exact sequence of morphis
 there are no nonzero morphisms from `E` to `Rj_* (K|_U)` or to its shifts
 (`CategoryTheory.Adjunction.eq_zero_of_isZero_obj`).
 
+For `X` over a commutative ring `R`, applying derived global sections `RΓ(X, -) : D(𝒪_X) ⥤ D(R)`
+to this triangle gives the global localization triangle
+
+`RΓ_Z(X, K) ⟶ RΓ(X, K) ⟶ RΓ(U, K|_U) ⟶ RΓ_Z(X, K)[1]`
+
+in `D(R)` (`Scheme.Modules.exists_distinguished_triangle_derivedSectionsWithSupportι`; Stacks,
+Lemmas 20.34.5–20.34.7), through `RΓ(X, RH_Z(K)) ≅ RΓ_Z(X, K)`
+(`Scheme.Modules.derivedSectionsWithSupportIso`) and `RΓ(X, Rj_* (K|_U)) ≅ RΓ(U, K|_U)`
+(`Scheme.Hom.totalDirectImageCompDerivedGlobalSectionsIso`). Its first map is the natural map
+`RΓ_Z(X, K) ⟶ RΓ(X, K)` (`Scheme.Modules.derivedSectionsWithSupportι`) and its second the
+restriction to `U` (`Scheme.Hom.derivedGlobalSectionsRestrict`). Taking cohomology gives the long
+exact sequence of cohomology with supports of the complex `K`,
+
+`⋯ ⟶ Hⁿ(RΓ_Z(X, K)) ⟶ Hⁿ(RΓ(X, K)) ⟶ Hⁿ(RΓ(U, K|_U)) ⟶ Hⁿ⁺¹(RΓ_Z(X, K)) ⟶ ⋯`
+
+(`DerivedCategory.HomologySequence` applied to the triangle; its exactness at `Hⁿ(RΓ(X, K))` is
+`Scheme.Modules.exact_homologyMap_derivedSectionsWithSupportι`).
+
 ## Main declarations
 
 * `Scheme.Modules.isIso_supportedDerivedHomEquiv_symm_of_distinguished`: the fibre of the unit
   `K ⟶ Rj_* (K|_U)` is `RH_Z(K)`.
 * `Scheme.Modules.exists_distinguished_triangle_supportedDerivedι`: the distinguished triangle
   `RH_Z(K) ⟶ K ⟶ Rj_* (K|_U) ⟶ RH_Z(K)[1]`.
+* `Scheme.Modules.exists_distinguished_triangle_derivedSectionsWithSupportι`: the distinguished
+  triangle `RΓ_Z(X, K) ⟶ RΓ(X, K) ⟶ RΓ(U, K|_U) ⟶ RΓ_Z(X, K)[1]`.
+* `Scheme.Modules.exact_homologyMap_derivedSectionsWithSupportι`: exactness of
+  `Hⁿ(RΓ_Z(X, K)) ⟶ Hⁿ(RΓ(X, K)) ⟶ Hⁿ(RΓ(U, K|_U))`.
 
 ## References
 
@@ -59,7 +83,7 @@ noncomputable section
 
 open CategoryTheory Limits TopologicalSpace Pretriangulated DerivedCategory
 
-universe w w' u
+universe w w' w'' u
 
 namespace AlgebraicGeometry.Scheme.Modules
 
@@ -124,5 +148,61 @@ theorem exists_distinguished_triangle_supportedDerivedι (K : DerivedCategory X.
   · simp [φ]
   · simp
   · simp
+
+section Global
+
+variable (R : Type u) [CommRing R] [X.Over (Spec (.of R))]
+  [HasDerivedCategory.{w''} (ModuleCat.{u} R)]
+
+/-- **The global localization triangle of cohomology with supports.** For a scheme `X` over `R`, a
+closed subset `Z` with complement `U` and every object `K` of `D(𝒪_X)`, the natural map
+`RΓ_Z(X, K) ⟶ RΓ(X, K)` and the restriction `RΓ(X, K) ⟶ RΓ(U, K|_U)` extend to a distinguished
+triangle `RΓ_Z(X, K) ⟶ RΓ(X, K) ⟶ RΓ(U, K|_U) ⟶ RΓ_Z(X, K)[1]` in `D(R)`. -/
+theorem exists_distinguished_triangle_derivedSectionsWithSupportι (K : DerivedCategory X.Modules) :
+    ∃ δ : (derivedGlobalSections R Z.compl).obj
+        ((Scheme.Opens.ι Z.compl).derivedRestrict.obj K) ⟶
+          ((derivedSectionsWithSupport R Z).obj K)⟦(1 : ℤ)⟧,
+      Triangle.mk ((derivedSectionsWithSupportι R Z).app K)
+        (((Scheme.Opens.ι Z.compl).derivedGlobalSectionsRestrict R).app K) δ ∈ distTriang _ := by
+  obtain ⟨δ, hT⟩ := exists_distinguished_triangle_supportedDerivedι Z K
+  let e₁ := (derivedSectionsWithSupportIso R Z).app K
+  let e₃ := ((Scheme.Opens.ι Z.compl).totalDirectImageCompDerivedGlobalSectionsIso R).app
+    ((Scheme.Opens.ι Z.compl).derivedRestrict.obj K)
+  refine ⟨e₃.inv ≫ (derivedGlobalSections R X).map δ ≫
+      ((derivedGlobalSections R X).commShiftIso (1 : ℤ)).hom.app _ ≫ e₁.inv⟦(1 : ℤ)⟧',
+    isomorphic_distinguished _ ((derivedGlobalSections R X).map_distinguished _ hT) _
+      (Triangle.isoMk _ _ e₁ (Iso.refl _) e₃.symm ?_ ?_ ?_)⟩
+  · simp [e₁, derivedSectionsWithSupportι_app]
+  · simp [e₃, Hom.derivedGlobalSectionsRestrict_app]
+  · simp [e₁, e₃, ← Functor.map_comp]
+
+/-- The natural map `RΓ_Z(X, K) ⟶ RΓ(X, K)` followed by the restriction `RΓ(X, K) ⟶ RΓ(U, K|_U)`
+to the complement `U` of `Z` is zero. -/
+@[reassoc (attr := simp)]
+theorem derivedSectionsWithSupportι_app_comp_derivedGlobalSectionsRestrict_app
+    (K : DerivedCategory X.Modules) :
+    (derivedSectionsWithSupportι R Z).app K ≫
+      ((Scheme.Opens.ι Z.compl).derivedGlobalSectionsRestrict R).app K = 0 := by
+  obtain ⟨δ, hT⟩ := exists_distinguished_triangle_derivedSectionsWithSupportι Z R K
+  exact comp_distTriang_mor_zero₁₂ _ hT
+
+/-- **The long exact sequence of cohomology with supports, at `Hⁿ(RΓ(X, K))`**: for every object
+`K` of `D(𝒪_X)` and `n : ℤ`, the sequence `Hⁿ(RΓ_Z(X, K)) ⟶ Hⁿ(RΓ(X, K)) ⟶ Hⁿ(RΓ(U, K|_U))` of
+`R`-modules, given by the natural map and the restriction to the complement `U` of `Z`, is exact.
+The connecting maps and exactness at the other two terms are those of
+`DerivedCategory.HomologySequence` for the triangle of
+`exists_distinguished_triangle_derivedSectionsWithSupportι`. -/
+theorem exact_homologyMap_derivedSectionsWithSupportι (K : DerivedCategory X.Modules) (n : ℤ) :
+    (ShortComplex.mk ((homologyFunctor (ModuleCat.{u} R) n).map
+        ((derivedSectionsWithSupportι R Z).app K))
+      ((homologyFunctor (ModuleCat.{u} R) n).map
+        (((Scheme.Opens.ι Z.compl).derivedGlobalSectionsRestrict R).app K))
+      (by rw [← Functor.map_comp,
+        derivedSectionsWithSupportι_app_comp_derivedGlobalSectionsRestrict_app,
+        Functor.map_zero])).Exact := by
+  obtain ⟨δ, hT⟩ := exists_distinguished_triangle_derivedSectionsWithSupportι Z R K
+  exact HomologySequence.exact₂ _ hT n
+
+end Global
 
 end AlgebraicGeometry.Scheme.Modules

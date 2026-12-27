@@ -42,6 +42,14 @@ At every prime they restrict to bijections of all three reference subgroups, whi
 under which a rational isometry identifies the finite adelic groups and class sets of the two
 tuples.
 
+The structure does not ask that the reference subgroups come from a lattice. When `U_p` is the
+stabiliser of a fixed lattice at almost every prime, as for the tuple of a rational basis
+(`TauCeti.QuadraticMap.OrthogonalCompactOpens.integral`) or of a nondegenerate integral lattice
+(`TauCeti.IntegralLattice.orthogonalCompactOpens`), the restricted product relative to `U` is the
+finite adelic group `O(V)(𝔸_f)`. A general tuple may have smaller subgroups at infinitely many
+primes, as long as each rational point lies in almost all of them, and its restricted product can
+then be a proper subgroup of `O(V)(𝔸_f)`.
+
 The topology on every group is the canonical one inherited from the ambient finite-dimensional
 algebra; the package stores no topology of its own.
 
@@ -92,7 +100,10 @@ rational quadratic space.
 The special orthogonal reference subgroup is deliberately not a field: it is recovered as the
 preimage of `orthogonal p` under `SO(Q_p) → O(Q_p)`. The compatibility field is phrased using
 the Spin-to-special-orthogonal projection, so it supplies the restricted map needed by adelic
-special orthogonal points rather than merely a map into the full orthogonal group. -/
+special orthogonal points rather than merely a map into the full orthogonal group.
+
+No field relates the family to a lattice, so the restricted product relative to it need not be the
+adelic group of the quadratic space; see the module documentation. -/
 @[ext]
 structure OrthogonalCompactOpens (Q : QuadraticForm ℚ V) where
   /-- The compact-open reference subgroup of the local orthogonal group. -/

@@ -45,6 +45,8 @@ invariant under conjugation.
   base-valued point acts semisimply on every comodule over a field.
 * `TauCeti.HopfAlgebra.IsSemisimplePoint.inv`, `.mul_of_commute`, and `.zpow`: closure under
   inversion, commuting products, and integer powers.
+* `TauCeti.HopfAlgebra.isSemisimplePoint_pow_iff`: a power with exponent nonzero in `K` is
+  semisimple exactly when the point is.
 * `TauCeti.HopfAlgebra.IsSemisimplePoint.mapDomain`: precomposition by a bialgebra morphism
   preserves semisimple points.
 * `TauCeti.HopfAlgebra.IsSemisimplePoint.mapValue`: postcomposition into a larger field preserves
@@ -289,6 +291,12 @@ theorem IsSemisimplePoint.zpow {g : WithConv (H →ₐ[k] K)}
   cases n with
   | ofNat n => simpa only [Int.ofNat_eq_natCast, zpow_natCast] using hg.pow n
   | negSucc n => simpa only [zpow_negSucc] using (hg.pow n.succ).inv
+
+/-- A power `g ^ n` with `n` nonzero in the value field is semisimple exactly when `g` is. -/
+theorem isSemisimplePoint_pow_iff {n : ℕ} (hn : (n : K) ≠ 0) (g : WithConv (H →ₐ[k] K)) :
+    IsSemisimplePoint (g ^ n) ↔ IsSemisimplePoint g := by
+  simp only [isSemisimplePoint_def, map_pow, LinearMap.GeneralLinearGroup.ofLinearEquiv_pow,
+    GeneralLinearGroup.isSemisimple_pow_iff hn]
 
 /-- Semisimplicity of points is invariant under conjugation. -/
 @[simp]

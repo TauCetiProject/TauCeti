@@ -203,7 +203,6 @@ theorem mk_pullback_subschemeι_eq_one_of_mk_eq {L : InvertibleSheaf X} {i : ℕ
   rw [map_one, LineBundleClass.pullbackEquiv_apply]
   apply (LineBundleClass.eulerDegree_eq_zero_iff_of_genus_eq_zero
     (Scheme.IsCurveOver.coheight_le_one (k := κ))
-    (projectiveLine.bijective_baseRingToGlobalSections κ).surjective
     (projectiveLine.genus_eq_zero κ) _).mp
   rw [LineBundleClass.pullback_mk, LineBundleClass.eulerDegree_mk,
     hE.eulerDegree_pullback_of_mk_eq e hM, hi, sub_self]

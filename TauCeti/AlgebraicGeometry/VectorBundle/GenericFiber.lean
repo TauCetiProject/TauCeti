@@ -5,13 +5,16 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.Category.ModuleCat.Biproducts
 public import TauCeti.Algebra.Module.LinearMap.CompHom
 public import TauCeti.AlgebraicGeometry.Modules.AffineGlobalSections
 public import TauCeti.AlgebraicGeometry.Modules.Pullback.GlobalSections
 public import TauCeti.AlgebraicGeometry.Modules.Pullback.Sections
+public import TauCeti.AlgebraicGeometry.Modules.Pullback.TensorSections
 public import TauCeti.AlgebraicGeometry.Scheme.GenericPoint.Basic
 public import TauCeti.AlgebraicGeometry.VectorBundle.Affine.Basic
 public import TauCeti.AlgebraicGeometry.VectorBundle.Affine.Monoidal
+public import TauCeti.CategoryTheory.Limits.Preserves.Shapes.Biproducts
 import Mathlib.RingTheory.Localization.Finiteness
 import TauCeti.AlgebraicGeometry.Modules.Pullback.BaseChange
 import TauCeti.AlgebraicGeometry.Modules.Pullback.Flat
@@ -38,6 +41,10 @@ generic-fiber functor is faithful (`genericFiber_faithful`). On a nonempty affin
 map exhibits the generic fiber as the base change
 `k(X) ⊗_{Γ(X, U)} Γ(E, U)` (`isBaseChange_sectionsToGenericFiber`), so every generic vector has a
 nonzero multiple that is the value of a section over `U` (`exists_sectionsToGenericFiber_eq_smul`).
+
+The functor is additive. `genericFiberBiprodEquiv` identifies the generic fiber of a direct
+sum with the product of the generic fibers, and `biprodGenericIso` acts componentwise
+in these coordinates.
 
 The generic fiber is exact (`range_genericFiber_map_eq_ker`) and preserves monomorphisms and
 epimorphisms of sheaves (`genericFiber_map_injective`, `genericFiber_map_surjective`), since
@@ -69,6 +76,12 @@ pull back along `Spec k(X) ⟶ X` and take global sections, yielding a finite-di
 def genericFiber :
     FiniteLocallyFreeSheaf X ⥤ (finiteProjectiveModules X.functionField).FullSubcategory :=
   pullback (X.fromSpecStalk (genericPoint X)) ⋙ (finiteProjectiveEquiv X.functionField).inverse
+
+/-- The generic fiber preserves addition of bundle maps. -/
+instance genericFiber_additive : (genericFiber X).Additive := by
+  unfold genericFiber
+  have := (finiteProjectiveEquiv X.functionField).inverse.additive_of_preserves_binary_products
+  infer_instance
 
 variable {X}
 
@@ -112,6 +125,26 @@ theorem finrank_genericFiber (E : FiniteLocallyFreeSheaf X) :
       (moduleSpecΓFunctor.obj ((pullback j).obj E).obj) = ((pullback j).obj E).rank x :=
     finrank_moduleSpecΓ ((pullback j).obj E) x
   rw [← h, ← hfin, genericFiber_obj_obj E, pullback_obj_obj]
+
+/-- The generic fiber of a vector bundle of nonzero generic rank is nonzero. -/
+theorem nontrivial_genericFiber {E : FiniteLocallyFreeSheaf X} (hE : E.rank (genericPoint X) ≠ 0) :
+    Nontrivial ((genericFiber X).obj E).obj :=
+  Module.nontrivial_of_finrank_pos (R := X.functionField)
+    (by rw [finrank_genericFiber]; exact Nat.pos_of_ne_zero hE)
+
+/-- The generic fiber of a vector bundle of fixed nonzero rank is nonzero. -/
+instance {r : ℕ} [NeZero r] (E : FixedRank X r) : Nontrivial ((genericFiber X).obj E.obj).obj :=
+  nontrivial_genericFiber (by rw [FixedRank.rank_apply]; exact NeZero.ne r)
+
+/-- A bundle with a one-dimensional generic fiber on an integral scheme is a line bundle. -/
+theorem isInvertible_of_genericFiberEquiv
+    (E : FiniteLocallyFreeSheaf X)
+    (p : ((genericFiber X).obj E).obj ≃ₗ[X.functionField] X.functionField) :
+    SheafOfModules.isInvertible X E.obj := by
+  apply E.isInvertible_iff_forall_rank_eq_one.mpr
+  intro x
+  refine (E.rank.isLocallyConstant.apply_eq_of_preconnectedSpace x (genericPoint X)).trans ?_
+  exact (finrank_genericFiber E).symm.trans (p.finrank_eq.trans (Module.finrank_self _))
 
 variable (X) in
 /-- The generic fiber of the free sheaf on a finite type `I` is canonically isomorphic to
@@ -522,6 +555,67 @@ theorem sectionsToGenericFiber_naturality {E F : FiniteLocallyFreeSheaf X} (f : 
   rw [he, ← Scheme.Modules.Hom.moduleSpecΓAddEquiv_symm_naturality,
     j.pullbackSectionsLE_naturality E.obj U ⊤ hpre f.hom s]
 
+section Tensor
+
+open MonoidalCategory Functor.LaxMonoidal Functor.OplaxMonoidal
+
+variable (E F : FiniteLocallyFreeSheaf X)
+
+/-- The tensor comparison on generic fibers takes pure tensors of generic values
+to the generic value of the product section. The rule runs before `genericFiber_μ_hom`
+expands the comparison. -/
+@[simp↓] theorem genericFiber_μ_sectionsToGenericFiber_tmul (U : X.Opens) [Nonempty U]
+    (s : Γ(E.obj, U)) (t : Γ(F.obj, U)) :
+    (μ (genericFiber X) E F).hom.hom
+        (E.sectionsToGenericFiber U s ⊗ₜ[X.functionField] F.sectionsToGenericFiber U t) =
+      (E ⊗ F).sectionsToGenericFiber U (Scheme.Modules.tmulRight E.obj t s) := by
+  rw [genericFiber_μ_hom]
+  -- Compare the two sections on the spectrum of the generic stalk.
+  let j := X.fromSpecStalk (genericPoint X)
+  let N := (Scheme.Modules.pullback j).obj (E ⊗ F).obj
+  have he (v : moduleSpecΓFunctor.obj N) :
+      (eqToHom (genericFiber_obj_obj (E ⊗ F))).hom
+        ((eqToHom (genericFiber_obj_obj (E ⊗ F)).symm).hom v) = v :=
+    ModuleCat.hom_inv_apply (eqToIso (genericFiber_obj_obj (E ⊗ F))) v
+  have hi : Function.Injective (eqToHom (genericFiber_obj_obj (E ⊗ F))).hom :=
+    (ModuleCat.mono_iff_injective _).mp inferInstance
+  apply hi
+  simp only [ModuleCat.hom_comp, LinearMap.comp_apply, he]
+  rw [ModuleCat.MonoidalCategory.tensorHom_tmul, moduleSpecΓFunctor_μ_tmul]
+  apply N.moduleSpecΓAddEquiv.injective
+  rw [sectionsToGenericFiber_apply]
+  let P := Scheme.Modules.pullback j
+  refine Eq.trans (b := (μ P E.obj F.obj).app ⊤
+    (Scheme.Modules.tmulRight (P.obj E.obj)
+      ((P.obj F.obj).moduleSpecΓAddEquiv
+        ((eqToHom (genericFiber_obj_obj F)).hom (F.sectionsToGenericFiber U t)))
+      ((P.obj E.obj).moduleSpecΓAddEquiv
+        ((eqToHom (genericFiber_obj_obj E)).hom (E.sectionsToGenericFiber U s))))) ?_ ?_
+  · refine ((μ P E.obj F.obj).moduleSpecΓAddEquiv_naturality _).trans ?_
+    rw [Scheme.Modules.tmulRight_apply]
+    erw [Scheme.Modules.moduleSpecΓAddEquiv_apply (P.obj E.obj ⊗ P.obj F.obj),
+      Scheme.Modules.moduleSpecΓAddEquiv_apply (P.obj E.obj),
+      Scheme.Modules.moduleSpecΓAddEquiv_apply (P.obj F.obj)]
+    -- The tensor map on sections is the component of the forgetful tensor map.
+    rfl
+  rw [sectionsToGenericFiber_apply, sectionsToGenericFiber_apply,
+    ← j.δ_app_pullbackSectionsLE_tmulRight]
+  exact ConcreteCategory.congr_hom (congrArg (fun φ ↦ φ.app ⊤)
+    (Functor.Monoidal.δ_μ P E.obj F.obj)) _
+
+/-- The inverse comparison sends the generic value of a product section to the tensor
+of the two generic values. -/
+@[simp↓] theorem genericFiber_δ_sectionsToGenericFiber_tmul (U : X.Opens) [Nonempty U]
+    (s : Γ(E.obj, U)) (t : Γ(F.obj, U)) :
+    (δ (genericFiber X) E F).hom.hom
+        ((E ⊗ F).sectionsToGenericFiber U (Scheme.Modules.tmulRight E.obj t s)) =
+      E.sectionsToGenericFiber U s ⊗ₜ[X.functionField] F.sectionsToGenericFiber U t := by
+  rw [← genericFiber_μ_sectionsToGenericFiber_tmul]
+  exact ConcreteCategory.congr_hom (congrArg (fun φ ↦ φ.hom)
+    (Functor.Monoidal.μ_δ (genericFiber X) E F)) _
+
+end Tensor
+
 /-- Over a nonempty affine open, the generic fiber is the base change of the section module
 along the germ map to the function field. -/
 theorem isBaseChange_sectionsToGenericFiber (E : FiniteLocallyFreeSheaf X) (U : X.Opens)
@@ -606,6 +700,16 @@ lemma section_ext_of_genericFiber (F : FiniteLocallyFreeSheaf X) (U : X.Opens)
   · exact Scheme.Modules.section_ext_of_isEmpty _ _
   exact sectionsToGenericFiber_injective F U (h hU)
 
+/-- Maps of restrictions agree if they induce the same generic values on all local sections. -/
+theorem overHom_ext_of_genericFiber (M : X.Modules) (F : FiniteLocallyFreeSheaf X) {U : X.Opens}
+    {φ ψ : M.over U ⟶ F.obj.over U}
+    (h : ∀ (V : X.Opens) [Nonempty V] (i : V ⟶ U) (m : Γ(M, V)),
+      F.sectionsToGenericFiber V (φ.val.app (op (Over.mk i)) m) =
+        F.sectionsToGenericFiber V (ψ.val.app (op (Over.mk i)) m)) : φ = ψ := by
+  ext V m
+  -- V is the opposite of the object Over.mk V.unop.hom.
+  exact F.section_ext_of_genericFiber V.unop.left fun _ ↦ h _ V.unop.hom m
+
 /-- The images of sections over a nonempty affine open span the generic fiber. -/
 theorem span_range_sectionsToGenericFiber_eq_top (E : FiniteLocallyFreeSheaf X)
     (U : X.Opens) [Nonempty U] (hU : IsAffineOpen U) :
@@ -630,6 +734,35 @@ theorem pullbackGenericSemilinear_apply {Y : Scheme.{u}} [IsIntegral Y] (g : Y �
     pullbackGenericSemilinear g E v = (genericFiberPullbackIso g E).hom
       ((1 : Y.functionField) ⊗ₜ[X.functionField, g.functionFieldMap.hom] v) :=
   ModuleCat.extendScalarsHomEquivSemilinearMap_apply _ _ _
+
+/-- Pulling a generic vector back along a dominant morphism is injective. -/
+theorem pullbackGenericSemilinear_injective {Y : Scheme.{u}} [IsIntegral Y]
+    (g : Y ⟶ X) [IsDominant g]
+    (E : FiniteLocallyFreeSheaf X) : Function.Injective (pullbackGenericSemilinear g E) := by
+  let : Algebra X.functionField Y.functionField := g.functionFieldMap.hom.toAlgebra
+  have hi : Function.Injective (genericFiberPullbackIso g E).hom :=
+    (ConcreteCategory.bijective_of_isIso (genericFiberPullbackIso g E).hom).1
+  intro v w h
+  rw [pullbackGenericSemilinear_apply, pullbackGenericSemilinear_apply] at h
+  apply ModuleCat.ExtendScalars.oneTmul_injective (S := Y.functionField)
+    ((genericFiber X).obj E).obj
+  rw [ModuleCat.ExtendScalars.oneTmul_apply, ModuleCat.ExtendScalars.oneTmul_apply]
+  exact hi h
+
+/-- Pullback of a generic map commutes with pulling back vectors. -/
+@[simp] theorem pullbackGenericMap_apply_semilinear {Y : Scheme.{u}} [IsIntegral Y]
+    (e : Y ⟶ X) [IsDominant e]
+    {E F : FiniteLocallyFreeSheaf X}
+    (g : (genericFiber X).obj E ⟶ (genericFiber X).obj F)
+    (v : ((genericFiber X).obj E).obj) :
+    pullbackGenericMap e g (pullbackGenericSemilinear e E v) =
+      pullbackGenericSemilinear e F (g.hom v) := by
+  rw [pullbackGenericSemilinear_apply, pullbackGenericSemilinear_apply, pullbackGenericMap_eq]
+  simp only [ConcreteCategory.comp_apply]
+  refine congrArg (genericFiberPullbackIso e F).hom ?_
+  exact (congrArg ((ModuleCat.extendScalars e.functionFieldMap.hom).map g.hom)
+    (Iso.hom_inv_id_apply (genericFiberPullbackIso e E) _)).trans
+      (ModuleCat.ExtendScalars.map_tmul e.functionFieldMap.hom g.hom 1 v)
 
 /-- Compute the generic pullback of a section by first pulling it to the generic point.
 This isolates the two transports of sheaves in the comparison isomorphism. -/
@@ -790,6 +923,14 @@ theorem genericFiber_map_injective {E F : FiniteLocallyFreeSheaf X} (f : E ⟶ F
   rw [← ModuleCat.mono_iff_injective, genericFiber_map_hom]
   infer_instance
 
+/-- The generic fiber sends a monomorphism between vector bundles of the same generic rank to a
+bijective map. -/
+theorem genericFiber_map_bijective {E F : FiniteLocallyFreeSheaf X} (f : E ⟶ F) [Mono f.hom]
+    (h : E.rank (genericPoint X) = F.rank (genericPoint X)) :
+    Function.Bijective ((genericFiber X).map f).hom.hom :=
+  ⟨genericFiber_map_injective f, (LinearMap.injective_iff_surjective_of_finrank_eq_finrank
+    (by rw [finrank_genericFiber, finrank_genericFiber, h])).mp (genericFiber_map_injective f)⟩
+
 /-- The generic fiber sends an epimorphism of sheaves to a surjective map. -/
 theorem genericFiber_map_surjective {E F : FiniteLocallyFreeSheaf X} (f : E ⟶ F) [Epi f.hom] :
     Function.Surjective ((genericFiber X).map f).hom := by
@@ -799,6 +940,75 @@ theorem genericFiber_map_surjective {E F : FiniteLocallyFreeSheaf X} (f : E ⟶ 
       (moduleSpecΓFunctor_map_surjective_of_epi_of_isQuasicoherent _)
   rw [← ModuleCat.epi_iff_surjective, genericFiber_map_hom]
   infer_instance
+
+section Biprod
+
+open CategoryTheory.Limits
+
+variable (E F : FiniteLocallyFreeSheaf X)
+
+attribute [local instance] preservesBinaryBiproduct_of_preservesBinaryCoproduct
+
+/-- Identify the generic fiber of a direct sum with the product of generic fibers. -/
+def genericFiberBiprodEquiv :
+    ((genericFiber X).obj (E ⊞ F)).obj ≃ₗ[X.functionField]
+      ((genericFiber X).obj E).obj × ((genericFiber X).obj F).obj :=
+  (genericFiber X ⋙ (finiteProjectiveModules _).ι).mapBiprodLinearEquiv E F
+
+/-- The comparison is given by the generic fibers of the two projections. -/
+theorem genericFiberBiprodEquiv_apply (v : ((genericFiber X).obj (E ⊞ F)).obj) :
+    genericFiberBiprodEquiv E F v =
+      (((genericFiber X).map biprod.fst).hom v, ((genericFiber X).map biprod.snd).hom v) :=
+  (genericFiber X ⋙ (finiteProjectiveModules _).ι).mapBiprodLinearEquiv_apply E F v
+
+/-- The inverse adds the images of both inclusions. -/
+theorem genericFiberBiprodEquiv_symm_apply
+    (p : ((genericFiber X).obj E).obj × ((genericFiber X).obj F).obj) :
+    (genericFiberBiprodEquiv E F).symm p =
+      ((genericFiber X).map biprod.inl).hom p.1 + ((genericFiber X).map biprod.inr).hom p.2 :=
+  (genericFiber X ⋙ (finiteProjectiveModules _).ι).mapBiprodLinearEquiv_symm_apply E F p
+
+/-- The first inclusion has zero second coordinate on generic fibers. -/
+@[simp↓] theorem genericFiberBiprodEquiv_map_inl (v : ((genericFiber X).obj E).obj) :
+    genericFiberBiprodEquiv E F (((genericFiber X).map biprod.inl).hom v) = (v, 0) := by
+  apply (genericFiberBiprodEquiv E F).symm.injective
+  rw [LinearEquiv.symm_apply_apply, genericFiberBiprodEquiv_symm_apply, map_zero, add_zero]
+
+/-- The second inclusion has zero first coordinate on generic fibers. -/
+@[simp↓] theorem genericFiberBiprodEquiv_map_inr (v : ((genericFiber X).obj F).obj) :
+    genericFiberBiprodEquiv E F (((genericFiber X).map biprod.inr).hom v) = (0, v) := by
+  apply (genericFiberBiprodEquiv E F).symm.injective
+  rw [LinearEquiv.symm_apply_apply, genericFiberBiprodEquiv_symm_apply, map_zero, zero_add]
+
+variable {E F} {E' F' : FiniteLocallyFreeSheaf X}
+    (g : (genericFiber X).obj E ≅ (genericFiber X).obj E')
+    (h : (genericFiber X).obj F ≅ (genericFiber X).obj F')
+
+/-- The direct sum of two generic isomorphisms between vector bundles. -/
+abbrev biprodGenericIso :
+    (genericFiber X).obj (E ⊞ F) ≅ (genericFiber X).obj (E' ⊞ F') :=
+  Functor.mapBiprodIso g h
+
+/-- In product coordinates the direct sum acts componentwise. -/
+@[simp] theorem genericFiberBiprodEquiv_biprodGenericIso_hom
+    (v : ((genericFiber X).obj (E ⊞ F)).obj) :
+    genericFiberBiprodEquiv E' F' ((biprodGenericIso g h).hom.hom v) =
+      (g.hom.hom ((genericFiberBiprodEquiv E F v).1),
+        h.hom.hom ((genericFiberBiprodEquiv E F v).2)) := by
+  rw [genericFiberBiprodEquiv_apply, genericFiberBiprodEquiv_apply]
+  -- Evaluate the two identities of morphisms on the underlying module.
+  exact Prod.ext (congrArg (fun k ↦ k.hom v) (Functor.mapBiprodIso_hom_map_fst g h))
+    (congrArg (fun k ↦ k.hom v) (Functor.mapBiprodIso_hom_map_snd g h))
+
+@[simp] theorem genericFiberBiprodEquiv_biprodGenericIso_inv
+    (v : ((genericFiber X).obj (E' ⊞ F')).obj) :
+    genericFiberBiprodEquiv E F ((biprodGenericIso g h).inv.hom v) =
+      (g.inv.hom ((genericFiberBiprodEquiv E' F' v).1),
+        h.inv.hom ((genericFiberBiprodEquiv E' F' v).2)) := by
+  rw [← Iso.symm_hom, Functor.mapBiprodIso_symm, genericFiberBiprodEquiv_biprodGenericIso_hom,
+    Iso.symm_hom, Iso.symm_hom]
+
+end Biprod
 
 end
 

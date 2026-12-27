@@ -41,6 +41,9 @@ over `TauCeti.ValuationSpectrum.cont A`. They apply verbatim in Wedhorn's settin
 
 ## Main results
 
+* `TauCeti.ValuationSpectrum.IsContinuous.valuation_pos_and_lt_one_of_isTopologicallyNilpotent`: at
+  a continuous point, a topologically nilpotent element outside the support has valuation strictly
+  between `0` and `1`.
 * `TauCeti.ValuationSpectrum.IsContinuous.exists_pow_vlt_of_isTopologicallyNilpotent`: the
   pointwise step — at a continuous point some power of a topologically nilpotent element is
   strictly dominated by any element outside the support.
@@ -81,6 +84,14 @@ public section
 open Topology TauCeti.Huber
 
 variable {A : Type*} [CommRing A] [TopologicalSpace A]
+
+/-- At a continuous point, a topologically nilpotent element outside the support has valuation
+strictly between `0` and `1`. -/
+theorem IsContinuous.valuation_pos_and_lt_one_of_isTopologicallyNilpotent {v : Spv A}
+    (hv : v.IsContinuous) {t : A} (ht : IsTopologicallyNilpotent t) (hsupp : t ∉ v.supp) :
+    0 < v.valuation t ∧ v.valuation t < 1 :=
+  ⟨pos_iff_ne_zero.mpr ((mem_supp_iff_valuation_eq_zero v t).not.mp hsupp),
+    ((isContinuous_def v).mp hv).lt_one_of_isTopologicallyNilpotent ht⟩
 
 /-- **Topologically nilpotent elements are eventually dominated at a continuous point.** If `v`
 is continuous, `t` is topologically nilpotent and `v f ≠ 0`, then `v (tⁿ) < v f` for some `n`. -/

@@ -17,6 +17,7 @@ import Mathlib.Topology.Instances.Matrix
 import TauCeti.Algebra.Exact.Pi
 import TauCeti.Analysis.CStarAlgebra.Basic
 import TauCeti.LinearAlgebra.Matrix.PartialIsometry
+import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.Basic
 
 /-!
 # Algebraic, structural, and norm API for `CStarMatrix`
@@ -52,6 +53,8 @@ criterion and positivity-preserving matrix operations, see
   `CStarMatrix.ofMatrixL_symm_apply`, `CStarMatrix.trace_ofMatrix_symm_unitary_conj`, and
   `CStarMatrix.continuous_trace_ofMatrix_symm` do the same for the other algebraic operations,
   `CStarMatrix.ofMatrixL.symm`, and unitary invariance and continuity of the matrix trace.
+* `CStarMatrix.of_mul_of`, `CStarMatrix.conjTranspose_of`: products and conjugate transposes of
+  matrices of the form `ofMatrix M` are computed on the ordinary matrices.
 * `CStarMatrix.ofMatrixStarAlgEquiv_apply`, `CStarMatrix.ofMatrixStarAlgEquiv_symm_apply`: the
   star algebra equivalence `ofMatrixStarAlgEquiv` is `ofMatrix`, and its inverse is
   `ofMatrix.symm`.
@@ -95,6 +98,21 @@ criterion and positivity-preserving matrix operations, see
 -/
 
 public section
+
+/-- A unital star homomorphism sends each entry of a unitary matrix to a contraction. -/
+theorem StarAlgHom.norm_apply_matrix_entry_le_one_of_mem_unitary
+    {A B n : Type*} [Ring A] [StarRing A] [Algebra ℂ A] [CStarAlgebra B]
+    [Fintype n] [DecidableEq n] (π : A →⋆ₐ[ℂ] B) {U : Matrix n n A}
+    (hU : U ∈ unitary (Matrix n n A)) (i j : n) : ‖π (U i j)‖ ≤ 1 := by
+  let := CStarAlgebra.spectralOrder B
+  let := CStarAlgebra.spectralOrderedRing B
+  let V := CStarMatrix.ofMatrixStarAlgEquiv (U.map π.toRingHom)
+  have hV : V ∈ unitary (CStarMatrix n n B) :=
+    Unitary.map_mem CStarMatrix.ofMatrixStarAlgEquiv
+      (Matrix.map_mem_unitary π.toRingHom (map_star π) hU)
+  have hentry : ‖V i j‖ ≤ 1 :=
+    CStarMatrix.norm_entry_le_norm.trans (CStarRing.norm_le_one_of_mem_unitary hV)
+  simpa [V, ← CStarMatrix.ofMatrix_eq_ofMatrixStarAlgEquiv] using hentry
 
 open Matrix
 
@@ -267,6 +285,19 @@ lemma ofMatrix_symm_mul {m k : Type*} [Fintype n] [Mul A] [AddCommMonoid A]
 @[simp]
 lemma ofMatrix_symm_conjTranspose {m : Type*} [Star A] (M : CStarMatrix m n A) :
     ofMatrix.symm M.conjTranspose = (ofMatrix.symm M)ᴴ := (rfl)
+
+/-- `CStarMatrix.ofMatrix` respects multiplication of rectangular matrices. As in Mathlib's
+`CStarMatrix.of_add_of`, the simp-normal form has `ofMatrix` on the outside. -/
+@[simp]
+lemma of_mul_of {m k : Type*} [Fintype n] [Mul A] [AddCommMonoid A]
+    (M : Matrix m n A) (N : Matrix n k A) :
+    ofMatrix M * ofMatrix N = ofMatrix (M * N) := (rfl)
+
+/-- `CStarMatrix.ofMatrix` preserves the conjugate transpose of rectangular matrices. The
+simp-normal form has `ofMatrix` on the outside. -/
+@[simp]
+lemma conjTranspose_of {m : Type*} [Star A] (M : Matrix m n A) :
+    (ofMatrix M).conjTranspose = ofMatrix Mᴴ := (rfl)
 
 /-- Reading a C⋆-matrix as an ordinary matrix sends `star` to the conjugate transpose. -/
 @[simp]

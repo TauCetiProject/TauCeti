@@ -13,8 +13,9 @@ public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Kernel.Basic
 
 A schematically dominant homomorphism of affine groups over a field carries the source center
 into the target center. This gives a restricted homomorphism of the represented centers,
-compatible with identity and composition. Dominance is essential: an arbitrary subgroup's
-center need not be central in the ambient group.
+compatible with identity and composition. The corresponding statement for central points is
+`TauCeti.HopfAlgebra.IsCentralPoint.mapDomain_of_injective`. Dominance is essential: an arbitrary
+subgroup's center need not be central in the ambient group.
 
 Consequently, a dominant homomorphism with central kernel and centerless target has kernel
 equal to the full scheme-theoretic source center. In particular, a central isogeny onto an
@@ -34,7 +35,7 @@ public section
 
 open _root_.CommHopfAlgCat
 
-open CategoryTheory
+open CategoryTheory WithConv
 
 namespace TauCeti.CommHopfAlgCat
 
