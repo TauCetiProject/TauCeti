@@ -8,6 +8,7 @@ module
 public import Mathlib.RingTheory.LocalRing.MaximalIdeal.Basic
 public import Mathlib.RingTheory.PowerSeries.Basic
 import Mathlib.Tactic.LinearCombination
+import TauCeti.RingTheory.PowerSeries.Basic
 import TauCeti.RingTheory.PowerSeries.Dvd
 
 /-!
@@ -46,11 +47,9 @@ theorem eq_of_mul_rescale_eq_mul {R : Type*} [CommRing R] {a : R} {A B F G : R�
       -- In degree `n + 1` only the constant coefficients of `A` and `B` meet a nonzero coefficient.
       have hcoeff (D E : R⟦X⟧) (hE : ∀ j < n + 1, coeff j E = 0) :
           coeff (n + 1) (D * E) = constantCoeff D * coeff (n + 1) E := by
-        rw [coeff_mul, Finset.sum_eq_single (0, n + 1), coeff_zero_eq_constantCoeff]
-        · rintro ⟨i, j⟩ hij hne
-          rw [Finset.mem_antidiagonal] at hij
-          rw [hE j (by grind), mul_zero]
-        · simp
+        rw [coeff_succ_mul_eq_add_sum, coeff_zero_eq_constantCoeff_apply, Finset.sum_eq_zero,
+          add_zero]
+        exact fun j hj ↦ by rw [hE j (Finset.mem_range.mp hj), mul_zero]
       have hn := congrArg (coeff (n + 1)) hE
       rw [hcoeff B _ fun j hj ↦ by rw [ih j hj, map_zero],
         hcoeff A _ fun j hj ↦ by rw [coeff_rescale, ih j hj, map_zero, mul_zero],

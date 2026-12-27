@@ -12,6 +12,7 @@ public import TauCeti.FieldTheory.FunctionField.Zeta.Basic
 import TauCeti.Data.Finsupp.Weight
 import TauCeti.FieldTheory.FunctionField.Place.BoundedDegree
 import TauCeti.FieldTheory.FunctionField.Place.Degree
+import TauCeti.RingTheory.PowerSeries.EulerTransform
 import TauCeti.RingTheory.PowerSeries.InvOneSubPow
 import TauCeti.RingTheory.PowerSeries.PiTopology
 import TauCeti.RingTheory.PowerSeries.PiTopology.Rescale
@@ -231,8 +232,7 @@ theorem torsionMassSeries_eq_mul (hF : IsFunctionField k F) :
     (WithPiTopology.continuous_coe_rescale r))).congr_fun fun P ↦ ?_)
   have hd : P.degree ≠ 0 := Nat.one_le_iff_ne_zero.mp (P.one_le_degree_of_isFunctionField hF)
   have hinv : expand P.degree hd (↑(invOneSubPow ℚ 1) : ℚ⟦X⟧) * (1 - X ^ P.degree) = 1 := by
-    have h := congrArg (expand P.degree hd) (invOneSubPow ℚ 1).val_inv
-    rwa [invOneSubPow_inv_eq_one_sub_pow, pow_one, map_mul, map_sub, map_one, expand_X] at h
+    simpa using expand_invOneSubPow_zpow_natCast_mul_one_sub_X_pow_pow (R := ℚ) P.degree hd 1
   -- At `P` this is the dilation equation of the local factor of `M`.
   simp only [Function.comp_apply]
   rw [map_expand, map_invOneSubPow, rescale_expand_rescale_qPochhammerInvSeries (fun n ↦
