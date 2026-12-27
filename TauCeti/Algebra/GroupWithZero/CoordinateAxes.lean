@@ -174,6 +174,19 @@ theorem X_pow_ne_zero (i : ι) (n : ℕ) : X i ^ n ≠ 0 := by
   | zero => rw [pow_zero]; exact one_ne_zero
   | succ n => rw [← powSucc_eq]; exact powSucc_ne_zero i n
 
+/-- The product of two positive powers of coordinates. -/
+theorem X_pow_succ_mul_X_pow_succ (i j : ι) (m n : ℕ) :
+    X i ^ (m + 1) * X j ^ (n + 1) = if i = j then X i ^ (m + n + 2) else 0 := by
+  rw [← powSucc_eq, ← powSucc_eq, powSucc_mul_powSucc, powSucc_eq]
+
+/-- An element other than `0` and `1` is a positive power of a coordinate. -/
+theorem exists_eq_X_pow_succ {a : CoordinateAxesMonoid ι} (h₀ : a ≠ 0) (h₁ : a ≠ 1) :
+    ∃ i n, a = X i ^ (n + 1) := by
+  cases a with
+  | zero => exact absurd rfl h₀
+  | one => exact absurd rfl h₁
+  | X_pow_succ i n => exact ⟨i, n, rfl⟩
+
 section Lift
 
 variable {M₀ : Type*} [MonoidWithZero M₀]
@@ -272,6 +285,23 @@ theorem word_eq_zero_iff {a : CoordinateAxesMonoid ι} (ha : a ≠ 0) : word a =
       simpa using congrArg FreeAddMonoid.toList h
     refine iff_of_false h fun h' ↦ h ?_
     rw [h', PointedMonoidWeight.map_one]
+
+/-- A product is nonzero exactly when its factors are nonzero and the letters in the word of the one
+are equal to those in the word of the other. -/
+theorem mul_ne_zero_iff_forall_mem_word {a b : CoordinateAxesMonoid ι} :
+    a * b ≠ 0 ↔ a ≠ 0 ∧ b ≠ 0 ∧ ∀ i ∈ (word a).toList, ∀ j ∈ (word b).toList, i = j := by
+  cases a <;> cases b <;> simp [X_pow_succ_mul_X_pow_succ, List.mem_replicate]
+
+/-- If the products of consecutive factors of `a * (b * c)` are nonzero and the middle factor is not
+`1`, then the product is nonzero. -/
+theorem mul_mul_ne_zero {a b c : CoordinateAxesMonoid ι} (hab : a * b ≠ 0) (hb : b ≠ 1)
+    (hbc : b * c ≠ 0) : a * (b * c) ≠ 0 := by
+  obtain ⟨i, n, rfl⟩ := exists_eq_X_pow_succ (right_ne_zero_of_mul hab) hb
+  simp only [mul_ne_zero_iff_forall_mem_word, word.map_mul hbc] at *
+  simp only [word_X_pow, FreeAddMonoid.toList_nsmul, FreeAddMonoid.toList_of,
+    List.flatten_replicate_singleton, List.mem_replicate, FreeAddMonoid.toList_add,
+    List.mem_append] at *
+  grind
 
 end Word
 
