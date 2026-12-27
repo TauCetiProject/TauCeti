@@ -20,14 +20,14 @@ import TauCeti.Topology.Order.Grid
 # Bounded good integrators are locally quasimartingales
 
 Let `Y` be a bounded process with right-continuous paths and values in a real Hilbert space `H`,
-adapted to a right-continuous filtration. Suppose that the elementary integrals `(V ●L Y) T` of the
-simple processes `V` with values in the unit ball of the dual of `H` exceed a constant `C₀` with
-probability at most `ε`, for one `C₀` which serves all `V`. Then `Y` is a quasimartingale once
-stopped at `ρ ∧ T`, for a stopping time `ρ` which is at most `T` with probability at most `5 ε`
-(`TauCeti.exists_isStoppingTime_isQuasimartingale`). A bound in probability on the elementary
-integrals becomes a bound in expectation, at the cost of stopping. This is Theorem 2.1 of Beiglböck
-and Siorpaes, and the main step of their proof of the Bichteler–Dellacherie theorem: good
-integrators are semimartingales.
+adapted to a right-continuous filtration. Suppose that `P(‖(V ●L Y) T‖ ≥ C₀) ≤ ε` for the elementary
+integrals `(V ●L Y) T` of all simple processes `V` with values in the unit ball of the dual of `H`,
+with one constant `C₀` which serves all `V`. Then `Y` is a quasimartingale once stopped at `ρ ∧ T`,
+for a stopping time `ρ` with `P(ρ ≤ T) ≤ 5 ε`
+(`MeasureTheory.StronglyAdapted.exists_isStoppingTime_isQuasimartingale`). A bound in probability on
+the elementary integrals becomes a bound in expectation, at the cost of stopping. This is Theorem
+2.1 of Beiglböck and Siorpaes, and the main step of their proof of the Bichteler–Dellacherie
+theorem: good integrators are semimartingales.
 
 The proof goes through the mean variation `stoppedMeanVariation Y 𝓕 P G ρ` of `Y` before `ρ` along
 finite sets `G` of times, in three steps.
@@ -42,17 +42,18 @@ finite sets `G` of times, in three steps.
   mean variation along `D n` is controlled by the one along the finer grid `D k`, it is bounded
   before `ρ` along every `D n`.
 * A process with bounded mean variation before `ρ` along the grids `D n` is a quasimartingale once
-  stopped at `ρ ∧ T` (`TauCeti.isQuasimartingale_stoppedProcess_of_stoppedMeanVariation_le`), since
-  by right continuity the simple processes with endpoints in the grids suffice to test the
+  stopped at `ρ ∧ T`
+  (`MeasureTheory.StronglyAdapted.isQuasimartingale_stoppedProcess_of_stoppedMeanVariation_le`),
+  since by right continuity the simple processes with endpoints in the grids suffice to test the
   quasimartingale property. This step holds in every Banach space.
 
 ## Main statements
 
-* `TauCeti.isQuasimartingale_stoppedProcess_of_stoppedMeanVariation_le`: a bounded right-continuous
-  process with bounded mean variation before `ρ` along exhausting grids of `[⊥, T]` is a
-  quasimartingale once stopped at `ρ ∧ T`.
-* `TauCeti.exists_isStoppingTime_isQuasimartingale`: Theorem 2.1 of Beiglböck–Siorpaes, for
-  processes with values in a Hilbert space.
+* `MeasureTheory.StronglyAdapted.isQuasimartingale_stoppedProcess_of_stoppedMeanVariation_le`: a
+  bounded right-continuous process with bounded mean variation before `ρ` along exhausting grids of
+  `[⊥, T]` is a quasimartingale once stopped at `ρ ∧ T`.
+* `MeasureTheory.StronglyAdapted.exists_isStoppingTime_isQuasimartingale`: Theorem 2.1 of
+  Beiglböck–Siorpaes, for processes with values in a Hilbert space.
 
 ## References
 
@@ -83,7 +84,8 @@ with right-continuous paths in a Banach space, bounded on `[⊥, T]`, and let `D
 of `[⊥, T]` containing `T`, such that every interval `[t, b)` with `t ≤ T` contains a point of `D n`
 for `n` large; see `TauCeti.exists_grids`. If the mean variation of `Y` before the stopping time `ρ`
 along `D n` is bounded uniformly in `n`, then `Y` stopped at `ρ ∧ T` is a quasimartingale. -/
-theorem isQuasimartingale_stoppedProcess_of_stoppedMeanVariation_le
+theorem
+    _root_.MeasureTheory.StronglyAdapted.isQuasimartingale_stoppedProcess_of_stoppedMeanVariation_le
     [LinearOrder ι] [OrderBot ι] [TopologicalSpace ι] [OrderTopology ι]
     [SecondCountableTopology ι] {𝓕 : Filtration ι mΩ} (hY : StronglyAdapted 𝓕 Y)
     (hYK : ∀ᵐ ω ∂P, ∀ t ≤ T, ‖Y t ω‖ ≤ K) (hY_rc : ∀ ω, IsRightContinuous (Y · ω))
@@ -133,8 +135,9 @@ right-continuous filtration and bounded on `[⊥, T]`. Suppose that for every si
 values in the unit ball of the dual, the elementary integral `(V ●L Y) T` has norm at least `C₀` on
 a set of measure at most `ε`. Then there is a stopping time `ρ`, with `ρ ≤ T` on a set of measure at
 most `5 ε`, such that `Y` stopped at `ρ ∧ T` is a quasimartingale. -/
-theorem exists_isStoppingTime_isQuasimartingale [SecondCountableTopology ι] {H : Type*}
-    [NormedAddCommGroup H] [InnerProductSpace ℝ H] [CompleteSpace H] {Y : ι → Ω → H}
+theorem _root_.MeasureTheory.StronglyAdapted.exists_isStoppingTime_isQuasimartingale
+    [SecondCountableTopology ι] {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℝ H]
+    [CompleteSpace H] {Y : ι → Ω → H}
     (hY : StronglyAdapted 𝓕 Y) (hYK : ∀ᵐ ω ∂P, ∀ t ≤ T, ‖Y t ω‖ ≤ K)
     (hY_rc : ∀ ω, IsRightContinuous (Y · ω)) {C₀ : ℝ}
     (hε : ∀ V : SimpleProcess (H →L[ℝ] ℝ) 𝓕, (∀ t ω, ‖V t ω‖ ≤ 1) →
@@ -156,6 +159,6 @@ theorem exists_isStoppingTime_isQuasimartingale [SecondCountableTopology ι] {H 
     (fun n s _ ↦ ((hY s).mono (𝓕.le s)).aestronglyMeasurable) (le_max_right K 0) hYK' hD_mono hDT
     hρs (fun n ↦ (measure_mono (hρsT n)).trans (hρsP n)) hρsC
   exact ⟨ρ, hρ, hρP,
-    isQuasimartingale_stoppedProcess_of_stoppedMeanVariation_le hY hYK hY_rc hDT hTD hD hρ hρC⟩
+    hY.isQuasimartingale_stoppedProcess_of_stoppedMeanVariation_le hYK hY_rc hDT hTD hD hρ hρC⟩
 
 end TauCeti
