@@ -19,6 +19,7 @@ import TauCeti.Analysis.SpecialFunctions.Pow.MoranEquation
 import TauCeti.Topology.MetricSpace.IteratedFunctionSystem.DimensionUpperBound
 import TauCeti.Topology.MetricSpace.IteratedFunctionSystem.Hutchinson
 import TauCeti.Topology.MetricSpace.IteratedFunctionSystem.Similarity.HausdorffDimension
+import TauCeti.Topology.MetricSpace.IteratedFunctionSystem.Similarity.Midpoint
 
 /-!
 # The dimensions of the Sierpiński simplex
@@ -45,9 +46,9 @@ box-counting dimensions equal `log N / log 2`, where `N` is the number of vertic
 ## Implementation notes
 
 The maps `x ↦ midpoint ℝ (a i) x` form a similarity system with every ratio `1/2` on every real
-normed space, and `log N / log 2` solves its Moran equation `N · 2 ^ (-s) = 1`. The space `E` may
-be infinite-dimensional, so the theorem of Moran and Hutchinson
-(`TauCeti.IFS.IsAttractor.dimH_eq_of_openSetCondition`) is applied in the vector span
+normed space (`TauCeti.midpointIFS`), and `log N / log 2` solves its Moran equation
+`N · 2 ^ (-s) = 1`. The space `E` may be infinite-dimensional, so the theorem of Moran and
+Hutchinson (`TauCeti.IFS.IsAttractor.dimH_eq_of_openSetCondition`) is applied in the vector span
 `V = vectorSpan ℝ (range v)` instead. Fix a vertex `v i₀`. The isometry `x ↦ x + v i₀` from `V`
 to `E` sends the points `v i - v i₀` of `V` to the vertices and intertwines the two midpoint
 systems, so it maps the attractor of the system on the complete space `V` onto an attractor in
@@ -81,29 +82,6 @@ variable {ι E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 
 /-! ### The midpoint system -/
 
-/-- The similarity system of the maps `x ↦ midpoint ℝ (a i) x`, with every ratio `1/2`. -/
-private noncomputable def midpointIFS (a : ι → E) : IFS ι E where
-  toFun i := midpoint ℝ (a i)
-  ratio _ := 2⁻¹
-  ratio_pos _ := by norm_num
-  ratio_lt_one _ := by norm_num
-  lipschitz i := LipschitzWith.of_dist_le_mul fun x y ↦ by
-    rw [← homothety_one_half, ← homothety_one_half, dist_homothety]
-    norm_num
-
-private theorem midpointIFS_apply (a : ι → E) (i : ι) (x : E) :
-    midpointIFS a i x = midpoint ℝ (a i) x :=
-  rfl
-
-private theorem midpointIFS_ratio (a : ι → E) (i : ι) : (midpointIFS a).ratio i = 2⁻¹ :=
-  rfl
-
-private theorem isSimilarity_midpointIFS (a : ι → E) : (midpointIFS a).IsSimilarity where
-  dist_image i x y := by
-    rw [midpointIFS_apply, midpointIFS_apply, midpointIFS_ratio, ← homothety_one_half,
-      ← homothety_one_half, dist_homothety]
-    norm_num
-
 /-- The exponent `log N / log 2` solves the Moran equation `N · 2 ^ (-s) = 1` of the midpoint
 system with `N` maps. -/
 private theorem sum_midpointIFS_ratio_rpow [Fintype ι] [Nonempty ι] (a : ι → E) :
@@ -112,11 +90,11 @@ private theorem sum_midpointIFS_ratio_rpow [Fintype ι] [Nonempty ι] (a : ι �
     (midpointIFS_ratio a)]
   simp
 
-/-- For an affine basis `b` of a finite-dimensional real normed space, the midpoint system with
-the points of `b` satisfies the open set condition, with the set of points all of whose barycentric
-coordinates are positive. -/
+/-- For an affine basis `b` of a real normed space, the midpoint system with the points of `b`
+satisfies the open set condition, with the set of points all of whose barycentric coordinates are
+positive. -/
 private theorem openSetCondition_midpointIFS [Finite ι] {V : Type*} [NormedAddCommGroup V]
-    [NormedSpace ℝ V] [FiniteDimensional ℝ V] (b : AffineBasis ι ℝ V) :
+    [NormedSpace ℝ V] (b : AffineBasis ι ℝ V) :
     (midpointIFS b).OpenSetCondition := by
   classical
   have := Fintype.ofFinite ι
@@ -132,13 +110,8 @@ private theorem openSetCondition_midpointIFS [Finite ι] {V : Type*} [NormedAddC
       have := hx j
       split_ifs <;> linarith
   refine IFS.openSetCondition_iff.2 ⟨{x | ∀ j, 0 < b.coord j x}, ?_, ?_, hmaps, ?_⟩
-  · rw [ofPred_forall]
-    exact isOpen_iInter_of_finite fun j ↦
-      isOpen_lt continuous_const (continuous_barycentric_coord b j)
-  · have := b.nonempty
-    refine ⟨Finset.univ.centroid ℝ b, fun j ↦ ?_⟩
-    rw [b.coord_apply_centroid (Finset.mem_univ j)]
-    exact inv_pos.2 (Nat.cast_pos.2 Finset.univ_nonempty.card_pos)
+  · exact b.interior_convexHull ▸ isOpen_interior
+  · exact ⟨_, b.interior_convexHull ▸ b.centroid_mem_interior_convexHull⟩
   · -- The image under the `i`-th map is where the `i`-th coordinate exceeds `1/2`, and the
     -- coordinates of a point sum to `1`.
     refine fun i j hij ↦ disjoint_left.2 ?_
@@ -150,11 +123,8 @@ private theorem openSetCondition_midpointIFS [Finite ι] {V : Type*} [NormedAddC
     have hj : 1 / 2 < b.coord j (midpointIFS b i x) := by
       simp only [← hxy, midpointIFS_apply, coord_midpoint, ↓reduceIte]
       linarith [hy j]
-    have hle : b.coord i (midpointIFS b i x) + b.coord j (midpointIFS b i x) ≤
-        ∑ k, b.coord k (midpointIFS b i x) := by
-      rw [← Finset.sum_pair hij (f := fun k ↦ b.coord k (midpointIFS b i x))]
-      exact Finset.sum_le_sum_of_subset_of_nonneg (Finset.subset_univ _)
-        fun k _ _ ↦ (hpos k).le
+    have hle := Finset.add_le_sum (f := fun k ↦ b.coord k (midpointIFS b i x))
+      (fun k _ ↦ (hpos k).le) (Finset.mem_univ i) (Finset.mem_univ j) hij
     linarith [b.sum_coord_apply_eq_one (midpointIFS b i x)]
 
 /-! ### Transfer to the vector span -/

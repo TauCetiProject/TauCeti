@@ -8,7 +8,7 @@ module
 public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import Mathlib.Analysis.Normed.Affine.AddTorsor
 public import Mathlib.LinearAlgebra.AffineSpace.MidpointZero
-public import TauCeti.Topology.MetricSpace.IteratedFunctionSystem.Similarity.Basic
+public import TauCeti.Topology.MetricSpace.IteratedFunctionSystem.Similarity.Midpoint
 
 /-!
 # Corner contractions of the Sierpiński gasket
@@ -98,29 +98,24 @@ theorem isFixedPt_cellMap (i : Fin 3) : Function.IsFixedPt (cellMap i) (corner i
 theorem cellMap_corner_comm (i j : Fin 3) : cellMap i (corner j) = cellMap j (corner i) := by
   simpa only [cellMap_apply] using midpoint_comm (R := ℝ) (corner i) (corner j)
 
-/-- The Sierpiński system: the three maps `cellMap i`, each with ratio `1 / 2`. -/
-def sierpinskiIFS : IFS (Fin 3) Plane where
-  toFun := cellMap
-  ratio _ := 1 / 2
-  ratio_pos _ := by norm_num
-  ratio_lt_one _ := by norm_num
-  lipschitz := lipschitzWith_cellMap
+/-- The Sierpiński system: the midpoint system of the three corners, whose maps are the cell maps
+`cellMap i`, each with ratio `1 / 2`. -/
+def sierpinskiIFS : IFS (Fin 3) Plane :=
+  midpointIFS corner
 
 /-- The maps of the Sierpiński system are the cell maps. -/
 @[simp]
 theorem sierpinskiIFS_apply (i : Fin 3) : sierpinskiIFS i = cellMap i :=
-  (rfl)
+  funext fun x ↦ (midpointIFS_apply corner i x).trans (cellMap_apply i x).symm
 
 /-- Every map of the Sierpiński system has ratio `1 / 2`. -/
 @[simp]
 theorem sierpinskiIFS_ratio (i : Fin 3) : sierpinskiIFS.ratio i = 1 / 2 :=
-  (rfl)
+  (midpointIFS_ratio corner i).trans (one_div 2).symm
 
 /-- The Sierpiński system is a similarity system with common ratio one half. -/
-theorem sierpinskiIFS_isSimilarity : sierpinskiIFS.IsSimilarity where
-  dist_image i x y := by
-    rw [sierpinskiIFS_apply, dist_cellMap, sierpinskiIFS_ratio]
-    simp [div_eq_mul_inv, mul_comm]
+theorem sierpinskiIFS_isSimilarity : sierpinskiIFS.IsSimilarity :=
+  isSimilarity_midpointIFS corner
 
 /-- A word of length `m` scales distances by `1 / 2 ^ m`. -/
 theorem dist_wordMap (w : List (Fin 3)) (x y : Plane) :
@@ -138,12 +133,13 @@ theorem wordMap_injective (w : List (Fin 3)) : Function.Injective (sierpinskiIFS
 @[simp]
 theorem wordMap_replicate_corner (m : ℕ) (i : Fin 3) :
     sierpinskiIFS.wordMap (List.replicate m i) (corner i) = corner i :=
-  (sierpinskiIFS.isFixedPt_wordMap_replicate (i := i) (isFixedPt_cellMap i) m).eq
+  (sierpinskiIFS.isFixedPt_wordMap_replicate (i := i) (x := corner i)
+    (by rw [sierpinskiIFS_apply]; exact isFixedPt_cellMap i) m).eq
 
 /-- Each corner lies in every attractor of the Sierpiński system, as the fixed point of its
 cell map. -/
 theorem corner_mem_of_isAttractor {K : Set Plane} (hK : sierpinskiIFS.IsAttractor K)
     (i : Fin 3) : corner i ∈ K :=
-  hK.mem_of_isFixedPt (i := i) (isFixedPt_cellMap i)
+  hK.mem_of_isFixedPt (i := i) (by rw [sierpinskiIFS_apply]; exact isFixedPt_cellMap i)
 
 end TauCeti.SierpinskiGasket

@@ -345,9 +345,7 @@ theorem image {Y : Type*} [MetricSpace Y] {G : IFS ι Y} (hK : F.IsAttractor K) 
   isCompact := hK.isCompact.image hf
   nonempty := hK.nonempty.image f
   iUnion_image_eq := calc
-    ⋃ i, G i '' (f '' K) = ⋃ i, f '' (F i '' K) := iUnion_congr fun i ↦ by
-      rw [image_image, image_image]
-      exact image_congr fun x _ ↦ (h i x).symm
+    ⋃ i, G i '' (f '' K) = ⋃ i, f '' (F i '' K) := iUnion_congr fun i ↦ ((h i).set_image K).symm
     _ = f '' K := by rw [← image_iUnion, hK.iUnion_image_eq]
 
 /-- If the `δ`-thickenings of the images `F i '' K` of an attractor `K` are pairwise disjoint,
