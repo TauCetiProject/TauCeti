@@ -14,7 +14,6 @@ import TauCeti.RepresentationTheory.Smooth.Hecke.Spherical.Basic
 import TauCeti.RepresentationTheory.Smooth.UOperator.Algebra
 import TauCeti.RingTheory.Artinian.CommutingSubalgebra
 import TauCeti.Topology.Algebra.RestrictedProduct.Commute
-import TauCeti.Topology.Algebra.RestrictedProduct.ProductLevel
 import TauCeti.Topology.Algebra.RestrictedProduct.TopologicalSpace
 
 /-!
@@ -200,13 +199,9 @@ private theorem exists_productLevel_invariants_ne_bot (hKo : ∀ i, IsOpen (K i 
   have : Fact (∀ i, IsOpen (K i : Set (G i))) := ⟨hKo⟩
   have : Nontrivial U := IsIrreducible.nontrivial (ρ := τ) inferInstance
   obtain ⟨u, hu⟩ := exists_ne (0 : U)
-  have ho := (IsSmooth.isOpen_stabilizer (ρ := τ) u).inter (isOpen_integralSubgroup K hKo)
-  obtain ⟨V, hVo, hVc, hVK, hV⟩ := exists_compactOpen_product_le hKo
-    ⟨τ.stabilizer u ⊓ integralSubgroup K, ho⟩ ((isCompact_integralSubgroup K hKc).of_isClosed_subset
-      (Subgroup.isClosed_of_isOpen _ ho) Set.inter_subset_right)
-  refine ⟨V, hVo, hVc, (integralSubgroupOf_le_integralSubgroup_iff K V).1 (hV.trans inf_le_right),
-    hVK, (Submodule.ne_bot_iff _).2 ⟨u, fun x ↦ ?_, hu⟩, ?_⟩
-  · exact mem_stabilizer.1 (hV x.property).1
+  obtain ⟨V, hVo, hVc, hVle, hVK, hV⟩ := exists_productLevel_le_stabilizer τ hKo hKc u
+  refine ⟨V, hVo, hVc, hVle, hVK, (Submodule.ne_bot_iff _).2 ⟨u, fun x ↦ ?_, hu⟩, ?_⟩
+  · exact mem_stabilizer.1 (hV x.property)
   · exact IsAdmissible.finite_invariants (ρ := τ) ⟨integralSubgroupOf K V,
       isOpen_integralSubgroupOf_of_eventually_le K V hVo (hVK.mono fun _ h ↦ h.ge)⟩
       (isCompact_integralSubgroupOf_of_eventually_le K V hVc (hVK.mono fun _ h ↦ h.le))

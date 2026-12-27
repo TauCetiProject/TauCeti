@@ -45,6 +45,8 @@ product.
 
 * `Representation.eventually_forall_mem_apply_eq`: a vector of a smooth representation is fixed by
   almost all `K i`.
+* `Representation.exists_productLevel_le_stabilizer`: a vector of a smooth representation is fixed
+  by a compact open product `∏ V i` with `V i ≤ K i`, and equality for almost all `i`.
 * `Representation.isAdmissible_toRepresentation_cyclicFactor`: admissibility of the cyclic factors.
 
 ## References
@@ -350,6 +352,24 @@ theorem apply_eq_of_mem_cyclicFactor {u : U} {i : ι} {y : Πʳ i, [G i, K i]} (
 
 variable [∀ i, TopologicalSpace (G i)] [∀ i, IsTopologicalGroup (G i)]
 
+omit [DecidableEq ι] in
+variable (τ) in
+/-- **A vector of a smooth representation of a restricted product of groups is fixed by a compact
+open product level** `∏ V i`, with `V i ≤ K i`, and equality for almost all `i`, if the reference
+subgroups `K i` are compact and open. -/
+theorem exists_productLevel_le_stabilizer [IsSmooth τ] (hKo : ∀ i, IsOpen (K i : Set (G i)))
+    (hKc : ∀ i, IsCompact (K i : Set (G i))) (u : U) :
+    ∃ V : ∀ i, Subgroup (G i), (∀ i, IsOpen (V i : Set (G i))) ∧
+      (∀ i, IsCompact (V i : Set (G i))) ∧ (∀ i, V i ≤ K i) ∧ (∀ᶠ i in cofinite, V i = K i) ∧
+      integralSubgroupOf K V ≤ τ.stabilizer u := by
+  have : Fact (∀ i, IsOpen (K i : Set (G i))) := ⟨hKo⟩
+  have ho := (IsSmooth.isOpen_stabilizer (ρ := τ) u).inter (isOpen_integralSubgroup K hKo)
+  obtain ⟨V, hVo, hVc, hVK, hV⟩ := exists_compactOpen_product_le hKo
+    ⟨τ.stabilizer u ⊓ integralSubgroup K, ho⟩ ((isCompact_integralSubgroup K hKc).of_isClosed_subset
+      (Subgroup.isClosed_of_isOpen _ ho) Set.inter_subset_right)
+  exact ⟨V, hVo, hVc, (integralSubgroupOf_le_integralSubgroup_iff K V).1 (hV.trans inf_le_right),
+    hVK, hV.trans inf_le_left⟩
+
 /-- For a compact open subgroup `J` of `G i`, the vectors of the cyclic factor at `i` fixed by `J`
 are all fixed by one compact open subgroup of the restricted product. -/
 private theorem exists_openSubgroup_apply_eq_of_mem_cyclicFactor [IsSmooth τ]
@@ -360,10 +380,7 @@ private theorem exists_openSubgroup_apply_eq_of_mem_cyclicFactor [IsSmooth τ]
         (∀ g ∈ J, τ (RestrictedProduct.mulSingle K i g) w = w) → ∀ x ∈ P, τ x w = w := by
   have : Fact (∀ i, IsOpen (K i : Set (G i))) := ⟨hKo⟩
   -- A compact open product level fixing `u`, in which we replace the factor at `i` by `J`.
-  have ho := (IsSmooth.isOpen_stabilizer (ρ := τ) u).inter (isOpen_integralSubgroup K hKo)
-  obtain ⟨V, hVo, hVc, hVK, hV⟩ := exists_compactOpen_product_le hKo
-    ⟨τ.stabilizer u ⊓ integralSubgroup K, ho⟩ ((isCompact_integralSubgroup K hKc).of_isClosed_subset
-      (Subgroup.isClosed_of_isOpen _ ho) Set.inter_subset_right)
+  obtain ⟨V, hVo, hVc, -, hVK, hV⟩ := exists_productLevel_le_stabilizer τ hKo hKc u
   let V' := Function.update V i (J : Subgroup (G i))
   have hV'K : ∀ᶠ j in cofinite, V' j = K j := by
     filter_upwards [hVK, (Set.finite_singleton i).compl_mem_cofinite] with j hj hji
@@ -383,7 +400,7 @@ private theorem exists_openSubgroup_apply_eq_of_mem_cyclicFactor [IsSmooth τ]
   have hx' (j : ι) : x j ∈ V' j := (mem_integralSubgroupOf K V' x).1 hx j
   obtain ⟨y, hyi, hy, hxy⟩ := RestrictedProduct.exists_eq_mul_mulSingle x i
   have hyu : τ y u = u := by
-    refine mem_stabilizer.1 (hV ((mem_integralSubgroupOf K V y).2 fun j ↦ ?_)).1
+    refine mem_stabilizer.1 (hV ((mem_integralSubgroupOf K V y).2 fun j ↦ ?_))
     obtain rfl | hij := eq_or_ne j i
     · exact hyi ▸ (V j).one_mem
     · simpa [V', hij, hy j hij] using hx' j
