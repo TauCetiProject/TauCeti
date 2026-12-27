@@ -67,9 +67,9 @@ is `K` (`pHilbertClassField_zero`, `pHilbertClassField_one`).
   lies in `pHilbertClassField p K` exactly when its degree is a power of `p`.
 * `TauCeti.ClassFieldTheory.nonempty_algHom_pHilbertClassField`: every finite abelian
   `p`-extension of `K` unramified at every place embeds into `pHilbertClassField p K`.
-* `TauCeti.ClassFieldTheory.monoidHom_apply_eq_one_of_inertia_le_ker_of_forall_apply_eq`: for odd `p`,
-  a homomorphism from `Gal(L/K)` to an abelian group, with values of `p`-power order and trivial on
-  all inertia groups, factors through the `p`-Hilbert class field.
+* `TauCeti.ClassFieldTheory.monoidHom_apply_eq_one_of_inertia_le_ker_of_forall_apply_eq`: for odd
+  `p`, a homomorphism from `Gal(L/K)` to an abelian group, with values of `p`-power order and
+  trivial on all inertia groups, factors through the `p`-Hilbert class field.
 * `TauCeti.ClassFieldTheory.ncard_primesOver_pHilbertClassField_eq_finrank_of_isPrincipal`:
   principal primes split completely in the `p`-Hilbert class field.
 * `RingEquiv.apply_mem_pHilbertClassField_iff`: a ring automorphism of `H` restricting to an
@@ -355,8 +355,8 @@ an odd number and `L/K` a finite Galois extension containing the `p`-Hilbert cla
 A homomorphism from `Gal(L/K)` to an abelian group whose values have `p`-power order and which is
 trivial on every inertia group is trivial on `Gal(L/H)`. -/
 theorem monoidHom_apply_eq_one_of_inertia_le_ker_of_forall_apply_eq {H L : Type*} [Field H]
-    [Algebra K H] (e : pHilbertClassField p K ≃ₐ[K] H) [Field L] [NumberField L] [Algebra K L] [Algebra H L]
-    [IsScalarTower K H L] [IsGalois K L] (hodd : Odd p) {A : Type*} [CommGroup A]
+    [Algebra K H] (e : pHilbertClassField p K ≃ₐ[K] H) [Field L] [NumberField L] [Algebra K L]
+    [Algebra H L] [IsScalarTower K H L] [IsGalois K L] (hodd : Odd p) {A : Type*} [CommGroup A]
     (φ : Gal(L/K) →* A) (hφ : ∀ σ, ∃ k, φ σ ^ p ^ k = 1)
     (hinertia : ∀ w : IsDedekindDomain.HeightOneSpectrum (𝓞 L), w.asIdeal.inertia Gal(L/K) ≤ φ.ker)
     {σ : Gal(L/K)} (hσ : ∀ x : H, σ (algebraMap H L x) = algebraMap H L x) : φ σ = 1 := by
