@@ -29,8 +29,6 @@ are the Pfaffians `pf [K (yᵢ, yⱼ)]` at `k` points. The probability that no p
 
 * `TauCeti.fredholmPfaffian_restrict`, `TauCeti.fredholmPfaffian_eq_sum_range`: the Fredholm
   Pfaffian on a set, and as a finite sum when the Pfaffians vanish at more than `n` points.
-* `TauCeti.IsPfaffianProjectionKernel.kernelPfaffian_nonneg`: nonnegativity of the Pfaffians at
-  fewer points.
 * `TauCeti.IsPfaffianProjectionKernel.isConsistentDensity`: the Pfaffians of `K` are the
   correlation functions of the ensemble.
 * `TauCeti.IsConsistentDensity.measureReal_particleCount_eq_zero_eq_fredholmPfaffian`: gap
@@ -98,32 +96,6 @@ theorem fredholmPfaffian_zero_measure {𝕜 : Type*} [RCLike 𝕜]
     simp [this]
 
 namespace IsPfaffianProjectionKernel
-
-/-- If the Pfaffians of a Pfaffian projection kernel of rank `n` are nonnegative at `n` points,
-they are nonnegative at `k ≤ n` points. -/
-theorem kernelPfaffian_nonneg (hK : IsPfaffianProjectionKernel K μ n)
-    (hn : ∀ x : Fin n → E, 0 ≤ kernelPfaffian K x) {k : ℕ} (hk : k ≤ n) (x : Fin k → E) :
-    0 ≤ kernelPfaffian K x := by
-  induction hk using Nat.decreasingInduction with
-  | self => exact hn x
-  | of_succ k hk ih =>
-    have h : 0 ≤ ∫ z, kernelPfaffian K (Fin.snoc x z : Fin (k + 1) → E) ∂μ :=
-      integral_nonneg fun z ↦ ih _
-    rw [hK.integral_kernelPfaffian_snoc x] at h
-    exact nonneg_of_mul_nonneg_right h (sub_pos.2 (Nat.cast_lt.2 hk))
-
-/-- Gaudin's lemma for the nonnegative Pfaffians of a Pfaffian projection kernel, as an identity
-of `ℝ≥0∞`-valued integrals. -/
-theorem lintegral_ofReal_kernelPfaffian_snoc (hK : IsPfaffianProjectionKernel K μ n)
-    (hn : ∀ x : Fin n → E, 0 ≤ kernelPfaffian K x)
-    (h0 : ∀ k > n, ∀ x : Fin k → E, kernelPfaffian K x = 0) {k : ℕ} (x : Fin k → E) :
-    ∫⁻ z, ENNReal.ofReal (kernelPfaffian K (Fin.snoc x z : Fin (k + 1) → E)) ∂μ =
-      (n - k : ℕ) * ENNReal.ofReal (kernelPfaffian K x) := by
-  rcases lt_or_ge k n with hk | hk
-  · rw [← ofReal_integral_eq_lintegral_ofReal (hK.integrable_kernelPfaffian_snoc x)
-      (.of_forall fun z ↦ hK.kernelPfaffian_nonneg hn hk _), hK.integral_kernelPfaffian_snoc x,
-      ← Nat.cast_sub hk.le, ENNReal.ofReal_mul (Nat.cast_nonneg _), ENNReal.ofReal_natCast]
-  · simp [Nat.sub_eq_zero_of_le hk, h0 (k + 1) (by omega)]
 
 /-- **The correlation functions of a finite Pfaffian ensemble.** Let `K` be a measurable Pfaffian
 projection kernel of rank `n` whose Pfaffians at `n` points are nonnegative and whose Pfaffians at

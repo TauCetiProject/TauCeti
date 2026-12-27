@@ -8,7 +8,7 @@ module
 public import Mathlib.Basic.Sign.Basic
 public import Mathlib.LinearAlgebra.Vandermonde
 public import TauCeti.LinearAlgebra.Matrix.Pfaffian.Basic
-import Mathlib.Algebra.Order.Ring.GeomSum
+import Mathlib.Algebra.Ring.GeomSum
 import Mathlib.Data.Fin.Tuple.Sort
 import TauCeti.LinearAlgebra.Matrix.Pfaffian.Determinant
 import TauCeti.LinearAlgebra.Vandermonde

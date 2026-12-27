@@ -38,6 +38,10 @@ right entry of `S(x, y)`, the other three being zero.
 ## Main results
 
 * `TauCeti.IsPfaffianProjectionKernel.integral_kernelPfaffian_snoc`: Gaudin's lemma.
+* `TauCeti.IsPfaffianProjectionKernel.kernelPfaffian_nonneg`: nonnegativity of the Pfaffians at
+  fewer points.
+* `TauCeti.IsPfaffianProjectionKernel.lintegral_ofReal_kernelPfaffian_snoc`: Gaudin's lemma for
+  nonnegative Pfaffians, with values in `ℝ≥0∞`.
 * `TauCeti.IsPfaffianProjectionKernel.integral_kernelPfaffian`: the total masses of the Pfaffians.
 * `TauCeti.measurable_kernelPfaffian`: measurability of the Pfaffians in the points.
 * `TauCeti.isPfaffianProjectionKernel_finiteRankPairKernel`: the kernel of a finite family of
@@ -147,6 +151,34 @@ theorem integral_kernelPfaffian_snoc (hK : IsPfaffianProjectionKernel K μ n) (x
   rw [← (toLex : Fin k × Fin 2 ≃ Fin k ×ₗ Fin 2).sum_comp, Fintype.sum_prod_type]
   simp
   ring
+
+/-- If the Pfaffians of a Pfaffian projection kernel of rank `n` are nonnegative at `n` points,
+they are nonnegative at `k ≤ n` points. -/
+theorem kernelPfaffian_nonneg {K : E → E → Matrix (Fin 2) (Fin 2) ℝ}
+    (hK : IsPfaffianProjectionKernel K μ n)
+    (hn : ∀ x : Fin n → E, 0 ≤ kernelPfaffian K x) (hk : k ≤ n) (x : Fin k → E) :
+    0 ≤ kernelPfaffian K x := by
+  induction hk using Nat.decreasingInduction with
+  | self => exact hn x
+  | of_succ k hk ih =>
+    have h : 0 ≤ ∫ z, kernelPfaffian K (Fin.snoc x z : Fin (k + 1) → E) ∂μ :=
+      integral_nonneg fun z ↦ ih _
+    rw [hK.integral_kernelPfaffian_snoc x] at h
+    exact nonneg_of_mul_nonneg_right h (sub_pos.2 (Nat.cast_lt.2 hk))
+
+/-- Gaudin's lemma for the nonnegative Pfaffians of a Pfaffian projection kernel, as an identity
+of `ℝ≥0∞`-valued integrals. -/
+theorem lintegral_ofReal_kernelPfaffian_snoc {K : E → E → Matrix (Fin 2) (Fin 2) ℝ}
+    (hK : IsPfaffianProjectionKernel K μ n)
+    (hn : ∀ x : Fin n → E, 0 ≤ kernelPfaffian K x)
+    (h0 : ∀ k > n, ∀ x : Fin k → E, kernelPfaffian K x = 0) (x : Fin k → E) :
+    ∫⁻ z, ENNReal.ofReal (kernelPfaffian K (Fin.snoc x z : Fin (k + 1) → E)) ∂μ =
+      (n - k : ℕ) * ENNReal.ofReal (kernelPfaffian K x) := by
+  rcases lt_or_ge k n with hk | hk
+  · rw [← ofReal_integral_eq_lintegral_ofReal (hK.integrable_kernelPfaffian_snoc x)
+      (.of_forall fun z ↦ hK.kernelPfaffian_nonneg hn hk _), hK.integral_kernelPfaffian_snoc x,
+      ← Nat.cast_sub hk.le, ENNReal.ofReal_mul (Nat.cast_nonneg _), ENNReal.ofReal_natCast]
+  · simp [Nat.sub_eq_zero_of_le hk, h0 (k + 1) (by omega)]
 
 /-- If the Pfaffian of a Pfaffian projection kernel of rank `n` is integrable at `n` points, it is
 integrable at `k ≤ n` points. -/
