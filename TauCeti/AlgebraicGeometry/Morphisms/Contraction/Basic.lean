@@ -9,7 +9,9 @@ public import Mathlib.AlgebraicGeometry.Morphisms.Flat
 public import Mathlib.AlgebraicGeometry.Morphisms.Proper
 public import Mathlib.AlgebraicGeometry.Morphisms.SchemeTheoreticallyDominant
 public import TauCeti.AlgebraicGeometry.Morphisms.Epi
+import TauCeti.AlgebraicGeometry.Morphisms.Affine.Pullback
 import TauCeti.AlgebraicGeometry.Morphisms.Flat.StructureSheaf
+import TauCeti.AlgebraicGeometry.SchemeTheoreticImage.Basic
 
 /-!
 # Contractions of schemes
@@ -19,7 +21,8 @@ A contraction is a proper morphism `f : X ⟶ Y` whose canonical map
 In particular this is not a condition only on global functions or on the underlying fibres.
 
 Contractions are surjective epimorphisms, compose, and remain contractions after flat base change.
-An affine contraction is an isomorphism. No Noetherianity,
+An affine contraction is an isomorphism, and a morphism to a scheme affine over the base descends
+along every contraction (`IsContraction.existsUnique_comp_eq_of_isAffineHom`). No Noetherianity,
 reducedness or connectedness assumptions on either scheme are needed for these results.
 These elementary properties provide the cancellation and locality needed when descending maps
 along contractions. Descent of a map constant on fibres can use
@@ -94,6 +97,37 @@ instance pullback_snd (f : X ⟶ Y) (g : Z ⟶ Y) [IsContraction f] [Flat g] :
     IsContraction (pullback.snd f g) where
   toIsProper := inferInstance
   isIso_app U := isIso_app_pullback_snd_of_flat f g (fun V ↦ isIso_app V.val) U
+
+/-- **Morphisms to a scheme affine over the base descend along a contraction.** Let `f : X ⟶ Y` be a
+contraction, `p : Y ⟶ S` a morphism and `q : Z ⟶ S` an affine one. Every morphism `g : X ⟶ Z` over
+`S` factors uniquely through `f`, because `X` and `Y` have the same functions over every open
+of `Y`. -/
+theorem existsUnique_comp_eq_of_isAffineHom {S : Scheme.{u}} (f : X ⟶ Y)
+    [IsContraction f] (p : Y ⟶ S) (q : Z ⟶ S) [IsAffineHom q] (g : X ⟶ Z)
+    (hg : f ≫ p = g ≫ q) : ∃! h : Y ⟶ Z, f ≫ h = g := by
+  let φ := pullback.lift f g hg
+  let π := φ.imageι ≫ pullback.fst p q
+  have hφ : φ.toImage ≫ π = f := by simp [π, φ]
+  have : QuasiCompact (φ ≫ pullback.fst p q) := by simp only [φ, pullback.lift_fst]; infer_instance
+  have : QuasiCompact φ := .of_comp φ (pullback.fst p q)
+  have : IsAffineHom (pullback.fst p q) :=
+    MorphismProperty.of_isPullback (IsPullback.of_hasPullback p q).flip inferInstance
+  have : IsAffineHom π := inferInstanceAs (IsAffineHom (φ.imageι ≫ pullback.fst p q))
+  have : IsIso π := isIso_of_forall_isIso_app_preimage π (𝟙 Y) fun U ↦ by
+    have key : IsIso (π.app U ≫ φ.toImage.app (π ⁻¹ᵁ U)) := by
+      have h : IsIso ((φ.toImage ≫ π).app U) := by rw [hφ]; infer_instance
+      rwa [Scheme.Hom.comp_app] at h
+    have : Mono (φ.toImage.app (π ⁻¹ᵁ U)) :=
+      ConcreteCategory.mono_of_injective _ (φ.toImage.app_injective _)
+    have : IsSplitEpi (φ.toImage.app (π ⁻¹ᵁ U)) :=
+      .mk' ⟨inv (π.app U ≫ φ.toImage.app (π ⁻¹ᵁ U)) ≫ π.app U, by simp⟩
+    have : IsIso (φ.toImage.app (π ⁻¹ᵁ U)) := isIso_of_mono_of_isSplitEpi _
+    exact IsIso.of_isIso_comp_right (π.app U) (φ.toImage.app (π ⁻¹ᵁ U))
+  refine ⟨inv π ≫ φ.imageι ≫ pullback.snd p q, ?_, fun h hh ↦ ?_⟩
+  · rw [← hφ]
+    simp [φ]
+  · rw [← cancel_epi f, hh, ← hφ]
+    simp [φ]
 
 end IsContraction
 

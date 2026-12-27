@@ -1,0 +1,434 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.AlgebraicGeometry.Limits.GeometricPushout
+public import TauCeti.AlgebraicGeometry.LineBundle.Semiample.Basic
+public import TauCeti.AlgebraicGeometry.Morphisms.Contraction.Basic
+import TauCeti.AlgebraicGeometry.Cohomology.Ample
+import TauCeti.AlgebraicGeometry.Frobenius.Factorization
+import TauCeti.AlgebraicGeometry.Frobenius.Thickening
+import TauCeti.AlgebraicGeometry.IdealSheaf.MayerVietoris
+import TauCeti.AlgebraicGeometry.LineBundle.FrameTorsor.Frobenius
+import TauCeti.AlgebraicGeometry.Morphisms.UniversalHomeomorphism
+import TauCeti.AlgebraicGeometry.Noetherian
+import TauCeti.AlgebraicGeometry.Scheme.ToSpecZMod
+import TauCeti.AlgebraicGeometry.SchemeTheoreticImage.Basic
+import TauCeti.AlgebraicGeometry.VectorBundle.TotalSpace.ZeroSection
+import TauCeti.Topology.Category.TopCat.Pushout
+/-!
+# Gluing semiample line bundles along a union in positive characteristic
+
+Let `X` be a scheme of characteristic `p` which is the union of two closed subschemes `V₁` and `V₂`
+with intersection `T`, and let `b` be a line-bundle class on `X`. If `b` is semiample on `V₁` and on
+`V₂`, it need not be semiample on `X`. Keel's gluing theorem gives a condition: let `g : V₂ ⟶ Z` be
+the morphism defined by `b` on `V₂`, so that a power of `b` on `V₂` is the pullback of an ample
+class `a` on `Z`. If the fibres of `T ⟶ Z` are geometrically connected, then `b` is semiample as
+soon as it is semiample on `V₁`.
+
+Here the condition on fibres is stated through a factorization `T ⟶ W ⟶ Z` of the restriction of
+`g` to `T`, such as its Stein factorization: `c : T ⟶ W` is a contraction and `q : W ⟶ Z` is finite
+and universally injective. The union is allowed to be any geometric pushout.
+
+Some condition of this kind is necessary. Let `V₁` and `V₂` be two projective lines meeting in two
+points, and let `b` have degree zero on both. Then `b` is trivial on `V₁` and on `V₂`, and `Z` is a
+point, but `b` is semiample only if it is torsion, and `Pic⁰(X) = 𝔾ₘ`. Here `W` consists of two
+points. If the lines are instead tangent at one point then `W ⟶ Z` is universally injective, but
+`Pic⁰(X) = 𝔾ₐ`, which is torsion only in positive characteristic.
+
+**The proof.** Sections of a line bundle `L` over a morphism `Y ⟶ X` are regarded as morphisms from
+`Y` to the total space `𝕍(L)` over `X`. These can be glued along the pushout `X`. Suppose that `b`
+is the class of `L` and that `b` on `V₂` is the pullback of the class of `A` on `Z`.
+
+* A section `s` of `L` on `V₁` restricts to a morphism `T ⟶ 𝕍(A)` over `Z`. As `𝕍(A)` is affine
+  over `Z`, this descends along the contraction `c` to a morphism `W ⟶ 𝕍(A)`. The map from `W` to
+  its image in `Z` is a finite universal homeomorphism, so a power of the Frobenius of the image
+  factors through it. After composing with this power we obtain a section of `A ^ p ^ N` on the
+  image, which extends to `Z` for large `N` by Serre's vanishing theorem. Its pullback to `V₂` glues
+  with `s ^ p ^ N`. This gives sections of powers of `b` that generate at the points of `V₁`, and
+  also at the points of `V₂` which `g` maps into the image of `T`, because the glued sections are
+  pulled back from `Z` on `V₂`.
+* At the remaining points of `V₂` use a section of a power of `A` which vanishes on the image of
+  `T`. It is nilpotent on the scheme `T`, so some `p ^ N`-th power of it glues with the zero section
+  on `V₁`.
+
+## Main results
+
+All are in the namespace `TauCeti.AlgebraicGeometry.LineBundleClass`.
+
+* `isSemiample_iff_pullback_of_isGeometricPushout`: the gluing theorem for a geometric pushout.
+* `isSemiample_pullback_subschemeι_inf_iff`: the gluing theorem for the union `V(I ⊓ J)` of two
+  closed subschemes `V(I)` and `V(J)`.
+* `isSemiample_pullback_subschemeι_last_iff`: the gluing theorem for a finite union, obtained by
+  adding one closed subscheme at a time.
+
+For unions that are all of `X` up to nilpotents, combine these with
+`isSemiample_pullback_subschemeι_iff_of_isNilpotent`.
+
+## References
+
+* S. Keel, *Basepoint freeness for nef and big line bundles in positive characteristic*, Ann. of
+  Math. 149 (1999), 253–286, Section 2.
+* B. Bhatt and P. Scholze, *Projectivity of the Witt vector affine Grassmannian*, Invent. Math.
+  209 (2017), §8.4, where Keel's gluing theorem is applied to determinant line bundles.
+-/
+
+public section
+
+open CategoryTheory Limits MonoidalCategory Filter AlgebraicGeometry AlgebraicGeometry.Scheme
+
+universe u
+
+namespace TauCeti.AlgebraicGeometry
+
+/-! ### Gluing morphisms over a pushout
+
+In this section `d : D ⟶ Z` and `e : E ⟶ X` play the role of the total spaces of line bundles on `Z`
+and `X` whose pullbacks to `V₂` have the same total space `P`. -/
+
+section Gluing
+
+variable {T V₁ V₂ X Z W E D P : Scheme.{u}} {p : ℕ} [Fact p.Prime]
+  {j₁ : T ⟶ V₁} {j₂ : T ⟶ V₂} {i₁ : V₁ ⟶ X} {i₂ : V₂ ⟶ X} {g : V₂ ⟶ Z}
+  {e : E ⟶ X} {d : D ⟶ Z} {a : P ⟶ D} {l : P ⟶ E} {r : P ⟶ V₂}
+
+/-- A morphism `s : V₁ ⟶ E` over a power of Frobenius and a morphism `t : Z ⟶ D` over a power of
+Frobenius glue to a morphism from the pushout `X`, if `s` and `g ≫ t` agree on `T`. -/
+private theorem exists_glue (hpush : IsPushout j₁ j₂ i₁ i₂) (hX : (p : Γ(X, ⊤)) = 0)
+    (hZ : (p : Γ(Z, ⊤)) = 0) (hD : IsPullback a r d g) (hE : IsPullback l r e i₂) {N : ℕ}
+    {s : V₁ ⟶ E} (hs : s ≫ e = V₁.iterateFrobenius p (natCast_eq_zero_of_hom i₁ hX) N ≫ i₁)
+    {t : Z ⟶ D} (ht : t ≫ d = Z.iterateFrobenius p hZ N)
+    (m : T ⟶ P) (hml : m ≫ l = j₁ ≫ s) (hma : m ≫ a = j₂ ≫ g ≫ t)
+    (hmr : m ≫ r = j₂ ≫ V₂.iterateFrobenius p (natCast_eq_zero_of_hom i₂ hX) N) :
+    ∃ v : X ⟶ E, v ≫ e = X.iterateFrobenius p hX N ∧ i₁ ≫ v = s ∧
+      ∃ w : V₂ ⟶ P, w ≫ a = g ≫ t ∧ w ≫ l = i₂ ≫ v := by
+  let w := hD.lift (g ≫ t) (V₂.iterateFrobenius p (natCast_eq_zero_of_hom i₂ hX) N)
+    (by rw [Category.assoc, ht, iterateFrobenius_naturality])
+  have hwa : w ≫ a = g ≫ t := hD.lift_fst _ _ _
+  have hwr : w ≫ r = V₂.iterateFrobenius p (natCast_eq_zero_of_hom i₂ hX) N := hD.lift_snd _ _ _
+  have hm : j₂ ≫ w = m := hD.hom_ext (by rw [Category.assoc, hwa, hma])
+    (by rw [Category.assoc, hwr, hmr])
+  have hsw : j₁ ≫ s = j₂ ≫ w ≫ l := by rw [reassoc_of% hm, hml]
+  refine ⟨hpush.desc s (w ≫ l) hsw, ?_, hpush.inl_desc _ _ _, w, hwa, (hpush.inr_desc _ _ _).symm⟩
+  apply hpush.hom_ext
+  · rw [hpush.inl_desc_assoc, hs, iterateFrobenius_naturality]
+  · rw [hpush.inr_desc_assoc, Category.assoc, hE.w, reassoc_of% hwr, iterateFrobenius_naturality]
+
+/-- If a section `t` of `D` maps the image of `T` into the zero section, then after a power of
+Frobenius it glues with the zero section on `V₁`. -/
+private theorem exists_glue_zero [AlgebraicGeometry.IsNoetherian T] (hpush : IsPushout j₁ j₂ i₁ i₂)
+    (hX : (p : Γ(X, ⊤)) = 0) (hZ : (p : Γ(Z, ⊤)) = 0) (hD : IsPullback a r d g)
+    (hE : IsPullback l r e i₂)
+    {zD : Z ⟶ D} [IsClosedImmersion zD] (hzD : zD ≫ d = 𝟙 Z) {zE : X ⟶ E} (hzE : zE ≫ e = 𝟙 X)
+    {zP : V₂ ⟶ P} (hzr : zP ≫ r = 𝟙 V₂) (hza : zP ≫ a = g ≫ zD) (hzl : zP ≫ l = i₂ ≫ zE)
+    (t : Z ⟶ D) (ht : t ≫ d = 𝟙 Z) (hrange : Set.range (j₂ ≫ g ≫ t) ⊆ Set.range zD) :
+    ∃ (N : ℕ) (v : X ⟶ E), v ≫ e = X.iterateFrobenius p hX N ∧
+      ∃ w : V₂ ⟶ P, w ≫ a = g ≫ Z.iterateFrobenius p hZ N ≫ t ∧ w ≫ l = i₂ ≫ v := by
+  have h₂ := natCast_eq_zero_of_hom i₂ hX
+  have hT := natCast_eq_zero_of_hom j₂ h₂
+  obtain ⟨N, y, hy⟩ := Scheme.Hom.exists_comp_eq_iterateFrobenius_comp hT zD _ hrange
+  have hy' : y = T.iterateFrobenius p hT N ≫ j₂ ≫ g := by
+    simpa [hzD, ht] using congr($hy ≫ d)
+  obtain ⟨v, hv, -, w, hwa, hwl⟩ := exists_glue hpush hX hZ hD hE (N := N)
+    (s := V₁.iterateFrobenius p (natCast_eq_zero_of_hom i₁ hX) N ≫ i₁ ≫ zE)
+    (t := Z.iterateFrobenius p hZ N ≫ t) (by simp [hzE]) (by simp [ht])
+    (T.iterateFrobenius p hT N ≫ j₂ ≫ zP)
+    (by rw [Category.assoc, Category.assoc, hzl, ← hpush.w_assoc,
+      iterateFrobenius_naturality_assoc])
+    (by
+      simp only [Category.assoc, hza]
+      rw [← iterateFrobenius_naturality_assoc h₂ hZ g, ← iterateFrobenius_naturality_assoc hT h₂ j₂,
+        ← hy, hy']
+      simp only [Category.assoc])
+    (by simp only [Category.assoc, hzr, Category.comp_id, iterateFrobenius_naturality hT h₂])
+  exact ⟨N, v, hv, w, hwa, hwl⟩
+
+/-- If `T ⟶ Z` is a contraction `c` followed by a finite universally injective morphism `q`, and
+sections of `D` over the image of `q` extend to `Z` after high powers of Frobenius, then after a
+fixed power of Frobenius every section `s` of `E` over `V₁` extends to `X`, by a morphism which on
+`V₂` comes from `Z`. -/
+private theorem exists_glue_of_contraction [AlgebraicGeometry.IsNoetherian Z]
+    (hpush : IsPushout j₁ j₂ i₁ i₂) (hX : (p : Γ(X, ⊤)) = 0)
+    (hZ : (p : Γ(Z, ⊤)) = 0) (hD : IsPullback a r d g) (hE : IsPullback l r e i₂)
+    [IsAffineHom d] {c : T ⟶ W} {q : W ⟶ Z} [IsContraction c] [IsFinite q] [UniversallyInjective q]
+    (hcq : c ≫ q = j₂ ≫ g)
+    (hlift : ∀ᶠ N : ℕ in atTop, ∀ t : q.image ⟶ D, t ≫ d = q.imageι ≫ Z.iterateFrobenius p hZ N →
+      ∃ t' : Z ⟶ D, t' ≫ d = Z.iterateFrobenius p hZ N ∧ q.imageι ≫ t' = t) :
+    ∃ N : ℕ, ∀ s : V₁ ⟶ E, s ≫ e = i₁ → ∃ v : X ⟶ E, v ≫ e = X.iterateFrobenius p hX N ∧
+      i₁ ≫ v = V₁.iterateFrobenius p (natCast_eq_zero_of_hom i₁ hX) N ≫ s ∧
+      ∃ (t : Z ⟶ D) (w : V₂ ⟶ P), w ≫ a = g ≫ t ∧ w ≫ l = i₂ ≫ v := by
+  have h₂ := natCast_eq_zero_of_hom i₂ hX
+  have hT := natCast_eq_zero_of_hom j₂ h₂
+  have h₁ := natCast_eq_zero_of_hom i₁ hX
+  have hW := natCast_eq_zero_of_hom q hZ
+  have hI := natCast_eq_zero_of_hom q.imageι hZ
+  have : AlgebraicGeometry.IsNoetherian q.image := isNoetherian_of_finiteType q.imageι
+  have : IsFinite (q.toImage ≫ q.imageι) := by rwa [q.toImage_imageι]
+  have : IsFinite q.toImage := .of_comp q.toImage q.imageι
+  have : UniversallyInjective (q.toImage ≫ q.imageι) := by rwa [q.toImage_imageι]
+  have : IsUniversalHomeomorphism q.toImage :=
+    (isUniversalHomeomorphism_iff_isIntegralHom_universallyInjective_surjective _).mpr
+      ⟨inferInstance, .of_comp q.toImage q.imageι, .of_universallyClosed_of_isDominant q.toImage⟩
+  obtain ⟨k, y, hqy, hyq⟩ := q.toImage.exists_comp_eq_iterateFrobenius hI
+  obtain ⟨n, hn⟩ := eventually_atTop.mp hlift
+  refine ⟨n + k, fun s hs ↦ ?_⟩
+  let m := hE.lift (j₁ ≫ s) j₂ (by rw [Category.assoc, hs, hpush.w])
+  have hml : m ≫ l = j₁ ≫ s := hE.lift_fst _ _ _
+  have hmr : m ≫ r = j₂ := hE.lift_snd _ _ _
+  obtain ⟨s', hs', -⟩ := IsContraction.existsUnique_comp_eq_of_isAffineHom c q d (m ≫ a)
+    (by rw [Category.assoc, hD.w, reassoc_of% hmr, hcq])
+  have hs'd : s' ≫ d = q := by
+    rw [← cancel_epi c, reassoc_of% hs', hD.w, reassoc_of% hmr, hcq]
+  obtain ⟨t, htd, ht⟩ := hn (n + k) (Nat.le_add_right n k)
+    (q.image.iterateFrobenius p hI n ≫ y ≫ s') (by
+      have : y ≫ q = q.image.iterateFrobenius p hI k ≫ q.imageι := by
+        rw [← hyq, Category.assoc, Scheme.Hom.toImage_imageι]
+      rw [Category.assoc, Category.assoc, hs'd, this, ← iterateFrobenius_naturality hI hZ,
+        Scheme.iterateFrobenius_add, Category.assoc])
+  obtain ⟨v, hv, hsv, w, hwa, hwl⟩ := exists_glue hpush hX hZ hD hE (N := n + k)
+    (s := V₁.iterateFrobenius p h₁ (n + k) ≫ s) (by rw [Category.assoc, hs]) htd
+    (T.iterateFrobenius p hT (n + k) ≫ m)
+    (by rw [Category.assoc, hml, iterateFrobenius_naturality_assoc])
+    (by
+      rw [← reassoc_of% hcq, ← q.toImage_imageι_assoc, ht,
+        ← iterateFrobenius_naturality_assoc hW hI, reassoc_of% hqy, Category.assoc, ← hs',
+        iterateFrobenius_naturality_assoc hT hW, Scheme.iterateFrobenius_add, Category.assoc])
+    (by rw [Category.assoc, hmr, iterateFrobenius_naturality])
+  exact ⟨v, hv, hsv, t, w, hwa, hwl⟩
+
+end Gluing
+
+namespace LineBundleClass
+
+/-! ### Sections of powers at the points of a pushout -/
+
+variable {R : Type u} [CommRing R] [IsNoetherianRing R] {p : ℕ} [Fact p.Prime]
+
+/-- **Serre vanishing and Frobenius.** For an ample line bundle `A` on `Z` and `N` large, sections
+of `A` over the restriction of the `N`-th power of Frobenius to `V(I)` extend to `Z`. -/
+private theorem eventually_exists_subschemeι_comp_eq {Z : Scheme.{u}} (f : Z ⟶ Spec (.of R))
+    [IsProper f] (hZ : (p : Γ(Z, ⊤)) = 0) {A : InvertibleSheaf Z} (hA : (mk A).IsAmple)
+    (I : Z.IdealSheafData) :
+    ∀ᶠ N : ℕ in atTop, ∀ t : I.subscheme ⟶
+        ((totalSpaceScheme Z).obj ((InvertibleSheaf.toFiniteLocallyFree Z).obj A)).left,
+      t ≫ totalSpaceProj _ = I.subschemeι ≫ Z.iterateFrobenius p hZ N →
+        ∃ t', t' ≫ totalSpaceProj _ = Z.iterateFrobenius p hZ N ∧ I.subschemeι ≫ t' = t := by
+  have : IsLocallyNoetherian Z := LocallyOfFiniteType.isLocallyNoetherian f
+  filter_upwards [(tendsto_pow_atTop_atTop_of_one_lt (Fact.out : p.Prime).one_lt).eventually
+    (A.eventually_subsingleton_cohomology_tensor_tensorPow_of_isAmple hA f I.sheaf)] with N hN t ht
+  exact exists_subschemeι_comp_eq_of_subsingleton_cohomology_one _
+    (K := A.objTensorPow (p ^ N)) (by rw [mk_objTensorPow, pullback_iterateFrobenius]) I
+    ((Scheme.Modules.subsingleton_cohomology_congr (β_ I.sheaf _) 1).mp (hN 1 one_pos)) ht
+
+variable {T V₁ V₂ X Z W : Scheme.{u}} {j₁ : T ⟶ V₁} {j₂ : T ⟶ V₂} {i₁ : V₁ ⟶ X} {i₂ : V₂ ⟶ X}
+  {g : V₂ ⟶ Z} {c : T ⟶ W} {q : W ⟶ Z}
+
+/-- A morphism `v : X ⟶ 𝕍(L)` over the `N`-th power of Frobenius gives a section of `L ^ p ^ N`
+which vanishes exactly at the points mapped into the zero section. -/
+private theorem exists_section_of_comp_eq (hX : (p : Γ(X, ⊤)) = 0) {L : InvertibleSheaf X} {N : ℕ}
+    {v : X ⟶ ((totalSpaceScheme X).obj ((InvertibleSheaf.toFiniteLocallyFree X).obj L)).left}
+    (hv : v ≫ totalSpaceProj _ = X.iterateFrobenius p hX N) :
+    ∃ s : Γ((L.objTensorPow (p ^ N)).obj, ⊤), ∀ x, v x ∈ Set.range (totalSpaceZeroSection _) ↔
+      x ∉ (L.objTensorPow (p ^ N)).obj.nonvanishingLocus s :=
+  exists_section_of_totalSpace_lift _ (by rw [mk_objTensorPow, pullback_iterateFrobenius]) hv
+
+/-- Some power `L ^ p ^ N` has, at each point of `V₁`, a nonvanishing section on `X`, whose
+vanishing at a point of `V₂` depends only on the image of the point in `Z`. -/
+private theorem exists_section_of_mem_range [IsContraction c] [IsFinite q] [UniversallyInjective q]
+    (hpush : IsPushout j₁ j₂ i₁ i₂) (hX : (p : Γ(X, ⊤)) = 0) (f : Z ⟶ Spec (.of R)) [IsProper f]
+    (hZ : (p : Γ(Z, ⊤)) = 0) (hcq : c ≫ q = j₂ ≫ g) {L : InvertibleSheaf X}
+    (hL : (pullback i₁ (mk L)).IsGloballyGenerated) {A : InvertibleSheaf Z} (hA : (mk A).IsAmple)
+    (hLA : pullback i₂ (mk L) = pullback g (mk A)) :
+    ∃ N : ℕ, ∀ y : V₁, ∃ s : Γ((L.objTensorPow (p ^ N)).obj, ⊤),
+      i₁ y ∈ (L.objTensorPow (p ^ N)).obj.nonvanishingLocus s ∧
+        ∀ z z', g z = g z' → i₂ z ∈ (L.objTensorPow (p ^ N)).obj.nonvanishingLocus s →
+          i₂ z' ∈ (L.objTensorPow (p ^ N)).obj.nonvanishingLocus s := by
+  have : AlgebraicGeometry.IsNoetherian Z := isNoetherian_of_finiteType f
+  rw [pullback_mk, isGloballyGenerated_mk_iff] at hL
+  obtain ⟨a, ha, -, har⟩ := exists_isPullback_totalSpaceProj_of_mk_eq g _ A (pullback_mk g A).symm
+  obtain ⟨l, hl, -, hlr⟩ := exists_isPullback_totalSpaceProj_of_mk_eq i₂
+    ((InvertibleSheaf.pullback g).obj A) L (by rw [hLA, pullback_mk])
+  obtain ⟨N, hN⟩ := exists_glue_of_contraction hpush hX hZ ha hl hcq
+    (eventually_exists_subschemeι_comp_eq f hZ hA _)
+  refine ⟨N, fun y ↦ ?_⟩
+  obtain ⟨s₀, hs₀⟩ := InvertibleSheaf.isGloballyGenerated_iff.mp hL y
+  obtain ⟨s, hs, hsy⟩ := exists_totalSpace_lift_of_section i₁ (pullback_mk i₁ L).symm s₀
+  obtain ⟨v, hv, hsv, t, w, hwa, hwl⟩ := hN s hs
+  obtain ⟨σ, hσ⟩ := exists_section_of_comp_eq hX hv
+  have key (z : V₂) : i₂ z ∉ (L.objTensorPow (p ^ N)).obj.nonvanishingLocus σ ↔
+      t (g z) ∈ Set.range (totalSpaceZeroSection _) := by
+    rw [← hσ, ← Scheme.Hom.comp_apply, ← hwl, Scheme.Hom.comp_apply, hlr, ← har,
+      ← Scheme.Hom.comp_apply, hwa, Scheme.Hom.comp_apply]
+  refine ⟨σ, ?_, fun z z' h ↦ ?_⟩
+  · refine not_not.mp ((hσ _).not.mp ?_)
+    rw [← Scheme.Hom.comp_apply, hsv, Scheme.Hom.comp_apply, iterateFrobenius_apply, hsy]
+    exact not_not.mpr hs₀
+  · rw [← not_imp_not, key, key, h]
+    exact id
+
+/-- Let `C ⊆ Z` be a closed set containing the image of `T`. Every point outside `C` has a
+neighbourhood `U` such that a fixed positive power of `L` has a section on `X` which vanishes at no
+point of `V₂` over `U`. -/
+private theorem exists_section_of_notMem_range [AlgebraicGeometry.IsNoetherian T]
+    (hpush : IsPushout j₁ j₂ i₁ i₂) (hX : (p : Γ(X, ⊤)) = 0) (hZ : (p : Γ(Z, ⊤)) = 0)
+    {L : InvertibleSheaf X} {A : InvertibleSheaf Z} (hA : (mk A).IsAmple)
+    (hLA : pullback i₂ (mk L) = pullback g (mk A)) {C : Set Z} (hC : IsClosed C)
+    (hjC : Set.range (j₂ ≫ g) ⊆ C) {z : Z} (hz : z ∉ C) :
+    ∃ n : ℕ, 0 < n ∧ ∃ U : Z.Opens, z ∈ U ∧ ∃ (M : InvertibleSheaf X) (_ : mk M = mk L ^ n)
+      (s : Γ(M.obj, ⊤)), ∀ y : V₂, g y ∈ U → i₂ y ∈ M.obj.nonvanishingLocus s := by
+  obtain ⟨m, hm, B, hB, s, hzs, hsC, -⟩ :=
+    hA.exists_isAffineOpen_nonvanishingLocus_le (U := ⟨Cᶜ, hC.isOpen_compl⟩) hz
+  obtain ⟨t, ht, hts⟩ := exists_totalSpace_lift_of_section (𝟙 Z) (L := B) (K := B)
+    (pullback_id _).symm s
+  obtain ⟨a, ha, haz, har⟩ :=
+    exists_isPullback_totalSpaceProj_of_mk_eq g _ B (pullback_mk g B).symm
+  obtain ⟨l, hl, hlz, hlr⟩ := exists_isPullback_totalSpaceProj_of_mk_eq i₂
+    ((InvertibleSheaf.pullback g).obj B) (L.objTensorPow m)
+    (by rw [mk_objTensorPow, pullback_pow, hLA, ← pullback_pow, ← hB, pullback_mk])
+  obtain ⟨N, v, hv, w, hwa, hwl⟩ := exists_glue_zero hpush hX hZ ha hl
+    (totalSpaceZeroSection_comp_totalSpaceProj _) (totalSpaceZeroSection_comp_totalSpaceProj _)
+    (totalSpaceZeroSection_comp_totalSpaceProj _) haz hlz t ht (by
+      rintro _ ⟨x, rfl⟩
+      rw [← Category.assoc, Scheme.Hom.comp_apply, hts]
+      exact fun h ↦ hsC h (hjC ⟨x, rfl⟩))
+  obtain ⟨σ, hσ⟩ := exists_section_of_comp_eq hX hv
+  refine ⟨m * p ^ N, Nat.mul_pos hm (Nat.pow_pos (Fact.out : p.Prime).pos), _, hzs, _,
+    by rw [mk_objTensorPow, mk_objTensorPow, pow_mul], σ, fun y hy ↦ not_not.mp ((hσ _).not.mp ?_)⟩
+  rw [← Scheme.Hom.comp_apply, ← hwl, Scheme.Hom.comp_apply, hlr, ← har,
+    ← Scheme.Hom.comp_apply, hwa, Scheme.Hom.comp_apply, Scheme.Hom.comp_apply,
+    iterateFrobenius_apply, hts]
+  exact not_not.mpr hy
+
+/-! ### The gluing theorem -/
+
+/-- The gluing theorem when `p` vanishes on `Z`. -/
+private theorem isSemiample_of_isGeometricPushout [IsContraction c] [IsFinite q]
+    [UniversallyInjective q] (hpush : IsGeometricPushout j₁ j₂ i₁ i₂)
+    (hX : (p : Γ(X, ⊤)) = 0) (f : Z ⟶ Spec (.of R)) [IsProper f] (hZ : (p : Γ(Z, ⊤)) = 0)
+    (hcq : c ≫ q = j₂ ≫ g) {b : LineBundleClass X} {a : LineBundleClass Z} (ha : a.IsAmple) {n : ℕ}
+    (hn : 0 < n) (hba : pullback i₂ b ^ n = pullback g a) (hb : (pullback i₁ b).IsSemiample) :
+    b.IsSemiample := by
+  have : AlgebraicGeometry.IsNoetherian Z := isNoetherian_of_finiteType f
+  have : AlgebraicGeometry.IsNoetherian T := isNoetherian_of_finiteType (c ≫ q)
+  obtain ⟨m, hm, hbm⟩ := isSemiample_iff.mp (hb.pow n)
+  -- Pass to powers `L` of `b` and `A` of `a` with `L` globally generated on `V₁` and `L = g^* A`
+  -- on `V₂`.
+  obtain ⟨L, hL⟩ := mk_surjective (b ^ (n * m))
+  obtain ⟨A, hA⟩ := mk_surjective (a ^ m)
+  have hLA : pullback i₂ (mk L) = pullback g (mk A) := by
+    rw [hL, hA, pullback_pow, pow_mul, hba, pullback_pow]
+  replace hbm : (pullback i₁ (mk L)).IsGloballyGenerated := by
+    rwa [hL, pullback_pow, pow_mul]
+  replace ha : (mk A).IsAmple := hA ▸ ha.pow hm
+  refine .of_pow (Nat.mul_pos hn hm) (hL ▸ ?_)
+  rw [isSemiample_iff_exists_finset_forall_exists_nonvanishingLocus]
+  obtain ⟨N, hN⟩ := exists_section_of_mem_range hpush.isPushout hX f hZ hcq hbm ha hLA
+  -- Finitely many exponents suffice at the points of `V₂` outside the preimage of `range q`.
+  have hq : IsClosed (Set.range q) := q.isClosedMap.isClosed_range
+  have hjq : Set.range (j₂ ≫ g) ⊆ Set.range q := by
+    rw [← hcq]
+    rintro _ ⟨τ, rfl⟩
+    exact ⟨c τ, (Scheme.Hom.comp_apply _ _ _).symm⟩
+  choose! k hk U hU hs using fun z (hz : z ∉ Set.range q) ↦
+    exists_section_of_notMem_range hpush.isPushout hX hZ ha hLA hq hjq hz
+  have hqc : IsCompact (Set.range q)ᶜ := TopologicalSpace.NoetherianSpace.isCompact _
+  obtain ⟨t, ht, htU⟩ := hqc.elim_nhds_subcover (fun z ↦ (U z : Set Z))
+    fun z hz ↦ (U z).isOpen.mem_nhds (hU z hz)
+  refine ⟨insert (p ^ N) (t.image k), ?_, fun x ↦ ?_⟩
+  · simpa [(Fact.out : p.Prime).pos] using fun z hz ↦ hk z (ht z hz)
+  obtain ⟨y, rfl⟩ | ⟨y, rfl⟩ :=
+    (TopCat.range_union_range_of_isPushout hpush.isPushout_base).ge (Set.mem_univ x)
+  · obtain ⟨s, hs, -⟩ := hN y
+    exact ⟨p ^ N, Finset.mem_insert_self _ _, _, mk_objTensorPow _ _, s, hs⟩
+  by_cases hy : g y ∈ Set.range q
+  · -- The fibre of `g` through `y` meets the image of `T`, where sections come from `V₁`.
+    obtain ⟨w, hw⟩ := hy
+    obtain ⟨τ, rfl⟩ := c.surjective w
+    obtain ⟨s, hs, hs'⟩ := hN (j₁ τ)
+    refine ⟨p ^ N, Finset.mem_insert_self _ _, _, mk_objTensorPow _ _, s, hs' (j₂ τ) y ?_ ?_⟩
+    · rw [← hw, ← Scheme.Hom.comp_apply, ← Scheme.Hom.comp_apply, hcq]
+    · rwa [← Scheme.Hom.comp_apply, ← hpush.w, Scheme.Hom.comp_apply]
+  · -- The other points of `V₂` are covered by the finitely many opens `U z`.
+    obtain ⟨z, hz, hyz⟩ := Set.mem_iUnion₂.mp (htU hy)
+    obtain ⟨M, hM, s, hs⟩ := hs z (ht z hz)
+    exact ⟨k z, Finset.mem_insert_of_mem (Finset.mem_image_of_mem k hz), M, hM, s, hs y hyz⟩
+
+/-- **Keel's gluing theorem for a pushout.** Let `X` be a scheme of characteristic `p`, the
+geometric pushout of `V₁` and `V₂` along `T`. Suppose that a positive power of `b` on `V₂` is the
+pullback along `g : V₂ ⟶ Z` of an ample class on a scheme `Z` proper over a Noetherian ring, and
+that `T ⟶ Z` is a contraction followed by a finite universally injective morphism. Then `b` is
+semiample exactly when its restriction to `V₁` is. -/
+theorem isSemiample_iff_pullback_of_isGeometricPushout [IsContraction c] [IsFinite q]
+    [UniversallyInjective q] (hpush : IsGeometricPushout j₁ j₂ i₁ i₂)
+    (hX : (p : Γ(X, ⊤)) = 0) (f : Z ⟶ Spec (.of R)) [IsProper f] (hcq : c ≫ q = j₂ ≫ g)
+    {b : LineBundleClass X} {a : LineBundleClass Z} (ha : a.IsAmple) {n : ℕ} (hn : 0 < n)
+    (hba : pullback i₂ b ^ n = pullback g a) :
+    b.IsSemiample ↔ (pullback i₁ b).IsSemiample := by
+  refine ⟨fun h ↦ h.pullback i₁, fun hb ↦ ?_⟩
+  -- Replace `Z` by its closed subscheme where `p` vanishes, through which `g` and `q` factor.
+  have hW : (p : Γ(W, ⊤)) = 0 := (ConcreteCategory.bijective_of_isIso (c.app ⊤)).1 <| by
+    rw [map_natCast, map_zero]
+    exact natCast_eq_zero_of_hom (j₂ ≫ i₂) hX
+  obtain ⟨Z₀, i, hi, hZ₀, hfac⟩ := Z.exists_isClosedImmersion_natCast_eq_zero p
+  obtain ⟨g₀, rfl⟩ := hfac g (natCast_eq_zero_of_hom i₂ hX)
+  obtain ⟨q₀, rfl⟩ := hfac q hW
+  have : IsFinite q₀ := .of_comp q₀ i
+  have : UniversallyInjective q₀ := .of_comp q₀ i
+  have hcq₀ : c ≫ q₀ = j₂ ≫ g₀ := by simpa only [← cancel_mono i, Category.assoc] using hcq
+  exact isSemiample_of_isGeometricPushout hpush hX (i ≫ f) hZ₀ hcq₀ (ha.pullback i) hn
+    (by rw [hba, pullback_comp]) hb
+
+section ClosedSubschemes
+
+variable {I J : X.IdealSheafData} {b : LineBundleClass X}
+
+/-- **Keel's gluing theorem for a union of two closed subschemes.** Suppose that a positive power of
+`b` on `V(J)` is the pullback along `g : V(J) ⟶ Z` of an ample class on a scheme `Z` proper over a
+Noetherian ring, and that the restriction of `g` to the intersection `V(I ⊔ J)` is a contraction
+followed by a finite universally injective morphism. Then `b` is semiample on the union `V(I ⊓ J)`
+exactly when it is semiample on `V(I)`.
+
+If `b` is ample on `V(J)`, one can take `g` and `c` to be identities and `q` the closed immersion
+of the intersection. -/
+theorem isSemiample_pullback_subschemeι_inf_iff (hX : (p : Γ(X, ⊤)) = 0)
+    {g : J.subscheme ⟶ Z} {c : (I ⊔ J).subscheme ⟶ W} [IsContraction c] [IsFinite q]
+    [UniversallyInjective q] (f : Z ⟶ Spec (.of R)) [IsProper f]
+    (hcq : c ≫ q = IdealSheafData.inclusion le_sup_right ≫ g) {a : LineBundleClass Z}
+    (ha : a.IsAmple) {n : ℕ} (hn : 0 < n) (hba : pullback J.subschemeι b ^ n = pullback g a) :
+    (pullback (I ⊓ J).subschemeι b).IsSemiample ↔ (pullback I.subschemeι b).IsSemiample := by
+  rw [isSemiample_iff_pullback_of_isGeometricPushout
+    (IdealSheafData.isGeometricPushout_inclusion I J)
+    (natCast_eq_zero_of_hom (I ⊓ J).subschemeι hX) f hcq ha hn
+    (by rw [pullback_comp, IdealSheafData.inclusion_subschemeι, hba]),
+    pullback_comp, IdealSheafData.inclusion_subschemeι]
+
+/-- **Keel's gluing theorem for a finite union.** Let `V(K 0) ⊆ ⋯ ⊆ V(K n)` be closed subschemes
+where `V(K (i + 1))` is the union of `V(K i)` and `V(J i)`. Suppose that on each `V(J i)` a positive
+power of `b` is the pullback of an ample class along a morphism `g i : V(J i) ⟶ Z i` to a scheme
+proper over a Noetherian ring, and that the restriction of `g i` to the intersection of `V(J i)`
+with the preceding union `V(K i)` is a contraction followed by a finite universally injective
+morphism. Then `b` is semiample on `V(K n)` exactly when it is semiample on `V(K 0)`. -/
+theorem isSemiample_pullback_subschemeι_last_iff (hX : (p : Γ(X, ⊤)) = 0) {n : ℕ}
+    {K : Fin (n + 1) → X.IdealSheafData} {J : Fin n → X.IdealSheafData}
+    (hK : ∀ i, K i.succ = K i.castSucc ⊓ J i) {Z W : Fin n → Scheme.{u}}
+    {g : ∀ i, (J i).subscheme ⟶ Z i} {c : ∀ i, (K i.castSucc ⊔ J i).subscheme ⟶ W i}
+    {q : ∀ i, W i ⟶ Z i} [∀ i, IsContraction (c i)] [∀ i, IsFinite (q i)]
+    [∀ i, UniversallyInjective (q i)] (f : ∀ i, Z i ⟶ Spec (.of R)) [∀ i, IsProper (f i)]
+    (hcq : ∀ i, c i ≫ q i = IdealSheafData.inclusion le_sup_right ≫ g i)
+    {a : ∀ i, LineBundleClass (Z i)} (ha : ∀ i, (a i).IsAmple) {m : Fin n → ℕ} (hm : ∀ i, 0 < m i)
+    (hba : ∀ i, pullback (J i).subschemeι b ^ m i = pullback (g i) (a i)) :
+    (pullback (K (Fin.last n)).subschemeι b).IsSemiample ↔
+      (pullback (K 0).subschemeι b).IsSemiample := by
+  induction Fin.last n using Fin.induction with
+  | zero => rfl
+  | succ i ih =>
+    rw [hK, isSemiample_pullback_subschemeι_inf_iff hX (f i) (hcq i) (ha i) (hm i) (hba i), ih]
+
+end ClosedSubschemes
+
+end LineBundleClass
+
+end TauCeti.AlgebraicGeometry
