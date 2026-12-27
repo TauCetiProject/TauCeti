@@ -69,11 +69,12 @@ private theorem squareConeVertex_ne_zero (k : Fin 4) : squareConeVertex k ≠ 0 
 theorem isToricCone_squareCone :
     IsToricCone ((Int.castAddHom ℝ).compLeft (Fin 3)) squareCone := by
   classical
-  refine ⟨isLatticeRational_iff.2 ⟨Finset.univ.image squareConeGenerator, ?_⟩,
-    PointedCone.salient_hull_of_forall_pos (f := LinearMap.proj 2) ?_⟩
+  refine ⟨isLatticeRational_iff.2 ⟨Finset.univ.image squareConeGenerator, ?_⟩, ?_⟩
   · rw [Finset.coe_image, Finset.coe_univ, Set.image_univ, ← Set.range_comp]
     exact squareCone_def
-  · rintro _ ⟨k, rfl⟩
+  · rw [squareCone_def]
+    refine PointedCone.salient_hull_of_forall_pos (f := LinearMap.proj 2) ?_
+    rintro _ ⟨k, rfl⟩
     rw [proj_two_squareConeVertex]
     exact one_pos
 
@@ -105,8 +106,8 @@ private theorem squareCone_inf_ker (k : Fin 4) :
       PointedCone.hull ℝ {squareConeVertex k} := by
   have hnonneg : ∀ x ∈ squareCone, 0 ≤ squareConeRayFunctional k x := fun x hx ↦
     PointedCone.apply_nonneg_of_mem_hull
-      (by rintro _ ⟨l, rfl⟩; exact squareConeRayFunctional_nonneg k l) hx
-  rw [(PointedCone.isFaceOf_inf_ker hnonneg).eq_hull_inter_of_eq_hull rfl]
+      (by rintro _ ⟨l, rfl⟩; exact squareConeRayFunctional_nonneg k l) (squareCone_def ▸ hx)
+  rw [(PointedCone.isFaceOf_inf_ker hnonneg).eq_hull_inter_of_eq_hull squareCone_def]
   congr 1
   ext x
   simp only [Set.mem_inter_iff, Set.mem_range, SetLike.mem_coe, Submodule.mem_inf,
@@ -122,7 +123,7 @@ private theorem squareCone_inf_ker (k : Fin 4) :
 private noncomputable def squareConeRay (k : Fin 4) : ToricRay squareCone :=
   ⟨⟨PointedCone.hull ℝ {squareConeVertex k}, squareCone_inf_ker k ▸
       PointedCone.isFaceOf_inf_ker fun x hx ↦ PointedCone.apply_nonneg_of_mem_hull
-        (by rintro _ ⟨l, rfl⟩; exact squareConeRayFunctional_nonneg k l) hx⟩,
+        (by rintro _ ⟨l, rfl⟩; exact squareConeRayFunctional_nonneg k l) (squareCone_def ▸ hx)⟩,
     PointedCone.finrank_span_coe_hull_singleton (squareConeVertex_ne_zero k)⟩
 
 private theorem toPointedCone_squareConeRay (k : Fin 4) :
@@ -139,7 +140,7 @@ private theorem bijective_squareConeRay : Function.Bijective squareConeRay := by
     rw [toPointedCone_squareConeRay, ← squareCone_inf_ker k] at hl
     exact ((squareConeRayFunctional_eq_zero_iff k l).1 hl.2).symm
   · -- A ray is spanned by the generators it contains, so it contains one of them.
-    have hρ := ρ.val.isFaceOf.eq_hull_inter_of_eq_hull (s := Set.range squareConeVertex) rfl
+    have hρ := ρ.val.isFaceOf.eq_hull_inter_of_eq_hull squareCone_def
     obtain ⟨_, ⟨k, rfl⟩, hk⟩ : (Set.range squareConeVertex ∩ ρ.toPointedCone).Nonempty := by
       by_contra h
       rw [Set.not_nonempty_iff_eq_empty] at h

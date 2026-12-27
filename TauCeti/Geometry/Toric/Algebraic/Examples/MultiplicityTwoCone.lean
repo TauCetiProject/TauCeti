@@ -75,13 +75,14 @@ theorem isToricCone_multiplicityTwoCone :
     IsToricCone ((Int.castAddHom ℝ).compLeft (Fin 2)) multiplicityTwoCone := by
   classical
   refine ⟨isLatticeRational_iff.2 ⟨Finset.univ.image multiplicityTwoConeGenerator, ?_⟩,
-    PointedCone.salient_hull_range linearIndependent_multiplicityTwoConeGenerator⟩
+    multiplicityTwoCone_def ▸
+      PointedCone.salient_hull_range linearIndependent_multiplicityTwoConeGenerator⟩
   rw [Finset.coe_image, Finset.coe_univ, Set.image_univ, ← Set.range_comp]
   exact multiplicityTwoCone_def
 
 /-- The cone spanned by `(1, 0)` and `(1, 2)` is simplicial. -/
 theorem isSimplicial_multiplicityTwoCone : multiplicityTwoCone.IsSimplicial :=
-  .hull (Set.finite_range _) ((linearIndepOn_id_range_iff
+  multiplicityTwoCone_def ▸ .hull (Set.finite_range _) ((linearIndepOn_id_range_iff
     linearIndependent_multiplicityTwoConeGenerator.injective).2
       linearIndependent_multiplicityTwoConeGenerator)
 
@@ -136,7 +137,7 @@ theorem not_isRegularCone_multiplicityTwoCone :
     ¬IsRegularCone ((Int.castAddHom ℝ).compLeft (Fin 2)) multiplicityTwoCone := by
   intro h
   have hspan : Submodule.span ℝ (multiplicityTwoCone : Set (Fin 2 → ℝ)) = ⊤ := by
-    rw [multiplicityTwoCone, Submodule.span_span_of_tower]
+    rw [multiplicityTwoCone_def, Submodule.span_span_of_tower]
     exact linearIndependent_multiplicityTwoConeGenerator.span_eq_top_of_card_eq_finrank
       (by simp)
   -- The vectors with even second coordinate form a proper sublattice containing every
