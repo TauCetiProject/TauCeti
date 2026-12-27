@@ -12,7 +12,7 @@ import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Symbol.Quantiza
 import TauCeti.Analysis.Pseudodifferential.ProperSupport.Adjoint
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.MFDeriv
 import TauCeti.Geometry.Manifold.MFDeriv.ModelChart.Frequency
-import TauCeti.Geometry.Manifold.VectorBundle.Section.WaveFrontSet.ComplexLinear
+import TauCeti.Geometry.Manifold.VectorBundle.Section.Distribution.ComplexLinear
 
 /-!
 # Microlocal elliptic regularity and elliptic test operators between bundles
@@ -932,18 +932,11 @@ private theorem isMicrolocallyAt_inner_of_re_eq {W' : Type*} [NormedAddCommGroup
       ((toDual ℝ (CoordinateSpace n)).symm
         (ζ ∘L mfderiv 𝓘(ℝ, CoordinateSpace n) 𝓘(ℝ, CoordinateSpace n) c.symm (c x))) := by
   -- `ρ T'` is conjugate-linear, so its chart components are determined by those of its real part.
-  have hρT (s) : smulLeftDualCLM ρ T' (I • s) = -(I * smulLeftDualCLM ρ T' s) := by
-    rw [smulLeftDualCLM_apply, smulLeftDualCLM_apply, smulLeftCLM_smul_of_normedAlgebra, hT']
-  have hre : smulLeftDualCLM ρ (reCLM.postcompCompactConvergenceCLM _ T') =
-      reCLM.postcompCompactConvergenceCLM _ (smulLeftDualCLM ρ T') := by
-    ext s
-    simp only [smulLeftDualCLM_apply,
-      ContinuousLinearMap.postcompCompactConvergenceCLM_apply_apply]
-  have hU' := restrictCLM_inner_eq_of_re_eq (B := ⟨c.target, c.open_target⟩) (S := U)
-    eW.symm.toLinearMap hc hcF hρT (fun w ↦ by
-      rw [hU w, restrictCLM_cutoffCLM_chartComponent_smulLeftDualCLM hc hcF hθ hθs hθ1, hre]
-      ext φ
-      simp) w
+  have hU' := restrictCLM_inner_eq_smulLeftDualCLM_of_re_eq (B := ⟨c.target, c.open_target⟩)
+    (S := U) eW.symm.toLinearMap hc hcF hT' ρ (fun w ↦ by
+      rw [hU w, restrictCLM_cutoffCLM_chartComponent_smulLeftDualCLM hc hcF hθ hθs hθ1,
+        Distribution.restrictCLM_self, LinearEquiv.coe_toLinearMap,
+        ContinuousLinearEquiv.coe_toLinearEquiv]) w
   rw [← hP.restrictCLM_iff (Ω' := ⟨c.target, c.open_target⟩) le_top (c.map_source hx), hU',
     hP.restrictCLM_iff le_rfl (c.map_source hx)]
   exact (isMicrolocallyAt_iff hP _ hc hcs hcF hx ζ).1 (h.smulLeftDualCLM hP ρ) _

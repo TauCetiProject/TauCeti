@@ -44,7 +44,9 @@ front set of a real functional is symmetric under `ξ ↦ -ξ`, and that of `u_�
   dual-density bundle turns multiplication of tests by `i` into minus the complex structure of
   dual-density tests.
 * `TauCeti.BundleTest.restrictCLM_inner_eq_of_re_eq`: the chart components of a conjugate-linear
-  functional are determined by those of its real part.
+  functional are determined by those of its real part, and
+  `TauCeti.BundleTest.restrictCLM_inner_eq_smulLeftDualCLM_of_re_eq`: the same for its products
+  with smooth real functions.
 
 ## References
 
@@ -306,5 +308,42 @@ theorem restrictCLM_inner_eq_of_re_eq {F' : Type*} [NormedAddCommGroup F']
     ofRealCLM_apply, reCLM_apply, ofReal_inj, ContinuousLinearMap.coe_restrictScalars',
     innerSL_apply_apply, inner_smul_left] at h₁ h₂ ⊢
   exact Complex.ext h₁ (by simpa using h₂)
+
+omit [FiniteDimensional ℝ E] [T2Space M] [FiniteDimensional ℂ F] [∀ x, Module ℂ (V x)]
+  [VectorBundle ℂ F V] in
+/-- Multiplying a functional by a smooth function `ρ` commutes with composing it with a continuous
+linear map. -/
+theorem smulLeftDualCLM_postcomp {G G' : Type*} [AddCommGroup G] [Module ℝ G] [TopologicalSpace G]
+    [IsTopologicalAddGroup G] [ContinuousConstSMul ℝ G] [AddCommGroup G'] [Module ℝ G']
+    [TopologicalSpace G'] [IsTopologicalAddGroup G'] [ContinuousConstSMul ℝ G']
+    (ρ : C^∞⟮I, M; ℝ⟯) (L : G →L[ℝ] G') (T : BundleTest I F V →L_c[ℝ] G) :
+    smulLeftDualCLM ρ (L.postcompCompactConvergenceCLM _ T) =
+      L.postcompCompactConvergenceCLM _ (smulLeftDualCLM ρ T) := by
+  ext s
+  simp only [smulLeftDualCLM_apply, ContinuousLinearMap.postcompCompactConvergenceCLM_apply_apply]
+
+/-- **Real parts determine the reading of `ρ T` for a conjugate-linear `T`.** Let `T` be a
+conjugate-linear functional, `ρ` a smooth real function and `S` a distribution on the model space
+with values in a complex inner product space `F'`, mapped to the model fibre by a complex-linear
+`L`. If over an open set `B` of the chart target the real parts `Re ⟪w, S⟫` are the chart components
+of `ρ Re T` along `L w`, then the components `⟪w, S⟫` themselves are the chart components of
+`ρ T`. -/
+theorem restrictCLM_inner_eq_smulLeftDualCLM_of_re_eq [∀ x, IsScalarTower ℝ ℂ (V x)]
+    {F' : Type*} [NormedAddCommGroup F'] [InnerProductSpace ℂ F'] (L : F' →ₗ[ℂ] F)
+    {c : OpenPartialHomeomorph M E} (hc : ContMDiffOn I 𝓘(ℝ, E) ∞ c c.source)
+    {t : Trivialization F (π F V)} [MemTrivializationAtlas t] (hct : c.source ⊆ t.baseSet)
+    {T : BundleTest I F V →L_c[ℝ] ℂ}
+    (hT : ∀ s, T (Complex.I • s) = -(Complex.I * T s)) (ρ : C^∞⟮I, M; ℝ⟯) {B : Opens E}
+    {S : 𝓓'((⊤ : Opens E), F')}
+    (h : ∀ w, (Distribution.restrictCLM (Distribution.mapCLM (ofRealCLM ∘L reCLM)
+        (Distribution.mapCLM ((innerSL ℂ w).restrictScalars ℝ) S)) : 𝓓'(B, ℂ)) =
+      Distribution.restrictCLM (t.chartComponent c hc hct
+        (smulLeftDualCLM ρ (reCLM.postcompCompactConvergenceCLM _ T)) (L w))) (w : F') :
+    (Distribution.restrictCLM (Distribution.mapCLM ((innerSL ℂ w).restrictScalars ℝ) S) :
+        𝓓'(B, ℂ)) =
+      Distribution.restrictCLM (t.chartComponent c hc hct (smulLeftDualCLM ρ T) (L w)) := by
+  refine restrictCLM_inner_eq_of_re_eq L hc hct (fun s ↦ ?_)
+    (fun w ↦ smulLeftDualCLM_postcomp ρ reCLM T ▸ h w) w
+  rw [smulLeftDualCLM_apply, smulLeftDualCLM_apply, smulLeftCLM_smul_of_normedAlgebra, hT]
 
 end TauCeti.BundleTest

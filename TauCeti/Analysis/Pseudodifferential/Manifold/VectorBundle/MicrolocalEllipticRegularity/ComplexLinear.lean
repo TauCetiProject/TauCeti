@@ -158,28 +158,21 @@ private theorem isMicrolocallyAt_smulLeftDualCLM_of_conjLinear [SigmaCompactSpac
   obtain ⟨eV, eW, R, b, hb, U, B, hBt, hyB, hbc, hY, hU⟩ :=
     exists_chartComponent_eq_re_inner hP hc hcE hcF hρc hρ hρx
       (reCLM.postcompCompactConvergenceCLM _ T)
-  -- `ρ T` and its transpose are conjugate-linear, with real parts `ρ Re T` and its transpose.
-  have hρT (s) : smulLeftDualCLM ρ T (I • s) = -(I * smulLeftDualCLM ρ T s) := by
-    rw [smulLeftDualCLM_apply, smulLeftDualCLM_apply, smulLeftCLM_smul_of_normedAlgebra, hT]
+  -- The transpose of `ρ T` is conjugate-linear, with real part the transpose of `ρ Re T`.
   have hρP (s) : sectionPseudodifferentialDualCLM P hP (smulLeftDualCLM ρ T) (I • s) =
       -(I * sectionPseudodifferentialDualCLM P hP (smulLeftDualCLM ρ T) s) := by
     rw [sectionPseudodifferentialDualCLM_apply, sectionPseudodifferentialDualCLM_apply,
-      sectionPseudodifferentialCLM_smul, hρT]
-  have hre : smulLeftDualCLM ρ (reCLM.postcompCompactConvergenceCLM _ T) =
-      reCLM.postcompCompactConvergenceCLM _ (smulLeftDualCLM ρ T) := by
-    ext s
-    simp only [smulLeftDualCLM_apply,
-      ContinuousLinearMap.postcompCompactConvergenceCLM_apply_apply]
+      sectionPseudodifferentialCLM_smul, smulLeftDualCLM_apply, smulLeftDualCLM_apply,
+      smulLeftCLM_smul_of_normedAlgebra, hT]
   -- So the components of `U` and `Op(b) U` are the chart components of `ρ T` and its transpose.
   have hY' := restrictCLM_inner_eq_of_re_eq (B := B) (S := Symbol.quantizeDistribution hb U)
     eV.symm.toLinearMap hcd hcE hρP fun v ↦ by
-      rw [LinearEquiv.coe_toLinearMap, ContinuousLinearEquiv.coe_toLinearEquiv, hY v, hre,
-        sectionPseudodifferentialDualCLM_postcomp]
-  have hU' := restrictCLM_inner_eq_of_re_eq (B := ⟨c.target, c.open_target⟩) (S := U)
-    eW.symm.toLinearMap hcd hcF hρT fun w ↦ by
-      rw [hU w, hre]
-      ext φ
-      simp
+      rw [LinearEquiv.coe_toLinearMap, ContinuousLinearEquiv.coe_toLinearEquiv, hY v,
+        smulLeftDualCLM_postcomp, sectionPseudodifferentialDualCLM_postcomp]
+  have hU' := restrictCLM_inner_eq_smulLeftDualCLM_of_re_eq (B := ⟨c.target, c.open_target⟩)
+    (S := U) eW.symm.toLinearMap hcd hcF hT ρ fun w ↦ by
+      rw [hU w, Distribution.restrictCLM_self, LinearEquiv.coe_toLinearMap,
+        ContinuousLinearEquiv.coe_toLinearEquiv]
   have hreg := hell hb U
     ((OpenPartialHomeomorph.toDual_symm_comp_mfderiv_symm_eq_zero_iff c hcd hcs hxc).not.2 hξ)
     (hbc ξ hPξ) fun v ↦ by
