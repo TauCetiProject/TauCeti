@@ -71,6 +71,18 @@ theorem eNorm_sum_toSpanSingleton_compLp_eq_lawNorm
   simpa only [← Finset.sum_coe_sort s, Finset.restrict_def] using
     (hi.restrict s).eLpNorm_sum_smul_eq_lawNorm (fun i ↦ ha i) p (fun i : s ↦ x i)
 
+/-- A finite subsum of an arbitrary independent family has the product-law coefficient
+norm indexed by the chosen finset. -/
+theorem eLpNorm_finsetSum_smul_eq_lawNorm
+    {Ω ι 𝕜 E : Type*} [MeasurableSpace Ω]
+    [NormedField 𝕜] [MeasurableSpace 𝕜] [OpensMeasurableSpace 𝕜] [SecondCountableTopology 𝕜]
+    [SeminormedAddCommGroup E] [NormedSpace 𝕜 E]
+    {P : Measure Ω} {ν : Measure 𝕜} {a : ι → Ω → 𝕜}
+    (hi : iIndepFun a P) (ha : ∀ i, HasLaw (a i) ν P) (p : ℝ≥0∞) (x : ι → E) (s : Finset ι) :
+    eLpNorm (fun ω ↦ ∑ i ∈ s, a i ω • x i) p P = ν.lawNorm p (fun i : s ↦ x i) := by
+  simpa only [← Finset.sum_coe_sort s, Finset.restrict_def] using
+    (hi.restrict s).eLpNorm_sum_smul_eq_lawNorm (fun i ↦ ha i) p (fun i : s ↦ x i)
+
 /-- A moment multiplier for a coefficient law compares two moments of every finite sum with
 independent coefficients of that law. -/
 theorem eLpNorm_finsetSum_smul_le_of_momentBound
@@ -85,11 +97,8 @@ theorem eLpNorm_finsetSum_smul_le_of_momentBound
   · simp
   have := hi.isProbabilityMeasure
   have : IsProbabilityMeasure ν := (ha i).isProbabilityMeasure_iff.1 inferInstance
-  have he (r : ℝ≥0∞) : eLpNorm (fun ω ↦ ∑ i ∈ s, a i ω • x i) r μ =
-      ν.lawNorm r (fun i : s ↦ x i) := by
-    simpa only [← Finset.sum_coe_sort s, Finset.restrict_def] using
-      (hi.restrict s).eLpNorm_sum_smul_eq_lawNorm (fun i ↦ ha i) r (fun i : s ↦ x i)
-  rw [he, he, Measure.lawNorm_def, Measure.lawNorm_def]
+  rw [hi.eLpNorm_finsetSum_smul_eq_lawNorm ha, hi.eLpNorm_finsetSum_smul_eq_lawNorm ha,
+    Measure.lawNorm_def, Measure.lawNorm_def]
   exact hb.eLpNorm_sum_smul_le (fun i : s ↦ x i)
 
 end ProbabilityTheory.iIndepFun

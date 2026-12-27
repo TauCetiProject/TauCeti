@@ -13,6 +13,7 @@ import TauCeti.NumberTheory.NumberField.Cyclotomic.Quadratic
 import TauCeti.NumberTheory.EffectiveBounds.WorkedExamples
 import TauCeti.NumberTheory.BinaryQuadraticForm.Ideal.ClassNumber
 import TauCeti.NumberTheory.QuadraticOrder.PrimeIdeal
+import TauCeti.RingTheory.FractionalIdeal.Divisibility
 
 /-!
 # The Gaussian order of conductor three
@@ -203,11 +204,9 @@ variable (F : Type*) [Field F] [Algebra O F] [IsFractionRing O F]
 
 /-- The ideal above two is invertible as a fractional ideal despite nonmaximality. -/
 theorem isUnit_idealAboveTwo :
-    IsUnit (idealAboveTwo : FractionalIdeal (O)⁰ F) := by
-  rw [← isUnit_pow_iff (by decide : 2 ≠ (0 : ℕ)), ← FractionalIdeal.coeIdeal_pow,
-    idealAboveTwo_sq]
-  exact isUnit_iff_exists_inv.mpr
-    ⟨_, FractionalIdeal.coeIdeal_span_singleton_mul_inv _ (by norm_num)⟩
+    IsUnit (idealAboveTwo : FractionalIdeal (O)⁰ F) :=
+  Ideal.isUnit_coeIdeal_of_mul_eq_span_singleton (mem_nonZeroDivisors_of_ne_zero two_ne_zero)
+    ((sq _).symm.trans idealAboveTwo_sq)
 
 /-- The class of `(2, 1 + 3i)` has order two in the Picard group. -/
 theorem orderOf_pic_idealAboveTwo :

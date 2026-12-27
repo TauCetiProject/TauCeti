@@ -135,19 +135,11 @@ theorem span_singleton_lt_comap_conductor {O : NumberFieldOrder K}
     (hO : O ≠ maximalNumberFieldOrder K) {x : O.toRingOfIntegers} (hx : x ≠ 0)
     (hmem : (x : 𝓞 K) ∈ O.conductor) :
     Ideal.span {x} < O.conductor.comap O.toRingOfIntegers.val.toRingHom := by
-  refine lt_of_le_not_ge (Ideal.span_singleton_le_iff_mem _ |>.mpr hmem) ?_
-  intro hle
-  apply hO
-  rw [← O.conductor_eq_top_iff, O.conductor_eq_top_iff_toRingOfIntegers_eq_top]
-  refine eq_top_iff.mpr fun y _ ↦ ?_
-  have hxy := O.conductor.mul_mem_right y hmem
-  let z : O.toRingOfIntegers := ⟨x * y, O.conductor_le_toRingOfIntegers hxy⟩
-  have hz : z ∈ Ideal.span {x} := hle (Ideal.mem_comap.mpr hxy)
-  obtain ⟨w, hw⟩ := Ideal.mem_span_singleton.mp hz
-  have he : (x : 𝓞 K) * y = x * (w : 𝓞 K) := congrArg Subtype.val hw
+  have hproper : O.toRingOfIntegers.toSubring ≠ ⊤ := fun h ↦
+    hO (O.conductor_eq_top_iff.mp (Subring.conductor_eq_top_iff.mpr h))
   have hx' : (x : 𝓞 K) ≠ 0 := fun h ↦ hx (Subtype.ext h)
-  rw [mul_left_cancel₀ hx' he]
-  exact w.property
+  exact Subring.span_singleton_lt_comap_conductor hproper (x := x)
+    (mem_nonZeroDivisors_of_ne_zero hx') hmem
 
 end NumberFieldOrder
 

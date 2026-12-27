@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Geometry.Manifold.Morse.DG.TopColumn.Classical
 public import TauCeti.Geometry.Manifold.Morse.DG.TopColumn.TopDegree
 public import TauCeti.Geometry.Manifold.Morse.DG.TopColumn.Umkehr.Representing
 public import TauCeti.Geometry.Manifold.Morse.DG.Umkehr.Twisted
@@ -58,6 +59,9 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient.IsMorseSmaleMap`, for the incl
   of coefficients.
 * `bijective_shiftMap_dgMorseComplexTwistedUmkehrHom_constantFunctor`: the twisted shriek map is
   bijective in the top degree with coefficients in the inverse twist.
+* `shiftMap_dgMorseComplexTwistedUmkehrHom_classical_eq_zero_iff`: with coefficients in the inverse
+  twist of any classical local system, every nonzero class of the top degree lives over the
+  fundamental class.
 * `bijective_shiftMap_dgMorseComplexOrientationUmkehrHom`: the case of the orientation local
   systems.
 
@@ -369,6 +373,42 @@ theorem bijective_shiftMap_dgMorseComplexTwistedUmkehrHom_constantFunctor (hKL :
     hθ₀ hθφ hθ g hg H Tm T hN _ hxmax hzmax hall hT hμ hφ k).2
       (h₁.bijective_dgMorseMaxComponent_negMorseRankOneTwist hf₁ hdense₁ hθ hc₁ S₁ 𝔬 hS₁ V hzmax
         huniq hKL hk)
+
+include h hxmax hzmax in
+/-- **Nonzero top classes live over the fundamental class, for classical coefficients in the inverse
+twist.** Under the hypotheses of `shiftMap_dgMorseComplexTwistedUmkehrHom_eq_zero_iff`, let `z_max`
+be the only critical point of top index of `-f₁`, let `K * L₁ = 1`, and let `L` be a local system on
+`Y`, read at `y₀` as a DG local system. With coefficients in `L ⊗ K`, the shriek map `i_!` kills no
+nonzero class of the top degree `n'`. -/
+theorem shiftMap_dgMorseComplexTwistedUmkehrHom_classical_eq_zero_iff
+    (L : LocalCoefficientSystem.{u, u, w} R Y) (hKL : K * L₁ = 1)
+    (hall : ∀ x : criticalPoints 𝓘(ℝ, E) (-f₀), x = xmax)
+    (hT : T.IsRepresenting
+      (N := fun (x : criticalPoints 𝓘(ℝ, E) f₀) (y : criticalPoints 𝓘(ℝ, E') f₁) ↦
+        TopCat.of (hX₀.morseContinuationSpace φ hX₁ hf₁ c₀ c₁ x y))
+      (fun x y ↦ hX₀.morseContinuationSpaceBoundary φ hX₁ hf₁ c₀ c₁ x y) μ)
+    (hμ : IsFundamentalClassRel
+      (μ (Set.equivOfEq criticalPoints_neg xmax) (Set.equivOfEq criticalPoints_neg zmax)))
+    (hφ : φ xmax ∈ hX₁.flow.stableSet zmax)
+    (huniq : ∀ z : criticalPoints 𝓘(ℝ, E') (-f₁),
+      manifoldMorseIndex 𝓘(ℝ, E') (-f₁) z = finrank ℝ E' → z = zmax)
+    {k : ℤ} (hk : k + finrank ℝ E' = 0)
+    (α : ((hX₁.neg hf₁).dgMorseComplex hf₁.neg
+        (fun x y ↦ (Ioo_neg_apply_subset_closure_range_neg hdense₁
+          (Set.equivOfEq criticalPoints_neg x) y :
+          Ioo ((-f₁) y) ((-f₁) x) ⊆ closure (range (-c₁))))
+        (fun x ↦ (hθ (Set.equivOfEq criticalPoints_neg x) : θ x = y₀))
+        (neg_apply_ne_of_forall_criticalPoints_ne hc₁)
+        (hX₁.negMorseRankOneTwist hf₁ hdense₁ hθ hc₁ L₁ S₁)
+        (K.tensor.obj (classicalDGLocalSystem y₀ L))).homology k) :
+    ((homologyFunctor _ _ 0).shiftMap
+        (hX₀.dgMorseComplexTwistedUmkehrHom φ hX₁ h₀ h₁ hf₀ hf₁ hc₀ hc₁ hdense₀ hdense₁ hθ₀ hθφ hθ
+          g hg H Tm T hN (K.tensor.obj (classicalDGLocalSystem y₀ L)))
+        k (k + ((finrank ℝ E' : ℤ) - finrank ℝ E)) (add_comm _ _)).hom α = 0 ↔ α = 0 :=
+  (h.shiftMap_dgMorseComplexTwistedUmkehrHom_eq_zero_iff h₀ h₁ hf₀ hf₁ hc₀ hc₁ hdense₀ hdense₁ hθ₀
+    hθφ hθ g hg H Tm T hN _ hxmax hzmax hall hT hμ hφ α).trans
+      (map_eq_zero_iff _ (hX₁.injective_dgMorseMaxComponent_negMorseRankOneTwist hf₁ hdense₁ hθ hc₁
+        S₁ L hzmax huniq hKL hk))
 
 end TopClass
 
