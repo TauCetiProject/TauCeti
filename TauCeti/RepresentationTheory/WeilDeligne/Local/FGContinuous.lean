@@ -42,8 +42,9 @@ positive power of `c τ` has a logarithm, and this determines `N`
 * `TauCeti.CrossedCocycle.exists_hasExpMonodromy_iff_forall_fgContinuous`: **the monodromy
   theorem**, that is, the equivalence above.
 * `TauCeti.CrossedCocycle.HasExpMonodromy.eq_smul_of_apply_eq_nilpotentConeExp`: if `σ ∈ I_K` acts
-  trivially on `G` and `c σ = exp z`, then `z = t σ • N`. So `N` can be computed from the logarithm
-  of `c (τ ^ m)` for each `m` for which it exists, and the result does not depend on `m` and `τ`.
+  trivially on `G(Λ)` and `c σ = exp z`, then `z = t σ • N`. So `N` can be computed from the
+  logarithm of `c (τ ^ m)` for each `m` for which it exists, and the result does not depend on `m`
+  and `τ`.
 
 ## References
 
@@ -77,26 +78,32 @@ namespace CrossedCocycle
 
 /-- **Frobenius conjugation on the values of a crossed cocycle.** Let `c` be a crossed cocycle of
 `W_K` in a group `G`, for an action through a homomorphism `η` to a finite group. Let `J` be an open
-subgroup of inertia on which `η` is trivial, and let `c` be trivial on the elements of `J` with tame
-coordinate zero. Then `J` contains an element `τ` with nonzero tame coordinate such that `c τ` is
-conjugate to `(c τ) ^ q` for some `q > 1`. -/
+subgroup of inertia, and let `c` be trivial on the elements of `J` with tame coordinate zero. Then
+`J` contains an element `τ` with nonzero tame coordinate such that `c τ` is conjugate to
+`(c τ) ^ q` for some `q > 1`. -/
 theorem exists_mul_eq_pow_mul_of_openSubgroup_inertia {Q G : Type*} [Group Q] [Finite Q]
     [Group G] {β : Q →* MulAut G} {η : WeilGroup K →* Q} {c : CrossedCocycle (β.comp η)}
-    {J : OpenSubgroup (inertiaSubgroup K)} (hη : ∀ σ ∈ J, η (inertiaToWeil K σ) = 1)
+    {J : OpenSubgroup (inertiaSubgroup K)}
     (hc : ∀ σ ∈ J, inertiaTameCoordinate K hℓ T σ = 1 → c (inertiaToWeil K σ) = 1) :
     ∃ τ ∈ J, inertiaTameCoordinate K hℓ T τ ≠ 1 ∧ ∃ (F : G) (q : ℕ), 1 < q ∧
       F * c (inertiaToWeil K τ) = c (inertiaToWeil K τ) ^ q * F := by
   obtain ⟨Φ, hΦ⟩ := exists_isArithFrobeniusLift_weilToAbsolute K
   have hΦ : weilDegree K Φ = .ofAdd 1 := weilDegree_eq_ofAdd_one_iff.2 hΦ
-  set m := orderOf (η Φ)
-  have hm : m ≠ 0 := (orderOf_pos (η Φ)).ne'
-  have hψ : η (Φ ^ m) = 1 := by rw [map_pow, pow_orderOf_eq_one]
+  -- The `m`-th powers act trivially on `G`.
+  set m := Nat.card Q
+  have hm : m ≠ 0 := Nat.card_pos.ne'
+  have hβ (w : WeilGroup K) : β (η (w ^ m)) = 1 := by simp [m]
   have hq : 1 < Nat.card 𝓀[K] ^ m := Nat.one_lt_pow hm Finite.one_lt_card
   let κ := MulAut.conjNormal (H := inertiaSubgroup K) (weilToAbsolute K (Φ ^ m))
-  obtain ⟨τ, hτ, hτ0⟩ := exists_toAdd_inertiaTameCoordinate_ne_zero hℓ T
+  obtain ⟨σ, hσ, hσ0⟩ := exists_toAdd_inertiaTameCoordinate_ne_zero hℓ T
     (J := J.toSubgroup ⊓ J.toSubgroup.comap κ.toMonoidHom) (J.isOpen.inter
       (J.isOpen.preimage (ContinuousAut.continuous_mulAut_conjNormal (weilToAbsolute K (Φ ^ m)))))
-  have hκτ : κ τ ∈ J := hτ.2
+  obtain ⟨τ, hτσ⟩ : ∃ τ, τ = σ ^ m := ⟨_, rfl⟩
+  have hτ : τ ∈ J := hτσ ▸ pow_mem hσ.1 m
+  have hκσ : κ σ ∈ J := hσ.2
+  have hκτ : κ τ ∈ J := by simpa only [hτσ, map_pow] using pow_mem hκσ m
+  have hβτ : β (η (inertiaToWeil K τ)) = 1 := by rw [hτσ, map_pow, hβ]
+  have hβκτ : β (η (inertiaToWeil K (κ τ))) = 1 := by rw [hτσ, map_pow, map_pow, hβ]
   have ht : inertiaTameCoordinate K hℓ T (κ τ * (τ ^ (Nat.card 𝓀[K] ^ m))⁻¹) = 1 := by
     have h : ((inertiaTameCoordinate K hℓ T (κ τ)).toAdd : ℚ_[ℓ]) =
         ((Nat.card 𝓀[K] ^ m : ℕ) : ℚ_[ℓ]) * (inertiaTameCoordinate K hℓ T τ).toAdd := by
@@ -110,13 +117,13 @@ theorem exists_mul_eq_pow_mul_of_openSubgroup_inertia {Q G : Type*} [Group Q] [F
     injective_weilToAbsolute K <| by
       simp only [κ, map_mul, weilToAbsolute_inertiaToWeil, MulAut.conjNormal_apply,
         inv_mul_cancel_right]
-  refine ⟨τ, hτ.1, fun h ↦ hτ0 (by simp [h]), c (Φ ^ m), _, hq, ?_⟩
-  have hmul {w : WeilGroup K} (hw : η w = 1) (w' : WeilGroup K) : c (w * w') = c w * c w' := by
+  refine ⟨τ, hτ, fun h ↦ hσ0 (by simpa [hτσ, hm] using h), c (Φ ^ m), _, hq, ?_⟩
+  have hmul {w : WeilGroup K} (hw : β (η w) = 1) (w' : WeilGroup K) : c (w * w') = c w * c w' := by
     simp [c.apply_mul, hw]
-  have hu := hc _ (mul_mem hκτ (inv_mem (pow_mem hτ.1 _))) ht
-  rw [map_mul, map_inv, c.apply_mul_inv_eq_one_iff (by simp [hη _ hκτ, hη τ hτ.1]), map_pow,
-    c.apply_pow_of_eq_one (by simp [hη τ hτ.1])] at hu
-  rw [← hmul hψ, hconj, hmul (hη _ hκτ), hu]
+  have hu := hc _ (mul_mem hκτ (inv_mem (pow_mem hτ _))) ht
+  rw [map_mul, map_inv, c.apply_mul_inv_eq_one_iff (by simp [hβκτ, hβτ]), map_pow,
+    c.apply_pow_of_eq_one hβτ] at hu
+  rw [← hmul (hβ Φ), hconj, hmul hβκτ, hu]
 
 variable {Φ : WeilGroup K} (hΦ : weilDegree K Φ = .ofAdd 1) {k : Type u} [Field k] [CharZero k]
   {H : _root_.CommHopfAlgCat.{u} k} {Λ : Type*} [CommRing Λ] [Algebra k Λ] [Algebra ℚ_[ℓ] Λ]
@@ -129,13 +136,14 @@ variable [Module.Finite k (Bialgebra.CotangentSpace k H)]
   {N : Λ ⊗[k] Module.Dual k (Bialgebra.CotangentSpace k H)}
 
 /-- **The monodromy is a rescaled logarithm.** Let the crossed cocycle `c` have exponential
-monodromy `N`. If `σ ∈ I_K` acts trivially on the group and `c σ = exp z` for a point `z` of the
+monodromy `N`. If `σ ∈ I_K` acts trivially on `G(Λ)` and `c σ = exp z` for a point `z` of the
 nilpotent cone, then `z = t σ • N` for the tame coordinate `t` of inertia. For an element `τ` that
 acts trivially with `t τ ≠ 0`, this gives `N = (m * t τ)⁻¹ • log (c (τ ^ m))` for all `m > 0` for
-which the logarithm exists, so the right-hand side does not depend on `m`. -/
+which the logarithm exists, so the right-hand side does not depend on `m`. An element that acts
+trivially on `G` acts trivially on `G(Λ)`, by `TauCeti.CommHopfAlgCat.ker_le_ker_pointsAction`. -/
 theorem HasExpMonodromy.eq_smul_of_apply_eq_nilpotentConeExp
     (hc : c.HasExpMonodromy (fun w ↦ algebraMap ℚ_[ℓ] Λ (weilTameCoordinate hℓ T hΦ w)) N)
-    {σ : inertiaSubgroup K} (hσ : η (inertiaToWeil K σ) = 1)
+    {σ : inertiaSubgroup K} (hσ : pointsAction ρ Λ (η (inertiaToWeil K σ)) = 1)
     {z : Λ ⊗[k] Module.Dual k (Bialgebra.CotangentSpace k H)} (hz : z ∈ nilpotentConePoints k H Λ)
     (h : c (inertiaToWeil K σ) = nilpotentConeExp z hz) :
     z = algebraMap ℚ_[ℓ] Λ (inertiaTameCoordinate K hℓ T σ).toAdd • N := by
@@ -200,7 +208,7 @@ theorem exists_hasExpMonodromy_of_forall_fgContinuous [Finite Q] [DiscreteTopolo
     fun h ↦ fgContinuous_padicInt_iff_padic.2 (hc h)
   simp only [← inertiaTameCoordinate_eq_one_iff hℓ T] at hJ
   obtain ⟨τ, hτ, ht, F, q, hq, hF⟩ := exists_mul_eq_pow_mul_of_openSubgroup_inertia hℓ T
-    (η := (η : WeilGroup K →* Q)) (fun σ hσ ↦ (hJ σ hσ).1) fun σ hσ ↦ (hJ σ hσ).2
+    (η := (η : WeilGroup K →* Q)) fun σ hσ ↦ (hJ σ hσ).2
   have : CompactSpace J := isCompact_iff_compactSpace.1 J.isClosed.isCompact
   -- The restriction of `c` to `J` is a homomorphism.
   let f : J →* WithConv (H →ₐ[k] Λ) := MonoidHom.mk' (fun σ ↦ c (inertiaToWeil K σ))

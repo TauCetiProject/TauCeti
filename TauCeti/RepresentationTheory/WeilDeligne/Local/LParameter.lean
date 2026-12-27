@@ -199,11 +199,11 @@ theorem monodromy_weilDeligneEquiv_eq_smul
     ← CrossedCocycle.hasExpMonodromy_weilTameCoordinate_iff_smul hℓ T hΦ T',
     ← monodromy_weilDeligneEquiv_eq_iff]
 
-/-- **The monodromy as a logarithm.** If `σ ∈ I_K` acts trivially on the group and `φ σ = exp z` for
+/-- **The monodromy as a logarithm.** If `σ ∈ I_K` acts trivially on `G(Λ)` and `φ σ = exp z` for
 a point `z` of the nilpotent cone, then `z = t σ • N` for the monodromy `N` of `φ` and the tame
 coordinate `t` of inertia. -/
 theorem eq_smul_monodromy_weilDeligneEquiv (φ : LParameter ρ η Λ) {σ : inertiaSubgroup K}
-    (hσ : η (inertiaToWeil K σ) = 1)
+    (hσ : CommHopfAlgCat.pointsAction ρ Λ (η (inertiaToWeil K σ)) = 1)
     {z : Λ ⊗[ℚ_[ℓ]] Module.Dual ℚ_[ℓ] (Bialgebra.CotangentSpace ℚ_[ℓ] H)}
     (hz : z ∈ nilpotentConePoints ℚ_[ℓ] H Λ) (h : φ (inertiaToWeil K σ) = nilpotentConeExp z hz) :
     z = algebraMap ℚ_[ℓ] Λ (inertiaTameCoordinate K hℓ T σ).toAdd •
