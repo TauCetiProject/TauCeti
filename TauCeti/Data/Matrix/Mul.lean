@@ -22,6 +22,8 @@ strictly positive. This is the form in which positivity propagates along the pow
 matrix. Positive entries also chain: if `(A ^ a) i j` and `(A ^ b) j k` are positive, so is
 `(A ^ (a + b)) i k`, which is how closed walks are concatenated in the period of an index.
 
+If the product of any two elements annihilated by a scalar is zero, then so is the product of
+any two matrices annihilated by that scalar.
 If a product of matrices is nonzero, then the inner index type is nonempty and neither factor is
 zero. Two nonzero matrices `A` and `B` have a common vector `u` with `A *ᵥ u ≠ 0` and
 `u ᵥ* B ≠ 0`: if `u₁` and `u₂` each work for one matrix only, then `u₁ + u₂` works for both.
@@ -69,6 +71,8 @@ symmetric `G` with `K * J = 1` and `G * F = c • 1` has cleared left inverse
 * `Matrix.mul_mul_mul_mul_of_mul_eq_one`: if `A * B = 1`, then `A * (B * X * A) * B = X`.
 * `Matrix.mul_apply_nonneg`: a product of entrywise nonnegative matrices is entrywise
   nonnegative.
+* `Matrix.mul_eq_zero_of_smul_eq_zero`: if products of two scalar-annihilated elements vanish,
+  then so do products of two matrices annihilated by that scalar.
 
 * `Matrix.pow_apply_pos_of_le`: if `A` is entrywise nonnegative and `A ^ k` is strictly positive
   for some `k > 0`, then so is `A ^ m` for every `m ≥ k`.
@@ -179,6 +183,21 @@ public section
 open scoped Matrix
 
 namespace Matrix
+
+/-- The product of two matrices annihilated by a scalar is zero when the product of
+any two elements annihilated by that scalar is zero. -/
+theorem mul_eq_zero_of_smul_eq_zero {R p q s : Type*} [Mul R] [AddCommMonoid R]
+    [Fintype q] {varpi : R}
+    (h_ann : ∀ {x y : R}, varpi * x = 0 → varpi * y = 0 → x * y = 0)
+    {X : Matrix p q R} {Y : Matrix q s R} (hX : varpi • X = 0) (hY : varpi • Y = 0) :
+    X * Y = 0 := by
+  ext i k
+  simp only [Matrix.mul_apply, Matrix.zero_apply]
+  apply Finset.sum_eq_zero
+  intro j _
+  apply h_ann
+  · simpa only [Matrix.smul_apply, smul_eq_mul, Matrix.zero_apply] using congrFun₂ hX i j
+  · simpa only [Matrix.smul_apply, smul_eq_mul, Matrix.zero_apply] using congrFun₂ hY j k
 
 /-- If `A` is a left inverse of `B`, then multiplying by `A` on the left and `B` on the right
 undoes the map `X ↦ B * X * A`. -/
