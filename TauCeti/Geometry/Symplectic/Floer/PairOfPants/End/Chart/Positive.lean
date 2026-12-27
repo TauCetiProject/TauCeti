@@ -630,6 +630,15 @@ theorem fst_positiveEndCoord_positiveEndChart (q : Puncture) (ζ : ℝ × ℝ) :
   obtain ⟨k, hk⟩ := exists_positiveEndCoord_positiveEndChart q ζ
   simp [hk]
 
+/-- A point of the part `s > 0` of an end `p` lies in `S`, at a nonpositive height of every other
+end `q`. -/
+theorem positiveEndChart_mem_and_fst_positiveEndCoord_nonpos {p q : Puncture} (hpq : p ≠ q)
+    {ζ : ℝ × ℝ} (hζ : 0 < ζ.1) :
+    positiveEndChart p ζ ∈ thricePuncturedSphereReal ∧
+      (positiveEndCoord q (positiveEndChart p ζ)).1 ≤ 0 :=
+  ⟨positiveEndChart_mem_thricePuncturedSphereReal hζ,
+    fst_positiveEndCoord_nonpos_of_ne hpq (by rwa [fst_positiveEndCoord_positiveEndChart])⟩
+
 /-- The signed longitudinal coordinate `±Re ζ_q` of the end `q` at the point `φ'_q(ζ)` is
 `ζ.1`. -/
 @[simp]

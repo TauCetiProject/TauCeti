@@ -538,8 +538,8 @@ private theorem contDiffOn_receivingPiece (hq : q ≠ inf) (hL : 4 < L) {u : ℝ
     by_contra h
     exact hzP ⟨hz, h⟩
   refine truncationCutoffFactor_eventuallyEq_zero (ne_endCenter hz q) ?_
-  rw [fst_positiveEndCoord, h₁, endSign_eq_one hq, one_mul, re_endCoord_plumbingMap q L one_ne_zero]
-  linarith [re_endCoord_inf_one_pos]
+  rw [fst_positiveEndCoord, h₁, endSign_eq_one hq, one_mul]
+  linarith [q.lt_re_endCoord_plumbingMap_one L]
 
 /-- The inserted piece `(1 - β(-s_∞ - L/2 - 1)) (u ∘ ψ)` of a map `u` that is `C²` on the plumbed
 four-punctured sphere vanishes near the preimage under `ψ` of the remaining finite puncture, and
