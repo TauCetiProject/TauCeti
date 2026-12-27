@@ -31,12 +31,12 @@ set), and rules out the empty collection, principal Turing ideals, and `REC`.
   `IsJumpIdeal`.
 * `TauCeti.SecondOrderArithmetic.IsJumpIdeal.jump_mem_iff`,
   `TauCeti.SecondOrderArithmetic.IsJumpIdeal.iterate_jump_mem_iff`,
-  `TauCeti.SecondOrderArithmetic.IsJumpIdeal.iterate_jump_mem`,
-  `TauCeti.SecondOrderArithmetic.IsJumpIdeal.iterate_jump_empty_mem`: closure under the Turing
-  jump and its finite iterates.
-* `TauCeti.SecondOrderArithmetic.IsJumpIdeal.mem_of_isSigma`,
-  `TauCeti.SecondOrderArithmetic.IsJumpIdeal.mem_of_isPi`: closure under `Σ⁰ₙ` and `Π⁰ₙ` sets
-  relative to members of the jump ideal.
+  `TauCeti.SecondOrderArithmetic.IsJumpIdeal.iterate_jump_mem`: closure under the Turing jump and
+  its finite iterates.
+* `TauCeti.SecondOrderArithmetic.IsJumpIdeal.mem_of_isDelta`,
+  `TauCeti.SecondOrderArithmetic.IsJumpIdeal.mem_of_isSigma`,
+  `TauCeti.SecondOrderArithmetic.IsJumpIdeal.mem_of_isPi`: closure under `Δ⁰ₙ`, `Σ⁰ₙ`, and `Π⁰ₙ`
+  sets relative to members of the jump ideal.
 * `TauCeti.SecondOrderArithmetic.IsJumpIdeal.isScottSet`: every jump ideal is a Scott set.
 * `TauCeti.SecondOrderArithmetic.IsJumpIdeal.ARITH_subset`,
   `TauCeti.SecondOrderArithmetic.isJumpIdeal_ARITH`,
@@ -96,27 +96,26 @@ theorem iterate_jump_mem_iff (hS : IsJumpIdeal S) (k : ℕ) : Set.jump^[k] X ∈
 theorem iterate_jump_mem (hS : IsJumpIdeal S) (hX : X ∈ S) (k : ℕ) : Set.jump^[k] X ∈ S :=
   (hS.iterate_jump_mem_iff k).2 hX
 
-/-- Every jump ideal contains `∅⁽ᵏ⁾` for every `k : ℕ`. -/
-theorem iterate_jump_empty_mem (hS : IsJumpIdeal S) (k : ℕ) : Set.jump^[k] (∅ : Set ℕ) ∈ S :=
-  hS.iterate_jump_mem hS.empty_mem k
-
 /-- Every jump ideal contains `ARITH`. -/
 theorem ARITH_subset (hS : IsJumpIdeal S) : ARITH ⊆ S :=
   ARITH_subset_of_closed hS.nonempty (fun _ _ => hS.mem_of_turingReducible) (fun _ => hS.jump_mem)
 
+/-- Every jump ideal containing `Y` contains every set that is `Δ⁰ₙ` relative to `Y`. -/
+theorem mem_of_isDelta (hS : IsJumpIdeal S) {n : ℕ} (hY : Y ∈ S)
+    (hX : TauCeti.ArithmeticalHierarchy.IsDelta Y n (· ∈ X)) : X ∈ S :=
+  hS.mem_of_turingReducible (hS.iterate_jump_mem hY n)
+    (TauCeti.ArithmeticalHierarchy.isDelta_succ_mem_iff_turingReducible_iterate_jump.1
+      (hX.of_le n.le_succ))
+
 /-- Every jump ideal containing `Y` contains every set that is `Σ⁰ₙ` relative to `Y`. -/
 theorem mem_of_isSigma (hS : IsJumpIdeal S) {n : ℕ} (hY : Y ∈ S)
     (hX : TauCeti.ArithmeticalHierarchy.IsSigma Y n (· ∈ X)) : X ∈ S :=
-  hS.mem_of_turingReducible (hS.iterate_jump_mem hY n)
-    (TauCeti.ArithmeticalHierarchy.isDelta_succ_mem_iff_turingReducible_iterate_jump.1
-      hX.delta_succ)
+  hS.mem_of_isDelta hY hX.delta_succ
 
 /-- Every jump ideal containing `Y` contains every set that is `Π⁰ₙ` relative to `Y`. -/
 theorem mem_of_isPi (hS : IsJumpIdeal S) {n : ℕ} (hY : Y ∈ S)
     (hX : TauCeti.ArithmeticalHierarchy.IsPi Y n (· ∈ X)) : X ∈ S :=
-  hS.mem_of_turingReducible (hS.iterate_jump_mem hY n)
-    (TauCeti.ArithmeticalHierarchy.isDelta_succ_mem_iff_turingReducible_iterate_jump.1
-      hX.delta_succ)
+  hS.mem_of_isDelta hY hX.delta_succ
 
 /-- **Every jump ideal is a Scott set**, by the relativized Kleene basis theorem. -/
 theorem isScottSet (hS : IsJumpIdeal S) : IsScottSet S where
@@ -167,11 +166,9 @@ theorem isJumpIdeal_sUnion_of_directedOn {C : Set (Set (Set ℕ))} (hC : C.Nonem
 
 /-- The union of a nonempty directed family of jump ideals is a jump ideal. -/
 theorem isJumpIdeal_iUnion_of_directed {ι : Sort*} [Nonempty ι] {S : ι → Set (Set ℕ)}
-    (hS : ∀ i, IsJumpIdeal (S i)) (hd : Directed (· ⊆ ·) S) : IsJumpIdeal (⋃ i, S i) where
-  toIsTuringIdeal := isTuringIdeal_iUnion_of_directed (fun i => (hS i).toIsTuringIdeal) hd
-  jump_mem hX := by
-    obtain ⟨i, hi⟩ := Set.mem_iUnion.1 hX
-    exact Set.mem_iUnion.2 ⟨i, (hS i).jump_mem hi⟩
+    (hS : ∀ i, IsJumpIdeal (S i)) (hd : Directed (· ⊆ ·) S) : IsJumpIdeal (⋃ i, S i) :=
+  isJumpIdeal_sUnion_of_directedOn (Set.range_nonempty S) (Set.forall_mem_range.2 hS)
+    hd.directedOn_range
 
 /-- The empty collection is not a jump ideal. -/
 @[simp]
@@ -179,6 +176,7 @@ theorem not_isJumpIdeal_empty : ¬ IsJumpIdeal ∅ :=
   fun h => not_isTuringIdeal_empty h.toIsTuringIdeal
 
 /-- No principal Turing ideal `{Y | Y ≤ᵀ X}` is a jump ideal, since `X' ≰ᵀ X`. -/
+@[simp]
 theorem not_isJumpIdeal_setOf_turingReducible (X : Set ℕ) :
     ¬ IsJumpIdeal {Y : Set ℕ | Y.oracle ≤ᵀ X.oracle} :=
   fun hS => Set.not_jump_turingReducible X (hS.jump_mem .rfl)
