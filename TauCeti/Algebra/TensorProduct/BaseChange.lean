@@ -67,7 +67,8 @@ with passing to the opposite algebra, and composes in stages:
 * `TauCeti.ScalarAut.semilinearEquiv`: the scalar action as a semilinear equivalence over `L`.
 * `TauCeti.ScalarAut.tensorProductMap_eq_smul`, `TauCeti.ScalarAut.algebraTensorProductMap_eq_smul`:
   the scalar-factor action of `σ` is both `TensorProduct.map σ id` and
-  `Algebra.TensorProduct.map σ id`.
+  `Algebra.TensorProduct.map σ id`; `TauCeti.ScalarAut.rTensor_toLinearMap_eq_smul`: it is
+  `LinearMap.rTensor` of `σ`.
 * `TauCeti.ScalarAut.map_smul_eq_of_forall_one_tmul`: an `L`-linear map out of `L ⊗[K] A`
   intertwines the action of `σ` with a `σ`-semilinear map fixing the images of the tensors `1 ⊗ a`.
 * `TauCeti.ScalarAut.toAlgAut` and `TauCeti.ScalarAut.instMulSemiringAction`: scalar
@@ -491,6 +492,11 @@ theorem tensorProductMap_eq_smul (σ : L ≃ₐ[K] L) (x : L ⊗[K] A) :
     ext l
     rw [AlgEquiv.toLinearMap_apply, DistribSMul.toLinearMap_apply, AlgEquiv.smul_def]
   rw [h, TauCeti.tensorProductMap_toLinearMap_eq_smul]
+
+/-- The scalar-factor action of `σ` is the base change of `σ` as an algebra homomorphism. -/
+theorem rTensor_toLinearMap_eq_smul (σ : L ≃ₐ[K] L) (x : L ⊗[K] A) :
+    (σ : L →ₐ[K] L).toLinearMap.rTensor A x = σ • x := by
+  rw [AlgEquiv.toAlgHom_toLinearMap, LinearMap.rTensor_def, tensorProductMap_eq_smul]
 
 /-- The scalar action as a semilinear map over `L`. -/
 noncomputable def semilinearMap (σ : L ≃ₐ[K] L) :
