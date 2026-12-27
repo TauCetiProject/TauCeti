@@ -5,12 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.NumberTheory.LFunctions.Data.DedekindZeta
+public import TauCeti.NumberTheory.LFunctions.DedekindZeta.Strip
 public import TauCeti.NumberTheory.LFunctions.Zeros.Completion.GeneralizedRiemannHypothesis
 public import TauCeti.NumberTheory.LFunctions.Zeros.RiemannHypotheses
 public import TauCeti.NumberTheory.LFunctions.Zeros.RiemannHypotheses.HalfPlane
-import TauCeti.Analysis.Meromorphic.Divisor
-import TauCeti.NumberTheory.LFunctions.DedekindZeta.Nonvanishing
 
 /-!
 # Equivalent forms of the extended Riemann hypothesis
@@ -18,19 +16,8 @@ import TauCeti.NumberTheory.LFunctions.DedekindZeta.Nonvanishing
 For the Dedekind zeta function of any number field, the divisor formulation in the open strip,
 the zero-free right half-plane and the hypothesis for the completed L-function data agree.
 
-The key comparison works for every nonnegative threshold. Reflection preserves the order of
-a zero in the strip, so an upper bound on the real parts gives the matching lower bound.
-The converse uses nonvanishing on and to the right of the line of real part one. The pole
-has order `-1` and is excluded even though the continuation takes the value zero there.
-
-## References
-
-The reflection and strip statements adapt `DirichletCharacter.meromorphicOrderAt_LFunction_one_sub`
-and `DirichletCharacter.zeroFreeRightOf_LFunction_iff` in
-`TauCeti/NumberTheory/DirichletCharacter/LFunction/ZeroReflection.lean`. These follow
-`Claim.prim_reflect` and `Claim.strip` in
-`Development/AutomorphicArithmetic/CharacterBoxes/ClaimStrip.lean` of
-https://github.com/leanprover-community/riemann-hypothesis.
+The arbitrary-threshold result in `TauCeti.NumberTheory.LFunctions.DedekindZeta.Strip`
+specializes at one half to collapse the symmetric strip to the critical line.
 -/
 
 public section
@@ -40,23 +27,6 @@ open Complex Set
 namespace TauCeti.LFunctions
 
 variable (K : Type*) [Field K] [NumberField K]
-
-/-- For a nonnegative threshold, a zero-free right half-plane confines every zero in the open
-strip to the symmetric closed strip. Conversely, confinement excludes zeros to the right
-of the threshold, using nonvanishing for real part at least one. -/
-theorem zeroFreeRightOf_dedekindZetaC_iff {σ : ℝ} (hσ : 0 ≤ σ) :
-    ZeroFreeRightOf σ (dedekindZetaC K) ↔
-      ∀ s : ℂ, s.re ∈ Ioo (0 : ℝ) 1 → dedekindZetaC K s = 0 → 1 - σ ≤ s.re ∧ s.re ≤ σ := by
-  rw [zeroFreeRightOf_iff_of_reflection hσ]
-  · refine forall₂_congr fun s hs ↦ ?_
-    rw [meromorphicOrderAt_dedekindZetaC_pos_iff, and_iff_left (show s ≠ 1 from
-      fun h ↦ by simp [h] at hs)]
-  · intro s hs hp
-    exact ⟨1 - s, by simp, by rwa [meromorphicOrderAt_dedekindZetaC_one_sub K hs.1 hs.2]⟩
-  · intro s hs
-    refine le_of_not_gt fun hp ↦ ?_
-    obtain ⟨hz, h1⟩ := (meromorphicOrderAt_dedekindZetaC_pos_iff K).mp hp
-    exact dedekindZetaC_ne_zero_of_one_le_re K hs h1 hz
 
 /-- The generalized hypothesis for the completed Dedekind data is the half-plane form of ERH.
 All the gamma shifts are zero. -/
