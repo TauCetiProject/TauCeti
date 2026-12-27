@@ -7,14 +7,20 @@ module
 
 public import Mathlib.Probability.HasLaw
 public import TauCeti.Probability.RandomSums.CoefficientLaw
+import Mathlib.Analysis.Complex.ExponentialBounds
+import Mathlib.Probability.Distributions.Gaussian.Fernique
 import TauCeti.Analysis.Normed.Group.Pi
+import TauCeti.MeasureTheory.Function.L1Space.Integrable
 import TauCeti.MeasureTheory.Function.Lp.Norm
 import TauCeti.MeasureTheory.Function.Lp.Order
 import TauCeti.Probability.Distributions.Gamma.Maximum
 import TauCeti.Probability.Distributions.Gamma.StopLoss
+import TauCeti.Probability.Distributions.Gaussian.Maximum
+import TauCeti.Probability.Distributions.Gaussian.ProperComplex.Tail
+import TauCeti.Probability.Distributions.Relations
 
 /-!
-# Maxima of squared standard Gaussian moduli
+# Maxima of standard Gaussian moduli
 
 Let `ν` be a standard Gaussian law over `𝕜 = ℝ` or `ℂ`
 (`MeasureTheory.Measure.IsStandardGaussianLaw`). Its squared modulus is a gamma law whose shape
@@ -30,6 +36,12 @@ norm of the coordinate vectors in the sup-normed space `ι → 𝕜`, are at mos
 this bound. These estimates control the single Gaussian maximum in comparisons with maxima of
 Gaussian products on finite `ℓ∞` blocks.
 
+For independent coordinates the matching lower estimate is
+`√(log N) / 2 ≤ E maxᵢ ‖gᵢ‖`, over either scalar field. Thus the Gaussian random norm of the
+coordinate vectors is at least `√(log N) / 2` at every moment `1 ≤ p ≤ ∞`. For `N ≥ 1`,
+unit coefficients give norm one on these vectors, so a reverse Gaussian comparison cannot have a
+constant independent of the number of coordinates.
+
 ## Main results
 
 * `MeasureTheory.Measure.IsStandardGaussianLaw.integral_max_norm_sq_sub_zero_le`:
@@ -40,16 +52,21 @@ Gaussian products on finite `ℓ∞` blocks.
   largest modulus is at most the square root of the squared-maximum bound.
 * `MeasureTheory.Measure.IsStandardGaussianLaw.lawNorm_two_pi_single_le`: the coordinate vectors
   of `ι → 𝕜` satisfy the same `L²` bound under the product law.
+* `MeasureTheory.Measure.IsStandardGaussianLaw.sqrt_log_card_div_two_le_integral_sup'_norm`:
+  the lower estimate for independent Gaussian coordinates.
+* `MeasureTheory.Measure.IsStandardGaussianLaw.sqrt_log_card_div_two_le_lawNorm_pi_single`:
+  the lower random-norm estimate for the coordinate vectors at every moment at least one.
 
 ## References
 
 * T. Hytönen, J. van Neerven, M. Veraar and L. Weis, *Analysis in Banach Spaces II*,
-  Springer, 2017, Proposition 7.5.18, pp. 142–144.
+  Springer, 2017, Example 6.1.18, p. 12, and Proposition 7.5.18, pp. 142–144.
 -/
 
 public section
 
 open MeasureTheory ProbabilityTheory Real TauCeti TauCeti.Probability
+open scoped ENNReal
 
 namespace MeasureTheory.Measure
 
@@ -141,5 +158,96 @@ theorem IsStandardGaussianLaw.lawNorm_two_pi_single_le {ι : Type*} [Fintype ι]
   simp only [Finset.card_univ] at hmax
   rw [lawNorm_def]
   exact (eLpNorm_mono_real hmem.aestronglyMeasurable hle).trans hmax
+
+/-- The expected maximum of circular Gaussian moduli is at least half the square root
+of the logarithm of the number of coordinates. -/
+private theorem sqrt_log_card_div_two_le_integral_sup'_norm_of_im_I_eq_one
+    {Ω ι : Type*} [MeasurableSpace Ω] [Fintype ι] [Nonempty ι]
+    {P : Measure Ω} {g : ι → Ω → 𝕜} (hν : IsStandardGaussianLaw ν)
+    (hI : RCLike.im (RCLike.I : 𝕜) = 1) (hi : iIndepFun g P)
+    (hg : ∀ i, HasLaw (g i) ν P) :
+    √(Real.log (Fintype.card ι)) / 2 ≤
+      ∫ ω, Finset.univ.sup' Finset.univ_nonempty (fun i ↦ ‖g i ω‖) ∂P := by
+  have := hν.isProbabilityMeasure
+  let N : ℝ := Fintype.card ι
+  let t := √(Real.log N)
+  have hN : 0 < N := by simpa only [N, Nat.cast_pos] using Fintype.card_pos (α := ι)
+  have ht : 0 ≤ t := Real.sqrt_nonneg _
+  have ht2 : t ^ 2 = Real.log N := Real.sq_sqrt (Real.log_nonneg (by
+    simpa only [N, Nat.one_le_cast] using
+      (Nat.succ_le_of_lt (Fintype.card_pos (α := ι)))))
+  -- A standard Gaussian law over a complex field is the circular law, read through an isometry.
+  have htail : (ν.map norm).real (Set.Ioi t) = N⁻¹ := by
+    let e := RCLike.complexLinearIsometryEquiv hI
+    have hmap : ν.map norm = properComplexGaussianScalar.map norm := by
+      rw [← hν.map_complexLinearIsometryEquiv hI,
+        Measure.map_map measurable_norm e.continuous.measurable]
+      exact congrArg ν.map (funext fun z ↦ (e.norm_map z).symm)
+    rw [hmap, map_measureReal_apply measurable_norm measurableSet_Ioi]
+    exact (measureReal_norm_gt_properComplexGaussianScalar ht).trans (by
+      rw [ht2, Real.exp_neg, Real.exp_log hN])
+  have hint := (hν.memLp_id (p := 1) ENNReal.one_ne_top).integrable le_rfl
+  have h := (hi.comp (fun _ ↦ norm) fun _ ↦ measurable_norm)
+    |>.mul_one_sub_exp_neg_le_integral_sup'_iid
+      (fun i ↦ (hasLaw_map measurable_norm.aemeasurable).comp (hg i))
+      (fun _ ↦ .of_forall fun _ ↦ norm_nonneg _) (fun i ↦ ((hg i).integrable hint).norm)
+      ht (a := 1) (by rw [htail, mul_inv_cancel₀ hN.ne'])
+  calc t / 2 = t * (1 / 2) := by ring
+    _ ≤ t * (1 - Real.exp (-1)) := by
+        gcongr
+        linarith [Real.exp_neg_one_lt_half]
+    _ ≤ _ := h
+
+/-- **Lower Gaussian maximum estimate.** For independent standard Gaussian coordinates
+in either scalar field, the expected largest modulus is at least `√(log N) / 2`. -/
+theorem IsStandardGaussianLaw.sqrt_log_card_div_two_le_integral_sup'_norm
+    {Ω ι : Type*} [MeasurableSpace Ω] [Fintype ι] [Nonempty ι]
+    {P : Measure Ω} {g : ι → Ω → 𝕜} (hν : IsStandardGaussianLaw ν)
+    (hi : iIndepFun g P) (hg : ∀ i, HasLaw (g i) ν P) :
+    √(Real.log (Fintype.card ι)) / 2 ≤
+      ∫ ω, Finset.univ.sup' Finset.univ_nonempty (fun i ↦ ‖g i ω‖) ∂P := by
+  rcases RCLike.I_eq_zero_or_im_I_eq_one (K := 𝕜) with hI | hI
+  · have := hν.isProbabilityMeasure
+    have hproj : ν.map RCLike.re = gaussianReal 0 1 := by
+      simpa [hI] using isStandardGaussianLaw_iff.1 hν 1
+    have hreal (i : ι) : HasLaw (fun ω ↦ RCLike.re (g i ω)) (gaussianReal 0 1) P := by
+      rw [← hproj]
+      exact (hasLaw_map (by fun_prop)).comp (hg i)
+    refine (sqrt_log_card_div_le_integral_sup'_abs
+      (hi.comp (fun _ ↦ RCLike.re) fun _ ↦ by fun_prop) hreal).trans ?_
+    apply integral_mono
+      (integrable_finset_sup' _ fun i _ ↦ ((hreal i).integrable IsGaussian.integrable_id).abs)
+      (integrable_finset_sup' _ fun i _ ↦
+        ((hg i).integrable ((hν.memLp_id (p := 1) ENNReal.one_ne_top).integrable le_rfl)).norm)
+    intro ω
+    exact Finset.sup'_mono_fun fun i _ ↦ RCLike.abs_re_le_norm (g i ω)
+  · exact sqrt_log_card_div_two_le_integral_sup'_norm_of_im_I_eq_one hν hI hi hg
+
+/-- **Gaussian random norm of the coordinate vectors, lower estimate.** For every
+`1 ≤ p ≤ ∞`, the `N` coordinate vectors of the scalar supremum space have Gaussian random
+norm at least `√(log N) / 2`. In particular they satisfy the bound `√(log N / 5)`. -/
+theorem IsStandardGaussianLaw.sqrt_log_card_div_two_le_lawNorm_pi_single
+    {ι : Type*} [Fintype ι] [DecidableEq ι] (hν : IsStandardGaussianLaw ν)
+    {p : ℝ≥0∞} (hp : 1 ≤ p) :
+    ENNReal.ofReal (√(Real.log (Fintype.card ι)) / 2) ≤
+      ν.lawNorm p (fun i : ι ↦ (Pi.single i (1 : 𝕜) : ι → 𝕜)) := by
+  rcases isEmpty_or_nonempty ι with hι | hι
+  · simp
+  have := hν.isProbabilityMeasure
+  let x : ι → ι → 𝕜 := fun i ↦ Pi.single i 1
+  have hsum (z : ι → 𝕜) : ∑ i, z i • x i = z := (pi_eq_sum_univ' z).symm
+  have hmem := (hν.memLp_id (p := 1) ENNReal.one_ne_top).sum_smul_pi x
+  refine le_trans ?_ (ν.lawNorm_mono_exponent hp x)
+  rw [lawNorm_def, (hmem.integrable le_rfl).eLpNorm_one_eq_ofReal_integral_norm]
+  apply ENNReal.ofReal_le_ofReal
+  have h := hν.sqrt_log_card_div_two_le_integral_sup'_norm (iIndepFun_pi (X := fun _ ↦ id)
+    fun _ ↦ aemeasurable_id) (fun i ↦ (measurePreserving_eval (fun _ : ι ↦ ν) i).hasLaw)
+  refine h.trans (integral_mono
+    (integrable_finset_sup' _ fun i _ ↦
+      ((measurePreserving_eval (fun _ : ι ↦ ν) i).hasLaw.integrable
+      ((hν.memLp_id (p := 1) ENNReal.one_ne_top).integrable le_rfl)).norm)
+    (hmem.integrable le_rfl).norm fun z ↦ ?_)
+  rw [hsum]
+  exact Finset.sup'_le _ _ fun i _ ↦ norm_le_pi_norm z i
 
 end MeasureTheory.Measure

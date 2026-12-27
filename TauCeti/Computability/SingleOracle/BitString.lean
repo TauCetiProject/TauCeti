@@ -10,6 +10,7 @@ public import TauCeti.Computability.SingleOracle.Agreement
 public import TauCeti.Computability.SingleOracle.Primrec
 import TauCeti.Computability.Partrec.Search
 import TauCeti.Computability.Primrec.Basic
+import TauCeti.Computability.RE
 import TauCeti.Computability.RecursiveIn
 import TauCeti.Data.List.Infix
 
@@ -91,7 +92,9 @@ This file develops the three components of that finite-extension machinery:
 * `TauCeti.Oracle.Single.Code.exists_prefix_mem_eval_or_forall_eval_eq_none`: the
   **extension-or-permanent-divergence alternative**.
 * `TauCeti.Oracle.Single.Code.partrec_findConvergentExt`,
-  `TauCeti.Oracle.Single.Code.rePred_hasConvergentExt`: effectivity of convergent-extension search.
+  `TauCeti.Oracle.Single.Code.rePred_hasConvergentExt`,
+  `TauCeti.Oracle.Single.Code.rePred_exists_isSome_evaln_bitAnswers`: effectivity of
+  convergent-extension search and of halting against a fixed string.
 * `TauCeti.dom_bitChainOracle_iff`, `TauCeti.dom_bitChainOracle_eq_univ_iff`,
   `TauCeti.bitChainOracle_eq_oracle_bitLimit`, `TauCeti.forall_extendsBits_iff_eq_bitLimit`,
   `TauCeti.recursiveIn_bitChainOracle`, `TauCeti.turingReducible_bitLimit_of_computableIn`:
@@ -658,6 +661,17 @@ theorem dom_findConvergentExt_iff {c : Code} {x : ℕ} {β : List Bool} :
 theorem rePred_hasConvergentExt :
     REPred fun q : Code × ℕ × List Bool => HasConvergentExt q.1 q.2.1 q.2.2 :=
   partrec_findConvergentExt.dom_re.of_eq fun _ => dom_findConvergentExt_iff
+
+/-- Halting of `c` on `x` against the string `σ` itself, at some fuel, is a c.e. predicate uniformly
+in `(c, x, σ)`. -/
+theorem rePred_exists_isSome_evaln_bitAnswers :
+    REPred fun q : Code × ℕ × List Bool =>
+      ∃ k, (evaln (bitAnswers q.2.2) k q.1 q.2.1).isSome :=
+  ComputablePred.rePred_exists (p := fun (q : Code × ℕ × List Bool) k =>
+      (evaln (bitAnswers q.2.2) k q.1 q.2.1).isSome) <|
+    (option_isSome.comp <| primrec_evaln_bitAnswers.comp <|
+      (snd.comp (snd.comp fst)).pair <| snd.pair <|
+        (fst.comp fst).pair (fst.comp (snd.comp fst))).to_comp.computablePred
 
 /-- `w ∈ findConvergentExt c x β` iff `w` comes from the least code `n` decoding to `(w.1, k)` for
 which `evaln (bitAnswers (β ++ w.1)) k c x = some w.2`. -/

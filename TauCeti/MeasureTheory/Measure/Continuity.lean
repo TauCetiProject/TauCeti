@@ -58,6 +58,9 @@ also holds at its greatest lower bound, by `exists_lt_lt_measure_setOf_lt`.
   union has finite measure converge in measure to the union.
 * `TauCeti.exists_lt_measure_inter_setOf_forall_ge`: if almost every point is eventually in `G n`,
   then the points of `Y` lying in `G n` for all `n ≥ N` have measure close to `μ Y` for large `N`.
+* `TauCeti.measure_le_of_eventually_mem_of_frequently_measure_le`: a set whose points lie in
+  eventually every `G i` has measure at most every bound that the measures of the `G i` satisfy
+  frequently.
 * `TauCeti.tendsto_measure_of_ae_eventually_mem`: if almost every point is eventually in `G i`,
   along a countably generated filter, then `μ (G i)` tends to `μ univ`.
 * `TauCeti.mul_measure_le_of_forall_finset`: a bound on the measure of an event depending
@@ -211,6 +214,22 @@ theorem exists_lt_measure_inter_setOf_forall_ge {G : ℕ → Set X}
     obtain ⟨N, hN⟩ := eventually_atTop.1 hx
     exact mem_iUnion.2 ⟨N, hxY, hN⟩
   exact ((tendsto_order.1 (tendsto_measure_iUnion_atTop hmono)).1 _ (hr.trans_le hYF)).exists
+
+/-- If almost every point of `s` lies in `G i` for eventually every `i`, and `G i` has measure at
+most `c` for frequently many `i`, then `s` has measure at most `c`. No measurability is needed. -/
+theorem measure_le_of_eventually_mem_of_frequently_measure_le {ι : Type*} {l : Filter ι}
+    [l.IsCountablyGenerated] {G : ι → Set X} {s : Set X} {c : ℝ≥0∞}
+    (hev : ∀ᵐ x ∂μ, x ∈ s → ∀ᶠ i in l, x ∈ G i) (hc : ∃ᶠ i in l, μ (G i) ≤ c) : μ s ≤ c := by
+  obtain ⟨u, hu, huc⟩ := exists_seq_forall_of_frequently hc
+  by_contra! hlt
+  have hev' : ∀ᵐ x ∂μ, ∀ᶠ n in atTop, x ∈ G (u n) ∪ sᶜ := by
+    filter_upwards [hev] with x hx
+    by_cases hxs : x ∈ s
+    · exact (hu.eventually (hx hxs)).mono fun n hn ↦ .inl hn
+    · exact .of_forall fun n ↦ .inr hxs
+  obtain ⟨N, hN⟩ := exists_lt_measure_inter_setOf_forall_ge hev' hlt
+  refine (hN.trans_le (measure_mono fun x hx ↦ ?_)).not_ge (huc N)
+  exact (hx.2 N le_rfl).resolve_right (notMem_compl_iff.2 hx.1)
 
 /-- If almost every point lies in `G i` eventually along a countably generated filter, then the
 measure of `G i` tends to the total mass `μ univ`. The sets `G i` need not be measurable, nor `μ`

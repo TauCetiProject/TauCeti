@@ -67,6 +67,12 @@ lemma sectionEvaluation_unitHomEquivTop
   exact (M.unitHomEquiv.symm_apply_eq.mp
     (SheafOfModules.unitHomEquiv_symm_freeHomEquiv_apply φ i)).symm
 
+/-- A family of global sections is determined by its evaluation. -/
+lemma sectionEvaluation_injective :
+    Function.Injective (M.sectionEvaluation : (ι → Γ(M, ⊤)) → _) := fun s t h ↦ funext fun i ↦ by
+  rw [← M.unitHomEquivTop.symm.injective.eq_iff, ← ιFree_sectionEvaluation,
+    ← ιFree_sectionEvaluation, h]
+
 /-- Composing the evaluation of a family of sections with a morphism evaluates the image
 sections. -/
 @[reassoc]
