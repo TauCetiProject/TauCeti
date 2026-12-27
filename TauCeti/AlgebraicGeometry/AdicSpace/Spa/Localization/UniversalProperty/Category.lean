@@ -17,8 +17,9 @@ import TauCeti.RingTheory.Huber.RingOfDefinition
 
 A rational localisation of a complete Hausdorff Huber pair `X` at a rational subset `U` of its adic
 spectrum is described here by its universal property among the complete Hausdorff Huber pairs, so
-no presentation `R(T/s)` is part of the data. The completed localization `X⟨T/s⟩` of a presentation
-has this property, and two rational localisations at the same subset are isomorphic.
+no presentation `R(T/s)` is part of the data. For a presentation `T/s` of `U`, the completed
+localization `X⟨T/s⟩` has this property when the ring of definition lies in `X⁺` and the power
+condition holds. Two rational localisations at the same subset are isomorphic.
 
 ## Main definitions
 
@@ -32,7 +33,8 @@ has this property, and two rational localisations at the same subset are isomorp
 ## Main results
 
 * `TauCeti.Huber.PairOfDefinition.isRationalLocalization_toCompletionLocHom`: the structure
-  morphism to the completed localization `X⟨T/s⟩` is the rational localisation at `R(T/s)`.
+  morphism to `X⟨T/s⟩` is the rational localisation at `R(T/s)` when the subset belongs to the
+  rational family, the ring of definition lies in `X⁺` and the power condition holds.
 * `TauCeti.CompleteSeparatedHuberPairCat.exists_isRationalLocalization`: rational localisations
   exist.
 
@@ -66,10 +68,10 @@ structure IsRationalLocalization (φ : X ⟶ Y) (U : Set (spa X.obj.pair.plus)) 
   existsUnique_comp_eq ⦃Z : CompleteSeparatedHuberPairCat.{u}⦄ (f : X ⟶ Z)
     (hf : ∀ w, f.hom.hom.spaComap w ∈ U) : ∃! g : Y ⟶ Z, φ ≫ g = f
 
-/-- **The completed localization is a rational localisation**: if `R(T/s)` is a rational subset with
-open numerator ideal (for any presentation `T`, `s` with the power condition), the
-structure morphism `X ⟶ X⟨T/s⟩` of complete Hausdorff Huber pairs, for each pair of definition with
-the power condition, is the rational localisation of `X` at `R(T/s)`. -/
+/-- **The completed localization is a rational localisation.** Suppose `R(T/s)` belongs to the
+rational family of `X`. For each pair of definition `P` whose ring of definition lies in `X⁺`
+and which satisfies the denominator power condition for `T/s`, the structure morphism
+`X ⟶ X⟨T/s⟩` is the rational localisation of `X` at `R(T/s)`. -/
 theorem _root_.TauCeti.Huber.PairOfDefinition.isRationalLocalization_toCompletionLocHom
     (P : PairOfDefinition X.obj) (hP : P.ringOfDefinition ≤ X.obj.pair.plus)
     (T : Finset X.obj) (s : X.obj) (L : Type u) [CommRing L] [Algebra X.obj L]
