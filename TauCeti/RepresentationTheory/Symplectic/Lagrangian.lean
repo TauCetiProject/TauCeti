@@ -62,8 +62,6 @@ complements are those of `ω`; over a field this gives the dimension count throu
   isomorphism, preserves and detects Lagrangians.
 * `TauCeti.EquivariantSymplecticModule.isLagrangian_iff_isIsotropic_and_two_mul_finrank_eq`: over a
   field, a subspace is Lagrangian exactly when it is isotropic of half the dimension.
-* `TauCeti.EquivariantSymplecticModule.even_finrank`: over a field, a symplectic space has even
-  dimension.
 
 ## References
 
@@ -332,12 +330,6 @@ exactly a Lagrangian of the pairing. -/
 theorem isLagrangian_compr₂_iff_of_field {e : L →ₗ[K] K} (he : Function.Injective e) :
     LinearMap.BilinForm.IsLagrangian (M.form.compr₂ e) W ↔ M.IsLagrangian W :=
   (M.isLagrangian_compr₂_iff he).trans (and_iff_right (Submodule.exists_isCompl W))
-
-include M in
-/-- A symplectic space over a field has even dimension. -/
-theorem even_finrank : Even (finrank K V) := by
-  obtain ⟨W, hW⟩ := exists_isLagrangian M
-  exact ⟨finrank K W, by rw [← hW.two_mul_finrank_eq, two_mul]⟩
 
 end Field
 
