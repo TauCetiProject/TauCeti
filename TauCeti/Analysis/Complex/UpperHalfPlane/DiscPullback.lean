@@ -126,7 +126,8 @@ theorem discPullback_discCoordinate (z τ : ℍ) (k : ℤ) (f : ℍ → E) :
 
 /-- A fixed element acts on the disc pullback by the constant weight character. This packages
 the common fixed-point algebra used by all elliptic-point specializations. -/
-theorem discPullback_denom_zpow_mul_discCoordinate_of_smul_eq_self {g : SL(2, ℝ)} {z : ℍ} (hg : g • z = z)
+theorem discPullback_denom_zpow_mul_discCoordinate_of_smul_eq_self {g : SL(2, ℝ)} {z : ℍ}
+    (hg : g • z = z)
     {k : ℤ} {f : ℍ → E}
     (hf : ∀ τ : ℍ, f (g • τ) = denom (mapGL ℝ g) τ ^ k • f τ) (τ : ℍ) :
     z.discPullback k f (denom (mapGL ℝ g) z ^ (-2 : ℤ) * discCoordinate z τ) =
@@ -160,7 +161,8 @@ theorem discPullback_denom_zpow_mul_discCoordinate_of_smul_eq_self {g : SL(2, �
   ring
 
 /-- The pointwise fixed-element character law, expressed on the whole open unit disc. -/
-theorem discPullback_denom_zpow_mul_of_smul_eq_self {g : SL(2, ℝ)} {z : ℍ} (hg : g • z = z) {k : ℤ} {f : ℍ → E}
+theorem discPullback_denom_zpow_mul_of_smul_eq_self {g : SL(2, ℝ)} {z : ℍ} (hg : g • z = z)
+    {k : ℤ} {f : ℍ → E}
     (hf : ∀ τ : ℍ, f (g • τ) = denom (mapGL ℝ g) τ ^ k • f τ)
     {w : ℂ} (hw : ‖w‖ < 1) :
     z.discPullback k f (denom (mapGL ℝ g) z ^ (-2 : ℤ) * w) =
@@ -178,7 +180,8 @@ theorem discPullback_eventuallyEq_smul {g : SL(2, ℝ)} {z : ℍ} (hg : g • z 
     (fun w ↦ z.discPullback k f (denom (mapGL ℝ g) z ^ (-2 : ℤ) * w)) =ᶠ[𝓝 0]
       fun w ↦ denom (mapGL ℝ g) z ^ k • z.discPullback k f w := by
   filter_upwards [Metric.ball_mem_nhds (0 : ℂ) one_pos] with w hw
-  exact discPullback_denom_zpow_mul_of_smul_eq_self hg hf (by simpa only [Metric.mem_ball, dist_zero_right] using hw)
+  exact discPullback_denom_zpow_mul_of_smul_eq_self hg hf
+    (by simpa only [Metric.mem_ball, dist_zero_right] using hw)
 
 /-- At any fixed point, a disc-pullback coefficient vanishes when its rotation and weight
 characters differ. No holomorphy or completeness assumption is needed. -/
