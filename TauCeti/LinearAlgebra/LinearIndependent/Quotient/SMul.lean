@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Algebra.Module.Torsion.Basic
 public import Mathlib.RingTheory.Flat.Basic
-public import Mathlib.RingTheory.LocalRing.MaximalIdeal.Basic
+public import Mathlib.RingTheory.LocalRing.MaximalIdeal.Defs
 
 import Mathlib.LinearAlgebra.TensorProduct.Quotient
 import Mathlib.RingTheory.LocalRing.Module

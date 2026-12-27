@@ -7,13 +7,14 @@ module
 
 public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
 public import TauCeti.RepresentationTheory.Crystal.Basis.Basic
+import Mathlib.LinearAlgebra.FiniteDimensional.Basic
 import Mathlib.RingTheory.Localization.Finiteness
 import TauCeti.Algebra.DirectSum.RestrictScalars
-import TauCeti.Algebra.Module.GradedModule.Basis
 import TauCeti.Algebra.Module.GradedModule.Nakayama.Basic
 import TauCeti.Algebra.Module.GradedModule.Quotient
 import TauCeti.Algebra.Module.Submodule.RestrictScalars
 import TauCeti.LinearAlgebra.Basis.IdealSpan
+import TauCeti.LinearAlgebra.DirectSum.Basis
 import TauCeti.Order.CompactlyGenerated
 import TauCeti.RingTheory.Finiteness.Projective
 
