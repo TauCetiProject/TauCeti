@@ -35,6 +35,8 @@ instance under base change and norm.
   homomorphism with that property, because `K` is dense in its finite adeles.
 * `IsDedekindDomain.finiteAdeleExtension_comp`,
   `IsDedekindDomain.finiteAdeleExtension_self`: the tower composition and identity laws.
+* `IsDedekindDomain.finiteAdeleExtensionEquiv`: along a surjection `R → B` of Dedekind domains with
+  the same fraction field, the extension map is an isomorphism of topological algebras.
 * `IsDedekindDomain.finiteAdeleExtensionAlgebra`: the induced algebra structure, available in the
   `FiniteAdeleExtension` scope.
 
@@ -176,5 +178,42 @@ theorem algebraMap_finiteAdeleExtensionAlgebra :
     algebraMap (FiniteAdeleRing R K) (FiniteAdeleRing B L) =
       finiteAdeleExtension R K B L :=
   RingHom.algebraMap_toAlgebra _
+
+section Surjective
+
+variable (R K B : Type*) [CommRing R] [IsDedekindDomain R] [Field K] [Algebra R K]
+  [IsFractionRing R K] [CommRing B] [IsDedekindDomain B] [Algebra R B] [Algebra B K]
+  [IsFractionRing B K] [IsScalarTower R B K]
+
+/-- **Change of the ring of integers.** If `R → B` is a surjective map of Dedekind domains with the
+same fraction field `K`, for example `ℤ → 𝓞 ℚ`, then the extension map is an isomorphism between the
+finite adele rings of `K` formed with `R` and with `B`. -/
+noncomputable def finiteAdeleExtensionEquiv (h : Function.Surjective (algebraMap R B)) :
+    FiniteAdeleRing R K ≃A[K] FiniteAdeleRing B K :=
+  have : Algebra.IsIntegral R B := .of_surjective (Algebra.ofId R B) h
+  have hR : Function.Injective (algebraMap R B) := .of_comp (f := algebraMap B K) <| by
+    rw [← RingHom.coe_comp, ← IsScalarTower.algebraMap_eq]
+    exact IsFractionRing.injective R K
+  -- The surjection `R → B` is also injective, so `R` is an integral extension of `B` as well.
+  let e : R ≃+* B := .ofBijective (algebraMap R B) ⟨hR, h⟩
+  letI : Algebra B R := e.symm.toRingHom.toAlgebra
+  have h₁ (b : B) : algebraMap R B (algebraMap B R b) = b := e.apply_symm_apply b
+  have : IsScalarTower B R K := .of_algebraMap_eq fun b ↦ by
+    rw [IsScalarTower.algebraMap_apply R B K, h₁]
+  have : Algebra.IsIntegral B R := .of_surjective (Algebra.ofId B R) e.symm.surjective
+  { RingEquiv.ofRingHom (finiteAdeleExtension R K B K) (finiteAdeleExtension B K R K)
+      (by simp) (by simp) with
+    map_smul' x a := by simp [Algebra.smul_def]
+    continuous_toFun := continuous_finiteAdeleExtension R K B K
+    continuous_invFun := continuous_finiteAdeleExtension B K R K }
+
+/-- The equivalence of finite adele rings along a surjective extension is the extension map. -/
+@[simp]
+theorem coe_finiteAdeleExtensionEquiv [Algebra.IsIntegral R B]
+    (h : Function.Surjective (algebraMap R B)) :
+    ⇑(finiteAdeleExtensionEquiv R K B h) = finiteAdeleExtension R K B K :=
+  (rfl)
+
+end Surjective
 
 end IsDedekindDomain

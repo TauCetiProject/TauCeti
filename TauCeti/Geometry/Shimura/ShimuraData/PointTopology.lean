@@ -30,6 +30,8 @@ For a pure Shimura datum `(G, X)` the rational points `G(ℚ)` act on `X` by hom
   continuous maps of conjugacy classes.
 * `TauCeti.Shimura.PureDatum.isOpenQuotientMap_smul`: the orbit maps for the conjugacy class of a
   pure Shimura datum. The topology and the continuity of the action are instances there too.
+* `TauCeti.Shimura.PureDatum.Hom.continuous_mapPoint`: morphisms of data induce continuous maps of
+  conjugacy classes.
 
 ## References
 
@@ -109,6 +111,15 @@ theorem isOpenQuotientMap_smul (x : D.Point) :
 /-- Rational points act on the conjugacy class of a datum by homeomorphisms. -/
 instance : ContinuousConstSMul D.RationalPoints D.Point :=
   ⟨fun γ ↦ continuous_const_smul (AlgHom.pointsBaseChange (A := D.G.obj.obj) ℝ γ)⟩
+
+/-- A morphism of data induces a continuous map of conjugacy classes. -/
+@[fun_prop]
+theorem Hom.continuous_mapPoint {E : PureDatum} (f : D ⟶ E) : Continuous f.mapPoint := by
+  have x : D.Point := Classical.arbitrary _
+  refine (isOpenQuotientMap_smul x).isQuotientMap.continuous_iff.2 ?_
+  exact ((isOpenQuotientMap_smul (f.mapPoint x)).continuous.comp
+    (CommHopfAlgCat.baseChangeMap f.comap).hom.continuous_mapDomain).congr fun g ↦
+      (f.mapPoint_real_smul g x).symm
 
 end Shimura.PureDatum
 

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.ClassFieldTheory.Global.IdeleClass.FiniteExistence
+import TauCeti.NumberTheory.NumberField.Global.Ideles.IdentityComponent.Basic
 import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Units.UnitFiltration
 
 /-!
@@ -46,6 +47,10 @@ totally complex.
   every continuous homomorphism `θ : 𝔸_{K,f}^× →* C` into a `T₁` space with group structure,
   trivial on `K^×`, factors uniquely through `finiteIdeleArtinMap K` via a continuous homomorphism
   `μ : G_K^ab →* C`.
+* `ContinuousMonoidHom.finiteIdeleArtinLift`: this homomorphism `μ`, as a function of a bundled
+  continuous homomorphism `θ`.
+* `ContinuousMonoidHom.finiteIdeleArtinLift_absoluteGlobalArtinMap`: the value of `μ` at the Artin
+  symbol of a full idele, in the arithmetic normalization.
 
 ## Provenance
 
@@ -151,3 +156,55 @@ theorem existsUnique_continuous_comp_finiteIdeleArtinMap_eq
   exact (DFunLike.congr_fun hμ' a).trans (DFunLike.congr_fun hμ_comp a).symm
 
 end TauCeti.ClassFieldTheory
+
+namespace ContinuousMonoidHom
+
+open TauCeti.ClassFieldTheory
+
+variable {K : Type} [Field K] [NumberField K] {C : Type*} [Group C] [TopologicalSpace C]
+  [T1Space C] (θ : (FiniteAdeleRing (𝓞 K) K)ˣ →ₜ* C)
+  (hθ : ∀ x : Kˣ, θ (FiniteAdeleRing.unitEmbedding (𝓞 K) K x) = 1)
+
+/-- **Factorization through the Artin map.** The continuous homomorphism `G_K^ab → C` whose
+composite with the global Artin map `finiteIdeleArtinMap K` is a given continuous homomorphism
+`θ : 𝔸_{K,f}^× → C` that is trivial on `K^×`. -/
+def finiteIdeleArtinLift : Field.absoluteGaloisGroupAbelianization K →ₜ* C :=
+  let h := (existsUnique_continuous_comp_finiteIdeleArtinMap_eq θ.toMonoidHom θ.continuous_toFun
+    hθ).exists
+  ⟨h.choose, h.choose_spec.1⟩
+
+/-- The factorization of `θ` through the Artin map takes the value `θ a` at the global Artin symbol
+of a finite idele `a`. -/
+@[simp]
+theorem finiteIdeleArtinLift_finiteIdeleArtinMap (a : (FiniteAdeleRing (𝓞 K) K)ˣ) :
+    θ.finiteIdeleArtinLift hθ (finiteIdeleArtinMap K a) = θ a :=
+  DFunLike.congr_fun (existsUnique_continuous_comp_finiteIdeleArtinMap_eq θ.toMonoidHom
+    θ.continuous_toFun hθ).exists.choose_spec.2 a
+
+/-- **The factorization on full ideles.** The absolute global Artin symbol is in the arithmetic
+normalization, hence the inverse. The infinite components of the idele `y` do not contribute. -/
+@[simp]
+theorem finiteIdeleArtinLift_absoluteGlobalArtinMap (y : IdeleGroup (𝓞 K) K) :
+    θ.finiteIdeleArtinLift hθ (absoluteGlobalArtinMap K y) =
+      (θ (IdeleGroup.toFiniteIdele (𝓞 K) K y))⁻¹ := by
+  obtain ⟨z, d, a, hd, hdf, rfl⟩ :=
+    IdeleGroup.exists_mem_connectedComponentOfOne_and_unitEmbedding_mul_mul_ofFiniteIdele_eq y
+  -- The principal factor and the identity-component factor have trivial Artin symbol.
+  have hz : (IdeleGroup.unitEmbedding (𝓞 K) K z : IdeleClassGroup (𝓞 K) K) = 1 :=
+    (QuotientGroup.eq_one_iff _).mpr ⟨z, rfl⟩
+  have hd' : absoluteGlobalArtinMap K (d : IdeleClassGroup (𝓞 K) K) = 1 :=
+    absoluteGlobalArtinMap_eq_one_of_mem_connectedComponent K <|
+      Subgroup.map_connectedComponentOfOne_le (f := QuotientGroup.mk' _)
+        QuotientGroup.continuous_mk ⟨d, hd, rfl⟩
+  have ha := θ.finiteIdeleArtinLift_finiteIdeleArtinMap hθ a
+  rw [finiteIdeleArtinMap_apply, map_inv, inv_eq_iff_eq_inv] at ha
+  simp [hz, hd', hdf, hθ, ha]
+
+variable {θ} in
+/-- The factorization through the Artin map is unique. No continuity is needed, since the Artin map
+is surjective on finite ideles. -/
+theorem eq_finiteIdeleArtinLift {μ : Field.absoluteGaloisGroupAbelianization K →ₜ* C}
+    (h : ∀ a, μ (finiteIdeleArtinMap K a) = θ a) : μ = θ.finiteIdeleArtinLift hθ :=
+  ContinuousMonoidHom.ext <| (surjective_finiteIdeleArtinMap K).forall.2 fun a ↦ by simp [h]
+
+end ContinuousMonoidHom
