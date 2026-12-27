@@ -102,7 +102,7 @@ variable [∀ Λ : D.Lattice, Module.IsReflexive O Λ.toSubmodule]
 
 /-- The polarization of the system of lattices of a PEL datum given by the form
 `Λ × Λ* → O`, `(v, w) ↦ (v, w)`. -/
-@[expose, simps]
+@[expose, simps -isSimp]
 noncomputable def latticePolarization : D.Polarization D.latticeSystem O where
   pairing Λ := D.latticePairing Λ
   bijective_pairing Λ := D.bijective_latticePairing Λ
@@ -123,6 +123,14 @@ noncomputable def latticePolarization : D.Polarization D.latticeSystem O where
     rw [D.isAlt.neg_eq]
     exact congrArg (fun v : (D.dual (D.dual Λ)).toSubmodule ↦
       D.form ((D.dual Λ).toSubmodule.subtype n) v) (D.latticeSystem_transition (D.le_dual_dual Λ) m)
+
+/-- The pairings of the polarization of the system of lattices take the values of the form. -/
+@[simp]
+theorem algebraMap_latticePolarization_pairing (Λ : D.Lattice) (v : Λ.toSubmodule)
+    (w : (D.dual Λ).toSubmodule) :
+    algebraMap O K (D.latticePolarization.pairing Λ v w) = D.form v w :=
+  -- The modules of `D.latticeSystem` are the lattices by definition.
+  D.algebraMap_latticePairing Λ v w
 
 end LatticePolarization
 
@@ -254,7 +262,7 @@ noncomputable def baseChangeTowerIso (M : PolarizedModuleChain.{u, w, x} D R) (S
     [IsScalarTower R S T] : ((M.baseChange S).baseChange T).Iso (M.baseChange T) where
   toIso := M.toPeriodicSystem.baseChangeTowerIso S T
   lineEquiv := AlgebraTensorModule.cancelBaseChange R S T T M.line
-  -- The modules of the extended chains are tensor products by definition, as in `Iso.baseChange`, so
+  -- As in `Iso.baseChange`, the modules of the extended chains are tensor products by definition, so
   -- the equations are composed and not rewritten.
   pairing_equiv Λ m n :=
     (congrArg₂ (fun x y ↦ (M.polarization.pairing Λ).baseChange₂ T x y)
@@ -306,7 +314,7 @@ noncomputable def standardBaseChangeIso (S : Type v) [CommRing S] [Algebra O S] 
         (AlgebraTensorModule.rid O R R).toLinearMap).baseChange₂ S).compr₂
           (AlgebraTensorModule.rid R S S).toLinearMap) <| by
     ext v w
-    simp [-latticePolarization_pairing]
+    simp
 
 end Standard
 

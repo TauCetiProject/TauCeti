@@ -141,14 +141,16 @@ theorem baseChange_rTensor_rTensor {A' : Type*} [CommSemiring A'] [Algebra R A']
     (B : LinearMap.BilinForm R M) (x y : A ⊗[R] M) :
     B.baseChange A' (f.toLinearMap.rTensor M x) (f.toLinearMap.rTensor M y) =
       f (B.baseChange A x y) := by
+  -- The identification `A ⊗[R] R ≃ A` is natural in `A`.
   have h : (AlgebraTensorModule.rid R A' A').toLinearMap.restrictScalars R ∘ₗ
       f.toLinearMap.rTensor R =
         f.toLinearMap ∘ₗ (AlgebraTensorModule.rid R A A).toLinearMap.restrictScalars R := by
     ext
     simp
-  simpa [baseChange_eq_compr₂_baseChange₂, LinearMap.rTensor_def,
-    baseChange₂_tensorMap (p := B) f .id .id .id (fun _ _ ↦ rfl) x y] using
-      LinearMap.congr_fun h (B.baseChange₂ A x y)
+  have key := baseChange₂_tensorMap (p := B) (q := B) f .id .id .id (fun _ _ ↦ rfl) x y
+  simp only [← LinearMap.rTensor_def] at key
+  simp only [baseChange_eq_compr₂_baseChange₂, LinearMap.compr₂_apply, key]
+  exact LinearMap.congr_fun h (B.baseChange₂ A x y)
 
 /-- **Transitivity of base change of bilinear forms**: along a tower `R → A → A'`, the iterated base
 change of `B` is its base change to `A'`, under `A' ⊗[A] (A ⊗[R] M) ≃ A' ⊗[R] M`. -/
