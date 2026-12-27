@@ -8,16 +8,21 @@ module
 public import TauCeti.Probability.MarkovChain.WeakLumpability
 import TauCeti.MeasureTheory.Function.AEEqOfLIntegral.Mul
 import TauCeti.MeasureTheory.OuterMeasure.AE
+import TauCeti.Probability.MarkovChain.Stationary
 
 /-!
-# The Burke–Rosenblatt theorem on lumping reversible chains
+# The Burke–Rosenblatt theorem for fibres of finite mass
 
 If a measurable observation of a reversible chain is Markov from the reversible law, its
 transition probabilities agree with those of the original chain into the observed sets,
-almost everywhere on each fibre over a measurable singleton.
-When every state has positive mass, the agreement holds pointwise. In particular,
-on a countable observation space with measurable singletons,
-the same kernel works for every initial law.
+almost everywhere on each finite-mass fibre over a measurable singleton.
+If singletons are measurable in the observation space, every fibre has finite mass and
+every state has positive mass, the agreement holds pointwise and the same kernel works
+for every initial law.
+
+The fibrewise argument allows infinite reversible measures. For finite measures,
+`IsReversible.ae_apply_preimage_eq_of_map_markovChainLaw_eq` gives almost everywhere
+agreement on the whole space without requiring measurable singletons.
 
 The key is to condition on the middle observation of a word of length three. By reversibility,
 a test on the previous state weights the middle state by the probability of passing that
@@ -42,21 +47,6 @@ namespace ProbabilityTheory.Kernel
 
 variable {S T : Type*} [MeasurableSpace S] [MeasurableSpace T]
   {κ : Kernel S S} [IsMarkovKernel κ] {π : Measure S}
-
-/-- For a reversible chain, restricting the initial state to `A` gives a time-one law
-with density `x ↦ κ x A` with respect to the initial measure. -/
-theorem IsReversible.markovChainLaw_restrict_map_eval_one (hrev : κ.IsReversible π)
-    {A : Set S} (hA : MeasurableSet A) :
-    ((markovChainLaw π κ).restrict ((fun ω ↦ ω 0) ⁻¹' A)).map (fun ω ↦ ω 1) =
-      π.withDensity (fun x ↦ κ x A) := by
-  ext B hB
-  have h₀ : MeasurableSet[Filtration.piLE 0] ((fun ω : ℕ → S ↦ ω 0) ⁻¹' A) :=
-    hA.preimage (Filtration.adapted_piLE 0)
-  rw [Measure.map_apply (measurable_pi_apply 1) hB,
-    Measure.restrict_apply (hB.preimage (measurable_pi_apply 1)), Set.inter_comm]
-  rw [Measure.markovChainLaw_inter_preimage_eval_add π κ 0 1 h₀ hB, pow_one]
-  rw [← setLIntegral_map hA (κ.measurable_coe hB) (measurable_pi_apply 0),
-    markovChainLaw_map_eval_zero, withDensity_apply _ hB, hrev hA hB]
 
 variable {η : Kernel T T} [IsMarkovKernel η] {f : S → T} [MeasurableSingletonClass T]
 
@@ -99,14 +89,13 @@ private theorem block_moment (hrev : κ.IsReversible π) (hf : Measurable f)
       (κ.measurable_coe (hf hC))] at hstep
   exact hstep
 
-variable [IsFiniteMeasure π]
-
 /-- In a reversible chain with Markov observations, the probability of stepping into
-an observed event agrees almost everywhere on each fibre with the observed transition. -/
+an observed event agrees almost everywhere on each fibre of finite mass with the
+observed transition. -/
 theorem IsReversible.ae_eq_on_fiber_of_map_markovChainLaw (hrev : κ.IsReversible π)
     (hf : Measurable f)
     (hlaw : (markovChainLaw π κ).map (fun ω n ↦ f (ω n)) = markovChainLaw (π.map f) η)
-    (b : T) {C : Set T} (hC : MeasurableSet C) :
+    (b : T) (hb : π (f ⁻¹' {b}) ≠ ∞) {C : Set T} (hC : MeasurableSet C) :
     (fun x ↦ κ x (f ⁻¹' C)) =ᵐ[π.restrict (f ⁻¹' {b})] fun _ ↦ η b C := by
   have h₁ := block_moment hrev hf hlaw MeasurableSet.univ b hC
   simp only [Set.preimage_univ, measure_univ, one_mul, setLIntegral_one] at h₁
@@ -114,38 +103,55 @@ theorem IsReversible.ae_eq_on_fiber_of_map_markovChainLaw (hrev : κ.IsReversibl
   refine TauCeti.ae_eq_of_lintegral_mul_eq (κ.measurable_coe (hf hC)).aemeasurable
     aemeasurable_const ?_ h₂ ?_ ?_
   · rw [h₁]
-    finiteness
+    exact ENNReal.mul_ne_top (ENNReal.mul_ne_top hb (measure_ne_top _ _)) (measure_ne_top _ _)
   · rw [lintegral_mul_const _ (κ.measurable_coe (hf hC))]
   · rw [MeasureTheory.setLIntegral_const, h₁]
     ac_rfl
 
-/-- For a reversible law charging every state, any kernel realizing the observed
-path law already gives a lumping, including at every state in a nonsingleton fibre. -/
+/-- At a state of positive mass in a finite-mass fibre, the observed transition law
+is the image of the original transition law under the observation map. -/
+theorem IsReversible.map_apply_of_map_markovChainLaw (hrev : κ.IsReversible π)
+    (hf : Measurable f)
+    (hlaw : (markovChainLaw π κ).map (fun ω n ↦ f (ω n)) = markovChainLaw (π.map f) η)
+    (x : S) (hx : 0 < π {x}) (hfin : π (f ⁻¹' {f x}) ≠ ∞) :
+    (κ x).map f = η (f x) := by
+  ext C hC
+  rw [Measure.map_apply hf hC]
+  have h := hrev.ae_eq_on_fiber_of_map_markovChainLaw hf hlaw (f x) hfin hC
+  have hmem := (ae_restrict_iff' (hf (measurableSet_singleton (f x)))).mp h
+  exact hmem.self_of_ae_of_measure_singleton_ne_zero hx.ne' rfl
+
+/-- For a reversible measure charging every state and finite on each fibre, any kernel
+realizing the observed path law already gives a lumping. -/
 theorem IsReversible.isLumping_of_map_markovChainLaw (hrev : κ.IsReversible π)
-    (hpos : ∀ x, 0 < π {x}) (hf : Measurable f)
+    (hpos : ∀ x, 0 < π {x}) (hf : Measurable f) (hfin : ∀ t, π (f ⁻¹' {t}) ≠ ∞)
     (hlaw : (markovChainLaw π κ).map (fun ω n ↦ f (ω n)) = markovChainLaw (π.map f) η) :
     κ.IsLumping f η := by
   rw [isLumping_def]
   intro x t
-  have h := hrev.ae_eq_on_fiber_of_map_markovChainLaw hf hlaw (f x) (measurableSet_singleton t)
-  have hmem := (ae_restrict_iff' (hf (measurableSet_singleton (f x)))).mp h
-  exact hmem.self_of_ae_of_measure_singleton_ne_zero (hpos x).ne' rfl
+  rw [← Measure.map_apply hf (measurableSet_singleton t),
+    hrev.map_apply_of_map_markovChainLaw hf hlaw x (hpos x) (hfin (f x))]
 
-/-- Lumping from a reversible measure charging each state forces the Kemeny–Snell block
-condition, even without countability of the space of blocks. -/
+/-- Lumping from a reversible measure charging each state and finite on each fibre forces
+the Kemeny–Snell block condition, even without countability of the space of blocks. -/
 theorem IsLumpableFrom.lumping_condition (h : κ.IsLumpableFrom f π)
-    (hrev : κ.IsReversible π) (hpos : ∀ x, 0 < π {x}) (hf : Measurable f) :
+    (hrev : κ.IsReversible π) (hpos : ∀ x, 0 < π {x}) (hf : Measurable f)
+    (hfin : ∀ t, π (f ⁻¹' {t}) ≠ ∞) :
     ∀ x y, f x = f y → ∀ t, κ x (f ⁻¹' {t}) = κ y (f ⁻¹' {t}) := by
   obtain ⟨η, hη, hlaw⟩ := isLumpableFrom_def.mp h
-  have hrow := isLumping_def.mp (hrev.isLumping_of_map_markovChainLaw hpos hf hlaw)
+  have hrow := isLumping_def.mp (hrev.isLumping_of_map_markovChainLaw hpos hf hfin hlaw)
   intro x y hxy t
   rw [hrow, hxy, hrow]
 
 /-- **Burke–Rosenblatt.** Lumping from a reversible measure charging every state
-implies strong lumpability. -/
-theorem IsLumpableFrom.isStronglyLumpable [Countable T] (h : κ.IsLumpableFrom f π)
-    (hrev : κ.IsReversible π) (hpos : ∀ x, 0 < π {x}) (hf : Measurable f) :
-    κ.IsStronglyLumpable f :=
-  (isStronglyLumpable_iff κ hf).mpr (h.lumping_condition hrev hpos hf)
+and finite on each fibre implies strong lumpability. -/
+theorem IsLumpableFrom.isStronglyLumpable (h : κ.IsLumpableFrom f π)
+    (hrev : κ.IsReversible π) (hpos : ∀ x, 0 < π {x}) (hf : Measurable f)
+    (hfin : ∀ t, π (f ⁻¹' {t}) ≠ ∞) :
+    κ.IsStronglyLumpable f := by
+  obtain ⟨η, hη, hlaw⟩ := isLumpableFrom_def.mp h
+  rw [isStronglyLumpable_def]
+  refine ⟨η, hη, fun ν _ ↦ ν.markovChainLaw_map_comp κ η hf ?_⟩
+  exact fun x ↦ hrev.map_apply_of_map_markovChainLaw hf hlaw x (hpos x) (hfin (f x))
 
 end ProbabilityTheory.Kernel
