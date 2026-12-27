@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Cocharacter
 public import TauCeti.Algebra.AlgebraicGroup.MultiplicativeGroup.Tangent
 public import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.DiagonalTorus.ClosedImmersion
+public import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.Standard.Comodule
 public import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.Tangent.Basic
 public import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Diagonal.Basic
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Weight.Differential
@@ -24,6 +25,8 @@ O(SL_{r+1}) →ₐc[R] R[T;T⁻¹]` over any commutative ring `R`, sending `u : 
 `Matrix.SpecialLinearGroup.diag2nUnit _ u` (`pointsMulEquiv_pointsHom_simpleCorootCocharacter`) and
 sending a tangent vector `d` of `𝔾ₘ` to `singleSubSingle i.castSucc i.succ _`
 (`tangentMatrix_derivationComp_simpleCorootCocharacter`, `derivationComp_simpleCorootCocharacter`).
+On the coordinate functions it is given by the diagonal matrix with entries `T` and `T⁻¹` in the
+places `i.castSucc` and `i.succ` (`simpleCorootCocharacter_coefficientMatrix`).
 For `SL₂` the value at `u` is `diag(u, u⁻¹)`
 (`pointsMulEquiv_pointsHom_simpleCorootCocharacter_zero`), and these values are exactly the points
 of the diagonal torus
@@ -113,6 +116,24 @@ private theorem weight_eq_ite (r : ℕ) (a : Fin (r + 1)) (i : Fin r) :
       fun h ↦ absurd (Finset.mem_univ i) h]
     simp only [↓reduceIte, one_mul]; rw [weight_eq_ite]; split_ifs <;> simp
   exact fun a b ↦ congr_fun (congr_fun (congrArg (Units.val : GL (Fin (r + 1)) A → _) hGL) a) b
+
+attribute [local instance] standardComodule in
+-- `simp↓`: as for `frobeniusBialgHom_coefficientMatrix`, `simp` would otherwise first unfold the
+-- coefficient matrix in the argument.
+/-- `simpleCorootCocharacter r R i` sends the coordinate matrix of `SL_{r+1}`, the coefficient
+matrix of the standard representation, to the diagonal matrix with entries `T` and `T⁻¹` in the
+places `i.castSucc` and `i.succ`, and `1` in the others. -/
+@[simp↓] theorem simpleCorootCocharacter_coefficientMatrix (i : Fin r) (a b : Fin (r + 1)) :
+    simpleCorootCocharacter r R i (Comodule.coefficientMatrix (C := coordinateHopfAlgebra R (r + 1))
+        (Pi.basisFun R (Fin (r + 1))) a b) =
+      Matrix.diagonal (fun c ↦ if c = i.castSucc then LaurentPolynomial.T 1 else
+        if c = i.succ then LaurentPolynomial.T (-1) else 1) a b := by
+  have h := ofConv_coefficientMatrix
+    (Cocharacter.pointsHom _ (simpleCorootCocharacter r R i) (LaurentPolynomial.genericUnit R)) a b
+  rw [pointsMulEquiv_pointsHom_simpleCorootCocharacter, ← Cocharacter.genericPoint_eq_pointsHom,
+    BialgHom.genericPoint_self, Matrix.SpecialLinearGroup.diag2nUnit_coe,
+    LaurentPolynomial.genericUnit_val, LaurentPolynomial.genericUnit_inv] at h
+  exact h
 
 /-- The points of the diagonal torus of `SL₂` are the values `diag(s, s⁻¹)` of the coroot
 cocharacter. -/

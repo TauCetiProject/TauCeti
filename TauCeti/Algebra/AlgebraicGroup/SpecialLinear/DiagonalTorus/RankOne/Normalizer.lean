@@ -58,11 +58,11 @@ about the equations of `N(T)` and does not follow from the rational points.
 * `TauCeti.SpecialLinear.diagonalTorusNormalizerCoordinateHopfAlgebra`: the coordinate Hopf
   algebra of `N(T)`, isomorphic to the quotient of that of `SL₂` by the ideal of `N(T)`
   (`TauCeti.SpecialLinear.torusNormalizerIsoQuotient`).
+* `TauCeti.SpecialLinear.torusNormalizerMatrix`: its coordinate matrix `[[a, b], [c, d]]`.
 * `TauCeti.SpecialLinear.normalizer_diagonalTorusDefiningIdeal_one_le_iff`,
   `TauCeti.SpecialLinear.torusNormalizerLift`: a closed subgroup of `SL₂` lies in `N(T)` exactly
   when `a b` and `c d` vanish on it, and a morphism to `SL₂` with this property factors through
   `N(T)`.
-* `TauCeti.SpecialLinear.torusNormalizerMatrix`: its coordinate matrix `[[a, b], [c, d]]`.
 * `TauCeti.SpecialLinear.torusNormalizerCocharacter`,
   `TauCeti.SpecialLinear.torusNormalizerWeylPoint`: the cocharacter `t ↦ diag(t, t⁻¹)` and the Weyl
   point of `N(T)`.
@@ -527,12 +527,7 @@ theorem comul_torusNormalizerMatrix (i j : Fin 2) :
     Coalgebra.comul (R := k) (torusNormalizerMatrix k i j) =
       ∑ l, torusNormalizerMatrix k i l ⊗ₜ[k] torusNormalizerMatrix k l j := by
   let := standardComodule k 2
-  rw [← torusNormalizerRestrict_coefficientMatrix, ← CoalgHomClass.map_comp_comul_apply,
-    Comodule.comul_coefficientMatrix_eq_sum, map_sum]
-  refine Finset.sum_congr rfl fun l _ ↦ ?_
-  rw [← torusNormalizerRestrict_coefficientMatrix i l,
-    ← torusNormalizerRestrict_coefficientMatrix l j]
-  exact TensorProduct.map_tmul _ _ _ _
+  simp only [← torusNormalizerRestrict_coefficientMatrix, Comodule.comul_map_coefficientMatrix]
 
 /-- The counit of the entries of the coordinate matrix gives the identity matrix. -/
 @[simp]

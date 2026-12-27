@@ -25,12 +25,12 @@ change.
 
 * `TauCeti.SpecialLinear.coordinateHopfAlgebraBaseChangeIso`: base change of the coordinate Hopf
   algebra of `SLₙ`.
-* `TauCeti.SpecialLinear.baseChangeHom`: the base change of a morphism from an affine group to
-  `SLₙ`.
 * `TauCeti.SpecialLinear.finiteTypeCoordinateHopfAlgebraBaseChangeIso`: the finite-type form of
   the same isomorphism.
 * `TauCeti.SpecialLinear.finiteTypeCoordinateHopfAlgebraBaseChangeIso_hom`: its underlying
   commutative-Hopf-algebra morphism.
+* `TauCeti.SpecialLinear.baseChangeHom`: the base change of a morphism from an affine group to
+  `SLₙ`.
 
 ## References
 

@@ -32,10 +32,11 @@ of `O(SLₙ)`. In general it is not, since the `p`-power map of `O(SLₙ)` is `R
 
 * `TauCeti.SpecialLinear.frobeniusBialgHom_coefficientMatrix`: it raises the matrix coefficients of
   the standard representation to their `p`-th powers.
-* `TauCeti.SpecialLinear.frobeniusBialgHom_pow_coefficientMatrix`: its `r`-th power raises them to
-  their `p ^ r`-th powers.
 * `TauCeti.SpecialLinear.coe_pointsMulEquiv_comp_frobeniusBialgHom`: on points it raises every
   matrix entry to its `p`-th power.
+* `TauCeti.SpecialLinear.frobeniusBialgHom_pow_coefficientMatrix`: the `r`-th power of the Frobenius
+  endomorphism raises the matrix coefficients of the standard representation to their `p ^ r`-th
+  powers.
 * `TauCeti.SpecialLinear.semiInvariants_frobeniusTwist`: a point fixes a vector of the twist exactly
   when its image under the Frobenius endomorphism fixes the vector.
 

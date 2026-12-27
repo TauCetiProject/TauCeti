@@ -113,27 +113,24 @@ theorem groupLike_eq_one_of_highestWeight (l : H →ₐc[k] LaurentPolynomial k)
         IsGreatest {m : ℤ | l.cocharacterWeightSpace L' m ≠ ⊥} 0 →
           ∃ f : Comodule.Hom k H L L', Function.Bijective f)
     (g : GroupLike k H) : g = 1 := by
-  have hweight (g : GroupLike k H) {n : ℤ} (hn : l g = LaurentPolynomial.T n) (m : ℤ) :
+  have hweight {g : GroupLike k H} {n : ℤ}
+      (hn : l.mapGroupLike g = MultiplicativeGroup.groupLikeT k ^ n) (m : ℤ) :
       l.cocharacterWeightSpace g.line m ≠ ⊥ ↔ m = n := by
-    rw [l.cocharacterWeightSpace_line g hn]
+    have hl : l g = LaurentPolynomial.T n := by
+      rw [← l.val_mapGroupLike, hn, MultiplicativeGroup.groupLikeT_zpow_val]
+    rw [l.cocharacterWeightSpace_line g hl]
     split_ifs with h <;> simp [h]
-  obtain ⟨n, hn⟩ := LaurentPolynomial.isGroupLikeElem_iff_mem_range_T.mp
-    (g.isGroupLikeElem_val.map l)
+  obtain ⟨n, hn⟩ := MultiplicativeGroup.exists_eq_groupLikeT_zpow (l.mapGroupLike g)
   -- The weight of `g` is nonnegative, and so is the weight `-n` of `g⁻¹`.
-  have hinv : l (g⁻¹ : GroupLike k H) = LaurentPolynomial.T (-n) := by
-    have hg : l.mapGroupLike g = MultiplicativeGroup.groupLikeT k ^ n :=
-      GroupLike.ext <| by simp [← hn]
-    have h : l.mapGroupLike g⁻¹ = MultiplicativeGroup.groupLikeT k ^ (-n) := by
-      rw [map_inv, hg, zpow_neg]
-    rw [← MultiplicativeGroup.groupLikeT_zpow_val, ← h]
-    exact (l.val_mapGroupLike _).symm
+  have hinv : l.mapGroupLike g⁻¹ = MultiplicativeGroup.groupLikeT k ^ (-n) := by
+    rw [map_inv, hn, zpow_neg]
   obtain ⟨a, ha⟩ := hpos g.line
   obtain ⟨b, hb⟩ := hpos g⁻¹.line
-  rw [hweight g hn.symm] at ha
-  rw [hweight _ hinv] at hb
+  rw [hweight hn] at ha
+  rw [hweight hinv] at hb
   obtain rfl : n = 0 := by omega
   refine GroupLike.exists_hom_line_bijective_iff.mp (hsep _ _ ?_ ?_)
-  · simp [hweight g hn.symm]
+  · simp [hweight hn]
   · simp
 
 end Field

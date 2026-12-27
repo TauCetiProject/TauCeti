@@ -69,7 +69,7 @@ hence so is `b`, and the first case applies.
 public section
 
 open CategoryTheory Function WithConv
-open scoped LaurentPolynomial TensorProduct
+open scoped LaurentPolynomial
 
 namespace TauCeti.SpecialLinear
 
@@ -83,17 +83,6 @@ variable {k : Type u} [Field k]
 representation. -/
 local notation "x" => Comodule.coefficientMatrix (C := coordinateHopfAlgebra k 2)
   (Pi.basisFun k (Fin 2))
-
-/-- The determinant equation `a d - b c = 1` for the coordinate functions of `SL₂`. -/
-private theorem coefficientMatrix_mul_sub_mul_eq_one : x 0 0 * x 1 1 - x 0 1 * x 1 0 = 1 := by
-  rw [← Matrix.det_fin_two, det_coefficientMatrix_basisFun]
-
-/-- The cocharacter `t ↦ diag(t, t⁻¹)` on the coordinate functions. -/
-private theorem simpleCorootCocharacter_coefficientMatrix (i j : Fin 2) :
-    simpleCorootCocharacter 1 k 0 (x i j) =
-      !![LaurentPolynomial.T 1, 0; 0, LaurentPolynomial.T (-1)] i j := by
-  rw [← torusNormalizerCocharacter_torusNormalizerMatrix,
-    ← torusNormalizerRestrict_coefficientMatrix, torusNormalizerCocharacter_torusNormalizerRestrict]
 
 section Morphism
 
@@ -155,14 +144,6 @@ private theorem exists_bialgHom_forall_coefficientMatrix_eq_pow {ι : Type*} [Fi
     · exact pow_eq_zero_of_le ((hr ⟨i, rfl⟩).trans (Nat.lt_pow_self hp.one_lt).le) (hn i)
     · rw [BialgHom.comp_apply, frobeniusBialgHom_pow_coefficientMatrix, map_pow]
 
-/-- The comultiplication of a coordinate function is given by matrix multiplication. -/
-private theorem comul_map_coefficientMatrix (f : coordinateHopfAlgebra k 2 →ₐc[k] B)
-    (i j : Fin 2) : Coalgebra.comul (R := k) (f (x i j)) =
-      f (x i 0) ⊗ₜ[k] f (x 0 j) + f (x i 1) ⊗ₜ[k] f (x 1 j) := by
-  rw [← CoalgHomClass.map_comp_comul_apply, Comodule.comul_coefficientMatrix_eq_sum, map_sum,
-    Fin.sum_univ_two]
-  simp only [TensorProduct.map_tmul, LinearMap.coe_ofClass]
-
 /-- If one of the off-diagonal coordinate functions is nilpotent along a morphism to `SL₂`, then a
 power of the last coordinate function is a character. -/
 private theorem exists_groupLike_eq_pow
@@ -175,7 +156,7 @@ private theorem exists_groupLike_eq_pow
   have h0' : f (x i j) = 0 := (hf i j).trans (h0 ())
   refine ⟨Q, ⟨f (x 1 1), ⟨?_, ?_⟩⟩, hQ, hf 1 1⟩
   · rw [CoalgHomClass.counit_comp_apply, Comodule.counit_coefficientMatrix, ite_eq_left rfl]
-  · rw [comul_map_coefficientMatrix]
+  · rw [Comodule.comul_map_coefficientMatrix, Fin.sum_univ_two]
     fin_cases i <;> fin_cases j <;> simp_all
 
 /-- **The image of a group without nontrivial characters.** Let `H` be an affine group over a field
@@ -208,7 +189,7 @@ theorem injective_or_isNilpotent_of_forall_groupLike_eq_one (hB : ∀ g : GroupL
   rw [BialgHom.val_mapGroupLike, val_torusNormalizerSign, GroupLike.val_one] at hsign
   simp only [← torusNormalizerRestrict_coefficientMatrix, ← map_mul, ← map_add,
     torusNormalizerLift_torusNormalizerRestrict] at hsign
-  have hdet := congrArg f (coefficientMatrix_mul_sub_mul_eq_one (k := k))
+  have hdet := congrArg f (coefficientMatrix_mul_sub_mul_eq_one k)
   have h01 := hf0 0
   simp only [map_add, map_sub, map_mul, map_one] at hsign hdet h01
   by_contra h2
@@ -292,12 +273,9 @@ theorem eq_bot_iff_forall_groupLike_eq_one (h2 : (2 : k) ≠ 0)
   constructor
   · rintro rfl g
     let e := CommHopfAlgCat.quotientBotIso (coordinateHopfAlgebra k 2)
-    have hg : e.hom.hom (g : CommHopfAlgCat.quotient (coordinateHopfAlgebra k 2) ⊥) = 1 := by
-      rw [← BialgHom.val_mapGroupLike, groupLike_eq_one k 2 (e.hom.hom.mapGroupLike g),
-        GroupLike.val_one]
-    refine GroupLike.ext ?_
-    have h := Iso.hom_inv_id_apply e (g : CommHopfAlgCat.quotient (coordinateHopfAlgebra k 2) ⊥)
-    exact h.symm.trans ((congrArg _ hg).trans (map_one e.inv.hom))
+    exact BialgHom.mapGroupLike_injective (f := e.hom.hom)
+      (ConcreteCategory.bijective_of_isIso e.hom).injective
+      (by rw [groupLike_eq_one k 2 (e.hom.hom.mapGroupLike g), map_one])
   · intro h
     have hinj := injective_of_forall_groupLike_eq_one h2 h
       (q := (CommHopfAlgCat.mkQuotient (coordinateHopfAlgebra k 2) I).hom) fun y hy ↦
