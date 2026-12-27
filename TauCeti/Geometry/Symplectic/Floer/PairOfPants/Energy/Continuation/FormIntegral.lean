@@ -188,39 +188,23 @@ private theorem exists_forall_norm_rectangleIntegral_le_neck_pantsContinuation
         (continuationHomotopy (positiveEndHamiltonian G q) (positiveEndHamiltonian H q)) w z) ≤
           ENNReal.ofReal E₀ →
       ∀ x ∈ Ioo a b, ∀ y ∈ Ioo a b, x ≤ y → ‖rectangleIntegral φ w (x, 0) (y, 1)‖ ≤ C := by
-  have hω := h₀.isNondegenerate
+  obtain ⟨hJs, hJt, hJper, hJ₀, hJ₁'⟩ :=
+    contDiffOn_almostComplexInChartAt_and_tames_continuationAlmostComplex_endSign_mul h₀ J₁ J₂ hJ₁
+      hJ₂ hJ₁p hJ₂p (n := 2) hJ₁s hJ₂s rfl
   have hG₀ (t : ℝ) : continuationHomotopy (positiveEndHamiltonian G q)
       (positiveEndHamiltonian H q) (0, t) = positiveEndHamiltonian G q t :=
     congrFun (continuationHomotopy_eq_left_of_nonpos le_rfl) t
   have hH₁ (t : ℝ) : continuationHomotopy (positiveEndHamiltonian G q)
       (positiveEndHamiltonian H q) (1, t) = positiveEndHamiltonian H q t :=
     congrFun (continuationHomotopy_eq_right_of_one_le le_rfl) t
-  exact hω.exists_forall_norm_rectangleIntegral_le_of_floer_of_ends hφ hdφ
-    (H := continuationHomotopy (positiveEndHamiltonian G q) (positiveEndHamiltonian H q))
-    (J := fun z ↦ (h₀.continuationAlmostComplex (J₁ q) (J₂ q) (hJ₁ q) (hJ₂ q)
-      (z.1, q.endSign * z.2)).almostComplexStructureAt)
+  exact h₀.isNondegenerate.exists_forall_norm_rectangleIntegral_le_of_floer_of_ends hφ hdφ
     (contMDiff_uncurry_continuationHomotopy (n := 3)
       (contMDiff_uncurry_positiveEndHamiltonian hGs)
       (contMDiff_uncurry_positiveEndHamiltonian hHs))
     (continuationHomotopy_add_one (periodic_positiveEndHamiltonian hG)
-      (periodic_positiveEndHamiltonian hH))
-    (fun α ↦ contDiffOn_almostComplexInChartAt_comp
-      (f := fun z : ℝ × ℝ ↦ (z.1, q.endSign * z.2))
-      (h₀.contDiffOn_almostComplexInChartAt_continuationAlmostComplex (n := 2) (J₁ q) (J₂ q)
-        (hJ₁ q) (hJ₂ q) hJ₁s hJ₂s α)
-      (contDiff_fst.prodMk (contDiff_const.mul contDiff_snd)) fun _ hp ↦ ⟨mem_univ _, hp.2⟩)
-    (fun s t ↦ congrArg SmoothAlmostComplexStructure.almostComplexStructureAt
-      (periodic_comp_endSign_mul (q := q)
-        (h₀.periodic_continuationAlmostComplex (J₁ q) (J₂ q) (hJ₁ q) (hJ₂ q) hJ₁p hJ₂p s) t))
-    (fun z y ↦ hω.tames_iff.1 (h₀.tames_continuationAlmostComplex _ _ _ _ _) y) zero_le_one
-    (fun s t hs ↦ continuationHomotopy_eq_of_nonpos hs t)
-    (fun s t hs ↦ by
-      rw [h₀.continuationAlmostComplex_of_nonpos _ _ _ _ (z := (s, q.endSign * t)) hs,
-        h₀.continuationAlmostComplex_of_nonpos _ _ _ _ (z := (0, q.endSign * t)) le_rfl])
-    (fun s t hs ↦ continuationHomotopy_eq_of_one_le hs t)
-    (fun s t hs ↦ by
-      rw [h₀.continuationAlmostComplex_of_one_le _ _ _ _ (z := (s, q.endSign * t)) hs,
-        h₀.continuationAlmostComplex_of_one_le _ _ _ _ (z := (1, q.endSign * t)) le_rfl])
+      (periodic_positiveEndHamiltonian hH)) hJs hJper hJt zero_le_one
+    (fun s t hs ↦ continuationHomotopy_eq_of_nonpos hs t) hJ₀
+    (fun s t hs ↦ continuationHomotopy_eq_of_one_le hs t) hJ₁'
     (by simpa only [hG₀] using fun x hx ↦
       eventually_forall_mem_periodicSolutions_positiveEndHamiltonian_eq hisoG (x := x) hx)
     (by simpa only [hH₁] using fun x hx ↦

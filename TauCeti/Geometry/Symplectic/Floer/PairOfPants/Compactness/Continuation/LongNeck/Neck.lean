@@ -388,30 +388,18 @@ private theorem contDiffOn_almostComplexInChartAt_and_tames_continuationAlmostCo
     (∀ z x, (h₀.isNondegenerate.symplecticFormAt x).Tames (J z x)) ∧
     (∀ s t, J (s, t + 1) = J (s, t)) ∧ (∀ s t, s ≤ 0 → J (s, t) = J (0, t)) ∧
     ∀ s t, 1 ≤ s → J (s, t) = J (1, t) := by
+  obtain ⟨hJs, hJt, hJper, hJ₀, hJ₁'⟩ :=
+    contDiffOn_almostComplexInChartAt_and_tames_continuationAlmostComplex_endSign_mul h₀ J₁ J₂ hJ₁
+      hJ₂ hJ₁p hJ₂p hJ₁s hJ₂s hJ
   subst hJ
   have hω := h₀.isNondegenerate
-  have hJn₀ (s t : ℝ) (hs : s ≤ 0) := h₀.continuationAlmostComplex_of_nonpos (J₁ q) (J₂ q) (hJ₁ q)
-    (hJ₂ q) (z := (s, q.endSign * t)) hs
-  have hJn₁ (s t : ℝ) (hs : 1 ≤ s) := h₀.continuationAlmostComplex_of_one_le (J₁ q) (J₂ q) (hJ₁ q)
-    (hJ₂ q) (z := (s, q.endSign * t)) hs
-  refine ⟨fun α ↦ (contDiffOn_almostComplexInChartAt_comp
-      (f := fun z : ℝ × ℝ ↦ (z.1, q.endSign * z.2)) (S := univ ×ˢ (extChartAt I α).target)
-      (h₀.contDiffOn_almostComplexInChartAt_continuationAlmostComplex (J₁ q) (J₂ q) (hJ₁ q) (hJ₂ q)
-        hJ₁s hJ₂s α) (contDiff_fst.prodMk (contDiff_const.mul contDiff_snd))
-      fun _ hp ↦ ⟨mem_univ _, hp.2⟩).of_le (by norm_num),
-    fun α ↦ ?_, fun α ↦ ?_,
-    fun z y ↦ hω.tames_iff.mp (h₀.tames_continuationAlmostComplex _ _ _ _ _) y,
-    fun s t ↦ congrArg SmoothAlmostComplexStructure.almostComplexStructureAt
-      (periodic_comp_endSign_mul (q := q)
-        (h₀.periodic_continuationAlmostComplex (J₁ q) (J₂ q) (hJ₁ q) (hJ₂ q) hJ₁p hJ₂p s) t),
-    fun s t hs ↦ by simp only [hJn₀ s t hs, hJn₀ 0 t le_rfl],
-    fun s t hs ↦ by simp only [hJn₁ s t hs, hJn₁ 1 t le_rfl]⟩
-  · simpa only [hJn₀ 0 _ le_rfl] using
-      (hω.contDiffOn_almostComplexInChartAt_and_exists_pos_forall_mul_norm_le q (hJ₁ q) hJ₁p hJ₁s
-        he).1 α
-  · simpa only [hJn₁ 1 _ le_rfl] using
-      (hω.contDiffOn_almostComplexInChartAt_and_exists_pos_forall_mul_norm_le q (hJ₂ q) hJ₂p hJ₂s
-        he).1 α
+  refine ⟨fun α ↦ (hJs α).of_le (by norm_num), fun α ↦ ?_, fun α ↦ ?_, hJt, hJper, hJ₀, hJ₁'⟩
+  · simpa only [h₀.continuationAlmostComplex_of_nonpos _ _ _ _ (z := (0, q.endSign * _)) le_rfl]
+      using (hω.contDiffOn_almostComplexInChartAt_and_exists_pos_forall_mul_norm_le q (hJ₁ q) hJ₁p
+        hJ₁s he).1 α
+  · simpa only [h₀.continuationAlmostComplex_of_one_le _ _ _ _ (z := (1, q.endSign * _)) le_rfl]
+      using (hω.contDiffOn_almostComplexInChartAt_and_exists_pos_forall_mul_norm_le q (hJ₂ q) hJ₂p
+        hJ₂s he).1 α
 
 /-- **Continuation cylinders break off along the necks at the long-neck end of the continuation
 family.** Let `σ` be a two-form on a closed manifold `M` compatible with a smooth almost complex
