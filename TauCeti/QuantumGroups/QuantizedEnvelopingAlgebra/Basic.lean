@@ -497,6 +497,25 @@ theorem f_pow_mul_k (y : Y) (i : ι) (n : ℕ) :
     f D q i ^ n * k D q y = (q ^ D.pairing (D.root i) y) ^ n • (k D q y * f D q i ^ n) :=
   pow_mul_of_mul_eq_smul_mul (f_mul_k D q y i) n
 
+/-- If a ring endomorphism of `U` maps `Fᵢ` to `Fᵢ K_y`, it maps every power `Fᵢⁿ` into the left
+ideal `U Fᵢⁿ`. -/
+theorem map_f_pow_mem_span_of_map_f
+    {σ : QuantizedEnvelopingAlgebra D q →+* QuantizedEnvelopingAlgebra D q} {i : ι} {y : Y}
+    (hσ : σ (f D q i) = f D q i * k D q y) (n : ℕ) :
+    σ (f D q i ^ n) ∈ Submodule.span (QuantizedEnvelopingAlgebra D q) {f D q i ^ n} := by
+  induction n with
+  | zero => simp
+  | succ n ih =>
+    obtain ⟨a, ha⟩ := Submodule.mem_span_singleton.1 ih
+    have h : f D q i ^ (n + 1) * k D q y ∈
+        Submodule.span (QuantizedEnvelopingAlgebra D q) {f D q i ^ (n + 1)} := by
+      rw [f_pow_mul_k, ← smul_mul_assoc]
+      exact Submodule.smul_mem _ _ (Submodule.mem_span_singleton_self _)
+    have h' : σ (f D q i ^ (n + 1)) = a • (f D q i ^ (n + 1) * k D q y) := by
+      rw [pow_succ, map_mul, ← ha, hσ]
+      simp only [smul_eq_mul, mul_assoc]
+    exact h' ▸ Submodule.smul_mem _ a h
+
 end RankOne
 
 /-! ### The negative, toral and positive parts -/
