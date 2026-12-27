@@ -54,7 +54,7 @@ variable [Semiring R] [Fintype p] [DecidableEq m] [DecidableEq n] [DecidableEq p
 /-- Changing the three frames preserves short exactness. -/
 theorem ShortExact.changeBasis (h : A.ShortExact B) (Q : (Matrix m m R)ˣ)
     (P : (Matrix n n R)ˣ) (T : (Matrix p p R)ˣ) :
-    (P.val * A * Q.val).ShortExact (T.val * B * P.inv) := by
+    (P.val * A * Q.val).ShortExact (T.val * B * (↑P⁻¹ : Matrix n n R)) := by
   have hP := mulVec_bijective_of_isUnit P.isUnit
   have hQ := mulVec_bijective_of_isUnit Q.isUnit
   have hT := mulVec_bijective_of_isUnit T.isUnit
@@ -67,28 +67,26 @@ theorem ShortExact.changeBasis (h : A.ShortExact B) (Q : (Matrix m m R)ˣ)
     constructor
     · rintro ⟨x, hx⟩
       obtain ⟨z, rfl⟩ := hQ.2 x
-      exact ⟨z, by rw [← mulVec_mulVec, ← mulVec_mulVec, hx, mulVec_mulVec, P.val_inv, one_mulVec]⟩
+      exact ⟨z, by
+        rw [← mulVec_mulVec, ← mulVec_mulVec, hx, mulVec_mulVec, Units.mul_inv, one_mulVec]⟩
     · rintro ⟨x, rfl⟩
       exact ⟨Q.val *ᵥ x, by
         simp only [← mulVec_mulVec]
-        rw [mulVec_mulVec _ P.inv, P.inv_val, one_mulVec]⟩
+        rw [mulVec_mulVec _ (↑P⁻¹ : Matrix n n R), Units.inv_mul, one_mulVec]⟩
   · intro w
     obtain ⟨x, hx⟩ := hT.2 w
     obtain ⟨y, hy⟩ := h.surjective x
     obtain ⟨z, hz⟩ := hi.2 y
-    change P.inv *ᵥ z = y at hz
     exact ⟨z, by rw [← mulVec_mulVec, ← mulVec_mulVec, hz, hy, hx]⟩
 
 /-- Short exactness is independent of the frames of all three terms. -/
-theorem shortExact_changeBasis_iff (Q : (Matrix m m R)ˣ)
+@[simp] theorem shortExact_changeBasis_iff (Q : (Matrix m m R)ˣ)
     (P : (Matrix n n R)ˣ) (T : (Matrix p p R)ˣ) :
-    (P.val * A * Q.val).ShortExact (T.val * B * P.inv) ↔ A.ShortExact B := by
+    (P.val * A * Q.val).ShortExact (T.val * B * (↑P⁻¹ : Matrix n n R)) ↔ A.ShortExact B := by
   refine ⟨fun h ↦ ?_, fun h ↦ h.changeBasis Q P T⟩
   have hh := h.changeBasis Q⁻¹ P⁻¹ T⁻¹
-  change (P.inv * (P.val * A * Q.val) * Q.inv).ShortExact
-    (T.inv * (T.val * B * P.inv) * P.val) at hh
-  simp only [← Matrix.mul_assoc, P.inv_val, T.inv_val, Matrix.one_mul] at hh
-  simpa only [Matrix.mul_assoc, P.inv_val, Q.val_inv, Matrix.mul_one] using hh
+  simp only [inv_inv, ← Matrix.mul_assoc, Units.inv_mul, Matrix.one_mul] at hh
+  simpa only [Matrix.mul_assoc, Units.inv_mul, Units.mul_inv, Matrix.mul_one] using hh
 
 end
 
