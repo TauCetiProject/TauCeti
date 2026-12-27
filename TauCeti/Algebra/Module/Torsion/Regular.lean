@@ -67,10 +67,9 @@ quotient of `M` by its `r ^ k`-torsion. -/
 theorem IsSMulRegular.quotient_torsionBy_pow {R M : Type*} [CommRing R] [AddCommGroup M]
     [Module R M] {r : R} {k : ℕ} (hk : ∀ x : M, r ^ (k + 1) • x = 0 → r ^ k • x = 0) :
     IsSMulRegular (M ⧸ torsionBy R M (r ^ k)) r :=
-  isSMulRegular_iff_right_eq_zero_of_smul.2 fun x hx ↦ by
-    obtain ⟨x, rfl⟩ := mkQ_surjective _ x
-    rw [← map_smul, mkQ_apply, Quotient.mk_eq_zero, mem_torsionBy_iff, smul_smul, ← pow_succ] at hx
-    exact (Quotient.mk_eq_zero _).2 ((mem_torsionBy_iff _ _).2 (hk x hx))
+  (isSMulRegular_quotient_iff_mem_of_smul_mem _ r).2 fun x hx ↦ by
+    rw [mem_torsionBy_iff, smul_smul, ← pow_succ] at hx
+    exact (mem_torsionBy_iff _ _).2 (hk x hx)
 
 namespace TauCeti
 

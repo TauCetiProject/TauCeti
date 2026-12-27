@@ -14,7 +14,7 @@ import TauCeti.Algebra.Homology.ModuleCat.CompletelyFlat.Coefficients
 import TauCeti.Algebra.Homology.ModuleCat.CompletelyFlat.Tor
 import TauCeti.Algebra.Homology.ModuleCat.KFlat.Resolution
 import TauCeti.Algebra.Module.Torsion.Ideal.Power
-import TauCeti.LinearAlgebra.TensorProduct.Map
+import TauCeti.LinearAlgebra.TensorProduct.Basic
 import TauCeti.RingTheory.AdicCompletion.DerivedComplete.Coefficients
 import TauCeti.RingTheory.AdicCompletion.DerivedComplete.ProjectiveIdeal
 import TauCeti.RingTheory.Ideal.Dual
@@ -158,7 +158,8 @@ private lemma torsion_of_linearEquiv {N N' : Type*} [AddCommGroup N] [Module A N
       r ^ m • x ∈ I • (⊤ : Submodule A N) → r ^ k • x ∈ I • (⊤ : Submodule A N)) :
     Function.Injective (I.subtype.lTensor N') ∧ ∀ m, ∀ x : N',
       r ^ m • x ∈ I • (⊤ : Submodule A N') → r ^ k • x ∈ I • (⊤ : Submodule A N') :=
-  ⟨f.lTensor_injective_iff.1 h.1,
+  ⟨by simpa only [LinearMap.lTensor_inj_iff_rTensor_inj, LinearMap.injective_rTensor_congr _ f]
+      using h.1,
     fun m ↦ f.forall_smul_mem_smul_top_imp_iff.1 (h.2 m)⟩
 
 /-! ### Objects of the derived category -/

@@ -22,7 +22,7 @@ import Mathlib.RingTheory.Flat.CategoryTheory
 import Mathlib.RingTheory.Regular.Category
 import TauCeti.Algebra.Category.ModuleCat.Quotient
 import TauCeti.Algebra.Module.Torsion.Regular
-import TauCeti.LinearAlgebra.TensorProduct.Map
+import TauCeti.LinearAlgebra.TensorProduct.Basic
 
 /-!
 # Tensoring a complex of modules with a module of coefficients
@@ -287,8 +287,9 @@ theorem homologyCoefficients_map_subtype_injective_iff (I : Ideal A) [Module.Fla
   -- the monoidal unit of the category of modules is `A` by definition
   let e : (P.homologyCoefficients i).obj (.of A A) ≃ₗ[A] P.homology i :=
     (P.homologyCoefficientsUnitIso i).toLinearEquiv
-  rw [e.lTensor_injective_iff,
-    ← EquivLike.injective_comp eI.symm, ← EquivLike.comp_injective _ eA.symm]
+  rw [LinearMap.lTensor_inj_iff_rTensor_inj, LinearMap.injective_rTensor_congr _ e,
+    ← LinearMap.lTensor_inj_iff_rTensor_inj, ← EquivLike.injective_comp eI.symm,
+    ← EquivLike.comp_injective _ eA.symm]
   exact iff_of_eq (congrArg Function.Injective (funext h)).symm
 
 /-- For a flat ideal `I`, the image of homology with coefficients in `I` in homology with
