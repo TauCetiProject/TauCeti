@@ -29,6 +29,12 @@ Hölder observables of every positive exponent
 (`TauCeti.IsRuelleEigentriple.isExponentiallyMixingMap_ruelleGibbsMeasure`). In particular it is
 mixing (`TauCeti.IsRuelleEigentriple.mixingAlong_ruelleGibbsMeasure`), hence ergodic
 (`TauCeti.IsRuelleEigentriple.ergodic_ruelleGibbsMeasure`).
+
+## References
+
+* W. Parry and M. Pollicott, *Zeta functions and the periodic orbit structure of hyperbolic
+  dynamics*, Astérisque 187–188 (1990), Proposition 2.3 (mixing) and Proposition 2.4 (exponential
+  decay of correlations), for a normalized potential.
 -/
 
 public section
