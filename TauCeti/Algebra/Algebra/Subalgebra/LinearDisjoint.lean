@@ -20,8 +20,8 @@ subalgebras of `A` with `S · T = A`, whose images in `B` are linearly disjoint.
 `B` is then an isomorphism `φ(S) ⊗ φ(T) ≃ φ(A)`. No algebra is assumed to be commutative.
 
 The second part of the file descends linear disjointness from a subalgebra `K[a]`, with `a`
-transcendental over `K`, to `R[a]`, for a commutative ring `K` over `R`. The map `R → K` need not be
-injective.
+transcendental over `K`, to `R[a]`, for a commutative ring `K` over `R`. Here `R` may be a semiring,
+and the map `R → K` need not be injective.
 
 ## Main definitions and results
 
@@ -73,7 +73,7 @@ theorem coe_mulMapRange_tmul (hd : (S.map φ).LinearDisjoint (T.map φ))
 
 section Tower
 
-variable {R K A : Type*} [CommRing R] [CommRing K] [Algebra R K] [Ring A] [Algebra R A]
+variable {R K A : Type*} [CommSemiring R] [CommRing K] [Algebra R K] [Ring A] [Algebra R A]
   [Algebra K A] [IsScalarTower R K A] {S : Subalgebra R A} {S' : Subalgebra K A} {a : A}
 
 /-- Let `S'` be a `K`-subalgebra which is linearly disjoint from `K[a]`, with `a` transcendental
