@@ -7,6 +7,7 @@ module
 
 public import Mathlib.CategoryTheory.Adjunction.Restrict
 public import Mathlib.CategoryTheory.Adjunction.Unique
+public import Mathlib.CategoryTheory.CatCommSq
 
 /-!
 # Restricting adjunctions to coreflective subcategories
@@ -93,34 +94,15 @@ variable (adj₁ : L₁ ⊣ R₁) (adj₂ : L₂ ⊣ R₂) (adj₃ : L₃ ⊣ R�
   (adjC : iC ⊣ rC) (adjD : iD ⊣ rD) (adjE : iE ⊣ rE)
   (e₁ : iC ⋙ L₁ ≅ L₁' ⋙ iD) (e₂ : iD ⋙ L₂ ≅ L₂' ⋙ iE)
 
-/-- If `L₁` and `L₂` restrict to `L₁'` and `L₂'` along `iC`, `iD` and `iE`, then `L₁ ⋙ L₂` restricts
-to `L₁' ⋙ L₂'` along `iC` and `iE`. -/
-def restrictComp : iC ⋙ L₁ ⋙ L₂ ≅ (L₁' ⋙ L₂') ⋙ iE :=
-  (associator _ _ _).symm ≪≫ isoWhiskerRight e₁ L₂ ≪≫ associator _ _ _ ≪≫
-    isoWhiskerLeft L₁' e₂ ≪≫ (associator _ _ _).symm
-
-/-- The comparison for `L₁ ⋙ L₂` is the image under `L₂` of the one for `L₁`, followed by the one
-for `L₂`. -/
-@[simp]
-theorem restrictComp_hom_app (X : C') :
-    (restrictComp e₁ e₂).hom.app X = L₂.map (e₁.hom.app X) ≫ e₂.hom.app (L₁'.obj X) := by
-  simp [restrictComp]
-
-/-- The inverse comparison for `L₁ ⋙ L₂` is the inverse of the one for `L₂`, followed by the image
-under `L₂` of the inverse of the one for `L₁`. -/
-@[simp]
-theorem restrictComp_inv_app (X : C') :
-    (restrictComp e₁ e₂).inv.app X = e₂.inv.app (L₁'.obj X) ≫ L₂.map (e₁.inv.app X) := by
-  simp [restrictComp]
-
 variable [iD.Full] [iD.Faithful] [iE.Full] [iE.Faithful] [iF.Full] [iF.Faithful]
 
 /-- The composite of the restrictions of two right adjoints `R₂` and `R₁` to coreflective
-subcategories is the restriction of the composite `R₂ ⋙ R₁`. -/
+subcategories is the restriction of the composite `R₂ ⋙ R₁`. The composite `L₁ ⋙ L₂` restricts to
+`L₁' ⋙ L₂'` by the vertical composite `CatCommSq.vComp'` of the squares `e₁` and `e₂`. -/
 noncomputable def restrictCoreflectiveCompIso :
     (iE ⋙ R₂ ⋙ rD) ⋙ iD ⋙ R₁ ⋙ rC ≅ iE ⋙ (R₂ ⋙ R₁) ⋙ rC :=
   ((adj₁.restrictCoreflective adjC e₁).comp (adj₂.restrictCoreflective adjD e₂)).rightAdjointUniq
-    ((adj₁.comp adj₂).restrictCoreflective adjC (restrictComp e₁ e₂))
+    ((adj₁.comp adj₂).restrictCoreflective adjC (CatCommSq.vComp' ⟨e₁⟩ ⟨e₂⟩).iso)
 
 /-- The comparison for composites is induced by the counit of `iD ⊣ rD`. -/
 @[simp]
@@ -140,13 +122,13 @@ theorem restrictCoreflectiveCompIso_hom_app (Z : E') :
     (rD.obj (R₂.obj (iE.obj Z))))
   simp only [Functor.comp_map, Functor.comp_obj] at h₁ h₂
   apply (((adj₁.comp adj₂).restrictCoreflective adjC
-    (restrictComp e₁ e₂)).homEquiv _ _).symm.injective
+    (CatCommSq.vComp' ⟨e₁⟩ ⟨e₂⟩).iso).homEquiv _ _).symm.injective
   rw [homEquiv_counit, homEquiv_counit, restrictCoreflectiveCompIso,
     rightAdjointUniq_hom_app_counit]
   apply iE.map_injective
   simp only [comp_counit_app, Functor.map_comp, map_restrictCoreflective_counit_app adj₂,
-    map_restrictCoreflective_counit_app (adj₁.comp adj₂), restrictComp_inv_app, Functor.comp_map,
-    Functor.comp_obj, Category.assoc]
+    map_restrictCoreflective_counit_app (adj₁.comp adj₂), CatCommSq.vComp_iso_inv_app,
+    Functor.comp_map, Functor.comp_obj, Category.assoc]
   rw [reassoc_of% h₁, reassoc_of% h₂, cancel_epi]
   simpa only [Functor.map_comp, Category.assoc, Functor.id_obj, Functor.comp_obj] using
     congr(L₂.map $key ≫ adj₂.counit.app (iE.obj Z)).symm
@@ -159,11 +141,11 @@ restriction of `R₃ ⋙ R₂ ⋙ R₁`. -/
 theorem restrictCoreflectiveCompIso_assoc (Z : F') :
     rC.map (R₁.map (iD.map ((restrictCoreflectiveCompIso adj₂ adj₃ adjD adjE e₂ e₃).hom.app Z))) ≫
         (restrictCoreflectiveCompIso adj₁ (adj₂.comp adj₃) adjC adjD e₁
-          (restrictComp e₂ e₃)).hom.app Z =
+          (CatCommSq.vComp' ⟨e₂⟩ ⟨e₃⟩).iso).hom.app Z =
       (restrictCoreflectiveCompIso adj₁ adj₂ adjC adjD e₁ e₂).hom.app
           (rE.obj (R₃.obj (iF.obj Z))) ≫
         (restrictCoreflectiveCompIso (adj₁.comp adj₂) adj₃ adjC adjE
-          (restrictComp e₁ e₂) e₃).hom.app Z := by
+          (CatCommSq.vComp' ⟨e₁⟩ ⟨e₂⟩).iso e₃).hom.app Z := by
   simp [← Functor.map_comp]
 
 end Comp
