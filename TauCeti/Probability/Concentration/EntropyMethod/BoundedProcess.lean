@@ -55,17 +55,6 @@ namespace TauCeti
 
 variable {ι T : Type*} [Fintype ι] [Fintype T] [Nonempty T] {Q : ι → Measure (T → ℝ)}
 
--- Resampling coordinate `i` decreases the maximum by at most `x i s - y s`, for a fixed
--- maximizer `s` of the original sum.
-private theorem maxCoord_sum_sub_update_le [DecidableEq ι] {x : ι → T → ℝ} {s : T}
-    (hs : (∑ j, x j) s = maxCoord (∑ j, x j)) (i : ι) (y : T → ℝ) :
-    maxCoord (∑ j, x j) - maxCoord (∑ j, Function.update x i y j) ≤ x i s - y s := by
-  have h := le_maxCoord (∑ j, Function.update x i y j) s
-  rw [sum_update_of_mem (mem_univ i), sdiff_singleton_eq_erase] at h ⊢
-  rw [Pi.add_apply, Finset.sum_apply] at h
-  rw [← hs, Finset.sum_apply, ← Finset.add_sum_erase _ _ (mem_univ i)]
-  linarith
-
 /-- **The resampling proxy of a supremum of sums.** Let the vectors `y ∼ Q i` have centred,
 square-integrable components. For every `x`, resampling `x i` from `Q i` decreases the largest
 coordinate of `∑ j, x j` by an amount whose squared positive part has mean, summed over `i`, at
@@ -112,7 +101,7 @@ private noncomputable def posProxy (x : ι → T → ℝ) : ℝ :=
 
 private theorem posProxy_nonneg (x : ι → T → ℝ) : 0 ≤ posProxy x :=
   have h : 0 ≤ ∑ i, fun s ↦ (x i s)⁺ ^ 2 := sum_nonneg fun _ _ _ ↦ sq_nonneg _
-  le_maxCoord_of_forall_le h
+  (h (Classical.arbitrary T)).trans (le_maxCoord _ _)
 
 /-- The deterministic part of the variance proxy: the largest sum of the second moments of the
 negative parts. -/
@@ -224,7 +213,7 @@ theorem hasSubgammaMGF_maxCoord_sum_posPart (hle : ∀ i, ∀ᵐ y ∂Q i, ∀ s
   have hσ : 0 ≤ negProxy Q :=
     have h : 0 ≤ ∑ i, fun s ↦ ∫ y, (y s)⁻ ^ 2 ∂Q i :=
       sum_nonneg fun _ _ _ ↦ integral_nonneg fun _ ↦ sq_nonneg _
-    le_maxCoord_of_forall_le h
+    (h (Classical.arbitrary T)).trans (le_maxCoord _ _)
   simp only [posProxy] at hSdef
   rw [← hSdef, ← negProxy]
   refine hasSubgammaMGF_iff.2 fun t ht hct ↦ ?_
@@ -244,7 +233,7 @@ theorem hasSubgammaMGF_maxCoord_sum_posPart (hle : ∀ i, ∀ᵐ y ∂Q i, ∀ s
     rw [log_mul (exp_pos _).ne' (integral_exp_pos hexp).ne', log_exp, cgf, mgf]
   obtain ⟨hint, hlog⟩ := log_mgf_le_of_efronStein_of_le (P := Q) (a := t / 2)
     (f := fun x ↦ maxCoord (∑ i, x i)) (V := fun x ↦ 2 * (posProxy x + negProxy Q))
-    (univ.integrable_maxCoord_sum fun i _ s ↦ (hL i s).integrable one_le_two) ht
+    (by fun_prop) ht
     (by nlinarith) (.of_forall fun x ↦ mul_nonneg zero_le_two (add_nonneg (posProxy_nonneg x) hσ))
     (.of_forall fun x ↦ sum_lintegral_drop_le hL x)
     (by simpa only [hV] using hexp.const_mul (exp (t * negProxy Q)))

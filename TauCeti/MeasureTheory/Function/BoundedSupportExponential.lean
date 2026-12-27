@@ -21,6 +21,8 @@ multiplying an integrable function by it preserves integrability, for every rate
 
 ## Main results
 
+* `MeasureTheory.integrable_mul_exp_self_of_ae_le` gives integrability of `f exp f` under a
+  finite measure when `f` is bounded above almost everywhere.
 * `MeasureTheory.Integrable.mul_exp_of_ae_le` gives the one-sided result for real functions.
 * `MeasureTheory.Integrable.exp_norm_smul_of_ae_norm_le`: the statement for a seminormed group
   domain and a scalar weight in any `RCLike` field.
@@ -43,6 +45,25 @@ theorem Integrable.mul_exp_of_ae_le {Ω : Type*} [MeasurableSpace Ω] {μ : Meas
   filter_upwards [hb] with x hx
   rw [Real.norm_of_nonneg (Real.exp_pos _).le]
   exact Real.exp_le_exp.2 (mul_le_mul_of_nonneg_left hx ht)
+
+open Real in
+/-- Under a finite measure, `f exp f` is integrable when `f` is almost everywhere bounded above.
+No lower bound on `f` is needed. -/
+theorem integrable_mul_exp_self_of_ae_le {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω}
+    {f : Ω → ℝ} [IsFiniteMeasure μ] (hf : AEMeasurable f μ) {c : ℝ}
+    (hc : ∀ᵐ x ∂μ, f x ≤ c) : Integrable (fun x ↦ f x * exp (f x)) μ := by
+  refine (integrable_const (|c| * exp c + exp (-1))).mono' (hf.mul hf.exp).aestronglyMeasurable ?_
+  filter_upwards [hc] with x hx
+  have hn : 0 ≤ |c| * exp c := by positivity
+  rw [norm_eq_abs, abs_le]
+  have h := mul_exp_neg_le_exp_neg_one (-f x)
+  rw [neg_neg] at h
+  refine ⟨by linarith, ?_⟩
+  have := exp_pos (-1)
+  rcases le_total (f x) 0 with h₀ | -
+  · linarith [mul_nonpos_of_nonpos_of_nonneg h₀ (exp_pos (f x)).le]
+  · linarith [mul_le_mul (hx.trans (le_abs_self c)) (exp_le_exp.2 hx) (exp_pos _).le
+      (abs_nonneg c)]
 
 variable {α 𝕜 β : Type*} [SeminormedAddGroup α] [MeasurableSpace α] [OpensMeasurableSpace α]
 variable [RCLike 𝕜] [NormedAddCommGroup β] [Module 𝕜 β] [IsBoundedSMul 𝕜 β]

@@ -9,6 +9,8 @@ public import Mathlib.MeasureTheory.Constructions.Pi
 public import TauCeti.MeasureTheory.Integral.Entropy.Basic
 
 import Mathlib.Tactic.LinearCombination
+import TauCeti.Analysis.SpecialFunctions.Exp.Shift
+import TauCeti.MeasureTheory.Function.BoundedSupportExponential
 import TauCeti.MeasureTheory.Integral.Entropy.Duality
 import TauCeti.MeasureTheory.Integral.Entropy.Exponential
 import TauCeti.MeasureTheory.Integral.Entropy.Pi
@@ -92,9 +94,8 @@ theorem entropy_exp_le_sum_lintegral {f : (∀ i, α i) → ℝ} (hf : Measurabl
       fun y ↦ h (Function.update x i y) := by
     funext y
     have he : exp (t * f (Function.update x i y)) *
-        exp (-(t * (f (Function.update x i y) - g i x))) = exp (t * g i x) := by
-      rw [← exp_add]
-      ring_nf
+        exp (-(t * (f (Function.update x i y) - g i x))) = exp (t * g i x) :=
+      exp_mul_exp_neg_mul_sub _ _ _
     simp only [hh, hgi, log_exp]
     linear_combination -he
   rw [hsec] at hvar
@@ -106,9 +107,8 @@ theorem entropy_exp_le_sum_lintegral {f : (∀ i, α i) → ℝ} (hf : Measurabl
 
 /-- The right side of `entropy_exp_le_sum_lintegral_update`. -/
 private noncomputable def dropSum (P : ∀ i, Measure (α i)) (f : (∀ i, α i) → ℝ) : ℝ≥0∞ :=
-  ∑ i, ∫⁻ x, ∫⁻ y, ENNReal.ofReal (exp (f x) *
-    (exp (-max (f x - f (Function.update x i y)) 0) +
-      max (f x - f (Function.update x i y)) 0 - 1)) ∂(P i) ∂(Measure.pi P)
+  ∑ i, ∫⁻ x, ∫⁻ y, ENNReal.ofReal (dropLoss (f x) (f (Function.update x i y)))
+    ∂(P i) ∂(Measure.pi P)
 
 private theorem entropy_exp_le_sum_lintegral_update_of_integrable {f : (∀ i, α i) → ℝ}
     (hf : Measurable f) (hfexp : Integrable (fun x ↦ f x * exp (f x)) (Measure.pi P)) :
@@ -120,20 +120,19 @@ private theorem entropy_exp_le_sum_lintegral_update_of_integrable {f : (∀ i, �
   have : Measurable fun q : (∀ j, α j) × α i ↦ f (Function.update q.1 i q.2) :=
     hf.comp measurable_update'
   rw [← lintegral_pi_update P (Measurable.lintegral_prod_right (by
-    simp only [Function.uncurry_def]
+    simp only [Function.uncurry_def, dropLoss_def]
     fun_prop)) i]
   refine lintegral_mono fun x ↦ ?_
-  simp only [entropyAlong_def, Function.update_idem]
+  simp only [entropyAlong_def, Function.update_idem, dropLoss_def]
   exact Measure.ofReal_entropy_exp_le_lintegral_lintegral
     (hf.comp (measurable_update x)).aemeasurable
 
 /-- Truncating `a` and `b` from above decreases `exp a φ(-(a - b)₊)`, with
 `φ(u) = exp u - u - 1`. -/
 private theorem exp_min_mul_le (a b c : ℝ) :
-    exp (min a c) * (exp (-max (min a c - min b c) 0) + max (min a c - min b c) 0 - 1) ≤
-      exp a * (exp (-max (a - b) 0) + max (a - b) 0 - 1) := by
-  have hr : 0 ≤ exp a * (exp (-max (a - b) 0) + max (a - b) 0 - 1) :=
-    mul_nonneg (exp_pos _).le (by linarith [add_one_le_exp (-max (a - b) 0)])
+    dropLoss (min a c) (min b c) ≤ dropLoss a b := by
+  have hr := dropLoss_nonneg a b
+  simp only [dropLoss_def] at hr ⊢
   rcases le_total a c with hac | hca
   · rcases le_total b c with hbc | hcb
     · rw [min_eq_left hac, min_eq_left hbc]
@@ -142,9 +141,12 @@ private theorem exp_min_mul_le (a b c : ℝ) :
   rcases le_total b c with hbc | hcb
   · rw [min_eq_right hca, min_eq_left hbc, max_eq_left (sub_nonneg.2 hbc),
       max_eq_left (sub_nonneg.2 (hbc.trans hca))]
-    have h₁ : exp c * exp (-(c - b)) = exp b := by rw [← exp_add]; ring_nf
-    have h₂ : exp a * exp (-(a - b)) = exp b := by rw [← exp_add]; ring_nf
-    have h₃ : exp a * exp (c - a) = exp c := by rw [← exp_add]; ring_nf
+    have h₁ : exp c * exp (-(c - b)) = exp b := by
+      simpa only [one_mul] using exp_mul_exp_neg_mul_sub 1 c b
+    have h₂ : exp a * exp (-(a - b)) = exp b := by
+      simpa only [one_mul] using exp_mul_exp_neg_mul_sub 1 a b
+    have h₃ : exp a * exp (c - a) = exp c := by
+      simpa only [one_mul, neg_sub] using exp_mul_exp_neg_mul_sub 1 a c
     nlinarith [mul_le_mul_of_nonneg_left (add_one_le_exp (c - a)) (exp_pos a).le,
       mul_nonneg (sub_nonneg.2 (exp_le_exp.2 hca)) (sub_nonneg.2 hbc)]
   · rw [min_eq_right hca, min_eq_right hcb]
@@ -164,21 +166,7 @@ private theorem entropy_exp_le_sum_lintegral_update_of_measurable {f : (∀ i, �
   refine (entropy_exp_le_sum_lintegral_update_of_integrable hmin ?_).trans
     (Finset.sum_le_sum fun i _ ↦ lintegral_mono fun x ↦ lintegral_mono fun y ↦
       ENNReal.ofReal_le_ofReal (exp_min_mul_le _ _ _))
-  exact integrable_mul_exp_of_ae_le hmin.aemeasurable (.of_forall fun x ↦ min_le_right _ _)
-
--- An average over a point and the point with one coordinate resampled depends only on the almost
--- everywhere class of the function.
-private theorem lintegral_lintegral_update_congr_ae (Φ : ℝ → ℝ → ℝ≥0∞) {f g : (∀ i, α i) → ℝ}
-    (hfg : f =ᵐ[Measure.pi P] g) (i : ι) :
-    ∫⁻ x, ∫⁻ y, Φ (f x) (f (Function.update x i y)) ∂(P i) ∂(Measure.pi P) =
-      ∫⁻ x, ∫⁻ y, Φ (g x) (g (Function.update x i y)) ∂(P i) ∂(Measure.pi P) := by
-  refine lintegral_congr_ae ?_
-  have hu := Measure.ae_ae_of_ae_prod
-    ((measurePreserving_update_prod_pi P i).quasiMeasurePreserving.ae_eq_comp hfg)
-  filter_upwards [hfg, hu] with x hx hxu
-  refine lintegral_congr_ae (hxu.mono fun y hy ↦ ?_)
-  simp only [Function.comp_apply] at hy
-  simp only [hx, hy]
+  exact integrable_mul_exp_self_of_ae_le hmin.aemeasurable (.of_forall fun x ↦ min_le_right _ _)
 
 /-- **The modified logarithmic Sobolev inequality with an independent copy.** Let `f` be
 almost everywhere measurable on a finite product of probability spaces. Then the entropy of
@@ -193,9 +181,10 @@ theorem entropy_exp_le_sum_lintegral_update {f : (∀ i, α i) → ℝ}
           max (f x - f (Function.update x i y)) 0 - 1)) ∂(P i) ∂(Measure.pi P) := by
   rw [entropy_congr_ae _ (f := fun x ↦ exp (f x)) (g := fun x ↦ exp (hf.mk f x))
     (hf.ae_eq_mk.mono fun x hx ↦ by simp only [← hx])]
+  simp only [← dropLoss_def]
   refine (entropy_exp_le_sum_lintegral_update_of_measurable hf.measurable_mk).trans_eq
     (Finset.sum_congr rfl fun i _ ↦ (lintegral_lintegral_update_congr_ae (fun a b ↦
-      ENNReal.ofReal (exp a * (exp (-max (a - b) 0) + max (a - b) 0 - 1))) hf.ae_eq_mk i).symm)
+      ENNReal.ofReal (dropLoss a b)) hf.ae_eq_mk i).symm)
 
 -- With `φ (u) = exp u - u - 1` and `τ (u) = u (exp u - 1)`, one has `φ (-u) ≤ τ (-u)` for `u ≥ 0`.
 private theorem exp_mul_drop_le_of_nonneg {t : ℝ} (ht : 0 ≤ t) (a b : ℝ) :
@@ -220,9 +209,8 @@ private theorem exp_mul_drop_swap_le_of_nonpos {t : ℝ} (ht : t ≤ 0) (a b : �
     simp
   rw [max_eq_left (sub_nonneg.2 (mul_le_mul_of_nonpos_left hba ht)),
     max_eq_left (sub_nonneg.2 hba), show -(t * b - t * a) = t * (a - b) by ring]
-  have hb : exp (t * b) = exp (t * a) * exp (-(t * (a - b))) := by
-    rw [← exp_add]
-    ring_nf
+  have hb : exp (t * b) = exp (t * a) * exp (-(t * (a - b))) :=
+    (exp_mul_exp_neg_mul_sub t a b).symm
   have hq : exp (-(t * (a - b))) * exp (t * (a - b)) = 1 := by
     rw [← exp_add, neg_add_cancel, exp_zero]
   have h := mul_nonneg (exp_pos (t * a)).le

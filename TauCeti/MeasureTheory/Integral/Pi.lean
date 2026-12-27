@@ -51,6 +51,9 @@ summing these bounds controls the difference of the product integrals.
   copy preserves lower integrals of functions of the pair.
 * `TauCeti.lintegral_lintegral_update_eq_of_add_eq`: two functions of the pair whose
   symmetrizations under the exchange agree have the same lower integral.
+* `TauCeti.lintegral_lintegral_update_congr_ae`: resampled averages respect a.e. equality.
+* `TauCeti.integrable_of_integrable_update_drop`: integrability from the positive drops
+  when refreshing single coordinates.
 * `TauCeti.ae_memLp_pi_update`: almost every refreshed coordinate slice is in `Lᵖ`.
 * `TauCeti.integral_pi_eq_integral_integral_update`: the two-coordinate Fubini
   identity.
@@ -209,6 +212,64 @@ theorem ae_ae_pi_update (μ : ∀ i, Measure (α i)) [∀ i, SigmaFinite (μ i)]
     rw [map_update_prod_pi]
     exact Measure.smul_absolutelyContinuous
   exact ae_ae_of_ae_prod (hupdate.ae hp)
+
+/-- The average of a function of two values, before and after refreshing one coordinate,
+depends only on the almost everywhere class of the sampled function. -/
+theorem lintegral_lintegral_update_congr_ae {β : Type*} {P : ∀ i, Measure (α i)}
+    [∀ i, SigmaFinite (P i)] (Φ : β → β → ℝ≥0∞) {f g : (∀ i, α i) → β}
+    (hfg : f =ᵐ[Measure.pi P] g) (i : ι) :
+    ∫⁻ x, ∫⁻ y, Φ (f x) (f (Function.update x i y)) ∂(P i) ∂(Measure.pi P) =
+      ∫⁻ x, ∫⁻ y, Φ (g x) (g (Function.update x i y)) ∂(P i) ∂(Measure.pi P) := by
+  refine lintegral_congr_ae ?_
+  have hu := ae_ae_pi_update P i (p := fun z ↦ f z = g z) hfg
+  filter_upwards [hfg, hu] with x hx hxu
+  exact lintegral_congr_ae (hxu.mono fun y hy ↦ congrArg₂ Φ hx hy)
+
+/-- On a finite product of probability spaces, an a.e. measurable function is integrable
+if the positive drop under each single-coordinate refresh is integrable. -/
+theorem integrable_of_integrable_update_drop {P : ∀ i, Measure (α i)}
+    [∀ i, IsProbabilityMeasure (P i)] {f : (∀ i, α i) → ℝ} (hf : AEMeasurable f (Measure.pi P))
+    (h : ∀ i, Integrable (fun q : (∀ j, α j) × α i ↦ max (f q.1 - f (update q.1 i q.2)) 0)
+      ((Measure.pi P).prod (P i))) : Integrable f (Measure.pi P) := by
+  let μ := Measure.pi P
+  let D (s : Finset ι) (q : (∀ j, α j) × (∀ j, α j)) :=
+    max (f q.1 - f (s.piecewise q.2 q.1)) 0
+  have hm (s : Finset ι) : MeasurePreserving
+      (fun q : (∀ j, α j) × (∀ j, α j) ↦ s.piecewise q.2 q.1) (μ.prod μ) μ := by
+    simpa only [Finset.piecewise_coe] using measurePreserving_piecewise P (s : Set ι)
+  have hd (s : Finset ι) : Integrable (D s) (μ.prod μ) := by
+    induction s using Finset.induction_on with
+    | empty => simp [D]
+    | @insert i s hi ih =>
+      -- Refresh the second sample at i with a fresh independent value before comparing drops.
+      have hp := ((MeasurePreserving.id μ).prod (measurePreserving_update_prod_pi P i)).comp
+        (measurePreserving_prodAssoc μ μ (P i))
+      have ha : AEStronglyMeasurable (D (insert i s)) (μ.prod μ) :=
+        ((hf.comp_fst.sub (hf.comp_quasiMeasurePreserving
+          (hm (insert i s)).quasiMeasurePreserving)).sup aemeasurable_const).aestronglyMeasurable
+      rw [← hp.integrable_comp ha]
+      have ht := ((hm s).prod (MeasurePreserving.id (P i))).integrable_comp_of_integrable (h i)
+      refine ((ih.comp_fst (P i)).add ht).mono' ?_ ?_
+      · exact ha.comp_quasiMeasurePreserving hp.quasiMeasurePreserving
+      filter_upwards [] with q
+      rcases q with ⟨⟨x, y⟩, z⟩
+      have he : s.piecewise (update y i z) x = s.piecewise y x := by
+        ext j
+        by_cases hj : j = i
+        · subst j
+          simp [hi]
+        · simp [Finset.piecewise, hj]
+      change ‖D (insert i s) (x, update y i z)‖ ≤
+        D s (x, y) + max (f (s.piecewise y x) - f (update (s.piecewise y x) i z)) 0
+      simp only [D, Finset.piecewise_insert, he, update_self,
+        Real.norm_of_nonneg (le_max_right _ _)]
+      grind
+  have hall : Integrable (fun q : (∀ j, α j) × (∀ j, α j) ↦ max (f q.1 - f q.2) 0)
+      (μ.prod μ) := by simpa [D] using hd Finset.univ
+  obtain ⟨y, hy, hy'⟩ := (hall.prod_left_ae.and hall.prod_right_ae).exists
+  refine ((hy.sub hy').add (integrable_const (f y))).congr (.of_forall fun x ↦ ?_)
+  simp only [Pi.add_apply, Pi.sub_apply]
+  grind
 
 /-- The pullback `(y, a) ↦ T (update y i a)` of an integrable function `T` along the refresh of a
 finite coordinate is integrable: the refresh pushes `Measure.pi P ⊗ P i` forward to a finite

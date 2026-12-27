@@ -10,6 +10,7 @@ public import Mathlib.Algebra.Order.Group.Defs
 public import Mathlib.Algebra.Order.Group.OrderIso
 public import Mathlib.Data.Fintype.Lattice
 import Mathlib.Algebra.Order.BigOperators.Group.Finset
+import Mathlib.Algebra.BigOperators.Group.Finset.Piecewise
 
 /-!
 # The smallest and the largest coordinate
@@ -23,8 +24,9 @@ depth coordinates of the diagonal collars of the quadrant
 (`TauCeti.euclideanQuadrantBoundaryProdHomeomorph`) and of the faces of a corner
 (`TauCeti.cornerFacesCollar`). Their continuity is in `TauCeti.Topology.Order.MinCoord`.
 
-Both are monotone in `a` (`TauCeti.minCoord_mono`, `TauCeti.maxCoord_mono`), and a bound of all
-coordinates bounds both (`TauCeti.minCoord_le_of_forall_le`, `TauCeti.le_maxCoord_of_forall_le`).
+Both are monotone in `a` (`TauCeti.minCoord_mono`, `TauCeti.maxCoord_mono`). Replacing one summand
+decreases the maximum by at most its decrease at a maximizer of the original sum
+(`TauCeti.maxCoord_sum_sub_update_le`).
 
 When addition is monotone on both sides, `TauCeti.le_minCoord_add` gives
 superadditivity of the minimum and `TauCeti.maxCoord_add_le` gives subadditivity of the maximum.
@@ -96,16 +98,6 @@ theorem exists_eq_maxCoord (a : ι → α) : ∃ i, a i = maxCoord a :=
   let ⟨i, _, hi⟩ := exists_mem_eq_sup' univ_nonempty a
   ⟨i, hi.symm⟩
 
-/-- An upper bound of all coordinates is an upper bound of the smallest one. -/
-theorem minCoord_le_of_forall_le {a : ι → α} {b : α} (h : ∀ i, a i ≤ b) : minCoord a ≤ b :=
-  let ⟨i, hi⟩ := exists_eq_minCoord a
-  hi ▸ h i
-
-/-- A lower bound of all coordinates is a lower bound of the largest one. -/
-theorem le_maxCoord_of_forall_le {a : ι → α} {b : α} (h : ∀ i, b ≤ a i) : b ≤ maxCoord a :=
-  let ⟨i, hi⟩ := exists_eq_maxCoord a
-  hi ▸ h i
-
 /-- A lower bound of the coordinates that is one of them is the smallest coordinate. -/
 theorem minCoord_eq_of_forall_ge {a : ι → α} {b : α} (h : ∀ i, b ≤ a i) {i : ι} (hi : a i = b) :
     minCoord a = b :=
@@ -170,6 +162,19 @@ theorem le_maxCoord_add_sub_of_eq_maxCoord {a : ι → α} {i : ι} (hi : a i = 
   simpa only [Pi.add_apply] using le_maxCoord (b + a) i
 
 end OrderedGroup
+
+/-- Replacing one summand decreases the largest coordinate by at most the decrease
+at any maximizing coordinate of the original sum. -/
+theorem maxCoord_sum_sub_update_le {κ : Type*} [Fintype κ] [DecidableEq κ]
+    [AddCommGroup α] [LinearOrder α] [AddLeftMono α] {x : κ → ι → α} {s : ι}
+    (hs : (∑ j, x j) s = maxCoord (∑ j, x j)) (i : κ) (y : ι → α) :
+    maxCoord (∑ j, x j) - maxCoord (∑ j, Function.update x i y j) ≤ x i s - y s := by
+  have he : y - x i + ∑ j, x j = ∑ j, Function.update x i y j := by
+    rw [sum_update_of_mem (mem_univ i), sdiff_singleton_eq_erase,
+      ← add_sum_erase _ _ (mem_univ i), ← add_assoc, sub_add_cancel]
+  have h := le_maxCoord_add_sub_of_eq_maxCoord hs (y - x i)
+  rw [he, Pi.sub_apply] at h
+  simpa only [neg_sub] using neg_le_neg_iff.mpr h
 
 /-- In a linearly ordered additive commutative group, the sum of the changes in the largest
 coordinate when removing each summand in turn is at most the largest coordinate of the sum. -/
