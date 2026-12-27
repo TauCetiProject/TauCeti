@@ -144,17 +144,15 @@ theorem _root_.IsUnit.gaussSumPos_mul_gaussSumNeg (hS : IsUnit (sMatrix k C)) :
 
 /-- The positive Gauss sum of a modular category is nonzero. -/
 theorem _root_.IsUnit.gaussSumPos_ne_zero (hS : IsUnit (sMatrix k C)) :
-    gaussSumPos k C ≠ 0 := by
-  intro h
-  apply hS.globalDim_ne_zero_of_sMatrix
-  rw [← hS.gaussSumPos_mul_gaussSumNeg, h, zero_mul]
+    gaussSumPos k C ≠ 0 :=
+  left_ne_zero_of_mul
+    (hS.gaussSumPos_mul_gaussSumNeg.trans_ne hS.globalDim_ne_zero_of_sMatrix)
 
 /-- The negative Gauss sum of a modular category is nonzero. -/
 theorem _root_.IsUnit.gaussSumNeg_ne_zero (hS : IsUnit (sMatrix k C)) :
-    gaussSumNeg k C ≠ 0 := by
-  intro h
-  apply hS.globalDim_ne_zero_of_sMatrix
-  rw [← hS.gaussSumPos_mul_gaussSumNeg, h, mul_zero]
+    gaussSumNeg k C ≠ 0 :=
+  right_ne_zero_of_mul
+    (hS.gaussSumPos_mul_gaussSumNeg.trans_ne hS.globalDim_ne_zero_of_sMatrix)
 
 end Fusion
 

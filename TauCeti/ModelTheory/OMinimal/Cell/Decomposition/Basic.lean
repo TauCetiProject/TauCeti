@@ -9,8 +9,10 @@ public import Mathlib.Order.Setoid.Partition
 public import TauCeti.Geometry.RealAlgebraic.Stack.Basic
 public import TauCeti.ModelTheory.OMinimal.Cell.Basic
 import Mathlib.Order.Fin.Tuple
+import TauCeti.Data.Fin.Tuple.Basic
 import TauCeti.Data.Set.Lattice
 import TauCeti.Geometry.RealAlgebraic.Stack.Band
+import TauCeti.Topology.LocallyClosed
 
 /-!
 # Cell decompositions of an o-minimal structure
@@ -41,7 +43,12 @@ theorem is proved by constructing decompositions in this way.
   `TauCeti.OMinimalStructure.IsCellDecomposition.exists_isCell`: a cell decomposition is a finite
   partition into cells.
 * `TauCeti.OMinimalStructure.IsCellDecomposition.sUnion_sep_subset`: a set that contains or misses
-  each cell of a decomposition is the union of the cells it contains.
+  each cell of a decomposition is the union of the cells it contains. So it is definable
+  (`TauCeti.OMinimalStructure.IsCellDecomposition.definable_of_subset_or_disjoint`).
+* `TauCeti.OMinimalStructure.IsCellDecomposition.image_comp_addNat`: the projections of the cells of
+  a decomposition of `Rᵐ⁺ⁿ` to the last `m` coordinates form a decomposition of `Rᵐ`.
+* `TauCeti.OMinimalStructure.IsCellDecomposition.exists_isCell_inter_nonempty`: a nonempty open
+  subset of `Rⁿ` meets a cell of dimension `n` of each decomposition.
 * `TauCeti.OMinimalStructure.IsDefinableStack.isCell_image_cylinder_sectionSet`,
   `TauCeti.OMinimalStructure.IsDefinableStack.isCell_image_cylinder_sectorSet`: over a cell of
   dimension `d`, the graphs of a definable stack are cells of dimension `d` and its bands are cells
@@ -132,11 +139,46 @@ theorem sUnion_sep_subset (h : S.IsCellDecomposition n 𝒟) {s : Set (Fin n →
     (hs : ∀ C ∈ 𝒟, C ⊆ s ∨ Disjoint C s) : ⋃₀ {C ∈ 𝒟 | C ⊆ s} = s := by
   rw [sUnion_sep_subset_eq_inter hs, h.isPartition.sUnion_eq_univ, inter_univ]
 
+/-- A set that contains or misses each cell of a cell decomposition is definable. -/
+theorem definable_of_subset_or_disjoint (h : S.IsCellDecomposition n 𝒟) {s : Set (Fin n → R)}
+    (hs : ∀ C ∈ 𝒟, C ⊆ s ∨ Disjoint C s) : S.Definable n s := by
+  rw [← h.sUnion_sep_subset hs, sUnion_eq_biUnion]
+  exact Definable.biUnion (h.finite.subset (sep_subset _ _)) fun C hC => h.definable hC.1
+
 /-- The projections of the cells of a cell decomposition of `Rⁿ⁺¹` form a cell decomposition of
 `Rⁿ`. -/
 theorem image_tail {𝒟 : Set (Set (Fin (n + 1) → R))} (h : S.IsCellDecomposition (n + 1) 𝒟) :
     S.IsCellDecomposition n (image Fin.tail '' 𝒟) :=
   (isCellDecomposition_succ_iff.1 h).2.2.2
+
+/-- The projections of the cells of a cell decomposition of `Rᵐ⁺ⁿ` to the last `m` coordinates form
+a cell decomposition of `Rᵐ`. -/
+theorem image_comp_addNat {m n : ℕ} {𝒟 : Set (Set (Fin (m + n) → R))}
+    (h : S.IsCellDecomposition (m + n) 𝒟) :
+    S.IsCellDecomposition m (image (fun x => x ∘ (Fin.addNat · n)) '' 𝒟) := by
+  induction n with
+  | zero => simpa [Function.comp_def] using h
+  | succ n ih =>
+    convert ih (image_tail h) using 1
+    rw [image_image]
+    exact image_congr fun C _ => image_comp_addNat_succ C
+
+/-- A nonempty open subset of `Rⁿ` meets a cell of dimension `n` of each cell decomposition. -/
+theorem exists_isCell_inter_nonempty [DenselyOrdered R] [NoMinOrder R] [OrderTopology R]
+    (h : S.IsCellDecomposition n 𝒟) {U : Set (Fin n → R)} (hU : IsOpen U) (hne : U.Nonempty) :
+    ∃ C ∈ 𝒟, S.IsCell n n C ∧ (U ∩ C).Nonempty := by
+  -- The other cells are nowhere dense, so their union does not contain `U`.
+  have hN : IsNowhereDense (⋃ C ∈ {C ∈ 𝒟 | ¬ S.IsCell n n C}, C) := by
+    rw [← (h.finite.subset (sep_subset _ _)).coe_toFinset]
+    refine IsNowhereDense.biUnion fun C hC => ?_
+    obtain ⟨hC, hCn⟩ := (Set.Finite.mem_toFinset _).1 hC
+    obtain ⟨d, hd⟩ := h.exists_isCell hC
+    have hdn : d < n := hd.dim_le.lt_of_ne fun hdn => hCn (hdn ▸ hd)
+    have : Nonempty R := ⟨hne.some ⟨0, d.zero_le.trans_lt hdn⟩⟩
+    exact hd.isNowhereDense hdn
+  obtain ⟨x, hxU, hx⟩ := hN.exists_mem_notMem hU hne
+  obtain ⟨C, hC, hxC⟩ := h.exists_mem x
+  exact ⟨C, hC, by_contra fun hCn => hx (mem_biUnion (x := C) ⟨hC, hCn⟩ hxC), x, hxU, hxC⟩
 
 end IsCellDecomposition
 

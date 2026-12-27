@@ -8,7 +8,7 @@ module
 public import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
 public import Mathlib.RingTheory.AdicCompletion.Basic
 
-import TauCeti.RingTheory.AdicCompletion.Pi
+import TauCeti.RingTheory.AdicCompletion.Basic
 
 /-!
 # Determinant non-divisibility under adically reflecting endomorphisms

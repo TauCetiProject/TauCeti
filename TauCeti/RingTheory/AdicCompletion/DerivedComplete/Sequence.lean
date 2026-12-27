@@ -31,8 +31,8 @@ composed on either side with `∑_{i < m} Dⁱ`, so `1 - D` is injective and sur
 
 ## References
 
-* [Stacks Project, Section 15.93, Tag 091N](https://stacks.math.columbia.edu/tag/091N), in
-  particular Lemma 15.93.1 (Tag 091P) for the telescope description of derived completeness.
+* [Stacks Project, Section 15.94, Tag 091N](https://stacks.math.columbia.edu/tag/091N), in
+  particular Lemma 15.94.1 (Tag 091P) for the telescope description of derived completeness.
 -/
 
 public section

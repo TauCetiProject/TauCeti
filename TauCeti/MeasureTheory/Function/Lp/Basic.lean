@@ -36,7 +36,8 @@ closure of their span.
 
 Mathlib composes `f : Lp E p μ` with `L : E →SL[σ] F` both as an element `L.compLp f` and through
 the bundled continuous semilinear map `L.compLpL p μ`; this file records that the two agree, their
-composition and identity laws, and that for `1 ≤ p` the postcomposition
+composition and identity laws, their independence of the scalars
+(`ContinuousLinearMap.restrictScalars_compLp`), and that for `1 ≤ p` the postcomposition
 `LinearIsometry.compLpₗᵢ` by a semilinear isometry underlies `ContinuousLinearMap.compLpL`.
 Specializing `compLpₗᵢ` and `compLpL` to `RCLike.ofRealLI`, `RCLike.reCLM`, and `RCLike.imCLM`
 defines the scalar inclusion `MeasureTheory.Lp.ofRealLI` and the real and imaginary coordinate
@@ -366,6 +367,18 @@ theorem compLp_injective (L : E →SL[σ] F) (hL : Function.Injective L) :
   exact hL (hf.symm.trans (ha.trans hg))
 
 end Apply
+
+/-- Composing an `Lp` class with a continuous linear map does not depend on the scalars for which
+the map is regarded as linear. -/
+@[simp]
+theorem restrictScalars_compLp {α E F 𝕜 𝕜' : Type*} {_ : MeasurableSpace α} {μ : Measure α}
+    {p : ℝ≥0∞} [NontriviallyNormedField 𝕜] [NontriviallyNormedField 𝕜'] [NormedAddCommGroup E]
+    [NormedSpace 𝕜 E] [NormedSpace 𝕜' E] [NormedAddCommGroup F] [NormedSpace 𝕜 F]
+    [NormedSpace 𝕜' F] [LinearMap.CompatibleSMul E F 𝕜 𝕜'] (L : E →L[𝕜'] F) (f : Lp E p μ) :
+    (L.restrictScalars 𝕜).compLp f = L.compLp f := by
+  ext1
+  filter_upwards [(L.restrictScalars 𝕜).coeFn_compLp f, L.coeFn_compLp f] with x h₁ h₂
+  rw [h₁, h₂, coe_restrictScalars']
 
 section Comp
 

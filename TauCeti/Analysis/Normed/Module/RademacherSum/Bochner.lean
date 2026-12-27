@@ -9,6 +9,7 @@ public import TauCeti.Analysis.Normed.Module.RademacherSum.TypeCotype
 public import TauCeti.MeasureTheory.Function.Lp.MixedNorm.FiniteSum
 public import TauCeti.Probability.Distributions.Rademacher.Realization
 import TauCeti.Data.ENNReal.Mul
+import TauCeti.MeasureTheory.Function.Lp.PiLp
 
 /-!
 # Type and cotype estimates in Bochner spaces

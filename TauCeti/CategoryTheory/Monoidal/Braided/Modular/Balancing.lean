@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.CategoryTheory.Monoidal.Braided.Modular.Character
-import TauCeti.CategoryTheory.Monoidal.Pivotal.Biproduct
+import TauCeti.CategoryTheory.Monoidal.Linear
 
 /-!
 # Balancing identities for the S-matrix
@@ -97,12 +97,10 @@ theorem thetaMatrix_mul_thetaMatrix_mul_sMatrix (i j : SimpleClasses C) :
       ((balancedOfBraidedPivotal C).twist_tensor i.repr j.repr)
   rw [twist_hom_app_eq_smul_id (k := k) (C := C) i,
     twist_hom_app_eq_smul_id (k := k) (C := C) j] at h
-  simp only [Functor.id_obj, tensorHom_def, MonoidalLinear.smul_whiskerRight,
-    MonoidalLinear.whiskerLeft_smul, Linear.smul_comp, Linear.comp_smul,
-    id_whiskerRight, whiskerLeft_id, Category.id_comp, smul_smul, leftTrace_smul,
+  simp only [Functor.id_obj, smul_tensorHom, tensorHom_smul, id_tensorHom_id,
+    smul_smul, Linear.smul_comp, Linear.comp_smul, Category.id_comp, leftTrace_smul,
     End.of_smul, map_smul, smul_eq_mul] at h
-  rw [← sMatrix_apply (k := k) (C := C) i j,
-    mul_comm (thetaMatrix k C j j) (thetaMatrix k C i i)] at h
+  rw [← sMatrix_apply (k := k) (C := C) i j] at h
   exact h.symm.trans (trace_twist_tensor i j)
 
 /-- The balancing formula
