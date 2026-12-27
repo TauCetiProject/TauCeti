@@ -26,8 +26,8 @@ first half of the points (`TauCeti.PlanarMatching.exists_fin_val_apply_eq_add_on
 ## Main results
 
 * `TauCeti.PlanarMatching.ofArcPositions_succ_eq_iff`: removing the last arc.
-* `TauCeti.PlanarMatching.exists_fin_val_apply_eq_add_one`: a matching joins two neighbouring points, the
-  first of them in the first half.
+* `TauCeti.PlanarMatching.exists_fin_val_apply_eq_add_one`: a matching joins two neighbouring
+  points, the first of them in the first half.
 * `TauCeti.PlanarMatching.ofArcPositions_surjective`: every matching is built in this way.
 
 ## References
