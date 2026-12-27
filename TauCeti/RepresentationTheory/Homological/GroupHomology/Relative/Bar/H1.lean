@@ -48,6 +48,10 @@ with the homology of that complex, and with `TauCeti.relativeGroupHomology`, is 
   classes `[g] ⊗ m` with `g ∈ ker f` vanish.
 * `TauCeti.RelativeBarH1.map_id_bijective_of_commute`: `H₁(G, H; M) → H₁(G, D; M)` is bijective for
   `H ≤ D` if some `z ∈ H` commutes with `D` and `z - 1` maps `M` onto itself.
+* `TauCeti.RelativeBarH1.liftOfSurjective`: descent of linear maps along a surjection of pairs and a
+  surjection of coefficients.
+* `TauCeti.RelativeBarH1.ker_map_of_surjective`: the kernel of the map induced by a surjection of
+  pairs and a surjection of coefficients.
 * `TauCeti.RelativeBarH1.map_cores`: corestriction is natural.
 
 The coefficients of a pair `(N, N ∩ H)` are the restriction `Rep.res N.subtype M`. The rules that
@@ -189,18 +193,25 @@ lemma induction_on {p : RelativeBarH1 H M → Prop} (x : RelativeBarH1 H M) (zer
     | add c c' hc hc' => exact add _ _ hc hc'
     | single g m => exact mk g m
 
+variable (H M) in
+/-- The classes `[g] ⊗ m` generate `H₁(G, H; M)`. -/
+lemma iSup_range_mk : ⨆ g, (mk H M g).range = ⊤ :=
+  eq_top_iff.2 fun x _ ↦ by
+    induction x using RelativeBarH1.induction_on with
+    | zero => exact zero_mem _
+    | add x y hx hy => exact add_mem (hx Submodule.mem_top) (hy Submodule.mem_top)
+    | mk g m => exact Submodule.mem_iSup_of_mem g (LinearMap.mem_range_self _ m)
+
 /-- A linear map out of `H₁(G, H; M)` kills `J H₁(G, H; M)` as soon as it kills the classes
 `[g] ⊗ m` with `m ∈ J M`. -/
 lemma smul_top_le_ker {N : Type*} [AddCommMonoid N] [Module k N]
     (φ : RelativeBarH1 H M →ₗ[k] N) {J : Ideal k}
     (h : ∀ g, ∀ m ∈ J • (⊤ : Submodule k M.V), φ (mk H M g m) = 0) :
     J • ⊤ ≤ φ.ker := by
-  refine Submodule.smul_le.2 fun r hr x _ ↦ ?_
-  rw [LinearMap.mem_ker]
-  induction x using RelativeBarH1.induction_on with
-  | zero => simp
-  | add x y hx hy => rw [smul_add, map_add, hx Submodule.mem_top, hy Submodule.mem_top, add_zero]
-  | mk g m => rw [← map_smul, h g _ (Submodule.smul_mem_smul hr Submodule.mem_top)]
+  rw [← iSup_range_mk, Submodule.smul_iSup]
+  refine iSup_le fun g ↦ Submodule.smul_le.2 ?_
+  rintro r hr _ ⟨m, rfl⟩
+  rw [LinearMap.mem_ker, ← map_smul, h g _ (Submodule.smul_mem_smul hr Submodule.mem_top)]
 
 /-- If an ideal `J` kills `M`, then it kills `H₁(G, H; M)`. -/
 lemma smul_top_eq_bot {J : Ideal k} (hJ : J • (⊤ : Submodule k M.V) = ⊥) :
@@ -381,6 +392,108 @@ theorem map_id_bijective_of_commute {D : Subgroup G} (hHD : H ≤ D) {z : G} (hz
       RelativeBarH1 H M →ₗ[k] RelativeBarH1 D M) :=
   (map_bijective_iff_of_surjective _ Function.surjective_id Function.bijective_id).2
     fun d hd ↦ mk_eq_zero_of_commute hz (hD d hd) hM
+
+/-- A surjection of groups and a surjection of coefficients induce a surjection on relative
+homology. -/
+lemma map_surjective {f : G →* G'} (hf : H ≤ H'.comap f) {u : M ⟶ Rep.res f M'}
+    (hsurj : Function.Surjective f) (hu : Function.Surjective u.hom) :
+    Function.Surjective (map f hf u) := by
+  rw [← LinearMap.range_eq_top, eq_top_iff, ← iSup_range_mk]
+  refine iSup_le fun g ↦ ?_
+  rintro _ ⟨m, rfl⟩
+  obtain ⟨⟨g, rfl⟩, ⟨m, rfl⟩⟩ := hsurj g, hu m
+  exact ⟨mk H M g m, map_mk ..⟩
+
+/-- If a linear map `φ` out of `H₁(G, H; M)` kills the classes `[g] ⊗ m` with `g ∈ ker f`, then
+`φ ([g] ⊗ m)` depends only on `f g` and `m`. -/
+lemma comp_mk_eq_of_map_eq {f : G →* G'} {T : Type*} [AddCommGroup T] [Module k T]
+    {φ : RelativeBarH1 H M →ₗ[k] T} (hφ : ∀ g ∈ f.ker, φ ∘ₗ mk H M g = 0) {g g' : G}
+    (h : f g = f g') : φ ∘ₗ mk H M g = φ ∘ₗ mk H M g' :=
+  LinearMap.ext fun m ↦ by
+    have key := comp_mk_mul_apply φ (g * g'⁻¹) g' m
+    rwa [inv_mul_cancel_right, hφ (g * g'⁻¹) (by simp [MonoidHom.mem_ker, h]), LinearMap.zero_apply,
+      zero_add] at key
+
+section LiftOfSurjective
+
+variable {f : G →* G'} {u : M ⟶ Rep.res f M'} {T : Type*} [AddCommGroup T] [Module k T]
+  (hf' : H' ≤ H.map f) (hsurj : Function.Surjective f) (hu : Function.Surjective u.hom)
+  (φ : RelativeBarH1 H M →ₗ[k] T) (hφu : ∀ g, u.hom.toLinearMap.ker ≤ (φ ∘ₗ mk H M g).ker)
+  (hφf : ∀ g ∈ f.ker, φ ∘ₗ mk H M g = 0)
+
+include hφf in
+/-- The descent of `φ ∘ₗ mk H M g'` along `u`, for the chosen preimage `g'` of `f g`, sends `u m` to
+`φ ([g] ⊗ m)`. -/
+private lemma liftOfSurjective_surjInv_apply (g : G) (m : M.V) :
+    u.hom.toLinearMap.liftOfSurjective hu ⟨_, hφu (Function.surjInv hsurj (f g))⟩ (u.hom m) =
+      φ (mk H M g m) :=
+  (LinearMap.equivOfSurjective_apply (f := u.hom.toLinearMap) hu (hφu _)).trans <|
+    LinearMap.congr_fun (comp_mk_eq_of_map_eq hφf (Function.surjInv_eq hsurj _)) m
+
+/-- **Descent along a surjection of pairs with surjective coefficients**: if `f : G →* G'` and
+`u : M ⟶ Res_f M'` are surjective and `H' ≤ f(H)`, a linear map out of `H₁(G, H; M)` which kills
+the classes `[g] ⊗ m` with `m ∈ ker u` and those with `g ∈ ker f` descends to
+`H₁(G', H'; M')`. -/
+def liftOfSurjective : RelativeBarH1 H' M' →ₗ[k] T :=
+  have hα := liftOfSurjective_surjInv_apply hsurj hu φ hφu hφf
+  lift (fun g ↦ u.hom.toLinearMap.liftOfSurjective hu ⟨_, hφu (Function.surjInv hsurj g)⟩)
+    (fun g g' m ↦ by
+      obtain ⟨⟨g, rfl⟩, ⟨g', rfl⟩, ⟨m, rfl⟩⟩ := hsurj g, hsurj g', hu m
+      have hm : M'.ρ (f g') (u.hom m) = u.hom (M.ρ g' m) := (Rep.hom_comm_apply u g' m).symm
+      rw [← map_mul, hm, hα, hα, hα, mk_mul_apply, map_add])
+    (fun g hg ↦ LinearMap.ext fun m ↦ by
+      obtain ⟨⟨h, hh, rfl⟩, ⟨m, rfl⟩⟩ := hf' hg, hu m
+      rw [hα, mk_apply_eq_zero_of_mem hh, map_zero, LinearMap.zero_apply])
+
+-- The type of `u.hom` contains the functor application `Rep.res f _`, which `simp` indexes
+-- differently in a lemma and in a goal, hence the `no_index`.
+/-- The map `liftOfSurjective φ` sends `[f g] ⊗ u m` to `φ ([g] ⊗ m)`. -/
+@[simp]
+lemma liftOfSurjective_mk (g : G) (m : M.V) :
+    liftOfSurjective hf' hsurj hu φ hφu hφf (mk H' M' (f g) (no_index (u.hom m))) =
+      φ (mk H M g m) := by
+  rw [liftOfSurjective, lift_mk]
+  exact liftOfSurjective_surjInv_apply hsurj hu φ hφu hφf g m
+
+@[simp]
+lemma liftOfSurjective_comp_map (hf : H ≤ H'.comap f) :
+    liftOfSurjective hf' hsurj hu φ hφu hφf ∘ₗ map f hf u = φ :=
+  hom_ext fun g ↦ LinearMap.ext fun m ↦ by
+    rw [LinearMap.comp_apply, LinearMap.comp_apply, map_mk, liftOfSurjective_mk,
+      LinearMap.comp_apply]
+
+@[simp]
+lemma liftOfSurjective_map (hf : H ≤ H'.comap f) (x : RelativeBarH1 H M) :
+    liftOfSurjective hf' hsurj hu φ hφu hφf (map f hf u x) = φ x :=
+  LinearMap.congr_fun (liftOfSurjective_comp_map hf' hsurj hu φ hφu hφf hf) x
+
+end LiftOfSurjective
+
+/-- **The kernel of a surjection of pairs with surjective coefficients.** If `f : G →* G'` and
+`u : M ⟶ Res_f M'` are surjective and `f(H) = H'`, the kernel of
+`H₁(G, H; M) → H₁(G', H'; M')` is generated by the classes `[g] ⊗ m` with `m ∈ ker u` and the
+classes `[g] ⊗ m` with `g ∈ ker f`. -/
+theorem ker_map_of_surjective {f : G →* G'} (hf : H ≤ H'.comap f) (hf' : H' ≤ H.map f)
+    {u : M ⟶ Rep.res f M'} (hsurj : Function.Surjective f) (hu : Function.Surjective u.hom) :
+    (map f hf u).ker =
+      (⨆ g, u.hom.toLinearMap.ker.map (mk H M g)) ⊔ ⨆ g ∈ f.ker, (mk H M g).range := by
+  set K := (⨆ g, u.hom.toLinearMap.ker.map (mk H M g)) ⊔ ⨆ g ∈ f.ker, (mk H M g).range
+  refine le_antisymm ?_ (sup_le (iSup_le fun g ↦ ?_) (iSup₂_le fun g hg ↦ ?_))
+  · -- The projection modulo `K` descends to `H₁(G', H'; M')`.
+    have h := liftOfSurjective_comp_map hf' hsurj hu K.mkQ
+      (fun g ↦ by
+        rw [LinearMap.ker_comp, Submodule.ker_mkQ, ← Submodule.map_le_iff_le_comap]
+        exact le_sup_of_le_left (le_iSup_of_le g le_rfl))
+      (fun g hg ↦ LinearMap.range_le_ker_iff.1 <| by
+        rw [Submodule.ker_mkQ]
+        exact le_sup_of_le_right (le_iSup₂_of_le g hg le_rfl)) hf
+    rw [← K.ker_mkQ, ← h]
+    exact LinearMap.ker_le_ker_comp _ _
+  · rintro _ ⟨m, hm, rfl⟩
+    rw [SetLike.mem_coe, LinearMap.mem_ker, Representation.IntertwiningMap.toLinearMap_apply] at hm
+    rw [LinearMap.mem_ker, map_mk, hm, map_zero]
+  · rintro _ ⟨m, rfl⟩
+    rw [LinearMap.mem_ker, map_mk, MonoidHom.mem_ker.1 hg, mk_one, LinearMap.zero_apply]
 
 end Functoriality
 

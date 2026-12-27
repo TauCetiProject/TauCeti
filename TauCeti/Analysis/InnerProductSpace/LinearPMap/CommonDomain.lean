@@ -19,6 +19,8 @@ that `LinearMap.domainOperator ι A hι` of the underlying linear maps is the un
 `H` with domain `range ι` acting by `ι x ↦ A x`. This file translates the symmetry and
 self-adjointness of that operator into conditions on the pair `(ι, A)`.
 
+* For a dense inclusion, testing against the original domain characterizes the adjoint graph
+  even for distinct source and target spaces (`LinearMap.mem_graph_adjoint_domainOperator_iff`).
 * It is symmetric exactly when `⟪A x, ι y⟫ = ⟪ι x, A y⟫` for all `x, y : D`
   (`LinearMap.isFormalAdjoint_domainOperator_iff`), the symmetry hypothesis of the
   common-domain trajectory operators `TauCeti.WeakDerivStep.domainTrajectoryOperator`. Then
@@ -64,6 +66,23 @@ theorem isFormalAdjoint_domainOperator_iff :
     obtain ⟨x, rfl⟩ := (mem_domain_domainOperator_iff _ _ hι).1 hx
     obtain ⟨y, rfl⟩ := (mem_domain_domainOperator_iff _ _ hι').1 hy
     simpa only [domainOperator_apply_mk] using h x y
+
+open scoped LinearPMap in
+/-- Test the adjoint graph on the original domain of a densely defined operator. -/
+theorem mem_graph_adjoint_domainOperator_iff [CompleteSpace H] (hd : DenseRange ι)
+    {y : K} {f : H} :
+    (y, f) ∈ (ι.domainOperator A hι)†.graph ↔ ∀ v, inner 𝕜 y (A v) = inner 𝕜 f (ι v) := by
+  have hdense : Dense ((ι.domainOperator A hι).domain : Set H) := by
+    rw [domain_domainOperator, coe_range]
+    exact hd
+  rw [LinearPMap.mem_graph_adjoint_iff hdense]
+  constructor
+  · intro h v
+    simpa only [domainOperator_apply_mk] using
+      (h ⟨ι v, apply_mem_domain_domainOperator _ _ hι v⟩).symm
+  · rintro h ⟨_, hx⟩
+    obtain ⟨v, rfl⟩ := (mem_domain_domainOperator_iff _ _ hι).1 hx
+    simpa only [domainOperator_apply_mk] using (h v).symm
 
 end LinearMap
 

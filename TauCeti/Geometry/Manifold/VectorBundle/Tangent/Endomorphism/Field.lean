@@ -36,8 +36,9 @@ available after `open scoped TauCeti.EndomorphismField`.
 * `TauCeti.EndomorphismField`: the `Cⁿ` tangent endomorphism fields.
 * `TauCeti.EndomorphismField.instAlgebra`: their real algebra structure.
 * `TauCeti.EndomorphismField.topology`: the `Cⁿ` topology.
-* `TauCeti.EndomorphismField.normedRing`, `TauCeti.EndomorphismField.normedAlgebra`: the Banach
-  algebra structure for finite `k` on a compact manifold.
+* `TauCeti.EndomorphismField.normedRing`, `TauCeti.EndomorphismField.normedAlgebra`,
+  `TauCeti.EndomorphismField.normedSpace`: the Banach algebra structure for finite `k` on a compact
+  manifold, and the underlying normed space.
 
 ## Main results
 
@@ -276,6 +277,16 @@ def normedAlgebra : NormedAlgebra ℝ (EndomorphismField I (k : ℕ∞) M) :=
   normedAlgebraOfNormable ℝ _
 
 scoped[TauCeti.EndomorphismField] attribute [instance] TauCeti.EndomorphismField.normedAlgebra
+
+/-- The normed space of `C^k` tangent endomorphism fields of a compact manifold underlying the
+normed algebra `TauCeti.EndomorphismField.normedAlgebra`. Instance search does not find it through
+`NormedAlgebra.toNormedSpace` when the norm is that of a `NormedAddCommGroup`, as in statements
+about differentiability. -/
+@[expose, instance_reducible]
+def normedSpace : NormedSpace ℝ (EndomorphismField I (k : ℕ∞) M) :=
+  NormedAlgebra.toNormedSpace _
+
+scoped[TauCeti.EndomorphismField] attribute [instance] TauCeti.EndomorphismField.normedSpace
 
 /-- The normed algebra of `C^k` tangent endomorphism fields of a compact manifold is complete. -/
 instance instCompleteSpace : CompleteSpace (EndomorphismField I (k : ℕ∞) M) := by

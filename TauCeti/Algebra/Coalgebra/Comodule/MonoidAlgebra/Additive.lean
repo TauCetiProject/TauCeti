@@ -170,7 +170,7 @@ theorem Hom.map_mem_addWeightSpace (f : Hom R (AddMonoidAlgebra R ι) V W) {i : 
 
 /-- A linear map between comodules over `R[ι]` that preserves the weight submodules is a morphism
 of comodules. -/
-noncomputable def Hom.ofMapAddWeightSpace (f : V →ₗ[R] W)
+noncomputable def _root_.LinearMap.toComoduleHomOfMapAddWeightSpace (f : V →ₗ[R] W)
     (hf : ∀ (i : ι) {v : V}, v ∈ addWeightSpace R ι V i → f v ∈ addWeightSpace R ι W i) :
     Hom R (AddMonoidAlgebra R ι) V W where
   toLinearMap := f
@@ -190,9 +190,9 @@ noncomputable def Hom.ofMapAddWeightSpace (f : V →ₗ[R] W)
     exact ((LinearMap.lTensor_comp_comp_eq_rTensor_comp_iff he).mp h.symm).symm
 
 @[simp]
-theorem Hom.ofMapAddWeightSpace_toLinearMap (f : V →ₗ[R] W)
+theorem _root_.LinearMap.toComoduleHomOfMapAddWeightSpace_toLinearMap (f : V →ₗ[R] W)
     (hf : ∀ (i : ι) {v : V}, v ∈ addWeightSpace R ι V i → f v ∈ addWeightSpace R ι W i) :
-    (Hom.ofMapAddWeightSpace f hf).toLinearMap = f :=
+    (f.toComoduleHomOfMapAddWeightSpace hf).toLinearMap = f :=
   (rfl)
 
 /-- **A linear map between comodules over `R[ι]` is colinear exactly when it preserves the weight
@@ -202,7 +202,7 @@ theorem _root_.LinearMap.map_id_comp_coact_eq_iff_forall_mem_addWeightSpace (f :
         coact (R := R) (C := AddMonoidAlgebra R ι) (M := W) ∘ₗ f ↔
       ∀ i, ∀ v ∈ addWeightSpace R ι V i, f v ∈ addWeightSpace R ι W i :=
   ⟨fun h _ _ hv ↦ Hom.map_mem_addWeightSpace ⟨f, h⟩ hv,
-    fun h ↦ (Hom.ofMapAddWeightSpace f fun i _ hv ↦ h i _ hv).map_coact⟩
+    fun h ↦ (f.toComoduleHomOfMapAddWeightSpace fun i _ hv ↦ h i _ hv).map_coact⟩
 
 end WeightSpace
 
