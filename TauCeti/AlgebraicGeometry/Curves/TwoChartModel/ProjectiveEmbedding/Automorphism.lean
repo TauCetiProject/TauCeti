@@ -49,6 +49,9 @@ All in the namespace `TauCeti.AlgebraicGeometry.twoChartModel`:
 * `TauCeti.AlgebraicGeometry.twoChartModel.homOfAlgHom_eq_sectionRingProjIso_inv_comp`: the
   automorphism of the two-chart model induced by `σ` is the twist on `Proj` of the section ring of
   the pole divisor.
+* `sectionRingProjIso_inv_comp_sectionRingTwistProjIso_hom_comp_toProjSymmetricAlgebra`: the
+  embedding by the sections of the pole divisor intertwines the twist on `Proj` with a projective
+  transformation, for any `z ∈ Fˣ`.
 * `TauCeti.AlgebraicGeometry.twoChartModel.homOfAlgHom_comp_toProjSymmetricAlgebra`: the
   embedding by the sections of the pole divisor intertwines `σ` with a projective transformation.
 * `symmetricAlgebraMapIso_image_range_toProjSymmetricAlgebra`:
@@ -130,6 +133,27 @@ theorem homOfAlgHom_eq_sectionRingProjIso_inv_comp :
     functionFieldEquiv_germToFunctionField_awayι hF hzt hΦX one_pos hΦX0, hb]
   exact coe_sectionRingAwayEquiv_awayMap_sectionRingTwistGraded hX hX0 b
 
+/-- **The twist on `Proj` is equivariant for the pole-divisor embedding.** Suppose the section
+ring of the pole divisor `D = (z)_∞` is generated in degree one, so that the two-chart model embeds
+into the projective space `Proj (Sym_k L(D))`
+(`TauCeti.AlgebraicGeometry.twoChartModel.toProjSymmetricAlgebra`). If `σ • D - D = div u`, then
+this embedding intertwines the automorphism of the model obtained by transporting the twist on
+`Proj (⨁ₙ L(nD))` along `TauCeti.AlgebraicGeometry.twoChartModel.sectionRingProjIso` with the
+projective transformation induced by the linear automorphism `f ↦ u σ(f)` of `L(D)`. Unlike
+`TauCeti.AlgebraicGeometry.twoChartModel.homOfAlgHom_comp_toProjSymmetricAlgebra`, this does not
+need `z` to be transcendental over `k`. -/
+theorem sectionRingProjIso_inv_comp_sectionRingTwistProjIso_hom_comp_toProjSymmetricAlgebra
+    (hgen : ∀ n ≠ 0, riemannRochSpace (n • poles hF z) ≤ riemannRochSpace (poles hF z) ^ n) :
+    (sectionRingProjIso hF z).inv ≫ (sectionRingTwistProjIso hF σ u hD).hom ≫
+        (sectionRingProjIso hF z).hom ≫ toProjSymmetricAlgebra hF z hgen =
+      toProjSymmetricAlgebra hF z hgen ≫
+        (Proj.symmetricAlgebraMapIso k (riemannRochSpaceTwistEquiv σ hF u hD)).hom := by
+  rw [toProjSymmetricAlgebra_def, Proj.symmetricAlgebraMapIso_hom, sectionRingTwistProjIso_hom]
+  simp only [Category.assoc, Iso.hom_inv_id_assoc]
+  rw [← Proj.map_comp, ← Proj.map_comp]
+  exact congrArg ((sectionRingProjIso hF z).inv ≫ ·)
+    (Proj.map_congr (sectionRingTwistGraded_comp_gradedLift hF σ u hD) _ _)
+
 /-- **Automorphisms act on the pole-divisor embedding by projective transformations.** Suppose
 the section ring of the pole divisor `D = (z)_∞` is generated in degree one, so that the two-chart
 model embeds into the projective space `Proj (Sym_k L(D))`
@@ -141,12 +165,8 @@ theorem homOfAlgHom_comp_toProjSymmetricAlgebra
     homOfAlgHom hF hF z.ne_zero z.ne_zero hzt hzt σ.toAlgHom ≫ toProjSymmetricAlgebra hF z hgen =
       toProjSymmetricAlgebra hF z hgen ≫
         (Proj.symmetricAlgebraMapIso k (riemannRochSpaceTwistEquiv σ hF u hD)).hom := by
-  rw [homOfAlgHom_eq_sectionRingProjIso_inv_comp hF hzt σ u hD, toProjSymmetricAlgebra_def,
-    Proj.symmetricAlgebraMapIso_hom, sectionRingTwistProjIso_hom]
-  simp only [Category.assoc, Iso.hom_inv_id_assoc]
-  rw [← Proj.map_comp, ← Proj.map_comp]
-  exact congrArg ((sectionRingProjIso hF z).inv ≫ ·)
-    (Proj.map_congr (sectionRingTwistGraded_comp_gradedLift hF σ u hD) _ _)
+  rw [homOfAlgHom_eq_sectionRingProjIso_inv_comp hF hzt σ u hD, Category.assoc, Category.assoc,
+    sectionRingProjIso_inv_comp_sectionRingTwistProjIso_hom_comp_toProjSymmetricAlgebra]
 
 variable (hgen : ∀ n ≠ 0, riemannRochSpace (n • poles hF z) ≤ riemannRochSpace (poles hF z) ^ n)
 
@@ -163,12 +183,9 @@ theorem symmetricAlgebraMapIso_image_range_toProjSymmetricAlgebra :
   have he : e.hom ≫ toProjSymmetricAlgebra hF z hgen =
       toProjSymmetricAlgebra hF z hgen ≫
         (Proj.symmetricAlgebraMapIso k (riemannRochSpaceTwistEquiv σ hF u hD)).hom := by
-    dsimp only [e, Iso.trans_hom, Iso.symm_hom]
-    rw [toProjSymmetricAlgebra_def, Proj.symmetricAlgebraMapIso_hom, sectionRingTwistProjIso_hom]
-    simp only [Category.assoc, Iso.hom_inv_id_assoc]
-    rw [← Proj.map_comp, ← Proj.map_comp]
-    exact congrArg ((sectionRingProjIso hF z).inv ≫ ·)
-      (Proj.map_congr (sectionRingTwistGraded_comp_gradedLift hF σ u hD) _ _)
+    simpa only [e, Iso.trans_hom, Iso.symm_hom, Category.assoc] using
+      sectionRingProjIso_inv_comp_sectionRingTwistProjIso_hom_comp_toProjSymmetricAlgebra
+        hF σ u hD hgen
   have h : ⇑(Proj.symmetricAlgebraMapIso k (riemannRochSpaceTwistEquiv σ hF u hD)).hom ∘
       ⇑(toProjSymmetricAlgebra hF z hgen) =
         ⇑(toProjSymmetricAlgebra hF z hgen) ∘ ⇑e.hom :=
