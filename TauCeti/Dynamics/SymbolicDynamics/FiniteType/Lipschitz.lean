@@ -32,10 +32,10 @@ first `n + m` coordinates differ by at most `K / (1 - θ) * θ ^ m` (bounded dis
 
 ## Main results
 
-* `TauCeti.continuous_of_forall_abs_sub_le_mul_pow`: a function with such a bound, for some
-  `θ < 1`, is continuous.
-* `HolderWith.dist_le_mul_pow_of_forall_lt_apply_eq`, `TauCeti.mem_sftLipschitz_of_holderWith`: for
-  a metric in which points that agree on the first `m` coordinates are at distance at most
+* `TauCeti.continuous_of_forall_dist_le_mul_pow`: a function to a pseudometric space with such a
+  bound, for some `θ < 1`, is continuous.
+* `HolderWith.dist_le_mul_pow_of_forall_lt_apply_eq`, `HolderWith.mem_sftLipschitz`: for a
+  metric in which points that agree on the first `m` coordinates are at distance at most
   `K κ ^ m`, an `η`-Hölder function is Lipschitz for `d_(κ ^ η)`.
 * `TauCeti.sftLipschitz_mono`: a Lipschitz function for `d_θ` is Lipschitz for `d_θ'` if
   `θ ≤ θ'`.
@@ -54,16 +54,25 @@ namespace TauCeti
 
 variable {α : Type*} {A : α → α → Bool}
 
+/-- For `θ < 0`, a function with `dist (f x) (f y) ≤ K θ ^ m` whenever `x` and `y` agree on the
+first `m` coordinates has all its values at distance `0` from each other. -/
+private theorem dist_apply_eq_zero_of_dist_le_mul_pow_of_neg {E : Type*} [PseudoMetricSpace E]
+    {f : sftOneSided A → E} {θ K : ℝ} (hθ : θ < 0)
+    (hf : ∀ (m : ℕ) (x y : sftOneSided A), (∀ k < m, x.val k = y.val k) →
+      dist (f x) (f y) ≤ K * θ ^ m) (a b : sftOneSided A) : dist (f a) (f b) = 0 := by
+  have hK : K ≤ 0 := nonpos_of_mul_nonneg_left (by simpa using hf 1 a a fun _ _ ↦ rfl) hθ
+  have h := hf 0 a b (by simp)
+  rw [pow_zero, mul_one] at h
+  exact (h.trans hK).antisymm dist_nonneg
+
 /-- For `θ < 0`, a function with `|f x - f y| ≤ K θ ^ m` whenever `x` and `y` agree on the first `m`
 coordinates is constant. -/
 private theorem apply_eq_of_abs_sub_le_mul_pow_of_neg {f : sftOneSided A → ℝ} {θ K : ℝ}
     (hθ : θ < 0)
     (hf : ∀ (m : ℕ) (x y : sftOneSided A), (∀ k < m, x.val k = y.val k) → |f x - f y| ≤ K * θ ^ m)
     (a b : sftOneSided A) : f a = f b := by
-  have hK : K ≤ 0 := nonpos_of_mul_nonneg_left (by simpa using hf 1 a a fun _ _ ↦ rfl) hθ
-  have h := hf 0 a b (by simp)
-  rw [pow_zero, mul_one] at h
-  exact sub_eq_zero.1 (abs_nonpos_iff.1 (h.trans hK))
+  simp only [← Real.dist_eq] at hf
+  exact dist_eq_zero.1 (dist_apply_eq_zero_of_dist_le_mul_pow_of_neg hθ hf a b)
 
 section Submodule
 
@@ -106,14 +115,16 @@ theorem sftLipschitz_mono {θ θ' : ℝ} (h : θ ≤ θ') : sftLipschitz A θ �
   gcongr
   exact le_abs_self K
 
-/-- A real function on a one-sided subshift of finite type whose oscillation on the cylinders of
-length `m` is at most `K θ ^ m` for a `θ < 1` is continuous. -/
-theorem continuous_of_forall_abs_sub_le_mul_pow [DiscreteTopology α] {f : sftOneSided A → ℝ}
-    {K θ : ℝ} (hθ₁ : θ < 1) (hf : ∀ (m : ℕ) (x y : sftOneSided A), (∀ k < m, x.val k = y.val k) →
-      |f x - f y| ≤ K * θ ^ m) : Continuous f := by
-  rcases lt_or_ge θ 0 with hθ₀ | hθ₀
-  · exact continuous_of_const (apply_eq_of_abs_sub_le_mul_pow_of_neg hθ₀ hf)
+/-- A function from a one-sided subshift of finite type to a pseudometric space whose oscillation on
+the cylinders of length `m` is at most `K θ ^ m` for a `θ < 1` is continuous. -/
+theorem continuous_of_forall_dist_le_mul_pow [DiscreteTopology α] {E : Type*} [PseudoMetricSpace E]
+    {f : sftOneSided A → E} {K θ : ℝ} (hθ₁ : θ < 1)
+    (hf : ∀ (m : ℕ) (x y : sftOneSided A), (∀ k < m, x.val k = y.val k) →
+      dist (f x) (f y) ≤ K * θ ^ m) : Continuous f := by
   refine continuous_iff_continuousAt.2 fun x ↦ Metric.tendsto_nhds.2 fun ε hε ↦ ?_
+  rcases lt_or_ge θ 0 with hθ₀ | hθ₀
+  · exact .of_forall fun y ↦
+      (dist_apply_eq_zero_of_dist_le_mul_pow_of_neg hθ₀ hf y x).trans_lt hε
   have hlim : Tendsto (fun m : ℕ ↦ K * θ ^ m) atTop (𝓝 0) := by
     simpa using (tendsto_pow_atTop_nhds_zero_of_lt_one hθ₀ hθ₁).const_mul K
   obtain ⟨m, hm⟩ := (hlim.eventually_lt_const hε).exists
@@ -148,7 +159,7 @@ theorem _root_.HolderWith.dist_le_mul_pow_of_forall_lt_apply_eq {E : Type*} [Pse
 
 /-- Let points of a one-sided subshift of finite type that agree on the first `m` coordinates be at
 distance at most `K κ ^ m`. Then a continuous `η`-Hölder function is Lipschitz for `d_(κ ^ η)`. -/
-theorem mem_sftLipschitz_of_holderWith [TopologicalSpace α] {f : C(sftOneSided A, ℝ)}
+theorem _root_.HolderWith.mem_sftLipschitz [TopologicalSpace α] {f : C(sftOneSided A, ℝ)}
     (hf : HolderWith C η f)
     (hd : ∀ (m : ℕ) (x y : sftOneSided A), (∀ k < m, x.val k = y.val k) →
       dist x y ≤ K * κ ^ m) : f ∈ sftLipschitz A (κ ^ (η : ℝ)) :=

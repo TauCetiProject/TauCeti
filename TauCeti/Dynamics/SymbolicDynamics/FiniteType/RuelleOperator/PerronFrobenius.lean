@@ -5,8 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.Normed.Algebra.Spectrum
 public import TauCeti.Dynamics.Entropy.Pressure
 public import TauCeti.Dynamics.SymbolicDynamics.FiniteType.RuelleOperator.Eigentriple
+import Mathlib.Dynamics.TopologicalEntropy.Semiconj
+import TauCeti.Dynamics.Entropy.FiniteType
 import TauCeti.Dynamics.Entropy.Pressure.FiniteType
 import TauCeti.Dynamics.SymbolicDynamics.FiniteType.RuelleOperator.Exponential
 
@@ -19,7 +22,9 @@ potential `φ` on a one-sided subshift of finite type with primitive transition 
 (`TauCeti.IsRuelleEigentriple`), the identity of the topological pressure of `φ` with `log r`,
 uniform convergence of `r^(-n) L^n f` to `(∫ f dν) h` for continuous `f`, and exponential
 convergence for Lipschitz `f`. The identity of the pressure with `log r` holds for every eigentriple
-(`TauCeti.IsRuelleEigentriple.topologicalPressure_eq_log`). The eigentriple is unique
+(`TauCeti.IsRuelleEigentriple.topologicalPressure_eq_log`); for the potential `0` it says that `r`
+is the spectral radius of the transition matrix
+(`TauCeti.IsRuelleEigentriple.ofReal_eigenvalue_eq_spectralRadius`). The eigentriple is unique
 (`TauCeti.IsRuelleEigentriple.unique`).
 
 ## References
@@ -30,7 +35,7 @@ convergence for Lipschitz `f`. The identity of the pressure with `log r` holds f
 
 public section
 
-open Filter Topology MeasureTheory
+open Dynamics Filter Topology MeasureTheory
 
 namespace TauCeti
 
@@ -45,6 +50,22 @@ theorem IsRuelleEigentriple.topologicalPressure_eq_log [UniformSpace α] [Discre
   have := H.nonempty
   topologicalPressure_sftShift_eq_log_of_ruelleOperator_eq_smul H.eigenfunction_pos
     H.ruelleOperator_eigenfunction
+
+/-- The eigenvalue of the Ruelle operator of the zero potential is the spectral radius of the
+transition matrix. -/
+theorem IsRuelleEigentriple.ofReal_eigenvalue_eq_spectralRadius [TopologicalSpace α]
+    [DiscreteTopology α] {A : α → α → Bool} {h : C(sftOneSided A, ℝ)} {r : ℝ}
+    {ν : Measure (sftOneSided A)} (H : IsRuelleEigentriple 0 r h ν) :
+    ENNReal.ofReal r = spectralRadius ℝ (sftTransitionMatrix ℝ A) := by
+  -- The pressure needs a uniformity on the alphabet, the discrete one.
+  let u : UniformSpace α := (⊥ : UniformSpace α).replaceTopology
+    (DiscreteTopology.eq_bot.trans UniformSpace.toTopologicalSpace_bot.symm)
+  have : DiscreteUniformity α := ⟨UniformSpace.replaceTopology_eq _ _⟩
+  -- Both sides are the exponential of the topological entropy.
+  refine ENNReal.log_injective ?_
+  rw [ENNReal.log_ofReal_of_pos H.eigenvalue_pos, ← H.topologicalPressure_eq_log,
+    FunLike.coe_zero, topologicalPressure_zero, sftShift_eq_restrict,
+    coverEntropy_restrict, coverEntropy_shift_sftOneSided]
 
 variable [MeasurableSingletonClass α]
 

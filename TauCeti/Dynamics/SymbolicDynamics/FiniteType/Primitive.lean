@@ -23,7 +23,9 @@ If `M` is irreducible, every symbol has a successor (`TauCeti.exists_rel_of_isIr
 (`TauCeti.sftShift_surjective_of_isIrreducible`).
 
 Let the alphabet be finite. If the entry `(i, x 0)` of `M ^ n` is nonzero, then `x` has a preimage
-under `σ^n` whose first symbol is `i` (`TauCeti.exists_sftShift_iterate_eq_of_pow_ne_zero`). Hence,
+under `σ^n` whose first symbol is `i` (`TauCeti.exists_sftShift_iterate_eq_of_pow_ne_zero`). If the
+entry `(z k, x 0)` of `M ^ m` is nonzero, then `x` has a preimage under `σ^(m + k)` that agrees with
+`z` on the coordinates `0, …, k` (`TauCeti.exists_sftShift_iterate_add_eq_of_pow_ne_zero`). Hence,
 if `M` is primitive, there is an `N` such that for every `k` and all points `x` and `z` some
 preimage of `x` under `σ^(N + k)` agrees with `z` on the coordinates `0, …, k`
 (`TauCeti.exists_forall_exists_sftShift_iterate_eq`). So the fibres of the iterates of `σ` come
@@ -84,6 +86,19 @@ theorem exists_sftShift_iterate_eq_of_pow_ne_zero {R : Type*} [Semiring R] {n : 
       exact left_ne_zero_of_mul hj (by simp [hi])
     exact ⟨sftCons i y hi, by rw [Function.iterate_succ_apply, sftShift_sftCons, hy], by simp⟩
 
+/-- If the entry `(z k, x 0)` of the `m`-th power of the transition matrix is nonzero, then `x` has
+a preimage under the `(m + k)`-th iterate of the shift that agrees with `z` on the coordinates
+`0, …, k`. -/
+theorem exists_sftShift_iterate_add_eq_of_pow_ne_zero {R : Type*} [Semiring R] {m k : ℕ}
+    {x z : sftOneSided A} (h : (sftTransitionMatrix R A ^ m) (z.val k) (x.val 0) ≠ 0) :
+    ∃ y : sftOneSided A, (sftShift A)^[m + k] y = x ∧ ∀ i ≤ k, y.val i = z.val i := by
+  obtain ⟨y, hy, hyz⟩ := exists_sftShift_iterate_eq_of_pow_ne_zero h
+  refine ⟨sftSplice k z y hyz.symm, ?_, fun i hi ↦ ?_⟩
+  · rw [Function.iterate_add_apply, sftShift_iterate_sftSplice, hy]
+  · rcases hi.lt_or_eq with hi | rfl
+    · exact sftSplice_apply_of_lt _ hi
+    · simpa [hyz] using sftSplice_apply_add hyz.symm 0
+
 /-- **Uniform mixing.** If the transition matrix is primitive, there is an `N` such that, for every
 `k` and all points `x` and `z`, some preimage of `x` under the `(N + k)`-th iterate of the shift
 agrees with `z` on the coordinates `0, …, k`. -/
@@ -92,13 +107,7 @@ theorem exists_forall_exists_sftShift_iterate_eq
     ∃ N, ∀ (k : ℕ) (x z : sftOneSided A), ∃ y : sftOneSided A,
       (sftShift A)^[N + k] y = x ∧ ∀ i ≤ k, y.val i = z.val i := by
   obtain ⟨-, N, -, hpos⟩ := hA
-  refine ⟨N, fun k x z ↦ ?_⟩
-  obtain ⟨y, hy, hyz⟩ :=
-    exists_sftShift_iterate_eq_of_pow_ne_zero (hpos (z.val k) (x.val 0)).ne'
-  refine ⟨sftSplice k z y hyz.symm, ?_, fun i hi ↦ ?_⟩
-  · rw [Function.iterate_add_apply, sftShift_iterate_sftSplice, hy]
-  · rcases hi.lt_or_eq with hi | rfl
-    · exact sftSplice_apply_of_lt _ hi
-    · simpa [hyz] using sftSplice_apply_add hyz.symm 0
+  exact ⟨N, fun k x z ↦
+    exists_sftShift_iterate_add_eq_of_pow_ne_zero (hpos (z.val k) (x.val 0)).ne'⟩
 
 end TauCeti

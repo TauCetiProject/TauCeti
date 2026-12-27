@@ -7,11 +7,7 @@ module
 
 public import TauCeti.Dynamics.Ergodic.MeasureEntropy.Parry.TwoSided
 public import TauCeti.Dynamics.SymbolicDynamics.FiniteType.RuelleOperator.Gibbs
-import Mathlib.Dynamics.TopologicalEntropy.Semiconj
-import TauCeti.Dynamics.Entropy.FiniteType
-import TauCeti.Dynamics.Ergodic.MeasureEntropy.Factor
 import TauCeti.Dynamics.SymbolicDynamics.FiniteType.RuelleOperator.Gibbs.EquilibriumState
-import TauCeti.Dynamics.SymbolicDynamics.FiniteType.RuelleOperator.PerronFrobenius
 
 /-!
 # The Gibbs measure of the zero potential is the Parry measure
@@ -36,7 +32,7 @@ there is only one.
 
 public section
 
-open Dynamics MeasureTheory Set
+open MeasureTheory Set
 open scoped Matrix
 
 namespace TauCeti.IsRuelleEigentriple
@@ -54,28 +50,6 @@ theorem eigenvalue_eq_root (H : IsRuelleEigentriple 0 r h ν) (P : ParryData A) 
   · rw [ruelleOperator_sftEvalZero (p := 0) (fun _ ↦ by simp), sftWeightMatrix_zero,
       ← Matrix.mulVec_transpose, P.left_eigen, map_smul]
 
-omit [Fintype α] [TopologicalSpace α] [DiscreteTopology α] [MeasurableSpace α]
-  [MeasurableSingletonClass α] in
-/-- `sftShift A` is the restriction of the shift of the space of all sequences. -/
-private theorem restrict_shift_sftOneSided :
-    (mapsTo_shift_sftOneSided A).restrict _ _ _ = sftShift A :=
-  funext fun x ↦ Subtype.ext (coe_sftShift x).symm
-
-omit [MeasurableSingletonClass α] in
-/-- The eigenvalue of the Ruelle operator of the zero potential is the spectral radius of the
-transition matrix. -/
-theorem ofReal_eigenvalue_eq_spectralRadius (H : IsRuelleEigentriple 0 r h ν) :
-    ENNReal.ofReal r = spectralRadius ℝ (sftTransitionMatrix ℝ A) := by
-  -- The pressure needs a uniformity on the alphabet, the discrete one.
-  let u : UniformSpace α := (⊥ : UniformSpace α).replaceTopology
-    (DiscreteTopology.eq_bot.trans UniformSpace.toTopologicalSpace_bot.symm)
-  have : DiscreteUniformity α := ⟨UniformSpace.replaceTopology_eq _ _⟩
-  -- Both sides are the exponential of the topological entropy.
-  refine ENNReal.log_injective ?_
-  rw [ENNReal.log_ofReal_of_pos H.eigenvalue_pos, ← H.topologicalPressure_eq_log,
-    FunLike.coe_zero, topologicalPressure_zero, ← restrict_shift_sftOneSided,
-    coverEntropy_restrict, coverEntropy_shift_sftOneSided]
-
 variable [DecidableEq α]
 
 /-- **The Gibbs measure of the zero potential is the Parry measure.** If the transition matrix is
@@ -88,25 +62,10 @@ theorem ruelleGibbsMeasure_eq_comap_oneSidedLaw [Nonempty α] (H : IsRuelleEigen
   let u : UniformSpace α := (⊥ : UniformSpace α).replaceTopology
     (DiscreteTopology.eq_bot.trans UniformSpace.toTopologicalSpace_bot.symm)
   have : DiscreteUniformity α := ⟨UniformSpace.replaceTopology_eq _ _⟩
-  have hs := measurableSet_sftOneSided (A := A)
-  let μ : ProbabilityMeasure (sftOneSided A) := ⟨P.oneSidedLaw.comap Subtype.val,
-    (MeasurableEmbedding.subtypeVal hs).isProbabilityMeasure_comap
-      (P.ae_mem_sftOneSided.mono fun x hx ↦ ⟨⟨x, hx⟩, rfl⟩)⟩
-  refine ((H.isEquilibriumState_iff_eq_ruelleGibbsMeasure hA (θ := 0) one_pos (zero_mem _)
-    (μ := μ)).1 (.of_mem_invariantProbabilities ?_ ?_)).symm
-  · rw [mem_invariantProbabilities, ← restrict_shift_sftOneSided]
-    exact measurePreserving_restrict_of_ae_mem P.measurePreserving_shift_oneSidedLaw hs
-      P.ae_mem_sftOneSided _
-  · have hent : measureEntropy (μ : Measure (sftOneSided A)) (sftShift A) =
-        ENNReal.ofReal (Real.log P.root) := by
-      rw [← restrict_shift_sftOneSided]
-      refine (measureEntropy_restrict_of_ae_mem P.measurePreserving_shift_oneSidedLaw hs
-        P.ae_mem_sftOneSided _).trans ?_
-      rw [Probability.fullShift_shift_one_eq_shift, P.oneSidedLaw_def,
-        P.measureEntropy_markovChainLaw]
-    rw [hent, H.topologicalPressure_eq_log, H.eigenvalue_eq_root P, EReal.coe_ennreal_ofReal,
-      max_eq_left P.log_root_nonneg]
-    simp
+  exact ((H.isEquilibriumState_iff_eq_ruelleGibbsMeasure hA (θ := 0) one_pos (zero_mem _)).1
+    (isMeasureOfMaximalEntropy_iff_isEquilibriumState_zero.1
+      P.isMeasureOfMaximalEntropy_oneSidedProbabilityMeasure)).symm.trans
+        P.coe_oneSidedProbabilityMeasure
 
 /-- **Cylinder masses of the Gibbs measure of the zero potential.** If the transition matrix is
 primitive with Perron eigenvalue `ρ`, left Perron vector `u` and right Perron vector `v`, the

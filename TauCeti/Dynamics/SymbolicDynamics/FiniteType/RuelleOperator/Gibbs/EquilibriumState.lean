@@ -34,8 +34,8 @@ Ruelle operator (`TauCeti.ruelleGibbsMeasure`). With `P = log r` the topological
   (`TauCeti.IsRuelleEigentriple.isEquilibriumState_iff_eq_ruelleGibbsMeasure`).
 
 So every potential that is Lipschitz for some `d_θ`, `θ < 1`, in particular every potential that is
-Hölder for `d_κ`, `0 < κ < 1` (`TauCeti.mem_sftLipschitz_of_holderWith`), has a unique
-equilibrium state (`TauCeti.existsUnique_isEquilibriumState_sftShift`).
+Hölder for `d_κ`, `0 < κ < 1` (`HolderWith.mem_sftLipschitz`), has a unique equilibrium
+state (`TauCeti.existsUnique_isEquilibriumState_sftShift`).
 
 An invariant Gibbs measure is an equilibrium state. For uniqueness, every equilibrium state is
 absolutely continuous with respect to `μ`, by Bowen's argument for positively expansive maps
@@ -78,7 +78,7 @@ theorem exists_ruelleGibbsMeasure_real_sftCylinder_div_exp_topologicalPressure_m
 /-- **The measure `h ν` is a Gibbs measure.** Let the transition matrix be primitive and the
 potential Lipschitz for `d_θ`, `θ < 1`. For every metric that defines the topology of
 `sftOneSided A`, the Bowen balls satisfy the Gibbs bounds for `h ν`. -/
-theorem isGibbsMeasure_ruelleGibbsMeasure {d : MetricSpace (sftOneSided A)}
+theorem isGibbsMeasure_ruelleGibbsMeasure {d : PseudoMetricSpace (sftOneSided A)}
     (hd : d.toUniformSpace.toTopologicalSpace = instTopologicalSpaceSubtype)
     (H : IsRuelleEigentriple φ r h ν) (hA : (sftTransitionMatrix ℝ A).IsPrimitive) (hθ₁ : θ < 1)
     (hφ : φ ∈ sftLipschitz A θ) :
@@ -132,18 +132,18 @@ theorem isEquilibriumState_iff_eq_ruelleGibbsMeasure (H : IsRuelleEigentriple φ
     rw [DiscreteUniformity.eq_principal_setRelId]
     infer_instance
   let d : MetricSpace (sftOneSided A) := UniformSpace.metricSpace (sftOneSided A)
-  obtain ⟨δ, hδ, hexp⟩ := exists_isPositivelyExpansive_sftShift (d := d) rfl
+  obtain ⟨δ, hδ, hexp⟩ := exists_isPositivelyExpansive_sftShift (d := d.toPseudoMetricSpace) rfl
   let μ₀ : ProbabilityMeasure (sftOneSided A) :=
     ⟨ruelleGibbsMeasure h ν, H.isProbabilityMeasure_ruelleGibbsMeasure⟩
   have hiff := hexp.isEquilibriumState_iff_eq (φ := φ) (μ := μ₀) (ν := μ)
-    (H.isGibbsMeasure_ruelleGibbsMeasure (d := d) rfl hA hθ₁ hφ) hδ continuous_sftShift
-    (H.ergodic_ruelleGibbsMeasure hA hθ₁ hφ)
+    (H.isGibbsMeasure_ruelleGibbsMeasure (d := d.toPseudoMetricSpace) rfl hA hθ₁ hφ) hδ
+    continuous_sftShift (H.ergodic_ruelleGibbsMeasure hA hθ₁ hφ)
   exact hiff.trans ProbabilityMeasure.toMeasure_injective.eq_iff.symm
 
 /-- **Uniqueness of the invariant Gibbs measure.** Let the transition matrix be primitive and the
 potential Lipschitz for `d_θ`, `θ < 1`. An invariant probability that is a Gibbs measure for `φ`,
 for some metric that defines the topology, is the Gibbs measure `h ν` of the eigentriple. -/
-theorem eq_ruelleGibbsMeasure {d : MetricSpace (sftOneSided A)}
+theorem eq_ruelleGibbsMeasure {d : PseudoMetricSpace (sftOneSided A)}
     (hd : d.toUniformSpace.toTopologicalSpace = instTopologicalSpaceSubtype)
     (H : IsRuelleEigentriple φ r h ν) (hA : (sftTransitionMatrix ℝ A).IsPrimitive) (hθ₁ : θ < 1)
     (hφ : φ ∈ sftLipschitz A θ) {μ : ProbabilityMeasure (sftOneSided A)}

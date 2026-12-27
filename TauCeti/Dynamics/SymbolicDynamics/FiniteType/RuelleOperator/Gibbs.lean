@@ -187,14 +187,24 @@ theorem measurePreserving_sftShift_ruelleGibbsMeasure (H : IsRuelleEigentriple �
 private abbrev cylinderIndicator (x : sftOneSided A) (n : ℕ) : C(sftOneSided A, ℝ) :=
   (LocallyConstant.charFn ℝ (isClopen_sftCylinder x n)).toContinuousMap
 
+omit [Fintype α] [MeasurableSpace α] [MeasurableSingletonClass α] in
+private theorem coe_cylinderIndicator (x : sftOneSided A) (n : ℕ) :
+    ⇑(cylinderIndicator x n) = (sftCylinder x n).indicator 1 := by
+  rw [LocallyConstant.coe_continuousMap, LocallyConstant.coe_charFn]
+
+omit [Fintype α] [MeasurableSpace α] [MeasurableSingletonClass α] in
+private theorem cylinderIndicator_nonneg (x : sftOneSided A) (n : ℕ) (y : sftOneSided A) :
+    0 ≤ cylinderIndicator x n y := by
+  rw [coe_cylinderIndicator]
+  exact indicator_nonneg (fun _ _ ↦ zero_le_one) y
+
 /-- `r^m ν(C) = ∫ L^m 1_C dν` for every cylinder `C`. -/
 private theorem pow_mul_measureReal_sftCylinder (H : IsRuelleEigentriple φ r h ν)
     (x : sftOneSided A) (m n : ℕ) :
     r ^ m * ν.real (sftCylinder x n) =
       ∫ y, (ruelleOperator A φ ^ m) (cylinderIndicator x n) y ∂ν := by
-  rw [H.integral_ruelleOperator_pow]
-  congr 1
-  exact (integral_indicator_one (measurableSet_sftCylinder x n)).symm
+  rw [H.integral_ruelleOperator_pow, coe_cylinderIndicator,
+    integral_indicator_one (measurableSet_sftCylinder x n)]
 
 omit [MeasurableSpace α] [MeasurableSingletonClass α] in
 /-- A fibre of `σ^n` meets the cylinder `C` of the first `n` coordinates of `x` in at most one
@@ -225,8 +235,7 @@ private theorem exp_birkhoffSum_le_ruelleOperator_pow_cylinderIndicator {m n : �
     {x y z : sftOneSided A} (hy : y ∈ sftCylinder x n) (hyz : (sftShift A)^[m] y = z) :
     Real.exp (birkhoffSum (sftShift A) φ m y) ≤
       (ruelleOperator A φ ^ m) (cylinderIndicator x n) z := by
-  have h0 : 0 ≤ cylinderIndicator x n := ContinuousMap.le_def.2 fun w ↦
-    indicator_nonneg (fun _ _ ↦ zero_le_one) w
+  have h0 : 0 ≤ cylinderIndicator x n := ContinuousMap.le_def.2 (cylinderIndicator_nonneg x n)
   simpa [(LocallyConstant.charFn_eq_one ℝ y (isClopen_sftCylinder x n)).2 hy] using
     exp_birkhoffSum_mul_le_ruelleOperator_pow_apply φ m h0 hyz
 
@@ -360,7 +369,7 @@ theorem isOpenPosMeasure_ruelleGibbsMeasure (H : IsRuelleEigentriple φ r h ν)
     obtain ⟨n, -, hn⟩ := (hasBasis_nhds_sftCylinder x).mem_iff.1 (hU.mem_nhds hx)
     -- If `C` is a null set, then so is `{L^m 1_C ≠ 0}` for every `m`.
     have hC : ν (sftCylinder x (n + 1)) = 0 := measure_mono_null
-      ((sftCylinder_anti x n.le_succ).trans hn) (H.absolutelyContinuous_ruelleGibbsMeasure h0)
+      ((sftCylinder_antitone x n.le_succ).trans hn) (H.absolutelyContinuous_ruelleGibbsMeasure h0)
     have hL (m : ℕ) : ∀ᵐ z ∂ν,
         (ruelleOperator A φ ^ m) (cylinderIndicator x (n + 1)) z = 0 := by
       have hint := H.pow_mul_measureReal_sftCylinder x m (n + 1)
@@ -369,19 +378,16 @@ theorem isOpenPosMeasure_ruelleGibbsMeasure (H : IsRuelleEigentriple φ r h ν)
         hint.symm
       rw [ruelleOperator_pow_apply]
       exact Finset.sum_nonneg fun w _ ↦
-        mul_nonneg (Real.exp_pos _).le (indicator_nonneg (fun _ _ ↦ zero_le_one) w)
+        mul_nonneg (Real.exp_pos _).le (cylinderIndicator_nonneg x _ w)
     obtain ⟨z, hz⟩ := (ae_all_iff.2 hL).exists
     -- By irreducibility some iterate of the shift maps a point of `C` to `z`.
     obtain ⟨k, -, hk⟩ := (Matrix.isIrreducible_iff_exists_pow_pos hA.nonneg).1 hA (x.val n)
       (z.val 0)
-    obtain ⟨y, hyz, hy⟩ := exists_sftShift_iterate_eq_of_pow_ne_zero hk.ne'
-    have hw : sftSplice n x y hy.symm ∈ sftCylinder x (n + 1) := mem_sftCylinder.2 fun i hi ↦ by
-      rcases (Nat.lt_succ_iff.1 hi).lt_or_eq with hi | rfl
-      · exact sftSplice_apply_of_lt _ hi
-      · simpa [hy] using sftSplice_apply_add hy.symm 0
-    refine (Real.exp_pos _).not_ge ((exp_birkhoffSum_le_ruelleOperator_pow_cylinderIndicator
-      (φ := φ) hw (m := k + n) ?_).trans_eq (hz (k + n)))
-    rw [Function.iterate_add_apply, sftShift_iterate_sftSplice, hyz]
+    obtain ⟨y, hyz, hy⟩ := exists_sftShift_iterate_add_eq_of_pow_ne_zero hk.ne'
+    have hyC : y ∈ sftCylinder x (n + 1) :=
+      mem_sftCylinder.2 fun i hi ↦ hy i (Nat.lt_succ_iff.1 hi)
+    exact (Real.exp_pos _).not_ge ((exp_birkhoffSum_le_ruelleOperator_pow_cylinderIndicator
+      (φ := φ) hyC hyz).trans_eq (hz (k + n)))
 
 end IsRuelleEigentriple
 

@@ -8,8 +8,10 @@ module
 public import TauCeti.Dynamics.Ergodic.MeasureEntropy.Parry
 public import TauCeti.Dynamics.Ergodic.MeasureEntropy.NaturalExtension
 public import TauCeti.Dynamics.Ergodic.NaturalExtension.Markov
+public import TauCeti.Dynamics.SymbolicDynamics.FiniteType.Shift
 public import TauCeti.Dynamics.SymbolicDynamics.FiniteType.TwoSided
 public import TauCeti.Dynamics.Entropy.Pressure.Equilibrium.Basic
+import TauCeti.Dynamics.Entropy.FiniteType
 import TauCeti.Dynamics.Entropy.FiniteType.TwoSided
 import TauCeti.MeasureTheory.Constructions.FullShift.Shift
 import Mathlib.Dynamics.TopologicalEntropy.Semiconj
@@ -23,6 +25,11 @@ and retains the measure entropy of the one-sided chain.
 On the subshift its measure entropy attains the topological entropy, the logarithm
 of the spectral radius. Every nonempty irreducible finite-type shift therefore has
 its Parry probability as a measure of maximal entropy.
+
+The one-sided process likewise gives a probability on the one-sided subshift of finite type
+(`TauCeti.ParryData.oneSidedProbabilityMeasure`), which is a measure of maximal entropy of the shift
+`TauCeti.sftShift A`
+(`TauCeti.ParryData.isMeasureOfMaximalEntropy_oneSidedProbabilityMeasure`).
 
 The one-sided process gives an admissible word `w 0, …, w n` the cylinder mass
 `left (w 0) * right (w n) / (root ^ n * normalization)`
@@ -109,6 +116,56 @@ theorem ae_mem_sftOneSided : ∀ᵐ x ∂P.oneSidedLaw, x ∈ sftOneSided A := b
     exact lintegral_zero
   exact (ae_map_iff hf.aemeasurable (Set.to_countable _).measurableSet).1
     (ae_iff.2 hbad)
+
+/-- The one-sided Parry probability on the subtype of admissible sequences. -/
+noncomputable def oneSidedProbabilityMeasure : ProbabilityMeasure (sftOneSided A) :=
+  ⟨P.oneSidedLaw.comap Subtype.val,
+    (MeasurableEmbedding.subtypeVal (measurableSet_sftOneSided (A := A))).isProbabilityMeasure_comap
+      (P.ae_mem_sftOneSided.mono fun x hx ↦ ⟨⟨x, hx⟩, rfl⟩)⟩
+
+@[simp]
+theorem coe_oneSidedProbabilityMeasure :
+    (P.oneSidedProbabilityMeasure : Measure (sftOneSided A)) =
+      P.oneSidedLaw.comap Subtype.val := by
+  unfold oneSidedProbabilityMeasure
+  rfl
+
+/-- The shift of the one-sided subshift of finite type preserves the one-sided Parry
+probability. -/
+theorem measurePreserving_sftShift_oneSidedProbabilityMeasure :
+    MeasurePreserving (sftShift A) (P.oneSidedProbabilityMeasure : Measure (sftOneSided A))
+      P.oneSidedProbabilityMeasure := by
+  rw [coe_oneSidedProbabilityMeasure, sftShift_eq_restrict]
+  exact measurePreserving_restrict_of_ae_mem P.measurePreserving_shift_oneSidedLaw
+    measurableSet_sftOneSided P.ae_mem_sftOneSided _
+
+/-- The one-sided Parry probability has measure entropy equal to the logarithm of the Perron
+root. -/
+theorem measureEntropy_oneSidedProbabilityMeasure :
+    measureEntropy (P.oneSidedProbabilityMeasure : Measure (sftOneSided A)) (sftShift A) =
+      ENNReal.ofReal (Real.log P.root) := by
+  rw [coe_oneSidedProbabilityMeasure, sftShift_eq_restrict,
+    measureEntropy_restrict_of_ae_mem P.measurePreserving_shift_oneSidedLaw
+      measurableSet_sftOneSided P.ae_mem_sftOneSided,
+    fullShift_shift_one_eq_shift, oneSidedLaw_def, P.measureEntropy_markovChainLaw]
+
+omit [MeasurableSpace α] [MeasurableSingletonClass α] in
+/-- The topological entropy of the shift of the one-sided subshift of finite type is the logarithm
+of the Perron root. -/
+theorem coverEntropy_sftShift [UniformSpace α] [DiscreteUniformity α] :
+    Dynamics.coverEntropy (sftShift A) univ = (ENNReal.ofReal (Real.log P.root) : EReal) := by
+  rw [sftShift_eq_restrict, Dynamics.coverEntropy_restrict, coverEntropy_shift_sftOneSided,
+    ← P.ofReal_root_eq_spectralRadius, ENNReal.log_ofReal_of_pos P.root_pos,
+    EReal.coe_ennreal_ofReal, max_eq_left (by exact_mod_cast P.log_root_nonneg)]
+
+/-- The one-sided Parry probability is a measure of maximal entropy of the shift of the one-sided
+subshift of finite type. -/
+theorem isMeasureOfMaximalEntropy_oneSidedProbabilityMeasure [UniformSpace α]
+    [DiscreteUniformity α] :
+    IsMeasureOfMaximalEntropy (sftShift A) P.oneSidedProbabilityMeasure :=
+  .of_mem_invariantProbabilities
+    (mem_invariantProbabilities.2 P.measurePreserving_sftShift_oneSidedProbabilityMeasure)
+    (by rw [P.measureEntropy_oneSidedProbabilityMeasure, P.coverEntropy_sftShift])
 
 /-- The stationary two-sided Parry process: the two-sided stationary chain law of the Parry chain,
 obtained from the natural extension of the one-sided process. -/

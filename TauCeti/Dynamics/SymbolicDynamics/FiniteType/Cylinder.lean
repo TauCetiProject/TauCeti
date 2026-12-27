@@ -29,10 +29,10 @@ length `n` for every entourage finer than agreement at the coordinate `0`
 every entourage coarser than agreement on the first `c` coordinates
 (`TauCeti.sftCylinder_add_subset_ball_dynEntourage`).
 
-Over a finite alphabet, a metric that defines the topology of `sftOneSided A`, for example
-`θ ^ min {k | x k ≠ y k}`, defines its uniformity
-(`TauCeti.uniformSpace_sftOneSided_eq_of_topology_eq`), so the comparison applies to its small
-balls. In particular the shift is positively expansive for every such metric
+Over a finite alphabet, a uniformity that defines the topology of `sftOneSided A` is its uniformity
+(`TauCeti.uniformSpace_sftOneSided_eq_of_topology_eq`). So the comparison applies to the small balls
+of every metric that defines the topology, for example `θ ^ min {k | x k ≠ y k}`. In particular the
+shift is positively expansive for every such metric
 (`TauCeti.exists_isPositivelyExpansive_sftShift`).
 -/
 
@@ -66,7 +66,7 @@ theorem sftCylinder_zero (x : sftOneSided A) : sftCylinder x 0 = univ := by
   rw [sftCylinder, PiNat.cylinder_zero, preimage_univ]
 
 /-- Longer cylinders are smaller. -/
-theorem sftCylinder_anti (x : sftOneSided A) : Antitone (sftCylinder x) :=
+theorem sftCylinder_antitone (x : sftOneSided A) : Antitone (sftCylinder x) :=
   fun _ _ hmn ↦ preimage_mono (PiNat.cylinder_anti x.val hmn)
 
 /-- A cylinder contains at most one point of every fibre of the `n`-th iterate of the shift. -/
@@ -128,13 +128,15 @@ theorem hasBasis_uniformity_sftOneSided :
 
 /-! ### Metrics -/
 
-variable [Finite α] {d : MetricSpace (sftOneSided A)}
+variable [Finite α]
 
-/-- A metric that defines the topology of `sftOneSided A` defines its uniformity. -/
-theorem uniformSpace_sftOneSided_eq_of_topology_eq
-    (hd : d.toUniformSpace.toTopologicalSpace = instTopologicalSpaceSubtype) :
-    d.toUniformSpace = instUniformSpaceSubtype :=
-  unique_uniformity_of_compact (t := instTopologicalSpaceSubtype) hd rfl
+/-- Over a finite alphabet, a uniformity that defines the topology of `sftOneSided A` is its
+uniformity. -/
+theorem uniformSpace_sftOneSided_eq_of_topology_eq {u : UniformSpace (sftOneSided A)}
+    (hu : u.toTopologicalSpace = instTopologicalSpaceSubtype) : u = instUniformSpaceSubtype :=
+  unique_uniformity_of_compact (t := instTopologicalSpaceSubtype) hu rfl
+
+variable {d : PseudoMetricSpace (sftOneSided A)}
 
 /-- For a metric that defines the topology, points at small distance have the same first symbol. -/
 theorem exists_forall_dist_lt_imp_apply_zero_eq

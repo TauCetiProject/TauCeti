@@ -121,8 +121,11 @@ private theorem exists_continuousMap_re_im [Finite α] {F : sftOneSided A → �
       |(F x).im - (F y).im| ≤ M * τ ^ m := by
     rw [← Complex.sub_im]
     exact (Complex.abs_im_le_norm _).trans (hosc m x y hxy)
-  refine ⟨⟨fun x ↦ (F x).re, continuous_of_forall_abs_sub_le_mul_pow hτ₁ hre⟩,
-    ⟨fun x ↦ (F x).im, continuous_of_forall_abs_sub_le_mul_pow hτ₁ him⟩,
+  have hFc : Continuous F := continuous_of_forall_dist_le_mul_pow hτ₁ fun m x y hxy ↦ by
+    rw [dist_eq_norm]
+    exact hosc m x y hxy
+  refine ⟨⟨fun x ↦ (F x).re, Complex.continuous_re.comp hFc⟩,
+    ⟨fun x ↦ (F x).im, Complex.continuous_im.comp hFc⟩,
     funext fun x ↦ by simp [mul_comm Complex.I, Complex.re_add_im], ?_⟩
   rintro w (rfl | rfl)
   · exact ⟨(ContinuousMap.norm_le _ hM).2 fun x ↦ (Complex.abs_re_le_norm _).trans (hF x), hre⟩
