@@ -162,7 +162,8 @@ variable {β : Type*} [DecidableEq α] [DecidableEq β]
 
 /-- The bounded formula `φ` with free variables in `α ⊕ β`, its free variables of `α` restricted to
 those that occur free in it, `φ.freeVarFinset.toLeft`, which form a finite type; the free variables
-of `β` are kept. This is the formula Mathlib's `Set.definable_iff_finitely_definable` uses. -/
+of `β` are kept. It is the analogue, for an arbitrary type `α`, of the restriction to finitely many
+parameters that Mathlib builds inline in the proof of `Set.definable_iff_finitely_definable`. -/
 def restrictFreeVarLeft {n : ℕ} (φ : L.BoundedFormula (α ⊕ β) n) :
     L.BoundedFormula (φ.freeVarFinset.toLeft ⊕ β) n :=
   φ.restrictFreeVar fun
