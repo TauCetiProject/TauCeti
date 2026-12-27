@@ -8,6 +8,13 @@ module
 public import TauCeti.AlgebraicGeometry.Cohomology.MayerVietoris
 public import Mathlib.AlgebraicGeometry.Morphisms.Affine
 public import Mathlib.Topology.KrullDimension
+public import TauCeti.AlgebraicGeometry.Cohomology.LongExactSequence
+public import TauCeti.AlgebraicGeometry.Modules.Stalk
+import TauCeti.AlgebraicGeometry.Cohomology.Flasque
+import TauCeti.AlgebraicGeometry.Modules.GenericRank
+import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.Cokernels
+import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.Kernels
+import TauCeti.AlgebraicGeometry.Modules.Stalk.Exact
 import TauCeti.AlgebraicGeometry.Scheme.GenericPoint.AffineOpen
 
 /-!
@@ -32,11 +39,20 @@ No regularity, irreducibility or reducedness is assumed: this is the vanishing s
 Euler characteristics `χ(X, M) = dim H⁰(X, M) - dim H¹(X, M)` additive on every proper scheme of
 dimension at most one over a field.
 
+As a consequence `H¹` is right exact on quasi-coherent sheaves on `X`. If moreover `X` is integral
+and its underlying space is Jacobson, for instance if `X` is an integral curve over a field,
+coherent sheaves with zero generic stalk have no `H¹`, so a morphism to a coherent sheaf which is
+surjective at the generic point is already surjective on `H¹`.
+
 ## Main declarations
 
 * `Scheme.Modules.subsingleton_cohomology_of_two_le_of_topologicalKrullDim_le_one`:
   `Hⁿ(X, M) = 0` for `n ≥ 2` and `M` quasi-coherent on a Noetherian scheme of dimension at most
   one with affine diagonal.
+* `Scheme.Modules.cohomologyMap_one_surjective_of_epi_of_topologicalKrullDim_le_one`: epimorphisms
+  of quasi-coherent sheaves are surjective on `H¹`.
+* `Scheme.Modules.cohomologyMap_one_surjective_of_surjective_stalkₗ_genericPoint`: on an integral
+  Jacobson scheme, surjectivity at the generic point suffices.
 
 ## References
 
@@ -96,7 +112,7 @@ theorem subsingleton_cohomology_of_two_le_of_topologicalKrullDim_le_one [M.IsQua
     [IsAffineHom (pullback.diagonal (terminal.from X))] [NoetherianSpace X]
     (hX : topologicalKrullDim X ≤ 1) (n : ℕ) (hn : 2 ≤ n) : Subsingleton (Cohomology M n) := by
   obtain ⟨m, rfl⟩ : ∃ m, n = m + 2 := ⟨n - 2, by omega⟩
-  obtain ⟨U, hU, hfin, hcl⟩ := exists_isAffineOpen_finite_compl_subset_closedPoints hX
+  obtain ⟨U, hU, -, hfin, hcl⟩ := exists_isAffineOpen_finite_compl_subset_closedPoints hX
   -- Each point `z` outside `U` has an affine neighbourhood containing no other point outside `U`.
   have hV (z : X) : ∃ V : X.Opens, IsAffineOpen V ∧ (z ∉ U → z ∈ V) ∧
       ∀ y ∈ V, y ∉ U → y = z := by
@@ -120,5 +136,53 @@ theorem subsingleton_cohomology_of_two_le_of_topologicalKrullDim_le_one [M.IsQua
   have := subsingleton_cohomologyOn_sup_iSup M hU hVaff hVU hfin.toFinset m
   rw [htop] at this
   exact (cohomologyOnTopIso M (m + 2)).symm.addCommGroupIsoToAddEquiv.toEquiv.subsingleton
+
+section RightExact
+
+variable {M} {N : X.Modules} [M.IsQuasicoherent] [N.IsQuasicoherent]
+  [IsAffineHom (pullback.diagonal (terminal.from X))] [NoetherianSpace X]
+  (hX : topologicalKrullDim X ≤ 1) (f : M ⟶ N)
+
+include hX
+
+/-- **`H¹` is right exact in dimension at most one**: on a scheme with affine diagonal whose
+underlying space is Noetherian of dimension at most one, an epimorphism of quasi-coherent sheaves is
+surjective on `H¹`. -/
+theorem cohomologyMap_one_surjective_of_epi_of_topologicalKrullDim_le_one [Epi f] :
+    Function.Surjective (cohomologyMap f 1) :=
+  cohomologyMap_surjective (TauCeti.kernelSequence_shortExact f) 1 2 rfl
+    (subsingleton_cohomology_of_two_le_of_topologicalKrullDim_le_one (kernel f) hX 2 le_rfl)
+
+/-- **Generically surjective morphisms are surjective on `H¹`.** On an integral scheme with
+affine diagonal whose underlying space is Noetherian, Jacobson and of dimension at most one, let
+`f : M ⟶ N` be a morphism of quasi-coherent sheaves, with `N` of finite type, that is surjective on
+the stalks at the generic point. Then `H¹(X, M) ⟶ H¹(X, N)` is surjective: the cokernel of `f` has
+finite support, hence no `H¹`. -/
+theorem cohomologyMap_one_surjective_of_surjective_stalkₗ_genericPoint [IsIntegral X]
+    [JacobsonSpace X] [N.IsFiniteType]
+    (hf : Function.Surjective (f.stalkₗ (genericPoint X))) :
+    Function.Surjective (cohomologyMap f 1) := by
+  let π := cokernel.π f
+  -- The stalk of the cokernel at the generic point vanishes.
+  have hπ : Subsingleton ((cokernel f).presheaf.stalk (genericPoint X)) := by
+    have := Submodule.Quotient.subsingleton_iff.2 (LinearMap.range_eq_top.2 hf)
+    exact (f.cokernelStalkLinearEquiv (genericPoint X)).symm.subsingleton
+  have hfin := finite_setOf_nontrivial_stalk_of_genericRank_eq_zero (cokernel f) hX
+    (genericRank_eq_zero_of_subsingleton _)
+  have hc : Subsingleton (Cohomology (cokernel f) 1) :=
+    subsingleton_cohomology_succ_of_finite_support _ hfin 0
+  -- Factor `f` through the kernel of its cokernel.
+  let g : M ⟶ kernel π := Abelian.factorThruImage f
+  have : (kernel π).IsQuasicoherent := isQuasicoherent_kernel π
+  intro y
+  obtain ⟨z, rfl⟩ := (exact_cohomologyMap_cohomologyMap
+    (TauCeti.kernelSequence_shortExact π) 1 y).1 (hc.elim _ _)
+  obtain ⟨x, rfl⟩ := cohomologyMap_one_surjective_of_epi_of_topologicalKrullDim_le_one hX g z
+  refine ⟨x, ?_⟩
+  have h := (cohomologyFunctor X 1).map_comp_apply g (kernel.ι π) x
+  simp only [cohomologyFunctor_map] at h
+  exact (congrArg (cohomologyMap · 1 x) (Abelian.image.fac f)).symm.trans h
+
+end RightExact
 
 end AlgebraicGeometry.Scheme.Modules

@@ -34,6 +34,8 @@ with projections `intermediateFlagSchemeProjection` and `intermediateFlagBundleP
 * `intermediateFlagScheme_hom_flagSchemeπ` and `intermediateFlagBundle_hom_flagBundleπ`
   identify the projection to the Grassmannian at a retained step with the projection at the
   corresponding intermediate position, after identifying the quotient ranks.
+* `isIso_intermediateFlagBundleProjection` applies when the intermediate list already has every
+  position, for instance when only one gap has missing steps and the list fills it.
 * `isPullback_intermediateFlagBundle` and `flagBundleRefinementFanIsLimitEquiv` compare the
   intermediate flags and the product property on an affine open with those of the module of
   sections.
@@ -164,6 +166,15 @@ def intermediateFlagBundleProjection (d : IntermediateSteps e) :
 @[simp] theorem intermediateFlagBundleProjection_left (d : IntermediateSteps e) :
     (intermediateFlagBundleProjection E q d).left = E.flagBundleForget q d.entries_mono :=
   Over.homMk_left _ _
+
+/-- If the intermediate list has every position, possibly with repetitions, restriction to it is
+an isomorphism over the retained flag bundle. -/
+theorem isIso_intermediateFlagBundleProjection (d : IntermediateSteps e)
+    (h : Function.Surjective d.entries) : IsIso (intermediateFlagBundleProjection E q d) := by
+  have : IsIso (intermediateFlagBundleProjection E q d).left := by
+    rw [intermediateFlagBundleProjection_left]
+    exact isIso_flagBundleForget E q _ h
+  exact Over.isIso_of_isIso_left _
 
 variable (he : Monotone e) (D : ι → IntermediateSteps e)
 

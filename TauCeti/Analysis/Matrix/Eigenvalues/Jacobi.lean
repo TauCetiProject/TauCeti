@@ -87,13 +87,14 @@ theorem finrank_eigenspace_jacobiMatrix_le_one {K : Type*} [Field K] (a b c : �
   simpa using LinearMap.finrank_le_finrank_of_injective hf
 
 /-- **A solution of the recurrence vanishing at `n + 1` is an eigenvector** (compare Gautschi,
-(1.3.18)). If `w : ℕ → R` satisfies the three-term recurrence at `x` (as in
+(1.3.18)). If `w : ℕ → R` satisfies the three-term recurrence at `x` up to the index `n` (as in
 `TauCeti.jacobiMatrix_mulVec_eq_smul_sub_single`), `w (n + 1) = 0` and `w 0 ≠ 0`, then
 `(w₀, …, wₙ)` is an eigenvector of `J_{n+1}` with eigenvalue `x`. -/
 theorem hasEigenvector_jacobiMatrix_of_recurrence {R : Type*} [CommRing R] (a b c : ℕ → R)
-    {w : ℕ → R} {x : R} (h₀ : x * w 0 = a 0 * w 1 + b 0 * w 0)
-    (h₁ : ∀ m, x * w (m + 1) = a (m + 1) * w (m + 2) + b (m + 1) * w (m + 1) + c (m + 1) * w m)
-    {n : ℕ} (hn : w (n + 1) = 0) (hw₀ : w 0 ≠ 0) :
+    {w : ℕ → R} {x : R} {n : ℕ} (h₀ : x * w 0 = a 0 * w 1 + b 0 * w 0)
+    (h₁ : ∀ m < n,
+      x * w (m + 1) = a (m + 1) * w (m + 2) + b (m + 1) * w (m + 1) + c (m + 1) * w m)
+    (hn : w (n + 1) = 0) (hw₀ : w 0 ≠ 0) :
     End.HasEigenvector (jacobiMatrix a b c (n + 1)).mulVecLin x (fun i ↦ w i) := by
   refine ⟨End.mem_eigenspace_iff.2 ?_, fun h ↦ hw₀ ?_⟩
   · rw [Matrix.mulVecLin_apply, jacobiMatrix_mulVec_eq_smul_sub_single a b c h₀ h₁, hn, mul_zero,

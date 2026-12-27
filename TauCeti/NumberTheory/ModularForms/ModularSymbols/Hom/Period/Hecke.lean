@@ -1,0 +1,274 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.NumberTheory.ModularForms.HeckeSlash.Gamma0
+public import TauCeti.NumberTheory.ModularForms.HeckeSlash.Operators
+public import TauCeti.NumberTheory.ModularForms.ModularSymbols.Hom.Gamma1
+public import TauCeti.NumberTheory.ModularForms.ModularSymbols.Hom.Period.Basic
+public import TauCeti.NumberTheory.HeckeRing.GL2.Gamma0.Diagonal.Coset
+import Mathlib.Algebra.MvPolynomial.Funext
+import TauCeti.NumberTheory.HeckeRing.GL2.Sigma0.Action
+
+/-!
+# Hecke equivariance of the period symbol
+
+Let `f` be a cusp form of weight `k = w + 2` and `ψ_f : Δ₀ → V_w(ℂ)` its period symbol
+(`TauCeti.ModularSymbol.rawPeriodSymbol`), `ψ_f({b} - {a}) = 2πi ∫_a^b f(z) (zX + Y)ʷ dz`. The
+monoid `Σ₀(N)` of integral matrices acts on the right on `V_w(ℂ)` by the action
+`P ↦ P ∣ δ` of `TauCeti.ModularSymbol.vkSlashRep`, recorded as
+`TauCeti.ModularSymbol.vkSigma0Rep`, and hence on additive maps `Δ₀ →+ V_w(ℂ)` by the slash
+`(φ ∣ δ)(D) = φ(δ D) ∣ δ` (`TauCeti.ModularSymbol.slash`). This file proves that the period symbol
+intertwines the Hecke operators on cusp forms with these operators on modular symbols.
+
+The basic identity is the **transport identity**: for `δ ∈ Σ₀(N)` of positive determinant,
+
+`ψ_{f ∣ δ}(D) = ψ_f(δ D) ∣ δ`,
+
+where `f ∣ δ` is the weight-`k` slash `(f ∣ δ)(z) = det(δ)ᵏ⁻¹ (cz + d)⁻ᵏ f(δ z)`. It is the
+substitution `z ↦ δ z` in the period integrals
+(`TauCeti.ModularSymbols.cuspIntegral_periodIntegrand_slash`): the polynomial `(zX + Y)ʷ`
+transforms under the adjugate of `δ`, which is how `δ` acts on `V_w`, and the determinant factors
+of the slash and of the adjugate cancel. Only positive determinants are allowed, since `δ` must
+map the upper half-plane to itself; the involution `ι = diag(-1, 1)` is not covered.
+
+Summing over right-coset representatives, a double-coset operator `T = Γ δ Γ = ⊔ᵢ Γ δᵢ` with
+`δᵢ ∈ Σ₀(N)` gives `ψ_{T f} = ∑ᵢ ψ_f ∣ δᵢ`. Specialised to the Hecke operators of modular symbols
+this is `ψ_{T f} = ψ_f ∣ T`: at level `Γ₀(N)` for `T_p` at every prime `p`, and at level `Γ₁(N)`
+for `T_p` at every prime `p`, for `U_q` at every `q` whose prime factors divide `N`, and for the
+diamond operators `⟨d⟩`.
+
+## Main results
+
+* `TauCeti.ModularSymbol.rawPeriodSymbol_eq_slashSum`: if `f' = ∑ᵢ f ∣ δᵢ` with `δᵢ ∈ Σ₀(N)` of
+  positive determinant, then `ψ_{f'} = ∑ᵢ ψ_f ∣ δᵢ`;
+  `TauCeti.ModularSymbol.rawPeriodSymbol_eq_slash` is the transport identity
+  `ψ_{f ∣ δ} = ψ_f ∣ δ`.
+* `TauCeti.ModularSymbol.rawPeriodSymbol_heckeSlashCuspFormEnd`: the operator of a double coset
+  on cusp forms is carried to the sum of the slashes over any right-coset representatives in
+  `Σ₀(N)`.
+* `TauCeti.ModularSymbol.periodSymbol_heckeSlashGamma0CuspFormEnd`: at level `Γ₀(N)`,
+  `ψ_{T_p f} = ψ_f ∣ T_p` for every prime `p`, with `T_p` of
+  `TauCeti.ModularSymbol.heckeTSymb`.
+* `TauCeti.ModularSymbol.rawPeriodSymbol_heckeTCuspNat`,
+  `TauCeti.ModularSymbol.rawPeriodSymbol_heckeTCuspNat_eq_heckeU`,
+  `TauCeti.ModularSymbol.rawPeriodSymbol_diamondOpCusp`: at level `Γ₁(N)`, `ψ_{T_p f} = ψ_f ∣ T_p`
+  for every prime `p` (`TauCeti.ModularSymbol.heckeTGamma1`), `ψ_{U_q f} = ψ_f ∣ U_q` for every
+  `q` whose prime factors divide `N`, and `ψ_{⟨d⟩ f} = ψ_f ∣ g` for every lift `g ∈ Γ₀(N)` of `d`,
+  which is the diamond operator on modular symbols
+  (`TauCeti.ModularSymbol.coe_diamondSymb_eq_slash`).
+
+## References
+
+* R. Pollack, *Overconvergent modular symbols*, in *Computations with modular forms*, Contrib.
+  Math. Comput. Sci. **6**, Springer, 2014, §§2.7–2.9 (Arizona Winter School 2011 notes).
+* G. Wiese, *Computational arithmetic of modular forms*, in *Notes from the International Autumn
+  School on Computational Number Theory*, Tutor. Sch. Workshops Math. Sci., Birkhäuser, 2019,
+  Proposition 7.24.
+* [G. Shimura, *Introduction to the arithmetic theory of automorphic functions*][shimura1971],
+  §8.2.
+-/
+
+public noncomputable section
+
+open Complex Matrix Matrix.SpecialLinearGroup MulOpposite MvPolynomial OnePoint
+  CongruenceSubgroup HeckeRing.GL2 HeckeRing.GLn DoubleCoset
+open UpperHalfPlane hiding I
+open scoped MatrixGroups ModularForm Pointwise Real
+
+namespace TauCeti.ModularSymbol
+
+open ModularSymbols
+
+/-! ### The transport identity -/
+
+section Transport
+
+variable {N w : ℕ} {k : ℤ}
+
+variable {𝒢 : Subgroup (GL (Fin 2) ℝ)} [𝒢.IsArithmetic] {F : Type*} [FunLike F ℍ ℂ]
+  [CuspFormClass F 𝒢 k] (f : F) (hk : k = w + 2)
+
+/-- The value at `v` of `(ψ_f ∣ δ)({b} - {a})` as a period of `f` between the moved cusps: it is
+`2πi ∫_{δa}^{δb} f(z) (P ∣ adj δ)(z, 1) dz` with `P = (v₀X + v₁Y)ʷ`. -/
+private theorem eval_slash_rawPeriodSymbol_divisor {δ : Sigma0 N} (a b : OnePoint ℚ)
+    (v : Fin 2 → ℂ) :
+    eval v (slash (vkSigma0Rep ℂ N w) δ (rawPeriodSymbol f hk) (divisor ℤ a b) :
+        MvPolynomial (Fin 2) ℂ) =
+      2 * π * I * cuspIntegral (periodIntegrand f (binaryFormRep ℂ w
+          (op (adjugate (δ : Matrix (Fin 2) (Fin 2) ℤ))) (linearFormPow ℂ w (v 1) (-v 0))))
+        (Sigma0.toGL N δ • a) (Sigma0.toGL N δ • b) := by
+  rw [slash_apply, degreeZeroGLRep_divisor, vkSigma0Rep_op, eval_vkSlashRep_apply,
+    eval_rawPeriodSymbol_divisor, ← periodIntegrand_linearFormPow]
+  have h := binaryFormRep_adjugate_linearFormPow (R := ℂ) (w := w)
+    (δ : Matrix (Fin 2) (Fin 2) ℤ) ![v 1, -v 0]
+  -- up to swap and sign, `v` times the adjugate of `δ` has the coordinates of `δ (v₁, -v₀)`
+  have e0 : ((δ : Matrix (Fin 2) (Fin 2) ℤ).map (Int.cast : ℤ → ℂ) *ᵥ ![v 1, -v 0]) 0 =
+      (v ᵥ* (adjugate (δ : Matrix (Fin 2) (Fin 2) ℤ)).map (Int.cast : ℤ → ℂ)) 1 := by
+    simp [vecMul, mulVec, dotProduct, Fin.sum_univ_two, adjugate_fin_two]
+    ring
+  have e1 : ((δ : Matrix (Fin 2) (Fin 2) ℤ).map (Int.cast : ℤ → ℂ) *ᵥ ![v 1, -v 0]) 1 =
+      -(v ᵥ* (adjugate (δ : Matrix (Fin 2) (Fin 2) ℤ)).map (Int.cast : ℤ → ℂ)) 0 := by
+    simp [vecMul, mulVec, dotProduct, Fin.sum_univ_two, adjugate_fin_two]
+    ring
+  simp only [cons_val_zero, cons_val_one] at h
+  rw [h, e0, e1]
+
+/-- **The period symbol of a sum of slashes.** If `f' = ∑ᵢ f ∣[k] δᵢ` for a finite family `δ` in
+`Σ₀(N)` of positive determinants, where `f` and `f'` are cusp forms of weight `w + 2` (on
+possibly different arithmetic groups), then `ψ_{f'} = ∑ᵢ ψ_f ∣ δᵢ`. -/
+theorem rawPeriodSymbol_eq_slashSum {𝒢' : Subgroup (GL (Fin 2) ℝ)} [𝒢'.IsArithmetic]
+    {F' : Type*} [FunLike F' ℍ ℂ] [CuspFormClass F' 𝒢' k] (f' : F') {ι : Type*} [Fintype ι]
+    {δ : ι → Sigma0 N} (hδ : ∀ i, 0 < (δ i : Matrix (Fin 2) (Fin 2) ℤ).det)
+    (hf' : ⇑f' = ∑ i, ⇑f ∣[k] Sigma0.toGL N (δ i)) :
+    rawPeriodSymbol f' hk = slashSum (vkSigma0Rep ℂ N w) δ (rawPeriodSymbol f hk) := by
+  refine addMonoidHom_ext_divisor fun a b ↦ Subtype.ext <| MvPolynomial.funext fun v ↦ ?_
+  rw [slashSum_apply, sum_apply, Submodule.coe_sum, map_sum, eval_rawPeriodSymbol_divisor,
+    ← periodIntegrand_linearFormPow, hf', cuspIntegral_periodIntegrand_sum_slash f hk _ _
+      (fun i _ ↦ Sigma0.coe_toGL (δ i)) (fun i _ ↦ Sigma0.det_toGL_pos (hδ i)), Finset.mul_sum]
+  exact Finset.sum_congr rfl fun i _ ↦ (eval_slash_rawPeriodSymbol_divisor f hk a b v).symm
+
+/-- **The transport identity** `ψ_{f ∣ δ} = ψ_f ∣ δ`: for `δ ∈ Σ₀(N)` of positive determinant,
+if `f' = f ∣[k] δ`, then `ψ_{f'}(D) = ψ_f(δ D) ∣ δ` for every `D ∈ Δ₀`. -/
+theorem rawPeriodSymbol_eq_slash {𝒢' : Subgroup (GL (Fin 2) ℝ)} [𝒢'.IsArithmetic]
+    {F' : Type*} [FunLike F' ℍ ℂ] [CuspFormClass F' 𝒢' k] (f' : F') {δ : Sigma0 N}
+    (hδ : 0 < (δ : Matrix (Fin 2) (Fin 2) ℤ).det) (hf' : ⇑f' = ⇑f ∣[k] Sigma0.toGL N δ) :
+    rawPeriodSymbol f' hk = slash (vkSigma0Rep ℂ N w) δ (rawPeriodSymbol f hk) := by
+  simpa [slashSum_apply] using rawPeriodSymbol_eq_slashSum f hk f' (δ := fun _ : Unit ↦ δ)
+    (fun _ ↦ hδ) (by simpa using hf')
+
+end Transport
+
+/-! ### Double-coset operators -/
+
+section DoubleCoset
+
+variable {N w : ℕ} {k : ℤ}
+
+/-- **Hecke equivariance of the period symbol for a double coset.** Let `Γ ≤ SL(2, ℤ)` have finite
+index and let `D = Γ' g Γ'` be a double coset of `Γ' = Γ.map (mapGL ℚ)` with a representative of
+positive determinant. If a finite family `δ` in `Σ₀(N)` names each right coset of `D` exactly once,
+for any `N` (`Γ` need not lie in `Γ₀(N)`), then the operator `T_D` of `D` on cusp forms of
+weight `w + 2` on `Γ` satisfies `ψ_{T_D f} = ∑ᵢ ψ_f ∣ δᵢ`. -/
+theorem rawPeriodSymbol_heckeSlashCuspFormEnd {Γ : Subgroup SL(2, ℤ)} [Γ.FiniteIndex]
+    {Δ : Submonoid (GL (Fin 2) ℚ)} (D : HeckeCoset Δ (Γ.map (mapGL ℚ)) (Γ.map (mapGL ℚ)))
+    [Finite (DecompQuotient (Γ.map (mapGL ℚ)) (Γ.map (mapGL ℚ)) (D.out : GL (Fin 2) ℚ)⁻¹)]
+    (hDpos : (D.out : GL (Fin 2) ℚ) ∈ Matrix.GLPos (Fin 2) ℚ) {ι : Type*} [Fintype ι]
+    {δ : ι → Sigma0 N}
+    (hcover : doubleCoset (D.out : GL (Fin 2) ℚ) (Γ.map (mapGL ℚ)) (Γ.map (mapGL ℚ)) =
+      ⋃ i, op (Sigma0.toGL N (δ i)) • (Γ.map (mapGL ℚ) : Set (GL (Fin 2) ℚ)))
+    (hinj : Function.Injective fun i ↦
+      op (Sigma0.toGL N (δ i)) • (Γ.map (mapGL ℚ) : Set (GL (Fin 2) ℚ)))
+    (hk : k = w + 2) (f : CuspForm (Γ.map (mapGL ℝ)) k) :
+    rawPeriodSymbol (heckeSlashCuspFormEnd k D hDpos f) hk =
+      slashSum (vkSigma0Rep ℂ N w) δ (rawPeriodSymbol f hk) := by
+  -- each `δᵢ` lies in the double coset, whose elements have the determinant of `D.out`
+  have hδ (i : ι) : 0 < (δ i : Matrix (Fin 2) (Fin 2) ℤ).det := by
+    have hmem : Sigma0.toGL N (δ i) ∈
+        doubleCoset (D.out : GL (Fin 2) ℚ) (Γ.map (mapGL ℚ)) (Γ.map (mapGL ℚ)) :=
+      hcover ▸ Set.mem_iUnion_of_mem i (mem_own_rightCoset (Γ.map (mapGL ℚ)).toSubmonoid _)
+    have hle : Γ.map (mapGL ℚ) ≤ SLnZ 2 :=
+      Subgroup.map_le_iff_le_comap.mpr fun σ _ ↦ coe_mem_SLnZ 2 σ
+    have hdet := det_eq_of_mem_doubleCoset_of_le_SLnZ 2 hle hle hmem
+    rw [Sigma0.det_toGL] at hdet
+    have hD : (0 : ℚ) < ((δ i : Matrix (Fin 2) (Fin 2) ℤ).det : ℚ) :=
+      hdet ▸ (Matrix.mem_glpos _).mp hDpos
+    exact_mod_cast hD
+  exact rawPeriodSymbol_eq_slashSum f hk _ hδ
+    (coe_heckeSlashCuspFormEnd_eq_sum k D hDpos _ hcover hinj f)
+
+end DoubleCoset
+
+/-! ### The Hecke operators `T_p` at level `Γ₀(N)` -/
+
+section Gamma0
+
+variable {N w : ℕ} [NeZero N] {k : ℤ}
+
+/-- **Hecke equivariance of the period symbol at level `Γ₀(N)`**: `ψ_{T_p f} = ψ_f ∣ T_p` for every
+prime `p`, where `T_p` acts on the cusp forms of weight `w + 2` on `Γ₀(N)` as the operator of the
+double coset `Γ₀(N) diag(1, p) Γ₀(N)`, and on `Symb_{Γ₀(N)}(V_w(ℂ))` as
+`TauCeti.ModularSymbol.heckeTSymb`. For `p ∣ N` both sides are the operator `U_p`. -/
+theorem periodSymbol_heckeSlashGamma0CuspFormEnd (p : ℕ) [hp : Fact p.Prime] (hk : k = w + 2)
+    (f : CuspForm ((Gamma0 N).map (mapGL ℝ)) k) :
+    periodSymbol (Gamma0 N) hk (heckeSlashGamma0CuspFormEnd k
+        (diagCosetGamma0 N ![1, p] fun _ ↦ Nat.coprime_one_left N) f) =
+      heckeTSymb (isSlashExtension_vkSigma0Rep (Gamma0 N)) p (periodSymbol (Gamma0 N) hk f) := by
+  set D := diagCosetGamma0 N ![1, p] fun _ ↦ Nat.coprime_one_left N
+  have h : heckeSlashGamma0CuspFormEnd k D f =
+      heckeSlashCuspFormEnd k D (out_mem_glpos_of_delta0 N D) f :=
+    DFunLike.coe_injective (by rw [coe_heckeSlashGamma0CuspFormEnd, coe_heckeSlashCuspFormEnd])
+  refine Subtype.ext ?_
+  rw [coe_heckeTSymb_apply, coe_periodSymbol_apply, coe_periodSymbol_apply, h]
+  by_cases hpN : p.Coprime N
+  · rw [heckeT_eq_slashSum_of_coprime hpN]
+    exact rawPeriodSymbol_heckeSlashCuspFormEnd D _
+      ((doubleCoset_out_diagCosetGamma0_eq_doubleCoset_natDiagGL N _ _).trans
+        (Sigma0.doubleCoset_natDiagGL_Gamma0_eq_iUnion_scale_upperTri hp.out hpN))
+      (Sigma0.op_toGL_elim_scale_upperTri_smul_injective hp.out hpN) hk f
+  · have hpN' : p ∣ N := (Nat.Prime.coprime_iff_not_dvd hp.out).not_left.mp hpN
+    rw [heckeT_of_dvd hpN', heckeU_def]
+    exact rawPeriodSymbol_heckeSlashCuspFormEnd D _
+      ((doubleCoset_out_diagCosetGamma0_eq_doubleCoset_natDiagGL N _ _).trans
+        (Sigma0.doubleCoset_natDiagGL_Gamma0_eq_iUnion_upperTri hp.out hpN'))
+      (Sigma0.op_toGL_upperTri_smul_injective p) hk f
+
+end Gamma0
+
+/-! ### The Hecke and diamond operators at level `Γ₁(N)` -/
+
+section Gamma1
+
+variable {N w : ℕ} [NeZero N] {k : ℤ}
+
+/-- **Equivariance of the period symbol for `U_q` at level `Γ₁(N)`**: for `q > 0` whose prime
+factors divide `N`, the Hecke operator `T_q = U_q` on cusp forms of weight `w + 2` on `Γ₁(N)`
+satisfies `ψ_{U_q f} = ψ_f ∣ U_q = ∑_{b < q} ψ_f ∣ !![1, b; 0, q]`. -/
+theorem rawPeriodSymbol_heckeTCuspNat_eq_heckeU {q : ℕ} [NeZero q]
+    (hqN : q.primeFactors ⊆ N.primeFactors) (hk : k = w + 2)
+    (f : CuspForm ((Gamma1 N).map (mapGL ℝ)) k) :
+    rawPeriodSymbol (heckeTCuspNat k q f) hk =
+      heckeU (vkSigma0Rep ℂ N w) q (rawPeriodSymbol f hk) := by
+  rw [heckeTCuspNat_eq_heckeSlashCuspFormEnd, heckeU_def]
+  exact rawPeriodSymbol_heckeSlashCuspFormEnd _ _
+    (doubleCoset_out_diagCosetGamma1_eq_doubleCoset_natDiagGL.trans
+      (Sigma0.doubleCoset_natDiagGL_Gamma1_eq_iUnion_upperTri (Nat.pos_of_neZero q) hqN))
+    (Sigma0.op_toGL_upperTri_smul_injective q) hk f
+
+/-- **Equivariance of the period symbol for `T_p` at level `Γ₁(N)`**: for every prime `p`,
+`ψ_{T_p f} = ψ_f ∣ T_p`, where `T_p` acts on the cusp forms of weight `w + 2` on `Γ₁(N)` as the
+operator of the double coset `Γ₁(N) diag(1, p) Γ₁(N)`, and on modular symbols as
+`TauCeti.ModularSymbol.heckeTGamma1`,
+`φ ∣ T_p = φ ∣ σ_p diag(p, 1) + ∑_{b < p} φ ∣ !![1, b; 0, p]` for `p ∤ N`. -/
+theorem rawPeriodSymbol_heckeTCuspNat (p : ℕ) [hp : Fact p.Prime] (hk : k = w + 2)
+    (f : CuspForm ((Gamma1 N).map (mapGL ℝ)) k) :
+    rawPeriodSymbol (heckeTCuspNat k p f) hk =
+      heckeTGamma1 (vkSigma0Rep ℂ N w) p (rawPeriodSymbol f hk) := by
+  by_cases hpN : p.Coprime N
+  · rw [heckeTCuspNat_eq_heckeSlashCuspFormEnd, heckeTGamma1_eq_slashSum_of_coprime hpN]
+    exact rawPeriodSymbol_heckeSlashCuspFormEnd _ _
+      (doubleCoset_out_diagCosetGamma1_eq_doubleCoset_natDiagGL.trans
+        (Sigma0.doubleCoset_natDiagGL_Gamma1_eq_iUnion_twistScale_upperTri hp.out hpN))
+      (Sigma0.op_toGL_elim_twistScale_upperTri_smul_injective hp.out hpN) hk f
+  · have hpN' : p ∣ N := (Nat.Prime.coprime_iff_not_dvd hp.out).not_left.mp hpN
+    rw [heckeTGamma1_of_dvd hpN']
+    exact rawPeriodSymbol_heckeTCuspNat_eq_heckeU (Nat.primeFactors_mono hpN' (NeZero.ne N)) hk f
+
+/-- **Equivariance of the period symbol for the diamond operators**: for `d ∈ (ℤ/N)ˣ` and any
+`g ∈ Γ₀(N)` with lower-right entry `d` modulo `N`, `ψ_{⟨d⟩ f} = ψ_f ∣ g`. -/
+theorem rawPeriodSymbol_diamondOpCusp {d : (ZMod N)ˣ} (g : Gamma0 N)
+    (hg : (Gamma0Map N).toHomUnits g = d) (hk : k = w + 2)
+    (f : CuspForm ((Gamma1 N).map (mapGL ℝ)) k) :
+    rawPeriodSymbol (diamondOpCusp k d f) hk =
+      slash (vkSigma0Rep ℂ N w) (gamma0ToSigma0 N g) (rawPeriodSymbol f hk) :=
+  rawPeriodSymbol_eq_slash f hk _ (by simp) (by
+    rw [coe_diamondOpCusp k d g hg, Sigma0.toGL_gamma0ToSigma0, ModularForm.rat_slash_mapGL])
+
+end Gamma1
+
+end TauCeti.ModularSymbol
+
+end

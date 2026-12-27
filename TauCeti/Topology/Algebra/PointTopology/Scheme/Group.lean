@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.GroupScheme.Points
 public import TauCeti.Topology.Algebra.PointTopology.Scheme.Basic
+public import TauCeti.AlgebraicGeometry.GroupScheme.Reduction
 
 /-!
 # The group of points of a group scheme
@@ -40,6 +41,10 @@ lives on the type `Points`, on which the point topology and the analytic familie
   homomorphism of monoid schemes.
 * `TauCeti.SchemePointTopology.mapAlgHomMonoidHom`: the homomorphism of monoids of points induced
   by a homomorphism of coefficient algebras.
+* `TauCeti.SchemePointTopology.sectionPointHom`: a section of a monoid scheme over `Spec k` as an
+  `R`-point, multiplicatively, compatibly with morphisms of the scheme
+  (`TauCeti.SchemePointTopology.sectionPointHom_comp`) and with change of coefficient algebra
+  (`TauCeti.SchemePointTopology.mapAlgHom_sectionPointHom`).
 * `TauCeti.SchemePointTopology.algebraPointsMulEquiv`: the value at `R` of
   `TauCeti.GroupScheme.algebraPointsFunctor k G` is the group of `R`-points of `G`.
 
@@ -264,6 +269,49 @@ theorem mapMonoidHom_comp_mapAlgHomMonoidHom {R' : Type u} [CommRing R'] [Algebr
     (mapMonoidHom g).comp (mapAlgHomMonoidHom ψ) =
       (mapAlgHomMonoidHom (A := B) ψ).comp (mapMonoidHom (R := R) g) :=
   MonoidHom.ext fun x ↦ by simp [map_mapAlgHom]
+
+section Section
+
+open MonoidalCategory CartesianMonoidalCategory
+
+variable (R A) in
+/-- **Sections are points.** A section of `A` over `Spec k`, that is a morphism from the monoidal
+unit of `Over (Spec k)`, gives an `R`-point of `A` for every `k`-algebra `R`, multiplicatively:
+restriction of integral points (`TauCeti.GroupScheme.restrictIntegralPointsHom`) followed by the
+identification of morphisms from `Spec R` with points. -/
+noncomputable def sectionPointHom : (𝟙_ (Over (Spec (.of k))) ⟶ A) →* Points (R := R) A.hom :=
+  (overHomMulEquiv R A).toMonoidHom.comp (GroupScheme.restrictIntegralPointsHom A R)
+
+/-- The `R`-point of a section is the structure map of `Spec R` followed by the section. -/
+@[simp]
+theorem sectionPointHom_val (s : 𝟙_ (Over (Spec (.of k))) ⟶ A) :
+    (sectionPointHom R A s).val = Spec.algebraMap k R ≫ s.left := by
+  simp only [sectionPointHom, MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom,
+    coe_overHomMulEquiv, overHomEquiv_apply_val, GroupScheme.restrictIntegralPointsHom_apply_left]
+
+/-- The `k`-point of a section is its underlying morphism. -/
+theorem sectionPointHom_self_val (s : 𝟙_ (Over (Spec (.of k))) ⟶ A) :
+    (sectionPointHom k A s).val = s.left := by
+  rw [sectionPointHom_val, show Spec.algebraMap k k = 𝟙 _ by simp [Spec.algebraMap],
+    Category.id_comp]
+
+/-- The point of a section composed with a morphism `f` is the image of its point under `f`. -/
+@[simp]
+theorem sectionPointHom_comp (s : 𝟙_ (Over (Spec (.of k))) ⟶ A) (f : A ⟶ B) :
+    sectionPointHom R B (s ≫ f) = map f.left (Over.w f) (sectionPointHom R A s) :=
+  Subtype.ext (by simp)
+
+/-- Changing the coefficient algebra along `ψ` sends the `R`-point of a section to its
+`R'`-point. -/
+@[simp]
+theorem mapAlgHom_sectionPointHom {R' : Type u} [CommRing R'] [Algebra k R'] (ψ : R →ₐ[k] R')
+    (s : 𝟙_ (Over (Spec (.of k))) ⟶ A) :
+    mapAlgHom ψ (sectionPointHom R A s) = sectionPointHom R' A s :=
+  Subtype.ext <| by
+    rw [mapAlgHom_val, sectionPointHom_val, sectionPointHom_val, ← Category.assoc]
+    exact congrArg (· ≫ s.left) (Spec.map_algHom_comp_map_algebraMap ψ)
+
+end Section
 
 end Monoid
 

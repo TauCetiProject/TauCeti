@@ -6,9 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RepresentationTheory.Continuous.Basic
+public import Mathlib.Topology.Algebra.Module.ModuleTopology
 public import TauCeti.RepresentationTheory.GroupAlgebra.CharIdempotent
 import Mathlib.LinearAlgebra.Eigenspace.ContinuousLinearMap
 import TauCeti.RepresentationTheory.AsAlgebraHom
+import TauCeti.Topology.Algebra.Module.ModuleTopology
 
 /-!
 # Character components and character projectors of continuous representations
@@ -27,6 +29,10 @@ the `ω`-component and fixes it as soon as `#Δ` is a unit of `k`, kills the com
 other characters when `k` is a domain, and commutes with every element of `G` commuting with the
 image of `ι`. Here `(#Δ)⁻¹` is `Ring.inverse (#Δ)`, so `e_ω` is `0` unless `#Δ` is a unit.
 
+When `V` carries the `k`-module topology and `#Δ` is a unit of `k`, the character idempotent is a
+linear retraction onto the `ω`-component, so the subspace topology of the `ω`-component is its
+module topology.
+
 ## Main definitions
 
 * `ContRepresentation.charProjector`: the character projector `e_ω` of a continuous
@@ -40,6 +46,8 @@ image of `ι`. Here `(#Δ)⁻¹` is `Ring.inverse (#Δ)`, so `e_ω` is `0` unles
   `e_ω` is an idempotent with image the `ω`-component.
 * `ContRepresentation.charProjector_apply_of_forall_commute`: `e_ω` commutes with the elements
   commuting with the image of `ι`.
+* `Representation.isModuleTopology_charEigenspace`: when `#Δ` is a unit, the joint eigenspaces of
+  a representation of `Δ` on a module with the module topology carry the module topology.
 -/
 
 public section
@@ -47,6 +55,27 @@ public section
 noncomputable section
 
 open TauCeti
+
+/-- **Eigenspaces carry the module topology** when the order of the group is a unit: the subspace
+topology of the `χ`-eigenspace is its module topology, since the character idempotent of `χ` is a
+linear retraction onto it. -/
+theorem Representation.isModuleTopology_charEigenspace {k Δ V : Type*} [CommRing k]
+    [TopologicalSpace k] [Group Δ] [AddCommGroup V] [Module k V] [TopologicalSpace V]
+    [IsModuleTopology k V] (ρ : Representation k Δ V) (χ : Δ →* kˣ)
+    (hΔ : IsUnit (Nat.card Δ : k)) : IsModuleTopology k (ρ.charEigenspace χ) := by
+  cases finite_or_infinite Δ with
+  | inr _ =>
+    -- The order of `Δ` is `0`, so `k` is the zero ring and the eigenspace is trivial.
+    rw [Nat.card_eq_zero_of_infinite, Nat.cast_zero, isUnit_zero_iff] at hΔ
+    have := subsingleton_of_zero_eq_one hΔ
+    have := Module.subsingleton k (ρ.charEigenspace χ)
+    infer_instance
+  | inl _ =>
+    have := Fintype.ofFinite Δ
+    exact IsModuleTopology.submodule_of_retraction _
+      ((ρ.asAlgebraHom (charIdempotent χ)).codRestrict _
+        (asAlgebraHom_charIdempotent_apply_mem ρ χ))
+      fun x ↦ Subtype.ext (asAlgebraHom_charIdempotent_apply_of_mem ρ hΔ x.property)
 
 namespace ContRepresentation
 

@@ -8,6 +8,7 @@ module
 public import TauCeti.RepresentationTheory.Rep.CoefficientChange
 public import TauCeti.RepresentationTheory.Smooth.BaseChange
 public import TauCeti.RepresentationTheory.Smooth.Category
+public import TauCeti.RepresentationTheory.Smooth.Res
 
 /-!
 # Change of coefficients as functors on smooth representations
@@ -15,8 +16,8 @@ public import TauCeti.RepresentationTheory.Smooth.Category
 Let `A → B` be a homomorphism of commutative rings and `G` a topological group. Base change
 `V ↦ B ⊗_A V` and restriction of scalars are functors between categories of representations
 (`Rep.extendScalars`, `Rep.restrictScalars`), and both preserve smoothness: base change by
-`Representation.isSmooth_baseChange`, restriction because it keeps the operators. This file lifts
-them to functors `TauCeti.SmoothRep.extendScalars B : SmoothRep A G ⥤ SmoothRep B G` and
+`Representation.isSmooth_baseChange`, restriction by `Representation.isSmooth_restrictScalars`. This
+file lifts them to functors `TauCeti.SmoothRep.extendScalars B : SmoothRep A G ⥤ SmoothRep B G` and
 `TauCeti.SmoothRep.restrictScalars A : SmoothRep B G ⥤ SmoothRep A G` between the full
 subcategories of smooth representations, and transports the structure proved on `Rep`: both are
 additive, and base change is left adjoint to restriction of scalars
@@ -44,6 +45,8 @@ it in `Rep`, given by the `simp` lemmas below; the evaluation lemmas on `Rep` th
   functor.
 * `TauCeti.SmoothRep.restrictScalarsComp`: restriction of scalars along `A → B → C` is restriction
   along `A → C`.
+* `TauCeti.SmoothRep.resFunctorExtendScalarsIso`: base change commutes with restriction along a
+  continuous homomorphism of groups.
 * `TauCeti.SmoothRep.extendScalarsOfMulActionIso`: base change of the permutation representation
   `A[S]` is `B[S]`.
 -/
@@ -105,13 +108,13 @@ section RestrictScalars
 variable (A : Type u) [CommRing A] {B : Type v} [CommRing B] [Algebra A B]
 
 /-- **Restriction of scalars of smooth representations**: `Rep.restrictScalars A` restricted to
-smooth representations, which it preserves because it keeps the operators. -/
+smooth representations, which it preserves by `Representation.isSmooth_restrictScalars`. -/
 noncomputable abbrev restrictScalars : SmoothRep.{w} B G ⥤ SmoothRep.{w} A G :=
   ObjectProperty.lift _ (ι B G ⋙ Rep.restrictScalars A) fun V ↦
-    ⟨fun v ↦ by
-      convert IsSmooth.isOpen_stabilizer (ρ := V.obj.ρ) v using 2
-      ext g
-      exact (congrArg (· = v) (Rep.restrictScalars_obj_ρ_apply V.obj g v)).to_iff⟩
+    -- `Rep.restrictScalars A` is defined by `Representation.restrictScalars A` for this action.
+    letI := Module.restrictScalars A B V.obj
+    haveI := IsScalarTower.restrictScalars A B V.obj
+    inferInstanceAs (IsSmooth (V.obj.ρ.restrictScalars A))
 
 variable {A}
 
@@ -286,6 +289,41 @@ variable {A B C}
   (rfl)
 
 end RestrictScalarsIdComp
+
+/-! ### Base change and restriction of the group -/
+
+section ResFunctor
+
+variable {A : Type u} [CommRing A] (B : Type v) [CommRing B] [Algebra A B]
+  [SeparatelyContinuousMul G] {H : Type*} [Group H] [TopologicalSpace H]
+  [SeparatelyContinuousMul H] (φ : H →ₜ* G)
+
+/-- **Base change commutes with restriction along a homomorphism** `φ : H → G`: the identity of
+`B ⊗_A V` is an isomorphism of smooth representations of `H`, natural in the smooth representation
+`V` of `G`. -/
+noncomputable def resFunctorExtendScalarsIso :
+    resFunctor A φ ⋙ extendScalars B ≅ extendScalars.{w} B ⋙ resFunctor B φ :=
+  NatIso.ofComponents
+    (fun V ↦ mkIso (LinearEquiv.refl B (B ⊗[A] V.obj)) fun h ↦
+      congr($(baseChange_comp V.obj.ρ (φ : H →* G)) h))
+    fun f ↦ extendScalars_hom_ext B fun b v ↦
+      -- Both composites send `b ⊗ v` to `b ⊗ f v`.
+      (IntertwiningMap.baseChange_tmul (Rep.resMap (φ : H →* G) f.hom).hom B b v).trans
+        (IntertwiningMap.baseChange_tmul f.hom.hom B b v).symm
+
+/-- The isomorphism `resFunctorExtendScalarsIso` is the identity on the underlying module. -/
+theorem resFunctorExtendScalarsIso_hom_app_hom_hom_apply (V : SmoothRep.{max v w} A G)
+    (x : B ⊗[A] V.obj) : ((resFunctorExtendScalarsIso B φ).hom.app V).hom.hom x = x := by
+  simp only [resFunctorExtendScalarsIso, NatIso.ofComponents_hom_app]
+  exact mkIso_hom_hom_hom_apply _ _ _
+
+/-- The inverse of `resFunctorExtendScalarsIso` is the identity on the underlying module. -/
+theorem resFunctorExtendScalarsIso_inv_app_hom_hom_apply (V : SmoothRep.{max v w} A G)
+    (x : B ⊗[A] V.obj) : ((resFunctorExtendScalarsIso B φ).inv.app V).hom.hom x = x := by
+  simp only [resFunctorExtendScalarsIso, NatIso.ofComponents_inv_app]
+  exact mkIso_inv_hom_hom_apply _ _ _
+
+end ResFunctor
 
 /-! ### Base change of permutation representations -/
 

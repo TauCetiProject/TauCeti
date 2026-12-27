@@ -77,4 +77,20 @@ theorem mem_gradedPiece_iff_matrixAlgEquiv {a : NilHeckeAlgebra R n} {d : ℤ} :
   rw [← h, GradedAlgebra.proj_apply]
   exact SetLike.coe_mem _
 
+/-- A matrix unit with a homogeneous symmetric entry has the degree of that entry, shifted
+by the degree of its row monomial minus the degree of its column monomial. -/
+theorem matrixAlgEquiv_symm_single_mem_gradedPiece [DecidableEq (ArtinExponent n)]
+    (i j : ArtinExponent n) {p : symmetricSubalgebra (Fin n) R} {d : ℤ}
+    (hp : (p : MvPolynomial (Fin n) R).IsWeightedHomogeneous (fun _ ↦ (2 : ℤ)) d) :
+    (matrixAlgEquiv R n).symm (Matrix.single i j p) ∈ gradedPiece R n
+      (d + (∑ r : Fin n, (i r : ℕ) • (2 : ℤ)) -
+        ∑ r : Fin n, (j r : ℕ) • (2 : ℤ)) := by
+  rw [mem_gradedPiece_iff_matrixAlgEquiv, AlgEquiv.apply_symm_apply]
+  intro a b
+  by_cases h : i = a ∧ j = b
+  · obtain ⟨rfl, rfl⟩ := h
+    simpa only [Matrix.single_apply_same, sub_add_cancel, add_sub_cancel_right] using hp
+  · rw [Matrix.single_apply_of_ne _ _ _ _ _ h]
+    simp [isWeightedHomogeneous_zero]
+
 end TauCeti.NilHeckeAlgebra

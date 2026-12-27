@@ -7,6 +7,7 @@ module
 
 public import Mathlib.CategoryTheory.FiberedCategory.HomLift
 public import Mathlib.CategoryTheory.Products.Basic
+public import TauCeti.CategoryTheory.Limits.Shapes.Pullback.Categorical.Strict
 
 /-!
 # Internal pseudo double categories
@@ -14,15 +15,15 @@ public import Mathlib.CategoryTheory.Products.Basic
 A pseudo double category on a category `D₀` can be packaged internally as a category `D₁` of
 loose arrows and cells equipped with source and target functors `src, tgt : D₁ ⥤ D₀`, a loose
 unit functor `unit : D₀ ⥤ D₁`, a loose composition functor `comp : D₁ ×_{D₀} D₁ ⥤ D₁` on the
-strict fiber product `ComposablePair src tgt`, and natural isomorphisms `leftUnitor`,
-`rightUnitor`, and `associator` whose components project to identities in `D₀` and satisfy the
-pentagon and triangle identities (Shulman, Definition 2.1).
+strict pullback `StrictCategoricalPullback tgt src` of `tgt` and `src`, and natural isomorphisms
+`leftUnitor`, `rightUnitor`, and `associator` whose components project to identities in `D₀` and
+satisfy the pentagon and triangle identities (Shulman, Definition 2.1).
 
 ## Main declarations
 
-* `TauCeti.InternalPseudoDoubleCategory.ComposablePair` and
-  `TauCeti.InternalPseudoDoubleCategory.ComposableTriple`: the strict fiber-product categories of
-  composable pairs and triples of morphisms in `D₁` over `src` and `tgt`.
+* `TauCeti.InternalPseudoDoubleCategory.ComposableTriple`: the category of composable triples of
+  loose arrows. The category of composable pairs is the strict pullback
+  `TauCeti.StrictCategoricalPullback tgt src`.
 * `TauCeti.InternalPseudoDoubleCategoryData` and `TauCeti.InternalPseudoDoubleCategory`: the
   internal presentation of a pseudo double category on `(D₀, D₁)`.
 * Inverse globularity and `Functor.IsHomLift` lemmas for `leftUnitor`, `rightUnitor`, and
@@ -45,111 +46,12 @@ open CategoryTheory
 
 namespace InternalPseudoDoubleCategory
 
-/-! ### Strict fiber-product categories of composable pairs and triples -/
+/-! ### The category of composable triples -/
 
-section FiberProduct
+section ComposableTriple
 
 variable {D₀ : Type u} [Category.{v} D₀] {D₁ : Type w} [Category.{x} D₁]
 variable {src tgt : D₁ ⥤ D₀}
-
-/-- A composable pair of loose arrows in `D₁` matching on `tgt.obj fst = src.obj snd`. -/
-@[ext]
-structure ComposablePair (src tgt : D₁ ⥤ D₀) where
-  /-- The first object of `D₁`. -/
-  fst : D₁
-  /-- The second object of `D₁`. -/
-  snd : D₁
-  /-- Matching condition on the middle object in `D₀`. -/
-  eq : tgt.obj fst = src.obj snd
-
-/-- A morphism of composable pairs in `D₁`, commuting with the middle object identification. -/
-@[ext]
-structure ComposablePair.Hom (X Y : ComposablePair src tgt) where
-  /-- The morphism on the first component. -/
-  fst : X.fst ⟶ Y.fst
-  /-- The morphism on the second component. -/
-  snd : X.snd ⟶ Y.snd
-  /-- Compatibility of the middle frames in `D₀`. -/
-  eq : tgt.map fst ≫ eqToHom Y.eq = eqToHom X.eq ≫ src.map snd := by cat_disch
-
-attribute [reassoc (attr := simp)] ComposablePair.Hom.eq
-
-/-- The strict fiber-product category `D₁ ×_{D₀} D₁` over `tgt` and `src`. -/
-instance ComposablePair.category : Category.{x} (ComposablePair src tgt) where
-  Hom X Y := ComposablePair.Hom X Y
-  id X := ⟨𝟙 X.fst, 𝟙 X.snd, by simp⟩
-  comp φ ψ := ⟨φ.fst ≫ ψ.fst, φ.snd ≫ ψ.snd, by simp⟩
-
-/-- Two morphisms in `ComposablePair src tgt` are equal when their components agree. -/
-@[ext]
-theorem ComposablePair.hom_ext {X Y : ComposablePair src tgt} {φ ψ : X ⟶ Y}
-    (hf : φ.fst = ψ.fst) (hs : φ.snd = ψ.snd) : φ = ψ :=
-  ComposablePair.Hom.ext hf hs
-
-@[simp]
-theorem ComposablePair.id_fst (X : ComposablePair src tgt) :
-    (𝟙 X : X ⟶ X).fst = 𝟙 X.fst := (rfl)
-
-@[simp]
-theorem ComposablePair.id_snd (X : ComposablePair src tgt) :
-    (𝟙 X : X ⟶ X).snd = 𝟙 X.snd := (rfl)
-
-@[simp]
-theorem ComposablePair.comp_fst {X Y Z : ComposablePair src tgt} (φ : X ⟶ Y) (ψ : Y ⟶ Z) :
-    (φ ≫ ψ).fst = φ.fst ≫ ψ.fst := (rfl)
-
-@[simp]
-theorem ComposablePair.comp_snd {X Y Z : ComposablePair src tgt} (φ : X ⟶ Y) (ψ : Y ⟶ Z) :
-    (φ ≫ ψ).snd = φ.snd ≫ ψ.snd := (rfl)
-
-@[simp]
-theorem ComposablePair.eqToHom_fst {P Q : ComposablePair src tgt} (h : P = Q) :
-    (eqToHom h).fst = eqToHom (congrArg ComposablePair.fst h) := by
-  subst h; rfl
-
-@[simp]
-theorem ComposablePair.eqToHom_snd {P Q : ComposablePair src tgt} (h : P = Q) :
-    (eqToHom h).snd = eqToHom (congrArg ComposablePair.snd h) := by
-  subst h; rfl
-
-variable (src tgt) in
-/-- First projection from `ComposablePair src tgt` to `D₁`. -/
-@[expose]
-def ComposablePair.fstFunctor : ComposablePair src tgt ⥤ D₁ where
-  obj X := X.fst
-  map φ := φ.fst
-
-variable (src tgt) in
-/-- Second projection from `ComposablePair src tgt` to `D₁`. -/
-@[expose]
-def ComposablePair.sndFunctor : ComposablePair src tgt ⥤ D₁ where
-  obj X := X.snd
-  map φ := φ.snd
-
-@[simp]
-theorem ComposablePair.fstFunctor_obj (X : ComposablePair src tgt) :
-    (ComposablePair.fstFunctor src tgt).obj X = X.fst := (rfl)
-
-@[simp]
-theorem ComposablePair.fstFunctor_map {X Y : ComposablePair src tgt} (φ : X ⟶ Y) :
-    (ComposablePair.fstFunctor src tgt).map φ = φ.fst := (rfl)
-
-@[simp]
-theorem ComposablePair.sndFunctor_obj (X : ComposablePair src tgt) :
-    (ComposablePair.sndFunctor src tgt).obj X = X.snd := (rfl)
-
-@[simp]
-theorem ComposablePair.sndFunctor_map {X Y : ComposablePair src tgt} (φ : X ⟶ Y) :
-    (ComposablePair.sndFunctor src tgt).map φ = φ.snd := (rfl)
-
-/-- The strict fiber-product square commutes. -/
-theorem ComposablePair.fstFunctor_comp_tgt_eq_sndFunctor_comp_src :
-    ComposablePair.fstFunctor src tgt ⋙ tgt = ComposablePair.sndFunctor src tgt ⋙ src := by
-  refine Functor.ext (fun X => X.eq) fun X Y φ => ?_
-  dsimp [ComposablePair.fstFunctor, ComposablePair.sndFunctor]
-  have h' := congrArg (· ≫ eqToHom Y.eq.symm) φ.eq
-  simp only [Category.assoc, eqToHom_trans, eqToHom_refl, Category.comp_id] at h'
-  exact h'
 
 /-- A composable triple of loose arrows in `D₁`. -/
 @[ext]
@@ -235,7 +137,7 @@ theorem ComposableTriple.eqToHom_thd {P Q : ComposableTriple src tgt} (h : P = Q
     (eqToHom h).thd = eqToHom (congrArg ComposableTriple.thd h) := by
   subst h; rfl
 
-end FiberProduct
+end ComposableTriple
 
 end InternalPseudoDoubleCategory
 
@@ -251,18 +153,19 @@ structure InternalPseudoDoubleCategoryData (D₀ : Type u) [Category.{v} D₀]
   tgt : D₁ ⥤ D₀
   /-- The loose unit functor `D₀ ⥤ D₁`. -/
   unit : D₀ ⥤ D₁
-  /-- The loose composition functor `ComposablePair src tgt ⥤ D₁`. -/
-  comp : InternalPseudoDoubleCategory.ComposablePair src tgt ⥤ D₁
+  /-- The loose composition functor, on the category `StrictCategoricalPullback tgt src` of
+  composable pairs of loose arrows. -/
+  comp : StrictCategoricalPullback tgt src ⥤ D₁
   /-- The loose unit on `a` has source `a`: `unit ⋙ src = 𝟭 D₀`. -/
   unit_comp_src : unit ⋙ src = 𝟭 D₀
   /-- The loose unit on `a` has target `a`: `unit ⋙ tgt = 𝟭 D₀`. -/
   unit_comp_tgt : unit ⋙ tgt = 𝟭 D₀
   /-- Strict source equation for `comp`. -/
   comp_comp_src :
-    comp ⋙ src = InternalPseudoDoubleCategory.ComposablePair.fstFunctor src tgt ⋙ src
+    comp ⋙ src = StrictCategoricalPullback.π₁ tgt src ⋙ src
   /-- Strict target equation for `comp`. -/
   comp_comp_tgt :
-    comp ⋙ tgt = InternalPseudoDoubleCategory.ComposablePair.sndFunctor src tgt ⋙ tgt
+    comp ⋙ tgt = StrictCategoricalPullback.π₂ tgt src ⋙ tgt
 
 namespace InternalPseudoDoubleCategoryData
 
@@ -289,12 +192,12 @@ theorem tgt_unit_obj (a : D₀) : I.tgt.obj (I.unit.obj a) = a :=
   Functor.congr_obj I.unit_comp_tgt a
 
 @[simp]
-theorem src_comp_obj (X : ComposablePair I.src I.tgt) :
+theorem src_comp_obj (X : StrictCategoricalPullback I.tgt I.src) :
     I.src.obj (I.comp.obj X) = I.src.obj X.fst :=
   Functor.congr_obj I.comp_comp_src X
 
 @[simp]
-theorem tgt_comp_obj (X : ComposablePair I.src I.tgt) :
+theorem tgt_comp_obj (X : StrictCategoricalPullback I.tgt I.src) :
     I.tgt.obj (I.comp.obj X) = I.tgt.obj X.snd :=
   Functor.congr_obj I.comp_comp_tgt X
 
@@ -309,13 +212,13 @@ theorem tgt_unit_map {a b : D₀} (f : a ⟶ b) :
   Functor.congr_hom I.unit_comp_tgt f
 
 @[simp]
-theorem src_comp_map {X Y : ComposablePair I.src I.tgt} (φ : X ⟶ Y) :
+theorem src_comp_map {X Y : StrictCategoricalPullback I.tgt I.src} (φ : X ⟶ Y) :
     I.src.map (I.comp.map φ) =
       eqToHom (I.src_comp_obj X) ≫ I.src.map φ.fst ≫ eqToHom (I.src_comp_obj Y).symm :=
   Functor.congr_hom I.comp_comp_src φ
 
 @[simp]
-theorem tgt_comp_map {X Y : ComposablePair I.src I.tgt} (φ : X ⟶ Y) :
+theorem tgt_comp_map {X Y : StrictCategoricalPullback I.tgt I.src} (φ : X ⟶ Y) :
     I.tgt.map (I.comp.map φ) =
       eqToHom (I.tgt_comp_obj X) ≫ I.tgt.map φ.snd ≫ eqToHom (I.tgt_comp_obj Y).symm :=
   Functor.congr_hom I.comp_comp_tgt φ
@@ -328,30 +231,28 @@ theorem unit_comp_srcTgt : I.unit ⋙ I.srcTgt = Functor.diag D₀ := by
 
 /-- The functor sending `m : D₁` to the composable pair `(unit (src m), m)`. -/
 @[expose, reducible]
-def leftUnitorPair : D₁ ⥤ ComposablePair I.src I.tgt where
-  obj m := ⟨I.unit.obj (I.src.obj m), m, I.tgt_unit_obj (I.src.obj m)⟩
-  map φ := ⟨I.unit.map (I.src.map φ), φ, by simp⟩
-  map_id _ := ComposablePair.hom_ext (by simp) rfl
-  map_comp _ _ := ComposablePair.hom_ext (by simp) rfl
+def leftUnitorPair : D₁ ⥤ StrictCategoricalPullback I.tgt I.src :=
+  StrictCategoricalPullback.lift (I.src ⋙ I.unit) (𝟭 D₁)
+    (by rw [Functor.assoc, I.unit_comp_tgt, Functor.comp_id, Functor.id_comp])
 
 /-- The functor sending `m : D₁` to the composable pair `(m, unit (tgt m))`. -/
 @[expose, reducible]
-def rightUnitorPair : D₁ ⥤ ComposablePair I.src I.tgt where
-  obj m := ⟨m, I.unit.obj (I.tgt.obj m), (I.src_unit_obj (I.tgt.obj m)).symm⟩
-  map φ := ⟨φ, I.unit.map (I.tgt.map φ), by simp⟩
-  map_id _ := ComposablePair.hom_ext rfl (by simp)
-  map_comp _ _ := ComposablePair.hom_ext rfl (by simp)
+def rightUnitorPair : D₁ ⥤ StrictCategoricalPullback I.tgt I.src :=
+  StrictCategoricalPullback.lift (𝟭 D₁) (I.tgt ⋙ I.unit)
+    (by rw [Functor.assoc, I.unit_comp_src, Functor.comp_id, Functor.id_comp])
 
 /-- The functor associating a composable triple `(m, n, p)` to `(m ⊙ n, p)`. -/
 @[expose, reducible]
-def pairLeft : ComposableTriple I.src I.tgt ⥤ ComposablePair I.src I.tgt where
+def pairLeft : ComposableTriple I.src I.tgt ⥤ StrictCategoricalPullback I.tgt I.src where
   obj X := ⟨I.comp.obj ⟨X.fst, X.snd, X.eq₁₂⟩, X.thd, (I.tgt_comp_obj _).trans X.eq₂₃⟩
   map φ := ⟨I.comp.map ⟨φ.fst, φ.snd, φ.eq₁₂⟩, φ.thd, by simp⟩
-  map_id X := ComposablePair.hom_ext (I.comp.map_id ⟨X.fst, X.snd, X.eq₁₂⟩) rfl
-  map_comp {X Y Z} φ ψ := ComposablePair.hom_ext
+  map_id X := StrictCategoricalPullback.hom_ext (I.comp.map_id ⟨X.fst, X.snd, X.eq₁₂⟩) rfl
+  map_comp {X Y Z} φ ψ := StrictCategoricalPullback.hom_ext
     (I.comp.map_comp
-      (⟨φ.fst, φ.snd, φ.eq₁₂⟩ : ComposablePair.Hom ⟨X.fst, X.snd, X.eq₁₂⟩ ⟨Y.fst, Y.snd, Y.eq₁₂⟩)
-      (⟨ψ.fst, ψ.snd, ψ.eq₁₂⟩ : ComposablePair.Hom ⟨Y.fst, Y.snd, Y.eq₁₂⟩ ⟨Z.fst, Z.snd, Z.eq₁₂⟩))
+      (⟨φ.fst, φ.snd, φ.eq₁₂⟩ :
+        StrictCategoricalPullback.Hom ⟨X.fst, X.snd, X.eq₁₂⟩ ⟨Y.fst, Y.snd, Y.eq₁₂⟩)
+      (⟨ψ.fst, ψ.snd, ψ.eq₁₂⟩ :
+        StrictCategoricalPullback.Hom ⟨Y.fst, Y.snd, Y.eq₁₂⟩ ⟨Z.fst, Z.snd, Z.eq₁₂⟩))
     rfl
 
 /-- Frame compatibility in `D₀` for the morphism action of `pairRight`. -/
@@ -368,15 +269,17 @@ theorem pairRight_map_eq {X Y : ComposableTriple I.src I.tgt} (φ : X ⟶ Y) :
 
 /-- The functor associating a composable triple `(m, n, p)` to `(m, n ⊙ p)`. -/
 @[expose, reducible]
-def pairRight : ComposableTriple I.src I.tgt ⥤ ComposablePair I.src I.tgt where
+def pairRight : ComposableTriple I.src I.tgt ⥤ StrictCategoricalPullback I.tgt I.src where
   obj X := ⟨X.fst, I.comp.obj ⟨X.snd, X.thd, X.eq₂₃⟩,
     X.eq₁₂.trans (I.src_comp_obj ⟨X.snd, X.thd, X.eq₂₃⟩).symm⟩
   map φ := ⟨φ.fst, I.comp.map ⟨φ.snd, φ.thd, φ.eq₂₃⟩, I.pairRight_map_eq φ⟩
-  map_id X := ComposablePair.hom_ext rfl (I.comp.map_id ⟨X.snd, X.thd, X.eq₂₃⟩)
-  map_comp {X Y Z} φ ψ := ComposablePair.hom_ext rfl
+  map_id X := StrictCategoricalPullback.hom_ext rfl (I.comp.map_id ⟨X.snd, X.thd, X.eq₂₃⟩)
+  map_comp {X Y Z} φ ψ := StrictCategoricalPullback.hom_ext rfl
     (I.comp.map_comp
-      (⟨φ.snd, φ.thd, φ.eq₂₃⟩ : ComposablePair.Hom ⟨X.snd, X.thd, X.eq₂₃⟩ ⟨Y.snd, Y.thd, Y.eq₂₃⟩)
-      (⟨ψ.snd, ψ.thd, ψ.eq₂₃⟩ : ComposablePair.Hom ⟨Y.snd, Y.thd, Y.eq₂₃⟩ ⟨Z.snd, Z.thd, Z.eq₂₃⟩))
+      (⟨φ.snd, φ.thd, φ.eq₂₃⟩ :
+        StrictCategoricalPullback.Hom ⟨X.snd, X.thd, X.eq₂₃⟩ ⟨Y.snd, Y.thd, Y.eq₂₃⟩)
+      (⟨ψ.snd, ψ.thd, ψ.eq₂₃⟩ :
+        StrictCategoricalPullback.Hom ⟨Y.snd, Y.thd, Y.eq₂₃⟩ ⟨Z.snd, Z.thd, Z.eq₂₃⟩))
 
 @[simp]
 theorem leftUnitorPair_obj (m : D₁) :
@@ -385,7 +288,7 @@ theorem leftUnitorPair_obj (m : D₁) :
 @[simp]
 theorem leftUnitorPair_map {m n : D₁} (φ : m ⟶ n) :
     I.leftUnitorPair.map φ = ⟨I.unit.map (I.src.map φ), φ, by simp⟩ :=
-  ComposablePair.hom_ext rfl rfl
+  StrictCategoricalPullback.hom_ext rfl rfl
 
 @[simp]
 theorem rightUnitorPair_obj (m : D₁) :
@@ -395,31 +298,31 @@ theorem rightUnitorPair_obj (m : D₁) :
 @[simp]
 theorem rightUnitorPair_map {m n : D₁} (φ : m ⟶ n) :
     I.rightUnitorPair.map φ = ⟨φ, I.unit.map (I.tgt.map φ), by simp⟩ :=
-  ComposablePair.hom_ext rfl rfl
+  StrictCategoricalPullback.hom_ext rfl rfl
 
 @[simp]
 theorem pairLeft_obj (X : ComposableTriple I.src I.tgt) :
     I.pairLeft.obj X =
       ⟨I.comp.obj ⟨X.fst, X.snd, X.eq₁₂⟩, X.thd, (I.tgt_comp_obj _).trans X.eq₂₃⟩ :=
-  ComposablePair.ext rfl rfl
+  StrictCategoricalPullback.ext rfl rfl
 
 @[simp]
 theorem pairLeft_map {X Y : ComposableTriple I.src I.tgt} (φ : X ⟶ Y) :
     I.pairLeft.map φ = ⟨I.comp.map ⟨φ.fst, φ.snd, φ.eq₁₂⟩, φ.thd, by simp⟩ :=
-  ComposablePair.hom_ext rfl rfl
+  StrictCategoricalPullback.hom_ext rfl rfl
 
 @[simp]
 theorem pairRight_obj (X : ComposableTriple I.src I.tgt) :
     I.pairRight.obj X =
       ⟨X.fst, I.comp.obj ⟨X.snd, X.thd, X.eq₂₃⟩,
         X.eq₁₂.trans (I.src_comp_obj ⟨X.snd, X.thd, X.eq₂₃⟩).symm⟩ :=
-  ComposablePair.ext rfl rfl
+  StrictCategoricalPullback.ext rfl rfl
 
 @[simp]
 theorem pairRight_map {X Y : ComposableTriple I.src I.tgt} (φ : X ⟶ Y) :
     I.pairRight.map φ =
       ⟨φ.fst, I.comp.map ⟨φ.snd, φ.thd, φ.eq₂₃⟩, I.pairRight_map_eq φ⟩ :=
-  ComposablePair.hom_ext rfl rfl
+  StrictCategoricalPullback.hom_ext rfl rfl
 
 theorem src_leftUnitorPair_comp_obj (m : D₁) :
     I.src.obj ((I.leftUnitorPair ⋙ I.comp).obj m) = I.src.obj m := by
@@ -448,7 +351,7 @@ theorem tgt_pairLeft_comp_eq_pairRight_comp_obj (X : ComposableTriple I.src I.tg
 /-- The composable triple `(X.fst, unit (tgt X.fst), X.snd)` with middle unit on the target of
 `X.fst`, used in stating the triangle identity. -/
 @[expose, reducible]
-def leftUnitTriple (X : ComposablePair I.src I.tgt) : ComposableTriple I.src I.tgt :=
+def leftUnitTriple (X : StrictCategoricalPullback I.tgt I.src) : ComposableTriple I.src I.tgt :=
   ⟨X.fst, I.unit.obj (I.tgt.obj X.fst), X.snd,
     (I.src_unit_obj _).symm, (I.tgt_unit_obj _).trans X.eq⟩
 
@@ -456,12 +359,12 @@ def leftUnitTriple (X : ComposablePair I.src I.tgt) : ComposableTriple I.src I.t
 `X.snd`; the triangle identity identifies it with `leftUnitTriple X` via
 `leftUnitTriple_eq_rightUnitTriple`. -/
 @[expose, reducible]
-def rightUnitTriple (X : ComposablePair I.src I.tgt) : ComposableTriple I.src I.tgt :=
+def rightUnitTriple (X : StrictCategoricalPullback I.tgt I.src) : ComposableTriple I.src I.tgt :=
   ⟨X.fst, I.unit.obj (I.src.obj X.snd), X.snd,
     X.eq.trans (I.src_unit_obj _).symm, I.tgt_unit_obj _⟩
 
 /-- The two choices of middle unit give equal composable triples. -/
-theorem leftUnitTriple_eq_rightUnitTriple (X : ComposablePair I.src I.tgt) :
+theorem leftUnitTriple_eq_rightUnitTriple (X : StrictCategoricalPullback I.tgt I.src) :
     I.leftUnitTriple X = I.rightUnitTriple X := by
   ext <;> simp [X.eq]
 
@@ -513,7 +416,7 @@ structure InternalPseudoDoubleCategory (D₀ : Type u) [Category.{v} D₀]
     (h₁ : tgt.obj m = src.obj n) (h₂ : tgt.obj n = src.obj p) (h₃ : tgt.obj p = src.obj q),
     comp.map (⟨associator.hom.app ⟨m, n, p, h₁, h₂⟩, 𝟙 q,
         by dsimp only [toInternalPseudoDoubleCategoryData]; simp [tgt_map_associator]⟩ :
-      InternalPseudoDoubleCategory.ComposablePair.Hom
+      StrictCategoricalPullback.Hom
         (toInternalPseudoDoubleCategoryData.pairLeft.obj
           ⟨comp.obj ⟨m, n, h₁⟩, p, q,
             (toInternalPseudoDoubleCategoryData.tgt_comp_obj ⟨m, n, h₁⟩).trans h₂, h₃⟩)
@@ -526,7 +429,7 @@ structure InternalPseudoDoubleCategory (D₀ : Type u) [Category.{v} D₀]
         (toInternalPseudoDoubleCategoryData.tgt_comp_obj ⟨n, p, h₂⟩).trans h₃⟩ ≫
       comp.map (⟨𝟙 m, associator.hom.app ⟨n, p, q, h₂, h₃⟩,
         by dsimp only [toInternalPseudoDoubleCategoryData]; simp [src_map_associator]⟩ :
-      InternalPseudoDoubleCategory.ComposablePair.Hom
+      StrictCategoricalPullback.Hom
         (toInternalPseudoDoubleCategoryData.pairRight.obj
           ⟨m, comp.obj ⟨n, p, h₂⟩, q,
             h₁.trans (toInternalPseudoDoubleCategoryData.src_comp_obj ⟨n, p, h₂⟩).symm,
@@ -539,18 +442,18 @@ structure InternalPseudoDoubleCategory (D₀ : Type u) [Category.{v} D₀]
       associator.hom.app ⟨m, n, comp.obj ⟨p, q, h₃⟩, h₁,
         h₂.trans (toInternalPseudoDoubleCategoryData.src_comp_obj ⟨p, q, h₃⟩).symm⟩
   /-- The triangle identity for `associator`, `leftUnitor`, and `rightUnitor`. -/
-  triangle : ∀ (X : InternalPseudoDoubleCategory.ComposablePair src tgt),
+  triangle : ∀ (X : StrictCategoricalPullback tgt src),
     associator.hom.app (toInternalPseudoDoubleCategoryData.leftUnitTriple X) ≫
       eqToHom (congrArg (toInternalPseudoDoubleCategoryData.pairRight ⋙ comp).obj
         (toInternalPseudoDoubleCategoryData.leftUnitTriple_eq_rightUnitTriple X)) ≫
       comp.map (⟨𝟙 X.fst, leftUnitor.hom.app X.snd,
         by dsimp only [toInternalPseudoDoubleCategoryData]; simp [src_map_leftUnitor]⟩ :
-      InternalPseudoDoubleCategory.ComposablePair.Hom
+      StrictCategoricalPullback.Hom
         (toInternalPseudoDoubleCategoryData.pairRight.obj
           (toInternalPseudoDoubleCategoryData.rightUnitTriple X)) X) =
     comp.map (⟨rightUnitor.hom.app X.fst, 𝟙 X.snd,
         by dsimp only [toInternalPseudoDoubleCategoryData]; simp [tgt_map_rightUnitor]⟩ :
-      InternalPseudoDoubleCategory.ComposablePair.Hom
+      StrictCategoricalPullback.Hom
         (toInternalPseudoDoubleCategoryData.pairLeft.obj
           (toInternalPseudoDoubleCategoryData.leftUnitTriple X)) X)
 

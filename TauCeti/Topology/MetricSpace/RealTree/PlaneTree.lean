@@ -35,7 +35,10 @@ which depend continuously on the function.
   `p_{a C}((2 i - H_i) / (2(n - 1)))`, with `H` the height function; for `n = 1` the time is `0`.
 * `TauCeti.ScaledTree.isometry_toCodedTree`: the map is an isometry.
 * `TauCeti.ScaledTree.exists_dist_toCodedTree_vertex_le`: every point of `T_{a C}` is at distance at
-  most `a` from the image of a vertex.
+  most `a` from the image of a vertex. By `TauCeti.ScaledTree.dist_proj_toCodedTree_vertex_le`, for
+  a time in a given step of the walk this vertex can be either end of the step.
+* `TauCeti.ScaledTree.hausdorffEDist_range_toCodedTree_le`: the image of the vertices is at
+  Hausdorff distance at most `a` from the whole tree.
 * `TauCeti.ghDist_scaledTree_codedTree_le`: the Gromov–Hausdorff distance is at most `a`.
 
 ## References
@@ -52,7 +55,7 @@ which depend continuously on the function.
 
 public noncomputable section
 
-open Set
+open Set unitInterval
 
 namespace TauCeti
 
@@ -132,6 +135,39 @@ theorem exists_dist_toCodedTree_vertex_le (ha : 0 ≤ a) (x : CodedTree (a • t
   rw [toCodedTree_vertex_contourAddresses ha, CodedTree.dist_proj, codingDist_smul ha]
   exact mul_le_of_le_one_right ha hsk
 
+/-- For `a ≥ 0`, a point of the tree coded by `a` times the contour function, given by a time in the
+step `k` of the walk, is at distance at most `a` from the image of a vertex at which this step
+starts or ends. -/
+theorem dist_proj_toCodedTree_vertex_le (ha : 0 ≤ a) {s : I} {k : ℕ}
+    (hs : ((2 * (t.size - 1) : ℕ) : ℝ) * s ∈ Icc (k : ℝ) (k + 1)) {u : TreeVertex t}
+    (hu : t.contourAddr k = u ∨ t.contourAddr (k + 1) = u) :
+    dist (CodedTree.proj (a • t.contourFunction) s) (toCodedTree t ha (vertex t a u)) ≤ a := by
+  have key {j : ℕ} (hj : j ≤ 2 * (t.size - 1)) (hjk : (j : ℝ) ∈ Icc (k : ℝ) (k + 1))
+      (hu : t.contourAddr j = u) :
+      dist (CodedTree.proj (a • t.contourFunction) s) (toCodedTree t ha (vertex t a u)) ≤ a := by
+    rw [PlaneTree.contourAddr_def] at hu
+    obtain rfl : ⟨_, t.contourAddresses_getD_mem_vertices j⟩ = u := Subtype.ext hu
+    rw [toCodedTree_vertex_contourAddresses, CodedTree.dist_proj, codingDist_smul ha]
+    exact mul_le_of_le_one_right ha
+      (t.codingDist_contourFunction_le_one_of_mem_Icc hs (by rwa [PlaneTree.mul_contourTime hj]))
+  have hk : k ≤ 2 * (t.size - 1) := by
+    exact_mod_cast hs.1.trans (mul_le_of_le_one_right (Nat.cast_nonneg _) s.property.2)
+  rcases hu with hu | hu
+  · exact key hk (by simp) hu
+  rcases hk.lt_or_eq with hk' | hk'
+  · exact key hk' (by simp) hu
+  · -- After its last step the walk stays at the root.
+    refine key hk (by simp) (hu ▸ ?_)
+    rw [t.contourAddr_eq_nil_of_le hk'.ge, t.contourAddr_eq_nil_of_le (by omega)]
+
+/-- For `a ≥ 0`, the image of the vertices is at Hausdorff distance at most `a` from the whole tree
+coded by `a` times the contour function. -/
+theorem hausdorffEDist_range_toCodedTree_le (t : PlaneTree α) (ha : 0 ≤ a) :
+    Metric.hausdorffEDist (range (toCodedTree t ha)) univ ≤ ENNReal.ofReal a := by
+  refine Metric.hausdorffEDist_le_of_mem_edist (fun x _ ↦ ⟨x, mem_univ _, by simp⟩) fun x _ ↦ ?_
+  obtain ⟨u, hu⟩ := exists_dist_toCodedTree_vertex_le ha x
+  exact ⟨_, mem_range_self _, by rw [edist_dist]; exact ENNReal.ofReal_le_ofReal hu⟩
+
 end ScaledTree
 
 /-- **A plane tree is close to the tree coded by its contour function**: with edges of length
@@ -140,9 +176,8 @@ function. -/
 theorem ghDist_scaledTree_codedTree_le (t : PlaneTree α) (ha : 0 ≤ a) :
     GromovHausdorff.ghDist (ScaledTree t a) (CodedTree (a • t.contourFunction)) ≤ a := by
   refine (GromovHausdorff.ghDist_le_hausdorffDist (ScaledTree.isometry_toCodedTree t ha)
-    isometry_id).trans (Metric.hausdorffDist_le_of_mem_dist ha (fun x _ ↦ ?_) fun x _ ↦ ?_)
-  · exact ⟨x, by simp, by simpa using ha⟩
-  · obtain ⟨u, hu⟩ := ScaledTree.exists_dist_toCodedTree_vertex_le ha x
-    exact ⟨_, mem_range_self _, hu⟩
+    isometry_id).trans ?_
+  rw [range_id, Metric.hausdorffDist]
+  exact ENNReal.toReal_le_of_le_ofReal ha (ScaledTree.hausdorffEDist_range_toCodedTree_le t ha)
 
 end TauCeti

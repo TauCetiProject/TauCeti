@@ -48,7 +48,8 @@ under the integral sign under the usual domination hypothesis.
 * `MeasureTheory.Integrable.fourierChar_smul`: an integrable function times a measurable phase
   `𝐞 (φ ξ)` is integrable.
 * `TauCeti.enorm_fourier_apply_le_eLpNorm_one`, `TauCeti.eLpNorm_fourier_top_le`:
-  `‖𝓕 f w‖ₑ ≤ ‖f‖₁` and `‖𝓕 f‖_∞ ≤ ‖f‖₁`.
+  `‖𝓕 f w‖ₑ ≤ ‖f‖₁` and `‖𝓕 f‖_∞ ≤ ‖f‖₁`; `MeasureTheory.Integrable.memLp_fourier_top`: so the
+  Fourier transform of an integrable function is in `L^∞`.
 * `ContinuousAt.enorm_sub_fourierInv_apply_le_eLpNorm_sub`: if `u` is continuous at `x` and
   almost everywhere `𝓕⁻ v`, then `‖u x - 𝓕⁻ g x‖ₑ ≤ ‖v - g‖₁`.
 * `TauCeti.fourierInv_apply_eq_zero_of_tendsto_eLpNorm_sub`: vanishing at a point of functions
@@ -284,6 +285,12 @@ theorem eLpNorm_fourier_top_le (f : V → E) : eLpNorm (𝓕 f) ∞ volume ≤ e
         ((memLp_iff_eLpNorm_of_ne_zero one_ne_zero).2 (lt_top_iff_ne_top.2 h)))
     rw [h]
     exact le_top
+
+/-- The Fourier transform of an integrable function is in `L^∞`. -/
+theorem _root_.MeasureTheory.Integrable.memLp_fourier_top {f : V → E} (hf : Integrable f) :
+    MemLp (𝓕 f) ∞ volume :=
+  (memLp_iff_eLpNorm_of_ne_zero ENNReal.top_ne_zero).2
+    ((eLpNorm_fourier_top_le f).trans_lt (memLp_one_iff_integrable.2 hf).eLpNorm_lt_top)
 
 /-- **The value at a point is controlled by the Fourier data.** If `u` is continuous at `x` and
 almost everywhere the inverse Fourier transform of `v`, then for every `g`,

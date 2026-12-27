@@ -254,9 +254,7 @@ private theorem associated_root_sub_cyclotomicTransition_root_pow_totient_int (h
       exact subsingleton_adjoinRoot_cyclotomic_zero ℤ
     exact ⟨1, Subsingleton.elim _ _⟩
   have : Fact p.Prime := ⟨hp⟩
-  have hpm : p * m ≠ 0 := mul_ne_zero hp.ne_zero hm
-  have : IsDomain (AdjoinRoot (cyclotomic (p * m) ℤ)) :=
-    isDomain_of_prime (cyclotomic.irreducible (Nat.pos_of_ne_zero hpm)).prime
+  have : NeZero (p * m) := ⟨mul_ne_zero hp.ne_zero hm⟩
   obtain ⟨α, β, hα, hroot, htrans⟩ := exists_root_eq_mul_and_cyclotomicTransition_root_eq hp hm
   -- The difference is the unit `ζ_{p m}` times `1 - α ^ (p - 1)`, and `α ^ (p - 1)` is again a
   -- primitive `p ^ (k + 1)`-th root of unity in the domain `ℤ[X]/Φ_{p m}`.
@@ -266,13 +264,11 @@ private theorem associated_root_sub_cyclotomicTransition_root_pow_totient_int (h
     have hαp : α ^ p = α * α ^ (p - 1) := by rw [← pow_succ', Nat.sub_add_cancel hp.one_le]
     rw [htrans, hroot, hαp]
     ring
-  have hunit : IsUnit (root (cyclotomic (p * m) ℤ)) :=
-    IsUnit.of_pow_eq_one (root_adjoinRoot_cyclotomic_pow_eq_one ℤ (p * m)) hpm
   have hprim : IsPrimitiveRoot (α ^ (p - 1)) (p ^ (m.factorization p + 1)) :=
     hα.pow_of_coprime _
       (((Nat.coprime_self_sub_left hp.one_le).mpr (Nat.coprime_one_left p)).pow_right _)
   rw [hc, mul_pow, ← neg_sub]
-  exact (associated_unit_mul_left _ _ (hunit.pow _)).trans
+  exact (associated_unit_mul_left _ _ ((isUnit_root_adjoinRoot_cyclotomic ℤ (p * m)).pow _)).trans
     ((Associated.refl _).neg_left.pow_pow.trans hprim.associated_sub_one_pow_totient_prime_pow)
 
 variable (B)

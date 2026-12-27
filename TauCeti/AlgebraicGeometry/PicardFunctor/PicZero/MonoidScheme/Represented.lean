@@ -146,7 +146,7 @@ morphism's rigidified class. -/
 @[simp↓]
 theorem mk_pullback_rigidifiedPicardZeroUniversalBundle {T : Over S} (a : T ⟶ P) :
     RigidifiedLineBundleClass.mk (RigidifiedLineBundle.pullback
-      (baseChangeSection_comp_pullback_map G.hom η[G].left _ a)
+      (baseChangeSection_comp_baseChangeMap G.hom η[G].left _ a)
       (rigidifiedPicardZeroUniversalBundle hP)) =
       (rigidifiedPicardZeroFunctorι G).app (op T) (hP.homEquiv' a) :=
   hP.mk_pullback_universalRigidifiedLineBundle
@@ -157,10 +157,38 @@ the parameter morphism. -/
 @[simp↓]
 theorem pullback_mk_rigidifiedPicardZeroUniversalBundle {T : Over S} (a : T ⟶ P) :
     RigidifiedLineBundleClass.pullback
-      (baseChangeSection_comp_pullback_map G.hom η[G].left _ a)
+      (baseChangeSection_comp_baseChangeMap G.hom η[G].left _ a)
       (RigidifiedLineBundleClass.mk hP.rigidifiedPicardZeroUniversalBundle) =
       (rigidifiedPicardZeroFunctorι G).app (op T) (hP.homEquiv' a) := by
   rw [RigidifiedLineBundleClass.pullback_mk, mk_pullback_rigidifiedPicardZeroUniversalBundle]
+
+/-- Pulling the universal family back on the scheme factor realizes pullback of its
+rigidified class along the pointed morphism. -/
+theorem mk_pullback_rigidifiedPicardZeroUniversalBundle_of_pointed {X : Scheme.{u}}
+    {p : X ⟶ S} {x₀ : S ⟶ X} (hx₀ : x₀ ≫ p = 𝟙 S)
+    (g : Over.mk p ⟶ G) (hg : x₀ ≫ g.left = η[G].left) :
+    RigidifiedLineBundleClass.mk (RigidifiedLineBundle.pullback
+      ((baseChangeSection_comp_whiskerLeft_left hx₀ (η[G].w.trans Over.tensorUnit_hom) g hg P).trans
+        (Category.id_comp _).symm) hP.rigidifiedPicardZeroUniversalBundle) =
+      (rigidifiedPicardFunctorPullback hx₀ (η[G].w.trans Over.tensorUnit_hom) g hg).app (op P)
+        ((rigidifiedPicardZeroFunctorι G).app (op P) (hP.homEquiv' (𝟙 P))) := by
+  rw [← rigidifiedPicardFunctorPullback_app_mk hx₀ (η[G].w.trans Over.tensorUnit_hom)
+    g hg (op P), hP.mk_rigidifiedPicardZeroUniversalBundle]
+
+/-- If pulling the universal bundle back along `a` recovers `L` as a rigidified line bundle,
+then a parameter `d` recovers `L` exactly when `d = a`. -/
+theorem eq_iff_nonempty_rigidifiedIso_pullback_rigidifiedPicardZeroUniversalBundle
+    {T : Over S} {L : RigidifiedLineBundle (baseChangeSection G.hom η[G].left
+      (η[G].w.trans Over.tensorUnit_hom) T)} {a : T ⟶ P}
+    (ha : Nonempty (RigidifiedIso (RigidifiedLineBundle.pullback
+      (baseChangeSection_comp_baseChangeMap G.hom η[G].left _ a)
+      hP.rigidifiedPicardZeroUniversalBundle) L)) (d : T ⟶ P) :
+    d = a ↔ Nonempty (RigidifiedIso (RigidifiedLineBundle.pullback
+      (baseChangeSection_comp_baseChangeMap G.hom η[G].left _ d)
+      hP.rigidifiedPicardZeroUniversalBundle) L) :=
+  hP.eq_iff_nonempty_rigidifiedIso_pullback_universalRigidifiedLineBundle
+    (Functor.whiskerRight (rigidifiedPicardZeroFunctorι G) (forget CommGrpCat))
+    (rigidifiedPicardZeroFunctorι_app_injective G (op T)) ha d
 
 variable (hQ : (rigidifiedPicardZeroFunctor H ⋙ forget CommGrpCat).RepresentableBy Q)
   (f : G ⟶ H) [IsMonHom f]
@@ -174,24 +202,12 @@ theorem
         (η[H].w.trans Over.tensorUnit_hom) f (Over.one_hom_left f) Q).trans
         (Category.id_comp _).symm) (rigidifiedPicardZeroUniversalBundle hQ)) =
     RigidifiedLineBundleClass.mk (RigidifiedLineBundle.pullback
-      (baseChangeSection_comp_pullback_map G.hom η[G].left (η[G].w.trans Over.tensorUnit_hom)
+      (baseChangeSection_comp_baseChangeMap G.hom η[G].left (η[G].w.trans Over.tensorUnit_hom)
         (rigidifiedPicardZeroPullbackMap hP hQ f)) (rigidifiedPicardZeroUniversalBundle hP)) := by
-  rw [mk_pullback_rigidifiedPicardZeroUniversalBundle]
-  let universal := hQ.homEquiv' (𝟙 Q)
-  let pullback := rigidifiedPicardFunctorPullback (η[G].w.trans Over.tensorUnit_hom)
-    (η[H].w.trans Over.tensorUnit_hom) f (Over.one_hom_left f)
-  have hsource : (rigidifiedPicardZeroFunctorι H).app (op Q) universal =
-      RigidifiedLineBundleClass.mk (rigidifiedPicardZeroUniversalBundle hQ) :=
-    (mk_rigidifiedPicardZeroUniversalBundle hQ).symm
-  calc
-    _ = pullback.app (op Q) ((rigidifiedPicardZeroFunctorι H).app (op Q) universal) := by
-      refine (RigidifiedLineBundleClass.pullback_mk _ _).symm.trans ?_
-      exact (rigidifiedPicardFunctorPullback_app_apply _ _ f _ (op Q) _).symm.trans
-        (congrArg (fun a ↦ pullback.app (op Q) a) hsource.symm)
-    _ = (rigidifiedPicardZeroFunctorι G).app (op Q)
-        ((rigidifiedPicardZeroFunctorPullback f).app (op Q) universal) :=
-      (f.rigidifiedPicardZeroFunctorPullback_ι_app (op Q) universal).symm
-    _ = _ := by rw [homEquiv'_rigidifiedPicardZeroPullbackMap]
+  rw [mk_pullback_rigidifiedPicardZeroUniversalBundle, homEquiv'_rigidifiedPicardZeroPullbackMap]
+  exact (hQ.mk_pullback_rigidifiedPicardZeroUniversalBundle_of_pointed
+    (η[G].w.trans Over.tensorUnit_hom) f (Over.one_hom_left f)).trans
+      (f.rigidifiedPicardZeroFunctorPullback_ι_app (op Q) (hQ.homEquiv' (𝟙 Q))).symm
 
 /-- The two pullbacks of the universal family are isomorphic by a map carrying the first
 trivialization along the unit section to the second. -/
@@ -201,7 +217,7 @@ theorem exists_iso_pullback_rigidifiedPicardZeroUniversalBundle :
         (η[H].w.trans Over.tensorUnit_hom) f (Over.one_hom_left f) Q).trans
         (Category.id_comp _).symm) (rigidifiedPicardZeroUniversalBundle hQ)
     let B := RigidifiedLineBundle.pullback
-      (baseChangeSection_comp_pullback_map G.hom η[G].left (η[G].w.trans Over.tensorUnit_hom)
+      (baseChangeSection_comp_baseChangeMap G.hom η[G].left (η[G].w.trans Over.tensorUnit_hom)
         (rigidifiedPicardZeroPullbackMap hP hQ f)) (rigidifiedPicardZeroUniversalBundle hP)
     Nonempty (RigidifiedIso A B) :=
   RigidifiedLineBundleClass.mk_eq_mk_iff.mp
@@ -216,21 +232,15 @@ theorem eq_rigidifiedPicardZeroPullbackMap_iff (d : Q ⟶ P) :
         (η[H].w.trans Over.tensorUnit_hom) f (Over.one_hom_left f) Q).trans
         (Category.id_comp _).symm) hQ.rigidifiedPicardZeroUniversalBundle
     let B := RigidifiedLineBundle.pullback
-      (baseChangeSection_comp_pullback_map G.hom η[G].left (η[G].w.trans Over.tensorUnit_hom) d)
+      (baseChangeSection_comp_baseChangeMap G.hom η[G].left (η[G].w.trans Over.tensorUnit_hom) d)
       hP.rigidifiedPicardZeroUniversalBundle
-    Nonempty (RigidifiedIso A B) := by
-  constructor
-  · rintro rfl
-    exact hP.exists_iso_pullback_rigidifiedPicardZeroUniversalBundle hQ f
-  · intro hIso
-    have h := RigidifiedLineBundleClass.mk_eq_mk_iff.mpr hIso
-    have hc :=
-      mk_pullback_rigidifiedPicardZeroUniversalBundle_eq_mk_pullback_rigidifiedPicardZeroPullbackMap
-        hP hQ f
-    have hclasses := h.symm.trans hc
-    rw [mk_pullback_rigidifiedPicardZeroUniversalBundle,
-      mk_pullback_rigidifiedPicardZeroUniversalBundle] at hclasses
-    exact hP.homEquiv'.injective (rigidifiedPicardZeroFunctorι_app_injective G (op Q) hclasses)
+    Nonempty (RigidifiedIso A B) :=
+  hP.eq_iff_nonempty_rigidifiedIso_pullback
+    (Functor.whiskerRight (rigidifiedPicardZeroFunctorι G) (forget CommGrpCat))
+    (rigidifiedPicardZeroFunctorι_app_injective G (op Q))
+    hP.mk_pullback_rigidifiedPicardZeroUniversalBundle
+    (mk_pullback_rigidifiedPicardZeroUniversalBundle_eq_mk_pullback_rigidifiedPicardZeroPullbackMap
+      hP hQ f) d
 
 end NormalizedFamilies
 

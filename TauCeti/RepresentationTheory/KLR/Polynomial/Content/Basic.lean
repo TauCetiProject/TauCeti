@@ -19,9 +19,11 @@ simultaneous permutation of the variables and the sequence labels.
 
 Evaluation at any sequence identifies these invariants with the polynomials invariant under
 its Young subgroup. The polynomial module is finite free over this invariant algebra, of rank
-`ν.degree!` over a nonzero coefficient ring. This is the polynomial factor in the freeness of
-the quiver Hecke algebra over its centre. Colours may be infinite, and the coefficient ring
-may have zero divisors.
+`ν.degree!` over a nonzero coefficient ring. It has a basis of monomials, each in a single
+summand, whose generating function of colour-weighted degrees per sequence is the product of the
+q-factorials of the colour multiplicities. This is the polynomial factor in the freeness of
+the quiver Hecke algebra over its centre and in its graded rank. Colours may be infinite, and
+the coefficient ring may have zero divisors.
 
 The construction reuses `TauCeti.KLR.evalFiberInvariants_surjective` for arbitrary polynomial
 families and `TauCeti.finrank_permInvariants_fiberSubgroup` for Young-subgroup invariants.
@@ -46,6 +48,8 @@ noncomputable section
 namespace TauCeti.KLR
 
 open _root_.MvPolynomial TauCeti.MvPolynomial Module BraidGroup
+
+universe u
 
 variable {I k : Type*} {ν : I →₀ ℕ}
 
@@ -193,6 +197,10 @@ private def contentPolynomialEquiv (i : Seq ν) :
         (mem_contentPolynomialInvariants.mp c.property) (toSequence i j) i
     simp [Subalgebra.smul_def, hc, rename_rename]
 
+private theorem contentPolynomialEquiv_symm_apply (i : Seq ν)
+    (f : Seq ν → MvPolynomial (Fin ν.degree) k) (j : Seq ν) :
+    (contentPolynomialEquiv i).symm f j = rename (toSequence i j) (f j) := (rfl)
+
 variable (ν k)
 
 /-- Fixed-content polynomial families form a free module over their invariant algebra. -/
@@ -230,6 +238,61 @@ theorem finrank_contentPolynomialInvariants [Nontrivial k] :
   simp only [← Nat.card_eq_fintype_card, Nat.card_congr (Equiv.Set.univ (Seq ν)),
     Nat.card_perm, Nat.card_fin] at h
   rwa [Nat.card_congr e] at h
+
+variable (ν k) in
+/-- **Graded rank of the fixed-content polynomial families over the invariant families.** The
+polynomial module `Pol(ν) = ⊕_(j ∈ Seq ν) k[y₁, …, yₙ] e(j)` has a basis over the invariant
+families consisting of monomials `y ^ e(j, c)` placed in a single summand `j`. For weights `t`
+attached to the colours, the weights `∏ r, t (j r) ^ e(j, c) r` of the basis monomials of the
+summand `j` sum to `∏_y [ν y]_(t y)!`, the product of the q-factorials of the colour
+multiplicities. When the variable `y_r` of the summand `j` has degree `2 d_(j r)`, the basis
+monomials are homogeneous, and for `t y = q ^ (2 d_y)` the right side, summed over `j`, is the
+graded rank of `Pol(ν)` over the invariant families, over a nonzero ring. -/
+theorem exists_basis_contentPolynomialInvariants_eq_single_prod_X_pow [DecidableEq I] :
+    ∃ (κ : Type) (_ : Fintype κ)
+      (b : Basis (Seq ν × κ) (contentPolynomialInvariants ν k)
+        (Seq ν → MvPolynomial (Fin ν.degree) k))
+      (e : Seq ν × κ → Fin ν.degree → ℕ),
+      (∀ x, b x = Pi.single x.1 (∏ r, X r ^ e x r)) ∧
+      ∀ (S : Type u) [CommSemiring S] (t : I → S) (j : Seq ν),
+        ∑ c, ∏ r, t (j r) ^ e (j, c) r = ν.prod fun y m => qFactorial (t y) m := by
+  let i : Seq ν := Classical.choice inferInstance
+  -- The colours of `i`, valued in the finite support of `ν`.
+  let i' : Fin ν.degree → ν.support := fun r => ⟨i r, i.apply_mem_support r⟩
+  obtain ⟨κ, _, b₀, e₀, hb₀, hgen⟩ := exists_basis_permInvariants_fiberSubgroup_eq_prod_X_pow.{u}
+    k i'
+  have hG : permInvariants k (fiberSubgroup i') =
+      permInvariants k (fiberSubgroup (i : Fin ν.degree → I)) :=
+    congrArg (permInvariants k) (fiberSubgroup_comp_of_injective Subtype.val_injective i').symm
+  let b₁ := b₀.mapCoeffs (Subalgebra.equivOfEq _ _ hG).toRingEquiv fun _ _ => by
+    simp [Subalgebra.smul_def]
+  let b := ((Pi.basis fun _ : Seq ν => b₁).mapₛₗ (contentPolynomialEquiv i).symm).reindex
+    (Equiv.sigmaEquivProd _ _)
+  refine ⟨κ, inferInstance, b, fun x r => e₀ x.2 ((toSequence i x.1).symm r), fun x => ?_,
+    fun S _ t j => ?_⟩
+  · obtain ⟨j₀, c⟩ := x
+    simp only [b, Basis.reindex_apply, Basis.mapₛₗ_apply, Pi.basis_apply,
+      Equiv.sigmaEquivProd_symm_apply]
+    funext j
+    rw [contentPolynomialEquiv_symm_apply,
+      Pi.apply_single (fun j => rename (R := k) (toSequence i j)) (fun _ => map_zero _)]
+    congr 1
+    rw [show b₁ c = b₀ c from b₀.mapCoeffs_apply _ _ c, hb₀, map_prod]
+    conv_rhs => rw [← Equiv.prod_comp (toSequence i j₀)]
+    simp
+  · -- Reindex the strands along a permutation taking `i` to `j`.
+    have hj (c : κ) : ∏ r, t (j r) ^ e₀ c ((toSequence i j).symm r) =
+        ∏ s, t (i' s) ^ e₀ c s := by
+      rw [← Equiv.prod_comp (toSequence i j)]
+      refine Finset.prod_congr rfl fun s _ => ?_
+      have hjr : j ((toSequence i j) s) = i s := by
+        simpa using (congrArg (fun l : Seq ν => l (toSequence i j s)) (toSequence_smul i j)).symm
+      simp [hjr, i']
+    simp only [hj, hgen S fun y => t y, sum_pow_sum_artinExponent]
+    rw [Finsupp.prod, ← Finset.prod_coe_sort ν.support]
+    refine Finset.prod_congr rfl fun y _ => congrArg _ ?_
+    rw [Nat.card_eq_fintype_card, Fintype.card_subtype, ← i.card_filter_apply_eq y]
+    simp [i', Subtype.ext_iff]
 
 end Freeness
 

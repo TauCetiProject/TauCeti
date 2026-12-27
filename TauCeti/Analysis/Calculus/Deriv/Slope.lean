@@ -24,6 +24,11 @@ that derivative after removing the base point from the filter. This applies to t
 modules, including seminormed spaces where distinct points can have zero distance, and supplies
 the difference-quotient limit used to identify metric speed with the norm of a derivative.
 
+More generally, along any filter of pairs the slopes between two distinct points converge to the
+derivative along that filter. At a point of strict differentiability this says that the slope of
+`f` between two distinct points tends to `f'` as both points tend to `x`; this is the limit of the
+difference quotients used by the secant method.
+
 Sampling these slopes along `x + t / n` gives the sequential form: if `f` has derivative `f'` at
 `x`, then `n • (f (x + t / n) - f x)` tends to `t • f'`. The scalar field has characteristic
 zero and continuous nonnegative-rational scalar multiplication, so that `t / n` tends to zero;
@@ -65,7 +70,11 @@ at `x`.
 
 ## Main results
 
+* `HasDerivAtFilter.tendsto_slope_snd_fst`: slopes between two distinct points converge to the
+  derivative along a filter of pairs.
 * `HasDerivAtFilter.tendsto_slope`: slopes converge to the derivative away from the base point.
+* `HasStrictDerivAt.tendsto_slope`: at a point of strict differentiability, slopes between two
+  distinct nearby points converge to the derivative.
 * `HasDerivAt.tendsto_nsmul_sub_add_div`: `n • (f (x + t / n) - f x)` tends to `t • f'`.
 * `HasDerivWithinAt.eventually_nhdsGT_lt_of_pos`,
   `HasDerivWithinAt.eventually_nhdsLT_lt_of_pos`: a positive right (left) derivative at `a`
@@ -99,6 +108,19 @@ public section
 
 open Filter Set Topology
 
+/-- The slopes of a function with a derivative along a filter `L` of pairs converge to that
+derivative along `L` restricted to pairs of distinct points. -/
+theorem HasDerivAtFilter.tendsto_slope_snd_fst {𝕜 E : Type*} [NontriviallyNormedField 𝕜]
+    [AddCommGroup E] [Module 𝕜 E] [TopologicalSpace E] [SeparatelyContinuousAdd E]
+    [ContinuousSMul 𝕜 E]
+    {γ : 𝕜 → E} {v : E} {L : Filter (𝕜 × 𝕜)} (h : HasDerivAtFilter γ v L) :
+    Tendsto (fun p : 𝕜 × 𝕜 ↦ slope γ p.2 p.1) (L ⊓ 𝓟 {p | p.1 ≠ p.2}) (𝓝 v) := by
+  have hlim := h.hasFDerivAtFilter.isLittleOTVS.tendsto_inv_smul
+  have hlim' := (hlim.mono_left (inf_le_left (a := L) (b := 𝓟 {p | p.1 ≠ p.2}))).add_const v
+  simp only [zero_add] at hlim'
+  refine hlim'.congr' <| eventually_inf_principal.2 <| Eventually.of_forall fun p hp ↦ ?_
+  simp [slope_def_module, smul_sub, inv_smul_smul₀ (sub_ne_zero.2 hp)]
+
 /-- The slopes of a function with a derivative along a filter converge to that derivative away
 from the base point. -/
 theorem HasDerivAtFilter.tendsto_slope {𝕜 E : Type*} [NontriviallyNormedField 𝕜]
@@ -106,13 +128,19 @@ theorem HasDerivAtFilter.tendsto_slope {𝕜 E : Type*} [NontriviallyNormedField
     [ContinuousSMul 𝕜 E]
     {γ : 𝕜 → E} {v : E} {t : 𝕜} {L : Filter 𝕜}
     (h : HasDerivAtFilter γ v (L ×ˢ pure t)) :
-    Tendsto (slope γ t) (L ⊓ 𝓟 {t}ᶜ) (𝓝 v) := by
-  have hlim := (h.hasFDerivAtFilter.isLittleOTVS.comp_tendsto
-    (tendsto_id.prodMk (Filter.tendsto_const_pure (b := t)))).tendsto_inv_smul
-  have hlim' := (hlim.mono_left (inf_le_left (a := L) (b := 𝓟 {t}ᶜ))).add_const v
-  simp only [zero_add] at hlim'
-  refine hlim'.congr' <| eventually_inf_principal.2 <| Eventually.of_forall fun s hs ↦ ?_
-  simp [slope_def_module, smul_sub, inv_smul_smul₀ (sub_ne_zero.2 hs)]
+    Tendsto (slope γ t) (L ⊓ 𝓟 {t}ᶜ) (𝓝 v) :=
+  h.tendsto_slope_snd_fst.comp <| (tendsto_id.prodMk (tendsto_const_pure (b := t))).inf <|
+    tendsto_principal_principal.2 fun _ hs ↦ hs
+
+/-- **Slopes at a point of strict differentiability.** If `f` has strict derivative `f'` at `x`,
+then the slope of `f` between two distinct points tends to `f'` as both points tend to `x`. For
+instance the difference quotients `(f b_k - f a_k) / (b_k - a_k)` of the secant method tend to
+`f'` whenever `a_k ≠ b_k` and both sequences tend to `x`. -/
+theorem HasStrictDerivAt.tendsto_slope {𝕜 E : Type*} [NontriviallyNormedField 𝕜]
+    [AddCommGroup E] [Module 𝕜 E] [TopologicalSpace E] [SeparatelyContinuousAdd E]
+    [ContinuousSMul 𝕜 E] {f : 𝕜 → E} {f' : E} {x : 𝕜} (h : HasStrictDerivAt f f' x) :
+    Tendsto (fun p : 𝕜 × 𝕜 ↦ slope f p.1 p.2) (𝓝 (x, x) ⊓ 𝓟 {p | p.1 ≠ p.2}) (𝓝 f') := by
+  simpa only [slope_comm f] using HasDerivAtFilter.tendsto_slope_snd_fst h
 
 /-- If `f` has derivative `f'` at `x`, then the rescaled increments `n • (f (x + t / n) - f x)`
 tend to `t • f'` as `n → ∞`. -/
