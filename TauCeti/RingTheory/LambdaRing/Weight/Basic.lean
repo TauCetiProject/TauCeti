@@ -92,11 +92,15 @@ ignored. -/
 def adamsWeightSpace (ψ : ℕ → A →+ A) (i : ℕ) : Submodule ℚ (ℚ ⊗[ℤ] A) :=
   ⨅ (k : ℕ) (_ : k ≠ 0), eigenspace ((ψ k).toIntLinearMap.baseChange ℚ) ((k : ℚ) ^ i)
 
+theorem adamsWeightSpace_def (ψ : ℕ → A →+ A) (i : ℕ) : adamsWeightSpace ψ i =
+    ⨅ (k : ℕ) (_ : k ≠ 0), eigenspace ((ψ k).toIntLinearMap.baseChange ℚ) ((k : ℚ) ^ i) :=
+  (rfl)
+
 variable {ψ : ℕ → A →+ A} {ψ' : ℕ → B →+ B} {i j k n : ℕ}
 
 theorem mem_adamsWeightSpace_iff {x : ℚ ⊗[ℤ] A} : x ∈ adamsWeightSpace ψ i ↔
     ∀ k : ℕ, k ≠ 0 → (ψ k).toIntLinearMap.baseChange ℚ x = (k : ℚ) ^ i • x := by
-  simp [adamsWeightSpace, Submodule.mem_iInf]
+  simp [adamsWeightSpace_def, Submodule.mem_iInf]
 
 /-- If `ψᵏ a = kⁱ a` for every `k ≥ 1`, then `q ⊗ a` has weight `i`. -/
 theorem tmul_mem_adamsWeightSpace (q : ℚ) {a : A} (ha : ∀ k ≠ 0, ψ k a = k ^ i • a) :
@@ -115,8 +119,9 @@ theorem adamsWeightSpace_eq_top (h : ∀ k ≠ 0, ∀ a, ψ k a = k ^ i • a) :
     | add x y hx hy => exact add_mem hx hy
 
 theorem adamsWeightSpace_le_eigenspace (hk : k ≠ 0) (i : ℕ) :
-    adamsWeightSpace ψ i ≤ eigenspace ((ψ k).toIntLinearMap.baseChange ℚ) ((k : ℚ) ^ i) :=
-  iInf₂_le k hk
+    adamsWeightSpace ψ i ≤ eigenspace ((ψ k).toIntLinearMap.baseChange ℚ) ((k : ℚ) ^ i) := by
+  rw [adamsWeightSpace_def]
+  exact iInf₂_le k hk
 
 private theorem injective_natCast_pow (hk : 2 ≤ k) :
     Function.Injective fun i : ℕ ↦ (k : ℚ) ^ i :=
@@ -155,7 +160,7 @@ theorem comap_adamsWeightSpace (hinj : Function.Injective f) (i : ℕ) :
   have hinj' : Function.Injective (f.toIntLinearMap.baseChange ℚ) := by
     simpa only [← LinearMap.baseChange_eq_lTensor] using
       Module.Flat.lTensor_preserves_injective_linearMap (M := ℚ) f.toIntLinearMap hinj
-  simp only [adamsWeightSpace, Submodule.comap_iInf]
+  simp only [adamsWeightSpace_def, Submodule.comap_iInf]
   exact iInf_congr fun k ↦ iInf_congr fun hk ↦
     (genEigenspace_eq_comap_of_intertwine hinj' (baseChange_apply_comm hf hk) _ 1).symm
 
@@ -341,7 +346,9 @@ theorem eigenspace_eq_adamsWeightSpace (hk : 2 ≤ k) (i : ℕ) :
   have hk0 : k ≠ 0 := by omega
   have hu {i j : ℕ} (hij : i ≠ j) : IsUnit ((k : ℚ) ^ i - (k : ℚ) ^ j) :=
     (sub_ne_zero.2 ((injective_natCast_pow hk).ne hij)).isUnit
-  refine le_antisymm (le_iInf₂ fun l hl ↦ ?_) (adamsWeightSpace_le_eigenspace hk0 i)
+  refine le_antisymm ?_ (adamsWeightSpace_le_eigenspace hk0 i)
+  rw [adamsWeightSpace_def ψ i]
+  refine le_iInf₂ fun l hl ↦ ?_
   -- enlarge `b` so that `i < b`
   have hb' : ∀ x ∈ F (b + i + 1), IsOfFinAddOrder x := fun x hx ↦
     hb x (h.antitone (by omega) hx)
