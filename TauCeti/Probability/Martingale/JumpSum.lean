@@ -10,7 +10,7 @@ public import Mathlib.Topology.Order.Cadlag
 public import Mathlib.Topology.Order.LeftRightLim
 import TauCeti.MeasureTheory.Function.LpSeminorm.Lintegral
 import TauCeti.Probability.Martingale.Difference.Hilbert
-import TauCeti.Probability.Process.JumpSum
+import TauCeti.Probability.Process.Jump.Sum
 import TauCeti.Topology.Order.LeftRight
 
 /-!

@@ -7,6 +7,7 @@ module
 
 public import TauCeti.MeasureTheory.Group.Convolution.Subadditive
 import Mathlib.Analysis.Subadditive
+import TauCeti.Analysis.SpecificLimits.Basic
 
 /-!
 # The speed of a random walk
@@ -33,6 +34,9 @@ The subadditivity of the expected lengths comes from
 * `MeasureTheory.Measure.tendsto_integral_div_walkSpeed`: `E ℓ(X_n) / n → l(μ, ℓ)`.
 * `MeasureTheory.Measure.walkSpeed_le_div`, `MeasureTheory.Measure.le_walkSpeed_iff`: the speed is
   the greatest lower bound of `E ℓ(X_n) / n` over `n ≠ 0`.
+* `MeasureTheory.Measure.walkSpeed_mul_le_integral`,
+  `MeasureTheory.Measure.exists_integral_mconvolutionPower_le_mul_add`: linear bounds at every time
+  `n`, namely `l(μ, ℓ) n ≤ E ℓ(X_n)`, and `E ℓ(X_n) ≤ η n + C` for each `η > l(μ, ℓ)`.
 * `MeasureTheory.Measure.walkSpeed_nonneg`, `MeasureTheory.Measure.walkSpeed_le_integral`:
   `0 ≤ l(μ, ℓ) ≤ ∫ ℓ ∂μ`.
 
@@ -87,6 +91,14 @@ theorem walkSpeed_le_div (hℓ0 : ∀ x, 0 ≤ ℓ x) {n : ℕ} (hn : n ≠ 0) :
   rw [Nat.cast_succ]
   exact ciInf_le ⟨0, by rintro _ ⟨k, rfl⟩; exact div_nonneg (integral_nonneg hℓ0) (by positivity)⟩ m
 
+/-- For a nonnegative length, the expected length at every time `n` is at least `n` times the
+speed. -/
+theorem walkSpeed_mul_le_integral (hℓ0 : ∀ x, 0 ≤ ℓ x) (n : ℕ) :
+    μ.walkSpeed ℓ * n ≤ ∫ x, ℓ x ∂μ.mconvolutionPower n := by
+  rcases Nat.eq_zero_or_pos n with rfl | hn
+  · simpa using integral_nonneg (μ := μ.mconvolutionPower 0) hℓ0
+  · exact (le_div_iff₀ (Nat.cast_pos.2 hn)).1 (walkSpeed_le_div hℓ0 hn.ne')
+
 /-- For a nonnegative length, `c` is at most the speed exactly when it is at most the expected
 length at every time `n ≠ 0` divided by `n`. -/
 theorem le_walkSpeed_iff (hℓ0 : ∀ x, 0 ≤ ℓ x) {c : ℝ} :
@@ -127,6 +139,16 @@ theorem tendsto_integral_div_walkSpeed [MeasurableMul₂ M] [IsZeroOrProbability
   refine le_antisymm ((le_walkSpeed_iff hℓ0).2 fun n hn ↦ hu.lim_le_div hbdd hn)
     (ge_of_tendsto hlim ?_)
   exact (eventually_ne_atTop 0).mono fun n hn ↦ walkSpeed_le_div hℓ0 hn
+
+/-- For a probability measure `μ` (or the zero measure), a measurable, nonnegative, subadditive,
+`μ`-integrable length `ℓ` and any rate `η` above the speed, the expected length at time `n` is at
+most `η n` up to an additive constant: `∫ ℓ ∂μ^{*n} ≤ η n + C` for some `C` and every `n`. -/
+theorem exists_integral_mconvolutionPower_le_mul_add [MeasurableMul₂ M]
+    [IsZeroOrProbabilityMeasure μ] (hℓm : Measurable ℓ) (hℓ0 : ∀ x, 0 ≤ ℓ x)
+    (hℓ : ∀ x y, ℓ (x * y) ≤ ℓ x + ℓ y) (hint : Integrable ℓ μ) {η : ℝ}
+    (hη : μ.walkSpeed ℓ < η) :
+    ∃ C, ∀ n : ℕ, ∫ x, ℓ x ∂μ.mconvolutionPower n ≤ η * n + C :=
+  TauCeti.exists_le_mul_add_of_tendsto_div (tendsto_integral_div_walkSpeed hℓm hℓ0 hℓ hint) hη
 
 end Nonneg
 

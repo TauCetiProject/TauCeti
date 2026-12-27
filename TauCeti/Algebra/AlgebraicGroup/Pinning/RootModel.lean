@@ -10,6 +10,8 @@ public import Mathlib.LinearAlgebra.RootSystem.Reduced
 public import Mathlib.LinearAlgebra.RootSystem.WeylGroup
 public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Normalizer.WeylGroup
 public import TauCeti.Algebra.AlgebraicGroup.Pinning.Basic
+import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Normalizer.RootDatum
+import TauCeti.LinearAlgebra.RootSystem.EquivComp
 import TauCeti.LinearAlgebra.RootSystem.Weyl.Group
 
 /-!
@@ -115,10 +117,11 @@ theorem isSimpleRoot_iff (α : ULift.{u} (Fin r) →₀ ℤ) :
 include M in
 /-- The set indexing the roots of a datum with a root model is finite. -/
 theorem finite_index : Finite ι := by
-  have hf := Derivation.finite_nontrivialAdjointWeights T.coordinateMap.hom
-  rw [← M.range_root_eq] at hf
-  exact (Set.finite_range_iff (Multiplicative.ofAdd.injective.comp
-    (M.characterEquiv.injective.comp P.root.injective))).mp hf
+  exact BialgHom.finite_index_of_range_root_subset_nontrivialAdjointWeights
+    (M := ULift.{u} (Fin r) →₀ ℤ) (P := P.mapDual (.refl ι) M.characterEquiv)
+    (π := T.coordinateMap.hom) (by
+      simp only [RootPairing.mapDual_root_apply]
+      exact M.range_root_eq.le)
 
 include M in
 /-- The rank of the character lattice is the rank of the torus, even for an empty root set. -/
@@ -129,18 +132,20 @@ theorem finrank_eq : Module.finrank ℤ X = r := by
 /-- The identification of the coweight lattice with the integral dual of the character
 lattice induced by the perfect pairing and the character identification. -/
 def cocharacterEquiv : Y ≃ₗ[ℤ] Module.Dual ℤ (ULift.{u} (Fin r) →₀ ℤ) :=
-  P.toLinearMap.flip.toPerfPair.trans M.characterEquiv.symm.dualMap
-
-/-- Evaluating a cocharacter on a torus character gives the root datum pairing. -/
-@[simp] theorem cocharacterEquiv_apply (y : Y) (f : ULift.{u} (Fin r) →₀ ℤ) :
-    M.cocharacterEquiv y f = P.toLinearMap (M.characterEquiv.symm f) y := by
-  simp [cocharacterEquiv]
+  (P.equivMapDual (.refl ι) M.characterEquiv).coweightEquiv.symm
 
 /-- Evaluation on the character corresponding to `x` recovers the pairing with `x`. -/
 @[simp] theorem toLinearMap_cocharacterEquiv_symm_apply (x : X)
     (f : Module.Dual ℤ (ULift.{u} (Fin r) →₀ ℤ)) :
     P.toLinearMap x (M.cocharacterEquiv.symm f) = f (M.characterEquiv x) := by
-  simpa using M.cocharacterEquiv_apply (M.cocharacterEquiv.symm f) (M.characterEquiv x) |>.symm
+  rw [cocharacterEquiv, LinearEquiv.symm_symm, ← RootPairing.Equiv.toLinearMap_weightEquiv,
+    RootPairing.equivMapDual_weightEquiv, RootPairing.mapDual_toLinearMap_apply]
+
+/-- Evaluating a cocharacter on a torus character gives the root datum pairing. -/
+@[simp] theorem cocharacterEquiv_apply (y : Y) (f : ULift.{u} (Fin r) →₀ ℤ) :
+    M.cocharacterEquiv y f = P.toLinearMap (M.characterEquiv.symm f) y := by
+  simpa using (M.toLinearMap_cocharacterEquiv_symm_apply (M.characterEquiv.symm f)
+    (M.cocharacterEquiv y)).symm
 
 /-- Each root reflection on the character lattice comes from a single
 normalizer point acting on all characters through inverse conjugation. -/

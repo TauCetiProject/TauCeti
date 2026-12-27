@@ -15,6 +15,7 @@ import TauCeti.NumberTheory.NumberField.Global.Places.Height
 import TauCeti.NumberTheory.Height.SInteger
 import TauCeti.NumberTheory.NumberField.AdjoinPair
 import TauCeti.NumberTheory.NumberField.RingOfIntegers.Norm
+import TauCeti.RingTheory.Algebraic.Basic
 import TauCeti.RingTheory.IntegralClosure.IsIntegral.Basic
 
 /-!
@@ -276,9 +277,8 @@ theorem house_sum_le {ι : Type*} (s : Finset ι) {f : ι → F}
   induction s using Finset.cons_induction with
   | empty => simp
   | cons a s ha ih =>
-    have halg_sum : IsAlgebraic ℚ (∑ i ∈ s, f i) := by
-      rw [← mem_algebraicClosure_iff]
-      exact sum_mem fun i hi ↦ mem_algebraicClosure_iff.mpr (hf i (Finset.mem_cons_of_mem hi))
+    have halg_sum : IsAlgebraic ℚ (∑ i ∈ s, f i) :=
+      IsAlgebraic.sum fun i hi ↦ hf i (Finset.mem_cons_of_mem hi)
     rw [Finset.sum_cons, Finset.sum_cons]
     linarith [house_add_le (hf a (Finset.mem_cons_self a s)) halg_sum,
       ih fun i hi ↦ hf i (Finset.mem_cons_of_mem hi)]
