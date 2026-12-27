@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.MeasureTheory.Rectifiable.Tangent.Plane.Basic
 public import TauCeti.Topology.Grassmannian.StarProjection.Basic
+import TauCeti.Geometry.MeasureTheory.Rectifiable.Subspace
 
 /-!
 # Tangent plane fields of rectifiable sets without local finiteness
@@ -44,6 +45,8 @@ construction is adapted from Riccardo Brasca's
 * `TauCeti.IsTangentPlaneField.ae_eq_range_fderiv`: the tangent planes of an immersed piece.
 * `TauCeti.CountablyRectifiable.exists_measurable_isTangentPlaneField`: existence of a measurable
   tangent plane field.
+* `Submodule.isTangentPlaneField`: a subspace has the constant tangent plane field given by
+  itself.
 
 ## References
 
@@ -267,6 +270,32 @@ theorem CountablyRectifiable.exists_measurable_isTangentPlaneField
   have hSU : S = ⋃ n, S ∩ C n := by rw [← inter_iUnion, hCU, inter_univ]
   rw [hSU, isTangentPlaneField_iUnion_iff (fun n ↦ hS.mono inter_subset_left) hSC]
   exact fun n ↦ (hQt n).congr (.of_forall fun x hx ↦ by simp only [hP n hx.2])
+
+/-- **The tangent planes of a subspace.** A subspace `U` has the constant tangent plane field `U`,
+in its own dimension. -/
+theorem _root_.Submodule.isTangentPlaneField (U : Submodule ℝ E) :
+    IsTangentPlaneField (finrank ℝ U) U fun _ ↦ U := by
+  -- Parametrize `U` by a linear isomorphism from `ℝ^k`, which is its own derivative.
+  let e : EuclideanSpace ℝ (Fin (finrank ℝ U)) ≃L[ℝ] U :=
+    ContinuousLinearEquiv.ofFinrankEq finrank_euclideanSpace_fin
+  let f : EuclideanSpace ℝ (Fin (finrank ℝ U)) →L[ℝ] E := U.subtypeL.comp (e : _ →L[ℝ] U)
+  have hf (u) : f u = e u := rfl
+  have himg : f '' univ = U := by
+    ext y
+    refine ⟨?_, fun hy ↦ ⟨e.symm ⟨y, hy⟩, mem_univ _, by simp [hf]⟩⟩
+    rintro ⟨u, -, rfl⟩
+    exact (e u).property
+  have hrange : (f : EuclideanSpace ℝ (Fin (finrank ℝ U)) →ₗ[ℝ] E).range = U :=
+    SetLike.coe_injective (by rw [LinearMap.coe_range, ← image_univ]; exact himg)
+  obtain ⟨P, -, hP⟩ := U.countablyRectifiable.exists_measurable_isTangentPlaneField
+    U.isClosed_of_finiteDimensional.measurableSet.nullMeasurableSet
+    ⟨U.starProjection, grassmannian.starProjection_mem rfl⟩
+  refine hP.congr ?_
+  filter_upwards [hP.ae_eq_range_fderiv MeasurableSet.univ (fun _ _ ↦ f.hasFDerivWithinAt)
+    (fun _ _ ↦ Subtype.val_injective.comp e.injective) himg.subset] with y hy hyU
+  obtain ⟨u, -, rfl⟩ := himg.symm ▸ hyU
+  rw [hy u (mem_univ _) rfl]
+  exact hrange
 
 end Measurable
 
