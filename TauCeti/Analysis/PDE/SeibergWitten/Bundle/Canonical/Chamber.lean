@@ -27,18 +27,22 @@ large `r`, uniformly in forcings `ρ` with bounded `L²` norm.
 
 This file draws the consequence for the equations themselves: for `r ≥ r₀`, a solution `(A, ψ)` of
 the curvature equation `F_A⁺ = q(ψ) + η_r + ρ` on `s_ω ⊗ E` is irreducible, that is, `ψ` is not
-identically zero (`TauCeti.OrthonormalFrameBundle.exists_forall_ge_exists_ne_zero`). The Dirac
-equation is not needed. The threshold `r₀` depends on `E` and on the bound for `ρ`, but not on `ρ`,
-the connection or the spinor. The orientation of `X` is the one induced by `s_ω`.
+identically zero
+(`exists_forall_ge_exists_halfSpinor_ne_zero_of_selfDualPart_circleCurvature_twist_eq`). The Dirac
+equation is not needed. The threshold `r₀` is chosen after the geometry, `E`, the reference
+connection `A₀` and the bound for `ρ`, and is uniform in `ρ`, the solution connection `A` and the
+spinor `ψ`. The orientation of `X` is the one induced by `s_ω` when the model frame `e` is positive
+for the model orientation `o`.
 
 ## Main results
 
 * `TauCeti.OrthonormalFrameBundle.alternatingFormEquiv_canonicalPerturbation`: Taubes's
   perturbation is the two-form `F_A⁺ - (r / 4) ω`.
 * `TauCeti.OrthonormalFrameBundle.kahlerTwoForm_mem_selfDualForms`: the Kähler form is self-dual for
-  the orientation induced by `s_ω`.
-* `TauCeti.OrthonormalFrameBundle.exists_forall_ge_exists_ne_zero`: solutions at large `r` are
-  irreducible.
+  the orientation induced by `s_ω`, when the model frame `e` is positive for `o`.
+* `TauCeti.OrthonormalFrameBundle.`
+  `exists_forall_ge_exists_halfSpinor_ne_zero_of_selfDualPart_circleCurvature_twist_eq`: solutions
+  at large `r` are irreducible.
 
 ## References
 
@@ -162,7 +166,8 @@ variable [IB.Boundaryless] [T2Space B] [CompactSpace B] [ConnectedSpace B] [Char
 include hJV in
 /-- **Solutions at large parameter are irreducible.** Let `(X, g, j)` be a closed connected
 Riemannian four-manifold with an orthogonal almost complex structure and closed Kähler form `ω`,
-oriented by its canonical `Spinᶜ` structure `s_ω`, let `E` be the Hermitian line of a circle bundle
+oriented by its canonical `Spinᶜ` structure `s_ω` when the model frame `e` is positive for `o` (so
+that this is the orientation defined by `j`), let `E` be the Hermitian line of a circle bundle
 `L`, let `A₀` be a connection on the determinant circle bundle of `s_ω`, and `c` a real number.
 There is `r₀ > 0` such that for all `r ≥ r₀` and all two-forms `ζ` with `∫_X |ζ|² vol ≤ c`, every
 connection `A` on the determinant circle bundle of `s_ω ⊗ E` and positive half-spinor `ψ` with
@@ -170,7 +175,8 @@ connection `A` on the determinant circle bundle of `s_ω ⊗ E` and positive hal
 `F_A⁺ = q(ψ) + η_r + ζ`, `η_r = F_{A₀}⁺ - (r / 4) ω`,
 
 have `ψ x ≠ 0` for some `x`. The Dirac equation is not assumed. -/
-theorem exists_forall_ge_exists_ne_zero (he : (e.map b.repr.symm).toBasis.orientation = o)
+theorem exists_forall_ge_exists_halfSpinor_ne_zero_of_selfDualPart_circleCurvature_twist_eq
+    (he : (e.map b.repr.symm).toBasis.orientation = o)
     (hoX : ∀ x, o[x] = oX.orientationAt x) (hω : (j.kahlerTwoForm hj).IsClosed)
     (hA₀ : IsConnectionForm A₀) (c : ℝ) :
     ∃ r₀ > 0, ∀ r ≥ r₀, ∀ ζ : SmoothForm IB B ℝ 2,
@@ -186,20 +192,11 @@ theorem exists_forall_ge_exists_ne_zero (he : (e.map b.repr.symm).toBasis.orient
               canonicalPerturbation hj hJ₀ hF e h₀ h₂ o b hA₀ r x) + ζ.val x) →
         ∃ x, ψ x ≠ 0 := by
   have hsd := kahlerTwoForm_mem_selfDualForms hj hJ₀ hF e h₀ h₂ o b hJV he hoX
-  have hne : (⟨j.kahlerTwoForm hj, hω.mem_closedForms⟩ : closedForms IB B 2) ≠ 0 := by
-    obtain ⟨x⟩ : Nonempty B := inferInstance
-    intro h
-    have hx := congrArg (fun φ : closedForms IB B 2 ↦
-      (alternatingFormEquiv (TangentSpace IB x) 2).symm (φ.val.val x)) h
-    have : Nontrivial (TangentSpace IB x) := Module.nontrivial_of_finrank_pos (R := ℝ)
-      ((Fact.out : finrank ℝ (TangentSpace IB x) = 4) ▸ four_pos)
-    refine AlmostComplexStructure.kahlerForm_ne_zero (J := j.almostComplexStructureAt x)
-      (SmoothAlmostComplexStructure.inner_almostComplexStructureAt_almostComplexStructureAt hj x) ?_
-    rw [← j.alternatingFormEquiv_symm_kahlerTwoForm hj]
-    exact hx.trans (map_zero _)
+  have : Nontrivial EB := Module.nontrivial_of_finrank_pos (R := ℝ) (hF ▸ four_pos)
+  have hne := j.kahlerTwoForm_ne_zero hj
   obtain ⟨r₀, hr₀, h⟩ :=
     SpinCStructure.exists_forall_ge_mul_div_le_integralTopForm_inner_circleCurvature_twist_sub
-      𝔰 L hF oX (γ := ⟨_, hω.mem_closedForms⟩) hsd hne c
+      𝔰 L hF oX (γ := ⟨_, hω.mem_closedForms⟩) hsd (fun h ↦ hne (congrArg Subtype.val h)) c
   refine ⟨r₀, hr₀, fun r hr ζ hζ A hA ψ hcurv ↦ ?_⟩
   by_contra! hψ
   have hzero := integralTopForm_inner_sub_eq_zero_of_selfDualPart_eq oX (F := hA.circleCurvature)
@@ -211,8 +208,7 @@ theorem exists_forall_ge_exists_ne_zero (he : (e.map b.repr.symm).toBasis.orient
   have hle := h r hr ζ hζ A₀ hA₀ A hA
   rw [hzero] at hle
   have hγ := SmoothForm.integralTopForm_inner_self_smul_riemannianVolumeForm_pos oX rfl
-    (α := j.kahlerTwoForm hj) (by simp [compactlySupportedForms_eq_top])
-    fun h ↦ hne (Subtype.ext h)
+    (α := j.kahlerTwoForm hj) (by simp [compactlySupportedForms_eq_top]) hne
   nlinarith [mul_pos (hr₀.trans_le hr) hγ]
 
 end TauCeti.OrthonormalFrameBundle

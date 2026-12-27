@@ -15,7 +15,6 @@ public import TauCeti.Geometry.Manifold.SmoothSingular.Area
 public import TauCeti.Topology.VectorBundle.SpinStructure.Twist.FirstChernClass
 import TauCeti.Analysis.PDE.SeibergWitten.Reducible
 import TauCeti.Analysis.PDE.SeibergWitten.WallCoordinate
-import TauCeti.Geometry.Lie.FundamentalVectorField.Circle
 import TauCeti.Geometry.Manifold.FiberBundle.Principal.ChernWeil.PoincareDual
 import TauCeti.Geometry.Manifold.Riemannian.HodgeStar.Pairing
 
@@ -50,8 +49,8 @@ curvature form `F₀`, as `η_r = F₀⁺ - (r / 4) γ`. Since `c₁(s ⊗ E) = 
 
 The first term grows linearly in `r` and the others are bounded, so `η_r + ρ` lies in the chamber
 `w > 0` for large `r`, with a gap that is linear in `r` and uniform in `ρ` with bounded `L²` norm.
-In the case `b₂⁺ = 1` the vanishing of the right-hand side is also sufficient for the existence of a
-reducible solution.
+In the case `b₂⁺ = 1` and for self-dual `ρ`, the vanishing of the right-hand side is also
+sufficient for the existence of a reducible solution.
 
 `TauCeti.Analysis.PDE.SeibergWitten.WallCoordinate` proves the analogous formulas for arbitrary
 closed forms, with the pairing of de Rham classes in place of the Chern classes, and that `w`
@@ -71,8 +70,8 @@ curvature forms used here.
 * `TauCeti.SpinCStructure.`
   `exists_forall_ge_mul_div_le_integralTopForm_inner_circleCurvature_twist_sub`:
   `η_r + ρ` lies in the chamber `w > 0` for all large `r`.
-* `TauCeti.SpinCStructure.exists_selfDualPart_circleCurvature_twist_eq_iff`: for `b₂⁺ = 1`,
-  reducible solutions for `η_r + ρ` exist exactly when `w(η_r + ρ) = 0`.
+* `TauCeti.SpinCStructure.exists_selfDualPart_circleCurvature_twist_eq_iff`: for `b₂⁺ = 1` and
+  self-dual `ρ`, reducible solutions for `η_r + ρ` exist exactly when `w(η_r + ρ) = 0`.
 
 ## References
 
@@ -365,16 +364,11 @@ theorem exists_selfDualPart_circleCurvature_twist_eq_iff
       SmoothForm.selfDualForms o :=
     add_mem (sub_mem (SmoothForm.selfDualPart_mem_selfDualForms o even_two _)
       (Submodule.smul_mem _ _ hγ)) hρ
-  have hξ : (ContinuousMonoidHom.id Circle).groupLieAlgebraWeight (𝓡 1)
-      (realToCircleLieAlgebra 1) = 1 := by
-    rw [realToCircleLieAlgebra_apply]
-    exact (ContinuousMonoidHom.groupLieAlgebraWeight_id_apply _).trans
-      imCircleLieAlgebra_mfderiv_circleExp
   have h := SeibergWitten.exists_selfDualPart_curvaturePairing_eq_iff_of_finrank_eq_one
     (GroupLieAlgebra.bracketCLM_apply (𝓡 1) Circle)
     ((ContinuousMonoidHom.id Circle).groupLieAlgebraWeight_adjointContinuousLinearMap (IG := 𝓡 1))
-    (ξ := realToCircleLieAlgebra 1)
-    (fun g ↦ Lie.adjointContinuousLinearMap_apply_of_isMulCommutative g _) hξ o hA hb γ.property hγ
+    (fun g ↦ Lie.adjointContinuousLinearMap_apply_of_isMulCommutative g _)
+    ContinuousMonoidHom.groupLieAlgebraWeight_id_circleExpGenerator o hA hb γ.property hγ
     (fun h ↦ hγ₀ (Subtype.ext h)) hη
   simp only [← IsConnectionForm.circleCurvature_def] at h
   rw [h, ← neg_eq_zero, ← neg_sub, ← neg_one_smul ℝ (_ - _),

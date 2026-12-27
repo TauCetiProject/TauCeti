@@ -66,8 +66,9 @@ least `-K ∫_M |ω| vol`, and then `w(g, η_r + ρ) ≥ r ‖ω‖₂² / 8` as
 
 * `TauCeti.SeibergWitten.integralTopForm_inner_sub_eq_sub_poincarePairing`:
   `∫_M ⟨η - F, ω⟩ vol = ∫_M ⟨η, ω⟩ vol - ⟨[F], [ω]⟩` for closed `F` and closed self-dual `ω`.
-* `TauCeti.SeibergWitten.integralTopForm_inner_sub_eq_zero_of_selfDualPart_eq`: the wall
-  coordinate `∫_M ⟨F - η, ω⟩ vol` vanishes when `F⁺ = η`, that is, on reducible solutions.
+* `TauCeti.SeibergWitten.integralTopForm_inner_sub_eq_zero_of_selfDualPart_eq`: the integral
+  `∫_M ⟨F - η, ω⟩ vol`, which is `-w(g, η')` for `F = i F_A` and `η = i η'`, vanishes when
+  `F⁺ = η`, that is, on reducible solutions.
 * `TauCeti.SeibergWitten.integralTopForm_inner_selfDualPart_add_smul_add_sub_eq`: the value
   `(r / 4) ‖ω‖₂² - 2 ⟨[F], [ω]⟩ + ⟨ρ, ω⟩₂` of the wall coordinate at `η_r + ρ`.
 * `TauCeti.SeibergWitten.mul_div_le_integralTopForm_inner_selfDualPart_add_smul_add_sub`: the
@@ -127,9 +128,10 @@ theorem integralTopForm_inner_sub_eq_sub_poincarePairing [SigmaCompactSpace M]
 omit [BoundarylessManifold I M] [T2Space M] in
 /-- **The wall coordinate vanishes on reducible solutions.** If the self-dual part of a two-form `F`
 is `η`, then `∫_M ⟨F - η, ω⟩ vol = 0` for every self-dual two-form `ω`: the anti-self-dual part
-`F - F⁺` is orthogonal to `ω` at every point. For the real curvature form `F` of a determinant
-connection, `F⁺ = η` is the equation of a reducible solution of the Seiberg–Witten equations with
-perturbation `η`. -/
+`F - F⁺` is orthogonal to `ω` at every point. In this file's convention, with `F = i F_A` the real
+form of the curvature of a determinant connection `A` and `η` the real form `i η'` of a
+perturbation `η'`, the integral is `-w(g, η')`, and `F⁺ = η` is the equation of a reducible solution
+of the Seiberg–Witten equations with perturbation `η'`. -/
 theorem integralTopForm_inner_sub_eq_zero_of_selfDualPart_eq {η : SmoothForm I M ℝ 2}
     (hω' : ω ∈ SmoothForm.selfDualForms o) (hF : SmoothForm.selfDualPart o F = η) :
     integralTopForm o (fun x ↦ alternatingFormInner (TangentSpace I x) 2 ((F - η).val x) (ω.val x) •
