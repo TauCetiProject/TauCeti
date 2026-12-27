@@ -7,6 +7,7 @@ module
 
 public import Mathlib.RingTheory.Regular.RegularSequence
 public import TauCeti.RingTheory.KoszulComplex.Basic
+public import TauCeti.RingTheory.KoszulComplex.Presentation
 import TauCeti.RingTheory.Regular.RegularSequence
 
 /-!
@@ -43,6 +44,9 @@ span of finitely many basis vectors, so exactness reduces to the finite case.
 * `Module.Basis.exact_koszulDifferential_of_forall_exists_isWeaklyRegular`: the version for a
   functional on a free module of any rank, when every finite set of basis vectors is contained in a
   finite list along which the values are weakly regular.
+* `TauCeti.koszulRelations_eq_ker_of_isWeaklyRegular`: in degree one, the relations among the
+  terms of a weakly regular sequence are the Koszul relations `xᵢ eⱼ - xⱼ eᵢ`;
+  `TauCeti.exists_eq_sum_sub_mul_of_sum_mul_eq_zero` writes this out in coordinates.
 
 ## References
 
@@ -227,5 +231,65 @@ theorem _root_.Module.Basis.exact_koszulDifferential_of_forall_exists_isWeaklyRe
     rw [koszulDifferential_map, LinearMap.comp_assoc, hg, hz, map_zero]
   refine ⟨exteriorPower.map (k + 2) h x, ?_⟩
   rw [koszulDifferential_map, hx, ← LinearMap.comp_apply, ← exteriorPower.map_comp, hg]
+
+/-! ### The first Koszul homology -/
+
+/-- **The relations among a weakly regular sequence are the Koszul relations**: if
+`x = (x₀, …, xₙ₋₁)` is weakly regular, a vector `y` with `∑ᵢ yᵢ xᵢ = 0` is a combination of the
+Koszul relations `xᵢ eⱼ - xⱼ eᵢ`. This is `H₁(K(x)) = 0`. -/
+theorem koszulRelations_eq_ker_of_isWeaklyRegular {n : ℕ} (x : Fin n → R)
+    (hx : RingTheory.Sequence.IsWeaklyRegular R (List.ofFn x)) :
+    koszulRelations (Fintype.linearCombination R x) =
+      LinearMap.ker (Fintype.linearCombination R x) := by
+  refine le_antisymm (koszulRelations_le_ker _) fun y hy ↦ ?_
+  have hex := (koszulComplex.exactAt_succ_iff _ 0).1
+    (koszulComplex.exactAt_of_isWeaklyRegular x hx 0)
+  obtain ⟨w, hw⟩ := (hex ((exteriorPower.oneEquiv R _).symm y)).1 (by
+    rw [koszulDifferential_zero_oneEquiv_symm, LinearMap.mem_ker.1 hy, zero_smul])
+  rw [koszulRelations_def]
+  exact ⟨w, by simp [hw]⟩
+
+/-- **Relations among a weakly regular sequence, in coordinates.** Let `x` be a family indexed by a
+finite type `ι` which, enumerated by `e`, is a weakly regular sequence. If `∑ᵢ yᵢ xᵢ = 0`, then
+there are `cᵢⱼ` with `yⱼ = ∑ᵢ (cᵢⱼ - cⱼᵢ) xᵢ` for every `j`: `y` is the combination
+`∑ᵢⱼ cᵢⱼ (xᵢ eⱼ - xⱼ eᵢ)` of Koszul relations. -/
+theorem exists_eq_sum_sub_mul_of_sum_mul_eq_zero {ι : Type*} [Fintype ι] {n : ℕ} (e : Fin n ≃ ι)
+    {x : ι → R} (hx : RingTheory.Sequence.IsWeaklyRegular R (List.ofFn (x ∘ e))) {y : ι → R}
+    (hy : ∑ i, y i * x i = 0) :
+    ∃ c : ι → ι → R, ∀ j, y j = ∑ i, (c i j - c j i) * x i := by
+  classical
+  have hmem : y ∘ e ∈ koszulRelations (Fintype.linearCombination R (x ∘ e)) := by
+    rw [koszulRelations_eq_ker_of_isWeaklyRegular _ hx, LinearMap.mem_ker,
+      Fintype.linearCombination_apply]
+    simpa only [Function.comp_apply, smul_eq_mul, e.sum_comp fun i ↦ y i * x i] using hy
+  rw [koszulRelations_eq_span_of_span_eq_top _ _ (Pi.basisFun R (Fin n)).span_eq] at hmem
+  -- the vectors `z` with `z ∘ e.symm` of the required form are a submodule containing the
+  -- elementary Koszul relations
+  suffices h : ∀ z ∈ Submodule.span R {w | ∃ a b, Fintype.linearCombination R (x ∘ e)
+      (Pi.basisFun R (Fin n) a) • Pi.basisFun R (Fin n) b - Fintype.linearCombination R (x ∘ e)
+        (Pi.basisFun R (Fin n) b) • Pi.basisFun R (Fin n) a = w},
+      ∃ c : ι → ι → R, ∀ j, z (e.symm j) = ∑ i, (c i j - c j i) * x i by
+    simpa using h _ hmem
+  intro z hz
+  induction hz using Submodule.span_induction with
+  | mem w hw =>
+    obtain ⟨a, b, rfl⟩ := hw
+    refine ⟨fun i j ↦ if i = e a then (if j = e b then 1 else 0) else 0, fun j ↦ ?_⟩
+    simp only [Pi.basisFun_apply, Fintype.linearCombination_apply_single, Function.comp_apply,
+      Pi.sub_apply, Pi.smul_apply, Pi.single_apply, smul_eq_mul, sub_mul, Finset.sum_sub_distrib,
+      ite_mul, one_mul, zero_mul, Finset.sum_ite_eq', Finset.mem_univ, ite_true, e.symm_apply_eq]
+    split_ifs <;> simp_all
+  | zero => exact ⟨0, by simp⟩
+  | add z₁ z₂ _ _ h₁ h₂ =>
+    obtain ⟨c₁, hc₁⟩ := h₁
+    obtain ⟨c₂, hc₂⟩ := h₂
+    refine ⟨c₁ + c₂, fun j ↦ ?_⟩
+    simp only [Pi.add_apply, hc₁, hc₂, ← Finset.sum_add_distrib]
+    exact Finset.sum_congr rfl fun i _ ↦ by ring
+  | smul r z _ h =>
+    obtain ⟨c, hc⟩ := h
+    refine ⟨r • c, fun j ↦ ?_⟩
+    simp only [Pi.smul_apply, smul_eq_mul, hc, Finset.mul_sum]
+    exact Finset.sum_congr rfl fun i _ ↦ by ring
 
 end TauCeti

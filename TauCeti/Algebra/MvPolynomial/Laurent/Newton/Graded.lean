@@ -72,6 +72,7 @@ not a domain.
   of `σ_a` is `F_{<a}`, and its image is the degree-`a` part of `gr`.
 * `TauCeti.LaurentRing.isInternal_newtonGradedPiece`: `gr` is the internal direct sum of its
   homogeneous parts.
+* `TauCeti.LaurentRing.NewtonGraded.basis_repr_proj`: the coordinates of a homogeneous component.
 
 ## Implementation notes
 
@@ -408,6 +409,38 @@ instance : SetLike.GradedMonoid (newtonGradedPiece φ) where
 the Newton height of its basis vectors. -/
 noncomputable instance : GradedAlgebra (newtonGradedPiece φ) :=
   { (isInternal_newtonGradedPiece φ).chooseDecomposition with }
+
+/-- The coordinates of the degree-`a` component of an element of `gr`: it keeps the coordinates
+on the basis vectors `x^m` of Newton height `h(m) = a` and drops the others. -/
+theorem NewtonGraded.basis_repr_proj (a : ℝ) (x : NewtonGraded φ) (m : newtonConeMonoid φ) :
+    (basis φ).repr (GradedAlgebra.proj (newtonGradedPiece φ) a x) m =
+      if gauge (newtonPolytope φ) (latticePoint (m : K →₀ ℤ)) = a then (basis φ).repr x m
+      else 0 := by
+  classical
+  -- both sides are linear in `x`, so it suffices to compare them on the basis vectors
+  have hx : x ∈ Submodule.span R (Set.range (basis φ)) := (basis φ).span_eq ▸ Submodule.mem_top
+  induction hx using Submodule.span_induction with
+  | mem y hy =>
+    obtain ⟨m', rfl⟩ := hy
+    have hm' := basis_mem_newtonGradedPiece m'
+    have hproj : GradedAlgebra.proj (newtonGradedPiece φ) a (basis φ m') =
+        if gauge (newtonPolytope φ) (latticePoint (m' : K →₀ ℤ)) = a then basis φ m' else 0 := by
+      rw [GradedAlgebra.proj_apply]
+      split_ifs with h
+      · exact DirectSum.decompose_of_mem_same _ (h ▸ hm')
+      · exact DirectSum.decompose_of_mem_ne _ hm' h
+    rw [hproj]
+    by_cases hmm : m' = m
+    · subst hmm
+      split_ifs <;> simp
+    · split_ifs <;> simp [hmm]
+  | zero => simp
+  | add y z _ _ hy hz =>
+    simp only [map_add, add_apply, hy, hz]
+    split_ifs <;> simp
+  | smul r y _ hy =>
+    simp only [map_smul, smul_apply, hy]
+    split_ifs <;> simp
 
 variable (φ) in
 /-- The symbol map identifies `F_a / F_{<a}` with the degree-`a` part of the associated graded
