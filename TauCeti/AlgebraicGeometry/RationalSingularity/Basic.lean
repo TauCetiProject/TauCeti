@@ -10,7 +10,8 @@ public import TauCeti.AlgebraicGeometry.Cohomology.Basic
 public import TauCeti.AlgebraicGeometry.LineBundle.Basic
 public import TauCeti.AlgebraicGeometry.Morphisms.Modification.Basic
 public import TauCeti.AlgebraicGeometry.Scheme.Normal
-import TauCeti.AlgebraicGeometry.Morphisms.Modification.Cohomology
+import TauCeti.AlgebraicGeometry.Blowup.Tower.Cohomology
+import TauCeti.AlgebraicGeometry.Cohomology.Affine
 import TauCeti.AlgebraicGeometry.Morphisms.Modification.Composition
 import TauCeti.AlgebraicGeometry.Scheme.KrullDimension
 
@@ -26,7 +27,7 @@ blowups; the starting point of the rational stage is that regular points are rat
 This file proves that: a regular local ring of dimension two defines a rational singularity
 (`TauCeti.IsRegularLocalRing.isRationalSingularity`, Stacks, Lemma 54.8.7 (0B4Q)). It follows
 from a global statement about regular surfaces, proved in
-`TauCeti.AlgebraicGeometry.Morphisms.Modification.Cohomology`. Let `X` be a regular Noetherian
+`TauCeti.AlgebraicGeometry.Blowup.Tower.Cohomology`. Let `X` be a regular Noetherian
 integral scheme of dimension at most two and `p : W ⟶ X` a modification from a normal scheme.
 Then `H¹(W, 𝒪_W)` embeds into `H¹(X, 𝒪_X)`
 (`TauCeti.AlgebraicGeometry.IsModification.exists_injective_cohomology_one_of_isRegular`). Indeed:
