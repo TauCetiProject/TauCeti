@@ -396,7 +396,7 @@ open Classical in
 /-- The **horizontal lift** of a path `γ : ℝ → B` through `p₀` at time `s`. Whenever there is a
 differentiable curve in the total space over `γ`, horizontal for `A`, with value `p₀` at time `s`,
 choose such a curve. Otherwise use the constant curve at `p₀`. The lift always starts at `p₀`.
-For a connection form, a differentiable horizontal curve with the given data is unique
+For a connection form on a principal bundle, the prescribed data determine at most one such curve
 (`TauCeti.PrincipalBundle.IsConnectionForm.eq_horizontalLift`). It exists when the group model is
 complete, `γ` is `C²` and `p₀` lies over `γ s`
 (`TauCeti.PrincipalBundle.IsConnectionForm.existsUnique_isHorizontalMap`). Its value at time `t`
@@ -507,8 +507,8 @@ variable {A : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 1} {γ : ℝ �
   {p₀ : ManifoldTotalSpace G P}
 
 omit [CompleteSpace EG] in
-/-- **Characterization of the horizontal lift.** A differentiable horizontal curve `p` over a
-path `γ` is the horizontal lift of `γ` through its value at any time `s`. -/
+/-- **Characterization of the horizontal lift.** For a principal connection, a differentiable
+horizontal curve `p` over `γ` is the horizontal lift of `γ` through its value at any time `s`. -/
 theorem eq_horizontalLift (hA : IsConnectionForm A)
     {p : ℝ → ManifoldTotalSpace G P} (hp : MDifferentiable 𝓘(ℝ, ℝ) (IB.prod IG) p)
     (hph : IsHorizontalMap 𝓘(ℝ, ℝ) (horizontalDistribution A) p)
@@ -518,8 +518,8 @@ theorem eq_horizontalLift (hA : IsConnectionForm A)
     (fun t ↦ (hpγ t).trans (hproj t).symm) hph (isHorizontalMap_horizontalLift A γ s (p s))
     (horizontalLift_self A γ s (p s)).symm
 
-/-- With a complete group model, the horizontal lift of a `C^(n + 1)` path is `C^n`, including
-the constant fallback. -/
+/-- For a principal connection with complete group model, the lift of a `C^(n + 1)` path is `C^n`,
+including the constant fallback. -/
 theorem contMDiff_horizontalLift (hA : IsConnectionForm A) {n : ℕ∞}
     (hγ : ContMDiff 𝓘(ℝ, ℝ) IB (n + 1) γ) :
     ContMDiff 𝓘(ℝ, ℝ) (IB.prod IG) n (horizontalLift A γ s p₀) := by
@@ -536,8 +536,8 @@ theorem contMDiff_horizontalLift (hA : IsConnectionForm A) {n : ℕ∞}
   rw [← hps, ← hA.eq_horizontalLift (hpd.mdifferentiable hn0) hph hpp s]
   exact hpd
 
-/-- With a complete group model, the horizontal lift of a `C²` path from a point over its
-initial value lies over the path. -/
+/-- For a principal connection with complete group model, the lift of a `C²` path from a point
+over its initial value lies over the path. -/
 theorem proj_horizontalLift (hA : IsConnectionForm A) (hγ : ContMDiff 𝓘(ℝ, ℝ) IB 2 γ)
     (hp₀ : proj G P p₀ = γ s) (t : ℝ) : proj G P (horizontalLift A γ s p₀ t) = γ t :=
   proj_horizontalLift_of_exists A γ s p₀
@@ -560,9 +560,10 @@ variable {H : Type*} {EH : Type*} [NormedAddCommGroup EH] [NormedSpace ℝ EH]
   {p : ManifoldTotalSpace G P}
 
 omit [CompleteSpace EG] [PrincipalBundle G P] [∀ b, MulAction Gᵐᵒᵖ (P b)] in
-/-- Let `f` be differentiable and cover the base map `h`. If its differential carries horizontal
-vectors for `A` to horizontal vectors for the connection form `A'`, then `f` carries a horizontal
-lift projecting to `γ` to the horizontal lift of `h ∘ γ` through the image point. -/
+/-- Let `f` be a differentiable map into a principal bundle covering the base map `h`. If the
+differential sends horizontal vectors for `A` to horizontal vectors for the connection form `A'`,
+then `f` carries a horizontal lift projecting to `γ` to the horizontal lift of `h ∘ γ` through the
+image point. -/
 theorem apply_horizontalLift_of_proj_of_mfderiv_mem
     (hA' : IsConnectionForm A') (hf : MDifferentiable (IB.prod IG) (IB'.prod IH) f)
     (hfh : ∀ x, proj H Q (f x) = h (proj G P x))
@@ -617,7 +618,7 @@ theorem mfderiv_horizontalLift_self_apply_one (hA : IsConnectionForm A)
   exact hA.eq_of_mem_horizontalDistribution_of_mfderiv_proj_eq hL hv
     ((hchain.trans (by rw [hL0])).symm.trans hγv)
 
-/-- For a connection form with complete group model, the horizontal lift of a `C²` path `γ`
+/-- For a principal connection with complete group model, the horizontal lift of a `C²` path `γ`
 through a point over `γ s` at time `s` has velocity projecting to that of `γ`. -/
 theorem mfderiv_proj_curveVelocity_horizontalLift (hA : IsConnectionForm A)
     (hγ : ContMDiff 𝓘(ℝ, ℝ) IB 2 γ) (hp₀ : proj G P p₀ = γ s) (τ : ℝ) :
@@ -629,7 +630,7 @@ theorem mfderiv_proj_curveVelocity_horizontalLift (hA : IsConnectionForm A)
     show proj G P ∘ horizontalLift A γ s p₀ = γ from funext (hA.proj_horizontalLift hγ hp₀)]
 
 omit [CompleteSpace EG] in
-/-- **Equivariance of parallel transport.** For a connection form, the horizontal lift through
+/-- **Equivariance of parallel transport.** For a principal connection, the lift through
 `p₀ · g` is the right translate by `g` of the horizontal lift through `p₀`. If either lift exists,
 so does the other. Otherwise both default to the constant curve. -/
 theorem horizontalLift_op_smul (hA : IsConnectionForm A) (g : G) :
@@ -902,7 +903,7 @@ variable {A : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 1} {γ : ℝ �
 
 omit [CompleteSpace EG] in
 /-- **Parallel transport follows a horizontal local section.** Let `s` be a horizontal local
-section of a connection form `A` over an open set `U`. If a differentiable path `γ` stays in `U`,
+section of a principal connection on an open set `U`. If a differentiable path `γ` stays in `U`,
 its horizontal lift through `s (γ t₀)` is `s ∘ γ`. -/
 theorem horizontalLift_eq_comp (hs : IsHorizontalSectionOn A s U) (hA : IsConnectionForm A)
     (hU : IsOpen U) (hγ : MDifferentiable 𝓘(ℝ, ℝ) IB γ) (hγU : ∀ t, γ t ∈ U) (t₀ : ℝ) :

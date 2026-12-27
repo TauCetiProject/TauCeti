@@ -150,14 +150,14 @@ namespace IsConnectionForm
 
 variable [∀ b, MulAction Gᵐᵒᵖ (P b)] [PrincipalBundle G P]
 
-/-- For a connection form with complete group model, the lift of a `C²` path is `C¹`. -/
+/-- For a principal connection with complete group model, the lift of a `C²` path is `C¹`. -/
 private theorem contMDiff_one_horizontalLift [CompleteSpace EG] (hA : IsConnectionForm A)
     (hγ : ContMDiff 𝓘(ℝ, ℝ) IB 2 γ) :
     ContMDiff 𝓘(ℝ, ℝ) (IB.prod IG) 1 (horizontalLift A γ s p) :=
   hA.contMDiff_horizontalLift (n := 1) (hγ.of_le (by norm_cast))
 
-/-- When the group model is complete, a smooth one-form evaluated on the velocity of the
-horizontal lift of a `C²` path is interval integrable. -/
+/-- For a principal connection with complete group model, evaluating a smooth one-form on the
+velocity of the horizontal lift of a `C²` path gives an interval integrable function. -/
 theorem intervalIntegrable_apply_curveVelocity_horizontalLift [CompleteSpace EG]
     (hA : IsConnectionForm A)
     (hγ : ContMDiff 𝓘(ℝ, ℝ) IB 2 γ)
@@ -167,7 +167,7 @@ theorem intervalIntegrable_apply_curveVelocity_horizontalLift [CompleteSpace EG]
   (b.isSmoothForm.of_le (by simp)).intervalIntegrable_apply_curveVelocity
     (hA.contMDiff_one_horizontalLift hγ) t u
 
-/-- **Horizontal periods over adjacent intervals add up.** Let `A` be a connection form, `γ` a
+/-- **Horizontal periods over adjacent intervals add up.** Let `A` be a principal connection, `γ` a
 `C²` path and `p` a point over `γ s`. Split the period from `s` to `u` at `t`, basing the second
 period at the parallel transport of `p` to time `t`. -/
 theorem horizontalPeriod_add_adjacent (hA : IsConnectionForm A) (hγ : ContMDiff 𝓘(ℝ, ℝ) IB 2 γ)
@@ -231,7 +231,7 @@ theorem horizontalPeriod_trans (hγ : ContMDiff 𝓘(ℝ, ℝ) IB 2 γ) (hts : �
 
 end Equivariance
 
-/-- The horizontal period along a `C²` path from time `s` to time `t`, based at `p`,
+/-- For a principal connection, the period along a `C²` path from `s` to `t`, based at `p`,
 as a linear map on one-forms. This is the bundled line integral `TauCeti.pathIntegralₗ` along the
 horizontal lift in a complete target and the zero map otherwise. -/
 def horizontalPeriodₗ (hA : IsConnectionForm A) (hγ : ContMDiff 𝓘(ℝ, ℝ) IB 2 γ)
@@ -252,7 +252,7 @@ theorem horizontalPeriodₗ_apply (hA : IsConnectionForm A) (hγ : ContMDiff �
     hA.horizontalPeriodₗ hγ s t p b = horizontalPeriod A b γ s t p :=
   (rfl)
 
-/-- For a connection form and a `C²` path, the horizontal period is additive in the form. -/
+/-- For a principal connection and a `C²` path, the horizontal period is additive in the form. -/
 theorem horizontalPeriod_add (hA : IsConnectionForm A) (hγ : ContMDiff 𝓘(ℝ, ℝ) IB 2 γ)
     (b b' : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 1)
     (t : ℝ) :
@@ -260,7 +260,7 @@ theorem horizontalPeriod_add (hA : IsConnectionForm A) (hγ : ContMDiff 𝓘(ℝ
       horizontalPeriod A b γ s t p + horizontalPeriod A b' γ s t p := by
   simpa only [horizontalPeriodₗ_apply] using map_add (hA.horizontalPeriodₗ hγ s t p) b b'
 
-/-- For a connection form and a `C²` path, horizontal periods commute with differences of forms. -/
+/-- For a principal connection and a `C²` path, periods commute with differences of forms. -/
 theorem horizontalPeriod_sub (hA : IsConnectionForm A) (hγ : ContMDiff 𝓘(ℝ, ℝ) IB 2 γ)
     (b b' : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 1)
     (t : ℝ) :
@@ -270,7 +270,8 @@ theorem horizontalPeriod_sub (hA : IsConnectionForm A) (hγ : ContMDiff 𝓘(ℝ
 
 variable [CompleteSpace EG]
 
-/-- **Horizontal periods of covariant derivatives.** Suppose the group model is complete.
+/-- **Horizontal periods of covariant derivatives.** Let `A` be a principal connection with
+complete group model.
 For a `C²` path and a `𝔤`-valued function `ξ` on the total space, the horizontal period of
 `d_A ξ = dξ + [A, ξ]` is the change of `ξ` along the horizontal lift, `ξ(L_p(t)) - ξ(p)`,
 since the connection form vanishes along the lift. -/

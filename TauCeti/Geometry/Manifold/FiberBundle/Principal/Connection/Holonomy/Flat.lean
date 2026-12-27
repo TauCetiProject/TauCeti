@@ -346,7 +346,7 @@ theorem continuous_const_smul (hA : IsConnectionForm A) (g : Gᵐᵒᵖ) :
   rw [Set.preimage_smul, ← image_smul, image_image]
   simpa only [smul_mk, op_unop] using isOpen_image_mk (hs.op_smul hA hU g⁻¹.unop) hU
 
-/-- For a connection form `A`, any horizontal section over an open set is continuous there for
+/-- For a principal connection `A`, any horizontal section over an open set is continuous there for
 the leaf topology of `A`. -/
 theorem continuousOn_mk (hA : IsConnectionForm A) {U : Set B} (hU : IsOpen U)
     {s : B → ManifoldTotalSpace G P} (hs : IsHorizontalSectionOn A s U) :
@@ -354,7 +354,7 @@ theorem continuousOn_mk (hA : IsConnectionForm A) {U : Set B} (hU : IsOpen U)
   continuousOn_mk_of_mfderiv_mem_horizontalDistribution hA hU
     (hs.contMDiffOn.mdifferentiableOn (by simp)) hs.mfderiv_mem
 
-/-- For a connection form `A` with continuous leaf projection, the images of horizontal sections
+/-- For a principal connection with continuous leaf projection, the images of horizontal sections
 over open sets form a basis of the leaf topology. Through every point passes a horizontal local
 section, and two of them agree near any common value. -/
 theorem isTopologicalBasis (hA : IsConnectionForm A)
@@ -382,7 +382,7 @@ theorem isTopologicalBasis (hA : IsConnectionForm A)
 
 end Horizontal
 
-/-- For a connection form on a bundle with boundaryless models and finite-dimensional group
+/-- For a principal connection with boundaryless models and finite-dimensional group
 model, continuity of the leaf projection forces flatness. Every point then lies on a horizontal
 local section, and the curvature vanishes along each such section. -/
 theorem gaugeCurvature_eq_zero_of_continuous_proj [PrincipalBundle G P] [FiniteDimensional ℝ EG]
@@ -415,7 +415,7 @@ theorem continuous_toTotalSpace
   rintro _ ⟨c, hc, rfl⟩
   exact hc.2
 
-/-- For a connection form `A`, a continuous leaf projection is a quotient covering for the
+/-- For a principal connection `A`, a continuous leaf projection is a quotient covering for the
 right action of `G`. The section images form a basis of neighbourhoods disjoint from their
 translates by nonidentity elements of `G`. -/
 theorem isQuotientCoveringMap_proj_of_continuous [PrincipalBundle G P] (hA : IsConnectionForm A)
@@ -452,7 +452,7 @@ theorem isQuotientCoveringMap_proj_of_continuous [PrincipalBundle G P] (hA : IsC
     rw [← op_unop g, h1, op_one]
 
 /-- For finite-dimensional boundaryless base and group models, the leaf projection of a flat
-connection is a quotient covering for the right action of `G`. -/
+principal connection is a quotient covering for the right action of `G`. -/
 theorem isQuotientCoveringMap_proj [PrincipalBundle G P] [FiniteDimensional ℝ EB]
     [FiniteDimensional ℝ EG] [IB.Boundaryless] [IG.Boundaryless] {β : EG →L[ℝ] EG →L[ℝ] EG}
     (hA : IsConnectionForm A) (hF : gaugeCurvature β A = 0) :
@@ -487,7 +487,7 @@ theorem _root_.IsCoveringMap.proj_horizontalLift
 
 variable [PrincipalBundle G P]
 
-/-- **Path lifting through the leaf covering of a connection form agrees with horizontal lift.**
+/-- **Path lifting for the leaf covering of a principal connection agrees with horizontal lift.**
 If `γ` agrees on `[0, 1]` with a differentiable curve `c`, its lift from `x₀` over `c 0` is the
 restriction of the horizontal lift of `c` through `x₀`. -/
 theorem liftPath_apply_eq_mk_horizontalLift (hA : IsConnectionForm A)
@@ -512,7 +512,7 @@ end Transport
 section Holonomy
 
 /-- Suppose the leaf projection of `A` is a quotient covering for the right action of `G`,
-as for a connection form with continuous leaf projection
+as for a connection form on a principal bundle with continuous leaf projection
 (`TauCeti.PrincipalBundle.WithHorizontalLeafTopology.isQuotientCoveringMap_proj_of_continuous`).
 The **holonomy representation** based at `x₀` over `b` is the homomorphism `π₁(B, b) →* G` sending
 the class of `γ` to the element `g` with `x₀ · g` the endpoint of the lift of `γ` through `x₀`
@@ -597,7 +597,7 @@ section Comparison
 
 variable [PrincipalBundle G P]
 
-/-- Suppose `A` is a connection form whose leaf projection is a quotient covering. If a loop `γ`
+/-- Let `A` be a principal connection whose leaf projection is a quotient covering. If a loop `γ`
 agrees on `[0, 1]` with a differentiable curve `c`, the representation sends the class of `γ` to
 the holonomy of `c` from time `0` to time `1`. -/
 theorem holonomy_fromPath_eq_principalBundle_holonomy (hA : IsConnectionForm A)
@@ -615,8 +615,8 @@ theorem holonomy_fromPath_eq_principalBundle_holonomy (hA : IsConnectionForm A)
     liftPath_apply_eq_mk_horizontalLift hA hp.isCoveringMap hc hγc hγ₀, Set.Icc.coe_one,
     horizontalLift_eq_op_holonomy_smul (h₁.symm.trans h₀)]
 
-/-- **Covering holonomy from an explicit lift.** Suppose the leaf projection of a connection
-form is a quotient covering. If the horizontal lift projects to the continuous loop on the given
+/-- **Covering holonomy from an explicit lift.** Suppose the leaf projection of a principal
+connection is a quotient covering. If the horizontal lift projects to the continuous loop on the
 interval, its restriction to that interval computes the holonomy representation. -/
 theorem holonomy_ofCurve_of_proj_horizontalLift (hA : IsConnectionForm A)
     (hp : IsQuotientCoveringMap (proj : WithHorizontalLeafTopology A → B) Gᵐᵒᵖ) {b : B}
@@ -637,7 +637,7 @@ theorem holonomy_ofCurve_of_proj_horizontalLift (hA : IsConnectionForm A)
   · simp [Γ, horizontalLift_eq_op_holonomy_smul (ht.trans hs.symm)]
 
 /-- **The holonomy representation at the loop class of a differentiable curve.** Suppose
-`γ s = b`, `γ t = b` and the leaf projection for the connection form `A` is a quotient covering
+`γ s = b`, `γ t = b` and the leaf projection for the principal connection `A` is a quotient covering
 for `Gᵐᵒᵖ`. The holonomy representation based at a point `x₀` over `b` sends the class of the affine
 reparametrization of `γ` over `[0, 1]` to the holonomy
 `TauCeti.PrincipalBundle.holonomy A γ s t x₀` of `γ` from time `s` to time `t`. -/
@@ -663,7 +663,7 @@ variable [∀ b, MulAction Gᵐᵒᵖ (P b)] [PrincipalBundle G P]
 
 include hA hp
 
-/-- **Homotopy invariance of transport.** If the leaf projection of a connection form is a
+/-- **Homotopy invariance of transport.** If the leaf projection of a principal connection is a
 covering map, differentiable paths homotopic relative to their endpoints give the same transport
 from each starting point. -/
 theorem horizontalLift_eq_of_homotopic {b' : B} {γ γ' : Path b b'}
@@ -685,7 +685,7 @@ theorem horizontalLift_eq_of_homotopic {b' : B} {γ γ' : Path b b'}
     Set.Icc.coe_one] at he
   exact congrArg WithHorizontalLeafTopology.toTotalSpace he
 
-/-- For a connection form whose leaf projection is a covering map, differentiable loops
+/-- For a principal connection whose leaf projection is a covering map, differentiable loops
 homotopic relative to their base point have the same holonomy. For flat connections with
 finite-dimensional boundaryless base and group models use
 `TauCeti.PrincipalBundle.WithHorizontalLeafTopology.isQuotientCoveringMap_proj`. -/

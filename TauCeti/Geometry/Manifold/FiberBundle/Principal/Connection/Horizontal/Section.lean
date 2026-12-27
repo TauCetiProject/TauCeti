@@ -196,7 +196,7 @@ theorem mfderiv_apply_eq_zero_of_isHorizontalSectionOn (hA : IsConnectionForm A)
   -- same model space `EB`, so no rewrite lemma matches; `rfl` sees through the identification.
   rfl
 
-/-- **Uniqueness of horizontal local sections.** Two horizontal local sections of a connection form
+/-- **Uniqueness of horizontal local sections.** Two horizontal sections of a principal connection
 which agree at a point of a preconnected open set contained in both of their domains agree on that
 set. -/
 theorem eqOn_of_isHorizontalSectionOn (hA : IsConnectionForm A)
@@ -211,7 +211,7 @@ theorem eqOn_of_isHorizontalSectionOn (hA : IsConnectionForm A)
 
 end IsConnectionForm
 
-/-- **Horizontal local sections agree near a common value.** Suppose `A` is a connection form.
+/-- **Horizontal local sections agree near a common value.** Let `A` be a principal connection.
 If two horizontal local sections of `A` over open sets agree at a common point `b`, they agree on a
 neighbourhood of `b`. -/
 theorem IsHorizontalSectionOn.eventuallyEq_of_apply_eq {U V : Set B}

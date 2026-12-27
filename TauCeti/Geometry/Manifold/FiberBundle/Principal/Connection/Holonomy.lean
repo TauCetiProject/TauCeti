@@ -167,7 +167,7 @@ theorem holonomy_eq_of_horizontalLift_eq [PrincipalBundle G P] {g : G}
     (h : horizontalLift A γ s p t = op g • p) : holonomy A γ s t p = g :=
   op_smul_eq_op_smul_iff.1 ((horizontalLift_eq_op_holonomy_smul_of_exists ⟨g, h⟩).symm.trans h)
 
-/-- The holonomy from a time to itself is trivial, even for the constant fallback lift. -/
+/-- On a principal bundle the holonomy from a time to itself is trivial, even for fallback lifts. -/
 @[simp]
 theorem holonomy_self [PrincipalBundle G P]
     (A : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 1)
@@ -196,12 +196,12 @@ theorem mem_holonomySet {A : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG
 
 variable [PrincipalBundle G P] {u : ℝ}
 
-/-- Holonomy is trivial if the starting point lies outside the initial fibre. -/
+/-- On a principal bundle holonomy is trivial if the start lies outside the initial fibre. -/
 @[simp]
 theorem holonomy_eq_one_of_proj_ne (hp : proj G P p ≠ γ s) : holonomy A γ s t p = 1 :=
   holonomy_eq_of_horizontalLift_eq (by rw [horizontalLift_of_proj_ne A γ s p hp, op_one, one_smul])
 
-/-- Away from loops the total holonomy is trivial. A projecting lift ends in a different fibre,
+/-- On a principal bundle holonomy is trivial away from loops. A projecting lift changes fibres,
 while the constant fallback always gives the identity. -/
 @[simp]
 theorem holonomy_eq_one_of_ne (hne : γ t ≠ γ s) : holonomy A γ s t p = 1 := by
@@ -213,14 +213,14 @@ theorem holonomy_eq_one_of_ne (hne : γ t ≠ γ s) : holonomy A γ s t p = 1 :=
   · exact holonomy_eq_of_horizontalLift_eq (by rw [h, op_one, one_smul])
 
 /-- **Transport around a loop is right multiplication by the holonomy.** The identity holds
-for arbitrary forms and paths, including when the lift defaults to the constant curve. -/
+on a principal bundle for arbitrary forms and paths, including the constant fallback. -/
 theorem horizontalLift_eq_op_holonomy_smul (hts : γ t = γ s) :
     horizontalLift A γ s p t = op (holonomy A γ s t p) • p := by
   obtain ⟨g, hg⟩ := exists_op_smul_eq_of_proj_eq (proj_horizontalLift_eq_of_eq A γ s p hts).symm
   exact horizontalLift_eq_op_holonomy_smul_of_exists ⟨g, hg.symm⟩
 
-/-- **Characterization of holonomy.** When `γ t = γ s`, the holonomy is the unique `g` such that
-transport along `γ` from `s` to `t` takes `p` to `p · g`. -/
+/-- **Characterization of holonomy.** On a principal bundle, if `γ t = γ s`, the holonomy is the
+unique `g` such that transport along `γ` from `s` to `t` takes `p` to `p · g`. -/
 theorem holonomy_eq_iff (hts : γ t = γ s) {g : G} :
     holonomy A γ s t p = g ↔ horizontalLift A γ s p t = op g • p := by
   rw [horizontalLift_eq_op_holonomy_smul hts, op_smul_eq_op_smul_iff]
@@ -535,7 +535,7 @@ namespace IsHorizontalSectionOn
 
 variable {σ : B → ManifoldTotalSpace G P} {U : Set B}
 
-/-- A connection form has trivial holonomy along paths whose segment between the two times
+/-- A principal connection has trivial holonomy along paths whose segment between the two times
 stays in the open domain of a horizontal local section. If the lift projects, a smooth change of
 time confines the path to this interval without changing the transport. In the fallback case
 the lift is constant. -/

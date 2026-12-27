@@ -96,10 +96,12 @@ variable {B G F : Type*}
   [PreconnectedSpace B]
 
 variable (A : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 1) in
-/-- The **horizontal extension** of a map `c : G → F` from a point `x₀` of the total space: at `y`,
-the value `c k`, where `y = z · k` and `z` is the transport of `x₀` along a chosen smooth path from
-the base point of `x₀` to that of `y`. When `c` is invariant under left multiplication by the based
-holonomies of `A` at `x₀`, the value does not depend on the path
+/-- The **horizontal extension** of `c : G → F` from `x₀` evaluates `c` on the ratio `fc(z)⁻¹ fc(y)`
+of fibre coordinates in the chart at the base point of `y`. For a connection form on a principal
+bundle with complete group model this ratio is the unique `k` with `y = z · k`. Here `z` is the
+lift endpoint from `x₀` over `[0, 1]` along a chosen smooth path, resting outside `[0, 1]`, from
+the base point of `x₀` to that of `y`. If `c` is invariant under left multiplication by the based
+holonomies of this connection at `x₀`, the value is independent of the choice of such a path
 (`TauCeti.PrincipalBundle.IsConnectionForm.horizontalExtension_eq`). -/
 def horizontalExtension (x₀ : ManifoldTotalSpace G P) (c : G → F) (y : ManifoldTotalSpace G P) :
     F :=

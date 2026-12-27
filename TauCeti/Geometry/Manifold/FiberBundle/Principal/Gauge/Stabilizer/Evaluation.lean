@@ -99,7 +99,7 @@ variable {B G : Type*}
 variable (A : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 1) in
 /-- **Evaluation of the stabilizer of a form at a point** `x₀` of the total space, a homomorphism
 to the structure group: the restriction of `TauCeti.PrincipalBundle.evalGauge x₀`. For a
-connection form over a preconnected base it is injective
+connection form over a preconnected base with complete group model it is injective
 (`TauCeti.PrincipalBundle.IsConnectionForm.evalGaugeStabilizer_injective`). -/
 def evalGaugeStabilizer (x₀ : ManifoldTotalSpace G P) : gaugeStabilizer A →* G :=
   (evalGauge G P IB IG x₀).comp (gaugeStabilizer A).subtype
