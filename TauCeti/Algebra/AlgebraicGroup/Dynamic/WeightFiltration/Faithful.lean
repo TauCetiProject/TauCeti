@@ -362,13 +362,10 @@ theorem eq_of_forall_cocharacterWeightSpace_self_eq {R H : Type*} [CommSemiring 
   have key (l : H →ₐc[R] LaurentPolynomial R) {n : ℤ} {x : H}
       (hx : x ∈ l.cocharacterWeightSpace H n) :
       l x = Coalgebra.counit (R := R) x • LaurentPolynomial.T n := by
-    rw [mem_cocharacterWeightSpace] at hx
-    have h := congrArg (fun y ↦ TensorProduct.lid R _
-      ((Coalgebra.counit (R := R) (A := H)).rTensor (LaurentPolynomial R) y)) hx
-    simp only [Comodule.instSelf_coact, ← LinearMap.lTensor_def] at h
-    rw [← LinearMap.lTensor_rTensor_comm, LinearMap.lid_lTensor_apply,
-      Coalgebra.rTensor_counit_comul] at h
-    simpa using h
+    rw [cocharacterWeightSpace_def] at hx
+    apply EquivLike.injective (AddMonoidAlgebra.toMultiplicativeBialgEquiv R R ℤ)
+    rw [map_smul, LaurentPolynomial.T, AddMonoidAlgebra.toMultiplicativeBialgEquiv_single]
+    exact DiagonalizableGroup.map_eq_counit_smul_single_of_mem_weightSpace _ hx
   ext1 x
   have hx : x ∈ ⨆ n, l.cocharacterWeightSpace H n := by simp
   induction hx using Submodule.iSup_induction' with

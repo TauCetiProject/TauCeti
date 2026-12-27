@@ -41,9 +41,10 @@ lies in `Z_G(l)` exactly when it fixes `h`.
 
 The values of the differential of `l` have weight zero, and a rational point of the dynamic
 parabolic `P_G(l)` moves them by sums of vectors of positive weight. This holds over every
-commutative ring if the cotangent space is finite and projective. In characteristic zero, if `h` is
-congruent to a vector fixed by all rational points modulo such sums, then it equals that vector, and
-hence `l` is central.
+commutative ring if the cotangent space is finite and projective. Over a field of characteristic
+zero, if the cotangent space is finite-dimensional and `h` is congruent to a vector fixed by all
+rational points modulo such sums, then `h` equals that vector, and hence every rational point lies
+in `Z_G(l)`.
 
 ## Main declarations
 
@@ -65,8 +66,9 @@ hence `l` is central.
   differential of `l` have weight zero.
 * `BialgHom.adjointRepresentation_derivationComp_sub_mem_of_mem_parabolic`: rational points of
   `P_G(l)` move the values of the differential of `l` by sums of vectors of positive weight.
-* `BialgHom.levi_eq_top_of_derivationComp_sub_mem`: a cocharacter is central if its unit tangent
-  differential is congruent to a fixed vector modulo sums of vectors of positive weight.
+* `BialgHom.levi_eq_top_of_derivationComp_sub_mem`: over a field of characteristic zero, for a group
+  with finite-dimensional cotangent space, `Z_G(l)` contains every rational point if `dl(1)` is
+  congruent to a vector fixed by all of them modulo sums of vectors of positive weight.
 
 ## References
 
@@ -258,29 +260,37 @@ theorem adjointRepresentation_derivationComp_sub_mem_of_mem_parabolic
 
 end CommRing
 
-/-- **A criterion for a cocharacter to be central.** Over an algebraically closed field of
+/-- **A criterion for a cocharacter to commute with all rational points.** Over a field of
 characteristic zero, suppose that the unit tangent differential of `l` is congruent, modulo sums of
-vectors of positive weight, to a tangent vector fixed by every rational point. Then `l` is central:
-its dynamic Levi subgroup contains every rational point. -/
+vectors of positive weight, to a tangent vector fixed by every rational point. Then the dynamic Levi
+subgroup `Z_G(l)` contains every rational point. -/
 theorem levi_eq_top_of_derivationComp_sub_mem {k H : Type u} [Field k] [CharZero k] [CommRing H]
-    [HopfAlgebra k H] [IsAlgClosed k] [Algebra.FiniteType k H]
+    [HopfAlgebra k H] [Module.Finite k (Bialgebra.CotangentSpace k H)]
     (l : H →ₐc[k] LaurentPolynomial k) {u : Derivation k H (Bialgebra.CounitAlgebra k H k)}
     (hu : ∀ g, Derivation.adjointRepresentation k H k g u = u)
     (h : derivationComp l ((MultiplicativeGroup.tangentLinearEquiv (R := k) (B := k)).symm 1) - u ∈
       (l.weightFiltration (Module.Dual k (Bialgebra.CotangentSpace k H)) 1).map
         (Derivation.cotangentLinearEquiv (R := k) (A := H) (B := k)).toLinearMap) :
     levi k l = ⊤ := by
-  have : IsReduced H := HopfAlgebra.isReduced_of_charZero k H
   obtain ⟨w, hw, hwe⟩ := h
-  -- A fixed vector has weight zero, so the difference has weight zero as well as positive weight.
+  -- The weight spaces are the eigenspaces of `l(2)` for the distinct eigenvalues `2ⁿ`, so a fixed
+  -- vector has weight zero. Hence the difference has weight zero as well as positive weight.
+  have h2 : Function.Injective fun n : ℤ ↦ ((Units.mk0 (2 : k) two_ne_zero ^ n : kˣ) : k) := by
+    intro m n hmn
+    apply zpow_right_injective₀ (a := (2 : ℚ)) two_pos (by norm_num)
+    apply Rat.cast_injective (α := k)
+    simpa using hmn
+  have hE := congrFun ((Comodule.basePointsRepresentation (H := H)
+    (Module.Dual k (Bialgebra.CotangentSpace k H))
+      (pointsHom k l (Units.mk0 2 two_ne_zero))).eigenspaces_iSupIndep.comp h2
+        |>.le_iff_eq_of_iSup_eq_top (l.iSup_cocharacterWeightSpace_eq_top _) |>.mp fun n v hv ↦
+          Module.End.mem_eigenspace_iff.mpr
+            (l.basePointsRepresentation_pointsHom_of_mem_cocharacterWeightSpace _ hv)) 0
   have hu0 : Derivation.cotangentLinearEquiv.symm u ∈
       l.cocharacterWeightSpace (Module.Dual k (Bialgebra.CotangentSpace k H)) 0 := by
-    rw [mem_cocharacterWeightSpace,
-      (Comodule.coact_eq_tmul_one_iff_forall_basePointsRepresentation_eq
-        (k := k) (H := H) _).mpr fun g ↦ Derivation.cotangentLinearEquiv.injective (by
-          rw [Derivation.cotangentLinearEquiv_basePointsRepresentation,
-            LinearEquiv.apply_symm_apply, hu])]
-    simp
+    rw [hE, Function.comp_apply, Module.End.mem_eigenspace_iff, zpow_zero, Units.val_one, one_smul]
+    apply Derivation.cotangentLinearEquiv.injective
+    rw [Derivation.cotangentLinearEquiv_basePointsRepresentation, LinearEquiv.apply_symm_apply, hu]
   have hw0 : w ∈ l.cocharacterWeightSpace (Module.Dual k (Bialgebra.CotangentSpace k H)) 0 := by
     rw [← Derivation.cotangentLinearEquiv.symm_apply_apply w,
       ← LinearEquiv.coe_toLinearMap Derivation.cotangentLinearEquiv, hwe, map_sub]
