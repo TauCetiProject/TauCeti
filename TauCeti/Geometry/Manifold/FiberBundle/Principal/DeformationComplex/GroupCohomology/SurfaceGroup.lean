@@ -23,7 +23,8 @@ curvature is central: every bracket `[F_A(v, w), z]` vanishes. Flat connections 
 so are the projectively flat connections on a unitary bundle of nonzero degree. Let `B` be
 connected, σ-compact, Hausdorff and without boundary, and let its fundamental group be that of the
 closed orientable surface of genus `g`, given by an isomorphism
-`TauCeti.SurfaceGroup.Orientable g 0 ≃* π₁(B, b₀)`. This file computes the dimensions of the first
+`TauCeti.SurfaceGroup.Orientable g 0 ≃* π₁(B, b₀)`. Assume the base and group models are
+finite-dimensional and boundaryless. This file computes the dimensions of the first
 cohomology `H¹_A(B; ad P)` of the deformation complex of `A`
 (`TauCeti.PrincipalBundle.adCohomologyOne`) and of its framed deformation space `T_fr`
 (`TauCeti.PrincipalBundle.adFramedDeformationSpace`), in terms of the space

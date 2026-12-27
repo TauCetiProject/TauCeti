@@ -34,9 +34,10 @@ descend to the fundamental group.
 * **The adjoint holonomy representation.** There is exactly one representation `σ` of `π₁(B, b₀)` on
   `𝔤` which sends the class of every `C²` loop `c` to `Ad(hol_{x₀}(c))`, where the holonomy of `A`
   is based at a point `x₀` of the total space over `b₀`
-  (`TauCeti.PrincipalBundle.IsConnectionForm.adHolonomyRepresentation`). For a flat connection
-  it is `Ad ∘ ρ`, for the holonomy representation `ρ`, and in general its invariants are the
-  holonomy invariants of `A`.
+  (`TauCeti.PrincipalBundle.IsConnectionForm.adHolonomyRepresentation`). Its invariants are
+  the holonomy invariants of `A`. When the leaf projection of `A` is a quotient covering for the
+  right action of `G`, we have `σ = Ad ∘ ρ` for the holonomy representation `ρ`. In particular,
+  flatness gives this covering when the group model is boundaryless.
 
 **Method.** Let `φ = Ad ⊕ 1 : G → H = GL(𝔤 × ℝ)`, let `f : P → Q` be the canonical map to the
 extension of structure group `Q = P ×_φ H`, and let `A'` be the pushforward of `A` to `Q`, the
@@ -44,8 +45,10 @@ connection form with `f^* A' = dφ ∘ A`. Since `dφ` vanishes on the centre of
 `A'` is flat. There are `G`-equivariant linear maps `N : 𝔤 → 𝔥` and `r : 𝔥 → 𝔤` with `r ∘ N = 1`
 (`TauCeti.Lie.exists_monoidHom_units_retract`). These data form a **flat companion** of `A`
 (`TauCeti.PrincipalBundle.IsFlatCompanion`,
-`TauCeti.PrincipalBundle.IsConnectionForm.exists_isFlatCompanion`). The holonomy representation
-`ρ'` of `A'` sends the class of a `C²` loop to the image under `φ` of the holonomy of `A`
+`TauCeti.PrincipalBundle.IsConnectionForm.exists_isFlatCompanion`). The model of `H` is
+finite-dimensional and boundaryless, so the leaf projection of `A'` is a quotient covering for
+the right action of `H`. Its holonomy representation `ρ'` sends the class of a `C²` loop to the
+image under `φ` of the holonomy of `A`
 (`TauCeti.PrincipalBundle.IsFlatCompanion.holonomy_ofCurve_eq`), so `γ ↦ r ∘ Ad(ρ'(γ)) ∘ N` is a
 representation which sends the class of every `C²` loop to the adjoint action of its holonomy.
 
@@ -65,8 +68,8 @@ representation which sends the class of every `C²` loop to the adjoint action o
   loops, which characterize it.
 * `TauCeti.PrincipalBundle.IsConnectionForm.adHolonomyRepresentation_op_smul`: changing the base
   point `x₀` in its fibre conjugates it by the adjoint action.
-* `TauCeti.PrincipalBundle.IsConnectionForm.adHolonomyRepresentation_eq_comp_holonomy`: the
-  case of a flat connection.
+* `TauCeti.PrincipalBundle.IsConnectionForm.adHolonomyRepresentation_eq_comp_holonomy`:
+  `σ = Ad ∘ ρ` when the leaf projection is a quotient covering for the right action of `G`.
 * `TauCeti.PrincipalBundle.IsConnectionForm.invariants_adHolonomyRepresentation`: its
   invariants are the holonomy invariants of `A`. For a preconnected base and boundaryless
   group model these are the values at `x₀` of parallel sections of `ad P`.
