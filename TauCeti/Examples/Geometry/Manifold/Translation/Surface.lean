@@ -34,6 +34,9 @@ variable (L : Submodule ℤ ℂ) [DiscreteTopology L] [IsZLattice ℝ L]
 noncomputable def torus : TranslationSurface (AddAction.orbitRel.Quotient L ℂ) :=
   .ofMarkedPoints ∅ Set.finite_empty
 
+/-- The flat torus is `ℂ / L` with no marked points. -/
+theorem torus_def : torus L = .ofMarkedPoints ∅ Set.finite_empty := (rfl)
+
 /-- The flat torus has no cone points. -/
 theorem conePoints_torus : (torus L).conePoints = ∅ := by
   simp [torus]
@@ -42,6 +45,10 @@ theorem conePoints_torus : (torus L).conePoints = ∅ := by
 noncomputable def markedTorus (p : AddAction.orbitRel.Quotient L ℂ) :
     TranslationSurface (AddAction.orbitRel.Quotient L ℂ) :=
   .ofMarkedPoints {p} (Set.finite_singleton p)
+
+/-- The marked torus is `ℂ / L` with the marked point `p`. -/
+theorem markedTorus_def (p : AddAction.orbitRel.Quotient L ℂ) :
+    markedTorus L p = .ofMarkedPoints {p} (Set.finite_singleton p) := (rfl)
 
 /-- The marked point is the only cone point of the marked torus. -/
 theorem conePoints_markedTorus (p : AddAction.orbitRel.Quotient L ℂ) :
