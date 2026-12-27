@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Geometry.MeasureTheory.Rectifiable.Grassmannian
 public import TauCeti.Geometry.MeasureTheory.Varifold.BlowUp
 public import TauCeti.Geometry.MeasureTheory.Varifold.Rectifiable.Varifold
 
