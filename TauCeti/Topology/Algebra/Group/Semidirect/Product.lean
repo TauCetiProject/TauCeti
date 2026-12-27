@@ -278,4 +278,30 @@ theorem isTopologicalGroup_comp_of_discrete {D : Type*} [MulOne D] [TopologicalS
     continuous_prod_of_discrete_left.mpr hψ
   exact hc.comp (hf.prodMap continuous_id)
 
+/-- The normalizer, in a topological semidirect product, of a closed subgroup of the normal factor
+is closed. The subgroup itself need not be closed in the semidirect product, as the normal factor is
+closed only if the identity of the acting group is (`SemidirectProduct.isClosedEmbedding_inl_iff`).
+-/
+theorem isClosed_normalizer_map_inl [IsTopologicalGroup (N ⋊[φ] G)] {T : Subgroup N}
+    (hT : IsClosed (T : Set N)) :
+    IsClosed (Subgroup.normalizer ((T.map inl : Subgroup (N ⋊[φ] G)) : Set (N ⋊[φ] G)) :
+      Set (N ⋊[φ] G)) := by
+  have hset : (Subgroup.normalizer ((T.map inl : Subgroup (N ⋊[φ] G)) : Set (N ⋊[φ] G)) :
+      Set (N ⋊[φ] G)) = ⋂ n ∈ T, (fun x ↦ (x * inl n * x⁻¹).left) ⁻¹' T ∩
+        (fun x ↦ (x⁻¹ * inl n * x⁻¹⁻¹).left) ⁻¹' T := by
+    have hmem (x : N ⋊[φ] G) (n : N) :
+        x * inl n * x⁻¹ ∈ T.map inl ↔ (x * inl n * x⁻¹).left ∈ T := by
+      rw [mul_inl_mul_inv, Subgroup.mem_map_iff_mem inl_injective, left_inl]
+    ext x
+    simp only [Set.mem_iInter, Set.mem_inter_iff, Set.mem_preimage, SetLike.mem_coe, ← hmem]
+    refine ⟨fun hx n hn ↦ ⟨(Subgroup.mem_normalizer_iff.mp hx _).mp (Subgroup.mem_map_of_mem _ hn),
+      (Subgroup.mem_normalizer_iff.mp (inv_mem hx) _).mp (Subgroup.mem_map_of_mem _ hn)⟩,
+      fun h ↦ Subgroup.mem_normalizer_iff.mpr fun y ↦ ⟨?_, fun hy ↦ ?_⟩⟩
+    · rintro ⟨n, hn, rfl⟩
+      exact (h n hn).1
+    · obtain ⟨n, hn, hny⟩ := hy
+      simpa [hny, mul_assoc] using (h n hn).2
+  rw [hset]
+  exact isClosed_biInter fun n _ ↦ (hT.preimage (by fun_prop)).inter (hT.preimage (by fun_prop))
+
 end SemidirectProduct

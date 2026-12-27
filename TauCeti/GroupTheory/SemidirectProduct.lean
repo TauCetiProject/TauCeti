@@ -74,6 +74,10 @@ normality of `H` in the ambient group (`SemidirectProduct.mulEquivSup`).
 * `SemidirectProduct.leftSubgroup`, `SemidirectProduct.leftSubgroupEquiv`: the subgroup
   `{s : N ⋊[φ] Q | s.left ∈ T}` for a `φ`-stable `T ≤ N`, and its isomorphism with `N' ⋊[φ'] Q`
   along an injective equivariant homomorphism `f : N' →* N`.
+* `SemidirectProduct.normalizer_map_inl_comap_inl_eq_self`: a subgroup `P` surjecting onto the
+  acting group, with `P ∩ N` self-normalizing in `N`, is the normalizer of `P ∩ N`.
+* `SemidirectProduct.mem_iff_left_mem_comap_inl`: if such a `P` contains the normal coordinates
+  of its elements, then `P` is the subgroup of all elements with normal coordinate in `P`.
 * `SemidirectProduct.map_mem_of_forall_mem_iff`,
   `SemidirectProduct.natCard_eq_natCard_mul_natCard_of_forall_mem_iff`: if the elements of a
   subgroup `P` are the `g` with `g.left ∈ B`, then `B` is stable under the acting group and
@@ -981,6 +985,83 @@ def leftSubgroup {N Q : Type*} [Group N] [Group Q] (φ : Q →* MulAut N) (T : S
 theorem mem_leftSubgroup {N Q : Type*} [Group N] [Group Q] (φ : Q →* MulAut N) (T : Subgroup N)
     (hT : ∀ q : Q, ∀ x ∈ T, φ q x ∈ T) (s : N ⋊[φ] Q) :
     s ∈ leftSubgroup φ T hT ↔ s.left ∈ T := Iff.rfl
+
+/-- The subgroup `{s | s.left ∈ T}` meets the normal factor in `T`. -/
+@[simp]
+theorem comap_inl_leftSubgroup {N Q : Type*} [Group N] [Group Q] (φ : Q →* MulAut N)
+    (T : Subgroup N) (hT : ∀ q : Q, ∀ x ∈ T, φ q x ∈ T) :
+    (leftSubgroup φ T hT).comap inl = T := by
+  ext
+  simp
+
+/-- The subgroup `{s | s.left ∈ T}` surjects onto the acting group. -/
+@[simp]
+theorem map_rightHom_leftSubgroup {N Q : Type*} [Group N] [Group Q] (φ : Q →* MulAut N)
+    (T : Subgroup N) (hT : ∀ q : Q, ∀ x ∈ T, φ q x ∈ T) :
+    (leftSubgroup φ T hT).map rightHom = ⊤ :=
+  eq_top_iff.mpr fun q _ ↦ ⟨inr q, by simp, by simp⟩
+
+section FullSubgroup
+
+variable {N Q : Type*} [Group N] [Group Q] {φ : Q →* MulAut N} {P : Subgroup (N ⋊[φ] Q)}
+
+open scoped Pointwise in
+/-- Conjugation by an element of the normal factor commutes with intersecting a subgroup with the
+normal factor. -/
+@[simp]
+theorem comap_inl_conj_inl_smul (g : N) (P : Subgroup (N ⋊[φ] Q)) :
+    (MulAut.conj (inl g : N ⋊[φ] Q) • P).comap inl = MulAut.conj g • P.comap inl := by
+  ext x
+  simp [Subgroup.mem_pointwise_smul_iff_inv_smul_mem, ← map_inv, ← map_mul]
+
+open scoped Pointwise in
+/-- Conjugation by an element of the normal factor does not change the image of a subgroup in the
+acting group. -/
+@[simp]
+theorem map_rightHom_conj_inl_smul (g : N) (P : Subgroup (N ⋊[φ] Q)) :
+    (MulAut.conj (inl g : N ⋊[φ] Q) • P).map rightHom = P.map rightHom := by
+  ext q
+  simp [Subgroup.mem_map, Subgroup.mem_smul_pointwise_iff_exists]
+
+/-- A subgroup of a semidirect product normalizes its intersection with the normal factor. -/
+theorem le_normalizer_map_inl_comap_inl (P : Subgroup (N ⋊[φ] Q)) :
+    P ≤ Subgroup.normalizer (((P.comap inl).map inl : Subgroup (N ⋊[φ] Q)) : Set (N ⋊[φ] Q)) := by
+  rw [Subgroup.map_comap_eq, range_inl_eq_ker_rightHom, inf_comm]
+  exact (le_inf Subgroup.le_normalizer Subgroup.le_normalizer_of_normal).trans
+    Subgroup.inf_normalizer_le_normalizer_inf
+
+/-- Let a subgroup `P` of `N ⋊[φ] Q` surject onto `Q`. If `P ∩ N` is its own normalizer in `N`, then
+`P` is the normalizer of `P ∩ N` in `N ⋊[φ] Q`. -/
+theorem normalizer_map_inl_comap_inl_eq_self (hP : P.map rightHom = ⊤)
+    (h : Subgroup.normalizer (P.comap (inl : N →* N ⋊[φ] Q) : Set N) = P.comap inl) :
+    Subgroup.normalizer (((P.comap inl).map inl : Subgroup (N ⋊[φ] Q)) : Set (N ⋊[φ] Q)) = P := by
+  have hle := le_normalizer_map_inl_comap_inl P
+  refine le_antisymm (fun x hx ↦ ?_) hle
+  -- Modulo `P`, an element `x` of the normalizer lies in `N`, where it normalizes `P ∩ N`.
+  obtain ⟨p, hp, hpx⟩ : x.right ∈ P.map (rightHom : N ⋊[φ] Q →* Q) := hP ▸ Subgroup.mem_top _
+  have hl : inl (p⁻¹ * x).left = p⁻¹ * x :=
+    inl_left_of_right_eq_one (by simpa [inv_mul_eq_one] using hpx)
+  have hm : (p⁻¹ * x).left ∈ P.comap (inl : N →* N ⋊[φ] Q) := by
+    rw [← h, ← Subgroup.comap_map_eq_self_of_injective (inl_injective (φ := φ)) (P.comap inl),
+      ← Subgroup.comap_normalizer_eq_of_le_range (Subgroup.map_le_range _ _), Subgroup.mem_comap,
+      hl]
+    exact mul_mem (inv_mem (hle hp)) hx
+  rw [Subgroup.mem_comap, hl] at hm
+  simpa using mul_mem hp hm
+
+/-- Let a subgroup `P` of `N ⋊[φ] Q` surject onto `Q`. If the normal coordinates of the elements of
+`P` lie in `P`, then `P` consists of all elements whose normal coordinate lies in `P`. -/
+theorem mem_iff_left_mem_comap_inl (hP : P.map rightHom = ⊤)
+    (h : ∀ x ∈ P, x.left ∈ P.comap inl) (x : N ⋊[φ] Q) : x ∈ P ↔ x.left ∈ P.comap inl := by
+  refine ⟨h x, fun hx ↦ ?_⟩
+  obtain ⟨p, hp, hpx⟩ : x.right ∈ P.map (rightHom : N ⋊[φ] Q →* Q) := hP ▸ Subgroup.mem_top _
+  have hl : inl p.left ∈ P := h p hp
+  rw [SetLike.mem_coe, ← inl_left_mul_inr_right p, ← rightHom_eq_right, hpx,
+    mul_mem_cancel_left hl] at hp
+  rw [← inl_left_mul_inr_right x]
+  exact mul_mem hx hp
+
+end FullSubgroup
 
 /-- The range of an equivariant homomorphism `f : N' →* N` is closed under the action `φ`. -/
 theorem _root_.MonoidHom.apply_mem_range_of_equivariant {N N' Q : Type*} [Group N] [Group N']
