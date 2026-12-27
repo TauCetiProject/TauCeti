@@ -12,6 +12,7 @@ public import TauCeti.Analysis.Sobolev.W1p.SupercriticalMultiplication
 public import TauCeti.MeasureTheory.Measure.OpenPos
 import TauCeti.Analysis.Sobolev.LipschitzDomain.SobolevEmbedding
 import TauCeti.Analysis.Sobolev.W1p.BoundedContinuous
+import TauCeti.Analysis.Sobolev.W1p.HolderCompactness
 import TauCeti.Analysis.Sobolev.W1p.Exponent
 import TauCeti.MeasureTheory.Function.LpSeminorm.ContinuousOn
 
@@ -39,7 +40,10 @@ Lipschitz representative `TauCeti.W1p.lipschitzRepresentativeL` at `p = ∞`, or
 `TauCeti.W1p.mulL`), and restriction to `closure Ω` or to `Ω`. For every extension operator `T`
 the embedding of `W^{1,p}(Ω)` has norm at most `‖T‖` times a constant that does not depend on `Ω`
 (`TauCeti.W1p.exists_morreyEmbeddingL_of_restrictL_comp_eq_id` and, at `p = ∞`,
-`TauCeti.W1p.exists_lipschitzRepresentativeL_of_restrictL_comp_eq_id`). The representative is
+`TauCeti.W1p.exists_lipschitzRepresentativeL_of_restrictL_comp_eq_id`), and the compactness and
+the continuous representative hold for every extension operator when `closure Ω` is compact
+(`TauCeti.W1p.exists_isCompactOperator_holder_of_restrictL_comp_eq_id` and
+`TauCeti.W1p.exists_continuousOn_closure_ae_eq_of_restrictL_comp_eq_id`). The representative is
 unique (`IsOpen.ext_closure_of_ae_eq`): a continuous function on `closure Ω` is determined by its
 values at almost every point of `Ω`, so the maps below do not depend on the extension chosen.
 
@@ -88,95 +92,6 @@ open Bornology MeasureTheory Module Set TopologicalSpace
 open scoped ENNReal NNReal
 
 namespace TauCeti
-
-section Representative
-
-variable {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℝ F] [MeasurableSpace F]
-  [BorelSpace F]
-  {Ω : Opens F} {mu : Measure F} [mu.IsAddHaarMeasure] {p : ℝ≥0∞} [Fact (1 ≤ p)] {γ : ℝ≥0}
-
-/-- A bounded linear map into `C^{0,γ}(closure Ω)` whose values agree almost everywhere on `Ω`
-with those of `W1p.value` gives a compact operator into `C^{0,β}(closure Ω)` for every `β < γ`,
-when `closure Ω` is compact. -/
-private theorem W1p.exists_isCompactOperator_holder_of_ae_eq
-    (hc : IsCompact (closure (Ω : Set F)))
-    {T : W1p mu Ω p →L[ℝ] HolderSpace γ (closure (Ω : Set F)) ℝ}
-    (hT : ∀ u, ∀ᵐ x ∂mu, ∀ hx : x ∈ Ω, T u ⟨x, subset_closure hx⟩ = W1p.value u x)
-    {β : ℝ≥0} (hβ : β < γ) :
-    ∃ T : W1p mu Ω p →L[ℝ] HolderSpace β (closure (Ω : Set F)) ℝ,
-      IsCompactOperator T ∧
-        ∀ u, ∀ᵐ x ∂mu, ∀ hx : x ∈ Ω, T u ⟨x, subset_closure hx⟩ = W1p.value u x := by
-  have : CompactSpace (closure (Ω : Set F)) := isCompact_iff_compactSpace.1 hc
-  refine ⟨(HolderSpace.inclusionL hβ.le).comp T,
-    (HolderSpace.isCompactOperator_inclusionL hβ).comp_clm T, fun u => ?_⟩
-  filter_upwards [hT u] with x hx hxΩ
-  rw [ContinuousLinearMap.comp_apply, HolderSpace.inclusionL_apply, hx hxΩ]
-
-/-- A bounded linear map into `C^{0,γ}(closure Ω)` whose values agree almost everywhere on `Ω`
-with those of `W1p.value` gives every `u ∈ W^{1,p}(Ω)` a representative continuous on
-`closure Ω`. -/
-private theorem W1p.exists_continuousOn_closure_ae_eq_of_ae_eq
-    {T : W1p mu Ω p →L[ℝ] HolderSpace γ (closure (Ω : Set F)) ℝ}
-    (hT : ∀ u, ∀ᵐ x ∂mu, ∀ hx : x ∈ Ω, T u ⟨x, subset_closure hx⟩ = W1p.value u x)
-    (u : W1p mu Ω p) :
-    ∃ f : F → ℝ, ContinuousOn f (closure (Ω : Set F)) ∧
-      W1p.value u =ᵐ[mu.restrict (Ω : Set F)] f := by
-  classical
-  refine ⟨fun x => if hx : x ∈ closure (Ω : Set F) then T u ⟨x, hx⟩ else 0, ?_, ?_⟩
-  · rw [continuousOn_iff_continuous_domRestrict]
-    convert (T u).continuous using 1
-    ext x
-    exact dite_eq_left x.property
-  · refine (ae_restrict_iff' Ω.isOpen.measurableSet).2 ?_
-    filter_upwards [hT u] with x hx hxΩ
-    rw [dite_eq_left (subset_closure hxΩ)]
-    exact (hx hxΩ).symm
-
-variable [FiniteDimensional ℝ F] {X : W1p mu Ω p →L[ℝ] W1p mu (⊤ : Opens F) p}
-
-/-- **Hölder compactness on an extension domain.** If `closure Ω` is compact and
-`X : W^{1,p}(Ω) → W^{1,p}(F)` is a bounded linear extension operator, then for every `β < 1 - n/p`
-the Hölder representative gives a compact operator `W^{1,p}(Ω) → C^{0,β}(closure Ω)`. At `p = ∞`
-the bound on `β` reads `β < 1`. -/
-private theorem W1p.exists_isCompactOperator_holder_of_restrictL_comp_eq_id
-    (hc : IsCompact (closure (Ω : Set F)))
-    (hX : (W1p.restrictL le_top).comp X = ContinuousLinearMap.id ℝ (W1p mu Ω p))
-    {β : ℝ≥0} (hβ : (β : ℝ≥0∞) < 1 - finrank ℝ F / p) :
-    ∃ T : W1p mu Ω p →L[ℝ] HolderSpace β (closure (Ω : Set F)) ℝ,
-      IsCompactOperator T ∧
-        ∀ u, ∀ᵐ x ∂mu, ∀ hx : x ∈ Ω, T u ⟨x, subset_closure hx⟩ = W1p.value u x := by
-  rcases eq_or_ne p ∞ with rfl | hp_top
-  · obtain ⟨S, -, hS⟩ := W1p.exists_lipschitzRepresentativeL_of_restrictL_comp_eq_id hX
-    exact W1p.exists_isCompactOperator_holder_of_ae_eq hc hS (by simpa using hβ)
-  · lift p to ℝ≥0 using hp_top
-    have hp0 : p ≠ 0 := by
-      rintro rfl
-      exact absurd (Fact.out : (1 : ℝ≥0∞) ≤ (0 : ℝ≥0)) (by simp)
-    have hβ' : β < 1 - finrank ℝ F / p := by
-      rw [← ENNReal.coe_natCast, ← ENNReal.coe_div hp0] at hβ
-      exact_mod_cast hβ
-    have hp : (finrank ℝ F : ℝ≥0) < p :=
-      (div_lt_one (pos_of_ne_zero hp0)).1 (tsub_pos_iff_lt.1 (zero_le.trans_lt hβ'))
-    obtain ⟨S, -, hS⟩ := W1p.exists_morreyEmbeddingL_of_restrictL_comp_eq_id hp hX
-    exact W1p.exists_isCompactOperator_holder_of_ae_eq hc hS hβ'
-
-/-- **Continuous representatives on an extension domain.** If `n < p ≤ ∞` and
-`X : W^{1,p}(Ω) → W^{1,p}(F)` is a bounded linear extension operator, then every `u ∈ W^{1,p}(Ω)`
-has a representative continuous on `closure Ω`. -/
-private theorem W1p.exists_continuousOn_closure_ae_eq_of_restrictL_comp_eq_id
-    (hX : (W1p.restrictL le_top).comp X = ContinuousLinearMap.id ℝ (W1p mu Ω p))
-    (hp : (finrank ℝ F : ℝ≥0∞) < p) (u : W1p mu Ω p) :
-    ∃ f : F → ℝ, ContinuousOn f (closure (Ω : Set F)) ∧
-      W1p.value u =ᵐ[mu.restrict (Ω : Set F)] f := by
-  rcases eq_or_ne p ∞ with rfl | hp_top
-  · obtain ⟨S, -, hS⟩ := W1p.exists_lipschitzRepresentativeL_of_restrictL_comp_eq_id hX
-    exact W1p.exists_continuousOn_closure_ae_eq_of_ae_eq hS u
-  · lift p to ℝ≥0 using hp_top
-    obtain ⟨S, -, hS⟩ :=
-      W1p.exists_morreyEmbeddingL_of_restrictL_comp_eq_id (by exact_mod_cast hp) hX
-    exact W1p.exists_continuousOn_closure_ae_eq_of_ae_eq hS u
-
-end Representative
 
 section ModelSpace
 
