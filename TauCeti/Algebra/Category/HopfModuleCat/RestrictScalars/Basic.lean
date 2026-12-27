@@ -39,6 +39,9 @@ variable {k : Type u} [CommSemiring k] {H : Type v} [Ring H] [Algebra k H] {H' :
   [Ring H'] [Algebra k H'] (g : H →ₐ[k] H')
 
 /-- Restriction of scalars along a map `g : H → H'` of `k`-algebras. -/
+-- The body is exposed: `MonoidHom.hopfModuleCatTensorAction` identifies this functor with the
+-- functors of the twisting action on `ModuleCat H`, which restrict scalars by definition.
+@[expose]
 def restrictScalars : HopfModuleCat k H' ⥤ HopfModuleCat k H :=
   ModuleCat.restrictScalars g.toRingHom
 
