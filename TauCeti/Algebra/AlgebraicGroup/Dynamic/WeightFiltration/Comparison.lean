@@ -9,6 +9,7 @@ public import Mathlib.RingTheory.HopfAlgebra.TensorProduct
 public import TauCeti.Algebra.AlgebraicGroup.Dynamic.Conjugation
 public import TauCeti.Algebra.AlgebraicGroup.Representation.Faithful.Basic
 public import TauCeti.Algebra.Coalgebra.Comodule.BaseChange
+import TauCeti.Algebra.AlgebraicGroup.Dynamic.WeightFiltration.Conjugation
 import TauCeti.Algebra.Coalgebra.Comodule.Finite.MatrixCoefficient
 import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.BaseChange
 
@@ -65,6 +66,8 @@ representations, and `G` need not be of finite type.
 * `BialgHom.weightFiltration_eq_of_forall_weightFiltration_eq` and
   `IsFaithful.weightFiltration_eq_of_forall_weightFiltration_eq`: in both cases,
   `μ` and `ν` then have equal filtrations on every representation.
+* `IsFaithful.finrank_cocharacterWeightSpace_eq_of_forall_weightFiltration_eq`: for a faithful
+  representation, `μ` and `ν` then have equal weight multiplicities on every representation.
 * `BialgHom.existsUnique_mem_unipotent_conjCocharacter_eq_of_weightFiltration_le`: for `H`
   projective, the unique conjugating point, from the filtrations of finite representations.
 * `BialgHom.existsUnique_mem_unipotent_conjCocharacter_eq_of_weightFiltration_baseChange_le`: for
@@ -316,5 +319,19 @@ theorem weightFiltration_eq_of_forall_weightFiltration_eq
     μ.weightFiltration W a = ν.weightFiltration W a :=
   μ.weightFiltration_eq_of_forall_weightFiltration_eq
     hV.matrixCoefficientSubalgebra_sup_antipode_eq_top h W a
+
+/-- **A faithful representation determines the weight multiplicities.** If two cocharacters have the
+same filtration on one faithful representation, then they have the same weight multiplicities on
+every representation. -/
+theorem finrank_cocharacterWeightSpace_eq_of_forall_weightFiltration_eq
+    (hV : IsFaithful (k := R) (H := H) (V := V)) {μ ν : H →ₐc[R] LaurentPolynomial R}
+    (h : ∀ a, μ.weightFiltration V a = ν.weightFiltration V a)
+    (W : Type*) [AddCommMonoid W] [Module R W] [Comodule R H W] (n : ℤ) :
+    Module.finrank R (μ.cocharacterWeightSpace W n) =
+      Module.finrank R (ν.cocharacterWeightSpace W n) := by
+  obtain ⟨p, -, rfl⟩ :=
+    (hV.exists_mem_parabolic_conjCocharacter_eq_iff_weightFiltration_eq μ ν).mpr h
+  exact (BialgHom.finrank_cocharacterWeightSpace_conjCocharacter W μ p n).symm
+
 
 end TauCeti.Comodule.IsFaithful

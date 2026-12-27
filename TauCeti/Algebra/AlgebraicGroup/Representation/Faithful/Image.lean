@@ -24,6 +24,10 @@ faithful comodules of Hopf algebras of finite type.
 
 ## Main results
 
+* `TauCeti.Comodule.IsFaithful.finiteType`: a commutative Hopf algebra with a faithful comodule is
+  of finite type.
+* `TauCeti.Comodule.IsFaithful.subsingleton_points`: a group with a faithful representation on the
+  zero module has only one point.
 * `TauCeti.Comodule.exists_isFaithful_corestrict_eq`: a finite-dimensional comodule is the
   corestriction of a faithful comodule of a finite-type Hopf algebra along an injective morphism.
 
@@ -40,6 +44,21 @@ open Module
 namespace TauCeti.Comodule
 
 universe u v
+
+/-- A commutative Hopf algebra with a faithful comodule is of finite type. -/
+theorem IsFaithful.finiteType {k H M : Type u} [CommRing k] [CommRing H] [HopfAlgebra k H]
+    [AddCommMonoid M] [Module k M] [Comodule k H M]
+    (hM : IsFaithful (k := k) (H := H) (V := M)) : Algebra.FiniteType k H := by
+  obtain ⟨d, b, -⟩ := isFaithful_def.mp hM
+  exact .of_surjective (coordinateBialgHom (H := H) b).toAlgHom
+    ((coordinateBialgHom_surjective_iff_isFaithful b).mpr hM)
+
+/-- An affine group with a faithful representation on the zero module has only one point. -/
+theorem IsFaithful.subsingleton_points {k H M : Type u} [CommRing k] [CommRing H]
+    [HopfAlgebra k H] [AddCommMonoid M] [Module k M] [Comodule k H M] [Subsingleton M]
+    (hM : IsFaithful (k := k) (H := H) (V := M)) (A : Type*) [CommSemiring A] [Algebra k A] :
+    Subsingleton (WithConv (H →ₐ[k] A)) :=
+  (pointsAction_injective_of_isFaithful (K := A) hM).subsingleton
 
 /-- **A representation is faithful on its image.** Every finite-dimensional comodule `M` of a
 commutative Hopf algebra `H` over a field is the corestriction, along an injective morphism of
