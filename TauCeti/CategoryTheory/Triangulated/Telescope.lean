@@ -23,7 +23,7 @@ category: one maps an object to a sequence that dies in the colimit.
 
 ## Main results
 
-* `CategoryTheory.ObjectProperty.prop_obj_zero_of_isIso_telescopeMap`: the statement above.
+* `CategoryTheory.ObjectProperty.prop_obj_zero_of_trW_telescopeMap`: the statement above.
 
 ## References
 
@@ -61,10 +61,11 @@ variable {C : Type*} [Category* C] [HasZeroObject C] [HasShift C ℤ] [Preadditi
 
 /-- Let `P` be a triangulated subcategory closed under countable coproducts, and let `D` be
 a sequential diagram such that each step `D.obj n ⟶ D.obj (n + 1)` has a cone in `P`. If the
-telescope map of `D` is an isomorphism, then `D.obj 0` is in `P`. -/
-theorem prop_obj_zero_of_isIso_telescopeMap [HasCoproductsOfShape ℕ C] (P : ObjectProperty C)
+telescope map of `D` has a cone in `P`, then `D.obj 0` is in `P`. -/
+theorem prop_obj_zero_of_trW_telescopeMap [HasCoproductsOfShape ℕ C] (P : ObjectProperty C)
     [P.IsTriangulated] [P.IsClosedUnderColimitsOfShape (Discrete ℕ)]
-    {D : ℕ ⥤ C} (hD : ∀ n : ℕ, P.trW (D.map (homOfLE (n.le_add_right 1)))) [IsIso D.telescopeMap] :
+    {D : ℕ ⥤ C} (hD : ∀ n : ℕ, P.trW (D.map (homOfLE (n.le_add_right 1))))
+    (hTel : P.trW D.telescopeMap) :
     P (D.obj 0) := by
   have := P.isClosedUnderIsomorphisms_of_isClosedUnderCoproducts_nat
   let K : ℕ ⥤ C := (Functor.const ℕ).obj (D.obj 0)
@@ -80,7 +81,7 @@ theorem prop_obj_zero_of_isIso_telescopeMap [HasCoproductsOfShape ℕ C] (P : Ob
   obtain ⟨Z, g, δ, hT⟩ := distinguished_cocone_triangle K.telescopeMap
   obtain ⟨A, _, _, hA, hPA⟩ := (P.trW_iff a).1 ha
   obtain ⟨B, _, _, hB, hPB⟩ := (P.trW_iff (a ≫ D.telescopeMap)).1
-    (P.trW.comp_mem _ _ ha (P.trW_of_isIso _))
+    (P.trW.comp_mem _ _ ha hTel)
   have hZ : P Z := P.ext_of_isTriangulatedClosed₁ _ (someOctahedron hcomm hT hA hB).mem hPB hPA
   -- The object `D.obj 0` is a retract of `Z`.
   obtain ⟨r, hr⟩ := Triangle.yoneda_exact₂ _ hT (Sigma.desc fun _ ↦ 𝟙 (D.obj 0))

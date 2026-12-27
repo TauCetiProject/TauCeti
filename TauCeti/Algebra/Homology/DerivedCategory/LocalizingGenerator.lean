@@ -29,7 +29,7 @@ For an object `Y` of the derived category one finds a morphism `E ⟶ Y`, surjec
 `E` a coproduct of shifts of objects of `P`. The morphism from `Y` to the cone of `E ⟶ Y` is then
 zero on homology. The iteration gives a sequence `Y ⟶ Y₁ ⟶ Y₂ ⟶ ⋯` whose telescope map is the
 identity on homology, and
-`CategoryTheory.ObjectProperty.prop_obj_zero_of_isIso_telescopeMap` applies.
+`CategoryTheory.ObjectProperty.prop_obj_zero_of_trW_telescopeMap` applies.
 
 ## Main results
 
@@ -139,7 +139,8 @@ theorem localizingClosure_map_singleFunctor_eq_top
     simp only [← Functor.map_comp, Functor.ι_telescopeMap, Functor.map_sub]
     simp only [Functor.map_comp, h₀, zero_comp, sub_zero]
   have : IsIso D.telescopeMap := (isIso_iff _ _).2 fun n ↦ by rw [hD]; infer_instance
-  exact L.prop_obj_zero_of_isIso_telescopeMap (D := D) fun n ↦ by simpa [D] using hf _
+  exact L.prop_obj_zero_of_trW_telescopeMap (D := D) (fun n ↦ by simpa [D] using hf _)
+    (L.trW_of_isIso _)
 
 end TauCeti.DerivedCategory
 
