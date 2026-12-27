@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Probability.InfinitelyDivisible.Gaussian
+public import TauCeti.Probability.BrownianMotion.LevyTriplet
 public import TauCeti.Probability.LevyProcesses.Poisson.Basic
 public import TauCeti.Probability.LevyProcesses.SpectrallyPositive.Basic
 public import TauCeti.Probability.LevyProcesses.Subordinator
@@ -46,10 +46,7 @@ example {B : ℝ≥0 → Ω → ℝ} (hB : IsBrownianReal B P) (hm : ∀ t, Meas
   have hX : IsLevyProcess (fun t ω ↦ B t ω + μ * t) P := by
     simpa [add_comm] using (IsLevyProcess.of_isBrownianReal hB hm).affine μ 1
   have hT : HasLevyTriplet (P.map ((fun t ω ↦ B t ω + μ * t) 1)) (LevyTriplet.gaussian μ 1) := by
-    have hmap : P.map (fun ω ↦ B 1 ω + μ * (1 : ℝ≥0)) = gaussianReal μ 1 := by
-      simpa using (gaussianReal_add_const (hB.hasLaw_eval 1) μ).map_eq
-    rw [hmap]
-    exact hasLevyTriplet_gaussianReal μ 1
+    simpa [add_comm] using hB.hasLevyTriplet_map_const_add_const_mul μ 1
   have hnot : ¬ ∀ᵐ ω ∂P, Monotone fun t ↦ B t ω + μ * t := fun hmono ↦ by
     have hzero : (1 : ℝ≥0) = 0 := by
       simpa using ((hX.ae_monotone_iff hT).1 hmono).1

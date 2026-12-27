@@ -187,10 +187,9 @@ nondecreasing if and only if the law of `X t` does not charge `(-∞, 0)`, for a
 theorem IsLevyProcess.ae_monotone_iff_map_eval_Iio_zero_eq_zero (hX : IsLevyProcess X P)
     {t : ℝ≥0} (ht : t ≠ 0) :
     (∀ᵐ ω ∂P, Monotone fun s ↦ X s ω) ↔ P.map (X t) (Iio 0) = 0 := by
-  rw [← hX.toIsLevyProcessInLaw.forall_ae_le_iff_map_eval_Iio_zero_eq_zero ht]
-  exact ⟨fun h _ _ hst ↦ h.mono fun _ hω ↦ hω hst,
-    fun h ↦ Probability.ae_monotone_of_ae_le_of_isRightContinuous
-      (fun _ _ hst ↦ h _ _ hst) (hX.ae_isCadlag.mono fun _ h ↦ h.isRightContinuous)⟩
+  obtain ⟨T, hT⟩ := hX.exists_hasLevyTriplet
+  rw [hX.ae_monotone_iff hT, ← hX.forall_ae_le_iff hT,
+    hX.forall_ae_le_iff_map_eval_Iio_zero_eq_zero ht]
 
 /-- **The Laplace transform of a subordinator.** Let `X` be a Lévy process in law and `T` the
 triplet of the law of `X 1`. If `X 1 ≥ 0` almost surely, then `E e^{-s X_t} = exp (-t Φ_T(s))` for
