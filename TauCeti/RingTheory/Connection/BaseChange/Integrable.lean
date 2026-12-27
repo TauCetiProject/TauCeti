@@ -33,7 +33,7 @@ namespace TauCeti.ModuleConnection
 variable {R A Ω S B Ω' M : Type*} [CommRing R] [CommRing A] [Algebra R A] [CommRing S] [CommRing B]
   [Algebra S B] [Algebra A B] [AddCommGroup Ω] [Module A Ω] [Module R Ω] [IsScalarTower R A Ω]
   [AddCommGroup Ω'] [Module B Ω'] [Module S Ω'] [IsScalarTower S B Ω']
-  [AddCommGroup M] [Module A M] [Module R M] [IsScalarTower R A M] [SMulCommClass A S B]
+  [AddCommGroup M] [Module A M] [Module R M] [IsScalarTower R A M]
   {d : Derivation R A Ω} {d' : Derivation S B Ω'}
   (c : ModuleConnection d M) (φ : B ⊗[A] Ω →ₗ[B] Ω')
   (hφ : ∀ a, φ ((1 : B) ⊗ₜ[A] d a) = d' (algebraMap A B a))
