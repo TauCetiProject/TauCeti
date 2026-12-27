@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Probability.Combinatorics.BinomialRandomGraph.EdgeProb
 public import Mathlib.Analysis.SpecialFunctions.Log.Basic
 public import Mathlib.Topology.UnitInterval
 
@@ -35,6 +36,12 @@ noncomputable def logTime (a b : ℝ) (n : ℕ) : I :=
 theorem coe_logTime (a b : ℝ) (n : ℕ) :
     (logTime a b n : ℝ) = max 0 (min 1 ((a * log n + b) / n)) :=
   coe_projIcc _ _ _ _
+
+/-- Without the logarithm, `logTime 0 b n` is the edge probability `b / n` of a sparse random
+graph. -/
+@[simp]
+theorem logTime_zero_left (b : ℝ) (n : ℕ) : logTime 0 b n = edgeProb b n := by
+  rw [logTime, edgeProb_def, zero_mul, zero_add]
 
 /-- When `(a log n + b) / n` already lies in `[0, 1]`, it is the value of `logTime a b n`. -/
 theorem coe_logTime_of_mem {a b : ℝ} {n : ℕ} (h : (a * log n + b) / n ∈ Icc (0 : ℝ) 1) :

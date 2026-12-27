@@ -8,13 +8,16 @@ module
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 public import TauCeti.Combinatorics.SimpleGraph.Connectivity.ComponentSize
 public import TauCeti.Probability.Combinatorics.BinomialRandomGraph.Basic
+public import TauCeti.Probability.Combinatorics.BinomialRandomGraph.EdgeProb
 import Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics
 import TauCeti.Analysis.SpecialFunctions.Complex.Log.OneAddPow
+import TauCeti.Analysis.SpecialFunctions.Exp.Chord
 import TauCeti.Probability.Combinatorics.BinomialRandomGraph.ReachableCount
+import TauCeti.Probability.Combinatorics.BinomialRandomGraph.Supercritical
 import TauCeti.Probability.GaltonWatson.PoissonExtinction
 
 /-!
-# A supercritical random graph has at most one component above half the size of the giant
+# A supercritical random graph has at most one large component
 
 Let `n p_n → c`, and let `x > 0` satisfy `1 - e^(-c x) < x`. We show that in the binomial random
 graph `G(n, p_n)`, for every fixed number `a`, no `a` vertices have `x n` or more vertices reachable
@@ -29,9 +32,11 @@ Poisson offspring of mean `c` (`TauCeti.Probability.one_sub_exp_neg_mul_lt`). Th
 then has about `ζ n` vertices (van der Hofstad, Theorem 4.8), so no component is larger than that,
 and no two different components have `x n` vertices or more each, for `x > ζ / 2`.
 
-This excludes a second large component without a second moment. In combination with a gap in the
-component sizes, which excludes components of intermediate size, it shows that at most one component
-has more than a multiple of `log n` vertices.
+This excludes a second large component without a second moment. For `c > 1` the component sizes also
+have a gap: no component has between `K log n` and `α n` vertices, for `α < ζ`
+(`SimpleGraph.exists_isBigO_binomialRandom_real_exists_componentSize_mem_Icc`). With
+`ζ / 2 < α < ζ`, the two results together show that at most one component has `K log n` vertices or
+more.
 
 ## Main results
 
@@ -42,6 +47,10 @@ has more than a multiple of `log n` vertices.
   components have `x n` vertices or more each with exponentially small probability.
 * `SimpleGraph.isBigO_binomialRandom_real_not_reachable_and_le_componentSize_rpow`: for `x > ζ / 2`
   this probability is smaller than any given power of `1 / n`.
+* `SimpleGraph.exists_isBigO_binomialRandom_real_not_reachable_and_mul_log_le_componentSize`: for
+  `c > 1` and every `δ` there is `K` such that two different components have `K log n` vertices or
+  more each with probability `O(n^(-δ))`;
+  `SimpleGraph.exists_isBigO_two_large_components` is the case of the edge probabilities `c / n`.
 
 ## References
 
@@ -52,8 +61,9 @@ has more than a multiple of `log n` vertices.
 
 public section
 
-open Asymptotics Filter Finset MeasureTheory ProbabilityTheory Real TauCeti.Probability unitInterval
-open scoped Topology
+open Asymptotics Filter Finset MeasureTheory ProbabilityTheory Real TauCeti.Probability
+  TauCeti.RandomGraph unitInterval
+open scoped NNReal Topology
 
 namespace SimpleGraph
 
@@ -187,5 +197,56 @@ theorem isBigO_binomialRandom_real_not_reachable_and_le_componentSize_rpow
   refine h.trans ?_
   simpa only [Function.comp_def, neg_mul] using
     (isLittleO_exp_neg_mul_rpow_atTop hr (-δ)).isBigO.comp_tendsto tendsto_natCast_atTop_atTop
+
+/-- **Only one component of a supercritical random graph is larger than logarithmic.** Let
+`n p_n → c` with `c > 1`. For every `δ` there is `K > 0` such that the probability that `G(n, p_n)`
+has two different components with at least `K log n` vertices each is `O(n^(-δ))`. -/
+theorem exists_isBigO_binomialRandom_real_not_reachable_and_mul_log_le_componentSize (hc : 1 < c)
+    (hp : Tendsto (fun n : ℕ ↦ (n : ℝ) * p n) atTop (𝓝 c)) (δ : ℝ) :
+    ∃ K : ℝ, 0 < K ∧ (fun n : ℕ ↦ G(Fin n, p n).real {G | ∃ v w, ¬ G.Reachable v w ∧
+      K * log n ≤ G.componentSize v ∧ K * log n ≤ G.componentSize w}) =O[atTop]
+        fun n : ℕ ↦ (n : ℝ) ^ (-δ) := by
+  lift c to ℝ≥0 using (zero_lt_one.trans hc).le
+  obtain ⟨ζ, ⟨hζ0, hζ⟩, -⟩ := existsUnique_pos_one_sub_eq_exp_neg_mul (NNReal.coe_lt_coe.1 hc)
+  obtain ⟨α, hα, hαζ⟩ := exists_between (half_lt_self hζ0)
+  have hα0 : 0 < α := (half_pos hζ0).trans hα
+  -- The gap needs a lower bound for `n p_n`, so we replace `c` by some `b < c` whose root is still
+  -- above `α`.
+  have hgap : ∀ᶠ b in 𝓝[<] (c : ℝ), α < 1 - exp (-(b * α)) :=
+    (Continuous.tendsto (by fun_prop) _).mono_left nhdsWithin_le_nhds |>.eventually_const_lt
+      (lt_one_sub_exp_neg_mul hα0 hαζ (by linarith))
+  obtain ⟨b, hb, hb1, hbc⟩ := (hgap.and (Ioo_mem_nhdsLT hc)).exists
+  lift b to ℝ≥0 using (zero_lt_one.trans hb1).le
+  obtain ⟨ξ, ⟨hξ0, hξ⟩, -⟩ := existsUnique_pos_one_sub_eq_exp_neg_mul (NNReal.coe_lt_coe.1 hb1)
+  have hαξ : α < ξ := by
+    by_contra! h
+    rcases h.eq_or_lt with rfl | h
+    · linarith
+    · exact hb.not_gt (one_sub_exp_neg_mul_lt hξ hξ0 h)
+  obtain ⟨K, hK, h⟩ := exists_isBigO_binomialRandom_real_exists_componentSize_mem_Icc hξ hαξ
+    ((hp.eventually_const_lt hbc).mono fun _ ↦ le_of_lt) δ
+  refine ⟨K, hK, IsBigO.trans (.of_bound 1 (.of_forall fun n ↦ ?_))
+    (h.add (isBigO_binomialRandom_real_not_reachable_and_le_componentSize_rpow hp hζ0 hζ hα δ))⟩
+  rw [one_mul, norm_of_nonneg measureReal_nonneg,
+    norm_of_nonneg (add_nonneg measureReal_nonneg measureReal_nonneg)]
+  refine (measureReal_mono ?_).trans (measureReal_union_le _ _)
+  -- Either one of the two components falls in the gap, or both have more than `α n` vertices.
+  rintro G ⟨v, w, hvw, hv, hw⟩
+  rcases le_or_gt (G.componentSize v : ℝ) (α * n) with hv' | hv'
+  · exact .inl ⟨v, hv, hv'⟩
+  rcases le_or_gt (G.componentSize w : ℝ) (α * n) with hw' | hw'
+  · exact .inl ⟨w, hw, hw'⟩
+  · exact .inr ⟨v, w, hvw, hv'.le, hw'.le⟩
+
+/-- **Only one large component of `G(n, c / n)`.** For `c > 1` there are `K > 0` and `δ > 0` such
+that the probability that `G(n, c / n)` has two different components with at least `K log n`
+vertices each is `O(n^(-δ))`. -/
+theorem exists_isBigO_two_large_components (hc : 1 < c) :
+    ∃ K : ℝ, 0 < K ∧ ∃ δ : ℝ, 0 < δ ∧ (fun n : ℕ ↦ G(Fin n, edgeProb c n).real
+      {G | ∃ v w, ¬ G.Reachable v w ∧ K * log n ≤ G.componentSize v ∧
+        K * log n ≤ G.componentSize w}) =O[atTop] fun n : ℕ ↦ (n : ℝ) ^ (-δ) := by
+  obtain ⟨K, hK, h⟩ := exists_isBigO_binomialRandom_real_not_reachable_and_mul_log_le_componentSize
+    hc (tendsto_natCast_mul_edgeProb (zero_lt_one.trans hc).le) 1
+  exact ⟨K, hK, 1, one_pos, h⟩
 
 end SimpleGraph
