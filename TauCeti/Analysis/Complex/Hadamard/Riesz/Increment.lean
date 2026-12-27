@@ -150,8 +150,9 @@ private theorem sum_capped_riesz_le {x B : ℝ} (hf : Differentiable ℂ f)
   exact h
 
 /-- Let `f` be entire of order at most `A < 3/2` with all zeros in `Re z ≤ 1`. If they also
-satisfy `Re z ≤ σ` and their capped reciprocal sum up to radius `x²` is at most `B`, the
-unit increment of the Riesz zero series at `x ≥ 1`, multiplied by `x`, is bounded by
+satisfy `Re z ≤ σ` and the sum of `min 1 ‖ρ‖⁻¹` over the zeros with `‖ρ‖ ≤ x²`, counted
+with multiplicity, is at most `B`, the unit increment of the Riesz zero series at `x ≥ 1`,
+multiplied by `x`, is bounded by
 `(C + 2 B) x^σ`. The constant depends only on `f`, so `B = O(log² x)` suffices for
 an error of order `x^σ log² x`. -/
 theorem OrderLE.exists_mul_norm_rieszZeroSeries_add_one_sub_le (ho : OrderLE f A) (hA : A < 3 / 2)
