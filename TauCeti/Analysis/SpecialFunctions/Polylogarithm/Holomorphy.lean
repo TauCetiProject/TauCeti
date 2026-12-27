@@ -54,8 +54,8 @@ polylogarithms. In weight one the domain `{z | 1 - z ∈ Complex.slitPlane}` is 
   monomial `w ↦ c * w ^ m`, which scales by `m`.
 * `TauCeti.Polylog.hasDerivAt_polylog_exp_mul`: in the exponential variable,
   `t ↦ polylog n (exp (c * t) * z)` has derivative `c * polylog (n - 1) (exp (c * t) * z)`.
-* `TauCeti.Polylog.tendsto_polylog_exp_mul_atTop`: for `c < 0`, `polylog n (exp (c * t) * z)` tends
-  to `0` as `t → ∞`.
+* `TauCeti.Polylog.tendsto_polylog_exp_mul_atTop_nhds_zero`: for `c < 0`,
+  `polylog n (exp (c * t) * z)` tends to `0` as `t → ∞`.
 * `TauCeti.Polylog.exists_norm_polylog_ofReal_mul_le`: `‖polylog n (t * z)‖ ≤ C * t` for
   `t ∈ [0, 1]`, uniformly for `z` in a compact subset of the principal domain.
 * `TauCeti.Polylog.exists_norm_polylog_exp_neg_mul_sub_sum_le`: Taylor's formula
@@ -237,7 +237,7 @@ theorem hasDerivAt_polylog_exp_mul (n : ℤ) {c t : ℝ} {z : ℂ}
 
 /-- For `c < 0`, every integer-weight polylogarithm tends to `0` along `t ↦ exp (c * t) * z` as
 `t → ∞`. -/
-theorem tendsto_polylog_exp_mul_atTop (n : ℤ) {c : ℝ} (hc : c < 0) (z : ℂ) :
+theorem tendsto_polylog_exp_mul_atTop_nhds_zero (n : ℤ) {c : ℝ} (hc : c < 0) (z : ℂ) :
     Tendsto (fun t : ℝ ↦ polylog n ((Real.exp (c * t) : ℂ) * z)) atTop (𝓝 0) := by
   have h : Tendsto (fun t : ℝ ↦ (Real.exp (c * t) : ℂ) * z) atTop (𝓝 0) := by
     have := Real.tendsto_exp_atBot.comp (tendsto_id.const_mul_atTop_of_neg hc)

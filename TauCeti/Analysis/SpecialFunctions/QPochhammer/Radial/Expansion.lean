@@ -160,7 +160,8 @@ private theorem exists_norm_logQPochhammerInf_exp_neg_sub_le (hK : IsCompact K)
     rw [zero_add, add_zero, radialDeriv_zero, polylog_one, mul_comm (-ε), Real.exp_natCast_mul,
       Complex.ofReal_pow, mul_comm w]
   have hlim (n : ℤ) : Tendsto (fun N : ℕ ↦ polylog n ((Real.exp (-ε * N) : ℂ) * w)) atTop (𝓝 0) :=
-    (tendsto_polylog_exp_mul_atTop n (neg_neg_of_pos hε) w).comp tendsto_natCast_atTop_atTop
+    (tendsto_polylog_exp_mul_atTop_nhds_zero n (neg_neg_of_pos hε) w).comp
+      tendsto_natCast_atTop_atTop
   have hint : Tendsto (fun N : ℕ ↦ ∫ x in (0 : ℝ)..0 + N, radialDeriv w ε 0 x) atTop
       (𝓝 (polylog 2 w / ε)) := by
     simp only [zero_add, integral_radialDeriv_zero (hKΩ hw) hε]
