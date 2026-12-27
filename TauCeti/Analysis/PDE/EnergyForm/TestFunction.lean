@@ -19,11 +19,13 @@ field `G`, in particular for a classical or a weak gradient. It restricts to eve
 (`TauCeti.PDE.setIntegral_matrixBilinearForm_eq_zero_of_le`) and follows from its classical form
 `∫_U ⟨a G, ∇φ⟩ = 0` for smooth `φ` with compact support in `U`
 (`TauCeti.PDE.setIntegral_matrixBilinearForm_eq_zero_of_forall_contDiff`).
+An equation with scalar and vector forcing can also be evaluated on any set containing the support
+of its test function (`TauCeti.PDE.setIntegral_matrixBilinearForm_eq_of_tsupport_subset`).
 -/
 
 public noncomputable section
 
-open MeasureTheory TopologicalSpace
+open MeasureTheory Set TopologicalSpace
 open scoped ContDiff Distributions Gradient InnerProductSpace
 
 namespace TauCeti.PDE
@@ -42,6 +44,28 @@ theorem energyFormH1_test_eq_setIntegral (a : EuclideanSpace ℝ ι → Matrix �
   filter_upwards [gradientTestFunctionLp_apply_ae (mu := μ) 2 φ] with x hx
   rw [W1p.gradient_ofTestFunctionₗ, hx]
 
+omit [μ.IsAddHaarMeasure] in
+/-- A weak equation with scalar and vector forcing can be evaluated on any set containing the
+support of the test function. The test function and its gradient vanish off that support. -/
+theorem setIntegral_matrixBilinearForm_eq_of_tsupport_subset
+    {a : EuclideanSpace ℝ ι → Matrix ι ι ℝ} {U : Set (EuclideanSpace ℝ ι)}
+    {W G : EuclideanSpace ℝ ι → EuclideanSpace ℝ ι} {f : EuclideanSpace ℝ ι → ℝ}
+    {ψ : 𝓓(Ω, ℝ)} (hψ : tsupport (ψ : EuclideanSpace ℝ ι → ℝ) ⊆ U)
+    (hu : ∫ x in Ω, matrixBilinearForm (a x) (∇ ψ x) (W x) ∂μ =
+      (∫ x in Ω, f x * ψ x ∂μ) + ∫ x in Ω, ⟪G x, ∇ ψ x⟫_ℝ ∂μ) :
+    ∫ x in U, matrixBilinearForm (a x) (∇ ψ x) (W x) ∂μ =
+      (∫ x in U, f x * ψ x ∂μ) + ∫ x in U, ⟪G x, ∇ ψ x⟫_ℝ ∂μ := by
+  have hIntegral (F : EuclideanSpace ℝ ι → ℝ)
+      (hF : ∀ x ∉ tsupport (ψ : EuclideanSpace ℝ ι → ℝ), F x = 0) :
+      ∫ x in U, F x ∂μ = ∫ x in Ω, F x ∂μ :=
+    (setIntegral_eq_integral_of_forall_compl_eq_zero fun x hx ↦ hF x fun h ↦ hx (hψ h)).trans
+      (setIntegral_eq_integral_of_forall_compl_eq_zero fun x hx ↦
+        hF x fun h ↦ hx (ψ.tsupport_subset h)).symm
+  rw [hIntegral _ fun x hx ↦ by simp [(eq_zero_and_gradient_eq_zero_of_notMem_tsupport hx).2],
+    hIntegral _ fun x hx ↦ by simp [(eq_zero_and_gradient_eq_zero_of_notMem_tsupport hx).1],
+    hIntegral _ fun x hx ↦ by simp [(eq_zero_and_gradient_eq_zero_of_notMem_tsupport hx).2]]
+  exact hu
+
 section WeakEquation
 
 variable {U V : Opens (EuclideanSpace ℝ ι)} {a : EuclideanSpace ℝ ι → Matrix ι ι ℝ}
@@ -58,13 +82,10 @@ theorem setIntegral_matrixBilinearForm_eq_zero_of_le (hVU : V ≤ U)
     ∫ x in V, matrixBilinearForm (a x) (∇ (φ : EuclideanSpace ℝ ι → ℝ) x) (G x) ∂μ = 0 := by
   let ψ : 𝓓(U, ℝ) := TestFunction.monoCLM ℝ φ
   have hψ : (ψ : EuclideanSpace ℝ ι → ℝ) = φ := by simp [ψ, TestFunction.monoCLM_apply, hVU]
-  have hzero (x : EuclideanSpace ℝ ι) (hx : x ∉ V) : ∇ (φ : EuclideanSpace ℝ ι → ℝ) x = 0 :=
-    gradient_of_notMem_tsupport fun h ↦ hx (φ.tsupport_subset h)
-  have hh := heq ψ
-  simp only [hψ] at hh
-  rw [setIntegral_eq_of_subset_of_forall_sdiff_eq_zero U.isOpen.measurableSet hVU
-    (fun x hx ↦ by simp [hzero x hx.2])] at hh
-  exact hh
+  have hs : tsupport (ψ : EuclideanSpace ℝ ι → ℝ) ⊆ V := hψ ▸ φ.tsupport_subset
+  simpa only [zero_mul, inner_zero_left, integral_zero, add_zero, hψ] using
+    setIntegral_matrixBilinearForm_eq_of_tsupport_subset (W := G) (f := fun _ ↦ 0) (G := fun _ ↦ 0)
+      hs (by simpa using heq ψ)
 
 omit [μ.IsAddHaarMeasure] in
 /-- The classical form `∫_U ⟨a G, ∇φ⟩ = 0` of the weak equation for a vector field `G`, for smooth
