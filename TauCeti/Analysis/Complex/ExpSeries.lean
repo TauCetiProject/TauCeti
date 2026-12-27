@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.Complex.LocallyUniformLimit
 public import Mathlib.Analysis.SpecialFunctions.Exp
+import TauCeti.Analysis.SpecialFunctions.Trigonometric.Bounds
 import TauCeti.Topology.Algebra.InfiniteSum.Real
 
 /-!
@@ -328,11 +329,11 @@ section Trigonometric
 variable {a : ℕ → ℂ}
 
 /-- On the closed ball of radius `R`, the terms of `∑ a_ℓ g((α + ℓβ)z)` are bounded by a summable
-sequence when `a` decays super-geometrically and `g` is bounded by the sum of the norms of
-`e^{iw}` and `e^{-iw}`, as `cos` and `sin` are. -/
+sequence when `a` decays super-geometrically and `g` is bounded by `exp |Im w|`,
+as `cos` and `sin` are. -/
 private theorem SuperGeometricDecay.exists_summable_bound_nat
     (ha : SuperGeometricDecay fun n ↦ a n.natAbs) {g : ℂ → ℂ}
-    (hg : ∀ w, ‖g w‖ ≤ ‖cexp (w * I)‖ + ‖cexp (-w * I)‖) (α β : ℂ) (R : ℝ) :
+    (hg : ∀ w, ‖g w‖ ≤ Real.exp |w.im|) (α β : ℂ) (R : ℝ) :
     ∃ u : ℕ → ℝ, Summable u ∧ ∀ ℓ z, ‖z‖ ≤ R → ‖a ℓ * g ((α + ℓ * β) * z)‖ ≤ u ℓ := by
   obtain ⟨u, hu, hub⟩ := ha.exists_summable_bound (α * I) (β * I) R
   obtain ⟨v, hv, hvb⟩ := ha.exists_summable_bound (-α * I) (-β * I) R
@@ -342,22 +343,17 @@ private theorem SuperGeometricDecay.exists_summable_bound_nat
   have h₂ := hvb ℓ z hz
   rw [Int.natAbs_natCast, norm_mul, Int.cast_natCast] at h₁ h₂
   rw [norm_mul]
-  refine (mul_le_mul_of_nonneg_left (hg _) (norm_nonneg _)).trans ?_
+  have hb (w : ℂ) : ‖g w‖ ≤ ‖cexp (w * I)‖ + ‖cexp (-w * I)‖ := by
+    refine (hg w).trans ?_
+    simpa [Complex.norm_exp, add_comm] using Real.exp_abs_le w.im
+  refine (mul_le_mul_of_nonneg_left (hb _) (norm_nonneg _)).trans ?_
   rw [mul_add]
   refine add_le_add ((congrArg (fun w ↦ ‖a ℓ‖ * ‖cexp w‖) ?_).trans_le h₁)
     ((congrArg (fun w ↦ ‖a ℓ‖ * ‖cexp w‖) ?_).trans_le h₂) <;> ring
 
-private theorem norm_cos_le_add (w : ℂ) : ‖cos w‖ ≤ ‖cexp (w * I)‖ + ‖cexp (-w * I)‖ := by
-  rw [cos, norm_div, Complex.norm_two]
-  exact (half_le_self (norm_nonneg _)).trans (norm_add_le _ _)
-
-private theorem norm_sin_le_add (w : ℂ) : ‖sin w‖ ≤ ‖cexp (w * I)‖ + ‖cexp (-w * I)‖ := by
-  rw [sin, norm_div, Complex.norm_two, norm_mul, norm_I, mul_one, add_comm]
-  exact (half_le_self (norm_nonneg _)).trans (norm_sub_le _ _)
-
 private theorem SuperGeometricDecay.tendstoLocallyUniformly_sum_mul_nat
     (ha : SuperGeometricDecay fun n ↦ a n.natAbs) {g : ℂ → ℂ}
-    (hg : ∀ w, ‖g w‖ ≤ ‖cexp (w * I)‖ + ‖cexp (-w * I)‖) (α β : ℂ) :
+    (hg : ∀ w, ‖g w‖ ≤ Real.exp |w.im|) (α β : ℂ) :
     TendstoLocallyUniformly (fun (s : Finset ℕ) (z : ℂ) ↦ ∑ ℓ ∈ s, a ℓ * g ((α + ℓ * β) * z))
       (fun z ↦ ∑' ℓ, a ℓ * g ((α + ℓ * β) * z)) atTop := by
   rw [tendstoLocallyUniformly_iff_forall_isCompact]
@@ -370,14 +366,14 @@ private theorem SuperGeometricDecay.tendstoLocallyUniformly_sum_mul_nat
 super-geometrically. -/
 theorem SuperGeometricDecay.summable_norm_mul_cos (ha : SuperGeometricDecay fun n ↦ a n.natAbs)
     (α β z : ℂ) : Summable fun ℓ : ℕ ↦ ‖a ℓ * cos ((α + ℓ * β) * z)‖ := by
-  obtain ⟨u, hu, hb⟩ := ha.exists_summable_bound_nat norm_cos_le_add α β ‖z‖
+  obtain ⟨u, hu, hb⟩ := ha.exists_summable_bound_nat Complex.norm_cos_le_exp_abs_im α β ‖z‖
   exact hu.of_nonneg_of_le (fun _ ↦ norm_nonneg _) fun ℓ ↦ hb ℓ z le_rfl
 
 /-- The series `∑_{ℓ ∈ ℕ} a_ℓ sin((α + ℓβ)z)` converges absolutely at every `z ∈ ℂ` when `a` decays
 super-geometrically. -/
 theorem SuperGeometricDecay.summable_norm_mul_sin (ha : SuperGeometricDecay fun n ↦ a n.natAbs)
     (α β z : ℂ) : Summable fun ℓ : ℕ ↦ ‖a ℓ * sin ((α + ℓ * β) * z)‖ := by
-  obtain ⟨u, hu, hb⟩ := ha.exists_summable_bound_nat norm_sin_le_add α β ‖z‖
+  obtain ⟨u, hu, hb⟩ := ha.exists_summable_bound_nat Complex.norm_sin_le_exp_abs_im α β ‖z‖
   exact hu.of_nonneg_of_le (fun _ ↦ norm_nonneg _) fun ℓ ↦ hb ℓ z le_rfl
 
 /-- The series `∑_{ℓ ∈ ℕ} a_ℓ cos((α + ℓβ)z)` converges locally uniformly on `ℂ` when `a` decays
@@ -386,7 +382,7 @@ theorem SuperGeometricDecay.tendstoLocallyUniformly_sum_mul_cos
     (ha : SuperGeometricDecay fun n ↦ a n.natAbs) (α β : ℂ) :
     TendstoLocallyUniformly (fun (s : Finset ℕ) (z : ℂ) ↦ ∑ ℓ ∈ s, a ℓ * cos ((α + ℓ * β) * z))
       (fun z ↦ ∑' ℓ, a ℓ * cos ((α + ℓ * β) * z)) atTop :=
-  ha.tendstoLocallyUniformly_sum_mul_nat norm_cos_le_add α β
+  ha.tendstoLocallyUniformly_sum_mul_nat Complex.norm_cos_le_exp_abs_im α β
 
 /-- The series `∑_{ℓ ∈ ℕ} a_ℓ sin((α + ℓβ)z)` converges locally uniformly on `ℂ` when `a` decays
 super-geometrically. -/
@@ -394,7 +390,7 @@ theorem SuperGeometricDecay.tendstoLocallyUniformly_sum_mul_sin
     (ha : SuperGeometricDecay fun n ↦ a n.natAbs) (α β : ℂ) :
     TendstoLocallyUniformly (fun (s : Finset ℕ) (z : ℂ) ↦ ∑ ℓ ∈ s, a ℓ * sin ((α + ℓ * β) * z))
       (fun z ↦ ∑' ℓ, a ℓ * sin ((α + ℓ * β) * z)) atTop :=
-  ha.tendstoLocallyUniformly_sum_mul_nat norm_sin_le_add α β
+  ha.tendstoLocallyUniformly_sum_mul_nat Complex.norm_sin_le_exp_abs_im α β
 
 end Trigonometric
 

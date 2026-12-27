@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Complex.ExpSeries
+import TauCeti.Analysis.ODE.SecondOrder.NormalForm
 import TauCeti.Analysis.SpecialFunctions.Mathieu.FourierSeries
 
 /-!
@@ -152,21 +153,19 @@ theorem whittakerHill_of_ince (hw : Differentiable ℂ w) :
   let E : ℂ → ℂ := fun z => cexp (-(ξ * Complex.cos (2 * z)) / 4)
   have h2 (z : ℂ) : HasDerivAt (fun z : ℂ => 2 * z) 2 z := by
     simpa using (hasDerivAt_id z).const_mul (2 : ℂ)
-  have hE (z : ℂ) : HasDerivAt E (E z * (ξ * Complex.sin (2 * z) / 2)) z :=
+  have hE (z : ℂ) : HasDerivAt E (ξ * Complex.sin (2 * z) / 2 * E z) z :=
     ((((h2 z).ccos).const_mul ξ).fun_neg.div_const 4).cexp.congr_deriv (by ring)
   have hg (z : ℂ) : HasDerivAt (fun z => ξ * Complex.sin (2 * z) / 2)
       (ξ * Complex.cos (2 * z)) z :=
     (((h2 z).csin).const_mul ξ).div_const 2 |>.congr_deriv (by ring)
-  have hW : deriv (fun z => w z * E z) =
-      fun z => (deriv w z + w z * (ξ * Complex.sin (2 * z) / 2)) * E z :=
-    funext fun z => ((hw z).hasDerivAt.fun_mul (hE z)).deriv.trans (by ring)
   refine forall_congr' fun z => ?_
-  have hW' := ((((hw.deriv z).hasDerivAt.fun_add
-    ((hw z).hasDerivAt.fun_mul (hg z))).fun_mul (hE z))).deriv
+  have hprod : (fun y => w y * E y) = fun y => E y * w y := funext fun _ => mul_comm _ _
   have hcos : Complex.cos (4 * z) = 1 - 2 * Complex.sin (2 * z) ^ 2 := by
     rw [show 4 * z = 2 * (2 * z) by ring, Complex.cos_two_mul, Complex.cos_sq']
     ring
-  rw [hW, hW', hcos, ← mul_eq_zero_iff_right (exp_ne_zero (-(ξ * Complex.cos (2 * z)) / 4))]
+  rw [hprod, deriv_deriv_mul_of_hasDerivAt_mul (L := fun y => ξ * Complex.sin (2 * y) / 2)
+    (.of_forall hE) (hg z) (.of_forall hw) (hw.deriv z), hcos,
+    ← mul_eq_zero_iff_right (exp_ne_zero (-(ξ * Complex.cos (2 * z)) / 4))]
   refine Eq.congr_left ?_
   simp only [E]
   ring
@@ -446,16 +445,6 @@ theorem superGeometricDecay_of_ince_recurrence {M : ℝ} {N : ℕ} (hM : ∀ ℓ
   · push_cast
     linear_combination h ℓ (max_le_iff.mp hℓ).1
 
-/-- Decay of bounded coefficients satisfying the tail recurrence of DLMF 28.31.7 and 28.31.8. -/
-theorem superGeometricDecay_of_ince_odd {M : ℝ} (hM : ∀ ℓ, ‖a ℓ‖ ≤ M)
-    (h : ∀ ℓ : ℕ, (p / 2 - ℓ - 1 / 2) * ξ * a ℓ + ((2 * ℓ + 3) ^ 2 - η) * a (ℓ + 1) +
-        (p / 2 + ℓ + 5 / 2) * ξ * a (ℓ + 2) = 0) :
-    SuperGeometricDecay (fun n => a n.natAbs) := by
-  refine superGeometricDecay_of_ince_recurrence (ν := 1) (η := η) (ξ := ξ) (p := p)
-    (N := 0) hM ?_
-  intro ℓ _
-  linear_combination -h ℓ
-
 /-- The exponential series of the extension of a rapidly decaying sequence converges. -/
 private theorem summable_reflectExt_mul_cexp (ha : SuperGeometricDecay (fun n => a n.natAbs))
     (z : ℂ) : Summable fun n : ℤ => reflectExt m ε a n * cexp (I * ((m : ℂ) + 2 * n) * z) := by
@@ -511,10 +500,12 @@ private theorem isInceSolution_tsum_odd_iff (hε : ε * ε = 1) (hs : Summable f
         (p / 2 + ℓ + 5 / 2) * ξ * a (ℓ + 2) = 0 := by
   by_cases ha : SuperGeometricDecay (fun n => a n.natAbs)
   swap
-  · exact iff_of_false (fun h => ha (superGeometricDecay_of_eq_tsum_reflectExt (m := 1) hs
+  · refine iff_of_false (fun h => ha (superGeometricDecay_of_eq_tsum_reflectExt (m := 1) hs
       h.differentiable fun x hx => (hasSum_reflectExt_one hx).tsum_eq))
-      fun h => ha (superGeometricDecay_of_ince_odd
-        (fun i => hs.le_tsum i fun _ _ => norm_nonneg _) h.2)
+      fun h => ha ?_
+    refine superGeometricDecay_of_ince_recurrence (ν := 1) (η := η) (ξ := ξ) (p := p) (N := 0)
+      (fun i => hs.le_tsum i fun _ _ => norm_nonneg _) fun ℓ _ => ?_
+    linear_combination -h.2 ℓ
   have hsymm : ∀ n ≤ 0, reflectExt 1 ε a n = ε * reflectExt 1 ε a (-1 - n) :=
     fun n ↦ reflectExt_of_nonpos le_rfl (by
       rw [reflectExt_of_neg (n := -1) le_rfl (by norm_num), show (-1 : ℤ) - -1 = 0 by norm_num,
