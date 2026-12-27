@@ -1,0 +1,142 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Analysis.Complex.PowerSeries.Holonomic.Basic
+public import TauCeti.RingTheory.PowerSeries.ScaledIntegral
+public import Mathlib.FieldTheory.AlgebraicClosure
+public import Mathlib.RingTheory.LaurentSeries
+import TauCeti.Algebra.Polynomial.AlgebraMap
+import TauCeti.RingTheory.PowerSeries.DFinite.Descent
+import Mathlib.RingTheory.PowerSeries.Exp
+
+/-!
+# Holonomic power series with integral pullback
+
+Let `U ⊆ ℂ`, and let `χ ∈ ℚ⟦t⟧` be a power series that can be substituted into others, such as the
+expansion of a local parameter `χ = t + ⋯`. The ring `H(U, χ, ℤ)` of Calegari, Dimitrov and Tang
+consists of the series `f ∈ ℚ⟦x⟧` such that
+
+* `f ∘ χ` has integral coefficients, and
+* `f` satisfies a nonzero linear differential equation with polynomial coefficients over the field
+  of algebraic numbers that has a full basis of meromorphic solutions at every point of `U`.
+
+Here it is `TauCeti.integralHolonomicSeries U hχ`, a subring of `ℚ⟦X⟧`. An example is
+`1 / (1 - X)`, for `U = ℂ` and `χ = t`: its equation `(1 - X) f' = f` is singular at `1`, but
+the solutions are meromorphic there. The exponential series satisfies `f' = f`, but it does not have
+integral coefficients.
+
+## Main results
+
+* `TauCeti.mem_integralHolonomicSeries`: the description of the elements.
+* `TauCeti.mem_integralHolonomicSeries_of_isHolonomicOn`: an equation over `ℚ` is enough.
+* `TauCeti.mem_integralHolonomicSeries_of_coe_eq`: the expansion of a rational function `p`
+  over `ℚ` without a pole at the origin belongs to the ring as soon as `p ∘ χ` is integral, even if
+  `p` has poles in `U`.
+* `TauCeti.isDFinite_of_mem_integralHolonomicSeries`: the elements are D-finite over `ℚ`.
+
+## References
+
+* F. Calegari, V. Dimitrov, Y. Tang, *The unbounded denominators conjecture*, J. Amer. Math. Soc.
+  38 (2025), Definition 2.0.4, pp. 635–636.
+-/
+
+public section
+
+open PowerSeries
+open scoped LaurentSeries Polynomial RatFunc
+
+namespace TauCeti
+
+variable {U V : Set ℂ} {χ f : ℚ⟦X⟧} {hχ : HasSubst χ}
+
+variable (U) in
+/-- The ring `H(U, χ, ℤ)` of power series `f` over `ℚ` such that `f ∘ χ` has integral coefficients
+and `f` is holonomic on `U` over the field of algebraic numbers: it satisfies a linear differential
+equation with algebraic coefficients that has a full meromorphic solution basis at every point of
+`U`. -/
+noncomputable def integralHolonomicSeries (hχ : HasSubst χ) : Subring ℚ⟦X⟧ :=
+  (holonomicSubalgebra (algebraicClosure ℚ ℂ) ℂ U).toSubring.comap (map (algebraMap ℚ ℂ)) ⊓
+    (scaledIntegralSeries ℤ 1).comap (substAlgHom hχ : ℚ⟦X⟧ →ₐ[ℚ] ℚ⟦X⟧).toRingHom
+
+/-- A series `f` belongs to `H(U, χ, ℤ)` exactly when it is holonomic on `U` over the algebraic
+numbers and `f ∘ χ` has integral coefficients. -/
+@[simp]
+theorem mem_integralHolonomicSeries : f ∈ integralHolonomicSeries U hχ ↔
+    IsHolonomicOn (algebraicClosure ℚ ℂ) U (map (algebraMap ℚ ℂ) f) ∧
+      IntegralSeries ℤ (f.subst χ) := by
+  simp [integralHolonomicSeries, Subring.mem_inf, coe_substAlgHom hχ]
+
+/-- If `f` is holonomic on `U` over `ℚ` and `f ∘ χ` has integral coefficients, then `f` belongs to
+`H(U, χ, ℤ)`. -/
+theorem mem_integralHolonomicSeries_of_isHolonomicOn (hf : IsHolonomicOn ℚ U f)
+    (h : IntegralSeries ℤ (f.subst χ)) : f ∈ integralHolonomicSeries U hχ :=
+  mem_integralHolonomicSeries.2 ⟨(hf.map (algebraMap ℚ ℂ) fun _ ↦ rfl).tower_top, h⟩
+
+/-- The ring `H(U, χ, ℤ)` shrinks as `U` grows. -/
+theorem integralHolonomicSeries_antitone (hχ : HasSubst χ) :
+    Antitone fun U ↦ integralHolonomicSeries U hχ := by
+  intro U V h f
+  simp only [mem_integralHolonomicSeries]
+  exact And.imp_left (·.mono h)
+
+/-- The elements of `H(U, χ, ℤ)` are D-finite, with polynomial coefficients over `ℚ`. -/
+theorem isDFinite_of_mem_integralHolonomicSeries (hf : f ∈ integralHolonomicSeries U hχ) :
+    IsDFinite ℚ f :=
+  isDFinite_map_algebraMap_iff.1 (mem_integralHolonomicSeries.1 hf).1.isDFinite.tower_top
+
+/-- A polynomial `P` over `ℚ` belongs to `H(U, χ, ℤ)` exactly when `P ∘ χ` has integral
+coefficients. -/
+theorem coe_mem_integralHolonomicSeries_iff {P : ℚ[X]} :
+    (P : ℚ⟦X⟧) ∈ integralHolonomicSeries U hχ ↔ IntegralSeries ℤ ((P : ℚ⟦X⟧).subst χ) := by
+  rw [mem_integralHolonomicSeries, ← Polynomial.polynomial_map_coe]
+  exact and_iff_right (isHolonomicOn_polynomial _)
+
+/-- The expansion at the origin of a rational function `p` over `ℚ` without a pole there belongs to
+`H(U, χ, ℤ)` as soon as `p ∘ χ` has integral coefficients. The function `p` may have poles
+in `U`. -/
+theorem mem_integralHolonomicSeries_of_coe_eq {p : ℚ⟮X⟯} (hp : (f : ℚ⸨X⸩) = p)
+    (h : IntegralSeries ℤ (f.subst χ)) : f ∈ integralHolonomicSeries U hχ :=
+  mem_integralHolonomicSeries_of_isHolonomicOn (isHolonomicOn_of_coe_eq hp) h
+
+/-- If `p` is a rational function over `ℚ` without a pole at the origin such that `p ∘ χ` has
+integral coefficients, then `H(U, χ, ℤ)` contains `ℤ[p]`. So it is an algebra over `ℤ[p]`. -/
+theorem adjoin_le_integralHolonomicSeries {p : ℚ⟮X⟯} (hp : (f : ℚ⸨X⸩) = p)
+    (h : IntegralSeries ℤ (f.subst χ)) :
+    (Algebra.adjoin ℤ {f}).toSubring ≤ integralHolonomicSeries U hχ :=
+  -- `subalgebraOfSubring` is stated for another, not reducibly equal, `ℤ`-algebra structure.
+  let S : Subalgebra ℤ ℚ⟦X⟧ :=
+    { integralHolonomicSeries U hχ with algebraMap_mem' := fun n ↦ by simp }
+  Algebra.adjoin_singleton_le (S := S) (mem_integralHolonomicSeries_of_coe_eq hp h)
+
+/-- If `χ` has integral coefficients, then `H(U, χ, ℤ)` contains the polynomials over `ℤ`. So it is
+an algebra over `ℤ[X]`. -/
+theorem algebraMap_polynomial_mem_integralHolonomicSeries (h : IntegralSeries ℤ χ) (P : ℤ[X]) :
+    algebraMap ℤ[X] ℚ⟦X⟧ P ∈ integralHolonomicSeries U hχ := by
+  have hX : algebraMap ℤ[X] ℚ⟦X⟧ Polynomial.X = X := by simp [algebraMap_apply']
+  rw [Polynomial.algebraMap_eq_aeval, hX]
+  exact adjoin_le_integralHolonomicSeries (f := X) (p := RatFunc.X)
+    (by rw [coe_X, RatFunc.coe_X]) (by rwa [subst_X hχ])
+    (Subalgebra.mem_toSubring.2 (Polynomial.aeval_mem_adjoin_singleton ℤ X))
+
+/-- The geometric series `1 / (1 - X)` belongs to `H(ℂ, t, ℤ)`, although `1` is a pole. -/
+example : (mk 1 : ℚ⟦X⟧) ∈ integralHolonomicSeries Set.univ (HasSubst.X' : HasSubst (X : ℚ⟦X⟧)) := by
+  refine mem_integralHolonomicSeries_of_coe_eq (p := (1 - RatFunc.X)⁻¹) ?_ ?_
+  · refine eq_inv_of_mul_eq_one_left ?_ |>.trans (map_inv₀ _ _).symm
+    simpa [coe_mul, coe_sub] using congrArg ((↑) : ℚ⟦X⟧ → ℚ⸨X⸩) (mk_one_mul_one_sub_eq_one ℚ)
+  · rw [← map_algebraMap_eq_subst_X, integralSeries_int_iff]
+    exact fun n ↦ ⟨1, by simp⟩
+
+/-- The exponential series has the coefficient `1 / 2`, so it does not belong to `H(ℂ, t, ℤ)`. -/
+example : exp ℚ ∉ integralHolonomicSeries Set.univ (HasSubst.X' : HasSubst (X : ℚ⟦X⟧)) := by
+  intro h
+  have h2 := integralSeries_int_iff.1 (mem_integralHolonomicSeries.1 h).2 2
+  obtain ⟨a, ha⟩ := h2
+  rw [← map_algebraMap_eq_subst_X, coeff_map, coeff_exp] at ha
+  have : (2 * a : ℤ) = 1 := by exact_mod_cast (by simp [ha] : (2 * a : ℚ) = 1)
+  omega
+
+end TauCeti

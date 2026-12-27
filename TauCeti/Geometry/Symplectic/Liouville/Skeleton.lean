@@ -63,7 +63,9 @@ the other.
   maps the skeleton of the first into the skeleton of the second.
 * `TauCeti.liouvilleSkeleton_vectorBundleEulerField`: the skeleton of the Euler vector field
   `v ↦ v` of a vector bundle is the zero section.
-* `TauCeti.isInvariant_liouvilleSkeleton`, `TauCeti.flowOf_mem_liouvilleSkeleton_iff`,
+* `TauCeti.flowOf_mem_liouvilleSkeleton_iff`: for any `C¹` field on a Hausdorff manifold,
+  `flowOf` preserves and reflects skeleton membership even when the field is incomplete.
+* `TauCeti.isInvariant_liouvilleSkeleton`,
   `TauCeti.image_flowOf_liouvilleSkeleton`: the skeleton of a complete `C¹` vector field is
   invariant under its flow.
 * `TauCeti.liouvilleSkeleton_dilation`: the skeleton of the dilation field `x ↦ c • x`, `c > 0`,
@@ -119,6 +121,21 @@ theorem mem_liouvilleSkeleton :
     x ∈ liouvilleSkeleton Z ↔ ∃ K : Set M, IsCompact K ∧ ∀ t : ℝ, 0 ≤ t → flowOf Z t x ∈ K :=
   Iff.rfl
 
+/-- If the trajectory of a point off the skeleton is continuous on `[0, b]`, then for each
+compact set there is a time `t ≥ b` at which the trajectory lies outside that set. -/
+theorem _root_.ContinuousOn.exists_flowOf_notMem_of_notMem_liouvilleSkeleton (b : ℝ)
+    (hcont : ContinuousOn (fun t ↦ flowOf Z t x) (Icc 0 b))
+    (hx : x ∉ liouvilleSkeleton Z) {K : Set M} (hk : IsCompact K) :
+    ∃ t ≥ b, flowOf Z t x ∉ K := by
+  by_contra! h
+  apply hx
+  refine mem_liouvilleSkeleton.mpr
+    ⟨K ∪ (fun t ↦ flowOf Z t x) '' Icc 0 b, hk.union (isCompact_Icc.image_of_continuousOn hcont),
+      fun t ht ↦ ?_⟩
+  rcases le_total b t with hb | hb
+  · exact Or.inl (h t hb)
+  · exact Or.inr ⟨t, ⟨ht, hb⟩, rfl⟩
+
 /-- A point whose forward trajectory tends to infinity, leaving every compact set for good, lies
 off the skeleton. -/
 theorem notMem_liouvilleSkeleton_of_tendsto
@@ -164,6 +181,38 @@ theorem mem_liouvilleSkeleton_of_flowOf_eq (hZ : ContMDiff I I.tangent 1 (T% Z))
     x ∈ liouvilleSkeleton Z :=
   ⟨range fun s ↦ flowOf Z s x, (periodic_flowOf_of_flowOf_eq hZ ht hx).compact_of_continuous ht₀
     (continuous_flowOf_of_flowOf_eq hZ ht hx ht₀), fun s _ ↦ mem_range_self s⟩
+
+/-- For a `C¹` field on a Hausdorff `C¹` manifold, skeleton membership is invariant under
+`flowOf`, including at times outside the maximal flow domain. -/
+theorem flowOf_mem_liouvilleSkeleton_iff (hZ : ContMDiff I I.tangent 1 (T% Z)) (s : ℝ) :
+    flowOf Z s x ∈ liouvilleSkeleton Z ↔ x ∈ liouvilleSkeleton Z := by
+  by_cases hs : (s, x) ∈ flowDomain Z
+  · have back {y : M} {r : ℝ} (hr : (r, y) ∈ flowDomain Z)
+        (hy : flowOf Z r y ∈ liouvilleSkeleton Z) : y ∈ liouvilleSkeleton Z := by
+      by_contra hn
+      obtain ⟨K, hK, htrap⟩ := mem_liouvilleSkeleton.mp hy
+      have hcont := (isMIntegralCurveOn_flowOf hZ y).continuousOn.mono
+        (Icc_subset_uIcc.trans (uIcc_subset_setOf_mem_flowDomain hr))
+      obtain ⟨t, ht, hnot⟩ :=
+        hcont.exists_flowOf_notMem_of_notMem_liouvilleSkeleton r hn (hK.insert y)
+      apply hnot
+      by_cases ht' : (t, y) ∈ flowDomain Z
+      · have he := (mem_flowDomain_flowOf_and_flowOf_eq_add hZ ht' hr right_mem_uIcc).2
+        rw [add_sub_cancel] at he
+        exact Or.inr (he ▸ htrap (t - r) (sub_nonneg.mpr ht))
+      · rw [flowOf_of_notMem ht']
+        exact mem_insert _ _
+    refine ⟨back hs, fun hx ↦ back (neg_mem_flowDomain_flowOf hZ hs) ?_⟩
+    rwa [flowOf_neg_flowOf hZ hs]
+  · rw [flowOf_of_notMem hs]
+
+/-- The flow of a complete `C¹` vector field maps its skeleton onto itself. -/
+theorem image_flowOf_liouvilleSkeleton (hZ : ContMDiff I I.tangent 1 (T% Z))
+    (hc : IsCompleteVectorField Z) (s : ℝ) :
+    flowOf Z s '' liouvilleSkeleton Z = liouvilleSkeleton Z := by
+  have h : flowOf Z s ⁻¹' liouvilleSkeleton Z = liouvilleSkeleton Z :=
+    Set.ext fun _ ↦ flowOf_mem_liouvilleSkeleton_iff hZ s
+  simpa only [h] using Set.image_preimage_eq (liouvilleSkeleton Z) (flowOf_surjective hZ hc s)
 
 variable [CompleteSpace E] [BoundarylessManifold I M]
 
@@ -221,36 +270,8 @@ theorem liouvilleSkeleton_vectorBundleEulerField {F : Type*} [NormedAddCommGroup
 /-- The skeleton of a complete `C¹` vector field is invariant under its global flow. -/
 theorem isInvariant_liouvilleSkeleton (hZ : ContMDiff I I.tangent 1 (T% Z))
     (hc : IsCompleteVectorField Z) : IsInvariant (globalFlow Z hZ hc) (liouvilleSkeleton Z) := by
-  intro s x ⟨K, hK, hxK⟩
-  have hψ := flowOf_eq_globalFlow hZ hc
-  set ψ := globalFlow Z hZ hc
-  rw [hψ] at hxK
-  -- The forward trajectory of `ψ_s x` is that of `x` from time `s` on; before time `0` it runs
-  -- through the compact arc `ψ_{[s, 0]} x`.
-  refine ⟨K ∪ (fun t ↦ ψ t x) '' Icc s 0,
-    hK.union (isCompact_Icc.image (ψ.continuous continuous_id continuous_const)), fun t _ ↦ ?_⟩
-  rw [hψ, ← ψ.map_add]
-  by_cases hts : 0 ≤ t + s
-  · exact Or.inl (hxK _ hts)
-  · exact Or.inr ⟨t + s, ⟨by linarith, by linarith⟩, rfl⟩
-
-/-- The flow of a complete `C¹` vector field maps its skeleton onto itself. -/
-theorem image_flowOf_liouvilleSkeleton (hZ : ContMDiff I I.tangent 1 (T% Z))
-    (hc : IsCompleteVectorField Z) (s : ℝ) :
-    flowOf Z s '' liouvilleSkeleton Z = liouvilleSkeleton Z := by
-  rw [flowOf_eq_globalFlow hZ hc]
-  exact (Flow.isInvariant_iff_image_eq _ _).1 (isInvariant_liouvilleSkeleton hZ hc) s
-
-/-- **The skeleton of a complete `C¹` vector field is invariant under its flow**: `ψ_s x` lies in
-the skeleton exactly when `x` does. -/
-theorem flowOf_mem_liouvilleSkeleton_iff (hZ : ContMDiff I I.tangent 1 (T% Z))
-    (hc : IsCompleteVectorField Z) (s : ℝ) :
-    flowOf Z s x ∈ liouvilleSkeleton Z ↔ x ∈ liouvilleSkeleton Z := by
-  -- `ψ_{-s}(𝔠) = ψ_s⁻¹(𝔠)`.
-  have := image_flowOf_liouvilleSkeleton hZ hc (-s)
-  rw [flowOf_eq_globalFlow hZ hc, Flow.image_eq_preimage_symm, neg_neg,
-    ← flowOf_eq_globalFlow hZ hc] at this
-  exact Set.ext_iff.1 this x
+  rw [← flowOf_eq_globalFlow hZ hc]
+  exact fun s _ hx ↦ (flowOf_mem_liouvilleSkeleton_iff hZ s).2 hx
 
 end Flow
 

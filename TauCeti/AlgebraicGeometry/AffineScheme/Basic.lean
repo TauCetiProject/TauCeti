@@ -1276,3 +1276,14 @@ lemma Scheme.Hom.range_subset_compl_zeroLocus_iff {T W : Scheme.{u}} [IsAffine W
   exact PrimeSpectrum.zeroLocus_empty_iff_eq_top
 
 end AlgebraicGeometry
+
+/-- The inverse image of a closed subset `Z = V(I)` under an affine scheme map is the
+zero locus of the image ideal. -/
+lemma TopologicalSpace.Closeds.coe_preimage_specMap_eq_zeroLocus_map
+    {A B : CommRingCat.{u}} (Z : Closeds (Spec A)) (I : Ideal A)
+    (hZ : (Z : Set (Spec A)) = PrimeSpectrum.zeroLocus I) (φ : A ⟶ B) :
+    (Z.preimage (Spec.map φ).continuous : Set (Spec B)) =
+      PrimeSpectrum.zeroLocus (I.map φ.hom) := by
+  -- On prime spectra the underlying map is contraction of prime ideals.
+  exact (congrArg (fun s : Set (Spec A) ↦ PrimeSpectrum.comap φ.hom ⁻¹' s) hZ).trans
+    (by rw [PrimeSpectrum.preimage_comap_zeroLocus, Ideal.map, PrimeSpectrum.zeroLocus_span])
