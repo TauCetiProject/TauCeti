@@ -45,9 +45,9 @@ of the Brownian bridge stopped at `a` with respect to Brownian motion stopped at
 before time `a` follows from the limit of the free path, which is given by Donsker's theorem.
 
 There is no such density at `a = 1`, since the bridge ends at `0`. The limit extends from the times
-`a < 1` to `[0, 1]` because the conditioned letters are exchangeable: the path read backwards from
-its end has the law of the path, so its oscillations near the time `1` are controlled by those near
-the time `0`
+`a < 1` to `[0, 1]` because the conditioned letters are exchangeable: the path
+`k ↦ W n - W (n - k)` of the letters in reverse order has the law of the path `W`, so the
+oscillations of `W` near the time `n` are controlled by those near the time `0`
 (`MeasureTheory.Measure.tendsto_integral_interpolate_lukasiewiczPath_cond_of_forall_stopAt`).
 
 The interpolated path on `[0, a]` is a function of `W 0, …, W ⌈n a⌉`, and the density of these
