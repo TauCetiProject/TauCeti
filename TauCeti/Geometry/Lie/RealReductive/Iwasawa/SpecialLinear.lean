@@ -25,6 +25,8 @@ topological group `SL(n, ℝ)`.
 
 ## Main results
 
+* `TauCeti.Lie.IwasawaData.specialLinear_cartan`: the Cartan involution is `θ`.
+* `TauCeti.Lie.IwasawaData.specialLinear_𝔞`: `𝔞` is `realSpecialLinearDiagonal`.
 * `TauCeti.Lie.IwasawaData.mem_K_specialLinear_iff`: `K = SO(r + 1)`.
 * `TauCeti.Lie.IwasawaData.mem_chamber_specialLinear_iff`: the closed positive chamber.
 
@@ -85,6 +87,19 @@ def IwasawaData.specialLinear : IwasawaData I (SpecialLinearGroup (Fin (r + 1)) 
   (CartanInvolution.specialLinear I (r + 1)).positiveIwasawaData
     (CartanInvolution.isMaximalAbelianInP_realSpecialLinearDiagonal I r)
     (apply_realSpecialLinearRegularElt_ne_zero I r)
+
+/-- The Cartan involution of `IwasawaData.specialLinear` is `g ↦ (gᵀ)⁻¹`. -/
+@[simp]
+theorem IwasawaData.specialLinear_cartan :
+    (IwasawaData.specialLinear I r).cartan = CartanInvolution.specialLinear I (r + 1) :=
+  CartanInvolution.positiveIwasawaData_cartan ..
+
+/-- The subspace `𝔞` of `IwasawaData.specialLinear` is the space of the trace-zero diagonal
+matrices. -/
+@[simp]
+theorem IwasawaData.specialLinear_𝔞 :
+    (IwasawaData.specialLinear I r).𝔞 = realSpecialLinearDiagonal I r :=
+  CartanInvolution.positiveIwasawaData_𝔞 ..
 
 variable {I r}
 
