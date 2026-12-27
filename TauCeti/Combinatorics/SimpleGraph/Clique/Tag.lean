@@ -199,10 +199,11 @@ private theorem isInnerTag_cliqueTag_inr {p : Σ x : V, Fin (κ x + 3)} :
       exists_isNClique_three_mem_iff.1 (exists_isNClique_three_mem_cliqueTag_inr (H := H) p)
     exact ⟨a, ha, b, hb, hab.ne⟩
   · rintro (u | q) hy (v | q') hz hyz
-    · exact absurd hy.2 hi
-    · exact absurd hy.2 hi
-    · exact absurd hz.2 hi
-    · exact ⟨hy.1.symm.trans hz.1, fun h ↦ hyz (congrArg _ h)⟩
+    · exact absurd (cliqueTag_adj_inr_inl.1 hy).2 hi
+    · exact absurd (cliqueTag_adj_inr_inl.1 hy).2 hi
+    · exact absurd (cliqueTag_adj_inr_inl.1 hz).2 hi
+    · exact cliqueTag_adj_inr_inr.2 ⟨(cliqueTag_adj_inr_inr.1 hy).1.symm.trans
+        (cliqueTag_adj_inr_inr.1 hz).1, fun h ↦ hyz (congrArg _ h)⟩
 
 /-- The tag vertices can be told apart from the original ones by adjacency alone. -/
 private theorem isRight_iff_isInnerTag {w : V ⊕ Σ x : V, Fin (κ x + 3)} :
@@ -230,7 +231,7 @@ theorem exists_iso_of_iso_cliqueTag {H' : SimpleGraph V'} {κ' : V' → ℕ}
     simpa only [Sum.not_isRight] using (hR w).not
   let f : V ≃ V' := Equiv.sumIsLeft.symm.trans
     ((ψ.toEquiv.subtypeEquiv fun w ↦ (hL w).symm).trans Equiv.sumIsLeft)
-  have hf : ∀ v, Sum.inl (f v) = ψ (.inl v) := fun v ↦ Sum.inl_getLeft _ _
+  have hf : ∀ v, Sum.inl (f v) = ψ (.inl v) := fun v ↦ by simp [f]
   refine ⟨⟨f, fun {u v} ↦ ?_⟩, fun v ↦ ?_, fun v ↦ (hf v).symm⟩
   · rw [← cliqueTag_adj_inl_inl (κ := κ'), hf, hf, ψ.map_adj_iff, cliqueTag_adj_inl_inl]
   · have h0 : ψ (.inr ⟨v, 0⟩) = .inr ⟨f v, 0⟩ := by
