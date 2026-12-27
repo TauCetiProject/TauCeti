@@ -10,6 +10,7 @@ public import Mathlib.Algebra.Polynomial.Module.AEval
 import TauCeti.LinearAlgebra.Basis.OfTriangular
 public import Mathlib.LinearAlgebra.Finsupp.LSum
 import TauCeti.Algebra.Polynomial.Module.AEval
+import TauCeti.Data.Finsupp.Pi
 public import Mathlib.LinearAlgebra.Finsupp.VectorSpace
 
 /-!
@@ -144,8 +145,8 @@ end
 
 /-- The normalized sections have analytic gauged cusp germs: all of their
 negative native Laurent coefficients vanish. -/
-theorem constantSection_analyticAt (P : PrincipalCoordinates W B exponents)
-    (v : ι → ℂ) (i : ι) :
+theorem analyticAt_cuspFunction_gaugeComponent_constantSection
+    (P : PrincipalCoordinates W B exponents) (v : ι → ℂ) (i : ι) :
     AnalyticAt ℂ (_root_.UpperHalfPlane.cuspFunction 1
       (gaugeComponent exponents (fun τ ↦ B ((P.constantSection v : ℍ → ι → ℂ) τ)) i)) 0 := by
   apply (UpperHalfPlane.analyticAt_cuspFunction_iff_orderTop_laurentQExpansion_nonneg
@@ -159,7 +160,7 @@ theorem constantSection_analyticAt (P : PrincipalCoordinates W B exponents)
   simp [hne]
 
 /-- For a periodic gauge, the normalized section tends to the prescribed value at the cusp. -/
-theorem constantSection_tendsto (P : PrincipalCoordinates W B exponents)
+theorem tendsto_gaugeComponent_constantSection (P : PrincipalCoordinates W B exponents)
     (v : ι → ℂ) (i : ι)
     (hper : Function.Periodic
       (gaugeComponent exponents (fun τ ↦ B ((P.constantSection v : ℍ → ι → ℂ) τ)) i ∘
@@ -168,7 +169,7 @@ theorem constantSection_tendsto (P : PrincipalCoordinates W B exponents)
       _root_.UpperHalfPlane.atImInfty (nhds (v i)) := by
   have hm := P.meromorphic (P.constantSection v) i
   have h0 := (UpperHalfPlane.analyticAt_cuspFunction_iff_orderTop_laurentQExpansion_nonneg
-    hm).1 (P.constantSection_analyticAt v i)
+    hm).1 (P.analyticAt_cuspFunction_gaugeComponent_constantSection v i)
   have hc := P.constantSection_coeff v 0 i
   simp only [Nat.cast_zero, neg_zero, ↓reduceIte] at hc
   have ht := UpperHalfPlane.tendsto_laurentQExpansion_coeff_zero (by norm_num) hper hm h0
@@ -184,9 +185,10 @@ theorem constantSection_j_pow_leading (P : PrincipalCoordinates W B exponents)
         (fun τ ↦ TauCeti.ModularForm.j τ ^ N • B ((P.constantSection v : ℍ → ι → ℂ) τ)) i)).coeff
         (-(N : ℤ)) = v i := by
   rw [laurentQExpansion_gaugeComponent_j_pow_leading exponents _ i
-    (P.constantSection_analyticAt v i)]
+    (P.analyticAt_cuspFunction_gaugeComponent_constantSection v i)]
   have hc := P.constantSection_coeff v 0 i
-  rw [UpperHalfPlane.laurentQExpansion_of_analyticAt (P.constantSection_analyticAt v i)] at hc
+  rw [UpperHalfPlane.laurentQExpansion_of_analyticAt
+    (P.analyticAt_cuspFunction_gaugeComponent_constantSection v i)] at hc
   simpa only [PowerSeries.coeff_coe, Nat.cast_zero, neg_zero, Int.natAbs_zero,
     lt_self_iff_false, ↓reduceIte] using hc
 
@@ -239,7 +241,7 @@ theorem equiv_jPowSection_of_lt (P : PrincipalCoordinates W B exponents)
   rw [P.coeff_eq, gaugeCoeff_def, P.jPowSection_apply]
   simp only [map_smul]
   exact laurentQExpansion_gaugeComponent_j_pow_coeff_of_lt exponents _ i
-    (P.constantSection_analyticAt v i)
+    (P.analyticAt_cuspFunction_gaugeComponent_constantSection v i)
     N (-(n : ℤ)) (by omega)
 
 /-- Evaluation of finitely supported vector polynomial coefficients in the
@@ -299,8 +301,11 @@ theorem equiv_polynomialReconstruction_eq_zero_of_lt (P : PrincipalCoordinates W
   · exact P.equiv_jPowSection_of_lt hJ m n (by omega) (p m)
   · simp [hp m (by omega)]
 
-/-- The explicit leading-cancellation algorithm has `N + 1` stages. At every
-stage it subtracts the actual `jᴺ` section carrying the highest principal vector. -/
+/-- The leading-cancellation algorithm with cutoff `N`. For `n = N, …, 1` it records the
+principal vector `v` of the current remainder at index `n` and subtracts `jⁿ · constantSection v`;
+it then records the remaining constant vector. The result is the vector polynomial of recorded
+coefficients, which reconstructs `F` when its principal coefficients vanish above `N`
+(`polynomialReconstruction_reconstructionData`). -/
 def reconstructionData (P : PrincipalCoordinates W B exponents)
     (hJ : ∀ F : W, (fun τ ↦ TauCeti.ModularForm.j τ • (F : ℍ → ι → ℂ) τ) ∈ W) :
     ℕ → W → ℕ →₀ (ι → ℂ)
@@ -347,6 +352,19 @@ theorem reconstructionData_eq_zero_of_lt (P : PrincipalCoordinates W B exponents
   | succ N ih =>
     simp [reconstructionData, ih _ (by omega), show N + 1 ≠ n by omega]
 
+/-- With native pole cutoff zero, the global function is its normalized constant section. -/
+theorem eq_constantSection_of_principal_bound_zero (P : PrincipalCoordinates W B exponents)
+    (F : W) (hF : ∀ n, 0 < n → P.equiv F n = 0) :
+    F = P.constantSection (P.equiv F 0) := by
+  apply P.equiv.injective
+  rw [P.equiv_constantSection]
+  ext n
+  by_cases hn : n = 0
+  · subst n
+    simp
+  · rw [hF n (Nat.pos_of_ne_zero hn)]
+    simp [hn]
+
 /-- Leading cancellation reconstructs the actual global function, using only
 its native pole bound and the chosen bijective principal map. -/
 theorem polynomialReconstruction_reconstructionData (P : PrincipalCoordinates W B exponents)
@@ -355,13 +373,8 @@ theorem polynomialReconstruction_reconstructionData (P : PrincipalCoordinates W 
     P.polynomialReconstruction hJ (P.reconstructionData hJ N F) = F := by
   induction N generalizing F with
   | zero =>
-    rw [reconstructionData, P.polynomialReconstruction_single]
-    apply P.equiv.injective
-    ext n i
-    by_cases hn : n = 0
-    · subst n
-      exact congrFun (P.equiv_jPowSection_self hJ 0 (P.equiv F 0)) i
-    · rw [P.equiv_jPowSection_of_lt hJ 0 n (by omega), hF n (by omega)]
+    rw [reconstructionData, P.polynomialReconstruction_single, P.jPowSection_zero_apply]
+    exact (P.eq_constantSection_of_principal_bound_zero F hF).symm
   | succ N ih =>
     rw [reconstructionData, map_add, P.polynomialReconstruction_single,
       ih _ (P.equiv_sub_jPowSection_eq_zero hJ N F hF), sub_add_cancel]
@@ -561,19 +574,6 @@ theorem polynomialReconstruction_apply (P : PrincipalCoordinates W B exponents)
     P.jPowSection_apply] at h
   rw [polynomialReconstruction_eq_sum, h]
 
-/-- With native pole cutoff zero, the global function is its normalized constant section. -/
-theorem eq_constantSection_of_principal_bound_zero (P : PrincipalCoordinates W B exponents)
-    (F : W) (hF : ∀ n, 0 < n → P.equiv F n = 0) :
-    F = P.constantSection (P.equiv F 0) := by
-  apply P.equiv.injective
-  rw [P.equiv_constantSection]
-  ext n
-  by_cases hn : n = 0
-  · subst n
-    simp
-  · rw [hF n (Nat.pos_of_ne_zero hn)]
-    simp [hn]
-
 /-- Equality of every nonpositive native Laurent coefficient gives actual global
 equality in the original function subspace, by the explicitly chosen bijection. -/
 theorem eq_of_principal_coeff_eq (P : PrincipalCoordinates W B exponents) (F G : W)
@@ -608,8 +608,7 @@ theorem polynomialModuleReconstructionLinearEquivComplex_apply
         P.polynomialReconstruction hJ q.coeff := by
   intro q
   rw [polynomialModuleReconstructionLinearEquivComplex, LinearEquiv.trans_apply,
-    polynomialReconstructionEquiv_apply]
-  rfl
+    PolynomialModule.coeffLinearEquiv_apply, polynomialReconstructionEquiv_apply]
 
 /-- Reconstruction of a single vector coefficient is the corresponding `j`-power section. -/
 private theorem polynomialModuleReconstructionLinearEquivComplex_single
@@ -701,35 +700,29 @@ theorem polynomialModuleReconstructionEquiv_smul_apply
   rw [map_smul, Module.AEval.of_symm_smul]
   exact aeval_jLinearMap_apply W hJ p _ τ
 
-omit [Fintype ι] [DecidableEq ι] in
-/-- Transpose component-indexed principal data to degree-indexed vector coefficients. -/
-private def transposePrincipalData [Finite ι] :
-    (ι → ℕ →₀ ℂ) ≃ₗ[ℂ] ℕ →₀ (ι → ℂ) :=
-  (Finsupp.linearEquivFunOnFinite ℂ (ℕ →₀ ℂ) ι).symm.trans
-    ((Finsupp.curryLinearEquiv ℂ).symm.trans
-      ((Finsupp.domLCongr (Equiv.prodComm ι ℕ)).trans
-        ((Finsupp.curryLinearEquiv ℂ).trans
-          (Finsupp.mapRange.linearEquiv (Finsupp.linearEquivFunOnFinite ℂ ℂ ι)))))
-
-omit [Fintype ι] [DecidableEq ι] in
-private theorem transposePrincipalData_apply [Finite ι] (p : ι → ℕ →₀ ℂ) (n : ℕ) (i : ι) :
-    transposePrincipalData p n i = p i n := by
-  simp [transposePrincipalData]
-
 /-- A bijective principal map supplies principal coordinates on the canonical weak-form space,
 in the coordinate basis in which the exponent is diagonal. -/
 def ofGaugePrincipalMap {k : ℤ} {ρ : SL(2, ℤ) →* GL ι ℂ}
     {exponents : ι → ℂ} (hExp : IsExponent ρ exponents)
     (hP : Function.Bijective (gaugePrincipalMap k ρ exponents hExp)) :
     PrincipalCoordinates (vectorWeakForms k ρ) (LinearEquiv.refl ℂ (ι → ℂ)) exponents where
-  equiv := (LinearEquiv.ofBijective _ hP).trans transposePrincipalData
+  equiv := (LinearEquiv.ofBijective _ hP).trans (Finsupp.finsuppPiLinearEquivPiFinsupp ℂ).symm
   meromorphic F i :=
     (mem_vectorWeakForms_iff.mp F.property).meromorphicAt_cuspFunction_gaugeComponent hExp i
   coeff_eq F n i := by
-    -- The equivalence transposes the original component-indexed principal map.
-    change transposePrincipalData (gaugePrincipalMap k ρ exponents hExp F) n i = _
-    rw [transposePrincipalData_apply, gaugePrincipalMap_apply]
+    rw [LinearEquiv.trans_apply, LinearEquiv.ofBijective_apply,
+      Finsupp.finsuppPiLinearEquivPiFinsupp_symm_apply, gaugePrincipalMap_apply]
     simp only [LinearEquiv.refl_apply]
+
+/-- The principal coordinates from a bijective principal map are its transposed coefficients. -/
+@[simp]
+theorem ofGaugePrincipalMap_equiv_apply {k : ℤ} {ρ : SL(2, ℤ) →* GL ι ℂ}
+    {exponents : ι → ℂ} (hExp : IsExponent ρ exponents)
+    (hP : Function.Bijective (gaugePrincipalMap k ρ exponents hExp))
+    (F : vectorWeakForms k ρ) (n : ℕ) (i : ι) :
+    (ofGaugePrincipalMap hExp hP).equiv F n i = gaugePrincipalMap k ρ exponents hExp F i n := by
+  rw [ofGaugePrincipalMap, LinearEquiv.trans_apply, LinearEquiv.ofBijective_apply,
+    Finsupp.finsuppPiLinearEquivPiFinsupp_symm_apply]
 
 /-- The complex basis of the weak-form space given a bijective principal map.
 The vector at `⟨n, i⟩` is `jⁿ` times the normalized section at coordinate `i`. -/
@@ -739,6 +732,35 @@ def vectorWeakFormsReconstructionBasis {k : ℤ} {ρ : SL(2, ℤ) →* GL ι ℂ
     Module.Basis (Σ _ : ℕ, ι) ℂ (vectorWeakForms k ρ) :=
   (ofGaugePrincipalMap hExp hP).reconstructionBasis j_smul_mem_vectorWeakForms
 
+/-- The weak-form reconstruction basis is the reconstruction basis of the principal coordinates
+supplied by the bijective principal map. -/
+theorem vectorWeakFormsReconstructionBasis_def {k : ℤ} {ρ : SL(2, ℤ) →* GL ι ℂ}
+    {exponents : ι → ℂ} (hExp : IsExponent ρ exponents)
+    (hP : Function.Bijective (gaugePrincipalMap k ρ exponents hExp)) :
+    vectorWeakFormsReconstructionBasis hExp hP =
+      (ofGaugePrincipalMap hExp hP).reconstructionBasis j_smul_mem_vectorWeakForms :=
+  (rfl)
+
+/-- The weak-form basis vector at `⟨n, i⟩` is `jⁿ` times the normalized section at `i`. -/
+@[simp]
+theorem vectorWeakFormsReconstructionBasis_apply {k : ℤ} {ρ : SL(2, ℤ) →* GL ι ℂ}
+    {exponents : ι → ℂ} (hExp : IsExponent ρ exponents)
+    (hP : Function.Bijective (gaugePrincipalMap k ρ exponents hExp)) (n : ℕ) (i : ι) :
+    vectorWeakFormsReconstructionBasis hExp hP ⟨n, i⟩ =
+      (ofGaugePrincipalMap hExp hP).jPowSection j_smul_mem_vectorWeakForms n (Pi.single i 1) := by
+  rw [vectorWeakFormsReconstructionBasis_def, reconstructionBasis_apply]
+
+/-- A weak-form basis coordinate is the corresponding coefficient of the inverse reconstruction. -/
+@[simp]
+theorem vectorWeakFormsReconstructionBasis_repr_apply {k : ℤ} {ρ : SL(2, ℤ) →* GL ι ℂ}
+    {exponents : ι → ℂ} (hExp : IsExponent ρ exponents)
+    (hP : Function.Bijective (gaugePrincipalMap k ρ exponents hExp))
+    (F : vectorWeakForms k ρ) (n : ℕ) (i : ι) :
+    (vectorWeakFormsReconstructionBasis hExp hP).repr F ⟨n, i⟩ =
+      ((ofGaugePrincipalMap hExp hP).polynomialReconstructionEquiv
+        j_smul_mem_vectorWeakForms).symm F n i := by
+  rw [vectorWeakFormsReconstructionBasis_def, reconstructionBasis_repr_apply]
+
 /-- The weak-form space with `X` acting by multiplication by `j` is a free polynomial module
 on the normalized sections whenever the principal map is bijective. -/
 def vectorWeakFormsPolynomialModuleEquiv {k : ℤ} {ρ : SL(2, ℤ) →* GL ι ℂ}
@@ -747,6 +769,41 @@ def vectorWeakFormsPolynomialModuleEquiv {k : ℤ} {ρ : SL(2, ℤ) →* GL ι �
     PolynomialModule ℂ (ι → ℂ) ≃ₗ[ℂ[X]]
       Module.AEval' (jLinearMap (vectorWeakForms k ρ) j_smul_mem_vectorWeakForms) :=
   (ofGaugePrincipalMap hExp hP).polynomialModuleReconstructionEquiv j_smul_mem_vectorWeakForms
+
+/-- The weak-form polynomial-module equivalence is the polynomial-module reconstruction of the
+principal coordinates supplied by the bijective principal map. -/
+theorem vectorWeakFormsPolynomialModuleEquiv_def {k : ℤ} {ρ : SL(2, ℤ) →* GL ι ℂ}
+    {exponents : ι → ℂ} (hExp : IsExponent ρ exponents)
+    (hP : Function.Bijective (gaugePrincipalMap k ρ exponents hExp)) :
+    vectorWeakFormsPolynomialModuleEquiv hExp hP =
+      (ofGaugePrincipalMap hExp hP).polynomialModuleReconstructionEquiv
+        j_smul_mem_vectorWeakForms :=
+  (rfl)
+
+/-- The weak-form polynomial-module equivalence sends `v Xⁿ` to `jⁿ` times the normalized
+section with value `v`. -/
+@[simp]
+theorem vectorWeakFormsPolynomialModuleEquiv_single {k : ℤ} {ρ : SL(2, ℤ) →* GL ι ℂ}
+    {exponents : ι → ℂ} (hExp : IsExponent ρ exponents)
+    (hP : Function.Bijective (gaugePrincipalMap k ρ exponents hExp)) (n : ℕ) (v : ι → ℂ) :
+    vectorWeakFormsPolynomialModuleEquiv hExp hP (PolynomialModule.single ℂ n v) =
+      Module.AEval'.of (jLinearMap (vectorWeakForms k ρ) j_smul_mem_vectorWeakForms)
+        ((ofGaugePrincipalMap hExp hP).jPowSection j_smul_mem_vectorWeakForms n v) := by
+  rw [vectorWeakFormsPolynomialModuleEquiv_def, polynomialModuleReconstructionEquiv_single]
+
+/-- After forgetting the evaluation-module wrapper, the weak-form polynomial-module equivalence
+reconstructs from the polynomial coefficients. -/
+@[simp]
+theorem vectorWeakFormsPolynomialModuleEquiv_apply {k : ℤ} {ρ : SL(2, ℤ) →* GL ι ℂ}
+    {exponents : ι → ℂ} (hExp : IsExponent ρ exponents)
+    (hP : Function.Bijective (gaugePrincipalMap k ρ exponents hExp))
+    (q : PolynomialModule ℂ (ι → ℂ)) :
+    (Module.AEval'.of (jLinearMap (vectorWeakForms k ρ) j_smul_mem_vectorWeakForms)).symm
+        (vectorWeakFormsPolynomialModuleEquiv hExp hP q) =
+      (ofGaugePrincipalMap hExp hP).polynomialReconstruction j_smul_mem_vectorWeakForms
+        q.coeff := by
+  rw [vectorWeakFormsPolynomialModuleEquiv_def, polynomialModuleReconstructionEquiv_apply,
+    polynomialModuleReconstructionLinearEquivComplex_apply]
 
 end PrincipalCoordinates
 

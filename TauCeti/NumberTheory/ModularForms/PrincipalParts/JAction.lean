@@ -7,6 +7,7 @@ module
 
 public import TauCeti.NumberTheory.ModularForms.PrincipalParts.Basic
 public import TauCeti.Analysis.Complex.ModularForms.LevelOne.JInputs
+import TauCeti.Analysis.Complex.UpperHalfPlane.Topology
 public import Mathlib.Algebra.Polynomial.AlgebraMap
 
 /-!
@@ -113,7 +114,7 @@ theorem laurentQExpansion_gaugeComponent_j_pow_leading (exponents : ι → ℂ) 
   rw [hj, ← PowerSeries.coeff_zero_eq_constantCoeff_apply]
   simp
 
-/-- On each vertical half-strip above a positive height, `j) is exponentially bounded. -/
+/-- On each vertical half-strip above a positive height, `j` is exponentially bounded. -/
 private theorem exists_bound_j (a b C : ℝ) (hC : 0 < C) :
     ∃ A B : ℝ, ∀ τ : ℍ, a ≤ τ.re → τ.re ≤ b → C ≤ τ.im →
       ‖TauCeti.ModularForm.j τ‖ ≤ A * Real.exp (B * τ.im) := by
@@ -121,17 +122,9 @@ private theorem exists_bound_j (a b C : ℝ) (hC : 0 < C) :
     TauCeti.ModularForm.periodic_j_comp_ofComplex TauCeti.ModularForm.meromorphicAt_cuspFunction_j
   obtain ⟨A, hA⟩ := hB.exists_pos
   obtain ⟨D, hD⟩ := (_root_.UpperHalfPlane.atImInfty_mem _).1 hA.2.bound
-  let K := Set.Icc a b ×ℂ Set.Icc C D
-  have hK : IsCompact K := isCompact_Icc.reProdIm isCompact_Icc
-  have hpos : K ⊆ _root_.UpperHalfPlane.ofComplex.source := by
-    intro z hz
-    rw [_root_.UpperHalfPlane.ofComplex, OpenPartialHomeomorph.symm_source,
-      Topology.IsOpenEmbedding.toOpenPartialHomeomorph_target]
-    exact ⟨⟨z, hC.trans_le hz.2.1⟩, rfl⟩
-  have hc : ContinuousOn (TauCeti.ModularForm.j ∘ _root_.UpperHalfPlane.ofComplex) K :=
-    TauCeti.ModularForm.j_mdifferentiable.continuous.comp_continuousOn
-      (_root_.UpperHalfPlane.ofComplex.continuousOn.mono hpos)
-  obtain ⟨M, hM⟩ := hK.exists_bound_of_continuousOn hc
+  obtain ⟨M, hM⟩ := (TauCeti.UpperHalfPlane.isCompact_setOf_re_mem_Icc_im_mem_Icc
+    (a := a) (b := b) (d := D) hC).exists_bound_of_continuousOn
+      TauCeti.ModularForm.j_mdifferentiable.continuous.continuousOn
   refine ⟨max A M, max B 0, fun τ ha hb hτ ↦ ?_⟩
   by_cases h : D ≤ τ.im
   · have hnorm := hD τ h
@@ -141,11 +134,9 @@ private theorem exists_bound_j (a b C : ℝ) (hC : 0 < C) :
     exact hnorm.trans (mul_le_mul (le_max_left _ _)
       (Real.exp_le_exp.mpr (mul_le_mul_of_nonneg_right (le_max_left _ _) τ.im_pos.le))
       (Real.exp_pos _).le (hA.1.le.trans (le_max_left _ _)))
-  · have hmem : (τ : ℂ) ∈ K := ⟨⟨ha, hb⟩, ⟨hτ, le_of_not_ge h⟩⟩
-    have hnorm : ‖TauCeti.ModularForm.j τ‖ ≤ M := by
-      simpa only [Function.comp_apply, _root_.UpperHalfPlane.ofComplex_apply] using hM _ hmem
-    calc
-      ‖TauCeti.ModularForm.j τ‖ ≤ max A M := hnorm.trans (le_max_right _ _)
+  · calc
+      ‖TauCeti.ModularForm.j τ‖ ≤ max A M :=
+        (hM τ ⟨⟨ha, hb⟩, ⟨hτ, le_of_not_ge h⟩⟩).trans (le_max_right _ _)
       _ ≤ max A M * Real.exp (max B 0 * τ.im) :=
         le_mul_of_one_le_right (hA.1.le.trans (le_max_left _ _))
           (Real.one_le_exp (mul_nonneg (le_max_right _ _) τ.im_pos.le))
@@ -167,8 +158,7 @@ theorem j_smul_mem_vectorWeakForms [Fintype ι] [DecidableEq ι]
     rw [zero_add, hj, hF.slash_eq γ i] at hmul
     rw [hmul]
     ext τ
-    rw [Matrix.mulVec_smul]
-    rfl
+    simp only [Pi.mul_apply, Matrix.mulVec_smul, Pi.smul_apply, smul_eq_mul]
   · intro i a b C hC
     obtain ⟨A, B, hA⟩ := exists_bound_j a b C hC
     obtain ⟨D, E, hD⟩ := hF.exists_bound i a b C hC
