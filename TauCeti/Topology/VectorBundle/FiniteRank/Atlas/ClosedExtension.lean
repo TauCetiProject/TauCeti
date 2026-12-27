@@ -178,10 +178,8 @@ theorem exists_hom_of_fiberMap_eq_id [R1Space X] {W : Type*}
       (fiberMap_sub τ (𝟙 _) w).trans (congrArg (_ - ·) (fiberMap_id _ w))
   have hε₀ (w : W) : ε (i w).1 0 = 0 := by
     obtain ⟨w₀, hw, h⟩ := hτ w
-    have key : ∀ p q : X × unitInterval, p = q → κ.fiberMap p = 0 → κ.fiberMap q = 0 := by
-      rintro p _ rfl h
-      exact h
-    exact key _ _ hw ((hε w₀).trans (by rw [h]; exact sub_self _))
+    have h₀ : κ.fiberMap (i w₀) = 0 := (hε w₀).trans (by rw [h]; exact sub_self _)
+    rwa [hw] at h₀
   have hh (x : X) (t : unitInterval) :
       (𝟙 P + κ - κ₀).fiberMap (x, t) = LinearMap.id + ε x t - ε x 0 :=
     (fiberMap_sub (𝟙 P + κ) κ₀ (x, t)).trans <| congrArg₂ (· - ·)

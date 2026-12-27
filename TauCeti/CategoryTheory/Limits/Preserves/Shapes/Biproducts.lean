@@ -162,12 +162,10 @@ theorem mapIso_mapBiprodIso {A : Type*} [Category* A] [HasZeroMorphisms A] (H : 
     H.mapIso (mapBiprodIso g h) =
       mapBiprodIso (F := F ⋙ H) (G := G ⋙ H) (H.mapIso g) (H.mapIso h) := by
   refine Iso.ext (map_biprod_hom_ext (F := G ⋙ H) ?_ ?_)
-  · exact ((H.map_comp _ _).symm.trans <| (congrArg H.map (mapBiprodIso_hom_map_fst g h)).trans
-      (H.map_comp _ _)).trans
-      (mapBiprodIso_hom_map_fst (F := F ⋙ H) (G := G ⋙ H) (H.mapIso g) (H.mapIso h)).symm
-  · exact ((H.map_comp _ _).symm.trans <| (congrArg H.map (mapBiprodIso_hom_map_snd g h)).trans
-      (H.map_comp _ _)).trans
-      (mapBiprodIso_hom_map_snd (F := F ⋙ H) (G := G ⋙ H) (H.mapIso g) (H.mapIso h)).symm
+  · rw [mapBiprodIso_hom_map_fst]
+    simp only [Functor.mapIso_hom, Functor.comp_map, ← H.map_comp, mapBiprodIso_hom_map_fst]
+  · rw [mapBiprodIso_hom_map_snd]
+    simp only [Functor.mapIso_hom, Functor.comp_map, ← H.map_comp, mapBiprodIso_hom_map_snd]
 
 @[reassoc (attr := simp)]
 theorem mapBiprodIso_inv_map_fst :

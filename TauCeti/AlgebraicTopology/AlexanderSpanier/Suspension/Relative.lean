@@ -143,7 +143,7 @@ private def lowerHomotopy :
   map_one_left e := by
     ext
     · rfl
-    · simp [squeeze, bottomMap, relativeCylinderEnd]
+    · simp [squeeze, bottomMap]
 
 variable {D}
 

@@ -8,6 +8,8 @@ module
 public import Mathlib.Topology.Homotopy.Basic
 public import TauCeti.Topology.KTheory.Relative.Pullback
 
+import TauCeti.Topology.Homotopy.RelativeCylinder
+
 /-!
 # Homotopy invariance of the relative topological `K⁰` group
 
@@ -63,7 +65,7 @@ theorem pullback_fst_surjective :
       (Set.mapsTo_preimage _ Y)) := by
   intro z
   obtain ⟨⟨A, D, τ⟩, rfl⟩ := exists_eq_of z
-  let i : C(X, X × unitInterval) := (ContinuousMap.id X).prodMk (.const X 0)
+  let i : C(X, X × unitInterval) := cylinderEnd X 0
   have h : (ContinuousMap.id (X × unitInterval)).Homotopic (i.comp .fst) :=
     ⟨⟨⟨fun p ↦ (p.2.1, unitInterval.symm p.1 * p.2.2), by fun_prop⟩,
       fun x ↦ by simp, fun x ↦ by simp [i]⟩⟩
@@ -109,21 +111,20 @@ theorem pullback_eq_of_homotopicWith {f₀ f₁ : C(X, X')}
     (h : f₀.HomotopicWith f₁ fun f ↦ Set.MapsTo f Y Y') (h₀ : Set.MapsTo f₀ Y Y')
     (h₁ : Set.MapsTo f₁ Y Y') : pullback 𝕜 f₀ h₀ = pullback 𝕜 f₁ h₁ := by
   obtain ⟨H⟩ := h
-  let i (t : unitInterval) : C(X, X × unitInterval) := (ContinuousMap.id X).prodMk (.const X t)
-  have hi (t) : Set.MapsTo (i t) Y (ContinuousMap.fst ⁻¹' Y) := fun _ hy ↦ hy
+  have hi (t) : Set.MapsTo (cylinderEnd X t) Y (ContinuousMap.fst ⁻¹' Y) := fun _ hy ↦ hy
   let G : C(X × unitInterval, X') := H.toContinuousMap.comp .prodSwap
   have hG : Set.MapsTo G (ContinuousMap.fst ⁻¹' Y) Y' := fun p hp ↦ H.prop p.2 hp
   -- Both ends of the cylinder induce a left inverse of the surjection
   -- `TauCeti.RelativeTopologicalKZero.pullback_fst_surjective`.
   have key (z : RelativeTopologicalKZero 𝕜 (X × unitInterval) (ContinuousMap.fst ⁻¹' Y)) :
-      pullback 𝕜 (i 0) (hi 0) z = pullback 𝕜 (i 1) (hi 1) z := by
+      pullback 𝕜 (cylinderEnd X 0) (hi 0) z = pullback 𝕜 (cylinderEnd X 1) (hi 1) z := by
     obtain ⟨z, rfl⟩ := pullback_fst_surjective z
-    -- The composites `fst ∘ i t` are literally the identity.
-    exact (pullback_pullback _ _ (i 0) (hi 0) z).trans
-      (pullback_pullback _ (Set.mapsTo_preimage _ Y) (i 1) (hi 1) z).symm
-  rw [← pullback_congr (ContinuousMap.ext fun x ↦ H.apply_zero x) (f := G.comp (i 0))
+    -- The composites `fst ∘ cylinderEnd X t` are literally the identity.
+    exact (pullback_pullback _ _ (cylinderEnd X 0) (hi 0) z).trans
+      (pullback_pullback _ (Set.mapsTo_preimage _ Y) (cylinderEnd X 1) (hi 1) z).symm
+  rw [← pullback_congr (ContinuousMap.ext fun x ↦ H.apply_zero x) (f := G.comp (cylinderEnd X 0))
       (hG.comp (hi 0)) h₀,
-    ← pullback_congr (ContinuousMap.ext fun x ↦ H.apply_one x) (f := G.comp (i 1))
+    ← pullback_congr (ContinuousMap.ext fun x ↦ H.apply_one x) (f := G.comp (cylinderEnd X 1))
       (hG.comp (hi 1)) h₁, pullback_comp G hG _ (hi 0), pullback_comp G hG _ (hi 1)]
   exact AddMonoidHom.ext fun z ↦ key _
 
