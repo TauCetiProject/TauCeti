@@ -149,23 +149,6 @@ theorem two_mul_abs_integral_inner_le_of_sq_le_mul {G : Type*} [NormedAddCommGro
     div_nonneg (sq_nonneg (ν ^ 2 * d - 2 * A)) (by positivity : (0 : ℝ) ≤ 2 * ν ^ 3)]
 
 open Filter Topology in
-/-- **Continuity of the pairing `∫ ⟪u, v⟫` in `Lᵖ`.** If `Gᵢ → F` in `Lᵖ`, then
-`∫ ⟪Gᵢ, g⟫ → ∫ ⟪F, g⟫` for every `g ∈ L^q`, `q` the Hölder conjugate exponent. -/
-theorem tendsto_integral_inner_of_tendsto_eLpNorm_sub {𝕜 H β : Type*} [RCLike 𝕜]
-    [NormedAddCommGroup H] [InnerProductSpace 𝕜 H] {p q : ℝ≥0∞} [p.HolderConjugate q]
-    {l : Filter β} {F g : α → H} {G : β → α → H} (hF : MemLp F p μ) (hG : ∀ i, MemLp (G i) p μ)
-    (hg : MemLp g q μ) (hGF : Tendsto (fun i => eLpNorm (F - G i) p μ) l (𝓝 0)) :
-    Tendsto (fun i => ∫ x, ⟪G i x, g x⟫_𝕜 ∂μ) l (𝓝 (∫ x, ⟪F x, g x⟫_𝕜 ∂μ)) := by
-  rw [tendsto_iff_edist_tendsto_0]
-  refine tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds
-    (by simpa using ENNReal.Tendsto.mul_const hGF (Or.inr hg.eLpNorm_ne_top))
-    (fun _ => zero_le) fun i => ?_
-  rw [eDist_eq_eNorm_sub, ← integral_sub ((hG i).integrable_inner_of_holderConjugate hg)
-    (hF.integrable_inner_of_holderConjugate hg), eLpNorm_sub_comm]
-  simp_rw [← inner_sub_left]
-  exact enorm_integral_inner_le (u := G i - F)
-
-open Filter Topology in
 /-- **Joint continuity of the pairing `∫ ⟪u, v⟫`.** If `Gᵢ → F` in `Lᵖ` and `Gᵢ' → F'` in `L^q`,
 with `p` and `q` Hölder conjugate, then `∫ ⟪Gᵢ, Gᵢ'⟫ → ∫ ⟪F, F'⟫`. The `Gᵢ` and `Gᵢ'` need only
 lie in `Lᵖ` and `L^q` eventually. -/
@@ -189,6 +172,19 @@ theorem tendsto_integral_inner_of_tendsto_eLpNorm_sub_of_tendsto_eLpNorm_sub {�
     ((isBoundedBilinearMap_inner (𝕜 := 𝕜) (E := H)).toContinuousLinearMap.tendsto_eLpNorm_bilin_sub
       (r := 1) hF hF' h h')
   filter_upwards [hG, hG'] with i hi hi' using hi.integrable_inner_of_holderConjugate hi'
+
+open Filter Topology in
+/-- **Continuity of the pairing `∫ ⟪u, v⟫` in `Lᵖ`.** If `Gᵢ → F` in `Lᵖ`, then
+`∫ ⟪Gᵢ, g⟫ → ∫ ⟪F, g⟫` for every `g ∈ L^q`, `q` the Hölder conjugate exponent. The `Gᵢ` need only
+lie in `Lᵖ` eventually. -/
+theorem tendsto_integral_inner_of_tendsto_eLpNorm_sub {𝕜 H β : Type*} [RCLike 𝕜]
+    [NormedAddCommGroup H] [InnerProductSpace 𝕜 H] {p q : ℝ≥0∞} [p.HolderConjugate q]
+    {l : Filter β} {F g : α → H} {G : β → α → H} (hG : ∀ᶠ i in l, MemLp (G i) p μ)
+    (hg : MemLp g q μ) (hGF : Tendsto (fun i => eLpNorm (F - G i) p μ) l (𝓝 0)) :
+    Tendsto (fun i => ∫ x, ⟪G i x, g x⟫_𝕜 ∂μ) l (𝓝 (∫ x, ⟪F x, g x⟫_𝕜 ∂μ)) :=
+  tendsto_integral_inner_of_tendsto_eLpNorm_sub_of_tendsto_eLpNorm_sub hG
+    (.of_forall fun _ => hg) (by simpa only [eLpNorm_sub_comm] using hGF)
+    (by simp [tendsto_const_nhds])
 
 /-- Hölder's inequality for the difference of the pairings with `χ` of `U(b)` and of `uᵢ(b)`, at
 almost every `b`. -/
