@@ -47,6 +47,35 @@ private lemma exists_mul_pow_eq (r : R) [IsLocalization.Away r S] (hJ : J = I.ma
     (IsLocalization.mem_map_algebraMap_iff (Submonoid.powers r) S).mp hx
   exact ⟨k, a, a.property, by simpa using h⟩
 
+/-- Elements of the extended Rees algebra of `I` with the same image in that of the localization
+agree after multiplication by a power of `r`. -/
+private lemma exists_pow_mul_eq_of_map_eq (r : R) [IsLocalization.Away r S]
+    (h : I ≤ J.comap (algebraMap R S)) {x y : I.extendedReesAlgebra}
+    (hxy : map (algebraMap R S) h x = map (algebraMap R S) h y) :
+    ∃ k : ℕ, algebraMap R I.extendedReesAlgebra r ^ k * x = algebraMap R _ r ^ k * y := by
+  -- The coefficients of `x - y` are killed by powers of `r`; take the largest one.
+  have hc (n : ℤ) : algebraMap R S ((x : R[T;T⁻¹]).coeff n) =
+      algebraMap R S ((y : R[T;T⁻¹]).coeff n) := by
+    have := congrArg (fun z : J.extendedReesAlgebra ↦ (z : S[T;T⁻¹]).coeff n) hxy
+    simpa using this
+  have hex (n : ℤ) :
+      ∃ k : ℕ, r ^ k * (x : R[T;T⁻¹]).coeff n = r ^ k * (y : R[T;T⁻¹]).coeff n := by
+    obtain ⟨⟨_, k, rfl⟩, hk⟩ :=
+      IsLocalization.exists_of_eq (M := Submonoid.powers r) (hc n)
+    exact ⟨k, hk⟩
+  choose k hk using hex
+  let s := (x : R[T;T⁻¹]).coeff.support ∪ (y : R[T;T⁻¹]).coeff.support
+  refine ⟨s.sup k, Subtype.ext (AddMonoidAlgebra.ext (Finsupp.ext fun n ↦ ?_))⟩
+  rw [Subalgebra.coe_mul, Subalgebra.coe_mul, Subalgebra.coe_pow, Subalgebra.coe_algebraMap,
+    ← map_pow, ← Algebra.smul_def, ← Algebra.smul_def, AddMonoidAlgebra.coeff_smul,
+    AddMonoidAlgebra.coeff_smul, smul_apply, smul_apply, smul_eq_mul,
+    smul_eq_mul]
+  by_cases hn : n ∈ s
+  · obtain ⟨m, hm⟩ := Nat.exists_eq_add_of_le (Finset.le_sup (f := k) hn)
+    rw [hm, add_comm, pow_add, mul_assoc, mul_assoc, hk]
+  · rw [Finset.mem_union, not_or, Finsupp.notMem_support_iff, Finsupp.notMem_support_iff] at hn
+    rw [hn.1, hn.2]
+
 /-- **The extended Rees algebra commutes with localization.** If `S` is the localization of `R`
 away from `r` and `J = I S`, the comparison `R[It, t⁻¹] → S[Jt, t⁻¹]` is the localization away
 from `r`. -/
@@ -83,28 +112,7 @@ theorem isLocalizationAway_map (r : R) [IsLocalization.Away r S]
       rw [Finset.sum_insert hn, add_mul, map_add, map_mul, map_mul, map_pow, map_pow, hr, ← ha,
         ← hb']
       ring
-  · -- The coefficients of `x - y` are killed by powers of `r`; take the largest one.
-    have hc (n : ℤ) : algebraMap R S ((x : R[T;T⁻¹]).coeff n) =
-        algebraMap R S ((y : R[T;T⁻¹]).coeff n) := by
-      have := congrArg (fun z : J.extendedReesAlgebra ↦ (z : S[T;T⁻¹]).coeff n) hxy
-      simpa [RingHom.algebraMap_toAlgebra] using this
-    have hex (n : ℤ) :
-        ∃ k : ℕ, r ^ k * (x : R[T;T⁻¹]).coeff n = r ^ k * (y : R[T;T⁻¹]).coeff n := by
-      obtain ⟨⟨_, k, rfl⟩, hk⟩ :=
-        IsLocalization.exists_of_eq (M := Submonoid.powers r) (hc n)
-      exact ⟨k, hk⟩
-    choose k hk using hex
-    let s := (x : R[T;T⁻¹]).coeff.support ∪ (y : R[T;T⁻¹]).coeff.support
-    refine ⟨s.sup k, Subtype.ext (AddMonoidAlgebra.ext (Finsupp.ext fun n ↦ ?_))⟩
-    rw [Subalgebra.coe_mul, Subalgebra.coe_mul, Subalgebra.coe_pow, Subalgebra.coe_algebraMap,
-      ← map_pow, ← Algebra.smul_def, ← Algebra.smul_def, AddMonoidAlgebra.coeff_smul,
-      AddMonoidAlgebra.coeff_smul, smul_apply, smul_apply, smul_eq_mul,
-      smul_eq_mul]
-    by_cases hn : n ∈ s
-    · obtain ⟨m, hm⟩ := Nat.exists_eq_add_of_le (Finset.le_sup (f := k) hn)
-      rw [hm, add_comm, pow_add, mul_assoc, mul_assoc, hk]
-    · rw [Finset.mem_union, not_or, Finsupp.notMem_support_iff, Finsupp.notMem_support_iff] at hn
-      rw [hn.1, hn.2]
+  · exact exists_pow_mul_eq_of_map_eq r h hxy
 
 end extendedReesAlgebra
 
