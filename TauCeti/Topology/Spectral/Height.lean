@@ -67,37 +67,48 @@ theorem isOpen_closure_singleton_inverseTopology_iff_height_ne_top (i : ℕ∞) 
     obtain ⟨j, rfl⟩ := e.surjective x
     exact ⟨j, (mem j).mp hx, rfl⟩
 
+/-- The only Thomason presentations of single heights are successive finite tails.
+Thus the pair used for the Balmer–Favi point idempotent is forced by the height. -/
+theorem isOpen_inverseTopology_sdiff_singleton_iff_height (i : ℕ∞) (U V : Set X) :
+    (IsOpen[inverseTopology X] U ∧ IsOpen[inverseTopology X] V ∧ {e i} = U \ V) ↔
+      ∃ n : ℕ, i = n ∧ U = closure {e n} ∧ V = closure {e (n + 1 : ℕ)} := by
+  have visible := isOpen_closure_singleton_inverseTopology_iff_height_ne_top e he
+  have tail (n : ℕ) : closure {e n} \ {e n} = closure {e (n + 1 : ℕ)} := by
+    ext y
+    obtain ⟨j, rfl⟩ := e.surjective y
+    rw [mem_sdiff, ← specializes_iff_mem_closure, ← specializes_iff_mem_closure,
+      he, he, mem_singleton_iff, e.injective.eq_iff]
+    induction j using ENat.recTopCoe with
+    | top => simp
+    | coe k => simp only [ENat.natCast_inj, ENat.natCast_le_natCast]; omega
+  constructor
+  · rintro ⟨hU, hV, eq⟩
+    have comparable (y : X) : y ⤳ e i ∨ e i ⤳ y := by
+      obtain ⟨j, rfl⟩ := e.surjective y
+      rw [he, he]
+      exact le_total _ _
+    obtain ⟨hu, hv⟩ := eq_closure_of_sdiff_eq_singleton _ comparable
+      (stableUnderSpecialization_of_isOpen_inverseTopology hU)
+      (stableUnderSpecialization_of_isOpen_inverseTopology hV) eq.symm
+    rw [hu] at hU
+    obtain ⟨n, rfl⟩ := ENat.ne_top_iff_exists.mp ((visible i).mp hU)
+    exact ⟨n, rfl, hu, hv.trans (tail n)⟩
+  · rintro ⟨n, rfl, rfl, rfl⟩
+    refine ⟨(visible _).mpr (ENat.natCast_lt_top _).ne,
+      (visible _).mpr (ENat.natCast_lt_top _).ne, ?_⟩
+    rw [← tail, Set.sdiff_sdiff_cancel_left subset_closure]
+
 /-- In the height chain the closed point alone fails weak visibility. -/
 theorem isLocallyClosed_singleton_inverseTopology_iff_height_ne_top (i : ℕ∞) :
     @IsLocallyClosed X (inverseTopology X) {e i} ↔ i ≠ ⊤ := by
-  have visible := isOpen_closure_singleton_inverseTopology_iff_height_ne_top e he
   rw [@isLocallyClosed_iff_exists_sdiff X (inverseTopology X)]
   constructor
-  · rintro ⟨U, V, hU, hV, eq⟩ rfl
-    have hx : e ⊤ ∈ U \ V := eq ▸ mem_singleton _
-    have empty : V = ∅ := by
-      refine eq_empty_iff_forall_notMem.mpr fun y hy ↦ hx.2 ?_
-      obtain ⟨j, rfl⟩ := e.surjective y
-      exact stableUnderSpecialization_of_isOpen_inverseTopology hV ((he _ _).mpr le_top) hy
-    rw [empty, sdiff_empty] at eq
-    apply (visible ⊤).mp _ rfl
-    have closed : closure {e ⊤} = {e ⊤} := by
-      ext y
-      obtain ⟨j, rfl⟩ := e.surjective y
-      rw [← specializes_iff_mem_closure, he, top_le_iff, mem_singleton_iff, e.injective.eq_iff]
-    rwa [closed, eq]
+  · rintro ⟨U, V, h⟩
+    obtain ⟨n, rfl, -⟩ := (isOpen_inverseTopology_sdiff_singleton_iff_height e he i U V).mp h
+    exact (ENat.natCast_lt_top n).ne
   · intro hi
-    induction i using ENat.recTopCoe with
-    | top => exact (hi rfl).elim
-    | coe n =>
-      refine ⟨_, _, (visible n).mpr (ENat.natCast_lt_top n).ne,
-        (visible (n + 1 : ℕ)).mpr (ENat.natCast_lt_top _).ne, ?_⟩
-      ext y
-      obtain ⟨j, rfl⟩ := e.surjective y
-      rw [mem_singleton_iff, e.injective.eq_iff, mem_sdiff, ← specializes_iff_mem_closure,
-        ← specializes_iff_mem_closure, he, he]
-      induction j using ENat.recTopCoe with
-      | top => simp
-      | coe k => simp only [ENat.natCast_inj, ENat.natCast_le_natCast]; omega
+    obtain ⟨n, rfl⟩ := ENat.ne_top_iff_exists.mp hi
+    exact ⟨_, _, (isOpen_inverseTopology_sdiff_singleton_iff_height e he n _ _).mpr
+      ⟨n, rfl, rfl, rfl⟩⟩
 
 end TauCeti
