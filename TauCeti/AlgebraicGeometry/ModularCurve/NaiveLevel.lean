@@ -12,6 +12,7 @@ public import TauCeti.Data.ZMod.MonoidHomEquiv
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Adjugate
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Borel
 import TauCeti.Algebra.Algebra.NatCast
+import TauCeti.Algebra.Module.ZMod.Exponent
 import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.MulBy.Finite
 import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.Rigidity
 import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.Torsion.Etale.Locus
@@ -112,6 +113,8 @@ field of the base, the `N`-torsion of an elliptic curve is `(ℤ/Nℤ)²`, so ev
   `A`-structures over `Ell/B`.
 * `TauCeti.AlgebraicGeometry.ModuliProblem.naiveLevelEquiv`: the naive `A`-structures on an object
   `(E/S)` of `Ell/B` are the homomorphisms `A →* E(S)` injective on every fibre.
+* `TauCeti.AlgebraicGeometry.ModuliProblem.uniqueNaiveLevelObjOfIsEmpty`: over the empty scheme
+  there is exactly one naive `A`-structure.
 * `TauCeti.AlgebraicGeometry.ModuliProblem.naiveLevelRestrictIso`: naive structures over `Ell/B`
   restrict to naive structures over `Ell/B'` along a morphism `B' ⟶ B`.
 * `TauCeti.AlgebraicGeometry.ModuliProblem.naiveLevelMap`: restriction of naive structures along
@@ -246,6 +249,14 @@ noncomputable def naiveLevelEquiv (X : EllObj B) :
       {φ : A →* (𝟙_ (Over X.base) ⟶ Over.mk X.curve.structureMap) //
         X.curve.IsFiberwiseInjective φ} :=
   homLevelEquiv (hp := EllObj.Hom.isFiberwiseInjective_pointsPullback) X
+
+/-- An elliptic curve over the empty scheme has exactly one naive `A`-structure. -/
+noncomputable instance uniqueNaiveLevelObjOfIsEmpty (X : (EllObj B)ᵒᵖ) [IsEmpty X.unop.base] :
+    Unique ((naiveLevel B A).obj X) where
+  default := (naiveLevelEquiv X.unop).symm
+    ⟨1, EllipticCurveGeom.isFiberwiseInjective_iff.mpr fun _ _ s ↦ isEmptyElim s⟩
+  uniq _ := (naiveLevelEquiv X.unop).injective <| Subtype.ext <| MonoidHom.ext fun _ ↦
+    Over.OverMorphism.ext <| (isInitialOfIsEmpty (X := X.unop.base)).hom_ext _ _
 
 /-- The pull-back of a naive `A`-structure along an arrow `φ` of `Ell/B` is its composite with
 base change of points along `φ`. -/
@@ -915,8 +926,7 @@ theorem hasProperty_isFinite_gammaOneNaiveRelRepData (hN : ∀ b : B, (N : B.res
   have := X.curve.isFinite_torsion_hom (n := (N : ℤ)) (by exact_mod_cast NeZero.ne N)
   refine EllipticCurveGeom.isFinite_naiveLocusOver_hom _
     (fun s ↦ X.structureMap.natCast_residueField_ne_zero_iff.mpr (hN _)) fun a ↦ ?_
-  have ha : a ^ N = 1 := Multiplicative.toAdd.injective (by simp)
-  rw [← map_pow, ha, map_one]
+  rw [← map_pow, a.pow_eq_one_of_module_zmod, map_one]
 
 /-- **The naive moduli problem `[Γ₁(N)]` is surjective over `Ell/B` when `N` is invertible on
 `B`**: every elliptic curve acquires a point of exact order `N` in every fibre over an algebraic
@@ -1041,8 +1051,7 @@ theorem isFinite_gammaNaiveRelRepData_rep_hom (X : EllObj B)
     rw [Over.tensorObj_hom]
     infer_instance
   refine EllipticCurveGeom.isFinite_naiveLocusOver_hom _ hN fun a ↦ ?_
-  have ha : a ^ N = 1 := Multiplicative.toAdd.injective (by ext <;> simp)
-  rw [← map_pow, ha, map_one]
+  rw [← map_pow, a.pow_eq_one_of_module_zmod, map_one]
 
 /-- **The naive moduli problem `[Γ(N)]` is finite over `Ell/B` when `N` is invertible on `B`**, that
 is, in every residue field of `B`. -/

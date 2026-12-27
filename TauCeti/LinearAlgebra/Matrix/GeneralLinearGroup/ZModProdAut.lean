@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Module.ZMod
 public import Mathlib.LinearAlgebra.Basis.Fin
 public import TauCeti.Data.ZMod.MulCastHom
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Basis
+import TauCeti.Algebra.Module.ZMod.Exponent
 import TauCeti.Data.ZMod.MonoidHomEquiv
 import TauCeti.GroupTheory.SpecificGroups.Cyclic.GeneratingTuples
 import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.ZMod.Basic
@@ -213,8 +214,7 @@ theorem exists_zmodProdMulAutEquiv_comp_zmodProdMulCastHom_eq [NeZero n]
   have hk : k ≠ 0 := right_ne_zero_of_mul (h ▸ NeZero.ne n)
   have : NeZero m := ⟨left_ne_zero_of_mul (h ▸ NeZero.ne n)⟩
   have hrange (a) : χ a ∈ (zmodProdMulCastHom k h).range := by
-    have ha : a ^ m = 1 := Multiplicative.toAdd.injective (by ext <;> simp)
-    rw [mem_range_zmodProdMulCastHom_iff, ← map_pow, ha, map_one]
+    rw [mem_range_zmodProdMulCastHom_iff, ← map_pow, a.pow_eq_one_of_module_zmod, map_one]
   let e := MonoidHom.ofInjective (zmodProdMulCastHom_injective h hk)
   let χ' := e.symm.toMonoidHom.comp (χ.codRestrict _ hrange)
   have hχ' : (zmodProdMulCastHom k h).comp χ' = χ :=

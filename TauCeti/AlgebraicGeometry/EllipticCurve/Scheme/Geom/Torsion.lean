@@ -10,6 +10,7 @@ public import TauCeti.AlgebraicGeometry.GroupScheme.Torsion.Basic
 import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.BaseChange.GroupLaw
 import TauCeti.AlgebraicGeometry.IdealSheaf.BaseChange
 import TauCeti.CategoryTheory.Monoidal.Cartesian.Over.MonHom
+import TauCeti.Algebra.Module.ZMod.Exponent
 import TauCeti.Data.ZMod.MonoidHomEquiv
 
 /-!
@@ -184,10 +185,8 @@ theorem range_le_ker_mulBy {N : ℕ}
     (φ : Multiplicative (ZMod N × ZMod N) →* (Z ⟶ Over.mk E.structureMap)) :
     φ.range ≤ (IsMonHom.monoidHom (E.mulBy N) Z).ker := by
   rintro _ ⟨a, rfl⟩
-  have ha : a ^ N = 1 := Multiplicative.toAdd.injective <| by
-    ext <;> simp [nsmul_eq_mul]
-  rw [MonoidHom.mem_ker, IsMonHom.monoidHom_apply, comp_mulBy, zpow_natCast, ← map_pow, ha,
-    map_one]
+  rw [MonoidHom.mem_ker, IsMonHom.monoidHom_apply, comp_mulBy, zpow_natCast, ← map_pow,
+    a.pow_eq_one_of_module_zmod, map_one]
 
 variable (E n Z)
 

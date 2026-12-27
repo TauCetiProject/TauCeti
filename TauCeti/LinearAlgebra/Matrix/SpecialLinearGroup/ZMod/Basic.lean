@@ -81,8 +81,9 @@ theorem map_zmod_castHom_surjective {n : Type*} [Fintype n] [DecidableEq n] {M N
 end Matrix.SpecialLinearGroup
 
 /-- **Surjectivity of reduction modulo a divisor**: whenever `M ∣ N` and `N ≠ 0`, the natural
-reduction `GL(n, ℤ/Nℤ) →* GL(n, ℤ/Mℤ)` is surjective. For `N = 0` it is not, as the determinant of
-an integral matrix is `±1`. -/
+reduction `GL(n, ℤ/Nℤ) →* GL(n, ℤ/Mℤ)` is surjective. For `N = 0` this can fail: an invertible
+integral matrix has determinant `±1`, so for nonempty `n` the image of `GL(n, ℤ)` in `GL(n, ℤ/5ℤ)`
+contains no matrix of determinant `2`. -/
 theorem Matrix.GeneralLinearGroup.map_zmod_castHom_surjective {n : Type*} [Fintype n]
     [DecidableEq n] {M N : ℕ} [NeZero N] (h : M ∣ N) :
     Function.Surjective (GeneralLinearGroup.map (n := n) (ZMod.castHom h (ZMod M))) :=

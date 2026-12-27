@@ -119,8 +119,8 @@ theorem addOrderOf_prod_eq_iff_isCoprime [NeZero N] (x : ZMod N × ZMod N) :
     exact ⟨m, n, by simpa using h⟩
   · refine eq_top_iff.mpr fun z _ ↦ AddSubgroup.mem_closure_pair.mpr
       ⟨(z * a).cast, (z * b).cast, ?_⟩
-    rw [zsmul_eq_mul, zsmul_eq_mul, intCast_cast, intCast_cast, cast_id, cast_id, mul_assoc,
-      mul_assoc, ← mul_add, hab, mul_one]
+    simp only [zsmul_eq_mul, intCast_cast, cast_id]
+    rw [mul_assoc, mul_assoc, ← mul_add, hab, mul_one]
 
 /-- **Counting generating tuples of `ZMod N`.** The families of residues modulo `N` indexed by a
 finite type of cardinality `k` that generate `ZMod N` as an additive group are counted by

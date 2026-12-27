@@ -164,9 +164,7 @@ theorem comp_of_isIso (h : IsFppfQuotient ρ ψ) (e : Q ⟶ R) [IsIso e] :
     obtain ⟨S, hS, H⟩ := h.exists_app_eq ((inv e).app _ q)
     refine ⟨S, hS, fun Y f hf ↦ ?_⟩
     obtain ⟨p, hp⟩ := H f hf
-    have he : e.app _ ((inv e).app _ q) = q := by
-      rw [← comp_apply, ← NatTrans.comp_app, IsIso.inv_hom_id, NatTrans.id_app, id_apply]
-    exact ⟨p, by rw [NatTrans.comp_app, comp_apply, hp, NatTrans.naturality_apply, he]⟩
+    exact ⟨p, by simp [hp, NatTrans.naturality_apply]⟩
   isSeparated X := Presieve.isSeparated_iso _ (Functor.isoWhiskerLeft _ (asIso e)) (h.isSeparated X)
   isSheafFor _ _ f _ _ _ := Presieve.isSheafFor_iso (asIso e) (h.isSheafFor f)
 
@@ -195,9 +193,7 @@ theorem trans {K : Type*} [Group K] {i : K →* G} (h : IsFppfQuotient (ρ.comp 
     refine ⟨S', hS', fun Z k hk ↦ ?_⟩
     obtain ⟨c, hc⟩ := H' k hk
     refine ⟨i c * g, ?_⟩
-    rw [op_comp, Functor.map_comp_apply, Functor.map_comp_apply, ← hc, map_mul, Aut.mul_asIso,
-      Iso.trans_hom, NatTrans.comp_app, comp_apply, MonoidHom.comp_apply,
-      NatTrans.naturality_apply]
+    simpa [Aut.mul_asIso, NatTrans.naturality_apply] using hc
   exists_app_eq X r := by
     obtain ⟨S, hS, H⟩ := h'.exists_app_eq r
     refine EllObj.exists_mem_fppfTopology_of_forall_exists hS fun Y f hf ↦ ?_
@@ -205,8 +201,7 @@ theorem trans {K : Type*} [Group K] {i : K →* G} (h : IsFppfQuotient (ρ.comp 
     obtain ⟨S', hS', H'⟩ := h.exists_app_eq q
     refine ⟨S', hS', fun Z k hk ↦ ?_⟩
     obtain ⟨p, hp⟩ := H' k hk
-    exact ⟨p, by rw [NatTrans.comp_app, comp_apply, hp, NatTrans.naturality_apply, hq, op_comp,
-      Functor.map_comp_apply]⟩
+    exact ⟨p, by simp [hp, hq, NatTrans.naturality_apply]⟩
   isSeparated := h'.isSeparated
   isSheafFor := h'.isSheafFor
 

@@ -8,6 +8,7 @@ module
 public import TauCeti.AlgebraicGeometry.ModularCurve.Gamma.Zero.Representability
 public import TauCeti.AlgebraicGeometry.ModularCurve.KatzMazurQuotient.NaiveLevel
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Borel
+import TauCeti.Algebra.Module.ZMod.Exponent
 import TauCeti.AlgebraicGeometry.Sites.Fpqc
 import TauCeti.Topology.Sets.OpenCover
 
@@ -29,9 +30,10 @@ The other level problems remember only a part of a basis, and each of them is th
 
 The first two are instances of one statement (`ModuliProblem.isFppfQuotient_naiveLevelMap`). Let
 `ψ : A →* (ℤ/Nℤ)²` be an embedding of a group `A`, such that `GL₂(ℤ/Nℤ)` acts transitively on all
-such embeddings. Then the problem of naive `A`-structures is the quotient of `[Γ(N)]` by the
-stabiliser of `ψ`. The reason is that in the presence of a basis of the `N`-torsion, every naive
-`A`-structure is locally on the base a combination of the basis vectors with constant coefficients
+such embeddings. If the problem of naive `A`-structures is relatively representable, then it is the
+quotient of `[Γ(N)]` by the stabiliser of `ψ`. The reason is that in the presence of a basis of the
+`N`-torsion, every naive `A`-structure is locally on the base a combination of the basis vectors
+with constant coefficients
 (`ModuliProblem.exists_mem_fppfTopology_naiveLevelEquiv_map_eq_comp`), and a basis exists after a
 finite étale covering. The third follows from the second, since `[Γ₀(N)]` is the quotient of
 `[Γ₁(N)]` by the diamond operators, and an upper triangular matrix acts on `Q` through its first
@@ -84,24 +86,12 @@ section NaiveLevelMap
 
 variable {A : Type} [Group A]
 
-/-- Over the empty base, every object of `Ell/B` has exactly one naive `A`-structure. -/
-private noncomputable instance uniqueNaiveLevelOfIsEmpty [IsEmpty B] (X : (EllObj B)ᵒᵖ) :
-    Unique ((naiveLevel B A).obj X) :=
-  have : IsEmpty X.unop.base := Function.isEmpty X.unop.structureMap
-  { default := (naiveLevelEquiv X.unop).symm
-      ⟨1, EllipticCurveGeom.isFiberwiseInjective_iff.mpr fun _ _ s ↦ isEmptyElim s⟩
-    uniq _ := (naiveLevelEquiv X.unop).injective <| Subtype.ext <| MonoidHom.ext fun _ ↦
-      Over.OverMorphism.ext <| (isInitialOfIsEmpty (X := X.unop.base)).hom_ext _ _ }
-
-/-- The integer `0` is invertible only on the empty scheme. -/
-private theorem isEmpty_of_natCast_zero (hN : ∀ b : B, ((0 : ℕ) : B.residueField b) ≠ 0) :
-    IsEmpty B :=
-  ⟨fun b ↦ hN b Nat.cast_zero⟩
-
 /-- **Naive structures are locally combinations of a full one.** Let `α` be a naive
 `[Γ(N)]`-structure and `β` a naive `A`-structure on `(E/S)`, where `A` is killed by `N ≠ 0`.
 Then on a covering of `S` we have `β = α ∘ χ` for embeddings `χ : A →* (ℤ/Nℤ)²`. Each `χ` is
-constrained by a point `s` of `S`: the points `β a` and `α (χ a)` meet over `s`. -/
+constrained by a point `s` of `S`: the points `β a` and `α (χ a)` meet over `s`. For `N = 0` this
+fails, as `α` may then consist of two points of infinite order over a field, and `β` of a point of
+order `2`. -/
 theorem exists_mem_fppfTopology_naiveLevelEquiv_map_eq_comp [NeZero N] {X : EllObj B}
     (α : (gammaNaive B N).obj (op X)) (β : (naiveLevel B A).obj (op X)) (hA : ∀ a : A, a ^ N = 1) :
     ∃ R ∈ Scheme.fppfTopology X.base, ∀ ⦃Y : EllObj B⦄ (f : Y ⟶ X), R f.base →
@@ -127,13 +117,7 @@ theorem exists_mem_fppfTopology_naiveLevelEquiv_map_eq_comp [NeZero N] {X : EllO
       ((naiveLevelEquiv X α).val (χ s a)).left s := key (hU s a)
   refine ⟨χ s, fun a b hab ↦ (naiveLevelEquiv X β).property.left_apply_injective s
     ((hχ a).trans (hab ▸ (hχ b).symm)), ⟨s, hχ⟩, MonoidHom.ext fun a ↦ ?_⟩
-  rw [naiveLevelEquiv_map, naiveLevelEquiv_map, MonoidHom.comp_apply, MonoidHom.comp_apply,
-    MonoidHom.comp_apply, EllipticCurveGeom.eq_pointsPullback_iff,
-    EllipticCurveGeom.pointsPullback_left_comp, hk, Category.assoc, Category.assoc, hU]
-
-/-- The group `(ℤ/Nℤ)²` is killed by `N`. -/
-private theorem multiplicative_zmod_prod_pow (a : Multiplicative (ZMod N × ZMod N)) : a ^ N = 1 :=
-  Multiplicative.toAdd.injective (by ext <;> simp)
+  simp [EllipticCurveGeom.eq_pointsPullback_iff, EllipticCurveGeom.pointsPullback_left_comp, hk, hU]
 
 variable {ψ : A →* Multiplicative (ZMod N × ZMod N)} (hψ : Function.Injective ψ)
 
@@ -151,7 +135,7 @@ theorem exists_mem_fppfTopology_map_gammaNaiveAction_app_eq [NeZero N] {X : EllO
   replace h : (naiveLevelEquiv X p).val.comp ψ = (naiveLevelEquiv X p').val.comp ψ := by
     simpa using congrArg (fun α ↦ (naiveLevelEquiv X α).val) h
   obtain ⟨R, hR, H⟩ := exists_mem_fppfTopology_naiveLevelEquiv_map_eq_comp p p'
-    multiplicative_zmod_prod_pow
+    Multiplicative.pow_eq_one_of_module_zmod
   refine ⟨R, hR, fun Y f hf ↦ ?_⟩
   obtain ⟨χ, hinj, ⟨s, hs⟩, hχ⟩ := H f hf
   obtain ⟨g, rfl⟩ : ∃ g : GL (Fin 2) (ZMod N), (zmodProdMulAutEquiv N g).toMonoidHom = χ :=
@@ -175,7 +159,7 @@ theorem exists_mem_fppfTopology_naiveLevelMap_app_eq (hN : ∀ b : B, (N : B.res
       ∃ p : (gammaNaive B N).obj (op Y),
         (naiveLevelMap B ψ hψ).app _ p = (naiveLevel B A).map f.op q := by
   rcases eq_or_ne N 0 with rfl | hN0
-  · have := isEmpty_of_natCast_zero hN
+  · have (X : EllObj B) : IsEmpty X.base := ⟨fun x ↦ hN (X.structureMap x) Nat.cast_zero⟩
     exact ⟨⊤, GrothendieckTopology.top_mem _ _, fun _ _ _ ↦ ⟨default, Subsingleton.elim _ _⟩⟩
   have : NeZero N := ⟨hN0⟩
   -- a full structure exists over the scheme representing `[Γ(N)]`, which is an fppf covering
@@ -196,20 +180,18 @@ theorem exists_mem_fppfTopology_naiveLevelMap_app_eq (hN : ∀ b : B, (N : B.res
   let p := (gammaNaive B N).map (EllObj.Hom.lift f₀ f k hk).op (D.universal X)
   obtain ⟨R, hR, H⟩ := exists_mem_fppfTopology_naiveLevelEquiv_map_eq_comp p
     ((naiveLevel B A).map f.op q) fun a ↦ hψ (by
-      rw [map_pow, multiplicative_zmod_prod_pow, map_one])
+      rw [map_pow, Multiplicative.pow_eq_one_of_module_zmod, map_one])
   refine ⟨R, hR, fun Z g hg ↦ ?_⟩
   obtain ⟨χ, hinj, -, hχ⟩ := H g hg
   obtain ⟨γ, rfl⟩ := hext χ hinj
   refine ⟨(gammaNaiveAction B N (.op (adjugateTranspose γ))).asIso.hom.app _
     ((gammaNaive B N).map g.op p), (naiveLevelEquiv Z).injective (Subtype.ext ?_)⟩
-  rw [naiveLevelEquiv_naiveLevelMap_app, naiveLevelEquiv_gammaNaiveAction_hom_app, op_comp,
-    Functor.map_comp_apply, hχ, MulOpposite.unop_op,
-    adjugateTranspose_adjugateTranspose (Fintype.card_fin 2), MonoidHom.comp_assoc]
+  simpa [adjugateTranspose_adjugateTranspose, MonoidHom.comp_assoc] using hχ.symm
 
 /-- **Naive level problems as quotients of `[Γ(N)]`.** Let `N` be invertible on `B`, and let
 `ψ : A →* (ℤ/Nℤ)²` be an embedding such that every other embedding is `ψ` followed by an invertible
-matrix. Then restriction along `ψ` exhibits the problem of naive `A`-structures as the quotient of
-`[Γ(N)]` by the stabiliser `H` of `ψ` in `GL₂(ℤ/Nℤ)`. -/
+matrix. If the problem of naive `A`-structures is relatively representable, then restriction along
+`ψ` exhibits it as the quotient of `[Γ(N)]` by the stabiliser `H` of `ψ` in `GL₂(ℤ/Nℤ)`. -/
 theorem isFppfQuotient_naiveLevelMap (hN : ∀ b : B, (N : B.residueField b) ≠ 0)
     (D : (naiveLevel B A).RelRepData) {H : Subgroup (GL (Fin 2) (ZMod N))}
     (hH : ∀ g, g ∈ H ↔
@@ -218,15 +200,13 @@ theorem isFppfQuotient_naiveLevelMap (hN : ∀ b : B, (N : B.residueField b) ≠
       ∃ g : GL (Fin 2) (ZMod N), (zmodProdMulAutEquiv N g).toMonoidHom.comp ψ = χ) :
     IsFppfQuotient ((gammaNaiveAction B N).comp H.op.subtype) (naiveLevelMap B ψ hψ) := by
   rcases eq_or_ne N 0 with rfl | hN0
-  · have := isEmpty_of_natCast_zero hN
+  · have (X : EllObj B) : IsEmpty X.base := ⟨fun x ↦ hN (X.structureMap x) Nat.cast_zero⟩
     exact .of_unique
   have : NeZero N := ⟨hN0⟩
   refine .of_relRepData D (fun g ↦ ?_) (fun X p p' h ↦ ?_) fun X q ↦
     exists_mem_fppfTopology_naiveLevelMap_app_eq hψ hN hext q
   · refine naiveLevel_hom_ext fun X α ↦ ?_
-    rw [NatTrans.comp_app, comp_apply, naiveLevelEquiv_naiveLevelMap_app,
-      naiveLevelEquiv_naiveLevelMap_app, MonoidHom.comp_apply, Subgroup.subtype_apply,
-      naiveLevelEquiv_gammaNaiveAction_hom_app, MonoidHom.comp_assoc, (hH _).mp g.property]
+    simp [-MulEquiv.toMonoidHom_eq_coe, MonoidHom.comp_assoc, (hH _).mp g.property]
   · obtain ⟨R, hR, h⟩ := exists_mem_fppfTopology_map_gammaNaiveAction_app_eq hψ p p' h
     refine ⟨R, hR, fun Y f hf ↦ ?_⟩
     obtain ⟨g, hg, hgp⟩ := h f hf
@@ -259,9 +239,7 @@ theorem naiveLevelEquiv_gammaNaiveMul_app (h : d * k = N) (hk : k ≠ 0) (X : El
 /-- Multiplication by `1` does not change a naive `[Γ(N)]`-structure. -/
 @[simp]
 theorem gammaNaiveMul_one : gammaNaiveMul B (mul_one N) one_ne_zero = 𝟙 (gammaNaive B N) :=
-  naiveLevel_hom_ext fun X α ↦ by
-    rw [naiveLevelEquiv_gammaNaiveMul_app, zmodProdMulCastHom_one, MonoidHom.comp_id,
-      NatTrans.id_app, id_apply]
+  naiveLevel_hom_ext fun X α ↦ by simp
 
 /-- Lowering the full level in two steps, by `k` and then by `k'`, is lowering it by `k' * k`. -/
 @[reassoc]
@@ -270,23 +248,19 @@ theorem gammaNaiveMul_comp_gammaNaiveMul {d' k' : ℕ} (h : d * k = N) (hk : k �
     gammaNaiveMul B h hk ≫ gammaNaiveMul B h' hk' =
       gammaNaiveMul B h'' (mul_ne_zero hk' hk) :=
   naiveLevel_hom_ext fun X α ↦ by
-    rw [NatTrans.comp_app, comp_apply, naiveLevelEquiv_gammaNaiveMul_app,
-      naiveLevelEquiv_gammaNaiveMul_app, naiveLevelEquiv_gammaNaiveMul_app, MonoidHom.comp_assoc,
-      zmodProdMulCastHom_comp_zmodProdMulCastHom h' h h'']
+    simp [MonoidHom.comp_assoc, zmodProdMulCastHom_comp_zmodProdMulCastHom h' h h'']
 
 /-- **Lowering the full level is equivariant**: a matrix over `ℤ/Nℤ` acts on `(kP, kQ)` through its
 reduction modulo `d`. -/
+@[reassoc (attr := simp)]
 theorem gammaNaiveAction_hom_comp_gammaNaiveMul (h : d * k = N) (hk : k ≠ 0)
     (g : GL (Fin 2) (ZMod N)) :
     (gammaNaiveAction B N (.op g)).asIso.hom ≫ gammaNaiveMul B h hk =
       gammaNaiveMul B h hk ≫ (gammaNaiveAction B d (.op
         (Matrix.GeneralLinearGroup.map (ZMod.castHom (Dvd.intro k h) (ZMod d)) g))).asIso.hom :=
   naiveLevel_hom_ext fun X α ↦ by
-    rw [NatTrans.comp_app, comp_apply, NatTrans.comp_app, comp_apply,
-      naiveLevelEquiv_gammaNaiveMul_app, naiveLevelEquiv_gammaNaiveAction_hom_app,
-      naiveLevelEquiv_gammaNaiveAction_hom_app, naiveLevelEquiv_gammaNaiveMul_app,
-      MonoidHom.comp_assoc, MonoidHom.comp_assoc, zmodProdMulAutEquiv_comp_zmodProdMulCastHom,
-      Matrix.GeneralLinearGroup.map_adjugateTranspose, MulOpposite.unop_op, MulOpposite.unop_op]
+    simp [-MulEquiv.toMonoidHom_eq_coe, MonoidHom.comp_assoc,
+      zmodProdMulAutEquiv_comp_zmodProdMulCastHom]
 
 /-- **`[Γ(d)]` is the quotient of `[Γ(N)]` by the matrices congruent to `1` modulo `d`**
 (Katz–Mazur, 7.4.2), for `N = d * k` invertible on `B`, through `(P, Q) ↦ (kP, kQ)`. -/
@@ -295,7 +269,7 @@ theorem isFppfQuotient_gammaNaiveMul (hN : ∀ b : B, (N : B.residueField b) ≠
     IsFppfQuotient ((gammaNaiveAction B N).comp (Matrix.GeneralLinearGroup.map (n := Fin 2)
       (ZMod.castHom (Dvd.intro k h) (ZMod d))).ker.op.subtype) (gammaNaiveMul B h hk) := by
   rcases eq_or_ne N 0 with rfl | hN0
-  · have := isEmpty_of_natCast_zero hN
+  · have (X : EllObj B) : IsEmpty X.base := ⟨fun x ↦ hN (X.structureMap x) Nat.cast_zero⟩
     exact .of_unique
   have : NeZero N := ⟨hN0⟩
   have : NeZero d := ⟨left_ne_zero_of_mul (h ▸ hN0)⟩
@@ -318,7 +292,7 @@ theorem isFppfQuotient_gammaNaiveToGammaOneNaive (hN : ∀ b : B, (N : B.residue
     IsFppfQuotient ((gammaNaiveAction B N).comp (GL2Gamma1 (ZMod N)).op.subtype)
       (gammaNaiveToGammaOneNaive B N) := by
   rcases eq_or_ne N 0 with rfl | hN0
-  · have := isEmpty_of_natCast_zero hN
+  · have (X : EllObj B) : IsEmpty X.base := ⟨fun x ↦ hN (X.structureMap x) Nat.cast_zero⟩
     exact .of_unique
   have : NeZero N := ⟨hN0⟩
   have hinr : Function.Injective
@@ -355,6 +329,7 @@ theorem gammaOneEquiv_gammaNaiveToGammaOne_app (X : EllObj B) (α : (gammaNaive 
 /-- **An upper triangular matrix acts on `Q` by its first diagonal entry.** For
 `g = !![a, b; 0, d]`, the second vector of the basis `(P, Q)ᵀ · g` is `aQ`, so on `[Γ₁(N)]` the
 matrix `g` induces the diamond operator of `a`. -/
+@[reassoc (attr := simp)]
 theorem gammaNaiveAction_hom_comp_gammaNaiveToGammaOne (g : GL2Borel (ZMod N)) :
     (gammaNaiveAction B N (.op g)).asIso.hom ≫ gammaNaiveToGammaOne B N hN =
       gammaNaiveToGammaOne B N hN ≫ gammaOneDiamondHom (GL2Borel.diag g).1 := by
