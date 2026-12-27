@@ -116,12 +116,19 @@ private theorem coeff_finsum_mem_prod_map_C_X_add_degreeSeries {α : Type*}
       B.indicator (fun a ↦ Polynomial.X ^ (w a).count 0) := by
     funext a
     simp only [prod_map_coeff_C_X_add_degreeSeries, Set.indicator_apply, B, Set.mem_ofPred_eq]
-  rw [finsum_mem_def, hprod, Set.indicator_indicator, ← finsum_mem_def,
-    ← Set.coe_ofPred, Nat.card_coe_set_eq]
-  simpa only [Int.toNat_natCast, Int.natCast_inj, Set.mem_inter_iff,
-    B, Set.mem_ofPred_eq, and_assoc] using
-    Polynomial.coeff_finsum_mem_X_pow_toNat (R := R) (hA.inter_of_left B)
-      (fun a ↦ ((w a).count 0 : ℤ)) (fun _ _ ↦ by simp) m
+  have hsum : (∑ᶠ a ∈ A, ((w a).map fun d ↦
+      coeff d (C Polynomial.X + degreeSeries R[X] (S \ {0}))).prod) =
+      ∑ᶠ a ∈ A ∩ B, Polynomial.X ^ (w a).count 0 := by
+    simp only [finsum_mem_def, hprod, Set.indicator_indicator]
+  -- The coefficient theorem takes integer exponents, here nonnegative counts.
+  have hcoeff := Polynomial.coeff_finsum_mem_X_pow_toNat (R := R) (hA.inter_of_left B)
+    (fun a ↦ ((w a).count 0 : ℤ)) (fun _ _ ↦ by simp) m
+  simp only [Int.toNat_natCast, Int.natCast_inj] at hcoeff
+  rw [hsum, hcoeff]
+  rw [← Set.coe_ofPred, Nat.card_coe_set_eq]
+  congr 2
+  ext a
+  simp only [Set.mem_ofPred_eq, Set.mem_inter_iff, B, and_assoc]
 
 end Series
 
