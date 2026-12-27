@@ -9,7 +9,7 @@ public import TauCeti.Analysis.CStarAlgebra.MinTensor.ProductState
 public import TauCeti.Analysis.CStarAlgebra.State.AmenableTrace.Basic
 import TauCeti.Analysis.CStarAlgebra.CompletelyPositiveMap.AsymptoticDomain
 import TauCeti.Analysis.CStarAlgebra.State.AmenableTrace.Net
-import TauCeti.Analysis.Normed.Operator.Dense
+import TauCeti.Analysis.Normed.Operator.Dense.Basic
 
 /-!
 # Tensor products of amenable traces
