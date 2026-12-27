@@ -691,7 +691,7 @@ theorem productSeminorm_map_le_mul_productSeminorm_map_subtype {F : Type*}
   have hmap : TensorProduct.map φ.toLinearMap (LinearMap.id : W →ₗ[L] W) u₀ =
       ∑ j, ψ (v j) ⊗ₜ[L] w j := by
     have h := congrArg (TensorProduct.map ψ (LinearMap.id : W →ₗ[L] W)) hu
-    rw [← LinearMap.comp_apply, ← TensorProduct.map_comp, hψ, LinearMap.id_comp] at h
+    rw [TensorProduct.map_map, hψ, LinearMap.id_comp] at h
     simpa only [map_sum, TensorProduct.map_tmul, LinearMap.id_apply] using h.symm
   rw [hmap]
   refine productSeminorm_sum_tmul_le_of_le _ _ _ (by positivity) fun j hj ↦ ?_
@@ -725,8 +725,7 @@ theorem exists_productSeminorm_le_mul_tensorProduct_map {i : V' →L[L] V}
   refine ⟨‖φ‖ + 1, by positivity, fun u ↦ ?_⟩
   have h := productSeminorm_map_le_mul_productSeminorm_map_subtype _ hD φ
     (TensorProduct.map e.toLinearMap (.id : W →ₗ[L] W) u)
-  rw [← LinearMap.comp_apply, ← LinearMap.comp_apply, ← TensorProduct.map_comp,
-    ← TensorProduct.map_comp, hφ, he, LinearMap.id_comp, TensorProduct.map_id,
+  simp only [TensorProduct.map_map, hφ, he, LinearMap.id_comp, TensorProduct.map_id,
     LinearMap.id_apply] at h
   refine h.trans (mul_le_mul_of_nonneg_right ?_ (apply_nonneg _ _))
   linarith

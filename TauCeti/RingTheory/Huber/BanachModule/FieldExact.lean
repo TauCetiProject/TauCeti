@@ -134,7 +134,8 @@ theorem exists_isClosedEmbedding_mem_range_id_map (z : CompletedTensor K V X) :
     rw [LinearMap.lTensor_def, LinearMap.lTensor_def]
     exact TensorProduct.range_map_mono le_rfl (by simpa only [range_subtype] using h)
   obtain ⟨b, hb⟩ := hle (hs n)
-  exact ⟨toCompletion K V _ b, by rw [map_toCompletion, ← hb]; rfl⟩
+  exact ⟨toCompletion K V _ b, by
+    rw [map_toCompletion, ContinuousLinearMap.coe_id, ← LinearMap.lTensor_def, hb]⟩
 
 end CountableType
 
@@ -199,7 +200,7 @@ theorem ker_map_of_field (f : V →L[K] W) :
         hy, map_zero, map_zero] at h
       exact UniformSpace.Completion.coe_injective W (by simpa using h.symm)
     obtain ⟨y', rfl⟩ := mem_range_map_of_coordEquiv f.ker.subtypeL y (fun i ↦ ⟨_, hc i⟩)
-      (tendsto_subtype_rng.2 (coordEquiv K V S y).tendsto_cofinite) fun _ ↦ rfl
+      (tendsto_subtype_rng.2 (coordEquiv K V S y).tendsto_cofinite) fun _ ↦ subtypeL_apply _ _
     exact ⟨map (.id K _) j y', map_id_map_comm _ _ _⟩
   · rintro _ ⟨z, rfl⟩
     have h : (map f (.id K X)).comp (map f.ker.subtypeL (.id K X)) = 0 :=
@@ -237,8 +238,7 @@ theorem isStrictMap_map_of_field {f : V →L[K] W} (hf : IsStrictMap f) :
   have hcl : IsClosed (f.range : Set W) := (completeSpace_coe_iff_isComplete.1 hR).isClosed
   have hcomp : map f (.id K X) =
       (map f.range.subtypeL (.id K X)).comp (map f.rangeRestrict (.id K X)) := by
-    rw [← map_comp, ContinuousLinearMap.id_comp]
-    rfl
+    rw [← map_comp, ContinuousLinearMap.id_comp, ContinuousLinearMap.subtypeL_comp_codRestrict]
   have hrange : IsClosed (range (map f (.id K X))) := by
     rw [hcomp, ContinuousLinearMap.coe_comp,
       (map_id_surjective f.surjective_rangeRestrict).range_comp]
