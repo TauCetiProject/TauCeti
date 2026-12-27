@@ -143,23 +143,6 @@ lemma coeff_sub_principalDivisor (D : SchemeWeilDivisor X) (g : Additive X.funct
         X.ord ((Additive.toMul g : X.functionFieldˣ) : X.functionField) x := by
   rw [WeilDivisor.coeff_sub, coeff_principalDivisor]
 
-/-- Restricting a principal Weil divisor on `X` along a nonempty open immersion `j : U ⟶ X` gives
-the principal Weil divisor of the pulled-back rational function. -/
-theorem pullback_principalDivisor_of_isOpenImmersion {U : Scheme.{u}} (j : U ⟶ X)
-    [IsOpenImmersion j] [Nonempty U] (f : Additive X.functionFieldˣ) :
-    letI : IsIntegral U := isIntegral_of_isOpenImmersion j
-    letI : IsNoetherian U := isNoetherian_of_isOpenImmersion j
-    WeilDivisor.pullback (CodimensionOnePoint.mapOfIsOpenImmersion_injective j)
-        ((WeilDivisor.OrderSystem.ofScheme X).principalDivisor f) =
-      (WeilDivisor.OrderSystem.ofScheme U).principalDivisor
-        (Additive.ofMul (Units.map j.functionFieldMap.hom.toMonoidHom f.toMul)) := by
-  have : IsIntegral U := isIntegral_of_isOpenImmersion j
-  have : IsNoetherian U := isNoetherian_of_isOpenImmersion j
-  ext u
-  rw [WeilDivisor.coeff_pullback, coeff_principalDivisor, coeff_principalDivisor,
-    CodimensionOnePoint.coe_mapOfIsOpenImmersion]
-  exact (j.ord_functionFieldMap_of_isIso_stalkMap (w := u.val) _).symm
-
 end SchemeWeilDivisor
 
 end AlgebraicGeometry
