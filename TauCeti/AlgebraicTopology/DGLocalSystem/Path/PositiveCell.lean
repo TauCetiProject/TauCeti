@@ -255,8 +255,9 @@ private theorem exists_mapRange_eq_and_linearCombination_cellSectionChain_add_di
       (NormalizedCubicalChain.map R (σ j) (m + 1)
         (NormalizedCubicalChain.ofCube _ R (upCube.{u} (m + 1)))) := by
     funext j
-    rw [NormalizedCubicalChain.map_ofCube]
-    rfl
+    rw [cellSectionChain, NormalizedCubicalChain.map_ofCube]
+    -- `σ j` after `ULift.up` is the section cube pointwise, by `ULift.down (ULift.up t) = t`
+    exact congrArg _ (congrArg _ (ContinuousMap.ext fun _ ↦ rfl))
   have hA : ContinuousMap.id (cellPathPullbackPair b C (m + 1)).fst ''
       range (cellPathPullbackPair b C (m + 1)).map =
         MoorePathPullback.proj (sigmaCellMap C (m + 1)) b ⁻¹'
@@ -264,6 +265,10 @@ private theorem exists_mapRange_eq_and_linearCombination_cellSectionChain_add_di
     rw [ContinuousMap.coe_id, image_id]
     exact TopPair.range_ofSubset_map
   rw [hgen, ← hA] at hyu ⊢
+  -- The pair of `uliftBase` over the lifted boundary of the cube is
+  -- `(ULift.up ∘ proj) ⁻¹' (ULift.down ⁻¹' Cube.boundary)`, which is the domain
+  -- `proj ⁻¹' Cube.boundary` of `cellCubePathPullbackPairι` by definition of the preimage, since
+  -- `ULift.down (ULift.up t) = t`, as in `TauCeti.FiberHomotopyEquiv.isZero_cubicalHomology_of_lt`.
   obtain ⟨y', u', -, h⟩ :=
     exists_mapRange_eq_and_linearCombination_add_differential_sub_mem_of_isColimit
       (G := MooreLoopSpace B b) (T := MoorePathPullback (sigmaCellMap C (m + 1)) b)
@@ -282,7 +287,7 @@ private theorem exists_mapRange_eq_and_linearCombination_cellSectionChain_add_di
           MoorePathPullback.fiberHomotopyEquiv_toFun]
         refine (cellCubePathPullbackPairι_fst_apply _ _ _).trans (MoorePathPullback.ext ?_ ?_) <;>
           simp [σ, MoorePathPullback.smul_eq_leftAct])
-      (fun _ _ _ ↦ by simp) (hA ▸ smul_mem_cellSphere) hy (by simp) hyu
+      hy (by simp) hyu
   exact ⟨y', u', h⟩
 
 end Chains

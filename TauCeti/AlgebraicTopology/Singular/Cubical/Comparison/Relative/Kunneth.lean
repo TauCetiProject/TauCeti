@@ -45,10 +45,10 @@ the class of the relative cycle `[Iᵐ⁺¹] × z`
 homology of the product of a cell with a space, the building block of comparisons of chains over a
 CW complex one cell at a time.
 
-With the pair as the second factor, let `Hᵢ(P)` vanish for `i ≠ m` and let `Hₘ(P)` be free on a
-class `μ`. Then the relative cross product with `μ` of `TauCeti.cubicalCrossProductRel` is an
-isomorphism from `H_q(Y; k)` onto the relative homology of `Y × P` in degree `q + m`
-(`TauCeti.cubicalHomologyProdLeftEquiv`), which vanishes below degree `m`
+With the pair as the second factor, let `P` be a pair such that `Hᵢ(P)` vanishes for `i ≠ m` and
+`Hₘ(P)` is free on a class `μ`, and let `X` be a space. Then the relative cross product with `μ` of
+`TauCeti.cubicalCrossProductRel` is an isomorphism from `H_q(X; k)` onto the relative homology of
+`X × P` in degree `q + m` (`TauCeti.cubicalHomologyProdLeftEquiv`), which vanishes below degree `m`
 (`TauCeti.isZero_cubicalHomology_prodLeft_of_lt`). For the cube pair, whose relative homology is
 free on the fundamental class `[Iᵐ⁺¹]`
 (`TauCeti.bijective_toSpanSingleton_homologyπ_cubeBoundaryPairCycle`), this sends the class of a
@@ -66,11 +66,11 @@ act through the cross product with the chain in the second factor.
   map, an isomorphism when the relative homology of the pair is projective.
 * `TauCeti.cubicalHomologyCubeBoundaryPairProdRightEquiv`: the isomorphism
   `H_q(Y; k) ≃ₗ[k] Hₘ₊₁₊q(Iᵐ⁺¹ × Y, ∂Iᵐ⁺¹ × Y; k)`, `x ↦ [Iᵐ⁺¹] × x`.
-* `TauCeti.cubicalHomologyProdLeftEquiv`: the isomorphism `x ↦ x × μ` from `H_q(Y; k)` onto the
-  relative homology in degree `q + m` of `Y × P`, when the relative homology of `P` is free on
+* `TauCeti.cubicalHomologyProdLeftEquiv`: the isomorphism `x ↦ x × μ` from `H_q(X; k)` onto the
+  relative homology in degree `q + m` of `X × P`, when the relative homology of `P` is free on
   `μ ∈ Hₘ(P)`.
 * `TauCeti.isZero_cubicalHomology_prodLeft_of_lt`: below degree `m`, the relative homology of
-  `Y × P` vanishes.
+  `X × P` vanishes.
 
 ## References
 
@@ -275,9 +275,10 @@ variable {k X m} {P : TopPair.{u}} {μ : (P.cubicalChainComplex k).homology m}
 
 variable (X) in
 /-- **The relative homology of the product of a space with a pair whose relative homology is free of
-rank one**: if `Hᵢ(Y, B; k) = 0` for `i ≠ m`, and `Hₘ(Y, B; k)` is free on the class `μ`, taking the
-cross product with `μ` on the right is an isomorphism `H_q(X; k) ≃ₗ[k] H_{q+m}(X × Y, X × B; k)`,
-over every commutative ring `k` (`TauCeti.cubicalHomologyProdLeftEquiv_apply`,
+rank one**: if `Hᵢ(P; k) = 0` for `i ≠ m`, and `Hₘ(P; k)` is free on the class `μ`, taking the
+cross product with `μ` on the right is an isomorphism `H_q(X; k) ≃ₗ[k] H_{q+m}(X × P; k)`, over
+every commutative ring `k`. Here `X × P` is the pair `P.prodLeft X`, which is `(X × Y, X × B)` for
+`P = (Y, B)` (`TauCeti.cubicalHomologyProdLeftEquiv_apply`,
 `TauCeti.cubicalHomologyProdLeftEquiv_homologyπ`). -/
 def cubicalHomologyProdLeftEquiv (q : ℕ) :
     ((normalizedCubicalChainComplex k).obj X).homology q ≃ₗ[k]
@@ -290,8 +291,8 @@ def cubicalHomologyProdLeftEquiv (q : ℕ) :
       (bijective_homologyCross_tmul_right (P.cubicalChainComplex k)
         ((normalizedCubicalChainComplex k).obj X) hP hμ q (q + m) rfl))
 
-/-- The isomorphism `H_q(X; k) ≃ₗ[k] H_{q+m}(X × Y, X × B; k)` sends a class `x` to the relative
-cross product of `x` with the class `μ` generating the relative homology of `(Y, B)`. -/
+/-- The isomorphism `H_q(X; k) ≃ₗ[k] H_{q+m}(X × P; k)` sends a class `x` to the relative cross
+product of `x` with the class `μ` generating the relative homology of `P`. -/
 @[simp]
 theorem cubicalHomologyProdLeftEquiv_apply (q : ℕ)
     (x : ((normalizedCubicalChainComplex k).obj X).homology q) :
@@ -301,9 +302,9 @@ theorem cubicalHomologyProdLeftEquiv_apply (q : ℕ)
           (q + m) rfl).hom (x ⊗ₜ μ)) :=
   (rfl)
 
-/-- The isomorphism `H_q(X; k) ≃ₗ[k] H_{q+m}(X × Y, X × B; k)` sends the class of a cycle `z` to the
-class of the relative cycle `z × w`, for a relative cycle `w` whose class `μ` generates the relative
-homology of `(Y, B)`. -/
+/-- The isomorphism `H_q(X; k) ≃ₗ[k] H_{q+m}(X × P; k)` sends the class of a cycle `z` to the class
+of the relative cycle `z × w`, for a relative cycle `w` whose class `μ` generates the relative
+homology of `P`. -/
 theorem cubicalHomologyProdLeftEquiv_homologyπ {w : (P.cubicalChainComplex k).cycles m}
     (hw : (P.cubicalChainComplex k).homologyπ m w = μ) (q : ℕ)
     (z : ((normalizedCubicalChainComplex k).obj X).cycles q) :
@@ -318,9 +319,9 @@ theorem cubicalHomologyProdLeftEquiv_homologyπ {w : (P.cubicalChainComplex k).c
 variable (X) in
 include hP hμ in
 /-- **The relative homology of the product of a space with a pair whose relative homology is free
-of rank one, in degree `m`, vanishes below degree `m`**: `Hⱼ(X × Y, X × B; k) = 0` for `j < m`, over
-every commutative ring `k`. By the relative Künneth theorem it is a sum of terms
-`Hₚ(X) ⊗ H_q(Y, B)` with `q ≤ j`. -/
+of rank one, in degree `m`, vanishes below degree `m`**: `Hⱼ(X × P; k) = 0` for `j < m`, over every
+commutative ring `k`, where `X × P` is the pair `P.prodLeft X`. By the relative Künneth theorem it
+is a sum of terms `Hₚ(X) ⊗ H_q(P)` with `q ≤ j`. -/
 theorem isZero_cubicalHomology_prodLeft_of_lt {j : ℕ} (hj : j < m) :
     IsZero (((P.prodLeft X).cubicalChainComplex k).homology j) :=
   have := projective_homology_of_bijective_toSpanSingleton (P.cubicalChainComplex k) hP hμ

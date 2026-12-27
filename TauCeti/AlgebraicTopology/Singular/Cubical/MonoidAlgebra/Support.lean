@@ -74,11 +74,12 @@ built one cell at a time.
   `TauCeti.iSup_cubicalChainModuleSupportedIn_eq_top`: subsets absorbing every compact subset of
   `T` support the chains supported in `T`, and all chains when `T` is the whole space.
 * `TauCeti.NormalizedCubicalChain.leftAct_mem_supportedIn`,
-  `TauCeti.smul_mem_cubicalChainModuleSupportedIn`: the chains supported in an invariant subset are
-  stable under the left action of the chains of `G`.
-* `TauCeti.differential_linearCombination_sub_mem_cubicalChainModuleSupportedIn`: modulo the chains
-  supported in an invariant subset containing the differentials of generators `cⱼ`, the differential
-  of `Σⱼ aⱼ • cⱼ` is `Σⱼ (d aⱼ) • cⱼ`.
+  `TauCeti.smul_mem_cubicalChainModuleSupportedIn`: if `G` maps `S` into `S'`, the left action of
+  the chains of `G` maps the chains supported in `S` to chains supported in `S'`; for `S' = S` the
+  chains supported in an invariant subset are stable under the action.
+* `TauCeti.differential_linearCombination_sub_mem_cubicalChainModuleSupportedIn`: if `G` maps a
+  subset containing the differentials of generators `cⱼ` into `S`, then modulo the chains supported
+  in `S` the differential of `Σⱼ aⱼ • cⱼ` is `Σⱼ (d aⱼ) • cⱼ`.
 
 ## References
 
@@ -370,12 +371,12 @@ variable {G : Type*} {Y : Type u} {H : Type*} [Monoid G] [TopologicalSpace G] [C
   [TopologicalSpace Y] [MulAction G Y] [ContinuousSMul G Y] {R : Type*} [CommRing R]
 
 omit [ContinuousMul G] in
-/-- The left action of a chain of `G` on a chain of `Y` supported in an invariant subset `S` is
-supported in `S`, homogeneous version. -/
-theorem NormalizedCubicalChain.leftAct_mem_supportedIn {S : Set Y}
-    (hS : ∀ (g : G), ∀ y ∈ S, g • y ∈ S) {p q : ℕ} (a : NormalizedCubicalChain G R p)
+/-- If `G` maps `S` into `S'`, the left action of a chain of `G` on a chain of `Y` supported in `S`
+is supported in `S'`, homogeneous version. -/
+theorem NormalizedCubicalChain.leftAct_mem_supportedIn {S S' : Set Y}
+    (hS : ∀ (g : G), ∀ y ∈ S, g • y ∈ S') {p q : ℕ} (a : NormalizedCubicalChain G R p)
     {c : NormalizedCubicalChain Y R q} (hc : c ∈ supportedIn R S q) :
-    leftAct G Y R p q a c ∈ supportedIn R S (p + q) := by
+    leftAct G Y R p q a c ∈ supportedIn R S' (p + q) := by
   rw [supportedIn_def] at hc ⊢
   obtain ⟨c, rfl⟩ := hc
   induction a using NormalizedCubicalChain.induction_on with
@@ -389,19 +390,19 @@ theorem NormalizedCubicalChain.leftAct_mem_supportedIn {S : Set Y}
     | smul r c hc => rw [map_smul, map_smul]; exact Submodule.smul_mem _ r hc
     | ofCube c =>
       rw [map_ofCube, leftAct_ofCube]
-      refine ofCube_mem_range_map R (f := ContinuousMap.subtypeVal S)
+      refine ofCube_mem_range_map R (f := ContinuousMap.subtypeVal S')
         Topology.IsInducing.subtypeVal ?_
       rintro _ ⟨t, rfl⟩
       refine ⟨⟨_, hS (a fun i ↦ t (i.castAdd q)) _ (c fun j ↦ t (j.natAdd p)).property⟩, ?_⟩
       simp [leftActMap_apply]
 
-/-- **Chains supported in an invariant subset are stable under the left action**: if `S` is
-invariant under `G`, the action of a chain of `G` on a chain supported in `S` is supported in
-`S`. -/
-theorem smul_mem_cubicalChainModuleSupportedIn {S : Set Y} (hS : ∀ (g : G), ∀ y ∈ S, g • y ∈ S)
-    (a : normalizedCubicalChainAlgebra G R) {x : cubicalChainModule Y H R}
-    (hx : x ∈ cubicalChainModuleSupportedIn H R S) :
-    a • x ∈ cubicalChainModuleSupportedIn H R S := by
+/-- **The left action respects supports**: if `G` maps `S` into `S'`, the action of a chain of `G`
+on a chain supported in `S` is supported in `S'`. For `S' = S`, the chains supported in an invariant
+subset are stable under the left action. -/
+theorem smul_mem_cubicalChainModuleSupportedIn {S S' : Set Y}
+    (hS : ∀ (g : G), ∀ y ∈ S, g • y ∈ S') (a : normalizedCubicalChainAlgebra G R)
+    {x : cubicalChainModule Y H R} (hx : x ∈ cubicalChainModuleSupportedIn H R S) :
+    a • x ∈ cubicalChainModuleSupportedIn H R S' := by
   obtain ⟨y, rfl⟩ := hx
   induction y using cubicalChainModule.induction_on with
   | add y y' hy hy' => rw [map_add, smul_add]; exact add_mem hy hy'
@@ -415,13 +416,14 @@ theorem smul_mem_cubicalChainModuleSupportedIn {S : Set Y} (hS : ∀ (g : G), �
       exact cubicalChainModuleLof_mem_cubicalChainModuleSupportedIn
         (leftAct_mem_supportedIn hS a (map_subtypeVal_mem_supportedIn R c))
 
-/-- **The action on generators commutes with the differentials modulo an invariant subset**: if `S`
-is invariant under `G` and the differential of each chain `cⱼ` of `Y` is supported in `S`, then
+/-- **The action on generators commutes with the differentials modulo a subset**: if the
+differential of each chain `cⱼ` of `Y` is supported in `S'` and `G` maps `S'` into `S`, then
 `∂(Σⱼ aⱼ • cⱼ) - Σⱼ (d aⱼ) • cⱼ` is supported in `S`, for all chains `aⱼ` of `G`. This is the graded
-Leibniz rule, whose remaining term `± aⱼ • ∂cⱼ` is supported in `S`. -/
+Leibniz rule, whose remaining term `± aⱼ • ∂cⱼ` is supported in `S`. For `S' = S`, the subset `S` is
+invariant under `G`. -/
 theorem differential_linearCombination_sub_mem_cubicalChainModuleSupportedIn {κ : Type*}
-    {S : Set Y} (hS : ∀ (g : G), ∀ y ∈ S, g • y ∈ S) {c : κ → cubicalChainModule Y H R}
-    (hc : ∀ j, cubicalChainModuleDifferential Y H R (c j) ∈ cubicalChainModuleSupportedIn H R S)
+    {S' S : Set Y} (hS : ∀ (g : G), ∀ y ∈ S', g • y ∈ S) {c : κ → cubicalChainModule Y H R}
+    (hc : ∀ j, cubicalChainModuleDifferential Y H R (c j) ∈ cubicalChainModuleSupportedIn H R S')
     (x : κ →₀ normalizedCubicalChainAlgebra G R) :
     cubicalChainModuleDifferential Y H R
         (Finsupp.linearCombination (normalizedCubicalChainAlgebra G R) c x) -

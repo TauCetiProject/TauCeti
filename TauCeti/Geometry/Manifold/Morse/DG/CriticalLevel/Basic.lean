@@ -258,7 +258,8 @@ theorem morsePathPullbackComparison_mem_cubicalChainModuleSupportedIn {b : ℝ}
   rw [← Finsupp.sum_single u, Finsupp.sum, map_sum]
   refine Submodule.sum_mem _ fun x hx ↦ ?_
   rw [morsePathPullbackComparison_single]
-  refine smul_mem_cubicalChainModuleSupportedIn (fun g z hz ↦ ?_) _
+  refine smul_mem_cubicalChainModuleSupportedIn
+    (S := MoorePathPullback.proj θ y₀ ⁻¹' {y | f y ≤ b}) (fun g z hz ↦ ?_) _
     (Γ.evaluatedChain_mem_cubicalChainModuleSupportedIn fun v ↦ ?_)
   · simpa [MoorePathPullback.proj_apply, MoorePathPullback.smul_eq_leftAct] using hz
   · rw [mem_preimage, MoorePathPullback.proj_apply, point_morsePathPullbackEvaluation]

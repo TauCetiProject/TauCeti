@@ -211,16 +211,16 @@ private theorem exists_of_level {a ε : ℝ} (hε : 0 < ε)
   have hZ : range (ContinuousMap.subtypeVal {z | (f ∘ pathProj θ y₀) z ≤ a + ε}) =
       MoorePathPullback.proj θ y₀ ⁻¹' {z | f z ≤ a + ε} := Subtype.range_coe
   have hA := image_range_sublevelPair_map (f := f) (θ := θ) (y₀ := y₀) hab
-  have hsmul (b : ℝ) (g : MooreLoopSpace Y y₀) (z : MoorePathPullback θ y₀)
-      (hz : z ∈ MoorePathPullback.proj θ y₀ ⁻¹' {z | f z ≤ b}) :
-      g • z ∈ MoorePathPullback.proj θ y₀ ⁻¹' {z | f z ≤ b} := by
-    simpa [MoorePathPullback.proj_apply, MoorePathPullback.smul_eq_leftAct] using hz
   replace hwΓ := funext hwΓ
   rw [← Function.comp_def] at hwΓ
   rw [hwΓ] at hxy ⊢
   rw [← hZ] at hy ⊢
   rw [← hA] at hxy ⊢
   -- The pullback to the Latour cell of `x` is trivialized by the paths along which it is evaluated.
+  -- The pair of this trivialization is the subtype `{z // endpoint z.1 = proj z.2}` relative to the
+  -- preimage of the lower sublevel under `fun z ↦ z.val.1`. It is the domain of
+  -- `morseLatourCellPullbackPairMap` by definition, since `TopCat.pullback` of two maps is
+  -- concretely this subtype, with `TopCat.pullbackFst` the map `fun z ↦ z.val.1`.
   exact exists_mapRange_eq_and_linearCombination_add_differential_sub_mem_of_isColimit
     (fun x : ↥(criticalPoints 𝓘(ℝ, E) f ∩ f ⁻¹' {a}) ↦
       MoorePathPullback.liftFiberHomotopyEquiv (hX.morseLatourCellEndpoint c x).hom
@@ -235,7 +235,7 @@ private theorem exists_of_level {a ε : ℝ} (hε : 0 < ε)
     (fun x v g ↦
       (hX.coe_morseLatourCellPullbackPairMap_fst_apply c (pathProj θ y₀) hab (hlt x) _).trans
         (congrArg Prod.snd (MoorePathPullback.coe_liftFiberHomotopyEquiv_toFun_apply _ _ _ (v, g))))
-    (hZ ▸ hsmul _) (hA ▸ hsmul _) hx hy hxy
+    hx hy hxy
 
 omit [Countable ι] in
 /-- **The twisted differential on the top level.** On a combination `u` of critical points with
