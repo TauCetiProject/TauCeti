@@ -47,7 +47,7 @@ theorem isCyclic_map_inertiaSubgroup_of_coprime_card
     (hA : (Nat.card A).Coprime (ringChar 𝓀[K])) :
     IsCyclic ((inertiaSubgroup K).map f) :=
   isCyclic_map_inertiaSubgroup_of_wildInertiaSubgroup_le_ker hf
-    (wildInertiaSubgroup_le_ker_of_coprime_card hf hA)
+    (wildInertiaSubgroup_le_ker_of_coprime_card hA)
 
 /-- Under a continuous homomorphism `f` from `Gal(Kᵃˡᵍ/K)` to a discrete abelian group killing
 wild inertia, the inertia image has order dividing `Nat.card 𝓀[K] - 1`.
@@ -82,6 +82,6 @@ theorem card_map_inertiaSubgroup_dvd_card_residueField_sub_one_of_coprime_card
     (hA : (Nat.card A).Coprime (ringChar 𝓀[K])) :
     Nat.card ((inertiaSubgroup K).map f) ∣ Nat.card 𝓀[K] - 1 :=
   card_map_inertiaSubgroup_dvd_card_residueField_sub_one_of_wildInertiaSubgroup_le_ker hf
-    (wildInertiaSubgroup_le_ker_of_coprime_card hf hA)
+    (wildInertiaSubgroup_le_ker_of_coprime_card hA)
 
 end TauCeti.LocalFieldsRamification

@@ -45,9 +45,8 @@ any global tame generator `γ` (`ValuationSubring.IsTameGeneratorAt A v γ`) to 
 
 Combining this with `TauCeti.TameCohomology` yields
 `TauCeti.PadicAlgCl.apply_eq_zero_of_mem_inertiaSubgroup_of_isTameGeneratorAt`: a locally constant
-`1`-cocycle on `D_A` with `p`-torsion-free coefficients whose inertia action has open point
-stabilizers and is killed on `m`-th powers (`m` prime to `p`) vanishes on `I_A` once it vanishes
-at a tame generator.
+`1`-cocycle on `D_A` with `p`-torsion-free coefficients whose inertia action is killed on `m`-th
+powers (`m` prime to `p`) vanishes on `I_A` once it vanishes at a tame generator.
 
 ## References
 
@@ -61,7 +60,7 @@ noncomputable section
 
 open IsDedekindDomain NumberField PadicAlgCl TauCeti TauCeti.ContCohomology
 open groupCohomology ValuationSubring
-open scoped Topology ValuativeRel
+open scoped ValuativeRel
 
 namespace TauCeti.PadicAlgCl
 
@@ -240,9 +239,7 @@ theorem exists_topologicalClosure_zpowers_inertiaTameCharacter_eq_top_of_isTameG
 private theorem wildInertiaSubgroup_compHom_smul_eq_self {M : Type*}
     [MulAction (((integerValuationSubring p).comap e).decompositionSubgroup K) M]
     {m : ℕ} (hm : ¬ p ∣ m)
-    (hexp : ∀ i ∈ ((integerValuationSubring p).comap e).inertiaSubgroup K, ∀ x : M, i ^ m • x = x)
-    (hopen : ∀ x : M, ∀ᶠ g : ((integerValuationSubring p).comap e).decompositionSubgroup K in 𝓝 1,
-      g ∈ ((integerValuationSubring p).comap e).inertiaSubgroup K → g • x = x) :
+    (hexp : ∀ i ∈ ((integerValuationSubring p).comap e).inertiaSubgroup K, ∀ x : M, i ^ m • x = x) :
     letI : MulAction (Field.absoluteGaloisGroup Kᵥ) M :=
       MulAction.compHom M (absoluteGaloisGroupEquivDecompositionSubgroup K e).toMonoidHom
     ∀ u ∈ wildInertiaSubgroup Kᵥ, ∀ x : M, u • x = x := by
@@ -251,19 +248,10 @@ private theorem wildInertiaSubgroup_compHom_smul_eq_self {M : Type*}
   let : MulAction (Field.absoluteGaloisGroup Kᵥ) M := MulAction.compHom M j.toMonoidHom
   intro u hu x
   refine TauCeti.wildInertiaSubgroup_smul_eq_self (K := Kᵥ) (by rwa [ringChar.eq 𝓀[Kᵥ] p])
-    (fun i hi ↦ ?_) ?_ hu
-  · have hi' :=
-      (mem_inertiaSubgroup_iff_absoluteGaloisGroupEquivDecompositionSubgroup_mem K e i).mp hi
-    rw [MulAction.compHom_smul_def, map_pow]
-    exact hexp (j i) hi' x
-  · have hj1 : j 1 = 1 := map_one j
-    have hpull : ∀ᶠ w : Field.absoluteGaloisGroup Kᵥ in 𝓝 1,
-        j w ∈ ((integerValuationSubring p).comap e).inertiaSubgroup K → j w • x = x :=
-      (j.continuous.tendsto 1).eventually (hj1.symm ▸ hopen x)
-    filter_upwards [hpull] with w hw hi
-    rw [MulAction.compHom_smul_def]
-    exact hw
-      ((mem_inertiaSubgroup_iff_absoluteGaloisGroupEquivDecompositionSubgroup_mem K e w).mp hi)
+    (fun i hi ↦ ?_) hu
+  rw [MulAction.compHom_smul_def, map_pow]
+  exact hexp (j i)
+    ((mem_inertiaSubgroup_iff_absoluteGaloisGroupEquivDecompositionSubgroup_mem K e i).mp hi) x
 
 end Polymorphic
 
@@ -276,15 +264,13 @@ local notation "Kᵥ" =>
   HeightOneSpectrum.adicCompletion K (RingHom.padicPrime (RingHom.comp e (algebraMap K Ω)) p)
 
 /-- **Global tame generator detection on inertia at a `p`-adic place.** Let `M` be a
-`p`-torsion-free `D_A`-module whose inertia action has open point stabilizers and is killed on
-`m`-th powers (`p ∤ m`). Every locally constant `1`-cocycle `c : D_A → M` vanishing at a tame
-generator `γ` at `A` above `v` vanishes on `A.inertiaSubgroup K`. -/
+`p`-torsion-free `D_A`-module whose inertia action is killed on `m`-th powers (`p ∤ m`). Every
+locally constant `1`-cocycle `c : D_A → M` vanishing at a tame generator `γ` at `A` above `v`
+vanishes on `A.inertiaSubgroup K`. -/
 theorem apply_eq_zero_of_mem_inertiaSubgroup_of_isTameGeneratorAt {M : Type*} [AddCommGroup M]
     [DistribMulAction (((integerValuationSubring p).comap e).decompositionSubgroup K) M]
     (hM : ∀ x : M, p • x = 0 → x = 0) {m : ℕ} (hm : ¬ p ∣ m)
     (hexp : ∀ i ∈ ((integerValuationSubring p).comap e).inertiaSubgroup K, ∀ x : M, i ^ m • x = x)
-    (hopen : ∀ x : M, ∀ᶠ g : ((integerValuationSubring p).comap e).decompositionSubgroup K in 𝓝 1,
-      g ∈ ((integerValuationSubring p).comap e).inertiaSubgroup K → g • x = x)
     {c : ((integerValuationSubring p).comap e).decompositionSubgroup K → M}
     (hc : IsCocycle₁ c) (hlc : IsLocallyConstant c)
     {γ : ((integerValuationSubring p).comap e).decompositionSubgroup K}
@@ -298,7 +284,7 @@ theorem apply_eq_zero_of_mem_inertiaSubgroup_of_isTameGeneratorAt {M : Type*} [A
   have : DiscreteTopology M := ⟨rfl⟩
   let : DistribMulAction (Field.absoluteGaloisGroup Kᵥ) M :=
     DistribMulAction.compHom M j.toMonoidHom
-  have hP := wildInertiaSubgroup_compHom_smul_eq_self K e hm hexp hopen
+  have hP := wildInertiaSubgroup_compHom_smul_eq_self K e hm hexp
   have hM' : ∀ x : M, ringChar 𝓀[Kᵥ] • x = 0 → x = 0 := by
     rwa [ringChar.eq 𝓀[Kᵥ] p]
   have hc' : c ∘ j ∈ Z1 (Field.absoluteGaloisGroup Kᵥ) M :=

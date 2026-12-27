@@ -84,7 +84,6 @@ noncomputable section
 
 open IsDedekindDomain NumberField TauCeti TauCeti.ContCohomology
 open groupCohomology ValuationSubring
-open scoped Topology
 
 namespace TauCeti.GaloisRep
 
@@ -95,15 +94,14 @@ variable {P : HeightOneSpectrum (𝓞 E)}
 variable {Q : Ideal (integralClosure (𝓞 E) (AlgebraicClosure E))} [Q.IsPrime] [Q.LiesOver P.asIdeal]
 
 /-- **Tame generator detection on inertia for locally constant cocycles.** Let `Q` lie over `P`,
-`p = ringChar (𝓞 E ⧸ P)`, and `M` be a `p`-torsion-free `G_E`-module whose `I_Q`-action has open
-point stabilizers and is killed on `m`-th powers (`m ∉ P`). Every locally constant `1`-cocycle
-`c : G_E → M` vanishing at a tame generator `γ` at `A_Q` above `P` vanishes on `I_Q`. -/
+`p = ringChar (𝓞 E ⧸ P)`, and `M` be a `p`-torsion-free `G_E`-module whose `I_Q`-action is killed
+on `m`-th powers (`m ∉ P`). Every locally constant `1`-cocycle `c : G_E → M` vanishing at a tame
+generator `γ` at `A_Q` above `P` vanishes on `I_Q`. -/
 theorem apply_eq_zero_of_mem_inertiaGroup_of_isTameGeneratorAt {M : Type*} [AddCommGroup M]
     [DistribMulAction (Field.absoluteGaloisGroup E) M]
     (hM : ∀ x : M, ringChar (𝓞 E ⧸ P.asIdeal) • x = 0 → x = 0)
     {m : ℕ} (hm : (m : 𝓞 E) ∉ P.asIdeal)
     (hexp : ∀ i ∈ inertiaGroup E Q, ∀ x : M, i ^ m • x = x)
-    (hopen : ∀ x : M, ∀ᶠ g : Field.absoluteGaloisGroup E in 𝓝 1, g ∈ inertiaGroup E Q → g • x = x)
     {c : Field.absoluteGaloisGroup E → M} (hc : IsCocycle₁ c) (hlc : IsLocallyConstant c)
     {γ : Field.absoluteGaloisGroup E}
     (hgen : (Q.valuationSubringAtPrime (AlgebraicClosure E)).IsTameGeneratorAt P γ)
@@ -125,13 +123,6 @@ theorem apply_eq_zero_of_mem_inertiaGroup_of_isTameGeneratorAt {M : Type*} [AddC
   have hexp' : ∀ i ∈ A.inertiaSubgroup E, ∀ x : M, i ^ m • x = x := fun i hi x ↦ by
     rw [MulAction.compHom_smul_def, map_pow]
     exact hexp (sub i) ((hI_eq i).mp hi) x
-  have hopen' : ∀ x : M, ∀ᶠ u : A.decompositionSubgroup E in 𝓝 1,
-      u ∈ A.inertiaSubgroup E → u • x = x := fun x ↦ by
-    have hpull := (continuous_subtypeVal.tendsto (1 : A.decompositionSubgroup E)).eventually
-      (hopen x)
-    filter_upwards [hpull] with u hu hi
-    rw [MulAction.compHom_smul_def]
-    exact hu ((hI_eq u).mp hi)
   obtain ⟨γd, -, hγeq⟩ : γ ∈ (A.inertiaSubgroup E).map (A.decompositionSubgroup E).subtype := by
     rw [he]; exact hgen.mem_inertia
   obtain ⟨gd, hgI, hgeq⟩ : g ∈ (A.inertiaSubgroup E).map (A.decompositionSubgroup E).subtype := by
@@ -144,7 +135,7 @@ theorem apply_eq_zero_of_mem_inertiaGroup_of_isTameGeneratorAt {M : Type*} [AddC
     exact hgen
   have hcγ' : (c ∘ (A.decompositionSubgroup E).subtype) γd = 0 := (congrArg c hγeq).trans hcγ
   have hres := TauCeti.PadicAlgCl.apply_eq_zero_of_mem_inertiaSubgroup_of_isTameGeneratorAt E e
-    hM ((Ideal.ringChar_quotient_dvd_iff m).not.mpr hm) hexp' hopen' hcoc hlc' hgen' hcγ' hgI
+    hM ((Ideal.ringChar_quotient_dvd_iff m).not.mpr hm) hexp' hcoc hlc' hgen' hcγ' hgI
   rw [← hgeq]
   exact hres
 
@@ -167,14 +158,10 @@ theorem explicitRes1_inertiaGroup_eq_zero_iff_evalCoinvariants_eq_zero {M : Type
   have hγI : γ ∈ inertiaGroup E Q := by
     rw [inertiaGroup_eq_map_inertiaSubgroup Q]
     exact hgen.mem_inertia
-  have hopen : ∀ y : M, ∀ᶠ g : Field.absoluteGaloisGroup E in 𝓝 1,
-      g ∈ inertiaGroup E Q → g • y = y := fun y ↦
-    Filter.Eventually.mono ((stabilizer_isOpen (Field.absoluteGaloisGroup E) y).mem_nhds
-      (MulAction.stabilizer _ y).one_mem) fun _ hg _ ↦ hg
   refine (inertiaGroup E Q).explicitRes1_eq_zero_iff_evalCoinvariants_eq_zero hγI
     fun z _ hzγ g hg ↦ ?_
   have hzprop := mem_Z1_iff.mp z.property
-  exact apply_eq_zero_of_mem_inertiaGroup_of_isTameGeneratorAt hM hm hexp hopen hzprop.2
+  exact apply_eq_zero_of_mem_inertiaGroup_of_isTameGeneratorAt hM hm hexp hzprop.2
     (fun s ↦ hzprop.1.isOpen_preimage s (isOpen_discrete s)) hgen hzγ hg
 
 /-- **Unramifiedness criterion in `H¹(G_E, M)` when inertia acts trivially.** When `I_Q` acts
@@ -279,9 +266,8 @@ theorem apply_eq_zero_of_mem_inertiaAbove_of_isTameGeneratorAt {v : HeightOneSpe
     exact v.isPrime.one_notMem
   -- `z` vanishes on the inertia group of `Q`
   have hzQ : ∀ i ∈ inertiaGroup E Q, z i = 0 := fun i hi ↦
-    apply_eq_zero_of_mem_inertiaGroup_of_isTameGeneratorAt hM h1 hexp
-      (fun x ↦ Filter.Eventually.of_forall fun i hi ↦ by simpa using hexp i hi x)
-      hcoc hlc (by rw [← hAQ.eq_valuationSubringAtPrime]; exact hγ) hzγ hi
+    apply_eq_zero_of_mem_inertiaGroup_of_isTameGeneratorAt hM h1 hexp hcoc hlc
+      (by rw [← hAQ.eq_valuationSubringAtPrime]; exact hγ) hzγ hi
   -- the place of `g` is centred at a prime `Q'` over `v`, to which the vanishing passes
   obtain ⟨w, hw, A', hA', hgA'⟩ := mem_inertiaAbove_iff.mp hg
   rw [Set.mem_singleton_iff] at hw
