@@ -52,7 +52,9 @@ off-diagonal entry of `ρ(τ)` comes from a nonzero entry of `ρbar(τ)`.
   protected representation, of any rank `n`, with determinant `ψ` such that every inertia element
   has characteristic polynomial `(X - 1) ^ n`.
 * `MonoidHom.IsProtectedAt.unipotentInertiaHomEquiv`: the classification of the continuous lifts by
-  `Λ⟦X₀, X₁, X₂⟧` attached to a normal form of `ρbar`.
+  `Λ⟦X₀, X₁, X₂⟧` attached to a normal form of `ρbar`, and
+  `MonoidHom.IsProtectedAt.unipotentInertiaCorepresentableBy`: the corresponding corepresentation of
+  the functor of these lifts.
 
 ## Main results
 
@@ -63,6 +65,10 @@ off-diagonal entry of `ρ(τ)` comes from a nonzero entry of `ρbar(τ)`.
   equality of deformation problems.
 * `MonoidHom.IsProtectedAt.exists_isUnipotentInertiaNormalForm`: the normal form of a protected
   representation.
+* `MonoidHom.IsProtectedAt.unipotentInertiaHomEquiv_symm_apply`: the morphism classifying a lift
+  `ρ` is the one classifying its conjugate by the change of basis `P` to the normal form, and its
+  `_mvPowerSeriesX_zero`, `_one` and `_two` variants: the images of the variables are the
+  coordinates of `P * ρ * P⁻¹`.
 * `MonoidHom.IsProtectedAt.exists_unipotentInertiaHomEquiv` and
   `MonoidHom.IsProtectedAt.nonempty_unipotentInertiaCorepresentableBy`: the framed deformation ring
   with unipotent inertia and determinant `ψ` is `Λ⟦X₀, X₁, X₂⟧`.
@@ -361,20 +367,39 @@ private theorem isProtectedAt_comp_toIwasawaGroup :
 
 omit [CharP k p] in
 include hP in
-/-- `ρbar` is the conjugate of the inflation of `ρ'` by the reduction of the image of `P⁻¹` in
-`GL₂(A)`. -/
-private theorem apply_eq_conj_inv (A : CompleteLocalAlg Λ k) (g : Field.absoluteGaloisGroup K) :
-    ρbar g = GeneralLinearGroup.map (A.augmentation : A.obj.left →+* k)
-        (GeneralLinearGroup.map (algebraMap Λ A.obj.left) P)⁻¹ *
-      (ρ'.comp (toIwasawaGroup hσ τ hτ : Field.absoluteGaloisGroup K →* IwasawaGroup K)) g *
-      (GeneralLinearGroup.map (A.augmentation : A.obj.left →+* k)
-        (GeneralLinearGroup.map (algebraMap Λ A.obj.left) P)⁻¹)⁻¹ := by
-  have hPA : GeneralLinearGroup.map (A.augmentation : A.obj.left →+* k)
-      (GeneralLinearGroup.map (algebraMap Λ A.obj.left) P) =
-        GeneralLinearGroup.map (algebraMap Λ k) P := by
-    rw [← MonoidHom.comp_apply, ← GeneralLinearGroup.map_comp, AlgHom.comp_algebraMap]
-  rw [map_inv, hPA, MonoidHom.comp_apply, MonoidHom.coe_ofClass, hP]
-  group
+/-- Let `P` be a matrix over `Λ` whose reduction conjugates `ρbar` to the inflation of `ρ'`. Then
+the reduction of the image of `P` in `GL₂(A)` does so too. -/
+theorem comp_toIwasawaGroup_apply_eq_conj (A : CompleteLocalAlg Λ k)
+    (g : Field.absoluteGaloisGroup K) :
+    (ρ'.comp (toIwasawaGroup hσ τ hτ : Field.absoluteGaloisGroup K →* IwasawaGroup K)) g =
+      GeneralLinearGroup.map (A.augmentation : A.obj.left →+* k)
+          (GeneralLinearGroup.map (algebraMap Λ A.obj.left) P) * ρbar g *
+        (GeneralLinearGroup.map (A.augmentation : A.obj.left →+* k)
+          (GeneralLinearGroup.map (algebraMap Λ A.obj.left) P))⁻¹ := by
+  rw [← GeneralLinearGroup.map_comp_apply, ← GeneralLinearGroup.map_comp, AlgHom.comp_algebraMap,
+    MonoidHom.comp_apply, MonoidHom.coe_ofClass, hP]
+
+include hp in
+/-- Let the characteristic of `k` be prime to the residue characteristic of `K`, and let `P` be a
+matrix over `Λ` whose reduction conjugates `ρbar` to the inflation of `ρ'`. A continuous lift of
+`ρbar` to `A` satisfies the unipotent-inertia problem exactly when its conjugate by the image of `P`
+in `GL₂(A)`, a lift of the inflation of `ρ'`, satisfies the problem
+`TauCeti.Deformation.galoisUnipotentInertiaProblem`. -/
+theorem conj_mem_galoisUnipotentInertiaProblem_continuousLiftSubfunctor_obj_iff
+    {χ : IwasawaGroup K →* Λˣ} (hχ : ∀ g, χ (toIwasawaGroup hσ τ hτ g) = ψ g)
+    (hτ' : ((ρ' (iwasawaTau K) : Matrix (Fin 2) (Fin 2) k) - 1) ^ 2 = 0)
+    (hχ' : ∀ g, GeneralLinearGroup.det (ρ' g) = Units.map (algebraMap Λ k) (χ g))
+    (hψ : ∀ g, GeneralLinearGroup.det (ρbar g) = Units.map (algebraMap Λ k) (ψ g))
+    {A : CompleteLocalAlg Λ k} {ρ : ContinuousLift ρbar A} :
+    ρ.conj (GeneralLinearGroup.map (algebraMap Λ A.obj.left) P)
+        (comp_toIwasawaGroup_apply_eq_conj hσ hτ hP A) ∈
+          (galoisUnipotentInertiaProblem hσ hτ χ hτ' hχ').continuousLiftSubfunctor.obj A ↔
+      ρ ∈ (h.unipotentInertiaProblem ψ hψ).continuousLiftSubfunctor.obj A := by
+  obtain rfl : χ.comp (toIwasawaGroup hσ τ hτ :
+    Field.absoluteGaloisGroup K →* IwasawaGroup K) = ψ := MonoidHom.ext hχ
+  rw [galoisUnipotentInertiaProblem_eq_unipotentInertiaProblem hp hσ hτ
+    (h.isProtectedAt_comp_toIwasawaGroup hσ hτ hP),
+    conj_mem_unipotentInertiaProblem_continuousLiftSubfunctor_obj_iff]
 
 end Conj
 
@@ -414,13 +439,11 @@ noncomputable def unipotentInertiaHomEquiv (A : CompleteLocalAlg Λ k) :
     (mvPowerSeries Λ (Fin 3) hk ⟶ A) ≃
       {ρ : ContinuousLift ρbar A //
         ρ ∈ (h.unipotentInertiaProblem ψ hψ).continuousLiftSubfunctor.obj A} :=
-  (galoisUnipotentInertiaHomEquiv hσ hτ hn hk A).trans <|
-    (ContinuousLift.conjEquiv _ (apply_eq_conj_inv hσ hτ hP A)).subtypeEquiv fun ρ ↦ by
-      obtain rfl : χ.comp (toIwasawaGroup hσ τ hτ :
-        Field.absoluteGaloisGroup K →* IwasawaGroup K) = ψ := MonoidHom.ext hχ
-      rw [galoisUnipotentInertiaProblem_eq_unipotentInertiaProblem hp hσ hτ
-        (h.isProtectedAt_comp_toIwasawaGroup hσ hτ hP), ContinuousLift.conjEquiv_apply,
-        conj_mem_unipotentInertiaProblem_continuousLiftSubfunctor_obj_iff]
+  (galoisUnipotentInertiaHomEquiv hσ hτ hn hk A).trans <| Equiv.symm <|
+    (ContinuousLift.conjEquiv _ (comp_toIwasawaGroup_apply_eq_conj hσ hτ hP A)).subtypeEquiv
+      fun ρ ↦ by
+        rw [ContinuousLift.conjEquiv_apply,
+          h.conj_mem_galoisUnipotentInertiaProblem_continuousLiftSubfunctor_obj_iff hp hσ hτ hP hχ]
 
 variable {A B : CompleteLocalAlg Λ k} (φ : mvPowerSeries Λ (Fin 3) hk ⟶ A)
 
@@ -432,8 +455,9 @@ theorem coe_unipotentInertiaHomEquiv_apply (g : Field.absoluteGaloisGroup K) :
       (GeneralLinearGroup.map (algebraMap Λ A.obj.left) P)⁻¹ *
         (galoisUnipotentInertiaHomEquiv hσ hτ hn hk A φ).val g *
           GeneralLinearGroup.map (algebraMap Λ A.obj.left) P := by
-  rw [unipotentInertiaHomEquiv, Equiv.trans_apply, Equiv.subtypeEquiv_apply]
-  refine (DFunLike.congr_fun (ContinuousLift.conjEquiv_apply _ _ _) g).trans ?_
+  rw [unipotentInertiaHomEquiv, Equiv.trans_apply, Equiv.subtypeEquiv_symm,
+    Equiv.subtypeEquiv_apply]
+  refine (DFunLike.congr_fun (ContinuousLift.conjEquiv_symm_apply _ _ _) g).trans ?_
   rw [ContinuousLift.conj_apply, inv_inv]
 
 /-- The correspondence `unipotentInertiaHomEquiv` is natural: composing with a morphism `f : A ⟶ B`
@@ -449,6 +473,64 @@ theorem unipotentInertiaHomEquiv_comp (f : A ⟶ B) :
   rw [ContinuousLift.map_apply, coe_unipotentInertiaHomEquiv_apply,
     coe_unipotentInertiaHomEquiv_apply, galoisUnipotentInertiaHomEquiv_comp]
   simp only [ContinuousLift.map_apply, map_mul, map_inv, hPf]
+
+section Symm
+
+variable (ρ : {ρ : ContinuousLift ρbar A //
+  ρ ∈ (h.unipotentInertiaProblem ψ hψ).continuousLiftSubfunctor.obj A})
+
+/-- The morphism `Λ⟦X₀, X₁, X₂⟧ ⟶ A` classifying a lift `ρ` of `ρbar` is the one attached by
+`TauCeti.Deformation.galoisUnipotentInertiaHomEquiv` to the conjugate of `ρ` by `P`. -/
+theorem unipotentInertiaHomEquiv_symm_apply :
+    (h.unipotentInertiaHomEquiv hp hψ hk hσ hτ hn hP hχ A).symm ρ =
+      (galoisUnipotentInertiaHomEquiv hσ hτ hn hk A).symm
+        ⟨ρ.val.conj (GeneralLinearGroup.map (algebraMap Λ A.obj.left) P)
+            (comp_toIwasawaGroup_apply_eq_conj hσ hτ hP A),
+          (h.conj_mem_galoisUnipotentInertiaProblem_continuousLiftSubfunctor_obj_iff hp hσ hτ hP hχ
+            hn.coe_apply_iwasawaTau_sub_one_sq_eq_zero hn.det_residual_eq hψ).mpr ρ.property⟩ := by
+  rw [unipotentInertiaHomEquiv, Equiv.symm_trans_apply, Equiv.symm_symm, Equiv.subtypeEquiv_apply]
+  simp only [ContinuousLift.conjEquiv_apply]
+
+/-- The morphism `Λ⟦X₀, X₁, X₂⟧ ⟶ A` classifying a lift `ρ` sends `X₀` to the upper left entry of
+`P * ρ(τ) * P⁻¹ - 1`. -/
+@[simp]
+theorem unipotentInertiaHomEquiv_symm_apply_mvPowerSeriesX_zero :
+    ((h.unipotentInertiaHomEquiv hp hψ hk hσ hτ hn hP hχ A).symm ρ).hom.left.hom
+        (mvPowerSeriesX hk 0) =
+      (GeneralLinearGroup.map (algebraMap Λ A.obj.left) P * ρ.val τ *
+          (GeneralLinearGroup.map (algebraMap Λ A.obj.left) P)⁻¹ : GL (Fin 2) A.obj.left) 0 0 -
+        1 := by
+  rw [unipotentInertiaHomEquiv_symm_apply,
+    galoisUnipotentInertiaHomEquiv_symm_apply_mvPowerSeriesX_zero, ContinuousLift.conj_apply]
+
+/-- The morphism `Λ⟦X₀, X₁, X₂⟧ ⟶ A` classifying a lift `ρ` sends `X₁` to the upper right entry of
+`P * ρ(τ) * P⁻¹`, minus one. -/
+@[simp]
+theorem unipotentInertiaHomEquiv_symm_apply_mvPowerSeriesX_one :
+    ((h.unipotentInertiaHomEquiv hp hψ hk hσ hτ hn hP hχ A).symm ρ).hom.left.hom
+        (mvPowerSeriesX hk 1) =
+      (GeneralLinearGroup.map (algebraMap Λ A.obj.left) P * ρ.val τ *
+          (GeneralLinearGroup.map (algebraMap Λ A.obj.left) P)⁻¹ : GL (Fin 2) A.obj.left) 0 1 -
+        1 := by
+  rw [unipotentInertiaHomEquiv_symm_apply,
+    galoisUnipotentInertiaHomEquiv_symm_apply_mvPowerSeriesX_one, ContinuousLift.conj_apply]
+
+/-- The morphism `Λ⟦X₀, X₁, X₂⟧ ⟶ A` classifying a lift `ρ` sends `X₂` to the quotient of the upper
+right entries of `P * ρ(σ) * P⁻¹` and `P * ρ(τ) * P⁻¹`, minus `z`. -/
+@[simp]
+theorem unipotentInertiaHomEquiv_symm_apply_mvPowerSeriesX_two :
+    ((h.unipotentInertiaHomEquiv hp hψ hk hσ hτ hn hP hχ A).symm ρ).hom.left.hom
+        (mvPowerSeriesX hk 2) =
+      Ring.inverse ((GeneralLinearGroup.map (algebraMap Λ A.obj.left) P * ρ.val τ *
+          (GeneralLinearGroup.map (algebraMap Λ A.obj.left) P)⁻¹ : GL (Fin 2) A.obj.left) 0 1) *
+        (GeneralLinearGroup.map (algebraMap Λ A.obj.left) P * ρ.val σ *
+          (GeneralLinearGroup.map (algebraMap Λ A.obj.left) P)⁻¹ : GL (Fin 2) A.obj.left) 0 1 -
+        algebraMap Λ A.obj.left z := by
+  rw [unipotentInertiaHomEquiv_symm_apply,
+    galoisUnipotentInertiaHomEquiv_symm_apply_mvPowerSeriesX_two, ContinuousLift.conj_apply,
+    ContinuousLift.conj_apply]
+
+end Symm
 
 include hp hk in
 /-- **The framed deformation ring with unipotent inertia of a protected representation is
@@ -490,6 +572,44 @@ variable {Λ : Type u} [CommRing Λ] [IsLocalRing Λ] [IsNoetherianRing Λ]
   (hψ : ∀ g, GeneralLinearGroup.det (ρbar g) = Units.map (algebraMap Λ k) (ψ g))
   (hk : Function.Surjective (algebraMap Λ k))
 
+section NormalForm
+
+variable {σ : Field.absoluteGaloisGroup K} {τ : inertiaSubgroup K} (hσ : IsArithFrobeniusLift K σ)
+  (hτ : (Subgroup.zpowers (inertiaTameCharacter K τ)).topologicalClosure = ⊤)
+  {P : GL (Fin 2) Λ} {ρ' : IwasawaGroup K →* GL (Fin 2) k} {χ : IwasawaGroup K →* Λˣ} {δ z : Λ}
+  (hn : IsUnipotentInertiaNormalForm ρ' χ δ z)
+  (hP : ∀ g, ρ' (toIwasawaGroup hσ τ hτ g) = GeneralLinearGroup.map (algebraMap Λ k) P * ρbar g *
+    (GeneralLinearGroup.map (algebraMap Λ k) P)⁻¹)
+  (hχ : ∀ g, χ (toIwasawaGroup hσ τ hτ g) = ψ g) {A : CompleteLocalAlg Λ k}
+
+/-- **The framed deformation ring with unipotent inertia, for a chosen normal form**, as a
+corepresentation by `Λ⟦X₀, X₁, X₂⟧` of the functor of continuous lifts of `ρbar` with unipotent
+inertia and determinant `ψ` on `\hat{C}_Λ`. Its bijections are
+`MonoidHom.IsProtectedAt.unipotentInertiaHomEquiv`. -/
+noncomputable def unipotentInertiaCorepresentableBy :
+    (h.unipotentInertiaProblem ψ hψ).continuousLiftSubfunctor.toFunctor.CorepresentableBy
+      (mvPowerSeries Λ (Fin 3) hk) where
+  homEquiv {A} := h.unipotentInertiaHomEquiv hp hψ hk hσ hτ hn hP hχ A
+  homEquiv_comp f φ :=
+    Subtype.ext (h.unipotentInertiaHomEquiv_comp hp hψ hk hσ hτ hn hP hχ φ f)
+
+/-- The bijections of `unipotentInertiaCorepresentableBy` are `unipotentInertiaHomEquiv`. -/
+theorem unipotentInertiaCorepresentableBy_homEquiv_apply (φ : mvPowerSeries Λ (Fin 3) hk ⟶ A) :
+    (h.unipotentInertiaCorepresentableBy hp hψ hk hσ hτ hn hP hχ).homEquiv φ =
+      h.unipotentInertiaHomEquiv hp hψ hk hσ hτ hn hP hχ A φ :=
+  (rfl)
+
+/-- The inverse bijections of `unipotentInertiaCorepresentableBy` are those of
+`unipotentInertiaHomEquiv`. -/
+theorem unipotentInertiaCorepresentableBy_homEquiv_symm_apply
+    (ρ : {ρ : ContinuousLift ρbar A //
+      ρ ∈ (h.unipotentInertiaProblem ψ hψ).continuousLiftSubfunctor.obj A}) :
+    (h.unipotentInertiaCorepresentableBy hp hψ hk hσ hτ hn hP hχ).homEquiv.symm ρ =
+      (h.unipotentInertiaHomEquiv hp hψ hk hσ hτ hn hP hχ A).symm ρ :=
+  (rfl)
+
+end NormalForm
+
 include hp in
 /-- **The framed deformation ring with unipotent inertia of a protected representation is
 `Λ⟦X₀, X₁, X₂⟧`**, as a corepresentation of the functor of continuous lifts of `ρbar` with unipotent
@@ -501,8 +621,11 @@ theorem nonempty_unipotentInertiaCorepresentableBy (h2 : (2 : k) ≠ 0) (hc : Is
       IsLocallyConstant ((Units.map (algebraMap Λ A.obj.left : Λ →* A.obj.left)).comp ψ)) :
     Nonempty ((h.unipotentInertiaProblem ψ hψ).continuousLiftSubfunctor.toFunctor.CorepresentableBy
       (mvPowerSeries Λ (Fin 3) hk)) := by
-  obtain ⟨e, he⟩ := h.exists_unipotentInertiaHomEquiv hp hψ hk h2 hc hψI hψc
-  exact ⟨{ homEquiv := fun {A} ↦ e A, homEquiv_comp := fun f φ ↦ Subtype.ext (he φ f) }⟩
+  obtain ⟨σ, hσ⟩ := exists_isArithFrobeniusLift K
+  obtain ⟨τ, hτ⟩ := exists_topologicalClosure_zpowers_inertiaTameCharacter_eq_top K
+  obtain ⟨P, ρ', χ, δ, z, hn, hP, hχ⟩ :=
+    h.exists_isUnipotentInertiaNormalForm hp hσ hτ hk h2 hc hψI hψc hψ
+  exact ⟨h.unipotentInertiaCorepresentableBy hp hψ hk hσ hτ hn hP hχ⟩
 
 end Corepresentable
 
