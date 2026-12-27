@@ -54,32 +54,6 @@ variable {K L : Type u} [Field K] [Field L]
   {M : Type u} [AddCommGroup M] [TopologicalSpace M] [DiscreteTopology M]
   [DistribMulAction (AbsoluteGaloisGroup K) M] [ContinuousSMul (AbsoluteGaloisGroup K) M]
 
-/-- Let `τ : Kˢ → Lˢ` be an embedding over `K`. The map `G_L → G_K` that corresponds to
-`absoluteGaloisGroupMap τ` is conjugate to Mathlib's `Field.absoluteGaloisGroup.map`. -/
-private theorem exists_conj_absoluteGaloisGroupMap [Algebra K L]
-    (τ : SeparableClosure K →ₐ[K] SeparableClosure L) :
-    ∃ (φ : Field.absoluteGaloisGroup L →ₜ* Field.absoluteGaloisGroup K)
-      (h : Field.absoluteGaloisGroup K),
-      (∀ g, absoluteGaloisGroupRestrictEquiv K (φ g) =
-        absoluteGaloisGroupMap τ (absoluteGaloisGroupRestrictEquiv L g)) ∧
-      ∀ g, Field.absoluteGaloisGroup.map (algebraMap K L) g = h⁻¹ * φ g * h := by
-  -- `φ` is the map `G_L → G_K` that corresponds to `absoluteGaloisGroupMap τ`.
-  obtain ⟨φ, hφ⟩ : ∃ φ : Field.absoluteGaloisGroup L →ₜ* Field.absoluteGaloisGroup K,
-      ∀ g, absoluteGaloisGroupRestrictEquiv K (φ g) =
-        absoluteGaloisGroupMap τ (absoluteGaloisGroupRestrictEquiv L g) :=
-    ⟨((absoluteGaloisGroupRestrictEquiv K).symm.toContinuousMonoidHom.comp
-        (absoluteGaloisGroupMap τ)).comp
-          (absoluteGaloisGroupRestrictEquiv L).toContinuousMonoidHom,
-      fun g ↦ (absoluteGaloisGroupRestrictEquiv K).apply_symm_apply
-        (absoluteGaloisGroupMap τ (absoluteGaloisGroupRestrictEquiv L g))⟩
-  -- Mathlib's map is realized by an embedding `τ ∘ h`, so it is conjugate to `φ`.
-  obtain ⟨τ₀, hτ₀⟩ := exists_absoluteGaloisGroupMap_eq_map K L
-  obtain ⟨h, rfl⟩ := τ.exists_comp_eq_of_normal τ₀
-  refine ⟨φ, (absoluteGaloisGroupRestrictEquiv K).symm h, hφ, fun g ↦
-    (absoluteGaloisGroupRestrictEquiv K).injective ?_⟩
-  rw [hτ₀, absoluteGaloisGroupMap_comp, map_mul, map_mul, map_inv, hφ,
-    ContinuousMulEquiv.apply_symm_apply]
-
 /-! ### Degree one -/
 
 section DegreeOne
@@ -115,18 +89,21 @@ theorem explicitMap1_eq_zero_of_resMap_eq_zero
     TopRep.res (φ : Field.absoluteGaloisGroup L →* Field.absoluteGaloisGroup K) X
   have : DiscreteTopology Y.V := inferInstanceAs (DiscreteTopology X.V)
   let e' : M ≃+ Y.V := e
+  -- `G_L` acts on `Y` through `φ`. This holds by the definition of `TopRep.res`.
+  have hY (h : Field.absoluteGaloisGroup L) (y : Y.V) : Y.ρ h y = X.ρ (φ h) y := rfl
   have hsmul (h : Field.absoluteGaloisGroup L) (m : M) :
       h • e' m = e' (ψ (absoluteGaloisGroupRestrictEquiv L h) • m) := by
-    rw [TopRep.distribMulAction_smul, ← hφψ]
-    exact (ContRepresentation.restrict_apply_apply X.ρ _ h _).trans
-      (galRepOfModuleEquiv_smul R K M (φ h) m).symm
+    rw [TopRep.distribMulAction_smul, ← hφψ, hY]
+    exact (galRepOfModuleEquiv_smul R K M (φ h) m).symm
+  -- By `hY`, the action on `Y` is the composite of `φ` with the action on `X`.
   have : ContinuousSMul (Field.absoluteGaloisGroup L) Y.V :=
     ⟨(continuous_smul (M := Field.absoluteGaloisGroup K) (X := X.V)).comp
       (φ.continuous.prodMap continuous_id)⟩
   rw [galRepOfModuleH1Equiv_apply] at hx
   have h0 := Y.explicitH1AddEquivContinuousCohomologyOfDiscrete.injective <|
     (X.explicitH1AddEquivContinuousCohomologyOfDiscrete_map Y φ (𝟙 _)
-      (AddMonoidHom.id X.V) (fun _ ↦ rfl) _).symm.trans <| hx.trans (map_zero _).symm
+      (AddMonoidHom.id X.V) (fun y ↦ TopRep.id_apply Y y) _).symm.trans <|
+        hx.trans (map_zero _).symm
   -- Push the vanishing class forward along `f`.
   have hq (g : AbsoluteGaloisGroup L) (y : Y.V) :
       f (e'.symm ((absoluteGaloisGroupRestrictEquiv L).symm g • y)) = g • f (e'.symm y) := by
@@ -141,8 +118,8 @@ theorem explicitMap1_eq_zero_of_resMap_eq_zero
   refine DFunLike.congr_fun ((explicitMap1_congr_of_eq _ _ _ _ _ _ _ _ ?_ ?_).trans
     ((explicitMap1_comp ..).trans (congrArg (AddMonoidHom.comp _) (explicitMap1_comp ..)))) x
   · refine ContinuousMonoidHom.ext fun g ↦ ?_
-    refine (congrArg _ ((absoluteGaloisGroupRestrictEquiv L).apply_symm_apply g).symm).trans ?_
-    exact (hφψ _).symm
+    simp only [ContinuousMonoidHom.comp_toFun, ContinuousMulEquiv.coe_toContinuousMonoidHom,
+      hφψ, ContinuousMulEquiv.apply_symm_apply]
   · exact AddMonoidHom.ext fun m ↦ (congrArg f (e.symm_apply_apply m)).symm
 
 /-- **A class of degree one that restricts to zero dies on the explicit local model, along every

@@ -44,7 +44,7 @@ that map is an isomorphism (Milne, Remark 3.10), but this is not proved here.
 * `AbelianVariety.shafarevichTateGroup_eq_shafarevichTateGroup`: independence of the embeddings.
 * `AbelianVariety.pointRes_mem_shafarevichTateGroup`: restriction to an extension of `L` maps the
   Tate–Shafarevich group into the one of the extension.
-* `AbelianVariety.mem_ker_shafarevichTateMap_iff` and
+* `AbelianVariety.ker_shafarevichTateMap`, `AbelianVariety.mem_ker_shafarevichTateMap_iff` and
   `AbelianVariety.mem_ker_classicalShaMap_iff`: the kernels of the induced maps, in `H¹`.
 * `AbelianVariety.shafarevichTateMap_mul` and `AbelianVariety.classicalShaMap_mul`: the induced maps
   are additive for the pointwise group law on homomorphisms.
@@ -52,6 +52,12 @@ that map is an isomorphism (Milne, Remark 3.10), but this is not proved here.
   induces multiplication by `n`.
 * `AbelianVariety.shaToClassicalSha_injective` and `AbelianVariety.shaToClassicalSha_shaMap`: the
   comparison with `A.sha` is injective and natural in `A`.
+
+## Implementation notes
+
+The definitions of `shafarevichTateGroup`, `classicalSha` and `classicalShaMap` are exposed. They
+specialize a Selmer group and a family of extensions, and types depend on them, so results about the
+general notions apply to them without transport between equal subgroups.
 
 ## References
 
@@ -120,7 +126,7 @@ variable (A) in
 /-- **The Tate–Shafarevich group of `A` over `L` relative to a family of extensions `F i` of `L`**:
 the classes in `H¹(G_L, A(Lˢ))` whose restriction to every `F i` vanishes. For a number field and
 the family of its completions at all places this is `AbelianVariety.classicalSha`. -/
-def shafarevichTateGroup : AddSubgroup (H1 (AbsoluteGaloisGroup L) (A.PointCoeff L)) :=
+@[expose] def shafarevichTateGroup : AddSubgroup (H1 (AbsoluteGaloisGroup L) (A.PointCoeff L)) :=
   (A.shaSelmerStructure τ).selmerGroup
 
 variable (A) in
@@ -181,13 +187,22 @@ theorem coe_shafarevichTateMap (φ : A ⟶ B) (x : A.shafarevichTateGroup τ) :
         (x : H1 (AbsoluteGaloisGroup L) (A.PointCoeff L)) :=
   (rfl)
 
+/-- The kernel of `shafarevichTateMap τ φ` is that of the map induced by `φ` from
+`A.shafarevichTateGroup τ` to `H¹(G_L, B(Lˢ))`. -/
+theorem ker_shafarevichTateMap (φ : A ⟶ B) :
+    (shafarevichTateMap τ φ).ker =
+      ((explicitCoeff1 _ _ (pointCoeffMap L φ) continuous_of_discreteTopology).comp
+        (A.shafarevichTateGroup τ).subtype).ker :=
+  AddMonoidHom.ker_codRestrict _ _ _
+
 /-- **The kernel of the map of Tate–Shafarevich groups**: the classes of `A.shafarevichTateGroup τ`
 that `φ` sends to zero in `H¹(G_L, B(Lˢ))`. -/
 theorem mem_ker_shafarevichTateMap_iff {φ : A ⟶ B} {x : A.shafarevichTateGroup τ} :
     x ∈ (shafarevichTateMap τ φ).ker ↔
       explicitCoeff1 _ _ (pointCoeffMap L φ) continuous_of_discreteTopology
         (x : H1 (AbsoluteGaloisGroup L) (A.PointCoeff L)) = 0 := by
-  rw [AddMonoidHom.mem_ker, ← ZeroMemClass.coe_eq_zero, coe_shafarevichTateMap]
+  rw [ker_shafarevichTateMap, AddMonoidHom.mem_ker, AddMonoidHom.comp_apply,
+    AddSubgroup.coe_subtype]
 
 @[simp]
 theorem shafarevichTateMap_id : shafarevichTateMap τ (𝟙 A) = .id _ :=
@@ -278,7 +293,7 @@ variable (A) in
 classes in `H¹(G_K, A(Kˢ))` that vanish in `H¹(G_{K_v}, A(K_vˢ))` for every place `v` of `K`, finite
 and infinite. The embeddings of separable closures are a fixed choice, on which the group does not
 depend (`AbelianVariety.classicalSha_eq_shafarevichTateGroup`). -/
-def classicalSha : AddSubgroup (H1 (AbsoluteGaloisGroup K) (A.PointCoeff K)) :=
+@[expose] def classicalSha : AddSubgroup (H1 (AbsoluteGaloisGroup K) (A.PointCoeff K)) :=
   A.shafarevichTateGroup (F := fun v : Place K ↦ v.Completion) fun _ ↦ IsSepClosed.lift
 
 variable (A) in
@@ -327,7 +342,7 @@ theorem shaToClassicalSha_injective : Function.Injective A.shaToClassicalSha := 
   Subtype.ext (A.pointRepH1Equiv.symm.injective (congrArg Subtype.val h))
 
 /-- **The map of classical Tate–Shafarevich groups** of a homomorphism `φ : A ⟶ B`. -/
-def classicalShaMap (φ : A ⟶ B) : A.classicalSha →+ B.classicalSha :=
+@[expose] def classicalShaMap (φ : A ⟶ B) : A.classicalSha →+ B.classicalSha :=
   shafarevichTateMap _ φ
 
 /-- `classicalShaMap φ` is the restriction of the map induced by `φ` on `H¹(G_K, A(Kˢ))`. -/
@@ -372,7 +387,7 @@ theorem classicalShaMap_one : classicalShaMap (1 : A ⟶ B) = 0 :=
 classical Tate–Shafarevich groups. -/
 @[simp]
 theorem classicalShaMap_finset_prod {J : Type*} (s : Finset J) (g : J → (A ⟶ B)) :
-    classicalShaMap (∏ j ∈ s, g j) = ∑ j ∈ s, classicalShaMap (g j) := 
+    classicalShaMap (∏ j ∈ s, g j) = ∑ j ∈ s, classicalShaMap (g j) :=
   shafarevichTateMap_finset_prod _ s g
 
 /-- An integer power of a homomorphism, for the pointwise group law, induces the corresponding
@@ -385,7 +400,7 @@ theorem classicalShaMap_zpow (φ : A ⟶ B) (n : ℤ) :
 /-- The pointwise inverse of a homomorphism induces the negated map on classical
 Tate–Shafarevich groups. -/
 @[simp]
-theorem classicalShaMap_inv (φ : A ⟶ B) : classicalShaMap φ⁻¹ = -classicalShaMap φ := 
+theorem classicalShaMap_inv (φ : A ⟶ B) : classicalShaMap φ⁻¹ = -classicalShaMap φ :=
   shafarevichTateMap_inv _ φ
 
 /-- **The endomorphism `[n]` acts on the classical Tate–Shafarevich group as multiplication by

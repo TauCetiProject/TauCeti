@@ -8,6 +8,7 @@ module
 public import TauCeti.AlgebraicGeometry.AbelianVariety.Points.Galois
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.ExplicitFunctoriality
 import TauCeti.FieldTheory.GaloisCohomology.EmbeddingIndependence
+import TauCeti.FieldTheory.GaloisCohomology.ResMapExplicit
 import TauCeti.RepresentationTheory.Homological.ContCohomology.Torsion
 
 /-!
@@ -286,6 +287,6 @@ theorem pointRes_eq_zero_of_resMap_eq_zero (τ : SeparableClosure K →ₐ[K] Se
     (hx : (ContinuousCohomology.resMap (Field.absoluteGaloisGroup.map (algebraMap K M))
       (𝟙 (A.pointRep.res _)) 1).hom (A.pointRepH1Equiv x) = 0) : A.pointRes τ x = 0 := by
   rw [pointRes_eq_explicitMap1]
-  exact explicitMap1_eq_zero_of_resMap_pointRepH1Equiv_eq_zero τ _ _ hx
+  exact explicitMap1_absoluteGaloisGroupMap_eq_zero_of_resMap_eq_zero ℤ τ _ _ hx
 
 end TauCeti.AlgebraicGeometry.AbelianVariety
