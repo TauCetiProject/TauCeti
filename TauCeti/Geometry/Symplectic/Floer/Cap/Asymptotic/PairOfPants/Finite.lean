@@ -32,6 +32,8 @@ periods of the homomorphism defining the cap classes may be dense in `ℝ`.
 
 * `TauCeti.Floer.SphericalCapClass.finite_range_pantsGlue_of_forall_norm_setIntegral_le`: pairs of
   pants with bounded integrals of all closed two-forms represent finitely many glued cap classes.
+* `TauCeti.Floer.SphericalCapClass.finite_range_pantsGlue_mk_of_forall_norm_setIntegral_le`: the
+  same when the input loops and their caps vary, with bounded areas for all closed two-forms.
 
 ## References
 
@@ -49,10 +51,12 @@ namespace TauCeti.Floer.SphericalCapClass
 
 section Limit
 
-variable {E HM V : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+variable {E HM V₀ V₁ V : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   [TopologicalSpace HM] {I : ModelWithCorners ℝ E HM} [I.Boundaryless]
   {M : Type} [TopologicalSpace M] [ChartedSpace HM M]
   [IsManifold I ((⊤ : ℕ∞) : WithTop ℕ∞) M] [CompactSpace M] [T2Space M]
+  [NormedAddCommGroup V₀] [NormedSpace ℝ V₀] [FiniteDimensional ℝ V₀]
+  [NormedAddCommGroup V₁] [NormedSpace ℝ V₁] [FiniteDimensional ℝ V₁]
   [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimensional ℝ V]
   {u : ℝ × ℝ → M} {y₀ y₁ y : M} {γ₀ : Path y₀ y₀} {γ₁ : Path y₁ y₁} {γ : Path y y}
 
@@ -66,11 +70,23 @@ private theorem abs_area_pantsGlue_le {φ : RoughForm I M ℝ 2}
     (hγ₀ : ∀ t : unitInterval, Tendsto (u ∘ endChart .zero) (atTop ×ˢ 𝓝 (t : ℝ)) (𝓝 (γ₀ t)))
     (hγ₁ : ∀ t : unitInterval, Tendsto (u ∘ endChart .one) (atTop ×ˢ 𝓝 (t : ℝ)) (𝓝 (γ₁ t)))
     (hγ : ∀ t : unitInterval, Tendsto (u ∘ endChart .inf) (atBot ×ˢ 𝓝 (t : ℝ)) (𝓝 (γ t)))
-    (hend : ∀ q : Puncture, ∃ (Φ : PartialDiffeomorph I 𝓘(ℝ, V) M V ((⊤ : ℕ∞) : WithTop ℕ∞))
-      (ξ : ℝ → V), ContDiff ℝ ((⊤ : ℕ∞) : WithTop ℕ∞) ξ ∧ Periodic ξ 1 ∧ (∀ t, ξ t ∈ Φ.target) ∧
-        (∀ᶠ s in atTop, ∀ t, u (endChart q (q.endSign * s, t)) ∈ Φ.source) ∧
-        ∀ ε > 0, ∀ᶠ s in atTop, ∀ t, ‖Φ (u (endChart q (q.endSign * s, t))) - ξ t‖ +
-          ‖fderiv ℝ (fun z : ℝ × ℝ ↦ Φ (u (endChart q (q.endSign * z.1, z.2)))) (s, t) -
+    (hend₀ : ∃ (Φ : PartialDiffeomorph I 𝓘(ℝ, V₀) M V₀ ((⊤ : ℕ∞) : WithTop ℕ∞)) (ξ : ℝ → V₀),
+      ContDiff ℝ ((⊤ : ℕ∞) : WithTop ℕ∞) ξ ∧ Periodic ξ 1 ∧ (∀ t, ξ t ∈ Φ.target) ∧
+        (∀ᶠ s in atTop, ∀ t, u (endChart .zero (s, t)) ∈ Φ.source) ∧
+        ∀ ε > 0, ∀ᶠ s in atTop, ∀ t, ‖Φ (u (endChart .zero (s, t))) - ξ t‖ +
+          ‖fderiv ℝ (Φ ∘ u ∘ endChart .zero) (s, t) -
+            (ContinuousLinearMap.snd ℝ ℝ ℝ).smulRight (deriv ξ t)‖ ≤ ε)
+    (hend₁ : ∃ (Φ : PartialDiffeomorph I 𝓘(ℝ, V₁) M V₁ ((⊤ : ℕ∞) : WithTop ℕ∞)) (ξ : ℝ → V₁),
+      ContDiff ℝ ((⊤ : ℕ∞) : WithTop ℕ∞) ξ ∧ Periodic ξ 1 ∧ (∀ t, ξ t ∈ Φ.target) ∧
+        (∀ᶠ s in atTop, ∀ t, u (endChart .one (s, t)) ∈ Φ.source) ∧
+        ∀ ε > 0, ∀ᶠ s in atTop, ∀ t, ‖Φ (u (endChart .one (s, t))) - ξ t‖ +
+          ‖fderiv ℝ (Φ ∘ u ∘ endChart .one) (s, t) -
+            (ContinuousLinearMap.snd ℝ ℝ ℝ).smulRight (deriv ξ t)‖ ≤ ε)
+    (hend : ∃ (Φ : PartialDiffeomorph I 𝓘(ℝ, V) M V ((⊤ : ℕ∞) : WithTop ℕ∞)) (ξ : ℝ → V),
+      ContDiff ℝ ((⊤ : ℕ∞) : WithTop ℕ∞) ξ ∧ Periodic ξ 1 ∧ (∀ t, ξ t ∈ Φ.target) ∧
+        (∀ᶠ s in atTop, ∀ t, u (endChart .inf (-s, t)) ∈ Φ.source) ∧
+        ∀ ε > 0, ∀ᶠ s in atTop, ∀ t, ‖Φ (u (endChart .inf (-s, t))) - ξ t‖ +
+          ‖fderiv ℝ (fun z : ℝ × ℝ ↦ Φ (u (endChart .inf (-z.1, z.2)))) (s, t) -
             (ContinuousLinearMap.snd ℝ ℝ ℝ).smulRight (deriv ξ t)‖ ≤ ε)
     (hc₀ : ∃ v, IsSmoothBasedCap I γ₀ v) (hc₁ : ∃ v, IsSmoothBasedCap I γ₁ v)
     (h : ∃ v, IsSmoothBasedCap I γ v) (D₀ : RawCap γ₀) (D₁ : RawCap γ₁) {C : ℝ}
@@ -81,11 +97,9 @@ private theorem abs_area_pantsGlue_le {φ : RoughForm I M ℝ 2}
         (RawCap.transport (pairOfPantsSeam hu.continuousOn (by decide) hγ₁ hγ) D₁))| ≤
       C + |RawCap.area φ hc₀ D₀| + |RawCap.area φ hc₁ D₁| := by
   obtain ⟨P, hP⟩ := exists_addMonoidHom_hurewiczIntHom_eq_sphereIntegralHom hφ hdφ
-  obtain ⟨Φ₀, ξ₀, hξ₀, hp₀, ht₀, hs₀, hv₀⟩ := hend .zero
-  obtain ⟨Φ₁, ξ₁, hξ₁, hp₁, ht₁, hs₁, hv₁⟩ := hend .one
-  obtain ⟨Φ, ξ, hξ, hp, ht, hs, hv⟩ := hend .inf
-  simp only [Puncture.endSign_zero, Puncture.endSign_one, Puncture.endSign_inf, one_mul,
-    neg_one_mul, Prod.mk.eta] at hs₀ hv₀ hs₁ hv₁ hs hv
+  obtain ⟨Φ₀, ξ₀, hξ₀, hp₀, ht₀, hs₀, hv₀⟩ := hend₀
+  obtain ⟨Φ₁, ξ₁, hξ₁, hp₁, ht₁, hs₁, hv₁⟩ := hend₁
+  obtain ⟨Φ, ξ, hξ, hp, ht, hs, hv⟩ := hend
   have h₀ := exists_isSmoothBasedCap_pairOfPantsInputLoop hu (q := .zero) (by decide) hγ₀
     (exists_isSmoothBasedCap_iff.1 hc₀).1
   have h₁ := exists_isSmoothBasedCap_pairOfPantsInputLoop hu (q := .one) (by decide) hγ₁
@@ -110,16 +124,76 @@ end Limit
 section Bounded
 
 -- De Rham's theorem is available for model spaces in `Type`.
-variable {E HM : Type} {V ι : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+variable {E HM : Type} {V₀ V₁ V ι : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   [FiniteDimensional ℝ E] [TopologicalSpace HM] {I : ModelWithCorners ℝ E HM} [I.Boundaryless]
   {M : Type} [TopologicalSpace M] [ChartedSpace HM M]
   [IsManifold I ((⊤ : ℕ∞) : WithTop ℕ∞) M] [CompactSpace M] [T2Space M]
+  [NormedAddCommGroup V₀] [NormedSpace ℝ V₀] [FiniteDimensional ℝ V₀]
+  [NormedAddCommGroup V₁] [NormedSpace ℝ V₁] [FiniteDimensional ℝ V₁]
   [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimensional ℝ V]
   {a : ((singularHomologyFunctor (ModuleCat.{0} ℤ) 2).obj (ModuleCat.of ℤ ℤ)).obj
     (TopCat.of M) →+ ℝ}
   {c : ((singularHomologyFunctor (ModuleCat.{0} ℤ) 2).obj (ModuleCat.of ℤ ℤ)).obj
     (TopCat.of M) →+ ℤ}
-  {u : ι → ℝ × ℝ → M} {y₀ y₁ y : M} {γ₀ : Path y₀ y₀} {γ₁ : Path y₁ y₁} {γ : Path y y}
+  {u : ι → ℝ × ℝ → M}
+
+/-- **Pairs of pants with bounded integrals of all closed two-forms and varying input caps.** Let
+`u_i` be maps of the pair of pants `S` into a closed manifold `M`, smooth on `S`, whose input
+ends converge to contractible loops `γ₀ i` and `γ₁ i`, which may depend on `i`, and whose output
+ends converge to one contractible loop `γ`, in `C¹` through charts of `M`. Let `D₀ i` and `D₁ i`
+be caps of the input loops. Suppose that for every closed two-form `φ` on `M` the integrals of
+`u_i^* φ` over the truncations of `S`, and the `φ`-areas of the caps `D₀ i` and `D₁ i`, are
+bounded uniformly in `i`. Then only finitely many cap classes of `γ` are of the form
+`D₀ i ⊔_{u_i} D₁ i`. For instance an input end which closes up at a point `u_i(p)` has the constant
+cap at that point, of area `0` for every `φ`. -/
+theorem finite_range_pantsGlue_mk_of_forall_norm_setIntegral_le {y₀ y₁ : ι → M} {y : M}
+    {γ₀ : ∀ i, Path (y₀ i) (y₀ i)} {γ₁ : ∀ i, Path (y₁ i) (y₁ i)} {γ : Path y y}
+    (hu : ∀ i, ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I ((⊤ : ℕ∞) : WithTop ℕ∞) (u i) thricePuncturedSphereReal)
+    (hγ₀ : ∀ i, ∀ t : unitInterval,
+      Tendsto (u i ∘ endChart .zero) (atTop ×ˢ 𝓝 (t : ℝ)) (𝓝 (γ₀ i t)))
+    (hγ₁ : ∀ i, ∀ t : unitInterval,
+      Tendsto (u i ∘ endChart .one) (atTop ×ˢ 𝓝 (t : ℝ)) (𝓝 (γ₁ i t)))
+    (hγ : ∀ i, ∀ t : unitInterval, Tendsto (u i ∘ endChart .inf) (atBot ×ˢ 𝓝 (t : ℝ)) (𝓝 (γ t)))
+    (hend₀ : ∀ i, ∃ (Φ : PartialDiffeomorph I 𝓘(ℝ, V₀) M V₀ ((⊤ : ℕ∞) : WithTop ℕ∞)) (ξ : ℝ → V₀),
+      ContDiff ℝ ((⊤ : ℕ∞) : WithTop ℕ∞) ξ ∧ Periodic ξ 1 ∧ (∀ t, ξ t ∈ Φ.target) ∧
+        (∀ᶠ s in atTop, ∀ t, u i (endChart .zero (s, t)) ∈ Φ.source) ∧
+        ∀ ε > 0, ∀ᶠ s in atTop, ∀ t, ‖Φ (u i (endChart .zero (s, t))) - ξ t‖ +
+          ‖fderiv ℝ (Φ ∘ u i ∘ endChart .zero) (s, t) -
+            (ContinuousLinearMap.snd ℝ ℝ ℝ).smulRight (deriv ξ t)‖ ≤ ε)
+    (hend₁ : ∀ i, ∃ (Φ : PartialDiffeomorph I 𝓘(ℝ, V₁) M V₁ ((⊤ : ℕ∞) : WithTop ℕ∞)) (ξ : ℝ → V₁),
+      ContDiff ℝ ((⊤ : ℕ∞) : WithTop ℕ∞) ξ ∧ Periodic ξ 1 ∧ (∀ t, ξ t ∈ Φ.target) ∧
+        (∀ᶠ s in atTop, ∀ t, u i (endChart .one (s, t)) ∈ Φ.source) ∧
+        ∀ ε > 0, ∀ᶠ s in atTop, ∀ t, ‖Φ (u i (endChart .one (s, t))) - ξ t‖ +
+          ‖fderiv ℝ (Φ ∘ u i ∘ endChart .one) (s, t) -
+            (ContinuousLinearMap.snd ℝ ℝ ℝ).smulRight (deriv ξ t)‖ ≤ ε)
+    (hend : ∀ i, ∃ (Φ : PartialDiffeomorph I 𝓘(ℝ, V) M V ((⊤ : ℕ∞) : WithTop ℕ∞)) (ξ : ℝ → V),
+      ContDiff ℝ ((⊤ : ℕ∞) : WithTop ℕ∞) ξ ∧ Periodic ξ 1 ∧ (∀ t, ξ t ∈ Φ.target) ∧
+        (∀ᶠ s in atTop, ∀ t, u i (endChart .inf (-s, t)) ∈ Φ.source) ∧
+        ∀ ε > 0, ∀ᶠ s in atTop, ∀ t, ‖Φ (u i (endChart .inf (-s, t))) - ξ t‖ +
+          ‖fderiv ℝ (fun z : ℝ × ℝ ↦ Φ (u i (endChart .inf (-z.1, z.2)))) (s, t) -
+            (ContinuousLinearMap.snd ℝ ℝ ℝ).smulRight (deriv ξ t)‖ ≤ ε)
+    (hc₀ : ∀ i, ∃ v, IsSmoothBasedCap I (γ₀ i) v) (hc₁ : ∀ i, ∃ v, IsSmoothBasedCap I (γ₁ i) v)
+    (h : ∃ v, IsSmoothBasedCap I γ v) (C C₀ C₁ : closedForms I M 2 → ℝ)
+    (hC : ∀ (φ : closedForms I M 2) i R, ‖∫ z in Complex.equivRealProdCLM.symm ⁻¹' truncation R,
+      (φ.val : RoughForm I M ℝ 2) (u i z)
+        ![mfderiv 𝓘(ℝ, ℝ × ℝ) I (u i) z (1, 0), mfderiv 𝓘(ℝ, ℝ × ℝ) I (u i) z (0, 1)]‖ ≤ C φ)
+    (D₀ : ∀ i, RawCap (γ₀ i)) (D₁ : ∀ i, RawCap (γ₁ i))
+    (hD₀ : ∀ (φ : closedForms I M 2) i,
+      |RawCap.area (φ.val : RoughForm I M ℝ 2) (hc₀ i) (D₀ i)| ≤ C₀ φ)
+    (hD₁ : ∀ (φ : closedForms I M 2) i,
+      |RawCap.area (φ.val : RoughForm I M ℝ 2) (hc₁ i) (D₁ i)| ≤ C₁ φ) :
+    (range fun i ↦ pantsGlue (pairOfPantsHom (hu i).continuousOn (hγ₀ i) (hγ₁ i) (hγ i))
+      (transport (pairOfPantsSeam (hu i).continuousOn (by decide) (hγ₀ i) (hγ i)) (mk a c (D₀ i)))
+      (transport (pairOfPantsSeam (hu i).continuousOn (by decide) (hγ₁ i) (hγ i))
+        (mk a c (D₁ i)))).Finite := by
+  simp only [transport_mk, pantsGlue_mk]
+  -- The glued caps have bounded areas for all closed two-forms.
+  refine (finite_setOf_mk_of_forall_abs_area_le h fun φ ↦ C φ + C₀ φ + C₁ φ).subset ?_
+  rintro _ ⟨i, rfl⟩
+  exact ⟨_, rfl, fun φ ↦ (abs_area_pantsGlue_le (φ.val.isSmoothForm.of_le (by simp))
+    ((mem_closedForms I _).mp φ.property) (hu i) (hγ₀ i) (hγ₁ i) (hγ i) (hend₀ i) (hend₁ i)
+    (hend i) (hc₀ i) (hc₁ i) h (D₀ i) (D₁ i) (hC φ i)).trans
+      (add_le_add (add_le_add le_rfl (hD₀ φ i)) (hD₁ φ i))⟩
 
 /-- **Pairs of pants with bounded integrals of all closed two-forms represent finitely many cap
 classes.** Let `u_i` be maps of the pair of pants `S` into a closed manifold `M`, smooth on `S`,
@@ -130,7 +204,8 @@ only finitely many cap classes of `γ` are of the form `κ₀ ⊔_{u_i} κ₁`.
 
 The homomorphisms `a` and `c` on `H₂(M; ℤ)` that define the cap classes are arbitrary; in
 particular the periods of `a` may be dense. No equation for `u_i` is assumed. -/
-theorem finite_range_pantsGlue_of_forall_norm_setIntegral_le
+theorem finite_range_pantsGlue_of_forall_norm_setIntegral_le {y₀ y₁ y : M} {γ₀ : Path y₀ y₀}
+    {γ₁ : Path y₁ y₁} {γ : Path y y}
     (hu : ∀ i, ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I ((⊤ : ℕ∞) : WithTop ℕ∞) (u i) thricePuncturedSphereReal)
     (hγ₀ : ∀ i, ∀ t : unitInterval,
       Tendsto (u i ∘ endChart .zero) (atTop ×ˢ 𝓝 (t : ℝ)) (𝓝 (γ₀ t)))
@@ -155,14 +230,13 @@ theorem finite_range_pantsGlue_of_forall_norm_setIntegral_le
       (transport (pairOfPantsSeam (hu i).continuousOn (by decide) (hγ₁ i) (hγ i)) κ₁)).Finite := by
   induction κ₀ using induction_on with | h D₀ =>
   induction κ₁ using induction_on with | h D₁ =>
-  simp only [transport_mk, pantsGlue_mk]
-  -- The glued caps have bounded areas for all closed two-forms.
-  refine (finite_setOf_mk_of_forall_abs_area_le h
-    fun φ ↦ C φ + |RawCap.area φ.val hc₀ D₀| + |RawCap.area φ.val hc₁ D₁|).subset ?_
-  rintro _ ⟨i, rfl⟩
-  exact ⟨_, rfl, fun φ ↦ abs_area_pantsGlue_le (φ.val.isSmoothForm.of_le (by simp))
-    ((mem_closedForms I _).mp φ.property) (hu i) (hγ₀ i) (hγ₁ i) (hγ i) (hend i) hc₀ hc₁ h D₀ D₁
-    (hC φ i)⟩
+  have hend' (i : ι) (q : Puncture) (hq : q ≠ .inf) := by
+    simpa only [Puncture.endSign_eq_one hq, one_mul, Prod.mk.eta] using hend i q
+  exact finite_range_pantsGlue_mk_of_forall_norm_setIntegral_le hu hγ₀ hγ₁ hγ
+    (fun i ↦ hend' i .zero (by decide)) (fun i ↦ hend' i .one (by decide))
+    (fun i ↦ by simpa only [Puncture.endSign_inf, neg_one_mul] using hend i .inf)
+    (fun _ ↦ hc₀) (fun _ ↦ hc₁) h C _ _ hC (fun _ ↦ D₀) (fun _ ↦ D₁) (fun _ _ ↦ le_rfl)
+    fun _ _ ↦ le_rfl
 
 end Bounded
 
