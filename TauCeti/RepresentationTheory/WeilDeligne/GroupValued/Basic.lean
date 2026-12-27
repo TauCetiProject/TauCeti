@@ -438,6 +438,7 @@ theorem centralTwist_centralTwist_inv (hzi : IsOpen ((z⁻¹).ker : Set W)) :
   GroupWeilDeligneParameter.ext (MonoidHom.ext fun w ↦ by simp) <| by simp only [centralTwist_N]
 
 /-- Central twists commute with conjugation. -/
+@[simp]
 theorem conj_centralTwist (g : WithConv (H →ₐ[E] E)) :
     (D.centralTwist z hz).conj g = (D.conj g).centralTwist z hz :=
   GroupWeilDeligneParameter.ext (MonoidHom.ext fun w ↦ by

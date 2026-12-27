@@ -570,6 +570,13 @@ theorem sl2_centralTwist : (ψ.centralTwist z).sl2 = ψ.sl2 :=
 theorem sl2Points_centralTwist : (ψ.centralTwist z).sl2Points = ψ.sl2Points := by
   rw [sl2Points, sl2Points, sl2_centralTwist]
 
+/-- The values on `W × SL₂(k)` of a central twist. -/
+@[simp]
+theorem toMonoidHom_centralTwist_apply (x : W × SL(2, k)) :
+    (ψ.centralTwist z).toMonoidHom x = z x.1 * ψ.toMonoidHom x := by
+  rw [toMonoidHom_apply, toMonoidHom_apply, weil_centralTwist_apply, sl2Points_centralTwist,
+    mul_assoc]
+
 /-- A central twist does not change the cocharacter. -/
 @[simp]
 theorem cocharacter_centralTwist : (ψ.centralTwist z).cocharacter = ψ.cocharacter := by
@@ -599,6 +606,7 @@ theorem centralTwist_centralTwist :
   · simp only [sl2_centralTwist]
 
 /-- Central twists commute with conjugation. -/
+@[simp]
 theorem smul_centralTwist (g : WithConv (H →ₐ[k] k)) :
     g • ψ.centralTwist z = (g • ψ).centralTwist z := by
   ext1
@@ -614,6 +622,13 @@ theorem centralTwist_comp {W' : Type*} [Monoid W'] (f : W' →* W) :
   ext1
   · exact MonoidHom.ext fun w ↦ by simp
   · simp only [sl2_comp, sl2_centralTwist]
+
+/-- The central twist of the Arthur homomorphism of `φ` is the Arthur homomorphism of the central
+twist of `φ`. -/
+@[simp]
+theorem centralTwist_ofWeil (φ : W →* WithConv (H →ₐ[k] k)) :
+    (ofWeil φ).centralTwist z = ofWeil (HopfAlgebra.centralTwist z φ) :=
+  ArthurHom.ext (MonoidHom.ext fun w ↦ by simp) (by simp)
 
 end CentralTwist
 
