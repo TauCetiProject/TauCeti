@@ -17,7 +17,7 @@ Let `g` be a standard Gaussian law over the real or complex scalars, and `u` the
 sign or phase law. If the Gaussian cotype constant of a normed space at exponent and moment
 `q ≥ 1` is at most `C`, then
 `G_q(x) ≤ 12 √(q log (80 √q C)) H_q(x)`.
-The same factor compares the optimal cotype constants.
+The same factor compares the optimal cotype constants at moment `q`, for every sequence exponent.
 
 * `TauCeti.TypeCotype.lawNorm_le_sqrt_log_mul_of_isStandardGaussianLaw` gives the bound at `q`.
 * `TauCeti.TypeCotype.lawNorm_le_mul_sqrt_log_mul_of_isStandardGaussianLaw` changes the moment
@@ -25,7 +25,8 @@ The same factor compares the optimal cotype constants.
   `MeasureTheory.Measure.eLpNorm_one_mul_lawNorm_le` at moments at least one and
   `MeasureTheory.Measure.eLpNorm_one_mul_lawNorm_le_mul_of_momentBound` below one.
 * `TauCeti.TypeCotype.cot_le_sqrt_log_mul_of_isStandardGaussianLaw` bounds unit cotype by
-  Gaussian cotype. For the reverse comparison see `TauCeti.TypeCotype.eLpNorm_mul_cot_le_cot`.
+  Gaussian cotype at moment `q` and any sequence exponent. For the reverse comparison, with the
+  sequence exponent equal to the moment, see `TauCeti.TypeCotype.eLpNorm_mul_cot_le_cot`.
 
 The first bound is the comparison for general symmetric laws
 `TauCeti.TypeCotype.lawNorm_le_six_mul_eLpNorm_mul_of_cot_le`, evaluated with the Gaussian moment
@@ -110,12 +111,14 @@ theorem lawNorm_le_mul_sqrt_log_mul_of_isStandardGaussianLaw (hg : IsStandardGau
       (mul_le_mul' le_rfl hu')))).trans_eq ?_
   ring
 
-/-- Unit cotype is bounded by Gaussian cotype times the logarithmic comparison factor.
-The multiplier can be evaluated at the optimal finite Gaussian cotype constant. -/
+/-- At moment `q` and every sequence exponent `r`, unit cotype is bounded by Gaussian cotype times
+the logarithmic comparison factor. Here `C` bounds the Gaussian cotype constant at exponent and
+moment `q`, and may be taken to be that constant when it is finite. -/
 theorem cot_le_sqrt_log_mul_of_isStandardGaussianLaw (hg : IsStandardGaussianLaw g)
-    (hu : IsUnitLaw u) (hq : 1 ≤ q) (hC : cot E g (.ofReal q) (.ofReal q) ≤ C) :
-    cot E u (.ofReal q) (.ofReal q) ≤
-      ENNReal.ofReal (12 * √(q * log (80 * √q * C))) * cot E g (.ofReal q) (.ofReal q) := by
+    (hu : IsUnitLaw u) (hq : 1 ≤ q) (hC : cot E g (.ofReal q) (.ofReal q) ≤ C)
+    {r : ℝ≥0∞} :
+    cot E u r (.ofReal q) ≤
+      ENNReal.ofReal (12 * √(q * log (80 * √q * C))) * cot E g r (.ofReal q) := by
   rcases subsingleton_or_nontrivial E with hE | hE
   · simp
   have : 0 < q := by linarith

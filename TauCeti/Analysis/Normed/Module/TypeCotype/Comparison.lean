@@ -45,6 +45,26 @@ open scoped ENNReal NNReal
 
 namespace TauCeti.TypeCotype
 
+section LogBound
+
+variable {𝕜 E : Type*} [NormedField 𝕜] [MeasurableSpace 𝕜] [OpensMeasurableSpace 𝕜]
+  [SecondCountableTopology 𝕜] [NormedAddCommGroup E] [NormedSpace 𝕜 E] {ν : Measure 𝕜}
+  {M C : ℝ≥0}
+
+/-- On a nontrivial space, if `C` bounds the cotype constant at sequence exponent `p ≠ 0`
+and moment `s`, and `M` bounds the scalar `Lˢ` norm of `ν`, then `1 ≤ log (32 C M)`. -/
+theorem one_le_log_of_cot_le [Nontrivial E] {p s : ℝ≥0∞} (hp : p ≠ 0)
+    (hM : eLpNorm id s ν ≤ M) (hC : cot E ν p s ≤ C) :
+    1 ≤ Real.log (32 * (C : ℝ) * M) := by
+  have hi : (M : ℝ≥0∞)⁻¹ ≤ C :=
+    (ENNReal.inv_le_inv' hM).trans ((inv_eLpNorm_le_cot hp).trans hC)
+  have hc : (1 : ℝ≥0∞) ≤ M * (C : ℝ≥0∞) :=
+    (ENNReal.inv_le_iff_le_mul (by simp) (by simp)).mp hi
+  have hcm : (1 : ℝ) ≤ M * (C : ℝ) := by exact_mod_cast hc
+  exact (Real.one_lt_log_of_three_le (by nlinarith)).le
+
+end LogBound
+
 variable {𝕜 E ι : Type*} [RCLike 𝕜] [NormedAddCommGroup E] [NormedSpace 𝕜 E]
   [Fintype ι] {ν u : Measure 𝕜} [IsProbabilityMeasure ν] [IsProbabilityMeasure u]
   {q : ℝ} {M C : ℝ≥0}
@@ -193,19 +213,6 @@ private theorem lawNorm_smul_le_six_mul (hu : IsUnitLaw u) (hq : 1 ≤ q)
     ((h _).trans (mul_le_mul' htail le_rfl))).trans_eq (by unfold H b; ring))
 
 end Truncate
-
-omit [IsProbabilityMeasure ν] in
-/-- On a nontrivial space, if `C` bounds the cotype constant at sequence exponent `p ≠ 0`
-and moment `s`, and `M` bounds the scalar `Lˢ` norm of `ν`, then `1 ≤ log (32 C M)`. -/
-theorem one_le_log_of_cot_le [Nontrivial E] {p s : ℝ≥0∞} (hp : p ≠ 0)
-    (hM : eLpNorm id s ν ≤ M) (hC : cot E ν p s ≤ C) :
-    1 ≤ Real.log (32 * (C : ℝ) * M) := by
-  have hi : (M : ℝ≥0∞)⁻¹ ≤ C :=
-    (ENNReal.inv_le_inv' hM).trans ((inv_eLpNorm_le_cot hp).trans hC)
-  have hc : (1 : ℝ≥0∞) ≤ M * (C : ℝ≥0∞) :=
-    (ENNReal.inv_le_iff_le_mul (by simp) (by simp)).mp hi
-  have hcm : (1 : ℝ) ≤ M * (C : ℝ) := by exact_mod_cast hc
-  exact (Real.one_lt_log_of_three_le (by nlinarith)).le
 
 /-- **Weighted logarithmic domination.** Suppose `ν` is symmetric, `M` bounds its
 `9q/2`-moment norm and `C` bounds its cotype constant at `q ≥ 1`. For each tuple `x` one
