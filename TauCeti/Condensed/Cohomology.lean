@@ -28,9 +28,8 @@ vanishes in positive degrees (`TauCeti.subsingleton_ext_condensedModOfTop_succ`)
 For a discrete `R`-module `M`, the degree-`0` cohomology of a compact Hausdorff space `S` is the
 group of locally constant maps `S → M` (`TauCeti.extLocallyConstantZeroEquiv`). If `S` is profinite
 (totally disconnected), the condensed cohomology of `S` with coefficients in any discrete condensed
-`R`-module vanishes in positive degrees (`TauCeti.subsingleton_ext_locallyConstant_succ`,
-`TauCeti.subsingleton_ext_discrete_succ`, `TauCeti.subsingleton_ext_of_isDiscrete_succ`, and their
-`Profinite` counterparts).
+`R`-module vanishes in positive degrees (`TauCeti.subsingleton_ext_of_isDiscrete_succ` and
+`TauCeti.subsingleton_ext_profinite_of_isDiscrete_succ`).
 
 The scalars `R` need not be real numbers. For `R = ULift ℤ` and `E = ULift ℝ` this gives
 `H⁰(S, ℝ) = C(S, ℝ)` and `Hⁿ(S, ℝ) = 0` for `n > 0`; for `R = ULift ℤ` and a discrete abelian group
@@ -169,31 +168,27 @@ noncomputable def extLocallyConstantZeroEquiv (M : ModuleCat.{u + 1} R) (S : Com
     Ext.{w} ((free R).obj S.toCondensed) ((CondensedMod.LocallyConstant.functor R).obj M) 0 ≃+
       LocallyConstant S M :=
   (Ext.addEquiv₀.trans S.freeModuleHomEquiv).trans
-    { toFun f := f
-      invFun g := g
-      left_inv _ := rfl
-      right_inv _ := rfl
-      map_add' _ _ := rfl }
+    (ModuleCat.locallyConstantSectionsEquiv M S).toAddEquiv
 
 /-- The locally constant map corresponding to a morphism `f : R[S] ⟶ M` into a discrete module is
 the section over `S` corresponding to `f`. -/
 @[simp]
 theorem extLocallyConstantZeroEquiv_mk₀ {M : ModuleCat.{u + 1} R} {S : CompHaus.{u}}
     (f : (free R).obj S.toCondensed ⟶ (CondensedMod.LocallyConstant.functor R).obj M) :
-    -- Elaboration does not unfold the `ModuleCat` carrier to `LocallyConstant S M`.
     extLocallyConstantZeroEquiv R M S (Ext.mk₀ f) =
-      (show LocallyConstant S M from S.freeModuleHomEquiv f) := by
-  simp only [extLocallyConstantZeroEquiv, AddEquiv.trans_apply, Ext.addEquiv₀_mk₀]
-  rfl
+      ModuleCat.locallyConstantSectionsEquiv M S (S.freeModuleHomEquiv f) := by
+  simp only [extLocallyConstantZeroEquiv, AddEquiv.trans_apply, Ext.addEquiv₀_mk₀,
+    LinearEquiv.coe_toAddEquiv, LinearEquiv.coe_addEquiv_apply]
 
 /-- The class corresponding to a locally constant map `g : S → M` is the morphism `R[S] ⟶ M` given
 by the section `g` over `S`. -/
 theorem extLocallyConstantZeroEquiv_symm_apply {M : ModuleCat.{u + 1} R} {S : CompHaus.{u}}
     (g : LocallyConstant S M) :
-    (extLocallyConstantZeroEquiv R M S).symm g = Ext.mk₀ (S.freeModuleHomEquiv.symm g) := by
-  rw [AddEquiv.symm_apply_eq, extLocallyConstantZeroEquiv_mk₀]
-  let e := S.freeModuleHomEquiv (M := (CondensedMod.LocallyConstant.functor R).obj M)
-  exact (e.apply_symm_apply g).symm
+    (extLocallyConstantZeroEquiv R M S).symm g =
+      Ext.mk₀ (S.freeModuleHomEquiv.symm
+        ((ModuleCat.locallyConstantSectionsEquiv M S).symm g)) := by
+  rw [AddEquiv.symm_apply_eq, extLocallyConstantZeroEquiv_mk₀, AddEquiv.apply_symm_apply,
+    LinearEquiv.apply_symm_apply]
 
 /-- The identification of the degree-`0` condensed cohomology with locally constant maps is natural
 in the space: pullback along `f : S ⟶ T` is precomposition with `f`. -/
@@ -206,7 +201,7 @@ theorem extLocallyConstantZeroEquiv_mk₀_comp {M : ModuleCat.{u + 1} R} {S T : 
   obtain ⟨g, rfl⟩ := (Ext.mk₀_bijective _ _).surjective x
   rw [Ext.mk₀_comp_mk₀, extLocallyConstantZeroEquiv_mk₀, extLocallyConstantZeroEquiv_mk₀,
     CompHaus.freeModuleHomEquiv_comp]
-  rfl
+  exact LocallyConstant.ext fun y ↦ ModuleCat.locallyConstantSectionsEquiv_map_apply M f _ y
 
 /-- Positive-degree condensed cohomology of a totally disconnected compact Hausdorff space with
 coefficients in a discrete topological module vanishes. -/
@@ -223,50 +218,19 @@ private theorem subsingleton_ext_condensedModOfTop_of_discrete_succ [AddCommGrou
         IteratedFiberProduct.exists_coboundary_eq_of_discrete _ hf⟩) inferInstance n
 
 /-- **The condensed cohomology of a totally disconnected compact Hausdorff space with coefficients
-in a discrete module (realized by locally constant maps) vanishes in positive degrees.** -/
-instance subsingleton_ext_locallyConstant_succ (M : ModuleCat.{u + 1} R) (S : CompHaus.{u})
-    [TotallyDisconnectedSpace S] (n : ℕ) :
-    Subsingleton (Ext.{w} ((free R).obj S.toCondensed)
-      ((CondensedMod.LocallyConstant.functor R).obj M) (n + 1)) := by
-  let : TopologicalSpace M := ⊥
-  have : DiscreteTopology M := ⟨rfl⟩
-  have : ContinuousConstSMul R M := ⟨fun _ ↦ continuous_of_discreteTopology⟩
-  have := subsingleton_ext_condensedModOfTop_of_discrete_succ (R := R) (E := M) S n
-  exact (extAddEquivOfIso (Iso.refl _)
-    (condensedModOfTopIsoLocallyConstant R M) (n + 1)).toEquiv.symm.subsingleton
-
-/-- **The condensed cohomology of a totally disconnected compact Hausdorff space with coefficients
-in a constant-sheaf discrete module vanishes in positive degrees.** -/
-instance subsingleton_ext_discrete_succ (M : ModuleCat.{u + 1} R) (S : CompHaus.{u})
-    [TotallyDisconnectedSpace S] (n : ℕ) :
-    Subsingleton (Ext.{w} ((free R).obj S.toCondensed) ((discrete (ModuleCat R)).obj M) (n + 1)) :=
-  (extAddEquivOfIso (Iso.refl _)
-    ((CondensedMod.LocallyConstant.functorIsoDiscrete R).app M) (n + 1)).toEquiv.symm.subsingleton
-
-/-- **The condensed cohomology of a totally disconnected compact Hausdorff space with coefficients
 in any discrete condensed module vanishes in positive degrees.** -/
 instance subsingleton_ext_of_isDiscrete_succ (A : CondensedMod.{u} R) [Condensed.IsDiscrete A]
     (S : CompHaus.{u}) [TotallyDisconnectedSpace S] (n : ℕ) :
     Subsingleton (Ext.{w} ((free R).obj S.toCondensed) A (n + 1)) := by
   obtain ⟨M, ⟨e⟩⟩ := Sheaf.IsConstant.mem_essImage (J := coherentTopology CompHaus) (F := A)
-  exact subsingleton_of_forall_eq 0 fun x ↦ (extAddEquivOfIso (Iso.refl _) e.symm (n + 1)).injective
-    (by rw [map_zero]; exact (subsingleton_ext_discrete_succ.{w} M S n).elim _ _)
-
-/-- The condensed cohomology of a profinite space with coefficients in a discrete module (realized
-by locally constant maps) vanishes in positive degrees. -/
-instance subsingleton_ext_profinite_locallyConstant_succ (M : ModuleCat.{u + 1} R)
-    (S : Profinite.{u}) (n : ℕ) :
-    Subsingleton (Ext.{w} ((profiniteToCondensed ⋙ free R).obj S)
-      ((CondensedMod.LocallyConstant.functor R).obj M) (n + 1)) :=
-  subsingleton_ext_locallyConstant_succ M (profiniteToCompHaus.obj S) n
-
-/-- The condensed cohomology of a profinite space with coefficients in a constant-sheaf discrete
-module vanishes in positive degrees. -/
-instance subsingleton_ext_profinite_discrete_succ (M : ModuleCat.{u + 1} R) (S : Profinite.{u})
-    (n : ℕ) :
-    Subsingleton (Ext.{w} ((profiniteToCondensed ⋙ free R).obj S)
-      ((discrete (ModuleCat R)).obj M) (n + 1)) :=
-  subsingleton_ext_discrete_succ M (profiniteToCompHaus.obj S) n
+  let : TopologicalSpace M := ⊥
+  have : DiscreteTopology M := ⟨rfl⟩
+  have : ContinuousConstSMul R M := ⟨fun _ ↦ continuous_of_discreteTopology⟩
+  have := subsingleton_ext_condensedModOfTop_of_discrete_succ (R := R) (E := M) S n
+  exact (extAddEquivOfIso (Iso.refl _)
+    (condensedModOfTopIsoLocallyConstant R M ≪≫
+      (CondensedMod.LocallyConstant.functorIsoDiscrete R).app M ≪≫ e)
+    (n + 1)).toEquiv.symm.subsingleton
 
 /-- The condensed cohomology of a profinite space with coefficients in any discrete condensed module
 vanishes in positive degrees. -/

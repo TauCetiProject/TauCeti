@@ -85,29 +85,17 @@ variable (R E) in
 constant maps to `E`. -/
 noncomputable def condensedModOfTopIsoLocallyConstant :
     condensedModOfTop R E ≅ (CondensedMod.LocallyConstant.functor R).obj (ModuleCat.of R E) :=
-  (fullyFaithfulSheafToPresheaf _ _).preimageIso <| NatIso.ofComponents
-    (fun S ↦ (condensedModOfTopSectionsEquiv R E S.unop ≪≫ₗ
-      { toFun f := ⟨f, (IsLocallyConstant.iff_continuous _).2 f.continuous⟩
-        invFun g := g.toContinuousMap
-        left_inv _ := rfl
-        right_inv _ := rfl
-        map_add' _ _ := rfl
-        map_smul' _ _ := rfl }).toModuleIso)
-    fun f ↦ ModuleCat.hom_ext <| LinearMap.ext fun φ ↦ LocallyConstant.ext fun x ↦ by
-      simp only [LinearEquiv.toModuleIso_hom]
-      exact condensedModOfTopSectionsEquiv_map_apply f.unop φ x
+  moduleSheafCompHausLikeIsoLocallyConstant.{u, u + 1} _ R E _
 
 /-- On sections over `S`, `condensedModOfTopIsoLocallyConstant` regards a continuous map to the
 discrete module `E` as a locally constant one. -/
 @[simp]
 theorem condensedModOfTopIsoLocallyConstant_hom_hom_app_apply (S : CompHaus.{u})
     (φ : (condensedModOfTop R E).obj.obj (op S)) (x : S) :
-    -- Elaboration does not unfold the `ModuleCat` carrier to `LocallyConstant S E`.
-    (show LocallyConstant S E from
-        (condensedModOfTopIsoLocallyConstant R E).hom.hom.app (op S) φ) x =
-      condensedModOfTopSectionsEquiv R E S φ x := by
-  simp [condensedModOfTopIsoLocallyConstant]
-  rfl
+    ModuleCat.locallyConstantSectionsEquiv (ModuleCat.of R E) S
+        ((condensedModOfTopIsoLocallyConstant R E).hom.hom.app (op S) φ) x =
+      condensedModOfTopSectionsEquiv R E S φ x :=
+  moduleSheafCompHausLikeIsoLocallyConstant_hom_hom_app_apply.{u, u + 1} _ R E _ S φ x
 
 /-- On sections over `S`, the inverse of `condensedModOfTopIsoLocallyConstant` regards a locally
 constant map to `E` as a continuous one. -/
@@ -116,17 +104,14 @@ theorem condensedModOfTopIsoLocallyConstant_inv_hom_app_apply (S : CompHaus.{u})
     (φ : ((CondensedMod.LocallyConstant.functor R).obj (ModuleCat.of R E)).obj.obj (op S)) (x : S) :
     condensedModOfTopSectionsEquiv R E S
         ((condensedModOfTopIsoLocallyConstant R E).inv.hom.app (op S) φ) x =
-      -- Elaboration does not unfold the `ModuleCat` carrier to `LocallyConstant S E`.
-      (show LocallyConstant S E from φ) x := by
-  simp only [condensedModOfTopIsoLocallyConstant, Functor.FullyFaithful.preimageIso_inv]
-  exact congrArg (fun g : C(S, E) ↦ g x)
-    ((condensedModOfTopSectionsEquiv R E S).apply_symm_apply _)
+      ModuleCat.locallyConstantSectionsEquiv (ModuleCat.of R E) S φ x := by
+  unfold condensedModOfTopIsoLocallyConstant condensedModOfTopSectionsEquiv
+  exact moduleSheafCompHausLikeIsoLocallyConstant_inv_hom_app_apply.{u, u + 1} _ R E _ S φ x
 
 /-- The condensed module of a discrete topological module is discrete. -/
 instance isDiscrete_condensedModOfTop : Condensed.IsDiscrete (condensedModOfTop R E) :=
-  ⟨⟨ModuleCat.of R E,
-    ⟨((CondensedMod.LocallyConstant.functorIsoDiscrete R).app (ModuleCat.of R E)).symm ≪≫
-      (condensedModOfTopIsoLocallyConstant R E).symm⟩⟩⟩
+  Sheaf.isConstant_of_iso _ (condensedModOfTopIsoLocallyConstant R E ≪≫
+    (CondensedMod.LocallyConstant.functorIsoDiscrete R).app (ModuleCat.of R E))
 
 end Discrete
 

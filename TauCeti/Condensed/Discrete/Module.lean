@@ -5,10 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Condensed.Discrete.Characterization
 public import Mathlib.Condensed.Discrete.Module
 
 /-!
-# Free condensed modules on discrete condensed sets
+# Free and discrete condensed `R`-modules
 
 The free condensed `R`-module on the discrete condensed set on a set `Y` is the discrete
 condensed module on the free `R`-module `Y →₀ R` (`TauCeti.locallyConstantCompFreeIso`). Both
@@ -16,13 +17,104 @@ functors are left adjoint to taking the underlying set of the sections over the 
 agree by uniqueness of left adjoints, compatibly with the units of the two adjunctions
 (`TauCeti.unit_app_comp_map_locallyConstantCompFreeIso_hom_app`). The comparison of the two right
 adjoints is `TauCeti.underlyingCompForgetIso`.
+
+This file also provides the section comparison identifying sections of the locally constant
+realization with locally constant functions (`ModuleCat.compHausLikeLocallyConstantSectionsEquiv`
+and `ModuleCat.locallyConstantSectionsEquiv`), together with `Condensed.IsDiscrete` instances for
+`(Condensed.discrete (ModuleCat R)).obj M` and `(CondensedMod.LocallyConstant.functor R).obj M`.
 -/
 
 public section
 
-universe u
+universe u w
 
-open CategoryTheory Functor
+open CategoryTheory Functor Opposite
+
+namespace ModuleCat
+
+/-- Sections of the locally constant realization on `CompHausLike P`, presented as locally
+constant functions. -/
+def compHausLikeLocallyConstantSectionsEquiv {P : TopCat.{u} → Prop}
+    [CompHausLike.HasExplicitFiniteCoproducts.{0} P] [CompHausLike.HasExplicitPullbacks.{u} P]
+    (hs : ∀ ⦃X Y : CompHausLike.{u} P⦄ (f : X ⟶ Y), EffectiveEpi f → Function.Surjective f)
+    {R : Type (max u w)} [Ring R] (M : ModuleCat.{max u w} R) (S : CompHausLike.{u} P) :
+    have := CompHausLike.preregular hs
+    ((CompHausLike.LocallyConstantModule.functor.{w, u} R hs).obj M).obj.obj (op S) ≃ₗ[R]
+      LocallyConstant S M :=
+  LinearEquiv.refl R _
+
+/-- Restricting a locally constant section on `CompHausLike P` evaluates by precomposition. -/
+@[simp]
+theorem compHausLikeLocallyConstantSectionsEquiv_map_apply {P : TopCat.{u} → Prop}
+    [CompHausLike.HasExplicitFiniteCoproducts.{0} P] [CompHausLike.HasExplicitPullbacks.{u} P]
+    (hs : ∀ ⦃X Y : CompHausLike.{u} P⦄ (f : X ⟶ Y), EffectiveEpi f → Function.Surjective f)
+    {R : Type (max u w)} [Ring R] (M : ModuleCat.{max u w} R) {S T : CompHausLike.{u} P}
+    (f : S ⟶ T)
+    (s : have := CompHausLike.preregular hs
+      ((CompHausLike.LocallyConstantModule.functor.{w, u} R hs).obj M).obj.obj (op T))
+    (x : S) :
+    compHausLikeLocallyConstantSectionsEquiv hs M S
+        (((CompHausLike.LocallyConstantModule.functor.{w, u} R hs).obj M).obj.map f.op s) x =
+      compHausLikeLocallyConstantSectionsEquiv hs M T s (f x) :=
+  CompHausLike.LocallyConstantModule.functor_obj_obj_map_hom_apply_apply R hs M f.op s x
+
+/-- A coefficient-module map acts pointwise under `compHausLikeLocallyConstantSectionsEquiv`. -/
+@[simp]
+theorem compHausLikeLocallyConstantSectionsEquiv_map_app_apply {P : TopCat.{u} → Prop}
+    [CompHausLike.HasExplicitFiniteCoproducts.{0} P] [CompHausLike.HasExplicitPullbacks.{u} P]
+    (hs : ∀ ⦃X Y : CompHausLike.{u} P⦄ (f : X ⟶ Y), EffectiveEpi f → Function.Surjective f)
+    {R : Type (max u w)} [Ring R] {M N : ModuleCat.{max u w} R} (f : M ⟶ N)
+    (S : CompHausLike.{u} P)
+    (s : have := CompHausLike.preregular hs
+      ((CompHausLike.LocallyConstantModule.functor.{w, u} R hs).obj M).obj.obj (op S))
+    (x : S) :
+    compHausLikeLocallyConstantSectionsEquiv hs N S
+        (((CompHausLike.LocallyConstantModule.functor.{w, u} R hs).map f).hom.app (op S) s) x =
+      f (compHausLikeLocallyConstantSectionsEquiv hs M S s x) :=
+  CompHausLike.LocallyConstantModule.functor_map_hom_app_hom_apply_apply R hs f (op S) s x
+
+/-- Sections of the condensed locally constant realization, presented as locally constant
+functions. -/
+@[expose] def locallyConstantSectionsEquiv {R : Type (u + 1)} [Ring R] (M : ModuleCat.{u + 1} R)
+    (S : CompHaus.{u}) :
+    ((CondensedMod.LocallyConstant.functor R).obj M).obj.obj (op S) ≃ₗ[R] LocallyConstant S M :=
+  compHausLikeLocallyConstantSectionsEquiv _ M S
+
+/-- Restricting a locally constant condensed section evaluates by precomposition. -/
+@[simp]
+theorem locallyConstantSectionsEquiv_map_apply {R : Type (u + 1)} [Ring R]
+    (M : ModuleCat.{u + 1} R) {S T : CompHaus.{u}} (f : S ⟶ T)
+    (s : ((CondensedMod.LocallyConstant.functor R).obj M).obj.obj (op T)) (x : S) :
+    locallyConstantSectionsEquiv M S
+        (((CondensedMod.LocallyConstant.functor R).obj M).obj.map f.op s) x =
+      locallyConstantSectionsEquiv M T s (f x) :=
+  compHausLikeLocallyConstantSectionsEquiv_map_apply _ M f s x
+
+/-- A coefficient-module map acts pointwise under `locallyConstantSectionsEquiv`. -/
+@[simp]
+theorem locallyConstantSectionsEquiv_map_app_apply {R : Type (u + 1)} [Ring R]
+    {M N : ModuleCat.{u + 1} R} (f : M ⟶ N) (S : CompHaus.{u})
+    (s : ((CondensedMod.LocallyConstant.functor R).obj M).obj.obj (op S)) (x : S) :
+    locallyConstantSectionsEquiv N S
+        (((CondensedMod.LocallyConstant.functor R).map f).hom.app (op S) s) x =
+      f (locallyConstantSectionsEquiv M S s x) :=
+  compHausLikeLocallyConstantSectionsEquiv_map_app_apply _ f S s x
+
+end ModuleCat
+
+namespace CondensedMod
+
+/-- The constant-sheaf condensed module on an `R`-module `M` is discrete. -/
+instance isDiscrete_discrete {R : Type (u + 1)} [Ring R] (M : ModuleCat.{u + 1} R) :
+    Condensed.IsDiscrete ((Condensed.discrete (ModuleCat R)).obj M) :=
+  Sheaf.isConstant_of_iso _ (Iso.refl _)
+
+/-- The condensed module of locally constant functions to an `R`-module `M` is discrete. -/
+instance isDiscrete_locallyConstant {R : Type (u + 1)} [Ring R] (M : ModuleCat.{u + 1} R) :
+    Condensed.IsDiscrete ((CondensedMod.LocallyConstant.functor R).obj M) :=
+  Sheaf.isConstant_of_iso _ ((CondensedMod.LocallyConstant.functorIsoDiscrete R).app M)
+
+end CondensedMod
 
 noncomputable section
 
