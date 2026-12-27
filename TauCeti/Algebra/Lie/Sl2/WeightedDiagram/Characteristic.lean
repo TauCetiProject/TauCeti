@@ -10,7 +10,6 @@ public import TauCeti.Algebra.Lie.Sl2.WeightedDiagram.Opposition
 public import TauCeti.Algebra.Lie.Sl2.WeightedDiagram.Uniqueness
 public import TauCeti.Algebra.Lie.Weights.Eigenspace
 public import TauCeti.LinearAlgebra.RootSystem.SimplyConnectedRootDatum.RootProfile.Candidate
-import TauCeti.Algebra.Lie.HighestWeight.ChevalleyRestriction
 
 /-!
 # The characteristic of a zero-inclusive `sl₂` triple
@@ -20,7 +19,8 @@ closed field `K` of characteristic zero, let `H` be a Cartan subalgebra and `b` 
 system. Call `x : H` *dominant* when every simple root takes a natural-number value at `x`.
 
 The neutral element `h` of a zero-inclusive `sl₂` triple `(h, e, f)` is `Int(L)`-conjugate to
-exactly one dominant element of `H` (`TauCeti.IsSl2TripleOrZero.existsUnique_dominant_mem_orbit`).
+exactly one dominant element of `H` (`TauCeti.IsSl2TripleOrZero.existsUnique_dominant_mem_orbit`,
+in `TauCeti.Algebra.Lie.Sl2.WeightedDiagram.Uniqueness`).
 For the zero triple it is `0`; otherwise it is the dominant neutral element of
 `RootPairing.Base.dominantNeutralElements`. The simple roots take the values `0`, `1` or `2` at it
 (`TauCeti.IsSl2TripleOrZero.root_apply_eq_zero_or_eq_one_or_eq_two`), and these values, numbered
@@ -48,8 +48,6 @@ characteristic of a triple is determined by its adjoint root profile.
 
 ## Main results
 
-* `TauCeti.IsSl2TripleOrZero.existsUnique_dominant_mem_orbit`: the neutral element of a
-  zero-inclusive triple is conjugate under `Int(L)` to exactly one dominant element of `H`.
 * `TauCeti.IsSl2TripleOrZero.mem_candidateCharacteristics`: the labels of a dominant neutral
   element form a candidate characteristic.
 * `TauCeti.IsSl2TripleOrZero.existsUnique_mem_candidateCharacteristics`: exactly one candidate
@@ -69,7 +67,6 @@ characteristic of a triple is determined by its adjoint root profile.
 public section
 
 open LieAlgebra LieAlgebra.IsKilling LieModule Module
-open TauCeti.SymmetricAlgebra
 
 namespace TauCeti.IsSl2TripleOrZero
 
@@ -121,27 +118,6 @@ theorem mem_candidateCharacteristics {x : H} {e f : L} (T : IsSl2TripleOrZero (x
     exact le_of_add_le_right hmult.le
 
 variable [LieAlgebra ℚ L]
-
-/-- **The dominant conjugate of a neutral element.** The neutral element of a zero-inclusive
-`sl₂` triple is conjugate under `Int(L)` to exactly one element of `H` at which every simple
-root of `b` takes a natural-number value. -/
-theorem existsUnique_dominant_mem_orbit {h e f : L} (T : IsSl2TripleOrZero h e f) :
-    ∃! x : H, (∀ i ∈ b.support, ∃ n : ℕ, (i : Weight K H L) x = n) ∧
-      (x : L) ∈ MulAction.orbit (intLieAlgebra K L) h := by
-  obtain ⟨x, hx, hxo⟩ : ∃ x : H, (∀ i ∈ b.support, ∃ n : ℕ, (i : Weight K H L) x = n) ∧
-      (x : L) ∈ MulAction.orbit (intLieAlgebra K L) h := by
-    by_cases h0 : h = 0
-    · exact ⟨0, fun _ _ ↦ ⟨0, by simp⟩, ⟨1, by simp [h0]⟩⟩
-    · obtain ⟨g, hg, x, hx, hgx, -⟩ :=
-        IsSl2Triple.exists_mem_intLieAlgebra_smul_mem_dominantNeutralElements_of_isAlgClosed b
-          (T.isSl2Triple h0)
-      exact ⟨x, ((b.mem_dominantNeutralElements_iff x).mp hx).2, ⟨⟨g, hg⟩, hgx⟩⟩
-  refine ⟨x, ⟨hx, hxo⟩, fun y ⟨hy, hyo⟩ ↦ ?_⟩
-  -- two dominant conjugates are conjugate to each other, hence equal
-  rw [← MulAction.orbit_eq_iff.mpr hxo] at hyo
-  obtain ⟨⟨g, hg⟩, hgy⟩ := hyo
-  exact (b.eq_of_forall_mem_lieInvariants_lift_eval_eq_of_dominant hx hy
-    fun _ hp ↦ hgy ▸ (lift_eval_smul_of_mem_intLieAlgebra hg hp (x : L)).symm).symm
 
 /-- **The characteristic of a zero-inclusive triple.** Let `σ` number the simple roots of `b` so
 that the Cartan matrix is the Bourbaki-numbered one of the Dynkin type `t`. For every
