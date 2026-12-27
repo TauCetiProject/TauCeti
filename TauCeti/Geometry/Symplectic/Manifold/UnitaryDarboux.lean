@@ -152,8 +152,9 @@ theorem riemannianJacobian_symm_eq_one {ι : Type*} [Fintype ι] [DecidableEq ι
     riemannianJacobian (I := I) b.toBasis e.symm x = 1 := by
   have hy : e.symm x ∈ e.source := e.map_target hx
   have hxy : e (e.symm x) = x := e.right_inv hx
-  have hd (v : W) : mvfderiv I e (e.symm x) (mfderiv 𝓘(ℝ, W) I e.symm x v) = v :=
-    e.mfderiv_apply_mfderiv_symm_apply (by simp) hx v
+  have hd (v : W) : mvfderiv I e (e.symm x) (mfderiv 𝓘(ℝ, W) I e.symm x v) = v := by
+    rw [mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply, NormedSpace.fromTangentSpace_apply]
+    exact e.mfderiv_apply_mfderiv_symm_apply (by simp) hx v
   have hinner (u v : W) : ⟪mfderiv 𝓘(ℝ, W) I e.symm x u, mfderiv 𝓘(ℝ, W) I e.symm x v⟫ =
       ⟪S x u, S x v⟫ := by
     have h' := h.inner_coframe_mvfderiv hJ₀ hy (mfderiv 𝓘(ℝ, W) I e.symm x u)
@@ -163,8 +164,7 @@ theorem riemannianJacobian_symm_eq_one {ι : Type*} [Fintype ι] [DecidableEq ι
   have hgram : Matrix.gram ℝ (fun i ↦ mfderiv 𝓘(ℝ, W) I e.symm x (b.toBasis i)) =
       Matrix.gram ℝ (fun i ↦ (S x : W →ₗ[ℝ] W) (b i)) := by
     ext i j
-    rw [Matrix.gram_apply, Matrix.gram_apply, hinner, b.coe_toBasis]
-    rfl
+    rw [Matrix.gram_apply, Matrix.gram_apply, hinner, b.coe_toBasis, ContinuousLinearMap.coe_coe]
   have hdet := LinearMap.normDet_sq_eq_det_gram (S x : W →ₗ[ℝ] W) b
   rw [LinearMap.normDet_eq_norm_det, h.det_coframe hJ₀ hx] at hdet
   rw [riemannianJacobian_eq_sqrt_det_gram, hgram, ← hdet]
@@ -265,6 +265,8 @@ private theorem Compatible.exists_readsAs (hJ : form.Compatible J)
     rw [hKy, mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply,
       mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply, NormedSpace.fromTangentSpace_apply,
       NormedSpace.fromTangentSpace_apply]
+    -- `ψ` is `e` as an open partial homeomorphism, with the same underlying function, and
+    -- `TangentSpace 𝓘(ℝ, W) _` is `W` by definition, so `h` is the goal.
     exact h
   refine ⟨K, he, ?_, fun x hx ↦ ?_, fun y hy v ↦ hKe hy v⟩
   · refine (J.contDiffOn_chartPushforward (ψ := ψ) e.contMDiffOn_toFun
@@ -327,7 +329,7 @@ private theorem isUnitaryDarbouxChart_recenter (hJ₀ : ∀ v w, ⟪J₀ v, J₀
   have hc (x : W) (hx : x ∈ (e.recenter a T).target) :
       (J₀.symplecticForm hJ₀).Compatible ((K (T.symm x + a)).transport T.toLinearEquiv) := by
     rw [hT]
-    exact (hK.compatible a ha).transport_unitaryFrameEquiv_symm hg
+    exact (hK.compatible a ha).compatible_transport_unitaryFrameEquiv_symm hg
       (hT ▸ hK.compatible _ (ht hx))
   refine ⟨fun y hy v w ↦ ?_, .inverse_unitaryFrame ?_ hc, fun x hx u v ↦ ?_, fun x hx ↦ ?_,
     fun y hy v ↦ ?_⟩
@@ -439,7 +441,8 @@ private theorem hasChart_of_ball_subset (hJ₀ : ∀ v w, ⟪J₀ v, J₀ w⟫ =
     · exact hTs _
   · have hx' := ht.1 hx
     subst hT
-    rw [(hc.transport_unitaryFrameEquiv_symm hg (hK.compatible _ hx')).inverse_unitaryFrame]
+    rw [(hc.compatible_transport_unitaryFrameEquiv_symm hg
+      (hK.compatible _ hx')).inverse_unitaryFrame]
     refine (hc.norm_unitaryFrameEquiv_symm_transport_sub_one_le hg (hK.compatible _ hx')).trans ?_
     have h := hC.dist_le_mul _ hx' _ ha
     rw [dist_eq_norm, dist_eq_norm, add_sub_cancel_right] at h
@@ -467,7 +470,7 @@ private theorem IsSymplectic.exists_readsAs_lipschitzOnWith (hform : form.IsSymp
   simp only [AlmostComplexStructure.symplecticForm_apply] at he
   obtain ⟨K, hK⟩ := hJ.exists_readsAs hJ₀ he
   have hpt := e.open_target.mem_nhds (e.map_source hp)
-  have hinv := e.contMDiffOn_invFun.contMDiffAt hpt
+  have hinv : ContMDiffAt 𝓘(ℝ, W) I ∞ e.symm (e p) := e.symm.contMDiffOn.contMDiffAt hpt
   have hKp := hK.contDiffOn.contDiffAt hpt
   obtain ⟨C, t, ht, hC⟩ := (hKp.of_le (by simp)).exists_lipschitzOnWith
   have : IsContinuousRiemannianBundle W (fun x : W ↦ TangentSpace 𝓘(ℝ, W) x) :=
@@ -482,7 +485,7 @@ private theorem IsSymplectic.exists_readsAs_lipschitzOnWith (hform : form.IsSymp
       simp only [B, NNReal.coe_add, coe_nnNorm, NNReal.coe_ofNat]
       linarith)
   have ht₁' : ∀ᶠ x in 𝓝 (e p), e.symm x ∈ t₁ :=
-    hinv.continuousAt.eventually_mem (by rwa [show e.invFun (e p) = p from e.left_inv hp])
+    hinv.continuousAt.eventually_mem (by rwa [e.symm_apply_apply hp])
   -- Shrink the chart to a neighbourhood of `p` on which all four bounds hold.
   obtain ⟨s, hs, hso, hps⟩ := _root_.eventually_nhds_iff.1
     (((Filter.eventually_mem_set.2 ht).and ht₁').and
@@ -499,7 +502,7 @@ private theorem IsSymplectic.exists_readsAs_lipschitzOnWith (hform : form.IsSymp
   rw [PartialDiffeomorph.restrTarget_source] at hy
   obtain ⟨hy, hys⟩ := hy
   have h := (hs _ hys).1.2
-  rwa [show e.symm (e y) = y from e.left_inv hy] at h
+  rwa [e.symm_apply_apply hy] at h
 
 /-- Near every point there are unitary Darboux charts centred at all nearby points, with common
 constants. -/

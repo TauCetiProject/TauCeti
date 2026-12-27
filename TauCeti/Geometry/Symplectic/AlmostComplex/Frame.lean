@@ -10,6 +10,7 @@ public import TauCeti.Analysis.InnerProductSpace.Positive.MetricChange.Smooth
 public import TauCeti.Geometry.Symplectic.SymplecticTransport
 public import TauCeti.Geometry.Symplectic.Transport
 import TauCeti.Algebra.Group.Semiconj
+import TauCeti.Analysis.InnerProductSpace.Polar.Unitary
 import TauCeti.Analysis.InnerProductSpace.SkewSymmetric.Basic
 import TauCeti.Analysis.SpecialFunctions.ContinuousFunctionalCalculus.Rpow.Commute
 import TauCeti.Geometry.Symplectic.AlmostComplex.Topology
@@ -367,28 +368,28 @@ theorem Compatible.norm_unitaryFrameEquiv_symm_sub_one_le (hJ : ω.Compatible J)
     rw [← hJ.coe_unitaryFrameEquiv_symm,
       continuousLinearMapOfBilin_associatedBilinForm hg hJ.invariant] at h
     simpa using h
-  refine ContinuousLinearMap.opNorm_le_bound _ (norm_nonneg _) fun v ↦ ?_
   set S := hJ.unitaryFrameEquiv.symm
   set D := LinearMap.toContinuousLinearMap J.toLinearMap -
     LinearMap.toContinuousLinearMap J₀.toLinearMap
-  set w := ((S : V →L[ℝ] V) - 1) v
-  -- `(S + 1) w = (S² - 1) v = -J₀ (J - J₀) v`, and `S ≥ 0`.
-  have hw : S w + w = -J₀ (D v) := by
-    simp only [w, D, sub_apply, ContinuousLinearEquiv.coe_coe, one_apply_eq_self, map_sub, hSS,
-      LinearMap.coe_toContinuousLinearMap', AlmostComplexStructure.apply_apply]
-    abel
-  have h1 : ‖w‖ * ‖w‖ ≤ ‖D v‖ * ‖w‖ := by
-    calc ‖w‖ * ‖w‖ = ⟪w, w⟫ := (real_inner_self_eq_norm_mul_norm w).symm
-      _ ≤ ⟪S w + w, w⟫ := by
-        rw [inner_add_left]
-        exact le_add_of_nonneg_left (hS.inner_nonneg_left w)
-      _ ≤ ‖S w + w‖ * ‖w‖ := real_inner_le_norm _ _
-      _ = ‖D v‖ * ‖w‖ := by
-        rw [hw, norm_neg, norm_apply_eq_norm_of_apply_apply_self_eq_inner fun v ↦ hg v v]
-  obtain h0 | h0 := (norm_nonneg w).eq_or_lt
-  · rw [← h0]
-    positivity
-  · exact (le_of_mul_le_mul_right h1 h0).trans (ContinuousLinearMap.le_opNorm _ _)
+  -- `S` is a near-isometry with defect `‖D‖`: `‖S x‖² - ‖x‖² = ⟪S² x - x, x⟫ = ⟪-J₀ (D x), x⟫`.
+  have hM (x : V) : |‖(S : V →L[ℝ] V).toLinearMap x‖ ^ 2 - ‖x‖ ^ 2| ≤ ‖D‖ * ‖x‖ ^ 2 := by
+    have h : ‖S x‖ ^ 2 - ‖x‖ ^ 2 = ⟪-J₀ (D x), x⟫ := by
+      rw [← real_inner_self_eq_norm_sq, ← real_inner_self_eq_norm_sq,
+        ← ContinuousLinearEquiv.coe_coe, ← hS.isSymmetric.apply_clm, ContinuousLinearEquiv.coe_coe,
+        hSS, ← inner_sub_left]
+      congr 1
+      simp only [D, sub_apply, LinearMap.coe_toContinuousLinearMap', map_sub,
+        AlmostComplexStructure.apply_apply]
+      abel
+    rw [ContinuousLinearMap.coe_coe, ContinuousLinearEquiv.coe_coe, h]
+    calc |⟪-J₀ (D x), x⟫| ≤ ‖-J₀ (D x)‖ * ‖x‖ := abs_real_inner_le_norm _ _
+      _ = ‖D x‖ * ‖x‖ := by
+        rw [norm_neg, norm_apply_eq_norm_of_apply_apply_self_eq_inner fun v ↦ hg v v]
+      _ ≤ ‖D‖ * ‖x‖ * ‖x‖ := by gcongr; exact D.le_opNorm x
+      _ = ‖D‖ * ‖x‖ ^ 2 := by ring
+  refine ContinuousLinearMap.opNorm_le_bound _ (norm_nonneg _) fun v ↦ ?_
+  have h := (S : V →L[ℝ] V).toLinearMap.norm_operatorAbs_apply_sub_le hM v
+  rwa [hS.toLinearMap.operatorAbs_eq] at h
 
 /-- The norm of the inverse unitary frame is at most `‖J - J₀‖ + 1`. -/
 theorem Compatible.norm_unitaryFrameEquiv_symm_le (hJ : ω.Compatible J)
@@ -415,7 +416,7 @@ theorem Compatible.norm_unitaryFrame_le (hJ : ω.Compatible J)
 
 /-- The inverse of the unitary frame of `J` transports every compatible structure `K` to a
 compatible structure, since it is symplectic. -/
-theorem Compatible.transport_unitaryFrameEquiv_symm (hJ : ω.Compatible J)
+theorem Compatible.compatible_transport_unitaryFrameEquiv_symm (hJ : ω.Compatible J)
     (hg : ∀ v w, ω v (J₀ w) = ⟪v, w⟫) {K : AlmostComplexStructure V} (hK : ω.Compatible K) :
     ω.Compatible (K.transport hJ.unitaryFrameEquiv.symm.toLinearEquiv) := by
   have h := hK.transport hJ.unitaryFrameEquiv.symm.toLinearEquiv
@@ -427,7 +428,8 @@ inverse unitary frame of a second compatible structure `K` differs from the iden
 multiple of `‖K - J‖`. -/
 theorem Compatible.norm_unitaryFrameEquiv_symm_transport_sub_one_le (hJ : ω.Compatible J)
     (hg : ∀ v w, ω v (J₀ w) = ⟪v, w⟫) {K : AlmostComplexStructure V} (hK : ω.Compatible K) :
-    ‖((hJ.transport_unitaryFrameEquiv_symm hg hK).unitaryFrameEquiv.symm : V →L[ℝ] V) - 1‖ ≤
+    ‖((hJ.compatible_transport_unitaryFrameEquiv_symm hg hK).unitaryFrameEquiv.symm : V →L[ℝ] V) -
+        1‖ ≤
       ‖(hJ.unitaryFrameEquiv.symm : V →L[ℝ] V)‖ ^ 2 *
         ‖LinearMap.toContinuousLinearMap K.toLinearMap -
           LinearMap.toContinuousLinearMap J.toLinearMap‖ := by
