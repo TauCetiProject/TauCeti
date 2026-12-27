@@ -109,13 +109,14 @@ noncomputable instance (priority := low) instMetricSpaceEBallTopOpens [EMetricSp
 
 /-- The distance between two points of the finite-distance component is the real value of their
 extended distance in the ambient space. -/
-theorem dist_eballTopOpens [EMetricSpace X] {x : X} (y z : eballTopOpens x) :
+theorem dist_eballTopOpens [PseudoEMetricSpace X] {x : X} (y z : eballTopOpens x) :
     dist y z = (edist (y : X) (z : X)).toReal := by
   rw [dist_edist, Subtype.edist_eq]
 
 /-- A ball of the finite-distance component consists of the points of the component in the ambient
 ball with the same centre and radius. -/
-theorem mem_ball_eballTopOpens [EMetricSpace X] {x : X} {y z : eballTopOpens x} {r : ℝ} :
+theorem mem_ball_eballTopOpens [PseudoEMetricSpace X] {x : X} {y z : eballTopOpens x}
+    {r : ℝ} :
     y ∈ Metric.ball z r ↔ (y : X) ∈ Metric.eball (z : X) (ENNReal.ofReal r) := by
   rw [← Metric.eball_ofReal, Metric.mem_eball, Metric.mem_eball, Subtype.edist_eq]
 

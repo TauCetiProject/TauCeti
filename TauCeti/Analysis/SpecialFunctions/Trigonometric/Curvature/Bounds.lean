@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Analysis.SpecialFunctions.Trigonometric.Curvature.Cotangent
 import TauCeti.Analysis.SpecialFunctions.Hyperbolic.Bounds
-import Mathlib.Analysis.SpecialFunctions.Trigonometric.Bounds
+import TauCeti.Analysis.SpecialFunctions.Trigonometric.Cotangent.Bounds
 import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.LinearCombination
@@ -48,7 +48,6 @@ The linear-profile comparison is adapted from Otis Chodosh's formalization in
 
 public noncomputable section
 
-open Real (pi_pos)
 open scoped Real
 
 namespace TauCeti
@@ -145,18 +144,10 @@ theorem mul_curvatureCotangent_le_one {κ r : ℝ} (hκ : 0 ≤ κ) (hr : 0 ≤ 
   have ha : 0 < √κ := Real.sqrt_pos.2 hκ
   have hx : 0 < √κ * r := mul_pos ha hr
   have hxπ : √κ * r < π := by simpa [mul_comm] using (lt_div_iff₀ ha).1 (hmodel hκ)
-  have hsin : 0 < Real.sin (√κ * r) := Real.sin_pos_of_pos_of_lt_pi hx hxπ
-  have key : √κ * r * Real.cos (√κ * r) ≤ Real.sin (√κ * r) := by
-    rcases lt_or_ge (√κ * r) (π / 2) with h | h
-    · have hcos : 0 < Real.cos (√κ * r) := Real.cos_pos_of_mem_Ioo ⟨by linarith, h⟩
-      have := (Real.lt_tan hx h).le
-      rwa [Real.tan_eq_sin_div_cos, le_div_iff₀ hcos] at this
-    · exact (mul_nonpos_of_nonneg_of_nonpos hx.le
-        (Real.cos_nonpos_of_pi_div_two_le_of_le h (by linarith))).trans hsin.le
-  rw [curvatureCotangent_of_pos hκ, Real.cot_eq_cos_div_sin]
-  calc r * (√κ * (Real.cos (√κ * r) / Real.sin (√κ * r)))
-      = √κ * r * Real.cos (√κ * r) / Real.sin (√κ * r) := by ring
-    _ ≤ 1 := (div_le_one hsin).2 key
+  rw [curvatureCotangent_of_pos hκ]
+  calc r * (√κ * Real.cot (√κ * r)) = √κ * r * Real.cot (√κ * r) := by ring
+    _ ≤ √κ * r * (√κ * r)⁻¹ := by gcongr; exact Real.cot_le_inv hx.le hxπ.le
+    _ = 1 := mul_inv_cancel₀ hx.ne'
 
 /-- For `0 < r` with `√κ r ≤ π / 2`, the product of the radius and the model cotangent of curvature
 `κ` is at least `1 - √κ r`. For `κ ≤ 0`, where `√κ = 0`, this says that the product is at least
@@ -172,14 +163,11 @@ theorem one_sub_sqrt_mul_le_mul_curvatureCotangent {κ r : ℝ} (hr : 0 < r)
     exact (Real.sinh_lt_mul_cosh_of_pos hx).le
   · simp [hr.ne']
   have hx : 0 < √κ * r := mul_pos (Real.sqrt_pos.2 hκ) hr
-  have hsin : 0 < Real.sin (√κ * r) := Real.sin_pos_of_pos_of_lt_pi hx (by linarith [pi_pos])
-  have hcos : 0 ≤ Real.cos (√κ * r) := Real.cos_nonneg_of_mem_Icc ⟨by linarith, hmodel⟩
-  have hsum : 1 ≤ Real.sin (√κ * r) + Real.cos (√κ * r) := by
-    nlinarith [Real.sin_sq_add_cos_sq (√κ * r), mul_nonneg hsin.le hcos]
-  rw [curvatureCotangent_of_pos hκ, Real.cot_eq_cos_div_sin]
-  calc 1 - √κ * r ≤ √κ * r * Real.cos (√κ * r) / Real.sin (√κ * r) := by
-        rw [le_div_iff₀ hsin]
-        nlinarith [Real.sin_le hx.le, mul_le_mul_of_nonneg_left hsum hx.le]
-    _ = _ := by ring
+  rw [curvatureCotangent_of_pos hκ]
+  calc 1 - √κ * r ≤ 1 - (√κ * r) * (√κ * r) / 2 := by
+        nlinarith [hmodel.trans Real.pi_div_two_le_two]
+    _ = √κ * r * ((√κ * r)⁻¹ - √κ * r / 2) := by field_simp
+    _ ≤ √κ * r * Real.cot (√κ * r) := by gcongr; exact Real.inv_sub_div_two_le_cot hx hmodel
+    _ = r * (√κ * Real.cot (√κ * r)) := by ring
 
 end TauCeti

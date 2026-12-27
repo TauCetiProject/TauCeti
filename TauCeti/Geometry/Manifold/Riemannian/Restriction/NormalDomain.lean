@@ -9,8 +9,6 @@ public import TauCeti.Geometry.Manifold.Riemannian.Geodesic.Normal.Basic
 public import TauCeti.Geometry.Manifold.Riemannian.Restriction.Basic
 public import TauCeti.Topology.EMetricSpace.Component
 import TauCeti.Geometry.Manifold.ContMDiff.Subtype
-import TauCeti.Geometry.Manifold.LocalDiffeomorph.Basic
-import TauCeti.Geometry.Manifold.LocalDiffeomorph.OpenSubset
 import TauCeti.Geometry.Manifold.Riemannian.Geodesic.Gauss.Distance
 import TauCeti.Geometry.Manifold.Riemannian.Isometry.Exponential
 
@@ -94,36 +92,9 @@ the open set `W`, with `exp_p(U) ⊆ W`. Then `U`, read in the tangent space of 
 normal domain for the restricted metric of `W`. -/
 theorem IsNormalDomain.preimage_mfderiv_subtype_val (h : IsNormalDomain I M (p : M) U)
     (hW : riemannianExp I M (p : M) '' U ⊆ W) :
-    IsNormalDomain I W p (mfderiv I I (Subtype.val : W → M) p ⁻¹' U) := by
-  have hf := IsLocalRiemannianIsometry.subtype_val (I := I) W
-  have hdom : mfderiv I I (Subtype.val : W → M) p ⁻¹' U ⊆ expDomain I W p :=
-    fun v hv ↦ mem_expDomain_of_mfderiv_subtype_val_mem h hW hv
-  have hcomm (v : TangentSpace I p) (hv : v ∈ mfderiv I I (Subtype.val : W → M) p ⁻¹' U) :
-      riemannianExp I M (p : M) (mfderiv I I (Subtype.val : W → M) p v) =
-        (riemannianExp I W p v : M) := hf.riemannianExp_mfderiv_of_mem (hdom hv)
-  have hopen : IsOpen (mfderiv I I (Subtype.val : W → M) p ⁻¹' U) :=
-    h.isOpen.preimage (mfderiv I I (Subtype.val : W → M) p).continuous
-  refine ⟨hopen, by rw [mem_preimage, map_zero]; exact h.zero_mem, ?_, hdom,
-    fun u hu v hv huv ↦ ?_, ?_⟩
-  · have := h.starConvex
-    rw [← map_zero (mfderiv I I (Subtype.val : W → M) p)] at this
-    exact this.linear_preimage (mfderiv I I (Subtype.val : W → M) p).toLinearMap
-  · refine hf.mfderiv_injective p (h.injOn hu hv ?_)
-    rw [hcomm u hu, hcomm v hv, huv]
-  · rintro ⟨v, hv⟩
-    obtain ⟨e, he⟩ := hf.exists_linearIsometryEquiv_eq_mfderiv p
-    have he' : ⇑e = mfderiv I I (Subtype.val : W → M) p := funext he
-    have hed : IsLocalDiffeomorphAt 𝓘(ℝ, TangentSpace I p) 𝓘(ℝ, TangentSpace I (p : M)) ∞
-        (mfderiv I I (Subtype.val : W → M) p) v := by
-      simpa only [ContinuousLinearEquiv.coe_toDiffeomorph,
-        LinearIsometryEquiv.coe_toContinuousLinearEquiv, he'] using
-        e.toContinuousLinearEquiv.toDiffeomorph.isLocalDiffeomorph v
-    have hcomp := IsLocalDiffeomorphAt.comp (hf := hed) (hg := h.isLocalDiffeomorphOn ⟨_, hv⟩)
-    refine (hcomp.congr_of_eventuallyEq ?_).of_comp_left
-      (hf.isLocalDiffeomorph (n := ∞) (by simp) le_rfl (riemannianExp I W p v))
-      (continuousAt_riemannianExp (hdom hv))
-    filter_upwards [hopen.mem_nhds hv] with u hu
-    exact (hcomm u hu).symm
+    IsNormalDomain I W p (mfderiv I I (Subtype.val : W → M) p ⁻¹' U) :=
+  (IsLocalRiemannianIsometry.subtype_val (I := I) W).isNormalDomain_preimage_mfderiv h
+    fun _ hv ↦ mem_expDomain_of_mfderiv_subtype_val_mem h hW hv
 
 /-- **Normal balls of the finite-distance component.** If `0 < R` and the tangent ball of radius `R`
 lies in a normal domain at a point `p` of an extended metric space, then the tangent ball of radius
@@ -139,10 +110,8 @@ theorem IsNormalDomain.eballTopOpens_ball {M : Type*} [EMetricSpace M] [ChartedS
       rw [h.image_riemannianExp_ball hU]
       exact Metric.eball_subset_eball le_top)
   convert hp using 1
-  obtain ⟨e, he⟩ := (IsLocalRiemannianIsometry.subtype_val (I := I)
-    (eballTopOpens p)).exists_linearIsometryEquiv_eq_mfderiv (eballTopOpens.self p)
   ext v
-  refine mem_ball_zero_iff.trans (Iff.trans ?_ mem_ball_zero_iff.symm)
-  rw [← he v, e.norm_map]
+  simp only [mem_preimage, mem_ball_zero_iff,
+    (IsLocalRiemannianIsometry.subtype_val (I := I) (eballTopOpens p)).norm_mfderiv]
 
 end TauCeti.Manifold

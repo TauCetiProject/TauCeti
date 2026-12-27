@@ -690,19 +690,9 @@ namespace IsNormalDomain
 theorem contMDiffOn_dist (h : IsNormalDomain I M p U) (hU : Metric.ball 0 r ⊆ U) :
     ContMDiffOn I 𝓘(ℝ) ∞ (fun x ↦ dist p x) (Metric.ball p r \ {p}) := by
   intro q hq
-  have hq' : q ∈ riemannianExp I M p '' U := by
-    apply image_mono hU
-    rw [h.image_riemannianExp_ball_eq_ball hU]
-    exact hq.1
-  have hlog := h.contMDiffOn_riemannianLog.contMDiffAt (h.isOpen_image.mem_nhds hq')
-  have hzero : riemannianLog I M p U q ≠ 0 := by
-    apply norm_ne_zero_iff.1
-    rw [← h.dist_eq_norm_riemannianLog_of_mem_ball hU hq.1]
-    exact dist_ne_zero.2 (Ne.symm hq.2)
-  apply ContMDiffAt.contMDiffWithinAt
-  apply ((contDiffAt_norm ℝ hzero).contMDiffAt.comp q hlog).congr_of_eventuallyEq
-  filter_upwards [isOpen_ball.mem_nhds hq.1] with x hx
-  exact h.dist_eq_norm_riemannianLog_of_mem_ball hU hx
+  simp only [dist_edist]
+  have hq' : q ∈ eball p (ENNReal.ofReal r) := by rw [Metric.eball_ofReal]; exact hq.1
+  exact (h.contMDiffAt_toReal_edist hU hq' hq.2).contMDiffWithinAt
 
 /-- The distance from the centre is smooth at each noncentral point of a metric normal ball. -/
 theorem contMDiffAt_dist (h : IsNormalDomain I M p U) (hU : Metric.ball 0 r ⊆ U)
