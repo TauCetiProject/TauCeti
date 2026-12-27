@@ -118,9 +118,9 @@ subgroup.** -/
 @[reassoc (attr := simp)]
 theorem rootSubgroup_comp_inclusion (h : α.i < α.j) :
     rootSubgroup R α h ≫ inclusion R l = splitFormRootSubgroup α R := by
-  rw [rootSubgroup_def, inclusion_def, CommHopfAlgCat.quotientSpecMapOfLe_def,
-    splitFormRootSubgroup_def, Category.assoc, ← Functor.map_comp, ← op_comp, ← coordinateMap_def,
-    coordinateMap_comp_rootSubgroupCoordinateMap]
+  simp only [rootSubgroup_def, inclusion_def, CommHopfAlgCat.quotientSpecMapOfLe_def,
+    splitFormRootSubgroup_def, ← coordinateMap_comp_rootSubgroupCoordinateMap R α h,
+    coordinateMap_def, op_comp, Functor.map_comp, Category.assoc]
 
 /-- A positive root subgroup is a closed subgroup scheme of the upper triangular subgroup. -/
 instance isClosedImmersion_rootSubgroup (h : α.i < α.j) :
@@ -169,8 +169,9 @@ theorem evenCoordinateMap_comp_rootSubgroupCoordinateMap (h : α.i < α.j) :
 @[reassoc (attr := simp)]
 theorem rootSubgroup_comp_evenInclusion (h : α.i < α.j) :
     rootSubgroup R α h ≫ evenInclusion R n = splitEvenRootSubgroup α R := by
-  rw [rootSubgroup_def, evenInclusion_def, splitEvenRootSubgroup_def, Category.assoc,
-    ← Functor.map_comp, ← op_comp, evenCoordinateMap_comp_rootSubgroupCoordinateMap]
+  simp only [rootSubgroup_def, evenInclusion_def, splitEvenRootSubgroup_def,
+    ← evenCoordinateMap_comp_rootSubgroupCoordinateMap R α h, op_comp, Functor.map_comp,
+    Category.assoc]
 
 end Even
 

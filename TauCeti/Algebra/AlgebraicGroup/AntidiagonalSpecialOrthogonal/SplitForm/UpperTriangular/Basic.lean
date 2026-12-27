@@ -457,9 +457,9 @@ subgroup.** -/
 @[reassoc (attr := simp)]
 theorem diagonalTorus_comp_inclusion :
     diagonalTorus R l ≫ inclusion R l = splitFormDiagonalTorus R l := by
-  rw [diagonalTorus_def, inclusion_def, CommHopfAlgCat.quotientSpecMapOfLe_def,
-    splitFormDiagonalTorus_def, Category.assoc, ← Functor.map_comp,
-    ← op_comp, ← coordinateMap_def, coordinateMap_comp_diagonalTorusCoordinateMap]
+  simp only [diagonalTorus_def, inclusion_def, CommHopfAlgCat.quotientSpecMapOfLe_def,
+    splitFormDiagonalTorus_def, ← coordinateMap_comp_diagonalTorusCoordinateMap, coordinateMap_def,
+    op_comp, Functor.map_comp, Category.assoc]
 
 /-- The diagonal torus is a closed subgroup scheme of the upper triangular subgroup. -/
 instance isClosedImmersion_diagonalTorus :

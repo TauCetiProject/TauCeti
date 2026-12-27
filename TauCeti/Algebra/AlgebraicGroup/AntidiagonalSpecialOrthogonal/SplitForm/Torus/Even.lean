@@ -138,20 +138,22 @@ theorem splitEvenDiagonalTorus_comp_splitDicksonKernelInclusion :
         CommHopfAlgCat.quotientSpecMapOfLe (GeneralLinear.coordinateHopfAlgebra R (2 * n))
           (QuadraticOrthogonal.definingHopfIdeal_le_detKernelHopfIdeal R (2 * n)
             (splitForm R (2 * n))) := by
-  rw [splitEvenDiagonalTorus_def, splitFormDiagonalTorus_def,
+  simpa only [splitEvenDiagonalTorus_def, splitFormDiagonalTorus_def,
     QuadraticOrthogonal.splitDicksonKernelInclusion_def, CommHopfAlgCat.kernelSpecι_def,
-    CommHopfAlgCat.quotientSpecι_def, CommHopfAlgCat.quotientSpecMapOfLe_def, Category.assoc,
-    Category.assoc, ← Functor.map_comp, ← Functor.map_comp, ← op_comp, ← op_comp,
-    mkQuotient_comp_splitEvenDiagonalTorusCoordinateMap]
+    CommHopfAlgCat.quotientSpecι_def, CommHopfAlgCat.quotientSpecMapOfLe_def, op_comp,
+    Functor.map_comp, Category.assoc] using
+    congrArg (fun f ↦ eqToHom (DiagonalizableGroup.groupScheme_def R _) ≫
+        (hopfSpec (CommRingCat.of R)).map f.op)
+      (mkQuotient_comp_splitEvenDiagonalTorusCoordinateMap R n)
 
 /-- **The diagonal torus of `SO(q_{2n})` factors through its upper triangular subgroup.** -/
 @[reassoc (attr := simp)]
 theorem SplitFormUpperTriangular.diagonalTorus_comp_evenInclusion :
     SplitFormUpperTriangular.diagonalTorus R (2 * n) ≫
         SplitFormUpperTriangular.evenInclusion R n = splitEvenDiagonalTorus R n := by
-  rw [SplitFormUpperTriangular.diagonalTorus_def, SplitFormUpperTriangular.evenInclusion_def,
-    splitEvenDiagonalTorus_def, splitEvenDiagonalTorusCoordinateMap_def, Category.assoc,
-    ← Functor.map_comp, ← op_comp]
+  simp only [SplitFormUpperTriangular.diagonalTorus_def, SplitFormUpperTriangular.evenInclusion_def,
+    splitEvenDiagonalTorus_def, splitEvenDiagonalTorusCoordinateMap_def, op_comp, Functor.map_comp,
+    Category.assoc]
 
 /-! ### Points and the action on the root subgroups -/
 

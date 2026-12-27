@@ -7,10 +7,11 @@ module
 
 public import Mathlib.LinearAlgebra.Matrix.Block
 public import TauCeti.LinearAlgebra.QuadraticForm.Split
+public import TauCeti.RingTheory.Idempotents.Connected.Spectrum
 import Mathlib.Tactic.LinearCombination
 
 /-!
-# Lifting upper triangular isometries of the split quadratic form
+# Upper triangular isometries of the split quadratic form
 
 Let `q_l(x) = Σ_{2i < l} x_i x_{l-1-i}` be the standard split form
 (`TauCeti.QuadraticForm.splitForm`) over a commutative ring `A`, with no assumption on `2`. In the
@@ -35,10 +36,18 @@ square-zero ideal gives smoothness over every base ring, a localized polynomial 
 the coordinate algebra gives connectedness, and the map `ℤ[A] → A` from the monoid algebra of the
 multiplicative monoid of `A` gives Dickson invariant `0` in even rank.
 
+The file also gives two criteria for an entry of an isometry of `q_l` below the diagonal to vanish,
+when the isometry has few such entries. They are used to show that the upper triangular subgroup of
+`SO(q_l)` is a Borel subgroup.
+
 ## Main declarations
 
 * `TauCeti.QuadraticForm.exists_isUpperTriangular_map_eq`: lifting of upper triangular isometries of
   determinant one.
+* `TauCeti.QuadraticForm.apply_rev_eq_zero_of_forall_splitForm_mulVec_eq`: vanishing of an
+  antidiagonal entry below the diagonal, over a ring with connected spectrum.
+* `TauCeti.QuadraticForm.apply_middle_eq_zero_of_forall_splitForm_mulVec_eq`: vanishing of an entry
+  in the middle row, for odd `l`, over a reduced ring.
 -/
 
 public section
@@ -198,16 +207,9 @@ private theorem neg_mul_polar_single_dotProduct {A : Type*} [CommRing A] {l : �
     (h : Matrix (Fin l) (Fin l) A) (v y : Fin l → A) :
     (fun j ↦ -(t * QuadraticMap.polar (splitForm A l) (h *ᵥ Pi.single j 1) v)) ⬝ᵥ y =
       -(t * QuadraticMap.polar (splitForm A l) (h *ᵥ y) v) := by
-  have hy : h *ᵥ y = ∑ j, y j • (h *ᵥ Pi.single j 1) := by
-    conv_lhs => rw [← Finset.univ_sum_single y, mulVec_sum]
-    refine Finset.sum_congr rfl fun j _ ↦ ?_
-    rw [← mulVec_smul, ← Pi.single_smul', smul_eq_mul, mul_one]
-  have hsum : QuadraticMap.polar (splitForm A l) (h *ᵥ y) v =
-      ∑ j, y j * QuadraticMap.polar (splitForm A l) (h *ᵥ Pi.single j 1) v := by
-    rw [hy, ← QuadraticMap.polarBilin_apply_apply, map_sum, LinearMap.sum_apply]
-    simp
-  rw [hsum, dotProduct, Finset.mul_sum, ← Finset.sum_neg_distrib]
-  exact Finset.sum_congr rfl fun j _ ↦ by ring
+  have h1 := LinearMap.pi_apply_eq_sum_univ
+    (-(t • ((splitForm A l).polarBilin.flip v ∘ₗ h.mulVecLin))) y
+  simpa [dotProduct, mul_comm, ← Pi.single_apply, Pi.single_comm] using h1.symm
 
 /-- **Upper triangular isometries of the split form lift.** Let `f : S → A` be a surjective
 homomorphism of commutative rings along which units lift. Every upper triangular matrix over `A` of
@@ -256,5 +258,103 @@ theorem exists_isUpperTriangular_map_eq {S A : Type*} [CommRing S] [CommRing A] 
           simp
         rw [h1, Function.comp_apply, map_neg, map_mul, map_polar_splitForm, hs1, h2]
       · rw [hc, map_neg, map_mul, map_splitForm, hs1]
+
+/-! ### Entries of isometries with few entries below the diagonal
+
+Write `i' = l - 1 - i`, which is `i.rev`. -/
+
+section Entries
+
+variable {Q : Type*} [CommRing Q] {l : ℕ} {M : Matrix (Fin l) (Fin l) Q}
+
+/-- In a matrix with no entries strictly below the diagonal outside the antidiagonal, let `b < b'`
+and `2i < l` with `i ≠ b`. Then either `i < b` or `b < i < b'`, so `M_{i' b} = 0`, and
+`M_{i' b'} = 0` or `M_{i b} = 0`. -/
+private theorem apply_rev_eq_zero_and_of_ne {b i : Fin l} (hb : b < b.rev)
+    (hlow : ∀ i j, j < i → i ≠ j.rev → M i j = 0) (hi : 2 * (i : ℕ) < l) (hib : i ≠ b) :
+    M i.rev b = 0 ∧ (M i.rev b.rev = 0 ∨ M i b = 0) := by
+  rcases lt_or_gt_of_ne hib with h | h
+  · exact ⟨hlow _ _ (by grind) (by grind), .inl (hlow _ _ (by grind) (by grind))⟩
+  · exact ⟨hlow _ _ (by grind) (by grind), .inr (hlow _ _ h (by grind))⟩
+
+/-- For an isometry of `q_l` with no entries strictly below the diagonal outside the antidiagonal,
+and `b < b'`, the equation `q_l(M e_b) = 0` reads `M_{b b} M_{b' b} = 0`. -/
+private theorem apply_self_mul_apply_rev_eq_zero
+    (hM : ∀ x, splitForm Q l (M *ᵥ x) = splitForm Q l x) {b : Fin l} (hb : b < b.rev)
+    (hlow : ∀ i j, j < i → i ≠ j.rev → M i j = 0) : M b b * M b.rev b = 0 := by
+  have hb' : 2 * (b : ℕ) < l := by grind
+  have h := hM (Pi.single b 1)
+  rw [splitForm_single, ite_eq_right hb.ne, mulVec_single_one, splitForm_apply,
+    Finset.sum_eq_single b] at h
+  · simpa only [ite_eq_left hb', col_apply] using h
+  · intro i _ hib
+    split_ifs with hi
+    · rw [col_apply, col_apply, (apply_rev_eq_zero_and_of_ne hb hlow hi hib).1, mul_zero]
+    · rfl
+  · simp
+
+/-- For an isometry of `q_l` with no entries strictly below the diagonal outside the antidiagonal,
+and `b < b'`, the equation `polar q_l (M e_b) (M e_{b'}) = 1` reads
+`M_{b b} M_{b' b'} + M_{b' b} M_{b b'} = 1`. -/
+private theorem apply_self_mul_apply_rev_add_eq_one
+    (hM : ∀ x, splitForm Q l (M *ᵥ x) = splitForm Q l x) {b : Fin l} (hb : b < b.rev)
+    (hlow : ∀ i j, j < i → i ≠ j.rev → M i j = 0) :
+    M b b * M b.rev b.rev + M b.rev b * M b b.rev = 1 := by
+  have hb' : 2 * (b : ℕ) < l := by grind
+  have h : QuadraticMap.polar (splitForm Q l) (M *ᵥ Pi.single b 1) (M *ᵥ Pi.single b.rev 1) =
+      1 := by
+    rw [QuadraticMap.polar, ← mulVec_add, hM, hM, hM]
+    exact (polar_splitForm_single _ _ _).trans (by
+      rw [Fin.rev_rev, ite_eq_right hb.ne', Pi.single_eq_same, mul_one])
+  rw [mulVec_single_one, mulVec_single_one, QuadraticMap.polar, splitForm_apply, splitForm_apply,
+    splitForm_apply, ← Finset.sum_sub_distrib, ← Finset.sum_sub_distrib,
+    Finset.sum_eq_single b] at h
+  · simp only [ite_eq_left hb', Pi.add_apply, col_apply] at h
+    linear_combination h
+  · intro i _ hib
+    split_ifs with hi
+    · obtain ⟨h1, h2⟩ := apply_rev_eq_zero_and_of_ne hb hlow hi hib
+      simp only [Pi.add_apply, col_apply, h1]
+      rcases h2 with h2 | h2 <;> rw [h2] <;> ring
+    · simp
+  · simp
+
+/-- If an isometry of `q_l` over a ring with connected spectrum has no entries strictly below the
+diagonal outside the antidiagonal, `b < b'` and `M_{b' b} M_{b b'} ≠ 1`, then `M_{b' b} = 0`. Here
+`b' = l - 1 - b`. -/
+theorem apply_rev_eq_zero_of_forall_splitForm_mulVec_eq [PreconnectedSpace (PrimeSpectrum Q)]
+    (hM : ∀ x, splitForm Q l (M *ᵥ x) = splitForm Q l x) {b : Fin l} (hb : b < b.rev)
+    (hlow : ∀ i j, j < i → i ≠ j.rev → M i j = 0) (hne : M b.rev b * M b b.rev ≠ 1) :
+    M b.rev b = 0 := by
+  have hq := apply_self_mul_apply_rev_eq_zero hM hb hlow
+  have hpolar := apply_self_mul_apply_rev_add_eq_one hM hb hlow
+  -- So `M_{b' b} M_{b b'}` is idempotent.
+  have hidem : IsIdempotentElem (M b.rev b * M b b.rev) := by
+    rw [IsIdempotentElem]
+    linear_combination (M b.rev b * M b b.rev) * hpolar - M b b.rev * M b.rev b.rev * hq
+  have h0 := hidem.eq_zero_or_eq_one_of_preconnectedSpace.resolve_right hne
+  linear_combination -M b.rev b * hpolar + M b.rev b.rev * hq + M b.rev b * h0
+
+/-- If an isometry of `q_l` over a reduced ring, for odd `l` with middle index `m`, has no entry in
+column `b < m` strictly below the diagonal outside row `m`, then `M_{m b} = 0`. -/
+theorem apply_middle_eq_zero_of_forall_splitForm_mulVec_eq [IsReduced Q]
+    (hM : ∀ x, splitForm Q l (M *ᵥ x) = splitForm Q l x) {b m : Fin l} (hm : m.rev = m)
+    (hb : b < m) (hlow : ∀ i, b < i → i ≠ m → M i b = 0) : M m b = 0 := by
+  have hm' : 2 * (m : ℕ) + 1 = l := by grind
+  have := Fin.lt_def.mp hb
+  have h := hM (Pi.single b 1)
+  rw [splitForm_single, ite_eq_right (by grind), mulVec_single_one, splitForm_apply,
+    Finset.sum_eq_single m] at h
+  · rw [ite_eq_left (by omega), hm, col_apply] at h
+    exact (pow_eq_zero_iff two_ne_zero).mp ((sq _).trans h)
+  · intro i _ him
+    split_ifs with hi
+    · have hne : i.rev ≠ m := fun h ↦ him (by rw [← Fin.rev_rev i, h, hm])
+      rw [col_apply, col_apply, hlow i.rev (Fin.lt_def.mpr (by rw [Fin.val_rev]; omega)) hne,
+        mul_zero]
+    · rfl
+  · simp
+
+end Entries
 
 end TauCeti.QuadraticForm

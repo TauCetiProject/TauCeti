@@ -16,7 +16,7 @@ import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.MultiplicativeMatrix
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.SolvableOvergroup
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.StandardComodule.Quotient
 import TauCeti.Algebra.AlgebraicGroup.Smooth.GeometricallyReduced
-import TauCeti.RingTheory.Idempotents.Connected.Spectrum
+import TauCeti.LinearAlgebra.QuadraticForm.Split.UpperTriangular
 
 /-!
 # The upper triangular Borel subgroup of `SO(q_l)` over every ring
@@ -68,8 +68,9 @@ In the namespace `TauCeti.AntidiagonalSpecialOrthogonal.SplitFormUpperTriangular
 public section
 
 open CategoryTheory Matrix WithConv
-open TauCeti.QuadraticForm (splitForm splitForm_apply splitForm_single polar_splitForm_single
-  coefficientMatrix_splitForm_map)
+open TauCeti.QuadraticForm (splitForm coefficientMatrix_splitForm_map
+  apply_rev_eq_zero_of_forall_splitForm_mulVec_eq
+  apply_middle_eq_zero_of_forall_splitForm_mulVec_eq)
 
 namespace TauCeti.AntidiagonalSpecialOrthogonal
 
@@ -82,116 +83,6 @@ namespace SplitFormUpperTriangular
 section Entries
 
 variable {Q : Type*} [CommRing Q] {l : ℕ} {M : Matrix (Fin l) (Fin l) Q}
-
-/-- In a matrix with no entries strictly below the diagonal outside the antidiagonal, let `b < b'`
-and `2i < l` with `i ≠ b`. Then either `i < b` or `b < i < b'`, so `M_{i' b} = 0`, and
-`M_{i' b'} = 0` or `M_{i b} = 0`. -/
-private theorem apply_rev_eq_zero_and_of_ne {b i : Fin l} (hb : b < b.rev)
-    (hlow : ∀ i j, j < i → i ≠ j.rev → M i j = 0) (hi : 2 * (i : ℕ) < l) (hib : i ≠ b) :
-    M i.rev b = 0 ∧ (M i.rev b.rev = 0 ∨ M i b = 0) := by
-  have hbi : (i : ℕ) ≠ b := fun h ↦ hib (Fin.ext h)
-  have hb' := Fin.lt_def.mp hb
-  rw [Fin.val_rev] at hb'
-  refine ⟨hlow _ _ (Fin.lt_def.mpr ?_) (Fin.rev_injective.ne hib), ?_⟩
-  · rw [Fin.val_rev]
-    omega
-  · rcases Nat.lt_or_gt_of_ne hbi with h | h
-    · refine .inl (hlow _ _ (Fin.rev_lt_rev.mpr h) fun h' ↦ ?_)
-      have := congrArg Fin.val h'
-      rw [Fin.rev_rev, Fin.val_rev] at this
-      omega
-    · refine .inr (hlow _ _ h fun h' ↦ ?_)
-      have := congrArg Fin.val h'
-      rw [Fin.val_rev] at this
-      omega
-
-/-- For an isometry of `q_l` with no entries strictly below the diagonal outside the antidiagonal,
-and `b < b'`, the equation `q_l(M e_b) = 0` reads `M_{b b} M_{b' b} = 0`. -/
-private theorem apply_self_mul_apply_rev_eq_zero
-    (hM : ∀ x, splitForm Q l (M *ᵥ x) = splitForm Q l x) {b : Fin l} (hb : b < b.rev)
-    (hlow : ∀ i j, j < i → i ≠ j.rev → M i j = 0) : M b b * M b.rev b = 0 := by
-  have hb' : 2 * (b : ℕ) < l := by
-    have := Fin.lt_def.mp hb
-    rw [Fin.val_rev] at this
-    omega
-  have h := hM (Pi.single b 1)
-  rw [splitForm_single, ite_eq_right hb.ne, mulVec_single_one, splitForm_apply,
-    Finset.sum_eq_single b] at h
-  · simpa only [ite_eq_left hb', col_apply] using h
-  · intro i _ hib
-    split_ifs with hi
-    · rw [col_apply, col_apply, (apply_rev_eq_zero_and_of_ne hb hlow hi hib).1, mul_zero]
-    · rfl
-  · simp
-
-/-- For an isometry of `q_l` with no entries strictly below the diagonal outside the antidiagonal,
-and `b < b'`, the equation `polar q_l (M e_b) (M e_{b'}) = 1` reads
-`M_{b b} M_{b' b'} + M_{b' b} M_{b b'} = 1`. -/
-private theorem apply_self_mul_apply_rev_add_eq_one
-    (hM : ∀ x, splitForm Q l (M *ᵥ x) = splitForm Q l x) {b : Fin l} (hb : b < b.rev)
-    (hlow : ∀ i j, j < i → i ≠ j.rev → M i j = 0) :
-    M b b * M b.rev b.rev + M b.rev b * M b b.rev = 1 := by
-  have hb' : 2 * (b : ℕ) < l := by
-    have := Fin.lt_def.mp hb
-    rw [Fin.val_rev] at this
-    omega
-  have h : QuadraticMap.polar (splitForm Q l) (M *ᵥ Pi.single b 1) (M *ᵥ Pi.single b.rev 1) =
-      1 := by
-    rw [QuadraticMap.polar, ← mulVec_add, hM, hM, hM]
-    exact (polar_splitForm_single _ _ _).trans (by
-      rw [Fin.rev_rev, ite_eq_right hb.ne', Pi.single_eq_same, mul_one])
-  rw [mulVec_single_one, mulVec_single_one, QuadraticMap.polar, splitForm_apply, splitForm_apply,
-    splitForm_apply, ← Finset.sum_sub_distrib, ← Finset.sum_sub_distrib,
-    Finset.sum_eq_single b] at h
-  · simp only [ite_eq_left hb', Pi.add_apply, col_apply] at h
-    linear_combination h
-  · intro i _ hib
-    split_ifs with hi
-    · obtain ⟨h1, h2⟩ := apply_rev_eq_zero_and_of_ne hb hlow hi hib
-      simp only [Pi.add_apply, col_apply, h1]
-      rcases h2 with h2 | h2 <;> rw [h2] <;> ring
-    · simp
-  · simp
-
-/-- If an isometry of `q_l` over a ring with connected spectrum has no entries strictly below the
-diagonal outside the antidiagonal, and `M_{b' b} M_{b b'} ≠ 1`, then `M_{b' b} = 0`. -/
-private theorem apply_rev_eq_zero [PreconnectedSpace (PrimeSpectrum Q)]
-    (hM : ∀ x, splitForm Q l (M *ᵥ x) = splitForm Q l x) {b : Fin l} (hb : b < b.rev)
-    (hlow : ∀ i j, j < i → i ≠ j.rev → M i j = 0) (hne : M b.rev b * M b b.rev ≠ 1) :
-    M b.rev b = 0 := by
-  have hq := apply_self_mul_apply_rev_eq_zero hM hb hlow
-  have hpolar := apply_self_mul_apply_rev_add_eq_one hM hb hlow
-  -- So `M_{b' b} M_{b b'}` is idempotent.
-  have hidem : IsIdempotentElem (M b.rev b * M b b.rev) := by
-    rw [IsIdempotentElem]
-    linear_combination (M b.rev b * M b b.rev) * hpolar - M b b.rev * M b.rev b.rev * hq
-  have h0 := hidem.eq_zero_or_eq_one_of_preconnectedSpace.resolve_right hne
-  linear_combination -M b.rev b * hpolar + M b.rev b.rev * hq + M b.rev b * h0
-
-/-- If an isometry of `q_l` over a reduced ring, for odd `l` with middle index `m`, has no entry in
-column `b < m` strictly below the diagonal outside row `m`, then `M_{m b} = 0`. -/
-private theorem apply_middle_eq_zero [IsReduced Q]
-    (hM : ∀ x, splitForm Q l (M *ᵥ x) = splitForm Q l x) {b m : Fin l} (hm : m.rev = m)
-    (hb : b < m) (hlow : ∀ i, b < i → i ≠ m → M i b = 0) : M m b = 0 := by
-  have hm' : 2 * (m : ℕ) + 1 = l := by
-    have := congrArg Fin.val hm
-    rw [Fin.val_rev] at this
-    omega
-  have := Fin.lt_def.mp hb
-  have h := hM (Pi.single b 1)
-  rw [splitForm_single, ite_eq_right (fun h ↦ by
-      have := congrArg Fin.val h
-      rw [Fin.val_rev] at this
-      omega), mulVec_single_one, splitForm_apply, Finset.sum_eq_single m] at h
-  · rw [ite_eq_left (by omega), hm, col_apply] at h
-    exact (pow_eq_zero_iff two_ne_zero).mp ((sq _).trans h)
-  · intro i _ him
-    split_ifs with hi
-    · have hne : i.rev ≠ m := fun h ↦ him (by rw [← Fin.rev_rev i, h, hm])
-      rw [col_apply, col_apply, hlow i.rev (Fin.lt_def.mpr (by rw [Fin.val_rev]; omega)) hne,
-        mul_zero]
-    · rfl
-  · simp
 
 /-- An isometry of `q_l` over a reduced ring with connected spectrum is upper triangular, once the
 entries reached by the long and the short positive roots vanish and `M_{b' b} M_{b b'} ≠ 1` for
@@ -231,12 +122,13 @@ private theorem isUpperTriangular_of_forall_eq_zero [IsReduced Q]
         · exact hlong hba (fun h ↦ ham (hmid h)) (fun h ↦ hbm (hmid h)) hab
     by_cases ham : a = m
     · subst ham
-      exact apply_middle_eq_zero hM hm hba fun i hi him ↦ hrow hi him
+      exact apply_middle_eq_zero_of_forall_splitForm_mulVec_eq hM hm hba fun i hi him ↦ hrow hi him
     · exact hrow hba ham
   · have hne (i : Fin l) : i ≠ i.rev := fun h ↦ hodd ⟨i, h.symm⟩
     by_cases hab : a = b.rev
     · subst hab
-      exact apply_rev_eq_zero hM hba (fun i j hji hij ↦ hlong hji (hne i) (hne j) hij) (hone b hba)
+      exact apply_rev_eq_zero_of_forall_splitForm_mulVec_eq hM hba
+        (fun i j hji hij ↦ hlong hji (hne i) (hne j) hij) (hone b hba)
     · exact hlong hba (hne a) (hne b) hab
 
 end Entries

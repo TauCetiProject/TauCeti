@@ -171,11 +171,12 @@ theorem evenInclusion_comp_splitDicksonKernelInclusion :
         CommHopfAlgCat.quotientSpecMapOfLe (GeneralLinear.coordinateHopfAlgebra R (2 * n))
           (QuadraticOrthogonal.definingHopfIdeal_le_detKernelHopfIdeal R (2 * n)
             (splitForm R (2 * n))) := by
-  rw [evenInclusion_def, inclusion_def, QuadraticOrthogonal.splitDicksonKernelInclusion_def,
-    CommHopfAlgCat.kernelSpecι_def, CommHopfAlgCat.quotientSpecι_def,
-    CommHopfAlgCat.quotientSpecMapOfLe_def, CommHopfAlgCat.quotientSpecMapOfLe_def,
-    ← Functor.map_comp, ← Functor.map_comp, ← op_comp, ← op_comp,
-    mkQuotient_comp_evenCoordinateMap, coordinateMap_def]
+  simpa only [evenInclusion_def, inclusion_def, coordinateMap_def,
+    QuadraticOrthogonal.splitDicksonKernelInclusion_def, CommHopfAlgCat.kernelSpecι_def,
+    CommHopfAlgCat.quotientSpecι_def, CommHopfAlgCat.quotientSpecMapOfLe_def, op_comp,
+    Functor.map_comp] using
+    congrArg (fun f ↦ (hopfSpec (CommRingCat.of R)).map f.op)
+      (mkQuotient_comp_evenCoordinateMap R n)
 
 /-! ### The Hopf ideal in the coordinate Hopf algebra of `SO(q_{2n})` -/
 
