@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Category.Ring.Basic
 public import Mathlib.CategoryTheory.Limits.Shapes.Pullback.IsPullback.Defs
 public import Mathlib.RingTheory.RingHom.FaithfullyFlat
 public import Mathlib.RingTheory.TensorProduct.Maps
+public import TauCeti.RingTheory.RingHom.VCover
 
 import Mathlib.Algebra.Category.Ring.Constructions
 import Mathlib.RingTheory.RingHom.Surjective
@@ -34,6 +35,8 @@ A pushout is generated as a ring by the images of its two components.
 
 * `RingHom.FaithfullyFlat.pi_of_isPushout`: cobase change in `CommRingCat` of a faithfully flat
   map into a finite product.
+* `RingHom.IsVCover.pi_of_isPushout`: cobase change in `CommRingCat` of a v-cover into a finite
+  product.
 * `CommRingCat.bijective_pi_of_isPushout`: cobase change in `CommRingCat` of a decomposition of a
   ring as a finite product.
 * `CommRingCat.surjective_productMap_of_isPushout`: the tensor product over `ℤ` of the two
@@ -44,7 +47,7 @@ public section
 
 open CategoryTheory TensorProduct
 
-universe u
+universe u w
 
 namespace RingHom.FaithfullyFlat
 
@@ -81,6 +84,24 @@ theorem pi_of_isPushout {ι : Type*} [_root_.Finite ι] {A A' : CommRingCat.{u}}
     (.of_linearEquiv _ _ hpo.symm.out.equiv.symm)
 
 end RingHom.FaithfullyFlat
+
+namespace RingHom.IsVCover
+
+/-- **Cobase change of a v-covering family.** If `A → ∏ Bᵢ` is a v-cover, for finitely many `Bᵢ`,
+and the squares `A ⟶ Bᵢ ⟶ Pᵢ`, `A ⟶ A' ⟶ Pᵢ` are pushouts in `CommRingCat`, then `A' → ∏ Pᵢ` is a
+v-cover. -/
+theorem pi_of_isPushout {ι : Type w} [_root_.Finite ι] {A A' : CommRingCat.{max u w}}
+    {B P : ι → CommRingCat.{max u w}} {f : ∀ i, A ⟶ B i} {g : A ⟶ A'} {inl : ∀ i, B i ⟶ P i}
+    {inr : ∀ i, A' ⟶ P i} (hf : (RingHom.pi fun i ↦ (f i).hom).IsVCover)
+    (h : ∀ i, IsPushout (f i) g (inl i) (inr i)) :
+    (RingHom.pi fun i ↦ (inr i).hom).IsVCover := by
+  refine isVCover_pi_iff.{u}.2 fun V _ _ _ φ ↦ ?_
+  obtain ⟨i, W, _, _, _, e, ψ, he, he', hψ⟩ := isVCover_pi_iff.{u}.1 hf V (φ.comp g.hom)
+  refine ⟨i, W, ‹_›, ‹_›, ‹_›, e, ((h i).desc (CommRingCat.ofHom ψ) (CommRingCat.ofHom (e.comp φ))
+    (CommRingCat.hom_ext hψ)).hom, he, he', ?_⟩
+  exact congrArg CommRingCat.Hom.hom ((h i).inr_desc _ _ _)
+
+end RingHom.IsVCover
 
 namespace CommRingCat
 

@@ -10,6 +10,7 @@ public import TauCeti.Geometry.Symplectic.Floer.Linearization.Basic
 import TauCeti.Analysis.Calculus.FDeriv.Prod
 import TauCeti.Geometry.Symplectic.Floer.Compactness.NoBubbling
 import TauCeti.Geometry.Symplectic.Floer.Manifold.Translation
+import TauCeti.Geometry.Symplectic.Floer.Trajectory
 import TauCeti.Topology.UniformSpace.UniformConvergence.Shift
 
 /-!
@@ -105,6 +106,11 @@ theorem left_mem (h : ω.IsConnectingTrajectory H J K x₀ x₁ u) (hK : IsClose
 theorem right_mem (h : ω.IsConnectingTrajectory H J K x₀ x₁ u) (hK : IsClosed K) (t : ℝ) :
     x₁ t ∈ K :=
   hK.mem_of_tendsto (h.tendstoUniformly_atTop.tendsto_at t) (.of_forall fun _ ↦ h.mem _)
+
+/-- A connecting trajectory in `K` is a connecting trajectory in every larger set. -/
+theorem mono {K' : Set V} (h : ω.IsConnectingTrajectory H J K x₀ x₁ u) (hK : K ⊆ K') :
+    ω.IsConnectingTrajectory H J K' x₀ x₁ u :=
+  { h with mem := fun z ↦ hK (h.mem z) }
 
 /-- The negative end of a connecting trajectory has period one. -/
 theorem left_periodic (h : ω.IsConnectingTrajectory H J K x₀ x₁ u) : Periodic x₀ 1 := fun t ↦
@@ -221,14 +227,12 @@ theorem lintegral_floerEnergyDensity_eq (h : ω.IsConnectingTrajectory H J K x�
     (hx₁ : ∀ t, HasDerivAt x₁ (ω.hamiltonianVectorField (H t) (x₁ t)) t) :
     ∫⁻ z in (univ : Set ℝ) ×ˢ Icc 0 1,
         ENNReal.ofReal (ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ H w.2) u z) =
-      ENNReal.ofReal (ω.hamiltonianAction H x₁ - ω.hamiltonianAction H x₀) :=
-  ω.lintegral_floerEnergyDensity_eq_of_tendsto_hamiltonianAction (J := fun z ↦ J z.2 (u z))
-    (fun z _ ↦ hJt _ _ (h.mem z)) (hH.of_le one_le_two) isOpen_univ
-    (h.contDiff_nat 2).contDiffOn (subset_univ _) (fun s ↦ by simpa using h.periodic s 0)
-    (fun z _ ↦ by
-      simpa using (ω.isComplexLinearMap_perturbedFDeriv_iff _ _ _ _ z).1 (h.isComplexLinearMap z))
-    (h.tendsto_hamiltonianAction_atBot hH hHper hJ hK hJt hx₀)
-    (h.tendsto_hamiltonianAction_atTop hH hHper hJ hK hJt hx₁)
+      ENNReal.ofReal (ω.hamiltonianAction H x₁ - ω.hamiltonianAction H x₀) := by
+  obtain ⟨B, hB⟩ := h.exists_forall_norm_fderiv_le hH hHper hJ hK hJt
+  exact ω.lintegral_floerEnergyDensity_eq_of_tendstoUniformly (J := fun z ↦ J z.2 (u z))
+    (hH.of_le one_le_two) (h.contDiff_nat 2) (fun s ↦ by simpa using h.periodic s 0) hB
+    (fun z ↦ hJt _ _ (h.mem z)) h.isComplexLinearMap hx₀ hx₁ h.tendstoUniformly_atBot
+    h.tendstoUniformly_atTop
 
 end IsConnectingTrajectory
 

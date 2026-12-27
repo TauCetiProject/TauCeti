@@ -5,8 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RingTheory.LaurentSeries.Module.Lattice
-public import TauCeti.RingTheory.LaurentSeries.Rescale
+public import TauCeti.RingTheory.LaurentSeries.Module.Rescale
 public import TauCeti.RingTheory.LaurentSeries.Ramified
 public import TauCeti.RingTheory.PowerSeries.Trunc
 public import Mathlib.Algebra.Module.Torsion.Basic
@@ -25,8 +24,9 @@ file records what that action depends on and how it transforms.
   `Module (R⟦X⟧ ⧸ (X ^ (m + 1)))`. The jet must be taken modulo `X ^ (m + 1)`, not `X ^ m`,
   because the window keeps the degree-`0` coefficient.
 * **Rescaling.** For a unit `u`, `X ↦ u X` preserves every lattice and induces
-  `latticeQuotientRescale u`, which multiplies the coefficient in degree `k` by `uᵏ`. It is
-  semilinear for the jet action along `PowerSeries.rescale u`, and multiplicative in `u`.
+  `latticeQuotientRescale V u`, imported from `Module.Rescale`, multiplies the coefficient in
+  degree `k` by `uᵏ`. It is semilinear for the jet action along `PowerSeries.rescale u`, and
+  multiplicative in `u`.
 * **Expansion.** `X ↦ Xᵈ` sends the window `[a, b)` to `[d a, b')` whenever `b' ≤ d b`, inducing
   `latticeQuotientExpand`. It is semilinear along `PowerSeries.expand d`.
 
@@ -37,8 +37,8 @@ file records what that action depends on and how it transforms.
   `TauCeti.HahnModule.trunc_smul_latticeQuotient`: the action depends only on the finite jet.
 * `TauCeti.HahnModule.latticeQuotientJetModule`: the windows `[-m, 1)` as modules over
   `R⟦X⟧ ⧸ (X ^ (m + 1))`.
-* `TauCeti.HahnModule.latticeQuotientRescale`, `TauCeti.HahnModule.latticeQuotientExpand` and
-  their coordinate formulas, semilinearity and composition laws.
+* `TauCeti.HahnModule.latticeQuotientExpand`: expansion and its compatibility with the
+  rescaling API imported from `TauCeti.RingTheory.LaurentSeries.Module.Rescale`.
 -/
 
 public noncomputable section
@@ -101,74 +101,6 @@ variable {R : Type*} [CommRing R]
 theorem _root_.HahnModule.of_symm_powerSeries_smul (p : R⟦X⟧) (f : HahnModule ℤ R R) :
     (of R).symm (p • f) = (p : R⸨X⸩) * (of R).symm f := by
   rw [_root_.HahnModule.powerSeries_smul, ← of_symm_smul_of_eq_mul, Equiv.apply_symm_apply]
-
-/-! ### Rescaling -/
-
-/-- Rescaling `X ↦ u X` on scalar Laurent series, read in the Hahn module. -/
-def _root_.HahnModule.rescaleHahn (u : Rˣ) : HahnModule ℤ R R →ₗ[R] HahnModule ℤ R R :=
-  (ofLinearEquiv R).toLinearMap ∘ₗ (TauCeti.LaurentSeries.rescale u).toLinearMap ∘ₗ
-    (ofLinearEquiv R).symm.toLinearMap
-
-theorem _root_.HahnModule.of_symm_rescaleHahn (u : Rˣ) (f : HahnModule ℤ R R) :
-    (of R).symm (rescaleHahn u f) = TauCeti.LaurentSeries.rescale u ((of R).symm f) := by
-  simp [rescaleHahn]
-
-@[simp]
-theorem _root_.HahnModule.rescaleHahn_of (u : Rˣ) (F : R⸨X⸩) :
-    rescaleHahn u (of R F) = of R (TauCeti.LaurentSeries.rescale u F) := by
-  simp [rescaleHahn]
-
-/-- Rescaling preserves every lattice. -/
-theorem _root_.HahnModule.rescaleHahn_mem_lattice (u : Rˣ) {a : ℤ} {f : HahnModule ℤ R R}
-    (hf : f ∈ lattice R R a) : rescaleHahn u f ∈ lattice R R a := by
-  rw [mem_lattice_iff] at hf ⊢
-  intro n hn
-  rw [of_symm_rescaleHahn, TauCeti.LaurentSeries.coeff_rescale, hf n hn, mul_zero]
-
-/-- The map induced by rescaling `X ↦ u X` on the window `[a, b)`. -/
-def latticeQuotientRescale (u : Rˣ) (a b : ℤ) :
-    latticeQuotient R R a b →ₗ[R] latticeQuotient R R a b :=
-  Submodule.mapQ _ _ ((rescaleHahn u).restrict fun _ hf ↦ rescaleHahn_mem_lattice u hf)
-    fun _ hf ↦ rescaleHahn_mem_lattice u hf
-
-@[simp]
-theorem latticeQuotientRescale_mk (u : Rˣ) {a b : ℤ} (f : lattice R R a) :
-    latticeQuotientRescale u a b (Submodule.Quotient.mk f) =
-      Submodule.Quotient.mk ⟨rescaleHahn u f, rescaleHahn_mem_lattice u f.property⟩ :=
-  (rfl)
-
-/-- Rescaling multiplies the coefficient in degree `k` by `uᵏ`. -/
-theorem latticeQuotientEquiv_rescale (u : Rˣ) {a b : ℤ} (x : latticeQuotient R R a b)
-    (k : Finset.Ico a b) :
-    latticeQuotientEquiv R R a b (latticeQuotientRescale u a b x) k =
-      ((u ^ (k : ℤ) : Rˣ) : R) * latticeQuotientEquiv R R a b x k := by
-  induction x using Submodule.Quotient.induction_on with
-  | _ f =>
-    rw [latticeQuotientRescale_mk, latticeQuotientEquiv_mk, latticeQuotientEquiv_mk,
-      of_symm_rescaleHahn, TauCeti.LaurentSeries.coeff_rescale]
-
-/-- **Rescaling is semilinear for the jet action**, along `PowerSeries.rescale u`. -/
-theorem latticeQuotientRescale_smul (u : Rˣ) {a b : ℤ} (p : R⟦X⟧)
-    (x : latticeQuotient R R a b) :
-    latticeQuotientRescale u a b (p • x) =
-      PowerSeries.rescale (u : R) p • latticeQuotientRescale u a b x := by
-  induction x using Submodule.Quotient.induction_on with
-  | _ f =>
-    rw [smul_latticeQuotient_mk, latticeQuotientRescale_mk, latticeQuotientRescale_mk,
-      smul_latticeQuotient_mk]
-    congr 2
-    apply (of R).symm.injective
-    rw [of_symm_rescaleHahn, of_symm_powerSeries_smul, of_symm_powerSeries_smul,
-      of_symm_rescaleHahn, map_mul, TauCeti.LaurentSeries.rescale_coe]
-
-/-- Rescalings compose multiplicatively. -/
-theorem latticeQuotientRescale_mul (u v : Rˣ) {a b : ℤ} (x : latticeQuotient R R a b) :
-    latticeQuotientRescale (u * v) a b x =
-      latticeQuotientRescale u a b (latticeQuotientRescale v a b x) := by
-  apply (latticeQuotientEquiv R R a b).injective
-  funext k
-  rw [latticeQuotientEquiv_rescale, latticeQuotientEquiv_rescale, latticeQuotientEquiv_rescale,
-    mul_zpow, Units.val_mul, mul_assoc]
 
 /-! ### Expansion -/
 
@@ -235,15 +167,16 @@ theorem latticeQuotientExpand_smul (d : ℕ+) {a b b' : ℤ} (hb : b' ≤ (d : �
 is rescaling by `u` after expanding. -/
 theorem latticeQuotientExpand_rescale (d : ℕ+) {a b b' : ℤ} (hb : b' ≤ (d : ℤ) * b) (u : Rˣ)
     (x : latticeQuotient R R a b) :
-    latticeQuotientExpand d a hb (latticeQuotientRescale (u ^ (d : ℕ)) a b x) =
-      latticeQuotientRescale u _ _ (latticeQuotientExpand d a hb x) := by
+    latticeQuotientExpand d a hb (latticeQuotientRescale R (u ^ (d : ℕ)) a b x) =
+      latticeQuotientRescale R u _ _ (latticeQuotientExpand d a hb x) := by
   induction x using Submodule.Quotient.induction_on with
   | _ f =>
     rw [latticeQuotientRescale_mk, latticeQuotientExpand_mk, latticeQuotientExpand_mk,
       latticeQuotientRescale_mk]
-    congr 2
-    apply (of R).symm.injective
-    rw [of_symm_expandHahn, of_symm_rescaleHahn, of_symm_rescaleHahn, of_symm_expandHahn,
+    apply congrArg Submodule.Quotient.mk
+    apply Subtype.ext
+    obtain ⟨F, hF⟩ := (of R).surjective f.val
+    rw [← hF, rescale_of, expandHahn_of, expandHahn_of, rescale_of,
       TauCeti.LaurentSeries.rescale_expand]
 
 end Scalar

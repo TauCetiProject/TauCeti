@@ -11,17 +11,19 @@ public import Mathlib.Algebra.Category.ModuleCat.Projective
 public import Mathlib.LinearAlgebra.TensorProduct.Projective
 public import Mathlib.RingTheory.TensorProduct.Finite
 public import TauCeti.Algebra.Category.ModuleCat.Colimits
+import TauCeti.Algebra.Category.ModuleCat.DirectSum
 public import TauCeti.CategoryTheory.GradedObject.FiniteSupport.Basic
 
 /-!
-# Finiteness and projectivity of graded modules under convolution
+# Finiteness, projectivity and freeness of graded modules under convolution
 
 Reindexing a finitely supported family of finite modules by coproducts again has finite
 components. Consequently the convolution of two finitely supported graded finite modules has
 finite components, even if the grading monoid is infinite. Reindexing any family of projective
 modules by coproducts has projective components, with no finiteness assumption, since a coproduct
 of projective objects is projective; so the convolution of two graded projective modules has
-projective components. These facts allow restricting cocycle-twisted graded modules over a
+projective components. The same two statements hold for free modules, since a coproduct of free
+modules is free. These facts allow restricting cocycle-twisted graded modules over a
 commutative ring to the finitely supported objects with finite projective components, which are
 the dualizable ones.
 
@@ -88,6 +90,20 @@ lemma projective_mapObj (X : GradedObject I (ModuleCat.{u} R)) [∀ i, Module.Pr
       X.mapObj_ext p _ _ fun i hi ↦ by simp⟩⟩
   ModuleCat.projective_of_module_projective _
 
+/-- A free module placed in a single degree has free components in every degree. -/
+lemma free_single_obj [DecidableEq I] (i : I) (M : ModuleCat.{w} R) [Module.Free R M] (j : I) :
+    Module.Free R ((single (C := ModuleCat.{w} R) i).obj M j) := by
+  by_cases h : j = i
+  · exact .of_equiv (singleObjApplyIsoOfEq i M j h).symm.toLinearEquiv
+  · have := ModuleCat.isZero_iff_subsingleton.mp (isInitialSingleObjApply i M j h).isZero
+    infer_instance
+
+/-- Reindexing free modules by coproducts gives free modules in each degree. -/
+lemma free_mapObj (X : GradedObject I (ModuleCat.{w} R)) [∀ i, Module.Free R (X i)]
+    (p : I → J) [X.HasMap p] (j : J) : Module.Free R (X.mapObj p j) :=
+  have (i : p ⁻¹' {j}) : Module.Free R (X.mapObjFun p j i) := inferInstanceAs (Module.Free R (X i))
+  TauCeti.ModuleCat.free_of_isColimit_cofan (X.isColimitCofanMapObj p j)
+
 end Ring
 
 /-- Graded modules over a commutative ring form a monoidal category under convolution. This is
@@ -122,5 +138,16 @@ lemma projective_tensorObj (X Y : GradedObject I (ModuleCat.{u} R))
       ((((GradedObject.mapBifunctor (curriedTensor (ModuleCat R)) I I).obj X).obj Y) ij) :=
     inferInstanceAs (Module.Projective R (X ij.1 ⊗[R] Y ij.2))
   exact projective_mapObj _ _ i
+
+/-- Convolution of graded free modules has free components. -/
+lemma free_tensorObj (X Y : GradedObject I (ModuleCat.{u} R))
+    [∀ i, Module.Free R (X i)] [∀ i, Module.Free R (Y i)] [HasTensor X Y]
+    (i : I) : Module.Free R (Monoidal.tensorObj (C := ModuleCat.{u} R) X Y i) := by
+  -- As in `HasFiniteSupport.finite_tensorObj`, the external tensor product evaluates
+  -- definitionally to the module tensor product.
+  have (ij : I × I) : Module.Free R
+      ((((GradedObject.mapBifunctor (curriedTensor (ModuleCat R)) I I).obj X).obj Y) ij) :=
+    inferInstanceAs (Module.Free R (X ij.1 ⊗[R] Y ij.2))
+  exact free_mapObj _ _ i
 
 end CategoryTheory.GradedObject

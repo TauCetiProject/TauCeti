@@ -9,6 +9,7 @@ public import TauCeti.Combinatorics.Enumerative.DyckWord.AreaSequence
 public import TauCeti.Combinatorics.Enumerative.Macdonald.StableParking
 import TauCeti.Algebra.BigOperators.Finset.Pairs
 import TauCeti.Combinatorics.Enumerative.Composition
+import TauCeti.RingTheory.MvPolynomial.Symmetric.Elementary
 
 /-!
 # Compositional parking polynomials
@@ -51,6 +52,12 @@ structure `TauCeti.DyckArea n` of area sequences. The two carriers are identifie
   `TauCeti.MacdonaldParkingFunctions.parkingPolynomial_two`: the two polynomials of size two,
   `D_(1,1) = m_(2) + (1 + q) m_(1,1)` and `D_(2) = t m_(1,1)`, and their sum, the parking
   polynomial `m_(2) + (1 + q + t) m_(1,1)` of size two.
+* `TauCeti.MacdonaldParkingFunctions.compositionalParkingPolynomial_eq_sum_increasing`: `D_α`
+  may be computed with labels increasing in the columns instead of decreasing.
+* `TauCeti.MacdonaldParkingFunctions.compositionalParkingPolynomial_of_blocks_eq_one_two` and
+  `TauCeti.MacdonaldParkingFunctions.compositionalParkingPolynomial_of_blocks_eq_two_one`: the
+  values of `D_(1,2)` and `D_(2,1)`, which differ and so detect the order in which touch
+  compositions are read.
 
 ## References
 
@@ -159,6 +166,21 @@ theorem sum_compositionalParkingSymmetricFunction (n : ℕ) :
   refine stableSymmetricSubmodule_ext fun m => Subtype.ext ?_
   simp [map_sum, sum_compositionalParkingPolynomial]
 
+/-! ### Labels increasing in the columns -/
+
+/-- `D_α` in the convention of labels increasing in the columns: the words increase along successive
+North steps in one column, and `dinv` counts the attacks along which the labels increase. -/
+theorem compositionalParkingPolynomial_eq_sum_increasing (α : Composition n) (m : ℕ) :
+    compositionalParkingPolynomial α m = ∑ a : TauCeti.DyckArea n with a.touchComposition = α,
+      ∑ w : Fin n → Fin m with ∀ c ∈ columnSet a.toFin, w c.1 < w c.2,
+        C (q ^ #{e ∈ attackSet a.toFin | w e.1 < w e.2} * t ^ a.area) *
+          ∏ i, X (w i) := by
+  rw [compositionalParkingPolynomial_eq_sum_attackCharacteristic]
+  refine sum_congr rfl fun a _ ↦ ?_
+  rw [← sum_increasing_eq_attackCharacteristic, mul_sum]
+  refine sum_congr rfl fun w _ ↦ ?_
+  rw [mul_comm (q ^ _), C_mul, mul_assoc]
+
 /-! ### Small sizes -/
 
 /-- For `n = 0`, the empty path and the empty word give `D_α = 1`. -/
@@ -256,6 +278,106 @@ theorem parkingPolynomial_two (m : ℕ) :
     have h₁ := c.length_le
     have h₂ := c.length_pos_iff.mpr two_pos
     omega
+
+/-- If `a` is the only Dyck path with touch composition `α`, with attacks `E` and pairs of
+successive rows in the same column `K`, then `D_α` is the sum over the parking words of `a`. -/
+private theorem compositionalParkingPolynomial_eq_of_forall {α : Composition n}
+    (a : TauCeti.DyckArea n) (E K : Finset (Fin n × Fin n))
+    (ha : ∀ j, a j = 0 ↔ j.castSucc ∈ α.boundaries)
+    (hE : ∀ i j, (i, j) ∈ E ↔ (i < j ∧ a i = a j) ∨ (j < i ∧ a j = a i + 1))
+    (hK : ∀ i j, (i, j) ∈ K ↔ j.val = i.val + 1 ∧ a j = a i + 1)
+    (h : ∀ b : TauCeti.DyckArea n, (∀ j, b j = 0 ↔ j.castSucc ∈ α.boundaries) → b = a) (m : ℕ) :
+    compositionalParkingPolynomial α m = C (t ^ a.area) *
+      ∑ w : Fin n → Fin m with ∀ c ∈ K, w c.2 < w c.1, C (q ^ attackInv E w) * ∏ i, X (w i) := by
+  obtain rfl : attackSet a.toFin = E := by
+    ext ⟨i, j⟩
+    simp only [mem_attackSet, attack_iff, hE, TauCeti.DyckArea.val_toFin, Fin.ext_iff]
+  obtain rfl : columnSet a.toFin = K := by
+    ext ⟨i, j⟩
+    simp only [mem_columnSet, hK, TauCeti.DyckArea.val_toFin]
+  rw [compositionalParkingPolynomial_eq_sum_attackCharacteristic, ← attackCharacteristic_zero]
+  refine sum_eq_single_of_mem a ?_ fun b hb hne ↦ (hne ?_).elim
+  · simpa [TauCeti.DyckArea.touchComposition_eq_iff] using ha
+  · exact h b ((b.touchComposition_eq_iff).mp (mem_filter.mp hb).2)
+
+/-- The compositional parking polynomial `D_(1,2)`. Since `e₁ e₂ - e₃ = s_(2,1)` and
+`e₃ = s_(1,1,1)`, it is the Schur expansion `t s_(2,1) + q t s_(1,1,1)`. -/
+theorem compositionalParkingPolynomial_of_blocks_eq_one_two {α : Composition 3}
+    (hα : α.blocks = [1, 2]) (m : ℕ) :
+    compositionalParkingPolynomial α m =
+      C t * (esymm (Fin m) Coefficients 1 * esymm (Fin m) Coefficients 2 -
+        esymm (Fin m) Coefficients 3) + C (q * t) * esymm (Fin m) Coefficients 3 := by
+  obtain rfl : α = ⟨[1, 2], by decide, by decide⟩ := Composition.ext hα
+  let a : TauCeti.DyckArea 3 := ⟨![0, 0, 1], by decide, by decide⟩
+  let e : Fin 1 ⊕ Fin 2 ≃ Fin 3 := finSumFinEquiv.trans (Equiv.swap 1 2)
+  have ha : a.area = 1 := by simp [a, TauCeti.DyckArea.area_def, Fin.sum_univ_succ]
+  rw [compositionalParkingPolynomial_eq_of_forall a {(0, 1)} {(1, 2)}
+    (by decide) (by decide) (by decide) (fun b hb ↦ ?_), ha,
+    esymm_mul_esymm_eq_sum_strictMono _ _ 1 2 e,
+    esymm_eq_sum_strictMono_comp _ _ 3 (Equiv.swap 0 2)]
+  · simp only [sum_filter, mul_sum, ← sum_add_distrib, ← sum_sub_distrib]
+    refine sum_congr rfl fun w _ ↦ ?_
+    have hw₁ : StrictMono (w ∘ e ∘ Sum.inl) := Subsingleton.strictMono _
+    have hw₂ : StrictMono (w ∘ e ∘ Sum.inr) ↔ w 2 < w 1 := by
+      simp [Fin.strictMono_iff_lt_succ, show e (.inr 0) = 2 by decide,
+        show e (.inr 1) = 1 by decide]
+    have hw₃ : StrictMono (w ∘ Equiv.swap 0 2) ↔ w 2 < w 1 ∧ w 1 < w 0 := by
+      simp [Fin.strictMono_iff_lt_succ, Fin.forall_fin_succ, Equiv.swap_apply_def]
+    by_cases h : w 2 < w 1
+    · by_cases h' : w 1 < w 0
+      · simp [attackInv_def, filter_singleton, hw₁, hw₂, hw₃, h, h']
+        ring
+      · simp [attackInv_def, filter_singleton, hw₁, hw₂, hw₃, h, h']
+    · simp [hw₂, hw₃, h]
+  · have h₁ : b 1 = 0 := (hb 1).mpr (by decide)
+    have h₂ : b 2 ≠ 0 := fun h ↦ absurd ((hb 2).mp h) (by decide)
+    have h₂' := b.apply_le_apply_add_one (i := 1) (j := 2) rfl
+    ext j
+    fin_cases j
+    · simp [a]
+    · simp [a, h₁]
+    · simp [a] at h₂' ⊢
+      omega
+
+/-- The compositional parking polynomial `D_(2,1)`. Since `e₁ e₂ - e₃ = s_(2,1)` and
+`e₃ = s_(1,1,1)`, it is the Schur expansion `q t s_(2,1) + q² t s_(1,1,1)`. -/
+theorem compositionalParkingPolynomial_of_blocks_eq_two_one {α : Composition 3}
+    (hα : α.blocks = [2, 1]) (m : ℕ) :
+    compositionalParkingPolynomial α m =
+      C (q * t) * (esymm (Fin m) Coefficients 1 * esymm (Fin m) Coefficients 2 -
+        esymm (Fin m) Coefficients 3) + C (q ^ 2 * t) * esymm (Fin m) Coefficients 3 := by
+  obtain rfl : α = ⟨[2, 1], by decide, by decide⟩ := Composition.ext hα
+  let a : TauCeti.DyckArea 3 := ⟨![0, 1, 0], by decide, by decide⟩
+  let e : Fin 1 ⊕ Fin 2 ≃ Fin 3 := finSumFinEquiv.trans (Equiv.swap 0 2)
+  have ha : a.area = 1 := by simp [a, TauCeti.DyckArea.area_def, Fin.sum_univ_succ]
+  rw [compositionalParkingPolynomial_eq_of_forall a {(0, 2), (2, 1)} {(0, 1)}
+    (by decide) (by decide) (by decide) (fun b hb ↦ ?_), ha,
+    esymm_mul_esymm_eq_sum_strictMono _ _ 1 2 e,
+    esymm_eq_sum_strictMono_comp _ _ 3 (finRotate 3)]
+  · simp only [sum_filter, mul_sum, ← sum_add_distrib, ← sum_sub_distrib]
+    refine sum_congr rfl fun w _ ↦ ?_
+    have hw₁ : StrictMono (w ∘ e ∘ Sum.inl) := Subsingleton.strictMono _
+    have hw₂ : StrictMono (w ∘ e ∘ Sum.inr) ↔ w 1 < w 0 := by
+      simp [Fin.strictMono_iff_lt_succ, show e (.inr 0) = 1 by decide,
+        show e (.inr 1) = 0 by decide]
+    have hw₃ : StrictMono (w ∘ finRotate 3) ↔ w 1 < w 2 ∧ w 2 < w 0 := by
+      simp [Fin.strictMono_iff_lt_succ, Fin.forall_fin_succ]
+    by_cases h : w 1 < w 0
+    · by_cases h' : w 1 < w 2 <;> by_cases h'' : w 2 < w 0 <;>
+        first
+        | omega
+        | simp [attackInv_def, filter_insert, filter_singleton, hw₁, hw₂, hw₃, h, h', h'']; ring
+    · have h' : ¬(w 1 < w 2 ∧ w 2 < w 0) := fun h' ↦ h (h'.1.trans h'.2)
+      simp [hw₁, hw₂, hw₃, h, h']
+  · have h₁ : b 1 ≠ 0 := fun h ↦ absurd ((hb 1).mp h) (by decide)
+    have h₁' := b.apply_le 1
+    have h₂ : b 2 = 0 := (hb 2).mpr (by decide)
+    ext j
+    fin_cases j
+    · simp [a]
+    · simp [a] at h₁' ⊢
+      omega
+    · simp [a, h₂]
 
 end
 

@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.InnerProductSpace.Laplacian
 public import TauCeti.Analysis.SpecialFunctions.Bessel.Hankel
+import TauCeti.Analysis.Calculus.FDeriv.Norm
 import TauCeti.Analysis.Complex.SlitPlane
 import TauCeti.Analysis.InnerProductSpace.NormPow
 import TauCeti.Analysis.SpecialFunctions.Bessel.HalfOrder
@@ -106,12 +107,19 @@ theorem helmholtzKernel_of_ne_zero (k : ℝ) {x : V} (hx : x ≠ 0) :
       hankelH1 (besselIndex V) (k * ‖x‖) := by
   simp [helmholtzKernel, hx]
 
+/-- The fundamental solution is radial: `Φ_k(x)` depends only on `|x|`. -/
+theorem helmholtzKernel_eq_of_norm_eq (k : ℝ) {x y : V} (h : ‖x‖ = ‖y‖) :
+    helmholtzKernel V k x = helmholtzKernel V k y := by
+  rcases eq_or_ne x 0 with rfl | hx
+  · rw [norm_zero, eq_comm, norm_eq_zero] at h
+    rw [h]
+  · have hy : y ≠ 0 := norm_ne_zero_iff.1 (h ▸ norm_ne_zero_iff.2 hx)
+    rw [helmholtzKernel_of_ne_zero k hx, helmholtzKernel_of_ne_zero k hy, h]
+
 /-- The fundamental solution is even, since it depends only on `|x|`. -/
 @[simp]
-theorem helmholtzKernel_neg (k : ℝ) (x : V) : helmholtzKernel V k (-x) = helmholtzKernel V k x := by
-  rcases eq_or_ne x 0 with rfl | hx
-  · rw [neg_zero]
-  · rw [helmholtzKernel_of_ne_zero k (neg_ne_zero.2 hx), helmholtzKernel_of_ne_zero k hx, norm_neg]
+theorem helmholtzKernel_neg (k : ℝ) (x : V) : helmholtzKernel V k (-x) = helmholtzKernel V k x :=
+  helmholtzKernel_eq_of_norm_eq k (norm_neg x)
 
 /-- Away from the origin, `Φ_k(x)` is the constant `(i/4) (k/(2π))^ν` times `w(|x|)`, where
 `w(z) = z^{−ν} H⁽¹⁾_ν(kz)` is the radial profile. -/
@@ -180,6 +188,13 @@ theorem fderiv_helmholtzKernel_apply {k : ℝ} (hk : 0 < k) {x : V} (hx : x ≠ 
           hankelH1 (besselIndex V + 1) (k * ‖x‖)))) := by
   rw [(hasFDerivAt_helmholtzKernel hk hx).fderiv, ContinuousLinearMap.smulRight_apply,
     smul_apply, coe_innerSL_apply, smul_eq_mul, real_smul]
+
+/-- The outward radial derivative of the fundamental solution depends only on `|x|`:
+`∂_r Φ_k(x) = ∂_r Φ_k(y)` whenever `|x| = |y|`, for every real `k`. -/
+theorem fderiv_helmholtzKernel_inv_norm_smul_eq_of_norm_eq (k : ℝ) {x y : V} (h : ‖x‖ = ‖y‖) :
+    fderiv ℝ (helmholtzKernel V k) x (‖x‖⁻¹ • x) =
+      fderiv ℝ (helmholtzKernel V k) y (‖y‖⁻¹ • y) :=
+  fderiv_inv_norm_smul_eq_of_norm_eq (fun _ _ ↦ helmholtzKernel_eq_of_norm_eq k) h
 
 variable [FiniteDimensional ℝ V]
 

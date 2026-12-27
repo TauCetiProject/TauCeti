@@ -8,6 +8,7 @@ module
 public import Mathlib.Probability.Process.Predictable
 public import Mathlib.Probability.Process.Stopping
 public import Mathlib.MeasureTheory.Integral.Lebesgue.Basic
+public import Mathlib.Order.Disjointed
 import TauCeti.Probability.Process.Predictable.Basic
 import TauCeti.Topology.Order.WithTop
 
@@ -30,10 +31,13 @@ rays. On a second-countable linear order the open ray is in turn a countable uni
 `(q, ∞) × {ρ ≤ q}` (`MeasureTheory.exists_countable_stochIoo_top_eq_biUnion`). The projection on
 `Ω` of the graph of `τ`, possibly intersected with a set `B ⊆ ι × Ω`, is
 the event that `τ` is finite (and that `(τ ω, ω) ∈ B`); the graph of the restriction of `τ` to an
-event `A` (equal to `⊤` off `A`) is the part of the graph of `τ` over `A`. Two processes agree
-almost surely at `τ`, on the event that `τ` is finite, if and only if the set where they differ
-meets the graph of `τ` in an evanescent set
-(`MeasureTheory.measure_snd_image_stochGraph_inter_ne_eq_zero_iff`).
+event `A` (equal to `⊤` off `A`) is the part of the graph of `τ` over `A`. In particular the graphs
+of a sequence of random times can be made disjoint, without changing their union, by restricting
+each time to the event that it differs from the previous ones
+(`MeasureTheory.stochGraph_piecewise_top_eq_disjointed`,
+`MeasureTheory.exists_seq_pairwise_disjoint_stochGraph`). Two processes agree almost surely at `τ`,
+on the event that `τ` is finite, if and only if the set where they differ meets the graph of `τ` in
+an evanescent set (`MeasureTheory.measure_snd_image_stochGraph_inter_ne_eq_zero_iff`).
 
 For stopping times `σ` and `τ` on a raw filtration, the stochastic intervals `(σ,τ]`
 and `[0,τ]` are predictable. An event known at `σ` can also be imposed on `(σ,τ]`.
@@ -68,7 +72,7 @@ the statements and proofs are written from the mathematics.
 public section
 
 open MeasureTheory Set TopologicalSpace
-open scoped ENNReal
+open scoped ENNReal Function
 
 namespace MeasureTheory
 
@@ -168,6 +172,12 @@ theorem stochGraph_const (t : ι) :
   ext p
   simp
 
+/-- The graph of the infinite time is empty. -/
+@[simp]
+theorem stochGraph_top : stochGraph (fun _ : Ω ↦ (⊤ : WithTop ι)) = ∅ := by
+  ext p
+  simp
+
 /-- The graph of a random time is the closed stochastic interval from that time to itself. -/
 theorem stochGraph_eq_stochIcc [PartialOrder ι] (σ : Ω → WithTop ι) :
     stochGraph σ = stochIcc σ σ := by
@@ -224,6 +234,55 @@ theorem stochGraph_piecewise_top (τ : Ω → WithTop ι) (A : Set Ω) [Decidabl
     stochGraph (A.piecewise τ fun _ ↦ ⊤) = stochGraph τ ∩ univ ×ˢ A := by
   ext p
   by_cases hp : p.2 ∈ A <;> simp [hp]
+
+/-- Restrict the `k`-th random time of a family to the event that it differs from the `j`-th one for
+all `j < k`. The graph of this restriction is the `k`-th graph minus the `j`-th graphs for all
+`j < k`, that is, the `k`-th term of Mathlib's `disjointed`. These graphs are pairwise disjoint if
+the index set is linearly ordered (`disjoint_disjointed`). -/
+theorem stochGraph_piecewise_top_eq_disjointed {κ : Type*} [Preorder κ] [LocallyFiniteOrderBot κ]
+    (σ : κ → Ω → WithTop ι) (k : κ) [DecidablePred (· ∈ {ω | ∀ j < k, σ j ω ≠ σ k ω})] :
+    stochGraph ({ω | ∀ j < k, σ j ω ≠ σ k ω}.piecewise (σ k) fun _ ↦ ⊤) =
+      disjointed (fun j ↦ stochGraph (σ j)) k := by
+  rw [stochGraph_piecewise_top, disjointed_eq_inter_compl]
+  ext p
+  simp only [mem_inter_iff, mem_stochGraph, mem_prod, mem_univ, true_and, mem_ofPred_eq,
+    mem_iInter, mem_compl_iff]
+  exact and_congr_right fun hp ↦ forall₂_congr fun j _ ↦ by rw [hp, ne_comm]
+
+/-- Let `p` be a property of random times which holds for the infinite time. Then countably many
+times with the property `p` can be replaced by a sequence of times with the property `p` and the
+same union of graphs. The index set may be empty, in which case all the times of the sequence are
+infinite. -/
+theorem exists_seq_forall_iUnion_stochGraph_eq {κ : Type*} [Countable κ]
+    {p : (Ω → WithTop ι) → Prop} (htop : p fun _ ↦ ⊤) {T : κ → Ω → WithTop ι} (hT : ∀ k, p (T k)) :
+    ∃ S : ℕ → Ω → WithTop ι, (∀ n, p (S n)) ∧ ⋃ n, stochGraph (S n) = ⋃ k, stochGraph (T k) := by
+  -- The infinite time is added to the family since `κ` may be empty.
+  let U : Option κ → Ω → WithTop ι := fun o ↦ o.elim (fun _ ↦ ⊤) T
+  have hU (o) : p (U o) := by
+    cases o with
+    | none => exact htop
+    | some k => exact hT k
+  obtain ⟨f, hf⟩ := exists_surjective_nat (Option κ)
+  refine ⟨fun n ↦ U (f n), fun n ↦ hU _, ?_⟩
+  rw [hf.iUnion_comp fun o ↦ stochGraph (U o), iUnion_option]
+  simp [U]
+
+/-- Let `p` be a property of random times which holds for the infinite time and is preserved when
+each time of a sequence is restricted to the event that it differs from the previous ones. Then
+countably many times with the property `p` can be replaced by a sequence of times with the property
+`p`, with pairwise disjoint graphs and the same union of graphs. -/
+theorem exists_seq_pairwise_disjoint_stochGraph [DecidableEq ι] {κ : Type*} [Countable κ]
+    {p : (Ω → WithTop ι) → Prop} (htop : p fun _ ↦ ⊤)
+    (hp : ∀ σ : ℕ → Ω → WithTop ι, (∀ n, p (σ n)) →
+      ∀ n, p ({ω | ∀ k < n, σ k ω ≠ σ n ω}.piecewise (σ n) fun _ ↦ ⊤))
+    {T : κ → Ω → WithTop ι} (hT : ∀ k, p (T k)) :
+    ∃ S : ℕ → Ω → WithTop ι, (∀ n, p (S n)) ∧ Pairwise (Disjoint on fun n ↦ stochGraph (S n)) ∧
+      ⋃ n, stochGraph (S n) = ⋃ k, stochGraph (T k) := by
+  obtain ⟨U, hU, hUT⟩ := exists_seq_forall_iUnion_stochGraph_eq htop hT
+  refine ⟨_, hp U hU, ?_, ?_⟩
+  · simp only [stochGraph_piecewise_top_eq_disjointed U]
+    exact disjoint_disjointed _
+  · simp only [stochGraph_piecewise_top_eq_disjointed U, iUnion_disjointed, hUT]
 
 end Graph
 

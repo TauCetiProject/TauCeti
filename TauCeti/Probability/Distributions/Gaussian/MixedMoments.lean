@@ -5,11 +5,13 @@ Authors: Codex
 -/
 module
 
+public import Mathlib.Algebra.MvPolynomial.Eval
 public import Mathlib.Probability.Distributions.Gaussian.IsGaussianProcess.Def
 public import TauCeti.Probability.Distributions.Gaussian.Moments
 public import TauCeti.Probability.Distributions.Gaussian.Multivariate
 import Mathlib.Probability.Distributions.Gaussian.Fernique
 import Mathlib.Probability.Distributions.Gaussian.IsGaussianProcess.Basic
+import TauCeti.Data.Finsupp.Weight
 import TauCeti.MeasureTheory.Function.L1Space.Integrable
 import TauCeti.Probability.Distributions.Gaussian.Affine
 import TauCeti.Probability.Distributions.Gaussian.OrthogonalSplitting
@@ -25,8 +27,9 @@ For a multivariate Gaussian this gives the coordinate identity
 The linear-observable result is proved for Gaussian measures on real Banach spaces, then
 specialized to the multivariate law and to standard Gaussian inner-product observables (mean
 zero, `√(2 / π) ‖x‖` mean absolute value, `‖x‖²` second moment, `3 ‖x‖⁴` fourth moment, and
-finite `Lᵖ` membership). Finite products of affine linear observables are integrable. Polarizing
-the existing scalar fourth-moment formula avoids any invertibility requirement.
+finite `Lᵖ` membership). Finite products of affine linear observables are integrable, and so are
+polynomials in linear observables. Polarizing the existing scalar fourth-moment formula avoids any
+invertibility requirement.
 
 For a jointly Gaussian pair of real random variables it gives
 `E[(X - E X)² (Y - E Y)²] = Var X Var Y + 2 cov(X, Y)²`, so the centred squares have covariance
@@ -69,6 +72,18 @@ theorem integrable_clm_add_mul_prod (μ : Measure E) [IsGaussian μ] {ι 𝕜 : 
     Integrable (fun x ↦ (L₀ x + c₀) * ∏ i ∈ s, (L i x + c i)) μ := by
   simpa [Finset.prod_insertNone] using
     integrable_prod_clm μ s.insertNone (fun i ↦ i.elim L₀ L) (fun i ↦ i.elim c₀ c)
+
+/-- A polynomial in linear observables is integrable under a Gaussian measure, for real or complex
+observables. -/
+theorem integrable_eval_clm (μ : Measure E) [IsGaussian μ] {ι 𝕜 : Type*} [RCLike 𝕜]
+    (L : ι → E →L[ℝ] 𝕜) (P : MvPolynomial ι 𝕜) :
+    Integrable (fun x ↦ MvPolynomial.eval (fun i ↦ L i x) P) μ := by
+  induction P using MvPolynomial.induction_on' with
+  | monomial s c =>
+    simp only [MvPolynomial.eval_monomial, s.prod_pow_eq_prod_sigma]
+    simpa using (integrable_prod_clm μ (s.support.sigma fun i ↦ Finset.range (s i))
+      (fun a ↦ L a.1) 0).const_mul c
+  | add P Q hP hQ => simpa [Pi.add_def] using hP.add hQ
 
 variable [CompleteSpace E] [SecondCountableTopology E]
 

@@ -61,6 +61,14 @@ function divided by its parameter is completely monotone.
   remainder estimate for compact parameter families.
 * `TauCeti.abs_sub_taylorWithinEval_le`: a bound on the Taylor remainder when the next derivative
   is bounded, with the error proportional to `|x - x₀|^(n+1)`.
+* `TauCeti.norm_sub_taylorWithinEval_Icc_le`: if `f`, with values in a real normed space, is
+  `C^(n+1)` on `[a, b]` and its `(n+1)`st derivative within `[a, b]` has norm at most `C` there,
+  then for `x ∈ [a, b]` the Taylor polynomial of order `n` about `a` approximates `f x` with error
+  at most `C * (x - a)^(n+1) / (n+1)!`.
+* `TauCeti.norm_sub_sum_range_iteratedDerivWithin_Icc_le`: if `f`, with values in a real normed
+  space, is `C^n` on `[a, b]` and its `n`-th derivative within `[a, b]` has norm at most `C`
+  there, then for `x ∈ [a, b]` the Taylor terms of order below `n` at `a` approximate `f x` with
+  error at most `C * (x - a)^n / n!`, including the case `n = 0`.
 * `TauCeti.taylor_isBigO`: for `f` of class `C^(n+1)` within a convex set at `x₀` (not
   necessarily in the set), the Taylor remainder of order `n` is `O((x - x₀)^(n+1))` within the set.
 * `TauCeti.le_taylorWithinEval_of_neg_one_pow_mul_iteratedDerivWithin_nonneg`: if
@@ -158,6 +166,24 @@ theorem norm_sub_taylorWithinEval_Icc_le {E : Type*} [NormedAddCommGroup E]
       (Icc_mem_nhdsGE_of_mem hs))
     (by simp [g]) hB hbound (right_mem_Icc.2 hx.1)
   simpa [g, taylorWithinEval_self] using key
+
+/-- **Taylor's theorem on an interval, with the terms of order below `n`.** If `f`, with values in
+a real normed space, is `C^n` on `[a, b]` and its `n`-th derivative within `[a, b]` has norm at
+most `C` there, then for `x ∈ [a, b]` the Taylor terms of order below `n` at `a` approximate `f x`
+with error at most `C * (x - a)^n / n!`. This is `norm_sub_taylorWithinEval_Icc_le` written as a
+sum, and it includes the case `n = 0`. -/
+theorem norm_sub_sum_range_iteratedDerivWithin_Icc_le {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] {f : ℝ → E} {a b C x : ℝ} {n : ℕ}
+    (hf : ContDiffOn ℝ n f (Icc a b)) (hx : x ∈ Icc a b)
+    (hC : ∀ y ∈ Icc a b, ‖iteratedDerivWithin n f (Icc a b) y‖ ≤ C) :
+    ‖f x - ∑ k ∈ Finset.range n,
+      (x - a) ^ k • (k ! : ℝ)⁻¹ • iteratedDerivWithin k f (Icc a b) a‖ ≤
+        C * (x - a) ^ n / n ! := by
+  cases n with
+  | zero => simpa using hC x hx
+  | succ n =>
+    simpa only [taylor_within_apply, smul_smul, mul_comm] using
+      norm_sub_taylorWithinEval_Icc_le (by exact_mod_cast hf) hx hC
 
 /-- **Taylor's theorem with a big-O remainder.** If `f` is `C^(n+1)` within a convex set `s` at a
 point `x₀`, then `f x - taylorWithinEval f n s x₀ x = O((x - x₀)^(n+1))` as `x → x₀` within `s`.
@@ -365,7 +391,7 @@ theorem isBigO_sub_pow_smul_iteratedDeriv {Φ : ℝ → E} {m : ℕ}
       fun h ↦ ?_
     rw [hTa]
     abel
-  have ha := eq_zero_of_isBigO_sum_pow_smul (hlow.mono nhdsWithin_le_nhds)
+  have ha := eq_zero_of_isBigO_sum_pow_smul le_rfl (hlow.mono nhdsWithin_le_nhds)
   have hzero (h : ℝ) : ∑ k ∈ Finset.range m, h ^ k • a k = 0 :=
     Finset.sum_eq_zero fun k hk ↦ by rw [ha k (Finset.mem_range.1 hk), smul_zero]
   have ham : a m = (m ! : ℝ)⁻¹ • iteratedDeriv m Φ 0 := by

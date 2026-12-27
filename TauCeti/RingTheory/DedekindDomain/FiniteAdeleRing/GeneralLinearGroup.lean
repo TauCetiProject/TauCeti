@@ -14,6 +14,7 @@ public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.LocalUnits
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.MulIndicator
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Place
 import Mathlib.Topology.Algebra.Group.Matrix
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
 import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.Basic
 
 /-!
@@ -58,6 +59,8 @@ trivial at complementary sets of places
   `GL_n(𝔸ᶠ)`, are determined by their components.
 * `IsDedekindDomain.FiniteAdeleRing.mulVec_apply_apply`: the component at `u` of `M z` is
   computed from the components of `M` and `z` at `u`.
+* `IsDedekindDomain.FiniteAdeleRing.map_proj_map_algebraMap`: the component at `v` of a rational
+  matrix in `GL_n(𝔸ᶠ)` is its entrywise image in `GL_n(K_v)`.
 * `IsDedekindDomain.FiniteAdeleRing.map_proj_ofAdicCompletionGL_self`,
   `IsDedekindDomain.FiniteAdeleRing.map_proj_ofAdicCompletionGL_of_ne`: the components of
   `ofAdicCompletionGL K v g`.
@@ -148,6 +151,15 @@ theorem apply_eq_map_proj_apply (M : GL ι (FiniteAdeleRing R K)) (v : HeightOne
       (GeneralLinearGroup.map (proj K v : _ →+* v.adicCompletion K) M :
         Matrix ι ι (v.adicCompletion K)) i j := by
   simp only [GeneralLinearGroup.map_apply, RingHom.coe_coe, proj_apply]
+
+/-- The local component at `v` of a rational matrix `γ ∈ GL_ι(K)`, viewed in `GL_ι(𝔸_{K,f})` through
+the diagonal embedding, is the entrywise image of `γ` in `GL_ι(K_v)`. -/
+@[simp]
+theorem map_proj_map_algebraMap (γ : GL ι K) (v : HeightOneSpectrum R) :
+    Matrix.GeneralLinearGroup.map (proj K v : FiniteAdeleRing R K →+* v.adicCompletion K)
+        (Matrix.GeneralLinearGroup.map (algebraMap K (FiniteAdeleRing R K)) γ) =
+      Matrix.GeneralLinearGroup.map (algebraMap K (v.adicCompletion K)) γ :=
+  Matrix.GeneralLinearGroup.map_algHom_map_algebraMap (proj K v).toAlgHom γ
 
 /-- Two elements of `GL_n(𝔸ᶠ)` **commute when their components commute at every place**. -/
 theorem commute_of_forall_commute_map_proj {x y : GL ι (FiniteAdeleRing R K)}

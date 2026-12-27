@@ -163,8 +163,8 @@ theorem of_laurentQExpansion_vadd_mem_lattice (hh : 0 < h) (hfper : Periodic (f 
     (hf : MeromorphicAt (cuspFunction h f) 0) (x : ℝ)
     (ha : of ℂ (laurentQExpansion h f) ∈ lattice ℂ ℂ a) :
     of ℂ (laurentQExpansion h fun τ ↦ f (x +ᵥ τ)) ∈ lattice ℂ ℂ a := by
-  rw [laurentQExpansion_vadd hh hfper hf x, ← rescaleHahn_of]
-  exact rescaleHahn_mem_lattice _ ha
+  rw [laurentQExpansion_vadd hh hfper hf x, ← rescale_of]
+  exact (rescale_mem_lattice_iff _ _ a).mpr ha
 
 /-- **Translation rescales the principal jet** by `𝕢 h x`. -/
 theorem principalJet_vadd (hh : 0 < h) (hfper : Periodic (f ∘ ofComplex) h)
@@ -172,14 +172,14 @@ theorem principalJet_vadd (hh : 0 < h) (hfper : Periodic (f ∘ ofComplex) h)
     (ha : of ℂ (laurentQExpansion h f) ∈ lattice ℂ ℂ a) :
     principalJet h a (fun τ ↦ f (x +ᵥ τ))
         (of_laurentQExpansion_vadd_mem_lattice hh hfper hf x ha) =
-      latticeQuotientRescale (Units.mk0 (Periodic.qParam h x) (Periodic.qParam_ne_zero _)) a 1
+      latticeQuotientRescale ℂ (Units.mk0 (Periodic.qParam h x) (Periodic.qParam_ne_zero _)) a 1
         (principalJet h a f ha) := by
   rw [principalJet, principalJet, latticeQuotientRescale_mk]
   congr 1
   apply Subtype.ext
   change of ℂ (laurentQExpansion h fun τ ↦ f (x +ᵥ τ)) =
-    rescaleHahn _ (of ℂ (laurentQExpansion h f))
-  rw [rescaleHahn_of, laurentQExpansion_vadd hh hfper hf x]
+    _root_.HahnModule.rescale ℂ _ (of ℂ (laurentQExpansion h f))
+  rw [rescale_of, laurentQExpansion_vadd hh hfper hf x]
 
 /-- Refining the period from `h` to `d h` moves the pole bound from `a` to `d a`. -/
 theorem of_laurentQExpansion_pnat_mul_mem_lattice (hfper : Periodic (f ∘ ofComplex) h)
