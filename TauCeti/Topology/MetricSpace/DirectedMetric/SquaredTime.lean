@@ -17,7 +17,7 @@ cross term in the square of their sum. A backward step contributes `⊥`.
 
 public section
 
-namespace TauCeti
+namespace Real
 
 /-- Squared elapsed time, with backwards travel assigned minus infinity. -/
 noncomputable def squaredTime (s t : ℝ) : EReal :=
@@ -37,8 +37,14 @@ variable {s t : ℝ}
 @[simp] theorem squaredTime_of_gt (h : t < s) : squaredTime s t = ⊥ := by
   rw [squaredTime_def, ite_eq_right h.not_ge]
 
+end Real
+
+namespace TauCeti
+
+open Real
+
 /-- Squared elapsed time is a negative directed metric on the real line. -/
-theorem isNegativeDirectedMetric_squaredTime : IsNegativeDirectedMetric squaredTime where
+theorem isNegativeDirectedMetric_squaredTime : IsNegativeDirectedMetric Real.squaredTime where
   self s := by simp
   ne_top s t := by
     rcases le_or_gt s t with h | h
@@ -51,7 +57,8 @@ theorem isNegativeDirectedMetric_squaredTime : IsNegativeDirectedMetric squaredT
     · rcases le_or_gt r t with k | k
       · rw [squaredTime_of_le h, squaredTime_of_le k, squaredTime_of_le (h.trans k),
           ← EReal.coe_add, EReal.coe_le_coe_iff]
-        nlinarith [mul_nonneg (sub_nonneg.mpr h) (sub_nonneg.mpr k)]
+        simpa only [sub_add_sub_cancel'] using
+          pow_add_pow_le (n := 2) (sub_nonneg.mpr h) (sub_nonneg.mpr k) (by decide)
       · simp [k]
     · simp [h]
 
