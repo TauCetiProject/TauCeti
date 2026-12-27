@@ -144,7 +144,8 @@ theorem exists_eqOn_sum_smul_of_derivWronskian_ne_zero
 
 /-- On some positive ball within an adapted basis's disc, all constant basis combinations satisfy
 the associated Wronskian equation off the centre. -/
-theorem AdaptedBasis.exists_ball_iteratedDeriv_sum_smul_add_sum_wronskianMonicCoefficient_mul_eq_zero
+theorem
+    AdaptedBasis.exists_ball_iteratedDeriv_sum_smul_add_sum_wronskianMonicCoefficient_mul_eq_zero
     {s : ℕ} (B : AdaptedBasis s) :
     ∃ r : ℝ, 0 < r ∧ r ≤ B.radius ∧
       ∀ c : Fin s → ℂ, ∀ z ∈ Metric.ball B.center r \ {B.center},
@@ -321,7 +322,8 @@ theorem eventually_pow_mul_wronskianMonicCoefficient_eq_regularizedMonicCoeffici
     (analyticAt_det_regularizedWronskianMatrix B).continuousAt.eventually_ne
       (det_regularizedWronskianMatrix_center_ne_zero B)
   filter_upwards [
-    (eventually_pow_mul_wronskianCramerNumerator_eq_pow_mul_regularizedCramerNumerator B j).filter_mono nhdsWithin_le_nhds,
+    (eventually_pow_mul_wronskianCramerNumerator_eq_pow_mul_regularizedCramerNumerator
+      B j).filter_mono nhdsWithin_le_nhds,
     (eventually_pow_mul_derivWronskian_eq_pow_mul_det B).filter_mono nhdsWithin_le_nhds,
     eventually_derivWronskian_ne_zero B,
     hR.filter_mono nhdsWithin_le_nhds, self_mem_nhdsWithin] with z hc hw hW hRz hz
@@ -462,7 +464,8 @@ theorem all_wronskianMonicCoefficient_analyticAt_iff {s : ℕ} (B : AdaptedBasis
       simpa only [Pi.div_apply] using (wronskianMonicCoefficient_apply B.basis j z).symm
 
 /-- All coefficient germs have nonnegative order exactly for consecutive adapted orders. -/
-theorem forall_meromorphicOrderAt_wronskianMonicCoefficient_nonneg_iff {s : ℕ} (B : AdaptedBasis s) :
+theorem forall_meromorphicOrderAt_wronskianMonicCoefficient_nonneg_iff
+    {s : ℕ} (B : AdaptedBasis s) :
     (∀ j, 0 ≤ meromorphicOrderAt (wronskianMonicCoefficient B.basis j) B.center) ↔
       ∀ i, B.order i = i := by
   constructor
@@ -550,7 +553,8 @@ theorem forall_wronskianMonicCoefficient_removable_iff_derivWronskian_ne_zero {s
   · intro hall
     rcases s with _ | n
     · simp
-    · exact derivWronskian_ne_zero_of_forall_wronskianMonicCoefficient_removable f center hf hpunct hall
+    · exact derivWronskian_ne_zero_of_forall_wronskianMonicCoefficient_removable
+        f center hf hpunct hall
   · intro hW j
     refine ⟨wronskianMonicCoefficient f j,
       TauCeti.analyticAt_wronskianMonicCoefficient hf j hW, Filter.EventuallyEq.rfl⟩

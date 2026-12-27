@@ -110,7 +110,8 @@ theorem leadingCoefficient_def (i : Fin s) :
   by rw [leadingCoefficient]
 
 @[simp] theorem leadingCoefficient_ne_zero (i : Fin s) : B.leadingCoefficient i ≠ 0 := by
-  exact div_ne_zero (B.iteratedDeriv_order_ne_zero i) (by exact_mod_cast Nat.factorial_ne_zero (B.order i))
+  exact div_ne_zero (B.iteratedDeriv_order_ne_zero i)
+    (by exact_mod_cast Nat.factorial_ne_zero (B.order i))
 
 /-- The analytic unit left after removing the exact leading power of a basis vector. -/
 noncomputable def leadingFactor (i : Fin s) : ℂ → ℂ :=
@@ -441,7 +442,8 @@ theorem analyticAt_regularizedCramerNumerator {s : ℕ} (B : AdaptedBasis s)
   AnalyticAt.matrix_det (analyticAt_regularizedCramerMatrix B j)
 
 /-- Determinant factorization for the Cramer numerator. -/
-theorem eventually_pow_mul_wronskianCramerNumerator_eq_pow_mul_regularizedCramerNumerator {s : ℕ} (B : AdaptedBasis s)
+theorem eventually_pow_mul_wronskianCramerNumerator_eq_pow_mul_regularizedCramerNumerator
+    {s : ℕ} (B : AdaptedBasis s)
     (j : Fin s) :
     ∀ᶠ z in nhds B.center,
       (z - B.center) ^ cramerColumnOrder j * wronskianCramerNumerator B.basis j z =
@@ -490,7 +492,8 @@ theorem eventually_derivWronskian_ne_zero {s : ℕ} (B : AdaptedBasis s) :
   have hR : ∀ᶠ z in nhds B.center, (regularizedWronskianMatrix B z).det ≠ 0 :=
     (analyticAt_det_regularizedWronskianMatrix B).continuousAt.eventually_ne
       (det_regularizedWronskianMatrix_center_ne_zero B)
-  filter_upwards [(eventually_pow_mul_derivWronskian_eq_pow_mul_det B).filter_mono nhdsWithin_le_nhds,
+  filter_upwards [
+    (eventually_pow_mul_derivWronskian_eq_pow_mul_det B).filter_mono nhdsWithin_le_nhds,
     hR.filter_mono nhdsWithin_le_nhds, self_mem_nhdsWithin] with z hfactor hRz hz
   intro hzero
   have ht : z - B.center ≠ 0 := sub_ne_zero.mpr hz
