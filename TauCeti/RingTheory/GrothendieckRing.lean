@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Ring.Hom.Defs
 public import Mathlib.GroupTheory.MonoidLocalization.GrothendieckGroup
 public import Mathlib.GroupTheory.MonoidLocalization.Lemmas
 public import Mathlib.Tactic.Abel
+public import TauCeti.GroupTheory.MonoidLocalization.GrothendieckGroup
 
 /-!
 # The Grothendieck ring of a semiring
@@ -100,13 +101,10 @@ theorem addEquivInt_symm_natCast (e : M ≃+ ℕ) (n : ℕ) :
 theorem lift_comp_of (f : M →+ G) : (lift f).comp (of : M →+ _) = f :=
   lift_symm_apply (lift f) ▸ lift.symm_apply_apply f
 
--- Not `@[simp]`: the simp normal form of `of a` is `AddLocalization.addMonoidOf ⊤ a`, because
--- `AddSubmonoid.LocalizationMap.toAddMonoidHom_apply` is a `simp` lemma and `of` is the
--- `AddMonoidHom` attached to that localization map. The same applies to the other characteristic
--- equations below, which are therefore stated for `rw` rather than for `simp`.
-/-- The extension of `f` agrees with `f` on the image of the monoid. -/
-theorem lift_apply_of (f : M →+ G) (a : M) : lift f (of a) = f a :=
-  DFunLike.congr_fun (lift_comp_of f) a
+-- The characteristic equations below are not `@[simp]`: the simp normal form of `of a` is
+-- `AddLocalization.addMonoidOf ⊤ a`, because `AddSubmonoid.LocalizationMap.toAddMonoidHom_apply`
+-- is a `simp` lemma and `of` is the `AddMonoidHom` attached to that localization map. They are
+-- therefore stated for `rw` rather than for `simp`.
 
 /-- Two additive maps out of the Grothendieck group agree as soon as they agree on the image of
 the monoid. -/
@@ -152,7 +150,7 @@ noncomputable def prodEquiv :
     ((lift ((of : M × N →+ _).comp (AddMonoidHom.inl M N))).coprod
       (lift ((of : M × N →+ _).comp (AddMonoidHom.inr M N))))
     (addHom_ext fun a ↦ by
-      simp only [AddMonoidHom.comp_apply, AddMonoidHom.id_apply, lift_apply_of,
+      simp only [AddMonoidHom.comp_apply, AddMonoidHom.id_apply, lift_of,
         AddMonoidHom.coe_prodMap, Prod.map_fst, Prod.map_snd, AddMonoidHom.coprod_apply,
         AddMonoidHom.inl_apply, AddMonoidHom.inr_apply]
       rw [← map_add, Prod.mk_add_mk, add_zero, zero_add])
@@ -160,16 +158,16 @@ noncomputable def prodEquiv :
       obtain ⟨a, a', rfl⟩ := exists_eq_sub_of x
       obtain ⟨b, b', rfl⟩ := exists_eq_sub_of y
       simp only [AddMonoidHom.comp_apply, AddMonoidHom.id_apply, AddMonoidHom.coprod_apply,
-        map_sub, map_add, lift_apply_of, AddMonoidHom.inl_apply, AddMonoidHom.inr_apply,
+        map_sub, map_add, lift_of, AddMonoidHom.inl_apply, AddMonoidHom.inr_apply,
         AddMonoidHom.coe_prodMap, Prod.map_apply, map_zero, Prod.mk_sub_mk, Prod.mk_add_mk,
         sub_self, add_zero, zero_add])
 
--- Not `@[simp]`, like `Algebra.GrothendieckAddGroup.lift_apply_of`: the simp normal form of
+-- Not `@[simp]`, like `Algebra.GrothendieckAddGroup.lift_of`: the simp normal form of
 -- `of a` is `AddLocalization.addMonoidOf ⊤ a`, so these left-hand sides are not in simp normal
 -- form.
 /-- `Algebra.GrothendieckAddGroup.prodEquiv` sends `of (a, b)` to `(of a, of b)`. -/
 theorem prodEquiv_of (a : M) (b : N) : prodEquiv (of (a, b)) = (of a, of b) := by
-  simp only [prodEquiv, AddMonoidHom.toAddEquiv_apply, lift_apply_of, AddMonoidHom.coe_prodMap,
+  simp only [prodEquiv, AddMonoidHom.toAddEquiv_apply, lift_of, AddMonoidHom.coe_prodMap,
     Prod.map_apply]
 
 /-- The inverse of `Algebra.GrothendieckAddGroup.prodEquiv` sends `(of a, of b)` to
@@ -240,8 +238,8 @@ noncomputable instance instMul : Mul (GrothendieckAddGroup S) :=
 /-- The canonical map into the Grothendieck ring is multiplicative. -/
 theorem of_mul_of (a b : S) : (of a : GrothendieckAddGroup S) * of b = of (a * b) :=
   -- By the definition of `instMul`, `of a * of b` is the double extension evaluated at `of a`
-  -- and `of b`; `lift_apply_of` evaluates the outer and then the inner extension.
-  (DFunLike.congr_fun (lift_apply_of _ a) (of b)).trans (lift_apply_of _ b)
+  -- and `of b`; `lift_of` evaluates the outer and then the inner extension.
+  (DFunLike.congr_fun (lift_of _ a) (of b)).trans (lift_of _ b)
 
 /-- The Grothendieck group of a non-unital non-associative semiring is a non-unital
 non-associative ring for the induced multiplication. -/
@@ -340,20 +338,20 @@ ring extends uniquely to the Grothendieck ring of `S`. -/
 noncomputable def liftRingHom : (S →+* R) ≃ (GrothendieckAddGroup S →+* R) where
   toFun f :=
     { __ := lift f.toAddMonoidHom
-      map_one' := by rw [one_def]; exact (lift_apply_of _ _).trans f.map_one
+      map_one' := by rw [one_def]; exact (lift_of _ _).trans f.map_one
       map_mul' x y := by
         obtain ⟨a, b, rfl⟩ := exists_eq_sub_of x
         obtain ⟨c, d, rfl⟩ := exists_eq_sub_of y
         simp only [sub_mul, mul_sub, of_mul_of, AddMonoidHom.toFun_eq_coe, map_sub,
-          lift_apply_of, RingHom.toAddMonoidHom_eq_coe, AddMonoidHom.coe_ofClass, map_mul] }
+          lift_of, RingHom.toAddMonoidHom_eq_coe, AddMonoidHom.coe_ofClass, map_mul] }
   invFun F := F.comp ofRingHom
-  left_inv f := RingHom.ext fun a => lift_apply_of f.toAddMonoidHom a
-  right_inv F := ringHom_ext fun a => lift_apply_of (F.comp ofRingHom).toAddMonoidHom a
+  left_inv f := RingHom.ext fun a => lift_of f.toAddMonoidHom a
+  right_inv F := ringHom_ext fun a => lift_of (F.comp ofRingHom).toAddMonoidHom a
 
 /-- The ring-homomorphism extension evaluates to the original semiring homomorphism on each
 generator. -/
 theorem liftRingHom_apply_of (f : S →+* R) (a : S) : liftRingHom f (of a) = f a :=
-  lift_apply_of f.toAddMonoidHom a
+  lift_of f.toAddMonoidHom a
 
 /-- The inverse universal-property equivalence restricts a ring homomorphism along
 `ofRingHom`. -/

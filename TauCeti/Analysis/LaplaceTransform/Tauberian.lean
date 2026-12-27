@@ -11,7 +11,7 @@ import Mathlib.MeasureTheory.Function.Holder
 import Mathlib.MeasureTheory.Integral.IntegralEqImproper
 import TauCeti.Analysis.LaplaceTransform.ExponentialDensity
 import TauCeti.Analysis.LaplaceTransform.Real
-import TauCeti.Analysis.Normed.Operator.Dense
+import TauCeti.Analysis.Normed.Operator.Dense.Basic
 import TauCeti.Analysis.SpecialFunctions.ImproperIntegrals
 import TauCeti.Analysis.SpecificLimits.Cesaro.Integral
 import TauCeti.MeasureTheory.Integral.Bochner.Set

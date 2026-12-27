@@ -44,6 +44,7 @@ In the namespace `TauCeti.Manifold.ContMDiffNondegenerateMetric`:
 * `IsLocalIsometry.mfderiv_apply_mpullback`: the differential cancels the pullback of a vector
   field.
 * `IsLocalIsometry.id` and `IsLocalIsometry.comp`: the identity and composites.
+* `IsLocalIsometry.contMDiff_mpullback`: pullbacks of smooth vector fields are smooth.
 * `isLocalIsometry_ofRiemannianBundle_iff`: for Riemannian metrics, local isometries are the local
   Riemannian isometries.
 * `IsLocalIsometry.koszul_mpullback`: the Koszul expression is natural under local isometries.
@@ -183,6 +184,11 @@ theorem mdifferentiableAt_mpullback [CompleteSpace E] (hf : g.IsLocalIsometry g'
     (hY : MDiffAt (T% Y) (f x)) :
     MDiffAt (T% (mpullback I J f Y)) x :=
   hY.mpullback_vectorField hf.contMDiff.contMDiffAt (hf.isInvertible_mfderiv x) (by simp)
+
+/-- Pulling back a smooth vector field along a local isometry gives a smooth vector field. -/
+theorem contMDiff_mpullback [CompleteSpace E] (hf : g.IsLocalIsometry g' f)
+    (hY : CMDiff ∞ (T% Y)) : CMDiff ∞ (T% (mpullback I J f Y)) :=
+  hY.mpullback_vectorField hf.contMDiff hf.isInvertible_mfderiv (by simp)
 
 /-- **Naturality of the Koszul expression.** The Koszul expression of `g` on the pullbacks of three
 vector fields along a local isometry `f` is the Koszul expression of `g'` on the fields themselves,

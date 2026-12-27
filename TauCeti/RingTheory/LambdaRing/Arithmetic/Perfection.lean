@@ -144,19 +144,12 @@ theorem adamsEquiv_symm_mul_adams (m k : ℕ+) (a : A) :
     adams_adamsEquiv_symm]
 
 /-- The inverse `ψ_n⁻¹` of an Adams operation of a perfect `Λ`-structure is a `Λ`-map. -/
-def adamsInvHom (n : ℕ+) : ArithmeticLambdaHom Λ Λ where
-  __ := ((h.adamsEquiv n).symm : A →+* A)
-  map_coaction' a := by
-    -- write `a = ψ_n c` and use that `ψ_n` is a `Λ`-map
-    obtain ⟨c, rfl⟩ := (h n).2 a
-    have hc : ((h.adamsEquiv n).symm : A →+* A).comp (Λ.adams n) = RingHom.id A :=
-      RingHom.ext (h.adamsEquiv_symm_adams n)
-    rw [map_coaction_adams, hc, BigWittVector.map_id]
-    simp
+def adamsInvHom (n : ℕ+) : ArithmeticLambdaHom Λ Λ :=
+  (Λ.adamsHom n).inverse (h.adamsEquiv n) fun a ↦ by simp
 
 @[simp]
 theorem coe_adamsInvHom (n : ℕ+) : ⇑(h.adamsInvHom n) = (h.adamsEquiv n).symm :=
-  (rfl)
+  ArithmeticLambdaHom.coe_inverse _ _ _
 
 end IsPerfect
 
