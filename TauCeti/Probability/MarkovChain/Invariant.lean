@@ -304,14 +304,19 @@ theorem ae_reaches_cycleStep [Countable α] (κ : Kernel α α) [IsMarkovKernel 
   rw [← cycleOccupation_singleton_eq_zero_of_not_reaches hxy, cycleOccupation_eq_sum_cycleStep]
   exact Measure.le_sum (cycleStep κ x) n {y}
 
-private theorem cycleStep_zero (κ : Kernel α α) [IsMarkovKernel κ] (x : α) :
+/-- At time `0` the chain started at `x` is at `x` and has not yet returned, so `cycleStep κ x 0`
+is the point mass at `x`. -/
+@[simp]
+theorem cycleStep_zero (κ : Kernel α α) [IsMarkovKernel κ] (x : α) :
     cycleStep κ x 0 = Measure.dirac x := by
   have hu : {w : ℕ → α | (0 : WithTop ℕ) < Function.hittingAfter w {x} 1} = Set.univ :=
     Set.eq_univ_of_forall fun w =>
       (by decide : (0 : WithTop ℕ) < 1).trans_le (Function.start_le_hittingAfter _ _ _)
   simp [cycleStep, hu]
 
-private theorem cycleStep_succ_singleton_self [MeasurableSingletonClass α] (κ : Kernel α α)
+/-- After time `0` the law of `X_n` on `{n < T_x⁺}` gives no mass to `x`: a visit to `x` at a
+positive time `n` forces `T_x⁺ ≤ n`. -/
+theorem cycleStep_succ_singleton_self [MeasurableSingletonClass α] (κ : Kernel α α)
     [IsMarkovKernel κ] (x : α) (n : ℕ) :
     cycleStep κ x (n + 1) {x} = 0 := by
   rw [cycleStep, Measure.map_apply (measurable_pi_apply (n + 1)) (measurableSet_singleton x),
@@ -408,7 +413,7 @@ private theorem comp_cycleStep [MeasurableSingletonClass α] (κ : Kernel α α)
 
 /-- Splitting `{n < T_x⁺}` into `{n + 1 < T_x⁺}` and `{T_x⁺ = n + 1}` decomposes one `κ`-step from
 `cycleStep κ x n` into `cycleStep κ x (n + 1)` plus the return mass at `x`. -/
-private theorem comp_cycleStep_eq [MeasurableSingletonClass α] (κ : Kernel α α) [IsMarkovKernel κ]
+theorem comp_cycleStep_eq [MeasurableSingletonClass α] (κ : Kernel α α) [IsMarkovKernel κ]
     (x : α) (n : ℕ) :
     κ ∘ₘ cycleStep κ x n =
       cycleStep κ x (n + 1) +
