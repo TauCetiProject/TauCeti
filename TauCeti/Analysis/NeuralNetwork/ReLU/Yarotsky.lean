@@ -181,15 +181,16 @@ private theorem reluNetRealizes_sub_tent_div_tent (c : ℝ) :
   have h := (((reluNetRealizes_affine 1 (1 : Matrix (Fin 1) (Fin 1) ℝ) 0).parallel
     (reluNetComputes_iff_reluNetRealizes.1 reluNetComputes_tent)).affine_comp two_ne_zero
       !![1, -1 / c; 0, 1] 0).congr_widths (d' := ![2, 5, 2]) rfl fun i ↦ by fin_cases i <;> rfl
+  -- The appended vectors have length one, so `Fin.append` is a vector with two entries.
+  have happ (u v : Fin 1 → ℝ) : Fin.append u v = ![u 0, v 0] :=
+    funext (Fin.forall_fin_two.2
+      ⟨by simp [Fin.append_left_eq_cons], by simp [Fin.append_left_eq_cons]⟩)
+  have hW (a y : ℝ) : !![1, -1 / c; 0, 1] *ᵥ ![a, y] = ![a - y / c, y] := by
+    have hy : a + -1 / c * y = a - y / c := by ring
+    simpa [-mulVec_cons] using hy
   convert h using 1
-  funext z i
-  fin_cases i
-  · simp only [Fin.zero_eta, cons_val_zero, one_mulVec, add_zero, cons_mulVec, cons_dotProduct,
-      one_mul, dotProduct_of_isEmpty, empty_mulVec, Pi.add_apply, Pi.zero_apply]
-    change z 0 - tent (z 1) / c = z 0 + -1 / c * tent (z 1)
-    ring
-  · simp [Fin.append]
-    rfl
+  funext z
+  simp [happ, hW]
 
 /-- The pair `(yarotskyApprox m x, tent^[m] x)` is realized by a ReLU network of depth `m + 1`
 whose hidden layers all have width `5`. -/
