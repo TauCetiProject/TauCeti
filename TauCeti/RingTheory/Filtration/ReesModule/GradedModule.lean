@@ -32,7 +32,7 @@ each `F.N n` into `G.N n` preserves this grading.
 
 * `Ideal.Filtration.submoduleGrade F n`: the degree-`n` piece of the Rees module.
 * `Ideal.Filtration.submoduleGradeEquiv F n`: the degree-`n` piece is isomorphic to `F.N n`.
-* `Ideal.Filtration.directSumEquiv F`: the Rees module is isomorphic to `⨁ₙ F.N n`.
+* `Ideal.Filtration.directSumEquivSubmodule F`: the Rees module is isomorphic to `⨁ₙ F.N n`.
 
 ## Main results
 
@@ -146,33 +146,33 @@ private theorem bijective_toModule_submoduleSingle :
 
 /-- The Rees module of `F` is the direct sum of the steps of `F`: a family `(mₙ)` with
 `mₙ ∈ F.N n` corresponds to the Rees polynomial `∑ mₙ tⁿ`. -/
-noncomputable def directSumEquiv : (⨁ n, F.N n) ≃ₗ[R] F.submodule :=
+noncomputable def directSumEquivSubmodule : (⨁ n, F.N n) ≃ₗ[R] F.submodule :=
   LinearEquiv.ofBijective _ F.bijective_toModule_submoduleSingle
 
 /-- The identification of `⨁ₙ F.N n` with the Rees module sends the summand `m ∈ F.N n` to the
 monomial `m tⁿ`. -/
 @[simp]
-theorem directSumEquiv_lof (n : ℕ) (m : F.N n) :
-    F.directSumEquiv (lof R ℕ (fun n ↦ F.N n) n m) = F.submoduleSingle n m := by
-  rw [directSumEquiv, LinearEquiv.ofBijective_apply, toModule_lof]
+theorem directSumEquivSubmodule_lof (n : ℕ) (m : F.N n) :
+    F.directSumEquivSubmodule (lof R ℕ (fun n ↦ F.N n) n m) = F.submoduleSingle n m := by
+  rw [directSumEquivSubmodule, LinearEquiv.ofBijective_apply, toModule_lof]
 
 /-- The degree-`n` coefficient of the Rees polynomial `∑ₖ yₖ tᵏ` is `yₙ`. -/
 @[simp]
-theorem submoduleCoeff_directSumEquiv (n : ℕ) (y : ⨁ n, F.N n) :
-    F.submoduleCoeff n (F.directSumEquiv y) = y n := by
-  rw [directSumEquiv, LinearEquiv.ofBijective_apply, ← LinearMap.comp_apply,
+theorem submoduleCoeff_directSumEquivSubmodule (n : ℕ) (y : ⨁ n, F.N n) :
+    F.submoduleCoeff n (F.directSumEquivSubmodule y) = y n := by
+  rw [directSumEquivSubmodule, LinearEquiv.ofBijective_apply, ← LinearMap.comp_apply,
     submoduleCoeff_comp_toModule, ← apply_eq_component]
 
 /-- The inverse identification of the Rees module with `⨁ₙ F.N n` takes the coefficients. -/
 @[simp]
-theorem directSumEquiv_symm_apply (x : F.submodule) (n : ℕ) :
-    F.directSumEquiv.symm x n = F.submoduleCoeff n x := by
-  rw [← submoduleCoeff_directSumEquiv, LinearEquiv.apply_symm_apply]
+theorem directSumEquivSubmodule_symm_apply (x : F.submodule) (n : ℕ) :
+    F.directSumEquivSubmodule.symm x n = F.submoduleCoeff n x := by
+  rw [← submoduleCoeff_directSumEquivSubmodule, LinearEquiv.apply_symm_apply]
 
 /-- The Rees module of `F` is the internal direct sum of its graded pieces. -/
 theorem isInternal_submoduleGrade : DirectSum.IsInternal F.submoduleGrade :=
-  TauCeti.DirectSum.isInternal_of_lof F.submoduleGradeEquiv F.directSumEquiv fun n m ↦ by
-    rw [directSumEquiv_lof, coe_submoduleGradeEquiv]
+  TauCeti.DirectSum.isInternal_of_lof F.submoduleGradeEquiv F.directSumEquivSubmodule fun n m ↦ by
+    rw [directSumEquivSubmodule_lof, coe_submoduleGradeEquiv]
 
 /-- The grading of the Rees module of `F` by the power of `t`. -/
 noncomputable instance : DirectSum.Decomposition F.submoduleGrade :=

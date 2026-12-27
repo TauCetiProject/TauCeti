@@ -11,13 +11,23 @@ public import TauCeti.RingTheory.Filtration.AssociatedGraded
 public import TauCeti.RingTheory.ReesAlgebra.AssociatedGraded
 
 /-!
-# The associated graded module as a quotient of the Rees module
+# Rees modules: coefficients, functoriality and the associated graded module
 
 Let `I` be an ideal of a commutative ring `R` and `F` an `I`-filtration of an `R`-module `M`. Its
 Rees module `⨁ₙ F.N n tⁿ` is Mathlib's `F.submodule`, a module over the Rees algebra `R[It]`
-inside the polynomial module `M[t]`. The *symbol map* sends a Rees polynomial `∑ mₙ tⁿ`, with
-`mₙ ∈ F.N n`, to the family of classes `[mₙ] ∈ F.N n ⧸ F.N (n + 1)` in the associated graded
-module `gr_F M` (`Ideal.Filtration.AssociatedGraded`). It is surjective, it vanishes exactly on the
+inside the polynomial module `M[t]`.
+
+This file sets up the coordinates of the Rees module: its coefficient maps to `F.N n`, the
+monomials `m tⁿ` with `m ∈ F.N n`, the decomposition of a Rees polynomial into monomials and the
+product rule for them. It also constructs the `R[It]`-linear map of Rees modules induced by a linear
+map compatible with the filtrations, and describes membership in the Rees module of an adic
+filtration. The grading of the Rees module over `R[It]` is built on these coordinates in
+`TauCeti.RingTheory.Filtration.ReesModule.GradedModule`.
+
+The file also compares the Rees module with the associated graded module. The *symbol map*
+sends a Rees polynomial `∑ mₙ tⁿ`, with `mₙ ∈ F.N n`, to the family of classes
+`[mₙ] ∈ F.N n ⧸ F.N (n + 1)` in the associated graded module `gr_F M`
+(`Ideal.Filtration.AssociatedGraded`). It is surjective, it vanishes exactly on the
 Rees polynomials whose `n`-th coefficient lies in `F.N (n + 1)` for every `n`, and it is
 semilinear over the symbol map `R[It] → gr_I R` of the Rees algebra.
 
