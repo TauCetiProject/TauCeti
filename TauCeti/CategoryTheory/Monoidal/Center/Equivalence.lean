@@ -38,7 +38,10 @@ half-braiding pulled back from `Z` along the counit (`CategoryTheory.HalfBraidin
 * `CategoryTheory.Functor.RelativeCenter.toCenterOfEquivalence`: the monoidal functor
   `Z(e.functor) ⥤ Center D`;
 * `CategoryTheory.Equivalence.mapCenterFunctor`: the braided monoidal functor `Center C ⥤ Center D`,
-  with `CategoryTheory.Equivalence.mapCenterFunctor_obj_snd_β_hom` computing its half-braidings;
+  with `CategoryTheory.Equivalence.mapCenterFunctor_obj_snd_β_hom` and
+  `CategoryTheory.Equivalence.mapCenterFunctor_obj_snd_β_inv` computing its half-braidings;
+* `CategoryTheory.Equivalence.mapCenterFunctorCompForgetIso`: the monoidal comparison of
+  `mapCenterFunctor e ⋙ forget D` with `forget C ⋙ e.functor`, with identity components;
 * `CategoryTheory.Equivalence.mapCenter`: the equivalence `Center C ≌ Center D`;
 * `CategoryTheory.Equivalence.mapCenterFunctorReflIso` and
   `CategoryTheory.Equivalence.mapCenterFunctorTransIso`: transport respects identity and
@@ -127,7 +130,9 @@ private theorem toHalfBraidingβ_monoidal (V W : D) :
   let := e.inverseMonoidal
   simp only [toHalfBraidingβ, Iso.trans_hom, whiskerLeftIso_hom, Iso.symm_hom, Iso.app_inv,
     whiskerRightIso_hom, Iso.app_hom]
-  rw [e.counitIso_inv_app_tensor, MonoidalCategory.whiskerLeft_comp_assoc,
+  have hε := NatTrans.IsMonoidal.tensor (τ := e.counitIso.inv) V W
+  simp only [Functor.LaxMonoidal.id_μ, Functor.LaxMonoidal.comp_μ, Category.id_comp] at hε
+  rw [hε, MonoidalCategory.whiskerLeft_comp_assoc,
     MonoidalCategory.whiskerLeft_comp_assoc, b.naturality_assoc, b.monoidal_assoc]
   have hc : e.functor.map (μ e.inverse V W) ≫ e.counitIso.hom.app (V ⊗ W) =
       δ e.functor _ _ ≫ (e.counitIso.hom.app V ⊗ₘ e.counitIso.hom.app W) :=
@@ -319,6 +324,22 @@ lemma mapCenterFunctor_obj_snd_β_hom (X : Center C) (V : D) :
   -- The counit is written with the identity functor on its codomain.
   rfl
 
+/-- The inverse transported half-braiding at `V` conjugates
+`e.functor.map (X.2.β (e.inverse.obj V)).inv` by the tensorators of `e.functor` and the counit
+of `e`. -/
+lemma mapCenterFunctor_obj_snd_β_inv (X : Center C) (V : D) :
+    (((mapCenterFunctor e).obj X).2.β V).inv =
+      e.counitIso.inv.app V ▷ e.functor.obj X.1 ≫ μ e.functor (e.inverse.obj V) X.1 ≫
+        e.functor.map (X.2.β (e.inverse.obj V)).inv ≫ δ e.functor X.1 (e.inverse.obj V) ≫
+          e.functor.obj X.1 ◁ e.counitIso.hom.app V := by
+  simp only [mapCenterFunctor, Functor.comp_obj,
+    Functor.RelativeCenter.toCenterOfEquivalence_obj_snd,
+    Functor.RelativeHalfBraiding.toHalfBraiding_β_inv, Functor.RelativeCenter.ofCenter_obj_obj,
+    Functor.RelativeCenter.ofCenter_obj_halfBraiding, HalfBraiding.map_β_inv, Category.assoc,
+    Functor.id_obj]
+  -- The counit is written with the identity functor on its codomain.
+  rfl
+
 variable (e)
 
 instance : (mapCenterFunctor e).Monoidal :=
@@ -331,6 +352,19 @@ theorem mapCenterFunctor_obj_snd_β_hom_functor_obj (X : Center C) (U : C) :
     (((mapCenterFunctor e).obj X).2.β (e.functor.obj U)).hom =
       μ e.functor X.1 U ≫ e.functor.map (X.2.β U).hom ≫ δ e.functor U X.1 := by
   exact HalfBraiding.toHalfBraiding_map_β_hom_functor_obj e X.2 U
+
+/-- Over an object in the image of the equivalence, the inverse transported half-braiding
+conjugates the image of the inverse half-braiding by the forward tensorators. -/
+theorem mapCenterFunctor_obj_snd_β_inv_functor_obj (X : Center C) (U : C) :
+    (((mapCenterFunctor e).obj X).2.β (e.functor.obj U)).inv =
+      μ e.functor U X.1 ≫ e.functor.map (X.2.β U).inv ≫ δ e.functor X.1 U := by
+  refine Iso.inv_ext ?_
+  rw [mapCenterFunctor_obj_snd_β_hom_functor_obj]
+  -- The transported object's underlying object is definitionally the forward image.
+  change (μ e.functor X.1 U ≫ e.functor.map (X.2.β U).hom ≫ δ e.functor U X.1) ≫
+      μ e.functor U X.1 ≫ e.functor.map (X.2.β U).inv ≫ δ e.functor X.1 U =
+    𝟙 (e.functor.obj X.1 ⊗ e.functor.obj U)
+  simp
 
 /-- The tensorator of `mapCenterFunctor e` has underlying morphism that of `e.functor`. -/
 @[simp]
@@ -397,6 +431,12 @@ instance : (mapCenterFunctor e).Full where
 theorem mapCenterFunctor_obj_comap_β_hom {A : C} (c : HalfBraiding (e.functor.obj A)) (V : D) :
     (((mapCenterFunctor e).obj ⟨A, HalfBraiding.comap e.functor c⟩).2.β V).hom = (c.β V).hom := by
   exact HalfBraiding.toHalfBraiding_map_comap_β_hom e c V
+
+/-- Extending the relative image of a pulled-back half-braiding recovers the original inverse
+component. -/
+theorem mapCenterFunctor_obj_comap_β_inv {A : C} (c : HalfBraiding (e.functor.obj A)) (V : D) :
+    (((mapCenterFunctor e).obj ⟨A, HalfBraiding.comap e.functor c⟩).2.β V).inv = (c.β V).inv :=
+  congrArg Iso.inv (Iso.ext (mapCenterFunctor_obj_comap_β_hom e c V))
 
 instance : (mapCenterFunctor e).EssSurj where
   mem_essImage Z := by
@@ -466,6 +506,28 @@ lemma mapCenterFunctorCompForgetIso_hom_app (X : Center C) :
 @[simp]
 lemma mapCenterFunctorCompForgetIso_inv_app (X : Center C) :
     (mapCenterFunctorCompForgetIso e).inv.app X = 𝟙 (e.functor.obj X.1) := (rfl)
+
+/-- The forgetful comparison is monoidal. -/
+instance : NatTrans.IsMonoidal (mapCenterFunctorCompForgetIso e).hom where
+  unit := by
+    simp only [Functor.LaxMonoidal.comp_ε, forget_ε, mapCenterFunctorCompForgetIso_hom_app]
+    -- Forgetting projects morphisms, and the centre unit lies over the unit of `C`.
+    change (𝟙 (𝟙_ D) ≫ (ε (mapCenterFunctor e)).f) ≫ 𝟙 (e.functor.obj (𝟙_ C)) =
+      ε e.functor ≫ e.functor.map (𝟙 (𝟙_ C))
+    rw [mapCenterFunctor_ε_f, Functor.map_id]
+    -- The identities are indexed by definitionally equal objects that `simp` cannot rewrite.
+    exact (Category.comp_id _).trans ((Category.id_comp _).trans (Category.comp_id _).symm)
+  tensor X Y := by
+    simp only [Functor.LaxMonoidal.comp_μ, forget_μ, mapCenterFunctorCompForgetIso_hom_app]
+    -- Forgetting projects morphisms, and centre tensors lie over tensors in `C`.
+    change (𝟙 (e.functor.obj X.1 ⊗ e.functor.obj Y.1) ≫ (μ (mapCenterFunctor e) X Y).f) ≫
+        𝟙 (e.functor.obj (X.1 ⊗ Y.1)) =
+      (𝟙 (e.functor.obj X.1) ⊗ₘ 𝟙 (e.functor.obj Y.1)) ≫ μ e.functor X.1 Y.1 ≫
+        e.functor.map (𝟙 (X.1 ⊗ Y.1))
+    rw [mapCenterFunctor_μ_f, Functor.map_id, id_tensorHom_id]
+    -- The identities are indexed by definitionally equal objects that `simp` cannot rewrite.
+    exact (Category.comp_id _).trans ((Category.id_comp _).trans
+      ((Category.comp_id _).symm.trans (Category.id_comp _).symm))
 
 end CategoryTheory.Equivalence
 
