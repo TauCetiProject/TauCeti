@@ -6,7 +6,6 @@ Authors: Axel Delaval, Jie Xu, Shitan Xu
 module
 
 public import TauCeti.AlgebraicGeometry.Modules.FinitePresentation.Limit.Descent
-import TauCeti.AlgebraicGeometry.Modules.FinitePresentation.Basic
 
 /-!
 # Finitely presented sheaves on finitely many limits at a common stage

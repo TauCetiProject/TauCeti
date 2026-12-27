@@ -139,7 +139,10 @@ lemma opensDiagram_map_ι_map (A : (F.obj i₀).Opens) {j j' : Over i₀} (g : j
   (Scheme.Hom.resLE_comp_ι_assoc _ _ _).trans
     (congrArg (_ ≫ ·) ((F.map_comp _ _).symm.trans (congrArg F.map (Over.w g))))
 
-/-! ### The stages over `i₀` as schemes over `F i₀` -/
+/-! ### The stages over `i₀` as schemes over `F i₀`
+
+`sliceDiagram` and `sliceCone` are abbreviations, so `simp` unfolds them and proves the lemmas on
+their components below by itself; the lemmas are for `rw` and are not tagged `simp`. -/
 
 section Slice
 

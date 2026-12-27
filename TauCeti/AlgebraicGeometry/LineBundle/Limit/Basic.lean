@@ -12,7 +12,6 @@ public import TauCeti.AlgebraicGeometry.LineBundle.GlobalGeneration.Class
 public import TauCeti.AlgebraicGeometry.LineBundle.Pullback
 public import TauCeti.AlgebraicGeometry.VectorBundle.Limit
 import TauCeti.AlgebraicGeometry.Modules.FinitePresentation.Limit.Descent
-import TauCeti.AlgebraicGeometry.Limits.BaseChange
 import TauCeti.AlgebraicGeometry.Limits.SpreadingOut
 import TauCeti.AlgebraicGeometry.Modules.FinitePresentation.Limit.Sections
 import TauCeti.AlgebraicGeometry.Morphisms.Affine.BaseChange
