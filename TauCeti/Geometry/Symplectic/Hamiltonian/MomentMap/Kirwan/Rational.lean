@@ -10,7 +10,6 @@ import TauCeti.Analysis.Convex.Polyhedron.FreeDirection
 import TauCeti.Geometry.Lie.Subgroup.Stabilizer
 import TauCeti.Geometry.Symplectic.Coadjoint.RationalNormal
 import TauCeti.Geometry.Symplectic.Hamiltonian.EquivariantMomentMap.LevelAction
-import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.FixedPoints
 import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.Kirwan.Polytope
 
 /-!
