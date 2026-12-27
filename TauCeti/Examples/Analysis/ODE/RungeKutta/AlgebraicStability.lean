@@ -24,8 +24,11 @@ These examples test `TauCeti.ButcherTableau.algStabMatrix`,
   are algebraically stable.
 * The two-stage Radau IIA tableau `A = (5/12, -1/12; 3/4, 1/4)`, `b = (3/4, 1/4)` has
   `M = (1/16) (1, -1; -1, 1)` and is algebraically stable.
-* The two-stage Gauss tableau `A = (1/4, 1/4 - √3/6; 1/4 + √3/6, 1/4)`, `b = (1/2, 1/2)`,
-  `c = (1/2 - √3/6, 1/2 + √3/6)` is defined here, for the checks on it.
+* The two-stage Gauss tableau `TauCeti.Examples.ButcherTableau.gaussLegendre`,
+  `A = (1/4, 1/4 - √3/6; 1/4 + √3/6, 1/4)`, `b = (1/2, 1/2)`, `c = (1/2 - √3/6, 1/2 + √3/6)`, is
+  defined here with its `simp` lemmas; this file proves nothing else about it. Its inverse and
+  the uniqueness of its stage vectors are in
+  `TauCeti.Examples.Analysis.ODE.RungeKutta.StageUniqueness`.
 * The trapezoidal tableau `TauCeti.trapezoid`, `A = (0, 0; 1/2, 1/2)`, `b = (1/2, 1/2)`, has
   `M = diag (-1/4, 1/4)` and is not algebraically stable. On the dissipative field
   `f r u = λ(r) u` over `ℝ` with `λ(t) = -6` and `λ(r) = 0` for `r ≠ t`, its step of size `1`
