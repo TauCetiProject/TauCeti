@@ -100,6 +100,19 @@ theorem coe_extendByZeroₗᵢ (u : D1p0 μ Ω p) :
   simpa only [TestFunction.coe_monoCLM_of_le le_rfl h] using
     gradientTestFunctionLp_apply_ae (mu := μ) (Omega := Ω') p (TestFunction.monoCLM ℝ φ)
 
+/-- Extending by zero to the original open set leaves the element unchanged. -/
+@[simp]
+theorem extendByZeroₗᵢ_self (u : D1p0 μ Ω p) : extendByZeroₗᵢ le_rfl u = u := by
+  apply Subtype.ext
+  simp only [coe_extendByZeroₗᵢ, extendByZeroLpₗᵢ_self]
+
+/-- Successive extensions by zero agree with extension along the composite inclusion. -/
+@[simp]
+theorem extendByZeroₗᵢ_extendByZeroₗᵢ {Ω'' : Opens E} (h' : Ω' ≤ Ω'') (u : D1p0 μ Ω p) :
+    extendByZeroₗᵢ h' (extendByZeroₗᵢ h u) = extendByZeroₗᵢ (h.trans h') u := by
+  apply Subtype.ext
+  simp only [coe_extendByZeroₗᵢ, extendByZeroLpₗᵢ_extendByZeroLpₗᵢ]
+
 end Extension
 
 variable [μ.IsAddHaarMeasure]
@@ -186,6 +199,39 @@ theorem restrictL_restrictW1pL (hVU : V ≤ U) (hU : U ≤ Ω) [IsFiniteMeasure 
     ae_restrict_of_ae_restrict_of_subset (SetLike.coe_subset_coe.mpr hVU)
       (value_restrictW1pL_ae hq hexp hU u))
     (value_restrictW1pL_ae hq hexp (hVU.trans hU) u).symm
+
+include hq in
+/-- The Sobolev representative of a zero extension is the zero extension of the representative. -/
+@[simp]
+theorem sobolevEmbeddingL_extendByZeroₗᵢ (h : Ω ≤ Ω') (u : D1p0 μ Ω p) :
+    letI := Fact.mk (one_le_of_inv_add_eq_inv hexp)
+    sobolevEmbeddingL hexp (extendByZeroₗᵢ h u) =
+      extendByZeroLpₗᵢ ℝ μ Ω.isOpen.nullMeasurableSet (SetLike.coe_subset_coe.mpr h)
+        (sobolevEmbeddingL hexp u) := by
+  let _ := Fact.mk (one_le_of_inv_add_eq_inv hexp)
+  refine (denseRange_ofTestFunctionₗ (mu := μ) (Omega := Ω) (p := p)).induction_on u
+    (isClosed_eq ((sobolevEmbeddingL hexp).continuous.comp (extendByZeroₗᵢ h).continuous)
+      (LinearIsometry.continuous _ |>.comp (sobolevEmbeddingL hexp).continuous)) ?_
+  intro φ
+  rw [extendByZeroₗᵢ_ofTestFunctionₗ, sobolevEmbeddingL_ofTestFunctionₗ hq,
+    sobolevEmbeddingL_ofTestFunctionₗ hq]
+  refine (extendByZeroLpₗᵢ_eq_of_ae_eq ℝ _ _ ((subset_tsupport _).trans φ.tsupport_subset)
+    (testFunctionLp_apply_ae q φ) ?_).symm
+  simpa only [TestFunction.coe_monoCLM_of_le le_rfl h] using
+    testFunctionLp_apply_ae (mu := μ) (Omega := Ω') q (TestFunction.monoCLM ℝ φ)
+
+/-- On an open subset of the original domain, extension by zero leaves restriction unchanged. -/
+@[simp]
+theorem restrictW1pL_extendByZeroₗᵢ (h : Ω ≤ Ω') (u : D1p0 μ Ω p) :
+    restrictW1pL hq hexp (hU.trans h) (extendByZeroₗᵢ h u) = restrictW1pL hq hexp hU u := by
+  apply W1p.ext_value
+  refine Lp.ext ((value_restrictW1pL_ae hq hexp (hU.trans h) _).trans
+    (.trans ?_ (value_restrictW1pL_ae hq hexp hU u).symm))
+  let _ := Fact.mk (one_le_of_inv_add_eq_inv hexp)
+  rw [sobolevEmbeddingL_extendByZeroₗᵢ hq hexp]
+  exact ae_restrict_of_ae_restrict_of_subset (SetLike.coe_subset_coe.mpr hU)
+    (coeFn_extendByZeroLpₗᵢ_restrict ℝ Ω.isOpen.nullMeasurableSet
+      (SetLike.coe_subset_coe.mpr h) (sobolevEmbeddingL hexp u))
 
 end D1p0
 

@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Analysis.Sobolev.D1p0.Restriction
 public import TauCeti.Analysis.Sobolev.W1p.LocalCompactness
-import TauCeti.Analysis.Distribution.TestFunction.Basic
 
 /-!
 # Local Rellich compactness for homogeneous Sobolev spaces
@@ -45,20 +44,13 @@ theorem isCompactOperator_value_restrictW1pL (hq : q ≠ ∞)
   have h : V ≤ U := SetLike.coe_subset_coe.mp (subset_closure.trans hVU)
   let _ : IsFiniteMeasure (μ.restrict U) :=
     isFiniteMeasure_restrict.mpr measure_ball_lt_top.ne
-  -- On test functions both routes give the same value on V.
   have heq : (W1p.value (mu := μ)).comp (restrictW1pL hq hexp hVΩ) =
       (W1p.value.comp (W1p.restrictL h)).comp
         ((restrictW1pL hq hexp le_top).comp (extendByZeroₗᵢ le_top).toContinuousLinearMap) := by
-    apply DFunLike.coe_injective
-    refine denseRange_ofTestFunctionₗ.equalizer (ContinuousLinearMap.continuous _)
-      (ContinuousLinearMap.continuous _) (funext fun φ ↦ Lp.ext ?_)
-    simp only [Function.comp_apply, ContinuousLinearMap.comp_apply, W1p.restrictL_restrictL,
-      LinearIsometry.coe_toContinuousLinearMap, extendByZeroₗᵢ_ofTestFunctionₗ,
-      restrictW1pL_ofTestFunctionₗ]
-    refine (W1p.value_restrictL_ofTestFunctionₗ_ae hVΩ φ).trans
-      (.trans ?_ (W1p.value_restrictL_ofTestFunctionₗ_ae (h.trans le_top)
-        (TestFunction.monoCLM ℝ φ)).symm)
-    rw [TestFunction.coe_monoCLM_of_le le_rfl le_top]
+    apply ContinuousLinearMap.ext
+    intro u
+    simp only [ContinuousLinearMap.comp_apply, LinearIsometry.coe_toContinuousLinearMap,
+      restrictL_restrictW1pL, restrictW1pL_extendByZeroₗᵢ hq hexp hVΩ]
   rw [heq]
   exact (W1p.isCompactOperator_value_restrictL hV.isCompact_closure hVU).comp_clm _
 
