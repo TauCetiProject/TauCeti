@@ -233,6 +233,57 @@ theorem toZFSet_inter_mem {c d : BorelCode ℕ} (hc : c.toZFSet ∈ M) (hd : d.t
   rw [inter_def, toZFSet_compl_mem_iff hM]
   exact toZFSet_union_mem hM ((toZFSet_compl_mem_iff hM).2 hc) ((toZFSet_compl_mem_iff hM).2 hd)
 
+/-- A ground-coded sequence remains ground-coded when each entry is complemented, and
+the original graph can be recovered by removing the complement tags. -/
+theorem sequenceCode_compl_mem_iff :
+    sequenceCode (fun n ↦ (f n).compl) ∈ M ↔ sequenceCode f ∈ M := by
+  -- In either direction, separate the new graph from a product using the tag relation.
+  have transport {a b : ℕ → BorelCode ℕ} (ha : sequenceCode a ∈ M)
+      {S : ZFSet.{u}} (hS : S ∈ M) (hb : ∀ n, (b n).toZFSet ∈ S)
+      (R : ZFSet.{u} → ZFSet.{u} → Prop)
+      (hd : ∀ {α : Type} (i j : α), (Set.univ : Set M).Definable Language.set
+        {v : α → M | R (v i) (v j)})
+      (hr : ∀ n y, R (a n).toZFSet y ↔ y = (b n).toZFSet) : sequenceCode b ∈ M := by
+    convert hM.sep_mem_of_definable (p := fun w ↦ ∃ i x y : M,
+      w = pair (i : ZFSet.{u}) y ∧ pair (i : ZFSet.{u}) x ∈ sequenceCode a ∧ R x y)
+      (Set.Definable.ofPred_exists <| Set.Definable.ofPred_exists <| Set.Definable.ofPred_exists <|
+        (hM.definable_eq_pair _ _ _ _).inter <|
+          (hM.definable_pair_mem_const ha _ _).inter (hd _ _))
+      (hM.prod_mem hM.omega_mem hS) using 1
+    ext w
+    rw [mem_sequenceCode, mem_sep]
+    constructor
+    · rintro ⟨n, rfl⟩
+      have hn := mem_omega_iff.{u}.2 ⟨n, rfl⟩
+      exact ⟨pair_mem_prod.2 ⟨hn, hb n⟩, ⟨_, hM.mem_trans hn hM.omega_mem⟩,
+        ⟨_, toZFSet_mem_of_sequenceCode_mem hM ha n⟩, ⟨_, hM.mem_trans (hb n) hS⟩,
+        rfl, pair_mem_sequenceCode.2 rfl, (hr n _).2 rfl⟩
+    · rintro ⟨-, i, x, y, rfl, hx, hy⟩
+      obtain ⟨n, hn⟩ := mem_sequenceCode.1 hx
+      obtain ⟨hi, he⟩ := pair_inj.1 hn
+      exact ⟨n, pair_inj.2 ⟨hi, ((hr n _).1 (he.symm ▸ hy)).symm⟩⟩
+  constructor
+  · intro hf
+    refine transport hf (hM.sUnion_mem (hM.sUnion_mem (hM.sUnion_mem (hM.sUnion_mem hf))))
+      (fun n ↦ ?_) (fun x y ↦ x = pair y omega) ?_ (by simp [pair_inj, eq_comm])
+    · apply mem_sUnion_sUnion_of_pair_mem_left (y := omega)
+      rw [← toZFSet_compl]
+      exact mem_sUnion_sUnion_of_pair_mem_right (pair_mem_sequenceCode.2 rfl)
+    · intro α i j
+      simpa using (hM.definable_eq_pair_const hM.omega_mem).preimage_comp ![j, i]
+  · intro hf
+    refine transport hf (hM.range_pair_const_mem hM.omega_mem (hM.sUnion_mem (hM.sUnion_mem hf)))
+      (fun n ↦ ?_) (fun x y ↦ y = pair x omega) ?_ (by simp)
+    · exact mem_range.2 ⟨⟨_, mem_sUnion_sUnion_of_pair_mem_right (pair_mem_sequenceCode.2
+        (rfl : _ = (f n).toZFSet))⟩, (toZFSet_compl _).symm⟩
+    · intro α i j
+      simpa using (hM.definable_eq_pair_const hM.omega_mem).preimage_comp ![i, j]
+
+/-- The intersection code belongs to the ground exactly when the whole sequence is coded there. -/
+theorem toZFSet_iInter_mem_iff : (iInter f).toZFSet ∈ M ↔ sequenceCode f ∈ M := by
+  rw [iInter_def, toZFSet_compl_mem_iff hM, toZFSet_iUnion_mem_iff hM,
+    sequenceCode_compl_mem_iff hM]
+
 private theorem mem_range_iff (hz : z ∈ M) :
     z ∈ Set.range toZFSet ↔ z = ∅ ∨ ∃ y : M,
       (z = pair (y : ZFSet.{u}) ∅ ∧ (y : ZFSet.{u}) ∈ omega) ∨
