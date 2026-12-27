@@ -11,9 +11,11 @@ public import Mathlib.Probability.Distributions.Uniform
 public import TauCeti.MeasureTheory.Group.Convolution.Power
 public import TauCeti.Probability.RandomWalk.Group.FreeGroup.Basic
 public import TauCeti.Probability.RandomWalk.Group.Speed
+import Mathlib.Analysis.Convex.Integral
 import Mathlib.Analysis.SpecificLimits.Basic
 import Mathlib.SetTheory.Cardinal.Free
 import TauCeti.GroupTheory.FreeGroup.StartsWith
+import TauCeti.MeasureTheory.Group.Convolution.Countable
 import TauCeti.Probability.Distributions.Uniform.Finite.Basic
 
 /-!
@@ -38,6 +40,9 @@ The function `r^{|x|}` with `r = 1/√(2k - 1)` is a supermartingale up to the f
 `√(2k - 1)/k` of the spectral radius of the free group. For `k ≥ 2`, `ρ₀ < 1`, so the return
 probabilities are summable and `E|Xₙ|/n → (k - 1)/k`: the walk escapes to infinity at linear speed.
 
+The second moment satisfies `E|X_{n+1}|² = E|Xₙ|² + 2 ((k - 1)/k) E|Xₙ| + 1`. In rank one this gives
+`E|Xₙ|² = n`, so `E|Xₙ| ≤ √n` and the speed is `0`, which is again `(k - 1)/k`.
+
 ## Main definitions
 
 * `TauCeti.freeWalkStep α`: the step law of the simple random walk on `FreeGroup α`, as a measure.
@@ -55,9 +60,9 @@ probabilities are summable and `E|Xₙ|/n → (k - 1)/k`: the walk escapes to in
 * `TauCeti.measureReal_mconvolutionPower_freeWalkStep_singleton_one_le`: `pₙ ≤ (√(2k - 1)/k)ⁿ`.
 * `TauCeti.summable_measureReal_mconvolutionPower_freeWalkStep_singleton_one`: for `k ≥ 2` the
   return probabilities are summable.
-* `TauCeti.tendsto_integral_norm_mconvolutionPower_freeWalkStep_div`: for `k ≥ 2`,
-  `E|Xₙ|/n → (k - 1)/k`.
-* `TauCeti.walkSpeed_freeWalkStep`: for `k ≥ 2` the speed of the walk is `(k - 1)/k`.
+* `TauCeti.integral_norm_sq_mconvolutionPower_freeWalkStep_succ`: the recursion for `E|Xₙ|²`.
+* `TauCeti.tendsto_integral_norm_mconvolutionPower_freeWalkStep_div`: `E|Xₙ|/n → (k - 1)/k`.
+* `TauCeti.walkSpeed_freeWalkStep`: the speed of the walk is `(k - 1)/k`.
 
 ## References
 
@@ -109,6 +114,14 @@ instance isProbabilityMeasure_freeWalkStep [Nonempty α] :
   rw [mul_comm (Fintype.card α : ℝ≥0∞)]
   exact ENNReal.inv_mul_cancel (by simp)
     (ENNReal.mul_ne_top ENNReal.ofNat_ne_top (ENNReal.natCast_ne_top _))
+
+/-- In every rank the step law of the simple random walk is a probability measure or zero. -/
+instance isZeroOrProbabilityMeasure_freeWalkStep :
+    IsZeroOrProbabilityMeasure (freeWalkStep α) := by
+  rcases isEmpty_or_nonempty α with hα | hα
+  · rw [freeWalkStep_of_isEmpty]
+    infer_instance
+  · infer_instance
 
 variable [MeasurableSingletonClass (FreeGroup α)]
 
@@ -382,9 +395,87 @@ theorem summable_measureReal_mconvolutionPower_freeWalkStep_singleton_one [Nontr
   rw [div_lt_one (by linarith), Real.sqrt_lt' (by linarith)]
   nlinarith
 
-/-- **The speed of the simple random walk on a free group.** For `k = |α| ≥ 2` the mean word
-length grows linearly: `E|Xₙ|/n → (k - 1)/k`. -/
-theorem tendsto_integral_norm_mconvolutionPower_freeWalkStep_div [Nontrivial α] :
+open scoped Pointwise in
+omit [DecidableEq α] in
+/-- Every function is integrable against the law of the simple random walk at a fixed time: the
+walk is in a finite ball. -/
+theorem integrable_mconvolutionPower_freeWalkStep {E : Type*} [NormedAddCommGroup E] (n : ℕ)
+    (f : FreeGroup α → E) : Integrable f ((freeWalkStep α).mconvolutionPower n) := by
+  classical
+  -- the letters are the only steps of positive mass, so `n` steps reach finitely many points
+  have hsupp : {g | freeWalkStep α {g} ≠ 0} ⊆ ↑(sphere (α := α) 1) := fun g hg ↦ by
+    simp_all
+  have hmem : ∀ᵐ g ∂(freeWalkStep α).mconvolutionPower n, g ∈ (↑(sphere (α := α) 1 ^ n) : Set _) :=
+    ae_iff_of_countable.2 fun g hg ↦ by
+      rw [coe_pow]
+      exact Set.pow_subset_pow_left hsupp
+        ((mconvolutionPower_apply_singleton_ne_zero_iff _ n g).1 hg)
+  rw [← Measure.restrict_eq_self_of_ae_mem hmem]
+  exact IntegrableOn.finset (f := f) (μ := (freeWalkStep α).mconvolutionPower n)
+
+/-- **The second moment of the word length.** With `k = |α| ≥ 1`,
+`E|X_{n+1}|² = E|Xₙ|² + 2 ((k - 1)/k) E|Xₙ| + 1`. -/
+theorem integral_norm_sq_mconvolutionPower_freeWalkStep_succ [Nonempty α] (n : ℕ) :
+    ∫ g, (g.norm : ℝ) ^ 2 ∂(freeWalkStep α).mconvolutionPower (n + 1) =
+      ∫ g, (g.norm : ℝ) ^ 2 ∂(freeWalkStep α).mconvolutionPower n +
+        2 * ((Fintype.card α - 1) / Fintype.card α) *
+          ∫ g, (g.norm : ℝ) ∂(freeWalkStep α).mconvolutionPower n + 1 := by
+  have hk : 1 ≤ Fintype.card α := Fintype.card_pos
+  have hk0 : (Fintype.card α : ℝ) ≠ 0 := by positivity
+  -- the mean of `|x s|²` over one step `s`
+  have hstep (x : FreeGroup α) : ∫ s, ((x * s).norm : ℝ) ^ 2 ∂freeWalkStep α =
+      (x.norm : ℝ) ^ 2 + 2 * ((Fintype.card α - 1) / Fintype.card α) * x.norm + 1 := by
+    rw [integral_freeWalkStep, sum_apply_norm_mul_mk_singleton (fun m ↦ (m : ℝ) ^ 2)]
+    split_ifs with hx
+    · subst hx
+      simp
+      field_simp
+    · obtain ⟨m, hm⟩ := Nat.exists_eq_add_of_lt (Nat.pos_of_ne_zero (mt norm_eq_zero.1 hx))
+      rw [hm, zero_add, Nat.add_sub_cancel, nsmul_eq_mul, Nat.cast_sub (by omega), smul_eq_mul]
+      push_cast
+      field_simp
+      ring
+  have hint := integrable_mconvolutionPower_freeWalkStep (α := α) (E := ℝ)
+  have : MeasurableMul₂ (FreeGroup α) := ⟨measurable_of_countable _⟩
+  rw [mconvolutionPower_succ, integral_mconv (mconvolutionPower_succ (freeWalkStep α) n ▸
+    hint (n + 1) _)]
+  simp_rw [hstep]
+  rw [integral_add (hint n _) (hint n _), integral_add (hint n _) (hint n _),
+    integral_const_mul]
+  simp
+
+/-- **The second moment in rank one.** On the free group on one letter, which is `ℤ`, the word
+length of the simple random walk has second moment `E|Xₙ|² = n`. -/
+theorem integral_norm_sq_mconvolutionPower_freeWalkStep_of_unique [Unique α] (n : ℕ) :
+    ∫ g, (g.norm : ℝ) ^ 2 ∂(freeWalkStep α).mconvolutionPower n = n := by
+  induction n with
+  | zero => simp
+  | succ n ih =>
+    rw [integral_norm_sq_mconvolutionPower_freeWalkStep_succ, ih]
+    simp
+
+/-- In rank one the mean word length grows sublinearly, since `(E|Xₙ|)² ≤ E|Xₙ|² = n`. -/
+private theorem tendsto_integral_norm_mconvolutionPower_freeWalkStep_div_of_unique [Unique α] :
+    Tendsto (fun n : ℕ ↦ (∫ g, (g.norm : ℝ) ∂(freeWalkStep α).mconvolutionPower n) / n) atTop
+      (𝓝 0) := by
+  have hle (n : ℕ) : ∫ g, (g.norm : ℝ) ∂(freeWalkStep α).mconvolutionPower n ≤ √n := by
+    refine Real.le_sqrt_of_sq_le ?_
+    rw [← integral_norm_sq_mconvolutionPower_freeWalkStep_of_unique (α := α) n]
+    exact (convexOn_pow 2).map_integral_le (by fun_prop) isClosed_Ici
+      (.of_forall fun g ↦ Nat.cast_nonneg g.norm)
+      (integrable_mconvolutionPower_freeWalkStep n _)
+      (integrable_mconvolutionPower_freeWalkStep n _)
+  refine squeeze_zero (fun n ↦ by positivity) (fun n ↦ ?_)
+    (tendsto_inv_atTop_zero.comp (Real.tendsto_sqrt_atTop.comp tendsto_natCast_atTop_atTop))
+  calc (∫ g, (g.norm : ℝ) ∂(freeWalkStep α).mconvolutionPower n) / n ≤ √n / n := by
+        gcongr
+        exact hle n
+    _ = (√n)⁻¹ := by rw [Real.sqrt_div_self]
+
+/-- In rank at least two the mean word length grows linearly, since the return probabilities are
+summable. -/
+private theorem tendsto_integral_norm_mconvolutionPower_freeWalkStep_div_of_nontrivial
+    [Nontrivial α] :
     Tendsto (fun n : ℕ ↦ (∫ g, (g.norm : ℝ) ∂(freeWalkStep α).mconvolutionPower n) / n) atTop
       (𝓝 ((Fintype.card α - 1) / Fintype.card α)) := by
   set k := Fintype.card α
@@ -402,11 +493,26 @@ theorem tendsto_integral_norm_mconvolutionPower_freeWalkStep_div [Nontrivial α]
   simp only [k, p]
   field_simp
 
+/-- **The speed of the simple random walk on a free group.** With `k = |α|`, the mean word length
+satisfies `E|Xₙ|/n → (k - 1)/k`. The limit is positive for `k ≥ 2` and `0` for `k = 1`; for `k = 0`
+the step law is the zero measure and both sides are `0`. -/
+theorem tendsto_integral_norm_mconvolutionPower_freeWalkStep_div :
+    Tendsto (fun n : ℕ ↦ (∫ g, (g.norm : ℝ) ∂(freeWalkStep α).mconvolutionPower n) / n) atTop
+      (𝓝 ((Fintype.card α - 1) / Fintype.card α)) := by
+  rcases subsingleton_or_nontrivial α with hα | hα
+  · rcases isEmpty_or_nonempty α with hα' | ⟨⟨a⟩⟩
+    · refine tendsto_nhds_of_eventually_eq ((eventually_ne_atTop 0).mono fun n hn ↦ ?_)
+      obtain ⟨m, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hn
+      simp
+    · have := uniqueOfSubsingleton a
+      simpa using tendsto_integral_norm_mconvolutionPower_freeWalkStep_div_of_unique (α := α)
+  · exact tendsto_integral_norm_mconvolutionPower_freeWalkStep_div_of_nontrivial
+
 /-- **The speed of the simple random walk on a free group**, as the rate of escape
-`MeasureTheory.Measure.walkSpeed` for the reduced word length: for `k = |α| ≥ 2` it is
-`(k - 1)/k`. -/
+`MeasureTheory.Measure.walkSpeed` for the reduced word length: with `k = |α|` it is `(k - 1)/k`.
+In particular it is `0` in rank one and positive in every rank `k ≥ 2`. -/
 @[simp]
-theorem walkSpeed_freeWalkStep [Nontrivial α] :
+theorem walkSpeed_freeWalkStep :
     (freeWalkStep α).walkSpeed (fun g ↦ (g.norm : ℝ)) =
       (Fintype.card α - 1) / Fintype.card α := by
   have : MeasurableMul₂ (FreeGroup α) := ⟨measurable_of_countable _⟩
