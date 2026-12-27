@@ -44,6 +44,8 @@ with a rational Gram matrix and integral structure.
   `columnHighestWeight`.
 * `TauCeti.CMType.columnWeightRep_apply`: `z` acts through `coefficientRep`, by the entrywise
   conjugates of its components on the Weyl modules.
+* `TauCeti.CMType.columnWeightRep_fin_one_apply`: in rank one, the weight `(0, e)` is the character
+  `z ↦ ∏_τ det (conj (Φ_τ z)) ^ e τ`.
 * `TauCeti.CMType.coords_schurWeightRep_apply`: `z` acts on coordinates by the matrix of
   `TauCeti.DualWeylModule.prodSchurRep` at the entrywise conjugates of its components.
 * `TauCeti.CMType.isIrreducible_schurWeightRep` and
@@ -117,6 +119,19 @@ theorem columnWeightRep_apply (Φ : CMType E) (n : ℕ) (κ : InfinitePlace E �
   rw [columnWeightRep, MonoidHom.comp_apply]
   exact congrArg _ (funext fun τ ↦ by
     simp only [MonoidHom.pi_apply, MonoidHom.comp_apply, Subgroup.coe_subtype])
+
+/-- In rank one, `z` acts in `columnWeightRep 1 0 e` by the scalar
+`∏_τ det (conj (Φ_τ z)) ^ e τ`. -/
+theorem columnWeightRep_fin_one_apply (Φ : CMType E) (e : InfinitePlace E → ℤ)
+    (z : infiniteAdelicUnitaryGroup E (1 : Fin 1 → ℤˣ))
+    (x : (columnEmbeddingWeight 1 0 e).CoefficientSpace) :
+    Φ.columnWeightRep 1 0 e z x = (∏ τ, (↑(GeneralLinearGroup.det
+      (GeneralLinearGroup.map (starRingEnd ℂ) (Φ.unitaryAt τ 1 z : GL (Fin 1) ℂ)) ^
+        e τ) : ℂ)) • x := by
+  rw [columnWeightRep_apply, EmbeddingWeight.coefficientRep_fin_one_apply]
+  refine congrArg (· • x) (Finset.prod_congr rfl fun τ _ ↦ ?_)
+  rw [columnEmbeddingWeight_apply_coe, Fin.val_zero,
+    columnHighestWeight_eq_of_le_succ (by norm_num)]
 
 variable [DecidableEq (InfinitePlace E)]
 
