@@ -23,17 +23,16 @@ then nonsingular, and the form is isotropic over `K` exactly when its reduction 
 `κ`. This holds in every characteristic,
 including the dyadic case of residue characteristic two.
 
-The diagonal weights of a Pfister form with slots in `R` are units of `R`, compatibly with every
-ring homomorphism to a field, so the unit Pfister form and its reduction are the coordinate scalar
-extensions to `K` and to `κ` of one quadratic form over `R`. The statement is then
-`QuadraticForm.anisotropic_extendScalars_iff_residueField`.
+The unit Pfister form and its reduction are the coordinate scalar extensions to `K` and to `κ` of
+one quadratic form over `R`, the quadratic Pfister form `TauCeti.quadraticPfister ε a₀`. The
+statement is then `QuadraticForm.anisotropic_extendScalars_iff_residueField`.
 
 The hypothesis that `1 - 4 a₀` is a unit cannot be dropped: over `ℚ₃`, with `a₀ = -1 / 2` and
 `1 - 4 a₀ = 3`, the form `[1, -1 / 2] ≅ ⟨1, -3⟩` is anisotropic, while its reduction
 `[1, 1] = (x - y)²` over `𝔽₃` is isotropic.
 
 Only the reduction step uses the valuation ring: over any henselian local ring, an isotropic
-nonsingular reduction makes the form isotropic over every field over `R`.
+nonsingular reduction makes the form isotropic over every nontrivial `R`-algebra.
 
 If some slot `εᵢ` is a principal unit, the form is isotropic, with no condition on `a₀`. When `2`
 is a unit of `R`, Hensel's lemma makes `εᵢ` a square, and a Pfister form with a square slot is
@@ -72,21 +71,18 @@ namespace TauCeti
 variable {R : Type*} [CommRing R] {m : ℕ}
 
 /-- A quadratic Pfister form with slots and terminal entry in a local ring `R`, and its reduction
-to the residue field, are the coordinate scalar extensions of one quadratic form over `R`. -/
-theorem exists_extendScalars_eq_quadraticPfister [IsLocalRing R] {K : Type*} [Field K]
-    [Algebra R K] (ε : Fin m → Rˣ) (a₀ : R) :
+to the residue field, are the coordinate scalar extensions of one quadratic form over `R`, namely
+`TauCeti.quadraticPfister ε a₀`. -/
+theorem exists_extendScalars_eq_quadraticPfister [IsLocalRing R] {S : Type*} [CommRing S]
+    [Algebra R S] (ε : Fin m → Rˣ) (a₀ : R) :
     ∃ Q : QuadraticForm R (Fin (2 ^ m) × Fin 2 → R),
-      QuadraticForm.extendScalars K Q =
-          quadraticPfister (fun i ↦ Units.map (algebraMap R K : R →* K) (ε i)) (algebraMap R K a₀) ∧
+      QuadraticForm.extendScalars S Q =
+          quadraticPfister (fun i ↦ Units.map (algebraMap R S : R →* S) (ε i)) (algebraMap R S a₀) ∧
         QuadraticForm.extendScalars (ResidueField R) Q =
           quadraticPfister (fun i ↦ Units.map (residue R : R →* ResidueField R) (ε i))
-            (residue R a₀) := by
-  obtain ⟨c, hc⟩ := exists_pfisterForm_map_eq (algebraMap R K) (residue R) ε
-  refine ⟨(QuadraticMap.pi fun k ↦ (c k : R) • binaryQuadraticForm R 1 a₀).comp
-    (LinearEquiv.curry R R (Fin (2 ^ m)) (Fin 2)).toLinearMap, ?_, ?_⟩ <;>
-    refine ((QuadraticForm.eq_extendScalars_iff _).mpr fun v ↦ ?_).symm
-  · simp [fun k ↦ (hc k).1, pi_apply, map_sum]
-  · simp [fun k ↦ (hc k).2, pi_apply, map_sum, ResidueField.algebraMap_eq]
+            (residue R a₀) :=
+  ⟨quadraticPfister ε a₀, extendScalars_quadraticPfister S ε a₀,
+    extendScalars_quadraticPfister (ResidueField R) ε a₀⟩
 
 /-- If `1 - 4 a₀` is a unit, the reduction of the quadratic Pfister form is nonsingular. -/
 private theorem nondegenerate_polarBilin_quadraticPfister_residue [IsLocalRing R]
@@ -97,19 +93,20 @@ private theorem nondegenerate_polarBilin_quadraticPfister_residue [IsLocalRing R
   have h := (residue_ne_zero_iff_isUnit _).mpr ha₀
   rwa [map_sub, map_one, map_mul, map_ofNat] at h
 
-/-- **Lifting a residual zero of a quadratic Pfister form.** Let `R` be a henselian local ring, `K`
-a field over `R`, `ε₁, …, εₘ` units of `R` and `a₀ ∈ R` with `1 - 4 a₀` a unit. If the reduction
-`⟨⟨r ε₁, …, r εₘ⟩⟩_b ⊗ [1, r a₀]` is isotropic over the residue field, `r` being the residue map,
-then `⟨⟨ε₁, …, εₘ⟩⟩_b ⊗ [1, a₀]` is isotropic over `K`. -/
+/-- **Lifting a residual zero of a quadratic Pfister form.** Let `R` be a henselian local ring, `S`
+a nontrivial `R`-algebra, `ε₁, …, εₘ` units of `R` and `a₀ ∈ R` with `1 - 4 a₀` a unit. If the
+reduction `⟨⟨r ε₁, …, r εₘ⟩⟩_b ⊗ [1, r a₀]` is isotropic over the residue field, `r` being the
+residue map, then `⟨⟨ε₁, …, εₘ⟩⟩_b ⊗ [1, a₀]` is isotropic over `S`. -/
 theorem not_anisotropic_quadraticPfister_of_not_anisotropic_residue [HenselianLocalRing R]
-    {K : Type*} [Field K] [Algebra R K] (ε : Fin m → Rˣ) {a₀ : R} (ha₀ : IsUnit (1 - 4 * a₀))
+    {S : Type*} [CommRing S] [Nontrivial S] [Algebra R S] (ε : Fin m → Rˣ) {a₀ : R}
+    (ha₀ : IsUnit (1 - 4 * a₀))
     (h : ¬(quadraticPfister (fun i ↦ Units.map (residue R : R →* ResidueField R) (ε i))
       (residue R a₀)).Anisotropic) :
-    ¬(quadraticPfister (fun i ↦ Units.map (algebraMap R K : R →* K) (ε i))
-      (algebraMap R K a₀)).Anisotropic := by
-  obtain ⟨Q, hK, hκ⟩ := exists_extendScalars_eq_quadraticPfister (K := K) ε a₀
+    ¬(quadraticPfister (fun i ↦ Units.map (algebraMap R S : R →* S) (ε i))
+      (algebraMap R S a₀)).Anisotropic := by
+  obtain ⟨Q, hS, hκ⟩ := exists_extendScalars_eq_quadraticPfister (S := S) ε a₀
   rw [← hκ] at h
-  rw [← hK]
+  rw [← hS]
   refine QuadraticForm.not_anisotropic_extendScalars_of_not_anisotropic_residueField Q ?_ h
   rw [hκ]
   exact nondegenerate_polarBilin_quadraticPfister_residue ε ha₀
@@ -127,27 +124,28 @@ theorem anisotropic_quadraticPfister_iff_residue [IsDomain R] [ValuationRing R]
         (algebraMap R K a₀)).Anisotropic ↔
       (quadraticPfister (fun i ↦ Units.map (residue R : R →* ResidueField R) (ε i))
         (residue R a₀)).Anisotropic := by
-  obtain ⟨Q, hK, hκ⟩ := exists_extendScalars_eq_quadraticPfister (K := K) ε a₀
+  obtain ⟨Q, hK, hκ⟩ := exists_extendScalars_eq_quadraticPfister (S := K) ε a₀
   rw [← hK, ← hκ]
   refine QuadraticForm.anisotropic_extendScalars_iff_residueField Q ?_
   rw [hκ]
   exact nondegenerate_polarBilin_quadraticPfister_residue ε ha₀
 
 /-- **The principal-unit criterion** (Dittmann--Pop, Proposition 3.2(1)). Let `R` be a henselian
-local ring, `K` a field over `R`, `ε₁, …, εₘ` units of `R` and `a₀ ∈ R`. If some slot `εᵢ` is a
-principal unit, that is reduces to `1` in the residue field, then the quadratic Pfister form
-`⟨⟨ε₁, …, εₘ⟩⟩_b ⊗ [1, a₀]` is isotropic over `K`. No condition is imposed on `1 - 4 a₀`. A
+local ring, `S` a nontrivial `R`-algebra, `ε₁, …, εₘ` units of `R` and `a₀ ∈ R`. If some slot `εᵢ`
+is a principal unit, that is reduces to `1` in the residue field, then the quadratic Pfister form
+`⟨⟨ε₁, …, εₘ⟩⟩_b ⊗ [1, a₀]` is isotropic over `S`. No condition is imposed on `1 - 4 a₀`. A
 principal unit as terminal entry alone gives nothing: over `𝔽₂((t))` the form `[1, 1 + t]` is
 anisotropic, its reduction `[1, 1]` being anisotropic over `𝔽₂`. -/
-theorem not_anisotropic_quadraticPfister_of_residue_eq_one [HenselianLocalRing R] {K : Type*}
-    [Field K] [Algebra R K] (ε : Fin m → Rˣ) (a₀ : R) {i : Fin m} (hi : residue R (ε i) = 1) :
-    ¬(quadraticPfister (fun j ↦ Units.map (algebraMap R K : R →* K) (ε j))
-      (algebraMap R K a₀)).Anisotropic := by
+theorem not_anisotropic_quadraticPfister_of_residue_eq_one [HenselianLocalRing R] {S : Type*}
+    [CommRing S] [Nontrivial S] [Algebra R S] (ε : Fin m → Rˣ) (a₀ : R) {i : Fin m}
+    (hi : residue R (ε i) = 1) :
+    ¬(quadraticPfister (fun j ↦ Units.map (algebraMap R S : R →* S) (ε j))
+      (algebraMap R S a₀)).Anisotropic := by
   have hres : IsSquare (residue R (ε i)) := ⟨1, by rw [hi, mul_one]⟩
   by_cases h2 : IsUnit (2 : R)
   · -- If `2` is a unit, `εᵢ` is a square by Hensel's lemma, since its residue `1` is.
     have hsq := ((HenselianLocalRing.isSquare_iff_residue_isSquare h2 (ε i).isUnit).mpr hres).map
-      (algebraMap R K)
+      (algebraMap R S)
     exact not_anisotropic_quadraticPfister_of_isSquare _ _ (i := i) (by simpa using hsq)
   · -- Otherwise `2` lies in the maximal ideal, so `1 - 4 a₀` is a unit, and the reduction, whose
     -- slot `r εᵢ = 1` is a square, is isotropic.
