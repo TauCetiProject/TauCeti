@@ -92,6 +92,11 @@ private theorem isBigO_kernel_sub_sum (a c : ℂ) (N : ℕ) :
   · rw [norm_pow, add_re, natCast_re, add_sub_right_comm,
       Real.rpow_add_natCast (norm_ne_zero_iff.2 ht)]
 
+/-- The size of the kernel at `0`: the expansion with no terms. -/
+private theorem isBigO_kernel_zero (a c : ℂ) :
+    (fun t : ℂ ↦ t ^ (a - 1) * (1 + t) ^ c) =O[𝓝[≠] 0] fun t ↦ ‖t‖ ^ (a.re - 1) := by
+  simpa using isBigO_kernel_sub_sum a c 0
+
 /-- A polynomial bound for the kernel outside the disc of radius `2`. -/
 private theorem norm_kernel_le (a c : ℂ) {t : ℂ} (ht : 2 ≤ ‖t‖) :
     ‖t ^ (a - 1) * (1 + t) ^ c‖ ≤
@@ -216,9 +221,9 @@ theorem integrableOn_cexp_neg_mul_smul_ray_cpow_mul_one_add_cpow {a : ℂ} (ha :
       ((r * cexp (θ * I)) ^ (a - 1) * (1 + r * cexp (θ * I)) ^ c)) (Ioi 0) :=
   integrableOn_cexp_neg_mul_smul_ray (σ := w.re / 2) le_rfl le_rfl
     (differentiableOn_kernel a c).continuousOn ha
-    (fun _ _ ↦ by
-      simpa using (isBigO_kernel_sub_sum a c 0).mono (nhdsWithin_mono _ fun _ ht ↦ ht.1))
-    (fun _ _ ↦ (isBigO_kernel_exp a c (half_pos hw)).mono inf_le_left) (abs_lt.1 hθ) (half_lt_self hw)
+    (fun _ _ ↦ (isBigO_kernel_zero a c).mono (nhdsWithin_mono _ fun _ ht ↦ ht.1))
+    (fun _ _ ↦ (isBigO_kernel_exp a c (half_pos hw)).mono inf_le_left)
+    (abs_lt.1 hθ) (half_lt_self hw)
 
 /-- **The Laplace integral of a binomial kernel along a ray is holomorphic.** For every `θ`,
 `∫₀^{∞ e^{iθ}} e^{-z t} t^{a - 1} (1 + t)^c dt` is a holomorphic function of `ζ` in the strip
@@ -251,9 +256,9 @@ theorem eqOn_rayLaplace_cpow_mul_one_add_cpow (a c : ℂ) {θ θ' : ℝ} (hθ : 
   have hpos := lt_min (re_cexp_add_ofReal_mul_I_pos hζ) (re_cexp_add_ofReal_mul_I_pos hζ')
   refine eqOn_rayLaplace (σ := min (cexp (ζ + θ * I)).re (cexp (ζ + θ' * I)).re / 2) le_rfl le_rfl
     (differentiableOn_kernel a c) ha
-    (fun _ _ ↦ by
-      simpa using (isBigO_kernel_sub_sum a c 0).mono (nhdsWithin_mono _ fun _ ht ↦ ht.1))
-    (fun _ _ ↦ (isBigO_kernel_exp a c (half_pos hpos)).mono inf_le_left) (abs_lt.1 hθ) (abs_lt.1 hθ')
+    (fun _ _ ↦ (isBigO_kernel_zero a c).mono (nhdsWithin_mono _ fun _ ht ↦ ht.1))
+    (fun _ _ ↦ (isBigO_kernel_exp a c (half_pos hpos)).mono inf_le_left)
+    (abs_lt.1 hθ) (abs_lt.1 hθ')
     ⟨mem_rayLaplaceDomain.2 ⟨hζ, ?_⟩, mem_rayLaplaceDomain.2 ⟨hζ', ?_⟩⟩
   · exact (half_lt_self hpos).trans_le (min_le_left _ _)
   · exact (half_lt_self hpos).trans_le (min_le_right _ _)
