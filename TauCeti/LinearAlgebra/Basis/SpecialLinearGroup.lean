@@ -7,15 +7,13 @@ module
 
 public import Mathlib.LinearAlgebra.Determinant
 public import Mathlib.LinearAlgebra.Matrix.SpecialLinearGroup
-import TauCeti.LinearAlgebra.Determinant.Basic
 
 /-!
 # Special linear matrices in the coordinates of a family of endomorphisms
 
 The 3–5 switch produces a fibre with a chosen frame of its 3-torsion. To pass from this
 frame to every basis, we characterize the coordinate condition by an inclusion that makes
-no reference to the basis or even its index type. That inclusion is preserved by conjugating the
-family along a linear equivalence, as determinants are.
+no reference to the basis or even its index type.
 -/
 
 public section
@@ -44,23 +42,3 @@ theorem forall_specialLinearGroup_iff_det_one_subset_range
     exact Matrix.repr_toLin b b _ v
 
 end Module.Basis
-
-namespace LinearEquiv
-
-/-- **Conjugation preserves containing the endomorphisms of determinant one.** For
-`e : V ≃ₗ[R] W`, the image under conjugation by `e` of a set `S` of endomorphisms of `V` contains
-every endomorphism of `W` of determinant one exactly when `S` contains every endomorphism of `V`
-of determinant one. This is the set-level form of
-`SpecialLinearGroup.range_toGeneralLinearGroup_le_range_comp_congrLinearEquiv_iff`. -/
-theorem setOf_det_eq_one_subset_image_conj_iff {R V W : Type*} [CommRing R] [AddCommGroup V]
-    [Module R V] [AddCommGroup W] [Module R W] (e : V ≃ₗ[R] W) (S : Set (Module.End R V)) :
-    {u : Module.End R W | LinearMap.det u = 1} ⊆ e.conj '' S ↔
-      {u : Module.End R V | LinearMap.det u = 1} ⊆ S := by
-  constructor
-  · intro h u hu
-    obtain ⟨v, hv, hvu⟩ := h (a := e.conj u) (by rwa [Set.mem_ofPred_eq, LinearMap.det_conj'])
-    exact e.conj.injective hvu ▸ hv
-  · intro h u hu
-    exact ⟨e.symm.conj u, h (by rwa [Set.mem_ofPred_eq, LinearMap.det_conj']), by simp⟩
-
-end LinearEquiv

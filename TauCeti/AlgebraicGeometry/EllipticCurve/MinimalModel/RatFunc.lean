@@ -7,6 +7,7 @@ module
 
 public import Mathlib.AlgebraicGeometry.EllipticCurve.Reduction
 public import TauCeti.FieldTheory.RatFunc.Specialization
+import TauCeti.AlgebraicGeometry.EllipticCurve.IntegralModel
 
 /-!
 # Good reduction over `K(T)` at almost every parameter
@@ -78,10 +79,7 @@ theorem j_integralModel_map_regularEval {K : Type*} [Field K] (W : WeierstrassCu
   -- value at `t` is the discriminant of the specialization
   have : (integralModel (regularSubring t) W).IsElliptic :=
     ⟨isUnit_iff_regularEval_ne_zero.mpr (by simpa only [map_Δ] using hW.isUnit.ne_zero)⟩
-  have h := baseChange_integralModel_eq (regularSubring t) W
-  rw [baseChange, Algebra.algebraMap_ofSubring] at h
-  have hj : ((integralModel (regularSubring t) W).j : RatFunc K) = W.j := by
-    simp only [← Subring.subtype_apply, ← map_j, h]
-  rw [map_j, regularEval_apply, hj]
+  rw [map_j, regularEval_apply, ← integralModel_j_eq (regularSubring t) W,
+    Algebra.algebraMap_ofSubring, Subring.subtype_apply]
 
 end WeierstrassCurve

@@ -15,6 +15,7 @@ public import TauCeti.LinearAlgebra.Basis.SpecialLinearGroup
 import Mathlib.FieldTheory.PrimitiveElement
 import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.Point.Galois.Reduction
 import TauCeti.AlgebraicGeometry.EllipticCurve.MinimalModel.RatFunc
+import TauCeti.LinearAlgebra.SpecialLinearGroup
 import TauCeti.FieldTheory.Hilbertian.FullGroup
 import TauCeti.FieldTheory.Normal.Closure
 
