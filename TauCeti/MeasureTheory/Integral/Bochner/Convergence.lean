@@ -7,7 +7,9 @@ module
 
 public import Mathlib.MeasureTheory.Integral.Bochner.Set
 public import Mathlib.MeasureTheory.Integral.DominatedConvergence
+import Mathlib.MeasureTheory.Measure.WithDensity
 import TauCeti.MeasureTheory.Function.LocallyIntegrable
+import TauCeti.MeasureTheory.Measure.AbsolutelyContinuous
 
 /-!
 # Convergence estimates for Bochner integrals
@@ -74,6 +76,14 @@ constant bound alone.
 
 * `tendsto_integral_of_norm_le_of_support_subset`: bounded convergence for functions that are
   uniformly bounded and vanish outside a fixed set of finite measure.
+
+## Sets of small `|h|`-mass
+
+* `MeasureTheory.Integrable.tendsto_setIntegral_of_tendsto_setIntegral_abs`: if measurable sets
+  `B i` lie where an integrable real function `h` does not vanish and `∫_{B i} |h| → 0` along a
+  filter, then `∫_{B i} g → 0` for every integrable `g`. On `{h ≠ 0}` the finite measure with
+  density `‖g‖` is absolutely continuous with respect to the measure with density `|h|`, so this
+  is `MeasureTheory.Measure.AbsolutelyContinuous.tendsto_measure_zero`.
 -/
 
 public section
@@ -436,5 +446,39 @@ theorem tendsto_integral_of_norm_le_of_support_subset {E : Type*} [NormedAddComm
     fun i ↦ setIntegral_eq_integral_of_forall_compl_eq_zero fun _ ↦ hF0 i
 
 end BoundedSupport
+
+/-- If the measurable sets `B i` lie where an integrable real function `h` does not vanish and the
+integrals of `|h|` over them tend to `0` along a filter `l`, then so do the integrals over them of
+every integrable `g`. -/
+theorem _root_.MeasureTheory.Integrable.tendsto_setIntegral_of_tendsto_setIntegral_abs
+    {Ω F ι : Type*} {mΩ : MeasurableSpace Ω} {P : Measure Ω} [NormedAddCommGroup F]
+    [NormedSpace ℝ F] {g : Ω → F} {h : Ω → ℝ} (hg : Integrable g P) (hh : Integrable h P)
+    {l : Filter ι} {B : ι → Set Ω} (hBm : ∀ i, MeasurableSet (B i))
+    (hBh : ∀ i, B i ⊆ {ω | h ω ≠ 0}) (hlim : Tendsto (fun i ↦ ∫ ω in B i, |h ω| ∂P) l (𝓝 0)) :
+    Tendsto (fun i ↦ ∫ ω in B i, g ω ∂P) l (𝓝 0) := by
+  -- On `S = {h ≠ 0}`, the finite measure with density `‖g‖` is absolutely continuous with
+  -- respect to the measure with density `|h|`, which gives `B i` vanishing mass.
+  set S : Set Ω := {ω | h ω ≠ 0}
+  have hS : NullMeasurableSet S P :=
+    hh.aemeasurable.nullMeasurableSet_preimage (measurableSet_singleton 0).compl
+  have hres (n) : (P.restrict S).restrict (B n) = P.restrict (B n) := by
+    rw [Measure.restrict_restrict (hBm n), Set.inter_eq_left.2 (hBh n)]
+  set ρ := (P.restrict S).withDensity (‖h ·‖ₑ)
+  set ν := (P.restrict S).withDensity (‖g ·‖ₑ)
+  have : IsFiniteMeasure ν := isFiniteMeasure_withDensity hg.restrict.2.ne
+  have hνρ : ν ≪ ρ := (withDensity_absolutelyContinuous _ _).trans
+    (withDensity_absolutelyContinuous' hh.aemeasurable.eNorm.restrict
+      ((ae_restrict_mem₀ hS).mono fun _ hω ↦ eNorm_ne_zero.2 hω))
+  have hρ : Tendsto (fun n ↦ ρ (B n)) l (𝓝 0) := by
+    refine (ENNReal.ofReal_zero ▸ ENNReal.tendsto_ofReal hlim).congr fun n ↦ ?_
+    rw [withDensity_apply _ (hBm n), hres, ← ofReal_integral_norm_eq_lintegral_eNorm
+      hh.integrableOn]
+    simp only [Real.norm_eq_abs]
+  refine tendsto_zero_iff_norm_tendsto_zero.2 (squeeze_zero (fun _ ↦ norm_nonneg _) (fun n ↦ ?_)
+    (ENNReal.toReal_zero ▸ (ENNReal.tendsto_toReal ENNReal.zero_ne_top).comp
+      (hνρ.tendsto_measure_zero hρ)))
+  rw [Function.comp_apply, withDensity_apply _ (hBm n), hres]
+  simpa only [ofReal_norm] using
+    norm_integral_le_lintegral_norm (μ := P.restrict (B n)) g
 
 end TauCeti.MeasureTheory

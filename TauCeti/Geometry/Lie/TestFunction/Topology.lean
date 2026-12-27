@@ -56,6 +56,8 @@ space is continuous exactly when its restriction to every fixed-support space is
 
 * `TauCeti.LieTestFunction.tsupport_leftDerivWord_subset`: left differentiation does not enlarge
   supports.
+* `TauCeti.LieTestFunction.coe_leftDerivWord`: iterated left differentiation is the iterated
+  derivative along right-invariant vector fields.
 * `TauCeti.LieTestFunction.fixedSupportSeminorm_le_of_tsupport_subset`: on test functions
   supported in `C`, the fixed-support seminorm is bounded by any bound on `C`; with
   `TauCeti.LieTestFunction.norm_leftDerivWord_le`, it is the supremum over `C`.
@@ -295,6 +297,23 @@ theorem leftDerivWord_append (w v : List (GroupLieAlgebra I G)) :
   | nil => rw [List.nil_append, leftDerivWord_nil, LinearMap.id_comp]
   | cons X w ih =>
     rw [List.cons_append, leftDerivWord_cons, leftDerivWord_cons, ih, LinearMap.comp_assoc]
+
+/-- Iterated left differentiation of test functions is the iterated derivative along
+right-invariant vector fields. -/
+theorem coe_leftDerivWord (w : List (GroupLieAlgebra I G)) (a : LieTestFunction I G) :
+    ⇑(leftDerivWord w a) = frameDerivWord I mulRightInvariantVectorField w a := by
+  induction w with
+  | nil => simp
+  | cons X w ih =>
+    rw [leftDerivWord_cons, LinearMap.comp_apply, coe_leftDeriv, ih, frameDerivWord_cons]
+
+/-- Iterated left differentiation along a word in a family `b` of Lie algebra elements is iterated
+differentiation along the right-invariant vector fields of `b`. -/
+theorem coe_leftDerivWord_map {ι : Type*} (b : ι → GroupLieAlgebra I G) (w : List ι)
+    (a : LieTestFunction I G) :
+    ⇑(leftDerivWord (w.map b) a) =
+      frameDerivWord I (fun j ↦ mulRightInvariantVectorField (b j)) w a := by
+  rw [coe_leftDerivWord, frameDerivWord_map]
 
 /-- Iterated left differentiation along a word does not enlarge the topological support. -/
 theorem tsupport_leftDerivWord_subset (w : List (GroupLieAlgebra I G)) (a : LieTestFunction I G) :

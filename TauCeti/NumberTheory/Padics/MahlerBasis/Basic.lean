@@ -23,7 +23,7 @@ function to its sequence of Mahler coefficients `Δ^n f (0)`.
 
 Mathlib states Mahler's theorem as a `ℤ_[p]`-linear isometry. Since the forward differences
 commute with every scalar action on the coefficient module, the isometry is linear over any
-additional scalars `S` acting on `E`; this scalar-linear refinement is
+additional scalars `S` acting on `E` by continuous maps; this scalar-linear refinement is
 `PadicInt.mahlerLinearIsometryEquiv S E`. It is what turns Mahler's theorem into a statement about
 `S`-linear functionals, for instance measures with values in a `ℤ_[p]`-algebra `S = E`.
 
@@ -33,7 +33,8 @@ additional scalars `S` acting on `E`; this scalar-linear refinement is
   `x * mahler n = (n + 1) • mahler (n + 1) + n • mahler n`.
 * `TauCeti.factorial_smul_mahler`: `n ! • mahler n` is the descending Pochhammer polynomial
   `x (x - 1) ⋯ (x - n + 1)`.
-* `PadicInt.mahlerEquiv_smul`: the Mahler coefficients commute with scalar actions.
+* `PadicInt.mahlerEquiv_smul`: the Mahler coefficients commute with scalar actions by continuous
+  maps.
 * `PadicInt.mahlerLinearIsometryEquiv`: Mahler's isometry as an `S`-linear isometric equivalence.
 * `PadicInt.mahlerEquiv_symm_single`: the Mahler series of a coordinate vector `single n a` is the
   Mahler term `x ↦ (x choose n) • a`.
@@ -42,10 +43,10 @@ additional scalars `S` acting on `E`; this scalar-linear refinement is
 * `PadicInt.mahler_natCast_mul`: for `m : ℕ`, the Mahler function `(m x choose n)` is the integral
   combination of the `(x choose k)`, `k ≤ n`, with coefficients those of `((1 + T) ^ m - 1) ^ k`
   at `T ^ n`.
-* `PadicInt.mahlerEquiv_eq_pow_of_coe_eq_addChar`: the Mahler coefficients of the
-  character `χ_t(x) = (1 + t) ^ x` are the powers `tⁿ`.
-* `PadicInt.mahlerEquiv_eq_choose_smul_of_coe_eq_mahler_smul`: the Mahler coefficients of
-  `x ↦ (x choose n) • (1 + t) ^ x` are `(m choose n) • (1 + t) ^ n t ^ (m - n)`.
+* `PadicInt.mahlerEquiv_eq_pow_of_coe_eq_addChar`: for `t` with `tⁿ → 0`, the Mahler coefficients of
+  the character `χ_t(x) = (1 + t) ^ x` are the powers `tⁿ`.
+* `PadicInt.mahlerEquiv_eq_choose_smul_of_coe_eq_mahler_smul`: for such `t`, the Mahler coefficients
+  of `x ↦ (x choose n) • (1 + t) ^ x` are `(m choose n) • (1 + t) ^ n t ^ (m - n)`.
 -/
 
 public section
@@ -87,8 +88,8 @@ section Module
 variable {E : Type*} [NormedAddCommGroup E] [Module ℤ_[p] E] [IsBoundedSMul ℤ_[p] E]
   [IsUltrametricDist E] [CompleteSpace E]
 
-/-- The Mahler coefficients of `c • f` are `c` times those of `f`, for every scalar action on the
-coefficient module, since the forward differences commute with it. -/
+/-- The Mahler coefficients of `c • f` are `c` times those of `f`, for every scalar action by
+continuous maps on the coefficient module, since the forward differences commute with it. -/
 theorem mahlerEquiv_smul {S : Type*} [Monoid S] [DistribMulAction S E] [ContinuousConstSMul S E]
     (c : S) (f : C(ℤ_[p], E)) : mahlerEquiv E (c • f) = c • mahlerEquiv E f := by
   ext n
@@ -97,8 +98,8 @@ theorem mahlerEquiv_smul {S : Type*} [Monoid S] [DistribMulAction S E] [Continuo
 end Module
 
 /-- **Mahler's theorem, scalar-linear form.** Mathlib's Mahler isometry
-`mahlerEquiv E : C(ℤ_[p], E) ≃ₗᵢ[ℤ_[p]] C₀(ℕ, E)` is linear over any semiring `S` acting on the
-coefficient module `E`. -/
+`mahlerEquiv E : C(ℤ_[p], E) ≃ₗᵢ[ℤ_[p]] C₀(ℕ, E)` is linear over any semiring `S` acting by
+continuous maps on the coefficient module `E`. -/
 noncomputable def mahlerLinearIsometryEquiv (S E : Type*) [Semiring S] [NormedAddCommGroup E]
     [Module ℤ_[p] E] [IsBoundedSMul ℤ_[p] E] [IsUltrametricDist E] [CompleteSpace E] [Module S E]
     [ContinuousConstSMul S E] : C(ℤ_[p], E) ≃ₗᵢ[S] C₀(ℕ, E) where
@@ -157,17 +158,18 @@ open Filter Topology
 variable {R : Type*} [NormedRing R] [Algebra ℤ_[p] R] [IsBoundedSMul ℤ_[p] R]
   [IsUltrametricDist R] [CompleteSpace R]
 
-/-- **The Mahler coefficients of `χ_t` are the powers `tⁿ`.** If a continuous function `f` on `ℤ_p`
-evaluates to the character `χ_t(x) = (1 + t) ^ x`, its `n`-th Mahler coefficient is `tⁿ`. -/
+/-- **The Mahler coefficients of `χ_t` are the powers `tⁿ`.** Let `tⁿ → 0`. If a continuous function
+`f` on `ℤ_p` evaluates to the character `χ_t(x) = (1 + t) ^ x`, its `n`-th Mahler coefficient is
+`tⁿ`. -/
 theorem mahlerEquiv_eq_pow_of_coe_eq_addChar {t : R} (hr : Tendsto (t ^ ·) atTop (𝓝 0))
     {f : C(ℤ_[p], R)} (hf : ⇑f = addChar_of_value_at_one t hr) (n : ℕ) :
     mahlerEquiv R f n = t ^ n := by
   rw [mahlerEquiv_apply, hf, coe_addChar_of_value_at_one]
   exact fwdDiff_mahlerSeries hr n
 
-/-- **The Mahler coefficients of `x ↦ (x choose n) • χ_t(x)`.** If a continuous function `f` on
-`ℤ_p` is `x ↦ (x choose n) • (1 + t) ^ x`, its `m`-th Mahler coefficient is
-`(m choose n) • (1 + t) ^ n t ^ (m - n)`, the coefficient of `Tⁿ` in `(t + (1 + t) T) ^ m`. -/
+/-- **The Mahler coefficients of `x ↦ (x choose n) • χ_t(x)`.** Let `tᵏ → 0` as `k → ∞`. If a
+continuous function `f` on `ℤ_p` is `x ↦ (x choose n) • (1 + t) ^ x`, its `m`-th Mahler coefficient
+is `(m choose n) • (1 + t) ^ n t ^ (m - n)`, the coefficient of `Tⁿ` in `(t + (1 + t) T) ^ m`. -/
 theorem mahlerEquiv_eq_choose_smul_of_coe_eq_mahler_smul {t : R}
     (hr : Tendsto (t ^ ·) atTop (𝓝 0)) (n : ℕ) {f : C(ℤ_[p], R)}
     (hf : ∀ x, f x = mahler n x • addChar_of_value_at_one t hr x) (m : ℕ) :
