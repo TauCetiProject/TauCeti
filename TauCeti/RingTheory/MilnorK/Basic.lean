@@ -246,6 +246,12 @@ theorem ofUnit_pow (a : Rˣ) (n : ℕ) : ofUnit (a ^ n) = n • ofUnit a :=
 theorem ofUnit_zpow (a : Rˣ) (n : ℤ) : ofUnit (a ^ n) = n • ofUnit a :=
   map_zsmul (ofUnitHom (R := R)) n (Additive.ofMul a)
 
+/-- The class of a finite product of units is the sum of their classes. -/
+@[simp]
+theorem ofUnit_prod {ι : Type*} (s : Finset ι) (f : ι → Rˣ) :
+    ofUnit (∏ i ∈ s, f i) = ∑ i ∈ s, ofUnit (f i) :=
+  map_sum (ofUnitHom (R := R)) (fun i ↦ Additive.ofMul (f i)) s
+
 /-- `{-1}` is its own negative, `-{-1} = {-1}`, since `(-1)⁻¹ = -1`. -/
 @[simp]
 theorem neg_ofUnit_neg_one : -ofUnit (-1 : Rˣ) = ofUnit (-1) := by
