@@ -41,10 +41,11 @@ category but their universe lifts do.
 
 When both sheafifications exist and the universe lift commutes with them, the universe lift of
 abelian sheaves preserves small colimits
-(`TauCeti.CategoryTheory.preservesColimitsOfSize_sheafCompose_uliftFunctor`), in particular finite
-colimits (`TauCeti.CategoryTheory.preservesFiniteColimits_sheafCompose_uliftFunctor`), and
+(`TauCeti.CategoryTheory.preservesColimitsOfSize_sheafCompose_addCommGrpCat_uliftFunctor`), in
+particular finite colimits
+(`TauCeti.CategoryTheory.preservesFiniteColimits_sheafCompose_addCommGrpCat_uliftFunctor`), and
 carries the constant sheaf `ℤ` to the constant sheaf `ℤ`
-(`TauCeti.CategoryTheory.sheafComposeUliftFunctorConstantSheafIso`).
+(`TauCeti.CategoryTheory.sheafComposeAddCommGrpCatUliftFunctorConstantSheafIso`).
 -/
 
 public section
@@ -155,19 +156,19 @@ variable {C : Type u} [Category.{v} C] (J : GrothendieckTopology C)
 
 /-- The universe lift of abelian sheaves preserves small colimits, since it commutes with
 sheafification. -/
-instance preservesColimitsOfSize_sheafCompose_uliftFunctor :
+instance preservesColimitsOfSize_sheafCompose_addCommGrpCat_uliftFunctor :
     PreservesColimitsOfSize.{v, v} (sheafCompose J AddCommGrpCat.uliftFunctor.{w, v}) :=
   ⟨fun {K} _ ↦ Functor.preservesColimitsOfShape_sheafCompose_of_preservesSheafification _ K⟩
 
 /-- The universe lift of abelian sheaves is right exact. This does not follow from
-`TauCeti.CategoryTheory.preservesColimitsOfSize_sheafCompose_uliftFunctor` by instance search,
-because the morphisms of sheaves live in a larger universe than `v`. -/
-instance preservesFiniteColimits_sheafCompose_uliftFunctor :
+`TauCeti.CategoryTheory.preservesColimitsOfSize_sheafCompose_addCommGrpCat_uliftFunctor` by
+instance search, because the morphisms of sheaves live in a larger universe than `v`. -/
+instance preservesFiniteColimits_sheafCompose_addCommGrpCat_uliftFunctor :
     PreservesFiniteColimits (sheafCompose J AddCommGrpCat.uliftFunctor.{w, v}) :=
   PreservesColimitsOfSize.preservesFiniteColimits.{v, v} _
 
 /-- The universe lift of the constant sheaf `ℤ` is the constant sheaf `ℤ`. -/
-noncomputable def sheafComposeUliftFunctorConstantSheafIso :
+noncomputable def sheafComposeAddCommGrpCatUliftFunctorConstantSheafIso :
     (sheafCompose J AddCommGrpCat.uliftFunctor.{w, v}).obj
         ((constantSheaf J AddCommGrpCat.{v}).obj (AddCommGrpCat.of (ULift.{v} ℤ))) ≅
       (constantSheaf J AddCommGrpCat.{max v w}).obj (AddCommGrpCat.of (ULift.{max v w} ℤ)) :=

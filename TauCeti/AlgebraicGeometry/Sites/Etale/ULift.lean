@@ -86,7 +86,7 @@ cohomology therefore does not depend on the coefficient universe. -/
 instance preservesInjectiveObjects_sheafCompose_smallEtaleTopology_addCommGrpCat_uliftFunctor :
     (sheafCompose (smallEtaleTopology X)
       AddCommGrpCat.uliftFunctor.{u + 1, u}).PreservesInjectiveObjects :=
-  TauCeti.CategoryTheory.preservesInjectiveObjects_sheafCompose_uliftFunctor.{u + 1}
+  TauCeti.CategoryTheory.preservesInjectiveObjects_sheafCompose_addCommGrpCat_uliftFunctor.{u + 1}
     (AffineEtale.Spec X)
 
 end AlgebraicGeometry.Scheme
