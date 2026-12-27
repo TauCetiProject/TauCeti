@@ -8,7 +8,6 @@ module
 public import Mathlib.RingTheory.RootsOfUnity.PrimitiveRoots
 public import TauCeti.Algebra.Ring.QPochhammer.Basic
 public import TauCeti.Analysis.SpecialFunctions.Polylogarithm.ExpNeg
-import TauCeti.Algebra.Ring.QPochhammer.Order
 import TauCeti.Analysis.SpecialFunctions.Exp.Bounds
 import TauCeti.Analysis.SpecialFunctions.QPochhammer
 import TauCeti.Analysis.SpecialFunctions.QPochhammer.Bounds
@@ -115,85 +114,6 @@ theorem mul_log_qPochhammer_le {δ : ℝ} (hδ : 0 ≤ δ) (k : ℕ) :
 
 /-! ### The real product in the bulk -/
 
-/-- `log (q; q)_∞ = ½ log (2π / ε) - π² / (6 ε) + O(ε)` at `q = exp (-ε)`, for `0 < ε ≤ 1`. -/
-private theorem exists_abs_log_norm_tprod_exp_neg_sub_le :
-    ∃ C, ∀ ε ∈ Set.Ioc (0 : ℝ) 1,
-      |log ‖∏' k : ℕ, (1 - (exp (-ε) : ℂ) * (exp (-ε) : ℂ) ^ k)‖ -
-        (log (2 * π / ε) / 2 - π ^ 2 / (6 * ε))| ≤ C * ε := by
-  refine ⟨1 / 24 + 1, fun ε hε ↦ ?_⟩
-  have hε₀ := hε.1
-  have hq : ‖(exp (-ε) : ℂ)‖ < 1 := by
-    rw [Complex.norm_real, norm_of_nonneg (exp_pos _).le]
-    exact exp_lt_one_iff.2 (neg_neg_of_pos hε₀)
-  have hprod : log ‖∏' k : ℕ, (1 - (exp (-ε) : ℂ) * (exp (-ε) : ℂ) ^ k)‖ =
-      -log ‖partitionGenFun (exp (-ε))‖ := by
-    simp_rw [← pow_succ']
-    rw [← eulerFunction_eq_tprod hq, eq_neg_iff_add_eq_zero, ← log_mul
-      (norm_ne_zero_iff.2 (right_ne_zero_of_mul_eq_one (partitionGenFun_mul_eulerFunction hq)))
-      (norm_ne_zero_iff.2 (partitionGenFun_ne_zero hq)), ← norm_mul, mul_comm,
-      partitionGenFun_mul_eulerFunction hq, norm_one, log_one]
-  obtain ⟨h₁, h₂⟩ := log_partitionGenFun_exp_neg_bounds hε₀.le
-  have hlog : log (2 * π / ε) = -log (ε / (2 * π)) := by rw [← log_inv, inv_div]
-  -- With `s = 4π² / ε ≥ 1` the dual term is at most `4 / s = ε / π²`.
-  have hs : 1 ≤ 4 * π ^ 2 / ε := by
-    rw [one_le_div hε₀]
-    nlinarith [hε.2, two_le_pi]
-  have hdual : exp (-(4 * π ^ 2 / ε)) / (1 - exp (-(4 * π ^ 2 / ε))) ^ 2 ≤ ε := by
-    set s := 4 * π ^ 2 / ε
-    have h : exp (-s) ≤ (1 + s)⁻¹ := by
-      rw [exp_neg]
-      gcongr
-      linarith [add_one_le_exp s]
-    have h' : 1 / 2 ≤ 1 - exp (-s) := by
-      have : (1 + s)⁻¹ ≤ 1 / 2 := by
-        rw [inv_le_comm₀ (by positivity) (by positivity)]
-        linarith
-      linarith
-    calc exp (-s) / (1 - exp (-s)) ^ 2 ≤ s⁻¹ / (1 / 2) ^ 2 := by
-          gcongr
-          exact h.trans (by gcongr; linarith)
-      _ = ε / π ^ 2 := by simp only [s]; field_simp; norm_num
-      _ ≤ ε := div_le_self hε₀.le (by nlinarith [two_le_pi])
-  rw [hprod, hlog, abs_le]
-  constructor <;> linarith
-
-/-- The estimate of `exists_abs_log_qPochhammer_exp_neg_sub_le` for `ε ≥ 1`, where every term is
-`O(ε)`. -/
-private theorem abs_log_qPochhammer_exp_neg_sub_le_of_one_le {δ ε : ℝ} (hδ : 0 < δ) (hε : 1 ≤ ε)
-    {n : ℕ} (hn : δ ≤ ε * n) :
-    |log (qPochhammer (exp (-ε)) (exp (-ε)) n) -
-      ((dilogExpNeg (ε * n) - π ^ 2 / 6) / ε + log (2 * π / ε) / 2 +
-        log (1 - exp (-(ε * n))) / 2)| ≤ (π ^ 2 + 2 * π - log (1 - exp (-δ))) * ε := by
-  have hε₀ : 0 < ε := one_pos.trans_le hε
-  have hq := (exp_lt_one_iff.2 (neg_neg_of_pos hε₀)).le
-  set L := log (qPochhammer (exp (-ε)) (exp (-ε)) n)
-  have hF : 0 ≤ dilogExpNeg (ε * n) := dilogExpNeg_nonneg (by positivity)
-  have hF' : dilogExpNeg (ε * n) ≤ π ^ 2 / 6 := by
-    simpa using antitoneOn_dilogExpNeg Set.self_mem_Ici (Set.mem_Ici.2 (by positivity))
-      (by positivity : 0 ≤ ε * n)
-  have hL : L ≤ 0 := log_nonpos (qPochhammer_exp_neg_pos hε₀ n).le
-    (qPochhammer_le_one (exp_pos _).le hq (exp_pos _).le hq n)
-  have hL' : (dilogExpNeg (ε * n) - π ^ 2 / 6) / ε ≤ L := by
-    rw [div_le_iff₀' hε₀]
-    exact dilogExpNeg_sub_le_mul_log_qPochhammer hε₀.le n
-  have h₁ : -(π ^ 2 / 6) ≤ (dilogExpNeg (ε * n) - π ^ 2 / 6) / ε := by
-    rw [le_div_iff₀ hε₀]
-    nlinarith [sq_nonneg π]
-  have h₃ : log (2 * π / ε) = log (2 * π) - log ε := log_div (by positivity) hε₀.ne'
-  have h₄ : 0 ≤ log (2 * π) := log_nonneg (by linarith [two_le_pi])
-  have h₅ : log (1 - exp (-δ)) ≤ log (1 - exp (-(ε * n))) :=
-    log_le_log (one_sub_exp_neg_pos hδ) (by gcongr)
-  have h₆ : log (1 - exp (-(ε * n))) ≤ 0 :=
-    log_nonpos (one_sub_exp_neg_pos (hδ.trans_le hn)).le (sub_le_self _ (exp_pos _).le)
-  have h₇ : (π ^ 2 + 2 * π - log (1 - exp (-δ))) ≤ (π ^ 2 + 2 * π - log (1 - exp (-δ))) * ε :=
-    le_mul_of_one_le_right (by nlinarith [two_le_pi]) hε
-  have h₈ : ε * 1 ≤ ε * (π ^ 2 + 2 * π - log (1 - exp (-δ))) := by
-    gcongr
-    nlinarith [two_le_pi]
-  rw [h₃, abs_le]
-  constructor <;> linarith [log_nonneg hε, log_le_sub_one_of_pos hε₀,
-    log_le_sub_one_of_pos (by positivity : 0 < 2 * π), sq_nonneg π]
-
 /-- `log (q ^ (n + 1); q)_∞ = -Li₂(exp (-ε n)) / ε - ½ log (1 - exp (-ε n)) + O(ε)` at
 `q = exp (-ε)`, uniformly for `ε n ≥ δ`. -/
 private theorem exists_abs_log_norm_tprod_tail_sub_le {δ : ℝ} (hδ : 0 < δ) :
@@ -223,9 +143,9 @@ private theorem exists_abs_log_norm_tprod_tail_sub_le {δ : ℝ} (hδ : 0 < δ) 
   rw [mul_one] at htail
   rw [hpow, htail]
   refine ⟨Complex.exp_ne_zero _, le_trans (le_of_eq ?_) ((Complex.abs_re_le_norm R).trans hR)⟩
-  rw [Complex.norm_exp, log_exp, dilogExpNeg_def, hlog, hhalf, Complex.add_re, Complex.add_re,
-    Complex.neg_re, Complex.div_ofReal_re, ← Complex.ofReal_mul, Complex.ofReal_re]
+  rw [Complex.norm_exp, log_exp, dilogExpNeg_def, hlog, hhalf]
   congr 1
+  simp
   ring
 
 /-- **Finite Euler products as `q → 1`, in the bulk.** Fix `δ > 0`. For `ε > 0` and every `n`
@@ -239,28 +159,29 @@ theorem exists_abs_log_qPochhammer_exp_neg_sub_le {δ : ℝ} (hδ : 0 < δ) :
       |log (qPochhammer (exp (-ε)) (exp (-ε)) n) -
         ((dilogExpNeg (ε * n) - π ^ 2 / 6) / ε + log (2 * π / ε) / 2 +
           log (1 - exp (-(ε * n))) / 2)| ≤ C * ε := by
-  obtain ⟨C₁, hC₁⟩ := exists_abs_log_norm_tprod_exp_neg_sub_le
-  obtain ⟨C₂, hC₂⟩ := exists_abs_log_norm_tprod_tail_sub_le hδ
-  refine ⟨max (C₁ + C₂) (π ^ 2 + 2 * π - log (1 - exp (-δ))), fun ε hε₀ n hn ↦ ?_⟩
-  rcases le_total 1 ε with hε₁ | hε₁
-  · exact (abs_log_qPochhammer_exp_neg_sub_le_of_one_le hδ hε₁ hn).trans
-      (by gcongr; exact le_max_right _ _)
-  refine le_trans ?_ (mul_le_mul_of_nonneg_right (le_max_left _ _) hε₀.le)
-  have hq : ‖(exp (-ε) : ℂ)‖ < 1 := by
-    rw [Complex.norm_real, norm_of_nonneg (exp_pos _).le]
-    exact exp_lt_one_iff.2 (neg_neg_of_pos hε₀)
-  have hP := qPochhammer_exp_neg_pos hε₀ n
-  obtain ⟨htail, h₂⟩ := hC₂ ε hε₀ n hn
-  have hsplit : log (qPochhammer (exp (-ε)) (exp (-ε)) n) =
-      log ‖∏' k : ℕ, (1 - (exp (-ε) : ℂ) * (exp (-ε) : ℂ) ^ k)‖ -
-        log ‖∏' k : ℕ, (1 - (exp (-ε) : ℂ) * (exp (-ε) : ℂ) ^ n * (exp (-ε) : ℂ) ^ k)‖ := by
-    rw [tprod_one_sub_mul_pow_eq_qPochhammer_mul hq _ n, norm_mul, ← Complex.ofReal_qPochhammer,
-      Complex.norm_real, norm_of_nonneg hP.le, log_mul hP.ne' (norm_ne_zero_iff.2 htail),
-      add_sub_cancel_right]
-  have h₁ := abs_le.1 (hC₁ ε ⟨hε₀, hε₁⟩)
+  obtain ⟨C, hC⟩ := exists_abs_log_norm_tprod_tail_sub_le hδ
+  refine ⟨1 / 24 + C, fun ε hε n hn ↦ ?_⟩
+  have hq : ‖(exp (-ε) : ℂ)‖ < 1 := by simpa [Complex.norm_exp] using hε
+  have hP := qPochhammer_exp_neg_pos hε n
+  obtain ⟨htail, h₂⟩ := hC ε hε n hn
+  set T := ∏' k : ℕ, (1 - (exp (-ε) : ℂ) * (exp (-ε) : ℂ) ^ n * (exp (-ε) : ℂ) ^ k)
+  have hprod : partitionGenFun (exp (-ε)) *
+      ((qPochhammer (exp (-ε)) (exp (-ε)) n : ℝ) * T) = 1 := by
+    rw [Complex.ofReal_qPochhammer, ← tprod_one_sub_mul_pow_eq_qPochhammer_mul hq _ n]
+    simp_rw [← pow_succ']
+    rw [← eulerFunction_eq_tprod hq, partitionGenFun_mul_eulerFunction hq]
+  have hsum : log ‖partitionGenFun (exp (-ε))‖ +
+      (log (qPochhammer (exp (-ε)) (exp (-ε)) n) + log ‖T‖) = 0 := by
+    rw [← log_mul hP.ne' (norm_ne_zero_iff.2 htail), ← log_mul
+      (norm_ne_zero_iff.2 (partitionGenFun_ne_zero hq)) (by positivity)]
+    have hnorm := congrArg norm hprod
+    rw [norm_mul, norm_mul, Complex.norm_real, norm_of_nonneg hP.le, norm_one] at hnorm
+    rw [hnorm, log_one]
+  have h₁ := abs_le.1 (abs_log_norm_partitionGenFun_exp_neg_sub_le hε.le)
   replace h₂ := abs_le.1 h₂
-  have e : π ^ 2 / (6 * ε) = π ^ 2 / 6 / ε := by field_simp
-  rw [hsplit, sub_div, abs_le, ← e]
+  have hlog : log (2 * π / ε) = -log (ε / (2 * π)) := by rw [← log_inv, inv_div]
+  have hπ : π ^ 2 / (6 * ε) = π ^ 2 / 6 / ε := by field_simp
+  rw [hlog, sub_div, ← hπ, abs_le]
   constructor <;> linarith [h₁.1, h₁.2, h₂.1, h₂.2]
 
 /-! ### Roots of unity -/

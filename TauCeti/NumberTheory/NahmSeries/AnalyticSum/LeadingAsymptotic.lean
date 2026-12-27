@@ -10,6 +10,7 @@ public import TauCeti.NumberTheory.NahmSeries.AnalyticSum.ResidueMajorant
 public import TauCeti.NumberTheory.NahmSeries.RogersValue
 import TauCeti.Analysis.SpecialFunctions.Gaussian.PolynomialLatticeSum
 import TauCeti.Analysis.SpecialFunctions.Gaussian.QuadraticForm
+import TauCeti.Analysis.SpecialFunctions.Pow.Asymptotics
 import TauCeti.Analysis.SpecialFunctions.QPochhammer.Bounds
 import TauCeti.Analysis.SpecialFunctions.QPochhammer.Modulus
 import TauCeti.MeasureTheory.Integral.OddSymmetric
@@ -24,8 +25,8 @@ of the Nahm equations of `A`, and let `Λ` be its Rogers value. This file proves
 
 `f_{A,B,C}(i t / (2π)) = exp (Λ / t) (K_{A,B} + O(t))` as `t → 0⁺`,
 
-with the positive constant `K_{A,B} = (det H) ^ (-1/2) ∏ i, x i ^ B i (1 - x i) ^ (-1/2)`, where
-`H = A + diag (x / (1 - x))`. By the split along residue classes modulo `m`, the residue majorant
+with the positive constant `K_{A,B} = (det H) ^ (-1/2) ∏ i, x i ^ B i (1 - x i) ^ (-1/2)`
+(`TauCeti.nahmLeadingConstant`), where `H = A + diag (x / (1 - x))`. By the split along residue classes modulo `m`, the residue majorant
 satisfies
 
 `M_{A,B,C;m}(t) = exp (Λ / (m² t)) (∑_s K_{A,(As+B)/m} + O(t))`,
@@ -44,10 +45,6 @@ in a window `|v i| ≤ ε ^ (-1/16)`, with an odd cubic polynomial `p` and
 `c = ∏ i, x i ^ B i (1 - x i) ^ (-1/2)`. The terms outside of the window are negligible, the sum of
 a polynomial Gaussian over the window is an integral up to `O(ε)`, and the integral of
 `p(v) exp (-vᵀHv / 2)` is zero.
-
-## Main definitions
-
-* `TauCeti.nahmLeadingConstant A B`: the constant `K_{A,B}`.
 
 ## Main results
 
@@ -79,58 +76,7 @@ namespace TauCeti
 
 open Polylog
 
-variable {ι κ : Type*} [Fintype ι] [Fintype κ]
-
-/-! ### The leading constant -/
-
-section LeadingConstant
-
-variable [DecidableEq ι] [DecidableEq κ]
-
-/-- The constant `K_{A,B} = (det H) ^ (-1/2) ∏ i, x i ^ B i (1 - x i) ^ (-1/2)`, where `x` is the
-positive solution of the Nahm equations of `A` and `H = A + diag (x / (1 - x))`. For positive
-definite `A` it is the limit of `exp (-Λ / t) f_{A,B,C}(i t / (2π))` as `t → 0⁺`
-(`TauCeti.tendsto_exp_neg_mul_analyticNahmSum`). -/
-noncomputable def nahmLeadingConstant (A : Matrix ι ι ℝ) (B : ι → ℝ) : ℝ :=
-  (nahmHessian A (nahmSolution A)).det ^ (-(1 / 2) : ℝ) *
-    ∏ i, nahmSolution A i ^ B i * (1 - nahmSolution A i) ^ (-(1 / 2) : ℝ)
-
-theorem nahmLeadingConstant_def (A : Matrix ι ι ℝ) (B : ι → ℝ) :
-    nahmLeadingConstant A B = (nahmHessian A (nahmSolution A)).det ^ (-(1 / 2) : ℝ) *
-      ∏ i, nahmSolution A i ^ B i * (1 - nahmSolution A i) ^ (-(1 / 2) : ℝ) :=
-  (rfl)
-
-/-- The leading constant of a positive definite matrix is positive. -/
-theorem nahmLeadingConstant_pos {A : Matrix ι ι ℝ} (hA : A.PosDef) (B : ι → ℝ) :
-    0 < nahmLeadingConstant A B := by
-  have hx := nahmEq_nahmSolution hA
-  rw [nahmLeadingConstant_def]
-  exact mul_pos (Real.rpow_pos_of_pos (det_nahmHessian_pos hA fun i ↦
-    ⟨(hx.pos i).le, (hx.lt_one i).le⟩) _) <| Finset.prod_pos fun i _ ↦
-      mul_pos (Real.rpow_pos_of_pos (hx.pos i) _)
-        (Real.rpow_pos_of_pos (sub_pos.2 (hx.lt_one i)) _)
-
-/-- The leading constant is invariant under a simultaneous permutation of the coordinates. -/
-@[simp]
-theorem nahmLeadingConstant_reindex (e : ι ≃ κ) (A : Matrix ι ι ℝ) (B : ι → ℝ) :
-    nahmLeadingConstant (A.submatrix e.symm e.symm) (B ∘ e.symm) = nahmLeadingConstant A B := by
-  have hH : nahmHessian (A.submatrix e.symm e.symm) (nahmSolution A ∘ e.symm) =
-      (nahmHessian A (nahmSolution A)).submatrix e.symm e.symm := by
-    rw [nahmHessian_def, nahmHessian_def, submatrix_add, Pi.add_apply, Pi.add_apply,
-      submatrix_diagonal_equiv]
-    rfl
-  rw [nahmLeadingConstant_def, nahmLeadingConstant_def, nahmSolution_reindex, hH,
-    det_submatrix_equiv_self]
-  exact congrArg _ (e.symm.prod_comp fun i ↦
-    nahmSolution A i ^ B i * (1 - nahmSolution A i) ^ (-(1 / 2) : ℝ))
-
-/-- In rank zero the leading constant is `1`. -/
-@[simp]
-theorem nahmLeadingConstant_of_isEmpty [IsEmpty ι] (A : Matrix ι ι ℝ) (B : ι → ℝ) :
-    nahmLeadingConstant A B = 1 := by
-  simp [nahmLeadingConstant_def]
-
-end LeadingConstant
+variable {ι : Type*} [Fintype ι]
 
 /-! ### The terms near the saddle point -/
 
@@ -204,7 +150,7 @@ private theorem mul_quadraticExponent_eq (D : NahmDatum ℝ ι) {ε : ℝ} (hε 
   simp only [h₃, Finset.sum_sub_distrib, Finset.sum_add_distrib, ← Finset.sum_div, mul_assoc,
     ← Finset.mul_sum]
   have h₄ : √ε ^ 2 = ε := Real.sq_sqrt hε.le
-  have h₅ (y : ι → ℝ) : D.B ⬝ᵥ y = ∑ i, D.B i * y i := rfl
+  have h₅ (y : ι → ℝ) : D.B ⬝ᵥ y = ∑ i, D.B i * y i := by simp only [dotProduct]
   rw [h₅, h₅]
   field_simp
   linear_combination (v ⬝ᵥ D.A *ᵥ v) * h₄
@@ -260,7 +206,7 @@ private theorem sum_exponents_eq {a b c d e f r : ι → ℝ} {q E h ε : ℝ}
     (H : ∀ i, -a i - b i = c i / ε + d i - e i / 2 + h * f i - r i) :
     -(q / 2 + E + ∑ i, a i) - ∑ i, b i =
       (∑ i, c i) / ε + ∑ i, d i + (-(q + ∑ i, e i) / 2 + (h * ∑ i, f i - (∑ i, r i + E))) := by
-  have key := Finset.sum_congr (rfl : Finset.univ = Finset.univ) fun i _ ↦ H i
+  have key := Fintype.sum_congr _ _ H
   simp only [Finset.sum_sub_distrib, Finset.sum_add_distrib, Finset.sum_neg_distrib,
     ← Finset.sum_div, ← Finset.mul_sum] at key
   linarith
@@ -369,9 +315,7 @@ private theorem eventually_sqrt_mul_one_add_sum_sq_le {η : ℝ} (hη : 0 < η) 
       √ε * (1 + ∑ i, v i ^ 2) ^ 2 ≤ η := by
   set N : ℝ := (Fintype.card ι : ℝ)
   have h : Tendsto (fun ε : ℝ ↦ (ε ^ (1 / 8 : ℝ) * (1 + N)) ^ 2) (𝓝[>] 0) (𝓝 0) := by
-    have := (((Real.continuousAt_rpow_const 0 (1 / 8) (.inr (by norm_num))).tendsto.mul_const
-      (1 + N : ℝ)).pow 2).mono_left (nhdsWithin_le_nhds (s := Ioi 0))
-    simpa using this
+    simpa using ((tendsto_rpow_nhdsGT_zero (by norm_num : (0 : ℝ) < 1 / 8)).mul_const (1 + N)).pow 2
   filter_upwards [h.eventually_le_const hη, Ioo_mem_nhdsGT one_pos] with ε hε hε₁ v hv
   have hε₀ := hε₁.1
   have h₁ : √ε = (ε ^ (1 / 4 : ℝ)) ^ 2 := by
@@ -416,18 +360,22 @@ private theorem exists_abs_sum_eval_mul_exp_sub_integral_le {H : Matrix ι ι �
   have hF (v : ι → ℝ) : MvPolynomial.eval (fun i ↦ (v i : ℂ)) (P.map Complex.ofRealHom) *
       Complex.exp (-((v ⬝ᵥ (H *ᵥ v) : ℝ) : ℂ) / 2) =
         ((MvPolynomial.eval v P * Real.exp (-(v ⬝ᵥ H *ᵥ v) / 2) : ℝ) : ℂ) := by
-    have h := MvPolynomial.map_eval Complex.ofRealHom v P
-    rw [Complex.ofRealHom_eq_coe] at h
-    push_cast
+    have h : MvPolynomial.eval (fun i ↦ (v i : ℂ)) (P.map Complex.ofRealHom) =
+        (MvPolynomial.eval v P : ℂ) := by
+      simpa [Function.comp_def] using (MvPolynomial.map_eval Complex.ofRealHom v P).symm
     rw [h]
-    rfl
+    push_cast
+    ring
   simp only [hF, ← hv] at key
   have hmem (n : ι → ℕ) : v n ∈ closedBall 0 (ε ^ (-(1 / 16) : ℝ)) ↔ n ∈ S := by
     rw [mem_closedBall_zero_iff, hS]
-  rwa [tsum_eq_sum (s := S) fun n hn ↦ indicator_of_notMem (fun h ↦ hn ((hmem n).1 h)) _,
-    Finset.sum_congr rfl fun n hn ↦ indicator_of_mem ((hmem n).2 hn) _, ← Complex.ofReal_sum,
-    ← Complex.ofReal_mul, integral_complex_ofReal, ← Complex.ofReal_sub, Complex.norm_real,
-    Real.norm_eq_abs, pow_one, Real.norm_of_nonneg (le_of_lt hε)] at key
+  -- The sum over the window is the finite sum over `S`.
+  rw [tsum_eq_sum (s := S) fun n hn ↦ indicator_of_notMem (fun h ↦ hn ((hmem n).1 h)) _,
+    Finset.sum_congr rfl fun n hn ↦ indicator_of_mem ((hmem n).2 hn) _,
+    integral_complex_ofReal] at key
+  have hε' : ‖ε ^ 1‖ = ε := by rw [pow_one, Real.norm_of_nonneg (le_of_lt hε)]
+  rw [hε'] at key
+  exact_mod_cast key
 
 /-- The terms of `f_{A,B,C}(i ε / (2π))` outside of the window are negligible. -/
 private theorem exists_abs_residueMajorant_one_sub_sum_le (D : NahmDatum ℝ ι) :
@@ -504,11 +452,18 @@ private theorem exists_abs_exp_mul_residueMajorantSummand_sub_le [DecidableEq ι
   have key := abs_exp_sub_one_add_mul_le hC (Real.sqrt_nonneg ε) (Real.sqrt_le_one.2 hε.2.le)
     (by rwa [hsq]) hp hw hsmall
   rw [hsq] at key
-  rw [hX, mul_assoc (Real.exp _), ← mul_assoc (Real.exp _), ← Real.exp_add, neg_add_cancel,
-    Real.exp_zero, one_mul, ← mul_sub, mul_comm (1 + _) (Real.exp _), ← mul_sub, abs_mul,
-    abs_mul (Real.exp _), Real.abs_exp, abs_of_nonneg (by positivity)]
-  exact (mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_left key (Real.exp_nonneg _))
-    (by positivity)).trans_eq (by ring)
+  set F := √(ε / (2 * π)) ^ Fintype.card ι * c₀
+  set G := Real.exp (-(v ⬝ᵥ nahmHessian D.A (nahmSolution D.A) *ᵥ v) / 2)
+  set p := ∑ i, (α i * v i + β i * v i ^ 3)
+  have hF : 0 ≤ F * G := by positivity
+  have hexp : Real.exp (-(nahmRogersValue D.A / ε)) * Real.exp (nahmRogersValue D.A / ε) = 1 := by
+    rw [← Real.exp_add, neg_add_cancel, Real.exp_zero]
+  have hdiff : Real.exp (-(nahmRogersValue D.A / ε)) * residueMajorantSummand D 1 n ε -
+      F * ((1 + √ε * p) * G) = F * G * (Real.exp X - (1 + √ε * p)) := by
+    rw [hX]
+    linear_combination F * G * Real.exp X * hexp
+  rw [hdiff, abs_mul, abs_of_nonneg hF]
+  exact (mul_le_mul_of_nonneg_left key hF).trans_eq (by ring)
 
 /-- Summation of the estimate of `exists_abs_exp_mul_residueMajorantSummand_sub_le`. -/
 private theorem abs_mul_sum_sub_le {σ : Type*} {S : Finset σ} {T G p W : σ → ℝ} {e F h c : ℝ}
@@ -648,9 +603,8 @@ theorem isBigO_exp_neg_mul_residueMajorant_sub [DecidableEq ι] (D : NahmDatum �
   have hsplit : residueMajorant D m t = ∑ s : ι → Fin m,
       Real.exp (-t * quadraticExponent D.A D.B D.C fun i ↦ (s i : ℝ)) *
         residueMajorant (D.residue m fun i ↦ s i) 1 (m ^ 2 * t) := by
-    rw [← Complex.ofReal_inj, ofReal_residueMajorant D m ht]
-    push_cast
-    exact Finset.sum_congr rfl fun s _ ↦ by rw [ofReal_residueMajorant_one]; push_cast; rfl
+    rw [← Complex.ofReal_inj, ofReal_residueMajorant D m ht, Complex.ofReal_sum]
+    simp only [Complex.ofReal_mul, ofReal_residueMajorant_one]
   rw [Finset.sum_sub_distrib, hsplit, Finset.mul_sum]
   exact congrArg (· - _) (Finset.sum_congr rfl fun s _ ↦ mul_left_comm _ _ _)
 

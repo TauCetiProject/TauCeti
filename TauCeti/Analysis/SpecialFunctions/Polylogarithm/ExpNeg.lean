@@ -21,15 +21,20 @@ import TauCeti.Analysis.SpecialFunctions.Polylogarithm.Rogers
 /-!
 # The dilogarithm in the exponential coordinate
 
-This file studies the real function `F(t) = Li₂(exp (-t))` for `t ≥ 0`. Its derivative for `t > 0`
-is `log (1 - exp (-t))`, which is negative and increasing, so `F` is decreasing and convex, from
-`F(0) = π² / 6` to the limit `0`.
+This file studies the real function `F(t) = Li₂(exp (-t))` for `t ∈ ℝ`. Its derivative for `t ≠ 0`
+is `log |1 - exp (-t)|`. For `t > 0` this is negative and increasing, so `F` is decreasing and convex
+on `[0, ∞)`, from `F(0) = π² / 6` to the limit `0`. The values at negative `t` follow from the
+inversion formula `F(t) + F(-t) = π² / 3 - t² / 2`.
 
 For `ε > 0` the product `ε ∑_{k = 1}^n log (1 - exp (-ε k))` is a Riemann sum of `F'` on `[0, ε n]`,
 which approximates `F(ε n) - F(0)`. So `F` gives the main term of the logarithm of a finite Euler
 product as `ε → 0⁺`. For the same reason `F` is the one-variable term of the potential whose
 critical points are the solutions of the Nahm equations. Both uses need the inequality between `F`
 and its tangents, and the first needs a bound for `F` near its singular point `t = 0`.
+
+Away from `t = 0` the function `F` is smooth. Its Taylor expansion at a point `s ≠ 0` to third order,
+and that of `F'` to first order, give the expansion of the terms of a Nahm sum about the largest
+term in Laplace's method.
 
 ## Main definitions
 

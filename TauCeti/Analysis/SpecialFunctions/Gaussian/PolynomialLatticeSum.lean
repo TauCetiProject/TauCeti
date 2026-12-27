@@ -12,6 +12,7 @@ import Mathlib.Algebra.Order.Star.Real
 import TauCeti.Algebra.Module.ZLattice.Determinant
 import TauCeti.Analysis.Distribution.SchwartzSpace.PolynomialGaussian
 import TauCeti.Analysis.Normed.Lp.PiLp.Basic
+import TauCeti.Analysis.SpecialFunctions.Pow.Asymptotics
 
 /-!
 # Lattice sums of polynomial Gaussians
@@ -204,12 +205,8 @@ private theorem eventually_closedBall_subset_inter {s : ι → ℝ} (hs : ∀ i,
     {W : ℝ → Set (ι → ℝ)} (hW : ∀ᶠ ε in 𝓝[>] 0, closedBall 0 (ε ^ (-a)) ⊆ W ε) :
     ∀ᶠ ε in 𝓝[>] 0, closedBall 0 (ε ^ (-min a (1 / 4))) ⊆
       W ε ∩ {v | ∀ i, -s i ≤ √ε * v i} := by
-  have hquarter : ∀ᶠ ε in 𝓝[>] (0 : ℝ), ∀ i, ε ^ (1 / 4 : ℝ) ≤ s i := by
-    have h : Tendsto (fun ε : ℝ ↦ ε ^ (1 / 4 : ℝ)) (𝓝[>] 0) (𝓝 0) := by
-      have := (Real.continuousAt_rpow_const 0 (1 / 4) (.inr (by norm_num))).tendsto
-      rw [Real.zero_rpow (by norm_num)] at this
-      exact this.mono_left nhdsWithin_le_nhds
-    exact eventually_all.2 fun i ↦ h.eventually_le_const (hs i)
+  have hquarter : ∀ᶠ ε in 𝓝[>] (0 : ℝ), ∀ i, ε ^ (1 / 4 : ℝ) ≤ s i := eventually_all.2 fun i ↦
+    (TauCeti.tendsto_rpow_nhdsGT_zero (by norm_num)).eventually_le_const (hs i)
   filter_upwards [hW, hquarter, Ioo_mem_nhdsGT one_pos] with ε hε hεs hε₁ v hv
   refine ⟨hε (closedBall_subset_closedBall (Real.rpow_le_rpow_of_exponent_ge hε₁.1 hε₁.2.le
     (neg_le_neg (min_le_left _ _))) hv), fun i ↦ ?_⟩

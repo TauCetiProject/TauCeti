@@ -9,7 +9,7 @@ public import TauCeti.NumberTheory.NahmSeries.Potential
 public import TauCeti.NumberTheory.NahmSeries.PositiveSolution
 
 /-!
-# The Rogers value of a Nahm sum
+# The Rogers value and the leading constant of a Nahm sum
 
 Let `A` be a positive definite real matrix indexed by a finite type `ι` with `N` elements, and let
 `x` be the positive solution of its unsigned Nahm equations. The *Rogers value* of `A` is
@@ -26,9 +26,14 @@ cancel.
 In the literature `Λ` is often written as `∑ i, L(x i)` for the decreasing normalisation
 `L(x) = R(1 - x)`.
 
+For a vector `B` the growth of the Nahm sum at `q = exp (-ε)` is `K_{A,B} exp (Λ / ε)` with the
+*leading constant* `K_{A,B} = (det H) ^ (-1/2) ∏ i, x i ^ B i (1 - x i) ^ (-1/2)`, where
+`H = A + diag (x / (1 - x))`.
+
 ## Main definitions
 
 * `TauCeti.nahmRogersValue A`: the Rogers value of `A`.
+* `TauCeti.nahmLeadingConstant A B`: the leading constant `K_{A,B}`.
 
 ## Main results
 
@@ -37,6 +42,8 @@ In the literature `Λ` is often written as `∑ i, L(x i)` for the decreasing no
   at least one variable.
 * `TauCeti.card_mul_add_le_nahmRogersValue_add_nahmPotential`: the quadratic lower bound for the
   Nahm potential in terms of `Λ`.
+* `TauCeti.nahmLeadingConstant_pos`, `TauCeti.nahmLeadingConstant_reindex`: `K_{A,B} > 0` for
+  positive definite `A`, and `K_{A,B}` is invariant under permutations of the coordinates.
 * `TauCeti.nahmRogersValue_one`, `TauCeti.nahmRogersValue_two`, `TauCeti.nahmRogersValue_half`: the
   values for the scalar matrices `1` and `2` and for the `1 × 1` matrix `1 / 2`.
 
@@ -113,6 +120,56 @@ theorem card_mul_add_le_nahmRogersValue_add_nahmPotential {A : Matrix ι ι ℝ}
       simp
     simpa [nahmSolution_of_not_existsUnique h, nahmPotential_def, h₀] using
       Finset.sum_nonneg fun i _ ↦ dilogExpNeg_nonneg (hu i)
+
+/-! ### The leading constant -/
+
+section LeadingConstant
+
+variable [DecidableEq ι] [DecidableEq κ]
+
+/-- The constant `K_{A,B} = (det H) ^ (-1/2) ∏ i, x i ^ B i (1 - x i) ^ (-1/2)`, where `x` is the
+positive solution of the Nahm equations of `A` and `H = A + diag (x / (1 - x))`. For positive
+definite `A` it is the limit of `exp (-Λ / t) f_{A,B,C}(i t / (2π))` as `t → 0⁺`
+(see `TauCeti.tendsto_exp_neg_mul_analyticNahmSum`). -/
+noncomputable def nahmLeadingConstant (A : Matrix ι ι ℝ) (B : ι → ℝ) : ℝ :=
+  (nahmHessian A (nahmSolution A)).det ^ (-(1 / 2) : ℝ) *
+    ∏ i, nahmSolution A i ^ B i * (1 - nahmSolution A i) ^ (-(1 / 2) : ℝ)
+
+theorem nahmLeadingConstant_def (A : Matrix ι ι ℝ) (B : ι → ℝ) :
+    nahmLeadingConstant A B = (nahmHessian A (nahmSolution A)).det ^ (-(1 / 2) : ℝ) *
+      ∏ i, nahmSolution A i ^ B i * (1 - nahmSolution A i) ^ (-(1 / 2) : ℝ) :=
+  (rfl)
+
+/-- The leading constant of a positive definite matrix is positive. -/
+theorem nahmLeadingConstant_pos {A : Matrix ι ι ℝ} (hA : A.PosDef) (B : ι → ℝ) :
+    0 < nahmLeadingConstant A B := by
+  have hx := nahmEq_nahmSolution hA
+  rw [nahmLeadingConstant_def]
+  exact mul_pos (Real.rpow_pos_of_pos (det_nahmHessian_pos hA fun i ↦
+    ⟨(hx.pos i).le, (hx.lt_one i).le⟩) _) <| Finset.prod_pos fun i _ ↦
+      mul_pos (Real.rpow_pos_of_pos (hx.pos i) _)
+        (Real.rpow_pos_of_pos (sub_pos.2 (hx.lt_one i)) _)
+
+/-- The leading constant is invariant under a simultaneous permutation of the coordinates. -/
+@[simp]
+theorem nahmLeadingConstant_reindex (e : ι ≃ κ) (A : Matrix ι ι ℝ) (B : ι → ℝ) :
+    nahmLeadingConstant (A.submatrix e.symm e.symm) (B ∘ e.symm) = nahmLeadingConstant A B := by
+  have hH : nahmHessian (A.submatrix e.symm e.symm) (nahmSolution A ∘ e.symm) =
+      (nahmHessian A (nahmSolution A)).submatrix e.symm e.symm := by
+    ext i j
+    simp [nahmHessian_def, diagonal_apply]
+  rw [nahmLeadingConstant_def, nahmLeadingConstant_def, nahmSolution_reindex, hH,
+    det_submatrix_equiv_self]
+  exact congrArg _ (e.symm.prod_comp fun i ↦
+    nahmSolution A i ^ B i * (1 - nahmSolution A i) ^ (-(1 / 2) : ℝ))
+
+/-- In rank zero the leading constant is `1`. -/
+@[simp]
+theorem nahmLeadingConstant_of_isEmpty [IsEmpty ι] (A : Matrix ι ι ℝ) (B : ι → ℝ) :
+    nahmLeadingConstant A B = 1 := by
+  simp [nahmLeadingConstant_def]
+
+end LeadingConstant
 
 /-! ### Examples -/
 
