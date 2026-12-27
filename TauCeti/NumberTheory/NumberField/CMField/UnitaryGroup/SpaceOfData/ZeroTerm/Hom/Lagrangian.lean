@@ -47,6 +47,8 @@ probability measure.
   same Lagrangian have the same value at `0`.
 * `Matrix.IsLagrangian.zeroTerm_eq_mixedValue_zero`: the zero term along `L` is the value at `0`
   of every complete splitting whose Lagrangian is `L`.
+* `Matrix.IsLagrangian.zeroTerm_dataHeisenbergRep`: the zero term along `L` is invariant under
+  `ϱ(Z ξᴴ J x)` when the columns of the rational matrix `ξ` lie in `L`.
 * `TauCeti.IsotropicSplitting.zeroTerm_lagrangianEquiv`: for a splitting `D` of `V` over a space
   `V₀`, a form `θ` invariant under the rational vectors of `Hom(V, T)`, a theta functional `θ₀`
   for the rational vectors of `Hom(V₀, T)` and right-invariant probability measures, the zero term
@@ -232,6 +234,53 @@ theorem zeroTerm_eq_mixedValue_zero (hθ : IsLatticeInvariant (V.hom T).rational
     ⟨Measure.addHaarMeasure_self⟩
   exact CompleteSplitting.mixedValue_zero_eq_of_lagrangian_eq T W _ _ hθ P
     (by rw [lagrangian_chosenSplitting, hP]) μ'
+
+/-- With `K C = ξ`, the map `Z Cᴴ (Kᴴ J) x` is `Z ξᴴ J x`. -/
+private theorem mul_conjTranspose_map_mul {E R : Type*} [Field E] [StarRing E]
+    [CommRing R] (φ : E →+* R) {n n' p q : Type*} [Fintype n] [Fintype p] [Fintype q]
+    {J : Matrix n n E} {ξ : Matrix n q E} {K : Matrix n p E} {C : Matrix p q E}
+    (hKC : K * C = ξ) (Z : Matrix n' q R) (x : Matrix n n R) :
+    Z * Cᴴ.map φ * ((Kᴴ * J).map φ * x) = Z * ((ξᴴ * J).map φ * x) := by
+  rw [Matrix.mul_assoc, ← Matrix.mul_assoc (Cᴴ.map φ), ← Matrix.map_mul, ← Matrix.mul_assoc Cᴴ,
+    ← conjTranspose_mul, hKC]
+
+variable {θ} in
+/-- **The zero term along `L` is invariant along `L`.** Let `θ` be invariant under the rational
+vectors of `Hom(V, T)` and let the columns of a rational `n × q` matrix `ξ` lie in the Lagrangian
+`L` of `V`. Then the zero term of `θ` along `L` is invariant under the Heisenberg operator
+`ϱ(Z ξᴴ J x)` of the adelic map `Z ξᴴ J x`, for any adelic `n′ × q` matrix `Z`. -/
+theorem zeroTerm_dataHeisenbergRep (hθ : IsLatticeInvariant (V.hom T).rationalVectors θ)
+    {q : Type*} [Fintype q] {ξ : Matrix n q E} (hξ : ∀ j, (fun i ↦ ξ i j) ∈ L)
+    (Z : Matrix n' q (InfiniteAdeleRing E) × Matrix n' q 𝔸ᶠ[E])
+    (f : W.spaceOfData (pairSigns s' s)) :
+    hL.zeroTerm T W θ (W.dataHeisenbergRep (pairSigns s' s) (adelicUncurry E n' n
+          (Z.1 * ((ξᴴ * V.gram).map (algebraMap E _) * (V.frame.1 : Matrix n n _)),
+            Z.2 * ((ξᴴ * V.gram).map (algebraMap E _) * (V.frame.2 : Matrix n n _)))) f) =
+      hL.zeroTerm T W θ f := by
+  set P := hL.chosenSplitting V.isHermitian_gram V.isUnit_gram
+  have hP : P.lagrangian = L := hL.lagrangian_chosenSplitting _ _
+  -- The columns of `ξ` are combinations `K C` of the columns of the frame `K` of `P`.
+  have hv (j : q) : ∃ v, P.k *ᵥ v = fun i ↦ ξ i j := by
+    simpa [← hP, CompleteSplitting.lagrangian_def] using hξ j
+  choose v hv using hv
+  have hKC : P.k * of (fun r j ↦ v j r) = ξ := by
+    ext i j; simp only [Matrix.mul_apply, of_apply]; exact congrFun (hv j) i
+  obtain ⟨μ, hμ₁, hμ₂⟩ : ∃ μ : Measure (((n' × Fin (Module.finrank E L) → InfiniteAdeleRing E) ×
+      (n' × Fin (Module.finrank E L) → 𝔸ᶠ[E])) ⧸
+        (standard E (n' × Fin (Module.finrank E L))).rationalVectors.range),
+      IsProbabilityMeasure μ ∧ μ.IsAddRightInvariant :=
+    ⟨Measure.addHaarMeasure ⊤, ⟨Measure.addHaarMeasure_self⟩, inferInstance⟩
+  -- The map `Z ξᴴ J x` is the vector `x⁻¹ k b` of the induced splitting at `Z Cᴴ`.
+  have hvec := ((P.copy rfl gram_standard).homSource_kVec T
+    (Z.1 * (of fun r j ↦ v j r)ᴴ.map (algebraMap E _),
+      Z.2 * (of fun r j ↦ v j r)ᴴ.map (algebraMap E _)))
+  simp only [IsotropicSplitting.lCoord_def, IsotropicSplitting.copy_k,
+    mul_conjTranspose_map_mul _ hKC] at hvec
+  rw [hL.zeroTerm_eq_mixedValue_zero T W hθ P hP μ,
+    CompleteSplitting.mixedValue_zero_apply T W _ μ hθ,
+    CompleteSplitting.mixedValue_zero_apply T W _ μ hθ, ← IsotropicSplitting.kMean_apply _ W μ hθ,
+    ← IsotropicSplitting.kMean_apply _ W μ hθ, ← hvec,
+    IsotropicSplitting.kMean_dataHeisenbergRep_kVec]
 
 end Matrix.IsLagrangian
 
