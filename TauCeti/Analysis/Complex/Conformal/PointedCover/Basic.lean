@@ -55,8 +55,6 @@ and lifts through a cover on their source set `U`.
   `a`.
 * `TauCeti.PointedCover.norm_deriv_toFun_zero_eq`: consequently all pointed covers of `Ω` at `a`
   have the same derivative norm at the origin, so this norm is an invariant of `(Ω, a)`.
-* `TauCeti.PointedCover.le_norm_deriv_toFun_zero_of_ball_subset`: this invariant is at least `r`
-  when `Ω` contains `ball a r`.
 * `TauCeti.PointedCover.ofBall`: for `0 < r`, the affine map `z ↦ c + r * z` is a pointed cover
   of the disc `ball c r` at `c`.
 
@@ -327,19 +325,6 @@ theorem norm_deriv_toFun_zero_eq (G : PointedCover Ω a) :
     ‖deriv G.toFun 0‖ = ‖deriv F.toFun 0‖ :=
   (F.norm_deriv_zero_le_norm_deriv_toFun_zero G.differentiableOn G.mapsTo G.map_zero).antisymm
     (G.norm_deriv_zero_le_norm_deriv_toFun_zero F.differentiableOn F.mapsTo F.map_zero)
-
-/-- If `Ω` contains the disc of radius `r` about the base point `a`, then every pointed cover of `Ω`
-at `a` has derivative of norm at least `r` at the origin. -/
-theorem le_norm_deriv_toFun_zero_of_ball_subset {r : ℝ} (h : ball a r ⊆ Ω) :
-    r ≤ ‖deriv F.toFun 0‖ := by
-  rcases le_or_gt r 0 with hr | hr
-  · exact hr.trans (norm_nonneg _)
-  -- Compare with the affine map of the unit disc onto `ball a r`.
-  have hmaps : MapsTo (fun z : ℂ ↦ a + r * z) (ball 0 1) Ω := fun z hz ↦ h <| by
-    simpa [mem_ball_iff_norm, abs_of_pos hr] using
-      mul_lt_mul_of_pos_left (mem_ball_zero_iff.1 hz) hr
-  simpa [deriv_const_add, deriv_const_mul, abs_of_pos hr] using
-    F.norm_deriv_zero_le_norm_deriv_toFun_zero (by fun_prop) hmaps (by simp)
 
 /-- For `0 < r`, the affine map `z ↦ c + r * z` on the unit disc is a pointed cover of the disc
 `ball c r` at its centre. -/

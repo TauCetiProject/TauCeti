@@ -48,8 +48,8 @@ statement keeps the guard `x ^ N ≠ 1`.
   `|T(r, f ^ N) - T(r, p_N ∘ f)| ≤ log 4`, and hence
   `MeromorphicOn.mul_discCharacteristic_sub_log_four_le_discCharacteristic_pivotMap`:
   `N T(r, f) - log 4 ≤ T(r, p_N ∘ f)`.
-* `MeromorphicOn.proximity_pivotMap_top_le`:
-  `m(r, p_N ∘ f) ≤ m(r, f / f') + m(r, (1 - f ^ N)' / (1 - f ^ N))`.
+* `MeromorphicOn.proximity_pivotMap_top_le`: if the zeros of `f'` on the circle of radius `r ≠ 0`
+  are isolated, then `m(r, p_N ∘ f) ≤ m(r, f / f') + m(r, (1 - f ^ N)' / (1 - f ^ N))`.
 
 ## References
 

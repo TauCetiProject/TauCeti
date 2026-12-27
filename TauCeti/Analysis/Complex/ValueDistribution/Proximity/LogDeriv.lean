@@ -15,19 +15,25 @@ import TauCeti.MeasureTheory.Integral.PosLog
 /-!
 # The proximity function of a logarithmic derivative
 
-Let `g` be holomorphic and zero-free on a neighbourhood of the closed disc `closedBall 0 R`. This
-file bounds the Nevanlinna proximity function `m(r, g'/g) = proximity (logDeriv g) ⊤ r` on a
-smaller circle `0 < r < R` in terms of `m(R, g)`, uniformly in `g`:
+This file bounds the Nevanlinna proximity function `m(r, g'/g) = proximity (logDeriv g) ⊤ r` of a
+logarithmic derivative, uniformly in `g`, and compares `m(r, g/g')` with `m(r, g)`.
 
-`m(r, g'/g) ≤ log⁺ ((m(R, g) / r) * R / (R - r)) + log 2 + exp (-1)` when `‖g 0‖ = 1`.
+* Let `g` be holomorphic and zero-free on a neighbourhood of the closed disc `closedBall 0 R`, with
+  `‖g 0‖ = 1`. Then `m(r, g'/g)` is bounded in terms of `m(R, g)` for `|r| < R`, including `r = 0`.
+  For `0 < r < R` the bound implies
+  `m(r, g'/g) ≤ log⁺ ((m(R, g) / r) * R / (R - r)) + log 2 + exp (-1)`.
+* If `g` omits a value `w` with `‖w - g 0‖ = 1` instead of the value `0`, the same holds for the
+  logarithmic derivative of `w - g`, with a bound in terms of `m(R, g)` and `‖w‖`.
+* Passing from `g` to `w - g` in a logarithmic derivative, and from `g` to `g/g'`, needs no omitted
+  value: the errors are proximity functions on the same circle and constants.
 
 Estimates of this kind (lemmas on the logarithmic derivative) control `m(r, g'/g)` by the
 characteristic of `g` with only a logarithmic loss, and are the analytic input to bounds on the
 mean growth of covering maps of punctured planes.
 
-The proof starts from the circle-mean bound `AnalyticOnNhd.circleAverage_norm_logDeriv_le`
-(in `TauCeti.Analysis.Complex.Poisson.Logarithm`), obtained by differentiating the Herglotz
-representation of `log g`:
+The proof of the zero-free estimate starts from the circle-mean bound
+`AnalyticOnNhd.circleAverage_norm_logDeriv_le` (in `TauCeti.Analysis.Complex.Poisson.Logarithm`),
+obtained by differentiating the Herglotz representation of `log g`:
 
 `circleAverage ‖g'/g‖ c r ≤ 2 R / (R ^ 2 - r ^ 2) * circleAverage |log ‖g‖| c R`.
 
@@ -41,12 +47,12 @@ into a bound for the mean of `log⁺ ‖g'/g‖`.
 * `AnalyticOnNhd.proximity_logDeriv_top_le`: the zero-free logarithmic derivative estimate
   `m(r, g'/g) ≤ log⁺ ((m(R, g) / r) * R / (R - r)) + log 2 + exp (-1)` for `‖g 0‖ = 1` and
   `0 < r < R`. It follows from `AnalyticOnNhd.proximity_logDeriv_top_le_sq_sub_sq`, where the
-  argument of `log⁺` is `4 R m(R, g) / (R ^ 2 - r ^ 2)` and `r = 0` is allowed.
+  argument of `log⁺` is `4 R m(R, g) / (R ^ 2 - r ^ 2)` and only `|r| < R` is assumed.
 * `AnalyticOnNhd.proximity_logDeriv_const_sub_top_le`: the corresponding estimate for `w - g`, where
   `g` omits the value `w` and `‖w - g 0‖ = 1`, in terms of `m(R, g)` and `1 / (R - |r|)`.
-* `MeromorphicOn.proximity_logDeriv_top_le_add`: for every `w`,
+* `MeromorphicOn.proximity_logDeriv_top_le_add`: for every `w` and `r ≠ 0`,
   `m(r, g'/g) ≤ m(r, (w - g)'/(w - g)) + m(r, 1/g) + log⁺ ‖w‖ + log 2`.
-* `AnalyticOnNhd.proximity_div_deriv_top_le`: when `g' 0 ≠ 0`, for every `w`,
+* `AnalyticOnNhd.proximity_div_deriv_top_le`: when `g' 0 ≠ 0`, for every `w` and `r ≠ 0`,
   `m(r, g/g') ≤ m(r, g) + m(r, (w - g)'/(w - g)) + log⁺ ‖w‖ + log 2 - log ‖g' 0‖`.
 
 ## References

@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Complex.Conformal.PointedCover
+public import TauCeti.Analysis.Complex.Conformal.PointedCover.RootsOfUnity
 public import TauCeti.Analysis.Complex.ValueDistribution.Disc.PivotMap
 import Mathlib.Analysis.Complex.ExponentialBounds
 import TauCeti.Analysis.Complex.ValueDistribution.Proximity.LogDeriv
@@ -15,9 +15,9 @@ import TauCeti.Analysis.SpecialFunctions.Log.PosLog
 /-!
 # Uniform mean growth of maps omitting the roots of unity
 
-Let `F` be holomorphic on the unit disc with `F 0 = 0`, and suppose that `F` omits the `N`-th roots
-of unity for some `N ≥ 2`. This file bounds the circle means of `log⁺ ‖F ^ N‖`, that is, the
-Nevanlinna proximity function `m(r, F ^ N)`, with constants that do not depend on `N`:
+Let `F` be holomorphic on the unit disc with `F 0 = 0` and `F' 0 ≠ 0`, and suppose that `F` omits
+the `N`-th roots of unity for some `N ≥ 2`. This file bounds the circle means of `log⁺ ‖F ^ N‖`,
+that is, the Nevanlinna proximity function `m(r, F ^ N)`, with constants that do not depend on `N`:
 
 `m(r, F ^ N) ≤ 8 log (1 / (1 - r)) + 4 log⁺ (1 / ‖F' 0‖) + 74 log 2` for `0 ≤ r < 1`.
 
@@ -36,20 +36,21 @@ Write `S(r) = m(r, F ^ N) = N m(r, F)` and let `p_N(x) = x ^ N / (x ^ N - 1)` be
   function of the logarithmic derivative of `1 - F ^ N`.
 * By Jensen's inequality for `F'`, `m(r, F / F')` is at most `m(r, F)`, plus the proximity function
   of the logarithmic derivative of `1 - F`, plus a constant depending on `‖F' 0‖`.
-* Both `1 - F` and `1 - F ^ N` are free of zeros, so both logarithmic derivatives are bounded by
-  `log⁺` of `(S(R) + log 2) / (R - r)` for any `R` with `r < R < 1`.
+* Both `1 - F` and `1 - F ^ N` are free of zeros, so the proximity functions of both logarithmic
+  derivatives are bounded by `log⁺ ((S(R) + log 2) / (R - r))` plus an absolute constant, for any
+  `R` with `r < R < 1`.
 
 Since `m(r, F) = S(r) / N ≤ S(r) / 2`, this bounds `S(r)` by the logarithm of `S(R) / (R - r)`, and
 `Real.le_of_forall_le_add_mul_posLog_div` turns that into logarithmic growth.
 
 Calegari, Dimitrov and Tang first bound the maximum of `‖F‖` on circles through the uniformization
-of `ℂ ∖ μ_N` and treat small `N` separately. The absorption argument used here needs neither, and
-applies to every holomorphic map omitting `μ_N`, not only to the covering.
+of `ℂ ∖ μ_N` and treat small `N` separately. The absorption argument used here needs neither. For
+`N ≥ 2` it applies to every holomorphic map `F` of the unit disc that omits `μ_N` and satisfies
+`F 0 = 0` and `F' 0 ≠ 0`, not only to the covering.
 
 ## Main results
 
 * `DifferentiableOn.proximity_pow_top_le_of_pow_ne_one`: the explicit bound for `m(r, F ^ N)`.
-* `TauCeti.PointedCover.one_le_norm_deriv_toFun_zero_of_pow_ne_one`: `1 ≤ ‖F' 0‖` for the covering.
 * `TauCeti.PointedCover.proximity_pow_top_le`, `TauCeti.PointedCover.proximity_pivotMap_top_le` and
   `TauCeti.PointedCover.proximity_one_div_pow_sub_one_top_le`: explicit bounds for the three
   functions of the covering.
@@ -171,30 +172,6 @@ theorem DifferentiableOn.proximity_pow_top_le_of_pow_ne_one (hF : Differentiable
 namespace TauCeti
 
 namespace PointedCover
-
-/-- If the complement of the `N`-th roots of unity has a pointed cover at `0`, then `N ≠ 0`, since
-`0` lies in that complement. -/
-theorem ne_zero_of_pow_ne_one (F : PointedCover {x : ℂ | x ^ N ≠ 1} 0) : N ≠ 0 := by
-  rintro rfl
-  exact F.base_mem (pow_zero 0)
-
-/-- If the complement of the `N`-th roots of unity has a pointed cover at `0`, then `2 ≤ N`: the
-entire function `1 - exp` omits the value `1`, which excludes `N = 1` by Liouville's theorem. -/
-theorem two_le_of_pow_ne_one (F : PointedCover {x : ℂ | x ^ N ≠ 1} 0) : 2 ≤ N := by
-  have h₀ := F.ne_zero_of_pow_ne_one
-  have h₁ : N ≠ 1 := by
-    rintro rfl
-    have h := F.apply_eq_apply_of_differentiable (f := fun z ↦ 1 - Complex.exp z) (by fun_prop)
-      (fun z ↦ by simp) 0 (Real.pi * Complex.I)
-    norm_num [Complex.exp_pi_mul_I] at h
-  lia
-
-/-- A pointed cover of the complement of the `N`-th roots of unity, based at `0`, has derivative of
-norm at least `1` at the origin, since the unit disc itself omits the `N`-th roots of unity. -/
-theorem one_le_norm_deriv_toFun_zero_of_pow_ne_one (F : PointedCover {x : ℂ | x ^ N ≠ 1} 0) :
-    1 ≤ ‖deriv F.toFun 0‖ := by
-  refine F.le_norm_deriv_toFun_zero_of_ball_subset fun z hz (h : z ^ N = 1) ↦ ?_
-  exact (mem_ball_zero_iff.1 hz).ne (Complex.norm_eq_one_of_pow_eq_one h F.ne_zero_of_pow_ne_one)
 
 variable (F : PointedCover {x : ℂ | x ^ N ≠ 1} 0)
 
