@@ -87,7 +87,8 @@ of `Δu = 1` vanishing at the corners is the mean of the corner values of `f` mi
 theorem energyFormLimit_solution [IsProbabilityMeasure μ] (hK : sierpinskiIFS.IsAttractor K)
     (hμ : sierpinskiIFS.IsSelfSimilarMeasure (fun _ ↦ 3⁻¹) μ) (f : energyDomain)
     (hf : ContinuousOn (f : Plane → ℝ) K) :
-    energyFormLimit f ⟨solution, (isLaplacianOn_solution hK).mem_energyDomain hK⟩ =
+    energyFormLimit f
+        ⟨solution, mem_energyDomain.2 ((isLaplacianOn_solution hK).energyLimit_ne_top hK)⟩ =
       (∑ i, (f : Plane → ℝ) (corner i)) / 3 - ∫ x in K, (f : Plane → ℝ) x ∂μ := by
   simp [(isLaplacianOn_solution hK).energyFormLimit_eq hK hμ f hf, Finset.sum_mul, div_eq_mul_inv]
 

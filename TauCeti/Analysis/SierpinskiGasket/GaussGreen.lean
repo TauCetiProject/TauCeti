@@ -221,12 +221,6 @@ theorem energyLimit_ne_top (hK : sierpinskiIFS.IsAttractor K) (hv : IsLaplacianO
   rw [hv.energyLimit_eq hK hνs]
   exact ENNReal.ofReal_ne_top
 
-omit [IsProbabilityMeasure μ] in
-/-- A function with a Laplacian on the gasket belongs to the domain of the energy. -/
-theorem mem_energyDomain (hK : sierpinskiIFS.IsAttractor K) (hv : IsLaplacianOn K v φ) :
-    v ∈ energyDomain :=
-  SierpinskiGasket.mem_energyDomain.2 (hv.energyLimit_ne_top hK)
-
 /-- **The Gauss–Green formula for the energy form.** If `Δv = φ` on the gasket `K`, then
 `E(u, v) = ∑ᵢ u(pᵢ) ∂ₙv(pᵢ) - ∫ u φ dμ` for every `u` of finite energy continuous on `K` (Kigami,
 Proposition 7.3). Every function of finite energy agrees on the vertices with one that is also
@@ -234,10 +228,10 @@ continuous on `K` (`exists_continuousOn_eqOn_of_energyLimit_ne_top`). -/
 theorem energyFormLimit_eq (hK : sierpinskiIFS.IsAttractor K)
     (hμ : sierpinskiIFS.IsSelfSimilarMeasure (fun _ ↦ 3⁻¹) μ) (hv : IsLaplacianOn K v φ)
     (u : energyDomain) (hu : ContinuousOn (u : Plane → ℝ) K) :
-    energyFormLimit u ⟨v, hv.mem_energyDomain hK⟩ =
+    energyFormLimit u ⟨v, mem_energyDomain.2 (hv.energyLimit_ne_top hK)⟩ =
       ∑ i, (u : Plane → ℝ) (corner i) * normalDerivative v i -
         ∫ x in K, (u : Plane → ℝ) x * φ x ∂μ :=
-  tendsto_nhds_unique (SierpinskiGasket.tendsto_energyForm u ⟨v, hv.mem_energyDomain hK⟩)
+  tendsto_nhds_unique (SierpinskiGasket.tendsto_energyForm u ⟨v, _⟩)
     (hv.tendsto_energyForm hK hμ hu)
 
 omit [IsProbabilityMeasure μ] in
