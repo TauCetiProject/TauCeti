@@ -25,6 +25,9 @@ rational points. The construction works over any commutative ring; smoothness an
 are not required. It supplies a represented normalizer for the character action and for
 normalizer quotients of split tori.
 
+`BialgHom.universalNormalizerPointsMap` is the homomorphism of the points of the normalizer induced
+by a homomorphism of the value algebras.
+
 By `BialgHom.ConjugatesBy.mem_universalNormalizerPoints` a point of `G` that acts on `D(X)` through
 an automorphism of `X` normalizes `D(X)` in this sense.
 
@@ -79,6 +82,34 @@ theorem mapValue_mem_universalNormalizerPoints {A B : CommAlgCat.{u} R}
   rw [mem_universalNormalizerPoints] at hg ⊢
   intro C ψ
   simpa only [AlgHom.mapValue_apply, ofConv_toConv, AlgHom.comp_assoc] using hg C (ψ.comp φ)
+
+/-- The homomorphism from the points over `A` of the normalizer to those over `B` induced by a
+homomorphism `φ : A → B` of the value algebras. -/
+def universalNormalizerPointsMap {A B : CommAlgCat.{u} R} (φ : A →ₐ[R] B) :
+    universalNormalizerPoints π A →* universalNormalizerPoints π B :=
+  ((AlgHom.mapValue φ).comp (universalNormalizerPoints π A).subtype).codRestrict _
+    fun g ↦ mapValue_mem_universalNormalizerPoints π φ g.property
+
+@[simp]
+theorem coe_universalNormalizerPointsMap {A B : CommAlgCat.{u} R} (φ : A →ₐ[R] B)
+    (g : universalNormalizerPoints π A) :
+    (universalNormalizerPointsMap π φ g : WithConv (H →ₐ[R] B)) = AlgHom.mapValue φ g :=
+  (rfl)
+
+@[simp]
+theorem universalNormalizerPointsMap_id (A : CommAlgCat.{u} R) :
+    universalNormalizerPointsMap π (AlgHom.id R A) = .id _ :=
+  MonoidHom.ext fun g ↦ Subtype.ext <| by
+    rw [coe_universalNormalizerPointsMap, AlgHom.mapValue_id, MonoidHom.id_apply,
+      MonoidHom.id_apply]
+
+theorem universalNormalizerPointsMap_comp {A B C : CommAlgCat.{u} R} (φ' : B →ₐ[R] C)
+    (φ : A →ₐ[R] B) :
+    universalNormalizerPointsMap π (φ'.comp φ) =
+      (universalNormalizerPointsMap π φ').comp (universalNormalizerPointsMap π φ) :=
+  MonoidHom.ext fun g ↦ Subtype.ext <| by
+    rw [MonoidHom.comp_apply, coe_universalNormalizerPointsMap, coe_universalNormalizerPointsMap,
+      coe_universalNormalizerPointsMap, AlgHom.mapValue_mapValue]
 
 /-- The diagonalizable subgroup lies in its universal normalizer. -/
 theorem mapDomain_mem_universalNormalizerPoints (A : CommAlgCat.{u} R)

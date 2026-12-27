@@ -10,6 +10,7 @@ public import TauCeti.Algebra.Group.Action.End
 public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Normalizer.PointCharacter
 import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.ConjugatesBy.Cocharacter
 import TauCeti.Algebra.AlgebraicGroup.Hopf.KernelPoints
+import TauCeti.Algebra.Group.Hom.Lift
 import TauCeti.GroupTheory.SemidirectProduct
 
 /-!
@@ -43,6 +44,8 @@ the normalizer which acts on the characters by `w`. The multiplication of `Y ⋊
 * `BialgHom.constantNormalizerPoint`: the homomorphism from the points of `N` over the base to
   `N(B)`.
 * `BialgHom.normalizerQuotientTranslationEquiv`: the isomorphism `N(B) / T(B₀) ≃ Y ⋊ W`.
+* `BialgHom.normalizerQuotientMap`: the homomorphism `N(B) / T(B₀) → N(B') / T(B₀')` induced by a
+  homomorphism `B → B'` of coefficient algebras which maps `B₀` to `B₀'`.
 
 ## Main results
 
@@ -50,8 +53,8 @@ the normalizer which acts on the characters by `w`. The multiplication of `Y ⋊
 * `BialgHom.normalizerQuotientTranslationEquiv_mk`: the class of `λ(u) n` corresponds to `(λ, w)`.
 * `BialgHom.normalizerQuotientTranslationEquiv_mk_of_mapDomain_eq`: the class of a point `t` of `T`
   corresponds to the cocharacter `ord ∘ t`.
-* `BialgHom.normalizerQuotientTranslationEquiv_mapValue`: compatibility with a homomorphism of
-  coefficient algebras which preserves `u` and the integral points.
+* `BialgHom.normalizerQuotientTranslationEquiv_normalizerQuotientMap`: compatibility with a
+  homomorphism of coefficient algebras which preserves `u` and the integral points.
 
 ## References
 
@@ -127,16 +130,14 @@ theorem mem_integralTorusPoints_iff_forall_ord_eq_one {n : π.universalNormalize
     exact ⟨_, rfl⟩
   · intro h
     -- Lift the character of `t` along the injective homomorphism of units.
-    have h' (χ : X) : pointsMulEquiv t χ ∈ (Units.map (i : B₀ →* B)).range :=
-      hord ▸ (MonoidHom.mem_ker.mpr (h χ))
+    have h' (χ : X) : pointsMulEquiv t χ ∈ Set.range (Units.map (i : B₀ →* B)) :=
+      MonoidHom.mem_range.mp <|       hord ▸ (MonoidHom.mem_ker.mpr (h χ))
     have hinj : Function.Injective (Units.map (i : B₀ →* B)) :=
       Units.map_injective (by rwa [MonoidHom.coe_ofClass])
-    let e := MonoidHom.ofInjective hinj
     refine ⟨(pointsMulEquiv (R := R)).symm
-      (e.symm.toMonoidHom.comp ((pointsMulEquiv t).codRestrict _ h')), congrArg _ ?_⟩
+      ((pointsMulEquiv t).codLift (Units.map (i : B₀ →* B)) hinj h'), congrArg _ ?_⟩
     refine (pointsMulEquiv (R := R)).injective (MonoidHom.ext fun χ ↦ ?_)
-    rw [hmap, MulEquiv.apply_symm_apply, MonoidHom.comp_apply, MulEquiv.toMonoidHom_eq_coe,
-      MonoidHom.coe_ofClass, MonoidHom.apply_ofInjective_symm hinj, MonoidHom.codRestrict_apply]
+    rw [hmap, MulEquiv.apply_symm_apply, MonoidHom.comp_codLift_apply]
 
 /-! ### Translations and constant points -/
 
@@ -169,6 +170,27 @@ theorem coe_constantNormalizerPoint (g : normalizerPoints π hπ) :
     (constantNormalizerPoint hπ B g : WithConv (H →ₐ[R] B)) =
       AlgHom.mapValue (Algebra.ofId R B) g :=
   (rfl)
+
+/-- A homomorphism `f` of coefficient algebras maps the point `λ(u)` to `λ(f(u))`. -/
+@[simp]
+theorem universalNormalizerPointsMap_cocharacterPoint {B' : CommAlgCat.{u} R} (f : B →ₐ[R] B')
+    (u : Bˣ) (ψ : X →* Multiplicative ℤ) :
+    universalNormalizerPointsMap π f (cocharacterPoint π u ψ) =
+      cocharacterPoint π (Units.map (f : B →* B') u) ψ :=
+  Subtype.ext <| by
+    rw [coe_universalNormalizerPointsMap, coe_cocharacterPoint, coe_cocharacterPoint,
+      Cocharacter.mapValue_pointsHom, AlgHom.toRingHom_eq_coe, RingHom.toMonoidHom_eq_coe,
+      AlgHom.toRingHom_toMonoidHom]
+
+/-- A homomorphism of coefficient algebras maps constant points to constant points. -/
+@[simp]
+theorem universalNormalizerPointsMap_constantNormalizerPoint {B' : CommAlgCat.{u} R}
+    (f : B →ₐ[R] B') (g : normalizerPoints π hπ) :
+    universalNormalizerPointsMap π f (constantNormalizerPoint hπ B g) =
+      constantNormalizerPoint hπ B' g :=
+  Subtype.ext <| by
+    rw [coe_universalNormalizerPointsMap, coe_constantNormalizerPoint, coe_constantNormalizerPoint,
+      AlgHom.mapValue_mapValue, Subsingleton.elim (f.comp (Algebra.ofId R B)) (Algebra.ofId R B')]
 
 section Connected
 
@@ -232,6 +254,43 @@ theorem quotientCharacterHom_mk (n : π.universalNormalizerPoints B) :
     quotientCharacterHom hπ i (n : π.universalNormalizerPoints B ⧸ integralTorusPoints hπ i) =
       universalNormalizerCharacterHom hπ B n :=
   (rfl)
+
+section Map
+
+variable {B' : CommAlgCat.{u} R} [ConnectedSpace (PrimeSpectrum B')] {B₀' : Type w}
+  [CommRing B₀'] [Algebra R B₀'] {i' : B₀' →ₐ[R] B'}
+
+/-- The homomorphism `N(B) / T(B₀) → N(B') / T(B₀')` induced by a homomorphism `f : B → B'` of
+coefficient algebras which restricts to a homomorphism `f₀ : B₀ → B₀'`. -/
+def normalizerQuotientMap (f : B →ₐ[R] B') (f₀ : B₀ →ₐ[R] B₀') (hf : f.comp i = i'.comp f₀) :
+    π.universalNormalizerPoints B ⧸ integralTorusPoints hπ i →*
+      π.universalNormalizerPoints B' ⧸ integralTorusPoints hπ i' :=
+  QuotientGroup.map _ _ (universalNormalizerPointsMap π f) <|
+    IsMemLE.le_iff_mem_imp_mem.mpr fun n hn ↦ by
+      obtain ⟨t, ht⟩ := (mem_integralTorusPoints_iff hπ i).mp hn
+      refine Subgroup.mem_comap.mpr ((mem_integralTorusPoints_iff hπ i').mpr
+        ⟨AlgHom.mapValue f₀ t, ?_⟩)
+      rw [AlgHom.mapValue_mapValue, ← hf, ← AlgHom.mapValue_mapValue, mapDomain_mapValue_apply, ht,
+        coe_universalNormalizerPointsMap]
+
+@[simp]
+theorem normalizerQuotientMap_mk (f : B →ₐ[R] B') (f₀ : B₀ →ₐ[R] B₀')
+    (hf : f.comp i = i'.comp f₀) (n : π.universalNormalizerPoints B) :
+    normalizerQuotientMap hπ f f₀ hf (n : _ ⧸ _) = (universalNormalizerPointsMap π f n : _ ⧸ _) :=
+  (rfl)
+
+/-- The action on the characters of a class does not change under a homomorphism of coefficient
+algebras. -/
+@[simp]
+theorem quotientCharacterHom_normalizerQuotientMap (f : B →ₐ[R] B') (f₀ : B₀ →ₐ[R] B₀')
+    (hf : f.comp i = i'.comp f₀) (q : π.universalNormalizerPoints B ⧸ integralTorusPoints hπ i) :
+    quotientCharacterHom hπ i' (normalizerQuotientMap hπ f f₀ hf q) =
+      quotientCharacterHom hπ i q := by
+  obtain ⟨n, rfl⟩ := QuotientGroup.mk_surjective q
+  rw [normalizerQuotientMap_mk, quotientCharacterHom_mk, quotientCharacterHom_mk,
+    universalNormalizerCharacterHom_universalNormalizerPointsMap]
+
+end Map
 
 variable [ConnectedSpace (PrimeSpectrum R)]
 
@@ -465,33 +524,21 @@ variable {B' : CommAlgCat.{u} R} [ConnectedSpace (PrimeSpectrum B')] {B₀' : Ty
   (hW' : (universalNormalizerCharacterHom hπ B').range = weylGroup π hπ)
 
 /-- **Compatibility with a change of coefficients.** Let `f : B → B'` be a homomorphism which maps
-`B₀` to `B₀'` and `u` to `u'`. Then the class of `f(n)` in `N(B') / T(B₀')` and the class of `n` in
-`N(B) / T(B₀)` correspond to the same element of `Y ⋊ W`: the induced map is the identity of
-`Y ⋊ W`. -/
-theorem normalizerQuotientTranslationEquiv_mapValue (f : B →ₐ[R] B') (f₀ : B₀ →ₐ[R] B₀')
-    (hf : f.comp i = i'.comp f₀) (hfu : Units.map (f : B →* B') u = u')
-    (n : π.universalNormalizerPoints B) :
+`B₀` to `B₀'` and `u` to `u'`. Then the induced homomorphism `N(B) / T(B₀) → N(B') / T(B₀')`
+corresponds to the identity of `Y ⋊ W`. -/
+theorem normalizerQuotientTranslationEquiv_normalizerQuotientMap (f : B →ₐ[R] B')
+    (f₀ : B₀ →ₐ[R] B₀') (hf : f.comp i = i'.comp f₀) (hfu : Units.map (f : B →* B') u = u')
+    (q : π.universalNormalizerPoints B ⧸ integralTorusPoints hπ i) :
     normalizerQuotientTranslationEquiv hπ hi' hord' hZ hu' hW'
-        ((⟨AlgHom.mapValue f n, mapValue_mem_universalNormalizerPoints π f n.property⟩ :
-          π.universalNormalizerPoints B') : _ ⧸ _) =
-      normalizerQuotientTranslationEquiv hπ hi hord hZ hu hW (n : _ ⧸ _) := by
-  subst hfu
-  -- Write `n = λ(u) g t` for a constant point `g` and an integral point `t`.
-  obtain ⟨⟨ψ, w⟩, hx⟩ := (normalizerQuotientTranslationEquiv hπ hi hord hZ hu hW).symm.surjective n
+        (normalizerQuotientMap hπ f f₀ hf q) =
+      normalizerQuotientTranslationEquiv hπ hi hord hZ hu hW q := by
+  -- Write `q` as the class of `λ(u) g` for a constant point `g`.
+  obtain ⟨⟨ψ, w⟩, rfl⟩ := (normalizerQuotientTranslationEquiv hπ hi hord hZ hu hW).symm.surjective q
   obtain ⟨g, hg⟩ := (mem_weylGroup_iff_exists_normalizerCharacterHom_eq π hπ).mp w.property
-  rw [← hx, MulEquiv.apply_symm_apply,
-    ← normalizerQuotientTranslationEquiv_mk hπ hi' hord' hZ hu' hW' ψ hg]
-  rw [normalizerQuotientTranslationEquiv_symm_apply hπ hi hord hZ hu hW ψ hg, QuotientGroup.eq,
-    mem_integralTorusPoints_iff] at hx
-  obtain ⟨t, ht⟩ := hx
-  refine congrArg _ (QuotientGroup.eq.mpr ((mem_integralTorusPoints_iff hπ i').mpr
-    ⟨AlgHom.mapValue f₀ t, ?_⟩)).symm
-  have hcomp : (f : B →ₐ[R] B').comp (Algebra.ofId R B) = Algebra.ofId R B' :=
-    Subsingleton.elim _ _
-  rw [AlgHom.mapValue_mapValue, ← hf, ← AlgHom.mapValue_mapValue, mapDomain_mapValue_apply, ht]
-  simp only [Subgroup.coe_mul, Subgroup.coe_inv, map_mul, map_inv, coe_cocharacterPoint,
-    coe_constantNormalizerPoint, AlgHom.mapValue_mapValue, hcomp, Cocharacter.mapValue_pointsHom,
-    AlgHom.toRingHom_eq_coe, RingHom.toMonoidHom_eq_coe, AlgHom.toRingHom_toMonoidHom]
+  rw [MulEquiv.apply_symm_apply, normalizerQuotientTranslationEquiv_symm_apply _ _ _ _ _ _ ψ hg,
+    normalizerQuotientMap_mk, map_mul, universalNormalizerPointsMap_cocharacterPoint,
+    universalNormalizerPointsMap_constantNormalizerPoint, hfu,
+    normalizerQuotientTranslationEquiv_mk _ _ _ _ _ _ ψ hg]
 
 end MapValue
 

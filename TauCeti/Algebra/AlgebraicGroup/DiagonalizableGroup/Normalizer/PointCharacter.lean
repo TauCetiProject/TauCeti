@@ -41,7 +41,7 @@ over `R`. The two agree if `B` has an `R`-algebra homomorphism to `R`, for insta
 * `BialgHom.universalNormalizerCharacterHom_eq_one_iff`: its kernel is the centralizer.
 * `BialgHom.exists_mapDomain_eq_of_universalNormalizerCharacterHom_eq_one`: if `D(X)` is its own
   centralizer, then the kernel consists of the points of `D(X)`.
-* `BialgHom.universalNormalizerCharacterHom_mapValue`: naturality in `B`.
+* `BialgHom.universalNormalizerCharacterHom_universalNormalizerPointsMap`: naturality in `B`.
 * `BialgHom.range_universalNormalizerCharacterHom_of_algHom`: the image is the Weyl group if `B`
   has a homomorphism to `R`.
 
@@ -231,12 +231,12 @@ theorem exists_mapDomain_eq_of_universalNormalizerCharacterHom_eq_one
 
 /-- **Naturality in the coefficients.** The action on the characters of a normalizing point does not
 change under a homomorphism of the algebra of values. -/
-theorem universalNormalizerCharacterHom_mapValue {C : CommAlgCat.{u} R}
+@[simp]
+theorem universalNormalizerCharacterHom_universalNormalizerPointsMap {C : CommAlgCat.{u} R}
     [ConnectedSpace (PrimeSpectrum C)] (φ : B →ₐ[R] C) (n : π.universalNormalizerPoints B) :
-    universalNormalizerCharacterHom hπ C
-        ⟨AlgHom.mapValue φ n, mapValue_mem_universalNormalizerPoints π φ n.property⟩ =
+    universalNormalizerCharacterHom hπ C (universalNormalizerPointsMap π φ n) =
       universalNormalizerCharacterHom hπ B n := by
-  rw [universalNormalizerCharacterHom_eq_iff, ← map_inv]
+  rw [universalNormalizerCharacterHom_eq_iff, coe_universalNormalizerPointsMap, ← map_inv]
   exact (conjugatesBy_inv_universalNormalizerCharacterHom hπ n).mapValue φ
 
 end Points

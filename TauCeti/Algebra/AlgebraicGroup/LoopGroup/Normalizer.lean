@@ -55,7 +55,7 @@ If `k` has a nonzero nilpotent element `ε`, then the statements fail already fo
 * `BialgHom.polynomialLoopNormalizerQuotientEquiv_mk_of_mapDomain_eq` and
   `BialgHom.loopNormalizerQuotientEquiv_mk_of_mapDomain_eq`: the class of a loop `t` in `T`
   corresponds to the translation by the order of `t`.
-* `BialgHom.loopNormalizerQuotientEquiv_mapValue_toLaurentSeriesAlgHom`: the inclusion
+* `BialgHom.loopNormalizerQuotientEquiv_mk_universalNormalizerPointsMap`: the inclusion
   `k[t, t⁻¹] → k⸨t⸩` induces the identity of `Y ⋊ W`.
 
 ## References
@@ -125,17 +125,18 @@ theorem exists_mul_loopPoint_mem_mrange [IsDomain R]
   let c : R⸨X⸩ →ₐ[k] R⸨X⸩⟦X⟧ := IsScalarTower.toAlgHom k R⸨X⸩ R⸨X⸩⟦X⟧
   let i : R⸨X⸩⟦X⟧ →ₐ[k] R⸨X⸩⸨X⸩ := HahnSeries.ofPowerSeriesAlg ℤ k
   let N (f : R⸨X⸩ →ₐ[k] R⸨X⸩⸨X⸩) : π.universalNormalizerPoints (.of k R⸨X⸩⸨X⸩) :=
-    ⟨AlgHom.mapValue f n, mapValue_mem_universalNormalizerPoints π (A := .of k R⸨X⸩)
-      (B := .of k R⸨X⸩⸨X⸩) f n.property⟩
+    universalNormalizerPointsMap π (A := .of k R⸨X⸩) (B := .of k R⸨X⸩⸨X⸩) f n
   -- They act on the characters in the same way, so they differ by a loop `t^ψ p` in the torus.
   obtain ⟨τ, hτ⟩ := exists_mapDomain_eq_of_universalNormalizerCharacterHom_eq_one hπ hZ
     (n := (N (i.comp c))⁻¹ * N φ) <| by
       rw [map_mul, map_inv, inv_mul_eq_one,
-        universalNormalizerCharacterHom_mapValue (B := .of k R⸨X⸩) (C := .of k R⸨X⸩⸨X⸩) hπ,
-        universalNormalizerCharacterHom_mapValue (B := .of k R⸨X⸩) (C := .of k R⸨X⸩⸨X⸩) hπ]
+        universalNormalizerCharacterHom_universalNormalizerPointsMap,
+        universalNormalizerCharacterHom_universalNormalizerPointsMap]
+  rw [Subgroup.coe_mul, Subgroup.coe_inv, eq_inv_mul_iff_mul_eq, coe_universalNormalizerPointsMap,
+    coe_universalNormalizerPointsMap] at hτ
   -- The type is stated with `R⸨s⸩⸨t⸩` in place of the carrier of `.of k R⸨s⸩⸨t⸩`.
   have hn : AlgHom.mapValue φ (n : WithConv (H →ₐ[k] R⸨X⸩)) =
-      AlgHom.mapValue (i.comp c) n * π.mapDomain τ := (eq_inv_mul_iff_mul_eq.mp hτ).symm
+      AlgHom.mapValue (i.comp c) n * π.mapDomain τ := hτ.symm
   obtain ⟨ψ, p, rfl⟩ := exists_eq_loopPoint_mul τ
   refine ⟨ψ⁻¹, (AlgHom.mem_mrange_mapValue_iff HahnSeries.ofPowerSeriesAlg_injective).mpr
     fun x ↦ ?_⟩
@@ -353,19 +354,20 @@ theorem loopNormalizerQuotientEquiv_mk_of_mapDomain_eq
 
 /-- **The coefficient inclusion is the identity of `Y ⋊ W`.** A polynomial loop in the normalizer
 and the formal loop which it defines correspond to the same element of `Y ⋊ W`. -/
-theorem loopNormalizerQuotientEquiv_mapValue_toLaurentSeriesAlgHom
+theorem loopNormalizerQuotientEquiv_mk_universalNormalizerPointsMap
     (n : π.universalNormalizerPoints (.of k k[T;T⁻¹])) :
     loopNormalizerQuotientEquiv hπ hZ
-        ((⟨AlgHom.mapValue (LaurentPolynomial.toLaurentSeriesAlgHom k) n,
-          mapValue_mem_universalNormalizerPoints π (A := .of k k[T;T⁻¹]) (B := .of k k⸨X⸩) _
-            n.property⟩ : π.universalNormalizerPoints (.of k k⸨X⸩)) : _ ⧸ _) =
+        (universalNormalizerPointsMap π (A := .of k k[T;T⁻¹]) (B := .of k k⸨X⸩)
+          (LaurentPolynomial.toLaurentSeriesAlgHom k) n : _ ⧸ _) =
       polynomialLoopNormalizerQuotientEquiv hπ hZ (n : _ ⧸ _) := by
-  rw [loopNormalizerQuotientEquiv, polynomialLoopNormalizerQuotientEquiv]
-  exact normalizerQuotientTranslationEquiv_mapValue (B := .of k k[T;T⁻¹]) (B' := .of k k⸨X⸩) hπ
-    (i := Polynomial.toLaurentAlg (R := k)) (i' := HahnSeries.ofPowerSeriesAlg ℤ k)
-    _ _ hZ _ _ _ _ _ _ (LaurentPolynomial.toLaurentSeriesAlgHom k)
-    ((Polynomial.coeToPowerSeries.algHom k).restrictScalars k)
-    (AlgHom.ext fun p ↦ by simp [LaurentPolynomial.toLaurentSeries_toLaurent])
+  have hf : (LaurentPolynomial.toLaurentSeriesAlgHom k).comp (Polynomial.toLaurentAlg (R := k)) =
+      (HahnSeries.ofPowerSeriesAlg ℤ k : k⟦X⟧ →ₐ[k] k⸨X⸩).comp
+        ((Polynomial.coeToPowerSeries.algHom k).restrictScalars k) :=
+    AlgHom.ext fun p ↦ by simp [LaurentPolynomial.toLaurentSeries_toLaurent]
+  rw [loopNormalizerQuotientEquiv, polynomialLoopNormalizerQuotientEquiv,
+    ← normalizerQuotientMap_mk (B := .of k k[T;T⁻¹]) (B' := .of k k⸨X⸩) hπ _ _ hf]
+  exact normalizerQuotientTranslationEquiv_normalizerQuotientMap (B := .of k k[T;T⁻¹])
+    (B' := .of k k⸨X⸩) hπ _ _ hZ _ _ _ _ _ _ _ _ hf
     (Units.ext (by simp [LaurentPolynomial.toLaurentSeries_T])) n
 
 /-- The diagonal torus of `GLₙ` over an integral domain is its own centralizer. Hence the points of
