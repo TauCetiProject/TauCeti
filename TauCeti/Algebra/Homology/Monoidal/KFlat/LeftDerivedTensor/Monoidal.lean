@@ -298,22 +298,22 @@ private def tensorComparison (K L : CochainComplex C ℤ) : Q.obj K ⊗ Q.obj L 
   ((derivedTensorIsoCurriedTensor C).inv.app (Q.obj K)).app (Q.obj L) ≫
     ((derivedTensorCounit C).app K).app L
 
+/-- The tensor comparisons, as a natural transformation of bifunctors. -/
+private def tensorComparisonNatTrans :
+    (((whiskeringLeft₂ (DerivedCategory C)).obj Q).obj Q).obj (curriedTensor (DerivedCategory C)) ⟶
+      curriedTensor (CochainComplex C ℤ) ⋙ (whiskeringRight _ _ _).obj Q :=
+  (((whiskeringLeft₂ _).obj Q).obj Q).map (derivedTensorIsoCurriedTensor C).inv ≫
+    derivedTensorCounit C
+
 private lemma tensorComparison_natural_left {K K' : CochainComplex C ℤ} (f : K ⟶ K')
     (L : CochainComplex C ℤ) :
-    Q.map f ▷ Q.obj L ≫ tensorComparison K' L = tensorComparison K L ≫ Q.map (f ▷ L) := by
-  have h := NatTrans.congr_app ((derivedTensorIsoCurriedTensor C).inv.naturality (Q.map f))
-    (Q.obj L)
-  have h' := NatTrans.congr_app ((derivedTensorCounit C).naturality f) L
-  dsimp at h h'
-  simp only [tensorComparison, Category.assoc, ← h', reassoc_of% h]
+    Q.map f ▷ Q.obj L ≫ tensorComparison K' L = tensorComparison K L ≫ Q.map (f ▷ L) :=
+  NatTrans.naturality_app tensorComparisonNatTrans L f
 
 private lemma tensorComparison_natural_right (K : CochainComplex C ℤ) {L L' : CochainComplex C ℤ}
     (g : L ⟶ L') :
-    Q.obj K ◁ Q.map g ≫ tensorComparison K L' = tensorComparison K L ≫ Q.map (K ◁ g) := by
-  have h := ((derivedTensorIsoCurriedTensor C).inv.app (Q.obj K)).naturality (Q.map g)
-  have h' := ((derivedTensorCounit C).app K).naturality g
-  dsimp at h h'
-  simp only [tensorComparison, Category.assoc, ← h', reassoc_of% h]
+    Q.obj K ◁ Q.map g ≫ tensorComparison K L' = tensorComparison K L ≫ Q.map (K ◁ g) :=
+  NatTrans.app_naturality tensorComparisonNatTrans K g
 
 @[reassoc]
 private lemma tensorHom_comp_tensorComparison {K K' L L' : CochainComplex C ℤ} (f : K ⟶ K')

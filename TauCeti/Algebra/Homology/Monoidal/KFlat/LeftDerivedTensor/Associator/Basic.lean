@@ -24,10 +24,12 @@ the universal counit `Q K ⊗ᴸ Q L ⟶ Q (K ⊗ L)`. No flatness is needed for
 ## Main declarations
 
 * `TauCeti.derivedTensorAssociator`: the associator, as an isomorphism of trifunctors.
+* `TauCeti.derivedTensorAssociator_eq`: its description as a transported associator.
 * `TauCeti.derivedTensorIsoCurriedTensor_associator`: comparison with the monoidal category
   `DerivedCategory D`.
 * `CochainComplex.derivedTensorAssociator_hom_app_app_app_comp_counit`: the associator on complexes.
 * `TauCeti.derivedTensorAssociator_pentagon`, `TauCeti.derivedTensorAssociator_triangle`,
+  `TauCeti.derivedTensorAssociator_leftUnitor`, `TauCeti.derivedTensorAssociator_rightUnitor`,
   `TauCeti.derivedTensorAssociator_hexagon_forward`,
   `TauCeti.derivedTensorAssociator_hexagon_reverse`: the coherence identities.
 
@@ -61,6 +63,12 @@ def derivedTensorAssociator :
     bifunctorComp₁₂ (derivedTensor D) (derivedTensor D) ≅
       bifunctorComp₂₃ (derivedTensor D) (derivedTensor D) :=
   associatorOfIsoCurriedTensor (derivedTensorIsoCurriedTensor D)
+
+/-- The associator of the derived tensor product is the transport of that of `DerivedCategory D`
+along `derivedTensorIsoCurriedTensor`. -/
+theorem derivedTensorAssociator_eq :
+    derivedTensorAssociator D = associatorOfIsoCurriedTensor (derivedTensorIsoCurriedTensor D) :=
+  (rfl)
 
 variable {D}
 
@@ -103,6 +111,15 @@ theorem derivedTensorAssociator_leftUnitor (X Y : DerivedCategory D) :
       ((derivedTensor D).map ((derivedTensorLeftUnitor D).hom.app X)).app Y :=
   associatorOfIsoCurriedTensor_leftUnitor _ (derivedTensorIsoCurriedTensor_leftUnitor X)
     (derivedTensorIsoCurriedTensor_leftUnitor _)
+
+/-- The associator of the derived tensor product is compatible with the right unitors. -/
+@[reassoc]
+theorem derivedTensorAssociator_rightUnitor (X Y : DerivedCategory D) :
+    (((derivedTensorAssociator D).hom.app X).app Y).app ((singleFunctor D 0).obj (𝟙_ D)) ≫
+        ((derivedTensor D).obj X).map ((derivedTensorRightUnitor D).hom.app Y) =
+      (derivedTensorRightUnitor D).hom.app (((derivedTensor D).obj X).obj Y) :=
+  associatorOfIsoCurriedTensor_rightUnitor _ (derivedTensorIsoCurriedTensor_rightUnitor Y)
+    (derivedTensorIsoCurriedTensor_rightUnitor _)
 
 /-- The first hexagon identity for the associator and the braiding of the derived tensor
 product. -/

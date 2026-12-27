@@ -33,6 +33,7 @@ compared with the tensor product of a monoidal category which is constructed in 
 * `CategoryTheory.MonoidalCategory.associatorOfIsoCurriedTensor_pentagon`,
   `CategoryTheory.MonoidalCategory.associatorOfIsoCurriedTensor_triangle`,
   `CategoryTheory.MonoidalCategory.associatorOfIsoCurriedTensor_leftUnitor`,
+  `CategoryTheory.MonoidalCategory.associatorOfIsoCurriedTensor_rightUnitor`,
   `CategoryTheory.MonoidalCategory.associatorOfIsoCurriedTensor_hexagon_forward`,
   `CategoryTheory.MonoidalCategory.associatorOfIsoCurriedTensor_hexagon_reverse`: the coherence
   identities.
@@ -121,6 +122,16 @@ theorem associatorOfIsoCurriedTensor_leftUnitor {X Y : C} {l : (T.obj (𝟙_ C))
     (((associatorOfIsoCurriedTensor e).hom.app (𝟙_ C)).app X).app Y ≫ l' = (T.map l).app Y := by
   subst hl hl'
   simp [associatorOfIsoCurriedTensor_hom_app_app_app, map_app_eq_of_isoCurriedTensor e]
+
+/-- The associator of `T` is compatible with morphisms `T X 𝟙 ⟶ X` that correspond to the right
+unitor of `C`. -/
+theorem associatorOfIsoCurriedTensor_rightUnitor {X Y : C} {r : (T.obj Y).obj (𝟙_ C) ⟶ Y}
+    {r' : (T.obj ((T.obj X).obj Y)).obj (𝟙_ C) ⟶ (T.obj X).obj Y}
+    (hr : (e.hom.app Y).app (𝟙_ C) ≫ (ρ_ Y).hom = r)
+    (hr' : (e.hom.app ((T.obj X).obj Y)).app (𝟙_ C) ≫ (ρ_ _).hom = r') :
+    (((associatorOfIsoCurriedTensor e).hom.app X).app Y).app (𝟙_ C) ≫ (T.obj X).map r = r' := by
+  subst hr hr'
+  simp [associatorOfIsoCurriedTensor_hom_app_app_app, obj_map_eq_of_isoCurriedTensor e]
 
 section Braided
 
