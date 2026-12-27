@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Manifold.DeRham.CompactSupport.FinestTopology
 public import TauCeti.Geometry.Manifold.DeRham.ExtendByZero
 public import Mathlib.Algebra.Colimit.Module
 import TauCeti.Algebra.Colimit.CommonStage
+import TauCeti.Algebra.Colimit.Module
 import TauCeti.Algebra.Colimit.Module.Range
 import TauCeti.Geometry.Manifold.Orientation.OpenSubset
 
@@ -122,17 +123,15 @@ theorem exists_ker_extendByZeroTop_le_ker_extendByZero (hcover : ⨆ i, U i = �
     [FiniteDimensional ℝ (compactlySupportedDeRhamCohomology I (U i) k)] :
     ∃ j, ∃ h : i ≤ j, LinearMap.ker (extendByZeroTop (I := I) (U i) k) ≤
       LinearMap.ker (extendByZero (hU h) k) := by
-  obtain ⟨S, hS⟩ := IsNoetherian.noetherian (LinearMap.ker (extendByZeroTop (I := I) (U i) k))
-  choose j hij hj using fun c : S ↦ exists_extendByZero_eq_zero hU hcover
-    (LinearMap.mem_ker.1 (hS.le (Submodule.subset_span c.property)))
-  classical
-  obtain ⟨l, hl⟩ := (insert i (Finset.univ.image j)).exists_le
-  have hil := hl i (Finset.mem_insert_self _ _)
-  refine ⟨l, hil, hS.ge.trans (Submodule.span_le.2 fun c hc ↦ ?_)⟩
-  have hjl := hl (j ⟨c, hc⟩)
-    (Finset.mem_insert_of_mem (Finset.mem_image_of_mem j (Finset.mem_univ _)))
-  rw [SetLike.mem_coe, LinearMap.mem_ker, ← extendByZero_extendByZero (hU (hij ⟨c, hc⟩)) (hU hjl),
-    hj ⟨c, hc⟩, map_zero]
+  have := directedSystem_extendByZero (I := I) hU k
+  obtain ⟨j, hij, hj⟩ := TauCeti.DirectLimit.exists_comp_eq_comp
+    (φ := fun i ↦ extendByZeroTop (I := I) (U i) k) (f := fun _ _ h ↦ extendByZero (hU h) k)
+    (fun i a b hab ↦ by
+      simpa only [map_sub, sub_eq_zero] using
+        exists_extendByZero_eq_zero hU hcover (c := a - b) (by rw [map_sub, hab, sub_self]))
+    (u := (LinearMap.ker (extendByZeroTop (I := I) (U i) k)).subtype) (v := 0)
+    (by rw [LinearMap.comp_zero, LinearMap.comp_ker_subtype])
+  exact ⟨j, hij, fun c hc ↦ by simpa using LinearMap.congr_fun hj ⟨c, hc⟩⟩
 
 variable [DecidableEq ι]
 
