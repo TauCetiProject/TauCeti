@@ -67,6 +67,7 @@ form of which is `ContinuousMonoidHom.relIndex_map_lieMap_periodLattice`.
 
 * `TauCeti.Lie.mem_periodLatticeOfSubgroup`: `X ∈ Λ_ℤ(K) ↔ exp(2π X) = 1`.
 * `TauCeti.Lie.map_subtype_periodLatticeOfSubgroup`: for commutative `G`, `Λ_ℤ(K) = Λ_ℤ(G) ∩ 𝔨`.
+* `TauCeti.Lie.span_periodLatticeOfSubgroup_eq_top`: for compact `K`, `Λ_ℤ(K)` spans `𝔨`.
 * `TauCeti.Lie.span_setOf_lieExp_eq_one`: for compact `K`, the elements of `𝔨` with `exp X = 1`
   span `𝔨`.
 * `TauCeti.Lie.span_setOf_mulInvariantExp_two_pi_smul_eq_one`: for compact `K`, the period vectors
@@ -167,13 +168,14 @@ section Compact
 variable {K : Subgroup G} [IsMulCommutative K] (hK : IsCompact (K : Set G))
 include hK
 
-/-- The period vectors `X ∈ Lie(K)`, with `lieExp (2π X) = 1`, span `Lie(K)`: the spanning of the
-period lattice (`TauCeti.span_periodLattice_eq_top`) of `K`, made a compact commutative Lie group
-by the closed-subgroup theorem, pushed into the Lie algebra of `G`. -/
-private theorem span_setOf_lieExp_two_pi_smul_eq_one :
-    Submodule.span ℝ
-        {X | X ∈ lieSubalgebraOfSubgroup (I := I) K ∧ lieExp (I := I) ((2 * π) • X) = 1} =
-      (lieSubalgebraOfSubgroup (I := I) K).toSubmodule := by
+/-- **The period lattice of a compact commutative subgroup spans its Lie algebra**: for compact
+`K`, `Λ_ℤ(K)` spans `𝔨` over `ℝ`. This is the spanning of the period lattice
+(`TauCeti.span_periodLattice_eq_top`) of `K`, made a compact commutative Lie group by the
+closed-subgroup theorem, pushed into the Lie algebra of `G`. The subgroup `K` need not be
+connected. -/
+theorem span_periodLatticeOfSubgroup_eq_top :
+    Submodule.span ℝ (periodLatticeOfSubgroup (I := I) K :
+      Set (lieSubalgebraOfSubgroup (I := I) K).toSubmodule) = ⊤ := by
   -- Through the closed-subgroup theorem, `K` is a compact commutative Lie group modelled on
   -- `Lie(K)`, and the differential of its inclusion identifies its Lie algebra with `Lie(K)`.
   let d := EmbeddedLieSubgroupData.ofIsClosed (I := I) hK.isClosed
@@ -184,7 +186,12 @@ private theorem span_setOf_lieExp_two_pi_smul_eq_one :
   have : IsTopologicalGroup G := topologicalGroup_of_lieGroup I ∞
   have : CompactSpace K := isCompact_iff_compactSpace.mp hK
   let F := (lieSubalgebraOfSubgroup (I := I) K).toSubmodule
-  refine le_antisymm (Submodule.span_le.mpr fun X hX => hX.1) ?_
+  refine Submodule.map_injective_of_injective
+    (lieSubalgebraOfSubgroup (I := I) K).toSubmodule.injective_subtype ?_
+  rw [Submodule.map_top, Submodule.range_subtype, Submodule.map_span]
+  refine le_antisymm (Submodule.span_le.mpr ?_) ?_
+  · rintro _ ⟨X, -, rfl⟩
+    exact X.property
   have hrange := d.range_lieMapSubtypeVal_eq
   dsimp only at hrange
   conv_lhs => rw [← hrange]
@@ -192,10 +199,27 @@ private theorem span_setOf_lieExp_two_pi_smul_eq_one :
     ← span_periodLattice_eq_top (I := 𝓘(ℝ, F)) (G := K), Submodule.map_span]
   refine Submodule.span_mono ?_
   rintro _ ⟨Y, hY, rfl⟩
-  refine ⟨d.lieMapSubtypeVal_mem_lieSubalgebraOfSubgroup Y, ?_⟩
+  refine ⟨⟨_, d.lieMapSubtypeVal_mem_lieSubalgebraOfSubgroup Y⟩, ?_, rfl⟩
   rw [SetLike.mem_coe, mem_periodLattice] at hY
-  rw [LieHom.coe_toLinearMap, ← map_smul, d.lieExp_lieMapSubtypeVal, hY]
+  rw [SetLike.mem_coe, mem_periodLatticeOfSubgroup, Submodule.coe_mk, ← map_smul,
+    d.lieExp_lieMapSubtypeVal, hY]
   rfl
+
+/-- The period vectors `X ∈ Lie(K)`, with `lieExp (2π X) = 1`, span `Lie(K)`: the image of
+`TauCeti.Lie.span_periodLatticeOfSubgroup_eq_top` in the Lie algebra of `G`. -/
+private theorem span_setOf_lieExp_two_pi_smul_eq_one :
+    Submodule.span ℝ
+        {X | X ∈ lieSubalgebraOfSubgroup (I := I) K ∧ lieExp (I := I) ((2 * π) • X) = 1} =
+      (lieSubalgebraOfSubgroup (I := I) K).toSubmodule := by
+  conv_rhs => rw [← Submodule.range_subtype (lieSubalgebraOfSubgroup (I := I) K).toSubmodule,
+    ← Submodule.map_top, ← span_periodLatticeOfSubgroup_eq_top hK, Submodule.map_span]
+  congr 1
+  ext X
+  constructor
+  · rintro ⟨hX, hexp⟩
+    exact ⟨⟨X, hX⟩, mem_periodLatticeOfSubgroup.2 hexp, rfl⟩
+  · rintro ⟨X, hX, rfl⟩
+    exact ⟨X.property, mem_periodLatticeOfSubgroup.1 hX⟩
 
 /-- **The integral lattice of a compact commutative subgroup spans its Lie algebra**: the elements
 `X ∈ Lie(K)` with `lieExp X = 1` span `Lie(K)`. The subgroup `K` need not be connected, so this
