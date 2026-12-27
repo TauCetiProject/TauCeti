@@ -36,56 +36,6 @@ namespace CoxeterSystem
 variable {B W : Type*} [Group W] {M : CoxeterMatrix B} (cs : CoxeterSystem M W)
   {u v t : W} {p q : List W}
 
-/-- The right label of the edge from `u` to `u * t` is `t`. -/
-theorem bruhatStep_mul_right_iff :
-    cs.BruhatStep u (u * t) ↔ cs.IsReflection t ∧ cs.length u < cs.length (u * t) := by
-  rw [bruhatStep_iff]
-  constructor
-  · rintro ⟨a, ha, he, hl⟩
-    refine ⟨?_, hl⟩
-    simpa [← he, mul_assoc] using ha.conj u⁻¹
-  · rintro ⟨ht, hl⟩
-    exact ⟨_, ht.conj u, by simp [mul_assoc], hl⟩
-
-/-- A simple label is available precisely at a right ascent. -/
-theorem bruhatStep_mul_simple_iff {i : B} :
-    cs.BruhatStep u (u * cs.simple i) ↔ ¬cs.IsRightDescent u i := by
-  rw [cs.not_isRightDescent_iff]
-  have := cs.length_mul_simple u i
-  constructor
-  · intro h
-    have := h.length_lt
-    omega
-  · exact fun h ↦ cs.bruhatStep_mul_simple i (by omega)
-
-variable {cs} in
-/-- Every directed reflection edge increases length by an odd number. -/
-theorem BruhatStep.odd_length_sub (h : cs.BruhatStep u v) :
-    Odd (cs.length v - cs.length u) := by
-  obtain ⟨a, ha, rfl, hl⟩ := cs.bruhatStep_iff.mp h
-  have := cs.length_mul_mod_two a u
-  have := Nat.odd_iff.mp ha.odd_length
-  rw [Nat.odd_iff]
-  omega
-
-variable {cs} in
-/-- Translating both endpoints on the right by a simple reflection preserves an edge
-unless the translation exchanges its endpoints. -/
-theorem BruhatStep.mul_simple_of_ne (h : cs.BruhatStep u v) {i : B} (hne : u ≠ v * cs.simple i) :
-    cs.BruhatStep (u * cs.simple i) (v * cs.simple i) := by
-  obtain ⟨a, ha, he, hl⟩ := cs.bruhatStep_iff.mp h
-  refine cs.bruhatStep_iff.mpr ⟨a, ha, by rw [he, mul_assoc], ?_⟩
-  by_cases hd : cs.IsRightDescent u i
-  · exact (h.bruhatLE.mul_simple_mul_simple_of_isRightDescent hd).length_lt_of_ne
-      (fun e ↦ (ne_of_lt hl) (congrArg cs.length (mul_right_cancel e)))
-  have hlt := (h.bruhatLE.bruhatLE_mul_simple hd).length_lt_of_ne hne
-  have hle : cs.length (u * cs.simple i) ≤ cs.length (v * cs.simple i) := by
-    rw [cs.not_isRightDescent_iff.mp hd]
-    exact hlt
-  refine lt_of_le_of_ne hle ?_
-  rw [he, mul_assoc]
-  exact (ha.length_mul_right_ne _).symm
-
 /-- A directed path from `u` to `v` with successive right reflection labels given by the
 list. The empty list stays at its starting vertex. -/
 def IsBruhatPath (u v : W) : List W → Prop
@@ -158,7 +108,7 @@ theorem length_le (h : cs.IsBruhatPath u v p) : p.length ≤ cs.length v - cs.le
 
 /-- The exponent obtained by halving the excess of the length difference over the
 number of edges is integral. -/
-theorem even_length_sub (h : cs.IsBruhatPath u v p) :
+theorem even_length_sub_length_sub_length (h : cs.IsBruhatPath u v p) :
     Even (cs.length v - cs.length u - p.length) := by
   induction p generalizing u with
   | nil => simp [cs.isBruhatPath_nil.mp h]
@@ -348,7 +298,7 @@ theorem sublistBruhatPaths_one_of_isReflection_of_length_eq_three {ω : List B}
   rw [mem_sublistBruhatPaths, Set.mem_insert_iff, Set.mem_singleton_iff]
   constructor
   · rintro ⟨hp, hs⟩
-    have he := hp.even_length_sub
+    have he := hp.even_length_sub_length_sub_length
     have hb := hp.length_le
     rw [cs.length_one, hω.eq, hn, Nat.even_iff] at he
     rw [cs.length_one, hω.eq, hn] at hb

@@ -34,7 +34,7 @@ namespace CoxeterSystem
 variable {B W : Type*} [Group W] {M : CoxeterMatrix B} (cs : CoxeterSystem M W)
   {t : W} {l : List W}
 
-private theorem sum_sublistBruhatPaths_cons (u v : W) (ht : t ∉ l)
+private theorem finsum_sublistBruhatPaths_cons (u v : W) (ht : t ∉ l)
     [Decidable (cs.BruhatStep u (u * t))] :
     (∑ᶠ p ∈ cs.sublistBruhatPaths u v (t :: l), (X : ℕ[X]) ^ p.length) =
       (∑ᶠ p ∈ cs.sublistBruhatPaths u v l, X ^ p.length) +
@@ -53,7 +53,7 @@ private theorem sum_sublistBruhatPaths_cons (u v : W) (ht : t ∉ l)
     simp [pow_succ']
   · simp
 
-private theorem sum_sublistBruhatPaths_map_conj (u v : W) {i : B} (hi : cs.simple i ∉ l) :
+private theorem finsum_sublistBruhatPaths_map_conj (u v : W) {i : B} (hi : cs.simple i ∉ l) :
     (∑ᶠ p ∈ cs.sublistBruhatPaths u (v * cs.simple i) (l.map (MulAut.conj (cs.simple i))),
       (X : ℕ[X]) ^ p.length) =
       ∑ᶠ p ∈ cs.sublistBruhatPaths (u * cs.simple i) v l, X ^ p.length := by
@@ -63,7 +63,7 @@ private theorem sum_sublistBruhatPaths_map_conj (u v : W) {i : B} (hi : cs.simpl
 
 /-- For any reduced expression, the paths whose labels occur in reverse right inversion
 order enumerate the tilde-R polynomial, with one factor of `X` per edge. -/
-theorem rtPolynomial_eq_sum_sublistBruhatPaths (u : W) {ω : List B} (hω : cs.IsReduced ω) :
+theorem rtPolynomial_eq_finsum_sublistBruhatPaths (u : W) {ω : List B} (hω : cs.IsReduced ω) :
     cs.rtPolynomial u (cs.wordProd ω) =
       ∑ᶠ p ∈ cs.sublistBruhatPaths u (cs.wordProd ω) (cs.rightInvSeq ω).reverse, X ^ p.length := by
   classical
@@ -83,9 +83,9 @@ theorem rtPolynomial_eq_sum_sublistBruhatPaths (u : W) {ω : List B} (hω : cs.I
     have hn := List.nodup_reverse.mpr (IsReduced.nodup_rightInvSeq cs hω)
     rw [hr, List.nodup_cons] at hn
     -- After removing the first label, both branches use the same conjugation bijection.
-    rw [hr, cs.sum_sublistBruhatPaths_cons _ _ hn.1]
+    rw [hr, cs.finsum_sublistBruhatPaths_cons _ _ hn.1]
     rw [wordProd_append, wordProd_singleton] at hd ⊢
-    simp only [cs.sum_sublistBruhatPaths_map_conj _ _ hi, bruhatStep_mul_simple_iff,
+    simp only [cs.finsum_sublistBruhatPaths_map_conj _ _ hi, bruhatStep_mul_simple_iff,
       cs.simple_mul_simple_cancel_right, ← ih _ hω']
     by_cases hu : cs.IsRightDescent u i
     · simpa [hu] using cs.rtPolynomial_eq_of_isRightDescent hd hu
@@ -96,13 +96,13 @@ variable {r : W → W → Prop}
 /-- Increasing-path formula for any order with an initial segment given by a reversed
 right inversion sequence of the upper endpoint. The sum is independent of the choice
 of order and reduced word subject to this condition. -/
-theorem rtPolynomial_eq_sum_of_pairwise_reverse_rightInvSeq [Std.Asymm r] (u : W) {ω : List B}
+theorem rtPolynomial_eq_finsum_of_pairwise_reverse_rightInvSeq [Std.Asymm r] (u : W) {ω : List B}
     (hω : cs.IsReduced ω) (hr : (cs.rightInvSeq ω).reverse.Pairwise r)
     (hl : ∀ {a b}, cs.IsReflection a → cs.IsRightInversion (cs.wordProd ω) b → r a b →
       cs.IsRightInversion (cs.wordProd ω) a) :
     cs.rtPolynomial u (cs.wordProd ω) =
       ∑ᶠ p ∈ {p | cs.IsBruhatPath u (cs.wordProd ω) p ∧ p.Pairwise r}, X ^ p.length := by
-  rw [cs.rtPolynomial_eq_sum_sublistBruhatPaths u hω,
+  rw [cs.rtPolynomial_eq_finsum_sublistBruhatPaths u hω,
     cs.sublistBruhatPaths_eq_setOf_pairwise u hω hr hl]
 
 end CoxeterSystem
