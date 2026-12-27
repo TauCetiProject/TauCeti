@@ -195,6 +195,11 @@ theorem norm_toGNS_sq (hτ : IsTrace τ) (x : hτ.sqIntegrableSubmodule) :
     ‖hτ.toGNS x‖ ^ 2 = (τ (star (x : B) * x)).toReal := by
   rw [toGNS_apply, Completion.norm_coe, norm_toPreGNS_sq]
 
+/-- `‖Λ_τ(x)‖² = τ(x⋆x)`, in `[0,∞]`. -/
+theorem ofReal_norm_toGNS_sq (hτ : IsTrace τ) (x : hτ.sqIntegrableSubmodule) :
+    ENNReal.ofReal (‖hτ.toGNS x‖ ^ 2) = τ (star (x : B) * x) := by
+  rw [norm_toGNS_sq, ENNReal.ofReal_toReal (mem_sqIntegrable.1 (hτ.coe_mem_sqIntegrable x)).ne]
+
 /-- The kernel of `Λ_τ` is `N_τ = {x ∈ 𝔫_τ : τ(x⋆x) = 0}`. -/
 theorem toGNS_eq_zero_iff (hτ : IsTrace τ) (x : hτ.sqIntegrableSubmodule) :
     hτ.toGNS x = 0 ↔ τ (star (x : B) * x) = 0 := by
