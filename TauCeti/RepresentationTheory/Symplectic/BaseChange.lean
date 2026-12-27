@@ -1,0 +1,263 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.RepresentationTheory.Symplectic.Basic
+public import TauCeti.LinearAlgebra.TensorProduct.SemilinearTensor
+public import Mathlib.LinearAlgebra.BilinearForm.TensorProduct
+import TauCeti.LinearAlgebra.BilinearMap.BaseChange
+import TauCeti.LinearAlgebra.PerfectPairing.BaseChange
+
+/-!
+# Extension of scalars of symplectic pairs and the fibres `V_ψ`
+
+Let `(V, L, ω)` be a `G`-equivariant symplectic `A`-module and `B` a commutative `A`-algebra on
+which `G` acts by ring endomorphisms compatibly with its action on `A`
+(`SMulDistribClass G A B`, which says that `algebraMap A B` is `G`-equivariant). Then
+`(B ⊗[A] V, B ⊗[A] L, ω_B)`, with
+
+```text
+ω_B (b ⊗ x, b' ⊗ y) = (b * b') ⊗ ω (x, y)
+```
+
+and the diagonal action `g • (b ⊗ x) = (g • b) ⊗ (g • x)`, is a `G`-equivariant symplectic
+`B`-module: `B ⊗[A] V` is finite projective, `B ⊗[A] L` is free of rank one, `ω_B` is alternating
+and `G`-equivariant, and it is perfect because the dual of a finite projective module commutes
+with base change. The maps `x ↦ 1 ⊗ x` form a morphism of symplectic pairs
+`(A, V) → (B, B ⊗[A] V)`, and every morphism of symplectic pairs out of `(B, B ⊗[A] V)` is
+determined by its algebra component and its composite with this one.
+
+The main instance is the *fibre* of a symplectic pair at a point. Let `A` be a finite-dimensional
+commutative `ℚ_p`-algebra with a continuous action of a profinite group `G`, and let
+`ψ : A →ₐ[ℚ_p] ℚ_p` be a point of `Σ_A`, with stabiliser `G_ψ = {g | ψ (g • a) = ψ a for all a}`.
+Make `ℚ_p` an `A`-algebra through `ψ` and let `G_ψ` act trivially on it; the compatibility
+`SMulDistribClass G_ψ A ℚ_p` is then exactly the definition of `G_ψ`. Extending scalars along
+`ψ` the restriction of `(A, V)` to `G_ψ` gives the fibre `V_ψ = ℚ_p ⊗_{A,ψ} V`, a symplectic
+representation of `G_ψ` with similitude line `L_ψ = ℚ_p ⊗_{A,ψ} L`. When `A` is split these
+fibres are the factors into which `V` decomposes.
+
+The underlying modules are `TauCeti.SemilinearTensor A B V` and `TauCeti.SemilinearTensor A B L`,
+type synonyms of `B ⊗[A] V` and `B ⊗[A] L` carrying the diagonal action of `G`. Mathlib's own
+action of `G` on `B ⊗[A] V` acts on the left factor only and would form a diamond with it when
+`G` acts trivially on `A`.
+
+## Main definitions
+
+* `TauCeti.EquivariantSymplecticModule.baseChange`: the extension of scalars of a `G`-equivariant
+  symplectic `A`-module along a `G`-equivariant `A`-algebra `B`.
+* `TauCeti.EquivariantSymplecticModule.toBaseChange`: the morphism of symplectic pairs
+  `(A, V) → (B, B ⊗[A] V)` given by `x ↦ 1 ⊗ x`.
+* `TauCeti.EquivariantSymplecticModule.liftBaseChange`: the morphism `(B, B ⊗[A] V) → (A', V')`,
+  `b ⊗ x ↦ g b • f x`, induced by a morphism `f : (A, V) → (A', V')` and an equivariant algebra
+  map `g : B → A'` extending the algebra component of `f`.
+
+## Main results
+
+* `TauCeti.EquivariantSymplecticModule.baseChange_form_tmul_tmul`:
+  `ω_B (b ⊗ x, b' ⊗ y) = (b * b') ⊗ ω (x, y)`.
+* `TauCeti.EquivariantSymplecticModule.baseChange_form_apply`: the pairing of the extension is
+  Mathlib's base change `LinearMap.BilinMap.baseChange` of `ω`.
+* `TauCeti.EquivariantSymplecticModule.liftBaseChange_comp_toBaseChange`,
+  `TauCeti.EquivariantSymplecticModule.Hom.ext_baseChange` and
+  `TauCeti.EquivariantSymplecticModule.Hom.eq_liftBaseChange`: the universal property of extension
+  of scalars. Composing `liftBaseChange f g` with `toBaseChange` gives back `f`, and a morphism out
+  of `(B, B ⊗[A] V)` is determined by its algebra component and its composite with
+  `toBaseChange`.
+
+## References
+
+* L. A. Betts and J. Stix, *Galois sections and p-adic period mappings*, Annals of Mathematics
+  201 (2025); arXiv:2204.13674v1, Definition 4.3 and the fibres `V_ψ` of §6.1.
+-/
+
+public section
+
+namespace TauCeti
+
+namespace EquivariantSymplecticModule
+
+open SemilinearTensor (equiv tmul)
+
+variable {G A V L : Type*} [Monoid G] [CommRing A] [MulSemiringAction G A]
+  [AddCommGroup V] [Module A V] [DistribMulAction G V] [SMulDistribClass G A V]
+  [AddCommGroup L] [Module A L] [DistribMulAction G L] [SMulDistribClass G A L]
+  (M : EquivariantSymplecticModule G A V L)
+  (B : Type*) [CommRing B] [Algebra A B] [MulSemiringAction G B] [SMulDistribClass G A B]
+
+section BaseChange
+
+/-- The **extension of scalars** of a `G`-equivariant symplectic `A`-module `(V, L, ω)` along a
+commutative `A`-algebra `B` with a compatible action of `G`: the module `B ⊗[A] V` with
+similitude line `B ⊗[A] L`, the pairing `ω_B (b ⊗ x, b' ⊗ y) = (b * b') ⊗ ω (x, y)` and the
+diagonal action of `G`. For `B = ℚ_p`, made an `A`-algebra by a point `ψ` of `A`, and `G` the
+stabiliser of `ψ` acting trivially on `ℚ_p`, it is the fibre `V_ψ = ℚ_p ⊗_{A,ψ} V`. -/
+noncomputable def baseChange :
+    EquivariantSymplecticModule G B (SemilinearTensor A B V) (SemilinearTensor A B L) where
+  form := ((LinearMap.BilinMap.baseChange B M.form).compl₁₂ (equiv A B V B).toLinearMap
+    (equiv A B V B).toLinearMap).compr₂ (equiv A B L B).symm.toLinearMap
+  isAlt z := by
+    simpa using M.isAlt.baseChange B (equiv A B V B z)
+  form_bijective := by
+    have := M.finite
+    have := M.projective
+    -- The pairing is Mathlib's base change of `ω`, conjugated by the identifications
+    -- `equiv` of the semilinear tensor products with the ordinary ones.
+    have hbc := LinearMap.BilinMap.bijective_baseChange B M.nonempty_linearEquiv_self
+      M.form_bijective
+    convert (LinearEquiv.arrowCongr (equiv A B V B).symm
+      (equiv A B L B).symm).bijective.comp (hbc.comp (equiv A B V B).bijective) using 1
+    ext z w
+    simp
+  smul_form g z w := by
+    induction z using SemilinearTensor.induction_on with
+    | tmul a x =>
+      induction w using SemilinearTensor.induction_on with
+      | tmul b y => simp [M.smul_form]
+      | add w w' hw hw' => simp only [map_add, smul_add, hw, hw']
+    | add z z' hz hz' => simp only [map_add, LinearMap.add_apply, smul_add, hz, hz']
+  finite := have := M.finite; Module.Finite.equiv (equiv A B V B).symm
+  projective := have := M.projective; Module.Projective.of_equiv (equiv A B V B).symm
+  nonempty_linearEquiv_self := by
+    obtain ⟨e⟩ := M.nonempty_linearEquiv_self
+    exact ⟨(equiv A B L B).trans <| (LinearEquiv.baseChange A B L A e).trans
+      (TensorProduct.AlgebraTensorModule.rid A B B)⟩
+
+/-- The pairing of the extension of scalars on pure tensors:
+`ω_B (b ⊗ x, b' ⊗ y) = (b * b') ⊗ ω (x, y)`. -/
+@[simp]
+theorem baseChange_form_tmul_tmul (b b' : B) (x y : V) :
+    (M.baseChange B).form (tmul A b x) (tmul A b' y) = tmul A (b * b') (M.form x y) := by
+  simp [baseChange]
+
+/-- The pairing of the extension of scalars is Mathlib's base change of `ω`, through the
+identifications of the semilinear tensor products with the ordinary ones. -/
+theorem baseChange_form_apply (z w : SemilinearTensor A B V) :
+    equiv A B L B ((M.baseChange B).form z w) =
+      LinearMap.BilinMap.baseChange B M.form (equiv A B V B z) (equiv A B V B w) := by
+  simp [baseChange]
+
+end BaseChange
+
+section ToBaseChange
+
+variable (k : Type*) [CommSemiring k] [Algebra k A] [Algebra k B] [IsScalarTower k A B]
+
+/-- The **canonical morphism** of symplectic pairs `(A, V) → (B, B ⊗[A] V)` into an extension of
+scalars, over a common base `k`: the structure map `A → B` on algebras, and `x ↦ 1 ⊗ x` on
+modules and on similitude lines. -/
+noncomputable def toBaseChange : Hom k M (M.baseChange B) where
+  algHom := IsScalarTower.toAlgHom k A B
+  algHom_smul g a := by simpa using algebraMap.smul' g a B
+  moduleHom := SemilinearTensor.oneTmul A V _ (IsScalarTower.coe_toAlgHom k A B)
+  lineHom := SemilinearTensor.oneTmul A L _ (IsScalarTower.coe_toAlgHom k A B)
+  moduleHom_smul g x := by simp
+  lineHom_smul g l := by simp
+  lineHom_form x y := by simp
+
+@[simp]
+theorem toBaseChange_algHom : (M.toBaseChange B k).algHom = IsScalarTower.toAlgHom k A B :=
+  (rfl)
+
+@[simp]
+theorem toBaseChange_moduleHom_apply (x : V) : (M.toBaseChange B k).moduleHom x = tmul A 1 x :=
+  SemilinearTensor.oneTmul_apply A _ _ x
+
+@[simp]
+theorem toBaseChange_lineHom_apply (l : L) : (M.toBaseChange B k).lineHom l = tmul A 1 l :=
+  SemilinearTensor.oneTmul_apply A _ _ l
+
+end ToBaseChange
+
+section Lift
+
+variable {k : Type*} [CommSemiring k] [Algebra k A] [Algebra k B]
+  {A' V' L' : Type*} [CommRing A'] [MulSemiringAction G A'] [Algebra k A']
+  [AddCommGroup V'] [Module A' V'] [DistribMulAction G V'] [SMulDistribClass G A' V']
+  [AddCommGroup L'] [Module A' L'] [DistribMulAction G L'] [SMulDistribClass G A' L']
+  {M' : EquivariantSymplecticModule G A' V' L'}
+
+variable {M B}
+
+/-- The **universal property of extension of scalars**: a morphism of symplectic pairs
+`f : (A, V) → (A', V')` together with a `G`-equivariant `k`-algebra map `g : B → A'` extending
+the algebra component of `f` induces the morphism `(B, B ⊗[A] V) → (A', V')` given by
+`b ⊗ x ↦ g b • f x` on modules and on similitude lines. -/
+noncomputable def liftBaseChange (f : Hom k M M') (g : B →ₐ[k] A')
+    (hg : ∀ a, g (algebraMap A B a) = f.algHom a) (hgG : ∀ (h : G) (b : B), g (h • b) = h • g b) :
+    Hom k (M.baseChange B) M' where
+  algHom := g
+  algHom_smul := hgG
+  moduleHom := SemilinearTensor.liftBaseChange A (g : B →+* A') f.moduleHom (RingHom.ext hg)
+  lineHom := SemilinearTensor.liftBaseChange A (g : B →+* A') f.lineHom (RingHom.ext hg)
+  moduleHom_smul h z := by
+    induction z using SemilinearTensor.induction_on with
+    | tmul b x => simp [hgG, f.moduleHom_smul, smul_distrib_smul]
+    | add z z' hz hz' => simp only [smul_add, map_add, hz, hz']
+  lineHom_smul h z := by
+    induction z using SemilinearTensor.induction_on with
+    | tmul b l => simp [hgG, f.lineHom_smul, smul_distrib_smul]
+    | add z z' hz hz' => simp only [smul_add, map_add, hz, hz']
+  lineHom_form z w := by
+    induction z using SemilinearTensor.induction_on with
+    | tmul b x =>
+      induction w using SemilinearTensor.induction_on with
+      | tmul b' y => simp [f.lineHom_form, mul_smul, smul_comm (g b)]
+      | add w w' hw hw' => simp only [map_add, hw, hw']
+    | add z z' hz hz' => simp only [map_add, LinearMap.add_apply, hz, hz']
+
+variable (f : Hom k M M') (g : B →ₐ[k] A') (hg : ∀ a, g (algebraMap A B a) = f.algHom a)
+  (hgG : ∀ (h : G) (b : B), g (h • b) = h • g b)
+
+@[simp]
+theorem liftBaseChange_algHom : (liftBaseChange f g hg hgG).algHom = g :=
+  (rfl)
+
+@[simp]
+theorem liftBaseChange_moduleHom_tmul (b : B) (x : V) :
+    (liftBaseChange f g hg hgG).moduleHom (tmul A b x) = g b • f.moduleHom x :=
+  SemilinearTensor.liftBaseChange_tmul A (g : B →+* A') f.moduleHom (RingHom.ext hg) b x
+
+@[simp]
+theorem liftBaseChange_lineHom_tmul (b : B) (l : L) :
+    (liftBaseChange f g hg hgG).lineHom (tmul A b l) = g b • f.lineHom l :=
+  SemilinearTensor.liftBaseChange_tmul A (g : B →+* A') f.lineHom (RingHom.ext hg) b l
+
+variable [IsScalarTower k A B]
+
+/-- The morphism induced on the extension of scalars restricts to the original morphism. -/
+@[simp]
+theorem liftBaseChange_comp_toBaseChange :
+    (liftBaseChange f g hg hgG).comp (M.toBaseChange B k) = f := by
+  ext <;> simp [hg]
+
+/-- **Uniqueness in the universal property of extension of scalars**: two morphisms of
+symplectic pairs out of `(B, B ⊗[A] V)` with the same algebra component are equal if their
+composites with `toBaseChange` are. -/
+theorem Hom.ext_baseChange {f f' : Hom k (M.baseChange B) M'} (hA : f.algHom = f'.algHom)
+    (h : f.comp (M.toBaseChange B k) = f'.comp (M.toBaseChange B k)) : f = f' := by
+  -- Destructure so that the two module (and line) maps become semilinear over the same map.
+  revert hA h
+  obtain ⟨a, -, φ, l, -, -, -⟩ := f
+  obtain ⟨a', -, φ', l', -, -, -⟩ := f'
+  intro (hA : a = a') h
+  subst hA
+  refine Hom.ext rfl (DFunLike.congr_fun (SemilinearTensor.ext_baseChange A fun x ↦ ?_))
+    (DFunLike.congr_fun (SemilinearTensor.ext_baseChange A fun x ↦ ?_))
+  · simpa using congr(($h).moduleHom x)
+  · simpa using congr(($h).lineHom x)
+
+/-- A morphism of symplectic pairs out of `(B, B ⊗[A] V)` is the morphism induced by its
+composite with `toBaseChange` and its algebra component. -/
+theorem Hom.eq_liftBaseChange (f : Hom k (M.baseChange B) M') :
+    f = liftBaseChange (f.comp (M.toBaseChange B k)) f.algHom (fun a ↦ by simp)
+      f.algHom_smul :=
+  Hom.ext_baseChange rfl (by rw [liftBaseChange_comp_toBaseChange])
+
+end Lift
+
+end EquivariantSymplecticModule
+
+end TauCeti

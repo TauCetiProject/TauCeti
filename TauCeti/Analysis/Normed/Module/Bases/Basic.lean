@@ -8,7 +8,7 @@ module
 public import Mathlib.Analysis.Normed.Module.Bases
 import Mathlib.Analysis.Normed.Group.InfiniteSum
 import Mathlib.Topology.Algebra.InfiniteSum.ContinuousEval
-import TauCeti.Analysis.Normed.Operator.Dense
+import TauCeti.Analysis.Normed.Operator.Dense.Basic
 
 /-!
 # Basic facts about generalized Schauder bases
@@ -58,6 +58,14 @@ theorem proj_sum_of_subset (a : β → 𝕜) {A B : Finset β} (hBA : B ⊆ A) :
   rw [map_sum]
   refine Finset.sum_congr rfl fun i hi ↦ ?_
   rw [map_smul, b.proj_apply_basis_mem, ite_eq_left (hBA hi)]
+
+/-- A finite coordinate projection annihilates every linear combination supported off its index
+set. -/
+theorem proj_sum_of_disjoint (a : β → 𝕜) {A B : Finset β} (hAB : Disjoint A B) :
+    b.proj A (∑ i ∈ B, a i • b i) = 0 := by
+  classical
+  rw [← b.proj_sum_of_subset a subset_rfl, b.proj_comp, Finset.disjoint_iff_inter_eq_empty.1 hAB,
+    proj_empty, zero_apply]
 
 /-- If the finite coordinate projections of a generalized Schauder basis with nontrivial summation
 filter are uniformly bounded, then the basis expansion of every vector converges unconditionally. -/

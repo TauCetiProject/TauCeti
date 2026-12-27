@@ -407,7 +407,6 @@ private theorem exists_hasSum_block_smul_block_and_norm_le (φ : ContDiffBump (0
   refine ⟨C, hC, fun S u v ↦ ?_⟩
   obtain ⟨h, hh, hsum, hle⟩ := hsumm u v
   have hcond : RealizationCondition E s 2 1 := realizationCondition_two_of_le (by linarith) le_rfl
-  have := completeSpace (F := F) (φ := φ) hcond
   -- Each product of blocks is an element of `\dot B^s_{2,1}`.
   have hT (x : ℤ × ℤ) : ∃ T : HomogeneousBesovSpace F φ s 2 1,
       T.toDistr = ((u.block x.1 • v.block x.2 : Lp F 1 (volume : Measure E)) : 𝓢'(E, F)) ∧
@@ -429,7 +428,7 @@ private theorem exists_hasSum_block_smul_block_and_norm_le (φ : ContDiffBump (0
   set w := (memHomogeneousBesov_realization hcond w₀).toHomogeneousBesovSpace
   have hw : w.toDistr = realization hcond w₀ :=
     (memHomogeneousBesov_realization hcond w₀).toDistr_toHomogeneousBesovSpace
-  refine ⟨w, hw ▸ realization_mem hcond w₀, ?_, ?_⟩
+  refine ⟨w, hw ▸ realization_mem hcond w₀ φ, ?_, ?_⟩
   · rw [hw]
     refine hreal.congr_fun fun x ↦ ?_
     rw [Function.comp_apply]
@@ -444,7 +443,7 @@ private theorem exists_hasSum_block_smul_block_and_norm_le (φ : ContDiffBump (0
         (tendsto_fourierMultiplierCLM_two_zpow_atBot φ ENNReal.one_ne_top _)
     rw [realization_eq_toDistr hcond _ hvan, hTd]
   · have hins : Inseparable w w₀ := (realization_eq_realization_iff hcond w w₀).1 <| by
-      rw [realization_eq_toDistr hcond w (hw ▸ realization_mem hcond w₀), hw]
+      rw [realization_eq_toDistr hcond w (hw ▸ realization_mem hcond w₀ φ), hw]
     rwa [hins.norm_eq_norm]
 
 /-! ### The product -/

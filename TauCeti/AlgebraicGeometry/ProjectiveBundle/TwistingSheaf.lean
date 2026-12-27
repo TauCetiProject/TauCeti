@@ -8,6 +8,7 @@ module
 public import TauCeti.AlgebraicGeometry.ProjectiveBundle.Basic
 public import TauCeti.AlgebraicGeometry.RelativeProj.TwistingSheaf.Power
 public import TauCeti.AlgebraicGeometry.RelativeProj.TwistingSheaf.Ample
+public import TauCeti.AlgebraicGeometry.VectorBundle.FiniteLocallyFree
 
 /-!
 # The integer twists of a projective bundle
@@ -41,6 +42,10 @@ In the namespace `TauCeti.AlgebraicGeometry.ProjectiveBundles.projectiveBundle`:
   bundles on `P(E)`.
 * `tensorZPowTwistingSheafIso S E n`: the isomorphism `𝒪(1)^{⊗ n} ≅ 𝒪(n)` for every `n ∈ ℤ`,
   compatible with multiplication by `𝒪(1)`.
+* `twistingSheafObjTensorIso S E h` and `tensorPowTwistingSheafIso S E m n`: the isomorphisms
+  `𝒪(m) ⊗ 𝒪(n) ≅ 𝒪(k)` for `m + n = k` and `𝒪(m)ⁿ ≅ 𝒪(n * m)` of the underlying `𝒪`-modules.
+* `tensorTwistingSheafIso S E F h`: the isomorphism `(F ⊗ 𝒪(m)) ⊗ 𝒪(n) ≅ F ⊗ 𝒪(k)` for
+  `m + n = k`, natural in the module `F`.
 
 When `E` is of finite type, the projection `P(E) ⟶ S` is proper, in particular quasi-compact, so
 the positive twists `𝒪(n)` are relatively ample for it.
@@ -49,6 +54,8 @@ the positive twists `𝒪(n)` are relatively ample for it.
 
 * `twistingSheafTensorObjIso_right_unitality`: tensoring `𝒪 ≅ 𝒪(0)` with `𝒪(m)` on the left and
   then multiplying, `𝒪(m) ⊗ 𝒪 ≅ 𝒪(m) ⊗ 𝒪(0) ≅ 𝒪(m)`, is the right unitor.
+* `isFiniteLocallyFree_pullback_tensor_twistingSheaf`: for a vector bundle `V` on `S`, the twists
+  `π^* V ⊗ 𝒪(n)` are vector bundles.
 * `lineBundleClass_twistingSheaf_eq_zpow`: the class of `𝒪(m)` is the `m`-th power of the class of
   `𝒪(1)`.
 * `isRelativelyAmple_twistingSheaf`: for `E` of finite type and `n > 0`, the twist `𝒪(n)` is
@@ -196,6 +203,93 @@ open MonoidalCategory in
 theorem tensorZPowTwistingSheafIso_one :
     tensorZPowTwistingSheafIso S E 1 = ρ_ (twistingSheaf S E 1) :=
   (symAlg S E).relativeProjTensorZPowTwistingSheafIso_one _
+
+open MonoidalCategory in
+/-- The isomorphism `𝒪(m) ⊗ 𝒪(n) ≅ 𝒪(k)` of `𝒪`-modules for `m + n = k`: the isomorphism underlying
+`twistingSheafTensorObjIso`, with the degree of the target up to equality. -/
+def twistingSheafObjTensorIso {m n k : ℤ} (h : m + n = k) :
+    (twistingSheaf S E m).obj ⊗ (twistingSheaf S E n).obj ≅ (twistingSheaf S E k).obj :=
+  (SheafOfModules.isInvertible (projectiveBundle S E)).ι.mapIso
+    (twistingSheafTensorObjIso S E m n ≪≫ eqToIso (congrArg (twistingSheaf S E) h))
+
+/-- In degree `m + n`, the isomorphism `twistingSheafObjTensorIso` is the one underlying
+`twistingSheafTensorObjIso`. -/
+@[simp]
+theorem twistingSheafObjTensorIso_rfl_hom (m n : ℤ) :
+    (twistingSheafObjTensorIso S E (rfl : m + n = m + n)).hom =
+      (twistingSheafTensorObjIso S E m n).hom.hom := by
+  simp [twistingSheafObjTensorIso]
+
+open MonoidalCategory in
+/-- Twisting a module `F` on `P(E)` by `𝒪(m)` and then by `𝒪(n)` is twisting it by `𝒪(k)`, for
+`m + n = k`. -/
+def tensorTwistingSheafIso (F : (projectiveBundle S E).Modules) {m n k : ℤ} (h : m + n = k) :
+    (F ⊗ (twistingSheaf S E m).obj) ⊗ (twistingSheaf S E n).obj ≅ F ⊗ (twistingSheaf S E k).obj :=
+  α_ _ _ _ ≪≫ whiskerLeftIso F (twistingSheafObjTensorIso S E h)
+
+open MonoidalCategory in
+/-- `tensorTwistingSheafIso` is the associator followed by `F ⊗ (𝒪(m) ⊗ 𝒪(n)) ≅ F ⊗ 𝒪(k)`. -/
+theorem tensorTwistingSheafIso_hom (F : (projectiveBundle S E).Modules) {m n k : ℤ}
+    (h : m + n = k) :
+    (tensorTwistingSheafIso S E F h).hom =
+      (α_ _ _ _).hom ≫ F ◁ (twistingSheafObjTensorIso S E h).hom :=
+  (rfl)
+
+open MonoidalCategory in
+/-- The inverse of `tensorTwistingSheafIso` is `F ⊗ 𝒪(k) ≅ F ⊗ (𝒪(m) ⊗ 𝒪(n))` followed by the
+inverse associator. -/
+theorem tensorTwistingSheafIso_inv (F : (projectiveBundle S E).Modules) {m n k : ℤ}
+    (h : m + n = k) :
+    (tensorTwistingSheafIso S E F h).inv =
+      F ◁ (twistingSheafObjTensorIso S E h).inv ≫ (α_ _ _ _).inv :=
+  (rfl)
+
+open MonoidalCategory in
+/-- The isomorphism `(F ⊗ 𝒪(m)) ⊗ 𝒪(n) ≅ F ⊗ 𝒪(k)` is natural in `F`. -/
+@[reassoc]
+theorem tensorTwistingSheafIso_hom_naturality {F G : (projectiveBundle S E).Modules} (f : F ⟶ G)
+    {m n k : ℤ} (h : m + n = k) :
+    f ▷ (twistingSheaf S E m).obj ▷ (twistingSheaf S E n).obj ≫
+        (tensorTwistingSheafIso S E G h).hom =
+      (tensorTwistingSheafIso S E F h).hom ≫ f ▷ (twistingSheaf S E k).obj := by
+  simp [tensorTwistingSheafIso_hom, whisker_exchange]
+
+open MonoidalCategory in
+/-- The tensor powers of a twisting sheaf: `𝒪(m)ⁿ ≅ 𝒪(n * m)` for `m ∈ ℤ` and `n ∈ ℕ`. -/
+def tensorPowTwistingSheafIso (m : ℤ) : (n : ℕ) →
+    (TauCeti.tensorPow (twistingSheaf S E m).obj n ≅ (twistingSheaf S E (n * m)).obj)
+  | 0 => (SheafOfModules.isInvertible (projectiveBundle S E)).ι.mapIso
+      (tensorUnitIsoTwistingSheafZero S E ≪≫
+        eqToIso (congrArg (twistingSheaf S E) (by simp : (0 : ℤ) = (0 : ℕ) * m)))
+  | n + 1 => whiskerLeftIso _ (tensorPowTwistingSheafIso m n) ≪≫
+      twistingSheafObjTensorIso S E (by push_cast; ring)
+
+/-- The isomorphism `𝒪(m)⁰ ≅ 𝒪(0 * m)` is the identification `𝒪 ≅ 𝒪(0)`. -/
+@[simp]
+theorem tensorPowTwistingSheafIso_zero (m : ℤ) :
+    tensorPowTwistingSheafIso S E m 0 =
+      (SheafOfModules.isInvertible (projectiveBundle S E)).ι.mapIso
+        (tensorUnitIsoTwistingSheafZero S E ≪≫
+          eqToIso (congrArg (twistingSheaf S E) (by simp : (0 : ℤ) = (0 : ℕ) * m))) :=
+  (rfl)
+
+open MonoidalCategory in
+/-- The isomorphism `𝒪(m)ⁿ⁺¹ ≅ 𝒪((n + 1) * m)` is multiplication by `𝒪(m)` after
+`𝒪(m)ⁿ ≅ 𝒪(n * m)`. -/
+theorem tensorPowTwistingSheafIso_succ (m : ℤ) (n : ℕ) :
+    tensorPowTwistingSheafIso S E m (n + 1) =
+      whiskerLeftIso _ (tensorPowTwistingSheafIso S E m n) ≪≫
+        twistingSheafObjTensorIso S E (by push_cast; ring) :=
+  (rfl)
+
+open MonoidalCategory in
+/-- For a vector bundle `V` on `S`, the twists `π^* V ⊗ 𝒪(n)` are vector bundles. -/
+theorem isFiniteLocallyFree_pullback_tensor_twistingSheaf (V : FiniteLocallyFreeSheaf S) (n : ℤ) :
+    Scheme.Modules.isFiniteLocallyFree (projectiveBundle S E)
+      ((Scheme.Modules.pullback (projection S E)).obj V.obj ⊗ (twistingSheaf S E n).obj) :=
+  (Scheme.Modules.isFiniteLocallyFree (projectiveBundle S E)).prop_tensor
+    (Scheme.Modules.isFiniteLocallyFree_pullback _ V.property)
+    ((InvertibleSheaf.toFiniteLocallyFree _).obj (twistingSheaf S E n)).property
 
 /-- **`𝒪(m) ≅ 𝒪(1)^{⊗ m}` on a projective bundle**: in the group of line-bundle classes of `P(E)`,
 the class of `𝒪(m)` is the `m`-th power of the class of `𝒪(1)`, for every `m ∈ ℤ`. -/

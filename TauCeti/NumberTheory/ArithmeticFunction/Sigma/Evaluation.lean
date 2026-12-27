@@ -34,7 +34,7 @@ analytic value `divisorSumAt k q`.
 
 public section
 
-open ArithmeticFunction
+open ArithmeticFunction Filter Topology
 open scoped ArithmeticFunction.sigma
 
 namespace TauCeti
@@ -67,6 +67,27 @@ noncomputable def divisorSumAt (k : ℕ) (q : K) : K :=
 theorem divisorSumAt_def (k : ℕ) (q : K) :
     divisorSumAt k q = ∑' n : ℕ, (((σ k n : ℕ) : ℤ) : K) * q ^ n := by
   simp only [divisorSumAt]
+
+/-- At `q = 1` the divisor-sum series diverges in every nontrivial normed ring, so its value is `0`
+by the convention on divergent sums. -/
+@[simp]
+theorem divisorSumAt_apply_one {F : Type*} [NormedRing F] (k : ℕ) :
+    divisorSumAt k (1 : F) = 0 := by
+  nontriviality F
+  rw [divisorSumAt_def]
+  refine tsum_eq_zero_of_not_summable fun h ↦ ?_
+  -- along the powers of `2` the terms are the partial sums of a geometric series
+  have hs (m : ℕ) : (((σ k (2 ^ m) : ℕ) : ℤ) : F) * 1 ^ 2 ^ m =
+      ∑ j ∈ Finset.range (m + 1), ((2 : F) ^ k) ^ j := by
+    simp [ArithmeticFunction.sigma_apply_prime_pow Nat.prime_two, ← pow_mul, mul_comm]
+  have h0 := (h.tendsto_cofinite_zero.comp
+    (Nat.pow_right_injective le_rfl).tendsto_cofinite).congr hs
+  rw [Nat.cofinite_eq_atTop] at h0
+  have h1 : Tendsto (fun m ↦ ((2 : F) ^ k) ^ (m + 1)) atTop (𝓝 0) := by
+    simpa [Finset.sum_range_succ _ (_ + 1)] using (h0.comp (tendsto_add_atTop_nat 1)).sub h0
+  have h2 := h1.sub (h0.mul_const ((2 : F) ^ k - 1))
+  simp only [geom_sum_mul, sub_sub_cancel, zero_mul, sub_zero] at h2
+  exact one_ne_zero (tendsto_nhds_unique tendsto_const_nhds h2)
 
 /-- The divisor-sum series as a sum over positive integers, `s_k(q) = ∑_{n ≥ 1} σ_k(n) qⁿ`, the
 form in which Mathlib states the `q`-expansions of Eisenstein series. -/

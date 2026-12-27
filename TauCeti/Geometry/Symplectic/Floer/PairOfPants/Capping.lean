@@ -39,7 +39,9 @@ curvature and energy estimates of the pair of pants are transferred to the cappe
   image of a region of the inserted plane is the plane energy over the region.
 * `SmoothTwoForm.isComplexLinearMap_perturbedMFDeriv_comp_realChart_plumbingMap_single_inf` and
   `SmoothTwoForm.integral_floerEnergyDensity_image_plumbingMap_single_inf`: the same two
-  statements for a manifold target.
+  statements for a manifold target; the second is integrated from the pointwise identity
+  `SmoothTwoForm.floerEnergyDensity_comp_realChart_plumbingMap_single_inf`, which relates the
+  energy densities by the Jacobian of the plumbing chart.
 * `TauCeti.SmoothTwoForm.lintegral_enorm_hamiltonianCurvature_plumbedPerturbation_single_inf_le`:
   the integrated curvature of the capping family is bounded uniformly in the neck length.
 * `TauCeti.SmoothTwoForm.lintegral_enorm_hamiltonianCurvature_positivePlanePerturbation_le`:
@@ -522,6 +524,42 @@ theorem isComplexLinearMap_perturbedMFDeriv_comp_realChart_plumbingMap_single_in
       rw [perturbationPullback_realChart_plumbedPerturbation_single_inf hq hL hwL,
         equivRealProdCLM_symm_stdComplexLineImag])] at h'
 
+/-- **The energy density in the plumbing chart of the capping family**, for a manifold target. At
+the image `ψ_L(w)` of a point `w` of the inserted plane outside the circle `s_∞ = -L/2` of its end,
+where `ψ_L` is the plumbing chart of the finite end `q` with neck length `L > 4`, the energy density
+of `u ∘ ψ_L` for the negative plane datum of `Hb q` is the Jacobian of `ψ_L` times the energy
+density of `u` for the capping datum, as soon as `u` is differentiable at `ψ_L(w)`. -/
+theorem floerEnergyDensity_comp_realChart_plumbingMap_single_inf (ω : SmoothTwoForm I M)
+    (hq : q ≠ inf) (hHb : ∀ r, Periodic (Hb r) 1)
+    (hHbs : ∀ r, ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 1 (uncurry (Hb r))) (hL : 4 < L)
+    {w : ℝ × ℝ} (hwL : inf.endSign * (inf.endCoord (equivRealProdCLM.symm w)).re ≤ L / 2)
+    {u : ℝ × ℝ → M} (hu : MDifferentiableAt 𝓘(ℝ, ℝ × ℝ) I u (realChart (q.plumbingMap L) w)) :
+    ω.floerEnergyDensity
+        (fun z x ↦ negativePlanePerturbation (Hb q) (equivRealProdCLM.symm z) x 1)
+        (fun z x ↦ negativePlanePerturbation (Hb q) (equivRealProdCLM.symm z) x Complex.I)
+        (u ∘ realChart (q.plumbingMap L)) w =
+      (fderiv ℝ (realChart (q.plumbingMap L)) w).det * ω.floerEnergyDensity
+        (fun z x ↦ plumbedPerturbation (Pi.single inf (Hb q)) Hb q L
+          (equivRealProdCLM.symm z) x 1)
+        (fun z x ↦ plumbedPerturbation (Pi.single inf (Hb q)) Hb q L
+          (equivRealProdCLM.symm z) x Complex.I)
+        u (realChart (q.plumbingMap L) w) := by
+  have htgt (v : ℂ) := mdifferentiableAt_plumbedPerturbation_single_inf hq hHb hHbs hL
+    (w := equivRealProdCLM.symm (realChart (q.plumbingMap L) w))
+    (equivRealProdCLM_symm_realChart_plumbingMap_eq_endCenter_or hq (by linarith) hwL)
+    v (u (realChart (q.plumbingMap L) w))
+  rw [← ω.floerEnergyDensity_perturbationPullback
+    ((contDiff_realChart_plumbingMap q L (n := 1)).differentiable one_ne_zero w) hu (htgt 1)
+    (htgt Complex.I)]
+  -- The pulled-back datum is the negative plane datum.
+  exact ω.floerEnergyDensity_congr_perturbation _
+    (funext fun x ↦ by
+      rw [perturbationPullback_realChart_plumbedPerturbation_single_inf hq hL hwL,
+        equivRealProdCLM_symm_stdComplexLineReal])
+    (funext fun x ↦ by
+      rw [perturbationPullback_realChart_plumbedPerturbation_single_inf hq hL hwL,
+        equivRealProdCLM_symm_stdComplexLineImag])
+
 /-- **The energy along the plumbing chart of the capping family**, for a manifold target. On a
 measurable set `B` of the inserted plane outside the circle `s_∞ = -L/2` of its end, which may
 contain the pole `0` and the point `1`, the energy of a map `u` over `ψ_L(B)` for the capping
@@ -544,25 +582,14 @@ theorem integral_floerEnergyDensity_image_plumbingMap_single_inf (ω : SmoothTwo
       ∫ w in B, ω.floerEnergyDensity
         (fun z x ↦ negativePlanePerturbation (Hb q) (equivRealProdCLM.symm z) x 1)
         (fun z x ↦ negativePlanePerturbation (Hb q) (equivRealProdCLM.symm z) x Complex.I)
-        (u ∘ realChart (q.plumbingMap L)) w := by
-  have htgt {w : ℝ × ℝ} (hw : w ∈ B) (v : ℂ) (x : M) :=
-    mdifferentiableAt_plumbedPerturbation_single_inf hq hHb hHbs hL
-      (w := equivRealProdCLM.symm (realChart (q.plumbingMap L) w))
-      (equivRealProdCLM_symm_realChart_plumbingMap_eq_endCenter_or hq (by linarith) (hB w hw))
-      v x
-  rw [ω.integral_floerEnergyDensity_image hBm
+        (u ∘ realChart (q.plumbingMap L)) w :=
+  integral_image_eq_integral_of_eq_abs_det_smul hBm
     (realChart_injective (q.plumbingMap_injective _)).injOn
     (fun w _ ↦ (contDiff_realChart_plumbingMap q L (n := 1)).differentiable one_ne_zero w)
-    (fun w _ ↦ det_fderiv_realChart_plumbingMap_nonneg q _ w) hu (fun w hw ↦ htgt hw 1 _)
-    fun w hw ↦ htgt hw Complex.I _]
-  -- The pulled-back datum is the negative plane datum.
-  exact setIntegral_congr_fun hBm fun w hw ↦ ω.floerEnergyDensity_congr_perturbation _
-    (funext fun x ↦ by
-      rw [perturbationPullback_realChart_plumbedPerturbation_single_inf hq hL (hB w hw),
-        equivRealProdCLM_symm_stdComplexLineReal])
-    (funext fun x ↦ by
-      rw [perturbationPullback_realChart_plumbedPerturbation_single_inf hq hL (hB w hw),
-        equivRealProdCLM_symm_stdComplexLineImag])
+    fun w hw ↦ by
+      rw [abs_of_nonneg (det_fderiv_realChart_plumbingMap_nonneg q _ w), smul_eq_mul,
+        ω.floerEnergyDensity_comp_realChart_plumbingMap_single_inf hq hHb hHbs hL (hB w hw)
+          (hu w hw)]
 
 end PlumbingChart
 

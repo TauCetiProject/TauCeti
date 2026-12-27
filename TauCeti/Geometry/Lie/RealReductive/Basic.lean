@@ -7,7 +7,9 @@ module
 
 public import TauCeti.Geometry.Lie.RealReductive.Model
 public import TauCeti.GroupTheory.FixedSubgroup
+public import TauCeti.Topology.Algebra.Group.Connected
 import TauCeti.Algebra.Lie.Reductive.Basic
+import TauCeti.Geometry.Lie.Adjoint.LieMap
 import TauCeti.Geometry.Lie.Basic
 
 /-!
@@ -26,7 +28,9 @@ The other properties of a Cartan involution follow from these:
   automorphism of its model (`TauCeti.Lie.CartanInvolution.coe_θ`);
 * its fixed subgroup `K` (`TauCeti.Lie.CartanInvolution.fixedSubgroup`) is `π⁻¹(H ∩ O(N))`, a
   maximal compact subgroup of `G`
-  (`TauCeti.Lie.CartanInvolution.maximal_isCompact_fixedSubgroup`);
+  (`TauCeti.Lie.CartanInvolution.maximal_isCompact_fixedSubgroup`), and its identity component
+  contains `exp X` for `X ∈ 𝔨`
+  (`TauCeti.Lie.CartanInvolution.lieExp_mem_ambientConnectedComponentOfOne`);
 * its differential `dθ` (`TauCeti.Lie.CartanInvolution.differential`) is a reductive Cartan
   involution of the Lie algebra
   (`TauCeti.Lie.CartanInvolution.isReductiveCartanInvolution_differential`), so the Lie algebra of
@@ -228,6 +232,30 @@ theorem differential_apply (X : LeftInvariantDerivation I G) :
 theorem θ_lieExp [T2Space G] [BoundarylessManifold I G] (X : LeftInvariantDerivation I G) :
     D.θ (lieExp X) = lieExp (D.differential X) :=
   D.θ.map_lieExp X
+
+/-- For `X ∈ 𝔨`, `exp X` is fixed by the Cartan involution. -/
+theorem lieExp_mem_fixedSubgroup [T2Space G] {X : LeftInvariantDerivation I G}
+    (hX : X ∈ D.differential.toLieHom.fixedSubalgebra) : lieExp X ∈ D.fixedSubgroup := by
+  rw [LieHom.mem_fixedSubalgebra, LieEquiv.coe_toLieHom] at hX
+  rw [mem_fixedSubgroup, θ_lieExp, hX]
+
+/-- For `X ∈ 𝔨`, `exp X` lies in the identity component `K⁰` of the fixed subgroup `K` of the Cartan
+involution. -/
+theorem lieExp_mem_ambientConnectedComponentOfOne [IsTopologicalGroup G] [T2Space G]
+    {X : LeftInvariantDerivation I G} (hX : X ∈ D.differential.toLieHom.fixedSubalgebra) :
+    lieExp X ∈ D.fixedSubgroup.ambientConnectedComponentOfOne := by
+  simpa only [one_smul] using Subgroup.mem_ambientConnectedComponentOfOne_of_continuous
+    (continuous_lieExp_smul X) (fun t : ℝ ↦ D.lieExp_mem_fixedSubgroup (SMulMemClass.smul_mem t hX))
+    (x₀ := 0) (by simp) 1
+
+variable {D} in
+/-- `Ad k`, for `k` fixed by the Cartan involution, commutes with its differential. -/
+theorem conj_Ad_differential {k : G} (hk : k ∈ D.fixedSubgroup) :
+    (Ad (I := I) k).conj D.differential = D.differential := by
+  refine LieEquiv.ext fun X ↦ ?_
+  have h := D.θ.lieEquiv_Ad (I := I) (I' := I) k ((Ad (I := I) k).symm X)
+  rw [D.mem_fixedSubgroup.1 hk, LieEquiv.apply_symm_apply] at h
+  rw [LieEquiv.conj_apply, ← h]
 
 /-- A Cartan involution inverts `exp X` for `X ∈ 𝔭`. -/
 theorem θ_lieExp_of_mem_cartanP [T2Space G] [BoundarylessManifold I G]

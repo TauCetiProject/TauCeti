@@ -117,13 +117,20 @@ theorem zero_mem_pointConfigurations_iff :
   rw [mem_pointConfigurations, zero_mem_compatibleConfigurations_iff]
   simp [isEmpty_iff]
 
+/-- Repeated points do not change the point configurations: if `g : P → Q` is surjective, and `p`
+lies on the image of a candidate exactly when `g p` does, then covering `P` is covering `Q`. -/
+theorem pointConfigurations_eq_of_surjective {pts' : ι → Finset Q} {g : P → Q}
+    (hg : Function.Surjective g) (h : ∀ c p, p ∈ pts c ↔ g p ∈ pts' c) :
+    pointConfigurations r cls pts s A = pointConfigurations r cls pts' s A := by
+  ext l
+  simp only [mem_pointConfigurations, h, and_congr_right_iff]
+  exact fun _ ↦ (hg.forall (p := fun q ↦ ∃ c ∈ l.support, q ∈ pts' c)).symm
+
 /-- Relabelling the points along an equivalence does not change the point configurations. -/
 theorem pointConfigurations_map_equiv (e : P ≃ Q) :
     pointConfigurations r cls (fun c ↦ (pts c).map e.toEmbedding) s A =
-      pointConfigurations r cls pts s A := by
-  ext l
-  simp only [mem_pointConfigurations, Finset.mem_map_equiv, and_congr_right_iff]
-  exact fun _ ↦ (e.forall_congr_left (p := fun p ↦ ∃ c ∈ l.support, p ∈ pts c)).symm
+      pointConfigurations r cls pts s A :=
+  (pointConfigurations_eq_of_surjective e.surjective (by simp)).symm
 
 /-- With infinitely many points there is no point configuration: the finitely many components
 of a configuration carry only finitely many points. -/
@@ -148,6 +155,17 @@ theorem sum_card_eq_card_of_mem_pointConfigurations [Fintype P]
   rw [← Finset.card_biUnion fun c hc d hd hcd ↦
       hdisj c (hl'.1 hc) d (hl'.1 hd) (hl'.2.1 hc hd hcd),
     Finset.eq_univ_of_forall fun p ↦ Finset.mem_biUnion.2 (hl.2 p), Finset.card_univ]
+
+/-- The number of points is at most the sum, over the components of a point configuration, of the
+numbers of points on them; no disjointness is assumed (compare
+`TauCeti.sum_card_eq_card_of_mem_pointConfigurations`). -/
+theorem card_le_sum_card_of_mem_pointConfigurations [Fintype P]
+    (hl : l ∈ pointConfigurations r cls pts s A) :
+    Fintype.card P ≤ ∑ c ∈ l.support, (pts c).card := by
+  classical
+  calc Fintype.card P = (l.support.biUnion pts).card := by
+        rw [Finset.eq_univ_of_forall fun p ↦ Finset.mem_biUnion.2 (hl.2 p), Finset.card_univ]
+    _ ≤ ∑ c ∈ l.support, (pts c).card := Finset.card_biUnion_le
 
 /-- The components of a point configuration are candidates. -/
 private theorem mem_of_mem_pointConfigurations (hl : l ∈ pointConfigurations r cls pts s A)
@@ -237,6 +255,14 @@ theorem pointConfigurationCount_eq_sum (h : (pointConfigurations r cls pts s A).
     pointConfigurationCount r cls pts w s A = ∑ l ∈ h.toFinset, l.prod w := by
   rw [pointConfigurationCount_def, finsum_mem_eq_finite_toFinset_sum _ h]
 
+/-- If the only point configuration is a single candidate `S` with multiplicity `k ≠ 0`, then the
+count is the weight `w S k`. -/
+theorem pointConfigurationCount_eq_of_pointConfigurations_eq_singleton {S : ι} {k : ℕ}
+    (h : pointConfigurations r cls pts s A = {Finsupp.single S k}) (hk : k ≠ 0) :
+    pointConfigurationCount r cls pts w s A = w S k := by
+  rw [pointConfigurationCount_def, h, finsum_mem_singleton, Finsupp.prod,
+    Finsupp.support_single S hk, Finset.prod_singleton, Finsupp.single_eq_same]
+
 /-- Without points, the count through the points is the configuration count. -/
 @[simp]
 theorem pointConfigurationCount_of_isEmpty [IsEmpty P] :
@@ -254,6 +280,14 @@ theorem pointConfigurationCount_map_equiv (e : P ≃ Q) :
     pointConfigurationCount r cls (fun c ↦ (pts c).map e.toEmbedding) w s A =
       pointConfigurationCount r cls pts w s A := by
   rw [pointConfigurationCount_def, pointConfigurationCount_def, pointConfigurations_map_equiv]
+
+/-- Repeated points do not change the count: if `g : P → Q` is surjective, and `p` lies on the image
+of a candidate exactly when `g p` does, then the counts through `P` and through `Q` agree. -/
+theorem pointConfigurationCount_eq_of_surjective {pts' : ι → Finset Q} {g : P → Q}
+    (hg : Function.Surjective g) (h : ∀ c p, p ∈ pts c ↔ g p ∈ pts' c) :
+    pointConfigurationCount r cls pts w s A = pointConfigurationCount r cls pts' w s A := by
+  rw [pointConfigurationCount_def, pointConfigurationCount_def,
+    pointConfigurations_eq_of_surjective hg h]
 
 /-- **Conditional comparison**: if every point configuration in class `A` of candidates from
 `s` is supported in `t ⊆ s`, then the counts over `t` and over `s` agree. -/
@@ -371,14 +405,6 @@ section GoodCycle
 variable [AddCommGroup H] [Fintype P] {r : ι → ι → Prop} {cls : ι → H} {pts : ι → Finset P}
   {s : Set ι} {A : H} {l : ι →₀ ℕ} {B : BilinForm ℤ H} {κ : H}
 
-/-- The points are covered by the point sets of the components of a point configuration. -/
-private theorem card_le_sum_card (hl : l ∈ pointConfigurations r cls pts s A) :
-    Fintype.card P ≤ ∑ c ∈ l.support, (pts c).card := by
-  classical
-  calc Fintype.card P = (l.support.biUnion pts).card := by
-        rw [Finset.eq_univ_of_forall fun p ↦ Finset.mem_biUnion.2 (hl.2 p), Finset.card_univ]
-    _ ≤ ∑ c ∈ l.support, (pts c).card := Finset.card_biUnion_le
-
 variable (hint : ∀ c ∈ s, ∀ d ∈ s, r c d → 0 ≤ B (cls c) (cls d))
   (hind : ∀ c ∈ s, 2 * ((pts c).card : ℤ) ≤ B (cls c) (cls c) - B κ (cls c))
   (hgood : ∀ c ∈ s, B (cls c) (cls c) < 0 → -1 ≤ B A (cls c))
@@ -410,7 +436,7 @@ theorem two_mul_card_le_of_mem_pointConfigurations
     have h2 := hind c (hmem ⟨c, hc⟩)
     nlinarith [Int.natCast_nonneg (pts c).card]
   have hcard : (Fintype.card P : ℤ) ≤ ∑ c ∈ l.support, ((pts c).card : ℤ) := by
-    exact_mod_cast card_le_sum_card hl
+    exact_mod_cast card_le_sum_card_of_mem_pointConfigurations hl
   rw [← Finset.mul_sum] at hcomp
   linarith
 

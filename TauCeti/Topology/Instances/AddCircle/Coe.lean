@@ -16,7 +16,8 @@ A function `g` on `AddCircle p` gives the function `t ↦ g t` on `𝕜` by comp
 map `𝕜 → AddCircle p`. This file records that this function is `p`-periodic, and continuous when
 `g` is, and that continuous maps on `AddCircle p` agreeing at every element of `𝕜` are equal;
 a continuous family of such maps is jointly continuous on the parameter space times `𝕜`.
-Conversely, a bijection of `𝕜 × Y` commuting with the translation by `p` in the first coordinate
+Conversely, a continuous `p`-periodic function on `𝕜` descends to a continuous map on
+`AddCircle p`, a bijection of `𝕜 × Y` commuting with the translation by `p` in the first coordinate
 descends to a bijection of `AddCircle p × Y`, a map of `AddCircle p × Y` with a continuous
 lift to `𝕜 × Y` is continuous, and a jointly continuous family on `𝕜 × Y`, `p`-periodic in the
 first variable, descends to a continuous map on `AddCircle p × Y`, or, curried, to a continuous
@@ -40,6 +41,8 @@ path of continuous maps on `AddCircle p`.
   variable, as a continuous map on `AddCircle p × Y`.
 * `AddCircle.liftCurry`: a jointly continuous map on `Y × 𝕜`, `p`-periodic in the second
   variable, as a continuous path `Y → C(AddCircle p, Z)` of loops.
+* `Function.Periodic.liftContinuousMap`: a continuous `p`-periodic function on `𝕜`, as a
+  continuous map on `AddCircle p`.
 -/
 
 public section
@@ -183,3 +186,21 @@ theorem liftCurry_apply_coe [TopologicalSpace 𝕜] [SeparatelyContinuousAdd �
   liftProd_coe (fun x y ↦ g (y, x)) (hg.comp continuous_swap) hper x y
 
 end AddCircle
+
+namespace Function.Periodic
+
+variable {𝕜 : Type*} [AddCommGroup 𝕜] [TopologicalSpace 𝕜] {p : 𝕜}
+  {Z : Type*} [TopologicalSpace Z] {f : 𝕜 → Z}
+
+/-- A continuous `p`-periodic function descends to a continuous map on `AddCircle p`
+(`Function.Periodic.liftContinuousMap_apply`). -/
+def liftContinuousMap (hper : Function.Periodic f p) (hf : Continuous f) : C(AddCircle p, Z) :=
+  ⟨hper.lift, continuous_coinduced_dom.2 hf⟩
+
+/-- The descended map sends the class of `t` to `f t`. -/
+@[simp]
+theorem liftContinuousMap_apply (hper : Function.Periodic f p) (hf : Continuous f) (t : 𝕜) :
+    hper.liftContinuousMap hf t = f t :=
+  hper.lift_coe t
+
+end Function.Periodic

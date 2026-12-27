@@ -48,6 +48,8 @@ generator of each `ℤ_ℓ(1)`; the Frobenius twist is not visible in it.
 
 * `TauCeti.coe_proj_inertiaPadicTameCharacter_apply`: its level-`n` component at `σ` is `σ(α)/α`
   for every root `α` of `X ^ (ℓ ^ n) − π`, for any uniformizer `π`.
+* `TauCeti.toAdd_inertiaPadicTameCharacter_eq_iff`: its value at `σ` is `ζ ∈ ℤ_ℓ(1)` exactly when
+  `σ(α)/α` is the level-`n` component of `ζ` for every root `α` of `X ^ (ℓ ^ n) − π`.
 * `TauCeti.inertiaPadicTameCharacter_surjective`: it is surjective.
 * `TauCeti.inertiaPadicTameCharacter_eq_one_iff`: its kernel consists of the elements of inertia
   fixing every `ℓ ^ n`-th root of a uniformizer.
@@ -145,6 +147,24 @@ theorem topologicalClosure_zpowers_inertiaPadicTameCharacter_eq_top
   rw [inertiaPadicTameCharacter_apply]
   rwa [MonoidHom.map_zpowers] at ht
 
+/-- **The `ℓ`-adic tame character through Kummer theory.** For a uniformizer `π` and
+`ζ ∈ ℤ_ℓ(1)`, the `ℓ`-adic tame character of `σ ∈ I_K` is `ζ` exactly when `σ(α)/α` is the
+level-`n` component of `ζ` for every `n` and every root `α` of `X ^ (ℓ ^ n) − π`. -/
+theorem toAdd_inertiaPadicTameCharacter_eq_iff {σ : Gal(AlgebraicClosure K/K)}
+    (hσ : σ ∈ inertiaSubgroup K) {π : Kˣ} (hπ : IsUniformizer K π)
+    (ζ : PadicTateTwist ℓ (AlgebraicClosure K)) :
+    (inertiaPadicTameCharacter K hℓ ⟨σ, hσ⟩).toAdd = ζ ↔
+      ∀ (n : ℕ) (α : AlgebraicClosure K), α ^ ℓ ^ n = algebraMap K (AlgebraicClosure K) π →
+        σ α / α = (((proj n ζ).toMul : (AlgebraicClosure K)ˣ) : AlgebraicClosure K) := by
+  refine ⟨fun h n α hα ↦ ?_, fun h ↦ PadicTateTwist.ext fun n ↦ ?_⟩
+  · rw [← coe_proj_inertiaPadicTameCharacter_apply (hℓ := hℓ) hσ hπ n hα, h]
+  · -- Both sides are `ℓ ^ n`-th roots of unity with the same value `σ(α)/α` at a root `α`.
+    obtain ⟨α, hα⟩ := IsAlgClosed.exists_pow_nat_eq (algebraMap K (AlgebraicClosure K) π)
+      (pow_pos (Nat.pos_of_ne_zero (ne_zero_of_coprime_ringChar hℓ)) n)
+    refine Additive.toMul.injective <| Subtype.ext <| Units.ext ?_
+    rw [← h n α hα]
+    exact coe_proj_inertiaPadicTameCharacter_apply hσ hπ n hα
+
 /-- **The kernel of the `ℓ`-adic tame character**: `σ ∈ I_K` has trivial `ℓ`-adic tame character
 exactly when it fixes every `ℓ ^ n`-th root of a uniformizer `π`, for every `n`. -/
 theorem inertiaPadicTameCharacter_eq_one_iff {σ : Gal(AlgebraicClosure K/K)}
@@ -152,21 +172,11 @@ theorem inertiaPadicTameCharacter_eq_one_iff {σ : Gal(AlgebraicClosure K/K)}
     inertiaPadicTameCharacter K hℓ ⟨σ, hσ⟩ = 1 ↔
       ∀ (n : ℕ) (α : AlgebraicClosure K), α ^ ℓ ^ n = algebraMap K (AlgebraicClosure K) π →
         σ α = α := by
-  have hne (n : ℕ) {α : AlgebraicClosure K}
-      (hα : α ^ ℓ ^ n = algebraMap K (AlgebraicClosure K) π) : α ≠ 0 :=
+  rw [← toAdd_eq_zero, toAdd_inertiaPadicTameCharacter_eq_iff hσ hπ]
+  refine forall₂_congr fun n α ↦ forall_congr' fun hα ↦ ?_
+  have hα0 : α ≠ 0 :=
     ne_zero_pow (pow_ne_zero n (ne_zero_of_coprime_ringChar hℓ)) (by simp [hα])
-  constructor
-  · intro h n α hα
-    have h' := coe_proj_inertiaPadicTameCharacter_apply (hℓ := hℓ) hσ hπ n hα
-    rwa [h, toAdd_one, map_zero, toMul_zero, OneMemClass.coe_one, Units.val_one, eq_comm,
-      div_eq_one_iff_eq (hne n hα)] at h'
-  · intro h
-    refine Multiplicative.toAdd.injective <| PadicTateTwist.ext fun n ↦ ?_
-    refine Additive.toMul.injective <| Subtype.ext <| Units.ext ?_
-    obtain ⟨α, hα⟩ := IsAlgClosed.exists_pow_nat_eq (algebraMap K (AlgebraicClosure K) π)
-      (pow_pos (Nat.pos_of_ne_zero (ne_zero_of_coprime_ringChar hℓ)) n)
-    rw [coe_proj_inertiaPadicTameCharacter_apply hσ hπ n hα, h n α hα, div_self (hne n hα)]
-    simp
+  rw [map_zero, toMul_zero, OneMemClass.coe_one, Units.val_one, div_eq_one_iff_eq hα0]
 
 /-- **The `ℓ`-adic tame character is trivial on wild inertia**, as the tame character is
 (`TauCeti.inertiaTameCharacter_eq_one_iff`). -/
@@ -198,7 +208,8 @@ theorem inertiaPadicTameCharacter_conjNormal [Fact ℓ.Prime]
   -- `Field.absoluteGaloisGroup K` is `Gal(AlgebraicClosure K/K)` by definition.
   exact (congrArg _ (Subtype.ext (MulAut.conjNormal_apply w σ))).trans <|
     (inertiaPadicTameCharacter_conj w σ.property).trans <|
-      congrArg Multiplicative.ofAdd (galoisRepresentation_apply_eq_smul (F := K) _ _)
+      congrArg Multiplicative.ofAdd ((galoisRepresentation_apply (F := K) _ _).trans
+        (smul_eq_cyclotomicCharacter_smul _ _))
 
 /-- **Conjugation by a Frobenius lift is the `q`-th power on the `ℓ`-adic tame character**: for an
 arithmetic Frobenius lift `φ` and `σ ∈ I_K`, `t_ℓ(φ σ φ⁻¹) = t_ℓ(σ) ^ q`, since `φ` raises every
