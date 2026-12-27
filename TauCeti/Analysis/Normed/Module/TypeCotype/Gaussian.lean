@@ -59,7 +59,10 @@ private theorem one_le_log_of_cot_gaussian_le [Nontrivial E] (hg : IsStandardGau
     (hq : 1 ≤ q) (hC : cot E g (.ofReal q) (.ofReal q) ≤ C) :
     1 ≤ log (80 * √q * C) := by
   have := hg.isProbabilityMeasure
-  have h := one_le_log_of_cot_le hq (eLpNorm_id_le_five_halves_mul_sqrt hg hq) hC
+  have hM := eLpNorm_id_le_five_halves_mul_sqrt hg hq
+  have hm : eLpNorm id (.ofReal q) g ≤ ENNReal.ofReal (5 / 2 * √q) :=
+    (eLpNorm_le_eLpNorm_of_exponent_le (ENNReal.ofReal_le_ofReal (by linarith))).trans hM
+  have h := one_le_log_of_cot_le (ENNReal.ofReal_pos.mpr (by linarith)).ne' hm hC
   rwa [Real.coe_toNNReal _ (by positivity),
     show 32 * (C : ℝ) * (5 / 2 * √q) = 80 * √q * C by ring] at h
 

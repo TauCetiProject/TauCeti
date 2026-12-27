@@ -194,16 +194,14 @@ private theorem lawNorm_smul_le_six_mul (hu : IsUnitLaw u) (hq : 1 ≤ q)
 
 end Truncate
 
-/-- The logarithm in the comparison bounds is at least one on a nontrivial space: if `M` bounds
-the `9q/2`-moment norm of `ν` and `C` its cotype constant at `q ≥ 1`, then
-`1 ≤ log (32 C M)`. -/
-theorem one_le_log_of_cot_le [Nontrivial E] (hq : 1 ≤ q)
-    (hM : eLpNorm id (.ofReal (9 * q / 2)) ν ≤ M) (hC : cot E ν (.ofReal q) (.ofReal q) ≤ C) :
+omit [IsProbabilityMeasure ν] in
+/-- On a nontrivial space, if `C` bounds the cotype constant at sequence exponent `p ≠ 0`
+and moment `s`, and `M` bounds the scalar `Lˢ` norm of `ν`, then `1 ≤ log (32 C M)`. -/
+theorem one_le_log_of_cot_le [Nontrivial E] {p s : ℝ≥0∞} (hp : p ≠ 0)
+    (hM : eLpNorm id s ν ≤ M) (hC : cot E ν p s ≤ C) :
     1 ≤ Real.log (32 * (C : ℝ) * M) := by
-  have hm : eLpNorm id (.ofReal q) ν ≤ M :=
-    (eLpNorm_le_eLpNorm_of_exponent_le (ENNReal.ofReal_le_ofReal (by linarith))).trans hM
-  have hi : (M : ℝ≥0∞)⁻¹ ≤ C := (ENNReal.inv_le_inv' hm).trans
-    ((inv_eLpNorm_le_cot (ENNReal.ofReal_pos.mpr (by linarith)).ne').trans hC)
+  have hi : (M : ℝ≥0∞)⁻¹ ≤ C :=
+    (ENNReal.inv_le_inv' hM).trans ((inv_eLpNorm_le_cot hp).trans hC)
   have hc : (1 : ℝ≥0∞) ≤ M * (C : ℝ≥0∞) :=
     (ENNReal.inv_le_iff_le_mul (by simp) (by simp)).mp hi
   have hcm : (1 : ℝ) ≤ M * (C : ℝ) := by exact_mod_cast hc
@@ -224,8 +222,10 @@ theorem exists_isProbabilityMeasure_lawNorm_smul_le_six_mul [Nonempty ι] [Measu
   refine ⟨ρ, hρ, ?_⟩
   rcases subsingleton_or_nontrivial E with h | h
   · simp [Subsingleton.elim x 0]
+  have hm : eLpNorm id (.ofReal q) ν ≤ M :=
+    (eLpNorm_le_eLpNorm_of_exponent_le (ENNReal.ofReal_le_ofReal (by linarith))).trans hM
   have hD : 1 ≤ Real.log ((32 * C * M : ℝ≥0) : ℝ) := by
-    simpa using one_le_log_of_cot_le hq hM hC
+    simpa using one_le_log_of_cot_le (ENNReal.ofReal_pos.mpr (by linarith)).ne' hm hC
   simpa only [NNReal.coe_mul, NNReal.coe_ofNat] using
     lawNorm_smul_le_six_mul (ρ := ρ) hu hq hD x (by simpa using ha)
 
@@ -245,8 +245,10 @@ theorem lawNorm_le_six_mul_eLpNorm_mul_of_cot_le (hν : SymmetricLaw 𝕜 id ν)
   obtain ⟨ρ, hρ, ha⟩ :=
     exists_isProbabilityMeasure_lawNorm_smul_le_six_mul hν hu hq hM hC x
   let r := ENNReal.ofReal (4 * q * Real.log (32 * C * M))
+  have hm : eLpNorm id (.ofReal q) ν ≤ M :=
+    (eLpNorm_le_eLpNorm_of_exponent_le (ENNReal.ofReal_le_ofReal (by linarith))).trans hM
   have hqr : ENNReal.ofReal q ≤ r := ENNReal.ofReal_le_ofReal
-    (by nlinarith [one_le_log_of_cot_le hq hM hC])
+    (by nlinarith [one_le_log_of_cot_le (ENNReal.ofReal_pos.mpr (by linarith)).ne' hm hC])
   let P := Measure.pi fun _ : ι ↦ ν
   have havg : eLpNorm (fun z : ι → 𝕜 ↦ eLpNorm z r ρ) r P ≤ eLpNorm id r ν := by
     refine (eLpNorm_eLpNorm_le_iSup ρ (fun i (z : ι → 𝕜) ↦ z i)).trans (iSup_le fun i ↦ ?_)
