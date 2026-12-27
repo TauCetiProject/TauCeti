@@ -53,27 +53,38 @@ theorem prod_sheaf (X Y : MulActionSheaf G) : (X.prod Y).sheaf = X.sheaf ⊗ Y.s
 variable {X Y Z : MulActionSheaf G}
 
 /-- The section `(x, y)` of the product `X × Y`. -/
-@[expose] def prodMk {U : Cᵒᵖ} (x : X.sheaf.obj.obj U) (y : Y.sheaf.obj.obj U) :
+def prodMk {U : Cᵒᵖ} (x : X.sheaf.obj.obj U) (y : Y.sheaf.obj.obj U) :
     (X.prod Y).sheaf.obj.obj U :=
   (x, y)
+
+/-- The product section is the ordered pair of its two sections. -/
+theorem prodMk_def {U : Cᵒᵖ} (x : X.sheaf.obj.obj U) (y : Y.sheaf.obj.obj U) :
+    prodMk x y = (x, y) :=
+  (rfl)
 
 /-- Every section of the product is a pair of sections. -/
 theorem exists_prodMk_eq {U : Cᵒᵖ} (a : (X.prod Y).sheaf.obj.obj U) :
     ∃ (x : X.sheaf.obj.obj U) (y : Y.sheaf.obj.obj U), prodMk x y = a :=
-  ⟨a.1, a.2, rfl⟩
+  ⟨a.1, a.2, prodMk_def a.1 a.2⟩
 
 /-- The group acts diagonally on the product. -/
 @[simp]
 theorem prod_smul {U : Cᵒᵖ} (g : G.obj.obj U) (x : X.sheaf.obj.obj U) (y : Y.sheaf.obj.obj U) :
     g • prodMk x y = prodMk (g • x) (g • y) :=
-  (rfl)
+  by
+    rw [prodMk_def, prodMk_def]
+    -- The product acts and restricts componentwise by definition.
+    exact (rfl)
 
 /-- Sections of the product are restricted componentwise. -/
 @[simp]
 theorem prod_map_prodMk {U V : Cᵒᵖ} (f : U ⟶ V) (x : X.sheaf.obj.obj U) (y : Y.sheaf.obj.obj U) :
     (X.prod Y).sheaf.obj.map f (prodMk x y) =
       prodMk (X.sheaf.obj.map f x) (Y.sheaf.obj.map f y) :=
-  (rfl)
+  by
+    rw [prodMk_def, prodMk_def]
+    -- The product acts and restricts componentwise by definition.
+    exact (rfl)
 
 variable (X Y) in
 /-- The first projection `X × Y ⟶ X`. -/
@@ -105,13 +116,19 @@ theorem prodSnd_hom :
 @[simp]
 theorem prodFst_prodMk {U : Cᵒᵖ} (x : X.sheaf.obj.obj U) (y : Y.sheaf.obj.obj U) :
     (prodFst X Y).hom.hom.app U (prodMk x y) = x :=
-  (rfl)
+  by
+    rw [prodMk_def]
+    -- The sheaf product uses the ordinary pair maps on sections.
+    exact (rfl)
 
 /-- The second projection sends the pair `(x, y)` to `y`. -/
 @[simp]
 theorem prodSnd_prodMk {U : Cᵒᵖ} (x : X.sheaf.obj.obj U) (y : Y.sheaf.obj.obj U) :
     (prodSnd X Y).hom.hom.app U (prodMk x y) = y :=
-  (rfl)
+  by
+    rw [prodMk_def]
+    -- The sheaf product uses the ordinary pair maps on sections.
+    exact (rfl)
 
 /-- The equivariant map `Z ⟶ X × Y` with components `a` and `b`. -/
 def prodLift (a : Z ⟶ X) (b : Z ⟶ Y) : Z ⟶ X.prod Y where
@@ -128,7 +145,10 @@ theorem prodLift_hom (a : Z ⟶ X) (b : Z ⟶ Y) :
 @[simp]
 theorem prodLift_hom_app (a : Z ⟶ X) (b : Z ⟶ Y) {U : Cᵒᵖ} (z : Z.sheaf.obj.obj U) :
     (prodLift a b).hom.hom.app U z = prodMk (a.hom.hom.app U z) (b.hom.hom.app U z) :=
-  (rfl)
+  by
+    rw [prodMk_def]
+    -- The sheaf product uses the ordinary pair maps on sections.
+    exact (rfl)
 
 /-- The first component of `prodLift a b` is `a`. -/
 @[reassoc (attr := simp)]

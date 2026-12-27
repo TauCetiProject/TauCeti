@@ -43,14 +43,19 @@ private def toOrbit :
     fun U g p x ↦ by
       have h := congrArg (orbitSheafMk (𝟙 G))
         (MulActionSheaf.prod_smul (X := (toMulActionSheaf G).obj P) g p x)
-      exact (toOrbitSheaf_hom_app _ _).trans (h.symm.trans
-        ((orbitSheafMk_id_smul g _).trans (toOrbitSheaf_hom_app _ _).symm))
+      let t := ((((toMulActionSheaf G).obj P).prod X).toOrbitSheaf (𝟙 G)).hom.app U
+      exact (congrArg t (prodMk_def (X := (toMulActionSheaf G).obj P) (Y := X)
+        (g • p) (g • x)).symm).trans ((toOrbitSheaf_hom_app _ _).trans (h.symm.trans
+        ((orbitSheafMk_id_smul g _).trans ((toOrbitSheaf_hom_app _ _).symm.trans
+        (congrArg t (prodMk_def (X := (toMulActionSheaf G).obj P) (Y := X) p x))))))
 
 private theorem toOrbit_mk {U : Cᵒᵖ} (p : P.sheaf.obj.obj U) (x : X.sheaf.obj.obj U) :
     (toOrbit P X).hom.app U (contractedProductMk p x) =
       orbitSheafMk (𝟙 G) (prodMk (X := (toMulActionSheaf G).obj P) p x) :=
   (contractedProductDesc_hom_app_contractedProductMk _ _ p x).trans
-    (toOrbitSheaf_hom_app (𝟙 G) (prodMk (X := (toMulActionSheaf G).obj P) p x))
+    ((congrArg (((((toMulActionSheaf G).obj P).prod X).toOrbitSheaf (𝟙 G)).hom.app U)
+      (prodMk_def (X := (toMulActionSheaf G).obj P) (Y := X) p x).symm).trans
+      (toOrbitSheaf_hom_app (𝟙 G) (prodMk (X := (toMulActionSheaf G).obj P) p x)))
 
 /-- The map `G\(P × X) ⟶ P ×^G X`, `[(p, x)] ↦ [p, x]`. -/
 private def ofOrbit :
@@ -59,7 +64,7 @@ private def ofOrbit :
     fun U g a ↦ by
       obtain ⟨p, x, rfl⟩ := exists_prodMk_eq a
       rw [ObjectProperty.FullSubcategory.id_hom, NatTrans.id_app, GrpCat.id_apply,
-        MulActionSheaf.prod_smul]
+        MulActionSheaf.prod_smul, prodMk_def, prodMk_def]
       exact (P.toContractedProduct_hom_app X (g • p, g • x)).trans
         ((contractedProductMk_smul g p x).trans (P.toContractedProduct_hom_app X (p, x)).symm)
 
@@ -68,7 +73,9 @@ private theorem ofOrbit_mk {U : Cᵒᵖ} (p : P.sheaf.obj.obj U) (x : X.sheaf.ob
         (orbitSheafMk (𝟙 G) (prodMk (X := (toMulActionSheaf G).obj P) p x)) =
       contractedProductMk p x :=
   (orbitSheafDesc_hom_app_orbitSheafMk _ _ (prodMk (X := (toMulActionSheaf G).obj P) p x)).trans
-    (P.toContractedProduct_hom_app X (p, x))
+    ((congrArg ((P.toContractedProduct X).hom.app U)
+      (prodMk_def (X := (toMulActionSheaf G).obj P) (Y := X) p x)).trans
+      (P.toContractedProduct_hom_app X (p, x)))
 
 /-- The contracted product `P ×^G X` is the orbit sheaf `G\(P × X)` of the diagonal action. -/
 def contractedProductIsoOrbitSheaf :

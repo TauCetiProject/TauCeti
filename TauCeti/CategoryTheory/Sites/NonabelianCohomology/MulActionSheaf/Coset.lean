@@ -89,7 +89,10 @@ theorem prod_coset_hom_ext {X : MulActionSheaf G} {i : K ⟶ G} {Y : Sheaf J (Ty
     {f f' : (X.prod (coset i)).sheaf ⟶ Y}
     (h : ∀ (U : Cᵒᵖ) (x : X.sheaf.obj.obj U) (g : G.obj.obj U),
       f.hom.app U (prodMk x (cosetMk i g)) = f'.hom.app U (prodMk x (cosetMk i g))) : f = f' :=
-  ObjectProperty.hom_ext _ (cosetSheaf.tensor_hom_ext J i.hom h)
+  ObjectProperty.hom_ext _ (cosetSheaf.tensor_hom_ext J i.hom fun U x g ↦ by
+    have hx := h U x g
+    rw [prodMk_def, cosetMk_def] at hx
+    exact hx)
 
 variable (X : MulActionSheaf G) (i : K ⟶ G)
 
@@ -120,8 +123,7 @@ private def ofCosetPresheaf :
           ((cosetPresheaf.{w} i.hom).map f (cosetPresheaf.mk i.hom U g))) =
         (X.orbitSheaf i).obj.map f
           (ofCosetFun X i U x (cosetPresheaf.objEquiv i.hom U (cosetPresheaf.mk i.hom U g)))
-      rw [cosetPresheaf.map_mk, cosetPresheaf.objEquiv_mk, cosetPresheaf.objEquiv_mk,
-        ofCosetFun_mk, ofCosetFun_mk, orbitSheaf_map_orbitSheafMk, X.map_smul, map_inv]
+      simp [ofCosetFun_mk, X.map_smul]
 
 omit [(J.W (A := Type w)).IsMonoidal] in
 private theorem ofCosetPresheaf_app_mk {U : Cᵒᵖ} (x : X.sheaf.obj.obj U) (g : G.obj.obj U) :
@@ -140,28 +142,33 @@ private theorem ofProdCoset_cosetMk {U : Cᵒᵖ} (x : X.sheaf.obj.obj U) (g : G
       ofCosetPresheaf X i :=
     ((cosetSheaf.W_whiskerLeft_toSheafify J i.hom X.sheaf.obj).homEquiv _
       (X.orbitSheaf i).property).apply_symm_apply _
-  rw [cosetMk_def, cosetSheaf.π_app_up, ← ofCosetPresheaf_app_mk]
+  rw [prodMk_def, cosetMk_def, cosetSheaf.π_app_up, ← ofCosetPresheaf_app_mk]
   exact congrArg (fun t ↦ t.app U (x, cosetPresheaf.mk i.hom U g)) h
 
 private theorem ofProdCoset_smul (U : Cᵒᵖ) (g : G.obj.obj U)
     (a : (X.prod (coset i)).sheaf.obj.obj U) :
     (ofProdCoset X i).hom.app U (g • a) = (ofProdCoset X i).hom.app U a := by
+  obtain ⟨x, y, rfl⟩ := exists_prodMk_eq a
   refine cosetSheaf.eq_of_natural J i.hom ((G.obj ⋙ forget GrpCat.{w}) ⊗ X.sheaf.obj)
     (X.orbitSheaf i)
     (fun V p z ↦ (ofProdCoset X i).hom.app V
       (HSMul.hSMul (α := G.obj.obj V) p.1 (prodMk (X := X) (Y := coset i) p.2 z)))
     (fun V p z ↦ (ofProdCoset X i).hom.app V (prodMk (X := X) (Y := coset i) p.2 z))
-    (fun V _ f p z ↦ (NatTrans.naturality_apply (ofProdCoset X i).hom f _).symm.trans
-      (congrArg _ ((X.prod (coset i)).map_smul f p.1 (prodMk (X := X) (Y := coset i) p.2 z))))
-    (fun V _ f p z ↦ (NatTrans.naturality_apply (ofProdCoset X i).hom f
-      (prodMk (X := X) (Y := coset i) p.2 z)).symm)
-    ?_ (g, a.1) a.2
+    (fun V _ f p z ↦ by
+      rw [← NatTrans.naturality_apply, (X.prod (coset i)).map_smul]
+      rw [prod_map_prodMk (X := X) (Y := coset i) f p.2 z]
+      -- The restriction of the parameter pair is componentwise.
+      exact (rfl))
+    (fun V _ f p z ↦ by
+      rw [← NatTrans.naturality_apply]
+      exact congrArg ((ofProdCoset X i).hom.app _)
+        (prod_map_prodMk (X := X) (Y := coset i) f p.2 z))
+    ?_ (g, x) y
   rintro V ⟨k, x⟩ h
   -- Evaluate the two families above at `(k, x)` and the coset `hK`.
   change (ofProdCoset X i).hom.app V (HSMul.hSMul (α := G.obj.obj V) k (prodMk x (cosetMk i h))) =
     (ofProdCoset X i).hom.app V (prodMk x (cosetMk i h))
-  rw [prod_smul, smul_cosetMk, ofProdCoset_cosetMk, ofProdCoset_cosetMk, mul_inv_rev, mul_smul,
-    inv_smul_smul]
+  simp [ofProdCoset_cosetMk, mul_smul]
 
 /-- The map `X ⟶ G\(X × G/K)`, `x ↦ [(x, K)]`. -/
 private def toProdCoset : X.sheaf ⟶ (X.prod (coset i)).orbitSheaf (𝟙 G) :=
@@ -182,8 +189,8 @@ private theorem toProdCoset_hom_app {U : Cᵒᵖ} (x : X.sheaf.obj.obj U) :
 /-- The class of `(g⁻¹ • x, K)` in `G\(X × G/K)` is the class of `(x, gK)`. -/
 private theorem toProdCoset_inv_smul {U : Cᵒᵖ} (x : X.sheaf.obj.obj U) (g : G.obj.obj U) :
     (toProdCoset X i).hom.app U (g⁻¹ • x) = orbitSheafMk (𝟙 G) (prodMk x (cosetMk i g)) := by
-  rw [toProdCoset_hom_app, ← orbitSheafMk_id_smul g, prod_smul, smul_inv_smul, smul_cosetMk,
-    mul_one]
+  rw [toProdCoset_hom_app, ← orbitSheafMk_id_smul g]
+  simp
 
 private theorem toProdCoset_smul (U : Cᵒᵖ) (k : K.obj.obj U) (x : X.sheaf.obj.obj U) :
     (toProdCoset X i).hom.app U (i.hom.app U k • x) = (toProdCoset X i).hom.app U x := by
@@ -202,8 +209,7 @@ def orbitSheafIsoProdCoset : X.orbitSheaf i ≅ (X.prod (coset i)).orbitSheaf (�
     -- Evaluate the composite at the class of `x`.
     change (orbitSheafDesc (ofProdCoset X i) _).hom.app U
       ((orbitSheafDesc (toProdCoset X i) _).hom.app U (orbitSheafMk i x)) = orbitSheafMk i x
-    rw [orbitSheafDesc_hom_app_orbitSheafMk, toProdCoset_hom_app,
-      orbitSheafDesc_hom_app_orbitSheafMk, ofProdCoset_cosetMk, inv_one, one_smul]
+    simp [toProdCoset_hom_app, ofProdCoset_cosetMk]
   inv_hom_id := by
     have h : ofProdCoset X i ≫ orbitSheafDesc (toProdCoset X i) (toProdCoset_smul X i) =
         (X.prod (coset i)).toOrbitSheaf (𝟙 G) :=
