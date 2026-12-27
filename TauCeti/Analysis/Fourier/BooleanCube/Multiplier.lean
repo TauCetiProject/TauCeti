@@ -114,7 +114,8 @@ theorem walshMultiplier_exp_neg_mul_card {E : Type*} [AddCommMonoid E] [Module �
 
 /-- If `z` avoids the values of the symbol `a`, the multiplier with symbol `S ↦ (z - a S)⁻¹`
 is a right inverse of `z - walshMultiplier a`. -/
-theorem smul_sub_walshMultiplier {K E : Type*} [Field K] [AddCommGroup E] [Module ℝ E]
+theorem smul_sub_walshMultiplier_walshMultiplier_inv
+    {K E : Type*} [Field K] [AddCommGroup E] [Module ℝ E]
     [Module K E] [SMulCommClass ℝ K E] {a : Finset ι → K} {z : K} (hz : ∀ S, z ≠ a S)
     (f : (ι → ZMod 2) → E) :
     z • walshMultiplier (fun S ↦ (z - a S)⁻¹) f -

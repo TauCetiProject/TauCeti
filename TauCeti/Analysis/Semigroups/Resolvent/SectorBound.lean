@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.Calculus.Deriv.Basic
+public import TauCeti.Analysis.Semigroups.Resolvent.HalfPlane
 public import Mathlib.Analysis.Complex.Basic
 public import Mathlib.Analysis.SpecialFunctions.Complex.Arg
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Arctan
@@ -31,7 +31,8 @@ axis.
 * `sin_arctan_mul_norm_mul_norm_le_of_forall_norm_le_mul_norm_add`: with `L = π M`
   and `θ = arctan (2 L)`, the estimate `sin θ * ‖z‖ * ‖x‖ ≤ 2 L ‖z x - y‖` holds for
   `θ ≤ |arg z|`.
-* `abs_mul_norm_sum_le_of_gap` and `sin_arctan_mul_norm_mul_norm_sum_le_of_gap` give the
+* `abs_mul_norm_sum_le_of_forall_norm_sum_le_mul_norm_add` and
+  `sin_arctan_mul_norm_mul_norm_sum_le_of_forall_norm_sum_le_mul_norm_add` give the
   imaginary-axis and sector bounds, respectively, for a finite sum of eigenvectors of `A`.
 
 The gap estimate thus makes `A` sectorial of angle less than `π / 2`, which is how analyticity of
@@ -49,7 +50,7 @@ space need not be complete.
 
 public section
 
-open Complex Filter Set
+open Complex Set
 open scoped Real
 
 namespace TauCeti.Semigroups
@@ -79,30 +80,6 @@ private theorem norm_exp_smul_apply_sub_le (hS : ∀ t, 0 ≤ t → ∀ v, ‖S 
   simpa [hS0] using norm_sub_le_gronwallBound_of_norm_deriv_right_le
     (fun u hu ↦ (hderiv u hu.1).continuousWithinAt.mono Icc_subset_Ici_self)
     (fun u hu ↦ (hderiv u hu.1).mono (Ici_subset_Ici.2 hu.1)) hb t ⟨ht, le_rfl⟩
-
-/-- **Left half-plane bound.** A curve starting at `x` with right derivative `-y` and staying
-in the closed ball of radius `‖x‖` about zero satisfies `-Re z * ‖x‖ ≤ ‖z x - y‖`. For an orbit
-of a contraction semigroup with `y = A x` this gives the resolvent bound `1 / |Re z|` when
-`Re z < 0`. -/
-theorem neg_re_mul_norm_le_norm_smul_sub {u : ℝ → F} (hu : ∀ t, 0 ≤ t → ‖u t‖ ≤ ‖x‖)
-    (hu0 : u 0 = x) (hd : HasDerivWithinAt u (-y) (Ici 0) 0) (z : ℂ) :
-    -z.re * ‖x‖ ≤ ‖z • x - y‖ := by
-  have hlim := (hasDerivWithinAt_iff_tendsto_slope' (lt_irrefl (0 : ℝ))).1 hd.Ioi_of_Ici
-  rw [sub_eq_add_neg]
-  refine ge_of_tendsto (hlim.const_add (z • x)).norm ?_
-  filter_upwards [self_mem_nhdsWithin] with t ht
-  have ht' : 0 < t := ht
-  -- Compare the curve to the line (1 - t z) x before passing to the right derivative.
-  have heq : t • (z • x + slope u 0 t) = u t - (1 - t * z) • x := by
-    have hs : t • slope u 0 t = u t - x := by simpa [hu0] using sub_smul_slope u 0 t
-    rw [smul_add, hs, sub_smul, one_smul, ← real_smul, smul_assoc]
-    abel
-  have h := norm_sub_norm_le ((1 - t * z) • x) (u t)
-  rw [norm_sub_rev, ← heq, norm_smul, norm_smul, Real.norm_eq_abs, abs_of_pos ht'] at h
-  have hre := mul_le_mul_of_nonneg_right (re_le_norm (1 - t * z)) (norm_nonneg x)
-  rw [sub_re, one_re, re_ofReal_mul] at hre
-  apply le_of_mul_le_mul_left _ ht'
-  linarith [hu t ht'.le]
 
 /-- **The imaginary axis.** Let `S t`, `t ≥ 0`, be contractions such that the orbit of `x` has
 derivative `-S t y`. If `‖x‖ ≤ M ‖x + S t x‖` for all `t ≥ 0`, then
@@ -161,9 +138,10 @@ theorem sin_arctan_mul_norm_mul_norm_le_of_forall_norm_le_mul_norm_add
     calc Real.sin θ * ‖z‖ * ‖x‖ = 2 * L * (‖z‖ * Real.cos θ * ‖x‖) := by rw [hsin]; ring
       _ ≤ 2 * L * ‖z • x - y‖ := by
         gcongr
-        exact (mul_le_mul_of_nonneg_right hneg (norm_nonneg x)).trans
-          ((neg_re_mul_norm_le_norm_smul_sub (fun t ht ↦ hS t ht x) hS0 (hd 0 le_rfl) z).trans
-            (by simpa only [map_sub, map_smul, hS0] using hS 0 le_rfl (z • x - y)))
+        have h := neg_re_mul_norm_le_norm_smul_sub (fun t ht ↦ hS t ht x) hS0 (hd 0 le_rfl) z
+        rw [RCLike.re_to_complex] at h
+        refine (mul_le_mul_of_nonneg_right hneg (norm_nonneg x)).trans (h.trans ?_)
+        simpa only [map_sub, map_smul, hS0] using hS 0 le_rfl (z • x - y)
   · -- Otherwise perturb the bound at `i Im z` by the real part of `z`.
     have habs : |z.re| ≤ ‖z‖ * Real.cos θ := abs_le'.2 ⟨hre, hneg⟩
     have him : Real.sin θ * ‖z‖ ≤ |z.im| := by
@@ -216,7 +194,7 @@ private theorem apply_zero_sum_eq_and_hasDerivWithinAt
 /-- **Imaginary-axis bound for a sum of eigenvectors.** Suppose the contractions `S t` multiply
 each `v k` by `exp (-t a k)` for `t ≥ 0`. If `x = ∑ k, v k` satisfies `‖x‖ ≤ M ‖x + S t x‖` for
 all `t ≥ 0` with `M ≥ 0`, then `|s| ‖x‖ ≤ π M ‖i s x - y‖` for `y = ∑ k, a k • v k`. -/
-theorem abs_mul_norm_sum_le_of_gap
+theorem abs_mul_norm_sum_le_of_forall_norm_sum_le_mul_norm_add
     (hS : ∀ t, 0 ≤ t → ∀ w, ‖S t w‖ ≤ ‖w‖)
     (hv : ∀ t, 0 ≤ t → ∀ k, S t (v k) = Complex.exp (-(t * a k)) • v k)
     {M : ℝ} (hM : 0 ≤ M)
@@ -229,7 +207,7 @@ theorem abs_mul_norm_sum_le_of_gap
 `v k` by `exp (-t a k)` and `x = ∑ k, v k` satisfies `‖x‖ ≤ M ‖x + S t x‖` for all `t ≥ 0` with
 `M ≥ 0`. For `θ = arctan (2 π M) ≤ |arg z|` and `y = ∑ k, a k • v k`, we have
 `sin θ ‖z‖ ‖x‖ ≤ 2 π M ‖z x - y‖`. -/
-theorem sin_arctan_mul_norm_mul_norm_sum_le_of_gap
+theorem sin_arctan_mul_norm_mul_norm_sum_le_of_forall_norm_sum_le_mul_norm_add
     (hS : ∀ t, 0 ≤ t → ∀ w, ‖S t w‖ ≤ ‖w‖)
     (hv : ∀ t, 0 ≤ t → ∀ k, S t (v k) = Complex.exp (-(t * a k)) • v k)
     {M : ℝ} (hM : 0 ≤ M)
