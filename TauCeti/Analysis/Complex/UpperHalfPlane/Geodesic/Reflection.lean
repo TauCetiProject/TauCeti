@@ -11,7 +11,7 @@ public import TauCeti.Analysis.Complex.UpperHalfPlane.Geodesic.VertexAngle
 public import TauCeti.Analysis.Complex.UpperHalfPlane.Isometry
 public import TauCeti.Analysis.Complex.UpperHalfPlane.PSL.ConjJ
 import Mathlib.Analysis.Calculus.Deriv.Star
-import TauCeti.Analysis.Complex.UpperHalfPlane.Geodesic.Semicircle
+import TauCeti.Analysis.Complex.UpperHalfPlane.Geodesic.Semicircle.Between
 
 /-!
 # Reflections in hyperbolic geodesics

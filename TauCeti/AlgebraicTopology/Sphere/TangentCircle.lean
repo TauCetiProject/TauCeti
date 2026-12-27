@@ -165,8 +165,9 @@ private lemma mem_boundary_of_tangentCircleGenLoop_eq (hu : ‖u‖ = 1)
     {y : I^(Fin (k + 1))} (hy : tangentCircleGenLoop hu c y = p₀) :
     y ∈ Cube.boundary (Fin (k + 1)) := by
   have hy' := congrArg Subtype.val hy
-  rw [coe_tangentCircleGenLoop_apply, tangentCircle_eq_self_iff hu (mem_sphereEquator.1 p₀.property)
-    (mem_sphereEquator.1 (c (Fin.tail y)).property)] at hy'
+  rw [coe_tangentCircleGenLoop_apply, tangentCircle_eq_self_iff
+    ((mem_sphereEquator.1 p₀.property).trans
+      (mem_sphereEquator.1 (c (Fin.tail y)).property).symm)] at hy'
   rcases hy' with h | h
   · exact Cube.boundary_fin_succ_iff.2 (Or.inr (mem_boundary_of_eq c hsurj hinj
       (Subtype.ext (Subtype.ext h))))
@@ -183,18 +184,15 @@ theorem eq_or_of_tangentCircleGenLoop_eq (hu : ‖u‖ = 1) (c : Ω^ (Fin k) (sp
   · exact Or.inr ⟨mem_boundary_of_tangentCircleGenLoop_eq hu c hsurj hinj hy,
       mem_boundary_of_tangentCircleGenLoop_eq hu c hsurj hinj (h ▸ hy)⟩
   left
-  have hp := mem_sphere_zero_iff_norm.1 (p₀ : sphere (0 : V) 1).property
-  have hpu := mem_sphereEquator.1 p₀.property
-  have hcu (y : I^(Fin k)) := mem_sphereEquator.1 (c y).property
+  have hcu (y : I^(Fin k)) :=
+    (mem_sphereEquator.1 p₀.property).trans (mem_sphereEquator.1 (c y).property).symm
   have hne : tangentCircle ((p₀ : sphere (0 : V) 1) : V) u
       ((c (Fin.tail y) : sphere (0 : V) 1) : V) (2 * π * y 0) ≠ p₀ :=
     fun h' ↦ hy (Subtype.ext h')
-  obtain ⟨hq, hc, hs⟩ := eq_of_tangentCircle_eq hp hu hpu
-    (mem_sphere_zero_iff_norm.1 (c (Fin.tail y)).val.property) (hcu _)
-    (mem_sphere_zero_iff_norm.1 (c (Fin.tail z)).val.property) (hcu _)
-    (congrArg Subtype.val h) hne
+  obtain ⟨hq, hc, hs⟩ := eq_of_tangentCircle_eq (norm_ne_zero_iff.1 (hu ▸ one_ne_zero))
+    (hcu _) (hcu _) (congrArg Subtype.val h) hne
   have h1 : cos (2 * π * y 0) ≠ 1 := fun h1 ↦
-    hne ((tangentCircle_eq_self_iff hu hpu (hcu _) _).2 (Or.inr h1))
+    hne ((tangentCircle_eq_self_iff (hcu _) _).2 (Or.inr h1))
   have h0 : y 0 = z 0 := by
     rcases eq_or_of_cos_sin_two_pi_mul_eq hc hs with h0 | ⟨h0, -⟩ | ⟨h0, -⟩
     · exact h0
@@ -203,7 +201,7 @@ theorem eq_or_of_tangentCircleGenLoop_eq (hu : ‖u‖ = 1) (c : Ω^ (Fin k) (sp
   have htail : Fin.tail y = Fin.tail z := by
     rcases hinj _ _ (Subtype.ext (Subtype.ext hq)) with h' | ⟨h', -⟩
     · exact h'
-    · exact absurd ((tangentCircle_eq_self_iff hu hpu (hcu _) _).2
+    · exact absurd ((tangentCircle_eq_self_iff (hcu _) _).2
         (Or.inl (by rw [GenLoop.boundary c _ h']))) hne
   rw [← Fin.cons_self_tail y, ← Fin.cons_self_tail z, h0, htail]
 

@@ -21,7 +21,7 @@ import TauCeti.RingTheory.DedekindDomain.AdicValuation.ValuativeRel
 Let `L/K` be an extension of number fields and `S` a finite set of finite places of `K`. If at
 every finite place `v ∉ S` every unit of `K_v` is a norm from `K_v ⊗[K] L`, then every idele class
 of `K` is a norm from `L`: the norm map `C_L → C_K` is surjective
-(`ideleClassNormMap_surjective_of_forall_range_normUnits_eq_top`). This holds in particular when
+(`ideleClassNormMap_surjective_of_forall_normGroup_eq_top`). This holds in particular when
 every finite place outside `S` has a place of `L` above it with local degree one, for instance
 when it splits completely in `L` (`ideleClassNormMap_surjective_of_forall_exists_finrank_eq_one`).
 
@@ -31,6 +31,8 @@ an `n`-th power at the places of `S` and at every infinite place, for any `n ≠
 congruent to one to a sufficient level, a positive real number is an `n`-th power, and every
 complex number is one. With `n = [L : K]` such a coordinate is the norm of its `n`-th root, and the
 placewise norm criterion `mem_range_ideleNormMap_iff` assembles the local norms into an idele.
+The power inclusion is `TauCeti.range_powMonoidHom_le_normGroup_baseChange` from
+`TauCeti.RingTheory.Norm.Units`.
 
 This is the norm half of Milne's Proposition 4.6, proved directly rather than through the density
 of `K^× · I^S` in `I_K`. Together with the first fundamental inequality
@@ -84,11 +86,7 @@ computes the index of the Kummer idele subgroup in the proof of the second inequ
 
 * `TauCeti.GlobalNumberFields.exists_unitEmbedding_mul_mem_range_powMonoidHom`: every idele is,
   up to a principal idele, an `n`-th power at the places of `S` and at the infinite places.
-* `TauCeti.Algebra.range_powMonoidHom_le_range_normUnits_baseChange`: an `[L : K]`-th
-  power is a norm from `F ⊗[K] L`.
-* `TauCeti.GlobalNumberFields.range_normUnits_adicCompletion_eq_top_of_finrank_eq_one`: every unit
-  of `K_v` is a local norm when some place above `v` has local degree one.
-* `TauCeti.GlobalNumberFields.ideleClassNormMap_surjective_of_forall_range_normUnits_eq_top` and
+* `TauCeti.GlobalNumberFields.ideleClassNormMap_surjective_of_forall_normGroup_eq_top` and
   `TauCeti.GlobalNumberFields.ideleClassNormMap_surjective_of_forall_exists_finrank_eq_one`: the
   surjectivity of the idele-class norm map.
 * `TauCeti.GlobalNumberFields.ideleClassNormMap_fixedField_surjective_of_stabilizer_le` and
@@ -177,23 +175,13 @@ end Approximation
 
 variable {K L : Type*} [Field K] [NumberField K] [Field L] [NumberField L] [Algebra K L]
 
-
-variable (L) in
-/-- **Every unit of `K_v` is a local norm when some place above `v` has local degree one.** The
-norm from `K_v ⊗[K] L` is then onto, the factor `L_w = K_v` alone providing every unit. -/
-theorem range_normUnits_adicCompletion_eq_top_of_finrank_eq_one (v : HeightOneSpectrum (𝓞 K))
-    (w : {w : HeightOneSpectrum (𝓞 L) // w.asIdeal.LiesOver v.asIdeal})
-    (hw : Module.finrank (v.adicCompletion K) (w.val.adicCompletion L) = 1) :
-    (Algebra.normUnits (v.adicCompletion K) (S := v.adicCompletion K ⊗[K] L)).range = ⊤ :=
-  eq_top_iff.mpr fun a _ ↦ mem_range_normUnits_adicCompletion_of_finrank_eq_one K L v ⟨w, hw⟩ a
-
 /-- **The idele-class norm map is onto when local norms are onto outside finitely many places.**
 If, at every finite place `v` of `K` outside a finite set `S`, every unit of `K_v` is a norm from
 `K_v ⊗[K] L`, then every idele class of `K` is the norm of an idele class of `L`. -/
-theorem ideleClassNormMap_surjective_of_forall_range_normUnits_eq_top
+theorem ideleClassNormMap_surjective_of_forall_normGroup_eq_top
     (S : Finset (HeightOneSpectrum (𝓞 K)))
     (hS : ∀ v ∉ S,
-      (Algebra.normUnits (v.adicCompletion K) (S := v.adicCompletion K ⊗[K] L)).range = ⊤) :
+      normGroup (v.adicCompletion K) (v.adicCompletion K ⊗[K] L) = ⊤) :
     Function.Surjective (ideleClassNormMap K L) := by
   classical
   intro c
@@ -201,7 +189,7 @@ theorem ideleClassNormMap_surjective_of_forall_range_normUnits_eq_top
   obtain ⟨α, hfin, hinf⟩ := exists_unitEmbedding_mul_mem_range_powMonoidHom S
     (Module.finrank_pos (R := K) (M := L)).ne' x
   -- A `[L : K]`-th power of a local unit is a local norm.
-  have hpow := Algebra.range_powMonoidHom_le_range_normUnits_baseChange K L
+  have hpow := range_powMonoidHom_le_normGroup_baseChange K L
   obtain ⟨z, hz⟩ := (mem_range_ideleNormMap_iff K L _).mpr
     ⟨fun v ↦ if hv : v ∈ S then hpow _ (hfin v hv) else by simp [hS v hv],
       fun w ↦ hpow _ (hinf w)⟩
@@ -221,8 +209,8 @@ theorem ideleClassNormMap_surjective_of_forall_exists_finrank_eq_one
     (hS : ∀ v ∉ S, ∃ w : {w : HeightOneSpectrum (𝓞 L) // w.asIdeal.LiesOver v.asIdeal},
       Module.finrank (v.adicCompletion K) (w.val.adicCompletion L) = 1) :
     Function.Surjective (ideleClassNormMap K L) :=
-  ideleClassNormMap_surjective_of_forall_range_normUnits_eq_top S fun v hv ↦
-    (hS v hv).elim (range_normUnits_adicCompletion_eq_top_of_finrank_eq_one L v)
+  ideleClassNormMap_surjective_of_forall_normGroup_eq_top S fun v hv ↦
+    normGroup_adicCompletion_eq_top_of_finrank_eq_one K L v (hS v hv)
 
 /-- **Idele classes are norms from the fixed field of a group containing decomposition groups.**
 Let `L/K` be Galois and `H` a subgroup of `Gal(L/K)`. If every finite place `v` of `K` outside a
@@ -276,9 +264,9 @@ theorem ideleClassNormMap_surjective_of_forall_exists_mem_unit
     (hcl : Subgroup.closure
       (HeightOneSpectrum.classGroupMk '' (S : Set (HeightOneSpectrum (𝓞 K)))) = ⊤)
     (hS : ∀ v ∈ S,
-      (Algebra.normUnits (v.adicCompletion K) (S := v.adicCompletion K ⊗[K] L)).range = ⊤)
+      normGroup (v.adicCompletion K) (v.adicCompletion K ⊗[K] L) = ⊤)
     (hinf : ∀ w : InfinitePlace K,
-      (Algebra.normUnits w.Completion (S := w.Completion ⊗[K] L)).range = ⊤)
+      normGroup w.Completion (w.Completion ⊗[K] L) = ⊤)
     (hunr : ∀ v ∉ S, v ∉ T →
       ∃ w : {w : HeightOneSpectrum (𝓞 L) // w.asIdeal.LiesOver v.asIdeal},
         Algebra.IsUnramifiedAt (𝓞 K) w.val.asIdeal)
@@ -309,10 +297,10 @@ theorem ideleClassNormMap_surjective_of_forall_exists_mem_unit
   -- An `n`-th power of a local unit is a local norm, since `[L : K]` divides `n`.
   have hpow {F : Type _} [Field F] [Algebra K F] {y : Fˣ}
       (hy : y ∈ (powMonoidHom n : Fˣ →* Fˣ).range) :
-      y ∈ (Algebra.normUnits F (S := F ⊗[K] L)).range :=
-    Algebra.range_powMonoidHom_le_range_normUnits F (by rwa [Module.finrank_baseChange]) hy
+      y ∈ normGroup F (F ⊗[K] L) :=
+    range_powMonoidHom_le_normGroup (by rwa [Module.finrank_baseChange]) hy
   have hfin (v : HeightOneSpectrum (𝓞 K)) : v.ideleFiniteCoord z ∈
-      (Algebra.normUnits (v.adicCompletion K) (S := v.adicCompletion K ⊗[K] L)).range := by
+      normGroup (v.adicCompletion K) (v.adicCompletion K ⊗[K] L) := by
     by_cases hvS : v ∈ S
     · simp [hS v hvS]
     by_cases hvT : v ∈ T
@@ -323,7 +311,7 @@ theorem ideleClassNormMap_surjective_of_forall_exists_mem_unit
       rw [hzcoord, Units.val_mul, map_mul, ha v hvS, mul_one]
       simpa using hu' v hvS
     obtain ⟨w, hw⟩ := exists_unit_preimages_of_isUnramifiedAt K L v _ hval (hunr v hvS hvT)
-    exact (mem_range_normUnits_adicCompletion_iff K L v _).mpr ⟨w, hw.1⟩
+    exact (mem_normGroup_adicCompletion_iff K L v _).mpr ⟨w, hw.1⟩
   obtain ⟨y, hy⟩ := (mem_range_ideleNormMap_iff K L z).mpr ⟨hfin, fun w ↦ by simp [hinf w]⟩
   refine ⟨(y : IdeleClassGroup (𝓞 L) L), ?_⟩
   replace hy : ideleNormMap K L y = z := hy

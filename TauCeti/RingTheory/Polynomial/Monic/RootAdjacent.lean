@@ -45,13 +45,13 @@ variable {R : Type*} [CommRing R]
 /-- Adjacent elements give Habiro's relation between the linear factors: if `ζ` and `ζ'` are
 adjacent over `R`, then `X - ζ ⇒_R X - ζ'`. -/
 theorem RootAdjacent.radicalRel {ζ ζ' : R} (h : RootAdjacent R ζ ζ') :
-    RadicalRel (X - C ζ) (X - C ζ') :=
+    RadicalRel R (X - C ζ) (X - C ζ') :=
   radicalRel_X_sub_C_iff.2 h.isHausdorff_span_sub
 
 /-- For roots of unity in a domain, adjacency is Habiro's relation between the linear factors. -/
 theorem rootAdjacent_iff_radicalRel [IsDomain R] {N : ℕ} (hN : N ≠ 0) {ζ ζ' : R}
     (hζ : ζ ^ N = 1) (hζ' : ζ' ^ N = 1) :
-    RootAdjacent R ζ ζ' ↔ RadicalRel (X - C ζ) (X - C ζ') := by
+    RootAdjacent R ζ ζ' ↔ RadicalRel R (X - C ζ) (X - C ζ') := by
   rw [radicalRel_X_sub_C_iff, rootAdjacent_iff_isHausdorff_span_sub hN hζ hζ']
 
 /-- Chains of adjacent elements give monic separation of linear factors: if every element of `Z`
@@ -60,7 +60,7 @@ the elements of `Z'` monic-separate those at the elements of `Z`. -/
 theorem monicSeparates_image_X_sub_C {Z Z' : Set R}
     (hchain : ∀ ζ ∈ Z, ∃ ζ' ∈ Z',
       ReflTransGen (fun a b ↦ a ∈ Z ∧ b ∈ Z ∧ RootAdjacent R a b) ζ' ζ) :
-    MonicSeparates ((fun ζ ↦ X - C ζ) '' Z') ((fun ζ ↦ X - C ζ) '' Z) :=
+    MonicSeparates R ((fun ζ ↦ X - C ζ) '' Z') ((fun ζ ↦ X - C ζ) '' Z) :=
   monicSeparates_image_of_reflTransGen _ (fun _ _ _ _ ↦ RootAdjacent.radicalRel) hchain
 
 /-- **Habiro's restriction theorem for roots.** If every element of `Z` is joined to an element of

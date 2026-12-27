@@ -6,8 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.MvPolynomial.Finrank
+import Mathlib.Analysis.SpecialFunctions.Pow.NthRootLemmas
 import Mathlib.LinearAlgebra.FreeModule.StrongRankCondition
-import Mathlib.Order.Filter.AtTopBot.Ring
+import TauCeti.Data.Nat.Choose.Bounds
 import TauCeti.LinearAlgebra.FiniteDimensional.Kernel
 
 /-!
@@ -87,14 +88,12 @@ theorem exists_ne_zero_totalDegree_pow_le_eval_eq_zero [Nonempty σ] (S : Finset
       ∀ x ∈ S, eval x P = 0 := by
   let n := Fintype.card σ
   have hn : n ≠ 0 := Fintype.card_ne_zero
-  obtain ⟨b, -, hb, hnext⟩ := (Filter.tendsto_pow_atTop hn).exists_le_lt_succ
-    (a := 0) (x := n.factorial * #S) (by simp [hn])
+  let b := Nat.nthRoot n (n.factorial * #S)
   have hS : #S < (b + n).choose n := by
-    apply Nat.lt_of_mul_lt_mul_left (a := n.factorial)
-    rw [← Nat.ascFactorial_eq_factorial_mul_choose]
-    exact hnext.trans_le (Nat.pow_succ_le_ascFactorial _ _)
+    rw [Nat.add_comm]
+    exact Nat.lt_add_nthRoot_factorial_mul_choose hn _
   obtain ⟨P, hp, hdeg, hzero⟩ := S.exists_ne_zero_totalDegree_le_eval_eq_zero b hS
-  exact ⟨P, hp, (Nat.pow_le_pow_left hdeg n).trans hb, hzero⟩
+  exact ⟨P, hp, (Nat.pow_le_pow_left hdeg n).trans (Nat.pow_nthRoot_le (.inl hn)), hzero⟩
 
 end Finset
 

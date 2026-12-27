@@ -32,7 +32,7 @@ that `Hᵐ_c(U) = 0` for every `m > n`:
   (`TopCat.isZero_compactSupportCohomology_iSup_of_monotone`).
 
 This vanishing is the top-degree input of Poincaré duality, whose Mayer–Vietoris step needs
-`Hⁿ⁺¹_c(U ∩ V) = 0` (`TauCeti.HomologicalOrientation.bijective_dualityMap_comap_sup`).
+`Hⁿ⁺¹_c(U ∩ V) = 0` (`TauCeti.RelativeClassFamily.bijective_dualityMap_comap_sup`).
 
 ## References
 
