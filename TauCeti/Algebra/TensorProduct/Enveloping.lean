@@ -158,6 +158,15 @@ theorem envelopingRightHom_apply (f : M →ₗ[k] N) (hl : ∀ (a : A) (m : M), 
     envelopingRightHom f hl hr m = f m :=
   (rfl)
 
+/-- As a `k`-linear map, `envelopingRightHom f` is `f`. -/
+@[simp]
+theorem restrictScalars_envelopingRightHom
+    [LinearMap.CompatibleSMul M N k (A ⊗[k] Aᵐᵒᵖ)ᵐᵒᵖ] (f : M →ₗ[k] N)
+    (hl : ∀ (a : A) (m : M), f (a • m) = a • f m)
+    (hr : ∀ (a : A) (m : M), f (op a • m) = op a • f m) :
+    (envelopingRightHom f hl hr).restrictScalars k = f :=
+  (rfl)
+
 variable (f : M →ₗ[(A ⊗[k] Aᵐᵒᵖ)ᵐᵒᵖ] N)
 
 /-- A linear map of right modules over the enveloping algebra commutes with the left action

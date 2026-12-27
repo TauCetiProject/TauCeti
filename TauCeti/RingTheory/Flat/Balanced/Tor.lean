@@ -90,20 +90,8 @@ theorem BalancedFlat.injective_rTensor {M : Type v₃} [AddCommGroup M] [Module 
     Function.Injective (rTensor ℤ M i) := by
   -- Lift the modules to the universe `max u v₁ v₂ v₃`, in which `A` is small.
   have := small_max.{max v₁ v₂ v₃} A
-  let eP : ULift.{max u v₁ v₂ v₃} P ≃ₗ[Aᵐᵒᵖ] P := ULift.moduleEquiv
-  let eQ : ULift.{max u v₁ v₂ v₃} Q ≃ₗ[Aᵐᵒᵖ] Q := ULift.moduleEquiv
-  let iL := eQ.symm.toLinearMap ∘ₗ i ∘ₗ eP.toLinearMap
-  let cP := (BalancedTensorProduct.ulift.{max u v₁ v₂ v₃} (k := ℤ) (A := A) (M := P)
-    (N := M)).trans ULift.moduleEquiv
-  let cQ := (BalancedTensorProduct.ulift.{max u v₁ v₂ v₃} (k := ℤ) (A := A) (M := Q)
-    (N := M)).trans ULift.moduleEquiv
-  have hc : cQ.toLinearMap ∘ₗ rTensor ℤ (ULift.{max u v₁ v₂ v₃} M) iL =
-      rTensor ℤ M i ∘ₗ cP.toLinearMap :=
-    hom_ext fun m n ↦ by simp [cP, cQ, iL, eP, eQ]
-  have hL : Function.Injective (rTensor ℤ (ULift.{max u v₁ v₂ v₃} M) iL) :=
-    injective_rTensor_of_small (eQ.symm.injective.comp (hi.comp eP.injective))
-  refine (EquivLike.injective_comp cP _).mp ?_
-  exact (congrArg (fun f : _ →ₗ[ℤ] _ ↦ Function.Injective f) hc).mp (cQ.injective.comp hL)
+  exact (rTensor_ulift_injective_iff.{max u v₁ v₂ v₃} i).mp <| injective_rTensor_of_small <|
+    ULift.moduleEquiv.symm.injective.comp (hi.comp ULift.moduleEquiv.injective)
 
 variable {M : Type u} [AddCommGroup M] [Module A M]
 

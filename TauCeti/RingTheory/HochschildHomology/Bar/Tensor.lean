@@ -244,12 +244,11 @@ theorem hochschildBarTensorIso_hom_naturality (f : M →ₗ[k] N)
       (hochschildBarTensorIso k A M).hom ≫
         hochschildChainComplexMap (AlgHom.id k A) f hl hr := by
   refine HomologicalComplex.hom_ext _ _ fun n ↦ ?_
-  have hf : (envelopingRightHom f hl hr).restrictScalars k = f :=
-    LinearMap.ext fun m ↦ envelopingRightHom_apply f hl hr m
   have h : (hochschildChainComplexMap (AlgHom.id k A) f hl hr).f n =
       ModuleCat.ofHom (((envelopingRightHom f hl hr).restrictScalars k).rTensor (⨂[k]^n A)) :=
     ModuleCat.hom_ext ((hochschildChainComplexMap_id_f_hom f hl hr n).trans
-      (congrArg (LinearMap.rTensor (⨂[k]^n A)) hf.symm))
+      (congrArg (LinearMap.rTensor (⨂[k]^n A))
+        (restrictScalars_envelopingRightHom f hl hr).symm))
   rw [HomologicalComplex.comp_f, HomologicalComplex.comp_f, h]
   exact tensorHom_comp_tensorIsoX_hom_left (X := .of (A ⊗[k] Aᵐᵒᵖ)ᵐᵒᵖ M)
     (X' := .of (A ⊗[k] Aᵐᵒᵖ)ᵐᵒᵖ N) (Y := (hochschildBarComplex k A).X n) (.refl _ M)

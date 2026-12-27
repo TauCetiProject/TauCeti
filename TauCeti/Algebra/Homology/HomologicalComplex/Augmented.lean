@@ -33,7 +33,9 @@ assumptions on its target. The induction is Mathlib's `Homotopy.mkInductive`.
 For a resolution given as a quasi-isomorphism `π : K ⟶ Z[0]`, with no hypothesis on the terms of
 `K`, `CategoryTheory.ProjectiveResolution.liftOfQuasiIso` lifts a morphism `Y ⟶ Z` to a map from a
 projective resolution of `Y` to `K`, unique up to homotopy by
-`CategoryTheory.ProjectiveResolution.homotopyOfQuasiIso`.
+`CategoryTheory.ProjectiveResolution.homotopyOfQuasiIso`. Hence, after an additive functor is
+applied, all such lifts induce the same map on homology
+(`CategoryTheory.ProjectiveResolution.homologyMap_map_eq_of_comp_eq`).
 
 ## References
 
@@ -179,6 +181,16 @@ def homotopyOfQuasiIso (g h : P.complex ⟶ K) (hgh : g ≫ π = h ≫ π) : Hom
   ChainComplex.homotopyOfCompAugmentationEq (π.f 0) _
     (ChainComplex.exact_f_zero_of_quasiIsoAt π)
     (fun n ↦ ChainComplex.exact_succ_of_quasiIsoAt π n) g h congr($(hgh).f 0)
+
+variable {P} in
+/-- An additive functor `F` sends two morphisms from a projective resolution to a resolution
+`π : K ⟶ Z[0]` which agree after composition with `π` to morphisms equal on homology. -/
+theorem homologyMap_map_eq_of_comp_eq {D : Type*} [Category* D] [Preadditive D]
+    [CategoryWithHomology D] (F : C ⥤ D) [F.Additive] {g h : P.complex ⟶ K}
+    (hgh : g ≫ π = h ≫ π) (n : ℕ) :
+    HomologicalComplex.homologyMap ((F.mapHomologicalComplex (.down ℕ)).map g) n =
+      HomologicalComplex.homologyMap ((F.mapHomologicalComplex (.down ℕ)).map h) n :=
+  (F.mapHomotopy (homotopyOfQuasiIso π g h hgh)).homologyMap_eq n
 
 end OfQuasiIso
 

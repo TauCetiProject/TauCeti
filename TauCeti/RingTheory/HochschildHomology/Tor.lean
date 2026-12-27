@@ -22,7 +22,7 @@ let `M` be an `A`-bimodule over `k`, regarded as a right `Aᵉ`-module by `m (a 
 
 `HHₙ(A, M) ≅ Torₙ^{Aᵉ}(M, A)`
 
-(`TauCeti.hochschildHomologyIsoTor`), as `k`-modules, naturally in `M`. Indeed, the terms
+(`TauCeti.hochschildHomologyIsoBalancedTor`), as `k`-modules, naturally in `M`. Indeed, the terms
 `Bₙ(A) ≅ Aᵉ ⊗[k] A^{⊗n}` of the bar complex are then flat over `Aᵉ`, so `Torₙ^{Aᵉ}(M, A)` is the
 homology of `M ⊗_{Aᵉ} B•(A)`, which is the Hochschild chain complex by
 `TauCeti.hochschildBarTensorIso`.
@@ -34,7 +34,7 @@ on `A` are local instances here, and a file that uses the results has to enable 
 
 ## Main definitions
 
-* `TauCeti.hochschildHomologyIsoTor`: the isomorphism `HHₙ(A, M) ≅ Torₙ^{Aᵉ}(M, A)`.
+* `TauCeti.hochschildHomologyIsoBalancedTor`: the isomorphism `HHₙ(A, M) ≅ Torₙ^{Aᵉ}(M, A)`.
 * `TauCeti.balancedTorZeroEnvelopingIso`: the isomorphism `Tor₀^{Aᵉ}(M, A) ≅ M / [A, M]`, with no
   flatness hypothesis.
 
@@ -42,11 +42,12 @@ on `A` are local instances here, and a file that uses the results has to enable 
 
 * `TauCeti.balancedFlat_hochschildBarChains`: if `A` is flat over `k`, the terms of the bar complex
   are flat over the enveloping algebra.
-* `TauCeti.hochschildHomologyIsoTor_inv`: the isomorphism computed on any projective resolution of
-  `A` over the enveloping algebra.
-* `TauCeti.hochschildHomologyIsoTor_hom_naturality`: naturality in the bimodule.
-* `TauCeti.homologyπ_hochschildHomologyIsoTor_hom_balancedTorZeroEnvelopingIso_hom`: in degree
-  zero, the isomorphism followed by `Tor₀^{Aᵉ}(M, A) ≅ M / [A, M]` sends the class of `m` to `[m]`.
+* `TauCeti.hochschildHomologyIsoBalancedTor_inv`: the isomorphism computed on any projective
+  resolution of `A` over the enveloping algebra.
+* `TauCeti.hochschildHomologyIsoBalancedTor_hom_naturality`: naturality in the bimodule.
+* `TauCeti.homologyπ_hochschildHomologyIsoBalancedTor_hom_balancedTorZeroEnvelopingIso_hom`: in
+  degree zero, the isomorphism followed by `Tor₀^{Aᵉ}(M, A) ≅ M / [A, M]` sends the class
+  of `m` to `[m]`.
 * `TauCeti.isZero_hochschildHomology_of_hasFlatDimensionLT`: Hochschild homology vanishes from the
   flat dimension of `A` over the enveloping algebra on.
 
@@ -89,7 +90,7 @@ private theorem balancedFlat_hochschildBarComplex_X [Module.Flat k A] (n : ℕ) 
 
 /-- **Hochschild homology is `Tor` over the enveloping algebra.** If `A` is flat over `k`, then
 `HHₙ(A, M) ≅ Torₙ^{Aᵉ}(M, A)` for every `A`-bimodule `M` over `k`. -/
-noncomputable def hochschildHomologyIsoTor [Module.Flat k A] (n : ℕ) :
+noncomputable def hochschildHomologyIsoBalancedTor [Module.Flat k A] (n : ℕ) :
     hochschildHomology k A M n ≅
       ((BalancedTor k (A ⊗[k] Aᵐᵒᵖ) n).obj (.of (A ⊗[k] Aᵐᵒᵖ)ᵐᵒᵖ M)).obj
         (.of (A ⊗[k] Aᵐᵒᵖ) A) :=
@@ -101,17 +102,17 @@ variable {k A M} [Module.Flat k A]
 
 /-- The isomorphism `HHₙ(A, M) ≅ Torₙ^{Aᵉ}(M, A)` computed on any projective resolution `P` of `A`
 over the enveloping algebra, through any comparison map `φ` from `P` to the bar complex. -/
-theorem hochschildHomologyIsoTor_inv
+theorem hochschildHomologyIsoBalancedTor_inv
     (P : ProjectiveResolution (ModuleCat.of (A ⊗[k] Aᵐᵒᵖ) A))
     (φ : P.complex ⟶ hochschildBarComplex k A) (hφ : φ ≫ hochschildBarπ k A = P.π) (n : ℕ) :
-    (hochschildHomologyIsoTor k A M n).inv =
+    (hochschildHomologyIsoBalancedTor k A M n).inv =
       (P.isoLeftDerivedObj ((BalancedTensorProduct.functor k (A ⊗[k] Aᵐᵒᵖ)).obj
           (.of (A ⊗[k] Aᵐᵒᵖ)ᵐᵒᵖ M)) n).hom ≫
         HomologicalComplex.homologyMap
           (((BalancedTensorProduct.functor k (A ⊗[k] Aᵐᵒᵖ)).obj
             (.of (A ⊗[k] Aᵐᵒᵖ)ᵐᵒᵖ M)).mapHomologicalComplex _ |>.map φ) n ≫
         HomologicalComplex.homologyMap (hochschildBarTensorIso k A M).hom n := by
-  simp only [hochschildHomologyIsoTor, Iso.trans_inv, Iso.symm_inv,
+  simp only [hochschildHomologyIsoBalancedTor, Iso.trans_inv, Iso.symm_inv,
     HomologicalComplex.homologyMapIso_hom]
   rw [balancedTorIsoOfFlatResolution_hom k (hochschildBarπ k A) _ P φ hφ]
   exact Category.assoc _ _ _
@@ -123,16 +124,16 @@ variable {N : Type u} [AddCommGroup N] [Module k N] [Module A N] [Module Aᵐᵒ
 
 /-- The isomorphism `HHₙ(A, M) ≅ Torₙ^{Aᵉ}(M, A)` is natural in the bimodule `M`. -/
 @[reassoc]
-theorem hochschildHomologyIsoTor_hom_naturality (f : M →ₗ[k] N)
+theorem hochschildHomologyIsoBalancedTor_hom_naturality (f : M →ₗ[k] N)
     (hl : ∀ (a : A) (m : M), f (a • m) = a • f m)
     (hr : ∀ (a : A) (m : M), f (op a • m) = op a • f m) (n : ℕ) :
     ModuleCat.ofHom (hochschildHomologyMap (AlgHom.id k A) f hl hr n) ≫
-        (hochschildHomologyIsoTor k A N n).hom =
-      (hochschildHomologyIsoTor k A M n).hom ≫
+        (hochschildHomologyIsoBalancedTor k A N n).hom =
+      (hochschildHomologyIsoBalancedTor k A M n).hom ≫
         ((BalancedTor k (A ⊗[k] Aᵐᵒᵖ) n).map
           (ModuleCat.ofHom (envelopingRightHom f hl hr))).app (.of (A ⊗[k] Aᵐᵒᵖ) A) := by
   rw [← Iso.inv_comp_eq, ← Category.assoc, ← Iso.eq_comp_inv]
-  simp only [hochschildHomologyIsoTor, Iso.trans_inv, Iso.symm_inv,
+  simp only [hochschildHomologyIsoBalancedTor, Iso.trans_inv, Iso.symm_inv,
     HomologicalComplex.homologyMapIso_hom, Category.assoc]
   rw [balancedTorIsoOfFlatResolution_hom_naturality_left_assoc,
     ← HomologicalComplex.homologyMap_comp,
@@ -207,8 +208,8 @@ end DegreeZero
 /-- **Degree-zero normalization.** The isomorphism `HH₀(A, M) ≅ Tor₀^{Aᵉ}(M, A)` followed by
 `Tor₀^{Aᵉ}(M, A) ≅ M / [A, M]` sends the class of the cycle `m` to `[m]`. -/
 @[reassoc]
-theorem homologyπ_hochschildHomologyIsoTor_hom_balancedTorZeroEnvelopingIso_hom :
-    (hochschildChainComplex k A M).homologyπ 0 ≫ (hochschildHomologyIsoTor k A M 0).hom ≫
+theorem homologyπ_hochschildHomologyIsoBalancedTor_hom_balancedTorZeroEnvelopingIso_hom :
+    (hochschildChainComplex k A M).homologyπ 0 ≫ (hochschildHomologyIsoBalancedTor k A M 0).hom ≫
         (balancedTorZeroEnvelopingIso k A M).hom =
       (hochschildChainComplex k A M).iCycles 0 ≫
         ModuleCat.ofHom ((bimoduleCommutator k A M).mkQ ∘ₗ
@@ -230,7 +231,7 @@ theorem homologyπ_hochschildHomologyIsoTor_hom_balancedTorZeroEnvelopingIso_hom
       fun y ↦ hochschildBarπ_f_zero_hom_apply k A y).trans
         (congrArg (· ≫ _) (hochschildBarTensorIso_hom_f 0).symm)
   rw [balancedTorZeroEnvelopingIso_hom]
-  simp only [hochschildHomologyIsoTor, Iso.trans_hom, Iso.symm_hom,
+  simp only [hochschildHomologyIsoBalancedTor, Iso.trans_hom, Iso.symm_hom,
     HomologicalComplex.homologyMapIso_inv, Category.assoc]
   rw [HomologicalComplex.homologyπ_naturality_assoc, reassoc_of% h,
     HomologicalComplex.cyclesMap_i_assoc]
@@ -243,6 +244,6 @@ theorem homologyπ_hochschildHomologyIsoTor_hom_balancedTorZeroEnvelopingIso_hom
 theorem isZero_hochschildHomology_of_hasFlatDimensionLT {d : ℕ}
     [HasFlatDimensionLT (ModuleCat.of (A ⊗[k] Aᵐᵒᵖ) A) d] {n : ℕ} (h : d ≤ n) :
     Limits.IsZero (hochschildHomology k A M n) :=
-  (HasFlatDimensionLT.isZero_balancedTor k h _).of_iso (hochschildHomologyIsoTor k A M n)
+  (HasFlatDimensionLT.isZero_balancedTor k h _).of_iso (hochschildHomologyIsoBalancedTor k A M n)
 
 end TauCeti

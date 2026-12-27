@@ -108,7 +108,7 @@ noncomputable example (n : ℕ) :
       ((BalancedTor ℤ (ℚ ⊗[ℤ] ℚᵐᵒᵖ) n).obj (.of (ℚ ⊗[ℤ] ℚᵐᵒᵖ)ᵐᵒᵖ ℚ)).obj
         (.of (ℚ ⊗[ℤ] ℚᵐᵒᵖ) ℚ) :=
   have : Module.Flat ℤ ℚ := IsLocalization.flat ℚ (nonZeroDivisors ℤ)
-  hochschildHomologyIsoTor ℤ ℚ ℚ n
+  hochschildHomologyIsoBalancedTor ℤ ℚ ℚ n
 
 /-- For `A = Mat₂(k)`, `Tor₀^{Aᵉ}(A, A) ≅ A / [A, A] ≅ k`, the last isomorphism being the trace. -/
 noncomputable example (k : Type u) [CommRing k] :

@@ -102,15 +102,6 @@ end QuasiIso
 
 section LeftDerived
 
-/-- An additive functor `F` takes two maps from a projective resolution to a resolution
-`π : K ⟶ Z[0]` which agree after composition with `π` to maps equal on homology. -/
-private theorem homologyMap_map_eq_of_comp_eq (F : B ⥤ D) [F.Additive] {Y Z : B}
-    {Q : ProjectiveResolution Y} {K : ChainComplex B ℕ} (π : K ⟶ (ChainComplex.single₀ B).obj Z)
-    [QuasiIso π] {g h : Q.complex ⟶ K} (hgh : g ≫ π = h ≫ π) (n : ℕ) :
-    homologyMap ((F.mapHomologicalComplex (.down ℕ)).map g) n =
-      homologyMap ((F.mapHomologicalComplex (.down ℕ)).map h) n :=
-  (F.mapHomotopy (ProjectiveResolution.homotopyOfQuasiIso π g h hgh)).homologyMap_eq n
-
 variable [HasProjectiveResolutions A] [HasProjectiveResolutions B]
   (h₁ : ∀ Y : B, Projective Y → (T.flip.obj Y).PreservesHomology)
   (h₂ : ∀ X : A, Projective X → (T.obj X).PreservesHomology)
@@ -156,7 +147,7 @@ theorem leftDerivedObjIsoOfFlatResolution_hom_naturality_right
   let Q := projectiveResolution Y
   let Q' := projectiveResolution Y'
   -- The two maps `Q ⟶ K'` lift `g`.
-  have h := homologyMap_map_eq_of_comp_eq (T.obj X) π'
+  have h := ProjectiveResolution.homologyMap_map_eq_of_comp_eq π' (T.obj X)
     (g := Q.lift g Q' ≫ Q'.liftOfQuasiIso (𝟙 Y') π') (h := Q.liftOfQuasiIso (𝟙 Y) π ≫ φ)
     (by simp [hφ]) n
   simp only [Functor.map_comp, homologyMap_comp] at h
@@ -172,8 +163,8 @@ theorem leftDerivedObjIsoOfFlatResolution_hom (Q : ProjectiveResolution Y) (φ :
       (Q.isoLeftDerivedObj (T.obj X) n).hom ≫
         homologyMap (((T.obj X).mapHomologicalComplex _).map φ) n := by
   let Q' := projectiveResolution Y
-  have h := homologyMap_map_eq_of_comp_eq (T.obj X) π (g := Q'.lift (𝟙 Y) Q ≫ φ)
-    (h := Q'.liftOfQuasiIso (𝟙 Y) π) (by simp [hφ]) n
+  have h := ProjectiveResolution.homologyMap_map_eq_of_comp_eq π (T.obj X)
+    (g := Q'.lift (𝟙 Y) Q ≫ φ) (h := Q'.liftOfQuasiIso (𝟙 Y) π) (by simp [hφ]) n
   have h' := ProjectiveResolution.isoLeftDerivedObj_hom_naturality (𝟙 Y) Q' Q (Q'.lift (𝟙 Y) Q)
     (ProjectiveResolution.lift_commutes_zero _ _ _) (T.obj X) n
   rw [Functor.map_id, Category.id_comp, Functor.comp_map, homologyFunctor_map] at h'
