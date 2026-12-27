@@ -50,6 +50,9 @@ measure-preserving isometries that send root to root.
   convergence to `0` of the rooted Gromov–Hausdorff–Prokhorov distances of the spaces.
 * `TauCeti.RootedGHPSpace.forgetRoot_toRootedGHPSpace`: the class of `(X, x₀, μ)` is sent to the
   unrooted class of `(X, μ)`.
+* `TauCeti.isOpenPosMeasure_measure_toRootedGHPSpace_iff`: the measure of the chosen space in the
+  class of `(X, x₀, μ)` has full support exactly when `μ` has. Forgetting the root does not change
+  this property (`TauCeti.RootedGHPSpace.isOpenPosMeasure_measure_forgetRoot_iff`).
 * `TauCeti.RootedGHPSpace.toGHSpace_forgetRoot_eq_iff`: the rooted classes with carrier isometric to
   `X` are the classes of `X` with all its roots and all its probability measures.
 
@@ -226,6 +229,16 @@ theorem exists_isometryEquiv_rep_toRootedGHPSpace (x₀ : X) (μ : ProbabilityMe
         e (toRootedGHPSpace X x₀ μ).root = x₀ :=
   toRootedGHPSpace_eq_toRootedGHPSpace_iff.1 (toRootedGHPSpace X x₀ μ).toRootedGHPSpace_rep
 
+/-- The measure of the chosen space in the class of `(X, x₀, μ)` has full support exactly when `μ`
+has. -/
+@[simp]
+theorem isOpenPosMeasure_measure_toRootedGHPSpace_iff (x₀ : X) (μ : ProbabilityMeasure X) :
+    ((toRootedGHPSpace X x₀ μ).measure : Measure (toRootedGHPSpace X x₀ μ).Rep).IsOpenPosMeasure ↔
+      (μ : Measure X).IsOpenPosMeasure := by
+  obtain ⟨e, he, -⟩ := exists_isometryEquiv_rep_toRootedGHPSpace x₀ μ
+  have h := areMeasuredIsometric_iff.2 ⟨e, he⟩
+  exact ⟨fun _ ↦ h.isOpenPosMeasure, fun _ ↦ h.symm.isOpenPosMeasure⟩
+
 /-- The rooted Gromov–Hausdorff–Prokhorov metric on rooted classes: the rooted distance of the
 chosen spaces, which is the rooted distance of any two spaces in the classes
 (`TauCeti.dist_toRootedGHPSpace`). -/
@@ -299,6 +312,13 @@ def forgetRoot (p : RootedGHPSpace) : GHPSpace :=
 /-- Forgetting the root of a rooted class gives the unrooted class of its chosen space. -/
 theorem forgetRoot_def (p : RootedGHPSpace) : p.forgetRoot = toGHPSpace p.Rep p.measure :=
   (rfl)
+
+/-- Forgetting the root of a class does not change whether its measure has full support. -/
+@[simp]
+theorem isOpenPosMeasure_measure_forgetRoot_iff (p : RootedGHPSpace) :
+    (p.forgetRoot.measure : Measure p.forgetRoot.Rep).IsOpenPosMeasure ↔
+      (p.measure : Measure p.Rep).IsOpenPosMeasure := by
+  rw [forgetRoot_def, ProbabilityMeasure.isOpenPosMeasure_measure_toGHPSpace_iff]
 
 variable {X : Type u} [MetricSpace X] [CompactSpace X] [Nonempty X] [MeasurableSpace X]
   [BorelSpace X]

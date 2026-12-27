@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.SDE.StrongSolution.Basic
+import TauCeti.Probability.SDE.StrongSolution.Existence
 import TauCeti.Probability.SDE.StrongSolution.Uniqueness
 
 /-!
@@ -17,6 +18,10 @@ import TauCeti.Probability.SDE.StrongSolution.Uniqueness
   (`TauCeti.Examples.StrongSolution.isStrongSolution_mul_exp`). Against a filtered pre-Brownian
   motion, every strong solution is indistinguishable from it, by pathwise uniqueness
   (`TauCeti.Examples.StrongSolution.indist_mul_exp`).
+* **Existence without moments and without global constants.** The equation
+  `dX = t X dt + X dW` has a strong solution for every `ℱ 0`-measurable initial value
+  (`TauCeti.Examples.StrongSolution.exists_isStrongSolution_mul_add_mul`), for instance one with a
+  Cauchy distribution, which has no mean.
 * **Non-uniqueness without the Lipschitz condition.** The equation `dX = 2 √|X| dt`, `X 0 = 0`, has
   the strong solutions `0` and `t²`, which are not indistinguishable
   (`TauCeti.Examples.StrongSolution.exists_isStrongSolution_not_indist`).
@@ -50,11 +55,8 @@ theorem isStrongSolution_mul_exp (hξ : StronglyMeasurable[ℱ 0] ξ) :
       ring
     have hi := intervalIntegral.integral_eq_sub_of_hasDerivAt (a := 0) (b := t)
       (fun r _ ↦ hd r) (Continuous.intervalIntegrable (by fun_prop) _ _)
-    rw [integral_timeMeasure, intervalIntegral.integral_congr (g := fun r : ℝ ↦
-      r * (ξ ω * Real.exp (r ^ 2 / 2))) fun r hr ↦ ?_, hi]
-    · simp
-    · rw [Set.uIcc_of_le t.coe_nonneg] at hr
-      simp [Real.coe_toNNReal r hr.1]
+    rw [integral_coe_timeMeasure t fun r ↦ r * (ξ ω * Real.exp (r ^ 2 / 2)), hi]
+    simp
 
 /-- Against a filtered pre-Brownian motion, every strong solution of `dX = t X dt`, `X 0 = ξ`, is
 indistinguishable from `ξ exp (t² / 2)`. -/
@@ -68,6 +70,16 @@ theorem indist_mul_exp (hW : IsFilteredPreBrownianReal ℱ W P)
     rw [hω, h0]
   · rw [← mul_sub, abs_mul, NNReal.abs_eq]
     simpa using mul_le_mul_of_nonneg_right (NNReal.coe_le_coe.2 ht) (abs_nonneg (x - y))
+
+/-- The equation `dX = t X dt + X dW` has a strong solution for every `ℱ 0`-measurable initial
+value, whatever its moments. The Lipschitz constants `T + 1` on `[0, T]` are unbounded in `T`. -/
+theorem exists_isStrongSolution_mul_add_mul (hW : IsFilteredPreBrownianReal ℱ W P)
+    (hξ : StronglyMeasurable[ℱ 0] ξ) :
+    ∃ X, IsStrongSolution ℱ P W (fun t x ↦ t * x) (fun _ x ↦ x) ξ X := by
+  refine exists_isStrongSolution hW (by fun_prop) (by fun_prop)
+    (fun T ↦ ⟨T + 1, fun t ht x y ↦ ?_⟩) (fun T ↦ ⟨0, fun t _ ↦ by simp⟩) hξ
+  rw [← mul_sub, abs_mul, NNReal.abs_eq, NNReal.coe_add, NNReal.coe_one, add_mul, one_mul]
+  gcongr
 
 /-- **Non-uniqueness without the Lipschitz condition.** The equation `dX = 2 √|X| dt`, `X 0 = 0`,
 has two strong solutions which are not indistinguishable, namely `0` and `t²`, whatever the driving
@@ -84,12 +96,10 @@ theorem exists_isStrongSolution_not_indist [NeZero P] :
         fun _ ↦ by fun_prop) (.of_forall fun _ ↦ by fun_prop) (.of_forall fun _ T ↦ ?_)
       (.of_forall fun ω t ↦ ?_), fun h ↦ ?_⟩
   · exact (Continuous.memLp_timeMeasure (p := 1) (by fun_prop) T).integrable le_rfl
-  · rw [integral_timeMeasure, intervalIntegral.integral_congr (g := fun r : ℝ ↦ 2 * r)
-      fun r hr ↦ ?_]
-    · rw [intervalIntegral.integral_const_mul, integral_id, Pi.zero_apply]
-      ring
-    · rw [Set.uIcc_of_le t.coe_nonneg] at hr
-      simp [Real.coe_toNNReal r hr.1, Real.sqrt_sq hr.1]
+  · simp only [abs_pow, NNReal.abs_eq, Real.sqrt_sq (NNReal.coe_nonneg _)]
+    rw [integral_coe_timeMeasure t fun r ↦ 2 * r, intervalIntegral.integral_const_mul, integral_id,
+      Pi.zero_apply]
+    ring
   · obtain ⟨ω, hω⟩ := Filter.Eventually.exists h
     simpa using hω 1
 

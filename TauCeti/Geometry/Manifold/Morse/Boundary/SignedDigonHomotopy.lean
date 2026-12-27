@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.Morse.Boundary.Continuation.Digon.Basic
+public import TauCeti.Geometry.Manifold.Morse.Boundary.Pair.Sign
 public import TauCeti.Geometry.Manifold.Morse.Boundary.SignedDegreeOneHomotopy
 public import TauCeti.Geometry.Manifold.Morse.Stable.ChartChange
 public import TauCeti.LinearAlgebra.Orientation.LinearMapSign
@@ -110,6 +111,8 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient`:
 
 * `parametrizedPairComparison_apply_zero_mk`: on the unstable directions, the comparison map of a
   point `(l, y)` reads only the derivative of `Φ l`.
+* `pairComparison_comp_snd_eq`: the comparison map of a pair, on the unstable directions, is that of
+  the constant family.
 * `surjective_parametrizedPairComparison`, `bijective_parametrizedPairComparison`: for a
   Morse–Smale family, the comparison map is onto, and an isomorphism on rigid parametrized
   intersections.
@@ -198,6 +201,20 @@ theorem parametrizedPairComparison_apply_zero_mk {l : ℝ} {y : M}
         (mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E) (Φ l) y (hX₀.unstableFrame φp y v)) := by
   rw [parametrizedPairComparison_apply]
   exact congrArg (hX₁.stableNormal φq (Φ l y)) (hd.mfderiv_uncurry_apply_zero_mk _)
+
+/-- The comparison map of a pair of pseudo-gradients, on the unstable directions of `ℝ × Vp`, is the
+comparison map of the constant family `(t, v) ↦ v`. -/
+theorem pairComparison_comp_snd_eq (x : ℝ × M) :
+    (hX₀.pairComparison hX₁ φp φq x.2).comp
+        (ContinuousLinearMap.snd ℝ ℝ ({i // φp.weight i < 0} → ℝ)) =
+      hX₀.parametrizedPairComparison hX₁ φp φq (fun _ v ↦ v) x := by
+  refine ContinuousLinearMap.ext fun z ↦ ?_
+  -- The constant family is uncurried to `Prod.snd` by definition.
+  have h : mfderiv (𝓘(ℝ).prod 𝓘(ℝ, E)) 𝓘(ℝ, E) (uncurry fun (_ : ℝ) (v : M) ↦ v) x =
+      ContinuousLinearMap.snd ℝ (TangentSpace 𝓘(ℝ) x.1) (TangentSpace 𝓘(ℝ, E) x.2) := mfderiv_snd
+  rw [ContinuousLinearMap.comp_apply, ContinuousLinearMap.coe_snd', pairComparison_apply,
+    parametrizedPairComparison_apply, h]
+  rfl
 
 /-- The **sign of a point** `z` of a parametrized intersection from `p` to `q`, where
 `ind q = ind p + 1`, for orientations `op` and `oq` of the unstable manifolds of `X₀` at `p` and of

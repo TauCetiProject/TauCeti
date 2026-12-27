@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.LaplaceTransform.Improper.Basic
+import Mathlib.Topology.Instances.EReal.Lemmas
 
 /-!
 # The abscissae of convergence of a Laplace integral
@@ -29,9 +30,11 @@ absolute convergence and `σ_a(f)`. On the line `Re s = σ_c(f)` both can occur.
 
 * `TauCeti.improperLaplaceConvergent_of_laplaceAbscissaOfConv_lt`,
   `TauCeti.not_improperLaplaceConvergent_of_lt_laplaceAbscissaOfConv`: the half-plane of
-  convergence.
+  convergence, which is open (`TauCeti.isOpen_setOf_laplaceAbscissaOfConv_lt`).
 * `TauCeti.integrableOn_of_laplaceAbscissaOfAbsConv_lt`,
   `TauCeti.not_integrableOn_of_lt_laplaceAbscissaOfAbsConv`: the half-plane of absolute convergence.
+* `MeasureTheory.LocallyIntegrableOn.laplaceAbscissaOfConv_eq_bot_of_ae_eq_zero_Ioi`:
+  `σ_c(f) = -∞` for a locally integrable function vanishing almost everywhere on a half-line.
 * `TauCeti.laplaceAbscissaOfConv_le_laplaceAbscissaOfAbsConv`: `σ_c(f) ≤ σ_a(f)`.
 * `TauCeti.laplaceAbscissaOfConv_eq_laplaceAbscissaOfAbsConv_of_nonneg`: equality for a function
   that is nonnegative almost everywhere on `(0, ∞)`.
@@ -42,8 +45,9 @@ absolute convergence and `σ_a(f)`. On the line `Re s = σ_c(f)` both can occur.
   (1974), §3, Theorems 3.1–3.5, pp. 13–18.
 * W. Arendt, C. J. K. Batty, M. Hieber, F. Neubrander, *Vector-valued Laplace Transforms and Cauchy
   Problems*, 2nd ed., Birkhäuser (2011), §1.4, pp. 27–29.
-* Adapted from B. Braams, `lean-SFIT` (<https://github.com/bjbraams/lean-SFIT>), file
-  `SFIT/Laplace/Basic/Abscissa.lean`.
+* Adapted from B. Braams, `lean-SFIT` (<https://github.com/bjbraams/lean-SFIT>), files
+  `SFIT/Laplace/Basic/Abscissa.lean` and, for functions vanishing on a half-line,
+  `SFIT/Laplace/Analyticity.lean`.
 -/
 
 public section
@@ -94,6 +98,11 @@ theorem improperLaplaceConvergent_of_laplaceAbscissaOfConv_lt
   obtain ⟨x, hx, hxs⟩ := laplaceAbscissaOfConv_lt_iff.mp h
   exact hx.of_re_lt (by simpa using hxs)
 
+/-- The half-plane of convergence `Re s > σ_c(f)` is open. -/
+theorem isOpen_setOf_laplaceAbscissaOfConv_lt (f : ℝ → E) :
+    IsOpen {s : ℂ | laplaceAbscissaOfConv f < (s.re : EReal)} :=
+  isOpen_lt continuous_const (continuous_coe_real_ereal.comp continuous_re)
+
 /-- If the improper Laplace integral converges at `s`, then `σ_c(f) ≤ Re s`. -/
 theorem ImproperLaplaceConvergent.laplaceAbscissaOfConv_le (h : ImproperLaplaceConvergent f s) :
     laplaceAbscissaOfConv f ≤ (s.re : EReal) := by
@@ -105,6 +114,16 @@ theorem ImproperLaplaceConvergent.laplaceAbscissaOfConv_le (h : ImproperLaplaceC
 theorem not_improperLaplaceConvergent_of_lt_laplaceAbscissaOfConv
     (h : (s.re : EReal) < laplaceAbscissaOfConv f) : ¬ ImproperLaplaceConvergent f s :=
   fun hs ↦ hs.laplaceAbscissaOfConv_le.not_gt h
+
+/-- If `f` is locally integrable on `[0, ∞)` and vanishes almost everywhere on `(T, ∞)`, then its
+abscissa of convergence is `⊥`: the improper Laplace integral converges at every point. -/
+theorem _root_.MeasureTheory.LocallyIntegrableOn.laplaceAbscissaOfConv_eq_bot_of_ae_eq_zero_Ioi
+    (hf : LocallyIntegrableOn f (Ici 0)) {T : ℝ} (hfT : ∀ᵐ t ∂volume.restrict (Ioi T), f t = 0) :
+    laplaceAbscissaOfConv f = ⊥ :=
+  (EReal.eq_bot_iff_forall_lt _).mpr fun y ↦
+    ((hf.hasImproperLaplace_of_ae_eq_zero_Ioi hfT ((y - 1 : ℝ) : ℂ)).improperLaplaceConvergent
+      |>.laplaceAbscissaOfConv_le).trans_lt
+      (by rw [ofReal_re]; exact EReal.coe_lt_coe_iff.mpr (sub_one_lt y))
 
 end Conv
 

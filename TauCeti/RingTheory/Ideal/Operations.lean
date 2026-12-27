@@ -13,7 +13,6 @@ public import Mathlib.LinearAlgebra.FreeModule.Basic
 public import Mathlib.LinearAlgebra.Quotient.Defs
 public import Mathlib.RingTheory.Finiteness.Defs
 public import Mathlib.RingTheory.Ideal.Maps
-public import Mathlib.RingTheory.Ideal.Operations
 
 import TauCeti.RingTheory.Ideal.Maps
 import TauCeti.RingTheory.Regular.Pair
@@ -66,6 +65,10 @@ of an ideal on a module, complementing `Mathlib/RingTheory/Ideal/Operations.lean
   in `P ^ 2`, then `P` contains exactly one of `x` and `y`.
 * `Ideal.smul_top_eq_top_of_isIdempotentElem`: an idempotent ideal `I` satisfies `I • ⊤ = ⊤` as a
   module over `R`.
+* `Ideal.smul_top_ne_top_of_le_annihilator`: if `I` annihilates a nontrivial `R`-module `M`,
+  then `I • M ≠ M`.
+* `Ideal.smul_top_ne_top_of_le_ker_algebraMap`: if `I` lies in the kernel of `R → S` with `S` a
+  nontrivial `R`-algebra, then `I • S ≠ S`.
 * `Ideal.span_range_fin_two_eq_top_iff`: a pair generates the unit ideal exactly when its entries
   are coprime.
 * `Ideal.mem_span_pair_sq`: the elements of `(u, v)²` are the binary quadratic forms in `u, v`.
@@ -136,6 +139,8 @@ of an ideal on a module, complementing `Mathlib/RingTheory/Ideal/Operations.lean
 * `Submodule.span_smul_le_iff`, `Submodule.span_mul_span_mul_smul_le`: bounding the action of
   (products of) spanned ideals on a submodule by checking generators.
 * `Submodule.sup_pow_add_smul_le_sup`: `(I ⊔ J) ^ (m + n) • N` lies in `I ^ m • N ⊔ J ^ n • N`.
+* `Submodule.pow_smul_le_pow_smul_of_smul_le`: if `I N ≤ J N`, then `I ^ n N ≤ J ^ n N` for
+  every `n`.
 * `Submodule.map_subtype_smul_top_inf_comap`: for submodules `N₀` and `L` and a left ideal `J`,
   pushing `J • ⊤ ⊓ L.comap N₀.subtype` forward along the inclusion `N₀ → M` gives `J • N₀ ⊓ L`.
 * `Submodule.smul_top_le_comap_smul_topₛₗ`, `Submodule.pow_smul_top_le_comap_pow_smul_topₛₗ`: if
@@ -229,6 +234,11 @@ theorem le_of_sup_eq_top_of_mul_le {L B C : Ideal R} [L.IsTwoSided] (h : L ⊔ B
   rw [← sup_eq_left, ← sup_mul_eq_of_coprime_left (K := C) h]
   exact sup_eq_left.mpr hBC
 
+/-- If an ideal `I` of `R` annihilates a nontrivial `R`-module `M`, then `I • M ≠ M`. -/
+theorem smul_top_ne_top_of_le_annihilator {M : Type*} [AddCommMonoid M] [Module R M]
+    [Nontrivial M] (h : I ≤ Module.annihilator R M) : I • (⊤ : Submodule R M) ≠ ⊤ :=
+  (Submodule.le_annihilator_iff.mp (h.trans Submodule.annihilator_top.ge)).trans_ne bot_ne_top
+
 end Mul
 
 section CommSemiring
@@ -315,6 +325,13 @@ theorem mem_iff_notMem_of_mul_mem_of_mul_notMem_sq (P : Ideal R) [P.IsPrime] {x 
     (h : x * y ∈ P) (hsq : x * y ∉ P ^ 2) : x ∈ P ↔ y ∉ P :=
   ⟨fun hx hy ↦ hsq (by simpa [pow_two] using mul_mem_mul hx hy),
     fun hy ↦ (‹P.IsPrime›.mem_or_mem h).resolve_right hy⟩
+
+/-- If an ideal `I` of `R` lies in the kernel of the structure map of a nontrivial `R`-algebra `S`,
+then `I • S ≠ S`. -/
+theorem smul_top_ne_top_of_le_ker_algebraMap {S : Type*} [Semiring S] [Algebra R S] [Nontrivial S]
+    {I : Ideal R} (h : I ≤ RingHom.ker (algebraMap R S)) : I • (⊤ : Submodule R S) ≠ ⊤ :=
+  smul_top_ne_top_of_le_annihilator fun r hr ↦ Module.mem_annihilator.mpr fun x ↦ by
+    rw [Algebra.smul_def, RingHom.mem_ker.mp (h hr), zero_mul]
 
 end CommSemiring
 
@@ -528,6 +545,18 @@ of `Ideal.sup_pow_add_le_pow_sup_pow` for the action on submodules. -/
 theorem sup_pow_add_smul_le_sup (I J : Ideal R) (m n : ℕ) (N : Submodule R M) :
     (I ⊔ J) ^ (m + n) • N ≤ I ^ m • N ⊔ J ^ n • N :=
   (smul_mono_left Ideal.sup_pow_add_le_pow_sup_pow).trans (sup_smul _ _ _).le
+
+/-- If `I N ≤ J N` for a submodule `N`, then `I ^ n N ≤ J ^ n N` for every `n`. -/
+theorem pow_smul_le_pow_smul_of_smul_le {I J : Ideal R} {N : Submodule R M} (h : I • N ≤ J • N)
+    (n : ℕ) : I ^ n • N ≤ J ^ n • N := by
+  induction n with
+  | zero => simp
+  | succ n ih =>
+    calc I ^ (n + 1) • N = I ^ n • I • N := by rw [pow_succ, Submodule.mul_smul]
+      _ ≤ I ^ n • J • N := smul_mono_right _ h
+      _ = J • I ^ n • N := by rw [← Submodule.mul_smul, mul_comm, Submodule.mul_smul]
+      _ ≤ J • J ^ n • N := smul_mono_right _ ih
+      _ = J ^ (n + 1) • N := by rw [pow_succ', Submodule.mul_smul]
 
 /-- The ideal spanned by `s` multiplies `p` into `q` exactly when every element of `s` does. -/
 theorem span_smul_le_iff {s : Set R} {p q : Submodule R M} :
