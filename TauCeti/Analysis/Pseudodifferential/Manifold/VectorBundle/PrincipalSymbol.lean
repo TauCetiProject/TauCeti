@@ -719,6 +719,7 @@ theorem sectionClassicalPrincipalSymbol_zero (x : M)
 
 /-- The principal symbol is homogeneous in the operator: `σ_m(c P) = c σ_m(P)`, whether or not `P`
 is of order `m`. -/
+@[simp]
 theorem sectionClassicalPrincipalSymbol_smul (c : ℂ) (x : M)
     (ξ : TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ) :
     sectionClassicalPrincipalSymbol m (c • P) x ξ =
@@ -739,6 +740,7 @@ theorem sectionClassicalPrincipalSymbol_smul (c : ℂ) (x : M)
       smul_zero]
 
 /-- The principal symbol of `-P` is the negative of that of `P`. -/
+@[simp]
 theorem sectionClassicalPrincipalSymbol_neg (x : M)
     (ξ : TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ) :
     sectionClassicalPrincipalSymbol m (-P) x ξ = -sectionClassicalPrincipalSymbol m P x ξ := by
