@@ -133,6 +133,12 @@ lemma inv_hom_id_hom {X Y : RegularProperCurveCat k} (e : X ≅ Y) :
     e.inv.hom ≫ e.hom.hom = 𝟙 Y.toScheme := by
   rw [← comp_hom, e.inv_hom_id, id_hom]
 
+/-- The underlying morphism of schemes of an isomorphism of curves is an isomorphism. -/
+instance isIso_hom_of_isIso {X Y : RegularProperCurveCat k} (f : X ⟶ Y) [IsIso f] :
+    IsIso f.hom :=
+  ⟨(inv f).hom, by rw [← comp_hom, IsIso.hom_inv_id, id_hom],
+    by rw [← comp_hom, IsIso.inv_hom_id, id_hom]⟩
+
 /-- An isomorphism of regular proper curves over `k` from an isomorphism of the underlying schemes
 over `k`. -/
 def isoMk {X Y : RegularProperCurveCat k} (e : X.toScheme ≅ Y.toScheme)
@@ -151,6 +157,15 @@ lemma isoMk_hom_hom {X Y : RegularProperCurveCat k} (e : X.toScheme ≅ Y.toSche
 lemma isoMk_inv_hom {X Y : RegularProperCurveCat k} (e : X.toScheme ≅ Y.toScheme)
     [e.hom.IsOver (Spec (.of k))] : (isoMk e).inv.hom = e.inv :=
   (rfl)
+
+/-- A morphism of curves is an isomorphism exactly when the underlying morphism of schemes is. -/
+lemma isIso_iff_isIso_hom {X Y : RegularProperCurveCat k} (f : X ⟶ Y) :
+    IsIso f ↔ IsIso f.hom := by
+  refine ⟨fun _ ↦ inferInstance, fun _ ↦ ?_⟩
+  have : (asIso f.hom).hom.IsOver (Spec (.of k)) := by rw [asIso_hom]; infer_instance
+  have h : (isoMk (asIso f.hom)).hom = f := hom_ext (by rw [isoMk_hom_hom, asIso_hom])
+  rw [← h]
+  infer_instance
 
 variable (k) in
 /-- **The function-field functor**: the contravariant functor from regular proper curves over `k`

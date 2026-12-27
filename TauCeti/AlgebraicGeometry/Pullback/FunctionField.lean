@@ -140,6 +140,18 @@ theorem isFractionRing_functionField_tensorProduct_of_isPullback [IsDominant π]
   · exact congr($(π.appLE_germToFunctionField U (π ⁻¹ᵁ U) le_rfl).hom a)
   · exact Scheme.germToFunctionField_baseRingToStructurePresheaf_app _ c
 
+/-- For an algebraic extension `K'/K`, the map `K(X) ⊗[K] K' → K(X')` is bijective: the tensor
+product is already a field, so it is equal to its fraction field `K(X')`. -/
+private theorem bijective_functionFieldTensorProductMap [IsDominant π] [Algebra.IsAlgebraic K K'] :
+    Function.Bijective (functionFieldTensorProductMap hX.toCommSq) := by
+  let := (functionFieldTensorProductMap hX.toCommSq).toAlgebra
+  have := isFractionRing_functionField_tensorProduct_of_isPullback hX
+    (functionFieldTensorProductMap_tmul hX.toCommSq)
+  have hinj := IsFractionRing.injective (X.functionField ⊗[K] K') X'.functionField
+  have := hinj.isDomain
+  exact ⟨hinj, IsFractionRing.surjective_iff_isField.mpr
+    (Algebra.TensorProduct.isField_of_isAlgebraic K _ _ (.inr inferInstance))⟩
+
 attribute [local instance] Algebra.TensorProduct.rightAlgebra
 
 /-- **The function field of a base change along an algebraic extension is a tensor product.** For
@@ -148,22 +160,17 @@ the base change `π : X' ⟶ X` of an integral `K`-scheme `X` along an algebraic
 of `K'`-algebras: `K(X) ⊗[K] K'` is already a field. -/
 noncomputable def functionFieldTensorProductEquiv [IsDominant π] [Algebra.IsAlgebraic K K'] :
     X.functionField ⊗[K] K' ≃ₐ[K'] X'.functionField :=
-  .ofCommutes (e := .ofBijective (functionFieldTensorProductMap hX.toCommSq) <| by
-    let := (functionFieldTensorProductMap hX.toCommSq).toAlgebra
-    have := isFractionRing_functionField_tensorProduct_of_isPullback hX
-      (functionFieldTensorProductMap_tmul hX.toCommSq)
-    have hinj := IsFractionRing.injective (X.functionField ⊗[K] K') X'.functionField
-    have := hinj.isDomain
-    exact ⟨hinj, IsFractionRing.surjective_iff_isField.mpr
-      (Algebra.TensorProduct.isField_of_isAlgebraic K _ _ (.inr inferInstance))⟩) fun c ↦
-    (functionFieldTensorProductMap_tmul hX.toCommSq 1 c).trans (by rw [map_one, one_mul])
+  .ofCommutes (e := .ofBijective _ (bijective_functionFieldTensorProductMap hX)) fun c ↦ by
+    rw [Algebra.TensorProduct.right_algebraMap_apply, RingEquiv.ofBijective_apply,
+      functionFieldTensorProductMap_tmul, map_one, one_mul]
 
 /-- `TauCeti.AlgebraicGeometry.functionFieldTensorProductEquiv` sends `a ⊗ c` to `π^* a · c`. -/
 @[simp]
 theorem functionFieldTensorProductEquiv_tmul [IsDominant π] [Algebra.IsAlgebraic K K']
     (a : X.functionField) (c : K') :
     functionFieldTensorProductEquiv hX (a ⊗ₜ c) =
-      π.functionFieldMap a * algebraMap K' X'.functionField c :=
-  functionFieldTensorProductMap_tmul hX.toCommSq a c
+      π.functionFieldMap a * algebraMap K' X'.functionField c := by
+  rw [functionFieldTensorProductEquiv, AlgEquiv.ofCommutes_apply, RingEquiv.ofBijective_apply,
+    functionFieldTensorProductMap_tmul]
 
 end TauCeti.AlgebraicGeometry

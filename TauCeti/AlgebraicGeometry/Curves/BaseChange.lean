@@ -191,7 +191,7 @@ theorem baseChangeConj_baseChangeFst (g : K ≃ₐ[k] K) :
   IsPullback.lift_fst ..
 
 /-- The conjugation by `g` lies over the action of `g` on `Spec K`. -/
-@[reassoc]
+@[reassoc (attr := simp)]
 theorem baseChangeConj_over (g : K ≃ₐ[k] K) :
     X.baseChangeConj g ≫ ((X.baseChange K).toScheme ↘ Spec (.of K)) =
       ((X.baseChange K).toScheme ↘ Spec (.of K)) ≫
@@ -224,7 +224,7 @@ variable {X}
 @[reassoc]
 theorem baseChangeMap_hom_baseChangeConj (f : X ⟶ Y) (g : K ≃ₐ[k] K) :
     (baseChangeMap K f).hom ≫ Y.baseChangeConj g = X.baseChangeConj g ≫ (baseChangeMap K f).hom :=
-  baseChange_hom_ext (by simp) (by simp [baseChangeConj_over])
+  baseChange_hom_ext (by simp) (by simp)
 
 /-! ### Rational points -/
 
@@ -264,7 +264,7 @@ theorem baseChangePoint_baseChangeConj (x : Spec (.of k) ⟶ X.toScheme)
     (hx : x ≫ (X.toScheme ↘ Spec (.of k)) = 𝟙 _) (g : K ≃ₐ[k] K) :
     baseChangePoint x hx ≫ X.baseChangeConj g =
       Spec.map (CommRingCat.ofHom (g : K →+* K)) ≫ baseChangePoint x hx := by
-  refine baseChange_hom_ext ?_ (by simp [baseChangeConj_over])
+  refine baseChange_hom_ext ?_ (by simp)
   rw [Category.assoc, Category.assoc, baseChangeConj_baseChangeFst, baseChangePoint_baseChangeFst,
     ← AffineInvariantQuotient.specComap_algEquiv,
     AffineInvariantQuotient.specComap_specAlgebraMap_assoc]
