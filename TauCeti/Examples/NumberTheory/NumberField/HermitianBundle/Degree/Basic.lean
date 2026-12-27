@@ -10,6 +10,7 @@ public import TauCeti.NumberTheory.NumberField.Quadratic.EmbeddingBound
 public import TauCeti.NumberTheory.NumberField.Quadratic.Model
 public import TauCeti.NumberTheory.NumberField.RingOfIntegers.Norm
 
+import TauCeti.RingTheory.Ideal.Norm.AbsNorm
 import Mathlib.Tactic.NormNum.RealSqrt
 
 /-!
@@ -131,20 +132,19 @@ theorem sectionDegree_rescale_trivial_log_two_two :
   let f : 𝓞 ℚ →ₗ[𝓞 ℚ] 𝓞 ℚ := LinearMap.toSpanSingleton (𝓞 ℚ) (𝓞 ℚ) 2
   have hcard : ((LinearMap.range f).cardQuot : ℝ) = 2 := by
     rw [LinearMap.range_toSpanSingleton, cardQuot_span_two, Module.finrank_self, pow_one]
-  have : Finite (𝓞 ℚ ⧸ LinearMap.range f) := Nat.finite_of_card_ne_zero <| by
-    rw [← Submodule.cardQuot_apply]
-    exact_mod_cast hcard.trans_ne two_ne_zero
+  have : Finite (𝓞 ℚ ⧸ LinearMap.range f) :=
+    Submodule.finite_quotient_of_cardQuot_ne_zero (by exact_mod_cast hcard.trans_ne two_ne_zero)
   have : Finite (𝓞 ℚ ⧸ Submodule.span (𝓞 ℚ) {(1 : 𝓞 ℚ)}) := by
     rw [← Ideal.span, Ideal.span_singleton_one]
     infer_instance
-  have hnorm (σ : ℚ →+* ℂ) (x : 𝓞 ℚ) :
-      ((HermitianMetric.trivial ℚ).rescale (Real.log 2)).norm σ (1 ⊗ₜ f x) =
-        (HermitianMetric.trivial ℚ).norm σ (1 ⊗ₜ x) := by
+  have hnorm (σ : ℚ →+* ℂ) :
+      ((HermitianMetric.trivial ℚ).rescale (Real.log 2)).norm σ (1 ⊗ₜ f 1) =
+        (HermitianMetric.trivial ℚ).norm σ (1 ⊗ₜ 1) := by
     simp only [f, HermitianMetric.norm_rescale, HermitianMetric.norm_trivial_tmul,
       LinearMap.toSpanSingleton_apply, smul_eq_mul, RingOfIntegers.coe_eq_algebraMap, map_mul,
       map_ofNat, norm_mul, Complex.norm_ofNat, Real.exp_neg, Real.exp_log two_pos]
     ring
-  have h := (HermitianMetric.trivial ℚ).sectionDegree_map_eq_add_log_cardQuot_range f hnorm 1
+  have h := (HermitianMetric.trivial ℚ).sectionDegree_map_eq_add_log_cardQuot_range f 1 hnorm
   rwa [HermitianMetric.sectionDegree_trivial_one, hcard, zero_add,
     LinearMap.toSpanSingleton_apply, one_smul] at h
 

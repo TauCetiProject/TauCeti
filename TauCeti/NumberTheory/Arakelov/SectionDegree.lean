@@ -27,8 +27,9 @@ If `E` is finitely generated and torsion-free with `K ⊗[𝓞 K] E` a line, and
 norms, `ν_σ(a • x) = |σ(a)| ν_σ(x)`, and do not vanish on nonzero sections, the expression does
 not depend on the nonzero section `s` (`TauCeti.sectionDegreeOfNorms_eq_of_finrank_eq_one`):
 replacing `s` by `a • s` multiplies the index by `|N(a)|` and each `ν_σ(s)` by `|σ(a)|`, and
-`∏_σ |σ(a)| = |N(a)|`. For an injective map `f : E → F` preserving the norms of `s`, the expression
-for `F` computed with `f s` is the one for `E` computed with `s` plus `log #(F / f E)`
+`∏_σ |σ(a)| = |N(a)|`. For an injective map `f : E → F` preserving the norms of `s`, if `E / 𝓞 K • s`
+and `F / f E` are finite, the expression for `F` computed with `f s` is the one for `E` computed
+with `s` plus `log #(F / f E)`
 (`TauCeti.sectionDegreeOfNorms_map_eq_add_log_cardQuot_range`). Both hold for an arbitrary family
 of norms.
 

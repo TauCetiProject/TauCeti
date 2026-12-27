@@ -41,7 +41,8 @@ More generally, if the base change `Ē_{𝓞 L}` is a sublattice of finite index
 * `TauCeti.HermitianMetric.lineDegree_baseChange`: `deg^(Ē_{𝓞 L}) = [L : K] deg^(Ē)` for a
   hermitian line `Ē`.
 * `TauCeti.HermitianMetric.sectionDegree_map_baseChange`: for an injective
-  `f : 𝓞 L ⊗ E → F` of finite cokernel that preserves the norms of `1 ⊗ s`,
+  `f : 𝓞 L ⊗ E → F` of finite cokernel that preserves the norms of `1 ⊗ s`, where `s` generates a
+  sublattice of `E` of finite index,
   `deg(f (1 ⊗ s)) = [L : K] deg(s) + log #(F / f(𝓞 L ⊗ E))`.
 
 ## References
@@ -99,7 +100,8 @@ theorem lineDegree_baseChange [Module.Invertible (𝓞 K) E] :
 `𝓞 L`-linear map with `F / f(𝓞 L ⊗ E)` finite, and `s` a section with `E / 𝓞 K s` finite such that
 `f` preserves the norms of `1 ⊗ s`. Then
 `deg(f (1 ⊗ s)) = [L : K] deg(s) + log #(F / f(𝓞 L ⊗ E))`. When `s` is a nonzero section of a
-hermitian line, this is `deg(F) = [L : K] deg(Ē) + log #(F / f(𝓞 L ⊗ E))`. -/
+hermitian line `Ē` and `F` is also a hermitian line, this is
+`deg(F) = [L : K] deg(Ē) + log #(F / f(𝓞 L ⊗ E))`. -/
 theorem sectionDegree_map_baseChange {F : Type*} [AddCommGroup F] [Module (𝓞 L) F]
     {g : HermitianMetric L F} (f : 𝓞 L ⊗[𝓞 K] E →ₗ[𝓞 L] F) (hf : Function.Injective f)
     (s : E) (hnorm : ∀ τ, g.norm τ (1 ⊗ₜ f (1 ⊗ₜ s)) = h.baseChange.norm τ (1 ⊗ₜ (1 ⊗ₜ s)))
