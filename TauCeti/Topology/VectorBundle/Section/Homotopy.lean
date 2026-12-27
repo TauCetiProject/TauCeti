@@ -7,7 +7,9 @@ module
 
 public import Mathlib.LinearAlgebra.Ray
 public import Mathlib.Topology.Homotopy.Basic
+public import Mathlib.Topology.Separation.Regular
 public import Mathlib.Topology.VectorBundle.Constructions
+import Mathlib.Topology.UrysohnsLemma
 import TauCeti.Topology.ContinuousOn.Prod
 import TauCeti.Topology.VectorBundle.Section.Basic
 import TauCeti.Topology.VectorBundle.Smul
@@ -28,6 +30,11 @@ This is an equivalence relation on the sections which are continuous and nowhere
 (`TauCeti.NonvanishingHomotopicOn.mono`), and sections which are nowhere opposite are related, by
 the straight-line homotopy (`TauCeti.NonvanishingHomotopicOn.of_forall_not_sameRay_neg`).
 
+A homotopy given only outside a closed set `P` can be stopped near `P`: over a normal space, the
+first section is homotopic over all of `X` to a section which agrees with the second one on a
+prescribed closed set disjoint from `P`
+(`TauCeti.NonvanishingHomotopicOn.exists_homotopicOn_univ_eqOn`).
+
 ## Main definitions
 
 * `TauCeti.NonvanishingHomotopicOn`: homotopy of sections through sections without zeros on a set.
@@ -37,6 +44,10 @@ the straight-line homotopy (`TauCeti.NonvanishingHomotopicOn.of_forall_not_sameR
 * `TauCeti.nonvanishingHomotopicOn_iff_homotopicWith`: for sections continuous on `A`, this is
   Mathlib's `ContinuousMap.HomotopicWith` for maps from `A` to the total space.
 * `TauCeti.NonvanishingHomotopicOn.trans`: homotopies of sections without zeros compose.
+* `TauCeti.NonvanishingHomotopicOn.map`: continuous maps of bundles which send no nonzero vector to
+  zero preserve homotopy.
+* `TauCeti.NonvanishingHomotopicOn.exists_homotopicOn_univ_eqOn`: extension of a homotopy given
+  outside a closed set.
 * `TauCeti.NonvanishingHomotopicOn.of_forall_not_sameRay_neg`: nowhere opposite sections are
   homotopic through sections without zeros.
 -/
@@ -170,6 +181,65 @@ theorem pullback (h : NonvanishingHomotopicOn F A V W) {Y : Type*} [TopologicalS
   rw [(inducing_pullbackTotalSpaceEmbedding F E f).continuousOn_iff]
   exact continuousOn_fst.prodMk
     (hH.comp (f := Prod.map f id) (by fun_prop) fun q hq ↦ ⟨hq.1, mem_univ _⟩)
+
+/-- Homotopy through sections without zeros is preserved by a family of maps of fibres which is
+continuous on total spaces and sends nonzero vectors to nonzero vectors. The maps need not be
+linear. -/
+theorem map (h : NonvanishingHomotopicOn F A V W) {F' : Type*} {E' : X → Type*}
+    [TopologicalSpace (TotalSpace F' E')] [∀ x, AddCommMonoid (E' x)] {φ : ∀ x, E x → E' x}
+    (hφ : Continuous fun v : TotalSpace F E ↦ (⟨v.proj, φ v.proj v.snd⟩ : TotalSpace F' E'))
+    (hφ₀ : ∀ x ∈ A, ∀ v, v ≠ 0 → φ x v ≠ 0) :
+    NonvanishingHomotopicOn F' A (fun x ↦ φ x (V x)) fun x ↦ φ x (W x) := by
+  obtain ⟨H, hH, hne, h₀, h₁⟩ := h
+  exact ⟨fun x t ↦ φ x (H x t), hφ.comp_continuousOn hH, fun x hx t ↦ hφ₀ x hx _ (hne x hx t),
+    fun x hx ↦ congrArg (φ x) (h₀ x hx), fun x hx ↦ congrArg (φ x) (h₁ x hx)⟩
+
+/-- **Stopping a homotopy near a closed set.** Let `V` be a continuous section without zeros over a
+normal space, homotopic to `W` through sections without zeros outside a closed set `P`. For every
+closed set `Q` disjoint from `P`, the section `V` is homotopic through sections without zeros, over
+the whole space, to a section which agrees with `W` on `Q`. -/
+theorem exists_homotopicOn_univ_eqOn [NormalSpace X] {P Q : Set X} (hP : IsClosed P)
+    (hQ : IsClosed Q) (hPQ : Disjoint P Q) (hV : Continuous fun x ↦ (⟨x, V x⟩ : TotalSpace F E))
+    (hV₀ : ∀ x ∈ P, V x ≠ 0) (h : NonvanishingHomotopicOn F Pᶜ V W) :
+    ∃ V' : ∀ x, E x, NonvanishingHomotopicOn F univ V V' ∧ ∀ x ∈ Q, V' x = W x := by
+  classical
+  obtain ⟨H, hH, hne, h₀, h₁⟩ := h
+  obtain ⟨G, hG, hPG, hGQ⟩ := normal_exists_closure_subset hP hQ.isOpen_compl
+    hPQ.subset_compl_right
+  -- Run the homotopy at the point `x` up to the time `c x`, which is `0` near `P` and `1` on `Q`.
+  obtain ⟨c, hc₀, hc₁, hcI⟩ := exists_continuous_zero_one_of_isClosed isClosed_closure hQ
+    (disjoint_compl_left.mono_left hGQ)
+  let r (x : X) (t : I) : I := t * ⟨c x, hcI x⟩
+  have hr : Continuous fun q : X × I ↦ r q.1 q.2 :=
+    continuous_snd.mul ((c.continuous.comp continuous_fst).subtype_mk _)
+  let K (x : X) (t : I) : E x := if x ∈ P then V x else H x (r x t)
+  have hKG {x : X} (hx : x ∈ G) (t : I) : K x t = V x := by
+    by_cases hxP : x ∈ P
+    · exact ite_eq_left hxP
+    · have : r x t = 0 := by ext; simp [r, hc₀ (subset_closure hx)]
+      rw [show K x t = _ from ite_eq_right hxP, this, h₀ x hxP]
+  refine ⟨fun x ↦ K x 1, ⟨K, ?_, fun x _ t ↦ ?_, fun x _ ↦ ?_, fun _ _ ↦ rfl⟩, fun x hx ↦ ?_⟩
+  · have hcover : (Pᶜ ×ˢ univ ∪ G ×ˢ univ : Set (X × I)) = univ ×ˢ univ := by
+      have h : Pᶜ ∪ G = univ := eq_univ_of_forall fun x ↦ (em (x ∈ P)).symm.imp id (hPG ·)
+      rw [← union_prod, h]
+    rw [← hcover]
+    refine ContinuousOn.union_of_isOpen ?_ ?_ (hP.isOpen_compl.prod isOpen_univ)
+      (hG.prod isOpen_univ)
+    · have hmaps : MapsTo (fun q : X × I ↦ (q.1, r q.1 q.2)) (Pᶜ ×ˢ univ) (Pᶜ ×ˢ univ) :=
+        fun q hq ↦ ⟨hq.1, mem_univ _⟩
+      refine (hH.comp (continuous_fst.prodMk hr).continuousOn hmaps).congr fun q hq ↦ ?_
+      exact congrArg (TotalSpace.mk q.1) (ite_eq_right hq.1)
+    · exact (hV.comp continuous_fst).continuousOn.congr fun q hq ↦
+        congrArg (TotalSpace.mk q.1) (hKG hq.1 q.2)
+  · by_cases hxP : x ∈ P
+    · simpa [K, hxP] using hV₀ x hxP
+    · simpa [K, hxP] using hne x hxP _
+  · by_cases hxP : x ∈ P
+    · simp [K, hxP]
+    · simpa [K, hxP, r] using h₀ x hxP
+  · have hxP : x ∉ P := disjoint_right.1 hPQ hx
+    have : r x 1 = 1 := by ext; simp [r, hc₁ hx]
+    simpa [K, hxP, this] using h₁ x hxP
 
 end NonvanishingHomotopicOn
 
