@@ -191,8 +191,8 @@ theorem eq_of_eventually_apply_eq (h : ∀ x, ∀ᶠ y in 𝓝[≠] x, f y = g y
   ext fun x ↦ apply_eq_of_tendsto (g.continuous.continuousAt.mono_left nhdsWithin_le_nhds) (h x)
 
 /-- To show that `f` equals `g`, it suffices to compare their values at the points satisfying a
-property `p` which holds on a punctured neighbourhood of every point, such as being a pole of
-neither of two given meromorphic functions. -/
+property `p` which holds on a punctured neighbourhood of every point, such as, on a connected
+surface, being a pole of neither of two given meromorphic functions. -/
 theorem eq_of_forall_apply_eq {p : X → Prop} (hp : ∀ x, ∀ᶠ y in 𝓝[≠] x, p y)
     (h : ∀ x, p x → f x = g x) : f = g :=
   eq_of_eventually_apply_eq fun x ↦ (hp x).mono h

@@ -8,6 +8,8 @@ module
 public import Mathlib.RingTheory.Flat.EquationalCriterion
 public import TauCeti.LinearAlgebra.TensorProduct.Balanced.Unit
 
+import Mathlib.LinearAlgebra.Finsupp.LinearCombination
+
 /-!
 # Flat modules over noncommutative rings
 
@@ -21,7 +23,9 @@ flatness elementwise: every relation `∑ j, a j • x j = 0` in `M` is trivial,
 `x j = ∑ i, b j i • z i` for some `z i ∈ M` and coefficients `b j i` with `∑ j, a j * b j i = 0`
 ([Chase 1960, Prop. 2.3]; [Lam-LMR, (4.24)]). For a commutative ring, this is Mathlib's
 equational criterion for `Module.Flat`, so the two notions agree
-(`TauCeti.Module.balancedFlat_iff_flat`).
+(`TauCeti.Module.balancedFlat_iff_flat`). In terms of maps, a relation in a flat module, given by an
+element `x` of the kernel of a map `p : F → M` from a free module, can be killed by a factorization
+of `p` through a free module (`TauCeti.Module.BalancedFlat.exists_factorization_of_apply_eq_zero`).
 
 ## Implementation notes
 
@@ -219,6 +223,36 @@ the single element `1`. -/
 instance self : BalancedFlat A A :=
   (balancedFlat_iff_equational_criterion A A).mpr fun {_ _ x} hx ↦
     ⟨1, fun j _ ↦ x j, fun _ ↦ 1, fun j ↦ by simp, fun _ ↦ by simpa using hx⟩
+
+/-- Let `p` be a map from a free module to a flat module, and let `p x = 0`. Then `p` factors
+through a map `q` to a free module with `q x = 0`. Its analogue for a commutative ring and
+finite `ι` is `Module.Flat.exists_factorization_of_apply_eq_zero_of_free`, where the map `q` goes to
+a finite free module. -/
+theorem exists_factorization_of_apply_eq_zero [BalancedFlat A M] {ι : Type*}
+    {p : (ι →₀ A) →ₗ[A] M} {x : ι →₀ A} (hx : p x = 0) :
+    ∃ (k : ℕ) (q : (ι →₀ A) →ₗ[A] (ι ⊕ Fin k →₀ A)) (p' : (ι ⊕ Fin k →₀ A) →ₗ[A] M),
+      p' ∘ₗ q = p ∧ q x = 0 := by
+  classical
+  let σ := x.support.equivFin
+  have h : ∑ j, x (σ.symm j) • p (.single (σ.symm j : ι) 1) = 0 := by
+    rw [σ.symm.sum_comp fun b : x.support ↦ x b • p (.single (b : ι) 1),
+      x.support.sum_coe_sort fun b ↦ x b • p (.single b 1), ← hx]
+    conv_rhs => rw [← x.sum_single, Finsupp.sum, map_sum]
+    simp [← map_smul]
+  obtain ⟨k, β, z, hz, hβ⟩ := (balancedFlat_iff_equational_criterion A M).1 ‹_› h
+  refine ⟨k, Finsupp.linearCombination A fun b ↦ if hb : b ∈ x.support then
+      ∑ i, .single (.inr i) (β (σ ⟨b, hb⟩) i) else .single (.inl b) 1,
+    Finsupp.linearCombination A (Sum.elim (fun b ↦ p (.single b 1)) z), ?_, ?_⟩
+  · ext b
+    by_cases hb : b ∈ x.support
+    · simpa [hb, -Finsupp.mem_support_iff] using (hz (σ ⟨b, hb⟩)).symm
+    · simp [hb, -Finsupp.mem_support_iff]
+  · rw [Finsupp.linearCombination_apply, Finsupp.sum, ← x.support.sum_coe_sort, ← σ.symm.sum_comp]
+    simp only [Finset.coe_mem, dite_eq_left, Subtype.coe_eta, Equiv.apply_symm_apply,
+      Finset.smul_sum, Finsupp.smul_single, smul_eq_mul]
+    rw [Finset.sum_comm]
+    refine Finset.sum_eq_zero fun i _ ↦ ?_
+    rw [← Finsupp.single_finsetSum, hβ, Finsupp.single_zero]
 
 end BalancedFlat
 
