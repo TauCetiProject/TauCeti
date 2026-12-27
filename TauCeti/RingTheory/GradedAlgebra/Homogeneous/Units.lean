@@ -51,6 +51,10 @@ grading graded-isomorphic to a shift has such a generator.
   the shift `A(d)` if and only if it has a unit in degree `-d`.
 * `TauCeti.sub_mem_homogeneousUnitDegrees_iff` and `TauCeti.ShiftClassGroup.mk_eq_mk_iff`: the
   shifts `A(d)` and `A(e)` are graded-isomorphic if and only if `d - e ∈ homogeneousUnitDegrees 𝒜`.
+* `TauCeti.exists_linearEquiv_iff_shiftClass_eq` and
+  `TauCeti.exists_linearEquiv_iff_shiftClass_eq_neg_of_isUnit_mem`: a family isomorphic to `A(d₀)`,
+  or having a homogeneous unit of degree `c = -d₀`, is isomorphic to `A(d)` if and only if `d` and
+  `d₀` have the same shift class.
 * `TauCeti.existsUnique_shiftClass_of_exists_linearEquiv` and
   `TauCeti.existsUnique_shiftClass_of_isUnit_mem`: once `ℳ` admits one shift isomorphism (or a
   homogeneous unit generator), its shift class in `ShiftClassGroup 𝒜` is unique.
@@ -295,6 +299,19 @@ theorem ShiftClassGroup.mk_eq_mk_iff {d e : ι} :
   rw [QuotientAddGroup.eq, ← sub_mem_homogeneousUnitDegrees_iff, ← neg_mem_iff, neg_add_rev,
     neg_neg, neg_add_eq_sub]
 
+/-- **The shift class of a family isomorphic to a shift.** Over a semiring graded by an additive
+commutative group, a family `ℳ` graded-isomorphic to the shift `A(d₀)` is graded-isomorphic to
+`A(d)` if and only if `d` and `d₀` have the same class in `TauCeti.ShiftClassGroup 𝒜`. -/
+theorem exists_linearEquiv_iff_shiftClass_eq (ℳ : ι → σM) {d₀ : ι}
+    (h₀ : ∃ φ : A ≃ₗ[A] A, ∀ n x, φ x ∈ ℳ n ↔ x ∈ 𝒜 (n + d₀)) (d : ι) :
+    (∃ φ : A ≃ₗ[A] A, ∀ n x, φ x ∈ ℳ n ↔ x ∈ 𝒜 (n + d)) ↔ (d : ShiftClassGroup 𝒜) = d₀ := by
+  obtain ⟨φ₀, hφ₀⟩ := h₀
+  rw [ShiftClassGroup.mk_eq_mk_iff]
+  refine ⟨fun ⟨φ, hφ⟩ ↦ ⟨φ.trans φ₀.symm, fun n x ↦ ?_⟩, fun ⟨ψ, hψ⟩ ↦
+    ⟨ψ.trans φ₀, fun n x ↦ by simp [hφ₀, hψ]⟩⟩
+  rw [LinearEquiv.trans_apply, ← hφ n x]
+  simpa using (hφ₀ n (φ₀.symm (φ x))).symm
+
 /-- **Unique shift class from one shift isomorphism.** Over a semiring graded by an additive
 commutative group, once a family `ℳ` is graded-isomorphic to at least one shift `A(d₀)`, the
 shifts `A(d)` isomorphic to `ℳ` form a unique class in `TauCeti.ShiftClassGroup 𝒜`. -/
@@ -303,20 +320,27 @@ theorem existsUnique_shiftClass_of_exists_linearEquiv (ℳ : ι → σM)
     ∃! c : ShiftClassGroup 𝒜,
       ∀ d : ι, (∃ φ : A ≃ₗ[A] A, ∀ n x, φ x ∈ ℳ n ↔ x ∈ 𝒜 (n + d)) ↔
         (d : ShiftClassGroup 𝒜) = c := by
-  obtain ⟨d₀, φ₀, hφ₀⟩ := h
-  refine ⟨d₀, fun d ↦ ⟨fun ⟨φ, hφ⟩ ↦ ?_, fun hd ↦ ?_⟩,
-    fun c hc ↦ ((hc d₀).mp ⟨φ₀, hφ₀⟩).symm⟩
-  · exact (ShiftClassGroup.mk_eq_mk_iff 𝒜).mpr
-      ⟨φ.trans φ₀.symm, fun n x ↦ by
-        rw [LinearEquiv.trans_apply, ← hφ n x]
-        simpa using (hφ₀ n (φ₀.symm (φ x))).symm⟩
-  · obtain ⟨ψ, hψ⟩ := (ShiftClassGroup.mk_eq_mk_iff 𝒜).mp hd
-    exact ⟨ψ.trans φ₀, fun n x ↦ by simp [hφ₀, hψ]⟩
+  obtain ⟨d₀, h₀⟩ := h
+  have h := exists_linearEquiv_iff_shiftClass_eq 𝒜 ℳ h₀
+  exact ⟨d₀, h, fun _ hc ↦ ((hc d₀).mp h₀).symm⟩
 
-/-- **Unique shift class from a homogeneous generator.** Over a semiring graded by an additive
+/-- **The shift class of a homogeneous generator.** Over a semiring graded by an additive
 commutative group, a compatible grading `ℳ` of `A` having a homogeneous unit `u ∈ ℳ c` is
 graded-isomorphic to the shift `A(d)` if and only if `d` represents the class of `-c` in
 `TauCeti.ShiftClassGroup 𝒜`. -/
+theorem exists_linearEquiv_iff_shiftClass_eq_neg_of_isUnit_mem [AddSubmonoidClass σM A]
+    (ℳ : ι → σM) [Decomposition ℳ] [SetLike.GradedSMul 𝒜 ℳ] {u : A} (hu : IsUnit u) {c : ι}
+    (hmem : u ∈ ℳ c) (d : ι) :
+    (∃ φ : A ≃ₗ[A] A, ∀ n x, φ x ∈ ℳ n ↔ x ∈ 𝒜 (n + d)) ↔
+      (d : ShiftClassGroup 𝒜) = (-c : ι) :=
+  exists_linearEquiv_iff_shiftClass_eq 𝒜 ℳ
+    ((exists_linearEquiv_iff_exists_isUnit_mem 𝒜 ℳ).mpr ⟨u, hu, by simpa using hmem⟩) d
+
+/-- **Unique shift class from a homogeneous generator.** Over a semiring graded by an additive
+commutative group, for a compatible grading `ℳ` of `A` having a homogeneous unit, the shifts `A(d)`
+isomorphic to `ℳ` form a unique class in `TauCeti.ShiftClassGroup 𝒜`. If the unit has degree `c`,
+it is the class of `-c`
+(`TauCeti.exists_linearEquiv_iff_shiftClass_eq_neg_of_isUnit_mem`). -/
 theorem existsUnique_shiftClass_of_isUnit_mem [AddSubmonoidClass σM A] (ℳ : ι → σM)
     [Decomposition ℳ] [SetLike.GradedSMul 𝒜 ℳ] {u : A} (hu : IsUnit u) {c : ι} (hmem : u ∈ ℳ c) :
     ∃! q : ShiftClassGroup 𝒜,
