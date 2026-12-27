@@ -22,6 +22,11 @@ splitting a series into its terms of negative and of nonnegative degree gives
 where the first factor is discrete and isomorphic to `ℕ →₀ V`, and the second is the dual of the
 discrete projective module `ℕ →₀ V*`, a series `∑ vₙ tⁿ` sending `φ` in degree `n` to `φ vₙ`.
 
+## Main definitions
+
+* `TauCeti.HahnModule.elementaryEquiv`: the splitting of `V((t))` above, for `V` finitely generated
+  and projective, as a continuous linear equivalence.
+
 ## Main results
 
 * `TauCeti.HahnModule.isTateLattice_lattice`: the submodules `t ^ a V⟦t⟧` are lattices.
@@ -81,30 +86,23 @@ section Elementary
 
 variable (R V : Type*) [CommRing R] [AddCommGroup V] [Module R V]
 
-/-- The coefficient of `t ^ n`, as a linear map on `V((t))`. -/
-private noncomputable def coeffₗ (n : ℤ) : HahnModule ℤ R V →ₗ[R] V :=
-  coeff.linearMap n ∘ₗ (ofLinearEquiv R).symm.toLinearMap
-
-private theorem coeffₗ_apply (n : ℤ) (x : HahnModule ℤ R V) :
-    coeffₗ R V n x = ((of R).symm x).coeff n := by
-  simp [coeffₗ, ofLinearEquiv_symm_apply]
-
 /-- The coefficients of negative degree. -/
 private noncomputable def negPart : HahnModule ℤ R V →ₗ[R] ℕ →₀ V where
-  toFun x := .ofSupportFinite (fun n ↦ coeffₗ R V (-1 - n) x) <| by
+  toFun x := .ofSupportFinite (fun n ↦ ((of R).symm x).coeff (-1 - n)) <| by
     refine (Set.finite_Iio (-((of R).symm x).order).toNat).subset fun n hn ↦ ?_
     by_contra h
-    refine hn ((coeffₗ_apply R V _ x).trans (coeff_eq_zero_of_lt_order ?_))
+    refine hn (coeff_eq_zero_of_lt_order ?_)
     rw [Set.mem_Iio] at h
     omega
   map_add' x y := by ext; simp [Finsupp.ofSupportFinite_coe]
   map_smul' r x := by ext; simp [Finsupp.ofSupportFinite_coe]
 
 private theorem negPart_apply (x : HahnModule ℤ R V) (n : ℕ) :
-    negPart R V x n = coeffₗ R V (-1 - n) x := rfl
+    negPart R V x n = ((of R).symm x).coeff (-1 - n) := by
+  simp [negPart, Finsupp.ofSupportFinite_coe]
 
-private theorem coeffₗ_eq_zero_of_neg {x : HahnModule ℤ R V} (hx : negPart R V x = 0) {n : ℤ}
-    (hn : n < 0) : coeffₗ R V n x = 0 := by
+private theorem coeff_eq_zero_of_neg {x : HahnModule ℤ R V} (hx : negPart R V x = 0) {n : ℤ}
+    (hn : n < 0) : ((of R).symm x).coeff n = 0 := by
   have h := DFunLike.congr_fun hx (-1 - n).toNat
   rwa [negPart_apply, show -1 - ((-1 - n).toNat : ℤ) = n by omega] at h
 
@@ -112,39 +110,37 @@ private theorem coeffₗ_eq_zero_of_neg {x : HahnModule ℤ R V} (hx : negPart R
 private noncomputable def nonnegPart :
     HahnModule ℤ R V →ₗ[R] DiscreteDual R (ℕ →₀ Module.Dual R V) :=
   (DiscreteDual.linearEquiv R _).symm.toLinearMap ∘ₗ (Finsupp.lsum R).toLinearMap ∘ₗ
-    LinearMap.pi fun n : ℕ ↦ Module.Dual.eval R V ∘ₗ coeffₗ R V n
+    LinearMap.pi fun n : ℕ ↦ Module.Dual.eval R V ∘ₗ coeffLinearMap R V (n : ℤ)
 
 private theorem nonnegPart_single (x : HahnModule ℤ R V) (n : ℕ) (φ : Module.Dual R V) :
-    nonnegPart R V x (.single n φ) = φ (coeffₗ R V n x) := by
+    nonnegPart R V x (.single n φ) = φ (((of R).symm x).coeff n) := by
   simp only [nonnegPart, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
-    DiscreteDual.linearEquiv_symm_apply, Finsupp.lsum_single]
-  rfl
+    DiscreteDual.linearEquiv_symm_apply, Finsupp.lsum_single, LinearMap.pi_apply,
+    Module.Dual.eval_apply, coeffLinearMap_apply]
 
-private theorem continuous_negPart [TopologicalSpace (ℕ →₀ V)] [DiscreteTopology (ℕ →₀ V)] :
-    Continuous (negPart R V) := by
-  refine (LinearMap.continuous_iff_exists_hahnModule_lattice_le_ker _).mpr ⟨0, fun x hx ↦ ?_⟩
+private theorem continuous_negPart [TopologicalSpace (ℕ →₀ V)] : Continuous (negPart R V) := by
+  refine LinearMap.continuous_of_hahnModule_lattice_le_ker (a := 0) fun x hx ↦ ?_
   ext n
-  rw [negPart_apply, coeffₗ_apply]
+  rw [negPart_apply]
   exact (mem_lattice_iff R V).mp hx _ (by omega)
 
 private theorem continuous_nonnegPart : Continuous (nonnegPart R V) := by
   refine DiscreteDual.continuous_iff.mpr fun q ↦ ?_
   induction q using Finsupp.induction_linear with
-  | zero => simpa only [map_zero] using! IsLocallyConstant.const (0 : R)
-  | add p q hp hq => simpa only [map_add] using! hp.add hq
+  | zero =>
+    simp only [map_zero]
+    exact .const 0
+  | add p q hp hq => simpa only [map_add, Pi.add_def] using hp.add hq
   | single n φ =>
     let _ : TopologicalSpace V := ⊥
     have : DiscreteTopology V := ⟨rfl⟩
-    have h : Continuous (coeffₗ R V n) :=
-      (LinearMap.continuous_iff_exists_hahnModule_lattice_le_ker _).mpr ⟨n + 1, fun x hx ↦ by
-        rw [LinearMap.mem_ker, coeffₗ_apply]
-        exact (mem_lattice_iff R V).mp hx _ (by omega)⟩
-    simpa only [nonnegPart_single] using! ((IsLocallyConstant.iff_continuous _).mpr h).comp φ
+    simpa only [nonnegPart_single, coeffLinearMap_apply, Function.comp_def] using
+      ((IsLocallyConstant.iff_continuous _).mpr (continuous_coeffLinearMap R V n)).comp φ
 
 variable [Module.Projective R V]
 
-private theorem coeffₗ_eq_zero_of_nonneg {x : HahnModule ℤ R V} {n : ℕ}
-    (h : ∀ φ, nonnegPart R V x (.single n φ) = 0) : coeffₗ R V n x = 0 :=
+private theorem coeff_eq_zero_of_nonneg {x : HahnModule ℤ R V} {n : ℕ}
+    (h : ∀ φ, nonnegPart R V x (.single n φ) = 0) : ((of R).symm x).coeff n = 0 :=
   (Module.forall_dual_apply_eq_zero_iff R _).mp fun φ ↦ nonnegPart_single R V x n φ ▸ h φ
 
 variable [Module.Finite R V]
@@ -154,11 +150,10 @@ private theorem bijective_prod : Function.Bijective ((negPart R V).prod (nonnegP
   refine ⟨(injective_iff_map_eq_zero _).mpr fun x hx ↦ ?_, fun ⟨p, g⟩ ↦ ?_⟩
   · obtain ⟨h₁, h₂⟩ := Prod.ext_iff.mp hx
     refine (of R).symm.injective (HahnSeries.ext (funext fun n ↦ ?_))
-    rw [← coeffₗ_apply]
     obtain hn | hn := lt_or_ge n 0
-    · exact coeffₗ_eq_zero_of_neg R V h₁ hn
+    · exact coeff_eq_zero_of_neg R V h₁ hn
     · lift n to ℕ using hn
-      simpa using coeffₗ_eq_zero_of_nonneg R V fun φ ↦ DFunLike.congr_fun h₂ (.single n φ)
+      simpa using coeff_eq_zero_of_nonneg R V fun φ ↦ DFunLike.congr_fun h₂ (.single n φ)
   · let f (n : ℤ) : V := if n < 0 then p (-1 - n).toNat else
       (Module.evalEquiv R V).symm (DiscreteDual.linearEquiv R _ g ∘ₗ Finsupp.lsingle n.toNat)
     have hf : BddBelow (Function.support f) := by
@@ -170,26 +165,18 @@ private theorem bijective_prod : Function.Bijective ((negPart R V).prod (nonnegP
       have := Finset.le_sup (f := id) (Finsupp.mem_support_iff.mpr hp)
       simp only [id] at this
       omega
-    have hx (n : ℤ) : coeffₗ R V n (of R (ofSuppBddBelow f hf)) = f n := by
-      simp [coeffₗ_apply]
     refine ⟨of R (ofSuppBddBelow f hf), Prod.ext ?_ ?_⟩
     · ext n
-      simp [negPart_apply, hx, f, show (-1 - (n : ℤ)) < 0 by omega]
+      simp [negPart_apply, f, show (-1 - (n : ℤ)) < 0 by omega]
     · refine (DiscreteDual.linearEquiv R _).injective (Finsupp.lhom_ext fun n φ ↦ ?_)
-      simp [nonnegPart_single, hx, f, show ¬ (n : ℤ) < 0 by omega]
+      simp [nonnegPart_single, f, show ¬ (n : ℤ) < 0 by omega]
 
-/-- For `V` finitely generated and projective, `V((t))` is an elementary Tate module: it is the
-product of a discrete module isomorphic to `ℕ →₀ V` and of the dual of the discrete module
-`ℕ →₀ V*`. -/
-theorem isElementaryTate : IsElementaryTate R (HahnModule ℤ R V) := by
-  let _ : TopologicalSpace (ℕ →₀ V) := ⊥
-  have : DiscreteTopology (ℕ →₀ V) := ⟨rfl⟩
-  let e := LinearEquiv.ofBijective _ (bijective_prod R V)
-  have he (x) : e x = (negPart R V x, nonnegPart R V x) := rfl
-  refine .of_equiv (P := ℕ →₀ V) (Q := ℕ →₀ Module.Dual R V)
-    { e with
-      continuous_toFun := (continuous_negPart R V).prodMk (continuous_nonnegPart R V)
-      continuous_invFun := ?_ }
+/-- A series depends continuously on its two parts: it lies in `t ^ a V⟦t⟧` when its coefficients of
+negative degree vanish and the functional vanishes on `V*` in the degrees less than `a`. -/
+private theorem continuous_symm_ofBijective [TopologicalSpace (ℕ →₀ V)]
+    [DiscreteTopology (ℕ →₀ V)] :
+    Continuous (LinearEquiv.ofBijective _ (bijective_prod R V)).symm := by
+  set e := LinearEquiv.ofBijective _ (bijective_prod R V)
   refine continuous_of_continuousAt_zero e.symm ?_
   rw [ContinuousAt, map_zero, (hasBasis_nhds_zero_lattice R V).tendsto_right_iff]
   intro a _
@@ -197,19 +184,71 @@ theorem isElementaryTate : IsElementaryTate R (HahnModule ℤ R V) := by
   let P : Submodule R (ℕ →₀ Module.Dual R V) :=
     ⨆ n : Fin a.toNat, LinearMap.range (Finsupp.lsingle (R := R) (n : ℕ))
   have hP : P.FG := Submodule.fg_iSup _ fun n ↦ Submodule.fg_range _
-  have hU := DiscreteDual.isOpen_annihilator (Q := ℕ →₀ Module.Dual R V) hP
+  have hU := DiscreteDual.isOpen_dualAnnihilator (Q := ℕ →₀ Module.Dual R V) hP
   have hmem := prod_mem_nhds ((isOpen_discrete {(0 : ℕ →₀ V)}).mem_nhds (Set.mem_singleton _))
     (hU.mem_nhds (zero_mem _))
-  filter_upwards [hmem] with ⟨p, g⟩ ⟨hp, hg⟩
-  obtain ⟨h₁, h₂⟩ := Prod.ext_iff.mp ((he _).symm.trans (e.apply_symm_apply (p, g)))
+  filter_upwards [hmem] with y ⟨hp, hg⟩
+  have hy : (negPart R V (e.symm y), nonnegPart R V (e.symm y)) = y := e.apply_symm_apply y
+  obtain ⟨h₁, h₂⟩ := Prod.ext_iff.mp hy
   refine (mem_lattice_iff R V).mpr fun n hn ↦ ?_
-  rw [← coeffₗ_apply]
   obtain hn₀ | hn₀ := lt_or_ge n 0
-  · exact coeffₗ_eq_zero_of_neg R V (h₁.trans hp) hn₀
+  · exact coeff_eq_zero_of_neg R V (h₁.trans hp) hn₀
   · lift n to ℕ using hn₀
-    refine coeffₗ_eq_zero_of_nonneg R V fun φ ↦ (DFunLike.congr_fun h₂ _).trans ?_
-    exact DiscreteDual.mem_annihilator.mp hg _ (Submodule.mem_iSup_of_mem
+    refine coeff_eq_zero_of_nonneg R V fun φ ↦ (DFunLike.congr_fun h₂ _).trans ?_
+    exact DiscreteDual.mem_dualAnnihilator.mp hg _ (Submodule.mem_iSup_of_mem
       (⟨n, by omega⟩ : Fin a.toNat) ⟨φ, rfl⟩)
+
+section Equiv
+
+variable [TopologicalSpace (ℕ →₀ V)] [DiscreteTopology (ℕ →₀ V)]
+
+/-- For `V` finitely generated and projective, the splitting of `V((t))` into the discrete module
+`ℕ →₀ V` of the coefficients of negative degree and the dual of the discrete module `ℕ →₀ V*`. The
+first component of a series `∑ vₙ tⁿ` has the value `v₋₁₋ₙ` at `n`, and the second sends `φ` in
+degree `n` to `φ vₙ`. -/
+noncomputable def elementaryEquiv :
+    HahnModule ℤ R V ≃L[R] (ℕ →₀ V) × DiscreteDual R (ℕ →₀ Module.Dual R V) where
+  __ := LinearEquiv.ofBijective _ (bijective_prod R V)
+  continuous_toFun := (continuous_negPart R V).prodMk (continuous_nonnegPart R V)
+  continuous_invFun := continuous_symm_ofBijective R V
+
+/-- The first component of `elementaryEquiv` consists of the coefficients of negative degree. -/
+@[simp]
+theorem elementaryEquiv_apply_fst (x : HahnModule ℤ R V) (n : ℕ) :
+    (elementaryEquiv R V x).1 n = ((of R).symm x).coeff (-1 - n) :=
+  negPart_apply R V x n
+
+/-- The second component of `elementaryEquiv` evaluates functionals on the coefficients of
+nonnegative degree. -/
+@[simp]
+theorem elementaryEquiv_apply_snd_single (x : HahnModule ℤ R V) (n : ℕ) (φ : Module.Dual R V) :
+    (elementaryEquiv R V x).2 (.single n φ) = φ (((of R).symm x).coeff n) :=
+  nonnegPart_single R V x n φ
+
+/-- The coefficients of negative degree of the series with given components. -/
+@[simp]
+theorem coeff_elementaryEquiv_symm_neg
+    (y : (ℕ →₀ V) × DiscreteDual R (ℕ →₀ Module.Dual R V)) (n : ℕ) :
+    ((of R).symm ((elementaryEquiv R V).symm y)).coeff (-1 - n) = y.1 n := by
+  rw [← elementaryEquiv_apply_fst, ContinuousLinearEquiv.apply_symm_apply]
+
+/-- The coefficients of nonnegative degree of the series with given components, tested against a
+functional. They are determined by these values, since `V` is projective. -/
+@[simp]
+theorem apply_coeff_elementaryEquiv_symm
+    (y : (ℕ →₀ V) × DiscreteDual R (ℕ →₀ Module.Dual R V)) (n : ℕ) (φ : Module.Dual R V) :
+    φ (((of R).symm ((elementaryEquiv R V).symm y)).coeff n) = y.2 (.single n φ) := by
+  rw [← elementaryEquiv_apply_snd_single, ContinuousLinearEquiv.apply_symm_apply]
+
+end Equiv
+
+/-- For `V` finitely generated and projective, `V((t))` is an elementary Tate module: it is the
+product of a discrete module isomorphic to `ℕ →₀ V` and of the dual of the discrete module
+`ℕ →₀ V*`, by `TauCeti.HahnModule.elementaryEquiv`. -/
+theorem isElementaryTate : IsElementaryTate R (HahnModule ℤ R V) := by
+  let _ : TopologicalSpace (ℕ →₀ V) := ⊥
+  have : DiscreteTopology (ℕ →₀ V) := ⟨rfl⟩
+  exact .of_equiv (elementaryEquiv R V)
 
 instance : IsTateModule R (HahnModule ℤ R V) := (isElementaryTate R V).isTateModule
 

@@ -22,9 +22,10 @@ submodules, and in a linearly compact vector space they are the open subspaces.
 
 Lattices are only interesting when there are enough of them; Tate modules are a class of
 topological modules in which every neighbourhood of zero contains a lattice. This file contains the
-part of the theory which holds in every topological module: images under open maps, sums, finite
-products, enlargement by a finitely generated module, and the fact that two lattices are always
-commensurable.
+part of the theory which does not need such a hypothesis. In every topological module two lattices
+are commensurable, and lattices are preserved by open continuous linear maps and by products of two
+modules. If addition is continuous, sums of two lattices and enlargements of a lattice by a finitely
+generated quotient are lattices too.
 
 The predicate is called `Submodule.IsTateLattice`, because `Submodule.IsLattice` is Mathlib's name
 for a finitely generated submodule of a vector space over the fraction field which spans it.
@@ -38,9 +39,10 @@ for a finitely generated submodule of a vector space over the fraction field whi
 * `Submodule.IsTateLattice.fg_map_mkQ`: the image of a lattice in `M ⧸ U` is finitely generated for
   every open submodule `U`. If `U` is a lattice too, this says that the two are commensurable.
 * `Submodule.IsTateLattice.map`: an open continuous linear map sends lattices to lattices.
-* `Submodule.IsTateLattice.sup`, `Submodule.IsTateLattice.prod`: sums and products of lattices.
+* `Submodule.IsTateLattice.prod`: products of lattices.
+* `Submodule.IsTateLattice.sup`: sums of lattices, when addition is continuous.
 * `Submodule.IsTateLattice.of_le`: a submodule containing a lattice, and finitely generated modulo
-  it, is a lattice.
+  it, is a lattice, when addition is continuous.
 * `Submodule.isTateLattice_iff_fg`: the lattices of a discrete module.
 
 ## References
@@ -117,10 +119,9 @@ theorem of_le [ContinuousAdd M] (hL : L.IsTateLattice) (h : L ≤ L') (hfg : (L'
   -- `L' ⧸ (L ⊓ U)` is an extension of `L' ⧸ L` by `L ⧸ (L ⊓ U)`.
   have hker : (L.map (L ⊓ U).mkQ).FG := hL.fg_map_mkQ (hL.isOpen.inter hU)
   have hext : (L'.map (L ⊓ U).mkQ).FG := by
-    refine fg_of_fg_map_of_fg_inf_ker (factor (inf_le_left : L ⊓ U ≤ L)) ?_ ?_
-    · simpa [← map_comp] using hfg
-    · rwa [factor, mapQ, ker_liftQ, LinearMap.ker_comp, ker_mkQ, comap_id,
-        inf_eq_right.mpr (map_mono h)]
+    refine fg_of_fg_map_of_fg_inf_ker (mapQ (L ⊓ U) L .id inf_le_left) ?_ ?_
+    · rwa [← map_comp, mapQ_mkQ, LinearMap.comp_id]
+    · rwa [ker_mapQ, comap_id, inf_eq_right.mpr (map_mono h)]
   simpa [← map_comp] using hext.map (factor (inf_le_right : L ⊓ U ≤ U))
 
 /-- The sum of two lattices is a lattice. -/

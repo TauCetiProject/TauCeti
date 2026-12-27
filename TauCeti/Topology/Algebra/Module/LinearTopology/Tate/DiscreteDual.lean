@@ -22,7 +22,8 @@ zero, so the topology is linear, and `Q*` is Hausdorff and complete.
 
 For `Q` free on a set `J` this is the product `J → R` of discrete modules; in particular `R⟦t⟧`
 is the dual of a free module on countably many generators. When `R` is a field these are the
-linearly compact spaces. The modules `Q*` for `Q` projective are the compact part of a Tate module.
+linearly compact spaces. The modules `Q*` for `Q` projective are the second factors
+of the elementary Tate modules `P × Q*`.
 
 The type `TauCeti.DiscreteDual R Q` is a synonym of `Module.Dual R Q`, since the latter has no
 topology of its own and `R` is not assumed to carry one. Its topology is that of Mathlib's
@@ -32,8 +33,8 @@ topology of its own and `R` is not assumed to carry one. Its topology is that of
 
 * `TauCeti.DiscreteDual R Q`: the dual of a discrete module, with the topology of pointwise
   evaluation.
-* `TauCeti.DiscreteDual.annihilator P`: the functionals vanishing on a submodule `P` of `Q`.
-* `TauCeti.DiscreteDual.map f`: the continuous linear map `Q'* → Q*` dual to `f : Q → Q'`.
+* `TauCeti.DiscreteDual.dualAnnihilator P`: the functionals vanishing on a submodule `P` of `Q`.
+* `TauCeti.DiscreteDual.dualMap f`: the continuous linear map `Q'* → Q*` dual to `f : Q → Q'`.
 
 ## Main results
 
@@ -114,6 +115,7 @@ theorem isInducing_coeFn [TopologicalSpace R] [DiscreteTopology R] :
     IsInducing (fun (f : DiscreteDual R Q) (q : Q) ↦ f q) := by
   obtain rfl : ‹TopologicalSpace R› = ⊥ := DiscreteTopology.eq_bot
   let _ : TopologicalSpace R := ⊥
+  -- By definition the topology is the one induced by evaluation, for the discrete topology on `R`.
   exact ⟨rfl⟩
 
 /-- A map to `DiscreteDual R Q` is continuous exactly when its value at each `q` is locally
@@ -122,8 +124,8 @@ theorem continuous_iff {X : Type*} [TopologicalSpace X] {g : X → DiscreteDual 
     Continuous g ↔ ∀ q, IsLocallyConstant fun x ↦ g x q := by
   let _ : TopologicalSpace R := ⊥
   have : DiscreteTopology R := ⟨rfl⟩
-  simp_rw [isInducing_coeFn.continuous_iff, continuous_pi_iff, IsLocallyConstant.iff_continuous]
-  rfl
+  simp_rw [isInducing_coeFn.continuous_iff, continuous_pi_iff, IsLocallyConstant.iff_continuous,
+    Function.comp_apply]
 
 /-- The value at `q` is a locally constant function of the functional. -/
 theorem isLocallyConstant_apply (q : Q) : IsLocallyConstant fun f : DiscreteDual R Q ↦ f q :=
@@ -138,31 +140,31 @@ instance [Subsingleton Q] : Subsingleton (DiscreteDual R Q) :=
   ⟨fun f g ↦ ext fun q ↦ by rw [Subsingleton.elim q 0, map_zero, map_zero]⟩
 
 /-- The submodule `P^⊥` of the functionals which vanish on `P`. -/
-noncomputable def annihilator (P : Submodule R Q) : Submodule R (DiscreteDual R Q) :=
+noncomputable def dualAnnihilator (P : Submodule R Q) : Submodule R (DiscreteDual R Q) :=
   P.dualAnnihilator.comap (linearEquiv R Q).toLinearMap
 
 @[simp]
-theorem mem_annihilator {P : Submodule R Q} {f : DiscreteDual R Q} :
-    f ∈ annihilator P ↔ ∀ q ∈ P, f q = 0 :=
+theorem mem_dualAnnihilator {P : Submodule R Q} {f : DiscreteDual R Q} :
+    f ∈ dualAnnihilator P ↔ ∀ q ∈ P, f q = 0 :=
   Submodule.mem_dualAnnihilator _
 
-theorem annihilator_anti : Antitone (annihilator (R := R) (Q := Q)) :=
-  fun _ _ h _ hf ↦ mem_annihilator.mpr fun q hq ↦ mem_annihilator.mp hf q (h hq)
+theorem dualAnnihilator_anti : Antitone (dualAnnihilator (R := R) (Q := Q)) :=
+  fun _ _ h ↦ Submodule.comap_mono (Submodule.dualAnnihilator_anti h)
 
 /-- A functional vanishes on the span of `s` when it vanishes on `s`. -/
-theorem mem_annihilator_span {s : Set Q} {f : DiscreteDual R Q} :
-    f ∈ annihilator (Submodule.span R s) ↔ ∀ q ∈ s, f q = 0 := by
-  refine mem_annihilator.trans ⟨fun h q hq ↦ h q (Submodule.subset_span hq), fun h q hq ↦ ?_⟩
+theorem mem_dualAnnihilator_span {s : Set Q} {f : DiscreteDual R Q} :
+    f ∈ dualAnnihilator (Submodule.span R s) ↔ ∀ q ∈ s, f q = 0 := by
+  refine mem_dualAnnihilator.trans ⟨fun h q hq ↦ h q (Submodule.subset_span hq), fun h q hq ↦ ?_⟩
   exact Submodule.span_le (p := LinearMap.ker (linearEquiv R Q f)).mpr h hq
 
 /-- The annihilator of a finitely generated submodule is open. -/
-theorem isOpen_annihilator {P : Submodule R Q} (hP : P.FG) :
-    IsOpen (annihilator P : Set (DiscreteDual R Q)) := by
+theorem isOpen_dualAnnihilator {P : Submodule R Q} (hP : P.FG) :
+    IsOpen (dualAnnihilator P : Set (DiscreteDual R Q)) := by
   obtain ⟨s, rfl⟩ := hP
-  have : (annihilator (Submodule.span R (s : Set Q)) : Set (DiscreteDual R Q)) =
+  have : (dualAnnihilator (Submodule.span R (s : Set Q)) : Set (DiscreteDual R Q)) =
       ⋂ q ∈ s, {f | f q = 0} := by
     ext f
-    simp only [SetLike.mem_coe, mem_annihilator_span, Set.mem_iInter, Set.mem_ofPred_eq]
+    simp only [SetLike.mem_coe, mem_dualAnnihilator_span, Set.mem_iInter, Set.mem_ofPred_eq]
   rw [this]
   exact isOpen_biInter_finset fun q _ ↦ (isLocallyConstant_apply q).isOpen_fiber 0
 
@@ -170,75 +172,78 @@ theorem isOpen_annihilator {P : Submodule R Q} (hP : P.FG) :
 neighbourhoods of zero in `Q*`. -/
 theorem hasBasis_nhds_zero :
     (𝓝 (0 : DiscreteDual R Q)).HasBasis (fun P : Submodule R Q ↦ P.FG)
-      (fun P ↦ (annihilator P : Set (DiscreteDual R Q))) := by
+      (fun P ↦ (dualAnnihilator P : Set (DiscreteDual R Q))) := by
   let _ : TopologicalSpace R := ⊥
   have : DiscreteTopology R := ⟨rfl⟩
   refine ⟨fun U ↦ ⟨fun hU ↦ ?_, fun ⟨P, hP, hPU⟩ ↦
-    mem_of_superset ((isOpen_annihilator hP).mem_nhds (zero_mem _)) hPU⟩⟩
+    mem_of_superset ((isOpen_dualAnnihilator hP).mem_nhds (zero_mem _)) hPU⟩⟩
   rw [isInducing_coeFn.nhds_eq_comap, mem_comap] at hU
   obtain ⟨V, hV, hVU⟩ := hU
   obtain ⟨⟨s, t⟩, ⟨hs, ht⟩, hst⟩ := (hasBasis_pi fun _ ↦ (𝓝 _).basis_sets).mem_iff.mp
     (nhds_pi (a := fun q ↦ (0 : DiscreteDual R Q) q) ▸ hV)
   refine ⟨Submodule.span R s, Submodule.fg_span hs, fun f hf ↦ hVU (hst fun q hq ↦ ?_)⟩
-  simpa [mem_annihilator_span.mp hf q hq] using mem_of_mem_nhds (ht q hq)
+  simpa [mem_dualAnnihilator_span.mp hf q hq] using mem_of_mem_nhds (ht q hq)
 
 /-- For `Q = J →₀ R` free, the submodules of the functionals vanishing on the basis vectors with
 index in a finite set `s` form a basis of neighbourhoods of zero in `Q*`. -/
 theorem hasBasis_nhds_zero_finsupp {J : Type*} :
     (𝓝 (0 : DiscreteDual R (J →₀ R))).HasBasis (fun s : Set J ↦ s.Finite)
-      (fun s ↦ (annihilator (Finsupp.supported R R s) : Set (DiscreteDual R (J →₀ R)))) := by
+      (fun s ↦ (dualAnnihilator (Finsupp.supported R R s) : Set (DiscreteDual R (J →₀ R)))) := by
   classical
   refine hasBasis_nhds_zero.to_hasBasis (fun P hP ↦ ?_) fun s hs ↦
     ⟨_, Finsupp.supported_eq_span_single R s ▸ Submodule.fg_span (hs.image _), subset_rfl⟩
   obtain ⟨t, rfl⟩ := hP
-  refine ⟨t.biUnion Finsupp.support, Finset.finite_toSet _, annihilator_anti ?_⟩
+  refine ⟨t.biUnion Finsupp.support, Finset.finite_toSet _, dualAnnihilator_anti ?_⟩
   refine Submodule.span_le.mpr fun q hq ↦ (Finsupp.mem_supported R q).mpr ?_
   exact_mod_cast Finset.subset_biUnion_of_mem Finsupp.support hq
 
 /-- A functional on `J →₀ R` vanishes on the vectors supported in `s` when it vanishes on the basis
 vectors with index in `s`. -/
-theorem mem_annihilator_supported {J : Type*} {s : Set J} {f : DiscreteDual R (J →₀ R)} :
-    f ∈ annihilator (Finsupp.supported R R s) ↔ ∀ j ∈ s, f (.single j 1) = 0 := by
-  rw [Finsupp.supported_eq_span_single, mem_annihilator_span, Set.forall_mem_image]
+theorem mem_dualAnnihilator_supported {J : Type*} {s : Set J} {f : DiscreteDual R (J →₀ R)} :
+    f ∈ dualAnnihilator (Finsupp.supported R R s) ↔ ∀ j ∈ s, f (.single j 1) = 0 := by
+  rw [Finsupp.supported_eq_span_single, mem_dualAnnihilator_span, Set.forall_mem_image]
 
 section Map
 
 variable {Q' Q'' : Type*} [AddCommGroup Q'] [Module R Q'] [AddCommGroup Q''] [Module R Q'']
 
 /-- The continuous linear map `Q'* → Q*` dual to a linear map `Q → Q'`. -/
-noncomputable def map (φ : Q →ₗ[R] Q') : DiscreteDual R Q' →L[R] DiscreteDual R Q where
+noncomputable def dualMap (φ : Q →ₗ[R] Q') : DiscreteDual R Q' →L[R] DiscreteDual R Q where
   toLinearMap := (linearEquiv R Q).symm.toLinearMap ∘ₗ φ.dualMap ∘ₗ (linearEquiv R Q').toLinearMap
   cont := continuous_iff.mpr fun q ↦ isLocallyConstant_apply (φ q)
 
 @[simp]
-theorem map_apply (φ : Q →ₗ[R] Q') (f : DiscreteDual R Q') (q : Q) : map φ f q = f (φ q) := (rfl)
+theorem dualMap_apply (φ : Q →ₗ[R] Q') (f : DiscreteDual R Q') (q : Q) :
+    dualMap φ f q = f (φ q) := (rfl)
 
 @[simp]
-theorem map_id : map (.id : Q →ₗ[R] Q) = .id R _ := by ext; simp
+theorem dualMap_id : dualMap (.id : Q →ₗ[R] Q) = .id R _ := by ext; simp
 
 /-- Restricting a functional on `J →₀ R` to the vectors supported in the range of an injective map
 `b : J' → J`, and extending it by zero on the other basis vectors, changes it by a functional which
 vanishes on the vectors supported in the range of `b`. -/
-theorem map_lcomapDomain_map_lmapDomain_sub_mem_annihilator {J J' : Type*} {b : J' → J}
-    (hb : Function.Injective b) (f : DiscreteDual R (J →₀ R)) :
-    map (Finsupp.lcomapDomain b hb) (map (Finsupp.lmapDomain R R b) f) - f ∈
-      annihilator (Finsupp.supported R R (Set.range b)) := by
-  refine mem_annihilator_supported.mpr ?_
+theorem dualMap_lcomapDomain_dualMap_lmapDomain_sub_mem_dualAnnihilator {J J' : Type*}
+    {b : J' → J} (hb : Function.Injective b) (f : DiscreteDual R (J →₀ R)) :
+    dualMap (Finsupp.lcomapDomain b hb) (dualMap (Finsupp.lmapDomain R R b) f) - f ∈
+      dualAnnihilator (Finsupp.supported R R (Set.range b)) := by
+  refine mem_dualAnnihilator_supported.mpr ?_
   rintro _ ⟨j, rfl⟩
   simp [Finsupp.comapDomain_single]
 
 /-- The isomorphism `Q'* ≃ Q*` dual to a linear equivalence `Q ≃ Q'`. -/
-noncomputable def congr (e : Q ≃ₗ[R] Q') : DiscreteDual R Q' ≃L[R] DiscreteDual R Q :=
-  .ofContinuousLinearMap (map e.toLinearMap) (map e.symm.toLinearMap) (by ext; simp) (by ext; simp)
+noncomputable def dualMapEquiv (e : Q ≃ₗ[R] Q') : DiscreteDual R Q' ≃L[R] DiscreteDual R Q :=
+  .ofContinuousLinearMap (dualMap e.toLinearMap) (dualMap e.symm.toLinearMap) (by ext; simp)
+    (by ext; simp)
 
 @[simp]
-theorem congr_apply (e : Q ≃ₗ[R] Q') (f : DiscreteDual R Q') (q : Q) : congr e f q = f (e q) :=
-  (rfl)
+theorem dualMapEquiv_apply (e : Q ≃ₗ[R] Q') (f : DiscreteDual R Q') (q : Q) :
+    dualMapEquiv e f q = f (e q) := (rfl)
 
 @[simp]
-theorem congr_symm (e : Q ≃ₗ[R] Q') : (congr e).symm = congr e.symm := (rfl)
+theorem dualMapEquiv_symm (e : Q ≃ₗ[R] Q') : (dualMapEquiv e).symm = dualMapEquiv e.symm := (rfl)
 
-theorem map_comp (ψ : Q' →ₗ[R] Q'') (φ : Q →ₗ[R] Q') : map (ψ ∘ₗ φ) = (map φ).comp (map ψ) := by
+theorem dualMap_comp (ψ : Q' →ₗ[R] Q'') (φ : Q →ₗ[R] Q') :
+    dualMap (ψ ∘ₗ φ) = (dualMap φ).comp (dualMap ψ) := by
   ext; simp
 
 end Map
@@ -271,8 +276,8 @@ instance : CompleteSpace (DiscreteDual R Q) := by
 /-- The dual of a direct sum of two discrete modules is the product of the duals. -/
 noncomputable def prodEquiv (Q' : Type*) [AddCommGroup Q'] [Module R Q'] :
     DiscreteDual R (Q × Q') ≃L[R] DiscreteDual R Q × DiscreteDual R Q' :=
-  .ofContinuousLinearMap ((map (.inl R Q Q')).prod (map (.inr R Q Q')))
-    ((map (.fst R Q Q')).coprod (map (.snd R Q Q')))
+  .ofContinuousLinearMap ((dualMap (.inl R Q Q')).prod (dualMap (.inr R Q Q')))
+    ((dualMap (.fst R Q Q')).coprod (dualMap (.snd R Q Q')))
     (by ext <;> simp) (by ext f ⟨q, q'⟩; simp [← map_add])
 
 @[simp]
