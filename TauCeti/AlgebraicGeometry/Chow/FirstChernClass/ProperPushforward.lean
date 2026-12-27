@@ -97,7 +97,7 @@ theorem pullbackCartierFamily_eq_pullback {v : X} {y : Y} (h : f v = y)
   subst h
   obtain rfl : f.closureMap v = ψ :=
     (cancel_mono _).mp (by rw [hψ, Scheme.Hom.closureMap_subschemeι])
-  rfl
+  exact pullbackCartierFamily_apply f E v
 
 /-- Pulling back families of Cartier divisors is functorial: `g^* (f^* E) = (g ≫ f)^* E`. -/
 theorem pullbackCartierFamily_comp {Z : Scheme.{u}} (g : Z ⟶ X) :
