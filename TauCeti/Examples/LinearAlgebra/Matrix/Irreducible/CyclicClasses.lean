@@ -10,11 +10,11 @@ public import Mathlib.LinearAlgebra.Matrix.Notation
 public import Mathlib.LinearAlgebra.Matrix.Permutation
 public import TauCeti.Examples.LinearAlgebra.Matrix.Irreducible.CycleLengths
 public import TauCeti.Examples.LinearAlgebra.Matrix.Irreducible.Period
-public import TauCeti.Examples.LinearAlgebra.Matrix.Irreducible.PeripheralSpectrum
 public import TauCeti.LinearAlgebra.Matrix.Irreducible.CyclicClasses
 import Mathlib.Tactic.FinCases
 import Mathlib.Tactic.LinearCombination
 import TauCeti.LinearAlgebra.Matrix.Irreducible.PositiveEntries
+import TauCeti.Logic.Equiv.Fin.Rotate
 
 /-!
 # Cyclic classes of small matrices
@@ -97,24 +97,48 @@ theorem forall_eq_add_one_cycleMatrix_iff {c : Fin m → ZMod m} :
     rw [ha, ha, natCast_val_eq_add_one_of_cycleMatrix_pos h]
     ring
 
+omit [NeZero m] in
+/-- The `k`-th power of the directed `m`-cycle is the permutation matrix of the `k`-th power of
+the rotation `finRotate m`, since `Matrix.permMatrixHom` is a monoid hom. -/
+theorem cycleMatrix_pow (k : ℕ) : cycleMatrix m ^ k = (finRotate m ^ k).permMatrix ℝ := by
+  have h (σ : Equiv.Perm (Fin m)) : σ.permMatrix ℝ = permMatrixHom (R := ℝ) σ⁻¹ := by simp
+  rw [cycleMatrix, h, h, ← map_pow, inv_pow]
+
 open Fin.CommRing in
 /-- The `k`-th power of the directed `m`-cycle moves each index `k` steps forward. -/
 theorem cycleMatrix_pow_apply (k : ℕ) (i j : Fin m) :
     (cycleMatrix m ^ k) i j = if j = i + k then 1 else 0 := by
-  induction k generalizing j with
-  | zero => simp [Matrix.one_apply, eq_comm]
-  | succ k ih =>
-    simp only [pow_succ, Matrix.mul_apply, ih, cycleMatrix_apply, ite_mul, one_mul, zero_mul,
-      Finset.sum_ite_eq', Finset.mem_univ, ite_true, Nat.cast_succ, add_assoc]
+  simp [cycleMatrix_pow, PEquiv.toMatrix_apply, Fin.ext_iff, Fin.coe_finRotate_pow, Fin.val_add,
+    eq_comm]
 
+omit [NeZero m] in
 /-- The `m`-th power of the directed `m`-cycle is the identity matrix. -/
 theorem cycleMatrix_pow_self : cycleMatrix m ^ m = 1 := by
-  ext i j
-  simp [cycleMatrix_pow_apply, Matrix.one_apply, eq_comm]
+  rw [cycleMatrix_pow, Fin.finRotate_pow_self, permMatrix_one]
 
 /-! ### The 4-cycle with a chord -/
 
-open PeripheralSpectrumExamples
+/-- The 4-cycle `0 → 1 → 2 → 3 → 0` with the extra arrow `0 → 3`. -/
+def chordedCycle : Matrix (Fin 4) (Fin 4) ℝ :=
+  !![0, 1, 0, 1; 0, 0, 1, 0; 0, 0, 0, 1; 1, 0, 0, 0]
+
+/-- The entries of the 4-cycle with the arrow `0 → 3`. -/
+theorem chordedCycle_eq : chordedCycle = !![0, 1, 0, 1; 0, 0, 1, 0; 0, 0, 0, 1; 1, 0, 0, 0] :=
+  (rfl)
+
+/-- The 4-cycle with the arrow `0 → 3` is irreducible. -/
+theorem isIrreducible_chordedCycle : chordedCycle.IsIrreducible :=
+  isIrreducible_of_forall_pos_add_one
+    (fun i j ↦ by fin_cases i <;> fin_cases j <;> simp [chordedCycle])
+    fun i ↦ by fin_cases i <;> simp [chordedCycle]
+
+/-- The 4-cycle with the arrow `0 → 3` has period two. -/
+theorem period_chordedCycle : chordedCycle.period 0 = 2 := by
+  refine Nat.dvd_antisymm (period_dvd_of_pow_apply_pos (k := 2) ?_)
+    (dvd_period_of_forall_eq_add_one isIrreducible_chordedCycle.nonneg (c := ![0, 1, 0, 1])
+      (fun j k ↦ ?_) 0)
+  · simp [chordedCycle, sq, Matrix.mul_apply, Fin.sum_univ_four]
+  · fin_cases j <;> fin_cases k <;> first | exact fun _ ↦ by decide | simp [chordedCycle]
 
 /-- The labelling `(0, 1, 0, 1)` of the 4-cycle with the arrow `0 → 3` by `ZMod 2`. -/
 theorem forall_eq_add_one_chordedCycle :
@@ -220,7 +244,7 @@ first index rules out every cyclic labelling by `ZMod 2`. -/
 theorem dvd_period_loopOnly_and_not_exists_forall_eq_add_one :
     2 ∣ loopOnly.period 1 ∧ ¬∃ c : Fin 2 → ZMod 2, ∀ j k, 0 < loopOnly j k → c k = c j + 1 := by
   refine ⟨period_loopOnly_one ▸ dvd_zero 2, fun ⟨c, hc⟩ ↦ ?_⟩
-  have h := hc 0 0 (by simp [loopOnly])
+  have h := hc 0 0 (by simp [loopOnly_eq])
   exact one_ne_zero (left_eq_add.mp h)
 
 end TauCeti.CyclicClassesExamples

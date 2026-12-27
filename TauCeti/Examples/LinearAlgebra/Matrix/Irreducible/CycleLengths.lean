@@ -74,8 +74,12 @@ theorem isLeast_returnLengths_twoThreeCycles : IsLeast (twoThreeCycles.returnLen
 /-! ### A loop and an index without closed walks -/
 
 /-- The matrix `[[1, 0], [0, 0]]`, with a loop at the first index and no other positive entry. -/
-@[expose] def loopOnly : Matrix (Fin 2) (Fin 2) ℝ :=
+def loopOnly : Matrix (Fin 2) (Fin 2) ℝ :=
   !![1, 0; 0, 0]
+
+/-- The entries of the matrix `[[1, 0], [0, 0]]`. -/
+theorem loopOnly_eq : loopOnly = !![1, 0; 0, 0] :=
+  (rfl)
 
 /-- The matrix `[[1, 0], [0, 0]]` is idempotent. -/
 theorem isIdempotentElem_loopOnly : IsIdempotentElem loopOnly := by
