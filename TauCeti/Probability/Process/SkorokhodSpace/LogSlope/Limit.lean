@@ -8,6 +8,7 @@ module
 public import TauCeti.Probability.Process.SkorokhodSpace.LogSlope
 
 import Mathlib.Analysis.SpecialFunctions.ExpDeriv
+import TauCeti.Topology.EMetricSpace.Basic
 
 
 /-!
@@ -22,7 +23,8 @@ proves that these log-slopes tend to zero.
 `OrderIso.tendsto_symm_apply_of_tendsto_logSlope` show that time changes whose log-slopes tend
 to `0`, and their inverses, converge at every fixed time.
 `OrderIso.tendsto_iSup_Iic_edist_of_tendsto_logSlope` gives uniform convergence to the identity
-on each bounded interval.
+on each bounded interval, and `OrderIso.tendstoLocallyUniformly_of_tendsto_logSlope` states it as
+locally uniform convergence.
 
 ## References
 
@@ -76,6 +78,14 @@ theorem tendsto_iSup_Iic_edist_of_tendsto_logSlope {ι : Type*} {l : Filter ι}
   exact ENNReal.ofReal_le_ofReal (((r i).abs_sub_le_mul_exp_logSlope hi.ne t).trans
     (mul_le_mul_of_nonneg_right (NNReal.coe_le_coe.2 ht)
       (sub_nonneg.2 (Real.one_le_exp ENNReal.toReal_nonneg))))
+
+/-- Time changes whose log-slopes tend to `0` converge to the identity locally uniformly. -/
+theorem tendstoLocallyUniformly_of_tendsto_logSlope {ι : Type*} {l : Filter ι}
+    {r : ι → ℝ≥0 ≃o ℝ≥0} (hr : Tendsto (fun i ↦ (r i).logSlope) l (𝓝 0)) :
+    TendstoLocallyUniformly (fun i ↦ ⇑(r i)) id l :=
+  tendstoLocallyUniformly_of_forall_exists_nhds fun t ↦ ⟨Iic (t + 1), Iic_mem_nhds (lt_add_one t),
+    TauCeti.tendstoUniformlyOn_iff_tendsto_iSup_edist.2
+      (tendsto_iSup_Iic_edist_of_tendsto_logSlope hr _)⟩
 
 private theorem secant_bounds_of_logSlope_le_toReal {l : ℝ≥0 ≃o ℝ≥0} {c : ℝ≥0∞}
     (hc : c ≠ ∞) (hl : l.logSlope ≤ c) {s t : ℝ≥0} (hst : s < t) :
