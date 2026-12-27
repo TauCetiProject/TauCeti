@@ -11,6 +11,7 @@ public import TauCeti.Probability.Approximation.Poisson.ChenStein
 public import TauCeti.Probability.Distributions.PoissonBinomial.Basic
 import Mathlib.Probability.Independence.Integration
 import TauCeti.MeasureTheory.Function.ConditionalExpectation
+import TauCeti.MeasureTheory.Integral.Bool
 import TauCeti.Probability.Distributions.PoissonBinomial.Count
 
 /-!

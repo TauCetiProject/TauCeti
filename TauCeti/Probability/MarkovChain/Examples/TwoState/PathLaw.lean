@@ -9,7 +9,6 @@ public import Mathlib.MeasureTheory.Function.ConditionalExpectation.Basic
 public import TauCeti.Probability.MarkovChain.Examples.TwoState
 public import TauCeti.Probability.Process.PathLaw.Filtration
 import TauCeti.MeasureTheory.Integral.Bool
-import TauCeti.Probability.Approximation.Poisson.ChenStein
 import TauCeti.Probability.MarkovChain.MarkovProperty
 
 /-!
@@ -17,15 +16,18 @@ import TauCeti.Probability.MarkovChain.MarkovProperty
 
 Let `x₀, x₁, …` be the chain on `{false, true}` that moves from `false` to `true` with probability
 `a` and back with probability `b`, and let `pᵢ` be the probability that `xᵢ` is `true`. This file
-computes `pᵢ` and the probability of two consecutive visits to `true`, and shows that the centred
+computes `pᵢ` and the probability of visits to `true` at two given times, and shows that the centred
 indicators `xᵢ - pᵢ` are contracted by conditioning on the past: given the history up to time `j`,
 the mean of `xⱼ₊ᵣ - pⱼ₊ᵣ` is `(1 - a - b) ^ r * (xⱼ - pⱼ)`.
 
 ## Main statements
 
 * `MeasureTheory.Measure.markovChainLaw_twoStateChain_real_eval_true`: the value of `pᵢ`.
-* `MeasureTheory.Measure.markovChainLaw_twoStateChain_real_eval_and_eval_succ`: the probability of
-  visits to `true` at times `i` and `i + 1` is `pᵢ * (1 - b)`.
+* `MeasureTheory.Measure.markovChainLaw_twoStateChain_real_eval_and_eval_add`: the probability of
+  visits to `true` at times `i` and `i + k` is `pᵢ` times the probability of `true` after `k` steps
+  from `true`.
+* `MeasureTheory.Measure.markovChainLaw_twoStateChain_real_eval_and_eval_succ`: the case `k = 1`,
+  where the second factor is `1 - b`.
 * `MeasureTheory.Measure.condExp_eval_sub_markovChainLaw_twoStateChain`: the conditional mean of a
   centred indicator given the history.
 * `MeasureTheory.Measure.integral_abs_eval_sub_markovChainLaw_twoStateChain`,
@@ -52,19 +54,27 @@ private theorem measureReal_eval_eq_true (i : ℕ) :
       ((twoStateChain a b ^ i) ∘ₘ ν).real {true} := by
   rw [measureReal_def, Measure.markovChainLaw_setOf_apply_eq_comp, measureReal_def]
 
-/-- Two consecutive successes: the chain is at `true` at time `i` and stays there. -/
-theorem _root_.MeasureTheory.Measure.markovChainLaw_twoStateChain_real_eval_and_eval_succ (i : ℕ) :
-    (markovChainLaw ν (twoStateChain a b)).real {ω | ω i = true ∧ ω (i + 1) = true} =
-      (markovChainLaw ν (twoStateChain a b)).real {ω | ω i = true} * (1 - b) := by
+/-- Two successes at distance `k`: the chain is at `true` at time `i` and again `k` steps later. -/
+theorem _root_.MeasureTheory.Measure.markovChainLaw_twoStateChain_real_eval_and_eval_add
+    (i k : ℕ) :
+    (markovChainLaw ν (twoStateChain a b)).real {ω | ω i = true ∧ ω (i + k) = true} =
+      (markovChainLaw ν (twoStateChain a b)).real {ω | ω i = true} *
+        (a / (a + b) + (1 - a - b) ^ k * (1 - a / (a + b))) := by
   have hB : MeasurableSet[Filtration.piLE i] {ω : ℕ → Bool | ω i = true} := by
     simpa only [Set.preimage, Set.mem_singleton_iff] using
       Filtration.adapted_piLE (X := fun _ : ℕ ↦ Bool) i (measurableSet_singleton true)
   have h := Measure.markovChainLaw_inter_preimage_eval_add_of_const ν (twoStateChain a b)
-    (k := 1) (a := true) hB (fun _ hω ↦ hω) (measurableSet_singleton true)
-  rw [pow_one] at h
-  rw [← twoStateChain_true_real_true a b, measureReal_def, measureReal_def, measureReal_def,
+    (k := k) (a := true) hB (fun _ hω ↦ hω) (measurableSet_singleton true)
+  rw [← twoStateChain_pow_true_real_true a b k, measureReal_def, measureReal_def, measureReal_def,
     ← ENNReal.toReal_mul, ← h]
   simp only [Set.ofPred_and, Set.preimage, Set.mem_singleton_iff]
+
+/-- Two consecutive successes: the chain is at `true` at time `i` and stays there. -/
+theorem _root_.MeasureTheory.Measure.markovChainLaw_twoStateChain_real_eval_and_eval_succ (i : ℕ) :
+    (markovChainLaw ν (twoStateChain a b)).real {ω | ω i = true ∧ ω (i + 1) = true} =
+      (markovChainLaw ν (twoStateChain a b)).real {ω | ω i = true} * (1 - b) := by
+  rw [Measure.markovChainLaw_twoStateChain_real_eval_and_eval_add,
+    ← twoStateChain_pow_true_real_true, pow_one, twoStateChain_true_real_true]
 
 variable [IsProbabilityMeasure ν]
 
@@ -79,10 +89,8 @@ theorem _root_.MeasureTheory.Measure.integral_abs_eval_sub_markovChainLaw_twoSta
     ∫ ω, |((ω i).toNat : ℝ) - (markovChainLaw ν (twoStateChain a b)).real {ω | ω i = true}|
         ∂markovChainLaw ν (twoStateChain a b) =
       2 * ((markovChainLaw ν (twoStateChain a b)).real {ω | ω i = true} *
-        (1 - (markovChainLaw ν (twoStateChain a b)).real {ω | ω i = true})) := by
-  rw [measureReal_eval_eq_true, ← integral_abs_toNat_sub_measureReal_true,
-    ← Measure.markovChainLaw_map_eval,
-    integral_map (measurable_pi_apply i).aemeasurable (measurable_of_finite _).aestronglyMeasurable]
+        (1 - (markovChainLaw ν (twoStateChain a b)).real {ω | ω i = true})) :=
+  (measurable_pi_apply i).aemeasurable.integral_abs_toNat_sub_measureReal
 
 /-- Given the history up to time `j`, the centred indicator at time `j + r` has conditional mean
 `(1 - a - b) ^ r` times the centred indicator at time `j`. -/

@@ -11,7 +11,6 @@ public import TauCeti.Probability.Process.MarkovChain
 import TauCeti.MeasureTheory.Function.ConditionalExpectation
 import TauCeti.MeasureTheory.Function.ConditionalExpectation.MeasurePreserving
 import TauCeti.MeasureTheory.Integral.Bool
-import TauCeti.Probability.Distributions.Poisson.Basic
 import TauCeti.Probability.MarkovChain.Examples.TwoState.Mixing
 import TauCeti.Probability.MarkovChain.Examples.TwoState.PathLaw
 import TauCeti.Probability.MarkovChain.Mixing.PastFuture
@@ -266,21 +265,11 @@ theorem _root_.MeasureTheory.Measure.tvDist_occurrences_le_of_twoStateChain
           ∑ i ∈ Finset.univ.filter fun i : Fin n ↦ (i : ℕ) + m + 1 < n,
             ξ.real {x | x i = true} * (1 - ξ.real {x | x i = true}))) := by
   have := isProbabilityMeasure_of_eq_map ν a b hξ
-  rcases eq_zero_or_pos (intensity ξ) with h0 | hr
-  · -- at intensity `0` both laws are the point mass at `0`
-    rw [map_occurrences_eq_dirac_zero h0, h0, poissonMeasure_zero, tvDist_self,
-      NNReal.coe_zero, div_zero, zero_mul, zero_add]
-    have hs := Finset.sum_nonneg (s := Finset.univ.filter fun i : Fin n ↦ (i : ℕ) + m + 1 < n)
-      (f := fun i ↦ ξ.real {x | x i = true} * (1 - ξ.real {x | x i = true})) fun i _ ↦
-        mul_nonneg measureReal_nonneg (sub_nonneg.2 measureReal_le_one)
-    positivity
-  refine tvDist_poissonMeasure_le_of_integral_stein_le _ hr fun A ↦ ?_
-  rw [integral_map (measurable_of_finite _).aemeasurable
-    (measurable_of_countable _).aestronglyMeasurable]
-  refine (le_abs_self _).trans ((abs_integral_stein_le_of_neighbourhoods ξ
-    (fun i ↦ Finset.univ.filter fun j : Fin n ↦ (j : ℕ) ≤ (i : ℕ) + m ∧ (i : ℕ) ≤ (j : ℕ) + m)
-    (fun i ↦ by simp) (abs_poissonSteinSolution_sub_le (intensity ξ) A)
-    fun k ↦ abs_poissonSteinSolution_le (intensity ξ) A (k + 1)).trans ?_)
+  refine tvDist_le_of_integral_stein_le ξ fun A ↦ (le_abs_self _).trans
+    ((abs_integral_stein_le_of_neighbourhoods ξ
+      (fun i ↦ Finset.univ.filter fun j : Fin n ↦ (j : ℕ) ≤ (i : ℕ) + m ∧ (i : ℕ) ≤ (j : ℕ) + m)
+      (fun i ↦ by simp) (abs_poissonSteinSolution_sub_le (intensity ξ) A)
+      fun k ↦ abs_poissonSteinSolution_le (intensity ξ) A (k + 1)).trans ?_)
   exact add_le_add_right (mul_le_mul_of_nonneg_left
     (Measure.sum_integral_abs_condExp_sub_le_of_twoStateChain ν a b hξ m) (by positivity)) _
 
