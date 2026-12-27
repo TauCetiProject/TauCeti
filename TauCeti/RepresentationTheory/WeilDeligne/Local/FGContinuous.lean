@@ -11,6 +11,7 @@ public import TauCeti.Topology.Algebra.Module.FGContinuous.Basic
 import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.Adjoint.NilpotentCone.FGContinuous
 import TauCeti.NumberTheory.ClassFieldTheory.WeilGroup.FiniteWildRamification
 import TauCeti.NumberTheory.Padics.FGContinuous
+import TauCeti.Topology.Algebra.Group.OpenSubgroup.Basic
 import TauCeti.Topology.Algebra.Module.FGContinuous.Compacts
 
 /-!
@@ -136,19 +137,17 @@ theorem exists_hasExpMonodromy_of_forall_fgContinuous {β : Q →* MulAut (WithC
   simp only [← inertiaTameCoordinate_eq_one_iff hℓ T] at hJ
   obtain ⟨τ, hτ, ht, F, q, hq, hF⟩ := exists_mul_eq_pow_mul_of_openSubgroup_inertia hℓ T
     (η := (η : WeilGroup K →* Q)) fun σ hσ ↦ (hJ σ hσ).2
-  have : CompactSpace J := isCompact_iff_compactSpace.1 J.isClosed.isCompact
-  -- The restriction of `c` to `J` is a homomorphism.
+  -- The restriction of `c` to `J` is a homomorphism `f`, with the values of `c` by definition.
   let f : J →* WithConv (H →ₐ[k] Λ) := MonoidHom.mk' (fun σ ↦ c (inertiaToWeil K σ))
     fun σ σ' ↦ by simp [c.apply_mul, (hJ σ σ.property).1]
   obtain ⟨N, hN, U, hU⟩ :=
     exists_openSubgroup_forall_eq_nilpotentConeExp_smul_of_mul_eq_pow_mul (f := f) (g₀ := ⟨τ, hτ⟩)
       (t := (inertiaTameCoordinate K hℓ T).comp ⟨J.toSubgroup.subtype, continuous_subtypeVal⟩)
       (fun h ↦ (hc h).comp continuous_subtypeVal)
-      (fun σ hσ ↦ (hJ σ σ.property).2 (MonoidHom.mem_ker.1 hσ)) ht hq.ne' hF
-  refine ⟨N, (hasExpMonodromy_weilTameCoordinate_iff hℓ T hΦ).2
-    ⟨hN, ⟨U.toSubgroup.map J.toSubgroup.subtype, J.isOpen.isOpenMap_subtypeVal _ U.isOpen⟩, ?_⟩⟩
-  rintro _ ⟨σ, hσ, rfl⟩
-  exact hU σ hσ
+      (fun σ hσ ↦ MonoidHom.mem_ker.2 ((hJ σ σ.property).2 (MonoidHom.mem_ker.1 hσ))) ht hq.ne' hF
+  exact ⟨N, (hasExpMonodromy_weilTameCoordinate_iff hℓ T hΦ).2
+    ⟨hN, (J.toSubgroup.subtype.exists_openSubgroup_forall_iff continuous_subtypeVal
+      J.isOpen.isOpenMap_subtypeVal).2 ⟨U, hU⟩⟩⟩
 
 /-- **A crossed cocycle has exponential monodromy exactly when it is continuous on inertia.** Let
 `G` be an affine group of finite type over a field `k` of characteristic zero, on which the Weil

@@ -125,8 +125,7 @@ theorem exists_openSubgroup_forall_eq_nilpotentConeExp_smul_of_mul_eq_pow_mul
         f g = nilpotentConeExp (algebraMap ℚ_[p] Λ (t g).toAdd • N)
           (smul_mem_nilpotentConePoints _ hN) := by
   obtain ⟨m, hm, z, hz, hzm⟩ := exists_nilpotentConeExp_eq_pow hq hF
-  have htm : t (g₀ ^ m) ≠ 1 := fun h ↦ hg₀ <| Multiplicative.toAdd.injective <| by
-    simpa [hm] using congrArg Multiplicative.toAdd h
+  have htm : t (g₀ ^ m) ≠ 1 := by simpa [hm] using hg₀
   have hu : IsUnit (algebraMap ℚ_[p] Λ (t (g₀ ^ m)).toAdd) :=
     (IsUnit.mk0 _ (PadicInt.coe_ne_zero.2 fun h ↦ htm (Multiplicative.toAdd.injective h))).map _
   -- `N` is the logarithm of `f g₀ ^ m`, divided by `t (g₀ ^ m)`.

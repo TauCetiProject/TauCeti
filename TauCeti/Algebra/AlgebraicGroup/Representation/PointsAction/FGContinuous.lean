@@ -49,11 +49,14 @@ open scoped TensorProduct
 
 namespace TauCeti.Comodule
 
+-- The actions of `k` and `R` on a commutative algebra over both of them commute.
+attribute [local instance] SMulCommClass.of_commMonoid
+
 section Family
 
 variable {R S k H V A : Type*} [CommSemiring R] [TopologicalSpace R] [TopologicalSpace S]
   [CommSemiring k] [Semiring H] [Algebra k H] [AddCommMonoid V] [Module k V] [CommSemiring A]
-  [Algebra k A] [Algebra R A] [SMulCommClass k R A] {g : S → H →ₐ[k] A}
+  [Algebra k A] [Algebra R A] {g : S → H →ₐ[k] A}
 
 /-- The values of a regular one-cochain at a continuous family of points depend FG-continuously on
 the point. -/
@@ -91,7 +94,6 @@ theorem isSmooth_pointsRepresentation_comp (hI : IsAdic I) (hIj : I ≤ Ring.jac
     (hP : HasUnitProOrder R P) {φ : P →* WithConv (H →ₐ[k] A)}
     (hφ : ∀ h, FGContinuous R fun x ↦ (φ x).ofConv h) :
     Representation.IsSmooth ((pointsRepresentation V).comp φ : Representation A P (A ⊗[k] V)) :=
-  have : SMulCommClass k R A := .of_commMonoid k R A
   Representation.isSmooth_of_forall_fgContinuous hI hIj hP fun z ↦ by
     simpa using fgContinuous_endOfPoint hφ z
 

@@ -288,7 +288,7 @@ theorem hasUnitProOrder_ker_inertiaPadicTameCharacter [Fact ℓ.Prime]
     refine QuotientGroup.eq.2 (Subgroup.mem_map_of_mem (QuotientGroup.mk' N.toSubgroup)
       (x := (τ ^ ℓ)⁻¹ * σ) (hker ▸ MonoidHom.mem_ker.2 ?_))
     rw [map_mul, map_inv, map_pow, inv_mul_eq_one]
-    exact h
+    simpa using h
   -- So an element of order `ℓ` would be in `W`, whose elements have `p`-power order.
   have hx : ¬ ℓ ∣ Nat.card (D ⧸ N.toSubgroup) := fun hdvd ↦ by
     obtain ⟨x, hx⟩ := exists_prime_orderOf_dvd_card' ℓ hdvd

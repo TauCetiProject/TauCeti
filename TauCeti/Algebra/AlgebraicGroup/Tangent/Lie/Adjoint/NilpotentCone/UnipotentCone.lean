@@ -113,20 +113,18 @@ theorem exists_nilpotentConeExp_eq_pow [Algebra.FiniteType k H] {u F : WithConv 
   obtain ⟨d, hd, hdu⟩ := HopfAlgebra.exists_expValuePoint_eq (u ^ m) hum
   obtain ⟨z, rfl⟩ :=
     (Derivation.tangentScalarExtensionEquiv (R := k) (A := H) (B := A)).surjective d
-  have hFm : F * u ^ m * F⁻¹ = (u ^ m) ^ q := by
+  have hFm : F * u ^ m = (u ^ m) ^ q * F := by
     have h' : SemiconjBy F u (u ^ q) := h
-    rw [mul_inv_eq_iff_eq_mul, (h'.pow_right m).eq, pow_right_comm]
-  -- The logarithm of `u ^ m` is an eigenvector of `Ad F` for `q`, by injectivity of `exp`.
+    rw [(h'.pow_right m).eq, pow_right_comm]
+  -- The logarithm of `u ^ m` is an eigenvector of `Ad F` for `q`.
   have hz : Comodule.endOfPoint 𝔤 F.ofConv z = (q : A) • z := by
     refine (Derivation.tangentScalarExtensionEquiv (R := k) (A := H) (B := A)).injective ?_
     rw [← Derivation.adDerivation_pointsMulEquiv_symm_tangentScalarExtensionEquiv, map_smul,
       Nat.cast_smul_eq_nsmul]
-    refine (Bialgebra.expValuePoint_inj ?_ ?_).1 ?_
-    · rw [tangentBaseChangeLieEquiv_adDerivation]
-      exact BialgHom.exists_iterate_leftInvariantDerivation_derivationComp_eq_zero _ _ hd
-    · rw [map_nsmul]
-      exact Bialgebra.exists_iterate_leftInvariantDerivation_nsmul_eq_zero hd q
-    · rw [Bialgebra.expValuePoint_adDerivation hd, Bialgebra.expValuePoint_nsmul hd, hdu, hFm]
+    refine EquivLike.injective tangentBaseChangeLieEquiv ?_
+    rw [tangentBaseChangeLieEquiv_adDerivation, map_nsmul]
+    simpa using (derivationComp_derivationComp_eq_nsmul_iff (θ := .id A _) (F := e F) hd).2 (by
+      simpa [← Bialgebra.baseChangePointsMulEquiv_expValuePoint hd, hdu] using congrArg e hFm)
   -- Since `q ^ n - 1` is invertible in `A` for `n > 0`, an eigenvector for `q` is in the cone.
   have hzc : z ∈ nilpotentConePoints k H A := by
     refine mem_nilpotentConePoints_of_endOfPoint_eq_smul hz fun n hn ↦ ?_

@@ -280,7 +280,7 @@ theorem exists_mul_eq_pow_mul_of_openSubgroup_inertia {Q G : Type*} [Group Q] [F
       (J.isOpen.preimage (ContinuousAut.continuous_mulAut_conjNormal (weilToAbsolute K (Φ ^ m)))))
   obtain ⟨τ, hτσ⟩ : ∃ τ, τ = σ ^ m := ⟨_, rfl⟩
   have hτ : τ ∈ J := hτσ ▸ pow_mem hσ.1 m
-  have hκσ : κ σ ∈ J := hσ.2
+  have hκσ : κ σ ∈ J := Subgroup.mem_comap.1 hσ.2
   have hκτ : κ τ ∈ J := by simpa only [hτσ, map_pow] using pow_mem hκσ m
   have hβτ : β (η (inertiaToWeil K τ)) = 1 := by rw [hτσ, map_pow, hβ]
   have hβκτ : β (η (inertiaToWeil K (κ τ))) = 1 := by rw [hτσ, map_pow, map_pow, hβ]
