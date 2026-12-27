@@ -201,6 +201,26 @@ theorem inner_gradient_singleLayerPotential_eq (hΩ : Ω.IsC2Domain)
       (hvec.const_inner n), doubleLayerPotential_def]
   ring
 
+/-- **The adjoint double-layer operator through Kress's kernel.** On a `C²` domain with compact
+frontier, for a density `φ` essentially bounded on the boundary and a point `x` at which the
+integrand below is integrable,
+`K' φ x = ∫ ⟪ν y - ν x, G(x - y)⟫ φ y dσ(y) - D φ x`, where `G = TauCeti.divergenceKernel volume`.
+This is the boundary counterpart of `inner_gradient_singleLayerPotential_eq` for `n = ν x`. -/
+private theorem adjointDoubleLayer_eq_integral_inner_sub_sub_doubleLayerPotential
+    (hΩ : Ω.IsC2Domain) (hc : IsCompact (frontier Ω)) (hφ : MemLp φ ∞ (boundaryMeasure Ω))
+    (hint : Integrable (fun y ↦ ⟪Ω.outerUnitNormal y - Ω.outerUnitNormal x,
+      divergenceKernel volume (x - y)⟫ * φ y) (boundaryMeasure Ω)) :
+    adjointDoubleLayer (boundaryMeasure Ω) Ω.outerUnitNormal φ x =
+      (∫ y, ⟪Ω.outerUnitNormal y - Ω.outerUnitNormal x, divergenceKernel volume (x - y)⟫ * φ y
+        ∂boundaryMeasure Ω) - doubleLayerPotential (boundaryMeasure Ω) Ω.outerUnitNormal φ x := by
+  rw [doubleLayerPotential_def, ← integral_sub hint (hΩ.integrable_doubleLayerKernel_mul hc hφ x),
+    adjointDoubleLayer_def]
+  congr 1
+  ext y
+  rw [doubleLayerKernel_def, doubleLayerKernel_def, ← neg_sub x y, divergenceKernel_neg,
+    inner_sub_left, inner_neg_right]
+  ring
+
 /-- **The jump relation of the normal derivative of the single-layer potential of a bounded
 density.** Let `Ω` be a bounded `C²` domain in the plane or in space and let `φ` be essentially
 bounded on its boundary. At a boundary point `x` at which `φ` is continuous along the boundary, the
@@ -227,16 +247,7 @@ theorem tendsto_normalDerivative_singleLayerPotential_of_memLp_top (hΩ : Ω.IsC
   set W : ℝ → ℝ := fun t ↦ ∫ y, ⟪Ω.outerUnitNormal y - n,
     divergenceKernel volume (x + t • n - y)⟫ * φ y ∂boundaryMeasure Ω
   -- At the boundary point, `W 0 = D φ x + K' φ x`.
-  have hK' : adjointDoubleLayer (boundaryMeasure Ω) Ω.outerUnitNormal φ x =
-      (∫ y, ⟪Ω.outerUnitNormal y - n, divergenceKernel volume (x - y)⟫ * φ y
-        ∂boundaryMeasure Ω) - doubleLayerPotential (boundaryMeasure Ω) Ω.outerUnitNormal φ x := by
-    rw [doubleLayerPotential_def, ← integral_sub hWint0
-      (hΩ.integrable_doubleLayerKernel_mul hc hφ x), adjointDoubleLayer_def]
-    congr 1
-    ext y
-    rw [doubleLayerKernel_def, doubleLayerKernel_def, ← neg_sub x y, divergenceKernel_neg,
-      inner_sub_left, inner_neg_right]
-    ring
+  have hK' := hΩ.adjointDoubleLayer_eq_integral_inner_sub_sub_doubleLayerPotential hc hφ hWint0
   -- Off the boundary, on the normal, the normal derivative is `W t - D φ (x + t n)`.
   have hgrad (t : ℝ) (ht : x + t • n ∉ frontier Ω) :
       ⟪n, gradient (singleLayerPotential (boundaryMeasure Ω) φ) (x + t • n)⟫ =
