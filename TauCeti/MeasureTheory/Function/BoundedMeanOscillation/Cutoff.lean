@@ -77,11 +77,12 @@ variable {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [MeasurableSpa
   [FiniteDimensional ℝ E] {μ : Measure E} [μ.IsAddHaarMeasure] [NormedAddCommGroup F]
   [NormedSpace ℝ F] [CompleteSpace F]
 
+omit [CompleteSpace F] in
 /-- **Averages over a small ball and a large ball.** If `0 < s ≤ R` and `dist c x₀ < 2 R`, the
 averages of `b` over `B(c, s)` and over `B(x₀, R)` differ by at most a multiple of
 `log (R / s) η_b(8 R)`; multiplied by `s`, this is at most `5 · 8ⁿ R η_b(8 R)`. -/
 private theorem ofReal_mul_enorm_setAverage_ball_sub_le {b : E → F}
-    (hb : AEStronglyMeasurable b μ) {c x₀ : E} {s R : ℝ} (hs : 0 < s) (hsR : s ≤ R)
+    {c x₀ : E} {s R : ℝ} (hs : 0 < s) (hsR : s ≤ R)
     (hc : dist c x₀ < 2 * R) :
     ENNReal.ofReal s * ‖(⨍ y in ball c s, b y ∂μ) - ⨍ y in ball x₀ R, b y ∂μ‖ₑ ≤
       5 * 8 ^ Module.finrank ℝ E * ENNReal.ofReal R * vmoModulus b μ (8 * R) := by
@@ -97,13 +98,13 @@ private theorem ofReal_mul_enorm_setAverage_ball_sub_le {b : E → F}
   have hchain : ‖(⨍ y in ball c s, b y ∂μ) - ⨍ y in ball c (2 ^ (j + 1) * s), b y ∂μ‖ₑ ≤
       (j + 1) * 2 ^ n * η := by
     rw [eNorm_sub_rev]
-    refine (enorm_setAverage_ball_sub_setAverage_ball_le_vmoModulus hb c hs (j + 1)).trans ?_
+    refine (enorm_setAverage_ball_sub_setAverage_ball_le_vmoModulus c s (j + 1)).trans ?_
     push_cast
     gcongr
     exact monotone_vmoModulus b μ hρ8
   have hbig : ‖(⨍ y in ball c (2 ^ (j + 1) * s), b y ∂μ) - ⨍ y in ball x₀ R, b y ∂μ‖ₑ ≤
       8 ^ n * η := by
-    refine (enorm_setAverage_ball_sub_setAverage_ball_le_of_subset hb (hs.trans_le hsR)
+    refine (enorm_setAverage_ball_sub_setAverage_ball_le_of_subset (hs.trans_le hsR)
       (ball_subset_ball' (by rw [dist_comm]; linarith)) hρ8).trans ?_
     rw [ENNReal.ofReal_ofNat]
     gcongr
@@ -179,7 +180,7 @@ private theorem setLAverage_enorm_smul_sub_le_of_le
 /-- The mean oscillation of `ψ • (b - b_{B(x₀, R)})` on a ball `B(c, s)` of radius `0 < s < R`. -/
 private theorem setLAverage_enorm_smul_sub_le_of_lt
     (hint : Integrable (fun x => ψ x • (b x - ⨍ y in ball x₀ R, b y ∂μ)) μ)
-    (hb : AEStronglyMeasurable b μ) (hψ : LipschitzWith K ψ) (hψL : ∀ x, ‖ψ x‖ₑ ≤ L)
+    (hψ : LipschitzWith K ψ) (hψL : ∀ x, ‖ψ x‖ₑ ≤ L)
     (hψ0 : ∀ x, R ≤ dist x x₀ → ψ x = 0) (hs : 0 < s) (hsR : s < R) :
     ⨍⁻ x in ball c s, ‖ψ x • (b x - ⨍ y in ball x₀ R, b y ∂μ) -
         ⨍ z in ball c s, ψ z • (b z - ⨍ y in ball x₀ R, b y ∂μ) ∂μ‖ₑ ∂μ ≤
@@ -222,7 +223,7 @@ private theorem setLAverage_enorm_smul_sub_le_of_lt
         rw [mul_assoc (K : ℝ≥0∞)]
         exact add_le_add (mul_le_mul' le_rfl
           (setLAverage_enorm_sub_setAverage_le_vmoModulus b μ c (by linarith)))
-          (mul_le_mul' le_rfl (ofReal_mul_enorm_setAverage_ball_sub_le hb hs hsR.le hnear))
+          (mul_le_mul' le_rfl (ofReal_mul_enorm_setAverage_ball_sub_le hs hsR.le hnear))
     _ = (L + 5 * 8 ^ Module.finrank ℝ E * K * ENNReal.ofReal R) * vmoModulus b μ (8 * R) := by
         ring
 
@@ -252,7 +253,7 @@ theorem bmoSeminorm_smul_sub_setAverage_le (hb : LocallyIntegrable b μ) (hψ : 
   · refine (setLAverage_enorm_smul_sub_le_of_le hint hψL' hψ0 hRs).trans ?_
     gcongr 2 * ?_
     exact mul_le_mul' le_self_add (monotone_vmoModulus b μ (by linarith))
-  · exact setLAverage_enorm_smul_sub_le_of_lt hint hb.aestronglyMeasurable hψ hψL' hψ0 hs hsR
+  · exact setLAverage_enorm_smul_sub_le_of_lt hint hψ hψL' hψ0 hs hsR
 
 /-- The ramp from `1` on `B(x₀, r)` to `0` off `B(x₀, 2 r)`. -/
 private noncomputable def ballRamp (x₀ : E) (r : ℝ) (y : E) : ℝ :=

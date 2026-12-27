@@ -1,0 +1,107 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Combinatorics.SimpleGraph.LapMatrix.Eigenvalues
+import TauCeti.Analysis.Matrix.Eigenvalues.Basic
+import TauCeti.Combinatorics.SimpleGraph.AdjMatrix.Irreducible
+import TauCeti.Combinatorics.SimpleGraph.Bipartite.Basic
+import TauCeti.Data.Matrix.DotProduct
+import TauCeti.LinearAlgebra.Matrix.PerronFrobenius.Irreducible
+
+/-!
+# The largest Laplacian and signless Laplacian eigenvalues
+
+For a finite simple graph `G` with Laplacian `L` and signless Laplacian `Q`, the largest
+Laplacian eigenvalue `ν₁` is at most the largest signless Laplacian eigenvalue `q₁`. For a
+connected graph equality holds exactly when the graph is bipartite. Without connectivity the
+equality case fails: the disjoint union of the `4`-cycle and the triangle has `ν₁ = q₁ = 4` and is
+not bipartite.
+
+The comparison rests on the quadratic forms `uᵀ L u = ∑_{xy ∈ E} (u_x - u_y)²` and
+`|u|ᵀ Q |u| = ∑_{xy ∈ E} (|u_x| + |u_y|)²`, whose difference is a sum of nonnegative edge terms
+that vanish exactly on the edges with `u_x u_y ≤ 0`. For a unit eigenvector `u` of `L` for `ν₁`
+this gives `ν₁ ≤ |u|ᵀ Q |u| ≤ q₁`. If `G` is connected and `ν₁ = q₁`, then `|u|` is an
+eigenvector of the irreducible nonnegative matrix `Q`, so it is strictly positive by the
+Perron–Frobenius theorem, and the sign of `u` is a proper `2`-colouring. Conversely, for a
+bipartite graph `L` and `Q` have the same sorted eigenvalues
+(`SimpleGraph.IsBipartite.lapEigenvalues_eq_signlessLapEigenvalues`).
+
+## Main results
+
+* `SimpleGraph.largestLapEigenvalue_le_signlessLapEigenvalues`: `ν₁ ≤ q₁`, with equality for a
+  connected graph if and only if it is bipartite.
+
+## References
+
+* A. E. Brouwer and W. H. Haemers, *Spectra of Graphs*, Springer Universitext (2012),
+  Proposition 3.9.1(i), p. 50.
+-/
+
+public section
+
+open Finset Matrix
+
+namespace SimpleGraph
+
+variable {V : Type*} [Fintype V] [DecidableEq V] (G : SimpleGraph V) [DecidableRel G.Adj]
+
+variable {G} in
+/-- A connected graph is bipartite if it carries a nonzero vector `u` with `u_x u_y ≤ 0` along
+every edge whose entrywise absolute value is an eigenvector of `Q`: by the Perron–Frobenius
+theorem `|u|` is strictly positive, so the sign of `u` is a proper `2`-colouring. -/
+private theorem isBipartite_of_signlessLapMatrix_mulVec_abs_eq_smul (hG : G.Connected)
+    {u : V → ℝ} (hu0 : u ≠ 0) {μ : ℝ} (hQ : G.signlessLapMatrix ℝ *ᵥ |u| = μ • |u|)
+    (hedge : ∀ ⦃x y⦄, G.Adj x y → u x * u y ≤ 0) : G.IsBipartite := by
+  rcases subsingleton_or_nontrivial V with hV | hV
+  · exact ⟨Coloring.mk (fun _ ↦ 0) fun {a b} hab ↦ (hab.ne (Subsingleton.elim a b)).elim⟩
+  -- `Q` is irreducible, so its nonnegative eigenvector `|u|` is strictly positive.
+  have hirr : (G.signlessLapMatrix ℝ).IsIrreducible :=
+    (isIrreducible_adjMatrix_iff.2 hG).mono G.signlessLapMatrix_apply_nonneg fun i j h ↦ by
+      have hij : i ≠ j := by rintro rfl; simp at h
+      rwa [signlessLapMatrix_apply_of_ne _ hij]
+  have hne (x : V) : u x ≠ 0 := by
+    simpa using (hirr.pos_of_mulVec_eq_smul (abs_nonneg u)
+      (fun h ↦ hu0 (funext fun x ↦ by simpa using congrFun h x)) hQ x).ne'
+  refine isBipartite_of_forall_adj_pos_iff_neg hne fun a b hab ↦ ?_
+  have h := (hedge hab).lt_of_ne (mul_ne_zero (hne a) (hne b))
+  exact ⟨fun ha ↦ (pos_iff_neg_of_mul_neg h).1 ha, fun hb ↦ (pos_iff_neg_of_mul_neg h).2 hb⟩
+
+/-- **Comparison with the signless Laplacian.** The largest Laplacian eigenvalue `ν₁` is at most
+the largest signless Laplacian eigenvalue `q₁`; for a connected graph, `ν₁ = q₁` if and only if
+the graph is bipartite. -/
+theorem largestLapEigenvalue_le_signlessLapEigenvalues [Nonempty V] :
+    G.largestLapEigenvalue ≤ G.signlessLapEigenvalues ⟨0, Fintype.card_pos⟩ ∧
+    (G.Connected → (G.largestLapEigenvalue = G.signlessLapEigenvalues ⟨0, Fintype.card_pos⟩ ↔
+      G.IsBipartite)) := by
+  obtain ⟨u, hu0, hu⟩ :=
+    G.exists_lapMatrix_mulVec_eq_lapEigenvalues_smul ⟨0, Fintype.card_pos⟩
+  rw [← largestLapEigenvalue_def] at hu
+  have hform : u ⬝ᵥ (G.lapMatrix ℝ *ᵥ u) = G.largestLapEigenvalue * (u ⬝ᵥ u) := by
+    rw [hu, dotProduct_smul, smul_eq_mul]
+  have habs : |u| ⬝ᵥ |u| = u ⬝ᵥ u := sum_congr rfl fun x _ ↦ abs_mul_abs_self (u x)
+  have hpos : 0 < u ⬝ᵥ u := dotProduct_self_pos_iff.2 hu0
+  -- The chain `ν₁ uᵀu = uᵀLu ≤ |u|ᵀQ|u| ≤ q₁ uᵀu`.
+  have h₁ : u ⬝ᵥ (G.lapMatrix ℝ *ᵥ u) ≤ |u| ⬝ᵥ (G.signlessLapMatrix ℝ *ᵥ |u|) :=
+    (le_abs_self _).trans ((G.lapMatrix ℝ).abs_dotProduct_mulVec_le_of_abs_le
+      (fun i j ↦ (G.abs_lapMatrix_apply i j).le) u u)
+  have h₂ := G.dotProduct_mulVec_signlessLapMatrix_le |u|
+  rw [habs] at h₂
+  refine ⟨le_of_mul_le_mul_right (hform ▸ h₁.trans h₂) hpos,
+    fun hG ↦ ⟨fun heq ↦ isBipartite_of_signlessLapMatrix_mulVec_abs_eq_smul hG hu0
+      (μ := G.signlessLapEigenvalues ⟨0, Fintype.card_pos⟩) ?_ ?_,
+      fun hbip ↦ ?_⟩⟩
+  -- If `ν₁ = q₁`, equality holds at both steps of the chain.
+  · refine ((G.isHermitian_signlessLapMatrix ℝ).re_star_dotProduct_mulVec_eq_mul_iff_of_forall_le
+      (fun y ↦ by simpa only [star_trivial, RCLike.re_to_real] using
+        G.dotProduct_mulVec_signlessLapMatrix_le y) |u|).1 ?_
+    simpa only [star_trivial, RCLike.re_to_real, habs] using
+      le_antisymm h₂ (by rw [← heq, ← hform]; exact h₁)
+  · exact (G.dotProduct_mulVec_lapMatrix_eq_signlessLapMatrix_abs_iff u).1
+      (le_antisymm h₁ (h₂.trans (by rw [← heq, hform])))
+  · rw [largestLapEigenvalue_def, hbip.lapEigenvalues_eq_signlessLapEigenvalues]
+
+end SimpleGraph

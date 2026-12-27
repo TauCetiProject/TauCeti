@@ -40,6 +40,8 @@ Dirichlet character attached to `u`, can therefore be defined through this integ
   `squarefreePart u * squarefreePart v`.
 * `Rat.squarefreePart_pos_iff`, `Rat.squarefreePart_neg_iff`: it has the sign of `u`.
 * `Rat.prime_dvd_squarefreePart_iff`: a prime `p` divides it exactly when `padicValRat p u` is odd.
+* `Rat.odd_padicValRat_intCast_iff_dvd_of_squarefree`: a prime `p` divides a squarefree integer `n`
+  exactly when `padicValRat p n` is odd.
 
 ## References
 
@@ -243,6 +245,12 @@ theorem prime_dvd_squarefreePart_iff {u : ℚ} (hu : u ≠ 0) {p : ℕ} [hp : Fa
   simp only [even_two, Even.mul_right, iff_true]
   rw [Nat.odd_iff]
   omega
+
+/-- A squarefree integer has odd `p`-adic valuation exactly when the prime `p` divides it. -/
+theorem odd_padicValRat_intCast_iff_dvd_of_squarefree {n : ℤ} (hn : Squarefree n) {p : ℕ}
+    [Fact p.Prime] : Odd (padicValRat p (n : ℚ)) ↔ (p : ℤ) ∣ n := by
+  rw [← prime_dvd_squarefreePart_iff (Int.cast_ne_zero.mpr hn.ne_zero),
+    squarefreePart_intCast_of_squarefree hn]
 
 end Rat
 

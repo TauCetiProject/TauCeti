@@ -10,7 +10,7 @@ public import Mathlib.Algebra.Lie.Graded
 public import TauCeti.Algebra.PositiveDegrees.BaseChange
 public import TauCeti.Algebra.Lie.Graded.Truncation
 public import TauCeti.Algebra.Lie.BaseChange.Quotient
-public import TauCeti.LinearAlgebra.TensorProduct.Submodule
+public import TauCeti.LinearAlgebra.TensorProduct.Submodule.Basic
 
 /-!
 # Extension of scalars for graded Lie algebras
