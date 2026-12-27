@@ -39,10 +39,9 @@ two-forms `φ` on `M`, not only that of `ω`. The integrals of `u_i^* φ` over t
 are bounded in terms of the energy
 (`TauCeti.SmoothTwoForm.IsNondegenerate.exists_forall_norm_setIntegral_truncation_le_of_floer`),
 and they converge to the difference of the `φ`-areas of the glued cap and of the caps of the inputs.
-Hence the sphere by which the glued cap differs from a fixed cap of `γ` has bounded integrals of all
-closed two-forms, and only finitely many Hurewicz classes have such integrals
-(`TauCeti.finite_setOf_hurewiczIntHom_of_forall_abs_sphereIntegral_le`). This last step needs no
-equation for `u_i`, only the bounds for the integrals
+Hence the glued caps have bounded areas for all closed two-forms, and only finitely many cap classes
+have such areas (`TauCeti.Floer.SphericalCapClass.finite_setOf_mk_of_forall_abs_area_le`). This last
+step needs no equation for `u_i`, only the bounds for the integrals
 (`TauCeti.Floer.SphericalCapClass.finite_range_pantsGlue_of_forall_norm_setIntegral_le`, in
 `TauCeti.Geometry.Symplectic.Floer.Cap.Asymptotic.PairOfPants.Finite`), so it also applies to maps
 obtained from Floer solutions by a change of the domain.

@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Homology.QuasiIso
 public import Mathlib.Algebra.Module.Torsion.Basic
+public import Mathlib.CategoryTheory.Limits.Shapes.Pullback.IsPullback.Basic
 public import TauCeti.Algebra.Homology.CochainComplex.NormalizedDecalage.Basic
 public import TauCeti.Algebra.Homology.ModuleCat.Basic
 public import TauCeti.Algebra.Regular.NatCast
@@ -53,6 +54,8 @@ the underlying complex of abelian groups of `E_p(C)` is the normalized décalage
 
 ## Main results
 
+* `CochainComplex.isPullback_decalageSubmodule`: `E_f(C)ⁿ` is the pullback of the differential and
+  multiplication by `f`.
 * `CochainComplex.smul_principalDecalageD`, `CochainComplex.principalDecalageD_eq_iff`: `δ x` is
   the unique `y` with `f • y = d x`.
 * `CochainComplex.coe_principalDecalageD_mk_smul`: `δ (f • w) = d w`.
@@ -176,6 +179,26 @@ lemma principalDecalageD_eq_iff {n : ℤ} {x : C.decalageSubmodule f n} {y : C.X
     (principalDecalageD hC n x : C.X (n + 1)) = y ↔ f • y = C.d n (n + 1) x :=
   ⟨fun h ↦ h ▸ smul_principalDecalageD hC n x,
     fun h ↦ hC (n + 1) ((smul_principalDecalageD hC n x).trans h.symm)⟩
+
+/-- The degree-`n` term of `E_f(C)` is the pullback of the differential of `C` and multiplication
+by `f`. The projections are the inclusion into `Cⁿ` and the divided differential. -/
+lemma isPullback_decalageSubmodule (n : ℤ) :
+    IsPullback (ModuleCat.ofHom (C.decalageSubmodule f n).subtype)
+      (ModuleCat.ofHom ((C.decalageSubmodule f (n + 1)).subtype ∘ₗ principalDecalageD hC n))
+      (C.d n (n + 1)) (f • 𝟙 (C.X (n + 1))) where
+  w := by
+    ext x
+    exact (smul_principalDecalageD hC n x).symm
+  isLimit' := ⟨Limits.PullbackCone.IsLimit.mk _
+    (fun s ↦ ModuleCat.ofHom (s.fst.hom.codRestrict _ fun x ↦
+      mem_decalageSubmodule_of_smul_eq (ConcreteCategory.congr_hom s.condition x).symm))
+    (fun s ↦ rfl)
+    (fun s ↦ by
+      ext x
+      exact (principalDecalageD_eq_iff hC).2 (ConcreteCategory.congr_hom s.condition x).symm)
+    (fun s m hm _ ↦ by
+      ext x : 2
+      exact Subtype.ext (ConcreteCategory.congr_hom hm x))⟩
 
 /-- The divided differential takes values in the cocycles of `C`. -/
 @[simp]
