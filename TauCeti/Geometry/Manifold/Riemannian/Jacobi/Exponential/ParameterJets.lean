@@ -78,8 +78,9 @@ private theorem radialJacobiFamily_initialJet_le {l r : ℝ} (hlr : l ≤ r) (q 
   refine (norm_iteratedFDeriv_le_of_finite_range hfin j q).trans ?_
   rcases hg q with hq | hq
   · rwa [hq]
-  · rw [hq, norm_zero]
-    exact zero_le_one
+  · rw [hq, Prod.norm_def]
+    exact max_le (ContinuousLinearMap.opNorm_zero.trans_le zero_le_one)
+      (ContinuousLinearMap.opNorm_zero.trans_le zero_le_one)
 
 /-- Parameter jets of the constructed exponential Jacobi operator and its covariant velocity
 are controlled by the parameter jets of actual transported curvature. If the ray-parameter jets of
