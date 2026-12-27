@@ -7,10 +7,12 @@ module
 
 public import TauCeti.Probability.GaltonWatson.TotalProgeny
 public import Mathlib.MeasureTheory.Measure.TotalVariation.Defs
-public import TauCeti.Probability.RandomWalk.ExplorationCoupling
+public import Mathlib.Probability.Distributions.Binomial
+public import Mathlib.Probability.Distributions.Poisson.Basic
 public import TauCeti.Probability.RandomWalk.HittingTime
 import TauCeti.MeasureTheory.Measure.TotalVariation.Coupling
 import TauCeti.Probability.Independence.IdenticallyDistributed
+import TauCeti.Probability.RandomWalk.ExplorationCoupling
 
 /-!
 # The walk form of the total progeny of a Galton–Watson process
