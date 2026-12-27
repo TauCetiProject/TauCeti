@@ -8,9 +8,11 @@ module
 public import TauCeti.AlgebraicGeometry.GroupScheme.IdentityComponent
 public import TauCeti.AlgebraicGeometry.GroupScheme.Reduced
 public import TauCeti.AlgebraicGeometry.PicardFunctor.Abel.Action
-import TauCeti.AlgebraicGeometry.Morphisms.ClosedImmersion.Basic
 import TauCeti.AlgebraicGeometry.Morphisms.Smooth.GeometricallyIntegral
 import TauCeti.AlgebraicGeometry.Morphisms.UniversalHomeomorphism
+import TauCeti.AlgebraicGeometry.RationalPoint.Image
+import TauCeti.CategoryTheory.Monoidal.Cartesian.SectionAction
+import TauCeti.GroupTheory.Index.Map
 
 /-!
 # Group schemes acting on curves of genus at least two
@@ -70,15 +72,12 @@ theorem translation_eq_refl_of_mem_identityComponentPoints
       (GroupScheme.reducedι G.identityComponent).hom.hom.left).connectedSpace_iff.mpr inferInstance
   have : GeometricallyConnected N.X.hom :=
     geometricallyConnected_of_section ((Over.w η[N.X]).trans Over.tensorUnit_hom)
-  -- Since `Spec k` is reduced, the point `q` of the identity component lifts to `N`.
-  have : IsReduced (𝟙_ (Over (Spec (.of k)))).left :=
-    inferInstanceAs (IsReduced (Spec (.of k)))
-  let q' : 𝟙_ (Over (Spec (.of k))) ⟶ N.X :=
-    closedImmersionOverLift (GroupScheme.reducedι G.identityComponent).hom.hom q
-      (IsThickening.ker_le_ker _ _)
+  -- The rational point `q` of the identity component lifts along the surjection onto it.
+  obtain ⟨q', hq'⟩ :=
+    (GroupScheme.reducedι G.identityComponent).hom.hom.exists_point_comp_eq_of_surjective q
   let φ : N ⟶ G := GroupScheme.reducedι G.identityComponent ≫ G.identityComponentι
-  have hq' : q' ≫ φ.hom.hom = q ≫ G.identityComponentι.hom.hom := by
-    rw [Grp.comp_hom_hom, closedImmersionOverLift_comp_assoc]
+  replace hq' : q' ≫ φ.hom.hom = q ≫ G.identityComponentι.hom.hom := by
+    rw [Grp.comp_hom_hom, ← Category.assoc, hq']
   -- Restricted to `N` along `φ`, the action is trivial on rational points.
   let := Mod.scalarRestriction φ.hom.hom (Over.mk (X ↘ Spec (.of k)))
   have h := translation_hom_eq_id_of_two_le_genus hg q'
@@ -104,13 +103,17 @@ the translations of the curve by the rational points of the group form a finite 
 theorem finite_range_translation [Finite (ConnectedComponents G.X.left)]
     (hg : 2 ≤ TauCeti.genus k X.functionField) :
     (Set.range (translation (G := G.X) (Over.mk (X ↘ Spec (.of k))))).Finite := by
-  -- Translation factors through the finite quotient by the identity-component points.
-  have : Finite (_ ⧸ G.identityComponentPoints) := Subgroup.finite_quotient_of_finiteIndex
-  refine (Set.finite_range fun c : _ ⧸ G.identityComponentPoints ↦
-    Quotient.liftOn' c (translation (Over.mk (X ↘ Spec (.of k)))) fun p p' h ↦
-      translation_eq_translation_of_inv_mul_mem_identityComponentPoints hg
-        (QuotientGroup.leftRel_apply.mp h)).subset ?_
-  rintro _ ⟨p, rfl⟩
-  exact ⟨QuotientGroup.mk p, rfl⟩
+  -- Translation is a homomorphism to `Aut X` whose kernel contains the identity-component points.
+  let τ := TauCeti.ModObj.monoidHomAut (MonoidHom.id (𝟙_ (Over (Spec (.of k))) ⟶ G.X))
+    (Over.mk (X ↘ Spec (.of k)))
+  have hτ : Aut.asIso ∘ τ = translation (Over.mk (X ↘ Spec (.of k))) := funext fun p ↦
+    Iso.ext <| by
+      rw [Function.comp_apply, ← Category.id_comp (τ p).asIso.hom,
+        TauCeti.ModObj.comp_monoidHomAut_apply_hom, MonoidHom.id_apply, ← comp_translation_hom,
+        Category.id_comp]
+  have hle : G.identityComponentPoints ≤ τ.ker := fun p hp ↦ Aut.ext <|
+    (congrFun hτ p).trans (translation_eq_refl_of_mem_identityComponentPoints hg hp)
+  have := (τ.finite_range_of_le_ker hle).image Aut.asIso
+  rwa [← Set.range_comp, hτ] at this
 
 end TauCeti.AlgebraicGeometry

@@ -354,6 +354,7 @@ theorem translation_hom_comp (g : 𝟙_ C ⟶ G) (f : X ⟶ Y) [IsModHom G f] :
 
 /-- For the action restricted along a homomorphism `f : K ⟶ G` of group objects, translation by a
 global point `g` of `K` is translation by its image `g ≫ f`. -/
+@[simp low]
 theorem translation_scalarRestriction {K : C} [GrpObj K] (f : K ⟶ G) [IsMonHom f]
     (g : 𝟙_ C ⟶ K) :
     letI := Mod.scalarRestriction f X
