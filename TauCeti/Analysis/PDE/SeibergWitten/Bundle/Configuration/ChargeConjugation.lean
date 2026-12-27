@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.PDE.SeibergWitten.Bundle.Configuration.Basic
 public import TauCeti.Geometry.Manifold.VectorBundle.SpinC.Connection.ConjugateDeterminant
+import TauCeti.Algebra.GroupAction.OrbitRelQuotient
 import TauCeti.Analysis.PDE.SeibergWitten.Bundle.DifferentialForm.ChargeConjugation
 import TauCeti.Analysis.PDE.SeibergWitten.Bundle.Spinor.Dirac.ChargeConjugation
 
@@ -262,17 +263,16 @@ def monopoleModuliChargeConjEquiv :
     MonopoleModuli o hQ b ρ hρ hs hcov η ≃
       MonopoleModuli o hQ b ρ' hρ' (s.contMDiff_fiberwiseMap_frameFiber_chargeConj hs) hcov
         (-η) :=
-  Quotient.congr (monopoleSolutionsChargeConjEquiv hρ hρ' j hj hs hcov η) fun c c' ↦ by
-    simp only [MulAction.orbitRel_apply, MulAction.mem_orbit_iff]
-    refine (Equiv.inv _).exists_congr fun u ↦ ?_
-    rw [Equiv.inv_apply, ← monopoleSolutionsChargeConjEquiv_smul, EmbeddingLike.apply_eq_iff_eq]
+  MulAction.orbitRelQuotientCongr (MulEquiv.inv _)
+    (monopoleSolutionsChargeConjEquiv hρ hρ' j hj hs hcov η)
+    (monopoleSolutionsChargeConjEquiv_smul hρ hρ' j hj hs hcov η)
 
 /-- Charge conjugation of the class of a solution is the class of its charge conjugate. -/
 @[simp]
 theorem monopoleModuliChargeConjEquiv_mk (c : monopoleSolutions o hQ b ρ hρ hs hcov η) :
     monopoleModuliChargeConjEquiv hρ hρ' j hj hs hcov η (Quotient.mk _ c) =
       Quotient.mk _ (monopoleSolutionsChargeConjEquiv hρ hρ' j hj hs hcov η c) :=
-  (rfl)
+  MulAction.orbitRelQuotientCongr_mk _ _ _ c
 
 /-- The inverse of charge conjugation of the solution quotients sends the class of a solution to
 the class of the solution with that conjugate. -/
@@ -282,7 +282,7 @@ theorem monopoleModuliChargeConjEquiv_symm_mk
       (-η)) :
     (monopoleModuliChargeConjEquiv hρ hρ' j hj hs hcov η).symm (Quotient.mk _ c) =
       Quotient.mk _ ((monopoleSolutionsChargeConjEquiv hρ hρ' j hj hs hcov η).symm c) :=
-  (rfl)
+  MulAction.orbitRelQuotientCongr_symm_mk _ _ _ c
 
 end Solutions
 
