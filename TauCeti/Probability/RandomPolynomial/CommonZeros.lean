@@ -7,17 +7,19 @@ module
 
 public import Mathlib.Data.Set.Card
 public import TauCeti.Probability.RandomPolynomial.KacRiceKernel
-import Mathlib.MeasureTheory.Function.AEEqOfLIntegral
 import Mathlib.Probability.Distributions.Gaussian.HasGaussianLaw.Basic
+import TauCeti.Analysis.Calculus.FDeriv.EuclideanMatrix
+import TauCeti.Analysis.Calculus.FDeriv.Matrix
 import TauCeti.Analysis.Matrix.PosSemidef.Basic
 import TauCeti.LinearAlgebra.Matrix.AbsoluteValue
 import TauCeti.MeasureTheory.Integral.Lebesgue.Encard
 import TauCeti.MeasureTheory.MeasurableSpace.Projection
+import TauCeti.MeasureTheory.Measure.WithDensity.Convolution
 import TauCeti.Probability.Distributions.Gaussian.Affine
 import TauCeti.Probability.Distributions.Gaussian.Conditional.CoordinateResidual
 import TauCeti.Probability.Independence.Integration
-import TauCeti.Probability.Independence.Pi
 import TauCeti.Probability.RandomField.Excursion.KacRice.IndependentLevel
+import TauCeti.Topology.Algebra.Module.Determinant
 
 /-!
 # The Edelman–Kostlan formula for systems
@@ -42,9 +44,16 @@ degrees, such as those in the theorem of Shub and Smale.
 
 * `TauCeti.lintegral_encard_commonZeros_eq_setLIntegral_kacRiceKernel`: the formula for independent
   rows that need not be identically distributed.
-* `TauCeti.lintegral_encard_commonZeros_eq`: the Edelman–Kostlan formula for systems.
+* `Matrix.PosSemidef.lintegral_encard_commonZeros_eq`: the Edelman–Kostlan formula for systems.
+* `TauCeti.aemeasurable_encard_commonZeros`: the number of common zeros is an almost everywhere
+  measurable function of the outcome, for random coefficients of any law.
 
 ## Implementation notes
+
+The proof adapts that of the formula for one function, `TauCeti.lintegral_encard_zeros_eq` in
+`TauCeti/Probability/RandomPolynomial/EdelmanKostlan.lean`, to systems: the normalization of the
+covariance with a coefficient, the split into this coefficient and an independent residual, and the
+localization to sets on which the covariance does not vanish are taken from there.
 
 The proof does not condition on the value of the system. Where the value of each row `i` has nonzero
 covariance with some coefficient `A i (κ i)`, the functions of the row can be rescaled so that this
@@ -77,6 +86,38 @@ namespace TauCeti
 
 variable {m : ℕ} {ι : Fin m → Type*} [∀ i, Fintype (ι i)]
 
+/-- **Measurability of the number of common zeros.** Let the coefficient vectors `A i` be almost
+everywhere measurable, and let the functions `φ i k` be measurable on the measurable subset `C` of a
+standard Borel space, for example continuous on `C`. Then the number of common zeros in `C` of the
+functions `t ↦ ∑ k, A i k * φ i k t` is almost everywhere measurable. -/
+theorem aemeasurable_encard_commonZeros {Ω X κ : Type*} [MeasurableSpace Ω] {P : Measure Ω}
+    [SFinite P] [MeasurableSpace X] [StandardBorelSpace X] [Countable κ] {ι : κ → Type*}
+    [∀ i, Fintype (ι i)] {A : ∀ i, Ω → EuclideanSpace ℝ (ι i)} (hA : ∀ i, AEMeasurable (A i) P)
+    {φ : ∀ i, ι i → X → ℝ} {C : Set X} (hC : MeasurableSet C)
+    (hφ : ∀ i k, Measurable fun t : C ↦ φ i k t) :
+    AEMeasurable (fun ω ↦ ({t ∈ C | ∀ i, ∑ k, A i ω k * φ i k t = 0}.encard : ℝ≥0∞)) P := by
+  -- extending the functions by zero outside `C` does not change the count
+  have hψ (i : κ) (k : ι i) : Measurable (C.indicator (φ i k)) :=
+    measurable_of_restrict_of_restrict_compl hC
+      (by convert hφ i k with t; exact indicator_of_mem t.property _)
+      (by convert measurable_const (a := (0 : ℝ)) with t; exact indicator_of_notMem t.property _)
+  have hset (ω : Ω) : {t ∈ C | ∀ i, ∑ k, A i ω k * φ i k t = 0} =
+      {t ∈ C | ∀ i, ∑ k, A i ω k * C.indicator (φ i k) t = 0} := by
+    ext t
+    exact and_congr_right fun ht ↦ by simp [ht]
+  simp_rw [hset]
+  refine AEMeasurable.comp_aemeasurable (f := fun ω i ↦ A i ω)
+    (g := fun y ↦ ({t ∈ C | ∀ i, ∑ k, y i k * C.indicator (φ i k) t = 0}.encard : ℝ≥0∞)) ?_
+    (.of_eval hA)
+  have h : MeasurableSet {q : X × (∀ i, EuclideanSpace ℝ (ι i)) |
+      ∀ i, ∑ k, q.2 i k * C.indicator (φ i k) q.1 = 0} := by
+    rw [ofPred_forall]
+    refine .iInter fun i ↦ measurableSet_eq_fun (Finset.measurable_sum _ fun k _ ↦ ?_)
+      measurable_const
+    exact (by fun_prop : Measurable fun p : X × (∀ i, EuclideanSpace ℝ (ι i)) ↦ p.2 i k).mul
+      ((hψ i k).comp measurable_fst)
+  exact ((measurable_fst hC).inter h).aemeasurable_encard_section
+
 /-- The value at `t` of the map `ℝᵐ → ℝᵐ` with components `∑ k, y i k * φ i k t`. -/
 private abbrev system (φ : ∀ i, ι i → EuclideanSpace ℝ (Fin m) → ℝ) (t : EuclideanSpace ℝ (Fin m))
     (y : ∀ i, EuclideanSpace ℝ (ι i)) : EuclideanSpace ℝ (Fin m) :=
@@ -92,23 +133,6 @@ private theorem measurable_uncurry_system {φ : ∀ i, ι i → EuclideanSpace �
   refine (WithLp.measurable_toLp 2 _).comp (.of_eval fun i ↦ Finset.measurable_sum _ fun k _ ↦ ?_)
   exact (by fun_prop : Measurable fun p : EuclideanSpace ℝ (Fin m) × (∀ i, EuclideanSpace ℝ (ι i)) ↦
     p.2 i k).mul ((hφ i k).comp measurable_fst)
-
-/-- The number of common zeros in a Borel set is almost everywhere measurable. -/
-private theorem aemeasurable_encard_commonZeros {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω}
-    [SFinite P] {A : ∀ i, Ω → EuclideanSpace ℝ (ι i)} (hA : ∀ i, AEMeasurable (A i) P)
-    {φ : ∀ i, ι i → EuclideanSpace ℝ (Fin m) → ℝ} (hφ : ∀ i k, Measurable (φ i k))
-    {C : Set (EuclideanSpace ℝ (Fin m))} (hC : MeasurableSet C) :
-    AEMeasurable
-      (fun ω ↦ ({t ∈ C | ∀ i, ∑ k, A i ω k * φ i k t = 0}.encard : ℝ≥0∞)) P := by
-  refine AEMeasurable.comp_aemeasurable (f := fun ω i ↦ A i ω)
-    (g := fun y ↦ ({t ∈ C | ∀ i, ∑ k, y i k * φ i k t = 0}.encard : ℝ≥0∞)) ?_ (.of_eval hA)
-  have h : MeasurableSet {q : EuclideanSpace ℝ (Fin m) × (∀ i, EuclideanSpace ℝ (ι i)) |
-      ∀ i, ∑ k, q.2 i k * φ i k q.1 = 0} := by
-    rw [ofPred_forall]
-    exact .iInter fun i ↦ measurableSet_eq_fun
-      (((measurable_pi_apply i).comp (WithLp.measurable_ofLp 2 _)).comp
-        (measurable_uncurry_system hφ)) measurable_const
-  exact ((measurable_fst hC).inter h).aemeasurable_encard_section
 
 variable {S : ∀ i, Matrix (ι i) (ι i) ℝ} {κ : ∀ i, ι i}
   {φ : ∀ i, ι i → EuclideanSpace ℝ (Fin m) → ℝ} {t : EuclideanSpace ℝ (Fin m)}
@@ -163,23 +187,8 @@ private theorem aemeasurable_residual (hA : ∀ i, AEMeasurable (A i) P) :
 private theorem indepFun_residual_level
     (hA : ∀ i, HasLaw (A i) (multivariateGaussian 0 (S i)) P) (hind : iIndepFun A P) :
     IndepFun (fun ω ↦ residual S κ (A · ω))
-      (fun ω ↦ (WithLp.toLp 2 fun i ↦ A i ω (κ i) : EuclideanSpace ℝ (Fin m))) P := by
-  -- the residual of row `i` is placed in a space that does not depend on `i`
-  let L (i : Fin m) (x : EuclideanSpace ℝ (ι i)) : ∀ i, EuclideanSpace ℝ (ι i) :=
-    Pi.single i (gaussianCoordResidual (S i) (κ i) x)
-  have hs (i : Fin m) : Measurable fun x : EuclideanSpace ℝ (ι i) ↦
-      (Pi.single i x : ∀ i, EuclideanSpace ℝ (ι i)) := measurable_update _
-  have hL (i : Fin m) : Measurable (L i) :=
-    (hs i).comp (gaussianCoordResidual (S i) (κ i)).measurable
-  have h := iIndepFun.indepFun_pi_of_indepFun (P := P) (X := fun i ω ↦ L i (A i ω))
-    (Y := fun i ω ↦ A i ω (κ i)) (fun i ↦ (hL i).comp_aemeasurable (hA i).aemeasurable)
-    (fun i ↦ (by fun_prop : Measurable fun x : EuclideanSpace ℝ (ι i) ↦ x (κ i)).comp_aemeasurable
-      (hA i).aemeasurable)
-    (hind.comp (fun i x ↦ (L i x, x (κ i))) fun i ↦ (hL i).prodMk (by fun_prop))
-    fun i ↦ ((hA i).indepFun_gaussianCoordResidual (κ i)).comp (hs i) measurable_id
-  have h' := h.comp (φ := fun (z : Fin m → ∀ i, EuclideanSpace ℝ (ι i)) i ↦ z i i)
-    (ψ := WithLp.toLp 2) (by fun_prop) (by fun_prop)
-  simpa [Function.comp_def, L] using h'
+      (fun ω ↦ (WithLp.toLp 2 fun i ↦ A i ω (κ i) : EuclideanSpace ℝ (Fin m))) P :=
+  (hind.indepFun_pi_gaussianCoordResidual hA κ).comp measurable_id (WithLp.measurable_toLp 2 _)
 
 /-- The Jacobian determinant of the Gaussian system has a finite mean. -/
 private theorem lintegral_abs_det_fderiv_system_ne_top
@@ -199,46 +208,6 @@ private theorem lintegral_abs_det_fderiv_system_ne_top
   -- the `ℓ¹` form of Hadamard's inequality
   exact abs_det_le_prod_sum_abs _
 
-/-- Let `ξ` have the bounded continuous density `p` and let `y` be independent of `ξ`. The function
-`u ↦ E[w(y) p(u - g y)]` is continuous, and it is the density at `u` of the law of `ξ + g y`
-weighted by `w(y)`. So it equals any other continuous density `K` of this weighted law. -/
-private theorem lintegral_mul_sub_eq_of_continuous {𝓧 E : Type*} [MeasurableSpace 𝓧]
-    [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] [MeasurableSpace E]
-    [BorelSpace E] {ν : Measure 𝓧} [SFinite ν] {w : 𝓧 → ℝ≥0∞} (hw : Measurable w)
-    (hwi : ∫⁻ y, w y ∂ν ≠ ∞) {g : 𝓧 → E} (hg : Measurable g) {p K : E → ℝ≥0∞} (hp : Continuous p)
-    {C : ℝ≥0∞} (hC : C ≠ ∞) (hpC : ∀ x, p x ≤ C) (hK : Continuous K)
-    (h : ∀ s, MeasurableSet s →
-      ∫⁻ z, s.indicator 1 (z.2 + g z.1) * w z.1 ∂ν.prod (volume.withDensity p) = ∫⁻ u in s, K u)
-    (u : E) : ∫⁻ y, w y * p (u - g y) ∂ν = K u := by
-  have hm : Measurable (uncurry fun (u : E) y ↦ w y * p (u - g y)) :=
-    (hw.comp measurable_snd).mul
-      (hp.measurable.comp (measurable_fst.sub (hg.comp measurable_snd)))
-  have hcont : Continuous fun u ↦ ∫⁻ y, w y * p (u - g y) ∂ν := by
-    refine continuous_iff_continuousAt.2 fun u ↦
-      tendsto_lintegral_filter_of_dominated_convergence (fun y ↦ w y * C)
-        (.of_forall fun u ↦ hm.comp measurable_prodMk_left)
-        (.of_forall fun u ↦ .of_forall fun y ↦ mul_le_mul_right (hpC _) _)
-        (by rw [lintegral_mul_const _ hw]; exact ENNReal.mul_ne_top hwi hC)
-        ((ae_lt_top hw hwi).mono fun y hy ↦ ((ENNReal.continuous_const_mul hy.ne).comp
-          (hp.comp (continuous_id.sub continuous_const))).continuousAt)
-  refine congrFun (Continuous.ae_eq_iff_eq volume hcont hK |>.1 <|
-    ae_eq_of_forall_setLIntegral_eq_of_sigmaFinite hcont.measurable hK.measurable
-      fun s hs _ ↦ ?_) u
-  have : Measurable (s.indicator (1 : E → ℝ≥0∞)) := measurable_one.indicator hs
-  rw [← h s hs, lintegral_prod _ (by fun_prop), lintegral_lintegral_swap hm.aemeasurable]
-  refine lintegral_congr fun y ↦ ?_
-  -- translate the level by `g y`
-  rw [lintegral_withDensity_eq_lintegral_mul _ hp.measurable (by fun_prop),
-    ← lintegral_indicator hs, ← lintegral_add_right_eq_self _ (g y)]
-  refine lintegral_congr fun x ↦ ?_
-  by_cases hx : x + g y ∈ s <;> simp [hx, mul_comm]
-
-/-- For a positive semidefinite `S`, the form `v ⬝ᵥ S *ᵥ v` is positive if `S *ᵥ v ≠ 0`. -/
-private theorem dotProduct_mulVec_pos_of_apply_ne_zero {ι : Type*} [Fintype ι] {S : Matrix ι ι ℝ}
-    (hS : S.PosSemidef) {v : ι → ℝ} {k : ι} (h : (S *ᵥ v) k ≠ 0) : 0 < v ⬝ᵥ S *ᵥ v := by
-  refine (by simpa using hS.dotProduct_mulVec_nonneg v : 0 ≤ v ⬝ᵥ S *ᵥ v).lt_of_ne' fun h0 ↦ h ?_
-  rw [hS.dotProduct_mulVec_zero_iff.1 (by simpa using h0), Pi.zero_apply]
-
 /-- The Kac–Rice integrand at the independent level formed by the chosen coefficients is the
 Kac–Rice kernel at the level `0`. -/
 private theorem lintegral_abs_det_fderiv_mul_eq_kacRiceKernel (hS : ∀ i, (S i).PosSemidef)
@@ -253,7 +222,7 @@ private theorem lintegral_abs_det_fderiv_mul_eq_kacRiceKernel (hS : ∀ i, (S i)
   have hsymm (i : Fin m) : (S i).IsSymm := (hS i).isHermitian.isSymm
   have hκpos (i : Fin m) : 0 < S i (κ i) (κ i) := (hS i).diag_nonneg.lt_of_ne' (hκ i)
   have hq (i : Fin m) : 0 < (φ i · t) ⬝ᵥ S i *ᵥ (φ i · t) :=
-    dotProduct_mulVec_pos_of_apply_ne_zero (hS i) (hφκ i ▸ hκ i)
+    by simpa using (hS i).dotProduct_mulVec_pos_iff.2 fun h ↦ hκ i (by simp [← hφκ i, h])
   let R (ω : Ω) := residual S κ (A · ω)
   have hR : AEMeasurable R P := aemeasurable_residual fun i ↦ (hA i).aemeasurable
   let w (y : ∀ i, EuclideanSpace ℝ (ι i)) : ℝ≥0∞ :=
@@ -283,7 +252,7 @@ private theorem lintegral_abs_det_fderiv_mul_eq_kacRiceKernel (hS : ∀ i, (S i)
     rw [lintegral_map' hw.aemeasurable hR]
     simp only [hwR]
     exact lintegral_abs_det_fderiv_system_ne_top hA hind hφ
-  have key := lintegral_mul_sub_eq_of_continuous hw hwi hg hp
+  have key := lintegral_mul_sub_eq_of_continuous (μ := volume) hw hwi hg hp
     (multivariateGaussianPDF_ne_top _ _ _) hpC (continuous_kacRiceKernel S φ t) (fun s hs ↦ ?_) 0
   · rw [← key, lintegral_map' (by fun_prop) hR]
     simp only [zero_sub, w, R]
@@ -334,22 +303,9 @@ private theorem lintegral_encard_commonZeros_eq_of_mulVec_eq (hS : ∀ i, (S i).
   refine lintegral_congr fun ω ↦ ?_
   have hneg (L : EuclideanSpace ℝ (Fin m) →L[ℝ] EuclideanSpace ℝ (Fin m)) :
       |(-L).det| = |L.det| := by
-    rw [ContinuousLinearMap.det, ← neg_one_smul ℝ L, ContinuousLinearMap.toLinearMap_smul,
-      LinearMap.det_smul, abs_mul, abs_pow, abs_neg, abs_one, one_pow, one_mul,
-      ContinuousLinearMap.det]
+    rw [← neg_one_smul ℝ L, ContinuousLinearMap.det_smul]
+    simp [abs_mul, abs_pow]
   rw [fderiv_fun_neg, hneg]
-
-/-- If a coordinate of `S *ᵥ (φ k s)ₖ` is constant for `s` near `t`, the same coordinate of
-`S *ᵥ (∂ᵥ φ k (t))ₖ` is `0`. -/
-private theorem mulVec_fderiv_apply_eq_zero {E ι : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
-    [Fintype ι] {S : Matrix ι ι ℝ} {φ : ι → E → ℝ} {t : E} {l : ι} {a : ℝ}
-    (hφ : ∀ k, DifferentiableAt ℝ (φ k) t) (h : ∀ᶠ s in 𝓝 t, (S *ᵥ (φ · s)) l = a) (v : E) :
-    (S *ᵥ fun k ↦ fderiv ℝ (φ k) t v) l = 0 := by
-  have h₁ : HasFDerivAt (fun s ↦ (S *ᵥ (φ · s)) l) (∑ k, S l k • fderiv ℝ (φ k) t) t := by
-    simp only [Matrix.mulVec_apply_eq_sum]
-    exact HasFDerivAt.fun_sum fun k _ ↦ (hφ k).hasFDerivAt.const_mul _
-  have h₂ := (hasFDerivAt_const (𝕜 := ℝ) a t).congr_of_eventuallyEq h
-  simpa [Matrix.mulVec_apply_eq_sum] using DFunLike.congr_fun (h₁.unique h₂) v
 
 /-- The formula when, on `B`, the value of every row `i` has nonzero covariance with a fixed
 coefficient `A i (κ i)`. Dividing the functions of row `i` by this covariance changes neither the
@@ -364,8 +320,7 @@ private theorem lintegral_encard_commonZeros_eq_of_mulVec_ne_zero (hS : ∀ i, (
   obtain rfl | ⟨t₀, ht₀⟩ := B.eq_empty_or_nonempty
   · simp
   have hκκ (i : Fin m) : S i (κ i) (κ i) ≠ 0 := fun h0 ↦ hκ t₀ ht₀ i <| by
-    have h := (hS i).normSq_star_dotProduct_mulVec_le (Pi.single (κ i) 1) (φ i · t₀)
-    exact mul_self_eq_zero.1 (le_antisymm (by simpa [h0] using h) (mul_self_nonneg _))
+    simp [Matrix.mulVec_apply_eq_sum, (hS i).eq_zero_of_apply_self_eq_zero_left h0]
   let c (i : Fin m) (t : EuclideanSpace ℝ (Fin m)) : ℝ := (S i *ᵥ (φ i · t)) (κ i)
   have hcd {t : EuclideanSpace ℝ (Fin m)} (ht : t ∈ B) (i : Fin m) :
       DifferentiableAt ℝ (c i) t := by
@@ -457,7 +412,8 @@ theorem lintegral_encard_commonZeros_eq_setLIntegral_kacRiceKernel (hS : ∀ i, 
       simp [this]
     choose κ hκ using h
     exact mem_iUnion.2 ⟨κ, hκ⟩
-  · exact aemeasurable_encard_commonZeros (fun i ↦ (hA i).aemeasurable) hψm hC
+  · exact aemeasurable_encard_commonZeros (fun i ↦ (hA i).aemeasurable) hC
+      fun i k ↦ (hψm i k).comp measurable_subtypeVal
 
 /-- **The Edelman–Kostlan formula for systems.** Let the coefficient vectors `A i`, `i < m`, be
 independent, each centred Gaussian with covariance `S`, which may be singular, and let the functions
@@ -473,8 +429,8 @@ Both sides may be infinite.
 The metric `G` need not be positive definite: where it is degenerate the intensity is `0`. The
 hypothesis on `q` cannot be dropped: for `m > 0`, a point of `B` where all `φ k` vanish is a common
 zero for every value of the coefficients, but it does not contribute to the integral. -/
-theorem lintegral_encard_commonZeros_eq {ι : Type*} [Fintype ι] [DecidableEq ι] {S : Matrix ι ι ℝ}
-    (hS : S.PosSemidef) {A : Fin m → Ω → EuclideanSpace ℝ ι}
+theorem _root_.Matrix.PosSemidef.lintegral_encard_commonZeros_eq {ι : Type*} [Fintype ι]
+    [DecidableEq ι] {S : Matrix ι ι ℝ} (hS : S.PosSemidef) {A : Fin m → Ω → EuclideanSpace ℝ ι}
     (hA : ∀ i, HasLaw (A i) (multivariateGaussian 0 S) P) (hind : iIndepFun A P)
     {φ : ι → EuclideanSpace ℝ (Fin m) → ℝ} {U B : Set (EuclideanSpace ℝ (Fin m))} (hU : IsOpen U)
     (hφ : ∀ k, DifferentiableOn ℝ (φ k) U) (hB : MeasurableSet B) (hBU : B ⊆ U)

@@ -45,6 +45,9 @@ differentiability of the induced continuous-linear-map family `x ↦ (M x).mulVe
 matrix-vector product with a differentiable vector field
 (`Matrix.differentiableWithinAt_mulVec`, `Matrix.differentiableAt_mulVec`),
 whose derivative in any direction obeys the product rule (`Matrix.fderiv_mulVec_apply`).
+If a coordinate of `S *ᵥ v x`, for a constant matrix `S`, is constant near a point, the same
+coordinate of `S` applied to a directional derivative of `v` vanishes there
+(`Matrix.mulVec_fderiv_apply_eq_zero`).
 Differentiability of a matrix-valued function of two variables at a point gives
 differentiability of its entries in each variable separately
 (`Matrix.differentiableAt_entry_fst`, `Matrix.differentiableAt_entry_snd`). When `M x` is
@@ -171,6 +174,18 @@ theorem fderiv_mulVec_apply {κ : Type*} [Finite κ]
     simpa only [zero_smul, add_zero] using hasDerivAt_mulVec_of_entries
       (A' := of fun i j ↦ fderiv 𝕜 (fun y ↦ M y i j) x d) hMd hvd
   exact ((differentiableAt_mulVec hM hv).hasFDerivAt.hasLineDerivAt d).unique hline
+
+open scoped Topology in
+/-- If the coordinate `l` of `S *ᵥ (φ k s)ₖ` is constant for `s` near `t`, the same coordinate of
+`S *ᵥ (∂ᵥ φ k (t))ₖ` is `0`. -/
+theorem mulVec_fderiv_apply_eq_zero {κ : Type*} {S : Matrix κ ι 𝕜} {φ : ι → E → 𝕜} {t : E} {l : κ}
+    {a : 𝕜} (hφ : ∀ k, DifferentiableAt 𝕜 (φ k) t) (h : ∀ᶠ s in 𝓝 t, (S *ᵥ (φ · s)) l = a)
+    (v : E) : (S *ᵥ fun k ↦ fderiv 𝕜 (φ k) t v) l = 0 := by
+  have h₁ : HasFDerivAt (fun s ↦ (S *ᵥ (φ · s)) l) (∑ k, S l k • fderiv 𝕜 (φ k) t) t := by
+    simp only [mulVec_apply_eq_sum]
+    exact HasFDerivAt.fun_sum fun k _ ↦ (hφ k).hasFDerivAt.const_mul _
+  have h₂ := (hasFDerivAt_const (𝕜 := 𝕜) a t).congr_of_eventuallyEq h
+  simpa [mulVec_apply_eq_sum] using DFunLike.congr_fun (h₁.unique h₂) v
 
 /-- **Directional derivative of a symmetric quadratic form.** If every entry of
 `M : E → Matrix ι ι 𝕜` and the vector field `u` are differentiable at `x` and `M x` is symmetric,

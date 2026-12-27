@@ -19,6 +19,7 @@ import Mathlib.Analysis.SpecialFunctions.Log.Deriv
 import Mathlib.MeasureTheory.Measure.Haar.InnerProductSpace
 import TauCeti.Analysis.InnerProductSpace.Calculus
 import TauCeti.Analysis.Matrix.MeasurableSpace
+import TauCeti.Analysis.SpecialFunctions.Pow.Real
 import TauCeti.LinearAlgebra.Matrix.Nonsingular.Inverse
 import TauCeti.LinearAlgebra.Matrix.PosSemidef
 import TauCeti.MeasureTheory.Integral.Bochner.WithDensity
@@ -57,6 +58,10 @@ finite on balls (`measure_norm_le_lt_top_of_integrable_multivariateGaussianPDFRe
 * `TauCeti.Probability.multivariateGaussianPDFReal_smul` — a scaling formula for the density
   expression at `c • S`, for every real `c` and every `S`; it is a Lebesgue density of
   `multivariateGaussian m (c • S)` only when `(c • S).PosDef`;
+* `TauCeti.Probability.multivariateGaussianPDFReal_mul_mul_transpose` and
+  `TauCeti.Probability.multivariateGaussianPDF_mul_mul_transpose` — the change of the density
+  expression under an invertible linear map `B`, for every matrix `S`: at the parameters `B m`,
+  `B S Bᵀ` and the point `B x` it is `|det B|⁻¹` times its value at `m`, `S` and `x`;
 * `TauCeti.Probability.log_multivariateGaussianPDFReal_smul` — for `c > 0` and `det S > 0`, the
   logarithm of the density expression at `c • S` (the log-density of
   `multivariateGaussian m (c • S)` when `S.PosDef`);
@@ -178,6 +183,37 @@ theorem multivariateGaussianPDFReal_smul (c : ℝ) (m x : EuclideanSpace ℝ ι)
   rw [multivariateGaussianPDFReal_def, Matrix.det_smul, Matrix.nonsing_inv_smul]
   simp [inner_smul_right]
 
+open scoped Matrix in
+/-- **The density expression under an invertible linear map.** For `det B ≠ 0` and every square
+matrix `S`, the density expression with parameters `B m` and `B S Bᵀ` at the point `B x`, times
+`|det B|`, is the density expression with parameters `m` and `S` at `x`. For positive definite `S`
+this is the change of variables between the densities of `N(m, S)` and of its image under `B`. -/
+theorem multivariateGaussianPDFReal_mul_mul_transpose {B : Matrix ι ι ℝ} (hB : B.det ≠ 0)
+    (m : EuclideanSpace ℝ ι) (S : Matrix ι ι ℝ) (x : EuclideanSpace ℝ ι) :
+    multivariateGaussianPDFReal (B.toEuclideanLin m) (B * S * Bᵀ) (B.toEuclideanLin x) * |B.det| =
+      multivariateGaussianPDFReal m S x := by
+  have hroot : (B.det ^ 2) ^ (-(1 : ℝ) / 2) * |B.det| = 1 := by
+    rw [← sq_abs, sq_rpow_div_two (abs_nonneg _), rpow_neg_one,
+      inv_mul_cancel₀ (abs_ne_zero.2 hB)]
+  have hdet : (B * S * Bᵀ).det = B.det ^ 2 * S.det := by
+    rw [Matrix.det_mul, Matrix.det_mul, Matrix.det_transpose]
+    ring
+  have hquad (z : EuclideanSpace ℝ ι) :
+      ⟪B.toEuclideanLin z, (B * S * Bᵀ)⁻¹.toEuclideanLin (B.toEuclideanLin z)⟫ =
+        ⟪z, S⁻¹.toEuclideanLin z⟫ := by
+    have hu : IsUnit B.det := isUnit_iff_ne_zero.2 hB
+    have hB' : Bᵀ * ((B * S * Bᵀ)⁻¹ * B) = S⁻¹ := by
+      rw [Matrix.mul_inv_rev, Matrix.mul_inv_rev, Matrix.mul_assoc, Matrix.mul_assoc,
+        Matrix.nonsing_inv_mul _ hu, Matrix.mul_one,
+        Matrix.mul_nonsing_inv_cancel_left _ _ (by rwa [Matrix.det_transpose])]
+    simp only [EuclideanSpace.inner_eq_star_dotProduct, Matrix.ofLp_toLpLin, star_trivial, ← hB']
+    rw [Matrix.dotProduct_mulVec, ← Matrix.mulVec_transpose, Matrix.mulVec_mulVec,
+      Matrix.mulVec_mulVec, Matrix.mul_assoc]
+  rw [multivariateGaussianPDFReal_def, multivariateGaussianPDFReal_def]
+  simp only [← map_sub, hquad, hdet, mul_rpow_of_nonneg_left (sq_nonneg _)]
+  linear_combination ((2 * π) ^ (-(Fintype.card ι : ℝ) / 2) * S.det ^ (-(1 : ℝ) / 2) *
+    exp (-⟪x - m, S⁻¹.toEuclideanLin (x - m)⟫ / 2)) * hroot
+
 /-- **The log-density in a scale family.** For `c > 0` and `det S > 0`, the logarithm of the
 density expression at `c • S` is
 `log φ_{m, c S}(x) = −(n/2) log 2π − (log det S)/2 − (n/2) log c − ⟪x − m, S⁻¹(x − m)⟫/(2c)`,
@@ -277,6 +313,16 @@ theorem multivariateGaussianPDFReal_nonneg (m : EuclideanSpace ℝ ι) (S : Matr
   have hπ : (0 : ℝ) ≤ (2 * π) ^ (-(Fintype.card ι : ℝ) / 2) := Real.rpow_nonneg (by positivity) _
   rw [multivariateGaussianPDFReal]
   exact mul_nonneg (mul_nonneg hπ hdet) (Real.exp_nonneg _)
+
+open scoped Matrix in
+/-- The `ℝ≥0∞`-valued form of `multivariateGaussianPDFReal_mul_mul_transpose`. -/
+theorem multivariateGaussianPDF_mul_mul_transpose {B : Matrix ι ι ℝ} (hB : B.det ≠ 0)
+    (m : EuclideanSpace ℝ ι) (S : Matrix ι ι ℝ) (x : EuclideanSpace ℝ ι) :
+    multivariateGaussianPDF (B.toEuclideanLin m) (B * S * Bᵀ) (B.toEuclideanLin x) *
+        ENNReal.ofReal |B.det| = multivariateGaussianPDF m S x := by
+  rw [multivariateGaussianPDF_def, multivariateGaussianPDF_def,
+    ← ENNReal.ofReal_mul (multivariateGaussianPDFReal_nonneg _ _ _),
+    multivariateGaussianPDFReal_mul_mul_transpose hB]
 
 /-- The `ℝ≥0∞`-valued density is positive wherever the determinant is. -/
 theorem multivariateGaussianPDF_pos (hdet : 0 < S.det) (m : EuclideanSpace ℝ ι)

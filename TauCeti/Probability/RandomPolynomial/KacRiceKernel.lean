@@ -11,7 +11,6 @@ public import TauCeti.Probability.RandomPolynomial.FubiniStudy
 import Mathlib.Probability.Distributions.Gaussian.Fernique
 import Mathlib.Probability.Kernel.MeasurableLIntegral
 import TauCeti.Analysis.Calculus.FDeriv.EuclideanMatrix
-import TauCeti.Analysis.Calculus.FDeriv.Pi.Lp
 import TauCeti.LinearAlgebra.Matrix.AbsoluteValue
 import TauCeti.LinearAlgebra.Matrix.PosDef.Smul
 import TauCeti.MeasureTheory.Measure.ProductKernel
@@ -54,10 +53,9 @@ absolute determinant of a square Gaussian matrix evaluates the kernel.
   metrics `Gᵢ` are proportional to one matrix.
 * `Matrix.PosSemidef.kacRiceKernel_zero`: for identically distributed rows, the kernel at `u = 0` is
   the intensity of common zeros.
-* `TauCeti.kacRiceKernel_mul_zero`: multiplying the functions of each row by a function that does
-  not vanish at `t` does not change the kernel at `t` and the level `0`.
-* `TauCeti.det_fderiv_toLp_sum_mul`: the Jacobian determinant of the random map in terms of the
-  derivatives of the functions `φ i k`.
+* `TauCeti.kacRiceKernel_mul_zero`: if the functions `φ i k` are differentiable at `t`, multiplying
+  those of each row by a function that is differentiable at `t` and does not vanish there does not
+  change the kernel at `t` and the level `0`.
 * `TauCeti.kacRiceKernel_congr`: the kernel at `t` depends only on the functions near `t`.
 * `TauCeti.continuous_kacRiceKernel`: the kernel is continuous in the level `u`.
 * `TauCeti.measurable_uncurry_kacRiceKernel`: the kernel is jointly measurable in the point `t` and
@@ -145,36 +143,10 @@ theorem kacRiceKernel_zero_eq (S : ∀ i, Matrix (ι i) (ι i) ℝ)
             (((φ i · t) ⬝ᵥ S i *ᵥ (φ i · t)) • (S i).fubiniStudyPullback (φ i) t) := by
   simp [kacRiceKernel_def]
 
-/-- Scaling the coordinates by `g i ≠ 0` divides the density expression of `N(0, diag(qᵢ))` at `0`
-by `|∏ i, g i|`. -/
-private theorem multivariateGaussianPDF_diagonal_sq_mul_zero {g : Fin m → ℝ} (hg : ∀ i, g i ≠ 0)
-    (q : Fin m → ℝ) :
-    multivariateGaussianPDF 0 (diagonal fun i ↦ g i ^ 2 * q i) 0 * ENNReal.ofReal |∏ i, g i| =
-      multivariateGaussianPDF 0 (diagonal q) 0 := by
-  set c : ℝ := ∏ i, g i with hcdef
-  have hc : c ≠ 0 := Finset.prod_ne_zero_iff.2 fun i _ ↦ hg i
-  rw [multivariateGaussianPDF_def, multivariateGaussianPDF_def,
-    ← ENNReal.ofReal_mul (multivariateGaussianPDFReal_nonneg _ _ _),
-    multivariateGaussianPDFReal_def, multivariateGaussianPDFReal_def]
-  simp only [det_diagonal, Finset.prod_mul_distrib, Finset.prod_pow, ← hcdef, sub_self, map_zero,
-    inner_zero_left, neg_zero, zero_div, exp_zero, mul_one]
-  congr 1
-  rcases le_or_gt 0 (∏ i, q i) with hp | hp
-  · have hroot : (c ^ 2) ^ (-(1 : ℝ) / 2) * |c| = 1 := by
-      rw [← sq_abs, ← rpow_natCast, ← rpow_mul (abs_nonneg c)]
-      norm_num [rpow_neg_one, abs_ne_zero.2 hc]
-    rw [mul_rpow (sq_nonneg _) hp]
-    linear_combination
-      ((2 * π) ^ (-(Fintype.card (Fin m) : ℝ) / 2) * (∏ i, q i) ^ (-(1 : ℝ) / 2)) * hroot
-  · -- the real power with exponent `-1/2` vanishes at a negative base
-    have hcos : cos (-(1 : ℝ) / 2 * π) = 0 := by
-      rw [show -(1 : ℝ) / 2 * π = -(π / 2) by ring, cos_neg, cos_pi_div_two]
-    rw [rpow_def_of_neg (mul_neg_of_pos_of_neg (by positivity) hp), rpow_def_of_neg hp, hcos]
-    simp
-
-/-- **Projective invariance of the kernel at level zero.** Multiplying the functions of row `i` by a
-function `g i` that does not vanish at `t` changes neither the zeros of the row near `t` nor the
-kernel at `t` and the level `0`. -/
+/-- **Projective invariance of the kernel at level zero.** Let the functions `φ i k` and the
+multipliers `g i` be differentiable at `t`, with `g i t ≠ 0`. Multiplying the functions of each row
+`i` by `g i` changes neither the zeros of the row near `t` nor the kernel at `t` and the level `0`.
+-/
 theorem kacRiceKernel_mul_zero {S : ∀ i, Matrix (ι i) (ι i) ℝ}
     {φ : ∀ i, ι i → EuclideanSpace ℝ (Fin m) → ℝ} {t : EuclideanSpace ℝ (Fin m)}
     (hS : ∀ i, (S i).IsHermitian) {g : Fin m → EuclideanSpace ℝ (Fin m) → ℝ}
@@ -205,7 +177,13 @@ theorem kacRiceKernel_mul_zero {S : ∀ i, Matrix (ι i) (ι i) ℝ}
     refine (Continuous.matrix_det (continuous_matrix fun i j ↦ ?_)).abs.measurable.ennreal_ofReal
     simp only [of_apply]
     fun_prop
-  have hpdf := multivariateGaussianPDF_diagonal_sq_mul_zero hgt q
+  -- the density of the values is that of the image under the diagonal matrix of the `g i t`
+  have hpdf : multivariateGaussianPDF 0 (diagonal fun i ↦ g i t ^ 2 * q i) 0 * ENNReal.ofReal |c| =
+      multivariateGaussianPDF 0 (diagonal q) 0 := by
+    have hB : (diagonal fun i ↦ g i t).det ≠ 0 := by
+      simpa using Finset.prod_ne_zero_iff.2 fun i _ ↦ hgt i
+    simpa [diagonal_mul_diagonal, mul_right_comm, ← sq] using
+      multivariateGaussianPDF_mul_mul_transpose hB 0 (diagonal q) 0
   rw [kacRiceKernel_zero_eq, kacRiceKernel_zero_eq]
   simp only [hq, (hS _).fubiniStudyPullback_mul (hg _) (hφ _) (hgt _)]
   rw [hmap, lintegral_map hdm (by fun_prop)]
@@ -456,28 +434,6 @@ private theorem indepFun_values_residuals (hS : ∀ i, (S i).PosSemidef)
   have h' := h.comp (φ := fun x ↦ (WithLp.toLp 2 fun i ↦ x i () : EuclideanSpace ℝ (Fin m)))
     (ψ := id) (by fun_prop) measurable_id
   simpa [Function.comp_def, L, mulVec, dotProduct, mul_comm] using h'
-
-omit [∀ i, DecidableEq (ι i)] in
-/-- The Jacobian determinant of the map `s ↦ (∑ k, a i k * φ i k s)ᵢ` at a point `t` where the
-functions `φ i k` are differentiable: the determinant of the matrix `(∑ k, a i k * ∂ⱼ φ i k (t))ᵢⱼ`.
--/
-theorem det_fderiv_toLp_sum_mul (hφ : ∀ i k, DifferentiableAt ℝ (φ i k) t)
-    (a : ∀ i, EuclideanSpace ℝ (ι i)) :
-    (fderiv ℝ (fun s ↦ (WithLp.toLp 2 fun i ↦ ∑ k, a i k * φ i k s : EuclideanSpace ℝ (Fin m)))
-        t).det =
-      (Matrix.of fun i j ↦
-        ∑ k, a i k * fderiv ℝ (φ i k) t (EuclideanSpace.single j 1)).det := by
-  have hd (i : Fin m) : HasFDerivAt (fun s ↦ ∑ k, a i k * φ i k s)
-      (∑ k, a i k • fderiv ℝ (φ i k) t) t :=
-    HasFDerivAt.fun_sum fun k _ ↦ (hφ i k).hasFDerivAt.const_mul (a i k)
-  have hdiff : DifferentiableAt ℝ
-      (fun s ↦ (WithLp.toLp 2 fun i ↦ ∑ k, a i k * φ i k s : EuclideanSpace ℝ (Fin m))) t :=
-    differentiableAt_euclidean.2 fun i ↦ (hd i).differentiableAt
-  rw [← det_derivMatrix]
-  congr 1
-  ext i j
-  rw [of_apply, of_apply, derivMatrix_apply, ← hdiff.fderiv_piLp_apply, (hd i).fderiv]
-  simp
 
 /-- **Regression of the derivative on the values.** The Jacobian determinant of the random map
 `X t = (∑ k, a i k * φ i k t)ᵢ` in terms of the regression residuals of its gradient rows and of the
