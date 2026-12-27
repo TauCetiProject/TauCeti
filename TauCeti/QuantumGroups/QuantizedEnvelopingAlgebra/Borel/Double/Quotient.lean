@@ -214,10 +214,8 @@ theorem borelDoubleQuotient_mk_includeA_k_mem_center {c : Y}
     (hc : ∀ i, D.pairing (D.root i) c = 0) :
     mkQ (incA ⟨k D q c, k_mem_positiveBorel D q c⟩) ∈
       Subalgebra.center K (BorelDoubleQuotient hq β hβl hβr) := by
-  rw [Subalgebra.mem_center_iff]
-  intro x
-  apply (borelDoubleQuotientEquiv hq β hβl hβr).injective
-  rw [← borelDoubleQuotientEquiv_symm_k, map_mul, map_mul, AlgEquiv.apply_symm_apply]
-  exact commute_k_of_pairing_root_eq_zero D q hc _
+  rw [← borelDoubleQuotientEquiv_symm_k, ← Subalgebra.map_center_eq
+    (borelDoubleQuotientEquiv hq β hβl hβr).symm]
+  exact ⟨k D q c, k_mem_center_of_pairing_root_eq_zero D q hc, rfl⟩
 
 end TauCeti.QuantizedEnvelopingAlgebra

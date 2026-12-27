@@ -30,6 +30,7 @@ nonzero multiple in the root lattice. The Cartan matrix `A` may be singular. For
 
 * `TauCeti.CartanDatum.centralCoweights`: the coweights on which every root vanishes.
 * `TauCeti.CartanDatum.restrictCentral`: the restriction of weights to the central coweights.
+* `TauCeti.CartanDatum.corootProj`: the integral Cramer map from coweights to the coroot lattice.
 
 ## Main results
 
@@ -140,6 +141,39 @@ end Finite
 section Fintype
 
 variable [Fintype ι] [DecidableEq ι]
+
+/-- The integral map obtained by applying Cramer's map for the transposed Cartan matrix to the
+simple root values and using the resulting coefficients on the coroots. When the Cartan matrix
+is nonsingular over ℚ, this is the determinant times the rational projection onto the coroot
+span along the central coweights. -/
+noncomputable def corootProj : Y →ₗ[ℤ] Y :=
+  Fintype.linearCombination ℤ D.coroot ∘ₗ Matrix.cramer D.cartanᵀ ∘ₗ
+    LinearMap.pi fun i => D.pairing (D.root i)
+
+/-- The Cramer map vanishes on central coweights. -/
+theorem corootProj_eq_zero_of_mem_centralCoweights {y : Y} (hy : y ∈ D.centralCoweights) :
+    D.corootProj y = 0 := by
+  have h : (LinearMap.pi fun j => D.pairing (D.root j)) y = 0 :=
+    funext fun j => D.mem_centralCoweights.mp hy j
+  simp only [corootProj, LinearMap.comp_apply, h, map_zero]
+
+/-- Pairing the Cramer map of a coweight with a simple root scales the original root value by
+the Cartan determinant. -/
+theorem pairing_root_corootProj (j : ι) (y : Y) :
+    D.pairing (D.root j) (corootProj D y) = D.cartan.det * D.pairing (D.root j) y := by
+  simp only [corootProj, LinearMap.comp_apply, Fintype.linearCombination_apply]
+  rw [D.pairing_root_sum_smul_coroot, Matrix.mulVec_cramer, Matrix.det_transpose]
+  simp
+
+/-- The Cramer map acts by the Cartan determinant on each symmetrized simple coroot. -/
+theorem corootProj_simpleTorus (i : ι) :
+    corootProj D (D.simpleTorus i) = D.cartan.det • D.simpleTorus i := by
+  have h : (LinearMap.pi fun j => D.pairing (D.root j)) (D.coroot i) = D.cartan i :=
+    funext fun j => by simp
+  rw [simpleTorus_def, map_nsmul]
+  simp only [corootProj, LinearMap.comp_apply, h, Matrix.cramer_transpose_row_self,
+    Fintype.linearCombination_apply_single]
+  exact smul_comm _ _ _
 
 /-- **`det A` times a coweight is the sum of a combination of coroots and a central coweight.** -/
 theorem exists_det_smul_eq_sum_smul_coroot_add (y : Y) :
