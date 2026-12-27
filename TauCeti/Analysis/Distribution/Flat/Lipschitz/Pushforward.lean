@@ -664,7 +664,7 @@ theorem mass_lipschitzPushforward_le_lintegral [MeasurableSpace E] [BorelSpace E
           (w := fun _ _ ↦ 1) (w₀ := fun _ ↦ 1) (d := fun j (x : Ω) ↦ ‖fderiv ℝ (g j) x‖ₑ)
           (ρ := fun x : Ω ↦ ρ x) (m := k)
           (fun j ↦ by
-            simpa only [one_mul] using
+            simpa only [one_mul, Function.comp_def] using
               ((measurable_fderiv ℝ (g j)).eNorm.pow_const k).comp measurable_subtypeVal)
           (fun j ↦ by
             filter_upwards [ae_mem_dsupport_massMeasure hTf] with x hx

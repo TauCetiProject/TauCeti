@@ -5,8 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.Normed.Lp.MeasurableSpace
 public import TauCeti.Geometry.Euclidean.CubicalGrid.SkeletonRetraction
 public import TauCeti.Topology.MetricSpace.Lipschitz.Truncation
+import Mathlib.MeasureTheory.Constructions.BorelSpace.Real
 
 /-!
 # Lipschitz truncations of the retraction onto a grid skeleton
@@ -151,7 +153,8 @@ theorem measurable_gridLipschitzBound (ε : ℝ) (j : Fin n) :
 theorem gridLipschitzBound_lt_top_iff (hε : 0 < ε) :
     gridLipschitzBound ε j x < ⊤ ↔ 0 < gridDualDist ε j x := by
   have hn : 0 < √(n : ℝ) := Real.sqrt_pos.2 (mod_cast j.pos)
-  simp [gridLipschitzBound_def, lt_top_iff_ne_top, ENNReal.mul_eq_top, ENNReal.div_eq_top, hn, hε]
+  simp [gridLipschitzBound_def, lt_top_iff_ne_top, ENNReal.mul_eq_top,
+    ENNReal.div_eq_top_iff, hn, hε]
 
 /-- The bound for the local Lipschitz constants is at least one. -/
 theorem one_le_gridLipschitzBound (hε : 0 < ε) (j : Fin n) (x : EuclideanSpace ℝ (Fin n)) :

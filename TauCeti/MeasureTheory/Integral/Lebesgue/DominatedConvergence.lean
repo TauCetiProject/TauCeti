@@ -261,8 +261,9 @@ theorem limsup_setLIntegral_le {f : α → ℝ≥0∞} {s : ℕ → Set α} {t :
 
 /-- **The reverse Fatou lemma for a convergent weight and a power**: let the products
 `w j * d j ^ m` be measurable and dominated by a function of finite integral. If almost everywhere
-the weights `w j x` converge to `w₀ x < ∞`, and `d j x` is eventually at most `L` for every `L > ρ x`, then the limit
-superior of `∫⁻ w j * d j ^ m` is at most `∫⁻ w₀ * ρ ^ m`. No measurability of `ρ` is assumed. -/
+the weights `w j x` converge to `w₀ x < ∞`, and `d j x` is eventually at most `L` for every
+`L > ρ x`, then the limit superior of `∫⁻ w j * d j ^ m` is at most `∫⁻ w₀ * ρ ^ m`. No
+measurability of `ρ` is assumed. -/
 theorem limsup_lintegral_mul_pow_le {w d : ℕ → α → ℝ≥0∞} {w₀ g : α → ℝ≥0∞} {ρ : α → ℝ≥0} {m : ℕ}
     (h_meas : ∀ j, Measurable fun x ↦ w j x * d j x ^ m)
     (h_bound : ∀ j, (fun x ↦ w j x * d j x ^ m) ≤ᵐ[μ] g) (h_fin : ∫⁻ x, g x ∂μ ≠ ∞)
