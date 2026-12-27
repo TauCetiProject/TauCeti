@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Manifold.VectorBundle.Associated.CovariantDerivat
 public import TauCeti.Geometry.Manifold.VectorBundle.SpinC.Connection.Uniqueness
 public import TauCeti.Geometry.Manifold.VectorBundle.SpinC.SmoothConjugate
 public import TauCeti.Topology.VectorBundle.SpinStructure.ChargeConjugation
+import Mathlib.Analysis.Normed.Affine.MazurUlam
 
 /-!
 # The `Spinᶜ` connection of the charge conjugate
@@ -174,9 +175,6 @@ of `ω` under the differential of charge conjugation `χ`:
 
 `ι_χ^* ω' = dχ ∘ ω`. -/
 theorem mpullback_fiberwiseMap_chargeConjInl_connectionForm
-    [ContMDiffFiberBundle ∞ SpinC s.chargeConj.P IB IC(n)]
-    (hs' : ContMDiff (IB.prod IC(n)) (IB.prod IO(n)) ∞
-      (fiberwiseMap (F := SpinC) (F' := EuclideanOrthogonal(n)) s.chargeConj.frameFiber))
     (A'' : SmoothForm (IB.prod (𝓡 1))
       (ManifoldTotalSpace Circle (spinCDetCircleBundle n hQ s.chargeConj.P))
       (EuclideanSpace ℝ (Fin 1)) 1)
@@ -185,12 +183,13 @@ theorem mpullback_fiberwiseMap_chargeConjInl_connectionForm
       -SmoothForm.mpullback _ (contMDiff_fiberwiseMap_inl_spinCDetCircleBundle (R := s.P) n hQ)
         A') :
     SmoothForm.mpullback _ s.contMDiff_fiberwiseMap_chargeConjInl
-        (s.chargeConj.connectionForm hs' A A'') =
+        (s.chargeConj.connectionForm (s.contMDiff_fiberwiseMap_frameFiber_chargeConj hs) A A'') =
       SmoothForm.mapCoeff (F := SpinCLie(n)) (G := SpinCLie(n)) dχ(n)
         (s.connectionForm hs A A') := by
   have hinl := s.contMDiff_fiberwiseMap_chargeConjInl (IB := IB)
   have hι' := contMDiff_fiberwiseMap_inl_spinCDetCircleBundle (IB := IB) (R := s.chargeConj.P)
     (k := ∞) n hQ
+  have hs' := s.contMDiff_fiberwiseMap_frameFiber_chargeConj hs
   -- The rotation and determinant parts of `ω'`.
   obtain ⟨h₁, h₂⟩ := (s.chargeConj.eq_connectionForm_iff hs' A A'').1 rfl
   -- `dχ ∘ ι_χ^* ω'` has the rotation and determinant parts of `ω`, so it is `ω`. The coefficient
@@ -270,7 +269,6 @@ variable {EB : Type*} [NormedAddCommGroup EB] [NormedSpace ℝ EB]
   [Fact (Module.finrank ℝ (EuclideanSpace ℝ (Fin 4)) = Module.finrank ℝ F)]
   (s : SpinCStructure F E 4)
   [ContMDiffFiberBundle ∞ SpinC₄ s.P IB IC(4)]
-  [ContMDiffFiberBundle ∞ SpinC₄ s.chargeConj.P IB IC(4)]
   (hs : ContMDiff (IB.prod IC(4)) (IB.prod IO(4)) ∞
     (fiberwiseMap (F := SpinC₄) (F' := EuclideanOrthogonal(4)) s.frameFiber))
   (A : SmoothForm (IB.prod IO(4))
@@ -278,8 +276,6 @@ variable {EB : Type*} [NormedAddCommGroup EB] [NormedSpace ℝ EB]
       (OrthonormalFrameBundle.Fiber ℝ F E (EuclideanSpace ℝ (Fin 4)))) OrthogonalLieAlgebra(4) 1)
   (A' : SmoothForm (IB.prod (𝓡 1))
     (ManifoldTotalSpace Circle (spinCDetCircleBundle 4 hpos s.P)) (EuclideanSpace ℝ (Fin 1)) 1)
-  (hs' : ContMDiff (IB.prod IC(4)) (IB.prod IO(4)) ∞
-    (fiberwiseMap (F := SpinC₄) (F' := EuclideanOrthogonal(4)) s.chargeConj.frameFiber))
   (A'' : SmoothForm (IB.prod (𝓡 1))
     (ManifoldTotalSpace Circle (spinCDetCircleBundle 4 hpos s.chargeConj.P))
     (EuclideanSpace ℝ (Fin 1)) 1)
@@ -304,24 +300,26 @@ theorem covariantDerivative_halfSpinorBundleChargeConjEquiv (hε : starRingEnd �
       (fun y ↦ TotalSpace.mk' (o.HalfSpinModel hQ b ρ hρ ε) y (ψ y)) x)
     (v : TangentSpace IB x) :
     AssociatedBundle.covariantDerivative (F := o.HalfSpinModel hQ b ρ' hρ' ε')
-        (s.chargeConj.connectionForm hs' A A'')
+        (s.chargeConj.connectionForm (s.contMDiff_fiberwiseMap_frameFiber_chargeConj hs) A A'')
         (fun y ↦ s.halfSpinorBundleChargeConjEquiv o hQ b hρ hρ' j hj hε y (ψ y)) x v =
       s.halfSpinorBundleChargeConjEquiv o hQ b hρ hρ' j hj hε x
         (AssociatedBundle.covariantDerivative (F := o.HalfSpinModel hQ b ρ hρ ε)
           (s.connectionForm hs A A') ψ x v) := by
   -- `j`, as a real-linear map of the model half-spinors, is equivariant along `χ`.
   let L : o.HalfSpinModel hQ b ρ hρ ε →L[ℝ] o.HalfSpinModel hQ b ρ' hρ' ε' :=
-    LinearMap.toContinuousLinearMap ((Orientation.HalfSpinModel.conjEquiv hρ hρ' j hj hε)
-      |>.toLinearEquiv.restrictScalarsₛₗ ℝ).toLinearMap
-  have hL : ∀ ψ, L ψ = Orientation.HalfSpinModel.conjEquiv hρ hρ' j hj hε ψ := fun ψ ↦ by
-    simp [L]
+    ((Orientation.HalfSpinModel.conjEquiv (o := o) (hQ := hQ) (b := b) hρ hρ' j hj hε)
+      |>.toIsometryEquiv.toRealLinearIsometryEquivOfMapZero
+        (map_zero (Orientation.HalfSpinModel.conjEquiv hρ hρ' j hj hε)))
+      |>.toContinuousLinearEquiv.toContinuousLinearMap
+  have hL : ∀ ψ, L ψ = Orientation.HalfSpinModel.conjEquiv hρ hρ' j hj hε ψ :=
+    congrFun (IsometryEquiv.coe_toRealLinearIsometryEquivOfMapZero _ _)
   refine AssociatedBundle.covariantDerivative_comp_of_apply_mk_eq_mk χ₄
     ((contMDiff_realChargeConj 4 hpos).mdifferentiableAt (by simp)) s.chargeConjInl
     s.contMDiff_fiberwiseMap_chargeConjInl L (fun g ψ ↦ ?_)
     (fun y ↦ s.halfSpinorBundleChargeConjEquiv o hQ b hρ hρ' j hj hε y) (fun _ p ψ ↦ ?_)
     (s.isConnectionForm_connectionForm hs A A' hA hA')
-    (s.chargeConj.isConnectionForm_connectionForm hs' A A'' hA hA'')
-    (s.mpullback_fiberwiseMap_chargeConjInl_connectionForm hs A A' hs' A'' hA'A'') hψ v
+    (s.chargeConj.isConnectionForm_connectionForm _ A A'' hA hA'')
+    (s.mpullback_fiberwiseMap_chargeConjInl_connectionForm hs A A' A'' hA'A'') hψ v
   · rw [hL, hL]
     exact Orientation.HalfSpinModel.conjEquiv_smul hρ hρ' j hj hε g ψ
   · rw [hL]
