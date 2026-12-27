@@ -65,9 +65,17 @@ theorem radicalQuotientSupport_top :
   rw [mem_radicalQuotientSupport_iff, top_asIdeal, Ideal.map_top]
   exact le_top
 
+/-- Inclusion of ideals implies inclusion of their supports in the radical quotient. -/
+theorem radicalQuotientSupport_mono (h : I ≤ J) :
+    I.radicalQuotientSupport ≤ J.radicalQuotientSupport := by
+  intro c hc
+  rw [mem_radicalQuotientSupport_iff] at hc ⊢
+  exact hc.trans (Ideal.map_mono (asIdeal_le_asIdeal.mpr h))
+
 variable [IsSemilocalRing A]
 
-/-- Comparing supports is equivalent to comparing images in the radical quotient. -/
+/-- Over a semilocal ring, inclusion of supports is equivalent to inclusion of images
+in the radical quotient. -/
 theorem radicalQuotientSupport_le_iff :
     I.radicalQuotientSupport ≤ J.radicalQuotientSupport ↔
       I.asIdeal.map (Ideal.Quotient.mk (Ring.jacobson A)) ≤
@@ -82,6 +90,14 @@ theorem radicalQuotientSupport_le_iff :
   rw [hs, hs, OrderIso.le_iff_le]
   exact Subtype.mk_le_mk
 
+/-- Over a semilocal ring, strict inclusion of supports is equivalent to strict inclusion
+of images in the radical quotient. -/
+theorem radicalQuotientSupport_lt_iff :
+    I.radicalQuotientSupport < J.radicalQuotientSupport ↔
+      I.asIdeal.map (Ideal.Quotient.mk (Ring.jacobson A)) <
+        J.asIdeal.map (Ideal.Quotient.mk (Ring.jacobson A)) := by
+  simp only [lt_iff_le_not_ge, radicalQuotientSupport_le_iff]
+
 /-- Count strict increases by the isomorphism classes of simple left ideals of the
 semisimple quotient. These represent all simple modules since the radical kills them. -/
 theorem _root_.RelSeries.length_le_card_simpleSubmoduleClasses_of_map_jacobson_lt
@@ -93,16 +109,14 @@ theorem _root_.RelSeries.length_le_card_simpleSubmoduleClasses_of_map_jacobson_l
   let t : LTSeries ℕ := {
     length := s.length
     toFun := fun i ↦ (s i).radicalQuotientSupport.ncard
-    step := fun i ↦ Set.ncard_lt_ncard
-      ⟨radicalQuotientSupport_le_iff.mpr (h i).le,
-        fun he ↦ (h i).not_ge (radicalQuotientSupport_le_iff.mp he)⟩ }
+    step := fun i ↦ Set.ncard_lt_ncard (radicalQuotientSupport_lt_iff.mpr (h i)) }
   rw [Nat.card_congr (simpleSubmoduleClassesEquiv B B)]
   exact (Nat.le_add_left s.length t.head).trans
     (t.head_add_length_le_nat.trans (Set.ncard_le_card (s.last.radicalQuotientSupport)))
 
 /-- Over a semilocal ring with left T-nilpotent radical, the simple-class bound holds
 for strict chains of ideals whose upper term at each step is idempotent. -/
-theorem _root_.LTSeries.length_le_card_simpleSubmoduleClasses
+theorem _root_.LTSeries.length_le_card_simpleSubmoduleClasses_of_isLeftTNilpotent_of_mul_self_eq
     (s : LTSeries (TwoSidedIdeal A)) (hn : IsLeftTNilpotent (Ring.jacobson A : Set A))
     (hi : ∀ i : Fin s.length, (s i.succ).asIdeal * (s i.succ).asIdeal = (s i.succ).asIdeal) :
     s.length ≤ Nat.card (SimpleSubmoduleClasses B B) := by
@@ -111,6 +125,6 @@ theorem _root_.LTSeries.length_le_card_simpleSubmoduleClasses
   have h : s i.castSucc < s i.succ := s.step i
   exact lt_of_le_not_ge (Ideal.map_mono (asIdeal_le_asIdeal.mpr h.le)) fun he ↦
     h.not_ge (asIdeal_le_asIdeal.mp
-      ((Ideal.map_quotientMk_le_map_quotientMk_iff_of_mul_self_eq (hi i) hn).mp he))
+      ((hn.map_quotientMk_le_map_quotientMk_iff_of_mul_self_eq (hi i)).mp he))
 
 end TwoSidedIdeal

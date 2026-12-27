@@ -18,11 +18,9 @@ reflects containment of an idempotent left ideal in a two-sided ideal.
 
 public section
 
-open TauCeti
+variable {A : Type*}
 
 namespace Ideal
-
-variable {A : Type*}
 
 /-- An idempotent left ideal `I` contained in `K` vanishes if `I K I = 0`. -/
 theorem eq_bot_of_mul_self_eq_of_mul_mul_eq_bot_of_le [Semiring A] {I K : Ideal A}
@@ -46,10 +44,14 @@ theorem map_quotientMk_lt_of_mul_self_eq_of_mul_mul_eq_bot [Ring A]
   rw [map_le_iff_le_comap, comap_map_quotientMk] at hle ⊢
   rwa [sup_comm]
 
-/-- An idempotent left ideal contained in the sum of a two-sided ideal and a
-left T-nilpotent left ideal is already contained in the two-sided ideal. -/
+end Ideal
+
+namespace TauCeti.IsLeftTNilpotent
+
+/-- If `K` is left T-nilpotent and `J` is two-sided, every idempotent left ideal
+contained in `J ⊔ K` is contained in `J`. -/
 theorem le_of_mul_self_eq_of_le_sup [Semiring A] {I J K : Ideal A} [J.IsTwoSided]
-    (hi : I * I = I) (hk : IsLeftTNilpotent (K : Set A)) (h : I ≤ J ⊔ K) : I ≤ J := by
+    (hk : IsLeftTNilpotent (K : Set A)) (hi : I * I = I) (h : I ≤ J ⊔ K) : I ≤ J := by
   let M := I ⊔ J
   have hJ : J ≤ M := le_sup_right
   -- The submodule K • M is superfluous in M, so it suffices to show K * M ⊔ J = M.
@@ -69,9 +71,9 @@ theorem le_of_mul_self_eq_of_le_sup [Semiring A] {I J K : Ideal A} [J.IsTwoSided
 left ideal in any two-sided ideal. -/
 theorem map_quotientMk_le_map_quotientMk_iff_of_mul_self_eq [Ring A]
     {I J K : Ideal A} [J.IsTwoSided] [K.IsTwoSided]
-    (hi : I * I = I) (hk : IsLeftTNilpotent (K : Set A)) :
-    I.map (Quotient.mk K) ≤ J.map (Quotient.mk K) ↔ I ≤ J := by
-  rw [map_le_iff_le_comap, comap_map_quotientMk, sup_comm]
-  exact ⟨le_of_mul_self_eq_of_le_sup hi hk, fun h ↦ h.trans le_sup_left⟩
+    (hk : IsLeftTNilpotent (K : Set A)) (hi : I * I = I) :
+    I.map (Ideal.Quotient.mk K) ≤ J.map (Ideal.Quotient.mk K) ↔ I ≤ J := by
+  rw [Ideal.map_le_iff_le_comap, Ideal.comap_map_quotientMk, sup_comm]
+  exact ⟨hk.le_of_mul_self_eq_of_le_sup hi, fun h ↦ h.trans le_sup_left⟩
 
-end Ideal
+end TauCeti.IsLeftTNilpotent
