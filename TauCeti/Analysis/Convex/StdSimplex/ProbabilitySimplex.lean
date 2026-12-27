@@ -23,6 +23,9 @@ probability distributions, or mixed strategies, over `ι`.
 ## Main results
 
 * `TauCeti.mem_simplex_iff`: the simplex consists of the nonnegative vectors of sum `1`.
+* `TauCeti.apply_nonneg_of_mem_simplex`, `TauCeti.apply_le_one_of_mem_simplex`,
+  `TauCeti.comp_equiv_mem_simplex_iff`: coordinates of a simplex point lie in `[0, 1]`, and
+  reindexing along an equivalence preserves membership in the simplex (for arbitrary index types).
 * `TauCeti.convex_simplex`, `TauCeti.isCompact_simplex`: the simplex is convex, and compact over
   a finite type.
 * `TauCeti.single_mem_simplex` and `TauCeti.const_inv_card_mem_simplex`: the pure strategies
@@ -64,6 +67,28 @@ theorem simplex_def : simplex ι = Set.range fun p : StdSimplex ℝ ι ↦ ⇑p.
 theorem mem_simplex_iff [Fintype ι] {p : ι → ℝ} :
     p ∈ simplex ι ↔ (∀ i, 0 ≤ p i) ∧ ∑ i, p i = 1 :=
   StdSimplex.mem_range_toFun_comp_weights_iff
+
+/-- Every coordinate of a point in the probability simplex is nonnegative. -/
+theorem apply_nonneg_of_mem_simplex {p : ι → ℝ} (hp : p ∈ simplex ι) (i : ι) : 0 ≤ p i := by
+  obtain ⟨s, rfl⟩ := hp
+  exact s.nonneg i
+
+/-- Every coordinate of a point in the probability simplex is at most `1`. -/
+theorem apply_le_one_of_mem_simplex {p : ι → ℝ} (hp : p ∈ simplex ι) (i : ι) : p i ≤ 1 := by
+  obtain ⟨s, rfl⟩ := hp
+  exact s.weights_apply_le_one i
+
+/-- Reindexing a vector along an equivalence preserves membership in the probability simplex. -/
+@[simp]
+theorem comp_equiv_mem_simplex_iff {κ : Type*} (e : κ ≃ ι) {p : ι → ℝ} :
+    p ∘ e ∈ simplex κ ↔ p ∈ simplex ι := by
+  constructor
+  · rintro ⟨s, hs⟩
+    refine ⟨s.map e, funext fun i ↦ ?_⟩
+    simpa using congrFun hs (e.symm i)
+  · rintro ⟨s, rfl⟩
+    refine ⟨s.map e.symm, funext fun k ↦ ?_⟩
+    simp
 
 /-- The uniform vector is a mixed strategy on a finite nonempty action type. -/
 theorem const_inv_card_mem_simplex [Fintype ι] [Nonempty ι] :
