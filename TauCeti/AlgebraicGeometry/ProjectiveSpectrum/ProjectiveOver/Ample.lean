@@ -20,7 +20,7 @@ the first twisting sheaf. Conversely, a proper scheme over a commutative ring wi
 ample line-bundle class is projective over that ring, and a proper morphism to a projective
 scheme with a relatively ample line-bundle class has projective source. In particular a finite
 scheme over a commutative ring is projective, as every line bundle on an affine scheme is ample;
-the base `Spec R` itself is an example (`AlgebraicGeometry.Scheme.isProjectiveOver_spec`).
+the base `Spec R` itself is an example (`AlgebraicGeometry.Scheme.isProjectiveOver_Spec`).
 -/
 
 public section
@@ -60,7 +60,7 @@ theorem of_isFinite (R : Type u) [CommRing R] {X : Scheme.{u}} [X.Over (Spec (.o
   of_isAmple R (LineBundleClass.isAmple_of_isAffine 1)
 
 /-- `Spec R` is projective over `R`. -/
-instance _root_.AlgebraicGeometry.Scheme.isProjectiveOver_spec (R : Type u) [CommRing R] :
+instance _root_.AlgebraicGeometry.Scheme.isProjectiveOver_Spec (R : Type u) [CommRing R] :
     (Spec (.of R)).IsProjectiveOver R :=
   have : IsFinite (Spec (.of R) ↘ Spec (.of R)) := by
     rw [specOverSpec_over, Spec.map_algebraMap_self]
