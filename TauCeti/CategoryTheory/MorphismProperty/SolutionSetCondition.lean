@@ -41,10 +41,10 @@ square from `i` to a map of `W` factors. -/
 def SolutionSetConditionAt (W I : MorphismProperty C) : Prop :=
   ∀ ⦃A B : C⦄ (i : A ⟶ B), I i → ∃ W₀ : MorphismProperty C, W₀.IsSmall.{w} ∧ W₀ ≤ W ∧
     ∀ ⦃X Y : C⦄ (f : X ⟶ Y), W f →
-      ∀ sq : Arrow.mk i ⟶ Arrow.mk f,
+      ∀ sq : CategoryTheory.Arrow.mk i ⟶ CategoryTheory.Arrow.mk f,
         ∃ (X' Y' : C) (f' : X' ⟶ Y') (_ : W₀ f')
-          (a : Arrow.mk i ⟶ Arrow.mk f')
-          (b : Arrow.mk f' ⟶ Arrow.mk f), a ≫ b = sq
+          (a : CategoryTheory.Arrow.mk i ⟶ CategoryTheory.Arrow.mk f')
+          (b : CategoryTheory.Arrow.mk f' ⟶ CategoryTheory.Arrow.mk f), a ≫ b = sq
 
 /-- `W` satisfies the solution-set condition at `I` exactly when, for each map `i` of `I`, there
 is a small subset `W₀` of `W` through which every commutative square from `i` to a map of `W`
@@ -53,10 +53,10 @@ theorem solutionSetConditionAt_iff {W I : MorphismProperty C} :
     SolutionSetConditionAt.{w} W I ↔
       ∀ ⦃A B : C⦄ (i : A ⟶ B), I i → ∃ W₀ : MorphismProperty C, W₀.IsSmall.{w} ∧ W₀ ≤ W ∧
         ∀ ⦃X Y : C⦄ (f : X ⟶ Y), W f →
-          ∀ sq : Arrow.mk i ⟶ Arrow.mk f,
+          ∀ sq : CategoryTheory.Arrow.mk i ⟶ CategoryTheory.Arrow.mk f,
             ∃ (X' Y' : C) (f' : X' ⟶ Y') (_ : W₀ f')
-              (a : Arrow.mk i ⟶ Arrow.mk f')
-              (b : Arrow.mk f' ⟶ Arrow.mk f), a ≫ b = sq :=
+              (a : CategoryTheory.Arrow.mk i ⟶ CategoryTheory.Arrow.mk f')
+              (b : CategoryTheory.Arrow.mk f' ⟶ CategoryTheory.Arrow.mk f), a ≫ b = sq :=
   Iff.rfl
 
 /-- If `W` satisfies the solution-set condition at `I`, then it satisfies it at every class `I'`
@@ -81,15 +81,15 @@ theorem solutionSetConditionAt_of_isAccessible (W I : MorphismProperty C)
     SolutionSetConditionAt.{w} W I := by
   intro A B i _
   obtain ⟨ι, X, s, hs⟩ := SolutionSetCondition.of_isCardinalAccessible.{w}
-    W.objectPropertyArrow.ι (Arrow.mk i)
+    W.objectPropertyArrow.ι (CategoryTheory.Arrow.mk i)
   refine ⟨ofHoms (fun j ↦ (X j).obj.hom), inferInstance,
     (ofHoms_le_iff _ _).2 (fun j ↦ (W.objectPropertyArrow_iff _).1 (X j).property), ?_⟩
   intro X' Y' f hf sq
   let x : W.objectPropertyArrow.FullSubcategory :=
-    ⟨Arrow.mk f, (W.objectPropertyArrow_iff _).2 hf⟩
+    ⟨CategoryTheory.Arrow.mk f, (W.objectPropertyArrow_iff _).2 hf⟩
   obtain ⟨j, g, h⟩ := hs x sq
   let f' := (X j).obj.hom
-  let hX : (X j).obj = Arrow.mk f' := (Arrow.mk_eq _).symm
+  let hX : (X j).obj = CategoryTheory.Arrow.mk f' := (CategoryTheory.Arrow.mk_eq _).symm
   let a := s j ≫ eqToHom hX
   let b := eqToHom hX.symm ≫ g.hom
   refine ⟨_, _, f', .mk j, a, b, ?_⟩
