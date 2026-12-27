@@ -65,9 +65,7 @@ private theorem exists_depth_of_dvd_localDepthOrder (hn : n ∣ localDepthOrder 
     exact Nat.zero_le _
   have hp' : p.Prime := CharP.char_is_prime 𝓀[v.adicCompletion K] _
   have : Fact p.Prime := ⟨hp'⟩
-  have hpv : (p : v.adicCompletion K) ≠ 0 := fun h ↦ hnv <| by
-    obtain ⟨m, hm⟩ := hp
-    rw [hm, Nat.cast_mul, h, zero_mul]
+  have hpv : (p : v.adicCompletion K) ≠ 0 := ne_zero_of_dvd_ne_zero hnv (Nat.cast_dvd_cast hp)
   have hmem : (p : 𝓞 K) ∈ v.asIdeal := v.ringChar_residueField_adicCompletion_dvd_iff.1 dvd_rfl
   have : v.asIdeal.LiesOver (span {(p : ℤ)}) :=
     (liesOver_span_natCast_iff v.isPrime.ne_top).2 hmem
@@ -111,9 +109,7 @@ theorem normResidueSymbolAtFinitePlace_eq_of_valuation_sub_le (hn : n ∣ localD
     (ha : v.valuation K (a : K) = 1) (ha' : v.valuation K (a' : K) = 1)
     (hab : v.valuation K ((a : K) - a') ≤ v.valuation K (b : K)) :
     v.normResidueSymbolAtFinitePlace n a b = v.normResidueSymbolAtFinitePlace n a' b := by
-  have hnv : (n : v.adicCompletion K) ≠ 0 := by
-    rw [← map_natCast (algebraMap K (v.adicCompletion K)), map_ne_zero]
-    exact Nat.cast_ne_zero.2 (NeZero.ne n)
+  have hnv : (n : v.adicCompletion K) ≠ 0 := NeZero.ne _
   have hβ0 : β ≠ 0 := by
     rintro rfl
     exact b.ne_zero (by rw [← hb, map_zero])

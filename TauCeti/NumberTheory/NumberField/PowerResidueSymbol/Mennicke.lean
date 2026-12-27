@@ -103,16 +103,12 @@ theorem powerResidueSymbol_eq_one_of_snd_eq_zero {p : MennickePair I} (hp : p.sn
   powerResidueSymbol_eq_one_of_isUnit_fst (isCoprime_zero_right.1 (hp ▸ p.isCoprime))
 
 /-- The power residue symbol is multiplicative in the second entry. -/
+@[simp]
 theorem powerResidueSymbol_mulSnd (p q : MennickePair I) (h : p.fst = q.fst) :
     (p.mulSnd q h).powerResidueSymbol n = p.powerResidueSymbol n * q.powerResidueSymbol n := by
   refine Subtype.ext (Units.ext ?_)
   rw [coe_powerResidueSymbol, Subgroup.coe_mul, Units.val_mul, coe_powerResidueSymbol,
     coe_powerResidueSymbol, ← h, mulSnd_fst, mulSnd_snd, map_mul, map_mul]
-
-/-- A maximal ideal is coprime to every ideal that it does not contain. -/
-private theorem isCoprime_of_not_le {R : Type*} [CommRing R] {P J : Ideal R} [hP : P.IsMaximal]
-    (h : ¬J ≤ P) : IsCoprime P J :=
-  isCoprime_iff_sup_eq.2 (hP.out.2 _ (left_lt_sup.2 h))
 
 omit [HasEnoughRootsOfUnity (𝓞 K) n] in
 /-- For a nonzero ideal `I` there are `a ≡ 1` modulo `I` and a prime `P` not dividing `n I` such
@@ -122,14 +118,13 @@ private theorem exists_span_singleton_eq_mul (hI : I ≠ ⊥) : ∃ a : 𝓞 K, 
       ∃ C, IsCoprime P.asIdeal C ∧ span {a} = P.asIdeal * C := by
   obtain ⟨P, hP⟩ := (Ideal.finite_factors (I := span {(n : 𝓞 K)} * I)
     (mul_ne_zero (by simpa using NeZero.ne n) hI)).infinite_compl.nonempty
-  have := P.isMaximal
   have hPn : (n : 𝓞 K) ∉ P.asIdeal := fun h ↦
     hP ((dvd_span_singleton.2 h).trans (dvd_mul_right _ _))
-  have hPI : IsCoprime P.asIdeal I := isCoprime_of_not_le fun h ↦
-    hP ((dvd_iff_le.2 h).trans (dvd_mul_left _ _))
-  obtain ⟨π, hπ, hπ2⟩ : ∃ π ∈ P.asIdeal, π ∉ P.asIdeal * P.asIdeal :=
-    not_le_iff_exists_mem_notMem.1 fun h ↦ P.isPrime.ne_top <| isUnit_iff.1 <| isUnit_of_dvd_one <|
-      (mul_dvd_mul_iff_left P.ne_bot).1 (by simpa using dvd_iff_le.2 h)
+  have hPI : IsCoprime P.asIdeal I := isCoprime_iff_codisjoint.2 <|
+    P.isMaximal.out.not_le_iff_codisjoint.1 fun h ↦
+      hP ((dvd_iff_le.2 h).trans (dvd_mul_left _ _))
+  obtain ⟨π, hπ, hπ2⟩ : ∃ π ∈ P.asIdeal, π ∉ P.asIdeal * P.asIdeal := by
+    simpa [pow_two] using exists_mem_pow_notMem_pow_succ P.asIdeal P.ne_bot P.isPrime.ne_top 1
   -- `a` is `1` modulo `I` and `π` modulo `P ^ 2`
   obtain ⟨a, ha0, haP, haI⟩ := (hPI.mul_left hPI).exists_ne_zero_mk_eq_and_mk_eq
     (mul_ne_zero (mul_ne_zero P.ne_bot P.ne_bot) hI) (Quotient.mk _ π) 1
@@ -137,7 +132,7 @@ private theorem exists_span_singleton_eq_mul (hI : I ≠ ⊥) : ∃ a : 𝓞 K, 
   have ha : a ∈ P.asIdeal := by simpa using add_mem (mul_le_left haP) hπ
   obtain ⟨C, hC⟩ := dvd_span_singleton.2 ha
   refine ⟨a, ha0, Quotient.eq.1 (haI.trans (_root_.map_one _).symm), P, hPn, hPI, C,
-    isCoprime_of_not_le fun h ↦ hπ2 ?_, hC⟩
+    isCoprime_iff_codisjoint.2 (P.isMaximal.out.not_le_iff_codisjoint.1 fun h ↦ hπ2 ?_), hC⟩
   simpa using sub_mem (Ideal.mul_mono_right h (hC.le (mem_span_singleton_self a))) haP
 
 /-- **The power residue symbol takes all values** at every nonzero level `I`: every `n`-th root of
@@ -148,7 +143,8 @@ theorem powerResidueSymbol_surjective (hI : I ≠ ⊥) :
   obtain ⟨a, ha0, haI, P, hPn, hPI, C, hPC, haC⟩ := exists_span_singleton_eq_mul (n := n) hI
   have := P.isMaximal
   have hcop {x : 𝓞 K} (hx : x ∉ P.asIdeal) : IsCoprime P.asIdeal (span {x}) :=
-    isCoprime_of_not_le fun h ↦ hx ((span_singleton_le_iff_mem _).1 h)
+    isCoprime_iff_codisjoint.2 <| P.isMaximal.out.not_le_iff_codisjoint.1 fun h ↦
+      hx ((span_singleton_le_iff_mem _).1 h)
   have hPC0 : P.asIdeal * C ≠ ⊥ := by rwa [← haC, ne_eq, span_singleton_eq_bot]
   -- `b` lies in `I`, is `1` modulo `C`, and its residue modulo `P` has symbol `ζ`
   obtain ⟨x, hx⟩ := exists_powerResidueSymbol_eq (P := P.asIdeal)
@@ -200,7 +196,8 @@ private theorem fst_ne_zero (hn : n ∣ localDepthOrder K I) (hn1 : n ≠ 1) (p 
   simpa [hI] using hn
 
 omit [NeZero n] in
-/-- The first entry of a Mennicke pair is a unit at the places above `r(I)`. -/
+/-- If `n ∣ r(I)`, the first entry of a Mennicke pair at level `I` is a unit at the places
+above `n`. -/
 private theorem valuation_fst_eq_one (hn : n ∣ localDepthOrder K I) (p : MennickePair I)
     {v : HeightOneSpectrum (𝓞 K)} (hv : (n : 𝓞 K) ∈ v.asIdeal) :
     v.valuation K (p.fst : K) = 1 := by

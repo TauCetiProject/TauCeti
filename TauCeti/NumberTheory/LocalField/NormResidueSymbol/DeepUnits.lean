@@ -25,10 +25,21 @@ trivially with everything. This file treats the critical depth `h` itself.
 For a number field these are the local facts by which the power residue symbol `(b / a)_n` of
 elements `a ≡ 1` and `b ≡ 0` modulo a deep ideal depends only on `a` modulo `b`.
 
-The proofs only use that the symbol is bimultiplicative, kills `n`-th powers and satisfies the
-Steinberg relation `(1 - x, x) = 1`. For a unit `1 - x` in `U(K, h)` and a principal unit `1 - y`,
-the element `1 - x y` is an `n`-th power, and the identity `(1 - x) + x (1 - y) = 1 - x y` gives
-`(1 - x, x (1 - y)) = 1`, hence `(1 - x, 1 - y) = 1`.
+If the residue characteristic `p` does not divide `n`, the first statement is the triviality of the
+tame symbol on units, proved in `TauCeti.NumberTheory.LocalField.NormResidueSymbol.Tame.Basic`. If
+`p ∣ n`, its proof only uses that the symbol is bimultiplicative, kills `n`-th powers and satisfies
+the Steinberg relation `(1 - x, x) = 1`:
+
+* For a unit `1 - x` in `U(K, h)` and a principal unit `1 - y`, the element `1 - x y` is an `n`-th
+  power, and the identity `(1 - x) + x (1 - y) = 1 - x y` gives `(1 - x, x (1 - y)) = 1`, hence
+  `(1 - x, 1 - y) = 1`.
+* A general unit is `ω w` with `w` a principal unit and `ω` a root of unity of order dividing
+  `q - 1`, where `q` is the order of the residue field. For `u` in `U(K, h)` the order of `(u, ω)`
+  divides `q - 1`. It also divides the largest power of `p` dividing `n`, since the principal unit
+  `u` is a `d`-th power for the prime-to-`p` part `d` of `n`. These are coprime, so `(u, ω) = 1`.
+
+The second statement follows from the first, the Steinberg relation and the fact that the units in
+`U(K, h + 1)` are `n`-th powers.
 
 ## Main results
 
