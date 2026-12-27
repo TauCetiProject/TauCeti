@@ -7,6 +7,8 @@ module
 
 public import TauCeti.Algebra.CrossedProduct.Cyclic
 public import TauCeti.Algebra.CrossedProduct.Splitting.Class
+import Mathlib.Algebra.Ring.Action.ConjAct
+import TauCeti.Algebra.CentralSimple.SkolemNoether
 import TauCeti.FieldTheory.Galois.Cyclic
 
 /-!
@@ -31,6 +33,8 @@ In particular, a cyclic splitting field of degree `n` presents a central divisio
   the crossed product of a cyclic cocycle.
 * `TauCeti.Algebra.IsSplittingField.exists_cyclic_generator`: the embedding of `L`, the unit `u`,
   its two relations and the basis of its powers.
+* `TauCeti.Algebra.IsSplittingField.exists_cyclic_generator_of_algHom`: the same for a given
+  embedding of `L`, by the Skolem-Noether theorem.
 
 ## References
 
@@ -99,6 +103,33 @@ theorem Algebra.IsSplittingField.exists_cyclic_generator
     have hbij := e.symm.bijective.comp B.equivFun.symm.bijective
     rw [Function.comp_def, funext hsum] at hbij
     simpa using hbij.existsUnique y
+
+/-- **The generator for a given embedding**: in the situation of
+`Algebra.IsSplittingField.exists_cyclic_generator`, each embedding `f : L → A` has a unit `u` with
+`u f(x) u⁻¹ = f(g x)`, `u ^ n ∈ Kˣ` and the basis `1, u, …, u ^ (n - 1)` of `A` over `L`. Thus one
+embedding serves all generators `g` of the Galois group. -/
+theorem Algebra.IsSplittingField.exists_cyclic_generator_of_algHom
+    (h : Algebra.IsSplittingField K A L) (hdim : finrank K A = finrank K L ^ 2)
+    (hg : ∀ σ, σ ∈ Subgroup.zpowers g) (f : L →ₐ[K] A) :
+    ∃ (a : Kˣ) (u : Aˣ),
+      (∀ x, (u : A) * f x * (↑u⁻¹ : A) = f (g x)) ∧
+      (u : A) ^ finrank K L = algebraMap K A a ∧
+      ∀ y, ∃! c : Fin (finrank K L) → L, ∑ i, f (c i) * (u : A) ^ (i : ℕ) = y := by
+  obtain ⟨a, f', u, -, hconj, hpow, hbasis⟩ := h.exists_cyclic_generator hdim hg
+  have := h.finiteDimensional
+  have := h.isCentral
+  have := IsGalois.finiteDimensional_of_zpowers_eq_top g ((Subgroup.eq_top_iff' _).2 hg)
+  have : Nontrivial A := nontrivial_of_finrank_pos (R := K) (hdim ▸ pow_pos finrank_pos 2)
+  have := h.isSimpleRing
+  obtain ⟨c, hc⟩ := skolemNoether_of_isCentral_right K f' f
+  -- Conjugation by `c` carries `f'` to `f`, and it carries `u` to the required unit.
+  let φ : A ≃ₐ[K] A := MulSemiringAction.toAlgEquiv K A (ConjAct.toConjAct c)
+  have hφ (y : A) : φ y = c * y * (↑c⁻¹ : A) := ConjAct.units_smul_def _ y
+  have hf (x : L) : f x = φ (f' x) := (hc x).trans (hφ _).symm
+  refine ⟨a, Units.map (φ : A →* A) u, fun x ↦ ?_, ?_, fun y ↦ ?_⟩
+  · simpa [hf] using congrArg φ (hconj x)
+  · simpa using congrArg φ hpow
+  · simpa [hf, ← map_pow, ← map_mul, ← map_sum, ← φ.eq_symm_apply] using hbasis (φ.symm y)
 
 /-- The case of a division algebra `D` of degree `n` with a cyclic splitting field `L` of
 degree `n`: `D` is a cyclic algebra `(L/K, g, a)`, with an embedding of `L` and a unit `u` as in

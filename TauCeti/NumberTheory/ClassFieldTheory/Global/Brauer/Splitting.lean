@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.NumberTheory.NumberField.InfinitePlace.TotallyRealComplex
 public import TauCeti.NumberTheory.ClassFieldTheory.Brauer.CentralSimple.BaseChange
 public import TauCeti.NumberTheory.ClassFieldTheory.Global.LocalInvariant
 public import TauCeti.NumberTheory.ClassFieldTheory.Global.Brauer.Period
@@ -27,6 +28,8 @@ gives a criterion in terms of the local invariants over `K`.
 * `TauCeti.ClassFieldTheory.brBaseChange_eq_zero_of_dvd_finrank_adicCompletion`: an extension splits
   a Brauer class killed by `n` if its local degrees above the support of the class are multiples
   of `n` and the archimedean invariants over the extension vanish.
+* `TauCeti.ClassFieldTheory.brBaseChange_eq_zero_of_dvd_finrank_adicCompletion_of_even`: the
+  archimedean condition holds if the extension is totally complex or `n` is odd.
 
 ## References
 
@@ -87,5 +90,24 @@ theorem brBaseChange_eq_zero_of_dvd_finrank_adicCompletion (K L : Type) [Field K
   · obtain ⟨k, hk⟩ := hloc w hv
     rw [hk, mul_comm, mul_smul, ← map_nsmul, hx, map_zero, smul_zero]
   · rw [finiteInvAt_eq_zero_of_notMem_brauerSupport K hv, smul_zero]
+
+/-- An extension splits a class killed by `n` if its local degrees above the finite support
+are multiples of `n` and it is totally complex in the case that `n` is even. For odd `n` the
+archimedean invariants vanish, because they are killed by `2`. -/
+theorem brBaseChange_eq_zero_of_dvd_finrank_adicCompletion_of_even (K L : Type) [Field K]
+    [NumberField K] [Field L] [NumberField L] [Algebra K L] {n : ℕ} {x : Br K} (hx : n • x = 0)
+    (hloc : ∀ w : HeightOneSpectrum (𝓞 L), w.under (𝓞 K) ∈ brauerSupport K x →
+      n ∣ Module.finrank ((w.under (𝓞 K)).adicCompletion K) (w.adicCompletion L))
+    (hcomplex : Even n → IsTotallyComplex L) : brBaseChange K L x = 0 := by
+  refine brBaseChange_eq_zero_of_dvd_finrank_adicCompletion K L hx hloc fun w ↦ ?_
+  rcases Nat.even_or_odd n with heven | hodd
+  · have := hcomplex heven
+    exact infiniteInvAt_eq_zero_of_isComplex L w (IsTotallyComplex.isComplex w) _
+  · -- The invariant at `w` is killed by the coprime integers `n` and `2`.
+    have h2 := AddSubgroup.torsionBy.nsmul_iff.1
+      (infiniteInvAt_mem_torsionBy_two L w (brBaseChange K L x))
+    have hn : n • infiniteInvAt L w (brBaseChange K L x) = 0 := by
+      rw [← map_nsmul, ← map_nsmul, hx, map_zero, map_zero]
+    exact (nsmul_eq_zero_iff_of_coprime hodd.coprime_two_right).mp ⟨hn, h2⟩
 
 end TauCeti.ClassFieldTheory
