@@ -148,6 +148,8 @@ theorem FiniteRankAtlasHomotopic.symm₂ {σ₀ σ₁ : A ≅ D}
   have key (τ : A ≅ D) (x : X) (t : unitInterval)
       (hτ : σ.hom.fiberMap (x, t) = τ.hom.fiberMap x) :
       σ.inv.fiberMap (x, t) = τ.inv.fiberMap x := by
+    -- Write `v` as `τ.hom (τ.inv v)`. The fibres over `(x, t)` are those over `x` only by unfolding
+    -- `pullback`, so the inverse laws are applied by unification.
     refine LinearMap.ext fun v ↦ ?_
     refine Eq.trans ?_ (σ.finiteRankAtlas_fiberMap_hom_inv_id_apply (x, t) (τ.inv.fiberMap x v))
     exact congrArg (σ.inv.fiberMap (x, t)) <| ((LinearMap.congr_fun hτ _).trans
@@ -207,28 +209,24 @@ theorem finiteRankAtlasHomotopic_conj_of_sliceIso_eq_refl
         ((pullbackFunctor 𝕜 .fst).mapIso b).symm)) :
     f.FiniteRankAtlasHomotopic ((pullbackFunctor 𝕜 .fst).mapIso a ≪≫ k ≪≫
         ((pullbackFunctor 𝕜 .fst).mapIso a).symm) := by
-  -- Restricting the homotopy to the slice at `t` shows that `a` and `b` are homotopic.
-  have hab : (Iso.refl E).FiniteRankAtlasHomotopic (a ≪≫ b.symm) := by
-    have e : sliceIso ((pullbackFunctor 𝕜 (ContinuousMap.fst : C(X × T, X))).mapIso a ≪≫ k ≪≫
-        ((pullbackFunctor 𝕜 .fst).mapIso b).symm) t = a ≪≫ b.symm := by
-      refine (sliceIso_trans _ _ t).trans (congrArg₂ (· ≪≫ ·) (sliceIso_mapIso a t) ?_)
-      refine (sliceIso_trans k _ t).trans ?_
-      rw [hk, Iso.refl_trans]
-      exact (sliceIso_symm _ t).trans (congrArg Iso.symm (sliceIso_mapIso b t))
-    exact e ▸ hf ▸ h.sliceIso t
-  have key := h.hcomp (hab.symm₂.pullback (ContinuousMap.fst : C(X × T, X)))
+  -- We name the pullbacks of `a` and `b` as isomorphisms between the bundles `E.pullback fst` and
+  -- `F.pullback fst`, which are the objects of `mapIso` only after unfolding `pullbackFunctor`.
   let u : E.pullback (ContinuousMap.fst : C(X × T, X)) ≅ F.pullback .fst :=
     (pullbackFunctor 𝕜 .fst).mapIso a
   let w : E.pullback (ContinuousMap.fst : C(X × T, X)) ≅ F.pullback .fst :=
     (pullbackFunctor 𝕜 .fst).mapIso b
-  have h₁ : (pullbackFunctor 𝕜 (ContinuousMap.fst : C(X × T, X))).mapIso (Iso.refl E).symm =
-      Iso.refl (E.pullback .fst) := Functor.mapIso_refl _ _
-  have h₂ : (pullbackFunctor 𝕜 (ContinuousMap.fst : C(X × T, X))).mapIso (a ≪≫ b.symm).symm =
-      w ≪≫ u.symm := Functor.mapIso_trans _ b a.symm
-  have h₃ : (u ≪≫ k ≪≫ w.symm) ≪≫ w ≪≫ u.symm = u ≪≫ k ≪≫ u.symm := by simp
-  have h₄ : f ≪≫ Iso.refl (E.pullback .fst) = f := Iso.trans_refl f
-  rw [h₁, h₂] at key
-  exact h₃ ▸ h₄ ▸ key
+  have hu : sliceIso u t = a := sliceIso_mapIso a t
+  have hw : sliceIso w t = b := sliceIso_mapIso b t
+  have h' : f.FiniteRankAtlasHomotopic (u ≪≫ k ≪≫ w.symm) := h
+  -- Restricting the homotopy to the slice at `t` shows that `a` and `b` are homotopic.
+  have hab : (Iso.refl E).FiniteRankAtlasHomotopic (a ≪≫ b.symm) := by
+    simpa [hf, hk, hu, hw] using h'.sliceIso t
+  have hba := hab.symm₂.pullback (ContinuousMap.fst : C(X × T, X))
+  rw [Iso.refl_symm, Functor.mapIso_refl, Iso.trans_symm, Iso.symm_symm_eq, Functor.mapIso_trans,
+    Functor.mapIso_symm] at hba
+  have hwu : (Iso.refl (E.pullback .fst)).FiniteRankAtlasHomotopic (w ≪≫ u.symm) := hba
+  have key : f.FiniteRankAtlasHomotopic (u ≪≫ k ≪≫ u.symm) := by simpa using h'.hcomp hwu
+  exact key
 
 end Slice
 

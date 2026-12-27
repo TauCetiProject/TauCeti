@@ -125,13 +125,13 @@ theorem exists_sliceIso_eq_refl_and_nonempty_iso (P : ProdClutchingData 𝕜 X S
   let b : P.snd ≅ P.fst := (sliceIso P.iso s₀).symm
   let f : P.fst.pullback (ContinuousMap.fst : C(X × S, X)) ≅ P.fst.pullback ContinuousMap.fst :=
     P.iso ≪≫ (pullbackFunctor 𝕜 ContinuousMap.fst).mapIso b
-  refine ⟨f, Iso.ext (hom_ext fun x ↦ ?_), ⟨CategoricalPullback.mkIso (.refl _) b ?_⟩⟩
-  · refine (fiberMap_sliceIso_hom f s₀ x).trans <| (fiberMap_comp P.iso.hom
-      (pullbackMap .fst b.hom) (x, s₀)).trans ?_
-    refine Eq.trans ?_ ((sliceIso P.iso s₀).finiteRankAtlas_fiberMap_hom_inv_id x)
-    exact congrArg₂ (· ∘ₗ ·) (fiberMap_pullbackMap .fst b.hom (x, s₀))
-      (fiberMap_sliceIso_hom P.iso s₀ x).symm
-  · exact (congrArg (· ≫ f.hom) ((pullbackFunctor 𝕜 .fst).map_id P.fst)).trans
+  refine ⟨f, ?_, ⟨CategoricalPullback.mkIso (.refl _) b ?_⟩⟩
+  · have hf : sliceIso f s₀ = sliceIso P.iso s₀ ≪≫ b :=
+      (sliceIso_trans _ _ s₀).trans (congrArg _ (sliceIso_mapIso b s₀))
+    rw [hf, Iso.self_symm_id]
+  · -- `f` is an automorphism of the object of `pullbackFunctor` only by unfolding it, so the identity
+    -- laws are applied by unification.
+    exact (congrArg (· ≫ f.hom) ((pullbackFunctor 𝕜 .fst).map_id P.fst)).trans
       (Category.id_comp f.hom)
 
 end Data
@@ -188,6 +188,7 @@ theorem mk_fiberMap_prodClutchingFunctorCompPullbackInlIso_inv_app (x : X) (s : 
     (pullbackMap_clutchingInverseCompPullbackInlIso_inv_app_comp sq (.prodMap .id hm)
       ((CategoricalPullback.map (prodTransform 𝕜 X m g)).obj P)) (x, s) v
   rw [map_prodTransform_obj_iso_hom] at h
+  -- `h` is the goal after unfolding the definitions of the two whiskered isomorphisms.
   exact h
 
 /-- A bundle `D` over `X × T` is the bundle clutched from `P` exactly when its pullbacks to `X × A`
@@ -217,6 +218,27 @@ theorem nonempty_prodClutchingFunctor_obj_iso_iff {D : FiniteRankAtlas 𝕜 (X �
   rw [hR]
   exact Prod.forall
 
+variable (P Q) in
+/-- Two clutching data give isomorphic bundles exactly when isomorphisms `α` over `X × A` and `β`
+over `X × B` carry one clutching isomorphism to the other, as an equation of bundle maps over
+`X × S`. -/
+private theorem nonempty_prodClutchingFunctor_obj_iso_obj_iff_exists_comp_eq :
+    Nonempty ((prodClutchingFunctor 𝕜 sq hm).obj P ≅ (prodClutchingFunctor 𝕜 sq hm).obj Q) ↔
+      ∃ (α : P.fst.pullback (ContinuousMap.fst : C(X × A, X)) ≅ Q.fst.pullback ContinuousMap.fst)
+        (β : P.snd.pullback (ContinuousMap.fst : C(X × B, X)) ≅ Q.snd.pullback ContinuousMap.fst),
+        pullbackMap ((ContinuousMap.id X).prodMap m) α.hom ≫ Q.iso.hom =
+          P.iso.hom ≫ pullbackMap ((ContinuousMap.id X).prodMap g) β.hom := by
+  let M := CategoricalPullback.map (prodTransform 𝕜 X m g)
+  have h : Nonempty ((prodClutchingFunctor 𝕜 sq hm).obj P ≅ (prodClutchingFunctor 𝕜 sq hm).obj Q) ↔
+      Nonempty (M.obj P ≅ M.obj Q) :=
+    (clutchingEquivalence 𝕜 sq (.prodMap .id hm)).fullyFaithfulInverse.isoEquiv.nonempty_congr.symm
+  have hP : (M.obj P).iso.hom = P.iso.hom := map_prodTransform_obj_iso_hom m g P
+  have hQ : (M.obj Q).iso.hom = Q.iso.hom := map_prodTransform_obj_iso_hom m g Q
+  refine h.trans (CategoricalPullback.nonempty_iso_iff.trans ?_)
+  rw [hP, hQ]
+  -- The components of `M.obj P` and `M.obj Q` are the pullbacks in the statement by definition.
+  exact Iff.rfl
+
 /-- **Change of trivialization.** Two clutching data give isomorphic bundles over `X × T` exactly
 when there are isomorphisms `α` over `X × A` and `β` over `X × B` of the pulled-back bundles that
 carry one clutching isomorphism to the other: `Q.iso ∘ α = β ∘ P.iso` over `X × S`. -/
@@ -227,32 +249,26 @@ theorem nonempty_prodClutchingFunctor_obj_iso_obj_iff :
         ∀ (x : X) (s : S) (v : P.fst.Fiber x),
           Q.iso.hom.fiberMap (x, s) (α.hom.fiberMap (x, m s) v) =
             β.hom.fiberMap (x, g s) (P.iso.hom.fiberMap (x, s) v) := by
-  let e := clutchingEquivalence 𝕜 sq (.prodMap .id hm)
-  let M := CategoricalPullback.map (prodTransform 𝕜 X m g)
-  have h : Nonempty ((prodClutchingFunctor 𝕜 sq hm).obj P ≅ (prodClutchingFunctor 𝕜 sq hm).obj Q) ↔
-      Nonempty (M.obj P ≅ M.obj Q) :=
-    e.fullyFaithfulInverse.isoEquiv.nonempty_congr.symm
-  refine h.trans (CategoricalPullback.nonempty_iso_iff.trans ?_)
-  refine exists_congr fun α ↦ exists_congr fun β ↦ ?_
-  have hP : (M.obj P).iso.hom = P.iso.hom := map_prodTransform_obj_iso_hom m g P
-  have hQ : (M.obj Q).iso.hom = Q.iso.hom := map_prodTransform_obj_iso_hom m g Q
-  rw [hP, hQ]
-  have hl (x : X) (s : S) (v : P.fst.Fiber x) :
-      (pullbackMap ((ContinuousMap.id X).prodMap m) α.hom ≫ Q.iso.hom).fiberMap (x, s) v =
-        Q.iso.hom.fiberMap (x, s) (α.hom.fiberMap (x, m s) v) :=
-    (LinearMap.congr_fun (fiberMap_comp (pullbackMap ((ContinuousMap.id X).prodMap m) α.hom)
-      Q.iso.hom (x, s)) v).trans <| congrArg (Q.iso.hom.fiberMap (x, s)) <|
-        LinearMap.congr_fun (fiberMap_pullbackMap ((ContinuousMap.id X).prodMap m) α.hom (x, s)) v
-  have hr (x : X) (s : S) (v : P.fst.Fiber x) :
-      (P.iso.hom ≫ pullbackMap ((ContinuousMap.id X).prodMap g) β.hom).fiberMap (x, s) v =
-        β.hom.fiberMap (x, g s) (P.iso.hom.fiberMap (x, s) v) :=
-    (LinearMap.congr_fun (fiberMap_comp P.iso.hom
-      (pullbackMap ((ContinuousMap.id X).prodMap g) β.hom) (x, s)) v).trans <|
-      LinearMap.congr_fun (fiberMap_pullbackMap ((ContinuousMap.id X).prodMap g) β.hom (x, s)) _
-  exact ⟨fun H x s v ↦ (hl x s v).symm.trans <|
-      (LinearMap.congr_fun (congrArg (Hom.fiberMap · (x, s)) H) v).trans (hr x s v),
-    fun H ↦ hom_ext fun p ↦ LinearMap.ext fun v ↦
-      (hl p.1 p.2 v).trans <| (H p.1 p.2 v).trans (hr p.1 p.2 v).symm⟩
+  refine (nonempty_prodClutchingFunctor_obj_iso_obj_iff_exists_comp_eq P Q).trans <|
+    exists_congr fun α ↦ exists_congr fun β ↦ ?_
+  -- We regard the two pulled-back maps as maps between the objects that `P.iso` and `Q.iso` relate.
+  -- These are the objects of `pullbackMap` only by unfolding `pullback`.
+  let u : (pullbackFunctor 𝕜 (ContinuousMap.fst : C(X × S, X))).obj P.fst ⟶
+      (pullbackFunctor 𝕜 .fst).obj Q.fst := pullbackMap ((ContinuousMap.id X).prodMap m) α.hom
+  let w : (pullbackFunctor 𝕜 (ContinuousMap.fst : C(X × S, X))).obj P.snd ⟶
+      (pullbackFunctor 𝕜 .fst).obj Q.snd := pullbackMap ((ContinuousMap.id X).prodMap g) β.hom
+  have hu (x : X) (s : S) : u.fiberMap (x, s) = α.hom.fiberMap (x, m s) :=
+    fiberMap_pullbackMap ((ContinuousMap.id X).prodMap m) α.hom (x, s)
+  have hw (x : X) (s : S) : w.fiberMap (x, s) = β.hom.fiberMap (x, g s) :=
+    fiberMap_pullbackMap ((ContinuousMap.id X).prodMap g) β.hom (x, s)
+  have key (x : X) (s : S) :
+      (u ≫ Q.iso.hom).fiberMap (x, s) = (P.iso.hom ≫ w).fiberMap (x, s) ↔
+        ∀ v : P.fst.Fiber x, Q.iso.hom.fiberMap (x, s) (α.hom.fiberMap (x, m s) v) =
+          β.hom.fiberMap (x, g s) (P.iso.hom.fiberMap (x, s) v) := by
+    rw [fiberMap_comp, fiberMap_comp, hu, hw]
+    exact LinearMap.ext_iff
+  exact ⟨fun H x s ↦ (key x s).1 (congrArg (Hom.fiberMap · (x, s)) H),
+    fun H ↦ hom_ext fun ⟨x, s⟩ ↦ (key x s).2 (H x s)⟩
 
 /-- Clutching is additive, so it sends direct sums of clutching data to direct sums of bundles. -/
 instance additive_prodClutchingFunctor : (prodClutchingFunctor 𝕜 sq hm).Additive := by
@@ -308,7 +324,7 @@ theorem exists_finiteRankAtlasHomotopic_of_prodClutchingFunctor_obj_iso [Contrac
     ∃ (a : P.fst ≅ Q.fst) (b : P.snd ≅ Q.snd),
       P.iso.FiniteRankAtlasHomotopic ((pullbackFunctor 𝕜 .fst).mapIso a ≪≫ Q.iso ≪≫
         ((pullbackFunctor 𝕜 .fst).mapIso b).symm) := by
-  obtain ⟨α, β, hαβ⟩ := nonempty_prodClutchingFunctor_obj_iso_obj_iff.1 h
+  obtain ⟨α, β, H⟩ := (nonempty_prodClutchingFunctor_obj_iso_obj_iff_exists_comp_eq P Q).1 h
   have ⟨a₀⟩ : Nonempty A := inferInstance
   have ⟨b₀⟩ : Nonempty B := inferInstance
   have hα := finiteRankAtlasHomotopic_mapIso_prodMk α (ContinuousMap.fst : C(X × S, X))
@@ -317,24 +333,19 @@ theorem exists_finiteRankAtlasHomotopic_of_prodClutchingFunctor_obj_iso [Contrac
     (ContinuousMap.homotopic_of_contractibleSpace (g.comp .snd) (.const _ b₀))
   refine ⟨sliceIso α a₀, sliceIso β b₀, ?_⟩
   have key := hα.hcomp ((Iso.FiniteRankAtlasHomotopic.refl Q.iso).hcomp hβ.symm₂)
-  have h₁ : P.iso = (pullbackFunctor 𝕜 (.prodMk .fst (m.comp .snd))).mapIso α ≪≫ Q.iso ≪≫
-      ((pullbackFunctor 𝕜 (.prodMk .fst (g.comp .snd))).mapIso β).symm := by
-    refine Iso.ext (hom_ext fun ⟨x, s⟩ ↦ LinearMap.ext fun (v : P.fst.Fiber x) ↦ ?_)
-    let u : P.fst.pullback (ContinuousMap.fst : C(X × S, X)) ⟶ Q.fst.pullback .fst :=
-      pullbackMap (.prodMk .fst (m.comp .snd)) α.hom
-    let w : Q.snd.pullback (ContinuousMap.fst : C(X × S, X)) ⟶ P.snd.pullback .fst :=
-      pullbackMap (.prodMk .fst (g.comp .snd)) β.inv
-    have hu : u.fiberMap (x, s) = α.hom.fiberMap (x, m s) := fiberMap_pullbackMap _ α.hom (x, s)
-    have hw : w.fiberMap (x, s) = β.inv.fiberMap (x, g s) := fiberMap_pullbackMap _ β.inv (x, s)
-    have hc : (u ≫ Q.iso.hom ≫ w).fiberMap (x, s) v =
-        β.inv.fiberMap (x, g s) (Q.iso.hom.fiberMap (x, s) (α.hom.fiberMap (x, m s) v)) := by
-      refine (LinearMap.congr_fun (fiberMap_comp u (Q.iso.hom ≫ w) (x, s)) v).trans ?_
-      refine (LinearMap.congr_fun (fiberMap_comp Q.iso.hom w (x, s)) _).trans ?_
-      exact congrArg₂ (fun φ ψ ↦ φ (Q.iso.hom.fiberMap (x, s) (ψ v))) hw hu
-    exact ((hc.trans (congrArg (β.inv.fiberMap (x, g s)) (hαβ x s v))).trans
-      (β.finiteRankAtlas_fiberMap_hom_inv_id_apply (x, g s) _)).symm
-  rw [mapIso_sliceIso, mapIso_sliceIso]
-  exact (congrArg (Iso.FiniteRankAtlasHomotopic · _) h₁).mpr key
+  -- As in `nonempty_prodClutchingFunctor_obj_iso_obj_iff`, we regard the pullbacks of `α` and `β` as
+  -- isomorphisms between the objects that `P.iso` and `Q.iso` relate.
+  let u : (pullbackFunctor 𝕜 (ContinuousMap.fst : C(X × S, X))).obj P.fst ≅
+      (pullbackFunctor 𝕜 .fst).obj Q.fst :=
+    (pullbackFunctor 𝕜 ((ContinuousMap.id X).prodMap m)).mapIso α
+  let w : (pullbackFunctor 𝕜 (ContinuousMap.fst : C(X × S, X))).obj P.snd ≅
+      (pullbackFunctor 𝕜 .fst).obj Q.snd :=
+    (pullbackFunctor 𝕜 ((ContinuousMap.id X).prodMap g)).mapIso β
+  have huw : u ≪≫ Q.iso = P.iso ≪≫ w := Iso.ext H
+  have hP : P.iso = u ≪≫ Q.iso ≪≫ w.symm := by
+    rw [← Iso.trans_assoc, huw, Iso.trans_assoc, Iso.self_symm_id, Iso.trans_refl]
+  rw [mapIso_sliceIso, mapIso_sliceIso, hP]
+  exact key
 
 /-- If `A` and `B` are contractible and two automorphisms `f` and `k`, normalized to be the identity
 over `X × {s₀}`, clutch isomorphic bundles over `X × T`, then `f` is homotopic through automorphisms
@@ -358,6 +369,8 @@ theorem nonempty_prodClutchingFunctor_obj_refl_iso (E : FiniteRankAtlas 𝕜 X) 
   refine nonempty_prodClutchingFunctor_obj_iso_iff.2 ⟨.refl _, .refl _, fun x s v ↦ ?_⟩
   refine pullback_totalSpace_ext E .fst (ConcreteCategory.congr_hom sq.w (x, s)) ?_
   simp only [Iso.refl_hom, fiberMap_id]
+  -- Both vectors lift to `v` over `x`. The fibres are those of `E` only by unfolding `pullback`, so
+  -- `pullbackLift_mk` is applied by unification.
   exact (E.pullbackLift_mk .fst (x, i (m s)) v).trans (E.pullbackLift_mk .fst (x, j (g s)) v).symm
 
 section BaseChange
@@ -382,14 +395,11 @@ theorem nonempty_prodClutchingFunctor_obj_pullback_iso (h : C(X', X))
     ⟨(pullbackFunctor 𝕜 (h.prodMap (.id A))).mapIso α,
       (pullbackFunctor 𝕜 (h.prodMap (.id B))).mapIso β, fun x s v ↦ ?_⟩
   refine pullback_totalSpace_ext _ _ (ConcreteCategory.congr_hom sq'.w (x, s)) ?_
-  have hα := LinearMap.congr_fun (fiberMap_pullbackMap (h.prodMap (.id A)) α.hom (x, m s)) v
-  have hβ := LinearMap.congr_fun (fiberMap_pullbackMap (h.prodMap (.id B)) β.hom (x, g s))
-    (P.iso.hom.fiberMap (h x, s) v)
-  have hP := LinearMap.congr_fun (fiberMap_pullbackMap (h.prodMap (.id S)) P.iso.hom (x, s)) v
+  simp only [Functor.mapIso_hom, pullbackFunctor_map, fiberMap_pullbackMap]
+  -- The fibres of the pullbacks along `h × id` are those of the original bundles by unfolding
+  -- `pullback`, so `pullbackLift_mk` is applied by unification.
   refine (pullbackLift_mk _ _ _ _).trans (Eq.trans ?_ (pullbackLift_mk _ _ _ _).symm)
-  exact (congrArg (TotalSpace.mk (h x, i (m s))) hα).trans <| (H (h x) s v).trans <|
-    (congrArg (TotalSpace.mk (h x, j (g s))) <|
-      (congrArg ((pullbackMap (h.prodMap (.id B)) β.hom).fiberMap (x, g s)) hP).trans hβ).symm
+  exact H (h x) s v
 
 end BaseChange
 
