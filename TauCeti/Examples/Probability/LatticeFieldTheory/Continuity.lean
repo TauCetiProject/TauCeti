@@ -11,7 +11,6 @@ public import TauCeti.Probability.LatticeFieldTheory.SingleSite
 import TauCeti.Examples.Probability.LatticeFieldTheory.IsingBlock
 import TauCeti.MeasureTheory.Constructions.Pi
 import TauCeti.Probability.LatticeFieldTheory.Continuity
-import TauCeti.Probability.LatticeFieldTheory.Derivative
 
 /-!
 # Continuity in the single-site measure: the Ising limit, and escaping mass
@@ -45,9 +44,10 @@ theorem tendsto_integral_mul_gibbsMeasure_phi4Measure (J : Sym2 (Fin 2) → ℝ)
     fun φ ↦ by simpa using abs_mul_le_exp_sum_sq φ 0 1
   obtain ⟨B, hB⟩ := bddAbove_integral_exp_mul_sq_phi4Measure_two_mul c
   refine ⟨B.toNNReal, (eventually_ge_atTop ⟨1, one_pos⟩).mono fun lam hlam ↦ ?_⟩
-  exact lintegral_exp_mul_sq_le_of_integral_le
-    (isAdmissible_phi4Measure_iff.2 (Or.inl lam.property.ne'))
-    ((hB (mem_image_of_mem _ (show (lam : ℝ) ∈ Ici 1 from hlam))).trans (Real.le_coe_toNNReal B))
+  exact (isAdmissible_phi4Measure_iff.2
+    (Or.inl lam.property.ne')).lintegral_exp_mul_sq_le_of_integral_le
+    ((hB (mem_image_of_mem _ (mem_Ici.2 (Subtype.coe_le_coe.2 hlam)))).trans
+      (Real.le_coe_toNNReal B))
 
 /-! ### Mass escaping to infinity -/
 
@@ -97,8 +97,7 @@ theorem tendsto_escapingMeasure :
     have h (a : ℝ) := abs_le.1 (f.norm_coe_le_norm a)
     refine abs_le.2 ⟨?_, ?_⟩ <;>
       linarith [(h k).1, (h k).2, (h (-k)).1, (h (-k)).2, (h 0).1, (h 0).2]
-  change Tendsto (fun k : ℕ ↦ ∫ φ, f φ ∂escapingMeasure k) atTop (𝓝 (∫ φ, f φ ∂Measure.dirac 0))
-  simp_rw [hf, integral_dirac]
+  simp_rw [ProbabilityMeasure.coe_mk, hf, integral_dirac]
   simpa using hlim.const_add (f 0)
 
 /-- The partition function of two sites with coupling `1` for the single-site measure `δ₀` is

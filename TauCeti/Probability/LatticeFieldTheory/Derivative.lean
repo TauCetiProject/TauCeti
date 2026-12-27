@@ -11,6 +11,7 @@ import Mathlib.Analysis.Calculus.ContDiff.FiniteDimension
 import Mathlib.Analysis.Calculus.ContDiff.Operations
 import Mathlib.Analysis.Calculus.Deriv.Pi
 import Mathlib.Analysis.Calculus.ParametricIntegral
+import TauCeti.Probability.LatticeFieldTheory.Correlation
 
 /-!
 # Dependence of finite-volume lattice fields on the couplings
@@ -105,12 +106,12 @@ private theorem integrable_exp_neg_hamiltonian_smul (hρ : IsAdmissible ρ) {F :
     (hFC : ∀ᵐ φ ∂Measure.pi fun _ ↦ ρ, ‖F φ‖ ≤ C * Real.exp (c * ∑ x, φ x ^ 2))
     (J : Sym2 V → ℝ) :
     Integrable (fun φ ↦ Real.exp (-hamiltonian J φ) • F φ) (Measure.pi fun _ ↦ ρ) := by
-  refine ((hρ.integrable_exp_mul_sum_sq
-    (Fintype.card V * (‖J‖ + 1) / 2 + c)).const_mul C).mono' (by fun_prop) ?_
-  filter_upwards [hFC] with φ hφ
-  rw [norm_smul, Real.norm_eq_abs, Real.abs_exp, add_mul, Real.exp_add, mul_left_comm]
-  exact mul_le_mul (exp_neg_hamiltonian_le (Metric.mem_ball_self one_pos) φ) hφ (norm_nonneg _)
-    (Real.exp_pos _).le
+  have hac := tilted_absolutelyContinuous (Measure.pi fun _ : V ↦ ρ) fun φ ↦ -hamiltonian J φ
+  have h := hρ.integrable_gibbsMeasure_of_ae_norm_le (J := J)
+    (by rw [gibbsMeasure_def]; exact hF.mono_ac hac) C c
+    (by rw [gibbsMeasure_def]; exact hac.ae_le hFC)
+  rwa [gibbsMeasure_def, integrable_tilted_iff
+    (partitionFunction_ne_top_iff.mp (hρ.partitionFunction_ne_top J))] at h
 
 /-- Multiplying by a Hamiltonian preserves the growth hypothesis. -/
 private theorem norm_neg_hamiltonian_smul_le {F : (V → ℝ) → E} {C c : ℝ} (K : Sym2 V → ℝ)
@@ -316,7 +317,7 @@ theorem hasDerivAt_integral_gibbsMeasure_update_smul (hρ : IsAdmissible ρ)
     (hρ.contDiff_integral_gibbsMeasure hF hFC).differentiable (by simp) _
   have h := hG.hasFDerivAt.comp_hasDerivAt (J s(x, y)) (hasDerivAt_update J s(x, y) (J s(x, y)))
   rw [Function.update_eq_self, hρ.fderiv_integral_gibbsMeasure_apply hF hFC] at h
-  simpa only [hamiltonian_single hxy, one_mul, neg_neg, Function.comp_def] using h
+  simpa only [hamiltonian_single_left hxy, one_mul, neg_neg, Function.comp_def] using h
 
 /-- **The partial derivative in the coupling `J_{xy}`** of two distinct sites `x`, `y`, for a real
 observable `F` of at most Gaussian growth: `∂⟨F⟩/∂J_{xy} = ⟨F φ_x φ_y⟩ - ⟨F⟩ ⟨φ_x φ_y⟩`. -/

@@ -150,18 +150,20 @@ theorem hamiltonian_neg_left (J : Sym2 V → ℝ) (φ : V → ℝ) :
   simp [hamiltonian_def]
 
 /-- The Hamiltonian is additive in the coupling. -/
+@[simp]
 theorem hamiltonian_add_left (J K : Sym2 V → ℝ) (φ : V → ℝ) :
     hamiltonian (J + K) φ = hamiltonian J φ + hamiltonian K φ := by
   simp only [hamiltonian_def, Pi.add_apply, add_mul, sum_add_distrib, neg_add]
 
 /-- The Hamiltonian is homogeneous in the coupling. -/
+@[simp]
 theorem hamiltonian_smul_left (a : ℝ) (J : Sym2 V → ℝ) (φ : V → ℝ) :
     hamiltonian (a • J) φ = a * hamiltonian J φ := by
   simp only [hamiltonian_def, Pi.smul_apply, smul_eq_mul, mul_assoc, ← mul_sum, mul_neg]
 
 /-- The Hamiltonian of the coupling supported on the pair `{x, y}` of distinct sites, where it is
 `a`, is `-a φ_x φ_y`. -/
-theorem hamiltonian_single {x y : V} (hxy : x ≠ y) (a : ℝ) (φ : V → ℝ) :
+theorem hamiltonian_single_left {x y : V} (hxy : x ≠ y) (a : ℝ) (φ : V → ℝ) :
     hamiltonian (Pi.single s(x, y) a) φ = -(a * (φ x * φ y)) := by
   rw [hamiltonian_def, sum_eq_single_of_mem s(x, y) (by simpa using hxy)
     fun e _ he ↦ by rw [Pi.single_eq_of_ne he, zero_mul]]

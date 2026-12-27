@@ -6,9 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.LatticeFieldTheory.Ising.Basic
-import Mathlib.Probability.Independence.Integration
 import TauCeti.Algebra.BigOperators.Fin
 import TauCeti.Examples.Probability.LatticeFieldTheory.IsingBlock
+import TauCeti.MeasureTheory.Integral.OddSymmetric
+import TauCeti.MeasureTheory.Integral.Pi
 import TauCeti.Probability.LatticeFieldTheory.Derivative
 
 /-!
@@ -59,23 +60,15 @@ theorem hasDerivAt_integral_mul_gibbsMeasure_zero {V : Type*} [Fintype V] [Decid
     (F := fun φ : V → ℝ ↦ φ x * φ y) (C := 1) (c := 1) (by fun_prop)
     (ae_of_all _ fun φ ↦ by simpa using abs_mul_le_exp_sum_sq φ x y) 0 hxy
   -- Under the product measure the two spins are independent with law `ρ`.
-  have hprod {f : ℝ → ℝ} (hf : Continuous f) :
+  have hprod (f : ℝ → ℝ) :
       ∫ φ : V → ℝ, f (φ x) * f (φ y) ∂Measure.pi (fun _ ↦ ρ) = (∫ φ, f φ ∂ρ) ^ 2 := by
-    have hind := (ProbabilityTheory.iIndepFun_pi (μ := fun _ : V ↦ ρ) (X := fun _ ↦ f)
-      fun _ ↦ hf.aemeasurable).indepFun hxy
-    have hev (z : V) : ∫ φ : V → ℝ, f (φ z) ∂Measure.pi (fun _ ↦ ρ) = ∫ φ, f φ ∂ρ :=
-      integral_comp_eval (μ := fun _ : V ↦ ρ) (i := z) hf.aestronglyMeasurable
-    rw [hind.integral_fun_mul_eq_mul_integral
-      (hf.comp (continuous_apply x)).aestronglyMeasurable
-      (hf.comp (continuous_apply y)).aestronglyMeasurable, hev, hev, sq]
-  have hodd : ∫ φ, φ ∂ρ = 0 := by
-    have := integral_neg_eq_self (fun φ : ℝ ↦ φ) ρ
-    rw [integral_neg] at this
-    linarith
-  rw [gibbsMeasure_zero_left, hprod continuous_id'] at h
+    rw [integral_comp_eval_mul_comp_eval (fun _ ↦ ρ) hxy f f]
+    simp [sq]
+  have hodd : ∫ φ, φ ∂ρ = 0 := integral_eq_zero_of_odd (ae_of_all _ fun _ ↦ rfl)
+  rw [gibbsMeasure_zero_left, hprod fun φ ↦ φ] at h
   simp only [hodd, ne_eq, OfNat.ofNat_ne_zero, not_false_eq_true, zero_pow, zero_mul, sub_zero,
     Pi.zero_apply] at h
-  rw [← hprod (continuous_pow 2)]
+  rw [← hprod (· ^ 2)]
   convert h using 3
   ring
 

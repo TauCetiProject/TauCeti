@@ -25,7 +25,7 @@ can make `Z_{V,J}(ρ_i)` diverge.
 
 The moment hypothesis is stated with lower Lebesgue integrals, so that it includes the integrability
 of `exp (c φ²)`. For admissible `ρ_i` a bound on the Bochner integrals is enough
-(`lintegral_exp_mul_sq_le_of_integral_le`).
+(`IsAdmissible.lintegral_exp_mul_sq_le_of_integral_le`).
 
 ## Main declarations
 
@@ -64,18 +64,6 @@ namespace TauCeti.LatticeFieldTheory
 variable {V : Type*} [Fintype V] {ι : Type*} {l : Filter ι} {ρs : ι → ProbabilityMeasure ℝ}
   {ρ : ProbabilityMeasure ℝ}
 
-private theorem enorm_exp (t : ℝ) : ‖Real.exp t‖ₑ = ENNReal.ofReal (Real.exp t) :=
-  Real.eNorm_eq_ofReal (Real.exp_pos t).le
-
-/-- For an admissible measure, a bound on the Bochner integral of `exp (c φ²)` is a bound on its
-lower Lebesgue integral, the form of the moment hypothesis in this file. -/
-theorem lintegral_exp_mul_sq_le_of_integral_le {ν : Measure ℝ} (hν : IsAdmissible ν) {c : ℝ}
-    {C : ℝ≥0} (h : ∫ φ, Real.exp (c * φ ^ 2) ∂ν ≤ C) :
-    ∫⁻ φ, ENNReal.ofReal (Real.exp (c * φ ^ 2)) ∂ν ≤ C := by
-  rw [← ofReal_integral_eq_lintegral_ofReal (hν.integrable_exp_mul_sq c)
-    (ae_of_all _ fun _ ↦ (Real.exp_pos _).le)]
-  exact (ENNReal.ofReal_le_ofReal h).trans_eq (ENNReal.ofReal_coe_nnreal)
-
 /-- **Weak limits with bounded quadratic exponential moments are admissible.** If `ρ_i` converges
 weakly to `ρ` along a nontrivial filter and `∫ exp (c φ²) dρ_i` is eventually bounded for every real
 `c`, then `ρ` is admissible. -/
@@ -88,7 +76,8 @@ theorem isAdmissible_of_tendsto [l.NeBot] (hlim : Tendsto ρs l (𝓝 ρ))
   have hcont : Continuous fun φ : ℝ ↦ Real.exp (c * φ ^ 2) := by fun_prop
   have h := hcont.memLp_of_tendsto_of_rpow_bound (p := 1) (C := C)
     ((ProbabilityMeasure.tendsto_nhds_iff_toFiniteMeasure_tendsto_nhds l).1 hlim)
-    (by simpa only [Function.comp_apply, ENNReal.rpow_one, enorm_exp,
+    (by simpa only [Function.comp_apply, ENNReal.rpow_one,
+      Real.eNorm_eq_ofReal (Real.exp_pos _).le,
       ProbabilityMeasure.toMeasure_comp_toFiniteMeasure_eq_toMeasure] using hC)
   exact memLp_one_iff_integrable.1 (by simpa using h)
 
@@ -163,7 +152,7 @@ theorem tendsto_partitionFunction (hlim : Tendsto ρs l (𝓝 ρ))
   obtain ⟨K, hK⟩ := exists_exp_neg_hamiltonian_le J
   obtain ⟨D, hD⟩ := exists_lintegral_rpow_le (G := fun φ ↦ Real.exp (-hamiltonian J φ)) (C := 1)
     hbound fun φ ↦ by simpa only [Real.abs_exp, one_mul] using hK φ
-  simp_rw [enorm_exp] at hD
+  simp_rw [Real.eNorm_eq_ofReal (Real.exp_pos _).le] at hD
   simp_rw [partitionFunction_def]
   exact tendsto_lintegral_of_rpow_bound (g := fun φ ↦ (Real.exp (-hamiltonian J φ)).toNNReal)
     (by fun_prop) (tendsto_pi (V := V) hlim) one_lt_two hD
