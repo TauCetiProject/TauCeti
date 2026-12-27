@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Convex.MeanWidth
-public import TauCeti.Analysis.InnerProductSpace.Cube
 public import TauCeti.Probability.Distributions.Uniform.Sphere.AbsInner
 
 /-!
@@ -80,14 +79,11 @@ theorem meanWidth_sum_segment_neg {ι : Type*} (s : Finset ι) (w : ι → E) :
 @[simp] theorem meanWidth_setOf_abs_inner_le_one {ι : Type*} [Fintype ι]
     (b : OrthonormalBasis ι ℝ E) :
     meanWidth {x | ∀ j, |⟪b j, x⟫| ≤ 1} = 2 * finrank ℝ E * sphereAbsMean (finrank ℝ E) := by
-  have hbdd : IsBounded {x : E | ∀ j, |⟪b j, x⟫| ≤ 1} :=
-    Metric.isBounded_closedBall.subset fun x hx ↦
-      b.setOf_forall_abs_inner_sub_le_subset_closedBall 0 1 (by simpa using hx)
   have hint := integral_sum_mul_abs_inner_uniformSphereMeasure (E := E) Finset.univ b
     (fun _ ↦ 1)
   simp only [one_mul, b.orthonormal.1, Finset.sum_const, Finset.card_univ, nsmul_eq_mul,
     mul_one] at hint
-  simp only [meanWidth_eq_two_mul_integral_realSupportFunction hbdd,
+  simp only [meanWidth_eq_two_mul_integral_realSupportFunction,
     realSupportFunction_setOf_abs_inner_le_one, hint, ← finrank_eq_card_basis b.toBasis]
   ring
 

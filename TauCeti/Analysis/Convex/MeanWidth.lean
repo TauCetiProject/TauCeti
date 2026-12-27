@@ -18,20 +18,31 @@ law `σ = TauCeti.Probability.uniformSphereMeasure E`:
 `meanWidth K = ∫ w_K(u) dσ(u)` (`Set.meanWidth`).
 
 It is the average width, not the average support function: in a nontrivial space a ball of
-radius `r ≥ 0` has mean width `2 r` (`Set.meanWidth_closedBall`). Since `σ` is invariant under
-`u ↦ -u`, the mean width of a bounded set is twice the average of its support function
-(`Set.meanWidth_eq_two_mul_integral_realSupportFunction`). For bounded sets the mean width is
-nonnegative, additive under Minkowski sums of nonempty sets, positively homogeneous, monotone,
-at most the diameter, and invariant under rigid motions (`Set.meanWidth_image_affineIsometryEquiv`).
-In dimension zero the sphere is empty, `σ = 0`, and every mean width is zero.
+radius `r ≥ 0` has mean width `2 r` (`Set.meanWidth_closedBall`). For every set `K`, the real
+support and width functions are Borel measurable (`Set.measurable_realSupportFunction`,
+`Set.measurable_widthFunction`). In finite dimension, the directions in which `K` is bounded both
+positively and negatively form a linear subspace; whenever `K` is unbounded this subspace is proper
+and hence spherical-null, so `widthFunction K` is sphere-integrable if and only if
+`realSupportFunction K` is (`Set.integrable_widthFunction_uniformSphereMeasure_iff`). Since `σ` is
+invariant under `u ↦ -u`, the mean width of every set is twice the average of its support function
+(`Set.meanWidth_eq_two_mul_integral_realSupportFunction`), with no boundedness hypothesis. For
+bounded sets the mean width is nonnegative, additive under Minkowski sums of nonempty sets,
+positively homogeneous, monotone, at most the diameter, and invariant under rigid motions
+(`Set.meanWidth_image_affineIsometryEquiv`). In dimension zero the sphere is empty, `σ = 0`, and
+every mean width is zero.
 
 Mean width is the quantity in Cauchy's perimeter formula (the perimeter of a planar convex body
 is `π` times its mean width) and in Crofton's formula for curves.
 
 ## Main declarations
 
+* `Set.measurable_realSupportFunction` and `Set.measurable_widthFunction`: Borel measurability of
+  the real support and width functions for arbitrary sets.
 * `Set.meanWidth K`: the average of the width of `K` over the unit sphere.
-* `Set.meanWidth_eq_two_mul_integral_realSupportFunction`: `meanWidth K = 2 ∫ h_K dσ`.
+* `Set.integrable_widthFunction_uniformSphereMeasure_iff`: sphere integrability of `w_K` and `h_K`
+  are equivalent for every set `K`.
+* `Set.meanWidth_eq_two_mul_integral_realSupportFunction`: `meanWidth K = 2 ∫ h_K dσ` for every
+  set `K`.
 * `Set.meanWidth_add`, `Set.meanWidth_smul`, `Set.meanWidth_mono`, `Set.meanWidth_nonneg`:
   Minkowski additivity, homogeneity, monotonicity and nonnegativity.
 * `Set.meanWidth_sum`: additivity over finite Minkowski sums of nonempty bounded sets.
@@ -53,6 +64,28 @@ open Bornology Metric MeasureTheory TauCeti.Probability
 open scoped RealInnerProductSpace Pointwise
 
 namespace Set
+
+section Measurable
+
+variable {E : Type*} [SeminormedAddCommGroup E] [InnerProductSpace ℝ E] [MeasurableSpace E]
+  [BorelSpace E]
+
+/-- The real support function of any set `K` is Borel measurable, with no compactness, boundedness,
+or measurability assumption on `K`. -/
+theorem measurable_realSupportFunction (K : Set E) : Measurable (realSupportFunction K) := by
+  rw [show realSupportFunction K = fun u ↦ (TauCeti.supportFunction (innerₗ E) K u).toReal from
+    funext (realSupportFunction_def K)]
+  exact (TauCeti.lowerSemicontinuous_supportFunction (innerₗ E)
+    TauCeti.continuous_innerₗ_apply K).measurable.ereal_toReal
+
+/-- The width function of any set `K` is Borel measurable. -/
+theorem measurable_widthFunction (K : Set E) : Measurable (widthFunction K) := by
+  rw [show widthFunction K = fun u ↦ realSupportFunction K u + realSupportFunction K (-u) from
+    funext (widthFunction_def K)]
+  exact (measurable_realSupportFunction K).add
+    ((measurable_realSupportFunction K).comp measurable_neg)
+
+end Measurable
 
 variable {E F : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
   [MeasurableSpace E] [BorelSpace E] {K L : Set E}
@@ -77,19 +110,131 @@ theorem integrable_widthFunction_uniformSphereMeasure (hK : IsBounded K) :
     Integrable (fun u : sphere (0 : E) 1 ↦ widthFunction K u) (uniformSphereMeasure E) :=
   (continuous_widthFunction hK).integrable_uniformSphereMeasure
 
-/-- The mean width of a bounded set is twice the average of its support function over the unit
-sphere. -/
-theorem meanWidth_eq_two_mul_integral_realSupportFunction (hK : IsBounded K) :
+omit [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
+/-- The linear subspace of directions `u` in which `⟪·, u⟫` is bounded both above and below on
+`K`. -/
+private def boundedDirections (K : Set E) : Submodule ℝ E where
+  carrier := {u | BddAbove ((fun x ↦ ⟪x, u⟫) '' K) ∧ BddAbove ((fun x ↦ ⟪x, -u⟫) '' K)}
+  zero_mem' := ⟨⟨0, forall_mem_image.2 fun _ _ ↦ by simp⟩,
+    ⟨0, forall_mem_image.2 fun _ _ ↦ by simp⟩⟩
+  add_mem' := by
+    rintro u v ⟨⟨a, ha⟩, ⟨a', ha'⟩⟩ ⟨⟨b, hb⟩, ⟨b', hb'⟩⟩
+    exact ⟨⟨a + b, forall_mem_image.2 fun x hx ↦ by
+        rw [inner_add_right]; exact add_le_add (ha ⟨x, hx, rfl⟩) (hb ⟨x, hx, rfl⟩)⟩,
+      ⟨a' + b', forall_mem_image.2 fun x hx ↦ by
+        rw [neg_add, inner_add_right]; exact add_le_add (ha' ⟨x, hx, rfl⟩) (hb' ⟨x, hx, rfl⟩)⟩⟩
+  smul_mem' := by
+    rintro c u ⟨h1, h2⟩
+    have hpos {r : ℝ} (hr : 0 ≤ r) {v : E} (hv : BddAbove ((fun x ↦ ⟪x, v⟫) '' K)) :
+        BddAbove ((fun x ↦ ⟪x, r • v⟫) '' K) :=
+      let ⟨a, ha⟩ := hv
+      ⟨r * a, forall_mem_image.2 fun x hx ↦ by
+        rw [real_inner_smul_right]; exact mul_le_mul_of_nonneg_left (ha ⟨x, hx, rfl⟩) hr⟩
+    rcases le_total 0 c with hc | hc
+    · exact ⟨hpos hc h1, by rw [← smul_neg]; exact hpos hc h2⟩
+    · have hnc : 0 ≤ -c := neg_nonneg.2 hc
+      exact ⟨by rw [show c • u = (-c) • (-u) by simp]; exact hpos hnc h2,
+        by rw [show -(c • u) = (-c) • u by simp]; exact hpos hnc h1⟩
+
+omit [MeasurableSpace E] [BorelSpace E] in
+private theorem isBounded_of_boundedDirections_eq_top {K : Set E}
+    (hK : boundedDirections K = ⊤) : IsBounded K := by
+  let b := stdOrthonormalBasis ℝ E
+  have hmem : ∀ i, ∃ M : ℝ, ∀ x ∈ K, |⟪b i, x⟫| ≤ M := fun i ↦ by
+    have hi : b i ∈ boundedDirections K := hK.symm ▸ Submodule.mem_top
+    rcases hi with ⟨⟨a, ha⟩, ⟨a', ha'⟩⟩
+    refine ⟨max a a', fun x hx ↦ abs_le.2 ⟨?_, ?_⟩⟩
+    · have h1 := ha' (mem_image_of_mem _ hx)
+      rw [inner_neg_right, real_inner_comm] at h1
+      linarith [le_max_right a a']
+    · have h1 := ha (mem_image_of_mem _ hx)
+      rw [real_inner_comm] at h1
+      linarith [le_max_left a a']
+  choose M hM using hmem
+  refine (isBounded_iff_subset_closedBall 0).2 ⟨√(∑ i, M i ^ 2), fun x hx ↦ ?_⟩
+  rw [mem_closedBall_zero_iff]
+  refine Real.le_sqrt_of_sq_le ?_
+  rw [← b.sum_sq_inner_right x]
+  exact Finset.sum_le_sum fun i _ ↦ by
+    rw [← sq_abs]; exact pow_le_pow_left₀ (abs_nonneg _) (hM i x hx) 2
+
+private theorem uniformSphereMeasure_preimage_submodule_eq_zero {W : Submodule ℝ E}
+    (hW : W ≠ ⊤) : uniformSphereMeasure E ((↑) ⁻¹' (W : Set E)) = 0 := by
+  have : Nontrivial E := by
+    by_contra h
+    rw [not_nontrivial_iff_subsingleton] at h
+    exact hW (Submodule.eq_top_iff'.2 fun x ↦ by simp [Subsingleton.elim x 0])
+  have hmeas : MeasurableSet (W : Set E) := W.isClosed_of_finiteDimensional.measurableSet
+  have hcone : ∀ x ∈ (W : Set E), ∀ c : ℝ, 0 < c → c • x ∈ (W : Set E) :=
+    fun _ hx c _ ↦ W.smul_mem c hx
+  rw [← stdGaussian_eq_uniformSphereMeasure_of_smul_mem hmeas hcone,
+    stdGaussian_eq_withDensity_norm E]
+  exact withDensity_absolutelyContinuous _ _ (Measure.addHaar_submodule volume W hW)
+
+private theorem integrable_realSupportFunction_neg_iff (K : Set E) :
+    Integrable (fun u : sphere (0 : E) 1 ↦ realSupportFunction K (-u)) (uniformSphereMeasure E) ↔
+      Integrable (fun u : sphere (0 : E) 1 ↦ realSupportFunction K u) (uniformSphereMeasure E) := by
+  let e : sphere (0 : E) 1 ≃ᵐ sphere (0 : E) 1 :=
+    ((LinearIsometryEquiv.neg ℝ (E := E)).toHomeomorph.subtype fun x ↦ by simp).toMeasurableEquiv
+  have hmap : (uniformSphereMeasure E).map e = uniformSphereMeasure E :=
+    (LinearIsometryEquiv.neg ℝ (E := E)).map_uniformSphereMeasure
+  have hcomp : (fun u : sphere (0 : E) 1 ↦ realSupportFunction K (-u)) =
+      (fun u : sphere (0 : E) 1 ↦ realSupportFunction K u) ∘ e := rfl
+  conv_rhs => rw [← hmap]
+  rw [hcomp, integrable_map_equiv e]
+
+/-- On the unit sphere of a finite-dimensional real inner product space, the width function of an
+arbitrary set `K` is integrable against `uniformSphereMeasure E` if and only if its real support
+function is. -/
+theorem integrable_widthFunction_uniformSphereMeasure_iff (K : Set E) :
+    Integrable (fun u : sphere (0 : E) 1 ↦ widthFunction K u) (uniformSphereMeasure E) ↔
+      Integrable (fun u : sphere (0 : E) 1 ↦ realSupportFunction K u)
+        (uniformSphereMeasure E) := by
+  constructor
+  · intro hw
+    by_cases htop : boundedDirections K = ⊤
+    · exact integrable_realSupportFunction_uniformSphereMeasure
+        (isBounded_of_boundedDirections_eq_top htop)
+    · have hnull : uniformSphereMeasure E ((↑) ⁻¹' (boundedDirections K : Set E)) = 0 :=
+        uniformSphereMeasure_preimage_submodule_eq_zero htop
+      have hmeas : AEStronglyMeasurable
+          (fun u : sphere (0 : E) 1 ↦ realSupportFunction K u) (uniformSphereMeasure E) :=
+        ((measurable_realSupportFunction K).comp measurable_subtypeVal).aestronglyMeasurable
+      refine hw.mono hmeas ?_
+      filter_upwards [compl_mem_ae_iff.2 hnull] with u hu
+      have hnot : ¬ (BddAbove ((fun x ↦ ⟪x, (u : E)⟫) '' K) ∧
+          BddAbove ((fun x ↦ ⟪x, -(u : E)⟫) '' K)) := hu
+      rw [not_and_or] at hnot
+      rcases hnot with h1 | h2
+      · rw [realSupportFunction_eq_sSup, Real.sSup_of_not_bddAbove h1, norm_zero]
+        exact norm_nonneg _
+      · have h0 : realSupportFunction K (-(u : E)) = 0 := by
+          rw [realSupportFunction_eq_sSup, Real.sSup_of_not_bddAbove h2]
+        rw [widthFunction_def, h0, add_zero]
+  · intro h
+    have hneg := (integrable_realSupportFunction_neg_iff K).2 h
+    exact (h.add hneg).congr (Filter.Eventually.of_forall fun u ↦ by
+      rw [Pi.add_apply, ← widthFunction_def])
+
+/-- The mean width of any set is twice the average of its support function over the unit sphere,
+with no boundedness hypothesis. -/
+theorem meanWidth_eq_two_mul_integral_realSupportFunction (K : Set E) :
     meanWidth K =
       2 * ∫ u : sphere (0 : E) 1, realSupportFunction K u ∂uniformSphereMeasure E := by
-  -- The uniform law is invariant under the antipodal map `u ↦ -u`.
-  have hneg : ∫ u : sphere (0 : E) 1, realSupportFunction K (-u) ∂uniformSphereMeasure E =
-      ∫ u : sphere (0 : E) 1, realSupportFunction K u ∂uniformSphereMeasure E :=
-    (LinearIsometryEquiv.neg ℝ).integral_comp_uniformSphereMeasure (realSupportFunction K)
-  rw [meanWidth_def]
-  simp only [widthFunction_def]
-  rw [integral_add (integrable_realSupportFunction_uniformSphereMeasure hK), hneg, two_mul]
-  exact ((continuous_realSupportFunction hK).comp continuous_neg).integrable_uniformSphereMeasure
+  by_cases hint : Integrable (fun u : sphere (0 : E) 1 ↦ realSupportFunction K u)
+      (uniformSphereMeasure E)
+  · -- The uniform law is invariant under the antipodal map `u ↦ -u`.
+    have hneg_int := (integrable_realSupportFunction_neg_iff K).2 hint
+    have hneg : ∫ u : sphere (0 : E) 1, realSupportFunction K (-u) ∂uniformSphereMeasure E =
+        ∫ u : sphere (0 : E) 1, realSupportFunction K u ∂uniformSphereMeasure E :=
+      (LinearIsometryEquiv.neg ℝ).integral_comp_uniformSphereMeasure (realSupportFunction K)
+    rw [meanWidth_def]
+    simp only [widthFunction_def]
+    rw [integral_add hint hneg_int, hneg, two_mul]
+  · have hwnot : ¬ Integrable (fun u : sphere (0 : E) 1 ↦ widthFunction K u)
+        (uniformSphereMeasure E) := by
+      rwa [integrable_widthFunction_uniformSphereMeasure_iff]
+    rw [meanWidth_def, integral_undef hwnot, integral_undef hint, mul_zero]
 
 /-- The mean width of the empty set is zero. -/
 @[simp] theorem meanWidth_empty : meanWidth (∅ : Set E) = 0 := by
