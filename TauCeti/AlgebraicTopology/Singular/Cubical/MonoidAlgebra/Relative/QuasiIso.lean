@@ -33,7 +33,8 @@ homogeneous components (`TauCeti.exists_relative_boundary_of_forall_homogeneous`
 
 ## Main results
 
-* `TauCeti.d_mem_range_map_f_iff`, `TauCeti.sub_d_mem_range_map_f_iff`: relative cycles and relative
+* `TopPair.d_mem_range_normalizedCubicalChainComplex_map_f_iff`,
+  `TopPair.sub_d_mem_range_normalizedCubicalChainComplex_map_f_iff`: relative cycles and relative
   boundaries of a pair, read on the chains of a space in which the pair embeds.
 * `TauCeti.exists_add_differential_sub_mem_cubicalChainModuleSupportedIn_of_quasiIso`: a
   quasi-isomorphism of relative cubical chains, read on the chains of `Z` and `Y`, makes every
@@ -60,7 +61,8 @@ open NormalizedCubicalChain in
 /-- The differential of a chain of the ambient space of a pair is a chain of the subspace exactly
 when the differential of its push-forward along an embedding `ι` is supported in the image of the
 subspace. -/
-theorem d_mem_range_map_f_iff (P : TopPair.{u}) {Y : Type u} [TopologicalSpace Y]
+theorem _root_.TopPair.d_mem_range_normalizedCubicalChainComplex_map_f_iff (P : TopPair.{u})
+    {Y : Type u} [TopologicalSpace Y]
     {ι : C(P.fst, Y)} (hι : IsEmbedding ι) {m : ℕ}
     (c : ((normalizedCubicalChainComplex R).obj P.fst).X m) :
     ((normalizedCubicalChainComplex R).obj P.fst).d m (m - 1) c ∈
@@ -83,7 +85,8 @@ open NormalizedCubicalChain in
 /-- A chain `c` of the ambient space of a pair differs from the boundary of a chain `a` by a chain
 of the subspace exactly when, after push-forward along an embedding `ι`, it does so by a chain
 supported in the image of the subspace. -/
-theorem sub_d_mem_range_map_f_iff (P : TopPair.{u}) {Y : Type u} [TopologicalSpace Y]
+theorem _root_.TopPair.sub_d_mem_range_normalizedCubicalChainComplex_map_f_iff (P : TopPair.{u})
+    {Y : Type u} [TopologicalSpace Y]
     {ι : C(P.fst, Y)} (hι : IsEmbedding ι) {m : ℕ}
     (c : ((normalizedCubicalChainComplex R).obj P.fst).X m)
     (a : ((normalizedCubicalChainComplex R).obj P.fst).X (m + 1)) :
@@ -150,9 +153,10 @@ private theorem exists_sub_sub_mem_supportedIn {m : ℕ}
   rw [← range_map_eq_supportedIn_range R hι.isInducing] at hy
   obtain ⟨y, rfl⟩ := hy
   obtain ⟨x, hx, c, hc⟩ := hsurj ((normalizedCubicalChainComplexXEquiv P'.fst m).symm y)
-    ((d_mem_range_map_f_iff H P' hι _).2 (by rwa [LinearEquiv.apply_symm_apply]))
+    ((P'.d_mem_range_normalizedCubicalChainComplex_map_f_iff H hι _).2
+      (by rwa [LinearEquiv.apply_symm_apply]))
   refine ⟨map R e.symm.toContinuousMap m (normalizedCubicalChainComplexXEquiv P.fst m x),
-    (d_mem_range_map_f_iff H P e.symm.isEmbedding x).1 hx,
+    (P.d_mem_range_normalizedCubicalChainComplex_map_f_iff H e.symm.isEmbedding x).1 hx,
     map R ι (m + 1) (normalizedCubicalChainComplexXEquiv P'.fst (m + 1) c),
     by rw [← range_map_eq_supportedIn_range R hι.isInducing]; exact LinearMap.mem_range_self _ _,
     ?_⟩
@@ -181,7 +185,7 @@ private theorem exists_sub_boundary_mem_supportedIn {m : ℕ}
   -- The chain `x` of `Z`, as a chain of the ambient space of `P`.
   obtain ⟨a, ha⟩ :=
     hinj ((normalizedCubicalChainComplexXEquiv P.fst m).symm (map R e.toContinuousMap m x))
-    ((d_mem_range_map_f_iff H P e.symm.isEmbedding _).2
+    ((P.d_mem_range_normalizedCubicalChainComplex_map_f_iff H e.symm.isEmbedding _).2
       (by rwa [LinearEquiv.apply_symm_apply, map_symm_map_apply]))
     ((normalizedCubicalChainComplexXEquiv P'.fst (m + 1)).symm c)
     ((TopPair.mem_range_normalizedCubicalChainComplex_map_f_iff R P' _).2

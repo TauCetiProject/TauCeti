@@ -13,17 +13,20 @@ public import TauCeti.AlgebraicTopology.Singular.Cubical.Comparison.Relative.Kun
 
 Let `(B, S)` be a pair whose relative homology over a commutative ring `k` vanishes outside one
 degree `m`, where it is free of rank one on a class `μ`. A cube modulo its boundary is an example,
-and so is a space modulo a closed subspace whose complement is an open disc. Let `π : Y → B` be a
-space over `B`, and `e` a fibre homotopy equivalence over `B` from the product `B × F` to `Y`. Then
-`e` identifies the homology of the fibre `F` with the relative homology of `Y` over `S`, up to the
-shift by `m`:
+and so is a Hausdorff space modulo a closed subspace from which it is obtained by attaching one
+closed `m`-disc along its boundary sphere (`TopPair.isIso_singularHomologyMap_of_attach_disk`). Let
+`π : Y → B` be a space over `B`, and `e` a fibre homotopy equivalence over `B` from the product
+`B × F` to `Y`. Then `e` identifies the homology of the fibre `F` with the relative homology of `Y`
+over `S`, up to the shift by `m`:
 
 `H_q(F; k) ≃ₗ[k] H_{q+m}(Y, π⁻¹ S; k)`,  `[z] ↦ [e_*(z × c)]`,
 
-for every chain `c` of `B` representing `μ` (`TauCeti.FiberHomotopyEquiv.cubicalHomologyEquiv`,
-`TauCeti.FiberHomotopyEquiv.isCubicalRepresentative_cubicalHomologyEquiv`), where the cross product
-`z × c` is read in `B × F` after interchanging the factors. Below degree `m` the relative homology
-of `Y` over `S` vanishes (`TauCeti.FiberHomotopyEquiv.isZero_cubicalHomology_preimage_of_lt`).
+for every chain `c` of `B` representing `μ`
+(`TauCeti.FiberHomotopyEquiv.cubicalHomologyPreimageEquiv`,
+`TauCeti.FiberHomotopyEquiv.isCubicalRepresentative_cubicalHomologyPreimageEquiv`), where the cross
+product `z × c` is read in `B × F` after interchanging the factors. Below degree `m` the relative
+homology of `Y` over `S` vanishes
+(`TauCeti.FiberHomotopyEquiv.isZero_cubicalHomology_preimage_of_lt`).
 
 The map of pairs `F × (B, S) ⟶ (Y, π⁻¹ S)` of `e` induces isomorphisms of relative homology
 (`TauCeti.FiberHomotopyEquiv.relativeCubicalChainHomotopyEquiv`), and the relative Künneth theorem
@@ -31,13 +34,13 @@ The map of pairs `F × (B, S) ⟶ (Y, π⁻¹ S)` of `e` induces isomorphisms of
 
 ## Main definitions
 
-* `TauCeti.FiberHomotopyEquiv.cubicalHomologyEquiv`: the isomorphism
+* `TauCeti.FiberHomotopyEquiv.cubicalHomologyPreimageEquiv`: the isomorphism
   `H_q(F; k) ≃ₗ[k] H_{q+m}(Y, π⁻¹ S; k)`.
 
 ## Main results
 
-* `TauCeti.FiberHomotopyEquiv.isCubicalRepresentative_cubicalHomologyEquiv`: for a cycle `z` of `F`
-  and a chain `c` representing `μ`, the chain `e_*(z × c)` represents the image of `[z]`.
+* `TauCeti.FiberHomotopyEquiv.isCubicalRepresentative_cubicalHomologyPreimageEquiv`: for a cycle
+  `z` of `F` and a chain `c` representing `μ`, the chain `e_*(z × c)` represents the image of `[z]`.
 * `TauCeti.FiberHomotopyEquiv.isZero_cubicalHomology_preimage_of_lt`: the relative homology vanishes
   below degree `m`.
 
@@ -69,20 +72,15 @@ variable {B F Y : Type u} [TopologicalSpace B] [TopologicalSpace F] [Topological
 private def fiberFirst : FiberHomotopyEquiv (ContinuousMap.snd : C(F × B, B)) π :=
   (FiberHomotopyEquiv.ofHomeomorph (Homeomorph.prodComm _ _) rfl).trans e
 
-/-- The product `F × (B, S)` is the pair of `F × B` and the preimage of `S`. -/
-private def prodLeftIso (F : Type u) [TopologicalSpace F] (S : Set B) :
-    (TopPair.ofSubset (X := TopCat.of B) S).prodLeft (TopCat.of F) ≅
-      TopPair.ofSubset (X := TopCat.of (F × B)) (ContinuousMap.snd ⁻¹' S) where
-  hom := TopPair.ofHom (𝟙 _) (TopCat.ofHom ⟨fun x ↦ ⟨(x.1, x.2.val), x.2.property⟩, by fun_prop⟩)
-  inv := TopPair.ofHom (𝟙 _) (TopCat.ofHom ⟨fun x ↦ (x.val.1, ⟨x.val.2, x.property⟩), by fun_prop⟩)
-  hom_inv_id := by ext : 2 <;> rfl
-  inv_hom_id := by ext : 2 <;> rfl
+private theorem fiberFirst_toFun : (fiberFirst e).toFun = e.toFun.comp ContinuousMap.prodSwap :=
+  ContinuousMap.ext fun _ ↦ by simp [fiberFirst, Prod.swap]
 
 /-- The map of pairs `F × (B, S) ⟶ (Y, π⁻¹ S)` of `e`. -/
 private def pairMap :
     (TopPair.ofSubset (X := TopCat.of B) S).prodLeft (TopCat.of F) ⟶
       TopPair.ofSubset (X := TopCat.of Y) (π ⁻¹' S) :=
-  (prodLeftIso F S).hom ≫ (fiberFirst e).preimagePairMap S
+  (TopPair.ofSubsetProdLeftIso (Y := TopCat.of B) S (TopCat.of F)).hom ≫
+    (fiberFirst e).preimagePairMap S
 
 /-- On the ambient spaces, the map of pairs is `e` after interchanging the factors. -/
 private theorem pairMap_fst :
@@ -90,8 +88,9 @@ private theorem pairMap_fst :
   ext1 z
   simp only [pairMap, TopPair.Hom.fst_comp, preimagePairMap_fst]
   -- the isomorphism of pairs is the identity of `F × B`, then `e` acts with the factors swapped
-  exact congrArg (fun φ : C(F × B, Y) ↦ φ z) (show (fiberFirst e).toFun = _ by
-    rw [fiberFirst, trans_toFun, ofHomeomorph_toFun]; rfl)
+  exact (congrArg (fiberFirst e).toFun
+    (TopPair.ofSubsetProdLeftIso_hom_fst_apply (Y := TopCat.of B) S (TopCat.of F) z)).trans
+      (congrArg (fun φ : C(F × B, Y) ↦ φ z) (fiberFirst_toFun e))
 
 /-- The map of pairs induces isomorphisms of relative homology: it is an isomorphism of pairs
 followed by the map of pairs of a fibre homotopy equivalence. -/
@@ -108,8 +107,8 @@ private theorem isIso_homologyMap_pairMap (k : Type u) [CommRing k] (n : ℕ) :
 relative homology of `(B, S)` is free of rank one on a class `μ` in degree `m` and zero in the other
 degrees, a fibre homotopy equivalence `e` over `B` from `B × F` to `Y` gives an isomorphism
 `H_q(F; k) ≃ₗ[k] H_{q+m}(Y, π⁻¹ S; k)`, `[z] ↦ [e_*(z × c)]` for a chain `c` representing `μ`
-(`TauCeti.FiberHomotopyEquiv.isCubicalRepresentative_cubicalHomologyEquiv`). -/
-def cubicalHomologyEquiv (q : ℕ) :
+(`TauCeti.FiberHomotopyEquiv.isCubicalRepresentative_cubicalHomologyPreimageEquiv`). -/
+def cubicalHomologyPreimageEquiv (q : ℕ) :
     ((normalizedCubicalChainComplex k).obj (TopCat.of F)).homology q ≃ₗ[k]
       ((TopPair.ofSubset (X := TopCat.of Y) (π ⁻¹' S)).cubicalChainComplex k).homology (q + m) :=
   have := isIso_homologyMap_pairMap e S k (q + m)
@@ -132,7 +131,7 @@ theorem isZero_cubicalHomology_preimage_of_lt {j : ℕ} (hj : j < m) :
 a chain `c` representing the generator `μ` of the relative homology of `(B, S)`, the chain
 `e_*(z × c)`, the push-forward along `e` (with the factors interchanged) of the cross product, is a
 relative cycle representing the image of the class of `z`. -/
-theorem isCubicalRepresentative_cubicalHomologyEquiv {c : NormalizedCubicalChain B k m}
+theorem isCubicalRepresentative_cubicalHomologyPreimageEquiv {c : NormalizedCubicalChain B k m}
     (hc : (TopPair.ofSubset (X := TopCat.of B) S).IsCubicalRepresentative k c μ) (q : ℕ)
     (z : ((normalizedCubicalChainComplex k).obj (TopCat.of F)).cycles q) :
     (TopPair.ofSubset (X := TopCat.of Y) (π ⁻¹' S)).IsCubicalRepresentative k
@@ -141,7 +140,7 @@ theorem isCubicalRepresentative_cubicalHomologyEquiv {c : NormalizedCubicalChain
           (normalizedCubicalChainComplexXEquiv _ q
             (((normalizedCubicalChainComplex k).obj (TopCat.of F)).iCycles q z))
           c))
-      (cubicalHomologyEquiv e S hS hμ q
+      (cubicalHomologyPreimageEquiv e S hS hμ q
         (((normalizedCubicalChainComplex k).obj (TopCat.of F)).homologyπ q z)) := by
   obtain ⟨w, hcw, hw⟩ := (TopPair.isCubicalRepresentative_iff _ _).1 hc
   -- The class of `z` corresponds to that of `z × c` on `F × (B, S)`.
@@ -158,6 +157,7 @@ theorem isCubicalRepresentative_cubicalHomologyEquiv {c : NormalizedCubicalChain
   -- Push it forward along the map of pairs.
   have h := hrep.map (pairMap e S)
   rw [pairMap_fst] at h
+  rw [cubicalHomologyPreimageEquiv, LinearEquiv.trans_apply, Iso.toLinearEquiv_apply, asIso_hom]
   exact h
 
 end TauCeti.FiberHomotopyEquiv

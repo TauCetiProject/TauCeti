@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Homology.DG.Twisted.RowFinite.Basic
 public import TauCeti.AlgebraicTopology.DGLocalSystem.Path.Cell
 public import TauCeti.AlgebraicTopology.DGLocalSystem.Path.Excision
 import TauCeti.AlgebraicTopology.Singular.Cubical.MonoidAlgebra.Relative.RankOne
@@ -201,35 +200,21 @@ theorem cubicalChainModuleDifferential_cellSectionPathChain_mem_pathFromChainSke
 
 omit [T2Space B] in
 /-- The boundary of the action of a cycle of the free module on the section cubes lies over the
-boundary spheres, by the graded Leibniz rule and since the boundaries of the section cubes do. -/
+boundary spheres, by the graded Leibniz rule
+(`TauCeti.differential_linearCombination_sub_mem_cubicalChainModuleSupportedIn`) and since the
+boundaries of the section cubes do. -/
 private theorem differential_linearCombination_mem {y : cell C (m + 1) →₀ loopChainAlgebra B b R}
     (hy : mapRange.linearMap (cubicalChainDifferential (MooreLoopSpace B b) R) y = 0) :
     cubicalChainModuleDifferential _ H R (linearCombination (loopChainAlgebra B b R)
         (cellSectionChain (H := H) (R := R) γ) y) ∈
       cubicalChainModuleSupportedIn H R (MoorePathPullback.proj (sigmaCellMap C (m + 1)) b ⁻¹'
         {q | ‖(q.2 : Fin (m + 1) → ℝ)‖ = 1}) := by
-  have key (j : cell C (m + 1)) (a : loopChainAlgebra B b R) :
-      cubicalChainModuleDifferential _ H R (a • cellSectionChain (H := H) (R := R) γ j) -
-        cubicalChainDifferential _ R a • cellSectionChain (H := H) (R := R) γ j ∈
-      cubicalChainModuleSupportedIn H R (MoorePathPullback.proj (sigmaCellMap C (m + 1)) b ⁻¹'
-        {q | ‖(q.2 : Fin (m + 1) → ℝ)‖ = 1}) := by
-    refine DirectSum.Decomposition.inductionOn (cubicalChainGrading (MooreLoopSpace B b) R)
-      (by simp) (fun {i} a ↦ ?_) (fun a a' ha ha' ↦ ?_) a
-    · rw [(cubicalChainModule_isDGLeftModule (MooreLoopSpace B b)
-        (MoorePathPullback (sigmaCellMap C (m + 1)) b) H R).leibniz a.property,
-        add_sub_cancel_left, Units.smul_def]
-      refine zsmul_mem (smul_mem_cubicalChainModuleSupportedIn smul_mem_cellSphere _ ?_) _
+  have h := differential_linearCombination_sub_mem_cubicalChainModuleSupportedIn
+    smul_mem_cellSphere (c := cellSectionChain (H := H) (R := R) γ) (fun j ↦ by
       rw [cellSectionChain, cubicalChainModuleDifferential_lof_succ]
       exact cubicalChainModuleLof_mem_cubicalChainModuleSupportedIn
-        (boundary_ofCube_cellSectionCube_mem γ j)
-    · convert add_mem ha ha' using 1
-      simp only [add_smul, map_add]
-      abel
-  rw [linearCombination_apply, Finsupp.sum, map_sum]
-  refine sum_mem fun j _ ↦ ?_
-  have hj : cubicalChainDifferential (MooreLoopSpace B b) R (y j) = 0 := by
-    simpa using DFunLike.congr_fun hy j
-  simpa [hj] using key j (y j)
+        (boundary_ofCube_cellSectionCube_mem γ j)) y
+  rwa [hy, map_zero, sub_zero] at h
 
 omit [T2Space B] in
 /-- Pushing forward to the based path space carries the action on the section cubes to the action

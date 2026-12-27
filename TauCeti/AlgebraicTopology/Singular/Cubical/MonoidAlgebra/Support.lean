@@ -76,6 +76,9 @@ built one cell at a time.
 * `TauCeti.NormalizedCubicalChain.leftAct_mem_supportedIn`,
   `TauCeti.smul_mem_cubicalChainModuleSupportedIn`: the chains supported in an invariant subset are
   stable under the left action of the chains of `G`.
+* `TauCeti.differential_linearCombination_sub_mem_cubicalChainModuleSupportedIn`: modulo the chains
+  supported in an invariant subset containing the differentials of generators `cⱼ`, the differential
+  of `Σⱼ aⱼ • cⱼ` is `Σⱼ (d aⱼ) • cⱼ`.
 
 ## References
 
@@ -411,6 +414,37 @@ theorem smul_mem_cubicalChainModuleSupportedIn {S : Set Y} (hS : ∀ (g : G), �
       rw [← DirectSum.lof_eq_of R, ← cubicalChainLof, lof_smul_cubicalChainModuleLof]
       exact cubicalChainModuleLof_mem_cubicalChainModuleSupportedIn
         (leftAct_mem_supportedIn hS a (map_subtypeVal_mem_supportedIn R c))
+
+/-- **The action on generators commutes with the differentials modulo an invariant subset**: if `S`
+is invariant under `G` and the differential of each chain `cⱼ` of `Y` is supported in `S`, then
+`∂(Σⱼ aⱼ • cⱼ) - Σⱼ (d aⱼ) • cⱼ` is supported in `S`, for all chains `aⱼ` of `G`. This is the graded
+Leibniz rule, whose remaining term `± aⱼ • ∂cⱼ` is supported in `S`. -/
+theorem differential_linearCombination_sub_mem_cubicalChainModuleSupportedIn {κ : Type*}
+    {S : Set Y} (hS : ∀ (g : G), ∀ y ∈ S, g • y ∈ S) {c : κ → cubicalChainModule Y H R}
+    (hc : ∀ j, cubicalChainModuleDifferential Y H R (c j) ∈ cubicalChainModuleSupportedIn H R S)
+    (x : κ →₀ normalizedCubicalChainAlgebra G R) :
+    cubicalChainModuleDifferential Y H R
+        (Finsupp.linearCombination (normalizedCubicalChainAlgebra G R) c x) -
+      Finsupp.linearCombination (normalizedCubicalChainAlgebra G R) c
+        (Finsupp.mapRange.linearMap (cubicalChainDifferential G R) x) ∈
+      cubicalChainModuleSupportedIn H R S := by
+  -- One generator at a time, by the graded Leibniz rule on homogeneous coefficients.
+  have key (j : κ) (a : normalizedCubicalChainAlgebra G R) :
+      cubicalChainModuleDifferential Y H R (a • c j) - cubicalChainDifferential G R a • c j ∈
+        cubicalChainModuleSupportedIn H R S := by
+    refine DirectSum.Decomposition.inductionOn (cubicalChainGrading G R)
+      (by simp) (fun {i} a ↦ ?_) (fun a a' ha ha' ↦ ?_) a
+    · rw [(cubicalChainModule_isDGLeftModule G Y H R).leibniz a.property, add_sub_cancel_left,
+        Units.smul_def]
+      exact zsmul_mem (smul_mem_cubicalChainModuleSupportedIn hS _ (hc j)) _
+    · convert add_mem ha ha' using 1
+      simp only [add_smul, map_add]
+      abel
+  rw [Finsupp.linearCombination_apply, Finsupp.linearCombination_apply,
+    Finsupp.mapRange.linearMap_apply,
+    Finsupp.sum_mapRange_index (h := fun j a ↦ a • c j) (fun _ ↦ zero_smul _ _),
+    map_finsuppSum, ← Finsupp.sum_sub, Finsupp.sum]
+  exact sum_mem fun j _ ↦ key j (x j)
 
 variable (H R) in
 /-- The chains of `Y` supported in a `G`-invariant subset `S`, as a submodule over the chains of

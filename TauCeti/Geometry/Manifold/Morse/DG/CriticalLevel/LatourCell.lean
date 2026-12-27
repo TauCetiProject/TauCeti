@@ -43,7 +43,7 @@ Let `a` be a critical value, `ε > 0` small, and `x` a critical point of index `
   namespace `TauCeti.IsAdaptedPseudoGradient`).
 * **Each cell has rank one.** Relative to its part ending in `{f ≤ a - ε}`, the Latour cell of `x`
   has homology only in degree `m`, where it is free on the image of the fundamental class
-  (`TauCeti.IsAdaptedPseudoGradient.eventually_isZero_and_bijective_homologyMap`).
+  (`TauCeti.IsAdaptedPseudoGradient.eventually_isZero_and_bijective_toSpanSingleton_homologyMap`).
 * **Each pullback is trivial.** The evaluation of the cell in `θ^*P_{y₀} Y` is a lift of its end
   point map, so translating it by loops trivializes the pullback up to fibre homotopy
   (`TauCeti.MoorePathPullback.liftFiberHomotopyEquiv`).
@@ -108,8 +108,9 @@ private abbrev pathProj (θ : C(M, Y)) (y₀ : Y) :
   TopCat.ofHom (MoorePathPullback.proj θ y₀)
 
 /-- A critical point on the level `a`, as a critical point. -/
-private abbrev ofLevel {a : ℝ} (x : ↥(criticalPoints 𝓘(ℝ, E) f ∩ f ⁻¹' {a})) :
-    criticalPoints 𝓘(ℝ, E) f := ⟨x, x.property.1⟩
+private abbrev ofLevel {a : ℝ} :
+    ↥(criticalPoints 𝓘(ℝ, E) f ∩ f ⁻¹' {a}) → criticalPoints 𝓘(ℝ, E) f :=
+  Set.inclusion Set.inter_subset_left
 
 variable [Fintype (criticalPoints 𝓘(ℝ, E) f)]
   {S : TwistingChainSystem (fun x : criticalPoints 𝓘(ℝ, E) f ↦
@@ -258,13 +259,6 @@ private theorem rowFiniteTwistedDifferential_apply_of_forall_le
 
 omit [FiniteDimensional ℝ E] [IsManifold 𝓘(ℝ, E) ∞ M] [CompactSpace M] [T2Space M]
   [Fintype (criticalPoints 𝓘(ℝ, E) f)] in
-/-- Critical points on one level are distinct as critical points. -/
-private theorem ofLevel_injective {a : ℝ} :
-    Function.Injective (ofLevel (E := E) (f := f) (a := a)) := fun _ _ hpq ↦
-  Subtype.ext (congrArg (fun z : criticalPoints 𝓘(ℝ, E) f ↦ (z : M)) hpq)
-
-omit [FiniteDimensional ℝ E] [IsManifold 𝓘(ℝ, E) ∞ M] [CompactSpace M] [T2Space M]
-  [Fintype (criticalPoints 𝓘(ℝ, E) f)] in
 /-- A combination of critical points on the level `a` has no coefficient off this level. -/
 private theorem mapDomain_ofLevel_apply_of_ne {a : ℝ}
     (z : ↥(criticalPoints 𝓘(ℝ, E) f ∩ f ⁻¹' {a}) →₀ loopChainAlgebra Y y₀ R)
@@ -286,9 +280,9 @@ private theorem rowFiniteTwistedDifferential_mapDomain_ofLevel_apply {a : ℝ}
   rw [hX.rowFiniteTwistedDifferential_apply_of_forall_le hf hc hdense hθ _ q fun p hp ↦ ?_]
   · by_cases hqa : f q = a
     · obtain ⟨p, rfl⟩ : ∃ p, ofLevel (a := a) p = q := ⟨⟨q, q.property, hqa⟩, rfl⟩
-      rw [Finsupp.mapDomain_apply_of_injective ofLevel_injective,
-        Finsupp.mapDomain_apply_of_injective ofLevel_injective, Finsupp.mapRange.linearMap_apply,
-        Finsupp.mapRange_apply]
+      rw [Finsupp.mapDomain_apply_of_injective (Set.inclusion_injective Set.inter_subset_left),
+        Finsupp.mapDomain_apply_of_injective (Set.inclusion_injective Set.inter_subset_left),
+        Finsupp.mapRange.linearMap_apply, Finsupp.mapRange_apply]
     · rw [mapDomain_ofLevel_apply_of_ne _ hqa, mapDomain_ofLevel_apply_of_ne _ hqa, map_zero]
   · by_contra hpq
     exact Finsupp.mem_support_iff.1 hp
@@ -318,11 +312,13 @@ private theorem isMorseSublevelQuasiIso_of_level {a ε : ℝ} (hε : 0 < ε)
     hX.IsMorseSublevelQuasiIso h hf hc hdense hθ K Γ (a - ε) (a + ε) := by
   refine (hX.isMorseSublevelQuasiIso_iff h hf hc hdense hθ K Γ).2 fun u hu w hw hdu huw ↦ ?_
   -- The part `v` of `u` on the level agrees with `u` off the lower sublevel.
-  let v := u.comapDomain ofLevel (ofLevel_injective (a := a)).injOn
+  let v := u.comapDomain ofLevel
+    (Set.inclusion_injective (Set.inter_subset_left (t := f ⁻¹' {a}))).injOn
   have hvu (q : criticalPoints 𝓘(ℝ, E) f) (hq : ¬ f q ≤ a - ε) : v.mapDomain ofLevel q = u q := by
     by_cases hqa : f q = a
     · obtain ⟨p, rfl⟩ : ∃ p, ofLevel (a := a) p = q := ⟨⟨q, q.property, hqa⟩, rfl⟩
-      rw [Finsupp.mapDomain_apply_of_injective ofLevel_injective, Finsupp.comapDomain_apply]
+      rw [Finsupp.mapDomain_apply_of_injective (Set.inclusion_injective Set.inter_subset_left),
+        Finsupp.comapDomain_apply]
     · rw [mapDomain_ofLevel_apply_of_ne _ hqa]
       exact (Finsupp.notMem_support_iff.1 fun hqu ↦ hqa (hband q hq (hu hqu))).symm
   -- It is a cycle for the untwisted differential.
@@ -374,7 +370,8 @@ theorem isMorseCriticalLevelQuasiIso_of_isRepresenting (hν : ∀ x, IsFundament
       (f x)
   -- Choose `ε` small for every Latour cell, for the coproduct decomposition, and isolating `f x`.
   have hcell := Filter.eventually_all.2 fun p : criticalPoints 𝓘(ℝ, E) f ↦
-    hX.eventually_isZero_and_bijective_homologyMap hf hc p (Int.toNat_natCast _).symm
+    hX.eventually_isZero_and_bijective_toSpanSingleton_homologyMap hf hc p
+      (Int.toNat_natCast _).symm
   have hcont := hf.contMDiff.continuous
   have hgap := hcont.continuousOn.eventually_criticalPoints_inter_preimage_Icc_subset
     (c := f x) one_pos (isClosed_Icc.preimage hcont).isCompact

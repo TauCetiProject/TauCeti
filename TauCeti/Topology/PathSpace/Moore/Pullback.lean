@@ -507,6 +507,18 @@ def homeomorphPullbackProj (f : C(D, X)) (b : X) :
 theorem coe_homeomorphPullbackProj (x : MoorePathPullback (f.comp g) b) :
     (homeomorphPullbackProj g f b x : D' × MoorePathPullback f b) = (x.point, paramMap g x) := (rfl)
 
+/-- The inverse of `TauCeti.MoorePathPullback.homeomorphPullbackProj` keeps the parameter. -/
+@[simp]
+theorem point_homeomorphPullbackProj_symm
+    (z : {z : D' × MoorePathPullback f b // g z.1 = proj f b z.2}) :
+    ((homeomorphPullbackProj g f b).symm z).point = z.val.1 := (rfl)
+
+/-- The inverse of `TauCeti.MoorePathPullback.homeomorphPullbackProj` keeps the path. -/
+@[simp]
+theorem path_homeomorphPullbackProj_symm
+    (z : {z : D' × MoorePathPullback f b // g z.1 = proj f b z.2}) :
+    ((homeomorphPullbackProj g f b).symm z).path = z.val.2.path := (rfl)
+
 variable (s : C(D', MoorePathPullback f b)) (hs : ∀ d, (s d).point = g d)
 
 /-- **A lift trivializes the pulled-back path fibration.** Let `s` lift `g : D' → D` to the
@@ -532,6 +544,28 @@ theorem coe_liftFiberHomotopyEquiv_toFun_apply (z : D' × MooreLoopSpace X b) :
   refine (coe_homeomorphPullbackProj g _).trans (Prod.ext rfl (ext ?_ ?_))
   · simpa [smul_eq_leftAct] using (hs z.1).symm
   · simp [smul_eq_leftAct]
+
+/-- The inverse of the trivialization by a lift `s` keeps the parameter. -/
+@[simp]
+theorem liftFiberHomotopyEquiv_invFun_apply_fst
+    (z : {z : D' × MoorePathPullback f b // g z.1 = proj f b z.2}) :
+    ((liftFiberHomotopyEquiv g s hs).invFun z).1 = z.val.1 := by
+  rw [liftFiberHomotopyEquiv, FiberHomotopyEquiv.trans_invFun,
+    FiberHomotopyEquiv.ofHomeomorph_invFun, fiberHomotopyEquiv_invFun, ContinuousMap.comp_apply,
+    trivializationInverse_fst, Homeomorph.coe_toContinuousMap, point_homeomorphPullbackProj_symm]
+
+/-- The inverse of the trivialization by a lift `s` sends a path `γ` over `d` to the loop
+`γ ⋆ (s d)⁻¹`. -/
+@[simp]
+theorem toMoorePath_liftFiberHomotopyEquiv_invFun_apply_snd
+    (z : {z : D' × MoorePathPullback f b // g z.1 = proj f b z.2}) :
+    ((liftFiberHomotopyEquiv g s hs).invFun z).2.toMoorePath =
+      z.val.2.path.trans (s z.val.1).path.symm (by simp [hs, z.property]) := by
+  rw [liftFiberHomotopyEquiv, FiberHomotopyEquiv.trans_invFun,
+    FiberHomotopyEquiv.ofHomeomorph_invFun, fiberHomotopyEquiv_invFun, ContinuousMap.comp_apply,
+    toMoorePath_trivializationInverse_snd]
+  simp only [Homeomorph.coe_toContinuousMap, point_homeomorphPullbackProj_symm,
+    path_homeomorphPullbackProj_symm, ContinuousMap.coe_mk]
 
 end Lift
 
