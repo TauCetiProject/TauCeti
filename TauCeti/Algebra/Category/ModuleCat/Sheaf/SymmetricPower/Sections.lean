@@ -77,29 +77,10 @@ lemma symmetricPowerUnit_mul (M : SheafOfModules.{u} (ringCatSheaf R)) (i j : �
           (symmetricPowerMul M i j).val =
       PresheafOfModulesOfCommRing.symmetricPowerMul M.val i j ≫
         symmetricPowerUnit (i + j) M := by
-  let G := SheafOfModules.forget (ringCatSheaf R)
-  let S := PresheafOfModules.sheafification (𝟙 (ringCatSheaf R).obj)
-  let P := fun n ↦ (PresheafOfModulesOfCommRing.symmetricPower n).obj M.val
-  let η := (TauCeti.SheafOfModules.sheafificationForgetAdjunction R).unit
-  -- Work with the monoidal sheafification adjunction; its unit is a monoidal transformation.
-  -- `forget.map` is the underlying presheaf morphism; spelling it this way exposes functoriality.
-  change ((η.app (P i) ≫ G.map (symmetricPowerIso i M).inv) ⊗ₘ
-      (η.app (P j) ≫ G.map (symmetricPowerIso j M).inv)) ≫
-      Functor.LaxMonoidal.μ G _ _ ≫ G.map (symmetricPowerMul M i j) = _
-  rw [symmetricPowerMul_def, G.map_comp, G.map_comp, G.map_comp,
-    ← Functor.LaxMonoidal.μ_natural_assoc, tensorHom_comp_tensorHom_assoc]
-  simp only [Category.assoc, ← G.map_comp, Iso.inv_hom_id]
-  have h : η.app (P i ⊗ P j) = (η.app (P i) ⊗ₘ η.app (P j)) ≫
-      Functor.LaxMonoidal.μ G _ _ ≫ G.map (Functor.LaxMonoidal.μ S (P i) (P j)) :=
-    (Category.id_comp _).symm.trans
-      (NatTrans.IsMonoidal.tensor (τ := η) (P i) (P j))
-  -- The presheaf and commutative-ring presentations agree only after unfolding the coefficient
-  -- sheaf, so these functorial identity rewrites require elaborator transparency.
-  erw [CategoryTheory.Functor.map_id, Category.comp_id,
-    CategoryTheory.Functor.map_id, Category.comp_id]
-  simp only [CategoryTheory.Functor.map_comp]
-  erw [← reassoc_of% h]
-  exact (η.naturality_assoc (PresheafOfModulesOfCommRing.symmetricPowerMul M.val i j) _).symm
+  rw [symmetricPowerUnit_def, symmetricPowerUnit_def, symmetricPowerMul_def, symmetricPowerUnit_def]
+  exact TauCeti.SheafOfModules.sheafificationUnit_tensor_comp (R := R)
+    (symmetricPowerIso i M) (symmetricPowerIso j M) (symmetricPowerIso (i + j) M)
+    (PresheafOfModulesOfCommRing.symmetricPowerMul M.val i j)
 
 end
 

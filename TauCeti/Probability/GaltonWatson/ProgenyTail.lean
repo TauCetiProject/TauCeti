@@ -6,8 +6,13 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.GaltonWatson.TotalProgeny
+public import Mathlib.MeasureTheory.Measure.TotalVariation.Defs
+public import Mathlib.Probability.Distributions.Binomial
+public import Mathlib.Probability.Distributions.Poisson.Basic
 public import TauCeti.Probability.RandomWalk.HittingTime
+import TauCeti.MeasureTheory.Measure.TotalVariation.Coupling
 import TauCeti.Probability.Independence.IdenticallyDistributed
+import TauCeti.Probability.RandomWalk.ExplorationCoupling
 
 /-!
 # The walk form of the total progeny of a Galton–Watson process
@@ -26,6 +31,17 @@ graph: the cluster is explored vertex by vertex, and the number of new vertices 
 is dominated by, or dominates, an offspring number. It also bounds the tail of `T` by a tail of a
 convolution power, `P(T > t) ≤ ν^{*t}[t, ∞)`, to which Chernoff's bound applies.
 
+Through the walk form, the comparison of exploration walks with coupled offspring numbers
+(`TauCeti.Probability.abs_infinitePi_real_forall_lt_one_add_sum_sub_le`) compares the total
+progenies `T` and `T'` of two offspring laws `ν` and `ν'`: with `d = tvDist ν ν' / 2`, the largest
+difference `|ν(A) - ν'(A)|`,
+
+  `|P(T ≥ k) - P(T' ≥ k)| ≤ d ∑_{s=1}^{k-1} P(T' ≥ s)`.
+
+For `Bin(n, p)` and the Poisson law of mean `n p`, Le Cam's inequality gives the factor `n p²`. This
+is how the binomial offspring laws that bound the components of the random graph `G(n, c/n)` are
+replaced by Poisson laws.
+
 ## Main results
 
 * `MeasureTheory.Measure.markovChainLaw_gwKernel_totalProgeny_eq_measure_firstHit`,
@@ -37,8 +53,14 @@ convolution power, `P(T > t) ≤ ν^{*t}[t, ∞)`, to which Chernoff's bound app
   the probability that the exploration walk first reaches `0` at time `k`.
 * `MeasureTheory.Measure.IsGaltonWatson.measure_le_totalProgeny_eq`: the walk form of the tail,
   `P(T ≥ k) = P(s < 1 + x₀ + ⋯ + x_{s-1} for every s < k)`, for every `k`.
+* `MeasureTheory.Measure.IsGaltonWatson.measureReal_le_totalProgeny_eq_infinitePi`: the same, for
+  the coordinates of the infinite product of copies of `ν` and with real-valued probabilities.
 * `MeasureTheory.Measure.IsGaltonWatson.measure_lt_totalProgeny_le_convolutionPower`: the tail
   bound `P(T > t) ≤ ν^{*t}[t, ∞)`.
+* `MeasureTheory.Measure.abs_markovChainLaw_gwKernel_real_le_totalProgeny_sub_le`: the
+  comparison of the tails of the total progenies of two offspring laws.
+* `MeasureTheory.Measure.abs_binomial_sub_poisson_totalProgeny_le`: binomial and Poisson total
+  progeny, `|P_{Bin(n, p)}(T ≥ k) - P_{Po(n p)}(T ≥ k)| ≤ n p² ∑_{s=1}^{k-1} P_{Po(n p)}(T ≥ s)`.
 
 ## Implementation notes
 
@@ -53,7 +75,7 @@ increases. The statements for a Galton–Watson process are the case `j = 1`.
 ## References
 
 * R. van der Hofstad, *Random Graphs and Complex Networks*, Volume 1, Cambridge University Press
-  (2017), Theorems 3.13 and 3.14, and the proof of Theorem 4.2.
+  (2017), Theorems 3.13, 3.14 and 3.20, and the proof of Theorem 4.2.
 * M. Dwass, *The total progeny in a branching process and a related random walk*, J. Appl. Probab.
   6 (1969), 682–686.
 -/
@@ -201,6 +223,18 @@ theorem IsGaltonWatson.measure_le_totalProgeny_eq (h : IsGaltonWatson ν Z μ)
     measurable_totalProgeny (t := Set.Ici _) .of_discrete
   rw [(isGaltonWatson_iff.1 h).measure_eq hmeas, markovChainLaw_gwKernel_le_totalProgeny_eq hind hX]
 
+/-- **The walk form of the tail of the total progeny, for the infinite product.** For a
+Galton–Watson process `Z` with offspring law `ν`, the total progeny `T` is at least `k` with the
+probability that the exploration walk of the coordinates of the infinite product of copies of `ν`
+stays positive before time `k`. This is `IsGaltonWatson.measure_le_totalProgeny_eq` for the
+canonical independent offspring numbers, with real-valued probabilities. -/
+theorem IsGaltonWatson.measureReal_le_totalProgeny_eq_infinitePi (h : IsGaltonWatson ν Z μ)
+    (k : ℕ) :
+    μ.real {ω | (k : ℕ∞) ≤ totalProgeny (fun n ↦ Z n ω)} =
+      (infinitePi fun _ : ℕ ↦ ν).real {x | ∀ s < k, s < 1 + ∑ i ∈ range s, x i} := by
+  have hiid := ν.isIndependentIdenticallyDistributed_eval_infinitePi (ι := ℕ)
+  rw [measureReal_def, h.measure_le_totalProgeny_eq hiid.iIndepFun hiid.hasLaw k, measureReal_def]
+
 /-- **A tail bound for the total progeny.** For a Galton–Watson process with offspring law `ν`,
 the total progeny exceeds `t` with probability at most the probability `ν^{*t}[t, ∞)` that `t`
 independent offspring numbers add up to at least `t`. -/
@@ -215,5 +249,56 @@ theorem IsGaltonWatson.measure_lt_totalProgeny_le_convolutionPower (h : IsGalton
     measurable_totalProgeny (t := Set.Ioi _) .of_discrete
   rw [(isGaltonWatson_iff.1 h).measure_eq hmeas, ← hset]
   exact markovChainLaw_gwKernel_lt_totalProgeny_le_convolutionPower 1 t
+
+end MeasureTheory.Measure
+
+namespace MeasureTheory.Measure
+
+/-! ### Comparison of two offspring laws -/
+
+/-- The walk form `MeasureTheory.Measure.markovChainLaw_gwKernel_le_totalProgeny_eq` of the tail of
+the total progeny from one individual, realized with the coordinates of the infinite product of
+copies of `ν`, with probabilities in `ℝ`. -/
+private theorem markovChainLaw_gwKernel_real_le_totalProgeny_eq (ν : Measure ℕ)
+    [IsProbabilityMeasure ν] (k : ℕ) :
+    (markovChainLaw (dirac 1) ν.gwKernel).real {x | (k : ℕ∞) ≤ totalProgeny x} =
+      (infinitePi fun _ : ℕ ↦ ν).real {x | ∀ s < k, s < 1 + ∑ i ∈ Finset.range s, x i} := by
+  have hiid := ν.isIndependentIdenticallyDistributed_eval_infinitePi (ι := ℕ)
+  rw [measureReal_def, markovChainLaw_gwKernel_le_totalProgeny_eq hiid.iIndepFun hiid.hasLaw,
+    measureReal_def]
+
+/-- **Comparison of the tails of two total progenies.** For the Galton–Watson chains with offspring
+laws `ν` and `ν'` started from one individual, the probabilities that the total progeny is at least
+`k` differ by at most `tvDist ν ν' / 2`, the largest difference `|ν(A) - ν'(A)|`, times the sum
+over `1 ≤ s < k` of the probabilities that the total progeny with offspring law `ν'` is at least
+`s`. -/
+theorem abs_markovChainLaw_gwKernel_real_le_totalProgeny_sub_le (ν ν' : Measure ℕ)
+    [IsProbabilityMeasure ν] [IsProbabilityMeasure ν'] (k : ℕ) :
+    |(markovChainLaw (dirac 1) ν.gwKernel).real {x | (k : ℕ∞) ≤ totalProgeny x} -
+        (markovChainLaw (dirac 1) ν'.gwKernel).real {x | (k : ℕ∞) ≤ totalProgeny x}| ≤
+      tvDist ν ν' / 2 * ∑ s ∈ Finset.Ico 1 k,
+        (markovChainLaw (dirac 1) ν'.gwKernel).real {x | (s : ℕ∞) ≤ totalProgeny x} := by
+  simp only [markovChainLaw_gwKernel_real_le_totalProgeny_eq]
+  -- A maximal coupling of `ν` and `ν'` disagrees with probability `tvDist ν ν' / 2`.
+  obtain ⟨γ, hγ, hγne⟩ :=
+    (TauCeti.isLeast_measureReal_ne_of_isCoupling (μ := ν) (ν := ν') (by simp)).1
+  rw [← hγne]
+  exact abs_infinitePi_real_forall_lt_one_add_sum_sub_le hγ k
+
+/-- **Binomial and Poisson total progeny.** The total progenies `T` of the Galton–Watson processes
+with offspring laws `Bin(n, p)` and `Po(n p)` satisfy
+
+  `|P_{Bin(n, p)}(T ≥ k) - P_{Po(n p)}(T ≥ k)| ≤ n p² ∑_{s=1}^{k-1} P_{Po(n p)}(T ≥ s)`. -/
+theorem abs_binomial_sub_poisson_totalProgeny_le (n : ℕ) (p : unitInterval) (k : ℕ) :
+    |(markovChainLaw (dirac 1) (binomial n p).gwKernel).real {x | (k : ℕ∞) ≤ totalProgeny x} -
+        (markovChainLaw (dirac 1) (poissonMeasure (n * unitInterval.toNNReal p)).gwKernel).real
+          {x | (k : ℕ∞) ≤ totalProgeny x}| ≤
+      n * (p : ℝ) ^ 2 * ∑ s ∈ Finset.Ico 1 k,
+        (markovChainLaw (dirac 1) (poissonMeasure (n * unitInterval.toNNReal p)).gwKernel).real
+          {x | (s : ℕ∞) ≤ totalProgeny x} := by
+  simp only [markovChainLaw_gwKernel_real_le_totalProgeny_eq]
+  -- The means agree, so the term `|n p - r|` of the comparison with `Po(r)` vanishes.
+  simpa using abs_infinitePi_binomial_real_forall_lt_one_add_sum_sub_poissonMeasure_le n p
+    (n * unitInterval.toNNReal p) k
 
 end MeasureTheory.Measure

@@ -26,7 +26,7 @@ relabelling its countably infinite vertex set by `ℕ`. Each adjacency of the re
 `c` or one coordinate of `c`, so the map is continuous. It preserves and reflects isomorphism:
 codes of graphs are isomorphic exactly when the graphs are
 (`TauCeti.RelationalConfiguration.isoSetoid_toRelationalConfiguration_iff`), the tagged graphs of
-the triangle-free incidence graphs are isomorphic exactly when the incidence graphs are by a
+the incidence graphs are isomorphic exactly when the incidence graphs are by a
 colour-preserving isomorphism (`SimpleGraph.nonempty_iso_cliqueTag_iff`), and that happens exactly
 when the configurations are isomorphic
 (`TauCeti.RelationalConfiguration.isoSetoid_iff_exists_iso_incidenceGraph`).
@@ -164,8 +164,7 @@ private theorem isoSetoid_borelReducible_classIso_graphClass :
   · let hc := SimpleGraph.Iso.comap e.symm ((incidenceGraph c).cliqueTag κ)
     let hd := SimpleGraph.Iso.comap e.symm ((incidenceGraph d).cliqueTag κ)
     rw [isoSetoid_toRelationalConfiguration_iff, isoSetoid_iff_exists_iso_incidenceGraph hι,
-      ← SimpleGraph.nonempty_iso_cliqueTag_iff (cliqueFree_incidenceGraph c)
-        (cliqueFree_incidenceGraph d)]
+      ← SimpleGraph.nonempty_iso_cliqueTag_iff]
     exact ⟨fun ⟨f⟩ => ⟨(hc.trans f).trans hd.symm⟩, fun ⟨f⟩ => ⟨(hc.symm.trans f).trans hd⟩⟩
 
 end BorelComplete

@@ -10,6 +10,7 @@ public import Mathlib.MeasureTheory.Integral.Pi
 public import Mathlib.MeasureTheory.Integral.Prod
 public import TauCeti.MeasureTheory.Constructions.Pi
 import Mathlib.MeasureTheory.Integral.Marginal
+import TauCeti.Algebra.BigOperators.Perm
 import TauCeti.Data.List.Rotate.Basic
 import TauCeti.MeasureTheory.Function.Lp.Iterated
 import TauCeti.MeasureTheory.Integral.Prod.Basic
@@ -51,6 +52,8 @@ summing these bounds controls the difference of the product integrals.
   types preserves lower integrals.
 * `MeasureTheory.Measure.lintegral_pi_ofFn_rotate`: for a product of `n` copies of a measure,
   rotating the word of the coordinates preserves lower integrals.
+* `TauCeti.sum_mul_lintegral_pi_iSup_le`: for a product of copies of a measure, replacing the
+  weights of a maximum over the coordinates by their mean does not increase the lower integral.
 * `TauCeti.lintegral_eval_removeNth`: singling out one coordinate of a `Fin (n + 1)`-indexed
   product measure.
 * `TauCeti.sum_lintegral_eval_removeNth`: the leave-one-out identity, singling out each of
@@ -378,6 +381,51 @@ theorem _root_.MeasureTheory.Measure.lintegral_pi_ofFn_rotate {β : Type*} [Meas
       ∫⁻ x, f (List.ofFn x) ∂Measure.pi fun _ : Fin n ↦ μ := by
   simp only [← List.ofFn_comp_finRotate_pow]
   exact lintegral_pi_comp_equiv (fun _ ↦ μ) (finRotate n ^ i) fun x ↦ f (List.ofFn x)
+
+/-- **Averaging the weights of a maximum.** For independent coordinates `x i` with a common law `μ`,
+the integral of `⨆ i, f (x i) * b i` does not change when the weights `b` are permuted. Averaging
+over all permutations therefore bounds it below by the integral with every weight replaced by the
+mean of `b`. The inequality is multiplied by `card ι`, so it also holds without coordinates. -/
+theorem sum_mul_lintegral_pi_iSup_le {ι α : Type*} [Fintype ι] [MeasurableSpace α]
+    {μ : Measure α} {f : α → ℝ≥0∞} (hf : AEMeasurable f μ) (b : ι → ℝ≥0∞) :
+    (∑ i, b i) * ∫⁻ x, ⨆ i, f (x i) ∂Measure.pi (fun _ : ι ↦ μ) ≤
+      Fintype.card ι * ∫⁻ x, ⨆ i, f (x i) * b i ∂Measure.pi fun _ : ι ↦ μ := by
+  classical
+  let N : ℝ≥0∞ := Fintype.card (Equiv.Perm ι)
+  -- The averaged weights do not depend on the coordinate.
+  have hb (i : ι) : Fintype.card ι * ∑ π : Equiv.Perm ι, b (π i) = N * ∑ j, b j := by
+    simp only [N, ← nsmul_eq_mul, ← Equiv.Perm.sum_sum_apply]
+    rw [← Finset.card_univ, ← Finset.sum_const]
+    exact Finset.sum_congr rfl fun j _ ↦ Equiv.Perm.sum_apply_eq_sum_apply b i j
+  have hm (i : ι) : AEMeasurable (fun x : ι → α ↦ f (x i)) (Measure.pi fun _ ↦ μ) :=
+    ⟨fun x ↦ hf.mk f (x i), hf.measurable_mk.comp (measurable_pi_apply i), by
+      filter_upwards [Measure.ae_pi_of_ae fun _ : ι ↦ hf.ae_eq_mk] with x hx using hx i⟩
+  -- Permuting the weights does not change the integral.
+  have hL (π : Equiv.Perm ι) :
+      ∫⁻ x, ⨆ i, f (x i) * b (π i) ∂Measure.pi (fun _ : ι ↦ μ) =
+        ∫⁻ x, ⨆ i, f (x i) * b i ∂Measure.pi fun _ : ι ↦ μ :=
+    (lintegral_pi_comp_equiv (fun _ ↦ μ) π fun x ↦ ⨆ i, f (x i) * b (π i)).symm.trans <|
+      lintegral_congr fun x ↦ π.iSup_comp (g := fun i ↦ f (x i) * b i)
+  refine (ENNReal.mul_le_mul_iff_right (a := N) (by simp [N]) (ENNReal.natCast_ne_top _)).1 ?_
+  calc
+    N * ((∑ i, b i) * ∫⁻ x, ⨆ i, f (x i) ∂Measure.pi fun _ : ι ↦ μ) =
+        (∫⁻ x, ⨆ i, f (x i) ∂Measure.pi fun _ : ι ↦ μ) * (N * ∑ i, b i) := by ring
+    _ ≤ ∫⁻ x, ⨆ i, f (x i) * (Fintype.card ι * ∑ π : Equiv.Perm ι, b (π i))
+          ∂Measure.pi fun _ : ι ↦ μ := by
+      simpa only [hb, ← ENNReal.iSup_mul] using lintegral_mul_const_le _ _
+    _ = Fintype.card ι * ∫⁻ x, ⨆ i, f (x i) * ∑ π : Equiv.Perm ι, b (π i)
+          ∂Measure.pi fun _ : ι ↦ μ := by
+      rw [← lintegral_const_mul' _ _ (ENNReal.natCast_ne_top _)]
+      simp only [ENNReal.mul_iSup, mul_left_comm]
+    _ ≤ Fintype.card ι * ∫⁻ x, ∑ π : Equiv.Perm ι, ⨆ i, f (x i) * b (π i)
+          ∂Measure.pi fun _ : ι ↦ μ := by
+      gcongr with x
+      refine iSup_le fun i ↦ ?_
+      rw [Finset.mul_sum]
+      exact Finset.sum_le_sum fun π _ ↦ le_iSup (fun i ↦ f (x i) * b (π i)) i
+    _ = N * (Fintype.card ι * ∫⁻ x, ⨆ i, f (x i) * b i ∂Measure.pi fun _ : ι ↦ μ) := by
+      rw [lintegral_finsetSum' _ fun π _ ↦ .iSup fun i ↦ (hm i).mul_const _]
+      simp [hL, N, mul_left_comm]
 
 /-- Reindex a product integrand along an equivalence of finite index types. The factors of the
 measure and of the integrand are arbitrary. -/

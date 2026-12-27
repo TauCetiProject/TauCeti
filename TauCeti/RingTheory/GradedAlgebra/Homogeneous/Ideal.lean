@@ -10,7 +10,9 @@ public import Mathlib.RingTheory.GradedAlgebra.Homogeneous.Ideal
 public import Mathlib.RingTheory.Idempotents
 public import Mathlib.RingTheory.Ideal.Colon
 public import Mathlib.RingTheory.Ideal.Quotient.Operations
-import TauCeti.Algebra.DirectSum.Internal
+public import TauCeti.RingTheory.GradedAlgebra.DirectSum
+import TauCeti.Algebra.DirectSum.Submodule
+import TauCeti.RingTheory.GradedAlgebra.Homogeneous.Submodule
 import TauCeti.RingTheory.Idempotents.Primitive.Decomposition
 
 /-!
@@ -42,6 +44,8 @@ ordered additive commutative grading monoid, the setting of Mathlib's
   asks the ideal to be two-sided, through `Ideal.IsTwoSided`.
 * `Ideal.IsHomogeneous.le_iff_forall_homogeneous`: containment of a homogeneous ideal in another
   ideal can be tested on homogeneous elements.
+* `Ideal.IsHomogeneous.isTwoSided_of_forall_homogeneous`: two-sidedness of a homogeneous left ideal
+  can be tested on homogeneous elements.
 * `Ideal.mem_or_mem_of_maximal_isHomogeneous_disjoint`: if homogeneous left ideals are two-sided, a
   homogeneous ideal maximal among those disjoint from a multiplicative set is prime with respect to
   homogeneous elements.
@@ -52,6 +56,9 @@ ordered additive commutative grading monoid, the setting of Mathlib's
   of the ideal it generates.
 * `Ideal.IsHomogeneous.colon_singleton`: the colon ideal of a homogeneous ideal by a homogeneous
   element is homogeneous.
+* `DirectSum.homogeneousIdealOfComponents`: the homogeneous left ideal of a graded algebra
+  `⨁ i, A i` with given components; it is two-sided if the components are stable under right
+  multiplication (`DirectSum.isTwoSided_homogeneousIdealOfComponents`).
 * `CompleteOrthogonalIdempotents.mem_zero_of_isHomogeneous_span`: a complete family of orthogonal
   idempotents with homogeneous left ideals consists of degree-zero elements.
 * `TauCeti.GradedAlgebra.isTwoSided_toIdeal_irrelevant`: the irrelevant ideal is two-sided, so when
@@ -138,6 +145,18 @@ theorem IsHomogeneous.le_iff_forall_homogeneous (hI : I.IsHomogeneous 𝒜) {J :
   refine Ideal.span_le.2 ?_
   rintro _ ⟨⟨x, hx⟩, hxI, rfl⟩
   exact h x hx hxI
+
+variable {𝒜} in
+/-- **Two-sidedness of a homogeneous left ideal can be tested on homogeneous elements.** -/
+theorem IsHomogeneous.isTwoSided_of_forall_homogeneous (hI : I.IsHomogeneous 𝒜)
+    (h : ∀ x y, SetLike.IsHomogeneousElem 𝒜 x → SetLike.IsHomogeneousElem 𝒜 y → x ∈ I →
+      x * y ∈ I) : I.IsTwoSided where
+  mul_mem_of_left {x} y hx := by
+    -- Right multiplication is the action of the opposite ring.
+    rw [← op_smul_eq_mul]
+    refine Submodule.IsHomogeneous.op_smul_mem (𝒜 := 𝒜) hI (fun m a ha n b hb hbI ↦ ?_) y hx
+    rw [op_smul_eq_mul]
+    exact h b a ⟨n, hb⟩ ⟨m, ha⟩ hbI
 
 variable {𝒜} in
 /-- **Maximal homogeneous ideals disjoint from a multiplicative set are homogeneous primes.** If
@@ -228,6 +247,76 @@ theorem colon_singleton {J : Ideal A} (hJ : J.IsHomogeneous 𝒜) {y : A}
   exact hJ _ hs
 
 end Ideal.IsHomogeneous
+
+namespace DirectSum
+
+variable {ι R : Type*} {A : ι → Type*} [DecidableEq ι] [AddMonoid ι] [CommSemiring R]
+  [∀ i, AddCommMonoid (A i)] [∀ i, Module R (A i)] [GSemiring A] [GAlgebra R A]
+  {σ : ι → Type*} [∀ i, SetLike (σ i) (A i)] [∀ i, AddSubmonoidClass (σ i) (A i)] {S : ∀ i, σ i}
+
+omit [DecidableEq ι] [AddMonoid ι] [GSemiring A] in
+private lemma mem_piSubmodule_ofClass_iff {x : ⨁ i, A i} :
+    x ∈ TauCeti.DirectSum.piSubmodule (fun i ↦ (AddSubmonoid.ofClass (S i)).toNatSubmodule) ↔
+      ∀ i, x i ∈ S i := by
+  refine (TauCeti.DirectSum.mem_piSubmodule_iff _ x).trans (forall_congr' fun i ↦ ?_)
+  rw [← SetLike.mem_coe, AddSubmonoid.coe_toNatSubmodule, AddSubmonoid.coe_ofClass, SetLike.mem_coe]
+
+omit [AddMonoid ι] [GSemiring A] in
+private lemma of_mem_piSubmodule_ofClass_iff {i : ι} {a : A i} :
+    of A i a ∈ TauCeti.DirectSum.piSubmodule
+      (fun i ↦ (AddSubmonoid.ofClass (S i)).toNatSubmodule) ↔ a ∈ S i := by
+  rw [← lof_eq_of ℕ, TauCeti.DirectSum.lof_mem_piSubmodule_iff, ← SetLike.mem_coe,
+    AddSubmonoid.coe_toNatSubmodule, AddSubmonoid.coe_ofClass, SetLike.mem_coe]
+
+variable (R) in
+/-- The homogeneous left ideal of a graded algebra `⨁ i, A i` with components `S i`, for additive
+submonoids `S i` of the `A i` that are stable under left multiplication by homogeneous elements. -/
+def homogeneousIdealOfComponents (S : ∀ i, σ i)
+    (hS : ∀ ⦃i j : ι⦄ (a : A i) ⦃b : A j⦄, b ∈ S j → GradedMonoid.GMul.mul a b ∈ S (i + j)) :
+    HomogeneousIdeal (summand R A) where
+  toAddSubmonoid := (TauCeti.DirectSum.piSubmodule fun i ↦
+    (AddSubmonoid.ofClass (S i)).toNatSubmodule).toAddSubmonoid
+  smul_mem' r x hx := by
+    classical
+    replace hx := mem_piSubmodule_ofClass_iff.1 hx
+    rw [smul_eq_mul, ← sum_support_of r, ← sum_support_of x, Finset.sum_mul_sum]
+    refine Submodule.sum_mem _ fun i _ ↦ Submodule.sum_mem _ fun j _ ↦ ?_
+    rw [of_mul_of]
+    exact of_mem_piSubmodule_ofClass_iff.2 (hS _ (hx j))
+  is_homogeneous' i x hx := by
+    rw [coe_decompose_summand]
+    exact of_mem_piSubmodule_ofClass_iff.2 (mem_piSubmodule_ofClass_iff.1 hx i)
+
+variable {hS : ∀ ⦃i j : ι⦄ (a : A i) ⦃b : A j⦄, b ∈ S j → GradedMonoid.GMul.mul a b ∈ S (i + j)}
+
+/-- An element lies in `DirectSum.homogeneousIdealOfComponents` exactly when its components lie in
+the given submonoids. -/
+lemma mem_homogeneousIdealOfComponents_iff {x : ⨁ i, A i} :
+    x ∈ homogeneousIdealOfComponents R S hS ↔ ∀ i, x i ∈ S i :=
+  mem_piSubmodule_ofClass_iff
+
+/-- A homogeneous element lies in `DirectSum.homogeneousIdealOfComponents` exactly when it lies in
+the given submonoid. -/
+@[simp]
+lemma of_mem_homogeneousIdealOfComponents_iff {i : ι} {a : A i} :
+    of A i a ∈ homogeneousIdealOfComponents R S hS ↔ a ∈ S i :=
+  of_mem_piSubmodule_ofClass_iff
+
+/-- The ideal `DirectSum.homogeneousIdealOfComponents` is two-sided if the given submonoids are also
+stable under right multiplication by homogeneous elements. -/
+lemma isTwoSided_homogeneousIdealOfComponents
+    (h : ∀ ⦃i j : ι⦄ ⦃a : A i⦄, a ∈ S i → ∀ b : A j, GradedMonoid.GMul.mul a b ∈ S (i + j)) :
+    (homogeneousIdealOfComponents R S hS).toIdeal.IsTwoSided :=
+  (homogeneousIdealOfComponents R S hS).isHomogeneous.isTwoSided_of_forall_homogeneous
+    fun _ _ ⟨_, hx⟩ ⟨_, hy⟩ hxI ↦ by
+      obtain ⟨a, rfl⟩ := mem_summand.1 hx
+      obtain ⟨b, rfl⟩ := mem_summand.1 hy
+      rw [HomogeneousIdeal.mem_iff] at hxI ⊢
+      rw [of_mul_of]
+      exact of_mem_homogeneousIdealOfComponents_iff.2
+        (h (of_mem_homogeneousIdealOfComponents_iff.1 hxI) b)
+
+end DirectSum
 
 section CompleteOrthogonalIdempotents
 

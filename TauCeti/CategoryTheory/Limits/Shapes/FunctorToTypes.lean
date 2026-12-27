@@ -29,7 +29,8 @@ Complements to `Mathlib.CategoryTheory.Limits.Shapes.FunctorToTypes`:
   commutative square formed by the first projection of `FunctorToTypes.prod F G` and a map `a` is a
   pullback if for all `x` and `y` with the same image there is exactly one `g` with `a (x, g) = y`
   (`CategoryTheory.FunctorToTypes.isPullback_prod_fst_of_existsUnique`).
-* **Indexed products**: the functor of tuples of values `CategoryTheory.FunctorToTypes.pi`.
+* **Indexed products**: the functor of tuples of values `CategoryTheory.FunctorToTypes.pi`,
+  with its reindexing `CategoryTheory.FunctorToTypes.piReindex` along maps of index types.
 * **Indexed coproducts**: the pointwise disjoint union (sigma) functor
   `CategoryTheory.FunctorToTypes.sigma`, its canonical inclusions
   `CategoryTheory.FunctorToTypes.sigma.ι`, and
@@ -112,6 +113,19 @@ lemma isPullback_prod_fst_of_existsUnique {F' E : C ⥤ Type w} {a : prod F G �
 def pi {I : Type w'} (F : I → C ⥤ Type w) : C ⥤ Type (max w w') where
   obj A := ∀ i, (F i).obj A
   map g := ↾fun x i => (F i).map g (x i)
+
+/-- Reindexing of tuples along a map `ζ : I → J`: it sends `(y_j)_{j ∈ J}` to `(y_{ζ i})_{i ∈ I}`.
+The universes of `I` and `J` agree so that both functors have the same target. -/
+@[expose, simps]
+def piReindex {I J : Type w'} (F : J → C ⥤ Type w) (ζ : I → J) :
+    pi F ⟶ pi fun i ↦ F (ζ i) where
+  app _ := ↾fun y i ↦ y (ζ i)
+
+@[simp] lemma piReindex_id {I : Type w'} (F : I → C ⥤ Type w) : piReindex F id = 𝟙 _ := (rfl)
+
+@[reassoc (attr := simp)]
+lemma piReindex_comp {I J K : Type w'} (F : K → C ⥤ Type w) (ξ : I → J) (ζ : J → K) :
+    piReindex F ζ ≫ piReindex (fun j ↦ F (ζ j)) ξ = piReindex F (ζ ∘ ξ) := (rfl)
 
 /-- The pointwise disjoint union (sigma) functor `B ↦ Σ j, (X j).obj B` of a family
 `X : J → C ⥤ Type w`. -/

@@ -88,7 +88,10 @@ namespace `TauCeti.PDE`, carry the suffix `_of_le_mul`:
 
 The duality step below the critical exponent is stated for arbitrary value and gradient fields
 (`TauCeti.PDE.eLpNorm_add_sqrt_mul_eLpNorm_le_of_forall_exists_integral_eq`), so that it also
-applies to solutions in `W^{1,p}(ℝ^{n+1})` that are not in `H¹(ℝ^{n+1})`.
+applies to solutions in `W^{1,p}(ℝ^{n+1})` that are not in `H¹(ℝ^{n+1})`. It combines the
+computation of the two norms by duality
+(`TauCeti.PDE.eLpNorm_add_sqrt_mul_eLpNorm_le_of_forall_enorm_integral_le`) with Hölder's inequality
+(`TauCeti.PDE.enorm_integral_mul_add_integral_inner_le_of_shift`).
 
 ## The argument
 
@@ -792,7 +795,7 @@ private theorem exists_memLp_and_eLpNorm_gradient_add_sqrt_mul_eLpNorm_value_le_
 /-- **The duality bound.** Let `p` and `q` be Hölder conjugate, `κ > 0`, and let
 `w : ℝ^{n+1} → ℝ` and `η : ℝ^{n+1} → ℝ^{n+1}` be any fields with
 `‖η‖_{L^q} + √κ ‖w‖_{L^q} ≤ B`. Then `|∫ f w + ∫ ⟨G, η⟩| ≤ (‖G‖_{Lᵖ} + κ^{-1/2} ‖f‖_{Lᵖ}) B`. -/
-private theorem enorm_integral_mul_add_integral_inner_le_of_shift {p q : ℝ≥0∞}
+theorem enorm_integral_mul_add_integral_inner_le_of_shift {p q : ℝ≥0∞}
     [p.HolderConjugate q] {κ : ℝ} (hκ : 0 < κ) {w f : EuclideanSpace ℝ (Fin (n + 1)) → ℝ}
     {η G : EuclideanSpace ℝ (Fin (n + 1)) → EuclideanSpace ℝ (Fin (n + 1))} {B : ℝ≥0∞}
     (hB : eLpNorm η q volume + ENNReal.ofReal √κ * eLpNorm w q volume ≤ B) :
@@ -812,6 +815,47 @@ private theorem enorm_integral_mul_add_integral_inner_le_of_shift {p q : ℝ≥0
         gcongr
         exact le_self_add.trans hB
     _ = _ := by ring
+
+/-- **Krylov's norms by duality.** Let `p` and `q` be Hölder conjugate and `κ > 0`, and let
+`v : ℝ^{n+1} → ℝ` and `γ : ℝ^{n+1} → ℝ^{n+1}` be almost everywhere strongly measurable fields. If
+
+`|∫ g v + ∫ ⟨H, γ⟩| ≤ N (‖H‖_{L^q} + κ^{-1/2} ‖g‖_{L^q})`
+
+for all `g` and `H` that lie in every `Lˢ`, then `‖γ‖_{Lᵖ} + √κ ‖v‖_{Lᵖ} ≤ 2 N`. Nothing is assumed
+about the integrability of `v` and `γ`, so for finite `N` it is part of the conclusion. -/
+theorem eLpNorm_add_sqrt_mul_eLpNorm_le_of_forall_enorm_integral_le {p q : ℝ≥0∞}
+    [p.HolderConjugate q] {κ : ℝ} (hκ : 0 < κ) {v : EuclideanSpace ℝ (Fin (n + 1)) → ℝ}
+    {γ : EuclideanSpace ℝ (Fin (n + 1)) → EuclideanSpace ℝ (Fin (n + 1))}
+    (hv : AEStronglyMeasurable v volume) (hγ : AEStronglyMeasurable γ volume) {N : ℝ≥0∞}
+    (h : ∀ (g : EuclideanSpace ℝ (Fin (n + 1)) → ℝ)
+      (H : EuclideanSpace ℝ (Fin (n + 1)) → EuclideanSpace ℝ (Fin (n + 1))),
+      (∀ s : ℝ≥0∞, MemLp g s volume) → (∀ s : ℝ≥0∞, MemLp H s volume) →
+      ‖∫ x, g x * v x ∂volume + ∫ x, ⟪H x, γ x⟫_ℝ ∂volume‖ₑ ≤
+        N * (eLpNorm H q volume + ENNReal.ofReal (√κ)⁻¹ * eLpNorm g q volume)) :
+    eLpNorm γ p volume + ENNReal.ofReal √κ * eLpNorm v p volume ≤ 2 * N := by
+  -- The gradient: test with fields `H` and `g = 0`.
+  have hgrad : eLpNorm γ p volume ≤ N := by
+    refine hγ.eLpNorm_le_of_forall_enorm_integral_inner_le (𝕜 := ℝ) (q' := q)
+      fun H s hs hsupp hH => ?_
+    have h' := h 0 H (fun _ => MemLp.zero)
+      fun _ => hH.mono_exponent_of_measure_support_ne_top hsupp hs le_top
+    simp only [Pi.zero_apply, zero_mul, integral_zero, zero_add, eLpNorm_zero, mul_zero,
+      add_zero] at h'
+    simpa only [real_inner_comm _ (γ _)] using h'
+  -- The value: test with functions `g` and `H = 0`.
+  have hval : eLpNorm v p volume ≤ ENNReal.ofReal (√κ)⁻¹ * N := by
+    refine hv.eLpNorm_le_of_forall_enorm_integral_inner_le (𝕜 := ℝ) (q' := q)
+      fun g s hs hsupp hg => ?_
+    have h' := h g 0 (fun _ => hg.mono_exponent_of_measure_support_ne_top hsupp hs le_top)
+      fun _ => MemLp.zero
+    simp only [Pi.zero_apply, inner_zero_left, integral_zero, add_zero, eLpNorm_zero,
+      zero_add] at h'
+    simp_rw [fun x => (by simp : ⟪v x, g x⟫_ℝ = g x * v x)]
+    exact h'.trans_eq (by ring)
+  calc _ ≤ N + ENNReal.ofReal √κ * (ENNReal.ofReal (√κ)⁻¹ * N) := by gcongr
+    _ = 2 * N := by
+        rw [← mul_assoc, ← ENNReal.ofReal_mul (Real.sqrt_nonneg κ),
+          mul_inv_cancel₀ (Real.sqrt_pos.2 hκ).ne', ENNReal.ofReal_one, one_mul, two_mul]
 
 /-- **The duality step of Krylov's estimate.** Let `p` and `q` be Hölder conjugate, `κ > 0`, let
 `v : ℝ^{n+1} → ℝ` and `γ : ℝ^{n+1} → ℝ^{n+1}` be any almost everywhere strongly measurable fields,
@@ -844,43 +888,13 @@ theorem eLpNorm_add_sqrt_mul_eLpNorm_le_of_forall_exists_integral_eq {p q : ℝ�
     eLpNorm γ p volume + ENNReal.ofReal √κ * eLpNorm v p volume ≤
       ((2 * C : ℝ≥0) : ℝ≥0∞) *
         (eLpNorm G p volume + ENNReal.ofReal (√κ)⁻¹ * eLpNorm f p volume) := by
-  set N := eLpNorm G p volume + ENNReal.ofReal (√κ)⁻¹ * eLpNorm f p volume
-  -- Hölder's inequality bounds the pairings by `N` times the bound on the adjoint solution.
-  have key : ∀ (g : EuclideanSpace ℝ (Fin (n + 1)) → ℝ)
-      (H : EuclideanSpace ℝ (Fin (n + 1)) → EuclideanSpace ℝ (Fin (n + 1))),
-      MemLp g 2 volume → MemLp H 2 volume → MemLp g q volume → MemLp H q volume →
-      ‖∫ x, g x * v x ∂volume + ∫ x, ⟪H x, γ x⟫_ℝ ∂volume‖ₑ ≤
-        N * (C * (eLpNorm H q volume + ENNReal.ofReal (√κ)⁻¹ * eLpNorm g q volume)) := by
-    intro g H hg2 hH2 hgq hHq
-    obtain ⟨w, η, heq, hB⟩ := h g H hg2 hH2 hgq hHq
-    rw [heq]
-    exact enorm_integral_mul_add_integral_inner_le_of_shift hκ hB
-  -- The gradient: test with fields `H` and `g = 0`.
-  have hgrad : eLpNorm γ p volume ≤ C * N := by
-    refine hγ.eLpNorm_le_of_forall_enorm_integral_inner_le (𝕜 := ℝ) (q' := q)
-      fun H s hs hsupp hH => ?_
-    have h' := key 0 H MemLp.zero (hH.mono_exponent_of_measure_support_ne_top hsupp hs le_top)
-      MemLp.zero (hH.mono_exponent_of_measure_support_ne_top hsupp hs le_top)
-    simp only [Pi.zero_apply, zero_mul, integral_zero, zero_add, eLpNorm_zero, mul_zero,
-      add_zero] at h'
-    simp_rw [real_inner_comm _ (γ _)]
-    exact h'.trans_eq (by ring)
-  -- The value: test with functions `g` and `H = 0`.
-  have hval : eLpNorm v p volume ≤ ENNReal.ofReal (√κ)⁻¹ * (C * N) := by
-    refine hv.eLpNorm_le_of_forall_enorm_integral_inner_le (𝕜 := ℝ) (q' := q)
-      fun g s hs hsupp hg => ?_
-    have h' := key g 0 (hg.mono_exponent_of_measure_support_ne_top hsupp hs le_top) MemLp.zero
-      (hg.mono_exponent_of_measure_support_ne_top hsupp hs le_top) MemLp.zero
-    simp only [Pi.zero_apply, inner_zero_left, integral_zero, add_zero, eLpNorm_zero,
-      zero_add] at h'
-    simp_rw [fun x => (by simp : ⟪v x, g x⟫_ℝ = g x * v x)]
-    exact h'.trans_eq (by ring)
-  calc _ ≤ C * N + ENNReal.ofReal √κ * (ENNReal.ofReal (√κ)⁻¹ * (C * N)) := by gcongr
-    _ = ((2 * C : ℝ≥0) : ℝ≥0∞) * N := by
-        rw [← mul_assoc, ← ENNReal.ofReal_mul (Real.sqrt_nonneg κ),
-          mul_inv_cancel₀ (Real.sqrt_pos.2 hκ).ne', ENNReal.ofReal_one, one_mul, ENNReal.coe_mul,
-          ENNReal.coe_ofNat]
-        ring
+  refine (eLpNorm_add_sqrt_mul_eLpNorm_le_of_forall_enorm_integral_le (q := q)
+    (N := C * (eLpNorm G p volume + ENNReal.ofReal (√κ)⁻¹ * eLpNorm f p volume)) hκ hv hγ
+    fun g H hg hH => ?_).trans_eq (by push_cast; ring)
+  obtain ⟨w, η, heq, hB⟩ := h g H (hg 2) (hH 2) (hg q) (hH q)
+  rw [heq]
+  -- Hölder's inequality bounds the pairing by the data times the bound on the adjoint solution.
+  exact (enorm_integral_mul_add_integral_inner_le_of_shift hκ hB).trans_eq (by ring)
 
 /-- **The range `1 < p < 2`, by duality.** For the conjugate exponent `q > 2`, Krylov's estimate
 for the transposed coefficients, whose VMO modulus is that of `a`, bounds in `W^{1,q}` the adjoint

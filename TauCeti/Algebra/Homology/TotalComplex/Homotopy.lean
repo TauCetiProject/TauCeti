@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Homology.TotalComplex
 public import Mathlib.Algebra.Homology.Homotopy
 import Mathlib.Tactic.Abel
+import TauCeti.Algebra.Homology.ComplexShape.Signs
 
 /-!
 # Homotopies on total complexes
@@ -100,8 +101,8 @@ private lemma totalHom_vertical_of_rel {p p' : I₁} (hp : c₁.Rel p p')
     (hpq : ComplexShape.π c₁ c₂ c (p', q) = n) :
     ComplexShape.ε₁ c₁ c₂ c (p, q) • (h.hom p' p).f q ≫ L.d₂ c p q n =
       -(K.d₂ c p' q (c.next n) ≫ totalHom h c (c.next n) n) := by
-  have hpq' : ComplexShape.π c₁ c₂ c (p, q') = n := by
-    rw [← hpq, ← ComplexShape.next_π₂ c₁ c p hq, ComplexShape.next_π₁ c₂ c hp]
+  have hpq' : ComplexShape.π c₁ c₂ c (p, q') = n :=
+    (c.π_eq_of_rel hp hq).symm.trans hpq
   rw [L.d₂_eq c p hq n hpq',
     K.d₂_eq c p' hq _ (by rw [← hpq, ComplexShape.next_π₂ c₁ c p' hq]),
     Linear.comp_units_smul, Linear.units_smul_comp, Category.assoc,

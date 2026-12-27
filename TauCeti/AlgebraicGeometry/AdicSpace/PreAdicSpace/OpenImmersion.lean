@@ -84,6 +84,8 @@ presheafed spaces (`CategoryTheory.GlueData.mapGlueData`).
   of each of its points.
 * `TauCeti.PreAdicSpace.mem_propOpens_restrict_iff`: for an isomorphism-closed object property
   `P`, an open of `X|_U` has `P` on its restriction exactly when its image in `X` does.
+* `TauCeti.PreAdicSpace.map_base_mem_propOpens_iff`: pulling back an open contained in the
+  image of an open immersion preserves and reflects membership in `propOpens P`.
 * `TauCeti.PreAdicSpace.isBasis_propOpens`: the opens with an isomorphism-closed property `P` of a
   space covered by them form a basis, if every object with `P` has a basis of such opens.
 
@@ -495,6 +497,21 @@ theorem mem_propOpens_restrict_iff (V : Opens (X.restrict h)) :
     V ∈ (X.restrict h).propOpens P ↔ h.isOpenMap.functor.obj V ∈ X.propOpens P :=
   (mem_propOpens_iff P).trans <|
     (ObjectProperty.prop_iff_of_iso P (restrictRestrictIso X h V)).trans (mem_propOpens_iff P).symm
+
+variable {X} in
+/-- For an open inside the image of an open immersion, its preimage has the same
+isomorphism-invariant properties as the original open. -/
+theorem map_base_mem_propOpens_iff {Y : PreAdicSpace.{u}} (i : X ⟶ Y) [IsOpenImmersion i]
+    {V : Opens Y} (hV : (V : Set Y) ⊆ Set.range i.base) :
+    (Opens.map i.base).obj V ∈ X.propOpens P ↔ V ∈ Y.propOpens P := by
+  let W := (Opens.map i.base).obj V
+  have him : i.isOpenEmbedding.isOpenMap.functor.obj W = V :=
+    SetLike.coe_injective (Set.image_preimage_eq_of_subset hV)
+  have hr := IsOpenImmersion.range_ofRestrict_comp_base i W
+  rw [him] at hr
+  exact (mem_propOpens_iff P).trans <|
+    (ObjectProperty.prop_iff_of_iso P (IsOpenImmersion.isoOfRangeEq _ _ hr)).trans
+      (mem_propOpens_iff P).symm
 
 variable {X} in
 /-- If `X.propOpens P` is a basis of the topology, the restriction of `X` along an open embedding

@@ -14,7 +14,7 @@ public import Mathlib.GroupTheory.GroupAction.Quotient
 import Mathlib.Data.Vector.Basic
 import TauCeti.Data.List.Rotate.ZMod
 import TauCeti.Data.ZMod.FinEquiv
-import TauCeti.GroupTheory.QuotientGroup.Periodic
+import TauCeti.GroupTheory.Perm.OrbitCount.Colouring
 import TauCeti.GroupTheory.SpecificGroups.Cyclic.OrderCount
 
 /-!
@@ -40,9 +40,10 @@ correspond to the Lyndon words of `TauCeti.Combinatorics.Words.Necklace`.
 
 For `n ≥ 1` a list of length `n` is a function on `ZMod n`, and rotations of the list are
 translations of the function. So the necklaces are the orbits of the translation action of `ZMod n`
-on the functions `ZMod n → α`, which is Mathlib's action of `(ZMod n)ᵈᵃᵃ`. The functions fixed by
-the translation by `r` are those with period `r`, and there are `(#α) ^ (n / ord r)` of them
-(`Function.card_periodic`). Burnside's lemma gives the count after grouping the `r` by their order.
+on the functions `ZMod n → α`, which is Mathlib's action of `(ZMod n)ᵈᵃᵃ`.
+The colouring form of Burnside's lemma counts these orbits. Translation by `r` has
+`n / addOrderOf r` cycles since every point has minimal period `addOrderOf r`. Grouping the
+translations by order gives the divisor sum.
 
 ## References
 
@@ -124,16 +125,21 @@ private theorem card_cycle_length_mul_eq_sum_addOrderOf :
     refine (Finset.sum_eq_zero fun r _ ↦ zero_pow ?_).symm
     have hr : addOrderOf r ∣ n := by simpa using addOrderOf_dvd_natCard r
     exact (Nat.div_pos (Nat.le_of_dvd (NeZero.pos n) hr) (addOrderOf_pos r)).ne'
-  classical
-  have := Fintype.ofFinite α
-  let := Fintype.ofEquiv (ZMod n) DomAddAct.mk
-  have h := AddAction.sum_card_fixedBy_eq_card_orbits_mul_card_addGroup (ZMod n)ᵈᵃᵃ (ZMod n → α)
-  simp only [Fintype.card_eq_nat_card, ← Nat.card_congr (DomAddAct.mk (M := ZMod n)),
-    Nat.card_zmod] at h
-  rw [← Nat.card_congr (orbitRelQuotientEquivCycle α n)]
-  refine h.symm.trans (Fintype.sum_equiv DomAddAct.mk.symm _ _ fun c ↦ ?_)
-  rw [← Equiv.apply_symm_apply DomAddAct.mk c, DomAddAct.card_fixedBy_mk,
-    Nat.card_zmod, Equiv.symm_apply_apply]
+  rw [← Nat.card_congr (orbitRelQuotientEquivCycle α n), mul_comm]
+  have h := MulAction.natCard_mul_natCard_orbitRelQuotient_colouring
+    (Multiplicative (ZMod n)) (Multiplicative (ZMod n)) α
+  rw [Nat.card_congr Multiplicative.toAdd, Nat.card_zmod] at h
+  refine h.trans (Fintype.sum_equiv Multiplicative.toAdd _ _ fun g ↦ ?_)
+  let r := g.toAdd
+  change Nat.card α ^ orbitCount (Equiv.addLeft r) = _
+  apply congrArg (Nat.card α ^ ·)
+  have hp : ∀ x, minimalPeriod (Equiv.addLeft r) x = addOrderOf r := by
+    intro x
+    change minimalPeriod (r + ·) x = minimalPeriod (r + ·) 0
+    simp [minimalPeriod_eq_minimalPeriod_iff, IsPeriodicPt, IsFixedPt, add_left_iterate]
+  have hc := Equiv.Perm.mul_orbitCount_of_forall_minimalPeriod_eq hp
+  rw [Nat.card_zmod] at hc
+  simpa only [Nat.mul_div_cancel_left _ (addOrderOf_pos r)] using congrArg (· / addOrderOf r) hc
 
 /-- **Counting necklaces** (Flajolet–Sedgewick, (64)–(65)): `n` times the number of cycles of length
 `n` over `α` is `∑_{d ∣ n} φ(d) (#α) ^ (n / d)`. For `n = 0`, and for an infinite `α`, both sides

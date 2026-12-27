@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Combinatorics.Enumerative.Partition.YoungDiagram
 public import TauCeti.Algebra.Group.Hom.SurjectionCount
-public import TauCeti.GroupTheory.FiniteAbelian.PGroupClass
+public import TauCeti.GroupTheory.FiniteAbelian.PGroupClass.Basic
 public import TauCeti.GroupTheory.FiniteAbelian.SelfDuality
 
 import TauCeti.Combinatorics.Enumerative.Partition.Conjugate

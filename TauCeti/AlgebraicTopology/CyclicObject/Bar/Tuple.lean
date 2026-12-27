@@ -11,6 +11,7 @@ public import TauCeti.RingTheory.CyclicCohomology.Cochain
 import TauCeti.AlgebraicTopology.CyclicCategory.Relations
 import TauCeti.AlgebraicTopology.CyclicCategory.Factorization
 import TauCeti.Data.Fin.SuccAbove
+import TauCeti.Data.List.Rotate.Basic
 import TauCeti.Logic.Equiv.Fin.Rotate
 
 /-!
@@ -42,6 +43,8 @@ functoriality of this one formula.
 * `TauCeti.ParacyclicCategory.barMap_τ`, `TauCeti.ParacyclicCategory.barMap_fromSimplex_map_δ`,
   `TauCeti.ParacyclicCategory.barMap_fromSimplex_map_σ`: the cyclic operator, faces and
   degeneracies.
+* `TauCeti.ParacyclicCategory.apply_prod_ofFn_barMap`: the action preserves the ordered product of
+  the entries up to cyclic rotation.
 * `TauCeti.ParacyclicCategory.prod_barMap`: in a commutative monoid the action preserves the product
   of all entries.
 * `TauCeti.ParacyclicCategory.exists_barMap_eq_zero`: in a monoid with zero the action preserves the
@@ -158,6 +161,11 @@ lemma comp_barMap {F : Type*} [FunLike F M N] [MonoidHomClass F M N] (φ : F) (f
   ext j
   simp [barMap, map_list_prod, comp_periodicExtension]
 
+/-- The action of `Λ_∞` on tuples preserves the constant tuple `1`. -/
+@[simp]
+lemma barMap_one (f : a ⟶ b) : barMap f (1 : Fin (b.len + 1) → M) = 1 :=
+  (comp_barMap (1 : M →* M) f 1).symm
+
 /-- The action of `Λ_∞` on tuples of pairs is the action on both components. -/
 lemma barMap_prodMk (f : a ⟶ b) (x : Fin (b.len + 1) → M) (y : Fin (b.len + 1) → N) :
     barMap f (fun i ↦ (x i, y i)) = fun i ↦ (barMap f x i, barMap f y i) :=
@@ -234,6 +242,21 @@ lemma barMap_fromSimplex_map_σ (i : Fin (n + 1)) (x : Fin (n + 1) → M) :
     refine barMap_apply_of_eq_natCast (l := l) (h₁.trans ?_) (h₂.trans ?_) x <;>
       split_ifs at hl ⊢ <;> omega
 
+/-- **The action of `Λ_∞` on tuples preserves the cyclic product.** If `t (a * b) = t (b * a)` for
+all `a` and `b`, for example for the projection of a free monoid to cyclic words, then the action
+preserves the value of `t` at the ordered product of the entries. -/
+lemma apply_prod_ofFn_barMap {T : Type*} (t : M → T) (ht : ∀ a b, t (a * b) = t (b * a))
+    (f : a ⟶ b) (x : Fin (b.len + 1) → M) :
+    t (List.ofFn (barMap f x)).prod = t (List.ofFn x).prod := by
+  -- Both sides are values of `t` at products of a periodic extension over the length of a period.
+  have key {n : ℕ} (y : Fin (n + 1) → M) (u : ℤ) :
+      t (List.ofFn y).prod =
+        t ((Int.range (u + 1) (u + 1 * ((n : ℤ) + 1) + 1)).map (periodicExtension y)).prod := by
+    have h := ((periodic_periodicExtension y).isRotated_map_intRange_add (u + 1)).apply_prod_eq ht
+    rw [add_right_comm, Nat.cast_succ] at h
+    simpa using h.symm
+  rw [key _ (-1), prod_map_intRange_periodicExtension_barMap, map_add_mul_len, ← key]
+
 end Monoid
 
 section CommMonoid
@@ -243,14 +266,7 @@ variable [CommMonoid M]
 /-- In a commutative monoid, the action of `Λ_∞` on tuples preserves the product of the entries. -/
 @[simp]
 lemma prod_barMap (f : a ⟶ b) (x : Fin (b.len + 1) → M) : ∏ j, barMap f x j = ∏ i, x i := by
-  -- Both sides are products of a periodic extension over an interval of the length of a period.
-  have key {n : ℕ} (y : Fin (n + 1) → M) (u : ℤ) :
-      ∏ i, y i =
-        ((Int.range (u + 1) (u + 1 * ((n : ℤ) + 1) + 1)).map (periodicExtension y)).prod := by
-    have h := (periodic_periodicExtension y).prod_map_intRange_add (u + 1)
-    rw [add_right_comm, Nat.cast_succ] at h
-    simpa using h.symm
-  rw [key _ (-1), prod_map_intRange_periodicExtension_barMap, map_add_mul_len, ← key]
+  simpa only [List.prod_ofFn, id] using apply_prod_ofFn_barMap id mul_comm f x
 
 end CommMonoid
 
