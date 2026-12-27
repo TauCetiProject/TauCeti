@@ -316,7 +316,7 @@ differentiable at `x`,
 
 `∇^{A''}_v (Θ ψ) = Θ (∇^{A'}_v ψ)`. -/
 theorem covariantDerivative_halfSpinorBundleChargeConjEquiv (hε : starRingEnd ℂ ε = ε')
-    (hA : IsConnectionForm A) (hA' : IsConnectionForm A') (hA'' : IsConnectionForm A'')
+    (hA : IsConnectionForm A) (hA'' : IsConnectionForm A'')
     (hA'A'' : SmoothForm.mpullback _ ((contMDiff_fiberwiseMap_inl_spinCDetCircleBundle
         (R := s.chargeConj.P) 4 hpos).comp (s.contMDiff_fiberwiseMap_chargeConjInl)) A'' =
       -SmoothForm.mpullback _ (contMDiff_fiberwiseMap_inl_spinCDetCircleBundle (R := s.P) 4 hpos)
@@ -341,7 +341,6 @@ theorem covariantDerivative_halfSpinorBundleChargeConjEquiv (hε : starRingEnd �
     ((contMDiff_realChargeConj 4 hpos).mdifferentiableAt (by simp)) s.chargeConjInl
     s.contMDiff_fiberwiseMap_chargeConjInl L (fun g ψ ↦ ?_)
     (fun y ↦ s.halfSpinorBundleChargeConjEquiv o hQ b hρ hρ' j hj hε y) (fun _ p ψ ↦ ?_)
-    (s.isConnectionForm_connectionForm hs A A' hA hA')
     (s.chargeConj.isConnectionForm_connectionForm hs' A A'' hA hA'')
     (s.mpullback_fiberwiseMap_chargeConjInl_connectionForm hs A A' hs' A'' hA'A'') hψ v
   · rw [hL, hL]
