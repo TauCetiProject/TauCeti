@@ -546,14 +546,14 @@ variable {n : ℕ}
 reading order `ρ`. Here `ρ` sends reading positions to the original positions. -/
 theorem attackInv_standardize_reading {α : Type*} [LinearOrder α]
     (E : Finset (Fin n × Fin n)) (ρ : Equiv.Perm (Fin n))
-    (hE : ∀ e ∈ E, ρ.symm e.1 < ρ.symm e.2) (w : Fin n → α) :
+    (hE : ∀ e ∈ E, ρ.symm e.1 ≤ ρ.symm e.2) (w : Fin n → α) :
     attackInv E (Tuple.standardize (w ∘ ρ) ∘ ρ.symm) = attackInv E w := by
   classical
   simp only [attackInv_def]
   congr 1
   apply filter_congr
   intro e he
-  exact Tuple.standardize_comp_lt_iff_of_symm_lt w ρ (hE e he)
+  exact Tuple.standardize_comp_lt_iff_of_symm_le w ρ (hE e he)
 
 /-- The fundamental expansion of an attack characteristic function with weighted corners.
 The permutation `ρ` sends reading positions to original positions; both attacks and corners
@@ -561,8 +561,8 @@ must point forwards in this order. No interval-closure or symmetry hypothesis is
 theorem attackCharacteristic_eq_sum_fundamental [CommSemiring R]
     (E K : Finset (Fin n × Fin n)) (wt : Fin n × Fin n → R) (q : R)
     (ρ : Equiv.Perm (Fin n))
-    (hE : ∀ e ∈ E, ρ.symm e.1 < ρ.symm e.2)
-    (hK : ∀ e ∈ K, ρ.symm e.1 < ρ.symm e.2) :
+    (hE : ∀ e ∈ E, ρ.symm e.1 ≤ ρ.symm e.2)
+    (hK : ∀ e ∈ K, ρ.symm e.1 ≤ ρ.symm e.2) :
     attackCharacteristic m E K wt q = ∑ σ : Equiv.Perm (Fin n),
       C (q ^ attackInv E (σ ∘ ρ.symm) *
         ∏ c ∈ K with σ (ρ.symm c.1) ≤ σ (ρ.symm c.2), wt c) *
@@ -576,7 +576,7 @@ theorem attackCharacteristic_eq_sum_fundamental [CommSemiring R]
     apply prod_congr
     · apply filter_congr
       intro c hc
-      exact Tuple.standardize_comp_le_iff_of_symm_le (hK c hc).le
+      exact Tuple.standardize_comp_le_iff_of_symm_le (hK c hc)
     · intros; rfl
   rw [attackCharacteristic_def, ← sum_fiberwise univ (fun w : Fin n → Fin m =>
     Tuple.standardize (w ∘ ρ))]
@@ -593,11 +593,15 @@ theorem attackCharacteristic_eq_sum_fundamental [CommSemiring R]
     _ = _ := by
       congr 1
       rw [← sum_prod_X_filter_standardize_eq]
+      have harrow (w : Fin n → Fin m) :
+          Equiv.arrowCongr ρ.symm (Equiv.refl (Fin m)) w = w ∘ ρ := by
+        ext i
+        rw [Equiv.arrowCongr_apply, Equiv.symm_symm, Equiv.coe_refl, Function.id_comp]
       refine sum_equiv (Equiv.arrowCongr ρ.symm (Equiv.refl (Fin m))) ?_ ?_
       · intro w
-        simp only [mem_filter_univ]
-        rfl
+        rw [mem_filter_univ, mem_filter_univ, harrow]
       · intro w _
+        rw [harrow]
         exact (Equiv.prod_comp ρ fun i => X (w i)).symm
 
 end Fundamental

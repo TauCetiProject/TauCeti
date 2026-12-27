@@ -53,12 +53,16 @@ def parkingStandardize {α : Type*} [LinearOrder α] (a : Fin n → Fin n) (w : 
     Equiv.Perm (Fin n) :=
   Tuple.standardize fun x ↦ toLex (w x, a x)
 
+theorem parkingStandardize_def {α : Type*} [LinearOrder α] (a : Fin n → Fin n) (w : Fin n → α) :
+    parkingStandardize a w = Tuple.standardize fun x ↦ toLex (w x, a x) :=
+  (rfl)
+
 /-- Parking standardization is the standardization of the word read in diagonal order,
 relabelled back to the original rows. -/
 theorem parkingStandardize_eq_mul {α : Type*} [LinearOrder α]
     (a : Fin n → Fin n) (w : Fin n → α) :
     parkingStandardize a w = Tuple.standardize (w ∘ Tuple.sort a) * (Tuple.sort a)⁻¹ := by
-  rw [← Tuple.standardize_def, Tuple.standardize_mul_standardize, parkingStandardize]
+  rw [← Tuple.standardize_def, Tuple.standardize_mul_standardize, parkingStandardize_def]
   simp only [Function.comp_apply, Tuple.standardize_def, Equiv.Perm.inv_def,
     Equiv.apply_symm_apply]
 
@@ -66,22 +70,21 @@ theorem parkingStandardize_eq_mul {α : Type*} [LinearOrder α]
 theorem parkingStandardize_apply {α : Type*} [LinearOrder α]
     (a : Fin n → Fin n) (w : Fin n → α) (i : Fin n) :
     parkingStandardize a w i = Tuple.standardize (w ∘ Tuple.sort a) ((Tuple.sort a).symm i) := by
-  rw [parkingStandardize_eq_mul]
-  rfl
+  rw [parkingStandardize_eq_mul, Equiv.Perm.mul_apply, Equiv.Perm.inv_def]
 
 /-- Standardized labels compare lexicographically by label, area and original row. -/
 theorem parkingStandardize_lt_parkingStandardize_iff {α : Type*} [LinearOrder α]
     (a : Fin n → Fin n) (w : Fin n → α) (i j : Fin n) :
     parkingStandardize a w i < parkingStandardize a w j ↔
       w i < w j ∨ (w i = w j ∧ (a i < a j ∨ (a i = a j ∧ i < j))) := by
-  rw [parkingStandardize, Tuple.standardize_lt_standardize_iff, Prod.Lex.toLex_lt_toLex,
+  rw [parkingStandardize_def, Tuple.standardize_lt_standardize_iff, Prod.Lex.toLex_lt_toLex,
     Prod.Lex.toLex_lt_toLex]
   simp only [toLex_inj, Prod.mk.injEq]
   tauto
 
 /-- A permutation of the row labels is already standardized. -/
 @[simp]
-theorem parkingStandardize_perm (a : Fin n → Fin n) (σ : Equiv.Perm (Fin n)) :
+theorem parkingStandardize_coe (a : Fin n → Fin n) (σ : Equiv.Perm (Fin n)) :
     parkingStandardize a σ = σ := by
   simp only [parkingStandardize_eq_mul, ← Equiv.Perm.coe_mul, Tuple.standardize_coe,
     mul_inv_cancel_right]
@@ -105,7 +108,7 @@ theorem parkingStandardize_lt_iff_of_attack {α : Type*} [LinearOrder α]
     {i j : Fin n} (h : attack a i j) :
     parkingStandardize a w j < parkingStandardize a w i ↔ w j < w i := by
   simp only [parkingStandardize_apply]
-  exact Tuple.standardize_comp_lt_iff_of_symm_lt w _ (sort_symm_lt_of_attack a h)
+  exact Tuple.standardize_comp_lt_iff_of_symm_le w _ (sort_symm_lt_of_attack a h).le
 
 /-- Diagonal standardization preserves `dinv`. -/
 @[simp]
@@ -115,7 +118,7 @@ theorem wordDinv_parkingStandardize (a : Fin n → Fin n) (w : Fin n → Fin m) 
   simp only [wordDinv_eq_attackInv, parkingStandardize_eq_mul, Equiv.Perm.coe_mul,
     Equiv.Perm.inv_def]
   exact attackInv_standardize_reading (attackSet a) (Tuple.sort a)
-    (fun e he => sort_symm_lt_of_attack a ((mem_attackSet a).mp he)) w
+    (fun e he => (sort_symm_lt_of_attack a ((mem_attackSet a).mp he)).le) w
 
 /-- Diagonal standardization preserves, and detects, the strict vertical parking condition. -/
 @[simp]
@@ -128,7 +131,7 @@ theorem wordParking_parkingStandardize (a : Fin n → Fin n)
   apply forall_congr'
   intro hc
   simp only [parkingStandardize_apply]
-  exact Tuple.standardize_comp_lt_iff_of_symm_lt w _ (sort_symm_lt_of_mem_columnSet a hc)
+  exact Tuple.standardize_comp_lt_iff_of_symm_le w _ (sort_symm_lt_of_mem_columnSet a hc).le
 
 /-! ### Parking polynomials in the fundamental basis -/
 
@@ -148,8 +151,8 @@ theorem sum_wordParking_eq_sum_fundamental [CommSemiring R]
   classical
   rw [sum_wordParking_eq_attackCharacteristic ha,
     attackCharacteristic_eq_sum_fundamental (ρ := Tuple.sort a)
-      (hE := fun e he => sort_symm_lt_of_attack a ((mem_attackSet a).mp he))
-      (hK := fun _ hc => sort_symm_lt_of_mem_columnSet a hc), sum_filter]
+      (hE := fun e he => (sort_symm_lt_of_attack a ((mem_attackSet a).mp he)).le)
+      (hK := fun _ hc => (sort_symm_lt_of_mem_columnSet a hc).le), sum_filter]
   apply sum_congr rfl
   intro σ _
   have hc (c : Fin n × Fin n) :
