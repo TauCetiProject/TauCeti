@@ -11,10 +11,11 @@ public import TauCeti.CategoryTheory.Monoidal.FSymbols.Model.Rigid
 public import TauCeti.CategoryTheory.Linear.NatIsoSplitSimple
 public import TauCeti.CategoryTheory.Monoidal.NatIsoSplitSimple
 public import TauCeti.CategoryTheory.Monoidal.Pivotal.Torsor
-public import TauCeti.CategoryTheory.Monoidal.Rigid.Functor.DoubleMate
+public import TauCeti.CategoryTheory.Monoidal.Rigid.BidualMate
 import TauCeti.CategoryTheory.Linear.Automorphism
+import TauCeti.CategoryTheory.Monoidal.FSymbols.FusionBasis.Functor.Basic
+import TauCeti.CategoryTheory.Monoidal.Linear
 import TauCeti.CategoryTheory.Monoidal.Rigid.Linear
-import TauCeti.CategoryTheory.Preadditive.IdentityDecomposition
 
 /-!
 # Pivotal structures in terms of F-symbols
@@ -48,6 +49,9 @@ equations. For the model of F-symbols, a monoidal automorphism of the identity f
   `TauCeti.FSymbols.IsDuality.IsPivotalScalar.mul_apply_bar`: `t_u = 1` and `t_a t_ā = 1`.
 * `TauCeti.FSymbols.IsDuality.doubleDualIso_standardFusionBasis_hom`: for the model, the isomorphism
   `S a ≅ (S a)ᘁᘁ` is the identification of `S a` with its double dual object.
+* `TauCeti.FSymbols.IsDuality.pivotalIsoApp_hom_eq_modelPivotalEquiv_smul` and
+  `TauCeti.FSymbols.IsDuality.pivotalIsoApp_modelPivotalEquiv_symm_hom`: the components at the
+  simple objects of the pivotal structures of the model.
 * `TauCeti.FSymbols.IsDuality.modelPivotalEquiv_smul`: the action of the monoidal automorphisms of
   the identity functor.
 
@@ -74,6 +78,12 @@ section CommSemiring
 
 variable {R : Type w} [CommSemiring R] {ι : Type u'} [Fintype ι] [DecidableEq ι]
   {N : FusionRules ι} {P : FSymbols R N} {bar : ι → ι} (h : P.IsDuality bar)
+
+open Model in
+private theorem incl_simple_of_eq {a c : ι} (hc : c = a) (x : (simple P.toPreFSymbols a).basis c) :
+    incl (simple P.toPreFSymbols a) ⟨c, x⟩ = eqToHom (congrArg (simple P.toPreFSymbols) hc) := by
+  subst hc
+  rw [Subsingleton.elim x default, incl_simple, eqToHom_refl]
 
 /-- The equations on a family `t` of units for the natural isomorphism `𝟭 ≅ (-)ᘁᘁ` with scalars `t`
 to be monoidal: `t_a t_b • D^{ab}_c = t_c • 1` whenever `N_{ab}^c ≠ 0`. -/
@@ -153,9 +163,7 @@ private theorem eq_tensorHom_comp_μ_iff {t : ι → Rˣ} {u : ∀ a, S a ⟶ ((
         (h.doubleDualIso φ hS hP c).hom := by
     have hab : (u a ⊗ₘ u b) = (↑(t a * t b) : R) •
         ((h.doubleDualIso φ hS hP a).hom ⊗ₘ (h.doubleDualIso φ hS hP b).hom) := by
-      rw [hu, hu, tensorHom_def, tensorHom_def, MonoidalLinear.smul_whiskerRight,
-        MonoidalLinear.whiskerLeft_smul, Linear.smul_comp, Linear.comp_smul, smul_smul,
-        Units.val_mul]
+      rw [hu, hu, smul_tensorHom, tensorHom_smul, smul_smul, Units.val_mul]
     have hD : ((h.doubleDualIso φ hS hP a).hom ⊗ₘ (h.doubleDualIso φ hS hP b).hom) ≫ m ≫
         (φ.basis a b c i)ᘁᘁ = (∑ k, h.doubleDual a b c i k • φ.basis a b c k) ≫
           (h.doubleDualIso φ hS hP c).hom := by
@@ -175,18 +183,10 @@ private theorem eq_tensorHom_comp_μ_iff {t : ι → Rˣ} {u : ∀ a, S a ⟶ ((
     have e := (cancel_mono _).1 ((hl c i).symm.trans ((congrArg (· ≫ _) hwm.symm).trans (hr c i)))
     simpa only [Basis.repr_sum_self] using congrArg (fun f ↦ (φ.basis a b c).repr f k) e
   · intro hD
-    obtain ⟨K, _, k, p, q, hpq⟩ := hS.exists_sum_comp_eq_id (S a ⊗ S b)
-    refine (doubleRightDualFunctor C).hom_ext_of_sum_comp_eq_id' hpq fun n ↦ ?_
-    generalize p n = f
-    generalize k n = c at f
-    have hf : w ≫ fᘁᘁ = ((u a ⊗ₘ u b) ≫ m) ≫ fᘁᘁ := by
-      rw [← (φ.basis a b c).sum_repr f]
-      simp only [rightAdjointMate_sum, rightAdjointMate_smul, Preadditive.comp_sum,
-        Linear.comp_smul]
-      refine Finset.sum_congr rfl fun i _ ↦ congrArg (_ • ·) ?_
-      rw [hr, hl, hD c (Fin.pos i).ne']
-    -- The double right dual functor sends `f` to `fᘁᘁ` by definition.
-    exact hf
+    refine φ.hom_ext_of_comp_map_basis hS (doubleRightDualFunctor C) fun c i ↦ ?_
+    -- The double right dual functor sends `f` to `fᘁᘁ` by definition
+    -- (`TauCeti.doubleRightDualFunctor_map`).
+    exact (hr c i).trans ((hl c i).trans (by rw [hD c (Fin.pos i).ne'])).symm
 
 /-- **The criterion for a pivotal structure.** Let `j` be a natural isomorphism from the identity to
 the double right dual functor whose component at `S a` is `t_a` times
@@ -196,6 +196,8 @@ theorem isMonoidal_iff (j : 𝟭 C ≅ doubleRightDualFunctor C) (t : ι → Rˣ
     (ht : ∀ a, j.hom.app (S a) = (t a : R) • (h.doubleDualIso φ hS hP a).hom) :
     NatTrans.IsMonoidal j.hom ↔ h.IsPivotalScalar t := by
   have key (a b : ι) := h.eq_tensorHom_comp_μ_iff φ hS hP ht a b (w := j.hom.app (S a ⊗ S b))
+    -- By definition, `(𝟭 C).map f` is `f` (`CategoryTheory.Functor.id_map`), and
+    -- `(doubleRightDualFunctor C).map f` is `fᘁᘁ` (`TauCeti.doubleRightDualFunctor_map`).
     fun _ f ↦ j.hom.naturality f
   -- The tensorator of the identity functor is the identity, by definition.
   refine ⟨fun hj a b ↦ (key a b).1 ?_, fun hD ↦ hS.isMonoidal_of_tensor j.hom fun a b ↦ ?_⟩
@@ -210,6 +212,8 @@ variable [RigidCategory C]
 `TauCeti.FSymbols.IsDuality.doubleDualIso` by unique units. -/
 private theorem existsUnique_pivotalIso_app_eq (Q : PivotalCategory C) (a : ι) :
     ∃! t : Rˣ, Q.pivotalIso.hom.app (S a) = (t : R) • (h.doubleDualIso φ hS hP a).hom :=
+  -- `(𝟭 C).obj (S a)` is `S a`, and `(doubleRightDualFunctor C).obj (S a)` is `(S a)ᘁᘁ`, by
+  -- definition.
   (Q.pivotalIso.app (S a)).existsUnique_hom_eq_units_smul (hS.bijective_algebraMap a)
     (h.doubleDualIso φ hS hP a)
 
@@ -257,6 +261,7 @@ theorem pivotalIsoApp_hom_eq_smul (Q : PivotalCategory C) (a : ι) :
 
 /-- The component at `S a` of the pivotal structure with the scalars `t` is `t_a` times
 `TauCeti.FSymbols.IsDuality.doubleDualIso`. -/
+@[simp]
 theorem pivotalIsoApp_pivotalEquiv_symm_hom (t : {t : ι → Rˣ // h.IsPivotalScalar t}) (a : ι) :
     (@pivotalIsoApp C _ _ _ ((h.pivotalEquiv φ hS hP).symm t) (S a)).hom =
       (t.val a : R) • (h.doubleDualIso φ hS hP a).hom := by
@@ -270,45 +275,6 @@ theorem pivotalEquiv_apply_eq (Q : PivotalCategory C) (a : ι) {t : Rˣ}
     (h.existsUnique_pivotalIso_app_eq φ hS hP Q a).exists.choose_spec
     ((@pivotalIso_hom_app C _ _ _ Q (S a)).trans ht)
 
-omit [RigidCategory C] in
-include φ hS hP in
-/-- The double dual of `φ^{aā→u}` is itself, for a category with F-symbols `P`. -/
-private theorem doubleDual_bar_unit_of_fusionBasis (a : ι) :
-    h.doubleDual a (bar a) N.unit = 1 := by
-  have hu := h.bar_unit
-  refine Matrix.ext fun i k ↦ ?_
-  let p := h.pairing φ hS hP (rfl : bar a = bar a)
-  let p' := h.pairing φ hS hP (h.involutive a)
-  let q := h.pairing φ hS hP hu
-  have hi : φ.basis a (bar a) N.unit i = ε_ (S (bar a)) (S a) ≫ φ.unitIso.hom := by
-    rw [h.pairing_evaluation φ hS hP (h.involutive a) i, φ.evaluation_def, Category.assoc,
-      Iso.inv_hom_id, Category.comp_id]
-  have hq : ε_ (S N.unit) (S N.unit) = φ.unitIso.inv ▷ S N.unit ≫ (λ_ _).hom ≫ φ.unitIso.inv := by
-    refine (h.pairing_evaluation φ hS hP hu (N.unitLeft N.unit)).trans ?_
-    rw [φ.evaluation_def, φ.basis_unitLeft, Category.assoc]
-  -- The unit isomorphism is compatible with the pairings, and evaluations are dual to
-  -- coevaluations.
-  have hunit : rightMate exactPairingUnit q φ.unitIso.hom = φ.unitIso.inv := by
-    refine @rightHom_ext C _ _ _ _ _ exactPairingUnit _ _ ?_
-    rw [rightMate_comp_evaluation, hq, TauCeti.ExactPairing.unit_evaluation,
-      whisker_exchange_assoc, leftUnitor_naturality_assoc, Iso.hom_inv_id, Category.comp_id,
-      unitors_equal]
-  have hunit' : rightMate q exactPairingUnit φ.unitIso.inv = φ.unitIso.hom := by
-    refine @rightHom_ext C _ _ _ _ _ q _ _ ?_
-    rw [rightMate_comp_evaluation, hq, TauCeti.ExactPairing.unit_evaluation,
-      ← comp_whiskerRight_assoc, Iso.hom_inv_id, id_whiskerRight, Category.id_comp,
-      ← unitors_equal, leftUnitor_naturality]
-  have hε : rightMate (@tensor C _ _ _ _ _ _ p p') exactPairingUnit (ε_ (S (bar a)) (S a)) =
-      η_ (S a) (S (bar a)) := rightMate_evaluation p' p
-  have hη : rightMate exactPairingUnit (@tensor C _ _ _ _ _ _ p p') (η_ (S a) (S (bar a))) =
-      ε_ (S (bar a)) (S a) := rightMate_coevaluation p p'
-  have key := h.rightMate_rightMate_basis φ hS hP rfl (h.involutive a) (h.involutive a) rfl hu hu i
-  rw [hi, comp_rightMate _ exactPairingUnit, comp_rightMate _ exactPairingUnit,
-    hε, hη, hunit, hunit'] at key
-  have key' := congrArg (fun f ↦ (φ.basis a (bar a) N.unit).repr f k) (hi.trans key)
-  simpa only [Basis.repr_sum_self, Basis.repr_self, Finsupp.single_apply, Matrix.one_apply,
-    @eq_comm _ i k] using key'.symm
-
 end CommSemiring
 
 section Model
@@ -320,17 +286,12 @@ variable {R : Type w} [CommRing R] {ι : Type u'} [Fintype ι] [DecidableEq ι]
 
 include h
 
-/-- `D^{aā}_u = 1`. -/
-theorem doubleDual_bar_unit (a : ι) : h.doubleDual a (bar a) N.unit = 1 :=
-  h.doubleDual_bar_unit_of_fusionBasis P.standardFusionBasis isSplitSimpleFamily_simple
-    P.standardFusionBasis_fSymbols a
-
 variable {h} in
 private theorem IsPivotalScalar.mul_apply_bar_eq {t : ι → Rˣ} (ht : h.IsPivotalScalar t) (a : ι) :
     t a * t (bar a) = t N.unit := by
   have hN := h.N_self_bar_unit a
   have hD := ht a (bar a) N.unit (by rw [hN]; exact one_ne_zero)
-  rw [h.doubleDual_bar_unit] at hD
+  rw [h.doubleDual_self_bar_unit] at hD
   have i : Fin (N.N a (bar a) N.unit) := ⟨0, hN.symm ▸ one_pos⟩
   exact Units.ext (by simpa using congrFun (congrFun hD i) i)
 
@@ -345,12 +306,6 @@ variable {h} in
 theorem IsPivotalScalar.mul_apply_bar {t : ι → Rˣ} (ht : h.IsPivotalScalar t) (a : ι) :
     t a * t (bar a) = 1 :=
   (ht.mul_apply_bar_eq a).trans ht.apply_unit
-
-omit h in
-private theorem incl_simple_of_eq {a c : ι} (hc : c = a) (x : (simple P.toPreFSymbols a).basis c) :
-    incl (simple P.toPreFSymbols a) ⟨c, x⟩ = eqToHom (congrArg (simple P.toPreFSymbols) hc) := by
-  subst hc
-  rw [Subsingleton.elim x default, incl_simple, eqToHom_refl]
 
 omit h in
 private theorem eqToHom_whiskerRight_evaluation {a b c : ι} (hc : c = a)
@@ -417,6 +372,8 @@ theorem doubleDualIso_standardFusionBasis_hom (a : ι) :
         P.standardFusionBasis_fSymbols a).hom =
       ((simple P.toPreFSymbols a).dualObjDualObjIso h.involutive).inv :=
   letI := h.rigidCategory
+  -- By definition, the right dual that `h.rigidCategory` chooses for `X` is `X.dualObj bar`
+  -- (`TauCeti.FSymbols.IsDuality.rigidCategory_rightDual`), with the pairing `h.exactPairing X`.
   (h.doubleDualIso_hom P.standardFusionBasis isSplitSimpleFamily_simple
     P.standardFusionBasis_fSymbols a).trans
       ((doubleRightMate_eq ..).trans (h.rightMate_rightMate_simple a))
@@ -436,6 +393,31 @@ theorem modelPivotalEquiv_eq :
     h.modelPivotalEquiv = h.pivotalEquiv P.standardFusionBasis isSplitSimpleFamily_simple
       P.standardFusionBasis_fSymbols :=
   (rfl)
+
+/-- The component at `simple a` of a pivotal structure of the model with the scalars `t` is `t_a`
+times the identification of `simple a` with the dual object of its dual object. -/
+theorem pivotalIsoApp_hom_eq_modelPivotalEquiv_smul :
+    letI := h.rigidCategory
+    ∀ (Q : PivotalCategory (Model P.toPreFSymbols)) (a : ι),
+      (@pivotalIsoApp (Model P.toPreFSymbols) _ _ _ Q (simple P.toPreFSymbols a)).hom =
+        ((h.modelPivotalEquiv Q).val a : R) •
+          ((simple P.toPreFSymbols a).dualObjDualObjIso h.involutive).inv := by
+  let := h.rigidCategory
+  intro Q a
+  -- `modelPivotalEquiv` is `pivotalEquiv` for the standard fusion basis, by definition.
+  exact (h.pivotalIsoApp_hom_eq_smul P.standardFusionBasis isSplitSimpleFamily_simple
+    P.standardFusionBasis_fSymbols Q a).trans
+      (congrArg (_ • ·) (h.doubleDualIso_standardFusionBasis_hom a))
+
+/-- The component at `simple a` of the pivotal structure of the model given by the scalars `t` is
+`t_a` times the identification of `simple a` with the dual object of its dual object. -/
+@[simp]
+theorem pivotalIsoApp_modelPivotalEquiv_symm_hom (t : {t : ι → Rˣ // h.IsPivotalScalar t}) (a : ι) :
+    letI := h.rigidCategory
+    (@pivotalIsoApp (Model P.toPreFSymbols) _ _ _ (h.modelPivotalEquiv.symm t)
+        (simple P.toPreFSymbols a)).hom =
+      (t.val a : R) • ((simple P.toPreFSymbols a).dualObjDualObjIso h.involutive).inv := by
+  rw [h.pivotalIsoApp_hom_eq_modelPivotalEquiv_smul, Equiv.apply_symm_apply]
 
 /-- A monoidal automorphism of the identity functor with scalars `η` changes the scalars `t` of a
 pivotal structure to `η t`. -/

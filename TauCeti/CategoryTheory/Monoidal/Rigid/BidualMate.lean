@@ -71,6 +71,7 @@ theorem doubleRightMate_comp {X X' X'' Y Y' Y'' Z Z' Z'' : C} (pX : ExactPairing
 
 /-- The double right mate of a tensor product, for the tensor products of the pairings, is the
 tensor product of the double right mates. -/
+@[simp]
 theorem doubleRightMate_tensorHom {X₁ X₁' X₁'' Y₁ Y₁' Y₁'' X₂ X₂' X₂'' Y₂ Y₂' Y₂'' : C}
     (pX₁ : ExactPairing X₁ X₁') (pX₁' : ExactPairing X₁' X₁'') (pY₁ : ExactPairing Y₁ Y₁')
     (pY₁' : ExactPairing Y₁' Y₁'') (pX₂ : ExactPairing X₂ X₂') (pX₂' : ExactPairing X₂' X₂'')
