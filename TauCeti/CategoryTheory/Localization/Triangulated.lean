@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.CategoryTheory.Localization.Triangulated
+public import Mathlib.CategoryTheory.Triangulated.Subcategory
 public import TauCeti.CategoryTheory.Shift.CommShift.Localization
 
 /-!
@@ -47,6 +48,8 @@ localized monoidal category is exact in each variable if the original tensor pro
 * `CategoryTheory.LocalizerMorphism.isTriangulated_localizedFunctor`: the functor induced on
   triangulated localizations by a localizer morphism whose underlying functor is a triangle
   functor is a triangle functor.
+* `CategoryTheory.LocalizerMorphism.isTriangulated_essImage_comp`: if this induced functor is fully
+  faithful, its essential image is a triangulated subcategory.
 * `CategoryTheory.Functor.isTriangulated_obj_of_localization` and
   `CategoryTheory.Functor.isTriangulated_flip_obj_of_localization`: exactness of a localized
   bifunctor in each variable.
@@ -112,7 +115,10 @@ variable {C₁ C₂ D₁ D₂ : Type*} [Category* C₁] [Category* C₂] [Catego
   [∀ n : ℤ, (shiftFunctor C₁ n).Additive] [∀ n : ℤ, (shiftFunctor C₂ n).Additive]
   [∀ n : ℤ, (shiftFunctor D₁ n).Additive] [∀ n : ℤ, (shiftFunctor D₂ n).Additive]
   [Pretriangulated C₁] [Pretriangulated C₂] [Pretriangulated D₁] [Pretriangulated D₂]
-  {W₁ : MorphismProperty C₁} {W₂ : MorphismProperty C₂}
+
+section LocalizedFunctor
+
+variable {W₁ : MorphismProperty C₁} {W₂ : MorphismProperty C₂}
   [W₁.IsCompatibleWithShift ℤ] [W₂.IsCompatibleWithShift ℤ] [W₁.HasLeftCalculusOfFractions]
   (Φ : LocalizerMorphism W₁ W₂) [Φ.functor.CommShift ℤ] [Φ.functor.IsTriangulated]
   (L₁ : C₁ ⥤ D₁) [L₁.IsLocalization W₁] [L₁.CommShift ℤ] [L₁.IsTriangulated]
@@ -124,6 +130,21 @@ instance isTriangulated_localizedFunctor : (Φ.localizedFunctor L₁ L₂).IsTri
   have := Localization.essSurj_mapArrow L₁ W₁
   have := Φ.natTransCommShift_hom (M := ℤ) L₁ L₂ (Φ.localizedFunctor L₁ L₂) (CatCommSq.iso ..)
   exact Functor.isTriangulated_of_precomp_iso (CatCommSq.iso Φ.functor L₁ L₂ _).symm
+
+end LocalizedFunctor
+
+/-- Let `Φ` be a localizer morphism whose underlying functor is a triangle functor, and which
+induces a fully faithful functor on the localizations. Then the objects isomorphic to the image in
+`D₂` of an object of `C₁` form a triangulated subcategory of `D₂`. -/
+theorem isTriangulated_essImage_comp {W₁ : MorphismProperty C₁} {W₂ : MorphismProperty C₂}
+    [W₁.IsCompatibleWithTriangulation] [W₁.HasLeftCalculusOfFractions]
+    (Φ : LocalizerMorphism W₁ W₂) [Φ.functor.CommShift ℤ] [Φ.functor.IsTriangulated]
+    [Φ.IsLocalizedFullyFaithful]
+    (L₂ : C₂ ⥤ D₂) [L₂.IsLocalization W₂] [L₂.CommShift ℤ] [L₂.IsTriangulated] :
+    ObjectProperty.IsTriangulated (Φ.functor ⋙ L₂).essImage := by
+  rw [Functor.essImage_eq_of_natIso (CatCommSq.iso Φ.functor W₁.Q L₂ (Φ.localizedFunctor W₁.Q L₂)),
+    Functor.essImage_comp_of_essSurj]
+  infer_instance
 
 end CategoryTheory.LocalizerMorphism
 

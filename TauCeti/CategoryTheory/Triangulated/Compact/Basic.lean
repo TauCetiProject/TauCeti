@@ -52,7 +52,8 @@ only if it is compact for coproducts there (`CategoryTheory.ObjectProperty.compa
   closure under the vertices of distinguished triangles.
 * `TauCeti.IsCompactForCoproducts.of_distTriang₁`, `TauCeti.IsCompactForCoproducts.of_distTriang₂`,
   `TauCeti.IsCompactForCoproducts.of_distTriang₃`: compactness satisfies two out of three in
-  distinguished triangles.
+  distinguished triangles. So the compact objects form a triangulated subcategory
+  (`TauCeti.IsCompactForCoproducts.instIsTriangulated`).
 * `CategoryTheory.ObjectProperty.triangEnvelope_le_isCompactForCoproducts`: the triangulated
   envelope of a class of compact objects consists of compact objects.
 
@@ -291,13 +292,16 @@ theorem of_distTriang₁ (ht : t ∈ distTriang T) (h₂ : IsCompactForCoproduct
   rw [← compactAlong_id_iff] at *
   exact compactAlong.of_distTriang₁ ht h₂ h₃
 
+/-- The compact objects of a pretriangulated category form a triangulated subcategory. -/
+instance instIsTriangulated : ObjectProperty.IsTriangulated (IsCompactForCoproducts (C := T)) :=
+  compactAlong_id T ▸ inferInstance
+
 end IsCompactForCoproducts
 
 /-- The triangulated envelope of a class of compact objects consists of compact objects. -/
 theorem _root_.CategoryTheory.ObjectProperty.triangEnvelope_le_isCompactForCoproducts
     {P : ObjectProperty T} (hP : P ≤ IsCompactForCoproducts) :
-    P.triangEnvelope ≤ IsCompactForCoproducts := by
-  rw [← compactAlong_id] at hP ⊢
-  exact P.triangEnvelope_le_iff.2 hP
+    P.triangEnvelope ≤ IsCompactForCoproducts :=
+  P.triangEnvelope_le_iff.2 hP
 
 end TauCeti
