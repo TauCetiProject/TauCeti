@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.Homology.Monoidal.KFlat.DerivabilityStructure
 public import TauCeti.Algebra.Homology.Monoidal.KFlat.DerivedTensor
 public import TauCeti.Algebra.Homology.Monoidal.Braiding
+public import Mathlib.CategoryTheory.Localization.Monoidal.Basic
 
 /-!
 # Bilateral quasi-isomorphism invariance of K-flat tensor products
@@ -19,7 +20,9 @@ also preserves quasi-isomorphisms (`CochainComplex.quasiIso_tensorHom_id`,
 `CochainComplex.quasiIso_whiskerRight`). Hence the tensor product of two quasi-isomorphisms
 `f : K₁ ⟶ L₁` and `g : K₂ ⟶ L₂` is a quasi-isomorphism whenever `L₁` and `K₂` are K-flat
 (`CochainComplex.quasiIso_tensorHom_of_isKFlat_right_left`) or `K₁` and `L₂` are K-flat
-(`CochainComplex.quasiIso_tensorHom_of_isKFlat_left_right`).
+(`CochainComplex.quasiIso_tensorHom_of_isKFlat_left_right`). In particular the quasi-isomorphisms
+between K-flat complexes form a monoidal class of morphisms
+(`CochainComplex.KFlat.isMonoidal_quasiIso`).
 
 When in addition `(CochainComplex.KFlat.localizerMorphism C).HasLeftResolutions` holds, every
 arbitrary cochain complex admits a left resolution by a K-flat complex, so any quasi-isomorphism
@@ -284,5 +287,20 @@ end HasLeftResolutions
 end Braided
 
 end Monoidal
+
+attribute [local instance] GradedObject.hasTensor₄ObjExt_of_hasGoodTensorTensor₂₃ in
+/-- Quasi-isomorphisms between K-flat complexes are stable under tensoring with a K-flat complex on
+either side. -/
+instance KFlat.isMonoidal_quasiIso {C : Type*} [Category* C] [Abelian C] [MonoidalCategory C]
+    [MonoidalPreadditive C] [BraidedCategory C]
+    [∀ X Y : GradedObject ℤ C, GradedObject.HasTensor X Y]
+    [∀ X Y Z : GradedObject ℤ C, GradedObject.HasGoodTensorTensor₂₃ X Y Z] :
+    (KFlat.quasiIso C).IsMonoidal where
+  whiskerLeft K _ _ f hf := by
+    have := (KFlat.quasiIso_iff f).1 hf
+    exact (KFlat.quasiIso_iff _).2 (quasiIso_whiskerLeft K.obj f.hom)
+  whiskerRight f hf K := by
+    have := (KFlat.quasiIso_iff f).1 hf
+    exact (KFlat.quasiIso_iff _).2 (quasiIso_whiskerRight K.obj f.hom)
 
 end CochainComplex

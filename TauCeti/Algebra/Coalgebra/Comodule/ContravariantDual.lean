@@ -9,6 +9,7 @@ public import TauCeti.Algebra.Coalgebra.Comodule.Evaluation
 public import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.Corestrict
 public import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.Dual
 public import TauCeti.Algebra.HopfAlgebra.Basic
+public import TauCeti.LinearAlgebra.Contraction
 
 /-!
 # Contravariant duals of comodules
@@ -312,10 +313,7 @@ theorem map_eval_coact_contravariantDual (θ θ' : H →ₗc[R] H)
   rw [LinearMap.comp_apply, LinearMap.comp_apply,
     dualTensorHom_contravariantDual_coact_apply, matrixCoefficient_contravariantDual_eval,
     hθ, matrixCoefficient_def]
-  generalize coact (R := R) (C := H) (M := M) m = t
-  induction t using TensorProduct.inductionOn with
-  | add s t hs ht => simp only [map_add, LinearMap.add_apply, hs, ht]
-  | tmul n a => simp
+  exact dualTensorHom_map_eval_apply _ φ
 
 /-- **Biduality for the contravariant dual.** If `θ ∘ S` is an involution of `H`, which in the
 group setting says that the anti-automorphism `τ` is an involution, then evaluation is a morphism

@@ -18,6 +18,7 @@ import Mathlib.Analysis.SpecialFunctions.ExpDeriv
 import Mathlib.Analysis.SpecialFunctions.Log.Deriv
 import Mathlib.MeasureTheory.Measure.Haar.InnerProductSpace
 import TauCeti.Analysis.InnerProductSpace.Calculus
+import TauCeti.Analysis.Matrix.MeasurableSpace
 import TauCeti.LinearAlgebra.Matrix.Nonsingular.Inverse
 import TauCeti.LinearAlgebra.Matrix.PosSemidef
 import TauCeti.MeasureTheory.Integral.Bochner.WithDensity
@@ -306,14 +307,22 @@ theorem measurable_multivariateGaussianPDFReal (m : EuclideanSpace ℝ ι) (S : 
     Measurable (multivariateGaussianPDFReal m S) :=
   (continuous_multivariateGaussianPDFReal m S).measurable
 
+/-- The density expression is jointly measurable in the mean, the covariance parameter and the
+point, over all square matrices. -/
+theorem measurable_uncurry_multivariateGaussianPDFReal :
+    Measurable fun p : EuclideanSpace ℝ ι × Matrix ι ι ℝ × EuclideanSpace ℝ ι ↦
+      multivariateGaussianPDFReal p.1 p.2.1 p.2.2 := by
+  simp only [multivariateGaussianPDFReal_def, EuclideanSpace.inner_eq_star_dotProduct,
+    Matrix.ofLp_toLpLin, star_trivial, dotProduct, Matrix.mulVec]
+  fun_prop
+
 /-- The density expression at the covariance `v • S` is jointly measurable in the scale `v` and
 the point, over all real `v`; it is a Gaussian density only for those `v` with `(v • S).PosDef`. -/
 theorem _root_.EuclideanSpace.measurable_multivariateGaussianPDFReal_smul (m : EuclideanSpace ℝ ι)
     (S : Matrix ι ι ℝ) :
-    Measurable fun p : ℝ × EuclideanSpace ℝ ι ↦ multivariateGaussianPDFReal m (p.1 • S) p.2 := by
-  simp_rw [multivariateGaussianPDFReal_smul]
-  have hlin := S⁻¹.toEuclideanLin.continuous_of_finiteDimensional
-  fun_prop
+    Measurable fun p : ℝ × EuclideanSpace ℝ ι ↦ multivariateGaussianPDFReal m (p.1 • S) p.2 :=
+  measurable_uncurry_multivariateGaussianPDFReal.comp
+    (f := fun p : ℝ × EuclideanSpace ℝ ι ↦ (m, p.1 • S, p.2)) (by fun_prop)
 
 /-- The `ℝ≥0∞`-valued density is measurable. -/
 @[fun_prop]
