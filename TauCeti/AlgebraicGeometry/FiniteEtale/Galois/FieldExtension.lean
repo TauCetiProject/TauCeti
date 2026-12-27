@@ -73,14 +73,14 @@ variable {Ω : Type u} [Field Ω] [IsSepClosed Ω]
 
 section GeometricMap
 
-variable {k k' K K' : Type u} [Field k] [Field k'] [Algebra k k'] [Field K] [Algebra k K] [Field K']
-  [Algebra k' K'] {X X' : Scheme.{u}} {p : X ⟶ Spec (.of k)} {p' : X' ⟶ Spec (.of k')} {g : X' ⟶ X}
-  (ι : K →+* K')
+variable {k k' K K' : Type u} [CommRing k] [CommRing k'] [Algebra k k'] [CommRing K] [Algebra k K]
+  [CommRing K'] [Algebra k' K'] {X X' : Scheme.{u}} {p : X ⟶ Spec (.of k)}
+  {p' : X' ⟶ Spec (.of k')} {g : X' ⟶ X} (ι : K →+* K')
   (hι : ι.comp (algebraMap k K) = (algebraMap k' K').comp (algebraMap k k'))
 
 /-- **Invariance of the geometric fundamental group, trivial case.** If `X' = X ×_k k'` and
 `ι : K → K'` is bijective, then `π₁(X'_K') → π₁(X_K)` is bijective. In particular this holds if `k'`
-is an extension of `k` in `K`, and `K' = K`. -/
+is an extension of a field `k` in a field `K`, and `K' = K`. -/
 theorem mapAutFiber_geometricMap_bijective_of_isPullback
     (sq : IsPullback g p' p (Spec.algebraMap k k')) (hbij : Function.Bijective ι)
     {w : Spec (.of Ω) ⟶ Limits.pullback p' (Spec.algebraMap k' K')}

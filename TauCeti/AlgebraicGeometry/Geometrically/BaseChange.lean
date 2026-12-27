@@ -11,11 +11,15 @@ public import TauCeti.AlgebraicGeometry.Scheme.SpecAlgHom
 /-!
 # Comparison of geometric fibres under an extension of the ground field
 
-Let `X` be a scheme over a field `k` and `X'` a scheme over an extension `k'` of `k`, with a
-morphism `g : X' ⟶ X` over `Spec k' ⟶ Spec k`. Let `K` and `K'` be extensions of `k` and `k'`, and
-`ι : K → K'` an embedding over `k → k'`. Then `g` and `ι` induce a morphism `X'_K' ⟶ X_K` of base
-changes. If `X' = X ×_k k'`, then `X'_K' = X_K ×_K K'`. If moreover `ι` is bijective, for instance
-if `k'` is an extension of `k` in `K` and `K' = K`, the morphism `X'_K' ⟶ X_K` is an isomorphism.
+Let `X` be a scheme over a commutative ring `k` and `X'` a scheme over a commutative `k`-algebra
+`k'`, with a morphism `g : X' ⟶ X` over `Spec k' ⟶ Spec k`. Let `K` and `K'` be commutative algebras
+over `k` and `k'`, and `ι : K → K'` a homomorphism over `k → k'`. Then `g` and `ι` induce a morphism
+`X'_K' ⟶ X_K` of base changes. If `X' = X ×_k k'`, then `X'_K' = X_K ×_K K'`. If moreover `ι` is
+bijective, the morphism `X'_K' ⟶ X_K` is an isomorphism.
+
+The main example is an extension `k'/k` of fields, with `ι` an embedding of algebraic closures `K`
+of `k` and `K'` of `k'`; then `X_K` and `X'_K'` are the geometric fibres. If `k'` is an extension of
+`k` in `K`, one can take `K' = K` and the identity for `ι`.
 
 ## Main definitions
 
@@ -37,13 +41,15 @@ universe u
 
 namespace TauCeti
 
-variable {k k' K K' : Type u} [Field k] [Field k'] [Algebra k k'] [Field K] [Algebra k K] [Field K']
-  [Algebra k' K'] {X X' : Scheme.{u}} {p : X ⟶ Spec (.of k)} {p' : X' ⟶ Spec (.of k')} {g : X' ⟶ X}
+variable {k k' K K' : Type u} [CommRing k] [CommRing k'] [Algebra k k'] [CommRing K] [Algebra k K]
+  [CommRing K'] [Algebra k' K'] {X X' : Scheme.{u}} {p : X ⟶ Spec (.of k)}
+  {p' : X' ⟶ Spec (.of k')} {g : X' ⟶ X}
   (hg : g ≫ p = p' ≫ Spec.algebraMap k k') (ι : K →+* K')
   (hι : ι.comp (algebraMap k K) = (algebraMap k' K').comp (algebraMap k k'))
 
 /-- **The comparison of geometric fibres** `X'_K' ⟶ X_K` induced by a morphism `g : X' ⟶ X` over
-`Spec k' ⟶ Spec k` and an embedding `ι : K → K'` over `k → k'`. -/
+`Spec k' ⟶ Spec k` and a homomorphism `ι : K → K'` over `k → k'`, for instance an embedding of
+algebraic closures of fields `k` and `k'`. -/
 noncomputable def geometricMap : Limits.pullback p' (Spec.algebraMap k' K') ⟶
     Limits.pullback p (Spec.algebraMap k K) :=
   Limits.pullback.map _ _ _ _ g (Spec.map (CommRingCat.ofHom ι)) (Spec.algebraMap k k') hg.symm
@@ -66,12 +72,14 @@ theorem geometricMap_id (hg : 𝟙 X ≫ p = p ≫ Spec.algebraMap k k)
     geometricMap hg (RingHom.id K) hι = 𝟙 _ :=
   Limits.pullback.hom_ext (by simp) (by simp)
 
-/-- **Comparisons of geometric fibres compose**: for extensions `k''/k'/k` and embeddings
-`K → K' → K''`, the composite `X''_K'' ⟶ X'_K' ⟶ X_K` is the comparison for the composites of the
-morphisms and of the embeddings. -/
+/-- **Comparisons of geometric fibres compose**: for homomorphisms `k → k' → k''`, for
+instance extensions of fields, and `K → K' → K''`, the composite `X''_K'' ⟶ X'_K' ⟶ X_K` is the
+comparison for the composites of the morphisms of schemes and of the homomorphisms
+`K → K' → K''`. -/
 @[reassoc]
-theorem geometricMap_comp {k'' K'' : Type u} [Field k''] [Algebra k' k''] [Algebra k k'']
-    [Field K''] [Algebra k'' K''] {X'' : Scheme.{u}} {p'' : X'' ⟶ Spec (.of k'')} {g' : X'' ⟶ X'}
+theorem geometricMap_comp {k'' K'' : Type u} [CommRing k''] [Algebra k' k'']
+    [Algebra k k''] [CommRing K''] [Algebra k'' K''] {X'' : Scheme.{u}}
+    {p'' : X'' ⟶ Spec (.of k'')} {g' : X'' ⟶ X'}
     (hg' : g' ≫ p' = p'' ≫ Spec.algebraMap k' k'') (ι' : K' →+* K'')
     (hι' : ι'.comp (algebraMap k' K') = (algebraMap k'' K'').comp (algebraMap k' k''))
     (hg'' : (g' ≫ g) ≫ p = p'' ≫ Spec.algebraMap k k'')

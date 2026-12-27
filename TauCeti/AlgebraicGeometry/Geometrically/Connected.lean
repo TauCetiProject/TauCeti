@@ -105,9 +105,10 @@ instance connectedSpace_pullback_of_isIso {X Y S : Scheme.{u}} (f : X ⟶ S) (g 
     [ConnectedSpace Y] : ConnectedSpace ↥(pullback f g) :=
   (pullback.snd f g).homeomorph.symm.surjective.connectedSpace (Homeomorph.continuous _)
 
-/-- If `X' = X ×_k k'` and `ι : K → K'` is bijective, then `X'_K'` is connected if `X_K` is. -/
-theorem connectedSpace_pullback_of_isPullback {k k' K K' : Type u} [Field k] [Field k']
-    [Algebra k k'] [Field K] [Algebra k K] [Field K'] [Algebra k' K'] {X X' : Scheme.{u}}
+/-- If `X' = X ×_k k'` and `ι : K → K'` is bijective, then `X'_K'` is connected if `X_K` is. The
+main example is an extension `k'/k` of fields inside `K = K'`. -/
+theorem connectedSpace_pullback_of_isPullback {k k' K K' : Type u} [CommRing k] [CommRing k']
+    [Algebra k k'] [CommRing K] [Algebra k K] [CommRing K'] [Algebra k' K'] {X X' : Scheme.{u}}
     {p : X ⟶ Spec (.of k)} {p' : X' ⟶ Spec (.of k')} {g : X' ⟶ X} (ι : K →+* K')
     (hι : ι.comp (algebraMap k K) = (algebraMap k' K').comp (algebraMap k k'))
     (sq : IsPullback g p' p (Spec.algebraMap k k')) (hbij : Function.Bijective ι)
