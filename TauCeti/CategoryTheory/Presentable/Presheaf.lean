@@ -11,6 +11,7 @@ import Mathlib.CategoryTheory.Functor.KanExtension.DenseAtYoneda
 import Mathlib.CategoryTheory.Presentable.Limits
 import Mathlib.CategoryTheory.Presentable.Presheaf
 import Mathlib.Basic.Finite.Sigma
+import TauCeti.Data.Finite.Opposite
 
 /-!
 # Finite presheaves are finitely presentable
@@ -34,13 +35,11 @@ attribute [local instance] Cardinal.fact_isRegular_aleph0
 theorem isFinitelyPresentable_of_finite {C : Type u} [SmallCategory C] [FinCategory C]
     (P : Cᵒᵖ ⥤ Type (max w u)) [∀ X, Finite (P.obj X)] :
     IsFinitelyPresentable.{max w u} P := by
-  have : Finite Cᵒᵖ := .of_equiv C Opposite.equivToOpposite
   have : Finite P.Elements :=
     Finite.of_injective (β := Σ X, P.obj X) (fun x ↦ ⟨x.obj, x.val⟩) <| by
       rintro ⟨⟩ ⟨⟩ h
       cases h
       rfl
-  have : Finite P.Elementsᵒᵖ := .of_equiv P.Elements Opposite.equivToOpposite
   have (x y : P.Elementsᵒᵖ) : Finite (x ⟶ y) :=
     Finite.of_injective (fun f ↦ (Functor.Elements.π P).map f.unop) fun _ _ h ↦
       Quiver.Hom.unop_inj ((Functor.Elements.π P).map_injective h)
