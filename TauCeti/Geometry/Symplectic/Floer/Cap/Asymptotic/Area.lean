@@ -47,7 +47,8 @@ rectangles `[0, T] × [0, 1]` exhaust the half-cylinder
 
 Such an end has loops converging in `C¹` in the tangent bundle of `M`
 (`TauCeti.Floer.HasLoopLimit.of_partialDiffeomorph`), so the convergence is a case of
-`TauCeti.Floer.RawCap.tendsto_rectangleIntegral_of_hasLoopLimit`, which refers to no chart.
+`TauCeti.Floer.RawCap.tendsto_rectangleIntegral_area_sub_area_transportAlong_of_hasLoopLimit`,
+which refers to no chart.
 
 ## Main results
 
@@ -169,7 +170,7 @@ theorem RawCap.tendsto_rectangleIntegral_area_sub_area_transportAlong (hφ : IsS
     (h₀ : ∃ v, IsSmoothBasedCap I γ₀ v) (h₁ : ∃ v, IsSmoothBasedCap I γ₁ v) (D : RawCap γ₀) :
     Tendsto (fun T ↦ rectangleIntegral φ u (0, 0) (T, 1)) atTop
       (𝓝 (RawCap.area φ h₀ D - RawCap.area φ h₁ (RawCap.transportAlong F D))) :=
-  RawCap.tendsto_rectangleIntegral_of_hasLoopLimit hφ hdφ hu hup
+  RawCap.tendsto_rectangleIntegral_area_sub_area_transportAlong_of_hasLoopLimit hφ hdφ hu hup
     (.of_partialDiffeomorph (a := 0) (hu.of_le (by simp)).contMDiffOn hξ hξp hξΦ hsrc hconv)
     F hF h₀ h₁ D
 

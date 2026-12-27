@@ -73,7 +73,8 @@ such maps over moving members, locally uniformly in the parameter (the `_family`
   `TauCeti.Floer.image_realChart_associativityFlow`: in real coordinates the flow is an injective
   smooth map with positive Jacobian determinant carrying the sphere of the member `0` onto that of
   the member `τ`, so integrals over the two spheres are compared by the change of variables
-  formula.
+  formula, and smooth maps of the latter read through it are smooth maps of the former
+  (`TauCeti.Floer.contMDiffOn_comp_realChart_associativityFlow`).
 
 ## References
 
@@ -88,7 +89,7 @@ noncomputable section
 open Filter Set Topology
   TauCeti.ThricePuncturedSphere TauCeti.ThricePuncturedSphere.Puncture
 open TauCeti.Complex (realChart realChart_apply equivRealProdCLM_symm_realChart)
-open scoped Real
+open scoped Real Manifold
 
 namespace TauCeti.Floer
 
@@ -514,6 +515,19 @@ theorem image_realChart_associativityFlow (τ : ℝ) :
     exact hz
   · rw [realChart_apply, equivRealProdCLM_symm_realChart, associativityFlow_configurationFlow hL,
       ContinuousLinearEquiv.apply_symm_apply]
+
+/-- **A `C^n` map of the sphere of the member `τ`, read through the flow, is `C^n` on the sphere of
+the member `0`.** -/
+theorem contMDiffOn_comp_realChart_associativityFlow {E H M : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [TopologicalSpace M]
+    [ChartedSpace H M] {n : ℕ∞} (τ : ℝ) {u : ℝ × ℝ → M}
+    (hu : ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I n u {z : ℝ × ℝ | ∀ i, Complex.equivRealProdCLM.symm z ≠
+      associativityCenter (Real.exp (-(2 * π * L)) / 4) τ i}) :
+    ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I n (u ∘ realChart (associativityFlow L τ))
+      {z : ℝ × ℝ | ∀ i, Complex.equivRealProdCLM.symm z ≠
+        associativityCenter (Real.exp (-(2 * π * L)) / 4) 0 i} :=
+  hu.comp (contDiff_realChart_associativityFlow hL τ).contMDiff.contMDiffOn fun _ hw ↦
+    image_realChart_associativityFlow hL τ ▸ mem_image_of_mem _ hw
 
 /-- **The flow along the associativity path carries the truncations of the sphere of the member `0`
 onto those of the sphere of the member `τ`**, in real coordinates. -/

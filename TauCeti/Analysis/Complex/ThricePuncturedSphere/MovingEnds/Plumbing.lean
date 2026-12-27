@@ -20,16 +20,15 @@ three moving input ends, whose centers and scales are
 `TauCeti.ThricePuncturedSphere.puncturedSphereTruncation`. The middle circle of the neck cuts it
 into a part of `S` and the image under `ψ` of a part of `S'`
 (`TauCeti.ThricePuncturedSphere.Puncture.plumbedSphere_eq_union`), and this file shows that it cuts
-`Σ_R` into the corresponding parts of the truncations `S_R` and `S'_R`, once `R ≥ L / 2`
-(`TauCeti.ThricePuncturedSphere.Puncture.preimage_puncturedSphereTruncation_plumbed`). Integrals
-over the truncations of the plumbed sphere are computed on the two thrice-punctured spheres in this
-way.
+`Σ_R` into the corresponding parts of the truncations `S_R` and `S'_R`, once `R ≥ L / 2`: `Σ_R` is
+the truncated plumbed sphere `TauCeti.ThricePuncturedSphere.Puncture.plumbedTruncation q L R`
+(`TauCeti.ThricePuncturedSphere.Puncture.puncturedSphereTruncation_plumbed`). Integrals over the
+truncations of the plumbed sphere are computed on the two thrice-punctured spheres in this way.
 -/
 
 public section
 
 open Set Real
-open TauCeti.Complex (realChart realChart_apply equivRealProdCLM_symm_realChart)
 
 namespace TauCeti.ThricePuncturedSphere.Puncture
 
@@ -46,24 +45,21 @@ private theorem mem_truncation_iff_of_ne (hq : q ≠ inf) (hrq : r ≠ q) (hr : 
       endCenter_one, sub_zero] <;> tauto
 
 /-- The side of the middle circle on the receiving sphere. -/
-private theorem endSign_mul_re_endCoord_le_half_iff (hq : q ≠ inf) {w : ℂ}
-    (hw : w ∈ truncation R) : q.endSign * (q.endCoord w).re ≤ L / 2 ↔
-      Real.exp (-(π * L)) / 2 ≤ ‖w - q.endCenter‖ := by
-  rw [endSign_eq_one hq, one_mul,
-    re_endCoord_le_iff hq (ne_endCenter ((mem_truncation.1 hw).imp_right And.left) q)]
+private theorem re_endCoord_le_half_iff (hq : q ≠ inf) {w : ℂ} (hw : w ∈ truncation R) :
+    (q.endCoord w).re ≤ L / 2 ↔ Real.exp (-(π * L)) / 2 ≤ ‖w - q.endCenter‖ := by
+  rw [re_endCoord_le_iff hq (ne_endCenter ((mem_truncation.1 hw).imp_right And.left) q)]
   ring_nf
 
 /-- The side of the middle circle on the inserted sphere. -/
-private theorem endSign_inf_mul_re_endCoord_le_half_iff {w : ℂ} (hw : w ∈ truncation R) :
-    inf.endSign * (inf.endCoord w).re ≤ L / 2 ↔ ‖w‖ ≤ 2 * (Real.exp (-(π * L)))⁻¹ := by
+private theorem neg_half_le_re_endCoord_inf_iff {w : ℂ} (hw : w ∈ truncation R) :
+    -(L / 2) ≤ (inf.endCoord w).re ↔ ‖w‖ ≤ 2 * (Real.exp (-(π * L)))⁻¹ := by
   have h := norm_cylindricalEndLift_sub_endCenter inf (inf.endCoord w)
   rw [cylindricalEndLift_endCoord inf
     (ne_endCenter ((mem_truncation.1 hw).imp_right And.left) inf), endCenter_inf, sub_zero] at h
   have h2 : inf.endRadius (-(L / 2)) = 2 * (Real.exp (-(π * L)))⁻¹ := by
     rw [endRadius_def, endScale_inf, Complex.norm_ofNat, ← Real.exp_neg]
     ring_nf
-  rw [h, ← h2, endRadius_le_endRadius_iff, endSign_inf]
-  constructor <;> intro h <;> linarith
+  rw [h, ← h2, endRadius_le_endRadius_iff]
 
 /-- Membership in the truncation of the plumbed sphere, with twice the radius `m = exp (-πL)` of the
 middle circle. -/
@@ -82,10 +78,10 @@ private theorem mem_puncturedSphereTruncation_plumbed_iff (hq : q ≠ inf) (hr :
 
 /-- The plumbing map scales distances by `m² / 4`, for twice the radius `m = exp (-πL)` of the
 middle circle. -/
-private theorem norm_plumbingMap_sub_plumbingMap (hq : q ≠ inf) (v v' : ℂ) :
+private theorem norm_plumbingMap_sub_plumbingMap_of_ne_inf (hq : q ≠ inf) (v v' : ℂ) :
     ‖q.plumbingMap L v - q.plumbingMap L v'‖ = Real.exp (-(π * L)) ^ 2 / 4 * ‖v - v'‖ := by
-  rw [plumbingMap_apply, plumbingMap_apply, add_sub_add_left_eq_sub, ← mul_sub, norm_mul,
-    norm_plumbingFactor_eq_sq_div_of_ne_inf hq, show 2 * π * (L / 2) = π * L by ring]
+  rw [norm_plumbingMap_sub_plumbingMap, norm_plumbingFactor_eq_sq_div_of_ne_inf hq,
+    show 2 * π * (L / 2) = π * L by ring]
 
 /-- The part of the receiving sphere lies in the truncation of the plumbed sphere. -/
 private theorem mem_puncturedSphereTruncation_plumbed_of_le (hq : q ≠ inf) (hrq : r ≠ q)
@@ -102,7 +98,7 @@ private theorem mem_puncturedSphereTruncation_plumbed_of_le (hq : q ≠ inf) (hr
     have hsmall : Real.exp (-(π * L)) ^ 2 / 4 * Real.exp (-(2 * π * R)) / 2 ≤
         Real.exp (-(π * L)) ^ 2 / 8 := by nlinarith [sq_nonneg (Real.exp (-(π * L)))]
   · linarith
-  · have h1 := norm_plumbingMap_sub_plumbingMap (L := L) hq 1 0
+  · have h1 := norm_plumbingMap_sub_plumbingMap_of_ne_inf (L := L) hq 1 0
     rw [plumbingMap_zero, sub_zero, norm_one, mul_one] at h1
     have := norm_sub_le_norm_sub_add_norm_sub w (q.plumbingMap L 1) q.endCenter
     linarith
@@ -119,24 +115,23 @@ private theorem plumbingMap_mem_puncturedSphereTruncation_plumbed (hq : q ≠ in
   have hm₁ : Real.exp (-(π * L)) ≤ 1 := Real.exp_le_one_iff.2 (by nlinarith [Real.pi_pos])
   have he₁ : Real.exp (-(2 * π * R)) ≤ 1 := Real.exp_le_one_iff.2 (by nlinarith [Real.pi_pos])
   have hE₁ : 1 ≤ Real.exp (2 * π * R) := Real.one_le_exp (by nlinarith [Real.pi_pos])
-  have hψ := norm_plumbingMap_sub_plumbingMap (L := L) hq v 0
+  have hψ := norm_plumbingMap_sub_plumbingMap_of_ne_inf (L := L) hq v 0
   rw [plumbingMap_zero, sub_zero] at hψ
   -- The image lies in the disc of the middle circle.
   have hle : Real.exp (-(π * L)) ^ 2 / 4 * ‖v‖ ≤ Real.exp (-(π * L)) / 2 := by
     refine (mul_le_mul_of_nonneg_left h (by positivity)).trans_eq ?_
     field_simp
     ring
-  have hqr : ‖q.endCenter - r.endCenter‖ = 1 ∧ ‖q.endCenter‖ ≤ 1 := by
-    rcases eq_zero_and_eq_one_or_eq_one_and_eq_zero hq hrq hr with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ <;> simp
   have hc := norm_sub_le_norm_sub_add_norm_sub q.endCenter (q.plumbingMap L v) r.endCenter
-  rw [norm_sub_rev q.endCenter (q.plumbingMap L v), hψ, hqr.1] at hc
+  rw [norm_sub_rev q.endCenter (q.plumbingMap L v), hψ, norm_endCenter_sub_endCenter hq hr hrq]
+    at hc
   have hn := norm_add_le (q.plumbingMap L v - q.endCenter) q.endCenter
   rw [sub_add_cancel, hψ] at hn
   refine (mem_puncturedSphereTruncation_plumbed_iff hq hr).2
-    ⟨?_, ?_, by linarith, by linarith [hqr.2]⟩
+    ⟨?_, ?_, by linarith, by linarith [norm_endCenter_le_one q]⟩
   · rw [hψ, mul_div_assoc]
     gcongr
-  · rw [norm_plumbingMap_sub_plumbingMap hq, mul_div_assoc]
+  · rw [norm_plumbingMap_sub_plumbingMap_of_ne_inf hq, mul_div_assoc]
     gcongr
 
 /-- A point of the truncation of the plumbed sphere inside the middle circle is the image of a point
@@ -147,13 +142,11 @@ private theorem exists_plumbingMap_eq_of_mem_puncturedSphereTruncation_plumbed (
     (h : ‖w - q.endCenter‖ < Real.exp (-(π * L)) / 2) :
     ∃ v ∈ truncation R, ‖v‖ ≤ 2 * (Real.exp (-(π * L)))⁻¹ ∧ q.plumbingMap L v = w := by
   obtain ⟨h₀, h₁, -, -⟩ := (mem_puncturedSphereTruncation_plumbed_iff hq hr).1 hw
-  obtain ⟨v, rfl⟩ : ∃ v, q.plumbingMap L v = w :=
-    ⟨(w - q.endCenter) / q.plumbingFactor L, by
-      rw [plumbingMap_apply, mul_div_cancel₀ _ (q.plumbingFactor_ne_zero L), add_sub_cancel]⟩
-  have hψ := norm_plumbingMap_sub_plumbingMap (L := L) hq v 0
+  obtain ⟨v, rfl⟩ : ∃ v, q.plumbingMap L v = w := ⟨_, plumbingMap_sub_endCenter_div q L w⟩
+  have hψ := norm_plumbingMap_sub_plumbingMap_of_ne_inf (L := L) hq v 0
   rw [plumbingMap_zero, sub_zero] at hψ
   rw [hψ] at h h₀
-  rw [norm_plumbingMap_sub_plumbingMap hq] at h₁
+  rw [norm_plumbingMap_sub_plumbingMap_of_ne_inf hq] at h₁
   have hm : 0 < Real.exp (-(π * L)) ^ 2 / 4 := by positivity
   have hv : ‖v‖ ≤ 2 * (Real.exp (-(π * L)))⁻¹ := by
     refine le_of_mul_le_mul_left (h.le.trans_eq ?_) hm
@@ -169,42 +162,33 @@ private theorem exists_plumbingMap_eq_of_mem_puncturedSphereTruncation_plumbed (
     gcongr
     nlinarith [Real.pi_pos]
 
-/-- **The truncations of a plumbed sphere are cut by the middle circle of the neck into parts of
-truncations of the two thrice-punctured spheres.** For a neck length `L ≥ 0` and `R ≥ L / 2`, the
-truncation `Σ_R` of the plumbed sphere is the part of the truncation `S_R` of the receiving sphere
-up to the height `L / 2` of its end `q`, together with the image under the plumbing map of the part
-of the truncation `S'_R` of the inserted sphere up to the height `L / 2` of its output end. -/
-theorem preimage_puncturedSphereTruncation_plumbed (hq : q ≠ inf) (hrq : r ≠ q) (hr : r ≠ inf)
+/-- **The truncations of a plumbed sphere are the truncated plumbed spheres.** For a neck length
+`L ≥ 0` and `R ≥ L / 2`, the truncation `Σ_R` of the plumbed sphere, as a sphere with three moving
+input ends, is the truncated plumbed sphere: the part of the truncation `S_R` of the receiving
+sphere up to the height `L / 2` of its end `q`, together with the image under the plumbing map of
+the part of the truncation `S'_R` of the inserted sphere up to the height `L / 2` of its output
+end. -/
+theorem puncturedSphereTruncation_plumbed (hq : q ≠ inf) (hrq : r ≠ q) (hr : r ≠ inf)
     (hL : 0 ≤ L) (hR : L / 2 ≤ R) :
-    Complex.equivRealProdCLM.symm ⁻¹'
-        puncturedSphereTruncation (q.plumbedCenters r L) (q.plumbedScales r L) R =
-      (Complex.equivRealProdCLM.symm ⁻¹' truncation R ∩
-          {z | q.endSign * (q.endCoord (Complex.equivRealProdCLM.symm z)).re ≤ L / 2}) ∪
-        realChart (q.plumbingMap L) '' (Complex.equivRealProdCLM.symm ⁻¹' truncation R ∩
-          {z | inf.endSign * (inf.endCoord (Complex.equivRealProdCLM.symm z)).re ≤ L / 2}) := by
-  ext z
-  simp only [mem_preimage, mem_union, mem_inter_iff, mem_image, mem_ofPred_eq]
+    puncturedSphereTruncation (q.plumbedCenters r L) (q.plumbedScales r L) R =
+      q.plumbedTruncation L R := by
+  ext w
+  rw [mem_plumbedTruncation_iff]
   constructor
-  · intro hz
-    rcases le_or_gt (Real.exp (-(π * L)) / 2) ‖Complex.equivRealProdCLM.symm z - q.endCenter‖
-      with h | h
-    · obtain ⟨-, -, h₂, h₃⟩ := (mem_puncturedSphereTruncation_plumbed_iff hq hr).1 hz
+  · intro hw
+    rcases le_or_gt (Real.exp (-(π * L)) / 2) ‖w - q.endCenter‖ with h | h
+    · obtain ⟨-, -, h₂, h₃⟩ := (mem_puncturedSphereTruncation_plumbed_iff hq hr).1 hw
       have hem : Real.exp (-(2 * π * R)) ≤ Real.exp (-(π * L)) :=
         Real.exp_le_exp.2 (by nlinarith [Real.pi_pos])
       have hT := (mem_truncation_iff_of_ne hq hrq hr).2 ⟨by linarith, h₂, h₃⟩
-      exact Or.inl ⟨hT, (endSign_mul_re_endCoord_le_half_iff hq hT).2 h⟩
+      exact Or.inl ⟨hT, (re_endCoord_le_half_iff hq hT).2 h⟩
     · obtain ⟨v, hv, hvm, hvz⟩ :=
-        exists_plumbingMap_eq_of_mem_puncturedSphereTruncation_plumbed hq hr hR hz h
-      refine Or.inr ⟨Complex.equivRealProdCLM v, ?_, ?_⟩
-      · rw [ContinuousLinearEquiv.symm_apply_apply]
-        exact ⟨hv, (endSign_inf_mul_re_endCoord_le_half_iff hv).2 hvm⟩
-      · rw [realChart_apply, ContinuousLinearEquiv.symm_apply_apply, hvz,
-          ContinuousLinearEquiv.apply_symm_apply]
-  · rintro (⟨hz, h⟩ | ⟨z, ⟨hz, h⟩, rfl⟩)
-    · exact mem_puncturedSphereTruncation_plumbed_of_le hq hrq hr hL hR hz
-        ((endSign_mul_re_endCoord_le_half_iff hq hz).1 h)
-    · rw [equivRealProdCLM_symm_realChart]
-      exact plumbingMap_mem_puncturedSphereTruncation_plumbed hq hrq hr hL hR hz
-        ((endSign_inf_mul_re_endCoord_le_half_iff hz).1 h)
+        exists_plumbingMap_eq_of_mem_puncturedSphereTruncation_plumbed hq hr hR hw h
+      exact Or.inr ⟨v, hv, (neg_half_le_re_endCoord_inf_iff hv).2 hvm, hvz⟩
+  · rintro (⟨hw, h⟩ | ⟨v, hv, h, rfl⟩)
+    · exact mem_puncturedSphereTruncation_plumbed_of_le hq hrq hr hL hR hw
+        ((re_endCoord_le_half_iff hq hw).1 h)
+    · exact plumbingMap_mem_puncturedSphereTruncation_plumbed hq hrq hr hL hR hv
+        ((neg_half_le_re_endCoord_inf_iff hv).1 h)
 
 end TauCeti.ThricePuncturedSphere.Puncture

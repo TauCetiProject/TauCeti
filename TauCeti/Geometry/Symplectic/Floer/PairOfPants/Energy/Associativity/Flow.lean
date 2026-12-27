@@ -115,17 +115,6 @@ private theorem realChart_associativityFlow_mem {w : ℝ × ℝ}
       associativityCenter (Real.exp (-(2 * π * L)) / 4) τ i} :=
   image_realChart_associativityFlow hL τ ▸ mem_image_of_mem _ hw
 
-/-- **A `C^n` map of the sphere of the member `τ`, read through the flow, is `C^n` on the sphere of
-the member `0`.** -/
-theorem contMDiffOn_comp_realChart_associativityFlow {n : ℕ∞}
-    (hu : ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I n u {z : ℝ × ℝ | ∀ i, Complex.equivRealProdCLM.symm z ≠
-      associativityCenter (Real.exp (-(2 * π * L)) / 4) τ i}) :
-    ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I n (u ∘ realChart (associativityFlow L τ))
-      {z : ℝ × ℝ | ∀ i, Complex.equivRealProdCLM.symm z ≠
-        associativityCenter (Real.exp (-(2 * π * L)) / 4) 0 i} :=
-  hu.comp (contDiff_realChart_associativityFlow hL τ).contMDiff.contMDiffOn
-    fun _ hw ↦ realChart_associativityFlow_mem hL τ hw
-
 include hu
 
 /-- A map `C¹` on the open sphere of the member `τ` is differentiable at the image under the flow

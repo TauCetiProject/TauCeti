@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Symplectic.Floer.Cap.EndArea
 import Mathlib.Analysis.Calculus.Deriv.Prod
 import TauCeti.Analysis.SpecialFunctions.Sigmoid
 import TauCeti.Geometry.Manifold.DifferentialForm.Integration.Cylinder.Reflection
+import TauCeti.Geometry.Manifold.MFDeriv.Curve.Lift
 
 /-!
 # Ends whose loops converge in `C¹`
@@ -26,9 +27,10 @@ beyond some height (`TauCeti.Floer.HasLoopLimit.of_forall_lt`), whatever the loo
 second kind arise by cutting a map of a surface along a circle.
 
 It suffices for the area law of caps
-(`TauCeti.Floer.RawCap.tendsto_rectangleIntegral_of_hasLoopLimit`): for a closed two-form `φ`, the
-integrals of `v^* φ` over `[0, T] × [0, 1]` converge, as `T → ∞`, to the change of area of a cap
-of the loop at height `0` lifted along the end to a cap of the limit loop. This is the law
+(`TauCeti.Floer.RawCap.tendsto_rectangleIntegral_area_sub_area_transportAlong_of_hasLoopLimit`):
+for a closed two-form `φ`, the integrals of `v^* φ` over `[0, T] × [0, 1]` converge, as `T → ∞`,
+to the change of area of a cap of the loop at height `0` lifted along the end to a cap of the limit
+loop. This is the law
 `TauCeti.Floer.RawCap.tendsto_rectangleIntegral_atBot_transportAlong_asymptoticLoopHomotopy` for
 ends at `-∞`, applied to the end with its height reversed.
 
@@ -42,8 +44,8 @@ ends at `-∞`, applied to the end with its height reversed.
   chart implies `C¹` convergence of the loops.
 * `TauCeti.Floer.HasLoopLimit.of_forall_lt`: the loops of an end constant at large heights
   converge.
-* `TauCeti.Floer.RawCap.tendsto_rectangleIntegral_of_hasLoopLimit`: the area law of caps along an
-  end whose loops converge in `C¹`.
+* `TauCeti.Floer.RawCap.tendsto_rectangleIntegral_area_sub_area_transportAlong_of_hasLoopLimit`:
+  the area law of caps along an end whose loops converge in `C¹`.
 
 ## References
 
@@ -112,12 +114,9 @@ theorem of_forall_lt {a : ℝ} (hg : ContMDiff 𝓘(ℝ) I ∞ g) (hgp : Periodi
   contMDiff := hg
   periodic := hgp
   tendsto_curveVelocity t := by
-    have hc : Continuous fun t ↦ (⟨g t, Manifold.curveVelocity I g t⟩ : TangentBundle I M) := by
-      have h := (hg.continuous_tangentMap (by simp)).comp
-        (f := fun t : ℝ ↦ (⟨t, (1 : ℝ)⟩ : TangentBundle 𝓘(ℝ) ℝ))
-        ((tangentBundleModelSpaceHomeomorph 𝓘(ℝ)).symm.continuous.comp
-          (continuous_id.prodMk continuous_const))
-      simpa only [Function.comp_def, tangentMap, ← Manifold.curveVelocity_apply] using h
+    have hc : Continuous fun t ↦ (⟨g t, Manifold.curveVelocity I g t⟩ : TangentBundle I M) :=
+      (hg.of_le (by simp)).continuous_curveVelocityLift.congr
+        (Manifold.curveVelocityLift_apply g)
     refine ((hc.tendsto t).comp tendsto_snd).congr' ?_
     filter_upwards [(eventually_gt_atTop a).prod_inl (𝓝 t)] with p hp
     have e : (fun t ↦ v (p.1, t)) = g := funext fun t ↦ hv _ t hp
@@ -176,14 +175,20 @@ theorem of_partialDiffeomorph {Φ : PartialDiffeomorph I 𝓘(ℝ, V) M V ∞} {
     have hlim := hT.tendsto.comp
       (((tangentBundleModelSpaceHomeomorph 𝓘(ℝ, V)).symm.continuous.tendsto _).comp
         (h₁'.prodMk_nhds h₂'))
-    have hvel {γ : ℝ → V} {t : ℝ} {e : V} (hγ : HasDerivAt γ e t) (h : γ t ∈ Φ.target) :
-        Manifold.curveVelocity I (Φ.symm ∘ γ) t = mfderiv 𝓘(ℝ, V) I Φ.symm (γ t) e := by
-      rw [Manifold.curveVelocity_map ((Φ.symm.contMDiffOn.contMDiffAt
-        (Φ.open_target.mem_nhds h)).mdifferentiableAt (by simp))
-        hγ.differentiableAt.mdifferentiableAt, Manifold.curveVelocity_eq_deriv]
-      exact congrArg _ hγ.deriv
+    have hΦd (x : V) (h : x ∈ Φ.target) : MDifferentiableAt 𝓘(ℝ, V) I Φ.symm x :=
+      (Φ.symm.contMDiffOn.contMDiffAt (Φ.open_target.mem_nhds h)).mdifferentiableAt (by simp)
+    -- The tangent map of `Φ⁻¹` at a point of the model tangent bundle `V × V`.
+    have hT' (x e : V) : tangentMap 𝓘(ℝ, V) I Φ.symm
+        ((tangentBundleModelSpaceHomeomorph 𝓘(ℝ, V)).symm (x, e)) =
+          ⟨Φ.symm x, mfderiv 𝓘(ℝ, V) I Φ.symm x e⟩ := by
+      simp only [tangentMap, tangentBundleModelSpaceHomeomorph_coe_symm,
+        Bundle.TotalSpace.toProd_symm_apply_snd]
+      -- The base point of `(TotalSpace.toProd V V).symm (x, e)` is `x` by definition.
+      rfl
+    simp only [Function.comp_def, hT'] at hlim
     convert hlim.congr' ?_ using 2
-    · exact congrArg _ (hvel (hξ.differentiable (by simp) t).hasDerivAt (hξΦ t))
+    · exact congrArg (Bundle.TotalSpace.mk _) ((hΦd _ (hξΦ t)).curveVelocity_comp_mfderiv
+        (hξ.differentiable (by simp) t).hasDerivAt)
     · obtain ⟨b, hb⟩ := eventually_atTop.1 hsrc
       filter_upwards [(eventually_gt_atTop (max a b)).prod_inl (𝓝 t)] with p hp
       have hO : {z : ℝ × ℝ | a < z.1} ∈ 𝓝 p :=
@@ -199,9 +204,9 @@ theorem of_partialDiffeomorph {Φ : PartialDiffeomorph I 𝓘(ℝ, V) M V ∞} {
         funext fun t ↦ (Φ.left_inv (hs t)).symm
       have e' := congrArg (fun f : ℝ → M ↦
         (⟨f p.2, Manifold.curveVelocity I f p.2⟩ : TangentBundle I M)) e
-      refine Eq.trans ?_ e'.symm
-      refine (congrArg (Bundle.TotalSpace.mk _) ?_).symm
-      exact hvel hd' (Φ.mapsTo (hs p.2))
+      rw [e']
+      exact congrArg (Bundle.TotalSpace.mk _)
+        ((hΦd _ (Φ.mapsTo (hs p.2))).curveVelocity_comp_mfderiv hd').symm
 
 end HasLoopLimit
 
@@ -238,9 +243,10 @@ the height grows, to a smooth loop. Let `G` be the free homotopy of loops traced
 height `0` on, from a loop `γ₀` to the limit `γ₁`. For a raw cap `D` of `γ₀`, the integrals of `φ`
 over `u` on `[0, T] × [0, 1]` converge as `T → ∞`, to the area of `D` minus that of `D` lifted
 along `G`. The limit loop need not lie in a chart, and `u^* φ` need not be integrable. -/
-theorem RawCap.tendsto_rectangleIntegral_of_hasLoopLimit {F : Type*} [NormedAddCommGroup F]
-    [NormedSpace ℝ F] [FiniteDimensional ℝ E] [I.Boundaryless] [IsManifold I ∞ M] [CompactSpace M]
-    [T2Space M] {φ : RoughForm I M F 2} (hφ : IsSmoothForm I 1 φ) (hdφ : mextDeriv φ = 0)
+theorem RawCap.tendsto_rectangleIntegral_area_sub_area_transportAlong_of_hasLoopLimit {F : Type*}
+    [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ E] [I.Boundaryless]
+    [IsManifold I ∞ M] [CompactSpace M] [T2Space M] {φ : RoughForm I M F 2}
+    (hφ : IsSmoothForm I 1 φ) (hdφ : mextDeriv φ = 0)
     {u : ℝ × ℝ → M} (hu : ContMDiff 𝓘(ℝ, ℝ × ℝ) I ∞ u) (hup : ∀ z : ℝ × ℝ, u (z.1, z.2 + 1) = u z)
     {g : ℝ → M} (hg : HasLoopLimit I u g) {x y : M} {γ₀ : Ω M x} {γ₁ : Ω M y}
     (G : ContinuousMap.HomotopyWith γ₀.toContinuousMap γ₁.toContinuousMap fun g ↦ g 0 = g 1)
@@ -296,7 +302,9 @@ theorem RawCap.tendsto_rectangleIntegral_of_hasLoopLimit {F : Type*} [NormedAddC
   refine key'.congr fun T ↦ ?_
   have h := rectangleIntegral_comp_prodMap_neg_id φ (hu.mdifferentiable (by simp)) (-T, 0) (0, 1)
   simp only [neg_zero, neg_neg] at h
-  rw [rectangleIntegral_symm_fst φ u T, ← h]
-  rfl
+  have hw' : w = u ∘ Prod.map Neg.neg id := by
+    funext ⟨s, t⟩
+    simp only [hw, Function.comp_apply, Prod.map_apply, id_eq]
+  rw [rectangleIntegral_symm_fst φ u T, ← h, hw', Function.comp_apply]
 
 end TauCeti.Floer

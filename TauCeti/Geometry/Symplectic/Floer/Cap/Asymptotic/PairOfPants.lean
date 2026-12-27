@@ -55,7 +55,8 @@ height by a function which pauses at each junction, where the cylinder is consta
 makes it smooth; the reparametrization deforms the cylinder continuously with fixed asymptotic
 loops, so the lifted cap does not change
 (`TauCeti.Floer.RawCap.exists_transportAlong_eq_of_continuous`). The law for convergent ends
-(`TauCeti.Floer.RawCap.tendsto_rectangleIntegral_of_hasLoopLimit`) applies to the smooth cylinder.
+(`TauCeti.Floer.RawCap.tendsto_rectangleIntegral_area_sub_area_transportAlong_of_hasLoopLimit`)
+applies to the smooth cylinder.
 Its integral splits into that over the core chart, which is minus the integral of `u^* φ` over `S₀`
 (`TauCeti.Floer.rectangleIntegral_comp_pairOfPantsCoreChart`), that over the output cylinder, which
 vanishes since the output cylinder runs in a circle
@@ -381,7 +382,7 @@ private theorem contMDiff_comp_endClampChart_comp_neg {n : ℕ∞}
   (contMDiff_comp_endClampChart hu .inf).comp (contDiff_neg.prodMap contDiff_id).contMDiff
 
 /-- The input end `q` of a `C¹` map of the pair of pants is `C¹` at the heights `s > 0`. -/
-private theorem contMDiffOn_comp_endChart_pos
+theorem contMDiffOn_comp_endChart_pos
     (hu : ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 1 u thricePuncturedSphereReal) {q : Puncture}
     (hq : q ≠ .inf) : ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 1 (u ∘ endChart q) {z | 0 < z.1} :=
   hu.comp (contDiff_endChart q 1).contMDiff.contMDiffOn fun z hz ↦
@@ -389,7 +390,7 @@ private theorem contMDiffOn_comp_endChart_pos
 
 /-- The output end of a `C¹` map of the pair of pants, read with the height `s` growing towards the
 puncture, is `C¹` at the heights `s > 0`. -/
-private theorem contMDiffOn_comp_endChart_inf_neg
+theorem contMDiffOn_comp_endChart_inf_neg
     (hu : ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 1 u thricePuncturedSphereReal) :
     ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 1 (fun z : ℝ × ℝ ↦ u (endChart .inf (-z.1, z.2))) {z | 0 < z.1} :=
   hu.comp ((contDiff_endChart .inf 1).comp
@@ -601,8 +602,8 @@ theorem RawCap.tendsto_rectangleIntegral_pairOfPantsOutputHomotopy_of_hasLoopLim
   have hgW : HasLoopLimit I (sweepMap u) g :=
     (hg.comp_add_left (-(7 / 2))).congr (a := 9 / 2) fun s t hs ↦ by
       rw [sweepMap_of_ge_nine_halves hs.le, ← sub_eq_add_neg]
-  have hlim := RawCap.tendsto_rectangleIntegral_of_hasLoopLimit hφ hdφ
-    (contMDiff_sweepMap (n := ⊤) hu) (fun z ↦ sweepMap_apply_add_one z) hgW G
+  have hlim := RawCap.tendsto_rectangleIntegral_area_sub_area_transportAlong_of_hasLoopLimit
+    hφ hdφ (contMDiff_sweepMap (n := ⊤) hu) (fun z ↦ sweepMap_apply_add_one z) hgW G
     (fun r t hr ↦ by rw [hG r t hr, sweepMap_max_zero]) h₀₁ h
     (RawCap.pantsGlue (inv (Path.collaredTransHom _ _)) D₀ D₁)
   rw [← e, RawCap.area_pantsGlue_inv_collaredTransHom hφ hdφ h₀₁ h₀ h₁] at hlim
@@ -721,7 +722,7 @@ theorem RawCap.tendsto_rectangleIntegral_pairOfPantsInputHomotopy_of_hasLoopLimi
   have hgv : HasLoopLimit I (u ∘ endClampChart q) g := hg.congr (a := 0) fun s t hs ↦ by
     rw [Function.comp_apply, Function.comp_apply,
       endClampChart_of_ne_inf_of_nonneg hq (z := (s, t)) hs.le]
-  have e := RawCap.tendsto_rectangleIntegral_of_hasLoopLimit hφ hdφ
+  have e := RawCap.tendsto_rectangleIntegral_area_sub_area_transportAlong_of_hasLoopLimit hφ hdφ
     (contMDiff_comp_endClampChart hu q)
     (fun z ↦ by rw [Function.comp_apply, Function.comp_apply, endClampChart_add_one]) hgv
     (pairOfPantsInputHomotopy hu.continuousOn hq hγ).symm

@@ -166,19 +166,19 @@ theorem finite_range_pantsGlue_comp_exchangeMap_of_floer (hω : ω.IsNondegenera
     hω.exists_forall_norm_setIntegral_comp_exchangeMap_le_of_floer
       (φ.val.isSmoothForm.of_le (by simp)) ((mem_closedForms I _).mp φ.property) hC hC₀₁ hH hHs hJ
       hJt hJe hJe' hiso E₀
-  refine SphericalCapClass.finite_range_pantsGlue_of_forall_norm_setIntegral_le (V := V)
-    (fun i ↦ contMDiffOn_comp_exchangeMap (habs i) (hu i)) _ _ _ (fun i q ↦ ?_) hc₀ hc₁ h B
+  have hu' (i : ι) := contMDiffOn_comp_exchangeMap (habs i) (hu i)
+  refine SphericalCapClass.finite_range_pantsGlue_of_forall_norm_setIntegral_le hu' _ _ _
+    (fun i q hq ↦ ?_) (fun i ↦ ?_) hc₀ hc₁ h B
     (fun φ i ↦ hB φ (c i) (hc i) ((hu i).of_le (by simp)) (hfloer i) (hE i)) κ₀ κ₁
   -- The recentred solutions converge in `C¹` along the ends of `S`.
-  rcases eq_or_ne q .inf with rfl | hq
-  · obtain ⟨Φ, ξ, hξ, hp, ht, hs, hv⟩ := hend' i
-    simp only [Puncture.endSign_inf, neg_one_mul]
-    exact ⟨Φ, ξ, hξ, hp, ht, eventually_forall_comp_exchangeMap_endChart_inf_mem hs,
-      fun ε hε ↦ eventually_forall_comp_exchangeMap_endChart_inf_le Φ (hv ε hε)⟩
   · obtain ⟨Φ, ξ, hξ, hp, ht, hs, hv⟩ := hend i q hq
-    simp only [Puncture.endSign_eq_one hq, one_mul, Prod.mk.eta]
-    exact ⟨Φ, ξ, hξ, hp, ht, eventually_forall_comp_exchangeMap_endChart_mem hq hs,
+    exact ⟨_, .of_partialDiffeomorph (contMDiffOn_comp_endChart_pos ((hu' i).of_le (by simp)) hq)
+      hξ hp ht (eventually_forall_comp_exchangeMap_endChart_mem hq hs)
       fun ε hε ↦ eventually_forall_comp_exchangeMap_endChart_le hq Φ (hv ε hε)⟩
+  · obtain ⟨Φ, ξ, hξ, hp, ht, hs, hv⟩ := hend' i
+    exact ⟨_, .of_partialDiffeomorph (contMDiffOn_comp_endChart_inf_neg ((hu' i).of_le (by simp)))
+      hξ hp ht (eventually_forall_comp_exchangeMap_endChart_inf_mem hs)
+      fun ε hε ↦ eventually_forall_comp_exchangeMap_endChart_inf_le Φ (hv ε hε)⟩
 
 /-- **Finitely many classes of the input-exchange family below every area level.** Let `ω` be a
 closed nondegenerate two-form on a closed manifold `M`, and `a` a homomorphism on `H₂(M; ℤ)` which

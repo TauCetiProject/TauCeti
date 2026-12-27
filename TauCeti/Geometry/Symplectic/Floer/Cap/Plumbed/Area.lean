@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Symplectic.Floer.Cap.Asymptotic.PairOfPants
 public import TauCeti.Geometry.Symplectic.Floer.Cap.Plumbed.Sphere.Basic
 import TauCeti.Geometry.Manifold.DifferentialForm.Integration.Reparametrization
 import TauCeti.Geometry.Symplectic.Floer.Cap.Asymptotic.Area
+import TauCeti.Geometry.Symplectic.Floer.Cap.Plumbed.Sphere.Halves
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Annulus
 
 /-!
@@ -52,7 +53,9 @@ relative to these cap classes to its energy.
   `[L/2, L] × [0, 1]`
   (`TauCeti.Floer.integrableOn_and_setIntegral_comp_endChart_inf_plumbedInsertedMap`).
 * **The halves away from the neck.** The clamps move only points near the middle circle, so the
-  other ends and the cores of the halves are those of `u` and of `u ∘ ψ`.
+  other ends and the cores of the halves are those of `u` and of `u ∘ ψ`
+  (`TauCeti.Floer.plumbedReceivingMap_eventuallyEq`,
+  `TauCeti.Floer.plumbedInsertedMap_eventuallyEq`).
 * **The glued cap.** Gluing caps along the seamed four-holed sphere of `u` is gluing them along the
   inserted half into a cap class of the neck loop and gluing that along the receiving half
   (`TauCeti.Floer.SphericalCapClass.glue₃_plumbedSphereHomLeft`), and the area of each gluing is
@@ -238,50 +241,6 @@ theorem rectangleIntegral_neck_add (hφ : IsSmoothForm I 0 φ) (hq : q ≠ inf) 
 end NeckArea
 
 
-/-! ### The two halves away from the neck -/
-
-section Away
-
-variable {M : Type*} {q : Puncture} {L : ℝ} {u : ℝ × ℝ → M} {z : ℝ × ℝ}
-
-/-- **Off the end `q` of the receiving pair of pants the receiving half is `u`**, also near every
-point there. -/
-theorem plumbedReceivingMap_eventuallyEq (hq : q ≠ inf) (hL : 2 < L)
-    (hz : z ∈ thricePuncturedSphereReal) (h : (positiveEndCoord q z).1 ≤ 0) :
-    plumbedReceivingMap q L u =ᶠ[𝓝 z] u := by
-  have hc := ne_endCenter (mem_thricePuncturedSphereReal_iff.1 hz) q
-  rw [fst_positiveEndCoord, endSign_eq_one hq, one_mul] at h
-  have hO : q.endRadius (L / 2 - 1) < ‖Complex.equivRealProdCLM.symm z - q.endCenter‖ := by
-    rw [← q.cylindricalEndLift_endCoord hc, norm_cylindricalEndLift_sub_endCenter]
-    exact (q.endRadius_lt_endRadius_iff).2 (by linarith)
-  filter_upwards [(isOpen_lt continuous_const (by fun_prop :
-    Continuous fun z : ℝ × ℝ ↦ ‖Complex.equivRealProdCLM.symm z - q.endCenter‖)).mem_nhds hO]
-    with y hy using plumbedReceivingMap_eq_of_le (le_of_lt hy)
-
-/-- **Off the output end of the inserted pair of pants the inserted half is `u ∘ ψ`**, also near
-every point there. -/
-theorem plumbedInsertedMap_eventuallyEq (hq : q ≠ inf) (hL : 2 < L)
-    (hz : z ∈ thricePuncturedSphereReal) (h : (positiveEndCoord inf z).1 ≤ 0) :
-    plumbedInsertedMap q L u =ᶠ[𝓝 z] u ∘ realChart (q.plumbingMap L) := by
-  have hc := ne_endCenter (mem_thricePuncturedSphereReal_iff.1 hz) inf
-  rw [fst_positiveEndCoord, endSign_inf, neg_one_mul] at h
-  -- These points lie in the disc `‖w‖ ≤ 2`, which the plumbing map carries well inside the middle
-  -- circle of the neck.
-  have hw : ‖Complex.equivRealProdCLM.symm z‖ ≤ 2 := by
-    have := (inf.endRadius_le_endRadius_iff (x := (inf.endCoord _).re) (y := 0)).2 (by linarith)
-    rw [← inf.cylindricalEndLift_endCoord hc, ← sub_zero (inf.cylindricalEndLift _),
-      ← endCenter_inf, norm_cylindricalEndLift_sub_endCenter]
-    simpa [endRadius_def] using this
-  have hcont : Continuous fun z : ℝ × ℝ ↦
-      ‖q.plumbingMap L (Complex.equivRealProdCLM.symm z) - q.endCenter‖ :=
-    continuous_norm.comp (((q.contDiff_plumbingMap L (n := 0)).continuous.comp
-      Complex.equivRealProdCLM.symm.continuous).sub continuous_const)
-  filter_upwards [(isOpen_lt hcont continuous_const).mem_nhds
-    (norm_plumbingMap_sub_endCenter_lt hq hL hw)] with y hy
-    using plumbedInsertedMap_eq_of_le (le_of_lt hy)
-
-end Away
-
 /-! ### The area of the glued cap classes -/
 
 section Neck
@@ -291,16 +250,6 @@ variable {E H M V : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [Topologic
   [NormedAddCommGroup V] [NormedSpace ℝ V] {q : Puncture} {L : ℝ} {u : ℝ × ℝ → M}
   {Φ : PartialDiffeomorph I 𝓘(ℝ, V) M V ((⊤ : ℕ∞) : WithTop ℕ∞)}
 
-/-- The loop of a smooth map of the plumbed sphere along the middle circle of its neck is
-smooth. -/
-theorem contMDiff_neckLoop (hq : q ≠ inf) (hL : 0 < L)
-    (hu : ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I ((⊤ : ℕ∞) : WithTop ℕ∞) u
-      {z : ℝ × ℝ | (Complex.equivRealProdCLM.symm z ≠ 0 ∧ Complex.equivRealProdCLM.symm z ≠ 1) ∧
-        Complex.equivRealProdCLM.symm z ≠ q.plumbingMap L 1}) :
-    ContMDiff 𝓘(ℝ) I ((⊤ : ℕ∞) : WithTop ℕ∞) fun t ↦ u (endChart q (L / 2, t)) :=
-  hu.comp_contMDiff ((contDiff_endChart q _).comp (contDiff_const.prodMk contDiff_id)).contMDiff
-    fun t ↦ endChart_mem_plumbedSphere hq hL ⟨by linarith, by linarith⟩ t
-
 /-- The neck loop of a smooth map, read through a chart containing it, is smooth. -/
 private theorem contDiff_neckLoop (hq : q ≠ inf) (hL : 0 < L)
     (hu : ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I ((⊤ : ℕ∞) : WithTop ℕ∞) u
@@ -308,7 +257,8 @@ private theorem contDiff_neckLoop (hq : q ≠ inf) (hL : 0 < L)
         Complex.equivRealProdCLM.symm z ≠ q.plumbingMap L 1})
     (hneck : ∀ t, u (endChart q (L / 2, t)) ∈ Φ.source) :
     ContDiff ℝ ((⊤ : ℕ∞) : WithTop ℕ∞) fun t ↦ Φ (u (endChart q (L / 2, t))) :=
-  contMDiff_iff_contDiff.1 (Φ.contMDiffOn.comp_contMDiff (contMDiff_neckLoop hq hL hu) hneck)
+  contMDiff_iff_contDiff.1
+    (Φ.contMDiffOn.comp_contMDiff (contMDiff_plumbedNeckLoop hu hq hL) hneck)
 
 end Neck
 

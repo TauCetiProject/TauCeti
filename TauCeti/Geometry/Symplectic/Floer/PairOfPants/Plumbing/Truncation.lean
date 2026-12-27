@@ -9,6 +9,7 @@ public import TauCeti.Analysis.Complex.ThricePuncturedSphere.MovingEnds
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Plumbing.Area
 import TauCeti.Analysis.Complex.ThricePuncturedSphere.MovingEnds.Plumbing
 import TauCeti.Geometry.Manifold.DifferentialForm.Integration.Reparametrization
+import TauCeti.Geometry.Symplectic.Floer.Cap.Plumbed.Sphere.Halves
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Plumbing.Clamp
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Plumbing.Pregluing
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Truncation
@@ -30,7 +31,7 @@ the integral over the truncation `S_R` of a half is that of `u`, or `u ∘ ψ`, 
 on its side of the middle circle (`TauCeti.Floer.setIntegral_truncation_plumbedReceivingMap`,
 `TauCeti.Floer.setIntegral_truncation_plumbedInsertedMap`). These parts make up the truncation of
 the plumbed sphere as a sphere with three moving input ends
-(`TauCeti.ThricePuncturedSphere.Puncture.preimage_puncturedSphereTruncation_plumbed`), over which
+(`TauCeti.ThricePuncturedSphere.Puncture.puncturedSphereTruncation_plumbed`), over which
 the integral of `u^* φ` is therefore the sum of the integrals over the two halves
 (`TauCeti.Floer.setIntegral_puncturedSphereTruncation_plumbed_eq_add`). Nothing is assumed about `u`
 near the punctures.
@@ -245,7 +246,8 @@ theorem setIntegral_puncturedSphereTruncation_plumbed_eq_add (hrq : r ≠ q) (hr
   set A := Complex.equivRealProdCLM.symm ⁻¹' truncation R ∩ {z | (positiveEndCoord q z).1 ≤ L / 2}
   set B := Complex.equivRealProdCLM.symm ⁻¹' truncation R ∩
     {z | (positiveEndCoord inf z).1 ≤ L / 2}
-  have hU := preimage_puncturedSphereTruncation_plumbed (R := R) hq hrq hr hL0.le hR
+  have hU := preimage_plumbedTruncation hq L R
+  rw [← puncturedSphereTruncation_plumbed hq hrq hr hL0.le hR] at hU
   have hd := aedisjoint_inter_image_plumbingMap (L := L) hq
   simp only [← fst_positiveEndCoord] at hU hd
   have hBm : MeasurableSet B := (measurableSet_preimage_truncation R).inter

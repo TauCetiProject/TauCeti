@@ -137,7 +137,7 @@ private theorem exists_cap_and_tendsto_setIntegral_area_plumbedInsertedHom (hL :
   have hI := contMDiffOn_plumbedInsertedMap hu hq hL
   have hδ₁ := fun t ↦ tendsto_plumbedInsertedMap_endChart hq (by linarith) (by decide) (hγ₁ t)
   have hδ₂ := fun t ↦ tendsto_plumbedInsertedMap_endChart hq (by linarith) (by decide) (hγ₂ t)
-  have hn := contMDiff_neckLoop hq (by linarith) hu
+  have hn := contMDiff_plumbedNeckLoop hu hq (by linarith)
   have hnp : Periodic (fun t ↦ u (endChart zero (L / 2, t))) 1 := fun t ↦ by
     simp [endChart_add_one]
   have hcn : ∃ v, IsSmoothBasedCap I (plumbedNeckLoop hu.continuousOn hq (by linarith)) v := by
@@ -211,7 +211,7 @@ private theorem tendsto_setIntegral_area_glue₃_plumbedSphereHomLeft (hL : 4 < 
   have hεn := tendsto_plumbedReceivingMap_endChart_self hu.continuousOn hq hL0
   have hε₃ := fun t ↦ tendsto_plumbedReceivingMap_endChart_of_ne (q := zero) (by decide)
     (by linarith) (by decide) (by decide) (hγ₃ t)
-  have hn := contMDiff_neckLoop hq hL0 hu
+  have hn := contMDiff_plumbedNeckLoop hu hq hL0
   have hnp : Periodic (fun t ↦ u (endChart zero (L / 2, t))) 1 := fun t ↦ by
     simp [endChart_add_one]
   -- The input end `0` is eventually the constant neck loop, and the other ends are those of `u`.
@@ -235,7 +235,9 @@ private theorem tendsto_setIntegral_area_glue₃_plumbedSphereHomLeft (hL : 4 < 
       (transport (plumbedInsertedSeam hu.continuousOn hq hL (by decide) hγ₂) q₂)) q₃
   rw [glue₃_plumbedSphereHomLeft, plumbedReceivingHomLeft_def]
   convert (key₂.add key₁).congr' ?_ using 2
-  · exact (by intros; ring : ∀ a b c d e : ℝ, a - b - c - d = a - e - d + (e - b - c)) _ _ _ _ _
+  · -- The area of the cap of the middle circle of the neck cancels. The glued cap of `key₂` is
+    -- that of the goal up to unfolding the seams, so atoms are compared with `ring!`.
+    ring!
   · filter_upwards [eventually_ge_atTop (L / 2)] with R hR
     exact (setIntegral_puncturedSphereTruncation_plumbed_eq_add (hσ.of_le (by norm_num)) hq hL
       (hu.of_le (by simp)) hR (by decide) (by decide)).symm
@@ -253,8 +255,7 @@ private theorem contMDiffOn_comp_realChart_associativityFlow_plumbed (hL : 0 ≤
         Complex.equivRealProdCLM.symm z ≠ zero.plumbingMap L 1} := by
   rw [← setOf_forall_ne_endCenter_plumbingMap_endCenter (q := zero) (r := one) (by decide)
     (by decide) (by decide) L, ← associativityCenter_eq_plumbedCenters_of_nonpos le_rfl]
-  exact hu.comp (contDiff_realChart_associativityFlow hL τ).contMDiff.contMDiffOn fun w hw ↦
-    image_realChart_associativityFlow hL τ ▸ mem_image_of_mem _ hw
+  exact contMDiffOn_comp_realChart_associativityFlow hL τ hu
 
 /-- **The area of a cap glued along a member of the associativity family is the limit of truncated
 integrals.** Let `u` be a smooth map of the sphere of the member `τ` of the associativity family
