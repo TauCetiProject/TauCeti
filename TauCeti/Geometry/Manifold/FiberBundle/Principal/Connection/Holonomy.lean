@@ -31,9 +31,13 @@ transport makes it change by conjugation under change of the point of the fibre,
 through the same point of the base, the holonomies over consecutive time intervals multiply in
 the order `hol_[s,u] = hol_[t,u] hol_[s,t]`
 (`TauCeti.PrincipalBundle.IsConnectionForm.holonomy_trans`), the holonomy of the later interval
-written on the left. This order is chosen so that the law for the concatenation of loops
-(`TauCeti.PrincipalBundle.IsConnectionForm.holonomy_curveConcat`) matches Mathlib's convention
-`p * q = q.trans p` for paths. Running backwards gives
+written on the left. For a complete group model this agrees with the law for concatenating
+`C²` loops resting at their junction
+(`TauCeti.PrincipalBundle.IsConnectionForm.holonomy_curveConcat`). Under the same completeness
+assumption, for two `C²` paths with the same endpoints resting at their common destination,
+transport along one differs from transport along the other by the holonomy of the loop out and back
+(`TauCeti.PrincipalBundle.IsConnectionForm.horizontalLift_eq_op_holonomy_curveConcat_smul`).
+The order matches Mathlib's convention `p * q = q.trans p` for paths. Running backwards gives
 the inverse (`TauCeti.PrincipalBundle.IsConnectionForm.holonomy_symm`). When the group model is
 complete, holonomy is invariant under differentiable changes of time
 (`TauCeti.PrincipalBundle.IsConnectionForm.holonomy_comp`). Along a periodic path, the lift
@@ -75,14 +79,14 @@ in the stabilizer of `A` takes at every point `p` a value commuting with every h
   `TauCeti.PrincipalBundle.holonomy_eq_of_horizontalLift_eq`: the defining property
   `τ(p) = p · hol_p(γ)`.
 * `TauCeti.PrincipalBundle.IsConnectionForm.horizontalLift_eq_op_holonomy_curveConcat_smul`:
-  transports along two paths with the same endpoints differ by the holonomy of the loop out along
-  one path and back along the other.
+  for a complete group model, transports along two `C²` paths with the same endpoints, resting at
+  their common destination, differ by the holonomy of the loop out and back.
 * `TauCeti.PrincipalBundle.IsConnectionForm.holonomy_op_smul`: `hol_(p g) = g⁻¹ hol_p g`.
 * `TauCeti.PrincipalBundle.IsConnectionForm.holonomy_trans`,
   `TauCeti.PrincipalBundle.IsConnectionForm.holonomy_symm`: composition and inversion.
-* `TauCeti.PrincipalBundle.IsConnectionForm.holonomy_curveConcat`,
-  `TauCeti.PrincipalBundle.IsConnectionForm.holonomy_comp_one_sub`: the holonomy of a
-  concatenation of loops and of a reversed path.
+* `TauCeti.PrincipalBundle.IsConnectionForm.holonomy_curveConcat`: the holonomy of a concatenation
+  of `C²` loops resting at the junction when the group model is complete.
+* `TauCeti.PrincipalBundle.IsConnectionForm.holonomy_comp_one_sub`: reversal inverts holonomy.
 * `TauCeti.PrincipalBundle.IsHorizontalSectionOn.holonomy_eq_one`: loops over a horizontal local
   section have trivial holonomy.
 * `TauCeti.PrincipalBundle.IsConnectionForm.holonomy_apply_of_mfderiv_mem`: holonomy along a
@@ -109,7 +113,7 @@ public section
 noncomputable section
 
 open Bundle Function Manifold MulOpposite
-open scoped ContDiff Manifold
+open scoped ContDiff Manifold Pointwise
 open TauCeti.ManifoldTotalSpace (proj)
 
 namespace TauCeti
@@ -210,9 +214,10 @@ namespace IsConnectionForm
 variable [CompleteSpace EG]
 
 /-- **Transports along two paths differ by the holonomy of the loop out along one and back along
-the other.** Let `γ` and `γ'` be `C²` paths from `a` to `b`, resting at `b` after time `1`. The
-transport of `x₀` along `γ` is the right translate of its transport along `γ'` by the holonomy
-around the loop out along `γ` and back along `γ'`. Off the fibre at `a`, both lifts fix `x₀`. -/
+the other.** Suppose the group model is complete. Let `γ` and `γ'` be `C²` paths from `a` to `b`,
+resting at `b` after time `1`. Transport of `x₀` along `γ` is the right translate of its transport
+along `γ'` by the holonomy of the loop out along `γ` and back along `γ'`. Off the fibre at `a`, both
+lifts fix `x₀`. -/
 theorem horizontalLift_eq_op_holonomy_curveConcat_smul (hA : IsConnectionForm A)
     {x₀ : ManifoldTotalSpace G P} {γ' : ℝ → B} (hγ : ContMDiff 𝓘(ℝ, ℝ) IB 2 γ)
     (hγ' : ContMDiff 𝓘(ℝ, ℝ) IB 2 γ') {a b : B} (h₀ : γ 0 = a)
@@ -260,6 +265,16 @@ theorem holonomy_op_smul (hA : IsConnectionForm A) (g : G) :
   · rw [holonomy_eq_one_of_ne hts, holonomy_eq_one_of_ne hts, mul_one, inv_mul_cancel]
 
 omit [CompleteSpace EG] in
+/-- Changing the point of the fibre from `x₀` to `x₀ · g` conjugates the set of holonomies
+of `C²` loops by `g⁻¹`, even when the group model is incomplete. -/
+theorem holonomySet_op_smul (hA : IsConnectionForm A) (x₀ : ManifoldTotalSpace G P) (g : G) :
+    holonomySet A (op g • x₀) = MulAut.conj g⁻¹ • holonomySet A x₀ := by
+  ext h
+  simp only [Set.mem_smul_set_iff_inv_smul_mem, mem_holonomySet,
+    ManifoldTotalSpace.proj_smul, hA.holonomy_op_smul, eq_inv_smul_iff]
+  simp only [MulAut.smul_def, MulAut.conj_apply, inv_inv]
+
+omit [CompleteSpace EG] in
 /-- **Composition of holonomies.** For a path through the same point of the base at times
 `s`, `t` and `u`, the holonomy from `s` to `u` is the holonomy from `s` to `t` followed by that from
 `t` to `u`, multiplied in the order `hol_[s,u] = hol_[t,u] hol_[s,t]`. -/
@@ -301,10 +316,11 @@ theorem holonomy_comp_one_sub (hA : IsConnectionForm A) :
     holonomy A (γ ∘ fun t ↦ 1 - t) 0 1 p = (holonomy A γ 0 1 p)⁻¹ := by
   rw [← hA.holonomy_symm, holonomy, holonomy, hA.horizontalLift_comp_one_sub, sub_zero, sub_self]
 
-/-- **Holonomy of a concatenation of loops.** Let `γ₁` and `γ₂` be `C²` loops at `b`,
-the first resting there from time `1` on and the second up to time `0`. The holonomy of their
-concatenation `TauCeti.curveConcat γ₁ γ₂` from time `0` to time `1`, based at `p`, is the product
-`hol_p(γ₂) hol_p(γ₁)`, in the order of Mathlib's convention `p * q = q.trans p` for loops. -/
+/-- **Holonomy of a concatenation of loops.** Suppose the group model is complete.
+Let `γ₁` and `γ₂` be `C²` loops at `b`, the first resting there from time `1` on and the second
+up to time `0`. The holonomy of their concatenation `TauCeti.curveConcat γ₁ γ₂` from time `0` to
+time `1`, based at `p`, is the product `hol_p(γ₂) hol_p(γ₁)`, in the order of Mathlib's convention
+`p * q = q.trans p` for loops. -/
 theorem holonomy_curveConcat (hA : IsConnectionForm A) {γ₁ γ₂ : ℝ → B} {b : B}
     (hγ₁ : ContMDiff 𝓘(ℝ, ℝ) IB 2 γ₁) (hγ₂ : ContMDiff 𝓘(ℝ, ℝ) IB 2 γ₂)
     (h₁ : ∀ t, 1 ≤ t → γ₁ t = b) (h₂ : ∀ t ≤ 0, γ₂ t = b)

@@ -55,8 +55,8 @@ over `γ` with value `p₀` at time `s`
 killed by `A`
 (`TauCeti.PrincipalBundle.apply_curveVelocity_horizontalLift_eq_zero`). Its value
 at time `t` is the parallel transport of `p₀` along `γ` from `s` to `t`.
-When `σ` lies over `γ` and `a = -A (σ')` at all times, the horizontal lift through `σ s · k` is
-`t ↦ σ t · (E t * k)`
+For a differentiable lift `σ` of `γ` with `C¹` coefficient `a = -A (σ')`, the lift through
+`σ s · k` is `t ↦ σ t · (E t * k)`
 (`TauCeti.PrincipalBundle.IsConnectionForm.horizontalLift_op_smul_eq_op_rightEvolution_smul`).
 Projecting lifts of paths agreeing on an interval agree there once they agree at one time
 (`TauCeti.PrincipalBundle.IsConnectionForm.eqOn_horizontalLift_of_eqOn`).
@@ -470,7 +470,9 @@ theorem isHorizontalMap_horizontalLift :
     IsHorizontalMap 𝓘(ℝ, ℝ) (horizontalDistribution A) (horizontalLift A γ s p₀) :=
   (horizontalLift_spec A γ s p₀).2.2
 
-/-- **The connection form vanishes on the velocity of a horizontal lift.** -/
+/-- A one-form vanishes on the velocity of its chosen horizontal lift, including when the
+lift defaults to a constant curve. -/
+@[simp]
 theorem apply_curveVelocity_horizontalLift_eq_zero (τ : ℝ) :
     (A.val (horizontalLift A γ s p₀ τ) fun _ ↦
       Manifold.curveVelocity (IB.prod IG) (horizontalLift A γ s p₀) τ) = 0 := by
@@ -511,7 +513,8 @@ theorem eq_horizontalLift (hA : IsConnectionForm A)
     (fun t ↦ (hpγ t).trans (hproj t).symm) hph (isHorizontalMap_horizontalLift A γ s (p s))
     (horizontalLift_self A γ s (p s)).symm
 
-/-- The horizontal lift of a `C^(n + 1)` path is `C^n`, including the constant fallback. -/
+/-- With a complete group model, the horizontal lift of a `C^(n + 1)` path is `C^n`, including
+the constant fallback. -/
 theorem contMDiff_horizontalLift (hA : IsConnectionForm A) {n : ℕ∞}
     (hγ : ContMDiff 𝓘(ℝ, ℝ) IB (n + 1) γ) :
     ContMDiff 𝓘(ℝ, ℝ) (IB.prod IG) n (horizontalLift A γ s p₀) := by
@@ -528,7 +531,8 @@ theorem contMDiff_horizontalLift (hA : IsConnectionForm A) {n : ℕ∞}
   rw [← hps, ← hA.eq_horizontalLift (hpd.mdifferentiable hn0) hph hpp s]
   exact hpd
 
-/-- The horizontal lift of a `C²` path lies over the path. -/
+/-- With a complete group model, the horizontal lift of a `C²` path from a point over its
+initial value lies over the path. -/
 theorem proj_horizontalLift (hA : IsConnectionForm A) (hγ : ContMDiff 𝓘(ℝ, ℝ) IB 2 γ)
     (hp₀ : proj G P p₀ = γ s) (t : ℝ) : proj G P (horizontalLift A γ s p₀ t) = γ t :=
   proj_horizontalLift_of_exists A γ s p₀
@@ -661,9 +665,10 @@ theorem horizontalLift_horizontalLift (hA : IsConnectionForm A)
     exact hr.symm.trans (funext fun _ ↦ hgt)
   · exact h'
 
-/-- **Horizontal lifts through a lift of the path.** If `σ` lies over `γ` and the
-coefficient `a` is `-A (σ')` at all times, then the horizontal lift of `γ` through `σ s · k` is
-`t ↦ σ t · (E t * k)`, for the right evolution `E` of `a` from time `s`. -/
+/-- **Horizontal lifts through a lift of the path.** Suppose the group model is complete,
+`σ` is a differentiable lift of `γ` and the coefficient `a = -A (σ')` is `C¹`. The horizontal lift
+of `γ` through `σ s · k` is `t ↦ σ t · (E t * k)`, where `E` is the right evolution of `a` from
+time `s`. -/
 theorem horizontalLift_op_smul_eq_op_rightEvolution_smul (hA : IsConnectionForm A)
     {γ : ℝ → B} {σ : ℝ → ManifoldTotalSpace G P}
     (hσ : MDifferentiable 𝓘(ℝ, ℝ) (IB.prod IG) σ) (hσγ : ∀ t, proj G P (σ t) = γ t) {a : ℝ → EG}
@@ -729,7 +734,8 @@ theorem horizontalLift_comp (hA : IsConnectionForm A) (hγ : ContMDiff 𝓘(ℝ,
     rfl
 
 /-- **Transport between two times is transport from time `0` to time `1` along a
-reparametrization.** For a `C²` path `γ`, times `s` and `t` and any point `p₀`, transport
+reparametrization.** Suppose the group model is complete. For a `C²` path `γ`, times `s` and
+`t` and any point `p₀`, transport
 of `p₀` along `γ ∘ φ` from time `0` to time `1`, where `φ τ = s + smoothTransition τ * (t - s)` is a
 smooth transition from `s` to `t`, is transport of `p₀` along `γ` from time `s` to time `t`. -/
 theorem horizontalLift_comp_smoothTransition (hA : IsConnectionForm A)
@@ -811,8 +817,9 @@ theorem eqOn_horizontalLift_of_eqOn (hA : IsConnectionForm A) {γ γ' : ℝ → 
 
 end
 
-/-- **Transport along a concatenation of paths.** Let `γ₁` and `γ₂` be `C²` paths, the first
-resting at `b` from time `1` on and the second resting at `b` up to time `0`. Transport along
+/-- **Transport along a concatenation of paths.** Suppose the group model is complete.
+Let `γ₁` and `γ₂` be `C²` paths, the first resting at `b` from time `1` on and the second resting
+at `b` up to time `0`. Starting from a point over `γ₁ 0`, transport along
 their concatenation `TauCeti.curveConcat γ₁ γ₂` from time `0` to time `1` is transport along `γ₁`
 from time `0` to time `1` followed by transport along `γ₂` from time `0` to time `1`. -/
 theorem horizontalLift_curveConcat (hA : IsConnectionForm A) {γ₁ γ₂ : ℝ → B} {b : B}

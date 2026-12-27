@@ -12,7 +12,8 @@ public import TauCeti.Geometry.Manifold.FiberBundle.Principal.DeformationComplex
 # Periods of the framed deformation space along loops
 
 Let `A` be a connection form on a smooth principal `G`-bundle `P → B`, with Lie algebra `𝔤`, and fix
-a point `x₀` of the total space. Its framed deformation space
+a point `x₀` of the total space. Assume the base and group models are boundaryless and the group
+model is finite-dimensional, hence complete. The framed deformation space
 `T_fr = ker (d_A : Ω¹ → Ω²) / d_A {ξ ∈ Ω⁰ | ξ(x₀) = 0}`
 (`TauCeti.PrincipalBundle.adFramedDeformationSpace`) is, for a flat connection, the first-order
 deformation space of the framed moduli of flat connections at `A`. On the group side, the
@@ -31,7 +32,7 @@ along the horizontal lift, the period of `d_A ξ` is
 (`horizontalPeriod_gaugeCovariantDeriv_eq_adjointContinuousLinearMap_sub_id_apply`
 in the namespace `TauCeti.PrincipalBundle.IsConnectionForm`).
 
-* **The cocycle law.** For a path with the same value at times `s`, `t` and `u`, the
+* **The cocycle law.** For a `C²` path with the same value at times `s`, `t` and `u`, the
   periods satisfy `c_[s,u] - c_[s,t] = Ad(hol_[s,t]⁻¹) c_[t,u]`
   (`TauCeti.PrincipalBundle.adFramedDeformationSpace.horizontalPeriod_trans`),
   while the holonomies multiply as `hol_[s,u] = hol_[t,u] hol_[s,t]`.
@@ -140,6 +141,15 @@ theorem horizontalPeriod_mk (hγ : ContMDiff 𝓘(ℝ, ℝ) IB 2 γ)
       PrincipalBundle.horizontalPeriod A
         (b : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 1) γ s t x₀ := by
   rw [mk_apply, horizontalPeriod, Submodule.liftQ_apply, horizontalPeriodKer_apply]
+
+/-- If `x₀` lies outside the prescribed initial fibre, the framed period vanishes on every class. -/
+theorem horizontalPeriod_eq_zero_of_proj_ne (hγ : ContMDiff 𝓘(ℝ, ℝ) IB 2 γ)
+    (hts : γ t = γ s) (hx₀ : proj G P x₀ ≠ γ s) :
+    horizontalPeriod hβ hA x₀ hγ hts = 0 := by
+  refine LinearMap.ext fun c ↦ ?_
+  obtain ⟨b, rfl⟩ := mk_surjective hβ hA x₀ c
+  rw [horizontalPeriod_mk, PrincipalBundle.horizontalPeriod_eq_zero_of_proj_ne hx₀,
+    LinearMap.zero_apply]
 
 /-- **The cocycle law of periods.** For a `C²` path with the same value at times `s`,
 `t` and `u`, the periods of a class `c` of the framed deformation space satisfy
