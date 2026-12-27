@@ -38,6 +38,7 @@ of `GL₂(𝔸_f)` (`TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Congruenc
 These are the cases `Ô ⊆ 𝔸_f` of the general statements for a subalgebra
 (`Matrix.GeneralLinearGroup.mem_range_map_val_iff`,
 `IsIdempotentElem.cutGL_mem_range_map_val`, `Matrix.GeneralLinearGroup.forall_mulVec_mem_iff`,
+`Matrix.GeneralLinearGroup.forall_inv_mulVec_mem_iff_of_eq_mul`,
 `Matrix.GeneralLinearGroup.mem_map_map_val_iff`) and for an open embedding
 (`Topology.IsOpenEmbedding.generalLinearGroup_map`).
 
@@ -231,12 +232,8 @@ theorem forall_inv_mulVec_mem_integralAdeles_iff_of_eq_mul {g k : GL ι 𝔸ᶠ[
     {B : Matrix ι ι 𝔸ᶠ[R, K]} (hk : k ∈ (integralGL K ι).range)
     (h : (g : Matrix ι ι 𝔸ᶠ[R, K]) = B * k) {v : ι → 𝔸ᶠ[R, K]} :
     (∀ i, ((↑g⁻¹ : Matrix ι ι 𝔸ᶠ[R, K]) *ᵥ v) i ∈ integralAdeles R K) ↔
-      ∀ i, (B⁻¹ *ᵥ v) i ∈ integralAdeles R K := by
-  obtain rfl : B = ((g * k⁻¹ : GL ι 𝔸ᶠ[R, K]) : Matrix ι ι 𝔸ᶠ[R, K]) := by
-    rw [Units.val_mul, h, Matrix.mul_assoc, ← Units.val_mul, mul_inv_cancel, Units.val_one,
-      Matrix.mul_one]
-  rw [← Matrix.coe_units_inv, _root_.mul_inv_rev, inv_inv, Units.val_mul, ← mulVec_mulVec]
-  exact (forall_mulVec_mem_integralAdeles_iff hk).symm
+      ∀ i, (B⁻¹ *ᵥ v) i ∈ integralAdeles R K :=
+  Matrix.GeneralLinearGroup.forall_inv_mulVec_mem_iff_of_eq_mul hk h
 
 /-- **Integral matrices preserve integral matrices, on the right.** For `g ∈ GL_n(Ô)` and a
 rectangular matrix `M`, the product `M g` is integral exactly when `M` is. -/

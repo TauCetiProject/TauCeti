@@ -49,6 +49,9 @@ endomorphisms of algebras over finite fields, including the zero ring.
   preserves the matrices coming from it.
 * `Matrix.GeneralLinearGroup.forall_mulVec_mem_iff`: a matrix coming from the subalgebra carries a
   vector to a vector with entries in the subalgebra exactly when the vector has entries in it.
+* `Matrix.GeneralLinearGroup.forall_inv_mulVec_mem_iff_of_eq_mul`: if `g = B k` with `k` coming
+  from the subalgebra, a vector has coordinates in the subalgebra in `g` exactly when its
+  coordinates in `B` lie in the subalgebra.
 * `Matrix.GeneralLinearGroup.forall_mul_mem_iff`: multiplying a rectangular matrix on the right by
   a matrix coming from the subalgebra keeps its entries in the subalgebra, and only then.
 * `Matrix.GeneralLinearGroup.forall_map_subtype_mulVec_mem_iff`: the same for a subring.
@@ -186,6 +189,19 @@ theorem forall_mulVec_mem_iff {S : Subalgebra R A} {g : Matrix.GeneralLinearGrou
   have h' := Matrix.mulVec_apply_mem hg' h i
   rwa [Matrix.mulVec_mulVec, ← Units.val_mul, inv_mul_cancel, Units.val_one,
     Matrix.one_mulVec] at h'
+
+/-- If `g = B k` with `k` coming from the subalgebra `S`, a vector has coordinates in `S` in `g`
+exactly when its coordinates in `B` lie in `S`. -/
+theorem forall_inv_mulVec_mem_iff_of_eq_mul {S : Subalgebra R A}
+    {g k : Matrix.GeneralLinearGroup ι A} {B : Matrix ι ι A}
+    (hk : k ∈ (Matrix.GeneralLinearGroup.map (n := ι) (S.val : ↥S →+* A)).range)
+    (h : (g : Matrix ι ι A) = B * k) {v : ι → A} :
+    (∀ i, ((↑g⁻¹ : Matrix ι ι A) *ᵥ v) i ∈ S) ↔ ∀ i, (B⁻¹ *ᵥ v) i ∈ S := by
+  obtain rfl : B = ((g * k⁻¹ : Matrix.GeneralLinearGroup ι A) : Matrix ι ι A) := by
+    rw [Units.val_mul, h, Matrix.mul_assoc, ← Units.val_mul, mul_inv_cancel, Units.val_one,
+      Matrix.mul_one]
+  rw [← Matrix.coe_units_inv, _root_.mul_inv_rev, inv_inv, Units.val_mul, ← Matrix.mulVec_mulVec]
+  exact (forall_mulVec_mem_iff hk).symm
 
 /-- **Matrices over a subalgebra preserve the matrices over it, on the right.** For `g` coming from
 the subalgebra `S` and a rectangular matrix `M`, the product `M g` has its entries in `S` exactly
