@@ -74,9 +74,8 @@ theorem exists_ne_zero_smooth_localizationAway (R A : Type*) [CommRing R] [IsDom
   let rA : A := algebraMap R A r
   have hrA : rA ≠ 0 := by simpa [rA] using (FaithfulSMul.algebraMap_injective R A).ne hr
   let B := Localization.Away rA
-  have hle : Submonoid.powers rA ≤ A⁰ :=
-    Submonoid.powers_le.mpr (mem_nonZeroDivisors_of_ne_zero hrA)
-  have : IsDomain B := IsLocalization.isDomain_of_le_nonZeroDivisors B hle
+  have hle : Submonoid.powers rA ≤ A⁰ := powers_le_nonZeroDivisors_of_noZeroDivisors hrA
+  have : IsDomain B := Localization.Away.isDomain hrA
   have : FaithfulSMul A B :=
     (faithfulSMul_iff_algebraMap_injective A B).mpr (IsLocalization.injective B hle)
   have : FaithfulSMul R B := .trans R A B
@@ -87,14 +86,10 @@ theorem exists_ne_zero_smooth_localizationAway (R A : Type*) [CommRing R] [IsDom
   have : FormallySmooth R (FractionRing R) := .of_isLocalization R⁰
   have : FormallySmooth R L := FormallySmooth.comp R (FractionRing R) L
   obtain ⟨b, hb, _⟩ := exists_ne_zero_smooth_localizationAway_of_formallySmooth R B
-  obtain ⟨⟨a, s⟩, hab⟩ := IsLocalization.surj (.powers rA) b
-  have hu : IsUnit (algebraMap A B s) := IsLocalization.map_units B s
-  have ha : a ≠ 0 := by
-    intro h0
-    apply hb
-    exact hu.mul_left_eq_zero.mp (by simpa [h0] using hab)
-  have hassoc : Associated (algebraMap A B a) b :=
-    ⟨hu.unit⁻¹, by rw [← hab, mul_assoc]; simp⟩
+  let a : A := (IsLocalization.Away.sec rA b).1
+  have hassoc : Associated (algebraMap A B a) b := IsLocalization.Away.associated_sec_fst rA b
+  have ha : a ≠ 0 :=
+    (FaithfulSMul.algebraMap_eq_zero_iff A B).not.mp (hassoc.ne_zero_iff.mpr hb)
   have : IsLocalization.Away (rA * a) (Localization.Away b) :=
     IsLocalization.Away.mul_of_associated rA a b hassoc
   let e : Localization.Away b ≃ₐ[R] Localization.Away (rA * a) :=
