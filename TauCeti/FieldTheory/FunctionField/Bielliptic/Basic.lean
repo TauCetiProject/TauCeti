@@ -7,6 +7,7 @@ module
 
 public import TauCeti.FieldTheory.FunctionField.Consequences.Castelnuovo
 public import TauCeti.FieldTheory.Galois.FixedField
+import TauCeti.FieldTheory.FunctionField.RiemannRoch.Equiv
 import TauCeti.FieldTheory.IntermediateField.Adjoin.EqTop
 
 /-!
@@ -92,5 +93,18 @@ theorem IsBielliptic.existsUnique [PerfectField k]
   obtain ⟨H, hcard, hgenus⟩ := h
   exact ⟨H, ⟨hcard, hgenus⟩, fun _ h' ↦
     eq_of_card_eq_two_of_genus_fixedField_eq_one hF hex hg h'.1 hcard h'.2 hgenus⟩
+
+/-- In genus at least six every `k`-automorphism preserves the bielliptic subgroup under
+conjugation. Conjugation preserves both its order and the genus of its fixed field. -/
+theorem biellipticSubgroup_normal [PerfectField k]
+    (hF : IsFunctionField k F) (hex : IsIntegrallyClosedIn k F) (hg : 6 ≤ genus k F)
+    {H : Subgroup (F ≃ₐ[k] F)} (hcard : Nat.card H = 2)
+    (hgenus : genus k (IntermediateField.fixedField H) = 1) : H.Normal := by
+  refine Subgroup.normal_iff_map_conj_eq.mpr fun σ ↦ ?_
+  apply eq_of_card_eq_two_of_genus_fixedField_eq_one hF hex hg _ hcard _ hgenus
+  · exact (Subgroup.card_map_of_injective (MulAut.conj σ).injective).trans hcard
+  · rw [Subgroup.fixedField_map_conj, ← hgenus]
+    let e := (IntermediateField.fixedField H).equivMap σ.toAlgHom
+    exact genus_eq_of_ringEquiv (RingEquiv.refl k) e.toRingEquiv e.commutes
 
 end TauCeti
