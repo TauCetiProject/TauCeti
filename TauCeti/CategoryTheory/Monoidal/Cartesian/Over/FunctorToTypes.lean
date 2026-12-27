@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.CategoryTheory.EquivalenceRelation
 public import Mathlib.CategoryTheory.Limits.Types.Limits
 public import Mathlib.CategoryTheory.Monoidal.Cartesian.Over
 import TauCeti.CategoryTheory.Limits.FunctorCategory.Shapes.Pullbacks
@@ -18,9 +17,6 @@ For functors to types `Z` and `W` over `A`, the product `Z ⊗ W` in `Over A` is
 in `A` (`CategoryTheory.Over.hom_app_left_app`), and two elements of `Z` and `W` with the same image
 in `A` are the projections of an element of `Z ⊗ W`
 (`CategoryTheory.Over.exists_fst_left_app_eq_and_snd_left_app_eq`).
-
-In any category with pullbacks, the two projections of `Z ⊗ W` are jointly monic
-(`CategoryTheory.Over.jointlyMono₂_fst_left_snd_left`).
 -/
 
 public section
@@ -32,15 +28,6 @@ open CategoryTheory Limits MonoidalCategory CartesianMonoidalCategory
 namespace CategoryTheory.Over
 
 attribute [local instance] Over.cartesianMonoidalCategory
-
-/-- The projections of a product `Z ⊗ W` over `A` are jointly monic: it is a subobject of the
-product of the underlying objects, if that exists. -/
-instance jointlyMono₂_fst_left_snd_left {C : Type*} [Category* C] [HasPullbacks C] {A : C}
-    (Z W : Over A) : JointlyMono₂ (fst Z W).left (snd Z W).left where
-  right_cancellation _ f g h₁ h₂ := by
-    rw [fst_left] at h₁
-    rw [snd_left] at h₂
-    exact pullback.hom_ext h₁ h₂
 
 variable {J : Type*} [Category* J] {A : J ⥤ Type w} {Z W : Over A} {j : J}
 

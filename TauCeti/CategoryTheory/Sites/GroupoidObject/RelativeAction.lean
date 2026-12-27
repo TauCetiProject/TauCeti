@@ -9,6 +9,7 @@ public import TauCeti.CategoryTheory.Monoidal.Cartesian.Action
 public import TauCeti.CategoryTheory.Monoidal.Cartesian.FreeAction
 public import TauCeti.CategoryTheory.Sites.GroupoidObject.Stabilizer
 
+import TauCeti.CategoryTheory.Monoidal.Cartesian.Over
 import TauCeti.CategoryTheory.Monoidal.Cartesian.Over.FunctorToTypes
 
 /-!
