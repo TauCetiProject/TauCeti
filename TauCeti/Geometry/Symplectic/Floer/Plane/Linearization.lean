@@ -149,24 +149,6 @@ private theorem eventually_differentiableAt_perturbation {p : PSSPlane} {H : ℝ
     rw [perturbation_apply_eq_mul]
     exact ((hHs _).differentiable two_ne_zero x).const_mul _
 
-/-- At a point `ζ = (s, t)` of the end with `ε s ≥ 2`, the components of the perturbation of a PSS
-plane pulled back along the end lift are those of the cylindrical datum `H(t) dt`. -/
-private theorem perturbationPullback_realChart_cylindricalEndLift_eq_of_two_le {X : Type*}
-    {p : PSSPlane} {H : ℝ → X → ℝ} (hH : Periodic H 1) {ζ : ℝ × ℝ} (hζ : 2 ≤ p.endSign * ζ.1) :
-    perturbationPullback (realChart p.cylindricalEndLift)
-        (fun z x ↦ p.perturbation H (Complex.equivRealProdCLM.symm z) x 1)
-        (fun z x ↦ p.perturbation H (Complex.equivRealProdCLM.symm z) x Complex.I)
-        stdComplexLineReal ζ = (fun _ _ ↦ 0 : ℝ × ℝ → X → ℝ) ζ ∧
-      perturbationPullback (realChart p.cylindricalEndLift)
-        (fun z x ↦ p.perturbation H (Complex.equivRealProdCLM.symm z) x 1)
-        (fun z x ↦ p.perturbation H (Complex.equivRealProdCLM.symm z) x Complex.I)
-        stdComplexLineImag ζ = (fun ζ' ↦ H ζ'.2) ζ := by
-  refine ⟨by rw [perturbationPullback_realChart_cylindricalEndLift_stdComplexLineReal], ?_⟩
-  rw [perturbationPullback_realChart_cylindricalEndLift_stdComplexLineImag p hH]
-  funext y
-  beta_reduce
-  rw [Real.smoothTransition.one_of_one_le (by linarith), one_mul]
-
 /-- **The linearized operator of a PSS plane on its end.** Let `u` solve the Floer equation for
 the perturbation of the PSS plane `p` at the point `φ(ζ)` of the end, with `ζ = (s, t)` and
 `ε s ≥ 2`, where `φ` is the end lift and `ε = p.endSign`, and let each `H(t)` be `C²` on `V`.
@@ -210,7 +192,10 @@ theorem floerLinearization_comp_realChart_cylindricalEndLift (ω : SymplecticFor
     ((contDiff_realChart p.contDiff_cylindricalEndLift).differentiable one_ne_zero ζ)
     (isComplexLinearMap_fderiv_realChart (p.hasDerivAt_cylindricalEndLift _)) hu hξ (hK 1)
     (hK Complex.I) (hX 1) (hX Complex.I) ((floerOperator_eq_zero_iff ω J _ _ u _).2 hfl))
-  obtain ⟨hKs, hKt⟩ := perturbationPullback_realChart_cylindricalEndLift_eq_of_two_le hH hζ
+  have hKH (w : ℂ) (x : V) (_ : w ≠ 0) (hw : 2 ≤ p.endSign * (p.endCoord w).re) :=
+    perturbation_eq_smul_endAngularForm (H := H) hw x
+  have hKs := p.perturbationPullback_realChart_cylindricalEndLift_stdComplexLineReal_of_le hKH hζ
+  have hKt := p.perturbationPullback_realChart_cylindricalEndLift_stdComplexLineImag_of_le hKH hH hζ
   exact ω.floerLinearization_congr_data _ _ rfl hKs.symm hKt.symm
 
 /-- **The zeroth-order part of the linearized operator on the end, off solutions.** Let `u` be
@@ -260,7 +245,10 @@ theorem floerLinearizationCoeff_comp_realChart_cylindricalEndLift_eq_sub (ω : S
     ((contDiff_realChart p.contDiff_cylindricalEndLift).differentiable one_ne_zero ζ)
     (isComplexLinearMap_fderiv_realChart (p.hasDerivAt_cylindricalEndLift _)) hu (hK 1)
     (hK Complex.I) (hX 1) (hX Complex.I))
-  obtain ⟨hKs, hKt⟩ := perturbationPullback_realChart_cylindricalEndLift_eq_of_two_le hH hζ
+  have hKH (w : ℂ) (x : V) (_ : w ≠ 0) (hw : 2 ≤ p.endSign * (p.endCoord w).re) :=
+    perturbation_eq_smul_endAngularForm (H := H) hw x
+  have hKs := p.perturbationPullback_realChart_cylindricalEndLift_stdComplexLineReal_of_le hKH hζ
+  have hKt := p.perturbationPullback_realChart_cylindricalEndLift_stdComplexLineImag_of_le hKH hH hζ
   exact ω.floerLinearizationCoeff_congr_data _ rfl hKs.symm hKt.symm
 
 /-- **The operator in end coordinates, pointwise.** Under the hypotheses of

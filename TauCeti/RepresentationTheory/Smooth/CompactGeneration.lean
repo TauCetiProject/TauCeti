@@ -15,7 +15,6 @@ import Mathlib.CategoryTheory.Generator.Preadditive
 import TauCeti.Algebra.Homology.DerivedCategory.HomFromProjective.Compact
 import TauCeti.Algebra.Homology.DerivedCategory.TStructure
 import TauCeti.Algebra.Homology.ModelCategory.KInjective.Resolution
-import TauCeti.RepresentationTheory.Smooth.Invariants.Coproducts
 import TauCeti.RepresentationTheory.Smooth.Projective
 
 /-!
@@ -29,8 +28,6 @@ compact generators of the unbounded derived category of smooth representations.
 
 ## Main results
 
-* `TauCeti.SmoothRep.isCompactForCoproducts_ofMulAction_quotient`: for an open subgroup `U`, the
-  representation `A[G ⧸ U]` is compact for coproducts in the abelian category.
 * `TauCeti.SmoothRep.isCompactForCoproducts_singleFunctor_ofMulAction_quotient`: if `U` is compact
   of invertible pro-order in `A`, then `A[G ⧸ U]`, placed in any degree, is compact in the derived
   category.
@@ -56,22 +53,10 @@ universe u v
 
 namespace TauCeti.SmoothRep
 
-variable (A : Type u) [CommRing A] {G : Type v} [Group G] [TopologicalSpace G]
+variable {A : Type u} [CommRing A] {G : Type v} [Group G] [TopologicalSpace G]
   [SeparatelyContinuousMul G]
 
-/-- For an open subgroup `U`, the permutation representation `A[G ⧸ U]` is compact for coproducts in
-the category of smooth representations, because `U`-invariants commute with coproducts. -/
-theorem isCompactForCoproducts_ofMulAction_quotient (U : OpenSubgroup G) :
-    IsCompactForCoproducts
-      (SmoothRep.of.{max u v} (ofMulAction A G (G ⧸ (U : Subgroup G)))) :=
-  (isCompactForCoproducts_iff_preservesColimitsOfShape _).2 fun _ ↦
-    -- `preadditiveCoyoneda` is by definition `linearCoyoneda A _` followed by `forget₂` to additive
-    -- groups (`whiskering_linearCoyoneda₂`), so this isomorphism has the target that is needed.
-    preservesColimitsOfShape_of_natIso
-      (Functor.isoWhiskerRight (linearCoyonedaObjIsoInvariantsFunctor A U)
-        (forget₂ (ModuleCat.{max u v} A) AddCommGrpCat.{max u v})).symm
-
-variable {A} {𝒦 : Set (OpenSubgroup G)}
+variable {𝒦 : Set (OpenSubgroup G)}
 
 /-- For compact open subgroups of invertible pro-order, the permutation representations are
 projective. -/
