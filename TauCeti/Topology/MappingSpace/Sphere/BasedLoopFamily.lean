@@ -40,19 +40,22 @@ theorem ContinuousMap.Homotopic.loopFamilyCircleMap (h : α.Homotopic β) :
 
 /-- For loops in a topological group at any fixed basepoint, homotopy of the descended
 circle maps is equivalent to homotopy through based loop families. -/
-theorem TauCeti.homotopic_loopFamilyCircleMap_iff [AddGroup K] [IsTopologicalAddGroup K] :
+@[to_additive TauCeti.homotopic_loopFamilyCircleMap_iff_of_addGroup
+  /-- For loops in an additive topological group at any fixed basepoint, homotopy of the
+  descended circle maps is equivalent to homotopy through based loop families. -/]
+theorem TauCeti.homotopic_loopFamilyCircleMap_iff [Group K] [IsTopologicalGroup K] :
     (loopFamilyCircleMap (fun x ↦ α x) (Path.continuous_uncurry_iff.mpr α.continuous)).Homotopic
       (loopFamilyCircleMap (fun x ↦ β x) (Path.continuous_uncurry_iff.mpr β.continuous)) ↔
       α.Homotopic β := by
   refine ⟨?_, fun h ↦ h.loopFamilyCircleMap⟩
   rintro ⟨H⟩
-  -- At each stage subtract the value on the seam and translate back to k.
+  -- At each stage multiply by the inverse of the value on the seam and translate back to k.
   let F (p : I × X) (t : I) := H (p.1, p.2, circleLoop (fun _ ↦ t))
   have he : circleLoop (fun _ ↦ 1) = circleLoop (fun _ ↦ 0) := by
     rw [(circleLoop_eq_east_iff _).mpr (by simp [Cube.boundary_fin_one_iff]),
       (circleLoop_eq_east_iff _).mpr (by simp [Cube.boundary_fin_one_iff])]
   refine ⟨{ toFun p := {
-              toFun t := F p t - F p 0 + k
+              toFun t := F p t * (F p 0)⁻¹ * k
               continuous_toFun := by unfold F; fun_prop
               source' := by simp
               target' := by simp [F, he] }

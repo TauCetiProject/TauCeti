@@ -50,9 +50,9 @@ theorem liftEquivHomotopy_transportAlong (l : Lift f k c₀) (H : c₀.Homotopy 
 theorem path_transportAlong (l : Lift f k c₀) (H : c₀.Homotopy c₁) (x : X) :
     (l.transportAlong H).path x = ((H.evalAt x).map f.continuous).symm.trans (l.path x) := by
   rw [← evalAt_liftEquivHomotopy, liftEquivHomotopy_transportAlong, Homotopy.evalAt_trans,
-    Homotopy.evalAt_symm, evalAt_liftEquivHomotopy]
-  -- Evaluating the composite homotopy maps the track pointwise by f.
-  congr 2
+    Homotopy.evalAt_symm, Homotopy.evalAt_refl_comp, evalAt_liftEquivHomotopy]
+  -- The track endpoints (f.comp cᵢ) x and f (cᵢ x) agree by definition.
+  rfl
 
 /-- Restricting the transported lift is transport along the restricted homotopy. -/
 @[simp]
@@ -65,40 +65,51 @@ theorem transportAlong_comp {Y : Type*} [TopologicalSpace Y] (l : Lift f k c₀)
   simp [Path.trans_apply]
 
 /-- Transport depends only on the class of the lift and the homotopy class of the
-classifier homotopy relative to its two ends. -/
+image of the classifier homotopy relative to its two ends. -/
 theorem Homotopic.transportAlong {l l' : Lift f k c₀} {H H' : c₀.Homotopy c₁}
-    (hl : l.Homotopic l') (hH : H.Homotopic H') :
+    (hl : l.Homotopic l')
+    (hH : ((Homotopy.refl f).comp H).Homotopic ((Homotopy.refl f).comp H')) :
     (l.transportAlong H).Homotopic (l'.transportAlong H') := by
   rw [homotopic_iff, liftEquivHomotopy_transportAlong, liftEquivHomotopy_transportAlong]
-  refine .hcomp (.symm₂ ?_) (homotopic_iff.mp hl)
-  rw [Homotopy.homotopic_def]
-  exact (Homotopy.homotopic_def.mp hH).comp_continuousMap f
+  exact hH.symm₂.hcomp (homotopic_iff.mp hl)
+
+/-- Two classifier homotopies transport a fixed lift to the same class exactly when
+their images under `f` are homotopic relative to their ends. -/
+theorem transportAlong_homotopic_transportAlong_iff (l : Lift f k c₀) (H G : c₀.Homotopy c₁) :
+    (l.transportAlong H).Homotopic (l.transportAlong G) ↔
+      ((Homotopy.refl f).comp H).Homotopic ((Homotopy.refl f).comp G) := by
+  refine ⟨?_, (Homotopic.refl l).transportAlong⟩
+  rw [homotopic_iff, liftEquivHomotopy_transportAlong, liftEquivHomotopy_transportAlong]
+  intro h
+  let L := liftEquivHomotopy f k c₀ l
+  have cancel (A : (f.comp c₀).Homotopy (f.comp c₁)) :=
+    Homotopy.Homotopic.trans_trans_symm A.symm L
+  have h' := (cancel ((Homotopy.refl f).comp H)).symm.trans <|
+    (h.hcomp (.refl L.symm)).trans (cancel ((Homotopy.refl f).comp G))
+  simpa only [Homotopy.symm_symm] using h'.symm₂
 
 /-- A stationary classifier preserves the lift up to homotopy over the classifier. -/
 theorem homotopic_transportAlong_refl (l : Lift f k c₀) :
     (l.transportAlong (.refl c₀)).Homotopic l := by
   rw [homotopic_iff, liftEquivHomotopy_transportAlong]
-  have h : ((Homotopy.refl f).comp (.refl c₀)).symm = .refl (f.comp c₀) := by ext; simp
-  rw [h]
+  rw [Homotopy.refl_comp_refl, Homotopy.symm_refl]
   exact .refl_trans _
 
 /-- Transport along a concatenation agrees up to homotopy with successive transport. -/
 theorem homotopic_transportAlong_trans (l : Lift f k c₀) (H : c₀.Homotopy c₁)
     (G : c₁.Homotopy c₂) :
     (l.transportAlong (H.trans G)).Homotopic ((l.transportAlong H).transportAlong G) := by
-  have h : (Homotopy.refl f).comp (H.trans G) =
-      ((Homotopy.refl f).comp H).trans ((Homotopy.refl f).comp G) := by
-    ext ⟨t, x⟩
-    simp [Homotopy.trans_apply]
-    split <;> rfl
-  simp only [homotopic_iff, liftEquivHomotopy_transportAlong, h, Homotopy.symm_trans]
+  simp only [homotopic_iff, liftEquivHomotopy_transportAlong, Homotopy.refl_comp_trans,
+    Homotopy.symm_trans]
   exact .trans_assoc _ _ _
 
 /-- Going out and back along a classifier homotopy fixes the class of the lift. -/
-theorem homotopic_transportAlong_symm (l : Lift f k c₀) (H : c₀.Homotopy c₁) :
-    ((l.transportAlong H).transportAlong H.symm).Homotopic l :=
-  (l.homotopic_transportAlong_trans H H.symm).symm.trans <|
-    ((Homotopic.refl l).transportAlong (.trans_symm H)).trans l.homotopic_transportAlong_refl
+theorem homotopic_transportAlong_transportAlong_symm (l : Lift f k c₀) (H : c₀.Homotopy c₁) :
+    ((l.transportAlong H).transportAlong H.symm).Homotopic l := by
+  refine (l.homotopic_transportAlong_trans H H.symm).symm.trans ?_
+  refine ((Homotopic.refl l).transportAlong ?_).trans l.homotopic_transportAlong_refl
+  rw [Homotopy.homotopic_def]
+  exact (Homotopy.homotopic_def.mp (.trans_symm H)).comp_continuousMap f
 
 /-- Transport commutes up to homotopy with appending a family of loops at the fixed end. -/
 theorem homotopic_transportAlong_appendLoops (l : Lift f k c₀) (H : c₀.Homotopy c₁)
@@ -111,7 +122,7 @@ theorem homotopic_transportAlong_appendLoops (l : Lift f k c₀) (H : c₀.Homot
 theorem homotopic_difference_transportAlong (l l' : Lift f k c₀) (H : c₀.Homotopy c₁) :
     ((l.transportAlong H).difference (l'.transportAlong H)).Homotopic (l.difference l') := by
   have h := (l.homotopic_transportAlong_appendLoops H (l.difference l')).trans
-    ((l.homotopic_appendLoops_difference l').transportAlong (.refl H))
+    ((l.homotopic_appendLoops_difference l').transportAlong (.refl _))
   exact ((Homotopic.refl _).difference h.symm).trans (homotopic_difference_appendLoops _ _)
 
 /-! ### Action on classes -/
@@ -122,20 +133,23 @@ Its inverse transports along the reversed homotopy. -/
 def transportAlongEquiv (H : c₀.Homotopy c₁) :
     Quotient (setoid f k c₀) ≃ Quotient (setoid f k c₁) where
   toFun := Quotient.map (·.transportAlong H) fun _ _ h ↦
-    (setoid_apply _ _).mpr ((setoid_apply _ _).mp h |>.transportAlong (.refl H))
+    (setoid_apply _ _).mpr ((setoid_apply _ _).mp h |>.transportAlong (.refl _))
   invFun := Quotient.map (·.transportAlong H.symm) fun _ _ h ↦
-    (setoid_apply _ _).mpr ((setoid_apply _ _).mp h |>.transportAlong (.refl H.symm))
-  left_inv := Quotient.ind fun l ↦ quotientMk_eq_iff.mpr (l.homotopic_transportAlong_symm H)
+    (setoid_apply _ _).mpr ((setoid_apply _ _).mp h |>.transportAlong (.refl _))
+  left_inv := Quotient.ind fun l ↦
+    quotientMk_eq_iff.mpr (l.homotopic_transportAlong_transportAlong_symm H)
   right_inv := Quotient.ind fun l ↦ quotientMk_eq_iff.mpr (by
-    simpa using l.homotopic_transportAlong_symm H.symm)
+    simpa using l.homotopic_transportAlong_transportAlong_symm H.symm)
 
 @[simp]
 theorem transportAlongEquiv_mk (H : c₀.Homotopy c₁) (l : Lift f k c₀) :
     transportAlongEquiv f k H (Quotient.mk _ l) = Quotient.mk _ (l.transportAlong H) :=
   (rfl)
 
-/-- Homotopic classifier homotopies relative to the ends induce the same equivalence. -/
-theorem transportAlongEquiv_eq_of_homotopic {H G : c₀.Homotopy c₁} (h : H.Homotopic G) :
+/-- Classifier homotopies whose images are homotopic relative to the ends induce
+the same equivalence. -/
+theorem transportAlongEquiv_eq_of_homotopic {H G : c₀.Homotopy c₁}
+    (h : ((Homotopy.refl f).comp H).Homotopic ((Homotopy.refl f).comp G)) :
     transportAlongEquiv f k H = transportAlongEquiv f k G := by
   ext q
   induction q using Quotient.ind with | _ l

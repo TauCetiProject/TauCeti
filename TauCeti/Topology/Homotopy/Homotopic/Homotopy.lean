@@ -60,9 +60,54 @@ public section
 
 open unitInterval Set
 
+variable {X Y : Type*} [TopologicalSpace X] [TopologicalSpace Y]
+
+/-! ### Reversal of path families and postcomposition of homotopies -/
+
+/-- Reversing a continuous family of paths twice gives the original family. -/
+@[simp]
+theorem ContinuousMap.pathSymm_pathSymm {x₀ x₁ : X}
+    (α : C(Y, Path x₀ x₁)) : α.pathSymm.pathSymm = α := by
+  ext y
+  simp
+
+/-- Pointwise reversal preserves homotopy of continuous families of paths. -/
+theorem ContinuousMap.Homotopic.pathSymm {x₀ x₁ : X}
+    {α β : C(Y, Path x₀ x₁)} (h : α.Homotopic β) : α.pathSymm.Homotopic β.pathSymm := by
+  let r : C(Path x₀ x₁, Path x₁ x₀) := ⟨Path.symm, Path.continuous_symm⟩
+  convert (ContinuousMap.Homotopic.refl r).comp h using 1 <;> ext y <;> simp [r]
+
 namespace ContinuousMap.Homotopy
 
-variable {X Y : Type*} [TopologicalSpace X] [TopologicalSpace Y] {f₀ f₁ f₂ f₃ : C(X, Y)}
+variable {f₀ f₁ f₂ f₃ : C(X, Y)}
+
+/-- The paths traced by a homotopy vary continuously in the point and the time. -/
+theorem continuous_uncurry_evalAt (F : Homotopy f₀ f₁) : Continuous ↿F.evalAt :=
+  F.continuous.comp continuous_swap
+
+/-- Postcomposition maps each path traced by a homotopy. -/
+@[simp]
+theorem evalAt_refl_comp {Z : Type*} [TopologicalSpace Z] (F : Homotopy f₀ f₁)
+    (g : C(Y, Z)) (x : X) :
+    ((Homotopy.refl g).comp F).evalAt x = (F.evalAt x).map g.continuous := by
+  ext t
+  simp
+
+/-- Composing stationary homotopies gives the stationary homotopy of the composite. -/
+@[simp]
+theorem refl_comp_refl {Z : Type*} [TopologicalSpace Z] (g : C(Y, Z)) (f : C(X, Y)) :
+    (Homotopy.refl g).comp (.refl f) = .refl (g.comp f) := by
+  ext
+  simp
+
+/-- Postcomposition preserves concatenation of homotopies. -/
+theorem refl_comp_trans {Z : Type*} [TopologicalSpace Z] (F : Homotopy f₀ f₁)
+    (G : Homotopy f₁ f₂) (g : C(Y, Z)) :
+    (Homotopy.refl g).comp (F.trans G) =
+      ((Homotopy.refl g).comp F).trans ((Homotopy.refl g).comp G) := by
+  ext ⟨t, x⟩
+  rw [← evalAt_apply, ← evalAt_apply, evalAt_refl_comp, evalAt_trans, Path.map_trans,
+    evalAt_trans, evalAt_refl_comp, evalAt_refl_comp]
 
 /-! ### Homotopy relative to the ends -/
 
@@ -215,6 +260,12 @@ theorem symm_trans_trans (F₀ : Homotopy f₀ f₁) (G : Homotopy f₁ f₂) :
     (F₀.symm.trans (F₀.trans G)).Homotopic G :=
   (trans_assoc _ _ _).symm.trans <| (hcomp (symm_trans F₀) (refl G)).trans (refl_trans G)
 
+/-- Appending a homotopy and then its reverse preserves the homotopy class relative
+to the ends. -/
+theorem trans_trans_symm (F : Homotopy f₀ f₁) (G : Homotopy f₁ f₂) :
+    ((F.trans G).trans G.symm).Homotopic F :=
+  (trans_assoc _ _ _).trans <| (hcomp (refl F) (trans_symm G)).trans (trans_refl F)
+
 /-- The cocycle law for differences: the difference from `F` to `G` followed by the difference
 from `G` to `H` is homotopic, relative to the ends, to the difference from `F` to `H`. -/
 theorem symm_trans_trans_symm_trans (F : Homotopy f₀ f₁) (G : Homotopy f₀ f₂)
@@ -261,10 +312,7 @@ theorem homotopic_of_contractibleSpace [ContractibleSpace Y] (F G : Homotopy f�
     -- constant map gives a constant homotopy.
     have h₁ : (F.trans (c f₁)).Homotopic ((c f₀).trans (.refl (const X y))) :=
       Homotopic.comp_trans_compContinuousMap K F
-    have h₂ : ((F.trans (c f₁)).trans (c f₁).symm).Homotopic F :=
-      (Homotopic.trans_assoc _ _ _).trans <|
-        (Homotopic.hcomp (.refl F) (Homotopic.trans_symm _)).trans (Homotopic.trans_refl F)
-    exact h₂.symm.trans (Homotopic.hcomp h₁ (.refl _))
+    exact (Homotopic.trans_trans_symm F (c f₁)).symm.trans (h₁.hcomp (.refl _))
   exact (h F).trans (h G).symm
 
 /-- Homotopies between constant maps are homotopic relative to their ends exactly when their
