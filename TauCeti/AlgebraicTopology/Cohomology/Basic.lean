@@ -435,47 +435,6 @@ section ConstCochain
 
 variable {C : Type u} [Category.{v} C] [HasCoproducts.{w} C] [Preadditive C] {R M : C}
 
-/-- The `0`-cochain of a simplicial set `K` which takes the value `e : R ⟶ M` on every vertex. -/
-def constCochain (K : SSet.{w}) (e : R ⟶ M) :
-    (K.chainComplex R).X 0 ⟶ M :=
-  Cofan.IsColimit.desc (K.isColimitChainComplexXCofan R 0) fun _ ↦ e
-
-/-- The constant `0`-cochain with value `e` takes the value `e` on every vertex. -/
-@[reassoc (attr := simp)]
-lemma ιChainComplex_constCochain (K : SSet.{w}) (e : R ⟶ M)
-    (x : K _⦋0⦌) :
-    K.ιChainComplex x ≫ K.constCochain e = e :=
-  Cofan.IsColimit.fac _ _ x
-
-/-- Constant zero-cochains are additive in their value. -/
-@[simp]
-lemma constCochain_add (K : SSet.{w}) (e f : R ⟶ M) :
-    K.constCochain (e + f) = K.constCochain e + K.constCochain f := by
-  ext x
-  simp
-
-/-- Constant zero-cochains respect scalar multiplication of their value. -/
-@[simp]
-lemma constCochain_smul (K : SSet.{w}) {k : Type*} [Semiring k] [Linear k C]
-    (a : k) (e : R ⟶ M) :
-    K.constCochain (a • e) = a • K.constCochain e := by
-  ext x
-  simp
-
-/-- Pullback along a simplicial map preserves a constant zero-cochain. -/
-@[reassoc (attr := simp)]
-lemma chainComplexMap_f_comp_constCochain {K L : SSet.{w}} (f : K ⟶ L) (e : R ⟶ M) :
-    (chainComplexMap f R).f 0 ≫ L.constCochain e = K.constCochain e := by
-  ext x
-  simp [ι_chainComplexMap_f_assoc]
-
-/-- The constant `0`-cochain is a cocycle: it takes the same value at both ends of an edge. -/
-@[reassoc (attr := simp)]
-lemma d_comp_constCochain (K : SSet.{w}) (e : R ⟶ M) :
-    (K.chainComplex R).d 1 0 ≫ K.constCochain e = 0 := by
-  ext σ
-  simp [Fin.sum_univ_two]
-
 /-- Every closed zero-cochain of a preconnected simplicial set is constant. -/
 theorem exists_constCochain_eq_of_isPreconnected (S : SSet.{w}) [SSet.IsPreconnected S]
     (φ : (S.chainComplex R).X 0 ⟶ M) (hφ : (S.chainComplex R).d 1 0 ≫ φ = 0) :
