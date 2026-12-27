@@ -9,7 +9,7 @@ public import TauCeti.Combinatorics.AssociationScheme.Hamming.Basic
 public import TauCeti.InformationTheory.Coding.Binary.Golay.Basic
 public import TauCeti.InformationTheory.Coding.MinimumDistance.Operations
 public import TauCeti.InformationTheory.Coding.ParityExtension
-import TauCeti.InformationTheory.Hamming.BallPartition
+import TauCeti.InformationTheory.Hamming.Ball
 
 /-!
 # The binary Golay code of length twenty-three
@@ -24,7 +24,7 @@ parity extension of a punctured Golay code is the extended Golay code with its c
 relabelled, hence permutation equivalent to it. This is the exact sense in which the length-23
 code determines the length-24 one. The punctured code is perfect of radius three: every word of
 length twenty-three lies within distance three of exactly one codeword
-(`isPerfect_punctureAt_code`, `isPerfectSet_punctureAt_code`).
+(`existsUnique_hammingDist_le_punctureAt_code`, `isPerfectSet_punctureAt_code`).
 
 The conventions are those of Huffman and Pless, *Fundamentals of Error-Correcting Codes*,
 §1.5 and Chapter 9.
@@ -69,7 +69,7 @@ theorem parameters_punctureAt_code :
 
 /-- The punctured binary Golay code is a perfect code of radius three: every word of length
 twenty-three lies within Hamming distance three of exactly one codeword. -/
-theorem isPerfect_punctureAt_code :
+theorem existsUnique_hammingDist_le_punctureAt_code :
     ∀ y : ({i}ᶜ : Set (Fin 24)) → ZMod 2,
       ∃! c, c ∈ (punctureAt code i : Set (({i}ᶜ : Set (Fin 24)) → ZMod 2)) ∧
         hammingDist y c ≤ 3 := by
@@ -88,8 +88,11 @@ theorem isPerfect_punctureAt_code :
       have hvol : Nat.hammingBallVolume 2 23 3 = 2048 := by
         rw [Nat.hammingBallVolume_def]
         decide
-      rw [Set.toFinset_card, ← Nat.card_eq_fintype_card, hlen, ZMod.card, hvol]
-      exact (congrArg (· * 2048) (natCard_punctureAt_code i)).trans (by norm_num))
+      -- The carrier set and the submodule have definitionally equal subtypes.
+      have hcard : Nat.card (punctureAt code i : Set (({i}ᶜ : Set (Fin 24)) → ZMod 2)) = 4096 :=
+        natCard_punctureAt_code i
+      rw [Set.toFinset_card, ← Nat.card_eq_fintype_card, hcard, hlen, ZMod.card, hvol]
+      norm_num)
   simpa only [Set.mem_toFinset] using h
 
 /-- The punctured binary Golay code is a `{0, 1, 2, 3}`-perfect set of the binary Hamming
@@ -101,7 +104,8 @@ theorem isPerfectSet_punctureAt_code :
   classical
   rw [isPerfectSet_hammingRel_iff]
   intro y
-  simpa only [Set.Finite.mem_toFinset] using isPerfect_punctureAt_code i y
+  simpa only [Set.Finite.mem_toFinset] using
+    existsUnique_hammingDist_le_punctureAt_code i y
 
 /-- Restoring the parity coordinate to a punctured binary Golay code gives back the extended
 binary Golay code, with the deleted coordinate reinstated at `none`. -/
