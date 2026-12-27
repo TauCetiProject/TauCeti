@@ -217,7 +217,7 @@ theorem kummerLaplace_eq_ray_integral (c : ℕ) (d : ℂ) {z : ℂ} (hz : z ∈ 
     rw [show z.arg + -(z.arg / 2) = z.arg / 2 by ring]
     exact abs_arg_div_two_lt_pi_div_two (slitPlane_arg_ne_pi hz)
   -- the general rotation theorem for the binomial kernel, at `a = c + 1` and `ζ = log z`
-  have h := TauCeti.eqOn_rayLaplace_cpow_mul_one_add_cpow (c + 1) d hθ₀ hθ
+  have h := Complex.eqOn_rayLaplace_cpow_mul_one_add_cpow (c + 1) d hθ₀ hθ
     (x := log z) ⟨by rwa [log_im], by rwa [log_im]⟩
   have hray : ∀ θ' : ℝ,
       TauCeti.rayLaplace (fun t ↦ t ^ ((c : ℂ) + 1 - 1) * (1 + t) ^ d) θ' (log z) =

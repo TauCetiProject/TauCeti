@@ -45,9 +45,9 @@ continued across the slit plane.
 
 * `TauCeti.integrableOn_cexp_neg_mul_smul_ray_cpow_mul_one_add_cpow`: the integral along a ray
   converges.
-* `TauCeti.differentiableOn_rayLaplace_cpow_mul_one_add_cpow`: the integral along a ray is
+* `Complex.differentiableOn_rayLaplace_cpow_mul_one_add_cpow`: the integral along a ray is
   holomorphic.
-* `TauCeti.eqOn_rayLaplace_cpow_mul_one_add_cpow`: the integrals along the rays `θ` and `θ'`
+* `Complex.eqOn_rayLaplace_cpow_mul_one_add_cpow`: the integrals along the rays `θ` and `θ'`
   agree where the strips `|Im ζ + θ| < π / 2` and `|Im ζ + θ'| < π / 2` meet.
 * `TauCeti.hasAsymptoticExpansion_rayLaplace_cpow_mul_one_add_cpow`: the expansion.
 
@@ -229,7 +229,7 @@ theorem integrableOn_cexp_neg_mul_smul_ray_cpow_mul_one_add_cpow {a : ℂ} (ha :
 `∫₀^{∞ e^{iθ}} e^{-z t} t^{a - 1} (1 + t)^c dt` is a holomorphic function of `ζ` in the strip
 `|Im ζ + θ| < π / 2`, where `z = exp ζ`. Where the integral diverges, for instance for `Re a ≤ 0`,
 it does so in the whole strip, and `rayLaplace` is `0`. -/
-theorem differentiableOn_rayLaplace_cpow_mul_one_add_cpow (a c : ℂ) (θ : ℝ) :
+theorem _root_.Complex.differentiableOn_rayLaplace_cpow_mul_one_add_cpow (a c : ℂ) (θ : ℝ) :
     DifferentiableOn ℂ (rayLaplace (fun t ↦ t ^ (a - 1) * (1 + t) ^ c) θ)
       {ζ | |ζ.im + θ| < π / 2} := by
   by_cases h : ∃ w : ℂ, IntegrableOn (fun r : ℝ ↦ cexp (-(w * r)) •
@@ -245,7 +245,7 @@ theorem differentiableOn_rayLaplace_cpow_mul_one_add_cpow (a c : ℂ) (θ : ℝ)
 `e^{-z t} t^{a - 1} (1 + t)^c` along two rays `|θ|, |θ'| < π` agree at `z = exp ζ` when
 `|Im ζ + θ| < π / 2` and `|Im ζ + θ'| < π / 2`. For `Re a ≤ 0` both diverge, and `rayLaplace` is
 `0`. -/
-theorem eqOn_rayLaplace_cpow_mul_one_add_cpow (a c : ℂ) {θ θ' : ℝ} (hθ : |θ| < π)
+theorem _root_.Complex.eqOn_rayLaplace_cpow_mul_one_add_cpow (a c : ℂ) {θ θ' : ℝ} (hθ : |θ| < π)
     (hθ' : |θ'| < π) :
     EqOn (rayLaplace (fun t ↦ t ^ (a - 1) * (1 + t) ^ c) θ)
       (rayLaplace (fun t ↦ t ^ (a - 1) * (1 + t) ^ c) θ')
