@@ -494,7 +494,9 @@ homomorphism to the opposite of the automorphism group of `X_K` over `X`. -/
 def genericFiberAut : (K ≃ₐ[R] K) →* (Aut (Over.mk (genericFiberι R K toBase)))ᵐᵒᵖ :=
   Over.toAutMkOp _ (fun σ ↦ genericFiberMap R (σ : K →ₐ[R] K) toBase)
     (by rw [AlgEquiv.aut_one, AlgEquiv.refl_toAlgHom, genericFiberMap_id])
-    (fun σ τ ↦ by rw [← genericFiberMap_comp]; rfl)
+    (fun σ τ ↦ by
+      rw [← genericFiberMap_comp]
+      exact congrArg (genericFiberMap R · toBase) (AlgHom.ext (AlgEquiv.mul_apply σ τ)))
     (fun σ ↦ genericFiberMap_genericFiberι R _ toBase)
 
 /-- `σ ∈ Aut_R(K)` acts on `X_K` by the comparison map `genericFiberMap R σ toBase`. -/

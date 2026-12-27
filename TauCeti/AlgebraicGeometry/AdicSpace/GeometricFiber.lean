@@ -38,10 +38,12 @@ particular if `X` is a rigid analytic space over `K`. An element `σ` of the abs
   group laws. Since `Spa` is contravariant, `(στ)_X` is `σ_X` followed by `τ_X`, so the action
   on `X_C` is a right action.
 * `TauCeti.AdicSpace.geometricFiberGalois_geometricFiberMap`: `σ_X` is natural in `X`.
-* `TauCeti.AdicSpace.geometricFiber_fst_surjective`: the projection `X_C ⟶ X` is surjective.
-* `TauCeti.AdicSpace.geometricFiberGalois_snd_eq_snd_iff`: if `X` is nonempty, `σ_X` is a morphism
+* `TauCeti.AdicSpace.geometricFiber_fst_surjective`: the projection `X_C ⟶ X` is surjective if `X`
+  is locally of weakly finite type over `K`. In particular `X_C` is then nonempty if `X` is, by
+  `TauCeti.AdicSpace.nonempty_geometricFiber`.
+* `TauCeti.AdicSpace.geometricFiberGalois_snd_eq_snd_iff`: if `X_C` is nonempty, `σ_X` is a morphism
   over `Spa(C, C°)` only for `σ = 1`.
-* `TauCeti.AdicSpace.geometricFiberGalois_injective`: if `X` is nonempty, the action is faithful.
+* `TauCeti.AdicSpace.geometricFiberGalois_injective`: if `X_C` is nonempty, the action is faithful.
 
 ## References
 
@@ -124,6 +126,7 @@ instance isIso_geometricFiberGalois (σ : Field.absoluteGaloisGroup K) :
   infer_instance
 
 /-- The inverse of `σ_X` is `(σ⁻¹)_X`. -/
+@[simp]
 theorem inv_geometricFiberGalois (σ : Field.absoluteGaloisGroup K) :
     inv (geometricFiberGalois p σ) = geometricFiberGalois p σ⁻¹ :=
   IsIso.inv_eq_of_hom_inv_id (by simp)
@@ -226,7 +229,7 @@ theorem isLocallyStablySheafy_geometricFiber (hp : LocallyOfWeaklyFiniteType p) 
     (.of_isAnalytic _ (.ofPair _ _))
     (isLocallyStablySheafy_ofPair _ isStablySheafyRing_of_isStronglyNoetherian)
 
-/-- The projection `X_C ⟶ X` is surjective. -/
+/-- The projection `X_C ⟶ X` is surjective for `X` locally of weakly finite type over `K`. -/
 theorem geometricFiber_fst_surjective (hp : LocallyOfWeaklyFiniteType p) :
     Function.Surjective (pullback.fst p (adicPoint K)).hom.base := by
   intro x
@@ -250,22 +253,22 @@ theorem nonempty_geometricFiber [Nonempty X.obj] (hp : LocallyOfWeaklyFiniteType
     Nonempty (geometricFiber p).obj :=
   (geometricFiber_fst_surjective hp).nonempty
 
-/-- **The Galois action on `X_C` is not linear over `C`.** For a nonempty `X`, the morphism `σ_X` is
-a morphism over `Spa(C, C°)` only for `σ = 1`. -/
-theorem geometricFiberGalois_snd_eq_snd_iff [Nonempty X.obj] (hp : LocallyOfWeaklyFiniteType p)
+/-- **The Galois action on `X_C` is not linear over `C`.** If `X_C` is nonempty, the morphism `σ_X`
+is a morphism over `Spa(C, C°)` only for `σ = 1`. By `nonempty_geometricFiber`, this applies to a
+nonempty `X` locally of weakly finite type over `K`. -/
+theorem geometricFiberGalois_snd_eq_snd_iff [Nonempty (geometricFiber p).obj]
     {σ : Field.absoluteGaloisGroup K} :
     geometricFiberGalois p σ ≫ pullback.snd p (adicPoint K) = pullback.snd p (adicPoint K) ↔
       σ = 1 := by
   refine ⟨fun h ↦ ?_, by rintro rfl; simp⟩
-  have := nonempty_geometricFiber hp
   refine comp_toAdicPointHom_injective (pullback.snd p (adicPoint K)) ?_
   simpa using h
 
-/-- **The Galois action on `X_C` is faithful** for a nonempty `X`. -/
-theorem geometricFiberGalois_injective [Nonempty X.obj] (hp : LocallyOfWeaklyFiniteType p) :
+/-- **The Galois action on `X_C` is faithful** if `X_C` is nonempty. By `nonempty_geometricFiber`,
+this applies to a nonempty `X` locally of weakly finite type over `K`. -/
+theorem geometricFiberGalois_injective [Nonempty (geometricFiber p).obj] :
     Function.Injective (geometricFiberGalois p) := by
   intro σ τ h
-  have := nonempty_geometricFiber hp
   refine comp_toAdicPointHom_injective (pullback.snd p (adicPoint K)) ?_
   simpa using congrArg (· ≫ pullback.snd p (adicPoint K)) h
 
