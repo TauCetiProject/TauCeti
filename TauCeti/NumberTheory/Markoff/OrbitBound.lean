@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.NumberTheory.Markoff.Rotation
+public import TauCeti.NumberTheory.Markoff.Rotation.Basic
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 import Mathlib.RingTheory.RootsOfUnity.AlgebraicallyClosed
 import TauCeti.Algebra.Field.Basic
@@ -175,15 +175,12 @@ private theorem exists_eigenvalue_of_mapsTo_rotation {s : Set (Fin 3 → K)}
       0 < orderOf μ ∧ orderOf μ ≤ 2 * s.ncard := by
   let f := algebraMap K (AlgebraicClosure K)
   obtain ⟨μ, hμ⟩ := IsAlgClosed.exists_sq_sub_mul_add_eq_zero (f (x i)) 1
-  obtain ⟨hne, htr⟩ := sq_sub_mul_add_one_eq_zero_iff.mp hμ
+  obtain ⟨-, htr⟩ := sq_sub_mul_add_one_eq_zero_iff.mp hμ
   refine ⟨μ, htr, ?_⟩
   by_cases ha : x i ^ 2 = 4
   · -- A repeated root is ±1, independently of the order of its Jordan block.
     have ha' : f (x i) ^ 2 = 4 := by rw [← map_pow, ha, map_ofNat]
-    have hp : μ ^ 2 = 1 := by
-      apply (sub_inv_eq_zero_iff hne).mp
-      apply sq_eq_zero_iff.mp
-      rw [← sq_sub_four_eq_sub_inv_sq hμ, ha', sub_self]
+    have hp : μ ^ 2 = 1 := (sq_eq_four_iff_sq_eq_one hμ).1 ha'
     have hs' := Set.ncard_pos hs |>.mpr ⟨x, hx⟩
     exact ⟨(isOfFinOrder_iff_pow_eq_one.mpr ⟨2, by decide, hp⟩).orderOf_pos,
       (orderOf_le_of_pow_eq_one (by decide) hp).trans (by omega)⟩
