@@ -163,11 +163,15 @@ theorem exists_idempotent_disjoint_spanSingleton_map (hSQ : IsCompl S Q) {X : C}
   -- `e` fixes `q`, and an arrow killing `q` is killed by precomposition with `e`.
   have heq : T.obj.map e.op q = q := yonedaHomEquiv.symm.injective <| by
     rw [← yonedaHomEquiv_symm_naturality_left, he, Category.assoc, hg]
-  have hker {Y : Cᵒᵖ} (φ : op X ⟶ Y) (hφ : T.obj.map φ q = 0) : e.op ≫ φ = 0 :=
-    Quiver.Hom.unop_inj <| (yoneda C).map_injective <| by
-      rw [unop_comp, Quiver.Hom.unop_op, Functor.map_comp, he, ← Category.assoc,
-        yonedaHomEquiv_symm_naturality_left, Quiver.Hom.op_unop, hφ, map_zero, zero_comp,
-        unop_zero, Functor.map_zero]
+  have hker {Y : Cᵒᵖ} (φ : op X ⟶ Y) (hφ : T.obj.map φ q = 0) : e.op ≫ φ = 0 := by
+    refine Quiver.Hom.unop_inj <| (yoneda C).map_injective ?_
+    calc (yoneda C).map (e.op ≫ φ).unop = (yoneda C).map φ.unop ≫ yonedaHomEquiv.symm q ≫ g := by
+          simp only [unop_comp, Quiver.Hom.unop_op, Functor.map_comp, he]
+      -- Yoneda naturality moves `φ` onto `q`, where it vanishes.
+      _ = yonedaHomEquiv.symm (T.obj.map φ q) ≫ g := by
+          rw [← Category.assoc, yonedaHomEquiv_symm_naturality_left, Quiver.Hom.op_unop]
+      _ = (yoneda C).map (0 : op X ⟶ Y).unop := by
+          simp only [hφ, map_zero, zero_comp, unop_zero, Functor.map_zero]
   refine ⟨e, hee, ?_, spanSingleton_sup_eq_of_sub_mem ?_⟩
   · refine disjoint_def.2 fun Y z hzR hzS ↦ ?_
     obtain ⟨φ, rfl⟩ := mem_spanSingleton.1 hzR
@@ -181,8 +185,8 @@ theorem exists_idempotent_disjoint_spanSingleton_map (hSQ : IsCompl S Q) {X : C}
       rwa [hcomp, add_sub_cancel_left] at this
     have hφ : e.op ≫ φ = 0 := by
       simpa only [← Category.assoc, ← op_comp, hee] using hker _ hQ
-    rw [← ConcreteCategory.comp_apply, ← Functor.map_comp, hφ, Functor.map_zero]
-    rfl
+    rw [← ConcreteCategory.comp_apply, ← Functor.map_comp, hφ, Functor.map_zero,
+      AddCommGrpCat.zero_apply]
   · rw [map_add, heq, add_sub_add_right_eq_sub]
     exact sub_mem (S.map_mem _ hs) hs
 
