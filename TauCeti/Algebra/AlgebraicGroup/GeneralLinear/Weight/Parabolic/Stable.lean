@@ -17,13 +17,13 @@ coordinates and `t` is an upper-triangular matrix. The automorphism that preserv
 pinning is the case of the diagonal matrix `t` with alternating entries `1` and `-1`.
 
 This automorphism carries the standard block parabolic subgroup `P_J` of a label `J` in `Fin n` onto
-`P_{J*}`, where `J* = {n - 1 - j | j ∈ J}`. So `P_J` is stable under the action exactly when `J` is
-symmetric under the reversal `j ↦ n - 1 - j`. In particular the upper-triangular subgroup is stable.
+`P_{J*}`, where `J* = {n - 1 - j | j ∈ J}`, see
+`comapOfSurjective_conjCoordinateIso_reverseInverseTransposeCoordinateIso_standardWeight`. So `P_J`
+is stable under the action exactly when `J` is symmetric under the reversal `j ↦ n - 1 - j`. In
+particular the upper-triangular subgroup is stable.
 
 ## Main results
 
-* The automorphism carries `P_J` onto `P_{J*}`, see
-  `comapOfSurjective_conjCoordinateIso_reverseInverseTransposeCoordinateIso_standardWeight`.
 * `TauCeti.GeneralLinear.isStable_standardWeight_of_map_revPerm_eq`: `P_J` is stable if `J` is
   symmetric.
 * `TauCeti.GeneralLinear.isStable_standardWeight_iff_map_revPerm_eq`: the stable standard
@@ -40,31 +40,8 @@ namespace TauCeti.GeneralLinear
 
 universe u v
 
-variable {k : Type u} [CommRing k] {n : ℕ}
-
-/-- Let `t` be an upper-triangular matrix. The inverse image of the standard block parabolic `P_J`
-under the coordinate automorphism of `g ↦ t w₀ (g⁻¹)ᵀ w₀⁻¹ t⁻¹` is the standard block parabolic of
-the reversed label `J* = {n - 1 - j | j ∈ J}`. -/
-theorem comapOfSurjective_conjCoordinateIso_reverseInverseTransposeCoordinateIso_standardWeight
-    (J : Finset (Fin n)) {t : GL (Fin (n + 1)) k} (ht : t ∈ upperTriangularGroup (Fin (n + 1)) k) :
-    (weightParabolicDefiningHopfIdeal k (standardWeight J)).comapOfSurjective
-        (conjCoordinateIso t ≪≫ reverseInverseTransposeCoordinateIso k n).hom.hom
-        (ConcreteCategory.bijective_of_isIso
-          (conjCoordinateIso t ≪≫ reverseInverseTransposeCoordinateIso k n).hom).2 =
-      weightParabolicDefiningHopfIdeal k (standardWeight (J.map Fin.revPerm.toEmbedding)) := by
-  -- Conjugation by `t` fixes `P_{J*}`, since `t` is a point of it.
-  have ht' := HopfIdeal.conjugate_eq_self_of_mem_quotientPointsSubgroup _
-    (quotientPointsSubgroup_le_of_le _
-      (weightParabolicDefiningHopfIdeal_standardWeight_le_upperTriangular k
-        (J.map Fin.revPerm.toEmbedding)) _
-      ((UpperTriangular.mem_definingPointsSubgroup_iff k (n + 1) _).mpr
-        (((pointsMulEquiv (R := k) (A := k) (n + 1)).apply_symm_apply t).symm ▸ ht)))
-  refine HopfIdeal.ext fun x ↦ ?_
-  rw [← ht', ← comapOfSurjective_conjCoordinateIso_eq_conjugate,
-    ← comapOfSurjective_reverseInverseTransposeCoordinateIso_standardWeight]
-  simp [HopfIdeal.mem_comapOfSurjective]
-
-variable {W : Type v} [Group W] {σ : W →* Aut (coordinateHopfAlgebra k (n + 1))}
+variable {k : Type u} [CommRing k] {n : ℕ} {W : Type v} [Group W]
+  {σ : W →* Aut (coordinateHopfAlgebra k (n + 1))}
 
 /-- Suppose that each element of `W` acts on `GLₙ₊₁` trivially or by `g ↦ t w₀ (g⁻¹)ᵀ w₀⁻¹ t⁻¹` for
 an upper-triangular matrix `t`, where `w₀` reverses the coordinates. If the label `J` is symmetric
