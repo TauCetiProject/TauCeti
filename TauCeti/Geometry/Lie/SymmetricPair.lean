@@ -110,6 +110,12 @@ variable (h : IsSymmetricPair I σ K)
 
 include h
 
+/-- The homogeneous space of a symmetric pair is Hausdorff. -/
+theorem t2Space_quotient : T2Space (G ⧸ K) :=
+  have := topologicalGroup_of_lieGroup I ∞ (G := G)
+  have : IsClosed (K : Set G) := h.isClosed
+  inferInstance
+
 /-! ### The Lie algebra -/
 
 /-- For a symmetric pair, the Lie algebra of `K` is `𝔨 = ker (dσ - 1)`. -/
