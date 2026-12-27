@@ -73,21 +73,14 @@ local notation "u" => highestVector D q lam
 
 variable (lam) (hq : q ≠ 0)
 
-local notation "Φ" => halfEquivInv (cartanBraiding_symm D q) (cartanBraiding_symm D q⁻¹)
-  (cartanBraiding_inv_mul_cancel D hq)
-
 /-- Kashiwara's projection `π_λ : f → V(λ)`, given by `x ↦ κ(x) u_λ`. -/
-noncomputable def kashiwaraProjection : H' →ₗ[K] IrreducibleIntegrable D q lam :=
-  (kashiwaraEmbedding D hq).toLinearMap.smulRight u
-
-/-- The projection evaluates the embedded element on the highest-weight vector. -/
-theorem kashiwaraProjection_apply (x : H') :
-    kashiwaraProjection lam hq x = kashiwaraEmbedding D hq x • u := (rfl)
+noncomputable abbrev kashiwaraProjection : H' →ₗ[K] IrreducibleIntegrable D q lam :=
+  kashiwaraEmbeddingSmul hq u
 
 /-- The unit of the half algebra projects to the highest-weight vector. -/
 @[simp]
 theorem kashiwaraProjection_one : kashiwaraProjection lam hq 1 = u := by
-  simp [kashiwaraProjection_apply]
+  simp [kashiwaraEmbeddingSmul_apply]
 
 /-- The projection intertwines left multiplication with the action through Kashiwara's
 embedding. -/
@@ -95,68 +88,14 @@ embedding. -/
 theorem kashiwaraProjection_mul (x y : H') :
     kashiwaraProjection lam hq (x * y) =
       kashiwaraEmbedding D hq x • kashiwaraProjection lam hq y := by
-  simp only [kashiwaraProjection_apply, map_mul, mul_smul]
+  simp only [kashiwaraEmbeddingSmul_apply, map_mul, mul_smul]
 
 /-- A simple generator projects to the action of `fᵢ = Fᵢ Kᵢ` on the highest-weight vector. -/
 @[simp]
 theorem kashiwaraProjection_generator (i : ι) :
     kashiwaraProjection lam hq (halfGenerator _ (cartanBraiding_symm D q⁻¹) i) =
       normalizedF D q i • u := by
-  rw [kashiwaraProjection_apply, kashiwaraEmbedding_generator]
-
-/-- For a vector of degree `ν`, Kashiwara's projection is Lusztig's evaluation multiplied by
-`q^(c(ν) + ⟨λ, κ_ν⟩)`. -/
-theorem kashiwaraProjection_eq_smul_of_mem_halfGradedPiece {ν : ι →₀ ℕ} {x : H'}
-    (hx : x ∈ halfGradedPiece _ (cartanBraiding_symm D q⁻¹) ν) :
-    kashiwaraProjection lam hq x =
-      q ^ (D.kashiwaraExponent ν + D.pairing lam (D.degreeTorus ν)) •
-        (negativeHalfInv D hq x • u) := by
-  rw [kashiwaraProjection_apply, ← kashiwaraEquiv_negativeHalfInv, negativeHalfInv_apply]
-  exact kashiwaraEquiv_negativeHalf_smul D hq highestVector_mem_weightSpace
-    (halfEquivInv_symm_mem_halfGradedPiece _ _ _ hx)
-
-/-- The projection sends degree `ν` to the weight space of weight `λ - wt(ν)`. -/
-theorem kashiwaraProjection_mem_weightSpace {ν : ι →₀ ℕ} {x : H'}
-    (hx : x ∈ halfGradedPiece _ (cartanBraiding_symm D q⁻¹) ν) :
-    kashiwaraProjection lam hq x ∈ weightSpace D q (IrreducibleIntegrable D q lam)
-      (lam - D.degreeWeight ν) := by
-  rw [kashiwaraProjection_eq_smul_of_mem_halfGradedPiece lam hq hx, negativeHalfInv_apply]
-  exact Submodule.smul_mem _ _ (negativeHalf_smul_mem_weightSpace highestVector_mem_weightSpace
-    (halfEquivInv_symm_mem_halfGradedPiece _ _ _ hx) (sub_add_cancel _ _))
-
-/-- Kashiwara's projection onto `V(λ)` is surjective. -/
-theorem kashiwaraProjection_surjective :
-    Function.Surjective (kashiwaraProjection (D := D) lam hq) := by
-  intro w
-  obtain ⟨a, rfl⟩ := exists_smul_highestVector_eq w
-  obtain ⟨x, hx⟩ :=
-    exists_negativeHalf_smul_highestVector_eq ((kashiwaraEquiv D q).symm a • u)
-  have h := congrArg (semilinearMap (lam := lam) (D := D) (q := q)
-    span_integrableRelations_le_comap_kashiwaraEquiv) hx
-  rw [semilinearMap_smul_highestVector, semilinearMap_smul_highestVector] at h
-  exact ⟨Φ x, by simpa [kashiwaraProjection_apply, kashiwaraEmbedding_apply] using h⟩
-
-/-- For generic `q`, degree `ν` of the half algebra surjects onto the weight space
-`V(λ)_(λ - wt(ν))` under Kashiwara's projection. -/
-theorem map_halfGradedPiece_kashiwaraProjection (hgen : IsGenericQuantumParameter q) (ν : ι →₀ ℕ) :
-    (halfGradedPiece _ (cartanBraiding_symm D q⁻¹) ν).map
-        (kashiwaraProjection lam hgen.ne_zero) =
-      weightSpace D q (IrreducibleIntegrable D q lam) (lam - D.degreeWeight ν) := by
-  refine le_antisymm (Submodule.map_le_iff_le_comap.mpr
-    fun _ hx => kashiwaraProjection_mem_weightSpace lam hgen.ne_zero hx) ?_
-  intro w hw
-  rw [weightSpace_eq_map_negativeHalfSmul hgen highestVector_mem_weightSpace
-    e_smul_highestVector span_highestVector (sub_add_cancel lam _)] at hw
-  obtain ⟨x, hx, hxu⟩ := Submodule.mem_map.mp hw
-  let c := q ^ (D.kashiwaraExponent ν + D.pairing lam (D.degreeTorus ν))
-  let φ := halfEquivInv (cartanBraiding_symm D q) (cartanBraiding_symm D q⁻¹)
-    (cartanBraiding_inv_mul_cancel D hgen.ne_zero)
-  have hp : φ x ∈ halfGradedPiece _ (cartanBraiding_symm D q⁻¹) ν :=
-    halfEquivInv_mem_halfGradedPiece _ _ _ hx
-  refine Submodule.mem_map.mpr ⟨c⁻¹ • φ x, Submodule.smul_mem _ _ hp, ?_⟩
-  rw [map_smul, kashiwaraProjection_eq_smul_of_mem_halfGradedPiece lam hgen.ne_zero hp,
-    negativeHalfInv_apply, φ.symm_apply_apply, inv_smul_smul₀ (zpow_ne_zero _ hgen.ne_zero)]
-  simpa only [negativeHalfSmul_apply] using hxu
+  rw [kashiwaraEmbeddingSmul_apply, kashiwaraEmbedding_generator]
 
 /-- In Kashiwara's half algebra, the kernel of `π_λ` is the left ideal generated by the
 highest-weight relations `θᵢ^(⟨λ, hᵢ⟩ + 1)`. Here the kernel is taken over the coefficient
@@ -165,7 +104,7 @@ theorem ker_kashiwaraProjection (hlam : D.IsDominant lam) :
     LinearMap.ker (kashiwaraProjection lam hq) =
       (integrableKernel D q⁻¹ lam).restrictScalars K := by
   ext P
-  rw [LinearMap.mem_ker, kashiwaraProjection_apply, kashiwaraEmbedding_apply,
+  rw [LinearMap.mem_ker, kashiwaraEmbeddingSmul_apply, kashiwaraEmbedding_apply,
     kashiwaraEquiv_smul_highestVector_eq_zero_iff,
     negativeHalf_smul_highestVector_eq_zero_iff hq hlam, Submodule.restrictScalars_mem,
     halfEquivInv_symm_mem_integrableKernel_iff lam hq]
