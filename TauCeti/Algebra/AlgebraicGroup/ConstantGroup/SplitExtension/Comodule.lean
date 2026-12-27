@@ -169,7 +169,7 @@ variable {R C D Γ : Type*} [CommSemiring R] [CommSemiring C] [HopfAlgebra R C]
 include h in
 /-- Two functions on `L × L` with values in `M` are equal if they agree at all
 `(n * γ, (γ⁻¹ * m * γ) * δ)`. -/
-private theorem tensor_tensor_ext {t t' : M ⊗[R] (C ⊗[R] C)}
+theorem tensor_tensor_ext {t t' : M ⊗[R] (C ⊗[R] C)}
     (ht : ∀ γ δ, (map (f.restrictMulRight (s γ)).toLinearMap
         (ρ γ ∘ₗ (f.restrictMulRight (s δ)).toLinearMap)).lTensor M t =
       (map (f.restrictMulRight (s γ)).toLinearMap
