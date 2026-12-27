@@ -68,13 +68,13 @@ along constant paths (`TauCeti.PrincipalBundle.IsConnectionForm.horizontalLift_c
 path rests (`TauCeti.PrincipalBundle.IsConnectionForm.horizontalLift_eq_of_forall_mem_uIcc`).
 Transport along a concatenation `TauCeti.curveConcat γ₁ γ₂` of paths resting at their junction
 is transport along `γ₁` followed by transport along `γ₂`
-(`TauCeti.PrincipalBundle.IsConnectionForm.horizontalLift_curveConcat`). A map on the
-total space whose differential kills the horizontal vectors is invariant under parallel transport
+(`TauCeti.PrincipalBundle.IsConnectionForm.horizontalLift_curveConcat`). A differentiable map
+whose differential kills the horizontal vectors is invariant under parallel transport
 (`TauCeti.PrincipalBundle.apply_horizontalLift_of_mfderiv_apply_eq_zero`), and
 over a preconnected base every point is a right translate of a parallel transport of any given
-point (`TauCeti.PrincipalBundle.IsConnectionForm.exists_op_smul_horizontalLift_eq`). Over a
-horizontal local section `s` (`TauCeti.PrincipalBundle.IsHorizontalSectionOn`), parallel
-transport follows the section: the horizontal lift of a path through `s (γ t₀)` is `s ∘ γ`
+point (`TauCeti.PrincipalBundle.IsConnectionForm.exists_op_smul_horizontalLift_eq`). If `s` is a
+horizontal section of the connection form `A` (`TauCeti.PrincipalBundle.IsHorizontalSectionOn`)
+and `γ` stays in its open domain, the horizontal lift through `s (γ t₀)` is `s ∘ γ`
 (`TauCeti.PrincipalBundle.IsHorizontalSectionOn.horizontalLift_eq_comp`).
 
 ## Main definitions
@@ -93,7 +93,8 @@ transport follows the section: the horizontal lift of a path through `s (γ t₀
   a differentiable map covering a base map carries a projecting horizontal lift to the lift of
   the image path if its differential preserves horizontal vectors.
 * `TauCeti.PrincipalBundle.IsConnectionForm.mfderiv_horizontalLift_self_apply_one`: a horizontal
-  vector is the initial velocity of the horizontal lift of any path with velocity its projection.
+  vector at `p` is the initial velocity of the horizontal lift through `p` of any `C²` path starting
+  at the projection of `p` with the projected velocity.
 * `TauCeti.PrincipalBundle.IsConnectionForm.horizontalLift_op_smul_eq_op_rightEvolution_smul`:
   the horizontal lift through a lift `σ` of the path, by the right evolution of `-A (σ')`.
 * `TauCeti.PrincipalBundle.IsConnectionForm.eqOn_horizontalLift_of_eqOn`: horizontal lifts of
@@ -113,11 +114,12 @@ transport follows the section: the horizontal lift of a path through `s (γ t₀
 * `TauCeti.PrincipalBundle.IsConnectionForm.horizontalLift_curveConcat`: transport along a
   concatenation of paths.
 * `TauCeti.PrincipalBundle.apply_horizontalLift_of_mfderiv_apply_eq_zero`:
-  horizontally constant maps are invariant under parallel transport.
+  differentiable horizontally constant maps are invariant under parallel transport.
 * `TauCeti.PrincipalBundle.IsConnectionForm.exists_op_smul_horizontalLift_eq`: over a preconnected
   base, every point is a right translate of a parallel transport of a given point.
-* `TauCeti.PrincipalBundle.IsHorizontalSectionOn.horizontalLift_eq_comp`: parallel transport over
-  a horizontal local section follows the section.
+* `TauCeti.PrincipalBundle.IsHorizontalSectionOn.horizontalLift_eq_comp`: for a connection form,
+  transport along a differentiable path in the open domain of a horizontal section follows it
+  when started on that section.
 
 ## References
 
@@ -626,9 +628,9 @@ theorem mfderiv_proj_curveVelocity_horizontalLift (hA : IsConnectionForm A)
     show proj G P ∘ horizontalLift A γ s p₀ = γ from funext (hA.proj_horizontalLift hγ hp₀)]
 
 omit [CompleteSpace EG] in
-/-- **Equivariance of parallel transport.** The horizontal lift through `p₀ · g` is the right
-translate by `g` of the horizontal lift through `p₀`. If either lift exists, so does the other.
-Otherwise both default to the constant curve. -/
+/-- **Equivariance of parallel transport.** For a connection form, the horizontal lift through
+`p₀ · g` is the right translate by `g` of the horizontal lift through `p₀`. If either lift exists,
+so does the other. Otherwise both default to the constant curve. -/
 theorem horizontalLift_op_smul (hA : IsConnectionForm A) (g : G) :
     horizontalLift A γ s (op g • p₀) = fun t ↦ op g • horizontalLift A γ s p₀ t := by
   have translate (p : ManifoldTotalSpace G P) (k : G)
@@ -898,9 +900,9 @@ variable {A : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 1} {γ : ℝ �
   {s : B → ManifoldTotalSpace G P} {U : Set B}
 
 omit [CompleteSpace EG] in
-/-- **Parallel transport follows a horizontal local section.** If a differentiable path `γ` stays in
-an open set `U` over which `s` is a horizontal local section, the horizontal lift through
-`s (γ t₀)` is `s ∘ γ`. -/
+/-- **Parallel transport follows a horizontal local section.** Let `s` be a horizontal local
+section of a connection form `A` over an open set `U`. If a differentiable path `γ` stays in `U`,
+its horizontal lift through `s (γ t₀)` is `s ∘ γ`. -/
 theorem horizontalLift_eq_comp (hs : IsHorizontalSectionOn A s U) (hA : IsConnectionForm A)
     (hU : IsOpen U) (hγ : MDifferentiable 𝓘(ℝ, ℝ) IB γ) (hγU : ∀ t, γ t ∈ U) (t₀ : ℝ) :
     horizontalLift A γ t₀ (s (γ t₀)) = s ∘ γ := by

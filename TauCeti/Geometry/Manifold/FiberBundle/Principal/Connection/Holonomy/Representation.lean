@@ -13,7 +13,7 @@ public import TauCeti.Geometry.Manifold.FiberBundle.Principal.LocalPotential
 public import TauCeti.Topology.Covering.DeckChange
 
 /-!
-# The flat principal bundle of a representation of the deck group of a covering
+# The flat principal bundle of a representation of the group acting on a quotient covering
 
 Let `p : E → X` be a quotient covering for an action of a group `Γ`
 (`IsQuotientCoveringMap p Γ`), for instance the universal cover `UniversalCover x₀` of `X` with the
@@ -232,10 +232,10 @@ theorem preferredSection_flatBundleCore {i j y : X}
 /-! ### The points of the flat bundle over the covering space -/
 
 /-- The point `[e, 1]` of the flat bundle of `ρ` over a point `e` of `E`: over `b = p e`, the point
-with fibre coordinate `ρ (δ)⁻¹` in the chart at `b`, where `δ = hp.deckChange e_b e b` is the deck
-transformation carrying the chosen point `e_b` over `b` to `e`
-(`IsQuotientCoveringMap.deckChange_surjInv_left_smul_surjInv`). It intertwines the deck action
-with the right action through `ρ` (`MonoidHom.flatBundleLift_smul`), and is continuous for the
+with fibre coordinate `ρ (δ)⁻¹` in the chart at `b`, where `δ = hp.deckChange e_b e b` is the
+element of `Γ` carrying the chosen point `e_b` over `b` to `e`
+(`IsQuotientCoveringMap.deckChange_surjInv_left_smul_surjInv`). It intertwines the action of
+`Γ` with the right action through `ρ` (`MonoidHom.flatBundleLift_smul`), and is continuous for the
 leaf topology of the flat connection (`MonoidHom.continuous_flatBundleLift`), so it lifts paths of
 `X` horizontally. -/
 def flatBundleLift (e : E) : ManifoldTotalSpace G (ρ.flatBundleCore hp).Fiber :=
@@ -484,7 +484,7 @@ theorem gaugeCurvature_flatConnection [FiniteDimensional ℝ EG] [IB.Boundaryles
     (ρ.isConnectionForm_flatConnection hp)).2 (ρ.exists_isHorizontalSectionOn_flatConnection hp)
 
 /-- With the leaf topology of the flat connection, the total space of the flat bundle is a
-covering of `X` for the right action of `G`. -/
+quotient covering of `X` for the right action of `G`. -/
 theorem isQuotientCoveringMap_flatConnection :
     IsQuotientCoveringMap
       (WithHorizontalLeafTopology.proj :
@@ -499,8 +499,8 @@ theorem isQuotientCoveringMap_flatConnection :
 variable (IB IG) in
 /-- **The points `[e, 1]` vary continuously for the leaf topology of the flat connection.** Near
 a point over the base set of the chart at `j`, the map `e ↦ [e, 1]` is a fixed right translate of
-the horizontal preferred section of chart `j`, composed with `p`, since the deck transformation
-from the chosen point over `j` to `e` is locally constant
+the horizontal preferred section of chart `j`, composed with `p`, since the element of `Γ` relating
+the local inverse to `e` is locally constant
 (`IsQuotientCoveringMap.eventually_deckChange_apply_eq`). -/
 theorem continuous_flatBundleLift :
     Continuous fun e : E ↦

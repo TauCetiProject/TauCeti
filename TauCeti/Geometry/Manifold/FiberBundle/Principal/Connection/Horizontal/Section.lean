@@ -90,8 +90,8 @@ variable {B G : Type*}
 
 /-- A **horizontal local section** of `P` over a set `U` of the base, for a one-form `A`: a map
 `s : B → P`, smooth on `U`, with `π (s b) = b` for `b ∈ U`, whose differential at every point of `U`
-takes values in the horizontal distribution `ker A`. Over an open set its right translates
-`b ↦ s b · g` are horizontal local sections as well
+takes values in the horizontal distribution `ker A`. If `A` is a connection form on a principal
+bundle and `U` is open, the right translates `b ↦ s b · g` are horizontal local sections as well
 (`TauCeti.PrincipalBundle.IsHorizontalSectionOn.op_smul`). -/
 structure IsHorizontalSectionOn (A : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 1)
     (s : B → ManifoldTotalSpace G P) (U : Set B) : Prop where
