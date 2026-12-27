@@ -25,14 +25,6 @@ open scoped MatrixGroups
 
 namespace TauCeti.ModularForm.VectorValued
 
-private theorem gaugeComponent_polynomialEnd {d : ℕ} {k : ℤ} {ρ : Representation d}
-    (S : ActualPrincipalFamily k ρ) (e : Exponent ρ) (P : ℂ[X]) (G : S.weakSpace) (j : Fin d) :
-    gaugeComponent e.value (S.polynomialEnd P G).val j =
-      (fun τ ↦ aeval (TauCeti.ModularForm.j τ) P) * gaugeComponent e.value G.val j := by
-  funext τ
-  rw [gaugeComponent_apply, S.polynomialEnd_apply, Pi.mul_apply, gaugeComponent_apply]
-  ring
-
 /-- A nonzero regular scalar gauge realizes all principal parts on the actual weak carrier. -/
 theorem principalMap_surjective_of_scalar_multiplier {k : ℤ} {ρ : Representation 1}
     (e : Exponent ρ) (G : (actualPrincipalFamily k ρ).weakSpace)
@@ -41,18 +33,24 @@ theorem principalMap_surjective_of_scalar_multiplier {k : ℤ} {ρ : Representat
       (UpperHalfPlane.laurentQExpansion 1 (gaugeComponent e.value G.val 0)).orderTop) :
     Surjective ((actualPrincipalFamily k ρ).principalMap e) := by
   let S := actualPrincipalFamily k ρ
+  have hg (P : ℂ[X]) :
+      gaugeComponent e.value ((Polynomial.aeval (S.jPowEnd 1) P) G).val 0 =
+        (fun τ ↦ aeval (TauCeti.ModularForm.j τ) P) * gaugeComponent e.value G.val 0 := by
+    funext τ
+    rw [gaugeComponent_apply, S.aeval_jPowEnd_apply, Pi.mul_apply, gaugeComponent_apply]
+    ring
   intro p
   let g := UpperHalfPlane.laurentQExpansion 1 (gaugeComponent e.value G.val 0)
   obtain ⟨P, hP⟩ := exists_polynomial_j_mul_coeff_eq g (scalarPrincipalSeries (p 0)) hne hregular
   change ∃ F : S.weakSpace, S.principalMap e F = p
-  refine ⟨S.polynomialEnd P G, ?_⟩
+  refine ⟨(Polynomial.aeval (S.jPowEnd 1) P) G, ?_⟩
   funext j
   have hj : j = (0 : Fin 1) := Subsingleton.elim _ _
   subst j
   apply Finsupp.ext
   intro m
   rw [S.principalMap_apply, S.coeff_eq_native, gaugeCoeff_def,
-    gaugeComponent_polynomialEnd]
+    hg]
   have hmer := ((S.exact_weakSpace _).mp G.property).meromorphicAt_cuspFunction_gaugeComponent
     e.translation_eq 0
   rw [UpperHalfPlane.laurentQExpansion_mul (Polynomial.meromorphicAt_cuspFunction_aeval_j P) hmer,

@@ -179,7 +179,7 @@ theorem mixed_principalMap_surjective :
 
 /-- The mixed compatible high-decay principal maps are independently injective. -/
 theorem mixed_principalMap_high_injective (μ : Exponent mixedRepresentation)
-    (hμ : ∀ j, (4 : ℝ) / 12 ≤ (μ.value j).re) :
+    (hμ : ∀ j, (mixedExponent.value j).re ≤ (μ.value j).re) :
     Injective ((actualPrincipalFamily 4 mixedRepresentation).principalMap μ) := by
   let S := actualPrincipalFamily 4 mixedRepresentation
   intro F G hFG
@@ -187,14 +187,7 @@ theorem mixed_principalMap_high_injective (μ : Exponent mixedRepresentation)
   let K : S.Kernel μ := ⟨F - G, by
     change S.principalMap μ (F - G) = 0
     rw [map_sub, hFG, sub_self]⟩
-  have he : ∀ j, (mixedExponent.value j).re ≤ (μ.value j).re := by
-    intro j
-    fin_cases j
-    · have h := hμ 0
-      simp [mixedExponent]
-      linarith
-    · simpa [mixedExponent, etaExponent] using hμ 1
-  have hc := kernel_nonpositive_coeff_of_re_le mixedExponent μ he K
+  have hc := kernel_nonpositive_coeff_of_re_le mixedExponent μ hμ K
   have h0 : (actualPrincipalFamily 4 (1 : Representation 1)).principalMap
       (scalarExponent 0) (mixedFirst K.val) = 0 := by
     funext j
@@ -235,7 +228,14 @@ def mixedConditionalInputs :
     (actualPrincipalFamily 4 mixedRepresentation).ConditionalInputs mixedExponent where
   initial_surjective := mixed_principalMap_surjective
   highDecayBound := 4 / 12
-  high_decay_injective := mixed_principalMap_high_injective
+  high_decay_injective μ hμ := by
+    apply mixed_principalMap_high_injective μ
+    intro j
+    fin_cases j
+    · have h := hμ 0
+      simp [mixedExponent]
+      linarith
+    · simpa [mixedExponent, etaExponent] using hμ 1
 
 /-- The concrete native `E₄, η^8` pair in the actual mixed carrier. -/
 def mixedEisensteinEtaWeak : (actualPrincipalFamily 4 mixedRepresentation).weakSpace :=

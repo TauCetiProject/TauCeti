@@ -186,11 +186,14 @@ def actualPrincipalFamily {d : ℕ} (k : ℤ) (ρ : Representation d) :
 namespace ActualPrincipalFamily
 variable {d : ℕ} {k : ℤ} {ρ : Representation d} (S : ActualPrincipalFamily k ρ)
 /-- Multiplication by `jⁿ` on the entire actual weak-function space. -/
-def jPowEnd (n : ℕ) : S.weakSpace →ₗ[ℂ] S.weakSpace where
+@[expose] def jPowEnd (n : ℕ) : S.weakSpace →ₗ[ℂ] S.weakSpace where
   toFun F := ⟨jPowMulValues n F.val, (S.exact_weakSpace _).mpr
     (isVectorWeakForm_jPowMulValues ((S.exact_weakSpace F.val).mp F.property) n)⟩
   map_add' F G := Subtype.ext (jPowMulValues_add n F.val G.val)
   map_smul' c F := Subtype.ext (jPowMulValues_smul n c F.val)
+/-- The existing power endomorphism acts by the actual scalar power of `j`. -/
+@[simp] theorem jPowEnd_apply (n : ℕ) (F : S.weakSpace) (τ : ℍ) (j : Fin d) :
+    (S.jPowEnd n F).val τ j = TauCeti.ModularForm.j τ ^ n * F.val τ j := rfl
 /-- Exactness of the supplied principal map as an equality of actual principal parts. -/
 theorem principalMap_eq_gaugePrincipalPart (e : Exponent ρ) (F : S.weakSpace) :
     S.principalMap e F = gaugePrincipalPart e.value F.val := by

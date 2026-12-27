@@ -26,68 +26,31 @@ open scoped MatrixGroups
 
 namespace TauCeti.ModularForm.VectorValued
 
-/-- Pointwise multiplication by a polynomial in the native `j`. -/
-@[expose] def jPolynomialValues {d : ℕ} (P : ℂ[X]) (F : Values d) : Values d :=
-  fun τ j ↦ aeval (TauCeti.ModularForm.j τ) P * F τ j
-
-/-- Native weak forms are closed under multiplication by every polynomial in `j`. -/
-theorem isVectorWeakForm_jPolynomialValues {d : ℕ} {k : ℤ}
-    {ρ : Representation d} {F : Values d} (hF : IsVectorWeakForm k ρ F) (P : ℂ[X]) :
-    IsVectorWeakForm k ρ (jPolynomialValues P F) := by
-  induction P using Polynomial.induction_on' with
-  | add P Q hP hQ =>
-      have hfun : jPolynomialValues (P + Q) F =
-          jPolynomialValues P F + jPolynomialValues Q F := by
-        funext τ j
-        simp [jPolynomialValues, add_mul]
-      rw [hfun]
-      exact hP.add hQ
-  | monomial n c =>
-      have hfun : jPolynomialValues (monomial n c) F = c • jPowMulValues n F := by
-        funext τ j
-        simp [jPolynomialValues, aeval_monomial, jPowMulValues_apply, mul_assoc]
-      rw [hfun]
-      exact (isVectorWeakForm_jPowMulValues hF n).smul c
-
 namespace ActualPrincipalFamily
 
 variable {d : ℕ} {k : ℤ} {ρ : Representation d} (S : ActualPrincipalFamily k ρ)
 
-/-- The endomorphism given by multiplication by `P(j)`. -/
-@[expose] def polynomialEnd (P : ℂ[X]) : Module.End ℂ S.weakSpace where
-  toFun F := ⟨jPolynomialValues P F.val, (S.exact_weakSpace _).mpr
-    (isVectorWeakForm_jPolynomialValues ((S.exact_weakSpace _).mp F.property) P)⟩
-  map_add' F G := by
-    apply Subtype.ext
-    funext τ j
-    simp [jPolynomialValues, mul_add]
-  map_smul' c F := by
-    apply Subtype.ext
-    funext τ j
-    simp [jPolynomialValues, mul_left_comm]
-
-/-- The polynomial endomorphism agrees with multiplication on actual function values. -/
-@[simp] theorem polynomialEnd_apply (P : ℂ[X]) (F : S.weakSpace) (τ : ℍ) (j : Fin d) :
-    (S.polynomialEnd P F).val τ j = aeval (TauCeti.ModularForm.j τ) P * F.val τ j := rfl
-
-/-- The native polynomial action is compatible with composition of endomorphisms. -/
-def polynomialAction : ℂ[X] →ₐ[ℂ] Module.End ℂ S.weakSpace where
-  toFun := S.polynomialEnd
-  map_one' := by
-    ext F τ j
-    simp [polynomialEnd, jPolynomialValues]
-  map_mul' P Q := by
-    ext F τ j
-    simp [polynomialEnd, jPolynomialValues, mul_assoc]
-  map_zero' := by
-    ext F τ j
-    simp [polynomialEnd, jPolynomialValues]
-  map_add' P Q := by
-    ext F τ j
-    simp [polynomialEnd, jPolynomialValues, add_mul]
-  commutes' c := by
-    ext F τ j
-    simp [polynomialEnd, jPolynomialValues, Algebra.algebraMap_eq_smul_one]
+/-- Mathlib polynomial evaluation of the existing native endomorphism acts by `P(j)`.
+The action is Mathlib’s algebra homomorphism on the entire actual weak-form space. -/
+theorem aeval_jPowEnd_apply (P : ℂ[X]) (F : S.weakSpace) (τ : ℍ) (j : Fin d) :
+    ((Polynomial.aeval (S.jPowEnd 1) P) F).val τ j =
+      Polynomial.aeval (TauCeti.ModularForm.j τ) P * F.val τ j := by
+  have hpow (n : ℕ) :
+      ((S.jPowEnd 1 ^ n) F).val τ j = TauCeti.ModularForm.j τ ^ n * F.val τ j := by
+    induction n with
+    | zero => simp
+    | succ n ih =>
+      rw [pow_succ', mul_apply_eq_comp, S.jPowEnd_apply, ih]
+      simp [pow_succ', mul_assoc]
+  induction P using Polynomial.induction_on' with
+  | add P Q hP hQ =>
+    simpa only [map_add, LinearMap.add_apply, Submodule.coe_add, Pi.add_apply,
+      add_mul] using congrArg₂ (· + ·) hP hQ
+  | monomial n c =>
+    simp only [Polynomial.aeval_monomial, Algebra.smul_def, mul_apply_eq_comp,
+      Module.algebraMap_end_apply, Submodule.coe_smul, Pi.smul_apply,
+      hpow]
+    rw [mul_assoc]
 
 end ActualPrincipalFamily
 end TauCeti.ModularForm.VectorValued

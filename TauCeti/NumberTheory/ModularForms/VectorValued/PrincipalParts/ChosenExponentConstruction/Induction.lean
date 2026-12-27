@@ -38,16 +38,6 @@ theorem integerGauge_nonempty (e μ : Exponent ρ) : Nonempty (IntegerGauge e μ
 /-- The canonical noncomputable integer gauge between compatible exponents. -/
 noncomputable def integerGauge (e μ : Exponent ρ) : IntegerGauge e μ :=
   Classical.choice (integerGauge_nonempty e μ)
-/-- A linear map with finite-dimensional target and kernel has finite-dimensional source. -/
-private theorem finiteDimensional_of_finiteDimensional_ker
-    {V W : Type*} [AddCommGroup V] [Module ℂ V] [AddCommGroup W] [Module ℂ W]
-    [FiniteDimensional ℂ W] (f : V →ₗ[ℂ] W) [FiniteDimensional ℂ (LinearMap.ker f)]
-    : FiniteDimensional ℂ V := by
-  let _ : FiniteDimensional ℂ (Submodule.comap f (⊤ : Submodule ℂ W)) := inferInstance
-  have htop : Submodule.comap f (⊤ : Submodule ℂ W) = ⊤ := by ext; simp
-  let _ : FiniteDimensional ℂ (⊤ : Submodule ℂ V) := htop ▸ inferInstance
-  exact FiniteDimensional.of_injective Submodule.topEquiv.symm.toLinearMap
-    Submodule.topEquiv.symm.injective
 /-- Finite-dimensionality of the cokernel propagates across a forward one-row shift. -/
 theorem cokernel_addRow_finiteDimensional (e : Exponent ρ) (j : Fin d)
     [FiniteDimensional ℂ (S.Cokernel e)] :
@@ -57,7 +47,14 @@ theorem cokernel_addRow_finiteDimensional (e : Exponent ρ) (j : Fin d)
     LinearMap.finiteDimensional_range _
   let _ : FiniteDimensional ℂ (LinearMap.ker (S.cokernelLower e j)) :=
     hseq.exact_at_newCokernel ▸ inferInstance
-  exact finiteDimensional_of_finiteDimensional_ker (S.cokernelLower e j)
+  let f := S.cokernelLower e j
+  let _ : FiniteDimensional ℂ (Submodule.comap f (⊤ : Submodule ℂ (S.Cokernel e))) :=
+    inferInstance
+  have htop : Submodule.comap f (⊤ : Submodule ℂ (S.Cokernel e)) = ⊤ := by ext; simp
+  let _ : FiniteDimensional ℂ (⊤ : Submodule ℂ (S.Cokernel (e.addRow j))) :=
+    htop ▸ inferInstance
+  exact FiniteDimensional.of_injective Submodule.topEquiv.symm.toLinearMap
+    Submodule.topEquiv.symm.injective
 /-- Finite-dimensionality of the cokernel also propagates backwards across a one-row shift. -/
 theorem cokernel_finiteDimensional_of_addRow (e : Exponent ρ) (j : Fin d)
     [FiniteDimensional ℂ (S.Cokernel (e.addRow j))] :

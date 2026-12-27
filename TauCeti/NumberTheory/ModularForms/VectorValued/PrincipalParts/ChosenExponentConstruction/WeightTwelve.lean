@@ -84,16 +84,15 @@ theorem scalar_principalMap_zero_injective_of_weight_lt_twelve {k : ℤ} (hk : k
     rw [map_sub, hFG, sub_self]
   let K : S.Kernel (scalarExponent 0) := ⟨F - G, hker⟩
   let f := scalarKernelCusp K
-  let g : _root_.ModularForm 𝒮ℒ (k - 12) := CuspForm.discriminantEquiv f
-  have hg : g = 0 := rank_zero_iff_forall_zero.mp
-    (_root_.ModularForm.levelOne_neg_weight_rank_zero (by omega)) g
+  have hf : f = 0 := rank_zero_iff_forall_zero.mp
+    (CuspForm.rank_eq_zero_of_weight_lt_twelve hk) f
   apply sub_eq_zero.mp
   apply Subtype.ext
   funext τ j
   have hj : j = (0 : Fin 1) := Subsingleton.elim _ _
   subst j
-  have h := _root_.ModularForm.discriminant_mul_discriminantEquiv_apply f τ
-  change _root_.ModularForm.discriminant τ * g τ = (F - G).val τ 0 at h
-  simpa [hg] using h.symm
+  have h := congrArg (fun g : CuspForm 𝒮ℒ k ↦ g τ) hf
+  change (F - G).val τ 0 = 0 at h
+  exact h
 
 end TauCeti.ModularForm.VectorValued
