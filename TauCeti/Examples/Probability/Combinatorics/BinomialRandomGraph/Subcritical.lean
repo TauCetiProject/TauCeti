@@ -23,8 +23,8 @@ open Filter MeasureTheory Real SimpleGraph Topology unitInterval
 -- At `l = 1/2` the bound is `1000 e^{-100 (log 2 - 1/2)} = 1000 e^{50} / 2^{100}`.
 example (p : I) (hp : (p : ℝ) = 1 / 2000) :
     G(Fin 1000, p).real {G | 100 < G.maxComponentSize} < 1 / 10 ^ 5 := by
-  refine (binomialRandom_real_lt_maxComponentSize_le (l := 1 / 2) (by norm_num)
-    (by rw [hp, Fintype.card_fin]; norm_num) 100).trans_lt ?_
+  refine (binomialRandom_real_lt_maxComponentSize_le (m := 1000) (l := 1 / 2) (by simp)
+    (by norm_num) (by rw [hp]; norm_num) 100).trans_lt ?_
   have hexp : exp (-((100 : ℕ) * (1 / 2 - 1 - log (1 / 2)))) = exp 1 ^ 50 / 2 ^ 100 := by
     rw [← exp_natCast_mul, eq_div_iff (by positivity),
       ← exp_log (show (0 : ℝ) < 2 ^ 100 by positivity), ← exp_add, log_pow, one_div, log_inv]
