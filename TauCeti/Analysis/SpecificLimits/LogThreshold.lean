@@ -6,7 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.SpecialFunctions.Log.Basic
-import TauCeti.Analysis.SpecialFunctions.Exp.BinomialApproximation
+import TauCeti.Analysis.Real.Sqrt
+import TauCeti.Analysis.SpecialFunctions.Pow.Asymptotics
 
 /-!
 # The limit of `n (1 - p) ^ (n - k)` for `p` near `log n / n`
@@ -65,13 +66,10 @@ theorem tendsto_zero_of_isBoundedUnder_natCast_mul_sub_log (hn : Tendsto n l atT
     (hp : ∀ᶠ i in l, 0 ≤ p i)
     (h : l.IsBoundedUnder (· ≤ ·) fun i ↦ (n i : ℝ) * p i - log (n i)) :
     Tendsto p l (𝓝 0) := by
-  have hsq : Tendsto (fun i ↦ p i ^ 2) l (𝓝 0) := by
-    refine squeeze_zero' (.of_forall fun i ↦ sq_nonneg _) ?_
-      (tendsto_natCast_mul_sq_nhds_zero_of_isBoundedUnder hn hp h)
-    filter_upwards [hn.eventually_ge_atTop 1] with i hi
-    exact le_mul_of_one_le_left (sq_nonneg _) (by exact_mod_cast hi)
-  exact (tendsto_zero_iff_abs_tendsto_zero _).2 (by
-    simpa [Function.comp_def, sqrt_sq_eq_abs] using hsq.sqrt)
+  refine tendsto_sq_nhds_zero_iff.1 (squeeze_zero' (.of_forall fun i ↦ sq_nonneg _) ?_
+    (tendsto_natCast_mul_sq_nhds_zero_of_isBoundedUnder hn hp h))
+  filter_upwards [hn.eventually_ge_atTop 1] with i hi
+  exact le_mul_of_one_le_left (sq_nonneg _) (by exact_mod_cast hi)
 
 /-- If `n → ∞` and `n p - log n` converges, then eventually `p ≥ 0`. -/
 private theorem eventually_nonneg_of_tendsto_natCast_mul_sub_log {c : ℝ} (hn : Tendsto n l atTop)
@@ -99,8 +97,8 @@ theorem tendsto_natCast_mul_one_sub_pow_nhds_exp_neg {c : ℝ} (hn : Tendsto n l
   have hsq' : Tendsto (fun i ↦ ((n i - k : ℕ) : ℝ) * p i ^ 2) l (𝓝 0) :=
     squeeze_zero (fun i ↦ by positivity) (fun i ↦ by gcongr; exact Nat.sub_le _ _) hsq
   -- `n (1 - p) ^ (n - k) = (1 - p) ^ (n - k) e^((n - k) p) · e^(-(n p - log n)) · e^(k p)`
-  have hlim := ((tendsto_one_sub_pow_mul_exp hsq').mul h.neg.rexp).mul (hp.const_mul (k : ℝ)).rexp
-  simp only [one_mul, mul_zero, exp_zero, mul_one] at hlim
+  have hlim := (hsq'.one_sub_mul_exp_pow.mul h.neg.rexp).mul (hp.const_mul (k : ℝ)).rexp
+  simp only [mul_pow, ← exp_natCast_mul, one_mul, mul_zero, exp_zero, mul_one] at hlim
   refine hlim.congr' ?_
   filter_upwards [hn.eventually_ge_atTop (k + 1)] with i hi
   have hni : (0 : ℝ) < n i := by exact_mod_cast (Nat.succ_pos k).trans_le hi
