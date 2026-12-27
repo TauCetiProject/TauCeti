@@ -9,8 +9,10 @@ public import TauCeti.Combinatorics.SimpleGraph.Bipartite.Semiregular
 public import TauCeti.Combinatorics.SimpleGraph.LapMatrix.Eigenvalues
 import TauCeti.Analysis.Matrix.Eigenvalues.Basic
 import TauCeti.Combinatorics.SimpleGraph.Connectivity.Connected
+import TauCeti.Combinatorics.SimpleGraph.Finite
 import TauCeti.Combinatorics.SimpleGraph.LapMatrix.Complement
 import TauCeti.Combinatorics.SimpleGraph.LapMatrix.QuadraticForm
+import TauCeti.Data.Matrix.DotProduct
 
 /-!
 # Degree bounds on the largest Laplacian eigenvalue
@@ -111,22 +113,13 @@ private theorem abs_lapMatrix_mulVec_apply_le {ψ : V → ℝ} {M : ℝ} {u : V}
   exact (abs_sum_le_sum_abs _ _).trans
     (sum_le_card_nsmul _ _ _ fun w hw ↦ hM w ((mem_neighborFinset G u w).mp hw))
 
-/-- A graph with an edge has an edge `xy` maximizing `f x y` among the edges. -/
-private theorem exists_adj_forall_adj_le {W : Type*} [Finite W] {H : SimpleGraph W}
-    (hH : H ≠ ⊥) (f : W → W → ℝ) : ∃ x y, H.Adj x y ∧ ∀ a b, H.Adj a b → f a b ≤ f x y := by
-  obtain ⟨a, b, hab⟩ := ne_bot_iff_exists_adj.mp hH
-  have : Nonempty {p : W × W // H.Adj p.1 p.2} := ⟨⟨(a, b), hab⟩⟩
-  obtain ⟨⟨⟨x, y⟩, hxy⟩, hmax⟩ :=
-    Finite.exists_max fun p : {p : W × W // H.Adj p.1 p.2} ↦ f p.val.1 p.val.2
-  exact ⟨x, y, hxy, fun a b hab ↦ hmax ⟨(a, b), hab⟩⟩
-
 /-- **The Anderson–Morley bound for every Laplacian eigenvalue.** If `Lψ = μψ` for a nonzero
 `ψ` and `G` has an edge, then `μ ≤ d(x) + d(y)` for some edge `xy`. -/
 theorem exists_adj_le_degree_add_degree_of_lapMatrix_mulVec_eq_smul (hG : G ≠ ⊥) {μ : ℝ}
     {ψ : V → ℝ} (hψ : ψ ≠ 0) (hLψ : G.lapMatrix ℝ *ᵥ ψ = μ • ψ) :
     ∃ x y, G.Adj x y ∧ μ ≤ G.degree x + G.degree y := by
   -- Choose an edge `xy` maximizing the edge difference `M = |ψ x - ψ y|`.
-  obtain ⟨x, y, hxy, hmax⟩ := exists_adj_forall_adj_le hG fun a b ↦ |ψ a - ψ b|
+  obtain ⟨x, y, hxy, hmax⟩ := G.exists_adj_forall_adj_le hG fun a b ↦ |ψ a - ψ b|
   refine ⟨x, y, hxy, ?_⟩
   have hdeg : (0 : ℝ) ≤ G.degree x + G.degree y := by positivity
   rcases (abs_nonneg (ψ x - ψ y)).eq_or_lt with hM | hM
@@ -326,10 +319,7 @@ theorem IsBipartiteSemiregular.largestLapEigenvalue_eq [Nonempty V]
   have hfa : f a ≠ 0 := by
     have : (0 : ℝ) < G.degree a := Nat.cast_pos.2 ((G.degree_pos_iff_exists_adj a).2 ⟨b, hab⟩)
     by_cases hca : c a <;> simp [f, hca, this.ne']
-  have hff : 0 < f ⬝ᵥ f := by
-    refine lt_of_le_of_ne (by rw [dotProduct]; exact sum_nonneg fun i _ ↦ mul_self_nonneg (f i))
-      (Ne.symm fun h0 ↦ hfa ?_)
-    exact congrFun (dotProduct_self_eq_zero.1 h0) a
+  have hff : 0 < f ⬝ᵥ f := dotProduct_self_pos_iff.2 fun h0 ↦ hfa (congrFun h0 a)
   have hR := G.dotProduct_mulVec_lapMatrix_le f
   rw [hf, dotProduct_smul, smul_eq_mul] at hR
   exact le_of_mul_le_mul_right hR hff
@@ -436,7 +426,7 @@ theorem Connected.isBipartiteSemiregular_of_largestLapEigenvalue_eq [Nonempty V]
   obtain ⟨u, hu0, hu⟩ := G.exists_lapMatrix_mulVec_eq_lapEigenvalues_smul ⟨0, Fintype.card_pos⟩
   rw [← largestLapEigenvalue_def] at hu
   -- Choose an edge `x₀ y₀` maximizing the edge difference `M = u x₀ - u y₀`.
-  obtain ⟨x₀, y₀, hxy₀, hmax⟩ := exists_adj_forall_adj_le hbot fun a b ↦ u a - u b
+  obtain ⟨x₀, y₀, hxy₀, hmax⟩ := G.exists_adj_forall_adj_le hbot fun a b ↦ u a - u b
   -- `M > 0`: otherwise `u` is constant along the edges, so `Lu = 0` and `ν₁ = 0`, while the
   -- graph has an edge.
   have hM0 : 0 < u x₀ - u y₀ := by
