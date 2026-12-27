@@ -111,7 +111,8 @@ theorem nodup_and_fixed_iff_count_isobaricTwists [DecidableEq α] (d : α → α
     · rintro ⟨a, k⟩ hm
       have hp := (count_pos.mpr hm).trans_le (h a k)
       by_contra hn
-      simp [show d a ≠ a from hn] at hp
+      dsimp only at hn
+      simp [hn] at hp
 
 /-- Even with repeated blocks, the twists recover all labels and dimensions together. -/
 theorem isobaricTwists_injective : Function.Injective (isobaricTwists (α := α)) := by
