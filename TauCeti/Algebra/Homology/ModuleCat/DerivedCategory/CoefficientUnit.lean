@@ -70,7 +70,9 @@ theorem _root_.DerivedCategory.isIso_from_singleFunctor_obj_of_isZero_homology_o
 /-- The coefficient test extends to coproducts of shifts of the free module. -/
 theorem isIso_app_coconePt_shift_singleFunctor_of_isZero_homology_of_map_one (τ : 𝟭 _ ⟶ G)
     [G.CommShift ℤ] [NatTrans.CommShift τ ℤ] {J : Type w}
-    [PreservesColimitsOfShape (Discrete J) G] (n : J → ℤ)
+    (n : J → ℤ)
+    [PreservesColimit (Discrete.functor fun j ↦
+      ((singleFunctor _ 0).obj (ModuleCat.of R R))⟦n j⟧) G]
     (hzero : ∀ i : ℤ, i ≠ 0 → IsZero ((homologyFunctor _ i).obj
       (G.obj ((singleFunctor _ 0).obj (ModuleCat.of R R)))))
     (e : (homologyFunctor _ 0).obj (G.obj ((singleFunctor _ 0).obj (ModuleCat.of R R))) ≅
