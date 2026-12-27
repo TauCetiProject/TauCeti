@@ -401,8 +401,8 @@ omit [Fintype κ] [DecidableEq κ] in
 `f k`-th coordinate of the product with `A`. -/
 theorem toEuclideanLin_submatrix_apply {μ : Type*} (A : Matrix μ ι 𝕜) (f : κ → μ)
     (v : EuclideanSpace 𝕜 ι) (k : κ) :
-    toEuclideanLin (A.submatrix f id) v k = toEuclideanLin A v (f k) :=
-  congrFun (submatrix_id_mulVec A f v.ofLp) k
+    toEuclideanLin (A.submatrix f id) v k = toEuclideanLin A v (f k) := by
+  simp only [toLpLin_apply, WithLp.ofLp_toLp, submatrix_id_mulVec, Function.comp_apply]
 
 omit [Fintype κ] [DecidableEq κ] in
 /-- For `b` vanishing outside `s`, `Xb = X_s b_s`, with `X_s` the restriction of `X` to the columns
@@ -416,9 +416,8 @@ theorem toEuclideanLin_eq_toEuclideanLin_submatrix (X : Matrix κ ι 𝕜) {s : 
     rw [LinearIsometry.range_piLpExtendByZero]
     simpa [f] using hb
   obtain ⟨x, rfl⟩ := h
-  ext i
-  simp only [toLpLin_apply, WithLp.ofLp_toLp, mulVec, dotProduct, submatrix_apply, id_eq]
-  rw [LinearIsometry.sum_mul_piLpExtendByZero]
+  rw [toLpLin_apply, toLpLin_apply,
+    funext (LinearIsometry.piLpExtendByZero_apply_ofLp 2 𝕜 𝕜 f x), mulVec_extend_zero f.injective]
   simp [f]
 
 omit [Fintype κ] [DecidableEq κ] in

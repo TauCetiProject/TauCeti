@@ -165,7 +165,7 @@ private theorem abs_sub_le_of_isUnit_det_gram {βh β : EuclideanSpace ℝ ι}
   have hd : d = G⁻¹ *ᵥ e - G⁻¹ *ᵥ g := by
     rw [← mulVec_sub, ← hGd, mulVec_mulVec, nonsing_inv_mul _ hG, one_mulVec]
   have hgj : |(G⁻¹ *ᵥ g) j| ≤ lam * ∑ k, |G⁻¹ j k| := by
-    rw [mul_sum]
+    rw [mul_sum, mulVec, dotProduct]
     refine (abs_sum_le_sum_abs _ _).trans (sum_le_sum fun k _ ↦ ?_)
     rw [abs_mul, mul_comm]
     exact mul_le_mul_of_nonneg_right (by rw [abs_div, Nat.abs_cast]; exact hg k) (abs_nonneg _)
@@ -187,8 +187,8 @@ private theorem exists_restricted_isLassoSolution (X : Matrix (Fin n) ι ℝ) (S
     LinearIsometry.piLpExtendByZero_apply_eq_zero (by simpa using hj) βc
   have hβhS (k : S) : βh k = βc k := by simp [βh]
   have hfit : toEuclideanLin X βh = toEuclideanLin (X.submatrix id (Subtype.val : S → ι)) βc := by
-    ext i
-    exact LinearIsometry.sum_mul_piLpExtendByZero (Function.Embedding.subtype (· ∈ S)) βc (X i)
+    rw [X.toEuclideanLin_eq_toEuclideanLin_submatrix hβh0]
+    simp only [hβhS, WithLp.toLp_ofLp]
   refine ⟨βh, hβh0, fun j hj ↦ ?_⟩
   have h := (isLassoSolution_iff _ y hlam βc).1 hβc ⟨j, hj⟩
   rw [← hfit, transpose_submatrix, toEuclideanLin_submatrix_apply, ← hβhS ⟨j, hj⟩] at h
