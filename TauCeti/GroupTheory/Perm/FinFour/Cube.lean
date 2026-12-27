@@ -647,6 +647,14 @@ theorem natCard_fixed_cubeVertex_cubeEdgeHalfTurn :
   rw [Nat.card_eq_fintype_card]
   decide
 
+/-- The edge half-turn exchanges the endpoints of the edge with midpoint `(0, 1, 1)`, so it
+fixes that edge. -/
+@[simp]
+theorem cubeEdgeHalfTurn_smul_mk_zero_one :
+    cubeEdgeHalfTurn • (⟨_, mk_cubeBodyDiagonal_neg_mem_cubeEdgeSet zero_ne_one⟩ : cubeEdgeSet) =
+      ⟨_, mk_cubeBodyDiagonal_neg_mem_cubeEdgeSet zero_ne_one⟩ := by
+  decide
+
 /-- The edge half-turn fixes the two edges its axis passes through. -/
 theorem natCard_fixed_cubeEdgeSet_cubeEdgeHalfTurn :
     Nat.card {e : cubeEdgeSet // cubeEdgeHalfTurn • e = e} = 2 := by
