@@ -670,11 +670,6 @@ example {z : ℂ} (hz : z ∈ slitPlane) :
 
 /-! ### The coefficients of the logarithmic solution -/
 
-private theorem triangularKernel_congr (K : ℕ → ℕ → ℂ) (j : ℕ) (x y : ℕ → ℂ)
-    (h : ∀ k < j, x k = y k) :
-    ∑ k ∈ range j, K j k * x k = ∑ k ∈ range j, K j k * y k :=
-  sum_congr rfl fun k hk ↦ by rw [h k (mem_range.1 hk)]
-
 /-- Existence for the triangular system of the logarithmic solution, whose forcing term is
 `c d_{s-N}` from the index `N` on and whose diagonal `q` vanishes exactly at `0` and `N`: the
 values at those indices are prescribed by `v`, `c = 1` when `N = 0`, and otherwise `c` is fixed by
@@ -733,8 +728,7 @@ private theorem log_triangular_unique {q : ℕ → ℂ} {K : ℕ → ℕ → ℂ
   obtain rfl : c = c' := by
     rcases eq_or_ne N 0 with hN0 | hN0
     · exact hc hN0
-    · have hsum : ∑ k ∈ range N, K N k * b k = ∑ k ∈ range N, K N k * b' k :=
-        sum_congr rfl fun k hk ↦ by rw [hlow k (mem_range.1 hk)]
+    · have hsum := triangularKernel_congr K N b b' hlow
       have e₁ := hb N
       have e₂ := hb' N
       simp only [lt_irrefl, ↓reduceIte, Nat.sub_self, (hq N).2 (Or.inr rfl), zero_mul,

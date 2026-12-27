@@ -5,7 +5,9 @@ Authors: jcguu95@gmail.com
 -/
 module
 
+public import Mathlib.Algebra.BigOperators.Group.Finset.Basic
 public import Mathlib.Algebra.Field.Basic
+public import Mathlib.Data.Finset.Range
 
 /-!
 # Solving triangular recurrences
@@ -13,14 +15,26 @@ public import Mathlib.Algebra.Field.Basic
 For a sequence over a field, solve the equation with diagonal coefficient `q n` and a lower
 term `R n` depending only on entries below `n`. At a zero diagonal the recurrence prescribes
 an entry, and the equation at that index is a separate condition.
+
+This solver generalizes the former private solver and prefix uniqueness proof in
+`TauCeti.Analysis.ODE.Complex.RegularSingularPoint` and the former nonresonant coefficient
+recursion in `TauCeti.NumberTheory.ModularForms.Derivative.IndicialRecurrence`.
 -/
 
 public section
 
 namespace TauCeti
 
+open scoped BigOperators
+
 variable {K : Type*}
 variable {q : ℕ → K} {R : ℕ → (ℕ → K) → K} {rhs rhs' v : ℕ → K}
+
+/-- A finite kernel sum over indices below `j` depends only on that prefix of its input. -/
+theorem triangularKernel_congr [AddCommMonoid K] [Mul K]
+    (kernel : ℕ → ℕ → K) (j : ℕ) (x y : ℕ → K) (h : ∀ k < j, x k = y k) :
+    ∑ k ∈ Finset.range j, kernel j k * x k = ∑ k ∈ Finset.range j, kernel j k * y k :=
+  Finset.sum_congr rfl fun k hk ↦ by rw [h k (Finset.mem_range.1 hk)]
 
 /-- Solutions of the same triangular recurrence agree on a prefix if their right-hand sides
 and their entries at zero diagonals agree there. Only the nonzero-diagonal equations enter. -/
@@ -64,6 +78,7 @@ theorem triangularSolve_eq (hR : ∀ j c d, (∀ m < j, c m = d m) → R j c = R
     (fun z ↦ if q n = 0 then v n else (rhs n - z) / q n) h
 
 /-- At a zero diagonal no condition on the lower term is needed to read the prescribed entry. -/
+@[simp]
 theorem triangularSolve_of_eq_zero {n : ℕ} (hq : q n = 0) :
     triangularSolve q R rhs v n = v n := by
   rw [triangularSolve]

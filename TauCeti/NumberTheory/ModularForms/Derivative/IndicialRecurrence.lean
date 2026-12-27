@@ -358,9 +358,10 @@ theorem coeff_operator_congr_of_indicialPolynomialEval_eq_zero
 
 /-! ### Resonant indices -/
 
-/-- The coefficients of the formal solutions of `operator k α e s b f = h` through resonant
-indices. At an index `n` where `indicialPolynomialEval k s b (α + n)` vanishes the coefficient is
-the prescribed value `t n`; at every other index it is forced by the triangular recurrence. -/
+/-- Candidate coefficients for the formal equation `operator k α e s b f = h`. At a resonant
+index the candidate takes the prescribed value `t n`. At every other index the triangular
+recurrence determines it. When `coeff 0 e = 1`, the resulting series solves the equation exactly
+when the operator residual equals the coefficient of `h` at every resonant index. -/
 noncomputable def resonantSolutionCoeff (k : ℤ) (α : ℂ) (e : ℂ⟦X⟧) (s : ℕ)
     (b : Fin s → ℂ⟦X⟧) (h : ℂ⟦X⟧) (t : ℕ → ℂ) (n : ℕ) : ℂ :=
   triangularSolve (fun j ↦ indicialPolynomialEval k s b (α + j))
