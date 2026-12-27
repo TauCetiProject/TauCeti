@@ -30,7 +30,7 @@ extension `A ⊆ B` of finite type (`Ideal.height_le_height_under_of_isAlgebraic
 A modification of integral schemes is birational, so this applies to it: a modification of an
 integral locally Noetherian scheme of dimension at most `d` has dimension at most `d`
 (`TauCeti.AlgebraicGeometry.IsModification.topologicalKrullDim_le`). For instance a normal
-modification of a two-dimensional Noetherian local domain is a surface, to which Zariski's
+modification of a two-dimensional regular local ring is a surface, to which Zariski's
 domination by point blowups applies.
 
 ## Main results
@@ -131,16 +131,6 @@ namespace TauCeti.AlgebraicGeometry.IsModification
 open _root_.AlgebraicGeometry
 
 variable {X Y : Scheme.{u}} (f : X ⟶ Y)
-
-/-- The function field of the source of a modification of integral schemes is algebraic over that
-of the target, as `f^* : K(Y) ⟶ K(X)` is an isomorphism. -/
-theorem isAlgebraic_functionField [IsIntegral X] [IsIntegral Y] [IsModification f] :
-    letI := f.functionFieldMap.hom.toAlgebra
-    Algebra.IsAlgebraic Y.functionField X.functionField := by
-  let _ := f.functionFieldMap.hom.toAlgebra
-  refine ⟨fun z ↦ ?_⟩
-  obtain ⟨y, rfl⟩ := (ConcreteCategory.bijective_of_isIso f.functionFieldMap).2 z
-  exact isAlgebraic_algebraMap (R := Y.functionField) y
 
 /-- A point of the source of a modification of integral schemes, with locally Noetherian target,
 has coheight at most that of its image. -/

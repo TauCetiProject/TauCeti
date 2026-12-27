@@ -95,8 +95,7 @@ variable {X W : Scheme.{u}}
 /-- **The first cohomology of the structure sheaf of a normal modification of a regular surface
 embeds into that of the surface.** Let `X` be a regular Noetherian integral scheme of dimension at
 most two and `p : W ⟶ X` a modification from a normal scheme. Then there is an injective
-homomorphism `H¹(W, 𝒪_W) →+ H¹(X, 𝒪_X)`: pull back to the top of a tower of point blowups of `X`
-dominating `W`, which has the same `H¹(𝒪)` as `X`. -/
+homomorphism `H¹(W, 𝒪_W) →+ H¹(X, 𝒪_X)`. -/
 theorem exists_injective_cohomology_one_of_isRegular [IsIntegral X] [IsNoetherian X]
     [IsRegular X] (hX : topologicalKrullDim X ≤ 2) [IsNormalScheme W] (p : W ⟶ X)
     [IsModification p] :
@@ -166,8 +165,7 @@ namespace IsRegularLocalRing
 variable (A : Type u) [CommRing A] [IsRegularLocalRing A]
 
 /-- **A regular local ring of dimension two defines a rational singularity** (Stacks, Lemma
-54.8.7 (0B4Q)). A normal modification of `Spec A` is dominated by a tower of point blowups, along
-which `H¹(𝒪)` does not change, and `H¹(Spec A, 𝒪) = 0`. -/
+54.8.7 (0B4Q)). -/
 @[stacks 0B4Q "without the Nagata hypothesis, which the proof does not use"]
 theorem isRationalSingularity (h : ringKrullDim A = 2) : IsRationalSingularity A where
   ringKrullDim_eq_two := h
