@@ -9,7 +9,7 @@ public import Mathlib.Probability.Martingale.Basic
 public import TauCeti.Probability.Process.RunningMax
 import Mathlib.Algebra.Order.Disjointed
 import TauCeti.MeasureTheory.Function.ConditionalExpectation
-import TauCeti.MeasureTheory.Function.Lp.IntermediateExponent
+import TauCeti.MeasureTheory.Function.LpSeminorm.CompareExp
 import TauCeti.Probability.Martingale.Basic
 import TauCeti.Probability.Martingale.MaximalInequality.Basic
 import TauCeti.Probability.Martingale.OnCover

@@ -10,6 +10,7 @@ public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import Mathlib.Analysis.RCLike.Basic
 import TauCeti.Analysis.Normed.Module.RCLike.Rpow
 import TauCeti.Data.ENNReal.Inv
+import TauCeti.MeasureTheory.Function.LpSeminorm.Lintegral
 
 /-!
 # Comparison of `Lᵖ` seminorms
@@ -28,7 +29,9 @@ common exponent `p * s.card`.
 
 On an arbitrary measure space, a common bound for the `Lᵖ` seminorm and the essential supremum
 also bounds every intermediate `Lᵠ` seminorm (`MeasureTheory.eLpNorm_le_of_exponent_le`).
-This comparison is useful for embeddings of real interpolation spaces. A function bounded almost
+This comparison is useful for embeddings of real interpolation spaces. With separate bounds,
+`‖f‖ ≤ C` almost everywhere gives `‖f‖_q ^ q ≤ C ^ (q - p) ‖f‖_p ^ p` for `0 < p ≤ q < ∞`
+(`MeasureTheory.eLpNorm_rpow_le_rpow_sub_mul_eLpNorm_rpow_of_ae_le`). A function bounded almost
 everywhere and vanishing off a set of finite measure lies in every `Lᵖ`
 (`MeasureTheory.memLp_of_norm_le_of_measure_support_ne_top`), and so does the restriction of a
 function to a set of finite measure on which it is bounded
@@ -262,6 +265,21 @@ namespace MeasureTheory
 variable {α E : Type*} [MeasurableSpace α] [SeminormedAddCommGroup E]
   {μ : Measure α} {f : α → E} {p q : ℝ≥0∞}
 
+/-- **`Lᵖ`–`L^∞` interpolation for a bounded function.** If `‖f‖ ≤ C` almost everywhere and
+`0 < p ≤ q < ∞`, then `‖f‖_q ^ q ≤ C ^ (q - p) ‖f‖_p ^ p`. -/
+theorem eLpNorm_rpow_le_rpow_sub_mul_eLpNorm_rpow_of_ae_le {ε : Type*} [TopologicalSpace ε]
+    [ContinuousENorm ε] {f : α → ε} {C : ℝ≥0∞} (hf : AEStronglyMeasurable f μ) (hp : p ≠ 0)
+    (hpq : p ≤ q) (hq : q ≠ ∞) (hC : ∀ᵐ x ∂μ, ‖f x‖ₑ ≤ C) :
+    eLpNorm f q μ ^ q.toReal ≤ C ^ (q.toReal - p.toReal) * eLpNorm f p μ ^ p.toReal := by
+  have hr : 0 ≤ q.toReal - p.toReal := sub_nonneg.2 (ENNReal.toReal_mono hq hpq)
+  rw [← lintegral_rpow_enorm_eq_eLpNorm_rpow (hp.bot_lt.trans_le hpq).ne' hq hf,
+    ← lintegral_rpow_enorm_eq_eLpNorm_rpow hp (ne_top_of_le_ne_top hq hpq) hf,
+    ← lintegral_const_mul'' _ (hf.eNorm.pow_const _)]
+  refine lintegral_mono_ae (hC.mono fun x hx ↦ ?_)
+  calc ‖f x‖ₑ ^ q.toReal = ‖f x‖ₑ ^ (q.toReal - p.toReal) * ‖f x‖ₑ ^ p.toReal := by
+        rw [← ENNReal.rpow_add_of_nonneg _ _ hr ENNReal.toReal_nonneg, sub_add_cancel]
+    _ ≤ C ^ (q.toReal - p.toReal) * ‖f x‖ₑ ^ p.toReal := by gcongr
+
 /-- If both the `Lᵖ` seminorm and the essential supremum are at most one, every larger-exponent
 `Lᵠ` seminorm is at most one, even on an infinite measure space. -/
 theorem eLpNorm_le_one_of_exponent_le (hf : AEStronglyMeasurable f μ) (hp : 0 < p)
@@ -271,17 +289,10 @@ theorem eLpNorm_le_one_of_exponent_le (hf : AEStronglyMeasurable f μ) (hp : 0 <
   · subst q
     rw [eLpNorm_exponent_top hf]
     exact eLpNormEssSup_le_of_ae_eNorm_bound hf1
-  have hp' : p ≠ ∞ := ne_top_of_le_ne_top hq hpq
-  have hq0 : q ≠ 0 := (hp.trans_le hpq).ne'
-  have hint : (∫⁻ x, ‖f x‖ₑ ^ p.toReal ∂μ) ≤ 1 := by
-    rw [eLpNorm_eq_eLpNorm' hp.ne' hp' hf] at hfp
-    rw [lintegral_rpow_eNorm_eq_rpow_eLpNorm' (ENNReal.toReal_pos hp.ne' hp')]
-    exact ENNReal.rpow_le_one hfp ENNReal.toReal_nonneg
-  rw [eLpNorm_eq_lintegral_rpow_eNorm_toReal hq0 hq hf]
-  apply ENNReal.rpow_le_one _ (by positivity)
-  refine (lintegral_mono_ae ?_).trans hint
-  filter_upwards [hf1] with x hx
-  exact ENNReal.rpow_le_rpow_of_exponent_ge hx (ENNReal.toReal_mono hq hpq)
+  have h := eLpNorm_rpow_le_rpow_sub_mul_eLpNorm_rpow_of_ae_le hf hp.ne' hpq hq hf1
+  rw [ENNReal.one_rpow, one_mul] at h
+  rw [← ENNReal.rpow_le_rpow_iff (ENNReal.toReal_pos (hp.trans_le hpq).ne' hq), ENNReal.one_rpow]
+  exact h.trans (ENNReal.rpow_le_one hfp ENNReal.toReal_nonneg)
 
 /-- A common positive bound for the `Lᵖ` seminorm and the essential supremum bounds every
 `Lᵠ` seminorm with `p ≤ q`. No finiteness assumption on the measure is needed. -/
