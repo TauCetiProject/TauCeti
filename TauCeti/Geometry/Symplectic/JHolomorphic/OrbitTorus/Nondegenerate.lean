@@ -111,6 +111,60 @@ theorem contDiff_verticalFamilyAt [IsManifold I 1 M] {n : WithTop ℕ∞}
 variable [IsManifold I ∞ M] {φ : M ≃ₘ⟮I, I⟯ M}
   {K : ∀ p : (ℝ × ℝ) × M, AlmostComplexStructure (TangentSpace I p.2)}
 
+/-- **The linear data of an orbit torus of a surface map.** Let `φ` be a diffeomorphism of a surface
+preserving a two-form `σ`, and let `K` be a vertical family satisfying the seam identity. Let `x` be
+a periodic point of period `d`, with return map `P = dφ^d_x`, and suppose that `σ_x` tames
+`K_((s₀, 0), x)`. Then `σ_x`, read as an antisymmetric bilinear form on the model space, is
+preserved by every structure `K(t) = K_((s₀, t), x)` and by `P`, tames `K(0)`, and
+`P K(t + d) = K(t) P`. -/
+theorem exists_bilin_verticalFamilyAt (hE : Module.finrank ℝ E ≤ 2) {σ : SmoothTwoForm I M}
+    (hσ : SmoothForm.mpullback φ φ.contMDiff σ = σ)
+    (ht : ∀ (p : (ℝ × ℝ) × M) (v : TangentSpace I p.2),
+      mfderiv I I φ.symm p.2 (K p v) = K (p.1 + (0, 1), φ.symm p.2) (mfderiv I I φ.symm p.2 v))
+    {x : M} (s₀ : ℝ)
+    (htame : ∀ v : TangentSpace I x, v ≠ 0 → 0 < σ.eval₂ x v (K ((s₀, 0), x) v))
+    {d : ℕ} (hx : IsPeriodicPt φ d x) {P : E →L[ℝ] E} (hP : HasMFDerivAt I I (⇑φ)^[d] x P) :
+    ∃ σx : E →L[ℝ] E →L[ℝ] ℝ, (∀ v w, σx v w = -σx w v) ∧
+      (∀ t v w, σx (verticalFamilyAt K s₀ x t v) (verticalFamilyAt K s₀ x t w) = σx v w) ∧
+      (∀ v, v ≠ 0 → 0 < σx v (verticalFamilyAt K s₀ x 0 v)) ∧
+      (∀ v w, σx (P v) (P w) = σx v w) ∧
+      ∀ t : ℝ, P ∘L verticalFamilyAt K s₀ x (t + d) = verticalFamilyAt K s₀ x t ∘L P := by
+  -- The form `σ` at `x`, as a continuous bilinear map on `T_x M`, which is `E` by definition.
+  let σx : E →L[ℝ] E →L[ℝ] ℝ := LinearMap.toContinuousLinearMap
+    (LinearMap.toContinuousLinearMap.toLinearMap ∘ₗ
+      (show LinearMap.BilinForm ℝ E from σ.bilinFormAt x))
+  have hσx (v w : E) : σx v w = σ.eval₂ x v w := by
+    simp only [σx, LinearMap.coe_toContinuousLinearMap']
+    exact SmoothForm.bilinFormAt_apply σ x v w
+  have hσanti (v w : E) : σx v w = -σx w v := by
+    rw [hσx, hσx]
+    exact SmoothBundleForm.eval₂_swap σ x v w
+  -- On a surface every almost complex structure preserves the alternating form `σ_x`.
+  have hσJ (J : AlmostComplexStructure E) (v w : E) : σx (J v) (J w) = σx v w :=
+    J.bilin_apply_apply_eq_of_finrank_le_two hE (B := ContinuousLinearMap.toLinearMap₁₂ σx)
+      (fun u ↦ by simpa using CharZero.eq_neg_self_iff.1 (hσanti u u)) v w
+  have hσK (t : ℝ) (v w : E) :
+      σx (verticalFamilyAt K s₀ x t v) (verticalFamilyAt K s₀ x t w) = σx v w := by
+    rw [verticalFamilyAt_apply, verticalFamilyAt_apply]
+    exact hσJ (K ((s₀, t), x)) v w
+  have hσtame (v : E) (hv : v ≠ 0) : 0 < σx v (verticalFamilyAt K s₀ x 0 v) := by
+    rw [verticalFamilyAt_apply]
+    exact (htame v hv).trans_eq (hσx _ _).symm
+  -- The return map preserves `σ` at `x`, since every iterate of `φ` preserves `σ`.
+  have hPσ (v w : E) : σx (P v) (P w) = σx v w := by
+    have h := (SmoothTwoForm.isIsometry_fixedPointDerivative (φ.contMDiff.iterate d)
+      (SmoothForm.mpullback_iterate_eq_self φ.contMDiff hσ d) ⟨x, hx.isFixedPt.eq⟩).apply v w
+    rw [hP.fixedPointDerivative_eq] at h
+    rw [hσx, hσx, ← SmoothForm.bilinFormAt_apply σ x v w,
+      ← SmoothForm.bilinFormAt_apply σ x (P v) (P w)]
+    exact h
+  have hPK (t : ℝ) :
+      P ∘L verticalFamilyAt K s₀ x (t + d) = verticalFamilyAt K s₀ x t ∘L P := by
+    ext v
+    simpa only [ContinuousLinearMap.comp_apply, verticalFamilyAt_apply] using
+      SmoothMappingTorus.apply_apply_add_eq_apply_apply_of_hasMFDerivAt_iterate ht hx hP s₀ t v
+  exact ⟨σx, hσanti, hσK, hσtame, hPσ, hPK⟩
+
 /-- **The orbit tori of a surface map are nondegenerate through half the period cutoff.** Let
 `φ` be a diffeomorphism of a surface preserving a two-form `σ`, and let `K` be a vertical family
 satisfying the seam identity. Let `x` be a periodic point of period `d > 0`, with return map
@@ -135,44 +189,12 @@ theorem forall_eq_zero_of_orbitTorusVerticalOperator_eq_zero_of_isNondegenerateU
       (∀ s t, (P ^ n) (v (s + a, t + n * d)) = ε₂ • v (s, t)) →
       (∀ z, orbitTorusVerticalOperator (verticalFamilyAt K s₀ x) v z = 0) →
       v = 0 := by
-  -- The form `σ` at `x`, as a continuous bilinear map on `T_x M`, which is `E` by definition.
-  let σx : E →L[ℝ] E →L[ℝ] ℝ := LinearMap.toContinuousLinearMap
-    (LinearMap.toContinuousLinearMap.toLinearMap ∘ₗ
-      (show LinearMap.BilinForm ℝ E from σ.bilinFormAt x))
-  have hσx (v w : E) : σx v w = σ.eval₂ x v w := by
-    simp only [σx, LinearMap.coe_toContinuousLinearMap']
-    exact SmoothForm.bilinFormAt_apply σ x v w
-  have hσanti (v w : E) : σx v w = -σx w v := by
-    rw [hσx, hσx]
-    exact SmoothBundleForm.eval₂_swap σ x v w
+  obtain ⟨σx, hσanti, hσK, hσtame, hPσ, hPK⟩ :=
+    exists_bilin_verticalFamilyAt hE.le hσ ht s₀ htame hx hP
   have hKsq (t : ℝ) (w : E) :
       verticalFamilyAt K s₀ x t (verticalFamilyAt K s₀ x t w) = -w := by
     rw [verticalFamilyAt_apply, verticalFamilyAt_apply]
     exact (K ((s₀, t), x)).apply_apply w
-  -- On a surface every almost complex structure preserves the alternating form `σ_x`.
-  have hσJ (J : AlmostComplexStructure E) (v w : E) : σx (J v) (J w) = σx v w :=
-    J.bilin_apply_apply_eq_of_finrank_le_two hE.le (B := ContinuousLinearMap.toLinearMap₁₂ σx)
-      (fun u ↦ by simpa using CharZero.eq_neg_self_iff.1 (hσanti u u)) v w
-  have hσK (t : ℝ) (v w : E) :
-      σx (verticalFamilyAt K s₀ x t v) (verticalFamilyAt K s₀ x t w) = σx v w := by
-    rw [verticalFamilyAt_apply, verticalFamilyAt_apply]
-    exact hσJ (K ((s₀, t), x)) v w
-  have hσtame (v : E) (hv : v ≠ 0) : 0 < σx v (verticalFamilyAt K s₀ x 0 v) := by
-    rw [verticalFamilyAt_apply]
-    exact (htame v hv).trans_eq (hσx _ _).symm
-  -- The return map preserves `σ` at `x`, since every iterate of `φ` preserves `σ`.
-  have hPσ (v w : E) : σx (P v) (P w) = σx v w := by
-    have h := (SmoothTwoForm.isIsometry_fixedPointDerivative (φ.contMDiff.iterate d)
-      (SmoothForm.mpullback_iterate_eq_self φ.contMDiff hσ d) ⟨x, hx.isFixedPt.eq⟩).apply v w
-    rw [hP.fixedPointDerivative_eq] at h
-    rw [hσx, hσx, ← SmoothForm.bilinFormAt_apply σ x v w,
-      ← SmoothForm.bilinFormAt_apply σ x (P v) (P w)]
-    exact h
-  have hPK (t : ℝ) :
-      P ∘L verticalFamilyAt K s₀ x (t + d) = verticalFamilyAt K s₀ x t ∘L P := by
-    ext v
-    simpa only [ContinuousLinearMap.comp_apply, verticalFamilyAt_apply] using
-      SmoothMappingTorus.apply_apply_add_eq_apply_apply_of_hasMFDerivAt_iterate ht hx hP s₀ t v
   -- The return map `P ^ (2 n)` of the `2 n`-fold cover, of period `2 d n ≤ 2 N`, fixes no vector.
   have hdet := hφ.det_smul_one_sub_pow_ne_zero (m := 2 * n) (j := 1) hd (by omega) one_pos
     (by nlinarith) hx hP (one_pow 1)

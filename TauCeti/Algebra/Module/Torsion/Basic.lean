@@ -78,6 +78,8 @@ submodule.
 
 ## Main results
 
+* `Submonoid.exists_forall_smul_eq_zero_of_forall_exists_smul_eq_zero`: a finite family
+  with individual annihilators in a submonoid admits a common annihilator in it.
 * `AddSubgroup.le_torsionBy_natCard`: a subgroup `H` is contained in the `Nat.card H`-torsion
   subgroup.
 * `TauCeti.Submodule.torsionBy_zero`, `TauCeti.AddSubgroup.torsionBy_zero`: the `0`-torsion of
@@ -108,6 +110,8 @@ submodule.
 * `TauCeti.isTorsion_pi_self_iff`: over a nontrivial ring `R`, the free module `ι → R` is torsion
   exactly when `ι` is empty.
 * `LinearEquiv.isTorsion'_iff`: being `S`-torsion is invariant under linear equivalences.
+* `LinearEquiv.smul_eq_zero_of_smul_eq_zero`: implications `s • y = 0 → t • y = 0` transfer along
+  linear equivalences.
 * `RingHom.mapsTo_torsion'_powers`: a ring map `φ` sends `f`-power torsion to `φ f`-power
   torsion.
 * `IsSMulRegular.torsion'_powers_eq_bot`: a module on which `a` acts injectively has no `a`-power
@@ -116,6 +120,8 @@ submodule.
   `LinearMap.lsmul R M a`.
 * `Submodule.mem_torsionBy_self_iff`: in a commutative semiring `R`, `x ∈ R[a]` if and only if
   `a * x = 0`.
+* `Submodule.mem_torsion'_powers_iff`: `x` lies in the `a`-power torsion of a module if and only if
+  `a ^ n • x = 0` for some `n`.
 * `Submodule.torsionBySet_pi`: the submodule of a product annihilated by a set of scalars is the
   product of the submodules annihilated by it.
 * `Submodule.torsionBy_pi`, `Submodule.torsionBy_prod`: the `a`-torsion of `∀ i, M i` or of
@@ -149,6 +155,7 @@ submodule.
 * `Module.isTorsion'_iff`, `Module.not_isTorsion'_iff`,
   `Module.exists_forall_smul_ne_zero_of_imp_of_not_isTorsion'`: elementwise characterizations of
   `S`-torsion, its negation, and extracting a witness from a torsion implication.
+* `Module.IsTorsion'.mono`: an `S`-torsion module is torsion for every larger submonoid.
 * `Module.isTorsion'_of_zero_mem`: every module is `S`-torsion when `0 ∈ S`.
 * `Module.IsTorsionBySet.ideal_smul_top`: if `J * I` kills `M`, then `J` kills `I • M`.
 * `Submodule.isTorsion'_quotient_iff`: elementwise characterization of `S`-torsion quotients.
@@ -159,6 +166,20 @@ submodule.
 -/
 
 public section
+
+/-- If each member of a finite family is annihilated by some element of a
+submonoid, one element of the submonoid annihilates the entire family. -/
+theorem Submonoid.exists_forall_smul_eq_zero_of_forall_exists_smul_eq_zero
+    {R ι : Type*} [CommMonoid R] {N : ι → Type*} [∀ i, Zero (N i)] [∀ i, MulAction R (N i)]
+    (S : Submonoid R) (t : Finset ι)
+    (h : ∀ i ∈ t, ∃ s ∈ S, ∀ z : N i, s • z = 0) :
+    ∃ s ∈ S, ∀ i ∈ t, ∀ z : N i, s • z = 0 := by
+  classical
+  choose! r hr he using h
+  refine ⟨∏ i ∈ t, r i, S.prod_mem hr, ?_⟩
+  intro i hi z
+  obtain ⟨c, hc⟩ := Finset.dvd_prod_of_mem r hi
+  rw [hc, mul_smul, he i hi]
 
 namespace TauCeti
 
@@ -639,6 +660,17 @@ theorem isTorsion'_iff {R M N : Type*} [Semiring R] [AddCommMonoid M] [AddCommMo
   fun h x ↦ (@h (e x)).imp fun _ ha ↦ by
     simpa [Submonoid.smul_def] using congrArg e.symm ha⟩
 
+/-- Implications between annihilation by two scalars transfer along a linear equivalence: if
+`s • y = 0` implies `t • y = 0` for every `y : P`, then the same implication holds for every
+`y : Q`. With `s = r ^ n` and `t = r ^ k`, this transfers a bound on power torsion. -/
+theorem smul_eq_zero_of_smul_eq_zero {R : Type*} [Semiring R] {s t : R}
+    {P Q : Type*} [AddCommMonoid P] [Module R P] [AddCommMonoid Q] [Module R Q]
+    (e : P ≃ₗ[R] Q) (h : ∀ y : P, s • y = 0 → t • y = 0) {y : Q}
+    (hy : s • y = 0) : t • y = 0 :=
+  e.symm.injective <| by
+    rw [map_smul, map_zero]
+    exact h _ (by rw [← map_smul, hy, map_zero])
+
 end LinearEquiv
 
 /-- A ring map sends `f`-power torsion elements of `R` to `φ f`-power torsion elements of `A`. -/
@@ -702,6 +734,16 @@ itself exactly when `a * x = 0`: the scalar action of `R` on itself is multiplic
 theorem mem_torsionBy_self_iff {R : Type*} [CommSemiring R] {a x : R} :
     x ∈ torsionBy R R a ↔ a * x = 0 := by
   rw [mem_torsionBy_iff, smul_eq_mul]
+
+/-- An element of a module lies in the `a`-power torsion exactly when some power of `a` kills
+it. -/
+-- High priority: `mem_torsion'_iff` also matches and would give an existential over the submonoid.
+@[simp high]
+theorem mem_torsion'_powers_iff {R M : Type*} [CommSemiring R] [AddCommMonoid M] [Module R M]
+    {a : R} {x : M} :
+    x ∈ torsion' R M (Submonoid.powers a) ↔ ∃ n : ℕ, a ^ n • x = 0 := by
+  rw [mem_torsion'_iff]
+  exact ⟨fun ⟨⟨_, n, rfl⟩, h⟩ ↦ ⟨n, h⟩, fun ⟨n, h⟩ ↦ ⟨⟨_, n, rfl⟩, h⟩⟩
 
 /-- The submodule of a product `∀ i, M i` annihilated by a set `s` of scalars is the product of
 the submodules of the factors annihilated by `s`. -/
@@ -906,6 +948,11 @@ theorem isTorsion'_iff {R M : Type*} [MulOneClass R] [AddCommMonoid M] [SMul R M
     {S : Submonoid R} : Module.IsTorsion' M S ↔ ∀ x : M, ∃ s ∈ S, s • x = 0 :=
   ⟨fun h x ↦ let ⟨s, hs⟩ := @h x; ⟨s, s.property, hs⟩,
    fun h x ↦ let ⟨s, hs, hsx⟩ := h x; ⟨⟨s, hs⟩, hsx⟩⟩
+
+/-- An `S`-torsion module is `T`-torsion for every larger submonoid `T`. -/
+theorem IsTorsion'.mono {R M : Type*} [MulOneClass R] [AddCommMonoid M] [SMul R M]
+    {S T : Submonoid R} (h : Module.IsTorsion' M S) (hST : S ≤ T) : Module.IsTorsion' M T :=
+  isTorsion'_iff.mpr fun x ↦ (isTorsion'_iff.mp h x).imp fun _ hs ↦ ⟨hST hs.1, hs.2⟩
 
 /-- A module is not `S`-torsion if and only if some element is not annihilated by any element of
 `S`. -/

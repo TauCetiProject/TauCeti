@@ -48,7 +48,7 @@ open scoped TensorProduct
 
 namespace TauCeti.QuantizedEnvelopingAlgebraChecks
 
-open QuantizedEnvelopingAlgebra
+open CartanDatum QuantizedEnvelopingAlgebra
 
 /-! ### The empty index set -/
 
@@ -63,18 +63,13 @@ example {K ι X : Type*} [Field K] [DecidableEq ι] [IsEmpty ι] [AddCommGroup X
 
 /-! ### The adjoint and the simply connected datum of rank one -/
 
-/-- The adjoint datum of type `A₁`: `X = ℤα`, `Y = ℤϖ` with `⟨α, ϖ⟩ = 1` and `h = 2ϖ`. -/
-noncomputable abbrev adjointA₁ : CartanDatum Unit (Dual ℤ ℤ) ℤ := .rankOne LinearMap.id 2 rfl
-
-/-- The simply connected datum of type `A₁`: `Y = ℤh`, with `⟨α, h⟩ = 2`. -/
-noncomputable abbrev simplyConnectedA₁ : CartanDatum Unit (Dual ℤ ℤ) ℤ :=
-  .rankOne (2 • LinearMap.id) 1 rfl
-
-/-- For the adjoint datum over `ℚ` at `q = 2`, `K_ϖ E K_(-ϖ) = 2E`, while `K₁ E K₁⁻¹ = 4E`. -/
+/-- For the adjoint datum (`Y = ℤϖ`, `h = 2ϖ`) over `ℚ` at `q = 2`, `K_ϖ E K_(-ϖ) = 2E`, while
+`K₁ E K₁⁻¹ = 4E`. -/
 example :
-    k adjointA₁ (2 : ℚ) 1 * e adjointA₁ 2 () * k adjointA₁ 2 (-1) = (2 : ℚ) • e adjointA₁ 2 () ∧
-      simpleK adjointA₁ (2 : ℚ) () * e adjointA₁ 2 () * simpleKInv adjointA₁ 2 () =
-        (4 : ℚ) • e adjointA₁ 2 () := by
+    k rankOneAdjoint (2 : ℚ) 1 * e rankOneAdjoint 2 () * k rankOneAdjoint 2 (-1) =
+        (2 : ℚ) • e rankOneAdjoint 2 () ∧
+      simpleK rankOneAdjoint (2 : ℚ) () * e rankOneAdjoint 2 () * simpleKInv rankOneAdjoint 2 () =
+        (4 : ℚ) • e rankOneAdjoint 2 () := by
   constructor
   · rw [k_mul_e_mul_k_neg_eq_smul_iff _ two_ne_zero]
     simp
@@ -82,9 +77,10 @@ example :
       CartanDatum.pairing_root_simpleTorus_self]
     norm_num [zpow_ofNat]
 
-/-- For the simply connected datum over `ℚ` at `q = 2`, no `K_y` acts on `E` by the scalar `2`. -/
-example : ¬ ∃ y : ℤ, k simplyConnectedA₁ (2 : ℚ) y * e simplyConnectedA₁ 2 () *
-    k simplyConnectedA₁ 2 (-y) = (2 : ℚ) • e simplyConnectedA₁ 2 () := by
+/-- For the simply connected datum (`Y = ℤh`) over `ℚ` at `q = 2`, no `K_y` acts on `E` by the
+scalar `2`. -/
+example : ¬ ∃ y : ℤ, k rankOneSimplyConnected (2 : ℚ) y * e rankOneSimplyConnected 2 () *
+    k rankOneSimplyConnected 2 (-y) = (2 : ℚ) • e rankOneSimplyConnected 2 () := by
   rintro ⟨y, hy⟩
   rw [k_mul_e_mul_k_neg_eq_smul_iff _ two_ne_zero] at hy
   have h : (2 : ℚ) ^ (1 : ℤ) = 2 ^ (2 * y) := by simpa using hy
@@ -181,6 +177,6 @@ example [Nonempty ι] (hq : IsGenericQuantumParameter q) :
     ¬ Function.Involutive (antipodeLinearEquiv D q) := by
   obtain ⟨i⟩ := ‹Nonempty ι›
   rw [antipodeLinearEquiv_involutive_iff D hq.ne_zero]
-  exact fun h ↦ (hq.pow (D.symmetrizer_pos i)).pow_ne_one two_pos (h i)
+  exact fun h ↦ hq.pow_symmetrizer_sq_ne_one i (h i)
 
 end TauCeti.QuantizedEnvelopingAlgebraChecks

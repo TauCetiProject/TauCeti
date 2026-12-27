@@ -46,6 +46,9 @@ where this derivative always exists, for the canonical one.
   `‖γ b - γ a‖` of such a curve is at most `∫_a^b ‖γ'‖`;
   `AbsolutelyContinuousOnInterval.norm_sub_le_integral_norm_deriv_of_mem` bounds the difference of
   any two of its values on `[a, b]` in the same way.
+* `AbsolutelyContinuousOnInterval.abs_sq_sub_sq_le_integral`: the oscillation of the square of an
+  absolutely continuous real function `f` with square integrable derivative on `[a, b]` is at most
+  `∫_a^b (ε⁻¹ f² + ε f'²)`.
 * `AbsolutelyContinuousOnInterval.norm_integral_sub_smul_le`: the rectangle rule with an
   arbitrary node `c ∈ [a, b]`, `‖∫_a^b γ - (b - a) γ c‖ ≤ (b - a) ∫_a^b ‖γ'‖`.
 * `AbsolutelyContinuousOnInterval.eNorm_sub_le_lintegral_deriv`: the increment of such a curve is
@@ -187,6 +190,30 @@ theorem norm_sub_le_integral_norm_deriv_of_mem [FiniteDimensional ℝ F]
     (intervalIntegral.integral_mono_interval hu.1 huv hv.2
       (.of_forall fun _ ↦ norm_nonneg _)
       hγ.intervalIntegrable_deriv_of_finiteDimensional.norm)
+
+/-- The oscillation of the square of an absolutely continuous real function `f` on `[a, b]` whose
+derivative is square integrable: by `(f²)' = 2 f f'` and Young's inequality, it is at most
+`∫_a^b (ε⁻¹ f² + ε f'²)` for every `ε > 0`. -/
+theorem abs_sq_sub_sq_le_integral {f : ℝ → ℝ} (hf : AbsolutelyContinuousOnInterval f a b)
+    (hf' : IntervalIntegrable (fun t ↦ deriv f t ^ 2) volume a b) {ε : ℝ} (hε : 0 < ε) {u v : ℝ}
+    (hu : u ∈ Icc a b) (hv : v ∈ Icc a b) :
+    |f v ^ 2 - f u ^ 2| ≤ ∫ t in a..b, (ε⁻¹ * f t ^ 2 + ε * deriv f t ^ 2) := by
+  have hab : a ≤ b := hu.1.trans hu.2
+  have hff : AbsolutelyContinuousOnInterval (fun t ↦ f t ^ 2) a b := by
+    simpa only [sq] using hf.fun_mul hf
+  have hint : IntervalIntegrable (fun t ↦ ε⁻¹ * f t ^ 2 + ε * deriv f t ^ 2) volume a b :=
+    (((hf.continuousOn.pow 2).const_smul ε⁻¹).intervalIntegrable).add (hf'.const_mul ε)
+  refine (hff.norm_sub_le_integral_norm_deriv_of_mem hu hv).trans <|
+    intervalIntegral.integral_mono_ae_restrict hab
+      hff.intervalIntegrable_deriv_of_finiteDimensional.norm hint ?_
+  filter_upwards [ae_restrict_of_ae hf.ae_differentiableAt, ae_restrict_mem measurableSet_Icc]
+    with t ht hmem
+  have hd := ((ht (Icc_subset_uIcc hmem)).hasDerivAt.fun_pow 2).deriv
+  have h := two_mul_le_add_mul_sq (a := |deriv f t|) (b := |f t|) hε
+  rw [sq_abs, sq_abs] at h
+  rw [hd, Real.norm_eq_abs, abs_mul, abs_mul]
+  norm_num
+  linarith
 
 /-- **The rectangle rule for an absolutely continuous curve.** Replacing an absolutely continuous
 curve in a finite-dimensional real normed space by its value at any point `c` of `[a, b]` changes

@@ -35,7 +35,10 @@ inertia subgroup `A.inertiaSubgroup K`
 (`TauCeti.PadicAlgCl.mem_inertiaSubgroup_iff_absoluteGaloisGroupEquivDecompositionSubgroup_mem`)
 giving the isomorphism `TauCeti.PadicAlgCl.inertiaSubgroupEquiv K e : I_{K_v} ≃* I_A`,
 computes the Kummer character of `K_v` at the image of an element of `K` as `s(z)/z` in `Ω`
-(`TauCeti.PadicAlgCl.algebraicClosureEquiv_coe_inertiaKummerCharacter_apply`), and transports
+(`TauCeti.PadicAlgCl.algebraicClosureEquiv_coe_inertiaKummerCharacter_apply`), reads the tame
+character of `K_v` in `Ω` through roots of a uniformiser of `K`
+(`TauCeti.PadicAlgCl.algebraicClosureEquiv_coe_proj_inertiaTameCharacter_apply`,
+`TauCeti.PadicAlgCl.isPrimitiveRoot_proj_inertiaTameCharacter_iff`), and transports
 any global tame generator `γ` (`ValuationSubring.IsTameGeneratorAt A v γ`) to an element of
 `inertiaSubgroup K_v` whose tame character topologically generates `ℤ̂^{(p')}(1)` via
 `exists_topologicalClosure_zpowers_inertiaTameCharacter_eq_top_of_isTameGeneratorAt`.
@@ -81,6 +84,7 @@ theorem mem_inertiaSubgroup_iff_absoluteGaloisGroupEquivDecompositionSubgroup_me
       absoluteGaloisGroupEquivDecompositionSubgroup K e τ ∈
         ((integerValuationSubring p).comap e).inertiaSubgroup K := by
   have := (algebraicClosureEquiv K e).symm.isAlgebraic
+  have : Algebra.IsAlgebraic ℚ_[p] Kᵥ := .tower_bot ℚ_[p] Kᵥ (AlgebraicClosure Kᵥ)
   have := TauCeti.charP_residueField Kᵥ p
   rw [← decompositionSubgroupEquiv_mem_inertiaGroup_iff K e,
     coe_decompositionSubgroupEquiv_absoluteGaloisGroupEquivDecompositionSubgroup]
@@ -176,6 +180,40 @@ theorem algebraicClosureEquiv_coe_inertiaKummerCharacter_apply {m : ℕ}
     map_div₀]
   exact congrArg (· / e z) (apply_absoluteGaloisGroupEquivDecompositionSubgroup_apply K e τ' z).symm
 
+/-- **The tame character of `K_v` in terms of `Ω`.** Let `ϖ ∈ K` be a uniformiser at `v` and `y ∈ Ω`
+with `y ^ m = ϖ`, for `m` prime to the residue characteristic. For `τ` in the inertia group of
+`K_v`, the isomorphism `algebraicClosureEquiv K e` carries the level-`m` component of the tame
+character of `τ` to `e (s(y)/y)`, where `s ∈ D_A` is the image of `τ`. -/
+theorem algebraicClosureEquiv_coe_proj_inertiaTameCharacter_apply
+    (m : {m : ℕ // m ≠ 0 ∧ m.Coprime (ringChar 𝓀[Kᵥ])}) {ϖ : K}
+    (hϖ : ((e.comp (algebraMap K Ω)).padicPrime p).valuation K ϖ = WithZero.exp (-1))
+    {y : Ω} (hy : y ^ (m : ℕ) = algebraMap K Ω ϖ) {τ : Field.absoluteGaloisGroup Kᵥ}
+    (hτ : τ ∈ inertiaSubgroup Kᵥ) :
+    algebraicClosureEquiv K e ((PrimeToPTateModule.proj m (inertiaTameCharacter Kᵥ ⟨τ, hτ⟩) :
+        (AlgebraicClosure Kᵥ)ˣ) : AlgebraicClosure Kᵥ) =
+      e ((absoluteGaloisGroupEquivDecompositionSubgroup K e τ : Ω ≃ₐ[K] Ω) y / y) := by
+  obtain ⟨πu, hπu_eq, hπu⟩ :=
+    ((e.comp (algebraMap K Ω)).padicPrime p).exists_isUniformizer_coe_eq_algebraMap hϖ
+  rw [inertiaTameCharacter_eq_tameKummerCharacter hπu, proj_tameKummerCharacter_apply,
+    algebraicClosureEquiv_coe_inertiaKummerCharacter_apply K e m.property.2 hπu_eq hy hτ]
+
+/-- For `ϖ`, `y`, `m` and `τ` as in `algebraicClosureEquiv_coe_proj_inertiaTameCharacter_apply`, the
+level-`m` component of the tame character of `τ` is a primitive `m`-th root of unity if and only if
+`s(y)/y` is, where `s ∈ D_A` is the image of `τ`. -/
+theorem isPrimitiveRoot_proj_inertiaTameCharacter_iff
+    (m : {m : ℕ // m ≠ 0 ∧ m.Coprime (ringChar 𝓀[Kᵥ])}) {ϖ : K}
+    (hϖ : ((e.comp (algebraMap K Ω)).padicPrime p).valuation K ϖ = WithZero.exp (-1))
+    {y : Ω} (hy : y ^ (m : ℕ) = algebraMap K Ω ϖ) {τ : Field.absoluteGaloisGroup Kᵥ}
+    (hτ : τ ∈ inertiaSubgroup Kᵥ) :
+    IsPrimitiveRoot (PrimeToPTateModule.proj m (inertiaTameCharacter Kᵥ ⟨τ, hτ⟩) :
+        (AlgebraicClosure Kᵥ)ˣ) m ↔
+      IsPrimitiveRoot
+        ((absoluteGaloisGroupEquivDecompositionSubgroup K e τ : Ω ≃ₐ[K] Ω) y / y) m := by
+  rw [← IsPrimitiveRoot.map_iff_of_injective e.injective,
+    ← algebraicClosureEquiv_coe_proj_inertiaTameCharacter_apply K e m hϖ hy hτ,
+    IsPrimitiveRoot.map_iff_of_injective (algebraicClosureEquiv K e).injective]
+  exact IsPrimitiveRoot.coe_units_iff.symm
+
 /-- **Global tame generators become local tame generators.** If `τ ∈ G_{K_v}` maps under
 `absoluteGaloisGroupEquivDecompositionSubgroup K e` to a global tame generator at `A` above `v`,
 then `τ ∈ inertiaSubgroup K_v` and its tame character topologically generates `ℤ̂^{(p')}(1)`. -/
@@ -196,20 +234,7 @@ theorem exists_topologicalClosure_zpowers_inertiaTameCharacter_eq_top_of_isTameG
       (K := K)]
     exact (CharP.prime_ringChar 𝓀[Kᵥ]).coprime_iff_not_dvd.mp m.property.2.symm
   obtain ⟨π, hπ, y, hy, hprim⟩ := hgen.exists_root m.val hmn
-  obtain ⟨πu, hπu_eq, hπu⟩ :=
-    ((e.comp (algebraMap K Ω)).padicPrime p).exists_isUniformizer_coe_eq_algebraMap hπ
-  let ι : AlgebraicClosure Kᵥ ≃ₐ[ℚ_[p]] PadicAlgCl p := algebraicClosureEquiv K e
-  have hproj : ((PrimeToPTateModule.proj m (inertiaTameCharacter Kᵥ ⟨τ, hτ⟩) :
-      (AlgebraicClosure Kᵥ)ˣ) : AlgebraicClosure Kᵥ) = ι.symm (e (
-        (absoluteGaloisGroupEquivDecompositionSubgroup K e τ : Ω ≃ₐ[K] Ω) y / y)) := by
-    rw [inertiaTameCharacter_eq_tameKummerCharacter hπu, proj_tameKummerCharacter_apply,
-      ← algebraicClosureEquiv_coe_inertiaKummerCharacter_apply K e m.property.2 hπu_eq hy hτ,
-      AlgEquiv.symm_apply_apply]
-  have hprim' : IsPrimitiveRoot (((PrimeToPTateModule.proj m
-      (inertiaTameCharacter Kᵥ ⟨τ, hτ⟩) : (AlgebraicClosure Kᵥ)ˣ) : AlgebraicClosure Kᵥ)) m := by
-    rw [hproj]
-    exact (hprim.map_of_injective e.injective).map_of_injective ι.symm.injective
-  exact IsPrimitiveRoot.coe_units_iff.mp hprim'
+  exact (isPrimitiveRoot_proj_inertiaTameCharacter_iff K e m hπ hy hτ).2 hprim
 
 /-- Transport the wild-inertia triviality hypothesis from `D_A` to `G_{K_v}`. -/
 private theorem wildInertiaSubgroup_compHom_smul_eq_self {M : Type*}

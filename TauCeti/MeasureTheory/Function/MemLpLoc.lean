@@ -20,6 +20,7 @@ import Mathlib.Topology.MetricSpace.ProperSpace.Lemmas
 import TauCeti.MeasureTheory.Function.LocallyIntegrable
 import TauCeti.MeasureTheory.Function.LpSeminorm.AddMeasure
 import TauCeti.MeasureTheory.Function.LpSeminorm.ContinuousOn
+import TauCeti.MeasureTheory.Measure.OpenPartialHomeomorph
 
 /-!
 # Local `Lᵖ` classes
@@ -651,31 +652,6 @@ variable {X Y F : Type*} [TopologicalSpace X] [MeasurableSpace X] [BorelSpace X]
 section PartialHomeomorph
 
 open Set
-
-variable {s : Set X}
-
-/-- The image of `μ` restricted to a measurable subset `s` of the source of a partial homeomorphism
-`e`, with measurable image, is concentrated on `e '' s`, where `e.symm` is continuous; so `e.symm`
-is almost everywhere measurable for it. -/
-theorem PartialHomeomorph.aemeasurable_symm_map_restrict (e : PartialHomeomorph X Y)
-    (hs : MeasurableSet s) (hse : s ⊆ e.source) (hes : MeasurableSet (e '' s)) :
-    AEMeasurable e.symm ((μ.restrict s).map e) := by
-  have he : AEMeasurable e (μ.restrict s) := (e.continuousOn.mono hse).aemeasurable hs
-  have hconc : ∀ᵐ y ∂(μ.restrict s).map e, y ∈ e '' s :=
-    (ae_map_iff he hes).2 <| ae_restrict_of_forall_mem hs fun x hx ↦ mem_image_of_mem e hx
-  have := (e.continuousOn_symm.mono (e.image_source_eq_target ▸ image_mono hse)).aemeasurable
-    hes (μ := (μ.restrict s).map e)
-  rwa [Measure.restrict_eq_self_of_ae_mem hconc] at this
-
-/-- Pushing `μ` restricted to a measurable subset `s` of the source of a partial homeomorphism `e`,
-with measurable image, forward by `e` and back by `e.symm` recovers `μ.restrict s`. -/
-theorem PartialHomeomorph.map_symm_map_restrict (e : PartialHomeomorph X Y)
-    (hs : MeasurableSet s) (hse : s ⊆ e.source) (hes : MeasurableSet (e '' s)) :
-    ((μ.restrict s).map e).map e.symm = μ.restrict s := by
-  have hleft : e.symm ∘ e =ᵐ[μ.restrict s] id :=
-    ae_restrict_of_forall_mem hs fun x hx ↦ e.left_inv (hse hx)
-  rw [AEMeasurable.map_map_of_aemeasurable (e.aemeasurable_symm_map_restrict hs hse hes)
-    ((e.continuousOn.mono hse).aemeasurable hs), Measure.map_congr hleft, Measure.map_id]
 
 /-- **Transport by a partial homeomorphism.** A partial homeomorphism `e` with measurable source and
 target carries almost everywhere measurability on its source for `μ` to almost everywhere

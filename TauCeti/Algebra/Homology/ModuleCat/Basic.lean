@@ -11,6 +11,7 @@ public import Mathlib.Algebra.Homology.HomologicalComplexAbelian
 public import Mathlib.Algebra.Homology.ShortComplex.ModuleCat
 public import Mathlib.Algebra.Homology.ConcreteCategory
 public import Mathlib.RingTheory.Finiteness.Defs
+public import Mathlib.RingTheory.Ideal.Maps
 public import TauCeti.Algebra.Homology.HomologicalComplex.Basic
 public import TauCeti.LinearAlgebra.End.LocallyNilpotent
 import TauCeti.Algebra.Homology.ShortComplex.ModuleCat
@@ -51,7 +52,9 @@ is a boundary have the same homology class
 (`HomologicalComplex.moduleCat_homologyπ_eq_of_iCycles_sub_eq_d`); conversely, cycles with the same
 class differ by the boundary of an element of degree `c.prev n`
 (`HomologicalComplex.moduleCat_homologyπ_eq_iff`), and a cycle has zero homology class exactly
-when it is a boundary (`HomologicalComplex.moduleCat_homologyπ_eq_zero_iff`); where no
+when it is a boundary (`HomologicalComplex.moduleCat_homologyπ_eq_zero_iff`); a scalar kills the
+homology exactly when it carries cycles to boundaries
+(`HomologicalComplex.forall_smul_homology_eq_zero_iff`); where no
 differential enters, such as in degree zero of a cochain complex, a cycle with zero class is zero
 (`HomologicalComplex.moduleCat_eq_zero_of_homologyπ_eq_zero`).
 In the explicit homology `ker d ⧸ range d` of the short complex `K.sc' i n k`, the class of a
@@ -115,7 +118,10 @@ injection on homology and the retraction `K ⟶ L` a surjection
 (`CategoryTheory.Retract.homologyMap_i_injective`,
 `CategoryTheory.Retract.homologyMap_r_surjective`), and the inclusion and the idempotent
 `K ⟶ L ⟶ K` induce maps on homology with the same image
-(`CategoryTheory.Retract.range_homologyMap_i_eq_range_homologyMap_comp`).  A family of chain
+(`CategoryTheory.Retract.range_homologyMap_i_eq_range_homologyMap_comp`).  More generally, if
+`v : L ⟶ K` is a left inverse of `u : K ⟶ L` on homology up to a scalar `r`, then `r` kills the
+kernel of the map induced by `u`
+(`HomologicalComplex.smul_eq_zero_of_homologyMap_comp_eq_smul_id`).  A family of chain
 endomorphisms that is locally nilpotent on the degree-`n` term is locally nilpotent on the
 degree-`n` homology
 (`HomologicalComplex.iSup_wordKer_homologyMap_eq_top`), since the homology is a quotient of the
@@ -137,6 +143,9 @@ unique up to boundaries and images of cycles of `X₁`
 (`CategoryTheory.ShortComplex.ShortExact.moduleCat_exists_sub_eq_d_add`). For the chains of a
 pair of spaces, this produces chains relative to a subspace with a prescribed boundary in the
 subspace, such as fundamental chains of a manifold with boundary.
+
+An ideal `I` kills the homology in one degree iff it multiplies the cycles into the boundaries
+(`HomologicalComplex.le_annihilator_homology_iff`).
 -/
 
 public section
@@ -461,6 +470,17 @@ lemma _root_.CategoryTheory.Retract.range_homologyMap_i_eq_range_homologyMap_com
   rw [homologyMap_comp, ModuleCat.hom_comp, LinearMap.range_comp_of_range_eq_top _
     (LinearMap.range_eq_top.2 (h.homologyMap_r_surjective n))]
 
+/-- If `homologyMap (u ≫ v) n = r • 𝟙 _`, then `r` kills every class that `homologyMap u n`
+kills. -/
+theorem smul_eq_zero_of_homologyMap_comp_eq_smul_id {R : Type*} [CommRing R]
+    {ι : Type*} {c : ComplexShape ι} {K L : HomologicalComplex (ModuleCat R) c}
+    (u : K ⟶ L) (v : L ⟶ K) (r : R) (n : ι) (huv : homologyMap (u ≫ v) n = r • 𝟙 _)
+    {z : K.homology n} (hz : (homologyMap u n).hom z = 0) : r • z = 0 := by
+  have h := congrArg (fun w ↦ w.hom z) huv
+  simp only [homologyMap_comp, ModuleCat.hom_comp, LinearMap.comp_apply, hz, map_zero,
+    ModuleCat.hom_smul, ModuleCat.hom_id, LinearMap.smul_apply, LinearMap.id_apply] at h
+  exact h.symm
+
 variable {n} in
 /-- A degree-`n` cycle of a homological complex of modules has zero homology class exactly when it
 is a boundary, the image of an element of the term of degree `c.prev n`. -/
@@ -531,6 +551,20 @@ noncomputable def moduleCatCyclesMk (x : K.X n) (m : ι) (hm : c.next n = m)
 lemma iCycles_moduleCatCyclesMk (x : K.X n) (m : ι) (hm : c.next n = m)
     (hx : K.d n m x = 0) : K.iCycles n (K.moduleCatCyclesMk x m hm hx) = x :=
   (K.sc n).moduleCatCyclesIso_inv_iCycles_apply _
+
+variable {n} in
+/-- A scalar kills the degree-`n` homology of a complex of modules exactly when it carries the
+elements of `K.X n` killed by the differential to boundaries. -/
+lemma forall_smul_homology_eq_zero_iff {l m : ι} (hl : c.prev n = l) (hm : c.next n = m) (r : R) :
+    (∀ x : K.homology n, r • x = 0) ↔
+      ∀ z : K.X n, K.d n m z = 0 → ∃ w : K.X l, K.d l n w = r • z := by
+  refine ⟨fun h z hz ↦ ?_, fun h x ↦ ?_⟩
+  · obtain ⟨w, hw⟩ := (K.moduleCat_homologyπ_eq_zero_iff_exists_d_eq hl
+      (r • K.moduleCatCyclesMk z m hm hz)).mp (by rw [map_smul, h])
+    exact ⟨w, by rw [hw, map_smul, iCycles_moduleCatCyclesMk]⟩
+  · obtain ⟨z, rfl⟩ := K.moduleCat_homologyπ_surjective n x
+    rw [← map_smul, K.moduleCat_homologyπ_eq_zero_iff_exists_d_eq hl, map_smul]
+    exact h _ (K.moduleCat_d_iCycles_apply n m z)
 
 section HomologyClass
 
@@ -1287,6 +1321,18 @@ theorem exactAt_iff_of_linearEquiv {i j k i' j' k' : ι} (hi : c.prev j = i) (hk
   rw [D.exactAt_iff_range_eq_ker hi' hk', C.exactAt_iff_range_eq_ker hi hk,
     range_d_eq_map_of_linearEquiv eⱼ eᵢ hu hij, ker_d_eq_map_of_linearEquiv eⱼ eₖ hv hjk]
   exact (Submodule.map_injective_of_injective eⱼ.injective).eq_iff
+
+end HomologicalComplex
+
+namespace HomologicalComplex
+
+/-- An ideal `I` kills the homology in degree `i` of a complex of modules iff it multiplies the
+cycles into the boundaries. -/
+theorem le_annihilator_homology_iff {R : Type*} [CommRing R] {ι : Type*} {c : ComplexShape ι}
+    (K : HomologicalComplex (ModuleCat R) c) (I : Ideal R) (i : ι) :
+    I ≤ Module.annihilator R (K.homology i) ↔
+      I • LinearMap.ker (K.d i (c.next i)).hom ≤ LinearMap.range (K.d (c.prev i) i).hom :=
+  (K.sc i).le_annihilator_homology_iff I
 
 end HomologicalComplex
 

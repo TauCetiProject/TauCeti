@@ -205,13 +205,12 @@ def serreCohomologySpectralSequenceFirstPageXIsoDirectCellularCochainGroup (n q 
     (hs : s = n) (hst : s + t = (q + n : ℕ)) :
     ((serreCohomologySpectralSequence C p R R M).page 1).X (s, t) ≅
       directCellularCochainGroup.{u, u} C (serreFiberCohomologyLocalSystemOn C R hp M q) n :=
-  filteredSpaceCohomologySpectralSequenceFirstPageXIso (ModuleCat.of R R) R M
-      (monotone_preimageSkeleton p) s t (s - 1) (s - 1 + 1) rfl (sub_add_cancel s 1) (q + n)
-          hst ≪≫
-    eqToIso (congrArg
-      (fun P : TopPair.{u} ↦ P.singularCohomology (ModuleCat.of R R) R M (q + n))
-      (ofInclusion_preimageSkeleton_eq_preimageSkeletonPair n (s - 1) (by lia))) ≪≫
-    serreCochainsIso C hp R M n q
+  serreCohomologySpectralSequenceFirstPageXIsoOfSkeletonPairIso (p := p) (M := M) (t := q)
+    (L := serreFiberCohomologyLocalSystemOn C R hp M q) C
+    (fun a b h ↦ eqToIso (congrArg
+      (fun i ↦ (preimageSkeletonPair p C a).singularCohomology (ModuleCat.of R R) R M i)
+      (h.symm.trans (Nat.add_comm a q))) ≪≫ serreCochainsIso C hp R M a q)
+    n (q + n) (Nat.add_comm n q) (s, t) hs (by dsimp; lia)
 
 /-- `TauCeti.TopCat.serreCohomologySpectralSequenceFirstPageXIsoDirectCellularCochainGroup` is the
 identification of the first page of the spectral sequence of the filtration by the preimages of the
@@ -220,14 +219,11 @@ lemma serreCohomologySpectralSequenceFirstPageXIsoDirectCellularCochainGroup_hom
     (s t : ℤ) (hs : s = n) (hst : s + t = (q + n : ℕ)) :
     (serreCohomologySpectralSequenceFirstPageXIsoDirectCellularCochainGroup C hp R M n q s t hs
         hst).hom =
-      (filteredSpaceCohomologySpectralSequenceFirstPageXIso (ModuleCat.of R R) R M
-          (monotone_preimageSkeleton p) s t (s - 1) (s - 1 + 1) rfl (sub_add_cancel s 1) (q + n)
-          hst).hom ≫
-        eqToHom (congrArg
-          (fun P : TopPair.{u} ↦ P.singularCohomology (ModuleCat.of R R) R M (q + n))
-          (ofInclusion_preimageSkeleton_eq_preimageSkeletonPair n (s - 1) (by lia))) ≫
-        (serreCochainsIso C hp R M n q).hom :=
-  (rfl)
+      (serreCohomologySpectralSequenceFirstPageXIsoPreimageSkeletonPair C R R M n (q + n) (s, t) hs
+        hst).hom ≫ (serreCochainsIso C hp R M n q).hom := by
+  rw [serreCohomologySpectralSequenceFirstPageXIsoDirectCellularCochainGroup,
+    serreCohomologySpectralSequenceFirstPageXIsoOfSkeletonPairIso_hom]
+  simp
 
 end TopCat
 

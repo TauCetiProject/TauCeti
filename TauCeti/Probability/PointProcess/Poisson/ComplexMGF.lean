@@ -139,7 +139,7 @@ private theorem complexMGF_integral_simpleFunc (h : IsPoissonRandomMeasure P N �
   exact integral_congr_ae (hcount.mono fun ω hω ↦ congrArg (fun y : ℝ ↦ cexp (z * y)) hω)
 
 /-- The random variable `exp (z ∫ g dN)` is measurable for a measurable `g`. -/
-private theorem IsPoissonRandomMeasure.aestronglyMeasurable_cexp_mul_integral
+theorem IsPoissonRandomMeasure.aestronglyMeasurable_cexp_mul_integral
     (h : IsPoissonRandomMeasure P N Λ) {g : X → ℝ} (hg : Measurable g) (z : ℂ) :
     AEStronglyMeasurable (fun ω ↦ cexp (z * ∫ x, g x ∂N ω)) P :=
   ((by fun_prop : Measurable fun y : ℝ ↦ cexp (z * y)).comp

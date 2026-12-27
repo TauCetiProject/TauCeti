@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Topology.Homotopy.MappingPath.Fiber
+public import TauCeti.Topology.Homotopy.MappingPath.Functoriality
 public import TauCeti.Topology.Homotopy.MappingPath.LiftingFunction
 import Mathlib.AlgebraicTopology.FundamentalGroupoid.InducedMaps
 import TauCeti.Topology.Homotopy.Path
@@ -23,6 +23,16 @@ For `f = id` the projection is the fixed-end path fibration of `K`, sending a pa
 to its starting point. The fibre projection for a general `f` is its base change along `f`, by an
 explicit homeomorphism over `B`. The fibre of the projection over `b` is the native path space
 `Path (f b) k`; it may be empty.
+
+Base change along the source projection gives a second family of fibrations. For a Hurewicz
+fibration `q : E → B` and a map `g : B → K`, the map `hofib(g ∘ q, k) → hofib(g, k)`,
+`(e, γ) ↦ (q e, γ)`, induced by `q` is the base change of `q` along the source projection of
+`hofib(g, k)` (`TauCeti.MappingPathFiber.compPullbackHomeomorph`), so it is again a Hurewicz
+fibration; its fibre over `(b, γ)` is the fibre of `q` over `b`
+(`TauCeti.MappingPathFiber.mapFiberHomeomorph`). Applied to the endpoint fibration of the
+mapping-path replacement of a map `f`, this exhibits the homotopy fibres of `f` as the fibres of a
+fibration over each homotopy fibre of a map `g` out of the target of `f`, the comparison behind the
+homotopy fibres of a composite `g ∘ f`.
 
 The path-prepending construction below adapts
 `MappingPathSpace.endpointLiftingFunction` from `MappingPath/LiftingFunction.lean`, reversing the
@@ -44,6 +54,8 @@ attachment direction so that the new segment is prepended rather than appended.
 * `TauCeti.MappingPathFiber.projLiftingFunction_lift_one_val_snd`: the lift at time `1` carries
   the concatenation `(f ∘ β)⁻¹ * γ`.
 * `TauCeti.MappingPathFiber.joined_mk_iff`: the path components of the mapping-path fibre.
+* `TauCeti.MappingPathFiber.isHurewiczFibration_map`: for a Hurewicz fibration `q`, the map
+  `hofib(g ∘ q, k) → hofib(g, k)` induced by `q` is a Hurewicz fibration.
 
 ## References
 
@@ -217,6 +229,25 @@ theorem joined_mk_iff {x x' : B} (γ : Path (f x) k) (γ' : Path (f x') k) :
 every universe. -/
 theorem isHurewiczFibration_proj : IsHurewiczFibration.{w} (proj f k) :=
   (projLiftingFunction f k).isHurewiczFibration
+
+/-! ### Maps of homotopy fibres induced by fibrations -/
+
+section Map
+
+variable {E : Type*} [TopologicalSpace E] {q : C(E, B)} (g : C(B, K))
+
+/-- **The map of homotopy fibres induced by a fibration is a fibration.** For a Hurewicz fibration
+`q : E → B` and a map `g : B → K`, the map `hofib(g ∘ q, k) → hofib(g, k)`, `(e, γ) ↦ (q e, γ)`,
+is a Hurewicz fibration: it is the base change of `q` along the source projection of
+`hofib(g, k)`. -/
+theorem isHurewiczFibration_map (hq : IsHurewiczFibration.{w} q) :
+    IsHurewiczFibration.{w}
+      (map q (.id K) (ContinuousMap.id_comp (g.comp q)) (ContinuousMap.id_apply k) :
+        C(MappingPathFiber (g.comp q) k, MappingPathFiber g k)) := by
+  rw [map_eq_comp_compPullbackHomeomorph]
+  exact (hq.pullback (proj g k)).comp_homeomorph _
+
+end Map
 
 end MappingPathFiber
 

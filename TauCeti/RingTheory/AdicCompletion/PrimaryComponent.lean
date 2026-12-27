@@ -24,6 +24,21 @@ Exactness of completion of `0 → T → M → M / T → 0` then identifies all t
 completed module. This permits removing bounded parameter-power torsion in comparisons of
 ordinary completions with formal sections.
 
+Without any completeness assumption, a single level of an element of the completion can show that
+no power of `r` kills it: if `r ^ k` kills `x`, then each level of `x` is the class of an element
+of `M` that `r ^ k` kills.
+
+## Main results
+
+* `AdicCompletion.primaryComponentEquiv`: if the parameter-power torsion of `M` is complete, it is
+  the parameter-power torsion of the completion.
+* `AdicCompletion.exists_pow_smul_eq_zero_and_mkQ_eq_eval`: if `r ^ k • x = 0`, then every level
+  of `x` is the class of an element of `M` that `r ^ k` kills.
+* `AdicCompletion.pow_smul_ne_zero_of_forall_mkQ_ne_eval`: if one level of `x` is not the class of
+  an element of `M` killed by a power of `r`, then no power of `r` kills `x`.
+* `AdicCompletion.apply_ne_zero_of_isLocalizedModule_of_forall_mkQ_ne_eval`: under the same
+  hypothesis, `x` has nonzero image in every localization of the completion at the powers of `r`.
+
 ## References
 
 * The Stacks Project, Lemma 52.3.2 (0BLD), cohomology and completion with stabilized
@@ -35,6 +50,7 @@ ordinary completions with formal sections.
 public section
 
 open Function Submodule
+open Pointwise
 
 namespace Ideal
 
@@ -61,7 +77,57 @@ end Ideal
 
 namespace AdicCompletion
 
-variable {R M : Type*} [CommRing R] [AddCommGroup M] [Module R M] (r : R)
+variable {R M : Type*} [CommRing R] [AddCommGroup M] [Module R M] {r : R}
+
+/-- If `r ^ k` kills an element `x` of the `(r)`-adic completion of `M`, then for every `n` the
+level `n` of `x` is the class of an element of `M` that `r ^ k` kills. -/
+theorem exists_pow_smul_eq_zero_and_mkQ_eq_eval (x : AdicCompletion (Ideal.span {r}) M) {k : ℕ}
+    (hx : r ^ k • x = 0) (n : ℕ) :
+    ∃ t : M, r ^ k • t = 0 ∧
+      Submodule.mkQ (Ideal.span {r} ^ n • ⊤ : Submodule R M) t = eval (Ideal.span {r}) M n x := by
+  have hpow (m : ℕ) : (Ideal.span {r} ^ m • ⊤ : Submodule R M) = r ^ m • ⊤ := by
+    rw [Ideal.span_singleton_pow, Submodule.ideal_span_singleton_smul]
+  obtain ⟨a, ha⟩ := Submodule.mkQ_surjective _ (eval (Ideal.span {r}) M (n + k) x)
+  have hka : Submodule.mkQ (Ideal.span {r} ^ (n + k) • ⊤ : Submodule R M) (r ^ k • a) = 0 := by
+    rw [map_smul, ha, ← map_smul, hx, _root_.map_zero]
+  rw [← LinearMap.mem_ker, Submodule.ker_mkQ, hpow, Submodule.mem_smul_pointwise_iff_exists] at hka
+  obtain ⟨y, -, hy⟩ := hka
+  refine ⟨a - r ^ n • y, ?_, ?_⟩
+  · rw [smul_sub, smul_smul, ← pow_add, Nat.add_comm k n, hy]
+    exact sub_self _
+  · have hry : Submodule.mkQ (Ideal.span {r} ^ n • ⊤ : Submodule R M) (r ^ n • y) = 0 := by
+      rw [← LinearMap.mem_ker, Submodule.ker_mkQ, hpow]
+      exact Submodule.smul_mem_pointwise_smul y _ ⊤ Submodule.mem_top
+    simp only [map_sub, hry, sub_zero, eval_apply]
+    rw [← transitionMap_comp_eval_apply _ _ (Nat.le_add_right n k) x, ← eval_apply, ← ha]
+    simp
+
+/-- Let `x` be an element of the `(r)`-adic completion of `M`, and suppose that its level `n` is
+not the class of any element of `M` that a power of `r` kills. Then `r ^ k • x ≠ 0` for every
+`k`. -/
+theorem pow_smul_ne_zero_of_forall_mkQ_ne_eval (x : AdicCompletion (Ideal.span {r}) M) (n : ℕ)
+    (hx : ∀ (k : ℕ) (t : M), r ^ k • t = 0 →
+      Submodule.mkQ (Ideal.span {r} ^ n • ⊤ : Submodule R M) t ≠ eval (Ideal.span {r}) M n x)
+    (k : ℕ) : r ^ k • x ≠ 0 := fun hk ↦ by
+  obtain ⟨t, ht, htx⟩ := exists_pow_smul_eq_zero_and_mkQ_eq_eval x hk n
+  exact hx k t ht htx
+
+/-- Let `x` be an element of the `(r)`-adic completion of `M`, and suppose that its level `n` is
+not the class of any element of `M` that a power of `r` kills. Then `x` has nonzero image under
+every localization map `f` of the completion at the powers of `r`. -/
+theorem apply_ne_zero_of_isLocalizedModule_of_forall_mkQ_ne_eval
+    {N : Type*} [AddCommMonoid N] [Module R N]
+    (f : AdicCompletion (Ideal.span {r}) M →ₗ[R] N) [IsLocalizedModule (Submonoid.powers r) f]
+    (x : AdicCompletion (Ideal.span {r}) M) (n : ℕ)
+    (hx : ∀ (k : ℕ) (t : M), r ^ k • t = 0 →
+      Submodule.mkQ (Ideal.span {r} ^ n • ⊤ : Submodule R M) t ≠ eval (Ideal.span {r}) M n x) :
+    f x ≠ 0 := by
+  intro hfx
+  obtain ⟨⟨_, k, rfl⟩, hk⟩ := (IsLocalizedModule.eq_zero_iff (Submonoid.powers r) f).1 hfx
+  rw [Submonoid.smul_def] at hk
+  exact pow_smul_ne_zero_of_forall_mkQ_ne_eval x n hx k hk
+
+variable (r)
 
 /-- If the parameter-power torsion of `M` is already complete, completion induces a
 bijection on parameter-power torsion. The map is the restriction of the canonical completion

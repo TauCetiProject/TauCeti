@@ -166,7 +166,7 @@ private theorem translate_of_floer (hω : ω.IsNondegenerate) {c : ℝ} (hc : 0 
   rw [hpre] at hwint hwE
   have hfl' (z : ℝ × ℝ) := hw z (mem_univ _)
   obtain ⟨hint', hE'⟩ := integrableOn_and_setIntegral_prod_le_of_subset hω
-    (J := fun z ↦ J z.2) (fun z x ↦ hω.tames_of_mul_norm_sq_le (hde x) hc (hJc z.2 x))
+    (J := fun z ↦ J z.2) (fun z _ ↦ hω.tames_of_mul_norm_sq_le (hde _) hc (hJc z.2 _))
     (S := Icc (-r) r) MeasurableSet.univ (subset_univ _) (fun z _ ↦ hfl' z) hwint hwE
   refine ⟨hu.comp (contMDiff_id.add contMDiff_const), fun s t ↦ ?_, hfl', hint', hE'⟩
   simpa only [Prod.mk_add_mk, add_zero] using hper (s + a) t
@@ -830,7 +830,7 @@ theorem exists_contMDiff_floer_comp_add_of_band (hω : ω.IsNondegenerate)
       (by simpa only [(hgerm z hz').eq_of_nhds] using
         hfl z ⟨⟨by linarith [hz'.1], by linarith [hz'.2]⟩, mem_univ _⟩)
   have hsub := integrableOn_and_setIntegral_prod_le_of_subset hω (J := fun z ↦ J z.2)
-    (fun z x ↦ hJt z.2 x) (S := Icc (a + 2) (b - 2)) measurableSet_Ioo
+    (fun z _ ↦ hJt z.2 _) (S := Icc (a + 2) (b - 2)) measurableSet_Ioo
     (fun s hs ↦ ⟨by linarith [hs.1], by linarith [hs.2]⟩) (fun z hz ↦ hfl z ⟨hz, mem_univ _⟩)
     hint hE
   have hρ : EqOn (ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ H w.2) u)

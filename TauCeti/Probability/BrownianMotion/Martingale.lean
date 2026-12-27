@@ -11,6 +11,7 @@ import Mathlib.Probability.ConditionalExpectation
 import Mathlib.Probability.Distributions.Gaussian.IsGaussianProcess.Basic
 import Mathlib.MeasureTheory.Function.LpSpace.Basic
 import TauCeti.Probability.Distributions.Gaussian.Moments
+import TauCeti.Probability.Martingale.Basic
 import TauCeti.Probability.Martingale.SecondMoment
 
 /-!
@@ -92,14 +93,8 @@ theorem condExp_sub_sq (hB : IsFilteredPreBrownianReal ℱ B P) (hst : s ≤ t) 
 /-- A real Brownian motion relative to a filtration is a martingale on that filtration. -/
 theorem martingale (hB : IsFilteredPreBrownianReal ℱ B P) : Martingale B ℱ P := by
   have := hB.isGaussianProcess.isProbabilityMeasure
-  refine ⟨hB.adapted.stronglyAdapted, fun {s t} hst => ?_⟩
-  have hsub := condExp_sub (s := s) (t := t) hB hst
-  have hlin := MeasureTheory.condExp_sub (m := ℱ s) (hB.integrable_eval t) (hB.integrable_eval s)
-  filter_upwards [hsub, hlin] with ω hzero hdiff
-  rw [condExp_of_stronglyMeasurable (ℱ.le s) (hB.adapted s).stronglyMeasurable
-    (hB.integrable_eval s)] at hdiff
-  simp only [Pi.sub_apply] at hdiff
-  linarith
+  simpa only [hB.integral_eval, sub_zero] using
+    hB.adapted.stronglyAdapted.martingale_sub_integral_of_indep_sub hB.integrable_eval hB.indep_sub
 
 /-- The conditional second moment of Brownian motion is its current square plus elapsed time. -/
 theorem condExp_sq (hB : IsFilteredPreBrownianReal ℱ B P) (hst : s ≤ t) :

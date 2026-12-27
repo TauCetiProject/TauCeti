@@ -13,10 +13,11 @@ import TauCeti.Analysis.ODE.Wronskian
 import TauCeti.Analysis.SpecialFunctions.Gamma.Basic
 import TauCeti.Analysis.SpecialFunctions.Integrability.Cpow
 import TauCeti.Analysis.SpecialFunctions.Pow.Complex
+import TauCeti.Analysis.SpecialFunctions.Pow.Complex.OfReal
 import TauCeti.Analysis.SpecialFunctions.Pow.Deriv
 
 /-!
-# The Lagrange identity for Heun's equation and orthogonality on `[0, 1]`
+# Green's identity for Heun's equation, moment relations, and orthogonality on `[0, 1]`
 
 With `ε = α + β + 1 - γ - δ`, Heun's equation with accessory parameter `q` is the eigenvalue
 equation `D w = q w` of Heun's operator `TauCeti.heunOperator`
@@ -34,6 +35,13 @@ and integration gives `(q - q') ∫₀¹ ρ f g = 0`.
 For `1 < ‖a‖` this applies to the local solutions `Hl(a, q; α, β, γ, δ; ·)` at `0` that are also
 analytic at `1`, the Heun functions relative to `{0, 1}`.
 
+More generally, if `f` and `g` solve Heun's equations with the same `γ, δ, ε` and with
+`(q₁, α₁β₁)`, `(q₂, α₂β₂)`, then `g D₁ f - f D₁ g = ((q₁ - q₂) - (α₁β₁ - α₂β₂) t) f g`, and Green's
+identity gives `(q₁ - q₂) ∫ ρ f g = (α₁β₁ - α₂β₂) ∫ t ρ f g` on every segment between singular
+points where the bracket vanishes at both ends. For real `a > 0` this holds between `1` and `a`
+too, where the principal weight is a constant multiple of
+`t ^ (γ - 1) |1 - t| ^ (δ - 1) |a - t| ^ (ε - 1)`.
+
 ## Main results
 
 * `TauCeti.hasDerivAt_ofReal_cpow_mul_one_sub_cpow_mul_const_sub_cpow_mul_wronskian`: the Lagrange
@@ -41,6 +49,14 @@ analytic at `1`, the Heun functions relative to `{0, 1}`.
 * `TauCeti.heun_green_identity`, `TauCeti.heun_green_identity_Icc`: Green's identity
   `∫ ρ (g D f - f D g) = [p (g f' - g' f)]` on a segment, and its case `∫₀¹ ρ (g D f - f D g) = 0`
   for `Re γ > 0`, `Re δ > 0` and `a ∉ [0, 1]`.
+* `TauCeti.heun_green_identity_uIcc_one_a`: Green's identity `∫₁ᵃ ρ (g D f - f D g) = 0` for
+  real `a > 0`, `Re δ > 0` and `Re ε > 0`.
+* `TauCeti.heun_sub_mul_integral_Icc`, `TauCeti.heun_sub_mul_integral_uIcc_one_a`:
+  `(q₁ - q₂) ∫ ρ f g = (α₁β₁ - α₂β₂) ∫ t ρ f g` on `[0, 1]` and between `1` and `a` for solutions
+  analytic on the segment with the same `γ, δ, ε`.
+* `TauCeti.heun_sub_mul_integral_rpow_abs_zero_one`,
+  `TauCeti.heun_sub_mul_integral_rpow_abs_one_a`: the same relation on `[0, 1]` and on `[1, a]`
+  for real parameters, with the weight `t ^ (γ - 1) |1 - t| ^ (δ - 1) |a - t| ^ (ε - 1)`.
 * `TauCeti.integral_ofReal_cpow_mul_one_sub_cpow_mul_const_sub_cpow_mul_mul_eq_zero`: solutions
   analytic on `[0, 1]` with distinct accessory parameters are orthogonal.
 * `TauCeti.IsHeunEigenvalue01.exists_isHeunSolutionOn_Ioo`: for `1 < ‖a‖`, a Heun function
@@ -59,18 +75,18 @@ in the real variable `t`.
 ## References
 
 * A. Ronveaux (ed.), *Heun's Differential Equations*, Oxford University Press, 1995, Part A,
-  §5.2, (5.2.1)–(5.2.12), pp. 60–61.
+  §5.2, (5.2.1)–(5.2.12), pp. 60–61, and §5.3, (5.3.1)–(5.3.7), pp. 63–64.
 * *NIST Digital Library of Mathematical Functions*, §31.4 and 31.9.1–31.9.2.
 -/
 
 public section
 
 open Complex Metric MeasureTheory Set
-open scoped Interval Topology
+open scoped Interval Real Topology
 
 namespace TauCeti
 
-variable {a q q' α β γ δ : ℂ}
+variable {a q q' q₁ q₂ α β α₁ β₁ α₂ β₂ γ δ : ℂ}
 
 /-! ### The Lagrange identity -/
 
@@ -151,6 +167,25 @@ theorem ofReal_image_Ioo_zero_one_subset_compl (ha : ∀ t ∈ Icc (0 : ℝ) 1, 
   exact ⟨by exact_mod_cast ht.1.ne', by exact_mod_cast ht.2.ne,
     (ha t (Ioo_subset_Icc_self ht)).symm⟩
 
+/-- For real `a > 0`, the points strictly between `1` and `a` avoid `0`, `1` and `a`. -/
+theorem ofReal_image_uIoo_one_a_subset_compl {a : ℝ} (ha : 0 < a) :
+    ofReal '' uIoo 1 a ⊆ ({0, 1, (a : ℂ)}ᶜ : Set ℂ) := by
+  rintro _ ⟨t, ht, rfl⟩
+  simp only [mem_compl_iff, mem_insert_iff, mem_singleton_iff, not_or]
+  exact ⟨by exact_mod_cast ((lt_min zero_lt_one ha).trans ht.1).ne',
+    fun h ↦ left_notMem_uIoo (ofReal_injective h ▸ ht),
+    fun h ↦ right_notMem_uIoo (ofReal_injective h ▸ ht)⟩
+
+/-- If `f` and `g` are analytic at every point of `s`, then `g D f - f D g` is continuous on `s`. -/
+private theorem continuousOn_heunOperator_wronskian_of_analyticAt {s : Set ℝ} {f g : ℂ → ℂ}
+    (hfa : ∀ t ∈ s, AnalyticAt ℂ f t) (hga : ∀ t ∈ s, AnalyticAt ℂ g t) :
+    ContinuousOn (fun t : ℝ ↦
+      g t * heunOperator a α β γ δ f t - f t * heunOperator a α β γ δ g t) s :=
+  ((continuousOn_comp_ofReal_of_analyticAt hga).mul
+      (continuousOn_comp_ofReal_of_analyticAt fun t ht ↦ (hfa t ht).heunOperator)).sub
+    ((continuousOn_comp_ofReal_of_analyticAt hfa).mul
+      (continuousOn_comp_ofReal_of_analyticAt fun t ht ↦ (hga t ht).heunOperator))
+
 /-- For `Re γ > 0`, `Re δ > 0` and `a ∉ [0, 1]`, if `f` and `g` are analytic at every point of
 `[0, 1]`, the bracket `t ^ γ (1 - t) ^ δ (a - t) ^ ε (g f' - g' f)` of the Lagrange identity is
 continuous on `[0, 1]`. -/
@@ -160,10 +195,7 @@ theorem continuousOn_ofReal_cpow_mul_one_sub_cpow_mul_const_sub_cpow_mul_wronski
     ContinuousOn (fun t : ℝ ↦ (t : ℂ) ^ γ * (1 - t) ^ δ * (a - t) ^ heunEps α β γ δ *
       (g t * deriv f t - deriv g t * f t)) (Icc 0 1) := by
   exact (continuousOn_ofReal_cpow_mul_one_sub_cpow_mul_const_sub_cpow hγ hδ ha _).mul
-    (((continuousOn_comp_ofReal_of_analyticAt hga).mul
-        (continuousOn_comp_ofReal_of_analyticAt fun t ht ↦ (hfa t ht).deriv)).sub
-      ((continuousOn_comp_ofReal_of_analyticAt fun t ht ↦ (hga t ht).deriv).mul
-        (continuousOn_comp_ofReal_of_analyticAt hfa)))
+    (continuousOn_wronskian_of_analyticAt hfa hga)
 
 /-- **Green's identity on `[0, 1]`.** For `Re γ > 0`, `Re δ > 0` and `a ∉ [0, 1]`, if `f` and `g`
 are analytic at every point of `[0, 1]`, then
@@ -182,11 +214,241 @@ theorem heun_green_identity_Icc (hγ : 0 < γ.re) (hδ : 0 < δ.re)
         exact continuousOn_ofReal_cpow_mul_one_sub_cpow_mul_const_sub_cpow_mul_wronskian hγ hδ ha
           hfa hga)
     (intervalIntegrable_ofReal_cpow_mul_one_sub_cpow_mul_const_sub_cpow_mul hγ hδ ha _
-      (((continuousOn_comp_ofReal_of_analyticAt hga).mul
-          (continuousOn_comp_ofReal_of_analyticAt fun t ht ↦ (hfa t ht).heunOperator)).sub
-        ((continuousOn_comp_ofReal_of_analyticAt hfa).mul
-          (continuousOn_comp_ofReal_of_analyticAt fun t ht ↦ (hga t ht).heunOperator))))]
+      (continuousOn_heunOperator_wronskian_of_analyticAt hfa hga))]
   simp [zero_cpow (ne_zero_of_re_pos hγ), zero_cpow (ne_zero_of_re_pos hδ)]
+
+/-! ### Green's identity between `1` and `a`
+
+For real `a > 0` the segment between `1` and `a` joins the singular points `1` and `a`. Strictly
+between them one of the bases `1 - t`, `a - t` of the principal weight lies on the branch cut. -/
+
+/-- **Green's identity between `1` and `a`.** For real `a > 0`, `Re δ > 0` and `Re ε > 0` with
+`ε = α + β + 1 - γ - δ`, and `f`, `g` analytic at every point of `[1, a]`,
+`∫₁ᵃ ρ (g D f - f D g) = 0` with the principal weight
+`ρ(t) = t ^ (γ - 1) (1 - t) ^ (δ - 1) (a - t) ^ (ε - 1)`: the bracket of the Lagrange identity
+vanishes at both ends. -/
+theorem heun_green_identity_uIcc_one_a {a : ℝ} (ha : 0 < a) (hδ : 0 < δ.re)
+    (hε : 0 < (heunEps α β γ δ).re) {f g : ℂ → ℂ} (hfa : ∀ t ∈ uIcc 1 a, AnalyticAt ℂ f t)
+    (hga : ∀ t ∈ uIcc 1 a, AnalyticAt ℂ g t) :
+    ∫ t in (1 : ℝ)..a, (t : ℂ) ^ (γ - 1) * (1 - t) ^ (δ - 1) *
+      ((a : ℂ) - t) ^ (heunEps α β γ δ - 1) *
+        (g t * heunOperator a α β γ δ f t - f t * heunOperator a α β γ δ g t) = 0 := by
+  have hIoo {φ : ℂ → ℂ} (hφ : ∀ t ∈ uIcc 1 a, AnalyticAt ℂ φ t) : ∀ t ∈ uIoo 1 a,
+      AnalyticAt ℂ φ t := fun t ht ↦ hφ t (uIoo_subset_uIcc_self ht)
+  -- The bracket `t ^ γ (1 - t) ^ δ (a - t) ^ ε (g f' - g' f)` is continuous on `[1, a]`.
+  have hP : ContinuousOn (fun x : ℝ ↦ (x : ℂ) ^ γ * (1 - (x : ℂ)) ^ δ *
+      ((a : ℂ) - x) ^ heunEps α β γ δ * (g x * deriv f x - deriv g x * f x)) [[1, a]] := by
+    refine ((ContinuousOn.mul (fun x (hx : x ∈ uIcc 1 a) ↦ (continuousAt_ofReal_cpow_const x _
+      (Or.inr ((lt_min zero_lt_one ha).trans_le hx.1).ne')).continuousWithinAt) ?_).mul ?_).mul
+      (continuousOn_wronskian_of_analyticAt hfa hga)
+    · simpa [Function.comp_def] using ((continuous_ofReal_cpow_const hδ).comp
+        (continuous_sub_left (1 : ℝ))).continuousOn
+    · simpa [Function.comp_def] using ((continuous_ofReal_cpow_const hε).comp
+        (continuous_sub_left a)).continuousOn
+  refine (heun_green_identity (ofReal_image_uIoo_one_a_subset_compl ha) (hIoo hfa) (hIoo hga) hP
+    (intervalIntegrable_ofReal_cpow_mul_one_sub_cpow_mul_const_sub_cpow_mul_one_a ha hδ hε _
+      (continuousOn_heunOperator_wronskian_of_analyticAt hfa hga))).trans ?_
+  simp [zero_cpow (ne_zero_of_re_pos hδ), zero_cpow (ne_zero_of_re_pos hε)]
+
+/-! ### Relations between moments
+
+For solutions `f`, `g` of Heun's equations with the same `γ, δ, ε` and with `(q₁, α₁β₁)`,
+`(q₂, α₂β₂)`, Heun's operators differ only in the term `αβ t`, so
+`g D₁ f - f D₁ g = ((q₁ - q₂) - (α₁β₁ - α₂β₂) t) f g`. When Green's identity has no boundary terms
+it gives `(q₁ - q₂) ∫ ρ f g = (α₁β₁ - α₂β₂) ∫ t ρ f g`. -/
+
+/-- Green's identity for two solutions with the same `γ, δ, ε`, once its boundary terms are known
+to vanish: on a segment `[x₀, x₁]` whose interior avoids `0`, `1` and `a`, on which the principal
+weight `ρ` times any continuous function is integrable, the vanishing of `∫ ρ (g D₁ f - f D₁ g)`
+gives `(q₁ - q₂) ∫ ρ f g = (α₁β₁ - α₂β₂) ∫ t ρ f g`. The endpoints may come in either order. -/
+private theorem heun_sub_mul_integral_of_integral_eq_zero {x₀ x₁ : ℝ}
+    {f g : ℂ → ℂ} (hs : ofReal '' uIoo x₀ x₁ ⊆ ({0, 1, a}ᶜ : Set ℂ))
+    (hint : ∀ K : ℝ → ℂ, ContinuousOn K (uIcc x₀ x₁) → IntervalIntegrable (fun t : ℝ ↦
+      (t : ℂ) ^ (γ - 1) * (1 - t) ^ (δ - 1) * (a - t) ^ (heunEps α₁ β₁ γ δ - 1) * K t)
+      volume x₀ x₁)
+    (hfa : ∀ t ∈ uIcc x₀ x₁, AnalyticAt ℂ f t) (hga : ∀ t ∈ uIcc x₀ x₁, AnalyticAt ℂ g t)
+    (hε : heunEps α₁ β₁ γ δ = heunEps α₂ β₂ γ δ)
+    (hf : IsHeunSolutionOn a q₁ α₁ β₁ γ δ f (ofReal '' uIoo x₀ x₁))
+    (hg : IsHeunSolutionOn a q₂ α₂ β₂ γ δ g (ofReal '' uIoo x₀ x₁))
+    (h : ∫ t in x₀..x₁, (t : ℂ) ^ (γ - 1) * (1 - t) ^ (δ - 1) *
+      (a - t) ^ (heunEps α₁ β₁ γ δ - 1) *
+        (g t * heunOperator a α₁ β₁ γ δ f t - f t * heunOperator a α₁ β₁ γ δ g t) = 0) :
+    (q₁ - q₂) * ∫ t in x₀..x₁, (t : ℂ) ^ (γ - 1) * (1 - t) ^ (δ - 1) *
+        (a - t) ^ (heunEps α₁ β₁ γ δ - 1) * f t * g t =
+      (α₁ * β₁ - α₂ * β₂) * ∫ t in x₀..x₁, (t : ℂ) * ((t : ℂ) ^ (γ - 1) * (1 - t) ^ (δ - 1) *
+        (a - t) ^ (heunEps α₁ β₁ γ δ - 1)) * f t * g t := by
+  rw [isHeunSolutionOn_iff_eq_mul hs] at hf hg
+  have hfg : ContinuousOn (fun t : ℝ ↦ f t * g t) (uIcc x₀ x₁) :=
+    (continuousOn_comp_ofReal_of_analyticAt hfa).mul (continuousOn_comp_ofReal_of_analyticAt hga)
+  have hI₀ := (hint _ hfg).congr fun t _ ↦ (mul_assoc _ (f t) (g t)).symm
+  have hI₁ : IntervalIntegrable (fun t : ℝ ↦ (t : ℂ) * ((t : ℂ) ^ (γ - 1) * (1 - t) ^ (δ - 1) *
+      (a - t) ^ (heunEps α₁ β₁ γ δ - 1)) * f t * g t) volume x₀ x₁ :=
+    (hint _ (continuous_ofReal.continuousOn.mul hfg)).congr fun t _ ↦ by
+    simp only [Pi.mul_apply]
+    ring
+  -- On the open segment the integrand of Green's identity is
+  -- `(q₁ - q₂) ρ f g - (α₁β₁ - α₂β₂) t ρ f g`.
+  rw [intervalIntegral.integral_congr_uIoo (g := fun t : ℝ ↦
+      (q₁ - q₂) * ((t : ℂ) ^ (γ - 1) * (1 - t) ^ (δ - 1) * (a - t) ^ (heunEps α₁ β₁ γ δ - 1) *
+        f t * g t) - (α₁ * β₁ - α₂ * β₂) * ((t : ℂ) * ((t : ℂ) ^ (γ - 1) * (1 - t) ^ (δ - 1) *
+          (a - t) ^ (heunEps α₁ β₁ γ δ - 1)) * f t * g t)) fun t ht ↦ ?_,
+    intervalIntegral.integral_sub (hI₀.const_mul _) (hI₁.const_mul _),
+    intervalIntegral.integral_const_mul, intervalIntegral.integral_const_mul] at h
+  · exact sub_eq_zero.1 h
+  have hz := mem_image_of_mem ofReal ht
+  have hD : heunOperator a α₁ β₁ γ δ g t = q₂ * g t + (α₁ * β₁ - α₂ * β₂) * t * g t := by
+    rw [← hg.2 _ hz, heunOperator_apply, heunOperator_apply, hε]
+    ring
+  simp only
+  rw [hf.2 _ hz, hD]
+  ring
+
+/-- **Green's identity for two solutions on `[0, 1]`.** Let `Re γ > 0`, `Re δ > 0` and
+`a ∉ [0, 1]`, and let `f`, `g` be analytic at every point of `[0, 1]` and solve, on `(0, 1)`,
+Heun's equations with parameters `(a, q₁; α₁, β₁, γ, δ)` and `(a, q₂; α₂, β₂, γ, δ)` sharing the
+fifth exponent `ε`. Then, with `ρ(t) = t ^ (γ - 1) (1 - t) ^ (δ - 1) (a - t) ^ (ε - 1)`,
+`(q₁ - q₂) ∫₀¹ ρ f g = (α₁β₁ - α₂β₂) ∫₀¹ t ρ f g`. -/
+theorem heun_sub_mul_integral_Icc (hγ : 0 < γ.re) (hδ : 0 < δ.re)
+    (ha : ∀ t ∈ Icc (0 : ℝ) 1, a ≠ t) (hε : heunEps α₁ β₁ γ δ = heunEps α₂ β₂ γ δ) {f g : ℂ → ℂ}
+    (hfa : ∀ t ∈ Icc (0 : ℝ) 1, AnalyticAt ℂ f t) (hga : ∀ t ∈ Icc (0 : ℝ) 1, AnalyticAt ℂ g t)
+    (hf : IsHeunSolutionOn a q₁ α₁ β₁ γ δ f (ofReal '' Ioo 0 1))
+    (hg : IsHeunSolutionOn a q₂ α₂ β₂ γ δ g (ofReal '' Ioo 0 1)) :
+    (q₁ - q₂) * ∫ t in (0 : ℝ)..1, (t : ℂ) ^ (γ - 1) * (1 - t) ^ (δ - 1) *
+        (a - t) ^ (heunEps α₁ β₁ γ δ - 1) * f t * g t =
+      (α₁ * β₁ - α₂ * β₂) * ∫ t in (0 : ℝ)..1, (t : ℂ) * ((t : ℂ) ^ (γ - 1) * (1 - t) ^ (δ - 1) *
+        (a - t) ^ (heunEps α₁ β₁ γ δ - 1)) * f t * g t :=
+  have h₀ : uIcc (0 : ℝ) 1 = Icc 0 1 := uIcc_of_le zero_le_one
+  have h₁ : uIoo (0 : ℝ) 1 = Ioo 0 1 := uIoo_of_le zero_le_one
+  heun_sub_mul_integral_of_integral_eq_zero (h₁ ▸ ofReal_image_Ioo_zero_one_subset_compl ha)
+    (fun _ hK ↦ intervalIntegrable_ofReal_cpow_mul_one_sub_cpow_mul_const_sub_cpow_mul hγ hδ ha _
+      (h₀ ▸ hK)) (h₀ ▸ hfa) (h₀ ▸ hga) hε (h₁ ▸ hf) (h₁ ▸ hg)
+    (heun_green_identity_Icc hγ hδ ha hfa hga)
+
+/-- **Green's identity for two solutions between `1` and `a`.** Let `a > 0` be real, `Re δ > 0`
+and `Re ε > 0`, and let `f`, `g` be analytic at every point of `[1, a]` and solve, strictly between
+`1` and `a`, Heun's equations with parameters `(a, q₁; α₁, β₁, γ, δ)` and `(a, q₂; α₂, β₂, γ, δ)`
+sharing the fifth exponent `ε`. Then, with `ρ(t) = t ^ (γ - 1) (1 - t) ^ (δ - 1) (a - t) ^ (ε - 1)`,
+`(q₁ - q₂) ∫₁ᵃ ρ f g = (α₁β₁ - α₂β₂) ∫₁ᵃ t ρ f g`. -/
+theorem heun_sub_mul_integral_uIcc_one_a {a : ℝ} (ha : 0 < a) (hδ : 0 < δ.re)
+    (hε₀ : 0 < (heunEps α₁ β₁ γ δ).re) (hε : heunEps α₁ β₁ γ δ = heunEps α₂ β₂ γ δ) {f g : ℂ → ℂ}
+    (hfa : ∀ t ∈ uIcc 1 a, AnalyticAt ℂ f t) (hga : ∀ t ∈ uIcc 1 a, AnalyticAt ℂ g t)
+    (hf : IsHeunSolutionOn a q₁ α₁ β₁ γ δ f (ofReal '' uIoo 1 a))
+    (hg : IsHeunSolutionOn a q₂ α₂ β₂ γ δ g (ofReal '' uIoo 1 a)) :
+    (q₁ - q₂) * ∫ t in (1 : ℝ)..a, (t : ℂ) ^ (γ - 1) * (1 - t) ^ (δ - 1) *
+        ((a : ℂ) - t) ^ (heunEps α₁ β₁ γ δ - 1) * f t * g t =
+      (α₁ * β₁ - α₂ * β₂) * ∫ t in (1 : ℝ)..a, (t : ℂ) * ((t : ℂ) ^ (γ - 1) * (1 - t) ^ (δ - 1) *
+        ((a : ℂ) - t) ^ (heunEps α₁ β₁ γ δ - 1)) * f t * g t :=
+  heun_sub_mul_integral_of_integral_eq_zero (ofReal_image_uIoo_one_a_subset_compl ha)
+    (fun _ ↦
+      intervalIntegrable_ofReal_cpow_mul_one_sub_cpow_mul_const_sub_cpow_mul_one_a ha hδ hε₀ _)
+    hfa hga hε hf hg (heun_green_identity_uIcc_one_a ha hδ hε₀ hfa hga)
+
+/-- A relation `A ∫ ρ f g = B ∫ t ρ f g` between `u` and `v` passes to any weight `w` with
+`ρ = c w` strictly between `u` and `v` for a constant `c ≠ 0`. -/
+private theorem mul_integral_eq_of_eqOn_const_mul {u v : ℝ} {ρ : ℝ → ℂ}
+    {w : ℝ → ℝ} {c A B : ℂ} (hc : c ≠ 0) (hρ : EqOn ρ (fun t ↦ c * w t) (uIoo u v)) {f g : ℂ → ℂ}
+    (h : A * ∫ t in u..v, ρ t * f t * g t = B * ∫ t in u..v, (t : ℂ) * ρ t * f t * g t) :
+    A * ∫ t in u..v, (w t : ℂ) * f t * g t = B * ∫ t in u..v, (t : ℂ) * (w t : ℂ) * f t * g t := by
+  have e₀ : ∫ t in u..v, ρ t * f t * g t = c * ∫ t in u..v, (w t : ℂ) * f t * g t := by
+    rw [← intervalIntegral.integral_const_mul]
+    exact intervalIntegral.integral_congr_uIoo fun t ht ↦ by simp only [hρ ht]; ring
+  have e₁ : ∫ t in u..v, (t : ℂ) * ρ t * f t * g t =
+      c * ∫ t in u..v, (t : ℂ) * (w t : ℂ) * f t * g t := by
+    rw [← intervalIntegral.integral_const_mul]
+    exact intervalIntegral.integral_congr_uIoo fun t ht ↦ by simp only [hρ ht]; ring
+  rw [e₀, e₁, mul_left_comm A, mul_left_comm B] at h
+  exact mul_left_cancel₀ hc h
+
+/-- For real parameters and `t ≥ 0`, if the principal powers `(1 - t) ^ (δ - 1)` and
+`(a - t) ^ (ε - 1)` are `c₁ |1 - t| ^ (δ - 1)` and `c₂ |a - t| ^ (ε - 1)`, then the principal weight
+`t ^ (γ - 1) (1 - t) ^ (δ - 1) (a - t) ^ (ε - 1)` is `c₁ c₂` times the real weight
+`t ^ (γ - 1) |1 - t| ^ (δ - 1) |a - t| ^ (ε - 1)`. -/
+private theorem cpow_mul_cpow_mul_cpow_eq_mul_of_nonneg {a γ δ ε t : ℝ} (ht : 0 ≤ t) {c₁ c₂ : ℂ}
+    (h₁ : ((1 - t : ℝ) : ℂ) ^ ((δ - 1 : ℝ) : ℂ) = c₁ * ((|1 - t| ^ (δ - 1) : ℝ) : ℂ))
+    (h₂ : ((a - t : ℝ) : ℂ) ^ ((ε - 1 : ℝ) : ℂ) = c₂ * ((|a - t| ^ (ε - 1) : ℝ) : ℂ)) :
+    (t : ℂ) ^ ((γ : ℂ) - 1) * (1 - (t : ℂ)) ^ ((δ : ℂ) - 1) * ((a : ℂ) - t) ^ ((ε : ℂ) - 1) =
+      c₁ * c₂ * ((t ^ (γ - 1) * |1 - t| ^ (δ - 1) * |a - t| ^ (ε - 1) : ℝ) : ℂ) := by
+  push_cast at h₁ h₂ ⊢
+  rw [h₁, h₂, ofReal_cpow ht]
+  push_cast
+  ring
+
+/-- **Green's identity for two solutions on `[0, 1]`, real weight.** Let `a ∉ [0, 1]` be real,
+`γ, δ > 0`, and let `f`, `g` be analytic at every point of `[0, 1]` and solve, on `(0, 1)`, Heun's
+equations with parameters `(a, q₁; α₁, β₁, γ, δ)` and `(a, q₂; α₂, β₂, γ, δ)` sharing the fifth
+exponent `ε`. Then, with `ρ(t) = t ^ (γ - 1) |1 - t| ^ (δ - 1) |a - t| ^ (ε - 1)`,
+`(q₁ - q₂) ∫₀¹ ρ f g = (α₁β₁ - α₂β₂) ∫₀¹ t ρ f g`. -/
+theorem heun_sub_mul_integral_rpow_abs_zero_one {a γ δ ε : ℝ} (ha : a ∉ Icc (0 : ℝ) 1)
+    (hγ : 0 < γ) (hδ : 0 < δ) (hε₁ : heunEps α₁ β₁ γ δ = ε) (hε₂ : heunEps α₂ β₂ γ δ = ε)
+    {f g : ℂ → ℂ}
+    (hfa : ∀ t ∈ Icc (0 : ℝ) 1, AnalyticAt ℂ f t) (hga : ∀ t ∈ Icc (0 : ℝ) 1, AnalyticAt ℂ g t)
+    (hf : IsHeunSolutionOn a q₁ α₁ β₁ γ δ f (ofReal '' Ioo 0 1))
+    (hg : IsHeunSolutionOn a q₂ α₂ β₂ γ δ g (ofReal '' Ioo 0 1)) :
+    (q₁ - q₂) * ∫ t in (0 : ℝ)..1,
+        ((t ^ (γ - 1) * |1 - t| ^ (δ - 1) * |a - t| ^ (ε - 1) : ℝ) : ℂ) * f t * g t =
+      (α₁ * β₁ - α₂ * β₂) * ∫ t in (0 : ℝ)..1,
+        (t : ℂ) * ((t ^ (γ - 1) * |1 - t| ^ (δ - 1) * |a - t| ^ (ε - 1) : ℝ) : ℂ) * f t * g t := by
+  have ha' : ∀ t ∈ Icc (0 : ℝ) 1, (a : ℂ) ≠ t := fun t ht h ↦ ha (ofReal_injective h ▸ ht)
+  -- The sign of `a - t` is constant on `(0, 1)`, so `(a - t) ^ (ε - 1)` is a constant multiple of
+  -- `|a - t| ^ (ε - 1)` there.
+  obtain ⟨c, hc, hac⟩ : ∃ c : ℂ, c ≠ 0 ∧ ∀ t ∈ Ioo (0 : ℝ) 1,
+      ((a - t : ℝ) : ℂ) ^ ((ε - 1 : ℝ) : ℂ) = c * ((|a - t| ^ (ε - 1) : ℝ) : ℂ) := by
+    have ha0 : a ≠ 0 := fun h ↦ ha (by rw [h]; exact ⟨le_rfl, zero_le_one⟩)
+    rcases lt_or_gt_of_ne ha0 with h0 | h0
+    · exact ⟨_, exp_ne_zero _, fun t ht ↦ ofReal_cpow_ofReal_of_nonpos (by linarith [ht.1]) _⟩
+    · have h1 : 1 < a := lt_of_not_ge fun h ↦ ha ⟨h0.le, h⟩
+      refine ⟨1, one_ne_zero, fun t ht ↦ ?_⟩
+      rw [one_mul, abs_of_nonneg (by linarith [ht.2]), ofReal_cpow (by linarith [ht.2])]
+  refine mul_integral_eq_of_eqOn_const_mul (ρ := fun t : ℝ ↦
+    (t : ℂ) ^ ((γ : ℂ) - 1) * (1 - (t : ℂ)) ^ ((δ : ℂ) - 1) * ((a : ℂ) - t) ^ ((ε : ℂ) - 1))
+    (mul_ne_zero one_ne_zero hc) (fun t ht ↦ ?_) ?_
+  · rw [uIoo_of_le zero_le_one] at ht
+    refine cpow_mul_cpow_mul_cpow_eq_mul_of_nonneg ht.1.le ?_ (hac t ht)
+    rw [one_mul, abs_of_nonneg (by linarith [ht.2] : (0 : ℝ) ≤ 1 - t),
+      ofReal_cpow (by linarith [ht.2])]
+  · have h := heun_sub_mul_integral_Icc (by simpa using hγ) (by simpa using hδ) ha'
+      (hε₁.trans hε₂.symm) hfa hga hf hg
+    rwa [hε₁] at h
+
+/-- **Green's identity for two solutions between `1` and `a`, real weight.** Let `a > 0` be real,
+`δ, ε > 0`, and let `f`, `g` be analytic at every point of `[1, a]` and solve, strictly between `1`
+and `a`, Heun's equations with parameters `(a, q₁; α₁, β₁, γ, δ)` and `(a, q₂; α₂, β₂, γ, δ)`
+sharing the fifth exponent `ε`. Then, with `ρ(t) = t ^ (γ - 1) |1 - t| ^ (δ - 1) |a - t| ^ (ε - 1)`,
+`(q₁ - q₂) ∫₁ᵃ ρ f g = (α₁β₁ - α₂β₂) ∫₁ᵃ t ρ f g`. -/
+theorem heun_sub_mul_integral_rpow_abs_one_a {a γ δ ε : ℝ} (ha : 0 < a) (hδ : 0 < δ)
+    (hε : 0 < ε) (hε₁ : heunEps α₁ β₁ γ δ = ε) (hε₂ : heunEps α₂ β₂ γ δ = ε) {f g : ℂ → ℂ}
+    (hfa : ∀ t ∈ uIcc 1 a, AnalyticAt ℂ f t) (hga : ∀ t ∈ uIcc 1 a, AnalyticAt ℂ g t)
+    (hf : IsHeunSolutionOn a q₁ α₁ β₁ γ δ f (ofReal '' uIoo 1 a))
+    (hg : IsHeunSolutionOn a q₂ α₂ β₂ γ δ g (ofReal '' uIoo 1 a)) :
+    (q₁ - q₂) * ∫ t in (1 : ℝ)..a,
+        ((t ^ (γ - 1) * |1 - t| ^ (δ - 1) * |a - t| ^ (ε - 1) : ℝ) : ℂ) * f t * g t =
+      (α₁ * β₁ - α₂ * β₂) * ∫ t in (1 : ℝ)..a,
+        (t : ℂ) * ((t ^ (γ - 1) * |1 - t| ^ (δ - 1) * |a - t| ^ (ε - 1) : ℝ) : ℂ) * f t * g t := by
+  -- Strictly between `1` and `a` one of the bases `1 - t`, `a - t` is negative and the other
+  -- positive, so the principal weight is `e^{iπ(δ - 1)}` or `e^{iπ(ε - 1)}` times the real weight.
+  obtain ⟨c₁, c₂, hc, hρ⟩ : ∃ c₁ c₂ : ℂ, c₁ * c₂ ≠ 0 ∧ ∀ t ∈ uIoo 1 a,
+      ((1 - t : ℝ) : ℂ) ^ ((δ - 1 : ℝ) : ℂ) = c₁ * ((|1 - t| ^ (δ - 1) : ℝ) : ℂ) ∧
+        ((a - t : ℝ) : ℂ) ^ ((ε - 1 : ℝ) : ℂ) = c₂ * ((|a - t| ^ (ε - 1) : ℝ) : ℂ) := by
+    rcases le_total 1 a with h1 | h1
+    · refine ⟨cexp (π * I * (δ - 1 : ℝ)), 1, mul_ne_zero (exp_ne_zero _) one_ne_zero,
+        fun t ht ↦ ?_⟩
+      rw [uIoo_of_le h1] at ht
+      refine ⟨ofReal_cpow_ofReal_of_nonpos (by linarith [ht.1]) _, ?_⟩
+      rw [one_mul, abs_of_nonneg (by linarith [ht.2] : 0 ≤ a - t),
+        ofReal_cpow (by linarith [ht.2])]
+    · refine ⟨1, cexp (π * I * (ε - 1 : ℝ)), mul_ne_zero one_ne_zero (exp_ne_zero _),
+        fun t ht ↦ ?_⟩
+      rw [uIoo_of_ge h1] at ht
+      refine ⟨?_, ofReal_cpow_ofReal_of_nonpos (by linarith [ht.1]) _⟩
+      rw [one_mul, abs_of_nonneg (by linarith [ht.2] : 0 ≤ 1 - t),
+        ofReal_cpow (by linarith [ht.2])]
+  refine mul_integral_eq_of_eqOn_const_mul (ρ := fun t : ℝ ↦
+    (t : ℂ) ^ ((γ : ℂ) - 1) * (1 - (t : ℂ)) ^ ((δ : ℂ) - 1) * ((a : ℂ) - t) ^ ((ε : ℂ) - 1)) hc
+    (fun t ht ↦ cpow_mul_cpow_mul_cpow_eq_mul_of_nonneg ((lt_min zero_lt_one ha).trans ht.1).le
+      (hρ t ht).1 (hρ t ht).2) ?_
+  · have h := heun_sub_mul_integral_uIcc_one_a ha (by simpa using hδ) (by simpa [hε₁] using hε)
+      (hε₁.trans hε₂.symm) hfa hga hf hg
+    rwa [hε₁] at h
 
 /-! ### Orthogonality -/
 
@@ -202,14 +464,8 @@ theorem integral_ofReal_cpow_mul_one_sub_cpow_mul_const_sub_cpow_mul_mul_eq_zero
     (hg : IsHeunSolutionOn a q' α β γ δ g (ofReal '' Ioo 0 1)) (hne : q ≠ q') :
     ∫ t in (0 : ℝ)..1, (t : ℂ) ^ (γ - 1) * (1 - t) ^ (δ - 1) * (a - t) ^ (heunEps α β γ δ - 1) *
       f t * g t = 0 := by
-  rw [isHeunSolutionOn_iff_eq_mul (ofReal_image_Ioo_zero_one_subset_compl ha)] at hf hg
-  -- On `(0, 1)` the integrand of Green's identity is `(q - q') ρ f g`.
-  have h := heun_green_identity_Icc (α := α) (β := β) hγ hδ ha hfa hga
-  rw [intervalIntegral.integral_congr_uIoo (g := fun t : ℝ ↦ (q - q') * ((t : ℂ) ^ (γ - 1) *
-      (1 - t) ^ (δ - 1) * (a - t) ^ (heunEps α β γ δ - 1) * f t * g t)) fun t ht ↦ by
-    rw [uIoo_of_le zero_le_one] at ht
-    simp only [hf.2 t (mem_image_of_mem _ ht), hg.2 t (mem_image_of_mem _ ht)]
-    ring, intervalIntegral.integral_const_mul] at h
+  have h := heun_sub_mul_integral_Icc hγ hδ ha rfl hfa hga hf hg
+  rw [sub_self, zero_mul] at h
   exact (mul_eq_zero.mp h).resolve_left (sub_ne_zero.mpr hne)
 
 /-- **Heun functions on `[0, 1]`.** For `1 < ‖a‖` and `γ ∉ {0, -1, -2, …}`, if `q` is an

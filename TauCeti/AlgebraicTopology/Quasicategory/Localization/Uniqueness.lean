@@ -154,15 +154,9 @@ theorem exists_extension_iff [Mono f] [Quasicategory E] (hf : IsLocalization f W
   refine ⟨?_, fun hg ↦ ?_⟩
   · rintro ⟨h, rfl⟩
     exact isEquivalence_map_comp W hf.isIso_homotopyCategoryHomMk_map h
-  · -- Lift the equivalence from `f ≫ h` to `g` along the restriction `Fun(D, E) ⟶ Fun(C, E)`.
-    obtain ⟨h, e, he⟩ := hf.exists_factorization_up_to_equivalence g hg
-    have hh := pre_app_app_ihomObj₀Equiv_symm f h
-    obtain ⟨x, e', -, h'⟩ := CategoricalFibration.exists_isEquivalence_lift
-      (p := (pre f).app E) _ (e.ofEq hh.symm rfl) ((Edge.isEquivalence_ofEq_iff _ _).2 he)
-    obtain ⟨k, rfl⟩ := (ihomObj₀Equiv _ _).symm.surjective x
-    refine ⟨k, (ihomObj₀Equiv _ _).symm.injective ?_⟩
-    rw [← pre_app_app_ihomObj₀Equiv_symm, ← (e'.map ((pre f).app E)).tgt_eq, Edge.map_edge, h',
-      Edge.tgt_eq]
+  · obtain ⟨h, e, he⟩ := hf.exists_factorization_up_to_equivalence g hg
+    obtain ⟨k, -, -, hk⟩ := exists_comp_eq_of_isEquivalence f h e he
+    exact ⟨k, hk⟩
 
 /-- Any two localizations of the same simplicial set at the same marking, with quasicategory
 targets, are related by a categorical equivalence compatible with the localization maps up to

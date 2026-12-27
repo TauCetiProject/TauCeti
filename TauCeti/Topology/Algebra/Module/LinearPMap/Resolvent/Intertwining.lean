@@ -16,6 +16,10 @@ resolvents at every common resolvent point. Conversely, intertwining at just one
 resolvent point recovers both domain transport and the operator identity. Thus bounded
 resolvents characterize an intertwining relation between possibly unbounded operators.
 
+The forward direction also holds for a map `X` that is semilinear over a ring homomorphism `σ`
+and carries the graph of `A` into that of `B`: it carries the resolvent of `A` at `z` to that of
+`B` at `σ z`.
+
 The statements first use arbitrary inverse witnesses `LinearPMap.IsResolventAt` and
 then specialize to the chosen resolvents. They apply between different topological
 modules over a ring, without completeness, closedness, or self-adjointness assumptions.
@@ -31,6 +35,35 @@ public section
 
 namespace LinearPMap
 
+section Semilinear
+
+variable {𝕜 𝕜' E F 𝓕 : Type*} [Ring 𝕜] [Ring 𝕜'] {σ : 𝕜 →+* 𝕜'}
+  [AddCommGroup E] [TopologicalSpace E] [Module 𝕜 E]
+  [AddCommGroup F] [TopologicalSpace F] [Module 𝕜' F]
+  [FunLike 𝓕 E F] [SemilinearMapClass 𝓕 σ E F]
+  {A : E →ₗ.[𝕜] E} {B : F →ₗ.[𝕜'] F} {z : 𝕜}
+
+/-- A `σ`-semilinear map that carries the graph of `A` into the graph of `B` carries an inverse
+of `z • I - A` to an inverse of `σ z • I - B`. -/
+theorem IsResolventAt.apply_map_eq {R : E →L[𝕜] E} {S : F →L[𝕜'] F} (hR : A.IsResolventAt z R)
+    (hS : B.IsResolventAt (σ z) S) (X : 𝓕) (hX : ∀ p ∈ A.graph, (X p.1, X p.2) ∈ B.graph) (y : E) :
+    S (X y) = X (R y) := by
+  have h : S (σ z • X (R y) - X (z • R y - y)) = X (R y) :=
+    (isResolventAt_iff_forall_mem_graph.1 hS).2 _
+      (hX _ ((isResolventAt_iff_forall_mem_graph.1 hR).1 y))
+  rwa [_root_.map_sub X, MulActionSemiHomClass.map_smulₛₗ X, sub_sub_cancel] at h
+
+/-- A `σ`-semilinear map `X` that carries the graph of `A` into the graph of `B` carries the
+resolvent of `A` at `z` to the resolvent of `B` at `σ z`: `R_B(σ z) X = X R_A(z)`. For an antilinear
+`X` the spectral parameter is conjugated. -/
+theorem resolvent_map_apply_of_forall_mem_graph (X : 𝓕)
+    (hX : ∀ p ∈ A.graph, (X p.1, X p.2) ∈ B.graph) (hz : z ∈ A.continuousResolventSet)
+    (hz' : σ z ∈ B.continuousResolventSet) (x : E) :
+    B.resolvent (σ z) (X x) = X (A.resolvent z x) :=
+  (isResolventAt_resolvent hz).apply_map_eq (isResolventAt_resolvent hz') X hX x
+
+end Semilinear
+
 variable {𝕜 E F : Type*} [Ring 𝕜]
   [AddCommGroup E] [TopologicalSpace E] [Module 𝕜 E]
   [AddCommGroup F] [TopologicalSpace F] [Module 𝕜 F]
@@ -42,10 +75,8 @@ theorem Intertwines.comp_eq_of_isResolventAt
     (h : A.Intertwines B X) (hR : A.IsResolventAt z R) (hS : B.IsResolventAt z S) :
     X ∘L R = S ∘L X := by
   ext y
-  have hleft := hS.apply_smul_sub ⟨X (R y), h.mem_domain ⟨R y, hR.mem_domain y⟩⟩
-  rw [← h.apply_eq ⟨R y, hR.mem_domain y⟩, ← X.map_smul,
-    ← X.map_sub, hR.smul_sub_apply y] at hleft
-  simpa only [ContinuousLinearMap.comp_apply] using hleft.symm
+  exact (hR.apply_map_eq (σ := RingHom.id 𝕜) hS X
+    (intertwines_iff_forall_mem_graph.1 h) y).symm
 
 /-- Intertwining two continuous inverses at the same parameter recovers the full
 domain-aware intertwining relation of the partial operators. -/

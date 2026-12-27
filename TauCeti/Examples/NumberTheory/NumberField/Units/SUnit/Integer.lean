@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 import Mathlib.NumberTheory.NumberField.Cyclotomic.Basic
-import Mathlib.NumberTheory.NumberField.Cyclotomic.Embeddings
+import TauCeti.NumberTheory.NumberField.Cyclotomic.Four.Basic
 import TauCeti.NumberTheory.NumberField.Units.SUnit.Integer
 
 /-!
@@ -59,10 +59,7 @@ example : ∀ u : ((∅ : Set (HeightOneSpectrum (RingOfIntegers K))).integer K)
   by_contra! h
   have := (exists_not_isOfFinOrder_units_integer_iff _).1 h
   rw [Nat.card_eq_fintype_card (α := InfinitePlace K),
-    InfinitePlace.card_eq_nrRealPlaces_add_nrComplexPlaces,
-    IsCyclotomicExtension.Rat.nrRealPlaces_eq_zero K (n := 4) (by decide),
-    IsCyclotomicExtension.Rat.nrComplexPlaces_eq_totient_div_two K (n := 4)] at this
-  simp only [Nat.card_of_isEmpty, zero_add, add_zero] at this
-  exact absurd this (by decide)
+    TauCeti.card_infinitePlace_eq_one_of_four] at this
+  simp at this
 
 end Gaussian

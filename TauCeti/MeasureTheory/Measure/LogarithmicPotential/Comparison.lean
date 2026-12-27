@@ -7,6 +7,7 @@ module
 
 public import TauCeti.MeasureTheory.Measure.LogarithmicPotential.Basic
 public import TauCeti.MeasureTheory.Measure.LogarithmicPotential.Potential
+import TauCeti.Analysis.SpecialFunctions.Integrability.Log
 
 /-!
 # Comparison of extended-real and planar logarithmic potentials on `ℂ`
@@ -20,6 +21,8 @@ defined on pseudo-extended metric spaces to the planar Bochner-integral potentia
 * `MeasureTheory.ProbabilityMeasure.logPotential_eq_neg_measure_logarithmicPotential`: when
   `y ↦ Real.log ‖x - y‖` is `μ`-integrable and `μ {x} = 0`, `μ.logPotential x` equals
   `-(μ : Measure ℂ).logarithmicPotential x`.
+* `MeasureTheory.ProbabilityMeasure.logPotential_eq_neg_measure_logarithmicPotential_of_notMem`
+  gives the same equality outside a compact carrier of the measure.
 -/
 
 public section
@@ -42,5 +45,15 @@ theorem logPotential_eq_neg_measure_logarithmicPotential (μ : ProbabilityMeasur
     simpa only [Complex.dist_eq] using hint
   rw [μ.logPotential_eq_integral x hint' hne, Measure.logarithmicPotential_def, integral_neg]
   simp only [Complex.dist_eq]
+
+/-- Outside a compact carrier the extended potential is finite and equals the negative
+of the planar Bochner potential. -/
+theorem logPotential_eq_neg_measure_logarithmicPotential_of_notMem
+    {μ : ProbabilityMeasure ℂ} {K : Set ℂ} (hK : IsCompact K)
+    (hμ : (μ : Measure ℂ) Kᶜ = 0) {z : ℂ} (hz : z ∉ K) :
+    μ.logPotential z = ↑(-(μ : Measure ℂ).logarithmicPotential z) :=
+  μ.logPotential_eq_neg_measure_logarithmicPotential z
+    (TauCeti.integrable_log_norm_sub_of_notMem hK hμ hz)
+    (measure_mono_null (Set.singleton_subset_iff.mpr hz) hμ)
 
 end MeasureTheory.ProbabilityMeasure
