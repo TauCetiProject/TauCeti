@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Probability.Percolation.LastPassage.Basic
 import Mathlib.Algebra.BigOperators.Fin
-import Mathlib.Tactic.FinCases
+import Mathlib.Order.Fin.Tuple
 
 /-!
 # Switching between two lines in last passage percolation
@@ -42,7 +42,7 @@ theorem pathWeight_two (f : Fin 2 → ℝ → ℝ)
     pathWeight f τ = f 0 (τ 1) - f 1 (τ 1) + (f 1 y - f 0 x) := by
   subst x y
   rw [pathWeight_def, Fin.sum_univ_two]
-  change f 0 (τ 1) - f 0 (τ 0) + (f 1 (τ 2) - f 1 (τ 1)) = _
+  simp only [Fin.succ_zero_eq_one, Fin.succ_one_eq_two, Fin.castSucc_zero, Fin.castSucc_one]
   ring
 
 /-- Every switch in the closed interval is allowed, including either endpoint. -/
@@ -57,11 +57,7 @@ theorem image_pathWeight_two (f : Fin 2 → ℝ → ℝ) (x y : ℝ) :
   · rintro ⟨r, ⟨hx, hy⟩, rfl⟩
     let σ : Fin 3 → ℝ := ![x, r, y]
     have hσ : σ ∈ jumpTimes 1 x y := by
-      refine mem_jumpTimes.mpr ⟨rfl, rfl, Fin.monotone_iff_le_succ.mpr ?_⟩
-      intro i
-      fin_cases i
-      · exact hx
-      · exact hy
+      exact mem_jumpTimes.mpr ⟨rfl, rfl, by simp [σ, hx, hy]⟩
     exact ⟨σ, hσ, pathWeight_two f (τ := σ) rfl rfl⟩
 
 /-- A two-line schedule dominates every admissible schedule exactly when its switch gap
@@ -71,10 +67,11 @@ theorem isMaxOn_pathWeight_two_iff (f : Fin 2 → ℝ → ℝ)
     IsMaxOn (pathWeight f) (jumpTimes 1 x y) τ ↔
       IsMaxOn (fun r ↦ f 0 r - f 1 r) (Icc x y) (τ 1) := by
   have h : (∀ w ∈ pathWeight f '' jumpTimes 1 x y, w ≤ pathWeight f τ) ↔
-      IsMaxOn (pathWeight f) (jumpTimes 1 x y) τ := forall_mem_image
+      IsMaxOn (pathWeight f) (jumpTimes 1 x y) τ :=
+    forall_mem_image.trans isMaxOn_iff.symm
   rw [← h, image_pathWeight_two, forall_mem_image, pathWeight_two f hx hy]
   simp only [add_le_add_iff_right]
-  rfl
+  exact isMaxOn_iff.symm
 
 /-- Switching strictly improves on both individual increments exactly when some interior
 gap exceeds both endpoint gaps. Boundedness ensures the real supremum is meaningful. -/
