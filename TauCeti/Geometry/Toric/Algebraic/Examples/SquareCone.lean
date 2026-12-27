@@ -40,10 +40,18 @@ of the unit square at height one. -/
 def squareConeGenerator : Fin 4 → Fin 3 → ℤ :=
   ![![0, 0, 1], ![1, 0, 1], ![0, 1, 1], ![1, 1, 1]]
 
+theorem squareConeGenerator_def :
+    squareConeGenerator = ![![0, 0, 1], ![1, 0, 1], ![0, 1, 1], ![1, 1, 1]] :=
+  (rfl)
+
 /-- The cone in `ℝ³` over the unit square at height one. -/
 def squareCone : PointedCone ℝ (Fin 3 → ℝ) :=
   PointedCone.hull ℝ
     (Set.range fun k ↦ (Int.castAddHom ℝ).compLeft (Fin 3) (squareConeGenerator k))
+
+theorem squareCone_def : squareCone = PointedCone.hull ℝ
+    (Set.range fun k ↦ (Int.castAddHom ℝ).compLeft (Fin 3) (squareConeGenerator k)) :=
+  (rfl)
 
 /-- The generators of the cone over the square, as vectors of `ℝ³`. -/
 private abbrev squareConeVertex (k : Fin 4) : Fin 3 → ℝ :=
@@ -146,11 +154,13 @@ noncomputable def squareConeRayEquiv : Fin 4 ≃ ToricRay squareCone :=
   .ofBijective squareConeRay bijective_squareConeRay
 
 /-- The ray indexed by a generator contains it. -/
+@[simp]
 theorem squareConeGenerator_mem_squareConeRayEquiv (k : Fin 4) :
     (Int.castAddHom ℝ).compLeft (Fin 3) (squareConeGenerator k) ∈ squareConeRayEquiv k :=
   PointedCone.subset_hull rfl
 
 /-- The cone over the square has four rays. -/
+@[simp]
 theorem card_toricRay_squareCone : Nat.card (ToricRay squareCone) = 4 := by
   rw [← Nat.card_congr squareConeRayEquiv, Nat.card_eq_fintype_card, Fintype.card_fin]
 
@@ -164,6 +174,7 @@ theorem not_isSimplicial_squareCone : ¬squareCone.IsSimplicial := by
   omega
 
 /-- The generators of the cone over the square are its primitive ray generators. -/
+@[simp]
 theorem primitiveGenerator_squareConeRayEquiv (k : Fin 4) :
     primitiveGenerator (isIntegralLattice_intCast 3) isToricCone_squareCone
       (squareConeRayEquiv k) = squareConeGenerator k := by
@@ -172,6 +183,7 @@ theorem primitiveGenerator_squareConeRayEquiv (k : Fin 4) :
   fin_cases k <;> rfl
 
 /-- The barycentre of the cone over the square is `(2, 2, 4)`. -/
+@[simp]
 theorem barycenter_squareCone :
     barycenter (isIntegralLattice_intCast 3) isToricCone_squareCone = ![2, 2, 4] := by
   have := ToricRay.finite_of_fg isToricCone_squareCone.fg

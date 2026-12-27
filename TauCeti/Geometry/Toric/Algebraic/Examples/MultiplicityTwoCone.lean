@@ -21,6 +21,9 @@ cone need not be the primitive generator of the ray it spans.
 ## Main declarations
 
 * `TauCeti.Toric.multiplicityTwoCone`: the cone spanned by `(1, 0)` and `(1, 2)`.
+* `TauCeti.Toric.multiplicityTwoConeRayEquiv`: its rays are indexed by the two generators, and
+  `TauCeti.Toric.primitiveGenerator_multiplicityTwoConeRayEquiv`: these are its primitive ray
+  generators.
 * `TauCeti.Toric.isSimplicial_multiplicityTwoCone`: it is simplicial.
 * `TauCeti.Toric.not_isRegularCone_multiplicityTwoCone`: it is not regular.
 * `TauCeti.Toric.barycenter_multiplicityTwoCone`: its barycentre is `(2, 2)`, and
@@ -39,10 +42,17 @@ namespace TauCeti.Toric
 /-- The lattice vectors `(1, 0)` and `(1, 2)` of `ℤ²`. -/
 def multiplicityTwoConeGenerator : Fin 2 → Fin 2 → ℤ := ![![1, 0], ![1, 2]]
 
+theorem multiplicityTwoConeGenerator_def : multiplicityTwoConeGenerator = ![![1, 0], ![1, 2]] :=
+  (rfl)
+
 /-- The cone in `ℝ²` spanned by `(1, 0)` and `(1, 2)`. -/
 def multiplicityTwoCone : PointedCone ℝ (Fin 2 → ℝ) :=
   PointedCone.hull ℝ
     (Set.range fun k ↦ (Int.castAddHom ℝ).compLeft (Fin 2) (multiplicityTwoConeGenerator k))
+
+theorem multiplicityTwoCone_def : multiplicityTwoCone = PointedCone.hull ℝ
+    (Set.range fun k ↦ (Int.castAddHom ℝ).compLeft (Fin 2) (multiplicityTwoConeGenerator k)) :=
+  (rfl)
 
 /-- The generators `(1, 0)` and `(1, 2)` are linearly independent in `ℝ²`. -/
 theorem linearIndependent_multiplicityTwoConeGenerator :
@@ -76,27 +86,36 @@ theorem isSimplicial_multiplicityTwoCone : multiplicityTwoCone.IsSimplicial :=
       linearIndependent_multiplicityTwoConeGenerator)
 
 /-- The rays of the cone spanned by `(1, 0)` and `(1, 2)` are indexed by its two generators. -/
-private noncomputable abbrev multiplicityTwoConeRayEquiv : ToricRay multiplicityTwoCone ≃ Fin 2 :=
-  toricRayEquivOfLinearIndependent _ linearIndependent_multiplicityTwoConeGenerator rfl
+noncomputable def multiplicityTwoConeRayEquiv : Fin 2 ≃ ToricRay multiplicityTwoCone :=
+  (toricRayEquivOfLinearIndependent _ linearIndependent_multiplicityTwoConeGenerator
+    multiplicityTwoCone_def).symm
 
-/-- The primitive generator of each ray is the generator indexing it. -/
-private theorem primitiveGenerator_multiplicityTwoCone (ρ : ToricRay multiplicityTwoCone) :
-    primitiveGenerator (isIntegralLattice_intCast 2) isToricCone_multiplicityTwoCone ρ =
-      multiplicityTwoConeGenerator (multiplicityTwoConeRayEquiv ρ) := by
-  refine ((isPrimitiveGenerator_iff.2 ⟨?_, ?_⟩).eq_primitiveGenerator _ _).symm
-  · exact (apply_mem_iff_toricRayEquivOfLinearIndependent _
-      linearIndependent_multiplicityTwoConeGenerator rfl ρ _).2 rfl
-  · refine isPrimitive_def.2 ⟨LinearMap.proj 0, ?_⟩
-    generalize multiplicityTwoConeRayEquiv ρ = k
-    fin_cases k <;> rfl
+/-- The ray indexed by a generator contains it. -/
+@[simp]
+theorem multiplicityTwoConeGenerator_mem_multiplicityTwoConeRayEquiv (k : Fin 2) :
+    (Int.castAddHom ℝ).compLeft (Fin 2) (multiplicityTwoConeGenerator k) ∈
+      multiplicityTwoConeRayEquiv k :=
+  (apply_mem_iff_toricRayEquivOfLinearIndependent _ linearIndependent_multiplicityTwoConeGenerator
+    multiplicityTwoCone_def _ k).2 (Equiv.apply_symm_apply _ k).symm
+
+/-- The generators `(1, 0)` and `(1, 2)` are the primitive ray generators of the cone they span. -/
+@[simp]
+theorem primitiveGenerator_multiplicityTwoConeRayEquiv (k : Fin 2) :
+    primitiveGenerator (isIntegralLattice_intCast 2) isToricCone_multiplicityTwoCone
+      (multiplicityTwoConeRayEquiv k) = multiplicityTwoConeGenerator k := by
+  refine ((isPrimitiveGenerator_iff.2 ⟨multiplicityTwoConeGenerator_mem_multiplicityTwoConeRayEquiv
+    k, isPrimitive_def.2 ⟨LinearMap.proj 0, ?_⟩⟩).eq_primitiveGenerator _ _).symm
+  fin_cases k <;> rfl
 
 /-- The barycentre of the cone spanned by `(1, 0)` and `(1, 2)` is `(2, 2)`. -/
+@[simp]
 theorem barycenter_multiplicityTwoCone :
     barycenter (isIntegralLattice_intCast 2) isToricCone_multiplicityTwoCone = ![2, 2] := by
   have := ToricRay.finite_of_fg isToricCone_multiplicityTwoCone.fg
   let _ := Fintype.ofFinite (ToricRay multiplicityTwoCone)
-  rw [barycenter_eq_sum, Fintype.sum_equiv multiplicityTwoConeRayEquiv _
-    multiplicityTwoConeGenerator primitiveGenerator_multiplicityTwoCone, Fin.sum_univ_two]
+  rw [barycenter_eq_sum, ← Equiv.sum_comp multiplicityTwoConeRayEquiv]
+  simp_rw [primitiveGenerator_multiplicityTwoConeRayEquiv]
+  rw [Fin.sum_univ_two]
   ext k
   fin_cases k <;> rfl
 
@@ -126,8 +145,8 @@ theorem not_isRegularCone_multiplicityTwoCone :
     LinearMap.ker ((Int.castAddHom (ZMod 2)).toIntLinearMap ∘ₗ LinearMap.proj 1)
   have hP : Set.range (primitiveGenerator (isIntegralLattice_intCast 2) h.toIsToricCone) ⊆ P := by
     rintro _ ⟨ρ, rfl⟩
-    rw [primitiveGenerator_multiplicityTwoCone]
-    generalize multiplicityTwoConeRayEquiv ρ = k
+    obtain ⟨k, rfl⟩ := multiplicityTwoConeRayEquiv.surjective ρ
+    rw [primitiveGenerator_multiplicityTwoConeRayEquiv]
     fin_cases k <;> rw [SetLike.mem_coe, LinearMap.mem_ker] <;> decide
   have hmem : (![0, 1] : Fin 2 → ℤ) ∈ P := by
     refine Submodule.span_le.2 hP ?_

@@ -75,12 +75,9 @@ theorem barycenter_of_isFaceOf (hi : IsIntegralLattice i) (hσ : IsToricCone i �
       ∑ ρ ∈ ToricRay.faceFinset hτ (hσ.of_isFaceOf hτ).fg, primitiveGenerator hi hσ ρ := by
   have := ToricRay.finite_of_fg (hσ.of_isFaceOf hτ).fg
   let _ := Fintype.ofFinite (ToricRay τ)
-  have hfinset : ToricRay.faceFinset hτ (hσ.of_isFaceOf hτ).fg =
-      Finset.univ.map (ToricRay.faceEmbedding hτ) := by
-    ext ρ
-    simp only [ToricRay.mem_faceFinset, Finset.mem_map, Finset.mem_univ, true_and]
-    rw [← Set.mem_range, ToricRay.range_faceEmbedding, Set.mem_ofPred_eq]
-  rw [barycenter_eq_sum, hfinset, Finset.sum_map]
+  have huniv : ToricRay.faceFinset (.refl τ) (hσ.of_isFaceOf hτ).fg = Finset.univ :=
+    Finset.eq_univ_iff_forall.2 fun ρ ↦ (ToricRay.mem_faceFinset _ _).2 ρ.val.isFaceOf.le
+  rw [barycenter_eq_sum, ToricRay.faceFinset_eq_map hτ (.refl τ) hτ, huniv, Finset.sum_map]
   simp
 
 /-- The image of the barycentre lies in the cone. -/
@@ -96,8 +93,13 @@ theorem barycenter_mem (hi : IsIntegralLattice i) (hσ : IsToricCone i σ) :
 whole cone. -/
 theorem eq_of_isFaceOf_of_barycenter_mem (hi : IsIntegralLattice i) (hσ : IsToricCone i σ)
     {F : PointedCone ℝ V} (hF : F.IsFaceOf σ) (hb : i (barycenter hi hσ) ∈ F) : F = σ := by
-  refine le_antisymm hF.le (hσ.le_of_isFaceOf_of_sum_primitiveGenerator_mem hi hF ?_)
-  rwa [← barycenter_of_isFaceOf hi hσ (.refl σ)]
+  -- By the face property `F` contains every primitive generator, and these span `σ`.
+  have := ToricRay.finite_of_fg hσ.fg
+  let _ := Fintype.ofFinite (ToricRay σ)
+  rw [barycenter_eq_sum, map_sum] at hb
+  refine le_antisymm hF.le ((hσ.hull_primitiveGenerator hi).ge.trans (Submodule.span_le.2 ?_))
+  rintro _ ⟨_, ⟨ρ, rfl⟩, rfl⟩
+  exact hF.mem_of_sum_mem (fun ν ↦ ν.val.isFaceOf.le (primitiveGenerator_mem hi hσ ν)) hb ρ
 
 /-- A face of a toric cone contains the image of the barycentre exactly when it is the whole
 cone. -/

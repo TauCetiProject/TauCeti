@@ -192,6 +192,18 @@ theorem finrank_span_face_eq_card_rays_of_isSimplicial (hσ : σ.IsSimplicial) (
   rw [he]
   simpa using (Nat.card_congr (toricRayEquivOfLinearIndependent v hv hcone)).symm
 
+/-- Nonzero vectors chosen on the rays of a salient finitely generated cone are linearly
+independent exactly when the cone has as many rays as the dimension of its linear span. -/
+private theorem ToricRay.linearIndependent_iff_card_eq_finrank_span (hσ : σ.FG)
+    (hsal : (σ : ConvexCone ℝ V).Salient) {v : ToricRay σ → V} (hv : ∀ ρ, v ρ ∈ ρ)
+    (hv0 : ∀ ρ, v ρ ≠ 0) :
+    LinearIndependent ℝ v ↔
+      Nat.card (ToricRay σ) = Module.finrank ℝ (Submodule.span ℝ (σ : Set V)) := by
+  have := ToricRay.finite_of_fg hσ
+  let _ := Fintype.ofFinite (ToricRay σ)
+  rw [_root_.linearIndependent_iff_card_eq_finrank_span, Fintype.card_eq_nat_card, Set.finrank,
+    ToricRay.span_range_eq hσ hsal hv hv0]
+
 /-- A salient finitely generated cone is simplicial exactly when it has as many rays as the
 dimension of its linear span. -/
 theorem ToricRay.isSimplicial_iff_card_eq_finrank_span (hσ : σ.FG)
@@ -200,30 +212,18 @@ theorem ToricRay.isSimplicial_iff_card_eq_finrank_span (hσ : σ.FG)
   refine ⟨fun hs ↦ (finrank_span_face_eq_card_rays_of_isSimplicial hs ⟨σ, .refl σ⟩).symm,
     fun hcard ↦ ?_⟩
   have := ToricRay.finite_of_fg hσ
-  let _ := Fintype.ofFinite (ToricRay σ)
   choose v hv hv0 using fun ρ : ToricRay σ ↦ ρ.exists_mem_ne_zero
-  have hhull := ToricRay.hull_range_eq hσ hsal hv hv0
-  have hspan : Submodule.span ℝ (σ : Set V) = Submodule.span ℝ (Set.range v) := by
-    conv_lhs => rw [← hhull]
-    exact Submodule.span_span_of_tower _ _ _
-  have hli : LinearIndependent ℝ v := by
-    rw [linearIndependent_iff_card_eq_finrank_span, Fintype.card_eq_nat_card, hcard, hspan]
-    rfl
-  exact ⟨_, Set.finite_range v, (linearIndepOn_id_range_iff hli.injective).2 hli, hhull⟩
+  have hli := (ToricRay.linearIndependent_iff_card_eq_finrank_span hσ hsal hv hv0).2 hcard
+  exact ⟨_, Set.finite_range v, (linearIndepOn_id_range_iff hli.injective).2 hli,
+    ToricRay.hull_range_eq hσ hsal hv hv0⟩
 
 /-- A salient finitely generated cone is simplicial exactly when a family choosing a nonzero
 vector on each of its rays is linearly independent. -/
 theorem ToricRay.isSimplicial_iff_linearIndependent (hσ : σ.FG)
     (hsal : (σ : ConvexCone ℝ V).Salient) {v : ToricRay σ → V} (hv : ∀ ρ, v ρ ∈ ρ)
     (hv0 : ∀ ρ, v ρ ≠ 0) : σ.IsSimplicial ↔ LinearIndependent ℝ v := by
-  have := ToricRay.finite_of_fg hσ
-  let _ := Fintype.ofFinite (ToricRay σ)
-  have hspan : Submodule.span ℝ (σ : Set V) = Submodule.span ℝ (Set.range v) := by
-    conv_lhs => rw [← ToricRay.hull_range_eq hσ hsal hv hv0]
-    exact Submodule.span_span_of_tower _ _ _
   rw [ToricRay.isSimplicial_iff_card_eq_finrank_span hσ hsal,
-    linearIndependent_iff_card_eq_finrank_span, Fintype.card_eq_nat_card, hspan]
-  rfl
+    ToricRay.linearIndependent_iff_card_eq_finrank_span hσ hsal hv hv0]
 
 /-- A toric cone is simplicial exactly when the images of its primitive ray generators are
 linearly independent. -/
