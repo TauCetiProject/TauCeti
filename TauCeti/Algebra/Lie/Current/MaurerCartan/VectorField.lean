@@ -40,11 +40,12 @@ form `r B(θ, h θ)` at `θ (g g') = θ g + φ g (θ g')`.
 
 ## Main results
 
-* `TauCeti.CurrentAlgebra.MaurerCartanAction.completedEnvelopingAut_vectorField`: the
-  conjugation formula.
-* `TauCeti.CurrentAlgebra.MaurerCartanAction.vectorFieldCorrection_mul`: the product law.
-* `TauCeti.CurrentAlgebra.MaurerCartanAction.isInnerCorrection_vectorField`: the two together, for
-  a monoid acting through `Γ`.
+In the namespace `TauCeti.CurrentAlgebra.MaurerCartanAction`:
+
+* `completedEnvelopingAut_vectorFieldCompletedEnvelopingDerivation`: the conjugation formula.
+* `vectorFieldCorrection_mul`: the product law.
+* `isInnerCorrection_vectorFieldCompletedEnvelopingDerivation`: the two together, for a monoid
+  acting through `Γ`.
 
 ## References
 
@@ -121,8 +122,8 @@ theorem vectorFieldCorrection_smul (r s : R) (h : R⸨X⸩) (g : Γ) :
 variable {ρ hΦ hΦs a}
 
 /-- The conjugation formula on the image of a current. -/
-private theorem completedEnvelopingAut_vectorField_envelopingι {h : R⸨X⸩} {g : Γ}
-    (hh : ∀ u, ρ.toMonoidHom g (h • u) = h • ρ.toMonoidHom g u) (r : R) (u : C) :
+private theorem completedEnvelopingAut_vectorFieldCompletedEnvelopingDerivation_envelopingι
+    {h : R⸨X⸩} {g : Γ} (hh : ∀ u, ρ.toMonoidHom g (h • u) = h • ρ.toMonoidHom g u) (r : R) (u : C) :
     ρ.completedEnvelopingAut hΦ hΦs a g (D[h] (i (envelopingι c a u))) =
       D[h] (ρ.completedEnvelopingAut hΦ hΦs a g (i (envelopingι c a u))) +
         ⁅ρ.vectorFieldCorrection hΦ hΦs a r h g,
@@ -137,7 +138,7 @@ private theorem completedEnvelopingAut_vectorField_envelopingι {h : R⸨X⸩} {
   have hB : residueProductPairing R L Φ (ρ.logDeriv g)
         (ρ.toMonoidHom g (vectorFieldDerivation R L h u)) =
       residuePairing R L Φ (h • ρ.logDeriv g) (ρ.toMonoidHom g u) := by
-    rw [hd, smul_lie, map_sub, residueProductPairing_smul_lie_self R L hΦ, sub_zero,
+    rw [hd, smul_lie, map_sub, residueProductPairing_self_smul_lie R L hΦ, sub_zero,
       residuePairing_eq_residueProductPairing, residueProductPairing_smul_left_eq_smul_right, ← hv]
   have hs (s : R) (x : Û) : ⁅algebraMap R Û s, x⁆ = 0 := by
     rw [← lie_skew, IsDerivationAction.lie_algebraMap, neg_zero]
@@ -157,7 +158,7 @@ private theorem completedEnvelopingAut_vectorField_envelopingι {h : R⸨X⸩} {
 /-- **Conjugating a vector field by a Maurer–Cartan action.** If `φ g` commutes with multiplication
 by the Laurent series `h`, then `g ∘ D_h ∘ g⁻¹ = D_h + ad (b g)` for the derivation `D_h` of `Û`
 defined by `h d/dt` and `b g = r B(θ g, h θ g) - ι(h θ g)`, for every scalar `r`. -/
-theorem completedEnvelopingAut_vectorField {h : R⸨X⸩} {g : Γ}
+theorem completedEnvelopingAut_vectorFieldCompletedEnvelopingDerivation {h : R⸨X⸩} {g : Γ}
     (hh : ∀ u, ρ.toMonoidHom g (h • u) = h • ρ.toMonoidHom g u) (r : R) (x : Û) :
     ρ.completedEnvelopingAut hΦ hΦs a g (D[h] x) =
       D[h] (ρ.completedEnvelopingAut hΦ hΦs a g x) +
@@ -178,7 +179,7 @@ theorem completedEnvelopingAut_vectorField {h : R⸨X⸩} {g : Γ}
       refine (AlgEquiv.symm_apply_eq _).2 ?_ |>.symm
       simpa only [AlgEquiv.coe_toLinearEquiv, AddMemClass.coe_add, LinearMap.add_apply,
         coe_innerDerivation, LieAlgebra.ad_apply] using
-          (completedEnvelopingAut_vectorField_envelopingι hh r _).symm
+          (completedEnvelopingAut_vectorFieldCompletedEnvelopingDerivation_envelopingι hh r _).symm
   have := congrArg (fun E : derivationLieAlgebra R Û ↦
     ρ.completedEnvelopingAut hΦ hΦs a g ((E : Module.End R Û) x)) key
   simpa using this
@@ -211,14 +212,16 @@ theorem vectorFieldCorrection_mul {r : R} (hr : (2 * r) • Φ = a • Φ) {h : 
 automorphisms `φ g` of the currents which commute with multiplication by `h`, and let
 `2 r Φ = a Φ`. Then the elements `b g = r B(θ g, h θ g) - ι(h θ g)` satisfy
 `g ∘ D_h ∘ g⁻¹ = D_h + ad (b g)` and `b (g g') = b g + g · b g'`. -/
-theorem isInnerCorrection_vectorField {r : R} (hr : (2 * r) • Φ = a • Φ) {M : Type*} [Monoid M]
-    (f : M →* Γ) {h : R⸨X⸩}
+theorem isInnerCorrection_vectorFieldCompletedEnvelopingDerivation {r : R}
+    (hr : (2 * r) • Φ = a • Φ) {M : Type*} [Monoid M] (f : M →* Γ) {h : R⸨X⸩}
     (hh : ∀ g u, ρ.toMonoidHom (f g) (h • u) = h • ρ.toMonoidHom (f g) u) :
     derivationLieAlgebra.IsInnerCorrection ((MulSemiringAction.toRingAut (Û ≃ₐ[R] Û) _).comp
         ((ρ.completedEnvelopingAut hΦ hΦs a).comp f))
       (vectorFieldCompletedEnvelopingDerivation Φ hΦ hΦs a h)
       fun g ↦ ρ.vectorFieldCorrection hΦ hΦs a r h (f g) :=
-  .of_apply_mul (fun g x ↦ by simpa using completedEnvelopingAut_vectorField (hh g) r x)
+  .of_apply_mul
+    (fun g x ↦ by
+      simpa using completedEnvelopingAut_vectorFieldCompletedEnvelopingDerivation (hh g) r x)
     fun g g' ↦ by simpa using vectorFieldCorrection_mul hr (hh g) (f g')
 
 end TauCeti.CurrentAlgebra.MaurerCartanAction

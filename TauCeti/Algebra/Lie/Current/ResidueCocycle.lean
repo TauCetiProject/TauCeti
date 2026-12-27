@@ -324,7 +324,7 @@ theorem lieInvariant_residueProductPairing (hΦ : Φ.lieInvariant L) :
 
 /-- For an invariant form, a current `u` is orthogonal to every multiple `f ⁅u, v⁆` of a bracket
 with `u` under the residue product pairing. -/
-theorem residueProductPairing_smul_lie_self (hΦ : Φ.lieInvariant L) (f : R⸨X⸩)
+theorem residueProductPairing_self_smul_lie (hΦ : Φ.lieInvariant L) (f : R⸨X⸩)
     (u v : currentAlgebra R L) : residueProductPairing R L Φ u (f • ⁅u, v⁆) = 0 := by
   rw [← residueProductPairing_smul_left_eq_smul_right, ← neg_eq_zero,
     ← lieInvariant_residueProductPairing _ _ hΦ, lie_smul, lie_self, smul_zero, map_zero,

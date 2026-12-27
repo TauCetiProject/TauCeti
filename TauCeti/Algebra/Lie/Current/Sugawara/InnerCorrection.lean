@@ -106,7 +106,8 @@ theorem levelDividedDifference_deformedSugawaraMode (h : (2 * a) • Φ = killin
     rw [mul_div_cancel₀ _ two_ne_zero]
   exact (isInnerCorrection_deformedSugawaraMode h f n fun g ↦
     hfix g _ (sugawaraMode_mem_center h n)).apply_eq_of_mem_commutator
-      ((isInnerCorrection_vectorField hr f hf).smul (by simp) a⁻¹) (by simpa using hfix) hg
+      ((isInnerCorrection_vectorFieldCompletedEnvelopingDerivation hr f hf).smul (by simp) a⁻¹)
+      (by simpa using hfix) hg
 
 end MaurerCartanAction
 

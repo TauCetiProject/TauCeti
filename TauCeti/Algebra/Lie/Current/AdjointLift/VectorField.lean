@@ -21,7 +21,8 @@ The adjoint action is linear over the Laurent series. So for every Laurent serie
 field `h d/dt` is conjugated by loops into itself plus an inner derivation. If `2 r Φ = a Φ`, the
 elements `b g = r Res(h Φ(dlog g, dlog g) dt) - ι(h dlog g)` satisfy
 `g ∘ D_h ∘ g⁻¹ = D_h + ad (b g)` and `b (g g') = b g + g · b g'`
-(`TauCeti.CurrentAlgebra.isInnerCorrection_vectorField_loopMaurerCartanAction`).
+(`isInnerCorrection_vectorFieldCompletedEnvelopingDerivation_loopMaurerCartanAction` in the
+namespace `TauCeti.CurrentAlgebra`).
 
 On a first-order loop `1 + e x`, with `e` a scalar of square zero, `b (1 + e x) = -e D_h (ι x)`
 (`TauCeti.CurrentAlgebra.vectorFieldCorrection_firstOrderLoop`). This is the identity
@@ -59,14 +60,15 @@ local notation "Û" => CompletedEnveloping Φ hΦ hΦs a
 `r = a / 2`. For every Laurent series `h`, conjugating the derivation `D_h` of `Û` by a loop `g`
 which preserves `Φ` adds the inner derivation of
 `b g = r Res(h Φ(dlog g, dlog g) dt) - ι(h dlog g)`, and `b (g g') = b g + g · b g'`. -/
-theorem isInnerCorrection_vectorField_loopMaurerCartanAction {r : R} (hr : (2 * r) • Φ = a • Φ)
-    (h : R⸨X⸩) :
+theorem isInnerCorrection_vectorFieldCompletedEnvelopingDerivation_loopMaurerCartanAction {r : R}
+    (hr : (2 * r) • Φ = a • Φ) (h : R⸨X⸩) :
     derivationLieAlgebra.IsInnerCorrection ((MulSemiringAction.toRingAut (Û ≃ₐ[R] Û) _).comp
         ((loopMaurerCartanAction R H Φ).completedEnvelopingAut hΦ hΦs a))
       (vectorFieldCompletedEnvelopingDerivation Φ hΦ hΦs a h)
       ((loopMaurerCartanAction R H Φ).vectorFieldCorrection hΦ hΦs a r h) := by
-  simpa using MaurerCartanAction.isInnerCorrection_vectorField hr (MonoidHom.id _)
-    (ρ := loopMaurerCartanAction R H Φ) (h := h) fun g u ↦ by simp [loopAdjoint_smul]
+  simpa using MaurerCartanAction.isInnerCorrection_vectorFieldCompletedEnvelopingDerivation hr
+    (MonoidHom.id _) (ρ := loopMaurerCartanAction R H Φ) (h := h) fun g u ↦ by
+      simp [loopAdjoint_smul]
 
 /-- **The correction of a vector field at a first-order loop**: `b (1 + e x) = -e D_h (ι x)`, for a
 scalar `e` of square zero. -/
