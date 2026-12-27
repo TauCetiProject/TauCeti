@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Category.ModuleCat.Basic
 public import Mathlib.Algebra.Homology.Homotopy
 public import Mathlib.AlgebraicTopology.AlternatingFaceMapComplex
 public import TauCeti.AlgebraicTopology.CyclicObject.Basic
@@ -504,6 +505,28 @@ lemma hochschildComplexMap_comp_cyclicNormHom :
 
 end Preadditive
 
+section ModuleCat
+
+variable {R : Type*} [Ring R] (X : PrecyclicObject (ModuleCat.{v} R)) (n : ℕ)
+
+/-- The operator `1 - T` of a precyclic module, as a linear map. -/
+lemma one_sub_cyclicOperator_asHom_hom :
+    (1 - X.cyclicOperator n).asHom.hom = 1 - (X.cyclicOperator n).asHom.hom :=
+  -- The identity and the difference in `End` are those of linear maps by definition.
+  (rfl)
+
+/-- The norm of a precyclic module is the sum of the powers of the signed cyclic operator, as
+linear maps. -/
+lemma cyclicNorm_asHom_hom :
+    (X.cyclicNorm n).asHom.hom =
+      ∑ j ∈ Finset.range (n + 1), ((X.cyclicOperator n).asHom.hom ^ j : Module.End R (X.obj n)) := by
+  -- The equivalence `ModuleCat.endRingEquiv` sends an endomorphism to its linear map by definition.
+  refine (congrArg (ModuleCat.endRingEquiv _) (X.cyclicNorm_def n)).trans ?_
+  simp only [map_sum, map_pow]
+  rfl
+
+end ModuleCat
+
 end PrecyclicObject
 
 /-! ### Cyclic objects -/
@@ -575,6 +598,10 @@ lemma extraDegeneracy_comp_δ_zero : X.extraDegeneracy n ≫ X.toSimplicial.δ 0
     𝟙 (X.toSimplicial _⦋n⦌) := by
   rw [extraDegeneracy, Category.assoc, t_comp_δ_zero, ← Fin.succ_last,
     SimplicialObject.δ_comp_σ_succ]
+
+/-- The extra degeneracy is a split monomorphism, with retraction the zeroth face. -/
+instance : IsSplitMono (X.extraDegeneracy n) :=
+  ⟨⟨X.toSimplicial.δ 0, X.extraDegeneracy_comp_δ_zero n⟩⟩
 
 /-- The extra degeneracy commutes with the inner faces, up to a shift of the index. -/
 @[reassoc]

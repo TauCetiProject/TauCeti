@@ -13,8 +13,8 @@ public import TauCeti.AlgebraicTopology.SimplicialObject.ReducedHomology
 # Cyclic pointed sets
 
 This file describes the cyclic operator and the extra degeneracy of a cyclic pointed set on
-simplices, and the operators of its reduced free cyclic module on elements: the signed cyclic
-operator `T = (-1)ⁿ t`, the norm `1 + T + ⋯ + Tⁿ`, and Connes' operator on reduced homology.
+simplices, the signed cyclic operator `T = (-1)ⁿ t` of its reduced free cyclic module on generators,
+and Connes' operator on its reduced homology.
 
 ## Main definitions
 
@@ -24,6 +24,8 @@ operator `T = (-1)ⁿ t`, the norm `1 + T + ⋯ + Tⁿ`, and Connes' operator on
 
 ## Main results
 
+* `TauCeti.CyclicObject.reducedHomologyB_homologyπ`: Connes' operator on reduced homology sends the
+  class of a cycle `c` to the class of `(1 - T) s N c`.
 * `TauCeti.CyclicObject.reducedHomologyB_naturality`,
   `TauCeti.CyclicObject.reducedHomologyB_reducedHomologyB`: Connes' operator on reduced homology is
   natural and squares to zero.
@@ -97,35 +99,39 @@ lemma reducedCyclicOperator_pow_mk (j : ℕ) (y : X.toSimplicial _⦋n⦌) :
       Function.iterate_succ_apply', mul_add_one, pow_add]
 
 variable (X) in
-/-- The norm of the reduced free cyclic module is the sum of the powers of the signed cyclic
-operator. -/
-lemma cyclicNorm_map_reducedFree_apply (x : (reducedFree k).obj (X.toSimplicial _⦋n⦌)) :
-    ((X.map (reducedFree k)).toPrecyclic.cyclicNorm n).asHom.hom x =
-      ∑ j ∈ Finset.range (n + 1), (X.reducedCyclicOperator k n ^ j) x := by
-  have h := congrArg (ModuleCat.endRingEquiv _)
-    ((X.map (reducedFree k)).toPrecyclic.cyclicNorm_def n)
-  rw [map_sum] at h
-  simp only [map_pow] at h
-  -- The equivalence `ModuleCat.endRingEquiv` sends an endomorphism to its linear map by definition.
-  exact (LinearMap.congr_fun h x).trans (LinearMap.sum_apply _ _ _)
-
-variable (X) in
-/-- The operator `1 - T` of the reduced free cyclic module, as a linear map. -/
-lemma one_sub_cyclicOperator_map_reducedFree_apply
-    (x : (reducedFree k).obj (X.toSimplicial _⦋n⦌)) :
-    (1 - (X.map (reducedFree k)).toPrecyclic.cyclicOperator n).asHom.hom x =
-      (1 - X.reducedCyclicOperator k n) x :=
-  -- The terms of `X.map (reducedFree k)` are the reduced free modules by definition, and the
-  -- identity and the difference in `End` are those of linear maps.
-  (rfl)
-
-variable (X) in
 /-- Connes' operator on the reduced homology of a cyclic pointed set. -/
 -- The reduced homology is that of the reduced free cyclic module by definition.
 noncomputable abbrev reducedHomologyB (n : ℕ) :
     (SimplicialObject.reducedHomology k n).obj X.toSimplicial ⟶
       (SimplicialObject.reducedHomology k (n + 1)).obj X.toSimplicial :=
   (X.map (reducedFree k)).homologyB n
+
+/-- Connes' operator on reduced homology sends the class of a cycle `c` to the class of
+`(1 - T) s N c`, where `N = 1 + T + ⋯ + Tⁿ` is the norm and `s` is the extra degeneracy. -/
+lemma reducedHomologyB_homologyπ
+    (c : ((AlgebraicTopology.alternatingFaceMapComplex _).obj
+      (X.map (reducedFree k)).toSimplicial).cycles n)
+    (c' : ((AlgebraicTopology.alternatingFaceMapComplex _).obj
+      (X.map (reducedFree k)).toSimplicial).cycles (n + 1))
+    (hc : ((AlgebraicTopology.alternatingFaceMapComplex _).obj
+      (X.map (reducedFree k)).toSimplicial).iCycles (n + 1) c' =
+        (1 - X.reducedCyclicOperator k (n + 1)) ((reducedFree k).map (X.extraDegeneracy n)
+          (∑ j ∈ Finset.range (n + 1), (X.reducedCyclicOperator k n ^ j)
+            (((AlgebraicTopology.alternatingFaceMapComplex _).obj
+              (X.map (reducedFree k)).toSimplicial).iCycles n c)))) :
+    X.reducedHomologyB k n (((AlgebraicTopology.alternatingFaceMapComplex _).obj
+        (X.map (reducedFree k)).toSimplicial).homologyπ n c) =
+      ((AlgebraicTopology.alternatingFaceMapComplex _).obj
+        (X.map (reducedFree k)).toSimplicial).homologyπ (n + 1) c' := by
+  have hN := (LinearMap.congr_fun ((X.map (reducedFree k)).toPrecyclic.cyclicNorm_asHom_hom n)
+    (((AlgebraicTopology.alternatingFaceMapComplex _).obj
+      (X.map (reducedFree k)).toSimplicial).iCycles n c)).trans (LinearMap.sum_apply _ _ _)
+  have hT := LinearMap.congr_fun
+    ((X.map (reducedFree k)).toPrecyclic.one_sub_cyclicOperator_asHom_hom (n + 1))
+  refine homologyB_homologyπ _ c c' (hc.trans ?_)
+  rw [ModuleCat.comp_apply, ModuleCat.comp_apply, map_extraDegeneracy]
+  -- The terms of `X.map (reducedFree k)` are the reduced free modules by definition.
+  exact ((hT _).trans (congrArg _ (congrArg _ hN))).symm
 
 /-- Connes' operator on reduced homology is natural in the cyclic pointed set. -/
 @[reassoc]

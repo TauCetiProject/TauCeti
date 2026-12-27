@@ -45,6 +45,8 @@ Everything is graded by `ℤ`, with zero terms in negative degrees.
   complex `(X, b, B)` of a cyclic object, as an object and as a functor.
 * `TauCeti.CyclicObject.mixedComplexHomologyIso`, `TauCeti.CyclicObject.homologyB`: the homology of
   the mixed complex of a cyclic object is that of its simplicial object, and Connes' operator on it.
+  For modules, it sends the class of a cycle `c` to the class of `(1 - T) s N c`
+  (`TauCeti.CyclicObject.homologyB_homologyπ`).
 * `TauCeti.CyclicObject.mixedConeComparison`: the comparison between the two.
 * `TauCeti.CyclicObject.mixedConeHomologyIso`: the homology of the mixed cone of a cyclic object is
   that of its Hochschild complex.
@@ -486,6 +488,17 @@ lemma homologyπ_mixedComplexHomologyIso_hom :
     ← homologyπ_naturality]
   exact homologyπ_extendHomologyIso_hom_assoc _ _ _ _
 
+private lemma extendCyclesIso_hom_cyclesMap_iCycles :
+    ((X.toPrecyclic.hochschildComplex.extendCyclesIso e (embeddingDownNatDownInt_f n)).hom ≫
+      cyclesMap X.hochschildComplexIso.hom n) ≫
+        ((AlgebraicTopology.alternatingFaceMapComplex C).obj X.toSimplicial).iCycles n =
+      X.mixedComplex.complex.iCycles n ≫
+        (X.toPrecyclic.hochschildComplex.extendXIso e (embeddingDownNatDownInt_f n)).hom := by
+  rw [Category.assoc, cyclesMap_i, hochschildComplexIso_hom_f]
+  -- The term of degree `n` of the Hochschild complex is `X.toSimplicial _⦋n⦌` by definition.
+  exact (congrArg _ (Category.comp_id _)).trans
+    (extendCyclesIso_hom_iCycles _ e (embeddingDownNatDownInt_f n))
+
 /-- For a cyclic module, the identification `mixedComplexHomologyIso` sends the class of a cycle `z`
 to the class of the same element `c` of `Xₙ`. -/
 lemma mixedComplexHomologyIso_hom_homologyπ {R : Type*} [Ring R]
@@ -499,10 +512,7 @@ lemma mixedComplexHomologyIso_hom_homologyπ {R : Type*} [Ring R]
   have h : ((X.toPrecyclic.hochschildComplex.extendCyclesIso e (embeddingDownNatDownInt_f n)).hom ≫
       cyclesMap X.hochschildComplexIso.hom n) z = c := by
     refine moduleCat_iCycles_injective _ n (Eq.trans ?_ hc.symm)
-    rw [← ModuleCat.comp_apply, Category.assoc, cyclesMap_i, hochschildComplexIso_hom_f]
-    -- The term of degree `n` of the Hochschild complex is `X.toSimplicial _⦋n⦌` by definition.
-    exact ConcreteCategory.congr_hom ((congrArg _ (Category.comp_id _)).trans
-      (extendCyclesIso_hom_iCycles _ e (embeddingDownNatDownInt_f n))) z
+    exact ConcreteCategory.congr_hom (X.extendCyclesIso_hom_cyclesMap_iCycles n) z
   rw [← ModuleCat.comp_apply, homologyπ_mixedComplexHomologyIso_hom, ← Category.assoc,
     ModuleCat.comp_apply, h]
 
@@ -533,6 +543,34 @@ lemma mixedComplexHomologyIso_hom_homologyB :
       X.mixedComplex.homologyB n (n + 1) ≫ (X.mixedComplexHomologyIso (n + 1)).hom :=
   -- The casts `((n + 1 : ℕ) : ℤ)` and `(n : ℤ) + 1` agree by definition.
   Iso.hom_inv_id_assoc _ _
+
+/-- For a cyclic module, Connes' operator on homology sends the class of a cycle `c` to the class of
+`(1 - T) s N c`. -/
+lemma homologyB_homologyπ {R : Type*} [Ring R] (X : CyclicObject (ModuleCat.{v} R)) {n : ℕ}
+    (c : ((AlgebraicTopology.alternatingFaceMapComplex _).obj X.toSimplicial).cycles n)
+    (c' : ((AlgebraicTopology.alternatingFaceMapComplex _).obj X.toSimplicial).cycles (n + 1))
+    (hc : ((AlgebraicTopology.alternatingFaceMapComplex _).obj X.toSimplicial).iCycles (n + 1) c' =
+      ((X.toPrecyclic.cyclicNorm n).asHom ≫ X.extraDegeneracy n ≫
+        (1 - X.toPrecyclic.cyclicOperator (n + 1)).asHom)
+          (((AlgebraicTopology.alternatingFaceMapComplex _).obj X.toSimplicial).iCycles n c)) :
+    X.homologyB n (((AlgebraicTopology.alternatingFaceMapComplex _).obj
+        X.toSimplicial).homologyπ n c) =
+      ((AlgebraicTopology.alternatingFaceMapComplex _).obj X.toSimplicial).homologyπ (n + 1) c' := by
+  obtain ⟨z, rfl⟩ := (ConcreteCategory.isIso_iff_bijective
+    ((X.toPrecyclic.hochschildComplex.extendCyclesIso e (embeddingDownNatDownInt_f n)).hom ≫
+      cyclesMap X.hochschildComplexIso.hom n)).1 inferInstance |>.2 c
+  have hz := ConcreteCategory.congr_hom (X.extendCyclesIso_hom_cyclesMap_iCycles n) z
+  rw [ModuleCat.comp_apply] at hz
+  rw [← X.mixedComplexHomologyIso_hom_homologyπ z _ hz, ← ModuleCat.comp_apply (Iso.hom _),
+    mixedComplexHomologyIso_hom_homologyB, ModuleCat.comp_apply, ← ModuleCat.comp_apply _ _ z,
+    MixedComplex.homologyπ_homologyB, ModuleCat.comp_apply]
+  refine X.mixedComplexHomologyIso_hom_homologyπ (n := n + 1) _ c' (hc.trans ?_)
+  have hB := ConcreteCategory.congr_hom (X.mixedComplex.cyclesB_iCycles n (n + 1 : ℕ)) z
+  rw [ModuleCat.comp_apply, ModuleCat.comp_apply] at hB
+  -- The casts `((n + 1 : ℕ) : ℤ)` and `(n : ℤ) + 1` agree by definition.
+  refine .trans ?_ (congrArg _ hB).symm
+  rw [hz, mixedComplex_B]
+  simp only [ModuleCat.comp_apply, Iso.inv_hom_id_apply]
 
 /-- Connes' operator on the homology of cyclic objects is natural. -/
 @[reassoc]

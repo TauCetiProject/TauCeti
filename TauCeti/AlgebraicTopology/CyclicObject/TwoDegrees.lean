@@ -148,11 +148,6 @@ lemma cyclicOperator_extraDegeneracy_mem_degenerateChains (x : X.toSimplicial _�
   rw [← ModuleCat.comp_apply, h]
   exact zsmul_mem (X.toSimplicial.σ_mem_degenerateChains _ _) _
 
-/-- The extra degeneracy is injective. -/
-lemma extraDegeneracy_injective : Function.Injective (X.extraDegeneracy n) :=
-  Function.LeftInverse.injective (g := X.toSimplicial.δ 0) fun x ↦
-    ConcreteCategory.congr_hom (X.extraDegeneracy_comp_δ_zero n) x
-
 /-- The quotient map from the Hochschild complex of a cyclic module onto its normalized complex. -/
 private noncomputable def normalization :
     X.toPrecyclic.hochschildComplex ⟶ X.toSimplicial.normalizedQuotientComplex :=
@@ -195,7 +190,7 @@ private lemma isIso_extraDegeneracy_comp_normalization_f
   refine (ConcreteCategory.isIso_iff_bijective _).2 ⟨?_, fun y ↦ ?_⟩
   · refine (injective_iff_map_eq_zero (ModuleCat.Hom.hom _)).2 fun x hx ↦ ?_
     have hx' := (X.normalization_f_apply_eq_zero_iff _ _).1 ((hT x).symm.trans hx)
-    refine X.extraDegeneracy_injective n ?_
+    refine (ModuleCat.mono_iff_injective (X.extraDegeneracy n)).1 inferInstance ?_
     rw [map_zero]
     exact Submodule.disjoint_def.1 hs.disjoint _ ⟨x, rfl⟩ hx'
   · obtain ⟨z, rfl⟩ := X.normalization_f_surjective (n + 1) y

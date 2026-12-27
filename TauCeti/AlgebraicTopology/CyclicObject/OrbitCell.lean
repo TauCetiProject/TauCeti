@@ -11,6 +11,7 @@ public import TauCeti.Algebra.Ring.Parity
 public import TauCeti.AlgebraicTopology.CyclicObject.Pointed
 public import TauCeti.AlgebraicTopology.CyclicObject.TwoDegrees
 public import TauCeti.LinearAlgebra.CyclicVector
+import TauCeti.GroupTheory.Perm.Cycle.Enumeration
 import TauCeti.LinearAlgebra.End.CyclicNorm
 
 /-!
@@ -106,31 +107,27 @@ lemma isCyclicVector_reducedFreeMk {y : X.toSimplicial _⦋n⦌}
     IsCyclicVector k (X.reducedCyclicOperator k n).toAddMonoidHom
       (Function.minimalPeriod (X.t n).asHom.toFun y)
       (reducedFreeMk y : (reducedFree k).obj (X.toSimplicial _⦋n⦌)) := by
-  let t := (X.t n).asHom.toFun
-  have htn : t^[n + 1] = id := X.iterate_t_toFun_eq_id n
-  have ht : Function.Injective t := .of_comp (f := t^[n])
-    (by rw [← Function.iterate_succ, htn]; exact Function.injective_id)
-  have hper : y ∈ Function.periodicPts t :=
-    Function.mk_mem_periodicPts n.succ_pos (congrFun htn y)
-  have hne (j : ℕ) : t^[j] y ≠ (X.toSimplicial _⦋n⦌).point := fun hj ↦
-    hy (ht.iterate j (hj.trans (Function.iterate_fixed (X.t n).asHom.map_point j).symm))
-  let φ (j : Fin (Function.minimalPeriod t y)) :
-      {z : X.toSimplicial _⦋n⦌ // z ≠ (X.toSimplicial _⦋n⦌).point} := ⟨t^[j] y, hne j⟩
-  have hφ : Function.Bijective φ := by
-    constructor
-    · intro i j hij
-      exact Fin.ext (Function.iterate_injOn_Iio_minimalPeriod i.isLt j.isLt
-        (congrArg Subtype.val hij))
-    · rintro ⟨z, hz⟩
-      obtain ⟨j, rfl⟩ := h z hz
-      exact ⟨⟨j % _, Nat.mod_lt _ (Function.minimalPeriod_pos_of_mem_periodicPts hper)⟩,
-        Subtype.ext (Function.iterate_mod_minimalPeriod_eq)⟩
+  have htn := congrFun (X.iterate_t_toFun_eq_id n)
+  let σ : Equiv.Perm (X.toSimplicial _⦋n⦌) :=
+    { toFun := (X.t n).asHom.toFun
+      invFun := (X.t n).asHom.toFun^[n]
+      left_inv z := (Function.iterate_succ_apply _ n z).symm.trans (htn z)
+      right_inv z := (Function.iterate_succ_apply' _ n z).symm.trans (htn z) }
+  have hσ (z) : σ.SameCycle y z ↔ z ≠ (X.toSimplicial _⦋n⦌).point := by
+    refine ⟨?_, fun hz ↦ ?_⟩
+    · rintro hz rfl
+      exact hy (hz.eq_of_right (X.t n).asHom.map_point)
+    · obtain ⟨j, hj⟩ := h z hz
+      exact ⟨j, by rw [zpow_natCast, Equiv.Perm.coe_pow]; exact hj⟩
+  have hper : 0 < Function.minimalPeriod σ y :=
+    Function.minimalPeriod_pos_of_mem_periodicPts (Function.mk_mem_periodicPts n.succ_pos (htn y))
   let b := (reducedFreeBasis (R := k) (X := X.toSimplicial _⦋n⦌)).reindex
-    (Equiv.ofBijective φ hφ).symm
+    ((σ.cycleIterateEquiv y hper).trans (Equiv.subtypeEquivRight hσ)).symm
   refine .of_basis (b.isUnitSMul (w := fun j ↦ (-1 : k) ^ (n * j)) fun j ↦
     (isUnit_one.neg).pow _) fun j ↦ ?_
   rw [Module.Basis.isUnitSMul_apply, Module.Basis.reindex_apply, Equiv.symm_symm,
-    reducedFreeBasis_apply, Equiv.ofBijective_apply]
+    reducedFreeBasis_apply, Equiv.trans_apply, Equiv.subtypeEquivRight_apply_coe,
+    Equiv.Perm.cycleIterateEquiv_apply_val]
   have h := reducedCyclicOperator_pow_mk k (j : ℕ) y
   rw [pow_apply_eq_iterate] at h
   -- As an element of `AddMonoid.End`, the underlying additive map of the operator has the same
@@ -173,7 +170,8 @@ noncomputable def orbitCellHom (h : ∀ m, m + 1 = n → Subsingleton (X.toSimpl
       simp only [ModuleCat.hom_comp, LinearMap.comp_apply, ModuleCat.hom_ofHom,
         LinearMap.toSpanSingleton_apply, LinearMap.lsmul_apply, smul_eq_mul, mul_one]
       -- The terms of `X.map (reducedFree k)` are the reduced free modules by definition.
-      exact (one_sub_cyclicOperator_map_reducedFree_apply k X _).trans
+      exact (LinearMap.congr_fun
+        ((X.map (reducedFree k)).toPrecyclic.one_sub_cyclicOperator_asHom_hom n) _).trans
         ((congrArg _ (one_smul k _)).trans h))
     (by
       refine ModuleCat.hom_ext (LinearMap.ext_ring ?_)
@@ -182,7 +180,8 @@ noncomputable def orbitCellHom (h : ∀ m, m + 1 = n → Subsingleton (X.toSimpl
       simp only [ModuleCat.hom_comp, LinearMap.comp_apply, ModuleCat.hom_ofHom,
         LinearMap.toSpanSingleton_apply, LinearMap.lsmul_apply, smul_eq_mul, mul_one]
       -- The terms of `X.map (reducedFree k)` are the reduced free modules by definition.
-      exact (cyclicNorm_map_reducedFree_apply k X _).trans
+      exact ((LinearMap.congr_fun ((X.map (reducedFree k)).toPrecyclic.cyclicNorm_asHom_hom n)
+        _).trans (LinearMap.sum_apply _ _ _)).trans
         ((Finset.sum_congr rfl fun j _ ↦ congrArg _ (one_smul k _)).trans (hi ▸ h))) ≫
   (X.map (reducedFree k)).doubleToMixedComplex n fun m hm ↦
     have := h m hm
