@@ -68,57 +68,6 @@ open Algebra.TensorProduct (productMap)
 open TauCeti.SlopeProtorus (character scale)
 open scoped TensorProduct
 
-namespace TauCeti.MaxUnramifiedCompletion
-
-universe u
-
-variable {E H : Type u} [Field E] [ValuativeRel E] [TopologicalSpace E]
-  [IsNonarchimedeanLocalField E] [CommSemiring H] [HopfAlgebra E H]
-
-/-! ### The natural transformations to `J_b` -/
-
-/-- The homomorphisms `D(A) → J_b(A)` given by `ν_b`, as a natural transformation of functors on
-commutative `E`-algebras `A`. -/
-noncomputable def newtonCentralizerNatTrans (b : WithConv (H →ₐ[E] Breve E)) :
-    HopfAlgebra.pointsFunctor (R := E) (H := SlopeProtorus.CoordinateRing E) ⟶
-      twistedCentralizerFunctor.{u, u, u} (frobenius E : Breve E →ₐ[E] Breve E) b where
-  app A := GrpCat.ofHom (newtonCentralizerHom A b)
-  naturality _ _ φ := GrpCat.ext fun z ↦ Subtype.ext <|
-    ((mapValue_map_newtonCentralizerHom b φ.hom z).symm.trans
-      (AlgHom.coe_twistedCentralizerFunctor_map_apply _ b φ (newtonCentralizerHom _ b z)).symm)
-
-/-- The component of `newtonCentralizerNatTrans` at `A` is `newtonCentralizerHom A b`. -/
-@[simp]
-theorem newtonCentralizerNatTrans_app (b : WithConv (H →ₐ[E] Breve E)) (A : CommAlgCat.{u} E) :
-    (newtonCentralizerNatTrans b).app A = GrpCat.ofHom (newtonCentralizerHom A b) := (rfl)
-
-variable {b : WithConv (H →ₐ[E] Breve E)} {r : ℚ}
-  {l : Breve E ⊗[E] H →ₐc[Breve E] LaurentPolynomial (Breve E)}
-  (hl : (character (Breve E) 1).comp l = (scale (Breve E) r).comp (newtonHom b))
-
-/-- The homomorphisms `Aˣ → J_b(A)` given by a cocharacter `l = r ν_b`, as a natural transformation
-of functors on commutative `E`-algebras `A`. -/
-noncomputable def cocharacterCentralizerNatTrans :
-    HopfAlgebra.pointsFunctor (R := E) (H := LaurentPolynomial E) ⟶
-      twistedCentralizerFunctor.{u, u, u} (frobenius E : Breve E →ₐ[E] Breve E) b where
-  app A := GrpCat.ofHom ((cocharacterCentralizerHom A hl).comp
-    (MultiplicativeGroup.pointsMulEquiv (R := E) (A := A)).toMonoidHom)
-  naturality _ B φ := GrpCat.ext fun z ↦ Subtype.ext <|
-    (congrArg (fun u ↦ (cocharacterCentralizerHom B hl u).val)
-      (MultiplicativeGroup.pointsMulEquiv_mapValue φ.hom z)).trans <|
-    ((mapValue_map_cocharacterCentralizerHom hl φ.hom _).symm.trans
-      (AlgHom.coe_twistedCentralizerFunctor_map_apply _ b φ
-        (cocharacterCentralizerHom _ hl _)).symm)
-
-/-- The component of `cocharacterCentralizerNatTrans` at `A` is `cocharacterCentralizerHom A hl`,
-for the identification of the `A`-points of `𝔾ₘ` with `Aˣ`. -/
-@[simp]
-theorem cocharacterCentralizerNatTrans_app (A : CommAlgCat.{u} E) :
-    (cocharacterCentralizerNatTrans hl).app A = GrpCat.ofHom ((cocharacterCentralizerHom A hl).comp
-      (MultiplicativeGroup.pointsMulEquiv (R := E) (A := A)).toMonoidHom) := (rfl)
-
-end TauCeti.MaxUnramifiedCompletion
-
 namespace CategoryTheory.Iso
 
 universe u
@@ -146,8 +95,9 @@ This is not a `simp` lemma, because `BialgHom.mapDomain_apply` already rewrites 
 theorem hom_app_mapDomain_centralNewtonHom (A : CommAlgCat.{u} E)
     (z : WithConv (SlopeProtorus.CoordinateRing E →ₐ[E] A)) :
     α.hom.app A (BialgHom.mapDomain α.centralNewtonHom z) = newtonCentralizerHom A b z :=
-  α.hom_app_mapDomain_homOfPointsMap_comp_inv
-    (K := CommHopfAlgCat.of E (SlopeProtorus.CoordinateRing E)) (newtonCentralizerNatTrans b) A z
+  (α.hom_app_mapDomain_homOfPointsMap_comp_inv
+    (K := CommHopfAlgCat.of E (SlopeProtorus.CoordinateRing E)) (newtonCentralizerNatTrans b) A
+    z).trans (ConcreteCategory.congr_hom (newtonCentralizerNatTrans_app b A) z)
 
 /-- **The morphism `ν_{b,J} : D → J_b` is central**, scheme-theoretically. -/
 theorem isCentralPoint_centralNewtonHom :
@@ -155,7 +105,9 @@ theorem isCentralPoint_centralNewtonHom :
       (toConv (α.centralNewtonHom : J →ₐ[E] SlopeProtorus.CoordinateRing E)) :=
   α.isCentralPoint_homOfPointsMap_comp_inv
     (K := CommHopfAlgCat.of E (SlopeProtorus.CoordinateRing E)) (newtonCentralizerNatTrans b)
-    fun _ z ↦ newtonCentralizerHom_mem_center b z
+    fun A z ↦ by
+      rw [newtonCentralizerNatTrans_app]
+      exact newtonCentralizerHom_mem_center b z
 
 /-- **The morphism `ν_{b,J} : D → J_b` descends `ν_b`**: for a `Breve E`-algebra `B`, its composite
 with the homomorphism `J_b(B) → G(B)` given by the multiplication `B ⊗[E] Breve E → B` is `ν_b` on
@@ -243,8 +195,9 @@ theorem hom_app_mapDomain_centralCocharacter (A : CommAlgCat.{u} E)
     (z : WithConv (LaurentPolynomial E →ₐ[E] A)) :
     α.hom.app A (BialgHom.mapDomain (α.centralCocharacter hl) z) =
       cocharacterCentralizerHom A hl (MultiplicativeGroup.pointsMulEquiv z) :=
-  α.hom_app_mapDomain_homOfPointsMap_comp_inv
-    (K := CommHopfAlgCat.of E (LaurentPolynomial E)) (cocharacterCentralizerNatTrans hl) A z
+  (α.hom_app_mapDomain_homOfPointsMap_comp_inv
+    (K := CommHopfAlgCat.of E (LaurentPolynomial E)) (cocharacterCentralizerNatTrans hl) A
+    z).trans (ConcreteCategory.congr_hom (cocharacterCentralizerNatTrans_app hl A) z)
 
 /-- **The cocharacter `r ν_{b,J}` of `J_b` is central**, scheme-theoretically. -/
 theorem isCentralPoint_centralCocharacter :
@@ -252,7 +205,9 @@ theorem isCentralPoint_centralCocharacter :
       (toConv (α.centralCocharacter hl : J →ₐ[E] LaurentPolynomial E)) :=
   α.isCentralPoint_homOfPointsMap_comp_inv
     (K := CommHopfAlgCat.of E (LaurentPolynomial E)) (cocharacterCentralizerNatTrans hl)
-    fun _ _ ↦ cocharacterCentralizerHom_mem_center hl _
+    fun A z ↦ by
+      rw [cocharacterCentralizerNatTrans_app]
+      exact cocharacterCentralizerHom_mem_center hl (MultiplicativeGroup.pointsMulEquiv z)
 
 /-- The cocharacter `α.centralCocharacter hl` of `J_b` is the multiple `r ν_{b,J}`. -/
 theorem character_one_comp_centralCocharacter :
@@ -290,9 +245,9 @@ theorem centralCocharacter_one (α : HopfAlgebra.pointsFunctor (R := E) (H := J)
         (1 : WithConv (H →ₐ[E] Breve E)))
     (hl : (character (Breve E) 1).comp l =
       (scale (Breve E) r).comp (newtonHom (1 : WithConv (H →ₐ[E] Breve E)))) :
-    α.centralCocharacter hl = (Bialgebra.unitBialgHom E _).comp (Bialgebra.counitBialgHom E J) := by
+    α.centralCocharacter hl = trivialCocharacter E J := by
   refine α.bialgHom_ext_of_pointsIso fun A z ↦ ?_
-  rw [hom_app_mapDomain_centralCocharacter, cocharacterCentralizerHom_one,
+  rw [hom_app_mapDomain_centralCocharacter, cocharacterCentralizerHom_one, trivialCocharacter_def,
     BialgHom.mapDomain_unitBialgHom_comp_counitBialgHom]
   exact (map_one (α.hom.app A).hom).symm
 

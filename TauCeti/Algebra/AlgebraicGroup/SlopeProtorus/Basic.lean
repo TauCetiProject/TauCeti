@@ -293,16 +293,14 @@ theorem exists_comp_character_eq_id {q : ℚ} (hq : q ≠ 0) :
       ρ ∘ₗ (character R q : R[T;T⁻¹] →ₐ[R] CoordinateRing R).toLinearMap = .id := by
   have hinj := (AddMonoidHom.toMultiplicative_injective_iff (zmultiplesHom ℚ q)).mpr
     (smul_left_injective ℤ hq)
-  refine ⟨(AddMonoidAlgebra.toMultiplicativeBialgEquiv R R ℤ).symm.toLinearEquiv.toLinearMap ∘ₗ
-    MonoidAlgebra.comapDomainLinearMap _ hinj, LinearMap.ext fun x ↦ ?_⟩
-  have h (f : Multiplicative ℤ →* Multiplicative ℚ) (hf : Function.Injective f)
-      (y : MonoidAlgebra R (Multiplicative ℤ)) :
-      MonoidAlgebra.comapDomainLinearMap f hf (MonoidAlgebra.mapDomainBialgHom R f y) = y := by
-    ext
-    simp [Finsupp.mapDomain_apply_of_injective hf]
-  simp only [character_def, toDiagonalizable_def, LinearMap.comp_apply, AlgHom.toLinearMap_apply,
-    BialgHom.coe_toAlgHom, BialgHom.comp_apply, h]
-  exact BialgEquiv.symm_apply_apply _ x
+  let e := AddMonoidAlgebra.toMultiplicativeBialgEquiv R R ℤ
+  refine ⟨(e.symm : _ ≃ₐ[R] _).toLinearMap ∘ₗ MonoidAlgebra.comapDomainLinearMap _ hinj,
+    LinearMap.ext fun x ↦ ?_⟩
+  have h := LinearMap.congr_fun
+    (MonoidAlgebra.comapDomainLinearMap_comp_mapDomainBialgHom _ hinj) (e x)
+  simp only [LinearMap.comp_apply, AlgHom.toLinearMap_apply, BialgHom.coe_toAlgHom,
+    LinearMap.id_apply] at h
+  simp [character_def, toDiagonalizable_def, e, h]
 
 /-- Characters of different slopes are different. In particular a character whose slope is not an
 integer differs from every character of integral slope. -/

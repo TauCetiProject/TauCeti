@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.MonoidAlgebra.MapDomain
 public import Mathlib.Algebra.MonoidAlgebra.Module
 public import Mathlib.RepresentationTheory.Basic
+public import Mathlib.RingTheory.Bialgebra.MonoidAlgebra
 import TauCeti.Algebra.MonoidAlgebra.Basic
 
 /-!
@@ -37,8 +38,11 @@ representations `Representation.ofMulAction`.
 * `MonoidAlgebra.comapDomain_smul`: `comapDomain` commutes with scalar multiplication.
 * `MonoidAlgebra.comapDomainLinearMap`: along an injective monoid homomorphism, `comapDomain` as
   an `R`-linear map, with its coefficients, `MonoidAlgebra.comapDomainLinearMap_id`,
-  `MonoidAlgebra.comapDomainLinearMap_comp` and `MonoidAlgebra.comapDomainLinearMap_one`, and
-  its commutation with a change of coefficients, `MonoidAlgebra.comapDomainLinearMap_mapRingHom`.
+  `MonoidAlgebra.comapDomainLinearMap_comp`, `MonoidAlgebra.comapDomainLinearMap_one` and
+  `MonoidAlgebra.comapDomainLinearMap_mapDomain`, and its commutation with a change of
+  coefficients, `MonoidAlgebra.comapDomainLinearMap_mapRingHom`.
+* `MonoidAlgebra.comapDomainLinearMap_comp_mapDomainBialgHom`: over a commutative semiring, it is a
+  linear left inverse of the homomorphism of bialgebras `MonoidAlgebra.mapDomainBialgHom R f`.
 * `MonoidAlgebra.comapDomain_mapDomain`: `comapDomain f` is a retraction of `mapDomain f`.
 * `MonoidAlgebra.comapDomainOfFinite`: for finite `M`, pulling coefficients back along any map
   `f : M → N`, as an `R`-linear map, with its coefficients and its equivariance
@@ -159,6 +163,12 @@ theorem coeff_comapDomainLinearMap (f : H →* G) (hf : Function.Injective f) (x
     (h : H) : (comapDomainLinearMap f hf x).coeff h = x.coeff (f h) := by
   simp [comapDomainLinearMap]
 
+/-- Restriction of coefficients along `f` is a left inverse of `mapDomain f`. -/
+@[simp]
+theorem comapDomainLinearMap_mapDomain (f : H →* G) (hf : Function.Injective f)
+    (x : MonoidAlgebra R H) : comapDomainLinearMap f hf (mapDomain f x) = x :=
+  comapDomain_mapDomain f hf x
+
 /-- Restriction of coefficients along the identity is the identity. -/
 @[simp]
 theorem comapDomainLinearMap_id (x : MonoidAlgebra R G) :
@@ -189,6 +199,17 @@ theorem comapDomainLinearMap_mapRingHom {S : Type*} [Semiring S] (f : R →+* S)
       mapRingHom H f (comapDomainLinearMap ι hι x) := by
   ext h
   simp
+
+/-- Restriction of coefficients along `f` is a linear left inverse of the homomorphism of bialgebras
+`mapDomainBialgHom R f`. -/
+theorem comapDomainLinearMap_comp_mapDomainBialgHom {R : Type*} [CommSemiring R] (f : H →* G)
+    (hf : Function.Injective f) :
+    comapDomainLinearMap f hf ∘ₗ (mapDomainBialgHom R f : R[H] →ₐ[R] R[G]).toLinearMap = .id := by
+  refine LinearMap.ext fun x ↦ ?_
+  have h : mapDomainBialgHom R f x = mapDomain f x :=
+    ext <| by rw [coeff_mapDomainBialgHom_apply, coeff_mapDomain]
+  rw [LinearMap.comp_apply, AlgHom.toLinearMap_apply, BialgHom.coe_toAlgHom, h,
+    comapDomainLinearMap_mapDomain, LinearMap.id_apply]
 
 end LinearMap
 

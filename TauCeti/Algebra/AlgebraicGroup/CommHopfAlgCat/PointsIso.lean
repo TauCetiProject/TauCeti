@@ -63,20 +63,21 @@ theorem toConv_comp_inv_comp_hom (i : K ≅ H) {A : CommAlgCat.{w} R}
   WithConv.ofConv_injective <| AlgHom.ext fun x ↦
     congrArg y.ofConv (ConcreteCategory.congr_hom i.hom_inv_id x)
 
-/-- **Algebra homomorphisms on a commutative Hopf algebra are determined by their effect on
-points.** It is enough to compare the induced points of the source after an injective map `F A`. -/
-theorem algHom_ext_of_apply_points {B : Type u} [CommRing B] [Algebra R B] {f g : K →ₐ[R] B}
-    {P : CommAlgCat.{u} R → Type*} (F : ∀ A, HopfAlgebra.points (R := R) (H := K) A → P A)
-    (hF : ∀ A, Function.Injective (F A))
-    (hfg : ∀ (A : CommAlgCat.{u} R) (x : WithConv (B →ₐ[R] A)),
+/-- **Algebra homomorphisms to a commutative algebra are determined by their effect on points.** It
+is enough to compare the induced points of the source after an injective map `F A`. -/
+theorem algHom_ext_of_apply_points {K : Type*} [Semiring K] [Algebra R K] {B : Type w} [CommRing B]
+    [Algebra R B] {f g : K →ₐ[R] B} {P : CommAlgCat.{w} R → Type*}
+    (F : ∀ A : CommAlgCat.{w} R, WithConv (K →ₐ[R] A) → P A) (hF : ∀ A, Function.Injective (F A))
+    (hfg : ∀ (A : CommAlgCat.{w} R) (x : WithConv (B →ₐ[R] A)),
       F A (toConv (x.ofConv.comp f)) = F A (toConv (x.ofConv.comp g))) : f = g :=
   toConv_injective (hF _ (hfg (CommAlgCat.of R B) (toConv (AlgHom.id R B))))
 
 /-- **Morphisms of commutative Hopf algebras are determined by their effect on points.** It is
 enough to compare the induced points of the source after an injective map `F A`. -/
-theorem hom_ext_of_apply_points {f g : K ⟶ H} {P : CommAlgCat.{u} R → Type*}
-    (F : ∀ A, HopfAlgebra.points (R := R) (H := K) A → P A) (hF : ∀ A, Function.Injective (F A))
-    (hfg : ∀ (A : CommAlgCat.{u} R) (x : HopfAlgebra.points (R := R) (H := H) A),
+theorem hom_ext_of_apply_points {H K : _root_.CommHopfAlgCat.{w} R} {f g : K ⟶ H}
+    {P : CommAlgCat.{w} R → Type*} (F : ∀ A, HopfAlgebra.points (R := R) (H := K) A → P A)
+    (hF : ∀ A, Function.Injective (F A))
+    (hfg : ∀ (A : CommAlgCat.{w} R) (x : HopfAlgebra.points (R := R) (H := H) A),
       F A (toConv (x.ofConv.comp (f.hom : K →ₐ[R] H))) =
         F A (toConv (x.ofConv.comp (g.hom : K →ₐ[R] H)))) : f = g :=
   _root_.CommHopfAlgCat.hom_ext <| BialgHom.coe_toAlgHom_injective <|
@@ -141,8 +142,9 @@ theorem hom_app_mapDomain_homOfPointsMap_comp_inv (A : CommAlgCat.{u} R)
 /-- Let the affine group `Spec J` represent the group functor `F` through `α`. Two homomorphisms
 from an affine monoid `Spec K` to `Spec J` are equal if they induce the same maps from the points of
 `Spec K` to `F`. -/
-theorem bialgHom_ext_of_pointsIso {K : Type u} [CommRing K] [Bialgebra R K] {f g : J →ₐc[R] K}
-    (hfg : ∀ (A : CommAlgCat.{u} R) (x : WithConv (K →ₐ[R] A)),
+theorem bialgHom_ext_of_pointsIso {F : CommAlgCat.{w} R ⥤ GrpCat.{max u w}}
+    (α : HopfAlgebra.pointsFunctor (R := R) (H := J) ≅ F) {K : Type w} [CommRing K] [Bialgebra R K]
+    {f g : J →ₐc[R] K} (hfg : ∀ (A : CommAlgCat.{w} R) (x : WithConv (K →ₐ[R] A)),
       α.hom.app A (BialgHom.mapDomain f x) = α.hom.app A (BialgHom.mapDomain g x)) : f = g :=
   BialgHom.coe_toAlgHom_injective <| algHom_ext_of_apply_points (fun A ↦ α.hom.app A)
     (fun A ↦ (ConcreteCategory.bijective_of_isIso (α.hom.app A)).1) fun A x ↦ by
@@ -161,8 +163,8 @@ theorem isCentralPoint_homOfPointsMap_comp_inv
   have hc := Subgroup.mem_center_iff.1 (hβ A (toConv φ)) (α.hom.app A g)
   rw [← h] at hc
   rw [← BialgHom.mapDomain_toConv]
-  refine (ConcreteCategory.bijective_of_isIso (α.hom.app A)).1 ?_
-  exact ((map_mul (α.hom.app A).hom _ _).trans hc.symm).trans (map_mul (α.hom.app A).hom _ _).symm
+  exact Commute.of_map (f := (α.hom.app A).hom)
+    (ConcreteCategory.bijective_of_isIso (α.hom.app A)).1 hc.symm
 
 end Represents
 

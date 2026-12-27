@@ -11,6 +11,7 @@ public import TauCeti.Algebra.AlgebraicGroup.Hopf.CentralPoint
 public import TauCeti.Algebra.AlgebraicGroup.SlopeProtorus.Basic
 import TauCeti.Algebra.Bialgebra.Hom.CodRestrictOfInjective
 import TauCeti.Algebra.Group.TypeTags.Hom
+import TauCeti.RingTheory.Pure.Basic
 import TauCeti.Data.Rat.ZMultiples
 
 /-!
@@ -223,14 +224,9 @@ theorem isCentralPoint_of_character_one_comp_eq {R H : Type*} [CommRing R] [Comm
     (hν : HopfAlgebra.IsCentralPoint (toConv (ν : H →ₐ[R] CoordinateRing R))) :
     HopfAlgebra.IsCentralPoint (toConv (l : H →ₐ[R] LaurentPolynomial R)) := by
   obtain ⟨ρ, hρ⟩ := exists_comp_character_eq_id R one_ne_zero
-  have hinj : Function.Injective
-      ((character R 1 : LaurentPolynomial R →ₐ[R] CoordinateRing R).toLinearMap.rTensor H) := by
-    refine Function.LeftInverse.injective (g := ρ.rTensor H) fun x ↦ ?_
-    rw [← LinearMap.comp_apply, ← LinearMap.rTensor_comp, hρ, LinearMap.rTensor_id_apply]
   refine (HopfAlgebra.isCentralPoint_mapValue_iff_of_rTensor_injective
-    (φ := (character R 1 : LaurentPolynomial R →ₐ[R] CoordinateRing R)) hinj).1 ?_
-  convert hν.mapValue (scale R r : CoordinateRing R →ₐ[R] CoordinateRing R) using 1
-  rw [AlgHom.mapValue_apply, AlgHom.mapValue_apply]
-  exact congrArg (fun f : H →ₐc[R] CoordinateRing R ↦ toConv (f : H →ₐ[R] CoordinateRing R)) h
+    ((LinearMap.isPure_of_comp_eq_id hρ).rTensor_injective H)).1 ?_
+  simpa only [AlgHom.mapValue_apply, ofConv_toConv, ← BialgHom.comp_toAlgHom, h] using
+    hν.mapValue (scale R r : CoordinateRing R →ₐ[R] CoordinateRing R)
 
 end TauCeti.SlopeProtorus

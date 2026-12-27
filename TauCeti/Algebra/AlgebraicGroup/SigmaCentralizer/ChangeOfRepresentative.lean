@@ -54,7 +54,7 @@ open scoped TensorProduct
 
 namespace CategoryTheory.Iso
 
-universe u
+universe u w
 
 variable {R L H : Type u} [CommRing R] [CommSemiring L] [Algebra R L] [Semiring H]
   [HopfAlgebra R H] {σ : L →ₐ[R] L} {b c d : WithConv (H →ₐ[R] L)}
@@ -67,7 +67,9 @@ variable {R L H : Type u} [CommRing R] [CommSemiring L] [Algebra R L] [Semiring 
     twistedCentralizerFunctor.{u, u, u} σ d)
 
 /-- The identification of the points of `Spec J` with `J_b(A)` is natural in `A`. -/
-theorem coe_hom_app_mapValue {A B : CommAlgCat.{u} R} (φ : A →ₐ[R] B) (x : WithConv (J →ₐ[R] A)) :
+theorem coe_hom_app_mapValue
+    (α : HopfAlgebra.pointsFunctor (R := R) (H := J) ≅ twistedCentralizerFunctor.{u, u, w} σ b)
+    {A B : CommAlgCat.{w} R} (φ : A →ₐ[R] B) (x : WithConv (J →ₐ[R] A)) :
     Subtype.val (p := fun y ↦ y ∈ AlgHom.twistedCentralizerBaseChange σ B b)
         (α.hom.app B (mapValue φ x)) =
       mapValue (Algebra.TensorProduct.map φ (AlgHom.id R L))
@@ -156,14 +158,15 @@ theorem isoOfTwistedConj_symm (g : WithConv (H →ₐ[R] L)) (h : g * b * (mapVa
 section Descent
 
 variable {L : Type u} [CommRing L] [Algebra R L] {σ : L →ₐ[R] L} {b : WithConv (H →ₐ[R] L)}
-  (α : HopfAlgebra.pointsFunctor (R := R) (H := J) ≅
-    twistedCentralizerFunctor.{u, u, u} σ b)
 
 /-- **Two points of an affine group that represents `J_b` are equal if their images in `G(B)` agree
 for all `L`-algebras `B`.** Here `φ : A →ₐ[R] B` is any homomorphism, and `J_b(B) → G(B)` is given
 by the multiplication `B ⊗[R] L → B`. -/
-theorem eq_of_mapValue_productMap_eq {A : CommAlgCat.{u} R} {x y : WithConv (J →ₐ[R] A)}
-    (hxy : ∀ (B : CommAlgCat.{u} R) [Algebra L B] [IsScalarTower R L B] (φ : A →ₐ[R] B),
+theorem eq_of_mapValue_productMap_eq
+    (α : HopfAlgebra.pointsFunctor (R := R) (H := J) ≅
+      twistedCentralizerFunctor.{u, u, max u w} σ b)
+    {A : CommAlgCat.{max u w} R} {x y : WithConv (J →ₐ[R] A)}
+    (hxy : ∀ (B : CommAlgCat.{max u w} R) [Algebra L B] [IsScalarTower R L B] (φ : A →ₐ[R] B),
       mapValue (productMap (AlgHom.id R B) (IsScalarTower.toAlgHom R L B))
           (Subtype.val (p := fun y ↦ y ∈ AlgHom.twistedCentralizerBaseChange σ B b)
             (α.hom.app B (mapValue φ x))) =
@@ -172,7 +175,7 @@ theorem eq_of_mapValue_productMap_eq {A : CommAlgCat.{u} R} {x y : WithConv (J �
             (α.hom.app B (mapValue φ y)))) : x = y := by
   -- Take for `B` the `L`-algebra `A ⊗[R] L`. The composite `A ⊗[R] L → B ⊗[R] L → B` is the
   -- identity, so the image of `x` in `G(B)` is the element of `J_b(A)` that corresponds to `x`.
-  let B : CommAlgCat.{u} R := CommAlgCat.of R (A ⊗[R] L)
+  let B : CommAlgCat.{max u w} R := CommAlgCat.of R (A ⊗[R] L)
   let _ : Algebra L B := Algebra.TensorProduct.rightAlgebra
   have hB : (productMap (AlgHom.id R B) (IsScalarTower.toAlgHom R L B)).comp
       (Algebra.TensorProduct.map (includeLeft : A →ₐ[R] A ⊗[R] L) (AlgHom.id R L)) =
@@ -195,9 +198,11 @@ theorem eq_of_mapValue_productMap_eq {A : CommAlgCat.{u} R} {x y : WithConv (J �
 `J_b → G` over `L`.** Let `Spec K` be an affine monoid. The homomorphisms `Spec K → Spec J` given by
 `f` and `g` are equal if they have the same effect on points with values in `L`-algebras `B`, after
 composition with the homomorphism `J_b(B) → G(B)` given by the multiplication `B ⊗[R] L → B`. -/
-theorem bialgHom_ext_of_mapValue_productMap {K : Type u} [CommRing K] [Bialgebra R K]
-    {f g : J →ₐc[R] K}
-    (hfg : ∀ (B : CommAlgCat.{u} R) [Algebra L B] [IsScalarTower R L B] (z : WithConv (K →ₐ[R] B)),
+theorem bialgHom_ext_of_mapValue_productMap
+    (α : HopfAlgebra.pointsFunctor (R := R) (H := J) ≅
+      twistedCentralizerFunctor.{u, u, max u w} σ b)
+    {K : Type (max u w)} [CommRing K] [Bialgebra R K] {f g : J →ₐc[R] K}
+    (hfg : ∀ (B : CommAlgCat.{max u w} R) [Algebra L B] [IsScalarTower R L B] (z : WithConv (K →ₐ[R] B)),
       mapValue (productMap (AlgHom.id R B) (IsScalarTower.toAlgHom R L B))
           (Subtype.val (p := fun y ↦ y ∈ AlgHom.twistedCentralizerBaseChange σ B b)
             (α.hom.app B (BialgHom.mapDomain f z))) =

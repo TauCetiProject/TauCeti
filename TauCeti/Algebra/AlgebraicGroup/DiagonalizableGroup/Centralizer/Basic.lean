@@ -339,13 +339,10 @@ diagonalizable subgroup. -/
 theorem centralizerHopfIdeal_mapDomainBialgHom_comp_eq_of_injective (f : X →* Y)
     (hf : Function.Injective f) :
     centralizerHopfIdeal ((MonoidAlgebra.mapDomainBialgHom R f).comp π) =
-      centralizerHopfIdeal π := by
+      centralizerHopfIdeal π :=
   -- The restriction of coefficients along `f` is a linear left inverse.
-  refine centralizerHopfIdeal_comp_eq_of_isPure π _ (LinearMap.isPure_of_comp_eq_id
-    (g := MonoidAlgebra.comapDomainLinearMap f hf) (LinearMap.ext fun x ↦ ?_))
-  ext χ
-  rw [LinearMap.comp_apply, MonoidAlgebra.coeff_comapDomainLinearMap]
-  simp [Finsupp.mapDomain_apply_of_injective hf]
+  centralizerHopfIdeal_comp_eq_of_isPure π _ (LinearMap.isPure_of_comp_eq_id
+    (MonoidAlgebra.comapDomainLinearMap_comp_mapDomainBialgHom f hf))
 
 /-- Relabelling the characters by a small model of their group does not change the centralizer. -/
 theorem centralizerHopfIdeal_mapDomainBialgHom_shrink_comp [Small.{y} X] :

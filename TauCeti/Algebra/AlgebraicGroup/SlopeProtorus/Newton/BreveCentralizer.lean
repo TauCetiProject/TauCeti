@@ -29,6 +29,9 @@ cocharacter `l`. Its value at a uniformizer `π` of `E` is the central element `
 * `TauCeti.MaxUnramifiedCompletion.newtonCentralizerHom A b`: the homomorphism `D(A) → J_b(A)`.
 * `TauCeti.MaxUnramifiedCompletion.cocharacterCentralizerHom A b hl`: the homomorphism
   `Aˣ → J_b(A)` given by a cocharacter `l = r ν_b`.
+* `TauCeti.MaxUnramifiedCompletion.newtonCentralizerNatTrans` and
+  `TauCeti.MaxUnramifiedCompletion.cocharacterCentralizerNatTrans`: these homomorphisms as natural
+  transformations of functors of `A`.
 
 ## Main results
 
@@ -307,3 +310,58 @@ end Cocharacter
 end MaxUnramifiedCompletion
 
 end TauCeti
+
+/-! ### The natural transformations to `J_b` -/
+
+namespace TauCeti.MaxUnramifiedCompletion
+
+open CategoryTheory
+open _root_.AlgHom (twistedCentralizerFunctor)
+open SlopeProtorus (character scale)
+
+universe u w
+
+variable {E H : Type u} [Field E] [ValuativeRel E] [TopologicalSpace E]
+  [IsNonarchimedeanLocalField E] [CommSemiring H] [HopfAlgebra E H]
+
+/-- The homomorphisms `D(A) → J_b(A)` given by `ν_b`, as a natural transformation of functors on
+commutative `E`-algebras `A`. -/
+noncomputable def newtonCentralizerNatTrans (b : WithConv (H →ₐ[E] Breve E)) :
+    HopfAlgebra.pointsFunctor (R := E) (H := SlopeProtorus.CoordinateRing E) ⟶
+      twistedCentralizerFunctor.{u, u, w} (frobenius E : Breve E →ₐ[E] Breve E) b where
+  app A := GrpCat.ofHom (newtonCentralizerHom A b)
+  naturality _ _ φ := GrpCat.ext fun z ↦ Subtype.ext <|
+    ((mapValue_map_newtonCentralizerHom b φ.hom z).symm.trans
+      (AlgHom.coe_twistedCentralizerFunctor_map_apply _ b φ (newtonCentralizerHom _ b z)).symm)
+
+/-- The component of `newtonCentralizerNatTrans` at `A` is `newtonCentralizerHom A b`. -/
+@[simp]
+theorem newtonCentralizerNatTrans_app (b : WithConv (H →ₐ[E] Breve E)) (A : CommAlgCat.{w} E) :
+    (newtonCentralizerNatTrans b).app A = GrpCat.ofHom (newtonCentralizerHom A b) := (rfl)
+
+variable {b : WithConv (H →ₐ[E] Breve E)} {r : ℚ}
+  {l : Breve E ⊗[E] H →ₐc[Breve E] LaurentPolynomial (Breve E)}
+  (hl : (character (Breve E) 1).comp l = (scale (Breve E) r).comp (newtonHom b))
+
+/-- The homomorphisms `Aˣ → J_b(A)` given by a cocharacter `l = r ν_b`, as a natural transformation
+of functors on commutative `E`-algebras `A`. -/
+noncomputable def cocharacterCentralizerNatTrans :
+    HopfAlgebra.pointsFunctor (R := E) (H := LaurentPolynomial E) ⟶
+      twistedCentralizerFunctor.{u, u, w} (frobenius E : Breve E →ₐ[E] Breve E) b where
+  app A := GrpCat.ofHom ((cocharacterCentralizerHom A hl).comp
+    (MultiplicativeGroup.pointsMulEquiv (R := E) (A := A)).toMonoidHom)
+  naturality _ B φ := GrpCat.ext fun z ↦ Subtype.ext <|
+    (congrArg (fun u ↦ (cocharacterCentralizerHom B hl u).val)
+      (MultiplicativeGroup.pointsMulEquiv_mapValue φ.hom z)).trans <|
+    ((mapValue_map_cocharacterCentralizerHom hl φ.hom _).symm.trans
+      (AlgHom.coe_twistedCentralizerFunctor_map_apply _ b φ
+        (cocharacterCentralizerHom _ hl _)).symm)
+
+/-- The component of `cocharacterCentralizerNatTrans` at `A` is `cocharacterCentralizerHom A hl`,
+for the identification of the `A`-points of `𝔾ₘ` with `Aˣ`. -/
+@[simp]
+theorem cocharacterCentralizerNatTrans_app (A : CommAlgCat.{w} E) :
+    (cocharacterCentralizerNatTrans hl).app A = GrpCat.ofHom ((cocharacterCentralizerHom A hl).comp
+      (MultiplicativeGroup.pointsMulEquiv (R := E) (A := A)).toMonoidHom) := (rfl)
+
+end TauCeti.MaxUnramifiedCompletion
