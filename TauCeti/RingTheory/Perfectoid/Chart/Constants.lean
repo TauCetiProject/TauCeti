@@ -108,20 +108,8 @@ theorem fixes_roots_iff_map_map_subtype_eq [IsDomain (PreTilt A p)] {f : ℕ}
     exact not_subsingleton _ (Nat.card_eq_one_iff_unique.1 hcard).1
   let _ : Field 𝔽_[A, p, f] := (isField_frobeniusFixedSubring (PreTilt A p) p hf).toField
   have _ : Finite 𝔽_[A, p, f] := finite_frobeniusFixedSubring (PreTilt A p) p f hf
-  -- `τ` fixes `W(𝔽_[A, p, f])` pointwise exactly when it fixes every coefficient.
-  have hfix : (∀ c : 𝕎 𝔽_[A, p, f], WittVector.map τ (WittVector.map 𝔽_[A, p, f].subtype c) =
-      WittVector.map 𝔽_[A, p, f].subtype c) ↔ ∀ x : 𝔽_[A, p, f], τ x = x := by
-    refine ⟨fun H x ↦ ?_, fun H c ↦ ?_⟩
-    · simpa using congrArg (fun w ↦ w.coeff 0) (H (teichmuller p x))
-    · ext n
-      simp [H (c.coeff n)]
-  simp_rw [hfix, hcomm, ← hcard]
-  refine ⟨fun H x ↦ ?_, fun H ζ hζ ↦ ?_⟩
-  · obtain rfl | hx := eq_or_ne x 0
-    · simp [teichmuller_zero]
-    exact H _ ((φ.pow_natCard_sub_one_eq_one_iff_exists_teichmuller _).2 ⟨Units.mk0 x hx, rfl⟩)
-  · obtain ⟨u, rfl⟩ := (φ.pow_natCard_sub_one_eq_one_iff_exists_teichmuller ζ).1 hζ
-    exact H u
+  rw [← hcard]
+  exact 𝔽_[A, p, f].subtype.fixes_roots_iff_map_map_eq τ φ g hcomm
 
 variable [IsAdicComplete (span {(p : A)}) A]
 
