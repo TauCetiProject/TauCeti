@@ -138,8 +138,8 @@ theorem hochschildBarChainsTensorEquiv_rTensor {N : Type u} [AddCommGroup N] [Mo
     | tmul a b v =>
       rw [BalancedTensorProduct.rTensor_tmul, hochschildBarChainsTensorEquiv_tmul,
         hochschildBarChainsTensorEquiv_tmul, LinearMap.rTensor_tmul,
-        LinearMap.restrictScalars_apply, map_smul_left_of_envelopingRight,
-        map_smul_right_of_envelopingRight]
+        LinearMap.restrictScalars_apply, LinearMap.map_smul_left_of_envelopingRightModule,
+        LinearMap.map_smul_right_of_envelopingRightModule]
 
 end Chains
 
@@ -164,32 +164,19 @@ private noncomputable def tensorIsoX :
   BalancedTensorProduct.tensorObjIsoOfLinearEquiv k e e' ≪≫
     (hochschildBarChainsTensorEquiv k A M n).toModuleIso
 
-private theorem tensorIsoX_hom_tmul (x : X) (y : Y) :
-    letI := BalancedTensorProduct.moduleRight k X
-    letI := BalancedTensorProduct.moduleLeft k Y
-    (tensorIsoX e e').hom (BalancedTensorProduct.tmul k (A ⊗[k] Aᵐᵒᵖ) x y) =
-      hochschildBarChainsTensorEquiv k A M n
-        (BalancedTensorProduct.tmul k (A ⊗[k] Aᵐᵒᵖ) (e x) (e' y)) :=
-  congrArg (hochschildBarChainsTensorEquiv k A M n)
-    (BalancedTensorProduct.tensorObjIsoOfLinearEquiv_hom_tmul k e e' x y)
-
 /-- Compatibility of `tensorIsoX` with the differentials. -/
 private theorem tensorHom_comp_tensorIsoX_hom {Y' : ModuleCat.{u} (A ⊗[k] Aᵐᵒᵖ)}
     (e'' : Y' ≃ₗ[A ⊗[k] Aᵐᵒᵖ] hochschildBarChains k A (n + 1)) (d : Y' ⟶ Y)
     (hd : ∀ y, e' (d y) = hochschildBarBoundary k A n (e'' y)) :
     BalancedTensorProduct.tensorHom k (𝟙 X) d ≫ (tensorIsoX e e').hom =
-      (tensorIsoX e e'').hom ≫ ModuleCat.ofHom (hochschildBoundary k A M n) :=
-  BalancedTensorProduct.tensorObj_hom_ext k fun x y ↦ by
-    let := BalancedTensorProduct.moduleRight k X
-    let := BalancedTensorProduct.moduleLeft k Y
-    let := BalancedTensorProduct.moduleLeft k Y'
-    refine (congrArg (tensorIsoX e e').hom
-      (BalancedTensorProduct.tensorHom_tmul k (𝟙 X) d x y)).trans ?_
-    refine (tensorIsoX_hom_tmul e e' _ _).trans ?_
-    refine Eq.trans ?_
-      (congrArg (hochschildBoundary k A M n) (tensorIsoX_hom_tmul e e'' x y)).symm
-    rw [← hochschildBarChainsTensorEquiv_lTensor_hochschildBarBoundary,
-      BalancedTensorProduct.lTensor_tmul, hd, ModuleCat.id_apply]
+      (tensorIsoX e e'').hom ≫ ModuleCat.ofHom (hochschildBoundary k A M n) := by
+  simp only [tensorIsoX, Iso.trans_hom, Category.assoc]
+  rw [BalancedTensorProduct.tensorObjIsoOfLinearEquiv_hom_naturality_assoc k e e'' e e'
+    (f := .id) (f' := hochschildBarBoundary k A n) (fun _ ↦ rfl) hd]
+  refine congrArg (_ ≫ ·) (ModuleCat.hom_ext (LinearMap.ext fun z ↦ ?_))
+  exact (congrArg (hochschildBarChainsTensorEquiv k A M n) (DFunLike.congr_fun
+    (BalancedTensorProduct.lTensor_eq_map (hochschildBarBoundary k A n)) z).symm).trans
+      (hochschildBarChainsTensorEquiv_lTensor_hochschildBarBoundary z)
 
 variable {N : Type u} [AddCommGroup N] [Module k N] [Module A N] [Module Aᵐᵒᵖ N]
   [IsScalarTower k A N] [IsScalarTower k Aᵐᵒᵖ N] [SMulCommClass A Aᵐᵒᵖ N]
@@ -199,18 +186,14 @@ private theorem tensorHom_comp_tensorIsoX_hom_left {X' : ModuleCat.{u} (A ⊗[k]
     (e'' : X' ≃ₗ[(A ⊗[k] Aᵐᵒᵖ)ᵐᵒᵖ] N) (g : X ⟶ X') (f : M →ₗ[(A ⊗[k] Aᵐᵒᵖ)ᵐᵒᵖ] N)
     (hg : ∀ x, e'' (g x) = f (e x)) :
     BalancedTensorProduct.tensorHom k g (𝟙 Y) ≫ (tensorIsoX e'' e').hom =
-      (tensorIsoX e e').hom ≫ ModuleCat.ofHom ((f.restrictScalars k).rTensor (⨂[k]^n A)) :=
-  BalancedTensorProduct.tensorObj_hom_ext k fun x y ↦ by
-    let := BalancedTensorProduct.moduleRight k X
-    let := BalancedTensorProduct.moduleRight k X'
-    let := BalancedTensorProduct.moduleLeft k Y
-    refine (congrArg (tensorIsoX e'' e').hom
-      (BalancedTensorProduct.tensorHom_tmul k g (𝟙 Y) x y)).trans ?_
-    refine (tensorIsoX_hom_tmul e'' e' _ _).trans ?_
-    refine Eq.trans ?_ (congrArg ((f.restrictScalars k).rTensor (⨂[k]^n A))
-      (tensorIsoX_hom_tmul e e' x y)).symm
-    rw [← hochschildBarChainsTensorEquiv_rTensor, BalancedTensorProduct.rTensor_tmul, hg,
-      ModuleCat.id_apply]
+      (tensorIsoX e e').hom ≫ ModuleCat.ofHom ((f.restrictScalars k).rTensor (⨂[k]^n A)) := by
+  simp only [tensorIsoX, Iso.trans_hom, Category.assoc]
+  rw [BalancedTensorProduct.tensorObjIsoOfLinearEquiv_hom_naturality_assoc k e e' e'' e'
+    (f' := .id) hg (fun _ ↦ rfl)]
+  refine congrArg (_ ≫ ·) (ModuleCat.hom_ext (LinearMap.ext fun z ↦ ?_))
+  exact (congrArg (hochschildBarChainsTensorEquiv k A N n) (DFunLike.congr_fun
+    (BalancedTensorProduct.rTensor_eq_map f) z).symm).trans
+      (hochschildBarChainsTensorEquiv_rTensor f z)
 
 end Degree
 

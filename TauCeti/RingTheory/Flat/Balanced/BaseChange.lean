@@ -15,7 +15,7 @@ import TauCeti.LinearAlgebra.TensorProduct.Balanced.ChangeBase
 
 Let `A` be an algebra, not necessarily commutative, over a commutative ring `k`, and let `X` be a
 flat `k`-module. Then `A ⊗[k] X` is a flat left `A`-module
-(`TauCeti.Module.BalancedFlat.tensorProduct`): for a right `A`-module `M` there is an isomorphism
+(`TauCeti.Module.BalancedFlat.baseChange`): for a right `A`-module `M` there is an isomorphism
 `M ⊗_A (A ⊗[k] X) ≅ M ⊗[k] X`, natural in `M`
 (`TauCeti.BalancedTensorProduct.cancelBaseChange`), so `- ⊗_A (A ⊗[k] X)` preserves injections.
 
@@ -59,7 +59,7 @@ private theorem cancelEquiv_rTensor {M N : Type*} [AddCommGroup M] [Module k M] 
 
 /-- **Extension of scalars preserves flatness.** For a flat module `X` over a commutative ring `k`
 and a `k`-algebra `A`, not necessarily commutative, the left `A`-module `A ⊗[k] X` is flat. -/
-instance tensorProduct [Module.Flat k X] : BalancedFlat A (A ⊗[k] X) where
+instance baseChange [Module.Flat k X] : BalancedFlat A (A ⊗[k] X) where
   injective_rTensor_subtype I _ := by
     have h := Module.Flat.rTensor_preserves_injective_linearMap (M := X)
       (I.subtype.restrictScalars k) I.injective_subtype

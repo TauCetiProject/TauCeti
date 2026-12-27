@@ -231,6 +231,28 @@ theorem tensorObjIsoOfLinearEquiv_inv_tmul (e : X ≃ₗ[Aᵐᵒᵖ] M) (e' : Y 
   congr_symm_tmul (moduleRightEquiv R e) (moduleLeftEquiv R e') (fun a m ↦ e.map_smul (op a) m)
     (fun a n ↦ e'.map_smul a n) m n
 
+/-- The identification `tensorObjIsoOfLinearEquiv` is natural in both modules: if `g` and `h`
+correspond to the linear maps `f` and `f'`, then `g ⊗_A h` corresponds to `f ⊗_A f'`. -/
+@[reassoc]
+theorem tensorObjIsoOfLinearEquiv_hom_naturality {X' : ModuleCat.{v} Aᵐᵒᵖ} {Y' : ModuleCat.{v} A}
+    {M' N' : Type v} [AddCommGroup M'] [Module R M'] [Module Aᵐᵒᵖ M'] [IsScalarTower R Aᵐᵒᵖ M']
+    [AddCommGroup N'] [Module R N'] [Module A N'] [IsScalarTower R A N']
+    (e₁ : X ≃ₗ[Aᵐᵒᵖ] M) (e₁' : Y ≃ₗ[A] N) (e₂ : X' ≃ₗ[Aᵐᵒᵖ] M') (e₂' : Y' ≃ₗ[A] N')
+    {g : X ⟶ X'} {h : Y ⟶ Y'} {f : M →ₗ[Aᵐᵒᵖ] M'} {f' : N →ₗ[A] N'}
+    (hg : ∀ x, e₂ (g x) = f (e₁ x)) (hh : ∀ y, e₂' (h y) = f' (e₁' y)) :
+    tensorHom R g h ≫ (tensorObjIsoOfLinearEquiv R e₂ e₂').hom =
+      (tensorObjIsoOfLinearEquiv R e₁ e₁').hom ≫ ModuleCat.ofHom
+        (map (f.restrictScalars R) (f'.restrictScalars R) (fun a m ↦ f.map_smul (op a) m)
+          (fun a n ↦ f'.map_smul a n)) :=
+  tensorObj_hom_ext R fun x y ↦ by
+    let := moduleRight R X
+    let := moduleRight R X'
+    let := moduleLeft R Y
+    let := moduleLeft R Y'
+    rw [ModuleCat.comp_apply, ModuleCat.comp_apply, tensorHom_tmul,
+      tensorObjIsoOfLinearEquiv_hom_tmul, tensorObjIsoOfLinearEquiv_hom_tmul, hg, hh]
+    exact (map_tmul (f.restrictScalars R) (f'.restrictScalars R) _ _ (e₁ x) (e₁' y)).symm
+
 end LinearEquiv
 
 /-- Group homomorphisms out of the underlying abelian group of a balanced tensor product agree if

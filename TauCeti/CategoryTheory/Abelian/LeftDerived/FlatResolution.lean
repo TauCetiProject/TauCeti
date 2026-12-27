@@ -67,27 +67,6 @@ section QuasiIso
 
 variable {K L : ChainComplex B ℕ} (φ : K ⟶ L) [QuasiIso φ]
 
-omit [∀ Y, (T.flip.obj Y).Additive] in
-/-- If `T(X, -)` is exact for the terms `X = P.X p` of a complex `P`, it turns a quasi-isomorphism
-in the second variable into one of total complexes. -/
-private theorem quasiIso_mapBifunctorMap_id_left (P : ChainComplex A ℕ)
-    (hP : ∀ p, (T.obj (P.X p)).PreservesHomology) :
-    QuasiIso (mapBifunctorMap (𝟙 P) φ T (.down ℕ)) := by
-  rw [mapBifunctorMap, ← HomologicalComplex₂.quasiIso_total_map_flip_iff]
-  refine HomologicalComplex₂.quasiIso_total_map_of_rows _ fun p ↦ ?_
-  rw [← HomologicalComplex₂.quasiIso_flipFunctor_map_f_iff,
-    HomologicalComplex₂.quasiIso_flipFunctor_map_flipFunctor_map_f_iff]
-  have := hP p
-  have h : QuasiIso (((T.obj (P.X p)).mapHomologicalComplex (.down ℕ)).map φ) :=
-    quasiIso_map_of_preservesHomology φ _
-  have hφ : (((T.mapBifunctorHomologicalComplex (.down ℕ) (.down ℕ)).map (𝟙 P)).app K ≫
-      ((T.mapBifunctorHomologicalComplex (.down ℕ) (.down ℕ)).obj P).map φ).f p =
-      ((T.obj (P.X p)).mapHomologicalComplex (.down ℕ)).map φ := by
-    ext q
-    simp
-  rw [hφ]
-  exact h
-
 variable [HasProjectiveResolutions A]
   (hT : ∀ X : A, Projective X → (T.obj X).PreservesHomology)
   (hK : ∀ n, (T.flip.obj (K.X n)).PreservesHomology)
@@ -122,6 +101,15 @@ theorem quasiIso_mapHomologicalComplex_map_of_flat (X : A) :
 end QuasiIso
 
 section LeftDerived
+
+/-- An additive functor `F` takes two maps from a projective resolution to a resolution
+`π : K ⟶ Z[0]` which agree after composition with `π` to maps equal on homology. -/
+private theorem homologyMap_map_eq_of_comp_eq (F : B ⥤ D) [F.Additive] {Y Z : B}
+    {Q : ProjectiveResolution Y} {K : ChainComplex B ℕ} (π : K ⟶ (ChainComplex.single₀ B).obj Z)
+    [QuasiIso π] {g h : Q.complex ⟶ K} (hgh : g ≫ π = h ≫ π) (n : ℕ) :
+    homologyMap ((F.mapHomologicalComplex (.down ℕ)).map g) n =
+      homologyMap ((F.mapHomologicalComplex (.down ℕ)).map h) n :=
+  (F.mapHomotopy (ProjectiveResolution.homotopyOfQuasiIso π g h hgh)).homologyMap_eq n
 
 variable [HasProjectiveResolutions A] [HasProjectiveResolutions B]
   (h₁ : ∀ Y : B, Projective Y → (T.flip.obj Y).PreservesHomology)
@@ -167,13 +155,10 @@ theorem leftDerivedObjIsoOfFlatResolution_hom_naturality_right
         homologyMap (((T.obj X).mapHomologicalComplex _).map φ) n := by
   let Q := projectiveResolution Y
   let Q' := projectiveResolution Y'
-  -- The two maps `Q ⟶ K'` lift `g`, so they are homotopic.
-  have h : homologyMap (((T.obj X).mapHomologicalComplex (.down ℕ)).map
-        (Q.lift g Q' ≫ Q'.liftOfQuasiIso (𝟙 Y') π')) n =
-      homologyMap (((T.obj X).mapHomologicalComplex (.down ℕ)).map
-        (Q.liftOfQuasiIso (𝟙 Y) π ≫ φ)) n :=
-    ((T.obj X).mapHomotopy (ProjectiveResolution.homotopyOfQuasiIso π' _ _
-      (by simp [hφ]))).homologyMap_eq n
+  -- The two maps `Q ⟶ K'` lift `g`.
+  have h := homologyMap_map_eq_of_comp_eq (T.obj X) π'
+    (g := Q.lift g Q' ≫ Q'.liftOfQuasiIso (𝟙 Y') π') (h := Q.liftOfQuasiIso (𝟙 Y) π ≫ φ)
+    (by simp [hφ]) n
   simp only [Functor.map_comp, homologyMap_comp] at h
   simp only [leftDerivedObjIsoOfFlatResolution, Iso.trans_hom, isoOfQuasiIsoAt_hom, Category.assoc]
   rw [ProjectiveResolution.isoLeftDerivedObj_hom_naturality_assoc g Q Q' (Q.lift g Q')
@@ -187,11 +172,8 @@ theorem leftDerivedObjIsoOfFlatResolution_hom (Q : ProjectiveResolution Y) (φ :
       (Q.isoLeftDerivedObj (T.obj X) n).hom ≫
         homologyMap (((T.obj X).mapHomologicalComplex _).map φ) n := by
   let Q' := projectiveResolution Y
-  have h : homologyMap (((T.obj X).mapHomologicalComplex (.down ℕ)).map
-        (Q'.lift (𝟙 Y) Q ≫ φ)) n =
-      homologyMap (((T.obj X).mapHomologicalComplex (.down ℕ)).map (Q'.liftOfQuasiIso (𝟙 Y) π)) n :=
-    ((T.obj X).mapHomotopy (ProjectiveResolution.homotopyOfQuasiIso π _ _
-      (by simp [hφ]))).homologyMap_eq n
+  have h := homologyMap_map_eq_of_comp_eq (T.obj X) π (g := Q'.lift (𝟙 Y) Q ≫ φ)
+    (h := Q'.liftOfQuasiIso (𝟙 Y) π) (by simp [hφ]) n
   have h' := ProjectiveResolution.isoLeftDerivedObj_hom_naturality (𝟙 Y) Q' Q (Q'.lift (𝟙 Y) Q)
     (ProjectiveResolution.lift_commutes_zero _ _ _) (T.obj X) n
   rw [Functor.map_id, Category.id_comp, Functor.comp_map, homologyFunctor_map] at h'

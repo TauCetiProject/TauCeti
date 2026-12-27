@@ -162,13 +162,15 @@ variable (f : M →ₗ[(A ⊗[k] Aᵐᵒᵖ)ᵐᵒᵖ] N)
 
 /-- A linear map of right modules over the enveloping algebra commutes with the left action
 of `A`. -/
-theorem map_smul_left_of_envelopingRight (a : A) (m : M) : f (a • m) = a • f m := by
+theorem _root_.LinearMap.map_smul_left_of_envelopingRightModule (a : A) (m : M) :
+    f (a • m) = a • f m := by
   have h := f.map_smul (op (1 ⊗ₜ[k] op a)) m
   simpa only [envelopingRightModule_op_tmul_smul, unop_op, op_one, one_smul] using h
 
 /-- A linear map of right modules over the enveloping algebra commutes with the right action
 of `A`. -/
-theorem map_smul_right_of_envelopingRight (a : A) (m : M) : f (op a • m) = op a • f m := by
+theorem _root_.LinearMap.map_smul_right_of_envelopingRightModule (a : A) (m : M) :
+    f (op a • m) = op a • f m := by
   have h := f.map_smul (op (a ⊗ₜ[k] 1)) m
   simpa only [envelopingRightModule_op_tmul_smul, unop_one, one_smul] using h
 

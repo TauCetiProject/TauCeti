@@ -194,16 +194,13 @@ private theorem tensorHom_comp_balancedTensorEnvelopingEquiv
       ((BalancedTensorProduct.tensorObjIsoOfLinearEquiv k e e'').hom ≫
         ModuleCat.ofHom (hochschildBarChainsTensorEquiv k A M 0).toLinearMap) ≫
           ModuleCat.ofHom ((bimoduleCommutator k A M).mkQ ∘ₗ
-            (hochschildChainsZeroEquiv k A M).toLinearMap) :=
-  BalancedTensorProduct.tensorObj_hom_ext k fun x y ↦ by
-    let := BalancedTensorProduct.moduleRight k X
-    let := BalancedTensorProduct.moduleLeft k Y
-    let := BalancedTensorProduct.moduleLeft k Y'
-    simp only [ConcreteCategory.comp_apply]
-    rw [BalancedTensorProduct.tensorHom_tmul,
-      BalancedTensorProduct.tensorObjIsoOfLinearEquiv_hom_tmul,
-      BalancedTensorProduct.tensorObjIsoOfLinearEquiv_hom_tmul, hg]
-    exact balancedTensorEnvelopingEquiv_tmul_hochschildBarAugmentation (e x) (e'' y)
+            (hochschildChainsZeroEquiv k A M).toLinearMap) := by
+  rw [BalancedTensorProduct.tensorObjIsoOfLinearEquiv_hom_naturality_assoc k e e'' e e'
+    (f := .id) (f' := hochschildBarAugmentation k A) (fun _ ↦ rfl) hg, Category.assoc]
+  refine congrArg (_ ≫ ·) (ModuleCat.hom_ext (BalancedTensorProduct.hom_ext fun m x ↦ ?_))
+  exact (congrArg (balancedTensorEnvelopingEquiv k A M)
+    (BalancedTensorProduct.map_tmul _ _ _ _ m x)).trans
+      (balancedTensorEnvelopingEquiv_tmul_hochschildBarAugmentation m x)
 
 end DegreeZero
 
