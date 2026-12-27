@@ -18,12 +18,12 @@ import TauCeti.Topology.Algebra.Nonarchimedean.LinearTopology
 
 Let `F` be the coordinate algebra of the `ι`-tuples of Laurent series
 (`TauCeti.LaurentCoordinateAlgebra`), a completion of the polynomial algebra in the coordinates
-`q_(i,j)`, and let `A` be a complete algebra, not necessarily commutative, whose topology is defined
-by left ideals. Given elements `x (i,j)` of `A` which tend to zero as `j → -∞`, we would like to
-substitute `x (i,j)` for `q_(i,j)`. If the `x (i,j)` do not commute, there is no homomorphism
-`F → A` with these values, and the products of the `x (i,j)` in an arbitrary order do not extend to
-`F`: a product is certainly small if its _rightmost_ factor is small, since left ideals absorb
-multiplication from the left, but it need not be small if only another factor is.
+`q_(i,j)`, and let `A` be a complete Hausdorff algebra, not necessarily commutative, whose topology
+is defined by left ideals. Given elements `x (i,j)` of `A` which tend to zero as `j → -∞`, uniformly
+in `i`, we would like to substitute `x (i,j)` for `q_(i,j)`. If the `x (i,j)` do not commute, there
+is no homomorphism `F → A` with these values, and the products of the `x (i,j)` in an arbitrary
+order do not extend to `F`: a product is certainly small if its _rightmost_ factor is small, since
+left ideals absorb multiplication from the left, but it need not be small if only another factor is.
 
 This file constructs the continuous linear map `F → A` which sends a monomial in the `q_(i,j)` to
 the product of the corresponding `x (i,j)`, in the order in which `j` decreases from left to right
@@ -107,7 +107,8 @@ theorem orderedFactors_single (p : ι × ℤ) (n : ℕ) :
       Multiset.nsmul_singleton]
 
 /-- The product of the elements `x (i, j)` over the factors of a monomial, in the order of
-decreasing `j` from left to right: the standard monomial for this order of the indices. -/
+decreasing `j` from left to right, and of increasing `i` where `j` is constant: the standard
+monomial for this order of the indices. -/
 def orderedProd [Monoid A] (x : ι × ℤ → A) (m : ι × ℤ →₀ ℕ) : A :=
   standardMonomial (x ∘ indexEquiv.symm) (m.mapDomain indexEquiv)
 
@@ -192,9 +193,10 @@ private theorem exists_nat_forall_orderedLiftPoly_mem {x : ι × ℤ → A}
 variable [IsUniformAddGroup A] [CompleteSpace A] [T2Space A]
 
 /-- **The ordered substitution.** Let `A` be a complete Hausdorff algebra whose topology is defined
-by left ideals, and `x (i,j)` elements of `A` which tend to zero as `j → -∞`. This is the continuous
-linear map from the coordinate algebra to `A` which sends every monomial in the coordinates
-`q_(i,j)` to the product of the `x (i,j)` in the order of decreasing `j` from left to right. -/
+by left ideals, and `x (i,j)` elements of `A` which tend to zero as `j → -∞`, uniformly in `i`. This
+is the continuous linear map from the coordinate algebra to `A` which sends every monomial in the
+coordinates `q_(i,j)` to the product of the `x (i,j)` in the order of decreasing `j` from left to
+right, and of increasing `i` where `j` is constant. -/
 def orderedLift (x : ι × ℤ → A) (hx : Tendsto x (comap Prod.snd atBot) (𝓝 0)) :
     LaurentCoordinateAlgebra ι k →L[k] A :=
   haveI := IsLinearTopology.continuousConstSMul_of_isScalarTower k A A
@@ -244,8 +246,8 @@ theorem orderedLift_mem {U : Submodule A A} (hUc : IsClosed (U : Set A)) {N : �
   exact orderedLiftPoly_mem hU hg
 
 /-- **The ordered substitution lifts homomorphisms.** Let `π : A → B` be a continuous homomorphism
-and `c` a continuous homomorphism from the coordinate algebra to `B`. If `x (i,j)` lifts
-`c q_(i,j)`, then the ordered substitution lifts `c`. -/
+to a Hausdorff algebra, and `c` a continuous homomorphism from the coordinate algebra to `B`. If
+`x (i,j)` lifts `c q_(i,j)`, then the ordered substitution lifts `c`. -/
 theorem map_orderedLift {B : Type*} [Semiring B] [Algebra k B] [TopologicalSpace B] [T2Space B]
     (π : A →ₐ[k] B) (hπ : Continuous π) (c : LaurentCoordinateAlgebra ι k →ₐ[k] B)
     (hc : Continuous c) (hxc : ∀ p, π (x p) = c (coord p.1 p.2))

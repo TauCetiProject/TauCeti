@@ -12,12 +12,13 @@ import TauCeti.Order.Filter.AtTopBot.Group
 /-!
 # Derivations with coefficients in the continuous differentials
 
-Let `B` be a complete algebra, not necessarily commutative, whose topology is defined by left
-ideals, and let `c : F → Z(B)` be a continuous homomorphism from the coordinate algebra of the
+Let `B` be a complete Hausdorff algebra, not necessarily commutative, whose topology is defined by
+left ideals, and let `c : F → Z(B)` be a continuous homomorphism from the coordinate algebra of the
 `ι`-tuples of Laurent series (`TauCeti.LaurentCoordinateAlgebra`) to the center of `B`. Let
-`δ (i,j)` be continuous derivations of `B` which tend to zero as `j → -∞`, locally uniformly: for
-every `b`, the values `δ (i,j) b'` tend to zero as `j → -∞` and `b' → b`. This file attaches to a
-continuous differential `ξ = ∑ f_(i,j) dq_(i,j)` of the coordinate algebra the derivation
+`δ (i,j)` be continuous derivations of `B` which tend to zero as `j → -∞`, uniformly in `i` and
+locally uniformly on `B`: for every `b`, the values `δ (i,j) b'` tend to zero as `j → -∞` and
+`b' → b`, uniformly in `i`. This file attaches to a continuous differential `ξ = ∑ f_(i,j) dq_(i,j)`
+of the coordinate algebra the derivation
 
 `D_ξ (b) = ∑ c (f_(i,j)) * δ (i,j) b`
 
@@ -134,9 +135,10 @@ private theorem toEnd_mem (ξ : CompletedDifferential ι k) :
   simp only [mem_derivationLieAlgebra.1 (δ p).val.property a b, mul_add, ← mul_assoc, ← hac,
     Function.comp_apply, AddMonoidHom.coe_mulRight, AddMonoidHom.coe_mulLeft]
 
-/-- **The derivation attached to a continuous differential.** Let `c` be a continuous homomorphism
-from the coordinate algebra to the center of `B`, and let `δ (i,j)` be continuous derivations of `B`
-which tend to zero as `j → -∞`, locally uniformly on `B`. The differential `∑ f_(i,j) dq_(i,j)` is
+/-- **The derivation attached to a continuous differential.** Let `B` be a complete Hausdorff
+algebra whose topology is defined by left ideals, `c` a continuous homomorphism from the coordinate
+algebra to the center of `B`, and `δ (i,j)` continuous derivations of `B` which tend to zero as
+`j → -∞`, uniformly in `i` and locally uniformly on `B`. The differential `∑ f_(i,j) dq_(i,j)` is
 sent to the continuous derivation `b ↦ ∑ c (f_(i,j)) * δ (i,j) b`. -/
 def toDerivation : CompletedDifferential ι k →ₛₗ[(c : LaurentCoordinateAlgebra ι k →+*
     Subalgebra.center k B)] continuousDerivationLieAlgebra k B where

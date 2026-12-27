@@ -99,7 +99,7 @@ the character of this algebra attached to that oper.
 * `TauCeti.LaurentCoordinateAlgebra.lift`: the continuous homomorphism to a complete linearly
   topologized algebra with prescribed values on the coordinates.
 * `TauCeti.LaurentCoordinateAlgebra.extendLinear`: the continuous extension of a linear map from the
-  polynomials in the coordinates to a complete module.
+  polynomials in the coordinates to a complete Hausdorff module.
 
 ## Main results
 
@@ -682,7 +682,7 @@ theorem hasBasis_nhds_zero :
       fun N ↦ {x | proj N x = 0} :=
   (isRingTowerLimit_proj ι k).hasBasis_nhds_zero isUniformInducing_proj.isInducing
 
-/-- The coordinates `q_(i,j)` tend to zero as `j → -∞`. -/
+/-- The coordinates `q_(i,j)` tend to zero as `j → -∞`, uniformly in `i`. -/
 theorem tendsto_coord :
     Tendsto (fun p : ι × ℤ ↦ coord (k := k) p.1 p.2) (comap Prod.snd atBot) (𝓝 0) :=
   ((atBot_basis_Iio_neg_natCast.comap _).tendsto_iff hasBasis_nhds_zero).2 fun N _ ↦
@@ -956,8 +956,8 @@ theorem extendLinear_ofMvPolynomial {φ : MvPolynomial (ι × ℤ) k →ₗ[k] M
 
 end ExtendLinear
 
-/-- Two continuous linear maps out of the coordinate algebra are equal if they agree on the
-monomials in the coordinates. -/
+/-- Two continuous linear maps from the coordinate algebra to a Hausdorff module are equal if they
+agree on the monomials in the coordinates. -/
 theorem linearMap_ext_of_continuous {M : Type*} [AddCommMonoid M] [Module k M] [TopologicalSpace M]
     [T2Space M] {φ ψ : LaurentCoordinateAlgebra ι k →ₗ[k] M} (hφ : Continuous φ)
     (hψ : Continuous ψ)

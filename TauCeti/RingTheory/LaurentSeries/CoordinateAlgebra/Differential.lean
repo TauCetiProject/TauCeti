@@ -41,8 +41,8 @@ derivatives, which are computed in the stages.
 
 **Maps out of `Ω_cont`.** Let `σ` be a ring homomorphism from `A` to a ring `S`, and `M` a complete
 Hausdorff linearly topologized `S`-module, on which `σ f` is uniformly small when `f` is. Then
-elements `m (i,j)` of `M` which tend to zero as `j → -∞` define a continuous semilinear map
-`∑ f_(i,j) dq_(i,j) ↦ ∑ σ (f_(i,j)) • m (i,j)`
+elements `m (i,j)` of `M` which tend to zero as `j → -∞`, uniformly in `i`, define a continuous
+semilinear map `∑ f_(i,j) dq_(i,j) ↦ ∑ σ (f_(i,j)) • m (i,j)`
 (`TauCeti.LaurentCoordinateAlgebra.CompletedDifferential.lift`), the only continuous one with
 `dq_(i,j) ↦ m (i,j)`. The ring `S` need not be commutative. The hypothesis on `σ` holds for a
 continuous homomorphism from `A` to the center of an algebra `M = S` whose topology is defined by
@@ -314,8 +314,8 @@ variable [T2Space M]
 
 /-- **Semilinear maps out of the continuous differentials.** Let `σ : A → S` be a ring homomorphism
 and `M` a complete Hausdorff linearly topologized `S`-module, on which `σ f` is uniformly small when
-`f` is small. Elements `m (i,j)` of `M` which tend to zero as `j → -∞` define the semilinear map
-`∑ f_(i,j) dq_(i,j) ↦ ∑ σ (f_(i,j)) • m (i,j)`. -/
+`f` is small. Elements `m (i,j)` of `M` which tend to zero as `j → -∞`, uniformly in `i`, define the
+semilinear map `∑ f_(i,j) dq_(i,j) ↦ ∑ σ (f_(i,j)) • m (i,j)`. -/
 def lift (σ : 𝒜 →+* S)
     (hσ : ∀ U ∈ 𝓝 (0 : M), ∃ N : ℕ, ∀ f : 𝒜, proj N f = 0 → ∀ x : M, σ f • x ∈ U)
     (m : ι × ℤ → M) (hm : Tendsto m (comap Prod.snd atBot) (𝓝 0)) : Ω →ₛₗ[σ] M where
@@ -534,8 +534,8 @@ theorem hasSum_coeff_smul_d_coord (ξ : Ω) :
   · have : proj N (coeff p ξ) = 0 := by_contra fun h ↦ hps (hs (by simpa using ⟨hp, h⟩))
     simp [this]
 
-/-- A continuous semilinear map out of the continuous differentials is determined by its values on
-the differentials of the coordinates. -/
+/-- A continuous semilinear map from the continuous differentials to a Hausdorff module is
+determined by its values on the differentials of the coordinates. -/
 theorem linearMap_ext_of_continuous {S M : Type*} [Semiring S] [AddCommMonoid M] [Module S M]
     [TopologicalSpace M] [T2Space M] {σ : 𝒜 →+* S} {φ ψ : Ω →ₛₗ[σ] M} (hφ : Continuous φ)
     (hψ : Continuous ψ) (h : ∀ i j, φ (d ι k (coord i j)) = ψ (d ι k (coord i j))) : φ = ψ := by
@@ -626,8 +626,9 @@ variable [UniformSpace B] [IsUniformAddGroup B] [IsLinearTopology B B] [Complete
   [T2Space B]
   (c : LaurentCoordinateAlgebra ι k →ₐ[k] Subalgebra.center k B) (hc : Continuous c)
 
-/-- **Series with central coefficients.** For a continuous homomorphism `c` from the coordinate
-algebra to the center of `B` and elements `m (i,j)` of `B` which tend to zero as `j → -∞`, the
+/-- **Series with central coefficients.** Let `B` be a complete Hausdorff algebra whose topology is
+defined by left ideals. For a continuous homomorphism `c` from the coordinate algebra to the center
+of `B` and elements `m (i,j)` of `B` which tend to zero as `j → -∞`, uniformly in `i`, this is the
 semilinear map `∑ f_(i,j) dq_(i,j) ↦ ∑ c (f_(i,j)) * m (i,j)`. -/
 def centerLift (m : ι × ℤ → B) (hm : Tendsto m (comap Prod.snd atBot) (𝓝 0)) :
     Ω →ₛₗ[((Subalgebra.center k B).val.comp c : LaurentCoordinateAlgebra ι k →+* B)] B :=

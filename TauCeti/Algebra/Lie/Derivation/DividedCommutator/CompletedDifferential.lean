@@ -20,11 +20,12 @@ derivations depends only on `z` (`AlgHom.centerToOuterDerivation`). By the unive
 Kähler differentials this gives a map on finite sums `∑ f dz`
 (`AlgHom.cotangentToOuterDerivation`).
 
-This file extends the map to infinite sums. We suppose that `B` is complete and its topology is
-defined by left ideals, and that a chart of the center is given: a continuous homomorphism
+This file extends the map to infinite sums. We suppose that `B` is complete and Hausdorff with a
+topology defined by left ideals, and that a chart of the center is given: a continuous homomorphism
 `c : F → Z(B)` from the coordinate algebra of the `ι`-tuples of Laurent series, that is, central
-elements `c q_(i,j)` which tend to zero as `j → -∞`. Choose lifts `x (i,j)` of these elements to `A`
-which also tend to zero. Then for a continuous differential `ξ = ∑ f_(i,j) dq_(i,j)` of `F`
+elements `c q_(i,j)` which tend to zero as `j → -∞`, uniformly in `i`. Choose lifts `x (i,j)` of
+these elements to `A` which also tend to zero as `j → -∞`, uniformly in `i`. Then for a continuous
+differential `ξ = ∑ f_(i,j) dq_(i,j)` of `F`
 
 `D_ξ (b) = ∑ c (f_(i,j)) * δ_(x (i,j)) b`
 
@@ -109,9 +110,9 @@ variable {x : ι × ℤ → (Subalgebra.center k B).comap π}
 
 /-- **The derivation of `B` attached to a continuous differential**, for a deformation `π : A → B`
 with parameter `h`, a chart `c` of the center of `B` and elements `x (i,j)` of `A` which tend to
-zero as `j → -∞`. It sends `∑ f_(i,j) dq_(i,j)` to the derivation `∑ c (f_(i,j)) * δ_(x (i,j))`,
-where `δ_x` is given by divided commutators with `x`. The elements `x (i,j)` are meant to be lifts
-of `c q_(i,j)`. -/
+zero as `j → -∞`, uniformly in `i`. It sends `∑ f_(i,j) dq_(i,j)` to the derivation
+`∑ c (f_(i,j)) * δ_(x (i,j))`, where `δ_x` is given by divided commutators with `x`. The elements
+`x (i,j)` are meant to be lifts of `c q_(i,j)`. -/
 noncomputable def completedDifferentialToDerivation :
     CompletedDifferential ι k →ₛₗ[(c : LaurentCoordinateAlgebra ι k →+* Subalgebra.center k B)]
       continuousDerivationLieAlgebra k B :=
@@ -142,9 +143,9 @@ theorem completedDifferentialToDerivation_d_coord (i : ι) (j : ℤ) :
     D hx (d ι k (coord i j)) = δc (x (i, j)) := by
   rw [completedDifferentialToDerivation, toDerivation_d_coord]
 
-/-- **Change of the lifts.** If `y (i,j) = x (i,j) + h * b (i,j)`, then the derivations attached to
-`∑ f_(i,j) dq_(i,j)` by the two choices differ by the inner derivation of the convergent sum
-`∑ c (f_(i,j)) * π (b (i,j))`. -/
+/-- **Change of the lifts.** Let `x (i,j)` and `y (i,j)` tend to zero as `j → -∞`, uniformly in `i`.
+If `y (i,j) = x (i,j) + h * b (i,j)`, then the derivations attached to `∑ f_(i,j) dq_(i,j)` by the
+two choices differ by the inner derivation of the convergent sum `∑ c (f_(i,j)) * π (b (i,j))`. -/
 theorem exists_completedDifferentialToDerivation_eq_add
     {y : ι × ℤ → (Subalgebra.center k B).comap π} (hy : Tendsto y (comap Prod.snd atBot) (𝓝 0))
     {b : ι × ℤ → A} (hb : ∀ p, (y p : A) = x p + h * b p) (ξ : CompletedDifferential ι k) :
@@ -177,7 +178,7 @@ theorem exists_completedDifferentialToDerivation_eq_add
 /-- **The map `θ` from continuous differentials of the center to outer derivations**, for a
 deformation `π : A → B` with parameter `h` and a chart `c` of the center of `B`: the class of the
 derivation `∑ c (f_(i,j)) * δ_(x (i,j))` attached to `∑ f_(i,j) dq_(i,j)` by lifts `x (i,j)` of
-`c q_(i,j)` which tend to zero as `j → -∞`. It does not depend on the lifts
+`c q_(i,j)` which tend to zero as `j → -∞`, uniformly in `i`. It does not depend on the lifts
 (`AlgHom.completedDifferentialToOuterDerivation_eq`). The construction itself does not use that the
 `x (i,j)` lift `c q_(i,j)`; the statements which need it, on the anchor and on exact differentials,
 have it as a hypothesis. -/
@@ -209,7 +210,7 @@ theorem continuous_completedDifferentialToOuterDerivation : Continuous (θ hx) :
     (continuous_completedDifferentialToDerivation π h hcentral hregular hkernel hopen hind c hc hx)
 
 /-- **The map `θ` does not depend on the lifts**: two families of lifts of the same central
-elements, both tending to zero, define the same map. -/
+elements, both tending to zero as `j → -∞`, uniformly in `i`, define the same map. -/
 theorem completedDifferentialToOuterDerivation_eq {y : ι × ℤ → (Subalgebra.center k B).comap π}
     (hy : Tendsto y (comap Prod.snd atBot) (𝓝 0)) (hxy : ∀ p, π (x p) = π (y p)) :
     θ hx = θ hy := by
@@ -303,10 +304,10 @@ private theorem map_orderedLift_eq_center [LinearOrder ι] (z : LaurentCoordinat
 
 include hxc in
 /-- **The representative of an exact differential.** Let `A` be complete and Hausdorff with a
-topology defined by left ideals, and let `w` be the value at `z` of the ordered substitution
-`q_(i,j) ↦ x (i,j)`, which is a lift of `c z`. Then the derivation attached to `dz` is given by
-divided commutators with `w`. This is an identity of derivations, not only of classes modulo inner
-derivations. -/
+topology defined by left ideals, let `x (i,j)` be lifts of `c q_(i,j)`, and let `w` be the value at
+`z` of the ordered substitution `q_(i,j) ↦ x (i,j)`, which is a lift of `c z`. Then the derivation
+attached to `dz` is given by divided commutators with `w`. This is an identity of derivations, not
+only of classes modulo inner derivations. -/
 theorem completedDifferentialToDerivation_d [LinearOrder ι] (z : LaurentCoordinateAlgebra ι k)
     {w : (Subalgebra.center k B).comap π}
     (hw : (w : A) = orderedLift (fun p ↦ (x p : A))
@@ -353,8 +354,8 @@ theorem completedDifferentialToDerivation_d [LinearOrder ι] (z : LaurentCoordin
 include hxc in
 /-- **The value of `θ` at an exact differential** `dz` is the outer derivation attached to the
 central element `c z`: the class of the derivation given by divided commutators with any lift of
-`c z`. Here `A` is complete and Hausdorff with a topology defined by left ideals; the proof uses the
-ordered substitution of the lifts `x (i,j)`. -/
+`c z`. Here `A` is complete and Hausdorff with a topology defined by left ideals, and the `x (i,j)`
+are lifts of `c q_(i,j)`; the proof uses their ordered substitution. -/
 theorem completedDifferentialToOuterDerivation_d (z : LaurentCoordinateAlgebra ι k) :
     θ hx (d ι k z) = centerToOuterDerivation π h hopen.surjective hcentral hregular hkernel
       (continuous_centerDividedDerivation π h hcentral hregular hkernel hopen.isQuotientMap hind)
