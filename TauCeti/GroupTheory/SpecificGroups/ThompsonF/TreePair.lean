@@ -693,17 +693,12 @@ private theorem Represents.map {f g φ ψ : ℝ → ℝ} {L M : List (ℝ × ℝ
     field_simp
     ring
 
-private theorem ofTreePair_eq_of_represents {p : TreePair} {f : ThompsonF}
-    (h : Represents (f : ℝ ≃o ℝ) p.dom.dyadicIntervals p.cod.dyadicIntervals) :
-    ofTreePair p = f :=
-  ofTreePair_eq_iff.2 h
-
 /-- The shift of the element given by `(S, T)` is given by `(U △ S, U △ T)`, for every tree `U`. -/
 theorem shift_ofTreePair (U : BinaryTree Unit) {S T : BinaryTree Unit}
     (h : S.numLeaves = T.numLeaves) :
     shift (ofTreePair ⟨S, T, h⟩) = ofTreePair ⟨U △ S, U △ T, by simp [numLeaves, h]⟩ := by
   symm
-  refine ofTreePair_eq_of_represents ?_
+  refine ofTreePair_eq_iff.2 (?_ : Represents _ _ _)
   rw [dyadicIntervals_node_eq_map, dyadicIntervals_node_eq_map]
   refine ((represents_id _).map (fun _ ↦ mem_Icc_of_mem_dyadicIntervals) (a := 0) (m := 1)
     (b := 0) (n := 1) ?_ ?_ ?_).append
@@ -732,7 +727,7 @@ theorem ofTreePair_eq_x_zero (A B C : BinaryTree Unit) :
       (x 0 : ℝ ≃o ℝ) (((t + 1) / 2 + 1) / 2) = (t + 1) / 2 := by
     rw [x_apply_eq_two_mul_sub_one 0 ⟨by norm_num; linarith [ht.1], by linarith [ht.2]⟩]
     ring
-  refine ofTreePair_eq_of_represents ?_
+  refine ofTreePair_eq_iff.2 (?_ : Represents _ _ _)
   simp only [dyadicIntervals_node_eq_map, List.map_append, List.map_map, Prod.map_comp_map,
     List.append_assoc]
   refine ((represents_id _).map (fun _ ↦ mem_Icc_of_mem_dyadicIntervals) (a := 0) (m := 1)

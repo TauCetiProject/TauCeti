@@ -89,6 +89,11 @@ theorem length_leftPathLengths (T : BinaryTree α) : T.leftPathLengths.length = 
   | nil => simp [numLeaves]
   | node v l r ihl ihr => simp [numLeaves, ihl, ihr]
 
+/-- The list of left path lengths is not empty, since every tree has a leaf. -/
+@[simp]
+theorem leftPathLengths_ne_nil (T : BinaryTree α) : T.leftPathLengths ≠ [] :=
+  List.ne_nil_of_length_pos (T.length_leftPathLengths ▸ T.numLeaves_pos)
+
 /-- The *exponents* of the leaves of a binary tree, from left to right. The exponent of a leaf is
 the length of the longest path of left edges that goes up from the leaf without reaching the right
 spine, the path from the root through right children. The last leaf, on the right spine, has
@@ -113,15 +118,17 @@ theorem length_leafExponents (T : BinaryTree α) : T.leafExponents.length = T.nu
   | nil => simp [numLeaves]
   | node v l r _ ihr => simp [numLeaves, ihr]
 
+/-- The list of exponents is not empty, since every tree has a leaf. -/
+@[simp]
+theorem leafExponents_ne_nil (T : BinaryTree α) : T.leafExponents ≠ [] :=
+  List.ne_nil_of_length_pos (T.length_leafExponents ▸ T.numLeaves_pos)
+
 /-- Moving the left subtree of a left child to the root, as in `(A △ B) △ C ↦ A △ (B △ C)`, lowers
 the exponent of the first leaf by one and keeps the other exponents. -/
 theorem leafExponents_node_node (u v : α) (A B C : BinaryTree α) :
     (node u (node v A B) C).leafExponents =
       (node v A (node u B C)).leafExponents.modifyHead (· + 1) := by
-  rcases hA : A.leftPathLengths with _ | ⟨a, L⟩
-  · have := congrArg List.length hA
-    simp only [length_leftPathLengths, List.length_nil] at this
-    exact absurd this (Nat.pos_iff_ne_zero.1 A.numLeaves_pos)
-  · simp [hA]
+  obtain ⟨a, L, hA⟩ := List.exists_cons_of_ne_nil A.leftPathLengths_ne_nil
+  simp [hA]
 
 end BinaryTree

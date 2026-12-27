@@ -98,8 +98,7 @@ theorem ofTreePair_rightVine (T : BinaryTree Unit) {n : ℕ}
         simp only [numLeaves] at h ⊢; omega
       rw [← ofTreePair_mul_ofTreePair (by simp [numLeaves, Nat.add_assoc]) h',
         ofTreePair_eq_x_zero, ihA (B △ C) h' (by simp only [← hN, numLeaves]; omega),
-        leafExponents_node_node, prod_mapIdx_modifyHead]
-      exact List.ne_nil_of_length_pos (by rw [length_leafExponents]; exact numLeaves_pos _)
+        leafExponents_node_node, prod_mapIdx_modifyHead (leafExponents_ne_nil _)]
 
 /-- The element of `F` given by a tree pair `(S, T)` is
 `x 0 ^ b₀ * ⋯ * x n ^ bₙ * (x 0 ^ a₀ * ⋯ * x n ^ aₙ)⁻¹`, where `a₀, …, aₙ` and `b₀, …, bₙ` are the
