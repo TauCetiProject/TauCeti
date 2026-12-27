@@ -49,7 +49,10 @@ For tuples it satisfies, for `B` invariant, writing `ω'` for the pairing built 
 * `ω` is nondegenerate on `V^{2g}` when `B` is
   (`Representation.nondegenerate_orientableCupPairing`): reading off the coefficients of the
   values at `a_i` and `b_i` one handle at a time, a tuple pairing to zero with everything
-  vanishes.
+  vanishes;
+* a handle along which `b_(g+1)` acts trivially, and on which both tuples vanish at `b_(g+1)`,
+  contributes nothing (`Representation.orientableCupPairing_comp_castSucc`): the pairing on
+  `S⁺(g + 1, 0)` is then the pairing on `S⁺(g, 0)` of the restricted tuples.
 
 On cocycles of `π` the Fox map of the relator vanishes, so the restricted pairing
 (`Representation.orientableCocyclesPairing`) satisfies `ω(f', f) = -ω'(f, f')`, is skew-symmetric
@@ -71,6 +74,8 @@ to a bilinear form `Representation.orientableH1Pairing` on `H¹(π, V)`, nondege
 ## Main results
 
 * `Representation.nondegenerate_orientableCupPairing`: the pairing on tuples is nondegenerate.
+* `Representation.orientableCupPairing_comp_castSucc`: the pairing is unchanged by adding a
+  handle whose second generator acts trivially and carries no values.
 * `Representation.forall_orientableCocyclesPairing_eq_zero_iff`: the radical of the pairing on
   cocycles is the space of coboundaries.
 * `Representation.nondegenerate_orientableH1Pairing`: **Poincaré duality in degree one**, the
@@ -363,6 +368,68 @@ private theorem orientableCupPairing_single_b (v : OrientableGenerator g 0 → V
   rw [orientableCupPairing_apply', Finset.sum_eq_single i (fun j _ hj ↦ by simp [hj])
     (by simp)]
   simp
+
+/-! ### Adding a handle along a trivial generator -/
+
+/-- The product of the first `n ≤ g` handles of `S⁺(g + 1, 0)` is the image of the product of the
+first `n` handles of `S⁺(g, 0)`. -/
+private theorem map_castSucc_handlePrefix {n : ℕ} (hn : n ≤ g) :
+    FreeGroup.map OrientableGenerator.castSucc (handlePrefix g n) = handlePrefix (g + 1) n := by
+  rw [handlePrefix, handlePrefix, map_list_prod, List.map_take, List.map_ofFn, List.ofFn_succ',
+    List.concat_eq_append, List.take_append_of_le_length (by simpa using hn)]
+  congr 3
+  funext i
+  simp
+
+/-- **The cup product pairing is unchanged by a handle along a trivial generator.** Let `ρ'` be a
+representation of `S⁺(g + 1, 0)` which agrees with the representation `ρ` of `S⁺(g, 0)` on the
+generators `aᵢ`, `bᵢ` of the first `g` handles, and in which the last generator `b_(g+1)` acts
+trivially. For tuples `v`, `v'` of values at the generators of `S⁺(g + 1, 0)` which vanish at
+`b_(g+1)`, the cup product pairing of `v` and `v'` for `ρ'` is the cup product pairing for `ρ` of
+their restrictions to the generators of `S⁺(g, 0)`, whatever their values at `a_(g+1)`: the last
+handle contributes nothing. -/
+theorem orientableCupPairing_comp_castSucc {ρ' : Representation k (Orientable (g + 1) 0) V}
+    (ha : ∀ i : Fin g, ρ' (Orientable.a (g + 1) 0 i.castSucc) = ρ (Orientable.a g 0 i))
+    (hb : ∀ i : Fin g, ρ' (Orientable.b (g + 1) 0 i.castSucc) = ρ (Orientable.b g 0 i))
+    (hlast : ρ' (Orientable.b (g + 1) 0 (Fin.last g)) = 1)
+    {v v' : OrientableGenerator (g + 1) 0 → V} (hv : v (.b (Fin.last g)) = 0)
+    (hv' : v' (.b (Fin.last g)) = 0) :
+    orientableCupPairing ρ B (v ∘ OrientableGenerator.castSucc)
+        (v' ∘ OrientableGenerator.castSucc) = orientableCupPairing ρ' B v v' := by
+  rw [← add_zero (orientableCupPairing ρ B _ _), orientableCupPairing_apply',
+    orientableCupPairing_apply', Fin.sum_univ_castSucc]
+  set σ := ρ.comp (PresentedGroup.mk {orientableRelator g 0})
+  set σ' := ρ'.comp (PresentedGroup.mk {orientableRelator (g + 1) 0})
+  set φ := FreeGroup.map (OrientableGenerator.castSucc (g := g) (m := 0))
+  -- Pulled back to the free group of `S⁺(g, 0)`, the representation `ρ'` is `ρ`.
+  have hσ : σ'.comp φ = σ := FreeGroup.ext_hom _ _ fun
+    | .a i => by simpa [σ, σ', φ, Orientable.a_def, PresentedGroup.of] using ha i
+    | .b i => by simpa [σ, σ', φ, Orientable.b_def, PresentedGroup.of] using hb i
+    | .peripheral j => j.elim0
+  have hσw (w : FreeGroup (OrientableGenerator g 0)) : σ' (φ w) = σ w := by
+    rw [← MonoidHom.comp_apply, hσ]
+  have hfox (w : FreeGroup (OrientableGenerator g 0)) :
+      foxMap σ' (φ w) v = foxMap σ w (v ∘ OrientableGenerator.castSucc) := by
+    rw [foxMap_map, hσ]
+  congr 1
+  · -- The first `g` handles of `S⁺(g + 1, 0)` are the images of those of `S⁺(g, 0)`.
+    refine Finset.sum_congr rfl fun i _ ↦ ?_
+    have hq : handlePrefix (g + 1) (i.castSucc : ℕ) = φ (handlePrefix g i) := by
+      rw [Fin.val_castSucc, map_castSucc_handlePrefix i.isLt.le]
+    have ha' : (of (.a i.castSucc) : FreeGroup (OrientableGenerator (g + 1) 0)) =
+        φ (of (.a i)) := by simp [φ]
+    have hb' : (of (.b i.castSucc) : FreeGroup (OrientableGenerator (g + 1) 0)) =
+        φ (of (.b i)) := by simp [φ]
+    simp only [hq, ha', hb', ← map_inv, ← map_mul, hσw, hfox, Function.comp_apply,
+      OrientableGenerator.castSucc_a, OrientableGenerator.castSucc_b]
+  · -- In the last handle `b_(g+1)` acts trivially and both tuples vanish there, so its four
+    -- contributions cancel in pairs.
+    have hb₁ : σ' (of (.b (Fin.last g))) = 1 := by
+      simpa [σ', Orientable.b_def, PresentedGroup.of] using hlast
+    have hb₁' : σ' (of (.b (Fin.last g)))⁻¹ = 1 := by
+      have h := map_mul σ' (of (.b (Fin.last g))) (of (.b (Fin.last g)))⁻¹
+      rwa [mul_inv_cancel, map_one, hb₁, one_mul, eq_comm] at h
+    simp [hv', foxMap_mul, foxMap_inv, hv, hb₁']
 
 /-! ### The cup product pairing on one-cocycles -/
 
