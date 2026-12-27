@@ -181,7 +181,7 @@ theorem exists_mem_fppfTopology_naiveLevelMap_app_eq (hN : ∀ b : B, (N : B.res
       (hasProperty_locallyOfFinitePresentation_gammaNaiveRelRepData (B := B) (N := N)) X
     have := (RelRepData.hasProperty_iff _).1 (hasProperty_surjective_gammaNaiveRelRepData hN) X
     exact Precoverage.generate_mem_toGrothendieck (D.rep X).hom.singleton_mem_fppfPrecoverage
-  refine EllObj.exists_mem_fppfTopology_of_forall_exists hcov fun Y f hf ↦ ?_
+  refine EllObj.exists_mem_of_forall_exists hcov fun Y f hf ↦ ?_
   obtain ⟨k, hk⟩ : ∃ k, k ≫ f₀.base = f.base := by
     obtain ⟨_, k, _, ⟨⟩, hk⟩ := hf
     exact ⟨k, hk⟩

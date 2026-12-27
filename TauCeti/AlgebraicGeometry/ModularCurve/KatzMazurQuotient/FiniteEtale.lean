@@ -158,7 +158,7 @@ theorem trans {K : Type*} [Group K] {i : K →* G} (h : IsFppfQuotient (ρ.comp 
     rw [← Category.assoc, hg, Category.assoc, h'.comp_eq]
   exists_map_eq X p p' e := by
     obtain ⟨S, hS, H⟩ := h'.exists_map_eq (ψ.app _ p) (ψ.app _ p') (by simpa using e)
-    refine EllObj.exists_mem_fppfTopology_of_forall_exists hS fun Y f hf ↦ ?_
+    refine EllObj.exists_mem_of_forall_exists hS fun Y f hf ↦ ?_
     obtain ⟨g', hg'⟩ := H f hf
     obtain ⟨g, hg⟩ := hG' g'
     -- a lift `g` of `g'` moves `p` into the fibre of `p'`, and then `K` moves it to `p'`
@@ -173,7 +173,7 @@ theorem trans {K : Type*} [Group K] {i : K →* G} (h : IsFppfQuotient (ρ.comp 
     simpa [Aut.mul_asIso, NatTrans.naturality_apply] using hc
   exists_app_eq X r := by
     obtain ⟨S, hS, H⟩ := h'.exists_app_eq r
-    refine EllObj.exists_mem_fppfTopology_of_forall_exists hS fun Y f hf ↦ ?_
+    refine EllObj.exists_mem_of_forall_exists hS fun Y f hf ↦ ?_
     obtain ⟨q, hq⟩ := H f hf
     obtain ⟨S', hS', H'⟩ := h.exists_app_eq q
     refine ⟨S', hS', fun Z k hk ↦ ?_⟩

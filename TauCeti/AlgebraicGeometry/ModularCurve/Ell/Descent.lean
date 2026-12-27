@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.AlgebraicGeometry.Sites.Fpqc
+public import Mathlib.CategoryTheory.Sites.Grothendieck
 public import TauCeti.AlgebraicGeometry.ModularCurve.Ell
 public import TauCeti.AlgebraicGeometry.Morphisms.FpqcCover
 import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.Descent
@@ -31,9 +31,9 @@ Descent data are used in this form because they are immediate for a rigid moduli
 structure on `V`, two arrows `X ⟶ V` with the same composite to `M` are related if they pull it back
 to the same structure on `X`, and rigidity gives the uniqueness.
 
-Coverings of bases can be refined locally: a condition on the arrows to `X` which holds locally over
-the members of an fppf covering of the base of `X` holds over a single such covering
-(`TauCeti.AlgebraicGeometry.EllObj.exists_mem_fppfTopology_of_forall_exists`).
+Coverings of bases can be refined locally, for every Grothendieck topology on schemes: a condition
+on the arrows to `X` which holds locally over the members of a covering of the base of `X` holds
+over a single covering (`TauCeti.AlgebraicGeometry.EllObj.exists_mem_of_forall_exists`).
 
 ## References
 
@@ -54,15 +54,15 @@ variable {B : Scheme.{u}} {X Y Z V : EllObj B}
 
 /-! ### Coverings of the base -/
 
-/-- **Coverings can be refined locally.** Let `p` be a condition on the arrows of `Ell/B` to
-`X = (E/S)`. If, for every arrow `f : Y ⟶ X` over a member of an fppf covering of `S`, the arrows
-`g ≫ f` satisfy `p` for all `g` over the members of an fppf covering of the base of `Y`, then `p`
-holds for all arrows over the members of a single fppf covering of `S`. -/
-theorem exists_mem_fppfTopology_of_forall_exists
-    {p : ∀ ⦃Y : EllObj B⦄, (Y ⟶ X) → Prop} {R : Sieve X.base} (hR : R ∈ Scheme.fppfTopology X.base)
-    (h : ∀ ⦃Y : EllObj B⦄ (f : Y ⟶ X), R f.base → ∃ R' ∈ Scheme.fppfTopology Y.base,
+/-- **Coverings can be refined locally.** Let `J` be a Grothendieck topology on schemes and `p` a
+condition on the arrows of `Ell/B` to `X = (E/S)`. If, for every arrow `f : Y ⟶ X` over a member of
+a covering of `S`, the arrows `g ≫ f` satisfy `p` for all `g` over the members of a covering of the
+base of `Y`, then `p` holds for all arrows over the members of a single covering of `S`. -/
+theorem exists_mem_of_forall_exists {J : GrothendieckTopology Scheme.{u}}
+    {p : ∀ ⦃Y : EllObj B⦄, (Y ⟶ X) → Prop} {R : Sieve X.base} (hR : R ∈ J X.base)
+    (h : ∀ ⦃Y : EllObj B⦄ (f : Y ⟶ X), R f.base → ∃ R' ∈ J Y.base,
       ∀ ⦃Z : EllObj B⦄ (g : Z ⟶ Y), R' g.base → p (g ≫ f)) :
-    ∃ R' ∈ Scheme.fppfTopology X.base, ∀ ⦃Y : EllObj B⦄ (f : Y ⟶ X), R' f.base → p f := by
+    ∃ R' ∈ J X.base, ∀ ⦃Y : EllObj B⦄ (f : Y ⟶ X), R' f.base → p f := by
   choose R' hR' hp using fun T (k : T ⟶ X.base) (hk : R k) ↦
     h (X.baseChangeFunctorHom (Over.mk k)) (by rwa [baseChangeFunctorHom_base])
   refine ⟨Sieve.bind R fun T k hk ↦ R' T k hk, GrothendieckTopology.bind_covering _ hR
