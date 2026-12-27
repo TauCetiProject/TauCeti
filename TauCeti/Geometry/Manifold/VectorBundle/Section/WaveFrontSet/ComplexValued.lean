@@ -43,6 +43,8 @@ the zero covector, where microlocal smoothness is smoothness near the base point
   `TauCeti.BundleTest.singularSupport_algebraMap_postcomp`: a real functional has the same wave
   front set and singular support when it is read as a complex one.
 * `TauCeti.BundleTest.mem_waveFrontSet_conj_postcomp_iff`: `WF(conj T) = -WF(T)`.
+* `TauCeti.BundleTest.comp_mfderiv_ne_zero_conj_postcomp`: the wave front hypothesis for pulling
+  back along a map passes from `T` to `conj T`.
 * `TauCeti.BundleTest.waveFrontSet_re_union_waveFrontSet_im`:
   `WF(Re T) ∪ WF(Im T) = WF(T) ∪ WF(conj T)`.
 * `TauCeti.BundleTest.singularSupport_conj_postcomp`,
@@ -105,6 +107,17 @@ theorem mem_waveFrontSet_conj_postcomp_iff {T : BundleTest I F V →L_c[ℝ] ℂ
   simp only [waveFrontSet_eq_microlocalSingularSet]
   exact mem_microlocalSingularSet_conj_postcomp_iff fun _ _ _ _ ↦
     Distribution.isMicrolocallySmoothAt_conj_iff
+
+/-- If the wave front set of a complex functional `T` satisfies the wave front hypothesis for
+pulling back along `f`, so does that of its conjugate, the reflected set. -/
+theorem comp_mfderiv_ne_zero_conj_postcomp {D A X : Type*} [NormedAddCommGroup D]
+    [NormedSpace ℝ D] [TopologicalSpace A] {J : ModelWithCorners ℝ D A} [TopologicalSpace X]
+    [ChartedSpace A X] {T : BundleTest I F V →L_c[ℝ] ℂ} {f : X → M}
+    (hT : ∀ p ∈ waveFrontSet I T, ∀ x, f x = p.proj → p.snd ∘L mfderiv J I f x ≠ 0) :
+    ∀ p ∈ waveFrontSet I (conjCLE.toContinuousLinearMap.postcompCompactConvergenceCLM _ T),
+      ∀ x, f x = p.proj → p.snd ∘L mfderiv J I f x ≠ 0 := fun _ hp x hx h0 ↦
+  hT _ (mem_waveFrontSet_conj_postcomp_iff.1 hp) x hx <|
+    (ContinuousLinearMap.neg_comp _ _).trans (neg_eq_zero.2 h0)
 
 /-- **The wave front sets of the real and imaginary parts** of a complex functional `T` together
 form the symmetrized wave front set of `T`: `WF(Re T) ∪ WF(Im T) = WF(T) ∪ WF(conj T)`, and
