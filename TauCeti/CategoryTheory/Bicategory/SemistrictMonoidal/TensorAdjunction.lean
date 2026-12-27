@@ -228,9 +228,7 @@ theorem tensorAdjunction_unit_eq (af : f ⊣ f') (ag : g ⊣ g') :
   simp only [tensorMapId_inv, tensorMapComp_hom,
     Strict.associator_eqToIso, eqToIso.hom, eqToIso.inv, whiskerLeft_eqToHom,
     eqToHom_whiskerRight, eqToHom_trans, eqToHom_trans_assoc, whiskerLeft_id,
-    Category.id_comp, Category.comp_id, Category.assoc,
-    eqToHom_comp_heq_iff, comp_eqToHom_heq_iff,
-    heq_eqToHom_comp_iff, heq_comp_eqToHom_iff]
+    Category.id_comp, eqToHom_comp_heq_iff, heq_eqToHom_comp_iff]
 
   let p : tensorLeftMap a (g ≫ g') =
       tensorLeftMap a g ≫ (tensorRightMap (𝟙 a) d ≫ tensorLeftMap a g') := by
@@ -248,8 +246,7 @@ theorem tensorAdjunction_unit_eq (af : f ⊣ f') (ag : g ⊣ g') :
     whiskerLeft_comp, whisker_assoc, Strict.associator_eqToIso,
     eqToIso.hom, eqToIso.inv, whiskerLeft_eqToHom, eqToHom_whiskerRight,
     Category.assoc, eqToHom_trans_assoc, eqToHom_trans] at hh ⊢
-  simp only [whiskerLeft_eqToHom, eqToHom_whiskerRight, Category.assoc,
-    eqToHom_trans_assoc, eqToHom_trans, eqToHom_comp_heq_iff,
+  simp only [whiskerLeft_comp, whiskerLeft_eqToHom, eqToHom_trans_assoc, eqToHom_comp_heq_iff,
     heq_eqToHom_comp_iff] at hh ⊢
   simp only [← Category.assoc, comp_eqToHom_heq_iff, heq_comp_eqToHom_iff] at hh ⊢
   exact hh
@@ -291,9 +288,8 @@ theorem tensorAdjunction_counit_eq (af : f ⊣ f') (ag : g ⊣ g') :
   simp only [tensorMapId_hom, tensorMapComp_inv,
     Strict.associator_eqToIso, eqToIso.hom, eqToIso.inv, whiskerLeft_eqToHom,
     eqToHom_whiskerRight, eqToHom_trans, eqToHom_trans_assoc, whiskerLeft_id,
-    Category.id_comp, Category.comp_id, Category.assoc,
-    eqToHom_comp_heq_iff, comp_eqToHom_heq_iff,
-    heq_eqToHom_comp_iff, heq_comp_eqToHom_iff]
+    Category.id_comp, Category.assoc,
+    eqToHom_comp_heq_iff, heq_eqToHom_comp_iff]
 
   let p : (tensorLeftMap b g' ≫ tensorRightMap f' c) ≫
       (tensorLeftMap a g ≫ tensorRightMap f d) =
@@ -308,11 +304,10 @@ theorem tensorAdjunction_counit_eq (af : f ⊣ f') (ag : g ⊣ g') :
     (tensorAdjunction_counit_slide (f' := f') ag)
   have hh := heq_of_eq h
   simp_rw (config := { failIfUnchanged := false }) [tensorator_hom_id_right,
-    comp_whiskerRight, whisker_assoc, Strict.associator_eqToIso,
+    whiskerLeft_comp, comp_whiskerRight, whisker_assoc, Strict.associator_eqToIso,
     eqToIso.hom, eqToIso.inv, whiskerLeft_eqToHom, eqToHom_whiskerRight,
     Category.assoc, eqToHom_trans_assoc, eqToHom_trans] at hh ⊢
-  simp only [whiskerLeft_eqToHom, eqToHom_whiskerRight, Category.assoc,
-    eqToHom_trans_assoc, eqToHom_trans, eqToHom_comp_heq_iff,
+  simp only [whiskerLeft_comp, whiskerLeft_eqToHom, eqToHom_trans_assoc, eqToHom_comp_heq_iff,
     heq_eqToHom_comp_iff] at hh ⊢
   simp only [← Category.assoc, comp_eqToHom_heq_iff, heq_comp_eqToHom_iff] at hh ⊢
   exact hh
