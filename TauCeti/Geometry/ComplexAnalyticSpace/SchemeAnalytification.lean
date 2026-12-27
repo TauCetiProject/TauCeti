@@ -12,6 +12,11 @@ public import TauCeti.Geometry.ComplexAnalyticSpace.ComplexPoint
 import TauCeti.AlgebraicGeometry.Morphisms.FiniteType.Basic
 import TauCeti.AlgebraicGeometry.Scheme.SpecAlgHom
 import TauCeti.RingTheory.FiniteType.ULift
+import TauCeti.Analysis.Normed.Ring.Units
+import TauCeti.AlgebraicGeometry.RationalPoint.Image
+import TauCeti.FieldTheory.IsAlgClosed.ULift
+import TauCeti.Topology.Algebra.PointTopology.Scheme.ClosedImmersion
+import Mathlib.Analysis.Complex.Polynomial.Basic
 
 /-!
 # The analytification of complex schemes locally of finite type
@@ -342,6 +347,86 @@ theorem complexPointHomeomorph_apply (x : (complexSchemeAnalytification.obj X).o
 /-- The analytification of a separated complex scheme is Hausdorff. -/
 instance t2Space [IsSeparated X.obj.hom] : T2Space (complexSchemeAnalytification.obj X).obj.left :=
   t2Space_of_isSeparated (f := X.obj.hom) _ bijective_comp_comparison
+
+/-! ### Maps on underlying spaces -/
+
+section ClosedImmersion
+
+open TopologicalSpace Topology
+open scoped TauCeti.PointTopology TauCeti.SchemePointTopology
+
+variable {X Y : LocallyOfFiniteTypeComplexScheme.{u}}
+
+/-- The homeomorphism with complex points is natural in the scheme. -/
+theorem complexPointHomeomorph_map (f : X ⟶ Y)
+    (x : (complexSchemeAnalytification.obj X).obj.left) :
+    complexPointHomeomorph Y ((complexSchemeAnalytification.map f).hom.left.base x) =
+      SchemePointTopology.map f.hom.left (Over.w f.hom) (complexPointHomeomorph X x) := by
+  rw [complexPointHomeomorph_apply, complexPointHomeomorph_apply]
+  symm
+  exact (ComplexAnalyticSpace.complexPoint_map (comparison X) f.hom.left (Over.w f.hom)
+    ((complexSchemeAnalytification.map f).hom ≫ comparison Y)
+    (congrArg (·.left) (map_comp_comparison f)) x).symm.trans
+      (ComplexAnalyticSpace.complexPoint_comp _ _ x)
+
+/-- A closed immersion of complex schemes gives a closed embedding on analytic spaces. -/
+theorem isClosedEmbedding_map_base_of_isClosedImmersion (f : X ⟶ Y)
+    [IsClosedImmersion f.hom.left] :
+    IsClosedEmbedding (fun x : (complexSchemeAnalytification.obj X).obj.left =>
+      (complexSchemeAnalytification.map f).hom.left.base x) := by
+  have h := SchemePointTopology.isClosedEmbedding_of_isClosedImmersion
+    (R := ULift.{u} ℂ) f.hom.left (Over.w f.hom)
+  have heq : (complexPointHomeomorph Y) ∘
+      (fun x : (complexSchemeAnalytification.obj X).obj.left =>
+        (complexSchemeAnalytification.map f).hom.left.base x) =
+      (SchemePointTopology.map f.hom.left (Over.w f.hom)) ∘ (complexPointHomeomorph X) :=
+    funext (complexPointHomeomorph_map f)
+  have hc : IsClosedEmbedding ((complexPointHomeomorph Y) ∘
+      (fun x : (complexSchemeAnalytification.obj X).obj.left =>
+        (complexSchemeAnalytification.map f).hom.left.base x)) := by
+    rw [heq]
+    exact h.comp (complexPointHomeomorph X).isClosedEmbedding
+  exact (complexPointHomeomorph Y).isClosedEmbedding.of_comp_iff.mp hc
+
+/-- The image of an analytified morphism consists of the points whose comparison image
+lies in the image of the scheme morphism. -/
+theorem range_map_base (f : X ⟶ Y) :
+    Set.range (complexSchemeAnalytification.map f).hom.left.base =
+      (comparison Y).left.base ⁻¹' Set.range f.hom.left := by
+  have : LocallyOfFiniteType (f.hom.left ≫ Y.obj.hom) := by
+    rw [Over.w f.hom]
+    infer_instance
+  have : LocallyOfFiniteType f.hom.left := locallyOfFiniteType_of_comp _ Y.obj.hom
+  ext y
+  constructor
+  · rintro ⟨x, rfl⟩
+    refine ⟨(complexPointHomeomorph X x).val (IsLocalRing.closedPoint (ULift.{u} ℂ)), ?_⟩
+    have h := congrArg
+      (fun z : SchemePointTopology.Points (R := ULift.{u} ℂ) Y.obj.hom =>
+        z.val (IsLocalRing.closedPoint (ULift.{u} ℂ))) (complexPointHomeomorph_map f x)
+    simp only [SchemePointTopology.map_val, complexPointHomeomorph_apply] at h
+    simp only [complexPointHomeomorph_apply]
+    exact (Scheme.Hom.comp_apply _ _ _).symm.trans
+      (h.symm.trans (ComplexAnalyticSpace.complexPoint_val_closedPoint _ _))
+  · intro hy
+    let p := complexPointHomeomorph Y y
+    have hp : p.val (IsLocalRing.closedPoint (ULift.{u} ℂ)) ∈ Set.range f.hom.left := by
+      change y ∈ (comparison Y).left.base ⁻¹' Set.range f.hom.left at hy
+      change ((complexPointHomeomorph Y y).val
+        (IsLocalRing.closedPoint (ULift.{u} ℂ))) ∈ Set.range f.hom.left
+      rw [complexPointHomeomorph_apply]
+      exact (ComplexAnalyticSpace.complexPoint_val_closedPoint (comparison Y) y).symm ▸ hy
+    obtain ⟨q, hq⟩ := (Scheme.Hom.exists_comp_eq_iff_mem_range f.hom.left p.val).mpr hp
+    let z : SchemePointTopology.Points (R := ULift.{u} ℂ) X.obj.hom := ⟨q, by
+      rw [← Over.w f.hom, ← Category.assoc, hq]
+      exact p.property⟩
+    refine ⟨(complexPointHomeomorph X).symm z, (complexPointHomeomorph Y).injective ?_⟩
+    rw [complexPointHomeomorph_map, Homeomorph.apply_symm_apply]
+    apply Subtype.ext
+    rw [SchemePointTopology.map_val]
+    exact hq
+
+end ClosedImmersion
 
 end complexSchemeAnalytification
 
