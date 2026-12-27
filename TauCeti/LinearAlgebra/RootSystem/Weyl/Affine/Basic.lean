@@ -49,11 +49,12 @@ open alcoves).
 Everything is proved for an arbitrary root pairing over a commutative ring, with no finiteness or
 reducedness hypothesis, with the following exceptions. The fixed-point characterization of an
 affine reflection needs `NoZeroDivisors R` and `NeZero (2 : R)`, so that `2` can be cancelled. The
-statements that `W_aff` permutes the affine roots and preserves the affine root hyperplanes need the
-pairing to be crystallographic, so that these hyperplanes are moved by integer amounts. The
-permutation `RootPairing.affineRootPerm`, which encodes the affine root `αⱼ - k` by the pair
-`(j, k)`, needs in addition that `R` has characteristic zero. The statements about the sides of the
-hyperplanes and about lower bounds for the roots need an order on `R`.
+integer form `RootPairing.root'_affineCoreflection_intCast` and the statements on how `W_aff` acts
+on the affine roots, on their hyperplanes and on lower bounds for the roots need the pairing to be
+crystallographic, so that the shifts are integers. The permutation `RootPairing.affineRootPerm`,
+which encodes the affine root `αⱼ - k` by the pair `(j, k)`, needs in addition that `R` has
+characteristic zero. The statements about the sides of the hyperplanes and about lower bounds for
+the roots, for `W_aff` or for any map permuting the affine roots, need an order on `R`.
 
 ## Main definitions
 
