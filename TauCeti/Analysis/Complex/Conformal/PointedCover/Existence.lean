@@ -137,7 +137,7 @@ private theorem IsStage.exists_norm_deriv_eq {p : ℂ → ℂ} {U : Set ℂ} (h 
     inter_subset_left, ⟨h₀, by simpa using h.zero_mem⟩, by simpa using h.map_zero⟩, ?_⟩
   have hp : HasDerivAt p (deriv p 0) (koebeMap b 0) := by
     rw [koebeMap_zero]
-    exact (h.cover.differentiableOn.differentiableAt 
+    exact (h.cover.differentiableOn.differentiableAt
       ((h.cover.isOpen_source hΩ).mem_nhds h.zero_mem)).hasDerivAt
   rw [(hp.comp 0 (hasDerivAt_koebeMap_zero hb.ne).differentiableAt.hasDerivAt).deriv, norm_mul,
     norm_deriv_koebeMap_zero hb.ne]

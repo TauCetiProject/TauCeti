@@ -271,7 +271,7 @@ theorem of_tendstoLocallyUniformlyOn {F : ℂ → ℂ} {q : ℕ → ℂ → ℂ}
     (hF : ¬ ∃ v, ∀ z ∈ ball (0 : ℂ) 1, F z = v) : IsHolomorphicCoverOn F (ball 0 1) Ω := by
   have hqd : ∀ n, DifferentiableOn ℂ (q n) (ball 0 1) := fun n =>
     (hq n).differentiableOn.mono (hV n)
-  have hFd : DifferentiableOn ℂ F (ball 0 1) := 
+  have hFd : DifferentiableOn ℂ F (ball 0 1) :=
     _root_.TendstoLocallyUniformlyOn.differentiableOn hlim (.of_forall hqd) isOpen_ball
   -- By Hurwitz's theorem `F` omits every value omitted by all the `q n`.
   have hFΩ : MapsTo F (ball 0 1) Ω := fun z hz => by

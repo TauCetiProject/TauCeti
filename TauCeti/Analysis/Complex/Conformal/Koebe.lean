@@ -152,14 +152,17 @@ theorem hasDerivAt_koebeMap_zero {b : ℂ} (hb : ‖b‖ ≠ 1) :
     positivity
   have h₃ : 1 - (‖b‖ : ℂ) ^ 4 = (1 - (‖b‖ : ℂ) ^ 2) * (1 + (‖b‖ : ℂ) ^ 2) := by ring
   have h₀ : moebius (-b) 0 = b := by simp [moebius]
-  have hin := hasDerivAt_moebius (c := -b) (z := 0) (by simp)
-  have hout := hasDerivAt_moebius (c := b ^ 2) (z := moebius (-b) 0 ^ 2)
-    (by rw [h₀, hsq, h₃]; exact mul_ne_zero h₁ h₂)
+  have hin : HasDerivAt (moebius (-b)) (1 - (‖b‖ : ℂ) ^ 2) 0 := by
+    simpa [hconj] using hasDerivAt_moebius (c := -b) (z := 0) (by simp)
+  have hout : HasDerivAt (moebius (b ^ 2)) ((1 - (‖b‖ : ℂ) ^ 4) / (1 - (‖b‖ : ℂ) ^ 4) ^ 2)
+      (moebius (-b) 0 ^ 2) := by
+    rw [h₀, ← hsq]
+    exact hasDerivAt_moebius (by rw [hsq, h₃]; exact mul_ne_zero h₁ h₂)
   rw [koebeMap_eq_comp]
   refine (hout.comp 0 (hin.fun_pow 2)).congr_deriv ?_
-  rw [h₀, hsq, h₃, map_neg, neg_mul_neg, hconj]
+  rw [h₀, h₃]
   field_simp
-  simp
+  ring
 
 /-- The derivative of the Koebe map at the origin has norm `2 * ‖b‖ / (1 + ‖b‖ ^ 2)`. -/
 theorem norm_deriv_koebeMap_zero {b : ℂ} (hb : ‖b‖ ≠ 1) :
