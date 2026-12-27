@@ -8,8 +8,8 @@ module
 public import Mathlib.Analysis.SpecialFunctions.Gamma.Basic
 public import TauCeti.Analysis.LaplaceTransform.Improper.Basic
 import Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics
-import TauCeti.Analysis.Asymptotics.Lemmas
 import TauCeti.Analysis.LaplaceTransform.Abelian
+import TauCeti.Analysis.SpecialFunctions.Pow.Asymptotics
 
 /-!
 # The final value theorem and the Cesàro form of the Abelian theorem
