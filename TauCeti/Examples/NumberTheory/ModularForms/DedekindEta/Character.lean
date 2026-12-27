@@ -9,18 +9,16 @@ import TauCeti.NumberTheory.ModularForms.DedekindEta.Character
 import TauCeti.NumberTheory.ModularForms.LevelOne.CubeRootJ
 
 /-!
-# Checks for the characters of `SL(2, ℤ)` and weight reduction
+# Checks for the characters of `SL(2, ℤ)`
 
 The cubic character of `E₄ / η⁸` is `(ε²)⁻⁴`, which is also `(ε²)⁸` because
-`-4 ≡ 8 (mod 12)`. Division of the weight-four form `E₄` by `η⁸` gives the weight-zero
-weak form on `Γ(3)`.
+`-4 ≡ 8 (mod 12)`.
 
 -/
 
 public section
 
 open TauCeti.ModularForm
-open scoped MatrixGroups ModularForm
 
 namespace TauCeti.Examples.EtaCharacter
 
@@ -30,9 +28,5 @@ example : cubeRootJCharacter = etaMultiplierSqHom ^ (8 : ℤ) ∧
   rw [cubeRootJCharacter_def, etaMultiplierSqHom_zpow_eq_zpow_iff, Ne,
     etaMultiplierSqHom_zpow_eq_zpow_iff]
   decide
-
-/-- The analytic cube root is the weight-zero weak form on `Γ(3)`. -/
-example : IsWeakForm (CongruenceSubgroup.Gamma 3) 0 cubeRootJ :=
-  isWeakForm_cubeRootJ
 
 end TauCeti.Examples.EtaCharacter

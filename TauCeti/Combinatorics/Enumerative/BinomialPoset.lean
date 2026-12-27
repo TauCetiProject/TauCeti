@@ -32,6 +32,8 @@ closed interval `[s, t]` with `s ≤ t` whose length `grade ℕ t - grade ℕ s`
 * `TauCeti.IsBinomialPoset.card_grade_mul`, `TauCeti.IsBinomialPoset.card_grade_eq_div`: for
   `i ≤ n`, an `n`-interval `[s, t]` has `B n / (B i * B (n - i))` elements of rank `i` relative to
   `s`.
+* `TauCeti.IsBinomialPoset.sum_Icc_eq_sum_range`: a sum over `[s, t]` of terms which depend only on
+  the rank relative to `s`.
 * `TauCeti.IsBinomialPoset.factorial_mul_factorial_dvd_factorial_add`: `B i * B j` divides
   `B (i + j)`.
 * `TauCeti.IsBinomialPoset.factorial_eq_prod`, `TauCeti.IsBinomialPoset.card_atoms_eq_div`: `B n` is
@@ -149,6 +151,19 @@ theorem card_grade_eq_div (h : IsBinomialPoset P B) {s t : P} (hst : s ≤ t) {i
       B (grade ℕ t - grade ℕ s) / (B i * B (grade ℕ t - grade ℕ s - i)) := by
   rw [← h.card_grade_mul hst hi, mul_assoc,
     Nat.mul_div_cancel _ (Nat.mul_pos (h.factorial_pos _) (h.factorial_pos _))]
+
+/-- In a binomial poset, let `[s, t]` be an interval of length `n`. A sum over `u ∈ [s, t]` of terms
+`F i` which depend only on the rank `i` of `u` above `s` is the sum over `i ≤ n` of
+`B n / (B i * B (n - i))` times `F i`. -/
+theorem sum_Icc_eq_sum_range (h : IsBinomialPoset P B) {M : Type*} [AddCommMonoid M] (F : ℕ → M)
+    {s t : P} (hst : s ≤ t) :
+    ∑ u ∈ Icc s t, F (grade ℕ u - grade ℕ s) =
+      ∑ i ∈ range (grade ℕ t - grade ℕ s + 1),
+        (B (grade ℕ t - grade ℕ s) / (B i * B (grade ℕ t - grade ℕ s - i))) • F i := by
+  rw [← sum_fiberwise_of_maps_to' (t := range (grade ℕ t - grade ℕ s + 1)) fun u hu ↦
+    mem_range_succ_iff.2 (Nat.sub_le_sub_right (grade_mono (mem_Icc.1 hu).2) _)]
+  refine sum_congr rfl fun i hi ↦ ?_
+  rw [sum_const, h.card_grade_eq_div hst (mem_range_succ_iff.1 hi)]
 
 /-- For `s < t` in a binomial poset with `[s, t]` of length `n`, the interval `[s, t]` has
 `B n / B (n - 1)` atoms, the elements covering `s`; here without division. -/
