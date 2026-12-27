@@ -23,10 +23,14 @@ the perturbed derivative of `u ∘ ψ` for `H(t) dt` is that of `u` for `𝔎`, 
 This file draws the two consequences on the end: `ψ` carries solutions of the Floer equation of the
 plane to solutions of the Floer equation of a cylinder and back, and it preserves the energy. In
 particular a map whose end is a one-periodic orbit of `H`, read along `ψ`, solves the Floer
-equation of the plane far out on the end and has zero energy there.
+equation of the plane far out on the end and has zero energy there. The passage from the plane to
+the cylinder is also stated for a map into a manifold with a smooth two-form.
 
 ## Main results
 
+* `TauCeti.SmoothTwoForm.isComplexLinearMap_perturbedMFDeriv_comp_realChart_cylindricalEndLift`:
+  in a manifold with a smooth two-form, a solution of the Floer equation for `𝔎` read along `ψ`
+  solves the Floer equation of a cylinder for `H(t) dt` there.
 * `TauCeti.SymplecticForm.isComplexLinearMap_perturbedFDeriv_comp_realChart_cylindricalEndLift`:
   a solution `u` of the Floer equation for `𝔎` read along the end lift `ψ` solves the Floer
   equation of a cylinder for the datum `H(t) dt` there.
@@ -61,8 +65,51 @@ public section
 
 open Set Function MeasureTheory
 open TauCeti.Complex (realChart contDiff_realChart)
+open scoped Manifold
 
 namespace TauCeti
+
+namespace SmoothTwoForm
+
+open Floer Floer.PSSPlane
+
+/-! ### The Floer equation in a manifold -/
+
+variable {E H' M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+  [TopologicalSpace H'] {I : ModelWithCorners ℝ E H'}
+  [TopologicalSpace M] [ChartedSpace H' M] [IsManifold I (⊤ : ℕ∞) M]
+  {K : ℂ → M → ℂ →L[ℝ] ℝ} {H : ℝ → M → ℝ} {T₀ : ℝ} {u : ℝ × ℝ → M}
+
+/-- **The end of a Floer plane is a Floer half-cylinder.** Let `K` be equal to `H(t) dt` beyond `T₀`
+on the end, and let `u` solve the Floer equation `(du - X_K)^{0,1} = 0` for the almost complex
+structure `J₀` at the image `φ(ζ)` under the end lift of a point `ζ` beyond `T₀`. Then `u ∘ φ`
+solves at `ζ` the Floer equation `∂_s v + J₀ (∂_t v - X_{H_t}(v)) = 0` of the cylinder. -/
+theorem isComplexLinearMap_perturbedMFDeriv_comp_realChart_cylindricalEndLift
+    (ω : SmoothTwoForm I M) {p : PSSPlane}
+    (hKH : ∀ w x, w ≠ 0 → T₀ ≤ p.endSign * (p.endCoord w).re →
+      K w x = H (p.endCoord w).im x • p.endAngularForm w)
+    (hH : Periodic H 1) {ζ : ℝ × ℝ} (hζ : T₀ ≤ p.endSign * ζ.1)
+    (hu : MDifferentiableAt 𝓘(ℝ, ℝ × ℝ) I u (realChart p.cylindricalEndLift ζ))
+    (hK : ∀ v : ℂ, MDifferentiableAt I 𝓘(ℝ)
+      (fun y ↦ K (Complex.equivRealProdCLM.symm (realChart p.cylindricalEndLift ζ)) y v)
+      (u (realChart p.cylindricalEndLift ζ)))
+    {J₀ : AlmostComplexStructure (TangentSpace I (u (realChart p.cylindricalEndLift ζ)))}
+    (hfl : IsComplexLinearMap (AlmostComplexStructure.product ℝ) J₀
+      (ω.perturbedMFDeriv (fun z y ↦ K (Complex.equivRealProdCLM.symm z) y 1)
+        (fun z y ↦ K (Complex.equivRealProdCLM.symm z) y Complex.I) u
+        (realChart p.cylindricalEndLift ζ)).toLinearMap) :
+    IsComplexLinearMap (AlmostComplexStructure.product ℝ) J₀
+      (ω.perturbedMFDeriv (fun _ _ ↦ 0) (fun w ↦ H w.2) (u ∘ realChart p.cylindricalEndLift)
+        ζ).toLinearMap := by
+  have hφ := p.hasDerivAt_cylindricalEndLift (Complex.equivRealProdCLM.symm ζ)
+  have h := ω.isComplexLinearMap_perturbedMFDeriv_perturbationPullback
+    (TauCeti.Complex.hasFDerivAt_realChart hφ).differentiableAt hu (hK 1) (hK Complex.I)
+    (isComplexLinearMap_fderiv_realChart hφ) hfl
+  rwa [ω.perturbedMFDeriv_congr_perturbation _ (Ks' := fun _ _ ↦ 0) (Kt' := fun w ↦ H w.2)
+    (p.perturbationPullback_realChart_cylindricalEndLift_stdComplexLineReal_of_le hKH hζ)
+    (p.perturbationPullback_realChart_cylindricalEndLift_stdComplexLineImag_of_le hKH hH hζ)] at h
+
+end SmoothTwoForm
 
 namespace SymplecticForm
 
@@ -108,12 +155,8 @@ theorem perturbedFDeriv_perturbationPullback_realChart_cylindricalEndLift_of_le
           (fun z x ↦ 𝔎 (Complex.equivRealProdCLM.symm z) x Complex.I)
           stdComplexLineImag) v ζ :=
   ω.perturbedFDeriv_congr _
-    (funext fun x ↦ by
-      rw [perturbationPullback_realChart_cylindricalEndLift_of_le p hKH hH hζ]
-      simp [stdComplexLineReal_eq])
-    (funext fun x ↦ by
-      rw [perturbationPullback_realChart_cylindricalEndLift_of_le p hKH hH hζ]
-      simp [stdComplexLineImag_eq])
+    (p.perturbationPullback_realChart_cylindricalEndLift_stdComplexLineReal_of_le hKH hζ).symm
+    (p.perturbationPullback_realChart_cylindricalEndLift_stdComplexLineImag_of_le hKH hH hζ).symm
 
 /-- **The end of a PSS plane solves the Floer equation of a cylinder.** Let `𝔎` be a perturbation
 that is `H(t) dt` on the part `ε s ≥ T₀` of the end of a PSS plane, and let `u` solve the Floer

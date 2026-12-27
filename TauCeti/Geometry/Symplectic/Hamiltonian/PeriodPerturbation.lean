@@ -171,8 +171,8 @@ private theorem isPerturbation_hamiltonianFlow {H : V → ℝ} (hH : ContDiff �
     {U S : Set V} (hS : IsCompact S) (hSU : S ⊆ U)
     (hid : ∀ w ∉ S, ω.hamiltonianFlow H hX 1 w = w) :
     IsPerturbation ω U (ω.hamiltonianFlow H hX 1) :=
-  ⟨contDiff_infty.2 fun n ↦ ((ω.contDiff_hamiltonianFlow_apply H n hX (hH.of_le (by simp))
-      1).of_le (by simp)), ω.apply_fderiv_hamiltonianFlow H hX (hH.of_le (by simp)) 1,
+  ⟨ω.contDiff_hamiltonianFlow_apply H ⊤ hX (hH.of_le (by simp)) 1,
+    ω.apply_fderiv_hamiltonianFlow H hX (hH.of_le (by simp)) 1,
     ⟨S, hS, hSU, hid⟩, ω.exists_mem_compactHamiltonianGroup_coe_eq_hamiltonianFlow hH hHc hX 1⟩
 
 /-- **One ball at a time.** Let the points of period `k` of `φ` in a compact set `L` be

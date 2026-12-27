@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.Syntomic.Basic
-import Mathlib.RingTheory.Flat.EquationalCriterion
+import TauCeti.RingTheory.Flat.AlgHomFactorization
 
 /-!
 # Ind-syntomic algebras
@@ -29,10 +29,8 @@ Ind-syntomic does not include faithful flatness.
 ## Implementation notes
 
 The definition is the factorization form, which needs no colimit diagram. The base ring, the
-algebra and the test algebras all live in one universe `u`. Flatness follows from the equational
-criterion: a relation `∑ fᵢ xᵢ = 0` in `S` is the image of the universal relation in the finitely
-presented algebra `R[X₁, …, Xₗ] ⧸ (∑ fᵢ Xᵢ)`, which becomes trivial in a syntomic, hence flat,
-algebra through which the map to `S` factors.
+algebra and the test algebras all live in one universe `u`. Flatness follows from
+`Module.Flat.of_forall_exists_algHom_factorization`, since syntomic algebras are flat.
 
 ## References
 
@@ -75,38 +73,10 @@ theorem of_algEquiv [IsIndSyntomic R S] (e : S ≃ₐ[R] S') : IsIndSyntomic R S
   simp
 
 /-- An ind-syntomic algebra is flat. -/
-instance flat [IsIndSyntomic R S] : Module.Flat R S := by
-  -- By the equational criterion, every relation `∑ fᵢ xᵢ = 0` in `S` must be shown trivial.
-  refine Module.Flat.of_forall_isTrivialRelation fun {l f x} hfx ↦ ?_
-  -- The universal relation `∑ fᵢ Xᵢ` and the finitely presented algebra it cuts out.
-  let r : MvPolynomial (Fin l) R := ∑ i, f i • MvPolynomial.X i
-  let π := Ideal.Quotient.mkₐ R (Ideal.span {r})
-  have : _root_.Algebra.FinitePresentation R (MvPolynomial (Fin l) R ⧸ Ideal.span {r}) :=
-    _root_.Algebra.FinitePresentation.quotient (Submodule.fg_span_singleton r)
-  have hr : MvPolynomial.aeval x r = 0 := by simpa [r] using hfx
-  have hker : ∀ a ∈ Ideal.span {r}, MvPolynomial.aeval x a = 0 := fun a ha ↦ by
-    obtain ⟨c, rfl⟩ := Ideal.mem_span_singleton'.mp ha
-    simp [hr]
-  let φ := Ideal.Quotient.liftₐ (Ideal.span {r}) (MvPolynomial.aeval x) hker
-  obtain ⟨T, _, _, _, g, h, hgh⟩ := exists_factorization _ φ
-  -- In the flat algebra `T` the image of the universal relation is trivial.
-  let y : Fin l → T := fun i ↦ g (π (MvPolynomial.X i))
-  have hy : ∑ i, f i • y i = 0 := by
-    have : g (π r) = 0 := by
-      rw [Ideal.Quotient.mkₐ_eq_mk, Ideal.Quotient.eq_zero_iff_mem.mpr
-        (Ideal.mem_span_singleton_self r), map_zero]
-    simpa [y, r] using this
-  obtain ⟨k, a, z, hyz, ha⟩ := Module.Flat.isTrivialRelation_of_sum_smul_eq_zero hy
-  -- Mapping a trivialization in `T` to `S` along `h` trivializes the relation in `S`.
-  refine ⟨k, a, h ∘ z, fun i ↦ ?_, ha⟩
-  have hx : x i = h (y i) := by
-    have hXi := DFunLike.congr_fun hgh (π (MvPolynomial.X i))
-    rw [AlgHom.comp_apply] at hXi
-    simp only [y, hXi]
-    -- The goal is `x i = φ (π (X i))`, and `φ (π (X i))` is `aeval x (X i)` by definition of
-    -- the quotient lift (`Ideal.Quotient.lift_mk` holds by `rfl`).
-    exact (MvPolynomial.aeval_X x i).symm
-  simp [hx, hyz i]
+instance flat [IsIndSyntomic R S] : Module.Flat R S :=
+  .of_forall_exists_algHom_factorization fun B _ _ _ f ↦ by
+    obtain ⟨T, _, _, _, hf⟩ := exists_factorization B f
+    exact ⟨T, inferInstance, inferInstance, inferInstance, hf⟩
 
 end IsIndSyntomic
 

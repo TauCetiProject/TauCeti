@@ -22,9 +22,10 @@ For a commutative ring `k`, a `k`-algebra `R`, and `x : ι → R`, we characteri
 and étaleness of `MvPolynomial.aeval (R := k) x : k[X_i] →+* R` via unique square-zero lifting with
 prescribed lifts of `x i` (`RingHom.FormallyEtale.existsUnique_algHom_aeval`,
 `TauCeti.formallyEtale_aeval_iff`, `TauCeti.etale_aeval_iff`), together with uniqueness modulo
-nilpotent kernels (`RingHom.FormallyUnramified.algHom_ext_aeval`) or an ideal with `⋂ₙ Iⁿ = 0`
-(`RingHom.FormallyUnramified.algHom_ext_aeval_of_iInf`), scalar-shift invariance
-(`RingHom.FormallyEtale.aeval_add_algebraMap`, `RingHom.Etale.aeval_add_algebraMap`) and
+nilpotent kernels (`RingHom.FormallyUnramified.algHom_ext_aeval`, with the constancy of maps to
+trivial square-zero extensions `RingHom.FormallyUnramified.eq_ofId_comp_fstHom_comp_of_aeval`) or
+an ideal with `⋂ₙ Iⁿ = 0` (`RingHom.FormallyUnramified.algHom_ext_aeval_of_iInf`), scalar-shift
+invariance (`RingHom.FormallyEtale.aeval_add_algebraMap`, `RingHom.Etale.aeval_add_algebraMap`) and
 invariance under reindexing (`RingHom.FormallyEtale.aeval_comp_equiv`). For trivial
 square-zero extensions `A ⊕ M → A`, the lift with prescribed second components at the coordinates
 is `RingHom.FormallyEtale.existsUnique_algHom_trivSqZeroExt_aeval`. The differentials of étale
@@ -136,6 +137,17 @@ theorem RingHom.FormallyEtale.kaehlerBasis_apply
   rw [kaehlerBasis, TauCeti.kaehlerBasisOfFormallyEtale_apply,
     KaehlerDifferential.mvPolynomialBasis_apply, KaehlerDifferential.map_D, algebraMap_toAlgebra]
   simp
+
+/-- If `MvPolynomial.aeval x` is formally unramified, a map `ψ : R → TrivSqZeroExt k M` (for
+instance `ψ : R → k[ε]`, where `M = k`) with `ψ ∘ x = q` is constant: it is the composite of its
+base point `fst ∘ ψ : R → k` with the inclusion `k → TrivSqZeroExt k M`. -/
+theorem RingHom.FormallyUnramified.eq_ofId_comp_fstHom_comp_of_aeval
+    (hx : (aeval (R := k) x).toRingHom.FormallyUnramified) (q : ι → k) {M : Type*}
+    [AddCommGroup M] [Module k M] [Module kᵐᵒᵖ M] [IsCentralScalar k M]
+    (ψ : R →ₐ[k] TrivSqZeroExt k M) (hψ : ∀ i, ψ (x i) = algebraMap k _ (q i)) :
+    ψ = ((Algebra.ofId k _).comp (TrivSqZeroExt.fstHom k k M)).comp ψ :=
+  hx.algHom_ext_aeval (π := TrivSqZeroExt.fstHom k k M)
+    ⟨2, TrivSqZeroExt.kerIdeal_sq k M⟩ (by ext; simp) fun i ↦ by simp [hψ i]
 
 /-- If `MvPolynomial.aeval x` is formally étale, every `k`-algebra map `R →ₐ[k] A` lifts uniquely
 along any surjection `B →ₐ[k] A` with nilpotent kernel once lifts of `x i` are prescribed. -/

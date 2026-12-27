@@ -29,6 +29,9 @@ composition.
   the end, and the structures are `J_e(t)`, a solution `u` of the Floer equation of the
   pair-of-pants perturbation gives a solution `u ∘ φ_r` of the cylindrical Floer equation of
   `(J_e, H_r(t) dt)`.
+* `TauCeti.SymplecticForm.floerOperator_comp_endChart_inf_eq_zero_of_le_neg_max`: so if the
+  structures are `J_e(t)` on the output end `∞` up to the height `-T`, a solution `u` on `S` gives
+  a solution `u ∘ φ_∞` of the cylindrical Floer equation up to the height `-max T 2`.
 * `TauCeti.SymplecticForm.floerOperator_comp_positiveEndChart`: beyond the height `2` of the end
   `q`, for any structures `J(z, x)` and the pair-of-pants perturbation of Hamiltonians `H_q(t)` of
   class `C²`, the Floer operator of the end datum `H'_q(t) dt` along `w ∘ φ'_q` is
@@ -89,6 +92,32 @@ theorem floerOperator_comp_endChart_eq_zero (ω : SymplecticForm V) {r : Punctur
     (funext (perturbationPullback_endChart_stdComplexLineReal_of_le hKH hζ))
     (funext (perturbationPullback_endChart_stdComplexLineImag_of_le hKH hH hζ)) hu, huF,
     smul_zero, map_zero, smul_zero, sub_zero]
+
+/-- **The output end of a Floer pair of pants is a Floer cylinder up to the height `-max T 2`.**
+Let `u` be a solution of class `C¹` on `S` of the Floer equation of the pair-of-pants perturbation
+of `H` for structures `J` which are `J_e(t)` on the output end up to the height `-T`. Then
+`u ∘ φ_∞` solves the cylindrical Floer equation of `(J_e, H_∞(t) dt)` where `s ≤ -max T 2`. -/
+theorem floerOperator_comp_endChart_inf_eq_zero_of_le_neg_max (ω : SymplecticForm V)
+    {H : Puncture → ℝ → V → ℝ} (hH : Periodic (H .inf) 1)
+    (hHs : ContDiff ℝ 2 (uncurry (H .inf)))
+    {J : ℝ × ℝ → V → AlmostComplexStructure V} {Je : ℝ → V → AlmostComplexStructure V} {T : ℝ}
+    (hJ : ∀ ζ : ℝ × ℝ, ζ.1 ≤ -T → J (endChart .inf ζ) = Je ζ.2) {u : ℝ × ℝ → V}
+    (hu : ContDiffOn ℝ 1 u thricePuncturedSphereReal)
+    (huF : ∀ z ∈ thricePuncturedSphereReal,
+      ω.floerOperator (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap)
+        (fun z x ↦ pairOfPantsPerturbation H (Complex.equivRealProdCLM.symm z) x 1)
+        (fun z x ↦ pairOfPantsPerturbation H (Complex.equivRealProdCLM.symm z) x Complex.I)
+        u z = 0)
+    {ζ : ℝ × ℝ} (hζ : ζ.1 ≤ -max T 2) :
+    ω.floerOperator (fun p y ↦ (Je p.2 y).toLinearMap.toContinuousLinearMap) (fun _ _ ↦ 0)
+      (fun p ↦ H .inf p.2) (u ∘ endChart .inf) ζ = 0 := by
+  have h2 : 2 ≤ Puncture.inf.endSign * ζ.1 := by
+    rw [Puncture.endSign_inf]; linarith [le_max_right T 2]
+  have hS : endChart .inf ζ ∈ thricePuncturedSphereReal :=
+    endChart_mem_thricePuncturedSphereReal (by linarith)
+  exact floerOperator_comp_endChart_eq_zero ω hH hHs h2 (hJ ζ (by linarith [le_max_left T 2]))
+    ((hu.contDiffAt (isOpen_thricePuncturedSphereReal.mem_nhds hS)).differentiableAt one_ne_zero)
+    (huF _ hS)
 
 variable {H : Puncture → ℝ → V → ℝ} {q : Puncture} {J : ℝ × ℝ → V → AlmostComplexStructure V}
   {Je : ℝ → V → AlmostComplexStructure V} {R₁ : ℝ} {Ks Kt : ℝ × ℝ → V → ℝ}

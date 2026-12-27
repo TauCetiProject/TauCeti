@@ -87,6 +87,13 @@ def functorsInverting (E : SSet.{u}) : ((ihom C).obj E).Subcomplex :=
   ((ihom C).obj E).fullEnhancedSubcategory fun v ↦
     ∀ w ∈ W, ((Edge.mk' w).map (ihomObj₀Equiv _ _ v)).IsEquivalence
 
+/-- `SSet.functorsInverting W E` is the full subquasicategory of `Fun(C, E)` on the vertices whose
+corresponding maps send every edge of `W` to an equivalence. -/
+lemma functorsInverting_def (E : SSet.{u}) :
+    functorsInverting W E = ((ihom C).obj E).fullEnhancedSubcategory fun v ↦
+      ∀ w ∈ W, ((Edge.mk' w).map (ihomObj₀Equiv _ _ v)).IsEquivalence :=
+  (rfl)
+
 /-- The vertex of `Fun(C, E)` given by a map `g : C ⟶ E` lies in `SSet.functorsInverting W E`
 exactly when `g` sends every edge of `W` to an equivalence. -/
 lemma ihomObj₀Equiv_symm_mem_functorsInverting_iff {E : SSet.{u}} (g : C ⟶ E) :

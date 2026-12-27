@@ -37,11 +37,13 @@ Mathlib's canonical factor `Complex.canonicalFactor 1 a`.
 On the open disc alone, `TauCeti.IsFiniteBlaschkeProduct f n` says that `f` is a unimodular
 constant times `n` interior Blaschke factors, counted with multiplicity, so that `n` is its degree.
 This is the form in which finite Blaschke products enter the Schur algorithm. Such products are
-closed under multiplication, and composing one with a disc automorphism `blaschkeFactor γ`,
-`‖γ‖ < 1`, gives one of the same degree. For the latter, the zeros of `blaschkeFactor γ ∘ f` are
-the roots of the polynomial `c * ∏ i, (z - a i) - γ * ∏ i, (1 - conj (a i) * z)`, which has degree
-`n` and all of its roots in the open disc, and the denominator is its reflection in the unit
-circle.
+closed under multiplication, and composing one on either side with a disc automorphism
+`blaschkeFactor γ`, `‖γ‖ < 1`, gives one of the same degree. For the composition on the left, the
+zeros of `blaschkeFactor γ ∘ f` are the roots of the polynomial
+`c * ∏ i, (z - a i) - γ * ∏ i, (1 - conj (a i) * z)`, which has degree `n` and all of its roots in
+the open disc, and the denominator is its reflection in the unit circle. Composing each factor of
+`f` with `g` in this way shows that `f ∘ g` has degree `m * n` when `f` has degree `m` and `g` has
+degree `n ≠ 0`; the composition on the right is the case `g = blaschkeFactor γ`.
 
 ## Main definitions
 
@@ -68,8 +70,15 @@ circle.
 * `TauCeti.analyticOnNhd_blaschkeProduct_div` and
   `AnalyticOnNhd.exists_blaschkeProduct_div_mul_eq`: analyticity of rescaled Blaschke products and
   Blaschke factorization on `closedBall 0 r` when `g` has no zeros on `sphere 0 r`.
-* `TauCeti.IsFiniteBlaschkeProduct.mul` and `TauCeti.IsFiniteBlaschkeProduct.blaschkeFactor_comp`:
-  degrees add under multiplication and are preserved by composition with a disc automorphism.
+* `TauCeti.blaschkeFactor_neg_apply_blaschkeFactor`: for `‖a‖ < 1`, the factor with parameter `-a`
+  inverts the factor with parameter `a` on the closed unit disc.
+* `TauCeti.IsFiniteBlaschkeProduct.mul`, `TauCeti.IsFiniteBlaschkeProduct.blaschkeFactor_comp` and
+  `TauCeti.IsFiniteBlaschkeProduct.comp_blaschkeFactor`: degrees add under multiplication and are
+  preserved by composition with a disc automorphism on the left and on the right.
+* `TauCeti.IsFiniteBlaschkeProduct.comp`: degrees multiply under composition, if the inner product
+  has positive degree.
+* `TauCeti.isFiniteBlaschkeProduct_comp_blaschkeFactor_iff`: a function is a finite Blaschke product
+  of degree `n` exactly when its composition on the right with a disc automorphism is.
 * `TauCeti.IsFiniteBlaschkeProduct.exists_eqOn_blaschkeFactor_mul`: a zero in the disc splits off
   a Blaschke factor.
 
@@ -173,6 +182,16 @@ lemma blaschkeFactor_eq_zero_iff (hz : ‖z‖ ≤ 1) : blaschkeFactor a z = 0 �
       sub_eq_zero, and_iff_right ha]
   · have ha0 : a ≠ 0 := by rintro rfl; simp at ha
     simp [blaschkeFactor_of_one_le_norm (not_lt.1 ha), ha, ha0]
+
+/-- For `‖a‖ < 1`, the Blaschke factor with parameter `-a` inverts the one with parameter `a` on the
+closed unit disc. -/
+lemma blaschkeFactor_neg_apply_blaschkeFactor (ha : ‖a‖ < 1) (hz : ‖z‖ ≤ 1) :
+    blaschkeFactor (-a) (blaschkeFactor a z) = z := by
+  rw [blaschkeFactor_of_norm_lt_one (by rwa [norm_neg]), blaschkeFactor_of_norm_lt_one ha,
+    map_neg, neg_mul, sub_neg_eq_add, sub_neg_eq_add]
+  exact unitDiscMoebiusFormula_neg_apply_unitDiscMoebiusFormula
+    (one_sub_conj_mul_ne_zero_of_norm_le_one_of_norm_lt_one hz ha)
+    (one_sub_conj_mul_ne_zero_of_norm_le_one_of_norm_lt_one ha.le ha)
 
 /-- A Blaschke factor is analytic on a neighbourhood of the closed unit disc. -/
 lemma analyticOnNhd_blaschkeFactor (a : ℂ) :
@@ -539,6 +558,37 @@ theorem IsFiniteBlaschkeProduct.blaschkeFactor_comp (hf : IsFiniteBlaschkeProduc
   generalize ∏ i, (1 - conj (a i) * z) = Q at hQ ⊢
   generalize ∏ j, (1 - conj (b j) * z) = Qb at hQb ⊢
   field_simp
+
+/-- If `f` and `g` are finite Blaschke products of degrees `m` and `n` with `n ≠ 0`, then `f ∘ g` is
+a finite Blaschke product of degree `m * n`. -/
+theorem IsFiniteBlaschkeProduct.comp {n : ℕ} (hf : IsFiniteBlaschkeProduct f m)
+    (hg : IsFiniteBlaschkeProduct g n) (hn : n ≠ 0) : IsFiniteBlaschkeProduct (f ∘ g) (m * n) := by
+  obtain ⟨c, a, hc, ha, hf⟩ := hf
+  -- Each factor of `f`, composed with `g`, is a unimodular constant times `n` factors.
+  choose u b hu hb h using fun i ↦ isFiniteBlaschkeProduct_iff.mp (hg.blaschkeFactor_comp (ha i))
+  refine ⟨c * ∏ i, u i, fun k ↦ b (finProdFinEquiv.symm k).1 (finProdFinEquiv.symm k).2,
+    by simp [hc, hu], fun k ↦ hb _ _, fun z hz ↦ ?_⟩
+  have hz' := mem_ball_zero_iff.mpr (hg.norm_apply_lt_one hn hz)
+  beta_reduce
+  rw [finProdFinEquiv.symm.prod_comp fun p ↦ blaschkeFactor (b p.1 p.2) z, Fintype.prod_prod_type]
+  simp only [Function.comp_apply, hf hz', fun i ↦ h i hz, Finset.prod_mul_distrib, mul_assoc]
+
+/-- For `‖γ‖ < 1`, precomposing a finite Blaschke product of degree `m` with the disc automorphism
+`blaschkeFactor γ` gives a finite Blaschke product of degree `m`. -/
+theorem IsFiniteBlaschkeProduct.comp_blaschkeFactor (hf : IsFiniteBlaschkeProduct f m) {γ : ℂ}
+    (hγ : ‖γ‖ < 1) : IsFiniteBlaschkeProduct (fun z ↦ f (blaschkeFactor γ z)) m := by
+  simpa only [mul_one, Function.comp_def] using
+    hf.comp (isFiniteBlaschkeProduct_blaschkeFactor hγ) one_ne_zero
+
+/-- For `‖γ‖ < 1`, the function `z ↦ f (blaschkeFactor γ z)` is a finite Blaschke product of degree
+`m` if and only if `f` is. -/
+theorem isFiniteBlaschkeProduct_comp_blaschkeFactor_iff {γ : ℂ} (hγ : ‖γ‖ < 1) :
+    IsFiniteBlaschkeProduct (fun z ↦ f (blaschkeFactor γ z)) m ↔ IsFiniteBlaschkeProduct f m := by
+  refine ⟨fun h ↦ ?_, fun h ↦ h.comp_blaschkeFactor hγ⟩
+  have hγ' : ‖-γ‖ < 1 := by rwa [norm_neg]
+  refine (h.comp_blaschkeFactor hγ').congr fun z hz ↦ congrArg f ?_
+  simpa only [neg_neg] using
+    blaschkeFactor_neg_apply_blaschkeFactor hγ' (mem_ball_zero_iff.mp hz).le
 
 end TauCeti
 

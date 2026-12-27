@@ -11,6 +11,7 @@ public import TauCeti.AlgebraicTopology.Sphere.HomotopyGroup
 public import TauCeti.AlgebraicTopology.Sphere.Stiefel.MeridianProduct
 public import TauCeti.Topology.Homotopy.HomotopyGroup.BasepointChange
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.UnitInterval
+import TauCeti.Topology.Path.Basic
 
 /-!
 # The meridian loops generate the homology of the loop space of a sphere
@@ -55,6 +56,8 @@ Hurewicz classes are read after transporting along the path of loops `χ_{u₀}�
 
 * `TauCeti.isIso_singularHomologyFunctor_map_meridianLoopFixedReturn`: for `n ≥ 2`, the meridian
   loops `w ↦ γ_w · γ_{u₀}⁻¹` induce an isomorphism `Hₙ₋₁(S(p^⊥); ℤ) ≅ Hₙ₋₁(Ω_p Sⁿ; ℤ)`.
+* `TauCeti.isIso_singularHomologyFunctor_map_meridianLoopFixedDeparture`: so do the reversed
+  loops `u ↦ γ_{u₀} · γ_u⁻¹`.
 
 ## References
 
@@ -240,5 +243,23 @@ theorem isIso_singularHomologyFunctor_map_meridianLoopFixedReturn {m : ℕ}
     exact HomotopyGroup.hurewicz_homotopyGroupTransport R m _ _
   rw [hgf, GenLoop.hurewicz_map] at hg
   exact IsIso.of_isIso_comp_left (GenLoop.hurewicz R c) _
+
+/-- **The reversed meridian loops generate the homology of the loop space of a sphere.** In the
+setting of `TauCeti.isIso_singularHomologyFunctor_map_meridianLoopFixedReturn`, the family of loops
+`λ' : S(p^⊥) → Ω_p Sⁿ`, `u ↦ γ_{u₀} · γ_u⁻¹` (`TauCeti.meridianLoopFixedDeparture`), also induces
+an isomorphism `λ'_* : Hₙ₋₁(S(p^⊥); ℤ) ≅ Hₙ₋₁(Ω_p Sⁿ; ℤ)`: it is `λ` followed by the reversal of
+loops (`Path.symmHomeomorph`), a homeomorphism of `Ω_p Sⁿ`. -/
+theorem isIso_singularHomologyFunctor_map_meridianLoopFixedDeparture {m : ℕ}
+    (hE : finrank ℝ E = m + 3)
+    (u₀ : sphere (0 : (ℝ ∙ (p : E))ᗮ) 1) :
+    IsIso (((singularHomologyFunctor (ModuleCat.{0} ℤ) (m + 1)).obj (ModuleCat.of ℤ ℤ)).map
+      (TopCat.ofHom (meridianLoopFixedDeparture p u₀))) := by
+  have hdep : TopCat.ofHom (meridianLoopFixedDeparture p u₀) =
+      TopCat.ofHom (meridianLoopFixedReturn p u₀) ≫
+        (TopCat.isoOfHomeo (Path.symmHomeomorph p p)).hom :=
+    TopCat.ext fun u ↦ by simp [meridianLoop_def, Path.trans_symm]
+  have := isIso_singularHomologyFunctor_map_meridianLoopFixedReturn p hE u₀
+  rw [hdep, Functor.map_comp]
+  infer_instance
 
 end TauCeti

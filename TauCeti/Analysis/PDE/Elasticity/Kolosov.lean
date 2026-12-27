@@ -9,8 +9,12 @@ public import Mathlib.Analysis.Calculus.ContDiff.Defs
 public import Mathlib.Analysis.Calculus.ContDiff.FTaylorSeries
 public import Mathlib.Analysis.Complex.Basic
 
+import Mathlib.Analysis.Calculus.Deriv.Add
+import Mathlib.Analysis.Calculus.Deriv.Mul
 import Mathlib.Analysis.Calculus.FDeriv.Mul
 import Mathlib.Analysis.Complex.CauchyIntegral
+import Mathlib.Tactic.FieldSimp
+import Mathlib.Tactic.LinearCombination
 import TauCeti.Analysis.Complex.RealDeriv
 
 /-!
@@ -38,14 +42,23 @@ Kolosov's displacement `2μA = κφ′ − conj φ′` and `2μB = −(z conj φ
 ## Main definitions
 
 * `TauCeti.planeDiv u`: the divergence of a plane vector field.
+* `TauCeti.kolosovDisplacement λ μ φ ψ`: the displacement determined by two complex potentials.
 * `TauCeti.planeLameOperator λ μ u`: the plane Lamé operator `μΔu + (λ + μ)∇ div u`.
 
-Their defining formulas are `TauCeti.planeDiv_def` and `TauCeti.planeLameOperator_def`.
+The defining formulas are `TauCeti.planeDiv_def`, `TauCeti.kolosovDisplacement_apply` and
+`TauCeti.planeLameOperator_def`.
 
 ## Main statements
 
 * `TauCeti.planeLameOperator_eq_of_fderiv_eq`: the Lamé operator in Wirtinger form.
-* `TauCeti.planeLameOperator_kolosov`: Kolosov's formulas solve the plane Lamé system.
+* `TauCeti.planeLameOperator_kolosov` shows that `TauCeti.kolosovDisplacement` solves the
+  plane Lamé system.
+* `TauCeti.kolosovDisplacement_gauge` computes the rigid motion induced by the gauge
+  change `φ(z) ↦ φ(z) + iεz + a`, `ψ(z) ↦ ψ(z) + b` at points of complex differentiability of `φ`.
+* `TauCeti.kolosovDisplacement_add_const` gives the cancellation of constant shifts.
+* `TauCeti.kolosovDisplacement_gauge_eqOn_iff` assumes `μ ≠ 0`, `λ + 2μ ≠ 0` and two distinct
+  points of complex differentiability of `φ` in `Ω`. The displacement is fixed on `Ω` exactly
+  when `ε = 0` and `b = κ conj a`.
 
 ## References
 
@@ -133,15 +146,91 @@ theorem planeLameOperator_eq_of_fderiv_eq (lam mu : ℝ) {u A B : ℂ → ℂ} {
   rw [planeLameOperator_def, h2, h2, hd1, hdI, hgrad, map_one, conj_I]
   linear_combination (mu : ℂ) * (a₁ - a₂ - b₁ + b₂) * I_mul_I
 
+/-- The Kolosov displacement associated to the complex potentials `φ` and `ψ`. -/
+def kolosovDisplacement (lam mu : ℝ) (φ ψ : ℂ → ℂ) (z : ℂ) : ℂ :=
+  (((lam + 3 * mu) / (lam + mu) : ℝ) * φ z - z * conj (deriv φ z) - conj (ψ z)) /
+    (2 * (mu : ℂ))
+
+/-- The pointwise formula for the Kolosov displacement. -/
+theorem kolosovDisplacement_apply (lam mu : ℝ) (φ ψ : ℂ → ℂ) (z : ℂ) :
+    kolosovDisplacement lam mu φ ψ z =
+      (((lam + 3 * mu) / (lam + mu) : ℝ) * φ z - z * conj (deriv φ z) - conj (ψ z)) /
+        (2 * (mu : ℂ)) := (rfl)
+
+/-- **Kolosov gauge transformation.** Adding `iεz + a` to `φ` and `b` to `ψ` changes the
+displacement by a rigid motion. The rotation coefficient is `(κ + 1) ε / (2μ)` and the translation
+is `(κa − conj b) / (2μ)`. -/
+theorem kolosovDisplacement_gauge (lam mu ε : ℝ) (a b : ℂ) {φ : ℂ → ℂ} (ψ : ℂ → ℂ)
+    {z : ℂ} (hφ : DifferentiableAt ℂ φ z) :
+    kolosovDisplacement lam mu (fun w ↦ φ w + I * ε * w + a) (fun w ↦ ψ w + b) z =
+      kolosovDisplacement lam mu φ ψ z +
+        (I * (((lam + 3 * mu) / (lam + mu) + 1) * ε / (2 * mu) : ℝ) * z +
+          (((lam + 3 * mu) / (lam + mu) : ℝ) * a - conj b) / (2 * (mu : ℂ))) := by
+  have hd := (hφ.hasDerivAt.fun_add ((hasDerivAt_id' z).const_mul (I * ε))).add_const a
+  rw [kolosovDisplacement_apply, kolosovDisplacement_apply, hd.deriv]
+  simp only [map_add, map_mul, conj_I, conj_ofReal, mul_one, ofReal_div, ofReal_mul, ofReal_add,
+    ofReal_one, ofReal_ofNat]
+  ring
+
+/-- A constant change `φ ↦ φ + a` is canceled by `ψ ↦ ψ + κ conj a`, where
+`κ = (λ + 3μ) / (λ + μ)`. This holds even where the potentials are not differentiable. -/
+theorem kolosovDisplacement_add_const (lam mu : ℝ) (φ ψ : ℂ → ℂ) (a : ℂ) :
+    kolosovDisplacement lam mu (fun w ↦ φ w + a)
+      (fun w ↦ ψ w + ((lam + 3 * mu) / (lam + mu) : ℝ) * conj a) =
+    kolosovDisplacement lam mu φ ψ := by
+  funext z
+  simp only [kolosovDisplacement_apply, deriv_add_const, map_add, map_mul, conj_ofReal,
+    starRingEnd_self_apply]
+  ring
+
+/-- Assume `μ ≠ 0` and `λ + 2μ ≠ 0`. If `Ω` contains two distinct points where `φ` is complex
+differentiable, the gauge change fixes the displacement on `Ω` exactly when `ε = 0` and
+`b = κ conj a`, where `κ = (λ + 3μ)/(λ + μ)`. The reverse implication needs no regularity. -/
+theorem kolosovDisplacement_gauge_eqOn_iff {Ω : Set ℂ} {φ : ℂ → ℂ}
+    (hΩ : {z ∈ Ω | DifferentiableAt ℂ φ z}.Nontrivial)
+    {lam mu : ℝ} (hmu : mu ≠ 0) (hden : lam + 2 * mu ≠ 0) (ε : ℝ) (a b : ℂ) (ψ : ℂ → ℂ) :
+    Ω.EqOn (kolosovDisplacement lam mu (fun w ↦ φ w + I * ε * w + a) (fun w ↦ ψ w + b))
+      (kolosovDisplacement lam mu φ ψ) ↔
+    ε = 0 ∧ b = ((lam + 3 * mu) / (lam + mu) : ℝ) * conj a := by
+  constructor
+  · intro hu
+    set κ := (lam + 3 * mu) / (lam + mu)
+    have hk : κ + 1 ≠ 0 := by
+      by_cases hl : lam + mu = 0
+      · simp [κ, hl]
+      intro he
+      dsimp only [κ] at he
+      field_simp at he
+      apply hden
+      linear_combination he / 2
+    have rigid (z : ℂ) (hz : z ∈ Ω) (hd : DifferentiableAt ℂ φ z) :
+        I * ((κ + 1) * ε / (2 * mu) : ℝ) * z + (κ * a - conj b) / (2 * (mu : ℂ)) = 0 := by
+      have eq := hu hz
+      rw [kolosovDisplacement_gauge lam mu ε a b ψ hd, add_eq_left] at eq
+      exact eq
+    obtain ⟨z, ⟨hz, hdz⟩, w, ⟨hw, hdw⟩, hzw⟩ := hΩ
+    have hr : I * ((κ + 1) * ε / (2 * mu) : ℝ) * (z - w) = 0 := by
+      linear_combination rigid z hz hdz - rigid w hw hdw
+    have hε : ε = 0 := by
+      have hk' : (κ : ℂ) + 1 ≠ 0 := by exact_mod_cast hk
+      simpa [div_eq_zero_iff, sub_ne_zero.mpr hzw, hmu, hk'] using hr
+    have hb : (κ : ℂ) * a = conj b := by
+      simpa [hε, div_eq_zero_iff, hmu, sub_eq_zero] using rigid z hz hdz
+    exact ⟨hε, by simpa using congrArg (starRingEnd ℂ) hb.symm⟩
+  · rintro ⟨rfl, rfl⟩
+    simp only [ofReal_zero, mul_zero, zero_mul, add_zero, kolosovDisplacement_add_const]
+    exact Set.eqOn_refl _ _
+
 /-- **Kolosov's formulas.** For `λ + μ ≠ 0` (in elasticity `μ > 0` and `λ + μ > 0`),
-`κ = (λ + 3μ)/(λ + μ)` and holomorphic `φ`, `ψ` on an open set `Ω ⊆ ℂ`, the displacement `u` with
-`2μ(u₁ + iu₂) = κφ(z) − z conj(φ′(z)) − conj(ψ(z))` solves the homogeneous plane Lamé system
-`μΔu + (λ + μ)∇ div u = 0` on `Ω`. For `μ = 0` the displacement is `0` with Lean's division. -/
+`κ = (λ + 3μ)/(λ + μ)` and holomorphic `φ`, `ψ` on an open set `Ω ⊆ ℂ`, the displacement
+`u = kolosovDisplacement λ μ φ ψ` given by `2μ(u₁ + iu₂) = κφ(z) − z conj(φ′(z)) − conj(ψ(z))`
+solves the homogeneous plane Lamé system `μΔu + (λ + μ)∇ div u = 0` on `Ω`.
+For `μ = 0` the displacement is `0` with Lean's division. -/
 theorem planeLameOperator_kolosov {Ω : Set ℂ} (hΩ : IsOpen Ω) {lam mu : ℝ}
     (hlam : lam + mu ≠ 0) {φ ψ : ℂ → ℂ} (hφ : DifferentiableOn ℂ φ Ω)
     (hψ : DifferentiableOn ℂ ψ Ω) {z : ℂ} (hz : z ∈ Ω) :
-    planeLameOperator lam mu (fun w => (((lam + 3 * mu) / (lam + mu) : ℝ) * φ w -
-      w * conj (deriv φ w) - conj (ψ w)) / (2 * (mu : ℂ))) z = 0 := by
+    planeLameOperator lam mu (kolosovDisplacement lam mu φ ψ) z = 0 := by
+  rw [show kolosovDisplacement lam mu φ ψ = _ from funext (kolosovDisplacement_apply lam mu φ ψ)]
   set κ : ℂ := (((lam + 3 * mu) / (lam + mu) : ℝ) : ℂ) with hκ
   have hφ1 := hφ.deriv hΩ
   have hφ2 := hφ1.deriv hΩ

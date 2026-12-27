@@ -55,14 +55,22 @@ and `TauCeti/Probability/Distributions/StudentT/Basic.lean` normalizes its densi
   weakly singular kernel `t ^ (-b) * (1 - t) ^ (-a)` with `a, b < 1`;
 * `TauCeti.intervalIntegrable_abs_sub_rpow_mul_abs_sub_rpow` — interval integrability of a product
   of two power singularities `|x - p| ^ α * |x - q| ^ β` with exponents greater than `-1`;
+* `TauCeti.intervalIntegrable_rpow_mul_abs_one_sub_rpow_mul_abs_sub_rpow_zero_one` and
+  `TauCeti.intervalIntegrable_rpow_mul_abs_one_sub_rpow_mul_abs_sub_rpow_one_a` — the weight
+  `t ^ (γ - 1) |1 - t| ^ (δ - 1) |a - t| ^ (ε - 1)` with three power singularities is interval
+  integrable on `[0, 1]` for `γ, δ > 0` and `a ∉ [0, 1]`, and between `1` and `a` for `a > 0` and
+  `δ, ε > 0`;
 * `TauCeti.integrableOn_rpow_mul_one_sub_rpow_iff` — the sharp integrability criterion at both
   endpoints of the unit interval;
 * `TauCeti.integral_rpow_mul_one_sub_rpow` — Euler's beta integral,
   `∫ t in 0..1, t ^ (a - 1) * (1 - t) ^ (b - 1) = Β(a, b)`;
+* `TauCeti.integral_pow_mul_one_sub_pow` — the beta integral at natural exponents,
+  `∫ t in 0..1, t ^ p * (1 - t) ^ q = p! * q! / (p + q + 1)!`;
 * `TauCeti.integrableOn_Ioo_sub_rpow_mul_sub_rpow` and
   `TauCeti.integral_Ioo_sub_rpow_mul_sub_rpow` — the beta integral on an arbitrary interval,
   `∫ v in (c, w), (v - c) ^ (a - 1) * (w - v) ^ (b - 1) = Β(a, b) (w - c) ^ (a + b - 1)`,
   obtained by the affine substitution `v = c + (w - c) u`;
+* `Nat.integral_Ioo_sub_pow_mul_sub_pow` — its value for `(v - c) ^ m * (w - v) ^ n`, `m n : ℕ`;
 * `TauCeti.hasDerivAt_rpow_mul_one_sub_rpow` — the derivative of `t ^ a * (1 - t) ^ b`;
 * `TauCeti.integral_rpow_mul_one_sub_rpow_add_one_right` — raising the second parameter by one
   splits the integral as a difference;
@@ -258,6 +266,36 @@ theorem intervalIntegrable_abs_sub_rpow_mul_abs_sub_rpow {p q α β : ℝ}
   · have h := (intervalIntegrable_abs_sub_rpow_mul_abs_sub_rpow_of_lt hqp hβ hα).symm
     simpa only [mul_comm] using h
 
+/-- For `γ, δ > 0` and `a ∉ [0, 1]`, the weight `t ^ (γ - 1) |1 - t| ^ (δ - 1) |a - t| ^ (ε - 1)`
+is integrable on `[0, 1]`. -/
+theorem intervalIntegrable_rpow_mul_abs_one_sub_rpow_mul_abs_sub_rpow_zero_one {a γ δ ε : ℝ}
+    (ha : a ∉ Icc (0 : ℝ) 1) (hγ : 0 < γ) (hδ : 0 < δ) :
+    IntervalIntegrable (fun t ↦ t ^ (γ - 1) * |1 - t| ^ (δ - 1) * |a - t| ^ (ε - 1))
+      volume 0 1 := by
+  have hcont : ContinuousOn (fun t : ℝ ↦ |a - t| ^ (ε - 1)) (uIcc 0 1) := by
+    rw [uIcc_of_le zero_le_one]
+    exact (continuousOn_const.sub continuousOn_id).abs.rpow_const fun t ht ↦
+      Or.inl (abs_ne_zero.2 (sub_ne_zero.2 fun h ↦ ha (by rw [show a = t from h]; exact ht)))
+  refine ((intervalIntegrable_abs_sub_rpow_mul_abs_sub_rpow (p := 0) (q := 1)
+    (by linarith : -1 < γ - 1) (by linarith : -1 < δ - 1)).mul_continuousOn hcont).congr
+    fun t ht ↦ ?_
+  rw [uIoc_of_le zero_le_one] at ht
+  simp only [sub_zero, abs_of_pos ht.1, abs_sub_comm t 1]
+
+/-- For `a > 0` and `δ, ε > 0`, the weight `t ^ (γ - 1) |1 - t| ^ (δ - 1) |a - t| ^ (ε - 1)` is
+integrable between `1` and `a`. -/
+theorem intervalIntegrable_rpow_mul_abs_one_sub_rpow_mul_abs_sub_rpow_one_a {a γ δ ε : ℝ}
+    (ha : 0 < a) (hδ : 0 < δ) (hε : 0 < ε) :
+    IntervalIntegrable (fun t ↦ t ^ (γ - 1) * |1 - t| ^ (δ - 1) * |a - t| ^ (ε - 1))
+      volume 1 a := by
+  have hcont : ContinuousOn (fun t : ℝ ↦ t ^ (γ - 1)) (uIcc 1 a) :=
+    continuousOn_id.rpow_const fun t ht ↦ Or.inl ((lt_min zero_lt_one ha).trans_le ht.1).ne'
+  refine ((intervalIntegrable_abs_sub_rpow_mul_abs_sub_rpow (p := 1) (q := a)
+    (by linarith : -1 < δ - 1) (by linarith : -1 < ε - 1)).mul_continuousOn hcont).congr
+    fun t _ ↦ ?_
+  simp only [abs_sub_comm t 1, abs_sub_comm t a]
+  ring
+
 /-- If the beta integrand is interval integrable on the unit interval, then its exponent at the
 left endpoint is greater than `-1`. -/
 private theorem pos_of_intervalIntegrable_rpow_mul_one_sub_rpow
@@ -321,6 +359,17 @@ theorem integral_rpow_mul_one_sub_rpow (ha : 0 < a) (hb : 0 < b) :
   · convert! Complex.betaIntegral_convergent (u := a) (v := b) (by simpa) (by simpa)
     rw [intervalIntegrable_iff_integrableOn_Ioc_of_le (zero_le_one : (0 : ℝ) ≤ 1), IntegrableOn]
 
+/-- Euler's beta integral at natural exponents:
+`∫₀¹ tᵖ (1 - t)^q dt = p! q! / (p + q + 1)!`. The complex-valued form is
+`Complex.integral_pow_mul_one_sub_pow`. -/
+theorem integral_pow_mul_one_sub_pow (p q : ℕ) :
+    ∫ t in (0 : ℝ)..1, t ^ p * (1 - t) ^ q =
+      p.factorial * q.factorial / (p + q + 1).factorial := by
+  have h := integral_rpow_mul_one_sub_rpow p.cast_add_one_pos q.cast_add_one_pos
+  have hsum : (p : ℝ) + 1 + (q + 1) = ((p + q + 1 : ℕ) : ℝ) + 1 := by push_cast; ring
+  simpa only [add_sub_cancel_right, Real.rpow_natCast, beta, hsum,
+    Real.Gamma_nat_eq_factorial] using h
+
 /-- The beta integrand on an arbitrary interval, `(v - c) ^ (a - 1) * (w - v) ^ (b - 1)`, is
 integrable on `(c, w)` for positive parameters. -/
 theorem integrableOn_Ioo_sub_rpow_mul_sub_rpow (ha : 0 < a) (hb : 0 < b) (c w : ℝ) :
@@ -359,6 +408,17 @@ theorem integral_Ioo_sub_rpow_mul_sub_rpow (ha : 0 < a) (hb : 0 < b) {c w : ℝ}
   rw [← integral_Ioc_eq_integral_Ioo, ← intervalIntegral.integral_of_le hcw.le, ← h,
     show a + b - 1 = a - 1 + (b - 1) + 1 by ring, Real.rpow_add_one hL.ne']
   ring
+
+/-- Euler's beta integral at natural exponents on an arbitrary interval: for `c ≤ w`,
+`∫_c^w (v - c) ^ m (w - v) ^ n dv = m! n! / (m + n + 1)! (w - c) ^ (m + n + 1)`. -/
+theorem _root_.Nat.integral_Ioo_sub_pow_mul_sub_pow (m n : ℕ) {c w : ℝ} (hcw : c ≤ w) :
+    ∫ v in Ioo c w, (v - c) ^ m * (w - v) ^ n =
+      m.factorial * n.factorial / (m + n + 1).factorial * (w - c) ^ (m + n + 1) := by
+  rcases hcw.eq_or_lt with rfl | hcw
+  · simp
+  have hs : (m + 1 + (n + 1) : ℝ) = (m + n + 1 : ℕ) + 1 := by push_cast; ring
+  simpa only [beta, hs, add_sub_cancel_right, Real.Gamma_nat_eq_factorial, Real.rpow_natCast] using
+    integral_Ioo_sub_rpow_mul_sub_rpow m.cast_add_one_pos n.cast_add_one_pos hcw
 
 /-- The derivative of the kernel `t ^ a * (1 - t) ^ b` primitivised by the beta integrand. Each
 endpoint has to be avoided only when the exponent that degenerates there is smaller than `1`:
