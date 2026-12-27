@@ -85,25 +85,28 @@ namespace IsNeatEmbedding
 
 variable {f : S → W} (hf : IsNeatEmbedding k n f)
 
-/-- The extension of a neat embedding by cylindrical ends, as a morphism out of the pushout. -/
+/-- The extension of a neat embedding by cylindrical ends, as the map of pushouts induced by `f`
+on `S`, `∂f × id` on the cylinder and `∂f` on the seam. -/
 private def collarExtensionHom :
     BoundaryPushout (halfOpenCylinderBoundaryHomeomorph (n := k)
       (Y := (𝓡∂ (k + 1)).boundary S)) ⟶
     BoundaryPushout (halfOpenCylinderBoundaryHomeomorph (n := n)
       (Y := (𝓡∂ (n + 1)).boundary W)) :=
-  pushout.desc
-    (TopCat.ofHom ⟨CollarExtension.inl ∘ f,
-      CollarExtension.isClosedEmbedding_inl.continuous.comp hf.continuous⟩)
-    (TopCat.ofHom ⟨CollarExtension.inr ∘ Prod.map (hf.mapsTo_boundary.restrict f _ _) id,
-      CollarExtension.isClosedEmbedding_inr.continuous.comp
-        ((hf.continuous.restrict hf.mapsTo_boundary).prodMap continuous_id)⟩)
+  pushout.map _ _ _ _ (TopCat.ofHom ⟨f, hf.continuous⟩)
+    (TopCat.ofHom ⟨Prod.map (hf.mapsTo_boundary.restrict f _ _) id,
+      (hf.continuous.restrict hf.mapsTo_boundary).prodMap continuous_id⟩)
+    (TopCat.ofHom ⟨hf.mapsTo_boundary.restrict f _ _, hf.continuous.restrict hf.mapsTo_boundary⟩)
     (by
       ext x
       rw [ConcreteCategory.comp_apply, ConcreteCategory.comp_apply,
-        BoundaryPushout.seamInl_apply, BoundaryPushout.seamInr_apply]
-      simp only [TopCat.hom_ofHom, ContinuousMap.coe_mk, Function.comp_apply,
-        coe_halfOpenCylinderBoundaryHomeomorph_apply, Prod.map_apply, id_eq]
-      exact CollarExtension.inl_boundary_eq_inr (hf.mapsTo_boundary.restrict f _ _ x))
+        BoundaryPushout.seamInl_apply, BoundaryPushout.seamInl_apply]
+      simp only [TopCat.hom_ofHom, ContinuousMap.coe_mk, MapsTo.val_restrict_apply])
+    (by
+      ext x : 1
+      rw [ConcreteCategory.comp_apply, ConcreteCategory.comp_apply,
+        BoundaryPushout.seamInr_apply, BoundaryPushout.seamInr_apply]
+      simp only [TopCat.hom_ofHom, ContinuousMap.coe_mk,
+        coe_halfOpenCylinderBoundaryHomeomorph_apply, Prod.map_apply, id_eq])
 
 /-- **The extension of a neat embedding by cylindrical ends.** For a neat embedding `f : S → W`,
 the map `f̂ : S⁺ → W⁺` of collar extensions which is `f` on `S` and `(x, t) ↦ (∂f x, t)` on the
@@ -115,18 +118,14 @@ def collarExtensionMap : CollarExtension k S → CollarExtension n W :=
 @[simp]
 theorem collarExtensionMap_inl (x : S) :
     hf.collarExtensionMap (CollarExtension.inl x) = CollarExtension.inl (f x) := by
-  rw [collarExtensionMap, CollarExtension.inl_eq_pushout_inl, ← ConcreteCategory.comp_apply,
-    collarExtensionHom, pushout.inl_desc]
-  simp only [TopCat.hom_ofHom, ContinuousMap.coe_mk, Function.comp_apply]
+  simp [collarExtensionMap, collarExtensionHom, CollarExtension.inl_eq_pushout_inl]
 
 /-- The extension of a neat embedding by cylindrical ends is `∂f × id` on the cylinder. -/
 @[simp]
 theorem collarExtensionMap_inr (p : (𝓡∂ (k + 1)).boundary S × normalIioOpens 1) :
     hf.collarExtensionMap (CollarExtension.inr p) =
       CollarExtension.inr (hf.mapsTo_boundary.restrict f _ _ p.1, p.2) := by
-  rw [collarExtensionMap, CollarExtension.inr_eq_pushout_inr, ← ConcreteCategory.comp_apply,
-    collarExtensionHom, pushout.inr_desc]
-  simp only [TopCat.hom_ofHom, ContinuousMap.coe_mk, Function.comp_apply, Prod.map_apply', id_eq]
+  simp [collarExtensionMap, collarExtensionHom, CollarExtension.inr_eq_pushout_inr, Prod.map_apply']
 
 /-- The extension of a neat embedding by cylindrical ends is continuous. -/
 theorem continuous_collarExtensionMap : Continuous hf.collarExtensionMap :=
