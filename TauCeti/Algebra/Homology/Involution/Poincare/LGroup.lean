@@ -305,7 +305,8 @@ private lemma exists_add_eq_zero (x : (IsometryClass.boundaries J n).quotientAdd
   obtain ⟨P, hP⟩ := exists_boundary_eq_self_orthogonalSum_neg X
   refine ⟨c.mk' (.mk (-X)), ?_⟩
   rw [← map_add, add_comm, ← IsometryClass.mk_orthogonalSum, ← hP]
-  exact c.eq.2 (AddSubmonoid.quotientAddCon_zero_of_mem (IsometryClass.mk_boundary_mem_boundaries P))
+  exact c.eq.2
+    (AddSubmonoid.quotientAddCon_zero_of_mem (IsometryClass.mk_boundary_mem_boundaries P))
 
 variable (J n) in
 /-- The **short symmetric L-group** `L^short_n(R; M)`: the quotient of the commutative monoid of

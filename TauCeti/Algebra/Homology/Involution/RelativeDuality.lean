@@ -26,8 +26,9 @@ condition for a relative symmetric structure on `f` to be a Poincaré pair.
 
 **Pairings of a mapping cone.** The construction uses a chain map defined for pairings alone, from
 the mapping cone of the pullback `Hom_R(K, DL) ⟶ Hom_R(K', DL)` to the pairings
-`Hom_R(cone(g), DL)`, up to a shift by one degree. An element `(φ, ψ)` of the cone, with `φ` of degree `n`, gives the
-pairing `(x, y) ↦ φ(x₂, y) - (-1)ⁿ ψ(x₁, y)`, for `x = (x₁, x₂)` in `cone(g)_p = K'_(p-1) ⊕ K_p`
+`Hom_R(cone(g), DL)`, up to a shift by one degree. An element `(φ, ψ)` of the cone, with `φ` of
+degree `n`, gives the pairing `(x, y) ↦ φ(x₂, y) - (-1)ⁿ ψ(x₁, y)`, for `x = (x₁, x₂)` in
+`cone(g)_p = K'_(p-1) ⊕ K_p`
 (`TauCeti.ModuleWithInvolution.pairingConeMap`). The duality class is the image of `(φ, ψ)`, after
 replacing `φ` and `ψ` by the pairings `φ₀(·, g ·)` and `ψ₀` of `K` and `K'` with `K'`.
 
@@ -171,10 +172,8 @@ def pairingConeMap (g : K' ⟶ K) (L : ChainComplex (ModuleCat.{v} R) ℤ) :
   comm' m n hmn := by
     obtain rfl : n = m - 1 := by have : n + 1 = m := hmn; omega
     have h : (down ℤ).Rel (m - 1) (m - 1 - 1) := by simp
-    rw [Category.assoc, homotopyCofiber_d,
-      homotopyCofiber.inlX_d (0 : J.pairingComplex (homotopyCofiber g) L ⟶ 0) _ _ _ hmn h,
-      HomologicalComplex.zero_f, zero_comp, add_zero, Preadditive.comp_neg,
-      reassoc_of% J.pairingConeX_comp_d g L hmn h, Preadditive.neg_comp, neg_neg, Category.assoc]
+    simp [homotopyCofiber.inlX_d (0 : J.pairingComplex (homotopyCofiber g) L ⟶ 0) _ _ _ hmn h,
+      reassoc_of% J.pairingConeX_comp_d g L hmn h]
 
 /-- The values of the pairing of the cone of `g` given by an element `(φ, ψ)`. -/
 theorem pairingConeMap_f_fstX_apply (g : K' ⟶ K) {m n p q r : ℤ} (hmn : (down ℤ).Rel m n)
@@ -213,9 +212,8 @@ private lemma pairingConeMap_comp_mapArrowHom_inr (g : K' ⟶ K)
     ← Category.assoc]
   simp only [Arrow.homMk_left]
   refine AddCommGrpCat.hom_ext (AddMonoidHom.ext fun η ↦ pairingComplex_X_ext fun p q h x y ↦ ?_)
-  rw [AddCommGrpCat.hom_comp, AddMonoidHom.comp_apply, pairingComplexMap_f_apply,
-    J.pairingConeMap_f_fstX_apply g (r := p - 1) hmn η h (by simp), homotopyCofiber.inr_f,
-    homotopyCofiber.inrX_sndX_apply, homotopyCofiber.inrX_fstX_apply]
+  rw [AddCommGrpCat.comp_apply, pairingComplexMap_f_apply,
+    J.pairingConeMap_f_fstX_apply g (r := p - 1) hmn η h (by simp)]
   simp
 
 /-- **Naturality of the pairings of a mapping cone.** -/
@@ -236,12 +234,10 @@ private lemma pairingConeMap_comp_mapArrowHom {g : K' ⟶ K} {g₁ : K₁' ⟶ K
   simp only [Arrow.homMk_left]
   refine AddCommGrpCat.hom_ext (AddMonoidHom.ext fun η ↦ pairingComplex_X_ext fun p q h x y ↦ ?_)
   have hp : (down ℤ).Rel p (p - 1) := by simp
-  rw [AddCommGrpCat.hom_comp, AddMonoidHom.comp_apply, pairingComplexMap_f_apply,
-    J.pairingConeMap_f_fstX_apply g hmn η h hp, homotopyCofiber.mapArrowHom_f_fstX_apply,
-    homotopyCofiber.mapArrowHom_f_sndX_apply, AddCommGrpCat.hom_comp, AddMonoidHom.comp_apply,
-    J.pairingConeMap_f_fstX_apply g₁ hmn _ h hp, homotopyCofiber.mapArrowHom_f_fstX_apply,
-    homotopyCofiber.mapArrowHom_f_sndX_apply]
-  simp only [Arrow.homMk_left, Arrow.homMk_right, pairingComplexMap_f_apply]
+  rw [AddCommGrpCat.comp_apply, pairingComplexMap_f_apply,
+    J.pairingConeMap_f_fstX_apply g hmn η h hp, AddCommGrpCat.comp_apply,
+    J.pairingConeMap_f_fstX_apply g₁ hmn _ h hp]
+  simp [pairingComplexMap_f_apply]
 
 /-- **The class of a relative pairing on the mapping cone.** The homomorphism from the homology of
 the cone of `Hom_R(K, DL) ⟶ Hom_R(K', DL)`, the pullback along `g : K' ⟶ K`, to the homology of the
@@ -372,11 +368,9 @@ theorem exists_relativeDualityClass_homologyπ_eq (g : K' ⟶ K) {m n : ℤ} (hm
   · rw [relativeDualityClass, AddCommGrpCat.comp_apply, addCommGrpCat_homologyMap_homologyπ_apply,
       ← AddCommGrpCat.comp_apply, homologyπ_pairingConeHomologyMap, AddCommGrpCat.comp_apply]
   · rw [← AddCommGrpCat.comp_apply, liftCycles_i, AddCommGrpCat.comp_apply,
-      addCommGrpCat_iCycles_cyclesMap_apply, pairingConeMap_f_fstX_apply _ _ hmn _ h hr,
-      homotopyCofiber.mapArrowHom_f_fstX_apply, homotopyCofiber.mapArrowHom_f_sndX_apply,
-      relativePairingArrowHom_left, relativePairingArrowHom_right, HomologicalComplex.comp_f,
-      AddCommGrpCat.comp_apply, pairingComplexMap_f_apply, HomologicalComplex.id_f,
-      ModuleCat.hom_id, LinearMap.id_apply]
+      addCommGrpCat_iCycles_cyclesMap_apply, pairingConeMap_f_fstX_apply _ _ hmn _ h hr]
+    simp [A, relativePairingArrowHom_left, relativePairingArrowHom_right,
+      pairingComplexMap_f_apply]
 
 /-- **The duality class restricts to the boundary.** Restricting the duality class of `η` along the
 inclusion of `K` into the mapping cone of `g : K' ⟶ K` gives the pairing underlying the boundary of

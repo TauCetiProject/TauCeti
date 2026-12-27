@@ -429,9 +429,8 @@ theorem homologyMap_orthogonalSum_form (ψ : K ⟶ J.formDualComplex (X.complex 
           (ψ ≫ J.formDualComplexMap biprod.inl)) n).hom X.form +
         (homologyMap (J.symmetricPairingComplexMap
           (ψ ≫ J.formDualComplexMap biprod.inr)) n).hom Y.form := by
-  rw [symmetricPairingComplexMap_comp, symmetricPairingComplexMap_comp, homologyMap_comp,
-    homologyMap_comp, AddCommGrpCat.comp_apply, AddCommGrpCat.comp_apply, ← map_add]
-  exact congrArg _ (orthogonalSum_form X Y)
+  rw [orthogonalSum_form]
+  simp only [symmetricPairingComplexMap_comp, homologyMap_comp, AddCommGrpCat.comp_apply, map_add]
 
 /-- The transport of the symmetric structure of an orthogonal sum along `ψ` is the sum of the
 transports of the two structures along the components of `ψ`. -/
@@ -458,11 +457,9 @@ theorem homologyMap_symmetricPairingHomologyForget_orthogonalSum_form
         (homologyMap (J.pairingComplexMap (φ ≫ J.formDualComplexMap biprod.inr)
           (ψ ≫ J.formDualComplexMap biprod.inr)) n).hom
             (J.symmetricPairingHomologyForget _ n Y.form) := by
-  rw [pairingComplexMap_comp, pairingComplexMap_comp, homologyMap_comp, homologyMap_comp,
-    AddCommGrpCat.comp_apply, AddCommGrpCat.comp_apply, ← map_add,
-    ← symmetricPairingHomologyForget_homologyMap, ← symmetricPairingHomologyForget_homologyMap,
-    ← map_add]
-  exact congrArg _ (congrArg _ (orthogonalSum_form X Y))
+  rw [orthogonalSum_form]
+  simp only [pairingComplexMap_comp, homologyMap_comp, AddCommGrpCat.comp_apply, map_add,
+    symmetricPairingHomologyForget_homologyMap]
 
 /-- The homotopy class of the duality map `DC ⟶ DDC⟦-n⟧` of a symmetric Poincaré complex `C` is an
 isomorphism in the homotopy category. -/
