@@ -132,11 +132,7 @@ private theorem encard_setOf_eq_and_le_add_le (hϖ : v ϖ = 1)
   · intro x hx
     rw [Submodule.mem_comap, hf]
     refine ⟨(smul_mem_superlevel_succ_iff hσ hϖ (superlevel_le hσ n hx.1)).mpr hx.1,
-      mem_leadingIndexSubmodule.mpr ?_⟩
-    rw [leadingIndex_smul (k := 1) (hϖ.trans WithTop.coe_one.symm)]
-    refine le_trans ?_ (add_le_add_left (mem_leadingIndexSubmodule.mp hx.2) _)
-    rw [← WithTop.coe_add, WithTop.coe_le_coe]
-    linarith
+      smul_mem_leadingIndexSubmodule (k := 1) (WithTop.coe_one.trans hϖ.symm).le (by linarith) hx.2⟩
 
 end Superlevel
 

@@ -288,7 +288,8 @@ theorem chartStep_mem_leadingIndexSubmodule (hσ : ∀ c, v (σ c) = v c) (hϖ :
     E.chartStep σ ϖ F a ∈ leadingIndexSubmodule v h (a + j) := by
   simp only [chartStep]
   split_ifs with h3 h4
-  · exact smul_mem_leadingIndexSubmodule (k := 1) hϖ (by linarith) (h1 h3)
+  · exact smul_mem_leadingIndexSubmodule (k := 1) (WithTop.coe_one.trans hϖ.symm).le
+      (by linarith) (h1 h3)
   · exact zero_mem _
   · exact inv_pow_smul_superbasicFrobenius_mem_leadingIndexSubmodule hσ hϖ (by linarith)
       (h2 (mem_residueBasis.mpr ⟨ha, h3⟩) h4)
@@ -433,9 +434,9 @@ theorem chartSum_mem_leadingIndexSubmodule (hx : ∀ p, 0 ≤ v (x p)) {j : ℤ}
     obtain ⟨-, hcA, hac, -⟩ := E.mem_chartIndices.mp hc
     exact leadingIndexSubmodule_antitone (by simp only at hac; omega) (hF c hcA)
 
-/-- Let the coordinates be integral and let `F c` have leading index at least `c` for all `c ∈ A`. If
-the coordinates vanish at the chart indices `(a, c)` with `c ≤ d`, then the third term of the chart
-relation for `a` has leading index at least `d + 1`. -/
+/-- Let the coordinates be integral and let `F c` have leading index at least `c` for all `c ∈ A`.
+If the coordinates vanish at the chart indices `(a, c)` with `c ≤ d`, then the third term of the
+chart relation for `a` has leading index at least `d + 1`. -/
 theorem chartSum_mem_leadingIndexSubmodule_of_eq_zero (hx : ∀ p, 0 ≤ v (x p))
     (hF : ∀ c ∈ E.A, F c ∈ leadingIndexSubmodule v h c) {d : ℤ}
     (h0 : ∀ c (hc : (a, c) ∈ E.chartIndices), c ≤ d → x ⟨(a, c), hc⟩ = 0) :
@@ -446,10 +447,10 @@ theorem chartSum_mem_leadingIndexSubmodule_of_eq_zero (hx : ∀ p, 0 ≤ v (x p)
     · exact AddValuation.smul_mem_of_nonneg (hx _) (leadingIndexSubmodule_antitone
         (Int.add_one_le_of_lt hcd) (hF c (E.mem_chartIndices.mp hc).2.1))
 
-/-- Let the coordinates be integral and let `F c` have leading index at least `c` for all `c ∈ A`. If
-`(a, d)` is a chart index and the coordinates vanish at the chart indices `(a, c)` with `c < d`, then
-the third term of the chart relation for `a` is `x (a, d) F d` up to a vector of leading index at
-least `d + 1`. -/
+/-- Let the coordinates be integral and let `F c` have leading index at least `c` for all `c ∈ A`.
+If `(a, d)` is a chart index and the coordinates vanish at the chart indices `(a, c)` with `c < d`,
+then the third term of the chart relation for `a` is `x (a, d) F d` up to a vector of leading index
+at least `d + 1`. -/
 theorem chartSum_sub_smul_mem_leadingIndexSubmodule_of_eq_zero (hx : ∀ p, 0 ≤ v (x p))
     (hF : ∀ c ∈ E.A, F c ∈ leadingIndexSubmodule v h c) {d : ℤ} (hd : (a, d) ∈ E.chartIndices)
     (h0 : ∀ c (hc : (a, c) ∈ E.chartIndices), c < d → x ⟨(a, c), hc⟩ = 0) :
