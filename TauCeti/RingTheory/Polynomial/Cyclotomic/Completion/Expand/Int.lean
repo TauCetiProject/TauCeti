@@ -47,7 +47,9 @@ every kernel of a projection to an index quotient, and exchanges the values at `
 * `TauCeti.CycloCompletion.zexpand_natCast`, `TauCeti.CycloCompletion.zexpand_fromLaurent`:
   agreement with the natural power maps and with the substitution of Laurent polynomials.
 * `TauCeti.CycloCompletion.zexpand_val_unitX_zpow`, `TauCeti.CycloCompletion.invert_val_unitX_zpow`:
-  the values at the integer powers of `q`.
+  the values at the integer powers of `q`. `TauCeti.CycloCompletion.expand_val_unitX_zpow` and
+  `TauCeti.CycloCompletion.expand_fromLaurent` are the corresponding statements for the natural
+  power maps.
 * `TauCeti.CycloCompletion.zexpand_one`, `TauCeti.CycloCompletion.zexpand_comp_zexpand`: the
   identity and composition laws. `TauCeti.CycloCompletion.zexpand_expand` and
   `TauCeti.CycloCompletion.expand_zexpand` are the composition laws with a natural power map.
@@ -171,10 +173,38 @@ theorem zexpand_fromLaurent (p : R[T;T⁻¹]) :
 end Basic
 
 /-- For a natural exponent the integer power map is `CycloCompletion.expand`. This is not a `simp`
-lemma, since `expand` has no lemmas for the inverse of `q`. -/
+lemma: `simp` keeps the integer power maps, whose composition with natural ones is again of the
+form `zexpand`. -/
 theorem zexpand_natCast (a : ℕ) (h : ∀ m ∈ T, 0 < m → m / m.gcd a ∈ S) :
     zexpand R (a : ℤ) h = expand R a h :=
   (eq_zexpand _ (by simp)).symm
+
+/-- The natural power map sends `q⁻¹` to `q⁻¹ ^ a`. -/
+@[simp]
+theorem expand_val_inv_unitX {a : ℕ} (h : ∀ m ∈ T, 0 < m → m / m.gcd a ∈ S) :
+    expand R a h ↑(unitX R S)⁻¹ = (↑(unitX R T)⁻¹ : CycloCompletion R T) ^ a := by
+  simpa only [zexpand_natCast, zpow_natCast, Units.inv_pow_eq_pow_inv] using
+    zexpand_val_inv_unitX (R := R) (a := a) h
+
+/-- The natural power map sends `q ^ n` to `q ^ (a * n)`, for every integer `n`. -/
+@[simp]
+theorem expand_val_unitX_zpow {a : ℕ} (h : ∀ m ∈ T, 0 < m → m / m.gcd a ∈ S) (n : ℤ) :
+    expand R a h ↑(unitX R S ^ n) = ↑(unitX R T ^ (a * n)) := by
+  simpa only [zexpand_natCast] using zexpand_val_unitX_zpow (R := R) (a := a) h n
+
+/-- The natural power map sends the inverse of `q ^ n` to the inverse of `q ^ (a * n)`, for every
+integer `n`. -/
+@[simp]
+theorem expand_val_inv_unitX_zpow {a : ℕ} (h : ∀ m ∈ T, 0 < m → m / m.gcd a ∈ S) (n : ℤ) :
+    expand R a h ↑(unitX R S ^ n)⁻¹ = ↑(unitX R T ^ (a * n))⁻¹ := by
+  simpa only [zexpand_natCast] using zexpand_val_inv_unitX_zpow (R := R) (a := a) h n
+
+/-- On Laurent polynomials, the natural power map is the substitution `T ↦ T ^ a`. -/
+@[simp]
+theorem expand_fromLaurent {a : ℕ} (h : ∀ m ∈ T, 0 < m → m / m.gcd a ∈ S) (p : R[T;T⁻¹]) :
+    expand R a h (fromLaurent R S p) =
+      fromLaurent R T (AddMonoidAlgebra.mapDomainAlgHom R R (AddMonoidHom.mulRight (a : ℤ)) p) := by
+  simpa only [zexpand_natCast] using zexpand_fromLaurent (a := a) h p
 
 /-! ### Functoriality -/
 
