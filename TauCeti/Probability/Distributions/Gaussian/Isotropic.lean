@@ -212,4 +212,54 @@ theorem multivariateGaussian_smul_one_tilted_add_inner {v : ℝ} (hv : 0 < v)
   field_simp
   ring
 
+section Translation
+
+open scoped ENNReal
+
+variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
+  [MeasurableSpace E] [BorelSpace E]
+
+/-- **Scaled Cameron–Martin formula.** For `σ ≠ 0`, the law of `ν + σ Z` has density
+`exp (⟪ν, x⟫ / σ ^ 2 - ‖ν‖ ^ 2 / (2 * σ ^ 2))` relative to the law of `σ Z`. -/
+theorem map_add_smul_stdGaussian_eq_withDensity (ν : E) {σ : ℝ} (hσ : σ ≠ 0) :
+    (stdGaussian E).map (fun z ↦ ν + σ • z) =
+      ((stdGaussian E).map (σ • ·)).withDensity fun x ↦
+        ENNReal.ofReal (exp (⟪ν, x⟫ / σ ^ 2 - ‖ν‖ ^ 2 / (2 * σ ^ 2))) := by
+  let δ : E := σ⁻¹ • ν
+  let f : E → ℝ≥0∞ := fun x ↦ ENNReal.ofReal (exp (⟪ν, x⟫ / σ ^ 2 - ‖ν‖ ^ 2 / (2 * σ ^ 2)))
+  have hcomp : (fun z : E ↦ ν + σ • z) = (σ • ·) ∘ (· + δ) := by
+    funext z
+    simp only [Function.comp_apply, δ, smul_add, smul_smul, mul_inv_cancel₀ hσ, one_smul, add_comm]
+  have hfcomp : (fun z : E ↦ ENNReal.ofReal (exp (⟪z, δ⟫ - ‖δ‖ ^ 2 / 2))) = f ∘ (σ • ·) := by
+    funext z
+    simp only [Function.comp_apply, f, δ, real_inner_smul_right, norm_smul, Real.norm_eq_abs,
+      abs_inv, mul_pow, inv_pow, sq_abs, real_inner_comm z ν]
+    congr 2
+    field_simp
+  rw [hcomp, ← Measure.map_map (by fun_prop) (by fun_prop),
+    map_add_right_stdGaussian_eq_withDensity δ, hfcomp]
+  exact Measure.map_withDensity_comp (by fun_prop) (by fun_prop)
+
+/-- **Shifted isotropic Gaussian as an exponential tilt.** For `σ ≠ 0`, the law of `ν + σ Z` is
+the law of `σ Z` tilted by `x ↦ ⟪(σ ^ 2)⁻¹ • ν, x⟫`. -/
+theorem map_add_smul_stdGaussian_eq_tilted (ν : E) {σ : ℝ} (hσ : σ ≠ 0) :
+    (stdGaussian E).map (fun z ↦ ν + σ • z) =
+      ((stdGaussian E).map (σ • ·)).tilted fun x ↦ ⟪(σ ^ 2)⁻¹ • ν, x⟫ := by
+  have hwd := map_add_smul_stdGaussian_eq_withDensity ν hσ
+  have heq : (fun x : E ↦ ENNReal.ofReal (exp (⟪ν, x⟫ / σ ^ 2 - ‖ν‖ ^ 2 / (2 * σ ^ 2)))) =
+      fun x : E ↦ ENNReal.ofReal (exp (-(‖ν‖ ^ 2 / (2 * σ ^ 2))) *
+        exp ⟪(σ ^ 2)⁻¹ • ν, x⟫) := by
+    funext x
+    rw [← exp_add, real_inner_smul_left]
+    congr 2
+    ring
+  rw [heq] at hwd
+  have : IsProbabilityMeasure (((stdGaussian E).map (σ • ·)).withDensity fun x : E ↦
+      ENNReal.ofReal (exp (-(‖ν‖ ^ 2 / (2 * σ ^ 2))) * exp ⟪(σ ^ 2)⁻¹ • ν, x⟫)) := by
+    rw [← hwd]
+    exact (Measure.isProbabilityMeasure_map_iff (by fun_prop)).2 inferInstance
+  exact hwd.trans (Measure.tilted_eq_withDensity_of_isProbabilityMeasure (by fun_prop)).symm
+
+end Translation
+
 end TauCeti.Probability

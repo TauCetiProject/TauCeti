@@ -347,4 +347,27 @@ theorem sigmaFinite_of_integrable_exp {α : Type*} [MeasurableSpace α] {μ : Me
   rw [← withDensity_tilted_exp_neg hf]
   infer_instance
 
+/-- A measure preserved by a transformation that negates the potential is finite if
+the exponential of the potential is integrable. No hypothesis on the potential's
+measurability is needed. -/
+theorem isFiniteMeasure_of_integrable_exp_of_map_eq_self {α : Type*} [MeasurableSpace α]
+    {μ : Measure α} {T : α → α} (hμ : μ.map T = μ)
+    {g : α → ℝ} (hg : ∀ᵐ x ∂μ, g (T x) = -g x) (hint : Integrable (fun x ↦ exp (g x)) μ) :
+    IsFiniteMeasure μ := by
+  by_cases hT : AEMeasurable T μ
+  swap
+  · rcases eq_or_ne μ 0 with rfl | hne
+    · infer_instance
+    · rw [← hμ, Measure.map_of_not_aemeasurable_of_ne_zero hT hne]
+      infer_instance
+  have hmap : Integrable (fun x ↦ exp (g x)) (μ.map T) := hμ.symm ▸ hint
+  have hneg : Integrable (fun x ↦ exp (-g x)) μ := by
+    exact ((integrable_map_measure hmap.aestronglyMeasurable hT).mp hmap).congr
+      (hg.mono fun _ hx ↦ congrArg exp hx)
+  have h2 : Integrable (fun _ : α ↦ (2 : ℝ)) μ :=
+    (hint.add hneg).mono' aestronglyMeasurable_const (ae_of_all _ fun x ↦ by
+      rw [Real.norm_of_nonneg (by norm_num), Pi.add_apply]
+      linarith [add_one_le_exp (g x), add_one_le_exp (-g x)])
+  exact (integrable_const_iff.1 h2).resolve_left (by norm_num)
+
 end MeasureTheory.Measure

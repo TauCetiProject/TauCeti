@@ -119,6 +119,15 @@ theorem lintegral_enorm_rpow_stdGaussian_lt_top_iff (hE : 0 < Module.finrank ℝ
   · exact ⟨fun h ↦ ⟨by fun_prop, h⟩, fun h ↦ h.2⟩
   · filter_upwards [ae_pos_chiMeasure hk] with r hr using Real.rpow_nonneg hr.le q
 
+variable {E} in
+/-- For `σ ≠ 0`, the norm of `σ Z` has the chi law with `finrank ℝ E` degrees of freedom and
+scale `|σ|`, including in dimension zero. -/
+theorem map_norm_smul_stdGaussian {σ : ℝ} (hσ : σ ≠ 0) :
+    ((stdGaussian E).map (σ • ·)).map (fun x ↦ ‖x‖) = chiMeasure (Module.finrank ℝ E) |σ| := by
+  rw [Measure.map_map measurable_norm (by fun_prop)]
+  simpa only [Function.comp_def, norm_smul, Real.norm_eq_abs] using
+    stdGaussian_map_const_mul_norm E (abs_pos.mpr hσ)
+
 end InnerProductSpace
 
 /-- The squared norm of a standard Gaussian has chi-squared law with one degree of freedom

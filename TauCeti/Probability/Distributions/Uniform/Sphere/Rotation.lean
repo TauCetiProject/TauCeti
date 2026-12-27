@@ -143,4 +143,65 @@ theorem hasLaw_smul_haarProb (x : sphere (0 : E) 1) :
   aemeasurable := (measurable_smul_const x).aemeasurable
   map_eq := map_smul_haarProb x
 
+/-! ### Radial measures and their polar coordinates -/
+
+open scoped ENNReal
+
+/-- A radial density is invariant under every linear isometry of the space, even if
+no measurability assumption is made on the radial profile. -/
+theorem map_linearIsometryEquiv_withDensity_norm (f : E ≃ₗᵢ[ℝ] E) (φ : ℝ → ℝ≥0∞) :
+    ((volume : Measure E).withDensity fun x ↦ φ ‖x‖).map f =
+      (volume : Measure E).withDensity fun x ↦ φ ‖x‖ := by
+  have hvol : (volume : Measure E).map f = volume := f.measurePreserving.map_eq
+  simpa [hvol] using f.toMeasurableEquiv.map_withDensity volume (fun x ↦ φ ‖x‖)
+
+/-- For an isometry-invariant law with no mass at zero, the joint law of radius and
+direction factors. Haar averaging only acts on the direction. -/
+theorem map_norm_sphereDirection_of_map_eq_self (e : sphere (0 : E) 1) {μ : Measure E}
+    [SFinite μ] (hzero : ∀ᵐ x ∂μ, x ≠ 0) (hinv : ∀ f : E ≃ₗᵢ[ℝ] E, μ.map f = μ) :
+    μ.map (fun x ↦ (‖x‖, sphereDirection e x)) =
+      (μ.map (‖·‖)).prod (uniformSphereMeasure E) := by
+  let Φ : E → ℝ × sphere (0 : E) 1 := fun x ↦ (‖x‖, sphereDirection e x)
+  have hΦ : Measurable Φ := measurable_norm.prodMk (measurable_sphereDirection e)
+  have hrot (U : unitary (E →L[ℝ] E)) : (μ.map Φ).map (Prod.map id (U • ·)) = μ.map Φ := by
+    let f := Unitary.linearIsometryEquiv U
+    rw [Measure.map_map (by fun_prop) hΦ]
+    calc
+      _ = μ.map (Φ ∘ f) := by
+        refine Measure.map_congr (hzero.mono fun x hx ↦ ?_)
+        simp only [Function.comp_apply, Φ, Prod.map_apply, id_eq, LinearIsometryEquiv.norm_map,
+          Prod.mk.injEq, true_and]
+        have hfx : f x = ‖x‖ • (↑(U • sphereDirection e x) : E) := by
+          rw [← Unitary.linearIsometryEquiv_smul_unitSphere,
+            LinearIsometryEquiv.coe_smul_unitSphere, ← map_smul, norm_smul_sphereDirection]
+        rw [hfx, sphereDirection_smul_of_pos e (norm_pos_iff.mpr hx)]
+      _ = μ.map Φ := by rw [← Measure.map_map hΦ f.continuous.measurable, hinv f]
+  have h := eq_fst_prod_of_map_smul_eq (haarProb (unitary (E →L[ℝ] E))) (μ.map Φ)
+    (.of_forall hrot) (.of_forall fun p ↦ map_smul_haarProb p.2)
+  rwa [Measure.fst_map_prodMk measurable_norm (measurable_sphereDirection e)] at h
+
+/-- Polar factorization with the radius first. The radial profile need not be measurable. -/
+theorem map_norm_sphereDirection_withDensity_norm (e : sphere (0 : E) 1) {φ : ℝ → ℝ≥0∞}
+    [SFinite ((volume : Measure E).withDensity fun x ↦ φ ‖x‖)] :
+    ((volume : Measure E).withDensity fun x ↦ φ ‖x‖).map (fun x ↦ (‖x‖, sphereDirection e x)) =
+      (((volume : Measure E).withDensity fun x ↦ φ ‖x‖).map (‖·‖)).prod
+        (uniformSphereMeasure E) := by
+  have : Nontrivial E := ⟨⟨e, 0, ne_zero_of_mem_sphere one_ne_zero e⟩⟩
+  exact map_norm_sphereDirection_of_map_eq_self e
+    (withDensity_absolutelyContinuous _ _ |>.ae_le ((volume : Measure E).ae_ne 0))
+    (fun f ↦ map_linearIsometryEquiv_withDensity_norm f φ)
+
+/-- **Polar factorization of a scaled standard Gaussian.** For `σ ≠ 0`, the norm and direction of
+`σ Z` are independent, with chi law of scale `|σ|` and uniform sphere law. -/
+theorem map_norm_sphereDirection_smul_stdGaussian {σ : ℝ} (hσ : σ ≠ 0) (e : sphere (0 : E) 1) :
+    ((stdGaussian E).map (σ • ·)).map (fun x ↦ (‖x‖, sphereDirection e x)) =
+      (chiMeasure (Module.finrank ℝ E) |σ|).prod (uniformSphereMeasure E) := by
+  let φ : ℝ → ℝ≥0∞ := fun r ↦ ENNReal.ofReal
+    ((2 * Real.pi * σ ^ 2) ^ (-(Module.finrank ℝ E : ℝ) / 2) * Real.exp (-r ^ 2 / (2 * σ ^ 2)))
+  have h : (stdGaussian E).map (σ • ·) = volume.withDensity fun x : E ↦ φ ‖x‖ :=
+    map_smul_stdGaussian_eq_withDensity_norm E hσ
+  have : IsFiniteMeasure (volume.withDensity fun x : E ↦ φ ‖x‖) := h ▸ inferInstance
+  rw [← map_norm_smul_stdGaussian hσ, h]
+  exact map_norm_sphereDirection_withDensity_norm e
+
 end TauCeti.Probability
