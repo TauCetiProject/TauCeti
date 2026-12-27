@@ -139,27 +139,19 @@ theorem continuous_charTwist_apply [TopologicalSpace R] [ContinuousSMul R V] [To
 
 end Ring
 
-/-- A character twist preserves the span of every subgroup orbit, hence also finiteness. -/
+/-- A vector is `K`-finite for the twist by `χ` if and only if it is `K`-finite for `π`.
+The character need not be unitary. -/
 @[simp]
 theorem isKFinite_charTwist_iff {k G V : Type*} [Field k] [Group G] [AddCommGroup V] [Module k V]
     [TopologicalSpace V] [IsTopologicalAddGroup V] [ContinuousConstSMul k V]
     (χ : G →* kˣ) (π : ContRepresentation k G V) (K : Subgroup G) (v : V) :
     (charTwist χ π).IsKFinite K v ↔ π.IsKFinite K v := by
-  rw [isKFinite_iff, isKFinite_iff]
-  suffices h : Submodule.span k (Set.range fun g : K ↦ charTwist χ π g v) =
-      Submodule.span k (Set.range fun g : K ↦ π g v) by rw [h]
-  -- Evaluate the two equal spans of operators at v.
-  have h := congrArg (Submodule.map (LinearMap.applyₗ (R := k) v))
-    (Representation.span_range_charTwist (χ.comp K.subtype) (π.toRepresentation.comp K.subtype))
-  rw [← Representation.charTwist_comp, ← toRepresentation_charTwist] at h
-  rw [Submodule.map_span, Submodule.map_span, ← Set.range_comp, ← Set.range_comp] at h
-  have orbit (ρ : ContRepresentation k G V) :
-      ⇑(LinearMap.applyₗ (R := k) v) ∘ ⇑(ρ.toRepresentation.comp K.subtype) =
-        fun g : K ↦ ρ g v := by
-    funext g
-    rw [Function.comp_apply, LinearMap.applyₗ_apply_apply, MonoidHom.comp_apply,
-      toRepresentation_apply, Subgroup.subtype_apply]
-  rwa [orbit, orbit] at h
+  have hK (ρ : ContRepresentation k G V) :
+      (ρ.restrict K.subtype).toRepresentation = ρ.toRepresentation.comp K.subtype := by
+    ext x w
+    rw [toRepresentation_apply, restrict_apply_apply, MonoidHom.comp_apply, toRepresentation_apply]
+  rw [IsKFinite, IsKFinite, hK, hK, toRepresentation_charTwist, Representation.charTwist_comp]
+  exact Representation.isGFinite_charTwist_iff _ _ _
 
 section Unitary
 

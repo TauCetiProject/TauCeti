@@ -8,7 +8,7 @@ module
 public import Mathlib.Analysis.InnerProductSpace.TensorProduct
 public import TauCeti.Geometry.Manifold.VectorBundle.ExternalTensor.Basic
 public import TauCeti.Topology.VectorBundle.Riemannian.Hermitian
-import TauCeti.Topology.VectorBundle.Section
+import TauCeti.Topology.VectorBundle.Section.Basic
 
 /-!
 # The fibre metric of an external tensor product

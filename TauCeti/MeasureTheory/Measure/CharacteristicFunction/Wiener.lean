@@ -29,7 +29,7 @@ averages of `|charFun σ t|²` tend to `0` (`TauCeti.tendsto_average_norm_charFu
 This is the criterion through which weak mixing of a measure-preserving flow is read off the
 spectral measures of its Koopman group.
 
-Two ingredients are of independent use.
+Three ingredients are of independent use.
 
 * The twisted averages of a characteristic function recover its atoms
   (`TauCeti.tendsto_average_cexp_mul_charFun`): for every frequency `a`,
@@ -37,6 +37,10 @@ Two ingredients are of independent use.
   `ρ` of the kernel `T⁻¹ ∫₀ᵀ exp(it(ξ - a)) dt`, which is bounded by `1` and tends to the
   indicator of `{a}`. Hence a bound `‖charFun ρ t‖ ≤ b` for all large `t` bounds every atom by `b`
   (`TauCeti.measureReal_singleton_le_of_eventually_norm_charFun_le`).
+* For a finite measure and a real function `g`, the averages `T⁻¹ ∫₀ᵀ exp(it g(x)) dt` converge
+  in mean square to the indicator of the zero set of `g`
+  (`TauCeti.tendsto_integral_norm_sq_average_cexp_sub_indicator`). This is the convergence of time
+  averages of a stationary process in its spectral representation.
 * The squared modulus `charFun σ t * conj (charFun σ t)` is the characteristic function of the
   law of `ξ - η` under `σ ⊗ σ` (`TauCeti.charFun_map_sub_prod`,
   `MeasureTheory.Measure.charFun_map_sub_prod_self`), whose mass at `0` is the mass
@@ -59,6 +63,30 @@ open Complex Filter MeasureTheory Topology Set
 open scoped RealInnerProductSpace ComplexConjugate
 
 namespace TauCeti
+
+/-- **Mean-square convergence of averaged phases.** For a finite measure `μ` and a real function
+`g`, the averages `T⁻¹ ∫₀ᵀ exp(it g(x)) dt` converge in `L²(μ)`, as `T → ∞`, to the indicator of
+the zero set of `g`. -/
+theorem tendsto_integral_norm_sq_average_cexp_sub_indicator {α : Type*} [MeasurableSpace α]
+    (μ : Measure α) [IsFiniteMeasure μ] {g : α → ℝ} (hg : AEMeasurable g μ) :
+    Tendsto (fun T : ℝ ↦ ∫ x, ‖(T : ℂ)⁻¹ * (∫ t in (0 : ℝ)..T, cexp (↑(t * g x) * I)) -
+      ({0} : Set ℝ).indicator 1 (g x)‖ ^ 2 ∂μ) atTop (𝓝 0) := by
+  rw [show 𝓝 (0 : ℝ) = 𝓝 (∫ _, (0 : ℝ) ∂μ) by rw [integral_zero]]
+  refine tendsto_integral_filter_of_dominated_convergence (fun _ ↦ (1 + 1) ^ 2)
+    (Eventually.of_forall fun T ↦ ?_) ?_ (integrable_const _) (ae_of_all _ fun x ↦ ?_)
+  · have hcont : Continuous fun u : ℝ ↦ (T : ℂ)⁻¹ * ∫ t in (0 : ℝ)..T, cexp (↑(t * u) * I) :=
+      continuous_const.mul
+        (intervalIntegral.continuous_parametric_intervalIntegral_of_continuous' (by fun_prop) 0 T)
+    exact ((hcont.measurable.sub (measurable_one.indicator
+      (measurableSet_singleton 0))).norm.pow_const 2).comp_aemeasurable hg |>.aestronglyMeasurable
+  · refine Eventually.of_forall fun T ↦ ae_of_all _ fun x ↦ ?_
+    rw [Real.norm_of_nonneg (by positivity)]
+    gcongr
+    refine (norm_sub_le _ _).trans (add_le_add (norm_average_integral_cexp_le_one _ T) ?_)
+    exact (norm_indicator_le_norm_self _ _).trans_eq (by simp)
+  · simpa only [sub_self, norm_zero, zero_pow two_ne_zero] using
+      ((tendsto_average_integral_cexp (g x)).sub_const
+        (({0} : Set ℝ).indicator (1 : ℝ → ℂ) (g x))).norm.pow 2
 
 /-- **Atoms from twisted averages of a characteristic function.** For a finite measure `ρ` on `ℝ`
 and a frequency `a`, the averages `T⁻¹ ∫₀ᵀ exp(-iat) charFun ρ t dt` converge to the mass
@@ -99,10 +127,7 @@ theorem tendsto_average_cexp_mul_charFun (ρ : Measure ℝ) [IsFiniteMeasure ρ]
   · exact Eventually.of_forall fun T ↦ (continuous_const.mul
       (intervalIntegral.continuous_parametric_intervalIntegral_of_continuous'
         (f := fun ξ t ↦ cexp (↑(t * (ξ - a)) * I)) (by fun_prop) 0 T)).aestronglyMeasurable
-  · filter_upwards [eventually_gt_atTop 0] with T hT
-    refine ae_of_all _ fun ξ ↦ ?_
-    rw [norm_mul, norm_inv, norm_real, Real.norm_of_nonneg hT.le, inv_mul_le_one₀ hT]
-    exact (norm_integral_cexp_le _ 0 T).trans_eq (by rw [sub_zero, abs_of_pos hT])
+  · exact Eventually.of_forall fun T ↦ ae_of_all _ fun ξ ↦ norm_average_integral_cexp_le_one _ T
 
 /-- **An eventual bound on the characteristic function bounds the atoms.** If the characteristic
 function of a finite measure `ρ` on `ℝ` satisfies `‖charFun ρ t‖ ≤ b` for all large `t`, then every

@@ -333,9 +333,10 @@ theorem map_range_ordinaryProjection_of_exact [Finite N] {f : N →ₗ[R] M} {g 
     (ordinaryProjection_comp_eq_comp_ordinaryProjection hf)
 
 /-- A surjection intertwining `U` and `U''` maps the ordinary part of `M` onto that of `P`. -/
-theorem map_range_ordinaryProjection_of_surjective [Finite P] {g : M →ₗ[R] P} (hg : Surjective g)
+theorem map_range_ordinaryProjection_of_surjective {g : M →ₗ[R] P} (hg : Surjective g)
     (h : U'' ∘ₗ g = g ∘ₗ U) :
     (range U.ordinaryProjection).map g = range U''.ordinaryProjection :=
+  have : Finite P := .of_surjective g hg
   map_range_eq_range_of_comp_eq _ hg (ordinaryProjection_comp_eq_comp_ordinaryProjection h)
 
 end Semiring
@@ -385,25 +386,24 @@ theorem map_ker_ordinaryProjection_of_exact [Finite N] {f : N →ₗ[R] M} {g : 
     (ordinaryProjection_comp_eq_comp_ordinaryProjection hf)
 
 /-- A surjection intertwining `U` and `U''` maps the non-ordinary part of `M` onto that of `P`. -/
-theorem map_ker_ordinaryProjection_of_surjective [Finite P] {g : M →ₗ[R] P} (hg : Surjective g)
+theorem map_ker_ordinaryProjection_of_surjective {g : M →ₗ[R] P} (hg : Surjective g)
     (h : U'' ∘ₗ g = g ∘ₗ U) :
     (ker U.ordinaryProjection).map g = ker U''.ordinaryProjection :=
+  have : Finite P := .of_surjective g hg
   isIdempotentElem_ordinaryProjection.map_ker_of_surjective hg
     (ordinaryProjection_comp_eq_comp_ordinaryProjection h)
 
 /-- The ordinary part of the quotient of `M` by a `U`-stable submodule `Q` is the image of the
 ordinary part of `M`. -/
 theorem range_ordinaryProjection_mapQ (Q : Submodule R M) (hQ : Q ≤ Q.comap U) :
-    range (ordinaryProjection (Q.mapQ Q U hQ)) = (range U.ordinaryProjection).map Q.mkQ := by
-  have : Finite (M ⧸ Q) := _root_.Finite.of_surjective _ Q.mkQ_surjective
-  exact (map_range_ordinaryProjection_of_surjective Q.mkQ_surjective (Q.mapQ_mkQ Q U)).symm
+    range (ordinaryProjection (Q.mapQ Q U hQ)) = (range U.ordinaryProjection).map Q.mkQ :=
+  (map_range_ordinaryProjection_of_surjective Q.mkQ_surjective (Q.mapQ_mkQ Q U)).symm
 
 /-- The non-ordinary part of the quotient of `M` by a `U`-stable submodule `Q` is the image of
 the non-ordinary part of `M`. -/
 theorem ker_ordinaryProjection_mapQ (Q : Submodule R M) (hQ : Q ≤ Q.comap U) :
-    ker (ordinaryProjection (Q.mapQ Q U hQ)) = (ker U.ordinaryProjection).map Q.mkQ := by
-  have : Finite (M ⧸ Q) := _root_.Finite.of_surjective _ Q.mkQ_surjective
-  exact (map_ker_ordinaryProjection_of_surjective Q.mkQ_surjective (Q.mapQ_mkQ Q U)).symm
+    ker (ordinaryProjection (Q.mapQ Q U hQ)) = (ker U.ordinaryProjection).map Q.mkQ :=
+  (map_ker_ordinaryProjection_of_surjective Q.mkQ_surjective (Q.mapQ_mkQ Q U)).symm
 
 end Ring
 

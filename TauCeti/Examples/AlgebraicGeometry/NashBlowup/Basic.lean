@@ -14,8 +14,9 @@ public import TauCeti.AlgebraicGeometry.NashBlowup.Basic
   and every `d`.
 * The Nash blowup of `Spec k` in dimension `0` is `Spec k`.
 * The Nash blowup of `Spec k` in dimension `1` is empty, so its projection to `Spec k` is not a
-  modification, although the smooth locus of `Spec k` is dense: the hypothesis on the dimension in
-  `TauCeti.AlgebraicGeometry.isModification_nashBlowupHom` cannot be dropped.
+  modification, although the smooth locus of `Spec k` is dense: in
+  `TauCeti.AlgebraicGeometry.isModification_nashBlowupHom` it is the smooth locus of dimension `d`
+  that has to be dense.
 -/
 
 public section

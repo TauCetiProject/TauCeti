@@ -25,6 +25,14 @@ measure. Square-integrability on compact-finite vectors means
 `HasLpKFiniteMatrixCoefficientsMod` at exponent two. It follows from
 `IsSquareIntegrableMod`, which tests all vectors. Twisting by a unitary character
 preserves both the integrability and temperedness tests.
+
+## References
+
+* K. Buzzard, *Representations of real reductive groups*, §§8–9, for the integrability tests
+  before passing to the quotient by the split centre.
+* A. W. Knapp, *Local Langlands correspondence: the Archimedean case*, Proc. Sympos. Pure
+  Math. 55, Part 2 (1994), 393–410, §§1–2, pp. 395–401, for the role of tempered
+  representations in the archimedean classification.
 -/
 
 public section
@@ -51,7 +59,9 @@ theorem hasLpKFiniteMatrixCoefficientsMod_iff (p : ℝ≥0∞) :
       ∀ v w, π.IsKFinite K v → π.IsKFinite K w → MemLp (χ.normCoeffMod v w) p μ :=
   Iff.rfl
 
-/-- The temperedness test on the quotient, for every real exponent strictly above two. -/
+/-- The representation `π` is **tempered** modulo `Z` relative to `K` and `μ` when the absolute
+values of the matrix coefficients of all pairs of `K`-finite vectors belong to `L^(2+ε)(G ⧸ Z, μ)`
+for every real `ε > 0`. This definition does not require `π` to be unitary. -/
 def IsTempered : Prop :=
   ∀ ε : ℝ, 0 < ε → π.HasLpKFiniteMatrixCoefficientsMod χ K μ (ENNReal.ofReal (2 + ε))
 

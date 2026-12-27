@@ -279,7 +279,6 @@ theorem coact_tmul_eq_sum_basis (M : FGComoduleCat.{u, v, v} k B)
       ∑ i, ∑ j, (b i ⊗ₜ[k] c j) ⊗ₜ[k]
         ρ.linearMap (Comodule.matrixCoefficient (C := B) (b.coord i) m ⊗ₜ[k]
           Comodule.matrixCoefficient (C := C) (c.coord j) n) := by
-  classical
   let := ρ.comodule M N
   rw [Comodule.coact_eq_sum_basis_matrixCoefficient (C := D) (b.tensorProduct c)]
   simp only [Fintype.sum_prod_type, Module.Basis.tensorProduct_apply,

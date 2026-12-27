@@ -25,6 +25,15 @@ the identity; `f⁻¹ ∘ F` joins the identity to `f⁻¹`; and `h ∘ F ∘ h�
 identity. Every slice stays an embedding, and no continuity of `(t, x) ↦ F_t⁻¹ x` is needed, which
 can fail off compact spaces.
 
+The stages of an isotopy here need not be onto. On a closed manifold this makes no difference: for a
+compact connected Hausdorff manifold without boundary the group agrees with the group of ambient
+isotopy classes `TauCeti.AmbientMappingClassGroup`, whose isotopies pass through homeomorphisms
+(`TauCeti.ambientMappingClassGroupEquivMappingClassGroupFull`). In general it can identify more: the
+half-turn of the strip `ℝ × [-1, 1]` is isotopic to the identity through embeddings, by shrinking
+the strip into a disc, turning the disc and expanding again, although it exchanges the two edges,
+which no isotopy through homeomorphisms does. Farb and Margalit use isotopies through
+homeomorphisms.
+
 The boundary of a manifold is allowed to move, unlike in the smooth mapping class group
 `TauCeti.MappingClassGroup`, whose diffeomorphisms and isotopies fix it pointwise. The forgetful
 homomorphism from the smooth group is `TauCeti.MappingClassGroup.toMappingClassGroupFull`.
@@ -126,7 +135,11 @@ theorem finalHomeomorph_mem_isotopicToIdSubgroup (Φ : AmbientIsotopy M) :
 variable (M) in
 /-- The **topological mapping class group** of `M`: the group of isotopy classes of
 self-homeomorphisms of `M`, the quotient of `M ≃ₜ M` by the normal subgroup of homeomorphisms
-isotopic to the identity. Neither the boundary nor an orientation is fixed. -/
+isotopic to the identity. Neither the boundary nor an orientation is fixed.
+
+Isotopies are homotopies through embeddings, which need not be onto. Off closed manifolds this can
+identify more than isotopy through homeomorphisms does; for that version see
+`TauCeti.AmbientMappingClassGroup`. -/
 def MappingClassGroupFull : Type _ :=
   (M ≃ₜ M) ⧸ isotopicToIdSubgroup M
 
