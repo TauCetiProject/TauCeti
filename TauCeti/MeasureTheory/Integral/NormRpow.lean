@@ -368,7 +368,7 @@ theorem memLp_norm_rpow_compl_closedBall_iff [Nontrivial E] {s R : ℝ} (hR : 0 
               isBounded_closedBall.isCompact_closure]
       _ ≤ _ := measure_mono fun x hx ↦ by
           have hx0 : x ≠ 0 := fun h ↦ hx (by simp [h, hR.le])
-          exact enorm_ne_zero.2 (Real.rpow_pos_of_pos (norm_pos_iff.2 hx0) s).ne'
+          exact eNorm_ne_zero.2 (Real.rpow_pos_of_pos (norm_pos_iff.2 hx0) s).ne'
   rw [← integrable_norm_rpow_iff
     (by fun_prop : Measurable fun x : E => ‖x‖ ^ s).aestronglyMeasurable hp0 hp, ← IntegrableOn,
     ← integrableOn_norm_rpow_compl_closedBall_iff (mu := mu) hR]
