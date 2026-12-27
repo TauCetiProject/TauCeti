@@ -26,8 +26,8 @@ For a subspace `V` of `ℚ^ι`, the integral points `V ∩ ℤ^ι` form a full l
 of `V` inside the Euclidean space `ℝ^ι`. The lattice is the whole intersection `V ∩ ℤ^ι`, which
 is saturated in `ℤ^ι`, and a `ℤ`-basis of it is a `ℚ`-basis of `V` and an `ℝ`-basis of the real
 span. The integral points are defined for a submodule of `K^ι` over any ring `K`. For a field `K`
-of characteristic zero, `ℤ^ι` modulo them is torsion-free, hence free, so a form that is integral
-on them agrees there with an integral form.
+of characteristic zero they are saturated, so `ℤ^ι` modulo them is torsion-free, hence free, and a
+form that is integral on them agrees there with an integral form.
 
 ## Main definitions
 
@@ -44,9 +44,9 @@ on them agrees there with an integral form.
 * `Matrix.intPoints_ker_mulVecLin`: the integral points of a rational matrix kernel are its
   integral kernel.
 * `Submodule.toLp_mem_realSpan_iff`: the rational points of `V.realSpan` are the points of `V`.
-* `Submodule.mem_intPoints_of_smul_mem`: the integral points of `V` are saturated in `ℤ^ι`, and
-  the instance `Submodule.isTorsionFree_quotient_intPoints` says that, over any field of
-  characteristic zero, `ℤ^ι` modulo them is torsion-free.
+* `Submodule.mem_intPoints_of_smul_mem`: over a field of characteristic zero, the integral points
+  of `V` are saturated in `ℤ^ι`, and the instance `Submodule.isTorsionFree_quotient_intPoints`
+  says that `ℤ^ι` modulo them is torsion-free.
 * `Submodule.exists_int_forall_sum_mul_eq_of_mem_intPoints`: a form that takes integer values on
   the integral points agrees there with an integral form.
 * `Submodule.gcd_eq_one_of_mem_intPoints`: a primitive integral point of `V` has coprime
@@ -99,10 +99,10 @@ theorem mem_intPoints [Ring K] {V : Submodule K (ι → K)} {z : ι → ℤ} :
 
 /-- The integral points of `V` form a saturated submodule of `ℤ^ι`: if a nonzero multiple of `z`
 is an integral point of `V`, so is `z`. -/
-theorem mem_intPoints_of_smul_mem {V : Submodule ℚ (ι → ℚ)} {c : ℤ} {z : ι → ℤ} (hc : c ≠ 0)
-    (h : c • z ∈ V.intPoints) : z ∈ V.intPoints := by
+theorem mem_intPoints_of_smul_mem [Field K] [CharZero K] {V : Submodule K (ι → K)} {c : ℤ}
+    {z : ι → ℤ} (hc : c ≠ 0) (h : c • z ∈ V.intPoints) : z ∈ V.intPoints := by
   rw [mem_intPoints] at h ⊢
-  convert V.smul_mem (c : ℚ)⁻¹ h using 1
+  convert V.smul_mem (c : K)⁻¹ h using 1
   ext i
   simp [hc]
 
@@ -134,8 +134,8 @@ theorem exists_int_forall_sum_mul_eq_of_mem_intPoints [Fintype ι] [Field K] [Ch
 /-- **A primitive integral point has coprime coordinates.** If an integral point `z` of `V` is not
 a proper integral multiple of another integral point of `V`, the gcd of its coordinates is `1`:
 dividing `z` by that gcd `g` gives an integral point `y` of `V` with `g • y = z`, by saturation. -/
-theorem gcd_eq_one_of_mem_intPoints [Fintype ι] {V : Submodule ℚ (ι → ℚ)} {z : ι → ℤ}
-    (hz : z ∈ V.intPoints) (hprim : ∀ y ∈ V.intPoints, ∀ c : ℤ, c • y = z → IsUnit c) :
+theorem gcd_eq_one_of_mem_intPoints [Fintype ι] [Field K] [CharZero K] {V : Submodule K (ι → K)}
+    {z : ι → ℤ} (hz : z ∈ V.intPoints) (hprim : ∀ y ∈ V.intPoints, ∀ c : ℤ, c • y = z → IsUnit c) :
     Finset.univ.gcd z = 1 := by
   choose y hy using fun j ↦ Finset.gcd_dvd (f := z) (Finset.mem_univ j)
   set g := Finset.univ.gcd z

@@ -7,9 +7,10 @@ module
 
 public import Mathlib.Analysis.Complex.Basic
 public import Mathlib.NumberTheory.NumberField.Basic
+import Mathlib.NumberTheory.NumberField.InfinitePlace.Embeddings
 import TauCeti.Algebra.Module.ZLattice.RationalSubspace
 import TauCeti.Algebra.Module.ZLattice.Transference.Euclidean
-import TauCeti.NumberTheory.NumberField.RingOfIntegers.BoundedConjugates
+import TauCeti.NumberTheory.NumberField.RingOfIntegers.IntegralForm
 
 /-!
 # Mesh separation
