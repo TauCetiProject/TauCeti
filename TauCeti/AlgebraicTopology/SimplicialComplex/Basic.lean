@@ -89,8 +89,9 @@ theorem finite_setOf_card_of_le {n m : ℕ} (hn : 0 < n) (hnm : n ≤ m)
   rintro τ ⟨hτ, hτc⟩
   refine Finset.mem_coe.mpr (Finset.mem_powerset.mpr fun v hv => ?_)
   obtain ⟨σ, hvσ, hστ, hσc⟩ := Finset.exists_subsuperset_card_eq
-    (Finset.singleton_subset_iff.mpr hv) (by simpa only [Finset.card_singleton] using Nat.succ_le_of_lt hn)
-      (by omega : n ≤ τ.card)
+    (Finset.singleton_subset_iff.mpr hv)
+    (by simpa only [Finset.card_singleton] using Nat.succ_le_of_lt hn)
+    (by omega : n ≤ τ.card)
   have hσ : σ ∈ K :=
     (K.isRelLowerSet_faces hτ).2 hστ (Finset.card_pos.mp (hσc ▸ hn))
   exact Finset.mem_biUnion.mpr
