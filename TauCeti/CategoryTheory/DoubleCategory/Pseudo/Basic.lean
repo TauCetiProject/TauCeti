@@ -1118,7 +1118,7 @@ theorem hcomp_vcomp_globular_right_left
 
 /-- Horizontal composition of a cell `u` conjugated by globular cells `α` and `β` on the left with
 a cell `v` on the right factors by whiskering `α` before `hcomp u v` and `β` after it. -/
-theorem hcomp_vcomp_globular_left_left
+theorem hcomp_vcomp_globular_vcomp_globular_left
     {a b c a' b' c' : D} {m₀ m₁ : Loose a b} {p₀ p₁ : Loose a' b'} {n : Loose b c}
     {q : Loose b' c'} {f₁ : a ⟶ a'} {f₂ : b ⟶ b'} {f₃ : c ⟶ c'}
     (α : Globular m₀ m₁) (u : Cell m₁ p₀ f₁ f₂) (β : Globular p₀ p₁) (v : Cell n q f₂ f₃) :

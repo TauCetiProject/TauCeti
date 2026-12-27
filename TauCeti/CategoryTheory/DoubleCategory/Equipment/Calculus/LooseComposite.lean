@@ -247,9 +247,9 @@ theorem Restriction.ofCompanionConjoint_beckChevalley_eq_comp_hcomp_beckChevalle
               (Globular.whiskerRight (associator U.loose (P.loose ⊙ m) Q.loose) V.loose)))) := by
   rw [Restriction.ofCompanionConjoint_beckChevalley_eq_hcomp s t rfl t.w.symm,
     beckChevalleyCell_def, beckChevalleyCell_def,
-    hcomp_hcomp_eq_associatorInv_vcomp _ (hcomp _ (cellId m)), hcomp_vcomp_globular_left_left,
-    hcomp_hcomp_eq_associatorInv_vcomp _ _ (cellId m), hcomp_vcomp_globular_left_left,
-    hcomp_vcomp_globular_left_left,
+    hcomp_hcomp_eq_associatorInv_vcomp _ (hcomp _ (cellId m)),
+    hcomp_vcomp_globular_vcomp_globular_left, hcomp_hcomp_eq_associatorInv_vcomp _ _ (cellId m),
+    hcomp_vcomp_globular_vcomp_globular_left, hcomp_vcomp_globular_vcomp_globular_left,
     hcomp_hcomp_eq_associator_vcomp (hcomp (hcomp _ _) (cellId m))]
   -- Every remaining cell is globular; normalize to right-nested globular composites. The two
   -- sides then differ only in their endpoints, which on the left are the `loose` fields of the
