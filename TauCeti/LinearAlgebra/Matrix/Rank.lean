@@ -20,8 +20,10 @@ import TauCeti.LinearAlgebra.Matrix.Determinant.Basic
 import TauCeti.LinearAlgebra.Matrix.Determinant.Rectangular
 import TauCeti.LinearAlgebra.Matrix.Determinant.SeparatingRows
 import TauCeti.LinearAlgebra.Matrix.Rank.Block
+import TauCeti.LinearAlgebra.Matrix.Rank.ERank
 import TauCeti.LinearAlgebra.Matrix.RowCol
 import TauCeti.LinearAlgebra.Span.UnitsSMul
+import TauCeti.RingTheory.Idempotents.Combination
 
 /-!
 # Matrix rank
@@ -128,10 +130,13 @@ self-adjoint for the Hermitian form making the basis orthonormal.
   `Matrix.OrthogonalIdempotents.rank_sum`: over a field, the ranks of `e` and `1 - e` add up to
   the size of the matrix, and the rank of a sum of orthogonal idempotent matrices is the sum of
   their ranks.
+* `Matrix.OrthogonalIdempotents.rank_sum_smul`: over a field, the rank of a linear combination of
+  orthogonal idempotent matrices is the sum of the ranks of those with nonzero coefficient.
 * `Matrix.rank_conjTranspose_of_field` and
   `Matrix.rank_mul_conjTranspose_self_sub_mul_conjTranspose_self_le`: over a field with a star ring
   structure, the conjugate transpose preserves the rank and `rank (X Xᴴ - Y Yᴴ) ≤ 2 * rank (X - Y)`.
-* `Matrix.rank_eq_zero_iff`: over a field, a matrix has rank zero exactly when it is zero.
+* `Matrix.rank_eq_zero_iff`: over a domain with the strong rank condition, a matrix with finitely
+  many columns has rank zero exactly when it is zero.
 * `Matrix.exists_eq_mul_fin_rank`: a rectangular matrix factors through `Fin A.rank`.
 * `Matrix.exists_eq_mul_of_rank_le` and `Matrix.rank_le_iff_exists_eq_mul`: a matrix has rank at
   most `r` exactly when it factors through `Fin r`.
@@ -884,6 +889,13 @@ theorem finrank_range_mulVecLin_sub_mulVecLin {n R : Type*} [Fintype n] [Decidab
 
 end Conjugation
 
+/-- Over a domain with the strong rank condition, such as a commutative domain or a field, a matrix
+with finitely many columns has rank zero exactly when it is zero. -/
+@[simp]
+theorem rank_eq_zero_iff {R m n : Type*} [Ring R] [IsDomain R] [StrongRankCondition R] [Finite n]
+    {A : Matrix m n R} : A.rank = 0 ↔ A = 0 :=
+  rank_eq_zero_iff_of_eRank_ne_top (eRank_ne_top_of_finite_width A)
+
 variable {K : Type*} [Field K] {m n : Type*} [Finite n]
 
 section
@@ -907,13 +919,6 @@ theorem rank_add_le (A B : Matrix m n K) : (A + B).rank ≤ A.rank + B.rank := b
     (Submodule.finrank_add_le_finrank_add_finrank (LinearMap.range A.mulVecLin)
       (LinearMap.range B.mulVecLin))
   exact LinearMap.range_add_le A.mulVecLin B.mulVecLin
-
-/-- Over a field, a matrix has rank zero exactly when it is zero. -/
-@[simp]
-theorem rank_eq_zero_iff {A : Matrix m n K} : A.rank = 0 ↔ A = 0 := by
-  have := Fintype.ofFinite n
-  rw [← finrank_range_mulVecLin, Submodule.finrank_eq_zero, LinearMap.range_eq_bot,
-    ← mulVecLin_zero, mulVecLin_inj]
 
 /-- Over a field, if `P + e + Q = 1` then the ranks of `P`, `e` and `Q` add up to at least the
 size of the matrices. -/
@@ -1000,6 +1005,21 @@ theorem OrthogonalIdempotents.rank_sum [Fintype m] [DecidableEq m] {I : Type*}
     rw [Finset.sum_insert ha, Finset.sum_insert ha, ← ih]
     exact IsIdempotentElem.rank_add (he.idem a) he.isIdempotentElem_sum
       (he.mul_sum_of_notMem ha) hqp
+
+/-- The rank of a linear combination of orthogonal idempotent matrices over a field is the sum of
+the ranks of those with nonzero coefficient. -/
+theorem OrthogonalIdempotents.rank_sum_smul [DecidableEq K] [Fintype m] [DecidableEq m] {I : Type*}
+    {e : I → Matrix m m K} (he : OrthogonalIdempotents e) (s : Finset I) (c : I → K) :
+    (∑ i ∈ s, c i • e i).rank = ∑ i ∈ s with c i ≠ 0, (e i).rank := by
+  -- The combination with the inverse coefficients is an inner inverse of `∑ i ∈ s, c i • e i`, and
+  -- the product of the two is the sum of the `e i` with `c i ≠ 0`.
+  have hrank := rank_mul_eq_left_of_mul_mul_eq_self
+    (A := ∑ i ∈ s, c i • e i) (D := ∑ i ∈ s, (c i)⁻¹ • e i) (by simp [he.sum_smul_mul_sum_smul])
+  have hsum : ∑ i ∈ s, (c i * (c i)⁻¹) • e i = ∑ i ∈ s with c i ≠ 0, e i := by
+    rw [Finset.sum_filter]
+    refine Finset.sum_congr rfl fun i _ ↦ ?_
+    by_cases hi : c i = 0 <;> simp [hi]
+  rw [← hrank, he.sum_smul_mul_sum_smul, hsum, OrthogonalIdempotents.rank_sum he]
 
 section Field
 

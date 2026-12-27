@@ -78,6 +78,8 @@ This file supplements Mathlib's `IsInvariant` predicate and `Flow` API from
   by `c`.
 * `IsInvariant.flow_reverse`, `IsInvariant.flow_timeChange`: a set invariant under a flow is
   invariant under its reversal and under its time changes.
+* `Flow.isInvariant_reverse_iff`: a set is invariant under the reversed flow exactly when it is
+  invariant under the flow.
 * `Flow.exists_forall_exists_mem_Ioo_apply_mem`: if the forward orbits of the points of a compact
   set all meet an open set, they all meet it before a common time.
 * `Flow.exists_mapsTo_neg_interior_of_isCompact`: if the interior of a backward-invariant set
@@ -447,6 +449,12 @@ theorem timeChange_neg [NonUnitalNonAssocRing τ] [IsTopologicalRing τ] (ϕ : F
 theorem _root_.IsInvariant.flow_reverse [SubtractionCommMonoid τ] [ContinuousNeg τ]
     {ϕ : Flow τ α} {s : Set α} (h : IsInvariant ϕ s) : IsInvariant ϕ.reverse s :=
   fun t ↦ by rw [coe_reverse_apply]; exact h (-t)
+
+/-- A set is invariant under the reversed flow if and only if it is invariant under the flow. -/
+@[simp]
+theorem isInvariant_reverse_iff [SubtractionCommMonoid τ] [ContinuousNeg τ] {ϕ : Flow τ α}
+    {s : Set α} : IsInvariant ϕ.reverse s ↔ IsInvariant ϕ s :=
+  ⟨fun h ↦ ϕ.reverse_reverse ▸ h.flow_reverse, IsInvariant.flow_reverse⟩
 
 /-- A set invariant under a flow is invariant under every time change of it. -/
 theorem _root_.IsInvariant.flow_timeChange [NonUnitalNonAssocSemiring τ] [ContinuousMul τ]

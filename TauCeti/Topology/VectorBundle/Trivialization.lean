@@ -73,7 +73,8 @@ sum and the difference are examples
 (`Bundle.Pretrivialization.snd_apply_mk_op_eventuallyEq_and_eq`). Over the base set, the
 fibrewise linear inverse `e.symmₗ R b` of a linear trivialization is the inverse of the fibrewise
 linear equivalence (`Bundle.Trivialization.coe_linearEquivAt_symm`), hence injective
-(`Bundle.Trivialization.symmₗ_injective`). For two linear
+(`Bundle.Trivialization.symmₗ_injective`); its continuous version `e.symmL R b` is bijective there
+(`Bundle.Trivialization.symmL_bijective`). For two linear
 trivializations whose base sets contain `b`, the fibre equivalence `E_b ≃ F` of the second is that
 of the first followed by the coordinate change from the first to the second
 (`Bundle.Trivialization.continuousLinearEquivAt_trans_coordChangeL`). Over the base set, the
@@ -400,6 +401,12 @@ theorem continuousLinearEquivAt_toLinearEquiv {b : B} (hb : b ∈ e.baseSet) :
     (e.continuousLinearEquivAt 𝕜 b hb).toLinearEquiv = e.linearEquivAt 𝕜 b hb :=
   LinearEquiv.ext fun v ↦ (e.continuousLinearEquivAt_apply' ⟨b, v⟩ (e.mem_source.2 hb)).trans
     (e.linearEquivAt_apply b hb v).symm
+
+/-- Over the base set, the fibrewise continuous linear inverse of a linear trivialization is
+bijective. -/
+theorem symmL_bijective {b : B} (hb : b ∈ e.baseSet) : Function.Bijective (e.symmL 𝕜 b) := by
+  rw [← e.symm_continuousLinearEquivAt_eq hb]
+  exact (e.continuousLinearEquivAt 𝕜 b hb).symm.bijective
 
 variable {𝕜} in
 /-- **A vector in a frame.** Over the base set of a linear trivialization `e`, a vector `v` of the

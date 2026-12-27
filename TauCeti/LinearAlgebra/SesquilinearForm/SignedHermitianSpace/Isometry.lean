@@ -214,6 +214,14 @@ def isometryGroupCongr (f : IsometryEquiv H₁ H₂) :
     H₁.form.isometryGroup ≃* H₂.form.isometryGroup :=
   LinearMap.isometryGroupCongr f.toLinearEquiv f.map_app
 
+/-- Multiplier-one transport along a bundled isometry is its isometry group equivalence. -/
+@[simp high]
+theorem toLinearEquiv_isometryGroupCongrOfSMul_one (f : IsometryEquiv H₁ H₂)
+    (h : ∀ x y, H₂.form (f x) (f y) = ((1 : Kˣ) : K) • H₁.form x y) :
+    f.toLinearEquiv.isometryGroupCongrOfSMul (B := H₁.form) (B' := H₂.form) (1 : Kˣ) h =
+      f.isometryGroupCongr := by
+  rw [LinearEquiv.isometryGroupCongrOfSMul_one, isometryGroupCongr]
+
 /-- The conjugate of `g` by `f` sends `x` to `f (g (f⁻¹ x))`. -/
 @[simp]
 theorem coe_isometryGroupCongr_apply (f : IsometryEquiv H₁ H₂) (g : H₁.form.isometryGroup)

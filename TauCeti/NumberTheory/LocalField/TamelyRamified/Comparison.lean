@@ -27,7 +27,7 @@ to the other.
 
 ## References
 
-* [Stacks Project, Definition 15.113.7](https://stacks.math.columbia.edu/tag/09E9).
+* [Stacks Project, Definition 15.114.7](https://stacks.math.columbia.edu/tag/09E9).
 * [J.-P. Serre, *Corps Locaux*][serre1968], Chapter I, §4.
 -/
 
