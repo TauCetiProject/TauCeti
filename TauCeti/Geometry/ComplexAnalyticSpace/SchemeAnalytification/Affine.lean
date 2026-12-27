@@ -154,11 +154,8 @@ section
 variable {n : ℕ} {I J : Ideal (MvPolynomial (Fin n) ℂ)} (h : I ≤ J)
 
 /-- The closed subscheme `Spec (ℂ[X] ⧸ J)` of `Spec (ℂ[X] ⧸ I)`, for polynomial ideals `I ≤ J`, as a
-morphism of complex schemes locally of finite type.
-
-The body is exposed so that its underlying morphism of locally ringed spaces is definitionally the
-one induced by the quotient map, as the comparison with analytic models requires. -/
-@[expose] def specQuotientInclusion : J.specQuotient.{u} ⟶ I.specQuotient.{u} :=
+morphism of complex schemes locally of finite type. -/
+def specQuotientInclusion : J.specQuotient.{u} ⟶ I.specQuotient.{u} :=
   ObjectProperty.homMk (Over.homMk
     (Spec.map (CommRingCat.ofHom (Ideal.Quotient.factor h).ulift)) (by
       refine (Spec.map_comp _ _).symm.trans (congrArg Spec.map ?_)

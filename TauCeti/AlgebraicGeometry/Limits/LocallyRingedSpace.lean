@@ -104,6 +104,16 @@ private theorem resLE_toLRSHom_comp_ι_toLRSHom (f : X ⟶ Y) (U : Y.Opens) (V :
     (f.resLE U V e).toLRSHom ≫ U.ι.toLRSHom = V.ι.toLRSHom ≫ f.toLRSHom :=
   congrArg Hom.toLRSHom (f.resLE_comp_ι e)
 
+/-- The two composites of a commutative square of locally ringed spaces, whose second maps are
+morphisms of schemes, agree at every point. -/
+private theorem apply_base_eq_of_comp_toLRSHom_eq {T : LocallyRingedSpace.{u}}
+    {a : T ⟶ X.toLocallyRingedSpace} {b : T ⟶ Y.toLocallyRingedSpace}
+    (h : a ≫ f.toLRSHom = b ≫ g.toLRSHom) (t : T) : f (a.base t) = g (b.base t) := by
+  have ht := congrArg (fun k ↦ k.base t) h
+  simp only [LocallyRingedSpace.comp_base, TopCat.comp_app] at ht
+  -- The map on points of a morphism of schemes is that of its `toLRSHom` by definition.
+  exact ht
+
 /-- Two morphisms from a locally ringed space to a fibre product of schemes agree if their
 projections do. -/
 private theorem hom_ext_of_isPullback (h : IsPullback fst snd f g) {T : LocallyRingedSpace.{u}}
@@ -116,9 +126,10 @@ private theorem hom_ext_of_isPullback (h : IsPullback fst snd f g) {T : LocallyR
   refine LocallyRingedSpace.hom_ext_of_ofRestrict N
     (TopologicalSpace.Opens.ext <| Set.eq_univ_of_forall fun t ↦
       TopologicalSpace.Opens.mem_iSup.mpr ⟨t, hx t, hy t⟩) fun t ↦ ?_
-  have hl' (s : T) (hs : s ∈ N t) : l'.base s ∈ fst ⁻¹ᵁ U t ⊓ snd ⁻¹ᵁ V t :=
-    ⟨(congrArg (fun k ↦ k.base s) h₁ ▸ hs.1 : (l' ≫ fst.toLRSHom).base s ∈ U t),
-      (congrArg (fun k ↦ k.base s) h₂ ▸ hs.2 : (l' ≫ snd.toLRSHom).base s ∈ V t)⟩
+  have hl' (s : T) (hs : s ∈ N t) : l'.base s ∈ fst ⁻¹ᵁ U t ⊓ snd ⁻¹ᵁ V t := by
+    rw [Opens.mem_inf, Hom.mem_preimage, Hom.mem_preimage,
+      ← apply_base_eq_of_comp_toLRSHom_eq h₁, ← apply_base_eq_of_comp_toLRSHom_eq h₂]
+    exact hs
   obtain ⟨m, hm⟩ := exists_comp_ι_eq (T.ofRestrict (N t).isOpenEmbedding ≫ l)
     (fst ⁻¹ᵁ U t ⊓ snd ⁻¹ᵁ V t) fun s ↦ s.property
   obtain ⟨m', hm'⟩ := exists_comp_ι_eq (T.ofRestrict (N t).isOpenEmbedding ≫ l') _
@@ -142,7 +153,7 @@ private theorem exists_local_lift (h : IsPullback fst snd f g) {T : LocallyRinge
       k ≫ fst.toLRSHom = T.ofRestrict N.isOpenEmbedding ≫ a ∧
       k ≫ snd.toLRSHom = T.ofRestrict N.isOpenEmbedding ≫ b := by
   obtain ⟨U, V, W, hU, hV, e₁, e₂, hx, hy, hp⟩ := exists_isPullback_chart h
-    (x := a.base t) (y := b.base t) (congrArg (fun k ↦ k.base t) hab)
+    (x := a.base t) (y := b.base t) (apply_base_eq_of_comp_toLRSHom_eq hab t)
   let N : TopologicalSpace.Opens T := (Opens.map a.base).obj U ⊓ (Opens.map b.base).obj V
   obtain ⟨m, hm⟩ := exists_comp_ι_eq (T.ofRestrict N.isOpenEmbedding ≫ a) U fun s ↦ s.property.1
   obtain ⟨n, hn⟩ := exists_comp_ι_eq (T.ofRestrict N.isOpenEmbedding ≫ b) V fun s ↦ s.property.2
