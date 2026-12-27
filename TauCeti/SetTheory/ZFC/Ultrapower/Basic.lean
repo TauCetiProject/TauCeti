@@ -9,6 +9,7 @@ public import Mathlib.Order.Filter.CountableInter
 public import TauCeti.ModelTheory.SetTheory.ZFSet
 public import TauCeti.ModelTheory.Ultrapower
 import Mathlib.SetTheory.ZFC.Ordinal
+import TauCeti.Data.Set.Lattice
 import TauCeti.Order.Filter.CountableInter
 import TauCeti.Order.Filter.Germ
 import TauCeti.Order.Filter.Ultrafilter
@@ -35,8 +36,9 @@ This file proves the properties of membership in the ultrapower that the transit
 For the last point, a descending sequence `[f (n + 1)] ∈ [f n]` along a countably complete
 ultrafilter has a common index `i` at which `f n i` descends in the universe
 (`WellFounded.eventually`). Conversely, if `U` is not countably complete, it contains a decreasing
-sequence of sets `J n` with empty intersection; with `N i` the first `n` such that `i ∉ J n`, the
-functions `i ↦ N i - k`, read as von Neumann naturals, descend in the ultrapower.
+sequence of sets `J n` with empty intersection, and some `N : I → ℕ` exceeds `n` on `J n` for every
+`n` (`TauCeti.exists_forall_of_antitone`); the functions `i ↦ N i - k`, read as von Neumann
+naturals, descend in the ultrapower.
 
 ## Main declarations
 
@@ -70,12 +72,11 @@ namespace Ultrafilter
 variable {I : Type v} (U : Ultrafilter I)
 
 /-- Membership in the ultrapower of the universe of sets by `U`: the class of `f` is a member of
-the class of `g` when `f i ∈ g i` for `U`-almost every `i`. -/
+the class of `g` when `f i ∈ g i` for `U`-almost every `i`. It is membership lifted to germs along
+`U` by `Filter.Germ.LiftRel`. -/
 def ultrapowerMem : (U : Filter I).Product (fun _ ↦ ZFSet.{u}) →
     (U : Filter I).Product (fun _ ↦ ZFSet.{u}) → Prop :=
-  Quotient.lift₂ (fun f g : I → ZFSet.{u} ↦ ∀ᶠ i in U, f i ∈ g i)
-    fun f₁ g₁ f₂ g₂ (hf : ∀ᶠ i in U, f₁ i = f₂ i) (hg : ∀ᶠ i in U, g₁ i = g₂ i) ↦
-      propext <| eventually_congr <| (hf.and hg).mono fun i hi ↦ by rw [hi.1, hi.2]
+  Germ.LiftRel (l := (U : Filter I)) fun x y : ZFSet.{u} ↦ x ∈ y
 
 /-- The ultrapower of the universe of sets is a model of ZFC: the diagonal embedding of the
 universe into it is elementary. -/
@@ -89,19 +90,19 @@ ultrapower exactly when `f i ∈ g i` for `U`-almost every `i`. -/
 @[simp]
 theorem ultrapowerMem_coe (f g : I → ZFSet.{u}) :
     U.ultrapowerMem (f : (U : Filter I).Product fun _ ↦ ZFSet.{u}) g ↔ ∀ᶠ i in U, f i ∈ g i :=
-  Iff.rfl
+  Germ.liftRel_coe
 
 /-- The membership symbol of the language of set theory is interpreted in the ultrapower of the
 universe by `Ultrafilter.ultrapowerMem`. -/
+@[simp]
 theorem relMap_mem_iff_ultrapowerMem (v : Fin 2 → (U : Filter I).Product fun _ ↦ ZFSet.{u}) :
     RelMap Language.mem v ↔ U.ultrapowerMem (v 0) (v 1) := by
-  obtain ⟨x, rfl⟩ : ∃ x : Fin 2 → I → ZFSet.{u},
-      (fun k ↦ (x k : (U : Filter I).Product fun _ ↦ ZFSet.{u})) = v :=
-    ⟨fun k ↦ (v k).out, funext fun k ↦ Quotient.out_eq (v k)⟩
-  -- The structure on the ultraproduct is the quotient of the structure on the families, whose
-  -- membership holds when it holds at almost every index.
-  exact (relMap_quotient_mk' (s := (U : Filter I).productSetoid _) Language.mem x).trans
-    (ultrapowerMem_coe (x 0) (x 1)).symm
+  induction v using Quotient.induction_on_pi with
+  | _ x =>
+    -- The structure on the ultraproduct is the quotient of the structure on the families, whose
+    -- membership holds when it holds at almost every index.
+    exact (relMap_quotient_mk' (s := (U : Filter I).productSetoid _) Language.mem x).trans
+      (ultrapowerMem_coe (x 0) (x 1)).symm
 
 /-- Membership in the ultrapower of the universe is extensional: two elements with the same
 members are equal. This is the Axiom of Extensionality in the ultrapower. -/
@@ -146,14 +147,13 @@ theorem wellFounded_eventually_mem_iff :
   rw [wellFounded_iff_isEmpty_descending_chain, isEmpty_subtype] at h
   by_contra hU
   obtain ⟨J, hJa, hJU, hJe⟩ := U.exists_antitone_iInter_eq_empty hU
-  have hex (i : I) : ∃ m, i ∉ J m := by
-    by_contra! hi
-    exact (Set.eq_empty_iff_forall_notMem.1 hJe) i (Set.mem_iInter.2 hi)
-  -- With `N i` the first `n` such that `i ∉ J n`, the functions `i ↦ N i - k` descend: at an
-  -- index of `J k`, `N i` exceeds `k`, so `N i - (k + 1)` is below `N i - k`.
-  refine h (fun k i ↦ ((Nat.find (hex i) - k : ℕ) : Ordinal.{u}).toZFSet) fun k ↦ ?_
+  -- Some `N : I → ℕ` exceeds `k` on `J k` for every `k`, so the functions `i ↦ N i - k` descend:
+  -- at an index of `J k`, `N i - (k + 1)` is below `N i - k`.
+  obtain ⟨N, hN⟩ := TauCeti.exists_forall_of_antitone hJa hJe (Y := fun _ ↦ ℕ)
+    fun k _ n ↦ k < n
+  refine h (fun k i ↦ ((N i - k : ℕ) : Ordinal.{u}).toZFSet) fun k ↦ ?_
   refine Filter.mem_of_superset (hJU k) fun i hi ↦ ?_
-  have hk : k < Nat.find (hex i) := Nat.lt_find_iff _ _ |>.2 fun m hm ↦ not_not.2 (hJa hm hi)
+  have hk : k < N i := hN k i hi ⟨k + 1, fun j hj ↦ Nat.lt_succ_of_le hj⟩
   exact Ordinal.toZFSet_mem_toZFSet_iff.2 (Nat.cast_lt.2 (by omega))
 
 /-- **Well-foundedness of the ultrapower of the universe**: membership in the ultrapower is
