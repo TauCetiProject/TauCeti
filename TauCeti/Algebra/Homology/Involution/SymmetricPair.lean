@@ -53,6 +53,8 @@ for even complexes to have a cobordism relation of their own.
 
 ## Main results
 
+* `TauCeti.ModuleWithInvolution.exists_homologyδ_eq_iff`: a symmetric class is the boundary of a
+  relative one if and only if its pullback along `g` vanishes.
 * `TauCeti.ModuleWithInvolution.symmetricThomMap_f_coeff_zero_apply`,
   `TauCeti.ModuleWithInvolution.symmetricThomMap_f_coeff_succ_apply`: the algebraic
   Thom construction on elements.
@@ -97,6 +99,16 @@ of pairs `(φ, ψ)` of an element `φ` of `Hom_R(K, DK)^{hC₂}` of degree `n` a
 applies to it. -/
 abbrev relativeSymmetricPairingComplex (g : K' ⟶ K) : ChainComplex AddCommGrpCat.{v} ℤ :=
   homotopyCofiber (J.symmetricPairingComplexMap g)
+
+/-- **Exactness.** A symmetric class `q` on `K` is the boundary of a relative symmetric class on
+`g : K' ⟶ K` if and only if its pullback along `g` vanishes. -/
+theorem exists_homologyδ_eq_iff (g : K' ⟶ K) {m n : ℤ} (hmn : (down ℤ).Rel m n)
+    (q : (J.symmetricPairingComplex K).homology n) :
+    (∃ η : (J.relativeSymmetricPairingComplex g).homology m,
+      (homotopyCofiber.homologyδ (J.symmetricPairingComplexMap g) (fun j ↦ ⟨j + 1, rfl⟩)
+        m n hmn).hom η = q) ↔ (homologyMap (J.symmetricPairingComplexMap g) n).hom q = 0 :=
+  ((ShortComplex.ab_exact_iff_function_exact _).1 (homotopyCofiber.exact_homologyδ_homologyMap
+    (J.symmetricPairingComplexMap g) (fun j ↦ ⟨j + 1, rfl⟩) m n hmn) q).symm
 
 /-! ### The algebraic Thom map -/
 

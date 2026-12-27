@@ -394,8 +394,9 @@ instance : InvolutiveNeg (J.SymmetricPoincareComplex n) where
 `(C', q')`. Its symmetric structure is the sum of the images of `q` and `q'` under the injections of
 the biproduct. -/
 -- The body is exposed because the type of `form` depends on `complex`: the lemma computing the
--- symmetric structure could not be stated otherwise.
-@[expose] def orthogonalSum : J.SymmetricPoincareComplex n where
+-- symmetric structure could not be stated otherwise. It is implicitly reducible so that morphisms
+-- of biproducts are recognised as morphisms of the underlying complexes of orthogonal sums.
+@[expose, implicit_reducible] def orthogonalSum : J.SymmetricPoincareComplex n where
   complex := X.complex ⊞ Y.complex
   isZero_X i hi := by
     exact ((biprod_isZero_iff _ _).2 ⟨X.isZero_X i hi, Y.isZero_X i hi⟩).of_iso
@@ -424,6 +425,39 @@ theorem orthogonalSum_complex : (X.orthogonalSum Y).complex = (X.complex ⊞ Y.c
 theorem orthogonalSum_form : (X.orthogonalSum Y).form =
     (homologyMap (J.symmetricPairingComplexMap (J.formDualComplexMap biprod.inl)) n).hom X.form +
       (homologyMap (J.symmetricPairingComplexMap (J.formDualComplexMap biprod.inr)) n).hom Y.form :=
+  rfl
+
+/-- The pullback of the symmetric structure of an orthogonal sum along `ψ` is the sum of the
+pullbacks of the two structures along the components of `ψ`. -/
+theorem homologyMap_orthogonalSum_form (ψ : K ⟶ J.formDualComplex (X.complex ⊞ Y.complex)) :
+    (homologyMap (J.symmetricPairingComplexMap ψ) n).hom (X.orthogonalSum Y).form =
+      (homologyMap (J.symmetricPairingComplexMap
+          (ψ ≫ J.formDualComplexMap biprod.inl)) n).hom X.form +
+        (homologyMap (J.symmetricPairingComplexMap
+          (ψ ≫ J.formDualComplexMap biprod.inr)) n).hom Y.form := by
+  rw [symmetricPairingComplexMap_comp, symmetricPairingComplexMap_comp, homologyMap_comp,
+    homologyMap_comp, AddCommGrpCat.comp_apply, AddCommGrpCat.comp_apply, ← map_add]
+  -- The argument on the right is the definition of `(X.orthogonalSum Y).form`.
+  rfl
+
+/-- The pullback of the pairing underlying the symmetric structure of an orthogonal sum along `φ`
+and `ψ` is the sum of the pullbacks of the two pairings along the components of `φ` and `ψ`. -/
+theorem homologyMap_symmetricPairingHomologyForget_orthogonalSum_form
+    (φ : K ⟶ J.formDualComplex (X.complex ⊞ Y.complex))
+    (ψ : K' ⟶ J.formDualComplex (X.complex ⊞ Y.complex)) :
+    (homologyMap (J.pairingComplexMap φ ψ) n).hom
+        (J.symmetricPairingHomologyForget _ n (X.orthogonalSum Y).form) =
+      (homologyMap (J.pairingComplexMap (φ ≫ J.formDualComplexMap biprod.inl)
+          (ψ ≫ J.formDualComplexMap biprod.inl)) n).hom
+            (J.symmetricPairingHomologyForget _ n X.form) +
+        (homologyMap (J.pairingComplexMap (φ ≫ J.formDualComplexMap biprod.inr)
+          (ψ ≫ J.formDualComplexMap biprod.inr)) n).hom
+            (J.symmetricPairingHomologyForget _ n Y.form) := by
+  rw [pairingComplexMap_comp, pairingComplexMap_comp, homologyMap_comp, homologyMap_comp,
+    AddCommGrpCat.comp_apply, AddCommGrpCat.comp_apply, ← map_add,
+    ← symmetricPairingHomologyForget_homologyMap, ← symmetricPairingHomologyForget_homologyMap,
+    ← map_add]
+  -- The argument on the right is the definition of `(X.orthogonalSum Y).form`.
   rfl
 
 /-- The homotopy class of the duality map `DC ⟶ DDC⟦-n⟧` of a symmetric Poincaré complex `C` is an

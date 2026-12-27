@@ -7,6 +7,7 @@ module
 
 import Mathlib.CategoryTheory.Abelian.Refinements
 public import Mathlib.Algebra.Homology.HomotopyCofiber
+public import Mathlib.CategoryTheory.Preadditive.Comma
 public import TauCeti.Algebra.Homology.HomologySequenceLemmas
 public import TauCeti.Algebra.Homology.Homotopy
 public import TauCeti.Algebra.Homology.OneObject
@@ -71,6 +72,8 @@ is the contractible mapping cone of `𝟙 X₁`.
   belongs to.
 * `HomologicalComplex.homotopyCofiber.coneShortComplex`: the degreewise split short complex
   `G ⟶ homotopyCofiber φ ⟶ homotopyCofiber (F ⟶ 0)` of a mapping cone.
+* `HomologicalComplex.homotopyCofiber.arrowFunctor`: the mapping cone, as an additive functor on
+  morphisms of complexes.
 
 ## Main results
 
@@ -471,7 +474,34 @@ lemma mono_mapArrowHom_f (i : ι) [Mono (α.left.f (c.next i))] [Mono (α.right.
     simpa using hx =≫ fstX φ' i _ hi
   · exact ext_to_X' φ i hi (by simpa using h₂)
 
+/-- The map of cones induced by a morphism of arrows is additive in the morphism. -/
+@[simp]
+lemma mapArrowHom_add (α β : Arrow.mk φ ⟶ Arrow.mk φ') :
+    mapArrowHom φ φ' hc (α + β) = mapArrowHom φ φ' hc α + mapArrowHom φ φ' hc β := by
+  ext i : 1
+  obtain ⟨j, hij⟩ | hi : (∃ j, c.Rel i j) ∨ ¬c.Rel i (c.next i) := by grind
+  · exact ext_from_X φ j i hij (by simp) (by simp)
+  · exact ext_from_X' φ i hi (by simp)
+
 end MapArrowHom
+
+section Functor
+
+variable {C ι : Type*} [Category* C] [Preadditive C] [HasBinaryBiproducts C] (c : ComplexShape ι)
+  [DecidableRel c.Rel] (hc : ∀ j, ∃ i, c.Rel i j)
+
+/-- **The mapping cone functor** from morphisms of complexes to complexes. -/
+@[expose, simps]
+noncomputable def arrowFunctor : Arrow (HomologicalComplex C c) ⥤ HomologicalComplex C c where
+  obj φ := homotopyCofiber φ.hom
+  map α := mapArrowHom _ _ hc α
+  map_id φ := mapArrowHom_id φ.hom hc
+  map_comp α β := mapArrowHom_comp _ _ _ hc α β
+
+instance : (arrowFunctor (C := C) c hc).Additive where
+  map_add := mapArrowHom_add _ _ hc _ _
+
+end Functor
 
 section Identity
 

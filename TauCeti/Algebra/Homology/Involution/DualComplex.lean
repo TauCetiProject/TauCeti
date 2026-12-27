@@ -10,6 +10,7 @@ public import Mathlib.Algebra.Homology.Linear
 public import Mathlib.Algebra.Homology.LinearYonedaObj
 public import Mathlib.Algebra.Ring.NegOnePow
 public import Mathlib.CategoryTheory.Preadditive.AdditiveFunctor
+public import Mathlib.CategoryTheory.Preadditive.Comma
 public import TauCeti.Algebra.Homology.LinearHomComplex.ChainDual
 public import TauCeti.Algebra.Module.Involution.FormDual
 import Mathlib.Algebra.Homology.ShortComplex.ModuleCat
@@ -53,6 +54,8 @@ chosen projective model of a complex.
 * `TauCeti.ModuleWithInvolution.formDualComplexMap`: the dual `DL ⟶ DK` of a morphism `K ⟶ L`.
 * `TauCeti.ModuleWithInvolution.formDualComplexFunctor`: dualizing as a contravariant additive
   functor.
+* `TauCeti.ModuleWithInvolution.formDualArrowFunctor`: dualizing morphisms of complexes, as a
+  contravariant additive functor.
 * `TauCeti.ModuleWithInvolution.formDualComplexEval`: the bidual map `C ⟶ DDC`.
 * `Homotopy.formDualComplexMap`: the dual of a chain homotopy.
 * `HomotopyEquiv.formDualComplex`: the dual of a homotopy equivalence.
@@ -247,6 +250,18 @@ def formDualComplexFunctor :
   map φ := J.formDualComplexMap φ.unop
 
 instance : J.formDualComplexFunctor.Additive where
+
+variable (J) in
+/-- Dualizing, as a contravariant **functor on morphisms** of chain complexes: it sends
+`f : K ⟶ L` to `Df : DL ⟶ DK`, and a commutative square to the square of the duals of its sides. -/
+@[expose, simps! obj map_left map_right, implicit_reducible]
+def formDualArrowFunctor :
+    (Arrow (ChainComplex (ModuleCat.{v} R) ℤ))ᵒᵖ ⥤ Arrow (ChainComplex (ModuleCat.{v} R) ℤ) where
+  obj f := Arrow.mk (J.formDualComplexMap f.unop.hom)
+  map α := Arrow.homMk (J.formDualComplexMap α.unop.right) (J.formDualComplexMap α.unop.left) (by
+    simp only [Arrow.mk_hom, ← formDualComplexMap_comp, Arrow.w])
+
+instance : J.formDualArrowFunctor.Additive where
 
 /-- The dual of a zero complex is zero. -/
 theorem isZero_formDualComplex (hK : IsZero K) : IsZero (J.formDualComplex K) := by

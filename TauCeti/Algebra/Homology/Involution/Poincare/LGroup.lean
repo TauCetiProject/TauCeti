@@ -1,0 +1,419 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Algebra.Homology.Involution.Poincare.Pair
+import Mathlib.GroupTheory.Congruence.Hom
+
+/-!
+# The short symmetric L-groups
+
+Let `J` be a module with involution on `M` over a ring `R`. Two `n`-dimensional symmetric Poincaré
+complexes with coefficients in `J` are *isometric* if there is an isomorphism of chain complexes
+carrying one symmetric structure to the other. Isometry classes form a commutative monoid under
+orthogonal sum, in which the classes of the boundaries of `(n + 1)`-dimensional symmetric Poincaré
+pairs form a submonoid. The **short symmetric L-group**
+`TauCeti.ModuleWithInvolution.ShortSymmetricLGroup` is the quotient, that is, the cokernel of the
+boundary map in commutative monoids. Two Poincaré complexes `X` and `Y` have the same class in it if
+and only if `X ⊕ ∂P` and `Y ⊕ ∂Q` are isometric for some pairs `P` and `Q`.
+
+The quotient is a group, because `X ⊕ (-X)` is a boundary: the class of `-X` is the negative of that
+of `X`. The class of `X` depends only on `X` up to homotopy equivalence.
+
+The group is universal among additive invariants that vanish on boundaries
+(`TauCeti.ModuleWithInvolution.ShortSymmetricLGroup.lift`). Invariance under isometry need not be
+assumed: if `X` and `Y` are isometric, then `X ⊕ (-Y)` and `Y ⊕ (-Y)` are both boundaries.
+
+## Main definitions
+
+* `TauCeti.ModuleWithInvolution.IsometryClass`: the commutative monoid of isometry classes of
+  symmetric Poincaré complexes.
+* `TauCeti.ModuleWithInvolution.IsometryClass.boundaries`: its submonoid of boundaries of pairs.
+* `TauCeti.ModuleWithInvolution.ShortSymmetricLGroup`: the short symmetric L-groups.
+* `TauCeti.ModuleWithInvolution.ShortSymmetricLGroup.lift`: their universal property.
+
+## Main results
+
+* `TauCeti.ModuleWithInvolution.ShortSymmetricLGroup.mk_eq_mk_iff`: when two Poincaré complexes have
+  the same class.
+* `TauCeti.ModuleWithInvolution.ShortSymmetricLGroup.mk_eq_mk_of_homotopyEquiv`: homotopy equivalent
+  Poincaré complexes have the same class.
+
+## References
+
+* A. Ranicki, *The algebraic theory of surgery I. Foundations*, Proc. London Math. Soc. (3) 40
+  (1980), 87–192, §3, pp. 133–139.
+* B. Calmès, E. Dotto, Y. Harpaz, F. Hebestreit, M. Land, K. Moi, D. Nardin, T. Nikolaus and
+  W. Steimle, *Hermitian K-theory for stable ∞-categories III: Grothendieck–Witt groups of
+  rings*, arXiv:2009.07225v4, Definition 1.2.19 and Remarks 1.2.20–1.2.21.
+-/
+
+public section
+
+noncomputable section
+
+open CategoryTheory Limits HomologicalComplex ComplexShape
+
+universe u v
+
+namespace TauCeti.ModuleWithInvolution
+
+variable {R : Type u} [Ring R] {M : Type v} [AddCommGroup M] [Module R M]
+  {J : ModuleWithInvolution R M} {n : ℕ}
+
+namespace SymmetricPoincareComplex
+
+/-! ### Isometry classes -/
+
+/-- Two symmetric Poincaré complexes are **isometric** if there is an isomorphism of the underlying
+chain complexes carrying one symmetric structure to the other. -/
+def IsIsometric (X Y : J.SymmetricPoincareComplex n) : Prop :=
+  ∃ e : X.complex ≅ Y.complex,
+    (homologyMap (J.symmetricPairingComplexMap (J.formDualComplexMap e.hom)) n).hom X.form = Y.form
+
+variable {X X' Y Y' Z : J.SymmetricPoincareComplex n}
+
+/-- The definition of isometric symmetric Poincaré complexes. -/
+theorem isIsometric_iff : IsIsometric X Y ↔ ∃ e : X.complex ≅ Y.complex,
+    (homologyMap (J.symmetricPairingComplexMap (J.formDualComplexMap e.hom)) n).hom X.form =
+      Y.form :=
+  Iff.rfl
+
+/-- Transport of symmetric structures along a composite is the composite of the transports. -/
+private lemma homologyMap_formDualComplexMap_comp {C C' C'' : ChainComplex (ModuleCat.{v} R) ℤ}
+    (φ : C ⟶ C') (ψ : C' ⟶ C'')
+    (q : (J.symmetricPairingComplex (J.formDualComplex C)).homology (n : ℤ)) :
+    (homologyMap (J.symmetricPairingComplexMap (J.formDualComplexMap (φ ≫ ψ))) n).hom q =
+      (homologyMap (J.symmetricPairingComplexMap (J.formDualComplexMap ψ)) n).hom
+        ((homologyMap (J.symmetricPairingComplexMap (J.formDualComplexMap φ)) n).hom q) := by
+  rw [formDualComplexMap_comp, symmetricPairingComplexMap_comp, homologyMap_comp,
+    AddCommGrpCat.comp_apply]
+
+/-- Isometry is reflexive. -/
+@[refl]
+theorem IsIsometric.refl (X : J.SymmetricPoincareComplex n) : IsIsometric X X :=
+  ⟨Iso.refl _, by simp⟩
+
+/-- Isometry is symmetric. -/
+@[symm]
+theorem IsIsometric.symm (h : IsIsometric X Y) : IsIsometric Y X := by
+  obtain ⟨e, he⟩ := h
+  exact ⟨e.symm, by rw [← he, ← homologyMap_formDualComplexMap_comp]; simp⟩
+
+/-- Isometry is transitive. -/
+@[trans]
+theorem IsIsometric.trans (h : IsIsometric X Y) (h' : IsIsometric Y Z) : IsIsometric X Z := by
+  obtain ⟨e, he⟩ := h
+  obtain ⟨e', he'⟩ := h'
+  exact ⟨e ≪≫ e', by rw [Iso.trans_hom, homologyMap_formDualComplexMap_comp, he, he']⟩
+
+/-- The transport of the symmetric structure of an orthogonal sum along `ψ` is the sum of the
+transports of the two structures along the components of `ψ`. -/
+private lemma homologyMap_formDualComplexMap_orthogonalSum_form (X Y : J.SymmetricPoincareComplex n)
+    {C : ChainComplex (ModuleCat.{v} R) ℤ} (ψ : X.complex ⊞ Y.complex ⟶ C) :
+    (homologyMap (J.symmetricPairingComplexMap (J.formDualComplexMap ψ)) n).hom
+        (X.orthogonalSum Y).form =
+      (homologyMap (J.symmetricPairingComplexMap
+          (J.formDualComplexMap (biprod.inl ≫ ψ))) n).hom X.form +
+        (homologyMap (J.symmetricPairingComplexMap
+          (J.formDualComplexMap (biprod.inr ≫ ψ))) n).hom Y.form := by
+  rw [homologyMap_orthogonalSum_form, formDualComplexMap_comp, formDualComplexMap_comp]
+
+/-- Orthogonal sums preserve isometry. -/
+theorem IsIsometric.orthogonalSum (h : IsIsometric X X') (h' : IsIsometric Y Y') :
+    IsIsometric (X.orthogonalSum Y) (X'.orthogonalSum Y') := by
+  obtain ⟨e, he⟩ := h
+  obtain ⟨e', he'⟩ := h'
+  refine ⟨biprod.mapIso e e', ?_⟩
+  refine (homologyMap_formDualComplexMap_orthogonalSum_form X Y _).trans ?_
+  rw [biprod.mapIso_hom, biprod.inl_map, biprod.inr_map, homologyMap_formDualComplexMap_comp,
+    homologyMap_formDualComplexMap_comp, he, he']
+  exact (orthogonalSum_form X' Y').symm
+
+/-- Orthogonal sums are commutative up to isometry. -/
+theorem isIsometric_orthogonalSum_comm (X Y : J.SymmetricPoincareComplex n) :
+    IsIsometric (X.orthogonalSum Y) (Y.orthogonalSum X) := by
+  have h₁ : biprod.inl ≫ (biprod.braiding X.complex Y.complex).hom = biprod.inr := by
+    apply biprod.hom_ext <;> simp
+  have h₂ : biprod.inr ≫ (biprod.braiding X.complex Y.complex).hom = biprod.inl := by
+    apply biprod.hom_ext <;> simp
+  exact ⟨biprod.braiding _ _, by
+    rw [homologyMap_formDualComplexMap_orthogonalSum_form, orthogonalSum_form, h₁, h₂, add_comm]⟩
+
+/-- Orthogonal sums are associative up to isometry. -/
+theorem isIsometric_orthogonalSum_assoc (X Y Z : J.SymmetricPoincareComplex n) :
+    IsIsometric ((X.orthogonalSum Y).orthogonalSum Z) (X.orthogonalSum (Y.orthogonalSum Z)) := by
+  have h₁ : biprod.inl ≫ (biprod.inl : _ ⟶ (X.orthogonalSum Y).complex ⊞ _) ≫
+      (biprod.associator X.complex Y.complex Z.complex).hom =
+      biprod.inl := by
+    apply biprod.hom_ext <;> [skip; apply biprod.hom_ext] <;> simp
+  have h₂ : biprod.inr ≫ (biprod.inl : _ ⟶ (X.orthogonalSum Y).complex ⊞ _) ≫
+      (biprod.associator X.complex Y.complex Z.complex).hom =
+      biprod.inl ≫ biprod.inr := by
+    apply biprod.hom_ext <;> [skip; apply biprod.hom_ext] <;> simp
+  have h₃ : (biprod.inr : _ ⟶ (X.orthogonalSum Y).complex ⊞ _) ≫
+      (biprod.associator X.complex Y.complex Z.complex).hom =
+      biprod.inr ≫ biprod.inr := by
+    apply biprod.hom_ext <;> [skip; apply biprod.hom_ext] <;> simp
+  refine ⟨biprod.associator X.complex Y.complex Z.complex, ?_⟩
+  rw [homologyMap_formDualComplexMap_orthogonalSum_form,
+    homologyMap_formDualComplexMap_orthogonalSum_form, orthogonalSum_form X, orthogonalSum_form Y,
+    map_add, ← homologyMap_formDualComplexMap_comp, ← homologyMap_formDualComplexMap_comp, h₁, h₂,
+    h₃, add_assoc]
+  -- The two sides differ in how the underlying complexes of the orthogonal sums are written.
+  rfl
+
+/-- The zero Poincaré complex is a left unit for orthogonal sums up to isometry. -/
+theorem isIsometric_zero_orthogonalSum (X : J.SymmetricPoincareComplex n) :
+    IsIsometric (orthogonalSum 0 X) X := by
+  have h0 : IsZero (0 : J.SymmetricPoincareComplex n).complex := HomologicalComplex.isZero_zero
+  refine ⟨⟨biprod.snd, biprod.inr, ?_, by simp⟩, ?_⟩
+  · apply biprod.hom_ext'
+    · exact h0.eq_of_src _ _
+    · simp
+  · rw [homologyMap_formDualComplexMap_orthogonalSum_form]
+    simp
+
+end SymmetricPoincareComplex
+
+variable (J n) in
+/-- The setoid of `n`-dimensional symmetric Poincaré complexes up to isometry. -/
+def isometrySetoid : Setoid (J.SymmetricPoincareComplex n) where
+  r := SymmetricPoincareComplex.IsIsometric
+  iseqv := ⟨.refl, .symm, .trans⟩
+
+variable (J n) in
+/-- The commutative monoid of **isometry classes** of `n`-dimensional symmetric Poincaré complexes
+with coefficients in `J`, under orthogonal sum. -/
+def IsometryClass : Type (max u (v + 1)) :=
+  Quotient (isometrySetoid J n)
+
+namespace IsometryClass
+
+open SymmetricPoincareComplex
+
+/-- The isometry class of a symmetric Poincaré complex. -/
+def mk (X : J.SymmetricPoincareComplex n) : J.IsometryClass n :=
+  Quotient.mk (isometrySetoid J n) X
+
+/-- Every isometry class is the class of a Poincaré complex. -/
+theorem mk_surjective : Function.Surjective (mk : J.SymmetricPoincareComplex n → _) :=
+  Quotient.mk_surjective
+
+/-- Two Poincaré complexes have the same isometry class if and only if they are isometric. -/
+theorem mk_eq_mk_iff {X Y : J.SymmetricPoincareComplex n} : mk X = mk Y ↔ IsIsometric X Y :=
+  Quotient.eq (r := isometrySetoid J n)
+
+/-- The zero isometry class is the class of the zero Poincaré complex. -/
+@[no_expose] instance : Zero (J.IsometryClass n) :=
+  ⟨mk 0⟩
+
+/-- The sum of isometry classes is induced by the orthogonal sum of Poincaré complexes. -/
+@[no_expose] instance : Add (J.IsometryClass n) :=
+  ⟨Quotient.map₂ orthogonalSum fun _ _ h _ _ h' ↦ IsIsometric.orthogonalSum h h'⟩
+
+/-- The isometry class of the zero Poincaré complex is zero. -/
+@[simp]
+theorem mk_zero : mk (0 : J.SymmetricPoincareComplex n) = 0 :=
+  (rfl)
+
+/-- The isometry class of an orthogonal sum is the sum of the isometry classes. -/
+@[simp]
+theorem mk_orthogonalSum (X Y : J.SymmetricPoincareComplex n) :
+    mk (X.orthogonalSum Y) = mk X + mk Y :=
+  (rfl)
+
+/-- Isometry classes form a commutative monoid under orthogonal sum. -/
+instance : AddCommMonoid (J.IsometryClass n) where
+  add_assoc := mk_surjective.forall₃.2 fun X Y Z ↦ by
+    exact mk_eq_mk_iff.2 (isIsometric_orthogonalSum_assoc X Y Z)
+  add_comm := mk_surjective.forall₂.2 fun X Y ↦ by
+    exact mk_eq_mk_iff.2 (isIsometric_orthogonalSum_comm X Y)
+  zero_add := mk_surjective.forall.2 fun X ↦ by
+    exact mk_eq_mk_iff.2 (isIsometric_zero_orthogonalSum X)
+  add_zero := mk_surjective.forall.2 fun X ↦ by
+    exact mk_eq_mk_iff.2
+      ((isIsometric_orthogonalSum_comm X 0).trans (isIsometric_zero_orthogonalSum X))
+  nsmul := nsmulRec
+
+variable (J n) in
+/-- The submonoid of isometry classes of **boundaries** of `(n + 1)`-dimensional symmetric Poincaré
+pairs. -/
+def boundaries : AddSubmonoid (J.IsometryClass n) where
+  carrier := Set.range fun P : J.SymmetricPoincarePair n ↦ mk P.boundary
+  zero_mem' := ⟨0, by simp⟩
+  add_mem' := by
+    rintro _ _ ⟨P, rfl⟩ ⟨Q, rfl⟩
+    exact ⟨P.orthogonalSum Q, by simp⟩
+
+/-- An isometry class lies in `boundaries` if and only if it is the class of the boundary of a
+Poincaré pair. -/
+theorem mem_boundaries_iff {x : J.IsometryClass n} :
+    x ∈ boundaries J n ↔ ∃ P : J.SymmetricPoincarePair n, mk P.boundary = x :=
+  Iff.rfl
+
+end IsometryClass
+
+open SymmetricPoincareComplex
+
+/-! ### The short symmetric L-groups -/
+
+variable (J n) in
+/-- The congruence on isometry classes given by equality after adding boundaries. -/
+private def cobordismCon : AddCon (J.IsometryClass n) where
+  r x y := ∃ a ∈ IsometryClass.boundaries J n, ∃ b ∈ IsometryClass.boundaries J n, x + a = y + b
+  iseqv :=
+    { refl x := ⟨0, zero_mem _, 0, zero_mem _, rfl⟩
+      symm := fun ⟨a, ha, b, hb, h⟩ ↦ ⟨b, hb, a, ha, h.symm⟩
+      trans := fun ⟨a, ha, b, hb, h⟩ ⟨a', ha', b', hb', h'⟩ ↦
+        ⟨a + a', add_mem ha ha', b' + b, add_mem hb' hb, by
+          rw [← add_assoc, h, add_right_comm, h', add_assoc]⟩ }
+  add' := fun ⟨a, ha, b, hb, h⟩ ⟨a', ha', b', hb', h'⟩ ↦
+    ⟨a + a', add_mem ha ha', b + b', add_mem hb hb', by
+      rw [add_add_add_comm, h, h', add_add_add_comm]⟩
+
+/-- A Poincaré complex and its negative add up to a boundary. -/
+private lemma exists_boundary_eq_self_orthogonalSum_neg (X : J.SymmetricPoincareComplex n) :
+    ∃ P : J.SymmetricPoincarePair n, P.boundary = X.orthogonalSum (-X) :=
+  SymmetricPoincarePair.exists_boundary_eq_orthogonalSum_neg (.refl X.complex) (by simp)
+
+/-- An additive invariant of Poincaré complexes that vanishes on boundaries is invariant under
+homotopy equivalence: `X ⊕ (-Y)` and `Y ⊕ (-Y)` are both boundaries. -/
+private lemma eq_of_homotopyEquiv {A : Type*} [AddCommMonoid A]
+    (f : J.SymmetricPoincareComplex n → A)
+    (hf : ∀ X Y, f (X.orthogonalSum Y) = f X + f Y)
+    (hf₀ : ∀ P : J.SymmetricPoincarePair n, f P.boundary = 0)
+    {X Y : J.SymmetricPoincareComplex n} (e : HomotopyEquiv X.complex Y.complex)
+    (he : (homologyMap (J.symmetricPairingComplexMap (J.formDualComplexMap e.hom)) n).hom X.form =
+      Y.form) : f X = f Y := by
+  obtain ⟨P, hP⟩ := SymmetricPoincarePair.exists_boundary_eq_orthogonalSum_neg e he
+  obtain ⟨Q, hQ⟩ := exists_boundary_eq_self_orthogonalSum_neg Y
+  have hX : f X + f (-Y) = 0 := by rw [← hf, ← hP, hf₀]
+  have hY : f (-Y) + f Y = 0 := by rw [add_comm, ← hf, ← hQ, hf₀]
+  exact left_neg_eq_right_neg hX hY
+
+private lemma mk'_boundary (P : J.SymmetricPoincarePair n) :
+    (cobordismCon J n).mk' (IsometryClass.mk P.boundary) = 0 :=
+  (cobordismCon J n).eq.2
+    ⟨0, zero_mem _, _, ⟨P, rfl⟩, (add_zero _).trans (zero_add _).symm⟩
+
+private lemma exists_add_eq_zero (x : (cobordismCon J n).Quotient) : ∃ y, y + x = 0 := by
+  obtain ⟨x, rfl⟩ := (cobordismCon J n).mk'_surjective x
+  obtain ⟨X, rfl⟩ := IsometryClass.mk_surjective x
+  obtain ⟨P, hP⟩ := exists_boundary_eq_self_orthogonalSum_neg X
+  refine ⟨(cobordismCon J n).mk' (.mk (-X)), ?_⟩
+  rw [← map_add, add_comm, ← IsometryClass.mk_orthogonalSum, ← hP, mk'_boundary]
+
+variable (J n) in
+/-- The **short symmetric L-group** `L^short_n(R; M)`: the quotient of the commutative monoid of
+isometry classes of `n`-dimensional symmetric Poincaré complexes by the submonoid of boundaries of
+`(n + 1)`-dimensional symmetric Poincaré pairs. -/
+def ShortSymmetricLGroup : Type (max u (v + 1)) :=
+  (cobordismCon J n).Quotient
+
+namespace ShortSymmetricLGroup
+
+/-- Negatives exist because `X ⊕ (-X)` is a boundary. They are computed by
+`TauCeti.ModuleWithInvolution.ShortSymmetricLGroup.mk_neg`. -/
+@[no_expose] instance : Neg (J.ShortSymmetricLGroup n) :=
+  ⟨fun x ↦ (exists_add_eq_zero x).choose⟩
+
+/-- The group structure is induced by the orthogonal sum of Poincaré complexes. -/
+@[no_expose] instance : AddCommGroup (J.ShortSymmetricLGroup n) where
+  __ : AddCommMonoid (J.ShortSymmetricLGroup n) :=
+    inferInstanceAs (AddCommMonoid (cobordismCon J n).Quotient)
+  zsmul := zsmulRec
+  neg_add_cancel x := by exact (exists_add_eq_zero x).choose_spec
+
+/-- The class of a symmetric Poincaré complex in the short symmetric L-group. -/
+def mk (X : J.SymmetricPoincareComplex n) : J.ShortSymmetricLGroup n :=
+  (cobordismCon J n).mk' (.mk X)
+
+/-- Every element of the short symmetric L-group is the class of a Poincaré complex. -/
+theorem mk_surjective : Function.Surjective (mk : J.SymmetricPoincareComplex n → _) :=
+  (cobordismCon J n).mk'_surjective.comp IsometryClass.mk_surjective
+
+/-- Two Poincaré complexes have the same class in the short symmetric L-group if and only if they
+become isometric after adding boundaries of Poincaré pairs. -/
+theorem mk_eq_mk_iff {X Y : J.SymmetricPoincareComplex n} :
+    mk X = mk Y ↔ ∃ P Q : J.SymmetricPoincarePair n,
+      IsIsometric (X.orthogonalSum P.boundary) (Y.orthogonalSum Q.boundary) := by
+  refine (cobordismCon J n).eq.trans ⟨?_, fun ⟨P, Q, h⟩ ↦ ?_⟩
+  · rintro ⟨_, ⟨P, rfl⟩, _, ⟨Q, rfl⟩, h⟩
+    exact ⟨P, Q, IsometryClass.mk_eq_mk_iff.1 (by simpa using h)⟩
+  · exact ⟨_, ⟨P, rfl⟩, _, ⟨Q, rfl⟩, by simpa using IsometryClass.mk_eq_mk_iff.2 h⟩
+
+/-- The class of an orthogonal sum is the sum of the classes. -/
+@[simp]
+theorem mk_orthogonalSum (X Y : J.SymmetricPoincareComplex n) :
+    mk (X.orthogonalSum Y) = mk X + mk Y :=
+  congrArg (cobordismCon J n).mk' (IsometryClass.mk_orthogonalSum X Y)
+
+/-- The class of the boundary of a Poincaré pair is zero. -/
+@[simp]
+theorem mk_boundary (P : J.SymmetricPoincarePair n) : mk P.boundary = 0 :=
+  mk'_boundary P
+
+/-- The class of the zero Poincaré complex is zero. -/
+@[simp]
+theorem mk_zero : mk (0 : J.SymmetricPoincareComplex n) = 0 :=
+  mk_boundary 0
+
+/-- The class of the negative of a Poincaré complex is the negative of its class. -/
+@[simp]
+theorem mk_neg (X : J.SymmetricPoincareComplex n) : mk (-X) = -mk X := by
+  obtain ⟨P, hP⟩ := exists_boundary_eq_self_orthogonalSum_neg X
+  exact eq_neg_of_add_eq_zero_right (by rw [← mk_orthogonalSum, ← hP, mk_boundary])
+
+/-- **Homotopy invariance.** If a homotopy equivalence `C ≃ C'` carries the symmetric structure of
+`(C, q)` to that of `(C', q')`, then the two Poincaré complexes have the same class in the short
+symmetric L-group. -/
+theorem mk_eq_mk_of_homotopyEquiv {X Y : J.SymmetricPoincareComplex n}
+    (e : HomotopyEquiv X.complex Y.complex)
+    (he : (homologyMap (J.symmetricPairingComplexMap (J.formDualComplexMap e.hom)) n).hom X.form =
+      Y.form) :
+    mk X = mk Y :=
+  eq_of_homotopyEquiv mk mk_orthogonalSum mk_boundary e he
+
+section Lift
+
+variable {A : Type*} [AddCommMonoid A]
+
+/-- **The universal property of the short symmetric L-group.** An invariant of symmetric Poincaré
+complexes with values in a commutative monoid that is additive under orthogonal sums and vanishes on
+boundaries of Poincaré pairs factors through the short symmetric L-group. -/
+def lift (f : J.SymmetricPoincareComplex n → A)
+    (hf : ∀ X Y, f (X.orthogonalSum Y) = f X + f Y)
+    (hf₀ : ∀ P : J.SymmetricPoincarePair n, f P.boundary = 0) :
+    J.ShortSymmetricLGroup n →+ A :=
+  let φ : J.IsometryClass n →+ A :=
+    { toFun := Quotient.lift f fun _ _ ⟨e, he⟩ ↦ eq_of_homotopyEquiv f hf hf₀ (.ofIso e) he
+      map_zero' := hf₀ 0
+      map_add' := IsometryClass.mk_surjective.forall₂.2 hf }
+  (cobordismCon J n).lift φ <| by
+    rintro x y ⟨_, ⟨P, rfl⟩, _, ⟨Q, rfl⟩, h⟩
+    have hφ (P : J.SymmetricPoincarePair n) : φ (.mk P.boundary) = 0 := hf₀ P
+    simpa [hφ] using congrArg φ h
+
+/-- The homomorphism induced by an additive invariant `f` takes the class of `X` to `f X`. -/
+@[simp]
+theorem lift_mk (f : J.SymmetricPoincareComplex n → A)
+    (hf : ∀ X Y, f (X.orthogonalSum Y) = f X + f Y)
+    (hf₀ : ∀ P : J.SymmetricPoincarePair n, f P.boundary = 0) (X : J.SymmetricPoincareComplex n) :
+    lift f hf hf₀ (mk X) = f X :=
+  (rfl)
+
+/-- Homomorphisms out of the short symmetric L-group agree if they agree on classes of Poincaré
+complexes. -/
+@[ext]
+theorem hom_ext {f g : J.ShortSymmetricLGroup n →+ A} (h : ∀ X, f (mk X) = g (mk X)) : f = g :=
+  AddMonoidHom.ext (mk_surjective.forall.2 h)
+
+end Lift
+
+end ShortSymmetricLGroup
+
+end TauCeti.ModuleWithInvolution
