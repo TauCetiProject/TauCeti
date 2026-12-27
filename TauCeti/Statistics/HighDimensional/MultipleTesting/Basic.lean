@@ -11,6 +11,7 @@ public import Mathlib.Probability.Kernel.CondDistrib
 import TauCeti.Algebra.Order.Field.Basic
 import TauCeti.Probability.Independence.Basic
 import TauCeti.Probability.Independence.Conditional
+import TauCeti.Probability.Kernel.Randomization
 
 /-!
 # Multiple testing: false discoveries and positive regression dependence
@@ -41,8 +42,8 @@ We test `m` hypotheses with p-values `x : Fin m → ℝ`; the true null hypothes
 Increasing sets of p-value vectors are Mathlib's upper sets `IsUpperSet` for the coordinatewise
 order on `Fin m → ℝ`. The version of the conditional law in `isPRDS_of_indepFun` is the law of the
 other coordinates with coordinate `i` set to the conditioning value, through Mathlib's
-`Equiv.funSplitAt`. The step-up procedures whose false discovery rate these notions control are in
-`TauCeti/Statistics/HighDimensional/MultipleTesting/StepUp.lean`.
+`Homeomorph.funSplitAt`. The step-up procedures whose false discovery rate these notions control
+are in `TauCeti/Statistics/HighDimensional/MultipleTesting/StepUp.lean`.
 
 ## References
 
@@ -153,35 +154,34 @@ theorem isPRDS_iff {μ : Measure Ω} [IsFiniteMeasure μ] {p : Ω → Fin m → 
 /-- Independence of each null p-value from the other p-values gives positive regression
 dependence on the nulls. -/
 theorem isPRDS_of_indepFun {μ : Measure Ω} [IsFiniteMeasure μ] {p : Ω → Fin m → ℝ}
-    (hp : Measurable p) {I₀ : Finset (Fin m)}
+    (hp : AEMeasurable p μ) {I₀ : Finset (Fin m)}
     (hind : ∀ i ∈ I₀, IndepFun (fun ω ↦ p ω i) (fun ω (j : {j // j ≠ i}) ↦ p ω j) μ) :
     IsPRDS μ p I₀ := by
   intro i hi
   set X := fun ω ↦ p ω i
   set Y := fun ω (j : {j // j ≠ i}) ↦ p ω j
-  have hX : Measurable X := (measurable_pi_apply i).comp hp
-  have hY : Measurable Y := measurable_pi_iff.2 fun j ↦ (measurable_pi_apply _).comp hp
+  have hX : AEMeasurable X μ := hp.eval i
+  have hY : AEMeasurable Y μ := aemeasurable_pi_iff.2 fun j ↦ hp.eval j
   -- `g (t, r)` is the vector with coordinate `i` equal to `t` and the other coordinates `r`.
-  set g := (Equiv.funSplitAt i ℝ).symm
+  set g := (Homeomorph.funSplitAt ℝ i).symm
   have hg : Measurable g := (Homeomorph.funSplitAt ℝ i).symm.measurable
   -- The version: the law of the other coordinates, with coordinate `i` set to `t`.
   let κ : Kernel ℝ (Fin m → ℝ) := (Kernel.id ×ₖ Kernel.const ℝ (μ.map Y)).map g
-  have hκ (t : ℝ) : κ t = (μ.map Y).map fun r ↦ g (t, r) := by
-    rw [Kernel.map_apply _ hg, Kernel.prod_apply, Kernel.id_apply, Kernel.const_apply,
-      Measure.dirac_prod, Measure.map_map hg measurable_prodMk_left, Function.comp_def]
+  have hκ (t : ℝ) : κ t = (μ.map Y).map fun r ↦ g (t, r) :=
+    Kernel.map_id_prod_const_apply (μ.map Y) g hg t
   refine ⟨κ, ?_, fun D hD hDup t t' htt' ↦ ?_⟩
   · have := (hind i hi).isZeroOrProbabilityMeasure
     rcases eq_zero_or_isProbabilityMeasure μ with rfl | hμ
     · simp [Filter.EventuallyEq]
     have : IsProbabilityMeasure (μ.map Y) := (Measure.isProbabilityMeasure_map_iff
-      hY.aemeasurable).2 hμ
+      hY).2 hμ
     have hp_eq : (fun ω ↦ g (X ω, Y ω)) = p := by
       funext ω
-      have hsplit : Equiv.funSplitAt i ℝ (p ω) = (X ω, Y ω) := Equiv.funSplitAt_apply ..
+      have hsplit : Homeomorph.funSplitAt ℝ i (p ω) = (X ω, Y ω) := Homeomorph.funSplitAt_apply ..
       rw [← hsplit]
-      exact (Equiv.funSplitAt i ℝ).symm_apply_apply _
-    have hae := condDistrib_comp_prodMk_ae_eq_of_indepFun hX.aemeasurable
-      (hasLaw_map hY.aemeasurable) (hind i hi).symm hg
+      exact (Homeomorph.funSplitAt ℝ i).symm_apply_apply _
+    have hae := condDistrib_comp_prodMk_ae_eq_of_indepFun hX
+      (hasLaw_map hY) (hind i hi).symm hg
     rw [hp_eq] at hae
     filter_upwards [hae] with t ht using ht.trans (hκ t).symm
   · dsimp only
@@ -195,21 +195,23 @@ theorem isPRDS_of_indepFun {μ : Measure Ω} [IsFiniteMeasure μ] {p : Ω → Fi
 
 /-- Positive regression dependence on the nulls implies weak positive regression dependence. -/
 theorem isWPRD_of_isPRDS {μ : Measure Ω} [IsFiniteMeasure μ] {p : Ω → Fin m → ℝ}
-    (hp : Measurable p) {I₀ : Finset (Fin m)} (h : IsPRDS μ p I₀) : IsWPRD μ p I₀ := by
+    (hp : AEMeasurable p μ) {I₀ : Finset (Fin m)} (h : IsPRDS μ p I₀) : IsWPRD μ p I₀ := by
   intro i hi D hD hDup u hu u' _ huu'
   obtain ⟨κ, hκ, hmono⟩ := h i hi
   set X := fun ω ↦ p ω i
   set ν := μ.map X
-  have hX : Measurable X := (measurable_pi_apply i).comp hp
+  have hX : AEMeasurable X μ := hp.eval i
   have hsetX (u : ℝ) : {ω | p ω i ≤ u} = X ⁻¹' Set.Iic u := by ext; simp [X]
   have hsetD : {ω | p ω ∈ D} = p ⁻¹' D := by ext; simp
   -- `μ {p ∈ D, X ≤ u}` integrates the version `κ` of the conditional law over `X ≤ u`.
   have hE (s : Set ℝ) (hs : MeasurableSet s) : μ (p ⁻¹' D ∩ X ⁻¹' s) = ∫⁻ t in s, κ t D ∂ν := by
-    rw [Set.inter_comm, ← setLIntegral_preimage_condDistrib hX hp.aemeasurable hD hs,
-      setLIntegral_map hs (Kernel.measurable_coe _ hD) hX]
-    exact setLIntegral_congr_fun_ae (hX hs) ((ae_eq_comp hX.aemeasurable hκ).mono
-      fun ω hω _ ↦ by simp only [Function.comp_apply] at hω; rw [hω])
-  have hν (s : Set ℝ) (hs : MeasurableSet s) : ν s = μ (X ⁻¹' s) := Measure.map_apply hX hs
+    have he := congrArg (fun ρ ↦ ρ (s ×ˢ D)) (compProd_map_condDistrib hX hp)
+    simp only [Measure.compProd_apply_prod hs hD,
+      Measure.map_apply_of_aemeasurable (hX.prodMk hp) (hs.prod hD), Set.mk_preimage_prod] at he
+    rw [Set.inter_comm, ← he]
+    exact setLIntegral_congr_fun_ae hs (hκ.mono fun t ht _ ↦ by rw [ht])
+  have hν (s : Set ℝ) (hs : MeasurableSet s) : ν s = μ (X ⁻¹' s) :=
+    Measure.map_apply_of_aemeasurable hX hs
   -- With `c = min (κ u D) 1`, the kernel is at most `c` before `u` and at least `c` after `u`.
   set c := min (κ u D) 1
   have hle : ∫⁻ t in Set.Iic u, κ t D ∂ν ≤ c * ν (Set.Iic u) := by

@@ -8,6 +8,8 @@ module
 public import Mathlib.Basic.Real.Basic
 public import Mathlib.Data.Fintype.Card
 public import Mathlib.Data.Nat.Find
+public import Mathlib.MeasureTheory.Constructions.BorelSpace.Real
+import TauCeti.MeasureTheory.MeasurableSpace.Finset
 
 /-!
 # Step-up procedures
@@ -86,6 +88,27 @@ theorem mem_stepUpRejections {β : ℕ → ℝ} {α : ℝ} {x : Fin m → ℝ} {
       stepUpCount β α x ≠ 0 ∧ x i ≤ α * β (stepUpCount β α x) / m := by
   rw [stepUpRejections_def]
   split_ifs with h <;> simp [h]
+
+/-- The step-up count is measurable in the p-values. -/
+@[fun_prop]
+theorem measurable_stepUpCount (β : ℕ → ℝ) (α : ℝ) :
+    Measurable (stepUpCount (m := m) β α) := by
+  unfold stepUpCount
+  refine measurable_findGreatest fun k _ ↦ measurableSet_le measurable_const ?_
+  exact univ.measurable_card_filter fun i _ ↦
+    measurableSet_le (measurable_pi_apply i) measurable_const
+
+/-- The step-up rejection set is measurable in the p-values. -/
+@[fun_prop]
+theorem measurable_stepUpRejections (β : ℕ → ℝ) (α : ℝ) :
+    Measurable (stepUpRejections (m := m) β α) := by
+  refine measurable_finset_iff.2 fun i ↦ ?_
+  simp only [mem_stepUpRejections]
+  have hK := measurable_stepUpCount (m := m) β α
+  refine Measurable.and ?_ (measurableSet_setOfPred.mp ?_)
+  · exact (measurableSet_setOfPred.mp (measurableSet_eq_fun hK measurable_const)).not
+  · exact measurableSet_le (measurable_pi_apply i)
+      ((measurable_const.mul ((Measurable.of_discrete (f := β)).comp hK)).div_const _)
 
 /-- The step-up count is at most the number of p-values. -/
 @[grind! .]
