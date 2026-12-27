@@ -184,7 +184,7 @@ theorem isSemimartingaleDecomposition_of_locallyBoundedVariationOn (hA : Strongl
     IsSemimartingaleDecomposition A 0 (A - fun _ ↦ A ⊥) 𝓕 P := by
   have h := isSemimartingaleDecomposition_of_locally_sub (P := P) (X := A) hA hc hv <| by
     rw [sub_self]
-    exact (martingale_zero F 𝓕 P).isLocalMartingale fun _ ↦ .const
+    exact isLocalMartingale_zero
   rwa [sub_self] at h
 
 /-- An adapted process with càdlàg paths of locally bounded variation is a semimartingale. When the

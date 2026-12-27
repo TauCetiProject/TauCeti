@@ -10,6 +10,7 @@ public import Mathlib.Topology.EMetricSpace.BoundedVariation
 public import Mathlib.Topology.Metrizable.Basic
 public import Mathlib.Topology.Order.Cadlag
 import TauCeti.Probability.Process.LocalProperty
+import TauCeti.Topology.EMetricSpace.BoundedVariation
 import TauCeti.Topology.EMetricSpace.BoundedVariation.Domination
 import TauCeti.Topology.Order.Cadlag
 
@@ -244,11 +245,7 @@ theorem isStable_locallyBoundedVariationOn {ι Ω E : Type*} [LinearOrder ι] [O
     (𝓕 : Filtration ι mΩ) :
     IsStable 𝓕 fun X : ι → Ω → E ↦ ∀ ω, LocallyBoundedVariationOn (X · ω) univ :=
   isStable_forall_path (p := (LocallyBoundedVariationOn · univ)) (.const 0 univ)
-    fun f u _ hf a b _ _ ↦ ne_top_of_le_ne_top
-    (hf (min a u) (min b u) (mem_univ _) (mem_univ _)) <|
-    eVariationOn.comp_le_of_monotoneOn f (min · u)
-      ((monotone_id.min monotone_const).monotoneOn _)
-      fun _ ht ↦ ⟨mem_univ _, min_le_min_right u ht.2.1, min_le_min_right u ht.2.2⟩
+    fun _ u _ hf ↦ hf.comp_min_const u
 
 end MeasureTheory.Filtration
 

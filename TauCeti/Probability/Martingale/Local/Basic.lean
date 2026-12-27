@@ -49,6 +49,7 @@ martingale.
 
 ## Main statements
 
+* `ProbabilityTheory.isLocalMartingale_zero`: the zero process is a local martingale.
 * `ProbabilityTheory.isLocalMartingale_const_of_stronglyMeasurable`: a constant process with
   `𝓕 ⊥`-measurable value is a local martingale.
 * `ProbabilityTheory.IsLocalMartingale.congr`: an adapted process with càdlàg paths which is
@@ -160,6 +161,10 @@ theorem IsLocalSubmartingale.ae_isCadlag [LE E] (hX : IsLocalSubmartingale X �
   Locally.ae_isCadlag hX.right
 
 /-! ### Constants, linear operations and initial value -/
+
+/-- The zero process is a local martingale. -/
+theorem isLocalMartingale_zero : IsLocalMartingale (0 : ι → Ω → E) 𝓕 P :=
+  (martingale_zero E 𝓕 P).isLocalMartingale fun _ ↦ .const
 
 /-- A process constant in time, whose value is strongly measurable at the initial time, is a local
 martingale. The value need not be integrable. -/
