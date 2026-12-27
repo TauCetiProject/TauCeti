@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.CategoryTheory.EqToHom
 public import Mathlib.CategoryTheory.EssentialImage
 public import Mathlib.CategoryTheory.Functor.ReflectsIso.Basic
 public import Mathlib.CategoryTheory.Limits.Shapes.Pullback.Categorical.Basic
@@ -83,8 +82,12 @@ instance faithful_mapBase : (mapBase F G H).Faithful where
 
 /-- Changing the base along a faithful functor is full. -/
 instance full_mapBase [H.Faithful] : (mapBase F G H).Full where
-  map_surjective m := ⟨⟨m.fst, m.snd, H.map_injective <|
-    (H.map_comp _ _).trans (m.w.trans (H.map_comp _ _).symm)⟩, rfl⟩
+  map_surjective {x y} m := by
+    -- The components of `(mapBase F G H).obj x` are those of `x` by definition. `simp` does not
+    -- rewrite them in the types of the morphisms in `m.w`, so the square is stated for `x` and `y`.
+    have w : H.map (F.map (X := x.fst) (Y := y.fst) m.fst) ≫ H.map y.iso.hom =
+        H.map x.iso.hom ≫ H.map (G.map (X := x.snd) (Y := y.snd) m.snd) := m.w
+    exact ⟨⟨m.fst, m.snd, H.map_injective (by simpa using w)⟩, rfl⟩
 
 variable {F G H}
 
@@ -94,17 +97,19 @@ theorem essImage_mapBase_iff {y : (F ⋙ H) ⊡ (G ⋙ H)} :
     (mapBase F G H).essImage y ↔ ∃ i : F.obj y.fst ≅ G.obj y.snd, H.mapIso i = y.iso := by
   constructor
   · rintro ⟨x, ⟨e⟩⟩
-    refine ⟨F.mapIso ((π₁ _ _).mapIso e.symm) ≪≫ x.iso ≪≫ G.mapIso ((π₂ _ _).mapIso e), Iso.ext ?_⟩
-    have key (t : H.obj (F.obj y.fst) ⟶ H.obj (G.obj y.snd)) (p : y.fst ⟶ x.fst)
-        (r : y.snd ⟶ x.snd) (q : x.snd ⟶ y.snd)
-        (h : H.map (F.map p) ≫ H.map x.iso.hom = t ≫ H.map (G.map r)) (k : r ≫ q = 𝟙 _) :
-        H.map (F.map p ≫ x.iso.hom ≫ G.map q) = t := by
-      rw [H.map_comp, H.map_comp, reassoc_of% h, ← H.map_comp, ← G.map_comp, k, G.map_id,
-        H.map_id, Category.comp_id]
-    exact key y.iso.hom e.inv.fst e.inv.snd e.hom.snd e.inv.w (congrArg Hom.snd e.inv_hom_id)
+    -- The components of `(mapBase F G H).obj x` are those of `x` by definition. Here the
+    -- components of `e.symm` and their square are stated for `x`.
+    obtain ⟨a, c, h⟩ : ∃ (a : y.fst ≅ x.fst) (c : y.snd ≅ x.snd),
+        H.map (F.map a.hom) ≫ H.map x.iso.hom = y.iso.hom ≫ H.map (G.map c.hom) :=
+      ⟨(π₁ _ _).mapIso e.symm, (π₂ _ _).mapIso e.symm, e.inv.w⟩
+    refine ⟨F.mapIso a ≪≫ x.iso ≪≫ G.mapIso c.symm, ?_⟩
+    ext
+    simp [reassoc_of% h, ← H.map_comp (G.map _), ← G.map_comp]
   · rintro ⟨i, hi⟩
-    exact ⟨⟨y.fst, y.snd, i⟩, ⟨eqToIso <|
-      congrArg (CategoricalPullback.mk y.fst y.snd) hi⟩⟩
+    -- The square for `mkIso`, stated for the components of `y` for the same reason.
+    have w : (F ⋙ H).map (𝟙 y.fst) ≫ y.iso.hom = H.map i.hom ≫ (G ⋙ H).map (𝟙 y.snd) := by
+      simp [← hi]
+    exact ⟨⟨y.fst, y.snd, i⟩, ⟨mkIso (Iso.refl y.fst) (Iso.refl y.snd) w⟩⟩
 
 variable (F G H)
 
