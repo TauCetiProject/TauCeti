@@ -76,6 +76,8 @@ a grading by `ℕ`, such as divided differences on a polynomial ring, form local
   that strictly lowers a well-founded weight on the basis is locally nilpotent.
 * `Module.End.mem_wordKer_iff`: `Module.End.wordKer f d` consists of the vectors killed by the
   composite of every word of length `d` in the family `f`.
+* `Module.End.exists_wordKer_eq_top_iff_of_finite`: a locally nilpotent family on a finitely
+  generated module has a uniform exponent.
 * `Module.End.wordKer_eq_bot_of_iInf_ker_eq_bot`: if the family `f` has no common nonzero kernel
   vector, then neither do its composites of any length.
 * `Module.End.iSup_wordKer_eq_top_of_surjective`, `Module.End.iSup_wordKer_eq_top_of_injective`:
@@ -499,6 +501,17 @@ killed by all composites of some length. -/
 theorem iSup_wordKer_eq_top_iff : ⨆ d, wordKer f d = ⊤ ↔ ∀ x, ∃ d, x ∈ wordKer f d := by
   simp only [Submodule.eq_top_iff', Submodule.mem_iSup_of_directed _
     (monotone_wordKer f).directed_le]
+
+/-- On a finitely generated module, a family is locally nilpotent exactly when all its composites of
+some fixed length vanish. -/
+theorem exists_wordKer_eq_top_iff_of_finite [Module.Finite R M] :
+    (∃ d, wordKer f d = ⊤) ↔ ⨆ d, wordKer f d = ⊤ := by
+  rw [iSup_wordKer_eq_top_iff]
+  refine ⟨fun ⟨d, hd⟩ x ↦ ⟨d, hd ▸ Submodule.mem_top⟩, fun h ↦ ?_⟩
+  choose d hd using h
+  obtain ⟨t, ht⟩ := Module.Finite.fg_top (R := R) (M := M)
+  refine ⟨t.sup d, top_le_iff.1 (ht ▸ Submodule.span_le.2 fun x hx ↦ ?_)⟩
+  exact monotone_wordKer f (Finset.le_sup hx) (hd x)
 
 /-- If no nonzero vector is killed by every member of the family, then no nonzero vector is killed
 by all composites of a given length. -/

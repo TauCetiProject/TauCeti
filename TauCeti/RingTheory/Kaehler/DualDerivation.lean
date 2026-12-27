@@ -33,6 +33,8 @@ combination `D = ∑ i, D (s i) • ∂_i` when the coordinates are finite in nu
   `b.dualDerivation i` induces is the `i`-th coordinate.
 * `KaehlerDifferential.exists_basis_D`: over a field `k`, `Ω[k⁄R]` has a basis of exact
   differentials.
+* `Module.Basis.sum_liftKaehlerDifferential_smul_dualDerivation`: a derivation of `A` as a
+  combination of the derivations dual to a finite basis.
 * `Module.Basis.lie_dualDerivation_eq_zero`: the derivations dual to a basis of exact
   differentials commute; `Module.Basis.pairwise_commute_dualDerivation` is the same statement for
   the underlying endomorphisms.
@@ -87,6 +89,16 @@ coordinate. -/
 theorem liftKaehlerDifferential_dualDerivation (b : Basis ι A Ω[A⁄R]) (i : ι) :
     (b.dualDerivation i).liftKaehlerDifferential = b.coord i :=
   Derivation.liftKaehlerDifferential_unique _ _ (Derivation.liftKaehlerDifferential_comp _)
+
+/-- For a finite basis `b` of `Ω[A⁄R]`, every derivation `D` of `A` is the combination of the dual
+derivations whose coefficients are the values at the `b i` of the linear form induced by `D`. -/
+theorem sum_liftKaehlerDifferential_smul_dualDerivation [Fintype ι] (b : Basis ι A Ω[A⁄R])
+    (D : Derivation R A A) : ∑ i, D.liftKaehlerDifferential (b i) • b.dualDerivation i = D := by
+  ext a
+  have h : D.liftKaehlerDifferential (∑ i, b.repr (KaehlerDifferential.D R A a) i • b i) = D a := by
+    rw [b.sum_repr, Derivation.liftKaehlerDifferential_comp_D]
+  rw [map_sum] at h
+  simpa [mul_comm] using h
 
 variable {b : Basis ι A Ω[A⁄R]} {s : ι → A}
 
