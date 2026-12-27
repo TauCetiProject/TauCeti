@@ -36,8 +36,9 @@ Together these give the Cholesky factorization over `ℝ` or `ℂ`: writing `S =
 * `Matrix.PosDef.isLU_ldl` — the LDL decomposition `S = L D Lᴴ` is the LU factorization
   `S = L (D Lᴴ)`.
 * `Matrix.PosDef.gaussLower_eq_ldlLower`, `Matrix.PosDef.gaussReduced_eq_ldlDiag_mul`,
-  `Matrix.PosDef.gaussPivot_eq_ldlDiagEntries`: on a
-  positive-definite matrix, elimination computes the LDL decomposition, with positive pivots.
+  `Matrix.PosDef.gaussPivot_eq_ldlDiagEntries` — for a positive-definite matrix `A = L D Lᴴ`,
+  elimination without pivoting gives the multiplier matrix `L`, the reduced matrix `D Lᴴ`,
+  and the diagonal entries of `D` as pivots.
 -/
 
 public section
