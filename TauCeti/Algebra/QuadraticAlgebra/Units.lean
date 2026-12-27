@@ -9,7 +9,6 @@ public import Mathlib.RingTheory.RootsOfUnity.PrimitiveRoots
 public import TauCeti.Algebra.QuadraticAlgebra.Basic
 import Mathlib.Tactic.NormNum
 import TauCeti.Algebra.QuadraticAlgebra.Discriminant
-import TauCeti.Algebra.Ring.Parity
 import TauCeti.RingTheory.RootsOfUnity.Basic
 import TauCeti.RingTheory.RootsOfUnity.FourthAndSixth
 
@@ -20,8 +19,7 @@ import TauCeti.RingTheory.RootsOfUnity.FourthAndSixth
 as a unit; `omegaUnit_coe_inv` computes its inverse as `star ω`.
 If `2 ≠ 0` in the base ring,
 `isPrimitiveRoot_omegaUnit_zero` and `isPrimitiveRoot_omegaUnit_one` give its orders
-at `b = 0` and `b = 1`, respectively, using the `IsPrimitiveRoot` API. Also
-`QuadraticAlgebra.neg_one_ne_one`: `-1 ≠ 1` in a quadratic algebra over such a base.
+at `b = 0` and `b = 1`, respectively, using the `IsPrimitiveRoot` API.
 
 Over `ℤ`, the negative-discriminant unit classification gives
 `Units.exists_pow_omegaUnit_zero` and `Units.exists_pow_omegaUnit_one`: every unit of the
@@ -29,15 +27,6 @@ Gaussian and of the Eisenstein order is a power of `omegaUnit`.
 -/
 
 public section
-
-namespace QuadraticAlgebra
-
-/-- In a quadratic algebra over an additive group with one where `2 ≠ 0`, `-1` differs from `1`. -/
-theorem neg_one_ne_one {R : Type*} [AddGroupWithOne R] [NeZero (2 : R)] {a b : R} :
-    (-1 : QuadraticAlgebra R a b) ≠ 1 :=
-  fun h ↦ TauCeti.neg_one_ne_one_of_two_ne_zero (NeZero.ne (2 : R)) (congrArg re h)
-
-end QuadraticAlgebra
 
 namespace TauCeti.QuadraticAlgebra
 
