@@ -212,9 +212,9 @@ theorem eq_geometricBrownianMotion (hW : IsFilteredPreBrownianReal ℱ W P)
       exists_isItoIntegral := by
         obtain ⟨H, I, hI, hH, he⟩ := (hX.congr_initial hX.eval_zero_ae_eq.symm).exists_isItoIntegral
         exact ⟨H, I, hI.congr_integrator fun s ↦ (hVW.ae_eq_eval s).symm, hH, he⟩ }
-  have hLip (T : ℝ≥0) : ∃ L : ℝ≥0, ∀ t ≤ T, ∀ x y : ℝ,
+  have hLip (T : ℝ≥0) : ∃ L : ℝ≥0, ∀ᵐ _ ∂timeMeasure T, ∀ x y : ℝ,
       |μ * x - μ * y| + |σ * x - σ * y| ≤ L * |x - y| :=
-    ⟨‖μ‖₊ + ‖σ‖₊, fun t _ x y ↦ by
+    ⟨‖μ‖₊ + ‖σ‖₊, .of_forall fun _ x y ↦ by
       simp only [← mul_sub, abs_mul, NNReal.coe_add, coe_nnNorm, norm_eq_abs, add_mul, le_refl]⟩
   filter_upwards [hX'.indist_of_lipschitz hV hLip hY, hVW, hX.eval_zero_ae_eq] with ω h h1 h2 t
   rw [h, geometricBrownianMotion_def, geometricBrownianMotion_def, h1, h2]
