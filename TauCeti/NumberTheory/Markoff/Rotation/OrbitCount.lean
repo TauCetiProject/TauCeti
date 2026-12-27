@@ -216,7 +216,6 @@ orders sum to `(Φ(q - 1) - 3 / 2) / 2`. -/
 private theorem sum_inv_traceOrder_split (hK : ringChar K ≠ 2) :
     ∑ t : K with t ^ 2 ≠ 4 ∧ ∃ μ : K, μ ^ 2 - t * μ + 1 = 0, (traceOrder t : ℚ)⁻¹ =
       (Nat.divisorPhi (Fintype.card K - 1) - 3 / 2) / 2 := by
-  set L := AlgebraicClosure K
   have hq := Fintype.card_pos (α := K)
   have : NeZero ((Fintype.card K - 1 : ℕ) : K) :=
     ⟨by rw [Nat.cast_sub hq, Nat.cast_card_eq_zero]; simp⟩
@@ -226,15 +225,8 @@ private theorem sum_inv_traceOrder_split (hK : ringChar K ≠ 2) :
   · -- The eigenvalues lie in `K`, so they are `(q - 1)`-st roots of unity.
     obtain ⟨h4, ν, hν⟩ := (mem_filter.1 ht).2
     refine ⟨h4, fun μ hμ ↦ ?_⟩
-    obtain ⟨hν0, rfl⟩ := sq_sub_mul_add_one_eq_zero_iff.1 hν
-    obtain ⟨hμ0, hμt⟩ := sq_sub_mul_add_one_eq_zero_iff.1 hμ
-    have hpow (w : K) (hw : w ≠ 0) : algebraMap K L w ^ (Fintype.card K - 1) = 1 := by
-      rw [← map_pow, FiniteField.pow_card_sub_one_eq_one w hw, map_one]
-    rw [map_add, map_inv₀] at hμt
-    rcases (add_inv_eq_add_inv_iff ((map_ne_zero _).2 hν0) hμ0).1 hμt.symm with rfl | rfl
-    · exact hpow ν hν0
-    · rw [← map_inv₀]
-      exact hpow ν⁻¹ (inv_ne_zero hν0)
+    rw [← orderOf_dvd_iff_pow_eq_one, ← traceOrder_eq_orderOf hμ h4]
+    exact traceOrder_dvd_card_sub_one hν h4
   · -- A `(q - 1)`-st root of unity lies in `K`, and its trace is a split trace.
     have hu0 : u ≠ 0 := by
       rintro rfl
@@ -276,23 +268,20 @@ private theorem sum_inv_traceOrder_nonsplit (hK : ringChar K ≠ 2) :
     obtain ⟨t, ht⟩ :=
       (FiniteField.pow_card_eq_self_iff_mem_range_algebraMap (K := K) (u + u⁻¹)).1 (by
         rw [← FiniteField.frobeniusAlgHom_apply, map_add, map_inv₀, hFu, inv_inv, add_comm])
-    have hu : u ^ 2 - algebraMap K L t * u + 1 = 0 :=
+    have hut : u ^ 2 - algebraMap K L t * u + 1 = 0 :=
       sq_sub_mul_add_one_eq_zero_iff.2 ⟨hu0, ht⟩
-    -- `u² ≠ 1` makes the trace non-parabolic, so `u ≠ u⁻¹`.
-    have huu : u ≠ u⁻¹ := fun h ↦ hu2 ((sq_eq_four_iff_sq_eq_one hu).1
-      ((sq_eq_four_iff_eq_inv hu).2 h))
-    refine ⟨t, mem_filter.2 ⟨mem_univ _, fun h4 ↦ hu2 ?_, ?_⟩, ht⟩
-    · rw [← (sq_eq_four_iff_sq_eq_one hu), ← map_pow, h4, map_ofNat]
-    · -- A root in `K` would put `u` in `K`, where Frobenius fixes it.
-      rintro ⟨ν, hν⟩
-      obtain ⟨hν0, rfl⟩ := sq_sub_mul_add_one_eq_zero_iff.1 hν
-      rw [map_add, map_inv₀] at ht
-      have hmem : u ∈ Set.range (algebraMap K L) := by
-        rcases (add_inv_eq_add_inv_iff ((map_ne_zero _).2 hν0) hu0).1 ht.symm with rfl | rfl
-        exacts [⟨ν, rfl⟩, ⟨ν⁻¹, map_inv₀ _ _⟩]
-      rw [← FiniteField.pow_card_eq_self_iff_mem_range_algebraMap,
-        ← FiniteField.frobeniusAlgHom_apply, hFu] at hmem
-      exact huu hmem.symm
+    -- `u² ≠ 1` makes the trace non-parabolic.
+    have h4 : t ^ 2 ≠ 4 := fun h4 ↦ hu2 (by
+      rw [← sq_eq_four_iff_sq_eq_one hut, ← map_pow, h4, map_ofNat])
+    refine ⟨t, mem_filter.2 ⟨mem_univ _, h4, ?_⟩, ht⟩
+    -- A root in `K` would make `u` a `(q - 1)`-st root of unity, forcing `u² = 1`.
+    rintro ⟨ν, hν⟩
+    have hq1 : u ^ (Fintype.card K - 1) = 1 := by
+      rw [← orderOf_dvd_iff_pow_eq_one, ← traceOrder_eq_orderOf hut h4]
+      exact traceOrder_dvd_card_sub_one hν h4
+    rw [show Fintype.card K + 1 = Fintype.card K - 1 + 2 by
+      have := Fintype.card_pos (α := K); omega, pow_add, hq1, one_mul] at hu
+    exact hu2 hu
 
 end Eigenvalues
 
