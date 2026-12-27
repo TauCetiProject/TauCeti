@@ -16,7 +16,8 @@ Let `k → R → S` be maps of commutative rings and let `δ` be a `k`-derivatio
 derivative along `δ` on the de Rham complex of `S` over `R` is `k`-linear, but not `R`-linear in
 general. This file constructs the map of complexes of `k`-modules given by the Lie derivative, and
 shows that two lifts of the same derivation give homotopic maps. The homotopy is the contraction
-with the difference of the two lifts.
+with the difference of the two lifts. The components add on triple overlaps by
+`Derivation.deRhamLieDerivHomotopy_hom_add`.
 
 ## Main definitions
 
@@ -86,5 +87,30 @@ theorem gradedCochainComplexXEquiv_deRhamLieDerivHomotopy_hom_apply
       contractLeft (Q := (0 : QuadraticForm S Ω[S⁄R])) ε.liftKaehlerDifferential
         (gradedCochainComplexXEquiv p x : ExteriorAlgebra S Ω[S⁄R]) :=
   gradedCochainComplexXEquiv_gradedCochainComplexHomotopy_hom_apply _ _ _ _ _ _ _ p q hpq x
+
+/-- On a triple intersection the two successive change-of-lift homotopies add to the
+direct change-of-lift homotopy, in every pair of degrees. -/
+theorem deRhamLieDerivHomotopy_hom_add (P : Derivation k S S) {Q T : Derivation k S S}
+    {ε η : Derivation R S S}
+    (hP : ∀ r : R, KaehlerDifferential.D R S (P (algebraMap R S r)) = 0)
+    (hε : ∀ s, P s - Q s = ε s) (hη : ∀ s, Q s - T s = η s) (p q : ℤ) :
+    (P.deRhamLieDerivHomotopy hP hε).hom p q +
+      (Q.deRhamLieDerivHomotopy (D_algebraMap_eq_zero_of_sub_eq hP hε) hη).hom p q =
+    (P.deRhamLieDerivHomotopy (Q := T) (ε := ε + η) hP fun s ↦ by
+      rw [_root_.add_apply, ← hε, ← hη, sub_add_sub_cancel]).hom p q := by
+  by_cases h : (ComplexShape.up ℤ).Rel q p
+  · -- Unfold the relation of `ComplexShape.up` to expose the degree equation to `omega`.
+    change q + 1 = p at h
+    have hpq : p + -1 = q := by omega
+    ext x
+    apply (gradedCochainComplexXEquiv q).injective
+    apply Subtype.ext
+    simp only [ModuleCat.hom_add, LinearMap.add_apply, map_add, Submodule.coe_add,
+      gradedCochainComplexXEquiv_deRhamLieDerivHomotopy_hom_apply _ _ _ hpq]
+    have hadd : (ε + η).liftKaehlerDifferential =
+        ε.liftKaehlerDifferential + η.liftKaehlerDifferential :=
+      map_add (KaehlerDifferential.linearMapEquivDerivation R S).symm ε η
+    rw [hadd, map_add, LinearMap.add_apply]
+  · simp only [Homotopy.zero _ p q h, zero_add]
 
 end Derivation
