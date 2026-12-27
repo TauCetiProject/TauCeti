@@ -10,7 +10,7 @@ public import TauCeti.Analysis.SpecialFunctions.Elliptic.Gamma1.Moduli
 public import TauCeti.Analysis.SpecialFunctions.Elliptic.TateUniformization
 public import TauCeti.NumberTheory.ModularForms.QExpansion.CuspAlgebra
 import TauCeti.AlgebraicGeometry.EllipticCurve.TateCurve.Coordinates.Expansion
-import TauCeti.RingTheory.PowerSeries.Expand
+import TauCeti.Analysis.SpecialFunctions.Elliptic.CuspAlgebra
 
 /-!
 # The marked Tate curve over the functions meromorphic at `i∞`
@@ -61,49 +61,6 @@ namespace TauCeti
 
 variable {N : ℕ} [NeZero N] (M : ℕ) [NeZero M]
 
-/-- A power series which sums to `f z` at `exp (2 π i z / M)` and to `Z` at `X` gives an element of
-the algebra with the values `f z` and the Laurent expansion `Z`. -/
-private theorem exists_eval_eq_and_laurent_eq {G : ℂ⟦X⟧} {f : ℍ → ℂ} {Z : ℂ⸨X⸩}
-    (hf : ∀ z : ℍ, HasSum (fun n ↦ coeff n G * Function.Periodic.qParam M z ^ n) (f z))
-    (hZ : letI := xAdicNormedField ℂ
-      HasSum (fun n ↦ HahnSeries.C (coeff n G) * ((unitX : ℂ⸨X⸩ˣ) : ℂ⸨X⸩) ^ n) Z) :
-    ∃ x : periodicCuspMeromorphicSubalgebra M, (∀ z, eval z x = f z) ∧
-      laurentQExpansionAlgHom M x = Z := by
-  obtain ⟨x, hx, hG⟩ := exists_eval_eq_and_laurentQExpansionAlgHom_eq
-    (Nat.cast_pos.mpr (NeZero.pos M)) hf
-  let _ := xAdicNormedField ℂ
-  refine ⟨x, hx, hG.trans (HasSum.unique (G.hasSum_coe_monomial.congr_fun fun n ↦ ?_) hZ)⟩
-  rw [monomial_eq_C_mul_X_pow, map_mul, map_pow, HahnSeries.ofPowerSeries_C,
-    HahnSeries.ofPowerSeries_X, val_unitX]
-
-/-- An integral power series in `q = exp (2 π i z)` gives an element of the algebra whose Laurent
-expansion is its value at `X ^ M`. -/
-private theorem exists_eval_eq_and_laurent_eq_evalIntSeries (F : ℤ⟦X⟧) {f : ℍ → ℂ}
-    (hf : ∀ z : ℍ, HasSum (fun n ↦ ((coeff n F : ℤ) : ℂ) * cexp (2 * Real.pi * I * z) ^ n) (f z)) :
-    ∃ x : periodicCuspMeromorphicSubalgebra M, (∀ z, eval z x = f z) ∧
-      laurentQExpansionAlgHom M x =
-        (letI := xAdicNormedField ℂ
-        letI := xAdicNormedField_completeSpace (K := ℂ)
-        letI := xAdicNormedField_isUltrametricDist (K := ℂ)
-        evalIntSeries ((unitX ^ M : ℂ⸨X⸩ˣ) : ℂ⸨X⸩)
-          (xAdicNormedField_norm_unitX_pow_lt_one M) F) := by
-  let _ := xAdicNormedField ℂ
-  let _ := xAdicNormedField_completeSpace (K := ℂ)
-  let _ := xAdicNormedField_isUltrametricDist (K := ℂ)
-  have hM := NeZero.ne M
-  refine exists_eval_eq_and_laurent_eq M (G := expand M hM (map (Int.castRingHom ℂ) F))
-    (fun z ↦ ?_) ?_
-  · refine (PowerSeries.hasSum_expand_iff (RingHom.id ℂ) M hM).mpr ?_
-    have h := TauCeti.Periodic.qParam_nat_mul_pow (h := 1) hM z
-    rw [mul_one] at h
-    rw [h]
-    simpa [Function.Periodic.qParam] using hf z
-  · refine (PowerSeries.hasSum_expand_iff (HahnSeries.C : ℂ →+* ℂ⸨X⸩) M hM).mpr ?_
-    simp only [coeff_map, eq_intCast, map_intCast]
-    rw [evalIntSeries_apply, Units.val_pow_eq_pow_val]
-    exact (summable_intCast_mul_pow (fun n ↦ coeff n F)
-      (by simpa using xAdicNormedField_norm_unitX_pow_lt_one (K := ℂ) M)).hasSum
-
 /-- The curve of the family. -/
 private theorem exists_weierstrassCurve_map_eval_eq :
     ∃ W : WeierstrassCurve (periodicCuspMeromorphicSubalgebra M), W.IsElliptic ∧
@@ -114,9 +71,9 @@ private theorem exists_weierstrassCurve_map_eval_eq :
         letI := xAdicNormedField_completeSpace (K := ℂ)
         letI := xAdicNormedField_isUltrametricDist (K := ℂ)
         tateCurveAt (unitX ^ M) (xAdicNormedField_norm_unitX_pow_lt_one M)) := by
-  obtain ⟨a, ha, hΦa⟩ := exists_eval_eq_and_laurent_eq_evalIntSeries M _
+  obtain ⟨a, ha, hΦa⟩ := exists_eval_eq_and_laurentQExpansionAlgHom_eq_evalIntSeries M _
     fun z ↦ hasSum_coeff_tateCurve_a₄ (norm_exp_two_pi_I_lt_one z)
-  obtain ⟨b, hb, hΦb⟩ := exists_eval_eq_and_laurent_eq_evalIntSeries M _
+  obtain ⟨b, hb, hΦb⟩ := exists_eval_eq_and_laurentQExpansionAlgHom_eq_evalIntSeries M _
     fun z ↦ hasSum_coeff_tateCurve_a₆ (norm_exp_two_pi_I_lt_one z)
   have hW (z : ℍ) : (⟨1, 0, 0, a, b⟩ : WeierstrassCurve (periodicCuspMeromorphicSubalgebra M)).map
       (eval (h := M) z : periodicCuspMeromorphicSubalgebra M →+* ℂ) =
@@ -127,12 +84,9 @@ private theorem exists_weierstrassCurve_map_eval_eq :
     · simp
     · rw [map_a₄, AlgHom.coe_toRingHom, ha]
     · rw [map_a₆, AlgHom.coe_toRingHom, hb]
-  refine ⟨⟨1, 0, 0, a, b⟩, ⟨isUnit_iff.mpr fun z ↦ ?_⟩, hW, ?_⟩
-  · have h := WeierstrassCurve.map_Δ (⟨1, 0, 0, a, b⟩ : WeierstrassCurve _)
-      (eval (h := M) z : periodicCuspMeromorphicSubalgebra M →+* ℂ)
-    rw [hW] at h
-    exact h ▸ (isElliptic_complexTateCurve (Complex.exp_ne_zero _)
-      (norm_exp_two_pi_I_lt_one z)).isUnit.ne_zero
+  refine ⟨⟨1, 0, 0, a, b⟩, (isElliptic_iff_forall_eval _).mpr fun z ↦ ?_, hW, ?_⟩
+  · rw [hW]
+    exact isElliptic_complexTateCurve (Complex.exp_ne_zero _) (norm_exp_two_pi_I_lt_one z)
   · let _ := xAdicNormedField ℂ
     let _ := xAdicNormedField_completeSpace (K := ℂ)
     let _ := xAdicNormedField_isUltrametricDist (K := ℂ)
@@ -145,31 +99,6 @@ private theorem exists_weierstrassCurve_map_eval_eq :
     · rw [map_a₆, AlgHom.coe_toRingHom, hΦb, map_a₆]
 
 /-! ### The marked point -/
-
-omit [NeZero M] in
-/-- A section of an elliptic curve over the algebra of functions has exact order `N` if it does at
-every `z`. -/
-private theorem isOfExactOrder_of_forall_eval
-    {W : WeierstrassCurve (periodicCuspMeromorphicSubalgebra M)} [W.IsElliptic]
-    {x y : periodicCuspMeromorphicSubalgebra M} (h : W.toAffine.Equation x y)
-    (H : ∀ z : ℍ, ∃ hns : (W.map
-      (eval (h := M) z : periodicCuspMeromorphicSubalgebra M →+* ℂ)).toAffine.Nonsingular
-        (eval z x) (eval z y), addOrderOf (Affine.Point.some _ _ hns) = N) :
-    W.toEllipticCurveGeom.IsOfExactOrder (W.affineSection h) N := by
-  have key (z : ℍ) (n : ℕ) : eval z ((W.ΨSq n).eval x) = 0 ↔ N ∣ n := by
-    obtain ⟨hns, hord⟩ := H z
-    have h := (W.ΨSq n).eval_map_apply
-      (f := (eval (h := M) z : periodicCuspMeromorphicSubalgebra M →+* ℂ)) x
-    rw [← map_ΨSq, AlgHom.coe_toRingHom] at h
-    rw [← h]
-    refine (eval_ΨSq_eq_zero_iff_zsmul_eq_zero _ hns n).trans ?_
-    rw [zsmul_fromAffine_eq_zero_iff, ← addOrderOf_dvd_iff_nsmul_eq_zero, hord]
-  refine (isOfExactOrder_affineSection_iff _ ?_ _).mpr
-    ⟨ext_eval fun z ↦ ?_, fun n h0 hn ↦ isUnit_iff.mpr fun z ↦ ?_⟩
-  · exact isUnit_iff.mpr fun z ↦ by simp [NeZero.ne N]
-  · rw [map_zero, key]
-  · rw [Ne, key]
-    exact Nat.not_dvd_of_pos_of_lt h0 hn
 
 /-- The root of unity `exp (2 π i / N)`, as a unit of `ℂ`. -/
 private noncomputable abbrev cuspRoot (N : ℕ) [NeZero N] : ℂˣ :=
@@ -254,10 +183,12 @@ private theorem exists_eval_eq_tateUniformization (d b : ℤ) :
     rw [tateCuspParameter_def]
     congr 1
     exact Units.ext (by simp [algebraMap_eq_C])
-  obtain ⟨x, hx₁, hx₂⟩ := exists_eval_eq_and_laurent_eq M
+  obtain ⟨x, hx₁, hx₂⟩ := exists_eval_eq_and_laurentQExpansionAlgHom_eq_of_hasSum
+    (Nat.cast_pos.mpr (NeZero.pos M))
     (fun z ↦ hx ℂ (RingHom.id ℂ) (Units.mk0 _ (Function.Periodic.qParam_ne_zero z)) hε (hw z))
     (hx ℂ⸨X⸩ HahnSeries.C unitX hC xAdicNormedField_norm_unitX_lt_one)
-  obtain ⟨y, hy₁, hy₂⟩ := exists_eval_eq_and_laurent_eq M
+  obtain ⟨y, hy₁, hy₂⟩ := exists_eval_eq_and_laurentQExpansionAlgHom_eq_of_hasSum
+    (Nat.cast_pos.mpr (NeZero.pos M))
     (fun z ↦ hy ℂ (RingHom.id ℂ) (Units.mk0 _ (Function.Periodic.qParam_ne_zero z)) hε (hw z))
     (hy ℂ⸨X⸩ HahnSeries.C unitX hC xAdicNormedField_norm_unitX_lt_one)
   have hid : Units.map ((RingHom.id ℂ : ℂ →+* ℂ) : ℂ →* ℂ) (cuspRoot N ^ d) = cuspRoot N ^ d :=
@@ -303,13 +234,11 @@ theorem exists_map_eval_eq_and_map_laurentQExpansionAlgHom_eq (γ : SL(2, ℤ)) 
       complexTateCurve ((Units.mk0 _ (Function.Periodic.qParam_ne_zero (h := M) z) ^ M : ℂˣ) : ℂ) :=
     (hWz z).trans (by rw [hq])
   have hE : W.toAffine.Equation x y := by
-    refine (Affine.equation_iff _ _).mpr (ext_eval fun z ↦ ?_)
-    have h := (hns z).1
-    rw [← hWz' z, ← (hxy z).1, ← (hxy z).2, Affine.equation_iff] at h
-    simpa only [map_add, map_mul, map_pow, map_a₁, map_a₂, map_a₃, map_a₄, map_a₆,
-      RingHom.coe_coe] using h
+    refine (equation_iff_forall_eval W).mpr fun z ↦ ?_
+    rw [hWz' z, (hxy z).1, (hxy z).2]
+    exact (hns z).1
   have hord : W.toEllipticCurveGeom.IsOfExactOrder (W.affineSection hE) N := by
-    refine isOfExactOrder_of_forall_eval M hE fun z ↦ ?_
+    refine (isOfExactOrder_affineSection_iff_forall_eval W hE).mpr fun z ↦ ?_
     rw [hWz' z, (hxy z).1, (hxy z).2]
     exact ⟨hns z, ((PointedWeierstrassCurve.mem_exactOrder_iff _).mp (hP z)).2⟩
   have hζ := (Complex.isPrimitiveRoot_exp N (NeZero.ne N)).isPrimitiveSection

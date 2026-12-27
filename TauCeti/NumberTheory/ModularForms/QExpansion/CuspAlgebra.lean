@@ -6,8 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.ModularForms.QExpansion.PolynomialRelation
+public import TauCeti.RingTheory.LaurentSeries.Norm
+import TauCeti.Analysis.Complex.Periodic.Basic
 import TauCeti.NumberTheory.ModularForms.QExpansion.CoeffBound
 import TauCeti.NumberTheory.ModularForms.QExpansion.SeriesDerivative
+import TauCeti.RingTheory.PowerSeries.Expand
 
 /-!
 # The algebra of periodic holomorphic functions with meromorphic cusp function
@@ -28,7 +31,12 @@ Two families of homomorphisms leave the algebra: evaluation at the points of `�
 (`periodicCuspMeromorphicSubalgebra.eval`), and the Laurent expansion at `i∞` in
 `exp (2 π i τ / h)` (`periodicCuspMeromorphicSubalgebra.laurentQExpansionAlgHom`). A convergent
 power series in `exp (2 π i τ / h)` gives an element whose Laurent expansion is that power series
-(`periodicCuspMeromorphicSubalgebra.exists_eval_eq_and_laurentQExpansionAlgHom_eq`).
+(`periodicCuspMeromorphicSubalgebra.exists_eval_eq_and_laurentQExpansionAlgHom_eq`). It is also
+the sum of the series at the variable `X`, for the `X`-adic norm
+(`periodicCuspMeromorphicSubalgebra.exists_eval_eq_and_laurentQExpansionAlgHom_eq_of_hasSum`). For
+an integral power series in `q = exp (2 π i τ)` and the period `M`, a positive integer, it is the
+value of that power series at `q = X ^ M`
+(`periodicCuspMeromorphicSubalgebra.exists_eval_eq_and_laurentQExpansionAlgHom_eq_evalIntSeries`).
 
 For an example, see `TauCeti.IsWeakForm.mem_periodicCuspMeromorphicSubalgebra`: weak forms, of any
 weight, lie in the algebra at each of their periods.
@@ -121,6 +129,58 @@ theorem exists_eval_eq_and_laurentQExpansionAlgHom_eq (hh : 0 < h) {G : PowerSer
   rw [laurentQExpansionAlgHom_apply, laurentQExpansion_of_analyticAt han]
   exact congrArg _ (PowerSeries.ext fun n ↦
     qExpansion_coeff_of_hasSum_cexp hh hf' n)
+
+open TauCeti.LaurentSeries in
+/-- **Functions and Laurent series given by the same power series.** For `h > 0`, let `G` be a power
+series with sum `f τ` at `exp (2 π i τ / h)` for every `τ`, and with sum `Z` at `X` for the `X`-adic
+norm. Then some element of the algebra has the values `f τ` and the Laurent expansion `Z`. -/
+theorem exists_eval_eq_and_laurentQExpansionAlgHom_eq_of_hasSum (hh : 0 < h) {G : PowerSeries ℂ}
+    {f : ℍ → ℂ} {Z : LaurentSeries ℂ}
+    (hf : ∀ τ : ℍ, HasSum (fun n ↦ G.coeff n * Periodic.qParam h τ ^ n) (f τ))
+    (hZ : letI := xAdicNormedField ℂ
+      HasSum (fun n ↦ HahnSeries.C (G.coeff n) *
+        ((unitX : (LaurentSeries ℂ)ˣ) : LaurentSeries ℂ) ^ n) Z) :
+    ∃ F : periodicCuspMeromorphicSubalgebra h, (∀ τ, eval τ F = f τ) ∧
+      laurentQExpansionAlgHom h F = Z := by
+  obtain ⟨F, hF, hG⟩ := exists_eval_eq_and_laurentQExpansionAlgHom_eq hh hf
+  let _ := xAdicNormedField ℂ
+  refine ⟨F, hF, hG.trans (HasSum.unique (G.hasSum_coe_monomial.congr_fun fun n ↦ ?_) hZ)⟩
+  rw [PowerSeries.monomial_eq_C_mul_X_pow, map_mul, map_pow, HahnSeries.ofPowerSeries_C,
+    HahnSeries.ofPowerSeries_X, val_unitX]
+
+open TauCeti.LaurentSeries in
+/-- **Integral power series in `q = exp (2 π i τ)`** give elements of the algebra at every period
+`M ≥ 1`: if `P` has sum `f τ` at `exp (2 π i τ)` for every `τ`, some element has the values `f τ`,
+and its Laurent expansion in `X = exp (2 π i τ / M)` is the value of `P` at `X ^ M`. -/
+theorem exists_eval_eq_and_laurentQExpansionAlgHom_eq_evalIntSeries (M : ℕ) [NeZero M]
+    (P : PowerSeries ℤ) {f : ℍ → ℂ}
+    (hf : ∀ τ : ℍ, HasSum
+      (fun n ↦ ((P.coeff n : ℤ) : ℂ) * Complex.exp (2 * Real.pi * Complex.I * τ) ^ n) (f τ)) :
+    ∃ F : periodicCuspMeromorphicSubalgebra M, (∀ τ, eval τ F = f τ) ∧
+      laurentQExpansionAlgHom M F =
+        (letI := xAdicNormedField ℂ
+        letI := xAdicNormedField_completeSpace (K := ℂ)
+        letI := xAdicNormedField_isUltrametricDist (K := ℂ)
+        evalIntSeries ((unitX ^ M : (LaurentSeries ℂ)ˣ) : LaurentSeries ℂ)
+          (xAdicNormedField_norm_unitX_pow_lt_one M) P) := by
+  let _ := xAdicNormedField ℂ
+  let _ := xAdicNormedField_completeSpace (K := ℂ)
+  let _ := xAdicNormedField_isUltrametricDist (K := ℂ)
+  have hM := NeZero.ne M
+  refine exists_eval_eq_and_laurentQExpansionAlgHom_eq_of_hasSum
+    (Nat.cast_pos.mpr (NeZero.pos M)) (G := (P.map (Int.castRingHom ℂ)).expand M hM)
+    (fun τ ↦ ?_) ?_
+  · refine (PowerSeries.hasSum_expand_iff (RingHom.id ℂ) M hM).mpr ?_
+    have h := TauCeti.Periodic.qParam_nat_mul_pow (h := 1) hM τ
+    rw [mul_one] at h
+    rw [h]
+    simpa [Periodic.qParam] using hf τ
+  · refine (PowerSeries.hasSum_expand_iff
+      (HahnSeries.C : ℂ →+* LaurentSeries ℂ) M hM).mpr ?_
+    simp only [PowerSeries.coeff_map, eq_intCast, map_intCast]
+    rw [evalIntSeries_apply, Units.val_pow_eq_pow_val]
+    exact (summable_intCast_mul_pow (fun n ↦ P.coeff n)
+      (by simpa using xAdicNormedField_norm_unitX_pow_lt_one (K := ℂ) M)).hasSum
 
 end periodicCuspMeromorphicSubalgebra
 
