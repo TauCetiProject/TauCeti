@@ -36,7 +36,7 @@ product of the free `A_q`-modules `A_q ⊗[A] M`
   `k`, the `k`-dimension of a finite flat `A`-module, as a sum over the primes of `A`.
 * `TauCeti.Module.finrank_eq_mul_finrank_of_rankAtStalk_eq`: if moreover the rank is constant,
   equal to `n`, then `finrank k M = n * finrank k A`.
-* `TauCeti.Module.rankAtStalk_eq_mul_of_forall_comap_eq`: the tower formula for ranks at stalks,
+* `PrimeSpectrum.rankAtStalk_eq_mul_of_forall_comap_eq`: the tower formula for ranks at stalks,
   for an `A`-module of constant rank on the fibre over a prime of `R`.
 * `TauCeti.Module.rankAtStalk_eq_mul_of_rankAtStalk_eq`: the case of constant rank on `Spec A`.
 

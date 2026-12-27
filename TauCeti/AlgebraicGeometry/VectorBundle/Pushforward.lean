@@ -80,7 +80,7 @@ and its additivity and identity and composition comparisons.
 * `TauCeti.AlgebraicGeometry.FiniteLocallyFreeSheaf.rank_pushforward_apply`: if `E` has rank `n` at
   all points over `y`, the rank of `f_* E` at `y` is `n` times Mathlib's rank
   `Scheme.Hom.finrank f y` of `f`. Over an affine open `U ∋ y` this is the tower formula for the
-  sections of `E` over `f⁻¹ U` (`TauCeti.Module.rankAtStalk_eq_mul_of_forall_comap_eq`);
+  sections of `E` over `f⁻¹ U` (`PrimeSpectrum.rankAtStalk_eq_mul_of_forall_comap_eq`);
 * `TauCeti.AlgebraicGeometry.FiniteLocallyFreeSheaf.rank_pushforward_unit_apply`: the rank of
   `f_* 𝒪_X` at `y` is `Scheme.Hom.finrank f y`;
 * `TauCeti.AlgebraicGeometry.FiniteLocallyFreeSheaf.pushforwardUnitIsoFreeOfIsPullback`: if
