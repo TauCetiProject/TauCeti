@@ -10,6 +10,7 @@ public import Mathlib.CategoryTheory.Abelian.SerreClass.Localization
 public import Mathlib.CategoryTheory.Localization.Linear
 public import Mathlib.CategoryTheory.Sites.Abelian
 public import TauCeti.CategoryTheory.Abelian.SerreClass.Linear
+import TauCeti.CategoryTheory.Localization.Predicate
 public import TauCeti.CategoryTheory.Sites.Linear
 public import TauCeti.RingTheory.Almost.BasicSetup
 
@@ -26,11 +27,16 @@ A quotient of a sheaf need not be surjective on sections, so the statement does 
 sectionwise from the one for modules. It is deduced from a statement in any `R`-linear abelian
 category, `IsIdempotentElem.isSerreClass_smul_id_eq_zero`.
 
+For the classical setup `(V, V)` only the zero sheaves are almost zero, so nothing is inverted
+beyond the isomorphisms and `F ↦ F^a` is an equivalence.
+
 ## Main definitions
 
 * `TauCeti.Almost.BasicSetup.sheafAlmostZero`: the property of a sheaf of being almost zero.
 * `TauCeti.Almost.Sheaf`: the category of sheaves of almost `V`-modules.
 * `TauCeti.Almost.Sheaf.toAlmost`: the localization functor `F ↦ F^a`.
+* `TauCeti.Almost.Sheaf.classicalEquiv`: for the classical setup, sheaves of `V`-modules are
+  equivalent to sheaves of almost `V`-modules.
 
 ## Main results
 
@@ -40,10 +46,18 @@ category, `IsIdempotentElem.isSerreClass_smul_id_eq_zero`.
 * `TauCeti.Almost.Sheaf.isZero_toAlmost_obj_iff`: `F^a` is zero iff `F` is almost zero.
 * `TauCeti.Almost.Sheaf.mono_toAlmost_map_iff`: `f^a` is a monomorphism iff the kernel of `f` is
   almost zero on every object.
+* `TauCeti.Almost.Sheaf.isEquivalence_toAlmost_classical`: for the classical setup, `toAlmost` is an
+  equivalence.
+* `TauCeti.Almost.Sheaf.isZero_of_ideal_eq_bot`: for the zero setup `(V, 0)` every sheaf of almost
+  modules is zero.
 
 ## References
 
 * O. Gabber, L. Ramero, *Almost ring theory*, §3.3.
+
+The localization, its instances, the criteria for morphisms and the classical and zero setups are
+modelled on the category of almost modules `TauCeti.Almost.Module` in
+`TauCeti/RingTheory/Almost/Module/Basic.lean`, adapted here from modules to sheaves of modules.
 -/
 
 public section
@@ -95,6 +109,31 @@ instance sheafAlmostZero_isSerreClass [HasSheafify J (ModuleCat.{v} V)] :
     funext fun _ ↦ propext S.sheafAlmostZero_iff_smul_id_eq_zero
   rw [this]
   exact S.isIdempotentElem.isSerreClass_smul_id_eq_zero
+
+variable {J}
+
+/-- For the classical setup, a sheaf of `V`-modules is almost zero iff it is zero. -/
+theorem sheafAlmostZero_classical_iff {F : Sheaf J (ModuleCat.{v} V)} :
+    (classical V).sheafAlmostZero J F ↔ IsZero F := by
+  rw [sheafAlmostZero_iff_smul_id_eq_zero, IsZero.iff_id_eq_zero, classical_ideal]
+  exact ⟨fun h ↦ by simpa using h 1 trivial, fun h r _ ↦ by rw [h, smul_zero]⟩
+
+variable (J)
+
+/-- For the classical setup, the isomorphisms modulo almost zero sheaves are exactly the
+isomorphisms of sheaves of `V`-modules. -/
+@[simp]
+theorem isoModSerre_sheafAlmostZero_classical [HasSheafify J (ModuleCat.{v} V)] :
+    ((classical V).sheafAlmostZero J).isoModSerre =
+      MorphismProperty.isomorphisms (Sheaf J (ModuleCat.{v} V)) := by
+  refine le_antisymm (fun F G f hf ↦ ?_) (fun F G f (hf : IsIso f) ↦ ?_)
+  · rw [ObjectProperty.isoModSerre_iff, ObjectProperty.monoModSerre_iff,
+      ObjectProperty.epiModSerre_iff, sheafAlmostZero_classical_iff,
+      sheafAlmostZero_classical_iff] at hf
+    have := Preadditive.mono_of_isZero_kernel f hf.1
+    have := Preadditive.epi_of_isZero_cokernel f hf.2
+    exact isIso_of_mono_of_epi f
+  · exact ObjectProperty.isoModSerre_of_isIso _ f
 
 end Almost.BasicSetup
 
@@ -191,6 +230,33 @@ theorem epi_toAlmost_map_iff (f : F ⟶ G) :
 theorem toAlmost_map_eq_zero_iff (f : F ⟶ G) :
     (toAlmost S J).map f = 0 ↔ S.sheafAlmostZero J (Abelian.image f) :=
   ObjectProperty.SerreClassLocalization.map_eq_zero_iff (toAlmost S J) (S.sheafAlmostZero J) f
+
+/-- For the zero setup `(V, 0)`, every sheaf of almost modules is zero. -/
+theorem isZero_of_ideal_eq_bot (hS : S.ideal = ⊥) (X : Sheaf.{v} S J) : IsZero X := by
+  refine ((isZero_toAlmost_obj_iff S _).mpr ?_).of_iso ((toAlmost S J).objObjPreimageIso X).symm
+  simp [BasicSetup.isAlmostZero_iff, hS]
+
+/-! ### The classical setup -/
+
+variable (J)
+
+/-- For the classical setup `(V, V)`, almostification of sheaves is an equivalence. -/
+instance isEquivalence_toAlmost_classical :
+    (toAlmost.{v} (BasicSetup.classical V) J).IsEquivalence :=
+  Functor.IsLocalization.isEquivalence_of_le_isomorphisms _
+    ((BasicSetup.classical V).sheafAlmostZero J).isoModSerre
+    (BasicSetup.isoModSerre_sheafAlmostZero_classical J).le
+
+/-- For the classical setup `(V, V)`, almostification is an equivalence between sheaves of
+`V`-modules and sheaves of almost `V`-modules. -/
+noncomputable def classicalEquiv :
+    CategoryTheory.Sheaf J (ModuleCat.{v} V) ≌ Sheaf.{v} (BasicSetup.classical V) J :=
+  (toAlmost (BasicSetup.classical V) J).asEquivalence
+
+@[simp]
+theorem classicalEquiv_functor :
+    (classicalEquiv.{v} (V := V) J).functor = toAlmost (BasicSetup.classical V) J :=
+  (rfl)
 
 end Sheaf
 
