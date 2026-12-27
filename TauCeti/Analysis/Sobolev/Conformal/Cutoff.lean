@@ -150,6 +150,18 @@ theorem cutoffCoeff_of_eventuallyEq {β : ℝ × ℝ → ℝ} {z : ℝ × ℝ} {
   rw [cutoffCoeff_apply, h.fderiv_eq, h.eq_of_nhds]
   ext <;> simp
 
+/-- The coefficient field of a cutoff is continuous on a set on which the weight is continuous and
+positive and the cutoff and its derivative are continuous. -/
+theorem continuousOn_cutoffCoeff {β : ℝ × ℝ → ℝ} {S : Set (ℝ × ℝ)} (hρc : ContinuousOn ρ S)
+    (hρ : ∀ z ∈ S, 0 < ρ z) (hβ : ContinuousOn β S) (hdβ : ContinuousOn (fderiv ℝ β) S) :
+    ContinuousOn (cutoffCoeff V ρ β) S := by
+  have hd (v : ℝ × ℝ) : ContinuousOn (fun z ↦ fderiv ℝ β z v / √(ρ z)) S :=
+    (hdβ.clm_apply continuousOn_const).div hρc.sqrt fun z hz ↦ (Real.sqrt_pos.2 (hρ z hz)).ne'
+  unfold cutoffCoeff
+  exact (hβ.smul continuousOn_const).add (continuousOn_const.clm_comp
+    ((((hd _).smul continuousOn_const).add ((hd _).smul continuousOn_const)).clm_comp
+      continuousOn_const))
+
 /-! ### Cutoffs on `W^{1,2}_0` -/
 
 variable {β : ℝ × ℝ → ℝ} {B : ℝ}
@@ -159,15 +171,9 @@ bounded on `U`. -/
 theorem memLp_cutoffCoeff (hρ : IsWeight U ρ) (hβ : ContDiff ℝ 1 β)
     (hβB : ∀ z ∈ U, |β z| ≤ B) (hdβB : ∀ z ∈ U, ‖fderiv ℝ β z‖ ≤ B * √(ρ z)) :
     MemLp (cutoffCoeff V ρ β) ∞ (volume.restrict U) := by
-  have hdβ : Continuous (fderiv ℝ β) := hβ.continuous_fderiv one_ne_zero
-  have hc : ContinuousOn (cutoffCoeff V ρ β) U := by
-    have hs : ContinuousOn (fun z ↦ √(ρ z)) U := hρ.continuousOn.sqrt
-    have hs0 : ∀ z ∈ U, √(ρ z) ≠ 0 := fun z hz ↦ (Real.sqrt_pos.2 (hρ.pos z hz)).ne'
-    unfold cutoffCoeff
-    refine (hβ.continuous.continuousOn.smul continuousOn_const).add
-      (ContinuousOn.clm_comp continuousOn_const (ContinuousOn.clm_comp ?_ continuousOn_const))
-    exact (((hdβ.clm_apply continuous_const).continuousOn.div hs hs0).smul continuousOn_const).add
-      (((hdβ.clm_apply continuous_const).continuousOn.div hs hs0).smul continuousOn_const)
+  have hc : ContinuousOn (cutoffCoeff V ρ β) U :=
+    continuousOn_cutoffCoeff hρ.continuousOn hρ.pos hβ.continuous.continuousOn
+      (hβ.continuous_fderiv one_ne_zero).continuousOn
   refine memLp_top_of_bound (hc.aestronglyMeasurable hρ.isOpen.measurableSet) (3 * B) ?_
   filter_upwards [ae_restrict_mem hρ.isOpen.measurableSet] with z hz
   exact norm_cutoffCoeff_le (hβB z hz) (hdβB z hz)
