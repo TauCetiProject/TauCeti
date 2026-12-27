@@ -51,7 +51,7 @@ representative.
 * `MeasureTheory.Lp.dense_setOf_memLp` — for `1 ≤ p < ∞`, the functions of `Lᵖ` that also lie in
   `Lʳ` are dense in `Lᵖ`.
 * `MeasureTheory.Lp.continuousLinearMap_ext_of_memLp` — two continuous semilinear maps out of
-  `Lᵖ`, `1 ≤ p < ∞`, that agree on `Lᵖ ∩ Lʳ` are equal.
+  `Lᵖ` that agree on `Lᵖ ∩ Lʳ` are equal, for every `r` if `p < ∞` and for `r = ∞` if `p = ∞`.
 * `MeasureTheory.SimpleFunc.eNorm_approxOn_zero_le` — the simple approximants based at `0` of a
   measurable function `φ` into a seminormed group are bounded in norm by `2 ‖φ‖`.
 * `MeasureTheory.SimpleFunc.tendsto_eLpNorm_approxOn_range` — for `p < ∞`, the `Lᵖ` norms of the
@@ -230,14 +230,19 @@ theorem Lp.dense_setOf_memLp {E : Type*} [NormedAddCommGroup E] {p : ℝ≥0∞}
   (Lp.simpleFunc.denseRange hp).mono <| range_subset_iff.2 <|
     Lp.simpleFunc.memLp_of_ne_top hp r
 
-/-- Two continuous semilinear maps out of `Lᵖ`, `1 ≤ p < ∞`, that agree on `Lᵖ ∩ Lʳ` are
-equal, because the simple functions of `Lᵖ` lie in `Lʳ` and are dense in `Lᵖ`. -/
+/-- Two continuous semilinear maps out of `Lᵖ`, `1 ≤ p ≤ ∞`, that agree on `Lᵖ ∩ Lʳ` are equal,
+for every `r` if `p < ∞` and for `r = ∞` if `p = ∞`. For `p < ∞` the simple functions of `Lᵖ` lie
+in `Lʳ` and are dense in `Lᵖ`; for `p = r = ∞` the intersection is all of `Lᵖ`. -/
 theorem Lp.continuousLinearMap_ext_of_memLp {𝕜 R E G : Type*} [NormedRing 𝕜] [Semiring R]
     {σ : 𝕜 →+* R} [NormedAddCommGroup E] [Module 𝕜 E] [IsBoundedSMul 𝕜 E] [AddCommMonoid G]
-    [Module R G] [TopologicalSpace G] [T2Space G] {p r : ℝ≥0∞} [Fact (1 ≤ p)] (hp : p ≠ ∞)
-    {S S' : Lp E p μ →SL[σ] G} (h : ∀ f : Lp E p μ, MemLp f r μ → S f = S' f) : S = S' :=
-  DFunLike.coe_injective <|
-    S.continuous.ext_on (Lp.dense_setOf_memLp hp r) S'.continuous fun f hf => h f hf
+    [Module R G] [TopologicalSpace G] [T2Space G] {p r : ℝ≥0∞} [Fact (1 ≤ p)]
+    (hr : p = ∞ → r = ∞) {S S' : Lp E p μ →SL[σ] G}
+    (h : ∀ f : Lp E p μ, MemLp f r μ → S f = S' f) : S = S' := by
+  rcases eq_or_ne p ∞ with rfl | hp
+  · obtain rfl := hr rfl
+    exact ContinuousLinearMap.ext fun f => h f (Lp.memLp f)
+  · exact DFunLike.coe_injective <|
+      S.continuous.ext_on (Lp.dense_setOf_memLp hp r) S'.continuous fun f hf => h f hf
 
 section ApproxOnNorm
 
