@@ -5,9 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.RingTheory.Localization.Away.Basic
-public import TauCeti.AlgebraicTopology.ClassifyingSpace.WedgeCircles
-public import TauCeti.RepresentationTheory.Homological.GroupHomology.LowDegree
+public import TauCeti.AlgebraicTopology.ClassifyingSpace.Homology.Basic
+public import TauCeti.RepresentationTheory.Homological.GroupHomology.LocalizationAway
 import Mathlib.Tactic.LinearCombination
 
 /-!
@@ -15,19 +14,12 @@ import Mathlib.Tactic.LinearCombination
 
 For a nonzero integer `m`, let `L` be a localization `ℤ[1/m]` of `ℤ` away from `m`
 (`IsLocalization.Away m L`), such as `Localization.Away m` or its lift to any universe. Its
-additive group is the directed union of its infinite cyclic subgroups `m⁻ʳ ℤ`. Each of these is a
-free group, whose group homology with trivial coefficients vanishes in degrees `n ≥ 2`
-(`TauCeti.isZero_groupHomology_freeGroup`).
-Every class of a directed union of subgroups comes from a member, so its homology vanishes if it
-vanishes on each member (`TauCeti.groupHomology.isZero_groupHomology_of_directed`); for directed
-unions of infinite cyclic subgroups this is `TauCeti.isZero_groupHomology_of_directed_zpowers`.
-Hence
-
-* `Hₙ(ℤ[1/m], k) = 0` for `n ≥ 2` and every commutative ring `k`
-  (`TauCeti.isZero_groupHomology_localizationAway`);
-* `H₁(ℤ[1/m], k) = ℤ[1/m] ⊗ k` vanishes when `m = 0` in `k`, since `ℤ[1/m]` is `m`-divisible
-  (`TauCeti.isZero_groupHomology_one_localizationAway`, an instance of
-  `TauCeti.groupHomology.isZero_H1_of_forall_exists_zpow_eq`).
+additive group is the directed union of the infinite cyclic subgroups `m⁻ʳ ℤ`, so its group
+homology vanishes in degrees `n ≥ 2` with arbitrary coefficients
+(`TauCeti.isZero_groupHomology_localizationAway`). We use this with the trivial representation
+on a commutative ring `k`. In degree one, `H₁(ℤ[1/m], k) = ℤ[1/m] ⊗ k` vanishes when `m = 0` in
+`k`, since `ℤ[1/m]` is `m`-divisible (`TauCeti.isZero_groupHomology_one_localizationAway`,
+an instance of `TauCeti.groupHomology.isZero_H1_of_forall_exists_zpow_eq`).
 
 Through the identification of the singular homology of Milnor's classifying space `BG` with the
 group homology of `G`, the classifying space `K(ℤ[1/m], 1)` has the homology of a point with
@@ -38,7 +30,6 @@ the reduced mod-two homology of `K(A, 1)` for every uniquely two-divisible abeli
 
 ## Main results
 
-* `TauCeti.isZero_groupHomology_localizationAway`: `Hₙ(ℤ[1/m], k) = 0` for `n ≥ 2`.
 * `TauCeti.isZero_groupHomology_one_localizationAway`: `H₁(ℤ[1/m], k) = 0` when `m = 0` in `k`.
 * `TauCeti.isZero_classifyingSpace_singularHomology_localizationAway`: the classifying space
   of `ℤ[1/m]` has no homology in positive degrees with coefficients in which `m = 0`.
@@ -64,62 +55,7 @@ section LocalizationAway
 
 open IsLocalization.Away
 
-variable {m : ℤ} {L : Type u} [CommRing L] [Algebra ℤ L] [IsLocalization.Away m L]
-
-variable (L m) in
-/-- The generator `m⁻ʳ` of the subgroup `m⁻ʳ ℤ` of `ℤ[1/m]`, in multiplicative notation. -/
-private noncomputable abbrev invPowGen (r : ℕ) : Multiplicative L :=
-  Multiplicative.ofAdd (invSelf (S := L) m ^ r)
-
-/-- The `a`-th power of the generator `m⁻ʳ` is `a m⁻ʳ`, in additive notation. -/
-private theorem toAdd_invPowGen_zpow (r : ℕ) (a : ℤ) :
-    (invPowGen m L r ^ a).toAdd = algebraMap ℤ L a * invSelf (S := L) m ^ r := by
-  rw [toAdd_zpow, toAdd_ofAdd, zsmul_eq_mul, eq_intCast]
-
-private theorem invPowGen_mem_zpowers_succ (r : ℕ) :
-    invPowGen m L r ∈ Subgroup.zpowers (invPowGen m L (r + 1)) := by
-  refine Subgroup.mem_zpowers_iff.2 ⟨m, Multiplicative.toAdd.injective ?_⟩
-  rw [toAdd_invPowGen_zpow, toAdd_ofAdd]
-  linear_combination invSelf (S := L) m ^ r * mul_invSelf (S := L) m
-
-private theorem directed_zpowers_invPowGen :
-    Directed (· ≤ ·) fun r ↦ Subgroup.zpowers (invPowGen m L r) :=
-  Monotone.directed_le <| monotone_nat_of_le_succ fun r ↦
-    Subgroup.zpowers_le.2 (invPowGen_mem_zpowers_succ r)
-
-private theorem iSup_zpowers_invPowGen : ⨆ r, Subgroup.zpowers (invPowGen m L r) = ⊤ := by
-  refine eq_top_iff.2 fun y _ ↦ (Subgroup.mem_iSup_of_directed directed_zpowers_invPowGen).2 ?_
-  -- every element of `ℤ[1/m]` is `a / mʳ` for some integer `a` and some `r`
-  obtain ⟨r, a, h⟩ := surj m y.toAdd
-  refine ⟨r, Subgroup.mem_zpowers_iff.2 ⟨a, Multiplicative.toAdd.injective ?_⟩⟩
-  have hr : (algebraMap ℤ L m * invSelf (S := L) m) ^ r = 1 := by
-    rw [mul_invSelf, one_pow]
-  rw [toAdd_invPowGen_zpow]
-  linear_combination -(invSelf (S := L) m ^ r) * h + y.toAdd * hr
-
-private theorem not_isOfFinOrder_invPowGen (hm : m ≠ 0) (r : ℕ) :
-    ¬IsOfFinOrder (invPowGen m L r) := by
-  intro h
-  obtain ⟨n, hn, hn1⟩ := isOfFinOrder_iff_zpow_eq_one.1 h
-  replace hn1 := congrArg Multiplicative.toAdd hn1
-  rw [toAdd_invPowGen_zpow, toAdd_one] at hn1
-  -- clearing the denominator `mʳ`, the integer `n` vanishes in `ℤ[1/m]`
-  have hr : (algebraMap ℤ L m * invSelf (S := L) m) ^ r = 1 := by
-    rw [mul_invSelf, one_pow]
-  have hn0 : algebraMap ℤ L n = 0 := by
-    linear_combination algebraMap ℤ L m ^ r * hn1 - algebraMap ℤ L n * hr
-  obtain ⟨⟨c, j, rfl⟩, hc⟩ := (IsLocalization.map_eq_zero_iff (Submonoid.powers m) _ n).1 hn0
-  exact hn ((mul_eq_zero.1 hc).resolve_left (pow_ne_zero _ hm))
-
-variable (L)
-
-/-- **The homology of `ℤ[1/m]` in degrees at least two.** For a nonzero integer `m`, the group
-homology of the additive group of a localization `L = ℤ[1/m]` with trivial coefficients vanishes
-in degrees `n ≥ 2`. -/
-theorem isZero_groupHomology_localizationAway (hm : m ≠ 0) {n : ℕ} (hn : 2 ≤ n) :
-    IsZero (groupHomology (Rep.trivial k (Multiplicative L) k) n) :=
-  isZero_groupHomology_of_directed_zpowers k (not_isOfFinOrder_invPowGen hm)
-    directed_zpowers_invPowGen iSup_zpowers_invPowGen hn
+variable {m : ℤ} (L : Type u) [CommRing L] [Algebra ℤ L] [IsLocalization.Away m L]
 
 /-- **The first homology of `ℤ[1/m]`.** If `m = 0` in `k`, the first group homology of the
 additive group of a localization `L = ℤ[1/m]` with trivial coefficients `k` vanishes: it is
@@ -145,7 +81,7 @@ theorem isZero_classifyingSpace_singularHomology_localizationAway (hm : m ≠ 0)
   refine IsZero.of_iso ?_ (classifyingSpaceSingularHomologyIsoGroupHomology k _ n)
   obtain rfl | hn := hn.eq_or_lt
   · exact isZero_groupHomology_one_localizationAway k L hmk
-  · exact isZero_groupHomology_localizationAway k L hm hn
+  · exact isZero_groupHomology_localizationAway (A := Rep.trivial k (Multiplicative L) k) hm hn
 
 end LocalizationAway
 

@@ -13,6 +13,7 @@ public import TauCeti.AlgebraicTopology.ClassifyingSpace.LocalizationAway
 public import TauCeti.AlgebraicTopology.ClassifyingSpace.Prod
 public import TauCeti.RepresentationTheory.Homological.GroupHomology.Transfer.Basic
 public import TauCeti.RingTheory.Localization.PrincipalIdealRing
+import TauCeti.RepresentationTheory.Homological.GroupHomology.DirectedUnion
 
 /-!
 # The classifying space of a uniquely divisible abelian group
@@ -29,8 +30,9 @@ The proof follows Serre. The group `A` is the directed union of its finitely gen
 ideal domain (`IsLocalization.isPrincipalIdealRing`), so a finitely generated `ℤ[1/m]`-module is
 the product of a free module `ℤ[1/m]ⁿ` and a torsion module. The torsion part is a finite group
 whose order is prime to `m`, hence a unit of `k`, so its homology vanishes
-(`groupHomology.subsingleton_of_isUnit_natCard`); the factor `ℤ[1/m]` is acyclic over `k`
-(`TauCeti.isZero_groupHomology_localizationAway`); and a product of acyclic groups is acyclic over
+(`groupHomology.subsingleton_of_isUnit_natCard`); the factor `ℤ[1/m]` is acyclic over `k` by
+`TauCeti.isZero_groupHomology_one_localizationAway` and the trivial-coefficient case of
+`TauCeti.isZero_groupHomology_localizationAway`; and a product of acyclic groups is acyclic over
 a semisimple ring, by the Künneth theorem (`TauCeti.subsingleton_groupHomology_prod`). The case
 `m = 0` is handled separately: multiplication by zero is bijective only on the trivial group.
 The group and the ring lie in an arbitrary universe: the factors `ℤ[1/m]` and the finite torsion
@@ -96,7 +98,8 @@ private theorem subsingleton_groupHomology_of_addEquiv_pi_prod (hm : m ≠ 0) (h
     refine ModuleCat.subsingleton_of_isZero ?_
     rcases n with _ | n
     · exact isZero_groupHomology_one_localizationAway k L hmk
-    · exact isZero_groupHomology_localizationAway k L hm (by omega)
+    · exact isZero_groupHomology_localizationAway (A := Rep.trivial k (Multiplicative L) k) hm
+        (Nat.le_add_left 2 n)
   have hfree : ∀ n, Subsingleton (groupHomology
       (Rep.trivial k (Multiplicative (Fin r → L)) k) (n + 1)) :=
     Module.pi_induction' (ι := Fin r) ℤ
