@@ -35,6 +35,7 @@ variable {E F₁ F₂ F₃ : Type*} [NormedAddCommGroup E] [InnerProductSpace �
 `SchwartzMap.convolution_apply` without completeness of the target space: if that space is not
 complete, both sides are `0`. The spaces of values of `f` and `g` have to be complete, since
 otherwise only the left side is `0` in general. -/
+@[simp]
 theorem coe_convolution [CompleteSpace F₁] [CompleteSpace F₂] (B : F₁ →L[ℂ] F₂ →L[ℂ] F₃)
     (f : 𝓢(E, F₁)) (g : 𝓢(E, F₂)) : ⇑(convolution B f g) = f ⋆[B] g := by
   funext x
