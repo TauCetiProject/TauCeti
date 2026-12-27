@@ -73,8 +73,8 @@ universe as `T`. If `P` is essentially small, this is no restriction, by
   quotient are computed in the right orthogonal of `P.localizingClosure`.
 * `CategoryTheory.ObjectProperty.isCompactForCoproducts_obj_of_isLocalization_localizingClosure`:
   `L` preserves compact objects.
-* `CategoryTheory.ObjectProperty.rightOrthogonal_shiftClosure_map_eq_isZero`: if `P` is essentially
-  small, `L` preserves generators.
+* `rightOrthogonal_shiftClosure_map_eq_isZero_of_isLocalization_localizingClosure`: if `P` is
+  essentially small, `L` preserves generators.
 * `isIdempotentComplete_isCompactForCoproducts_of_isLocalization_localizingClosure`:
   idempotents split in the category of compact objects of the quotient.
 * `CategoryTheory.ObjectProperty.isCompactForCoproducts_iff_retractClosure_map`: if the compact
@@ -217,7 +217,7 @@ theorem preservesColimitsOfShape_of_adjunction_localizingClosure (hP : P ≤ IsC
 compact objects preserves generators: if only the zero objects of `T` receive no nonzero morphism
 from the shifts of the objects of `G`, then the same holds in the quotient for the images of the
 objects of `G`. -/
-theorem rightOrthogonal_shiftClosure_map_eq_isZero
+theorem rightOrthogonal_shiftClosure_map_eq_isZero_of_isLocalization_localizingClosure
     [HasZeroMorphisms D] [HasShift D ℤ] [L.CommShift ℤ] (hP : P ≤ IsCompactForCoproducts)
     {G : ObjectProperty T} (hG : (G.shiftClosure ℤ).rightOrthogonal = IsZero) :
     ((G.map L).shiftClosure ℤ).rightOrthogonal = IsZero :=
