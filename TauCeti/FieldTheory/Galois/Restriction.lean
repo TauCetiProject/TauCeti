@@ -8,6 +8,7 @@ module
 public import Mathlib.FieldTheory.Galois.Abelian
 public import Mathlib.FieldTheory.Galois.Basic
 public import Mathlib.FieldTheory.Galois.Infinite
+public import Mathlib.FieldTheory.SeparableDegree
 public import Mathlib.GroupTheory.IsPerfect
 public import TauCeti.Algebra.Algebra.Equiv
 public import TauCeti.Algebra.GroupAction.AlgHom
@@ -60,8 +61,9 @@ restriction, and conjugation transport properties.
   intermediate field agrees with direct restriction.
 * `IntermediateField.restrictNormalHom_inclusion_restrictNormalHom_inclusion`: restriction along
   inclusions of intermediate fields is transitive.
-* `IntermediateField.normalClosure_eq_fieldRange` and `AlgHom.exists_comp_eq_of_normal`: the
-  embeddings of a normal extension all have the same image and differ by automorphisms.
+* `IntermediateField.normalClosure_eq_fieldRange`, `AlgHom.exists_comp_eq_of_normal` and
+  `AlgHom.existsUnique_comp_eq_of_normal` show that embeddings of a normal extension
+  have the same image and differ by a unique automorphism.
 * `AlgHom.restrictNormalHom_surjective` and `AlgHom.ker_restrictNormalHom`: for a normal `K/F`
   restriction is surjective, and its kernel is the subgroup fixing the image of `f`.
 * `IntermediateField.fixingSubgroup_normal`: the fixing subgroup of a normal intermediate field is
@@ -81,6 +83,7 @@ restriction, and conjugation transport properties.
   `TauCeti.autCongr_equivFixedFieldEmbeddingSubgroup_comp_restrictNormalHom`,
   `TauCeti.embeddingSubgroup_intermediateField`, `TauCeti.fixedField_embeddingSubgroup`,
   `TauCeti.natCard_embeddingSubgroup`, `TauCeti.index_embeddingSubgroup`,
+  `TauCeti.index_embeddingSubgroup_eq_finSepDegree`, `TauCeti.finiteIndex_embeddingSubgroup`,
   `TauCeti.comap_restrictNormalHom_embeddingSubgroup`, and
   `TauCeti.map_autCongr_embeddingSubgroup`.
 * `InfiniteGalois.normalAutEquivQuotient_eq_isGalois`: for any closed normal subgroup of a finite
@@ -253,10 +256,9 @@ theorem IntermediateField.restrictNormalHom_inclusion
     {M N : IntermediateField F K} [Normal F M] [Normal F N] (h : M ≤ N) (σ : Gal(K/F)) :
     (IntermediateField.inclusion h).restrictNormalHom (AlgEquiv.restrictNormalHom N σ) =
       AlgEquiv.restrictNormalHom M σ := by
-  have hcomp : N.val.comp (IntermediateField.inclusion h) = M.val :=
-    Subalgebra.val_comp_inclusion (S := M.toSubalgebra) (T := N.toSubalgebra) h
   rw [← IntermediateField.restrictNormalHom_val N,
-    AlgHom.restrictNormalHom_restrictNormalHom, hcomp, IntermediateField.restrictNormalHom_val]
+    AlgHom.restrictNormalHom_restrictNormalHom, IntermediateField.val_comp_inclusion,
+    IntermediateField.restrictNormalHom_val]
 
 /-- **Restriction along inclusions is transitive**: for normal intermediate fields `E₁ ≤ E₂ ≤ E₃`
 of `K / F`, restricting from `E₃` to `E₂` and then to `E₁` is restricting from `E₃` to `E₁`. -/
@@ -292,6 +294,14 @@ theorem AlgHom.exists_comp_eq_of_normal (f g : M →ₐ[F] K) [Normal F M] :
   rw [AlgHom.comp_apply, AlgEquiv.coe_toAlgHom, AlgEquiv.trans_apply, AlgEquiv.trans_apply,
     ← AlgHom.equivFieldRange_apply_coe, AlgEquiv.apply_symm_apply,
     IntermediateField.equivOfEq_apply, AlgHom.equivFieldRange_apply_coe]
+
+/-- For a normal extension `M/F`, any two embeddings into the same field differ by a unique
+automorphism of `M` over `F`. -/
+theorem AlgHom.existsUnique_comp_eq_of_normal (f g : M →ₐ[F] K) [Normal F M] :
+    ∃! τ : Gal(M/F), f.comp (τ : M →ₐ[F] M) = g := by
+  obtain ⟨τ, rfl⟩ := f.exists_comp_eq_of_normal g
+  refine ⟨τ, rfl, fun σ hσ ↦ ?_⟩
+  exact AlgEquiv.ext fun x ↦ f.injective (DFunLike.congr_fun hσ x)
 
 /-- Restriction of automorphisms of `M/F` to a normal intermediate field `N` of `K` lying in the
 image of an embedding `f : M →ₐ[F] K`. Through `f`, the field `N` is a
@@ -461,16 +471,33 @@ theorem natCard_embeddingSubgroup [IsGalois L M] :
     ← Subgroup.finrank_fixedField_eq_card (⊤ : Subgroup (M ≃ₐ[L] M)),
     InfiniteGalois.fixedField_bot, IntermediateField.finrank_bot']
 
+/-- In a tower `M/L/K` with `M/K` normal, the index of `embeddingSubgroup K L M` is the separable
+degree of `L/K`: its cosets are the embeddings of `L` into `M` over `K`. Both sides are `0` when
+there are infinitely many embeddings. -/
+theorem index_embeddingSubgroup_eq_finSepDegree [Normal K M] :
+    (embeddingSubgroup K L M).index = Field.finSepDegree K L := by
+  have : Algebra.IsAlgebraic K L := .tower_bot K L M
+  let φ := IsScalarTower.toAlgHom K L M
+  rw [Field.finSepDegree_eq_of_adjoin_splits K L M (IntermediateField.adjoin_univ K L) fun x _ ↦
+      ⟨Algebra.IsIntegral.isIntegral x, φ.splits_map_minpoly x⟩,
+    ← Nat.card_congr (FieldTheory.fixingSubgroupQuotientEquivAlgHom φ), embeddingSubgroup_def,
+    Subgroup.index_eq_card]
+
 /-- In a tower `M/L/K` with `M/K` normal and `L/K` separable,
 `Subgroup.index (embeddingSubgroup K L M)` equals `Module.finrank K L`; both return `0` when
 `L/K` is infinite. -/
 @[simp]
 theorem index_embeddingSubgroup [Normal K M] [Algebra.IsSeparable K L] :
     (embeddingSubgroup K L M).index = Module.finrank K L := by
-  have : Algebra.IsSeparable K (IsScalarTower.toAlgHom K L M).fieldRange :=
-    AlgEquiv.Algebra.isSeparable (IsScalarTower.toAlgHom K L M).equivFieldRange
-  rw [embeddingSubgroup_def, ← IntermediateField.finrank_eq_fixingSubgroup_index_of_normal,
-    ← (IsScalarTower.toAlgHom K L M).equivFieldRange.toLinearEquiv.finrank_eq]
+  rw [index_embeddingSubgroup_eq_finSepDegree, Field.finSepDegree_eq_finrank_of_isSeparable]
+
+/-- For `L/K` finite, `embeddingSubgroup K L M` has finite index in `Gal(M/K)`, with no hypothesis
+on `M/K`. -/
+instance finiteIndex_embeddingSubgroup [FiniteDimensional K L] :
+    (embeddingSubgroup K L M).FiniteIndex := by
+  have := (IsScalarTower.toAlgHom K L M).equivFieldRange.toLinearEquiv.finiteDimensional
+  rw [embeddingSubgroup_def]
+  infer_instance
 
 /-- In a tower `M' / M / L / K` with `M/K` normal, pulling `embeddingSubgroup K L M` back along
 restriction `Gal(M'/K) →* Gal(M/K)` recovers `embeddingSubgroup K L M'`. -/

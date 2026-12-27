@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Fourier.FourierTransform
 import Mathlib.Analysis.Fourier.Inversion
 import TauCeti.Analysis.Fourier.Continuous
 import TauCeti.Analysis.Fourier.FourierCharDeriv
+import TauCeti.MeasureTheory.Function.L1Space.CenteredMoment
 
 /-!
 # Fourier transforms with an integrable first moment
@@ -19,10 +20,10 @@ normed space, whose first moment `ξ ↦ ‖ξ‖ ‖g ξ‖` is integrable.
 * The inverse Fourier integral `𝓕⁻ g` changes by at most `2π ‖x - y‖ ∫ ‖ξ‖ ‖g ξ‖` between `x`
   and `y`, since the phase `ξ ↦ 𝐞 ⟪ξ, x⟫` changes by at most `2π ‖ξ‖ ‖x - y‖`. When `g` is not
   integrable both sides are still meaningful: `𝓕⁻ g = 0`.
-* If `g = 𝓕 f` is a Fourier transform, then `g` is integrable: `𝓕 f` is bounded by `∫ ‖f‖`,
-  hence integrable on the closed unit ball, and outside it `‖𝓕 f ξ‖ ≤ ‖ξ‖ ‖𝓕 f ξ‖`. So the
-  Fourier inversion formula `𝓕⁻ (𝓕 f) = f` holds for every continuous integrable `f` whose
-  Fourier transform has an integrable first moment.
+* If `g = 𝓕 f` is a Fourier transform, then `g` is integrable: `𝓕 f` is continuous for integrable
+  `f`, hence integrable near `0`, and away from `0` its first moment controls it. So the Fourier
+  inversion formula `𝓕⁻ (𝓕 f) = f` holds for every continuous integrable `f` whose Fourier
+  transform has an integrable first moment.
 
 These are the analytic inputs of Barron's approximation bounds: see A. R. Barron, *Universal
 approximation bounds for superpositions of a sigmoidal function*, IEEE Trans. Inform. Theory 39
@@ -39,7 +40,7 @@ approximation bounds for superpositions of a sigmoidal function*, IEEE Trans. In
 
 public section
 
-open MeasureTheory Metric
+open MeasureTheory
 open scoped FourierTransform RealInnerProductSpace
 
 variable {V E : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDimensional ℝ V]
@@ -48,24 +49,15 @@ variable {V E : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteD
 namespace Real
 
 /-- If the first moment `ξ ↦ ‖ξ‖ ‖𝓕 f ξ‖` of a Fourier transform is integrable, then so is
-`𝓕 f`: it is bounded by `∫ ‖f‖`, hence integrable on the closed unit ball, and outside the
-ball `‖𝓕 f ξ‖ ≤ ‖ξ‖ ‖𝓕 f ξ‖`. -/
+`𝓕 f`. (If `f` itself is not integrable, then `𝓕 f = 0`.) -/
 theorem integrable_fourier_of_integrable_norm_mul {f : V → E}
     (hf : Integrable fun ξ ↦ ‖ξ‖ * ‖𝓕 f ξ‖) : Integrable (𝓕 f) := by
   by_cases hfi : Integrable f
   swap
   · rw [fourier_eq_zero_of_not_integrable hfi]
     exact integrable_zero _ _ _
-  have hb : Integrable ((closedBall (0 : V) 1).indicator fun _ ↦ ∫ v, ‖f v‖) :=
-    (integrableOn_const measure_closedBall_lt_top.ne).integrable_indicator
-      measurableSet_closedBall
-  refine (hb.add hf).mono' hfi.continuous_fourier.aestronglyMeasurable (ae_of_all _ fun ξ ↦ ?_)
-  rw [Pi.add_apply]
-  by_cases hξ : ‖ξ‖ ≤ 1
-  · rw [Set.indicator_of_mem (mem_closedBall_zero_iff.2 hξ)]
-    exact (norm_fourier_le_integral_norm f ξ).trans (le_add_of_nonneg_right (by positivity))
-  · rw [Set.indicator_of_notMem (by simpa using hξ), zero_add]
-    exact le_mul_of_one_le_left (norm_nonneg _) (not_le.1 hξ).le
+  exact (hfi.continuous_fourier.locallyIntegrable 0).integrable_of_integrable_dist_mul_norm
+    hfi.continuous_fourier.aestronglyMeasurable (by simpa using hf)
 
 /-- The inverse Fourier integral of a function `g` with integrable first moment
 `ξ ↦ ‖ξ‖ ‖g ξ‖` satisfies `‖𝓕⁻ g x - 𝓕⁻ g y‖ ≤ 2π ‖x - y‖ ∫ ‖ξ‖ ‖g ξ‖`. (If `g` itself is not

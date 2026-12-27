@@ -7,7 +7,6 @@ module
 
 public import Mathlib.RepresentationTheory.Intertwining
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.Equivariance
-public import TauCeti.Algebra.Coalgebra.Subcomodule.Comap
 import TauCeti.Algebra.AlgebraicGroup.Representation.Comodule.Morphism
 
 /-!
@@ -40,7 +39,7 @@ variable {R : Type u} {H : Type v} {K : Type w} [CommRing R] [CommRing H] [CommR
 
 /-- The differential of a group homomorphism is equivariant for the adjoint coactions.
 The target action is pulled back along the group homomorphism. If `K` is flat over `R`,
-`φ.dualCotangentComoduleHom.ker` is the corresponding adjoint subcomodule. -/
+the kernel construction `TauCeti.Comodule.Hom.ker` gives the corresponding adjoint subcomodule. -/
 def dualCotangentComoduleHom :
     letI := Comodule.Corestrict (M := Module.Dual R (Bialgebra.CotangentSpace R H)) φ.toCoalgHom
     Comodule.Hom R K (Module.Dual R (Bialgebra.CotangentSpace R K))

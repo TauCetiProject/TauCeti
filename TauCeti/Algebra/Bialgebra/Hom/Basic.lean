@@ -17,6 +17,7 @@ public import TauCeti.Algebra.TensorProduct.Ideal
 with the coercion `CoalgHom.ofClass`. `BialgHom.toCoalgHom_toLinearMap` identifies the linear map
 underlying that coalgebra morphism with the linear map underlying the bialgebra morphism; it
 complements Mathlib's `BialgHom.toAlgHom_toLinearMap`, which concerns the algebra morphism.
+`BialgHom.toCoalgHom_toLinearMap_eq_toAlgHom_toLinearMap` compares the two.
 
 `BialgHom.id_toRingHom` and `BialgHom.comp_toRingHom` identify the direct ring-homomorphism
 coercions of the identity and composition. They complement Mathlib's `BialgHom.id_toAlgHom`
@@ -75,6 +76,13 @@ underlying the bialgebra morphism. -/
 theorem toCoalgHom_toLinearMap (f : A →ₐc[R] B) :
     ((f.toCoalgHom : A →ₗc[R] B) : A →ₗ[R] B) = f :=
   rfl
+
+/-- The linear maps underlying the coalgebra morphism and the algebra morphism of a bialgebra
+morphism are equal. -/
+theorem toCoalgHom_toLinearMap_eq_toAlgHom_toLinearMap (f : A →ₐc[R] B) :
+    f.toCoalgHom.toLinearMap = (f : A →ₐ[R] B).toLinearMap := by
+  rw [CoalgHom.toLinearMap_eq_ofClass, toCoalgHom_toLinearMap, AlgHom.toLinearMap_eq_coe,
+    toAlgHom_toLinearMap]
 
 /-- The ring homomorphism underlying a composite of bialgebra morphisms is the composite
 of the underlying ring homomorphisms. -/

@@ -27,6 +27,7 @@ matrix algebras, by a dual lattice.
 
 ## Main results
 
+* `Algebra.regularTraceForm_apply_eq_trace_mulLeft`: the form as a trace of `LinearMap.mulLeft`.
 * `Algebra.regularTraceForm_eq_traceForm`: for commutative `S` it is `Algebra.traceForm R S`.
 * `Algebra.regularTraceForm_isSymm`: the regular trace form is symmetric, by cyclicity of the
   trace.
@@ -61,6 +62,14 @@ variable {S} in
 theorem regularTraceForm_apply (x y : S) :
     regularTraceForm R S x y = LinearMap.trace R S (lmul R S (x * y)) :=
   (rfl)
+
+variable {S} in
+/-- The regular trace form in terms of `LinearMap.mulLeft`. The `simp` normal form is
+`Algebra.regularTraceForm_apply`, in terms of `Algebra.lmul`. -/
+theorem regularTraceForm_apply_eq_trace_mulLeft (x y : S) :
+    regularTraceForm R S x y = LinearMap.trace R S (LinearMap.mulLeft R (x * y)) :=
+  (regularTraceForm_apply R x y).trans <|
+    congrArg (LinearMap.trace R S) (LinearMap.ext fun z ↦ by simp [mul_assoc])
 
 /-- For a commutative algebra the regular trace form is Mathlib's trace form. -/
 theorem regularTraceForm_eq_traceForm (S : Type*) [CommRing S] [Algebra R S] :
