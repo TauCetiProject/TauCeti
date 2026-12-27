@@ -8,13 +8,15 @@ module
 public import Mathlib.Topology.Homotopy.Lifting
 public import TauCeti.AlgebraicTopology.FundamentalGroup.OfCurve
 public import TauCeti.Geometry.Manifold.FiberBundle.Principal.Connection.Flat
+import TauCeti.Geometry.Manifold.Topology
 import TauCeti.Topology.Path.Basic
 
 /-!
 # The holonomy representation of a flat connection
 
-Let `A` be a flat connection form on a smooth principal `G`-bundle `π : P → B`. Through every
-point of the total space passes a horizontal local section
+Let `A` be a flat connection form on a smooth principal `G`-bundle `π : P → B`. Assume the base and
+group models are finite-dimensional and boundaryless. Through every point of the total space
+passes a horizontal local section
 (`TauCeti.PrincipalBundle.IsConnectionForm.exists_isHorizontalSectionOn_of_gaugeCurvature_eq_zero`),
 and two horizontal local sections agreeing at a point agree on every preconnected open set
 containing it on which both are defined
@@ -28,10 +30,10 @@ sections `s` over open sets `U`. For a flat connection this topology is finer th
 total space (`TauCeti.PrincipalBundle.WithHorizontalLeafTopology.continuous_toTotalSpace`), and
 over a manifold without boundary these images form a basis of it
 (`TauCeti.PrincipalBundle.WithHorizontalLeafTopology.isTopologicalBasis`). The projection to the
-base is then a covering map whose deck action is the right action of `G`: it is a quotient
-covering map for `Gᵐᵒᵖ` in the sense of Mathlib's `IsQuotientCoveringMap`
+base is then a quotient covering for the right action of `G`, expressed as a left action of
+`Gᵐᵒᵖ` in Mathlib's `IsQuotientCoveringMap`
 (`TauCeti.PrincipalBundle.WithHorizontalLeafTopology.isQuotientCoveringMap_proj`). The image of a
-horizontal local section is a neighbourhood of each of its points disjoint from its right
+horizontal local section is a neighbourhood of each of its points disjoint from its nonidentity
 translates, since the action is free and the section meets each fibre once.
 
 A differentiable horizontal map from a manifold, such as the horizontal lift of a `C²` path, is
@@ -40,8 +42,8 @@ continuous for the leaf topology
 generally, a map is continuous for the leaf topology on an open set on which it is differentiable
 and horizontal
 (`WithHorizontalLeafTopology.continuousOn_mk_of_mfderiv_mem_horizontalDistribution`, in the
-namespace `TauCeti.PrincipalBundle`), and so is a horizontal local section over an open set of a
-base without boundary (`TauCeti.PrincipalBundle.WithHorizontalLeafTopology.continuousOn_mk`).
+namespace `TauCeti.PrincipalBundle`), and so is a horizontal local section over any open
+set (`TauCeti.PrincipalBundle.WithHorizontalLeafTopology.continuousOn_mk`).
 Hence the lift of a continuous path given by covering space theory, which is parallel transport
 along continuous paths, is the horizontal lift whenever the path is `C²`
 (`TauCeti.PrincipalBundle.WithHorizontalLeafTopology.liftPath_apply_eq_mk_horizontalLift`).
@@ -63,7 +65,7 @@ point of the fibre conjugates it, `hol_(x₀ · g) = g⁻¹ hol_(x₀) g`
 `C²` path it is the holonomy `TauCeti.PrincipalBundle.holonomy` defined by horizontal lifts
 (`WithHorizontalLeafTopology.holonomy_fromPath_eq_principalBundle_holonomy`, in the namespace
 `TauCeti.PrincipalBundle`). So the holonomy of a `C²` loop is the value of the holonomy
-representation of every connection at one class, that of its affine reparametrization over
+representation of this flat connection at the class of its affine reparametrization over
 `[0, 1]` (`TauCeti.FundamentalGroup.ofCurve`,
 `TauCeti.PrincipalBundle.WithHorizontalLeafTopology.holonomy_ofCurve`), and every
 holonomy of a `C²` loop is a value of the holonomy representation
@@ -82,8 +84,7 @@ depends on their homotopy class relative to the endpoints
 ## Main results
 
 * `TauCeti.PrincipalBundle.WithHorizontalLeafTopology.isQuotientCoveringMap_proj`: for a flat
-  connection, the projection from the total space with the leaf topology is a covering map with
-  deck group `Gᵐᵒᵖ`.
+  connection, the leaf projection is a quotient covering for the action of `Gᵐᵒᵖ`.
 * `TauCeti.PrincipalBundle.WithHorizontalLeafTopology.liftPath_apply_eq_mk_horizontalLift`:
   lifting a `C²` path through the covering is horizontal lift.
 * `TauCeti.PrincipalBundle.WithHorizontalLeafTopology.holonomy_op_smul`: the holonomy
@@ -92,7 +93,7 @@ depends on their homotopy class relative to the endpoints
   `TauCeti.PrincipalBundle`: on a `C²` loop, the holonomy representation is the holonomy of the
   horizontal lift.
 * `TauCeti.PrincipalBundle.WithHorizontalLeafTopology.holonomy_ofCurve`: the holonomy of a `C²`
-  loop is the value of every holonomy representation at its loop class.
+  loop is the value of the holonomy representation at its loop class.
 * `TauCeti.PrincipalBundle.WithHorizontalLeafTopology.holonomySet_subset_range_holonomy`: every
   holonomy of a `C²` loop is a value of the holonomy representation.
 * `TauCeti.PrincipalBundle.IsConnectionForm.holonomy_eq_holonomy_of_homotopic`: homotopic `C²`
@@ -204,15 +205,17 @@ variable [PrincipalBundle G P]
   {M : Type*} [TopologicalSpace M] [ChartedSpace HM M] [IsManifold IM 1 M]
 
 /-- **Differentiable horizontal maps are continuous for the leaf topology, on an open set.** A map
-from a locally connected manifold into the total space which is differentiable on an open set `N`,
+from a manifold into the total space which is differentiable on an open set `N`,
 with differential taking values in the horizontal distribution of a connection form at the points
-of `N`, is continuous on `N` for the leaf topology. Near each point of `N` it agrees with the
-horizontal local section through its value, composed with its projection to the base. -/
-theorem continuousOn_mk_of_mfderiv_mem_horizontalDistribution [LocallyConnectedSpace M]
+of `N`, is continuous on `N` for the leaf topology. If a horizontal local section over an open
+set passes through the value at a point of `N`, the map agrees locally there with the section
+composed with the projection of the map to the base. -/
+theorem continuousOn_mk_of_mfderiv_mem_horizontalDistribution
     (hA : IsConnectionForm A) {f : M → ManifoldTotalSpace G P} {N : Set M} (hN : IsOpen N)
     (hf : MDifferentiableOn IM (IB.prod IG) f N)
     (hfh : ∀ y ∈ N, ∀ v, mfderiv IM (IB.prod IG) f y v ∈ horizontalDistribution A (f y)) :
     ContinuousOn (fun x ↦ (⟨f x⟩ : WithHorizontalLeafTopology A)) N := by
+  have := IM.locallyPathConnectedSpace_of_chartedSpace M
   have hπ := ManifoldTotalSpace.contMDiff_proj ∞ G P IB IG
   set q : M → B := fun y ↦ ManifoldTotalSpace.proj G P (f y)
   have hq : MDifferentiableOn IM IB q N := (hπ.mdifferentiable (by simp)).comp_mdifferentiableOn hf
@@ -244,9 +247,9 @@ theorem continuousOn_mk_of_mfderiv_mem_horizontalDistribution [LocallyConnectedS
   exact ⟨q y, (hNU hy).2, congrArg WithHorizontalLeafTopology.mk (heq hy)⟩
 
 /-- **Differentiable horizontal maps are continuous for the leaf topology.** A differentiable map
-from a locally connected manifold into the total space whose differential takes values in the
+from a manifold into the total space whose differential takes values in the
 horizontal distribution of a connection form is continuous for the leaf topology. -/
-theorem continuous_mk_of_isHorizontalMap [LocallyConnectedSpace M] (hA : IsConnectionForm A)
+theorem continuous_mk_of_isHorizontalMap (hA : IsConnectionForm A)
     {f : M → ManifoldTotalSpace G P} (hf : MDifferentiable IM (IB.prod IG) f)
     (hfh : IsHorizontalMap IM (horizontalDistribution A) f) :
     Continuous fun x ↦ (⟨f x⟩ : WithHorizontalLeafTopology A) :=
@@ -263,21 +266,13 @@ theorem continuous_const_smul (hA : IsConnectionForm A) (g : Gᵐᵒᵖ) :
   rw [Set.preimage_smul, ← image_smul, image_image]
   simpa only [smul_mk, op_unop] using isOpen_image_mk (hs.op_smul hA hU g⁻¹.unop) hU
 
-/-- **Horizontal local sections are continuous for the leaf topology.** Over a base without
-boundary, a horizontal local section `s` over an open set `U` is continuous on `U` as a map into
-the total space with the leaf topology, since two horizontal local sections agreeing at a point
-agree near it. -/
-theorem continuousOn_mk [IB.Boundaryless] (hA : IsConnectionForm A) {U : Set B} (hU : IsOpen U)
+/-- For a principal connection `A`, any horizontal section over an open set is continuous there for
+the leaf topology of `A`. -/
+theorem continuousOn_mk (hA : IsConnectionForm A) {U : Set B} (hU : IsOpen U)
     {s : B → ManifoldTotalSpace G P} (hs : IsHorizontalSectionOn A s U) :
-    ContinuousOn (fun b ↦ (⟨s b⟩ : WithHorizontalLeafTopology A)) U := by
-  refine fun b hb ↦ (tendsto_nhds_generateFrom_iff.2 ?_).mono_left nhdsWithin_le_nhds
-  rintro _ ⟨t, V, hV, ht, rfl⟩ ⟨c, hc, hcb⟩
-  have hts : t c = s b := congrArg toTotalSpace hcb
-  have hcb' : c = b := by rw [← ht.proj_apply c hc, ← hs.proj_apply b hb, hts]
-  subst hcb'
-  filter_upwards [hs.eventuallyEq_of_apply_eq hA hU hV ht hb hc hts.symm, hV.mem_nhds hc]
-    with b' hb' hb'V
-  exact ⟨b', hb'V, congrArg WithHorizontalLeafTopology.mk hb'.symm⟩
+    ContinuousOn (fun b ↦ (⟨s b⟩ : WithHorizontalLeafTopology A)) U :=
+  continuousOn_mk_of_mfderiv_mem_horizontalDistribution hA hU
+    (hs.contMDiffOn.mdifferentiableOn (by simp)) hs.mfderiv_mem
 
 end Horizontal
 
@@ -345,7 +340,7 @@ theorem isTopologicalBasis (hA : IsConnectionForm A) (hF : gaugeCurvature β A =
 connection form, the projection from the total space with the leaf topology to the base is a
 quotient covering map for the right action of `G`: it is a quotient map, the action is continuous
 and transitive on the fibres, and the image of a horizontal local section through a point is a
-neighbourhood disjoint from its right translates. -/
+neighbourhood disjoint from its nonidentity right translates. -/
 theorem isQuotientCoveringMap_proj (hA : IsConnectionForm A) (hF : gaugeCurvature β A = 0) :
     IsQuotientCoveringMap (proj : WithHorizontalLeafTopology A → B) Gᵐᵒᵖ where
   toIsQuotientMap := by
@@ -415,8 +410,9 @@ end Transport
 
 section Holonomy
 
-/-- The **holonomy representation** of a connection form `A` for which the total space with the
-leaf topology covers the base, such as a flat connection
+/-- The **holonomy representation** of a form `A` whose leaf projection is a quotient covering
+for the right action of `G`, as for a flat principal connection on finite-dimensional
+boundaryless models
 (`TauCeti.PrincipalBundle.WithHorizontalLeafTopology.isQuotientCoveringMap_proj`), based at a
 point `x₀` over `b`: the homomorphism `π₁(B, b) →* G` sending the class of a loop `γ` to the
 element `g` with `x₀ · g` the endpoint of the lift of `γ` through `x₀`
