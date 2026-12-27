@@ -123,7 +123,8 @@ theorem of_comp {f : M → M'} {V : (x : M) → TangentSpace I x} {W : (x : M') 
     (hc : ContinuousOn γ s) : IsMIntegralCurveOn γ V s := by
   intro t ht
   have hd := mdifferentiableAt_of_mfderiv_injective (hf t ht).injective
-  refine HasMFDerivWithinAt.of_comp_of_isEmbedding hd.hasMFDerivAt (hc t ht) (hf t ht) ?_
+  refine HasMFDerivWithinAt.of_comp_of_isEmbedding hd.hasMFDerivAt.hasMFDerivWithinAt
+    (hc t ht) (hf t ht) ?_
   refine (hγ t ht).congr_mfderiv ?_
   simpa only [hVW t ht] using!
     ((mfderiv I I' f (γ t)).comp_smulRight (1 : ℝ →L[ℝ] ℝ) (V (γ t))).symm
