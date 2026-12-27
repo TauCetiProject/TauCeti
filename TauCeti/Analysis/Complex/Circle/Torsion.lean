@@ -204,15 +204,15 @@ theorem natCard_closure (s : Finset Circle) :
 end Circle
 
 /-- **Circle-valued characters of infinite order.** A nontrivial free abelian group has a
-circle-valued character no positive power of which is trivial: send one vector of a basis to a
-point of the circle of infinite order, and the others to `1`. -/
+circle-valued character no positive power of which is trivial. -/
 theorem AddChar.exists_not_isOfFinOrder {A : Type*} [AddCommGroup A] [Module.Free ℤ A]
     [Nontrivial A] : ∃ ψ : AddChar A Circle, ¬IsOfFinOrder ψ := by
   let b := Module.Free.chooseBasis ℤ A
   have : Nonempty (Module.Free.ChooseBasisIndex ℤ A) := b.index_nonempty
   let i := Classical.arbitrary (Module.Free.ChooseBasisIndex ℤ A)
   obtain ⟨c, hc⟩ := Circle.exists_not_isOfFinOrder
-  -- Raise a point `c` of infinite order to the `i`-th coordinate, so that `b i` is sent to `c`.
+  -- Raise a point `c` of infinite order to the `i`-th coordinate, so that `b i` is sent to `c`
+  -- and the other basis vectors to `1`.
   let ψ : AddChar A Circle :=
     { toFun γ := c ^ b.repr γ i
       map_zero_eq_one' := by simp

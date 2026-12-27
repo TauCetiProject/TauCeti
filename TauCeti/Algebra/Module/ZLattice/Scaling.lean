@@ -245,10 +245,11 @@ theorem covolume_natCast_smul (c : ℕ) (μ : Measure E := by volume_tac) [μ.Is
   rw [covolume_smul L μ, Nat.abs_cast]
 
 /-- **Full lattices of prescribed covolume.** A nonzero finite-dimensional space has full lattices
-of every positive covolume, for any Haar measure: rescale the integer span of a basis. -/
+of every positive covolume, for any Haar measure. -/
 theorem exists_covolume_eq {a : ℝ} (ha : 0 < a) (hE : finrank ℝ E ≠ 0)
     (μ : Measure E := by volume_tac) [μ.IsAddHaarMeasure] :
     ∃ (L : Submodule ℤ E) (_ : DiscreteTopology L) (_ : IsZLattice ℝ L), covolume L μ = a := by
+  -- Rescale the integer span of a basis.
   let L : Submodule ℤ E := span ℤ (Set.range (finBasis ℝ E))
   have hL := covolume_pos L μ
   let c : ℝ := (a / covolume L μ) ^ (finrank ℝ E : ℝ)⁻¹

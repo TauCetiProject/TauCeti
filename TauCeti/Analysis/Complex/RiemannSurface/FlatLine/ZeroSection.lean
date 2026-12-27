@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Complex.RiemannSurface.FlatLine
-import TauCeti.Analysis.Complex.RiemannSurface.IdentityTheorem
 import TauCeti.Analysis.Complex.RiemannSurface.OpenMapping
 
 /-!
@@ -34,6 +33,7 @@ compact irreducible holomorphic curve in the flat line.
   the points of the zero section, the classes of the pairs `(z, 0)`.
 * `TauCeti.FlatLine.contMDiff_zeroSection`, `TauCeti.FlatLine.isEmbedding_zeroSection`: it is a
   holomorphic map and a topological embedding.
+* `TauCeti.FlatLine.mfderiv_zeroSection_mk`: the real differential of the zero section.
 * `TauCeti.FlatLine.range_eq_range_zeroSection_of_mdifferentiable`: the image of every nonconstant
   compact holomorphic curve in a flat line of infinite order is the zero section.
 
@@ -48,7 +48,7 @@ public section
 noncomputable section
 
 open Filter Function Set Topology
-open scoped Manifold
+open scoped ContDiff Manifold
 
 namespace TauCeti.FlatLine
 
@@ -92,7 +92,7 @@ theorem mk_mem_range_zeroSection_iff (z v : ℂ) :
   rintro ⟨q, hq⟩
   obtain ⟨z', rfl⟩ := Quotient.mk_surjective q
   rw [zeroSection_mk] at hq
-  obtain ⟨ω, -, h⟩ := mk_eq_mk_iff.1 hq.symm
+  obtain ⟨γ, -, h⟩ := mk_eq_mk_iff.1 hq.symm
   simpa using h
 
 variable [DiscreteTopology L]
@@ -106,7 +106,39 @@ theorem contMDiff_zeroSection (n : WithTop ℕ∞) :
     (I := 𝓘(ℂ, ℂ × ℂ)) (n := ⊤)).contMDiff.of_le le_top).comp
       (contMDiff_iff_contDiff.2 (contDiff_id.prodMk contDiff_const))
 
-/-- The zero section is an embedding of the torus: the projection is a continuous left inverse. -/
+/-- The zero section is real smooth. -/
+theorem contMDiff_real_zeroSection (n : WithTop ℕ∞) :
+    ContMDiff 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ × ℂ) n (zeroSection ψ) := by
+  simpa using (contMDiff_zeroSection ψ n).restrictScalars ℝ
+
+/-- The quotient map `ℂ × ℂ → FlatLine ψ` has its manifold derivative at every point. -/
+theorem hasMFDerivAt_mk (p : ℂ × ℂ) :
+    HasMFDerivAt 𝓘(ℝ, ℂ × ℂ) 𝓘(ℝ, ℂ × ℂ)
+      (Quotient.mk (AddAction.orbitRel (FlatLineLattice ψ) (ℂ × ℂ))) p
+      (mfderiv 𝓘(ℝ, ℂ × ℂ) 𝓘(ℝ, ℂ × ℂ)
+        (Quotient.mk (AddAction.orbitRel (FlatLineLattice ψ) (ℂ × ℂ))) p) :=
+  ((isLocalDiffeomorph_addQuotientMk (G := FlatLineLattice ψ) (M := ℂ × ℂ)
+    (I := 𝓘(ℝ, ℂ × ℂ)) (n := ∞)).contMDiff.mdifferentiableAt (by simp)).hasMFDerivAt
+
+/-- The differential of the zero section at `[z]` sends `u` to the image of `(u, 0)`. -/
+theorem mfderiv_zeroSection_mk (z : ℂ) (u : ℂ) :
+    mfderiv 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ × ℂ) (zeroSection ψ) (Quotient.mk (AddAction.orbitRel L ℂ) z) u =
+      mfderiv 𝓘(ℝ, ℂ × ℂ) 𝓘(ℝ, ℂ × ℂ)
+        (Quotient.mk (AddAction.orbitRel (FlatLineLattice ψ) (ℂ × ℂ))) (z, 0) (u, 0) := by
+  have h₁ := ((contMDiff_real_zeroSection ψ ∞).mdifferentiableAt (by simp)).hasMFDerivAt.comp z
+    (L.hasMFDerivAt_orbitRelQuotient_mk z)
+  have h₂ := (hasMFDerivAt_mk ψ (z, 0)).comp z
+    ((hasFDerivAt_id (𝕜 := ℝ) z).prodMk (hasFDerivAt_const (0 : ℂ) z)).hasMFDerivAt
+  have h := hasMFDerivAt_unique h₁
+    (h₂.congr_of_eventuallyEq (.of_forall fun z ↦ zeroSection_mk ψ z))
+  -- The tangent spaces of `ℂ`, `ℂ / L` and the flat line are definitionally the model spaces `ℂ`
+  -- and `ℂ × ℂ`, so `h` equates two maps `ℂ →L[ℝ] ℂ × ℂ`. At `u`, the composite differentials
+  -- reduce definitionally to the two sides of the goal: the differential of `ℂ → ℂ / L` is the
+  -- identity, and that of `z ↦ (z, 0)` is `u ↦ (u, 0)`. A rewrite with `h` would have to see
+  -- through these composites, so `h` is evaluated at `u` instead.
+  exact congrArg (fun A : ℂ →L[ℝ] ℂ × ℂ ↦ A u) h
+
+/-- The zero section is a topological embedding of the torus. -/
 theorem isEmbedding_zeroSection : IsEmbedding (zeroSection ψ) :=
   .of_leftInverse (proj_zeroSection ψ) (contMDiff_proj 0).continuous
     (contMDiff_zeroSection ψ 0).continuous

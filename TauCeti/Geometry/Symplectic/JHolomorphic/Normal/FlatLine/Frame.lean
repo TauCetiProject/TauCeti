@@ -21,21 +21,20 @@ Let `ψ` be a unitary character of a lattice `L ⊆ ℂ`. The coupling form of t
 standard form of `ℂ × ℂ`. This file describes it along the zero section:
 
 * its restriction to the zero section is the flat area form of `ℂ / L`;
-* the zero section has a symplectic normal frame `(e 0, e 1)` with `σ(e 0, e 1) = 1`. For the
-  proof, a real-linear functional `ℓ` with `ψ = exp (i ℓ)` on `L` gives a smooth trivialization of
-  the flat line, and the vertical vectors with coordinates `1` and `i` in it are smooth, orthogonal
-  to the zero section, and have pairing `1`.
+* when `L` is a full lattice, the zero section has a symplectic normal frame `(e 0, e 1)` with
+  `σ(e 0, e 1) = 1`. For the proof, a real-linear functional `ℓ` with `ψ = exp (i ℓ)` on `L` gives
+  a smooth trivialization of the flat line, and the vertical vectors with coordinates `1` and `i` in
+  it are smooth, orthogonal to the zero section, and have pairing `1`.
 
 These are the data which the symplectic neighbourhood theorem for framed submanifolds
 (`TauCeti.SmoothEmbedding.exists_diffeomorph_opens_mfderiv_eq_of_isNormalFamily`) compares.
 
 ## Main results
 
-* `TauCeti.FlatLine.mfderiv_zeroSection_mk`: the differential of the zero section.
 * `TauCeti.FlatLine.mpullback_zeroSection_couplingForm`: the coupling form restricts to the area
   form of the torus.
-* `TauCeti.FlatLine.exists_isNormalFamily_zeroSection`: a symplectic normal frame `(e 0, e 1)` of
-  the zero section with `σ(e 0, e 1) = 1`.
+* `TauCeti.FlatLine.exists_isNormalFamily_zeroSection`: for a full lattice `L`, a symplectic
+  normal frame `(e 0, e 1)` of the zero section with `σ(e 0, e 1) = 1`.
 
 ## References
 
@@ -56,37 +55,6 @@ namespace TauCeti.FlatLine
 
 variable {L : Submodule ℤ ℂ} (ψ : AddChar L Circle) [DiscreteTopology L]
 
-/-- The zero section is real smooth. -/
-theorem contMDiff_real_zeroSection (n : WithTop ℕ∞) :
-    ContMDiff 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ × ℂ) n (zeroSection ψ) := by
-  simpa using (contMDiff_zeroSection ψ n).restrictScalars ℝ
-
-private theorem hasMFDerivAt_mk (p : ℂ × ℂ) :
-    HasMFDerivAt 𝓘(ℝ, ℂ × ℂ) 𝓘(ℝ, ℂ × ℂ)
-      (Quotient.mk (AddAction.orbitRel (FlatLineLattice ψ) (ℂ × ℂ))) p
-      (mfderiv 𝓘(ℝ, ℂ × ℂ) 𝓘(ℝ, ℂ × ℂ)
-        (Quotient.mk (AddAction.orbitRel (FlatLineLattice ψ) (ℂ × ℂ))) p) :=
-  ((isLocalDiffeomorph_addQuotientMk (G := FlatLineLattice ψ) (M := ℂ × ℂ)
-    (I := 𝓘(ℝ, ℂ × ℂ)) (n := ∞)).contMDiff.mdifferentiableAt (by simp)).hasMFDerivAt
-
-/-- The differential of the zero section at `[z]` sends `u` to the image of `(u, 0)`. -/
-theorem mfderiv_zeroSection_mk (z : ℂ) (u : ℂ) :
-    mfderiv 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ × ℂ) (zeroSection ψ) (Quotient.mk (AddAction.orbitRel L ℂ) z) u =
-      mfderiv 𝓘(ℝ, ℂ × ℂ) 𝓘(ℝ, ℂ × ℂ)
-        (Quotient.mk (AddAction.orbitRel (FlatLineLattice ψ) (ℂ × ℂ))) (z, 0) (u, 0) := by
-  have h₁ := ((contMDiff_real_zeroSection ψ ∞).mdifferentiableAt (by simp)).hasMFDerivAt.comp z
-    (L.hasMFDerivAt_orbitRelQuotient_mk z)
-  have h₂ := (hasMFDerivAt_mk ψ (z, 0)).comp z
-    ((hasFDerivAt_id (𝕜 := ℝ) z).prodMk (hasFDerivAt_const (0 : ℂ) z)).hasMFDerivAt
-  have h := hasMFDerivAt_unique h₁
-    (h₂.congr_of_eventuallyEq (.of_forall fun z ↦ zeroSection_mk ψ z))
-  -- The tangent spaces of `ℂ`, `ℂ / L` and the flat line are definitionally the model spaces `ℂ`
-  -- and `ℂ × ℂ`, so `h` equates two maps `ℂ →L[ℝ] ℂ × ℂ`. At `u`, the composite differentials
-  -- reduce definitionally to the two sides of the goal: the differential of `ℂ → ℂ / L` is the
-  -- identity, and that of `z ↦ (z, 0)` is `u ↦ (u, 0)`. A rewrite with `h` would have to see
-  -- through these composites, so `h` is evaluated at `u` instead.
-  exact congrArg (fun A : ℂ →L[ℝ] ℂ × ℂ ↦ A u) h
-
 /-- The coupling form at a point of the zero section, on the images of tangent vectors of the
 cover. -/
 private theorem eval₂_couplingForm_zeroSection_mk (z : ℂ) (v w : ℂ × ℂ) :
@@ -96,10 +64,8 @@ private theorem eval₂_couplingForm_zeroSection_mk (z : ℂ) (v w : ℂ × ℂ)
         (mfderiv 𝓘(ℝ, ℂ × ℂ) 𝓘(ℝ, ℂ × ℂ)
           (Quotient.mk (AddAction.orbitRel (FlatLineLattice ψ) (ℂ × ℂ))) (z, 0) w) =
       stdComplexSymplecticForm v.1 w.1 + stdComplexSymplecticForm v.2 w.2 := by
-  -- The tangent spaces at the equal points `zeroSection [z]` and `[(z, 0)]` are the model space.
-  have key (x y : FlatLine ψ) (h : x = y) (a b : ℂ × ℂ) :
-      (couplingForm ψ).eval₂ x a b = (couplingForm ψ).eval₂ y a b := by rw [h]
-  exact (key _ _ (zeroSection_mk ψ z) _ _).trans (eval₂_couplingForm_mfderiv_mk (z, 0) v w)
+  exact (SmoothForm.eval₂_congr_basePoint (couplingForm ψ) (zeroSection_mk ψ z) _ _).trans
+    (eval₂_couplingForm_mfderiv_mk (z, 0) v w)
 
 /-- **The coupling form restricts to the flat area form on the zero section.** -/
 @[simp]

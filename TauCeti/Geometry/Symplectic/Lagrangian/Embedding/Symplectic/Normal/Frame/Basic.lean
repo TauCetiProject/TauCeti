@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Symplectic.Manifold.TwoForm
+import TauCeti.LinearAlgebra.BilinearForm.LinearIndependent
 
 /-!
 # Symplectic normal families and frames of a map
@@ -92,18 +93,14 @@ theorem isNormalFamily_pair_iff {v w : ∀ q, TangentSpace J (f q)} :
 
 /-- **Symplectic normal families with invertible pairings are independent.** If the matrix of
 pairings `Ω` of a symplectic normal family `e` is invertible, the vectors `e a q` are linearly
-independent at every point `q`: pairing a vanishing combination `∑ a, c a • e a q` with `e b q`
-gives `∑ a, c a * Ω a b = 0`. -/
+independent at every point `q`. -/
 theorem IsNormalFamily.linearIndependent [Fintype ι] [DecidableEq ι] {Ω : Matrix ι ι ℝ}
     {e : ι → ∀ q, TangentSpace J (f q)} (he : θ.IsNormalFamily I f Ω e) (hΩ : IsUnit Ω.det)
-    (q : Q) : LinearIndependent ℝ fun a ↦ e a q := by
-  refine Fintype.linearIndependent_iff.2 fun c hc ↦ ?_
-  have hvec : Matrix.vecMul c Ω = 0 := funext fun b ↦ by
-    have h := congrArg (fun v ↦ SmoothForm.bilinFormAt θ (f q) v (e b q)) hc
-    simpa only [map_sum, map_smul, LinearMap.sum_apply, LinearMap.smul_apply,
-      SmoothForm.bilinFormAt_apply, he.eval₂_eq, smul_eq_mul, map_zero, LinearMap.zero_apply,
-      Matrix.vecMul, dotProduct, Pi.zero_apply] using h
-  exact congrFun (Matrix.eq_zero_of_vecMul_eq_zero hΩ.ne_zero hvec)
+    (q : Q) : LinearIndependent ℝ fun a ↦ e a q :=
+  -- `Ω` is the Gram matrix of the vectors `e a q` for the bilinear form of `θ` at `f q`.
+  (SmoothForm.bilinFormAt θ (f q)).linearIndependent_of_det_mem_nonZeroDivisors
+    (fun a b ↦ (SmoothForm.bilinFormAt_apply _ _ _ _).trans (he.eval₂_eq a b q))
+    hΩ.mem_nonZeroDivisors
 
 /-- **Restriction of a symplectic normal family.** If `e` is a symplectic normal family of a smooth
 map `f`, then `e ∘ g` is one of `f ∘ g`, for every smooth map `g`. -/
@@ -113,9 +110,8 @@ theorem IsNormalFamily.comp {Ω : Matrix ι ι ℝ} {e : ι → ∀ q, TangentSp
     θ.IsNormalFamily I' (f ∘ g) Ω fun a q ↦ e a (g q) where
   contMDiff a := (he.contMDiff a).comp hg
   eval₂_mfderiv a q u := by
-    have h := mfderiv_comp_apply q (hf (g q)) (hg.mdifferentiableAt (by simp)) u
-    exact (congrArg (fun w ↦ θ.eval₂ (f (g q)) w (e a (g q))) h).trans
-      (he.eval₂_mfderiv a (g q) _)
+    rw [mfderiv_comp_apply q (hf (g q)) (hg.mdifferentiableAt (by simp)) u]
+    exact he.eval₂_mfderiv a (g q) _
   eval₂_eq a b q := he.eval₂_eq a b (g q)
 
 end TauCeti.SmoothTwoForm

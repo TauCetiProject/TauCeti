@@ -363,11 +363,11 @@ theorem mdifferentiable_proj_comp (hu : MDifferentiable 𝓘(ℂ) 𝓘(ℂ, ℂ 
 
 omit [T2Space X] in
 /-- A nonconstant holomorphic map from a compact connected Riemann surface to the flat line has a
-projection to the torus which is constant near no point: otherwise the projection is constant,
-the fibre coordinate of `u` over a fixed lift of its value is a holomorphic function on the compact
-surface `X`, hence constant, and so is `u`. -/
+projection to the torus which is constant near no point. -/
 theorem not_eventuallyConst_proj_comp (hu : MDifferentiable 𝓘(ℂ) 𝓘(ℂ, ℂ × ℂ) u)
     (hne : ∃ x x', u x ≠ u x') (x₁ : X) : ¬EventuallyConst (fun x ↦ proj (u x)) (𝓝 x₁) := by
+  -- Otherwise the projection is constant, the fibre coordinate of `u` over a fixed lift of its
+  -- value is a holomorphic function on the compact surface `X`, hence constant, and so is `u`.
   intro hx₁
   have hconst : ∀ x', proj (u x') = proj (u x₁) := RiemannSurface.apply_eq_of_eventuallyConst
     (mdifferentiable_proj_comp hu) hx₁

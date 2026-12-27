@@ -100,13 +100,13 @@ theorem IsNondegenerate.integralTopForm_volumeForm_pos [CompactSpace M] [Nonempt
 
 /-- **The symplectic volume is nonzero against every orientation.** On a nonempty compact
 preconnected manifold of positive dimension, the integral of the volume form `σⁿ / n!` of a
-nondegenerate two-form `σ` against any orientation is nonzero: the orientation is the symplectic
-orientation or its opposite. -/
+nondegenerate two-form `σ` against any orientation is nonzero. -/
 theorem IsNondegenerate.integralTopForm_volumeForm_ne_zero [CompactSpace M] [Nonempty M]
     [PreconnectedSpace M] (h : σ.IsNondegenerate) (o : Manifold.Orientation I M (Fin (2 * n))) :
     integralTopForm o (σ.volumeForm n).val ≠ 0 := by
   have hn : finrank ℝ E = 2 * n := by simpa using o.card_eq.symm
   have hpos := h.integralTopForm_volumeForm_pos hn
+  -- The orientation is the symplectic orientation or its opposite.
   rcases o.eq_or_eq_neg (h.volumeOrientation hn) with rfl | rfl
   · exact hpos.ne'
   · rw [integralTopForm_neg]

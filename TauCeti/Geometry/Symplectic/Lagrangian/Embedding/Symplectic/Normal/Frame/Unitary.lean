@@ -112,10 +112,8 @@ theorem exists_isNormalFamily_of_isPseudoholomorphic (f : SmoothEmbedding I I' �
   refine ⟨fun x ↦ (√(s x))⁻¹ • r x, SmoothTwoForm.isNormalFamily_pair_iff.2
     ⟨hv, hJs hv, fun x u ↦ ?_, fun x u ↦ ?_, fun x ↦ ?_⟩⟩
   · rw [SmoothBundleForm.eval₂_smul_right, horth, smul_zero]
-  · refine (congrArg (σ.eval₂ (f x) _) (hJc x)).trans ?_
-    rw [SmoothBundleForm.eval₂_smul_right, horth', smul_zero]
-  · refine (congrArg (σ.eval₂ (f x) _) (hJc x)).trans ?_
-    rw [SmoothBundleForm.eval₂_smul_right, SmoothBundleForm.eval₂_smul_left,
+  · rw [hJc, SmoothBundleForm.eval₂_smul_right, horth', smul_zero]
+  · rw [hJc, SmoothBundleForm.eval₂_smul_right, SmoothBundleForm.eval₂_smul_left,
       smul_smul, ← mul_inv, Real.mul_self_sqrt (hs0 x).le]
     exact inv_mul_cancel₀ (hs0 x).ne'
 

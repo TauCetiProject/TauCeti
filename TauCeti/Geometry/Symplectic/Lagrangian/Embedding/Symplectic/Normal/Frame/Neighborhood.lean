@@ -15,12 +15,13 @@ import TauCeti.Topology.Algebra.Module.FiniteDimension
 /-!
 # Symplectic submanifolds with framed symplectic normal bundle
 
-Let `i : Q → M` be an embedding of a symplectic submanifold in a manifold with a closed
-nondegenerate two-form `θ`, with a symplectic normal frame `e a`, `a ∈ ι`: a symplectic normal
-family (`TauCeti.SmoothTwoForm.IsNormalFamily`) whose number of vectors is the codimension and whose
+Let `i : Q → M` be an embedding in a manifold with a closed nondegenerate two-form `θ`, with a
+symplectic normal frame `e a`, `a ∈ ι`: a symplectic normal family
+(`TauCeti.SmoothTwoForm.IsNormalFamily`) whose number of vectors is the codimension and whose
 matrix of pairings `θ (e a) (e b) = Ω a b` is invertible. The tangent spaces of `Q` and the frame
 then span the ambient tangent spaces along `i`
-(`TauCeti.SmoothTwoForm.IsNormalFamily.exists_eq_mfderiv_add_sum`).
+(`TauCeti.SmoothTwoForm.IsNormalFamily.exists_eq_mfderiv_add_sum`), so `i(Q)` is a symplectic
+submanifold (`TauCeti.SmoothTwoForm.IsNormalFamily.hasSymplecticTangentImages`).
 
 This file proves that a neighbourhood of `i(Q)` is determined by the induced form on `Q` and the
 matrix `Ω`. Let `g : Q → N` be a second map into a manifold of the same dimension with a closed
@@ -51,6 +52,8 @@ normal spaces occurs in the statement.
 
 * `TauCeti.SmoothTwoForm.IsNormalFamily.exists_eq_mfderiv_add_sum`: a symplectic normal frame and
   the tangent spaces of the submanifold span the ambient tangent space.
+* `TauCeti.SmoothTwoForm.IsNormalFamily.hasSymplecticTangentImages`: an embedding with a
+  symplectic normal frame has symplectic tangent images.
 * `TauCeti.SmoothEmbedding.exists_diffeomorph_opens_mfderiv_eq_of_isNormalFamily`: symplectic
   submanifolds with the same induced form and symplectic normal frames with the same pairings have
   symplectomorphic neighbourhoods, by a symplectomorphism matching the frames.
@@ -124,58 +127,54 @@ private theorem frameCoeff_frame (hΩ : IsUnit Ω.det) (he : θ.IsNormalFamily I
   rw [← Matrix.mul_nonsing_inv Ω hΩ, Matrix.mul_apply]
   exact Finset.sum_congr rfl fun c _ ↦ by rw [he.eval₂_eq]
 
-/-- The tangential part of a vector orthogonal to the submanifold vanishes. -/
-private theorem symplecticTangentialPart_eq_zero (hi : hθ.HasSymplecticTangentImages I i)
-    {q : Q} {v : TangentSpace J (i q)}
-    (hv : ∀ u, SmoothBundleForm.eval₂ θ (i q) (mfderiv I J i q u) v = 0) :
-    symplecticTangentialPart θ i q v = 0 := by
-  have hn : (∞ : ℕ∞ω) ≠ 0 := by simp
-  have hmem : v ∈ i.symplecticNormalSpace hθ q hn :=
-    mem_symplecticNormalSpace_iff.2 hv
-  rw [← i.symplecticNormalRepresentative_normalClass_of_mem hi q hn hmem]
-  exact symplecticTangentialPart_symplecticNormalRepresentative i hi q hn _
-
-/-- **Symplectic normal frames span the normal directions.** Let `i` be an embedding with
-symplectic tangent images, and let `e` be a symplectic normal family of `i` whose matrix of pairings
-is invertible and whose size is the codimension. Then every ambient tangent vector at `i q` is
-`di_q u + ∑ a, c a • e a q` for some tangent vector `u` of `Q` and coefficients `c`. -/
+/-- **Symplectic normal frames span the normal directions.** Let `e` be a symplectic normal family
+of an embedding `i` whose matrix of pairings is invertible and whose size is the codimension. Then
+every ambient tangent vector at `i q` is `di_q u + ∑ a, c a • e a q` for some tangent vector `u` of
+`Q` and coefficients `c`. -/
 theorem _root_.TauCeti.SmoothTwoForm.IsNormalFamily.exists_eq_mfderiv_add_sum
-    (he : θ.IsNormalFamily I i Ω e) (hi : hθ.HasSymplecticTangentImages I i) (hΩ : IsUnit Ω.det)
+    (he : θ.IsNormalFamily I i Ω e) (hΩ : IsUnit Ω.det)
     (hdim : finrank ℝ E + Fintype.card ι = finrank ℝ V) (q : Q) (v : TangentSpace J (i q)) :
     ∃ (u : TangentSpace I q) (c : ι → ℝ), v = mfderiv I J i q u + ∑ a, c a • e a q := by
   -- The sum map from `T_q Q × ℝ^ι` is injective between spaces of the same dimension.
   let L : E × (ι → ℝ) →ₗ[ℝ] V :=
     (mfderiv I J i q).toLinearMap.coprod (Fintype.linearCombination ℝ fun a ↦ e a q)
+  -- `LinearMap.coprod_apply` and `Fintype.linearCombination_apply` do not rewrite `L p`, because
+  -- `L` is stated on the model spaces `E` and `V`, while `mfderiv I J i q` acts between the tangent
+  -- spaces `TangentSpace I q` and `TangentSpace J (i q)`, which are these spaces by definition.
   have hL (p : E × (ι → ℝ)) : L p = mfderiv I J i q p.1 + ∑ a, p.2 a • e a q := rfl
   have hinj : Injective L := by
     refine (injective_iff_map_eq_zero L).2 fun ⟨u, c⟩ h ↦ ?_
     rw [hL] at h
-    have hpair (w : TangentSpace J (i q)) :
-        θ.flat (i q) (mfderiv I J i q u) w + ∑ a, c a * θ.flat (i q) (e a q) w = 0 := by
-      have h₀ : θ.flat (i q) (0 : TangentSpace J (i q)) w = 0 := by rw [map_zero, zero_apply]
-      have := (congrArg (fun x ↦ θ.flat (i q) x w) h).trans h₀
-      simpa only [map_add, map_sum, map_smul, add_apply, sum_apply, smul_apply,
-        smul_eq_mul] using this
-    have hu : u = 0 := by
-      refine (injective_iff_map_eq_zero _).1 (i.isImmersion.mfderiv_injective (by simp) q) u ?_
-      refine IsNondegenerate.hasSymplecticTangentImages_iff.1 hi q u fun w ↦ ?_
-      have h₁ := hpair (mfderiv I J i q w)
-      rw [Finset.sum_eq_zero fun a _ ↦ by
-        rw [flat_apply, SmoothBundleForm.eval₂_swap, he.eval₂_mfderiv, neg_zero, mul_zero],
-        add_zero, flat_apply] at h₁
-      exact h₁
-    subst hu
-    have hc : Matrix.vecMul c Ω = 0 := funext fun b ↦ by
-      have h₂ := hpair (e b q)
-      have h₀ : θ.flat (i q) (mfderiv I J i q (0 : TangentSpace I q)) (e b q) = 0 := by
-        rw [map_zero, map_zero, zero_apply]
-      simp only [flat_apply, he.eval₂_eq] at h₀ h₂
-      exact (zero_add _).symm.trans ((congrArg (· + _) h₀.symm).trans h₂)
-    exact Prod.ext rfl (Matrix.eq_zero_of_vecMul_eq_zero hΩ.ne_zero hc)
+    -- Pairing with `e b q` kills `di_q u` and leaves row `b` of `c ᵥ* Ω`, so `c = 0`.
+    have hc : c = 0 := by
+      refine Matrix.eq_zero_of_vecMul_eq_zero hΩ.ne_zero (funext fun b ↦ ?_)
+      have h₀ : θ.flat (i q) (0 : TangentSpace J (i q)) (e b q) = 0 := by
+        rw [map_zero, zero_apply]
+      have h' := (congrArg (fun x ↦ θ.flat (i q) x (e b q)) h).trans h₀
+      simpa only [map_add, map_sum, map_smul, add_apply, sum_apply, smul_apply, flat_apply,
+        he.eval₂_mfderiv b q u, he.eval₂_eq, zero_add, smul_eq_mul, Matrix.vecMul, dotProduct,
+        Pi.zero_apply] using h'
+    subst hc
+    simp only [Pi.zero_apply, zero_smul, Finset.sum_const_zero, add_zero] at h
+    exact Prod.ext
+      ((injective_iff_map_eq_zero _).1 (i.isImmersion.mfderiv_injective (by simp) q) u h) rfl
   have hfin : finrank ℝ (E × (ι → ℝ)) = finrank ℝ V := by
     rw [finrank_prod, finrank_fintype_fun_eq_card, hdim]
   obtain ⟨p, hp⟩ := (LinearMap.injective_iff_surjective_of_finrank_eq_finrank hfin).1 hinj v
-  exact ⟨p.1, p.2, hp.symm⟩
+  exact ⟨p.1, p.2, (hp.symm.trans (hL p))⟩
+
+/-- **Submanifolds with a symplectic normal frame are symplectic.** Let `θ` be nondegenerate, and
+let `e` be a symplectic normal family of an embedding `i` whose matrix of pairings is invertible and
+whose size is the codimension. Then `i` has symplectic tangent images. -/
+theorem _root_.TauCeti.SmoothTwoForm.IsNormalFamily.hasSymplecticTangentImages
+    (he : θ.IsNormalFamily I i Ω e) (hθ : θ.IsNondegenerate) (hΩ : IsUnit Ω.det)
+    (hdim : finrank ℝ E + Fintype.card ι = finrank ℝ V) : hθ.HasSymplecticTangentImages I i := by
+  refine IsNondegenerate.hasSymplecticTangentImages_iff.2 fun q u hu ↦
+    isNondegenerate_iff_separatingLeft.1 hθ (i q) _ fun v ↦ ?_
+  -- `di_q u` pairs to zero with the tangent spaces of `Q` and with the frame, which span.
+  obtain ⟨w, c, rfl⟩ := he.exists_eq_mfderiv_add_sum hΩ hdim q v
+  simp only [← flat_apply, map_add, map_sum, map_smul]
+  simp only [flat_apply, hu, he.eval₂_mfderiv, smul_zero, Finset.sum_const_zero, add_zero]
 
 section Extension
 
@@ -189,11 +188,11 @@ private theorem frameExtension_mfderiv (q : Q) (u : TangentSpace I q) :
   rw [frameExtension_apply, symplecticTangentialPart_mfderiv i hi q (by simp),
     Finset.sum_eq_zero fun a _ ↦ by rw [frameCoeff_mfderiv he, zero_smul], add_zero]
 
-omit [FiniteDimensional ℝ F] [IsManifold K ∞ N] in
-include hi hΩ he in
+omit [FiniteDimensional ℝ E] [FiniteDimensional ℝ V] [FiniteDimensional ℝ F] [IsManifold K ∞ N] in
+include hΩ he in
 private theorem frameExtension_frame (q : Q) (a : ι) :
     frameExtension θ Ω e e' q (e a q) = e' a q := by
-  rw [frameExtension_apply, symplecticTangentialPart_eq_zero hi (he.eval₂_mfderiv a q), map_zero,
+  rw [frameExtension_apply, i.symplecticTangentialPart_eq_zero (he.eval₂_mfderiv a q), map_zero,
     zero_add]
   simp [frameCoeff_frame hΩ he, Matrix.one_apply]
 
@@ -217,10 +216,10 @@ private theorem eval₂_frameExtension (hdim : finrank ℝ E + Fintype.card ι =
     rw [SmoothBundleForm.eval₂_swap, horth', neg_zero]
   have hΩ₁ := he.eval₂_eq
   have hΩ₂ := he'.eval₂_eq
-  obtain ⟨u, c, rfl⟩ := he.exists_eq_mfderiv_add_sum hi hΩ hdim q v
-  obtain ⟨u', c', rfl⟩ := he.exists_eq_mfderiv_add_sum hi hΩ hdim q w
+  obtain ⟨u, c, rfl⟩ := he.exists_eq_mfderiv_add_sum hΩ hdim q v
+  obtain ⟨u', c', rfl⟩ := he.exists_eq_mfderiv_add_sum hΩ hdim q w
   simp only [map_add, map_sum, map_smul, frameExtension_mfderiv hi he,
-    frameExtension_frame hi hΩ he]
+    frameExtension_frame hΩ he]
   simp only [← flat_apply] at hgσ horth horth' horth₂ horth₂' hΩ₁ hΩ₂ ⊢
   simp only [map_add, map_sum, map_smul, add_apply, sum_apply, smul_apply, smul_eq_mul, hgσ,
     horth, horth', horth₂, horth₂', hΩ₁, hΩ₂]
@@ -269,8 +268,8 @@ private theorem contMDiff_frameExtension [IsManifold I ∞ Q] (hg : ContMDiff I 
 end Extension
 
 /-- **Symplectic neighbourhoods of submanifolds with framed normal bundle.** Let `i : Q → M` be an
-embedding of a symplectic submanifold for a closed nondegenerate form `θ`, with a symplectic normal
-frame `e` whose matrix of pairings `Ω` is invertible and whose size is the codimension. Let
+embedding into a manifold with a closed nondegenerate form `θ`, with a symplectic normal frame `e`
+whose matrix of pairings `Ω` is invertible and whose size is the codimension. Let
 `g : Q → N` be a smooth map inducing the topology of `Q` into a manifold of the same dimension with
 a closed form `σ`, with `g^* σ = i^* θ`, and with a symplectic normal frame `e'` with the same
 matrix `Ω`. Then there is a diffeomorphism `φ` between open neighbourhoods of `i(Q)` and `g(Q)` with
@@ -278,8 +277,8 @@ matrix `Ω`. Then there is a diffeomorphism `φ` between open neighbourhoods of 
 to the frame `e'`. -/
 theorem exists_diffeomorph_opens_mfderiv_eq_of_isNormalFamily [I.Boundaryless] [J.Boundaryless]
     [K.Boundaryless] [IsManifold I ∞ Q] [T2Space M] [SecondCountableTopology M] [T2Space N]
-    [SecondCountableTopology N] (hθc : θ.IsClosed) (hi : hθ.HasSymplecticTangentImages I i)
-    (hσ : σ.IsClosed) (hg : ContMDiff I K ∞ g) (hgi : Topology.IsInducing g)
+    [SecondCountableTopology N] (hθc : θ.IsClosed) (hθ : θ.IsNondegenerate) (hσ : σ.IsClosed)
+    (hg : ContMDiff I K ∞ g) (hgi : Topology.IsInducing g)
     (hgσ : SmoothForm.mpullback g hg σ = SmoothForm.mpullback i i.contMDiff θ)
     (hΩ : IsUnit Ω.det) (he : θ.IsNormalFamily I i Ω e) (he' : σ.IsNormalFamily I g Ω e')
     (hdim : finrank ℝ E + Fintype.card ι = finrank ℝ V) (hdim' : finrank ℝ F = finrank ℝ V) :
@@ -290,6 +289,7 @@ theorem exists_diffeomorph_opens_mfderiv_eq_of_isNormalFamily [I.Boundaryless] [
       SmoothForm.mpullback φ φ.contMDiff
           (SmoothForm.mpullback (Subtype.val : U₁ → N) contMDiff_subtypeVal σ) =
         SmoothForm.mpullback (Subtype.val : U₀ → M) contMDiff_subtypeVal θ := by
+  have hi := he.hasSymplecticTangentImages hθ hΩ hdim
   have hAσ := eval₂_frameExtension hi hΩ he he' hdim fun q u w ↦ by
     simpa only [SmoothForm.eval₂_mpullback] using
       congrArg (fun φ ↦ SmoothBundleForm.eval₂ φ q u w) hgσ
@@ -302,6 +302,6 @@ theorem exists_diffeomorph_opens_mfderiv_eq_of_isNormalFamily [I.Boundaryless] [
   refine ⟨U₀, U₁, φ, fun q ↦ ?_, hpull⟩
   obtain ⟨h, hφq, hdφ⟩ := hφ q
   exact ⟨h, hφq, fun u ↦ (hdφ _).trans (frameExtension_mfderiv hi he q u),
-    fun a ↦ (hdφ _).trans (frameExtension_frame hi hΩ he q a)⟩
+    fun a ↦ (hdφ _).trans (frameExtension_frame hΩ he q a)⟩
 
 end TauCeti.SmoothEmbedding

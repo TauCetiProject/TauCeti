@@ -142,6 +142,9 @@ private theorem exists_diffeomorph_mpullback_eq_neg :
     exact A.toContinuousLinearEquiv.fderiv
   rw [SmoothForm.eval₂_mpullback, hd]
   rw [SmoothBundleForm.eval₂_neg]
+  -- `constSmooth_apply` cannot be used with `rw` on the left side: there `A` acts between the
+  -- tangent spaces at `z` and `A z`, which are `ℂ` only by definition, so the arguments do not
+  -- match the pattern syntactically. The two evaluations are therefore chained with `trans`.
   exact (stdComplexSymplecticForm.constSmooth_apply ..).trans ((hA u v).trans
     (congrArg Neg.neg (stdComplexSymplecticForm.constSmooth_apply z u v).symm))
 

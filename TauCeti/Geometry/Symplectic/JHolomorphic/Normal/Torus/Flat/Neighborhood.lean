@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Module.ZLattice.Covolume
 public import TauCeti.Geometry.Symplectic.JHolomorphic.Normal.FlatLine.Frame
 public import TauCeti.Geometry.Symplectic.JHolomorphic.Normal.Torus.Label
 public import TauCeti.Geometry.Manifold.DifferentialForm.Integration.TopForm
+public import TauCeti.Geometry.Symplectic.Manifold.Nijenhuis
 public import TauCeti.Geometry.Symplectic.Manifold.SymplecticMap
 import TauCeti.Algebra.Module.ZLattice.Scaling
 import TauCeti.Analysis.Complex.Circle.Torsion
@@ -18,6 +19,7 @@ import TauCeti.Geometry.Symplectic.Lagrangian.Embedding.Symplectic.Normal.Frame.
 import TauCeti.Geometry.Symplectic.Manifold.AlmostComplex.Pushforward
 import TauCeti.Geometry.Symplectic.Manifold.LiouvilleMeasure.Integral
 import TauCeti.Geometry.Symplectic.Manifold.NeighborhoodGerm
+import TauCeti.Geometry.Symplectic.Manifold.Nijenhuis.Pullback
 import TauCeti.Geometry.Symplectic.Manifold.Torus.Area
 
 /-!
@@ -44,7 +46,8 @@ section which is symplectic and pseudoholomorphic.
 * **Installation of the complex structure**
   (`TauCeti.NormallyFramedTorus.exists_compatible_isFlatTube`). The complex structure of the model
   is pushed forward to a smaller neighbourhood of `C` and extended by `J` to a `σ`-compatible almost
-  complex structure on `X` which is unchanged outside a prescribed neighbourhood of `C`.
+  complex structure on `X` which is unchanged outside a prescribed neighbourhood of `C`. It is
+  integrable on the tube (`TauCeti.IsFlatTube.nijenhuis_eq_zero`).
 * **Uniqueness of the core** (`TauCeti.IsFlatTube.range_eq_of_isPseudoholomorphic`). If `ψ` has
   infinite order, every nonconstant compact curve in the tube is the core. Such characters exist on
   every full lattice, so every square-zero torus has such a tube
@@ -58,6 +61,8 @@ section which is symplectic and pseudoholomorphic.
 
 * `TauCeti.IsFlatTube.restrOpen`: a flat tube restricts to every open neighbourhood of the zero
   section.
+* `TauCeti.IsFlatTube.nijenhuis_eq_zero`: the almost complex structure is integrable on a flat
+  tube.
 * `TauCeti.IsFlatTube.isPseudoholomorphic_comp_zeroSection`: the core of a flat tube is a
   pseudoholomorphic torus.
 * `TauCeti.IsFlatTube.range_eq_of_isPseudoholomorphic`: it is the only compact curve in the tube
@@ -138,6 +143,25 @@ theorem isPseudoholomorphic_comp_zeroSection (h : IsFlatTube σ J Φ) :
     (h.isPseudoholomorphicAt _ (h.range_zeroSection_subset (mem_range_self q))).comp
       (isPseudoholomorphicAt_ofComplexManifold_iff.2
         ((contMDiff_zeroSection ψ ⊤).mdifferentiableAt (by simp)))
+
+/-- **The complex structure of a flat tube is integrable.** On the image of a flat tube, `J` has
+vanishing Nijenhuis tensor. -/
+theorem nijenhuis_eq_zero [FiniteDimensional ℝ W] (h : IsFlatTube σ J Φ) {y : X}
+    (hy : y ∈ Φ.target) : J.nijenhuis y = 0 := by
+  have hx := Φ.map_target hy
+  have hd := Φ.isInvertible_mfderiv (by simp) hx
+  -- The tube carries the integrable structure of the flat line to `J` near `Φ⁻¹ y`.
+  have hN := mfderiv_nijenhuis_of_eventually (J₀ := ofComplexManifold (ℂ × ℂ) (FlatLine ψ))
+    ((Φ.contMDiffOn.contMDiffAt (Φ.open_source.mem_nhds hx)).of_le (by simp)) <| by
+      filter_upwards [Φ.open_source.mem_nhds hx] with p hp
+      exact ⟨Φ.isInvertible_mfderiv (by simp) hp,
+        (h.isPseudoholomorphicAt p hp).mfderiv_apply_commute⟩
+  rw [nijenhuis_ofComplexManifold] at hN
+  rw [← Φ.right_inv hy]
+  ext v w
+  obtain ⟨v, rfl⟩ := hd.surjective v
+  obtain ⟨w, rfl⟩ := hd.surjective w
+  simpa using (hN v w).symm
 
 variable {S : Type*} [TopologicalSpace S] [ChartedSpace ℂ S] [IsManifold 𝓘(ℂ) ∞ S]
   [CompactSpace S] [ConnectedSpace S] [T2Space S]
@@ -255,9 +279,7 @@ theorem exists_isSymplecticMapOn_couplingForm (hσ : σ.Compatible J) (hσc : σ
   obtain ⟨e, he⟩ := exists_isNormalFamily_zeroSection ψ
   have : SecondCountableTopology (FlatLine ψ) := ContinuousConstVAdd.secondCountableTopology
   obtain ⟨U₀, U₁, φ, hφ, hpull⟩ := i.exists_diffeomorph_opens_mfderiv_eq_of_isNormalFamily hσc
-    (hσ.hasSymplecticTangentImages_of_isPseudoholomorphic i.contMDiff T.isPseudoholomorphic
-      (i.isImmersion.mfderiv_injective (by simp)))
-    isSymplectic_couplingForm.isClosed hg
+    hσ.isNondegenerate isSymplectic_couplingForm.isClosed hg
     ((isEmbedding_zeroSection ψ).isInducing.comp f.toHomeomorph.isInducing) hgσ (by simp) hv
     (he.comp ((contMDiff_real_zeroSection ψ ∞).mdifferentiable (by simp)) f.contMDiff)
     (by simp [hW]) (by simp [hW])
@@ -279,7 +301,8 @@ theorem exists_isSymplecticMapOn_couplingForm (hσ : σ.Compatible J) (hσc : σ
 /-- **Installing the flat complex structure near a square-zero torus.** In the situation of
 `TauCeti.NormallyFramedTorus.exists_isSymplecticMapOn_couplingForm`, let `V` be an open
 neighbourhood of `T`. Then there is a `σ`-compatible almost complex structure `J'` on `X`, equal to
-`J` outside `V`, for which `T` is the core of a flat tube of holonomy `ψ` contained in `V`. -/
+`J` outside `V`, for which `T` is the core of a flat tube of holonomy `ψ` contained in `V`. In
+particular `J'` is integrable near `T` (`TauCeti.IsFlatTube.nijenhuis_eq_zero`). -/
 theorem exists_compatible_isFlatTube (hσ : σ.Compatible J) (hσc : σ.IsClosed)
     (o : Manifold.Orientation 𝓘(ℝ, ℂ) (ℂ ⧸ T.lattice) (Fin 2))
     (hL : |integralTopForm o (SmoothForm.mpullback T.toSmoothEmbedding
