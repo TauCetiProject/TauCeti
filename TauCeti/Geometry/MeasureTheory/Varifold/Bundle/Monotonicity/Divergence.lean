@@ -75,9 +75,9 @@ variable (h : IsNormalDomain I M x U) (hU : ball 0 R ⊆ U)
 
 include h hU hK in
 /-- On a normal ball of radius `R` about `x` on which the radial sectional curvatures are at most
-`κ`, and below the radius `π / √κ` when `κ > 0`, the tangential divergence of `∇r²` along every
-`k`-plane is at least `k min(2, 2 r c(r))`, where `r` is the distance from `x` and `c` is the model
-cotangent `TauCeti.curvatureCotangent κ`. -/
+`κ`, away from the centre and below the radius `π / √κ` when `κ > 0`, the tangential divergence of
+`∇r²` along every `k`-plane is at least `k min(2, 2 r c(r))`, where `r` is the distance from `x` and
+`c` is the model cotangent `TauCeti.curvatureCotangent κ`. -/
 theorem mul_min_le_tangentialDivergence_mgradient_toReal_edist_sq {p : G k}
     (hp : proj p ∈ eball x (ENNReal.ofReal R)) (hne : proj p ≠ x)
     (hmodel : 0 < κ → (edist x (proj p)).toReal < π / √κ) :
@@ -89,8 +89,9 @@ theorem mul_min_le_tangentialDivergence_mgradient_toReal_edist_sq {p : G k}
 
 include h hU hK in
 /-- **The divergence of the radial field along a `k`-plane.** On a normal ball about `x` on which
-the radial sectional curvatures are at most `κ ≥ 0`, and below the radius `π / √κ` when `κ > 0`,
-`div_S (r ∇r) ≥ k √κ r cot(√κ r)` for every `k`-plane `S`, stated for `∇r² = 2 r ∇r`. -/
+the radial sectional curvatures are at most `κ ≥ 0`, away from the centre and below the radius
+`π / √κ` when `κ > 0`, `div_S (r ∇r) ≥ k √κ r cot(√κ r)` for every `k`-plane `S`, stated for
+`∇r² = 2 r ∇r`. -/
 theorem mul_curvatureCotangent_le_tangentialDivergence_mgradient_toReal_edist_sq (hκ : 0 ≤ κ)
     {p : G k} (hp : proj p ∈ eball x (ENNReal.ofReal R)) (hne : proj p ≠ x)
     (hmodel : 0 < κ → (edist x (proj p)).toReal < π / √κ) :

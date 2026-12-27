@@ -33,7 +33,7 @@ ball lies in it.
 * `TauCeti.Manifold.IsNormalDomain.norm_mgradient_toReal_edist_sq`: `|∇r²| = 2 r` on the ball.
 * `TauCeti.Manifold.hessian_toReal_edist_sq_self`: the Hessian of `r²` at `p` is `2 g_p`.
 * `TauCeti.Manifold.IsNormalDomain.min_mul_norm_sq_le_hessian_toReal_edist_sq`: the Hessian
-  comparison for `r²` under an upper bound on the radial sectional curvatures.
+  comparison for `r²` away from `p`, under an upper bound on the radial sectional curvatures.
 
 ## References
 
@@ -109,10 +109,11 @@ theorem norm_mgradient_toReal_edist_sq (h : IsNormalDomain I M p U) (hU : Metric
   simp only [dist_eballTopOpens] at this
   exact this
 
-/-- **Hessian comparison for the squared distance.** On a normal ball about `p` on which the radial
-sectional curvatures are at most `κ`, and below the radius `π / √κ` when `κ > 0`, the Hessian of the
-squared distance `r²` from `p` is at least `min(2, 2 r c(r))` times the metric, where `c` is the
-model cotangent `TauCeti.curvatureCotangent κ`. -/
+/-- **Hessian comparison for the squared distance.** Let the radial sectional curvatures on a normal
+ball about `p` be at most `κ`. At every point `q ≠ p` of the ball, below the radius `π / √κ` when
+`κ > 0`, the Hessian of the squared distance `r²` from `p` is at least `min(2, 2 r c(r))` times the
+metric, where `c` is the model cotangent `TauCeti.curvatureCotangent κ`. For the Hessian at `p` see
+`TauCeti.Manifold.hessian_toReal_edist_sq_self`. -/
 theorem min_mul_norm_sq_le_hessian_toReal_edist_sq (h : IsNormalDomain I M p U)
     (hU : Metric.ball 0 R ⊆ U)
     (hK : ∀ q ∈ eball p (ENNReal.ofReal R), q ≠ p → ∀ a : TangentSpace I q,
