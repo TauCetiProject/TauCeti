@@ -11,7 +11,7 @@ import Mathlib.LinearAlgebra.Transvection.Basic
 import TauCeti.LinearAlgebra.Determinant.Semilinear
 import TauCeti.LinearAlgebra.Dual.Lemmas
 import TauCeti.LinearAlgebra.LinearMap.Proportional
-import TauCeti.LinearAlgebra.SpecialLinearGroup.Basic
+import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.ToLin
 
 /-!
 # The special linear group among the additive automorphisms
@@ -131,10 +131,7 @@ instance normal_specialLinearInt_subgroupOf :
   (normal_subgroupOf_iff_le_normalizer (specialLinearInt_le_semilinearGroup K V)).2
     (semilinearGroup_le_normalizer_specialLinearInt K V)
 
-end CommRing
-
-variable {K : Type*} [Field K] {V : Type*} [AddCommGroup V] [Module K V]
-
+variable {K V} in
 /-- An additive automorphism `f` commuting with the transvection `x ↦ x + φ x • v` satisfies
 `f (φ x • v) = φ (f x) • v`. -/
 private theorem apply_smul_eq_of_mem_centralizer {f : V ≃ₗ[ℤ] V}
@@ -143,6 +140,10 @@ private theorem apply_smul_eq_of_mem_centralizer {f : V ≃ₗ[ℤ] V}
   have h := mem_centralizer_iff.1 hf (linearToInt K V (LinearEquiv.transvection hφ))
     (linearToInt_mem_specialLinearInt_iff.2 (LinearEquiv.transvection.det_eq_one hφ))
   simpa [LinearMap.transvection.apply] using (LinearEquiv.congr_fun h x).symm
+
+end CommRing
+
+variable {K : Type*} [Field K] {V : Type*} [AddCommGroup V] [Module K V]
 
 /-- An additive automorphism commuting with `SL(V)` sends each vector `v` to a multiple `d • v`, and
 the vectors `c • v` to the same multiples `d • c • v`. -/
