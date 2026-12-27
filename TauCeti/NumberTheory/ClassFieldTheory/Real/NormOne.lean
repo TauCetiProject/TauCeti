@@ -5,19 +5,19 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.FieldTheory.GaloisCohomology.Norm.One
+public import TauCeti.FieldTheory.GaloisCohomology.Norm.Cyclic
 public import TauCeti.NumberTheory.ClassFieldTheory.Brauer.Real
 
 /-!
-# Pure inner twist classes of the real norm-one torus
+# Odd cohomology of the real norm-one torus
 
 In the first split coordinate of the norm-one torus of ℂ/ℝ, complex conjugation acts
 by conjugate inversion. Thus its first Galois cohomology is the degree-one case of
 the odd cohomology of `Complex.conjAe.unitsInvRep`.
 
 The norm quotient identifies this cohomology with the real Brauer group. Under this
-comparison a real unit represents the cyclic algebra for the same unit, so the two
-pure inner twist classes of U(1) are distinguished by sign.
+comparison a real unit represents the cyclic algebra for the same unit, so sign
+distinguishes the two cohomology classes in every odd degree.
 -/
 
 public section
@@ -32,9 +32,7 @@ variable (i : ℕ) (hi : Odd i)
 through the common quotient of real units by complex norms. -/
 def realNormOneBrauerEquiv :
     groupCohomology Complex.conjAe.unitsInvRep i ≃+ Br ℝ :=
-  (Complex.conjAe.unitsInvNormQuotientEquiv conjAe_ne_one i hi).symm.trans
-    ((cyclicNormQuotientEquiv ((Subgroup.eq_top_iff' _).mp zpowers_conjAe_eq_top)).trans
-      realBrEquivRelative.symm)
+  (Complex.conjAe.unitsInvH2Equiv conjAe_ne_one i hi).trans realBrEquivRelative.symm
 
 /-- The comparison preserves the real unit representing a class. -/
 @[simp]
@@ -43,9 +41,7 @@ theorem realNormOneBrauerEquiv_unitsInvClass (a : ℝˣ) :
       realClass (Additive.ofMul a) := by
   apply realBrEquivRelative.injective
   rw [realBrEquivRelative_realClass, realNormOneBrauerEquiv,
-    ← Complex.conjAe.unitsInvNormQuotientEquiv_mk conjAe_ne_one i hi a,
-    AddEquiv.trans_apply, AddEquiv.symm_apply_apply, AddEquiv.trans_apply,
-    AddEquiv.apply_symm_apply, cyclicNormQuotientEquiv_mk]
+    AddEquiv.trans_apply, AddEquiv.apply_symm_apply, AlgEquiv.unitsInvH2Equiv_unitsInvClass]
 
 /-- The sign classification of odd cohomology, in particular of H¹(ℝ, U(1)). -/
 def realNormOneSignEquiv :
