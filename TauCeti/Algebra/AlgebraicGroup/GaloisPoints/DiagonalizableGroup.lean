@@ -113,15 +113,18 @@ instance subsingleton_nonabelianH1_monoidAlgebra [IsGalois k L] (M : Type*) [Com
   -- The resulting units are the values on the basis of one character `χ`.
   let χ : M →* Lˣ :=
     MonoidHom.toAdditive.symm (b.constr ℤ fun i ↦ Additive.ofMul (x i)).toAddMonoidHom
-  have hχ i : χ (b i).toMul = x i := congrArg Additive.toMul (b.constr_basis ℤ _ i)
+  have hχ i : χ (b i).toMul = x i := by
+    simp only [χ, MonoidHom.toAdditive_symm_apply_apply, LinearMap.toAddMonoidHom_coe,
+      ofMul_toMul, Module.Basis.constr_basis, toMul_ofMul]
+  have hext {χ ψ : M →* Lˣ} (h : ∀ i, χ (b i).toMul = ψ (b i).toMul) : χ = ψ := by
+    apply MonoidHom.toAdditive.injective
+    apply AddMonoidHom.toIntLinearMap_injective
+    apply b.ext
+    intro i
+    simp [h]
   refine NonabelianH1.mk_eq_one_iff.2 ⟨(characterEquiv k M L).symm χ, fun σ ↦
-    (characterEquiv k M L).injective <| MonoidHom.toAdditive.injective <|
-      AddMonoidHom.toIntLinearMap_injective <| b.ext fun i ↦ congrArg Additive.ofMul ?_⟩
-  -- `h` is the goal, written with the characters instead of the additive maps made from them.
-  have h : characterEquiv k M L (f σ) (b i).toMul = characterEquiv k M L
-      (((characterEquiv k M L).symm χ)⁻¹ * σ • (characterEquiv k M L).symm χ) (b i).toMul := by
-    simpa [hχ, div_eq_inv_mul] using (hx i σ).symm
-  exact h
+    (characterEquiv k M L).injective <| hext fun i ↦ ?_⟩
+  simpa [hχ, div_eq_inv_mul] using (hx i σ).symm
 
 end Cohomology
 
