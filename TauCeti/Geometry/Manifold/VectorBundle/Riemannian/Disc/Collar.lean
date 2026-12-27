@@ -169,7 +169,7 @@ variable (r) in
 private def puncturedDiscBundle : Opens Dr :=
   ⟨{q | q.val.snd ≠ 0}, by
     simpa only [preimage, mem_zeroSectionCompl] using
-      (isOpen_zeroSectionCompl F V).preimage continuous_subtypeVal⟩
+      (isOpen_zeroSectionCompl ℝ F V).preimage continuous_subtypeVal⟩
 
 local notation "Pr" => puncturedDiscBundle (F := F) (V := V) r
 
