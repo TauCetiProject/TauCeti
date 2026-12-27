@@ -129,4 +129,11 @@ def homologyOneEquivQuotient :
       Submodule.Quotient.mk n := by
   rw [homologyOneEquivQuotient, LinearMap.equivOfSurjectiveOfKerEq_apply, Submodule.mkQ_apply]
 
+/-- The quotient coordinate of a cycle is its projection to the closed summand,
+reduced modulo the equation ideal. -/
+@[simp] theorem homologyOneEquivQuotient_classOne (x : LinearMap.ker ψ) :
+    homologyOneEquivQuotient φ ψ e he hex (classOne ψ x) =
+      Submodule.Quotient.mk (e.symm x.val).2 := by
+  rw [classOne_eq_closedClass φ ψ e he hex, homologyOneEquivQuotient_closedClass]
+
 end TauCeti.koszulComplex

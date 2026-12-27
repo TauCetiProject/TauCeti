@@ -158,11 +158,9 @@ basis vector, also when the algebra is noncommutative. -/
 theorem quotientEquiv_symm_single_mk (b : Basis ι R A) (J : Ideal R) (i : ι) (r : R) :
     (b.quotientEquiv J).symm (Finsupp.single i (Ideal.Quotient.mk J r)) =
       Ideal.Quotient.mk _ (r • b i) := by
-  classical
-  apply (b.quotientEquiv J).injective
-  ext j
-  rw [LinearEquiv.apply_symm_apply, quotientEquiv_mk]
-  by_cases h : i = j <;> simp [h]
+  rw [quotientEquiv, LinearEquiv.symm_trans_apply, LinearEquiv.symm_symm,
+    quotSMulEquiv_symm_single_mk, Submodule.quotEquivOfEqRestrictScalars_mk,
+    Ideal.Quotient.mk_eq_mk]
 
 /-- Reduction along an inclusion of scalar ideals reduces each coordinate by the scalar
 quotient map. -/

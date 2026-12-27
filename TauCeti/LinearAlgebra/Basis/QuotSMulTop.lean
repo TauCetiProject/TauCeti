@@ -11,6 +11,7 @@ public import Mathlib.LinearAlgebra.TensorProduct.Quotient
 public import TauCeti.RingTheory.QuotSMulTop
 import Mathlib.LinearAlgebra.LinearIndependent.Lemmas
 import TauCeti.LinearAlgebra.Submodule.Quotient
+import TauCeti.LinearAlgebra.TensorProduct.Basis
 
 /-!
 # Reducing modules with a basis modulo an ideal
@@ -56,11 +57,9 @@ basis vector modulo the ideal. -/
 theorem quotSMulEquiv_symm_single_mk (b : Basis ι R N) (J : Ideal R) (i : ι) (r : R) :
     (b.quotSMulEquiv J).symm (Finsupp.single i (Ideal.Quotient.mk J r)) =
       Submodule.Quotient.mk (r • b i) := by
-  classical
-  apply (b.quotSMulEquiv J).injective
-  ext j
-  rw [LinearEquiv.apply_symm_apply, quotSMulEquiv_mk]
-  by_cases h : i = j <;> simp [h]
+  change TensorProduct.quotTensorEquivQuotSMul N J
+    ((b.baseChange (R ⧸ J)).repr.symm (Finsupp.single i (Ideal.Quotient.mk J r))) = _
+  rw [baseChange_repr_symm_single, TensorProduct.quotTensorEquivQuotSMul_mk_tmul]
 
 /-- The quotient map for an inclusion of ideals reduces each coordinate by the
 corresponding scalar quotient map. -/

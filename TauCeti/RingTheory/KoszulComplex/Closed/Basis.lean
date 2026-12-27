@@ -91,12 +91,11 @@ theorem homologyOneBasisOfSplit_repr_classOne (x : LinearMap.ker ψ) (i : ι) :
 @[simp] theorem homologyOneBasisOfSplit_apply (i : ι) :
     letI := (isTorsionBySet_homology_one_range_of_split φ ψ e he).module
     homologyOneBasisOfSplit φ ψ e he b hex i = closedClass φ ψ e he (b i) := by
-  classical
   let _ := (isTorsionBySet_homology_one_range_of_split φ ψ e he).module
-  apply (homologyOneBasisOfSplit φ ψ e he b hex).repr.injective
-  rw [Module.Basis.repr_self]
-  ext j
-  rw [homologyOneBasisOfSplit_repr_closedClass, b.repr_self]
-  by_cases h : i = j <;> simp [h]
+  rw [homologyOneBasisOfSplit, Module.Basis.coe_ofRepr]
+  change (homologyOneEquivQuotient φ ψ e he hex).symm
+    ((b.quotSMulEquiv (LinearMap.range φ)).symm (Finsupp.single i 1)) = _
+  rw [LinearEquiv.symm_apply_eq, homologyOneEquivQuotient_closedClass]
+  simpa only [map_one, one_smul] using b.quotSMulEquiv_symm_single_mk (LinearMap.range φ) i 1
 
 end TauCeti.koszulComplex
