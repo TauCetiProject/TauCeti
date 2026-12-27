@@ -8,7 +8,6 @@ module
 public import TauCeti.Analysis.Matrix.EnergyNorm
 public import TauCeti.LinearAlgebra.Matrix.Arnoldi
 public import TauCeti.LinearAlgebra.Matrix.Eigenvalue.ImplicitQ
-public import TauCeti.LinearAlgebra.Matrix.Eigenvalue.KrylovMatrix
 
 /-!
 # Arnoldi and unitary Hessenberg reductions

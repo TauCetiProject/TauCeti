@@ -110,9 +110,9 @@ coordinate vector has nonzero determinant. -/
 theorem IsUpperHessenberg.isUnreducedHessenberg_iff_det_krylovMatrix_ne_zero
     {H : Matrix (Fin (n + 1)) (Fin (n + 1)) R} (hH : H.IsUpperHessenberg) :
     H.IsUnreducedHessenberg ↔ (krylovMatrix H (Pi.single 0 1)).det ≠ 0 := by
-  rw [det_of_isUpperTriangular hH.isUpperTriangular_krylovMatrix]
-  simp only [hH.krylovMatrix_apply_self, Finset.prod_ne_zero_iff, Finset.mem_univ,
-    Finset.mem_filter, true_and, forall_true_left]
+  rw [hH.isUpperTriangular_krylovMatrix.det_ne_zero_iff]
+  simp only [Matrix.diag_apply, hH.krylovMatrix_apply_self, Finset.prod_ne_zero_iff,
+    Finset.mem_filter, Finset.mem_univ, true_and]
   constructor
   · intro h j i hij
     exact (isUnreducedHessenberg_fin_iff.mp h).2 _ _
