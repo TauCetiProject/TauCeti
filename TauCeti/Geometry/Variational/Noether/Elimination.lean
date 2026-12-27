@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Variational.Noether.Triangular
 import Mathlib.Algebra.Order.Pi
 import Mathlib.Algebra.Order.Sub.Prod
+import TauCeti.LinearAlgebra.Pi
 
 /-!
 # Elimination over a coefficient ring
@@ -95,11 +96,11 @@ theorem IsProlongation.map_normalForm (h : IsProlongation d hd c E f C v)
       multiIndexDeriv d hd J (transpose t d c E a) := by
   have hk (K : ι → ℕ) (hK : K ∈ Iic J) : ∑ i, K i < q :=
     lt_of_le_of_lt (sum_le_sum fun i _ ↦ mem_Iic.mp hK i) hJ
-  rw [normalForm_dependent, map_add, map_neg, h.equation, raiseIndex_val,
-    multiIndexDeriv_add_single, mul_apply_eq_comp, Derivation.coeFn_coe, transpose_apply,
-    map_add, map_neg, correction_apply]
+  rw [normalForm_dependent, transpose_apply, correction_apply]
+  simp only [map_add, map_neg, h.equation, raiseIndex_val, multiIndexDeriv_add_single,
+    mul_apply_eq_comp, Derivation.coeFn_coe]
   congr 1
-  simp only [map_add, map_sum, map_nsmul, map_mul, multiIndexDeriv_mul]
+  simp only [map_sum, map_nsmul, map_mul, multiIndexDeriv_mul]
   refine congrArg₂ (· + ·) ?_ ?_
   · refine sum_congr rfl fun i _ ↦ sum_congr rfl fun b _ ↦ sum_congr rfl fun K hK ↦ ?_
     have hr : ∑ j, (K + Pi.single i 1 : ι → ℕ) j ≤ q := by
@@ -133,20 +134,31 @@ variable [Fintype γ] [Fintype δ] (q : ℕ) (C : CoefficientIndex ι q → Coef
 open scoped Classical in
 /-- Group the transformed coordinates into independent equations and identities. -/
 def adapted : (Slot ι γ δ q → S) ≃ₗ[S] (Kept t γ δ q → S) × (Removed t γ δ q → S) :=
-  (normalForm t q C).trans ((LinearEquiv.funCongrLeft S S (Equiv.sumCompl (Independent t))).trans
-    (LinearEquiv.sumArrowLequivProdArrow _ _ S S))
+  (normalForm t q C).trans (LinearEquiv.piEquivPiSubtypeProd S (Independent t) (fun _ ↦ S))
 
 @[simp] theorem adapted_fst (v : Slot ι γ δ q → S) (i : Kept t γ δ q) :
-    (adapted t q C v).1 i = v i.val :=
-  normalForm_independent t q C v i.val i.property
+    (adapted t q C v).1 i = v i.val := by
+  simp [adapted, i.property]
 
-theorem adapted_snd (v : Slot ι γ δ q → S) (j : Removed t γ δ q) :
-    (adapted t q C v).2 j = normalForm t q C v j.val :=
-  (rfl)
+@[simp] theorem adapted_snd (v : Slot ι γ δ q → S) (j : Removed t γ δ q) :
+    (adapted t q C v).2 j = normalForm t q C v j.val := by
+  simp [adapted]
 
 /-- Extend independent data by zero relations and undo the change of basis. -/
 def reconstruct : (Kept t γ δ q → S) →ₗ[S] (Slot ι γ δ q → S) :=
   (adapted t q C).symm.toLinearMap.comp (LinearMap.inl S _ _)
+
+open scoped Classical in
+/-- Reconstruct by solving the unitriangular system on the zero extension of the
+retained data. The formula for `elimination_symm_apply` bounds the sum in each row. -/
+theorem reconstruct_eq_elimination_symm (u : Kept t γ δ q → S) :
+    reconstruct t q C u =
+      (elimination t q C).symm (fun s ↦ if h : Independent t s then u ⟨s, h⟩ else 0) := by
+  rw [reconstruct, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearMap.inl_apply,
+    adapted, LinearEquiv.symm_trans_apply, normalForm_symm_eq]
+  apply congrArg (elimination t q C).symm
+  funext s
+  by_cases h : Independent t s <;> simp [h]
 
 /-- Every independent column has a unique extension satisfying the prolonged relations. -/
 theorem reconstruct_eq_iff (u : Kept t γ δ q → S) (v : Slot ι γ δ q → S) :

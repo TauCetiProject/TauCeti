@@ -36,12 +36,6 @@ section
 
 variable [CommSemiring S]
 
-private theorem sum_sub_single_lt (I : ↥(multiIndicesLE ι q)) (h : I.val t ≠ 0) :
-    ∑ i, (I.val - Pi.single t 1 : ι → ℕ) i < q := by
-  obtain ⟨I, hi⟩ := I
-  obtain ⟨J, rfl⟩ := Pi.exists_eq_add_single_one (Nat.pos_of_ne_zero h)
-  simpa [sum_add_distrib] using mem_multiIndicesLE.mp hi
-
 /-- One substitution into a dependent slot, with zero on the independent slots. -/
 def step : Module.End S (Slot ι γ δ q → S) :=
   LinearMap.pi fun s ↦ Sum.elim (fun a ↦
@@ -49,7 +43,7 @@ def step : Module.End S (Slot ι γ δ q → S) :=
       correction q C a ⟨s.2.val - Pi.single t 1, sum_sub_single_lt t q s.2 h⟩)
     (fun _ ↦ 0) s.1
 
-theorem step_independent (v : Slot ι γ δ q → S) (s : Slot ι γ δ q) (hs : Independent t s) :
+@[simp] theorem step_independent (v : Slot ι γ δ q → S) (s : Slot ι γ δ q) (hs : Independent t s) :
     step t q C v s = 0 := by
   obtain ⟨a | b, I⟩ := s
   · simp [step, (independent_inl t a I).mp hs]
@@ -142,7 +136,7 @@ def normalForm : (Slot ι γ δ q → S) ≃ₗ[S] (Slot ι γ δ q → S) :=
   (elimination t q C).trans (LinearEquiv.piCongrRight fun s ↦
     if Independent t s then LinearEquiv.refl S S else LinearEquiv.neg S)
 
-theorem normalForm_independent (v : Slot ι γ δ q → S) (s : Slot ι γ δ q)
+@[simp] theorem normalForm_independent (v : Slot ι γ δ q → S) (s : Slot ι γ δ q)
     (hs : Independent t s) : normalForm t q C v s = v s := by
   simp [normalForm, hs, elimination_apply, step_independent t q C v s hs]
 
@@ -152,5 +146,24 @@ theorem normalForm_dependent (v : Slot ι γ δ q → S) (a : γ) (J : ι → �
     normalForm t q C v (.inl a, raiseIndex t J hJ) =
       -v (.inl a, raiseIndex t J hJ) + correction q C a ⟨J, hJ⟩ v := by
   simp [normalForm, elimination_apply, step_dependent, sub_eq_add_neg, add_comm]
+
+open scoped Classical in
+/-- Undo the signs on dependent rows before solving the unitriangular system. -/
+theorem normalForm_symm_eq (w : Slot ι γ δ q → S) :
+    (normalForm t q C).symm w =
+      (elimination t q C).symm (fun s ↦ if Independent t s then w s else -w s) := by
+  rw [normalForm, LinearEquiv.symm_trans_apply, LinearEquiv.piCongrRight_symm]
+  apply congrArg (elimination t q C).symm
+  funext s
+  by_cases h : Independent t s <;> simp [h]
+
+open scoped Classical in
+/-- After changing the signs, only powers up to the order of the requested row
+contribute to the inverse. -/
+theorem normalForm_symm_apply (w : Slot ι γ δ q → S) (s : Slot ι γ δ q) :
+    (normalForm t q C).symm w s =
+      ∑ k ∈ range ((∑ i, s.2.val i) + 1),
+        (step t q C ^ k) (fun u ↦ if Independent t u then w u else -w u) s := by
+  rw [normalForm_symm_eq, elimination_symm_apply]
 
 end TauCeti.Noether

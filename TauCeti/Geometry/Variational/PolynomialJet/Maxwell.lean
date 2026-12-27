@@ -144,6 +144,11 @@ def fieldStrengthAlgebra (R ι β : Type*) [CommRing R] : Subalgebra R (Polynomi
   Algebra.adjoin R (Set.range (fun i ↦ X (.inl i)) ∪
     Set.range (fun j : ι × ι ↦ fieldStrength j.1 j.2))
 
+theorem fieldStrengthAlgebra_def :
+    fieldStrengthAlgebra R ι β = Algebra.adjoin R (Set.range (fun i ↦ X (.inl i)) ∪
+      Set.range (fun j : ι × ι ↦ fieldStrength j.1 j.2)) :=
+  (rfl)
+
 theorem X_base_mem_fieldStrengthAlgebra (i : ι) :
     X (.inl i) ∈ fieldStrengthAlgebra R ι β :=
   Algebra.subset_adjoin (.inl ⟨i, rfl⟩)

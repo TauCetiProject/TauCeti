@@ -119,7 +119,7 @@ theorem multiIndexDeriv_add_single' [DecidableEq ι] (α : ι → ℕ) (i : ι) 
 
 /-- If each derivation raises the filtration index by at most one, a mixed
 derivative raises it by at most the sum of the orders. -/
-theorem multiIndexDeriv_mem (F : ℕ → Subalgebra R A)
+theorem multiIndexDeriv_mem {σ : Type*} [Membership A σ] (F : ℕ → σ)
     (hD : ∀ (i : ι) {k : ℕ} {x : A}, x ∈ F k → d i x ∈ F (k + 1))
     (I : ι → ℕ) {k : ℕ} {x : A} (hx : x ∈ F k) :
     multiIndexDeriv d hd I x ∈ F (k + ∑ i, I i) := by

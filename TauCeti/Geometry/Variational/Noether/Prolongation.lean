@@ -80,6 +80,13 @@ equation cutoff. There are no coefficient entries at cutoff zero. -/
 abbrev CoefficientIndex (ι : Type*) [Fintype ι] (q : ℕ) :=
   {I : ι → ℕ // ∑ i, I i < q}
 
+/-- Enumerate the coefficient labels by filtering the bounded multi-indices. -/
+instance instFintypeCoefficientIndex (ι : Type*) [Fintype ι] [DecidableEq ι] (q : ℕ) :
+    Fintype (CoefficientIndex ι q) :=
+  Fintype.subtype ((multiIndicesLE ι q).filter fun I ↦ ∑ i, I i < q) fun _ ↦ by
+    rw [mem_filter, mem_multiIndicesLE, and_iff_right_iff_imp]
+    exact Nat.le_of_lt
+
 variable {q : ℕ} (t : ι)
 
 /-- Keep all remaining equations and all distinguished equations without a time derivative. -/
@@ -94,14 +101,6 @@ def Independent (s : Slot ι γ δ q) : Prop :=
     Independent t (γ := γ) (.inr b, I) :=
   trivial
 
-/-- Raise a multi-index by one while respecting the finite cutoff. -/
-def raiseIndex (J : ι → ℕ) (h : ∑ i, J i < q) : ↥(multiIndicesLE ι q) :=
-  ⟨J + Pi.single t 1, mem_multiIndicesLE.mpr (by simpa [sum_add_distrib] using h)⟩
-
-@[simp] theorem raiseIndex_val (J : ι → ℕ) (h : ∑ i, J i < q) :
-    (raiseIndex t J h).val = J + Pi.single t 1 :=
-  (rfl)
-
 /-- Each eliminated equation is indexed by one component and a multi-index of order
 strictly below the cutoff. In particular there are no such slots for `q = 0`. -/
 theorem not_independent_iff (s : Slot ι γ δ q) :
@@ -112,8 +111,8 @@ theorem not_independent_iff (s : Slot ι γ δ q) :
     obtain ⟨a | b, I, hI⟩ := s
     · obtain ⟨J, rfl⟩ := Pi.exists_eq_add_single_one
         (Nat.pos_of_ne_zero (mt (independent_inl t a ⟨I, hI⟩ (δ := δ)).mpr hs))
-      refine ⟨a, J, ?_, rfl⟩
-      simpa [sum_add_distrib] using mem_multiIndicesLE.mp hI
+      have hJ : ∑ i, J i < q := by simpa [sum_add_distrib] using mem_multiIndicesLE.mp hI
+      exact ⟨a, J, hJ, Prod.ext rfl (Subtype.ext (raiseIndex_val t J hJ).symm)⟩
     · exact (hs (independent_inr t b _)).elim
   · rintro ⟨a, J, h, rfl⟩
     simp
@@ -131,8 +130,9 @@ def dependentEquiv (γ δ : Type*) (q : ℕ) :
         change (Sum.inl (β := δ) a, raiseIndex t J.val J.property) =
           (Sum.inl b, raiseIndex t K.val K.property) at he
         obtain ⟨hab, hJK⟩ := Prod.mk.inj he
-        exact Prod.ext (Sum.inl.inj hab) (Subtype.ext (add_right_cancel
-          (congrArg Subtype.val hJK)))
+        have hv := congrArg Subtype.val hJK
+        rw [raiseIndex_val, raiseIndex_val] at hv
+        exact Prod.ext (Sum.inl.inj hab) (Subtype.ext (add_right_cancel hv))
       · rintro ⟨s, hs⟩
         obtain ⟨a, J, h, rfl⟩ := (not_independent_iff t s).mp hs
         exact ⟨(a, ⟨J, h⟩), rfl⟩)

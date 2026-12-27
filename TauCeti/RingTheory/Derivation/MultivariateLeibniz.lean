@@ -42,9 +42,9 @@ theorem multiIndexDeriv_mul (d : ι → Derivation R A A)
     refine sum_congr rfl fun β hβ ↦ ?_
     have hsub : γ + Pi.single i 1 - β = γ - β + Pi.single i 1 :=
       (tsub_add_eq_add_tsub (mem_Iic.mp hβ)).symm
-    rw [map_nsmul, Derivation.coeFn_coe, Derivation.leibniz, smul_eq_mul, smul_eq_mul,
-      add_tsub_add_eq_tsub_right,
-      hsub, multiIndexDeriv_add_single', multiIndexDeriv_add_single', mul_apply_eq_comp,
-      mul_apply_eq_comp, mul_comm (multiIndexDeriv d hd β g), Derivation.coeFn_coe]
+    rw [add_tsub_add_eq_tsub_right, hsub]
+    simp only [map_nsmul, Derivation.coeFn_coe, Derivation.leibniz, smul_eq_mul,
+      multiIndexDeriv_add_single', mul_apply_eq_comp]
+    rw [mul_comm (multiIndexDeriv d hd β g)]
 
 end TauCeti

@@ -61,8 +61,7 @@ theorem antifieldEquiv_apply (η : Antifields (Kept t γ δ q) S)
 @[simp] theorem antifieldEquiv_kept (i : Kept t γ δ q) :
     antifieldEquiv t q C (LinearMap.proj i, 0) = LinearMap.proj i.val := by
   ext w
-  rw [antifieldEquiv_apply, LinearMap.zero_apply, add_zero, LinearMap.proj_apply, adapted_fst,
-    LinearMap.proj_apply]
+  simp [antifieldEquiv_apply]
 
 /-- The generator indexed by `(a,J)` is the actual prolonged row, as a linear form on
 arbitrary columns, before imposing the identities. -/
@@ -70,9 +69,7 @@ theorem antifieldEquiv_removed (a : γ) (J : ι → ℕ) (hJ : ∑ i, J i < q) :
     antifieldEquiv t q C (0, LinearMap.proj (dependentEquiv t γ δ q (a, ⟨J, hJ⟩))) =
       -LinearMap.proj (.inl a, raiseIndex t J hJ) + correction q C a ⟨J, hJ⟩ := by
   ext w
-  rw [antifieldEquiv_apply, LinearMap.zero_apply, zero_add, LinearMap.proj_apply,
-    adapted_snd, dependentEquiv_apply, normalForm_dependent, LinearMap.add_apply,
-    LinearMap.neg_apply, LinearMap.proj_apply]
+  simp [antifieldEquiv_apply, dependentEquiv_apply, normalForm_dependent]
 
 variable (v : Slot ι γ δ q → S) (h : ∀ s, ¬Independent t s → normalForm t q C v s = 0)
 
@@ -87,17 +84,14 @@ theorem eval_comp_antifieldEquiv :
     funext fun j ↦ (adapted_snd t q C v j).trans (h _ j.property)
   have hu : (adapted t q C v).1 = fun i ↦ v i.val := funext (adapted_fst t q C v)
   refine LinearMap.ext fun ⟨η, z⟩ ↦ ?_
-  rw [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, Module.Dual.eval_apply,
-    antifieldEquiv_apply, hu, hv, map_zero, LinearMap.coprod_apply, Module.Dual.eval_apply,
-    LinearMap.zero_apply]
+  simp [antifieldEquiv_apply, hu, hv]
 
-include h in
-/-- A transformed relation generator is a cycle in degree one of the equation complex. -/
-theorem koszulDifferential_antifieldEquiv_removed (j : Removed t γ δ q) :
+/-- A transformed relation generator is a cycle whenever its own row vanishes. -/
+theorem koszulDifferential_antifieldEquiv_removed (j : Removed t γ δ q)
+    (hj : normalForm t q C v j.val = 0) :
     koszulDifferential (Module.Dual.eval S _ v) 0
       ((exteriorPower.oneEquiv S _).symm (antifieldEquiv t q C (0, LinearMap.proj j))) = 0 := by
-  rw [koszulDifferential_zero_oneEquiv_symm, Module.Dual.eval_apply, antifieldEquiv_apply,
-    LinearMap.zero_apply, zero_add, LinearMap.proj_apply, adapted_snd, h _ j.property, zero_smul]
+  simp [koszulDifferential_zero_oneEquiv_symm, antifieldEquiv_apply, hj]
 
 /-- The change of generators on the whole graded algebra. -/
 def exteriorSplit :
@@ -133,9 +127,27 @@ theorem exteriorSplit_tmul (a : ExteriorAlgebra S (Antifields (Kept t γ δ q) S
 
 end
 
--- The monoidal comparison in koszulComplex.tensorIso uses modules in the same
--- universe as the coefficient ring. Small index types keep both duals in that universe.
-variable {ι γ δ : Type} {S : Type*} [CommRing S] [Fintype ι] [DecidableEq ι]
+universe u v w z
+
+private theorem tensorIso_mapIso_tmul {R M N P : Type z} [CommRing R]
+    [AddCommGroup M] [Module R M] [AddCommGroup N] [Module R N]
+    [AddCommGroup P] [Module R P] (φ : Module.Dual R M) (ψ : Module.Dual R N)
+    (χ : Module.Dual R P) (e : (M × N) ≃ₗ[R] P) (h : χ ∘ₗ e.toLinearMap = φ.coprod ψ)
+    (p r n : ℕ) (hn : p + r = n) (a : ⋀[R]^p M) (b : ⋀[R]^r N) :
+    (⋀[R]^n P).subtype (((koszulComplex.tensorIso φ ψ ≪≫ koszulComplex.mapIso e h).hom.f n).hom
+      ((ιTensorObj (koszulComplex φ) (koszulComplex ψ) p r n hn).hom (a ⊗ₜ[R] b))) =
+      ExteriorAlgebra.map (e.toLinearMap ∘ₗ LinearMap.inl R _ _) a *
+      ExteriorAlgebra.map (e.toLinearMap ∘ₗ LinearMap.inr R _ _) b := by
+  rw [Iso.trans_hom, HomologicalComplex.comp_f, ModuleCat.hom_comp,
+    LinearMap.comp_apply, koszulComplex.mapIso_hom, koszulComplex.map_f,
+    ← ExteriorAlgebra.map_comp_map, ← ExteriorAlgebra.map_comp_map,
+    AlgHom.comp_apply, AlgHom.comp_apply, ← map_mul]
+  exact (exteriorPower.coe_map _ _).trans (congrArg (ExteriorAlgebra.map _)
+    (koszulComplex.subtype_tensorIso_hom_f_ιTensorObj_tmul _ _ p r n hn a b))
+
+-- The tensor comparison requires both duals to live in the universe of the ring.
+variable {ι : Type u} {γ : Type v} {δ : Type w} {S : Type (max u v w z)}
+  [CommRing S] [Fintype ι] [DecidableEq ι]
   [Fintype γ] [Fintype δ] (t : ι) (q : ℕ) (C : CoefficientIndex ι q → Coefficients ι γ δ S)
   (v : Slot ι γ δ q → S)
 
@@ -153,14 +165,14 @@ isomorphism. The odd factors multiply with the graded tensor product sign. -/
 theorem koszulSplit_tmul (h : ∀ s, ¬Independent t s → normalForm t q C v s = 0)
     (p r n : ℕ) (hn : p + r = n) (a : ⋀[S]^p (Antifields (Kept t γ δ q) S))
     (b : ⋀[S]^r (Antifields (Removed t γ δ q) S)) :
-    (⋀[S]^n (Antifields (Slot ι γ δ q) S)).subtype (((koszulSplit t q C v h).hom.f n).hom
-      ((ιTensorObj (koszulComplex (Module.Dual.eval S _ (fun i : Kept t γ δ q ↦ v i.val)))
-        (koszulComplex (0 : Module.Dual S (Antifields (Removed t γ δ q) S))) p r n hn).hom
-        (a ⊗ₜ[S] b))) =
+    (⋀[S]^n (Antifields (Slot ι γ δ q) S)).subtype
+      (((koszulSplit.{u, v, w, z} t q C v h).hom.f n).hom
+        ((ιTensorObj (koszulComplex (Module.Dual.eval S _ (fun i : Kept t γ δ q ↦ v i.val)))
+          (koszulComplex (0 : Module.Dual S (Antifields (Removed t γ δ q) S))) p r n hn).hom
+          (a ⊗ₜ[S] b))) =
       exteriorSplit t q C ((a : ExteriorAlgebra S _) ᵍ⊗ₜ[S] (b : ExteriorAlgebra S _)) := by
-  rw [koszulSplit, Iso.trans_hom, HomologicalComplex.comp_f, ModuleCat.hom_comp,
-    LinearMap.comp_apply, koszulComplex.mapIso_hom, koszulComplex.map_f]
-  exact (exteriorPower.coe_map _ _).trans (congrArg (ExteriorAlgebra.map _)
-    (koszulComplex.subtype_tensorIso_hom_f_ιTensorObj_tmul _ _ p r n hn a b))
+  rw [exteriorSplit_tmul]
+  exact tensorIso_mapIso_tmul _ _ _ (antifieldEquiv t q C)
+    (eval_comp_antifieldEquiv t q C v h) p r n hn a b
 
 end TauCeti.Noether

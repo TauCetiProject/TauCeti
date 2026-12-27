@@ -166,6 +166,29 @@ def multiIndicesLE (r : ℕ) : Finset (ι → ℕ) :=
   intro hα i
   exact (Finset.single_le_sum (fun l _ ↦ Nat.zero_le (α l)) (mem_univ i)).trans hα
 
+section
+
+variable (t : ι) {q : ℕ}
+
+/-- Raise a multi-index by one while respecting the finite cutoff. -/
+def raiseIndex (J : ι → ℕ) (h : ∑ i, J i < q) : ↥(multiIndicesLE ι q) :=
+  ⟨J + Pi.single t 1, mem_multiIndicesLE.mpr (by
+    simpa [sum_add_distrib, Nat.add_one_le_iff] using h)⟩
+
+@[simp] theorem raiseIndex_val (J : ι → ℕ) (h : ∑ i, J i < q) :
+    (raiseIndex t J h).val = J + Pi.single t 1 :=
+  (rfl)
+
+/-- Lowering a positive component of a bounded multi-index gives order strictly
+below the cutoff. -/
+theorem sum_sub_single_lt (q : ℕ) (I : ↥(multiIndicesLE ι q)) (h : I.val t ≠ 0) :
+    ∑ i, (I.val - Pi.single t 1 : ι → ℕ) i < q := by
+  obtain ⟨I, hi⟩ := I
+  obtain ⟨J, rfl⟩ := Pi.exists_eq_add_single_one (Nat.pos_of_ne_zero h)
+  simpa [sum_add_distrib, Nat.add_one_le_iff] using mem_multiIndicesLE.mp hi
+
+end
+
 /-- The zero multi-index lies in `multiIndicesLE ι r` for every `r`. -/
 theorem zero_mem_multiIndicesLE (r : ℕ) : (0 : ι → ℕ) ∈ multiIndicesLE ι r := by
   simp
