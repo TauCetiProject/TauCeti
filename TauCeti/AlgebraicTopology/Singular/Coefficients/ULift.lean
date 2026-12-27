@@ -47,6 +47,8 @@ multiplication `ULift ℤ ⊗ ULift ℤ ≅ ULift ℤ` (`ModuleCat.uliftTensorSe
 * `TopCat.singularHomologyUliftAddEquiv`: the induced natural additive equivalence with the
   homology of `TauCeti.singularChains (ULift.{u} R)`.
 * `TopCat.isZero_singularHomology_ulift_iff`: vanishing equivalence between the two models.
+* `TopCat.isIso_singularHomologyMap_ulift_iff`: a map induces an isomorphism in one model
+  exactly when it does in the other.
 * `TauCeti.uliftIntHomologyIso`: singular homology with coefficients in `ULift ℤ` is singular
   homology with coefficients in `ℤ`.
 * `TauCeti.tensorHom_uliftIntIso_hom_comp_leftUnitor_hom`: the isomorphism `ULift ℤ ≅ ℤ`
@@ -140,6 +142,19 @@ theorem isZero_singularHomology_ulift_iff (R : Type v) [Ring R] (X : TopCat.{max
     ModuleCat.isZero_iff_subsingleton]
   -- Restriction of scalars leaves the underlying carrier unchanged.
   rfl
+
+/-- A map induces an isomorphism on singular homology with `ULift.{u} R` coefficients over
+`R` if and only if it does over the lifted ring `ULift.{u} R`. -/
+theorem isIso_singularHomologyMap_ulift_iff (R : Type v) [Ring R] {X Y : TopCat.{max v u}}
+    (f : X ⟶ Y) (n : ℕ) :
+    IsIso (((singularHomologyFunctor (ModuleCat.{max v u} R) n).obj
+        (ModuleCat.of R (ULift.{u} R))).map f) ↔
+      IsIso (((singularHomologyFunctor (ModuleCat.{max v u} (ULift.{u} R)) n).obj
+        (ModuleCat.of (ULift.{u} R) (ULift.{u} R))).map f) := by
+  have h := congrArg IsIso (singularHomologyUliftIso_hom_naturality R f n)
+  rw [isIso_comp_right_iff, isIso_comp_left_iff,
+    isIso_iff_of_reflects_iso _ (ModuleCat.restrictScalars _)] at h
+  exact iff_of_eq h
 
 /-- **Additive equivalence between `R`-module homology with `ULift.{u} R` coefficients and
 singular chain homology over `ULift.{u} R`**, obtained by passing to underlying abelian groups in

@@ -21,6 +21,7 @@ import TauCeti.Algebra.Order.GroupWithZero.Pow
 import TauCeti.Analysis.Normed.Group.Pi
 import TauCeti.Analysis.SpecialFunctions.Pow.Real
 import TauCeti.Analysis.SpecificLimits.DoublingGrowth
+import TauCeti.Topology.Order.OrderClosed
 
 /-!
 # The Robba ring and its annular coefficient algebras
@@ -264,6 +265,24 @@ theorem LaurentConvergesAt.of_norm_le {S : Type*} [SeminormedAddGroup S] {ρ : �
   squeeze_zero_norm (a := fun n ↦ ‖‖a n‖ * ρ ^ n‖)
     (fun n ↦ by simpa using mul_le_mul_of_nonneg_right (h n) (abs_nonneg (ρ ^ n)))
     (by simpa using (laurentConvergesAt_iff.1 ha).norm)
+
+/-- **The Gauss norm of a convergent series is attained**: if `∑ aₙ tⁿ` converges on the circle
+`|t| = ρ`, then some weighted coefficient norm `‖aₙ‖ ρⁿ` equals `|a|_ρ`. -/
+theorem LaurentConvergesAt.exists_norm_mul_zpow_eq_laurentGaussNorm {ρ : ℝ} {a : ℤ → R}
+    (ha : LaurentConvergesAt ρ a) : ∃ n, ‖a n‖ * ρ ^ n = laurentGaussNorm ρ a := by
+  obtain ⟨n, hn⟩ := (laurentConvergesAt_iff.1 ha).exists_forall_le_of_le (a := 0) (by simp)
+  exact ⟨n, le_antisymm (le_laurentGaussNorm ha.bddAbove n) (laurentGaussNorm_le hn)⟩
+
+/-- **The Gauss norm detects zero**: at a radius `ρ > 0`, a family whose weighted norms are bounded
+above has Gauss norm `0` exactly when it is zero. -/
+theorem laurentGaussNorm_eq_zero_iff {R : Type*} [NormedAddGroup R] {ρ : ℝ} (hρ : 0 < ρ)
+    {a : ℤ → R} (ha : BddAbove (Set.range fun n ↦ ‖a n‖ * ρ ^ n)) :
+    laurentGaussNorm ρ a = 0 ↔ a = 0 := by
+  refine ⟨fun h ↦ funext fun n ↦ norm_eq_zero.1 <| le_antisymm ?_ (norm_nonneg _), fun h ↦ by
+    simp [h]⟩
+  have hn := le_laurentGaussNorm ha n
+  rw [h] at hn
+  exact nonpos_of_mul_nonpos_left hn (zpow_pos hρ n)
 
 end SeminormedAddGroup
 
