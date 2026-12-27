@@ -37,19 +37,20 @@ isomorphism compares the rational Tate module of `A` with that Hodge structure.
 
 ## Main definitions
 
-* `TauCeti.AlgebraicGeometry.AbelianScheme.torsionPointsEquiv`: the isomorphism `A(ℂ)[n] ≃ Λ / nΛ`.
+* `TauCeti.AlgebraicGeometry.AbelianScheme.torsionPeriodLatticeEquiv`: the isomorphism
+  `A(ℂ)[n] ≃ Λ / nΛ`.
 * `TauCeti.AlgebraicGeometry.AbelianScheme.tateModuleEquiv`: the isomorphism `T_ℓ A ≃ ℤ_ℓ ⊗ Λ`.
 * `TauCeti.AlgebraicGeometry.AbelianScheme.rationalTateModuleEquiv`: the isomorphism
   `ℚ_ℓ ⊗ T_ℓ A ≃ ℚ_ℓ ⊗ Λ`.
 
 ## Main results
 
-* `TauCeti.AlgebraicGeometry.AbelianScheme.pointsEquiv_torsionPointsEquiv_symm_mk`,
+* `TauCeti.AlgebraicGeometry.AbelianScheme.pointsEquiv_torsionPeriodLatticeEquiv_symm_mk`,
   `TauCeti.AlgebraicGeometry.AbelianScheme.coe_proj_tateModuleEquiv_symm_one_tmul`: the
   isomorphisms on elements.
-* `TauCeti.AlgebraicGeometry.AbelianScheme.torsionPointsEquiv_eq_factor`: multiplication by `m` from
-  `A(ℂ)[mn]` to `A(ℂ)[n]` is the reduction `Λ / mnΛ → Λ / nΛ`.
-* `TauCeti.AlgebraicGeometry.AbelianScheme.torsionPointsEquiv_mapHom`,
+* `TauCeti.AlgebraicGeometry.AbelianScheme.torsionPeriodLatticeEquiv_eq_factor`: multiplication by
+  `m` from `A(ℂ)[mn]` to `A(ℂ)[n]` is the reduction `Λ / mnΛ → Λ / nΛ`.
+* `TauCeti.AlgebraicGeometry.AbelianScheme.torsionPeriodLatticeEquiv_eq_map_of_eq_mapHom`,
   `TauCeti.AlgebraicGeometry.AbelianScheme.tateModuleEquiv_tateMap`,
   `TauCeti.AlgebraicGeometry.AbelianScheme.rationalTateModuleEquiv_baseChange_tateMap`: naturality.
 
@@ -79,7 +80,7 @@ variable {m n : ℤ}
 /-- **The torsion of a complex abelian scheme.** For `n ≠ 0`, the group `A(ℂ)[n]` of complex points
 killed by `n` is `Λ / nΛ`, for `Λ` the period lattice: the class of `l` corresponds to
 `exp (l / n)`. -/
-noncomputable def torsionPointsEquiv (hn : n ≠ 0) :
+noncomputable def torsionPeriodLatticeEquiv (hn : n ≠ 0) :
     AddSubgroup.torsionBy (A.toAbelianVariety.Points ℂ) n ≃+ QuotSMulTop n A.periodLattice :=
   ((A.pointsEquiv ℂ).torsionByCongr n).trans
     (A.isUniformization_uniformization.torsionEquiv hn).toAddEquiv
@@ -88,59 +89,59 @@ variable {A}
 
 /-- The torsion isomorphism is that of the chosen uniformisation, on the points of `A` in the form
 `TauCeti.SchemePointTopology.Points`. -/
-private theorem torsionPointsEquiv_apply (hn : n ≠ 0)
+private theorem torsionPeriodLatticeEquiv_apply (hn : n ≠ 0)
     (x : AddSubgroup.torsionBy (A.toAbelianVariety.Points ℂ) n) :
-    A.torsionPointsEquiv hn x = A.isUniformization_uniformization.torsionEquiv hn
+    A.torsionPeriodLatticeEquiv hn x = A.isUniformization_uniformization.torsionEquiv hn
       ((A.pointsEquiv ℂ).torsionByCongr n x) :=
   rfl
 
 /-- If the point `x` killed by `n` is `exp v`, it corresponds to the class of the period `n • v`. -/
-theorem torsionPointsEquiv_eq_mk (hn : n ≠ 0)
+theorem torsionPeriodLatticeEquiv_eq_mk (hn : n ≠ 0)
     (x : AddSubgroup.torsionBy (A.toAbelianVariety.Points ℂ) n)
     {v : Fin (A.relativeDimension (IsLocalRing.closedPoint ℂ)) → ℂ}
     (hv : A.uniformization v = A.pointsEquiv ℂ x) {l : A.periodLattice}
     (hl : (l : Fin (A.relativeDimension (IsLocalRing.closedPoint ℂ)) → ℂ) = n • v) :
-    A.torsionPointsEquiv hn x = Submodule.Quotient.mk l :=
+    A.torsionPeriodLatticeEquiv hn x = Submodule.Quotient.mk l :=
   A.isUniformization_uniformization.torsionEquiv_eq_mk hn _
     (hv.trans (AddEquiv.torsionByCongr_apply_coe _ n x).symm) hl
 
 /-- **The torsion point of a period**: the class of `l ∈ Λ` modulo `n` corresponds to the point
 `exp (l / n)`. -/
 @[simp]
-theorem pointsEquiv_torsionPointsEquiv_symm_mk (hn : n ≠ 0) (l : A.periodLattice) :
-    A.pointsEquiv ℂ ((A.torsionPointsEquiv hn).symm (Submodule.Quotient.mk l) :
+theorem pointsEquiv_torsionPeriodLatticeEquiv_symm_mk (hn : n ≠ 0) (l : A.periodLattice) :
+    A.pointsEquiv ℂ ((A.torsionPeriodLatticeEquiv hn).symm (Submodule.Quotient.mk l) :
         A.toAbelianVariety.Points ℂ) =
       A.uniformization ((n : ℂ)⁻¹ •
         (l : Fin (A.relativeDimension (IsLocalRing.closedPoint ℂ)) → ℂ)) := by
-  rw [torsionPointsEquiv, AddEquiv.symm_trans_apply, AddEquiv.torsionByCongr_symm_apply_coe,
+  rw [torsionPeriodLatticeEquiv, AddEquiv.symm_trans_apply, AddEquiv.torsionByCongr_symm_apply_coe,
     AddEquiv.apply_symm_apply]
   exact A.isUniformization_uniformization.coe_torsionEquiv_symm_mk hn l
 
 /-- **Multiplication on torsion is reduction of periods.** If `x` is killed by `m * n` and
 `y = m • x`, which is killed by `n`, the class of `y` in `Λ / nΛ` is the reduction of the class of
 `x` in `Λ / mnΛ`. -/
-theorem torsionPointsEquiv_eq_factor (hmn : m * n ≠ 0)
+theorem torsionPeriodLatticeEquiv_eq_factor (hmn : m * n ≠ 0)
     (x : AddSubgroup.torsionBy (A.toAbelianVariety.Points ℂ) (m * n))
     (y : AddSubgroup.torsionBy (A.toAbelianVariety.Points ℂ) n)
     (hy : (y : A.toAbelianVariety.Points ℂ) = m • (x : A.toAbelianVariety.Points ℂ)) :
-    A.torsionPointsEquiv (right_ne_zero_of_mul hmn) y =
+    A.torsionPeriodLatticeEquiv (right_ne_zero_of_mul hmn) y =
       Submodule.factor (by rw [mul_smul]; exact Submodule.smul_le_self_of_tower m _)
-        (A.torsionPointsEquiv hmn x) := by
-  rw [torsionPointsEquiv_apply, torsionPointsEquiv_apply]
+        (A.torsionPeriodLatticeEquiv hmn x) := by
+  rw [torsionPeriodLatticeEquiv_apply, torsionPeriodLatticeEquiv_apply]
   refine A.isUniformization_uniformization.torsionEquiv_eq_factor hmn _ _ ?_
   rw [AddEquiv.torsionByCongr_apply_coe, AddEquiv.torsionByCongr_apply_coe, hy, map_zsmul]
 
 /-- **The torsion isomorphism is natural**: if a homomorphism `f` of complex abelian schemes sends
 the `n`-torsion point `x` to `y`, the class of `y` is the image of the class of `x` under the map of
 period lattices of `f`. -/
-theorem torsionPointsEquiv_mapHom (f : A ⟶ B) (hn : n ≠ 0)
+theorem torsionPeriodLatticeEquiv_eq_map_of_eq_mapHom (f : A ⟶ B) (hn : n ≠ 0)
     (x : AddSubgroup.torsionBy (A.toAbelianVariety.Points ℂ) n)
     (y : AddSubgroup.torsionBy (B.toAbelianVariety.Points ℂ) n)
     (hy : (y : B.toAbelianVariety.Points ℂ) =
       AbelianVariety.Points.mapHom ℂ (toAbelianVarietyHom f) x) :
-    B.torsionPointsEquiv hn y =
-      QuotSMulTop.map n (periodLatticeMap f) (A.torsionPointsEquiv hn x) := by
-  rw [periodLatticeMap_def, torsionPointsEquiv_apply, torsionPointsEquiv_apply]
+    B.torsionPeriodLatticeEquiv hn y =
+      QuotSMulTop.map n (periodLatticeMap f) (A.torsionPeriodLatticeEquiv hn x) := by
+  rw [periodLatticeMap_def, torsionPeriodLatticeEquiv_apply, torsionPeriodLatticeEquiv_apply]
   refine Eq.trans (congrArg _ (Subtype.ext ?_))
     (A.isUniformization_uniformization.torsionEquiv_torsionByMap
       B.isUniformization_uniformization (toOverHom f) hn ((A.pointsEquiv ℂ).torsionByCongr n x))

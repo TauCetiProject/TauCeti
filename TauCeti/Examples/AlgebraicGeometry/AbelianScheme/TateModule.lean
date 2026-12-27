@@ -33,7 +33,7 @@ variable (A : TauCeti.AlgebraicGeometry.AbelianScheme (Spec (.of ℂ)))
 example : Subsingleton (AddSubgroup.torsionBy (A.toAbelianVariety.Points ℂ) 1) :=
   have : Subsingleton (QuotSMulTop (1 : ℤ) A.periodLattice) :=
     Submodule.Quotient.subsingleton_iff.2 (one_smul _ _)
-  (A.torsionPointsEquiv one_ne_zero).toEquiv.subsingleton
+  (A.torsionPeriodLatticeEquiv one_ne_zero).toEquiv.subsingleton
 
 /-- Multiplication by `ℓ` from `A(ℂ)[ℓʳ⁺¹]` to `A(ℂ)[ℓʳ]` reduces lattice classes modulo `ℓʳ`. -/
 example {ℓ : ℤ} (hℓ : ℓ ≠ 0) (r : ℕ)
@@ -41,9 +41,11 @@ example {ℓ : ℤ} (hℓ : ℓ ≠ 0) (r : ℕ)
     (y : AddSubgroup.torsionBy (A.toAbelianVariety.Points ℂ) (ℓ ^ r))
     (hy : (y : A.toAbelianVariety.Points ℂ) = ℓ • (x : A.toAbelianVariety.Points ℂ))
     {l : A.periodLattice}
-    (hx : A.torsionPointsEquiv (mul_ne_zero hℓ (pow_ne_zero r hℓ)) x = Submodule.Quotient.mk l) :
-    A.torsionPointsEquiv (pow_ne_zero r hℓ) y = Submodule.Quotient.mk l := by
-  rw [AbelianScheme.torsionPointsEquiv_eq_factor (mul_ne_zero hℓ (pow_ne_zero r hℓ)) x y hy, hx]
+    (hx : A.torsionPeriodLatticeEquiv (mul_ne_zero hℓ (pow_ne_zero r hℓ)) x =
+      Submodule.Quotient.mk l) :
+    A.torsionPeriodLatticeEquiv (pow_ne_zero r hℓ) y = Submodule.Quotient.mk l := by
+  rw [AbelianScheme.torsionPeriodLatticeEquiv_eq_factor (mul_ne_zero hℓ (pow_ne_zero r hℓ)) x y hy,
+    hx]
   exact Submodule.factor_mk _ l
 
 /-- The endomorphism `[2]` of `A` acts on `ℤ_ℓ ⊗ Λ` as multiplication by two. -/

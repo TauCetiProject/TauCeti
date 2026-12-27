@@ -18,8 +18,9 @@ lattice `Λ`. The exact sequence `0 → Λ → V → A(R) → 0` computes the to
 
 * for `m ≠ 0`, the points killed by `m` are `Λ / mΛ`, the class of `l ∈ Λ` corresponding to the
   point `e (l / m)`;
-* for a prime `p`, the `p`-adic Tate module of `A(R)` is `ℤ_[p] ⊗ Λ`, as a `ℤ_[p]`-module, the
-  element `1 ⊗ l` corresponding to the compatible family of the points `e (l / pⁿ)`.
+* if `V` is finite-dimensional, then for a prime `p` the `p`-adic Tate module of `A(R)` is
+  `ℤ_[p] ⊗ Λ`, as a `ℤ_[p]`-module, the element `1 ⊗ l` corresponding to the compatible family of
+  the points `e (l / pⁿ)`.
 
 Multiplication by `m` from the points killed by `m * n` to those killed by `n` is the reduction
 `Λ / mnΛ → Λ / nΛ`. All identifications are natural: a homomorphism `g : A ⟶ B` of uniformised
@@ -32,7 +33,7 @@ group schemes acts on them through the map of lattices
 
 * `TauCeti.SchemePointTopology.IsUniformization.torsionEquiv`: the isomorphism `A(R)[m] ≃ Λ / mΛ`.
 * `TauCeti.SchemePointTopology.IsUniformization.tateModuleEquiv`: the isomorphism
-  `T_p A(R) ≃ ℤ_[p] ⊗ Λ`.
+  `T_p A(R) ≃ ℤ_[p] ⊗ Λ`, for finite-dimensional `V`.
 
 ## Main results
 
@@ -57,11 +58,6 @@ open CategoryTheory AlgebraicGeometry MonObj Function
 open scoped TensorProduct Pointwise
 
 namespace TauCeti.SchemePointTopology.IsUniformization
-
-/-- In `V`, every vector is `m` times its quotient by `m`, for a nonzero integer `m`. -/
-private theorem eq_zsmul_inv_smul {V : Type*} [AddCommGroup V] [Module ℂ V] {m : ℤ} (hm : m ≠ 0)
-    (v : V) : v = m • (m : ℂ)⁻¹ • v := by
-  rw [← Int.cast_smul_eq_zsmul ℂ, smul_inv_smul₀ (Int.cast_ne_zero.2 hm)]
 
 variable {k R : Type} [CommRing k] [CommRing R] [Algebra k R] [Algebra k ℂ] [Algebra R ℂ]
   [IsScalarTower k R ℂ] {A B : Over (Spec (.of k))} [GrpObj A] [GrpObj B]
@@ -104,10 +100,11 @@ theorem coe_torsionEquiv_symm_mk (h : IsUniformization e) {m : ℤ} (hm : m ≠ 
       e ((m : ℂ)⁻¹ • (l : V)) := by
   have hmem : e ((m : ℂ)⁻¹ • (l : V)) ∈
       Submodule.torsionBy ℤ (Additive (Points (R := R) A.hom)) m := by
-    rw [Submodule.mem_torsionBy_iff, ← map_zsmul, ← eq_zsmul_inv_smul hm]
+    rw [Submodule.mem_torsionBy_iff, ← map_zsmul, zsmul_inv_intCast_smul (Int.cast_ne_zero.2 hm)]
     exact l.property
   exact congrArg Subtype.val ((h.torsionEquiv hm).symm_apply_eq.2
-    (h.torsionEquiv_eq_mk hm ⟨_, hmem⟩ rfl (eq_zsmul_inv_smul hm _)).symm)
+    (h.torsionEquiv_eq_mk hm ⟨_, hmem⟩ rfl
+      (zsmul_inv_intCast_smul (Int.cast_ne_zero.2 hm) _).symm).symm)
 
 /-- **Multiplication on torsion is reduction of lattice classes.** If `x` is killed by `m * n` and
 `y = m • x`, which is killed by `n`, the class of `y` in `Λ / nΛ` is the reduction of the class of
@@ -174,9 +171,9 @@ theorem coe_proj_tateModuleEquiv_symm_one_tmul (h : IsUniformization e) (l : e.k
       Additive (Points (R := R) A.hom)) = e (((p : ℂ) ^ n)⁻¹ • (l : V)) := by
   have := h.finite_toIntSubmodule_ker
   refine coe_proj_tateModuleδPadicEquiv_symm_one_tmul p _ _ _ _ l ?_
-  have hpn : ((p ^ n : ℕ) : ℤ) ≠ 0 :=
-    Int.natCast_ne_zero.2 (pow_ne_zero n (Fact.out : p.Prime).ne_zero)
-  simpa using eq_zsmul_inv_smul hpn (l : V)
+  have hpn : (((p ^ n : ℕ) : ℤ) : ℂ) ≠ 0 :=
+    Int.cast_ne_zero.2 (Int.natCast_ne_zero.2 (pow_ne_zero n (Fact.out : p.Prime).ne_zero))
+  simpa using (zsmul_inv_intCast_smul hpn (l : V)).symm
 
 variable [IsCommMonObj B] {V' : Type} [NormedAddCommGroup V'] [NormedSpace ℂ V']
   [FiniteDimensional ℂ V'] {e' : V' →+ Additive (Points (R := R) B.hom)}
