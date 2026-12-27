@@ -407,11 +407,9 @@ theorem isIso_nashModificationLift_of_existsUnique [IsReduced U] {X₁ : Scheme.
       {Q : FiniteLocallyFreeSheaf Z} (q : (pullback g).obj F ⟶ Q.obj) [Epi q]
       (hq : ∀ x, Q.rank x = r) (l : Z ⟶ X₁) (hl : l ≫ p = g) :
       ∃ e : Q.obj ≅ (pullback l).obj Q₁.obj, q ≫ e.hom = (pullbackCongr hl.symm).hom.app F ≫
-        (pullbackComp l p).inv.app F ≫ (pullback l).map q₁ := by
-    have hQ : Scheme.Modules.isFiniteLocallyFree Z ((pullback l).obj Q₁.obj) := by
-      rw [← FiniteLocallyFreeSheaf.pullback_obj_obj]
-      exact ((FiniteLocallyFreeSheaf.pullback l).obj Q₁).property
-    exact (existsUnique_iso_comp_eq_of_dense F r U hF hr g hg q hq (Q' := ⟨_, hQ⟩)
+        (pullbackComp l p).inv.app F ≫ (pullback l).map q₁ :=
+    (existsUnique_iso_comp_eq_of_dense F r U hF hr g hg q hq
+      (Q' := ⟨_, isFiniteLocallyFree_pullback l Q₁.property⟩)
       ((pullbackCongr hl.symm).hom.app F ≫ (pullbackComp l p).inv.app F ≫ (pullback l).map q₁)
       fun x ↦ (FiniteLocallyFreeSheaf.rank_mk_pullback_obj_apply _ _ _ _).trans (hq₁ _)).exists
   let π := nashModificationToBase F r U hF hr
