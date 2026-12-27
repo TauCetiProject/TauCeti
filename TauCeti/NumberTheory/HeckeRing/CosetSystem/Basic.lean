@@ -426,14 +426,12 @@ theorem exists_isCosetSystem_subtype_iff (H K : Subgroup G) (g : G) (ι : Type*)
   constructor
   · rintro ⟨b, hb⟩
     obtain ⟨e, _⟩ := hb.exists_equiv h
-    refine ⟨⟨e⟩, fun x hx ↦ ?_⟩
-    obtain ⟨i, k, hk, rfl⟩ := Set.mem_iUnion.mp (hb.doubleCoset_subset_iUnion hx)
-    exact ⟨b i, (b i).property, k, hk, rfl⟩
+    exact ⟨⟨e⟩, hb.doubleCoset_subset_iUnion.trans
+      (Set.iUnion_subset fun i ↦ Set.smul_set_subset_mul (b i).property)⟩
   · rintro ⟨⟨e⟩, hs⟩
-    choose b hb k hk he using fun i ↦ hs (h.mem_doubleCoset (e i))
-    refine ⟨fun i ↦ ⟨b i, hb i⟩, (isCosetSystem_congr ?_).mpr (h.comp_equiv e)⟩
-    intro i
-    exact (QuotientGroup.mk_mul_of_mem _ (hk i)).symm.trans (congrArg QuotientGroup.mk (he i))
+    rw [← QuotientGroup.preimage_image_mk_eq_mul] at hs
+    choose b hb he using fun i ↦ hs (h.mem_doubleCoset (e i))
+    exact ⟨fun i ↦ ⟨b i, hb i⟩, (isCosetSystem_congr he).mpr (h.comp_equiv e)⟩
 
 /-- In the finite case the relative index gives the size of a system with
 representatives in `s`. No finiteness assumption on the ambient group is needed. -/
