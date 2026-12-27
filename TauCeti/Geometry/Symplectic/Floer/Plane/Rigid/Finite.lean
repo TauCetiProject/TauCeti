@@ -200,7 +200,7 @@ theorem eq_of_mem_floerPlanes_of_forall_hamiltonianAction_notMem
 /-- **Finiteness of rigid Floer planes.** For data as in
 `TauCeti.SymplecticForm.eventually_eq_of_mem_floerPlanes_of_injective`, with `J(z, x)` tamed by `ω`
 for every `z` and every `x ∈ B`, consider the Floer planes in the compact set `B` with energy at
-most `E`, `E ≥ 0`, and action `a` at the end. Suppose that the linearized operator
+most `E` and action `a` at the end. Suppose that the linearized operator
 `D_u : W^{1,2}(ℂ, V) → L²(ℂ, V)` at each of them is injective with closed range, and that there are
 none with an action `b ≠ a` in `[a - E, a]`, which are the possible actions of limits that lose
 energy at the end. Then these planes are finite in number. -/
@@ -218,7 +218,7 @@ theorem finite_floerPlanes_of_injective
       (uncurry fun z x ↦ K (Complex.equivRealProdCLM.symm z) x Complex.I))
     (hJ : ContDiff ℝ (⊤ : ℕ∞)
       (fun p : (ℝ × ℝ) × V ↦ (J p.1 p.2).toLinearMap.toContinuousLinearMap))
-    (hJt : ∀ z, ∀ x ∈ B, ω.Tames (J z x)) (hE₀ : 0 ≤ E)
+    (hJt : ∀ z, ∀ x ∈ B, ω.Tames (J z x))
     (hinj : ∀ u ∈ ω.floerPlanes K J H B E a, Injective
       (ω.floerConformalSobolevOperator univ cylindricalWeight
         (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap)
@@ -238,9 +238,14 @@ theorem finite_floerPlanes_of_injective
   refine finite_image_of_forall_exists_strictMono_eventually_eq fun w hw ↦ ?_
   obtain ⟨φ, hφ, b, hb, v, hv, hconv, hdconv⟩ :=
     exists_subseq_tendstoLocallyUniformly_fderiv_floerPlanes hKH hH hB hJeq hL hnd hKs hKt hJ hJt
-      hE₀ hw
+      (le_max_right E 0) fun n ↦ floerPlanes_max_zero.superset (hw n)
+  rw [floerPlanes_max_zero] at hv
   -- No energy is lost at the end, so the limit is a plane of the same kind.
-  obtain rfl := hbreak b hb ⟨v, hv⟩
+  obtain rfl : b = a := by
+    rcases le_total 0 E with hE₀ | hE₀
+    · exact hbreak b (by rwa [max_eq_left hE₀] at hb) ⟨v, hv⟩
+    · rw [max_eq_right hE₀, sub_zero] at hb
+      exact le_antisymm hb.2 hb.1
   exact ⟨φ, hφ, v, eventually_eq_of_mem_floerPlanes_of_injective hKH hH hB hJet hJeq hL hnd hKs hKt
     hJ hv (hinj v hv) (hclosed v hv) (fun n ↦ hw (φ n)) hconv hdconv⟩
 
@@ -264,7 +269,7 @@ theorem finite_floerPlanes_of_surjective_of_index_eq_zero
       (uncurry fun z x ↦ K (Complex.equivRealProdCLM.symm z) x Complex.I))
     (hJ : ContDiff ℝ (⊤ : ℕ∞)
       (fun p : (ℝ × ℝ) × V ↦ (J p.1 p.2).toLinearMap.toContinuousLinearMap))
-    (hJt : ∀ z, ∀ x ∈ B, ω.Tames (J z x)) (hE₀ : 0 ≤ E)
+    (hJt : ∀ z, ∀ x ∈ B, ω.Tames (J z x))
     (hfin : ∀ u ∈ ω.floerPlanes K J H B E a, FiniteDimensional ℝ
       (ω.floerConformalSobolevOperator univ cylindricalWeight
         (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap)
@@ -286,7 +291,7 @@ theorem finite_floerPlanes_of_surjective_of_index_eq_zero
     (ω.floerPlanes K J H B E a).Finite := by
   have hJet (t : ℝ) (x : V) (hx : x ∈ B) : ω.Tames (Je t x) := by
     simpa only [hJeq (T₀, t) le_rfl] using hJt (realChart positive.cylindricalEndLift (T₀, t)) x hx
-  exact finite_floerPlanes_of_injective hKH hH hB hJeq hL hnd hKs hKt hJ hJt hE₀
+  exact finite_floerPlanes_of_injective hKH hH hB hJeq hL hnd hKs hKt hJ hJt
     (fun u hu ↦ (ContinuousLinearMap.bijective_of_surjective_of_index_eq_zero _ (hfin u hu)
       (hsurj u hu) (hindex u hu)).injective)
     (fun u hu ↦ by rw [(hsurj u hu).range_eq]; exact isClosed_univ)
@@ -301,7 +306,7 @@ nondegenerate. Let `J(z, x)` be smooth almost complex structures, compatible wit
 which beyond the height `T₀` of the end are `J_e(t, x)` in the end lift.
 
 Consider the solutions of the Floer equation of the positive PSS plane of `H` with values in `B`,
-energy at most `E`, `E ≥ 0`, and action `a` at the end. If the linearized operator
+energy at most `E` and action `a` at the end. If the linearized operator
 `D_u : W^{1,2}(ℂ, V) → L²(ℂ, V)` at each of them is onto and of index zero, and no `1`-periodic
 orbit of `H` in `B` has action in `[a - E, a)`, then these planes are finite in number. -/
 theorem finite_floerPlanes_perturbation_positive (hH : Periodic H 1)
@@ -313,7 +318,7 @@ theorem finite_floerPlanes_perturbation_positive (hH : Periodic H 1)
       IsNondegenerateFixedPt 𝓘(ℝ, V) (ω.timeDependentHamiltonianFlow H hL 0 1) (y 0))
     (hJ : ContDiff ℝ (⊤ : ℕ∞)
       (fun p : (ℝ × ℝ) × V ↦ (J p.1 p.2).toLinearMap.toContinuousLinearMap))
-    (hJc : ∀ z, ∀ x ∈ B, ω.Compatible (J z x)) (hE₀ : 0 ≤ E)
+    (hJc : ∀ z, ∀ x ∈ B, ω.Compatible (J z x))
     (hsurj : ∀ u ∈ ω.floerPlanes (positive.perturbation H) J H B E a, Surjective
       (ω.floerConformalSobolevOperator univ cylindricalWeight
         (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap)
@@ -342,7 +347,7 @@ theorem finite_floerPlanes_perturbation_positive (hH : Periodic H 1)
     (fun w x _ hw ↦ positive.perturbation_eq_smul_endAngularForm
       (by simpa using (le_max_right _ _).trans hw) x) hH hB
     (fun ζ hζ ↦ hJeq ζ ((le_max_left _ _).trans hζ)) hL hnd hKs hKt hJ
-    (fun z x hx ↦ (hJc z x hx).tames) hE₀ (fun u hu ↦ ?_) hsurj hindex hgap
+    (fun z x hx ↦ (hJc z x hx).tames) (fun u hu ↦ ?_) hsurj hindex hgap
   -- The linearized operators are Fredholm, since the planes have finite energy.
   exact (ω.isFredholm_floerConformalSobolevOperator_of_finite_energy_positive hH
     (hHs.of_le (hle (n := 4))) hL hB
@@ -365,7 +370,7 @@ which on the part `s ≤ -T₀` of the end are `J_e(t, x)` in the end lift
 `φ⁻(s, t) = exp (-2π (s + i t))` of the negative plane.
 
 Consider the solutions of the Floer equation of the negative PSS plane of `H` with values in `B`,
-energy at most `E`, `E ≥ 0`, and `H`-action `a` at the end, that is, action `-a` for the reversed
+energy at most `E` and `H`-action `a` at the end, that is, action `-a` for the reversed
 Hamiltonian `-H(-t)` (`TauCeti.SymplecticForm.mem_floerPlanes_perturbation_negative`). If the
 linearized operator `D_u : W^{1,2}(ℂ, V) → L²(ℂ, V)` at each of them is onto and of index zero, and
 no `1`-periodic orbit of `H` in `B` has action in `(a, a + E]`, then these planes are finite in
@@ -380,7 +385,7 @@ theorem finite_floerPlanes_perturbation_negative (hH : Periodic H 1)
       IsNondegenerateFixedPt 𝓘(ℝ, V) (ω.timeDependentHamiltonianFlow H hL 0 1) (y 0))
     (hJ : ContDiff ℝ (⊤ : ℕ∞)
       (fun p : (ℝ × ℝ) × V ↦ (J p.1 p.2).toLinearMap.toContinuousLinearMap))
-    (hJc : ∀ z, ∀ x ∈ B, ω.Compatible (J z x)) (hE₀ : 0 ≤ E)
+    (hJc : ∀ z, ∀ x ∈ B, ω.Compatible (J z x))
     (hsurj : ∀ u ∈ ω.floerPlanes (negative.perturbation H) J (fun t x ↦ -H (-t) x) B E (-a),
       Surjective (ω.floerConformalSobolevOperator univ cylindricalWeight
         (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap)
@@ -404,7 +409,7 @@ theorem finite_floerPlanes_perturbation_negative (hH : Periodic H 1)
   have hrev {y : ℝ → V} := ω.hasDerivAt_comp_neg_of_hasDerivAt_hamiltonianVectorField_reverse
     (H := H) (x := y)
   refine finite_floerPlanes_perturbation_positive (T₀ := T₀) (Je := fun t ↦ Je (-t)) hH'
-    hHs.uncurry_neg_comp_neg hB (fun ζ hζ ↦ ?_) hL' (fun y hyper hy hyB ↦ ?_) hJ hJc hE₀ hsurj
+    hHs.uncurry_neg_comp_neg hB (fun ζ hζ ↦ ?_) hL' (fun y hyper hy hyB ↦ ?_) hJ hJc hsurj
     hindex fun y hyper hy hyB hA ↦ ?_
   · -- The end lift of the negative plane is that of the positive plane after `ζ ↦ -ζ`.
     rw [← hJeq (-ζ.1, -ζ.2) (neg_le_neg hζ)]
