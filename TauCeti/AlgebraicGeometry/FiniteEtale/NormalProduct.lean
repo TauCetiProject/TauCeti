@@ -394,7 +394,8 @@ theorem exists_isGalois_forall_exists_isPullback [ConnectedSpace X] [Smooth f] [
   -- a geometric point `x` of `X` and a geometric generic point `c` of `Y`
   obtain ⟨x₀⟩ := ‹ConnectedSpace X›.toNonempty
   let x := X.fromSpecAlgebraicClosure x₀
-  obtain ⟨Ω, _, _, c', _, _, hc'⟩ := Y.exists_forall_exists_comp_eq_genericPointScheme
+  obtain ⟨y₀⟩ : Nonempty Y.genericPointScheme := inferInstance
+  let c' := Y.genericPointScheme.fromSpecAlgebraicClosure y₀
   let c := c' ≫ Y.fromGenericPointScheme
   have : Finite (irreducibleComponents Y) := by
     rw [irreducibleComponents_eq_singleton]
@@ -417,15 +418,13 @@ theorem exists_isGalois_forall_exists_isPullback [ConnectedSpace X] [Smooth f] [
     exact ⟨e.hom.left, Over.w e.hom, congrArg (·.left) he⟩
   -- the lifts of `c` to the generic fibre of `V`, one through every point
   let z := pullback.fst Y.fromGenericPointScheme V.obj.hom
-  choose b hbz hb using hc' z
+  choose b hbz hb using fun i ↦ z.exists_comp_eq_and_apply_eq_of_isAlgClosed (c := c') (x := i)
+    (t := default) (Subsingleton.elim _ _)
   have : Finite ↥(Limits.pullback Y.fromGenericPointScheme V.obj.hom) :=
     Set.finite_univ_iff.mp <| Set.finite_univ.preimage' fun e _ ↦ z.finite_preimage_singleton e
   have hbf (i) : Flat (b i) :=
     MorphismProperty.of_postcomp (W := @Flat) (W' := @Unramified) _ z inferInstance
-      (by rwa [hbz])
-  have hbq (i) : QuasiCompact (b i) := by
-    have : QuasiCompact (b i ≫ z) := by rwa [hbz]
-    exact .of_comp (b i) z
+      (by rw [hbz]; infer_instance)
   have hA : Nonempty (Over.mk x).left := inferInstanceAs (Nonempty (Spec _))
   refine ⟨U, V, hU, fun {S pr₁ pr₂} hS ↦ ?_⟩
   obtain ⟨β, hβ₁, hβ₂, hβ₃, hβ₄⟩ := exists_comp_eq_of_genericFibre h ha T hf' hR hε₂' hε₁

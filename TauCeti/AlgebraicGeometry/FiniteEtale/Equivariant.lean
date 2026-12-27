@@ -245,15 +245,6 @@ section BaseChange
 
 variable {S' : Scheme.{u}} {φ : S ⟶ S} {φ' : S' ⟶ S'} (q : S' ⟶ S) (hq : φ' ≫ q = q ≫ φ)
 
-/-- The square formed by the endomorphism of a base change and `φ'` is cartesian. -/
-private theorem isPullback_map_snd (T : Equivariant φ) :
-    IsPullback (pullback.map T.cover.obj.hom q T.cover.obj.hom q T.act φ' φ T.act_hom.symm hq.symm)
-      (pullback.snd _ _) (pullback.snd _ _) φ' := by
-  refine .of_right (h₁₂ := pullback.fst T.cover.obj.hom q) (v₁₃ := T.cover.obj.hom)
-    (h₂₂ := q) ?_ (pullback.lift_snd _ _ _) (IsPullback.of_hasPullback _ _)
-  rw [pullback.map, pullback.lift_fst, hq]
-  exact (IsPullback.of_hasPullback _ _).paste_horiz T.isPullback
-
 /-- Base changes of morphisms commute with the endomorphisms of base changes. -/
 private theorem map_comp_pullback_map_left {T T' : Equivariant φ} (α : T ⟶ T') :
     pullback.map T.cover.obj.hom q T.cover.obj.hom q T.act φ' φ T.act_hom.symm hq.symm ≫
@@ -273,7 +264,7 @@ noncomputable def baseChange : Equivariant φ ⥤ Equivariant φ' where
   obj T :=
     { cover := (pullback q).obj T.cover
       act := pullback.map T.cover.obj.hom q T.cover.obj.hom q T.act φ' φ T.act_hom.symm hq.symm
-      isPullback := by exact isPullback_map_snd q hq T }
+      isPullback := by exact T.isPullback.flip.pullback_map_snd hq.symm }
   map α :=
     { hom := (pullback q).map α.hom
       comm := by exact map_comp_pullback_map_left q hq α }
