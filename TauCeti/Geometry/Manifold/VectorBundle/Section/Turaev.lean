@@ -42,23 +42,12 @@ without zeros are homologous. -/
 theorem NonvanishingHomotopicOn.homologousOffBall_of_chartedSpace (hE' : finrank ℝ E' = 3)
     (h : NonvanishingHomotopicOn F univ V W) : HomologousOffBall F V W := by
   have : FiniteDimensional ℝ E' := Module.finite_of_finrank_pos (by omega)
-  -- Chart `X` on `ℝ³`, and restrict a coordinate embedding `ℝ³ → X` to the closed unit ball.
-  let e : H ≃ₜ EuclideanSpace ℝ (Fin 3) := I.toHomeomorph.trans
-    (ContinuousLinearEquiv.ofFinrankEq (𝕜 := ℝ) (by simp [hE'])).toHomeomorph
-  let _ : ChartedSpace (EuclideanSpace ℝ (Fin 3)) H :=
-    e.toOpenPartialHomeomorph.singletonChartedSpace rfl
-  let _ : ChartedSpace (EuclideanSpace ℝ (Fin 3)) X := ChartedSpace.comp _ H X
-  obtain ⟨κ, hκ, -⟩ := isOpen_univ.exists_isOpenEmbedding_apply_zero_eq
-    (E := EuclideanSpace ℝ (Fin 3)) (mem_univ (Classical.arbitrary X))
-  have hκ' := isOpen_univ.isOpenEmbedding_subtypeVal.comp hκ
-  refine h.homologousOffBall (hκ'.isEmbedding.comp .subtypeVal) ?_
-  have hball : {x : Metric.closedBall (0 : EuclideanSpace ℝ (Fin 3)) 1 |
-      ‖(x : EuclideanSpace ℝ (Fin 3))‖ < 1} =
-        (↑) ⁻¹' Metric.ball (0 : EuclideanSpace ℝ (Fin 3)) 1 := by
-    ext; simp
-  rw [image_comp, hball, Subtype.image_preimage_coe,
-    inter_eq_right.2 Metric.ball_subset_closedBall]
-  exact hκ'.isOpenMap _ Metric.isOpen_ball
+  let _ : ChartedSpace E' H := I.toHomeomorph.toOpenPartialHomeomorph.singletonChartedSpace rfl
+  let _ : ChartedSpace E' X := ChartedSpace.comp _ H X
+  obtain ⟨φ, hφ, hU, -⟩ := isOpen_univ.exists_isEmbedding_closedBall
+    (ContinuousLinearEquiv.ofFinrankEq (𝕜 := ℝ) (E := EuclideanSpace ℝ (Fin 3)) (F := E')
+      (by simp [hE'])) (mem_univ (Classical.arbitrary X))
+  exact h.homologousOffBall hφ hU
 
 include I in
 /-- On a nonempty three-manifold without boundary, a continuous nowhere vanishing section
