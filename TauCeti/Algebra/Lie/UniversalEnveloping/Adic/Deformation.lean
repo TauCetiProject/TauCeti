@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.Lie.UniversalEnveloping.Adic.Banach
 public import TauCeti.Algebra.Lie.UniversalEnveloping.Adic.Lift
 public import TauCeti.Algebra.Lie.Subalgebra.SMulTop
+public import TauCeti.RingTheory.Valuation.Integers
 
 import TauCeti.Algebra.BigOperators.Finsupp.Pow
 import TauCeti.Order.Filter.Cofinite.Basic
@@ -272,12 +273,6 @@ variable {R : Type*} [CommRing R] {L : Type*} [LieRing L] [LieAlgebra R L] [Modu
 local notation "Φ" f => Algebra.TensorProduct.lTensor (S := K) K
   (Ideal.envelopingAdicMap (Ideal.span (singleton ϖ)) f)
 
-include hR in
-/-- Over the integers of a field, a nonzero scalar is regular on a free module. -/
-private theorem isSMulRegular_of_ne_zero (ha : a ≠ 0) : IsSMulRegular L a :=
-  have : IsDomain R := hR.hom_inj.isDomain (algebraMap R K)
-  smul_right_injective L ha
-
 section Integral
 
 variable [IsAdicComplete (Ideal.span {ϖ}) R]
@@ -289,14 +284,14 @@ theorem lTensor_envelopingAdicMap_incl_smulTop_injective (ha : a ≠ 0) :
     Function.Injective (Φ (smulTop R L a).incl) := by
   obtain ⟨ι, _, ⟨b⟩⟩ := Module.Free.exists_linearOrder_basis R L
   exact b.lTensor_envelopingAdicMap_injective_of_apply_eq_smul
-    (smulTopBasis b (isSMulRegular_of_ne_zero hR ha)) hR hϖ hϖ₁ (coe_smulTopBasis_apply b _)
+    (smulTopBasis b (hR.isSMulRegular_of_ne_zero ha)) hR hϖ hϖ₁ (coe_smulTopBasis_apply b _)
     fun _ => ha
 
 /-- **`Û((a * c) • L)_K` embeds in `Û(c • L)_K`** for all nonzero scalars `a` and `c`. -/
 theorem lTensor_envelopingAdicMap_inclusion_smulTop_mul_injective (ha : a ≠ 0) (hc : c ≠ 0) :
     Function.Injective (Φ (inclusion (smulTop_mul_le (L := L) a c))) := by
   obtain ⟨ι, _, ⟨b⟩⟩ := Module.Free.exists_linearOrder_basis R L
-  have hac := (isSMulRegular_of_ne_zero (L := L) hR ha).mul (isSMulRegular_of_ne_zero hR hc)
+  have hac := (hR.isSMulRegular_of_ne_zero (M := L) ha).mul (hR.isSMulRegular_of_ne_zero hc)
   exact (smulTopBasis b hac.of_mul).lTensor_envelopingAdicMap_injective_of_apply_eq_smul
     (smulTopBasis b hac) hR hϖ hϖ₁ (inclusion_smulTopBasis_mul_smulTopBasis b hac) fun _ => ha
 
@@ -307,7 +302,7 @@ theorem not_surjective_lTensor_envelopingAdicMap_incl_smulTop [Nontrivial L] (ha
   obtain ⟨ι, _, ⟨b⟩⟩ := Module.Free.exists_linearOrder_basis R L
   obtain ⟨i⟩ := b.index_nonempty
   exact b.not_surjective_lTensor_envelopingAdicMap_of_apply_eq_smul
-    (smulTopBasis b (isSMulRegular_of_ne_zero hR ha)) hR hϖ hϖ₁ (a := fun _ => a)
+    (smulTopBasis b (hR.isSMulRegular_of_ne_zero ha)) hR hϖ hϖ₁ (a := fun _ => a)
     (coe_smulTopBasis_apply b _) (i := i) ha₁
 
 end Integral
@@ -323,18 +318,17 @@ theorem denseRange_lTensor_envelopingAdicMap_incl_smulTop (ha : a ≠ 0) :
     DenseRange (Φ (smulTop R L a).incl) := by
   obtain ⟨ι, _, ⟨b⟩⟩ := Module.Free.exists_linearOrder_basis R L
   exact b.denseRange_lTensor_envelopingAdicMap_of_apply_eq_smul
-    (smulTopBasis b (isSMulRegular_of_ne_zero hR ha)) hR hϖ hϖ₁ (coe_smulTopBasis_apply b _)
+    (smulTopBasis b (hR.isSMulRegular_of_ne_zero ha)) hR hϖ hϖ₁ (coe_smulTopBasis_apply b _)
     fun _ => ha
 
 /-- **`Û((a * c) • L)_K` is dense in `Û(c • L)_K`** for all nonzero scalars `a` and `c`, for the
 norm on `Û(c • L)_K` whose unit ball is `Û(c • L)`. -/
 theorem denseRange_lTensor_envelopingAdicMap_inclusion_smulTop_mul (ha : a ≠ 0) (hc : c ≠ 0) :
-    haveI : IsDomain R := hR.hom_inj.isDomain (algebraMap R K)
-    haveI := free_smulTop (smul_right_injective L hc)
+    haveI := free_smulTop (hR.isSMulRegular_of_ne_zero (M := L) hc)
     letI := TauCeti.envelopingAdicBaseChangeNormedRing (smulTop R L c) hR hϖ hϖ₁
     DenseRange (Φ (inclusion (smulTop_mul_le (L := L) a c))) := by
   obtain ⟨ι, _, ⟨b⟩⟩ := Module.Free.exists_linearOrder_basis R L
-  have hac := (isSMulRegular_of_ne_zero (L := L) hR ha).mul (isSMulRegular_of_ne_zero hR hc)
+  have hac := (hR.isSMulRegular_of_ne_zero (M := L) ha).mul (hR.isSMulRegular_of_ne_zero hc)
   have := free_smulTop hac.of_mul
   exact (smulTopBasis b hac.of_mul).denseRange_lTensor_envelopingAdicMap_of_apply_eq_smul
     (smulTopBasis b hac) hR hϖ hϖ₁ (inclusion_smulTopBasis_mul_smulTopBasis b hac) fun _ => ha
