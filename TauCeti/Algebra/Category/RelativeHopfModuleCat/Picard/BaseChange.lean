@@ -30,7 +30,7 @@ the equivariant morphism `Spec A' → Spec A`.
   the identity and composition laws.
 * `TauCeti.EquivariantPic.toPic_baseChange`: it is compatible with the homomorphism of Picard groups
   when the coaction is forgotten.
-* `TauCeti.EquivariantPic.baseChange_ofGroupLike`: it preserves the classes of the twists by
+* `GroupLike.baseChange_ofGroupLike`: it preserves the classes of the twists by
   group-like elements.
 
 ## References
@@ -111,7 +111,7 @@ noncomputable def baseChangeTwistIso :
     (baseChange A A').obj (twist X χ) ≅ twist ((baseChange A A').obj X) χ :=
   -- The coaction on `(baseChange A A').obj (twist X χ)` is `baseTensorCoact`; see
   -- `baseChange_obj_coact`.
-  isoOfCoact (X := (baseChange A A').obj (twist X χ)) (baseChangeTwistEquiv A' X χ)
+  (baseChangeTwistEquiv A' X χ).isoOfCoact (X := (baseChange A A').obj (twist X χ))
     (coact_baseChangeTwistEquiv A' X χ)
 
 /-- The isomorphism `baseChangeTwistIso` on pure tensors. -/
@@ -119,7 +119,7 @@ noncomputable def baseChangeTwistIso :
 theorem baseChangeTwistIso_hom_hom_tmul (a : A') (x : X) :
     (baseChangeTwistIso A' X χ).hom.hom (no_index (a ⊗ₜ[A] twistEquiv X χ x)) =
       twistEquiv ((baseChange A A').obj X) χ (a ⊗ₜ[A] x) :=
-  (isoOfCoact_hom_apply ..).trans (baseChangeTwistEquiv_tmul A' X χ a x)
+  (LinearEquiv.isoOfCoact_hom_apply ..).trans (baseChangeTwistEquiv_tmul A' X χ a x)
 
 end RelativeHopfModuleCat
 
@@ -148,7 +148,8 @@ theorem val_baseChange_eq {L : EquivariantPic R H A} {X : RelativeHopfModuleCat.
 /-- The base change of the class given by `e : X ⊗ Y ≅ 𝟙_` is the class given by the base change
 of `e`. -/
 @[simp]
-theorem baseChange_unitOfTensorIso {X Y : RelativeHopfModuleCat.{w} R H A} (e : X ⊗ Y ≅ 𝟙_ _) :
+theorem _root_.CategoryTheory.Iso.baseChange_unitOfTensorIso {X Y : RelativeHopfModuleCat.{w} R H A}
+    (e : X ⊗ Y ≅ 𝟙_ _) :
     baseChange A A' (Skeleton.unitOfTensorIso e) = Skeleton.unitOfTensorIso
       (Functor.Monoidal.μIso (RelativeHopfModuleCat.baseChange.{w} A A') X Y ≪≫
         (RelativeHopfModuleCat.baseChange.{w} A A').mapIso e ≪≫
@@ -161,7 +162,7 @@ variable (R H A) in
 theorem baseChange_self : baseChange (R := R) (H := H) A A = .id _ := by
   ext1 L
   obtain ⟨X, Y, e, rfl⟩ := Skeleton.exists_unitOfTensorIso_eq L
-  rw [baseChange_unitOfTensorIso, MonoidHom.id_apply,
+  rw [e.baseChange_unitOfTensorIso, MonoidHom.id_apply,
     Skeleton.unitOfTensorIso_eq_unitOfTensorIso_iff]
   exact ⟨(RelativeHopfModuleCat.baseChangeId.{w} A).app X⟩
 
@@ -182,7 +183,8 @@ theorem baseChange_baseChange (L : EquivariantPic R H A) :
   have := IsScalarTower.to₁₂₄ R A A' A''
   have : IsRelativeHopfModule R H A A'' := isRelativeHopfModule_restrictScalars R H A A'' A'
   obtain ⟨X, Y, e, rfl⟩ := Skeleton.exists_unitOfTensorIso_eq L
-  rw [baseChange_unitOfTensorIso, baseChange_unitOfTensorIso, baseChange_unitOfTensorIso,
+  rw [e.baseChange_unitOfTensorIso, Iso.baseChange_unitOfTensorIso,
+    e.baseChange_unitOfTensorIso,
     Skeleton.unitOfTensorIso_eq_unitOfTensorIso_iff]
   exact ⟨(RelativeHopfModuleCat.baseChangeComp.{w} A A' A'').app X⟩
 
@@ -219,9 +221,9 @@ variable [HopfAlgebra R H] [ComoduleAlgebra R H A] [ComoduleAlgebra R H A']
 
 /-- Base change preserves the class of the twist by a group-like element. -/
 @[simp]
-theorem baseChange_ofGroupLike (χ : GroupLike R H) :
+theorem _root_.GroupLike.baseChange_ofGroupLike (χ : GroupLike R H) :
     baseChange A A' (ofGroupLike χ) = ofGroupLike χ := by
-  rw [ofGroupLike_apply, baseChange_unitOfTensorIso, ofGroupLike_apply,
+  rw [ofGroupLike_apply, Iso.baseChange_unitOfTensorIso, ofGroupLike_apply,
     Skeleton.unitOfTensorIso_eq_unitOfTensorIso_iff]
   exact ⟨RelativeHopfModuleCat.baseChangeTwistIso A' (𝟙_ _) χ ≪≫
     RelativeHopfModuleCat.twistMapIso (Functor.Monoidal.εIso _).symm χ⟩

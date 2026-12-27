@@ -30,7 +30,7 @@ reflect isomorphisms.
 * `TauCeti.RelativeHopfModuleCat R H A`: the category of relative Hopf modules.
 * `TauCeti.RelativeHopfModuleCat.ofHom`, `TauCeti.RelativeHopfModuleCat.isoMk`: the morphism of an
   `A`-linear map and the isomorphism of an `A`-linear equivalence that commute with the coactions.
-* `TauCeti.RelativeHopfModuleCat.isoOfCoact`: the variant of `isoMk` for two given objects.
+* `LinearEquiv.isoOfCoact`: the variant of `isoMk` for two given objects.
 * `TauCeti.RelativeHopfModuleCat.isoToLinearEquiv`: the `A`-linear equivalence that underlies an
   isomorphism.
 * `TauCeti.RelativeHopfModuleCat.Hom.toComoduleHom`: the morphism of comodules that underlies a
@@ -271,21 +271,23 @@ theorem isoMk_inv_hom (e : M ≃ₗ[A] N) (he) :
 
 /-- `isoMk` for two objects: the coactions come from the objects and not from instance search on
 the underlying types. -/
-def isoOfCoact {X Y : RelativeHopfModuleCat.{w} R H A} (e : X ≃ₗ[A] Y)
+def _root_.LinearEquiv.isoOfCoact {X Y : RelativeHopfModuleCat.{w} R H A} (e : X ≃ₗ[A] Y)
     (he : ∀ x : X, coact (R := R) (C := H) (e x) =
       (e.toLinearMap.restrictScalars R).rTensor H (coact x)) : X ≅ Y :=
   isoMk e he
 
 /-- The map of `isoOfCoact e he` is `e`. -/
 @[simp]
-theorem isoOfCoact_hom_apply {X Y : RelativeHopfModuleCat.{w} R H A} (e : X ≃ₗ[A] Y) (he)
-    (x : X) : (isoOfCoact (R := R) (H := H) e he).hom.hom x = e x :=
+theorem _root_.LinearEquiv.isoOfCoact_hom_apply {X Y : RelativeHopfModuleCat.{w} R H A}
+    (e : X ≃ₗ[A] Y) (he)
+    (x : X) : (e.isoOfCoact he).hom.hom x = e x :=
   LinearMap.congr_fun (isoMk_hom_hom ..) x
 
 /-- The map of the inverse of `isoOfCoact e he` is the inverse of `e`. -/
 @[simp]
-theorem isoOfCoact_inv_apply {X Y : RelativeHopfModuleCat.{w} R H A} (e : X ≃ₗ[A] Y) (he)
-    (y : Y) : (isoOfCoact (R := R) (H := H) e he).inv.hom y = e.symm y :=
+theorem _root_.LinearEquiv.isoOfCoact_inv_apply {X Y : RelativeHopfModuleCat.{w} R H A}
+    (e : X ≃ₗ[A] Y) (he)
+    (y : Y) : (e.isoOfCoact he).inv.hom y = e.symm y :=
   LinearMap.congr_fun (isoMk_inv_hom ..) y
 
 /-! ### The linear structure -/
