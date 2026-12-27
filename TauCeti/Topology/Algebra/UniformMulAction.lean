@@ -10,6 +10,8 @@ public import Mathlib.Topology.Algebra.GroupCompletion
 public import Mathlib.Topology.Algebra.Module.Basic
 public import Mathlib.Topology.Algebra.UniformRing
 
+import TauCeti.Topology.UniformSpace.Equicontinuity
+
 /-!
 # Scalar actions on completions
 
@@ -40,6 +42,11 @@ algebra automorphism `σ` acting through `AlgEquiv.applyMulSemiringAction`, this
 
 * `UniformSpace.Completion.continuousSMul`: the completion of a topological module is a
   topological module.
+* `UniformSpace.Completion.uniformEquicontinuous_smul`: a uniformly equicontinuous action extends
+  to a uniformly equicontinuous action on the completion.
+* `UniformSpace.Completion.continuousSMul_of_uniformEquicontinuous`: a uniformly equicontinuous
+  action with continuous orbit maps extends to a jointly continuous action on the completion. For
+  instance this applies to a profinite group that keeps a basis of neighbourhoods of zero stable.
 * `UniformSpace.Completion.instMulSemiringAction`: the completion of a topological ring with a
   uniformly continuous action by ring automorphisms carries the extended action by ring
   automorphisms.
@@ -57,6 +64,7 @@ algebra automorphism `σ` acting through `AlgEquiv.applyMulSemiringAction`, this
 public section
 
 open Filter Topology
+open scoped SetRel Uniformity
 
 namespace UniformSpace.Completion
 
@@ -109,6 +117,49 @@ instance continuousSMul [IsTopologicalRing R] : ContinuousSMul R (Completion M) 
     have hmem := hNO (Set.mk_mem_prod haN hm)
     exact hU'U _ ham _ hmem
   · simpa using (continuous_const_smul a).tendsto (0 : Completion M)
+
+/-- If the maps `x ↦ c • x` of `X`, for `c : M`, are uniformly equicontinuous, so are their
+extensions to the completion of `X`. -/
+theorem uniformEquicontinuous_smul {M X : Type*} [UniformSpace X] [SMul M X]
+    (h : UniformEquicontinuous fun c : M ↦ (c • · : X → X)) :
+    UniformEquicontinuous fun c : M ↦ (c • · : Completion X → Completion X) := by
+  have : UniformContinuousConstSMul M X := ⟨h.uniformContinuous⟩
+  refine uniformity_hasBasis_closed.uniformEquicontinuous_iff_right.2 fun W ⟨hW, hWc⟩ ↦ ?_
+  have hW' := h _ (uniformContinuous_coe X hW)
+  rw [← comap_coe_eq_uniformity X] at hW'
+  obtain ⟨U₀, hU₀, hU₀W⟩ := Filter.mem_comap.mp hW'
+  obtain ⟨U, ⟨hU, hUo⟩, hUU₀⟩ := uniformity_hasBasis_open.mem_iff.mp hU₀
+  -- the open entourage `U` is in the closure of its pairs from `X`, which `c` sends into `W`
+  filter_upwards [hU] with p hp c
+  have hd := (denseRange_coe (X := X)).prodMap (denseRange_coe (X := X))
+  refine closure_minimal
+    (s := U ∩ Set.range (Prod.map ((↑) : X → Completion X) ((↑) : X → Completion X)))
+    (t := Prod.map (c • ·) (c • ·) ⁻¹' W) ?_
+    (hWc.preimage ((continuous_const_smul c).prodMap (continuous_const_smul c)))
+    (hd.open_subset_closure_inter hUo hp)
+  rintro _ ⟨hq, ⟨q₁, q₂⟩, rfl⟩
+  have hq' : (q₁, q₂) ∈ Prod.map ((↑) : X → Completion X) ((↑) : X → Completion X) ⁻¹' U₀ :=
+    hUU₀ hq
+  simpa [← coe_smul] using hU₀W hq' c
+
+/-- **A uniformly equicontinuous continuous action stays continuous on the completion.** If
+`c ↦ c • x` is continuous for every `x : X` and the maps `x ↦ c • x`, for `c : M`, are uniformly
+equicontinuous, then `M × X̂ → X̂` is continuous. -/
+theorem continuousSMul_of_uniformEquicontinuous {M X : Type*} [TopologicalSpace M] [UniformSpace X]
+    [SMul M X] (hc : ∀ x : X, Continuous fun c : M ↦ c • x)
+    (h : UniformEquicontinuous fun c : M ↦ (c • · : X → X)) : ContinuousSMul M (Completion X) := by
+  have : UniformContinuousConstSMul M X := ⟨h.uniformContinuous⟩
+  have hF := (uniformEquicontinuous_smul h).equicontinuous
+  -- the orbit maps are continuous on the dense image of `X`, hence everywhere
+  have horb (x : Completion X) : Continuous fun c : M ↦ c • x := by
+    refine continuous_iff_continuousAt.2 fun c₀ ↦ ?_
+    refine isClosed_property (denseRange_coe (X := X))
+      (hF.isClosed_setOfPred_tendsto (l := 𝓝 c₀) (continuous_const_smul c₀)) (fun a ↦ ?_) x
+    simpa only [Function.comp_def, coe_smul] using
+      ((continuous_coe X).comp (hc a)).tendsto c₀
+  refine ⟨continuousOn_univ.1 ?_⟩
+  rw [← Set.univ_prod_univ]
+  exact Equicontinuous.continuousOn_uncurry (hF.comp _) fun x ↦ (horb x).continuousOn
 
 section Ring
 
