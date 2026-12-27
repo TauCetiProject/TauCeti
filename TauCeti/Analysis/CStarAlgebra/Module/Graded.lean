@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Star.Grading.Basic
-public import TauCeti.Analysis.CStarAlgebra.Module.Adjointable.Compact
+public import TauCeti.Analysis.CStarAlgebra.Module.Adjointable.Self
 public import TauCeti.Analysis.CStarAlgebra.Module.Self
 public import TauCeti.Analysis.CStarAlgebra.Module.Unitary
 public import TauCeti.LinearAlgebra.Eigenspace.Separation
@@ -337,6 +337,14 @@ theorem mem_even_self {γ : StarGrading A} {a : A} : a ∈ (self γ).even ↔ a 
 
 theorem mem_odd_self {γ : StarGrading A} {a : A} : a ∈ (self γ).odd ↔ a ∈ γ.odd := by
   simp
+
+/-- The left action of a graded `⋆`-algebra `B` on the right module `A` through a graded
+`⋆`-homomorphism `ψ : B → A` is compatible with the gradings: `γ (ψ(b) a) = ψ(β b) γ(a)`. -/
+theorem self_mulLeftStarHom_comp_apply {B : Type*} [NonUnitalRing B] [StarRing B] [Module ℂ B]
+    {β : StarGrading B} {γ : StarGrading A} {ψ : B →⋆ₙₐ[ℂ] A} (hψ : β.IsGradedHom γ ψ)
+    (b : B) (a : A) : self γ ((AdjointableMap.mulLeftStarHom A).comp ψ b a) =
+      (AdjointableMap.mulLeftStarHom A).comp ψ (β b) (self γ a) := by
+  simp [hψ.map_apply]
 
 end Self
 

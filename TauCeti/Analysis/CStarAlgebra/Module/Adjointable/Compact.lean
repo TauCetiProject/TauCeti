@@ -41,14 +41,13 @@ bimodules.
   operator (`compactOperator_le_iff`) and by finite-sum approximation
   (`mem_compactOperator_iff_forall_exists_sum`).
 * `TauCeti.AdjointableMap.map_mem_compactOperator`: a continuous (semi)linear map sending
-  rank-one operators into `K_A` preserves `K_A`.
+  rank-one operators to module-compact operators preserves module-compactness.
 * `TauCeti.AdjointableMap.comp_mem_compactOperator_left`,
   `TauCeti.AdjointableMap.comp_mem_compactOperator_right`, and
   `TauCeti.AdjointableMap.adjoint_mem_compactOperator_iff`: `K_A` absorbs composition with
   adjointable operators on both sides and is closed under adjoints; conjugation by a module
   unitary preserves it (`TauCeti.CStarModuleUnitary.conjStarAlgEquiv_mem_compactOperator_iff`).
-  In `AdjointableMap A E E` these are `mul_mem_compactOperator_left`,
-  `mul_mem_compactOperator_right` and `star_mem_compactOperator_iff`.
+  In `AdjointableMap A E E` the last is `star_mem_compactOperator_iff`.
 * `TauCeti.AdjointableMap.compactOperatorIdeal A E`: `K_A(E)` as a closed two-sided ideal of
   `AdjointableMap A E E`. For complete `E` it is therefore a nonunital C⋆-algebra, by
   `TwoSidedIdeal.nonUnitalCStarAlgebra` in `TauCeti.Analysis.CStarAlgebra.Ideal`.
@@ -313,15 +312,16 @@ theorem mem_compactOperator_iff_forall_exists_sum {T : AdjointableMap A E F} :
     exact ⟨_, mem_span_rankOne_iff.mpr ⟨n, x, y, rfl⟩, by rwa [dist_eq_norm]⟩
 
 /-- A continuous (semi)linear map between spaces of adjointable operators that sends every
-rank-one operator into `K_A` sends all of `K_A` into `K_A`. -/
-theorem map_mem_compactOperator {E' F' : Type*} [NormedAddCommGroup E'] [NormedSpace ℂ E']
-    [SMul A E'] [CStarModule A E'] [NormedAddCommGroup F'] [NormedSpace ℂ F'] [SMul A F']
-    [CStarModule A F'] {σ : ℂ →+* ℂ}
-    (L : AdjointableMap A E F →ₛₗ[σ] AdjointableMap A E' F') (hL : Continuous L)
-    (h : ∀ (x : F) (y : E), L (rankOne A x y) ∈ compactOperator A E' F')
+rank-one operator to a module-compact operator sends every module-compact operator to one. The
+target modules may lie over a different C⋆-algebra `A'`. -/
+theorem map_mem_compactOperator {A' E' F' : Type*} [NonUnitalCStarAlgebra A'] [PartialOrder A']
+    [StarOrderedRing A'] [NormedAddCommGroup E'] [NormedSpace ℂ E'] [SMul A' E'] [CStarModule A' E']
+    [NormedAddCommGroup F'] [NormedSpace ℂ F'] [SMul A' F'] [CStarModule A' F'] {σ : ℂ →+* ℂ}
+    (L : AdjointableMap A E F →ₛₗ[σ] AdjointableMap A' E' F') (hL : Continuous L)
+    (h : ∀ (x : F) (y : E), L (rankOne A x y) ∈ compactOperator A' E' F')
     {T : AdjointableMap A E F} (hT : T ∈ compactOperator A E F) :
-    L T ∈ compactOperator A E' F' :=
-  (compactOperator_le_iff (p := (compactOperator A E' F').comap L)
+    L T ∈ compactOperator A' E' F' :=
+  (compactOperator_le_iff (p := (compactOperator A' E' F').comap L)
     (isClosed_compactOperator.preimage hL)).mpr h hT
 
 /-- `K_A` absorbs composition on the left: `S T ∈ K_A(E, G)` for `T ∈ K_A(E, F)`. -/
@@ -347,17 +347,6 @@ theorem adjoint_mem_compactOperator {T : AdjointableMap A E F}
 theorem adjoint_mem_compactOperator_iff {T : AdjointableMap A E F} :
     T.adjoint ∈ compactOperator A F E ↔ T ∈ compactOperator A E F :=
   ⟨fun h ↦ adjoint_adjoint T ▸ adjoint_mem_compactOperator h, adjoint_mem_compactOperator⟩
-
-/-- The module-compact operators absorb products with adjointable operators on the left. -/
-theorem mul_mem_compactOperator_left (S : AdjointableMap A E E) {T : AdjointableMap A E E}
-    (hT : T ∈ compactOperator A E E) : S * T ∈ compactOperator A E E :=
-  comp_mem_compactOperator_left S hT
-
-/-- The module-compact operators absorb products with adjointable operators on the right. -/
-theorem mul_mem_compactOperator_right {S : AdjointableMap A E E}
-    (hS : S ∈ compactOperator A E E) (T : AdjointableMap A E E) :
-    S * T ∈ compactOperator A E E :=
-  comp_mem_compactOperator_right hS T
 
 /-- An operator is module-compact if and only if its adjoint is, in the star algebra
 `AdjointableMap A E E`. -/

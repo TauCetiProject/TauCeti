@@ -428,10 +428,6 @@ noncomputable def tmulRight (y : F) : E →L[ℂ] InteriorTensorProduct E φ :=
 @[simp]
 theorem tmulRight_apply (x : E) (y : F) : tmulRight E φ y x = tmul E φ x y := (rfl)
 
-/-- The elementary tensor is continuous in its first variable. -/
-theorem continuous_tmul_left (y : F) : Continuous fun x : E ↦ tmul E φ x y :=
-  (tmulRight E φ y).continuous
-
 /-- Two continuous linear maps out of an iterated interior tensor product `(E ⊗_B M) ⊗_C F` agree
 once they agree on the elementary tensors `x ⊗ m ⊗ y`. -/
 theorem ext_tmul_tmul {C M G : Type*} [NonUnitalCStarAlgebra C] [PartialOrder C]

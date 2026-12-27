@@ -47,7 +47,8 @@ the left. The cycles for `KK(A, B)` live on right Hilbert `B`-modules, which are
   cycle with the self-adjoint operator `(F + F*) / 2`.
 * `TauCeti.KasparovCycle.comap`: restriction along a graded `⋆`-homomorphism into `A`.
 * `TauCeti.KasparovCycle.map` and `TauCeti.KasparovCycle.IsUnitarilyEquivalent`: transport along
-  a module unitary, and unitary equivalence of cycles on possibly different modules.
+  a module unitary, and unitary equivalence of cycles on possibly different modules, with the
+  criterion `TauCeti.KasparovCycle.isUnitarilyEquivalent_of_eqOn` on a determining set of vectors.
 
 ## References
 
@@ -153,9 +154,10 @@ module-compact. -/
 theorem rep_mul_op_mul_self_sub_one_mem (a : A) :
     P.rep a * (P.op * P.op - 1) ∈ compactOperator B E E := by
   have h := sub_mem (sub_mem (P.op_mul_self_sub_one_mul_rep_mem a)
-    (mul_mem_compactOperator_left P.op (P.op_mul_rep_sub_mem a)))
-      (mul_mem_compactOperator_right (P.op_mul_rep_grading_sub_mem a) P.op)
+    (comp_mem_compactOperator_left P.op (P.op_mul_rep_sub_mem a)))
+      (comp_mem_compactOperator_right (P.op_mul_rep_grading_sub_mem a) P.op)
   convert h using 1
+  simp only [← mul_def]
   noncomm_ring
 
 /-! ### Degenerate cycles -/
@@ -269,8 +271,7 @@ def zero [Subsingleton E] : KasparovCycle α β E :=
       map_smul_coeff' _ _ := Subsingleton.elim _ _
       inner_map_map' x y := by simp [Subsingleton.elim x 0] }
     0 0
-    (isCountablyGenerated_iff.2 ⟨∅, Set.countable_empty, fun x ↦ subset_closure <| by
-      rw [Subsingleton.elim x 0]; exact zero_mem _⟩)
+    isCountablyGenerated_of_separableSpace
     (StarGrading.isGradedHom_iff.2 fun _ ↦ Subsingleton.elim _ _) (zero_mem _)
     (fun _ ↦ Subsingleton.elim _ _) (fun _ ↦ Subsingleton.elim _ _)
     (fun _ ↦ Subsingleton.elim _ _)
@@ -302,12 +303,16 @@ def opposite : KasparovCycle α β E where
     exact neg_mem P.op_mem_odd
   op_mul_rep_sub_mem a := by
     convert neg_mem (P.op_mul_rep_sub_mem (α a)) using 1
-    simp [add_comm, sub_eq_add_neg]
+    simp only [NonUnitalStarAlgHom.comp_apply, StarAlgEquiv.toNonUnitalStarAlgHom_apply,
+      StarGrading.coe_toStarAlgEquiv]
+    noncomm_ring
   op_mul_self_sub_one_mul_rep_mem a := by
     simpa using P.op_mul_self_sub_one_mul_rep_mem (α a)
   op_sub_star_mul_rep_mem a := by
     convert neg_mem (P.op_sub_star_mul_rep_mem (α a)) using 1
-    simp [add_comm, sub_eq_add_neg, add_mul]
+    simp only [NonUnitalStarAlgHom.comp_apply, StarAlgEquiv.toNonUnitalStarAlgHom_apply,
+      StarGrading.coe_toStarAlgEquiv, star_neg]
+    noncomm_ring
 
 @[simp] theorem grading_opposite : P.opposite.grading = -P.grading := (rfl)
 
@@ -348,9 +353,10 @@ def perturb (K : AdjointableMap B E E) (hK : K ∈ P.grading.operatorGrading.odd
   op_mul_self_sub_one_mul_rep_mem a := by
     -- `K F φ(a) = K (F φ(a) - φ(α a) F) + K φ(α a) F`, and the other terms end in `K φ(a)`.
     convert add_mem (P.op_mul_self_sub_one_mul_rep_mem a)
-      (add_mem (mul_mem_compactOperator_left (P.op + K) (hKr a))
-        (add_mem (mul_mem_compactOperator_left K (P.op_mul_rep_sub_mem a))
-          (mul_mem_compactOperator_right (hKr (α a)) P.op))) using 1
+      (add_mem (comp_mem_compactOperator_left (P.op + K) (hKr a))
+        (add_mem (comp_mem_compactOperator_left K (P.op_mul_rep_sub_mem a))
+          (comp_mem_compactOperator_right (hKr (α a)) P.op))) using 1
+    simp only [← mul_def]
     noncomm_ring
   op_sub_star_mul_rep_mem a := by
     have h : star K * P.rep a ∈ compactOperator B E E := by
@@ -537,6 +543,27 @@ theorem isUnitarilyEquivalent_iff_intertwining {Q : KasparovCycle α β F} :
   · refine KasparovCycle.ext (CStarModuleGrading.ext fun y ↦ ?_)
       (NonUnitalStarAlgHom.ext fun a ↦ AdjointableMap.ext fun y ↦ ?_)
       (AdjointableMap.ext fun y ↦ ?_) <;> simp [hS, hφ, hF]
+
+variable {P} in
+/-- A module unitary `U` is a unitary equivalence of cycles as soon as it intertwines the gradings,
+the representations and the operators on a set `s` of vectors on which continuous linear maps are
+determined. -/
+theorem isUnitarilyEquivalent_of_eqOn {Q : KasparovCycle α β F} (U : CStarModuleUnitary B E F)
+    {s : Set E} (hs : ∀ f g : E →L[ℂ] F, Set.EqOn f g s → f = g)
+    (hS : ∀ x ∈ s, U (P.grading x) = Q.grading (U x))
+    (hφ : ∀ a, ∀ x ∈ s, U (P.rep a x) = Q.rep a (U x))
+    (hF : ∀ x ∈ s, U (P.op x) = Q.op (U x)) : P.IsUnitarilyEquivalent Q := by
+  -- both sides of each relation are continuous linear maps `E → F`
+  let V : E →L[ℂ] F := U.toAdjointableMap.toContinuousLinearMap
+  let S : E →L[ℂ] E := P.grading.toLinearIsometryEquiv.toContinuousLinearEquiv
+  let S' : F →L[ℂ] F := Q.grading.toLinearIsometryEquiv.toContinuousLinearEquiv
+  refine isUnitarilyEquivalent_iff_intertwining.2 ⟨U, fun x ↦ ?_, fun a x ↦ ?_, fun x ↦ ?_⟩
+  · simpa [V, S, S'] using DFunLike.congr_fun
+      (hs (V.comp S) (S'.comp V) fun x hx ↦ by simpa [V, S, S'] using hS x hx) x
+  · simpa [V] using DFunLike.congr_fun (hs (V.comp (P.rep a).toContinuousLinearMap)
+      ((Q.rep a).toContinuousLinearMap.comp V) fun x hx ↦ by simpa [V] using hφ a x hx) x
+  · simpa [V] using DFunLike.congr_fun (hs (V.comp P.op.toContinuousLinearMap)
+      (Q.op.toContinuousLinearMap.comp V) fun x hx ↦ by simpa [V] using hF x hx) x
 
 /-- A cycle is unitarily equivalent to its transport along any module unitary. -/
 theorem isUnitarilyEquivalent_map (U : CStarModuleUnitary B E F) :

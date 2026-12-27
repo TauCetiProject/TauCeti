@@ -483,6 +483,13 @@ theorem conjStarAlgEquiv_apply_apply (U : CStarModuleUnitary A E F)
     U.conjStarAlgEquiv T y = U (T (U.symm y)) := by
   simp [conjStarAlgEquiv_apply]
 
+/-- If `U T = S U` for a module unitary `U`, then `U T U* = S`. -/
+theorem conjStarAlgEquiv_eq_of_comp_eq (U : CStarModuleUnitary A E F) {T : AdjointableMap A E E}
+    {S : AdjointableMap A F F} (h : U.toAdjointableMap.comp T = S.comp U.toAdjointableMap) :
+    U.conjStarAlgEquiv T = S := by
+  rw [conjStarAlgEquiv_apply, h, AdjointableMap.comp_assoc,
+    toAdjointableMap_comp_symm_toAdjointableMap, AdjointableMap.comp_id]
+
 @[simp]
 theorem conjStarAlgEquiv_symm (U : CStarModuleUnitary A E F) :
     U.conjStarAlgEquiv.symm = U.symm.conjStarAlgEquiv := (rfl)

@@ -24,7 +24,8 @@ Let `E`, `E'` be right Hilbert `B`-modules and `(F, φ)` a Hilbert `A`-module wi
 
 ## Main declarations
 
-* `TauCeti.InteriorTensorProduct.rTensorUnitary`, `TauCeti.InteriorTensorProduct.prodUnitary` and
+* `TauCeti.InteriorTensorProduct.rTensorUnitary`,
+  `TauCeti.InteriorTensorProduct.prodLeftUnitary` and
   `TauCeti.InteriorTensorProduct.compUnitary`, with their values on elementary tensors, their
   inverses and their conjugation action on the operators `T ⊗ 1`.
 
@@ -102,7 +103,7 @@ section Prod
 variable (φ : B →⋆ₙₐ[ℂ] AdjointableMap A F F)
 
 variable (E E') in
-/-- The map underlying `prodUnitary`: `z ↦ ((p₁ ⊗ 1) z, (p₂ ⊗ 1) z)` for the coordinate
+/-- The map underlying `prodLeftUnitary`: `z ↦ ((p₁ ⊗ 1) z, (p₂ ⊗ 1) z)` for the coordinate
 projections `p₁`, `p₂`. -/
 private noncomputable def prodFun : AdjointableMap A (InteriorTensorProduct C⋆ᵐᵒᵈ(Bᵐᵒᵖ, E × E') φ)
     C⋆ᵐᵒᵈ(A, InteriorTensorProduct E φ × InteriorTensorProduct E' φ) :=
@@ -122,7 +123,8 @@ private theorem prodFun_apply (z : InteriorTensorProduct C⋆ᵐᵒᵈ(Bᵐᵒ�
 variable (E E') in
 /-- The distributivity unitary `(E ⊕ E') ⊗_B F ≅ (E ⊗_B F) ⊕ (E' ⊗_B F)`,
 `(x, x') ⊗ y ↦ (x ⊗ y, x' ⊗ y)`. -/
-noncomputable def prodUnitary : CStarModuleUnitary A (InteriorTensorProduct C⋆ᵐᵒᵈ(Bᵐᵒᵖ, E × E') φ)
+noncomputable def prodLeftUnitary : CStarModuleUnitary A
+    (InteriorTensorProduct C⋆ᵐᵒᵈ(Bᵐᵒᵖ, E × E') φ)
     C⋆ᵐᵒᵈ(A, InteriorTensorProduct E φ × InteriorTensorProduct E' φ) :=
   .ofAdjointableMap (prodFun E E' φ)
     (by
@@ -158,36 +160,34 @@ noncomputable def prodUnitary : CStarModuleUnitary A (InteriorTensorProduct C⋆
 
 /-- The coordinates of the distributivity unitary are `p₁ ⊗ 1` and `p₂ ⊗ 1`, for the coordinate
 projections `p₁`, `p₂`. -/
-theorem prodUnitary_apply (z : InteriorTensorProduct C⋆ᵐᵒᵈ(Bᵐᵒᵖ, E × E') φ) :
-    prodUnitary E E' φ z = (equiv A _).symm (rTensor φ (AdjointableMap.inl Bᵐᵒᵖ E E').adjoint z,
-      rTensor φ (AdjointableMap.inr Bᵐᵒᵖ E E').adjoint z) :=
+theorem prodLeftUnitary_apply (z : InteriorTensorProduct C⋆ᵐᵒᵈ(Bᵐᵒᵖ, E × E') φ) :
+    prodLeftUnitary E E' φ z = (equiv A _).symm
+      (rTensor φ (AdjointableMap.inl Bᵐᵒᵖ E E').adjoint z,
+        rTensor φ (AdjointableMap.inr Bᵐᵒᵖ E E').adjoint z) :=
   (CStarModuleUnitary.ofAdjointableMap_apply ..).trans (prodFun_apply φ z)
 
 @[simp]
-theorem prodUnitary_tmul (x : C⋆ᵐᵒᵈ(Bᵐᵒᵖ, E × E')) (y : F) :
-    prodUnitary E E' φ (tmul _ φ x y) = (equiv A _).symm (tmul E φ x.1 y, tmul E' φ x.2 y) := by
-  simp [prodUnitary_apply]
+theorem prodLeftUnitary_tmul (x : C⋆ᵐᵒᵈ(Bᵐᵒᵖ, E × E')) (y : F) :
+    prodLeftUnitary E E' φ (tmul _ φ x y) =
+      (equiv A _).symm (tmul E φ x.1 y, tmul E' φ x.2 y) := by
+  simp [prodLeftUnitary_apply]
 
 /-- The inverse of the distributivity unitary is `(z, z') ↦ (i₁ ⊗ 1) z + (i₂ ⊗ 1) z'`, for the
 coordinate inclusions `i₁`, `i₂`. -/
-theorem symm_prodUnitary_apply
+theorem symm_prodLeftUnitary_apply
     (z : C⋆ᵐᵒᵈ(A, InteriorTensorProduct E φ × InteriorTensorProduct E' φ)) :
-    (prodUnitary E E' φ).symm z = rTensor φ (AdjointableMap.inl Bᵐᵒᵖ E E') z.1 +
+    (prodLeftUnitary E E' φ).symm z = rTensor φ (AdjointableMap.inl Bᵐᵒᵖ E E') z.1 +
       rTensor φ (AdjointableMap.inr Bᵐᵒᵖ E E') z.2 := by
-  simp [prodUnitary, adjoint_prodFun]
+  simp [prodLeftUnitary, adjoint_prodFun]
 
 /-- Conjugation by the distributivity unitary carries `(T ⊕ T') ⊗ 1` to `(T ⊗ 1) ⊕ (T' ⊗ 1)`. -/
 @[simp]
-theorem conjStarAlgEquiv_prodUnitary_rTensor_prodMap (T : AdjointableMap Bᵐᵒᵖ E E)
+theorem conjStarAlgEquiv_prodLeftUnitary_rTensor_prodMap (T : AdjointableMap Bᵐᵒᵖ E E)
     (T' : AdjointableMap Bᵐᵒᵖ E' E') :
-    (prodUnitary E E' φ).conjStarAlgEquiv (rTensor φ (.prodMap T T')) =
-      .prodMap (rTensor φ T) (rTensor φ T') := by
-  have h : (prodUnitary E E' φ).toAdjointableMap.comp (rTensor φ (.prodMap T T')) =
-      (AdjointableMap.prodMap (rTensor φ T) (rTensor φ T')).comp
-        (prodUnitary E E' φ).toAdjointableMap :=
+    (prodLeftUnitary E E' φ).conjStarAlgEquiv (rTensor φ (.prodMap T T')) =
+      .prodMap (rTensor φ T) (rTensor φ T') :=
+  (prodLeftUnitary E E' φ).conjStarAlgEquiv_eq_of_comp_eq <|
     AdjointableMap.toContinuousLinearMap_injective <| ext fun x y ↦ by simp
-  exact AdjointableMap.ext fun z ↦ by
-    simpa using DFunLike.congr_fun h ((prodUnitary E E' φ).symm z)
 
 end Prod
 
@@ -269,16 +269,9 @@ private theorem inner_compMap (y y' : F)
     inner A (compMap E ψ χ y z) (compMap E ψ χ y' z') =
       inner A y (χ (unop (inner Cᵐᵒᵖ z z')) y') := by
   have hχ : Continuous fun c : C ↦ χ c y' := (continuous_eval_const y').comp (map_continuous χ)
-  refine induction_on z (isClosed_eq ?_ ?_) fun t ↦ induction_on z' (isClosed_eq ?_ ?_) fun t' ↦ ?_
-  · exact CStarModule.continuous_inner.comp ((compMap E ψ χ y).continuous.prodMk continuous_const)
-  · exact CStarModule.continuous_inner.comp (continuous_const.prodMk (hχ.comp
-      (continuous_unop.comp (CStarModule.continuous_inner.comp
-        (continuous_id.prodMk continuous_const)))))
-  · exact CStarModule.continuous_inner.comp (continuous_const.prodMk (compMap E ψ χ y').continuous)
-  · exact CStarModule.continuous_inner.comp (continuous_const.prodMk (hχ.comp
-      (continuous_unop.comp (CStarModule.continuous_inner.comp
-        (continuous_const.prodMk continuous_id)))))
-  · rw [compMap_ofTensor, compMap_ofTensor, inner_compAux, inner_ofTensor_ofTensor]
+  refine induction_on z (isClosed_eq (by fun_prop) (by fun_prop)) fun t ↦
+    induction_on z' (isClosed_eq (by fun_prop) (by fun_prop)) fun t' ↦ ?_
+  rw [compMap_ofTensor, compMap_ofTensor, inner_compAux, inner_ofTensor_ofTensor]
 
 variable (E) in
 /-- The map underlying `compUnitary`: `z ⊗ y ↦ compMap y z` on the algebraic tensor product. -/
@@ -329,11 +322,13 @@ private theorem denseRange_compPre : DenseRange (compPre E ψ χ) := by
   rintro _ ⟨⟨x, y⟩, rfl⟩
   have hl := CStarAlgebra.increasingApproximateUnit B
   have := hl.neBot
-  refine mem_closure_of_tendsto (((continuous_tmul_left (φ := χ.comp ψ) y).tendsto x).comp
+  simp only [← tmulRight_apply]
+  refine mem_closure_of_tendsto (((tmulRight E (χ.comp ψ) y).continuous.tendsto x).comp
     (CStarModule.tendsto_op_smul (fun b ↦ hl.tendsto_mul_left b) x))
     (Filter.Eventually.of_forall fun e ↦ ?_)
   refine ⟨Pre.ofTensor (tmul E _ x (ψ e) ⊗ₜ y), ?_⟩
-  rw [compPre_tmul, compMap_tmul, Function.comp_apply, op_smul_tmul, NonUnitalStarAlgHom.comp_apply]
+  rw [compPre_tmul, compMap_tmul, Function.comp_apply, tmulRight_apply, op_smul_tmul,
+    NonUnitalStarAlgHom.comp_apply]
 
 variable (E) in
 /-- The composition unitary `(E ⊗_B C) ⊗_C F ≅ E ⊗_B F`, `x ⊗ c ⊗ y ↦ x ⊗ χ(c) y`, for a
@@ -359,13 +354,9 @@ theorem conjStarAlgEquiv_compUnitary_rTensor_rTensor [CompleteSpace E]
     (T : AdjointableMap Bᵐᵒᵖ E E) :
     (compUnitary E ψ χ).conjStarAlgEquiv
         (rTensor χ (rTensor ((AdjointableMap.mulLeftStarHom C).comp ψ) T)) =
-      rTensor (χ.comp ψ) T := by
-  have h : (compUnitary E ψ χ).toAdjointableMap.comp
-        (rTensor χ (rTensor ((AdjointableMap.mulLeftStarHom C).comp ψ) T)) =
-      (rTensor (χ.comp ψ) T).comp (compUnitary E ψ χ).toAdjointableMap :=
+      rTensor (χ.comp ψ) T :=
+  (compUnitary E ψ χ).conjStarAlgEquiv_eq_of_comp_eq <|
     AdjointableMap.toContinuousLinearMap_injective <| ext_tmul_tmul fun x c y ↦ by simp
-  exact AdjointableMap.ext fun z ↦ by
-    simpa using DFunLike.congr_fun h ((compUnitary E ψ χ).symm z)
 
 end Comp
 

@@ -241,6 +241,13 @@ theorem mulLeft_mem_compactOperator (a : A) : mulLeft A a ∈ compactOperator A�
   have h := rankOne_mem_compactOperator (A := Aᵐᵒᵖ) a e
   rwa [rankOne_eq_mulLeft, he] at h
 
+/-- The left action of a `⋆`-algebra `B` on the right self-module of `A` through a
+`⋆`-homomorphism `ψ : B → A` is by module-compact operators. -/
+theorem mulLeftStarHom_comp_apply_mem_compactOperator {B : Type*} [NonUnitalNonAssocSemiring B]
+    [Star B] [DistribMulAction ℂ B] (ψ : B →⋆ₙₐ[ℂ] A) (b : B) :
+    (mulLeftStarHom A).comp ψ b ∈ compactOperator Aᵐᵒᵖ A A := by
+  simpa using mulLeft_mem_compactOperator (ψ b)
+
 /-- An adjointable operator on the right self-module of `A` is module-compact if and only if it is
 left multiplication by an element of `A`. -/
 theorem mem_compactOperator_mulOpposite_iff {T : AdjointableMap Aᵐᵒᵖ A A} :
