@@ -8,7 +8,7 @@ module
 public import TauCeti.Geometry.ScatteringDiagram.DirectedDiagram.AffineTransport
 public import TauCeti.Geometry.ScatteringDiagram.DirectedDiagram.Completion
 public import TauCeti.Geometry.ScatteringDiagram.DirectedDiagram.Map
-import TauCeti.Geometry.ScatteringDiagram.DirectedDiagram.Refinement
+public import TauCeti.Geometry.ScatteringDiagram.DirectedDiagram.Refinement
 import TauCeti.Geometry.ScatteringDiagram.DirectedDiagram.Uniqueness
 
 /-!
@@ -151,6 +151,13 @@ theorem transportClass_eq_iff.{w} {D : DirectedDiagram (d := d) h H ι}
       fun he k => (level_transportClass_eq_iff hD hE k).mp
         (congrArg (TransportClass.level k) he)⟩).symm
 
+/-- Reindexing a consistent diagram preserves its transport class. -/
+theorem IsConsistent.reindex_transportClass.{w} {D : DirectedDiagram (d := d) h H ι}
+    (hD : D.IsConsistent) (e : κ ≃ ι) :
+    ((D.isConsistent_reindex_iff e).mpr hD).transportClass.{_, _, _, _, _, _, max w a} =
+      hD.transportClass.{_, _, _, _, _, _, max w b} :=
+  (transportClass_eq_iff _ _).mpr (hD.transportEquiv_reindex e).symm
+
 /-- The transport class of an outgoing completion of a diagram of full affine hyperplanes. -/
 def scat.{w} [Module.Free ℤ Γ] (D : DirectedDiagram (d := d) h H ι)
     (hfull : D.HasFullHyperplaneWalls) :
@@ -172,6 +179,24 @@ theorem scat_eq_transportClass.{w} [Module.Free ℤ Γ] {D : DirectedDiagram (d 
   exact hex.choose_spec.choose.outgoingCompletion_unique E
     (fun j => (hF.wall_inl j).trans (hE.wall_inl j).symm)
     hF.consistent hE.consistent (fun _ j _ => hF.outgoing j) (fun _ j _ => hE.outgoing j)
+
+/-- Reindexing the initial walls preserves the outgoing completion class. -/
+theorem scat_reindex.{w} [Module.Free ℤ Γ] {D : DirectedDiagram (d := d) h H ι}
+    (hfull : D.HasFullHyperplaneWalls) (e : κ ≃ ι) :
+    (D.reindex e).scat.{_, _, _, _, _, _, max w a} (hfull.reindex e) =
+      D.scat.{_, _, _, _, _, _, max w b} hfull := by
+  obtain ⟨η, E, hE, -⟩ := D.exists_outgoingCompletion hfull
+  let e' := e.sumCongr (Equiv.refl η)
+  have hE' : (D.reindex e).IsOutgoingCompletion (E.reindex e') :=
+    { wall_inl := fun j => by
+        simpa only [reindex_wall, e', Equiv.sumCongr_apply, Sum.map_inl] using hE.wall_inl (e j)
+      outgoing := fun j => by
+        simpa only [reindex_wall, e', Equiv.sumCongr_apply, Sum.map_inr, Equiv.refl_apply] using
+          hE.outgoing j
+      consistent := (E.isConsistent_reindex_iff e').mpr hE.consistent }
+  exact (scat_eq_transportClass.{_, _, _, _, _, _, _, max w a} (hfull.reindex e) hE').trans
+    ((hE.consistent.reindex_transportClass.{_, _, _, _, _, _, _, max w u v} e').trans
+      (scat_eq_transportClass.{_, _, _, _, _, _, _, max w b} hfull hE).symm)
 
 /-- The order-`k` completion classes agree when active initial supports, coorientations and
 projected labels match at each index. Indices inactive on both sides impose no condition. -/
