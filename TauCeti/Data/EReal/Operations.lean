@@ -43,7 +43,8 @@ from `x ≤ y + δ` for every positive real `δ`.
   for groups;
 * `EReal.sub_coe_eq_sub_coe_add` and `EReal.coe_ennreal_add_ofReal_sub_add` — changing a real
   subtrahend or summand from `a` to `b` adds `b - a`;
-* `EReal.sub_coe_le_self` — subtracting a nonnegative real does not increase an extended real;
+* `EReal.sub_le_self` — subtracting a nonnegative extended real does not increase an extended
+  real;
 * `EReal.sub_coe_eq_iff_eq_add_coe` — a real subtrahend can be moved across an equation, as in
   `sub_eq_iff_eq_add` for groups;
 * `EReal.add_eq_coe_iff_neg_add_neg_eq` — an equation between a sum and a real number can be
@@ -252,10 +253,10 @@ theorem sub_coe_eq_sub_coe_add (x : EReal) (a b : ℝ) :
   | coe x => norm_cast; ring
   | top => rw [top_sub_coe, top_sub_coe, top_add_coe]
 
-/-- Subtracting a nonnegative real does not increase an extended real, with no finiteness
+/-- Subtracting a nonnegative extended real does not increase an extended real, with no finiteness
 hypothesis: this is `sub_le_self` for `EReal`. -/
-theorem sub_coe_le_self (x : EReal) {r : ℝ} (hr : 0 ≤ r) : x - (r : EReal) ≤ x :=
-  EReal.sub_le_of_le_add (le_add_of_nonneg_right (EReal.coe_nonneg.2 hr))
+protected theorem sub_le_self (x : EReal) {y : EReal} (hy : 0 ≤ y) : x - y ≤ x :=
+  EReal.sub_le_of_le_add (le_add_of_nonneg_right hy)
 
 /-- For `a ≤ b` and an extended nonnegative real `L`, adding `ENNReal.ofReal (b - a)` to `L` and
 then `a` is adding `b`. -/

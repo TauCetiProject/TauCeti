@@ -344,7 +344,7 @@ theorem rankDiagram_imageModule (hV : IsQTame V) (δ : ℝ≥0) {x y : OffDiag}
     refine iInf_le_of_le (a - ((δ : ℝ) : EReal)) <| iInf_le_of_le (b - ((δ : ℝ) : EReal)) <|
       iInf_le_of_le c <| iInf_le_of_le d <| iInf_le_of_le ⟨?_,
         EReal.sub_lt_sub_of_lt_of_le hb le_rfl (EReal.coe_ne_bot _) (EReal.coe_ne_top _),
-        (EReal.sub_coe_le_self b δ.coe_nonneg).trans_lt hbc, hc, hd⟩ le_rfl
+        (EReal.sub_le_self b (EReal.coe_nonneg.2 δ.coe_nonneg)).trans_lt hbc, hc, hd⟩ le_rfl
     rcases ha with ha | rfl
     · exact .inl (EReal.sub_lt_sub_of_lt_of_le ha le_rfl (EReal.coe_ne_bot _) (EReal.coe_ne_top _))
     · exact .inr (EReal.bot_sub _)
@@ -359,7 +359,7 @@ theorem bottleneckDist_rankDiagram_imageModule_le (hV : IsQTame V) (δ : ℝ≥0
   -- the point of the diagram of `V` corresponding to a point of the diagram of the image module
   let sh (x : OffDiag) : OffDiag :=
     ⟨(x.val.1 - ((δ : ℝ) : EReal), x.val.2),
-      (EReal.sub_coe_le_self _ δ.coe_nonneg).trans_lt x.property⟩
+      (EReal.sub_le_self _ (EReal.coe_nonneg.2 δ.coe_nonneg)).trans_lt x.property⟩
   have hsh (x : OffDiag) : rankDiagram (imageModule V δ) x = rankDiagram V (sh x) :=
     rankDiagram_imageModule hV δ rfl
   have hinj : Function.Injective sh := fun x x' hxx' ↦ by
