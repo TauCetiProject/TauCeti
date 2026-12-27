@@ -30,8 +30,10 @@ The remaining relations say that certain `2`-morphisms built from the family are
 the matrix `ρ` with entries `σ` and the counits with `r < n` dots, from `EᵢFᵢ1_y` to
 `FᵢEᵢ1_y ⊕ 1_y ⊕ ⋯ ⊕ 1_y`, when `n ≥ 0`, and the matrix with entries `σ` and the units with `r < -n`
 dots, from `EᵢFᵢ1_y ⊕ 1_y ⊕ ⋯ ⊕ 1_y` to `FᵢEᵢ1_y`, when `n ≤ 0`. A family with all of these
-properties is called an *action* here (`TauCeti.TwoKacMoody.Family.IsAction`). Actions on `k`-linear
-categories are the data of `2`-representations of the Kac–Moody `2`-category.
+properties is called an *action* here (`TauCeti.TwoKacMoody.Family.IsAction`). In a strict locally
+linear target, actions correspond to locally linear strict `2`-functors out of the Kac–Moody
+`2`-category. In a general locally linear bicategory, an action induces a locally linear
+pseudofunctor whose image of the generating family is the given action.
 
 ## Conventions
 
@@ -50,8 +52,8 @@ definitionally equal.
   `σ` and the matrix `ρ`.
 * `TauCeti.TwoKacMoody.Family.IsAction`: the relations hold, and `σ` for `i ≠ j` and `ρ` are
   invertible.
-* `TauCeti.TwoKacMoody.Family.adjunction`: the adjunction `Eᵢ ⊣ Fᵢ` of a family satisfying the
-  relations.
+* `TauCeti.TwoKacMoody.Family.adjunction`: the adjunction `Eᵢ ⊣ Fᵢ` from the two
+  triangle identities.
 
 ## Main results
 
@@ -172,11 +174,45 @@ theorem unitDot_zero (i : I) {x y : X} (h : x + D.root i = y) :
     G.unitDot i h 0 = G.unit i h := by
   simp [unitDot]
 
-/-! ### The relations -/
+/-- The family unit and counit give `Eᵢ1_x ⊣ Fᵢ1_y` when they satisfy the triangle identities. -/
+def adjunction (i : I) {x y : X} (h : x + D.root i = y)
+    (left : leftZigzag (G.unit i h) (G.counit i h) = (λ_ _).hom ≫ (ρ_ _).inv)
+    (right : rightZigzag (G.unit i h) (G.counit i h) = (ρ_ _).hom ≫ (λ_ _).inv) :
+    G.E i h ⊣ G.F i h where
+  unit := G.unit i h
+  counit := G.counit i h
+  left_triangle := left
+  right_triangle := right
 
-section Relations
+@[simp]
+theorem adjunction_unit (i : I) {x y : X} (h : x + D.root i = y)
+    (left : leftZigzag (G.unit i h) (G.counit i h) = (λ_ _).hom ≫ (ρ_ _).inv)
+    (right : rightZigzag (G.unit i h) (G.counit i h) = (ρ_ _).hom ≫ (λ_ _).inv) :
+    (G.adjunction i h left right).unit = G.unit i h := by
+  unfold adjunction
+  rfl
 
-variable {k : Type w} [CommRing k] (P : KLR.Parameters A k)
+@[simp]
+theorem adjunction_counit (i : I) {x y : X} (h : x + D.root i = y)
+    (left : leftZigzag (G.unit i h) (G.counit i h) = (λ_ _).hom ≫ (ρ_ _).inv)
+    (right : rightZigzag (G.unit i h) (G.counit i h) = (ρ_ _).hom ≫ (λ_ _).inv) :
+    (G.adjunction i h left right).counit = G.counit i h := by
+  unfold adjunction
+  rfl
+
+/-- The sideways crossing is the mate of the crossing under adjunctions with the indicated
+family counit and unit. -/
+theorem sideways_eq_mateEquiv {i j : I} {x x' y y' : X}
+    (hi : x + D.root i = y) (hj : x + D.root j = x') (hj' : y + D.root j = y')
+    (hi' : x' + D.root i = y') (adj : G.E i hi ⊣ G.F i hi) (adj' : G.E i hi' ⊣ G.F i hi')
+    (hc : adj.counit = G.counit i hi) (hu : adj'.unit = G.unit i hi') :
+    G.sideways hi hj hj' hi' = mateEquiv adj adj' (G.crossing hj hi' hi hj') := by
+  rw [mateEquiv_apply', sideways_def, hc, hu]
+  bicategory
+
+section EvalDots
+
+variable {k : Type w} [CommSemiring k]
   [∀ a b : C, Preadditive (a ⟶ b)] [∀ a b : C, Linear k (a ⟶ b)]
 
 /-- The value at the dots of the two strands of `EᵢEⱼ1_x` of a polynomial in two variables, the
@@ -226,6 +262,15 @@ theorem evalDots₃_zero {i j l : I} {x y y' z : X} (hl : x + D.root l = y)
     (hj : y + D.root j = y') (hi : y' + D.root i = z) :
     G.evalDots₃ hl hj hi (0 : MvPolynomial (Fin 3) k) = 0 := by
   simp [evalDots₃]
+
+end EvalDots
+
+/-! ### The relations -/
+
+section Relations
+
+variable {k : Type w} [CommRing k] (P : KLR.Parameters A k)
+  [∀ a b : C, Preadditive (a ⟶ b)] [∀ a b : C, Linear k (a ⟶ b)]
 
 /-- The relations of the Kac–Moody `2`-category which do not involve inverses, as pairs of parallel
 `2`-morphisms built from a Kac–Moody family: the quiver Hecke relations (Brundan's (1.2)–(1.4)) and
@@ -298,35 +343,19 @@ theorem Satisfies.eq_of_rel (hG : G.Satisfies P) {a b : C} {f g : a ⟶ b} {η �
     (h : G.Rel P η θ) : η = θ :=
   hG h
 
-/-- In a family satisfying the relations, `Fᵢ1_y` is right adjoint to `Eᵢ1_x`, for `y = x + αᵢ`. -/
-def adjunction (hG : G.Satisfies P) (i : I) {x y : X} (h : x + D.root i = y) :
-    G.E i h ⊣ G.F i h where
-  unit := G.unit i h
-  counit := G.counit i h
-  left_triangle := hG.eq_of_rel (.left_triangle i h)
-  right_triangle := hG.eq_of_rel (.right_triangle i h)
+/-- A family satisfying the relations has `Eᵢ1_x ⊣ Fᵢ1_y`, for `y = x + αᵢ`. -/
+abbrev Satisfies.adjunction (hG : G.Satisfies P) (i : I) {x y : X} (h : x + D.root i = y) :
+    G.E i h ⊣ G.F i h :=
+  G.adjunction i h (hG.eq_of_rel (.left_triangle i h)) (hG.eq_of_rel (.right_triangle i h))
 
-@[simp]
-theorem adjunction_unit (hG : G.Satisfies P) (i : I) {x y : X} (h : x + D.root i = y) :
-    (adjunction hG i h).unit = G.unit i h := by
-  unfold adjunction
-  rfl
-
-@[simp]
-theorem adjunction_counit (hG : G.Satisfies P) (i : I) {x y : X} (h : x + D.root i = y) :
-    (adjunction hG i h).counit = G.counit i h := by
-  unfold adjunction
-  rfl
-
-/-- In a family satisfying the relations, the sideways crossing `EⱼFᵢ ⟶ FᵢEⱼ` is the mate of the
-crossing `EᵢEⱼ ⟶ EⱼEᵢ` under the adjunctions `Eᵢ ⊣ Fᵢ`. -/
-theorem sideways_eq_mateEquiv (hG : G.Satisfies P) {i j : I} {x x' y y' : X}
+/-- The sideways crossing in a family satisfying the relations is the mate of the crossing. -/
+theorem Satisfies.sideways_eq_mateEquiv (hG : G.Satisfies P) {i j : I} {x x' y y' : X}
     (hi : x + D.root i = y) (hj : x + D.root j = x') (hj' : y + D.root j = y')
     (hi' : x' + D.root i = y') :
     G.sideways hi hj hj' hi' =
-      mateEquiv (adjunction hG i hi) (adjunction hG i hi') (G.crossing hj hi' hi hj') := by
-  rw [mateEquiv_apply', sideways, adjunction_unit, adjunction_counit]
-  bicategory
+      mateEquiv (hG.adjunction i hi) (hG.adjunction i hi') (G.crossing hj hi' hi hj') := by
+  unfold Satisfies.adjunction
+  exact G.sideways_eq_mateEquiv hi hj hj' hi' _ _ (G.adjunction_counit ..) (G.adjunction_unit ..)
 
 end Relations
 
@@ -348,11 +377,12 @@ abbrev rhoTarget (i : I) {y z : X} (h : y + D.root i = z) : Mat_ (G.obj y ⟶ G.
   ι := Unit ⊕ Fin (D.coroot i y).toNat
   X := Sum.elim (fun _ ↦ G.E i h ≫ G.F i h) (fun _ ↦ 𝟙 _)
 
-/-- The matrix `ρ` at the weight `y`, for `n = ⟨hᵢ, y⟩`. If `n ≥ 0` it is the row with entries
-the sideways crossing `EᵢFᵢ1_y ⟶ FᵢEᵢ1_y` and the counits `EᵢFᵢ1_y ⟶ 1_y` with `0, …, n - 1` dots.
-If `n ≤ 0` it is the column with entries the sideways crossing and the units `1_y ⟶ FᵢEᵢ1_y` with
-`0, …, -n - 1` dots. One of the two families of dotted entries is always empty, so the value `0` in
-the last case of the definition is never taken. -/
+/-- The matrix `ρ` at the weight `y`, for `n = ⟨hᵢ, y⟩`. If `n ≥ 0` it has a single
+source summand, with entries the sideways crossing `EᵢFᵢ1_y ⟶ FᵢEᵢ1_y` and the counits
+`EᵢFᵢ1_y ⟶ 1_y` with `0, …, n - 1` dots. If `n ≤ 0` it has a single target summand, with entries
+the sideways crossing and the units `1_y ⟶ FᵢEᵢ1_y` with `0, …, -n - 1` dots. One of the two
+families of dotted entries is always empty, so the value `0` in the last case of the definition
+is never taken. -/
 def rho (i : I) {x y z : X} (h : x + D.root i = y) (h' : y + D.root i = z) :
     G.rhoSource i h ⟶ G.rhoTarget i h'
   | .inl _, .inl _ => G.sideways h h h' h'

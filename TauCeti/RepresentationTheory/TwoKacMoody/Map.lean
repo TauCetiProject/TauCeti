@@ -76,7 +76,8 @@ variable (Φ : C ⥤ᵖ C') {a b c d e : C}
 
 section Linear
 
-variable {k : Type w} [CommRing k] [∀ a b : C, Preadditive (a ⟶ b)] [∀ a b : C, Linear k (a ⟶ b)]
+variable {k : Type w} [CommSemiring k]
+  [∀ a b : C, Preadditive (a ⟶ b)] [∀ a b : C, Linear k (a ⟶ b)]
   [∀ a b : C', Preadditive (a ⟶ b)] [∀ a b : C', Linear k (a ⟶ b)]
   [Φ.toPrelaxFunctor.LocallyLinear k]
 
@@ -289,20 +290,20 @@ comparison isomorphisms. -/
 theorem map_dotCounit (i : I) {x y : X} (h : x + D.root i = y) (r : ℕ) :
     (G.map Φ).dotCounit i h r =
       (Φ.mapComp _ _).inv ≫ Φ.map₂ (G.dotCounit i h r) ≫ (Φ.mapId _).hom := by
-  rw [dotCounit_def, dotCounit_def]
-  exact Φ.map₂_whiskerLeft_pow_comp (G.dot i h) (G.counit i h) r
+  simp [dotCounit_def, map, Φ.toPrelaxFunctor.asHom_pow_map₂]
+  rfl
 
 /-- The dotted units of the image of a family are the images of the dotted units, up to the
 comparison isomorphisms. -/
 theorem map_unitDot (i : I) {x y : X} (h : x + D.root i = y) (r : ℕ) :
     (G.map Φ).unitDot i h r =
       (Φ.mapId _).inv ≫ Φ.map₂ (G.unitDot i h r) ≫ (Φ.mapComp _ _).hom := by
-  rw [unitDot_def, unitDot_def]
-  exact Φ.map₂_comp_whiskerRight_pow (G.dot i h) (G.unit i h) r
+  simp [unitDot_def, map, Φ.toPrelaxFunctor.asHom_pow_map₂]
+  rfl
 
-section Satisfies
+section EvalDots
 
-variable {k : Type w} [CommRing k] {P : KLR.Parameters A k}
+variable {k : Type w} [CommSemiring k]
   [∀ a b : C, Preadditive (a ⟶ b)] [∀ a b : C, Linear k (a ⟶ b)]
   [∀ a b : C', Preadditive (a ⟶ b)] [∀ a b : C', Linear k (a ⟶ b)]
   [Φ.toPrelaxFunctor.LocallyLinear k]
@@ -322,6 +323,15 @@ theorem map_evalDots₃ {i j l : I} {x y y' z : X} (hl : x + D.root l = y)
       (Φ.mapComp₃ _ _ _).inv ≫ Φ.map₂ (G.evalDots₃ hl hj hi p) ≫ (Φ.mapComp₃ _ _ _).hom := by
   rw [evalDots₃_def, evalDots₃_def]
   exact map_evalDots₃_aux Φ (G.dot l hl) (G.dot j hj) (G.dot i hi) p
+
+end EvalDots
+
+section Satisfies
+
+variable {k : Type w} [CommRing k] {P : KLR.Parameters A k}
+  [∀ a b : C, Preadditive (a ⟶ b)] [∀ a b : C, Linear k (a ⟶ b)]
+  [∀ a b : C', Preadditive (a ⟶ b)] [∀ a b : C', Linear k (a ⟶ b)]
+  [Φ.toPrelaxFunctor.LocallyLinear k]
 
 private theorem map₂_eq_of_map_satisfies (h : (G.map Φ).Satisfies P)
     {a b : C} {f g : a ⟶ b} {η θ : f ⟶ g} (hr : G.Rel P η θ) : Φ.map₂ η = Φ.map₂ θ := by

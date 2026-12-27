@@ -28,11 +28,10 @@ inverses are not named by Rouquier; they are adjoined here by the construction
 `TauCeti.TwoComputad.adjoinInverses`, which has one further generating `2`-morphism for each entry
 of an inverse matrix.
 
-The presentation is described by its universal property: linear `2`-functors out of `𝒰(P)` are the
-same as Kac–Moody families in the target which are actions, `TauCeti.TwoKacMoody.Family.IsAction`.
-So a `2`-representation of `𝒰(P)` is given by its `1`-morphisms `Eᵢ` and `Fᵢ`, dots, crossings,
-units and counits, and all that has to be checked is that the relations hold and that certain
-`2`-morphisms are invertible.
+For a strict locally linear target, the universal property identifies locally linear strict
+`2`-functors out of `𝒰(P)` with actions (`TauCeti.TwoKacMoody.Family.IsAction`). An action in any
+locally linear bicategory induces a locally linear pseudofunctor out of `𝒰(P)` whose image of the
+generating family is the given action.
 
 ## Main definitions
 
@@ -124,6 +123,7 @@ abbrev computad : TwoComputad where
 
 /-- Interpretations of the generators of the Kac–Moody `2`-category in a bicategory `C` are the same
 as Kac–Moody families in `C`. -/
+-- The inverse interpretation's object and arrow maps compute in the types of its cells.
 @[expose, simps apply_obj apply_E apply_F apply_dot apply_crossing apply_unit apply_counit]
 def familyEquiv (D : KacMoodyRootDatum A X) (C : Type u₁) [Bicategory.{w₁, v₁} C] :
     (computad D).Interpretation C ≃ Family D C where
@@ -164,10 +164,46 @@ def familyEquiv (D : KacMoodyRootDatum A X) (C : Type u₁) [Bicategory.{w₁, v
       cases α <;> rfl
   right_inv G := rfl
 
+section FamilyEquiv
+
+variable {C : Type u₁} [Bicategory.{w₁, v₁} C] (G : Family D C)
+
+@[simp]
+theorem familyEquiv_symm_apply_obj (x : Weight D) :
+    ((familyEquiv D C).symm G).obj x = G.obj x := rfl
+
+@[simp]
+theorem familyEquiv_symm_apply_map_E (i : I) {x y : X} (h : x + D.root i = y) :
+    ((familyEquiv D C).symm G).map (arrowE D i h) = G.E i h := rfl
+
+@[simp]
+theorem familyEquiv_symm_apply_map_F (i : I) {x y : X} (h : x + D.root i = y) :
+    ((familyEquiv D C).symm G).map (arrowF D i h) = G.F i h := rfl
+
+@[simp]
+theorem familyEquiv_symm_apply_cell_dot (i : I) {x y : X} (h : x + D.root i = y) :
+    ((familyEquiv D C).symm G).cell (Cell.dot i h) = G.dot i h := rfl
+
+@[simp]
+theorem familyEquiv_symm_apply_cell_crossing {i j : I} {x y y' z : X} (hj : x + D.root j = y)
+    (hi : y + D.root i = z) (hi' : x + D.root i = y') (hj' : y' + D.root j = z) :
+    ((familyEquiv D C).symm G).cell (Cell.crossing hj hi hi' hj') = G.crossing hj hi hi' hj' := rfl
+
+@[simp]
+theorem familyEquiv_symm_apply_cell_unit (i : I) {x y : X} (h : x + D.root i = y) :
+    ((familyEquiv D C).symm G).cell (Cell.unit i h) = G.unit i h := rfl
+
+@[simp]
+theorem familyEquiv_symm_apply_cell_counit (i : I) {x y : X} (h : x + D.root i = y) :
+    ((familyEquiv D C).symm G).cell (Cell.counit i h) = G.counit i h := rfl
+
+end FamilyEquiv
+
 variable (D) in
 /-- The generators, as a Kac–Moody family in the free strict linear `2`-category on them. The
 relations are stated as identities between `2`-morphisms built from this family. -/
-@[expose]
+-- The object and arrow fields compute in the types of the generating cells.
+@[expose, simps obj E F dot crossing unit counit]
 def freeFamily (k : Type w) [CommRing k] : Family D ((computad D).LinearFree k) where
   obj x := ⟨⟨x⟩⟩
   E i _ _ h := LinearFree.ofPath (S := computad D) k (.cons .nil (arrowE D i h))
@@ -471,11 +507,6 @@ theorem generators_map_strictPseudofunctorEquiv_symm (G : {G : Family D C // G.I
 
 end UniversalProperty
 
-private theorem heq_transport_cell {H : Type*} [Category* H] {a a' b b' : H}
-    (ha : a' = a) (hb : b = b') (η : a ⟶ b) :
-    HEq (eqToHom ha ≫ η ≫ eqToHom hb) η :=
-  (eqToHom_comp_heq _ _).trans (comp_eqToHom_heq _ _)
-
 private theorem strictFree_ext {C : Type u₁} [Bicategory.{w₁, v₁} C]
     [∀ a b : C, Preadditive (a ⟶ b)] [∀ a b : C, Linear k (a ⟶ b)]
     {F F' : StrictPseudofunctor ((computad D).LinearFree k) C}
@@ -498,21 +529,24 @@ private theorem strictFree_ext {C : Type u₁} [Bicategory.{w₁, v₁} C]
         erw [Family.map_crossing, Family.map_crossing] at hc
         simp only [F.mapComp_eq_eqToIso, F'.mapComp_eq_eqToIso,
           Iso.homCongr_apply, eqToIso.hom, eqToIso.inv] at hc
-        exact (heq_transport_cell _ _ _).symm.trans (hc.trans (heq_transport_cell _ _ _))
+        replace hc := (eqToHom_comp_heq _ _).symm.trans (hc.trans (eqToHom_comp_heq _ _))
+        exact (comp_eqToHom_heq _ _).symm.trans (hc.trans (comp_eqToHom_heq _ _))
       | unit i h =>
         have hc := congr_arg_heq (fun G ↦ G.unit i h) hF
         erw [Family.map_unit, Family.map_unit] at hc
         simp only [F.mapId_eq_eqToIso, F'.mapId_eq_eqToIso,
           F.mapComp_eq_eqToIso, F'.mapComp_eq_eqToIso, Iso.homCongr_apply,
           eqToIso.hom, eqToIso.inv] at hc
-        exact (heq_transport_cell _ _ _).symm.trans (hc.trans (heq_transport_cell _ _ _))
+        replace hc := (eqToHom_comp_heq _ _).symm.trans (hc.trans (eqToHom_comp_heq _ _))
+        exact (comp_eqToHom_heq _ _).symm.trans (hc.trans (comp_eqToHom_heq _ _))
       | counit i h =>
         have hc := congr_arg_heq (fun G ↦ G.counit i h) hF
         erw [Family.map_counit, Family.map_counit] at hc
         simp only [F.mapId_eq_eqToIso, F'.mapId_eq_eqToIso,
           F.mapComp_eq_eqToIso, F'.mapComp_eq_eqToIso, Iso.homCongr_apply,
           eqToIso.hom, eqToIso.inv] at hc
-        exact (heq_transport_cell _ _ _).symm.trans (hc.trans (heq_transport_cell _ _ _))
+        replace hc := (eqToHom_comp_heq _ _).symm.trans (hc.trans (eqToHom_comp_heq _ _))
+        exact (comp_eqToHom_heq _ _).symm.trans (hc.trans (comp_eqToHom_heq _ _))
   exact congrArg (fun F : StrictPseudofunctor (computad D).Free C ↦ F.toPrelaxFunctor) h
 
 /-- Locally linear strict pseudofunctors out of the Kac–Moody `2`-category are equal if they agree
