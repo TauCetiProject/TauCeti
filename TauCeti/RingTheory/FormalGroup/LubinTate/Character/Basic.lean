@@ -10,7 +10,7 @@ public import Mathlib.Topology.Algebra.Nonarchimedean.AdicTopology
 public import TauCeti.RingTheory.FormalGroup.LubinTate.DivisionField
 public import TauCeti.RingTheory.LocalRing.UnitFiltration
 import Mathlib.Topology.Algebra.Group.Units
-import TauCeti.FieldTheory.Galois.FixedField
+import TauCeti.FieldTheory.KrullTopology
 import TauCeti.RingTheory.AdicCompletion.Basic
 
 /-!
@@ -323,10 +323,8 @@ theorem isOpen_comap_character_unitFiltration (m : ℕ) :
   -- It is the stabilizer of `t`, which is integral over `K` as a root of a monic polynomial.
   have hint : IsIntegral K t := .tower_top (R := O)
     ⟨_, (hf.isMonicOfDegree_iterate _).monic, by rwa [← aeval_def]⟩
-  have := IntermediateField.adjoin.finiteDimensional hint
-  convert IntermediateField.fixingSubgroup_isOpen (IntermediateField.adjoin K {t})
+  convert hint.isLocallyConstant_apply.isOpen_fiber t using 1
   ext σ
-  rw [Subgroup.mem_comap, IntermediateField.fixingSubgroup_adjoin_simple]
   exact character_mem_unitFiltration_iff_apply_eq_self hπ hf hL σ ht ht'
 
 /-- **The Lubin–Tate character is continuous** for the Krull topology on `Gal(L/K)` and the

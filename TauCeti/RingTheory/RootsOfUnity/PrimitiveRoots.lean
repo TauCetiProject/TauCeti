@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.RingTheory.RootsOfUnity.EnoughRootsOfUnity
 public import Mathlib.RingTheory.RootsOfUnity.PrimitiveRoots
 public import Mathlib.Data.ZMod.Units
 public import Mathlib.FieldTheory.Normal.Defs
@@ -74,8 +75,8 @@ the factorization of `X ^ n - a ^ n`. Applied once per root, it turns the produc
 `∏_{α ∈ s} (X ^ n - α ^ n)`, up to sign.
 
 Over a domain `R` in which `(n : R) ≠ 0`, `R` contains a primitive `n`-th root of unity if and only
-if `X ^ n - 1` splits over `R`. The iterates of `(X + 1) ^ q - 1` split as soon as the corresponding
-primitive root exists.
+if `X ^ n - 1` splits over `R`. In the same way the splitting of the iterates of `(X + 1) ^ q - 1`
+corresponds to the existence of primitive roots of unity of order `q ^ m`.
 
 ## Main results
 
@@ -147,6 +148,8 @@ primitive root exists.
   contains a primitive `n`-th root of unity iff `X ^ n - 1` splits over `R`.
 * `IsPrimitiveRoot.splits_map_iterate_X_add_one_pow_sub_one`: the `m`-th iterate of
   `(X + 1) ^ q - 1` splits over a domain containing a primitive `q ^ m`-th root of unity.
+* `TauCeti.hasEnoughRootsOfUnity_of_splits_map_iterate_X_add_one_pow_sub_one`: the converse, over a
+  domain `R` with `(q ^ m : R) ≠ 0`.
 
 ## References
 
@@ -570,5 +573,16 @@ theorem _root_.IsPrimitiveRoot.splits_map_iterate_X_add_one_pow_sub_one (S : Typ
     · have := hζ.neZero'
       exact IsPrimitiveRoot.exists_iff_splits_X_pow_sub_one.mp ⟨ζ, hζ⟩
   simpa using h.comp_X_add_C 1
+
+open Polynomial in
+/-- If the `m`-th iterate of `(X + 1) ^ q - 1`, which is `(X + 1) ^ q ^ m - 1`, splits over a domain
+`R` in which `(q ^ m : R) ≠ 0`, then `R` has enough roots of unity of order `q ^ m`. -/
+theorem hasEnoughRootsOfUnity_of_splits_map_iterate_X_add_one_pow_sub_one {S : Type*} [CommRing S]
+    [Algebra S R] {q m : ℕ} [NeZero ((q ^ m : ℕ) : R)]
+    (h : ((((X + 1) ^ q - 1 : S[X]).comp^[m] X).map (algebraMap S R)).Splits) :
+    HasEnoughRootsOfUnity R (q ^ m) :=
+  have : NeZero (q ^ m) := .of_neZero_natCast R
+  ⟨IsPrimitiveRoot.exists_iff_splits_X_pow_sub_one.mpr (by simpa using h.comp_X_sub_C 1),
+    rootsOfUnity.isCyclic _ _⟩
 
 end TauCeti

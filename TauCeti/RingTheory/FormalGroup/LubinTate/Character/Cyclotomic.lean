@@ -10,6 +10,7 @@ public import TauCeti.RingTheory.FormalGroup.LubinTate.Character.Basic
 import TauCeti.Algebra.Polynomial.IterateComp
 import TauCeti.NumberTheory.Padics.RingHoms
 import TauCeti.RingTheory.FormalGroup.LubinTate.Cyclotomic
+import TauCeti.RingTheory.RootsOfUnity.PrimitiveRoots
 
 /-!
 # The Lubin–Tate character for `ℚ_p` and `p` is the cyclotomic character
@@ -53,7 +54,10 @@ theorem character_eq_cyclotomicCharacter {K L : Type*} [CommRing K] [CommRing L]
     character K PadicInt.irreducible_p hf hL σ = cyclotomicCharacter L p σ.toRingEquiv := by
   have hg := isLubinTatePolynomial_X_add_one_pow_prime_sub_one p
   have hL' m := splits_map_iterate_of_splits PadicInt.irreducible_p hf hg (hL m)
-  have (i : ℕ) := hasEnoughRootsOfUnity_of_splits_map_iterate_X_add_one_pow_sub_one p (hL' i)
+  have (i : ℕ) : HasEnoughRootsOfUnity L (p ^ i) :=
+    have : NeZero ((p ^ i : ℕ) : L) :=
+      .nat_of_injective (FaithfulSMul.algebraMap_injective ℤ_[p] L)
+    hasEnoughRootsOfUnity_of_splits_map_iterate_X_add_one_pow_sub_one (hL' i)
   rw [character_eq_character PadicInt.irreducible_p hf hL hg hL', Units.ext_iff,
     coe_character_eq_iff]
   intro m s hs
@@ -61,8 +65,8 @@ theorem character_eq_cyclotomicCharacter {K L : Type*} [CommRing K] [CommRing L]
   -- `s = ζ - 1` to `ζ ^ n - 1`.
   set χ : ℤ_[p] := (cyclotomicCharacter L p σ.toRingEquiv : ℤ_[p])
   have hn : χ - ((χ.toZModPow m).val : ℤ_[p]) ∈ Ideal.span {(p : ℤ_[p]) ^ m} := by
-    rw [← PadicInt.ker_toZModPow, RingHom.mem_ker, map_sub, map_natCast, ZMod.natCast_zmod_val,
-      sub_self]
+    rw [PadicInt.val_toZModPow_eq_appr]
+    exact PadicInt.appr_spec m χ
   have hs' : (s + 1) ^ p ^ m = 1 := by
     simpa [sub_eq_zero] using hs
   rw [aevalRoot_formalModule_act_eq_of_sub_mem PadicInt.irreducible_p hg hs hn,

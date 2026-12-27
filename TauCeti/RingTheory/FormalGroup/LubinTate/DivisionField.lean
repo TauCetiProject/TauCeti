@@ -673,17 +673,15 @@ namespace IsLubinTatePolynomial
 
 open IntermediateField LubinTate
 
+/-- The division fields of a Lubin–Tate polynomial increase with the level. -/
+theorem monotone_divisionField {O : Type*} [CommRing O] [IsLocalRing O] {π : O} {q : ℕ} {f : O[X]}
+    (K L : Type*) [Field K] [Field L] [Algebra O L] [Algebra K L]
+    (hf : IsLubinTatePolynomial π q f) : Monotone (divisionField K L f) := fun _ _ h ↦
+  divisionField_le_iff.mpr fun _ hs ↦ mem_divisionField (hf.aeval_iterate_eq_zero_of_le h hs)
+
 variable {O : Type*} [CommRing O] [IsDomain O] [IsDiscreteValuationRing O] {π : O} {f g : O[X]}
   (K : Type*) {L : Type*} [Field K] [Algebra O K] [Field L] [Algebra O L] [Algebra K L]
   [IsScalarTower O K L]
-
-omit [Algebra O K] [IsScalarTower O K L] in
-variable (L) in
-/-- The division fields of a Lubin–Tate polynomial increase with the level. -/
-theorem monotone_divisionField {q : ℕ} (hf : IsLubinTatePolynomial π q f) :
-    Monotone (divisionField K L f) := fun _ _ h ↦ by
-  simp_rw [divisionField_def]
-  exact adjoin.mono K _ _ fun _ ↦ hf.aeval_iterate_eq_zero_of_le h
 
 variable [IsAdicComplete (maximalIdeal O) O]
 

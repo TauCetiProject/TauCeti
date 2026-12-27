@@ -5,14 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Polynomial.Splits
 public import Mathlib.NumberTheory.Padics.PadicIntegers
-public import Mathlib.RingTheory.RootsOfUnity.EnoughRootsOfUnity
 public import TauCeti.RingTheory.FormalGroup.LubinTate.Interpolation
-import TauCeti.Algebra.Polynomial.IterateComp
 import TauCeti.NumberTheory.Padics.RingHoms
 import TauCeti.RingTheory.FormalGroup.LubinTate.Polynomial
-import TauCeti.RingTheory.RootsOfUnity.PrimitiveRoots
 
 /-!
 # The cyclotomic Lubin–Tate polynomial over `ℤ_[p]`
@@ -26,9 +22,6 @@ roots of unity `ζ` of `p`-power order.
 
 * `TauCeti.isLubinTatePolynomial_X_add_one_pow_prime_sub_one`: `(X + 1) ^ p - 1` is a Lubin–Tate
   polynomial for `p` over `ℤ_[p]`.
-* `TauCeti.hasEnoughRootsOfUnity_of_splits_map_iterate_X_add_one_pow_sub_one`: a domain containing
-  `ℤ_[p]` over which its `m`-th iterate splits contains a primitive `p ^ m`-th root of unity. The
-  converse is `IsPrimitiveRoot.splits_map_iterate_X_add_one_pow_sub_one`.
 
 ## References
 
@@ -50,16 +43,5 @@ theorem isLubinTatePolynomial_X_add_one_pow_prime_sub_one :
   rw [PadicInt.card_residueField]
   simpa using isLubinTatePolynomial_X_add_one_pow_sub_one (O := ℤ_[p]) Fact.out
     ((mem_maximalIdeal _).mpr PadicInt.irreducible_p.not_isUnit) 1
-
-/-- A domain containing `ℤ_[p]` over which the `m`-th iterate of `(X + 1) ^ p - 1` splits has
-enough roots of unity of order `p ^ m`. -/
-theorem hasEnoughRootsOfUnity_of_splits_map_iterate_X_add_one_pow_sub_one {L : Type*} [CommRing L]
-    [IsDomain L] [Algebra ℤ_[p] L] [FaithfulSMul ℤ_[p] L] {m : ℕ}
-    (hL : ((((X + 1) ^ p - 1 : ℤ_[p][X]).comp^[m] X).map (algebraMap ℤ_[p] L)).Splits) :
-    HasEnoughRootsOfUnity L (p ^ m) := by
-  have : NeZero ((p ^ m : ℕ) : L) :=
-    NeZero.nat_of_injective (FaithfulSMul.algebraMap_injective ℤ_[p] L)
-  exact ⟨IsPrimitiveRoot.exists_iff_splits_X_pow_sub_one.mpr
-    (by simpa using hL.comp_X_sub_C 1), rootsOfUnity.isCyclic _ _⟩
 
 end TauCeti
