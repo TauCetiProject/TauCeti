@@ -58,6 +58,8 @@ The main declarations are:
   `L u = 0`;
 * `TauCeti.CompressibleEuler.IsAcousticalFunction.of_fderivWithin_eq_smul`: a function whose
   differential is a positive multiple of that of an acoustical function is acoustical;
+* `TauCeti.CompressibleEuler.IsAcousticalFunction.mono`: restriction to subsets of unique
+  differentiability, in particular to open subsets;
 * `TauCeti.CompressibleEuler.IsAcousticalFunction.comp_smul_add`: the pullback of an acoustical
   function along `q ↦ k q + b`, `k > 0`, is an acoustical function of the pulled back field;
 * `TauCeti.CompressibleEuler.IsAcousticalFunction.transport_kappa`: the propagation equation
@@ -142,6 +144,22 @@ theorem frontSpacing_eq_inv_norm {W : Set (ℝ × E)} {u : ℝ × E → ℝ} {p 
   congr 2
   ext w
   simpa using hg w
+
+/-- On a set of unique differentiability, the spacing of the levels of a `C^(n+1)` function without
+critical points in space is `C^n`. -/
+theorem contDiffOn_frontSpacing [CompleteSpace E] {n : WithTop ℕ∞} (hW : UniqueDiffOn ℝ W)
+    (hu : ContDiffOn ℝ (n + 1) u W)
+    (hd : ∀ p ∈ W, (fderivWithin ℝ u W p).comp (.inr ℝ ℝ E) ≠ 0) :
+    ContDiffOn ℝ n (frontSpacing W u) W := by
+  have h : ContDiffOn ℝ n (fun p ↦
+      (toDual ℝ E).symm ((fderivWithin ℝ u W p).comp (ContinuousLinearMap.inr ℝ ℝ E))) W :=
+    (toDual ℝ E).symm.contDiff.comp_contDiffOn
+      ((hu.fderivWithin hW le_rfl).clm_comp contDiffOn_const)
+  have h0 (p : ℝ × E) (hp : p ∈ W) :
+      (toDual ℝ E).symm ((fderivWithin ℝ u W p).comp (ContinuousLinearMap.inr ℝ ℝ E)) ≠ 0 :=
+    (map_ne_zero_iff _ (toDual ℝ E).symm.injective).mpr (hd p hp)
+  refine ((h.norm ℝ h0).inv fun p hp ↦ norm_ne_zero_iff.mpr (h0 p hp)).congr fun p _ ↦ ?_
+  rw [frontSpacing_def, Pi.inv_apply, LinearIsometryEquiv.norm_map]
 
 variable [CompleteSpace E]
 
@@ -256,6 +274,17 @@ theorem IsAcousticalFunction.of_fderivWithin_eq_smul {κ' : ℝ × E → ℝ × 
   · rw [h p hp, ContinuousLinearMap.smul_comp, norm_smul, Real.norm_of_nonneg (ha p hp).le,
       smul_apply, hκ p hp, hu.fderivWithin_apply_eq _ (hf hp), smul_eq_mul]
     ring
+
+/-- An acoustical function on `W` is one on every subset `V` of unique differentiability, for
+example on every open subset. In particular an acoustical function on a slab `[t₀, t₁) × E` is one
+on the open slab `(t₀, t₁) × E`. -/
+theorem IsAcousticalFunction.mono (hu : IsAcousticalFunction κ W u) {V : Set (ℝ × E)}
+    (hV : UniqueDiffOn ℝ V) (hVW : V ⊆ W) : IsAcousticalFunction κ V u :=
+  hu.of_fderivWithin_eq_smul (hu.contDiffOn.mono hVW) (f := id) (fun _ hp ↦ hVW hp)
+    (a := fun _ ↦ 1) (fun _ _ ↦ one_pos) (fun _ _ ↦ rfl) fun p hp ↦ by
+      rw [one_smul, id_eq]
+      exact ((hu.contDiffOn.differentiableOn one_ne_zero p (hVW hp)).hasFDerivWithinAt.mono
+        hVW).fderivWithin (hV p hp)
 
 /-- The pullback `q ↦ u (k q + b)`, `k > 0`, of an acoustical function on `W` is an acoustical
 function of the pulled back cone field on the preimage of `W`. -/
