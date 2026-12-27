@@ -153,4 +153,27 @@ theorem basicCohomologyEquivInvariantCohomology_mk
     (DeRhamSubcomplex.map_mk _ _ _ _ _).trans <|
       congrArg _ (Subtype.ext (DeRhamSubcomplex.coe_closedFormsPullback _ _ _ _ _))
 
+/-- The isomorphism from basic cohomology to the cohomology of the slice presentation sends the
+class of a closed basic form `α` to the class of every closed invariant form `φ` with
+`σ^* α = φ`. -/
+theorem basicCohomologyEquivInvariantCohomology_mk_of_mpullback_eq
+    (hΦ : IsLocalDiffeomorph (I.prod J) I' ∞ fun p : G × X ↦ p.1 • σ p.2)
+    (hcov : ∀ y : M, ∃ g : G, ∃ x : X, g • σ x = y) {k : ℕ} {α : SmoothForm I' M ℝ k}
+    (hα : α ∈ basicForms I G I' M ℝ k) (hdα : mextDerivₗ I' k α = 0) {φ : SmoothForm J X ℝ k}
+    (hφ : letI := (isLocalHomeomorph_source_of_isLocalHomeomorph_smul
+        hΦ.isLocalHomeomorph).chartedSpaceComap (H := K)
+      letI : IsManifold J ∞ (Quiver.Total (InducedCategory (ActionCategory G M)
+          fun x : X ↦ ActionCategory.objEquiv G M (σ x))) :=
+        (isLocalHomeomorph_source_of_isLocalHomeomorph_smul
+          hΦ.isLocalHomeomorph).isManifold_chartedSpaceComap
+      φ ∈ (TauCeti.Quiver.invariantSubcomplex J J
+        ((isLocalHomeomorph_source_of_isLocalHomeomorph_smul
+          hΦ.isLocalHomeomorph).contMDiff_chartedSpaceComap)
+        (contMDiff_target_of_isLocalDiffeomorph_smul hΦ)).closedForms k)
+    (hαφ : SmoothForm.mpullback σ (contMDiff_of_contMDiff_smul_slice hΦ.contMDiff) α = φ) :
+    hΦ.basicCohomologyEquivInvariantCohomology hcov k (basicCohomology.mk I G α hα hdα) =
+      DeRhamSubcomplex.cohomology.mk _ k ⟨φ, hφ⟩ := by
+  subst hαφ
+  exact hΦ.basicCohomologyEquivInvariantCohomology_mk hcov α hα hdα
+
 end IsLocalDiffeomorph
