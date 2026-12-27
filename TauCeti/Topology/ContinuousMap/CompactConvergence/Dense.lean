@@ -133,10 +133,11 @@ theorem mem_closureOnCompacts_of_tendstoUniformlyOn {ι : Type*} {l : Filter ι}
 functions is continuous. -/
 theorem continuous_of_mem_closureOnCompacts [CompactlyCoherentSpace X] {S : Set (X → Y)}
     (hS : ∀ g ∈ S, Continuous g) {f : X → Y} (hf : f ∈ closureOnCompacts S) : Continuous f := by
-  refine closure_minimal (Set.image_subset_iff.2 fun g hg => ?_)
+  have hmem := closure_minimal (Set.image_subset_iff.2 fun g hg => by
+      simpa only [Set.mem_preimage, Set.mem_ofPred_eq, UniformOnFun.toFun_ofFun] using hS g hg)
     (UniformOnFun.isClosed_setOfPred_continuous CompactlyCoherentSpace.isCoherentWith)
     (mem_closureOnCompacts_iff_mem_closure.1 hf)
-  exact hS g hg
+  simpa only [Set.mem_ofPred_eq, UniformOnFun.toFun_ofFun] using hmem
 
 /-- Functions approximated by `S` stay approximated by `T` after precomposition with a continuous
 map `e`, if precomposition with `e` maps `S` into `T`. -/
@@ -282,6 +283,13 @@ theorem closureOnCompacts_mono {p q : AddSubmonoid (X → Y)} (h : p ≤ q) :
 theorem closureOnCompacts_closureOnCompacts (p : AddSubmonoid (X → Y)) :
     p.closureOnCompacts.closureOnCompacts = p.closureOnCompacts :=
   SetLike.coe_injective (TauCeti.closureOnCompacts_closureOnCompacts _)
+
+/-- An additive submonoid that is closed on compact sets contains the closure on compact sets of an
+additive submonoid `p` exactly when it contains `p`. -/
+theorem closureOnCompacts_le_iff {p q : AddSubmonoid (X → Y)} (hq : q.closureOnCompacts = q) :
+    p.closureOnCompacts ≤ q ↔ p ≤ q := by
+  rw [← SetLike.coe_subset_coe, coe_closureOnCompacts, TauCeti.closureOnCompacts_subset_iff
+    (by rw [← coe_closureOnCompacts, hq]), SetLike.coe_subset_coe]
 
 end AddSubmonoid
 

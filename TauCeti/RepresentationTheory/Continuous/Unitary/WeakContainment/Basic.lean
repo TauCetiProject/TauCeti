@@ -15,6 +15,7 @@ import TauCeti.Analysis.InnerProductSpace.Continuous
 import TauCeti.Analysis.InnerProductSpace.QuadraticForm.TwoVector
 import TauCeti.Analysis.InnerProductSpace.UnitVector
 import TauCeti.Analysis.PositiveDefinite.Kernel.Finsupp
+import TauCeti.RepresentationTheory.Continuous.Intertwining
 import TauCeti.RepresentationTheory.Continuous.InvariantComplement
 import TauCeti.RepresentationTheory.Continuous.Unitary.Modulus
 
@@ -53,6 +54,8 @@ instead by the kernels of the integrated representations.
 * `ContRepresentation.WeaklyContainedInFamily.trans`, `ContRepresentation.WeaklyContainedIn.trans`
   and `ContRepresentation.UnitarilyEquivalent.weaklyContainedIn_iff`: transitivity and invariance
   under unitary equivalence.
+* `ContRepresentation.WeaklyEquivalent.weaklyContainedInFamily_iff` and
+  `ContRepresentation.WeaklyEquivalent.weaklyContainedIn_iff`: invariance under weak equivalence.
 * `ContRepresentation.hilbertSum_weaklyContainedIn_iff` and
   `ContRepresentation.weaklyContainedIn_hilbertSum_iff`: weak containment of and in a Hilbert
   direct sum.
@@ -207,13 +210,20 @@ theorem weaklyContainedIn_iff_family :
     σ.WeaklyContainedIn τ ↔ σ.WeaklyContainedInFamily fun _ : Unit ↦ τ :=
   Iff.rfl
 
+/-- Membership in the closure of the finite sums of diagonal coefficients, in terms of norms. -/
+private theorem mem_closureOnCompacts_diagonalCoeffSums_iff {φ : G → 𝕜} :
+    φ ∈ (diagonalCoeffSums π).closureOnCompacts ↔ ∀ Q : Set G, IsCompact Q → ∀ ε : ℝ, 0 < ε →
+      ∃ ψ ∈ diagonalCoeffSums π, ∀ g ∈ Q, ‖φ g - ψ g‖ < ε := by
+  simp only [AddSubmonoid.mem_closureOnCompacts, mem_closureOnCompacts_iff, dist_eq_norm,
+    SetLike.mem_coe]
+
 /-- Weak containment in a family means that the diagonal coefficients of `σ` lie in the closure of
 the finite sums of diagonal coefficients of the family, for uniform convergence on compact sets. -/
 theorem weaklyContainedInFamily_iff_mem_closureOnCompacts :
     σ.WeaklyContainedInFamily π ↔
-      ∀ v : V, (fun g ↦ ⟪v, σ g v⟫_𝕜) ∈ (diagonalCoeffSums π).closureOnCompacts := by
-  simp only [weaklyContainedInFamily_def, AddSubmonoid.mem_closureOnCompacts,
-    mem_closureOnCompacts_iff, dist_eq_norm, SetLike.mem_coe]
+      ∀ v : V, (fun g ↦ ⟪v, σ g v⟫_𝕜) ∈ (diagonalCoeffSums π).closureOnCompacts :=
+  weaklyContainedInFamily_def.trans <|
+    forall_congr' fun _ ↦ mem_closureOnCompacts_diagonalCoeffSums_iff.symm
 
 /-- Weak containment in a family, with the finite sums of coefficients written out. -/
 theorem weaklyContainedInFamily_iff :
@@ -239,13 +249,6 @@ A function on `G` is *approximable* below when it lies in `(diagonalCoeffSums π
 that is, when it is approximated, uniformly on compact sets, by finite sums of diagonal
 coefficients of the family `π`. -/
 
-/-- Membership in the closure of the finite sums of diagonal coefficients, in terms of norms. -/
-private theorem mem_closureOnCompacts_diagonalCoeffSums_iff {φ : G → 𝕜} :
-    φ ∈ (diagonalCoeffSums π).closureOnCompacts ↔ ∀ Q : Set G, IsCompact Q → ∀ ε : ℝ, 0 < ε →
-      ∃ ψ ∈ diagonalCoeffSums π, ∀ g ∈ Q, ‖φ g - ψ g‖ < ε := by
-  simp only [AddSubmonoid.mem_closureOnCompacts, mem_closureOnCompacts_iff, dist_eq_norm,
-    SetLike.mem_coe]
-
 /-- A function approximated uniformly on compact sets by approximable functions is approximable. -/
 private theorem mem_closureOnCompacts_of_forall_exists {φ : G → 𝕜}
     (h : ∀ Q : Set G, IsCompact Q → ∀ ε : ℝ, 0 < ε → ∃ ψ ∈ (diagonalCoeffSums π).closureOnCompacts,
@@ -266,7 +269,7 @@ private theorem isClosed_setOf_inner_apply_mem_closureOnCompacts (hσ : σ.IsUni
   refine ⟨_, hwA, fun g _ ↦ lt_of_le_of_lt ?_ hw⟩
   exact (σ g).toLinearMap.norm_inner_map_sub_inner_map_le (c := 1) (by simp [hσ.norm_map]) v w
 
-/-! ### Reflexivity, transitivity and unitary equivalence -/
+/-! ### Reflexivity, transitivity and summands -/
 
 /-- A representation each of whose coefficients is a coefficient of a member of a family is weakly
 contained in the family. -/
@@ -323,26 +326,6 @@ theorem UnitarilyEquivalent.weaklyContainedIn (h : σ.UnitarilyEquivalent τ) :
   weaklyContainedInFamily_of_forall_exists fun v ↦
     let ⟨w, _, hw⟩ := h.exists_norm_eq_and_inner_eq v
     ⟨(), w, hw⟩
-
-/-- **Weak containment in a family is invariant under unitary equivalence** of the representation
-and of the members of the family. -/
-theorem UnitarilyEquivalent.weaklyContainedInFamily_iff {V' : Type*} [NormedAddCommGroup V']
-    [InnerProductSpace 𝕜 V'] {H' : ι → Type*} [∀ i, NormedAddCommGroup (H' i)]
-    [∀ i, InnerProductSpace 𝕜 (H' i)] {σ' : ContRepresentation 𝕜 G V'}
-    {π' : ∀ i, ContRepresentation 𝕜 G (H' i)} (h : σ.UnitarilyEquivalent σ')
-    (h' : ∀ i, (π i).UnitarilyEquivalent (π' i)) :
-    σ.WeaklyContainedInFamily π ↔ σ'.WeaklyContainedInFamily π' := by
-  rw [weaklyContainedInFamily_def (π := π'), ← diagonalCoeffSums_congr h',
-    ← weaklyContainedInFamily_def]
-  exact ⟨h.symm.weaklyContainedIn.trans_family, h.weaklyContainedIn.trans_family⟩
-
-/-- **Weak containment is invariant under unitary equivalence** in both variables. -/
-theorem UnitarilyEquivalent.weaklyContainedIn_iff {V' W' : Type*} [NormedAddCommGroup V']
-    [InnerProductSpace 𝕜 V'] [NormedAddCommGroup W'] [InnerProductSpace 𝕜 W']
-    {σ' : ContRepresentation 𝕜 G V'} {τ' : ContRepresentation 𝕜 G W'}
-    (h : σ.UnitarilyEquivalent σ') (h' : τ.UnitarilyEquivalent τ') :
-    σ.WeaklyContainedIn τ ↔ σ'.WeaklyContainedIn τ' :=
-  h.weaklyContainedInFamily_iff fun _ ↦ h'
 
 /-- The restriction of a representation to an invariant subspace is weakly contained in it. -/
 theorem subrepresentation_weaklyContainedIn (σ : ContRepresentation 𝕜 G V) (S : Submodule 𝕜 V)
@@ -472,12 +455,47 @@ protected theorem trans (h : σ.WeaklyEquivalent τ) (h' : τ.WeaklyEquivalent �
     σ.WeaklyEquivalent υ :=
   ⟨h.1.trans h'.1, h'.2.trans h.2⟩
 
+/-- **Weak containment in a family is invariant under weak equivalence** of the representation and
+of the members of the family. -/
+theorem weaklyContainedInFamily_iff {V' : Type*} [NormedAddCommGroup V'] [InnerProductSpace 𝕜 V']
+    {H' : ι → Type*} [∀ i, NormedAddCommGroup (H' i)] [∀ i, InnerProductSpace 𝕜 (H' i)]
+    {σ' : ContRepresentation 𝕜 G V'} {π' : ∀ i, ContRepresentation 𝕜 G (H' i)}
+    (h : σ.WeaklyEquivalent σ') (h' : ∀ i, (π i).WeaklyEquivalent (π' i)) :
+    σ.WeaklyContainedInFamily π ↔ σ'.WeaklyContainedInFamily π' :=
+  ⟨fun hσ ↦ (h.2.trans_family hσ).trans fun i ↦ (h' i).1.weaklyContainedInFamily,
+    fun hσ' ↦ (h.1.trans_family hσ').trans fun i ↦ (h' i).2.weaklyContainedInFamily⟩
+
+/-- **Weak containment is invariant under weak equivalence** in both variables. -/
+theorem weaklyContainedIn_iff {V' W' : Type*} [NormedAddCommGroup V'] [InnerProductSpace 𝕜 V']
+    [NormedAddCommGroup W'] [InnerProductSpace 𝕜 W'] {σ' : ContRepresentation 𝕜 G V'}
+    {τ' : ContRepresentation 𝕜 G W'} (h : σ.WeaklyEquivalent σ') (h' : τ.WeaklyEquivalent τ') :
+    σ.WeaklyContainedIn τ ↔ σ'.WeaklyContainedIn τ' :=
+  h.weaklyContainedInFamily_iff fun _ ↦ h'
+
 end WeaklyEquivalent
 
 /-- Unitarily equivalent representations are weakly equivalent. -/
 theorem UnitarilyEquivalent.weaklyEquivalent (h : σ.UnitarilyEquivalent τ) :
     σ.WeaklyEquivalent τ :=
   ⟨h.weaklyContainedIn, h.symm.weaklyContainedIn⟩
+
+/-- **Weak containment in a family is invariant under unitary equivalence** of the representation
+and of the members of the family. -/
+theorem UnitarilyEquivalent.weaklyContainedInFamily_iff {V' : Type*} [NormedAddCommGroup V']
+    [InnerProductSpace 𝕜 V'] {H' : ι → Type*} [∀ i, NormedAddCommGroup (H' i)]
+    [∀ i, InnerProductSpace 𝕜 (H' i)] {σ' : ContRepresentation 𝕜 G V'}
+    {π' : ∀ i, ContRepresentation 𝕜 G (H' i)} (h : σ.UnitarilyEquivalent σ')
+    (h' : ∀ i, (π i).UnitarilyEquivalent (π' i)) :
+    σ.WeaklyContainedInFamily π ↔ σ'.WeaklyContainedInFamily π' :=
+  h.weaklyEquivalent.weaklyContainedInFamily_iff fun i ↦ (h' i).weaklyEquivalent
+
+/-- **Weak containment is invariant under unitary equivalence** in both variables. -/
+theorem UnitarilyEquivalent.weaklyContainedIn_iff {V' W' : Type*} [NormedAddCommGroup V']
+    [InnerProductSpace 𝕜 V'] [NormedAddCommGroup W'] [InnerProductSpace 𝕜 W']
+    {σ' : ContRepresentation 𝕜 G V'} {τ' : ContRepresentation 𝕜 G W'}
+    (h : σ.UnitarilyEquivalent σ') (h' : τ.UnitarilyEquivalent τ') :
+    σ.WeaklyContainedIn τ ↔ σ'.WeaklyContainedIn τ' :=
+  h.weaklyContainedInFamily_iff fun _ ↦ h'
 
 /-! ### Hilbert direct sums -/
 
@@ -747,12 +765,14 @@ private theorem exists_mem_closure_span_inner_apply_eq (hσ : σ.IsUnitary) {S :
   have : CompleteSpace C := (Submodule.isClosed_topologicalClosure _).completeSpace_coe
   -- the projection to `Sᗮ`, restricted to the closed cyclic subspace `C` of `v`
   let T : ContIntertwiningMap (subrepresentation σ C hC) σ :=
-    ⟨Sᗮ.starProjection ∘L C.subtypeL, fun g ↦ by
-      ext w
-      simpa using hσ.starProjection_apply_comm (fun g _ hw ↦ hσ.apply_mem_orthogonal hS g hw) g w⟩
+    (hσ.starProjectionIntertwiner fun g _ hw ↦ hσ.apply_mem_orthogonal hS g hw).comp
+      (σ.subrepresentationInclusion ⟨C, fun g _ hw ↦ hC g _ hw⟩)
+  have hT : T ⟨v, hvC⟩ = Sᗮ.starProjection v := by
+    rw [ContIntertwiningMap.comp_apply, IsUnitary.starProjectionIntertwiner_apply,
+      subrepresentationInclusion_apply]
   refine ⟨T.toContinuousLinearMap.modulus ⟨v, hvC⟩, Subtype.property _, fun g ↦ ?_⟩
-  have h := T.inner_modulus_apply_modulus (hσ.subrepresentation hC) hσ g ⟨v, hvC⟩
-  rwa [Submodule.coe_inner, coe_subrepresentation_apply] at h
+  have h := T.inner_modulus_apply_modulus (hσ.subrepresentation hC) hσ g ⟨v, hvC⟩ ⟨v, hvC⟩
+  rwa [Submodule.coe_inner, coe_subrepresentation_apply, hT] at h
 
 /-- The vectors with approximable coefficients are closed under addition. The coefficient of
 `v₁ + v₂` involves the cross terms `⟪v₁, σ g v₂⟫`, which need not be approximable a priori. They are
@@ -840,7 +860,7 @@ theorem _root_.ContIntertwiningMap.weaklyContainedIn_of_injective [CompleteSpace
   refine closure_minimal ?_ (isClosed_setOf_inner_apply_mem_closureOnCompacts hσ) hv
   rintro _ ⟨u, rfl⟩
   refine AddSubmonoid.le_closureOnCompacts _ ?_
-  rw [ContinuousLinearMap.coe_coe, funext fun g ↦ T.inner_modulus_apply_modulus hσ hτ g u]
+  rw [ContinuousLinearMap.coe_coe, funext fun g ↦ T.inner_modulus_apply_modulus hσ hτ g u u]
   exact inner_apply_mem_diagonalCoeffSums (fun _ : Unit ↦ τ) () _
 
 omit [SeparatelyContinuousMul G] in

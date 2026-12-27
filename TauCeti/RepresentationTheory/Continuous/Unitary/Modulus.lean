@@ -13,18 +13,18 @@ public import TauCeti.RepresentationTheory.Continuous.Unitary.Basic
 
 Let `T` be a bounded intertwining map from a unitary representation `π` to a unitary
 representation `ρ` of a group, both on Hilbert spaces. Its modulus `|T| = (T† T) ^ (1 / 2)`
-commutes with `π`, and the vector `|T| v` has the same coefficient in `π` as the vector `T v` has
-in `ρ`: `⟪|T| v, π g (|T| v)⟫ = ⟪T v, ρ g (T v)⟫`. So every coefficient of a vector in the range of
-an intertwining map out of `π` is a coefficient of `π`. This is the form in which the polar
-decomposition of an intertwining map is used to compare coefficients; the partial isometry of the
-decomposition is not needed.
+commutes with `π`, and the vectors `|T| v` and `|T| w` have the same matrix coefficient in `π` as
+the vectors `T v` and `T w` have in `ρ`: `⟪|T| v, π g (|T| w)⟫ = ⟪T v, ρ g (T w)⟫`. So every
+coefficient of a vector in the range of an intertwining map out of `π` is a coefficient of `π`. This
+is the form in which the polar decomposition of an intertwining map is used to compare coefficients;
+the partial isometry of the decomposition is not needed.
 
 ## Main declarations
 
 * `ContIntertwiningMap.modulus`: the modulus of an intertwining map between unitary
   representations, as an intertwining map of the source with itself.
-* `ContIntertwiningMap.inner_modulus_apply_modulus`: the coefficient of `|T| v` is the coefficient
-  of `T v`.
+* `ContIntertwiningMap.inner_modulus_apply_modulus`: the matrix coefficient of `|T| v` and
+  `|T| w` is that of `T v` and `T w`.
 
 ## References
 
@@ -68,15 +68,15 @@ theorem modulus_apply (hπ : π.IsUnitary) (hρ : ρ.IsUnitary) (v : V) :
     T.modulus hπ hρ v = T.toContinuousLinearMap.modulus v :=
   (rfl)
 
-/-- **An intertwining map and its modulus have the same coefficients.** The coefficient of `|T| v`
-in the source of an intertwining map `T` between unitary representations is the coefficient of
-`T v` in the target. -/
-theorem inner_modulus_apply_modulus (hπ : π.IsUnitary) (hρ : ρ.IsUnitary) (g : G) (v : V) :
-    ⟪T.toContinuousLinearMap.modulus v, π g (T.toContinuousLinearMap.modulus v)⟫_𝕜 =
-      ⟪T v, ρ g (T v)⟫_𝕜 := by
-  have hcomm : T.toContinuousLinearMap.modulus (π g v) =
-      π g (T.toContinuousLinearMap.modulus v) := by
-    simpa only [modulus_apply] using (T.modulus hπ hρ).isIntertwining g v
+/-- **An intertwining map and its modulus have the same coefficients.** The matrix coefficient
+of `|T| v` and `|T| w` in the source of an intertwining map `T` between unitary representations is
+the matrix coefficient of `T v` and `T w` in the target. -/
+theorem inner_modulus_apply_modulus (hπ : π.IsUnitary) (hρ : ρ.IsUnitary) (g : G) (v w : V) :
+    ⟪T.toContinuousLinearMap.modulus v, π g (T.toContinuousLinearMap.modulus w)⟫_𝕜 =
+      ⟪T v, ρ g (T w)⟫_𝕜 := by
+  have hcomm : T.toContinuousLinearMap.modulus (π g w) =
+      π g (T.toContinuousLinearMap.modulus w) := by
+    simpa only [modulus_apply] using (T.modulus hπ hρ).isIntertwining g w
   rw [← hcomm, ← ContinuousLinearMap.adjoint_inner_left, ContinuousLinearMap.adjoint_modulus,
     ContinuousLinearMap.modulus_modulus_apply, ContinuousLinearMap.adjoint_inner_left,
     toContinuousLinearMap_apply, toContinuousLinearMap_apply, T.isIntertwining]
