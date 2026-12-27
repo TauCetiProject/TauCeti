@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Combinatorics.CombinatorialMap.Rooted
+public import TauCeti.Combinatorics.CombinatorialMap.Rooted.Basic
 public import TauCeti.Examples.Combinatorics.CombinatorialMap.SmallMaps
 import TauCeti.Combinatorics.CombinatorialMap.Enumeration
 
@@ -47,7 +47,9 @@ private theorem natCard_sigma_vertex_two :
   rw [natCard_sigma_vertex_isPlanar]
   decide +kernel
 
-example : Nat.card (RootedClass (fun M : CombinatorialMap (Fin 2) ↦ M.IsPlanar) 0) = 2 := by
+/-- There are two rooted planar maps with one edge: the single edge and the loop. -/
+theorem natCard_rootedClass_isPlanar_two :
+    Nat.card (RootedClass (fun M : CombinatorialMap (Fin 2) ↦ M.IsPlanar) 0) = 2 := by
   have h := natCard_rootedClass_mul (P := fun M : CombinatorialMap (Fin 2) ↦ M.IsPlanar) (r := 0)
     (fun _ hM ↦ hM.isConnected) fun _ τ _ hM ↦ hM.smul τ
   simpa [natCard_isPlanar_two] using h
