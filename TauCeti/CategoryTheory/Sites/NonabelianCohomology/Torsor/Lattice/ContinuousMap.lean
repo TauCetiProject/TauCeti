@@ -80,11 +80,13 @@ lemma yonedaGrpSheafSubgroupSubtype_smul_apply (H : Subgroup G) {V : Cᵒᵖ} (k
       yonedaGrpSheafMap_hom_app_apply _ _ (TauCeti.ContinuousMonoidHom.subgroupSubtype H) V k x
 
 /-- The map `ContinuousMap.invCoset H` commutes with restriction of sections of the trivial torsor,
-which is, by the exposed definitions, composition of continuous maps. -/
+whose sections and restrictions are, by the exposed definition of `trivial`, those of the sheaf of
+groups `X ↦ C(F X, G)`. -/
 lemma invCoset_trivial_map (H : Subgroup G) {V W : Cᵒᵖ} (a : V ⟶ W) (g : C(F.obj V.unop, G)) :
     invCoset (X := F.obj W.unop) H ((trivial (yonedaGrpSheaf F G (hF G))).sheaf.obj.map a g) =
       (invCoset H g).comp (F.map a.unop).hom :=
-  invCoset_comp H g (F.map a.unop).hom
+  (congrArg (invCoset H) (ContinuousMap.ext (yonedaGrpSheaf_obj_map_apply (hF G) a g))).trans
+    (invCoset_comp H g (F.map a.unop).hom)
 
 /-- Two continuous maps to `G` differ by the action of a continuous map to `H` on the trivial torsor
 if and only if they have the same image in `H \ G`. -/

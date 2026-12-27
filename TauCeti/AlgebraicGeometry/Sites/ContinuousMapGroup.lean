@@ -60,7 +60,9 @@ lemma continuousMapGroup_map_apply {T T' : (Over S)ᵒᵖ} (f : T ⟶ T') (a : C
     (x : T'.unop.left) :
     DFunLike.coe (F := C(T'.unop.left, G)) ((continuousMapGroup S G).obj.map f a) x =
       a (f.unop.left x) :=
-  (rfl)
+  ContinuousMap.yonedaGrpSheaf_obj_map_apply (F := Scheme.forgetToTop)
+    (.of_le Scheme.fppfTopology_le_fpqcTopology (isSheaf_fpqcTopology_continuousMapPresheaf G))
+    f.unop.left.op a x
 
 /-- The morphism of sheaves of groups `C(-, H) ⟶ C(-, G)` given by composition with a continuous
 homomorphism `φ : H →ₜ* G`. -/

@@ -144,7 +144,7 @@ variable (F) (G H : Type w') [Group G] [TopologicalSpace G] [IsTopologicalGroup 
 
 /-- The presheaf of groups `X ↦ C(F X, G)`, for a topological group `G`, with pointwise
 multiplication. Its underlying presheaf of sets is `ContinuousMap.yonedaPresheaf F G`. -/
-@[expose, simps]
+@[expose, simps obj]
 def yonedaGrpPresheaf : Cᵒᵖ ⥤ GrpCat.{max w w'} where
   obj X := .of C(F.obj X.unop, G)
   map f := GrpCat.ofHom (compMonoidHom' (F.map f.unop).hom)
@@ -158,6 +158,22 @@ def yonedaGrpSheaf (hG : Presheaf.IsSheaf J (yonedaPresheaf F G)) :
   property := Presheaf.isSheaf_of_isSheaf_comp _ _ (forget GrpCat) hG
 
 variable {F G H}
+
+/-- Restriction along `a` in `yonedaGrpPresheaf F G` is precomposition with `F a`. -/
+@[simp]
+theorem yonedaGrpPresheaf_map_apply {X Y : Cᵒᵖ} (a : X ⟶ Y) (f : C(F.obj X.unop, G))
+    (y : F.obj Y.unop) :
+    DFunLike.coe (F := C(F.obj Y.unop, G)) ((yonedaGrpPresheaf F G).map a f) y =
+      f (F.map a.unop y) :=
+  (rfl)
+
+/-- Restriction along `a` in `yonedaGrpSheaf F G hG` is precomposition with `F a`. -/
+@[simp]
+theorem yonedaGrpSheaf_obj_map_apply (hG : Presheaf.IsSheaf J (yonedaPresheaf F G)) {X Y : Cᵒᵖ}
+    (a : X ⟶ Y) (f : C(F.obj X.unop, G)) (y : F.obj Y.unop) :
+    DFunLike.coe (F := C(F.obj Y.unop, G)) ((yonedaGrpSheaf F G hG).obj.map a f) y =
+      f (F.map a.unop y) :=
+  yonedaGrpPresheaf_map_apply a f y
 
 /-- The morphism of sheaves of groups from `X ↦ C(F X, G)` to `X ↦ C(F X, H)` given by composition
 with a continuous homomorphism `φ : G → H`. -/
