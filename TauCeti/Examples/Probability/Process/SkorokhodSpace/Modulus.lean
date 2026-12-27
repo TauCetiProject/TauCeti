@@ -117,12 +117,10 @@ theorem cadlagModulus_spike {h : ℝ≥0} (h0 : 0 < h) (h1 : h < 1) (δ : ℝ≥
       · norm_num at hs hr
         simp [not_lt.2 (le_self_add.trans hs.1), not_lt.2 (le_self_add.trans hr.1),
           not_lt.2 hs.1, not_lt.2 hr.1]
-  · refine le_antisymm (cadlagModulus_le_one (fun t ↦ ?_) two_pos)
-      (le_cadlagModulus_of_le_edist (a := 1) (b := 1 + h) one_lt_two le_self_add
-        (by gcongr; exact not_lt.1 hδ) (fun s hs ↦ ⟨s, ⟨le_rfl, hs⟩, ?_⟩) ?_)
+  · refine le_antisymm (cadlagModulus_le_one (fun t ↦ ?_) two_pos) ?_
     · split_ifs <;> simp
-    · simp [hs, h0, edist_dist]
-    · simp [h0, edist_dist]
+    · simpa [coe_finStepPath_two le_self_add] using
+        SkorokhodCompact.one_le_cadlagModulus_spike h0 (not_lt.1 hδ)
 
 /-- **A spike of any length at gaps `δ ≥ 1`.** For every `h > 0`, the modulus of the spike
 `1_{[1, 1 + h)}` for the horizon `2` is `1` at gaps `δ ≥ 1`: the interval of a partition that starts
@@ -196,12 +194,6 @@ theorem billingsleyModulus_twoJumps_of_mem_Ioo {s : ℝ≥0} (hs : s ∈ Ioo 1 (
     intro n p hp0 _ hgap hpn
     by_contra hlt
     rw [not_le] at hlt
-    -- Values in a common cell are less than `1` apart.
-    have hosc {i : ℕ} (hi : i < n) {t r : ℝ≥0} (ht : t ∈ Ico (p i) (p (i + 1)))
-        (hr : r ∈ Ico (p i) (p (i + 1))) : edist (x t) (x r) < 1 :=
-      (edist_le_ediam_of_mem (mem_image_of_mem x ht) (mem_image_of_mem x hr)).trans_lt <|
-        (le_iSup₂_of_le (f := fun j (_ : j < n) ↦ ediam (x '' Ico (p j) (p (j + 1)))) i hi
-          le_rfl).trans_lt hlt
     -- The cell `[p i, p (i + 1))` that contains `1`.
     obtain ⟨i, hin, hi⟩ := mem_iUnion₂.1 <|
       Ico_subset_biUnion_Ico n p ⟨hp0 ▸ zero_le, (show (1 : ℝ≥0) < 3 / 2 by norm_num).trans_eq
@@ -210,11 +202,12 @@ theorem billingsleyModulus_twoJumps_of_mem_Ioo {s : ℝ≥0} (hs : s ∈ Ioo 1 (
     have hx1 : x 1 = 1 := by simp [x, hs.1]
     -- It starts at `1`, since the values before `1` are `0`.
     have hpi : p i = 1 := by
-      refine hi.1.antisymm (not_lt.1 fun hlt' ↦ (hosc hin ⟨le_rfl, hlt'.trans hi.2⟩ hi).not_ge ?_)
+      refine hi.1.antisymm (not_lt.1 fun hlt' ↦
+        (edist_lt_of_iSup_ediam_lt hlt hin ⟨le_rfl, hlt'.trans hi.2⟩ hi).not_ge ?_)
       simp [x, hx1, hlt', edist_dist]
     -- It ends by `s`, since the value at `s` is `2`.
     have hps : p (i + 1) ≤ s := not_lt.1 fun hlt' ↦
-      (hosc hin hi ⟨hpi ▸ hs.1.le, hlt'⟩).not_ge
+      (edist_lt_of_iSup_ediam_lt hlt hin hi ⟨hpi ▸ hs.1.le, hlt'⟩).not_ge
         (by norm_num [x, hx1, not_lt.2 hs.1.le, edist_dist, Real.dist_eq])
     -- So it is not the last cell, and it is longer than `3/4`.
     have hin' : i < n - 1 := by

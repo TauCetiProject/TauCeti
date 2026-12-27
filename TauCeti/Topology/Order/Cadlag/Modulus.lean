@@ -341,7 +341,7 @@ theorem tendsto_cadlagModulus_nhdsLT {L : E} (hL : Tendsto f (𝓝[<] T) (𝓝 L
 
 /-- On a partition whose oscillations are all less than `c`, two values on the same interval are
 less than `c` apart. -/
-private theorem edist_lt_of_iSup_ediam_lt {n : ℕ} {p : ℕ → ℝ≥0}
+theorem edist_lt_of_iSup_ediam_lt {n : ℕ} {p : ℕ → ℝ≥0}
     (h : ⨆ i < n, ediam (f '' Ico (p i) (p (i + 1))) < c) {i : ℕ} (hi : i < n) {s r : ℝ≥0}
     (hs : s ∈ Ico (p i) (p (i + 1))) (hr : r ∈ Ico (p i) (p (i + 1))) :
     edist (f s) (f r) < c :=
