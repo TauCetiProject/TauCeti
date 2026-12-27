@@ -115,6 +115,39 @@ instance : (toRev C).Monoidal := inferInstanceAs (𝟭 C).Monoidal
 
 instance : (ofRev C).Monoidal := inferInstanceAs (𝟭 C).Monoidal
 
+@[simp] lemma toRev_obj_tensorObj (X Y : C) :
+    (toRev C).obj (X ⊗ Y) = (toRev C).obj X ⊗ (toRev C).obj Y := rfl
+
+@[simp] lemma toRev_obj_tensorUnit :
+    (toRev C).obj (𝟙_ C) = 𝟙_ (ReverseBraided C) := rfl
+
+@[simp] lemma ofRev_obj_tensorObj (X Y : ReverseBraided C) :
+    (ofRev C).obj (X ⊗ Y) = (ofRev C).obj X ⊗ (ofRev C).obj Y := rfl
+
+@[simp] lemma ofRev_obj_tensorUnit :
+    (ofRev C).obj (𝟙_ (ReverseBraided C)) = 𝟙_ C := rfl
+
+@[simp] lemma toRev_map_tensorHom {X₁ Y₁ X₂ Y₂ : C} (f : X₁ ⟶ Y₁) (g : X₂ ⟶ Y₂) :
+    (toRev C).map (f ⊗ₘ g) = (toRev C).map f ⊗ₘ (toRev C).map g := rfl
+
+@[simp] lemma toRev_map_whiskerLeft (X : C) {Y Z : C} (f : Y ⟶ Z) :
+    (toRev C).map (X ◁ f) = (toRev C).obj X ◁ (toRev C).map f := rfl
+
+@[simp] lemma toRev_map_whiskerRight {X Y : C} (f : X ⟶ Y) (Z : C) :
+    (toRev C).map (f ▷ Z) = (toRev C).map f ▷ (toRev C).obj Z := rfl
+
+@[simp] lemma ofRev_map_tensorHom {X₁ Y₁ X₂ Y₂ : ReverseBraided C}
+    (f : X₁ ⟶ Y₁) (g : X₂ ⟶ Y₂) :
+    (ofRev C).map (f ⊗ₘ g) = (ofRev C).map f ⊗ₘ (ofRev C).map g := rfl
+
+@[simp] lemma ofRev_map_whiskerLeft (X : ReverseBraided C) {Y Z : ReverseBraided C}
+    (f : Y ⟶ Z) :
+    (ofRev C).map (X ◁ f) = (ofRev C).obj X ◁ (ofRev C).map f := rfl
+
+@[simp] lemma ofRev_map_whiskerRight {X Y : ReverseBraided C} (f : X ⟶ Y)
+    (Z : ReverseBraided C) :
+    (ofRev C).map (f ▷ Z) = (ofRev C).map f ▷ (ofRev C).obj Z := rfl
+
 @[simp] lemma toRev_ε : Functor.LaxMonoidal.ε (toRev C) = 𝟙 _ := rfl
 @[simp] lemma toRev_η : Functor.OplaxMonoidal.η (toRev C) = 𝟙 _ := rfl
 @[simp] lemma ofRev_ε : Functor.LaxMonoidal.ε (ofRev C) = 𝟙 _ := rfl
@@ -169,6 +202,28 @@ end Braided
 section Symmetric
 
 variable {C : Type u₁} [Category.{v₁} C] [MonoidalCategory C] [SymmetricCategory C]
+
+/-- Reversing the braiding of a symmetric category is again symmetric. -/
+instance : SymmetricCategory (ReverseBraided C) := by
+  let source : SymmetricCategory C := inferInstance
+  letI : BraidedCategory C := source.toBraidedCategory
+  let b (X Y : C) : X ⊗ Y ≅ Y ⊗ X :=
+    @braiding C _ _ source.toBraidedCategory X Y
+  let rev : BraidedCategory C := reverseBraiding C
+  let reverse : BraidedCategory (ReverseBraided C) := {
+    braiding X Y := rev.braiding (X : C) (Y : C)
+    braiding_naturality_right X {_ _} f := rev.braiding_naturality_right (X : C) f
+    braiding_naturality_left {_ _} f Z := rev.braiding_naturality_left f (Z : C)
+    hexagon_forward X Y Z := rev.hexagon_forward (X : C) (Y : C) (Z : C)
+    hexagon_reverse X Y Z := rev.hexagon_reverse (X : C) (Y : C) (Z : C) }
+  have reverseSymmetry (X Y : ReverseBraided C) :
+      (reverse.braiding X Y).hom ≫ (reverse.braiding Y X).hom = 𝟙 (X ⊗ Y) := by
+    change (b (Y : C) (X : C)).inv ≫ (b (X : C) (Y : C)).inv = 𝟙 _
+    have h : (b (X : C) (Y : C)).inv = (b (Y : C) (X : C)).hom :=
+      (Iso.inv_ext' (source.symmetry (X : C) (Y : C))).symm
+    exact (congrArg (fun f ↦ (b (Y : C) (X : C)).inv ≫ f) h).trans
+      (b (Y : C) (X : C)).inv_hom_id
+  exact { toBraidedCategory := reverse, symmetry := reverseSymmetry }
 
 /-- When `C` is symmetric, the identity functor `C ⥤ ReverseBraided C` is braided. -/
 instance : (toRev C).Braided where
@@ -277,6 +332,11 @@ instance : (toRev C ⋙ toRev (ReverseBraided C)).Braided where
     rw [hμ, hμ]
     -- The two component braiding formulas and functor composition compute this braiding.
     exact (Category.id_comp _).trans (Category.comp_id _).symm
+
+variable (C) in
+/-- Two applications of the inverse reverse functor preserve the original braiding. -/
+instance : (ofRev (ReverseBraided C) ⋙ ofRev C).Braided where
+  braided := Functor.LaxBraided.braided (F := toRev C ⋙ toRev (ReverseBraided C))
 
 end Involutive
 
