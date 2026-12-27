@@ -13,11 +13,12 @@ import Mathlib.Algebra.Ring.Divisibility.Lemmas
 /-!
 # Vanishing orders of semi-invariants along a fixed divisor
 
-Suppose an algebra endomorphism `σ` is the identity modulo a principal ideal `(x)` and
-sends `x` to `ζ • x`, where `ζ` is a primitive `e`-th root of unity.
-An element transforming by `ζ ^ a`, with `a < e`, is divisible by `x ^ a`; no regularity of `x`
-is needed. The inverse normal
-character forces divisibility by `x ^ (e - 1)`.
+Let `A` be an algebra over a field `K`, not necessarily commutative. Suppose an algebra
+endomorphism `σ` of `A` is the identity modulo the right ideal `x A` (every `q - σ q` has the form
+`x * r`) and sends `x` to `ζ • x`, where `ζ ∈ K` is a primitive `e`-th root of unity.
+An element `p` transforming by `ζ ^ a`, with `a < e`, is divisible by `x ^ a` on the left, that is,
+`p ∈ x ^ a A`; no regularity of `x` is needed. The inverse normal character forces divisibility by
+`x ^ (e - 1)`.
 
 This formulation works directly in an algebra, without choosing polynomial coordinates
 along the divisor. It applies to the determinant semi-invariant given by the Jacobian of
@@ -36,8 +37,10 @@ namespace AlgHom
 
 variable {K A : Type*} [Field K] [Ring A] [Algebra K A]
 
-/-- If `σ` is the identity modulo `(x)`, scales `x` by a primitive `e`-th root `ζ`, and scales `p`
-by `ζ ^ a` with `a < e`, then `x ^ a` divides `p`. The element `x` may be a zero divisor. -/
+/-- If `σ` is the identity modulo the right ideal `x A` (every `q - σ q` has the form `x * r`),
+scales `x` by a primitive `e`-th root `ζ`, and scales `p` by `ζ ^ a` with `a < e`, then `x ^ a`
+divides `p` on the left (`p ∈ x ^ a A`). The ring `A` need not be commutative and `x` may be a zero
+divisor. -/
 theorem pow_dvd_of_apply_eq_pow_smul (σ : A →ₐ[K] A) {x : A}
     {ζ : K} {e a : ℕ} (hζ : IsPrimitiveRoot ζ e) (ha : a < e)
     (hσ : ∀ q, x ∣ q - σ q) (hσx : σ x = ζ • x)
