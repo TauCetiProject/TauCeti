@@ -10,6 +10,7 @@ public import Mathlib.CategoryTheory.Triangulated.Orthogonal
 import TauCeti.CategoryTheory.ObjectProperty.Orthogonal
 import TauCeti.CategoryTheory.Triangulated.HomExact
 import TauCeti.CategoryTheory.Triangulated.Triangle.Iso
+import TauCeti.Order.Fin.Induction
 import Mathlib.Tactic.Linarith
 
 /-!
@@ -121,19 +122,15 @@ theorem extensionProduct_singleton_obj [IsTriangulated C] (F : HNFiltration P E)
     ObjectProperty.extensionProduct (.singleton (F.obj k)) Q E := by
   have step (i : Fin (F.n + 1)) (hi : k ≤ i) :
       ObjectProperty.extensionProduct (.singleton (F.obj k)) Q (F.obj i) := by
-    induction i using Fin.induction with
-    | zero =>
-      obtain rfl := Fin.le_zero_iff.1 hi
+    induction k, i, hi using Fin.le_induction_castSucc with
+    | refl k =>
       exact ObjectProperty.le_extensionProduct_left Q _ ((ObjectProperty.singleton_iff _ _).2 rfl)
-    | succ i ih =>
-      obtain rfl | hi := hi.eq_or_lt
-      · exact ObjectProperty.le_extensionProduct_left Q _ ((ObjectProperty.singleton_iff _ _).2 rfl)
-      have hki := Fin.le_castSucc_iff.2 hi
+    | succ k i hki ih =>
       -- Append the factor `Aᵢ` to the quotient by the octahedral axiom.
       obtain ⟨g, δ, hT⟩ := F.exists_distTriang i
       have h : ObjectProperty.extensionProduct
           (ObjectProperty.extensionProduct (.singleton (F.obj k)) Q) Q (F.obj i.succ) :=
-        ⟨_, _, _, _, _, hT, ih hki, hQ i hki⟩
+        ⟨_, _, _, _, _, hT, ih hQ, hQ i hki⟩
       rw [ObjectProperty.extensionProduct_assoc] at h
       rw [← ObjectProperty.extensionProduct_isoClosure_right]
       exact ObjectProperty.monotone_extensionProduct_right _
