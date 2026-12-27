@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.FiniteEtale.Fiber
-public import Mathlib.CategoryTheory.Adjunction.Restrict
+public import TauCeti.CategoryTheory.Adjunction.Restrict
 public import TauCeti.CategoryTheory.Comma.Over.Pullback
 
 /-!
@@ -115,19 +115,16 @@ theorem mapCompPullbackIso_hom_app_hom (g : T ⟶ S) [IsFinite g] [Etale g] [Mon
 with `g` is left adjoint to base change along `g`; this is Mathlib's `Over.mapPullbackAdj g`
 restricted to finite étale schemes. -/
 noncomputable def mapPullbackAdj (g : T ⟶ S) [IsFinite g] [Etale g] : map g ⊣ pullback g :=
-  (Over.mapPullbackAdj g).restrictFullyFaithful (finiteEtaleSchemeProperty T).fullyFaithfulι
-    (finiteEtaleSchemeProperty S).fullyFaithfulι (eqToIso (map_comp_ι g).symm)
-    (eqToIso (pullback_comp_ι g).symm)
+  -- By definition both functors are the lifts of the ambient functors that `fullSubcategory` needs.
+  (Over.mapPullbackAdj g).fullSubcategory _ _
 
 /-- The components of the unit of `map g ⊣ pullback g` are those of the unit of
 `Over.map g ⊣ Over.pullback g`. -/
 @[simp]
 theorem mapPullbackAdj_unit_app_hom (g : T ⟶ S) [IsFinite g] [Etale g] (X : FiniteEtaleScheme T) :
     ((mapPullbackAdj g).unit.app X).hom = (Over.mapPullbackAdj g).unit.app X.obj := by
-  rw [← ObjectProperty.ι_map, mapPullbackAdj, Adjunction.map_restrictFullyFaithful_unit_app]
-  simp only [eqToIso.hom, eqToHom_app, eqToHom_map, eqToHom_trans]
-  -- The remaining `eqToHom` is an identity: `map_comp_ι` and `pullback_comp_ι` hold by `rfl`.
-  exact Category.comp_id _
+  rw [mapPullbackAdj]
+  exact Adjunction.fullSubcategory_unit_app_hom _ _ _ X
 
 /-- The components of the counit of `map g ⊣ pullback g` are those of the counit of
 `Over.map g ⊣ Over.pullback g`. -/
@@ -135,10 +132,8 @@ theorem mapPullbackAdj_unit_app_hom (g : T ⟶ S) [IsFinite g] [Etale g] (X : Fi
 theorem mapPullbackAdj_counit_app_hom (g : T ⟶ S) [IsFinite g] [Etale g]
     (Y : FiniteEtaleScheme S) :
     ((mapPullbackAdj g).counit.app Y).hom = (Over.mapPullbackAdj g).counit.app Y.obj := by
-  rw [← ObjectProperty.ι_map, mapPullbackAdj, Adjunction.map_restrictFullyFaithful_counit_app]
-  simp only [eqToIso.inv, eqToHom_app, eqToHom_map, eqToHom_trans_assoc]
-  -- The remaining `eqToHom` is an identity: `map_comp_ι` and `pullback_comp_ι` hold by `rfl`.
-  exact Category.id_comp _
+  rw [mapPullbackAdj]
+  exact Adjunction.fullSubcategory_counit_app_hom _ _ _ Y
 
 /-- For a finite étale monomorphism `g`, the inverse of `mapCompPullbackIso g` is the unit of
 `map g ⊣ pullback g`. Not `@[simp]`: the components of both sides already have the same simp

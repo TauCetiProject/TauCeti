@@ -179,6 +179,10 @@ instance (F : C ⥤ C') (G : D ⥤ D') [F.Additive] [G.Additive] : (F.prod G).Ad
     · exact F.map_add
     · exact G.map_add
 
+/-- The functor into a product category with two additive components is additive. -/
+instance (F : C ⥤ C') (G : C ⥤ D') [F.Additive] [G.Additive] : (F.prod' G).Additive where
+  map_add := Prod.hom_ext F.map_add G.map_add
+
 end AdditiveFunctors
 
 end TauCeti

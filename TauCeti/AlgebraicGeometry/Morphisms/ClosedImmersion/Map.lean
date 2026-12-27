@@ -21,6 +21,6 @@ closed immersion of the fibre products. -/
 instance isClosedImmersion_pullback_mapSnd {X Y S T : Scheme} (i : X ⟶ Y)
     [IsClosedImmersion i] (f : Y ⟶ S) (π : T ⟶ S) :
     IsClosedImmersion (pullback.mapSnd π f (i ≫ f) i rfl) :=
-  MorphismProperty.of_isPullback (isPullback_mapSnd_snd i f π).flip inferInstance
+  MorphismProperty.of_isPullback (isPullback_mapSnd_snd i f rfl π).flip inferInstance
 
 end AlgebraicGeometry

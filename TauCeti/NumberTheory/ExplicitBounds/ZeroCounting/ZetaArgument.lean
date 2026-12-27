@@ -19,8 +19,8 @@ The count includes zeros at the upper endpoint with full multiplicity, so this u
 right-hand convention at zero ordinates.
 
 `TauCeti.ZetaArgumentBoundUpTo.abs_zeroCountingFunction_sub_log_sub_le` uses
-`abs_riemannSiegelTheta_sub_le` to convert the record to an explicit error for the logarithmic
-main term of the Riemann–von Mangoldt formula, with an arbitrary constant shift.
+`abs_riemannSiegelTheta_div_pi_add_one_sub_sub_le` to convert the record to an explicit error for
+the logarithmic main term of the Riemann–von Mangoldt formula, with an arbitrary constant shift.
 
 ## References
 
@@ -79,13 +79,7 @@ theorem ZetaArgumentBoundUpTo.abs_zeroCountingFunction_sub_log_sub_le {H C T : �
     |(riemannZetaData.zeroCountingFunction T : ℝ) -
         T / (2 * π) * log (T / (2 * π * exp 1)) - κ| ≤ C + 1 / (π * T) + |7 / 8 - κ| := by
   have hrecord := h.abs_sub_le hT.1.le hT.2
-  have htheta :
-      |riemannSiegelTheta T / π + 1 - T / (2 * π) * log (T / (2 * π * exp 1)) - 7 / 8| ≤
-        1 / (π * T) := by
-    rw [riemannSiegelTheta_div_pi_add_one_sub_sub_eq, abs_div, abs_of_pos pi_pos]
-    calc
-      _ ≤ 1 / T / π := div_le_div_of_nonneg_right (abs_riemannSiegelTheta_sub_le hT.1) pi_pos.le
-      _ = _ := by rw [div_div, mul_comm T π]
+  have htheta := abs_riemannSiegelTheta_div_pi_add_one_sub_sub_le hT.1
   grind
 
 end TauCeti

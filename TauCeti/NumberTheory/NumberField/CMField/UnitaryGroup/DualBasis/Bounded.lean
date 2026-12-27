@@ -6,13 +6,14 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.DualBasis
+import TauCeti.NumberTheory.NumberField.Global.Adeles.LocallyCompact
+import TauCeti.NumberTheory.NumberField.Global.Adeles.Minkowski.Components
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AdelicFrame.ProfileBases
 import TauCeti.NumberTheory.NumberField.Global.Adeles.DyadicCount
 import TauCeti.NumberTheory.NumberField.Global.Adeles.Minkowski.DyadicDiagonal
 import TauCeti.NumberTheory.NumberField.Global.Adeles.RationalMatrices
 import TauCeti.RingTheory.DedekindDomain.AdicValuation.ValuativeRel
 import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.Basic
-import TauCeti.Topology.Instances.Matrix.Prod
 
 /-!
 # Bounded truncated dual bases
@@ -116,23 +117,14 @@ private theorem exists_isCompact_forall_exists_map_eq (s : ι → ℤˣ) :
   let π := GeneralLinearGroup.prodEquiv ι (InfiniteAdeleRing E) 𝔸ᶠ[E]
   refine ⟨π '' M, d, hM.image GeneralLinearGroup.continuous_prodEquiv, fun V ↦ ?_⟩
   obtain ⟨e, Y, hY, -⟩ := h_basis V.adelicFrame
-  refine ⟨Y, e, _, ⟨_, hY, rfl⟩, ?_⟩
-  have h : (GeneralLinearGroup.map (algebraMap E (InfiniteAdeleRing E)) Y,
-      GeneralLinearGroup.map (algebraMap E 𝔸ᶠ[E]) Y) =
-      V.frame * π (V.adelicFrame⁻¹ * GeneralLinearGroup.map (algebraMap E 𝔸[E]) Y *
-        (GeneralLinearGroup.diagonal fun i ↦ twoInf E ^ e i)⁻¹) * dyadicDiagonal E e := by
-    have hYπ : π (GeneralLinearGroup.map (algebraMap E 𝔸[E]) Y) =
-        (GeneralLinearGroup.map (algebraMap E (InfiniteAdeleRing E)) Y,
-          GeneralLinearGroup.map (algebraMap E 𝔸ᶠ[E]) Y) :=
-      GeneralLinearGroup.prodEquiv_apply ..
-    have hx : π V.adelicFrame = V.frame :=
-      (GeneralLinearGroup.prodEquiv_apply ..).trans
-        (Prod.ext V.map_fst_adelicFrame V.map_snd_adelicFrame)
-    rw [map_mul, map_mul, map_inv, map_inv, hx, hYπ, dyadicDiagonal_def]
-    simp only [π, mul_assoc, inv_mul_cancel, mul_one, mul_inv_cancel_left]
-  refine ⟨congrArg Prod.fst h, ?_, fun i j hij ↦ hd _ hij _ (h_gram V e Y ?_ i j)⟩
-  · simpa using congrArg Prod.snd h
-  · exact GeneralLinearGroup.mem_profileBases.2 hY
+  have hY' := GeneralLinearGroup.mem_profileBases.2 hY
+  -- the components of `Y` at the frame
+  obtain ⟨A, hA, h₁, h₂⟩ := GeneralLinearGroup.exists_mem_image_map_eq_of_mem_profileBases hY'
+  have hx : GeneralLinearGroup.prodEquiv ι (InfiniteAdeleRing E) 𝔸ᶠ[E] V.adelicFrame = V.frame :=
+    (GeneralLinearGroup.prodEquiv_apply ..).trans
+      (Prod.ext V.map_fst_adelicFrame V.map_snd_adelicFrame)
+  rw [hx] at h₁ h₂
+  exact ⟨Y, e, A, hA, h₁, h₂, fun i j hij ↦ hd _ hij _ (h_gram V e Y hY' i j)⟩
 
 /-- **The truncated dual basis at the infinite places.** Let `M` be compact in `GL_n(E_∞)` and
 `d ∈ ℤ`. If a rational basis `Y` is `x_∞ A δ` with `A ∈ M` and `δ` the dyadic diagonal of
@@ -151,9 +143,7 @@ private theorem exists_isCompact_forall_inv_mul_formDualOff_mem_fst (s : ι → 
   let Δ : Set (Matrix ι ι (InfiniteAdeleRing E)) :=
     (Set.univ.pi fun w : InfinitePlace E ↦
       Metric.closedBall (0 : w.Completion) (2 ^ (-(d / 2)))).matrix
-  have hΔ : IsCompact Δ := (isCompact_univ_pi fun w ↦ by
-    have : ProperSpace w.Completion := ProperSpace.of_locallyCompactSpace w.Completion
-    exact isCompact_closedBall _ _).matrix
+  have hΔ : IsCompact Δ := (isCompact_univ_pi_closedBall E _).matrix
   refine ⟨(fun q : GL ι (InfiniteAdeleRing E) × Matrix ι ι (InfiniteAdeleRing E) ↦
     S * ((q.1⁻¹ : GL ι _) : Matrix ι ι (InfiniteAdeleRing E))ᴴ * q.2) '' (M ×ˢ Δ),
     (hM.prod hΔ).image ?_, fun V Y e t A hA hY ht ↦ ?_⟩
@@ -165,23 +155,19 @@ private theorem exists_isCompact_forall_inv_mul_formDualOff_mem_fst (s : ι → 
     (diagonal ((↑t : Set ι)ᶜ.indicator (1 : ι → E))).map (algebraMap E _)),
     ⟨hA, fun i j w _ ↦ ?_⟩, ?_⟩
   · dsimp only
-    rw [mem_closedBall_zero_iff, ← Prod.fst_inv, ← dyadicDiagonal_neg, diagonal_map (map_zero _),
-      mul_diagonal]
-    have h_entry := norm_coe_dyadicDiagonal_fst_apply_le (-e) i j w
+    rw [mem_closedBall_zero_iff, diagonal_map (map_zero _), mul_diagonal]
     rcases eq_or_ne i j with rfl | hij
     · by_cases hi : i ∈ t
       · simpa [hi] using zpow_nonneg (zero_le_two (α := ℝ)) (-(d / 2))
-      · have hle : -e i ≤ -(d / 2) := by have := ht i hi; omega
-        rw [Set.indicator_of_mem (by simpa using hi), Pi.one_apply, map_one, mul_one]
-        exact h_entry.trans (zpow_le_zpow_right₀ (one_le_two (α := ℝ)) hle)
-    · simpa [hij] using zpow_nonneg (zero_le_two (α := ℝ)) (-(d / 2))
+      · rw [Set.indicator_of_mem (by simpa using hi), Pi.one_apply, map_one, mul_one]
+        exact norm_coe_inv_dyadicDiagonal_fst_apply_le (ht i hi) i w
+    · rw [← Prod.fst_inv, ← dyadicDiagonal_neg]
+      simpa [hij] using zpow_nonneg (zero_le_two (α := ℝ)) (-(d / 2))
   · rw [formDualOff_def, Matrix.map_mul, ← Matrix.mul_assoc,
       V.inv_mul_formDual_map (fun x ↦ algebraMap_star_comm x) V.star_mul_gram_mul_fst
         (by simp [diagonal_mul_diagonal, ← Int.cast_mul, ← Units.val_mul]) ?_ hY]
     · simp only [S, Matrix.mul_assoc]
-    · rw [coe_dyadicDiagonal_fst, diagonal_conjTranspose]
-      refine congrArg _ (funext fun i ↦ ?_)
-      simp only [Pi.star_apply, ← algebraMap_star_comm, star_zpow₀, star_ofNat]
+    · rw [← star_eq_conjTranspose, ← Units.coe_star, star_dyadicDiagonal_fst]
 
 /-- **The truncated dual basis at the finite places.** Let `M` be compact in `GL_n(𝔸_f)`. If a
 rational basis `Y` is `x_f A` with `A ∈ M`, then the basis dual to `Y`, with its columns in any set
@@ -238,12 +224,9 @@ theorem exists_isCompact_forall_exists_formDualOff_mem (s : ι → ℤˣ) :
   -- The Gram matrices are rational and lie in a compact set, so there are finitely many.
   let D₁ := (fun c ↦ cᴴ * diagonal (fun i ↦ ((s i : ℤ) : InfiniteAdeleRing E)) * c) '' C₁
   let D₂ := (fun c : Matrix ι ι 𝔸ᶠ[E] ↦ cᴴ * c) '' C₂
-  have hD : IsCompact (D₁ ×ˢ D₂) := (hC₁.image (by fun_prop)).prod (hC₂.image (by fun_prop))
   refine ⟨{G | G.map (algebraMap E (InfiniteAdeleRing E)) ∈ D₁ ∧ G.map (algebraMap E 𝔸ᶠ[E]) ∈ D₂},
-    C₁, C₂, (finite_setOf_map_mem_of_isCompact
-      (hD.image (Matrix.prodHomeomorph ι ι _ _).symm.continuous)).subset
-        fun G hG ↦ ⟨(_, _), hG, Matrix.ext fun i j ↦ Prod.ext (by simp) (by simp)⟩,
-    hC₁, hC₂, fun V ↦ ?_⟩
+    C₁, C₂, finite_setOf_map_mem_of_isCompact_prod (hC₁.image (by fun_prop))
+      (hC₂.image (by fun_prop)), hC₁, hC₂, fun V ↦ ?_⟩
   obtain ⟨Y, e, A, hA, hY₁, hY₂, h_orth⟩ := h_basis V
   let t : Finset ι := {j | 2 * e j < d}
   have h₁ := h_fst V Y e t A.1 ⟨A, hA, rfl⟩ hY₁ fun i hi ↦ by simpa [t] using hi

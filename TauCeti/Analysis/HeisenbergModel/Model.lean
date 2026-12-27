@@ -51,9 +51,11 @@ sesquilinear form invariant under every `ϱ y` is a multiple of `⟨·, ·⟩`.
 
 * `TauCeti.ReproducingModel.norm_apply_le`, `TauCeti.ReproducingModel.continuous`: elements of
   the model are continuous and bounded by their norm.
-* `TauCeti.ReproducingModel.eq_zero_of_innerSL_self`, `TauCeti.ReproducingModel.innerSL_self_pos`:
-  the form `⟨·, ·⟩` is positive definite.
+* `TauCeti.ReproducingModel.eq_zero_of_innerSL_self`, `TauCeti.ReproducingModel.innerSL_self_pos`,
+  `TauCeti.ReproducingModel.re_innerSL_self_pos`: the form `⟨·, ·⟩` is positive definite.
 * `TauCeti.ReproducingModel.eq_apply_zero_smul_vacuum`: on a trivial group, `v = v 0 • e`.
+* `TauCeti.ReproducingModel.apply_vacuum_ne_zero`: on a trivial group, a nonzero bounded form does
+  not vanish at the vacuum vector.
 * The `ContinuousEval` instance: `v x` is jointly continuous in `v` and `x`.
 * `TauCeti.ReproducingModel.innerSL_heisenbergRep_vacuum`,
   `TauCeti.ReproducingModel.innerSL_heisenbergRep_vacuum_right`: `⟨ϱ x e, v⟩ = v x` and
@@ -62,6 +64,8 @@ sesquilinear form invariant under every `ϱ y` is a multiple of `⟨·, ·⟩`.
   `TauCeti.ReproducingModel.integrated_eq_smul`,
   `TauCeti.ReproducingModel.map_pointwiseIntegral_evalCLM_smulRight`,
   `TauCeti.ReproducingModel.exists_lift`: superposition.
+* `TauCeti.ReproducingModel.dense_of_heisenbergRep_vacuum_mem_topologicalClosure`: a submodule
+  whose closure contains every translate `ϱ y e` of the vacuum vector is dense.
 * `TauCeti.ReproducingModel.eq_smul_one_of_commute`,
   `TauCeti.ReproducingModel.integral_form_eq_mul_innerSL`,
   `TauCeti.ReproducingModel.form_eq_mul_innerSL`: Schur's lemma.
@@ -78,6 +82,10 @@ Anthropic, PBC), file `src/Lib/Weil/Construction/HeisenbergModel.lean`
 `New.Heisenberg.IsVacuum.integral_form_eq_mul_modelInner`,
 `New.Heisenberg.IsVacuum.form_eq_mul_modelInner`), including the proof of strong continuity of
 the Heisenberg operators by Scheffé's argument.
+The quotient argument of
+`TauCeti.ReproducingModel.dense_of_heisenbergRep_vacuum_mem_topologicalClosure` comes from the
+source credited for `TauCeti.Fock.denseRange_polyVector` in the provenance of
+`TauCeti.Analysis.HeisenbergModel.Fock.Fischer`.
 
 ## References
 
@@ -475,6 +483,12 @@ theorem innerSL_self_pos {v : ReproducingModel β μ e} (hv : v ≠ 0) : 0 < inn
   refine Complex.zero_lt_real.2 ((integral_nonneg fun _ ↦ by positivity).lt_of_ne fun h ↦ hv ?_)
   exact eq_zero_of_innerSL_self (by rw [innerSL_self, ← h, Complex.ofReal_zero])
 
+/-- The form `⟨·, ·⟩` has positive real part on nonzero vectors: `0 < re ⟨v, v⟩` for `v ≠ 0`, the
+real part of `TauCeti.ReproducingModel.innerSL_self_pos`. -/
+theorem re_innerSL_self_pos (v : ReproducingModel β μ e) (hv : v ≠ 0) :
+    0 < RCLike.re (innerSL v v) :=
+  (RCLike.pos_iff.1 (innerSL_self_pos hv)).1
+
 section Inner
 
 variable [μ.IsAddLeftInvariant]
@@ -530,6 +544,14 @@ theorem eq_apply_zero_smul_vacuum [Subsingleton W] (v : ReproducingModel β μ e
     v = v 0 • vacuum := by
   ext x
   rw [Subsingleton.elim x 0, smul_apply, vacuum_apply_zero, mul_one]
+
+omit [SecondCountableTopology W] [μ.IsAddLeftInvariant] in
+/-- On a trivial group, a nonzero bounded form does not vanish at the vacuum vector, because every
+vector is a multiple of the vacuum vector. -/
+theorem apply_vacuum_ne_zero [Subsingleton W] {θ : ReproducingModel β μ e →L[ℂ] ℂ} (hθ : θ ≠ 0) :
+    θ vacuum ≠ 0 := fun h ↦
+  hθ <| ContinuousLinearMap.ext fun v ↦ by
+    rw [eq_apply_zero_smul_vacuum v, map_smul, h, smul_zero, _root_.zero_apply]
 
 /-- The reproducing property in the second argument: `⟨v, ϱ x e⟩ = conj (v x)`. -/
 theorem innerSL_heisenbergRep_vacuum_right : innerSL v (heisenbergRep x vacuum) = conj (v x) := by
@@ -639,6 +661,20 @@ theorem hom_ext {L L' : ReproducingModel β μ e →L[ℂ] X}
     (h : ∀ y, L (heisenbergRep y vacuum) = L' (heisenbergRep y vacuum)) : L = L' := by
   ext v
   simp_rw [map_eq_integral v, h]
+
+/-- A submodule of the model whose closure contains every translate `ϱ y e` of the vacuum vector
+is dense. -/
+theorem dense_of_heisenbergRep_vacuum_mem_topologicalClosure
+    {V : Submodule ℂ (ReproducingModel β μ e)}
+    (h : ∀ y, heisenbergRep y vacuum ∈ V.topologicalClosure) :
+    Dense (V : Set (ReproducingModel β μ e)) := by
+  -- The quotient map by the closure of `V`, a bounded map to a Banach space, vanishes on the
+  -- translates of the vacuum vector, so it is zero.
+  have : IsClosed (V.topologicalClosure : Set (ReproducingModel β μ e)) :=
+    V.isClosed_topologicalClosure
+  have h_zero : V.topologicalClosure.mkQL = 0 := hom_ext fun y ↦ by simpa using h y
+  refine Submodule.dense_iff_topologicalClosure_eq_top.2 (eq_top_iff.2 fun v _ ↦ ?_)
+  simpa using congr($h_zero v)
 
 /-- The integrated action of the model on itself: `∫ v y • ϱ y w dμ(y) = w 0 • v`. This is a
 special case of the orthogonality relations of the Heisenberg representation. -/

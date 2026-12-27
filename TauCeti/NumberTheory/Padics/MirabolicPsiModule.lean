@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RepresentationTheory.Basic
+public import TauCeti.Algebra.Module.LinearMap.InverseLimit
 public import TauCeti.GroupTheory.SpecificGroups.Affine.Padic
 
 /-!
@@ -105,16 +106,19 @@ theorem ψ_pow_ρ_apply (n : ℕ) (b : ℤ_[p]) (a : ℤ_[p]ˣ) (z : M) :
       ← mul_apply_eq_comp (D.ψ ^ n) D.ψ, ← pow_succ]
 
 /-- The module `M ⊠ ℚ_p` of `ψ`-compatible sequences `(x_n)_{n ≥ 0}`, those with
-`ψ (x_{n + 1}) = x_n`. -/
-def boxtimesQp : Submodule R (ℕ → M) where
-  carrier := {x | ∀ n, D.ψ (x (n + 1)) = x n}
-  add_mem' hx hy n := by simp [hx n, hy n]
-  zero_mem' n := by simp
-  smul_mem' c x hx n := by simp [hx n]
+`ψ (x_{n + 1}) = x_n`. It is the inverse limit of `M` along `ψ`. -/
+def boxtimesQp : Submodule R (ℕ → M) :=
+  Module.End.inverseLimit D.ψ
+
+-- This holds by definition, so the lemmas on `Module.End.inverseLimit` apply below to elements of
+-- `D.boxtimesQp`.
+/-- `M ⊠ ℚ_p` is the inverse limit of `M` along `ψ`. -/
+theorem boxtimesQp_eq_inverseLimit : D.boxtimesQp = Module.End.inverseLimit D.ψ :=
+  (rfl)
 
 @[simp]
 theorem mem_boxtimesQp {x : ℕ → M} : x ∈ D.boxtimesQp ↔ ∀ n, D.ψ (x (n + 1)) = x n :=
-  Iff.rfl
+  Module.End.mem_inverseLimit
 
 variable {D}
 
@@ -122,14 +126,12 @@ variable {D}
 @[simp]
 theorem ψ_boxtimesQp_coe_succ (x : D.boxtimesQp) (n : ℕ) :
     D.ψ ((x : ℕ → M) (n + 1)) = (x : ℕ → M) n :=
-  x.property n
+  D.mem_boxtimesQp.1 x.property n
 
 /-- `ψ^k (x_{n + k}) = x_n` for `x ∈ M ⊠ ℚ_p`. -/
 theorem ψ_pow_boxtimesQp_coe_add (x : D.boxtimesQp) (n k : ℕ) :
-    (D.ψ ^ k) ((x : ℕ → M) (n + k)) = (x : ℕ → M) n := by
-  induction k with
-  | zero => simp
-  | succ k ih => rw [pow_succ, mul_apply_eq_comp, ← add_assoc, ψ_boxtimesQp_coe_succ, ih]
+    (D.ψ ^ k) ((x : ℕ → M) (n + k)) = (x : ℕ → M) n :=
+  Module.End.pow_apply_inverseLimit_coe_add (φ := D.ψ) x n k
 
 /-- `ψ^(m - n) (x_m) = x_n` for `n ≤ m`. -/
 theorem ψ_pow_sub_boxtimesQp_coe (x : D.boxtimesQp) {n m : ℕ} (hnm : n ≤ m) :
@@ -139,17 +141,14 @@ theorem ψ_pow_sub_boxtimesQp_coe (x : D.boxtimesQp) {n m : ℕ} (hnm : n ≤ m)
 
 /-- An element of `M ⊠ ℚ_p` is determined by its coordinates of large index. -/
 theorem boxtimesQp_ext {x y : D.boxtimesQp} (N : ℕ)
-    (h : ∀ n, N ≤ n → (x : ℕ → M) n = (y : ℕ → M) n) : x = y := by
-  refine Subtype.ext (funext fun n ↦ ?_)
-  rw [← ψ_pow_boxtimesQp_coe_add x n N, ← ψ_pow_boxtimesQp_coe_add y n N, h _ (by omega)]
+    (h : ∀ n, N ≤ n → (x : ℕ → M) n = (y : ℕ → M) n) : x = y :=
+  Module.End.inverseLimit_ext (φ := D.ψ) N h
 
 /-- If `ψ` is surjective, every element of `M` is the zeroth coordinate of an element of
 `M ⊠ ℚ_p`. -/
 theorem boxtimesQp_coe_zero_surjective (hψ : Function.Surjective D.ψ) :
-    Function.Surjective fun x : D.boxtimesQp ↦ (x : ℕ → M) 0 := by
-  intro z
-  refine ⟨⟨fun n ↦ (Function.surjInv hψ)^[n] z, fun n ↦ ?_⟩, rfl⟩
-  simp only [Function.iterate_succ_apply', Function.surjInv_eq hψ]
+    Function.Surjective fun x : D.boxtimesQp ↦ (x : ℕ → M) 0 :=
+  Module.End.inverseLimit_coe_zero_surjective hψ
 
 /-! ### The action of `P(ℚ_p)` -/
 
@@ -254,7 +253,7 @@ private theorem actSeq_eq_of_eq (g : AffineGroup ℚ_[p]) (x : D.boxtimesQp) {n 
 
 private theorem actSeq_mem (g : AffineGroup ℚ_[p]) (x : D.boxtimesQp) :
     actSeq g x ∈ D.boxtimesQp := by
-  intro n
+  refine D.mem_boxtimesQp.2 fun n ↦ ?_
   obtain ⟨m, l, h, hnm, hh⟩ := exists_map_eq_padicPhi_pow_mul_mul_inv_pow g (n + 1)
   rw [actSeq_eq g x hnm hh, actSeq_eq g x (by omega : n ≤ m) hh, ← mul_apply_eq_comp,
     ← pow_succ', show m - (n + 1) + 1 = m - n by omega]

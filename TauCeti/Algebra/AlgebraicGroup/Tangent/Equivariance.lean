@@ -31,8 +31,10 @@ corresponding orbits; an injective differential also reflects conjugacy.
 ## Main declarations
 
 * `TauCeti.derivationComp_adDerivation`: the differential intertwines the adjoint action.
-* `BialgHom.lTensor_dualCotangentMap_adjointAction`: the same equivariance on scalar
+* `BialgHom.lTensor_dualCotangentMap_adjointActionHom` and
+  `BialgHom.lTensor_dualCotangentMap_adjointAction`: the same equivariance on scalar
   extensions of cotangent duals.
+* `BialgHom.lTensor_dualCotangentMap_endOfPoint`: the same equivariance for the adjoint comodules.
 
 ## References
 
@@ -120,9 +122,9 @@ namespace BialgHom
 open TauCeti WithConv Derivation
 open scoped TensorProduct
 
-universe u
+universe u v w x
 
-variable {R H K : Type u} [CommRing R] [CommRing H] [CommRing K]
+variable {R : Type u} {H : Type v} {K : Type w} [CommRing R] [CommRing H] [CommRing K]
   [HopfAlgebra R H] [HopfAlgebra R K]
   [Module.Finite R (Bialgebra.CotangentSpace R H)]
   [Module.Projective R (Bialgebra.CotangentSpace R H)]
@@ -130,15 +132,14 @@ variable {R H K : Type u} [CommRing R] [CommRing H] [CommRing K]
   [Module.Projective R (Bialgebra.CotangentSpace R K)]
 
 /-- Scalar extension of the differential intertwines the adjoint actions on cotangent duals.
-This is equivariance of the differential over every coefficient algebra. -/
-theorem lTensor_dualCotangentMap_adjointAction (φ : H →ₐc[R] K)
-    (A : CommAlgCat.{u} R) (g : WithConv (K →ₐ[R] A))
-    (x : A ⊗[R] Module.Dual R (Bialgebra.CotangentSpace R K)) :
-    (dualCotangentMap φ).lTensor A ((adjointAction A g).val x) =
-      (adjointAction A (BialgHom.mapDomain φ g)).val
-        ((dualCotangentMap φ).lTensor A x) := by
+This is equivariance of the differential over every coefficient algebra, in any universe. -/
+theorem lTensor_dualCotangentMap_adjointActionHom (φ : H →ₐc[R] K)
+    (A : CommAlgCat.{x} R) (g : WithConv (K →ₐ[R] A))
+    (z : A ⊗[R] Module.Dual R (Bialgebra.CotangentSpace R K)) :
+    (dualCotangentMap φ).lTensor A ((adjointActionHom A g).val z) =
+      (adjointActionHom A (BialgHom.mapDomain φ g)).val
+        ((dualCotangentMap φ).lTensor A z) := by
   apply (tangentScalarExtensionEquiv (R := R) (A := H) (B := A)).injective
-  simp only [hom_adjointAction]
   rw [tangentScalarExtensionEquiv_lTensor_dualCotangentMap,
     tangentScalarExtensionEquiv_adjointActionHom, derivationComp_adDerivation,
     tangentScalarExtensionEquiv_adjointActionHom,
@@ -146,6 +147,19 @@ theorem lTensor_dualCotangentMap_adjointAction (φ : H →ₐc[R] K)
   congr 1
   simpa only [BialgHom.mapDomain_apply, toConv_ofConv] using
     (pointInCounitAlgebra_comp A φ g.ofConv).symm
+
+/-- The differential intertwines the actions of `A`-valued points on the scalar extensions of the
+adjoint comodules. -/
+theorem lTensor_dualCotangentMap_endOfPoint (φ : H →ₐc[R] K) {A : Type x} [CommRing A]
+    [Algebra R A] (g : WithConv (K →ₐ[R] A))
+    (z : A ⊗[R] Module.Dual R (Bialgebra.CotangentSpace R K)) :
+    letI := adjointComodule (R := R) (H := K)
+    letI := adjointComodule (R := R) (H := H)
+    (dualCotangentMap φ).lTensor A (Comodule.endOfPoint (H := K) _ g.ofConv z) =
+      Comodule.endOfPoint (H := H) _ (mapDomain φ g).ofConv ((dualCotangentMap φ).lTensor A z) := by
+  rw [adjointComodule_endOfPoint_eq_adjointActionHom (CommAlgCat.of R A),
+    adjointComodule_endOfPoint_eq_adjointActionHom (CommAlgCat.of R A)]
+  exact φ.lTensor_dualCotangentMap_adjointActionHom (CommAlgCat.of R A) g z
 
 /-- The differential intertwines the adjoint representations on the original cotangent
 duals, without scalar extension, for base-valued points. -/
@@ -157,15 +171,34 @@ theorem dualCotangentMap_basePointsRepresentation (φ : H →ₐc[R] K)
       Comodule.basePointsRepresentation (H := H) _ (mapDomain φ g) (dualCotangentMap φ x) := by
   let _ := adjointComodule (R := R) (H := K)
   let _ := adjointComodule (R := R) (H := H)
-  have h := φ.lTensor_dualCotangentMap_adjointAction (CommAlgCat.of R R) g (1 ⊗ₜ[R] x)
-  simp only [hom_adjointAction] at h
-  rw [← adjointComodule_endOfPoint_eq_adjointActionHom,
-    ← adjointComodule_endOfPoint_eq_adjointActionHom, LinearMap.lTensor_tmul] at h
-  simp only [Comodule.endOfPoint_tmul, one_smul,
+  have h := φ.lTensor_dualCotangentMap_endOfPoint g (1 ⊗ₜ[R] x)
+  simp only [LinearMap.lTensor_tmul, Comodule.endOfPoint_tmul, one_smul,
     Comodule.endOfPoint_one_tmul_eq_one_tmul_basePointsRepresentation,
     LinearMap.lTensor_tmul] at h
   simpa only [TensorProduct.lid_tmul, one_smul] using
     congrArg (TensorProduct.lid R (Module.Dual R (Bialgebra.CotangentSpace R H))) h
+
+section CommonUniverse
+
+variable {R H K : Type u} [CommRing R] [CommRing H] [CommRing K]
+  [HopfAlgebra R H] [HopfAlgebra R K]
+  [Module.Finite R (Bialgebra.CotangentSpace R H)]
+  [Module.Projective R (Bialgebra.CotangentSpace R H)]
+  [Module.Finite R (Bialgebra.CotangentSpace R K)]
+  [Module.Projective R (Bialgebra.CotangentSpace R K)]
+
+/-- Scalar extension of the differential intertwines the categorical adjoint actions on cotangent
+duals. -/
+theorem lTensor_dualCotangentMap_adjointAction (φ : H →ₐc[R] K)
+    (A : CommAlgCat.{u} R) (g : WithConv (K →ₐ[R] A))
+    (x : A ⊗[R] Module.Dual R (Bialgebra.CotangentSpace R K)) :
+    (dualCotangentMap φ).lTensor A ((adjointAction A g).val x) =
+      (adjointAction A (BialgHom.mapDomain φ g)).val
+        ((dualCotangentMap φ).lTensor A x) := by
+  simp only [hom_adjointAction]
+  exact φ.lTensor_dualCotangentMap_adjointActionHom A g x
+
+end CommonUniverse
 
 end BialgHom
 
