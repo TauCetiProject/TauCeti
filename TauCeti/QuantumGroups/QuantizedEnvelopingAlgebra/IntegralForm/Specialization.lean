@@ -7,6 +7,7 @@ module
 
 public import Mathlib.RingTheory.TensorProduct.Basic
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm
+import TauCeti.Algebra.Polynomial.Laurent.AlgebraMap
 import TauCeti.Algebra.TensorProduct.BaseChange
 
 /-!
@@ -28,15 +29,28 @@ before they are specialized.
   `specializedDividedE`, `specializedDividedF`: the images `1 ⊗ x` in `U_R` of the generators `x`
   of `U_A`, characterized by the `_def` lemmas, with `specializedK_zero`,
   `specializedK_mul_specializedK` and the `_zero` lemmas for the binomials and divided powers.
+* `TauCeti.QuantizedEnvelopingAlgebra.specializedKUnitsHom D R`: the units `K_y` of `U_R`, as a
+  group homomorphism from `Y`.
 * `TauCeti.QuantizedEnvelopingAlgebra.toSpecialized D R`: the homomorphism `U_A → U_R`, `x ↦ 1 ⊗ x`.
+* `specializedToral`: the family of all toral generators of `U_R`, indexed by `ToralIndex`.
+* `integralToralValue`, `specializedToralValue`: the values at the toral generators attached
+  to a weight, in `A` and in `R`.
 * `specializedBaseChangeEquiv D R S`: the isomorphism `S ⊗_R U_R ≃ U_S` for an `R`-algebra `S`.
 
 ## Main results
 
+* `specializedToralBinomial_mul_specializedDividedF`,
+  `specializedDividedE_mul_specializedToralBinomial`: the commutation of `[K_y; c choose m]` with
+  `Fᵢ^(n)` and `Eᵢ^(n)`.
+* `specializedToralValue_eq_laurentEval`, `specializedToralValue_eq`: `specializedToralValue` in
+  terms of the image `q` of `v`, over a commutative ring and over a field.
 * `isGenericQuantumParameter_laurentParameter_pow_symmetrizer`: `vᵢ` is generic in every field into
   which `A` embeds.
 * `one_tmul_eq_sum_smul`: a linear relation over `A` between elements of `U_A`, checked in `U_v`,
   holds in `U_R`.
+* `specializedDividedE_mul_specializedDividedE`, `specializedDividedF_mul_specializedDividedF`:
+  `Eᵢ^(a) Eᵢ^(b) = [a + b choose a]ᵢ Eᵢ^(a+b)` in `U_R`, and the same for `Fᵢ`, where the
+  coefficient is the image in `R` of `laurentQuantumBinomialAt D i (a + b) a`.
 * `specializedToralBinomial_add_one`: the Pascal recurrence for the toral binomials in `U_R`.
 * `adjoin_one_tmul_image_integralFormGenerators`: the images `1 ⊗ x` of the generators `x` of `U_A`
   generate `U_R` over `R`.
@@ -47,6 +61,9 @@ before they are specialized.
   `1 ⊗ Eᵢ^(r)` by `v^(r⟨αᵢ, y⟩)` and `1 ⊗ Fᵢ^(r)` by `v^(-r⟨αᵢ, y⟩)`, for every `R`.
 * `toSpecialized_pow`, `specializedDividedE_one_pow`, `specializedDividedF_one_pow`: the relation
   `xⁿ = [n]! x^(n)` in `U_R`, for every `R`. If `[n]!` is zero in `R`, then `xⁿ = 0`.
+* `specializedDividedE_one_pow_of_algebraMap_T_eq_one`,
+  `specializedDividedF_one_pow_of_algebraMap_T_eq_one`: `(Eᵢ^(1))ⁿ = n! Eᵢ^(n)` and
+  `(Fᵢ^(1))ⁿ = n! Fᵢ^(n)` if `v^dᵢ = 1`, in particular at `v = 1`.
 * `toSpecialized_quantumDividedPower`, `quantumDividedPower_specializedDividedE`,
   `quantumDividedPower_specializedDividedF`: over a field `K`, the specialized divided powers are
   the divided powers `xⁿ / [n]!` formed in `U_K`, when `[n]! ≠ 0` in `K`.
@@ -156,6 +173,20 @@ theorem specializedK_add (y z : Y) :
     specializedK D R (y + z) = specializedK D R y * specializedK D R z :=
   (specializedK_mul_specializedK D R y z).symm
 
+/-- The toral units `K_y` of `U_R`, as a group homomorphism from `Y`. -/
+noncomputable def specializedKUnitsHom : Multiplicative Y →* (IntegralFormBaseChange D R)ˣ where
+  toFun y := ⟨specializedK D R y.toAdd, specializedK D R (-y.toAdd), by simp, by simp⟩
+  map_one' := Units.ext (specializedK_zero D R)
+  map_mul' y z := Units.ext (specializedK_add D R y.toAdd z.toAdd)
+
+@[simp] theorem val_specializedKUnitsHom (y : Y) :
+    ((specializedKUnitsHom D R (.ofAdd y) : (IntegralFormBaseChange D R)ˣ) :
+      IntegralFormBaseChange D R) = specializedK D R y := (rfl)
+
+@[simp] theorem val_inv_specializedKUnitsHom (y : Y) :
+    (((specializedKUnitsHom D R (.ofAdd y))⁻¹ : (IntegralFormBaseChange D R)ˣ) :
+      IntegralFormBaseChange D R) = specializedK D R (-y) := (rfl)
+
 @[simp] theorem specializedToralBinomial_zero (y : Y) (c : ℤ) :
     specializedToralBinomial D R y c 0 = 1 := by
   rw [specializedToralBinomial_def, Algebra.TensorProduct.one_def]
@@ -173,6 +204,24 @@ theorem specializedK_add (y z : Y) :
 @[simp] theorem specializedDividedF_zero (i : ι) : specializedDividedF D R i 0 = 1 := by
   rw [specializedDividedF_def, Algebra.TensorProduct.one_def]
   exact congrArg _ (Subtype.ext (quantumDividedPower_zero _ _))
+
+/-- `[K_y; c choose m] Fᵢ^(n) = Fᵢ^(n) [K_y; c - n⟨αᵢ, y⟩ choose m]` in `U_R`. -/
+theorem specializedToralBinomial_mul_specializedDividedF (y : Y) (c : ℤ) (m : ℕ) (i : ι) (n : ℕ) :
+    specializedToralBinomial D R y c m * specializedDividedF D R i n =
+      specializedDividedF D R i n *
+        specializedToralBinomial D R y (c - n * D.pairing (D.root i) y) m := by
+  rw [specializedToralBinomial_def, specializedToralBinomial_def, specializedDividedF_def,
+    Algebra.TensorProduct.tmul_mul_tmul, Algebra.TensorProduct.tmul_mul_tmul]
+  exact congrArg _ (Subtype.ext (toralBinomial_mul_quantumDividedPower_f _ _ _ _ _ _))
+
+/-- `Eᵢ^(n) [K_y; c choose m] = [K_y; c - n⟨αᵢ, y⟩ choose m] Eᵢ^(n)` in `U_R`. -/
+theorem specializedDividedE_mul_specializedToralBinomial (y : Y) (c : ℤ) (m : ℕ) (i : ι) (n : ℕ) :
+    specializedDividedE D R i n * specializedToralBinomial D R y c m =
+      specializedToralBinomial D R y (c - n * D.pairing (D.root i) y) m *
+        specializedDividedE D R i n := by
+  rw [specializedToralBinomial_def, specializedToralBinomial_def, specializedDividedE_def,
+    Algebra.TensorProduct.tmul_mul_tmul, Algebra.TensorProduct.tmul_mul_tmul]
+  exact congrArg _ (Subtype.ext (quantumDividedPower_e_mul_toralBinomial _ _ _ _ _ _))
 
 /-- `[K_y; c + 1 choose t + 1] = v^(t+1) [K_y; c choose t + 1] + v^(t-c) K_y⁻¹ [K_y; c choose t]` in
 the specialized integral form. This is the base change of `toralBinomial_add_one`. -/
@@ -299,6 +348,59 @@ theorem specializedDividedF_one_pow (i : ι) (n : ℕ) :
   simpa only [specializedDividedF_def, toSpecialized_apply] using
     toSpecialized_pow R (D.symmetrizer_pos i) (quantumDividedPower_f_mem_integralForm i) n
 
+/-- If `v^dᵢ = 1` in `R`, for example if `v = 1`, then `(Eᵢ^(1))ⁿ = n! Eᵢ^(n)` in `U_R`. So
+`Eᵢ^(n)` is `(Eᵢ^(1))ⁿ / n!` if `n!` is invertible in `R`. -/
+theorem specializedDividedE_one_pow_of_algebraMap_T_eq_one {i : ι}
+    (hR : algebraMap ℤ[T;T⁻¹] R (T (D.symmetrizer i)) = 1) (n : ℕ) :
+    specializedDividedE D R i 1 ^ n = (n.factorial : R) • specializedDividedE D R i n := by
+  rw [specializedDividedE_one_pow,
+    algebraMap_laurentEval_laurentQuantumFactorial_of_algebraMap_T_eq_one hR]
+
+/-- If `v^dᵢ = 1` in `R`, for example if `v = 1`, then `(Fᵢ^(1))ⁿ = n! Fᵢ^(n)` in `U_R`. So
+`Fᵢ^(n)` is `(Fᵢ^(1))ⁿ / n!` if `n!` is invertible in `R`. -/
+theorem specializedDividedF_one_pow_of_algebraMap_T_eq_one {i : ι}
+    (hR : algebraMap ℤ[T;T⁻¹] R (T (D.symmetrizer i)) = 1) (n : ℕ) :
+    specializedDividedF D R i 1 ^ n = (n.factorial : R) • specializedDividedF D R i n := by
+  rw [specializedDividedF_one_pow,
+    algebraMap_laurentEval_laurentQuantumFactorial_of_algebraMap_T_eq_one hR]
+
+variable {D R}
+
+/-- The product of two divided powers in `vᵢ` of an element of `U_v`, all of whose divided powers
+lie in `U_A`, specialized to `U_R`. -/
+private theorem one_tmul_quantumDividedPower_mul (i : ι)
+    {u : QuantizedEnvelopingAlgebra D (laurentParameter (FractionRing ℤ[T;T⁻¹]))}
+    (hu : ∀ n, quantumDividedPower (laurentParameter (FractionRing ℤ[T;T⁻¹]) ^ D.symmetrizer i)
+      u n ∈ integralForm D (FractionRing ℤ[T;T⁻¹])) (a b : ℕ) :
+    (1 ⊗ₜ ⟨_, hu a⟩ * 1 ⊗ₜ ⟨_, hu b⟩ : IntegralFormBaseChange D R) =
+      algebraMap ℤ[T;T⁻¹] R (laurentQuantumBinomialAt D i (a + b) a) • 1 ⊗ₜ ⟨_, hu (a + b)⟩ := by
+  rw [Algebra.TensorProduct.tmul_mul_tmul, one_mul, algebraMap_smul, ← TensorProduct.tmul_smul]
+  refine congrArg _ (Subtype.ext ?_)
+  rw [Subalgebra.coe_mul, Subalgebra.coe_smul, ← algebraMap_smul (FractionRing ℤ[T;T⁻¹]),
+    algebraMap_laurentQuantumBinomialAt]
+  simpa using quantumDividedPower_mul_quantumDividedPower u (quantumFactorial_ne_zero
+    ((isGenericQuantumParameter_laurentParameter _).pow (D.symmetrizer_pos i)) (a + b))
+
+variable (D R)
+
+/-- `Eᵢ^(a) Eᵢ^(b) = [a + b choose a]ᵢ Eᵢ^(a+b)` in `U_R`. Over a field the coefficient is the
+binomial at `qᵢ`, by `algebraMap_laurentQuantumBinomialAt`. -/
+theorem specializedDividedE_mul_specializedDividedE (i : ι) (a b : ℕ) :
+    specializedDividedE D R i a * specializedDividedE D R i b =
+      algebraMap ℤ[T;T⁻¹] R (laurentQuantumBinomialAt D i (a + b) a) •
+        specializedDividedE D R i (a + b) := by
+  simpa only [specializedDividedE_def] using
+    one_tmul_quantumDividedPower_mul i (quantumDividedPower_e_mem_integralForm i) a b
+
+/-- `Fᵢ^(a) Fᵢ^(b) = [a + b choose a]ᵢ Fᵢ^(a+b)` in `U_R`. Over a field the coefficient is the
+binomial at `qᵢ`, by `algebraMap_laurentQuantumBinomialAt`. -/
+theorem specializedDividedF_mul_specializedDividedF (i : ι) (a b : ℕ) :
+    specializedDividedF D R i a * specializedDividedF D R i b =
+      algebraMap ℤ[T;T⁻¹] R (laurentQuantumBinomialAt D i (a + b) a) •
+        specializedDividedF D R i (a + b) := by
+  simpa only [specializedDividedF_def] using
+    one_tmul_quantumDividedPower_mul i (quantumDividedPower_f_mem_integralForm i) a b
+
 section Field
 
 variable (K : Type*) [Field K] [Algebra ℤ[T;T⁻¹] K]
@@ -338,6 +440,114 @@ every `n` when `q` is not a root of unity. -/
       (quantumDividedPower_f_mem_integralForm i) hn).symm
 
 end Field
+
+/-! ### The family of toral generators and its values at a weight -/
+
+/-- The indices of the toral generators of `U_R`: `K_y`, `[K_y; c choose n]` and
+`[Kᵢ; 0 choose n]`. -/
+abbrev ToralIndex (ι Y : Type*) : Type _ := Y ⊕ (Y × ℤ × ℕ) ⊕ (ι × ℕ)
+
+/-- The toral generators `K_y`, `[K_y; c choose n]` and `[Kᵢ; 0 choose n]` of `U_R`. -/
+noncomputable def specializedToral : ToralIndex ι Y → IntegralFormBaseChange D R :=
+  Sum.elim (specializedK D R) (Sum.elim (fun p => specializedToralBinomial D R p.1 p.2.1 p.2.2)
+    fun p => specializedSimpleToralBinomial D R p.1 p.2)
+
+@[simp] theorem specializedToral_inl (y : Y) :
+    specializedToral D R (.inl y) = specializedK D R y :=
+  (rfl)
+
+@[simp] theorem specializedToral_inr_inl (y : Y) (c : ℤ) (n : ℕ) :
+    specializedToral D R (.inr (.inl (y, c, n))) = specializedToralBinomial D R y c n :=
+  (rfl)
+
+@[simp] theorem specializedToral_inr_inr (i : ι) (n : ℕ) :
+    specializedToral D R (.inr (.inr (i, n))) = specializedSimpleToralBinomial D R i n :=
+  (rfl)
+
+section ToralValue
+
+omit [DecidableEq ι]
+
+/-- The values in `ℤ[v, v⁻¹]` at the toral generators attached to the weight `μ`: `v^⟨μ, y⟩` at
+`K_y`, `[⟨μ, y⟩ + c choose n]` at `[K_y; c choose n]`, and `[⟨μ, hᵢ⟩ choose n]` in the parameter
+`v^dᵢ` at `[Kᵢ; 0 choose n]`. -/
+noncomputable def integralToralValue (μ : X) : ToralIndex ι Y → ℤ[T;T⁻¹] :=
+  Sum.elim (fun y => T (D.pairing μ y))
+    (Sum.elim (fun p => signedLaurentQuantumBinomial (D.pairing μ p.1 + p.2.1) p.2.2)
+      fun p => laurentEval ((isUnit_T (R := ℤ) (D.symmetrizer p.1)).unit)
+        (signedLaurentQuantumBinomial (D.pairing μ (D.coroot p.1)) p.2))
+
+@[simp] theorem integralToralValue_inl (μ : X) (y : Y) :
+    integralToralValue D μ (.inl y) = T (D.pairing μ y) :=
+  (rfl)
+
+@[simp] theorem integralToralValue_inr_inl (μ : X) (y : Y) (c : ℤ) (n : ℕ) :
+    integralToralValue D μ (.inr (.inl (y, c, n))) =
+      signedLaurentQuantumBinomial (D.pairing μ y + c) n :=
+  (rfl)
+
+@[simp] theorem integralToralValue_inr_inr (μ : X) (i : ι) (n : ℕ) :
+    integralToralValue D μ (.inr (.inr (i, n))) =
+      laurentEval ((isUnit_T (R := ℤ) (D.symmetrizer i)).unit)
+        (signedLaurentQuantumBinomial (D.pairing μ (D.coroot i)) n) :=
+  (rfl)
+
+/-- The values in `R` at the toral generators attached to the weight `μ`: the images of the values
+`integralToralValue D μ` in `ℤ[v, v⁻¹]`. -/
+noncomputable def specializedToralValue (μ : X) (a : ToralIndex ι Y) : R :=
+  algebraMap ℤ[T;T⁻¹] R (integralToralValue D μ a)
+
+theorem specializedToralValue_def (μ : X) (a : ToralIndex ι Y) :
+    specializedToralValue D R μ a = algebraMap ℤ[T;T⁻¹] R (integralToralValue D μ a) :=
+  (rfl)
+
+@[simp] theorem specializedToralValue_inl (μ : X) (y : Y) :
+    specializedToralValue D R μ (.inl y) = algebraMap ℤ[T;T⁻¹] R (T (D.pairing μ y)) :=
+  (rfl)
+
+@[simp] theorem specializedToralValue_inr_inl (μ : X) (y : Y) (c : ℤ) (n : ℕ) :
+    specializedToralValue D R μ (.inr (.inl (y, c, n))) =
+      algebraMap ℤ[T;T⁻¹] R (signedLaurentQuantumBinomial (D.pairing μ y + c) n) :=
+  (rfl)
+
+@[simp] theorem specializedToralValue_inr_inr (μ : X) (i : ι) (n : ℕ) :
+    specializedToralValue D R μ (.inr (.inr (i, n))) =
+      algebraMap ℤ[T;T⁻¹] R (laurentEval ((isUnit_T (R := ℤ) (D.symmetrizer i)).unit)
+        (signedLaurentQuantumBinomial (D.pairing μ (D.coroot i)) n)) :=
+  (rfl)
+
+/-- The values at the toral generators attached to the weight `μ` in terms of the unit `q ∈ Rˣ`
+given by the image of `v`: `q^⟨μ, y⟩` at `K_y`, the value at `q` of `[⟨μ, y⟩ + c choose n]` at
+`[K_y; c choose n]`, and the value at `q^dᵢ` of `[⟨μ, hᵢ⟩ choose n]` at `[Kᵢ; 0 choose n]`. -/
+theorem specializedToralValue_eq_laurentEval (μ : X) {q : Rˣ}
+    (hq : algebraMap ℤ[T;T⁻¹] R (T 1) = q) :
+    specializedToralValue D R μ = Sum.elim (fun y => ((q ^ D.pairing μ y : Rˣ) : R))
+      (Sum.elim (fun p => laurentEval (R := ℤ) q
+          (signedLaurentQuantumBinomial (D.pairing μ p.1 + p.2.1) p.2.2))
+        fun p => laurentEval (R := ℤ) (q ^ D.symmetrizer p.1)
+          (signedLaurentQuantumBinomial (D.pairing μ (D.coroot p.1)) p.2)) := by
+  funext a
+  rcases a with y | ⟨y, c, n⟩ | ⟨i, n⟩
+  · exact (algebraMap_eq_laurentEval _ hq _).trans (laurentEval_T _ _)
+  · exact algebraMap_eq_laurentEval _ hq _
+  · refine (RingHom.map_laurentEval _ _ _).trans
+      (congrArg (fun u => laurentEval (R := ℤ) u _) (Units.ext ?_))
+    rw [Units.coe_map, Units.val_pow_eq_pow_val, ← hq, ← map_pow, T_pow]
+    simp
+
+/-- The values at the toral generators attached to the weight `μ` over a field, in terms of the
+image `laurentParameter K` of `v`. -/
+theorem specializedToralValue_eq (K : Type*) [Field K] [Algebra ℤ[T;T⁻¹] K] (μ : X) :
+    specializedToralValue D K μ = Sum.elim (fun y => laurentParameter K ^ D.pairing μ y)
+      (Sum.elim (fun p => laurentEval (laurentParameterUnit K)
+          (signedLaurentQuantumBinomial (D.pairing μ p.1 + p.2.1) p.2.2))
+        fun p => laurentEval (R := ℤ) (laurentParameterUnit K ^ D.symmetrizer p.1)
+          (signedLaurentQuantumBinomial (D.pairing μ (D.coroot p.1)) p.2)) := by
+  rw [specializedToralValue_eq_laurentEval D K μ
+    ((laurentParameter_def K).symm.trans (val_laurentParameterUnit K).symm)]
+  simp only [Units.val_zpow_eq_zpow_val, val_laurentParameterUnit]
+
+end ToralValue
 
 /-! ### Change of the coefficient ring -/
 

@@ -133,6 +133,17 @@ theorem baseChangeEquiv_symm_tmul (s t : S) (a : A) (b : B) :
   simp [baseChangeEquiv, baseChangeLinearEquiv,
     TensorProduct.AlgebraTensorModule.distribBaseChange_symm_tmul]
 
+/-- On the underlying tensor products, `baseChangeEquiv` is the distributivity isomorphism. -/
+@[simp]
+theorem toTensorProduct_baseChangeEquiv_tmul (s : S) (z : BraidedTensorProduct R 𝒜 ℬ χ) :
+    (baseChangeEquiv 𝒜 ℬ hχ (s ⊗ₜ z)).toTensorProduct =
+      TensorProduct.AlgebraTensorModule.distribBaseChange R S A B (s ⊗ₜ z.toTensorProduct) := by
+  induction z using BraidedTensorProduct.inductionOn with
+  | tmul a b => simp
+  | add z w hz hw =>
+    rw [TensorProduct.tmul_add, map_add, toTensorProduct_add, hz, hw, toTensorProduct_add,
+      TensorProduct.tmul_add, map_add]
+
 /-- Base change commutes with the functoriality of braided tensor products: the isomorphisms
 `baseChangeEquiv` are natural in both factors. -/
 theorem mapBigraded_comp_baseChangeEquiv {A' B' : Type*} [Semiring A'] [Algebra R A'] [Semiring B']

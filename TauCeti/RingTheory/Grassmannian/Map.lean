@@ -12,7 +12,7 @@ public import TauCeti.LinearAlgebra.Quotient.Exact
 public import TauCeti.LinearAlgebra.TensorProduct.Range
 
 import TauCeti.Algebra.Module.Projective.Complement
-import TauCeti.LinearAlgebra.TensorProduct.Submodule
+import TauCeti.LinearAlgebra.TensorProduct.Submodule.Basic
 
 /-!
 # Images of quotient Grassmannian points under injections
@@ -154,13 +154,9 @@ theorem mapOfInjective_comp {L : Type*} [AddCommGroup L] [Module R L] {d' : ℕ}
     cast (congrArg (fun n ↦ G(n, L; R)) (Nat.add_assoc r d d'))
       ((S.mapOfInjective i hi P hP).mapOfInjective j hj P' hP') =
       S.mapOfInjective (j ∘ₗ i) (hj.comp hi) Q hQ := by
-  have hcast {a b : ℕ} (h : a = b) (T : G(a, L; R)) :
-      (cast (congrArg (fun n ↦ G(n, L; R)) h) T).toSubmodule = T.toSubmodule := by
-    cases h
-    rfl
   apply Grassmannian.ext
-  rw [hcast (Nat.add_assoc r d d'), toSubmodule_mapOfInjective, toSubmodule_mapOfInjective,
-    toSubmodule_mapOfInjective, Submodule.map_comp]
+  rw [toSubmodule_cast (Nat.add_assoc r d d'), toSubmodule_mapOfInjective,
+    toSubmodule_mapOfInjective, toSubmodule_mapOfInjective, Submodule.map_comp]
 
 /-- The forward image equivalence takes the image kernel. -/
 @[simp]

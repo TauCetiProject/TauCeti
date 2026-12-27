@@ -27,6 +27,8 @@ symmetric form of a simply-laced Cartan matrix.
 ## Main results
 
 * `RootPairing.isReduced_of_pairing_comm`: a root pairing with symmetric pairings is reduced.
+* `RootPairing.root_eq_zero_of_root_eq_zero`: if a root of a reduced root pairing is zero, every
+  root is zero.
 * `RootPairing.flip_isReduced`: in characteristic zero, a reduced root pairing on a finite index
   type has reduced coroots.
 * `RootPairing.ne_neg_of_root_eq_add_nsmul`: in a reduced root pairing in characteristic zero,
@@ -34,6 +36,8 @@ symmetric form of a simply-laced Cartan matrix.
 * `RootPairing.root_ne_and_root_ne_neg_of_root_eq_add`: in a reduced root pairing in
   characteristic zero, a summand of a root that is a sum of two roots is neither that root nor its
   negative.
+* `RootPairing.root_add_root_ne_zero_of_root_eq_add`: in a reduced root pairing in characteristic
+  zero, if `γ = α + β` is a root, then `α + γ` is not zero.
 * `RootPairing.two_smul_sub_coroot'_smul_root_mem_ker_coroot'` and
   `RootPairing.eq_or_eq_reflectionPerm_self_of_ker_coroot'_le`: in a root pairing with reduced
   coroots and `2 ≠ 0`, inclusion of coroot kernels forces the indices to agree up to root negation.
@@ -67,6 +71,15 @@ theorem isReduced_of_pairing_comm
     exact .inr (smul_right_injective M two_ne_zero hi)
 
 omit [IsDomain R] [NeZero (2 : R)] in
+/-- If a root of a reduced root pairing is zero, every root is zero. -/
+lemma root_eq_zero_of_root_eq_zero [P.IsReduced] {i : ι} (hi : P.root i = 0) (j : ι) :
+    P.root j = 0 := by
+  rcases subsingleton_or_nontrivial R with _ | _
+  · exact (Module.subsingleton R M).elim _ _
+  simpa only [hi, neg_zero, or_self] using
+    IsReduced.eq_or_eq_neg (P := P) j i fun hl ↦ hl.ne_zero 1 hi
+
+omit [IsDomain R] [NeZero (2 : R)] in
 /-- In a reduced root pairing in characteristic zero, a root `k = j + n • s` with `n` a natural
 number and `j ≠ -s` is not `-s`: otherwise `-j` would be a positive multiple of `s`. -/
 lemma ne_neg_of_root_eq_add_nsmul [CharZero R] [P.IsReduced] (s : ι) {j k : ι}
@@ -97,16 +110,27 @@ section Sum
 
 variable [P.IsReduced]
 
+omit [IsDomain R] [NeZero (2 : R)] in
+/-- If a root `γ = α + β` is the sum of two roots, then `α + γ` is not zero. The coefficient ring
+need not be a domain. -/
+theorem root_add_root_ne_zero_of_root_eq_add [CharZero R] {α β γ : ι}
+    (hγ : P.root γ = P.root α + P.root β) : P.root α + P.root γ ≠ 0 := by
+  intro h
+  have hrel : (2 : R) • P.root α + (1 : R) • P.root β = 0 := by
+    rw [one_smul, two_smul, add_assoc, ← hγ, h]
+  have hpair := congrArg (P.coroot' α) hrel
+  -- The coroot of `α` is `-4` on `β`, but it is `2` or `-2` on `β`, since `β` is `α` or `-α`.
+  rcases IsReduced.eq_or_eq_neg (P := P) β α fun hlin ↦
+      one_ne_zero (LinearIndependent.pair_symm_iff.mp hlin |>.eq_zero_of_pair hrel).2 with e | e <;>
+    norm_num [e] at hpair
+
+omit [IsDomain R] in
 /-- If a root is the sum of two roots, then each summand is neither that root nor its negative. -/
 theorem root_ne_and_root_ne_neg_of_root_eq_add [CharZero R] {i j k : ι}
     (hk : P.root k = P.root i + P.root j) :
-    P.root i ≠ P.root k ∧ P.root i ≠ -P.root k := by
-  have hadd : P.root i + P.root j ∈ Set.range P.root := ⟨k, hk⟩
-  have hlin := P.linearIndependent_of_add_mem_range_root' hadd
-  refine ⟨fun h ↦ P.ne_zero j (by simpa [hk] using h), fun h ↦ ?_⟩
-  have hrel : (2 : R) • P.root i + (1 : R) • P.root j = 0 := by
-    rw [one_smul, two_smul, add_assoc, ← hk, h, neg_add_cancel]
-  exact one_ne_zero (hlin.eq_zero_of_pair hrel).2
+    P.root i ≠ P.root k ∧ P.root i ≠ -P.root k :=
+  ⟨fun h ↦ P.ne_zero j (by simpa [hk] using h), fun h ↦
+    P.root_add_root_ne_zero_of_root_eq_add hk (by rw [h, neg_add_cancel])⟩
 
 omit [NeZero (2 : R)] in
 /-- The sum of the initial and last roots of a double chain is twice its middle root,

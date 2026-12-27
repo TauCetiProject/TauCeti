@@ -49,6 +49,9 @@ ideal of `A₁`. When `f` is surjective, so is `pullbackSnd f g` (Mathlib's
 
 * `RingHom.pullback_hom_ext`: homomorphisms into `R ×_T S` agreeing after both projections are
   equal.
+* `RingHom.pullbackLift_bijective_iff`: a commutative square whose component `φ₂ : D → S` is
+  surjective is a fibre product exactly when `φ₁ : D → R` maps `ker φ₂` isomorphically onto
+  `ker f`.
 * `RingHom.injective_pullbackFst_of_injective`: if `g` is injective then so is the first
   projection.
 * `RingHom.map_pullbackFst_ker_pullbackSnd_eq`: the first projection maps `ker (pullbackSnd)`
@@ -128,6 +131,56 @@ theorem pullbackLift_comp {V : Type*} [NonAssocSemiring V] (φ₁ : U →+* R) (
     (f.pullbackLift g φ₁ φ₂ h).comp ψ =
       f.pullbackLift g (φ₁.comp ψ) (φ₂.comp ψ) (by rw [← comp_assoc, h, comp_assoc]) :=
   (rfl)
+
+/-! ### When the comparison map is bijective -/
+
+section Comparison
+
+section Semiring
+
+variable {D : Type*} [Semiring D] {φ₁ : D →+* R} {φ₂ : D →+* S} (h : f.comp φ₁ = g.comp φ₂)
+
+/-- The kernel of the map into the fibre product is the intersection of the kernels of its two
+components. -/
+@[simp]
+theorem ker_pullbackLift : ker (f.pullbackLift g φ₁ φ₂ h) = ker φ₁ ⊓ ker φ₂ := by
+  ext x
+  simp [mem_ker, Subtype.ext_iff, Prod.ext_iff]
+
+/-- If the component `φ₂ : D →+* S` is surjective, the map `D →+* R ×_T S` is surjective exactly
+when every element of `ker f` is the image under `φ₁` of an element of `ker φ₂`. -/
+theorem pullbackLift_surjective_iff (hφ₂ : Function.Surjective φ₂) :
+    Function.Surjective (f.pullbackLift g φ₁ φ₂ h) ↔ (ker f : Set R) ⊆ φ₁ '' ker φ₂ := by
+  refine ⟨fun hs r hr ↦ ?_, fun hs ⟨⟨r, s⟩, hrs⟩ ↦ ?_⟩
+  · obtain ⟨d, hd⟩ := hs ⟨(r, 0), by simpa [mem_ker] using hr⟩
+    simp only [Subtype.ext_iff, coe_pullbackLift_apply, Prod.ext_iff] at hd
+    exact ⟨d, hd.2, hd.1⟩
+  · obtain ⟨d, rfl⟩ := hφ₂ s
+    have hr : f r = f (φ₁ d) := (mem_pullback.mp hrs).trans (DFunLike.congr_fun h d).symm
+    obtain ⟨e, he, hre⟩ := hs <| show r - φ₁ d ∈ ker f by
+      rw [mem_ker, sub_eq_add_neg, map_add, hr, ← map_add, add_neg_cancel, map_zero]
+    exact ⟨d + e, Subtype.ext <| Prod.ext (by simp [hre]) (by simp [mem_ker.mp he])⟩
+
+end Semiring
+
+variable {D : Type*} [Ring D] {φ₁ : D →+* R} {φ₂ : D →+* S} (h : f.comp φ₁ = g.comp φ₂)
+
+/-- The map into the fibre product is injective exactly when the kernels of its two components
+meet in zero. -/
+theorem pullbackLift_injective_iff :
+    Function.Injective (f.pullbackLift g φ₁ φ₂ h) ↔ ker φ₁ ⊓ ker φ₂ = ⊥ := by
+  rw [injective_iff_ker_eq_bot, ker_pullbackLift]
+
+/-- If the component `φ₂ : D →+* S` is surjective, the map `D →+* R ×_T S` is bijective exactly
+when `ker φ₁ ⊓ ker φ₂ = ⊥` and every element of `ker f` is the image under `φ₁` of an element of
+`ker φ₂`: that is, `φ₁` maps the ideal `ker φ₂` of `D` isomorphically onto the ideal `ker f` of
+`R`. -/
+theorem pullbackLift_bijective_iff (hφ₂ : Function.Surjective φ₂) :
+    Function.Bijective (f.pullbackLift g φ₁ φ₂ h) ↔
+      ker φ₁ ⊓ ker φ₂ = ⊥ ∧ (ker f : Set R) ⊆ φ₁ '' ker φ₂ := by
+  rw [Function.Bijective, pullbackLift_injective_iff, pullbackLift_surjective_iff h hφ₂]
+
+end Comparison
 
 variable (f g U) in
 /-- The **universal property of the fibre product**: ring homomorphisms `U →+* R ×_T S`
