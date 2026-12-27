@@ -6,21 +6,29 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.PDE.PoissonIntegral.Euclidean
+public import TauCeti.MeasureTheory.Integral.MaximalFunction
 public import TauCeti.MeasureTheory.Measure.Carleson.Basic
+import TauCeti.Analysis.PDE.PoissonIntegral.Nontangential
 import TauCeti.MeasureTheory.Integral.Bochner.Set
 import TauCeti.MeasureTheory.Integral.Lebesgue.Basic
 import TauCeti.MeasureTheory.Integral.Lebesgue.Indicator
-import TauCeti.MeasureTheory.Measure.Carleson.Tent
+import TauCeti.MeasureTheory.Measure.Carleson.Embedding
+import TauCeti.MeasureTheory.Measure.Doubling.Haar
 import TauCeti.MeasureTheory.Measure.Haar.NormedSpace
 
 /-!
 # The Poisson test for Carleson measures
 
 Let `ν` be a measure on `ℝⁿ × ℝ` and let `P_t` be the Euclidean Poisson kernel
-(`TauCeti.euclideanPoissonKernel`). If the Poisson integral `f ↦ ∫ P_t(y - z) f(z) dz` is bounded
-from `Lᵖ(ℝⁿ)` to `Lᵖ(ν)`, then `ν` is a Carleson measure for Lebesgue measure. It is enough to test
-on indicators of balls: the Poisson integral of the indicator of `B(x, 2r)` is at least
-`c₀ = ∫_{B(0, 1)} P_1 > 0` on the Carleson box over `B(x, r)`.
+(`TauCeti.euclideanPoissonKernel`). For `1 < p < ∞`, the Poisson integral
+`f ↦ ∫ P_t(y - z) f(z) dz` is bounded from `Lᵖ(ℝⁿ)` to `Lᵖ(ν)` on the upper half-space exactly when
+`ν` is a Carleson measure for Lebesgue measure.
+
+If the Poisson integral is bounded, then `ν` is a Carleson measure, for every `p > 0`. It is enough
+to test on indicators of balls: the Poisson integral of the indicator of `B(x, 2r)` is at least
+`c₀ = ∫_{B(0, 1)} P_1 > 0` on the Carleson box over `B(x, r)`. The converse is Carleson's embedding,
+since the supremum of the Poisson integral of `f` over a cone is at most a constant times the
+maximal function of `f` at the vertex.
 
 ## Main results
 
@@ -32,6 +40,11 @@ In the namespace `MeasureTheory.Measure`:
 * `isCarlesonMeasure_of_forall_memLp_lintegral_euclideanPoissonKernel_le`: `ν` is a Carleson
   measure if, for some real `p > 0` and some `C < ∞`,
   `∫⁻ |∫ P_t(y - z) f(z) dz|ᵖ dν(y, t) ≤ C ∫⁻ |f|ᵖ` for every `f ∈ Lᵖ(ℝⁿ)`.
+* `setLIntegral_eNorm_integral_euclideanPoissonKernel_smul_rpow_le`: for `1 < p < ∞`, the integral
+  of `‖∫ P_t(y - z) f(z) dz‖ᵖ` over `t > 0` for `ν` is at most a constant that depends on `n` and
+  `p`, times `‖ν‖_C ∫⁻ ‖f‖ᵖ`.
+* `isCarlesonMeasure_iff_exists_forall_memLp_setLIntegral_euclideanPoissonKernel_le`: the two
+  directions together.
 
 ## References
 
@@ -118,5 +131,71 @@ theorem isCarlesonMeasure_of_forall_memLp_lintegral_euclideanPoissonKernel_le
   rw [isCarlesonMeasure_iff]
   refine ENNReal.lt_top_of_mul_ne_top_right (ne_top_of_le_ne_top (by finiteness) hball) ?_
   exact (ENNReal.rpow_pos (ENNReal.ofReal_pos.2 hc₀) ENNReal.ofReal_ne_top).ne'
+
+/-- **The Poisson test, necessity.** Let `ν` be a measure on `ℝⁿ × ℝ`, let `1 < p < ∞` and let `f`
+be any function on `ℝⁿ` with values in a real normed space. Then
+`∫⁻_{t > 0} ‖∫ P_t(y - z) f(z) dz‖ᵖ dν(y, t) ≤ 2²ⁿ (2ⁿ⁺¹)ᵖ A ‖ν‖_C ∫⁻ ‖f‖ᵖ`, where `‖ν‖_C` is the
+Carleson norm of `ν` with respect to Lebesgue measure and `A` is the constant
+`TauCeti.maximalFunctionConst n p` of the maximal inequality on `Lᵖ(ℝⁿ)`. -/
+theorem setLIntegral_eNorm_integral_euclideanPoissonKernel_smul_rpow_le {F : Type*}
+    [NormedAddCommGroup F] [NormedSpace ℝ F] (ν : Measure (EuclideanSpace ℝ (Fin n) × ℝ))
+    (f : EuclideanSpace ℝ (Fin n) → F) {p : ℝ} (hp : 1 < p) :
+    ∫⁻ q in univ ×ˢ Ioi 0, ‖∫ z, euclideanPoissonKernel q.2 (q.1 - z) • f z‖ₑ ^ p ∂ν ≤
+      2 ^ (2 * n) * (2 ^ (n + 1)) ^ p * maximalFunctionConst n p * ν.carlesonNorm volume *
+        ∫⁻ z, ‖f z‖ₑ ^ p := by
+  have hp₀ : 0 < p := one_pos.trans hp
+  by_cases hf : AEStronglyMeasurable f volume
+  swap
+  · simp [integral_euclideanPoissonKernel_smul_of_not_aestronglyMeasurable hf,
+      ENNReal.zero_rpow_of_pos hp₀]
+  have hD : IsDoubling (volume : Measure (EuclideanSpace ℝ (Fin n))) (2 ^ n) := by
+    simpa only [finrank_euclideanSpace_fin] using
+      isDoubling_two_pow_finrank (volume : Measure (EuclideanSpace ℝ (Fin n)))
+  -- The supremum of `P_t * f` over the cone with vertex `x` is at most `2ⁿ⁺¹ M f(x)`.
+  have hcone (x : EuclideanSpace ℝ (Fin n)) :
+      ⨆ q ∈ coneAt 1 x, ‖∫ z, euclideanPoissonKernel q.2 (q.1 - z) • f z‖ₑ ^ p ≤
+        (2 ^ (n + 1)) ^ p * maximalFunction volume f x ^ p := by
+    refine iSup₂_le fun q hq => ?_
+    rw [← ENNReal.mul_rpow_of_nonneg _ _ hp₀.le]
+    have h := eNorm_integral_euclideanPoissonKernel_smul_le_mul_maximalFunction_of_dist_le f
+      (snd_pos_of_mem_coneAt zero_le_one hq).le (mem_coneAt.1 hq).le
+    rw [one_add_one_eq_two, ENNReal.ofReal_ofNat] at h
+    exact ENNReal.rpow_le_rpow h hp₀.le
+  have hmax := lintegral_rpow_maximalFunction_le volume hf.eNorm hp
+  rw [finrank_euclideanSpace_fin] at hmax
+  calc ∫⁻ q in univ ×ˢ Ioi 0, ‖∫ z, euclideanPoissonKernel q.2 (q.1 - z) • f z‖ₑ ^ p ∂ν
+      ≤ ((2 ^ n : ℝ≥0) : ℝ≥0∞) ^ 2 * ν.carlesonNorm volume *
+          ∫⁻ x, ⨆ q ∈ coneAt 1 x, ‖∫ z, euclideanPoissonKernel q.2 (q.1 - z) • f z‖ₑ ^ p :=
+        hD.setLIntegral_le_carlesonNorm_mul_lintegral_biSup_coneAt ν _
+    _ ≤ ((2 ^ n : ℝ≥0) : ℝ≥0∞) ^ 2 * ν.carlesonNorm volume *
+          ((2 ^ (n + 1)) ^ p * (maximalFunctionConst n p * ∫⁻ z, ‖f z‖ₑ ^ p)) := by
+        gcongr
+        refine (lintegral_mono hcone).trans ?_
+        rw [lintegral_const_mul' _ _ (by finiteness)]
+        gcongr
+    _ = 2 ^ (2 * n) * (2 ^ (n + 1)) ^ p * maximalFunctionConst n p * ν.carlesonNorm volume *
+          ∫⁻ z, ‖f z‖ₑ ^ p := by
+        push_cast
+        ring
+
+/-- **The Poisson test for Carleson measures.** Let `ν` be a measure on `ℝⁿ × ℝ` and let
+`1 < p < ∞`. Then `ν` is a Carleson measure with respect to Lebesgue measure if and only if there
+is a constant `C` with `∫⁻_{t > 0} |∫ P_t(y - z) f(z) dz|ᵖ dν(y, t) ≤ C ∫⁻ |f|ᵖ` for every
+real-valued `f ∈ Lᵖ(ℝⁿ)`. -/
+theorem isCarlesonMeasure_iff_exists_forall_memLp_setLIntegral_euclideanPoissonKernel_le
+    (hp : 1 < p) :
+    ν.IsCarlesonMeasure volume ↔
+      ∃ C : ℝ≥0, ∀ f : EuclideanSpace ℝ (Fin n) → ℝ, MemLp f p volume →
+        ∫⁻ q in univ ×ˢ Ioi 0, ‖∫ z, euclideanPoissonKernel q.2 (q.1 - z) * f z‖ₑ ^ (p : ℝ) ∂ν ≤
+          C * ∫⁻ z, ‖f z‖ₑ ^ (p : ℝ) := by
+  refine ⟨fun hν => ?_, fun ⟨C, hC⟩ => ?_⟩
+  · have hν' : ν.carlesonNorm volume ≠ ∞ := (isCarlesonMeasure_iff.1 hν).ne
+    lift 2 ^ (2 * n) * (2 ^ (n + 1)) ^ (p : ℝ) * maximalFunctionConst n p *
+      ν.carlesonNorm volume to ℝ≥0 using by finiteness with C hC
+    exact ⟨C, fun f _ => hC ▸
+      setLIntegral_eNorm_integral_euclideanPoissonKernel_smul_rpow_le ν f (mod_cast hp)⟩
+  · exact isCarlesonMeasure_restrict_univ_prod_Ioi.1
+      (isCarlesonMeasure_of_forall_memLp_lintegral_euclideanPoissonKernel_le
+        (one_pos.trans hp).ne' ENNReal.coe_ne_top hC)
 
 end MeasureTheory.Measure
