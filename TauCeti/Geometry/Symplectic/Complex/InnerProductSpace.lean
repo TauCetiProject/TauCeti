@@ -8,7 +8,7 @@ module
 public import Mathlib.Analysis.InnerProductSpace.Adjoint
 public import Mathlib.Analysis.InnerProductSpace.LinearMap
 public import TauCeti.Geometry.Symplectic.Complex.Module.Basic
-import TauCeti.Analysis.InnerProductSpace.Gram.Perturbation
+import TauCeti.Analysis.CStarAlgebra.Basic
 
 /-!
 # The complex inner product of an orthogonal complex structure
@@ -267,8 +267,8 @@ theorem norm_apply_adjoint_apply_sub_le [CompleteSpace V] {J : AlmostComplexStru
     ‖J (S.adjoint (S v)) - J v‖ ≤ (2 + ε) * ε * ‖v‖ := by
   rw [← J.apply_sub, norm_apply hJ]
   have hε : 0 ≤ ε := (norm_nonneg _).trans hS
-  exact (S.adjoint ∘L S - 1).le_of_opNorm_le
-    (S.norm_adjoint_comp_self_sub_one_le.trans (by gcongr)) v
+  exact (star S * S - 1).le_of_opNorm_le
+    ((TauCeti.norm_star_mul_self_sub_one_le S).trans (by rw [mul_comm]; gcongr)) v
 
 /-- Multiplication by `i` is an orthogonal complex structure on a complex normed space whose norm
 comes from a real inner product; for a complex inner product space this real inner product is
