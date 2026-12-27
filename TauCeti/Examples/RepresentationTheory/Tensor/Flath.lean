@@ -41,7 +41,7 @@ variable {ι : Type*} [DecidableEq ι] {F : ι → Type*} [∀ i, Field (F i)] [
 
 -- An irreducible admissible representation is the restricted tensor product of its local factors.
 example : Nonempty (τ.Equiv (restrictedTensor (fun i ↦ (localFactor τ i).toRepresentation)
-    (localFactorRef τ) (eventually_localFactor_apply_ref τ))) :=
+    (localFactorRef τ) (eventually_forall_mem_toRepresentation_localFactor_apply_ref_eq_self τ))) :=
   ⟨(localTensorEquiv τ (fun i ↦ isOpen_integralGL_integer (F i) (Fin n))
     (fun i ↦ isCompact_iff_compactSpace.2 (compactSpace_integralGL_integer (F i) (Fin n)))
     (fun _ ↦ hasUnitProOrder_of_algebra ℚ) (.of_forall fun _ ↦ inferInstance)).symm⟩

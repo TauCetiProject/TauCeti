@@ -28,7 +28,7 @@ these conjugates commute pairwise.
 
 * `Pairwise.pairwise_commute_mul`: the termwise products of two pairwise commuting families whose
   terms with different indices commute also commute pairwise.
-* `TauCeti.pairwise_commute_of_mem`: elements chosen from pairwise commuting subobjects commute
+* `Pairwise.pairwise_commute_of_mem`: elements chosen from pairwise commuting subobjects commute
   pairwise.
 * `TauCeti.commute_zpow_mul_mul_inv_zpow_mul_mul_inv`: if `b` commutes with its conjugates by powers
   of `g`, then these conjugates commute with each other.
@@ -46,14 +46,14 @@ theorem Pairwise.pairwise_commute_mul {ι N : Type*} [Semigroup N] {a b : ι →
     Pairwise (Commute on fun i ↦ a i * b i) := fun _ _ h ↦
   ((ha h).mul_left (hab h.symm).symm).mul_right ((hab h).mul_left (hb h))
 
-namespace TauCeti
-
 /-- Elements `a i ∈ B i` chosen from pairwise commuting subobjects `B i`, such as subsemigroups or
 subalgebras, commute pairwise. -/
-theorem pairwise_commute_of_mem {ι A σ : Type*} [Mul A] [SetLike σ A] {B : ι → σ}
+theorem Pairwise.pairwise_commute_of_mem {ι A σ : Type*} [Mul A] [SetLike σ A] {B : ι → σ}
     (hB : Pairwise fun i j ↦ ∀ a ∈ B i, ∀ b ∈ B j, Commute a b) {a : ι → A} (ha : ∀ i, a i ∈ B i)
     (s : Set ι) : s.Pairwise (Commute on a) :=
   fun i _ j _ hij ↦ hB hij _ (ha i) _ (ha j)
+
+namespace TauCeti
 
 /-- If `b` commutes with all its conjugates by powers of `g`, then any two of these conjugates
 commute. -/

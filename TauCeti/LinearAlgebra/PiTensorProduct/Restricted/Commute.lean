@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Algebra.Subalgebra.Basic
 public import Mathlib.Data.Finset.NoncommProd
 public import TauCeti.Algebra.Group.Commute.Pairwise
 public import TauCeti.LinearAlgebra.PiTensorProduct.Restricted
+import TauCeti.Data.Finset.NoncommProd
 
 /-!
 # Maps out of a restricted tensor product from commuting algebras of endomorphisms
@@ -55,20 +56,20 @@ namespace RestrictedTensor
 the values of the operators at `u`. -/
 private theorem noncommProd_apply_congr {u : M} {a b : ι → Module.End R M} (ha : ∀ i, a i ∈ B i)
     (hb : ∀ i, b i ∈ B i) {S : Finset ι} (h : ∀ i ∈ S, a i u = b i u) :
-    S.noncommProd a (pairwise_commute_of_mem hB ha S) u =
-      S.noncommProd b (pairwise_commute_of_mem hB hb S) u := by
+    S.noncommProd a (hB.pairwise_commute_of_mem ha S) u =
+      S.noncommProd b (hB.pairwise_commute_of_mem hb S) u := by
   classical
   induction S using Finset.induction_on with
   | empty => simp
   | insert j S hj ih =>
-    set P := S.noncommProd b (pairwise_commute_of_mem hB hb S)
+    set P := S.noncommProd b (hB.pairwise_commute_of_mem hb S)
     -- Operators in `B j` commute with the product `P` of the operators `b i`, `i ∈ S`.
     have hP (c : Module.End R M) (hc : c ∈ B j) (x : M) : c (P x) = P (c x) :=
       LinearMap.congr_fun (Finset.noncommProd_commute _ _ _ _ fun i hi ↦
         hB (ne_of_mem_of_not_mem hi hj).symm _ hc _ (hb i)).eq x
     rw [Finset.noncommProd_insert_of_notMem _ _ _ _ hj,
       Finset.noncommProd_insert_of_notMem _ _ _ _ hj, mul_apply_eq_comp, mul_apply_eq_comp]
-    calc a j (S.noncommProd a (pairwise_commute_of_mem hB ha S) u)
+    calc a j (S.noncommProd a (hB.pairwise_commute_of_mem ha S) u)
       _ = a j (P u) := by rw [ih fun i hi ↦ h i (Finset.mem_insert_of_mem hi)]
       _ = P (a j u) := hP _ (ha j) u
       _ = P (b j u) := by rw [h j (Finset.mem_insert_self j S)]
@@ -93,11 +94,11 @@ private theorem exists_operators (S : Finset ι) (f : ∀ i : S, W i) :
 /-- The value at `u` of the product of the operators chosen for a family of vectors. -/
 private def stageFun (S : Finset ι) (f : ∀ i : S, W i) : M :=
   S.noncommProd (exists_operators hW S f).choose
-    (pairwise_commute_of_mem hB (exists_operators hW S f).choose_spec.1 S) u
+    (hB.pairwise_commute_of_mem (exists_operators hW S f).choose_spec.1 S) u
 
 private theorem stageFun_eq {S : Finset ι} {f : ∀ i : S, W i} {a : ι → Module.End R M}
     (haB : ∀ i, a i ∈ B i) (ha : ∀ i : S, a i u = f i) :
-    stageFun hB hW S f = S.noncommProd a (pairwise_commute_of_mem hB haB S) u :=
+    stageFun hB hW S f = S.noncommProd a (hB.pairwise_commute_of_mem haB S) u :=
   noncommProd_apply_congr hB (exists_operators hW S f).choose_spec.1 haB fun i hi ↦
     ((exists_operators hW S f).choose_spec.2.1 ⟨i, hi⟩).trans (ha ⟨i, hi⟩).symm
 
@@ -109,7 +110,7 @@ private theorem exists_stageFun_update {S : Finset ι} [DecidableEq S] (f : ∀ 
       stageFun hB hW S (Function.update f j x) = c v := by
   classical
   obtain ⟨a, haB, ha, -⟩ := exists_operators hW S f
-  refine ⟨(S.erase j).noncommProd a (pairwise_commute_of_mem hB haB _) u, fun c hc x hx ↦ ?_⟩
+  refine ⟨(S.erase j).noncommProd a (hB.pairwise_commute_of_mem haB _) u, fun c hc x hx ↦ ?_⟩
   have hB' (i : ι) : Function.update a j c i ∈ B i := by
     obtain rfl | hij := eq_or_ne i j
     · simpa using hc
@@ -150,10 +151,7 @@ private theorem stageFun_restrict_updateFinset [DecidableEq ι] {w : ∀ i, W i}
       stageFun hB hW S f := by
   obtain ⟨a, haB, ha, ha1⟩ := exists_operators hW S f
   rw [stageFun_eq hB hW haB ha, stageFun_eq hB hW haB fun i ↦ ?_]
-  · obtain ⟨T', hd, rfl⟩ : ∃ T', Disjoint S T' ∧ T = S ∪ T' :=
-      ⟨T \ S, Finset.disjoint_sdiff, (Finset.union_sdiff_of_subset h).symm⟩
-    rw [Finset.noncommProd_union_of_disjoint hd, Finset.noncommProd_eq_pow_card T' _ _ 1
-      fun i hi ↦ ha1 i (Finset.disjoint_right.1 hd hi), one_pow, mul_one]
+  · rw [Finset.noncommProd_subset h a _ fun i _ hi ↦ ha1 i hi]
   · by_cases hi : (i : ι) ∈ S
     · simpa [Finset.restrict, Function.updateFinset_apply_of_mem hi] using ha ⟨i, hi⟩
     · simp [Finset.restrict, Function.updateFinset_apply_of_notMem hi, ha1 i hi, hw]
@@ -180,7 +178,7 @@ theorem ofCommute_tprod {f : ∀ i, W i} (hf : {i | f i ≠ w i}.Finite) {S : Fi
     (hS : ∀ i ∉ S, f i = w i) {a : ι → Module.End R M} (haB : ∀ i, a i ∈ B i)
     (ha : ∀ i ∈ S, a i u = f i) :
     ofCommute hB hW hw (tprod R w f hf) =
-      S.noncommProd a (pairwise_commute_of_mem hB haB S) u := by
+      S.noncommProd a (hB.pairwise_commute_of_mem haB S) u := by
   rw [tprod_eq_ofFinite f hf S hS, ofCommute, lift_ofFinite, PiTensorProduct.lift.tprod,
     stageMultilinearOfCommute_apply, stageFun_eq hB hW haB fun i ↦ ha i i.property]
 

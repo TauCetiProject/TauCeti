@@ -10,7 +10,8 @@ public import TauCeti.RepresentationTheory.Smooth.Admissible
 public import TauCeti.RepresentationTheory.Subrepresentation
 public import TauCeti.RepresentationTheory.Tensor.Restricted
 import TauCeti.RepresentationTheory.AsAlgebraHom
-import TauCeti.RepresentationTheory.Subrepresentation.Cyclic
+import TauCeti.RepresentationTheory.FinitelyGenerated
+import TauCeti.RepresentationTheory.Smooth.RestrictedProduct
 import TauCeti.Topology.Algebra.RestrictedProduct.Commute
 import TauCeti.Topology.Algebra.RestrictedProduct.ProductLevel
 import TauCeti.Topology.Algebra.RestrictedProduct.TopologicalSpace
@@ -44,10 +45,6 @@ subgroup of the restricted product.
 
 ## Main results
 
-* `Representation.eventually_forall_mem_apply_mulSingle_eq_self`: a vector of a smooth
-  representation is fixed by almost all `K i`.
-* `Representation.exists_compactOpen_product_le_stabilizer`: a vector of a smooth representation is
-  fixed by a compact open product `∏ V i` with `V i ≤ K i`, and equality for almost all `i`.
 * `Representation.isAdmissible_toRepresentation_cyclicFactor`: admissibility of the cyclic factors.
 
 ## References
@@ -139,16 +136,8 @@ private theorem exists_mem_range_asAlgebraHom_apply_eq (u : U) (i : ι) :
 variable [∀ i, TopologicalSpace (G i)] [IsSmooth τ]
 
 variable (τ) in
-/-- **A vector of a smooth representation of a restricted product of groups is fixed by almost all
-of the reference subgroups.** -/
-theorem eventually_forall_mem_apply_mulSingle_eq_self (u : U) :
-    ∀ᶠ i in cofinite, ∀ g ∈ K i, τ (RestrictedProduct.mulSingle K i g) u = u :=
-  ((τ.stabilizer u).eventually_le_comap_mulSingle (IsSmooth.isOpen_stabilizer u)).mono
-    fun _ hi _ hg ↦ mem_stabilizer.1 (hi hg)
-
-variable (τ) in
 /-- The vector `u` is fixed by `K i` in its cyclic factor at `i`, for almost all `i`. -/
-theorem eventually_toRepresentation_cyclicFactor_apply_ref (u : U) :
+theorem eventually_forall_mem_toRepresentation_cyclicFactor_apply_ref_eq_self (u : U) :
     ∀ᶠ i in cofinite, ∀ g ∈ K i,
       (cyclicFactor τ u i).toRepresentation g (cyclicFactorRef τ u i) = cyclicFactorRef τ u i :=
   (eventually_forall_mem_apply_mulSingle_eq_self τ u).mono fun _ hi g hg ↦ Subtype.ext (hi g hg)
@@ -209,7 +198,7 @@ private theorem ofCommute_restrictedTensor_cyclicFactor (u : U) (x : Πʳ i, [G 
     ofCommute pairwise_commute_range_asAlgebraHom (exists_mem_range_asAlgebraHom_apply_eq u)
         (coe_cyclicFactorRef τ u)
         (restrictedTensor (fun i ↦ (cyclicFactor τ u i).toRepresentation) (cyclicFactorRef τ u)
-          (eventually_toRepresentation_cyclicFactor_apply_ref τ u) x z) =
+          (eventually_forall_mem_toRepresentation_cyclicFactor_apply_ref_eq_self τ u) x z) =
       τ x (ofCommute pairwise_commute_range_asAlgebraHom (exists_mem_range_asAlgebraHom_apply_eq u)
         (coe_cyclicFactorRef τ u) z) := by
   revert z
@@ -237,8 +226,8 @@ private theorem ofCommute_restrictedTensor_cyclicFactor (u : U) (x : Πʳ i, [G 
       ← Finset.noncommProd_mul_distrib]
     · rfl
     · exact fun i _ j _ hij ↦ pairwise_commute_range_asAlgebraHom hij _ (haB i) _ (hcomm j _)
-    · suffices h : Commute (τ y) (S.noncommProd a (pairwise_commute_of_mem
-          pairwise_commute_range_asAlgebraHom haB S)) from h.symm
+    · suffices h : Commute (τ y) (S.noncommProd a
+          (pairwise_commute_range_asAlgebraHom.pairwise_commute_of_mem haB S)) from h.symm
       refine Finset.noncommProd_commute _ _ _ _ fun i hi ↦ ?_
       obtain ⟨b, hb⟩ := haB i
       rw [← hb]
@@ -254,7 +243,7 @@ to `τ`, which sends `⨂ₜ (τ (g i) u)`, where `g i = 1` for almost all `i`, 
 def cyclicFactorsMap (u : U) :
     IntertwiningMap
       (restrictedTensor (fun i ↦ (cyclicFactor τ u i).toRepresentation) (cyclicFactorRef τ u)
-        (eventually_toRepresentation_cyclicFactor_apply_ref τ u)) τ :=
+        (eventually_forall_mem_toRepresentation_cyclicFactor_apply_ref_eq_self τ u)) τ :=
   (ofCommute pairwise_commute_range_asAlgebraHom (exists_mem_range_asAlgebraHom_apply_eq u)
     (coe_cyclicFactorRef τ u)).intertwiningMap_of_isIntertwiningMap _ _
     (ofCommute_restrictedTensor_cyclicFactor u)
@@ -273,7 +262,8 @@ theorem cyclicFactorsMap_tprod_apply_ref (u : U) (g : Πʳ i, [G i, K i])
     cyclicFactorsMap τ u (RestrictedTensor.tprod k (cyclicFactorRef τ u)
       (fun i ↦ (cyclicFactor τ u i).toRepresentation (g i) (cyclicFactorRef τ u i)) hg) =
         τ g u := by
-  rw [← restrictedTensor_tprod (eventually_toRepresentation_cyclicFactor_apply_ref τ u) g
+  rw [← restrictedTensor_tprod
+    (eventually_forall_mem_toRepresentation_cyclicFactor_apply_ref_eq_self τ u) g
     (cyclicFactorRef τ u) (by simp), (cyclicFactorsMap τ u).isIntertwining,
     cyclicFactorsMap_tprod_ref]
 
@@ -300,9 +290,9 @@ restricted tensor product of the cyclic factors is irreducible, then `τ` is equ
 restricted tensor product. -/
 def cyclicFactorsEquiv (hu : u ≠ 0)
     [(restrictedTensor (fun i ↦ (cyclicFactor τ u i).toRepresentation) (cyclicFactorRef τ u)
-      (eventually_toRepresentation_cyclicFactor_apply_ref τ u)).IsIrreducible] :
+      (eventually_forall_mem_toRepresentation_cyclicFactor_apply_ref_eq_self τ u)).IsIrreducible] :
     (restrictedTensor (fun i ↦ (cyclicFactor τ u i).toRepresentation) (cyclicFactorRef τ u)
-      (eventually_toRepresentation_cyclicFactor_apply_ref τ u)).Equiv τ :=
+      (eventually_forall_mem_toRepresentation_cyclicFactor_apply_ref_eq_self τ u)).Equiv τ :=
   (cyclicFactorsMap τ u).ofBijective
     ((IsIrreducible.bijective_or_eq_zero _).resolve_right (cyclicFactorsMap_ne_zero hu))
 
@@ -310,7 +300,7 @@ def cyclicFactorsEquiv (hu : u ≠ 0)
 @[simp]
 theorem cyclicFactorsEquiv_apply (hu : u ≠ 0)
     [(restrictedTensor (fun i ↦ (cyclicFactor τ u i).toRepresentation) (cyclicFactorRef τ u)
-      (eventually_toRepresentation_cyclicFactor_apply_ref τ u)).IsIrreducible]
+      (eventually_forall_mem_toRepresentation_cyclicFactor_apply_ref_eq_self τ u)).IsIrreducible]
     (z : RestrictedTensor k (fun i ↦ (cyclicFactor τ u i).toSubmodule) (cyclicFactorRef τ u)) :
     cyclicFactorsEquiv hu z = cyclicFactorsMap τ u z :=
   (rfl)
@@ -325,37 +315,13 @@ variable [CommSemiring k] [AddCommMonoid U] [Module k U] {τ : Representation k 
 of `u` at `i`. -/
 theorem apply_eq_self_of_mem_cyclicFactor {u : U} {i : ι} {y : Πʳ i, [G i, K i]} (hy : y i = 1)
     (hyu : τ y u = u) {w : U} (hw : w ∈ (cyclicFactor τ u i).toSubmodule) : τ y w = w := by
-  rw [toSubmodule_cyclicFactor] at hw
-  induction hw using Submodule.span_induction with
-  | mem _ hw =>
-    obtain ⟨g, rfl⟩ := hw
-    dsimp only
-    rw [← mul_apply_eq_comp, ← map_mul,
-      (RestrictedProduct.commute_mulSingle_of_apply_eq_one hy g).eq, map_mul, mul_apply_eq_comp,
-      hyu]
-  | zero => rw [map_zero]
-  | add _ _ _ _ h h' => rw [map_add, h, h']
-  | smul c _ _ h => rw [map_smul, h]
+  refine mem_of_mem_cyclicSubrepresentation (p := LinearMap.eqLocus (τ y) LinearMap.id)
+    (fun g ↦ ?_) (cyclicFactor_def τ u i ▸ hw)
+  rw [LinearMap.mem_eqLocus, LinearMap.id_apply, MonoidHom.comp_apply,
+    RestrictedProduct.mulSingleMonoidHom_apply, ← mul_apply_eq_comp, ← map_mul,
+    (RestrictedProduct.commute_mulSingle_of_apply_eq_one hy g).eq, map_mul, mul_apply_eq_comp, hyu]
 
 variable [∀ i, TopologicalSpace (G i)] [∀ i, IsTopologicalGroup (G i)]
-
-omit [DecidableEq ι] in
-variable (τ) in
-/-- **A vector of a smooth representation of a restricted product of groups is fixed by a compact
-open product level** `∏ V i`, with `V i ≤ K i`, and equality for almost all `i`, if the reference
-subgroups `K i` are compact and open. -/
-theorem exists_compactOpen_product_le_stabilizer [IsSmooth τ] (hKo : ∀ i, IsOpen (K i : Set (G i)))
-    (hKc : ∀ i, IsCompact (K i : Set (G i))) (u : U) :
-    ∃ V : ∀ i, Subgroup (G i), (∀ i, IsOpen (V i : Set (G i))) ∧
-      (∀ i, IsCompact (V i : Set (G i))) ∧ (∀ i, V i ≤ K i) ∧ (∀ᶠ i in cofinite, V i = K i) ∧
-      integralSubgroupOf K V ≤ τ.stabilizer u := by
-  have : Fact (∀ i, IsOpen (K i : Set (G i))) := ⟨hKo⟩
-  have ho := (IsSmooth.isOpen_stabilizer (ρ := τ) u).inter (isOpen_integralSubgroup K hKo)
-  obtain ⟨V, hVo, hVc, hVK, hV⟩ := exists_compactOpen_product_le hKo
-    ⟨τ.stabilizer u ⊓ integralSubgroup K, ho⟩ ((isCompact_integralSubgroup K hKc).of_isClosed_subset
-      (Subgroup.isClosed_of_isOpen _ ho) Set.inter_subset_right)
-  exact ⟨V, hVo, hVc, (integralSubgroupOf_le_integralSubgroup_iff K V).1 (hV.trans inf_le_right),
-    hVK, hV.trans inf_le_left⟩
 
 /-- For a compact open subgroup `J` of `G i`, the vectors of the cyclic factor at `i` fixed by `J`
 are all fixed by one compact open subgroup of the restricted product. -/

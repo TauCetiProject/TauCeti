@@ -11,6 +11,7 @@ public import TauCeti.RepresentationTheory.Tensor.Restricted.Irreducible
 public import TauCeti.Topology.Algebra.Group.Profinite.UnitProOrder
 import TauCeti.RepresentationTheory.Irreducible
 import TauCeti.RepresentationTheory.Smooth.Hecke.Spherical.Basic
+import TauCeti.RepresentationTheory.Smooth.RestrictedProduct
 import TauCeti.RepresentationTheory.Smooth.UOperator.Algebra
 import TauCeti.RingTheory.Artinian.CommutingSubalgebra
 import TauCeti.Topology.Algebra.RestrictedProduct.Commute
@@ -112,7 +113,7 @@ open. -/
 theorem IsFactorizableVector.isIrreducible_restrictedTensor (hu : IsFactorizableVector τ u)
     (hKo : ∀ i, IsOpen (K i : Set (G i))) (hKc : ∀ i, IsCompact (K i : Set (G i))) :
     (restrictedTensor (fun i ↦ (cyclicFactor τ u i).toRepresentation) (cyclicFactorRef τ u)
-      (eventually_toRepresentation_cyclicFactor_apply_ref τ u)).IsIrreducible :=
+      (eventually_forall_mem_toRepresentation_cyclicFactor_apply_ref_eq_self τ u)).IsIrreducible :=
   have (i : ι) := isAdmissible_toRepresentation_cyclicFactor τ hKo hKc u i
   isIrreducible_restrictedTensor_of_isAdmissible _ (fun i ↦ ⟨⟨K i, hKo i⟩, hKc i⟩) hu.isIrreducible
     (.of_forall fun _ ↦ cyclicFactorRef_ne_zero hu.ne_zero _)
@@ -126,7 +127,7 @@ reference vector `u` in each of them, if the `K i` are compact and open. -/
 def IsFactorizableVector.tensorEquiv (hu : IsFactorizableVector τ u)
     (hKo : ∀ i, IsOpen (K i : Set (G i))) (hKc : ∀ i, IsCompact (K i : Set (G i))) :
     (restrictedTensor (fun i ↦ (cyclicFactor τ u i).toRepresentation) (cyclicFactorRef τ u)
-      (eventually_toRepresentation_cyclicFactor_apply_ref τ u)).Equiv τ :=
+      (eventually_forall_mem_toRepresentation_cyclicFactor_apply_ref_eq_self τ u)).Equiv τ :=
   have := hu.isIrreducible_restrictedTensor hKo hKc
   cyclicFactorsEquiv hu.ne_zero
 
@@ -312,10 +313,10 @@ theorem coe_localFactorRef (i : ι) : (localFactorRef τ i : U) = factorizableVe
 
 omit [∀ i, IsTopologicalGroup (G i)] in
 /-- For almost all `i` the reference vector of the local factor at `i` is fixed by `K i`. -/
-theorem eventually_localFactor_apply_ref [IsSmooth τ] :
+theorem eventually_forall_mem_toRepresentation_localFactor_apply_ref_eq_self [IsSmooth τ] :
     ∀ᶠ i in cofinite, ∀ g ∈ K i,
       (localFactor τ i).toRepresentation g (localFactorRef τ i) = localFactorRef τ i :=
-  eventually_toRepresentation_cyclicFactor_apply_ref τ (factorizableVector τ)
+  eventually_forall_mem_toRepresentation_cyclicFactor_apply_ref_eq_self τ (factorizableVector τ)
 
 variable [IsAlgClosed k] [IsAdmissible τ] [τ.IsIrreducible]
   (hKo : ∀ i, IsOpen (K i : Set (G i))) (hKc : ∀ i, IsCompact (K i : Set (G i)))
@@ -355,7 +356,7 @@ restricted tensor product of its local factors, if the `K i` are compact open su
 invertible pro-order and almost all the Hecke algebras of level `K i` are commutative. -/
 def localTensorEquiv :
     (restrictedTensor (fun i ↦ (localFactor τ i).toRepresentation) (localFactorRef τ)
-      (eventually_localFactor_apply_ref τ)).Equiv τ :=
+      (eventually_forall_mem_toRepresentation_localFactor_apply_ref_eq_self τ)).Equiv τ :=
   (isFactorizableVector_factorizableVector τ hKo hKc hK hcomm).tensorEquiv hKo hKc
 
 /-- The equivalence of `Representation.localTensorEquiv` sends the pure tensor of the references to
@@ -384,7 +385,8 @@ reference vector. -/
 theorem eventually_invariants_localFactor_eq_span :
     ∀ᶠ i in cofinite, invariants ((localFactor τ i).toRepresentation.comp (K i).subtype) =
       Submodule.span k {localFactorRef τ i} := by
-  filter_upwards [hcomm, eventually_localFactor_apply_ref τ] with i hi href
+  filter_upwards [hcomm,
+    eventually_forall_mem_toRepresentation_localFactor_apply_ref_eq_self τ] with i hi href
   have := isCompact_iff_compactSpace.1 (hKc i)
   have := isAdmissible_localFactor τ hKo hKc i
   have := isIrreducible_localFactor τ hKo hKc hK hcomm i
@@ -458,7 +460,7 @@ theorem exists_nonempty_equiv_restrictedTensor.{u} {U : Type u} [AddCommGroup U]
         (∀ᶠ i in cofinite, invariants ((ρ i).comp (K i).subtype) = Submodule.span k {w i}) ∧
         Nonempty (τ.Equiv (restrictedTensor ρ w hw)) :=
   ⟨fun i ↦ (localFactor τ i).toSubmodule, _, _, fun i ↦ (localFactor τ i).toRepresentation,
-    localFactorRef τ, eventually_localFactor_apply_ref τ,
+    localFactorRef τ, eventually_forall_mem_toRepresentation_localFactor_apply_ref_eq_self τ,
     isIrreducible_localFactor τ hKo hKc hK hcomm, isAdmissible_localFactor τ hKo hKc,
     localFactorRef_ne_zero τ hKo hKc hK hcomm,
     eventually_invariants_localFactor_eq_span τ hKo hKc hK hcomm,
