@@ -72,13 +72,13 @@ def kodairaSpencerMap (M : X.Modules) :
       Ext.{u} (cokernel (cotangentMap R f)) M 1 :=
   TauCeti.homBoundary R (shortExact_cotangentMap R f) M
 
+@[simp]
 theorem kodairaSpencerMap_apply {M : X.Modules}
     (v : (Scheme.Modules.pullback f).obj (Y.relativeDifferentials R) ⟶ M) :
     kodairaSpencerMap R f M v = (kodairaSpencerClass R f).comp (Ext.mk₀ v) (add_zero 1) :=
   TauCeti.homBoundary_apply R (shortExact_cotangentMap R f) M v
 
 /-- The Kodaira–Spencer map sends the identity to the Kodaira–Spencer class. -/
-@[simp]
 theorem kodairaSpencerMap_id :
     kodairaSpencerMap R f _ (𝟙 _) = kodairaSpencerClass R f := by
   rw [kodairaSpencerMap_apply, Ext.comp_mk₀_id]
