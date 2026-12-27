@@ -293,8 +293,9 @@ theorem adjointContinuousLinearMap_holonomy_evalKerAdCovariantDeriv (hA : IsConn
     {γ : ℝ → B} {s t : ℝ} {x₀ : ManifoldTotalSpace G P}
     (ξ : LinearMap.ker (adCovariantDeriv hβ hA)) :
     Lie.adjointContinuousLinearMap (I := IG) (holonomy A γ s t x₀)
-      (evalKerAdCovariantDeriv hβ hA x₀ ξ) = evalKerAdCovariantDeriv hβ hA x₀ ξ :=
-  adjointContinuousLinearMap_holonomy_apply_of_gaugeCovariantDeriv_eq_zero
+      (evalKerAdCovariantDeriv hβ hA x₀ ξ) = evalKerAdCovariantDeriv hβ hA x₀ ξ := by
+  rw [evalKerAdCovariantDeriv_apply]
+  exact adjointContinuousLinearMap_holonomy_apply_of_gaugeCovariantDeriv_eq_zero
     (mem_adTensorialForms.mp (ξ : adTensorialForms G P IB IG 0).property)
     ((mem_ker_adCovariantDeriv_iff hβ hA).mp ξ.property)
 

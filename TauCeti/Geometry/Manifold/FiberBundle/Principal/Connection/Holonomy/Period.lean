@@ -199,15 +199,17 @@ theorem horizontalPeriod_op_smul (g : G) (t : ℝ) :
     horizontalPeriod A b γ s t (op g • p) =
       Lie.adjointContinuousLinearMap (I := IG) g⁻¹ (horizontalPeriod A b γ s t p : EG) := by
   let e : EG ≃L[ℝ] EG := Lie.adjointContinuousLinearEquiv (I := IG) g⁻¹
+  -- Identify the tangent space at the identity, `GroupLieAlgebra IG G`, with the model `EG`.
+  have he (v : EG) : e v = Lie.adjointContinuousLinearMap (I := IG) g⁻¹ v := by
+    rw [Lie.adjointContinuousLinearMap_eq_coe]
+    rfl
   rw [horizontalPeriod_def, horizontalPeriod_def, pathIntegral_def, pathIntegral_def,
-    hA.horizontalLift_op_smul, Lie.adjointContinuousLinearMap_eq_coe,
-    ContinuousLinearEquiv.coe_coe]
+    hA.horizontalLift_op_smul, ← he]
   refine (intervalIntegral.integral_congr fun τ _ ↦ ?_).trans (e.intervalIntegral_comp_comm _)
   have hd := (hA.isEhresmannConnectionHom_op_smul g).mdifferentiable
   rw [← comp_def (fun y : ManifoldTotalSpace G P ↦ op g • y),
-    Manifold.curveVelocity_map (hd _) (mdifferentiable_horizontalLift A γ s p τ)]
-  simpa only [Matrix.vec_single_eq_const, Lie.adjointContinuousLinearMap_eq_coe,
-    ContinuousLinearEquiv.coe_coe] using!
+    Manifold.curveVelocity_map (hd _) (mdifferentiable_horizontalLift A γ s p τ), he]
+  simpa only [comp_apply, Bundle.Trivial, Matrix.vec_single_eq_const] using
     hb g (horizontalLift A γ s p τ) (Manifold.curveVelocity (IB.prod IG) (horizontalLift A γ s p) τ)
 
 /-- **The cocycle law of horizontal periods.** For a `C²` path through the same point of the base
