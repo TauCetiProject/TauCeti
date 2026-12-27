@@ -81,7 +81,7 @@ theorem abelJacobiMap_app_injective_of_nontrivial_cohomology {K : Type u} [Field
     Function.Injective ((abelJacobiMap f hx₀).app (Opposite.op (Over.mk ξ))) := by
   rintro ⟨x⟩ ⟨y⟩ hxy
   rw [abelJacobiMap_app_apply, abelJacobiMap_app_apply, div_left_inj, abelMap_app_apply,
-    abelMap_app_apply] at hxy
+    abelMap_app_apply, divisorBundleClass_def, divisorBundleClass_def] at hxy
   -- Line bundles on `Spec K` are trivial, so the quotient by `Pic(Spec K)` is injective.
   obtain ⟨c, hc⟩ := QuotientGroup.eq.mp hxy
   rw [Subsingleton.elim (α := LineBundleClass (Spec (.of K))) c 1, map_one, eq_comm,
