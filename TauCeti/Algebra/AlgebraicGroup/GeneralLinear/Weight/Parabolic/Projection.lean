@@ -77,13 +77,37 @@ theorem flagOrbitPoints_comp_flagSchemeπ (l : Fin m) :
 variable {α β : Type*} [LinearOrder α] [LinearOrder β] (w : Fin N → α)
   (hw : ∀ i j, w i < w j ↔ ∃ l, i ∉ S l ∧ j ∈ S l) (v : Fin N → β)
 
+section
+
+variable {S w v}
+include hw
+
+/-- The defining ideal of the stabilizer of a subflag is contained in that of the flag. -/
+theorem weightParabolicDefiningHopfIdeal_le_of_subflag
+    {e : Fin p → Fin m} {T : Fin p → Finset (Fin N)}
+    (hv : ∀ i j, v i < v j ↔ ∃ l, i ∉ T l ∧ j ∈ T l) (h : S ∘ e = T) :
+    weightParabolicDefiningHopfIdeal R v ≤ weightParabolicDefiningHopfIdeal R w := by
+  subst T
+  apply weightParabolicDefiningHopfIdeal_mono
+  intro i j hij
+  obtain ⟨l, hl⟩ := (hv i j).mp hij
+  exact (hw i j).mpr ⟨e l, hl⟩
+
+/-- The defining ideal of the stabilizer of one step is contained in that of the flag. -/
+theorem weightParabolicDefiningHopfIdeal_le_of_flag_step (l : Fin m)
+    (hv : ∀ i j, v i < v j ↔ i ∉ S l ∧ j ∈ S l) :
+    weightParabolicDefiningHopfIdeal R v ≤ weightParabolicDefiningHopfIdeal R w :=
+  weightParabolicDefiningHopfIdeal_mono R fun i j hij ↦ (hw i j).mpr ⟨l, (hv i j).mp hij⟩
+
+end
+
 /-- For the stabilizers of two coordinate flags related by a monotone reindexing, the
 projection on homogeneous quotients is the forgetful morphism of flag schemes. -/
 theorem fppfHomogeneousQuotientSchemeMap_eq_flagSchemeForget
     {e : Fin p → Fin m} (he : Monotone e) (T : Fin p → Finset (Fin N))
-    (hv : ∀ i j, v i < v j ↔ ∃ l, i ∉ T l ∧ j ∈ T l) (h : S ∘ e = T)
-    (hle : weightParabolicDefiningHopfIdeal R v ≤ weightParabolicDefiningHopfIdeal R w) :
-    fppfHomogeneousQuotientSchemeMap _ hle (fppfHomogeneousQuotientIsoFlagScheme R S hS w hw)
+    (hv : ∀ i j, v i < v j ↔ ∃ l, i ∉ T l ∧ j ∈ T l) (h : S ∘ e = T) :
+    fppfHomogeneousQuotientSchemeMap _ (weightParabolicDefiningHopfIdeal_le_of_subflag R hw hv h)
+        (fppfHomogeneousQuotientIsoFlagScheme R S hS w hw)
         (fppfHomogeneousQuotientIsoFlagScheme R T (h ▸ hS.comp he) v hv) =
       flagSchemeForget R (Fin N → R) (fun i ↦ (S i)ᶜ.card) he ≫
         eqToHom (congrArg (fun U ↦ flagScheme R (Fin N → R) fun i ↦ (U i)ᶜ.card) h) := by
@@ -94,9 +118,9 @@ theorem fppfHomogeneousQuotientSchemeMap_eq_flagSchemeForget
 /-- For the stabilizer of a coordinate flag and that of its step at `l`, the projection on
 homogeneous quotients is the `l`th Grassmannian projection. -/
 theorem fppfHomogeneousQuotientSchemeMap_eq_flagSchemeπ (l : Fin m)
-    (hv : ∀ i j, v i < v j ↔ i ∉ S l ∧ j ∈ S l)
-    (hle : weightParabolicDefiningHopfIdeal R v ≤ weightParabolicDefiningHopfIdeal R w) :
-    fppfHomogeneousQuotientSchemeMap _ hle (fppfHomogeneousQuotientIsoFlagScheme R S hS w hw)
+    (hv : ∀ i j, v i < v j ↔ i ∉ S l ∧ j ∈ S l) :
+    fppfHomogeneousQuotientSchemeMap _ (weightParabolicDefiningHopfIdeal_le_of_flag_step R hw l hv)
+        (fppfHomogeneousQuotientIsoFlagScheme R S hS w hw)
         (fppfHomogeneousQuotientIsoGrassmannian R (S l) v hv) =
       Over.homMk (flagSchemeπ R (Fin N → R) (fun i ↦ (S i)ᶜ.card) l)
         (flagSchemeπ_toSpec _ _ _ _) := by
@@ -121,15 +145,14 @@ theorem fppfHomogeneousQuotientSchemeMap_standardWeight_eq_flagSchemeForget (h :
         eqToHom (by simp [Function.comp_def]) := by
   rw [fppfHomogeneousQuotientStandardWeightIsoFlagScheme_def,
     fppfHomogeneousQuotientStandardWeightIsoFlagScheme_def]
-  refine fppfHomogeneousQuotientSchemeMap_eq_flagSchemeForget R _ _ _ _ _ _ _ _ ?_ _
+  refine fppfHomogeneousQuotientSchemeMap_eq_flagSchemeForget R _ _ _ _ _ _ _ _ ?_
   funext i
   simp
 
 private theorem schemeMap_eq_flagSchemeπ_of_ranks (l : Fin m)
     (hv : ∀ i j, v i < v j ↔ i ∉ S l ∧ j ∈ S l)
-    (hle : weightParabolicDefiningHopfIdeal R v ≤ weightParabolicDefiningHopfIdeal R w)
     (q : Fin m → ℕ) (hq : (fun i ↦ (S i)ᶜ.card) = q) :
-    fppfHomogeneousQuotientSchemeMap _ hle
+    fppfHomogeneousQuotientSchemeMap _ (weightParabolicDefiningHopfIdeal_le_of_flag_step R hw l hv)
         (fppfHomogeneousQuotientIsoFlagScheme R S hS w hw ≪≫
           eqToIso (congrArg (fun r ↦ CommAlgCat.pointsSheaf (flagScheme R (Fin N → R) r)) hq))
         (fppfHomogeneousQuotientIsoGrassmannian R (S l) v hv ≪≫
@@ -137,7 +160,7 @@ private theorem schemeMap_eq_flagSchemeπ_of_ranks (l : Fin m)
             (Over.mk (Module.Grassmannian.toSpec R (Fin N → R) r))) (congrFun hq l))) =
       Over.homMk (flagSchemeπ R (Fin N → R) q l) (flagSchemeπ_toSpec _ _ _ _) := by
   subst q
-  simpa using fppfHomogeneousQuotientSchemeMap_eq_flagSchemeπ R S hS w hw v l hv hle
+  simpa using fppfHomogeneousQuotientSchemeMap_eq_flagSchemeπ R S hS w hw v l hv
 
 /-- **Full flags to Grassmannians.** The quotient projection for the maximal parabolic
 omitting `a` selects the submodule of rank `a + 1`, of quotient rank `n - a`. -/
@@ -154,7 +177,6 @@ theorem fppfHomogeneousQuotientSchemeMap_standardWeight_empty_eq_flagSchemeπ (a
   exact schemeMap_eq_flagSchemeπ_of_ranks R (fun i : Fin n ↦ Finset.Iic i.castSucc)
     (fun _ _ h ↦ Finset.Iic_subset_Iic.mpr (Fin.castSucc_le_castSucc_iff.mpr h))
     _ standardWeight_empty_lt_iff_exists_mem_Iic _ a (standardWeight_compl_singleton_lt_iff a)
-    (weightParabolicDefiningHopfIdeal_standardWeight_antitone R (Finset.empty_subset _))
     (fun i ↦ n - i) (funext fun i ↦ by simp [Finset.card_compl, Fin.card_Iic])
 
 variable {k : Type u} [Field k] [IsAlgClosed k]
