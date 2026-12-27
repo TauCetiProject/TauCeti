@@ -536,6 +536,17 @@ def toPartialDiffeomorph (h : IsNormalDomain I M p U) :
     h.toPartialDiffeomorph.toPartialEquiv.symm q = riemannianLog I M p U q := by
   simp [toPartialDiffeomorph, riemannianLog_def]
 
+/-- The exponential image of a subset of a normal domain is its preimage under the Riemannian
+logarithm, within the normal neighbourhood. -/
+theorem image_riemannianExp_eq_inter_preimage (h : IsNormalDomain I M p U)
+    {s : Set (TangentSpace I p)} (hs : s ⊆ U) :
+    riemannianExp I M p '' s = riemannianExp I M p '' U ∩ riemannianLog I M p U ⁻¹' s := by
+  have hlog : ⇑h.toPartialDiffeomorph.toPartialEquiv.symm = riemannianLog I M p U :=
+    funext h.toPartialDiffeomorph_symm_apply
+  have := h.toPartialDiffeomorph.toPartialEquiv.image_eq_target_inter_inv_preimage
+    (hs.trans_eq h.toPartialDiffeomorph_source.symm)
+  rwa [hlog, h.toPartialDiffeomorph_target, h.coe_toPartialDiffeomorph] at this
+
 /-- A normal neighbourhood is second countable, being homeomorphic to an open subset of the tangent
 space; the manifold itself need not be. -/
 theorem secondCountableTopology_image (h : IsNormalDomain I M p U) :

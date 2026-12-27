@@ -24,6 +24,10 @@ pairs with base point in `r⁻¹ U` and finite on the compact subsets lying over
 `T_x M` as `r ↓ 0`. When `U` is the ball of radius `R` about `0`, which is a normal ball, `exp_x U`
 is the ball `B_R(x)` of `M` and `V_{x,r}` is a varifold on the ball of radius `R / r`.
 
+* Integrals against `V_{x,r}` and its weight are integrals over the planes at the points of
+  `exp_x U` (`TauCeti.grassmannBundle.lintegral_normalBlowUp`,
+  `TauCeti.grassmannBundle.integral_normalBlowUp`,
+  `TauCeti.grassmannBundle.weight_normalBlowUp_apply`).
 * On a bounded set the choice of the normal domain does not matter once `r` is small
   (`TauCeti.grassmannBundle.eventually_restrict_normalBlowUp_eq`).
 * **Asymptotic mass formula.** `‖V_{x,r}‖(B_ρ(0)) = (1 + o(1)) r⁻ᵏ ‖V‖(B_{rρ}(x))` as `r ρ ↓ 0`,
@@ -50,7 +54,7 @@ noncomputable section
 
 open Bundle Filter Manifold MeasureTheory Set TopologicalSpace Topology
 open TauCeti.Manifold
-open scoped CompactlySupported ContDiff ENNReal
+open scoped CompactlySupported ContDiff ENNReal Pointwise
 
 namespace TauCeti.grassmannBundle
 
@@ -166,6 +170,44 @@ theorem normalBlowUp_restrict [MeasurableSpace M] [BorelSpace M] (h : IsNormalDo
         rw [euclideanPushforward_restrict hO hφ hs, normalBlowUp]
         rfl
 
+/-! ### Integrals and weight -/
+
+/-- **Integrals against the normal blow-up** of nonnegative functions: with `φ = r⁻¹ log_x`,
+`∫ Φ dV_{x,r}` is the integral of `J_S φ(y) Φ(φ y, dφ_y S)` over the planes `(y, S)` at the points
+`y ∈ exp_x U`, the integrand being `0` where `J_S φ(y) = 0`. -/
+theorem lintegral_normalBlowUp (h : IsNormalDomain I M x U) (r : ℝ)
+    {Φ : (⊤ : Opens (TangentSpace I x)) × Euclidean.grassmannian ℝ (TangentSpace I x) k → ℝ≥0∞}
+    (hΦ : AEMeasurable Φ (normalBlowUp V x U r)) :
+    ∫⁻ q, Φ q ∂normalBlowUp V x U r = ∫⁻ p in proj ⁻¹' (riemannianExp I M x '' U),
+      if hJ : euclideanJacobian I (fun y ↦ r⁻¹ • riemannianLog I M x U y) p ≠ 0 then
+        ENNReal.ofReal (euclideanJacobian I (fun y ↦ r⁻¹ • riemannianLog I M x U y) p) *
+          Φ (euclideanImage I (fun y ↦ r⁻¹ • riemannianLog I M x U y) ⟨p, hJ⟩) else 0 ∂V :=
+  lintegral_euclideanPushforward h.isOpen_image (contMDiffOn_smul_riemannianLog h r) hΦ
+
+/-- **Integrals against the normal blow-up** of vector-valued functions: with `φ = r⁻¹ log_x`,
+`∫ Φ dV_{x,r}` is the integral of `J_S φ(y) Φ(φ y, dφ_y S)` over the planes `(y, S)` at the points
+`y ∈ exp_x U`, the integrand being `0` where `J_S φ(y) = 0`. -/
+theorem integral_normalBlowUp {G : Type*} [NormedAddCommGroup G] [NormedSpace ℝ G]
+    (h : IsNormalDomain I M x U) (r : ℝ)
+    {Φ : (⊤ : Opens (TangentSpace I x)) × Euclidean.grassmannian ℝ (TangentSpace I x) k → G}
+    (hΦ : AEStronglyMeasurable Φ (normalBlowUp V x U r)) :
+    ∫ q, Φ q ∂normalBlowUp V x U r = ∫ p in proj ⁻¹' (riemannianExp I M x '' U),
+      if hJ : euclideanJacobian I (fun y ↦ r⁻¹ • riemannianLog I M x U y) p ≠ 0 then
+        euclideanJacobian I (fun y ↦ r⁻¹ • riemannianLog I M x U y) p •
+          Φ (euclideanImage I (fun y ↦ r⁻¹ • riemannianLog I M x U y) ⟨p, hJ⟩) else 0 ∂V :=
+  integral_euclideanPushforward h.isOpen_image (contMDiffOn_smul_riemannianLog h r) hΦ
+
+/-- **Weight formula**: `‖V_{x,r}‖(s)` is the integral of the Jacobian of `r⁻¹ log_x` over the
+planes at the points `y ∈ exp_x U` with `r⁻¹ log_x y ∈ s`. For a ball about `0` see
+`TauCeti.grassmannBundle.weight_normalBlowUp_ball`. -/
+theorem weight_normalBlowUp_apply (h : IsNormalDomain I M x U) (r : ℝ)
+    {s : Set (TangentSpace I x)} (hs : MeasurableSet s) :
+    Euclidean.weight (normalBlowUp V x U r) s =
+      ∫⁻ p in proj ⁻¹' (riemannianExp I M x '' U ∩
+          (fun y ↦ r⁻¹ • riemannianLog I M x U y) ⁻¹' s),
+        ENNReal.ofReal (euclideanJacobian I (fun y ↦ r⁻¹ • riemannianLog I M x U y) p) ∂V :=
+  weight_euclideanPushforward_apply h.isOpen_image (contMDiffOn_smul_riemannianLog h r) hs
+
 /-! ### Dependence on the normal domain -/
 
 /-- The normal blow-up relative to a smaller normal domain `U'` is the restriction of the one
@@ -225,21 +267,13 @@ form a compact set. -/
 private theorem isCompact_image_inter_preimage (h : IsNormalDomain I M x U) (hr : r ≠ 0)
     {K : Set (TangentSpace I x)} (hK : IsCompact K) (hKU : ∀ w ∈ K, r • w ∈ U) :
     IsCompact (riemannianExp I M x '' U ∩ (fun y ↦ r⁻¹ • riemannianLog I M x U y) ⁻¹' K) := by
+  have hrK : r • K ⊆ U := smul_set_subset_iff.2 fun w hw ↦ hKU w hw
   have himage : riemannianExp I M x '' U ∩ (fun y ↦ r⁻¹ • riemannianLog I M x U y) ⁻¹' K =
-      riemannianExp I M x '' ((fun w ↦ r • w) '' K) := by
-    ext y
-    constructor
-    · rintro ⟨hy, hyK⟩
-      exact ⟨_, ⟨_, hyK, by simp [smul_smul, mul_inv_cancel₀ hr]⟩,
-        riemannianExp_riemannianLog hy⟩
-    · rintro ⟨_, ⟨w, hw, rfl⟩, rfl⟩
-      refine ⟨mem_image_of_mem _ (hKU w hw), ?_⟩
-      simpa [h.riemannianLog_riemannianExp (hKU w hw), smul_smul, inv_mul_cancel₀ hr] using hw
+      riemannianExp I M x '' (r • K) := by
+    rw [h.image_riemannianExp_eq_inter_preimage hrK, ← preimage_smul_inv₀ hr, preimage_preimage]
   rw [himage]
-  refine (hK.image (continuous_const_smul r)).image_of_continuousOn
-    (h.isLocalDiffeomorphOn.contMDiffOn.continuousOn.mono ?_)
-  rintro _ ⟨w, hw, rfl⟩
-  exact hKU w hw
+  exact (hK.smul r).image_of_continuousOn
+    (h.isLocalDiffeomorphOn.contMDiffOn.continuousOn.mono hrK)
 
 /-- The normal blow-up `V_{x,r}` is finite on the compact sets of pairs with base point in
 `r⁻¹ U`. -/
@@ -295,20 +329,12 @@ theorem weight_normalBlowUp_ball (h : IsNormalDomain I M x U) (hr : 0 < r)
     Euclidean.weight (normalBlowUp V x U r) (Metric.ball 0 ρ) = (ENNReal.ofReal r)⁻¹ ^ k *
       ∫⁻ p in proj ⁻¹' (riemannianExp I M x '' Metric.ball 0 (r * ρ)),
         ENNReal.ofReal (euclideanJacobian I (riemannianLog I M x U) p) ∂V := by
-  have hset : riemannianExp I M x '' U ∩ riemannianLog I M x U ⁻¹' Metric.ball 0 (r * ρ) =
-      riemannianExp I M x '' Metric.ball 0 (r * ρ) := by
-    ext y
-    constructor
-    · rintro ⟨hy, hy'⟩
-      exact ⟨_, hy', riemannianExp_riemannianLog hy⟩
-    · rintro ⟨w, hw, rfl⟩
-      refine ⟨mem_image_of_mem _ (hρ hw), ?_⟩
-      rwa [mem_preimage, h.riemannianLog_riemannianExp (hρ hw)]
   rw [normalBlowUp_eq_blowUp h hr, Euclidean.weight_blowUp, Measure.blowUp_apply_ball hr,
     normalBlowUp]
   simp only [inv_one, one_smul]
   rw [weight_euclideanPushforward_apply h.isOpen_image
-    (h.contMDiffOn_riemannianLog.of_le (by simp)) measurableSet_ball, hset]
+    (h.contMDiffOn_riemannianLog.of_le (by simp)) measurableSet_ball,
+    ← h.image_riemannianExp_eq_inter_preimage hρ]
 
 variable [I.Boundaryless]
 

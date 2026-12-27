@@ -162,11 +162,9 @@ theorem norm_mfderiv_sphereGreatCircle (p q : sphere (0 : E) 1)
 /-- A great circle is an immersion of the line. -/
 theorem injective_mfderiv_sphereGreatCircle (p q : sphere (0 : E) 1)
     (hpq : inner ℝ (p : E) (q : E) = 0) (t : ℝ) :
-    Function.Injective (mfderiv 𝓘(ℝ) (𝓡 n) (sphereGreatCircle p q hpq) t) := by
-  refine (injective_iff_map_eq_zero _).2 fun s hs ↦ ?_
-  have h := norm_mfderiv_sphereGreatCircle (n := n) p q hpq t s
-  rw [hs, norm_zero] at h
-  exact (abs_eq_zero (α := ℝ)).1 h.symm
+    Function.Injective (mfderiv 𝓘(ℝ) (𝓡 n) (sphereGreatCircle p q hpq) t) :=
+  injective_mfderiv_iff_curveVelocity_ne_zero.2 fun h ↦ by
+    simpa [h] using norm_curveVelocity_sphereGreatCircle (n := n) p q hpq t
 
 /-- Every great circle is a geodesic for the native round metric, defined for all real time. -/
 theorem isGeodesicCurve_sphereGreatCircle (p q : sphere (0 : E) 1)

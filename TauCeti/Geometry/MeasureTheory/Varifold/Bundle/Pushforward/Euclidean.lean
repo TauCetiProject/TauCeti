@@ -128,8 +128,7 @@ theorem euclideanJacobian_eq_one_of_isometry
     {p : grassmannBundle E (TangentSpace I : M → Type _) k}
     (h : Isometry (mvfderiv I φ (proj p))) : euclideanJacobian I φ p = 1 := by
   rw [proj_apply] at h
-  exact euclideanJacobian_eq_one_of_norm_eq fun w _ ↦
-    (AddMonoidHomClass.isometry_iff_norm _).1 h w
+  exact Euclidean.grassmannian.jacobian_eq_one_of_isometry h _
 
 variable [FiniteDimensional ℝ F]
 
