@@ -112,7 +112,7 @@ noncomputable def latticePolarization : D.Polarization D.latticeSystem O where
     (D.algebraMap_latticePairing Λ' _ _).trans <| (D.form_smul_left (b : Bˣ) _ _).trans
       (D.algebraMap_latticePairing Λ m
         (D.latticeSystem.map (star b) (D.star_smul_dual_le h) n)).symm
-  pairing_transition_le_dual_dual Λ m n := by
+  pairing_dual_transition_eq_neg Λ m n := by
     apply IsFractionRing.injective O K
     rw [map_neg]
     refine (D.algebraMap_latticePairing (D.dual Λ) n _).trans <| .trans ?_

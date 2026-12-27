@@ -77,12 +77,12 @@ structure Polarization (D : PELDatum O K B V) {R : Type u} [CommRing R] [Algebra
     (n : P.obj (D.dual Λ')),
     pairing Λ' (P.map b h m) n = pairing Λ m (P.map (star b) (D.star_smul_dual_le h) n)
   /-- The pairings are antisymmetric. -/
-  pairing_transition_le_dual_dual : ∀ Λ (m : P.obj Λ) (n : P.obj (D.dual Λ)),
+  pairing_dual_transition_eq_neg : ∀ Λ (m : P.obj Λ) (n : P.obj (D.dual Λ)),
     pairing (D.dual Λ) n (P.transition (D.le_dual_dual Λ) m) = -pairing Λ m n
 
 namespace Polarization
 
-attribute [simp] pairing_transition_le_dual_dual
+attribute [simp] pairing_dual_transition_eq_neg
 
 variable {D : PELDatum O K B V} {R : Type u} [CommRing R] [Algebra O R]
   {P : ELDatum.PeriodicSystem.{u, w} D.toELDatum R}
@@ -158,7 +158,7 @@ def ofTransition (pairing : ∀ Λ, P.obj Λ →ₗ[R] P.obj (D.dual Λ) →ₗ[
       (n : P.obj (D.dual (b • Λ))),
       pairing (b • Λ) (P.periodicity b Λ m) n =
         pairing Λ m (P.map (star b) (D.star_smul_dual_le le_rfl) n))
-    (pairing_transition_le_dual_dual : ∀ Λ (m : P.obj Λ) (n : P.obj (D.dual Λ)),
+    (pairing_dual_transition_eq_neg : ∀ Λ (m : P.obj Λ) (n : P.obj (D.dual Λ)),
       pairing (D.dual Λ) n (P.transition (D.le_dual_dual Λ) m) = -pairing Λ m n) :
     D.Polarization P L where
   pairing := pairing
@@ -168,7 +168,7 @@ def ofTransition (pairing : ∀ Λ, P.obj Λ →ₗ[R] P.obj (D.dual Λ) →ₗ[
     rw [P.map_eq_transition_periodicity, pairing_transition, pairing_periodicity,
       P.transition_apply, P.map_map _ _ _ _ (by simpa using D.star_smul_dual_le h)]
     simp only [mul_one]
-  pairing_transition_le_dual_dual := pairing_transition_le_dual_dual
+  pairing_dual_transition_eq_neg := pairing_dual_transition_eq_neg
 
 /-- Composing the pairings of a polarization with an isomorphism `L ≃ L'` gives a polarization with
 values in `L'`. For `L = L'` this rescales the polarization. -/
@@ -180,7 +180,7 @@ def congrLine (ψ : D.Polarization P L) (e : L ≃ₗ[R] L') : D.Polarization P 
     (LinearEquiv.congrRight (M := P.obj (D.dual Λ)) e).bijective.comp (ψ.bijective_pairing Λ)
   pairing_action Λ a m n := by simp [ψ.pairing_action]
   pairing_map b Λ Λ' h m n := by simp [ψ.pairing_map]
-  pairing_transition_le_dual_dual Λ m n := by simp [ψ.pairing_transition_le_dual_dual]
+  pairing_dual_transition_eq_neg Λ m n := by simp [ψ.pairing_dual_transition_eq_neg]
 
 /-- Transport of a polarization along an isomorphism of periodic systems. -/
 @[expose, simps]
@@ -195,8 +195,8 @@ def congr (ψ : D.Polarization P L) (e : P.Iso Q) : D.Polarization Q L where
     simp [ψ.pairing_action, -ELDatum.PeriodicSystem.Iso.symm_equiv]
   pairing_map b Λ Λ' h m n := by
     simp [ψ.pairing_map, -ELDatum.PeriodicSystem.Iso.symm_equiv]
-  pairing_transition_le_dual_dual Λ m n := by
-    simp [ψ.pairing_transition_le_dual_dual, -ELDatum.PeriodicSystem.Iso.symm_equiv]
+  pairing_dual_transition_eq_neg Λ m n := by
+    simp [ψ.pairing_dual_transition_eq_neg, -ELDatum.PeriodicSystem.Iso.symm_equiv]
 
 section BaseChange
 
@@ -216,7 +216,7 @@ noncomputable def baseChange (ψ : D.Polarization P L) (S : Type v) [CommRing S]
   pairing_map b _ _ h := by
     simp only [ELDatum.PeriodicSystem.baseChange_map]
     exact LinearMap.baseChange₂_baseChange_left S (ψ.pairing_map b h)
-  pairing_transition_le_dual_dual Λ m n := by
+  pairing_dual_transition_eq_neg Λ m n := by
     -- The transition map is adjoint to the identity, for the swapped pairing and `-ψ.pairing Λ`.
     have h (x : S ⊗[R] P.obj Λ) (y : S ⊗[R] P.obj (D.dual Λ)) :
         (ψ.pairing (D.dual Λ)).baseChange₂ S y
