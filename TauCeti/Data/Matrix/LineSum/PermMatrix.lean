@@ -10,6 +10,7 @@ public import Mathlib.GroupTheory.Perm.Cycle.Basic
 public import Mathlib.LinearAlgebra.Matrix.Permutation
 public import TauCeti.Data.Matrix.LineSum.Component
 public import TauCeti.Data.Matrix.TotalSupport
+import TauCeti.Combinatorics.Enumerative.MagicSquare
 import TauCeti.GroupTheory.Perm.Basic
 
 /-!
@@ -71,13 +72,8 @@ support: every nonzero entry lies on a permutation diagonal of nonzero entries. 
 theorem HasMarginals.hasTotalSupport [Nonempty n]
     (hA : A.HasMarginals (fun _ => r) (fun _ => r)) (hr : r ≠ 0) : A.HasTotalSupport := by
   classical
-  have hr' : (r : ℚ) ≠ 0 := Nat.cast_ne_zero.2 hr
-  obtain ⟨hrow, hcol⟩ := (hasMarginals_def _ _ _).1 hA
   -- Dividing by `r` gives a doubly stochastic matrix with the same zero pattern.
-  have hP : (of fun i j => (A i j : ℚ) / r) ∈ doublyStochastic ℚ n :=
-    mem_doublyStochastic_iff_sum.2 ⟨fun i j => by simp only [of_apply]; positivity,
-      fun i => by simp only [of_apply, ← sum_div, ← Nat.cast_sum, hrow i, div_self hr'],
-      fun j => by simp only [of_apply, ← sum_div, ← Nat.cast_sum, hcol j, div_self hr']⟩
+  have hP := (inv_smul_map_natCast_mem_doublyStochastic_iff (K := ℚ) hr).2 hA
   simpa [hasTotalSupport_iff, ← Matrix.ext_iff, hr] using hasTotalSupport_of_mem_doublyStochastic hP
 
 omit [DecidableEq n] in
