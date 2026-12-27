@@ -8,7 +8,8 @@ module
 public import Mathlib.CategoryTheory.ObjectProperty.ContainsZero
 public import Mathlib.CategoryTheory.ObjectProperty.Extensions
 public import TauCeti.AlgebraicGeometry.Cohomology.HigherDirectImage.Basic
-public import TauCeti.AlgebraicGeometry.ProjectiveBundle.TwistingSheaf
+public import TauCeti.AlgebraicGeometry.Modules.KoszulComplex
+public import TauCeti.AlgebraicGeometry.ProjectiveBundle.KoszulComplex
 public import TauCeti.AlgebraicGeometry.VectorBundle.FiniteLocallyFree
 import Mathlib.CategoryTheory.Abelian.SerreClass.Basic
 import TauCeti.Algebra.Category.ModuleCat.Sheaf.KoszulComplex.Exact
@@ -16,7 +17,6 @@ import TauCeti.Algebra.Homology.DerivedCategory.RightDerivedFunctor.LongExactSeq
 import TauCeti.AlgebraicGeometry.Cohomology.HigherDirectImage.ProjectionFormula
 import TauCeti.AlgebraicGeometry.Cohomology.HigherDirectImage.Projective.Bundle
 import TauCeti.AlgebraicGeometry.Cohomology.HigherDirectImage.Restrict
-import TauCeti.AlgebraicGeometry.ProjectiveBundle.KoszulComplex
 import TauCeti.AlgebraicGeometry.VectorBundle.ExteriorPower.Basic
 import TauCeti.AlgebraicGeometry.VectorBundle.KoszulComplex
 
@@ -52,6 +52,8 @@ exterior powers `⋀ⁱ E` and with them the `Zᵢ` vanish for `i > r`, and `Z�
 * `projectiveBundle.isMumfordRegular_of_le`: if `m ≤ k`, then `m`-regular sheaves are `k`-regular;
 * `projectiveBundle.isZero_higherDirectImage_tensor_twistingSheaf_of_isMumfordRegular`: the
   vanishing of `R^q π_*(F ⊗ 𝒪(n))` for `q ≥ 1` and `m ≤ n + q`;
+* `projectiveBundle.isZero_higherDirectImage_tensor_cycles_koszulComplex_of_isMumfordRegular`: the
+  vanishing of `R^p π_*(F ⊗ 𝒪(n) ⊗ Zᵢ)` for `p ≥ 1` and `m + i < n + p`;
 * `projectiveBundle.isMumfordRegular_tensor_twistingSheaf_iff`: `F ⊗ 𝒪(n)` is `m`-regular exactly
   when `F` is `(m + n)`-regular;
 * `projectiveBundle.isClosedUnderExtensions_isMumfordRegular`,
@@ -288,14 +290,18 @@ private theorem isZero_restrict_higherDirectImage_tensor_cycles_koszulComplex {U
   exact (((projection S E.obj ∣_ U).higherDirectImage n).map_isZero hG).of_iso
     (((projection S E.obj).higherDirectImageRestrictIso U n).app _)
 
-/-- The case `k = m + 1` of `isMumfordRegular_of_le`. -/
-private theorem isMumfordRegular_add_one (hF : isMumfordRegular E.obj m F) :
-    isMumfordRegular E.obj (m + 1) F := fun q hq ↦ by
+/-- The case `n + p = m + i + 1` of
+`isZero_higherDirectImage_tensor_cycles_koszulComplex_of_isMumfordRegular`. -/
+private theorem isZero_higherDirectImage_tensor_cycles_koszulComplex_of_add_eq
+    (hF : isMumfordRegular E.obj m F) {p : ℕ} (hp : p ≠ 0) (i : ℕ) {n : ℤ}
+    (hn : n + p = m + i + 1) :
+    IsZero (((projection S E.obj).higherDirectImage p).obj ((F ⊗ (twistingSheaf S E.obj n).obj) ⊗
+      (Scheme.Modules.koszulComplex (twistedUniversalQuotient S E.obj)).cycles i)) := by
   let P := Scheme.Modules.pushforward (projection S E.obj)
   have : P.Additive := P.additive_of_preserves_binary_products
   let φ := twistedUniversalQuotient S E.obj
   have hM := isFiniteLocallyFree_pullback_tensor_twistingSheaf S E.obj E (-1)
-  let G := F ⊗ (twistingSheaf S E.obj (m + 1 - q)).obj
+  let G := F ⊗ (twistingSheaf S E.obj n).obj
   -- The vanishing is local on `S`, so restrict to the opens `U r` on which `E` has rank `r`; the
   -- modules vanishing on `U r` form a Serre class `Q`.
   let U (r : ℕ) : S.Opens := (E.rankLocus r).toOpens
@@ -306,24 +312,31 @@ private theorem isMumfordRegular_add_one (hF : isMumfordRegular E.obj m F) :
     ObjectProperty.inverseImage IsZero (Scheme.Modules.restrictFunctor (U r).ι)
   -- Shift degrees along the cycles `Zᵢ` of the Koszul complex, by induction on a bound `j` for the
   -- number of steps left until `i` exceeds the rank `r` of `E` on `U r`.
-  have key (j : ℕ) : ∀ i, r < i + j →
-      Q ((P.rightDerived (q + i)).obj (G ⊗ (Scheme.Modules.koszulComplex φ).cycles i)) := by
+  have key (j : ℕ) : ∀ (i p : ℕ), p ≠ 0 → n + p = m + i + 1 → r < i + j →
+      Q ((P.rightDerived p).obj (G ⊗ (Scheme.Modules.koszulComplex φ).cycles i)) := by
     induction j with
     | zero =>
-      exact fun i hi ↦ isZero_restrict_higherDirectImage_tensor_cycles_koszulComplex E
-        (fun _ hx ↦ (FiniteLocallyFreeSheaf.mem_rankLocus.1 hx).trans_lt hi) G (q + i)
+      exact fun i p _ _ hi ↦ isZero_restrict_higherDirectImage_tensor_cycles_koszulComplex E
+        (fun _ hx ↦ (FiniteLocallyFreeSheaf.mem_rankLocus.1 hx).trans_lt hi) G p
     | succ j ih =>
-      intro i hi
+      intro i p hp hn hi
       exact Q.prop_X₂_of_exact (P.rightDerived_exact₃
-        (shortExact_map_tensorLeft_cycles_koszulComplex φ hM G i) (q + i) (q + i + 1) rfl)
+        (shortExact_map_tensorLeft_cycles_koszulComplex φ hM G i) p (p + 1) rfl)
         ((Scheme.Modules.restrictFunctor (U r).ι).map_isZero
-          (isZero_higherDirectImage_tensor_koszulComplex_X hF (by omega) (i + 1)
-            (by push_cast; ring)))
-        (ih (i + 1) (by omega))
+          (isZero_higherDirectImage_tensor_koszulComplex_X hF hp (i + 1)
+            (by push_cast; linarith)))
+        (ih (i + 1) (p + 1) (by omega) (by push_cast; linarith) (by omega))
+  exact key (r + 1) i p hp hn (by omega)
+
+/-- The case `k = m + 1` of `isMumfordRegular_of_le`. -/
+private theorem isMumfordRegular_add_one (hF : isMumfordRegular E.obj m F) :
+    isMumfordRegular E.obj (m + 1) F := fun q hq ↦ by
+  have h := isZero_higherDirectImage_tensor_cycles_koszulComplex_of_add_eq hF hq 0
+    (n := m + 1 - q) (by push_cast; ring)
   -- The unit object of the category of modules is the structure sheaf by definition.
-  exact Q.prop_of_iso ((P.rightDerived q).mapIso
-    (whiskerLeftIso G (SheafOfModules.cyclesKoszulComplexZeroIso (R := Scheme.sheaf _) φ) ≪≫ ρ_ G))
-      (key (r + 1) 0 (by omega))
+  exact h.of_iso (((projection S E.obj).higherDirectImage q).mapIso
+    (whiskerLeftIso _ (SheafOfModules.cyclesKoszulComplexZeroIso (R := Scheme.sheaf _)
+      (twistedUniversalQuotient S E.obj)) ≪≫ ρ_ _)).symm
 
 /-- **Regularity in larger degrees.** Let `E` be a vector bundle on `S`. If a sheaf of modules `F`
 on `P(E)` is `m`-regular, then it is `k`-regular for every `k ≥ m`. -/
@@ -343,6 +356,18 @@ theorem isZero_higherDirectImage_tensor_twistingSheaf_of_isMumfordRegular
       (F ⊗ (twistingSheaf S E.obj n).obj)) :=
   isZero_higherDirectImage_tensor_twistingSheaf_of_isMumfordRegular_of_add_eq
     (isMumfordRegular_of_le hn hF) hq rfl
+
+/-- **Vanishing for the cycles of the Koszul complex.** Let `E` be a vector bundle on `S` and `Zᵢ`
+the `i`-th cycles of the Koszul complex of `π^* E ⊗ 𝒪(-1) ⟶ 𝒪`. If a sheaf of modules `F` on `P(E)`
+is `m`-regular, then `R^p π_*(F ⊗ 𝒪(n) ⊗ Zᵢ) = 0` for `p ≥ 1` and `m + i < n + p`. -/
+theorem isZero_higherDirectImage_tensor_cycles_koszulComplex_of_isMumfordRegular
+    (hF : isMumfordRegular E.obj m F) {p : ℕ} (hp : p ≠ 0) (i : ℕ) {n : ℤ}
+    (hn : m + i < n + p) :
+    IsZero (((projection S E.obj).higherDirectImage p).obj ((F ⊗ (twistingSheaf S E.obj n).obj) ⊗
+      (Scheme.Modules.koszulComplex (twistedUniversalQuotient S E.obj)).cycles i)) :=
+  isZero_higherDirectImage_tensor_cycles_koszulComplex_of_add_eq
+    (isMumfordRegular_of_le (k := n + p - i - 1) (by linarith [Int.add_one_le_of_lt hn]) hF)
+      hp i (by ring)
 
 end VectorBundle
 
