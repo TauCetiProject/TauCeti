@@ -32,13 +32,6 @@ variable {R A B : Type*} [CommRing R] [Ring A] [CommRing B] [Algebra R A] [Algeb
 
 namespace Subalgebra
 
-/-- The contraction of the ambient conductor consists of the scalars taking all of
-the algebra into the subalgebra. -/
-theorem comap_conductor_eq_colon (S : Subalgebra R B) :
-    S.toSubring.conductor.comap (algebraMap R B) = S.toSubmodule.colon Set.univ := by
-  ext r
-  simp [Submodule.mem_colon, Algebra.smul_def]
-
 /-- In a free rank-two algebra the ambient conductor of any subalgebra is extended
 from its contraction to the base ring. -/
 theorem map_comap_conductor_of_finrank_eq_two (S : Subalgebra R B) [Free R B]
