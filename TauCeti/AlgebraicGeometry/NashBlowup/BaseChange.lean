@@ -28,8 +28,8 @@ cases.
   `X* ×_{Spec R} Spec S`. For a field `k` this applies to every extension of `k`. If `X` is pure of
   dimension `d` with dense smooth locus (`TauCeti.AlgebraicGeometry.dense_smoothLocusOfDim_iff`),
   then `X'` has the same properties
-  (`TauCeti.AlgebraicGeometry.dense_smoothLocusOfDim_of_isPullback`), and it is reduced if `X` is
-  (`AlgebraicGeometry.Scheme.Hom.isReduced_of_isPullback_of_dense_smoothLocus`).
+  (`TauCeti.AlgebraicGeometry.dense_smoothLocusOfDim_of_isPullback_of_flat`), and it is reduced
+  if `X` is (`AlgebraicGeometry.Scheme.Hom.isReduced_of_isPullback_of_dense_smoothLocus`).
 
 In both cases the isomorphism identifies the Nash cotangent bundles. The common reason is that the
 differentials and the smooth locus of `X` pull back to those of `X'`, and that the Nash modification
@@ -281,7 +281,7 @@ variable {R S : Type u} [CommRing R] [CommRing S] [Algebra R S] [Module.Flat R S
 Nash blowup of `X'` is taken over `Spec S`. -/
 def nashBlowupBaseChangeMap : nashBlowup S X' d ⟶ nashBlowup R X d :=
   have := isIso_relativeDifferentialsPullbackHom H
-  nashBlowupMap H.toCommSq d (preimage_smoothLocusOfDim_eq_of_isPullback H d)
+  nashBlowupMap H.toCommSq d (preimage_smoothLocusOfDim_eq_of_isPullback_of_flat H d)
 
 /-- The morphism of Nash blowups over a base change lies over the projection `X' ⟶ X`. -/
 @[reassoc (attr := simp)]
@@ -354,18 +354,20 @@ def nashBlowupBaseChangeMapCotangentIso :
 /-- The identification of the Nash cotangent bundles over a base change `g : X' ⟶ X` is compatible
 with the projections and the base change isomorphism `g^* Ω_{X/R} ≅ Ω_{X'/S}`. -/
 @[reassoc]
-theorem pullback_map_relativeDifferentialsBaseChangeIso_hom_nashCotangentπ_mapCotangentIso_hom :
-    (Scheme.Modules.pullback (nashBlowupHom S X' d)).map
-          (relativeDifferentialsBaseChangeIso H).hom ≫
-        nashCotangentπ S X' d ≫ (nashBlowupBaseChangeMapCotangentIso H d).hom =
-      (Scheme.Modules.pullbackComp (nashBlowupHom S X' d) g).hom.app (X.relativeDifferentials R) ≫
+theorem nashCotangentπ_nashBlowupBaseChangeMapCotangentIso_hom :
+    nashCotangentπ S X' d ≫ (nashBlowupBaseChangeMapCotangentIso H d).hom =
+      (Scheme.Modules.pullback (nashBlowupHom S X' d)).map
+          (relativeDifferentialsBaseChangeIso H).inv ≫
+        (Scheme.Modules.pullbackComp (nashBlowupHom S X' d) g).hom.app
+          (X.relativeDifferentials R) ≫
         (Scheme.Modules.pullbackCongr
           (nashBlowupBaseChangeMap_nashBlowupHom H d).symm).hom.app _ ≫
         (Scheme.Modules.pullbackComp (nashBlowupBaseChangeMap H d)
           (nashBlowupHom R X d)).inv.app _ ≫
         (Scheme.Modules.pullback (nashBlowupBaseChangeMap H d)).map (nashCotangentπ R X d) := by
   have := isIso_relativeDifferentialsPullbackHom H
-  rw [relativeDifferentialsBaseChangeIso_hom]
+  rw [← Functor.mapIso_inv, Iso.eq_inv_comp, Functor.mapIso_hom,
+    relativeDifferentialsBaseChangeIso_hom]
   exact
     pullback_map_relativeDifferentialsPullbackHom_nashCotangentπ_nashBlowupMapCotangentIso_hom
       _ d _

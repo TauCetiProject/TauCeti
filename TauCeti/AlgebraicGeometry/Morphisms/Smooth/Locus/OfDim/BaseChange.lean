@@ -35,10 +35,10 @@ locus, then so is `X_{k'}`. If `X` is moreover reduced, then so is `X_{k'}`
 * `TauCeti.AlgebraicGeometry.preimage_smoothLocusOfDim_eq_of_etale`: compatibility with étale
   morphisms.
 * `TauCeti.AlgebraicGeometry.preimage_smoothLocusOfDim_le_of_isPullback` and
-  `TauCeti.AlgebraicGeometry.preimage_smoothLocusOfDim_eq_of_isPullback`: base change, and flat base
-  change.
-* `TauCeti.AlgebraicGeometry.dense_smoothLocusOfDim_of_isPullback`: density passes to flat base
-  changes.
+  `TauCeti.AlgebraicGeometry.preimage_smoothLocusOfDim_eq_of_isPullback_of_flat`: base change, and
+  flat base change.
+* `TauCeti.AlgebraicGeometry.dense_smoothLocusOfDim_of_isPullback_of_flat`: density passes to flat
+  base changes.
 -/
 
 public section
@@ -117,7 +117,7 @@ variable [Module.Flat R S]
 /-- **The smooth locus of dimension `d` under flat base change.** For `X' = X ×_{Spec R} Spec S`
 with `S` flat over `R`, the smooth locus of dimension `d` of `X'` over `Spec S` is the inverse image
 of that of `X` over `Spec R`. -/
-theorem preimage_smoothLocusOfDim_eq_of_isPullback :
+theorem preimage_smoothLocusOfDim_eq_of_isPullback_of_flat :
     g ⁻¹ᵁ smoothLocusOfDim R X d = smoothLocusOfDim S X' d := by
   refine le_antisymm (preimage_smoothLocusOfDim_le_of_isPullback H d) fun x hx ↦ ?_
   have : Flat (Spec.map (CommRingCat.ofHom (algebraMap R S))) :=
@@ -136,13 +136,13 @@ theorem preimage_smoothLocusOfDim_eq_of_isPullback :
 
 /-- **Density of the smooth locus of dimension `d` passes to flat base changes** of a Noetherian
 ring. -/
-theorem dense_smoothLocusOfDim_of_isPullback [IsNoetherianRing R] {d}
+theorem dense_smoothLocusOfDim_of_isPullback_of_flat [IsNoetherianRing R] {d}
     (hX : Dense (smoothLocusOfDim R X d : Set X)) : Dense (smoothLocusOfDim S X' d : Set X') := by
   have := LocallyOfFiniteType.isLocallyNoetherian (X ↘ Spec (.of R))
   have : Flat (Spec.map (CommRingCat.ofHom (algebraMap R S))) :=
     Flat.SpecMap_iff.mpr (RingHom.flat_algebraMap_iff.mpr ‹_›)
   have : Flat g := MorphismProperty.of_isPullback H.flip this
-  rw [← preimage_smoothLocusOfDim_eq_of_isPullback H d]
+  rw [← preimage_smoothLocusOfDim_eq_of_isPullback_of_flat H d]
   exact g.dense_preimage_of_flat hX
 
 end BaseChange
