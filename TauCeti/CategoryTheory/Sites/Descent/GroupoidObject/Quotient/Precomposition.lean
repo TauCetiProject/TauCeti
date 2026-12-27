@@ -104,22 +104,18 @@ lemma toPrecomp_def : toPrecomp P F =
     F.toPseudofunctorMap ≫ (precompToPseudofunctorEquivalence.{max (w + 1) u v} P G).inv :=
   (rfl)
 
-/-- The value of `toPrecomp P F` at a section `x` of `X'` is isomorphic to the image of `x` in the
-sections of `X`. -/
-def toPrecompAppIso {T : D} (x : G'.X.obj (op T)) :
-    ((toPrecomp P F).app (.mk (op T))).toFunctor.obj
-        (⟨x⟩ : Fiber.{max (w + 1) u v} G' (op T)) ≅
-      (⟨F.homX.app (op T) x⟩ : Fiber.{max (w + 1) u v} G (op (P.obj T))) :=
-  let E := ((precompToPseudofunctor.{max (w + 1) u v} P G).app (.mk (op T))).toFunctor
-  let y : (P.op.toPseudofunctor.comp (toPseudofunctor.{max (w + 1) u v} G)).obj (.mk (op T)) :=
-    (⟨F.homX.app (op T) x⟩ : Fiber.{max (w + 1) u v} G (op (P.obj T)))
-  -- Both `F` and `precompToPseudofunctor` send an object to the object with a given underlying
-  -- section of `X`, which is the same section here.
-  have h : (F.toPseudofunctorMap.app (.mk (op T))).toFunctor.obj
-      (⟨x⟩ : Fiber.{max (w + 1) u v} G' (op T)) = E.obj y :=
-    Fiber.ext ((F.toPseudofunctorMap_app_toFunctor_obj_as _).trans
-      (precompToPseudofunctor_app_obj_as P G _ y).symm)
-  E.inv.mapIso (eqToIso h) ≪≫ E.asEquivalence.unitIso.symm.app y
+omit [HasPullbacks C] [(toPseudofunctor.{max (w + 1) u v} G).IsPrestack J] in
+/-- The strong transformation `toPrecomp P F` is compatible with the inclusions of the sections of
+`X'` and `X`. -/
+def ofObjectsCompToPrecompIso :
+    ofObjects.{max (w + 1) u v} G' ≫ toPrecomp P F ≅
+      ofPresheafMap F.homX ≫ ofPresheafPrecomp P G.X ≫
+        P.op.toPseudofunctor.whiskerLeft (ofObjects G) :=
+  let E := precompToPseudofunctorEquivalence.{max (w + 1) u v} P G
+  (α_ _ _ _).symm ≪≫ whiskerRightIso (F.ofObjectsCompToPseudofunctorMapIso ≪≫
+      whiskerLeftIso _ (ofPresheafPrecompCompPrecompToPseudofunctorIso P G).symm) E.inv ≪≫
+    α_ _ _ _ ≪≫ whiskerLeftIso _ (α_ _ _ _ ≪≫ whiskerLeftIso _ (α_ _ _ _ ≪≫
+      whiskerLeftIso _ E.unit.symm ≪≫ ρ_ _))
 
 /-- The strong transformation from the prestack of `G'` to the restriction along `P` of the quotient
 stack `[X/R]`, induced by a morphism `F` from `G'` to the restriction of `G`. -/
@@ -172,17 +168,26 @@ def unitCompMapAlongIso :
 lemma mapAlong_def : mapAlong J K P F = desc K (toPrecompQuotient J P F) :=
   (rfl)
 
+/-- **Compatibility with the projections.** The composite of `mapAlong` with the projection
+`X' ⟶ [X'/R']` is the morphism `X' ⟶ P^*X` given by `F` followed by the restriction of the projection
+`X ⟶ [X/R]`. -/
+def πCompMapAlongIso :
+    π K G' ≫ mapAlong J K P F ≅ ofPresheafMap F.homX ≫ ofPresheafPrecomp P G.X ≫
+      P.op.toPseudofunctor.whiskerLeft (π J G) :=
+  α_ _ _ _ ≪≫ whiskerLeftIso (ofObjects G') (unitCompMapAlongIso J K P F) ≪≫ (α_ _ _ _).symm ≪≫
+    whiskerRightIso (ofObjectsCompToPrecompIso P F) (P.op.toPseudofunctor.whiskerLeft (unit J G)) ≪≫
+    α_ _ _ _ ≪≫ whiskerLeftIso _ (α_ _ _ _)
+
 /-- The morphism `mapAlong` sends the image of a section `x` of `X'` over `T` to the image of the
-section `F x` of `X` over `P.obj T`. -/
+section `F x` of `X` over `P.obj T`. This is the component at `x` of `πCompMapAlongIso`. -/
 def mapAlongToObjFunctorIso {T : D} (x : G'.X.obj (op T)) :
     ((mapAlong J K P F).app (.mk (op T))).toFunctor.obj
         ((Stackification.Obj.toObjFunctor.{w} K (toPseudofunctor.{max (w + 1) u v} G') T).obj
           (⟨x⟩ : Fiber G' (op T))) ≅
       (Stackification.Obj.toObjFunctor.{w} J (toPseudofunctor.{max (w + 1) u v} G) (P.obj T)).obj
         (⟨F.homX.app (op T) x⟩ : Fiber G (op (P.obj T))) :=
-  (Cat.Hom.toNatIso (StrongTrans.isoApp (unitCompMapAlongIso J K P F) (.mk (op T)))).app _ ≪≫
-    (Stackification.Obj.toObjFunctor.{w} J (toPseudofunctor.{max (w + 1) u v} G)
-      (P.obj T)).mapIso (toPrecompAppIso P F x)
+  (Cat.Hom.toNatIso (StrongTrans.isoApp (πCompMapAlongIso J K P F) (.mk (op T)))).app
+    ((ofPresheaf.objEquiv (op T)).symm x)
 
 /-- **The restriction of a quotient stack is the quotient stack of the restriction.** If `F` is a
 local equivalence from `G'` to the restriction of `G` along a cocontinuous functor `P`, then the

@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.CategoryTheory.Sites.Descent.Discrete.Precomposition
 public import TauCeti.CategoryTheory.Sites.Descent.GroupoidObject.Map
 public import TauCeti.CategoryTheory.Sites.GroupoidObject.Precomposition
 import TauCeti.CategoryTheory.Bicategory.Functor.LocallyDiscrete
@@ -117,5 +118,37 @@ noncomputable def precompToPseudofunctorEquivalence :
 lemma precompToPseudofunctorEquivalence_hom :
     (precompToPseudofunctorEquivalence.{w'} P G).hom = precompToPseudofunctor.{w'} P G :=
   (rfl)
+
+/-- The naturality isomorphisms of `precompToPseudofunctor` are identity arrows. -/
+lemma precompToPseudofunctor_naturality_hom_app_arr {a b : LocallyDiscrete Dᵒᵖ} (f : a ⟶ b)
+    (x : (P.op.toPseudofunctor.comp (toPseudofunctor.{w'} G)).obj a) :
+    (((precompToPseudofunctor.{w'} P G).naturality f).hom.toNatTrans.app x).arr =
+      G.e.app (P.op.obj b.as) (G.X.map (P.op.map f.as) x.as) :=
+  (strongTransMk_naturality_hom_toNatTrans_app_arr _ _ _ _ _ f x).trans
+    (congrArg _ (toPseudofunctor_map_obj_as (P.op.toPseudofunctor.map f) x))
+
+/-- **Restriction commutes with the inclusion of the objects.** The strong transformation
+`precompToPseudofunctor` sends the restriction along `P` of the inclusion of the sections of `X` in
+the pseudofunctor of `G` to the inclusion for the restriction of `G`. -/
+def ofPresheafPrecompCompPrecompToPseudofunctorIso :
+    ofPresheafPrecomp.{w'} P G.X ≫ P.op.toPseudofunctor.whiskerLeft (ofObjects G) ≫
+      precompToPseudofunctor P G ≅ ofObjects (G.precomp P) := by
+  refine StrongTrans.isoMk (fun a ↦ Cat.Hom.isoMk (NatIso.ofComponents
+    (fun x ↦ Iso.refl (⟨ofPresheaf.objEquiv a.as x⟩ : Fiber.{w'} (G.precomp P) a.as))
+    fun φ ↦ (Category.comp_id _).trans (Eq.trans ?_ (Category.id_comp _).symm)))
+    (fun f ↦ Cat.whiskerLeft_comp_eq_comp_whiskerRight _ _ _ _ fun x ↦
+      Fiber.hom_ext <| (toPseudofunctor_comp_arr_of_left _ rfl).trans <| Eq.trans ?_
+        (toPseudofunctor_comp_arr_of_right _ (toPseudofunctor_map_map_arr_of_eq f rfl)).symm)
+  · exact Fiber.hom_ext ((ofObjectsFunctor_map_arr (G := G) _).trans
+      (ofObjectsFunctor_map_arr (G := G.precomp P) φ).symm)
+  · -- the naturality isomorphisms of all four strong transformations are identity arrows
+    refine (ofObjects_naturality_hom_app_arr (G := G.precomp P) f x).trans (Eq.symm ?_)
+    rw [StrongTrans.comp_naturality_hom_app]
+    refine (toPseudofunctor_comp_arr_of_left (G := G.precomp P) _
+      (ofObjectsFunctor_map_arr (G := G) _)).trans ?_
+    rw [StrongTrans.comp_naturality_hom_app]
+    refine (toPseudofunctor_comp_arr_of_left (G := G.precomp P) _
+      (ofObjects_naturality_hom_app_arr (G := G) (P.op.toPseudofunctor.map f) _)).trans ?_
+    exact precompToPseudofunctor_naturality_hom_app_arr P G f _
 
 end TauCeti.CategoryTheory.GroupoidObject
