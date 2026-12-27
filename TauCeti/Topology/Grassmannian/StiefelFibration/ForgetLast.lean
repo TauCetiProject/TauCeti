@@ -55,6 +55,8 @@ the map sends an orthonormal two-frame to its first vector: for `𝕜 = ℂ` thi
 * `TauCeti.finiteOrthonormalFrame.pathConnectedSpace`: `V_r(𝕜^N)` is path-connected for `r < N`,
   and `TauCeti.finiteOrthonormalFrame.pathConnectedSpace_complex`: `V_r(ℂ^N)` is path-connected
   for `r ≤ N`.
+* `TauCeti.finiteGrassmannian.pathConnectedSpace`: the Grassmannian of `r`-planes in `𝕜^N` is
+  path-connected for `r ≤ N`.
 
 ## References
 
@@ -214,3 +216,18 @@ theorem pathConnectedSpace_complex (h : r ≤ N) :
     (subsingleton_homotopyGroup_complex (by simp) f)
 
 end TauCeti.finiteOrthonormalFrame
+
+namespace TauCeti.finiteGrassmannian
+
+variable {𝕜 : Type*} [RCLike 𝕜] {r N : ℕ}
+
+/-- A nonempty finite Grassmannian over an `RCLike` field is path connected. -/
+theorem pathConnectedSpace (h : r ≤ N) : PathConnectedSpace (finiteGrassmannian 𝕜 r N) := by
+  rcases h.lt_or_eq with hlt | rfl
+  · let := finiteOrthonormalFrame.pathConnectedSpace (𝕜 := 𝕜) hlt
+    exact frameSpan_toFullRankFrame_surjective.pathConnectedSpace
+      isQuotientMap_frameSpan_toFullRankFrame.continuous
+  · refine ⟨⟨standardPlane 𝕜 le_rfl⟩, fun V W ↦ ?_⟩
+    rw [Subsingleton.elim W V]
+
+end TauCeti.finiteGrassmannian
