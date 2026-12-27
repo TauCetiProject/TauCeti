@@ -159,7 +159,7 @@ theorem IsDPDerivation.lift_kaehlerD {θ : Derivation A B M} (hθ : δ.IsDPDeriv
 variable (M) in
 /-- **Universal property of divided power differentials**: `B`-linear maps out of
 `δ.DPKaehlerDifferential A` are equivalent as a `B`-module to divided power `A`-derivations of
-`B`. -/
+`B`, modeled on `KaehlerDifferential.linearMapEquivDerivation`. -/
 def kaehlerLinearMapEquiv :
     (δ.DPKaehlerDifferential A →ₗ[B] M) ≃ₗ[B] δ.dpDerivation A M where
   __ := (Derivation.llcomp.flip (δ.kaehlerD A)).codRestrict (δ.dpDerivation A M) fun f ↦
