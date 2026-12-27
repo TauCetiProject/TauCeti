@@ -29,6 +29,7 @@ of sections to an open contained in the inverse image of `U`
 * `AlgebraicGeometry.Scheme.Hom.δ_app_pullbackSectionsLE_tmulRight`: the comparison
   `g^* (F ⊗ L) ⟶ g^* F ⊗ g^* L` sends the pull-back of `t ⊗ e` to an open `V ≤ g ⁻¹ᵁ U` to the
   product of the pull-backs of `t` and `e` to `V`.
+* `AlgebraicGeometry.Scheme.Hom.δ_app_pullbackSections_tmulRight`: the same over `g ⁻¹ᵁ U`.
 * `AlgebraicGeometry.Scheme.Hom.mapTensorPowIso_hom_app_pullbackSectionsLE_tensorPowProdSection`:
   the comparison `g^* (L^{⊗m}) ≅ (g^* L)^{⊗m}` sends the pull-back of a product of `m` sections to
   the product of their pull-backs.
@@ -67,6 +68,16 @@ theorem δ_app_pullbackSectionsLE_tmulRight (V : Y.Opens) (hV : V ≤ g ⁻¹ᵁ
   -- The comparison commutes with restriction of sections from `g ⁻¹ᵁ U` to `V`.
   exact PresheafOfModules.naturality_apply (Functor.OplaxMonoidal.δ (pullback g) F L).val
     (homOfLE hV).op _
+
+/-- The comparison `g^* (F ⊗ L) ⟶ g^* F ⊗ g^* L` sends the pull-back of the product `t ⊗ e` of two
+sections over `U` to the product of the pull-backs of `t` and `e`. -/
+@[simp]
+theorem δ_app_pullbackSections_tmulRight (e : Γ(L, U)) (t : Γ(F, U)) :
+    (Functor.OplaxMonoidal.δ (pullback g) F L).app (g ⁻¹ᵁ U)
+        (g.pullbackSections (F ⊗ L) U (tmulRight F e t)) =
+      tmulRight ((pullback g).obj F) (g.pullbackSections L U e) (g.pullbackSections F U t) := by
+  have h := g.δ_app_pullbackSectionsLE_tmulRight F L (g ⁻¹ᵁ U) le_rfl e t
+  rwa [pullbackSectionsLE_self, pullbackSectionsLE_self, pullbackSectionsLE_self] at h
 
 /-- **Pull-back of sections commutes with products.** The comparison
 `g^* (L^{⊗m}) ≅ (g^* L)^{⊗m}` sends the pull-back of the product of `m` sections of `L` over `U`,
