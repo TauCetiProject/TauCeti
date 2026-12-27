@@ -144,10 +144,10 @@ theorem Equiv.hasLpKFiniteMatrixCoefficientsMod_iff_of_norm_map (e : π.Equiv σ
 
 /-- An isometric equivalence preserves the temperedness test. -/
 theorem Equiv.isTempered_iff_of_norm_map (e : π.Equiv σ) (he : ∀ v, ‖e v‖ = ‖v‖) :
-    π.IsTempered χ K μ ↔ σ.IsTempered ψ K μ :=
-  ⟨fun h ↦ h.of_norm_map e.symm.toContIntertwiningMap fun v ↦ by
-      rw [e.symm.coe_toContIntertwiningMap, ← he, e.apply_symm_apply],
-    fun h ↦ h.of_norm_map e.toContIntertwiningMap he⟩
+    π.IsTempered χ K μ ↔ σ.IsTempered ψ K μ := by
+  rw [isTempered_iff, isTempered_iff]
+  exact forall_congr' fun ε ↦ forall_congr' fun _ ↦
+    e.hasLpKFiniteMatrixCoefficientsMod_iff_of_norm_map he (ENNReal.ofReal (2 + ε))
 
 end Coefficients
 

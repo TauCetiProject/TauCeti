@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.Module.GradedModule.DirectSum
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.TypeOne
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.Weight.Quotient
+import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.TypeOne.Torus
 
 /-!
 # Weight gradings
@@ -115,7 +116,7 @@ theorem isWeightGrading_iff_satisfiesWeightLaws {k : Type*} [Field k] [Algebra �
     IsWeightGrading D G ↔ SatisfiesWeightLaws D M G.piece := by
   refine ⟨fun hG => ⟨fun hm y => ?_, fun hm => (mem_toralWeightSpace.1 (hG.piece_le _ hm)).2,
     fun hm i n => ?_, fun {μ m} hm i r => ?_, fun {μ m} hm i r => ?_⟩,
-    fun h => ⟨fun ν m hm => mem_toralWeightSpace.2 ⟨fun y => ?_, h.toralBinomial_smul hm⟩⟩⟩
+    fun h => ⟨h.le_toralWeightSpace⟩⟩
   · rw [(mem_toralWeightSpace.1 (hG.piece_le _ hm)).1, algebraMap_T_eq_laurentParameter_zpow]
   · rw [specializedSimpleToralBinomial_smul_of_mem_toralWeightSpace (hG.piece_le _ hm),
       algebraMap_laurentEval_T]
@@ -123,7 +124,6 @@ theorem isWeightGrading_iff_satisfiesWeightLaws {k : Type*} [Field k] [Algebra �
     exact hG.smul_mem (specializedDividedE_mem_specializedGrading i r) hm
   · rw [sub_eq_neg_add]
     exact hG.smul_mem (specializedDividedF_mem_specializedGrading i r) hm
-  · rw [h.k_smul hm, algebraMap_T_eq_laurentParameter_zpow]
 
 /-- The grading of `U_R 1_μ` is a weight grading. -/
 theorem isWeightGrading_weightQuotientGrading (μ : X) :
