@@ -80,7 +80,8 @@ private theorem IsWeaklyAdmissible.mul_sum_filtrationJump_le [FiniteDimensional 
   have hB (t : κ) : (B t : N) = b t := congrArg Subtype.val (Basis.span_apply hb t)
   -- The Newton number of the span is `card κ * k / s`.
   have hN := mul_newtonNumber_eq_sum (Φ := Φ.restrict hW) (e := B) (r := s) hv
-    (fun _ ↦ zpow_ne_zero k (v.ne_zero_iff.1 (hvπ ▸ WithZero.exp_ne_zero))) fun t ↦ Subtype.ext <| by
+    (fun _ ↦ zpow_ne_zero k (v.ne_zero_iff.1 (hvπ ▸ WithZero.exp_ne_zero)))
+    fun t ↦ Subtype.ext <| by
       rw [Submodule.coe_smul, hB, ← hbs, ← hB]
       exact (semiconj_subtype_restrict hW).iterate_right s (B t)
   simp only [map_zpow₀, hvπ, WithZero.log_zpow, WithZero.log_exp, smul_eq_mul, mul_neg_one,

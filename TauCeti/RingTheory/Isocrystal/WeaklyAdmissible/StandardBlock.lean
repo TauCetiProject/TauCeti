@@ -28,12 +28,14 @@ unramified extension `ℚ_{p^r}` of degree `r`, act on it by `e_i ↦ σ ^ i a �
 (`TauCeti.FiniteIsocrystal.standardBlockDiagonal`). This action is diagonal, so it preserves the
 filtration, and `X(d)` is an object of rank one with coefficients in `ℚ_{p^r}`.
 
-The main result is that the filtration is weakly admissible exactly when `s = ∑ i, d_i`. The
-individual jumps are arbitrary: only their sum over a period of the Frobenius matters. The Newton
-number is `s` and the Hodge number is `∑ i, d_i`, so the condition is necessary. For the converse,
-`Φ ^ m e_j` is a nonzero multiple of `e_(j+m)`, with indices modulo `r`. So the filtration is given
-by the weights `d_(j+m)` in the basis `Φ ^ m e_j`, and their average over `m < r` is the slope
-`s / r`. The criterion `LinearMap.isWeaklyAdmissible_of_forall_eq_span` then applies.
+Let `r > 0`, and let `L` have a `σ`-invariant discrete valuation for which `π` has additive
+valuation `1`. The main result is that the filtration is weakly admissible exactly when
+`s = ∑ i, d_i`. The individual jumps are arbitrary: only their sum over a period of the Frobenius
+matters. The Newton number is `s` and the Hodge number is `∑ i, d_i`, so the condition is necessary.
+For the converse, `Φ ^ m e_j` is a nonzero multiple of `e_(j+m)`, with indices modulo `r`. So the
+filtration is given by the weights `d_(j+m)` in the basis `Φ ^ m e_j`, and their average over
+`m < r` is the slope `s / r`. The criterion `LinearMap.isWeaklyAdmissible_of_forall_eq_span` then
+applies.
 
 ## Main definitions
 
