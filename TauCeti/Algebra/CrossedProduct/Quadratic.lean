@@ -5,7 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.CrossedProduct.Cyclic
+public import TauCeti.Algebra.CrossedProduct.Cyclic.Basic
+import TauCeti.Algebra.Algebra.Units.Action
 
 /-!
 # The cocycle of a quadratic extension
@@ -94,8 +95,7 @@ open scoped Classical in
 def quadratic (b : Kˣ) : TwoCocycle K L where
   toFun σ τ := if σ = 1 ∨ τ = 1 then 1 else Units.map (algebraMap K L : K →* L) b
   isMulCocycle₂ σ τ ρ := by
-    have hb : σ • Units.map (algebraMap K L : K →* L) b = Units.map (algebraMap K L : K →* L) b :=
-      Units.ext (AlgEquiv.commutes σ b)
+    have hb := AlgEquiv.smul_units_map_algebraMap σ b
     rcases eq_or_ne σ 1 with rfl | hσ
     · simp
     rcases eq_or_ne τ 1 with rfl | hτ

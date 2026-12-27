@@ -128,6 +128,9 @@ diagonal matrix `diag(w)` the quadratic form `x ↦ ⟪x, diag(w) x⟫` is `x �
   continuous linear map of a matrix, whose columns have squared norms
   `Matrix.norm_toEuclideanCLM_single_sq`, and which depends continuously on the matrix
   (`Matrix.continuous_toEuclideanCLM`) and conversely (`Matrix.continuous_toEuclideanCLM_symm`);
+* `Matrix.iInf_norm_toEuclideanLin_smul`, `Matrix.iSup_norm_toEuclideanLin_smul` — scaling a
+  matrix by `c` scales its smallest and largest stretch `inf_{u ∈ K} ‖A u‖` and
+  `sup_{u ∈ K} ‖A u‖` on a set `K` by `‖c‖`;
 * `Matrix.applyEuclideanCLM` — evaluation `A ↦ A v` of matrices at a fixed vector, as a
   continuous linear map to Euclidean space;
 * `TauCeti.euclideanEntryCLM` — the entry `(T e_j)_i` of an operator `T` on Euclidean space, as
@@ -986,6 +989,24 @@ theorem isSymmetric_toEuclideanCLM_diagonal (d : ι → ℝ) :
 theorem trace_toEuclideanCLM (A : Matrix ι ι 𝕜) :
     LinearMap.trace 𝕜 _ (toEuclideanCLM (𝕜 := 𝕜) A).toLinearMap = A.trace := by
   rw [coe_toEuclideanCLM_eq_toEuclideanLin, toEuclideanLin_eq_toLin_orthonormal, trace_toLin_eq]
+
+omit [DecidableEq κ] in
+/-- Scaling a matrix by `c` scales its smallest stretch `inf_{u ∈ K} ‖A u‖` on a set `K` of
+vectors by `‖c‖`. -/
+theorem iInf_norm_toEuclideanLin_smul {K : Set (EuclideanSpace 𝕜 ι)} (c : 𝕜) (A : Matrix κ ι 𝕜) :
+    ⨅ u : K, ‖(c • A).toEuclideanLin (u : EuclideanSpace 𝕜 ι)‖ =
+      ‖c‖ * ⨅ u : K, ‖A.toEuclideanLin (u : EuclideanSpace 𝕜 ι)‖ := by
+  rw [Real.mul_iInf_of_nonneg (norm_nonneg c)]
+  simp only [map_smul, LinearMap.smul_apply, norm_smul]
+
+omit [DecidableEq κ] in
+/-- Scaling a matrix by `c` scales its largest stretch `sup_{u ∈ K} ‖A u‖` on a set `K` of
+vectors by `‖c‖`. -/
+theorem iSup_norm_toEuclideanLin_smul {K : Set (EuclideanSpace 𝕜 ι)} (c : 𝕜) (A : Matrix κ ι 𝕜) :
+    ⨆ u : K, ‖(c • A).toEuclideanLin (u : EuclideanSpace 𝕜 ι)‖ =
+      ‖c‖ * ⨆ u : K, ‖A.toEuclideanLin (u : EuclideanSpace 𝕜 ι)‖ := by
+  rw [Real.mul_iSup_of_nonneg (norm_nonneg c)]
+  simp only [map_smul, LinearMap.smul_apply, norm_smul]
 
 section Invertible
 

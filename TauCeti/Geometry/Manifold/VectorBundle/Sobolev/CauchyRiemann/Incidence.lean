@@ -148,15 +148,17 @@ theory of operators extended by finitely many constraints
   `D` at `x` and of `D₂` at `x₂`
   (`TauCeti.IsRealCauchyRiemannOperator.`
   `complexAugmentationSign_canonicalDetLineOrientation_prodMap`).
-  This is meant for configurations of two disjoint curves through points: once the normal
-  operator of such a configuration is identified with the direct sum of the normal operators of
-  its components, it says that the sign of the configuration is the product of the signs of the
-  components. That identification is not made here.
+  For the direct sum of the normal operators of two disjoint curves through points, it says that
+  the sign of the configuration is the product of the signs of the components.
 * **Configurations of finitely many components.** The same holds for a finite family of operators
   `D j` on `V j → M j` with points `x j`: the complex sign of the canonical orientation of the
   direct sum of the realizations, relative to the evaluation at all the points, is the product of
   the incidence signs of the `D j` at the `x j`, and `1` for the empty family
   (`TauCeti.IsRealCauchyRiemannOperator.complexAugmentationSign_canonicalDetLineOrientation_piMap`).
+  Here the points are grouped by components. The sign of a configuration at points of the disjoint
+  union given in any order, and its invariance under permutations of the points and of the
+  components, are in
+  `TauCeti.Geometry.Manifold.VectorBundle.Sobolev.CauchyRiemann.Incidence.Configuration`.
 
 ## Main definitions
 
@@ -1117,10 +1119,9 @@ points `x` on `M` and `x₂` on `M₂`, `1 < p < ∞`. Consider the direct sum o
 disjoint union of the two pieces of data, augmented by the direct sum of the evaluations at `x`
 and at `x₂`. The complex sign of its canonical orientation, built from the direct sum of the
 realizations of the complex-linear parts, relative to that evaluation, is the product of the
-incidence signs of `D` at `x` and of `D₂` at `x₂`. If the normal operator of a configuration of
-two disjoint embedded pseudoholomorphic curves through points is identified with the direct sum
-of the normal operators of the two curves, this splits the sign of the configuration as the
-product of the signs of the two curves; that identification is not made here. -/
+incidence signs of `D` at `x` and of `D₂` at `x₂`. For the normal operators of two disjoint embedded
+pseudoholomorphic curves through points, this splits the sign of the configuration as the product
+of the signs of the two curves. -/
 theorem complexAugmentationSign_canonicalDetLineOrientation_prodMap (hp : 1 < p)
     (hp_top : p ≠ ⊤) (hc : SobolevSection.HasContinuousRepresentatives A volume p 1)
     (hc₂ : SobolevSection.HasContinuousRepresentatives A₂ volume p 1) {ι ι₂ : Type*} [Finite ι]
@@ -1187,10 +1188,9 @@ realizations `⨁ⱼ D_p j : Πⱼ W^{1,p}(M j, V j) → Πⱼ Lᵖ`, which stan
 disjoint union of the pieces of data, augmented by the evaluation at all the points. The complex
 sign of its canonical orientation, built from the direct sum of the realizations of the
 complex-linear parts, relative to that evaluation, is the product of the incidence signs of the
-`D j` at the `x j`. For the empty family both sides are `1`. If the normal operator of a
-configuration of disjoint embedded pseudoholomorphic curves through points is identified with the
-direct sum of the normal operators of its components, this splits the sign of the configuration as
-the product of the signs of its components; that identification is not made here. -/
+`D j` at the `x j`. For the empty family both sides are `1`. For the normal operators of disjoint
+embedded pseudoholomorphic curves through points, this splits the sign of the configuration as the
+product of the signs of its components. -/
 theorem complexAugmentationSign_canonicalDetLineOrientation_piMap [Fintype κ] (hp : 1 < p)
     (hp_top : p ≠ ⊤) (hc : ∀ j, SobolevSection.HasContinuousRepresentatives (A j) volume p 1)
     {ι : κ → Type*} [∀ j, Finite (ι j)] (x : ∀ j, ι j → M j)

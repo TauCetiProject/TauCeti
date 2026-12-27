@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Probability.Process.SkorokhodSpace.StepPath
 public import TauCeti.Probability.Process.SkorokhodSpace.Topology
 
 import Mathlib.Topology.UniformSpace.UniformApproximation
@@ -31,7 +32,9 @@ takes a value in the closure of the values that these paths take on `[0, T]`.
 
 A family of paths can have a cluster point without converging. If its values converge at the times
 of a set `S`, then every cluster point is the right limit along `S` of the limiting values. So, if
-`E` is separated, the limiting values at the times of a dense set determine the cluster point.
+`E` is separated, the limiting values at the times of a dense set determine the cluster point. For
+instance, paths that jump once, from `a` to `b`, at positive times tending to `0` do not converge,
+unless `a` and `b` are inseparable.
 
 ## Main declarations
 
@@ -47,10 +50,14 @@ of a set `S`, then every cluster point is the right limit along `S` of the limit
   value and the left limit.
 * `TauCeti.Cadlag.apply_mem_closure_biUnion_image_Iic_of_mem_closure`: the values before `T` of a
   path in the closure of `A` are limits of values on `[0, T]` of paths of `A`.
+* `IsClosed.cadlag_setOf_forall_apply_mem`: the paths with values in a given closed set form a
+  J1-closed set.
 * `MapClusterPt.edist_cadlag_apply_le`: where the values of a family of paths converge at `t`, their
   limit differs from the value at `t` of a cluster point by at most its jump at `t`.
 * `MapClusterPt.tendsto_cadlag_nhdsWithin`: the values of a cluster point are the right limits of
   the limiting values.
+* `Filter.Tendsto.inseparable_of_tendsto_finStepPath`: a jump from `a` to `b` cannot move to time
+  `0` in the limit, unless `a` and `b` are inseparable.
 
 ## References
 
@@ -243,6 +250,14 @@ theorem apply_mem_closure_biUnion_image_Iic_of_mem_closure {A : Set (Cadlag E)}
     (OrderIso.tendsto_apply_of_tendsto_logSlope hlog t).eventually_lt_const ht] with x hx hxt
   exact mem_biUnion hx (mem_image_of_mem x hxt.le)
 
+/-- The càdlàg paths all of whose values lie in a given closed set form a closed set in the J1
+topology. -/
+theorem _root_.IsClosed.cadlag_setOf_forall_apply_mem {C : Set E} (hC : IsClosed C) :
+    IsClosed {y : Cadlag E | ∀ t, y t ∈ C} :=
+  isClosed_of_closure_subset fun _ hy t ↦
+    closure_minimal (iUnion₂_subset fun _ hx ↦ image_subset_iff.2 fun s _ ↦ hx s) hC
+      (apply_mem_closure_biUnion_image_Iic_of_mem_closure hy (lt_add_one t))
+
 variable {ι : Type*} {l : Filter ι} {Z : ι → Cadlag E}
 
 /-- If `x` is a cluster point of the paths `Z i` and the values `Z i t` converge to `a`, then `a` is
@@ -276,5 +291,24 @@ theorem _root_.MapClusterPt.tendsto_cadlag_nhdsWithin (hx : MapClusterPt x l Z) 
       (.of_forall fun _ ↦ zero_le) ?_)
   filter_upwards [self_mem_nhdsWithin] with s hs
   exact (edist_triangle _ (x s) _).trans (by gcongr; exact hx.edist_cadlag_apply_le (hf s hs.1))
+
+/-- If paths that jump once from `a` to `b`, at positive times tending to `0`, converge along a
+nontrivial filter, then `a` and `b` are inseparable. -/
+theorem _root_.Filter.Tendsto.inseparable_of_tendsto_finStepPath [l.NeBot] {a b : E}
+    {u : ι → ℝ≥0} (hu : Tendsto u l (𝓝[>] 0)) {y : Cadlag E}
+    (h : Tendsto (fun i ↦ finStepPath ![u i] ![a, b]) l (𝓝 y)) : Inseparable a b := by
+  obtain ⟨hu0, hupos⟩ := tendsto_nhdsWithin_iff.1 hu
+  -- The value of the limit at time `0` is inseparable from `a`, and its right limit there from `b`.
+  have ha : Inseparable a (y 0) := by
+    refine tendsto_nhds_unique_inseparable (tendsto_const_nhds.congr' ?_)
+      ((continuous_eval_zero.tendsto y).comp h)
+    filter_upwards [hupos] with i hi
+    simp only [comp_apply, coe_finStepPath_one, mem_Ioi.1 hi, ite_true]
+  have hb := h.mapClusterPt.tendsto_cadlag_nhdsWithin (S := Ioi 0) (f := fun _ ↦ b)
+    (fun s hs ↦ tendsto_const_nhds.congr' <| by
+      filter_upwards [hu0.eventually_lt_const (mem_Ioi.1 hs)] with i hi
+      simp only [coe_finStepPath_one, hi.not_gt, ite_false]) 0
+  rw [inter_self] at hb
+  exact ha.trans (tendsto_nhds_unique_inseparable hb tendsto_const_nhds)
 
 end TauCeti.Cadlag
