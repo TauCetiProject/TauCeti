@@ -58,9 +58,9 @@ theorem eulerDeriv_cuspFunction {h : ℝ} (hh : 0 ≤ h) {F : ℍ → ℂ} {q : 
 
 
 open Derivative in
-/-- At nonnegative width, iterating the Euler derivative of a cusp pullback agrees with
-pulling back the iterated normalized derivative, multiplied by the width to that order.
-The identity holds on the slit unit disc, including order zero and width zero. -/
+/-- For holomorphic `F` and nonnegative width, iterating the Euler derivative of a cusp pullback
+agrees with pulling back the iterated normalized derivative, multiplied by the width to that
+order. The identity holds on the slit unit disc, including order zero and width zero. -/
 theorem iterate_eulerDeriv_cuspFunction {h : ℝ} (hh : 0 ≤ h) {F : ℍ → ℂ}
     (hF : MDifferentiable 𝓘(ℂ) 𝓘(ℂ, ℂ) F) (t : ℕ) {q : ℂ}
     (hq : q ∈ slitPlane) (hq1 : ‖q‖ < 1) :

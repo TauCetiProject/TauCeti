@@ -53,8 +53,9 @@ This compares determinants of Serre iterates with determinants of ordinary deriv
 * `TauCeti.serreIter_eq_sum`: `∂_k^[j] f = ∑_{t ≤ j} c_{j,t} D^[t] f` for holomorphic `f`, with
   `c_{j,j} = 1` (`TauCeti.serreIterCoeff_self`) and `c_{j,t} = 0` for `t > j`
   (`TauCeti.serreIterCoeff_eq_zero_of_lt`).
-* `TauCeti.serreIter_eq_sum_range`: the pointwise normalized-derivative expansion of
-  `serreIter k j f` over any common range `m > j`, using zero coefficients above `j`.
+* `TauCeti.serreIter_eq_sum_range`: for holomorphic `f`, the pointwise normalized-derivative
+  expansion of `serreIter k j f` over any common range `m > j`, using zero coefficients above
+  `j`.
 
 ## References
 
@@ -364,9 +365,9 @@ theorem serreIter_eq_sum (hf : MDiff f) (k : ℂ) (j : ℕ) :
       sum_range_serreIterCoeff_succ_mul k j fun t ↦ D^[t] f]
     simp only [hterm, Finset.sum_add_distrib]
 
-/-- The normalized-derivative expansion of a Serre iterate at a point, padded to any common
-range `m > j`. Coefficients above the iterate order vanish, so enlarging the summation range
-does not change the value. -/
+/-- For holomorphic `f`, the normalized-derivative expansion of a Serre iterate at a point,
+padded to any common range `m > j`. Coefficients above the iterate order vanish, so enlarging
+the summation range does not change the value. -/
 theorem serreIter_eq_sum_range (k : ℂ) {f : ℍ → ℂ} (hf : MDiff f)
     (τ : ℍ) {j m : ℕ} (hj : j < m) :
     serreIter k j f τ = ∑ t ∈ Finset.range m, serreIterCoeff k j t τ * D^[t] f τ := by

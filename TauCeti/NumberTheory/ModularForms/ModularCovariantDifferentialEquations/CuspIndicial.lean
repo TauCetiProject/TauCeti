@@ -20,11 +20,9 @@ public import TauCeti.NumberTheory.ModularForms.EisensteinSeries.E2.CuspFunction
 The changing-weight Serre iterates of one function with a convergent shifted
 cusp germ determine the later cusp germs. Their leading coefficients give the indicial polynomial
 of a monic Serre equation at the full-group cusp. Representations use the canonical cusp function.
-The monic Euler expansion on the slit disc has analytic lower coefficients at zero and an
-explicit next-to-leading coefficient, given by
-`HasCuspCoefficientGerms.exists_monicSerreOperator_eulerExpansion`. The normalized-derivative
-expansion uses `TauCeti.serreIter_eq_sum_range` to put all Serre iterates in a common summation
-range.
+For holomorphic functions, the monic Euler expansion holds at slit-plane points of some punctured
+neighbourhood of zero. It presents the monic Serre equation as an Euler-type equation whose lower
+coefficients are analytic at the cusp, with an explicit next-to-leading coefficient.
 -/
 
 public section
@@ -470,11 +468,12 @@ private theorem sum_monicEuler_terms {n : ℕ} (a v : ℕ → ℂ) (b : Fin (n +
   rw [Finset.sum_comm (s := Finset.univ)]
 
 open scoped Derivative in
-/-- At the width-one cusp, a monic Serre operator of order `n + 1` with analytic lower
-coefficient germs has a monic Euler-derivative expansion on the slit disc near zero.
-All lower Euler coefficients are analytic at zero. The coefficient of the `n`-th Euler
-derivative is the final lower Serre coefficient minus `(n + 1) * (k + n) / 12` times
-the cusp function of `E₂`. -/
+/-- At the width-one cusp, a monic Serre operator of order `n + 1` with analytic lower coefficient
+germs has a monic Euler-derivative expansion for every holomorphic `f`, at slit-plane points of
+some punctured neighbourhood of zero. Its lower coefficients `u` are analytic at zero, and both
+`u` and the neighbourhood are independent of `f`. The coefficient of the `n`-th Euler derivative
+is the final lower Serre coefficient minus `(n + 1) * (k + n) / 12` times the cusp function of
+`E₂`. -/
 theorem HasCuspCoefficientGerms.exists_monicSerreOperator_eulerExpansion
     (k : ℂ) {n : ℕ} {b : Fin (n + 1) → ℍ → ℂ} {b₀ : Fin (n + 1) → ℂ}
     {β : Fin (n + 1) → ℂ → ℂ} (hb : HasCuspCoefficientGerms b b₀ β) :
