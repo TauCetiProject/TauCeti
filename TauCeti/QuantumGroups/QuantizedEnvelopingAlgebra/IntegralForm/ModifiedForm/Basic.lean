@@ -291,6 +291,12 @@ noncomputable instance : NonUnitalRing (ModifiedForm D R) where
 instance : SMulCommClass R (ModifiedForm D R) (ModifiedForm D R) :=
   ⟨fun r x y => by simp only [smul_eq_mul, mul_def, map_smul, LinearMap.smul_apply]⟩
 
+/-- Scalars that act through `R` commute with the product of the modified form. -/
+instance smulCommClass_base_self {T : Type*} [CommSemiring T] [Algebra T R] :
+    SMulCommClass T (ModifiedForm D R) (ModifiedForm D R) :=
+  ⟨fun t x y => by
+    rw [← algebraMap_smul R t y, ← algebraMap_smul R t (x • y), smul_comm]⟩
+
 /-- The `1_μ` are idempotent. -/
 @[simp]
 theorem idem_mul_idem_self (μ : X) : idem D R μ * idem D R μ = idem D R μ := by
