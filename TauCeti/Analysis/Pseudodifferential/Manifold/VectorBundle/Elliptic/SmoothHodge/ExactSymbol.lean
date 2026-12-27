@@ -30,8 +30,8 @@ the Laplacian is elliptic because the symbol sequence is exact
 (`TauCeti.isSectionClassicalElliptic_comp_add_comp_of_exact`).
 
 In particular an operator with injective principal symbol has finite-dimensional kernel
-(`TauCeti.finiteDimensional_ker_of_injective`): this is the case `P = 0`, and covers the first
-term of an elliptic complex.
+(`TauCeti.finiteDimensional_ker_of_injective_sectionClassicalPrincipalSymbol`): this is the case
+`P = 0`, and covers the first term of an elliptic complex.
 
 ## References
 
@@ -69,20 +69,6 @@ variable
   [∀ x, InnerProductSpace ℂ (G x)] [FiberBundle X G] [VectorBundle ℝ X G] [VectorBundle ℂ X G]
   [ContMDiffVectorBundle ∞ X G 𝓘(ℝ, CoordinateSpace n)]
 
-omit [T2Space M] [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] [CompactSpace M]
-  [FiniteDimensional ℂ V] [VectorBundle ℂ V E] [ContMDiffVectorBundle ∞ V E 𝓘(ℝ, CoordinateSpace n)]
-  in
-/-- The norm of a smooth Hermitian metric is continuous. -/
-private theorem continuousFiberNorm_of_hermitian
-    (hE : letI := fun x ↦ InnerProductSpace.rclikeToReal ℂ (E x)
-      IsContMDiffRiemannianBundle 𝓘(ℝ, CoordinateSpace n) ∞ V E) :
-    ContinuousFiberNorm V E := by
-  let := fun x ↦ InnerProductSpace.rclikeToReal ℂ (E x)
-  have : IsContinuousRiemannianBundle V E :=
-    IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle (IB := 𝓘(ℝ, CoordinateSpace n))
-      (n := ∞)
-  infer_instance
-
 /-- `TauCeti.finiteDimensional_ker_quotient_range_of_exact` for bundles with given smooth Hermitian
 metrics. -/
 private theorem finiteDimensional_ker_quotient_range_of_hermitian
@@ -119,9 +105,9 @@ private theorem finiteDimensional_ker_quotient_range_of_hermitian
     exists_mem_sectionClassicalPseudodifferentialOperators_forall_integral_inner_eq hμ hE hF hP
   obtain ⟨Q', hQ', hQQ'⟩ :=
     exists_mem_sectionClassicalPseudodifferentialOperators_forall_integral_inner_eq hμ hF hG hQ
-  have := continuousFiberNorm_of_hermitian hE
-  have := continuousFiberNorm_of_hermitian hF
-  have := continuousFiberNorm_of_hermitian hG
+  have := ContinuousFiberNorm.of_isContMDiffRiemannianBundle_rclikeToReal hE
+  have := ContinuousFiberNorm.of_isContMDiffRiemannianBundle_rclikeToReal hF
+  have := ContinuousFiberNorm.of_isContMDiffRiemannianBundle_rclikeToReal hG
   -- The Laplacian is elliptic, since the symbol sequence is exact.
   have hΔ : IsSectionClassicalElliptic (2 * m) (P ∘ₗ P' + Q' ∘ₗ Q) := by
     let := fun x ↦ InnerProductSpace.rclikeToReal ℂ (E x)
@@ -140,34 +126,6 @@ private theorem finiteDimensional_ker_quotient_range_of_hermitian
   exact hΔ.finiteDimensional_ker_quotient_range hμ hF hP hP' hQ hQ' hPP' hQQ' hQP hm
 
 end Hermitian
-
-section Metric
-
-variable {E : M → Type*} [TopologicalSpace (TotalSpace V E)] [∀ x, AddCommGroup (E x)]
-  [∀ x, Module ℂ (E x)] [∀ x, TopologicalSpace (E x)] [∀ x, IsTopologicalAddGroup (E x)]
-  [∀ x, ContinuousConstSMul ℂ (E x)] [∀ x, ContinuousSMul ℝ (E x)] [FiberBundle V E]
-  [VectorBundle ℝ V E] [VectorBundle ℂ V E]
-
-omit [T2Space M] [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] [CompactSpace M]
-  [FiniteDimensional ℂ V] in
-/-- The Hermitian metric of a smooth real metric `g` invariant under `i` is smooth: its real part
-is `g`. -/
-private theorem isContMDiffRiemannianBundle_rclikeToReal
-    (g : ContMDiffRiemannianMetric 𝓘(ℝ, CoordinateSpace n) ∞ V E)
-    (hg : ∀ x (v w : E x), g.inner x (Complex.I • v) (Complex.I • w) = g.inner x v w) :
-    letI : RiemannianBundle E := ⟨g.toRiemannianMetric⟩
-    letI := g.complexInnerProductSpace hg
-    letI := fun x ↦ InnerProductSpace.rclikeToReal ℂ (E x)
-    IsContMDiffRiemannianBundle 𝓘(ℝ, CoordinateSpace n) ∞ V E := by
-  let : RiemannianBundle E := ⟨g.toRiemannianMetric⟩
-  let := g.complexInnerProductSpace hg
-  let := fun x ↦ InnerProductSpace.rclikeToReal ℂ (E x)
-  refine ⟨g.inner, g.contMDiff, fun x v w ↦ ?_⟩
-  refine (real_inner_eq_re_inner ℂ v w).trans ?_
-  rw [g.complexInnerProductSpace_inner hg]
-  simp
-
-end Metric
 
 variable
   {E : M → Type*} [TopologicalSpace (TotalSpace V E)] [∀ x, AddCommGroup (E x)]
@@ -232,16 +190,16 @@ theorem finiteDimensional_ker_quotient_range_of_exact
   let : RiemannianBundle G := ⟨gG.toRiemannianMetric⟩
   let := gG.complexInnerProductSpace hgG
   exact finiteDimensional_ker_quotient_range_of_hermitian
-    (isContMDiffRiemannianBundle_rclikeToReal gE hgE)
-    (isContMDiffRiemannianBundle_rclikeToReal gF hgF)
-    (isContMDiffRiemannianBundle_rclikeToReal gG hgG) hP hQ hQP hm hexact
+    (gE.isContMDiffRiemannianBundle_complexInnerProductSpace hgE)
+    (gF.isContMDiffRiemannianBundle_complexInnerProductSpace hgF)
+    (gG.isContMDiffRiemannianBundle_complexInnerProductSpace hgG) hP hQ hQP hm hexact
 
 /-- **Operators with injective principal symbol have finite-dimensional kernel.** On a compact
 manifold let `Q : Γ(F) → Γ(G)` be a classical pseudodifferential operator of order `m > 0` between
 smooth complex vector bundles. If `σ_m(Q)(x, ξ) : F_x → G_x` is injective at every nonzero covector
 `ξ ∈ T*ₓM` of every point `x`, then the smooth solutions of `Q u = 0` form a finite-dimensional
 space. This is the first term of an elliptic complex. -/
-theorem finiteDimensional_ker_of_injective
+theorem finiteDimensional_ker_of_injective_sectionClassicalPrincipalSymbol
     (hQ : Q ∈ sectionClassicalPseudodifferentialOperators m) (hm : 0 < m)
     (hinj : ∀ (x : M) (ξ : TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ), ξ ≠ 0 →
       Function.Injective (sectionClassicalPrincipalSymbol m Q x ξ)) :

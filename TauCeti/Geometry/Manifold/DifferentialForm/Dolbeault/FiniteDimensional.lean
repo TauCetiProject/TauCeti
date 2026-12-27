@@ -7,7 +7,9 @@ module
 
 public import TauCeti.Geometry.Manifold.DifferentialForm.Dolbeault.Complex
 import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Elliptic.Dolbeault
+import TauCeti.Geometry.Manifold.DifferentialForm.Pullback.Diffeomorph
 import TauCeti.Geometry.Manifold.ModelTransport.Interior
+import TauCeti.LinearAlgebra.FiniteDimensional.Subquotient
 import TauCeti.Geometry.Symplectic.Manifold.Nijenhuis.Pullback
 
 /-!
@@ -45,25 +47,6 @@ open scoped Manifold ContDiff TensorProduct TauCeti.Complexification TauCeti.Com
 
 namespace TauCeti
 
-/-- Let `f` be a linear map carrying `K` into `K'`, and let `π : K → Q` be a surjection killing the
-`v ∈ K` with `f v ∈ S`. Then `Q` is a quotient of a subspace of `K' ⧸ (S ∩ K')`, so it is finite
-dimensional when `K' ⧸ (S ∩ K')` is. -/
-private theorem finiteDimensional_of_surjective_of_restrict {V V' Q : Type*} [AddCommGroup V]
-    [Module ℂ V] [AddCommGroup V'] [Module ℂ V'] [AddCommGroup Q] [Module ℂ Q]
-    {K : Submodule ℂ V} {K' : Submodule ℂ V'} (S : Submodule ℂ V')
-    [FiniteDimensional ℂ (K' ⧸ S.comap K'.subtype)] (f : V →ₗ[ℂ] V') (hK : ∀ v ∈ K, f v ∈ K')
-    {π : K →ₗ[ℂ] Q} (hπ : Function.Surjective π) (h : ∀ v : K, f v ∈ S → π v = 0) :
-    FiniteDimensional ℂ Q := by
-  let g : K →ₗ[ℂ] K' ⧸ S.comap K'.subtype := (S.comap K'.subtype).mkQ ∘ₗ f.restrict hK
-  have hg : LinearMap.ker g ≤ LinearMap.ker π := fun v hv ↦ by
-    rw [LinearMap.mem_ker, LinearMap.comp_apply, Submodule.mkQ_apply,
-      Submodule.Quotient.mk_eq_zero] at hv
-    exact h v hv
-  have : FiniteDimensional ℂ (K ⧸ LinearMap.ker g) := g.quotKerEquivRange.symm.finiteDimensional
-  refine Module.Finite.of_surjective ((LinearMap.ker g).liftQ π hg) fun q ↦ ?_
-  obtain ⟨a, rfl⟩ := hπ q
-  exact ⟨Submodule.Quotient.mk a, Submodule.liftQ_apply _ _ _⟩
-
 namespace SmoothAlmostComplexStructure
 
 universe u
@@ -78,21 +61,12 @@ variable {E' H' N : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E'] [FiniteD
   [TopologicalSpace H'] {I' : ModelWithCorners ℝ E' H'} [TopologicalSpace N] [ChartedSpace H' N]
   [IsManifold I' ∞ N] (Φ : N ≃ₘ⟮I', I⟯ M) (l : ℕ)
 
-/-- Pullback of complex-valued forms along a diffeomorphism `Φ`. -/
-private def mpullbackEquiv : SmoothForm I M ℂ l ≃ₗ[ℂ] SmoothForm I' N ℂ l where
-  toFun := SmoothForm.mpullback Φ Φ.contMDiff
-  map_add' := map_add _
-  map_smul' := SmoothForm.mpullback_smul Φ Φ.contMDiff
-  invFun := SmoothForm.mpullback Φ.symm Φ.symm.contMDiff
-  left_inv := SmoothForm.mpullback_symm_mpullback Φ
-  right_inv := SmoothForm.mpullback_mpullback_symm Φ
-
 /-- Pull complex-valued forms back along a diffeomorphism `Φ`, and read the result as sections of
 the complexified form bundle. -/
 private def pullbackSectionEquiv :
     SmoothForm I M ℂ l ≃ₗ[ℂ] Cₛ^∞⟮I'; Complexification (E' [⋀^Fin l]→L[ℝ] ℝ),
       fun x : N ↦ ℂ ⊗[ℝ] (TangentSpace I' x [⋀^Fin l]→L[ℝ] Bundle.Trivial N ℝ x)⟯ :=
-  mpullbackEquiv Φ l ≪≫ₗ (complexifiedFormSectionEquiv I' N l).symm
+  SmoothForm.mpullbackEquiv ℂ Φ ≪≫ₗ (complexifiedFormSectionEquiv I' N l).symm
 
 /-- `TauCeti.SmoothAlmostComplexStructure.pullbackSectionEquiv` intertwines `∂bar` for `J` with
 `∂bar` for `Φ^* J`. -/
@@ -102,25 +76,12 @@ private theorem delBarSection_pullbackSectionEquiv (φ : SmoothForm I M ℂ l) :
   apply (complexifiedFormSectionEquiv I' N (l + 1)).injective
   rw [complexifiedFormSectionEquiv_delBarSection, pullbackSectionEquiv, pullbackSectionEquiv,
     LinearEquiv.trans_apply, LinearEquiv.trans_apply, LinearEquiv.apply_symm_apply,
-    LinearEquiv.apply_symm_apply]
+    LinearEquiv.apply_symm_apply, SmoothForm.mpullbackEquiv_apply, SmoothForm.mpullbackEquiv_apply]
   exact (mpullback_delBar _ Φ.contMDiff (isPseudoholomorphic_pullback Φ J) φ).symm
 
 end Pullback
 
 variable [T2Space M] [CompactSpace M] [BoundarylessManifold I M]
-
-variable (M I) in
-/-- A compact manifold `M` without boundary is diffeomorphic to a compact manifold with charts in
-`ℝⁿ`. -/
-private theorem exists_diffeomorph_coordinateSpace :
-    ∃ (n : ℕ) (N : Type u) (_ : TopologicalSpace N) (_ : ChartedSpace (CoordinateSpace n) N),
-      T2Space N ∧ CompactSpace N ∧ IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ N ∧
-        Nonempty (N ≃ₘ⟮𝓘(ℝ, CoordinateSpace n), I⟯ M) := by
-  let e : E ≃L[ℝ] CoordinateSpace (finrank ℝ E) := ContinuousLinearEquiv.ofFinrankEq (by simp)
-  let _ := BoundarylessModel.interiorChartedSpace (I.transContinuousLinearEquiv e) (M := M)
-  exact ⟨finrank ℝ E, BoundarylessModel (I.transContinuousLinearEquiv e) M, inferInstance,
-    inferInstance, inferInstance, inferInstance, inferInstance,
-    ⟨(BoundarylessModel.interiorDiffeomorphOfContinuousLinearEquiv I e ∞).symm⟩⟩
 
 -- Fix the scalar ring before searching for the group structure on the kernel; otherwise synthesis
 -- for the quotient exceeds the default instance budget.
@@ -137,10 +98,13 @@ theorem finiteDimensional_ker_delBar_quotient_range (hJ : J.nijenhuis = 0) (k : 
     FiniteDimensional ℂ (LinearMap.ker (J.delBar (F := ℂ) (k := k + 1)) ⧸
       (LinearMap.range (J.delBar (F := ℂ) (k := k))).comap
         (LinearMap.ker (J.delBar (F := ℂ) (k := k + 1))).subtype) := by
-  obtain ⟨n, N, _, _, _, _, _, ⟨Φ⟩⟩ := exists_diffeomorph_coordinateSpace M I
+  obtain ⟨N, _, _, _, ⟨Φ⟩⟩ := exists_diffeomorph_modelWithCornersSelf_of_finrank_eq I M
+    (F' := CoordinateSpace (finrank ℝ E)) (by simp)
+  have : T2Space N := Φ.toHomeomorph.symm.t2Space
+  have : CompactSpace N := Φ.toHomeomorph.symm.compactSpace
   have := (pullback Φ J).finiteDimensional_ker_delBarSection_quotient_range k
     ((nijenhuis_pullback_eq_zero_iff Φ J).2 hJ)
-  refine finiteDimensional_of_surjective_of_restrict
+  refine Module.Finite.of_surjective_of_map_mem
     (K' := LinearMap.ker ((pullback Φ J).delBarSection (k + 1)))
     (LinearMap.range ((pullback Φ J).delBarSection k))
     (pullbackSectionEquiv Φ (k + 1)).toLinearMap (fun φ hφ ↦ ?_) (Submodule.mkQ_surjective _)
@@ -156,7 +120,10 @@ theorem finiteDimensional_ker_delBar_quotient_range (hJ : J.nijenhuis = 0) (k : 
 an almost complex structure form a finite-dimensional space. No integrability is needed. -/
 theorem finiteDimensional_ker_delBar_zero :
     FiniteDimensional ℂ (LinearMap.ker (J.delBar (F := ℂ) (k := 0))) := by
-  obtain ⟨n, N, _, _, _, _, _, ⟨Φ⟩⟩ := exists_diffeomorph_coordinateSpace M I
+  obtain ⟨N, _, _, _, ⟨Φ⟩⟩ := exists_diffeomorph_modelWithCornersSelf_of_finrank_eq I M
+    (F' := CoordinateSpace (finrank ℝ E)) (by simp)
+  have : T2Space N := Φ.toHomeomorph.symm.t2Space
+  have : CompactSpace N := Φ.toHomeomorph.symm.compactSpace
   have := (pullback Φ J).finiteDimensional_ker_delBarSection_zero
   refine FiniteDimensional.of_injective ((pullbackSectionEquiv Φ 0).toLinearMap.restrict
     (q := LinearMap.ker ((pullback Φ J).delBarSection 0)) fun φ hφ ↦ ?_) fun φ ψ h ↦
@@ -186,7 +153,7 @@ theorem finiteDimensional_dolbeaultCohomology (p q : ℕ) :
   cases q with
   | succ q =>
     have := J.finiteDimensional_ker_delBar_quotient_range hJ (p + q)
-    refine finiteDimensional_of_surjective_of_restrict
+    refine Module.Finite.of_surjective_of_map_mem
       (LinearMap.range (J.delBar (F := ℂ) (k := p + q))) _ hK
       (dolbeaultCohomology.mk_surjective p (q + 1)) fun φ hφ ↦ ?_
     obtain ⟨ψ, hψ⟩ := hφ
@@ -200,13 +167,13 @@ theorem finiteDimensional_dolbeaultCohomology (p q : ℕ) :
     cases p with
     | zero =>
       have := J.finiteDimensional_ker_delBar_zero
-      refine finiteDimensional_of_surjective_of_restrict ⊥ _ hK
+      refine Module.Finite.of_surjective_of_map_mem ⊥ _ hK
         (dolbeaultCohomology.mk_surjective 0 0) fun φ hφ ↦ ?_
       have hφ₀ : φ = 0 := Subtype.ext (Subtype.ext ((Submodule.mem_bot ℂ).1 hφ))
       rw [hφ₀, map_zero]
     | succ p =>
       have := J.finiteDimensional_ker_delBar_quotient_range hJ p
-      refine finiteDimensional_of_surjective_of_restrict
+      refine Module.Finite.of_surjective_of_map_mem
         (LinearMap.range (J.delBar (F := ℂ) (k := p))) _ hK
         (dolbeaultCohomology.mk_surjective (p + 1) 0) fun φ hφ ↦ ?_
       obtain ⟨ψ, hψ⟩ := hφ

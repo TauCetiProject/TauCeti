@@ -50,34 +50,6 @@ noncomputable section
 open Bundle ContMDiffSection
 open scoped ContDiff Manifold TensorProduct TauCeti.Complexification
 
-/-! ### The `(0,1)`-part of a real covector -/
-
-namespace ContinuousLinearMap
-
-variable {V : Type*} [AddCommGroup V] [Module ℝ V] [TopologicalSpace V]
-
-/-- The `(0,1)`-part of a real covector `ξ`, for an endomorphism `J` of the vector space, is
-`v ↦ (ξ v + i ξ (J v)) / 2`. -/
-theorem typeProjection_zero_one_ofRealCLM_comp_apply (J : V →L[ℝ] V) (ξ : V →L[ℝ] ℝ) (v : V) :
-    J.typeProjection 0 1 (ContinuousAlternatingMap.ofSubsingleton ℝ V ℂ (0 : Fin 1)
-      (Complex.ofRealCLM ∘L ξ)) ![v] = (2 : ℂ)⁻¹ * (ξ v + Complex.I * ξ (J v)) := by
-  rw [typeProjection_zero_one]
-  simp [alternatingDerivation_apply_vecCons_fin_one, mul_add]
-
-/-- The `(0,1)`-part of a real covector `ξ` vanishes only for `ξ = 0`, since its real part is
-`ξ / 2`. -/
-@[simp]
-theorem typeProjection_zero_one_ofRealCLM_comp_eq_zero_iff (J : V →L[ℝ] V) {ξ : V →L[ℝ] ℝ} :
-    J.typeProjection 0 1 (ContinuousAlternatingMap.ofSubsingleton ℝ V ℂ (0 : Fin 1)
-      (Complex.ofRealCLM ∘L ξ)) = 0 ↔ ξ = 0 := by
-  refine ⟨fun h ↦ ext fun v ↦ ?_, fun h ↦ by
-    rw [h, comp_zero, (ContinuousAlternatingMap.ofSubsingleton_eq_zero_iff _).2 rfl, map_zero]⟩
-  have hv := J.typeProjection_zero_one_ofRealCLM_comp_apply ξ v
-  rw [h] at hv
-  simpa using (congrArg Complex.re hv).symm
-
-end ContinuousLinearMap
-
 namespace TauCeti
 
 namespace SmoothAlmostComplexStructure
@@ -95,7 +67,7 @@ theorem delBar_ofFunction_ofReal_val_apply (f : C^∞⟮I, M; ℝ⟯) (x : M) :
         (ContinuousAlternatingMap.ofSubsingleton ℝ (TangentSpace I x) ℂ (0 : Fin 1)
           (Complex.ofRealCLM ∘L mvfderiv I f x)) := by
   ext v
-  obtain ⟨w, rfl⟩ : ∃ w, v = ![w] := ⟨v 0, List.ofFn_inj.mp rfl⟩
+  obtain ⟨w, rfl⟩ : ∃ w, v = ![w] := ⟨v 0, funext (Fin.forall_fin_one.2 rfl)⟩
   rw [ContinuousLinearMap.typeProjection_zero_one_ofRealCLM_comp_apply, delBar_apply_apply,
     SmoothForm.ofFunction_apply_zero, smul_eq_mul, smul_eq_mul]
   have h : ⇑(ContMDiffMap.ofReal f) = Complex.ofRealCLM ∘ f :=
@@ -156,9 +128,7 @@ theorem complexificationEquiv_smulCommutator_delBarSection_apply (f : C^∞⟮I,
   rw [← complexifiedFormSectionEquiv_delBarSection, ← complexifiedFormSectionEquiv_delBarSection,
     complexifiedFormSectionEquiv_val_apply, complexifiedFormSectionEquiv_val_apply,
     complexifiedFormSectionEquiv_val_apply] at h
-  rw [smulCommutator_apply_apply, ContMDiffSection.coe_sub, Pi.sub_apply,
-    ContMDiffSection.smul_apply_of_normedAlgebra, map_sub, LinearEquiv.map_smul,
-    _root_.sub_apply, _root_.smul_apply, h, smul_eq_mul, add_sub_cancel_right]
+  simp [smulCommutator_apply_apply, ContMDiffSection.smul_apply_of_normedAlgebra, h]
 
 variable (k) in
 /-- **`∂bar` is a complex differential operator of order at most one** between the complexified
@@ -174,12 +144,10 @@ theorem delBarSection_mem_differentialOperators_one :
     mem_differentialOperators_zero_iff.2 fun g σ ↦ ContMDiffSection.ext fun x ↦ ?_
   apply (ContinuousAlternatingMap.complexificationEquiv (M := TangentSpace I x)).injective
   ext v
-  rw [ContMDiffSection.smul_apply_of_normedAlgebra, LinearEquiv.map_smul, _root_.smul_apply,
+  simp only [ContMDiffSection.smul_apply_of_normedAlgebra, map_smul, _root_.smul_apply,
     complexificationEquiv_smulCommutator_delBarSection_apply,
-    complexificationEquiv_smulCommutator_delBarSection_apply,
-    ContMDiffSection.smul_apply_of_normedAlgebra, LinearEquiv.map_smul,
-    ContinuousAlternatingMap.pairedWedge_smul_right_of_map_smul (d := g x) _ _
-      (fun a b ↦ mul_smul_comm (g x) a b), _root_.smul_apply]
+    ContinuousAlternatingMap.pairedWedge_smul_right_of_map_smul (d := g x)
+      (ContinuousLinearMap.mul ℝ ℂ) _ (fun a b ↦ mul_smul_comm (g x) a b)]
 
 end SmoothAlmostComplexStructure
 

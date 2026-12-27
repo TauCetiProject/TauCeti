@@ -24,7 +24,8 @@ namespace `TauCeti.SmoothAlmostComplexStructure`.
   (`delBarSection_mem_sectionClassicalPseudodifferentialOperators`).
 * Its principal symbol at a covector `ξ ∈ T_x*M`, in the Fourier convention where `∂ⱼ` has symbol
   `i ξⱼ`, is `i ξ^{0,1} ∧ ·`, where `ξ^{0,1}(v) = (ξ(v) + i ξ(J v)) / 2` is the `(0,1)`-part of `ξ`
-  (`complexificationEquiv_sectionClassicalPrincipalSymbol_delBarSection_apply`).
+  (`complexificationEquiv_sectionClassicalPrincipalSymbol_delBarSection_apply`), so it kills `u`
+  exactly when `ξ^{0,1} ∧ u = 0` (`sectionClassicalPrincipalSymbol_delBarSection_eq_zero_iff`).
 * **The symbol sequence of `∂bar` is exact** at every nonzero real covector
   (`exact_sectionClassicalPrincipalSymbol_delBarSection`; in degree `0`,
   `injective_sectionClassicalPrincipalSymbol_delBarSection_zero`). Indeed `ξ^{0,1} ≠ 0`, since its
@@ -84,10 +85,8 @@ theorem complexificationEquiv_sectionClassicalPrincipalSymbol_delBarSection_appl
         (ContinuousAlternatingMap.complexificationEquiv (M := TangentSpace I₀ x) u)
         (v ∘ Fin.cast (Nat.add_comm 1 k)) := by
   rcases eq_or_ne ξ 0 with rfl | hξ
-  · rw [((J.toEndomorphism x).typeProjection_zero_one_ofRealCLM_comp_eq_zero_iff).2 rfl,
-      ContinuousAlternatingMap.pairedWedge_zero_left, sectionClassicalPrincipalSymbol_zero_covector,
-      LinearMap.zero_apply, map_zero, FunLike.coe_zero, FunLike.coe_zero, Pi.zero_apply,
-      Pi.zero_apply, mul_zero]
+  · rw [((J.toEndomorphism x).typeProjection_zero_one_ofRealCLM_comp_eq_zero_iff).2 rfl]
+    simp [sectionClassicalPrincipalSymbol_zero_covector]
   -- `ξ` is the differential at `x` of a real function `f`, and `u` the value of a section `s`.
   obtain ⟨f, rfl⟩ : ∃ f : C^∞⟮I₀, M; ℝ⟯, mvfderiv I₀ f x = ξ :=
     ⟨_, mvfderiv_covectorLift BoundarylessManifold.isInteriorPoint ξ⟩
@@ -96,9 +95,34 @@ theorem complexificationEquiv_sectionClassicalPrincipalSymbol_delBarSection_appl
     (V := fun y : M ↦ ℂ ⊗[ℝ] (TangentSpace I₀ y [⋀^Fin k]→L[ℝ] Trivial M ℝ y)) ∞ x u
   have h := sectionClassicalPrincipalSymbol_mvfderiv_of_mem_differentialOperators
     (J.delBarSection_mem_differentialOperators_one k) f hξ s
-  rw [Nat.cast_one, pow_one, pow_one, Nat.factorial_one, Nat.cast_one, div_one] at h
+  simp only [Nat.cast_one, pow_one, Nat.factorial_one, div_one] at h
   rw [ContMDiffSection.evalLinearMap_apply, h, LinearEquiv.map_smul, _root_.smul_apply, smul_eq_mul,
     complexificationEquiv_smulCommutator_delBarSection_apply, delBar_ofFunction_ofReal_val_apply]
+
+/-- The principal symbol `i ξ^{0,1} ∧ ·` of `∂bar` at a covector `ξ ∈ T_x*M` kills `u` exactly when
+`ξ^{0,1} ∧ u = 0`, where `u ∈ ℂ ⊗ Λᵏ T_x*M` is read as a complex-valued form. -/
+theorem sectionClassicalPrincipalSymbol_delBarSection_eq_zero_iff (x : M)
+    (ξ : TangentSpace I₀ x →L[ℝ] ℝ)
+    (u : ℂ ⊗[ℝ] (TangentSpace I₀ x [⋀^Fin k]→L[ℝ] Trivial M ℝ x)) :
+    sectionClassicalPrincipalSymbol 1 (J.delBarSection k) x ξ u = 0 ↔
+      ContinuousAlternatingMap.pairedWedge (ContinuousLinearMap.mul ℝ ℂ)
+        (ContinuousLinearMap.mul ℝ ℂ).continuous₂
+        ((J.toEndomorphism x).typeProjection 0 1
+          (ContinuousAlternatingMap.ofSubsingleton ℝ (TangentSpace I₀ x) ℂ (0 : Fin 1)
+            (Complex.ofRealCLM ∘L ξ)))
+        (ContinuousAlternatingMap.complexificationEquiv (M := TangentSpace I₀ x) u) = 0 := by
+  rw [← (ContinuousAlternatingMap.complexificationEquiv (M := TangentSpace I₀ x)).map_eq_zero_iff]
+  constructor
+  · intro h
+    ext w
+    have hw := J.complexificationEquiv_sectionClassicalPrincipalSymbol_delBarSection_apply x ξ u
+      (w ∘ Fin.cast (Nat.add_comm k 1))
+    rw [h, FunLike.coe_zero, Pi.zero_apply, zero_eq_mul] at hw
+    exact hw.resolve_left Complex.I_ne_zero
+  · intro h
+    ext w
+    rw [complexificationEquiv_sectionClassicalPrincipalSymbol_delBarSection_apply, h]
+    simp
 
 /-- **The symbol sequence of `∂bar` is exact.** At a nonzero covector `ξ ∈ T_x*M`, the principal
 symbols `i ξ^{0,1} ∧ ·` of `∂bar` on
@@ -114,25 +138,8 @@ theorem exact_sectionClassicalPrincipalSymbol_delBarSection (x : M)
   have ha₀ : a ≠ 0 :=
     mt ((J.toEndomorphism x).typeProjection_zero_one_ofRealCLM_comp_eq_zero_iff).1 hξ
   intro u
-  -- The symbol kills `u` exactly when `ξ^{0,1} ∧ u = 0`.
-  have hu : sectionClassicalPrincipalSymbol 1 (J.delBarSection (k + 1)) x ξ u = 0 ↔
-      ContinuousAlternatingMap.pairedWedge (ContinuousLinearMap.mul ℝ ℂ)
-        (ContinuousLinearMap.mul ℝ ℂ).continuous₂ a
-        (ContinuousAlternatingMap.complexificationEquiv (M := TangentSpace I₀ x) u) = 0 := by
-    rw [← (ContinuousAlternatingMap.complexificationEquiv
-      (M := TangentSpace I₀ x)).map_eq_zero_iff]
-    constructor
-    · intro h
-      ext w
-      have hw := J.complexificationEquiv_sectionClassicalPrincipalSymbol_delBarSection_apply x ξ u
-        (w ∘ Fin.cast (Nat.add_comm (k + 1) 1))
-      rw [h, FunLike.coe_zero, Pi.zero_apply, zero_eq_mul] at hw
-      exact hw.resolve_left Complex.I_ne_zero
-    · intro h
-      ext w
-      rw [complexificationEquiv_sectionClassicalPrincipalSymbol_delBarSection_apply, ← ha, h]
-      simp
-  rw [hu, ContinuousAlternatingMap.pairedWedge_eq_zero_iff_exists_of_ne_zero ha₀]
+  rw [sectionClassicalPrincipalSymbol_delBarSection_eq_zero_iff, ← ha,
+    ContinuousAlternatingMap.pairedWedge_eq_zero_iff_exists_of_ne_zero ha₀]
   constructor
   · rintro ⟨χ, hχ⟩
     refine ⟨-Complex.I • (ContinuousAlternatingMap.complexificationEquiv
@@ -156,14 +163,11 @@ the exactness of the symbol sequence of `∂bar` in degree `0`; for the other de
 theorem injective_sectionClassicalPrincipalSymbol_delBarSection_zero (x : M)
     {ξ : TangentSpace I₀ x →L[ℝ] ℝ} (hξ : ξ ≠ 0) :
     Function.Injective (sectionClassicalPrincipalSymbol 1 (J.delBarSection 0) x ξ) := by
-  refine (injective_iff_map_eq_zero _).2 fun u hu ↦ ?_
-  rw [← (ContinuousAlternatingMap.complexificationEquiv (M := TangentSpace I₀ x)).map_eq_zero_iff,
-    ← ContinuousAlternatingMap.pairedWedge_zeroForm_eq_zero_iff_of_ne_zero
-      (mt ((J.toEndomorphism x).typeProjection_zero_one_ofRealCLM_comp_eq_zero_iff).1 hξ)]
-  ext w
-  have hw := J.complexificationEquiv_sectionClassicalPrincipalSymbol_delBarSection_apply x ξ u w
-  rw [hu, map_zero, FunLike.coe_zero, Pi.zero_apply, zero_eq_mul] at hw
-  exact hw.resolve_left Complex.I_ne_zero
+  refine (injective_iff_map_eq_zero _).2 fun u hu ↦
+    (ContinuousAlternatingMap.complexificationEquiv (M := TangentSpace I₀ x)).map_eq_zero_iff.1 ?_
+  exact (ContinuousAlternatingMap.pairedWedge_zeroForm_eq_zero_iff_of_ne_zero
+    (mt ((J.toEndomorphism x).typeProjection_zero_one_ofRealCLM_comp_eq_zero_iff).1 hξ)).1
+    ((J.sectionClassicalPrincipalSymbol_delBarSection_eq_zero_iff x ξ u).1 hu)
 
 section CompactSpace
 
@@ -187,7 +191,7 @@ theorem finiteDimensional_ker_delBarSection_quotient_range (hJ : J.nijenhuis = 0
 finite-dimensional space. No integrability is needed. -/
 theorem finiteDimensional_ker_delBarSection_zero :
     FiniteDimensional ℂ (LinearMap.ker (J.delBarSection 0)) :=
-  finiteDimensional_ker_of_injective
+  finiteDimensional_ker_of_injective_sectionClassicalPrincipalSymbol
     (J.delBarSection_mem_sectionClassicalPseudodifferentialOperators 0) one_pos
     fun x _ hξ ↦ J.injective_sectionClassicalPrincipalSymbol_delBarSection_zero x hξ
 
