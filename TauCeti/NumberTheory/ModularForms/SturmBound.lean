@@ -323,16 +323,17 @@ instance finiteDimensional_cuspForm_finiteIndex
   Module.Finite.of_injective CuspForm.toModularFormₗ CuspForm.toModularFormₗ_injective
 
 /-- **Independence over a subring of `ℂ`.** Cusp forms for `𝒢` of finite relative index in `𝒮ℒ`
-whose coefficients at `∞` lie in a subring `O` of `ℂ` and that are linearly independent over `O`
-are linearly independent over `ℂ`: the coefficients up to the Sturm bound embed them into finitely
-many copies of `O`, compatibly with the injective map `CuspForm.sturmCoeffsₗ` into finitely many
-copies of `ℂ`, and vectors with entries in `O` that are independent over `O` are independent over
-`ℂ` (`linearIndependent_algebraMap_comp_iff`). -/
+whose `q`-expansion coefficients at the width `𝒢.strictWidthInfty` all lie in a subring `O` of `ℂ`
+and that are linearly independent over `O` are linearly independent over `ℂ`. -/
 theorem CuspForm.linearIndependent_of_forall_qExpansion_coeff_mem
     {𝒢 : Subgroup (GL (Fin 2) ℝ)} [𝒢.HasDetOne] [𝒢.IsFiniteRelIndex 𝒮ℒ] {k : ℤ}
     {O : Subring ℂ} {ι : Type*} {v : ι → _root_.CuspForm 𝒢 k}
     (hv : ∀ i n, (qExpansion 𝒢.strictWidthInfty (v i)).coeff n ∈ O)
     (h : LinearIndependent O v) : LinearIndependent ℂ v := by
+  -- The coefficients up to the Sturm bound embed the forms into finitely many copies of `O`,
+  -- compatibly with the injective map `CuspForm.sturmCoeffsₗ` into finitely many copies of `ℂ`,
+  -- and vectors with entries in `O` that are independent over `O` are independent over `ℂ`
+  -- (`linearIndependent_algebraMap_comp_iff`).
   let T := _root_.CuspForm.sturmCoeffsₗ (𝒢 := 𝒢) k
   -- coordinates in `O` of the forms `v i`
   let w : ι → Fin (ModularForm.sturmBound 𝒢 k) → O := fun i j ↦ ⟨_, hv i (j.val + 1)⟩

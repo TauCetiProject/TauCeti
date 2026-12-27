@@ -38,7 +38,8 @@ theorem CuspForm.qExpansion_one_coeff_smul_Gamma1_map {N : ℕ} {k : ℤ}
 
 /-- At level `Γ₁(N)`, scaling a cusp form by an element of a subring `O` of `ℂ` scales its
 width-one coefficients. -/
+@[simp]
 theorem CuspForm.qExpansion_one_coeff_subring_smul_Gamma1_map {N : ℕ} {k : ℤ} {O : Subring ℂ}
     (c : O) (f : CuspForm ((Gamma1 N).map (mapGL ℝ)) k) (n : ℕ) :
-    (qExpansion 1 ⇑(c • f)).coeff n = c * (qExpansion 1 f).coeff n := by
-  rw [Subring.smul_def, FunLike.coe_smul, qExpansion_one_coeff_smul_Gamma1_map]
+    (qExpansion 1 (c • ⇑f)).coeff n = c * (qExpansion 1 f).coeff n := by
+  rw [Subring.smul_def, qExpansion_one_coeff_smul_Gamma1_map]

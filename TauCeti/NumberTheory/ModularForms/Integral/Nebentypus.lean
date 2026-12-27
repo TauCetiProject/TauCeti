@@ -34,9 +34,9 @@ coefficient submodule rather than conditions imposed on a lattice constructor.
   `ℂ`. So over a noetherian `O` it is a lattice in the sense of `Submodule.IsLattice`, and over a
   principal ideal ring, such as a local ring of a number field at a finite place, it is free of
   finite rank.
-* **Spanning.** If every element of `K` becomes integral after multiplication by a nonzero element
-  of `O`, then every form of character `χ` defined over `K` has a nonzero multiple in the lattice:
-  its coefficients generate a finitely generated abelian group
+* **Spanning.** If every element of `K` lands in `O` after multiplication by some nonzero element
+  of `O`, then for every form `f` of character `χ` defined over `K`, some nonzero `d ∈ O` has
+  `d • f` in the lattice: its coefficients generate a finitely generated abelian group
   (`CuspForm.fg_span_range_qExpansion_coeff`), and a common denominator of finitely many
   generators clears them all (`Submodule.FG.exists_smul_mem_of_le_saturation`). If moreover
   `O ⊆ K`, the lattice spans over `K` the forms of character `χ` defined over `K`
@@ -99,7 +99,7 @@ def charIntegral : Submodule O (CuspForm ((Gamma1 N).map (mapGL ℝ)) k) where
       add_mem (hf.2 n) (hg.2 n)⟩
   zero_mem' := ⟨zero_mem _, fun n ↦ by simp [qExpansion_zero]⟩
   smul_mem' c f hf := ⟨(cuspFormCharSpace k χ).smul_of_tower_mem c hf.1, fun n ↦ by
-    rw [_root_.CuspForm.qExpansion_one_coeff_subring_smul_Gamma1_map]
+    rw [FunLike.coe_smul, _root_.CuspForm.qExpansion_one_coeff_subring_smul_Gamma1_map]
     exact mul_mem c.property (hf.2 n)⟩
 
 variable {O k χ}
@@ -145,7 +145,7 @@ def qExpansionCharIntegralₗ : charIntegral O k χ →ₗ[O] PowerSeries O wher
     simp [ModularForm.qExpansion_add one_pos (one_mem_strictPeriods_Gamma1_map N)]
   map_smul' c f := by
     ext n
-    simpa using _root_.CuspForm.qExpansion_one_coeff_subring_smul_Gamma1_map c f.val n
+    simp
 
 /-- The coefficients of `qExpansionCharIntegralₗ O k χ f` are those of the `q`-expansion of `f`. -/
 @[simp]
@@ -216,9 +216,9 @@ section Span
 
 variable {K : IntermediateField ℚ ℂ}
 
-/-- **Bounded denominators.** If every element of `K` has a nonzero multiple in `O` by an element
-of `O`, every form of character `χ` defined over `K` has a nonzero multiple by an element of `O`
-with coefficients in `O`. -/
+/-- **Bounded denominators.** If every element of `K` lands in `O` after multiplication by some
+nonzero element of `O`, then for every form `f` of character `χ` defined over `K`, some nonzero
+`d ∈ O` has `d • f` in `charIntegral O k χ`. -/
 theorem exists_smul_mem_charIntegral [NeZero N] (hK : ∀ x ∈ K, ∃ d ∈ O, d ≠ 0 ∧ d * x ∈ O)
     {f : CuspForm ((Gamma1 N).map (mapGL ℝ)) k} (hf : f ∈ charDefinedOver K k χ) :
     ∃ d : O, d ≠ 0 ∧ d • f ∈ charIntegral O k χ := by
@@ -232,17 +232,18 @@ theorem exists_smul_mem_charIntegral [NeZero N] (hK : ∀ x ∈ K, ∃ d ∈ O, 
       obtain ⟨d, hdO, hd0, hdx⟩ :=
         hK _ (mem_definedOver_iff.mp (mem_charDefinedOver_iff.mp hf).1 n)
       exact Submodule.mem_saturation_iff.mpr ⟨⟨d, hdO⟩,
-        mem_nonZeroDivisors_of_ne_zero (by simpa using hd0), Submodule.mem_one.mpr ⟨⟨_, hdx⟩, rfl⟩⟩
+        mem_nonZeroDivisors_of_ne_zero (by simpa using hd0), Submodule.mem_one.mpr ⟨⟨_, hdx⟩, by
+          rw [Algebra.algebraMap_ofSubsemiring_apply, Subring.smul_def, smul_eq_mul]⟩⟩
   refine ⟨d, nonZeroDivisors.ne_zero hd,
     (cuspFormCharSpace k χ).smul_of_tower_mem _ (mem_charDefinedOver_iff.mp hf).2, fun n ↦ ?_⟩
   obtain ⟨y, hy⟩ := Submodule.mem_one.mp (hdO _ (Submodule.subset_span ⟨n, rfl⟩))
-  rw [_root_.CuspForm.qExpansion_one_coeff_subring_smul_Gamma1_map, ← smul_eq_mul,
-    ← Subring.smul_def, ← hy]
+  rw [FunLike.coe_smul, _root_.CuspForm.qExpansion_one_coeff_subring_smul_Gamma1_map,
+    ← smul_eq_mul, ← Subring.smul_def, ← hy, Algebra.algebraMap_ofSubsemiring_apply]
   exact y.property
 
-/-- **The `O`-structure on the forms defined over `K`.** If `O ⊆ K` and every element of `K` has a
-nonzero multiple in `O` by an element of `O`, the forms of character `χ` with coefficients in `O`
-span over `K` the forms of character `χ` defined over `K`. -/
+/-- **The `O`-structure on the forms defined over `K`.** If `O ⊆ K` and every element of `K` lands
+in `O` after multiplication by some nonzero element of `O`, the forms of character `χ` with
+coefficients in `O` span over `K` the forms of character `χ` defined over `K`. -/
 theorem span_charIntegral_eq_charDefinedOver [NeZero N] (hO : ∀ x ∈ O, x ∈ K)
     (hK : ∀ x ∈ K, ∃ d ∈ O, d ≠ 0 ∧ d * x ∈ O) :
     Submodule.span K (charIntegral O k χ : Set (CuspForm ((Gamma1 N).map (mapGL ℝ)) k)) =
@@ -251,11 +252,12 @@ theorem span_charIntegral_eq_charDefinedOver [NeZero N] (hO : ∀ x ∈ O, x ∈
     mem_charDefinedOver_of_mem_charIntegral hO hf) fun f hf ↦ ?_
   obtain ⟨d, hd0, hdf⟩ := exists_smul_mem_charIntegral hK hf
   have hd : (⟨d, hO _ d.property⟩ : K) ≠ 0 := fun h ↦
-    hd0 (Subtype.ext (congrArg (fun x : K ↦ (x : ℂ)) h :))
+    hd0 (by simpa using congrArg ((↑) : K → ℂ) h)
   exact (Submodule.smul_mem_iff _ hd).mp (Submodule.subset_span hdf)
 
-/-- If every element of `K` has a nonzero multiple in `O` by an element of `O` and `χ` takes its
-values in `K`, the forms of character `χ` with coefficients in `O` span `S_k(N, χ)` over `ℂ`. -/
+/-- If every element of `K` lands in `O` after multiplication by some nonzero element of `O` and
+`χ` takes its values in `K`, the forms of character `χ` with coefficients in `O` span `S_k(N, χ)`
+over `ℂ`. -/
 theorem span_charIntegral_eq_cuspFormCharSpace [NeZero N]
     (hK : ∀ x ∈ K, ∃ d ∈ O, d ≠ 0 ∧ d * x ∈ O) (hχ : ∀ u, (χ u : ℂ) ∈ K) :
     Submodule.span ℂ (charIntegral O k χ : Set (CuspForm ((Gamma1 N).map (mapGL ℝ)) k)) =
@@ -267,9 +269,10 @@ theorem span_charIntegral_eq_cuspFormCharSpace [NeZero N]
   have hd : (d : ℂ) ≠ 0 := by simpa using hd0
   exact (Submodule.smul_mem_iff _ hd).mp (Submodule.subset_span hdf)
 
-/-- **The rank of the `q`-integral lattice.** If every element of `K` has a nonzero multiple in `O`
-by an element of `O` and `χ` takes its values in `K`, then the rank over `O` of the forms of
-character `χ` with coefficients in `O` is the dimension of `S_k(N, χ)` over `ℂ`. -/
+/-- **The rank of the `q`-integral lattice.** If every element of `K` lands in `O` after
+multiplication by some nonzero element of `O` and `χ` takes its values in `K`, then the rank over
+`O` of the forms of character `χ` with coefficients in `O` is the dimension of `S_k(N, χ)` over
+`ℂ`. -/
 theorem finrank_charIntegral [NeZero N]
     (hK : ∀ x ∈ K, ∃ d ∈ O, d ≠ 0 ∧ d * x ∈ O) (hχ : ∀ u, (χ u : ℂ) ∈ K) :
     finrank O (charIntegral O k χ) = finrank ℂ (cuspFormCharSpace k χ) := by
