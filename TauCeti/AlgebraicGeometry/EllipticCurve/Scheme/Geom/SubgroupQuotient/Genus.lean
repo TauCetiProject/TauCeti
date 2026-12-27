@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.AlgebraicGeometry.Cohomology.Fiber.BaseChange
 public import TauCeti.AlgebraicGeometry.Cohomology.Genus
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.SubgroupQuotient.EllipticCurve
 import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.BaseChange.Basic
@@ -19,7 +20,7 @@ After base change to a field the quotient has a pointed Weierstrass atlas, hence
 public section
 
 open CategoryTheory Limits AlgebraicGeometry
-open TauCeti.AlgebraicGeometry.Scheme.Modules
+open AlgebraicGeometry.Scheme.Modules TauCeti.AlgebraicGeometry.Scheme.Modules
 
 universe u
 
@@ -50,5 +51,20 @@ theorem finrank_cohomology_one_trivial_eq_one_of_isPullback {S : Scheme.{u}}
     simpa only [Scheme.genus_def] using C.genus_eq_one
   -- By definition of toEllipticCurveGeom, C.carrier = B.carrier with the same structure map.
   exact hg
+
+/-- At every point of the base, the first cohomology of the structure sheaf on the fibre
+of a subgroup quotient has dimension one over the residue field. -/
+theorem fiberCohomologyFinrank_one_trivial_eq_one {S : Scheme.{u}}
+    {E : EllipticCurveGeom S} {I : E.carrier.IdealSheafData} (Q : E.SubgroupQuotient I) (p : S) :
+    fiberCohomologyFinrank (InvertibleSheaf.trivial Q.carrier).obj Q.structureMap 1 p = 1 := by
+  let K := S.residueField p
+  let := Q.structureMap.fiberOverSpecResidueField p
+  refine (fiberCohomologyFinrank_def (InvertibleSheaf.trivial Q.carrier).obj
+    Q.structureMap 1 p).trans ?_
+  refine (finrank_cohomology_congr K
+    (InvertibleSheaf.pullbackTrivialObjIso (Q.structureMap.fiberι p)) 1).trans ?_
+  exact Q.finrank_cohomology_one_trivial_eq_one_of_isPullback (k := K)
+    (Y := Q.structureMap.fiber p)
+    (IsPullback.of_hasPullback Q.structureMap (S.fromSpecResidueField p))
 
 end TauCeti.AlgebraicGeometry.EllipticCurveGeom.SubgroupQuotient
