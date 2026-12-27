@@ -10,6 +10,7 @@ public import Mathlib.Algebra.Homology.Linear
 public import Mathlib.Algebra.Homology.ShortComplex.HomologicalComplex
 public import Mathlib.CategoryTheory.Monoidal.Braided.Basic
 public import Mathlib.CategoryTheory.Monoidal.Linear
+public import TauCeti.Algebra.Homology.Functor.AsFunctor
 public import TauCeti.Algebra.Homology.Linear
 
 /-!
@@ -44,11 +45,11 @@ namespace HomologicalComplex
 variable {C : Type*} [Category* C] [Preadditive C] [MonoidalCategory C] [MonoidalPreadditive C]
   {ι : Type*} {c : ComplexShape ι} (P : HomologicalComplex C c)
 
-/-- The functor sending an object `N` to the complex `N ⊗ P` with terms `N ⊗ Pᵢ`. -/
+/-- The functor sending an object `N` to the complex `N ⊗ P` with terms `N ⊗ Pᵢ`. It is the complex
+of functors `- ⊗ Pᵢ`, regarded as a functor to complexes. -/
 @[expose]
-def tensorCoefficients : C ⥤ HomologicalComplex C c where
-  obj N := (((tensoringLeft C).obj N).mapHomologicalComplex c).obj P
-  map f := (NatTrans.mapHomologicalComplex ((tensoringLeft C).map f) c).app P
+def tensorCoefficients : C ⥤ HomologicalComplex C c :=
+  (((tensoringRight C).mapHomologicalComplex c).obj P).asFunctor
 
 /-- The terms of `N ⊗ P`. This is not a `simp` lemma, since it would rewrite the types of elements
 and of morphisms in the other lemmas. -/
@@ -67,7 +68,8 @@ theorem tensorCoefficients_map_f {N N' : C} (f : N ⟶ N') (i : ι) :
     (P.tensorCoefficients.map f).f i = f ▷ P.X i :=
   rfl
 
-instance additive_tensorCoefficients : P.tensorCoefficients.Additive where
+instance additive_tensorCoefficients : P.tensorCoefficients.Additive :=
+  inferInstanceAs (((tensoringRight C).mapHomologicalComplex c).obj P).asFunctor.Additive
 
 instance linear_tensorCoefficients (R : Type*) [Semiring R] [Linear R C] [MonoidalLinear R C] :
     P.tensorCoefficients.Linear R where
@@ -77,12 +79,8 @@ section Map
 variable {P} {P' P'' : HomologicalComplex C c}
 
 /-- A morphism of complexes `φ : P ⟶ P'` induces maps `N ⊗ P ⟶ N ⊗ P'`, natural in `N`. -/
-def tensorCoefficientsMap (φ : P ⟶ P') : P.tensorCoefficients ⟶ P'.tensorCoefficients where
-  app N := (((tensoringLeft C).obj N).mapHomologicalComplex c).map φ
-  naturality _ _ f :=
-    -- `P.tensorCoefficients.map f` is by definition the component at `P` of the natural
-    -- transformation induced by `(tensoringLeft C).map f`
-    ((NatTrans.mapHomologicalComplex ((tensoringLeft C).map f) c).naturality φ).symm
+def tensorCoefficientsMap (φ : P ⟶ P') : P.tensorCoefficients ⟶ P'.tensorCoefficients :=
+  complexOfFunctorsToFunctorToComplex.map (((tensoringRight C).mapHomologicalComplex c).map φ)
 
 /-- At `N`, `tensorCoefficientsMap φ` is the image of `φ` under the functor `N ⊗ -`, applied to each
 term. This is not a `simp` lemma, since the simp normal form is `tensorCoefficientsMap_app_f`. -/
@@ -97,18 +95,15 @@ theorem tensorCoefficientsMap_app_f (φ : P ⟶ P') (N : C) (i : ι) :
   (rfl)
 
 @[simp]
-theorem tensorCoefficientsMap_id : tensorCoefficientsMap (𝟙 P) = 𝟙 P.tensorCoefficients := by
-  ext N i
-  simp [tensorCoefficients_obj_X]
+theorem tensorCoefficientsMap_id : tensorCoefficientsMap (𝟙 P) = 𝟙 P.tensorCoefficients :=
+  -- `tensorCoefficientsMap` is by definition the action of this composite functor on morphisms
+  ((tensoringRight C).mapHomologicalComplex c ⋙ complexOfFunctorsToFunctorToComplex).map_id P
 
 @[simp, reassoc]
 theorem tensorCoefficientsMap_comp (φ : P ⟶ P') (ψ : P' ⟶ P'') :
-    tensorCoefficientsMap (φ ≫ ψ) = tensorCoefficientsMap φ ≫ tensorCoefficientsMap ψ := by
-  ext N i
-  rw [NatTrans.comp_app, comp_f, tensorCoefficientsMap_app_f, tensorCoefficientsMap_app_f,
-    tensorCoefficientsMap_app_f, comp_f]
-  -- the term of `N ⊗ P` in degree `i` is `N ⊗ P.X i` by definition (`tensorCoefficients_obj_X`)
-  exact whiskerLeft_comp ..
+    tensorCoefficientsMap (φ ≫ ψ) = tensorCoefficientsMap φ ≫ tensorCoefficientsMap ψ :=
+  -- `tensorCoefficientsMap` is by definition the action of this composite functor on morphisms
+  ((tensoringRight C).mapHomologicalComplex c ⋙ complexOfFunctorsToFunctorToComplex).map_comp φ ψ
 
 end Map
 

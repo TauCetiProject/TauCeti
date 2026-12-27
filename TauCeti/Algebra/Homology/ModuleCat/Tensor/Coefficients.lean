@@ -15,7 +15,6 @@ public import Mathlib.RingTheory.QuotSMulTop
 public import TauCeti.Algebra.Category.ModuleCat.Monoidal.ChangeOfRings
 public import TauCeti.Algebra.Homology.Monoidal.Homology.Coefficients.Basic
 public import TauCeti.Algebra.Homology.Monoidal.Tensor.Coefficients
-import Mathlib.Algebra.Homology.HomologicalComplexAbelian
 import Mathlib.Algebra.Homology.HomologySequence
 import Mathlib.CategoryTheory.Monoidal.Closed.Braided
 import Mathlib.RingTheory.Flat.CategoryTheory
@@ -93,11 +92,12 @@ variable {A : Type u} [CommRing A] {ι : Type*} {c : ComplexShape ι}
 sequence of complexes. -/
 theorem shortExact_map_tensorCoefficients (hP : ∀ i, Module.Flat A (P.X i))
     {S : ShortComplex (ModuleCat.{u} A)} (hS : S.ShortExact) :
-    (S.map P.tensorCoefficients).ShortExact := by
-  refine shortExact_of_degreewise_shortExact _ fun i ↦ ?_
-  have := hP i
-  -- evaluating the functor `N ↦ N ⊗ P` in degree `i` gives `tensorRight (P.X i)`, by definition
-  exact hS.map_of_exact (tensorRight (P.X i))
+    (S.map P.tensorCoefficients).ShortExact :=
+  -- `P.tensorCoefficients` is by definition `asFunctor` of the complex of functors with terms
+  -- `tensorRight (P.X i)`, which are exact
+  shortExact_map_asFunctor (((tensoringRight _).mapHomologicalComplex c).obj P) hS
+    (fun i ↦ have := hP i; inferInstanceAs (tensorRight (P.X i)).PreservesMonomorphisms)
+    fun i ↦ inferInstanceAs (PreservesColimit _ (tensorRight (P.X i)))
 
 /-- **Change of rings.** For a homomorphism `f : A → S` of commutative rings and an `S`-module `N`,
 the complex `N ⊗_S (S ⊗_A P)`, restricted to `A`, is `N ⊗_A P`. -/
