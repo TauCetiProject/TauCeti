@@ -10,7 +10,7 @@ public import TauCeti.Analysis.PDE.HeatKernel.Planar
 public import TauCeti.Probability.StochasticHeatEquation.WickOrdered.Duhamel
 -- For the instance that Lebesgue measure on `ℝ × ℝ` is a Haar measure, hence right invariant.
 import Mathlib.Analysis.SpecialFunctions.PolarCoord
-import TauCeti.Analysis.SpecialFunctions.Beta.LIntegral
+import TauCeti.Analysis.SpecialFunctions.Integrals.Sqrt.Quadratic
 import TauCeti.Probability.Distributions.Gaussian.Basic
 import TauCeti.Probability.Distributions.Gaussian.ChapmanKolmogorov
 
@@ -75,6 +75,13 @@ open WickOrdered
 private theorem lintegral_Ioc_ne_top_of_le_one {f : ℝ → ℝ≥0∞} {T : ℝ} (hf : ∀ t, f t ≤ 1) :
     ∫⁻ t in Ioc 0 T, f t ≠ ∞ :=
   ((lintegral_mono hf).trans_lt (by simp)).ne
+
+/-- The arcsine weight `(s (t - s))^(-1/2)` is integrable over `(0, t)`. -/
+private theorem lintegral_Ioo_inv_sqrt_ne_top {t : ℝ} (ht : 0 < t) :
+    ∫⁻ s in Ioo 0 t, ENNReal.ofReal (√(s * (t - s)))⁻¹ ≠ ∞ := by
+  have h := (intervalIntegrable_iff_integrableOn_Ioo_of_le ht.le).1
+    (intervalIntegrable_one_div_sqrt_mul_sub_mul_sub (a := 0) (b := t))
+  simpa only [sub_zero, one_div] using h.lintegral_lt_top.ne
 
 /-! ### The planar equation -/
 
@@ -166,11 +173,9 @@ theorem memLp_two_duhamelIntegral_kernelFlow_planarHeatKernel (α : ℝ) (ς : M
       rw [mul_mul_mul_comm, ENNReal.mul_rpow_of_nonneg _ _ (by norm_num), ← sq (a s),
         ← ENNReal.rpow_natCast, ← ENNReal.rpow_mul]
       norm_num
-    have harc := lintegral_Ioo_inv_sqrt_sub_mul_sub hz
-    simp only [sub_zero] at harc
     simp only [h]
-    rw [lintegral_const_mul' _ _ (by finiteness), harc]
-    finiteness
+    rw [lintegral_const_mul' _ _ (by finiteness)]
+    exact ENNReal.mul_ne_top (by finiteness) (lintegral_Ioo_inv_sqrt_ne_top hz)
 
 /-- **The planar equation without noise.** For `β = 0` the heat flow of a finite initial measure
 solves the planar equation. For `α ≤ 0` this flow is `0`. -/
@@ -254,10 +259,8 @@ theorem memLp_two_duhamelIntegrand_kernelFlow_gaussianPDFReal (ς : Measure ℝ)
       simpa only [one_mul] using
         Probability.lintegral_eNorm_gaussianPDFReal_sub_mul_gaussianPDFReal_sub_sq_le
           one_pos s z.2 z.1 w) ?_
-  have harc := lintegral_Ioo_inv_sqrt_sub_mul_sub hz
-  simp only [sub_zero] at harc
-  rw [lintegral_const_mul' _ _ (by finiteness), harc]
-  finiteness
+  rw [lintegral_const_mul' _ _ (by finiteness)]
+  exact ENNReal.mul_ne_top (by finiteness) (lintegral_Ioo_inv_sqrt_ne_top hz)
 
 /-- **The one-dimensional equation without noise.** For `β = 0` the heat flow of a finite initial
 measure solves the one-dimensional equation. -/

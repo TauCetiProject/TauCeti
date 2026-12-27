@@ -42,7 +42,6 @@ of the heat semigroup in the composition formula for Riesz kernels.
   a lower integral.
 * `TauCeti.lintegral_Ioo_sub_rpow_mul_sub_rpow`: Euler's beta integral on an interval, as a lower
   integral.
-* `TauCeti.lintegral_Ioo_inv_sqrt_sub_mul_sub`: the arcsine weight has integral `π`.
 * `TauCeti.lintegral_rpow_mul_rpow_mul_add`: the beta convolution of two powers.
 -/
 
@@ -111,21 +110,6 @@ theorem lintegral_Ioo_sub_rpow_mul_sub_rpow {a b : ℝ} (ha : 0 < a) (hb : 0 < b
   · filter_upwards [ae_restrict_mem measurableSet_Ioo] with s hs
     exact mul_nonneg (Real.rpow_nonneg (sub_pos.2 hs.1).le _)
       (Real.rpow_nonneg (sub_pos.2 hs.2).le _)
-
-/-- The arcsine weight `s ↦ ((s - c) (w - s))^(-1/2)` has integral `π` over the interval `(c, w)`,
-whatever its length. -/
-theorem lintegral_Ioo_inv_sqrt_sub_mul_sub {c w : ℝ} (hcw : c < w) :
-    ∫⁻ s in Ioo c w, ENNReal.ofReal (√((s - c) * (w - s)))⁻¹ = ENNReal.ofReal Real.pi := by
-  have h := lintegral_Ioo_sub_rpow_mul_sub_rpow (a := 1 / 2) (b := 1 / 2) (by norm_num)
-    (by norm_num) hcw
-  rw [beta_one_half_one_half, add_halves, sub_self, Real.rpow_zero, mul_one] at h
-  rw [← h]
-  refine setLIntegral_congr_fun measurableSet_Ioo fun s hs ↦ ?_
-  have hc : 0 ≤ s - c := (sub_pos.2 hs.1).le
-  have hw : 0 ≤ w - s := (sub_pos.2 hs.2).le
-  rw [← ENNReal.ofReal_mul (Real.rpow_nonneg hc _), ← Real.mul_rpow hc hw, Real.sqrt_eq_rpow,
-    ← Real.rpow_neg (mul_nonneg hc hw)]
-  norm_num
 
 /-- **The beta convolution of two powers**, as a lower integral: for `0 < a`, `0 < b` and a
 measurable `g : ℝ → ℝ≥0∞`,
