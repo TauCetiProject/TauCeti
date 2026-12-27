@@ -51,6 +51,8 @@ so the characteristic functions of the shell sums converge to
 
 * `TauCeti.Probability.measure_smallJumpShell_lt_top`: `ν (S_n) < ∞` when
   `∫_{|r| ≤ 1} r² dν < ∞`.
+* `TauCeti.Probability.compensatedShellSum_eq_integral_indicator_sub`: `M^n_t` is the compensated
+  integral of the marks in the shell `S_n` of the points with times in `(0, t]`.
 * `TauCeti.Probability.memLp_two_indicator_snd_Ioc_prod`: the marks in a set `B` of the points with
   times in `(0, t]` are square integrable against `Leb ⊗ ν` when `∫_B r² dν < ∞`.
 * `TauCeti.Probability.tendsto_eLpNorm_indicator_snd_Ioc_prod_smallJumpShell_sub`: the marks in the
@@ -234,6 +236,32 @@ theorem integrableOn_snd_Ioc_prod_smallJumpShell (hn : ν (smallJumpShell n) < �
     (ae_of_all _ fun p hp ↦ ?_)
   simpa only [Real.norm_eq_abs] using hp.2.2
 
+omit [MeasurableSpace Ω] in
+/-- The shell sum is the integral of the marks over `(0, t] × S_n` against `N`, compensated by
+the integral against the intensity `Leb ⊗ ν`. -/
+theorem compensatedShellSum_eq_sub_setIntegral (n : ℕ) (t : ℝ≥0) (ω : Ω) :
+    compensatedShellSum N ν n t ω = ∫ p in Ioc 0 t ×ˢ smallJumpShell n, p.2 ∂N ω -
+      ∫ p in Ioc 0 t ×ˢ smallJumpShell n, p.2 ∂(nnvolume.prod ν) := by
+  rw [compensatedShellSum_def, Measure.setIntegral_nnvolume_prod_Ioc_fun_snd ν (fun r ↦ r),
+    tsub_zero, smul_eq_mul]
+
+omit [MeasurableSpace Ω] in
+/-- The shell sum is the compensated integral of the mark, restricted to `(0, t] × S_n` and extended
+by `0`. -/
+theorem compensatedShellSum_eq_integral_indicator_sub (n : ℕ) (t : ℝ≥0) (ω : Ω) :
+    compensatedShellSum N ν n t ω = ∫ p, (Ioc 0 t ×ˢ smallJumpShell n).indicator Prod.snd p ∂N ω -
+      ∫ p, (Ioc 0 t ×ˢ smallJumpShell n).indicator Prod.snd p ∂(nnvolume.prod ν) := by
+  have hA := measurableSet_Ioc.prod (measurableSet_smallJumpShell n) (s := Ioc 0 t)
+  rw [compensatedShellSum_eq_sub_setIntegral, integral_indicator hA, integral_indicator hA]
+
+/-- The mark, restricted to `(0, t] × S_n` and extended by `0`, is integrable against `Leb ⊗ ν` when
+`ν (S_n) < ∞`. -/
+theorem integrable_indicator_snd_Ioc_prod_smallJumpShell (hn : ν (smallJumpShell n) < ∞)
+    (t : ℝ≥0) :
+    Integrable ((Ioc 0 t ×ˢ smallJumpShell n).indicator Prod.snd) (nnvolume.prod ν) :=
+  (integrable_indicator_iff (measurableSet_Ioc.prod (measurableSet_smallJumpShell n))).2
+    (integrableOn_snd_Ioc_prod_smallJumpShell hn t)
+
 /-- The mark, restricted to `(0, t] × B` and extended by `0`, is square integrable against `Leb ⊗ ν`
 when `∫_B r² dν < ∞`. This applies to every measurable `B ⊆ {|r| ≤ 1}` when
 `∫_{|r| ≤ 1} r² dν < ∞`. -/
@@ -246,6 +274,14 @@ theorem memLp_two_indicator_snd_Ioc_prod {B : Set ℝ} (hB : MeasurableSet B)
   rw [memLp_indicator_iff_restrict (measurableSet_Ioc.prod hB).nullMeasurableSet,
     ← Measure.prod_restrict]
   exact hsq.comp_snd _
+
+/-- The mark, restricted to `(0, t] × S_n` and extended by `0`, is square integrable against
+`Leb ⊗ ν` when `∫_{|r| ≤ 1} r² dν < ∞`. -/
+theorem memLp_two_indicator_snd_Ioc_prod_smallJumpShell
+    (hν : ∫⁻ r in {r : ℝ | |r| ≤ 1}, ENNReal.ofReal (r ^ 2) ∂ν < ∞) (n : ℕ) (t : ℝ≥0) :
+    MemLp ((Ioc 0 t ×ˢ smallJumpShell n).indicator Prod.snd) 2 (nnvolume.prod ν) :=
+  memLp_two_indicator_snd_Ioc_prod (measurableSet_smallJumpShell n)
+    ((lintegral_mono_set (smallJumpShell_subset n)).trans_lt hν) t
 
 /-- The marks in the shell `S_n` of the points with times in `(0, t]` converge, as `n → ∞`, to the
 marks of size at most `1`, in `L²(Leb ⊗ ν)`, when `∫_{|r| ≤ 1} r² dν < ∞`. -/

@@ -11,8 +11,7 @@ public import TauCeti.Probability.LevyProcesses.ShellSum
 public import TauCeti.Probability.RandomMeasure.Filtration
 import TauCeti.Probability.LevyProcesses.LargeJumpSum
 import TauCeti.Probability.Martingale.MaximalInequality.TwoParameter
-import TauCeti.Probability.PointProcess.Poisson.Covariance
-import TauCeti.Probability.PointProcess.Poisson.Intensity
+import TauCeti.Probability.PointProcess.Poisson.CompensatedLimit
 import TauCeti.Probability.PointProcess.Poisson.Martingale
 import TauCeti.Topology.Order.Cadlag.UniformLimit
 import TauCeti.Topology.UniformSpace.LocallyUniformConvergence.Order
@@ -71,15 +70,6 @@ variable {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} {N : Ω → Measure 
 
 /-! ### The martingale properties -/
 
-omit [MeasurableSpace Ω] in
-/-- The shell sum is the integral of the marks over `(0, t] × S_n` against `N`, compensated by
-the integral against the intensity `Leb ⊗ ν`. -/
-theorem compensatedShellSum_eq_sub_setIntegral (n : ℕ) (t : ℝ≥0) (ω : Ω) :
-    compensatedShellSum N ν n t ω = ∫ p in Ioc 0 t ×ˢ smallJumpShell n, p.2 ∂N ω -
-      ∫ p in Ioc 0 t ×ˢ smallJumpShell n, p.2 ∂(nnvolume.prod ν) := by
-  rw [compensatedShellSum_def, Measure.setIntegral_nnvolume_prod_Ioc_fun_snd ν (fun r ↦ r),
-    tsub_zero, smul_eq_mul]
-
 /-- The shell sums `M^{n i}_{t i}` form a martingale when the windows `(0, t i] × S_{n i}` are cut
 out of one measurable set `D` by an increasing family of measurable sets `B i`. -/
 private theorem IsPoissonRandomMeasure.martingale_compensatedShellSum_of_inter_eq {ι : Type*}
@@ -136,33 +126,20 @@ private theorem IsPoissonRandomMeasure.eLpNorm_compensatedShellSum_sub_le
     eLpNorm (compensatedShellSum N ν n t - compensatedShellSum N ν m t) 2 P ≤
       eLpNorm ((Ioc 0 t ×ˢ smallJumpShell m).indicator Prod.snd -
         (Ioc 0 t ×ˢ {r : ℝ | |r| ≤ 1}).indicator Prod.snd) 2 (nnvolume.prod ν) := by
-  have hA (k : ℕ) : MeasurableSet (Ioc 0 t ×ˢ smallJumpShell k) :=
-    measurableSet_Ioc.prod (measurableSet_smallJumpShell k)
-  set g : ℕ → ℝ≥0 × ℝ → ℝ := fun k ↦ (Ioc 0 t ×ˢ smallJumpShell k).indicator Prod.snd with hg
-  have hg₁ (k : ℕ) : Integrable (g k) (nnvolume.prod ν) :=
-    (integrable_indicator_iff (hA k)).2
-      (integrableOn_snd_Ioc_prod_smallJumpShell (measure_smallJumpShell_lt_top hν k) t)
-  have hg₂ (k : ℕ) : MemLp (g k) 2 (nnvolume.prod ν) :=
-    memLp_two_indicator_snd_Ioc_prod (measurableSet_smallJumpShell k)
-      ((lintegral_mono_set (smallJumpShell_subset k)).trans_lt hν) t
-  -- The difference of the shell sums is the compensated integral of `g n - g m`.
-  have hsub : compensatedShellSum N ν n t - compensatedShellSum N ν m t =ᵐ[P]
-      fun ω ↦ ∫ p, (g n - g m) p ∂N ω - ∫ p, (g n - g m) p ∂(nnvolume.prod ν) := by
-    filter_upwards [hN.ae_integrable (hg₁ n), hN.ae_integrable (hg₁ m)] with ω hn hm
-    rw [integral_sub' hn hm, integral_sub' (hg₁ n) (hg₁ m), Pi.sub_apply,
-      compensatedShellSum_eq_sub_setIntegral, compensatedShellSum_eq_sub_setIntegral]
-    simp only [hg, integral_indicator (hA _)]
-    ring
-  rw [eLpNorm_congr_ae hsub,
-    hN.eLpNorm_two_integral_sub_integral ((hg₁ n).sub (hg₁ m)) ((hg₂ n).sub (hg₂ m))]
+  rw [funext (compensatedShellSum_eq_integral_indicator_sub n t),
+    funext (compensatedShellSum_eq_integral_indicator_sub m t)]
+  have hg₁ (k : ℕ) := integrable_indicator_snd_Ioc_prod_smallJumpShell
+    (measure_smallJumpShell_lt_top hν k) t
+  have hg₂ (k : ℕ) := memLp_two_indicator_snd_Ioc_prod_smallJumpShell hν k t
+  rw [hN.eLpNorm_two_integral_sub_integral_sub (hg₁ n) (hg₁ m) ((hg₂ n).sub (hg₂ m))]
   refine eLpNorm_mono ((hg₂ n).sub (hg₂ m)).aestronglyMeasurable fun p ↦ ?_
   have hmn' : Ioc 0 t ×ˢ smallJumpShell m ⊆ Ioc 0 t ×ˢ smallJumpShell n :=
     prod_mono subset_rfl (monotone_smallJumpShell hmn)
   have hsub' (k : ℕ) : Ioc 0 t ×ˢ smallJumpShell k ⊆ Ioc 0 t ×ˢ {r : ℝ | |r| ≤ 1} :=
     prod_mono subset_rfl (smallJumpShell_subset k)
   by_cases hm : p ∈ Ioc 0 t ×ˢ smallJumpShell m
-  · simp [hg, indicator_of_mem hm, indicator_of_mem (hmn' hm), indicator_of_mem (hsub' m hm)]
-  · simp only [hg, Pi.sub_apply, indicator_of_notMem hm, sub_zero, zero_sub, norm_neg]
+  · simp [indicator_of_mem hm, indicator_of_mem (hmn' hm), indicator_of_mem (hsub' m hm)]
+  · simp only [Pi.sub_apply, indicator_of_notMem hm, sub_zero, zero_sub, norm_neg]
     exact norm_indicator_le_of_subset (hsub' n) _ _
 
 /-- **The shell sums at a fixed time are Cauchy in `L²`.** For a Poisson random measure `N` of

@@ -31,9 +31,9 @@ need not be absolutely summable.
 * `TauCeti.Probability.IsPoissonRandomMeasure.eLpNorm_two_integral_sub_integral_sub`: the `L²(P)`
   distance between the compensated integrals of `f` and `g` is the `L²(Λ)` distance between `f` and
   `g`.
-* `TauCeti.Probability.IsPoissonRandomMeasure.tendsto_eLpNorm_integral_sub_integral_sub`: if `g n`
-  converges to `f` in `L²(Λ)` and the compensated integrals of `g n` converge almost surely, then
-  they converge in `L²(P)`.
+* `TauCeti.Probability.IsPoissonRandomMeasure.tendsto_eLpNorm_integral_sub_integral_sub`: if `g i`
+  converges to `f` in `L²(Λ)` and the compensated integrals of `g i` converge almost surely, along
+  a countably generated filter, then they converge in `L²(P)`.
 * `TauCeti.Probability.IsPoissonRandomMeasure.integral_eq_zero_of_tendsto_eLpNorm` and
   `TauCeti.Probability.IsPoissonRandomMeasure.integral_mul_eq_of_tendsto_eLpNorm`: the limits `Y`
   and `Y'` in `L²(P)` of the compensated integrals along `g i → f` and `g' i → f'` in `L²(Λ)` have
@@ -73,29 +73,36 @@ theorem IsPoissonRandomMeasure.eLpNorm_two_integral_sub_integral_sub
   rw [integral_sub' hfω hgω, integral_sub' hf hg, Pi.sub_apply]
   ring
 
-/-- **Almost sure limits of compensated Poisson integrals are limits in `L²`.** Let `g n` be
-eventually integrable against the intensity `Λ` of a Poisson random measure `N`, and let `g n - f`
-tend to `0` in `L²(Λ)`. If `∫ g n dN - ∫ g n dΛ` converges to `Y` almost surely, then it converges
-to `Y` in `L²(P)`. Neither `f` nor the `g n` need to be square integrable. -/
+/-- **Almost sure limits of compensated Poisson integrals are limits in `L²`.** Let `g i` be
+eventually integrable against the intensity `Λ` of a Poisson random measure `N`, and let `g i - f`
+tend to `0` in `L²(Λ)`, along a countably generated filter. If `∫ g i dN - ∫ g i dΛ` converges to
+`Y` almost surely, then it converges to `Y` in `L²(P)`. Neither `f` nor the `g i` need to be square
+integrable. The filter can be `atTop` on `ℕ`, or `𝓝[>] 0` on `ℝ` for a cutoff `ε ↓ 0`. -/
 theorem IsPoissonRandomMeasure.tendsto_eLpNorm_integral_sub_integral_sub
-    (h : IsPoissonRandomMeasure P N Λ) {g : ℕ → X → ℝ} {f : X → ℝ} {Y : Ω → ℝ}
-    (hg : ∀ᶠ n in atTop, Integrable (g n) Λ)
-    (hgf : Tendsto (fun n ↦ eLpNorm (g n - f) 2 Λ) atTop (𝓝 0))
-    (hY : ∀ᵐ ω ∂P, Tendsto (fun n ↦ ∫ x, g n x ∂N ω - ∫ x, g n x ∂Λ) atTop (𝓝 (Y ω))) :
-    Tendsto (fun n ↦ eLpNorm ((fun ω ↦ ∫ x, g n x ∂N ω - ∫ x, g n x ∂Λ) - Y) 2 P) atTop
-      (𝓝 0) := by
+    {ι : Type*} {l : Filter ι} [l.IsCountablyGenerated]
+    (h : IsPoissonRandomMeasure P N Λ) {g : ι → X → ℝ} {f : X → ℝ} {Y : Ω → ℝ}
+    (hg : ∀ᶠ i in l, Integrable (g i) Λ)
+    (hgf : Tendsto (fun i ↦ eLpNorm (g i - f) 2 Λ) l (𝓝 0))
+    (hY : ∀ᵐ ω ∂P, Tendsto (fun i ↦ ∫ x, g i x ∂N ω - ∫ x, g i x ∂Λ) l (𝓝 (Y ω))) :
+    Tendsto (fun i ↦ eLpNorm ((fun ω ↦ ∫ x, g i x ∂N ω - ∫ x, g i x ∂Λ) - Y) 2 P) l (𝓝 0) := by
   have := h.isProbabilityMeasure
+  -- It suffices to consider the functions `g (u n)` along a sequence `u` tending to `l`.
+  refine tendsto_of_seq_tendsto fun u hu ↦ ?_
+  replace hg := hu.eventually hg
+  replace hgf := hgf.comp hu
+  replace hY := hY.mono fun ω hω ↦ hω.comp hu
+  simp only [Function.comp_def] at hgf hY ⊢
   obtain ⟨k, hk⟩ := eventually_atTop.1 (hg.and (hgf.eventually (gt_mem_nhds ENNReal.zero_lt_top)))
   -- Discard the first `k` functions, so that all the others are integrable and at finite distance
   -- from `f`, hence from each other.
   rw [← tendsto_add_atTop_iff_nat k] at hgf ⊢
   replace hY := hY.mono fun ω hω ↦ (tendsto_add_atTop_iff_nat k).2 hω
   replace hk (n : ℕ) := hk (n + k) (Nat.le_add_left k n)
-  have hgg (n m : ℕ) : MemLp (g (n + k) - g (m + k)) 2 Λ := by
+  have hgg (n m : ℕ) : MemLp (g (u (n + k)) - g (u (m + k))) 2 Λ := by
     simpa only [sub_sub_sub_cancel_right] using
       ((memLp_iff_eLpNorm_of_ne_zero two_ne_zero).2 (hk n).2).sub
         ((memLp_iff_eLpNorm_of_ne_zero two_ne_zero).2 (hk m).2)
-  set C : ℕ → Ω → ℝ := fun n ω ↦ ∫ x, g (n + k) x ∂N ω - ∫ x, g (n + k) x ∂Λ
+  set C : ℕ → Ω → ℝ := fun n ω ↦ ∫ x, g (u (n + k)) x ∂N ω - ∫ x, g (u (n + k)) x ∂Λ
   have hC (n : ℕ) : AEStronglyMeasurable (C n) P :=
     ((h.integrable_integral (hk n).1).sub (integrable_const _)).aestronglyMeasurable
   -- Fatou's lemma in `m` bounds the distance to the limit by the distance in `L²(Λ)`.
@@ -105,7 +112,7 @@ theorem IsPoissonRandomMeasure.tendsto_eLpNorm_integral_sub_integral_sub
     (fun m ↦ (hC n).sub (hC m)) _ ((hC n).sub (aestronglyMeasurable_of_tendsto_ae atTop hC hY))
     (hY.mono fun ω hω ↦ tendsto_const_nhds.sub hω)).trans_eq ?_
   simp_rw [C, fun m ↦ h.eLpNorm_two_integral_sub_integral_sub (hk n).1 (hk m).1 (hgg n m),
-    eLpNorm_sub_comm (g (n + k))]
+    eLpNorm_sub_comm (g (u (n + k)))]
   exact (tendsto_eLpNorm_sub_of_tendsto_eLpNorm_sub
     (by simpa only [eLpNorm_sub_comm f] using hgf)).liminf_eq
 
