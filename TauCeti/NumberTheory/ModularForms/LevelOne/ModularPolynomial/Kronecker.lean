@@ -7,12 +7,10 @@ module
 
 public import TauCeti.NumberTheory.ModularForms.LevelOne.ModularPolynomial.Basic
 import Mathlib.Algebra.Algebra.ZMod
+import TauCeti.Algebra.Polynomial.Bivariate.Evaluation
 import TauCeti.Algebra.Polynomial.Bivariate.PowerGraphs
-import TauCeti.NumberTheory.ModularForms.QExpansion.PolynomialRelation
-import TauCeti.NumberTheory.ModularForms.QExpansion.Scale
+import TauCeti.NumberTheory.ModularForms.LevelOne.ModularPolynomial.Tate
 import TauCeti.RingTheory.LaurentSeries.Transcendence
-import TauCeti.RingTheory.LaurentSeries.Ramified
-import TauCeti.RingTheory.HahnSeries.Map
 
 /-!
 # Kronecker's congruence for the prime-level modular polynomial
@@ -47,16 +45,6 @@ open scoped MatrixGroups Polynomial.Bivariate
 namespace TauCeti.ModularForm
 open TauCeti.UpperHalfPlane
 
-private theorem qExpansion_zero_of_modular_relation (n : ℕ+) (P : ℂ[X][Y])
-    (h : ∀ τ, aevalAeval (j τ) (j (scaleGL (n : ℕ) • τ)) P = 0) :
-    aevalAeval (laurentQExpansion 1 j)
-      (LaurentSeries.expand ℂ n (laurentQExpansion 1 j)) P = 0 := by
-  have h1 := aevalAeval_laurentQExpansion_eq_zero_of_forall meromorphicAt_cuspFunction_j
-    (meromorphicAt_cuspFunction_scaleGL_of_mul_eq periodic_j_comp_ofComplex
-      meromorphicAt_cuspFunction_j rfl) P h
-  rwa [laurentQExpansion_scaleGL_of_mul_eq one_pos periodic_j_comp_ofComplex
-    meromorphicAt_cuspFunction_j rfl] at h1
-
 /-- Reducing the integral Laurent identity at a prime turns rescaling of the parameter
 into Frobenius. Its simple pole makes the reduced series transcendental. -/
 private theorem polynomial_graph_eq_zero {p : ℕ} [hp : Fact p.Prime] (P : ℤ[X][Y])
@@ -64,38 +52,13 @@ private theorem polynomial_graph_eq_zero {p : ℕ} [hp : Fact p.Prime] (P : ℤ[
     aevalAeval (X : (ZMod p)[X]) (X ^ p)
       (P.map (mapRingHom (Int.castRingHom (ZMod p)))) = 0 := by
   let n : ℕ+ := ⟨p, hp.out.pos⟩
-  obtain ⟨J, hJ⟩ := laurentQExpansion_j_mem_map_rangeS (Int.castRingHom ℂ)
-  have map_eval (R : Type) [CommRing R] : let φ := HahnSeries.mapRingHom (Int.castRingHom R)
-      φ (aevalAeval J (LaurentSeries.expand ℤ n J) P) =
-        aevalAeval (φ J) (LaurentSeries.expand R n (φ J)) P := by
-    simpa only [mapRingHom_id, map_id, LaurentSeries.mapRingHom_expand] using
-      Polynomial.map_aevalAeval_eq_aevalAeval_map (φ := RingHom.id ℤ)
-        (HahnSeries.mapRingHom (Int.castRingHom R)) (Subsingleton.elim _ _) J
-        (LaurentSeries.expand ℤ n J) P
-  let r := HahnSeries.mapRingHom (Γ := ℤ) (Int.castRingHom (ZMod p))
-  have hr : aevalAeval J (LaurentSeries.expand ℤ n J) P = 0 := by
-    apply HahnSeries.mapRingHom_injective (Γ := ℤ) (f := Int.castRingHom ℂ) Int.cast_injective
-    rw [map_zero, map_eval ℂ, hJ]
-    have hC (τ : ℍ) : aevalAeval (j τ) (j (scaleGL (n : ℕ) • τ))
-        (P.map (mapRingHom (algebraMap ℤ ℂ))) = 0 := by
-      rw [Polynomial.aevalAeval_map_of_comp_eq (Subsingleton.elim _ _)]
-      exact h τ
-    simpa only [Polynomial.aevalAeval_map_of_comp_eq (Subsingleton.elim _ _)] using
-      qExpansion_zero_of_modular_relation n _ hC
-  have hcoeff : J.coeff (-1) = 1 := by
-    apply Int.cast_injective (α := ℂ)
-    simpa [← laurentQExpansion_j_coeff_neg_one] using
-      congrArg (fun L : LaurentSeries ℂ ↦ L.coeff (-1)) hJ
-  have horder : (r J).orderTop < 0 :=
-    lt_of_le_of_lt (HahnSeries.orderTop_le_of_coeff_ne_zero (g := (-1 : ℤ)) (by
-      simp [r, HahnSeries.coeff_mapRingHom, hcoeff]))
-      (WithTop.coe_lt_coe.mpr (by decide : (-1 : ℤ) < 0))
-  apply (transcendental_iff.mp (LaurentSeries.transcendental_of_orderTop_lt_zero horder))
+  have hn : (n : ℕ) = Fintype.card (ZMod p) := by simp [n]
+  apply transcendental_iff.mp (LaurentSeries.transcendental_of_order_ne_zero
+    (J := (tateCurveLaurent (ZMod p)).j) (by simp))
   rw [← Polynomial.aevalAeval_algHom_apply, aeval_X, map_pow, aeval_X,
     Polynomial.aevalAeval_map_of_comp_eq (Subsingleton.elim _ _)]
-  have hn : (n : ℕ) = Fintype.card (ZMod p) := by simp [n]
-  simpa only [hr, map_zero, FiniteField.LaurentSeries.expand_card n hn, ZMod.card] using
-    (map_eval (ZMod p)).symm
+  simpa only [FiniteField.LaurentSeries.expand_card n hn, ZMod.card] using
+    aevalAeval_tateCurveLaurent_j_eq_zero_of_forall (ZMod p) n h
 
 /-- **Kronecker's congruence** for the prime-level cyclic modular polynomial:
 its reduction is the product of the Frobenius graph and its transpose. -/

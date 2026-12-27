@@ -40,15 +40,15 @@ theorem dualCotangentMap_parabolicLimitToLevi_eq_zero_iff
         (cotangentLinearEquiv x) ∈ unipotentLieIdeal (B := R) l := by
   rw [← (cotangentLinearEquiv (R := R) (B := R) (A :=
     H ⧸ (leviDefiningHopfIdeal l).toIdeal)).map_eq_zero_iff,
-    cotangentLinearEquiv_dualCotangentMap, ← derivationCompLieHom_apply, ← LieHom.mem_ker,
-    ← LieIdeal.mem_toLieSubalgebra,
-    ← CommHopfAlgCat.lieSubalgebra_kernelHopfIdeal,
-    kernelHopfIdeal_parabolicLimitToLeviCoordinateMap, CommHopfAlgCat.hom_mkQuotient,
+    cotangentLinearEquiv_dualCotangentMap,
+    CommHopfAlgCat.derivationComp_eq_zero_iff_vanishes_kernelHopfIdeal,
+    ← HopfIdeal.mem_lieSubalgebra_iff]
+  rw [kernelHopfIdeal_parabolicLimitToLeviCoordinateMap, CommHopfAlgCat.hom_mkQuotient,
     mem_unipotentLieIdeal, ← HopfIdeal.quotientLieEquiv_symm_mem_lieSubalgebra_map_iff,
     LieEquiv.symm_apply_apply]
 
 /-- The kernel on cotangent duals identifies linearly with the unipotent Lie ideal. -/
-@[expose] noncomputable def parabolicLimitKerEquivUnipotentLieIdeal :
+noncomputable def parabolicLimitKerEquivUnipotentLieIdeal :
     LinearMap.ker (dualCotangentMap (parabolicLimitToLeviCoordinateMap l).hom) ≃ₗ[R]
       unipotentLieIdeal (B := R) l := by
   let e := (cotangentLinearEquiv (B := R)).trans
@@ -66,8 +66,10 @@ theorem coe_parabolicLimitKerEquivUnipotentLieIdeal_apply
     (x : LinearMap.ker (dualCotangentMap (parabolicLimitToLeviCoordinateMap l).hom)) :
     (l.parabolicLimitKerEquivUnipotentLieIdeal x).val =
       HopfIdeal.quotientLieEquiv (parabolicDefiningHopfIdeal l)
-        (cotangentLinearEquiv x.val) :=
-  rfl
+        (cotangentLinearEquiv x.val) := by
+  unfold parabolicLimitKerEquivUnipotentLieIdeal
+  rw [LinearEquiv.ofSubmodules_apply, LinearEquiv.trans_apply]
+  exact (rfl)
 
 /-- The inverse first factors a derivation through the parabolic coordinate ring,
 then reads it as a functional on the cotangent space. -/
@@ -76,7 +78,9 @@ theorem coe_parabolicLimitKerEquivUnipotentLieIdeal_symm_apply
     (x : unipotentLieIdeal (B := R) l) :
     (l.parabolicLimitKerEquivUnipotentLieIdeal.symm x).val =
       (cotangentLinearEquiv (B := R)).symm
-        ((HopfIdeal.quotientLieEquiv (parabolicDefiningHopfIdeal l)).symm x.val) :=
-  rfl
+        ((HopfIdeal.quotientLieEquiv (parabolicDefiningHopfIdeal l)).symm x.val) := by
+  unfold parabolicLimitKerEquivUnipotentLieIdeal
+  rw [LinearEquiv.ofSubmodules_symm_apply, LinearEquiv.symm_trans_apply]
+  exact (rfl)
 
 end BialgHom
