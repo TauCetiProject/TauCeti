@@ -31,15 +31,15 @@ comparison statements carry over, and the count does not depend on how the point
 (`TauCeti.pointConfigurationCount_map_equiv`) or on how the candidates are
 (`TauCeti.pointConfigurations_image_equiv`, `TauCeti.pointConfigurationCount_image_equiv`). If
 compatible candidates carry disjoint sets of points, the components of a point configuration
-partition the points (`TauCeti.sum_card_eq_card_of_mem_pointConfigurations`). With at least one point, the count in
-class zero vanishes (`TauCeti.pointConfigurationCount_zero`), and with infinitely many points the
-count vanishes in every class (`TauCeti.pointConfigurationCount_eq_zero_of_infinite`). With
-finitely many points and finitely many configurations, inclusion–exclusion over the sets of points
-writes the count through the points as an alternating sum of counts without points, over the
-candidates avoiding each set of points (`TauCeti.pointConfigurationCount_eq_sum_neg_one_pow`). As
-for the count without points, the count vanishes in a class `A` that is not good, `A · S < -1` for
-an exceptional sphere `S` counted only with multiplicity one
-(`TauCeti.pointConfigurationCount_eq_zero_of_apply_lt_neg_one`).
+partition the points (`TauCeti.sum_card_eq_card_of_mem_pointConfigurations`). With at least one
+point, the count in class zero vanishes (`TauCeti.pointConfigurationCount_zero`), and with
+infinitely many points the count vanishes in every class
+(`TauCeti.pointConfigurationCount_eq_zero_of_infinite`). With finitely many points and finitely many
+configurations, inclusion–exclusion over the sets of points writes the count through the points as
+an alternating sum of counts without points, over the candidates avoiding each set of points
+(`TauCeti.pointConfigurationCount_eq_sum_neg_one_pow`). As for the count without points, the count
+vanishes in a class `A` that is not good, `A · S < -1` for an exceptional sphere `S` counted only
+with multiplicity one (`TauCeti.pointConfigurationCount_eq_zero_of_apply_lt_neg_one`).
 
 The geometry of curves through generic points supplies three numerical facts about the classes
 of the candidates in the intersection form `B` on integral homology, with canonical class `κ` and
