@@ -133,7 +133,7 @@ theorem denseRange_synthesis (a : ι → Lp 𝕜 p μ) :
 /-- A closed property of elements of the coefficient space holds everywhere if it holds
 at zero and on elementary tensors and is preserved by addition. -/
 @[elab_as_elim]
-theorem induction {a : ι → Lp 𝕜 p μ} {motive : firstChaos a E → Prop} (f : firstChaos a E)
+theorem induction_on {a : ι → Lp 𝕜 p μ} {motive : firstChaos a E → Prop} (f : firstChaos a E)
     (zero : motive 0) (add : ∀ f g, motive f → motive g → motive (f + g))
     (term : ∀ i x, motive (chaosTerm a i x)) (closed : IsClosed {g | motive g}) :
     motive f := by

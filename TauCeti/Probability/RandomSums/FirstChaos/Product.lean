@@ -79,12 +79,12 @@ private theorem range_uncurry :
   apply le_antisymm
   · rintro _ ⟨f, rfl⟩
     rw [LinearIsometry.coe_toLinearMap]
-    induction f using firstChaos.induction with
+    induction f using firstChaos.induction_on with
     | zero => rw [map_zero]; exact W.zero_mem
     | add f g hf hg => rw [map_add]; exact W.add_mem hf hg
     | closed => exact hW.preimage (uncurry E a b hp).continuous
     | term i g =>
-      induction g using firstChaos.induction with
+      induction g using firstChaos.induction_on with
       | zero => rw [map_zero, map_zero]; exact W.zero_mem
       | add f g hf hg => rw [map_add, map_add]; exact W.add_mem hf hg
       | closed =>
