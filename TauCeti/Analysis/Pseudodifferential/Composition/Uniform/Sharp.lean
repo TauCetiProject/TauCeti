@@ -310,7 +310,8 @@ private theorem exists_bound_uniformCompCoeff (P : ∀ {m' : ℝ}, Symbol n W U 
     (ha : P a) (hb : b.IsUniform) (α β : List (Fin n)) :
     ∃ C, 0 ≤ C ∧ ∀ x ∈ K, ∀ ξ, ‖mixedDeriv α β (uniformCompCoeff a b) x ξ‖ ≤
       C * (1 + ‖ξ‖ ^ 2) ^ ((m' + m - β.length) / 2) := by
-  obtain ⟨C, hC0, hC⟩ := exists_norm_mixedDeriv_le_of_leibniz (ι := Unit) 0 P hPspatial hPfrequency
+  obtain ⟨C, hC0, hC⟩ := exists_norm_mixedDeriv_le_of_leibniz (ι := Unit) 0 (fun a ↦ P (a ()))
+    (fun ha j ↦ hPspatial ha j) (fun ha j ↦ hPfrequency ha j)
     (fun b ↦ (b ()).IsUniform) (fun hb j ↦ hb.spatialDeriv j) (fun hb j ↦ hb.frequencyDeriv j)
     (fun a b _ _ ↦ uniformCompCoeff a (b ()))
     (fun _ _ hb _ ↦ contDiff_uniformCompCoeff hb)
@@ -319,7 +320,7 @@ private theorem exists_bound_uniformCompCoeff (P : ∀ {m' : ℝ}, Symbol n W U 
     (fun _ ha _ hb ↦ by
       obtain ⟨C, hC0, hC⟩ := hb.exists_norm_uniformCompCoeff_le (hP ha)
       exact ⟨C, hC0, fun _ x hx ξ ↦ by simpa only [sub_zero] using hC x hx ξ⟩)
-    a ha (b := fun _ ↦ b) hb α β
+    (fun _ ↦ a) ha (b := fun _ ↦ b) hb α β
   exact ⟨C, hC0, fun x hx ξ ↦ by simpa only [sub_zero] using hC () x hx ξ⟩
 
 end Integrand
