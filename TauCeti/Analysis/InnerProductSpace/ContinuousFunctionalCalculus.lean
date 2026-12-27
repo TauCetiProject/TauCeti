@@ -74,6 +74,10 @@ so it intertwines the two calculi (`ContinuousLinearMap.restrictScalars_cfc`).
   Hilbert space over `RCLike 𝕜`, as a `⋆`-algebra homomorphism over `ℝ`.
 * `IsSelfAdjoint.cfc_apply_of_apply_eq_smul`: if `a x = μ x` for a self-adjoint operator `a`, then
   `cfc f a` multiplies `x` by `f μ`, for `f` continuous on the spectrum of `a`.
+* `ContinuousLinearMap.cfc_apply_congr_of_mem`: on a finite-dimensional subspace invariant under
+  a self-adjoint operator `T`, `cfc f T` depends only on the values of `f` at the eigenvalues of
+  `T` with eigenvectors in the subspace, since the subspace has an orthonormal basis of
+  eigenvectors.
 * `ContinuousLinearMap.restrictScalars_cfc`: realification commutes with the continuous functional
   calculus.
 * `ContinuousLinearMap.IsPositive.adjoint_comp_cfc_sqrt`: `(C^{1/2})† C^{1/2} = C` for a positive
@@ -320,6 +324,33 @@ theorem _root_.IsSelfAdjoint.cfc_apply_of_apply_eq_smul {a : E →L[𝕜] E} (ha
     (by rwa [spectrum_restrictScalars])
   rw [← h] at hreal
   exact hreal.trans (RCLike.real_smul_eq_coe_smul (K := 𝕜) (f μ) x)
+
+/-- **The functional calculus on a finite-dimensional invariant subspace.** Let `K` be a
+finite-dimensional subspace invariant under an operator `T` on a Hilbert space. If two real
+functions, continuous on the spectrum of `T`, agree at every eigenvalue of `T` with an eigenvector
+in `K`, then `cfc f T` and `cfc g T` agree on `K`. This is only of interest for self-adjoint `T`;
+otherwise both sides are `0`. -/
+theorem cfc_apply_congr_of_mem {T : E →L[𝕜] E} {K : Submodule 𝕜 E} [FiniteDimensional 𝕜 K]
+    (hK : ∀ x ∈ K, T x ∈ K) {f g : ℝ → ℝ}
+    (hfg : ∀ μ : ℝ, ∀ x ∈ K, x ≠ 0 → T x = (μ : 𝕜) • x → f μ = g μ)
+    (hf : ContinuousOn f (spectrum ℝ T) := by cfc_cont_tac)
+    (hg : ContinuousOn g (spectrum ℝ T) := by cfc_cont_tac) {x : E} (hx : x ∈ K) :
+    cfc f T x = cfc g T x := by
+  by_cases hT : ¬IsSelfAdjoint T
+  · rw [cfc_apply_of_not_predicate T hT, cfc_apply_of_not_predicate T hT]
+  rw [not_not] at hT
+  -- Expand `x` in an orthonormal basis of `K` of eigenvectors of the restriction of `T`.
+  have hs : ((T : E →ₗ[𝕜] E).restrict hK).IsSymmetric := hT.isSymmetric.restrict_invariant hK
+  set b := hs.eigenvectorBasis rfl
+  have hb (i) : T (b i : E) = ((hs.eigenvalues rfl i : ℝ) : 𝕜) • (b i : E) :=
+    congrArg Subtype.val (hs.apply_eigenvectorBasis rfl i)
+  have hx' : x = ∑ i, inner 𝕜 (b i : E) x • (b i : E) := by
+    simpa using (congrArg Subtype.val (b.sum_repr' ⟨x, hx⟩)).symm
+  rw [hx', map_sum, map_sum]
+  refine Finset.sum_congr rfl fun i _ ↦ ?_
+  rw [map_smul, map_smul, hT.cfc_apply_of_apply_eq_smul f (hb i) hf,
+    hT.cfc_apply_of_apply_eq_smul g (hb i) hg,
+    hfg _ _ (b i).property (fun h ↦ b.orthonormal.ne_zero i (Subtype.ext h)) (hb i)]
 
 -- The bounded operators on a Hilbert space over `RCLike 𝕜` form a star-ordered ring for the
 -- Loewner order: the positive operators are exactly the sums of operators `S† S`. Mathlib proves
