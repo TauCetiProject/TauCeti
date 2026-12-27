@@ -185,13 +185,9 @@ theorem explicitH2MuEquivZMod_kummerCoeffPow {m : ℕ} (hm : IsUnit (m : F)) (hn
   rw [toRatAddCircle_explicitH2MuEquivZMod, h2MuToBr_galRepOfModuleH2Equiv_eq_explicitCoeff2,
     explicitCoeff2_kummerCoeffInclHom_kummerCoeffPow, map_nsmul, map_nsmul,
     ← h2MuToBr_galRepOfModuleH2Equiv_eq_explicitCoeff2, ← toRatAddCircle_explicitH2MuEquivZMod F hn]
-  obtain ⟨k, hk⟩ := ZMod.intCast_surjective (explicitH2MuEquivZMod F hn x)
-  have hm' : (m : ℚ) ≠ 0 := Nat.cast_ne_zero.2 hm0.out
-  have hn' : (n : ℚ) ≠ 0 := Nat.cast_ne_zero.2 hn0.out
-  rw [← hk, map_intCast (ZMod.castHom h (ZMod m)), ZMod.toRatAddCircle_intCast,
-    ZMod.toRatAddCircle_intCast, ← AddCircle.coe_nsmul, nsmul_eq_mul, Nat.cast_div h hm']
-  congr 1
-  field_simp
+  obtain ⟨k, hk⟩ := ZMod.natCast_zmod_surjective (explicitH2MuEquivZMod F hn x)
+  rw [← hk, map_natCast (ZMod.castHom h (ZMod m)), ZMod.nsmul_toRatAddCircle, ← Nat.cast_mul,
+    ZMod.toRatAddCircle_natCast_div_mul m h]
 
 /-! ### Coefficients identified with roots of unity -/
 

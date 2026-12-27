@@ -274,9 +274,6 @@ theorem levelNorm_transition {j : Index F} (h : i ≤ j)
 theorem exists_zsmul_levelNorm_eq
     (f : Level i →+[AbsoluteGaloisGroup F] KummerCoeff F i.exponent) :
     ∃ k : ℤ, ∀ x, f x = k • levelNorm i hi x := by
-  have hc : IsAddCyclic (KummerCoeff F i.exponent) :=
-    isAddCyclic_of_surjective _
-      (kummerCoeffAddEquivZMod i.natCast_exponent_ne_zero.isUnit).symm.surjective
   obtain ⟨k, hk⟩ := AddMonoidHom.map_addCyclic
     ((f : Level i →+ KummerCoeff F i.exponent).comp (Level.single i 1))
   have key : (f : Level i →+ KummerCoeff F i.exponent) =
