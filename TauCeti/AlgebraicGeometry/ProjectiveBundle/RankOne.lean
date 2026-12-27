@@ -38,7 +38,7 @@ The convention is that of quotients: `P(L) = Proj_S (Sym L)` parametrizes invert
 * `pullbackTensorZPowIsoTwistingSheaf`: `π^* (L^{⊗ n}) ≅ 𝒪(n)` for every `n ∈ ℤ`; in degree one
   its inverse sends the section `e / 1` of `𝒪(1)` to the pullback of `e`
   (`pullbackTensorZPowIsoTwistingSheaf_one_inv_app_relativeProjToTwistingSheaf`).
-* `pullbackTensorZPowIsoTwistingSheaf_natCast_hom_app_pullbackSections`: for every `n ∈ ℕ`,
+* `pullbackTensorZPowIsoTwistingSheaf_natCast_hom_hom_app_pullbackSections`: for every `n ∈ ℕ`,
   `π^* (L^{⊗ n}) ≅ 𝒪(n)` sends the pullback of a section `t` of `L^{⊗ n}` to the section `s / 1`
   of `𝒪(n)`, where `s` is the image of `t` under the multiplication `L^{⊗ n} ⟶ Symⁿ L`; as
   morphisms of sheaves this is `tensorPowToGradedSymmetricAlgebra_comp_relativeProjToTwistingSheaf`,
@@ -423,7 +423,7 @@ projective bundle `π : P(L) ⟶ S` of a line bundle, the isomorphism sends the 
 `t` of `L^{⊗ n}` over `U` to the section `s / 1` of `𝒪(n)`
 (`CategoryTheory.CommMon.relativeProjToTwistingSheaf`) attached to the image `s` of `t` under the
 multiplication `L^{⊗ n} ⟶ Symⁿ L` (`tensorPowToGradedSymmetricAlgebra`). -/
-theorem pullbackTensorZPowIsoTwistingSheaf_natCast_hom_app_pullbackSections (n : ℕ)
+theorem pullbackTensorZPowIsoTwistingSheaf_natCast_hom_hom_app_pullbackSections (n : ℕ)
     (U : S.Opens) (t : Γ(TauCeti.tensorPow L.obj n, U)) :
     (pullbackTensorZPowIsoTwistingSheaf L n).hom.hom.app (π ⁻¹ᵁ U)
         (Scheme.Hom.pullbackSections π _ U ((L.objTensorPowIso n).hom.hom.app U t)) =
@@ -443,7 +443,7 @@ theorem pullbackTensorZPowIsoTwistingSheaf_natCast_inv_app_relativeProjToTwistin
       (((symAlg S L.obj).relativeProjToTwistingSheaf (j := n) rfl).app U
         ((tensorPowToGradedSymmetricAlgebra ⟨L.obj, inferInstance⟩ n).app U t)) =
       Scheme.Hom.pullbackSections π _ U ((L.objTensorPowIso n).hom.hom.app U t) := by
-  rw [← pullbackTensorZPowIsoTwistingSheaf_natCast_hom_app_pullbackSections]
+  rw [← pullbackTensorZPowIsoTwistingSheaf_natCast_hom_hom_app_pullbackSections]
   simp only [Iso.trans_hom, Functor.mapIso_hom, Iso.symm_hom, ObjectProperty.ι_map, eqToIso.hom]
   rw [Scheme.Modules.Hom.comp_app, ConcreteCategory.comp_apply]
   refine (congrArg _ (((ObjectProperty.ι _).mapIso
