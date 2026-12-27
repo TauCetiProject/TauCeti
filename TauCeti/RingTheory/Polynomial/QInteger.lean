@@ -31,7 +31,8 @@ every ring. For `m = 1` there are no such `p`, whereas `Φ_1 = X - 1`.
 * `TauCeti.qInteger_X_eq_cyclotomic`: `[p]_X = Φ_p`.
 * `TauCeti.qInteger_one_add_X_eq_cyclotomic_comp_X_add_one`: `[p]_{1 + X} = Φ_p(X + 1)`.
 * `TauCeti.qInteger_X_pow_eq_prod_cyclotomic`: `[n/d]_{X ^ d} = ∏ Φ_k`, over `k ∣ n` with `k ∤ d`.
-* `TauCeti.span_image_qInteger_X_pow_primeFactors`: `([p]_{X ^ (m / p)} : p ∣ m prime) = (Φ_m)`.
+* `TauCeti.span_image_qInteger_X_pow_primeFactors_eq_span_cyclotomic`:
+  `([p]_{X ^ (m / p)} : p ∣ m prime) = (Φ_m)`.
 * `TauCeti.eval₂_cyclotomic_eq_zero_of_qInteger_pow_eq_zero`: `Φ_m(b) = 0` if `m > 1` and
   `[p]_{b ^ (m / p)} = 0` for every prime `p` dividing `m`.
 * `TauCeti.isDistinguishedAt_qInteger_one_add_X`: `[p]_{1 + X}` is distinguished at every ideal
@@ -89,7 +90,7 @@ theorem qInteger_root_cyclotomic_pow_eq_zero {R : Type*} [CommRing R] {d k n : �
 
 /-- For `m > 1`, the `q`-integers `[p]_{X ^ (m / p)}` of the prime divisors `p` of `m` generate the
 ideal `(Φ_m)` of `ℤ[X]`. -/
-private theorem span_image_qInteger_X_pow_primeFactors_int {m : ℕ} (hm : 1 < m) :
+private theorem span_image_qInteger_X_pow_primeFactors_eq_span_cyclotomic_int {m : ℕ} (hm : 1 < m) :
     Ideal.span ((fun p ↦ QCrys.qInteger (X ^ (m / p) : ℤ[X]) p) '' m.primeFactors) =
       Ideal.span {cyclotomic m ℤ} := by
   have hm0 : m ≠ 0 := by lia
@@ -141,7 +142,8 @@ private theorem span_image_qInteger_X_pow_primeFactors_int {m : ℕ} (hm : 1 < m
 
 /-- For `m > 1`, the `q`-integers `[p]_{X ^ (m / p)}` of the prime divisors `p` of `m` generate the
 ideal `(Φ_m)` of `R[X]`, over every ring `R`. -/
-theorem span_image_qInteger_X_pow_primeFactors {R : Type*} [Ring R] {m : ℕ} (hm : 1 < m) :
+theorem span_image_qInteger_X_pow_primeFactors_eq_span_cyclotomic {R : Type*} [Ring R] {m : ℕ}
+    (hm : 1 < m) :
     Ideal.span ((fun p ↦ QCrys.qInteger (X ^ (m / p) : R[X]) p) '' m.primeFactors) =
       Ideal.span {cyclotomic m R} := by
   have hmap (p : ℕ) : (QCrys.qInteger (X ^ (m / p) : ℤ[X]) p).map (Int.castRingHom R) =
@@ -149,7 +151,7 @@ theorem span_image_qInteger_X_pow_primeFactors {R : Type*} [Ring R] {m : ℕ} (h
     rw [← coe_mapRingHom, QCrys.map_qInteger, map_pow, coe_mapRingHom, map_X]
   simpa [Ideal.map_span, Set.image_image, hmap] using
     congrArg (Ideal.map (mapRingHom (Int.castRingHom R)))
-      (span_image_qInteger_X_pow_primeFactors_int hm)
+      (span_image_qInteger_X_pow_primeFactors_eq_span_cyclotomic_int hm)
 
 /-- Let `m > 1`, let `f : R → B` be a homomorphism of rings and let `b ∈ B` satisfy
 `[p]_{b ^ (m / p)} = 0` for every prime `p` dividing `m`. Then `Φ_m(b) = 0`. -/
@@ -161,7 +163,7 @@ theorem eval₂_cyclotomic_eq_zero_of_qInteger_pow_eq_zero {R B : Type*} [Ring R
   suffices hle : Ideal.span {cyclotomic m ℤ} ≤
       RingHom.ker (aeval b : ℤ[X] →ₐ[ℤ] B).toRingHom by
     simpa [aeval_def, eval₂_eq_eval_map] using hle (Ideal.mem_span_singleton_self _)
-  rw [← span_image_qInteger_X_pow_primeFactors hm, Ideal.span_le]
+  rw [← span_image_qInteger_X_pow_primeFactors_eq_span_cyclotomic hm, Ideal.span_le]
   rintro _ ⟨p, hp, rfl⟩
   simp [QCrys.map_qInteger, h p hp]
 

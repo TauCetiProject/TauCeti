@@ -19,8 +19,8 @@ into two primes, namely `(p, q)` and `(q, p)`, and at most one with a prime `p` 
 Also, the smallest prime factor of any `1 < n ≤ N`
 is a prime in `[1, N]`. The prime factors of the least common multiple of two nonzero natural
 numbers are exactly those of its two inputs, so for any predicate at most the two filtered counts
-add up. The elements of a divisibility chain of proper divisors of `m > 1` all divide `m / l` for one
-prime factor `l` of `m`.
+add up. The elements of a divisibility chain of proper divisors of `m > 1` all divide `m / l` for
+one prime factor `l` of `m`.
 
 ## Main results
 

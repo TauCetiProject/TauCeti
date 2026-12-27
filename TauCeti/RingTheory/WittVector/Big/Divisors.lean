@@ -245,12 +245,13 @@ theorem divisorsGhostComponent_divisorsFrobenius (he : e ∈ divisors d) (hd : d
     (Nat.div_mul_div (mem_divisors.1 hd).1 (mem_divisors.1 he).1)
 
 /-- `w_{m/d}(V_{m/c}(x)) = (m / c) w_{c/d}(x)` for `d ∣ c ∣ m`. -/
-theorem divisorsGhostComponent_divisorsVerschiebung (hc : c ∈ divisors m) (h : d ∈ divisors c)
-    (x : BigWittVector (divisors c) R) :
-    divisorsGhostComponent (mem_divisors_trans h hc) (divisorsVerschiebung hc x) =
-      (m / c : ℕ) * divisorsGhostComponent h x := by
-  rw [← divisorsGhostComponent_divisorsFrobenius h hc, divisorsFrobenius_divisorsVerschiebung,
-    map_mul, map_natCast]
+@[simp]
+theorem divisorsGhostComponent_divisorsVerschiebung (hc : c ∈ divisors m) (hd : d ∈ divisors m)
+    (h : d ∣ c) (x : BigWittVector (divisors c) R) :
+    divisorsGhostComponent hd (divisorsVerschiebung hc x) =
+      (m / c : ℕ) * divisorsGhostComponent (mem_divisors.2 ⟨h, ne_zero_of_mem hc⟩) x := by
+  rw [← divisorsGhostComponent_divisorsFrobenius (mem_divisors.2 ⟨h, ne_zero_of_mem hc⟩) hc,
+    divisorsFrobenius_divisorsVerschiebung, map_mul, map_natCast]
 
 /-- `w_{m/d}(V_{m/c}(x)) = 0` for divisors `c` and `d` of `m` with `d ∤ c`. -/
 @[simp]

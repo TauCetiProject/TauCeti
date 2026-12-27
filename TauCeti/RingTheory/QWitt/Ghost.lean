@@ -94,17 +94,16 @@ private theorem qInteger_root_mul_divisorsVerschiebung (hd : d ∈ divisors m)
   have hec := (mem_divisors.1 he).1
   by_cases hde : d ∣ e
   · -- Both sides are `(m / e) w_{c/d}(x)`, as `ζ ^ e = 1`.
-    have hde' : d ∈ divisors e := mem_divisors.2 ⟨hde, ne_zero_of_mem he⟩
+    rw [BigWittVector.divisorsGhostComponent_divisorsVerschiebung hc hd (hde.trans hec),
+      BigWittVector.divisorsGhostComponent_divisorsVerschiebung _ hd hde,
+      BigWittVector.divisorsGhostComponent_divisorsFrobenius]
     obtain ⟨k, rfl⟩ := hde
     rw [root_adjoinRoot_cyclotomic_pow_mul_eq_one, qInteger_one_left,
-      BigWittVector.divisorsGhostComponent_divisorsVerschiebung hc (mem_divisors_trans hde' he),
-      BigWittVector.divisorsGhostComponent_divisorsVerschiebung _ hde',
-      BigWittVector.divisorsGhostComponent_divisorsFrobenius,
       ← Nat.div_mul_div (mem_divisors.1 hc).1 hec]
     simp only [map_mul, map_natCast, Nat.cast_mul]
     ring
-  · -- The right side vanishes. On the left `[c/e]_{ζ ^ e} = 0` if `d ∣ c`, and `w_{m/d} V_{m/c} = 0`
-    -- otherwise.
+  · -- The right side vanishes. On the left `[c/e]_{ζ ^ e} = 0` if `d ∣ c`, and otherwise
+    -- `w_{m/d} V_{m/c} = 0`.
     by_cases hdc : d ∣ c
     · simp [hde, qInteger_root_cyclotomic_pow_eq_zero hec hdc hde]
     · simp [hde, hdc]
@@ -140,9 +139,13 @@ theorem ghost_frobenius (he : e ∈ divisors d) (hd : d ∈ divisors m) (x : QWi
   | add x y hx hy => simp only [map_add, hx, hy]
 
 /-- `gh_{m/d} V_{m/c} = (m / c) gh_{c/d}` for `d ∣ c ∣ m`. -/
-theorem ghost_verschiebung (hc : c ∈ divisors m) (hd : d ∈ divisors c) (x : QWittVector c R) :
-    ghost (mem_divisors_trans hd hc) (verschiebung hc x) = (m / c : ℕ) * ghost hd x := by
-  rw [← ghost_frobenius hd hc, frobenius_verschiebung, map_mul, map_natCast]
+@[simp]
+theorem ghost_verschiebung (hc : c ∈ divisors m) (hd : d ∈ divisors m) (h : d ∣ c)
+    (x : QWittVector c R) :
+    ghost hd (verschiebung hc x) =
+      (m / c : ℕ) * ghost (mem_divisors.2 ⟨h, ne_zero_of_mem hc⟩) x := by
+  rw [← ghost_frobenius (mem_divisors.2 ⟨h, ne_zero_of_mem hc⟩) hc, frobenius_verschiebung,
+    map_mul, map_natCast]
 
 /-- `gh_{m/d} V_{m/c} = 0` if `d` does not divide `c`. -/
 @[simp]
@@ -345,9 +348,9 @@ theorem eq_zero_of_forall_ghost_eq_zero (hR : ∀ p ∈ m.primeFactors, IsSMulRe
           (pos_of_mem (div_mem_divisors hd)).ne').2
             fun p hp ↦ hR p (Nat.primeFactors_mono (Nat.div_dvd_of_dvd hdvd) hm hp)
         simpa using (cyclotomic.monic d R).isRegular_adjoinRoot_of
-          (isLeftRegular_iff_isRegular.1 h)
+          (isLeftRegular_iff_isRegular.1 (isLeftRegular_iff.2 h))
       have hy₀ : ghost hdd y = 0 := hreg.left <| by
-        simpa [hgz, ghost_verschiebung hd hdd] using hx d hd
+        simpa [hgz, ghost_verschiebung hd hd dvd_rfl] using hx d hd
       exact add_mem (verschiebung_mem_iSup_lt hd hdd hy₀) hz
     · refine (iSup_le fun e ↦ iSup₂_le fun he hed ↦ ?_ : J (d + 1) ≤ J d) ih
       exact le_iSup_of_le e (le_iSup₂_of_le he

@@ -121,7 +121,7 @@ theorem verschiebung_one_ne_zero :
 theorem ghost_verschiebung_one_eq_zero {d : ℕ} (hd : d ∈ divisors 2) :
     ghost hd (verschiebung one_mem_divisors_two (1 : QWittVector 1 (ZMod 2))) = 0 := by
   obtain rfl | rfl := (Nat.dvd_prime Nat.prime_two).1 (mem_divisors.1 hd).1
-  · rw [ghost_verschiebung one_mem_divisors_two (mem_divisors_self one_ne_zero), map_one, mul_one,
+  · rw [ghost_verschiebung one_mem_divisors_two hd dvd_rfl, map_one, mul_one,
       ← map_natCast (AdjoinRoot.of _)]
     simp [CharTwo.two_eq_zero]
   · exact ghost_verschiebung_of_not_dvd _ _ (by decide) _
