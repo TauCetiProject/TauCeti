@@ -23,17 +23,19 @@ action of this element multiplies such a coefficient by the value of `exp (c (ρ
 For `L = log f` with `f` of constant coefficient one, this is the ray-series formula
 `exp (log f ∂_c) (z^p) = z^p f(z^n) ^ (c (ρ p))`, with the power `f ^ a = exp (a log f)` of
 `PowerSeries.powOf`. For an integral normal `m`, whose character is its integer cast, the exponent
-`m (ρ p)` is an integer and the power is taken in the group of units of power series. These are the
-wall-crossing automorphisms of walls labelled in the tropical vertex group.
+`m (ρ p)` is an integer and the power is taken in the group of units of power series.
 
 ## Main definitions
 
+* `TauCeti.TropicalVertex.rayCharacter`: the character `c` in the degrees of the ray of `n`.
 * `TauCeti.TropicalVertex.rayField`: the truncation of `L(z^n) ∂_c` to degrees at most `k • n`.
 * `TauCeti.TropicalVertex.rayElement`: the exponential of `L(z^n) ∂_c` in the tropical vertex
   group.
 
 ## Main results
 
+* `TauCeti.TropicalVertex.rayField_def`: the truncated field as a sum of fields
+  `(coeff (j + 1) L) z^{(j + 1) n} ∂_c`.
 * `TauCeti.TropicalVertex.action_rayField_of_mem_gradeBy`: the truncated field multiplies a
   coefficient of degree `p` by `c (ρ p)` times the truncation of `L(z^n)`.
 * `TauCeti.TropicalVertex.completedAction_rayElement_toCompletion`: the completed action multiplies
@@ -65,12 +67,15 @@ variable {R Γ Λ : Type*} [CommRing R] [AddCommMonoid Γ] [AddCommMonoid Λ]
 variable (d : PositiveDegrees Γ) (ρ : Γ →+ Λ) {n : Γ} (hn : n ∈ d.monoid) (hn0 : n ≠ 0)
   (c : Λ →+ R) (hc : c (ρ n) = 0)
 
-/-- The tangent character `c` in the degree `(j + 1) • n` of the ray of `n`. -/
-private def rayCharacter (j : ℕ) : characters d ρ R ((j + 1) • n) :=
+/-- The tangent character `c`, which vanishes on `ρ n`, as a character in the degree `(j + 1) • n`
+of the ray of `n`. -/
+def rayCharacter (j : ℕ) : characters d ρ R ((j + 1) • n) :=
   ⟨c, (mem_characters_of_mem d ρ (d.monoid.nsmul_mem hn _)
     (d.nsmul_ne_zero hn hn0 j.succ_pos)).mpr (by rw [map_nsmul, map_nsmul, hc, smul_zero])⟩
 
-private theorem coe_rayCharacter (j : ℕ) :
+/-- The character underlying `rayCharacter` is `c`. -/
+@[simp]
+theorem coe_rayCharacter (j : ℕ) :
     (rayCharacter d ρ hn hn0 c hc j : Λ →+ R) = c := (rfl)
 
 /-- The truncation `∑_{1 ≤ j ≤ k} (coeff j L) z^{j n} ∂_c` of the field `L(z^n) ∂_c`. The constant
@@ -78,6 +83,13 @@ coefficient of `L` is discarded. -/
 def rayField (k : ℕ) (L : R⟦X⟧) : tropicalVertexLieAlgebra R d ρ :=
   ∑ j ∈ Finset.range k,
     PowerSeries.coeff (j + 1) L • single d ρ ((j + 1) • n) (rayCharacter d ρ hn hn0 c hc j)
+
+/-- The truncated ray field is the sum of the fields `(coeff (j + 1) L) z^{(j + 1) n} ∂_c` with
+`j < k`. -/
+theorem rayField_def (k : ℕ) (L : R⟦X⟧) :
+    rayField d ρ hn hn0 c hc k L = ∑ j ∈ Finset.range k,
+      PowerSeries.coeff (j + 1) L • single d ρ ((j + 1) • n) (rayCharacter d ρ hn hn0 c hc j) :=
+  (rfl)
 
 section Action
 
@@ -88,8 +100,8 @@ private theorem action_rayField_of_mem_gradeBy_aux (k : ℕ) (L : R⟦X⟧) {p :
     action d ρ Q hQ (rayField d ρ hn hn0 c hc k L) a =
       c (ρ p) • ((∑ j ∈ Finset.range k, PowerSeries.coeff (j + 1) L •
         AddMonoidAlgebra.single (⟨n, hQ hn⟩ : Q) (1 : R) ^ (j + 1)) * a) := by
-  rw [rayField, map_sum, ← Derivation.coeFn_coe, Derivation.coe_sum_linearMap, LinearMap.sum_apply,
-    Finset.sum_mul, Finset.smul_sum]
+  rw [rayField_def, map_sum, ← Derivation.coeFn_coe, Derivation.coe_sum_linearMap,
+    LinearMap.sum_apply, Finset.sum_mul, Finset.smul_sum]
   refine Finset.sum_congr rfl fun j _ ↦ ?_
   rw [Derivation.coeFn_coe, map_smul, smul_apply,
     action_single_apply_of_mem_gradeBy d ρ Q hQ (hQ (d.monoid.nsmul_mem hn _)) _ ha, single_pow,
@@ -124,8 +136,8 @@ local notation "ℒ" => fun m : Γ ↦ Submodule.restrictScalars ℚ (grading (R
 
 private theorem rayField_sub_mem_degreeIdeal {k l : ℕ} (h : k ≤ l) (L : R⟦X⟧) :
     rayField d ρ hn hn0 c hc l L - rayField d ρ hn hn0 c hc k L ∈ d.degreeIdeal ℒ k := by
-  rw [← LieSubmodule.mem_toSubmodule, PositiveDegrees.degreeIdeal_toSubmodule, rayField, rayField,
-    ← Finset.sum_range_add_sum_Ico _ h, add_sub_cancel_left]
+  rw [← LieSubmodule.mem_toSubmodule, PositiveDegrees.degreeIdeal_toSubmodule, rayField_def,
+    rayField_def, ← Finset.sum_range_add_sum_Ico _ h, add_sub_cancel_left]
   refine Submodule.sum_mem _ fun j hj ↦ d.le_degreeSubmodule _ (n := (j + 1) • n) ?_ ?_
   · exact (Int.ofNat_lt.mpr (Nat.lt_succ_of_le (Finset.mem_Ico.mp hj).1)).trans_le
       (d.le_degree_nsmul hn hn0 (j + 1))

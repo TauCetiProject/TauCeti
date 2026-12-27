@@ -72,32 +72,6 @@ section Exp
 
 variable [CommRing A] [Algebra R A] [Module ℚ A]
 
-/-- On an eigenvector `a` with eigenvalue `c` in the kernel of `D`, exponentiating a derivation
-scaled by an invariant nilpotent coefficient `x` multiplies by `exp (c * x)`. -/
-theorem exp_smul_toLinearMap_apply_of_mul (D : Derivation R A A) {x c a : A}
-    (hx : D x = 0) (hn : IsNilpotent x) (hc : D c = 0) (ha : D a = c * a) :
-    IsNilpotent.exp (x • D).toLinearMap a = IsNilpotent.exp (c * x) * a := by
-  obtain ⟨k, hk⟩ := hn
-  have hcp (j : ℕ) : D (c ^ j) = 0 := by
-    simp [D.leibniz_pow, hc]
-  have hp (j : ℕ) : (D.toLinearMap ^ j) a = c ^ j * a := by
-    induction j with
-    | zero => simp
-    | succ j ih =>
-      simp only [pow_succ', mul_apply_eq_comp, ih, coeFn_coe, Derivation.leibniz,
-        hcp, ha, smul_eq_mul, mul_zero, add_zero]
-      ring
-  have ht (j : ℕ) : ((x • D).toLinearMap ^ j) a = (LinearMap.mulLeft R (c * x) ^ j) a := by
-    rw [D.smul_toLinearMap_pow hx, mul_apply_eq_comp, hp, LinearMap.pow_mulLeft]
-    simp only [LinearMap.mulLeft_apply, mul_pow]
-    ring
-  have hr : (c * x) ^ k = 0 := by rw [mul_pow, hk, mul_zero]
-  rw [IsNilpotent.exp_eq_sum (D.smul_toLinearMap_pow_eq_zero hx hk),
-    ← IsNilpotent.exp_mulLeft_apply (R := R) ⟨k, hr⟩ a,
-    IsNilpotent.exp_eq_sum (a := LinearMap.mulLeft R (c * x))
-      (by rw [LinearMap.pow_mulLeft, hr]; simp)]
-  simp only [LinearMap.sum_apply, LinearMap.smul_apply, ht]
-
 /-- If a nilpotent derivation multiplies `a` by a nilpotent element `y` of its kernel, then its
 finite exponential multiplies `a` by `exp y`. -/
 theorem exp_toLinearMap_apply_of_mul (D : Derivation R A A) (hD : IsNilpotent D.toLinearMap)
@@ -116,6 +90,17 @@ theorem exp_toLinearMap_apply_of_mul (D : Derivation R A A) (hD : IsNilpotent D.
     IsNilpotent.exp_eq_sum (k := k + l) (by rw [pow_add, hl, mul_zero]), LinearMap.sum_apply,
     Finset.sum_mul]
   simp only [LinearMap.smul_apply, hp, smul_mul_assoc]
+
+/-- On an eigenvector `a` with eigenvalue `c` in the kernel of `D`, exponentiating a derivation
+scaled by an invariant nilpotent coefficient `x` multiplies by `exp (c * x)`. -/
+theorem exp_smul_toLinearMap_apply_of_mul (D : Derivation R A A) {x c a : A}
+    (hx : D x = 0) (hn : IsNilpotent x) (hc : D c = 0) (ha : D a = c * a) :
+    IsNilpotent.exp (x • D).toLinearMap a = IsNilpotent.exp (c * x) * a := by
+  obtain ⟨k, hk⟩ := hn
+  refine (x • D).exp_toLinearMap_apply_of_mul ⟨k, D.smul_toLinearMap_pow_eq_zero hx hk⟩ ?_
+    (Commute.isNilpotent_mul_left (Commute.all c x) ⟨k, hk⟩) ?_
+  · simp [Derivation.leibniz, hx, hc]
+  · rw [smul_apply, ha, smul_eq_mul, mul_left_comm, mul_assoc]
 
 /-- On a vector of scalar weight `r`, exponentiating a derivation with an invariant nilpotent
 coefficient multiplies by `exp (r • x)`. -/
