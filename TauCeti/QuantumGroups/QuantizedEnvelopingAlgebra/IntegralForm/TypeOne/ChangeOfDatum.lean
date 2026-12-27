@@ -9,6 +9,7 @@ public import TauCeti.Algebra.Category.FiniteHopfModuleCat.RestrictScalars.Basic
 public import TauCeti.Algebra.Module.GradedModule.Coarsen
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.Functoriality
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.TypeOne.Category
+import TauCeti.CategoryTheory.ObjectProperty.FullSubcategory
 
 /-!
 # Change of root datum for the categories `Rep_q(G)`
@@ -238,9 +239,9 @@ instance : (changeOfDatum k φ).Additive :=
   inferInstanceAs (ObjectProperty.lift _
     (ObjectProperty.ι _ ⋙ restrictScalars (specializedFormMap k φ)) _).Additive
 
-instance : (changeOfDatum k φ).Linear k where
-  map_smul f a :=
-    ObjectProperty.hom_ext _ ((restrictScalars (specializedFormMap k φ)).map_smul a f.hom)
+instance : (changeOfDatum k φ).Linear k :=
+  inferInstanceAs ((ObjectProperty.lift _
+    (ObjectProperty.ι _ ⋙ restrictScalars (specializedFormMap k φ)) _).Linear k)
 
 instance : (changeOfDatum k φ).Faithful :=
   inferInstanceAs (ObjectProperty.lift _
