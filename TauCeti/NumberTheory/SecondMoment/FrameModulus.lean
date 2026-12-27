@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.LinearAlgebra.Matrix.LU
 public import TauCeti.LinearAlgebra.Matrix.RowPad
 public import TauCeti.NumberTheory.NumberField.Global.Adeles.GeneralizedIndex
 public import TauCeti.NumberTheory.SecondMoment.Filling
@@ -54,8 +55,8 @@ near terms, and proves the integral-matrix counting bounds and the combined expo
   `genIndex_algebraMap_frameModulus_le_discriminantBound_sq`: under the archimedean bound
   `v δ ^ 2 ≤ b ^ (270 n²)` at every infinite place `v`, both `M · δ` and `S.frameModulus j Z` have
   generalised index at most `S.discriminantBound ^ 2 = b ^ (2 n³ f)`.
-* `TauCeti.SecondMoment.Filling.encard_integral_vectors_le`, `encard_frameProducts_le`,
-  `encard_sharedVectors_le`: counting bounds for integral vectors, frame-product matrices, and
+* `TauCeti.SecondMoment.Filling.encard_frameProducts_le`,
+  `encard_sharedVectors_le`: counting bounds for frame-product matrices and
   shared-vector matrices with bounded conjugates.
 * `TauCeti.SecondMoment.Filling.card_cellRank_le`, `frameCount_rounds_le`: the cell-rank bound
   `ϱ + 2 ≤ b ^ (2 f)` and the combined three-round budget `≤ b ^ (2000 n⁶ (l + 1) f)`.
@@ -139,18 +140,13 @@ of `Z`. -/
 theorem frameModulus_eq_mul_mul_star (j : Fin (ϱ + 2))
     (Z : Matrix (Fin (ϱ + 1)) (Fin (ϱ + 1)) E) :
     S.frameModulus j Z =
-      (S.M : E) *
-        ((Z.submatrix (Fin.castLE (Nat.lt_succ_iff.mp j.isLt))
-            (Fin.castLE (Nat.lt_succ_iff.mp j.isLt))).det *
-          star (Z.submatrix (Fin.castLE (Nat.lt_succ_iff.mp j.isLt))
-            (Fin.castLE (Nat.lt_succ_iff.mp j.isLt))).det) := by
-  rw [frameModulus_def, Matrix.det_mul, Matrix.det_conjTranspose,
-    Matrix.det_rowPad_lt (Nat.lt_succ_iff.mp j.isLt)]
+      (S.M : E) * ((Z.leadingBlock j j.is_le).det * star (Z.leadingBlock j j.is_le).det) := by
+  rw [frameModulus_def, Matrix.det_mul, Matrix.det_conjTranspose, Matrix.leadingBlock_eq_submatrix,
+    Matrix.det_rowPad_lt j.is_le]
 
 /-- The frame modulus is nonzero whenever the `j`-th leading principal minor of `Z` is nonzero. -/
 theorem frameModulus_ne_zero {j : Fin (ϱ + 2)} {Z : Matrix (Fin (ϱ + 1)) (Fin (ϱ + 1)) E}
-    (hminor : (Z.submatrix (Fin.castLE (Nat.lt_succ_iff.mp j.isLt))
-      (Fin.castLE (Nat.lt_succ_iff.mp j.isLt))).det ≠ 0) :
+    (hminor : (Z.leadingBlock j j.is_le).det ≠ 0) :
     S.frameModulus j Z ≠ 0 := by
   rw [frameModulus_eq_mul_mul_star]
   exact mul_ne_zero (Nat.cast_ne_zero.mpr S.M_ne_zero) (mul_star_self_ne_zero.mpr hminor)
@@ -158,8 +154,7 @@ theorem frameModulus_ne_zero {j : Fin (ϱ + 2)} {Z : Matrix (Fin (ϱ + 1)) (Fin 
 /-- If the `j`-th leading principal minor of `Z` is an algebraic integer, then
 `S.frameModulus j Z` is an algebraic integer. -/
 theorem isIntegral_frameModulus {j : Fin (ϱ + 2)} {Z : Matrix (Fin (ϱ + 1)) (Fin (ϱ + 1)) E}
-    (hminor : IsIntegral ℤ (Z.submatrix (Fin.castLE (Nat.lt_succ_iff.mp j.isLt))
-      (Fin.castLE (Nat.lt_succ_iff.mp j.isLt))).det) :
+    (hminor : IsIntegral ℤ (Z.leadingBlock j j.is_le).det) :
     IsIntegral ℤ (S.frameModulus j Z) := by
   rw [frameModulus_eq_mul_mul_star]
   exact (isIntegral_natCast _).mul (hminor.mul hminor.star)
@@ -168,8 +163,7 @@ theorem isIntegral_frameModulus {j : Fin (ϱ + 2)} {Z : Matrix (Fin (ϱ + 1)) (F
 `S.frameModulus j Z` lies in the integral finite adeles. -/
 theorem frameModulus_mem_integralAdeles {j : Fin (ϱ + 2)}
     {Z : Matrix (Fin (ϱ + 1)) (Fin (ϱ + 1)) E}
-    (hminor : IsIntegral ℤ (Z.submatrix (Fin.castLE (Nat.lt_succ_iff.mp j.isLt))
-      (Fin.castLE (Nat.lt_succ_iff.mp j.isLt))).det) :
+    (hminor : IsIntegral ℤ (Z.leadingBlock j j.is_le).det) :
     algebraMap E 𝔸ᶠ[E] (S.frameModulus j Z) ∈
       IsDedekindDomain.FiniteAdeleRing.integralAdeles (𝓞 E) E :=
   (IsDedekindDomain.FiniteAdeleRing.algebraMap_mem_integralAdeles_iff _).2
@@ -218,8 +212,7 @@ at every infinite place `v`, then the generalised index of `S.frameModulus j Z` 
 theorem genIndex_algebraMap_frameModulus_le_discriminantBound_sq {j : Fin (ϱ + 2)}
     {Z : Matrix (Fin (ϱ + 1)) (Fin (ϱ + 1)) E}
     (hminor : ∀ v : InfinitePlace E,
-      v (Z.submatrix (Fin.castLE (Nat.lt_succ_iff.mp j.isLt))
-        (Fin.castLE (Nat.lt_succ_iff.mp j.isLt))).det ^ 2 ≤ S.b ^ (270 * (ϱ + 1) ^ 2)) :
+      v (Z.leadingBlock j j.is_le).det ^ 2 ≤ S.b ^ (270 * (ϱ + 1) ^ 2)) :
     (genIndex E (algebraMap E 𝔸ᶠ[E] (S.frameModulus j Z)) : ℝ) ≤ S.discriminantBound ^ 2 := by
   have hb : 1 ≤ S.b := by linarith [S.thousand_le_b]
   have hexp : 23 * 2 + 270 * (ϱ + 1) ^ 2 * 2 ≤ 2 * (ϱ + 1) ^ 3 := by
@@ -227,8 +220,7 @@ theorem genIndex_algebraMap_frameModulus_le_discriminantBound_sq {j : Fin (ϱ + 
     nlinarith [pow_pos (Nat.succ_pos ϱ) 2]
   refine S.genIndex_algebraMap_le_discriminantBound_sq fun v ↦ ?_
   rw [frameModulus_eq_mul_mul_star]
-  set δ := (Z.submatrix (Fin.castLE (Nat.lt_succ_iff.mp j.isLt))
-    (Fin.castLE (Nat.lt_succ_iff.mp j.isLt))).det
+  set δ := (Z.leadingBlock j j.is_le).det
   have hv : v ((S.M : E) * (δ * star δ)) = (S.M : ℝ) * v δ ^ 2 := by
     simp [map_mul, sq, IsCMField.infinitePlace_complexConj, IsCMField.star_eq_complexConj]
   calc v ((S.M : E) * (δ * star δ)) ^ 2
@@ -242,15 +234,6 @@ theorem genIndex_algebraMap_frameModulus_le_discriminantBound_sq {j : Fin (ϱ + 
 
 /-! ### Counting bounds for integral matrices and the three-round budget -/
 
-/-- For a finite index type `ι`, any set of integral vectors in `(𝓞 E) ^ ι` whose coordinates have
-absolute value at most `S.b ^ m` at every infinite place has at most `b ^ ((m + 1) · 2 · #ι · f)`
-elements. -/
-theorem encard_integral_vectors_le {ι : Type*} [Finite ι] {m : ℕ} {A : Set (ι → 𝓞 E)}
-    (hA : ∀ x ∈ A, ∀ i (v : InfinitePlace E), v (x i) ≤ S.b ^ m) :
-    A.encard ≤
-      ENNReal.ofReal (S.b ^ ((m + 1) * (2 * Nat.card ι * Fintype.card (InfinitePlace E)))) :=
-  RingOfIntegers.encard_le_pow_of_forall_infinitePlace_le (by linarith [S.thousand_le_b]) hA
-
 /-- For finite row and column index types `ι₁` and `ι₂`, any set of `ι₁ × ι₂` integral matrices
 over `𝓞 E` whose entries have absolute value at most `S.b ^ m` at every infinite place has at most
 `b ^ ((m + 1) · 2 · #ι₁ · #ι₂ · f)` elements. -/
@@ -259,9 +242,10 @@ private theorem encard_integral_matrices_le {ι₁ ι₂ : Type*} [Finite ι₁]
     (hA : ∀ Z ∈ A, ∀ a b (v : InfinitePlace E), v (Z a b) ≤ S.b ^ m) :
     A.encard ≤ ENNReal.ofReal
       (S.b ^ ((m + 1) * (2 * (Nat.card ι₁ * Nat.card ι₂) * Fintype.card (InfinitePlace E)))) := by
-  have hcount := S.encard_integral_vectors_le (A := Matrix.vec '' A) (m := m) fun _ hZ p v ↦ by
-    obtain ⟨Z, hZA, rfl⟩ := hZ
-    exact hA Z hZA p.2 p.1 v
+  have hcount := RingOfIntegers.encard_le_pow_of_forall_infinitePlace_le
+    (b := S.b) (by linarith [S.thousand_le_b]) (S := Matrix.vec '' A) (m := m) fun _ hZ p v ↦ by
+      obtain ⟨Z, hZA, rfl⟩ := hZ
+      exact hA Z hZA p.2 p.1 v
   rw [Matrix.vec_bijective.injective.encard_image, Nat.card_prod,
     mul_comm (Nat.card ι₂)] at hcount
   exact hcount
