@@ -120,7 +120,7 @@ lemma pointModification_def (x : (modificationChainStack n U).obj (.mk (op T))) 
 
 /-- Morphisms between the bundles of two points of the stack of chains commute with the
 modifications if and only if they commute with the isomorphisms of the chains. -/
-private lemma pointModification_comp_eq_iff {x y : (modificationChainStack n U).obj (.mk (op T))}
+lemma pointModification_comp_eq_iff {x y : (modificationChainStack n U).obj (.mk (op T))}
     (j : Fin k)
     (a : ((bundle n U j.castSucc).app (.mk (op T))).toFunctor.obj x ⟶
       ((bundle n U j.castSucc).app (.mk (op T))).toFunctor.obj y)
@@ -138,20 +138,13 @@ private lemma pointModification_comp_eq_iff {x y : (modificationChainStack n U).
     ← restrictOpensHomEquiv_naturality_right, (restrictOpensHomEquiv _ _ _).injective.eq_iff,
     eq_comm]
 
-/-- Points `x_j` of the stack of vector bundles, with isomorphisms `t_j` between the restrictions of
-the corresponding vector bundles to the preimages of the `U_j`, come from a point of the stack of
-chains. -/
-private lemma exists_pointModification_mk_eq
-    (x : Fin (k + 1) → (vectorBundleStack n Y).obj (.mk (op T)))
-    (t : ∀ j : Fin k, (FixedRank.pullback (pullback.snd T.hom Y.hom ⁻¹ᵁ U j).ι).core.obj
-        ((objEquiv n Y T).functor.obj (x j.castSucc)) ⟶
-      (FixedRank.pullback (pullback.snd T.hom Y.hom ⁻¹ᵁ U j).ι).core.obj
-        ((objEquiv n Y T).functor.obj (x j.succ))) :
-    ∃ φ, ∀ j, pointModification (U := U) (Stack.isoChain.mk x φ) j = t j := by
-  let φ (j : Fin k) := asIso ((restrictOpensHomEquiv (U j) (x j.castSucc) (x j.succ)).symm (t j))
-  have hφ (j : Fin k) : restrictOpensHomEquiv (U j) (x j.castSucc) (x j.succ) (φ j).hom = t j :=
-    Equiv.apply_symm_apply _ _
-  refine ⟨φ, fun j ↦ Eq.trans ?_ (hφ j)⟩
+/-- The modifications of the point `Stack.isoChain.mk x φ` correspond to the isomorphisms `φ j`. -/
+@[simp]
+lemma pointModification_mk (x : Fin (k + 1) → (vectorBundleStack n Y).obj (.mk (op T)))
+    (φ : ∀ j : Fin k, ((restrictOpens n (U j)).app (.mk (op T))).toFunctor.obj (x j.castSucc) ≅
+      ((restrictOpens n (U j)).app (.mk (op T))).toFunctor.obj (x j.succ)) (j : Fin k) :
+    pointModification (U := U) (Stack.isoChain.mk x φ) j =
+      restrictOpensHomEquiv (U j) (x j.castSucc) (x j.succ) (φ j).hom := by
   rw [pointModification_def]
   -- The bundles of `Stack.isoChain.mk x φ` are the `x j` by definition.
   exact congrArg (fun q ↦ restrictOpensHomEquiv (U j) (x j.castSucc) (x j.succ) (Iso.hom q))
@@ -215,17 +208,19 @@ private instance : (toChain n U T).EssSurj where
       .mk (ObjectProperty.isoMk _ (C.of.modification j))
     -- The point of the stack whose bundles are the images of those of `C` under the inverse of `E`,
     -- with the modifications of `C` transported along the counit.
-    obtain ⟨φ, hφ⟩ := exists_pointModification_mk_eq
-      (fun j ↦ E.inverse.obj (.mk (C.of.bundle j)))
-      fun j ↦ (P j).map (c j.castSucc).hom ≫ m j ≫ (P j).map (c j.succ).inv
+    let x (j : Fin (k + 1)) := E.inverse.obj (.mk (C.of.bundle j))
+    let φ (j : Fin k) := asIso ((restrictOpensHomEquiv (U j) (x j.castSucc) (x j.succ)).symm
+      ((P j).map (c j.castSucc).hom ≫ m j ≫ (P j).map (c j.succ).inv))
+    have hφ (j : Fin k) := (pointModification_mk x φ j).trans
+      ((restrictOpensHomEquiv (U j) (x j.castSucc) (x j.succ)).apply_symm_apply _)
     have h (j : Fin k) : ((P j).map (c j.castSucc).hom ≫ m j ≫ (P j).map (c j.succ).inv) ≫
         (P j).map (c j.succ).hom = (P j).map (c j.castSucc).hom ≫ m j := by
       simp [← Functor.map_comp]
-    -- The bundles of `toChain` at `Stack.isoChain.mk _ φ` are the images of the chosen points under
+    -- The bundles of `toChain` at `Stack.isoChain.mk x φ` are the images of the points `x j` under
     -- `E.functor`, and its modifications are the morphisms of sheaves underlying
     -- `pointModification`, by definition. So the compatibility condition is the equation of
     -- sheaves in `h'`.
-    refine ⟨Stack.isoChain.mk _ φ, ⟨Core.isoMk (ModificationChain.isoMk
+    refine ⟨Stack.isoChain.mk x φ, ⟨Core.isoMk (ModificationChain.isoMk
       (fun j ↦ (FixedRank.toFiniteLocallyFree _ n).mapIso (c j).hom.iso) fun j ↦ ?_)⟩⟩
     have h' := (congrArg (· ≫ (P j).map (c j.succ).hom) (hφ j)).trans (h j)
     exact (FixedRank.comp_pullback_core_map_eq_iff _ _ _ _ _).mp h'

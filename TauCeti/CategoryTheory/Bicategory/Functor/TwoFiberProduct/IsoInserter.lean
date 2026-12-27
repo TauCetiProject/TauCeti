@@ -371,21 +371,9 @@ private lemma homMk_w (m : φ ≫ forget α β ⟶ ψ ≫ forget α β)
         (structureIso ((ψ.app X).toFunctor.obj k)).hom =
       (structureIso ((φ.app X).toFunctor.obj k)).hom ≫
         (β.app X).toFunctor.map ((m.as.app X).toNatTrans.app k) := by
-  have h := congrArg (fun m ↦ (m.as.app X).toNatTrans.app k) w
-  simp only [Pseudofunctor.StrongTrans.homCategory_comp_as_app,
-    Pseudofunctor.StrongTrans.whiskerLeft_as_app, Pseudofunctor.StrongTrans.whiskerRight_as_app,
-    Pseudofunctor.StrongTrans.associator_hom_as_app,
-    Pseudofunctor.StrongTrans.associator_inv_as_app] at h
-  have h' : (α.app X).toFunctor.map ((m.as.app X).toNatTrans.app k) ≫ 𝟙 _ ≫
-      ((isoInserter.iso α β).hom.as.app X).toNatTrans.app ((ψ.app X).toFunctor.obj k) ≫ 𝟙 _ =
-        𝟙 _ ≫ ((isoInserter.iso α β).hom.as.app X).toNatTrans.app ((φ.app X).toFunctor.obj k) ≫
-          𝟙 _ ≫ (β.app X).toFunctor.map ((m.as.app X).toNatTrans.app k) := h
-  rw [iso_hom_as_app_toNatTrans_app, iso_hom_as_app_toNatTrans_app] at h'
-  simp only [Category.id_comp] at h'
-  -- The remaining identities live over objects that agree with those of `structureIso` by
-  -- definition.
-  exact (congrArg (_ ≫ ·) (Category.comp_id _)).symm.trans
-    (h'.trans (congrArg (_ ≫ ·) (Category.id_comp _)))
+  have h := twoFiberProduct.map_app_comp_app_of_whiskerRight_comp_eq α β
+    (isoInserter.iso α β).hom m m w X k
+  rwa [iso_hom_as_app_toNatTrans_app, iso_hom_as_app_toNatTrans_app] at h
 
 /-- If `m` is compatible with `iso`, then `m` and `homMkAux m` are compatible with the `2`-cell of
 the 2-fibre product. -/

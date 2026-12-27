@@ -291,22 +291,9 @@ private lemma homMk_w (m : ∀ j, φ ≫ proj.{u', v'} r j ⟶ ψ ≫ proj.{u', 
         (stepIso ((ψ.app X).toFunctor.obj x) j).hom =
       (stepIso ((φ.app X).toFunctor.obj x) j).hom ≫
         ((r j).app X).toFunctor.map (((m j.succ).as.app X).toNatTrans.app x) := by
-  have h := congrArg (fun m ↦ (m.as.app X).toNatTrans.app x) w
-  simp only [Pseudofunctor.StrongTrans.homCategory_comp_as_app,
-    Pseudofunctor.StrongTrans.whiskerLeft_as_app, Pseudofunctor.StrongTrans.whiskerRight_as_app,
-    Pseudofunctor.StrongTrans.associator_hom_as_app,
-    Pseudofunctor.StrongTrans.associator_inv_as_app] at h
-  -- The associators have identities as components, by definition.
-  have h' : ((r j).app X).toFunctor.map (((m j.castSucc).as.app X).toNatTrans.app x) ≫ 𝟙 _ ≫
-      ((isoChain.step.{u', v'} r j).hom.as.app X).toNatTrans.app ((ψ.app X).toFunctor.obj x) ≫ 𝟙 _ =
-        𝟙 _ ≫ ((isoChain.step.{u', v'} r j).hom.as.app X).toNatTrans.app
-          ((φ.app X).toFunctor.obj x) ≫ 𝟙 _ ≫
-            ((r j).app X).toFunctor.map (((m j.succ).as.app X).toNatTrans.app x) := h
-  rw [step_hom_as_app_toNatTrans_app, step_hom_as_app_toNatTrans_app] at h'
-  simp only [Category.id_comp] at h'
-  -- The remaining identities live over objects that agree with those of `stepIso` by definition.
-  exact (congrArg (_ ≫ ·) (Category.comp_id _)).symm.trans
-    (h'.trans (congrArg (_ ≫ ·) (Category.id_comp _)))
+  have h := twoFiberProduct.map_app_comp_app_of_whiskerRight_comp_eq (r j) (r j)
+    (isoChain.step r j).hom (m j.castSucc) (m j.succ) w X x
+  rwa [step_hom_as_app_toNatTrans_app, step_hom_as_app_toNatTrans_app] at h
 
 /-- The modification between the composites with `isoInserter.forget` given by the `m j`. -/
 private def homMkForget (m : ∀ j, φ ≫ proj.{u', v'} r j ⟶ ψ ≫ proj.{u', v'} r j) :
