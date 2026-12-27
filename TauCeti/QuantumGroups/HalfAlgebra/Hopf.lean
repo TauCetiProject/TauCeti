@@ -9,7 +9,6 @@ public import TauCeti.QuantumGroups.HalfAlgebra.Antipode
 public import TauCeti.QuantumGroups.HalfAlgebra.Coproduct
 public import TauCeti.QuantumGroups.HalfAlgebra.Grading
 public import TauCeti.QuantumGroups.HalfAlgebra.Reversal
-public import TauCeti.QuantumGroups.QuantumInteger.Factorial
 public import TauCeti.RingTheory.GradedAlgebra.BraidedTensorProduct.Flip
 public import TauCeti.RingTheory.GradedAlgebra.BraidedTensorProduct.Hopf
 

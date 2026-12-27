@@ -16,8 +16,10 @@ and `χ' i j = χ j i`, then this map reverses products. No inverse of `χ` is n
 the braided swap `TauCeti.BraidedTensorProduct.comm`, which preserves products.
 
 As an application, let `A` and `C` have algebra homomorphisms `Δ` and `Δ'` to their braided tensor
-squares, for instance braided coproducts, and let `τ : A → C` reverse products. Then `Δ' (τ a)` is
-the flip of `(τ ⊗ τ) (Δ a)` for all `a` if this holds for generators of `A`.
+squares for `χ` and `χ'`, for instance braided coproducts, where again `χ' i j = χ j i`. Let
+`τ : A → C` be a linear map that reverses products, preserves the degrees and satisfies `τ 1 = 1`.
+If `Δ' (τ a)` is the image of `Δ a` under `x ⊗ y ↦ τ y ⊗ τ x` for all `a` in a set of generators of
+`A`, then this holds for all `a` in `A`.
 
 ## Main definitions
 
@@ -25,7 +27,8 @@ the flip of `(τ ⊗ τ) (Δ a)` for all `a` if this holds for generators of `A`
 
 ## Main results
 
-* `TauCeti.BraidedTensorProduct.flipMap_mul`: it reverses products.
+* `TauCeti.BraidedTensorProduct.flipMap_mul`: it reverses products, if `τ` and `σ` do, both
+  preserve the degrees and `χ' i j = χ j i`.
 * `TauCeti.BraidedTensorProduct.apply_eq_flipMap_of_adjoin_eq_top`: the criterion on generators.
 
 ## References
@@ -59,6 +62,7 @@ def flipMap (τ : A →ₗ[R] C) (σ : B →ₗ[R] D) :
     (TensorProduct.comm R A B).toLinearMap ∘ₗ (ofLinearEquiv 𝒜 ℬ χ).symm.toLinearMap
 
 /-- On underlying tensors, `flipMap τ σ` is the exchange of the factors followed by `σ ⊗ τ`. -/
+@[simp]
 theorem toTensorProduct_flipMap (τ : A →ₗ[R] C) (σ : B →ₗ[R] D)
     (z : BraidedTensorProduct R 𝒜 ℬ χ) :
     (flipMap τ σ z : BraidedTensorProduct R 𝒟 𝒞 χ').toTensorProduct =
@@ -68,18 +72,23 @@ theorem toTensorProduct_flipMap (τ : A →ₗ[R] C) (σ : B →ₗ[R] D)
 @[simp]
 theorem flipMap_tmul (τ : A →ₗ[R] C) (σ : B →ₗ[R] D) (a : A) (b : B) :
     (flipMap τ σ (tmul 𝒜 ℬ χ a b) : BraidedTensorProduct R 𝒟 𝒞 χ') = tmul 𝒟 𝒞 χ' (σ b) (τ a) :=
-  BraidedTensorProduct.ext (by simp [toTensorProduct_flipMap])
+  BraidedTensorProduct.ext (by simp)
 
 end Linear
 
 section Algebra
 
 variable {R G₁ G₂ A B C D : Type*} [CommSemiring R] [AddMonoid G₁] [AddMonoid G₂]
-  [DecidableEq G₁] [DecidableEq G₂] [Semiring A] [Semiring B] [Semiring C] [Semiring D]
-  [Algebra R A] [Algebra R B] [Algebra R C] [Algebra R D]
+  [DecidableEq G₁] [DecidableEq G₂]
+  [NonUnitalNonAssocSemiring A] [NonUnitalNonAssocSemiring B]
+  [NonUnitalNonAssocSemiring C] [NonUnitalNonAssocSemiring D]
+  [Module R A] [Module R B] [Module R C] [Module R D]
+  [IsScalarTower R A A] [SMulCommClass R A A] [IsScalarTower R B B] [SMulCommClass R B B]
+  [IsScalarTower R C C] [SMulCommClass R C C] [IsScalarTower R D D] [SMulCommClass R D D]
   {𝒜 : G₁ → Submodule R A} {ℬ : G₂ → Submodule R B}
   {𝒞 : G₁ → Submodule R C} {𝒟 : G₂ → Submodule R D}
-  [GradedAlgebra 𝒜] [GradedAlgebra ℬ] [GradedAlgebra 𝒞] [GradedAlgebra 𝒟]
+  [DirectSum.Decomposition 𝒜] [DirectSum.Decomposition ℬ]
+  [DirectSum.Decomposition 𝒞] [DirectSum.Decomposition 𝒟]
   {χ : AddChar G₂ (AddChar G₁ R)} {χ' : AddChar G₁ (AddChar G₂ R)}
   {τ : A →ₗ[R] C} {σ : B →ₗ[R] D}
 

@@ -6,7 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.QuantumGroups.HalfAlgebra.Coproduct.Integral
-public import TauCeti.RingTheory.GradedAlgebra.BraidedTensorProduct.Flip
+
+import TauCeti.LinearAlgebra.TensorProduct.ScalarExtension.Submodule
 
 /-!
 # The reversal of the specialized half and its coproduct
@@ -99,15 +100,9 @@ theorem specializedHalfDividedReverse_mem_specializedHalfDividedPiece_iff {ν : 
       x ∈ specializedHalfDividedPiece D K R ν := by
   have h {x : R ⊗[ℤ[T;T⁻¹]] halfDividedForm D K} (hx : x ∈ specializedHalfDividedPiece D K R ν) :
       specializedHalfDividedReverse D K R x ∈ specializedHalfDividedPiece D K R ν := by
-    rw [specializedHalfDividedPiece_def, Submodule.baseChange_eq_span] at hx ⊢
-    induction hx using Submodule.span_induction with
-    | mem x hx =>
-      obtain ⟨y, hy, rfl⟩ := hx
-      exact Submodule.subset_span
-        ⟨halfDividedReverse D K y, halfDividedReverse_mem_halfDividedPiece_iff.2 hy, by simp⟩
-    | zero => simp
-    | add x y _ _ hx hy => simpa only [map_add] using add_mem hx hy
-    | smul r x _ hx => simpa only [map_smul] using Submodule.smul_mem _ r hx
+    rw [specializedHalfDividedPiece_def] at hx ⊢
+    exact Submodule.baseChange_apply_mem_baseChange (f := (halfDividedReverse D K).toLinearMap)
+      (fun _ ↦ halfDividedReverse_mem_halfDividedPiece_iff.2) hx
   exact ⟨fun hx ↦ by simpa using h hx, h⟩
 
 end Reverse
