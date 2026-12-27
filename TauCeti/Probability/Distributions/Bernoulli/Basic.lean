@@ -242,7 +242,7 @@ theorem integrable_pi_bernoulliMeasure {ι : Type*} [Fintype ι] {X : ι → Typ
       refine Finset.prod_eq_one fun i _ ↦ ?_
       exact bernoulliMeasure_apply_of_mem_of_mem (p i)
         ((measurableSet_singleton (b i)).insert (a i)) (Or.inl rfl) (Or.inr rfl)
-    rw [measure_compl hSm (measure_ne_top μ S), measure_univ, hS1, tsub_self]
+    exact (prob_compl_eq_zero_iff hSm).2 hS1
   rw [← integrableOn_univ]
   exact (IntegrableOn.of_finite hSfin).congr_set_ae (ae_eq_univ.2 hSc).symm
 

@@ -10,6 +10,7 @@ public import TauCeti.Statistics.ExponentialFamily.Basic
 
 import Mathlib.MeasureTheory.Integral.Pi
 import TauCeti.MeasureTheory.Constructions.Pi
+import TauCeti.MeasureTheory.Integral.Pi
 import TauCeti.MeasureTheory.Measure.Tilted
 
 /-!
@@ -80,28 +81,12 @@ theorem isMinimalExponentialFamily_pi_sum_iff [Nonempty ι] (ν : Measure X) [Si
     simp [inner_sum, hx]
   · intro h u hu c hc
     obtain ⟨i₀⟩ := ‹Nonempty ι›
-    let e := MeasurableEquiv.piSplitAt i₀ fun _ : ι ↦ X
-    have hmp := (measurePreserving_piSplitAt (fun _ : ι ↦ ν) i₀).symm e
-    have hprod : ∀ᵐ p ∂(ν.prod (Measure.pi fun _ : {j // j ≠ i₀} ↦ ν)),
-        ⟪u, ∑ i, T (e.symm p i)⟫ = c := hmp.quasiMeasurePreserving.ae hc
-    have hswap : ∀ᵐ z ∂(Measure.pi fun _ : {j // j ≠ i₀} ↦ ν), ∀ᵐ y ∂ν,
-        ⟪u, T y⟫ = c - ∑ i ∈ (Finset.univ.erase i₀).attach,
-          ⟪u, T (z ⟨i.val, Finset.ne_of_mem_erase i.property⟩)⟫ := by
-      filter_upwards [Measure.ae_ae_of_ae_prod
-        (Measure.measurePreserving_swap.quasiMeasurePreserving.ae hprod)] with z hz
-      filter_upwards [hz] with y hy
-      rw [Prod.swap_prod_mk, inner_sum, ← Finset.add_sum_erase _ _ (Finset.mem_univ i₀)] at hy
-      have h0 : e.symm (y, z) i₀ = y := by simp [e]
-      have hrest : ∑ i ∈ Finset.univ.erase i₀, ⟪u, T (e.symm (y, z) i)⟫ =
-          ∑ i ∈ (Finset.univ.erase i₀).attach,
-            ⟪u, T (z ⟨i.val, Finset.ne_of_mem_erase i.property⟩)⟫ := by
-        rw [← Finset.sum_attach (Finset.univ.erase i₀)]
-        refine Finset.sum_congr rfl fun i _ ↦ ?_
-        rw [MeasurableEquiv.piSplitAt_symm_apply_ne _ _ i.val (Finset.ne_of_mem_erase i.property)]
-      rw [h0, hrest] at hy
-      linarith
-    obtain ⟨z₀, hz₀⟩ := hswap.exists
-    exact h u hu _ hz₀
+    obtain ⟨x, hx⟩ := (ae_ae_pi_update (fun _ : ι ↦ ν) i₀ hc).exists
+    refine h u hu (c - ∑ j : {j // j ≠ i₀}, ⟪u, T (x j)⟫) ?_
+    filter_upwards [hx] with y hy
+    rw [inner_sum, Fintype.sum_eq_add_sum_subtype_ne _ i₀, Function.update_self] at hy
+    simp only [fun j : {j // j ≠ i₀} ↦ Function.update_of_ne j.property y x] at hy
+    linarith
 
 /-- The mean of the sample sum `x ↦ ∑ i, T (x i)` under a finite i.i.d. exponential-family law is
 `Fintype.card ι` times the single-observation mean. -/

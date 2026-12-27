@@ -393,10 +393,7 @@ theorem naturalParameterSpace_smul_measure {c : ℝ≥0∞} (hc0 : c ≠ 0) (hc 
 @[simp]
 theorem isMinimalExponentialFamily_smul_measure_iff {c : ℝ≥0∞} (hc0 : c ≠ 0) :
     IsMinimalExponentialFamily (c • ν) T ↔ IsMinimalExponentialFamily ν T := by
-  have hae : ae (c • ν) = ae ν :=
-    le_antisymm Measure.smul_absolutelyContinuous.ae_le
-      (Measure.absolutelyContinuous_smul hc0).ae_le
-  simp [isMinimalExponentialFamily_iff, hae]
+  simp [isMinimalExponentialFamily_iff, Measure.ae_ennreal_smul_measure_eq hc0]
 
 /-- Rescaling the reference measure by a finite nonzero constant leaves the exponential-family
 measures unchanged. -/
