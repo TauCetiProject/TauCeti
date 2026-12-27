@@ -52,7 +52,6 @@ theorem exists_totalDegree_le_forall_principalMinorProd_eq_eval {ι : Type*} [Fi
   · intro g hg
     rw [principalMinorProd_natCast_eq_prod_range hg hw, map_prod]
     refine Finset.prod_congr rfl fun j _ ↦ ?_
-    rw [principalMinor_def, principalMinor_def, RingHom.map_det, RingHom.mapMatrix_apply,
-      ← submatrix_map, ← RingHom.mapMatrix_apply, mvPolynomialX_mapMatrix_eval]
+    rw [← principalMinor_map, ← RingHom.mapMatrix_apply, mvPolynomialX_mapMatrix_eval]
 
 end Matrix
