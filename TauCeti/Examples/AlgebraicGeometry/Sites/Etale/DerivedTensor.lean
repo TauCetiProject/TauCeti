@@ -5,7 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Homology.Monoidal.KFlat.LeftDerivedTensor.Associator.CupProduct
+public import TauCeti.Algebra.Homology.Monoidal.KFlat.CupProduct
+public import TauCeti.Algebra.Homology.Monoidal.KFlat.LeftDerivedTensor.Monoidal
 public import TauCeti.AlgebraicGeometry.Sites.Etale.Derived.Tensor
 
 /-!
