@@ -26,9 +26,9 @@ does not depend on the subgroup: two open uniform subgroups have the same dimens
 
 Open subgroups and quotients by closed normal subgroups of compact `p`-adic analytic groups are
 again compact `p`-adic analytic, and an open subgroup has the same dimension. The common input is
-that an open subgroup which is a topologically finitely generated powerful pro-`p` group
-contains open normal uniform subgroups of the ambient group inside every neighbourhood of the
-identity (`TauCeti.IsPowerful.exists_openNormalSubgroup_isUniform_subset`). Normality comes
+that in a profinite group `G`, every open subgroup that is a topologically finitely generated
+powerful pro-`p` group contains open normal uniform subgroups of `G` inside every neighbourhood
+of the identity (`TauCeti.IsPowerful.exists_openNormalSubgroup_isUniform_subset`). Normality comes
 from passing to a deep characteristic subgroup of an open normal subgroup.
 
 ## Main definitions
@@ -129,9 +129,9 @@ private theorem IsPowerful.exists_openNormalSubgroup_isUniform_subset_of_normal
     (isTopCharacteristic_pLowerCentralSeries (G := U) p k).map_subtype_normal
   exact ⟨⟨⟨_, hopen⟩, this⟩, hk, hkS⟩
 
-/-- If `G` has an open subgroup `U` that is a topologically finitely generated powerful
-pro-`p` group, then every neighbourhood of the identity contains an open normal subgroup
-of `G` that is uniform. The subgroup `U` need not be normal. -/
+/-- Let `G` be a compact totally disconnected group with an open subgroup `U` that is a
+topologically finitely generated powerful pro-`p` group. Then every neighbourhood of the
+identity contains an open normal uniform subgroup of `G`. The subgroup `U` need not be normal. -/
 theorem IsPowerful.exists_openNormalSubgroup_isUniform_subset {U : Subgroup G}
     (hU : IsPowerful p U) (hUo : IsOpen (U : Set G)) (hP : IsProP p U)
     (hfg : IsTopologicallyFinitelyGenerated U) {S : Set G} (hS : S ∈ 𝓝 (1 : G)) :
@@ -168,8 +168,7 @@ theorem IsPowerful.exists_openNormalSubgroup_isUniform_subset {U : Subgroup G}
   have hWo : IsOpen (W : Set G) := by
     rw [← Subgroup.map_subgroupOf_eq_of_le hWU, Subgroup.coe_map]
     exact hUo.isOpenMap_subtypeVal _ ho
-  exact hW.exists_openNormalSubgroup_isUniform_subset_of_normal hWo
-    ((Subgroup.isProP_subgroupOf_iff hWU).mp (hP.subgroup _))
+  exact hW.exists_openNormalSubgroup_isUniform_subset_of_normal hWo (hP.mono hWU)
     ((isTopologicallyFinitelyGenerated_congr e).mp (hfg.of_openSubgroup ⟨_, ho⟩)) hS
 
 end Compact
