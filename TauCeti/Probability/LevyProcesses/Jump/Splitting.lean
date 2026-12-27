@@ -114,7 +114,8 @@ theorem _root_.IsCadlag.setIntegral_levyJumpMeasure_sub_leftLim (hc : IsCadlag f
         leftLim (fun t ↦ ∫ p in Ioc 0 t ×ˢ U, p.2 ∂levyJumpMeasure X ω) s =
       U.indicator id (X s ω - leftLim (fun t ↦ X t ω) s) := by
   simp only [hc.levyJumpMeasure_eq_jumpPointMeasure]
-  exact Cadlag.setIntegral_jumpPointMeasure_sub_leftLim _ hU (zero_notMem_of_forall_le_norm hU0)
+  exact Cadlag.setIntegral_jumpPointMeasure_sub_leftLim _ hU
+    (eventually_notMem_of_forall_le_norm hU0).self_of_nhds
     (Cadlag.integrableOn_jumpPointMeasure _ hU hU0 s _)
 
 /-- The jump measure of the sum of the jumps of `X` in `U` is the jump measure of `X` restricted to
@@ -172,12 +173,6 @@ namespace IsLevyProcess
 
 variable {mΩ : MeasurableSpace Ω} {P : Measure Ω} {X : ℝ≥0 → Ω → ℝ} {U : Set ℝ}
 
-/-- A Lévy measure is finite on a set at positive distance from `0`. -/
-private theorem levyMeasure_lt_top (T : LevyTriplet) (hU0 : ∃ ε > 0, ∀ r ∈ U, ε ≤ |r|) :
-    T.levyMeasure U < ∞ := by
-  obtain ⟨ε, hε, hU0⟩ := hU0
-  exact (measure_mono fun r hr ↦ mem_ofPred.2 (hU0 r hr)).trans_lt (T.measure_abs_ge_lt_top hε)
-
 /-- **The sum of the jumps in a set away from `0` is a Lévy process.** -/
 theorem setIntegral_levyJumpMeasure (hX : IsLevyProcess X P)
     (hc : ∀ ω, IsCadlag fun t ↦ X t ω) (hU : MeasurableSet U) (hU0 : ∃ ε > 0, ∀ r ∈ U, ε ≤ |r|) :
@@ -185,7 +180,8 @@ theorem setIntegral_levyJumpMeasure (hX : IsLevyProcess X P)
   have := hX.isProbabilityMeasure
   obtain ⟨T, hT⟩ := hX.exists_hasLevyTriplet
   exact (hX.isPoissonRandomMeasure_levyJumpMeasure hc hT).isLevyProcess_setIntegral_Ioc_prod
-    measurable_id hU (levyMeasure_lt_top T hU0)
+    measurable_id hU
+    (T.measure_lt_top_of_eventually_notMem (eventually_notMem_of_forall_le_norm hU0))
 
 /-- The increment over `(s, s + t]` of the sum of the jumps in `U` is the sum up to time `t` of the
 jumps in `U` of the path restarted at time `s`. -/
@@ -300,7 +296,8 @@ theorem integrable_measureReal_levyJumpMeasure (hX : IsLevyProcess X P)
   have hint : Integrable ((Ioc 0 t ×ˢ U).indicator fun _ ↦ (1 : ℝ))
       (nnvolume.prod T.levyMeasure) := (integrable_indicator_iff hS).2 <| integrableOn_const <| by
     rw [Measure.nnvolume_prod_Ioc]
-    exact (ENNReal.mul_lt_top ENNReal.coe_lt_top (levyMeasure_lt_top T hU0)).ne
+    exact (ENNReal.mul_lt_top ENNReal.coe_lt_top
+      (T.measure_lt_top_of_eventually_notMem (eventually_notMem_of_forall_le_norm hU0))).ne
   simpa [integral_indicator hS] using
     (hX.isPoissonRandomMeasure_levyJumpMeasure hc hT).integrable_integral hint
 
@@ -313,16 +310,14 @@ private theorem setIntegral_one_levyJumpMeasure_add_one_le {ω : Ω} (hc : IsCad
     ∫ _ in Ioc 0 s ×ˢ U, (1 : ℝ) ∂levyJumpMeasure X ω + 1 ≤
       ∫ _ in Ioc 0 t ×ˢ U, (1 : ℝ) ∂levyJumpMeasure X ω := by
   have h1 := integrableOn_levyJumpMeasure (X := X) (ω := ω) hU hU0 t fun _ ↦ (1 : ℝ)
-  have hsub : Ioc s t ×ˢ U ⊆ Ioc 0 t ×ˢ U := prod_mono_left (Ioc_subset_Ioc_left zero_le)
-  have hfin : levyJumpMeasure X ω (Ioc s t ×ˢ U) ≠ ∞ :=
-    (((integrableOn_const_iff (by simp)).1 (h1.mono_set hsub)).resolve_left (by simp)).ne
   rw [← le_sub_iff_add_le', setIntegral_Ioc_prod_sub_setIntegral_Ioc_prod hU hst h1,
     setIntegral_const, smul_eq_mul, mul_one, measureReal_def]
   have h0 : levyJumpMeasure X ω (Ioc s t ×ˢ U) ≠ 0 := fun h ↦ hne <| by
     rw [eq_comm, ← sub_eq_zero, setIntegral_Ioc_prod_sub_setIntegral_Ioc_prod hU hst
       (integrableOn_levyJumpMeasure hU hU0 t _), setIntegral_measure_zero _ h]
   rw [← ENNReal.toReal_one]
-  refine ENNReal.toReal_mono hfin ?_
+  refine ENNReal.toReal_mono
+    (levyJumpMeasure_Ioc_prod_lt_top X ω hU (eventually_notMem_of_forall_le_norm hU0) s t).ne ?_
   rw [levyJumpMeasure_apply hc (measurableSet_Ioc.prod hU)] at h0 ⊢
   rw [Ne, ENat.toENNReal_eq_zero, ← Ne, encard_ne_zero] at h0
   exact_mod_cast one_le_encard_iff_nonempty.2 h0
@@ -359,7 +354,7 @@ theorem indepFun_setIntegral_levyJumpMeasure (hX : IsLevyProcess X P)
     · have h1 := h1 ω s
       simp only [(hc ω).levyJumpMeasure_eq_jumpPointMeasure] at h1 ⊢
       have h := Cadlag.setIntegral_jumpPointMeasure_sub_leftLim _ hU
-        (zero_notMem_of_forall_le_norm hU0) h1
+        (eventually_notMem_of_forall_le_norm hU0).self_of_nhds h1
       exact .inr (sub_eq_zero.1 (h.trans (indicator_of_notMem hs _))).symm
 
 /-- **The jumps in a set away from `0` split off independently.** For `U` at positive distance from

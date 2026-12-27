@@ -228,7 +228,7 @@ theorem integrableOn_jumpPointMeasure [SeminormedAddCommGroup E] [MeasurableSing
     (hU0 : ∃ ε > 0, ∀ r ∈ U, ε ≤ ‖r‖) (t : ℝ≥0) (g : ℝ≥0 × E → F) :
     IntegrableOn g (Ioc 0 t ×ˢ U) x.jumpPointMeasure := by
   classical
-  have h0 := zero_notMem_of_forall_le_norm hU0
+  have h0 := (eventually_notMem_of_forall_le_norm hU0).self_of_nhds
   obtain ⟨ε, hε, hU0⟩ := hU0
   set T : Set ℝ≥0 := {s | s ≤ t ∧ ε / 2 < dist (leftLim x s) (x s)}
   have hT : T.Finite := x.isCadlag.finite_setOf_dist_leftLim_gt (half_pos hε) t
