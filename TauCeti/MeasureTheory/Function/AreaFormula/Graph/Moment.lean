@@ -30,8 +30,11 @@ All results are in the namespace `LipschitzWith`.
 * `norm_setIntegral_sub_setIntegral_le_mul_integral_norm_fderiv_sq_add_mul_measureReal_sdiff`:
   the comparison for a finite carrier that agrees with the graph over part of the base.
 
-Each has a version for signed height moments, with `abs` in place of `norm`. The height of a point
-of the ambient space is read through an isometric equivalence, so there the isometry is onto.
+The corresponding signed height moment bounds for `z.fst * ψ z.snd` are
+`abs_setIntegral_normalGraphEmbedding_image_fst_mul_sub_le_mul_integral_norm_fderiv_sq`,
+`abs_setIntegral_fst_mul_sub_le_mul_integral_norm_fderiv_sq_of_isometryEquiv`, and
+`abs_setIntegral_fst_mul_sub_le_mul_integral_norm_fderiv_sq_add_mul_measureReal_sdiff`.
+The last two read the height of an ambient point through the inverse of an isometric equivalence.
 -/
 
 public noncomputable section
@@ -137,7 +140,7 @@ end Bounded
 /-- On a Lipschitz normal graph over a finite-volume base, replacing its Hausdorff measure by base
 volume changes a bounded signed height moment by at most half the squared derivative energy times
 the height and test bounds. -/
-theorem abs_setIntegral_normalGraphEmbedding_image_sub_setIntegral_le_mul_integral_norm_fderiv_sq
+theorem abs_setIntegral_normalGraphEmbedding_image_fst_mul_sub_le_mul_integral_norm_fderiv_sq
     (hu : LipschitzWith K u) {D : Set E} (hvol : volume D ≠ ∞) {q M : ℝ}
     (huq : ∀ x ∈ D, |u x| ≤ q) {ψ : E → ℝ} (hψM : ∀ x ∈ D, |ψ x| ≤ M) :
     |(∫ z in TauCeti.normalGraphEmbedding u '' D, z.fst * ψ z.snd
@@ -155,7 +158,7 @@ variable {V : Type*} [EMetricSpace V] [MeasurableSpace V] [BorelSpace V]
 
 /-- Transporting a normal graph by an isometric equivalence preserves the comparison
 between its signed surface moment and the base moment. -/
-theorem abs_setIntegral_sub_setIntegral_le_mul_integral_norm_fderiv_sq_of_isometryEquiv
+theorem abs_setIntegral_fst_mul_sub_le_mul_integral_norm_fderiv_sq_of_isometryEquiv
     (hu : LipschitzWith K u) (e : WithLp 2 (ℝ × E) ≃ᵢ V) {D : Set E} (hvol : volume D ≠ ∞)
     {q M : ℝ} (huq : ∀ x ∈ D, |u x| ≤ q) {ψ : E → ℝ} (hψM : ∀ x ∈ D, |ψ x| ≤ M) :
     |(∫ z in e '' (TauCeti.normalGraphEmbedding u '' D), (e.symm z).fst * ψ (e.symm z).snd
@@ -173,7 +176,7 @@ theorem abs_setIntegral_sub_setIntegral_le_mul_integral_norm_fderiv_sq_of_isomet
 its base. On the selected multiplicity-one graph the error is the Jacobian defect. The two
 omitted pieces contribute their measures times the height and test bounds. The test function
 only needs to be bounded on the base and the projection of the carrier. -/
-theorem abs_setIntegral_sub_setIntegral_le_mul_integral_norm_fderiv_sq_add_mul_measureReal_sdiff
+theorem abs_setIntegral_fst_mul_sub_le_mul_integral_norm_fderiv_sq_add_mul_measureReal_sdiff
     (hu : LipschitzWith K u) (e : WithLp 2 (ℝ × E) ≃ᵢ V) {D B : Set E}
     (hDB : D ⊆ B) (hvol : volume B < ∞) (μ : Measure V) {A C : Set V} (hAC : A ⊆ C)
     (hμ : μ C < ∞) (hgraph : A = e '' (TauCeti.normalGraphEmbedding u '' D))
