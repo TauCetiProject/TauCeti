@@ -11,6 +11,7 @@ public import TauCeti.RingTheory.PowerSeries.DFinite.Basic
 public import Mathlib.RingTheory.LaurentSeries
 import Mathlib.Algebra.Polynomial.Derivation
 import TauCeti.RingTheory.Derivation.Wronskian.Basic
+import TauCeti.RingTheory.LaurentSeries.RatFunc
 import TauCeti.RingTheory.PowerSeries.Derivative
 
 /-!
@@ -181,10 +182,7 @@ theorem IsHolonomicOn.of_isSystemSolution {ι : Type*} [Fintype ι] [DecidableEq
     have hD (a : k[X]) : d⁄dX (algebraMap k[X] K⟦X⟧ a) =
         algebraMap k[X] K⟦X⟧ (Polynomial.mkDerivation k (1 : k[X]) a) := by
       rw [Polynomial.mkDerivation_one_eq_derivative, derivative_algebraMap_polynomial]
-    have hreg : algebraMap k[X] K⟦X⟧ b ∈ nonZeroDivisors K⟦X⟧ :=
-      mem_nonZeroDivisors_iff_right.2 fun x hx ↦ by
-        rwa [mul_comm x, ← Algebra.smul_def, smul_eq_zero_iff_right hb] at hx
-    exact h₁ K⟦X⟧ K d⁄dX _ hD hreg hy hf
+    exact h₁ K⟦X⟧ K d⁄dX _ hD (algebraMap_polynomial_mem_nonZeroDivisors hb) hy hf
   · obtain ⟨Y, hY, hdet⟩ := hU α hα
     refine hasMeromorphicSolutionBasisAt_def.2 <|
       h₂ _ ℂ derivation (ofPolynomial k α) (ofPolynomial_injective α) (fun a ↦ ?_) hY hdet
@@ -272,12 +270,8 @@ theorem IsHolonomicOn.of_smul_eq_smul (hf : IsHolonomicOn k U f) {a b : k[X]} (h
 there is holonomic on every set, even one that contains poles of the function. -/
 theorem isHolonomicOn_of_coe_eq {f : k⟦X⟧} {p : k⟮X⟯} (hp : (f : k⸨X⸩) = p) :
     IsHolonomicOn k U f := by
-  have hf : (p.denom : k⟦X⟧) * f = p.num := HahnSeries.ofPowerSeries_injective (Γ := ℤ) <| by
-    rw [coe_mul, hp, RatFunc.coe_coe, RatFunc.coe_coe, ← _root_.map_mul]
-    exact congrArg _ ((div_eq_iff (RatFunc.algebraMap_ne_zero p.denom_ne_zero)).1
-      p.num_div_denom |>.trans (mul_comm _ _)).symm
   refine isHolonomicOn_one.of_smul_eq_smul (a := p.num) (b := p.denom) p.denom_ne_zero ?_
-  simpa [Algebra.smul_def, algebraMap_apply'] using hf
+  simpa [Algebra.smul_def, algebraMap_apply'] using RatFunc.coe_eq_coe_iff_denom_mul_eq_num.1 hp
 
 /-- Multiplication by a nonzero polynomial with coefficients in `k` preserves and reflects being
 holonomic on `U`. -/

@@ -11,6 +11,7 @@ public import Mathlib.Algebra.Polynomial.Derivative
 public import Mathlib.Analysis.Calculus.IteratedDeriv.Defs
 public import Mathlib.RingTheory.Derivation.Basic
 import Mathlib.Analysis.Calculus.Deriv.Polynomial
+import TauCeti.Analysis.Meromorphic.Order
 
 /-!
 # Differentiation of meromorphic germs
@@ -131,15 +132,6 @@ theorem derivation_eq_zero_iff [CharZero 𝕜] {φ : meromorphicGerms 𝕜 a} :
     derivation φ = 0 ↔ ∃ c, algebraMap 𝕜 _ c = φ := by
   refine ⟨fun h ↦ ?_, by rintro ⟨c, rfl⟩; exact derivation.map_algebraMap c⟩
   obtain ⟨f, hf, rfl⟩ := exists_mk φ
-  -- A germ of nonzero finite order has nonzero derivative.
-  have key {g : 𝕜 → 𝕜} (hd : deriv g =ᶠ[𝓝[≠] a] 0)
-      (h0 : meromorphicOrderAt g a ≠ 0) : g =ᶠ[𝓝[≠] a] 0 := by
-    refine meromorphicOrderAt_eq_top_iff.1 ?_
-    by_contra htop
-    lift meromorphicOrderAt g a to ℤ using htop with n hn
-    have := meromorphicOrderAt_deriv_eq_sub_one (by exact_mod_cast h0) hn.symm
-    rw [meromorphicOrderAt_eq_top_iff.2 hd] at this
-    exact WithTop.top_ne_coe this
   have hd : deriv f =ᶠ[𝓝[≠] a] 0 := by
     rwa [derivation_mk, ← mk_zero, mk_eq_mk_iff] at h
   by_cases h0 : meromorphicOrderAt f a = 0
@@ -148,12 +140,14 @@ theorem derivation_eq_zero_iff [CharZero 𝕜] {φ : meromorphicGerms 𝕜 a} :
     have hfc : MeromorphicAt (fun z ↦ f z - c) a := hf.sub (.const c a)
     refine ⟨c, ?_⟩
     rw [← mk_const, mk_eq_mk_iff]
-    have := key (by simpa [deriv_sub_const_fun] using hd)
+    have := eventuallyEq_zero_of_deriv_eventuallyEq_zero_of_meromorphicOrderAt_ne_zero
+      (by simpa [deriv_sub_const_fun] using hd)
       ((tendsto_zero_iff_meromorphicOrderAt_pos hfc).1 (by simpa using hc.sub_const c)).ne'
     filter_upwards [this] with z hz using (sub_eq_zero.1 hz).symm
   · refine ⟨0, ?_⟩
     rw [map_zero, ← mk_zero, mk_eq_mk_iff]
-    exact (key hd h0).symm
+    exact
+      (eventuallyEq_zero_of_deriv_eventuallyEq_zero_of_meromorphicOrderAt_ne_zero hd h0).symm
 
 /-- The chain rule on meromorphic germ fields. Pullback by an analytic coordinate map
 intertwines differentiation up to multiplication by its derivative germ. -/

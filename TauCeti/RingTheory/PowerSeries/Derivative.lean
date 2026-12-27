@@ -84,6 +84,10 @@ of an iterated weighted derivative as a factorial-scaled coefficient after subst
   differentiates the coefficients of `P`.
 * `PowerSeries.polynomial_map_algebraMap_smul`: the actions of `R[X]` and `S[X]` on `A⟦X⟧` agree
   along a scalar tower `R → S → A`.
+* `PowerSeries.algebraMap_polynomial_eq_aeval`: the structure map `R[X] → A⟦X⟧` is evaluation at
+  `X`.
+* `PowerSeries.algebraMap_polynomial_mem_nonZeroDivisors`: over a field, the image of a nonzero
+  polynomial in `A⟦X⟧` is not a zero divisor.
 * `PowerSeries.map_polynomial_smul`: a change of coefficients of `A⟦X⟧` that is compatible with the
   maps from `R` commutes with the action of `R[X]`.
 * `PowerSeries.coeff_addMonoidAlgebraMap_smul`: applying an `R`-linear functional on `A` to the
@@ -652,6 +656,14 @@ theorem polynomial_map_algebraMap_smul {S : Type*} [CommSemiring S] [Algebra R S
     ← Polynomial.polynomial_map_coe, ← Polynomial.polynomial_map_coe, Polynomial.map_map,
     ← IsScalarTower.algebraMap_eq]
 
+/-- The structure map from polynomials over `R` to power series over an `R`-algebra `A` is the
+evaluation of polynomials at the power series `X`. -/
+theorem algebraMap_polynomial_eq_aeval {R A : Type*} [CommSemiring R] [CommSemiring A]
+    [Algebra R A] (P : Polynomial R) :
+    algebraMap (Polynomial R) A⟦X⟧ P = Polynomial.aeval X P := by
+  have hX : algebraMap (Polynomial R) A⟦X⟧ Polynomial.X = X := by simp [algebraMap_apply']
+  rw [← hX, Polynomial.aeval_algebraMap_apply, Polynomial.aeval_X_left_apply]
+
 /-- A change of coefficients `σ : A → B` that is compatible with the maps from `R` commutes with the
 action of `R[X]` on power series. -/
 theorem map_polynomial_smul {R A B : Type*} [CommSemiring R] [CommSemiring A] [CommSemiring B]
@@ -687,6 +699,14 @@ instance {k K : Type*} [Field k] [CommRing K] [Algebra k K] :
     rw [← X_pow_order_mul_divXPowOrder (f := (p : k⟦X⟧))] at hfg
     simp only [map_mul, map_pow, map_X, mul_assoc] at hfg
     exact hu.mul_right_injective (X_pow_mul_injective hfg)
+
+/-- The image of a nonzero polynomial over a field `k` is not a zero divisor among the power series
+over any commutative `k`-algebra. -/
+theorem algebraMap_polynomial_mem_nonZeroDivisors {k K : Type*} [Field k] [CommRing K] [Algebra k K]
+    {p : Polynomial k} (hp : p ≠ 0) :
+    algebraMap (Polynomial k) K⟦X⟧ p ∈ nonZeroDivisors K⟦X⟧ :=
+  mem_nonZeroDivisors_iff_right.2 fun x hx ↦ by
+    rwa [mul_comm x, ← Algebra.smul_def, smul_eq_zero_iff_right hp] at hx
 
 end Algebra
 
