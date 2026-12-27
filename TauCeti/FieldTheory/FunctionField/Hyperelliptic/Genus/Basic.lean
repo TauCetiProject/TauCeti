@@ -198,15 +198,17 @@ private theorem conorm_branchDivisor (h2 : (2 : k) ≠ 0) {f : k[X]} (hf : Squar
   simp only [Nat.cast_ofNat]
   split_ifs <;> simp
 
-omit [FiniteDimensional (RatFunc k) F] [Algebra.IsSeparable (RatFunc k) F] in
+end Different
+
 /-- **The ramified places of `y ^ 2 = f`** (Stichtenoth, Proposition 6.2.3): a place of `F` is
 ramified over `k(x)` exactly when it lies over a zero of `f`, or over the place at infinity with
 `deg f` odd.  Its ramification index is then two, by
 `TauCeti.Place.ramificationIdx_eq_of_pow_eq_of_prime`. -/
-theorem Place.one_lt_ramificationIdx_iff_of_sq_eq [Algebra.IsIntegral (RatFunc k) F]
+theorem Place.one_lt_ramificationIdx_iff_of_sq_eq
     (h2 : (2 : k) ≠ 0) {f : k[X]}
     (hf : Squarefree f) {y : F} (hgen : (RatFunc k)⟮y⟯ = ⊤)
     (hy : y ^ 2 = algebraMap (RatFunc k) F (algebraMap k[X] (RatFunc k) f)) (P' : Place k F) :
+    letI := (finiteDimensional_and_isSeparable_of_sq_eq h2 hgen hy).1
     1 < Place.ramificationIdx (RatFunc k) P' ↔
       P'.restrict k (RatFunc k) = Place.infty k ∧ Odd f.natDegree ∨
         ∃ (q : k[X]) (hq : Irreducible q),
@@ -228,15 +230,15 @@ theorem Place.one_lt_ramificationIdx_iff_of_sq_eq [Algebra.IsIntegral (RatFunc k
       have hqf := ((Place.adicOfIrreducible_eq_adicOfIrreducible_iff hq hr).mp hqr).dvd.trans hrf
       simp [hqf]
 
-omit [FiniteDimensional (RatFunc k) F] [Algebra.IsSeparable (RatFunc k) F] in
 /-- **The ramified rational places of `y ^ 2 = f`**: a rational place of `F` is ramified over
 `k(x)` exactly when it lies over the place at infinity with `deg f` odd, or over `x = a` for a
 root `a ∈ k` of `f`. The place of `k(x)` below a rational place is itself rational. -/
 theorem Place.one_lt_ramificationIdx_iff_of_sq_eq_of_degree_eq_one
-    [Algebra.IsIntegral (RatFunc k) F] (h2 : (2 : k) ≠ 0) {f : k[X]} (hf : Squarefree f)
+    (h2 : (2 : k) ≠ 0) {f : k[X]} (hf : Squarefree f)
     {y : F} (hgen : (RatFunc k)⟮y⟯ = ⊤)
     (hy : y ^ 2 = algebraMap (RatFunc k) F (algebraMap k[X] (RatFunc k) f)) {P' : Place k F}
     (hP' : P'.degree = 1) :
+    letI := (finiteDimensional_and_isSeparable_of_sq_eq h2 hgen hy).1
     1 < Place.ramificationIdx (RatFunc k) P' ↔
       P'.restrict k (RatFunc k) = Place.infty k ∧ Odd f.natDegree ∨
         ∃ a : k, f.IsRoot a ∧
@@ -255,20 +257,25 @@ theorem Place.one_lt_ramificationIdx_iff_of_sq_eq_of_degree_eq_one
   · have hassoc := (Place.adicOfIrreducible_eq_adicOfIrreducible_iff _ hq).mp (ha.symm.trans hR)
     exact ⟨a, dvd_iff_isRoot.mp (hassoc.dvd.trans hqf), ha⟩
 
-omit [FiniteDimensional (RatFunc k) F] [Algebra.IsSeparable (RatFunc k) F] in
 /-- A place over the finite place of an irreducible polynomial `q` not dividing `f` is unramified
 over `k(x)`: the order of `f` there is zero. The polynomial `f` need not be squarefree. -/
-theorem Place.ramificationIdx_eq_one_of_restrict_eq [Algebra.IsIntegral (RatFunc k) F]
+theorem Place.ramificationIdx_eq_one_of_restrict_eq
     (h2 : (2 : k) ≠ 0) {f : k[X]}
     {y : F} (hgen : (RatFunc k)⟮y⟯ = ⊤)
     (hy : y ^ 2 = algebraMap (RatFunc k) F (algebraMap k[X] (RatFunc k) f)) {q : k[X]}
-    (hq : Irreducible q) (hqf : ¬q ∣ f) {P : Place k F}
-    (hP : P.restrict k (RatFunc k) = Place.adicOfIrreducible hq) :
-    Place.ramificationIdx (RatFunc k) P = 1 := by
+    (hq : Irreducible q) (hqf : ¬q ∣ f) {P : Place k F} :
+    letI := (finiteDimensional_and_isSeparable_of_sq_eq h2 hgen hy).1
+    P.restrict k (RatFunc k) = Place.adicOfIrreducible hq →
+      Place.ramificationIdx (RatFunc k) P = 1 := by
+  intro hP
   obtain ⟨_, _⟩ := finiteDimensional_and_isSeparable_of_sq_eq h2 hgen hy
   rw [ramificationIdx_eq h2 hgen hy, hP,
     Place.ord_adicOfIrreducible_algebraMap_eq_zero_of_not_dvd hq hqf]
   simp
+
+section Different
+
+variable [FiniteDimensional (RatFunc k) F] [Algebra.IsSeparable (RatFunc k) F]
 
 /-- **The degree of the different of `y ^ 2 = f`**: for a squarefree polynomial `f` of degree
 `m`, the different of `F / k(x)` has degree `m + (m mod 2)`, the number of branch points
