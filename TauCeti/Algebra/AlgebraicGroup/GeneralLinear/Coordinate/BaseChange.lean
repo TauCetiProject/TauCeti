@@ -278,14 +278,8 @@ theorem coordinateHopfAlgebraBaseChangeBialgEquiv_one_tmul_determinantGroupLike 
     coordinateHopfAlgebraBaseChangeBialgEquiv R K n
         (1 ⊗ₜ[R] (determinantGroupLike R n : coordinateHopfAlgebra R n)) =
       (determinantGroupLike K n : coordinateHopfAlgebra K n) := by
-  have hdet :
-      MvPolynomial.map (algebraMap R K)
-          (Matrix.det (Matrix.mvPolynomialX (Fin n) (Fin n) R)) =
-        Matrix.det (Matrix.mvPolynomialX (Fin n) (Fin n) K) := by
-    rw [RingHom.map_det]
-    congr 1
-    funext i j
-    simp [Matrix.mvPolynomialX]
+  have hdet := polynomialBaseChangeEquiv_one_tmul_genericDeterminant R K n
+  rw [polynomialBaseChangeEquiv, MvPolynomial.algebraTensorAlgEquiv_tmul, one_smul] at hdet
   rw [determinantGroupLike_val, det_localizedGenericMatrix,
     coordinateHopfAlgebraBaseChangeBialgEquiv_tmul_coordinateRingMap, determinantGroupLike_val,
     det_localizedGenericMatrix, hdet, one_smul]
@@ -360,6 +354,17 @@ noncomputable def coordinateHopfAlgebraBaseChangeIso
     CommHopfAlgCat.isoMk (coordinateHopfAlgebraBaseChangeBialgEquiv R K n) ≪≫
       CommHopfAlgCat.ofIsoSelf (coordinateHopfAlgebra K n)
 
+private theorem coordinateHopfAlgebraBaseChangeIso_hom_eq_bialgEquiv
+    (R : Type u) (K : Type max u v) [CommRing R] [CommRing K] [Algebra R K]
+    (n : ℕ) (x : CommHopfAlgCat.baseChange (K := K) (coordinateHopfAlgebra R n)) :
+    (coordinateHopfAlgebraBaseChangeIso R K n).hom x =
+      coordinateHopfAlgebraBaseChangeBialgEquiv R K n x := by
+  simp only [coordinateHopfAlgebraBaseChangeIso, CategoryTheory.Iso.trans_hom,
+    CategoryTheory.comp_apply, CommHopfAlgCat.ofIsoSelf_hom, CommHopfAlgCat.isoMk_hom,
+    CategoryTheory.Iso.symm_hom, CommHopfAlgCat.ofIsoSelf_inv, CategoryTheory.id_apply,
+    ConcreteCategory.hom_ofHom, BialgEquiv.coe_toBialgHom]
+  exact CategoryTheory.id_apply _
+
 /-- The categorical base-change isomorphism has the same action on polynomial coordinates as the
 underlying bialgebra equivalence. -/
 @[simp]
@@ -370,9 +375,7 @@ theorem coordinateHopfAlgebraBaseChangeIso_hom_apply
         (s ⊗ₜ[R] coordinateHopfAlgebraAlgEquiv R n (coordinateRingMap R n p)) =
       coordinateHopfAlgebraAlgEquiv K n
         (s • coordinateRingMap K n (MvPolynomial.map (algebraMap R K) p)) := by
-  simp only [coordinateHopfAlgebraBaseChangeIso, CategoryTheory.Iso.trans_hom,
-    CategoryTheory.comp_apply, CommHopfAlgCat.ofIsoSelf_hom, CommHopfAlgCat.isoMk_hom,
-    CategoryTheory.Iso.symm_hom, CommHopfAlgCat.ofIsoSelf_inv]
+  rw [coordinateHopfAlgebraBaseChangeIso_hom_eq_bialgEquiv]
   exact coordinateHopfAlgebraBaseChangeBialgEquiv_tmul_coordinateRingMap R K n s p
 
 /-- The categorical base-change isomorphism sends the scalar extension of a generic matrix
@@ -395,6 +398,10 @@ theorem coordinateHopfAlgebraBaseChangeIso_hom_determinantGroupLike
     (coordinateHopfAlgebraBaseChangeIso R K n).hom.hom
         (1 ⊗ₜ[R] (determinantGroupLike R n : coordinateHopfAlgebra R n)) =
       (determinantGroupLike K n : coordinateHopfAlgebra K n) := by
+  -- The categorical morphism coerces to the function of its underlying bialgebra hom.
+  change (coordinateHopfAlgebraBaseChangeIso R K n).hom
+    (1 ⊗ₜ[R] (determinantGroupLike R n : coordinateHopfAlgebra R n)) = _
+  rw [coordinateHopfAlgebraBaseChangeIso_hom_eq_bialgEquiv]
   exact coordinateHopfAlgebraBaseChangeBialgEquiv_one_tmul_determinantGroupLike R K n
 
 /-- The general-linear base-change isomorphism sends the scalar extension of the bundled generic

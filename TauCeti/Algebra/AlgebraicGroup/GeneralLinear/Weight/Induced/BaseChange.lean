@@ -65,7 +65,7 @@ private theorem coe_lowerInducedBasisBaseChangeEquiv_apply (x : S ⊗[R] ∇[R,h
     rw [← Algebra.TensorProduct.includeRight_apply, map_mul, map_mul]
     simp only [Algebra.TensorProduct.includeRight_apply]
     congr 1
-    · rw [coordinateHopfAlgebraBaseChangeBialgEquiv_one_tmul_transpose,
+    · rw [coordinateHopfAlgebraBaseChangeBialgEquiv_one_tmul_transposeCoordinateAlgEquiv,
         coordinateHopfAlgebraBaseChangeBialgEquiv_tmul_coordinateRingMap]
       simp only [one_smul, DualWeylModule.map_bideterminant]
     · rw [coordinateHopfAlgebraBaseChangeBialgEquiv_one_tmul_determinantGroupLike_zpow]
@@ -104,6 +104,7 @@ private theorem lowerInducedBaseChangeToRegular_apply (x : S ⊗[R] ∇[R,hw,d])
   unfold lowerInducedBaseChangeToRegular
   simp only [id_eq, Comodule.Hom.comp_apply, CoalgHom.toComoduleHom_apply,
     Comodule.corestrictHom_apply, BialgHom.toCoalgHom_apply, BialgEquiv.coe_toBialgHom]
+  -- The linear map of `extendedInclusion` is the scalar extension of the subtype inclusion.
   rfl
 
 private theorem lowerInduced_subsingleton (hd : ¬Antitone d) : Subsingleton ∇[R,hw,d] := by
@@ -158,7 +159,8 @@ private theorem lowerInducedBaseChangeHom_eq_basisEquiv (x : S ⊗[R] ∇[R,hw,l
 /-- Base change sends a standard bideterminant basis vector to the basis vector for the same
 tableau over the new base. -/
 @[simp]
-theorem lowerInducedBaseChangeHom_one_tmul_standardBasis (T : BoundedSSYT n l.detShiftShape) :
+theorem lowerInducedBaseChangeHom_one_tmul_lowerInducedStandardBasis
+    (T : BoundedSSYT n l.detShiftShape) :
     lowerInducedBaseChangeHom R S hw l.val (1 ⊗ₜ[R] lowerInducedStandardBasis R hw l T) =
       lowerInducedStandardBasis S hw l T := by
   rw [lowerInducedBaseChangeHom_eq_basisEquiv, ← Module.Basis.baseChange_apply,

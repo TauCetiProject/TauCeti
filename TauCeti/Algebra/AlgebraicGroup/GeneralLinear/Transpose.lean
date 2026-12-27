@@ -150,27 +150,27 @@ theorem transposeCoordinateAlgEquiv_X (i j : Fin n) :
 
 /-- Extending coefficients in a general linear coordinate function commutes with transposition. -/
 @[simp]
-theorem coordinateHopfAlgebraBaseChangeBialgEquiv_one_tmul_transpose
+theorem coordinateHopfAlgebraBaseChangeBialgEquiv_one_tmul_transposeCoordinateAlgEquiv
     (R S : Type*) [CommRing R] [CommRing S] [Algebra R S] (n : ℕ)
     (F : coordinateHopfAlgebra R n) :
     coordinateHopfAlgebraBaseChangeBialgEquiv R S n
         (1 ⊗ₜ[R] transposeCoordinateAlgEquiv R n F) =
       transposeCoordinateAlgEquiv S n
         (coordinateHopfAlgebraBaseChangeBialgEquiv R S n (1 ⊗ₜ[R] F)) := by
-  let : Algebra R (coordinateHopfAlgebra S n) := Algebra.compHom _ (algebraMap R S)
-  let : IsScalarTower R S (coordinateHopfAlgebra S n) := .of_algebraMap_eq' rfl
   let e := coordinateHopfAlgebraBaseChangeBialgEquiv R S n
-  let f := (AlgHom.liftEquiv R S _ _).symm e.toAlgEquiv.toAlgHom
-  have h : f.comp (transposeCoordinateAlgEquiv R n).toAlgHom =
-      ((transposeCoordinateAlgEquiv S n).toAlgHom.restrictScalars R).comp f := by
-    apply coordinateHopfAlgebra_algHom_ext R n
+  have h : e.toAlgEquiv.toAlgHom.comp
+      (Algebra.TensorProduct.map (AlgHom.id S S) (transposeCoordinateAlgEquiv R n).toAlgHom) =
+      (transposeCoordinateAlgEquiv S n).toAlgHom.comp e.toAlgEquiv.toAlgHom := by
+    apply coordinateHopfAlgebra_baseChange_algHom_ext R S n
     intro i j
-    simp only [f, e, AlgHom.comp_apply, AlgHom.liftEquiv_symm_apply, AlgHom.coe_restrictScalars',
+    simp only [e, AlgHom.comp_apply, Algebra.TensorProduct.map_tmul, AlgHom.id_apply,
       AlgEquiv.coe_toAlgHom, BialgEquiv.coe_toAlgEquiv, transposeCoordinateAlgEquiv_X]
     rw [coordinateHopfAlgebraBaseChangeBialgEquiv_one_tmul_X R S n j i,
       coordinateHopfAlgebraBaseChangeBialgEquiv_one_tmul_X R S n i j,
       transposeCoordinateAlgEquiv_X]
-  exact DFunLike.congr_fun h F
+  simpa only [e, AlgHom.comp_apply, Algebra.TensorProduct.map_tmul, AlgHom.id_apply,
+    AlgEquiv.coe_toAlgHom, BialgEquiv.coe_toAlgEquiv] using
+    DFunLike.congr_fun h ((1 : S) ⊗ₜ[R] F)
 
 /-- The coordinate map of transposition is an involution. -/
 @[simp]
