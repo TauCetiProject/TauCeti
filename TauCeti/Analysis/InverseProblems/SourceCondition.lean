@@ -11,7 +11,8 @@ public import TauCeti.Analysis.InnerProductSpace.ContinuousFunctionalCalculus
 /-!
 # Source conditions in singular coordinates
 
-The right singular vectors of `K` only span the orthogonal complement of its kernel.
+The closed linear span of the right singular vectors of `K` is the orthogonal complement
+of its kernel.
 For a real function `f` continuous on the spectrum of `K* K`, subtracting `f 0 • w`
 from `f(K* K) w` removes the kernel component. The remainder has an expansion in the
 right singular vectors with coefficients `(f(σᵢ²) - f(0)) ⟪eᵢ, w⟫`.
@@ -34,28 +35,6 @@ variable {𝕜 X Y : Type*} [RCLike 𝕜]
   [NormedAddCommGroup X] [InnerProductSpace 𝕜 X] [CompleteSpace X]
   [NormedAddCommGroup Y] [InnerProductSpace 𝕜 Y] [CompleteSpace Y]
   [Algebra ℝ (X →L[𝕜] X)] [IsScalarTower ℝ 𝕜 (X →L[𝕜] X)]
-
-/-- The real functional calculus multiplies the coordinate along an eigenvector of a
-self-adjoint operator by the value of the function at the eigenvalue. -/
-theorem IsSelfAdjoint.inner_cfc_apply_of_apply_eq_smul {A : X →L[𝕜] X} (hA : IsSelfAdjoint A)
-    {x : X} {μ : ℝ} (hx : A x = (μ : 𝕜) • x) (f : ℝ → ℝ) (w : X)
-    (hf : ContinuousOn f (spectrum ℝ A) := by cfc_cont_tac) :
-    ⟪x, cfc f A w⟫_𝕜 = (f μ : 𝕜) * ⟪x, w⟫_𝕜 := by
-  rw [← adjoint_inner_left, IsSelfAdjoint.cfc.adjoint_eq,
-    hA.cfc_apply_of_apply_eq_smul f hx hf, inner_smul_left, RCLike.conj_ofReal]
-
-/-- Subtracting the action at zero removes the kernel component of `f(K* K) w`.
-No singular system is needed. -/
-theorem ContinuousLinearMap.cfc_adjoint_comp_self_sub_mem_orthogonal_ker (K : X →L[𝕜] Y)
-    (f : ℝ → ℝ) (w : X) (hf : ContinuousOn f (spectrum ℝ (adjoint K ∘L K)) := by cfc_cont_tac) :
-    cfc f (adjoint K ∘L K) w - (f 0 : 𝕜) • w ∈ (LinearMap.ker (K : X →ₗ[𝕜] Y))ᗮ := by
-  rw [Submodule.mem_orthogonal]
-  intro x hx
-  rw [LinearMap.mem_ker, ContinuousLinearMap.coe_coe] at hx
-  have h0 : (adjoint K ∘L K) x = ((0 : ℝ) : 𝕜) • x := by simp [hx]
-  rw [inner_sub_right, inner_smul_right,
-    K.isPositive_adjoint_comp_self.isSelfAdjoint.inner_cfc_apply_of_apply_eq_smul h0 f w hf,
-    sub_self]
 
 namespace TauCeti.IsSingularSystem
 
@@ -81,7 +60,8 @@ theorem hasSum_cfc_sub_smul (h : IsSingularSystem K σ e g) (f : ℝ → ℝ) (w
 
 /-- **Power source condition.** Positive powers of the Gram operator act by
 `σᵢ^(2ν)` in singular coordinates and annihilate the kernel component. -/
-theorem inner_cfc_rpow (h : IsSingularSystem K σ e g) {ν : ℝ} (hν : 0 < ν) (w : X) :
+theorem inner_cfc_rpow_and_mem_orthogonal_ker (h : IsSingularSystem K σ e g)
+    {ν : ℝ} (hν : 0 < ν) (w : X) :
     (∀ i, ⟪e i, cfc (fun t : ℝ ↦ t ^ ν) (adjoint K ∘L K) w⟫_𝕜 =
       (((σ i ^ 2) ^ ν : ℝ) : 𝕜) * ⟪e i, w⟫_𝕜) ∧
     cfc (fun t : ℝ ↦ t ^ ν) (adjoint K ∘L K) w ∈ (LinearMap.ker (K : X →ₗ[𝕜] Y))ᗮ := by
