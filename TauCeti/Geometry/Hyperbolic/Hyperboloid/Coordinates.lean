@@ -11,6 +11,7 @@ public import Mathlib.LinearAlgebra.Matrix.SpecialLinearGroup
 public import TauCeti.Geometry.Hyperbolic.Hyperboloid.Basic
 public import TauCeti.LinearAlgebra.BilinearForm.Lorentzian.Minkowski
 public import TauCeti.LinearAlgebra.SesquilinearForm.IsometryGroup
+import Mathlib.Algebra.Pointwise.Stabilizer
 import TauCeti.LinearAlgebra.QuadraticForm.CartanDieudonne.SpecialOrthogonal
 import TauCeti.LinearAlgebra.QuadraticForm.OrthogonalGroup.Polar.Basic
 
@@ -464,9 +465,8 @@ theorem lorentzGroup_smul_eq_mulVec {n : ℕ} (g : lorentzGroup n) (x : Fin (n +
 @[simp]
 theorem mulVec_mem_hyperboloid_iff {n : ℕ} (g : lorentzGroup n) (x : Fin (n + 1) → ℝ) :
     g.val.val *ᵥ x ∈ hyperboloid n ↔ x ∈ hyperboloid n := by
-  refine ⟨fun h ↦ ?_, mulVec_mem_hyperboloid g⟩
-  have h' := mulVec_mem_hyperboloid g⁻¹ h
-  rwa [← lorentzGroup_smul_eq_mulVec, ← lorentzGroup_smul_eq_mulVec, inv_smul_smul] at h'
+  simpa only [Matrix.SpecialLinearGroup.smul_def, Matrix.smul_eq_mulVec] using
+    MulAction.mem_stabilizer_set.mp (Subgroup.mem_inf.mp g.property).2 x
 
 /-- Elements of `SO₀(n, 1)` preserve the Lorentz form, for the action `g • x`. -/
 @[simp]

@@ -107,11 +107,6 @@ it equals `-1`.
 sign of a sum of natural numbers over a set difference `u \ s` (and pairs `u \ s`, `u \ t`) to the
 parity sign over `s` (and `t`).
 
-## Scaling a sum of powers
-
-`Finset.sum_smul_pow` gives `∑ i ∈ s, (c • v) i ^ k = c ^ k * ∑ i ∈ s, v i ^ k`
-over a commutative semiring.
-
 ## Extracting exponents from products of powers
 
 `Finset.eq_of_prod_pow_mul_eq`: over an additively cancellative, additively torsion-free
@@ -126,12 +121,6 @@ type, there are finitely many pairs `(elt i, val i)` with `val i ∈ A` nonzero 
 -/
 
 public section
-
-/-- Scaling a family by a constant scales its sum of powers by the same power of the constant. -/
-theorem Finset.sum_smul_pow {ι R : Type*} [CommSemiring R] (s : Finset ι) (c : R)
-    (v : ι → R) (k : ℕ) :
-    ∑ i ∈ s, (c • v) i ^ k = c ^ k * ∑ i ∈ s, v i ^ k := by
-  simp only [Pi.smul_apply, smul_eq_mul, mul_pow, Finset.mul_sum]
 
 namespace TauCeti
 

@@ -566,7 +566,8 @@ theorem measurePreserving_mulVec_of_abs_det_eq_one {A : Matrix ι ι ℝ} (hA : 
   have hdet : LinearMap.det A.mulVecLin ≠ 0 := by
     rw [Matrix.det_mulVecLin]
     exact abs_ne_zero.mp (hA ▸ one_ne_zero)
-  refine ⟨A.mulVecLin.continuous_of_finiteDimensional.measurable, ?_⟩
+  refine ⟨?_, ?_⟩
+  · simpa only [Matrix.coe_mulVecLin] using A.mulVecLin.continuous_of_finiteDimensional.measurable
   simpa only [Matrix.det_mulVecLin, abs_inv, hA, inv_one, ENNReal.ofReal_one, one_smul,
     Matrix.coe_mulVecLin] using Measure.map_linearMap_addHaar_eq_smul_addHaar volume hdet
 
@@ -578,6 +579,7 @@ theorem SpecialLinearGroup.measurePreserving_mulVec (g : SpecialLinearGroup ι �
 /-- An orthogonal matrix preserves Lebesgue measure on `ℝ^ι`. -/
 theorem measurePreserving_mulVecLin_of_mem_orthogonalGroup {U : Matrix ι ι ℝ}
     (hU : U ∈ orthogonalGroup ι ℝ) : MeasurePreserving U.mulVecLin volume volume := by
+  rw [Matrix.coe_mulVecLin]
   apply measurePreserving_mulVec_of_abs_det_eq_one (A := U)
   rcases TauCeti.det_eq_one_or_neg_one_of_mem_orthogonalGroup hU with h | h <;> simp [h]
 

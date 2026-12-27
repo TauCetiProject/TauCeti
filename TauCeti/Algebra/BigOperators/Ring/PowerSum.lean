@@ -6,10 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.BigOperators.Ring.Finset
+import Mathlib.Algebra.Group.Action.Defs
 import Mathlib.Data.Nat.Choose.Sum
 
 /-!
-# Power sums of a translated family
+# Power sums of a scaled or translated family
 
 Let `a` be a family of elements of a commutative ring, indexed by a finset `s`. If the power sums
 `∑ c ∈ s, a c ^ t` vanish for `t < n`, then the binomial expansion of `(a c - b) ^ n` shows that
@@ -17,6 +18,8 @@ the `n`-th power sum does not change under a translation by `b`.
 
 ## Main statements
 
+* `Finset.sum_smul_pow`: over a commutative semiring, scaling a family by `c` multiplies its
+  `k`-th power sum by `c ^ k`.
 * `Finset.sum_sub_pow_eq_sum_pow_of_sum_pow_eq_zero`: if `∑ c ∈ s, a c ^ t = 0` for `t < n`, then
   `∑ c ∈ s, (a c - b) ^ n = ∑ c ∈ s, a c ^ n`.
 -/
@@ -24,6 +27,12 @@ the `n`-th power sum does not change under a translation by `b`.
 public section
 
 namespace Finset
+
+/-- Scaling a family by a constant scales its sum of powers by the same power of the constant. -/
+theorem sum_smul_pow {ι R : Type*} [CommSemiring R] (s : Finset ι) (c : R)
+    (v : ι → R) (k : ℕ) :
+    ∑ i ∈ s, (c • v) i ^ k = c ^ k * ∑ i ∈ s, v i ^ k := by
+  simp only [Pi.smul_apply, smul_eq_mul, mul_pow, Finset.mul_sum]
 
 /-- If the power sums `∑ c ∈ s, a c ^ t` vanish for `t < n`, then
 `∑ c ∈ s, (a c - b) ^ n = ∑ c ∈ s, a c ^ n` for every `b`. -/

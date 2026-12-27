@@ -8,13 +8,14 @@ module
 public import TauCeti.Geometry.Euclidean.Volume.Sphere
 public import TauCeti.Geometry.Hyperbolic.Hyperboloid.Coordinates
 import Mathlib.Analysis.SpecialFunctions.Arsinh
-import TauCeti.Algebra.BigOperators.Ring.Finset
+import TauCeti.Algebra.BigOperators.Ring.PowerSum
 import TauCeti.Analysis.Real.Sqrt
-import TauCeti.Analysis.SpecialFunctions.Integrals.Sqrt.SqAdd
+import TauCeti.Analysis.SpecialFunctions.Integrals.Sqrt.Sq.Add
 import TauCeti.MeasureTheory.Constructions.HaarToSphere
 import TauCeti.MeasureTheory.Constructions.Pi
 import TauCeti.MeasureTheory.Constructions.BorelSpace.Basic
 import TauCeti.MeasureTheory.Function.SpecialFunctions.Arcosh
+import TauCeti.MeasureTheory.Group.Action
 import TauCeti.MeasureTheory.Integral.Bochner.WithDensity
 import TauCeti.MeasureTheory.Integral.Dilation
 import TauCeti.MeasureTheory.Measure.Lebesgue.EqHaar
@@ -163,8 +164,7 @@ private theorem setLIntegral_cone (n : ℕ) {g : (Fin (n + 1) → ℝ) → ℝ�
       rw [Finset.sum_smul_pow, ← abs_of_pos hr0, ← Real.sqrt_sq_mul, mul_add, mul_one, sq_abs]
     rw [hs, div_mul_cancel_left₀ hr0.ne', hyperboloidChart_def]
     congr 2
-    ext i
-    cases i using Fin.cases <;> simp
+    exact (Matrix.smul_cons r (√(1 + ∑ i, y i ^ 2)) y).symm
   rw [← lintegral_indicator (measurableSet_cone n),
     ← (volume_preserving_finCons ℝ n).lintegral_comp hmeas, Measure.volume_eq_prod,
     lintegral_prod_symm' (fun p : ℝ × (Fin n → ℝ) ↦ (cone n).indicator g (Fin.cons p.1 p.2))
@@ -246,11 +246,9 @@ theorem map_hyperbolicMeasure (n : ℕ) (g : lorentzGroup n) :
 
 /-- The volume of `ℍⁿ` is invariant under the action of `SO₀(n, 1)` on `ℝⁿ⁺¹`. -/
 instance (n : ℕ) :
-    SMulInvariantMeasure (lorentzGroup n) (Fin (n + 1) → ℝ) (hyperbolicMeasure n) where
-  measure_preimage_smul g s hs := by
-    conv_rhs => rw [← map_hyperbolicMeasure n g,
-      Measure.map_apply (g.val.measurePreserving_mulVec).measurable hs]
-    simp only [lorentzGroup_smul_eq_mulVec]
+    SMulInvariantMeasure (lorentzGroup n) (Fin (n + 1) → ℝ) (hyperbolicMeasure n) :=
+  SMulInvariantMeasure.of_measurePreserving fun g ↦
+    ⟨g.val.measurePreserving_mulVec.measurable, map_hyperbolicMeasure n g⟩
 
 /-! ### Polar coordinates -/
 
@@ -397,8 +395,7 @@ private theorem surjective_axial {q : ℝ} (hq : 0 ≤ q) : Surjective (axial q)
   intro a
   have hp : √(1 + q + a ^ 2) ^ 2 = 1 + q + a ^ 2 := Real.sq_sqrt (by positivity)
   have hpos : 0 < √(1 + q + a ^ 2) + a := by
-    have : -a < √(1 + q + a ^ 2) := Real.lt_sqrt_of_sq_lt (by rw [neg_sq]; linarith)
-    linarith
+    simpa only [add_comm] using Real.add_sqrt_sq_add_pos (p := 1 + q) (by positivity) a
   refine ⟨-Real.log (√(1 + q + a ^ 2) + a), ?_⟩
   -- `time + axial = p + a` and `time ^ 2 - axial ^ 2 = p ^ 2 - a ^ 2`
   have h1 := time_add_axial q (-Real.log (√(1 + q + a ^ 2) + a))
