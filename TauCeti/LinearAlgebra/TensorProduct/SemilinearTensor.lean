@@ -31,6 +31,8 @@ type synonym `TauCeti.SemilinearTensor L D D'` of `D ⊗[L] D'`, identified with
 * `TauCeti.SemilinearTensor L D D'`: the tensor product `D ⊗[L] D'`, carrying the diagonal action
   of every monoid acting semilinearly on `D` and `D'`, with pure tensors
   `TauCeti.SemilinearTensor.tmul L x y`.
+* `TauCeti.SemilinearTensor.leftEquiv L D D' R`: the identification with `D ⊗[L] D'` as modules
+  over a semiring `R` acting on the left factor, for instance an `L`-algebra `R = D`.
 * `TauCeti.SemilinearTensor.map f f'`: the tensor product of two `τ`-semilinear maps.
 * `TauCeti.SemilinearTensor.comm`, `TauCeti.SemilinearTensor.lid`,
   `TauCeti.SemilinearTensor.rid`, `TauCeti.SemilinearTensor.assoc`: the symmetry, unitors and
@@ -40,6 +42,9 @@ type synonym `TauCeti.SemilinearTensor L D D'` of `D ⊗[L] D'`, identified with
 
 * `TauCeti.SemilinearTensor.smul_tmul`: `g • (x ⊗ y) = (g • x) ⊗ (g • y)`, and the
   `SMulDistribClass G L (SemilinearTensor L D D')` instance: the diagonal action is semilinear.
+  It is also semilinear for scalars `R` acting on the left factor on which `G` acts compatibly:
+  for an `L`-algebra `D` this makes `SemilinearTensor L D D'` a semilinear `G`-module over `D`,
+  the extension of scalars of `D'` along `L → D`.
 * `TauCeti.SemilinearTensor.map_bijective`: the tensor product of bijective semilinear maps is
   bijective.
 * `TauCeti.SemilinearTensor.map_smul`, `TauCeti.SemilinearTensor.comm_smul`,
@@ -148,6 +153,28 @@ theorem zero_tmul (y : D') : tmul L (0 : D) y = 0 :=
 @[simp]
 theorem tmul_zero (x : D) : tmul L x (0 : D') = 0 :=
   TensorProduct.tmul_zero D' x
+
+/-- A scalar acting on the left factor acts on a pure tensor through that factor. -/
+theorem smul_tmul' {R : Type*} [Semiring R] [Module R D] [SMulCommClass L R D] (r : R) (x : D)
+    (y : D') : r • tmul L x y = tmul L (r • x) y :=
+  (rfl)
+
+variable (D D') in
+/-- The identification of the semilinear tensor product with `D ⊗[L] D'`, as modules over a
+semiring `R` acting on the left factor. For `R = L` it is `TauCeti.SemilinearTensor.equiv`. -/
+def leftEquiv (R : Type*) [Semiring R] [Module R D] [SMulCommClass L R D] :
+    SemilinearTensor L D D' ≃ₗ[R] D ⊗[L] D' :=
+  LinearEquiv.refl R (D ⊗[L] D')
+
+@[simp]
+theorem leftEquiv_tmul {R : Type*} [Semiring R] [Module R D] [SMulCommClass L R D] (x : D)
+    (y : D') : leftEquiv L D D' R (tmul L x y) = x ⊗ₜ y :=
+  (rfl)
+
+@[simp]
+theorem leftEquiv_symm_tmul {R : Type*} [Semiring R] [Module R D] [SMulCommClass L R D] (x : D)
+    (y : D') : (leftEquiv L D D' R).symm (x ⊗ₜ y) = tmul L x y :=
+  (rfl)
 
 /-- **Induction on pure tensors** in the semilinear tensor product. -/
 @[elab_as_elim, induction_eliminator]
@@ -264,6 +291,16 @@ instance : SMulDistribClass G L (SemilinearTensor L D D') where
   smul_distrib_smul g a z := by
     induction z using induction_on with
     | tmul x y => rw [← smul_tmul_left, smul_tmul, smul_tmul, smul_distrib_smul, smul_tmul_left]
+    | add z z' hz hz' => simp only [smul_add, hz, hz']
+
+/-- The diagonal action is semilinear for scalars `R` acting on the left factor, when `G` acts on
+`R` compatibly with its action on `D`. For an `L`-algebra `D` with a compatible action of `G`, this
+makes `SemilinearTensor L D D'` a semilinear `G`-module over `D`. -/
+instance smulDistribClass_left {R : Type*} [Semiring R] [Module R D] [SMulCommClass L R D]
+    [SMul G R] [SMulDistribClass G R D] : SMulDistribClass G R (SemilinearTensor L D D') where
+  smul_distrib_smul g r z := by
+    induction z using induction_on with
+    | tmul x y => rw [smul_tmul', smul_tmul, smul_tmul, smul_distrib_smul, smul_tmul']
     | add z z' hz hz' => simp only [smul_add, hz, hz']
 
 /- For a submonoid `H` of `G`, the diagonal action of `H` through the restricted actions on `D` and

@@ -34,6 +34,7 @@ complexification `ℂ ⊗[ℝ] M` of a real bilinear map with values in a comple
   map.
 * `LinearMap.BilinMap.baseChange_mul`: the base change of the multiplication of an `R`-algebra
   `B` is the multiplication of `S ⊗[R] B`.
+* `LinearMap.IsAlt.baseChange`: the base change of an alternating bilinear map is alternating.
 * `LinearMap.BilinMap.liftBaseChange`: the `A`-bilinear extension of an `R`-bilinear map with
   values in an `A`-module, characterized by `LinearMap.BilinMap.eq_liftBaseChange_iff`.
 * `LinearMap.liftBaseChange_tensorMap`: an `F`-algebra endomorphism `φ` of `B` and `F`-linear
@@ -126,6 +127,30 @@ theorem BilinMap.baseChange_mul {B : Type*} [Semiring B] [Algebra R B] (S : Type
     induction y using TensorProduct.inductionOn with
     | add y y' hy hy' => simp only [map_add, hy, hy', mul_add]
     | tmul t c => simp
+
+/-- **The base change of an alternating bilinear map is alternating**, with values in any module:
+`C x x = 0` for all `x` implies `C_S z z = 0` for all `z ∈ S ⊗[R] M`. -/
+theorem IsAlt.baseChange {C : BilinMap R M P} (hC : C.IsAlt) (S : Type*) [CommSemiring S]
+    [Algebra R S] : (BilinMap.baseChange S C).IsAlt := by
+  have hswap (x y : M) : C x y + C y x = 0 := by
+    simpa [hC x, hC y] using hC (x + y)
+  have hskew (z w : S ⊗[R] M) : BilinMap.baseChange S C z w + BilinMap.baseChange S C w z = 0 := by
+    induction z using TensorProduct.inductionOn with
+    | tmul a x =>
+      induction w using TensorProduct.inductionOn with
+      | tmul b y =>
+        rw [BilinMap.baseChange_tmul, BilinMap.baseChange_tmul, mul_comm b a,
+          ← TensorProduct.tmul_add, hswap, TensorProduct.tmul_zero]
+      | add w w' hw hw' =>
+        rw [map_add, map_add, LinearMap.add_apply, add_add_add_comm, hw, hw', add_zero]
+    | add z z' hz hz' =>
+      rw [map_add, map_add, LinearMap.add_apply, add_add_add_comm, hz, hz', add_zero]
+  intro z
+  induction z using TensorProduct.inductionOn with
+  | tmul a x => simp [hC x]
+  | add z w hz hw =>
+    rw [map_add, map_add, LinearMap.add_apply, LinearMap.add_apply, hz, hw, zero_add, add_zero,
+      hskew]
 
 section LiftBaseChange
 
