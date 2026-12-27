@@ -50,8 +50,6 @@ weak limit points as `n₁, n₂ → ∞` are translation-invariant lozenge Gibb
 
 ## Main statements
 
-* `TauCeti.exists_eventually_mem_box`: a finite window lies in a fixed translate of the fundamental
-  domain, off its last row and column, once the torus sizes are large.
 * `TauCeti.exists_vadd_eventually_mem_torusDomain`: finitely many edges can be translated so that
   their faces lie in the fundamental domain, off its seams, once the torus sizes are large.
 * `TauCeti.mem_lozengeGibbsInvariant_of_localConvergence_torusHeightMeasure`: a local limit of the
@@ -83,7 +81,7 @@ namespace TauCeti
 
 /-- Once the torus sizes are large, a finite window `E` lies in a box
 `[c, c + n₁ − 1) × [d, d + n₂ − 1)`, for one `c` and `d`. -/
-theorem exists_eventually_mem_box {ι : Type*} {l : Filter ι} {n₁ n₂ : ι → ℕ}
+private theorem exists_eventually_mem_box {ι : Type*} {l : Filter ι} {n₁ n₂ : ι → ℕ}
     (hn₁ : Tendsto n₁ l atTop) (hn₂ : Tendsto n₂ l atTop) (E : Finset TriEdge) :
     ∃ c d : ℤ, ∀ᶠ k in l, ∀ e ∈ E,
       c ≤ e.v.1 ∧ e.v.1 < c + n₁ k - 1 ∧ d ≤ e.v.2 ∧ e.v.2 < d + n₂ k - 1 := by
