@@ -39,6 +39,10 @@ Together with the inequality `aₙ(V X W) ≤ ‖V‖ aₙ(X) ‖W‖` and the a
   approximation numbers vanishing from the rank on; in particular every operator into a
   finite-dimensional space does
   (`TauCeti.mem_finiteSubmodule_schattenOperatorGauge_of_finiteDimensional`);
+* an operator of rank at most one has a single nonzero approximation number, so all its Schatten
+  gauges, including the compact endpoint, are its operator norm
+  (`TauCeti.schattenGauge_of_rank_le_one`); in particular `‖x ⊗ y*‖_p = ‖x‖ ‖y‖` for every `p`
+  (`TauCeti.schattenGauge_rankOne`);
 * the Gram operator controls the squared gauge: `‖X‖_q² ≤ ‖X† X‖_p` for `q ≥ 2p`
   (`ContinuousLinearMap.sq_schattenGauge_le_schattenGauge_adjoint_comp_self`), including infinite
   gauges and the compact endpoint; this is the constant-one square estimate used in Cotlar's
@@ -209,6 +213,26 @@ theorem schattenGauge_lt_top_of_rank_le {X : E →L[𝕜] F} {k : ℕ} (hX : X.r
       NNReal.zero_rpow hr.ne']
   simpa only [OperatorGauge.mem_finiteSubmodule, schattenOperatorGauge_apply] using
     (mem_finiteSubmodule_schattenOperatorGauge_iff p hp' X).2 hsum
+
+/-- Every Schatten gauge of an operator of rank at most one is its operator norm. -/
+theorem schattenGauge_of_rank_le_one {X : E →L[𝕜] F} (hX : X.rank ≤ 1) :
+    schattenGauge p X = ‖X‖ₑ := by
+  rcases eq_or_ne p ∞ with rfl | hp
+  · exact schattenGauge_top_of_rank_le (k := 1) (by simpa using hX)
+  have hp0 : 0 < p.toReal := ENNReal.toReal_pos (zero_lt_one.trans_le Fact.out).ne' hp
+  rw [schattenGauge_eq_tsum_of_ne_top p hp, tsum_eq_single 0 fun n hn ↦ ?_,
+    X.singularValue_zero, ← ENNReal.rpow_mul, mul_one_div_cancel hp0.ne', ENNReal.rpow_one,
+    eNorm_eq_nnNorm]
+  rw [X.singularValue_eq_zero_of_rank_le
+    (hX.trans (by exact_mod_cast Nat.one_le_iff_ne_zero.2 hn)), ENNReal.coe_zero,
+    ENNReal.zero_rpow_of_pos hp0]
+
+/-- Every Schatten gauge of the rank-one operator `z ↦ ⟪y, z⟫ x` is `‖x‖ ‖y‖`. -/
+@[simp]
+theorem schattenGauge_rankOne (x : F) (y : E) :
+    schattenGauge p (InnerProductSpace.rankOne 𝕜 x y) = ‖x‖ₑ * ‖y‖ₑ := by
+  rw [schattenGauge_of_rank_le_one p (InnerProductSpace.rank_rankOne_le x y),
+    InnerProductSpace.eNorm_rankOne]
 
 /-- Finite-rank operators lie in every Schatten class `S_p`. -/
 theorem mem_finiteSubmodule_schattenOperatorGauge_of_rank_le {X : E →L[𝕜] F} {k : ℕ}

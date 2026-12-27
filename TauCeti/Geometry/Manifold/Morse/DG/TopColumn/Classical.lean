@@ -1,0 +1,285 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.AlgebraicTopology.DGLocalSystem.Classical.Cohomology
+public import TauCeti.Geometry.Manifold.Morse.DG.TopColumn.TopDegree
+import TauCeti.Geometry.Manifold.Morse.DG.Opposite.Poincare.Duality
+import TauCeti.LinearAlgebra.LinearEquiv.Range
+
+/-!
+# The component at the maximum with coefficients in a classical local system
+
+Let `f` be a Morse function on a compact manifold `M` of dimension `n` with a single critical point
+`x_max` of index `n`, and let `L` be a local system on the space `Y` whose Moore loops at `y₀` carry
+the Barraud–Cornea cocycle, read as a DG local system concentrated in degree zero. In the top degree
+`-n` a chain of the DG Morse complex is supported at `x_max`, so it is an element `a` of the fibre
+`L(y₀)`, and it is a cycle exactly when the entries of the cocycle out of `x_max` kill `a`. Hence
+the component at the maximum (`TauCeti.IsAdaptedPseudoGradient.dgMorseMaxComponent`) identifies the
+top homology with the common kernel of these entries.
+
+The same is proved for the opposite function `-f` and the backward chain system twisted by a local
+system `K'` of rank one, with coefficients in `L ⊗ K` for `K * K' = 1`. The two twists cancel, and
+the entries which matter are those of the cocycle of `f` into its minimum, with the loops reversed.
+For `K = K'` the orientation local system this is the top homology of a manifold which need not be
+orientable, with coefficients in `L ⊗ o`.
+
+## Main results
+
+In the namespace `TauCeti.IsAdaptedPseudoGradient`:
+
+* `exists_dgMorseMaxComponent_classical_eq_iff`: the elements of the fibre which are components at
+  the maximum are those killed by the entries of the cocycle out of it.
+* `homologyEquivKerClassical`: the component at the maximum identifies the top homology with their
+  submodule (`classicalDGLocalSystemCohomologyEquiv_homologyEquivKerClassical`).
+* `injective_dgMorseMaxComponent_negMorseRankOneTwist`,
+  `exists_dgMorseMaxComponent_negMorseRankOneTwist_eq_iff`,
+  `homologyEquivKerNegMorseRankOneTwist`,
+  `classicalDGLocalSystemCohomologyEquiv_homologyEquivKerNegMorseRankOneTwist`: the versions for
+  `-f` with coefficients in the inverse twist.
+
+## References
+
+* J.-F. Barraud, M. Damian, V. Humilière, A. Oancea, *Floer homology with DG coefficients.
+  Applications to cotangent bundles*, arXiv:2404.07953, §2.4 (Proposition 2.5).
+* J.-F. Barraud, M. Damian, V. Humilière, A. Oancea, *Morse homology with differential graded
+  coefficients*, Progress in Mathematics 360, Birkhäuser, 2025, Chapters 5, 9 and 12.
+-/
+
+public section
+
+open CategoryTheory Set HomologicalComplex Module MulOpposite
+open scoped ContDiff Manifold
+
+namespace TauCeti
+
+namespace IsAdaptedPseudoGradient
+
+universe u w
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+  {M : Type*} [TopologicalSpace M] [ChartedSpace E M] [IsManifold 𝓘(ℝ, E) ∞ M]
+  [CompactSpace M] [T2Space M]
+  {f : M → ℝ} {X : (x : M) → TangentSpace 𝓘(ℝ, E) x} {ι : Type*}
+  (hX : IsAdaptedPseudoGradient f X) {c : ι → ℝ} (hf : IsMorse 𝓘(ℝ, E) f)
+  (hdense : ∀ x y : criticalPoints 𝓘(ℝ, E) f, Ioo (f y) (f x) ⊆ closure (range c))
+  {Y : TopCat.{u}} {θ : C(M, Y)} {y₀ : Y}
+  (hθ : ∀ x : criticalPoints 𝓘(ℝ, E) f, θ x = y₀)
+  (hc : ∀ i (x : criticalPoints 𝓘(ℝ, E) f), c i ≠ f x)
+  {R : Type u} [CommRing R] [Fintype (criticalPoints 𝓘(ℝ, E) f)]
+  (S : TwistingChainSystem (fun x : criticalPoints 𝓘(ℝ, E) f ↦
+    (manifoldMorseIndex 𝓘(ℝ, E) f x : ℤ)) (hX.morseBrokenTrajectorySpaceComp hc) R)
+
+section Forward
+
+variable (L : LocalCoefficientSystem.{u, u, w} R Y) {xmax : criticalPoints 𝓘(ℝ, E) f}
+  (hmax : manifoldMorseIndex 𝓘(ℝ, E) f xmax = finrank ℝ E)
+
+/-- **The elements of the fibre which occur at a unique maximum.** Let `L` be a local system on `Y`,
+read at `y₀` as a DG local system concentrated in degree zero, and `x_max` the only critical point
+of index `n`, the dimension of `M`. An element `a` of the fibre `L(y₀)` is the component at `x_max`
+of a class of the top degree `k = -n` exactly when every entry of the Barraud–Cornea cocycle out of
+`x_max` kills `a`: the chain `a ⊗ x_max` is then a cycle. -/
+theorem exists_dgMorseMaxComponent_classical_eq_iff
+    (huniq : ∀ x : criticalPoints 𝓘(ℝ, E) f, manifoldMorseIndex 𝓘(ℝ, E) f x = finrank ℝ E →
+      x = xmax)
+    {k : ℤ} (hk : k + finrank ℝ E = 0) (a : L.obj (FundamentalGroupoid.mk y₀)) :
+    (∃ α, (hX.dgMorseMaxComponent hf hdense hθ hc S (classicalDGLocalSystem y₀ L) hmax k α :
+        (classicalDGLocalSystem y₀ L).isDGRightModule.Cohomology) =
+          classicalDGLocalSystemCohomologyEquiv y₀ L a) ↔
+      ∀ y, classicalAction L (op ((hX.barraudCorneaCocycle hf hdense hθ hc S).m xmax y)) a = 0 := by
+  obtain rfl : k = -(finrank ℝ E : ℤ) := by omega
+  set e := twistedCochainComplexXEquiv (hX.barraudCorneaCocycle hf hdense hθ hc S).mem_graded
+    (hX.barraudCorneaCocycle hf hdense hθ hc S).twisting (isDGRightModule_fiber L)
+      (-(finrank ℝ E : ℤ))
+  have hcycle := hX.dgMorseComplex_d_eq_zero_iff_classical hf hdense hθ hc S L huniq hk
+  constructor
+  · rintro ⟨α, hα⟩
+    obtain ⟨g, hg, rfl⟩ := (hX.dgMorseComplex hf hdense hθ hc S
+      (classicalDGLocalSystem y₀ L)).exists_homologyπ_moduleCatCyclesMk_eq
+        (-(finrank ℝ E : ℤ) + 1) (by simp) α
+    have hga : (e g : criticalPoints 𝓘(ℝ, E) f → L.obj (FundamentalGroupoid.mk y₀)) xmax = a := by
+      refine (classicalDGLocalSystemCohomologyEquiv y₀ L).injective (Eq.trans ?_ hα)
+      rw [classicalDGLocalSystemCohomologyEquiv_apply]
+      exact (coe_dgMorseMaxComponent_homologyπ hX hf hdense hθ hc S _ hmax g hg).symm
+    exact hga ▸ (hcycle g).1 hg
+  · intro ha
+    rw [classicalDGLocalSystemCohomologyEquiv_apply]
+    exact hX.exists_dgMorseMaxComponent_classical_eq_mk hf hdense hθ hc S L hmax hk _
+      fun g hg ↦ (hcycle g).2 fun y ↦ by rw [hg]; exact ha y
+
+/-- **The top homology with classical coefficients is the common kernel of the entries out of the
+maximum.** Let `L` be a local system on `Y`, read at `y₀` as a DG local system concentrated in
+degree zero, and `x_max` the only critical point of index `n`, the dimension of `M`. The component
+at `x_max` identifies the homology of the top degree `k = -n` with the submodule of the fibre
+`L(y₀)` killed by every entry of the Barraud–Cornea cocycle out of `x_max`. -/
+noncomputable def homologyEquivKerClassical
+    (huniq : ∀ x : criticalPoints 𝓘(ℝ, E) f, manifoldMorseIndex 𝓘(ℝ, E) f x = finrank ℝ E →
+      x = xmax)
+    {k : ℤ} (hk : k + finrank ℝ E = 0) :
+    (hX.dgMorseComplex hf hdense hθ hc S (classicalDGLocalSystem y₀ L)).homology k ≃ₗ[R]
+      (⨅ y, LinearMap.ker (classicalAction L
+        (op ((hX.barraudCorneaCocycle hf hdense hθ hc S).m xmax y))) :
+          Submodule R (L.obj (FundamentalGroupoid.mk y₀))) :=
+  (((classicalDGLocalSystem y₀ L).isDGRightModule.cohomologyGrading (k + finrank ℝ E)).subtype ∘ₗ
+    hX.dgMorseMaxComponent hf hdense hθ hc S (classicalDGLocalSystem y₀ L) hmax
+      k).equivOfMemIffApplyMemRange
+    (Subtype.val_injective.comp
+      (hX.injective_dgMorseMaxComponent_classical hf hdense hθ hc S L hmax huniq hk))
+    (classicalDGLocalSystemCohomologyEquiv y₀ L) _ fun a ↦ by
+      simp only [Submodule.mem_iInf, LinearMap.mem_ker, LinearMap.mem_range, LinearMap.comp_apply,
+        Submodule.subtype_apply]
+      exact (hX.exists_dgMorseMaxComponent_classical_eq_iff hf hdense hθ hc S L hmax huniq hk
+        a).symm
+
+/-- The equivalence `homologyEquivKerClassical` of the top homology with a submodule of the fibre
+`L(y₀)` is the component at the maximum, read in the cohomology of the coefficients. -/
+@[simp]
+theorem classicalDGLocalSystemCohomologyEquiv_homologyEquivKerClassical
+    (huniq : ∀ x : criticalPoints 𝓘(ℝ, E) f, manifoldMorseIndex 𝓘(ℝ, E) f x = finrank ℝ E →
+      x = xmax)
+    {k : ℤ} (hk : k + finrank ℝ E = 0)
+    (α : (hX.dgMorseComplex hf hdense hθ hc S (classicalDGLocalSystem y₀ L)).homology k) :
+    classicalDGLocalSystemCohomologyEquiv y₀ L
+        (hX.homologyEquivKerClassical hf hdense hθ hc S L hmax huniq hk α) =
+      hX.dgMorseMaxComponent hf hdense hθ hc S (classicalDGLocalSystem y₀ L) hmax k α := by
+  rw [homologyEquivKerClassical]
+  refine (LinearMap.apply_equivOfMemIffApplyMemRange _ _ _ _ _ α).trans ?_
+  rw [LinearMap.comp_apply, Submodule.subtype_apply]
+
+end Forward
+
+section Backward
+
+variable [Fintype (criticalPoints 𝓘(ℝ, E) (-f))]
+  (L : LocalCoefficientSystem.{u, u, w} R Y) {zmax : criticalPoints 𝓘(ℝ, E) (-f)}
+  (hzmax : manifoldMorseIndex 𝓘(ℝ, E) (-f) zmax = finrank ℝ E)
+  (huniq : ∀ z : criticalPoints 𝓘(ℝ, E) (-f),
+    manifoldMorseIndex 𝓘(ℝ, E) (-f) z = finrank ℝ E → z = zmax)
+  {K K' : RankOneLocalSystem Y y₀ R} (hK : K * K' = 1)
+
+include huniq hK in
+/-- **With classical coefficients in the inverse twist the component at a unique maximum of `-f` is
+injective in the top degree.** Let `K * K' = 1`, and let `z_max` be the only critical point of top
+index of `-f`. For the backward chain system of `S` twisted by `K'` and coefficients in `L ⊗ K`, for
+a local system `L` read at `y₀`, a class of degree `-n` with zero component at `z_max` is zero. -/
+theorem injective_dgMorseMaxComponent_negMorseRankOneTwist {k : ℤ} (hk : k + finrank ℝ E = 0) :
+    Function.Injective ((hX.neg hf).dgMorseMaxComponent hf.neg
+        (fun x y ↦ (Ioo_neg_apply_subset_closure_range_neg hdense
+          (Set.equivOfEq criticalPoints_neg x) y :
+          Ioo ((-f) y) ((-f) x) ⊆ closure (range (-c))))
+        (fun x ↦ (hθ (Set.equivOfEq criticalPoints_neg x) : θ x = y₀))
+        (neg_apply_ne_of_forall_criticalPoints_ne hc)
+        (hX.negMorseRankOneTwist hf hdense hθ hc K' S)
+        (K.tensor.obj (classicalDGLocalSystem y₀ L)) hzmax k) :=
+  ((hX.neg hf).injective_dgMorseMaxComponent_rankOneTwist_tensor_iff hf.neg _ _ _ _ K' _ hzmax hK
+    k).2 ((hX.neg hf).injective_dgMorseMaxComponent_classical hf.neg _ _ _ _ L hzmax huniq hk)
+
+include huniq hK in
+/-- **The elements of the fibre which occur at a unique maximum of `-f`, with coefficients in the
+inverse twist.** Let `K * K' = 1`, and let `z_max` be the only critical point of top index of `-f`.
+For the backward chain system of `S` twisted by `K'` and coefficients in `L ⊗ K`, for a local system
+`L` read at `y₀`, an element `a` of the fibre `L(y₀)` is the component at `z_max` of a class of
+degree `-n` exactly when the reversals of all entries of the Barraud–Cornea cocycle of `f` into the
+minimum `z_max` kill `a`. -/
+theorem exists_dgMorseMaxComponent_negMorseRankOneTwist_eq_iff {k : ℤ} (hk : k + finrank ℝ E = 0)
+    (a : L.obj (FundamentalGroupoid.mk y₀)) :
+    (∃ α, DGRightModuleCat.restrictScalarsCohomologyEquiv K.twist (classicalDGLocalSystem y₀ L)
+        ((hX.neg hf).dgMorseMaxComponent hf.neg
+          (fun x y ↦ (Ioo_neg_apply_subset_closure_range_neg hdense
+            (Set.equivOfEq criticalPoints_neg x) y :
+            Ioo ((-f) y) ((-f) x) ⊆ closure (range (-c))))
+          (fun x ↦ (hθ (Set.equivOfEq criticalPoints_neg x) : θ x = y₀))
+          (neg_apply_ne_of_forall_criticalPoints_ne hc)
+          (hX.negMorseRankOneTwist hf hdense hθ hc K' S)
+          (K.tensor.obj (classicalDGLocalSystem y₀ L)) hzmax k α) =
+        classicalDGLocalSystemCohomologyEquiv y₀ L a) ↔
+      ∀ y : criticalPoints 𝓘(ℝ, E) f, classicalAction L (op (GradedOpposite.unop
+        (cubicalChainInternalGrading (MooreLoopSpace Y y₀) R) (loopChainReversal Y y₀ R
+          ((hX.barraudCorneaCocycle hf hdense hθ hc S).m y
+            (Set.equivOfEq criticalPoints_neg zmax))))) a = 0 := by
+  refine ((hX.neg hf).exists_dgMorseMaxComponent_rankOneTwist_tensor_eq_iff hf.neg _ _ _ _ K' _
+    hzmax hK k _).trans (((hX.neg hf).exists_dgMorseMaxComponent_classical_eq_iff hf.neg _ _ _ _ L
+      hzmax huniq hk a).trans ?_)
+  refine ((Set.equivOfEq criticalPoints_neg).forall_congr fun y ↦ ?_)
+  rw [hX.barraudCorneaCocycle_negMorseTwistingChainSystem_m hf hdense hθ hc S,
+    barraudCorneaCochainCocycle_m, MulOpposite.op_neg, map_neg, LinearMap.neg_apply, neg_eq_zero]
+  -- The sign of the entry of the cochain cocycle does not matter.
+  rcases Int.units_eq_one_or (InternalGrading.quadraticExponent
+    ((manifoldMorseIndex 𝓘(ℝ, E) f (Set.equivOfEq criticalPoints_neg y) : ℤ) -
+      manifoldMorseIndex 𝓘(ℝ, E) f (Set.equivOfEq criticalPoints_neg zmax))).negOnePow with hs | hs
+  · rw [hs, one_smul]
+  · rw [hs, Units.neg_smul, one_smul, MulOpposite.op_neg, map_neg, LinearMap.neg_apply, neg_eq_zero]
+
+/-- **The top homology for `-f` with classical coefficients in the inverse twist.** Let
+`K * K' = 1`, and let `z_max` be the only critical point of top index of `-f`. For the backward
+chain system of `S` twisted by `K'` and coefficients in `L ⊗ K`, for a local system `L` read at
+`y₀`, the component at `z_max` identifies the homology of degree `-n` with the submodule of the
+fibre `L(y₀)` killed by the reversals of all entries of the Barraud–Cornea cocycle of `f` into the
+minimum `z_max`. -/
+noncomputable def homologyEquivKerNegMorseRankOneTwist {k : ℤ} (hk : k + finrank ℝ E = 0) :
+    ((hX.neg hf).dgMorseComplex hf.neg
+        (fun x y ↦ (Ioo_neg_apply_subset_closure_range_neg hdense
+          (Set.equivOfEq criticalPoints_neg x) y :
+          Ioo ((-f) y) ((-f) x) ⊆ closure (range (-c))))
+        (fun x ↦ (hθ (Set.equivOfEq criticalPoints_neg x) : θ x = y₀))
+        (neg_apply_ne_of_forall_criticalPoints_ne hc)
+        (hX.negMorseRankOneTwist hf hdense hθ hc K' S)
+        (K.tensor.obj (classicalDGLocalSystem y₀ L))).homology k ≃ₗ[R]
+      (⨅ y : criticalPoints 𝓘(ℝ, E) f, LinearMap.ker (classicalAction L (op (GradedOpposite.unop
+        (cubicalChainInternalGrading (MooreLoopSpace Y y₀) R) (loopChainReversal Y y₀ R
+          ((hX.barraudCorneaCocycle hf hdense hθ hc S).m y
+            (Set.equivOfEq criticalPoints_neg zmax)))))) :
+        Submodule R (L.obj (FundamentalGroupoid.mk y₀))) :=
+  ((DGRightModuleCat.restrictScalarsCohomologyEquiv K.twist
+    (classicalDGLocalSystem y₀ L)).toLinearMap ∘ₗ
+      ((K.tensor.obj (classicalDGLocalSystem y₀ L)).isDGRightModule.cohomologyGrading
+        (k + finrank ℝ E)).subtype ∘ₗ
+          (hX.neg hf).dgMorseMaxComponent hf.neg _ _ _ _ _ hzmax k).equivOfMemIffApplyMemRange
+    ((LinearEquiv.injective _).comp (Subtype.val_injective.comp
+      (hX.injective_dgMorseMaxComponent_negMorseRankOneTwist hf hdense hθ hc S L hzmax huniq hK
+        hk)))
+    (classicalDGLocalSystemCohomologyEquiv y₀ L) _ fun a ↦ by
+      simp only [Submodule.mem_iInf, LinearMap.mem_ker, LinearMap.mem_range, LinearMap.comp_apply,
+        Submodule.subtype_apply, LinearEquiv.coe_toLinearMap]
+      exact (hX.exists_dgMorseMaxComponent_negMorseRankOneTwist_eq_iff hf hdense hθ hc S L hzmax
+        huniq hK hk a).symm
+
+/-- The equivalence `homologyEquivKerNegMorseRankOneTwist` of the top homology for `-f` with a
+submodule of the fibre `L(y₀)` is the component at the maximum of `-f`, read in the cohomology of
+the untwisted coefficients. -/
+@[simp]
+theorem classicalDGLocalSystemCohomologyEquiv_homologyEquivKerNegMorseRankOneTwist {k : ℤ}
+    (hk : k + finrank ℝ E = 0)
+    (α : ((hX.neg hf).dgMorseComplex hf.neg
+        (fun x y ↦ (Ioo_neg_apply_subset_closure_range_neg hdense
+          (Set.equivOfEq criticalPoints_neg x) y :
+          Ioo ((-f) y) ((-f) x) ⊆ closure (range (-c))))
+        (fun x ↦ (hθ (Set.equivOfEq criticalPoints_neg x) : θ x = y₀))
+        (neg_apply_ne_of_forall_criticalPoints_ne hc)
+        (hX.negMorseRankOneTwist hf hdense hθ hc K' S)
+        (K.tensor.obj (classicalDGLocalSystem y₀ L))).homology k) :
+    classicalDGLocalSystemCohomologyEquiv y₀ L
+        (hX.homologyEquivKerNegMorseRankOneTwist hf hdense hθ hc S L hzmax huniq hK hk α) =
+      DGRightModuleCat.restrictScalarsCohomologyEquiv K.twist (classicalDGLocalSystem y₀ L)
+        ((hX.neg hf).dgMorseMaxComponent hf.neg
+          (fun x y ↦ (Ioo_neg_apply_subset_closure_range_neg hdense
+            (Set.equivOfEq criticalPoints_neg x) y :
+            Ioo ((-f) y) ((-f) x) ⊆ closure (range (-c))))
+          (fun x ↦ (hθ (Set.equivOfEq criticalPoints_neg x) : θ x = y₀))
+          (neg_apply_ne_of_forall_criticalPoints_ne hc)
+          (hX.negMorseRankOneTwist hf hdense hθ hc K' S)
+          (K.tensor.obj (classicalDGLocalSystem y₀ L)) hzmax k α) := by
+  rw [homologyEquivKerNegMorseRankOneTwist]
+  refine (LinearMap.apply_equivOfMemIffApplyMemRange _ _ _ _ _ α).trans ?_
+  rw [LinearMap.comp_apply, LinearMap.comp_apply, Submodule.subtype_apply,
+    LinearEquiv.coe_toLinearMap]
+
+end Backward
+
+end IsAdaptedPseudoGradient
+
+end TauCeti
