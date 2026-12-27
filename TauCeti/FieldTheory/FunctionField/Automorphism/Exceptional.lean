@@ -443,6 +443,6 @@ theorem not_forall_finite_algEquiv_of_two_le_genus :
   refine false_of_forall_finite_algEquiv le_rfl (SeparableClosure L)
     (AlgebraicClosure (SeparableClosure L)) (a := algebraMap L _ RatFunc.X) ?_
     fun F F' ↦ H _ _ F F'
-  exact pow_ne_algebraMap_of_isSeparable 5 (ratFunc_pow_ne_X (by norm_num))
+  exact pow_ne_algebraMap_of_isSeparable 5 (RatFunc.pow_ne_X (by norm_num))
 
 end TauCeti
