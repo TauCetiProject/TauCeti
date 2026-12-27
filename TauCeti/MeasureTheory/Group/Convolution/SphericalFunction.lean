@@ -25,6 +25,8 @@ subgroup they are the continuous characters `G → 𝕜` (`Subgroup.isSphericalF
 
 The **spherical transform** of `f : G → 𝕜` with respect to a measure `μ` on `G` is
 `μ.sphericalTransform φ f = ∫ x, f x * φ x⁻¹ ∂μ` (`MeasureTheory.Measure.sphericalTransform`).
+It is the value `(f ⋆ₘ[μ] φ) 1` of a convolution
+(`MeasureTheory.Measure.sphericalTransform_eq_mconvolution_one`).
 
 ## Main results
 
@@ -157,41 +159,47 @@ theorem sphericalTransform_def (μ : Measure G) (φ f : G → 𝕜) :
     μ.sphericalTransform φ f = ∫ x, f x * φ x⁻¹ ∂μ :=
   (rfl)
 
+/-- The spherical transform of `f` is the value at `1` of the convolution `f ⋆ₘ[μ] φ`. -/
+theorem sphericalTransform_eq_mconvolution_one (μ : Measure G) (φ f : G → 𝕜) :
+    μ.sphericalTransform φ f = (f ⋆ₘ[μ] φ) 1 := by
+  simp [sphericalTransform_def, mconvolution_def]
+
 /-- The spherical transform of `0` is `0`. -/
 @[simp]
 theorem sphericalTransform_zero : μ.sphericalTransform φ 0 = 0 := by
-  simp [sphericalTransform_def]
+  simp [sphericalTransform_eq_mconvolution_one]
 
 /-- The spherical transform is homogeneous in `f`. -/
 @[simp]
 theorem sphericalTransform_smul (c : 𝕜) :
     μ.sphericalTransform φ (c • f) = c * μ.sphericalTransform φ f := by
-  simp [sphericalTransform_def, mul_assoc, integral_const_mul]
+  simp [sphericalTransform_eq_mconvolution_one]
 
 /-- The spherical transform commutes with negation of `f`. -/
 @[simp]
 theorem sphericalTransform_neg : μ.sphericalTransform φ (-f) = -μ.sphericalTransform φ f := by
-  simp [sphericalTransform_def, integral_neg]
+  simp [sphericalTransform_eq_mconvolution_one]
 
 /-- The spherical transform is additive in `f` when both integrands are integrable. -/
 theorem sphericalTransform_add (hf : Integrable (fun x ↦ f x * φ x⁻¹) μ)
     (hg : Integrable (fun x ↦ g x * φ x⁻¹) μ) :
     μ.sphericalTransform φ (f + g) = μ.sphericalTransform φ f + μ.sphericalTransform φ g := by
-  simp only [sphericalTransform_def, Pi.add_apply, add_mul]
-  exact integral_add hf hg
+  simp only [sphericalTransform_eq_mconvolution_one]
+  exact add_mconvolution_apply (by simpa using hf) (by simpa using hg)
 
 /-- The spherical transform commutes with subtraction in `f` when both integrands are
 integrable. -/
 theorem sphericalTransform_sub (hf : Integrable (fun x ↦ f x * φ x⁻¹) μ)
     (hg : Integrable (fun x ↦ g x * φ x⁻¹) μ) :
     μ.sphericalTransform φ (f - g) = μ.sphericalTransform φ f - μ.sphericalTransform φ g := by
-  simp only [sphericalTransform_def, Pi.sub_apply, sub_mul]
-  exact integral_sub hf hg
+  simp only [sphericalTransform_eq_mconvolution_one]
+  exact sub_mconvolution_apply (by simpa using hf) (by simpa using hg)
 
 /-- The spherical transform depends only on the `μ`-a.e. class of `f`. -/
 theorem sphericalTransform_congr_ae (h : f =ᵐ[μ] g) :
-    μ.sphericalTransform φ f = μ.sphericalTransform φ g :=
-  integral_congr_ae (h.mono fun x hx ↦ by simp only [hx])
+    μ.sphericalTransform φ f = μ.sphericalTransform φ g := by
+  simp only [sphericalTransform_eq_mconvolution_one]
+  exact mconvolution_congr_ae_left h 1
 
 end
 
