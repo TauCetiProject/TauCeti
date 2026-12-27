@@ -240,12 +240,11 @@ to its intersection with `B`. -/
 theorem stochGraph_piecewise_top_snd_image_inter (τ : Ω → WithTop ι) (B : Set (ι × Ω))
     [DecidablePred (· ∈ Prod.snd '' (stochGraph τ ∩ B))] :
     stochGraph ((Prod.snd '' (stochGraph τ ∩ B)).piecewise τ fun _ ↦ ⊤) = stochGraph τ ∩ B := by
-  rw [stochGraph_piecewise_top]
-  refine Subset.antisymm ?_ fun p hp ↦ ⟨hp.1, trivial, mem_image_of_mem _ hp⟩
-  rintro ⟨t, ω⟩ ⟨ht, -, ⟨s, ω'⟩, ⟨hs, hsB⟩, rfl⟩
-  obtain rfl : t = s :=
-    WithTop.coe_injective ((mem_stochGraph.mp ht).trans (mem_stochGraph.mp hs).symm)
-  exact ⟨ht, hsB⟩
+  rw [stochGraph_piecewise_top, univ_prod, inter_comm]
+  refine InjOn.preimage_image_inter ?_ inter_subset_left
+  intro p hp q hq h
+  refine Prod.ext (WithTop.coe_injective ?_) h
+  rw [mem_stochGraph.mp hp, mem_stochGraph.mp hq, h]
 
 /-- Restrict the `k`-th random time of a family to the event that it differs from the `j`-th one for
 all `j < k`. The graph of this restriction is the `k`-th graph minus the `j`-th graphs for all
