@@ -760,6 +760,13 @@ theorem hasBasis_nhds_zero :
       fun N ↦ {x | proj N x = 0} :=
   (isRingTowerLimit_proj ι k).hasBasis_nhds_zero isUniformInducing_proj.isInducing
 
+/-- A multiple `f * g` is small as soon as `f` is small, uniformly in `g`. -/
+theorem exists_nat_forall_mul_mem_of_mem_nhds_zero {U : Set (LaurentCoordinateAlgebra ι k)}
+    (hU : U ∈ 𝓝 0) :
+    ∃ N : ℕ, ∀ f : LaurentCoordinateAlgebra ι k, proj N f = 0 → ∀ g, f * g ∈ U := by
+  obtain ⟨N, -, hN⟩ := hasBasis_nhds_zero.mem_iff.1 hU
+  exact ⟨N, fun f hf g ↦ hN (by simp [hf])⟩
+
 /-- The coordinates `q_(i,j)` tend to zero as `j → -∞`, uniformly in `i`. -/
 theorem tendsto_coord :
     Tendsto (fun p : ι × ℤ ↦ coord (k := k) p.1 p.2) (comap Prod.snd atBot) (𝓝 0) :=
