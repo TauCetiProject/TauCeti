@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.PDE.Regularity.VanishingMeanOscillation.Basic
 public import TauCeti.MeasureTheory.Function.BoundedMeanOscillation
 import TauCeti.Analysis.Calculus.BumpFunction.Convolution
+import TauCeti.Analysis.Holder.MeanValue
 import TauCeti.Analysis.Matrix.EuclideanLin.Measurable
 import TauCeti.Analysis.PDE.DirichletProblem
 import TauCeti.Analysis.PDE.DirichletProblem.Approximation
@@ -332,15 +333,6 @@ section Main
 
 variable {lam Lam : ℝ}
 
-/-- A smooth function on a proper normed space is Hölder of exponent `1 / 2` on every ball. -/
-private theorem exists_holderOnWith_ball_of_contDiff {X Y : Type*} [NormedAddCommGroup X]
-    [NormedSpace ℝ X] [ProperSpace X] [NormedAddCommGroup Y] [NormedSpace ℝ Y] {g : X → Y}
-    (hg : ContDiff ℝ (⊤ : ℕ∞) g) (x₀ : X) (R : ℝ) : ∃ K, HolderOnWith K 2⁻¹ g (ball x₀ R) := by
-  obtain ⟨K, hK⟩ := LocallyLipschitzOn.exists_holderOnWith_of_isCompact
-    (((hg.of_le (by simp : (1 : WithTop ℕ∞) ≤ _)).locallyLipschitz).locallyLipschitzOn (s := univ))
-    (α := 2⁻¹) (by norm_num) (isCompact_closedBall x₀ R) (subset_univ _)
-  exact ⟨K, hK.mono ball_subset_closedBall⟩
-
 /-- **Interior `W^{1,p}` regularity for coefficients of small mean oscillation.** Let `2 < p < ∞`
 and `0 < λ ≤ Λ`. There are constants `C` and `δ > 0`, depending only on `n`, `p`, `λ` and `Λ`, with
 the following property. Let `a` be a measurable coefficient matrix on `ℝ^{n+1}`, uniformly elliptic
@@ -405,7 +397,9 @@ theorem exists_memLp_gradient_ball_and_eLpNorm_le_of_vmoModulus_le {p : ℝ≥0�
     have hρk := hρ k
     have hreg := memLp_value_and_memLp_gradient_ball_of_holderOnWith (by linarith [hρk.1])
       hρk.2 (hellk k) (exists_holderOnWith_mollifiedCoeff ha hell (φ k) (by norm_num)
-        isBounded_ball) (exists_holderOnWith_ball_of_contDiff (hGks k) x₀ R) (hukφ k) p
+        isBounded_ball) ((ContDiffOn.exists_holderOnWith ((hGks k).of_le (by simp)).contDiffOn
+        (convex_closedBall x₀ R) (isCompact_closedBall x₀ R) (by norm_num)).imp
+          fun _ h ↦ h.mono ball_subset_closedBall) (hukφ k) p
     refine (hap (hakm k) (fun x => (hellk k).opNorm_matrixBilinearForm_le (mem_univ x))
       (fun c r hr hrr => (exists_setAverage_norm_mollifiedCoeff_sub_le ha hell
         (div_pos hδ₀ hK).le hη (φ k) (hφ2 k) (ContDiffBump.rOut_shrinking_le hr₀ k) c hr hrr).imp
