@@ -12,6 +12,7 @@ public import TauCeti.Geometry.Manifold.MFDeriv.Chart.Basic
 import TauCeti.Geometry.Manifold.IsManifold.Basic
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Composition
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.OpenSubset
+import TauCeti.Geometry.Manifold.MFDeriv.Basic
 import TauCeti.Geometry.Manifold.ModelWithCorners.LinearEquiv
 import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Basic
 import TauCeti.Topology.VectorBundle.Coordinates
@@ -90,6 +91,8 @@ to manifolds, including manifolds with boundary or corners.
   `TauCeti.IsRegularPoint.range_mfderiv_eq_ker_mfderiv`: at a regular point the kernel of the
   derivative has codimension the dimension of the target, and it is the tangent image of every
   immersion into the level from a manifold of that dimension.
+* `TauCeti.IsRegularPoint.finrank_eq_add_finrank`: if `f` has a regular point, `dim M - dim N = n`
+  gives `dim M = n + dim N`.
 * `TauCeti.IsRegularPoint.surjective_fderiv_comp_extChartAt_symm`,
   `TauCeti.IsRegularPoint.finrank_ker_fderiv_comp_extChartAt_symm_add_finrank` and
   `TauCeti.IsRegularPoint.finrank_ker_fderiv_comp_extChartAt_symm`: on a boundaryless manifold, at
@@ -317,29 +320,8 @@ variable {E'' : Type*} [NormedAddCommGroup E''] [NormedSpace 𝕜 E'']
 a map is not differentiable its manifold derivative is `0`, so regularity then forces the target
 tangent space to be trivial and the composite is regular for that reason. -/
 theorem IsRegularPoint.comp (hf : IsRegularPoint I J f (g p))
-    (hg : IsRegularPoint K I g p) : IsRegularPoint K J (f ∘ g) p := by
-  by_cases hfd : MDifferentiableAt I J f (g p)
-  · by_cases hgd : MDifferentiableAt K I g p
-    · rw [isRegularPoint_iff, mfderiv_comp p hfd hgd]
-      exact (isRegularPoint_iff.1 hf).comp (isRegularPoint_iff.1 hg)
-    · -- The domain of `f`'s derivative is the zero space, hence so is its image.
-      rw [isRegularPoint_iff, mfderiv_zero_of_not_mdifferentiableAt hgd] at hg
-      have : Subsingleton (TangentSpace I (g p)) := ⟨fun a b ↦ by
-        obtain ⟨_, ha⟩ := hg a
-        obtain ⟨_, hb⟩ := hg b
-        exact ha.symm.trans hb⟩
-      have : Subsingleton (TangentSpace J (f (g p))) :=
-        (isRegularPoint_iff.1 hf).subsingleton
-      exact isRegularPoint_iff.2
-        (Function.surjective_to_subsingleton (β := TangentSpace J (f (g p))) _)
-  · -- Without differentiability of `f`, regularity makes the target tangent space trivial.
-    rw [isRegularPoint_iff, mfderiv_zero_of_not_mdifferentiableAt hfd] at hf
-    have : Subsingleton (TangentSpace J (f (g p))) := ⟨fun a b ↦ by
-      obtain ⟨_, ha⟩ := hf a
-      obtain ⟨_, hb⟩ := hf b
-      exact ha.symm.trans hb⟩
-    exact isRegularPoint_iff.2
-      (Function.surjective_to_subsingleton (β := TangentSpace J (f (g p))) _)
+    (hg : IsRegularPoint K I g p) : IsRegularPoint K J (f ∘ g) p :=
+  isRegularPoint_iff.2 (surjective_mfderiv_comp (isRegularPoint_iff.1 hf) (isRegularPoint_iff.1 hg))
 
 /-- A composite `f ∘ g` of differentiable maps is regular at `p` exactly when the derivative of
 `f` at `g p` maps the tangent image of `g` at `p` onto the tangent space of the target. For the
@@ -473,6 +455,14 @@ theorem IsRegularPoint.finrank_le (h : IsRegularPoint I J f x) :
     Module.finrank 𝕜 E' ≤ Module.finrank 𝕜 E := by
   have := h.finrank_ker_mfderiv_add_finrank
   omega
+
+/-- If a map with target of dimension `dim N` has a regular point and `n = dim M - dim N`, then
+`dim M = n + dim N`: the natural-number subtraction is exact by
+`TauCeti.IsRegularPoint.finrank_le`. -/
+theorem IsRegularPoint.finrank_eq_add_finrank {n : ℕ} (h : IsRegularPoint I J f x)
+    (hn : Module.finrank 𝕜 E - Module.finrank 𝕜 E' = n) :
+    Module.finrank 𝕜 E = n + Module.finrank 𝕜 E' :=
+  (Nat.sub_eq_iff_eq_add h.finrank_le).1 hn
 
 /-- At a regular point the kernel of the derivative has dimension `dim M - dim N`, the
 subtraction being exact by `TauCeti.IsRegularPoint.finrank_le`. -/

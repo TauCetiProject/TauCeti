@@ -70,8 +70,8 @@ def expGauge (hs : 1 < s) :
     AddChar (realSubmodule ℂ (zero_le_one.trans hs.le)) (SobolevTopologicalGaugeGroup hs) where
   toFun F := (toSubgroup hs).symm
     ⟨fun z ↦ Circle.exp (continuousRep F z),
-      exp_mem_sobolevGaugeGroup hs (continuous_continuousRep (finrank_real_complex_lt_two_mul hs) F)
-        (continuousRep_mem_realSobolevFunctions (finrank_real_complex_lt_two_mul hs) F)⟩
+      exp_mem_sobolevGaugeGroup hs (continuous_continuousRep F)
+        (continuousRep_mem_realSobolevFunctions F)⟩
   map_zero_eq_one' := by
     rw [MulEquiv.symm_apply_eq, map_one]
     refine Subtype.ext (funext fun z ↦ ?_)
@@ -99,10 +99,9 @@ theorem expGauge_eq_iff (hs : 1 < s) {F : realSubmodule ℂ (zero_le_one.trans h
 exponential (`TauCeti.Vortex.injOn_exp`). -/
 theorem expGauge_injective (hs : 1 < s) : Function.Injective (expGauge hs) := by
   intro F G hFG
-  have hd := finrank_real_complex_lt_two_mul hs
-  refine continuousRep_injective hd <| injOn_exp hs
-    ⟨continuous_continuousRep hd F, continuousRep_mem_realSobolevFunctions hd F⟩
-    ⟨continuous_continuousRep hd G, continuousRep_mem_realSobolevFunctions hd G⟩ ?_
+  refine continuousRep_injective (finrank_real_complex_lt_two_mul hs) <| injOn_exp hs
+    ⟨continuous_continuousRep F, continuousRep_mem_realSobolevFunctions F⟩
+    ⟨continuous_continuousRep G, continuousRep_mem_realSobolevFunctions G⟩ ?_
   simpa only [toSubgroup_expGauge] using congrArg (fun u ↦ (toSubgroup hs u : ℂ → Circle)) hFG
 
 /-- The `L²` function of `expGauge hs F - 1` is `exp (i F) - 1`. -/
@@ -188,7 +187,7 @@ theorem exists_expGauge_eq_and_norm_le (hs : 1 < s) :
   have hd := finrank_real_complex_lt_two_mul hs
   have hexp :
       Continuous fun z ↦ (Circle.exp (continuousRep (⟨_, hmem⟩ : realSubmodule ℂ h) z) : ℂ) :=
-    continuous_subtypeVal.comp (Circle.exp.continuous.comp (continuous_continuousRep hd _))
+    continuous_subtypeVal.comp (Circle.exp.continuous.comp (continuous_continuousRep _))
   have heq := (Continuous.ae_eq_iff_eq volume hexp (continuous_coe_toSubgroup u)).1 <| by
     filter_upwards [coeFn_inclusionLp_ae_eq_continuousRep hd (⟨_, hmem⟩ : realSubmodule ℂ h), hA]
       with w hw hw'

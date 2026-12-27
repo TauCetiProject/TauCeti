@@ -7,8 +7,11 @@ module
 
 public import Mathlib.Analysis.InnerProductSpace.Basic
 public import Mathlib.Analysis.Normed.Operator.Basic
+public import Mathlib.Topology.Algebra.Module.Equiv.Basic
 import Mathlib.Analysis.InnerProductSpace.Completion
+import Mathlib.Analysis.InnerProductSpace.Subspace
 import Mathlib.Analysis.Normed.Operator.Extend
+import Mathlib.Topology.Algebra.Module.Complement
 import TauCeti.Analysis.Convex.Cone.Extension
 import TauCeti.Analysis.InnerProductSpace.Parseval
 import TauCeti.Analysis.Normed.Group.Basic
@@ -36,6 +39,11 @@ functions `f ↦ |f x|²` on the dual with `‖T x‖² ≤ L |· x|² ≤ C² �
 a positive semidefinite Hermitian form on `X`, the Hilbert space `H` is the completion of `X` for
 this form, and `S` is the extension of `T` from the dense image of `X`.
 
+For the identity operator, a Hilbert factorization with cost at most `C` is equivalent to
+a continuous linear equivalence to a Hilbert space with distortion at most `C`
+(`ContinuousLinearMap.factorsThroughHilbert_id_iff`). This needs no completeness assumption
+on the original normed space.
+
 ## Main declarations
 
 * `ContinuousLinearMap.FactorsThroughHilbert`: factorization through a Hilbert space with
@@ -49,6 +57,8 @@ this form, and `S` is the extension of `T` from the dense image of `X`.
   also sufficient.
 * `ContinuousLinearMap.FactorsThroughHilbert.of_comp_eq`: for a Banach target and a finite cost, a
   factorization through a Hilbert space in any universe gives `FactorsThroughHilbert`.
+* `ContinuousLinearMap.factorsThroughHilbert_id_iff`: identity factorization is equivalent to
+  a Hilbert-space isomorphism with the same bound on the product of operator norms.
 
 ## References
 
@@ -264,5 +274,49 @@ theorem FactorsThroughHilbert.of_comp_eq [CompleteSpace Y] {H : Type*} [NormedAd
     [InnerProductSpace 𝕜 H] {T : X →L[𝕜] Y} {C : ℝ≥0} (R : X →L[𝕜] H) (S : H →L[𝕜] Y)
     (hT : S.comp R = T) (hC : ‖S‖ₑ * ‖R‖ₑ ≤ C) : T.FactorsThroughHilbert C :=
   (factorsThroughHilbert_iff T C).2 fun _ _ x y hxy ↦ hT ▸ sum_norm_sq_comp_le R S hC x y hxy
+
+section Identity
+
+variable {E : Type v} [NormedAddCommGroup E] [NormedSpace 𝕜 E]
+
+/-- The identity factors through a Hilbert space with cost at most `C` exactly when there is
+a continuous linear equivalence to a Hilbert space with distortion at most `C`.
+The Hilbert space can be taken in the universe of the original space. -/
+theorem factorsThroughHilbert_id_iff (C : ℝ≥0∞) :
+    (ContinuousLinearMap.id 𝕜 E).FactorsThroughHilbert C ↔
+      ∃ (H : Type v) (_ : NormedAddCommGroup H) (_ : InnerProductSpace 𝕜 H)
+        (_ : CompleteSpace H) (e : E ≃L[𝕜] H),
+        ‖e.toContinuousLinearMap‖ₑ * ‖e.symm.toContinuousLinearMap‖ₑ ≤ C := by
+  constructor
+  · intro h
+    obtain ⟨H, _, _, _, R, S, hSR, hcost⟩ := factorsThroughHilbert_def.mp h
+    have hleft : Function.LeftInverse S R := ContinuousLinearMap.leftInverse_of_comp hSR
+    have hclosed : IsClosed (R.range : Set H) :=
+      (R.closedComplemented_range_of_leftInverse S hleft).isClosed
+    let : CompleteSpace R.range := hclosed.completeSpace_coe
+    -- After subtype coercion, the composite is `R (S y)`; `y.property` is membership in
+    -- `Set.range R` definitionally, so the right-inverse identity applies.
+    have h₁ : R.rangeRestrict.comp (S.comp R.range.subtypeL) =
+        ContinuousLinearMap.id 𝕜 R.range :=
+      ContinuousLinearMap.ext fun y ↦ Subtype.ext (hleft.rightInvOn_range y.property)
+    -- The subtype inclusion cancels `rangeRestrict` definitionally, leaving `S.comp R`.
+    have h₂ : (S.comp R.range.subtypeL).comp R.rangeRestrict = ContinuousLinearMap.id 𝕜 E := hSR
+    let e := ContinuousLinearEquiv.ofContinuousLinearMap R.rangeRestrict
+      (S.comp R.range.subtypeL) h₁ h₂
+    -- `rangeRestrict` changes only the codomain; the subtype norm is the ambient norm.
+    have hR : ‖R.rangeRestrict‖ ≤ ‖R‖ := (R.rangeRestrict.opNorm_ext R (fun _ ↦ rfl)).le
+    have hS : ‖S.comp R.range.subtypeL‖ ≤ ‖S‖ := by
+      refine (S.opNorm_comp_le _).trans ?_
+      simpa using mul_le_mul_of_nonneg_left R.range.norm_subtypeL_le (norm_nonneg S)
+    refine ⟨R.range, inferInstance, inferInstance, inferInstance, e, ?_⟩
+    simp only [e, ContinuousLinearEquiv.toContinuousLinearMap_ofContinuousLinearMap,
+      ContinuousLinearEquiv.symm_ofContinuousLinearMap]
+    exact (mul_le_mul' (eNorm_le_iff_norm_le.mpr hR) (eNorm_le_iff_norm_le.mpr hS)).trans
+      (by simpa only [mul_comm] using hcost)
+  · rintro ⟨H, _, _, _, e, hcost⟩
+    exact .intro e.toContinuousLinearMap e.symm.toContinuousLinearMap
+      e.coe_symm_comp_coe (by simpa only [mul_comm] using hcost)
+
+end Identity
 
 end ContinuousLinearMap

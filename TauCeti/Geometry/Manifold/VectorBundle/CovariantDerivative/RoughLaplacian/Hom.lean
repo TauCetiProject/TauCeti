@@ -265,41 +265,15 @@ theorem laplaceBeltrami_inner_clm_apply_of_cov_eq_zero (hcov : cov.IsMetricCompa
   set LC := leviCivitaConnection I M
   set t : Π y : M, V y := fun y ↦ A y (s y) with ht_def
   have ht : CMDiff ∞ (T% t) := hA.clm_bundle_apply hs
-  have hp : CMDiff ∞ (T% (t + s)) := ht.add_section hs
-  have hm : CMDiff ∞ (T% (t - s)) := ht.sub_section hs
-  -- Polarization: `⟪A s, s⟫ = (‖A s + s‖² - ‖A s - s‖²) / 4`.
-  have hpol : (fun y ↦ ⟪A y (s y), s y⟫) =
-      (1 / 4 : ℝ) • ((fun y ↦ ‖(t + s) y‖ ^ 2) - fun y ↦ ‖(t - s) y‖ ^ 2) := by
-    funext y
-    simp only [ht_def, Pi.add_apply, Pi.sub_apply, Pi.smul_apply, smul_eq_mul]
-    rw [← real_inner_self_eq_norm_sq, ← real_inner_self_eq_norm_sq]
-    simp only [inner_add_left, inner_add_right, inner_sub_left, inner_sub_right,
-      real_inner_comm (s y) (A y (s y))]
-    ring
-  have hsq : ∀ {σ : Π y : M, V y}, CMDiff ∞ (T% σ) →
-      ContMDiff I 𝓘(ℝ) 2 (fun y ↦ ‖σ y‖ ^ 2) := fun hσ ↦
-    ((TauCeti.contMDiff_norm_sq_bundle I ∞ F V).comp hσ).of_le (by simp)
   let b := stdOrthonormalBasis ℝ (TangentSpace I x)
-  have hcovt : ∀ i, cov (t + s) x (b i) = cov (t - s) x (b i) := fun i ↦ by
-    rw [cov.isCovariantDerivativeOnUniv.add ((ht x).mdifferentiableAt (by simp))
-      ((hs x).mdifferentiableAt (by simp)),
-      cov.isCovariantDerivativeOnUniv.sub ((ht x).mdifferentiableAt (by simp))
-      ((hs x).mdifferentiableAt (by simp)), hs₀]
-    simp
   have hRt : cov.roughLaplacian LC t x =
       (cov.hom cov).roughLaplacian LC A x (s x) + A x (cov.roughLaplacian LC s x) := by
     rw [ht_def, roughLaplacian_clm_apply LC cov cov hA hs x b, hs₀]
     simp
-  have hd : ContMDiff I 𝓘(ℝ) 2 ((fun y ↦ ‖(t + s) y‖ ^ 2) - fun y ↦ ‖(t - s) y‖ ^ 2) :=
-    (hsq hp).sub (hsq hm)
-  rw [hpol, TauCeti.Manifold.laplaceBeltrami_smul I _ hd,
-    TauCeti.Manifold.laplaceBeltrami_sub I (hsq hp) (hsq hm),
-    hcov.laplaceBeltrami_norm_sq hp x b, hcov.laplaceBeltrami_norm_sq hm x b,
-    roughLaplacian_add cov LC ht hs, roughLaplacian_sub cov LC ht hs, hRt]
-  simp only [hcovt, Pi.add_apply, Pi.sub_apply, inner_add_left, inner_add_right,
-    inner_sub_left, inner_sub_right]
-  rw [real_inner_comm (cov.roughLaplacian LC s x) (t x)]
-  ring
+  calc
+    _ = -⟪cov.roughLaplacian LC t x, s x⟫ - ⟪t x, cov.roughLaplacian LC s x⟫ :=
+      hcov.laplaceBeltrami_inner_of_cov_right_eq_zero ht hs hs₀
+    _ = _ := by rw [hRt, inner_add_left]; ring
 
 variable [I.Boundaryless]
 

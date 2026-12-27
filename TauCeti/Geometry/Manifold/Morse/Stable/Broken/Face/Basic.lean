@@ -57,23 +57,24 @@ Under the Morse–Smale condition and on countably many levels:
 * concatenation at `z` is an open embedding of the product of the spaces of unbroken trajectories
   into the boundary
   (`IsMorseSmale.isOpenEmbedding_morseBrokenTrajectorySpaceComp_compl_prod_compl`);
-* near a corner, the boundary lies in the parts of the two faces through it near the corner
-  (`IsMorseSmale.exists_isOpen_forall_mem_image_corner`);
 * the interiors of the faces, whose union is the set of once-broken trajectories
   (`TauCeti.IsAdaptedPseudoGradient.morseBrokenTrajectorySpaceFaceInterior`), are dense in the
   boundary (`IsMorseSmale.dense_morseBrokenTrajectorySpaceFaceInterior`), since a broken
   trajectory is a limit of unbroken ones
   (`IsMorseSmale.morseBrokenTrajectoryRecords_subset_closure`).
 
-With the unbroken trajectories as the interiors `N x y`, the facts above are the
-hypotheses `hj`, `hιj`, `hU` and `hUι` of
-`TauCeti.TwistingChainSystem.exists_isRepresenting_of_subsingleton_units` for the trajectory
-spaces, and `hUA` follows from the injectivity of concatenation. Of its other hypotheses, the
-charts on the unbroken trajectories hold in every index difference
+With the unbroken trajectories as the interiors `N x y`, the facts above are the hypotheses `hj`,
+`hιj`, `hU` and `hUι` of `TauCeti.TwistingChainSystem.exists_isRepresenting_of_subsingleton_units`
+for the trajectory spaces, and `hUA` follows from the injectivity of concatenation. Of its other
+hypotheses, the charts on the unbroken trajectories hold in every index difference
 (`IsMorseSmale.nonempty_chartedSpace_compl_morseBrokenTrajectorySpaceBoundary`, in
-`TauCeti.Geometry.Manifold.Morse.Stable.Broken.Boundary.Basic`), the charts on the boundary hold in
-index difference at most three, and its collar in index difference at most two. In index difference
-at most two:
+`TauCeti.Geometry.Manifold.Morse.Stable.Broken.Boundary.Basic`), the boundary is collared in every
+index difference (`IsMorseSmale.isCollared_morseBrokenTrajectorySpaceBoundary`, in
+`TauCeti.Geometry.Manifold.Morse.Stable.Broken.Collar`), and it is a manifold of dimension
+`ind x - ind y - 2`, also at its corners, again in every index difference
+(`IsMorseSmale.nonempty_chartedSpace_morseBrokenTrajectorySpaceBoundary`, in
+`TauCeti.Geometry.Manifold.Morse.Stable.Broken.Corner.Chart`). In index difference at most two this
+is elementary:
 
 * the boundary is empty when `ind x ≤ ind y + 1`
   (`IsMorseSmale.morseBrokenTrajectorySpaceBoundary_eq_empty`, in
@@ -82,18 +83,10 @@ at most two:
 * when `ind x ≤ ind y + 2`, every broken trajectory breaks once, into two unbroken trajectories
   (`IsMorseSmale.exists_morseBrokenTrajectorySpaceComp_eq_of_le_add_two`), and the boundary is
   discrete (`IsMorseSmale.discreteTopology_morseBrokenTrajectorySpaceBoundary`) and finite
-  (`IsMorseSmale.finite_morseBrokenTrajectorySpaceBoundary`);
-* the boundary is collared in index difference two
-  (`IsMorseSmale.isCollared_morseBrokenTrajectorySpaceBoundary`, in
-  `TauCeti.Geometry.Manifold.Morse.Stable.Broken.Collar`).
+  (`IsMorseSmale.finite_morseBrokenTrajectorySpaceBoundary`).
 
 `TauCeti.Geometry.Manifold.Morse.Stable.Broken.Representing` puts these together into
-representing chain systems in index difference at most two. In index difference three the boundary
-is still a manifold at its corners, where two faces meet, charted by the collars of the index-two
-spaces (`IsMorseSmale.nonempty_chartedSpace_morseBrokenTrajectorySpaceBoundary`, in
-`TauCeti.Geometry.Manifold.Morse.Stable.Broken.Face.Corner`). The collar of the boundary there, and
-its charts beyond index difference three, come from the gluing of trajectories broken several times
-and are not proved here.
+representing chain systems in every index difference.
 
 ## Main results
 
@@ -118,9 +111,8 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient`:
 * `IsMorseSmale.isClosed_range_morseBrokenTrajectorySpaceComp`: the faces are closed.
 * `IsMorseSmale.isOpenEmbedding_morseBrokenTrajectorySpaceComp_compl_prod_compl`: the interiors
   of the faces are open in the boundary.
-* `IsMorseSmale.dense_morseBrokenTrajectorySpaceFaceInterior`: they are dense in it.
-* `IsMorseSmale.exists_isOpen_forall_mem_image_corner`: near a corner, the boundary lies near the
-  corner in the two faces through it.
+* `IsMorseSmale.dense_morseBrokenTrajectorySpaceFaceInterior`: the interiors of the faces are dense
+  in the boundary.
 * `IsMorseSmale.exists_morseBrokenTrajectorySpaceComp_eq_of_le_add_two`: in index difference at
   most two, a broken trajectory breaks once, into two unbroken trajectories.
 * `IsMorseSmale.discreteTopology_morseBrokenTrajectorySpaceBoundary`: the broken trajectories form
@@ -483,96 +475,6 @@ theorem isOpenEmbedding_morseBrokenTrajectorySpaceComp_compl_prod_compl [Countab
       ((range_restrict_prod _ _ _).trans
         (hX.image_morseBrokenTrajectorySpaceComp_compl_prod_compl hc hdense x z y))
 
-include hc hdense in
-/-- A trajectory `a ⋆ (r ⋆ b)` broken at `z₁` and `z₂` into unbroken trajectories `a`, `r` and `b`
-lies neither on the face of another critical point, nor on the face of `z₁` outside `U₁ × O₁`, nor
-on the face of `z₂` outside `O₂ × U₂`, for any sets `U₁ ∋ a`, `O₁ ∋ r ⋆ b`, `O₂ ∋ a ⋆ r` and
-`U₂ ∋ b`. -/
-private theorem morseBrokenTrajectorySpaceComp_notMem_corner {x z₁ z₂ y : criticalPoints 𝓘(ℝ, E) f}
-    {a : hX.morseBrokenTrajectorySpace c x z₁} {r : hX.morseBrokenTrajectorySpace c z₁ z₂}
-    {b : hX.morseBrokenTrajectorySpace c z₂ y}
-    (ha : a ∉ hX.morseBrokenTrajectorySpaceBoundary c x z₁)
-    (hr : r ∉ hX.morseBrokenTrajectorySpaceBoundary c z₁ z₂)
-    (hb : b ∉ hX.morseBrokenTrajectorySpaceBoundary c z₂ y)
-    {U₁ : Set (hX.morseBrokenTrajectorySpace c x z₁)} (haU : a ∈ U₁)
-    {O₁ : Set (hX.morseBrokenTrajectorySpace c z₁ y)}
-    (hrb : hX.morseBrokenTrajectorySpaceComp hc z₁ z₂ y (r, b) ∈ O₁)
-    {O₂ : Set (hX.morseBrokenTrajectorySpace c x z₂)}
-    (har : hX.morseBrokenTrajectorySpaceComp hc x z₁ z₂ (a, r) ∈ O₂)
-    {U₂ : Set (hX.morseBrokenTrajectorySpace c z₂ y)} (hbU : b ∈ U₂) :
-    hX.morseBrokenTrajectorySpaceComp hc x z₁ y
-        (a, hX.morseBrokenTrajectorySpaceComp hc z₁ z₂ y (r, b)) ∉
-      (⋃ z ∈ ({z₁, z₂}ᶜ : Set (criticalPoints 𝓘(ℝ, E) f)),
-        range (hX.morseBrokenTrajectorySpaceComp hc x z y)) ∪
-      hX.morseBrokenTrajectorySpaceComp hc x z₁ y '' (U₁ ×ˢ O₁)ᶜ ∪
-      hX.morseBrokenTrajectorySpaceComp hc x z₂ y '' (O₂ ×ˢ U₂)ᶜ := by
-  rintro ((hK₀ | ⟨q, hq, hqw⟩) | ⟨q, hq, hqw⟩)
-  · obtain ⟨z, hz, q, hq⟩ := mem_iUnion₂.1 hK₀
-    rcases hX.eq_or_eq_of_morseBrokenTrajectorySpaceComp_eq hc hdense ha hr hb hq with
-      rfl | rfl <;> simp at hz
-  · obtain rfl := hX.injective_morseBrokenTrajectorySpaceComp hc _ _ _ hqw
-    exact hq ⟨haU, hrb⟩
-  · rw [← hX.morseBrokenTrajectorySpaceComp_assoc hc] at hqw
-    obtain rfl := hX.injective_morseBrokenTrajectorySpaceComp hc _ _ _ hqw
-    exact hq ⟨har, hbU⟩
-
-include h hf hc hdense in
-/-- **Near a corner, a broken trajectory lies near one of the two faces through it.** Let
-`a ⋆ (r ⋆ b)` be a trajectory broken at `z₁` and `z₂` into unbroken trajectories `a`, `r` and `b`,
-and let `U₁`, `O₁`, `O₂` and `U₂` be open neighbourhoods of `a` in `L(x, z₁)`, of `r ⋆ b` in
-`L(z₁, y)`, of `a ⋆ r` in `L(x, z₂)` and of `b` in `L(z₂, y)`. Some open neighbourhood of
-`a ⋆ (r ⋆ b)` meets the boundary only in the concatenations `a' ⋆ u'` with `a' ∈ U₁` and
-`u' ∈ O₁`, and `v' ⋆ b'` with `v' ∈ O₂` and `b' ∈ U₂`: the other faces and the parts of these two
-faces outside `U₁ × O₁` and `O₂ × U₂` form a closed set missing the corner. -/
-theorem exists_isOpen_forall_mem_image_corner [Countable ι] {x z₁ z₂ y : criticalPoints 𝓘(ℝ, E) f}
-    {a : hX.morseBrokenTrajectorySpace c x z₁} {r : hX.morseBrokenTrajectorySpace c z₁ z₂}
-    {b : hX.morseBrokenTrajectorySpace c z₂ y}
-    (ha : a ∉ hX.morseBrokenTrajectorySpaceBoundary c x z₁)
-    (hr : r ∉ hX.morseBrokenTrajectorySpaceBoundary c z₁ z₂)
-    (hb : b ∉ hX.morseBrokenTrajectorySpaceBoundary c z₂ y)
-    {U₁ : Set (hX.morseBrokenTrajectorySpace c x z₁)} (hU₁ : IsOpen U₁) (haU : a ∈ U₁)
-    {O₁ : Set (hX.morseBrokenTrajectorySpace c z₁ y)} (hO₁ : IsOpen O₁)
-    (hrb : hX.morseBrokenTrajectorySpaceComp hc z₁ z₂ y (r, b) ∈ O₁)
-    {O₂ : Set (hX.morseBrokenTrajectorySpace c x z₂)} (hO₂ : IsOpen O₂)
-    (har : hX.morseBrokenTrajectorySpaceComp hc x z₁ z₂ (a, r) ∈ O₂)
-    {U₂ : Set (hX.morseBrokenTrajectorySpace c z₂ y)} (hU₂ : IsOpen U₂) (hbU : b ∈ U₂) :
-    ∃ O : Set (hX.morseBrokenTrajectorySpace c x y), IsOpen O ∧
-      hX.morseBrokenTrajectorySpaceComp hc x z₁ y
-        (a, hX.morseBrokenTrajectorySpaceComp hc z₁ z₂ y (r, b)) ∈ O ∧
-      ∀ w ∈ O, w ∈ hX.morseBrokenTrajectorySpaceBoundary c x y →
-        w ∈ hX.morseBrokenTrajectorySpaceComp hc x z₁ y '' (U₁ ×ˢ O₁) ∨
-        w ∈ hX.morseBrokenTrajectorySpaceComp hc x z₂ y '' (O₂ ×ˢ U₂) := by
-  have := hf.finite_criticalPoints.to_subtype
-  have := h.compactSpace_morseBrokenTrajectorySpace hf hc x z₁
-  have := h.compactSpace_morseBrokenTrajectorySpace hf hc z₁ y
-  have := h.compactSpace_morseBrokenTrajectorySpace hf hc x z₂
-  have := h.compactSpace_morseBrokenTrajectorySpace hf hc z₂ y
-  -- The closed set of the boundary points away from the corner.
-  set K : Set (hX.morseBrokenTrajectorySpace c x y) :=
-    (⋃ z ∈ ({z₁, z₂}ᶜ : Set (criticalPoints 𝓘(ℝ, E) f)),
-      range (hX.morseBrokenTrajectorySpaceComp hc x z y)) ∪
-    hX.morseBrokenTrajectorySpaceComp hc x z₁ y '' (U₁ ×ˢ O₁)ᶜ ∪
-    hX.morseBrokenTrajectorySpaceComp hc x z₂ y '' (O₂ ×ˢ U₂)ᶜ
-  have hK : IsClosed K :=
-    (((Set.toFinite _).isClosed_biUnion fun z _ ↦
-      h.isClosed_range_morseBrokenTrajectorySpaceComp hc hf x z y).union
-      ((hU₁.prod hO₁).isClosed_compl.isCompact.image (map_continuous _)).isClosed).union
-      ((hO₂.prod hU₂).isClosed_compl.isCompact.image (map_continuous _)).isClosed
-  refine ⟨Kᶜ, hK.isOpen_compl,
-    morseBrokenTrajectorySpaceComp_notMem_corner hc hdense ha hr hb haU hrb har hbU,
-    fun w hwK hw ↦ ?_⟩
-  -- Off `K`, a boundary point lies on the face of `z₁` or `z₂`, in the prescribed part.
-  obtain ⟨z, q, rfl⟩ :=
-    mem_iUnion.1 (hX.morseBrokenTrajectorySpaceBoundary_subset_iUnion_range hc x y hw)
-  by_cases hz₁ : z = z₁
-  · subst hz₁
-    exact Or.inl ⟨q, not_not.1 fun hq ↦ hwK (Or.inl (Or.inr ⟨q, hq, rfl⟩)), rfl⟩
-  by_cases hz₂ : z = z₂
-  · subst hz₂
-    exact Or.inr ⟨q, not_not.1 fun hq ↦ hwK (Or.inr ⟨q, hq, rfl⟩), rfl⟩
-  refine absurd (Or.inl (Or.inl ?_)) hwK
-  exact mem_iUnion₂.2 ⟨z, by simp [hz₁, hz₂], q, rfl⟩
-
 include h hf hc in
 /-- **In index difference at most two, a broken trajectory breaks once.** When
 `ind x ≤ ind y + 2`, every point of the boundary of `L(x, y)` is the concatenation of two unbroken
@@ -640,26 +542,17 @@ theorem finite_morseBrokenTrajectorySpaceBoundary [Countable ι]
 include h hf hc hdense in
 /-- **The interiors of the faces are dense in the boundary.** A broken trajectory is the
 concatenation of an unbroken trajectory and a broken one at its first break, and the broken
-factor is a limit of unbroken trajectories by gluing
-(`TauCeti.IsAdaptedPseudoGradient.IsMorseSmale.morseBrokenTrajectoryRecords_subset_closure`). -/
+factor is a limit of unbroken trajectories
+(`TauCeti.IsAdaptedPseudoGradient.IsMorseSmale.dense_compl_morseBrokenTrajectorySpaceBoundary`). -/
 theorem dense_morseBrokenTrajectorySpaceFaceInterior (x y : criticalPoints 𝓘(ℝ, E) f) :
     Dense (hX.morseBrokenTrajectorySpaceFaceInterior hc x y) := by
   refine Subtype.dense_iff.2 fun w hw ↦ ?_
   obtain ⟨z, a, b, ha, rfl⟩ :=
     hX.exists_morseBrokenTrajectorySpaceComp_eq_of_mem_morseBrokenTrajectorySpaceBoundary hc hw
-  obtain ⟨hzy, hb⟩ := mem_morseBrokenTrajectorySpace.1 b.property
   -- The second factor is a limit of unbroken trajectories.
-  have hbcl : b ∈ closure (hX.morseBrokenTrajectorySpaceBoundary c z y)ᶜ := by
-    rw [closure_subtype]
-    refine closure_mono (fun v hv ↦ ?_)
-      (h.morseBrokenTrajectoryRecords_subset_closure hf hzy (fun i ↦ i.property) hb)
-    exact ⟨⟨v, mem_morseBrokenTrajectorySpace.2 ⟨hzy,
-      hX.morseTrajectoryRecords_subset_morseBrokenTrajectoryRecords
-        (mem_criticalPoints_iff_mfderiv_eq_zero.1 z.property)
-        (mem_criticalPoints_iff_mfderiv_eq_zero.1 y.property) hzy _ hv⟩⟩,
-      notMem_morseBrokenTrajectorySpaceBoundary.2 hv, rfl⟩
   refine map_mem_closure (f := fun b' ↦ hX.morseBrokenTrajectorySpaceComp hc x z y (a, b'))
-    ((map_continuous _).comp (Continuous.prodMk_right a)) hbcl fun b' hb' ↦ ?_
+    ((map_continuous _).comp (Continuous.prodMk_right a))
+    (h.dense_compl_morseBrokenTrajectorySpaceBoundary hf z y b) fun b' hb' ↦ ?_
   exact ⟨⟨_, hX.morseBrokenTrajectorySpaceComp_mem_morseBrokenTrajectorySpaceBoundary hc hdense
     x z y _⟩, ⟨z, (a, b'), ⟨ha, hb'⟩, rfl⟩, rfl⟩
 

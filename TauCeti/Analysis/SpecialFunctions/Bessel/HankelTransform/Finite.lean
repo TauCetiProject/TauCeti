@@ -12,7 +12,6 @@ import TauCeti.Analysis.Asymptotics.Lemmas
 import TauCeti.Analysis.Calculus.Deriv.Endpoint
 import TauCeti.Analysis.Calculus.Deriv.Growth
 import TauCeti.Analysis.SpecialFunctions.Bessel.HankelTransform.Kernel
-import TauCeti.Analysis.SpecialFunctions.Pow.Complex
 
 /-!
 # The finite Hankel transform and the Bessel operator
@@ -157,33 +156,6 @@ theorem finiteHankelTransform_congr {ν : ℂ} {a : ℝ} (ha : 0 ≤ a) {f g : �
 
 variable {ν : ℂ} {a k : ℝ} {f f' f'' : ℝ → ℂ}
 
-/-- For positive real part of the order the Bessel factor tends to zero at the origin. -/
-private theorem tendsto_besselJ_mul_zero (hν : 0 < ν.re) (k : ℝ) :
-    Tendsto (fun r : ℝ ↦ besselJ ν (k * r)) (𝓝[>] 0) (𝓝 0) := by
-  have hz : Tendsto (fun r : ℝ ↦ (k : ℂ) * r) (𝓝[>] 0) (𝓝 0) := by
-    simpa using ((continuous_ofReal.tendsto 0).mono_left nhdsWithin_le_nhds).const_mul (k : ℂ)
-  have hp := (continuousAt_cpow_const_of_re_pos (z := 0) (Or.inl le_rfl) hν).tendsto.comp hz
-  have hn : ν ≠ 0 := by rintro rfl; simp at hν
-  simp only [besselJ_eq_cpow_mul_besselJEntire]
-  simpa [Function.comp_def, zero_cpow hn] using
-    hp.mul (((differentiable_besselJEntire ν).continuous.tendsto _).comp (hz.pow 2))
-
-/-- The Bessel factor stays bounded at the origin even for purely imaginary orders. -/
-private theorem isBoundedUnder_besselJ_mul (hν : 0 ≤ ν.re) (k : ℝ) :
-    IsBoundedUnder (· ≤ ·) (𝓝[>] 0) (fun r : ℝ ↦ ‖besselJ ν (k * r)‖) := by
-  have hc : Continuous fun r : ℝ ↦ besselJEntire ν ((k * (r : ℂ)) ^ 2) :=
-    (differentiable_besselJEntire ν).continuous.comp (by fun_prop)
-  obtain ⟨C, hC⟩ := (hc.norm.tendsto 0).isBoundedUnder_le
-  refine ⟨Real.exp (Real.pi * |ν.im|) * C, eventually_map.2 ?_⟩
-  have hz : ∀ᶠ r : ℝ in 𝓝 0, ‖(k : ℂ) * r‖ < 1 :=
-    (show Continuous (fun r : ℝ ↦ ‖(k : ℂ) * r‖) by fun_prop).continuousAt.eventually_lt_const
-      (by simp)
-  apply Eventually.filter_mono nhdsWithin_le_nhds
-  filter_upwards [eventually_map.1 hC, hz] with r hr hr1
-  rw [besselJ_eq_cpow_mul_besselJEntire, norm_mul]
-  refine mul_le_mul ((norm_cpow_le_mul_exp _ _).trans ?_) hr (norm_nonneg _) (by positivity)
-  exact mul_le_of_le_one_left (by positivity) (Real.rpow_le_one (norm_nonneg _) hr1.le hν)
-
 /-- If `f` is bounded near `0` and the Wronskian has a limit at `0⁺`, the limit is `0`: the function
 `u = J_ν f` is bounded and `r u' = W + 2 (ν J_ν f - k r J_{ν+1} f)` has the same limit. -/
 private theorem wronskian_limit_eq_zero (hν : 0 < ν.re ∨ ν = 0) (ha : 0 < a)
@@ -192,9 +164,11 @@ private theorem wronskian_limit_eq_zero (hν : 0 < ν.re ∨ ν = 0) (ha : 0 < a
     (hL : Tendsto (fun r : ℝ ↦ besselJ ν (k * r) * (r * f' r - ν * f r) +
       k * r * besselJ (ν + 1) (k * r) * f r) (𝓝[>] 0) (𝓝 L)) : L = 0 := by
   have hmem : ∀ᶠ r : ℝ in 𝓝[>] 0, r ∈ Ioc (0 : ℝ) a := Ioc_mem_nhdsGT ha
+  have hz : Tendsto (fun r : ℝ ↦ (k : ℂ) * r) (𝓝[>] 0) (𝓝 0) := by
+    simpa using ((continuous_ofReal.tendsto 0).mono_left nhdsWithin_le_nhds).const_mul (k : ℂ)
   have h₁ : Tendsto (fun r : ℝ ↦ ν * besselJ ν (k * r) * f r) (𝓝[>] 0) (𝓝 0) := by
     rcases hν with hν | rfl
-    · exact (by simpa using (tendsto_besselJ_mul_zero hν k).const_mul ν :
+    · exact (by simpa using ((tendsto_besselJ_nhds_zero hν).comp hz).const_mul ν :
         Tendsto _ _ (𝓝 (0 : ℂ))).zero_mul_isBoundedUnder_le hb
     · simp
   have h₂ : Tendsto (fun r : ℝ ↦ k * r * besselJ (ν + 1) (k * r) * f r) (𝓝[>] 0) (𝓝 0) := by
@@ -202,9 +176,7 @@ private theorem wronskian_limit_eq_zero (hν : 0 < ν.re ∨ ν = 0) (ha : 0 < a
       rcases hν with hν | rfl
       · simpa using hν.trans (lt_add_one _)
       · simp
-    have hr : Tendsto (fun r : ℝ ↦ (k : ℂ) * r) (𝓝[>] 0) (𝓝 ((k : ℂ) * (0 : ℝ))) :=
-      (Continuous.tendsto (by fun_prop) 0).mono_left nhdsWithin_le_nhds
-    exact (by simpa using hr.mul (tendsto_besselJ_mul_zero hre k) :
+    exact (by simpa using hz.mul ((tendsto_besselJ_nhds_zero hre).comp hz) :
       Tendsto _ _ (𝓝 (0 : ℂ))).zero_mul_isBoundedUnder_le hb
   refine eq_zero_of_isBoundedUnder_of_tendsto_smul_deriv_nhdsGT_zero
     (f := fun r ↦ besselJ ν (k * r) * f r)
@@ -217,7 +189,8 @@ private theorem wronskian_limit_eq_zero (hν : 0 < ν.re ∨ ν = 0) (ha : 0 < a
     field_simp
     ring
   · have hre : 0 ≤ ν.re := by rcases hν with hν | rfl; exacts [hν.le, le_rfl]
-    have h := ((isBoundedUnder_besselJ_mul hre k).isBigO_one ℝ).mul (hb.isBigO_one ℝ)
+    have hJ := hz.isBoundedUnder_comp (isBoundedUnder_besselJ_nhds_zero hre)
+    have h := (hJ.isBigO_one ℝ).mul (hb.isBigO_one ℝ)
     exact (Asymptotics.isBigO_one_iff ℝ).mp (h.congr_right fun _ ↦ mul_one 1)
 
 /-- The integrand of the finite Hankel transform of a function continuous on `(0, a]` and bounded
@@ -232,7 +205,10 @@ theorem intervalIntegrable_finiteHankelTransform_integrand (hν : 0 ≤ ν.re) (
       (hasDerivAt_ofReal_mul_besselJ_mul ν k hr.1.ne').continuousAt.continuousWithinAt
   have hid : IsBoundedUnder (· ≤ ·) (𝓝[>] 0) (norm ∘ ((↑) : ℝ → ℂ)) :=
     (continuous_ofReal.norm.tendsto 0 |>.mono_left nhdsWithin_le_nhds).isBoundedUnder_le
-  have h := (hb.isBigO_one ℝ).mul ((isBoundedUnder_besselJ_mul hν k).isBigO_one ℝ)
+  have hz : Tendsto (fun r : ℝ ↦ (k : ℂ) * r) (𝓝[>] 0) (𝓝 0) := by
+    simpa using ((continuous_ofReal.tendsto 0).mono_left nhdsWithin_le_nhds).const_mul (k : ℂ)
+  have hJ := hz.isBoundedUnder_comp (isBoundedUnder_besselJ_nhds_zero hν)
+  have h := (hb.isBigO_one ℝ).mul (hJ.isBigO_one ℝ)
   have hO : (fun r : ℝ ↦ f r * besselJ ν (k * r) * r) =O[𝓝[>] 0] fun _ ↦ (1 : ℝ) :=
     (h.mul (hid.isBigO_one ℝ)).congr_right fun _ ↦ by simp
   obtain ⟨C, hC⟩ := Asymptotics.isBigO_principal.1

@@ -22,6 +22,7 @@ then `I = J`.
 ## Main declarations
 
 * `TauCeti.HopfIdeal.IsMaximalTorus`: maximality among torus Hopf ideals.
+* `TauCeti.HopfIdeal.isMaximalTorus_bot`: a torus is its own maximal torus.
 * `TauCeti.HopfIdeal.isMaximalTorus_of_maximal_points`: maximal commutativity of geometric
   points implies maximality of a torus.
 * `TauCeti.HopfIdeal.isMaximalTorus_of_baseChange`: maximality descends along any
@@ -78,6 +79,21 @@ theorem isMaximalTorus_iff (k : Type u) [Field k] (H : _root_.CommHopfAlgCat.{u}
             J ≤ I → I ≤ J :=
   Iff.rfl
 
+/-- **A torus is its own maximal torus.** -/
+theorem isMaximalTorus_bot {k : Type u} [Field k] {H : FiniteTypeCommHopfAlgCat.{u, u} k}
+    (hH : torusCommHopfAlgProperty k H) : IsMaximalTorus k H.obj ⊥ :=
+  (isMaximalTorus_iff _ _ _).mpr ⟨(torusCommHopfAlgProperty k).prop_of_iso
+    (FiniteTypeCommHopfAlgCat.quotientBotIso H).symm hH, fun _ _ _ ↦ bot_le⟩
+
+/-- **A torus is its own maximal torus after every field extension.** -/
+theorem isMaximalTorus_baseChangeHopfIdeal_bot {k : Type u} [Field k]
+    {H : FiniteTypeCommHopfAlgCat.{u, u} k} (hH : torusCommHopfAlgProperty k H)
+    (K : Type u) [Field K] [Algebra k K] :
+    IsMaximalTorus K (FiniteTypeCommHopfAlgCat.baseChange (K := K) H).obj
+      (CommHopfAlgCat.baseChangeHopfIdeal (K := K) ⊥) := by
+  rw [CommHopfAlgCat.baseChangeHopfIdeal_bot]
+  exact isMaximalTorus_bot (hH.baseChange K)
+
 /-- A torus `T` in an affine group `H` over `k` is maximal if, for an algebraically closed
 extension `K` of `k`, an injective homomorphism from the `K`-points of `H` into a group `G` maps
 the `K`-points of `T` onto a maximal commutative subgroup of `G`. The base field itself need not
@@ -106,6 +122,14 @@ namespace IsMaximalTorus
 
 variable {k : Type u} [Field k]
 variable {H K : FiniteTypeCommHopfAlgCat.{u, u} k} {I : HopfIdeal k K.obj}
+
+/-- A maximal torus is a torus. -/
+theorem torus {G : _root_.CommHopfAlgCat.{u} k} [Algebra.FiniteType k G] {J : HopfIdeal k G}
+    (hJ : IsMaximalTorus k G J) :
+    torusCommHopfAlgProperty k
+      (FiniteTypeCommHopfAlgCat.quotient
+        ⟨G, (finiteTypeCommHopfAlgProperty_iff G).2 inferInstance⟩ J) :=
+  ((isMaximalTorus_iff _ _ _).mp hJ).1
 
 /-- Pulling a maximal torus back across an ambient Hopf-algebra isomorphism gives a maximal
 torus in the source. -/

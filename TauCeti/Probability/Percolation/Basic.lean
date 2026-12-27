@@ -9,6 +9,7 @@ public import TauCeti.Combinatorics.SimpleGraph.LatticeGraph
 public import TauCeti.Combinatorics.SimpleGraph.Measurable.Basic
 public import TauCeti.Probability.Distributions.SetBernoulli
 import TauCeti.Combinatorics.SimpleGraph.Finite
+import TauCeti.Probability.Combinatorics.BinomialRandomGraph.Basic
 
 /-!
 # Bernoulli bond percolation on `ℤ^d`
@@ -90,10 +91,8 @@ theorem bondPercolation_one (d : ℕ) : bondPercolation d 1 = dirac (latticeGrap
   rw [bondPercolation, setBernoulli_one, map_dirac' measurable_fromEdgeSet, fromEdgeSet_edgeSet]
 
 /-- Almost every configuration of bond percolation is a subgraph of the lattice. -/
-theorem bondPercolation_ae_le (p : I) : ∀ᵐ G ∂bondPercolation d p, G ≤ latticeGraph d := by
-  rw [bondPercolation, ae_map_iff measurable_fromEdgeSet.aemeasurable (measurableSet_Iic _)]
-  filter_upwards [setBernoulli_ae_subset] with s hs
-  exact (fromEdgeSet_mono hs).trans_eq (fromEdgeSet_edgeSet _)
+theorem bondPercolation_ae_le (p : I) : ∀ᵐ G ∂bondPercolation d p, G ≤ latticeGraph d :=
+  ae_le_map_fromEdgeSet_setBernoulli (latticeGraph d) p
 
 /-- An event read off the open edges, which does not change when an edge set is replaced by the
 edge set of the graph it spans, has the probability of the same event for the Bernoulli random set

@@ -72,6 +72,9 @@ of `X`.
   `U` nonempty, and `f`, `q` locally of finite type, the graph closure has the dimension of `X`.
 * `TauCeti.AlgebraicGeometry.isModification_graphClosureFst`: for `q` proper, `U ⟶ X`
   quasi-compact and `U` dense, the projection to `X` is a modification.
+* `TauCeti.AlgebraicGeometry.isProper_graphClosureFst_of_comp_eq`,
+  `TauCeti.AlgebraicGeometry.isProper_graphClosureSnd_of_comp_eq`: if the graph factors through a
+  closed subscheme of `X ×_S P` that is proper over `X` (resp. over `P`), so is the graph closure.
 * `TauCeti.AlgebraicGeometry.isImmersion_graphClosureSnd`: for `f` separated, `q`
   quasi-separated and `U ⟶ X` quasi-compact, given open immersions over `S` of a cover of `X` into
   separated `S`-schemes, compatible with `g`, the projection to `P` is an immersion.
@@ -225,6 +228,28 @@ instance [LocallyOfFiniteType q] : LocallyOfFiniteType (graphClosureFst f q U g 
 /-- The projection of the graph closure to `P` is locally of finite type when `f` is. -/
 instance [LocallyOfFiniteType f] : LocallyOfFiniteType (graphClosureSnd f q U g hg) := by
   rw [graphClosureSnd_def]
+  infer_instance
+
+variable {f q U g hg} in
+/-- If the graph of `g` factors through a closed immersion `i : C ⟶ X ×_S P` whose composite with
+the first projection is proper, then the projection of the graph closure to `X` is proper: the
+graph closure is a closed subscheme of `C`. -/
+theorem isProper_graphClosureFst_of_comp_eq {C : Scheme.{u}} (i : C ⟶ pullback f q)
+    [IsClosedImmersion i] (k : U.toScheme ⟶ C) (hk : k ≫ i = opensGraph f q U g hg)
+    [IsProper (i ≫ pullback.fst f q)] : IsProper (graphClosureFst f q U g hg) := by
+  obtain ⟨j, _, hj⟩ := (opensGraph f q U g hg).exists_isClosedImmersion_comp_eq_imageι i k hk
+  rw [graphClosureFst_def, ← hj, Category.assoc]
+  infer_instance
+
+variable {f q U g hg} in
+/-- If the graph of `g` factors through a closed immersion `i : C ⟶ X ×_S P` whose composite with
+the second projection is proper, then the projection of the graph closure to `P` is proper: the
+graph closure is a closed subscheme of `C`. -/
+theorem isProper_graphClosureSnd_of_comp_eq {C : Scheme.{u}} (i : C ⟶ pullback f q)
+    [IsClosedImmersion i] (k : U.toScheme ⟶ C) (hk : k ≫ i = opensGraph f q U g hg)
+    [IsProper (i ≫ pullback.snd f q)] : IsProper (graphClosureSnd f q U g hg) := by
+  obtain ⟨j, _, hj⟩ := (opensGraph f q U g hg).exists_isClosedImmersion_comp_eq_imageι i k hk
+  rw [graphClosureSnd_def, ← hj, Category.assoc]
   infer_instance
 
 variable [QuasiCompact U.ι] [QuasiSeparated q]

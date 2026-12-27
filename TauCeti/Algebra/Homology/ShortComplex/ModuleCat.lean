@@ -9,6 +9,8 @@ public import Mathlib.Algebra.Homology.ShortComplex.ModuleCat
 public import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
 public import Mathlib.LinearAlgebra.Dual.Defs
 public import TauCeti.LinearAlgebra.Exact
+public import Mathlib.RingTheory.Ideal.Maps
+import TauCeti.RingTheory.Ideal.Colon
 public import TauCeti.LinearAlgebra.Dual.FiniteProjective
 public import Mathlib.Algebra.Category.ModuleCat.Projective
 
@@ -47,6 +49,9 @@ surjective one with finite source (`LinearMap.eq_zero_of_smul_eq_self_of_surject
 ends of a short exact sequence whose middle term is finite, killed by `n` and fixes no nonzero
 vector under `a` have these properties too
 (`ShortExact.moduleCat_finite_and_nsmul_eq_zero_and_eq_zero_of_smul_eq_self`).
+
+An ideal `I` kills the homology iff it multiplies the cycles into the boundaries
+(`CategoryTheory.ShortComplex.le_annihilator_homology_iff`).
 
 ## References
 
@@ -250,6 +255,17 @@ theorem ShortExact.moduleCat_finite_and_nsmul_eq_zero_and_eq_zero_of_smul_eq_sel
   · rw [map_nsmul, hn, map_zero]
   · obtain ⟨m, rfl⟩ := hg m
     rw [← map_nsmul, hn, map_zero]
+
+/-- An ideal `I` kills the homology of a short complex of modules iff it multiplies the cycles into
+the boundaries. -/
+theorem le_annihilator_homology_iff {R : Type u} [CommRing R] (T : ShortComplex (ModuleCat.{v} R))
+    (I : Ideal R) :
+    I ≤ Module.annihilator R T.homology ↔
+      I • LinearMap.ker T.g.hom ≤ LinearMap.range T.f.hom := by
+  rw [T.moduleCatHomologyIso.toLinearEquiv.annihilator_eq]
+  refine Submodule.le_annihilator_quotient_iff.trans ?_
+  rw [moduleCatToCycles, LinearMap.range_codRestrict, ← Submodule.map_le_iff_le_comap,
+    Submodule.map_smul'', Submodule.map_subtype_top]
 
 end CategoryTheory.ShortComplex
 

@@ -6,17 +6,21 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.CategoryTheory.Functor.FullyFaithful
+public import Mathlib.CategoryTheory.Limits.Shapes.ZeroMorphisms
 public import Mathlib.CategoryTheory.Retract
 
 /-!
 # Retracts
 
-This module extends `Mathlib.CategoryTheory.Retract` with two composition lemmas and the
-reflection of retracts along a fully faithful functor.
+This module extends `Mathlib.CategoryTheory.Retract` with two composition lemmas, the
+vanishing of morphisms from a retract, and the reflection of retracts along a fully faithful
+functor.
 
 * `CategoryTheory.Retract.r_comp_i_idempotent`: the ambient idempotence equation of a retract.
 * `CategoryTheory.Retract.preimage_comp_preimage`: composition of preimages of transition maps
   between objects in the image of a fully faithful functor that share a common retract.
+* `CategoryTheory.Retract.hom_eq_zero`: if every morphism from `Y` to `Z` vanishes, then so does
+  every morphism to `Z` from a retract of `Y`.
 * `CategoryTheory.Functor.FullyFaithful.preimageRetract`: if `G.obj X` is a retract of `G.obj Y`
   for a fully faithful `G`, then `X` is a retract of `Y`.
 -/
@@ -40,6 +44,13 @@ theorem preimage_comp_preimage {D : Type*} [Category* D] {F : C ⥤ D} [F.Full] 
     (s₁ : Retract Q (F.obj A₁)) (s₂ : Retract Q (F.obj A₂)) (s₃ : Retract Q (F.obj A₃)) :
     F.preimage (s₁.r ≫ s₂.i) ≫ F.preimage (s₂.r ≫ s₃.i) = F.preimage (s₁.r ≫ s₃.i) :=
   F.map_injective (by simp)
+
+open Limits in
+/-- If every morphism from `Y` to `Z` vanishes, then so does every morphism to `Z` from a retract
+of `Y`. -/
+theorem hom_eq_zero [HasZeroMorphisms C] {X Y Z : C} (r : Retract X Y) (h : ∀ φ : Y ⟶ Z, φ = 0)
+    (φ : X ⟶ Z) : φ = 0 :=
+  zero_of_epi_comp r.r (h (r.r ≫ φ))
 
 end CategoryTheory.Retract
 

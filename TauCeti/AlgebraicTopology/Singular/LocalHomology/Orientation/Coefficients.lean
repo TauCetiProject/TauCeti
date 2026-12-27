@@ -66,6 +66,9 @@ extension is bijective in the top degree of a manifold
 * `Orientation.localHomologyIso_hom_coefficient_naturality`: the local homology isomorphism
   selected by an orientation of a finite-dimensional real normed space is natural in the
   coefficients, in every dimension.
+* `TauCeti.localHomologyIsoOfChart`: the local homology `H_d(M, M ∖ {x}; R) ≅ R` of a manifold of
+  dimension `d`, natural in the coefficients
+  (`TauCeti.localHomologyIsoOfChart_hom_coefficient_naturality`).
 * `OpenPartialHomeomorph.uliftIntSingularHomologyIso_hom_localOrientationOfOrientedChart`: read
   with coefficients `ℤ`, the local orientation selected by an oriented chart is the generator
   selected by it.
@@ -216,6 +219,49 @@ theorem _root_.Orientation.localHomologyIso_inv_coefficient_naturality {d : ℕ}
 
 end NormedSpace
 
+section Chart
+
+variable {M E : Type w} [TopologicalSpace M] [T1Space M] [NormedAddCommGroup E] [NormedSpace ℝ E]
+  [FiniteDimensional ℝ E] [ChartedSpace E M]
+
+/-- **The local homology of a manifold in its dimension, naturally in the coefficients**: the
+identification `H_d(M, M ∖ {x}; R) ≅ R` at a point `x` of a space `M` charted on a real normed space
+`E` of dimension `d`, read through the chart at `x` and the orientation of a basis of `E`. -/
+def localHomologyIsoOfChart (R : C) {d : ℕ} (hd : finrank ℝ E = d) (x : M) :
+    localHomology R ({x} : Set M) d ≅ R :=
+  singularHomologyComplSingletonIsoOfChart R (chartAt E x) (mem_chart_source E x) d ≪≫
+    TopPair.singularHomologyMapIso R (TopPair.ofSubsetIso (X := TopCat.of E) (Y := TopCat.of E)
+      (B := ({chartAt E x x}ᶜ : Set E)) (B' := ({0}ᶜ : Set E))
+      (Homeomorph.subRight (chartAt E x x)) fun y ↦ by simp [sub_eq_zero]) d ≪≫
+    Orientation.localHomologyIso R (Module.finBasisOfFinrankEq ℝ E hd).orientation hd
+
+/-- `TauCeti.localHomologyIsoOfChart` is excision onto the chart at `x`, followed by the translation
+taking `chartAt E x x` to `0` and by the identification `H_d(E, E ∖ {0}; R) ≅ R` selected by the
+orientation of the basis `Module.finBasisOfFinrankEq ℝ E hd`. -/
+lemma localHomologyIsoOfChart_def (R : C) {d : ℕ} (hd : finrank ℝ E = d) (x : M) :
+    localHomologyIsoOfChart R hd x =
+      singularHomologyComplSingletonIsoOfChart R (chartAt E x) (mem_chart_source E x) d ≪≫
+        TopPair.singularHomologyMapIso R (TopPair.ofSubsetIso (X := TopCat.of E)
+          (Y := TopCat.of E) (B := ({chartAt E x x}ᶜ : Set E)) (B' := ({0}ᶜ : Set E))
+          (Homeomorph.subRight (chartAt E x x)) fun y ↦ by simp [sub_eq_zero]) d ≪≫
+        Orientation.localHomologyIso R (Module.finBasisOfFinrankEq ℝ E hd).orientation hd :=
+  (rfl)
+
+/-- The identification `H_d(M, M ∖ {x}; R) ≅ R` of `TauCeti.localHomologyIsoOfChart` is natural in
+the coefficients. -/
+@[reassoc]
+lemma localHomologyIsoOfChart_hom_coefficient_naturality {d : ℕ} (hd : finrank ℝ E = d) (x : M) :
+    (TopPair.ofSubset ({x}ᶜ : Set (TopCat.of M))).singularHomologyCoefficientMap ψ d ≫
+        (localHomologyIsoOfChart R' hd x).hom =
+      (localHomologyIsoOfChart R hd x).hom ≫ ψ := by
+  simp only [localHomologyIsoOfChart_def, Iso.trans_hom, TopPair.singularHomologyMapIso_hom,
+    Category.assoc]
+  rw [singularHomologyComplSingletonIsoOfChart_hom_coefficient_naturality_assoc,
+    ← TopPair.singularHomologyMap_singularHomologyCoefficientMap_assoc,
+    Orientation.localHomologyIso_hom_coefficient_naturality]
+
+end Chart
+
 end TauCeti
 
 namespace TauCeti
@@ -303,33 +349,12 @@ lemma localHomologyCoefficientExtension_tmul (a : N)
 variable [T2Space M] {E : Type u} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   [ChartedSpace E M]
 
-/-- The identification `H_d(M, M ∖ {x}; R) ≅ R` read through the chart at `x` and an orientation of
-`E`, natural in the coefficients. -/
-private def localHomologyIsoOfChart {d : ℕ} (hd : finrank ℝ E = d) (x : M)
-    (R : ModuleCat.{u} ℤ) : localHomology (A := ModuleCat.{u} ℤ) R ({x} : Set M) d ≅ R :=
-  singularHomologyComplSingletonIsoOfChart R (chartAt E x) (mem_chart_source E x) d ≪≫
-    TopPair.singularHomologyMapIso R (TopPair.ofSubsetIso (X := TopCat.of E) (Y := TopCat.of E)
-      (B := ({chartAt E x x}ᶜ : Set E)) (B' := ({0}ᶜ : Set E))
-      (Homeomorph.subRight (chartAt E x x)) fun y ↦ by simp [sub_eq_zero]) d ≪≫
-    Orientation.localHomologyIso R (Module.finBasisOfFinrankEq ℝ E hd).orientation hd
-
-private lemma localHomologyIsoOfChart_hom_naturality {d : ℕ} (hd : finrank ℝ E = d) (x : M)
-    {R R' : ModuleCat.{u} ℤ} (f : R ⟶ R') :
-    (TopPair.ofSubset ({x}ᶜ : Set (TopCat.of M))).singularHomologyCoefficientMap f d ≫
-        (localHomologyIsoOfChart hd x R').hom =
-      (localHomologyIsoOfChart hd x R).hom ≫ f := by
-  simp only [localHomologyIsoOfChart, Iso.trans_hom, TopPair.singularHomologyMapIso_hom,
-    Category.assoc]
-  rw [singularHomologyComplSingletonIsoOfChart_hom_coefficient_naturality_assoc,
-    ← TopPair.singularHomologyMap_singularHomologyCoefficientMap_assoc,
-    Orientation.localHomologyIso_hom_coefficient_naturality]
-
 /-- **Coefficient extension is bijective in the top degree.** On a manifold `M` of dimension `d`,
 the local homology `H_d(M, M ∖ {x}; ℤ)` is infinite cyclic, and the coefficient extension
 `N ⊗ H_d(M, M ∖ {x}; ℤ) ⟶ H_d(M, M ∖ {x}; N)` is an isomorphism for every module `N` over `ℤ`. -/
 theorem bijective_localHomologyCoefficientExtension {d : ℕ} (hd : finrank ℝ E = d) (x : M) :
     Function.Bijective (localHomologyCoefficientExtension N ({x} : Set M) d) := by
-  let ψ := localHomologyIsoOfChart hd x
+  let ψ (R : ModuleCat.{u} ℤ) := localHomologyIsoOfChart R hd x
   let e := (TensorProduct.congr (LinearEquiv.refl ℤ N)
       ((ψ (ModuleCat.of ℤ (ULift.{u} ℤ))).toLinearEquiv.trans
         (ULift.moduleEquiv (R := ℤ) (M := ℤ)))).trans
@@ -342,8 +367,8 @@ theorem bijective_localHomologyCoefficientExtension {d : ℕ} (hd : finrank ℝ 
   | tmul a c =>
     rw [localHomologyCoefficientExtension_tmul]
     apply (ψ N).toLinearEquiv.injective
-    have hn := ConcreteCategory.congr_hom (localHomologyIsoOfChart_hom_naturality hd x
-      (uliftIntHom a)) c
+    have hn := ConcreteCategory.congr_hom (localHomologyIsoOfChart_hom_coefficient_naturality
+      (uliftIntHom a) hd x) c
     simp only [ConcreteCategory.comp_apply] at hn
     have hψ (z : N) : (ψ N).hom ((ψ N).toLinearEquiv.symm z) = z :=
       (ψ N).toLinearEquiv.apply_symm_apply z

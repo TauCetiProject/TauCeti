@@ -11,6 +11,8 @@ public import TauCeti.Analysis.Matrix.PositivelyStable
 import Mathlib.Analysis.Asymptotics.SpecificAsymptotics
 import Mathlib.Analysis.PSeries
 import Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics
+import TauCeti.Analysis.Complex.Basic
+import TauCeti.LinearAlgebra.Matrix.OfReal
 
 /-!
 # Admissible step sizes for averaged stochastic approximation
@@ -46,7 +48,13 @@ admissible exactly when it satisfies the constant condition
 (`Matrix.isAdmissibleStepSize_const_iff`), so a constant schedule is admissible only for a
 positively stable `A` (`Matrix.IsAdmissibleStepSize.isPositivelyStable_of_const`), and then every
 small enough positive constant is admissible
-(`Matrix.IsPositivelyStable.eventually_isAdmissibleStepSize_const`).
+(`Matrix.IsPositivelyStable.eventually_isAdmissibleStepSize_const`). For `α ≠ 0` the power schedule
+is not constant, so it is admissible for a matrix exactly when `0 < α < 1`, whatever the matrix
+(`Matrix.isAdmissibleStepSize_mul_rpow_iff`), and the harmonic schedule `c / (t + 1)` is
+admissible for no matrix (`Matrix.not_isAdmissibleStepSize_div_add_one`). For a real diagonal
+matrix `diagonal d` the constant step `η` is admissible exactly when `η > 0` and `0 < η d i < 2`
+for every `i` (`Matrix.isAdmissibleStepSize_const_diagonal_iff`); for the `1 × 1` matrix `[a]`
+this reads `η > 0` and `0 < η a < 2` (`Matrix.isAdmissibleStepSize_const_fin_one_iff`).
 
 ## Main definitions
 
@@ -309,5 +317,56 @@ theorem IsPositivelyStable.eventually_isAdmissibleStepSize_const (hA : A.IsPosit
     ∀ᶠ η : ℝ in 𝓝[>] 0, A.IsAdmissibleStepSize (fun _ ↦ η) := by
   filter_upwards [hA.eventually_norm_one_sub_mul_lt_one, self_mem_nhdsWithin] with η h hη
   exact isAdmissibleStepSize_const_iff.mpr ⟨hη, h⟩
+
+/-- For `c > 0` and `α ≠ 0`, the power schedule `c (t + 1) ^ (-α)` is admissible for a matrix `A`
+exactly when `0 < α < 1`, whatever `A` is: the schedule is not constant, so only the slowly
+decaying regime can apply. In particular the harmonic schedule `c / (t + 1)` is admissible for no
+matrix. -/
+theorem isAdmissibleStepSize_mul_rpow_iff {c α : ℝ} (hc : 0 < c) (hα : α ≠ 0) :
+    A.IsAdmissibleStepSize (fun t : ℕ ↦ c * ((t : ℝ) + 1) ^ (-α)) ↔ 0 < α ∧ α < 1 := by
+  rw [isAdmissibleStepSize_iff, TauCeti.isSlowlyDecayingStepSize_mul_rpow_iff hc,
+    or_iff_right]
+  rintro ⟨η, -, hγη, -⟩
+  have h : c * ((0 : ℕ) + 1 : ℝ) ^ (-α) = c * ((1 : ℕ) + 1 : ℝ) ^ (-α) :=
+    (hγη 0).trans (hγη 1).symm
+  have h2 : (2 : ℝ) ^ (-α) = (2 : ℝ) ^ (0 : ℝ) := by
+    simpa [one_add_one_eq_two] using (mul_left_cancel₀ hc.ne' h).symm
+  exact hα (neg_eq_zero.mp ((Real.rpow_right_inj two_pos (by norm_num)).mp h2))
+
+/-- The harmonic schedule `c / (t + 1)` is admissible for no matrix, whatever `c` is: for `c ≤ 0`
+its steps are not positive, and for `c > 0` it is not constant and its relative decrement
+`1 / (t + 2)` is of the same order as the step. -/
+theorem not_isAdmissibleStepSize_div_add_one {c : ℝ} :
+    ¬ A.IsAdmissibleStepSize (fun t : ℕ ↦ c / ((t : ℝ) + 1)) := by
+  intro hγ
+  have hc : 0 < c := by simpa using hγ.pos 0
+  have h := (isAdmissibleStepSize_mul_rpow_iff (A := A) hc one_ne_zero).not.mpr (by simp)
+  exact h (by simpa [Real.rpow_neg_one, div_eq_mul_inv] using hγ)
+
+/-- A constant step `η` is admissible for a real diagonal matrix `diagonal d` exactly when
+`η > 0` and `0 < η d i < 2` for every `i`, that is, when `η > 0` and `|1 - η d i| < 1` for every
+`i`. -/
+@[simp]
+theorem isAdmissibleStepSize_const_diagonal_iff {d : n → ℝ} {η : ℝ} :
+    (diagonal d).IsAdmissibleStepSize (fun _ ↦ η) ↔ 0 < η ∧ ∀ i, 0 < d i ∧ η * d i < 2 := by
+  rw [isAdmissibleStepSize_const_iff, spectrum_map_algebraMap_diagonal, Set.forall_mem_range]
+  refine and_congr_right fun hη ↦ forall_congr' fun i ↦ ?_
+  rw [Complex.norm_one_sub_ofReal_mul_lt_one_iff hη]
+  simp only [Complex.norm_real, Real.norm_eq_abs, sq_abs, Complex.ofReal_re]
+  constructor
+  · intro h
+    have hd : 0 < d i := by nlinarith [sq_nonneg (d i)]
+    exact ⟨hd, by nlinarith⟩
+  · rintro ⟨hd, h⟩
+    nlinarith
+
+/-- A constant step `η` is admissible for the `1 × 1` matrix `[a]` exactly when `η > 0` and
+`0 < η a < 2`, that is, when `η > 0` and `|1 - η a| < 1`. -/
+@[simp]
+theorem isAdmissibleStepSize_const_fin_one_iff {a η : ℝ} :
+    (!![a] : Matrix (Fin 1) (Fin 1) ℝ).IsAdmissibleStepSize (fun _ ↦ η) ↔
+      0 < η ∧ 0 < a ∧ η * a < 2 := by
+  rw [← diagonal_vec1, isAdmissibleStepSize_const_diagonal_iff, Fin.forall_fin_one]
+  simp
 
 end Matrix

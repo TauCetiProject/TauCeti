@@ -5,8 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.Normed.Unbundled.RingSeminorm
-public import Mathlib.RingTheory.Localization.Defs
+public import TauCeti.Analysis.Normed.Unbundled.MulRingSeminorm
+public import TauCeti.Analysis.Normed.Unbundled.RingSeminorm.Localization
 
 /-!
 # Extending a multiplicative seminorm to a localization
@@ -21,8 +21,9 @@ Thus the multiplicative seminorms on `S` are exactly those on `R` that do not va
 the localization `A_f` of the coordinate ring of an affine scheme at one element `f`, this is how
 the analytification of the principal open subset `D(f)` sits inside that of `Spec A`.
 
-The multiplicative extension uses Mathlib's `Submonoid.LocalizationMap.lift₀`, as does the
-extension of an absolute value to a fraction field, `TauCeti.fractionRingAbsoluteValue`.
+The extension is that of the underlying ring seminorm, `RingSeminorm.localization`, for which it
+suffices that multiplication by each element of `M` scales the seminorm. For the extension of an
+absolute value to a fraction field see `TauCeti.fractionRingAbsoluteValue`.
 
 ## Main definitions and results
 
@@ -40,58 +41,47 @@ namespace MulRingSeminorm
 variable {R : Type*} [CommRing R] (p : MulRingSeminorm R) {M : Submonoid R}
   (S : Type*) [CommRing S] [Algebra R S] [IsLocalization M S]
 
-/-- The multiplicative extension underlying `MulRingSeminorm.localization`. -/
-private noncomputable def localizationHom (hp : ∀ m ∈ M, p m ≠ 0) : S →*₀ ℝ :=
-  (IsLocalization.toLocalizationMap M S).lift₀ p.toMonoidWithZeroHom
-    fun m ↦ isUnit_iff_ne_zero.mpr (hp m m.property)
+private theorem exists_forall_map_mul_eq (hp : ∀ m ∈ M, p m ≠ 0) :
+    ∀ m ∈ M, ∃ c : ℝ, 0 < c ∧ ∀ a, p.toRingSeminorm (m * a) = c * p.toRingSeminorm a :=
+  fun m hm ↦ ⟨p m, (apply_nonneg p m).lt_of_ne' (hp m hm), by simp⟩
 
-private theorem localizationHom_algebraMap (hp : ∀ m ∈ M, p m ≠ 0) (a : R) :
-    localizationHom p S hp (algebraMap R S a) = p a :=
-  Submonoid.LocalizationMap.lift_eq _ _ a
+private theorem localization_toRingSeminorm_mk' (hp : ∀ m ∈ M, p m ≠ 0) (a : R) (m : M) :
+    p.toRingSeminorm.localization S (p.exists_forall_map_mul_eq hp) (IsLocalization.mk' S a m) =
+      p a / p m := by
+  simpa using p.toRingSeminorm.localization_mk' (S := S) (p.exists_forall_map_mul_eq hp)
+    (a := a) (m := m) (c := p m) (by simp)
 
-private theorem localizationHom_mul_denominator (hp : ∀ m ∈ M, p m ≠ 0) {x : S} {a d : R}
-    (h : x * algebraMap R S d = algebraMap R S a) :
-    localizationHom p S hp x * p d = p a := by
-  rw [← localizationHom_algebraMap p S hp d, ← map_mul, h, localizationHom_algebraMap]
+private theorem localization_toRingSeminorm_mul (hp : ∀ m ∈ M, p m ≠ 0) (x y : S) :
+    p.toRingSeminorm.localization S (p.exists_forall_map_mul_eq hp) (x * y) =
+      p.toRingSeminorm.localization S (p.exists_forall_map_mul_eq hp) x *
+        p.toRingSeminorm.localization S (p.exists_forall_map_mul_eq hp) y := by
+  obtain ⟨a, m, rfl⟩ := IsLocalization.exists_mk'_eq M x
+  obtain ⟨b, n, rfl⟩ := IsLocalization.exists_mk'_eq M y
+  simp only [← IsLocalization.mk'_mul, localization_toRingSeminorm_mk' p S hp, Submonoid.coe_mul,
+    map_mul, mul_div_mul_comm]
 
 /-- The extension of a multiplicative seminorm `p` on `R` that does not vanish on the submonoid
 `M` to the localization `S` of `R` at `M`: the value at `a / m` is `p a / p m`
 (`MulRingSeminorm.localization_mk'`). It is the only multiplicative seminorm on `S` restricting
 to `p` (`MulRingSeminorm.eq_localization`). -/
 noncomputable def localization (hp : ∀ m ∈ M, p m ≠ 0) : MulRingSeminorm S where
-  toFun := localizationHom p S hp
-  map_zero' := map_zero _
-  add_le' x y := by
-    obtain ⟨a, b, d, hx, hy⟩ := IsLocalization.surj₂ M S x y
-    have hd : 0 < p d := (apply_nonneg p _).lt_of_ne' (hp d d.property)
-    have hxy : (x + y) * algebraMap R S d = algebraMap R S (a + b) := by
-      rw [add_mul, hx, hy, map_add]
-    apply (mul_le_mul_iff_left₀ hd).mp
-    rw [localizationHom_mul_denominator p S hp hxy, add_mul,
-      localizationHom_mul_denominator p S hp hx, localizationHom_mul_denominator p S hp hy]
-    exact map_add_le_add p a b
-  neg' x := by
-    obtain ⟨⟨a, d⟩, hx⟩ := IsLocalization.surj M x
-    have hnx : -x * algebraMap R S d = algebraMap R S (-a) := by
-      rw [neg_mul, hx, map_neg]
-    apply mul_right_cancel₀ (hp d d.property)
-    rw [localizationHom_mul_denominator p S hp hnx, localizationHom_mul_denominator p S hp hx,
-      map_neg_eq_map]
-  map_one' := map_one _
-  map_mul' := map_mul _
-
-/-- The extension of `p` to the localization restricts to `p`. -/
-@[simp]
-theorem localization_algebraMap (hp : ∀ m ∈ M, p m ≠ 0) (a : R) :
-    p.localization S hp (algebraMap R S a) = p a :=
-  localizationHom_algebraMap p S hp a
+  __ := p.toRingSeminorm.localization S (p.exists_forall_map_mul_eq hp)
+  map_one' := by
+    simpa using p.toRingSeminorm.localization_algebraMap (S := S) (p.exists_forall_map_mul_eq hp) 1
+  map_mul' := localization_toRingSeminorm_mul p S hp
 
 /-- The extension of `p` to the localization takes the value `p a / p m` at `a / m`. -/
 @[simp]
 theorem localization_mk' (hp : ∀ m ∈ M, p m ≠ 0) (a : R) (m : M) :
-    p.localization S hp (IsLocalization.mk' S a m) = p a / p m := by
-  rw [eq_div_iff (hp m m.property), ← localization_algebraMap p S hp m, ← map_mul,
-    IsLocalization.mk'_spec, localization_algebraMap]
+    p.localization S hp (IsLocalization.mk' S a m) = p a / p m :=
+  localization_toRingSeminorm_mk' p S hp a m
+
+/-- The extension of `p` to the localization restricts to `p`. -/
+@[simp]
+theorem localization_algebraMap (hp : ∀ m ∈ M, p m ≠ 0) (a : R) :
+    p.localization S hp (algebraMap R S a) = p a := by
+  rw [← IsLocalization.mk'_one (M := M) S, localization_mk']
+  simp
 
 /-- A multiplicative seminorm on the localization is determined by its restriction to `R`: it is
 the extension `MulRingSeminorm.localization` of that restriction. -/

@@ -83,16 +83,20 @@ private theorem mul_mul_le_mul_add_of_le_or_le {X a b D : ℝ} (ha : 0 ≤ a) (h
 the integrand `F η G (ζ - η)`, weighted by `(1 + ‖ζ‖) ^ M`, is bounded by a multiple of
 `(1 + ‖η‖) ^ (-d) + (1 + ‖ζ - η‖) ^ (-d)`. -/
 theorem exists_one_add_norm_pow_mul_norm_mul_le {F G : E → ℂ} {A B : ℝ} {k : ℕ}
-    (hA : 0 ≤ A) (hB : 0 ≤ B) (hFk : ∀ η, ‖F η‖ ≤ A * (1 + ‖η‖) ^ k)
+    (hFk : ∀ η, ‖F η‖ ≤ A * (1 + ‖η‖) ^ k)
     (hGk : ∀ θ, ‖G θ‖ ≤ B * (1 + ‖θ‖) ^ k) {U₁ U₂ : Set E}
-    (hF : ∀ N : ℕ, ∃ C, 0 ≤ C ∧ ∀ η ∈ U₁ᶜ, (1 + ‖η‖) ^ N * ‖F η‖ ≤ C)
-    (hG : ∀ N : ℕ, ∃ C, 0 ≤ C ∧ ∀ θ ∈ U₂ᶜ, (1 + ‖θ‖) ^ N * ‖G θ‖ ≤ C) {Γ : Set E} {c : ℝ}
+    (hF : ∀ N : ℕ, ∃ C, ∀ η ∈ U₁ᶜ, (1 + ‖η‖) ^ N * ‖F η‖ ≤ C)
+    (hG : ∀ N : ℕ, ∃ C, ∀ θ ∈ U₂ᶜ, (1 + ‖θ‖) ^ N * ‖G θ‖ ≤ C) {Γ : Set E} {c : ℝ}
     (hc : 0 < c) (hΓ : ∀ ζ ∈ Γ, ∀ η, (η ∈ U₁ → ζ - η ∉ U₂ ∧ c * ‖ζ‖ ≤ ‖ζ - η‖) ∧
       (ζ - η ∈ U₂ → c * ‖ζ‖ ≤ ‖η‖)) (M d : ℕ) :
     ∃ D, ∀ ζ ∈ Γ, ∀ η, (1 + ‖ζ‖) ^ M * ‖F η * G (ζ - η)‖ * ((1 + ‖η‖) ^ d * (1 + ‖ζ - η‖) ^ d) ≤
       D * ((1 + ‖η‖) ^ d + (1 + ‖ζ - η‖) ^ d) := by
-  obtain ⟨CF, hCF0, hCF⟩ := hF (M + k + d)
-  obtain ⟨CG, hCG0, hCG⟩ := hG (M + k + d)
+  have hA : 0 ≤ A := by simpa using (norm_nonneg _).trans (hFk 0)
+  have hB : 0 ≤ B := by simpa using (norm_nonneg _).trans (hGk 0)
+  obtain ⟨CF, hCF0, hCF⟩ : ∃ C ≥ 0, ∀ η ∈ U₁ᶜ, (1 + ‖η‖) ^ (M + k + d) * ‖F η‖ ≤ C :=
+    (hF _).elim fun C h ↦ ⟨max C 0, le_max_right C 0, fun η hη ↦ (h η hη).trans (le_max_left C 0)⟩
+  obtain ⟨CG, hCG0, hCG⟩ : ∃ C ≥ 0, ∀ θ ∈ U₂ᶜ, (1 + ‖θ‖) ^ (M + k + d) * ‖G θ‖ ≤ C :=
+    (hG _).elim fun C h ↦ ⟨max C 0, le_max_right C 0, fun θ hθ ↦ (h θ hθ).trans (le_max_left C 0)⟩
   set c' := min c 1
   have hc' : 0 < c' := lt_min hc one_pos
   set L := (1 + c'⁻¹) ^ k * c'⁻¹ ^ M
@@ -144,15 +148,15 @@ variable [NormedSpace ℝ E] [FiniteDimensional ℝ E] [MeasurableSpace E] [Bore
 whenever `η ∈ U₁`, so that `F η` need not be small, `ζ - η` lies off `U₂` and is comparable to `ζ`,
 and whenever `ζ - η ∈ U₂`, `η` is comparable to `ζ`. -/
 theorem exists_one_add_norm_pow_mul_norm_integral_mul_le {F G : E → ℂ} {A B : ℝ} {k : ℕ}
-    (hA : 0 ≤ A) (hB : 0 ≤ B) (hFk : ∀ η, ‖F η‖ ≤ A * (1 + ‖η‖) ^ k)
+    (hFk : ∀ η, ‖F η‖ ≤ A * (1 + ‖η‖) ^ k)
     (hGk : ∀ θ, ‖G θ‖ ≤ B * (1 + ‖θ‖) ^ k) {U₁ U₂ : Set E}
-    (hF : ∀ N : ℕ, ∃ C, 0 ≤ C ∧ ∀ η ∈ U₁ᶜ, (1 + ‖η‖) ^ N * ‖F η‖ ≤ C)
-    (hG : ∀ N : ℕ, ∃ C, 0 ≤ C ∧ ∀ θ ∈ U₂ᶜ, (1 + ‖θ‖) ^ N * ‖G θ‖ ≤ C) {Γ : Set E} {c : ℝ}
+    (hF : ∀ N : ℕ, ∃ C, ∀ η ∈ U₁ᶜ, (1 + ‖η‖) ^ N * ‖F η‖ ≤ C)
+    (hG : ∀ N : ℕ, ∃ C, ∀ θ ∈ U₂ᶜ, (1 + ‖θ‖) ^ N * ‖G θ‖ ≤ C) {Γ : Set E} {c : ℝ}
     (hc : 0 < c) (hΓ : ∀ ζ ∈ Γ, ∀ η, (η ∈ U₁ → ζ - η ∉ U₂ ∧ c * ‖ζ‖ ≤ ‖ζ - η‖) ∧
       (ζ - η ∈ U₂ → c * ‖ζ‖ ≤ ‖η‖)) (M : ℕ) :
     ∃ C, ∀ ζ ∈ Γ, (1 + ‖ζ‖) ^ M * ‖∫ η, F η * G (ζ - η) ∂μ‖ ≤ C := by
   set d := finrank ℝ E + 1
-  obtain ⟨D, hD⟩ := exists_one_add_norm_pow_mul_norm_mul_le hA hB hFk hGk hF hG hc hΓ M d
+  obtain ⟨D, hD⟩ := exists_one_add_norm_pow_mul_norm_mul_le hFk hGk hF hG hc hΓ M d
   set w : E → ℝ := fun θ ↦ (1 + ‖θ‖) ^ (-(d : ℝ))
   have hw (θ : E) : w θ = ((1 + ‖θ‖) ^ d)⁻¹ := by
     simp only [w, Real.rpow_neg (by positivity : (0 : ℝ) ≤ 1 + ‖θ‖), Real.rpow_natCast]

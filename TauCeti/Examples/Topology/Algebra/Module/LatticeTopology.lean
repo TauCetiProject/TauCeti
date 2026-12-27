@@ -32,7 +32,9 @@ then the hypotheses of the finite case hold as well: the multiples `pⁿ M` are 
 (`PadicInt.exists_mem_powers_mem_jacobson`). So the image of `M` is an open lattice, and the
 lattice topology on `ℚ_p ⊗[ℤ_p] M` is its unique Hausdorff vector-space topology. Moreover `M` is
 compact, so for a continuous representation of a compact group on `M` the image of `M` is an
-integral model of the representation on `ℚ_p ⊗[ℤ_p] M`, isomorphic to `M ⧸ M[p^∞]`.
+integral model of the representation on `ℚ_p ⊗[ℤ_p] M`, isomorphic to `M ⧸ M[p^∞]`. Without
+finite generation, if the `pⁿ M` are open, as for the `p`-adic topology, the image of `M` is still
+open in `ℚ_p ⊗[ℤ_p] M`.
 -/
 
 public section
@@ -102,5 +104,12 @@ example [Module.Finite ℤ_[p] M] [IsModuleTopology ℤ_[p] M] {G : Type*} [Grou
   ⟨ρ.latticeBaseChangeIntegralModelIso
     (t2Space_latticeTopology (PadicInt.isOpen_span_smul_top p M)
       (PadicInt.exists_mem_powers_mem_jacobson p))⟩
+
+-- If the `pⁿ M` are open, the image of `M` is open in `ℚ_p ⊗[ℤ_p] M`, with no finiteness.
+example (hM : ∀ s : Submonoid.powers (p : ℤ_[p]),
+      IsOpen ((Ideal.span {(s : ℤ_[p])} • ⊤ : Submodule ℤ_[p] M) : Set M)) :
+    IsOpen[latticeTopology (.powers (p : ℤ_[p])) (TensorProduct.mk ℤ_[p] ℚ_[p] M 1)]
+      (Set.range (TensorProduct.mk ℤ_[p] ℚ_[p] M 1)) :=
+  isOpen_range_latticeTopology hM
 
 end TauCeti.Examples.LatticeTopology

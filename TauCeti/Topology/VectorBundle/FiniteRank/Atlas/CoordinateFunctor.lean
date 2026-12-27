@@ -229,6 +229,16 @@ theorem chartCLM_mapAtlas (A : FiniteRankAtlas 𝕜 X) {z x : X} (hA : A.rank x 
   rw [chartCLM_of_rank_eq (A := Φ.mapAtlas A) (congrArg Φ.rank hA), chartCLM_of_rank_eq hA,
     Φ.map_comp, coordChange_mapAtlas_charts Φ A hA rfl hA, coe_stratumFiberEquiv_mapAtlas]
 
+/-- Over a point where `A` has the rank it has at `z`, the coordinates in the chart centred at `z`
+of the atlas `Ψ.mapAtlas (Φ.mapAtlas A)`, obtained by applying two coordinate functors in
+succession, are the images under `Φ` and then `Ψ` of the coordinates of `A`. -/
+theorem chartCLM_mapAtlas_mapAtlas {𝕜'' : Type*} [NontriviallyNormedField 𝕜'']
+    (Ψ : CoordinateFunctor 𝕜' 𝕜'') (A : FiniteRankAtlas 𝕜 X) {z x : X}
+    (hA : A.rank x = A.rank z) :
+    (Ψ.mapAtlas (Φ.mapAtlas A)).chartCLM z x = Ψ.map (Φ.map (A.chartCLM z x)) :=
+  (chartCLM_mapAtlas Ψ (Φ.mapAtlas A) (congrArg Φ.rank hA)).trans
+    (congrArg Ψ.map (chartCLM_mapAtlas Φ A hA))
+
 /-- **Inverse charts of `Φ.mapAtlas A`.** Over a point where `A` has the rank it has at `z`, the
 inverse chart coordinates of `Φ.mapAtlas A` centred at `z` are the images under `Φ` of those
 of `A`. -/

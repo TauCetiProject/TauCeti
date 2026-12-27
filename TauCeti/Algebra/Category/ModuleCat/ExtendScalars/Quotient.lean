@@ -37,6 +37,9 @@ arbitrary algebra `S` over `R`, extension of scalars sends the quotient `R ⧸ J
   `Ideal.oneTmul_mk_mem_map_smul_top`: the reduction map `m ↦ 1 ⊗ m`
   (`ModuleCat.ExtendScalars.oneTmul`) along `R → R ⧸ J` is surjective, has kernel `J • M`, and
   sends `I • M` into the multiples of the image of `I`.
+* `Ideal.shortExact_smul_id_extendRestrictScalarsAdj_mk_unit_app`: for `r` acting injectively on
+  `N`, the short exact sequence `0 ⟶ N ⟶ N ⟶ N/rN ⟶ 0` whose maps are multiplication by `r` and the
+  unit of extension and restriction of scalars along `R → R ⧸ (r)`.
 -/
 
 public section
@@ -158,6 +161,56 @@ theorem oneTmul_mk_mem_map_smul_top {I : Ideal R} {m : M'} (hm : m ∈ (I • �
     exact add_mem hm hm'
 
 end OneTmul
+
+section Unit
+
+variable {N : ModuleCat.{max v u} R}
+
+/-- The unit `N ⟶ N/JN` of extension and restriction of scalars along `R → R ⧸ J` kills exactly the
+elements of `J • N`. -/
+theorem extendRestrictScalarsAdj_mk_unit_app_eq_zero_iff (x : N) :
+    ((ModuleCat.extendRestrictScalarsAdj (Ideal.Quotient.mk J)).unit.app N).hom x = 0 ↔
+      x ∈ (J • ⊤ : Submodule R N) := by
+  rw [ModuleCat.extendRestrictScalarsAdj_unit_app_apply, ← ModuleCat.ExtendScalars.oneTmul_apply]
+  exact oneTmul_mk_eq_zero_iff J x
+
+variable (N) in
+/-- The unit `N ⟶ N/JN` of extension and restriction of scalars along `R → R ⧸ J` is
+surjective. -/
+theorem extendRestrictScalarsAdj_mk_unit_app_surjective :
+    Function.Surjective
+      ((ModuleCat.extendRestrictScalarsAdj (Ideal.Quotient.mk J)).unit.app N).hom := fun z ↦ by
+  obtain ⟨x, hx⟩ := oneTmul_mk_surjective J z
+  refine ⟨x, ?_⟩
+  rw [ModuleCat.extendRestrictScalarsAdj_unit_app_apply, ← ModuleCat.ExtendScalars.oneTmul_apply]
+  exact hx
+
+variable {J} in
+variable (N) in
+/-- For `r ∈ J`, multiplication by `r` on `N` followed by the unit `N ⟶ N/JN` of extension and
+restriction of scalars along `R → R ⧸ J` is zero. -/
+@[reassoc]
+theorem smul_id_comp_extendRestrictScalarsAdj_mk_unit_app {r : R} (hr : r ∈ J) :
+    (r • 𝟙 N) ≫ (ModuleCat.extendRestrictScalarsAdj (Ideal.Quotient.mk J)).unit.app N = 0 := by
+  ext x
+  exact (extendRestrictScalarsAdj_mk_unit_app_eq_zero_iff J _).2
+    (Submodule.smul_mem_smul hr trivial)
+
+/-- **Reduction modulo a regular element.** If `r` acts injectively on `N`, multiplication by `r`
+and the unit of extension and restriction of scalars along `R → R ⧸ (r)` form a short exact sequence
+`0 ⟶ N ⟶ N ⟶ N/rN ⟶ 0`. -/
+theorem shortExact_smul_id_extendRestrictScalarsAdj_mk_unit_app {r : R} (hN : IsSMulRegular N r) :
+    (ShortComplex.mk (r • 𝟙 N) _ (smul_id_comp_extendRestrictScalarsAdj_mk_unit_app N
+      (Ideal.mem_span_singleton_self r))).ShortExact where
+  exact := (ShortComplex.moduleCat_exact_iff _).2 fun x hx ↦ by
+    have hx := (extendRestrictScalarsAdj_mk_unit_app_eq_zero_iff _ x).1 hx
+    rw [Submodule.ideal_span_singleton_smul, Submodule.mem_smul_pointwise_iff_exists] at hx
+    obtain ⟨y, -, hy⟩ := hx
+    exact ⟨y, hy⟩
+  mono_f := (ModuleCat.mono_iff_injective _).2 hN
+  epi_g := (ModuleCat.epi_iff_surjective _).2 (extendRestrictScalarsAdj_mk_unit_app_surjective _ N)
+
+end Unit
 
 /-- A morphism from a projective module that reduces to zero modulo `r` is a multiple of `r`. -/
 theorem exists_eq_smul_of_extendScalars_mk_map_eq_zero {r : R} {N P : ModuleCat.{v} R}

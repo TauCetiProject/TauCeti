@@ -9,6 +9,7 @@ public import Mathlib.Algebra.CharP.Defs
 public import Mathlib.LinearAlgebra.Eigenspace.Basic
 public import Mathlib.LinearAlgebra.GeneralLinearGroup.Basic
 import Mathlib.Algebra.CharP.Reduced
+import TauCeti.LinearAlgebra.Eigenspace.Commute
 import TauCeti.LinearAlgebra.Eigenspace.Decomposition
 import TauCeti.LinearAlgebra.Eigenspace.Transport
 import TauCeti.LinearAlgebra.End.FiniteOrder
@@ -26,6 +27,8 @@ transport along a linear equivalence preserves eigenvalues.
   when `μ⁻¹` is an eigenvalue of `g`.
 * `LinearMap.GeneralLinearGroup.genEigenspace_inv`: the generalized `μ⁻¹`-eigenspace of `g⁻¹`
   equals the generalized `μ`-eigenspace of `g`.
+* `LinearMap.GeneralLinearGroup.genEigenspace_inv_units`: the same over a commutative ring, for a
+  unit `μ`.
 * `LinearMap.GeneralLinearGroup.iSup_maxGenEigenspace_inv`: the span of the maximal generalized
   eigenspaces of `g⁻¹` equals that of `g`.
 * `LinearMap.GeneralLinearGroup.hasEigenvalue_congrLinearEquiv_iff`: transport along a linear
@@ -73,39 +76,42 @@ theorem hasEigenvalue_congrLinearEquiv_iff (e : V ≃ₗ[K] W) (g : GeneralLinea
   (TauCeti.hasEigenvalue_iff_of_intertwine (e := e) (g := (congrLinearEquiv e g : End K W))
     (fun x ↦ by simp) μ).symm
 
-/-- The generalized `μ⁻¹`-eigenspace of the inverse `g⁻¹` of a linear automorphism equals the
-generalized `μ`-eigenspace of `g`. -/
+/-- Over a commutative ring, the generalized `μ⁻¹`-eigenspace of the inverse `g⁻¹` of a linear
+automorphism equals the generalized `μ`-eigenspace of `g`, for a unit `μ`. Over a field `μ` can be
+any scalar: see `LinearMap.GeneralLinearGroup.genEigenspace_inv`. -/
+theorem genEigenspace_inv_units {R M : Type*} [CommRing R] [AddCommGroup M] [Module R M]
+    (g : GeneralLinearGroup R M) (μ : Rˣ) (k : ℕ∞) :
+    Module.End.genEigenspace ((g⁻¹ : GeneralLinearGroup R M) : End R M) (μ⁻¹ : Rˣ) k =
+      Module.End.genEigenspace (g : End R M) μ k := by
+  suffices key : ∀ (g : GeneralLinearGroup R M) (μ : Rˣ),
+      Module.End.genEigenspace (g : End R M) μ k ≤
+        Module.End.genEigenspace ((g⁻¹ : GeneralLinearGroup R M) : End R M) (μ⁻¹ : Rˣ) k from
+    le_antisymm (by simpa using key g⁻¹ μ⁻¹) (key g μ)
+  intro g μ
+  -- `g⁻¹ - μ⁻¹ = (g - μ) * (-μ⁻¹ • g⁻¹)`, and the second factor commutes with `g`.
+  have h : ((g : End R M) - (μ : R) • 1) *
+      ((-((μ⁻¹ : Rˣ) : R)) • ((g⁻¹ : GeneralLinearGroup R M) : End R M)) =
+        ((g⁻¹ : GeneralLinearGroup R M) : End R M) - ((μ⁻¹ : Rˣ) : R) • 1 := by
+    rw [mul_smul_comm, sub_mul, Units.mul_inv, smul_mul_assoc, one_mul]
+    simp only [smul_sub, smul_smul, neg_mul, Units.inv_mul]
+    module
+  have hle := (g.commute_coe_inv.smul_right (-((μ⁻¹ : Rˣ) : R))).genEigenspace_le_sub_smul_mul
+    (μ : R) k
+  rw [h] at hle
+  exact hle.trans fun v hv ↦ by simpa [Module.End.mem_genEigenspace] using hv
+
+/-- The generalized `μ⁻¹`-eigenspace of the inverse `g⁻¹` of a linear automorphism of a vector space
+equals the generalized `μ`-eigenspace of `g`. -/
 theorem genEigenspace_inv (g : GeneralLinearGroup K V) (μ : K) (k : ℕ∞) :
     Module.End.genEigenspace ((g⁻¹ : GeneralLinearGroup K V) : End K V) μ⁻¹ k =
       Module.End.genEigenspace (g : End K V) μ k := by
-  suffices key : ∀ (g : GeneralLinearGroup K V) (μ : K),
-      Module.End.genEigenspace (g : End K V) μ k ≤
-        Module.End.genEigenspace ((g⁻¹ : GeneralLinearGroup K V) : End K V) μ⁻¹ k from
-    le_antisymm (by simpa using key g⁻¹ μ⁻¹) (key g μ)
-  intro g μ v hv
-  rcases eq_or_ne v 0 with rfl | hv₀
-  · exact zero_mem _
-  have hμ₀ : μ ≠ 0 := by
-    rintro rfl
-    have hbot := Module.End.maxGenEigenspace_zero_eq_bot_of_injective
-      (F := (g : End K V)) g.toLinearEquiv.injective
-    exact hv₀ ((Submodule.mem_bot K).mp
-      (hbot ▸ (Module.End.genEigenspace (g : End K V) 0).monotone le_top hv))
-  obtain ⟨l, hl, hv⟩ := Module.End.mem_genEigenspace.mp hv
-  refine Module.End.mem_genEigenspace.mpr ⟨l, hl, ?_⟩
-  set f : End K V := (g : End K V)
-  set f' : End K V := ((g⁻¹ : GeneralLinearGroup K V) : End K V)
-  have hfg : f' * f = 1 := by rw [← Units.val_mul, inv_mul_cancel, Units.val_one]
-  have hgf : f * f' = 1 := by rw [← Units.val_mul, mul_inv_cancel, Units.val_one]
-  have h1 : f' * (f - μ • 1) = 1 - μ • f' := by rw [mul_sub, hfg, mul_smul_comm, mul_one]
-  have h2 : (f - μ • 1) * f' = 1 - μ • f' := by rw [sub_mul, hgf, smul_mul_assoc, one_mul]
-  have hcomm : Commute ((-(μ⁻¹)) • f') (f - μ • 1) := by
-    rw [commute_iff_eq, smul_mul_assoc, mul_smul_comm, h1, h2]
-  have hfac : f' - μ⁻¹ • (1 : End K V) = ((-(μ⁻¹)) • f') * (f - μ • 1) := by
-    rw [smul_mul_assoc, h1, smul_sub, smul_smul, neg_mul, inv_mul_cancel₀ hμ₀]
-    module
-  rw [LinearMap.mem_ker] at hv ⊢
-  rw [hfac, hcomm.mul_pow, mul_apply_eq_comp, hv, map_zero]
+  rcases eq_or_ne μ 0 with rfl | hμ
+  · -- Both generalized eigenspaces for the eigenvalue `0` vanish, `g` and `g⁻¹` being injective.
+    have h (g : GeneralLinearGroup K V) : Module.End.genEigenspace (g : End K V) 0 k = ⊥ :=
+      le_bot_iff.mp (((Module.End.genEigenspace (g : End K V) 0).monotone le_top).trans
+        (Module.End.maxGenEigenspace_zero_eq_bot_of_injective g.toLinearEquiv.injective).le)
+    rw [inv_zero, h, h]
+  · simpa using genEigenspace_inv_units g (Units.mk0 μ hμ) k
 
 /-- The span of the maximal generalized eigenspaces of `g⁻¹` equals that of `g`. -/
 theorem iSup_maxGenEigenspace_inv (g : GeneralLinearGroup K V) :

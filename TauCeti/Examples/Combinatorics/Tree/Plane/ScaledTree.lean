@@ -64,4 +64,17 @@ example : dist (ScaledVertexPseudo.equiv cherry 0 ⟨[1], by simp [vertices_cher
         ScaledVertexPseudo.equiv cherry 0 ⟨[2], by simp [vertices_cherry]⟩ := by
   simp
 
+/-- In the tree with two vertices, with edges of length `1`, the vertices are at distance `1`, and
+each has mass `1 / 2`. -/
+example (u : TreeVertex (node () [leaf ()])) :
+    dist (root (node () [leaf ()]) 1) (vertex (node () [leaf ()]) 1 ⟨[1], by simp⟩) = 1 ∧
+      (uniformVertex (node () [leaf ()]) 1 : Measure (ScaledTree (node () [leaf ()]) 1))
+        {vertex (node () [leaf ()]) 1 u} = 1 / 2 := by
+  classical
+  refine ⟨by simp, ?_⟩
+  rw [uniformVertex_apply]
+  simp only [Set.mem_singleton_iff, (injective_vertex _ one_ne_zero).eq_iff]
+  rw [Finset.card_eq_one.2 ⟨u, by ext; simp⟩]
+  simp
+
 end TauCeti.Examples.ScaledTree

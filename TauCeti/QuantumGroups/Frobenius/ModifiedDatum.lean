@@ -52,8 +52,8 @@ unchanged (`TauCeti.CartanDatum.frobeniusOrder_normalizeSymmetrizer`,
 
 * G. Lusztig, *Introduction to Quantum Groups*, Progress in Mathematics 110, Birkhäuser, 1993,
   §2.2.4, §35.1.
-* K. McGerty, *Generalized `q`-Schur algebras and quantum Frobenius*, Adv. Math. 214 (2007),
-  116–131 (arXiv:math/0601511), §4.
+* K. McGerty, *Hall algebras and quantum Frobenius*, Duke Math. J. 154 (2010),
+  181–206 (arXiv:math/0601150), §2.
 -/
 
 public section
@@ -217,6 +217,19 @@ theorem Nondivisible.mem_modifiedWeightLattice_iff {D : CartanDatum ι X Y} {L :
   rw [CartanDatum.mem_modifiedWeightLattice_iff]
   exact forall_congr' fun i ↦ by rw [h.frobeniusOrder_eq i]
 
+/-- If `L` is coprime to the symmetrizers and every family of integers is `(⟨λ, hᵢ⟩)ᵢ` for exactly
+one weight `λ`, as for a simply connected semisimple root datum, then `X* = L X`. -/
+theorem Nondivisible.mem_modifiedWeightLattice_iff_exists_nsmul {D : CartanDatum ι X Y} {L : ℕ}
+    (h : D.Nondivisible L) (hD : Function.Bijective D.coweight) {x : X} :
+    x ∈ D.modifiedWeightLattice L ↔ ∃ y, L • y = x := by
+  refine ⟨fun hx => ?_, ?_⟩
+  · choose c hc using (h.mem_modifiedWeightLattice_iff x).1 hx
+    obtain ⟨y, hy⟩ := hD.2 c
+    refine ⟨y, hD.1 (funext fun i => ?_)⟩
+    rw [coweight_nsmul, hy, coweight_def, hc, nsmul_eq_mul]
+  · rintro ⟨y, rfl⟩
+    exact D.nsmul_mem_modifiedWeightLattice L y
+
 /-- On a finite index type and for `L > 0`, the modified weight lattice `X*` has finite index in
 `X`. -/
 theorem finiteIndex_modifiedWeightLattice [Finite ι] {L : ℕ} (hL : 0 < L) :
@@ -359,8 +372,7 @@ datum, including `CartanDatum.simplyConnected` and `CartanDatum.rankOne`), the m
 lattice `X*` is reflexive over `ℤ`. -/
 instance isReflexive_modifiedWeightLattice [Module.Finite ℤ X] (L : ℕ) :
     IsReflexive ℤ (D.modifiedWeightLattice L) := by
-  have : IsTorsionFree ℤ X :=
-    D.pairing.toPerfPair.injective.moduleIsTorsionFree _ D.pairing.toPerfPair.map_smul
+  have : IsReflexive ℤ X := .of_isPerfPair D.pairing
   infer_instance
 
 /-- For `L ≠ 0`, the modified weight lattice `X*` is reflexive over `ℤ` with no finiteness
