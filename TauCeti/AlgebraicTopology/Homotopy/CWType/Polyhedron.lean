@@ -5,16 +5,17 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.Normed.Module.Basic
 public import Mathlib.Topology.Homotopy.Equiv
 public import TauCeti.AlgebraicTopology.SimplicialComplex.OrderComplex
 public import TauCeti.AlgebraicTopology.SimplicialComplex.Realization.Basic
 public import TauCeti.Topology.CWComplex.Classical.CWType
 public import TauCeti.Topology.Homotopy.HomotopyGroup.WeakHomotopyEquivalence
-import Mathlib.SetTheory.Cardinal.Embedding
 import TauCeti.AlgebraicTopology.Homotopy.Whitehead
 import TauCeti.AlgebraicTopology.SimplicialComplex.Realization.Cone
 import TauCeti.AlgebraicTopology.SimplicialComplex.Realization.CWComplex.Basic
 import TauCeti.AlgebraicTopology.SimplicialComplex.Realization.LinearExtension.Basic
+import TauCeti.AlgebraicTopology.SimplicialComplex.Realization.NormedSpace
 import TauCeti.AlgebraicTopology.SimplicialComplex.Realization.OrderComplex.Homotopy
 import TauCeti.AlgebraicTopology.SimplicialComplex.Realization.SimplicialApproximation
 import TauCeti.AlgebraicTopology.SimplicialComplex.Simplex.BoundarySphere
@@ -22,7 +23,7 @@ import TauCeti.AlgebraicTopology.SimplicialComplex.Subdivision.Iterated.Basic
 import TauCeti.AlgebraicTopology.SimplicialComplex.Subdivision.NDRPair
 import TauCeti.AlgebraicTopology.Sphere.CubeQuotient
 import TauCeti.Geometry.Sphere.LinearIsometry
-import TauCeti.Topology.Homotopy.Extension.Collapse
+import TauCeti.Topology.Homotopy.HomotopyEquiv.Basic
 
 /-!
 # Polyhedral models of spaces
@@ -49,6 +50,8 @@ both are below a third map, defined on the disjoint unions of the labels.
   a weak homotopy equivalence from the realization of an order complex.
 * `TauCeti.cwType_iff_exists_homotopyEquiv_realization`: a space has CW type if and only if it is
   homotopy equivalent to the realization of an abstract simplicial complex.
+* `TauCeti.CWType.exists_isOpen_homotopic_id`: a space of CW type is dominated by an open subset of
+  a real normed space.
 
 ## References
 
@@ -156,13 +159,13 @@ theorem continuous_evalFun : Continuous (evalFun (N := N) (Y := Y)) := by
   obtain ⟨B, hB⟩ :=
     AbstractSimplicialComplex.exists_isGreatest_of_mem_orderComplex σ.property
   have hσ (A) (hA : A ∈ σ.val) : A ≤ B := hB.2 hA
-  refine (B.map.comp (StandardSimplex.linearMap (σ := σ.val) bary
+  refine (B.map.comp (StandardSimplex.linearExtension (σ := σ.val) bary
     fun A hA ↦ ⟨⟨_, hull_mono (hσ A hA).1 A.bary_mem⟩, rfl⟩)).continuous.congr fun x ↦ ?_
   have hx : ∀ A ∈ (faceInclusion _ σ x).val.support, A ≤ B := fun A hA ↦
     hσ A (x.support_subset (by simpa using hA))
   rw [Function.comp_apply, evalFun_eq hx]
   refine congrArg B.map (Subtype.ext ?_)
-  exact (StandardSimplex.coe_linearMap_apply _ _ x).trans (by simp [linearExtension_apply])
+  exact (StandardSimplex.coe_linearExtension_apply _ _ x).trans (by simp [linearExtension_apply])
 
 /-- The map from the polyhedron of labelled simplices of `Y` to `Y`: on the simplex of a chain with
 largest element `B` it is the affine map onto barycentres of faces, followed by `B`. -/
@@ -335,18 +338,18 @@ def joinSimplex (hj : ∀ v w, j v ∉ (f w).verts) :
     { verts := (topVertex f s).verts ∪ s.val.image j
       nonempty := (topVertex f s).nonempty.mono Finset.subset_union_left
       map := (topVertex f s).map.comp
-        (StandardSimplex.linearMap (joinVertex f j) (joinVertex_mem hj s)) }
+        (StandardSimplex.linearExtension (joinVertex f j) (joinVertex_mem hj s)) }
   monotone' s t hst :=
     ⟨Finset.union_subset_union ((topVertex f).monotone hst).1 (Finset.image_subset_image hst),
       fun x ↦ (congrArg (topVertex f t).map (Subtype.ext
-        ((StandardSimplex.coe_linearMap_apply ..).trans
-          (StandardSimplex.coe_linearMap_apply _ (joinVertex_mem hj s) x).symm))).trans
+        ((StandardSimplex.coe_linearExtension_apply ..).trans
+          (StandardSimplex.coe_linearExtension_apply _ (joinVertex_mem hj s) x).symm))).trans
         (((topVertex f).monotone hst).2 _)⟩
 
 theorem topVertex_le_joinSimplex (hj : ∀ v w, j v ∉ (f w).verts) :
     topVertex f ≤ joinSimplex hj := fun s ↦
   ⟨Finset.subset_union_left, fun x ↦ congrArg (topVertex f s).map (Subtype.ext (by
-    refine (StandardSimplex.coe_linearMap_apply ..).trans <|
+    refine (StandardSimplex.coe_linearExtension_apply ..).trans <|
       (Finsupp.linearCombination_apply ..).trans <|
         (Finsupp.sum_congr fun b hb ↦ ?_).trans x.val.sum_single
     rw [joinVertex_of_mem hj (x.support_subset hb), Finsupp.smul_single_one]))⟩
@@ -365,7 +368,7 @@ theorem faceSimplex_le_joinSimplex (hj : ∀ v w, j v ∉ (f w).verts) :
       rw [faceInclusion_val, ← StandardSimplex.map_val, StandardSimplex.map_comap]
     refine Eq.trans (congrArg (topVertex f s).map (Subtype.ext ?_)) (eval_eq hle).symm
     refine Eq.trans ?_ (linearExtension_realizationMap f bary y).symm
-    refine (StandardSimplex.coe_linearMap_apply ..).trans <|
+    refine (StandardSimplex.coe_linearExtension_apply ..).trans <|
       (congrArg (Finsupp.linearCombination ℝ (joinVertex f j)) hx).trans ?_
     rw [Finsupp.linearCombination_mapDomain, linearExtension_apply]
     exact congrArg (Finsupp.linearCombination ℝ · y.val) (funext (joinVertex_apply f j))⟩
@@ -383,32 +386,17 @@ theorem homotopic_lift (hj : ∀ v w, j v ∉ (f w).verts) :
 
 end Compare
 
-/-- A null-homotopic map from the polyhedron of `L` extends to the full simplex. -/
-theorem exists_extension_top {ψ : C(Realization L, Y)} (hψ : ψ.Nullhomotopic) :
-    ∃ ψ' : C(Realization (⊤ : AbstractSimplicialComplex κ), Y),
-      ∀ x, ψ' (AbstractSimplicialComplex.realizationMap le_top x) = ψ x := by
-  have hL : L ≤ ⊤ := le_top
-  let A := {y : Realization (⊤ : AbstractSimplicialComplex κ) |
-    y.val.support ∈ L.toPreAbstractSimplicialComplex}
-  let e : Realization L ≃ₜ A := (isClosedEmbedding_realizationMap hL).toHomeomorph.trans
-    (Homeomorph.setCongr (ext (mem_range_realizationMap hL)))
-  obtain ⟨ψ', hψ'⟩ := (hasHomotopyExtensionProperty_setOf_support_mem
-    (⊤ : AbstractSimplicialComplex κ)
-      L.toPreAbstractSimplicialComplex).exists_extension_of_nullhomotopic
-        (hψ.comp_left e.symm.toContinuousMap)
-  exact ⟨ψ', fun x ↦ (DFunLike.congr_fun hψ' (e x)).trans (congrArg ψ (e.symm_apply_apply x))⟩
-
 /-- The lift of a null-homotopic map is null-homotopic. -/
 theorem nullhomotopic_lift [Nonempty κ] (j : κ ↪ N) {ψ : C(Realization L, Y)}
     (hψ : ψ.Nullhomotopic) : (lift j ψ).Nullhomotopic := by
-  obtain ⟨ψ', hψ'⟩ := exists_extension_top hψ
+  obtain ⟨ψ', hψ'⟩ := exists_comp_realizationMap_eq_of_nullhomotopic (le_top : L ≤ ⊤) hψ
   let F : Face L.toPreAbstractSimplicialComplex →o
       Face (⊤ : AbstractSimplicialComplex κ).toPreAbstractSimplicialComplex :=
     ⟨fun s ↦ ⟨s.val, (le_top : L ≤ ⊤) s.property⟩, fun _ _ h ↦ h⟩
   have hF : faceSimplex j ψ = (faceSimplex j ψ').comp F :=
     -- Both simplices are labelled by `s.val.image j`, so only the maps are to be compared.
     OrderHom.ext _ _ (funext fun s ↦ congrArg (LabelledSimplex.mk (s.val.image j) _)
-      (ContinuousMap.ext fun x ↦ (hψ' _).symm.trans (congrArg ψ' (Subtype.ext (by
+      (ContinuousMap.ext fun x ↦ (congrFun hψ' _).symm.trans (congrArg ψ' (Subtype.ext (by
         rw [AbstractSimplicialComplex.realizationMap_val]
         exact (faceInclusion_val L s _).trans
           (faceInclusion_val ⊤ (F s) (StandardSimplex.comap (f := j) x)).symm)))))
@@ -428,14 +416,6 @@ theorem nullhomotopic_lift [Nonempty κ] (j : κ ↪ N) {ψ : C(Realization L, Y
 
 end Lift
 
-theorem exists_embedding_forall_notMem (κ : Type*) [Finite κ] {S : Set ℕ} (hS : S.Finite) :
-    ∃ j : κ ↪ ℕ, ∀ v, j v ∉ S := by
-  have := hS.to_subtype
-  obtain ⟨y, hy⟩ := Fin.Embedding.exists_embedding_disjoint_range_of_add_le_ENat_card
-    (s := S) (n := Nat.card κ) (α := ℕ) (by simp)
-  exact ⟨(Finite.equivFin κ).toEmbedding.trans y,
-    fun v h ↦ disjoint_left.1 hy h (mem_range_self _)⟩
-
 /-- If `L` is finite, a map `g` from `|L|` to the polyhedron of labelled simplices is null-homotopic
 as soon as `eval ∘ g` is. -/
 theorem nullhomotopic_of_eval_comp {κ : Type v} [Finite κ] [Nonempty κ]
@@ -454,14 +434,18 @@ theorem nullhomotopic_of_eval_comp {κ : Type v} [Finite κ] [Nonempty κ]
   have : Nonempty (L.iteratedBarycentricSubdivision n).1 :=
     let ⟨v, _⟩ := support_nonempty L' (θ.symm (vertex L (Classical.arbitrary κ))); ⟨v⟩
   -- Label its vertices by natural numbers which do not label any vertex of the simplices `f w`.
-  obtain ⟨j, hj'⟩ := exists_embedding_forall_notMem (L.iteratedBarycentricSubdivision n).1
-    (finite_iUnion fun w ↦ (f w).verts.finite_toSet)
-  have hj (v w) : j v ∉ (f w).verts := fun h ↦ hj' v (mem_iUnion.2 ⟨w, h⟩)
+  have hS : (⋃ w, ((f w).verts : Set ℕ))ᶜ.Infinite :=
+    (finite_iUnion fun w ↦ (f w).verts.finite_toSet).infinite_compl
+  obtain ⟨j₀⟩ := nonempty_embedding_nat (L.iteratedBarycentricSubdivision n).1
+  let j := j₀.trans ((hS.natEmbedding _).trans (.subtype _))
+  have hj (v w) : j v ∉ (f w).verts := fun h ↦
+    (hS.natEmbedding _ (j₀ v)).property (mem_iUnion.2 ⟨w, h⟩)
   have hfg : f.realizationMap.Homotopic (g.comp θ.toContinuousMap) := hf.homotopic
   have h₁ : (eval.comp f.realizationMap).Nullhomotopic := by
     obtain ⟨y, hy⟩ := hg
-    exact ⟨y, ((ContinuousMap.Homotopic.refl eval).comp hfg).trans
-      (hy.comp (.refl θ.toContinuousMap))⟩
+    refine ⟨y, ((ContinuousMap.Homotopic.refl eval).comp hfg).trans ?_⟩
+    rw [← ContinuousMap.comp_assoc, ← ContinuousMap.const_comp y θ.toContinuousMap]
+    exact hy.comp (.refl θ.toContinuousMap)
   obtain ⟨m, hm⟩ := nullhomotopic_lift j h₁
   have h₂ := (hfg.symm.trans ((homotopic_lift hj).trans hm)).comp (.refl θ.symm.toContinuousMap)
   rw [ContinuousMap.comp_assoc, Homeomorph.toContinuousMap_comp_symm, ContinuousMap.comp_id] at h₂
@@ -510,10 +494,6 @@ theorem lift_vertex {κ : Type v} {L : AbstractSimplicialComplex κ} (j : κ ↪
   refine (PreAbstractSimplicialComplex.SimplicialMap.realizationMap_vertex _ s).trans ?_
   rw [AbstractSimplicialComplex.orderComplexMap_apply]
 
-theorem joined_vertex_top {ι : Type*} (a b : ι) :
-    Joined (vertex (⊤ : AbstractSimplicialComplex ι) a) (vertex _ b) :=
-  joined_of_support_union_mem ((support_nonempty _ _).mono Finset.subset_union_left)
-
 /-- Every point is joined by a path to a vertex given by a point of `Y`, for almost every label. -/
 theorem joined_basePoint (x : Model N Y) :
     ∃ (S : Finset N) (y : Y), ∀ v ∉ S, Joined x (basePoint v y) := by
@@ -539,7 +519,9 @@ theorem joined_of_joined_eval {x x' : Model ℕ Y} (h : Joined (eval x) (eval x'
     Joined x x' := by
   obtain ⟨S, y, hS⟩ := joined_basePoint x
   obtain ⟨S', y', hS'⟩ := joined_basePoint x'
-  obtain ⟨j, hj⟩ := exists_embedding_forall_notMem (Fin 2) (S ∪ S').finite_toSet
+  have hT := (S ∪ S').finite_toSet.infinite_compl
+  let j : Fin 2 ↪ ℕ := Fin.valEmbedding.trans ((hT.natEmbedding _).trans (.subtype _))
+  have hj (v) : j v ∉ S ∪ S' := (hT.natEmbedding _ v).property
   have h₀ := hS (j 0) fun h ↦ hj 0 (Finset.mem_union_left _ h)
   have h₁ := hS' (j 1) fun h ↦ hj 1 (Finset.mem_union_right _ h)
   have hy := h₀.map eval.continuous
@@ -569,8 +551,9 @@ theorem injective_homotopyGroupMap_eval (n : ℕ) (x : Model ℕ Y) :
     ((HomotopyGroup.map_mk eval rfl q).symm.trans ha)
   rw [GenLoop.toSphere_map] at ha
   let θ := realizationStandardSuccSimplexBoundaryHomeomorphSphere (n + 1)
-  have h := (nullhomotopic_of_eval_comp (g := (GenLoop.toSphere q).comp θ.toContinuousMap)
-    (ha.comp_left θ.toContinuousMap)).comp_left θ.symm.toContinuousMap
+  have hθ := ha.comp_left θ.toContinuousMap
+  rw [ContinuousMap.comp_assoc] at hθ
+  have h := (nullhomotopic_of_eval_comp hθ).comp_left θ.symm.toContinuousMap
   rwa [ContinuousMap.comp_assoc, Homeomorph.toContinuousMap_comp_symm,
     ContinuousMap.comp_id] at h
 
@@ -631,5 +614,16 @@ public theorem cwType_iff_exists_homotopyEquiv_realization {Y : Type u} [Topolog
   refine ⟨fun _ ↦ ?_, fun ⟨_, _, ⟨e⟩⟩ ↦ e.cwType⟩
   obtain ⟨P, _, e, he⟩ := exists_isWeakHomotopyEquivalence_realization_orderComplex Y
   exact ⟨P, orderComplex P, ⟨he.homotopyEquiv.symm⟩⟩
+
+/-- **Spaces of CW type are dominated by open subsets of normed spaces.** If `Y` has CW type, there
+are an open subset `U` of a real normed space and maps `i : Y → U` and `r : U → Y` with
+`r ∘ i ≃ id`. -/
+public theorem CWType.exists_isOpen_homotopic_id (Y : Type u) [TopologicalSpace Y] [CWType Y] :
+    ∃ (E : Type u) (_ : NormedAddCommGroup E) (_ : NormedSpace ℝ E) (U : Set E) (_ : IsOpen U)
+      (i : C(Y, U)) (r : C(U, Y)), (r.comp i).Homotopic (.id Y) := by
+  obtain ⟨ι, K, ⟨e⟩⟩ := cwType_iff_exists_homotopyEquiv_realization.1 ‹CWType Y›
+  obtain ⟨E, _, _, U, hU, i, r, h⟩ := K.exists_isOpen_homotopic_id
+  exact ⟨E, _, ‹_›, U, hU, i.comp e.toFun, e.invFun.comp r,
+    e.left_inv.comp_comp_comp_homotopic_id h⟩
 
 end TauCeti

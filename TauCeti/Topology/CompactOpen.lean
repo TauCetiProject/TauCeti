@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Topology.CompactOpen
+public import Mathlib.Topology.Homotopy.Basic
 
 /-!
 # The compact-open topology: discreteness, and pairing maps into a product
@@ -34,6 +35,8 @@ Postcomposition with a closed embedding `g` is a closed embedding
 closed range of `g`, a condition closed under pointwise limits. Dually, when `X` is compact,
 postcomposition with an open embedding is an open embedding
 (`ContinuousMap.isOpenEmbedding_postcomp`): having values in an open set is an open condition.
+Postcomposition with homotopic maps `X → Y` gives homotopic maps `C(B, X) → C(B, Y)`
+(`ContinuousMap.Homotopy.postcomp`).
 
 Convergence in the compact-open topology is tested pointwise on neighbourhoods: if every
 neighbourhood of each value `g y` eventually contains the values of the maps `f a` on a
@@ -227,3 +230,26 @@ theorem isOpen_setOfPred_forall_prodMk_mem [LocallyCompactPair X Y] {K : Set X} 
       (hW.mem_nhds (hf x hx))
 
 end ContinuousMap
+
+namespace ContinuousMap.Homotopy
+
+variable {X Y : Type*} [TopologicalSpace X] [TopologicalSpace Y] {f g : C(X, Y)}
+
+/-- **Postcomposition with homotopic maps.** A homotopy `H` from `f` to `g` induces the homotopy
+`(t, k) ↦ H (t, ·) ∘ k` between postcomposition with `f` and postcomposition with `g` on the mapping
+space `C(B, X)`. -/
+def postcomp (H : f.Homotopy g) (B : Type*) [TopologicalSpace B] :
+    Homotopy (⟨f.comp, f.continuous_postcomp⟩ : C(C(B, X), C(B, Y)))
+      ⟨g.comp, g.continuous_postcomp⟩ where
+  toFun p := H.toContinuousMap.comp ((const B p.1).prodMk p.2)
+  continuous_toFun := (continuous_postcomp _).comp continuous_prodMk_const
+  map_zero_left k := by ext; simp
+  map_one_left k := by ext; simp
+
+/-- At time `t`, the homotopy `H.postcomp B` sends `k` to `b ↦ H (t, k b)`. -/
+@[simp]
+theorem postcomp_apply_apply (H : f.Homotopy g) {B : Type*} [TopologicalSpace B]
+    (t : unitInterval) (k : C(B, X)) (b : B) : H.postcomp B (t, k) b = H (t, k b) :=
+  (rfl)
+
+end ContinuousMap.Homotopy

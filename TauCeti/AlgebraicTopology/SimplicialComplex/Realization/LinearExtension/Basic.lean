@@ -36,8 +36,8 @@ such as the canonical homeomorphism of a subdivision.
 
 * `AbstractSimplicialComplex.linearExtension K p`: the extension of `p` linear in barycentric
   coordinates on every closed simplex.
-* `AbstractSimplicialComplex.StandardSimplex.linearMap`: the map between closed simplices which is
-  linear in barycentric coordinates with prescribed values at the vertices.
+* `AbstractSimplicialComplex.StandardSimplex.linearExtension`: the map between closed simplices
+  which is linear in barycentric coordinates with prescribed values at the vertices.
 * `AbstractSimplicialComplex.secantMap K f`: the secant map of `f : Realization K → E`, the
   linear extension of its values at the vertices.
 
@@ -175,7 +175,7 @@ theorem continuous_linearExtension [TopologicalSpace E] [ContinuousAdd E] [Conti
 
 /-- The map from the closed simplex on `σ` to the closed simplex on `τ` which is linear in
 barycentric coordinates and takes the value `p a` at the vertex `a ∈ σ`. -/
-def StandardSimplex.linearMap {κ : Type*} {σ : Finset ι} {τ : Finset κ} (p : ι → κ →₀ ℝ)
+def StandardSimplex.linearExtension {κ : Type*} {σ : Finset ι} {τ : Finset κ} (p : ι → κ →₀ ℝ)
     (hp : ∀ a ∈ σ, p a ∈ range (Subtype.val : StandardSimplex τ → κ →₀ ℝ)) :
     C(StandardSimplex σ, StandardSimplex τ) where
   toFun x := ⟨Finsupp.linearCombination ℝ p x.val, by
@@ -193,13 +193,13 @@ def StandardSimplex.linearMap {κ : Type*} {σ : Finset ι} {τ : Finset κ} (p 
       ((continuous_apply a).comp (f := fun x : StandardSimplex σ ↦ (x.val : ι → ℝ))
         continuous_induced_dom).mul continuous_const
 
-/-- In barycentric coordinates, `StandardSimplex.linearMap p` is the linear combination of the
+/-- In barycentric coordinates, `StandardSimplex.linearExtension p` is the linear combination of the
 values `p a`. -/
 @[simp]
-theorem StandardSimplex.coe_linearMap_apply {κ : Type*} {σ : Finset ι} {τ : Finset κ}
+theorem StandardSimplex.coe_linearExtension_apply {κ : Type*} {σ : Finset ι} {τ : Finset κ}
     (p : ι → κ →₀ ℝ) (hp : ∀ a ∈ σ, p a ∈ range (Subtype.val : StandardSimplex τ → κ →₀ ℝ))
     (x : StandardSimplex σ) :
-    (StandardSimplex.linearMap p hp x : κ →₀ ℝ) = Finsupp.linearCombination ℝ p x.val :=
+    (StandardSimplex.linearExtension p hp x : κ →₀ ℝ) = Finsupp.linearCombination ℝ p x.val :=
   (rfl)
 
 /-- A map with the barycentric formula on one closed face `σ` agrees with the linear extension of

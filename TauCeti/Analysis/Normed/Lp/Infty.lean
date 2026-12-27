@@ -16,8 +16,10 @@ The Banach space `TauCeti.BoundedFn ι` of bounded real functions on `ι` with t
 Mathlib's `lp (fun _ : ι ↦ ℝ) ∞`. Adding `c • 1` to such a function raises each of its values by
 the constant `c` (`lp.infty_coeFn_add_smul_one`). The absolute value of each value is at most the
 sup norm (`lp.infty_abs_apply_le_norm`), so the values are bounded above
-(`lp.infty_bddAbove_range`). A separable subset of `TauCeti.BoundedFn T` is normed by countably
-many coordinates (`TauCeti.BoundedFn.exists_countable_norm_sub_le_of_isSeparable`): on it the
+(`lp.infty_bddAbove_range`), and every nonnegative real below the sup norm is exceeded by the
+absolute value of some value (`lp.infty_exists_lt_abs_apply`). A separable subset of
+`TauCeti.BoundedFn T` is normed by countably many coordinates
+(`TauCeti.BoundedFn.exists_countable_norm_sub_le_of_isSeparable`): on it the
 supremum norm of a difference is the supremum of `|z t - w t|` over a fixed countable set of
 coordinates, and the extended norm of each element is the supremum of `‖z t‖ₑ` over such a set
 (`TauCeti.BoundedFn.exists_countable_eNorm_eq_iSup_of_isSeparable`).
@@ -136,6 +138,13 @@ sup norm of their difference. -/
 theorem infty_abs_apply_sub_le_norm (v w : lp (fun _ : ι ↦ ℝ) ∞) (i : ι) :
     |v i - w i| ≤ ‖v - w‖ := by
   simpa using infty_abs_apply_le_norm (v - w) i
+
+/-- A bounded real function takes values of absolute value greater than any `c ≥ 0` below its sup
+norm. -/
+theorem infty_exists_lt_abs_apply {v : lp (fun _ : ι ↦ ℝ) ∞} {c : ℝ} (hc : 0 ≤ c) (h : c < ‖v‖) :
+    ∃ i, c < |v i| := by
+  by_contra! h'
+  exact h.not_ge (lp.norm_le_of_forall_le hc h')
 
 /-- The values of a bounded real function along a map `f` are bounded above. -/
 theorem infty_bddAbove_range_comp {κ : Type*} (v : lp (fun _ : ι ↦ ℝ) ∞) (f : κ → ι) :

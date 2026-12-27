@@ -36,6 +36,8 @@ finiteness is assumed.
 
 * `AbstractSimplicialComplex.hasHomotopyExtensionProperty_setOf_support_mem`: the polyhedron of
   a subcomplex has the homotopy extension property in the realization.
+* `AbstractSimplicialComplex.exists_comp_realizationMap_eq_of_nullhomotopic`: a null-homotopic map
+  from the realization of a subcomplex extends to the realization of the complex.
 
 ## References
 
@@ -115,5 +117,19 @@ realization: the inclusion of a subcomplex is a closed cofibration. -/
 theorem hasHomotopyExtensionProperty_setOf_support_mem :
     TauCeti.HasHomotopyExtensionProperty {y : Realization K | y.val.support ∈ P} :=
   (K.subcomplexNDRPair P).hasHomotopyExtensionProperty
+
+variable {K} in
+/-- **Null-homotopic maps extend from subcomplexes.** For `L ≤ K`, every null-homotopic map from
+the realization of `L` extends to the realization of `K`. -/
+theorem exists_comp_realizationMap_eq_of_nullhomotopic {L : AbstractSimplicialComplex ι}
+    (hL : L ≤ K) {Y : Type*} [TopologicalSpace Y] {f : C(Realization L, Y)}
+    (hf : f.Nullhomotopic) : ∃ F : C(Realization K, Y), F ∘ realizationMap hL = f := by
+  let e : Realization L ≃ₜ {y : Realization K | y.val.support ∈ L.toPreAbstractSimplicialComplex} :=
+    (isClosedEmbedding_realizationMap hL).toHomeomorph.trans
+      (.setCongr (ext (mem_range_realizationMap hL)))
+  obtain ⟨F, hF⟩ := (K.hasHomotopyExtensionProperty_setOf_support_mem
+    L.toPreAbstractSimplicialComplex).exists_extension_of_nullhomotopic
+      (hf.comp_left e.symm.toContinuousMap)
+  exact ⟨F, funext fun x ↦ (DFunLike.congr_fun hF (e x)).trans (congrArg f (e.symm_apply_apply x))⟩
 
 end AbstractSimplicialComplex

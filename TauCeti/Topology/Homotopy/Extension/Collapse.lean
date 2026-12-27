@@ -8,8 +8,6 @@ module
 public import TauCeti.Topology.Homotopy.Extension.Basic
 public import TauCeti.Topology.Homotopy.Quotient
 public import Mathlib.Topology.Homotopy.Contractible
-import Mathlib.Logic.Small.Set
-import Mathlib.Topology.Instances.Shrink
 
 /-!
 # Collapsing a contractible subspace is a homotopy equivalence
@@ -50,8 +48,6 @@ identity of `X` through `f_t`.
   ambient space which keeps it inside itself.
 * `TauCeti.HasHomotopyExtensionProperty.collapseHomotopyEquiv`: **collapsing a contractible
   subspace with the homotopy extension property is a homotopy equivalence.**
-* `TauCeti.HasHomotopyExtensionProperty.exists_extension_of_nullhomotopic`: a null-homotopic map out
-  of a subspace with the homotopy extension property extends to the ambient space.
 * `TauCeti.HasHomotopyExtensionProperty.image_of_isQuotientMap`: the image of a closed subspace
   with the homotopy extension property, under a quotient map identifying only its points, has the
   homotopy extension property.
@@ -73,28 +69,6 @@ open ContinuousMap unitInterval
 universe u v
 
 variable {X : Type u} {Y : Type v} [TopologicalSpace X] [TopologicalSpace Y] {A : Set X}
-
-/-- **Null-homotopic maps extend.** If `A ⊆ X` has the homotopy extension property, then every
-null-homotopic map `A → Y` is the restriction of a map `X → Y`. The target `Y` may live in any
-universe. -/
-theorem HasHomotopyExtensionProperty.exists_extension_of_nullhomotopic
-    (h : HasHomotopyExtensionProperty A) {f : C(A, Y)} (hf : f.Nullhomotopic) :
-    ∃ F : C(X, Y), F.restrict A = f := by
-  obtain ⟨y, ⟨H⟩⟩ := hf
-  -- The values of the homotopy form a small subspace of `Y`, which has a copy in the universe of
-  -- `X`.
-  let K := H.symm
-  let s := Set.range K
-  let e : s ≃ₜ Shrink.{u} s := Shrink.homeomorph s
-  rcases isEmpty_or_nonempty A with hA | ⟨⟨a₀⟩⟩
-  · exact ⟨.const X y, ContinuousMap.ext fun a ↦ hA.elim a⟩
-  obtain ⟨G, -, hG⟩ := hasHomotopyExtensionProperty_iff.1 h
-    (.const X (e ⟨K (0, a₀), Set.mem_range_self _⟩))
-    ⟨fun p ↦ e ⟨K p, Set.mem_range_self p⟩, by fun_prop⟩
-    fun a ↦ congrArg e (Subtype.ext ((K.apply_zero a).trans (K.apply_zero a₀).symm))
-  refine ⟨⟨fun x ↦ (e.symm (G (1, x))).val, by fun_prop⟩, ContinuousMap.ext fun a ↦ ?_⟩
-  exact (congrArg (fun z ↦ (e.symm z).val) (hG 1 a)).trans
-    ((congrArg Subtype.val (e.symm_apply_apply _)).trans (K.apply_one a))
 
 /-- **A contractible subspace with the homotopy extension property is collapsed by a deformation
 of the ambient space.** If `A ⊆ X` is contractible and has the homotopy extension property, there

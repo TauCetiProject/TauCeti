@@ -9,13 +9,14 @@ public import Mathlib.Analysis.Normed.Module.Basic
 public import Mathlib.Topology.Homotopy.Basic
 public import TauCeti.AlgebraicTopology.SimplicialComplex.Realization.Basic
 import Mathlib.Analysis.Convex.PathConnected
-import Mathlib.Analysis.Normed.Lp.lpSpace
 import Mathlib.Analysis.Normed.Module.Convex
 import Mathlib.Topology.EMetricSpace.Paracompact
 import Mathlib.Topology.Homotopy.Affine
 import TauCeti.AlgebraicTopology.SimplicialComplex.Realization.LinearExtension.Basic
 import TauCeti.AlgebraicTopology.SimplicialComplex.Realization.PartitionOfUnity
 import TauCeti.AlgebraicTopology.SimplicialComplex.Realization.SimplicialApproximation
+import TauCeti.Analysis.Normed.Lp.Infty
+import TauCeti.Topology.Homotopy.HomotopyEquiv.Basic
 import TauCeti.Topology.PartitionOfUnity.Shrink
 
 /-!
@@ -27,7 +28,7 @@ an open subset of a real normed space, and conversely every such open subset is 
 retract of a polyhedron.
 
 * A polyhedron `|K|` is dominated by an open subset `U` of a normed space
-  (`TauCeti.AbstractSimplicialComplex.exists_isOpen_homotopic_id`). The barycentric coordinates map
+  (`AbstractSimplicialComplex.exists_isOpen_homotopic_id`). The barycentric coordinates map
   `|K|` continuously to the bounded real functions on the vertex set. The functions which exceed
   half of their norm only at the vertices of a face, uniformly, form an open neighbourhood `U` of
   the image. Subtracting half of the norm from the coordinates and normalizing defines a map
@@ -41,7 +42,7 @@ retract of a polyhedron.
 
 ## Main results
 
-* `TauCeti.AbstractSimplicialComplex.exists_isOpen_homotopic_id`: every polyhedron is dominated by
+* `AbstractSimplicialComplex.exists_isOpen_homotopic_id`: every polyhedron is dominated by
   an open subset of a real normed space.
 * `IsOpen.exists_realization_homotopic_id`: every open subset of a real normed space is dominated by
   a polyhedron.
@@ -68,24 +69,18 @@ namespace TauCeti
 
 variable {ι : Type u}
 
-/-- The Banach space of bounded real functions on the vertex set. -/
-private abbrev Coord (ι : Type u) := lp (fun _ : ι ↦ ℝ) ∞
-
-private theorem abs_apply_sub_le (x y : Coord ι) (w : ι) : |x w| ≤ |y w| + dist x y := by
-  have h := lp.norm_apply_le_norm ENNReal.top_ne_zero (x - y) w
-  rw [← dist_eq_norm, FunLike.coe_sub, Pi.sub_apply, Real.norm_eq_abs] at h
-  linarith [abs_sub_abs_le_abs_sub (x w) (y w)]
-
 /-- The nonzero bounded functions whose coordinates outside some face of `K` stay below half of the
 norm by a fixed positive amount: an open neighbourhood of the points of `|K|`. -/
-private def coordNhd (K : AbstractSimplicialComplex ι) : Set (Coord ι) :=
+private def coordNhd (K : AbstractSimplicialComplex ι) : Set (BoundedFn ι) :=
   {x | x ≠ 0 ∧ ∃ s ∈ K, ∃ ε > 0, ∀ w ∉ s, |x w| + ε ≤ ‖x‖ / 2}
 
-private theorem eventually_add_half_le {x : Coord ι}
+private theorem eventually_add_half_le {x : BoundedFn ι}
     {s : Finset ι} {ε : ℝ} (hε : 0 < ε) (h : ∀ w ∉ s, |x w| + ε ≤ ‖x‖ / 2) :
     ∀ᶠ y in 𝓝 x, ∀ w ∉ s, |y w| + ε / 2 ≤ ‖y‖ / 2 := by
   filter_upwards [ball_mem_nhds x (show 0 < ε / 4 by positivity)] with y hy w hw
-  have h₁ := abs_apply_sub_le y x w
+  have h₁ : |y w| - |x w| ≤ dist y x := by
+    rw [dist_eq_norm]
+    exact (abs_sub_abs_le_abs_sub _ _).trans (lp.infty_abs_apply_sub_le_norm y x w)
   have h₂ : ‖x‖ - ‖y‖ ≤ dist y x := by
     rw [dist_comm, dist_eq_norm]; exact norm_sub_norm_le x y
   linarith [h w hw, mem_ball.1 hy]
@@ -97,33 +92,20 @@ private theorem isOpen_coordNhd (K : AbstractSimplicialComplex ι) : IsOpen (coo
 
 /-- The absolute value of the coordinate at the vertex `w`. -/
 private def coord (K : AbstractSimplicialComplex ι) (w : ι) : C(coordNhd K, ℝ) :=
-  ⟨fun x ↦ |x.val w|, continuous_iff_continuousAt.2 fun x ↦ by
-    refine Metric.tendsto_nhds.2 fun ε hε ↦ ?_
-    filter_upwards [ball_mem_nhds x hε] with y hy
-    rw [Real.dist_eq, abs_sub_lt_iff]
-    have h₁ := abs_apply_sub_le y.val x.val w
-    have h₂ := abs_apply_sub_le x.val y.val w
-    have h₃ : dist y.val x.val < ε := hy
-    rw [dist_comm] at h₂
-    constructor <;> linarith⟩
-
-private theorem exists_half_norm_lt {x : Coord ι} (hx : x ≠ 0) : ∃ w, ‖x‖ / 2 < |x w| := by
-  by_contra! h
-  have := lp.norm_le_of_forall_le (half_pos (norm_pos_iff.2 hx)).le
-    fun w ↦ (Real.norm_eq_abs _).trans_le (h w)
-  linarith [norm_pos_iff.2 hx]
+  ⟨fun x ↦ |x.val w|,
+    ((lp.evalCLM ℝ (fun _ : ι ↦ ℝ) ∞ w).continuous.comp continuous_subtypeVal).abs⟩
 
 open scoped Classical in
 /-- The point of `|K|` read as the bounded function of its barycentric coordinates. -/
 private noncomputable def realizationCoord (K : AbstractSimplicialComplex ι) (y : Realization K) :
-    Coord ι :=
+    BoundedFn ι :=
   K.linearExtension (fun v ↦ lp.single ∞ v (1 : ℝ)) y
 
 private theorem realizationCoord_apply (K : AbstractSimplicialComplex ι) (y : Realization K)
     (w : ι) : realizationCoord K y w = y.val w := by
   classical
   have h (a : ι →₀ ℝ) : (Finsupp.linearCombination ℝ (fun v ↦ lp.single ∞ v (1 : ℝ)) a :
-      Coord ι) w = a w := by
+      BoundedFn ι) w = a w := by
     induction a using Finsupp.induction_linear with
     | zero => simp
     | add a b ha hb => simp [ha, hb]
@@ -137,19 +119,23 @@ private theorem realizationCoord_mem (K : AbstractSimplicialComplex ι) (y : Rea
     realizationCoord K y ∈ coordNhd K := by
   have h0 : realizationCoord K y ≠ 0 := fun h ↦ by
     obtain ⟨v, hv⟩ := support_nonempty K y
-    exact Finsupp.mem_support_iff.1 hv (by rw [← realizationCoord_apply, h]; rfl)
+    exact Finsupp.mem_support_iff.1 hv (by
+      rw [← realizationCoord_apply, h, FunLike.coe_zero, Pi.zero_apply])
   refine ⟨h0, y.val.support, support_mem K y, _, half_pos (norm_pos_iff.2 h0), fun w hw ↦ ?_⟩
   rw [realizationCoord_apply, Finsupp.notMem_support_iff.1 hw, abs_zero, zero_add]
 
 /-- **A polyhedron is dominated by an open subset of a normed space.** For every abstract simplicial
 complex `K` there are an open subset `U` of a real normed space and maps `i : |K| → U` and
 `r : U → |K|` with `r ∘ i ≃ id`. -/
-theorem AbstractSimplicialComplex.exists_isOpen_homotopic_id (K : AbstractSimplicialComplex ι) :
+theorem _root_.AbstractSimplicialComplex.exists_isOpen_homotopic_id
+    (K : AbstractSimplicialComplex ι) :
     ∃ (E : Type u) (_ : NormedAddCommGroup E) (_ : NormedSpace ℝ E) (U : Set E) (_ : IsOpen U)
       (i : C(Realization K, U)) (r : C(U, Realization K)),
       (r.comp i).Homotopic (.id _) := by
   let m : C(coordNhd K, ℝ) := ⟨fun x ↦ ‖x.val‖, by fun_prop⟩
-  have hlt (x : coordNhd K) : ∃ i, m x / 2 < coord K i x := exists_half_norm_lt x.property.1
+  have hlt (x : coordNhd K) : ∃ i, m x / 2 < coord K i x := by
+    have := norm_pos_iff.2 x.property.1
+    exact lp.infty_exists_lt_abs_apply (half_pos this).le (half_lt_self this)
   have hlf : LocallyFinite fun i ↦ Function.support (halfThresholdTrunc (coord K) m i) := by
     intro x
     obtain ⟨-, s, -, ε, hε, h⟩ := x.property
@@ -175,7 +161,7 @@ theorem AbstractSimplicialComplex.exists_isOpen_homotopic_id (K : AbstractSimpli
   let i : C(Realization K, coordNhd K) := ⟨fun y ↦ ⟨_, realizationCoord_mem K y⟩,
     (continuous_linearExtension _).subtype_mk _⟩
   have hi (y : Realization K) (w : ι) : (i y).val w = y.val w := realizationCoord_apply K y w
-  refine ⟨Coord ι, inferInstance, inferInstance, coordNhd K, isOpen_coordNhd K, i,
+  refine ⟨BoundedFn ι, inferInstance, inferInstance, coordNhd K, isOpen_coordNhd K, i,
     ρ.toRealization hK, ⟨affineHomotopy _ _ fun y ↦ ?_⟩⟩
   have hsub : (ρ.toRealization hK (i y)).val.support ⊆ y.val.support := fun w hw ↦ by
     have h := (hρ (i y) w).1 (by simpa using hw)
@@ -262,8 +248,7 @@ theorem _root_.Topology.IsOpenEmbedding.exists_realization_homotopic_id {Z : Typ
   obtain ⟨K, u, v, h⟩ := hf.isOpen_range.exists_realization_homotopic_id
   let e : Z ≃ₜ range f := hf.toHomeomorph
   refine ⟨_, K, u.comp e.toContinuousMap, e.symm.toContinuousMap.comp v, ?_⟩
-  have h' := ((ContinuousMap.Homotopic.refl e.symm.toContinuousMap).comp h).comp
-    (.refl e.toContinuousMap)
-  rwa [ContinuousMap.comp_id, Homeomorph.symm_comp_toContinuousMap] at h'
+  refine ContinuousMap.Homotopic.comp_comp_comp_homotopic_id ?_ h
+  rw [Homeomorph.symm_comp_toContinuousMap]
 
 end TauCeti

@@ -73,7 +73,8 @@ Lefschetz fixed-point formula through traces on simplicial chains.
 * `PreAbstractSimplicialComplex.SimplicialMap.exists_isSimplicialApproximation_iff`: existence
   of a simplicial approximation.
 * `AbstractSimplicialComplex.joined_of_support_union_mem`: two points of a common closed simplex
-  are joined by a path.
+  are joined by a path; `AbstractSimplicialComplex.joined_vertex_top`: so are any two vertices of
+  the full simplex.
 * `PreAbstractSimplicialComplex.SimplicialMap.IsSimplicialApproximation.homotopic`: a
   continuous map is homotopic to the realization of each of its simplicial approximations.
 
@@ -164,6 +165,13 @@ theorem coe_affineHomotopy_apply (g₀ g₁ : C(Realization K, Realization L))
 theorem joined_of_support_union_mem {x y : Realization L}
     (h : x.val.support ∪ y.val.support ∈ L) : Joined x y :=
   ⟨(affineHomotopy (.const (Realization L) x) (.const _ y) fun _ ↦ h).evalAt x⟩
+
+omit [DecidableEq κ] in
+/-- Any two vertices of the full simplex are joined by a path in its realization. -/
+theorem joined_vertex_top (a b : κ) :
+    Joined (vertex (⊤ : AbstractSimplicialComplex κ) a) (vertex ⊤ b) := by
+  classical
+  exact joined_of_support_union_mem ((support_nonempty _ _).mono Finset.subset_union_left)
 
 end AbstractSimplicialComplex
 

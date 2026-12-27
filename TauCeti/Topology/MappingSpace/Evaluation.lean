@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Topology.Homotopy.Basic
 public import Mathlib.Topology.Maps.Basic
 public import TauCeti.Topology.MappingSpace.Based
 
@@ -29,8 +28,6 @@ either space. That the constant maps embed `X` in `Map(B, X)` for nonempty `B` i
 * `TauCeti.isQuotientMap_mappingSpaceEval`: evaluation is a quotient map.
 * `Path.evalHomotopy`: for maps with jointly continuous evaluation, evaluations at the two
   ends of a path are homotopic.
-* `ContinuousMap.Homotopy.postcomp`: homotopic maps `f`, `g : X → Y` induce homotopic maps
-  `Map(B, X) → Map(B, Y)` by postcomposition.
 * `TauCeti.mappingSpaceEval_comp_subtypeVal`: evaluation is constant on the based mapping space,
   the fibre over `x`; its universal lift is `TauCeti.BasedMap.lift`.
 * `TauCeti.basedMapHomeomorphPreimage`: the based mapping space is homeomorphic to the fibre of
@@ -145,26 +142,3 @@ theorem evalHomotopy_apply {b₀ b₁ : B} (γ : Path b₀ b₁) {e₀ e₁ : C(
   (rfl)
 
 end Path
-
-namespace ContinuousMap.Homotopy
-
-variable {X Y : Type*} [TopologicalSpace X] [TopologicalSpace Y] {f g : C(X, Y)}
-
-/-- **Postcomposition with homotopic maps.** A homotopy `H` from `f` to `g` induces the homotopy
-`(t, k) ↦ H (t, ·) ∘ k` between postcomposition with `f` and postcomposition with `g` on the mapping
-space `C(B, X)`. -/
-def postcomp (H : f.Homotopy g) (B : Type*) [TopologicalSpace B] :
-    Homotopy (⟨f.comp, f.continuous_postcomp⟩ : C(C(B, X), C(B, Y)))
-      ⟨g.comp, g.continuous_postcomp⟩ where
-  toFun p := H.toContinuousMap.comp ((const B p.1).prodMk p.2)
-  continuous_toFun := (continuous_postcomp _).comp continuous_prodMk_const
-  map_zero_left k := by ext; simp
-  map_one_left k := by ext; simp
-
-/-- At time `t`, the homotopy `H.postcomp B` sends `k` to `b ↦ H (t, k b)`. -/
-@[simp]
-theorem postcomp_apply_apply (H : f.Homotopy g) {B : Type*} [TopologicalSpace B]
-    (t : unitInterval) (k : C(B, X)) (b : B) : H.postcomp B (t, k) b = H (t, k b) :=
-  (rfl)
-
-end ContinuousMap.Homotopy
