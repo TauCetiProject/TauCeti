@@ -78,13 +78,14 @@ theorem egf_natCard_ncard_neighborSet_eq_two (R : Type*) [CommRing R] [Algebra �
       egf_natCard_connected_ncard_neighborSet_eq_two] using h
   · -- An isomorphism preserves the number of neighbours.
     rw [← hG (e.symm w)]
-    exact Nat.card_congr (e.symm.mapNeighborSet w)
+    exact Set.ncard_congr' (e.symm.mapNeighborSet w)
   · -- A vertex has the same number of neighbours in its component as in the whole graph.
     classical
     have hdeg (C : G.ConnectedComponent) (v : C.supp) :
         ((G.induce C.supp).neighborSet v).ncard = (G.neighborSet v).ncard := by
       rw [SimpleGraph.ncard_neighborSet, SimpleGraph.ncard_neighborSet, C.degree_induce_supp]
     simp only [hdeg]
-    exact ⟨fun h C v ↦ h v, fun h v ↦ h (G.connectedComponentMk v) ⟨v, rfl⟩⟩
+    exact ⟨fun h C v ↦ h v, fun h v ↦
+      h (G.connectedComponentMk v) ⟨v, SimpleGraph.ConnectedComponent.connectedComponentMk_mem⟩⟩
 
 end TauCeti
