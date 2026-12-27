@@ -11,27 +11,29 @@ public import TauCeti.Examples.Analysis.SierpinskiGasket.LaplacianOne
 /-!
 # Worked checks of the Gauss–Green formula on the Sierpiński gasket
 
-The Gauss–Green formula on the gasket `K` with its self-similar probability measure `μ` reads
+Let `K` be the gasket and `μ` its self-similar probability measure. For `u` continuous on `K` and
+`v` with a Laplacian on `K`, the Gauss–Green formula reads
 `lim E_m(u, v) = ∑ᵢ u(pᵢ) ∂ₙv(pᵢ) - ∫_K u Δv dμ`. This file checks its constants on two functions.
 
 * *A harmonic function.* The one with corner values `1` at `pᵢ` and `0` at the other two has normal
   derivative `2` at `pᵢ` and `-1` at the others, and these values are attained at every level
   (`levelNetwork_laplacian_mulVec_cornerVertex_of_single`, `normalDerivative_of_single`).
 * *The solution of `Δu = 1`* vanishing at the corners. Its normal derivatives are `1/3`
-  (`normalDerivative_solution`), so its energy form with `f` is the mean of the corner values of `f`
-  minus the integral of `f` (`energyFormLimit_solution`).
+  (`normalDerivative_solution`), so its energy form with a function `f` of finite energy, continuous
+  on `K`, is the mean of the corner values of `f` minus the integral of `f`
+  (`energyFormLimit_solution`).
 
 The second function also shows that both normalisations in the formula are forced.
 
 * *The mass of the measure.* The invariance equation of `μ` is linear, so every multiple of `μ`
   satisfies it. But for `u = 1` and `v` the solution of `Δv = 1`, the formula holds for a measure
   `ν` exactly when `ν` gives `K` mass `1` (`tendsto_energyForm_one_solution_iff`). In particular it
-  fails for `2μ` (`not_tendsto_energyForm_one_solution_two_smul`).
-* *The factor `3/2` in the Laplacian.* With another factor `c` in place of `3/2`, the equation
-  `c 5^m ∑_(y ∼_m x) (f(y) - f(x)) = 1` is solved by the multiple `3/(2c)` of the solution
-  (`mul_sum_neighbors_smul_solution_sub`). The sum of the normal derivatives of this function is
-  the integral `1` of the right side only for `c = 3/2`
-  (`sum_normalDerivative_smul_solution_eq_one_iff`).
+  fails for `2μ` (`isSelfSimilarMeasure_two_smul_and_not_tendsto_energyForm_one_solution`).
+* *The factor `3/2` in the Laplacian.* With another factor `c ≠ 0` in place of `3/2`, the equations
+  `c 5^m ∑_(y ∼_m x) (f(y) - f(x)) = 1` at the vertices `x` of level `m` other than the corners are
+  solved by the multiple `3/(2c)` of the solution (`mul_sum_neighbors_smul_solution_sub`). The sum
+  of the normal derivatives of this function is the integral `1` of the right side only for
+  `c = 3/2` (`sum_normalDerivative_smul_solution_eq_one_iff`).
 
 ## References
 
@@ -64,7 +66,8 @@ theorem levelNetwork_laplacian_mulVec_cornerVertex_of_single {f : Plane → ℝ}
   fin_cases i <;> fin_cases j <;> norm_num
 
 /-- The harmonic function with corner values `1` at `pᵢ` and `0` at the other two corners has normal
-derivative `2` at `pᵢ` and `-1` at the others. They sum to `0`, the integral of its Laplacian. -/
+derivative `2` at `pᵢ` and `-1` at the others. They sum to `0`. If the function is continuous on the
+gasket, its Laplacian there is `0`, and the sum is the integral of the Laplacian. -/
 theorem normalDerivative_of_single {f : Plane → ℝ} (hf : IsHarmonic f) {i : Fin 3}
     (hi : f ∘ corner = Pi.single i 1) (j : Fin 3) :
     normalDerivative f j = if j = i then 2 else -1 :=
@@ -110,8 +113,8 @@ theorem tendsto_energyForm_one_solution_iff {ν : Measure Plane} :
 /-- **The Gauss–Green formula needs a probability measure.** If `μ` is the self-similar probability
 measure of the gasket, then `2μ` satisfies the same invariance equation, but the Gauss–Green formula
 fails for it. -/
-theorem not_tendsto_energyForm_one_solution_two_smul [IsProbabilityMeasure μ]
-    (hK : sierpinskiIFS.IsAttractor K)
+theorem isSelfSimilarMeasure_two_smul_and_not_tendsto_energyForm_one_solution
+    [IsProbabilityMeasure μ] (hK : sierpinskiIFS.IsAttractor K)
     (hμ : sierpinskiIFS.IsSelfSimilarMeasure (fun _ ↦ 3⁻¹) μ) :
     sierpinskiIFS.IsSelfSimilarMeasure (fun _ ↦ 3⁻¹) ((2 : ℝ≥0∞) • μ) ∧
       ¬Tendsto (fun m ↦ energyForm m 1 solution) atTop
@@ -125,8 +128,8 @@ theorem not_tendsto_energyForm_one_solution_two_smul [IsProbabilityMeasure μ]
 /-! ### The normalisation of the Laplacian -/
 
 /-- With a factor `c ≠ 0` in place of `3/2`, the level equations
-`c 5^m ∑_(y ∼_m x) (f(y) - f(x)) = 1` are solved by the multiple `3/(2c)` of the solution of
-`Δu = 1`. -/
+`c 5^m ∑_(y ∼_m x) (f(y) - f(x)) = 1`, at the vertices `x` of level `m` other than the corners, are
+solved by the multiple `3/(2c)` of the solution of `Δu = 1`. -/
 theorem mul_sum_neighbors_smul_solution_sub {c : ℝ} (hc : c ≠ 0) {m : ℕ} {x : Plane}
     (hx : x ∈ vertices m) (hx₀ : x ∉ vertices 0) :
     c * 5 ^ m * ∑ y ∈ neighbors m x,
@@ -136,14 +139,19 @@ theorem mul_sum_neighbors_smul_solution_sub {c : ℝ} (hc : c ≠ 0) {m : ℕ} {
   field_simp
 
 /-- **The factor `3/2` in the Laplacian is forced.** For `c ≠ 0`, the multiple `3/(2c)` of the
-solution of `Δu = 1` solves the level equations with `c` in place of `3/2`
-(`mul_sum_neighbors_smul_solution_sub`). The sum of its normal derivatives is `1`, the integral of
-the right side over the gasket, exactly when `c = 3/2`. -/
-theorem sum_normalDerivative_smul_solution_eq_one_iff (hK : sierpinskiIFS.IsAttractor K) {c : ℝ}
-    (hc : c ≠ 0) : ∑ i, normalDerivative ((3 / (2 * c)) • solution) i = 1 ↔ c = 3 / 2 := by
+solution of `Δu = 1` solves the level equations with `c` in place of `3/2` at the vertices other
+than the corners (`mul_sum_neighbors_smul_solution_sub`). The sum of its normal derivatives is `1`,
+the integral of the right side over the gasket, exactly when `c = 3/2`. For `c = 0` the multiple is
+the zero function, since `3/0 = 0` in Lean, and the equivalence still holds. -/
+theorem sum_normalDerivative_smul_solution_eq_one_iff (c : ℝ) :
+    ∑ i, normalDerivative ((3 / (2 * c)) • solution) i = 1 ↔ c = 3 / 2 := by
+  have hK := sierpinskiIFS.isAttractor_attractor
   have h : ∑ i, normalDerivative ((3 / (2 * c)) • solution) i = 3 / 2 / c := by
     simp [(isLaplacianOn_solution hK).normalDerivative_const_smul hK]
-    field_simp
-  rw [h, div_eq_one_iff_eq hc, eq_comm]
+    ring
+  rw [h]
+  rcases eq_or_ne c 0 with rfl | hc
+  · norm_num
+  · rw [div_eq_one_iff_eq hc, eq_comm]
 
 end TauCeti.Examples.SierpinskiGasketGaussGreen
