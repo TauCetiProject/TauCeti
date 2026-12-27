@@ -40,7 +40,7 @@ operators to the frequencies of a single block.
   `[-1, 1]` and have bounded sums of squares.
 * `ContDiffBump.isDyadicFamily_enlargedLittlewoodPaley`: the enlarged cutoffs form a smooth dyadic
   family (`TauCeti.IsDyadicFamily`), and in particular satisfy uniform rescaled derivative bounds
-  (`ContDiffBump.exists_norm_iteratedFDeriv_enlargedLittlewoodPaley_le`).
+  (`TauCeti.IsDyadicFamily.exists_nonneg_and_norm_iteratedFDeriv_le`).
 
 ## References
 
@@ -342,14 +342,6 @@ theorem isDyadicFamily_enlargedLittlewoodPaley (L : ℕ) :
       rw [Finset.mem_Ico] at hk
       omega
   simpa only [← enlargedLittlewoodPaley_apply] using h
-
-/-- **Derivative bounds for the enlarged cutoffs.** The `k`-th derivative of `Ψⱼ` is bounded by
-`B / 2^{jk}`, with `B` independent of `j`. -/
-theorem exists_norm_iteratedFDeriv_enlargedLittlewoodPaley_le (L k : ℕ) :
-    ∃ B, 0 ≤ B ∧ ∀ (j : ℕ) (ξ : E),
-      ‖iteratedFDeriv ℝ k (φ.enlargedLittlewoodPaley L j) ξ‖ ≤ B / (2 ^ j) ^ k := by
-  obtain ⟨B, hB⟩ := (φ.isDyadicFamily_enlargedLittlewoodPaley L).exists_norm_iteratedFDeriv_le k
-  exact ⟨B, by simpa using (norm_nonneg _).trans (hB 0 0), hB⟩
 
 end FiniteDimensional
 

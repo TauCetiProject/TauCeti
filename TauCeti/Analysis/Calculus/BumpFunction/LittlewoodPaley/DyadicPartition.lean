@@ -91,6 +91,13 @@ namespace IsDyadicFamily
 
 variable {ψ ψ' : ℕ → E → ℝ}
 
+/-- The constants in the derivative bounds `‖D^k ψⱼ‖ ≤ B / 2^{jk}` of a dyadic family can be taken
+nonnegative. -/
+theorem exists_nonneg_and_norm_iteratedFDeriv_le (hψ : IsDyadicFamily ψ) (k : ℕ) :
+    ∃ B : ℝ, 0 ≤ B ∧ ∀ (j : ℕ) (ξ : E), ‖iteratedFDeriv ℝ k (ψ j) ξ‖ ≤ B / (2 ^ j) ^ k := by
+  obtain ⟨B, hB⟩ := hψ.exists_norm_iteratedFDeriv_le k
+  exact ⟨B, by simpa using (norm_nonneg _).trans (hB 0 0), hB⟩
+
 /-- The pieces of a dyadic family are compactly supported. -/
 theorem hasCompactSupport [ProperSpace E] (hψ : IsDyadicFamily ψ) (j : ℕ) :
     HasCompactSupport (ψ j) := by
@@ -153,8 +160,7 @@ theorem exists_sum_norm_iteratedFDeriv_le (hψ : IsDyadicFamily ψ) (k : ℕ) :
     ∃ C : ℝ, ∀ (t : Finset ℕ) (ξ : E), ∑ j ∈ t, ‖iteratedFDeriv ℝ k (ψ j) ξ‖ ≤ C := by
   classical
   obtain ⟨L, hL⟩ := hψ.exists_lt_add_of_mem_tsupport hψ
-  obtain ⟨B, hB⟩ := hψ.exists_norm_iteratedFDeriv_le k
-  have hB0 : 0 ≤ B := by simpa using (norm_nonneg _).trans (hB 0 0)
+  obtain ⟨B, hB0, hB⟩ := hψ.exists_nonneg_and_norm_iteratedFDeriv_le k
   refine ⟨L * B, fun t ξ ↦ ?_⟩
   -- Two pieces whose derivatives do not vanish at `ξ` have indices at distance less than `L`.
   have hcard := card_filter_ne_zero_le_of_mul_eq_zero
@@ -192,8 +198,7 @@ theorem sum_of_forall_mem (hψ : IsDyadicFamily ψ) {S : ℕ → Finset ℕ} {L 
       rw [mul_div_assoc', div_le_iff₀ (by positivity)]
       calc 2 ^ j * a ≤ 2 ^ k * 2 ^ L * a := by gcongr; exact hpow hjk
         _ = 2 ^ k * a * 2 ^ L := by ring
-  · obtain ⟨B, hB⟩ := hψ.exists_norm_iteratedFDeriv_le m
-    have hB0 : 0 ≤ B := by simpa using (norm_nonneg _).trans (hB 0 0)
+  · obtain ⟨B, hB0, hB⟩ := hψ.exists_nonneg_and_norm_iteratedFDeriv_le m
     refine ⟨(2 * (L + 1) : ℕ) * (B * (2 ^ L) ^ m), fun j ξ ↦ ?_⟩
     have hcard : (S j).card ≤ 2 * (L + 1) :=
       card_le_two_mul_of_abs_sub_lt (c := Nat.cast) (a := j) Nat.cast_injective fun k hk ↦ by

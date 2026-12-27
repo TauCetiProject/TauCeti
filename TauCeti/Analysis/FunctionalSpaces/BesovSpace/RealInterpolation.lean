@@ -139,11 +139,12 @@ theorem hasSum_enlargedLittlewoodPaleyBlock_ofWeightedBlocksCLM
 /-- `ofWeightedBlocksCLM` reconstructs every element of `B^s_{p,q}` from its weighted blocks. -/
 @[simp]
 theorem ofWeightedBlocksCLM_weightedBlocks (u : BesovSpace F φ s p q) :
-    ofWeightedBlocksCLM F φ s p q u.weightedBlocks = u :=
-  weightedDyadicBlocks_inhomogeneousLittlewoodPaley u ▸
-    ofWeightedDyadicBlocks_weightedDyadicBlocks _ _
-      (φ.enlargedLittlewoodPaley_mul_inhomogeneousLittlewoodPaley
-        fun _ _ ↦ φ.inhomogeneousLittlewoodPaley_mul_eq_zero φ) u
+    ofWeightedBlocksCLM F φ s p q u.weightedBlocks = u := by
+  rw [← ofWeightedDyadicBlocks_enlargedLittlewoodPaley,
+    ← weightedDyadicBlocks_inhomogeneousLittlewoodPaley]
+  exact ofWeightedDyadicBlocks_weightedDyadicBlocks _ _
+    (φ.enlargedLittlewoodPaley_mul_inhomogeneousLittlewoodPaley
+      fun _ _ ↦ φ.inhomogeneousLittlewoodPaley_mul_eq_zero φ) u
 
 theorem leftInverse_ofWeightedBlocksCLM :
     Function.LeftInverse (ofWeightedBlocksCLM F φ s p q) (weightedBlocksₗᵢ F φ s p q) :=
