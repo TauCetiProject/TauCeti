@@ -100,8 +100,9 @@ theorem leftMulMatrix_frobeniusBasis_apply_same (f : R⟦X⟧) (i : Fin p) :
 theorem trace_frobeniusAlgebra_eq_mul_repr_zero (f : R⟦X⟧) :
     τ f = p * coords f 0 :=
   letI := frobeniusAlgebra R p
-  (frobeniusBasis R p hp).trace_eq_mul_repr_zero_of_pow_eq (frobeniusBasis_apply p hp)
-    ((frobeniusSubst_one_add_X p).symm.trans (algebraMap_frobeniusAlgebra_apply p _).symm) f
+  (frobeniusBasis R p hp).trace_eq_mul_repr_zero_of_pow_eq (a := 1 + X)
+    (frobeniusBasis_apply p hp)
+    (by rw [algebraMap_frobeniusAlgebra_apply, frobeniusSubst_one_add_X]) f
 
 include hp in
 /-- The trace admits a unique integral quotient by `p`. -/

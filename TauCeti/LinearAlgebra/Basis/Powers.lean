@@ -62,8 +62,7 @@ theorem leftMulMatrix_apply_of_pow_eq (s : S) (i j : Fin n) :
     Algebra.leftMulMatrix b s i j = (if j ≤ i then 1 else a) * b.repr s (i - j) := by
   conv_lhs => rw [← b.sum_repr s]
   rw [map_sum]
-  simp only [map_smul, Matrix.sum_apply, Matrix.smul_apply, smul_eq_mul,
-    Algebra.leftMulMatrix_eq_repr_mul, b.repr_mul_apply_of_pow_eq hb hu, mul_ite, mul_one, mul_zero]
-  split_ifs <;> simp [mul_comm]
+  simp [Matrix.sum_apply, Algebra.leftMulMatrix_eq_repr_mul, b.repr_mul_apply_of_pow_eq hb hu,
+    mul_comm]
 
 end Module.Basis

@@ -609,9 +609,9 @@ single coordinate `1` at `k + j` if `k + j < n`, and `a` at `k + j - n` otherwis
 the coordinate at `i` is nonzero only if `i - j = k` in `Fin n`. -/
 theorem basisXPowSubC_repr_mul_apply [Nontrivial R] (n : ℕ) [NeZero n] (a : R) (i j k : Fin n) :
     (basisXPowSubC n a).repr (basisXPowSubC n a k * basisXPowSubC n a j) i =
-      (if j ≤ i then 1 else a) * if k = i - j then 1 else 0 := by
-  exact (basisXPowSubC n a).repr_mul_apply_of_pow_eq (basisXPowSubC_apply n a)
-    (AdjoinRoot.root_X_pow_sub_C_pow n a) i j k
+      (if j ≤ i then 1 else a) * if k = i - j then 1 else 0 :=
+  (basisXPowSubC n a).repr_mul_apply_of_pow_eq (a := a) (basisXPowSubC_apply n a)
+    (by rw [AdjoinRoot.algebraMap_eq, AdjoinRoot.root_X_pow_sub_C_pow]) i j k
 
 /-- A ring map sending the adjoined root to zero sends each element to the image of its
 constant coordinate in the power basis. -/
