@@ -53,9 +53,8 @@ theorem facePerm_singleEdge : singleEdge.facePerm = swap 0 1 := by
 
 /-- Both darts of the single edge lie in a face of degree `2`. -/
 theorem faceDegree_singleEdge (d : Fin 2) : singleEdge.faceDegree d = 2 := by
-  rw [faceDegree_def, facePerm_singleEdge, ← Perm.cycleLenOf_eq_minimalPeriod]
-  revert d
-  decide +kernel
+  rw [faceDegree_def, facePerm_singleEdge]
+  exact singleEdge.isPerfectMatching_α.minimalPeriod_eq_two d
 
 /-- The loop: one vertex and two faces. -/
 @[expose] def loop : CombinatorialMap (Fin 2) := ofFinTwo (swap 0 1)
