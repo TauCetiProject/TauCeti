@@ -18,7 +18,14 @@ interesting events of a random graph process on `n` vertices happen at times of 
 
 For `0 < a` the projection is eventually inactive
 (`TauCeti.RandomGraph.eventually_coe_logTime`), so eventually
-`n * logTime a b n = a log n + b` (`TauCeti.RandomGraph.eventually_natCast_mul_logTime`).
+`n * logTime a b n = a log n + b` (`TauCeti.RandomGraph.eventually_natCast_mul_logTime`), and
+`n * logTime a b n - a log n` tends to `b`
+(`TauCeti.RandomGraph.tendsto_natCast_mul_logTime_sub_mul_log`).
+
+The coefficient `a = 1` is critical. As `n → ∞`, the difference `n * logTime a b n - log n` tends to
+`-∞` for `a < 1` (`TauCeti.RandomGraph.tendsto_natCast_mul_logTime_sub_log_atBot`), to `b` for
+`a = 1` (by the previous limit) and to `∞` for `1 < a`
+(`TauCeti.RandomGraph.tendsto_natCast_mul_logTime_sub_log_atTop`).
 -/
 
 public section
@@ -65,5 +72,41 @@ theorem eventually_natCast_mul_logTime {a : ℝ} (ha : 0 < a) (b : ℝ) :
     ∀ᶠ n : ℕ in atTop, (n : ℝ) * logTime a b n = a * log n + b := by
   filter_upwards [eventually_coe_logTime ha b, eventually_gt_atTop 0] with n h hn
   rw [h, mul_div_cancel₀ _ (Nat.cast_ne_zero.2 hn.ne')]
+
+/-- For a positive coefficient of `log n`, `n * logTime a b n - a log n` tends to `b`. -/
+theorem tendsto_natCast_mul_logTime_sub_mul_log {a : ℝ} (ha : 0 < a) (b : ℝ) :
+    Tendsto (fun n : ℕ => (n : ℝ) * logTime a b n - a * log n) atTop (𝓝 b) := by
+  refine tendsto_const_nhds.congr' ?_
+  filter_upwards [eventually_natCast_mul_logTime ha b] with n h
+  rw [h, add_sub_cancel_left]
+
+/-- Below the critical coefficient, `a < 1`, `n * logTime a b n - log n` tends to `-∞`. -/
+theorem tendsto_natCast_mul_logTime_sub_log_atBot {a : ℝ} (ha : a < 1) (b : ℝ) :
+    Tendsto (fun n : ℕ => (n : ℝ) * logTime a b n - log n) atTop atBot := by
+  have hlog : Tendsto (fun n : ℕ => log n) atTop atTop :=
+    tendsto_log_atTop.comp tendsto_natCast_atTop_atTop
+  have h : Tendsto (fun n : ℕ => (a - 1) * log n + b) atTop atBot :=
+    tendsto_atBot_add_const_right _ b (hlog.const_mul_atTop_of_neg (sub_neg.2 ha))
+  refine tendsto_atBot.2 fun M => ?_
+  filter_upwards [hlog.eventually_ge_atTop (-M), h.eventually_le_atBot M, eventually_gt_atTop 0]
+    with n h1 h2 hn
+  have hn' : (0 : ℝ) < n := Nat.cast_pos.2 hn
+  have hle : (n : ℝ) * logTime a b n ≤ max 0 (a * log n + b) := by
+    rw [coe_logTime, mul_max_of_nonneg _ _ hn'.le, mul_zero]
+    refine max_le_max le_rfl ((mul_le_mul_of_nonneg_left (min_le_right _ _) hn'.le).trans_eq ?_)
+    rw [mul_div_cancel₀ _ hn'.ne']
+  rw [sub_le_iff_le_add]
+  exact hle.trans (max_le (by linarith) (by linarith))
+
+/-- Above the critical coefficient, `1 < a`, `n * logTime a b n - log n` tends to `∞`. -/
+theorem tendsto_natCast_mul_logTime_sub_log_atTop {a : ℝ} (ha : 1 < a) (b : ℝ) :
+    Tendsto (fun n : ℕ => (n : ℝ) * logTime a b n - log n) atTop atTop := by
+  have h : Tendsto (fun n : ℕ => (a - 1) * log n + b) atTop atTop :=
+    tendsto_atTop_add_const_right _ b
+      ((tendsto_log_atTop.comp tendsto_natCast_atTop_atTop).const_mul_atTop (sub_pos.2 ha))
+  refine h.congr' ?_
+  filter_upwards [eventually_natCast_mul_logTime (one_pos.trans ha) b] with n h
+  rw [h]
+  ring
 
 end TauCeti.RandomGraph
