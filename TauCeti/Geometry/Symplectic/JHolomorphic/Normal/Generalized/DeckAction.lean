@@ -40,7 +40,9 @@ pullback of `D_u^N`.
 * `TauCeti.generalizedNormalKernelEquivInvariants`: the isomorphism of `ker D_u^N` with the
   invariant part of `ker D_(u ∘ φ)^N`.
 * `TauCeti.generalizedNormalDeckIntertwiningMap`: the realization of `D_(u ∘ φ)^N` on Sobolev spaces
-  as a continuous intertwining map.
+  as a continuous intertwining map, the one of
+  `TauCeti.IsRealCauchyRiemannOperator.sobolevIntertwiningMap`
+  (`TauCeti.generalizedNormalDeckIntertwiningMap_eq_sobolevIntertwiningMap`).
 
 ## Main results
 
