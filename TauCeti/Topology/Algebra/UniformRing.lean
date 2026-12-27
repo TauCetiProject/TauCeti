@@ -121,6 +121,8 @@ maps from a fixed commutative ring into completions.
 * `UniformSpace.Completion.instNonUnitalRing` and `UniformSpace.Completion.instStarRing`: the
   completion of a nonunital topological ring is a nonunital ring, and a star ring when the star
   operation is continuous.
+* `UniformSpace.Completion.bijective_coeRingHom`: the canonical ring homomorphism of a complete
+  Hausdorff ring into its completion is bijective.
 * `UniformSpace.Completion.uniformContinuous_completeRingEquivSelf` and
   `UniformSpace.Completion.uniformContinuous_completeRingEquivSelf_symm`: both directions are
   uniformly continuous, hence continuous by `UniformContinuous.continuous`.
@@ -483,6 +485,13 @@ theorem coe_completeRingEquivSelf :
 theorem coe_completeRingEquivSelf_symm :
     ⇑(completeRingEquivSelf S).symm = ((↑) : S → UniformSpace.Completion S) :=
   funext (completeRingEquivSelf_symm_apply S)
+
+/-- A complete Hausdorff ring maps bijectively to its completion. -/
+theorem bijective_coeRingHom : Function.Bijective (coeRingHom (α := S)) := by
+  have hcoe : ⇑(coeRingHom (α := S)) = ⇑(completeRingEquivSelf S).symm :=
+    funext fun x ↦ (coeRingHom_apply x).trans (completeRingEquivSelf_symm_apply S x).symm
+  rw [hcoe]
+  exact (completeRingEquivSelf S).symm.bijective
 
 /-- The isomorphism is uniformly continuous: it is the uniform bijection
 `UniformCompletion.completeEquivSelf`. -/
