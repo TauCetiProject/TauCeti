@@ -9,6 +9,7 @@ public import TauCeti.RingTheory.Polynomial.Cyclotomic.AdjoinRoot
 public import TauCeti.RingTheory.QWitt.Basic
 import TauCeti.Algebra.Regular.NatCast
 import TauCeti.RingTheory.AdjoinRoot.RegularSequence
+import TauCeti.RingTheory.Ideal.Quotient.EquivOfEqKer
 import TauCeti.RingTheory.Polynomial.QInteger
 
 /-!
@@ -73,13 +74,14 @@ namespace QWittVector
 /-- The ghost map `gh_{m/d} : qW_m(R) → R[X]/(Φ_d)`: it sends `q` to the root of `Φ_d` and is the
 ghost map `w_{m/d}` on big Witt vectors. -/
 def ghost (h : d ∈ divisors m) : QWittVector m R →+* AdjoinRoot (cyclotomic d R) :=
-  lift ((AdjoinRoot.of _).comp (BigWittVector.divisorsGhost h)) (AdjoinRoot.root _)
+  lift ((AdjoinRoot.of _).comp (BigWittVector.divisorsGhostComponent h)) (AdjoinRoot.root _)
     (fun c hc x ↦ by
       by_cases hdc : d ∣ c
       · obtain ⟨k, rfl⟩ := hdc
         rw [root_adjoinRoot_cyclotomic_pow_mul_eq_one, sub_self, zero_mul]
       · rw [RingHom.comp_apply,
-          BigWittVector.divisorsGhost_divisorsVerschiebung_of_not_dvd hc h hdc, map_zero, mul_zero])
+          BigWittVector.divisorsGhostComponent_divisorsVerschiebung_of_not_dvd hc h hdc, map_zero,
+            mul_zero])
     (fun c e hc he x ↦ by
       have hec := (mem_divisors.1 he).1
       have hcm := (mem_divisors.1 hc).1
@@ -88,21 +90,21 @@ def ghost (h : d ∈ divisors m) : QWittVector m R →+* AdjoinRoot (cyclotomic 
         obtain ⟨k, rfl⟩ := hde
         rw [root_adjoinRoot_cyclotomic_pow_mul_eq_one, qInteger_one_left, RingHom.comp_apply,
           RingHom.comp_apply,
-          BigWittVector.divisorsGhost_divisorsVerschiebung hc (mem_divisors_trans hde' he),
-          BigWittVector.divisorsGhost_divisorsVerschiebung _ hde',
-          BigWittVector.divisorsGhost_divisorsFrobenius, ← Nat.div_mul_div hcm hec]
+          BigWittVector.divisorsGhostComponent_divisorsVerschiebung hc (mem_divisors_trans hde' he),
+          BigWittVector.divisorsGhostComponent_divisorsVerschiebung _ hde',
+          BigWittVector.divisorsGhostComponent_divisorsFrobenius, ← Nat.div_mul_div hcm hec]
         simp only [map_mul, map_natCast, Nat.cast_mul]
         ring
       · rw [RingHom.comp_apply, RingHom.comp_apply,
-          BigWittVector.divisorsGhost_divisorsVerschiebung_of_not_dvd _ h hde, map_zero]
+          BigWittVector.divisorsGhostComponent_divisorsVerschiebung_of_not_dvd _ h hde, map_zero]
         by_cases hdc : d ∣ c
         · rw [qInteger_root_cyclotomic_pow_eq_zero hec hdc hde, zero_mul]
-        · rw [BigWittVector.divisorsGhost_divisorsVerschiebung_of_not_dvd hc h hdc, map_zero,
-            mul_zero])
+        · rw [BigWittVector.divisorsGhostComponent_divisorsVerschiebung_of_not_dvd hc h hdc,
+            map_zero, mul_zero])
 
 @[simp]
 theorem ghost_ofWitt (h : d ∈ divisors m) (x : BigWittVector (divisors m) R) :
-    ghost h (ofWitt m R x) = AdjoinRoot.of _ (BigWittVector.divisorsGhost h x) :=
+    ghost h (ofWitt m R x) = AdjoinRoot.of _ (BigWittVector.divisorsGhostComponent h x) :=
   lift_ofWitt ..
 
 @[simp]
@@ -113,7 +115,7 @@ theorem ghost_q (h : d ∈ divisors m) : ghost h (q m R) = AdjoinRoot.root _ :=
 @[simp]
 theorem ghost_teichmuller (h : d ∈ divisors m) (r : R) :
     ghost h (teichmuller m r) = AdjoinRoot.of _ (r ^ (m / d)) := by
-  rw [← ofWitt_teichmuller, ghost_ofWitt, BigWittVector.divisorsGhost_teichmuller]
+  rw [← ofWitt_teichmuller, ghost_ofWitt, BigWittVector.divisorsGhostComponent_teichmuller]
 
 /-- `gh_{d/e} F_{m/d} = gh_{m/e}` for `e ∣ d ∣ m`. For `e = d` this is `gh_{m/d} = gh_1 F_{m/d}`. -/
 @[simp]
@@ -133,7 +135,7 @@ theorem ghost_verschiebung_of_not_dvd (hc : c ∈ divisors m) (hd : d ∈ diviso
     (x : QWittVector c R) : ghost hd (verschiebung hc x) = 0 := by
   induction x using induction_on with
   | q_pow_mul n a =>
-    simp [BigWittVector.divisorsGhost_divisorsVerschiebung_of_not_dvd hc hd h]
+    simp [BigWittVector.divisorsGhostComponent_divisorsVerschiebung_of_not_dvd hc hd h]
   | add x y hx hy => simp only [map_add, hx, hy, add_zero]
 
 /-- The ghost map at `d` kills the image of `V_{m/c}` if `d` does not divide `c`. -/
@@ -153,6 +155,7 @@ theorem ghost_map (h : d ∈ divisors m) (f : R →+* R') (x : QWittVector m R) 
   | add x y hx hy => simp only [map_add, hx, hy]
 
 /-- For `m = 1` the only ghost map is the isomorphism `qW_1(R) ≃ R`, under `R[X]/(Φ_1) ≃ R`. -/
+@[simp]
 theorem adjoinRootCyclotomicOneEquiv_ghost (h : 1 ∈ divisors 1) (x : QWittVector 1 R) :
     adjoinRootCyclotomicOneEquiv R rfl (ghost h x) = oneEquiv R x := by
   induction x using induction_on with
@@ -213,16 +216,16 @@ theorem ker_ghost_self (h : m ∈ divisors m) :
   · -- Construct an inverse `R[X]/(Φ_m) → qW_m(R)/J` of the induced map, by `r ↦ τ_m(r)`, `X ↦ q`.
     let π := Ideal.Quotient.mk J
     let ρ : R →+* QWittVector m R ⧸ J :=
-      (BigWittVector.divisorsGhost h).liftOfRightInverse (BigWittVector.teichmuller _)
+      (BigWittVector.divisorsGhostComponent h).liftOfRightInverse (BigWittVector.teichmuller _)
         (fun r ↦ by simp [BigWittVector.coeff_one_teichmuller (one_mem_of_mem h)])
         ⟨π.comp (ofWitt m R), fun x hx ↦ Ideal.Quotient.eq_zero_iff_mem.2
           (ofWitt_mem_iSup (by simpa using hx))⟩
     have hρ (x : BigWittVector (divisors m) R) :
-        ρ (BigWittVector.divisorsGhost h x) = π (ofWitt m R x) :=
+        ρ (BigWittVector.divisorsGhostComponent h x) = π (ofWitt m R x) :=
       RingHom.liftOfRightInverse_comp_apply _ _ _ ⟨π.comp (ofWitt m R), _⟩ x
     have hroot : (cyclotomic m R).eval₂ ρ (π (q m R)) = 0 := by
       obtain rfl | hm := (Nat.one_le_iff_ne_zero.2 (pos_of_mem h).ne').eq_or_lt'
-      · simp [q_one]
+      · simp
       · refine eval₂_cyclotomic_eq_zero_of_qInteger_pow_eq_zero hm ρ fun p hp ↦ ?_
         have hpm : p ∈ divisors m := mem_divisors.2 ⟨Nat.dvd_of_mem_primeFactors hp, by lia⟩
         rw [← map_pow, ← map_qInteger, Ideal.Quotient.eq_zero_iff_mem]
@@ -255,14 +258,28 @@ dividing `m`, to `R[X]/(Φ_m)` which is induced by the top ghost map. -/
 def ghostQuotientEquiv (h : m ∈ divisors m) :
     (QWittVector m R ⧸ ⨆ (p : ℕ) (hp : p ∈ divisors m) (_ : p.Prime),
       verschiebungIdeal R (div_mem_divisors hp)) ≃+* AdjoinRoot (cyclotomic m R) :=
-  (Ideal.quotEquivOfEq (ker_ghost_self h).symm).trans
-    (RingHom.quotientKerEquivOfSurjective (ghost_self_surjective h))
+  RingHom.quotientEquivOfEqKer (ghost_self_surjective h) (ker_ghost_self h).symm
 
 @[simp]
 theorem ghostQuotientEquiv_mk (h : m ∈ divisors m) (x : QWittVector m R) :
-    ghostQuotientEquiv R h (Ideal.Quotient.mk _ x) = ghost h x := by
-  rw [ghostQuotientEquiv, RingEquiv.trans_apply, Ideal.quotEquivOfEq_mk,
-    RingHom.quotientKerEquivOfSurjective_apply_mk]
+    ghostQuotientEquiv R h (Ideal.Quotient.mk _ x) = ghost h x :=
+  RingHom.quotientEquivOfEqKer_mk ..
+
+@[simp]
+theorem ghostQuotientEquiv_symm_ghost (h : m ∈ divisors m) (x : QWittVector m R) :
+    (ghostQuotientEquiv R h).symm (ghost h x) = Ideal.Quotient.mk _ x :=
+  RingHom.quotientEquivOfEqKer_symm_apply ..
+
+@[simp]
+theorem ghostQuotientEquiv_symm_root (h : m ∈ divisors m) :
+    (ghostQuotientEquiv R h).symm (AdjoinRoot.root _) = Ideal.Quotient.mk _ (q m R) := by
+  rw [← ghost_q h, ghostQuotientEquiv_symm_ghost]
+
+/-- The inverse of `ghostQuotientEquiv` sends `r ∈ R` to the class of `τ_m(r)`. -/
+@[simp]
+theorem ghostQuotientEquiv_symm_of (h : m ∈ divisors m) (r : R) :
+    (ghostQuotientEquiv R h).symm (AdjoinRoot.of _ r) = Ideal.Quotient.mk _ (teichmuller m r) := by
+  rw [← ghostQuotientEquiv_symm_ghost, ghost_teichmuller, Nat.div_self (pos_of_mem h), pow_one]
 
 /-! ### Joint injectivity -/
 

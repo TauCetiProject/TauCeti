@@ -607,10 +607,10 @@ theorem verschiebungIdeal_self (h : m ∈ divisors m) : verschiebungIdeal R h = 
   eq_top_iff.2 fun x _ ↦ mem_verschiebungIdeal.2 ⟨x, by simp⟩
 
 /-- `V_{m/e} qW_e(R) ⊆ V_{m/d} qW_d(R)` for `e ∣ d ∣ m`. -/
-theorem verschiebungIdeal_le (he : e ∈ divisors d) (hd : d ∈ divisors m) :
-    verschiebungIdeal R (mem_divisors_trans he hd) ≤ verschiebungIdeal R hd := by
-  rintro _ ⟨y, rfl⟩
-  exact ⟨verschiebung he y, verschiebung_verschiebung he hd y⟩
+theorem verschiebungIdeal_le_of_dvd (he : e ∈ divisors d) (hd : d ∈ divisors m) :
+    verschiebungIdeal R (mem_divisors_trans he hd) ≤ verschiebungIdeal R hd := fun x hx ↦ by
+  obtain ⟨y, rfl⟩ := mem_verschiebungIdeal.1 hx
+  exact mem_verschiebungIdeal.2 ⟨verschiebung he y, verschiebung_verschiebung he hd y⟩
 
 /-- The `q`-integer `[m/d]_{q ^ d} = V_{m/d}(1)` lies in `V_{m/d} qW_d(R)`. -/
 theorem qInteger_mem_verschiebungIdeal (h : d ∈ divisors m) :
@@ -619,13 +619,14 @@ theorem qInteger_mem_verschiebungIdeal (h : d ∈ divisors m) :
 
 /-- Coefficient homomorphisms preserve the ideals `V_{m/d} qW_d(R)`. -/
 theorem verschiebungIdeal_le_comap_map (h : d ∈ divisors m) (f : R →+* R') :
-    verschiebungIdeal R h ≤ (verschiebungIdeal R' h).comap (map m f) := by
-  rintro _ ⟨y, rfl⟩
-  exact ⟨map d f y, verschiebung_map h f y⟩
+    verschiebungIdeal R h ≤ (verschiebungIdeal R' h).comap (map m f) := fun x hx ↦ by
+  obtain ⟨y, rfl⟩ := mem_verschiebungIdeal.1 hx
+  exact Ideal.mem_comap.2 (mem_verschiebungIdeal.2 ⟨map d f y, verschiebung_map h f y⟩)
 
 /-! ### The ring `qW_1(R)` -/
 
 /-- `q = 1` in `qW_1(R)`. -/
+@[simp]
 theorem q_one : q 1 R = 1 := by
   simpa using q_pow_self (m := 1) (R := R)
 
@@ -643,16 +644,12 @@ def oneEquiv : QWittVector 1 R ≃+* R :=
     (by
       ext
       · simp [-BigWittVector.divisorsOneEquiv_apply]
-      · simpa using q_one.symm)
+      · simp)
 
 @[simp]
 theorem oneEquiv_ofWitt (x : BigWittVector (divisors 1) R) :
     oneEquiv R (ofWitt 1 R x) = x.coeff 1 := by
   simp [oneEquiv]
-
-@[simp]
-theorem oneEquiv_q : oneEquiv R (q 1 R) = 1 := by
-  rw [q_one, map_one]
 
 @[simp]
 theorem oneEquiv_teichmuller (r : R) : oneEquiv R (teichmuller 1 r) = r := by

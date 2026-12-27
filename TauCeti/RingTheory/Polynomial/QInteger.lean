@@ -23,7 +23,7 @@ so is `[p]_{1 + X}`.
 For `d ∣ n` the `q`-integer `[n/d]_{X ^ d} = (X ^ n - 1) / (X ^ d - 1)` is the product of the
 cyclotomic polynomials `Φ_k` over the divisors `k` of `n` which do not divide `d`. For `m > 1` the
 `q`-integers `[p]_{X ^ (m / p)}` of the prime divisors `p` of `m` generate the ideal `(Φ_m)`, over
-every commutative ring. For `m = 1` there are no such `p`, whereas `Φ_1 = X - 1`.
+every ring. For `m = 1` there are no such `p`, whereas `Φ_1 = X - 1`.
 
 ## Main results
 
@@ -54,11 +54,10 @@ namespace TauCeti
 
 section XPow
 
-variable {R : Type*} [CommRing R]
-
 /-- For `d ∣ n ≠ 0`, the `q`-integer `[n/d]_{X ^ d}` is the product of the cyclotomic polynomials
 `Φ_k` over the divisors `k` of `n` which do not divide `d`. -/
-theorem qInteger_X_pow_eq_prod_cyclotomic {d n : ℕ} (h : d ∣ n) (hn : n ≠ 0) :
+theorem qInteger_X_pow_eq_prod_cyclotomic {R : Type*} [CommRing R] {d n : ℕ} (h : d ∣ n)
+    (hn : n ≠ 0) :
     QCrys.qInteger (X ^ d : R[X]) (n / d) = ∏ k ∈ n.divisors \ d.divisors, cyclotomic k R := by
   have hd : d ≠ 0 := ne_zero_of_dvd_ne_zero hn h
   have hreg : IsLeftRegular (X ^ d - 1 : R[X]) := by
@@ -68,61 +67,52 @@ theorem qInteger_X_pow_eq_prod_cyclotomic {d n : ℕ} (h : d ∣ n) (hn : n ≠ 
   rw [X_pow_sub_one_mul_prod_cyclotomic_eq_X_pow_sub_one_of_dvd R h hn, mul_comm,
     QCrys.qInteger_mul_sub_one, ← pow_mul, Nat.mul_div_cancel' h]
 
-/-- If `d` and `k` divide `n` and `k` does not divide `d`, then `Φ_k` divides `[n/d]_{X ^ d}`. -/
-theorem cyclotomic_dvd_qInteger_X_pow {d k n : ℕ} (h : d ∣ n) (hk : k ∣ n) (hkd : ¬k ∣ d) :
-    cyclotomic k R ∣ QCrys.qInteger (X ^ d) (n / d) := by
+/-- If `d` and `k` divide `n` and `k` does not divide `d`, then `Φ_k` divides `[n/d]_{X ^ d}`, over
+every ring. -/
+theorem cyclotomic_dvd_qInteger_X_pow {R : Type*} [Ring R] {d k n : ℕ} (h : d ∣ n) (hk : k ∣ n)
+    (hkd : ¬k ∣ d) : cyclotomic k R ∣ QCrys.qInteger (X ^ d) (n / d) := by
   obtain rfl | hn := eq_or_ne n 0
   · simp
-  · rw [qInteger_X_pow_eq_prod_cyclotomic h hn]
-    exact Finset.dvd_prod_of_mem _ (by simp [hk, hn, hkd])
+  · -- Over `ℤ`, `Φ_k` is a factor of the product formula.
+    have hdvd : cyclotomic k ℤ ∣ QCrys.qInteger (X ^ d) (n / d) := by
+      rw [qInteger_X_pow_eq_prod_cyclotomic h hn]
+      exact Finset.dvd_prod_of_mem _ (by simp [hk, hn, hkd])
+    simpa using map_dvd (mapRingHom (Int.castRingHom R)) hdvd
 
 /-- If `d` and `k` divide `n` and `k` does not divide `d`, then `[n/d]_{ζ ^ d} = 0` for the root `ζ`
 of `Φ_k` in `R[X]/(Φ_k)`. -/
-theorem qInteger_root_cyclotomic_pow_eq_zero {d k n : ℕ} (h : d ∣ n) (hk : k ∣ n)
-    (hkd : ¬k ∣ d) :
+theorem qInteger_root_cyclotomic_pow_eq_zero {R : Type*} [CommRing R] {d k n : ℕ} (h : d ∣ n)
+    (hk : k ∣ n) (hkd : ¬k ∣ d) :
     QCrys.qInteger (AdjoinRoot.root (cyclotomic k R) ^ d) (n / d) = 0 := by
   simpa using AdjoinRoot.mk_eq_zero.2 (cyclotomic_dvd_qInteger_X_pow (R := R) h hk hkd)
 
-/-- If a set of proper divisors of `m > 1` lies in a chain `d, d p, d p ², …` of a prime `p`, its
-elements all divide `m / l` for some prime divisor `l` of `m`. -/
+/-- If a set `S` of proper divisors of `m > 1` is a chain for divisibility, its elements all divide
+`m / l` for some prime divisor `l` of `m`. -/
 private theorem exists_mem_primeFactors_forall_dvd_div {m : ℕ} (hm : 1 < m) {S : Set ℕ}
-    (hS : ∀ k ∈ S, k ∣ m ∧ k ≠ m) {p d : ℕ} (hp : p.Prime)
-    (hSp : S ⊆ Set.range fun i ↦ d * p ^ i) :
+    (hS : ∀ k ∈ S, k ∣ m ∧ k ≠ m) (hSc : IsChain (· ∣ ·) S) :
     ∃ l ∈ m.primeFactors, ∀ k ∈ S, k ∣ m / l := by
-  by_contra! h
-  -- Choose `k ∈ S` with the full power of `p`, if `p ∣ m`.
-  obtain ⟨k, hkS, hk⟩ : ∃ k ∈ S, p ∣ m → ¬k ∣ m / p := by
-    by_cases hpm : p ∣ m
-    · obtain ⟨k, hkS, hk⟩ := h p (Nat.mem_primeFactors.2 ⟨hp, hpm, by lia⟩)
-      exact ⟨k, hkS, fun _ ↦ hk⟩
-    · obtain ⟨l, hl⟩ := Nat.nonempty_primeFactors.2 hm
-      obtain ⟨k, hkS, -⟩ := h l hl
-      exact ⟨k, hkS, fun h ↦ (hpm h).elim⟩
+  have hm0 : m ≠ 0 := by lia
+  obtain rfl | hne := S.eq_empty_or_nonempty
+  · obtain ⟨l, hl⟩ := Nat.nonempty_primeFactors.2 hm
+    exact ⟨l, hl, by simp⟩
+  -- All elements of `S` divide the largest one, `k`. Take `l` to be a prime divisor of `m / k`.
+  have hfin : S.Finite := m.divisors.finite_toSet.subset fun k hk ↦
+    Finset.mem_coe.2 (Nat.mem_divisors.2 ⟨(hS k hk).1, hm0⟩)
+  obtain ⟨k, hkS, hk⟩ := Set.exists_max_image S id hfin hne
   obtain ⟨⟨c, rfl⟩, hkm⟩ := hS k hkS
-  -- A prime divisor `l` of the cofactor of `k` differs from `p`.
   obtain ⟨l, hl, hlc⟩ := Nat.exists_prime_and_dvd (n := c) (by rintro rfl; simp at hkm)
-  have hlp : l ≠ p := by
-    rintro rfl
-    refine hk (hlc.trans ⟨_, mul_comm _ _⟩) (Nat.dvd_div_of_mul_dvd ?_)
-    rw [mul_comm]
-    exact Nat.mul_dvd_mul_left k hlc
-  -- An element of `S` that does not divide `m / l` still divides it, by coprimality of `l` and `p`.
-  obtain ⟨k', hkS', hk'⟩ := h l (Nat.mem_primeFactors.2 ⟨hl, hlc.trans ⟨k, mul_comm _ _⟩, by lia⟩)
-  obtain ⟨i, rfl⟩ := hSp hkS
-  obtain ⟨j, rfl⟩ := hSp hkS'
-  refine hk' (Nat.dvd_div_of_mul_dvd ?_)
-  have hd : 0 < d := Nat.pos_of_ne_zero (by rintro rfl; simp at hm)
-  have hj := (hS _ hkS').1
-  rw [mul_assoc, Nat.mul_dvd_mul_iff_left hd] at hj
-  rw [mul_left_comm, mul_assoc, Nat.mul_dvd_mul_iff_left hd]
-  exact (((Nat.coprime_primes hl hp).2 hlp).pow_right j).mul_dvd_of_dvd_of_dvd
-    (hlc.mul_left _) hj
+  refine ⟨l, Nat.mem_primeFactors.2 ⟨hl, hlc.mul_left k, hm0⟩, fun k' hk' ↦ ?_⟩
+  have hk'k : k' ∣ k := (hSc.total hk' hkS).elim id fun h ↦
+    (Nat.le_antisymm (hk k' hk') (Nat.le_of_dvd (Nat.pos_of_dvd_of_pos (hS k' hk').1
+      (Nat.pos_of_ne_zero hm0)) h)).dvd
+  rw [Nat.mul_div_assoc k hlc]
+  exact hk'k.mul_right _
 
 /-- For `m > 1`, the `q`-integers `[p]_{X ^ (m / p)}` of the prime divisors `p` of `m` generate the
-ideal `(Φ_m)` of `R[X]`, over every commutative ring `R`. -/
-theorem span_image_qInteger_X_pow_primeFactors {m : ℕ} (hm : 1 < m) :
-    Ideal.span ((fun p ↦ QCrys.qInteger (X ^ (m / p) : R[X]) p) '' m.primeFactors) =
-      Ideal.span {cyclotomic m R} := by
+ideal `(Φ_m)` of `ℤ[X]`. -/
+private theorem span_image_qInteger_X_pow_primeFactors_int {m : ℕ} (hm : 1 < m) :
+    Ideal.span ((fun p ↦ QCrys.qInteger (X ^ (m / p) : ℤ[X]) p) '' m.primeFactors) =
+      Ideal.span {cyclotomic m ℤ} := by
   have hm0 : m ≠ 0 := by lia
   have hdiv {p : ℕ} (hp : p ∈ m.primeFactors) : m / (m / p) = p :=
     Nat.div_div_self (Nat.dvd_of_mem_primeFactors hp) hm0
@@ -135,50 +125,69 @@ theorem span_image_qInteger_X_pow_primeFactors {m : ℕ} (hm : 1 < m) :
   · rintro _ ⟨p, hp, rfl⟩
     have hpm := Nat.dvd_of_mem_primeFactors hp
     simpa [hdiv hp, Ideal.mem_span_singleton] using
-      cyclotomic_dvd_qInteger_X_pow (R := R) (Nat.div_dvd_of_dvd hpm) dvd_rfl (hnot hp)
+      cyclotomic_dvd_qInteger_X_pow (R := ℤ) (Nat.div_dvd_of_dvd hpm) dvd_rfl (hnot hp)
   · -- It suffices that the cofactors of `Φ_m` in the generators generate the unit ideal.
-    let u (p : ℕ) : R[X] := ∏ k ∈ (m.divisors \ (m / p).divisors).erase m, cyclotomic k R
+    let u (p : ℕ) : ℤ[X] := ∏ k ∈ (m.divisors \ (m / p).divisors).erase m, cyclotomic k ℤ
     have hu {p : ℕ} (hp : p ∈ m.primeFactors) :
-        cyclotomic m R * u p = QCrys.qInteger (X ^ (m / p)) p := by
+        cyclotomic m ℤ * u p = QCrys.qInteger (X ^ (m / p)) p := by
       have hpm := Nat.dvd_of_mem_primeFactors hp
-      have h := qInteger_X_pow_eq_prod_cyclotomic (R := R) (Nat.div_dvd_of_dvd hpm) hm0
+      have h := qInteger_X_pow_eq_prod_cyclotomic (R := ℤ) (Nat.div_dvd_of_dvd hpm) hm0
       rw [hdiv hp] at h
       rw [h]
-      exact Finset.mul_prod_erase _ (fun k ↦ cyclotomic k R) (Finset.mem_sdiff.2
+      exact Finset.mul_prod_erase _ (fun k ↦ cyclotomic k ℤ) (Finset.mem_sdiff.2
         ⟨Nat.mem_divisors_self m hm0, fun h ↦ hnot hp (Nat.dvd_of_mem_divisors h)⟩)
     suffices hJ : Ideal.span (u '' m.primeFactors) = ⊤ by
-      rw [← mul_one (Ideal.span {cyclotomic m R}), Ideal.one_eq_top, ← hJ, Ideal.span_mul_span,
+      rw [← mul_one (Ideal.span {cyclotomic m ℤ}), Ideal.one_eq_top, ← hJ, Ideal.span_mul_span,
         Ideal.span_le]
       rintro _ ⟨_, rfl, _, ⟨p, hp, rfl⟩, rfl⟩
       exact Ideal.subset_span ⟨p, hp, (hu hp).symm⟩
     by_contra hJ
     obtain ⟨M, hM, hJM⟩ := Ideal.exists_le_maximal _ hJ
-    let S : Set ℕ := {k | (k ∣ m ∧ k ≠ m) ∧ cyclotomic k R ∈ M}
-    have hSM : Ideal.span ((fun k ↦ cyclotomic k R) '' S) ≠ ⊤ := fun h ↦ hM.ne_top <|
+    let S : Set ℕ := {k | (k ∣ m ∧ k ≠ m) ∧ cyclotomic k ℤ ∈ M}
+    have hSM : Ideal.span ((fun k ↦ cyclotomic k ℤ) '' S) ≠ ⊤ := fun h ↦ hM.ne_top <|
       top_le_iff.1 (h ▸ Ideal.span_le.2 (Set.image_subset_iff.2 fun k hk ↦ hk.2))
-    obtain ⟨l, d, hl, hSl⟩ : ∃ l d, l.Prime ∧ S ⊆ Set.range fun i ↦ d * l ^ i := by
+    obtain ⟨l, d, -, hSl⟩ : ∃ l d, l.Prime ∧ S ⊆ Set.range fun i ↦ d * l ^ i := by
       by_contra! h
       exact hSM (span_image_cyclotomic_eq_top h)
+    have hchain : IsChain (· ∣ ·) (Set.range fun i ↦ d * l ^ i) := by
+      rintro _ ⟨i, rfl⟩ _ ⟨j, rfl⟩ -
+      exact (le_total i j).imp (fun h ↦ mul_dvd_mul_left d (pow_dvd_pow l h))
+        fun h ↦ mul_dvd_mul_left d (pow_dvd_pow l h)
     obtain ⟨p, hp, hpS⟩ :=
-      exists_mem_primeFactors_forall_dvd_div hm (S := S) (fun k hk ↦ hk.1) hl hSl
+      exists_mem_primeFactors_forall_dvd_div hm (S := S) (fun k hk ↦ hk.1) (.mono hSl hchain)
     obtain ⟨k, hk, hkM⟩ := (hM.isPrime.prod_mem_iff).1
       (hJM (Ideal.subset_span ⟨p, hp, rfl⟩))
     simp only [Finset.mem_erase, Finset.mem_sdiff, Nat.mem_divisors] at hk
     exact hk.2.2 ⟨hpS k ⟨⟨hk.2.1.1, hk.1⟩, hkM⟩, (hpos hp).ne'⟩
 
-/-- Let `m > 1`, let `f : R → B` be a homomorphism of commutative rings and let `b ∈ B` satisfy
+/-- For `m > 1`, the `q`-integers `[p]_{X ^ (m / p)}` of the prime divisors `p` of `m` generate the
+ideal `(Φ_m)` of `R[X]`, over every ring `R`. -/
+theorem span_image_qInteger_X_pow_primeFactors {R : Type*} [Ring R] {m : ℕ} (hm : 1 < m) :
+    Ideal.span ((fun p ↦ QCrys.qInteger (X ^ (m / p) : R[X]) p) '' m.primeFactors) =
+      Ideal.span {cyclotomic m R} := by
+  have hmap (p : ℕ) : (QCrys.qInteger (X ^ (m / p) : ℤ[X]) p).map (Int.castRingHom R) =
+      QCrys.qInteger (X ^ (m / p)) p := by
+    rw [← coe_mapRingHom, QCrys.map_qInteger, map_pow, coe_mapRingHom, map_X]
+  simpa [Ideal.map_span, Set.image_image, hmap] using
+    congrArg (Ideal.map (mapRingHom (Int.castRingHom R)))
+      (span_image_qInteger_X_pow_primeFactors_int hm)
+
+/-- Let `m > 1`, let `f : R → B` be a homomorphism of rings and let `b ∈ B` satisfy
 `[p]_{b ^ (m / p)} = 0` for every prime `p` dividing `m`. Then `Φ_m(b) = 0`. -/
-theorem eval₂_cyclotomic_eq_zero_of_qInteger_pow_eq_zero {B : Type*} [CommRing B] {m : ℕ}
+theorem eval₂_cyclotomic_eq_zero_of_qInteger_pow_eq_zero {R B : Type*} [Ring R] [Ring B] {m : ℕ}
     (hm : 1 < m) (f : R →+* B) {b : B}
     (h : ∀ p ∈ m.primeFactors, QCrys.qInteger (b ^ (m / p)) p = 0) :
     (cyclotomic m R).eval₂ f b = 0 := by
-  have hmem := Ideal.mem_span_singleton_self (cyclotomic m R)
+  -- Evaluation `ℤ[X] → B` at `b` is a ring homomorphism, although `B` need not be commutative.
+  suffices hb : cyclotomic m ℤ ∈ RingHom.ker (aeval b : ℤ[X] →ₐ[ℤ] B).toRingHom by
+    rwa [RingHom.mem_ker, AlgHom.toRingHom_eq_coe, RingHom.coe_coe, aeval_def,
+      eval₂_eq_eval_map, map_cyclotomic, ← map_cyclotomic m f, ← eval₂_eq_eval_map] at hb
+  have hmem := Ideal.mem_span_singleton_self (cyclotomic m ℤ)
   rw [← span_image_qInteger_X_pow_primeFactors hm] at hmem
-  rw [← coe_eval₂RingHom, ← RingHom.mem_ker]
   refine Ideal.span_le.2 ?_ hmem
   rintro _ ⟨p, hp, rfl⟩
-  rw [SetLike.mem_coe, RingHom.mem_ker, QCrys.map_qInteger, map_pow, coe_eval₂RingHom, eval₂_X,
-    h p hp]
+  rw [SetLike.mem_coe, RingHom.mem_ker, QCrys.map_qInteger, map_pow, AlgHom.toRingHom_eq_coe,
+    RingHom.coe_coe, aeval_X, h p hp]
 
 end XPow
 
