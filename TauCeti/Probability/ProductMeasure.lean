@@ -597,7 +597,10 @@ theorem infinitePi_setOf_sum_lt_le_exp_mul_lintegral_pow {ι : Type*} (ν : Meas
   -- The coordinates are independent with law `ν`, so `E F = (E exp(-λ τ)) ^ #s`.
   have hint : ∫⁻ τ, F τ ∂μ = (∫⁻ t, g t ∂ν) ^ s.card := by
     have hind : iIndepFun (fun e (τ : ι → ℝ≥0) ↦ g (τ e)) μ :=
-      @iIndepFun_infinitePi _ _ _ _ _ (fun _ ↦ ν) hν (fun _ ↦ g) fun _ ↦ hg
+      -- Instance search cannot use `hν : ι → IsProbabilityMeasure ν`, so abstract the factors
+      -- and pass `hν` as the instance hypothesis.
+      (fun P (_ : ∀ e, IsProbabilityMeasure (P e)) ↦
+        iIndepFun_infinitePi (P := P) (X := fun _ ↦ g) fun _ ↦ hg) (fun _ ↦ ν) hν
     rw [lintegral_prod_eq_prod_lintegral_of_indepFun s _ hind
       fun e ↦ hg.comp (measurable_pi_apply e)]
     rw [Finset.prod_congr rfl fun e _ ↦

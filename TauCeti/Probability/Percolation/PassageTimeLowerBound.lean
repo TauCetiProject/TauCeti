@@ -335,7 +335,7 @@ theorem timeConstantAt_pos [IsProbabilityMeasure ν] (h0 : ((2 * d - 1 : ℕ) : 
   refine lt_of_lt_of_le (b := (c : ℝ≥0∞) * 2⁻¹) (by simpa using hc)
     ((le_timeConstantAt_iff ν).2 fun n hn ↦ ?_)
   set N' := max N 1
-  refine le_trans ?_ (div_meanPassageTime_mul_le ν x N' n)
+  refine le_trans ?_ (meanPassageTime_nsmul_div_le ν x N' n)
   rw [ENNReal.le_div_iff_mul_le (.inl (by simpa [N'] using hn.ne'))
     (.inl (ENNReal.natCast_ne_top _))]
   calc (c : ℝ≥0∞) * 2⁻¹ * ↑(N' * n) = ((c * (N' * n : ℕ) : ℝ≥0) : ℝ≥0∞) * 2⁻¹ := by
