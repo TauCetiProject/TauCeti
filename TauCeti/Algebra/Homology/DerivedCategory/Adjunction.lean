@@ -25,6 +25,9 @@ when those of `F ⊣ G` are isomorphisms at all its homology objects
 `G.mapDerivedCategory` is fully faithful if `G` is
 (`CategoryTheory.Adjunction.fullyFaithfulMapDerivedCategory`), and `F.mapDerivedCategory` is fully
 faithful if `F` is (`CategoryTheory.Adjunction.fullyFaithfulMapDerivedCategoryLeft`).
+In either case, membership in the derived essential image can be checked on homology
+(`CategoryTheory.Adjunction.essImage_mapDerivedCategory_left_iff`,
+`CategoryTheory.Adjunction.essImage_mapDerivedCategory_right_iff`).
 
 If the identity functor of `C` is a retract of `F ⋙ G`, then `F.mapDerivedCategory` is faithful,
 because the retraction induces one of derived functors. For an adjunction `F ⊣ G`, this is a natural
@@ -146,6 +149,30 @@ noncomputable def fullyFaithfulMapDerivedCategoryLeft [F.Full] [F.Faithful] :
     (adj.isIso_mapDerivedCategory_unit_app_iff K).2 fun _ ↦ inferInstance
   haveI := NatIso.isIso_of_isIso_app adj.mapDerivedCategory.unit
   adj.mapDerivedCategory.fullyFaithfulLOfIsIsoUnit
+
+include adj
+
+/-- For an exact adjunction with fully faithful left adjoint `F`, an object lies in the
+essential image of the derived left adjoint exactly when its homology objects lie in the
+essential image of `F`. -/
+theorem essImage_mapDerivedCategory_left_iff [F.Full] [F.Faithful] (K : DerivedCategory D) :
+    F.mapDerivedCategory.essImage K ↔ ∀ n : ℤ, F.essImage ((homologyFunctor D n).obj K) := by
+  have := adj.fullyFaithfulMapDerivedCategoryLeft.full
+  have := adj.fullyFaithfulMapDerivedCategoryLeft.faithful
+  rw [← adj.mapDerivedCategory.isIso_counit_app_iff_mem_essImage,
+    adj.isIso_mapDerivedCategory_counit_app_iff]
+  exact forall_congr' fun _ ↦ adj.isIso_counit_app_iff_mem_essImage
+
+/-- For an exact adjunction with fully faithful right adjoint `G`, an object lies in the
+essential image of the derived right adjoint exactly when its homology objects lie in the
+essential image of `G`. -/
+theorem essImage_mapDerivedCategory_right_iff [G.Full] [G.Faithful] (K : DerivedCategory C) :
+    G.mapDerivedCategory.essImage K ↔ ∀ n : ℤ, G.essImage ((homologyFunctor C n).obj K) := by
+  have := adj.fullyFaithfulMapDerivedCategory.full
+  have := adj.fullyFaithfulMapDerivedCategory.faithful
+  rw [← adj.mapDerivedCategory.isIso_unit_app_iff_mem_essImage,
+    adj.isIso_mapDerivedCategory_unit_app_iff]
+  exact forall_congr' fun _ ↦ adj.isIso_unit_app_iff_mem_essImage
 
 end CategoryTheory.Adjunction
 
