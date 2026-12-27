@@ -197,9 +197,9 @@ theorem transfer_apply_mem_constantsSupTorsion [Normal k k'] [FiniteDimensional 
     (hunr : ∀ P' : Place k' F', P'.ramificationIdx F = 1) (hex : IsIntegrallyClosedIn k F)
     {x : tameKernel k' F'} (hx : x ∈ constantsSupTorsion k' F') :
     transfer k h hF' hunr x ∈ constantsSupTorsion k F := by
-  have := isSeparable_constants_of_isIntegrallyClosedIn (k' := k') (F' := F') hex
+  have := isSeparable_base_of_isIntegrallyClosedIn (k' := k') (F' := F') hex
   have : IsGalois k k' := ⟨⟩
-  have := finiteDimensional_constants_of_isIntegrallyClosedIn (k' := k') (F' := F') hex
+  have := finiteDimensional_base_of_isIntegrallyClosedIn (k' := k') (F' := F') hex
   obtain ⟨S, hS⟩ := IntermediateField.fg_top k k'
   have h₀ : adjoin k {b | b ∈ S.toList} = ⊤ := by simpa using hS
   let f := restrictRestrictAlgEquivMapHom k k' F F'

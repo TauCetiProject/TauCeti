@@ -37,6 +37,8 @@ image of `K₂(k)`.
 * `TauCeti.SymbolCandidate.toK2_mem_tameKernel_iff`: the class of `α` lies in the tame kernel
   exactly when `α` has tame value one at every place.
 * `TauCeti.degreeMap_algebraMap_mem_tameKernel`: the image of `K₂ᴹ(k)` lies in the tame kernel.
+* `TauCeti.Place.tameHom_degreeMap_of_tameValue`: the tame symbol of the image of a class under a
+  homomorphism of fields is determined by tame values of pairs.
 * `TauCeti.Place.tameHom_map`: transport of the tame symbol along an isomorphism.
 * `TauCeti.degreeMap_mem_tameKernel_iff`: an isomorphism over `k` carries tame kernels to tame
   kernels.
@@ -85,6 +87,26 @@ theorem tameHom_eq_zero_iff {t : Kˣ} (ht : P.ord (t : K) = 1) (x : MilnorK.degr
     P.tameHom x = 0 ↔ P.valuation.milnorResidue t (by rwa [ord_valuation]) x = 0 := by
   obtain ⟨α, rfl⟩ := toK2_surjective x
   rw [milnorResidue_toK2_eq_zero_iff P ht, tameHom_toK2, ofMul_eq_zero]
+
+/-- **The tame symbol of an image is determined by tame values of pairs**: let `φ : K → K'` be a
+homomorphism of fields and suppose that the tame value of `φ f` and `φ g` at a place `P'` of `K'`
+is the `e`-th power of the image under `ψ` of the tame value of `f` and `g` at `P`. Then the tame
+symbol at `P'` of the image of a class `x` is `e` times the image of the tame symbol of `x`
+at `P`. -/
+theorem tameHom_degreeMap_of_tameValue {k' K' : Type*} [Field k'] [Field K'] [Algebra k' K']
+    (φ : K →+* K') (P' : Place k' K') (ψ : P.ResidueFieldˣ →* P'.ResidueFieldˣ) (e : ℕ)
+    (h : ∀ f g : Kˣ, P'.tameValue (Units.map (φ : K →* K') f) (Units.map (φ : K →* K') g) =
+      ψ (P.tameValue f g) ^ e) (x : MilnorK.degree K 2) :
+    P'.tameHom (MilnorK.degreeMap φ 2 x) = e • ψ.toAdditive (P.tameHom x) := by
+  obtain ⟨α, rfl⟩ := toK2_surjective x
+  induction α using Finsupp.induction_linear with
+  | zero => simp
+  | add α β hα hβ => simp only [map_add, hα, hβ, nsmul_add]
+  | single fg n =>
+    rw [degreeMap_toK2_single, tameHom_toK2, tameHom_toK2, tame_single, tame_single, h,
+      MonoidHom.toAdditive_apply_apply, toMul_ofMul, ← ofMul_pow]
+    exact congrArg Additive.ofMul <| by
+      rw [map_zpow, ← zpow_natCast, ← zpow_natCast, zpow_comm]
 
 end Place
 
@@ -140,27 +162,20 @@ theorem Place.tameHom_map (e : K ≃ₐ[k] K') (P : Place k K) (x : MilnorK.degr
     (P.map e).tameHom (MilnorK.degreeMap (e : K →+* K') 2 x) =
       (Units.map (P.residueFieldEquivMap e : P.ResidueField →* (P.map e).ResidueField)).toAdditive
         (P.tameHom x) := by
-  obtain ⟨α, rfl⟩ := toK2_surjective x
-  induction α using Finsupp.induction_linear with
-  | zero => simp
-  | add α β hα hβ => simp only [map_add, hα, hβ]
-  | single fg n =>
-    rw [degreeMap_toK2_single, tameHom_toK2, tameHom_toK2, tame_single, tame_single,
-      MonoidHom.toAdditive_apply_apply, toMul_ofMul]
-    exact congrArg Additive.ofMul <| by
-      rw [map_zpow]
-      exact congrArg (· ^ n) (P.tameValue_map e fg.1 fg.2)
+  rw [P.tameHom_degreeMap_of_tameValue (e : K →+* K') (P.map e)
+    (Units.map (P.residueFieldEquivMap e : P.ResidueField →* (P.map e).ResidueField)) 1
+    (fun f g ↦ (P.tameValue_map e f g).trans (pow_one _).symm), one_smul]
 
 /-- **An isomorphism over `k` carries tame kernels to tame kernels.** -/
 theorem degreeMap_mem_tameKernel_iff (e : K ≃ₐ[k] K') {x : MilnorK.degree K 2} :
     MilnorK.degreeMap (e : K →+* K') 2 x ∈ tameKernel k K' ↔ x ∈ tameKernel k K := by
   rw [mem_tameKernel_iff, mem_tameKernel_iff, ← (Place.mapEquiv e).forall_congr_right]
   refine forall_congr' fun P ↦ ?_
-  let φ := Units.map (P.residueFieldEquivMap e : P.ResidueField →* (P.map e).ResidueField)
-  have hφ : Function.Injective φ.toAdditive :=
-    Units.map_injective (P.residueFieldEquivMap e).injective
-  rw [Place.mapEquiv_apply, Place.tameHom_map]
-  exact map_eq_zero_iff φ.toAdditive hφ
+  have hφ := Units.map_injective
+    (f := (P.residueFieldEquivMap e : P.ResidueField →* (P.map e).ResidueField))
+    (P.residueFieldEquivMap e).injective
+  rw [Place.mapEquiv_apply, Place.tameHom_map, MonoidHom.toAdditive_apply_apply, ofMul_eq_zero,
+    map_eq_one_iff _ hφ, toMul_eq_one]
 
 end Map
 

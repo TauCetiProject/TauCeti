@@ -111,17 +111,9 @@ symbol of the restriction of `x` is `e(P' ∣ P)` times the image of the tame sy
 theorem Place.tameHom_degreeMap_algebraMap (P' : Place k' F') (x : MilnorK.degree F 2) :
     P'.tameHom (MilnorK.degreeMap (algebraMap F F') 2 x) =
       P'.ramificationIdx F • (Units.map (algebraMap (P'.restrict k F).ResidueField
-        P'.ResidueField : _ →* _)).toAdditive ((P'.restrict k F).tameHom x) := by
-  obtain ⟨α, rfl⟩ := toK2_surjective x
-  induction α using Finsupp.induction_linear with
-  | zero => simp
-  | add α β hα hβ => simp only [map_add, hα, hβ, nsmul_add]
-  | single fg n =>
-    rw [degreeMap_toK2_single, tameHom_toK2, tameHom_toK2, tame_single, tame_single,
-      tameValue_map_algebraMap_restrict (k := k), MonoidHom.toAdditive_apply_apply, toMul_ofMul,
-      ← ofMul_pow]
-    exact congrArg Additive.ofMul <| by
-      rw [map_zpow, ← zpow_natCast, ← zpow_natCast, zpow_comm]
+        P'.ResidueField : _ →* _)).toAdditive ((P'.restrict k F).tameHom x) :=
+  tameHom_degreeMap_of_tameValue _ (algebraMap F F') P' _ _
+    (P'.tameValue_map_algebraMap_restrict (k := k)) x
 
 /-- **Restriction preserves tame kernels.** -/
 theorem degreeMap_algebraMap_mem_tameKernel_of_mem {x : MilnorK.degree F 2}
@@ -140,13 +132,12 @@ theorem degreeMap_algebraMap_mem_tameKernel_iff [Algebra.IsIntegral k k']
   refine ⟨fun hx ↦ mem_tameKernel_iff.2 fun P ↦ ?_, degreeMap_algebraMap_mem_tameKernel_of_mem⟩
   obtain ⟨P', rfl⟩ := Place.restrict_surjective (k := k) (F := F) hF' P
   have h := mem_tameKernel_iff.1 hx P'
-  rw [P'.tameHom_degreeMap_algebraMap (k := k), hunr, one_smul] at h
-  let φ := Units.map
-    (algebraMap (P'.restrict k F).ResidueField P'.ResidueField :
-      (P'.restrict k F).ResidueField →* P'.ResidueField)
-  have hφ : Function.Injective φ.toAdditive :=
-    Units.map_injective (algebraMap (P'.restrict k F).ResidueField P'.ResidueField).injective
-  exact (map_eq_zero_iff φ.toAdditive hφ).1 h
+  have hφ := Units.map_injective
+    (f := (algebraMap (P'.restrict k F).ResidueField P'.ResidueField :
+      (P'.restrict k F).ResidueField →* P'.ResidueField))
+    (algebraMap (P'.restrict k F).ResidueField P'.ResidueField).injective
+  rwa [P'.tameHom_degreeMap_algebraMap (k := k), hunr, one_smul, MonoidHom.toAdditive_apply_apply,
+    ofMul_eq_zero, map_eq_one_iff _ hφ, toMul_eq_one] at h
 
 end Integral
 

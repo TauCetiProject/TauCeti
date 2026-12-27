@@ -73,7 +73,7 @@ theorem isGalois_of_constantCompositum_eq_top [IsGalois k k']
 
 /-- An algebraic extension of the exact constants of `F` inside a separable extension of `F` is
 separable. -/
-theorem isSeparable_constants_of_isIntegrallyClosedIn [Algebra.IsAlgebraic k k']
+theorem isSeparable_base_of_isIntegrallyClosedIn [Algebra.IsAlgebraic k k']
     [Algebra.IsSeparable F F'] (hex : IsIntegrallyClosedIn k F) : Algebra.IsSeparable k k' :=
   ⟨fun c ↦ by
     have h := Algebra.IsSeparable.isSeparable F (algebraMap k' F' c)
@@ -82,23 +82,14 @@ theorem isSeparable_constants_of_isIntegrallyClosedIn [Algebra.IsAlgebraic k k']
     rwa [IsSeparable, ← minpoly.map_algebraMap_of_isIntegrallyClosedIn hex hc,
       Polynomial.separable_map, minpoly.algebraMap_eq (algebraMap k' F').injective] at h⟩
 
-/-- An algebraic extension of the exact constants of `F` inside a finite separable extension of `F`
-is finite. -/
-theorem finiteDimensional_constants_of_isIntegrallyClosedIn [Algebra.IsAlgebraic k k']
-    [FiniteDimensional F F'] [Algebra.IsSeparable F F'] (hex : IsIntegrallyClosedIn k F) :
-    FiniteDimensional k k' := by
-  have := isSeparable_constants_of_isIntegrallyClosedIn (k' := k') (F' := F') hex
-  refine .of_finrank_pos ?_
-  rw [← finrank_constantCompositum_eq_finrank_of_isSeparable F k' F' hex]
-  exact Module.finrank_pos
-
 /-- **Every automorphism of the constants extends**: if `k` is integrally closed in `F` and `F' / F`
 is a finite Galois extension, then restriction to a normal extension `k' / k` inside `F'` maps
 `Gal(F'/F)` onto `Gal(k'/k)`. -/
 theorem restrictRestrictAlgEquivMapHom_surjective_of_isIntegrallyClosedIn [Normal k k']
     [FiniteDimensional F F'] [IsGalois F F'] (hex : IsIntegrallyClosedIn k F) :
     Function.Surjective (IntermediateField.restrictRestrictAlgEquivMapHom k k' F F') := by
-  have := finiteDimensional_constants_of_isIntegrallyClosedIn (k' := k') (F' := F') hex
+  have := isSeparable_base_of_isIntegrallyClosedIn (k' := k') (F' := F') hex
+  have := finiteDimensional_base_of_isIntegrallyClosedIn (k' := k') (F' := F') hex
   rw [← MonoidHom.range_eq_top, ← IntermediateField.fixingSubgroup_fixedField
     (IntermediateField.restrictRestrictAlgEquivMapHom k k' F F').range,
     IntermediateField.fixedField_range_restrictRestrictAlgEquivMapHom,
