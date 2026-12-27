@@ -21,9 +21,11 @@ constant bounds the essential supremum by a finite moment, even for scalar sums
 (`MeasureTheory.Measure.IsUnitLaw.exists_momentBound_top_iff`). The finiteness of the larger
 exponent in the Kahane–Khintchine inequalities is therefore necessary.
 
-More generally, for a bounded centred law with nonzero second moment, the essential supremum
-of a sum of `n` independent copies grows linearly in `n`, while its second moment norm grows
-as `√n` (`MeasureTheory.MemLp.exists_momentBound_top_iff`).
+More generally, the same obstruction holds for a centred law with nonzero second moment
+and finite `Lᵖ` norm (`MeasureTheory.MemLp.exists_momentBound_top_iff`). Testing a proposed
+multiplier on one coefficient forces the law to be essentially bounded. The essential supremum
+of a sum of `n` independent copies then grows linearly in `n`, while its second moment norm
+grows as `√n`.
 For a moment above the second, logarithmic convexity of the `Lᵖ` norms first turns a comparison
 of the essential supremum with that moment into one with the second moment.
 
@@ -44,16 +46,20 @@ variable {𝕜 E : Type*} [RCLike 𝕜] [MeasurableSpace 𝕜] [BorelSpace 𝕜]
   [NormedAddCommGroup E] [NormedSpace 𝕜 E] [Nontrivial E] {ν : Measure 𝕜}
   [IsProbabilityMeasure ν] {p : ℝ≥0∞}
 
-/-- For a bounded centred law with nonzero second moment on `ℝ` or `ℂ`, no finite moment
-controls the essential supremum uniformly over finite random sums in a nonzero normed space. -/
-theorem _root_.MeasureTheory.MemLp.exists_momentBound_top_iff (hν : MemLp id ∞ ν)
+/-- For a centred law on `ℝ` or `ℂ` with nonzero second moment and finite `Lᵖ` norm, the `Lᵖ`
+norm controls the essential supremum uniformly over finite random sums in a nonzero normed
+space if and only if `p = ∞`. -/
+theorem _root_.MeasureTheory.MemLp.exists_momentBound_top_iff (hν : MemLp id p ν)
     (h0 : ∫ z, z ∂ν = 0) (hν₀ : eLpNorm id 2 ν ≠ 0) :
     (∃ K : ℝ≥0, TauCeti.MomentBound ν E ∞ p K) ↔ p = ∞ := by
   -- The diagonal bound and orthogonality use the canonical Borel structure on the field.
   obtain rfl : ‹MeasurableSpace 𝕜› = RCLike.measurableSpace := BorelSpace.measurable_eq
-  have hν₂ : MemLp id 2 ν := hν.mono_exponent le_top
   refine ⟨?_, ?_⟩
   · rintro ⟨K, hK⟩
+    have hνtop : MemLp id ∞ ν :=
+      memLp_iff_eLpNorm_of_isFiniteMeasure.2 (hK.eLpNorm_id_le.trans_lt
+        (ENNReal.mul_lt_top ENNReal.coe_lt_top hν.eLpNorm_lt_top))
+    have hν₂ : MemLp id 2 ν := hνtop.mono_exponent le_top
     by_contra hp
     let s := max p 2
     have hs : s ≠ ∞ := (max_lt (lt_top_iff_ne_top.2 hp) ENNReal.ofNat_lt_top).ne
@@ -67,7 +73,7 @@ theorem _root_.MeasureTheory.MemLp.exists_momentBound_top_iff (hν : MemLp id �
         exact h₀.trans (by gcongr; exact lawNorm_mono_exponent (le_max_left _ _) _)
       have h₂ := eLpNorm_le_rpow_mul_eLpNorm_of_eLpNorm_le_mul (p := 2) (q := ∞) (s := s) (r := ∞)
         two_ne_zero (le_max_right _ _) (lt_top_iff_ne_top.2 hs) le_top le_rfl
-        (by simpa only [lawNorm_def] using hν.lawNorm_ne_top (fun _ : Fin n ↦ (1 : 𝕜)))
+        (by simpa only [lawNorm_def] using hνtop.lawNorm_ne_top (fun _ : Fin n ↦ (1 : 𝕜)))
         (by simpa only [lawNorm_def] using h₁)
       rw [← lawNorm_def, ← lawNorm_def, lawNorm_two_eq hν₂ h0, PiLp.norm_eq_of_L2] at h₂
       have hlow := eLpNorm_top_mul_eNorm_sum_le_lawNorm_top (ν := ν) (fun _ : Fin n ↦ (1 : 𝕜))
@@ -92,7 +98,7 @@ essential supremum of every finite random sum by its `p`-th moment norm only in 
 `p = ∞`. -/
 theorem IsUnitLaw.exists_momentBound_top_iff (hν : IsUnitLaw ν) :
     (∃ K : ℝ≥0, TauCeti.MomentBound ν E ∞ p K) ↔ p = ∞ :=
-  hν.memLp_id_top.exists_momentBound_top_iff hν.integral_id
+  (hν.memLp_id p).exists_momentBound_top_iff hν.integral_id
     (by rw [hν.eLpNorm_id two_ne_zero]; exact one_ne_zero)
 
 end MeasureTheory.Measure
