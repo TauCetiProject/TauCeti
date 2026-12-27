@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.StandardComodule
 public import TauCeti.Algebra.AlgebraicGroup.Representation.PointsAction.Semilinear
+public import TauCeti.RingTheory.Isocrystal.DecentBasis
 public import TauCeti.LinearAlgebra.Matrix.SemilinearMap
 import TauCeti.LinearAlgebra.TensorProduct.Pi.Basic
 
@@ -22,6 +23,8 @@ representation (`TauCeti.Comodule.semilinearEndOfPoint`). In coordinates this is
 
 * `TauCeti.GeneralLinear.piScalarRight_semilinearEndOfPoint`: the semilinear action of a point on
   the standard representation in terms of its matrix.
+* `TauCeti.GeneralLinear.hasNewtonSlopes_semilinearEndOfPoint_iff`: over a field, the two maps have
+  the same Newton slopes.
 -/
 
 public section
@@ -45,11 +48,21 @@ theorem piScalarRight_semilinearEndOfPoint (σ : A →ₐ[R] A)
     TensorProduct.piScalarRight R A A (Fin n) (Comodule.semilinearEndOfPoint (Fin n → R) σ b x) =
       Matrix.mulVecSemilinear (σ : A →+* A) (pointToGeneralLinear n b)
         (TensorProduct.piScalarRight R A A (Fin n) x) := by
-  rw [Comodule.semilinearEndOfPoint_apply]
-  refine (LinearMap.congr_fun (piScalarRight_comp_endOfPoint R n b) _).trans ?_
-  simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
-    TensorProduct.piScalarRight_rTensor A, Matrix.mulVecSemilinear_apply,
-    Matrix.GeneralLinearGroup.toLin_apply, Matrix.mulVecLin_apply,
-    AlgHom.coe_toLinearMap, RingHom.coe_coe]
+  rw [Comodule.semilinearEndOfPoint_apply, piScalarRight_endOfPoint,
+    TensorProduct.piScalarRight_rTensor A, Matrix.mulVecSemilinear_apply]
+  simp only [AlgHom.coe_toLinearMap, RingHom.coe_coe]
+
+/-- The semilinear endomorphism attached to a point `b` of `GL_n` over a field and the standard
+representation has the same Newton slopes as the map `x ↦ b σ(x)` of the matrix of `b`. -/
+theorem hasNewtonSlopes_semilinearEndOfPoint_iff {L : Type*} [Field L] [Algebra R L]
+    {σ : L →ₐ[R] L} {b : WithConv (coordinateHopfAlgebra R n →ₐ[R] L)} {π : L} {ι : Type*}
+    {s : ι → ℚ} :
+    (Comodule.semilinearEndOfPoint (Fin n → R) σ b).HasNewtonSlopes π s ↔
+      (Matrix.mulVecSemilinear (σ : L →+* L) (pointToGeneralLinear n b :
+        Matrix (Fin n) (Fin n) L)).HasNewtonSlopes π s := by
+  have key := piScalarRight_semilinearEndOfPoint n σ b
+  refine ⟨fun h ↦ h.of_linearEquiv (TensorProduct.piScalarRight R L L (Fin n)) key, fun h ↦
+    h.of_linearEquiv (TensorProduct.piScalarRight R L L (Fin n)).symm fun x ↦ ?_⟩
+  rw [LinearEquiv.symm_apply_eq, key, LinearEquiv.apply_symm_apply]
 
 end TauCeti.GeneralLinear

@@ -9,7 +9,9 @@ public import TauCeti.RepresentationTheory.Homological.ContCohomology.ExplicitFu
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.Invariants
 public import TauCeti.Topology.Algebra.Group.Basic
 public import TauCeti.Topology.Algebra.Group.Quotient.Basic
+import TauCeti.GroupTheory.Coset.Basic
 import TauCeti.RepresentationTheory.Homological.GroupCohomology.LowDegree
+import TauCeti.Topology.Algebra.Group.Quotient.Section
 
 /-!
 # Inflation and the inflation-restriction sequence
@@ -64,6 +66,12 @@ at `H²(G, M)`.
   `H¹(N, M) = 0`, for coefficients of any topology.
 * `TauCeti.ContCohomology.explicitInfRes2_exact`: for an open normal subgroup `N` with
   `H¹(N, M) = 0`, the image of inflation is exactly the kernel of restriction in degree `2`.
+* `TauCeti.ContCohomology.exists_continuous_extension_d1_eqOn_of_section`: given a continuous
+  section `s` of `G → G ⧸ N` with `q ↦ (s q)⁻¹` continuous, a primitive on `N` of the restriction of
+  a `2`-cocycle extends to `G` with the right coboundary on `G × N`.
+* `TauCeti.ContCohomology.mk_mem_range_explicitInfl2_of_vanishing` and
+  `mk_mem_range_explicitInfl2_of_section`: criteria for the class of a `2`-cocycle vanishing on
+  `G × N` to be inflated.
 * `TauCeti.ContCohomology.coe_descendZ1_apply_mk` and `coe_descendZ2_apply_mk`: the descents agree
   with the original cocycles on quotient representatives.
 * `TauCeti.ContCohomology.explicitInfl1_descendZ1` and `explicitInfl2_descendZ2`: inflating the
@@ -107,11 +115,19 @@ of restriction can be strictly larger than the image of inflation. The proof on 
 a cocycle killed by restriction with a cohomologous one vanishing on `G × N` and on `N × G`, which
 then descends to `G ⧸ N` (`TauCeti.ContCohomology.descendZ2`). The cohomologous cocycle is built
 from a choice of coset representatives of `N`; openness of `N` makes `G ⧸ N` discrete, so that
-this choice, and hence the correction, is continuous. Injectivity in degree two needs no openness:
-if an inflated cocycle is the coboundary of `c`, the vanishing of `H¹(N, M)` corrects `c` by a
-coboundary to a cochain constant on the cosets of `N` with `N`-fixed values, which descends. For
-discrete `M` the weaker hypothesis that the `G`-invariant part of `H¹(N, M)` vanishes suffices,
-through the five-term sequence (`TauCeti.ContCohomology.explicitInfl2_injective_of_subsingleton`).
+this choice, and hence the correction, is continuous.
+
+The two corrections are stated for a section `s` of `G → G ⧸ N`. The first
+(`TauCeti.ContCohomology.exists_continuous_extension_d1_eqOn_of_section`) needs `s` and
+`q ↦ (s q)⁻¹` continuous, which holds for open `N`, and for any continuous section of a topological
+group. The second (`TauCeti.ContCohomology.mk_mem_range_explicitInfl2_of_section`) needs elements
+`x q` with coboundary `n ↦ f (n, s q)` that depend continuously on `q`.
+
+Injectivity in degree two needs no openness: if an inflated cocycle is the coboundary of `c`, the
+vanishing of `H¹(N, M)` corrects `c` by a coboundary to a cochain constant on the cosets of `N` with
+`N`-fixed values, which descends. For discrete `M` the weaker hypothesis that the `G`-invariant part
+of `H¹(N, M)` vanishes suffices, through the five-term sequence
+(`TauCeti.ContCohomology.explicitInfl2_injective_of_subsingleton`).
 
 ## References
 
@@ -125,17 +141,6 @@ public section
 namespace TauCeti.ContCohomology
 
 universe u v
-
-section Cosets
-
-variable {G : Type u} [Group G] {N : Subgroup G} [N.Normal]
-
-/-- The coset of an element of `N` is trivial. This is the form in which the cocycle computations
-below evaluate an inflated cochain on `N`. -/
-private theorem quotientMk_coe_eq_one (n : N) : ((n : G) : G ⧸ N) = 1 :=
-  (QuotientGroup.eq_one_iff (n : G)).2 n.property
-
-end Cosets
 
 section DegreeZero
 
@@ -250,7 +255,7 @@ theorem explicitRes1_comp_explicitInfl1 :
       H1pi_eq_zero_iff, mem_B1_iff]
     refine ⟨0, fun n => ?_⟩
     rw [cocyclesMap1_apply, cocyclesMap1_apply]
-    simp [quotientMk_coe_eq_one n, map_one_of_mem_Z1 c.property]
+    simp [QuotientGroup.mk_coe_eq_one n, map_one_of_mem_Z1 c.property]
 
 /-- **Inflation is injective in degree one.** A cocycle on `G ⧸ N` whose inflation is the
 coboundary of `m : M` has `m` fixed by `N`, so it is already the coboundary of `m` viewed in
@@ -266,7 +271,7 @@ theorem explicitInfl1_injective : Function.Injective (explicitInfl1 G M N) := by
       refine (FixedPoints.mem_addSubgroup N M m).2 fun n => ?_
       have h := hm (n : G)
       rw [cocyclesMap1_apply] at h
-      simp only [QuotientTopGroup.mk_apply, quotientMk_coe_eq_one,
+      simp only [QuotientTopGroup.mk_apply, QuotientGroup.mk_coe_eq_one,
         map_one_of_mem_Z1 c.property, AddSubgroup.coe_subtype, ZeroMemClass.coe_zero,
             sub_eq_zero] at h
       exact h
@@ -454,8 +459,13 @@ theorem explicitRes2_comp_explicitInfl2 :
     rw [cocyclesMap2_apply, cocyclesMap2_apply]
     simp only [ContinuousMonoidHom.subgroupSubtype_apply,
       QuotientTopGroup.mk_apply,
-      quotientMk_coe_eq_one, AddMonoidHom.id_apply, AddSubgroup.coe_subtype, ← hm₀, hfix]
+      QuotientGroup.mk_coe_eq_one, AddMonoidHom.id_apply, AddSubgroup.coe_subtype, ← hm₀, hfix]
     abel
+
+/-- Classes inflated from `G ⧸ N` restrict to zero on `N`. -/
+theorem explicitInfl2_mem_ker_explicitRes2 (x : H2 (G ⧸ N) (FixedPoints.addSubgroup N M)) :
+    explicitInfl2 G M N x ∈ (explicitRes2 G M N).ker :=
+  (AddMonoidHom.range_le_ker_iff _ _).2 (explicitRes2_comp_explicitInfl2 G M N) ⟨x, rfl⟩
 
 variable {G M N}
 
@@ -529,116 +539,118 @@ end DegreeTwo
 
 section DegreeTwoExact
 
+open _root_.QuotientGroup (sectionOffset mul_sectionOffset sectionOffset_mul)
+
 variable {G : Type u} [Group G] [TopologicalSpace G] [ContinuousMul G]
   {M : Type v} [AddCommGroup M] [TopologicalSpace M] [IsTopologicalAddGroup M]
   [DistribMulAction G M] [ContinuousSMul G M] {N : Subgroup G} [N.Normal]
 
-/-- First step: a continuous `2`-cocycle whose restriction to `N` is the coboundary of `c` is
-cohomologous to one vanishing on `G × N`. The correction is the coboundary of
-`g ↦ r • c m - f (r, m) + c σ`, where `g = r m` with `r` the chosen representative of `g N` and
-`m ∈ N`, and `σ` is the chosen representative of `N`. -/
-private theorem exists_sub_mem_B2_vanishing_snd (hN : IsOpen (N : Set G)) (f : Z2 G M) (c : N → M)
-    (hc : Continuous c)
-    (hcf : ∀ n n' : N, n • c n' - c (n * n') + c n = (f : G × G → M) (n, n')) :
-    ∃ f' : Z2 G M, (f : G × G → M) - f' ∈ B2 G M ∧
-      ∀ (g : G) (n : N), (f' : G × G → M) (g, n) = 0 := by
-  have := QuotientGroup.discreteTopology hN
+omit [N.Normal] in
+/-- **Extending a primitive from a subgroup.** Let `s` be a continuous section of `G → G ⧸ N` such
+that `q ↦ (s q)⁻¹` is continuous, for instance any continuous section if `G` is a topological group
+and any section if `N` is open. If `b` is a continuous cochain on `N` whose coboundary is the
+restriction of a `2`-cocycle `f` on `G`, then `b` extends to a continuous cochain `a` on `G` whose
+coboundary agrees with `f` on `G × N`. The extension is
+`s q * n ↦ s q • b n - f (s q, n) + b (s 1)`. -/
+theorem exists_continuous_extension_d1_eqOn_of_section {s : G ⧸ N → G} (hs : ∀ q, (s q : G ⧸ N) = q)
+    (hs_cont : Continuous s) (hs_inv : Continuous fun q => (s q)⁻¹) (f : Z2 G M) {b : N → M}
+    (hb : Continuous b) (hbf : ∀ n n' : N, d1 N M b (n, n') = (f : G × G → M) (n, n')) :
+    ∃ a : G → M, Continuous a ∧ (∀ n : N, a n = b n) ∧
+      ∀ (g : G) (n : N), d1 G M a (g, n) = (f : G × G → M) (g, n) := by
   have hf := mem_Z2_iff.1 f.property
-  -- The chosen representative `r g` of the coset `g N`, and the `N`-part `m g = (r g)⁻¹ g`.
-  let r : G → G := fun g => (g : G ⧸ N).out
-  have hr : Continuous r := continuous_of_discreteTopology.comp QuotientGroup.continuous_mk
-  have hrN (g : G) : (r g)⁻¹ * g ∈ N := QuotientGroup.eq.1 (QuotientGroup.out_eq' (g : G ⧸ N))
-  let m : G → N := fun g => ⟨(r g)⁻¹ * g, hrN g⟩
-  -- Inversion is applied only to the chosen representatives of the discrete quotient.
-  have hr_inv : Continuous (fun g => (r g)⁻¹) :=
-    (continuous_of_discreteTopology (f := fun q : G ⧸ N => q.out⁻¹)).comp
-      QuotientGroup.continuous_mk
-  have hm : Continuous m := (hr_inv.mul continuous_id).subtype_mk _
-  have hrm (g : G) : r g * m g = g := mul_inv_cancel_left _ _
-  have hr_mul (g : G) (n : N) : r (g * n) = r g := by
-    simp only [r, QuotientGroup.mk_mul_of_mem g n.property]
-  have hm_mul (g : G) (n : N) : m (g * n) = m g * n :=
-    Subtype.ext (by simp only [m, hr_mul, Subgroup.coe_mul, mul_assoc])
-  let σ : N := ⟨r 1, by simpa using hrN 1⟩
-  have hr_N (n : N) : r n = σ := by
-    simp only [r, σ, (QuotientGroup.eq_one_iff _).2 n.property, QuotientGroup.mk_one]
-  have hm_N (n : N) : m n = σ⁻¹ * n := Subtype.ext (by simp only [m, hr_N, Subgroup.coe_mul,
-    Subgroup.coe_inv])
-  let b : G → M := fun g => r g • c (m g) - (f : G × G → M) (r g, m g) + c σ
-  have hb : Continuous b :=
-    ((hr.smul (hc.comp hm)).sub (hf.1.comp (hr.prodMk (continuous_subtypeVal.comp hm)))).add
-      continuous_const
-  -- On `N` the correction `b` is `c`.
-  have hbN (n : N) : b n = c n := by
-    have h := hcf σ (σ⁻¹ * n)
-    simp only [b, hr_N, hm_N, mul_inv_cancel_left, Subgroup.smul_def] at h ⊢
+  have hr : Continuous fun g : G => s g := hs_cont.comp QuotientGroup.continuous_mk
+  let m : G → N := sectionOffset s hs
+  have hm : Continuous m := QuotientGroup.continuous_sectionOffset hs hs_inv
+  have hrm (g : G) : s g * m g = g := mul_sectionOffset s hs g
+  let a : G → M := fun g => s g • b (m g) - (f : G × G → M) (s g, m g) + b (m 1)⁻¹
+  -- On `N` the correction `a` is `b`.
+  have haN (n : N) : a n = b n := by
+    have hn : ((n : G) : G ⧸ N) = (1 : G) := QuotientGroup.eq.2 (by simp)
+    have hσ : s (1 : G) = ((m 1)⁻¹ : N) := by
+      rw [Subgroup.coe_inv, eq_inv_iff_mul_eq_one, hrm]
+    have hmn : m n = m 1 * n := by simpa using sectionOffset_mul s hs 1 n
+    have h := hbf (m 1)⁻¹ (m 1 * n)
+    rw [d1_apply, inv_mul_cancel_left, Subgroup.smul_def] at h
+    simp only [a, hn, hσ, hmn]
     rw [← h]
     abel
-  -- On `G × N` the coboundary of `b` is `f`, by the cocycle identity of `f` at `(r g, m g, n)`
-  -- and the coboundary identity of `c` at `(m g, n)`.
-  have hd (g : G) (n : N) : d1 G M b (g, n) = (f : G × G → M) (g, n) := by
-    have h₁ := hf.2 (r g) (m g) n
-    have h₂ := congrArg (r g • ·) (hcf (m g) n)
-    simp only [Subgroup.smul_def, smul_add, smul_sub, smul_smul, hrm] at h₁ h₂
-    rw [d1_apply, hbN]
-    simp only [b, hr_mul, hm_mul, Subgroup.coe_mul]
-    linear_combination (norm := abel) h₂ - h₁
-  refine ⟨f - ⟨d1 G M b, B2_le_Z2 G M (mem_B2_iff.2 ⟨b, hb, rfl⟩)⟩, ?_, fun g n => ?_⟩
-  · simpa using mem_B2_iff.2 ⟨b, hb, rfl⟩
-  · simp [hd]
+  refine ⟨a, ((hr.smul (hb.comp hm)).sub (hf.1.comp (hr.prodMk
+    (continuous_subtypeVal.comp hm)))).add continuous_const, haN, fun g n => ?_⟩
+  -- On `G × N` the coboundary of `a` is `f`, by the cocycle identity of `f` at `(s g, m g, n)`
+  -- and the coboundary identity of `b` at `(m g, n)`.
+  have h₁ := hf.2 (s g) (m g) n
+  have h₂ := congrArg (s g • ·) (hbf (m g) n)
+  simp only [d1_apply, Subgroup.smul_def, smul_add, smul_sub, smul_smul, hrm] at h₁ h₂
+  have hmg : m (g * n) = m g * n := sectionOffset_mul s hs g n
+  rw [d1_apply, haN]
+  simp only [a, QuotientGroup.mk_mul_of_mem g n.property, hmg, Subgroup.coe_mul]
+  linear_combination (norm := abel) h₂ - h₁
 
-/-- Second step: when `H¹(N, M)` vanishes, a continuous `2`-cocycle vanishing on `G × N` is
-cohomologous to one vanishing on `G × N` and on `N × G`. -/
-private theorem exists_sub_mem_B2_vanishing (hN : IsOpen (N : Set G)) [Subsingleton (H1 N M)]
-    (f : Z2 G M) (hR : ∀ (g : G) (n : N), (f : G × G → M) (g, n) = 0) :
-    ∃ f' : Z2 G M, (f : G × G → M) - f' ∈ B2 G M ∧
-      (∀ (g : G) (n : N), (f' : G × G → M) (g, n) = 0) ∧
-        ∀ (n : N) (g : G), (f' : G × G → M) (n, g) = 0 := by
-  have := QuotientGroup.discreteTopology hN
+/-- **Descent of a cocycle vanishing on `G × N` and on `N × G`.** The class of such a continuous
+`2`-cocycle is inflated from `G ⧸ N`. -/
+theorem mk_mem_range_explicitInfl2_of_vanishing
+    [ContinuousSMul (G ⧸ N) (FixedPoints.addSubgroup N M)] {f : Z2 G M}
+    (hR : ∀ (g : G) (n : N), (f : G × G → M) (g, n) = 0)
+    (hL : ∀ (n : N) (g : G), (f : G × G → M) (n, g) = 0) :
+    (f : H2 G M) ∈ (explicitInfl2 G M N).range := by
+  have hf := (mem_Z2_iff.1 f.property).2
+  refine ⟨descendZ2 f (fun g h n n' => ?_)
+    (groupCohomology.smul_apply_of_isCocycle₂_of_vanishing hf hR hL), explicitInfl2_descendZ2 _ _ _⟩
+  rw [groupCohomology.apply_mul_snd_of_isCocycle₂_of_vanishing hf hR,
+    groupCohomology.apply_mul_fst_of_isCocycle₂_of_vanishing hf hR hL]
+
+/-- **Descent through a section.** Let `s` be a section of `G → G ⧸ N` and `f` a continuous
+`2`-cocycle on `G` vanishing on `G × N`. If the functions `n ↦ f (n, s q)` on `N` are the
+coboundaries of elements `x q` of `M` that depend continuously on `q`, then the class of `f` is
+inflated from `G ⧸ N`. -/
+theorem mk_mem_range_explicitInfl2_of_section
+    [ContinuousSMul (G ⧸ N) (FixedPoints.addSubgroup N M)] {s : G ⧸ N → G}
+    (hs : ∀ q, (s q : G ⧸ N) = q) {f : Z2 G M}
+    (hR : ∀ (g : G) (n : N), (f : G × G → M) (g, n) = 0) {x : G ⧸ N → M} (hx_cont : Continuous x)
+    (hx : ∀ (q : G ⧸ N) (n : N), d0 N M (x q) n = (f : G × G → M) (n, s q)) :
+    (f : H2 G M) ∈ (explicitInfl2 G M N).range := by
   have hf := mem_Z2_iff.1 f.property
-  -- For each `h`, the function `n ↦ f (n, h)` is a continuous `1`-cocycle on `N`, hence a
-  -- coboundary `n ↦ n • x h - x h`.
-  have hx (h : G) : ∃ x : M, ∀ n : N, n • x - x = (f : G × G → M) (n, h) := by
-    let φ : Z1 N M := ⟨fun n => (f : G × G → M) (n, h), mem_Z1_iff.2
-      ⟨hf.1.comp (continuous_subtypeVal.prodMk continuous_const), fun n n' => by
-        have h₁ := hf.2 n n' h
-        -- `n' * h = h * (h⁻¹ * n' * h)`, with `h⁻¹ * n' * h ∈ N` by normality.
-        have h₂ := groupCohomology.apply_mul_snd_of_isCocycle₂_of_vanishing hf.2 hR n h
-          ⟨_, ‹N.Normal›.conj_mem' _ n'.property h⟩
-        rw [← mul_assoc, mul_inv_cancel_left] at h₂
-        rw [hR, add_zero, h₂] at h₁
-        exact h₁⟩⟩
-    have h0 : (φ : H1 N M) = 0 := Subsingleton.elim _ _
-    exact mem_B1_iff.1 (H1pi_eq_zero_iff.1 h0)
-  choose x hx using hx
-  let e : G → M := fun g => x (g : G ⧸ N).out - x (1 : G ⧸ N).out
-  have he : Continuous e :=
-    (continuous_of_discreteTopology (f := fun q : G ⧸ N => x q.out - x (1 : G ⧸ N).out)).comp
-      QuotientGroup.continuous_mk
+  -- subtract the coboundary of `e g = x (g N) - x N`, which vanishes on `N`
+  let e : G → M := fun g => x g - x 1
+  have he : Continuous e := (hx_cont.comp QuotientGroup.continuous_mk).sub continuous_const
   have he_mul (g : G) (n : N) : e (g * n) = e g := by
     simp only [e, QuotientGroup.mk_mul_of_mem g n.property]
-  have he_N (n : N) : e n = 0 := by
-    simp only [e, (QuotientGroup.eq_one_iff _).2 n.property, sub_self]
-  have hσ : ((1 : G ⧸ N).out : G) ∈ N := by
-    rw [← QuotientGroup.eq_one_iff, QuotientGroup.out_eq']
-  have hs (g : G) : ((g : G ⧸ N).out)⁻¹ * g ∈ N :=
-    QuotientGroup.eq.1 (QuotientGroup.out_eq' (g : G ⧸ N))
-  refine ⟨f - ⟨d1 G M e, B2_le_Z2 G M (mem_B2_iff.2 ⟨e, he, rfl⟩)⟩, ?_, fun g n => ?_,
-    fun n g => ?_⟩
-  · simpa using mem_B2_iff.2 ⟨e, he, rfl⟩
-  · simp [hR, he_mul, he_N]
-  · -- `n • e g - e g` is `f (n, r) - f (n, σ) = f (n, g)`, for the representatives `r` of `g N`
-    -- and `σ` of `N`.
+  have he_N (n : N) : e n = 0 := by simp only [e, QuotientGroup.mk_coe_eq_one, sub_self]
+  have hσ : s 1 ∈ N := by rw [← QuotientGroup.eq_one_iff, hs]
+  obtain ⟨f', hf', hff'⟩ := exists_coe_eq_sub_d1_and_mk_eq f he
+  rw [← hff']
+  refine mk_mem_range_explicitInfl2_of_vanishing (fun g n => ?_) fun n g => ?_
+  · simp [hf', hR, he_mul, he_N]
+  · -- `n • e g - e g` is `f (n, s (g N)) - f (n, s N) = f (n, g)`
     have hng : e (n * g) = e g := by
-      simp only [e, QuotientGroup.mk_mul, (QuotientGroup.eq_one_iff _).2 n.property, one_mul]
-    have h₁ := hx (g : G ⧸ N).out n
-    have h₂ := hx (1 : G ⧸ N).out n
+      simp only [e, QuotientGroup.mk_mul, QuotientGroup.mk_coe_eq_one, one_mul]
+    have h₁ := hx g n
+    have h₂ := hx 1 n
     rw [hR n ⟨_, hσ⟩] at h₂
-    rw [← groupCohomology.apply_mul_snd_of_isCocycle₂_of_vanishing hf.2 hR n _ ⟨_, hs g⟩,
-      mul_inv_cancel_left] at h₁
-    simp only [AddSubgroup.coe_sub, Pi.sub_apply, d1_apply, hng, he_N, e, smul_sub]
-    rw [Subgroup.smul_def] at h₁ h₂
+    rw [← groupCohomology.apply_mul_snd_of_isCocycle₂_of_vanishing hf.2 hR n _
+      (sectionOffset s hs g), mul_sectionOffset] at h₁
+    simp only [hf', Pi.sub_apply, d1_apply, hng, he_N, e, smul_sub]
+    rw [d0_apply, Subgroup.smul_def] at h₁ h₂
     linear_combination (norm := abel) h₂ - h₁
+
+omit [ContinuousMul G] in
+/-- When `H¹(N, M)` vanishes and `f` is a continuous `2`-cocycle vanishing on `G × N`, the function
+`n ↦ f (n, h)` on `N` is a coboundary for every `h`. -/
+private theorem exists_d0_eq_of_vanishing [Subsingleton (H1 N M)] {f : Z2 G M}
+    (hR : ∀ (g : G) (n : N), (f : G × G → M) (g, n) = 0) (h : G) :
+    ∃ x : M, ∀ n : N, d0 N M x n = (f : G × G → M) (n, h) := by
+  have hf := mem_Z2_iff.1 f.property
+  let φ : Z1 N M := ⟨fun n => (f : G × G → M) (n, h), mem_Z1_iff.2
+    ⟨hf.1.comp (continuous_subtypeVal.prodMk continuous_const), fun n n' => by
+      have h₁ := hf.2 n n' h
+      -- `n' * h = h * (h⁻¹ * n' * h)`, with `h⁻¹ * n' * h ∈ N` by normality.
+      have h₂ := groupCohomology.apply_mul_snd_of_isCocycle₂_of_vanishing hf.2 hR n h
+        ⟨_, ‹N.Normal›.conj_mem' _ n'.property h⟩
+      rw [← mul_assoc, mul_inv_cancel_left] at h₂
+      rw [hR, add_zero, h₂] at h₁
+      exact h₁⟩⟩
+  obtain ⟨x, hx⟩ := mem_B1_iff.1 (H1pi_eq_zero_iff.1 (Subsingleton.elim (φ : H1 N M) 0))
+  exact ⟨x, fun n => (d0_apply x n).trans (hx n)⟩
 
 variable (G M N) in
 /-- **Exactness of the inflation-restriction sequence at `H²(G, M)`** when `H¹(N, M)` vanishes,
@@ -649,20 +661,21 @@ theorem explicitInfRes2_exact (hN : IsOpen (N : Set G))
     (explicitInfl2 G M N).range = (explicitRes2 G M N).ker := by
   refine le_antisymm ((AddMonoidHom.range_le_ker_iff _ _).2
     (explicitRes2_comp_explicitInfl2 G M N)) fun x hx => ?_
+  have := QuotientGroup.discreteTopology hN
   induction x using QuotientAddGroup.induction_on with
   | _ f =>
     rw [AddMonoidHom.mem_ker, explicitRes2_mk, H2pi_eq_zero_iff, mem_B2_iff'] at hx
     obtain ⟨c, hc, hcf⟩ := hx
-    obtain ⟨f₁, hf₁, hR₁⟩ := exists_sub_mem_B2_vanishing_snd hN f c hc fun n n' => by
-      simpa [cocyclesMap2_apply] using hcf n n'
-    obtain ⟨f₂, hf₂, hR, hL⟩ := exists_sub_mem_B2_vanishing hN f₁ hR₁
-    have hf := (mem_Z2_iff.1 f₂.property).2
-    have hff₂ : (f : H2 G M) = f₂ := H2pi_eq_iff.2 (by simpa using add_mem hf₁ hf₂)
-    refine ⟨descendZ2 f₂ (fun g h n n' => ?_)
-      (groupCohomology.smul_apply_of_isCocycle₂_of_vanishing hf hR hL),
-      (explicitInfl2_descendZ2 _ _ _).trans hff₂.symm⟩
-    rw [groupCohomology.apply_mul_snd_of_isCocycle₂_of_vanishing hf hR,
-      groupCohomology.apply_mul_fst_of_isCocycle₂_of_vanishing hf hR hL]
+    obtain ⟨a, ha, -, haf⟩ := exists_continuous_extension_d1_eqOn_of_section (s := Quotient.out)
+      QuotientGroup.out_eq' continuous_of_discreteTopology continuous_of_discreteTopology f hc
+      fun n n' => by simpa [cocyclesMap2_apply] using hcf n n'
+    obtain ⟨f', hf', hff'⟩ := exists_coe_eq_sub_d1_and_mk_eq f ha
+    have hR (g : G) (n : N) : (f' : G × G → M) (g, n) = 0 := by
+      rw [hf', Pi.sub_apply, haf, sub_self]
+    choose x hx using exists_d0_eq_of_vanishing hR
+    rw [← hff']
+    exact mk_mem_range_explicitInfl2_of_section QuotientGroup.out_eq' hR
+      (x := fun q => x q.out) continuous_of_discreteTopology fun q => hx q.out
 
 omit [ContinuousMul G] in
 /-- Second step of the injectivity of inflation in degree two: if a continuous cochain `c` on `G`
@@ -678,7 +691,7 @@ private theorem exists_continuous_cochain_const_on_normal [Subsingleton (H1 N M)
   have hz : (fun n : N ↦ c n - F (1, 1)) ∈ Z1 N M := by
     refine mem_Z1_iff.2 ⟨(hc.comp continuous_subtypeVal).sub continuous_const, fun n n' ↦ ?_⟩
     have h := hcF n n'
-    rw [quotientMk_coe_eq_one, quotientMk_coe_eq_one] at h
+    rw [QuotientGroup.mk_coe_eq_one, QuotientGroup.mk_coe_eq_one] at h
     simp only [Subgroup.coe_mul, Subgroup.smul_def, smul_sub]
     rw [hfix]
     linear_combination (norm := abel) -h
@@ -730,14 +743,14 @@ theorem explicitInfl2_injective [ContinuousSMul (G ⧸ N) (FixedPoints.addSubgro
     obtain ⟨k, hkc, hdk, hkN⟩ := exists_continuous_cochain_const_on_normal hc hfix hcF
     have hright (g : G) (n : N) : k (g * n) = k g := by
       have h := hdk g n
-      rw [quotientMk_coe_eq_one, hkN, hF1] at h
+      rw [QuotientGroup.mk_coe_eq_one, hkN, hF1] at h
       linear_combination (norm := abel) -h
     have hfixed (n : N) (g : G) : (n : G) • k g = k g := by
       have h := hdk n g
       -- Express left translation by `n` as right translation by its conjugate, which remains in
       -- `N`, so that `hright` proves the needed fixedness.
       have hconj : (n : G) * g = g * (g⁻¹ * n * g) := by group
-      rw [quotientMk_coe_eq_one, hkN, hF1', hconj,
+      rw [QuotientGroup.mk_coe_eq_one, hkN, hF1', hconj,
         hright g ⟨_, ‹N.Normal›.conj_mem' _ n.property g⟩] at h
       linear_combination (norm := abel) h
     -- `k` descends to a continuous primitive of `f` on `G ⧸ N`.
