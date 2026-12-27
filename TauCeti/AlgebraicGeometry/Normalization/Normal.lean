@@ -46,7 +46,8 @@ dominant open immersion, `T` is normal at the points outside `W`, and `T` is int
 `T` is the relative normalization of `Y` in `W` when the composite is quasi-compact
 (`Hom.isIso_normalizationDesc_of_isOpenImmersion`).
 A lift through an integral morphism extends uniquely along any quasi-compact, quasi-separated
-morphism with trivial relative normalization (`Hom.existsUnique_extension_of_isIso_fromNormalization`).
+morphism with trivial relative normalization
+(`Hom.existsUnique_extension_of_isIso_fromNormalization`).
 The open-immersion case is `Hom.existsUnique_extension_of_isOpenImmersion`.
 
 ## References
