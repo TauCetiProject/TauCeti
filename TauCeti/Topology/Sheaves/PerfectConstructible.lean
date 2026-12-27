@@ -5,11 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.Category.ModuleCat.FilteredColimits
 public import TauCeti.Algebra.Homology.ModuleCat.Perfect.Basic
 public import TauCeti.Topology.Sheaves.DerivedPullback
 public import TauCeti.Topology.Sheaves.Stalks.OnePoint
 public import TauCeti.Topology.Stratification.Constructible
-public import Mathlib.Algebra.Category.ModuleCat.FilteredColimits
 public import Mathlib.CategoryTheory.ObjectProperty.ContainsZero
 import TauCeti.Topology.ContinuousMap.CodRestrict
 
@@ -66,11 +66,11 @@ noncomputable section
 
 open CategoryTheory Limits TopologicalSpace Topology Function TauCeti.DerivedDeRham
 
-universe w w' w'' w''' u vY vSubY
+universe w w' w'' w''' u v vY vSubY
 
 namespace TopCat.Sheaf
 
-variable {Λ : Type u} [Ring Λ] [HasDerivedCategory.{w'} (ModuleCat.{u} Λ)] {X Y : TopCat.{u}}
+variable {Λ : Type v} [Ring Λ] [HasDerivedCategory.{w'} (ModuleCat.{u} Λ)] {X Y : TopCat.{u}}
 
 section PerfectConstant
 
@@ -92,8 +92,11 @@ instance : ObjectProperty.IsClosedUnderIsomorphisms (IsPerfectConstant (Λ := Λ
   inferInstanceAs (ObjectProperty.IsClosedUnderIsomorphisms (ObjectProperty.map (IsPerfect Λ)
     (constantSheaf (Opens.grothendieckTopology X) (ModuleCat.{u} Λ)).mapDerivedCategory))
 
-instance : ObjectProperty.ContainsZero (IsPerfectConstant (Λ := Λ) (X := X)) :=
-  inferInstanceAs (ObjectProperty.ContainsZero (ObjectProperty.map (IsPerfect Λ)
+instance : ObjectProperty.ContainsZero (IsPerfectConstant (Λ := Λ) (X := X)) := by
+  -- With distinct ring and module universes, countable limits use small diagram shapes.
+  have : HasCountableLimits (ModuleCat.{u} Λ) :=
+    ⟨fun _ _ _ ↦ ModuleCat.hasLimitsOfShape⟩
+  exact inferInstanceAs (ObjectProperty.ContainsZero (ObjectProperty.map (IsPerfect Λ)
     (constantSheaf (Opens.grothendieckTopology X) (ModuleCat.{u} Λ)).mapDerivedCategory))
 
 /-- The constant complex associated with a perfect complex is perfect-constant. -/
