@@ -196,10 +196,12 @@ private noncomputable def forgetInducingData : Monoidal.InducingFunctorData (for
         simp [rightUnitor, forget, tensorObj, tensorUnit] }
 
 /-- Regular-bimodule endofunctors are monoidal under ordinary composition. -/
+@[no_expose]
 noncomputable instance monoidalCategory : MonoidalCategory (RegularBimoduleFunctor C) :=
   by exact Monoidal.induced (forget C) forgetInducingData
 
 /-- Forgetting the module structures is strict monoidal. -/
+@[no_expose]
 noncomputable instance forgetMonoidal : (forget C).Monoidal :=
   by exact Monoidal.fromInducedMonoidal (forget C) forgetInducingData
 
@@ -357,23 +359,25 @@ theorem ofCenterForgetIso_inv_app_app (X : Center C) (m : C) :
 
 @[simp]
 theorem ofCenterUnitIso_hom_hom_app (m : C) :
-    (ofCenterUnitIso (C := by
-  simp [ofCenterUnitIso, rightUnitorNatIso]
+    (ofCenterUnitIso (C := C)).hom.hom.app m = (ρ_ m).inv := by
+  simp only [ofCenterUnitIso, isoMk_hom_hom, Iso.symm_hom]
+  rfl
 
 @[simp]
 theorem ofCenterUnitIso_inv_hom_app (m : C) :
-    (ofCenterUnitIso (C := by
-  simp [ofCenterUnitIso, rightUnitorNatIso]
+    (ofCenterUnitIso (C := C)).inv.hom.app m = (ρ_ m).hom := by
+  simp only [ofCenterUnitIso, isoMk_inv_hom, Iso.symm_inv]
+  rfl
 
 @[simp]
 theorem ofCenterTensorIso_hom_hom_app (X Y : Center C) (m : C) :
     (ofCenterTensorIso X Y).hom.hom.app m = (α_ m X.1 Y.1).hom := by
-  simp [ofCenterTensorIso, rightUnitorNatIso]
+  simp only [ofCenterTensorIso, isoMk_hom_hom, Iso.symm_hom, tensorRightTensor_inv_app]
 
 @[simp]
 theorem ofCenterTensorIso_inv_hom_app (X Y : Center C) (m : C) :
     (ofCenterTensorIso X Y).inv.hom.app m = (α_ m X.1 Y.1).inv := by
-  simp [ofCenterTensorIso, rightUnitorNatIso]
+  simp only [ofCenterTensorIso, isoMk_inv_hom, Iso.symm_inv, tensorRightTensor_hom_app]
 
 open Functor.LaxMonoidal Functor.OplaxMonoidal
 
@@ -383,7 +387,11 @@ private theorem ofCenterUnitIso_image :
         (ofCenterForgetIso (C := C)).hom.app (𝟙_ (Center C)) =
       ε (Center.forget C ⋙ tensoringRight C) := by
   ext m
-  simp [Functor.LaxMonoidal.comp_ε, NatTrans.comp_app, ofCenterForgetIso]
+  simp only [Functor.LaxMonoidal.comp_ε, forget_ε, forget_map, ofCenterForgetIso,
+    Iso.refl_hom, Category.id_comp, Category.comp_id, Functor.map_id, NatTrans.comp_app,
+    ofCenterUnitIso_hom_hom_app, MonoidalCategory.tensoringRight_ε,
+    Center.forget_ε]
+  rfl
 
 /-- The forgetful image of the tensor comparison is the tensor comparison of tensoring right. -/
 private theorem ofCenterTensorIso_image (X Y : Center C) :
@@ -393,10 +401,15 @@ private theorem ofCenterTensorIso_image (X Y : Center C) :
         (ofCenterForgetIso (C := C)).hom.app Y) ≫
         μ (Center.forget C ⋙ tensoringRight C) X Y := by
   ext m
-  simp [Functor.LaxMonoidal.comp_μ, NatTrans.comp_app, ofCenterForgetIso]
+  simp only [Functor.LaxMonoidal.comp_μ, forget_μ, forget_map, ofCenterForgetIso,
+    Iso.refl_hom, Category.id_comp, Category.comp_id, Functor.map_id, id_tensorHom_id,
+    NatTrans.comp_app, ofCenterTensorIso_hom_hom_app,
+    MonoidalCategory.tensoringRight_μ]
+  rfl
 
 /-- Tensoring on the right is monoidal, with coherence lifted along the faithful forgetful
 functor. The tensorator applies tensoring by `X` first and tensoring by `Y` second. -/
+@[no_expose]
 noncomputable instance ofCenterMonoidal : (ofCenter C).Monoidal :=
   by exact (Functor.CoreMonoidal.ofFaithful (ofCenterForgetIso (C := C))
     (ofCenterUnitIso (C := C)) (ofCenterTensorIso (C := C))
@@ -436,6 +449,10 @@ theorem ofCenter_δ_hom_app (X Y : Center C) (m : C) :
 
 noncomputable instance centerEquivalenceFunctorMonoidal :
     (centerEquivalence C).functor.Monoidal := ofCenterMonoidal
+
+/-- The inverse projection of the monoidal equivalence has its induced monoidal structure. -/
+noncomputable instance centerEquivalenceInverseMonoidal :
+    (centerEquivalence C).inverse.Monoidal := (centerEquivalence C).inverseMonoidal
 
 /-- The inverse of the centre equivalence carries the monoidal structure induced by its functor. -/
 noncomputable instance toCenterMonoidal : (toCenter C).Monoidal :=
