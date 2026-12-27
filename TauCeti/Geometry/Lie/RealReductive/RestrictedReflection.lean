@@ -6,10 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.Reflection
+public import TauCeti.Geometry.Lie.Adjoint.AdjointGroup
 public import TauCeti.Geometry.Lie.RealReductive.InvariantForm
 public import TauCeti.Geometry.Lie.RealReductive.MaximalAbelian
 public import TauCeti.LinearAlgebra.BilinearForm.Coroot
-import TauCeti.Analysis.SpecialFunctions.Exponential
+import TauCeti.Algebra.Lie.InvariantForm.Exponential
 import TauCeti.Geometry.Lie.Adjoint.Exponential.Formula
 
 /-!
@@ -79,9 +80,12 @@ private theorem lie_differential_mem (h𝔞 : D.differential.IsMaximalAbelianInP
 /-- For a root vector `X` of `β`, `B (⁅dθ X, X⁆, H) = β(H) B_θ (X, X)`. -/
 private theorem form_lie_differential_apply (hX : X ∈ 𝔞.restrictedRootSpace β) (H : 𝔞) :
     D.form ⁅D.differential X, X⁆ H = β H * D.innerForm X X := by
-  rw [← lie_skew, map_neg, LinearMap.neg_apply, D.lieInvariant_form, neg_neg, ← lie_skew,
-    Submodule.mem_restrictedRootSpace.1 hX H, map_neg, map_smul, smul_eq_mul, innerForm_apply,
-    D.isSymm_form.eq, mul_neg]
+  have hXH : ⁅X, (H : LeftInvariantDerivation I G)⁆ = -(β H • X) := by
+    rw [← lie_skew, Submodule.mem_restrictedRootSpace.1 hX H]
+  have hinv := D.lieInvariant_form X (D.differential X) H
+  have hsymm := D.isSymm_form.eq (D.differential X) X
+  rw [← lie_skew, map_neg, LinearMap.neg_apply, hinv]
+  simp [hXH, hsymm]
 
 /-- For a root vector `X ≠ 0` of `β ≠ 0`, the value `β(⁅dθ X, X⁆)` is positive. -/
 private theorem apply_lie_differential_pos (h𝔞 : D.differential.IsMaximalAbelianInP 𝔞)
@@ -100,6 +104,9 @@ private theorem apply_lie_differential_pos (h𝔞 : D.differential.IsMaximalAbel
 
 /-! ### The reflection -/
 
+-- A subspace `𝔞` of the Lie algebra is finite-dimensional, as the coroots of forms on `𝔞` need.
+attribute [local instance] instFiniteDimensionalLeftInvariantDerivationOfLieGroup
+
 variable [IsTopologicalGroup G]
 
 /-- **Representatives of the reflections in the restricted roots.** Let `𝔞` be a maximal abelian
@@ -108,15 +115,13 @@ some real `c`, the element `k = exp (c (X + dθ X))` lies in the identity compon
 subgroup of the Cartan involution, normalizes `𝔞`, and acts on `𝔞` by `Ad` as the reflection
 `H ↦ H - β(H) β^∨`, where `β^∨` is the coroot of `β` for `B`. -/
 theorem exists_Ad_lieExp_smul_eq_reflection [T2Space G]
-    (h𝔞 : D.differential.IsMaximalAbelianInP 𝔞) [FiniteDimensional ℝ 𝔞] (hβ : β ≠ 0)
+    (h𝔞 : D.differential.IsMaximalAbelianInP 𝔞) (hβ : β ≠ 0)
     (hX : X ∈ 𝔞.restrictedRootSpace β) (hX0 : X ≠ 0) :
     ∃ c : ℝ, lieExp (c • (X + D.differential X)) ∈
         D.fixedSubgroup.ambientConnectedComponentOfOne ⊓ adjointNormalizer 𝔞 ∧
       ∀ H : 𝔞, Ad (I := I) (lieExp (c • (X + D.differential X))) H =
         (reflection (LinearMap.BilinForm.apply_coroot
           (hB := (D.posDef_form_restrict h𝔞.le_cartanP).anisotropic) hβ) H : 𝔞) := by
-  have : FiniteDimensional ℝ (LeftInvariantDerivation I G) :=
-    finiteDimensional_leftInvariantDerivation BoundarylessManifold.isInteriorPoint
   have : CompleteSpace (LeftInvariantDerivation I G) := FiniteDimensional.completeSpace ℝ _
   set T : 𝔞 := ⟨_, D.lie_differential_mem h𝔞 hX⟩ with hT
   have hb : 0 < β T := D.apply_lie_differential_pos h𝔞 hβ hX hX0
@@ -150,16 +155,13 @@ theorem exists_Ad_lieExp_smul_eq_reflection [T2Space G]
     rw [← map_smul, ← map_smul] at h
     exact ((c • Z).Ad_lieExp_apply (T : LeftInvariantDerivation I G)).trans h
   have hact (H : 𝔞) : Ad (I := I) (lieExp (c • Z)) H = (reflection hh H : 𝔞) := by
-    set H₁ : 𝔞 := H - (β H / β T) • T
-    have hH₁ : ⁅c • Z, (H₁ : LeftInvariantDerivation I G)⁆ = 0 := by
-      rw [smul_lie, hZH, map_sub, map_smul, smul_eq_mul, div_mul_cancel₀ _ hb.ne', sub_self,
-        neg_zero, zero_smul, smul_zero]
-    have hH : (H : LeftInvariantDerivation I G) = H₁ + (β H / β T) • T := by simp [H₁]
-    nth_rewrite 1 [hH]
-    rw [map_add, map_smul, hTneg, Ad_lieExp_apply_eq_self_of_lie_eq_zero hH₁, reflection_apply,
-      hcoroot]
-    simp only [H₁, Submodule.coe_sub, Submodule.coe_smul]
-    module
+    have h := (Ad (I := I) (lieExp (c • Z))).apply_eq_sub_two_smul_of_lie_eq_smul
+      (X := Z) (v := (H : LeftInvariantDerivation I G)) (c := β H / β T)
+      (fun W hW ↦ Ad_lieExp_apply_eq_self_of_lie_eq_zero (by rw [smul_lie, hW, smul_zero])) hTneg
+      (by rw [hZH, hZH, smul_smul, mul_neg, div_mul_cancel₀ _ hb.ne'])
+    rw [h, reflection_apply, hcoroot]
+    simp only [Submodule.coe_sub, Submodule.coe_smul, smul_smul]
+    ring_nf
   exact ⟨c, ⟨D.lieExp_mem_ambientConnectedComponentOfOne (SMulMemClass.smul_mem c hZ),
     mem_adjointNormalizer_iff_forall_mem.2 fun H hH ↦ hact ⟨H, hH⟩ ▸ Subtype.property _⟩, hact⟩
 
@@ -168,7 +170,7 @@ abelian subspace `𝔞` of `𝔭` and a restricted root `β`, some `k` in the id
 fixed subgroup of the Cartan involution normalizes `𝔞` and acts on it by `Ad` as the reflection
 `H ↦ H - β(H) β^∨`, where `β^∨` is the coroot of `β` for `B`. -/
 theorem exists_Ad_eq_reflection (h𝔞 : D.differential.IsMaximalAbelianInP 𝔞)
-    [FiniteDimensional ℝ 𝔞] (hβ : β ∈ 𝔞.restrictedRoots) :
+    (hβ : β ∈ 𝔞.restrictedRoots) :
     ∃ k ∈ D.fixedSubgroup.ambientConnectedComponentOfOne ⊓ adjointNormalizer 𝔞,
       ∀ H : 𝔞, Ad (I := I) k H = (reflection (LinearMap.BilinForm.apply_coroot
         (hB := (D.posDef_form_restrict h𝔞.le_cartanP).anisotropic)

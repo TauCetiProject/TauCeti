@@ -8,7 +8,6 @@ module
 public import TauCeti.Algebra.Lie.CartanInvolution.RestrictedRoot.Basic
 public import TauCeti.Geometry.Lie.Adjoint.Normalizer
 public import TauCeti.Geometry.Lie.RealReductive.Basic
-public import TauCeti.Topology.Algebra.Group.Connected
 import Mathlib.Analysis.Calculus.LocalExtr.Basic
 import TauCeti.Algebra.Lie.CartanInvolution.RestrictedRoot.Regular
 import TauCeti.Geometry.Lie.Adjoint.CartanInvolution
@@ -52,8 +51,6 @@ automorphisms of a semisimple Lie algebra that commute with a Cartan involution 
 
 ## Main results
 
-* `TauCeti.Lie.CartanInvolution.lieExp_mem_ambientConnectedComponentOfOne`: `exp X ∈ K⁰` for
-  `X ∈ 𝔨`.
 * `TauCeti.Lie.CartanInvolution.isMaximalAbelianInP_map_Ad`: `Ad k 𝔞` is maximal abelian in `𝔭`
   for `k ∈ K`.
 * `TauCeti.Lie.CartanInvolution.exists_Ad_lie_eq_zero`: for `Y, H ∈ 𝔭`, some `k ∈ K⁰` makes
@@ -90,25 +87,11 @@ namespace CartanInvolution
 
 variable (D : CartanInvolution I G)
 
-/-- For `X ∈ 𝔨`, `exp X` is fixed by the Cartan involution. -/
-theorem lieExp_mem_fixedSubgroup [T2Space G] {X : LeftInvariantDerivation I G}
-    (hX : X ∈ D.differential.toLieHom.fixedSubalgebra) : lieExp X ∈ D.fixedSubgroup := by
-  rw [LieHom.mem_fixedSubalgebra, LieEquiv.coe_toLieHom] at hX
-  rw [mem_fixedSubgroup, θ_lieExp, hX]
-
 /-! ### Transport by the fixed subgroup -/
 
 section Transport
 
 variable {D} {𝔞 : Submodule ℝ (LeftInvariantDerivation I G)}
-
-/-- `Ad k`, for `k` fixed by the Cartan involution, commutes with its differential. -/
-theorem conj_Ad_differential {k : G} (hk : k ∈ D.fixedSubgroup) :
-    (Ad (I := I) k).conj D.differential = D.differential := by
-  refine LieEquiv.ext fun X ↦ ?_
-  have h := D.θ.lieEquiv_Ad (I := I) (I' := I) k ((Ad (I := I) k).symm X)
-  rw [D.mem_fixedSubgroup.1 hk, LieEquiv.apply_symm_apply] at h
-  rw [LieEquiv.conj_apply, ← h]
 
 /-- **`Ad k 𝔞` is a maximal abelian subspace of `𝔭`** when `𝔞` is one and `k` is fixed by the Cartan
 involution. -/
@@ -120,28 +103,9 @@ theorem isMaximalAbelianInP_map_Ad (h𝔞 : D.differential.IsMaximalAbelianInP �
 
 end Transport
 
-/-! ### The identity component of `K` -/
+/-! ### The maximizer -/
 
 variable [IsTopologicalGroup G]
-
-/-- For `X ∈ 𝔨`, `exp X` lies in the identity component `K⁰` of the fixed subgroup `K` of the Cartan
-involution. -/
-theorem lieExp_mem_ambientConnectedComponentOfOne [T2Space G] {X : LeftInvariantDerivation I G}
-    (hX : X ∈ D.differential.toLieHom.fixedSubalgebra) :
-    lieExp X ∈ D.fixedSubgroup.ambientConnectedComponentOfOne := by
-  simpa only [one_smul] using Subgroup.mem_ambientConnectedComponentOfOne_of_continuous
-    (continuous_lieExp_smul X) (fun t : ℝ ↦ D.lieExp_mem_fixedSubgroup (SMulMemClass.smul_mem t hX))
-    (x₀ := 0) (by simp) 1
-
-omit [FiniteDimensional ℝ E] in
-/-- The identity component of the fixed subgroup of a Cartan involution is compact. -/
-theorem isCompact_ambientConnectedComponentOfOne_fixedSubgroup :
-    IsCompact (D.fixedSubgroup.ambientConnectedComponentOfOne : Set G) :=
-  D.isCompact_fixedSubgroup.of_isClosed_subset
-    (Subgroup.isClosed_ambientConnectedComponentOfOne D.isClosed_fixedSubgroup)
-    (Subgroup.ambientConnectedComponentOfOne_le _)
-
-/-! ### The maximizer -/
 
 /-- **Moving an element of `𝔭` to commute with another**, for a reductive Cartan datum: the element
 `k` maximizes `B (Ad k Y, H)` on `K⁰`. The statement does not involve the form, see

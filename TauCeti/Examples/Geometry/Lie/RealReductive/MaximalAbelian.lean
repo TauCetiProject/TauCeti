@@ -91,13 +91,19 @@ def S : LeftInvariantDerivation 𝓘(ℝ, Model (Fin 2) ℝ) (SpecialLinearGroup
 def X : LeftInvariantDerivation 𝓘(ℝ, Model (Fin 2) ℝ) (SpecialLinearGroup (Fin 2) ℝ) :=
   (toSl 2).symm ⟨!![0, 1; 0, 0], by simp [sl]⟩
 
-private theorem coe_toSl_H : (toSl 2 H : Matrix (Fin 2) (Fin 2) ℝ) = !![1, 0; 0, -1] := by
+/-- The matrix of `H`. -/
+@[simp]
+theorem coe_toSl_H : (toSl 2 H : Matrix (Fin 2) (Fin 2) ℝ) = !![1, 0; 0, -1] := by
   rw [H, LieEquiv.apply_symm_apply]
 
-private theorem coe_toSl_S : (toSl 2 S : Matrix (Fin 2) (Fin 2) ℝ) = !![0, 1; 1, 0] := by
+/-- The matrix of `S`. -/
+@[simp]
+theorem coe_toSl_S : (toSl 2 S : Matrix (Fin 2) (Fin 2) ℝ) = !![0, 1; 1, 0] := by
   rw [S, LieEquiv.apply_symm_apply]
 
-private theorem coe_toSl_X : (toSl 2 X : Matrix (Fin 2) (Fin 2) ℝ) = !![0, 1; 0, 0] := by
+/-- The matrix of `X`. -/
+@[simp]
+theorem coe_toSl_X : (toSl 2 X : Matrix (Fin 2) (Fin 2) ℝ) = !![0, 1; 0, 0] := by
   rw [X, LieEquiv.apply_symm_apply]
 
 /-- `𝔞 = ℝ H`. -/
@@ -115,8 +121,8 @@ theorem diagonalSubspace_eq_span : diagonalSubspace 1 = Submodule.span ℝ {H} :
     · simpa using (h one_ne_zero).symm
     · simp
   · rintro ⟨c, rfl⟩ i j hij
-    change (toSl 2 (c • H) : Matrix (Fin 2) (Fin 2) ℝ) i j = 0
-    rw [map_smul, SetLike.val_smul, coe_toSl_H]
+    rw [LinearEquiv.coe_toLinearMap, LieEquiv.coe_toLinearEquiv, map_smul, SetLike.val_smul,
+      coe_toSl_H]
     fin_cases i <;> fin_cases j <;> simp at hij ⊢
 
 /-- `X` is a root vector: `⁅H, X⁆ = 2 X`. -/
@@ -132,29 +138,24 @@ theorem Ad_rotation_S (θ : ℝ) :
     Ad (I := 𝓘(ℝ, Model (Fin 2) ℝ)) (rotation θ) S =
       Real.sin (2 * θ) • H + Real.cos (2 * θ) • S := by
   refine ext_toSl ?_
-  rw [coe_toSl_Ad, map_add, map_smul, map_smul, AddMemClass.coe_add, SetLike.val_smul,
-    SetLike.val_smul, coe_toSl_H, coe_toSl_S, rotation_inv, coe_rotation, coe_rotation,
-    Real.sin_two_mul, Real.cos_two_mul']
+  rw [coe_toSl_Ad, rotation_inv, Real.sin_two_mul, Real.cos_two_mul']
   ext i j
-  fin_cases i <;> fin_cases j <;> simp [Matrix.mul_apply, Fin.sum_univ_two] <;> ring
+  fin_cases i <;> fin_cases j <;> simp [coe_rotation, Matrix.mul_apply, Fin.sum_univ_two] <;> ring
 
 /-- `Ad (rotation θ) H = cos 2θ H - sin 2θ S`. -/
 theorem Ad_rotation_H (θ : ℝ) :
     Ad (I := 𝓘(ℝ, Model (Fin 2) ℝ)) (rotation θ) H =
       Real.cos (2 * θ) • H - Real.sin (2 * θ) • S := by
   refine ext_toSl ?_
-  rw [coe_toSl_Ad, map_sub, map_smul, map_smul, AddSubgroupClass.coe_sub, SetLike.val_smul,
-    SetLike.val_smul, coe_toSl_H, coe_toSl_S, rotation_inv, coe_rotation, coe_rotation,
-    Real.sin_two_mul, Real.cos_two_mul']
+  rw [coe_toSl_Ad, rotation_inv, Real.sin_two_mul, Real.cos_two_mul']
   ext i j
-  fin_cases i <;> fin_cases j <;> simp [Matrix.mul_apply, Fin.sum_univ_two] <;> ring
+  fin_cases i <;> fin_cases j <;> simp [coe_rotation, Matrix.mul_apply, Fin.sum_univ_two] <;> ring
 
 /-- The function `θ ↦ tr (Ad (rotation θ) S * H)` is `2 sin 2θ`, with maximum at `θ = π / 4`. -/
 theorem trace_Ad_rotation_S_mul_H (θ : ℝ) :
     ((toSl 2 (Ad (I := 𝓘(ℝ, Model (Fin 2) ℝ)) (rotation θ) S) : Matrix (Fin 2) (Fin 2) ℝ) *
       (toSl 2 H : Matrix (Fin 2) (Fin 2) ℝ)).trace = 2 * Real.sin (2 * θ) := by
-  rw [Ad_rotation_S, map_add, map_smul, map_smul, AddMemClass.coe_add, SetLike.val_smul,
-    SetLike.val_smul, coe_toSl_H, coe_toSl_S]
+  rw [Ad_rotation_S]
   simp [trace_fin_two]
   ring
 
@@ -209,12 +210,11 @@ theorem lieExp_notMem_adjointNormalizer :
   have hH : H ∈ diagonalSubspace 1 := by
     rw [diagonalSubspace_eq_span]
     exact Submodule.mem_span_singleton_self H
+  have hAd : Ad (I := 𝓘(ℝ, Model (Fin 2) ℝ)) (rotation (-(π / 4))) H = S := by
+    rw [Ad_rotation_H, show 2 * -(π / 4) = -(π / 2) by ring]
+    simp
   have hS := mem_adjointNormalizer_iff_forall_mem.1 h H hH
-  rw [lieExp_smul_X_add, Ad_rotation_H, show 2 * -(π / 4) = -(π / 2) by ring, Real.cos_neg,
-    Real.sin_neg, Real.cos_pi_div_two, Real.sin_pi_div_two, zero_smul, neg_one_smul, sub_neg_eq_add,
-    zero_add, Submodule.mem_comap, mem_specialLinearDiagonal_iff] at hS
-  have h01 : (toSl 2 S : Matrix (Fin 2) (Fin 2) ℝ) 0 1 = 0 := hS zero_ne_one
-  rw [coe_toSl_S] at h01
-  simp at h01
+  rw [lieExp_smul_X_add, hAd, Submodule.mem_comap, mem_specialLinearDiagonal_iff] at hS
+  simpa using hS zero_ne_one
 
 end TauCeti.Examples.MaximalAbelian
