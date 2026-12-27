@@ -10,6 +10,7 @@ public import TauCeti.AlgebraicGeometry.LineBundle.RealPicard
 public import TauCeti.AlgebraicGeometry.IntersectionNumber.RealDegree
 import TauCeti.AlgebraicGeometry.IntersectionNumber.Numerical.BaseChange
 import TauCeti.AlgebraicGeometry.IntersectionNumber.Numerical.Comparison
+import TauCeti.LinearAlgebra.BilinearMap.Multilinear
 import TauCeti.LinearAlgebra.Multilinear.BaseChange
 import TauCeti.LinearAlgebra.Multilinear.Finsupp
 
@@ -117,15 +118,10 @@ theorem formalEulerIntersectionForm_add (ω η : LineBundleClass X →₀ ℝ) :
   have hswap : formalEulerIntersectionForm k ![η, ω] = formalEulerIntersectionForm k ![ω, η] :=
     (congrArg _ (Matrix.cons_cons_comp_swap_zero_one ω η ![]).symm).trans
       (formalEulerIntersectionForm_comp_equiv k ![ω, η] (Equiv.swap 0 1))
-  have h₀ (x y z : LineBundleClass X →₀ ℝ) : formalEulerIntersectionForm k ![x + y, z] =
-      formalEulerIntersectionForm k ![x, z] + formalEulerIntersectionForm k ![y, z] :=
-    (formalEulerIntersectionForm k).cons_add ![z] x y
-  have h₁ (x y z : LineBundleClass X →₀ ℝ) : formalEulerIntersectionForm k ![z, x + y] =
-      formalEulerIntersectionForm k ![z, x] + formalEulerIntersectionForm k ![z, y] := by
-    simpa using (formalEulerIntersectionForm k).snoc_add ![z] x y
   have hc : (fun _ : Fin 2 ↦ ω + η) = ![ω + η, ω + η] := by
     rw [Matrix.vec_single_eq_const, Matrix.vecCons_const]
-  rw [hc, h₀, h₁, h₁, hswap]
+  rw [hc, MultilinearMap.map_vecCons_add_left, MultilinearMap.map_vecCons_add_right,
+    MultilinearMap.map_vecCons_add_right, hswap]
   ring
 
 /-- The self-intersection of `s [a] + t [b]` is `s² (a²) + 2 s t (a · b) + t² (b²)`. -/
