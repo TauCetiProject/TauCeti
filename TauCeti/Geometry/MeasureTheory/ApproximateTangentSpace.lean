@@ -379,8 +379,8 @@ dimension of `T`. -/
 theorem hasDensity (h : μ.HasApproxTangentSpace x T θ) : μ.HasDensity (finrank ℝ T) x θ := by
   refine hasDensity_iff.2 (h.tendsto_measure_ball_div.congr' ?_)
   filter_upwards [self_mem_nhdsWithin] with r (hr : 0 < r)
-  rw [densityRatio_eq_measure_ball_div, TauCeti.unitBallVolume_def, addHaar_ball_of_pos volume 0 hr,
-    finrank_euclideanSpace_fin, ENNReal.ofReal_pow hr.le, mul_comm]
+  rw [densityRatio_eq_measure_ball_div, TauCeti.volume_ball_eq_unitBallVolume_mul 0 hr,
+    finrank_euclideanSpace_fin]
 
 /-- An approximate tangent space at `x` has at most the dimension of any other one: blowing up in
 a higher dimension would multiply the masses of the unit ball by a factor tending to infinity. -/

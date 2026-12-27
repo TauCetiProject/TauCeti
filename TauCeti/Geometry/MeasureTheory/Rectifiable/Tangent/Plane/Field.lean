@@ -7,7 +7,9 @@ module
 
 public import TauCeti.Geometry.MeasureTheory.Rectifiable.Tangent.Plane.Basic
 public import TauCeti.Topology.Grassmannian.StarProjection.Basic
+import TauCeti.Geometry.Euclidean.Volume.Measure
 import TauCeti.Geometry.MeasureTheory.Rectifiable.Subspace
+import TauCeti.Geometry.MeasureTheory.Rectifiable.Tangent.Submodule
 
 /-!
 # Tangent plane fields of rectifiable sets without local finiteness
@@ -46,7 +48,11 @@ construction is adapted from Riccardo Brasca's
 * `TauCeti.CountablyRectifiable.exists_measurable_isTangentPlaneField`: existence of a measurable
   tangent plane field.
 * `Submodule.isTangentPlaneField`: a subspace has the constant tangent plane field given by
-  itself.
+  itself; `Euclidean.grassmannian.isTangentPlaneField_range` restates it for the range of a
+  `k`-plane `T ∈ G(E, k)`, which is also countably `k`-rectifiable and closed, with `μHE[k]`
+  locally finite on it (`Euclidean.grassmannian.countablyRectifiable_range`,
+  `Euclidean.grassmannian.nullMeasurableSet_range`,
+  `Euclidean.grassmannian.isLocallyFiniteMeasure_restrict_range`).
 
 ## References
 
@@ -274,29 +280,44 @@ theorem CountablyRectifiable.exists_measurable_isTangentPlaneField
 /-- **The tangent planes of a subspace.** A subspace `U` has the constant tangent plane field `U`,
 in its own dimension. -/
 theorem _root_.Submodule.isTangentPlaneField (U : Submodule ℝ E) :
-    IsTangentPlaneField (finrank ℝ U) U fun _ ↦ U := by
-  -- Parametrize `U` by a linear isomorphism from `ℝ^k`, which is its own derivative.
-  let e : EuclideanSpace ℝ (Fin (finrank ℝ U)) ≃L[ℝ] U :=
-    ContinuousLinearEquiv.ofFinrankEq finrank_euclideanSpace_fin
-  let f : EuclideanSpace ℝ (Fin (finrank ℝ U)) →L[ℝ] E := U.subtypeL.comp (e : _ →L[ℝ] U)
-  have hf (u) : f u = e u := rfl
-  have himg : f '' univ = U := by
-    ext y
-    refine ⟨?_, fun hy ↦ ⟨e.symm ⟨y, hy⟩, mem_univ _, by simp [hf]⟩⟩
-    rintro ⟨u, -, rfl⟩
-    exact (e u).property
-  have hrange : (f : EuclideanSpace ℝ (Fin (finrank ℝ U)) →ₗ[ℝ] E).range = U :=
-    SetLike.coe_injective (by rw [LinearMap.coe_range, ← image_univ]; exact himg)
-  obtain ⟨P, -, hP⟩ := U.countablyRectifiable.exists_measurable_isTangentPlaneField
-    U.isClosed_of_finiteDimensional.measurableSet.nullMeasurableSet
-    ⟨U.starProjection, grassmannian.starProjection_mem rfl⟩
-  refine hP.congr ?_
-  filter_upwards [hP.ae_eq_range_fderiv MeasurableSet.univ (fun _ _ ↦ f.hasFDerivWithinAt)
-    (fun _ _ ↦ Subtype.val_injective.comp e.injective) himg.subset] with y hy hyU
-  obtain ⟨u, -, rfl⟩ := himg.symm ▸ hyU
-  rw [hy u (mem_univ _) rfl]
-  exact hrange
+    IsTangentPlaneField (finrank ℝ U) U fun _ ↦ U :=
+  isTangentPlaneField_of_ae_isApproximateTangentPlane U.countablyRectifiable
+    (.of_forall fun _ hx ↦ (U.isApproximateTangentPlane_iff hx).2 rfl)
 
 end Measurable
 
 end TauCeti
+
+/-! ### The range of a plane of the Grassmannian -/
+
+namespace Euclidean.grassmannian
+
+open TauCeti
+
+variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
+  [MeasurableSpace E] [BorelSpace E] {k : ℕ}
+
+/-- The range of a `k`-plane `T ∈ G(E, k)` is countably `k`-rectifiable. -/
+theorem countablyRectifiable_range (T : grassmannian ℝ E k) :
+    CountablyRectifiable k ((T : E →L[ℝ] E).range : Set E) := by
+  simpa [grassmannian.finrank_range T.property] using (T : E →L[ℝ] E).range.countablyRectifiable
+
+/-- The range of a `k`-plane `T ∈ G(E, k)` is `μHE[k]`-null-measurable. -/
+theorem nullMeasurableSet_range (T : grassmannian ℝ E k) :
+    NullMeasurableSet ((T : E →L[ℝ] E).range : Set E) μHE[k] :=
+  (T : E →L[ℝ] E).range.isClosed_of_finiteDimensional.measurableSet.nullMeasurableSet
+
+/-- The range of a `k`-plane `T ∈ G(E, k)` has the constant tangent plane field given by itself. -/
+theorem isTangentPlaneField_range (T : grassmannian ℝ E k) :
+    IsTangentPlaneField k ((T : E →L[ℝ] E).range : Set E)
+      fun _ ↦ (T : E →L[ℝ] E).range := by
+  simpa [grassmannian.finrank_range T.property] using (T : E →L[ℝ] E).range.isTangentPlaneField
+
+/-- The measure `μHE[k]` is locally finite on the range of a `k`-plane `T ∈ G(E, k)`. -/
+instance isLocallyFiniteMeasure_restrict_range (T : grassmannian ℝ E k) :
+    IsLocallyFiniteMeasure (μHE[k].restrict ((T : E →L[ℝ] E).range : Set E)) := by
+  have h : IsLocallyFiniteMeasure (μHE[finrank ℝ (T : E →L[ℝ] E).range].restrict
+    ((T : E →L[ℝ] E).range : Set E)) := inferInstance
+  rwa [grassmannian.finrank_range T.property] at h
+
+end Euclidean.grassmannian

@@ -315,9 +315,9 @@ theorem not_hasTangentSpace_verticalLift (hu : u ≠ 0) (hw : w ≠ 0) (huw : �
     Submodule.isClosed_of_finiteDimensional _
   have hzero := congrArg (fun V ↦ weight V
     ((grassmannian.spanLine ℝ w hw : E →L[ℝ] E).range : Set E)ᶜ) hC
-  simp only [ENNReal.smul_def, weight_smul, weight_rectifiableVarifold_range, Opens.coe_top,
-    inter_univ, _root_.smul_apply, Measure.restrict_apply hS.measurableSet.compl,
-    compl_inter_self, measure_empty, smul_zero] at hzero
+  simp only [weight_smul_rectifiableVarifold_range, _root_.smul_apply,
+    Measure.restrict_apply hS.measurableSet.compl, compl_inter_self, measure_empty,
+    smul_zero] at hzero
   rw [verticalLift_def, weight_lineVarifold, Measure.map_apply (by fun_prop)
     hS.measurableSet.compl] at hzero
   refine (measure_mono_null (fun t (ht : t ∈ Ioi (0 : ℝ)) ↦ ?_) hzero).not_gt
@@ -326,9 +326,9 @@ theorem not_hasTangentSpace_verticalLift (hu : u ≠ 0) (hw : w ≠ 0) (huw : �
   simp only [zero_add, grassmannian.range_coe_spanLine, SetLike.mem_coe,
     Submodule.mem_span_singleton] at htw
   obtain ⟨c, hc⟩ := htw
-  have : t * ⟪u, u⟫_ℝ = 0 := by
-    rw [← real_inner_smul_left, ← hc, real_inner_smul_left, real_inner_comm, huw, mul_zero]
-  exact hu (inner_self_eq_zero.1 ((mul_eq_zero.1 this).resolve_left (ne_of_gt ht)))
+  -- Pairing `c w = t u` with `u` gives `0 = t ⟪u, u⟫`.
+  have := congrArg (⟪·, u⟫_ℝ) hc
+  simp [real_inner_smul_left, real_inner_comm u w ▸ huw, ht.ne', hu] at this
 
 end TangentSpace
 
