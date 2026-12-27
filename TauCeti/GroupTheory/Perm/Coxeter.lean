@@ -255,6 +255,8 @@ theorem permCoxeterSystem_wordProd_eq_prod_swap (m : ℕ) :
     (permCoxeterSystem (m + 1)).wordProd =
       fun ω => (ω.map fun i : Fin m => Equiv.swap i.castSucc i.succ).prod := by
   funext ω
+  -- Nat.sub reduces `m + 1 - 1` to `m`; the two Fin constructors reduce to
+  -- `castSucc` and `succ`, respectively.
   exact (prod_map_adjacent_swap (n := m + 1) ω).symm
 
 /-- The target colours of a word with a prepended crossing are obtained by

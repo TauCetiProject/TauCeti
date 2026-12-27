@@ -54,42 +54,13 @@ local notation "S" => {u // CoxeterSystem.IsMinimalCosetRep
   (permCoxeterSystem (n + m)) (blockParabolicSet n m) u}
 local notation "E" => shuffleConcatEquiv P ω hω hprod
 
-/-- In each shuffle coordinate, left multiplication by a diagonal element reads the colours
-at the inverse images of its strand positions. -/
-@[simp↓]
-theorem shuffleConcatEquiv_symm_diagonal_mul
-    (f : (Fin (n + m) → I) → k) (z : QuiverHeckeAlgebra P (n + m)) (u : S) :
-    (E).symm (diagonal f * z) u =
-      concatDiagonal P (fun i ↦ f (i ∘ u.val.symm)) * (E).symm z u := by
-  have hmove (v : S) :
-      diagonal f * ((ω v).map psi).prod =
-        ((ω v).map psi).prod * concat P n m (concatDiagonal P (fun i ↦ f (i ∘ v.val.symm))) := by
-    simp only [diagonal_mul_psi_prod, prod_map_adjacent_swap, hprod v v.prop,
-      concat_concatDiagonal, Equiv.Perm.inv_def]
-  have h : E (fun v ↦ concatDiagonal P (fun i ↦ f (i ∘ v.val.symm)) * (E).symm z v) =
-      diagonal f * z := by
-    conv_rhs => rw [← (E).apply_symm_apply z, shuffleConcatEquiv_apply, shuffleConcatMap_apply]
-    simp only [shuffleConcatEquiv_apply, shuffleConcatMap_apply, Finset.mul_sum]
-    exact Finset.sum_congr rfl fun v _ ↦ by rw [← mul_assoc, hmove, mul_assoc, map_mul]
-  rw [← h, LinearEquiv.symm_apply_apply]
-
-/-- Simultaneously cut each shuffle coordinate by the transported diagonal on the left and
-by the coefficient algebra element on the right. -/
-@[simp↓]
-theorem shuffleConcatEquiv_symm_diagonal_mul_mul_concat
-    (f : (Fin (n + m) → I) → k) (z : QuiverHeckeAlgebra P (n + m))
-    (c : QuiverHeckeAlgebra P n ⊗[k] QuiverHeckeAlgebra P m) (u : S) :
-    (E).symm (diagonal f * z * concat P n m c) u =
-      concatDiagonal P (fun i ↦ f (i ∘ u.val.symm)) * (E).symm z u * c := by
-  simp only [shuffleConcatEquiv_symm_mul_concat, shuffleConcatEquiv_symm_diagonal_mul]
-
 /-- A corner with diagonal left factor and concatenated right factor identifies with the product
 of the corresponding coefficient corners. The factors need not be idempotents. -/
 def diagonalCornerShuffleEquiv (f : (Fin (n + m) → I) → k)
     (c : QuiverHeckeAlgebra P n ⊗[k] QuiverHeckeAlgebra P m) :
     cornerSubmodule k (diagonal f) (concat P n m c) ≃ₗ[k]
-      ∀ u : S, cornerSubmodule k (concatDiagonal P (fun i ↦ f (i ∘ u.val.symm))) c := by
-  let F (u : S) := cornerSubmodule k (concatDiagonal P (fun i ↦ f (i ∘ u.val.symm))) c
+      ∀ u : S, cornerSubmodule k (splitDiagonal P (fun i ↦ f (i ∘ u.val.symm))) c := by
+  let F (u : S) := cornerSubmodule k (splitDiagonal P (fun i ↦ f (i ∘ u.val.symm))) c
   have h : cornerSubmodule k (diagonal f) (concat P n m c) =
       (Submodule.pi Set.univ F).comap (E).symm.toLinearMap := by
     ext z
@@ -119,7 +90,7 @@ theorem coe_diagonalCornerShuffleEquiv_apply (f : (Fin (n + m) → I) → k)
 @[simp]
 theorem coe_diagonalCornerShuffleEquiv_symm_apply (f : (Fin (n + m) → I) → k)
     (c : QuiverHeckeAlgebra P n ⊗[k] QuiverHeckeAlgebra P m)
-    (x : ∀ u : S, cornerSubmodule k (concatDiagonal P (fun i ↦ f (i ∘ u.val.symm))) c) :
+    (x : ∀ u : S, cornerSubmodule k (splitDiagonal P (fun i ↦ f (i ∘ u.val.symm))) c) :
     ((diagonalCornerShuffleEquiv ω hω hprod f c).symm x : QuiverHeckeAlgebra P (n + m)) =
       E (fun u ↦ x u) := by
   simp [diagonalCornerShuffleEquiv]
@@ -162,18 +133,19 @@ theorem concat_singletonShuffleColorIdempotent {n : ℕ} (r : Fin (n + 1)) (i : 
   · simp only [singletonShuffleColorIdempotent_castSucc, concat_tmul, map_one, mul_one]
     simp only [blockMap_blockMap, zero_add, Fin.val_castSucc]
 
-private theorem blockMap_singleColor_eq_diagonal {n : ℕ} (r : Fin n) (i : I) :
-    blockMap P r 1 n (by omega) (e fun _ ↦ i) =
-      diagonal (fun j ↦ if j r = i then 1 else 0) := by
-  rw [blockMap_e_eq_diagonal]
-  simp [funext_iff]
+/-- The last coefficient projector concatenates to the last-colour idempotent. -/
+theorem concat_singletonShuffleColorIdempotent_last {n : ℕ} (i : I) :
+    concat P n 1 (singletonShuffleColorIdempotent P (Fin.last n) i) =
+      lastColorIdempotent P n i :=
+  (concat_singletonShuffleColorIdempotent (Fin.last n) i).trans (lastColorIdempotent_def P n i).symm
 
-private theorem concatDiagonal_singleColor {n : ℕ} (r : Fin (n + 1)) (i : I) :
-    concatDiagonal P (n := n) (m := 1) (fun j ↦ if j r = i then 1 else 0) =
+/-- The split diagonal indicator at a single strand is its coefficient projector. -/
+theorem splitDiagonal_ite_eq_singletonShuffleColorIdempotent {n : ℕ} (r : Fin (n + 1)) (i : I) :
+    splitDiagonal P (n := n) (m := 1) (fun j ↦ if j r = i then 1 else 0) =
       singletonShuffleColorIdempotent P r i := by
   apply concat_injective
-  rw [concat_concatDiagonal, concat_singletonShuffleColorIdempotent,
-    blockMap_singleColor_eq_diagonal]
+  rw [concat_splitDiagonal, concat_singletonShuffleColorIdempotent,
+    blockMap_e_const_eq_diagonal]
 
 section Coordinates
 
@@ -192,28 +164,25 @@ local notation "p" => singletonShuffleColorIdempotent P
 /-- Left multiplication by a colour projector in shuffle coordinates reads the source
 strand that the shuffle sends to the indicated target strand. -/
 @[simp↓]
-theorem shuffleConcatEquiv_symm_blockMap_singleColor_mul
+theorem shuffleConcatEquiv_symm_blockMap_e_mul
     (r : Fin (n + 1)) (i : I) (z : QuiverHeckeAlgebra P (n + 1)) (u : S) :
     (E).symm (blockMap P r 1 (n + 1) (by omega) (e fun _ ↦ i) * z) u =
       p (u.val.symm r) i * (E).symm z u := by
-  rw [blockMap_singleColor_eq_diagonal, shuffleConcatEquiv_symm_diagonal_mul]
-  exact congrArg (· * (E).symm z u) (concatDiagonal_singleColor _ _)
+  rw [blockMap_e_const_eq_diagonal, shuffleConcatEquiv_symm_diagonal_mul]
+  exact congrArg (· * (E).symm z u) (splitDiagonal_ite_eq_singletonShuffleColorIdempotent _ _)
 
 /-- Left and right multiplication by last-colour projectors restrict each shuffle coordinate
 to its corresponding corner of `Rₙ ⊗ R₁`. -/
 @[simp↓]
-theorem shuffleConcatEquiv_symm_lastColor_mul_mul
+theorem shuffleConcatEquiv_symm_lastColorIdempotent_mul_mul_lastColorIdempotent
     (i j : I) (z : QuiverHeckeAlgebra P (n + 1)) (u : S) :
     (E).symm (lastColorIdempotent P n i * z *
       lastColorIdempotent P n j) u =
       p (u.val.symm (Fin.last n)) i * (E).symm z u * p (Fin.last n) j := by
-  have hr : lastColorIdempotent P n j =
-      concat P n 1 (p (Fin.last n) j) :=
-    (lastColorIdempotent_def P n j).trans
-      (concat_singletonShuffleColorIdempotent (Fin.last n) j).symm
-  rw [hr, shuffleConcatEquiv_symm_mul_concat, lastColorIdempotent_def]
+  rw [← concat_singletonShuffleColorIdempotent_last (P := P) j,
+    shuffleConcatEquiv_symm_mul_concat, lastColorIdempotent_def]
   exact congrArg (· * p (Fin.last n) j)
-    (shuffleConcatEquiv_symm_blockMap_singleColor_mul ω hω hprod (Fin.last n) i z u)
+    (shuffleConcatEquiv_symm_blockMap_e_mul ω hω hprod (Fin.last n) i z u)
 
 /-- The two-sided last-colour corner is the product of the coefficient corners over the
 shuffles. In the coordinate at `u`, the left projector tests the colour at `u⁻¹(n)`,
@@ -223,16 +192,13 @@ def lastColorCornerShuffleEquiv (i j : I) :
       (lastColorIdempotent P n j) ≃ₗ[k]
         (∀ u : S, cornerSubmodule k (p (u.val.symm (Fin.last n)) i) (p (Fin.last n) j)) := by
   let f : (Fin (n + 1) → I) → k := fun l ↦ if l (Fin.last n) = i then 1 else 0
-  have hl : lastColorIdempotent P n i = diagonal f :=
-    (lastColorIdempotent_def P n i).trans (blockMap_singleColor_eq_diagonal (Fin.last n) i)
-  have hr : lastColorIdempotent P n j = concat P n 1 (p (Fin.last n) j) :=
-    (lastColorIdempotent_def P n j).trans
-      (concat_singletonShuffleColorIdempotent (Fin.last n) j).symm
-  exact (LinearEquiv.ofEq _ _ (congrArg₂ (cornerSubmodule k) hl hr)).trans
+  exact (LinearEquiv.ofEq _ _ (congrArg₂ (cornerSubmodule k)
+    (lastColorIdempotent_eq_diagonal P n i)
+    (concat_singletonShuffleColorIdempotent_last (P := P) j).symm)).trans
     ((diagonalCornerShuffleEquiv ω hω hprod f (p (Fin.last n) j)).trans
       (LinearEquiv.piCongrRight fun u ↦ LinearEquiv.ofEq _ _
         (congrArg (fun a ↦ cornerSubmodule k a (p (Fin.last n) j))
-          (concatDiagonal_singleColor (u.val.symm (Fin.last n)) i))))
+          (splitDiagonal_ite_eq_singletonShuffleColorIdempotent (u.val.symm (Fin.last n)) i))))
 
 @[simp]
 theorem coe_lastColorCornerShuffleEquiv_apply (i j : I)
@@ -242,8 +208,7 @@ theorem coe_lastColorCornerShuffleEquiv_apply (i j : I)
       QuiverHeckeAlgebra P n ⊗[k] QuiverHeckeAlgebra P 1) = (E).symm z u := by
   simp only [lastColorCornerShuffleEquiv, LinearEquiv.trans_apply, LinearEquiv.piCongrRight_apply,
     LinearEquiv.coe_ofEq_apply]
-  rw [coe_diagonalCornerShuffleEquiv_apply]
-  rfl
+  rw [coe_diagonalCornerShuffleEquiv_apply, LinearEquiv.coe_ofEq_apply]
 
 @[simp]
 theorem coe_lastColorCornerShuffleEquiv_symm_apply (i j : I)
@@ -253,28 +218,22 @@ theorem coe_lastColorCornerShuffleEquiv_symm_apply (i j : I)
   simp only [lastColorCornerShuffleEquiv, LinearEquiv.trans_symm, LinearEquiv.trans_apply,
     LinearEquiv.ofEq_symm, LinearEquiv.coe_ofEq_apply]
   rw [coe_diagonalCornerShuffleEquiv_symm_apply]
-  rfl
+  simp only [LinearEquiv.piCongrRight_symm, LinearEquiv.piCongrRight_apply,
+    LinearEquiv.ofEq_symm, LinearEquiv.coe_ofEq_apply]
 
 private theorem lastColorCorner_eq_zero {i j : I} (hij : i ≠ j)
     (u : S) (hu : u.val (Fin.last n) = Fin.last n)
     (x : cornerSubmodule k (p (u.val.symm (Fin.last n)) i) (p (Fin.last n) j)) : x = 0 := by
-  apply Subtype.ext
+  rw [← Submodule.coe_eq_zero]
   have hfix : u.val.symm (Fin.last n) = Fin.last n := u.val.symm_apply_eq.mpr hu.symm
-  let a := x.val
-  change a = 0
-  have hx : a ∈ cornerSubmodule k (p (u.val.symm (Fin.last n)) i) (p (Fin.last n) j) := x.prop
-  rw [cornerSubmodule_def, LinearMap.mem_range] at hx
+  have hx := x.prop
+  simp only [cornerSubmodule_def, LinearMap.mem_range] at hx
   obtain ⟨y, hy⟩ := hx
   rw [← hy, LinearMap.mulLeftRight_apply, hfix]
-  clear hy
-  induction y using TensorProduct.inductionOn with
-  | tmul x y =>
-    simp only [singletonShuffleColorIdempotent_last, Algebra.TensorProduct.tmul_mul_tmul,
-      one_mul, mul_one]
-    rw [show e (fun _ : Fin 1 ↦ i) * y = y * e (fun _ : Fin 1 ↦ i) from
-      (commute_oneStrand _ _).eq, mul_assoc, e_mul_e, ite_eq_right (fun h ↦ hij (congrFun h 0)),
-      mul_zero, TensorProduct.tmul_zero]
-  | add x y hx hy => rw [mul_add, add_mul, hx, hy, add_zero]
+  apply concat_injective (P := P) n 1
+  simp only [map_zero, map_mul, concat_singletonShuffleColorIdempotent_last]
+  rw [(commute_lastColorIdempotent_of_mem_range_concat i (AlgHom.mem_range_self _ y)).eq,
+    mul_assoc, lastColorIdempotent_mul_lastColorIdempotent, ite_eq_right hij, mul_zero]
 
 /-- For distinct last colours, every shuffle fixing the last strand has zero coordinate
 in the corner. In particular the identity shuffle contributes only for equal colours. -/
@@ -329,7 +288,8 @@ theorem coe_lastColorCornerShuffleEquivOfNe_symm_apply {i j : I} (hij : i ≠ j)
   funext u
   rw [LinearEquiv.piEquivPiSubtypeProd_symm_apply]
   split_ifs with hu
-  · rfl
+  · -- The first component of `LinearEquiv.prodUnique.symm f` is definitionally `f`.
+    rfl
   · exact congrArg Subtype.val (lastColorCorner_eq_zero hij u (not_ne_iff.mp hu) _)
 
 end Coordinates

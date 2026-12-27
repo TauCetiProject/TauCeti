@@ -196,9 +196,15 @@ theorem blockMap_e (i : Fin n → I) :
 /-- A placed sequence idempotent is the diagonal indicator of that sequence on the block. -/
 theorem blockMap_e_eq_diagonal (i : Fin n → I) :
     blockMap P a n m h (e i) =
-      diagonal (fun j ↦ if (fun r : Fin n ↦ j ⟨a + r, by omega⟩) = i then 1 else 0) := by
-  rw [blockMap_e, diagonal_def, Finset.sum_filter]
-  simp only [ite_smul, one_smul, zero_smul]
+      diagonal (fun j ↦ if (fun r : Fin n ↦ j ⟨a + r, by omega⟩) = i then 1 else 0) :=
+  lift_e blockRelations i
+
+/-- A placed one-strand idempotent selects the colour at its strand. -/
+theorem blockMap_e_const_eq_diagonal {N : ℕ} (r : Fin N) (i : I) :
+    blockMap P r 1 N (Nat.succ_le_iff.mpr r.isLt) (e fun _ ↦ i) =
+      diagonal (fun j ↦ if j r = i then 1 else 0) := by
+  rw [blockMap_e_eq_diagonal]
+  simp [funext_iff]
 
 /-- A block map shifts dot indices by the initial position of the block. -/
 @[simp]
@@ -303,6 +309,11 @@ def lastColorIdempotent (P : Parameters A k) (n : ℕ) (i : I) :
 /-- The last-colour idempotent is the placement of a one-strand idempotent on the final strand. -/
 theorem lastColorIdempotent_def (P : Parameters A k) (n : ℕ) (i : I) :
     lastColorIdempotent P n i = blockMap P n 1 (n + 1) (by omega) (e fun _ ↦ i) := (rfl)
+
+/-- The last-colour idempotent is the diagonal indicator of the final strand's colour. -/
+theorem lastColorIdempotent_eq_diagonal (P : Parameters A k) (n : ℕ) (i : I) :
+    lastColorIdempotent P n i = diagonal (fun j ↦ if j (Fin.last n) = i then 1 else 0) :=
+  (lastColorIdempotent_def P n i).trans (blockMap_e_const_eq_diagonal (Fin.last n) i)
 
 omit [Fintype I] [DecidableEq I] in
 private theorem lastBlock_eq_const_iff {n : ℕ} (s : Fin (n + 1) → I) (i : I) :
@@ -469,15 +480,19 @@ theorem concat_e_comp_castAdd_tmul_e_comp_natAdd {n m : ℕ} (f : Fin (n + m) �
 
 /-- Lift a diagonal element to the tensor product by splitting its sequence idempotents
 at the block boundary. -/
-def concatDiagonal (P : Parameters A k) {n m : ℕ} (f : (Fin (n + m) → I) → k) :
+def splitDiagonal (P : Parameters A k) {n m : ℕ} (f : (Fin (n + m) → I) → k) :
     QuiverHeckeAlgebra P n ⊗[k] QuiverHeckeAlgebra P m :=
   ∑ i, f i • (e (i ∘ Fin.castAdd m) ⊗ₜ[k] e (i ∘ Fin.natAdd n))
 
+/-- Each summand of the split diagonal uses the idempotents of the two blocks of its sequence. -/
+theorem splitDiagonal_def {n m : ℕ} (f : (Fin (n + m) → I) → k) :
+    splitDiagonal P f = ∑ i, f i • (e (i ∘ Fin.castAdd m) ⊗ₜ[k] e (i ∘ Fin.natAdd n)) := (rfl)
+
 /-- Concatenation sends the split diagonal to the diagonal in the full algebra. -/
 @[simp]
-theorem concat_concatDiagonal {n m : ℕ} (f : (Fin (n + m) → I) → k) :
-    concat P n m (concatDiagonal P f) = diagonal f := by
-  simp only [concatDiagonal, map_sum, map_smul, concat_e_comp_castAdd_tmul_e_comp_natAdd,
+theorem concat_splitDiagonal {n m : ℕ} (f : (Fin (n + m) → I) → k) :
+    concat P n m (splitDiagonal P f) = diagonal f := by
+  simp only [splitDiagonal, map_sum, map_smul, concat_e_comp_castAdd_tmul_e_comp_natAdd,
     diagonal_def]
 
 open _root_.MvPolynomial in

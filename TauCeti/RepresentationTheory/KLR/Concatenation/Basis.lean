@@ -144,6 +144,49 @@ theorem shuffleConcatEquiv_symm_mul_concat
   rw [LinearEquiv.symm_apply_eq, shuffleConcatEquiv_apply, shuffleConcatMap_mul_concat,
     ← shuffleConcatEquiv_apply ω hω hprod, LinearEquiv.apply_symm_apply]
 
+section DiagonalCoordinates
+
+variable (ω : Equiv.Perm (Fin (n + m)) → List (Fin (n + m - 1)))
+  (hω : ∀ u, (permCoxeterSystem (n + m)).IsMinimalCosetRep (blockParabolicSet n m) u →
+    (permCoxeterSystem (n + m)).IsReduced (ω u))
+  (hprod : ∀ u, (permCoxeterSystem (n + m)).IsMinimalCosetRep (blockParabolicSet n m) u →
+    (permCoxeterSystem (n + m)).wordProd (ω u) = u)
+
+local notation "S" => {u // CoxeterSystem.IsMinimalCosetRep
+  (permCoxeterSystem (n + m)) (blockParabolicSet n m) u}
+local notation "E" => shuffleConcatEquiv P ω hω hprod
+
+/-- In each shuffle coordinate, left multiplication by a diagonal element reads the colours
+at the inverse images of its strand positions. -/
+@[simp↓]
+theorem shuffleConcatEquiv_symm_diagonal_mul
+    (f : (Fin (n + m) → I) → k) (z : QuiverHeckeAlgebra P (n + m)) (u : S) :
+    (E).symm (diagonal f * z) u =
+      splitDiagonal P (fun i ↦ f (i ∘ u.val.symm)) * (E).symm z u := by
+  have hmove (v : S) :
+      diagonal f * ((ω v).map psi).prod =
+        ((ω v).map psi).prod * concat P n m (splitDiagonal P (fun i ↦ f (i ∘ v.val.symm))) := by
+    simp only [diagonal_mul_psi_prod, prod_map_adjacent_swap, hprod v v.prop,
+      concat_splitDiagonal, Equiv.Perm.inv_def]
+  have h : E (fun v ↦ splitDiagonal P (fun i ↦ f (i ∘ v.val.symm)) * (E).symm z v) =
+      diagonal f * z := by
+    conv_rhs => rw [← (E).apply_symm_apply z, shuffleConcatEquiv_apply, shuffleConcatMap_apply]
+    simp only [shuffleConcatEquiv_apply, shuffleConcatMap_apply, Finset.mul_sum]
+    exact Finset.sum_congr rfl fun v _ ↦ by rw [← mul_assoc, hmove, mul_assoc, map_mul]
+  rw [← h, LinearEquiv.symm_apply_apply]
+
+/-- Simultaneously cut each shuffle coordinate by the transported diagonal on the left and
+by the coefficient algebra element on the right. -/
+@[simp↓]
+theorem shuffleConcatEquiv_symm_diagonal_mul_mul_concat
+    (f : (Fin (n + m) → I) → k) (z : QuiverHeckeAlgebra P (n + m))
+    (c : QuiverHeckeAlgebra P n ⊗[k] QuiverHeckeAlgebra P m) (u : S) :
+    (E).symm (diagonal f * z * concat P n m c) u =
+      splitDiagonal P (fun i ↦ f (i ∘ u.val.symm)) * (E).symm z u * c := by
+  simp only [shuffleConcatEquiv_symm_mul_concat, shuffleConcatEquiv_symm_diagonal_mul]
+
+end DiagonalCoordinates
+
 /-- The coordinates of `ψ_(ω u) ι(x)` over the shuffle crossings are `x` at `u` and zero
 elsewhere. It is a high-priority `simp↓` lemma so that it fires before the more general
 `shuffleConcatEquiv_symm_mul_concat` and before `concat_tmul` rewrites `ι(x)` for a pure tensor
@@ -188,6 +231,16 @@ theorem concat_injective (P : Parameters A k) (n m : ℕ) : Function.Injective (
     simpa only [ω, CoxeterSystem.reducedWord_one, List.map_nil, List.prod_nil, one_mul] using
       shuffleConcatEquiv_symm_psi_mul_concat (P := P) ω hω hprod ⟨1, hone⟩ x
   exact Pi.single_injective (Subtype.mk 1 hone) ((h s).symm.trans ((congrArg _ hst).trans (h t)))
+
+/-- The constant-one function gives the unit of the coefficient algebra. -/
+@[simp]
+theorem splitDiagonal_one : splitDiagonal P (n := n) (m := m) 1 = 1 :=
+  concat_injective P n m (by rw [concat_splitDiagonal, diagonal_one, map_one])
+
+/-- Multiplication of split diagonals corresponds to pointwise multiplication. -/
+theorem splitDiagonal_mul_splitDiagonal (f g : (Fin (n + m) → I) → k) :
+    splitDiagonal P f * splitDiagonal P g = splitDiagonal P (f * g) :=
+  concat_injective P n m (by simp only [map_mul, concat_splitDiagonal, diagonal_mul_diagonal])
 
 open scoped Classical in
 /-- **Unique expansion over the shuffle crossings.** For any choice of reduced expressions `ω u`
