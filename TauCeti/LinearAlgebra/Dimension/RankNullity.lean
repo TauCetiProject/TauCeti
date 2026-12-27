@@ -30,8 +30,6 @@ generated.
   has one more dimension than its target has as kernel the line through any nonzero kernel vector.
 * `LinearMap.finrank_range_add_finrank_ker_of_finite_ker`: `dim (range f) + dim (ker f) = dim M`
   when `ker f` and the codomain of `f` are finitely generated.
-* `LinearMap.finrank_add_finrank_ker_of_surjective`: `dim N + dim (ker f) = dim M` for a surjection
-  `f : M → N` with `M` finitely generated.
 -/
 
 public section
@@ -82,14 +80,6 @@ theorem finrank_range_add_finrank_ker_of_finite_ker {K : Type*} {M : Type v} {N 
     Cardinal.toNat_lift, Cardinal.toNat_lift, Cardinal.toNat_lift] at h
   simp only [Module.finrank]
   exact h
-
-/-- **Rank–nullity for a surjection.** The dimension of the kernel of a surjective linear map
-`f : M → N` is `dim M - dim N`, stated without subtraction. -/
-theorem finrank_add_finrank_ker_of_surjective {K : Type*} {M : Type v} {N : Type*} [Ring K]
-    [HasRankNullity.{v} K] [StrongRankCondition K] [AddCommGroup M] [Module K M] [AddCommGroup N]
-    [Module K N] [Module.Finite K M] {f : M →ₗ[K] N} (hf : Function.Surjective f) :
-    Module.finrank K N + Module.finrank K (ker f) = Module.finrank K M := by
-  rw [← f.finrank_range_add_finrank_ker, range_eq_top.2 hf, finrank_top]
 
 /-- **Cutting a submodule by a hyperplane.** A linear form `φ` that does not vanish at some vector
 of a finite submodule `p` maps `p` onto the scalars, so the hyperplane `ker φ` cuts `p` down by one

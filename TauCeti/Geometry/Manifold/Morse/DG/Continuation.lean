@@ -315,9 +315,9 @@ whose trajectories are evaluated through `θ`. When `T` is given by fundamental 
 continuation spaces, it models for `φ` the identity of `M` the comparison of the DG Morse complexes
 of two choices of Morse data on `M`, and for a general smooth `φ` transverse to the stable
 manifolds of `X₁` the chain-level direct map `φ_*` of Barraud, Damian, Humilière and Oancea. Along
-a smooth Morse–Smale `φ`, the identity included, with coefficients in a ring whose only unit is
-`1`, representing `S₀` and `S₁`, and levels dense between the critical values, such systems exist by
-`IsMorseSmaleMap.exists_continuationChainSystem_isRepresenting`. -/
+a Morse–Smale `φ` of class `C¹`, the identity included, with coefficients in a ring whose only unit
+is `1`, representing `S₀` and `S₁`, and levels dense between the critical values, such systems
+exist by `IsMorseSmaleMap.exists_continuationChainSystem_isRepresenting`. -/
 def dgMorseComplexContinuationHom
     (T : ContinuationChainSystem
       (fun (x y : criticalPoints 𝓘(ℝ, E) f₀) (z : criticalPoints 𝓘(ℝ, E') f₁) ↦

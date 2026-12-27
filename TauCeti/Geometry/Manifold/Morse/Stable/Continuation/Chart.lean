@@ -7,12 +7,10 @@ module
 
 public import TauCeti.Geometry.Manifold.Morse.Stable.Continuation.Face
 public import TauCeti.Geometry.Manifold.Morse.Stable.Continuation.Manifold
-import TauCeti.Geometry.Manifold.Instances.EuclideanProd
-import TauCeti.Geometry.Manifold.Instances.Sigma
 import TauCeti.Geometry.Manifold.Morse.Stable.Broken.Boundary.Basic
 
 /-!
-# Charts on the configurations broken exactly once
+# The configurations broken exactly once
 
 Let `f₀` and `f₁` be Morse functions with Morse–Smale pseudo-gradients `X₀` and `X₁`, and let
 `φ : M → M'` be continuous. The continuation space `N(x, r)` along `φ` from a critical point `x` of
@@ -23,7 +21,7 @@ of the faces at the source and at the target. The existence theorem for represen
 chain systems of fundamental classes
 (`TauCeti.ContinuationChainSystem.exists_isRepresenting_of_subsingleton_units`), whose
 push-forwards are the continuation maps of DG Morse complexes, asks for the whole boundary to be a
-manifold of dimension `ind x - ind r - 1`. This file supplies the charts away from the corners.
+manifold of dimension `ind x - ind r - 1`. This file describes the boundary away from the corners.
 
 Along a Morse–Smale map `φ`, in every dimension, the interiors of the faces
 (`TauCeti.IsAdaptedPseudoGradient.morseContinuationSpaceFaceInterior`), the composites at the
@@ -35,12 +33,11 @@ an unbroken configuration and an unbroken trajectory:
 * form the disjoint union of the products `L₀(x, z)° × N(z, r)°` over the critical points `z` of
   `f₀` and `N(x, w)° × L₁(w, r)°` over the critical points `w` of `f₁`, where `°` marks the
   unbroken part (`IsMorseSmale.exists_homeomorph_sum_sigma_morseContinuationSpaceFaceInterior`),
-  since the interior of each face misses every other face;
-* hence form a topological manifold of dimension `ind x - ind r - 1`
-  (`IsMorseSmale.nonempty_chartedSpace_morseContinuationSpaceFaceInterior`).
+  since the interior of each face misses every other face.
 
 The whole boundary, including the corners, the configurations broken more than once, is charted
-along a Morse–Smale map in `TauCeti.Geometry.Manifold.Morse.Stable.Continuation.Corner`.
+as a manifold of dimension `ind x - ind r - 1` along a Morse–Smale map of class `C¹` in
+`TauCeti.Geometry.Manifold.Morse.Stable.Continuation.Corner`.
 
 ## Main results
 
@@ -50,8 +47,6 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient.IsMorseSmale`:
   the boundary.
 * `exists_homeomorph_sum_sigma_morseContinuationSpaceFaceInterior`: they form a disjoint union of
   products of unbroken spaces.
-* `nonempty_chartedSpace_morseContinuationSpaceFaceInterior`: along a Morse–Smale map of class `C¹`
-  they form a manifold of dimension `ind x - ind r - 1`.
 
 ## References
 
@@ -196,107 +191,6 @@ theorem exists_homeomorph_sum_sigma_morseContinuationSpaceFaceInterior [Countabl
   obtain ⟨F, hF, hrange, hl, hr⟩ :=
     exists_isOpenEmbedding_sum_sigma hc₀ hc₁ h₀ h₁ hf₀ hdense₀ hdense₁ x r
   exact ⟨hF.isEmbedding.toHomeomorph.trans (Homeomorph.setCongr hrange), hl, hr⟩
-
-/-! ### Charts on the configurations broken exactly once -/
-
-section Charts
-
-variable (hφ : IsMorseSmaleMap hX₀ hX₁ φ) (hφ' : ContMDiff 𝓘(ℝ, E) 𝓘(ℝ, E') 1 φ)
-
-include h₀ hf₀ hc₀ hdense₀ hφ hφ' in
-/-- The product of the unbroken trajectories of `X₀` from `x` to `z` and the unbroken
-configurations from `z` to `r` is a manifold of dimension `ind x - ind r - 1`. When it is empty
-every dimension serves. -/
-private theorem nonempty_chartedSpace_compl_prod_compl_source [Countable ι]
-    {x z : criticalPoints 𝓘(ℝ, E) f₀} {r : criticalPoints 𝓘(ℝ, E') f₁} {d : ℕ}
-    (hd : manifoldMorseIndex 𝓘(ℝ, E') f₁ r < manifoldMorseIndex 𝓘(ℝ, E) f₀ x →
-      d + manifoldMorseIndex 𝓘(ℝ, E') f₁ r + 1 = manifoldMorseIndex 𝓘(ℝ, E) f₀ x) :
-    Nonempty (ChartedSpace (EuclideanSpace ℝ (Fin d))
-      (↥(hX₀.morseBrokenTrajectorySpaceBoundary c₀ x z)ᶜ ×
-        ↥(hX₀.morseContinuationSpaceBoundary φ hX₁ hf₁ c₀ c₁ z r)ᶜ)) := by
-  rcases isEmpty_or_nonempty (↥(hX₀.morseBrokenTrajectorySpaceBoundary c₀ x z)ᶜ ×
-      ↥(hX₀.morseContinuationSpaceBoundary φ hX₁ hf₁ c₀ c₁ z r)ᶜ) with hP | ⟨a, e⟩
-  · exact ⟨ChartedSpace.empty _ _⟩
-  -- Both factors are nonempty, so `ind r ≤ ind z < ind x`.
-  have hxz := h₀.manifoldMorseIndex_lt_of_mem_morseBrokenTrajectorySpace hf₀ a.val.property
-  have hzr := hφ.manifoldMorseIndex_le hf₀
-    ⟨_, mem_unstableSet_inter_preimage_stableSet_of_notMem_morseContinuationSpaceBoundary
-      e.property⟩
-  have hd' := hd (by omega)
-  set d₁ := manifoldMorseIndex 𝓘(ℝ, E) f₀ x - manifoldMorseIndex 𝓘(ℝ, E) f₀ z - 1
-  set d₂ := manifoldMorseIndex 𝓘(ℝ, E) f₀ z - manifoldMorseIndex 𝓘(ℝ, E') f₁ r
-  obtain ⟨C₁⟩ := h₀.nonempty_chartedSpace_compl_morseBrokenTrajectorySpaceBoundary hf₀ hc₀ hdense₀
-    (x := x) (y := z) (d := d₁) fun _ ↦ by omega
-  obtain ⟨C₂⟩ := hφ.nonempty_chartedSpace_compl_morseContinuationSpaceBoundary hf₀ hφ' hf₁ c₀ c₁
-    (p := z) (r := r) (d := d₂) fun _ ↦ by omega
-  -- The product is charted on `ℝ^(d₁ + d₂)`, and `d₁ + d₂ = d`.
-  let := C₁
-  let := C₂
-  exact nonempty_chartedSpace_prod (n := d₁) (m := d₂) (by omega)
-
-include h₁ hf₀ hc₁ hdense₁ hφ hφ' in
-/-- The product of the unbroken configurations from `x` to `w` and the unbroken trajectories of
-`X₁` from `w` to `r` is a manifold of dimension `ind x - ind r - 1`. When it is empty every
-dimension serves. -/
-private theorem nonempty_chartedSpace_compl_prod_compl_target [Countable ι]
-    {x : criticalPoints 𝓘(ℝ, E) f₀} {w r : criticalPoints 𝓘(ℝ, E') f₁} {d : ℕ}
-    (hd : manifoldMorseIndex 𝓘(ℝ, E') f₁ r < manifoldMorseIndex 𝓘(ℝ, E) f₀ x →
-      d + manifoldMorseIndex 𝓘(ℝ, E') f₁ r + 1 = manifoldMorseIndex 𝓘(ℝ, E) f₀ x) :
-    Nonempty (ChartedSpace (EuclideanSpace ℝ (Fin d))
-      (↥(hX₀.morseContinuationSpaceBoundary φ hX₁ hf₁ c₀ c₁ x w)ᶜ ×
-        ↥(hX₁.morseBrokenTrajectorySpaceBoundary c₁ w r)ᶜ)) := by
-  rcases isEmpty_or_nonempty (↥(hX₀.morseContinuationSpaceBoundary φ hX₁ hf₁ c₀ c₁ x w)ᶜ ×
-      ↥(hX₁.morseBrokenTrajectorySpaceBoundary c₁ w r)ᶜ) with hP | ⟨e, b⟩
-  · exact ⟨ChartedSpace.empty _ _⟩
-  -- Both factors are nonempty, so `ind r < ind w ≤ ind x`.
-  have hxw := hφ.manifoldMorseIndex_le hf₀
-    ⟨_, mem_unstableSet_inter_preimage_stableSet_of_notMem_morseContinuationSpaceBoundary
-      e.property⟩
-  have hwr := h₁.manifoldMorseIndex_lt_of_mem_morseBrokenTrajectorySpace hf₁ b.val.property
-  have hd' := hd (by omega)
-  set d₁ := manifoldMorseIndex 𝓘(ℝ, E) f₀ x - manifoldMorseIndex 𝓘(ℝ, E') f₁ w
-  set d₂ := manifoldMorseIndex 𝓘(ℝ, E') f₁ w - manifoldMorseIndex 𝓘(ℝ, E') f₁ r - 1
-  obtain ⟨C₁⟩ := hφ.nonempty_chartedSpace_compl_morseContinuationSpaceBoundary hf₀ hφ' hf₁ c₀ c₁
-    (p := x) (r := w) (d := d₁) fun _ ↦ by omega
-  obtain ⟨C₂⟩ := h₁.nonempty_chartedSpace_compl_morseBrokenTrajectorySpaceBoundary hf₁ hc₁ hdense₁
-    (x := w) (y := r) (d := d₂) fun _ ↦ by omega
-  -- The product is charted on `ℝ^(d₁ + d₂)`, and `d₁ + d₂ = d`.
-  let := C₁
-  let := C₂
-  exact nonempty_chartedSpace_prod (n := d₁) (m := d₂) (by omega)
-
-include h₀ h₁ hf₀ hc₀ hc₁ hdense₀ hdense₁ hφ hφ' in
-/-- **The configurations broken exactly once form a manifold of dimension `ind x - ind r - 1`.**
-Let `φ` be a Morse–Smale map of class `C¹` for Morse–Smale pseudo-gradients `X₀` and `X₁` of Morse
-functions, and record configurations on countably many levels, dense between the critical values
-and none of which is a critical value. Then the interiors of the faces of the boundary of the
-continuation space `N(x, r)` along `φ` form a topological manifold modelled on `ℝᵈ`,
-`d + ind r + 1 = ind x`. It is the disjoint union of the products of the unbroken trajectories and
-the unbroken configurations, of dimensions `ind x - ind z - 1` and `ind z - ind r` at the source
-and `ind x - ind w` and `ind w - ind r - 1` at the target. When `ind x ≤ ind r` it is empty, and
-every `d` serves. -/
-theorem nonempty_chartedSpace_morseContinuationSpaceFaceInterior [Countable ι]
-    {x : criticalPoints 𝓘(ℝ, E) f₀} {r : criticalPoints 𝓘(ℝ, E') f₁} {d : ℕ}
-    (hd : manifoldMorseIndex 𝓘(ℝ, E') f₁ r < manifoldMorseIndex 𝓘(ℝ, E) f₀ x →
-      d + manifoldMorseIndex 𝓘(ℝ, E') f₁ r + 1 = manifoldMorseIndex 𝓘(ℝ, E) f₀ x) :
-    Nonempty (ChartedSpace (EuclideanSpace ℝ (Fin d))
-      (hX₀.morseContinuationSpaceFaceInterior φ hX₁ hf₁ c₀ c₁ hc₀ hc₁ x r)) := by
-  obtain ⟨Φ, -⟩ :=
-    exists_homeomorph_sum_sigma_morseContinuationSpaceFaceInterior hc₀ hc₁ h₀ h₁ hf₀ hdense₀
-      hdense₁ x r
-  -- Chart each summand on `ℝ^d`; these instances give the disjoint union its charts, which `Φ`
-  -- transports to the configurations broken exactly once.
-  let : ∀ z : criticalPoints 𝓘(ℝ, E) f₀, ChartedSpace (EuclideanSpace ℝ (Fin d))
-      (↥(hX₀.morseBrokenTrajectorySpaceBoundary c₀ x z)ᶜ ×
-        ↥(hX₀.morseContinuationSpaceBoundary φ hX₁ hf₁ c₀ c₁ z r)ᶜ) := fun z ↦
-    (nonempty_chartedSpace_compl_prod_compl_source hc₀ h₀ hf₀ hdense₀ hφ hφ' hd).some
-  let : ∀ w : criticalPoints 𝓘(ℝ, E') f₁, ChartedSpace (EuclideanSpace ℝ (Fin d))
-      (↥(hX₀.morseContinuationSpaceBoundary φ hX₁ hf₁ c₀ c₁ x w)ᶜ ×
-        ↥(hX₁.morseBrokenTrajectorySpaceBoundary c₁ w r)ᶜ) := fun w ↦
-    (nonempty_chartedSpace_compl_prod_compl_target hc₁ h₁ hf₀ hdense₁ hφ hφ' hd).some
-  exact ⟨Φ.chartedSpace⟩
-
-end Charts
 
 end IsMorseSmale
 

@@ -258,16 +258,10 @@ private theorem exists_isCompact [FiniteDimensional ℝ F] (h : IsCornerChartAt 
     (hU : U ∈ 𝓝 w) : ∃ K ∈ 𝓝 w, IsCompact K ∧ K ⊆ U := by
   have : ProperSpace F := FiniteDimensional.proper_real F
   have hlc : IsLocallyClosed (cornerBall ι F δ) := by
-    have : cornerBall ι F δ = {s | ∀ i, 0 ≤ s.1 i} ∩ {s | (∀ i, s.1 i < δ) ∧ dist s.2 0 < δ} := by
-      ext s
-      simp only [mem_cornerBall, forall_and, mem_inter_iff, mem_ofPred_eq, and_assoc]
-    rw [this]
-    refine IsClosed.isLocallyClosed ?_ |>.inter (IsOpen.isLocallyClosed ?_)
-    · simp only [ofPred_forall]
-      exact isClosed_iInter fun i ↦ isClosed_le continuous_const (by fun_prop)
-    · simp only [ofPred_and, ofPred_forall]
-      exact (isOpen_iInter_of_finite fun i ↦ isOpen_lt (by fun_prop) continuous_const).inter
-        (isOpen_lt (by fun_prop) continuous_const)
+    rw [← (setOf_forall_nonneg_fst_inter_ball_zero_eq_pi_prod_ball δ).trans (cornerBall_def δ).symm]
+    refine IsClosed.isLocallyClosed ?_ |>.inter Metric.isOpen_ball.isLocallyClosed
+    simp only [ofPred_forall]
+    exact isClosed_iInter fun i ↦ isClosed_le continuous_const (by fun_prop)
   have := hlc.locallyCompactSpace
   have := χ.isOpenEmbedding.locallyCompactSpace
   obtain ⟨K, hK, hKU, hKc⟩ := local_compact_nhds (x := (⟨w, h.mem⟩ : O))
@@ -289,12 +283,8 @@ private theorem exists_isCoordinates [FiniteDimensional ℝ F] (h : IsCornerChar
     Subtype.val_injective.extend_apply _ _ s
   -- The corner ball is a neighbourhood of `0` in the closed orthant.
   have hball : cornerBall ι F δ ∈ 𝓝[{s : (ι → ℝ) × F | ∀ i, 0 ≤ s.1 i}] 0 := by
-    filter_upwards [self_mem_nhdsWithin, nhdsWithin_le_nhds (Metric.ball_mem_nhds _ h.radius_pos)]
-      with s hs hsδ
-    rw [Metric.mem_ball, Prod.dist_eq, max_lt_iff] at hsδ
-    refine mem_cornerBall.2 ⟨fun i ↦ ⟨hs i, ?_⟩, hsδ.2⟩
-    refine (le_abs_self _).trans_lt ((dist_le_pi_dist s.1 0 i).trans_lt hsδ.1 |> fun h ↦ ?_)
-    simpa using h
+    rw [← (setOf_forall_nonneg_fst_inter_ball_zero_eq_pi_prod_ball δ).trans (cornerBall_def δ).symm]
+    exact inter_mem_nhdsWithin _ (Metric.ball_mem_nhds _ h.radius_pos)
   refine ⟨extend Subtype.val (fun w' : O ↦ (χ w').val) 0,
     extend Subtype.val (fun s ↦ (χ.symm s).val) fun _ ↦ w,
     ⟨h.isOpen.mem_nhds h.mem, fun _ ↦ h.exists_isCompact, ?_, fun v hv v' hv' heq ↦ ?_,

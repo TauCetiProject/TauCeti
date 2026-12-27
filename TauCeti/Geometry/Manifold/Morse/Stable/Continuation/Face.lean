@@ -84,9 +84,9 @@ faces at every critical point. Its associativity hypotheses and `hκB`, `hκ'B` 
 composition maps. The remaining hypotheses, that emptiness, the charts and collars of the
 boundaries and the local generators, need `φ` to be smooth with its restriction to each unstable
 manifold of `X₀` transverse to the stable manifolds of `X₁`, and are not proved here. The
-configurations broken exactly once are charted in
-`TauCeti.Geometry.Manifold.Morse.Stable.Continuation.Chart`, and the whole boundaries, with their
-collars, in `TauCeti.Geometry.Manifold.Morse.Stable.Continuation.Corner`.
+configurations broken exactly once are described as a disjoint union of products in
+`TauCeti.Geometry.Manifold.Morse.Stable.Continuation.Chart`, and the whole boundaries are charted,
+with their collars, in `TauCeti.Geometry.Manifold.Morse.Stable.Continuation.Corner`.
 
 ## Main definitions
 

@@ -520,8 +520,7 @@ private theorem exists_tendsto_isGlued [NormedSpace ℝ G] (T : D.Tail)
   have harg : Tendsto (T.chainArg (G := G)) (𝓝 0) (𝓝 0) :=
     (T.contDiff_chainArg (m := 0)).continuous.tendsto' _ _ T.chainArg_zero
   have hl : Tendsto (L₀ ∘ T.chainArg) (𝓝 0) (𝓝 D.m) := hL₀.comp harg
-  have hl0 : (L₀ ∘ T.chainArg) 0 = D.m :=
-    tendsto_nhds_unique (tendsto_pure_nhds _ _) (hl.mono_left (pure_le_nhds 0))
+  have hl0 : (L₀ ∘ T.chainArg) 0 = D.m := eq_of_tendsto_nhds hl
   have hld : ContMDiffAt 𝓘(ℝ, Coord D G) 𝓘(ℝ, E) 1 (fun s ↦ L₀ (T.chainArg s) (Fin.last n)) 0 :=
     ContMDiffAt.comp (g := fun s ↦ L₀ s (Fin.last n)) 0 (by rwa [T.chainArg_zero])
       T.contDiff_chainArg.contMDiff.contMDiffAt
@@ -608,8 +607,7 @@ private theorem exists_coordinates (T : D.Tail) (hf : IsMorse 𝓘(ℝ, E) f) (h
       rw [hfst]
       exact hκs
     · exact (congrArg (· - T.exit T.y k) (hexit k)).trans (add_sub_cancel_left _ _)
-  have hL0 : L 0 = (D.m, T.y) :=
-    tendsto_nhds_unique (tendsto_pure_nhds _ _) (hL.mono_left (pure_le_nhds 0))
+  have hL0 : L 0 = (D.m, T.y) := eq_of_tendsto_nhds hL
   have hΞ0 : Tendsto Ξ (𝓝 (D.m, T.y)) (𝓝 0) := by
     have := (hΞ.continuousAt (hVo.mem_nhds hV)).tendsto
     rwa [show Ξ (D.m, T.y) = 0 from hL0 ▸ hLV.self_of_nhds.2.1] at this

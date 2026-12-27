@@ -439,8 +439,7 @@ private theorem exists_coordinates (hMS : hX.IsMorseSmale) [Countable ι]
     refine (skolem (P := fun (s : (Fin (n + 1) → ℝ) × F) w' ↦ reading μ w' = L s)).1 ?_
     filter_upwards [hLu, nhdsWithin_le_nhds (hL.eventually hlt)] with s hs hs'
     exact h.exists_reading_eq hs hs'
-  have hL0 : L 0 = reading μ w := h.reading_eq ▸
-    tendsto_nhds_unique (tendsto_pure_nhds _ _) (hL.mono_left (pure_le_nhds 0))
+  have hL0 : L 0 = reading μ w := h.reading_eq ▸ eq_of_tendsto_nhds hL
   refine ⟨fun w' ↦ Ξ (reading μ w'), N, Λ, fun s ↦ (L s).2, hN, hNc,
     hΞ.comp hcont.continuousOn fun w' hw' ↦ (hNsub hw').2.1, fun w₁ hw₁ w₂ hw₂ heq ↦ ?_,
     (congrArg Ξ hL0).symm.trans hΞL.self_of_nhds, fun w' hw' ↦ ?_, ?_, ?_, hLd, hLt⟩
@@ -487,9 +486,22 @@ private theorem exists_isCornerChartAt_of_notMem_morseLatourCellBoundary
   have hy := hX.fst_mem_unstableSet_of_notMem_morseLatourCellBoundary hw
   obtain ⟨L, q, hL, hyq, hq, hs⟩ := hX.exists_isSliceChart_unstableSet hf
     (mem_criticalPoints_iff_mfderiv_eq_zero.1 x.property) hy
-  obtain ⟨ρ, G, hρ, hρ0, hG, hGu, hGρ, hGt'⟩ := hs.exists_parametrization (P := κ → ℝ)
+  obtain ⟨ρ, G₀, hρ, hρ0, hG₀, hGu₀, hGρ, hGt₀⟩ := hs.exists_parametrization
     (IsManifold.maximalAtlas_subset_of_le (n := ∞) (m := 1) (by simp) hq) one_ne_zero hyq hy
     (hF.trans hL.symm)
+  -- The parametrization, as a map of the corner coordinates that ignores the depth coordinates.
+  set G : (κ → ℝ) × F → M := G₀ ∘ Prod.snd
+  have hsnd : HasMFDerivAt 𝓘(ℝ, (κ → ℝ) × F) 𝓘(ℝ, F) Prod.snd 0
+      (ContinuousLinearMap.snd ℝ (κ → ℝ) F) := hasFDerivAt_snd.hasMFDerivAt
+  have hG : ContMDiffAt 𝓘(ℝ, (κ → ℝ) × F) 𝓘(ℝ, E) 1 G 0 :=
+    hG₀.comp 0 contDiff_snd.contMDiff.contMDiffAt
+  have hGu : ∀ᶠ s in 𝓝 0, G s ∈ hX.flow.unstableSet x ∧ ρ (G s) = s.2 :=
+    (continuous_snd.tendsto (0 : (κ → ℝ) × F)).eventually hGu₀
+  have hGt' : Submodule.span ℝ (mtangentConeAt 𝓘(ℝ, E) (hX.flow.unstableSet x) w.val.1) ≤
+      LinearMap.range (((mfderiv 𝓘(ℝ, (κ → ℝ) × F) 𝓘(ℝ, E) G 0).toLinearMap :
+        (κ → ℝ) × F →ₗ[ℝ] E).comp (.inr ℝ (κ → ℝ) F)) := by
+    rw [((hG₀.mdifferentiableAt one_ne_zero).hasMFDerivAt.comp 0 hsnd).mfderiv]
+    exact hGt₀
   have hG0 : G 0 = w.val.1 := by
     have := hGρ _ ⟨hyq, hy⟩
     rwa [hρ0] at this

@@ -10,7 +10,7 @@ public import Mathlib.Analysis.Calculus.Implicit
 import Mathlib.Analysis.Calculus.ContDiff.Operations
 import Mathlib.Analysis.Calculus.FDeriv.Prod
 import TauCeti.Analysis.Calculus.ImplicitFunction.Basic
-import TauCeti.LinearAlgebra.Dimension.RankNullity
+import TauCeti.LinearAlgebra.Dimension.Submodule
 
 /-!
 # The implicit function theorem with parameters, for a surjective partial derivative
@@ -76,9 +76,9 @@ theorem HasStrictFDerivAt.exists_openPartialHomeomorph_fst_prodMk {f : P × E �
     have : f' (p, e) = f' (p, 0) + f' (0, e) := by rw [← map_add]; simp
     exact this.trans (by rw [show f' (0, e) = _ from he, add_sub_cancel])
   have hker : finrank 𝕜 H'.ker = finrank 𝕜 F := by
-    have := LinearMap.finrank_add_finrank_ker_of_surjective (LinearMap.range_eq_top.1 hrange)
+    have := LinearMap.finrank_ker_eq_sub_of_surjective _ (LinearMap.range_eq_top.1 hrange)
     rw [finrank_prod, finrank_prod] at this
-    exact Nat.add_left_cancel (this.trans (by omega))
+    exact this.trans (by omega)
   -- The further coordinate is a projection to the kernel, centred at `u`, read in `F`.
   let e : H'.ker ≃L[𝕜] F := ContinuousLinearEquiv.ofFinrankEq hker
   have hcompl := H'.ker_closedComplemented_of_finiteDimensional_range

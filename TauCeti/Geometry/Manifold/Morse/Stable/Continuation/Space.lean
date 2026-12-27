@@ -92,6 +92,10 @@ union of the images of the two kinds of composition maps
 * `TauCeti.IsAdaptedPseudoGradient.exists_morseContinuationSpaceSourceComp_eq`,
   `TauCeti.IsAdaptedPseudoGradient.exists_morseContinuationSpaceTargetComp_eq`: a broken
   configuration is a composite at its first or its last break, with an unbroken trajectory.
+* `exists_morseContinuationSpaceSourceComp_eq_of_morseLatourCellComp_eq`,
+  `exists_morseContinuationSpaceTargetComp_eq_of_morseLatourCellComp_eq`, in the namespace
+  `TauCeti.IsAdaptedPseudoGradient`: a configuration splits where one of its two half-trajectories
+  does.
 * `TauCeti.IsAdaptedPseudoGradient.mem_range_morseContinuationSpaceSourceComp_iff`,
   `TauCeti.IsAdaptedPseudoGradient.mem_range_morseContinuationSpaceTargetComp_iff`: a configuration
   breaks where one of its two half-trajectories does.
@@ -441,6 +445,22 @@ theorem morseContinuationSpaceTargetComp_mem_morseContinuationSpaceBoundary {p :
     (neg_apply_ne_of_forall_criticalPoints_ne hc₁) (x := Set.equivOfEq criticalPoints_neg.symm z)
     (y := Set.equivOfEq criticalPoints_neg.symm y) (Ioo_neg_neg_subset_closure_range_neg hdense) _
 
+/-- **Splitting a configuration at the source.** If the half-trajectory of `X₀` of a configuration
+from `x` is the composite at `z` of a trajectory `a` of `X₀` from `x` to `z` and a half-trajectory
+`u` leaving `z`, the configuration is the composite at the source of `a` and the configuration from
+`z` made of `u` and its half-trajectory of `X₁`. -/
+theorem exists_morseContinuationSpaceSourceComp_eq_of_morseLatourCellComp_eq
+    {x z : criticalPoints 𝓘(ℝ, E) f₀} {r : M'} {uv : hX₀.morseContinuationSpace φ hX₁ hf₁ c₀ c₁ x r}
+    {a : hX₀.morseBrokenTrajectorySpace c₀ x z} {u : hX₀.morseLatourCell c₀ (z : M)}
+    (hau : hX₀.morseLatourCellComp hc₀ x z (a, u) = uv.val.1) :
+    ∃ d : hX₀.morseContinuationSpace φ hX₁ hf₁ c₀ c₁ z r,
+      hX₀.morseContinuationSpaceSourceComp φ hX₁ hf₁ hc₀ x z r (a, d) = uv := by
+  refine ⟨⟨(u, uv.val.2), ?_⟩, Subtype.ext ?_⟩
+  · rw [mem_morseContinuationSpace, ← mem_morseContinuationSpace.1 uv.property, ← hau,
+      coe_morseLatourCellComp_apply]
+  · rw [coe_morseContinuationSpaceSourceComp_apply]
+    exact Prod.ext hau rfl
+
 /-- **A configuration broken at the source breaks first at a critical point of `f₀`.** If the
 half-trajectory of `X₀` of a configuration from `x` to `r` is broken, the configuration is the
 composite at the source, at some critical point `z` of `f₀`, of an unbroken trajectory of `X₀` from
@@ -455,11 +475,8 @@ theorem exists_morseContinuationSpaceSourceComp_eq {x : criticalPoints 𝓘(ℝ,
   -- Split the half-trajectory of `X₀` at its first break.
   obtain ⟨z, a, u, ha, hau⟩ :=
     hX₀.exists_morseLatourCellComp_eq_of_mem_morseLatourCellBoundary hc₀ huv
-  refine ⟨z, a, ⟨(u, uv.val.2), ?_⟩, ha, Subtype.ext ?_⟩
-  · rw [mem_morseContinuationSpace, ← mem_morseContinuationSpace.1 uv.property, ← hau,
-      coe_morseLatourCellComp_apply]
-  · rw [coe_morseContinuationSpaceSourceComp_apply]
-    exact Prod.ext hau rfl
+  obtain ⟨d, hd⟩ := exists_morseContinuationSpaceSourceComp_eq_of_morseLatourCellComp_eq hc₀ hau
+  exact ⟨z, a, d, ha, hd⟩
 
 /-- A configuration is broken at the source at `z` exactly when its half-trajectory of `X₀` breaks
 at `z`. -/
@@ -467,13 +484,28 @@ theorem mem_range_morseContinuationSpaceSourceComp_iff {x z : criticalPoints �
     {uv : hX₀.morseContinuationSpace φ hX₁ hf₁ c₀ c₁ x r} :
     uv ∈ range (hX₀.morseContinuationSpaceSourceComp φ hX₁ hf₁ hc₀ x z r) ↔
       uv.val.1 ∈ range (hX₀.morseLatourCellComp hc₀ x z) := by
-  refine ⟨fun ⟨ad, had⟩ ↦ ⟨(ad.1, ad.2.val.1), ?_⟩, fun ⟨⟨a, u⟩, hau⟩ ↦ ⟨(a, ⟨(u, uv.val.2), ?_⟩),
-    Subtype.ext ?_⟩⟩
+  refine ⟨fun ⟨ad, had⟩ ↦ ⟨(ad.1, ad.2.val.1), ?_⟩, fun ⟨⟨a, u⟩, hau⟩ ↦ ?_⟩
   · rw [← had, coe_morseContinuationSpaceSourceComp_apply]
-  · rw [mem_morseContinuationSpace, ← mem_morseContinuationSpace.1 uv.property, ← hau,
+  · obtain ⟨d, hd⟩ := exists_morseContinuationSpaceSourceComp_eq_of_morseLatourCellComp_eq hc₀ hau
+    exact ⟨(a, d), hd⟩
+
+/-- **Splitting a configuration at the target.** If the half-trajectory of `-X₁` of a configuration
+to `r` is the composite at `w` of the trajectory of `-X₁` read from a trajectory `b` of `X₁` from
+`w` to `r` and a half-trajectory `v` of `-X₁` leaving `w`, the configuration is the composite at the
+target of the configuration to `w` made of its half-trajectory of `X₀` and `v`, and `b`. -/
+theorem exists_morseContinuationSpaceTargetComp_eq_of_morseLatourCellComp_eq {p : M}
+    {w r : criticalPoints 𝓘(ℝ, E') f₁} {uv : hX₀.morseContinuationSpace φ hX₁ hf₁ c₀ c₁ p r}
+    {b : hX₁.morseBrokenTrajectorySpace c₁ w r} {v : (hX₁.neg hf₁).morseLatourCell (-c₁) (w : M')}
+    (hbv : (hX₁.neg hf₁).morseLatourCellComp (neg_apply_ne_of_forall_criticalPoints_ne hc₁)
+        (Set.equivOfEq criticalPoints_neg.symm r) (Set.equivOfEq criticalPoints_neg.symm w)
+        (hX₁.morseBrokenTrajectorySpaceNegHomeomorph hf₁ c₁ w r b, v) = uv.val.2) :
+    ∃ e : hX₀.morseContinuationSpace φ hX₁ hf₁ c₀ c₁ p w,
+      hX₀.morseContinuationSpaceTargetComp φ hX₁ hf₁ hc₁ p w r (e, b) = uv := by
+  refine ⟨⟨(uv.val.1, v), ?_⟩, Subtype.ext ?_⟩
+  · rw [mem_morseContinuationSpace, mem_morseContinuationSpace.1 uv.property, ← hbv,
       coe_morseLatourCellComp_apply]
-  · rw [coe_morseContinuationSpaceSourceComp_apply]
-    exact Prod.ext hau rfl
+  · rw [coe_morseContinuationSpaceTargetComp_apply hX₀ φ hX₁ hf₁ hc₁]
+    exact Prod.ext rfl hbv
 
 /-- A configuration is broken at the target at `w` exactly when its half-trajectory of `-X₁` breaks
 at `w`. -/
@@ -487,11 +519,8 @@ theorem mem_range_morseContinuationSpaceTargetComp_iff {p : M} {w r : criticalPo
     eb.1.val.2), ?_⟩, fun ⟨⟨a, v⟩, hav⟩ ↦ ?_⟩
   · rw [← heb, coe_morseContinuationSpaceTargetComp_apply hX₀ φ hX₁ hf₁ hc₁]
   · obtain ⟨b, rfl⟩ := (hX₁.morseBrokenTrajectorySpaceNegHomeomorph hf₁ c₁ w r).surjective a
-    refine ⟨(⟨(uv.val.1, v), ?_⟩, b), Subtype.ext ?_⟩
-    · rw [mem_morseContinuationSpace, mem_morseContinuationSpace.1 uv.property, ← hav,
-        coe_morseLatourCellComp_apply]
-    · rw [coe_morseContinuationSpaceTargetComp_apply hX₀ φ hX₁ hf₁ hc₁]
-      exact Prod.ext rfl hav
+    obtain ⟨e, he⟩ := exists_morseContinuationSpaceTargetComp_eq_of_morseLatourCellComp_eq hc₁ hav
+    exact ⟨(e, b), he⟩
 
 /-- **A configuration broken at the target breaks last at a critical point of `f₁`.** If the
 half-trajectory of `X₁` of a configuration from `p` to `r` is broken, the configuration is the
@@ -512,15 +541,12 @@ theorem exists_morseContinuationSpaceTargetComp_eq {p : M} {r : criticalPoints �
       (x := Set.equivOfEq criticalPoints_neg.symm r) huv
   obtain ⟨b, rfl⟩ := (hX₁.morseBrokenTrajectorySpaceNegHomeomorph hf₁ c₁
     (Set.equivOfEq criticalPoints_neg y) r).surjective a
-  refine ⟨Set.equivOfEq criticalPoints_neg y, ⟨(uv.val.1, v), ?_⟩, b,
+  obtain ⟨e, he⟩ := exists_morseContinuationSpaceTargetComp_eq_of_morseLatourCellComp_eq hc₁
+    (w := Set.equivOfEq criticalPoints_neg y) hav
+  exact ⟨Set.equivOfEq criticalPoints_neg y, e, b,
     fun hb ↦ ha
       ((hX₁.morseBrokenTrajectorySpaceNegHomeomorph_mem_morseBrokenTrajectorySpaceBoundary_iff
-        hf₁ c₁).2 hb), ?_⟩
-  · rw [mem_morseContinuationSpace, mem_morseContinuationSpace.1 uv.property, ← hav,
-      coe_morseLatourCellComp_apply]
-  · refine Subtype.ext ?_
-    rw [coe_morseContinuationSpaceTargetComp_apply hX₀ φ hX₁ hf₁ hc₁]
-    exact Prod.ext rfl hav
+        hf₁ c₁).2 hb), he⟩
 
 /-- **The boundary of a continuation space is the union of the images of the composition maps.**
 If no level of `c₀` is a critical value of `f₀`, no level of `c₁` is a critical value of `f₁`, and

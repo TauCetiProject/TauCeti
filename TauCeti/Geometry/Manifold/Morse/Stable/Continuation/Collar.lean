@@ -17,7 +17,7 @@ import TauCeti.Geometry.Manifold.Morse.Stable.Continuation.Rigid
 import TauCeti.Topology.Homeomorph.Closure
 
 /-!
-# The boundary of the continuation and parametrized spaces in low dimension
+# The boundary of the continuation spaces, and of the parametrized spaces in dimension one
 
 Let `f₀` and `f₁` be Morse functions on a compact boundaryless manifold `M`, with Morse–Smale
 pseudo-gradients `X₀` and `X₁` adapted to them forming a Morse–Smale pair
@@ -27,9 +27,10 @@ point `r` of `f₁`, the continuation space `N(p, r)` along the identity of `M`
 (`TauCeti.IsAdaptedPseudoGradient.morseContinuationSpace`) is the space of pairs of a broken
 half-trajectory of `X₀` leaving `p` and a broken half-trajectory of `X₁` arriving at `r` with a
 common end. Its unbroken part is `W^u_{X₀}(p) ∩ W^s_{X₁}(r)`, of dimension `ind p - ind r`, and
-its boundary `∂N(p, r)` is made of the broken configurations. This file describes the boundary when
-that dimension is at most one; these are the inputs, in the lowest dimensions, of the existence
-theorem for representing continuation chain systems of fundamental classes
+its boundary `∂N(p, r)` is made of the broken configurations. This file shows that the boundary is
+collared in every dimension, and describes it, together with the boundary of the parametrized
+spaces, when that dimension is at most one; these are inputs of the existence theorem for
+representing continuation chain systems of fundamental classes
 (`TauCeti.ContinuationChainSystem.exists_isRepresenting_of_subsingleton_units`), whose
 push-forwards are the continuation maps of DG Morse complexes comparing two choices of Morse data
 (`TauCeti.IsAdaptedPseudoGradient.dgMorseComplexContinuationHom`).
