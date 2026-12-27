@@ -664,8 +664,6 @@ theorem exists_map_op_homMk_eq_map_op_homMk_of_representableBy {j : I} [CompactS
     ∃ (k : I) (g : k ⟶ j),
       F.map (Over.homMk (D.map g) : Over.mk (D.map g ≫ s) ⟶ Over.mk s).op y =
         F.map (Over.homMk (D.map g) : Over.mk (D.map g ≫ s) ⟶ Over.mk s).op y' := by
-  have (k : Over j) : CompactSpace ((Over.forget j ⋙ D).obj k) :=
-    QuasiCompact.compactSpace_of_compactSpace (D.map k.hom)
   let u := r.homEquiv.symm y
   let u' := r.homEquiv.symm y'
   have huu' : c.π.app j ≫ u.left = c.π.app j ≫ u'.left := by
@@ -673,9 +671,7 @@ theorem exists_map_op_homMk_eq_map_op_homMk_of_representableBy {j : I} [CompactS
     rw [← r.comp_homEquiv_symm, ← r.comp_homEquiv_symm] at this
     simpa using congrArg CommaMorphism.left this
   -- Restrict to the members over `Dⱼ`, all of which map to `T` through `Dⱼ`.
-  let t : Over.forget j ⋙ D ⟶ (Functor.const _).obj T :=
-    { app k := D.map k.hom ≫ s
-      naturality k l f := by simp [← D.map_comp_assoc] }
+  let t := ((D.mapCocone (Over.forgetCocone j)).extend s).ι
   obtain ⟨k, g, hg⟩ := Scheme.exists_hom_comp_eq_comp_of_locallyOfFiniteType (Over.forget j ⋙ D)
     t Z.hom _ ((Functor.Initial.isLimitWhiskerEquiv (Over.forget j) c).symm hc)
     (i := Over.mk (𝟙 j)) u.left u'.left (by simp [t, u]) (by simp [t, u']) huu'

@@ -18,8 +18,9 @@ Let `S = lim Dⱼ` be the limit of a cofiltered diagram of schemes with affine t
 let `𝒫` be a moduli problem over `Ell/B` which is relatively representable by schemes locally of
 finite presentation over the bases, for instance the naive full level problem `[Γ(N)]`
 (`ModuliProblem.hasProperty_locallyOfFinitePresentation_gammaNaiveRelRepData`). This file shows
-that `𝒫`-structures on elliptic curves over `S` come from some `Dⱼ`, and that `𝒫`-structures on a
-curve defined at a stage which agree over `S` agree at a later stage.
+that, given a quasi-compact quasi-separated member `Dᵢ₀`, `𝒫`-structures on elliptic curves over
+`S` come from some `Dⱼ` over `Dᵢ₀`, and that `𝒫`-structures on a curve defined at a quasi-compact
+stage which agree over `S` agree at a later stage.
 
 * For an object `X = (E/T)` of `Ell/B` and a morphism `Dᵢ ⟶ T` from a quasi-compact
   quasi-separated member, every `𝒫`-structure on the base change `E_S` comes from a
@@ -29,9 +30,11 @@ curve defined at a stage which agree over `S` agree at a later stage.
   representing schemes need only be locally of finite type, and `Dⱼ` quasi-compact
   (`ModuliProblem.RelRepData.exists_map_baseChangeFunctor_map_eq_map_of_isLimit`).
 * Combined with the spreading out of elliptic curves themselves
-  (`EllipticCurveGeom.exists_isPullback_of_isLimit`), every elliptic curve over `S` with a
-  `𝒫`-structure is the base change, by an arrow of `Ell/B`, of an elliptic curve with a
-  `𝒫`-structure over some member `Dⱼ`
+  (`EllipticCurveGeom.exists_isPullback_of_isLimit`): let `Dᵢ₀` be a quasi-compact
+  quasi-separated member with a morphism `b : Dᵢ₀ ⟶ B`, and view `S` over `B` through
+  `S ⟶ Dᵢ₀ ⟶ B`. Then every elliptic curve over `S` with a `𝒫`-structure is the base change, by
+  an arrow of `Ell/B`, of an elliptic curve with a `𝒫`-structure over some member `Dⱼ` with
+  `j ⟶ i₀`, viewed over `B` through `Dⱼ ⟶ Dᵢ₀ ⟶ B`
   (`ModuliProblem.RelRepData.exists_map_op_eq_of_isLimit`).
 
 The `𝒫`-structures over `T` correspond to morphisms to the representing scheme, so these are
@@ -143,7 +146,7 @@ theorem exists_map_op_eq_of_isLimit (hR : R.HasProperty @LocallyOfFinitePresenta
   -- `f₀` identifies `(E/S)` with the base change of `X` along `S ⟶ Dᵢ`, written as
   -- `S ⟶ Dᵢ ⟶ Dᵢ` to match the fibre statement
   let ι := EllObj.isoBaseChange f₀ ≪≫ X.baseChangeFunctor.mapIso
-    (Over.isoMk (Iso.refl _) : Over.mk (c.π.app i) ≅ Over.mk (c.π.app i ≫ 𝟙 (D.obj i)))
+    ((Over.mapId (D.obj i)).app (Over.mk (c.π.app i))).symm
   -- the transported structure spreads out from `S` to some `Dⱼ` over `Dᵢ`
   obtain ⟨j, g, a', ha'⟩ := R.exists_map_baseChangeFunctor_map_eq_of_isLimit hR hc X
     (𝟙 (D.obj i)) (P.map ι.inv.op a)
@@ -165,7 +168,6 @@ theorem exists_map_op_eq_of_isLimit (hR : R.HasProperty @LocallyOfFinitePresenta
   · calc P.map (ι.hom ≫ f₂).op a' = P.map ι.hom.op (P.map f₂.op a') :=
           Functor.map_comp_apply P f₂.op ι.hom.op a'
       _ = P.map ι.hom.op (P.map ι.inv.op a) := congrArg (P.map ι.hom.op) ha'
-      _ = a := by
-        rw [← Functor.map_comp_apply, ← op_comp, Iso.hom_inv_id, op_id, Functor.map_id_apply]
+      _ = a := (P.mapIso ι.op).inv_hom_id_apply a
 
 end TauCeti.AlgebraicGeometry.ModuliProblem.RelRepData
