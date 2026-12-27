@@ -30,9 +30,10 @@ the elementary tensors (`MeasureTheory.Lp.range_tensorToLp`).
   acting pointwise, and `LinearMap.compLp_tensorRangeMap`: `l ∘ T_X f = T (l ∘ f)` for scalar
   tests `l`.
 * `ContinuousLinearMap.HasTensorExtension.tensorExtension_eq_tensorRangeMap`: a tensor extension
-  of a bounded operator `T` restricts to this action. For `p < ∞` and a Banach space `X`, a tensor
-  extension exists exactly when the action is continuous for the norms of `Lᵖ(μ; X)` and
-  `L^q(ν; X)` (`ContinuousLinearMap.hasTensorExtension_iff_continuous_tensorRangeMap`).
+  of a bounded operator `T` restricts to this action. For `1 ≤ p < ∞`, `1 ≤ q ≤ ∞` and a Banach
+  space `X`, a tensor extension exists exactly when the action is continuous for the norms of
+  `Lᵖ(μ; X)` and `L^q(ν; X)`
+  (`ContinuousLinearMap.hasTensorExtension_iff_continuous_tensorRangeMap`).
 
 ## Implementation notes
 
@@ -66,8 +67,8 @@ variable (X) in
 for the norms of `Lᵖ(μ; X)` and `L^q(ν; X)` is claimed. -/
 def tensorRangeMap (T : Lp 𝕜 p μ →ₗ[𝕜] Lp 𝕜 q ν) :
     range (Lp.tensorToLp 𝕜 X p μ) →ₗ[𝕜] range (Lp.tensorToLp 𝕜 X q ν) :=
-  (Lp.tensorToLp 𝕜 X q ν).rangeRestrict ∘ₗ T.rTensor X ∘ₗ
-    (LinearEquiv.ofInjective (Lp.tensorToLp 𝕜 X p μ) Lp.tensorToLp_injective).symm.toLinearMap
+  (LinearEquiv.ofInjective (Lp.tensorToLp 𝕜 X p μ) Lp.tensorToLp_injective).arrowCongr
+    (LinearEquiv.ofInjective (Lp.tensorToLp 𝕜 X q ν) Lp.tensorToLp_injective) (T.rTensor X)
 
 variable (T : Lp 𝕜 p μ →ₗ[𝕜] Lp 𝕜 q ν)
 
@@ -76,11 +77,9 @@ variable (T : Lp 𝕜 p μ →ₗ[𝕜] Lp 𝕜 q ν)
 @[simp]
 theorem tensorRangeMap_rangeRestrict (t : Lp 𝕜 p μ ⊗[𝕜] X) :
     T.tensorRangeMap X ((Lp.tensorToLp 𝕜 X p μ).rangeRestrict t) =
-      (Lp.tensorToLp 𝕜 X q ν).rangeRestrict (T.rTensor X t) := by
-  have h : (LinearEquiv.ofInjective (Lp.tensorToLp 𝕜 X p μ) Lp.tensorToLp_injective).symm
-      ((Lp.tensorToLp 𝕜 X p μ).rangeRestrict t) = t :=
-    (LinearEquiv.symm_apply_eq _).2 (Subtype.ext (LinearEquiv.ofInjective_apply _ t).symm)
-  simp only [tensorRangeMap, comp_apply, LinearEquiv.coe_toLinearMap, h]
+      (Lp.tensorToLp 𝕜 X q ν).rangeRestrict (T.rTensor X t) :=
+  congrArg (fun u ↦ (Lp.tensorToLp 𝕜 X q ν).rangeRestrict (T.rTensor X u))
+    ((LinearEquiv.ofInjective (Lp.tensorToLp 𝕜 X p μ) Lp.tensorToLp_injective).symm_apply_apply t)
 
 /-- **The tensor identity.** The action of `T` sends the class of `s ↦ φ(s) x` to the class of
 `t ↦ (T φ)(t) x`. -/
@@ -118,17 +117,15 @@ variable (𝕜 X p μ) in
 @[simp]
 theorem tensorRangeMap_id :
     (LinearMap.id : Lp 𝕜 p μ →ₗ[𝕜] Lp 𝕜 p μ).tensorRangeMap X = LinearMap.id := by
-  ext1 f
-  obtain ⟨t, rfl⟩ := (Lp.tensorToLp 𝕜 X p μ).surjective_rangeRestrict f
-  rw [tensorRangeMap_rangeRestrict, rTensor_id, id_apply, id_apply]
+  rw [tensorRangeMap, rTensor_id]
+  exact LinearEquiv.conj_id _
 
 /-- **Functoriality.** The action of a composite is the composite of the actions. -/
 theorem tensorRangeMap_comp {S' : Type*} [MeasurableSpace S'] {μ' : Measure S'} {p' : ℝ≥0∞}
     (T₁ : Lp 𝕜 p' μ' →ₗ[𝕜] Lp 𝕜 p μ) :
     (T ∘ₗ T₁).tensorRangeMap X = T.tensorRangeMap X ∘ₗ T₁.tensorRangeMap X := by
-  ext1 f
-  obtain ⟨t, rfl⟩ := (Lp.tensorToLp 𝕜 X p' μ').surjective_rangeRestrict f
-  simp only [comp_apply, tensorRangeMap_rangeRestrict, rTensor_comp]
+  rw [tensorRangeMap, rTensor_comp]
+  exact LinearEquiv.arrowCongr_comp _ _ _ _ _
 
 /-- **Naturality in the fibre.** The action of `T` commutes with every bounded operator
 `J : X → Y` acting pointwise. -/
@@ -175,9 +172,9 @@ theorem HasTensorExtension.continuous_tensorRangeMap (h : T.HasTensorExtension X
   continuous_induced_rng.2 <| ((T.tensorExtension X).continuous.comp continuous_subtypeVal).congr
     h.tensorExtension_eq_tensorRangeMap
 
-/-- For `p < ∞` and a Banach space `X`, a bounded operator `T` has a tensor extension to `X`
-exactly when its action on finite sums of elementary tensors is continuous for the norms of
-`Lᵖ(μ; X)` and `L^q(ν; X)`. -/
+/-- For `1 ≤ p < ∞`, `1 ≤ q ≤ ∞` and a Banach space `X`, a bounded operator `T` has a tensor
+extension to `X` exactly when its action on finite sums of elementary tensors is continuous for
+the norms of `Lᵖ(μ; X)` and `L^q(ν; X)`. -/
 theorem hasTensorExtension_iff_continuous_tensorRangeMap [CompleteSpace X] (hp : p ≠ ∞) :
     T.HasTensorExtension X ↔
       Continuous ((T : Lp 𝕜 p μ →ₗ[𝕜] Lp 𝕜 q ν).tensorRangeMap X) := by

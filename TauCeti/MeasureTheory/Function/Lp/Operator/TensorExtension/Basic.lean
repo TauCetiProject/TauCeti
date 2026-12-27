@@ -50,8 +50,8 @@ General properties of the extension:
 * `ContinuousLinearMap.HasTensorExtension.tensorExtension_mem_linftySigma`: at `q = ∞`, if `T`
   takes values in the classes supported on a σ-finite set (`TauCeti.linftySigma`), so does `T_X`.
 * `MeasureTheory.Lp.tensorToLp`: the map from the algebraic tensor product `Lᵖ(μ) ⊗ X` onto the
-  span of the elementary tensors (`MeasureTheory.Lp.range_tensorToLp`), dense for `p < ∞`
-  (`MeasureTheory.Lp.denseRange_tensorToLp`). It is injective for every `p`
+  span of the elementary tensors (`MeasureTheory.Lp.range_tensorToLp`), dense for `1 ≤ p < ∞`
+  (`MeasureTheory.Lp.denseRange_tensorToLp`). It is injective for all `0 ≤ p ≤ ∞`
   (`MeasureTheory.Lp.tensorToLp_injective`). On it the extension acts termwise
   (`ContinuousLinearMap.HasTensorExtension.tensorExtension_tensorToLp`), and bounded operators
   `X → Y` act on the fibre factor (`ContinuousLinearMap.compLp_tensorToLp`). On a finite sum
@@ -140,7 +140,7 @@ variable (𝕜 : Type*) {S : Type*} (X : Type*) [NontriviallyNormedField 𝕜] [
 /-- The linear map from the algebraic tensor product `Lᵖ(μ) ⊗ X` to `Lᵖ(μ; X)` sending `φ ⊗ x`
 to the class of `s ↦ φ(s) x`. It is injective (`MeasureTheory.Lp.tensorToLp_injective`). Its range
 is the span of the elementary tensors (`MeasureTheory.Lp.range_tensorToLp`), which is dense for
-`p < ∞` (`MeasureTheory.Lp.denseRange_tensorToLp`). -/
+`1 ≤ p < ∞` (`MeasureTheory.Lp.denseRange_tensorToLp`). -/
 def tensorToLp : Lp 𝕜 p μ ⊗[𝕜] X →ₗ[𝕜] Lp X p μ :=
   TensorProduct.lift ((lsmul 𝕜 𝕜 : 𝕜 →L[𝕜] X →L[𝕜] X).flip.compLpₗ₂ p μ).flip
 
@@ -178,12 +178,9 @@ theorem tensorToLp_injective : Function.Injective (tensorToLp 𝕜 X p μ) := by
   -- Almost everywhere the coefficients `c i s` give a linear relation between basis vectors.
   have hrel : ∀ᵐ s ∂μ, ∑ i ∈ c.support, c i s • b i = 0 := by
     simp only [Finsupp.sum, map_sum, tensorToLp_tmul] at ht
-    filter_upwards [Lp.coeFn_finsetSum c.support fun i ↦ (toSpanSingleton 𝕜 (b i)).compLp (c i),
-      (Filter.eventually_all_finset c.support).2 fun i _ ↦
-        (toSpanSingleton 𝕜 (b i)).coeFn_compLp (c i), Lp.coeFn_zero X p μ] with s hs hc h₀
-    rw [ht, h₀, Finset.sum_apply] at hs
-    rw [Pi.zero_apply] at hs
-    exact (Finset.sum_congr rfl fun i hi ↦ (hc i hi).symm).trans hs.symm
+    have hs := Lp.coeFn_sum_toSpanSingleton_compLp c.support c b
+    rw [ht] at hs
+    exact hs.symm.trans (Lp.coeFn_zero X p μ)
   ext1 i
   by_cases hi : i ∈ c.support
   · refine Lp.ext (.trans ?_ (Lp.coeFn_zero 𝕜 p μ).symm)
@@ -191,7 +188,7 @@ theorem tensorToLp_injective : Function.Injective (tensorToLp 𝕜 X p μ) := by
     exact linearIndependent_iff'.1 b.linearIndependent _ _ hs i hi
   · simpa using hi
 
-/-- For `p < ∞`, finite sums of elementary tensors are dense in `Lᵖ(μ; X)`. -/
+/-- For `1 ≤ p < ∞`, finite sums of elementary tensors are dense in `Lᵖ(μ; X)`. -/
 theorem denseRange_tensorToLp [Fact (1 ≤ p)] (hp : p ≠ ∞) : DenseRange (tensorToLp 𝕜 X p μ) := by
   rw [DenseRange, ← LinearMap.coe_range, Submodule.dense_iff_topologicalClosure_eq_top,
     range_tensorToLp, Lp.topologicalClosure_span_compLp_toSpanSingleton_eq_top hp]
