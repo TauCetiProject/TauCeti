@@ -8,7 +8,6 @@ module
 public import TauCeti.Geometry.Symplectic.Floer.Plane.Pregluing.Coefficient
 public import TauCeti.Geometry.Symplectic.Floer.Plane.Sobolev.Gluing.Constraint
 public import TauCeti.Geometry.Symplectic.Floer.Sobolev.Conformal.Section
-import TauCeti.Analysis.Sobolev.Conformal.BandChart.W1p.Convergence
 import TauCeti.Geometry.Symplectic.Floer.Plane.Pregluing.Kernel
 import TauCeti.Geometry.Symplectic.Floer.Plane.Pregluing.Linearization
 import TauCeti.MeasureTheory.Function.Holder
