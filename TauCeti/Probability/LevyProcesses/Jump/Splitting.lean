@@ -15,6 +15,7 @@ import TauCeti.Probability.Independence.Process.DisjointJumps
 import TauCeti.Probability.Independence.Process.Windows
 import TauCeti.Probability.LevyProcesses.CadlagLaw
 import TauCeti.Probability.LevyProcesses.Jump.Poisson
+import TauCeti.Probability.LevyProcesses.LargeJumpSum
 import TauCeti.Probability.PointProcess.Poisson.Intensity
 import TauCeti.Probability.Process.SkorokhodSpace.Jump.Restrict
 import TauCeti.Probability.Process.SkorokhodSpace.Measurable
@@ -38,11 +39,12 @@ to the marks in `U` is independent of `X - J`. This separates the large jumps in
 decomposition: with `U = {r | 1 ≤ |r|}`, a Lévy process is the independent sum of a process with
 jumps smaller than `1` and of the sum of its large jumps.
 
-Both increments, of `X` and of `J`, over `[a, b]` are functions of the window of `X` over `[a, b]`,
-so the pair `(X, J)` has independent and stationary increments. Independence of `J` and `X - J` then
-follows from the absence of common jumps, by
-`ProbabilityTheory.HasIndepIncrements.indepFun_of_disjoint_jumps`, applied with the number
-`N ((0, t] × U)` of jumps of `J`.
+The process `J` is an integral of the marks against the Poisson random measure `N`, over a set of
+finite intensity, so it is a Lévy process. The increments over `[a, b]` of both `X` and `J` are
+functions of the window of `X` over `[a, b]`, so the pair `(X, J)` has independent and stationary
+increments, and `X - J` is a Lévy process too. Independence of `J` and `X - J` then follows from the
+absence of common jumps, by `ProbabilityTheory.HasIndepIncrements.indepFun_of_disjoint_jumps`,
+applied with the number `N ((0, t] × U)` of jumps of `J`.
 
 ## Main results
 
@@ -170,6 +172,21 @@ namespace IsLevyProcess
 
 variable {mΩ : MeasurableSpace Ω} {P : Measure Ω} {X : ℝ≥0 → Ω → ℝ} {U : Set ℝ}
 
+/-- A Lévy measure is finite on a set at positive distance from `0`. -/
+private theorem levyMeasure_lt_top (T : LevyTriplet) (hU0 : ∃ ε > 0, ∀ r ∈ U, ε ≤ |r|) :
+    T.levyMeasure U < ∞ := by
+  obtain ⟨ε, hε, hU0⟩ := hU0
+  exact (measure_mono fun r hr ↦ mem_ofPred.2 (hU0 r hr)).trans_lt (T.measure_abs_ge_lt_top hε)
+
+/-- **The sum of the jumps in a set away from `0` is a Lévy process.** -/
+theorem setIntegral_levyJumpMeasure (hX : IsLevyProcess X P)
+    (hc : ∀ ω, IsCadlag fun t ↦ X t ω) (hU : MeasurableSet U) (hU0 : ∃ ε > 0, ∀ r ∈ U, ε ≤ |r|) :
+    IsLevyProcess (fun t ω ↦ ∫ p in Ioc 0 t ×ˢ U, p.2 ∂levyJumpMeasure X ω) P := by
+  have := hX.isProbabilityMeasure
+  obtain ⟨T, hT⟩ := hX.exists_hasLevyTriplet
+  exact (hX.isPoissonRandomMeasure_levyJumpMeasure hc hT).isLevyProcess_setIntegral_Ioc_prod
+    measurable_id hU (levyMeasure_lt_top T hU0)
+
 /-- The increment over `(s, s + t]` of the sum of the jumps in `U` is the sum up to time `t` of the
 jumps in `U` of the path restarted at time `s`. -/
 private theorem setIntegral_levyJumpMeasure_sub_eq_shift {ω : Ω} (hc : IsCadlag fun t ↦ X t ω)
@@ -180,12 +197,6 @@ private theorem setIntegral_levyJumpMeasure_sub_eq_shift {ω : Ω} (hc : IsCadla
   rw [setIntegral_Ioc_prod_sub_setIntegral_Ioc_prod hU le_self_add
     (integrableOn_levyJumpMeasure hU hU0 _ _), hc.levyJumpMeasure_eq_jumpPointMeasure]
   exact (Cadlag.setIntegral_jumpPointMeasure_shift _ hU stronglyMeasurable_id s t).symm
-
-private theorem measurable_setIntegral_levyJumpMeasure (hX : IsLevyProcess X P)
-    (hc : ∀ ω, IsCadlag fun t ↦ X t ω) (hU : MeasurableSet U) (t : ℝ≥0) :
-    Measurable fun ω ↦ ∫ p in Ioc 0 t ×ˢ U, p.2 ∂levyJumpMeasure X ω :=
-  (measurable_snd.stronglyMeasurable.setIntegral_measure
-    (measurable_levyJumpMeasure hX.measurable hc) (measurableSet_Ioc.prod hU)).measurable
 
 /-- The process `X` and the sum of its jumps in `U` have jointly independent increments: over an
 interval, both increments are functions of the window of `X` over this interval. -/
@@ -258,53 +269,24 @@ private theorem identDistrib_prodMk (hX : IsLevyProcess X P)
   · refine funext fun ω ↦ Prod.ext rfl ?_
     simp only [comp_apply, (hc ω).levyJumpMeasure_eq_jumpPointMeasure, x]
 
-/-- The sum of the jumps in `U` is continuous in probability: `X` has no jump at a fixed time. -/
-private theorem tendstoInMeasure_setIntegral_levyJumpMeasure (hX : IsLevyProcess X P)
-    (hc : ∀ ω, IsCadlag fun t ↦ X t ω) (hU : MeasurableSet U) (hU0 : ∃ ε > 0, ∀ r ∈ U, ε ≤ |r|)
-    (t : ℝ≥0) :
-    TendstoInMeasure P (fun t ω ↦ ∫ p in Ioc 0 t ×ˢ U, p.2 ∂levyJumpMeasure X ω) (𝓝 t)
-      (fun ω ↦ ∫ p in Ioc 0 t ×ˢ U, p.2 ∂levyJumpMeasure X ω) := by
-  have := hX.isProbabilityMeasure
-  refine fun ε hε ↦ tendsto_of_seq_tendsto fun u hu ↦ ?_
-  refine tendstoInMeasure_of_tendsto_ae (fun n ↦ (hX.measurable_setIntegral_levyJumpMeasure hc hU
-    (u n)).aestronglyMeasurable) ?_ ε hε
-  filter_upwards [hX.ae_leftLim_eq t] with ω hω
-  have hJ := isCadlag_setIntegral_levyJumpMeasure (X := X) (ω := ω) hU hU0
-  refine Tendsto.comp (hJ.inseparable_leftLim_iff.1 (.of_eq (sub_eq_zero.1 ?_).symm)).tendsto hu
-  rw [(hc ω).setIntegral_levyJumpMeasure_sub_leftLim hU hU0, hω, sub_self,
-    indicator_of_notMem (zero_notMem_of_forall_le_norm hU0)]
-
-/-- Every linear combination of `X` and the sum of its jumps in `U` is a Lévy process. -/
-private theorem isLevyProcess_clm_comp_prodMk (hX : IsLevyProcess X P)
-    (hc : ∀ ω, IsCadlag fun t ↦ X t ω) (hU : MeasurableSet U) (hU0 : ∃ ε > 0, ∀ r ∈ U, ε ≤ |r|)
-    (L : ℝ × ℝ →L[ℝ] ℝ) :
-    IsLevyProcess
-      (fun t ω ↦ L (X t ω, ∫ p in Ioc 0 t ×ˢ U, p.2 ∂levyJumpMeasure X ω)) P where
-  measurable t := L.measurable.comp
-    ((hX.measurable t).prodMk (hX.measurable_setIntegral_levyJumpMeasure hc hU t))
-  ae_eval_zero := by
-    filter_upwards [hX.ae_eval_zero] with ω hω
-    simp [hω, ← Prod.zero_eq_mk]
-  hasIndepIncrements := (hX.hasIndepIncrements_prodMk hc hU hU0).map L
-  identDistrib_eval_add_sub s t := by
-    simpa only [comp_def, map_sub] using (hX.identDistrib_prodMk hc hU hU0 s t).comp L.measurable
-  tendstoInMeasure t := ((hX.tendstoInMeasure t).prodMk
-    (hX.tendstoInMeasure_setIntegral_levyJumpMeasure hc hU hU0 t)).uniformContinuous_comp
-      L.uniformContinuous
-  ae_isCadlag := .of_forall fun ω ↦ (hc ω).continuous_comp₂
-    (isCadlag_setIntegral_levyJumpMeasure hU hU0) (φ := fun x y ↦ L (x, y)) L.continuous
-
-/-- **The sum of the jumps in a set away from `0` is a Lévy process.** -/
-theorem setIntegral_levyJumpMeasure (hX : IsLevyProcess X P)
-    (hc : ∀ ω, IsCadlag fun t ↦ X t ω) (hU : MeasurableSet U) (hU0 : ∃ ε > 0, ∀ r ∈ U, ε ≤ |r|) :
-    IsLevyProcess (fun t ω ↦ ∫ p in Ioc 0 t ×ˢ U, p.2 ∂levyJumpMeasure X ω) P :=
-  hX.isLevyProcess_clm_comp_prodMk hc hU hU0 (.snd ℝ ℝ ℝ)
-
 /-- **Removing the jumps in a set away from `0` leaves a Lévy process.** -/
 theorem sub_setIntegral_levyJumpMeasure (hX : IsLevyProcess X P)
     (hc : ∀ ω, IsCadlag fun t ↦ X t ω) (hU : MeasurableSet U) (hU0 : ∃ ε > 0, ∀ r ∈ U, ε ≤ |r|) :
-    IsLevyProcess (fun t ω ↦ X t ω - ∫ p in Ioc 0 t ×ˢ U, p.2 ∂levyJumpMeasure X ω) P :=
-  hX.isLevyProcess_clm_comp_prodMk hc hU hU0 (.fst ℝ ℝ ℝ - .snd ℝ ℝ ℝ)
+    IsLevyProcess (fun t ω ↦ X t ω - ∫ p in Ioc 0 t ×ˢ U, p.2 ∂levyJumpMeasure X ω) P where
+  measurable t := (hX.measurable t).sub
+    ((hX.setIntegral_levyJumpMeasure hc hU hU0).measurable t)
+  ae_eval_zero := by
+    filter_upwards [hX.ae_eval_zero] with ω hω
+    simp [hω]
+  hasIndepIncrements := (hX.hasIndepIncrements_prodMk hc hU hU0).map
+    (ContinuousLinearMap.fst ℝ ℝ ℝ - .snd ℝ ℝ ℝ)
+  identDistrib_eval_add_sub s t := by
+    simpa only [comp_def, map_sub, sub_apply, ContinuousLinearMap.coe_fst',
+      ContinuousLinearMap.coe_snd'] using (hX.identDistrib_prodMk hc hU hU0 s t).comp
+      (ContinuousLinearMap.fst ℝ ℝ ℝ - .snd ℝ ℝ ℝ).measurable
+  tendstoInMeasure t := (hX.tendstoInMeasure t).sub
+    ((hX.setIntegral_levyJumpMeasure hc hU hU0).tendstoInMeasure t)
+  ae_isCadlag := .of_forall fun ω ↦ (hc ω).sub_setIntegral_levyJumpMeasure hU hU0
 
 /-- **The expected number of jumps in a set away from `0` is finite** up to any time `t`. -/
 theorem integrable_measureReal_levyJumpMeasure (hX : IsLevyProcess X P)
@@ -313,16 +295,12 @@ theorem integrable_measureReal_levyJumpMeasure (hX : IsLevyProcess X P)
     Integrable (fun ω ↦ (levyJumpMeasure X ω).real (Ioc 0 t ×ˢ U)) P := by
   have := hX.isProbabilityMeasure
   obtain ⟨T, hT⟩ := hX.exists_hasLevyTriplet
-  obtain ⟨ε, hε, hU0⟩ := hU0
   have hS : MeasurableSet (Ioc 0 t ×ˢ U) := measurableSet_Ioc.prod hU
-  have hν : T.levyMeasure U < ∞ := T.measure_lt_top_of_eventually_notMem <| by
-    filter_upwards [Metric.ball_mem_nhds 0 hε] with r hr hrU
-    exact (hU0 r hrU).not_gt (by simpa using hr)
   -- The jump measure is a Poisson random measure, whose intensity is finite on `(0, t] × U`.
   have hint : Integrable ((Ioc 0 t ×ˢ U).indicator fun _ ↦ (1 : ℝ))
       (nnvolume.prod T.levyMeasure) := (integrable_indicator_iff hS).2 <| integrableOn_const <| by
     rw [Measure.nnvolume_prod_Ioc]
-    exact (ENNReal.mul_lt_top ENNReal.coe_lt_top hν).ne
+    exact (ENNReal.mul_lt_top ENNReal.coe_lt_top (levyMeasure_lt_top T hU0)).ne
   simpa [integral_indicator hS] using
     (hX.isPoissonRandomMeasure_levyJumpMeasure hc hT).integrable_integral hint
 
