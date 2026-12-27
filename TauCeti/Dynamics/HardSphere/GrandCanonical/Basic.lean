@@ -56,7 +56,8 @@ the definitions and the results that hold for every `f`.
 * `HardSphere.grandCanonical_image_sigmaMk`, `HardSphere.grandCanonical_preimage_fst`: the
   probability of `N` particles in a set, and the law of the number of particles.
 * `HardSphere.integrable_fst_pow_grandCanonical`: all moments of the number of particles are finite.
-* `HardSphere.grandCanonical_eq_dirac`: for `μ ∫ f = 0` there are no particles.
+* `HardSphere.grandCanonical_eq_dirac`: for `μ ∫ f = 0` there are no particles. For `μ = 0` this
+  holds for every `f` (`HardSphere.grandCanonical_zero_activity`).
 
 ## References
 
@@ -140,6 +141,13 @@ theorem partitionFunction_ne_zero (ε : ℝ) (μ : ℝ≥0) (f : X × V → ℝ�
     partitionFunction ε μ f ≠ 0 :=
   (zero_lt_one.trans_le (le_self_add.trans (one_add_le_partitionFunction ε μ f))).ne'
 
+/-- **No activity.** For `μ = 0` the partition function is `1`, for every `f`. -/
+@[simp]
+theorem partitionFunction_zero_activity (ε : ℝ) (f : X × V → ℝ≥0∞) :
+    partitionFunction ε 0 f = 1 := by
+  rw [partitionFunction_def, tsum_eq_single 0 fun N hN ↦ by simp [hN]]
+  simp [hardCoreSet_eq_univ_of_le_one, Measure.volume_pi_eq_dirac Fin.elim0]
+
 variable [SigmaFinite (volume : Measure X)] [SigmaFinite (volume : Measure V)]
 
 /-- The integral of the product density `∏ᵢ f (zᵢ)` over the hard-core set is at most
@@ -166,7 +174,8 @@ theorem partitionFunction_ne_top (hf : AEMeasurable f) (hfi : ∫⁻ z, f z ≠ 
     partitionFunction ε μ f ≠ ∞ :=
   ((partitionFunction_le_exp hf hfi ε μ).trans_lt ENNReal.ofReal_lt_top).ne
 
-/-- For `μ ∫ f = 0` the partition function is `1`, for an almost everywhere measurable `f`. -/
+/-- For `μ ∫ f = 0` the partition function is `1`, for an almost everywhere measurable `f`. For
+`μ = 0` no measurability is needed (`HardSphere.partitionFunction_zero_activity`). -/
 theorem partitionFunction_eq_one (hf : AEMeasurable f) (h : μ * ∫⁻ z, f z = 0) (ε : ℝ) :
     partitionFunction ε μ f = 1 := by
   refine le_antisymm ?_ (le_self_add.trans (one_add_le_partitionFunction ε μ f))
@@ -201,6 +210,24 @@ theorem grandCanonical_eq_zero (h : partitionFunction ε μ f = ∞) : grandCano
     ext Z
     simp [grandCanonicalDensity_def, h]
   rw [h0, withDensity_zero, Measure.map_zero]
+
+omit [SigmaFinite (volume : Measure X)] [SigmaFinite (volume : Measure V)] in
+/-- **The vacuum at zero activity.** For `μ = 0` the grand canonical measure is the Dirac measure at
+the configuration without particles, for every `f`. -/
+@[simp]
+theorem grandCanonical_zero_activity (ε : ℝ) (f : X × V → ℝ≥0∞) :
+    grandCanonical ε 0 f = Measure.dirac ⟨0, Fin.elim0⟩ := by
+  have h₁ : (fun Z : Fin 0 → X × V ↦ grandCanonicalDensity ε 0 f 0 Z / 0 !) = 1 := by
+    ext Z
+    simp [grandCanonicalDensity_def, hardCoreSet_eq_univ_of_le_one]
+  have h₀ {N : ℕ} (hN : N ≠ 0) :
+      (fun Z : Fin N → X × V ↦ grandCanonicalDensity ε 0 f N Z / N !) = 0 := by
+    ext Z
+    simp [grandCanonicalDensity_def, hN]
+  ext s hs
+  rw [grandCanonical_def, Measure.sum_apply _ hs, tsum_eq_single 0 fun N hN ↦ by simp [h₀ hN], h₁,
+    withDensity_one, Measure.volume_pi_eq_dirac Fin.elim0,
+    Measure.map_dirac' (TauCeti.measurable_sigmaMk 0)]
 
 omit [SigmaFinite (volume : Measure X)] [SigmaFinite (volume : Measure V)] in
 /-- The probability that there are `N` particles and their configuration is in the measurable set
@@ -301,7 +328,8 @@ theorem lintegral_pow_fst_grandCanonical (hf : AEMeasurable f) (ε : ℝ) (μ r 
   ring
 
 /-- **The vacuum.** For `μ ∫ f = 0` the grand canonical measure is the Dirac measure at the
-configuration without particles. -/
+configuration without particles, for an almost everywhere measurable `f`. For `μ = 0` no
+measurability is needed (`HardSphere.grandCanonical_zero_activity`). -/
 theorem grandCanonical_eq_dirac (hf : AEMeasurable f) (h : μ * ∫⁻ z, f z = 0) (ε : ℝ) :
     grandCanonical ε μ f = Measure.dirac ⟨0, Fin.elim0⟩ := by
   have hZ := partitionFunction_eq_one hf h ε
