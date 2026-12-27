@@ -51,6 +51,8 @@ when `S` generates the group. Every statement has its additive counterpart for `
   `x⁻¹ * y ∈ Subgroup.closure S`.
 * `TauCeti.connected_mulCayley_iff`: the Cayley graph is connected exactly when
   `Subgroup.closure S = ⊤`.
+* `MulEquiv.mulCayleyIso`: a multiplicative equivalence `e` is an isomorphism from the Cayley graph
+  of `S` to that of `e '' S`.
 
 ## References
 
@@ -60,8 +62,8 @@ when `S` generates the group. Every statement has its additive counterpart for `
 The statements of `mulCayley_adj_iff_of_inv_eq` (there `mulCayley_adj_iff`),
 `isRegularOfDegree_mulCayley` and `connected_mulCayley_iff` and their proofs are adapted from
 lean-ASGT, `ASGT/GraphSymmetryAndCayleyGraphs/Cayley.lean`; the reachability criterion
-`mulCayley_reachable_iff`, the neighbour count for arbitrary `S`, the local finiteness instance and
-the additive forms are new.
+`mulCayley_reachable_iff`, the neighbour count for arbitrary `S`, the local finiteness instance,
+the isomorphism `MulEquiv.mulCayleyIso` and the additive forms are new.
 -/
 
 public section
@@ -214,3 +216,24 @@ theorem connected_mulCayley_iff (S : Set Γ) :
     fun h ↦ (connected_iff _).2 ⟨fun x y ↦ (mulCayley_reachable_iff S x y).2 (h _), ⟨1⟩⟩⟩
 
 end TauCeti
+
+namespace MulEquiv
+
+variable {M N : Type*} [Mul M] [Mul N]
+
+/-- A multiplicative equivalence `e` as an isomorphism from the Cayley graph of `S` to the Cayley
+graph of the image of `S`. -/
+@[to_additive /-- An additive equivalence `e` as an isomorphism from the additive Cayley graph of
+`S` to the additive Cayley graph of the image of `S`. -/]
+def mulCayleyIso (e : M ≃* N) (S : Set M) : mulCayley S ≃g mulCayley (e '' S) where
+  toEquiv := e.toEquiv
+  map_rel_iff' := by simp [mulCayley_adj', ← map_mul]
+
+@[to_additive (attr := simp)]
+theorem mulCayleyIso_apply (e : M ≃* N) (S : Set M) (x : M) : e.mulCayleyIso S x = e x := (rfl)
+
+@[to_additive (attr := simp)]
+theorem mulCayleyIso_symm_apply (e : M ≃* N) (S : Set M) (y : N) :
+    (e.mulCayleyIso S).symm y = e.symm y := (rfl)
+
+end MulEquiv

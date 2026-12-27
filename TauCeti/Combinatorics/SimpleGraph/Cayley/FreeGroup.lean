@@ -6,7 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Combinatorics.SimpleGraph.Cayley
+public import Mathlib.Combinatorics.SimpleGraph.Ends.Defs
 public import Mathlib.GroupTheory.FreeGroup.Reduce
+import TauCeti.Combinatorics.SimpleGraph.Ends.Basic
 import TauCeti.GroupTheory.FreeGroup.Reduce
 
 /-!
@@ -14,11 +16,15 @@ import TauCeti.GroupTheory.FreeGroup.Reduce
 
 In the Cayley graph of a free group for the free generators, the edges are described by reduced
 words: two elements are adjacent exactly when the reduced word of one of them is the reduced word
-of the other followed by one letter. The set of generators may be infinite.
+of the other followed by one letter. So the elements whose reduced words begin with `ws`, for a
+reduced word `w` and a letter `s`, are separated from all others by the vertex `w`. The set of
+generators may be infinite.
 
 ## Main results
 
 * `FreeGroup.mulCayley_range_of_adj_iff`: adjacency in terms of reduced words.
+* `FreeGroup.append_prefix_toWord_iff_of_mem_componentCompl`: in a component outside a set that
+  contains `w`, either all reduced words begin with `ws` or none does.
 -/
 
 public section
@@ -50,5 +56,24 @@ theorem mulCayley_range_of_adj_iff {x y : FreeGroup α} :
   obtain ⟨-, _, ⟨a, rfl⟩, rfl | rfl⟩ := (mulCayley_adj' _ _ _).1 h
   · exact key x a
   · exact (key y a).imp fun _ ↦ Or.symm
+
+/-- Let `w` be an element of `K` and `s` a letter. For a vertex of the Cayley graph of the free
+generators, whether its reduced word begins with that of `w` followed by `s` depends only on the
+component of the vertex outside `K`. -/
+theorem append_prefix_toWord_iff_of_mem_componentCompl {K : Set (FreeGroup α)} {w : FreeGroup α}
+    (hw : w ∈ K) (s : α × Bool)
+    {C : (mulCayley (Set.range (of : α → FreeGroup α))).ComponentCompl K} {x y : FreeGroup α}
+    (hx : x ∈ C) (hy : y ∈ C) : w.toWord ++ [s] <+: x.toWord ↔ w.toWord ++ [s] <+: y.toWord := by
+  have hword {x : FreeGroup α} (hx : x ∉ K) (t : α × Bool) :
+      w.toWord ++ [s] ≠ x.toWord ++ [t] := fun h ↦
+    hx (toWord_injective (List.append_inj_left' h rfl) ▸ hw)
+  let f : (mulCayley (Set.range (of : α → FreeGroup α))).ComponentCompl K → Prop :=
+    ComponentCompl.lift (fun x _ ↦ w.toWord ++ [s] <+: x.toWord) fun x y hx hy hxy ↦ by
+      obtain ⟨t, ht | ht⟩ := mulCayley_range_of_adj_iff.1 hxy
+      · rw [ht, List.prefix_concat_iff, or_iff_right (hword hx t)]
+      · rw [ht, List.prefix_concat_iff, or_iff_right (hword hy t)]
+  obtain ⟨hx, rfl⟩ := ComponentCompl.mem_supp_iff.1 hx
+  obtain ⟨hy, h⟩ := ComponentCompl.mem_supp_iff.1 hy
+  simpa only [f, ComponentCompl.lift_mk, eq_iff_iff] using congrArg f h.symm
 
 end FreeGroup

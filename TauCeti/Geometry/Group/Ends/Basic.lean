@@ -160,9 +160,8 @@ theorem numberOfEnds_eq_zero_iff : P.numberOfEnds = 0 ↔ Finite G := by
 groups. -/]
 theorem numberOfEnds_map_mulEquiv (e : G ≃* H) :
     (P.map (e : G →* H) e.surjective).numberOfEnds = P.numberOfEnds := by
-  rw [numberOfEnds_eq_card_end, numberOfEnds_eq_card_end]
-  refine (Iso.card_end_eq ⟨e.toEquiv, fun {g h} ↦ ?_⟩).symm
-  simp [mulCayley_adj', ← map_mul]
+  rw [numberOfEnds_eq_card_end, numberOfEnds_eq_card_end, map_val, Set.range_comp]
+  exact (e.mulCayleyIso _).card_end_eq.symm
 
 end Generators
 end Group
