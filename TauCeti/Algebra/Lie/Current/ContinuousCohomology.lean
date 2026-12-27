@@ -69,8 +69,9 @@ finite-dimensionality of `Z` is needed, as no basis of `Z` is used.
 * `TauCeti.CurrentAlgebra.continuous_residuePairing`: the residue pairing is jointly continuous.
 * `TauCeti.CurrentAlgebra.twoCochainOfBilinear_mem_continuousTwoCocycle`: the residue cocycle is
   continuous.
-* `TauCeti.CurrentAlgebra.isLocallyConstant_residueProductPairing`: the residue product pairing
-  with a fixed current is locally constant.
+* `TauCeti.CurrentAlgebra.isLocallyConstant_residueProductPairing`,
+  `TauCeti.CurrentAlgebra.isLocallyConstant_residueProductPairing_left`: the residue product pairing
+  is locally constant in each variable.
 * `TauCeti.CurrentAlgebra.residueClass`: its class in continuous second cohomology.
 * `TauCeti.CurrentAlgebra.residueClass_add`, `TauCeti.CurrentAlgebra.residueClass_smul`: the
   residue class is linear in the form.
@@ -127,6 +128,17 @@ theorem isLocallyConstant_residueProductPairing (R V : Type*) [CommRing R] [AddC
     (AddMonoidHom.isOpen_ker_iff_eventually_eq_zero _).2 ?_
   filter_upwards [orderSubmodule_mem_nhds_zero R V (-M)] with w hw
   exact residueProductPairing_eq_zero_of_mem_orderSubmodule R V Φ hM hw (by omega)
+
+/-- The residue product pairing `Res(f g dt) Φ(x, y)` is locally constant in its first variable: it
+vanishes on the currents of high order. -/
+theorem isLocallyConstant_residueProductPairing_left (R V : Type*) [CommRing R] [AddCommGroup V]
+    [Module R V] (Φ : LinearMap.BilinForm R V) (v : currentAlgebra R V) :
+    IsLocallyConstant fun u ↦ residueProductPairing R V Φ u v := by
+  obtain ⟨M, hM⟩ := exists_mem_orderSubmodule R V v
+  refine ((residueProductPairing R V Φ).flip v).toAddMonoidHom.isLocallyConstant_of_isOpen_ker <|
+    (AddMonoidHom.isOpen_ker_iff_eventually_eq_zero _).2 ?_
+  filter_upwards [orderSubmodule_mem_nhds_zero R V (-M)] with u hu
+  exact residueProductPairing_eq_zero_of_mem_orderSubmodule R V Φ hu hM (by omega)
 
 /-- The residue pairing of formal currents is jointly continuous, for any topology on the
 coefficient ring. -/
