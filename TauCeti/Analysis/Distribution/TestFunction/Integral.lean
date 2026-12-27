@@ -17,6 +17,7 @@ import Mathlib.MeasureTheory.Integral.Bochner.Set
 import Mathlib.MeasureTheory.Integral.CompactlySupported
 import Mathlib.MeasureTheory.Measure.WithDensity
 import TauCeti.Analysis.Calculus.LineDeriv.IntegrationByParts
+import TauCeti.Analysis.Distribution.TestFunction.LineDeriv
 import TauCeti.MeasureTheory.Measure.Trim
 import TauCeti.Geometry.Manifold.Measure.PeakFunction
 import TauCeti.MeasureTheory.Function.LocallyIntegrable
@@ -289,12 +290,12 @@ theorem integrable_smul_of_continuousOn [OpensMeasurableSpace E] {R : Type*}
 
 /-- Test functions of independent orders on different open sets have integrable product
 against a measure finite on compact sets. -/
-theorem integrable_mul [OpensMeasurableSpace E] {R : Type*} [NormedRing R] [NormedSpace ℝ R]
+theorem integrable_mul [OpensMeasurableSpace E] {R : Type*} [NonUnitalNormedRing R]
+    [NormedSpace ℝ R]
     {Ω' : Opens E} {m : ℕ∞} (φ : 𝓓^{n}(Ω, R)) (ψ : 𝓓^{m}(Ω', R))
     {μ : Measure E} [IsFiniteMeasureOnCompacts μ] :
-    Integrable (fun x ↦ φ x * ψ x) μ := by
-  simpa only [smul_eq_mul] using φ.integrable_smul_of_continuousOn
-    (μ := μ) ψ.continuous.continuousOn (Set.subset_univ _)
+    Integrable (fun x ↦ φ x * ψ x) μ :=
+  (φ.continuous.mul ψ.continuous).integrable_of_hasCompactSupport φ.hasCompactSupport.mul_right
 
 section InnerPairing
 
@@ -410,8 +411,8 @@ theorem integral_lineDeriv_eq_zero (φ : 𝓓^{n}(Ω, F)) (hn : 1 ≤ n) (w : E)
   -- Even for a C¹ test, the directional derivative is a continuous test.
   let ψ : 𝓓^{0}(Ω, F) := lineDerivCLM ℝ w φ
   have hψ : ⇑ψ = fun x ↦ lineDeriv ℝ (φ : E → F) x w :=
-    funext fun _ ↦ lineDerivCLM_apply_of_le (k := 0) (by simpa only [zero_add] using hn)
-  have hs := ψ.continuous.stronglyMeasurable_of_hasCompactSupport ψ.hasCompactSupport
+    TestFunction.coe_lineDerivCLM (𝕜 := ℝ) (k := 0) φ (by simpa using hn) w
+  have hs := ψ.stronglyMeasurable
   rw [hψ] at hs
   rw [integral_trim hm hs]
   exact integral_lineDeriv_eq_zero_of_borel φ hn w

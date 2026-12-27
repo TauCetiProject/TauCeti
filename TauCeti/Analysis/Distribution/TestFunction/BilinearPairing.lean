@@ -15,8 +15,9 @@ import TauCeti.Analysis.Normed.Algebra.RealField
 /-!
 # The bilinear integral pairing on scalar test functions
 
-For a measure `μ` finite on compact sets, `μ.bilinearPairing` integrates the product of
-two test functions of any common differentiability order, including order zero.
+Suppose open sets are measurable and `μ` is finite on compact sets. Then
+`μ.bilinearPairing` integrates the product of two test functions of any common
+differentiability order, including order zero.
 The pairing is bilinear even over the complex numbers. Factoring both arguments through
 `L²` gives joint continuity. A measure positive on nonempty open sets makes the pairing
 nondegenerate. On smooth tests, for a translation-invariant measure, the transpose of
@@ -61,8 +62,7 @@ private theorem exists_bilinearPairing :
   dsimp only [L, i]
   rw [lpPairingCLM_apply]
   refine Eq.trans ?_ (integral_trim (μ := μ) hm
-    ((φ.continuous.mul ψ.continuous).stronglyMeasurable_of_hasCompactSupport
-      φ.hasCompactSupport.mul_right)).symm
+    (φ.stronglyMeasurable.mul ψ.stronglyMeasurable)).symm
   refine integral_congr_ae ?_
   filter_upwards [coeFn_ambientToLp (𝕜 := 𝕜) (p := 2) (ν := μ.trim hm) ψ] with x hx
   rw [ContinuousLinearMap.mul_apply', hx, Pi.mul_apply]
