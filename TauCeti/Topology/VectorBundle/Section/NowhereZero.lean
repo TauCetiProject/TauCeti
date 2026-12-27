@@ -22,8 +22,8 @@ Let `E → B` be a continuous real vector bundle over a compact Hausdorff space 
 homeomorphic to a normed space `X`, such as a compact topological manifold. If the rank of `E` is
 larger than the dimension of `X`, then `E` has a continuous section without zeros
 (`TauCeti.exists_continuous_section_forall_ne_zero_of_finrank_lt`). Neither the bundle nor the
-base is assumed to be smooth. More generally, a continuous section without zeros on a closed set
-`A` agrees on `A` with a continuous section without zeros
+base is assumed to be smooth. More generally, a continuous section with no zeros on a closed set
+`A` can be changed off `A` into a continuous section with no zeros anywhere
 (`TauCeti.exists_continuous_section_forall_ne_zero_eq_of_finrank_lt`).
 
 Two continuous sections without zeros need not be homotopic through such sections. But for every
@@ -43,7 +43,8 @@ zeros of a section, and a cutoff function keeps them away from a closed set free
 ## Main results
 
 * `TauCeti.exists_continuous_section_forall_ne_zero_eq_of_finrank_lt`: over a compact base of
-  dimension smaller than the rank, sections without zeros extend from closed sets.
+  dimension smaller than the rank, a continuous section can be made nowhere zero without changing
+  it on a closed set where it has no zeros.
 * `TauCeti.exists_continuous_section_forall_ne_zero_of_finrank_lt`: a bundle of rank larger than
   the dimension of its compact base has a continuous section without zeros.
 * `TauCeti.reflTransGen_exists_forall_notMem_eq_of_finrank_lt`: two sections without zeros are
@@ -68,13 +69,6 @@ variable {X B F : Type*} [NormedAddCommGroup X] [NormedSpace ℝ X]
   [NormedAddCommGroup F] [NormedSpace ℝ F] {E : B → Type*} [TopologicalSpace (TotalSpace F E)]
   [∀ x, AddCommGroup (E x)] [∀ x, Module ℝ (E x)] [∀ x, TopologicalSpace (E x)]
   [FiberBundle F E] [VectorBundle ℝ F E]
-
-/-- The segment from `v` to a vector closer to `v` than `0` does not contain `0`. -/
-private theorem add_smul_sub_ne_zero {v w : F} {c : ℝ} (hc : c ∈ Icc (0 : ℝ) 1)
-    (h : ‖w - v‖ < ‖v‖) : v + c • (w - v) ≠ 0 := fun h₀ ↦
-  zero_notMem_segment_of_norm_sub_smul_lt (μ := 1) (by simpa using h) <| by
-    rw [segment_symm, segment_eq_image']
-    exact ⟨c, hc, h₀⟩
 
 /-- Every point off a closed set `A` has a closed neighbourhood `N` such that a continuous section
 without zeros on a closed set `K` can be replaced, without changing it on `A`, by one without zeros
@@ -126,7 +120,7 @@ private theorem exists_nhds_forall_exists_section_ne_zero [FiniteDimensional ℝ
     have hxe := hUe (hχU hxT)
     refine fun h₀ ↦ (?_ : g x + χ x • (h x - g x) ≠ 0) ?_
     · rcases hx with hxK | hxN
-      · exact add_smul_sub_ne_zero (hχI x)
+      · exact add_smul_sub_ne_zero_of_norm_sub_lt (hχI x)
           (dist_eq_norm (h x) (g x) ▸ (hhg x hxT).trans_le (hδg x ⟨hxK, hxT⟩))
       · simpa [hχN hxN] using hh₀ x
     · rw [← map_zero (e.continuousLinearMapAt ℝ x), ← h₀, map_add, map_smul, hge x hxe,
@@ -136,10 +130,10 @@ private theorem exists_nhds_forall_exists_section_ne_zero [FiniteDimensional ℝ
     simpa [hχx] using hσK x hxK
 
 variable (X) in
-/-- **Sections without zeros extend from closed sets.** Let `E` be a continuous real vector bundle
-over a compact Hausdorff space `B` locally homeomorphic to the normed space `X`, with fibre `F` of
-larger dimension than `X`. A continuous section without zeros on a closed set `A` agrees on `A` with
-a continuous section without zeros. -/
+/-- **Removing zeros away from a closed set.** Let `E` be a continuous real vector bundle over a
+compact Hausdorff space `B` locally homeomorphic to the normed space `X`, with fibre `F` of larger
+dimension than `X`. A continuous section of `E` with no zeros on a closed set `A` can be changed off
+`A` into a continuous section with no zeros anywhere. -/
 theorem exists_continuous_section_forall_ne_zero_eq_of_finrank_lt
     (hdim : finrank ℝ X < finrank ℝ F) {A : Set B} (hA : IsClosed A) {σ : ∀ x, E x}
     (hσ : Continuous fun x ↦ (⟨x, σ x⟩ : TotalSpace F E)) (hσA : ∀ x ∈ A, σ x ≠ 0) :

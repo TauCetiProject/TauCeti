@@ -41,6 +41,8 @@ arguments, not global instances.
 
 * `TauCeti.VectorFieldClass.toSpinCIsoClass_vadd`: the map to classes of `Spinᶜ` structures is
   equivariant.
+* `TauCeti.VectorFieldClass.vadd_eq_iff` and `TauCeti.VectorFieldClass.vsub_eq_iff`: translates
+  and differences of classes of vector fields are computed on their `Spinᶜ` structures.
 * `TauCeti.VectorFieldClass.existsUnique_vadd_eq`: two classes of vector fields differ by a unique
   class of `H²(M; ℤ)`.
 * `TauCeti.VectorFieldClass.toSpinCIsoClass_eq_iff_firstChernClass_eq`: when `H²(M; ℤ)` has no
@@ -113,56 +115,44 @@ private theorem bijective_toSpinCIsoClass : Function.Bijective
     (toSpinCIsoClassEquiv EM s o hEM hF).bijective
   exact coe_toSpinCIsoClassEquiv EM s o hEM hF v
 
-include hEM in
-/-- Every translate of the `Spinᶜ` structure of a vector field is that of a unique class of vector
-fields. -/
-private theorem existsUnique_toSpinCIsoClass_eq_vadd (a : H²(M; ℤ)) (v : VectorFieldClass F V) :
-    letI := SpinCStructure.isoClassAddAction IM (F := F) (V := V) (n := 3)
-    ∃! w : VectorFieldClass F V, toSpinCIsoClass s o hF w = a +ᵥ toSpinCIsoClass s o hF v := by
-  let := SpinCStructure.isoClassAddAction IM (F := F) (V := V) (n := 3)
-  have h := bijective_toSpinCIsoClass IM s o hEM hF
-  obtain ⟨w, hw⟩ := h.2 ⟨a +ᵥ toSpinCIsoClass s o hF v,
-    (SpinCStructure.fiberOrientation_vadd IM a _ o).trans
-      (funext (fiberOrientation_toSpinCIsoClass s o hF v))⟩
-  have hw := congrArg Subtype.val hw
-  exact ⟨w, hw, fun w' hw' ↦ h.1 (Subtype.ext (hw'.trans hw.symm))⟩
-
 /-- **The action of `H²(M; ℤ)` on classes of vector fields.** Let `V` be an oriented rank-three
 bundle over a closed three-manifold `M`, such as its tangent bundle. For a class `v` of nowhere
 vanishing sections and `a ∈ H²(M; ℤ)`, the class `a +ᵥ v` is the one with `Spinᶜ` structure
-`a +ᵥ 𝔰(v)` (`TauCeti.VectorFieldClass.toSpinCIsoClass_vadd`). It is not an instance, since the
-model with corners and the orientations cannot be inferred. -/
+`a +ᵥ 𝔰(v)` (`TauCeti.VectorFieldClass.toSpinCIsoClass_vadd`): the action on `Spinᶜ` structures
+inducing the orientation of `V` is transferred along Turaev's bijection. It is not an instance,
+since the model with corners and the orientations cannot be inferred. -/
 @[implicit_reducible]
 def addAction : AddAction (H²(M; ℤ)) (VectorFieldClass F V) :=
-  letI := SpinCStructure.isoClassAddAction IM (F := F) (V := V) (n := 3)
-  { vadd a v := (existsUnique_toSpinCIsoClass_eq_vadd IM s o hEM hF a v).choose
-    zero_vadd v := ((existsUnique_toSpinCIsoClass_eq_vadd IM s o hEM hF 0 v).choose_spec.2 v
-      (zero_vadd _ _).symm).symm
-    add_vadd a b v := by
-      refine ((existsUnique_toSpinCIsoClass_eq_vadd IM s o hEM hF (a + b) v).choose_spec.2 _
-        ?_).symm
-      rw [add_vadd, ← (existsUnique_toSpinCIsoClass_eq_vadd IM s o hEM hF b v).choose_spec.1]
-      exact (existsUnique_toSpinCIsoClass_eq_vadd IM s o hEM hF a _).choose_spec.1 }
+  letI := SpinCStructure.isoClassFiberOrientationAddAction IM (F := F) (V := V) (n := 3) o s
+  (Equiv.ofBijective _ (bijective_toSpinCIsoClass IM s o hEM hF)).addAction (H²(M; ℤ))
 
 /-- **The `Spinᶜ` structure of a vector field is equivariant** for the actions of `H²(M; ℤ)`. -/
 @[simp]
 theorem toSpinCIsoClass_vadd (a : H²(M; ℤ)) (v : VectorFieldClass F V) :
     letI := SpinCStructure.isoClassAddAction IM (F := F) (V := V) (n := 3)
     letI := addAction IM (V := V) s o hEM hF
-    toSpinCIsoClass s o hF (a +ᵥ v) = a +ᵥ toSpinCIsoClass s o hF v :=
-  (existsUnique_toSpinCIsoClass_eq_vadd IM s o hEM hF a v).choose_spec.1
+    toSpinCIsoClass s o hF (a +ᵥ v) = a +ᵥ toSpinCIsoClass s o hF v := by
+  let := SpinCStructure.isoClassFiberOrientationAddAction IM (F := F) (V := V) (n := 3) o s
+  let e := Equiv.ofBijective _ (bijective_toSpinCIsoClass IM s o hEM hF)
+  have h := congrArg Subtype.val (e.apply_symm_apply (a +ᵥ e v))
+  rw [SpinCStructure.coe_vadd_isoClassFiberOrientationAddAction] at h
+  exact h
+
+/-- A translate of a class of vector fields is characterized by its `Spinᶜ` structure. -/
+theorem vadd_eq_iff (a : H²(M; ℤ)) (v w : VectorFieldClass F V) :
+    letI := SpinCStructure.isoClassAddAction IM (F := F) (V := V) (n := 3)
+    letI := addAction IM (V := V) s o hEM hF
+    a +ᵥ v = w ↔ a +ᵥ toSpinCIsoClass s o hF v = toSpinCIsoClass s o hF w := by
+  let := SpinCStructure.isoClassAddAction IM (F := F) (V := V) (n := 3)
+  let := addAction IM (V := V) s o hEM hF
+  rw [← toSpinCIsoClass_vadd IM s o hEM hF]
+  exact ((bijective_toSpinCIsoClass IM s o hEM hF).1.eq_iff.symm).trans Subtype.mk_eq_mk
 
 /-- **Two classes of vector fields differ by a unique class of `H²(M; ℤ)`.** -/
 theorem existsUnique_vadd_eq (v w : VectorFieldClass F V) :
     letI := addAction IM (V := V) s o hEM hF
     ∃! a : H²(M; ℤ), a +ᵥ v = w := by
-  let := SpinCStructure.isoClassAddAction IM (F := F) (V := V) (n := 3)
-  let := addAction IM (V := V) s o hEM hF
-  have h (a : H²(M; ℤ)) :
-      a +ᵥ v = w ↔ a +ᵥ toSpinCIsoClass s o hF v = toSpinCIsoClass s o hF w := by
-    rw [← toSpinCIsoClass_vadd IM s o hEM hF]
-    exact ((bijective_toSpinCIsoClass IM s o hEM hF).1.eq_iff.symm).trans Subtype.mk_eq_mk
-  simp only [h]
+  simp only [vadd_eq_iff IM s o hEM hF]
   exact SpinCStructure.existsUnique_vadd_eq IM o (funext fun x ↦ by simp)
 
 /-- **The `H²(M; ℤ)` torsor of classes of vector fields.** For an oriented rank-three bundle `V`
@@ -184,6 +174,15 @@ def addTorsor [hne : Nonempty (VectorFieldClass F V)] :
 theorem toAddAction_addTorsor [Nonempty (VectorFieldClass F V)] :
     (addTorsor IM (V := V) s o hEM hF).toAddAction = addAction IM s o hEM hF :=
   (rfl)
+
+/-- The difference of two classes of vector fields is the class of `H²(M; ℤ)` translating the
+`Spinᶜ` structure of the first to that of the second. -/
+theorem vsub_eq_iff [Nonempty (VectorFieldClass F V)] (a : H²(M; ℤ)) (v w : VectorFieldClass F V) :
+    letI := SpinCStructure.isoClassAddAction IM (F := F) (V := V) (n := 3)
+    letI := addTorsor IM (V := V) s o hEM hF
+    w -ᵥ v = a ↔ a +ᵥ toSpinCIsoClass s o hF v = toSpinCIsoClass s o hF w :=
+  letI := addTorsor IM (V := V) s o hEM hF
+  (eq_vadd_iff_vsub_eq w a v).symm.trans (eq_comm.trans (vadd_eq_iff IM s o hEM hF a v w))
 
 end Action
 

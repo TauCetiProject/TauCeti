@@ -125,13 +125,14 @@ theorem toSpinCIsoClass_injective (hH : finrank ℝ H = 3) (hF : finrank ℝ F =
   -- `V` and `W` are vector fields of spinor fields of the `Spinᶜ` structure of `W`.
   obtain ⟨ψ, hψ, rfl⟩ :=
     (SpinCStructure.nonempty_vectorFieldSpinCStructure_equiv_iff hV hV₀ hF hs).1 h
+  -- `W` cannot be substituted by the vector field of `ψ'`, whose type depends on `W`.
   obtain ⟨ψ', hψ', hW'⟩ :=
     (SpinCStructure.nonempty_vectorFieldSpinCStructure_equiv_iff hW hW₀ hF hs).1 ⟨.refl _⟩
   have hψ₀ (x : X) : ψ x ≠ 0 := SpinCStructure.vectorField_eq_zero_iff.not.1 (hV₀ x)
   have hψ'₀ (x : X) : ψ' x ≠ 0 :=
     SpinCStructure.vectorField_eq_zero_iff.not.1 ((congrFun hW' x).trans_ne (hW₀ x))
   refine (mk_vectorField_eq_mk_vectorField H hH hψ hψ₀ hψ' hψ'₀).trans ?_
-  congr
+  simp only [hW']
 
 /-- **Turaev's classification of `Spinᶜ` structures.** Let `E` be an oriented rank-three bundle over
 a compact Hausdorff space locally homeomorphic to a three-dimensional normed space `H`, such as the
