@@ -49,6 +49,8 @@ comparisons of powers of two comparable quantities, such as a time and a time st
   `t ^ (-s)` with its values `2 ^ (k s)` and `2 ^ ((k + 1) s)` at the two ends, up to the factor
   `2 ^ |s|` (`TauCeti.rpow_neg_le_two_rpow_abs_mul_two_rpow_mul`,
   `TauCeti.two_rpow_add_one_mul_le_two_rpow_abs_mul_rpow_neg`).
+* For `1 ≤ c`, `0 ≤ d` and `α ≤ 1`, a factor `c` leaves the power `α` at the cost of at most itself:
+  `(c d) ^ α ≤ c d ^ α` (`Real.mul_rpow_le_mul_rpow_of_one_le`).
 * If `δ ^ β` is bounded for `0 < δ ≤ 1`, then `0 ≤ β` (`Real.nonneg_of_forall_rpow_le`): a
   scaling argument that only has small scales bounds an exponent from one side.
 -/
@@ -56,6 +58,13 @@ comparisons of powers of two comparable quantities, such as a time and a time st
 public section
 
 namespace Real
+
+/-- For `α ≤ 1`, a factor `c ≥ 1` leaves the power `α` at the cost of at most itself. -/
+theorem mul_rpow_le_mul_rpow_of_one_le {c d α : ℝ} (hc : 1 ≤ c) (hd : 0 ≤ d) (hα : α ≤ 1) :
+    (c * d) ^ α ≤ c * d ^ α := by
+  rw [mul_rpow (zero_le_one.trans hc) hd]
+  gcongr
+  exact rpow_le_self_of_one_le hc hα
 
 /-- `r^{2a} c² ≤ (r / R)^{2a} M²` when `c R^a ≤ M`. -/
 theorem rpow_mul_sq_le {r R c M a : ℝ} (hr : 0 < r) (hR : 0 < R) (hc : 0 ≤ c)
