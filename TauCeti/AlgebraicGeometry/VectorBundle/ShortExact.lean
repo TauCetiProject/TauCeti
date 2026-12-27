@@ -43,6 +43,10 @@ the sum of the ranks.
   finite locally free `𝒪_X`-modules is finite locally free;
 * `AlgebraicGeometry.Scheme.Modules.shortExact_map_pullback_of_isFiniteLocallyFree_X₃`: pullback
   along any morphism preserves a short exact sequence whose last term is finite locally free;
+* `AlgebraicGeometry.Scheme.Modules.isFiniteLocallyFree_of_bicartesianSq` and
+  `AlgebraicGeometry.Scheme.Modules.bicartesianSq_map_pullback_of_isFiniteLocallyFree`: the first
+  corner of a bicartesian square of modules is finite locally free if the other three are, and
+  pullback preserves the square if the last corner is finite locally free;
 * `TauCeti.AlgebraicGeometry.FiniteLocallyFreeSheaf.rank_apply_of_shortExact`: the rank is additive
   on short exact sequences;
 * `TauCeti.AlgebraicGeometry.FiniteLocallyFreeSheaf.FixedRank.ofShortExact`: the middle term of an
@@ -120,6 +124,31 @@ theorem _root_.AlgebraicGeometry.Scheme.Modules.shortExact_map_pullback_of_isFin
     (S.map (Scheme.Modules.pullback f)).ShortExact :=
   SheafOfModules.shortExact_map_pullback_of_isFiniteLocallyFree_X₃ (𝒪X := X.sheaf) (𝒪Y := Y.sheaf)
     f.toRingCatSheafHom hS h₃
+
+/-- In a bicartesian square of `𝒪_X`-modules whose last three corners are finite locally free, the
+first corner is finite locally free. -/
+theorem _root_.AlgebraicGeometry.Scheme.Modules.isFiniteLocallyFree_of_bicartesianSq
+    {M₁ M₂ M₃ M₄ : X.Modules} {t : M₁ ⟶ M₂} {l : M₁ ⟶ M₃} {r : M₂ ⟶ M₄} {b : M₃ ⟶ M₄}
+    (sq : BicartesianSq t l r b) (h₂ : Scheme.Modules.isFiniteLocallyFree X M₂)
+    (h₃ : Scheme.Modules.isFiniteLocallyFree X M₃) (h₄ : Scheme.Modules.isFiniteLocallyFree X M₄) :
+    Scheme.Modules.isFiniteLocallyFree X M₁ :=
+  sq.shortExact_shortComplex.isFiniteLocallyFree_X₁
+    ((Scheme.Modules.isFiniteLocallyFree X).prop_biprod h₂ h₃) h₄
+
+/-- **Pullback of a bicartesian square with finite locally free last corner.** Pullback along any
+morphism of schemes preserves the bicartesian squares of modules whose last corner is finite locally
+free. -/
+theorem _root_.AlgebraicGeometry.Scheme.Modules.bicartesianSq_map_pullback_of_isFiniteLocallyFree
+    {Y : Scheme.{u}} (f : Y ⟶ X) {M₁ M₂ M₃ M₄ : X.Modules} {t : M₁ ⟶ M₂} {l : M₁ ⟶ M₃}
+    {r : M₂ ⟶ M₄} {b : M₃ ⟶ M₄} (sq : BicartesianSq t l r b)
+    (h₄ : Scheme.Modules.isFiniteLocallyFree X M₄) :
+    BicartesianSq ((Scheme.Modules.pullback f).map t) ((Scheme.Modules.pullback f).map l)
+      ((Scheme.Modules.pullback f).map r) ((Scheme.Modules.pullback f).map b) :=
+  .of_shortExact_shortComplex ((Scheme.Modules.pullback f).map_commSq sq.toCommSq) <|
+    ShortComplex.shortExact_of_iso
+      (sq.toCommSq.shortComplexMapIso (F := Scheme.Modules.pullback f))
+      (Scheme.Modules.shortExact_map_pullback_of_isFiniteLocallyFree_X₃ f
+        sq.shortExact_shortComplex h₄)
 
 namespace FiniteLocallyFreeSheaf
 
@@ -203,12 +232,12 @@ theorem bicartesianSq_pullback_map_hom {Y : Scheme.{u}} (f : Y ⟶ X)
     (sq : BicartesianSq t.hom l.hom r.hom b.hom) :
     BicartesianSq ((pullback f).map t).hom ((pullback f).map l).hom ((pullback f).map r).hom
       ((pullback f).map b).hom := by
-  have h := Scheme.Modules.shortExact_map_pullback_of_isFiniteLocallyFree_X₃ f
-    (shortExact_map_shortComplex_of_bicartesianSq_hom sq) E₄.property
-  let F := pullback f ⋙ ObjectProperty.ι (Scheme.Modules.isFiniteLocallyFree Y)
-  let sq' := (bicartesianSq_of_bicartesianSq_hom sq).toIsPushout.toCommSq
-  exact .of_shortExact_shortComplex (F.map_commSq sq') (ShortComplex.shortExact_of_iso
-    (sq'.shortComplex.mapNatIso (pullbackCompιIso f).symm ≪≫ sq'.shortComplexMapIso (F := F)) h)
+  have h := Scheme.Modules.bicartesianSq_map_pullback_of_isFiniteLocallyFree f sq E₄.property
+  let e (E : FiniteLocallyFreeSheaf X) := (pullbackCompιIso f).symm.app E
+  have w {E F : FiniteLocallyFreeSheaf X} (φ : E ⟶ F) := (pullbackCompιIso f).inv.naturality φ
+  exact .of_isPullback_isPushout
+    (h.toIsPullback.of_iso (e E₁) (e E₂) (e E₃) (e E₄) (w t) (w l) (w r) (w b))
+    (h.toIsPushout.of_iso (e E₁) (e E₂) (e E₃) (e E₄) (w t) (w l) (w r) (w b))
 
 end BicartesianSq
 

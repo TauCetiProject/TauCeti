@@ -18,8 +18,6 @@ import Mathlib.CategoryTheory.Abelian.DiagramLemmas.Four
 import Mathlib.CategoryTheory.Limits.Shapes.Pullback.IsPullback.Kernels
 import TauCeti.AlgebraicGeometry.LineBundle.Epimorphism
 import TauCeti.AlgebraicGeometry.LineBundle.Stalk
-import TauCeti.AlgebraicGeometry.Modules.Biprod
-import TauCeti.AlgebraicGeometry.Modules.FinitePresentation.Abelian
 import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.Flat.Exact
 import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.Pushforward.BaseChange
 import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.WeakSerre
@@ -28,8 +26,6 @@ import TauCeti.AlgebraicGeometry.Modules.Stalk.Pushforward
 import TauCeti.AlgebraicGeometry.Morphisms.Separated
 import TauCeti.AlgebraicGeometry.VectorBundle.FreeLocus
 import TauCeti.AlgebraicGeometry.VectorBundle.ShortExact
-import TauCeti.AlgebraicGeometry.VectorBundle.Stalk
-import TauCeti.CategoryTheory.Abelian.CommSq.ShortExact
 
 /-!
 # Elementary modifications along a morphism
@@ -169,9 +165,12 @@ variable {T : Scheme.{u}} {δ : T ⟶ Z} {M₁ M₂ M₃ M₄ : Z.Modules} {t : 
 image of `γ`. -/
 theorem Hom.IsElementaryModification.isIso_stalkFunctor_map (hf : f.IsElementaryModification γ)
     {z : Z} (hz : z ∉ closure (Set.range γ)) : IsIso ((stalkFunctor z).map f) := by
-  obtain ⟨L, -, q, hq, hS⟩ := Hom.isElementaryModification_iff_exists_shortExact.mp hf
-  exact (hS.map_of_exact (stalkFunctor z)).isIso_f_iff.mpr
-    (AddCommGrpCat.isZero_iff_subsingleton.mpr (subsingleton_stalk_pushforward γ L hz))
+  obtain ⟨_, L, -, ⟨e⟩⟩ := hf
+  have : Subsingleton ((cokernel f).presheaf.stalk z) :=
+    AddCommGrpCat.isZero_iff_subsingleton.mp <|
+      (AddCommGrpCat.isZero_iff_subsingleton.mpr
+        (subsingleton_stalk_pushforward γ L hz)).of_iso ((stalkFunctor z).mapIso e)
+  exact f.isIso_stalkFunctor_map_of_subsingleton_stalk_cokernel z
 
 /-- Of two elementary modifications along morphisms whose images have disjoint closures, at least one
 is an isomorphism on each stalk. -/
@@ -197,13 +196,9 @@ images have disjoint closures is a bicartesian square. -/
 theorem Hom.IsElementaryModification.bicartesianSq_of_isPullback
     (hr : r.IsElementaryModification γ) (hb : b.IsElementaryModification δ)
     (h : Disjoint (closure (Set.range γ)) (closure (Set.range δ))) (sq : IsPullback t l r b) :
-    BicartesianSq t l r b := by
-  refine .of_shortExact_shortComplex sq.toCommSq
-    (shortExact_shortComplex_of_forall_isIso_stalkFunctor_map sq.toCommSq fun z ↦ ?_)
-  have sqz := sq.map (stalkFunctor z)
-  obtain hz | hz := hr.isIso_stalkFunctor_map_or hb h z
-  · exact .inr ⟨sqz.isIso_snd_of_isIso, hz⟩
-  · exact .inl ⟨sqz.isIso_fst_of_isIso, hz⟩
+    BicartesianSq t l r b :=
+  bicartesianSq_of_isPullback_of_forall_isIso_stalkFunctor_map sq
+    (hr.isIso_stalkFunctor_map_or hb h)
 
 /-- The fibre product of two elementary modifications `E₂ ⟶ E₄` and `E₃ ⟶ E₄` of vector bundles
 along morphisms whose images have disjoint closures is a vector bundle. -/
@@ -213,10 +208,8 @@ theorem isFiniteLocallyFree_of_isPullback_of_isElementaryModification
     (hr : r.IsElementaryModification γ) (hb : b.IsElementaryModification δ)
     (h : Disjoint (closure (Set.range γ)) (closure (Set.range δ))) :
     isFiniteLocallyFree Z M₁ :=
-  (hr.bicartesianSq_of_isPullback hb h sq).shortExact_shortComplex.isFiniteLocallyFree_X₁
-    ((isFiniteLocallyFree Z).prop_X₂_of_shortExact
-      (ShortComplex.Splitting.ofHasBinaryBiproduct E₂.obj E₃.obj).shortExact
-      E₂.property E₃.property :) E₄.property
+  isFiniteLocallyFree_of_bicartesianSq (hr.bicartesianSq_of_isPullback hb h sq)
+    E₂.property E₃.property E₄.property
 
 /-- The pushout of two elementary modifications `E₁ ⟶ E₂` and `E₁ ⟶ E₃` of vector bundles along
 morphisms whose images have disjoint closures is a vector bundle. -/
@@ -225,22 +218,9 @@ theorem isFiniteLocallyFree_of_isPushout_of_isElementaryModification
     {r : E₂.obj ⟶ M₄} {b : E₃.obj ⟶ M₄} (sq : IsPushout t l r b)
     (ht : t.IsElementaryModification γ) (hl : l.IsElementaryModification δ)
     (h : Disjoint (closure (Set.range γ)) (closure (Set.range δ))) :
-    isFiniteLocallyFree Z M₄ := by
-  have : M₄.IsFinitePresentation :=
-    (SheafOfModules.isFinitePresentation Z.ringCatSheaf).prop_of_iso
-      ((cokernelIsCokernel _).coconePointUniqueUpToIso sq.isColimitCokernelCofork)
-      (isFinitePresentation_cokernel (M := E₁.obj) (N := E₂.obj ⊞ E₃.obj) sq.shortComplex.f)
-  -- On each stalk one of the two modifications is an isomorphism, hence so is the opposite side.
-  have key {E : FiniteLocallyFreeSheaf Z} (φ : E.obj ⟶ M₄) (z : Z)
-      (hφ : IsIso ((stalkFunctor z).map φ)) :
-      Module.Free (Z.presheaf.stalk z) (M₄.presheaf.stalk z) :=
-    .of_equiv (LinearEquiv.ofBijective (φ.stalkₗ z)
-      (φ.coe_stalkₗ z ▸ ConcreteCategory.bijective_of_isIso ((stalkFunctor z).map φ)))
-  refine (isFiniteLocallyFree_iff_forall_free_stalk M₄).2 fun z ↦ ?_
-  have sqz := sq.map (stalkFunctor z)
-  obtain _ | _ := ht.isIso_stalkFunctor_map_or hl h z
-  · exact key b z sqz.isIso_inr_of_isIso
-  · exact key r z sqz.isIso_inl_of_isIso
+    isFiniteLocallyFree Z M₄ :=
+  isFiniteLocallyFree_of_isPushout_of_forall_isIso_stalkFunctor_map sq
+    (ht.isIso_stalkFunctor_map_or hl h)
 
 end Disjoint
 
