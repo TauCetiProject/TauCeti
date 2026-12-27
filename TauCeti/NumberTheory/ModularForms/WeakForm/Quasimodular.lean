@@ -6,10 +6,10 @@ Authors: Jincheng Guu
 module
 
 public import TauCeti.NumberTheory.ModularForms.DirectSum
-public import TauCeti.NumberTheory.ModularForms.WeakForm.Basic
+public import TauCeti.NumberTheory.ModularForms.WeakForm.SerreDerivative
 public import TauCeti.NumberTheory.ModularForms.Derivative.DifferentialClosure
-public import Mathlib.NumberTheory.ModularForms.NormTrace
 public import Mathlib.NumberTheory.ModularForms.RamanujanFormula
+public import TauCeti.RingTheory.GradedAlgebra.DirectSum
 public import Mathlib.Algebra.DirectSum.Internal
 public import Mathlib.Algebra.Polynomial.Laurent.Roots
 public import Mathlib.RingTheory.Adjoin.Polynomial.Basic
@@ -24,8 +24,8 @@ adjoins the native weight-two Eisenstein series.  For finite-index subgroups it 
 weak-form algebra with the image of the graded modular-form ring after inverting the discriminant,
 including uniqueness and cross-clearing of graded representatives.  It then identifies the weak
 quasimodular algebra with the least algebra containing the weak forms and closed under the
-normalized derivative. For every finite-index subgroup, it proves that `E2` is not weak and that the
-weak-form algebra is not closed under the normalized derivative.
+normalized derivative for arbitrary subgroups. At positive strict level, it proves that `E2` is
+not weak and that the weak-form algebra is not closed under the normalized derivative.
 
 The operator `thetaQ` uses the period-two uniformizer `q = exp (π i τ)`, so that `θ_q = 2D` for
 `D = (2πi)⁻¹ d/dτ`.
@@ -117,39 +117,52 @@ theorem mem_weakFormAlgebra_iff_exists_weight_decomposition {f : ℍ → ℂ} :
       ∃ F : ⨁ k, weakFormCarrier Γ k, DirectSum.coeAlgHom (weakFormCarrier Γ) F = f := by
   rw [weakFormAlgebra_eq_range_coeAlgHom, AlgHom.mem_range]
 
-/-- The Serre derivative of a weak form of weight `k` on a finite-index subgroup is a weak form
-of weight `k + 2`. -/
-theorem IsWeakForm.serreDerivative [Γ.FiniteIndex] {k : ℤ} {f : ℍ → ℂ}
-    (hf : IsWeakForm Γ k f) :
-    IsWeakForm Γ (k + 2) (Derivative.serreDerivative k f) := by
-  rw [isWeakForm_iff_exists_modularForm_coe_eq_mul_discriminant_pow]
-  obtain ⟨m, F, hF⟩ :=
-    isWeakForm_iff_exists_modularForm_coe_eq_mul_discriminant_pow.mp hf
-  let G₀ := Derivative.serreDerivativeMF (k + 12 * m) F (by
-    rintro _ ⟨g, _, rfl⟩
-    exact ⟨g, rfl⟩)
-  have hweight : k + 12 * (m : ℤ) + 2 = k + 2 + 12 * m := by ring
-  have hG₀ : ⇑G₀ = Derivative.serreDerivative k f * discriminant ^ m := by
-    have hΔ : MDiff (discriminant : ℍ → ℂ) := CuspForm.discriminant.holo'
-    simp only [G₀, Derivative.coe_serreDerivativeMF, hF, Int.cast_add, Int.cast_mul,
-      Int.cast_ofNat, Int.cast_natCast]
-    rw [Derivative.serreDerivative_mul _ _ hf.mdifferentiable (hΔ.pow m),
-      serreDerivative_discriminant_pow, mul_zero, add_zero]
-  refine ⟨m, G₀.mcast hweight, ?_⟩
-  ext τ
-  simpa only [ModularForm.mcast_apply] using congrFun hG₀ τ
+/-- On a finite-index subgroup, evaluation of the graded weak forms is injective. -/
+theorem weakForm_coeAlgHom_injective [Γ.FiniteIndex] :
+    Function.Injective (DirectSum.coeAlgHom (weakFormCarrier Γ)) := by
+  let toSlash (k : ℤ) : weakFormCarrier Γ k →+
+      SlashInvariantForm (Γ.map (Matrix.SpecialLinearGroup.mapGL ℝ)) k :=
+    { toFun := fun f ↦
+        { toFun := f.val
+          slash_action_eq' := by
+            rintro _ ⟨γ, hγ, rfl⟩
+            exact ((mem_weakFormCarrier_iff Γ k f).1 f.property).slash_eq γ hγ }
+      map_zero' := rfl
+      map_add' := fun _ _ ↦ rfl }
+  have heval (F : ⨁ k, weakFormCarrier Γ k) :
+      DirectSum.coeAlgHom (weakFormCarrier Γ) F =
+        SlashInvariantForm.evalDirectSum (DirectSum.map toSlash F) := by
+    induction F using DirectSum.induction_on with
+    | zero => simp
+    | of k f => simp [toSlash]
+    | add F G hF hG => simp only [map_add, hF, hG]
+  have hinj : Function.Injective (DirectSum.map toSlash) :=
+    (DirectSum.map_injective (f := toSlash)).mpr fun k f g h ↦ by
+      apply Subtype.ext
+      exact congrArg (DFunLike.coe (F := SlashInvariantForm _ k)) h
+  intro F G h
+  apply hinj
+  apply SlashInvariantForm.evalDirectSum_injective
+  simpa only [← heval] using h
 
-/-- Every element of the weak-form algebra is a finite sum of weak forms, each of which becomes
-a modular form after multiplication by a power of `Δ`. -/
-theorem exists_localized_modular_decomposition_of_mem_weakFormAlgebra [Γ.FiniteIndex]
-    {f : ℍ → ℂ} (hf : f ∈ weakFormAlgebra Γ) :
-    ∃ F : ⨁ k, weakFormCarrier Γ k,
-      DirectSum.coeAlgHom (weakFormCarrier Γ) F = f ∧
-      ∀ k, ∃ m : ℕ, ∃ G : ModularForm Γ (k + 12 * m),
-        ⇑G = (F k : ℍ → ℂ) * discriminant ^ m := by
-  obtain ⟨F, hF⟩ := (mem_weakFormAlgebra_iff_exists_weight_decomposition Γ).1 hf
-  exact ⟨F, hF, fun k ↦ isWeakForm_iff_exists_modularForm_coe_eq_mul_discriminant_pow.mp
-    ((mem_weakFormCarrier_iff Γ k (F k)).1 (F k).property)⟩
+@[simp]
+theorem weakForm_coeAlgHom_inj [Γ.FiniteIndex] {F G : ⨁ k, weakFormCarrier Γ k} :
+    DirectSum.coeAlgHom (weakFormCarrier Γ) F = DirectSum.coeAlgHom (weakFormCarrier Γ) G ↔
+      F = G :=
+  (weakForm_coeAlgHom_injective Γ).eq_iff
+
+/-- Every element of the weak-form algebra on a finite-index subgroup has a unique homogeneous
+weak-form decomposition. -/
+theorem mem_weakFormAlgebra_iff_exists_unique_weight_decomposition [Γ.FiniteIndex]
+    {f : ℍ → ℂ} :
+    f ∈ weakFormAlgebra Γ ↔
+      ∃! F : ⨁ k, weakFormCarrier Γ k, DirectSum.coeAlgHom (weakFormCarrier Γ) F = f := by
+  constructor
+  · intro hf
+    obtain ⟨F, hF⟩ := (mem_weakFormAlgebra_iff_exists_weight_decomposition Γ).1 hf
+    exact ⟨F, hF, fun G hG ↦ weakForm_coeAlgHom_injective Γ (hG.trans hF.symm)⟩
+  · rintro ⟨F, hF, _⟩
+    exact (mem_weakFormAlgebra_iff_exists_weight_decomposition Γ).2 ⟨F, hF⟩
 
 /-- The function represented by a graded modular form belongs to the weak-form algebra. -/
 theorem evalDirectSum_mem_weakFormAlgebra [Γ.FiniteIndex]
@@ -243,14 +256,14 @@ def quasiModularWeakAlgebra : Subalgebra ℂ (ℍ → ℂ) :=
 /-- Every function in the weak-form algebra is holomorphic. -/
 theorem mdifferentiable_of_mem_weakFormAlgebra {f : ℍ → ℂ} (hf : f ∈ weakFormAlgebra Γ) :
     MDiff f := by
-  apply mdifferentiable_of_mem_adjoin (s := weakFormGenerators Γ) ?_ hf
+  apply TauCeti.UpperHalfPlane.mdifferentiable_of_mem_adjoin (s := weakFormGenerators Γ) ?_ hf
   rintro g ⟨k, hg⟩
   exact hg.mdifferentiable
 
 /-- Every function in the weak quasimodular algebra is holomorphic. -/
 theorem mdifferentiable_of_mem_quasiModularWeakAlgebra {f : ℍ → ℂ}
     (hf : f ∈ quasiModularWeakAlgebra Γ) : MDiff f := by
-  apply mdifferentiable_of_mem_adjoin
+  apply TauCeti.UpperHalfPlane.mdifferentiable_of_mem_adjoin
     (s := (weakFormAlgebra Γ : Set (ℍ → ℂ)) ∪ {E2}) ?_ hf
   rintro g (hg | rfl)
   · exact mdifferentiable_of_mem_weakFormAlgebra Γ hg
@@ -277,17 +290,77 @@ theorem mem_quasiModularWeakAlgebra_iff_exists_polynomial_decomposition {f : ℍ
   rw [quasiModularWeakAlgebra, Algebra.adjoin_union_eq_adjoin_adjoin, Algebra.adjoin_eq,
     Algebra.adjoin_singleton_eq_range_aeval, Subalgebra.mem_restrictScalars, AlgHom.mem_range]
 
-/-- Each coefficient of the polynomial representation can be cleared into the graded
-modular-form ring by a power of `Δ`. -/
+/-- One power of `Δ` clears all coefficients of a polynomial representation into the graded
+modular-form ring. -/
 theorem exists_localized_polynomial_decomposition_of_mem_quasiModularWeakAlgebra
     [Γ.FiniteIndex] {f : ℍ → ℂ} (hf : f ∈ quasiModularWeakAlgebra Γ) :
-    ∃ p : Polynomial (weakFormAlgebra Γ), Polynomial.aeval E2 p = f ∧
-      ∀ j, ∃ m : ℕ, ∃ F : ⨁ k, ModularForm Γ k,
+    ∃ p : Polynomial (weakFormAlgebra Γ), ∃ m : ℕ, Polynomial.aeval E2 p = f ∧
+      ∀ j, ∃ F : ⨁ k, ModularForm Γ k,
         ModularForm.evalDirectSum (Γ := Γ.map (Matrix.SpecialLinearGroup.mapGL ℝ)) F =
           (p.coeff j : ℍ → ℂ) * discriminant ^ m := by
-  obtain ⟨p, rfl⟩ := (mem_quasiModularWeakAlgebra_iff_exists_polynomial_decomposition Γ).1 hf
-  exact ⟨p, rfl, fun j ↦
-    (mem_weakFormAlgebra_iff_exists_cleared_graded_decomposition Γ).1 (p.coeff j).property⟩
+  classical
+  obtain ⟨p, hp⟩ := (mem_quasiModularWeakAlgebra_iff_exists_polynomial_decomposition Γ).1 hf
+  have hcoeff (j : ℕ) : ∀ᶠ m : ℕ in Filter.atTop, ∃ F : ⨁ k, ModularForm Γ k,
+      ModularForm.evalDirectSum (Γ := Γ.map (Matrix.SpecialLinearGroup.mapGL ℝ)) F =
+        (p.coeff j : ℍ → ℂ) * discriminant ^ m := by
+    obtain ⟨F, hF⟩ := (mem_weakFormAlgebra_iff_exists_weight_decomposition Γ).1
+      (p.coeff j).property
+    simpa only [hF] using eventually_exists_cleared_graded_decomposition Γ F
+  have hall : ∀ᶠ m : ℕ in Filter.atTop, ∀ j ∈ p.support, ∃ F : ⨁ k, ModularForm Γ k,
+      ModularForm.evalDirectSum (Γ := Γ.map (Matrix.SpecialLinearGroup.mapGL ℝ)) F =
+        (p.coeff j : ℍ → ℂ) * discriminant ^ m :=
+    (Filter.eventually_all_finset p.support).mpr fun j _ ↦ hcoeff j
+  obtain ⟨m, hm⟩ := hall.exists
+  refine ⟨p, m, hp, fun j ↦ ?_⟩
+  by_cases hj : j ∈ p.support
+  · exact hm j hj
+  · refine ⟨0, ?_⟩
+    simp [Polynomial.notMem_support_iff.mp hj]
+
+/-- On a finite-index subgroup, weak quasimodular membership is equivalent to a polynomial
+in `E₂` with graded modular coefficients after multiplication by one power of `Δ`. -/
+theorem mem_quasiModularWeakAlgebra_iff_exists_cleared_polynomial_decomposition
+    [Γ.FiniteIndex] {f : ℍ → ℂ} :
+    f ∈ quasiModularWeakAlgebra Γ ↔
+      ∃ m : ℕ, ∃ P : Polynomial (⨁ k, ModularForm Γ k),
+        Polynomial.eval₂
+          (ModularForm.evalDirectSum (Γ := Γ.map (Matrix.SpecialLinearGroup.mapGL ℝ))) E2 P =
+            f * discriminant ^ m := by
+  classical
+  constructor
+  · intro hf
+    obtain ⟨p, m, hp, hm⟩ :=
+      exists_localized_polynomial_decomposition_of_mem_quasiModularWeakAlgebra Γ hf
+    choose F hF using hm
+    refine ⟨m, ∑ j ∈ p.support, Polynomial.monomial j (F j), ?_⟩
+    rw [Polynomial.eval₂_finsetSum]
+    simp only [Polynomial.eval₂_monomial, hF]
+    have heval : (∑ j ∈ p.support, (p.coeff j : ℍ → ℂ) * E2 ^ j) = f := by
+      simpa only [Polynomial.aeval_def, Subalgebra.algebraMap_eq, Algebra.algebraMap_self,
+        RingHomCompTriple.comp_eq, Polynomial.eval₂_eq_sum, Polynomial.sum, RingHom.coe_coe,
+        Subalgebra.coe_val] using hp
+    calc
+      _ = (∑ j ∈ p.support, (p.coeff j : ℍ → ℂ) * E2 ^ j) * discriminant ^ m := by
+        rw [Finset.sum_mul]
+        exact Finset.sum_congr rfl fun j _ ↦ by ring
+      _ = f * discriminant ^ m := by rw [heval]
+  · rintro ⟨m, P, hP⟩
+    have hmem : Polynomial.eval₂
+        (ModularForm.evalDirectSum (Γ := Γ.map (Matrix.SpecialLinearGroup.mapGL ℝ))) E2 P ∈
+          quasiModularWeakAlgebra Γ := by
+      rw [Polynomial.eval₂_eq_sum, Polynomial.sum]
+      exact (quasiModularWeakAlgebra Γ).sum_mem fun j _ ↦
+        (quasiModularWeakAlgebra Γ).mul_mem
+          (weakFormAlgebra_le_quasiModularWeakAlgebra Γ
+            (evalDirectSum_mem_weakFormAlgebra Γ (P.coeff j)))
+          ((quasiModularWeakAlgebra Γ).pow_mem (E2_mem_quasiModularWeakAlgebra Γ) j)
+    have hproduct := (quasiModularWeakAlgebra Γ).mul_mem hmem
+      ((quasiModularWeakAlgebra Γ).pow_mem
+        (weakFormAlgebra_le_quasiModularWeakAlgebra Γ (inv_discriminant_mem_weakFormAlgebra Γ)) m)
+    have hcancel : (f * discriminant ^ m) * (discriminant⁻¹) ^ m = f := by
+      ext τ
+      simp [discriminant_ne_zero τ]
+    simpa only [hP, hcancel] using hproduct
 
 /-- The weak quasimodular algebra is contained in every algebra containing the weak forms and
 `E2`. -/
@@ -299,7 +372,7 @@ theorem quasiModularWeakAlgebra_le {A : Subalgebra ℂ (ℍ → ℂ)}
   · exact hE2
 
 /-- The normalized derivative of a weak form belongs to the weak quasimodular algebra. -/
-theorem normalizedDerivOfComplex_mem_quasiModularWeakAlgebra [Γ.FiniteIndex]
+theorem normalizedDerivOfComplex_mem_quasiModularWeakAlgebra
     {k : ℤ} {f : ℍ → ℂ} (hf : IsWeakForm Γ k f) :
     Derivative.normalizedDerivOfComplex f ∈ quasiModularWeakAlgebra Γ := by
   have hserre : Derivative.serreDerivative k f ∈ quasiModularWeakAlgebra Γ :=
@@ -343,16 +416,16 @@ private theorem hasQuasiDerivative_adjoin
         ((quasiModularWeakAlgebra Γ).mul_mem hDf (hadjoin hgm))
         ((quasiModularWeakAlgebra Γ).mul_mem (hadjoin hfm) hDg)⟩
 
-private theorem weakFormAlgebra_mdifferentiable_and_derivative_mem [Γ.FiniteIndex]
+private theorem weakFormAlgebra_mdifferentiable_and_derivative_mem
     {f : ℍ → ℂ} (hf : f ∈ weakFormAlgebra Γ) : HasQuasiDerivative Γ f := by
   apply hasQuasiDerivative_adjoin Γ (s := weakFormGenerators Γ)
     (hadjoin := weakFormAlgebra_le_quasiModularWeakAlgebra Γ) (hf := hf)
   rintro g ⟨k, hg⟩
   exact ⟨hg.mdifferentiable, normalizedDerivOfComplex_mem_quasiModularWeakAlgebra Γ hg⟩
 
-/-- For a finite-index subgroup, the weak quasimodular algebra is closed under
+/-- For every subgroup, the weak quasimodular algebra is closed under
 `D = (2πi)⁻¹ d/dτ`. -/
-theorem isNormalizedDerivativeClosed_quasiModularWeakAlgebra [Γ.FiniteIndex] :
+theorem isNormalizedDerivativeClosed_quasiModularWeakAlgebra :
     IsNormalizedDerivativeClosed (quasiModularWeakAlgebra Γ) := by
   refine isNormalizedDerivativeClosed_iff.mpr fun f hf ↦ ?_
   refine (hasQuasiDerivative_adjoin Γ (s :=
@@ -362,40 +435,17 @@ theorem isNormalizedDerivativeClosed_quasiModularWeakAlgebra [Γ.FiniteIndex] :
   · exact weakFormAlgebra_mdifferentiable_and_derivative_mem Γ hg
   · refine ⟨E2_mdifferentiable, ?_⟩
     rw [Derivative.normalizedDerivOfComplex_E₂]
-    let E4Γ : ModularForm Γ 4 := ModularForm.restrict (by
-      rintro _ ⟨g, _, rfl⟩
-      exact ⟨g, rfl⟩) E₄
-    have hE4 : IsWeakForm Γ 4 E₄ := by
-      simpa [E4Γ] using ModularFormClass.isWeakForm E4Γ
+    have hE4 : IsWeakForm Γ 4 E₄ :=
+      (ModularForm.isWeakForm_top E₄).mono le_top
     exact (quasiModularWeakAlgebra Γ).smul_mem
       ((quasiModularWeakAlgebra Γ).sub_mem
         ((quasiModularWeakAlgebra Γ).pow_mem (E2_mem_quasiModularWeakAlgebra Γ) 2)
         (weakFormAlgebra_le_quasiModularWeakAlgebra Γ <|
           weakForm_mem_weakFormAlgebra Γ hE4)) (12⁻¹ : ℂ)
 
-open scoped Classical in
-private theorem weakFormEvaluation_eq_sum {Γ : Subgroup SL(2, ℤ)}
-    (F : ⨁ k, weakFormCarrier Γ k) :
-    DirectSum.coeAlgHom (weakFormCarrier Γ) F =
-      ∑ k ∈ F.support, (F k : ℍ → ℂ) := by
-  calc
-    _ = DirectSum.coeAlgHom (weakFormCarrier Γ)
-        (∑ k ∈ F.support, DirectSum.of _ k (F k)) := by
-          rw [DirectSum.sum_support_of]
-    _ = _ := by simp only [map_sum, DirectSum.coeAlgHom_of]
-
 /-- Powers of the conjugated translation fixing zero. -/
 private def separationMatrix (r : ℕ) : SL(2, ℤ) :=
   (ModularGroup.S * ModularGroup.T * ModularGroup.S⁻¹) ^ r
-
-private theorem separationMatrix_lowerLeft (r : ℕ) : separationMatrix r 1 0 = -(r : ℤ) := by
-  have hdenom : denom (separationMatrix r) UpperHalfPlane.I =
-      -(r : ℂ) * (UpperHalfPlane.I : ℂ) + 1 :=
-    ModularGroup.denom_mapGL_STS_inv_pow r UpperHalfPlane.I
-  rw [ModularGroup.denom_apply] at hdenom
-  have hcast : (separationMatrix r 1 0 : ℝ) = -(r : ℝ) := by
-    simpa [UpperHalfPlane.coe_I, Complex.mul_im] using congrArg Complex.im hdenom
-  exact_mod_cast hcast
 
 private theorem weakFormCarrier_slash_two {k : ℤ} (f : weakFormCarrier Γ k)
     {γ : SL(2, ℤ)} (hγ : γ ∈ Γ) (z : ℍ) :
@@ -434,7 +484,8 @@ private theorem E2_slash_separationMatrix (j : ℕ) (z : ℍ) :
     rw [hdenom]
     ring
   simp only [Pi.sub_apply, Pi.smul_apply, smul_eq_mul, EisensteinSeries.D2,
-    separationMatrix_lowerLeft, Int.cast_neg, Int.cast_natCast]
+    separationMatrix, ModularGroup.STS_inv_pow_apply_one_zero, Int.cast_neg, Int.cast_natCast]
+  dsimp only [separationMatrix] at hdefect
   rw [mul_div_assoc, hdefect, e2Correction, div_eq_mul_inv]
   ring
 
@@ -445,7 +496,8 @@ private theorem e2SeparationPolynomial_smeval_eq_zero
     {N : ℕ} (n : ℕ) (hn : separationMatrix (N * n) ∈ Γ) :
     (e2SeparationPolynomial Γ F z).smeval (separationPoint z N n) = 0 := by
   let γ := separationMatrix (N * n)
-  rw [weakFormEvaluation_eq_sum] at hF
+  rw [← DirectSum.coeLinearMap_eq_coeAlgHom, DirectSum.coeLinearMap_eq_dfinsuppSum,
+    DFinsupp.sum] at hF
   have hslash := congrFun (congrArg (fun f : ℍ → ℂ ↦ f ∣[(2 : ℤ)] γ) hF) z
   simp only [ModularForm.SL_slash_apply, Finset.sum_apply, Finset.sum_mul] at hslash
   have hterm (k : ℤ) :
@@ -526,11 +578,6 @@ a group of positive strict level. -/
 theorem not_isWeakForm_E2 [NeZero Γ.strictLevel] (k : ℤ) : ¬ IsWeakForm Γ k E2 :=
   E2_notMem_weakFormAlgebra Γ ∘ weakForm_mem_weakFormAlgebra Γ
 
-private theorem E2_mul_discriminant_mul_inv :
-    E2 * discriminant * discriminant⁻¹ = E2 := by
-  ext τ
-  simp [discriminant_ne_zero τ]
-
 /-- On a group of positive strict level, the normalized derivative of the discriminant is not weak
 modular in any integral weight. -/
 theorem not_isWeakForm_normalizedDerivOfComplex_discriminant [NeZero Γ.strictLevel]
@@ -541,24 +588,6 @@ theorem not_isWeakForm_normalizedDerivOfComplex_discriminant [NeZero Γ.strictLe
   rw [ModularForm.normalizedDerivOfComplex_discriminant, E2_mul_discriminant_mul_inv] at hquotient
   exact not_isWeakForm_E2 Γ (k + -12) hquotient
 
-/-- On a group of positive strict level, the discriminant is a homogeneous weak form whose
-normalized derivative is not weak modular at any integral weight. -/
-theorem exists_isWeakForm_and_not_isWeakForm_normalizedDerivOfComplex
-    [NeZero Γ.strictLevel] :
-    ∃ k : ℤ, ∃ f : ℍ → ℂ, IsWeakForm Γ k f ∧
-      ∀ j : ℤ, ¬ IsWeakForm Γ j (Derivative.normalizedDerivOfComplex f) :=
-  ⟨12, discriminant, isWeakForm_discriminant.mono le_top,
-    not_isWeakForm_normalizedDerivOfComplex_discriminant Γ⟩
-
-private theorem E2_mem_of_isNormalizedDerivativeClosed
-    {A : Subalgebra ℂ (ℍ → ℂ)}
-    (hΔ : discriminant ∈ A) (hΔinv : discriminant⁻¹ ∈ A)
-    (hclosed : IsNormalizedDerivativeClosed A) : E2 ∈ A := by
-  have hproduct := A.mul_mem (hclosed.mem hΔ) hΔinv
-  rw [ModularForm.normalizedDerivOfComplex_discriminant,
-    E2_mul_discriminant_mul_inv] at hproduct
-  exact hproduct
-
 /-- The algebra generated by all integral-weight weak forms on a group of positive strict
 level is not closed under the normalized derivative. -/
 theorem not_isNormalizedDerivativeClosed_weakFormAlgebra [NeZero Γ.strictLevel] :
@@ -567,11 +596,6 @@ theorem not_isNormalizedDerivativeClosed_weakFormAlgebra [NeZero Γ.strictLevel]
   apply E2_notMem_weakFormAlgebra Γ
   exact E2_mem_of_isNormalizedDerivativeClosed
     (discriminant_mem_weakFormAlgebra Γ) (inv_discriminant_mem_weakFormAlgebra Γ) hclosed
-
-theorem E2_mul_discriminant_mem_quasiModularWeakAlgebra :
-    E2 * discriminant ∈ quasiModularWeakAlgebra Γ :=
-  (quasiModularWeakAlgebra Γ).mul_mem (E2_mem_quasiModularWeakAlgebra Γ)
-    (weakFormAlgebra_le_quasiModularWeakAlgebra Γ (discriminant_mem_weakFormAlgebra Γ))
 
 /-- Any normalized-derivative-closed algebra containing all weak forms also contains `E₂`, hence
 contains the weak quasimodular algebra. -/
@@ -591,7 +615,7 @@ theorem quasiModularWeakAlgebra_le_normalizedDifferentialClosure :
 
 /-- The weak quasimodular algebra is exactly the least normalized-derivative-closed algebra
 containing all weak modular forms. -/
-theorem normalizedDifferentialClosure_weakFormAlgebra [Γ.FiniteIndex] :
+theorem normalizedDifferentialClosure_weakFormAlgebra :
     normalizedDifferentialClosure (weakFormAlgebra Γ) = quasiModularWeakAlgebra Γ := by
   apply le_antisymm
   · exact normalizedDifferentialClosure_minimal _ _
@@ -601,7 +625,7 @@ theorem normalizedDifferentialClosure_weakFormAlgebra [Γ.FiniteIndex] :
 
 /-- Equivalently, the weak quasimodular algebra is closed under the period-two operator
 `θ_q = 2D`. -/
-theorem isThetaQClosed_quasiModularWeakAlgebra [Γ.FiniteIndex] :
+theorem isThetaQClosed_quasiModularWeakAlgebra :
     IsThetaQClosed (quasiModularWeakAlgebra Γ) :=
   (isThetaQClosed_iff_isNormalizedDerivativeClosed _).2
     (isNormalizedDerivativeClosed_quasiModularWeakAlgebra Γ)
