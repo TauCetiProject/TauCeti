@@ -130,6 +130,9 @@ def preadditiveCoyonedaObjULiftIntIso :
       apply AddCommGrpCat.hom_ext
       ext g
       apply ULift.ext
+      -- Naturality of I.inv says the adjoint of g ≫ f is the adjoint of g followed by
+      -- R.map f. The integer-multiples equivalence evaluates those morphisms at one and
+      -- converts that equation to the required pointwise equality.
       have hnat := congrArg (fun k ↦ k (ULift.up g))
         (NatTrans.congr_app (I.inv.naturality f)
           (op (AddCommGrpCat.of (ULift.{w} ℤ))))
