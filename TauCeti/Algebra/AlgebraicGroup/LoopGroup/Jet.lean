@@ -81,7 +81,9 @@ this is the presentation of `L⁺G` as a proalgebraic group.
   whose successive quotients lie in the subgroups `K_N(R)` has a unique limit.
 * `TauCeti.HopfAlgebra.positiveLoopJetLimitMulEquiv_naturality`: the isomorphism with the inverse
   limit is natural in `R`.
-* `TauCeti.HopfAlgebra.positiveLoopEvalZero_naturality`: evaluation at `X = 0` is natural in `R`.
+* `TauCeti.HopfAlgebra.positiveLoopEvalZero_naturality` and
+  `TauCeti.HopfAlgebra.constantPositiveLoop_naturality`: evaluation at `X = 0` and the constant
+  loops are natural in `R`.
 * `TauCeti.HopfAlgebra.ker_positiveLoopEvalZero`: the kernel of evaluation at `X = 0` is `K_1(R)`.
 * `TauCeti.HopfAlgebra.jetProjection_positiveLoopPointsMulEquiv` and
   `TauCeti.HopfAlgebra.positiveLoopPointsMulEquiv_naturality`: the points of
@@ -493,6 +495,15 @@ theorem positiveLoopEvalZero_naturality {S : Type*} [CommRing S] [Algebra k S]
     (φ : R →ₐ[k] S) (g : WithConv (H →ₐ[k] R⟦X⟧)) :
     positiveLoopEvalZero k H S (AlgHom.mapValue (PowerSeries.mapAlgHom φ) g) =
       AlgHom.mapValue φ (positiveLoopEvalZero k H R g) :=
+  WithConv.ofConv_injective <| AlgHom.ext fun h ↦ by
+    simp [AlgHom.mapValue_apply, PowerSeries.mapAlgHom_apply]
+
+/-- **Naturality of constant loops.** The coefficientwise image under `φ : R →ₐ[k] S` of the
+constant loop of a point is the constant loop of its image. -/
+theorem constantPositiveLoop_naturality {S : Type*} [CommRing S] [Algebra k S]
+    (φ : R →ₐ[k] S) (g : WithConv (H →ₐ[k] R)) :
+    constantPositiveLoop k H S (AlgHom.mapValue φ g) =
+      AlgHom.mapValue (PowerSeries.mapAlgHom φ) (constantPositiveLoop k H R g) :=
   WithConv.ofConv_injective <| AlgHom.ext fun h ↦ by
     simp [AlgHom.mapValue_apply, PowerSeries.mapAlgHom_apply]
 
