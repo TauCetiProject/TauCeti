@@ -183,4 +183,14 @@ theorem norm_toLp_eq_rpow_mul_cubeNorm {E : Type*} [SeminormedAddCommGroup E] {p
     mul_div_cancel₀ _ hN.ne']
   simp only [abs_norm]
 
+/-- On the cube, a norm inequality for the `ℓʳ` norms is the same inequality for the normalized
+`Lʳ` norms. -/
+theorem norm_toLp_le_mul_norm_toLp_iff {E : Type*} [SeminormedAddCommGroup E] {r : ℝ} (hr : 0 < r)
+    {C : ℝ} {f g : (ι → ZMod 2) → E} :
+    ‖WithLp.toLp (.ofReal r) f‖ ≤ C * ‖WithLp.toLp (.ofReal r) g‖ ↔
+      cubeNorm r (fun x ↦ ‖f x‖) ≤ C * cubeNorm r (fun x ↦ ‖g x‖) := by
+  have hN : (0 : ℝ) < Fintype.card (ι → ZMod 2) := Nat.cast_pos.2 Fintype.card_pos
+  rw [norm_toLp_eq_rpow_mul_cubeNorm hr, norm_toLp_eq_rpow_mul_cubeNorm hr, mul_left_comm,
+    mul_le_mul_iff_right₀ (Real.rpow_pos_of_pos hN _)]
+
 end TauCeti

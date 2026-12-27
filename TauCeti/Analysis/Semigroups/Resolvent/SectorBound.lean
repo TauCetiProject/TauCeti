@@ -47,7 +47,7 @@ space need not be complete.
 
 public section
 
-open Complex Set
+open Complex Filter Set
 open scoped Real
 
 namespace TauCeti.Semigroups
@@ -78,32 +78,29 @@ private theorem norm_exp_smul_apply_sub_le (hS : ∀ t, 0 ≤ t → ∀ v, ‖S 
     (fun u hu ↦ (hderiv u hu.1).continuousWithinAt.mono Icc_subset_Ici_self)
     (fun u hu ↦ (hderiv u hu.1).mono (Ici_subset_Ici.2 hu.1)) hb t ⟨ht, le_rfl⟩
 
-/-- **Contractive semigroups in the left half-plane.** If the operators `S t`, `t ≥ 0`, are
-contractions and the orbit of `x` has derivative `-S t y`, then `-Re z * ‖x‖ ≤ ‖z x - y‖`. For
-`S t = exp (-t A)` and `y = A x` this is the bound `1 / |Re z|` for the resolvent of `A` at `z`
-with `Re z < 0`. -/
-theorem neg_re_mul_norm_le_norm_smul_sub (hS : ∀ t, 0 ≤ t → ∀ v, ‖S t v‖ ≤ ‖v‖)
-    (hS0 : S 0 x = x)
-    (hd : ∀ t, 0 ≤ t → HasDerivWithinAt (fun u ↦ S u x) (-S t y) (Ici 0) t) (z : ℂ) :
+/-- **Left half-plane bound.** A curve starting at `x` with right derivative `-y` and staying
+in the closed ball of radius `‖x‖` about zero satisfies `-Re z * ‖x‖ ≤ ‖z x - y‖`. For an orbit
+of a contraction semigroup with `y = A x` this gives the resolvent bound `1 / |Re z|` when
+`Re z < 0`. -/
+theorem neg_re_mul_norm_le_norm_smul_sub {u : ℝ → F} (hu : ∀ t, 0 ≤ t → ‖u t‖ ≤ ‖x‖)
+    (hu0 : u 0 = x) (hd : HasDerivWithinAt u (-y) (Ici 0) 0) (z : ℂ) :
     -z.re * ‖x‖ ≤ ‖z • x - y‖ := by
-  rcases le_or_gt 0 z.re with hz | hz
-  · exact (mul_nonpos_of_nonpos_of_nonneg (neg_nonpos.2 hz) (norm_nonneg x)).trans
-      (norm_nonneg _)
-  -- Compare the rotated orbit at times zero and one.
-  have h := norm_exp_smul_apply_sub_le hS hS0 hd z zero_le_one
-  have hexp : Real.exp z.re < 1 := Real.exp_lt_one_iff.2 hz
-  have hone : ‖exp z • S 1 x‖ ≤ Real.exp z.re * ‖x‖ := by
-    rw [norm_smul, norm_exp]
-    gcongr
-    exact hS 1 zero_le_one x
-  have htri : ‖x‖ ≤ ‖exp z • S 1 x‖ + ‖exp z • S 1 x - x‖ := by
-    simpa using norm_sub_le (exp z • S 1 x) (exp z • S 1 x - x)
-  simp only [ofReal_one, one_mul, gronwallBound_of_K_ne_0 hz.ne, mul_one, zero_mul, zero_add] at h
-  have hmain : (1 - Real.exp z.re) * ‖x‖ ≤ (1 - Real.exp z.re) * (‖z • x - y‖ / -z.re) := by
-    rw [div_neg]
-    linarith
-  have hle := le_of_mul_le_mul_left hmain (sub_pos.2 hexp)
-  rwa [le_div_iff₀ (neg_pos.2 hz), mul_comm] at hle
+  have hlim := (hasDerivWithinAt_iff_tendsto_slope' (lt_irrefl (0 : ℝ))).1 hd.Ioi_of_Ici
+  rw [sub_eq_add_neg]
+  refine ge_of_tendsto (hlim.const_add (z • x)).norm ?_
+  filter_upwards [self_mem_nhdsWithin] with t ht
+  have ht' : 0 < t := ht
+  -- Compare the curve to the line (1 - t z) x before passing to the right derivative.
+  have heq : t • (z • x + slope u 0 t) = u t - (1 - t * z) • x := by
+    have hs : t • slope u 0 t = u t - x := by simpa [hu0] using sub_smul_slope u 0 t
+    rw [smul_add, hs, sub_smul, one_smul, ← real_smul, smul_assoc]
+    abel
+  have h := norm_sub_norm_le ((1 - t * z) • x) (u t)
+  rw [norm_sub_rev, ← heq, norm_smul, norm_smul, Real.norm_eq_abs, abs_of_pos ht'] at h
+  have hre := mul_le_mul_of_nonneg_right (re_le_norm (1 - t * z)) (norm_nonneg x)
+  rw [sub_re, one_re, re_ofReal_mul] at hre
+  apply le_of_mul_le_mul_left _ ht'
+  linarith [hu t ht'.le]
 
 /-- **The imaginary axis.** Let `S t`, `t ≥ 0`, be contractions such that the orbit of `x` has
 derivative `-S t y`. If `‖x‖ ≤ M ‖x + S t x‖` for all `t ≥ 0`, then
@@ -163,7 +160,8 @@ theorem sin_arctan_mul_norm_mul_norm_le_of_forall_norm_le_mul_norm_add
       _ ≤ 2 * L * ‖z • x - y‖ := by
         gcongr
         exact (mul_le_mul_of_nonneg_right hneg (norm_nonneg x)).trans
-          (neg_re_mul_norm_le_norm_smul_sub hS hS0 hd z)
+          ((neg_re_mul_norm_le_norm_smul_sub (fun t ht ↦ hS t ht x) hS0 (hd 0 le_rfl) z).trans
+            (by simpa only [map_sub, map_smul, hS0] using hS 0 le_rfl (z • x - y)))
   · -- Otherwise perturb the bound at `i Im z` by the real part of `z`.
     have habs : |z.re| ≤ ‖z‖ * Real.cos θ := abs_le'.2 ⟨hre, hneg⟩
     have him : Real.sin θ * ‖z‖ ≤ |z.im| := by
@@ -190,5 +188,32 @@ theorem sin_arctan_mul_norm_mul_norm_le_of_forall_norm_le_mul_norm_add
           gcongr
         _ = L * ‖z • x - y‖ + Real.sin θ * ‖z‖ * ‖x‖ / 2 := by rw [hsin]; ring
     linarith
+
+/-- The sectorial bounds for a finite sum of eigenvectors `v k` of the generator, with eigenvalues
+`a k`, when `S t` multiplies `v k` by `exp (-t a k)`. -/
+theorem norm_sum_le_of_gap {κ : Type*} [Fintype κ] {a : κ → ℂ} {v : κ → F}
+    (hS : ∀ t, 0 ≤ t → ∀ w, ‖S t w‖ ≤ ‖w‖)
+    (hv : ∀ t k, S t (v k) = Complex.exp (-(t * a k)) • v k) {M : ℝ} (hM : 0 ≤ M)
+    (hgap : ∀ t, 0 ≤ t → ‖∑ k, v k‖ ≤ M * ‖∑ k, v k + S t (∑ k, v k)‖) :
+    (∀ s : ℝ, |s| * ‖∑ k, v k‖ ≤
+      π * M * ‖(s * Complex.I) • ∑ k, v k - ∑ k, a k • v k‖) ∧
+    ∀ z : ℂ, Real.arctan (2 * (π * M)) ≤ |z.arg| →
+      Real.sin (Real.arctan (2 * (π * M))) * ‖z‖ * ‖∑ k, v k‖ ≤
+        2 * (π * M) * ‖z • ∑ k, v k - ∑ k, a k • v k‖ := by
+  have hS₀ : S 0 (∑ k, v k) = ∑ k, v k := by simp [map_sum, hv]
+  have hd (t : ℝ) (_ : 0 ≤ t) :
+      HasDerivWithinAt (fun u ↦ S u (∑ k, v k)) (-S t (∑ k, a k • v k)) (Set.Ici 0) t := by
+    have hk (k : κ) : HasDerivAt (fun u : ℝ ↦ Complex.exp (-(u * a k)) • v k)
+        (-(Complex.exp (-(t * a k)) • a k • v k)) t := by
+      have h := (((hasDerivAt_id' t).ofReal_comp.mul_const (a k)).fun_neg.cexp).smul_const (v k)
+      refine h.congr_deriv ?_
+      simp [smul_smul]
+    simp only [map_sum, map_smul, hv]
+    refine ((HasDerivAt.fun_sum fun k (_ : k ∈ Finset.univ) ↦ hk k).congr_deriv ?_).hasDerivWithinAt
+    rw [Finset.sum_neg_distrib]
+    exact congrArg Neg.neg (Finset.sum_congr rfl fun k _ ↦ smul_comm _ _ _)
+  exact ⟨abs_mul_norm_le_of_forall_norm_le_mul_norm_add hS hS₀ hd hM hgap,
+    fun _ ↦ sin_arctan_mul_norm_mul_norm_le_of_forall_norm_le_mul_norm_add
+      hS hS₀ hd hM hgap⟩
 
 end TauCeti.Semigroups

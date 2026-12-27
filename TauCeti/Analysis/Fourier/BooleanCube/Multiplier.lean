@@ -16,7 +16,7 @@ coefficient at `S` of a vector-valued function on the cube `ι → ZMod 2` by `b
 operations on symbols become operations on operators: `walshMultiplier` is a homomorphism of
 algebras from the symbols to the linear endomorphisms of the space of functions, so for instance
 `walshMultiplier (a * b)` is the composition of `walshMultiplier a` and `walshMultiplier b`, and
-a symbol without zeros gives an invertible multiplier.
+a symbol whose values are units gives an invertible multiplier.
 
 The scalars `𝕜` may be larger than `ℝ`: on a complex space the symbols may be complex, which is
 what functions of the Walsh degree operator `S ↦ #S`, such as its resolvents
@@ -48,11 +48,8 @@ private noncomputable def walshMultiplierAux (b : Finset ι → 𝕜) :
   toFun f x := ∑ S, walsh S x • b S • walshCoeff f S
   map_add' f g := by ext x; simp [smul_add, sum_add_distrib]
   map_smul' c f := by
-    have := SMulCommClass.symm ℝ 𝕜 E
-    have hc (S : Finset ι) : walshCoeff (c • f) S = c • walshCoeff f S :=
-      ((DistribSMul.toLinearMap ℝ E c).map_walshCoeff f S).symm
     ext x
-    simp only [hc, RingHom.id_apply, Pi.smul_apply, smul_sum]
+    simp only [walshCoeff_smul, RingHom.id_apply, Pi.smul_apply, smul_sum]
     exact sum_congr rfl fun S _ ↦ by rw [smul_comm (b S) c, smul_comm (walsh S x) c]
 
 private theorem walshCoeff_walshMultiplierAux (b : Finset ι → 𝕜) (f : (ι → ZMod 2) → E)
@@ -114,5 +111,17 @@ theorem walshMultiplier_exp_neg_mul_card {E : Type*} [AddCommMonoid E] [Module �
   funext S
   rw [Complex.coe_algebraMap, Complex.ofReal_exp, ← Complex.exp_natCast_mul]
   simp only [Complex.ofReal_neg, mul_neg, mul_comm]
+
+/-- The multiplier with symbol `(z - #S)⁻¹` is a right inverse of `z - A`, where `A` is the Walsh
+degree operator, whenever `z` avoids all degrees on the cube. -/
+theorem smul_sub_walshMultiplier_card {K E : Type*} [Field K] [AddCommGroup E] [Module ℝ E]
+    [Module K E] [SMulCommClass ℝ K E] {z : K} (hz : ∀ S : Finset ι, z ≠ #S)
+    (f : (ι → ZMod 2) → E) :
+    z • walshMultiplier (fun S ↦ (z - #S)⁻¹) f -
+      walshMultiplier (fun S ↦ (#S : K)) (walshMultiplier (fun S ↦ (z - #S)⁻¹) f) = f := by
+  apply walshCoeff_injective
+  funext S
+  simp only [walshCoeff_sub, walshCoeff_smul, walshCoeff_walshMultiplier]
+  rw [← sub_smul, smul_smul, mul_inv_cancel₀ (sub_ne_zero.2 (hz S)), one_smul]
 
 end TauCeti
