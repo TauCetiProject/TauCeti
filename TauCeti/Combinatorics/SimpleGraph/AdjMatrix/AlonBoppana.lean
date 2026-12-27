@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Combinatorics.SimpleGraph.AdjMatrix.SeparatedSets
 public import TauCeti.Combinatorics.SimpleGraph.MooreBound
+import TauCeti.Analysis.Real.Sqrt.NatCastSubOne
 import TauCeti.Combinatorics.SimpleGraph.Finite
 import TauCeti.Combinatorics.SimpleGraph.Metric
 import Mathlib.Analysis.SpecificLimits.Basic
@@ -203,8 +204,7 @@ theorem alon_boppana (d : ℕ) {ε : ℝ} (hε : 0 < ε) :
         2 * Real.sqrt ((d : ℝ) - 1) - ε ≤ G.adjEigenvalues i := by
   let a := Real.sqrt ((d : ℝ) - 1)
   let φ := fun q : ℝ ↦ 2 * q / (1 + q ^ 2) * d
-  have ha : a ^ 2 = (↑(d - 1) : ℝ) := by
-    cases d <;> simp [a, Real.sq_sqrt']
+  have ha : a ^ 2 = (↑(d - 1) : ℝ) := Real.sq_sqrt_natCast_sub_one d
   have heq : φ a = 2 * a := by
     unfold φ
     rw [ha]

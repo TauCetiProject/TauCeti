@@ -7,9 +7,8 @@ module
 
 public import TauCeti.CategoryTheory.Graded.AdditiveEnlargement
 public import TauCeti.LinearAlgebra.LinearMap.Comp
-public import Mathlib.LinearAlgebra.TensorProduct.Basis
+public import TauCeti.LinearAlgebra.TensorProduct.Basis
 public import Mathlib.LinearAlgebra.Quotient.Defs
-public import Mathlib.LinearAlgebra.FreeModule.Basic
 
 /-!
 # Filtrations of multiplicity modules
@@ -20,7 +19,7 @@ with a common finite bound. A coefficient map lowers the filtration if it sends 
 the preceding one. Any string of at least this length has zero composite, in the
 order used by the operations of the additive enlargement. No grading on the coefficients
 or splitting of the filtration is required. For tensor components, evaluation modulo the
-preceding step detects the lowering condition when the morphism modules are free.
+preceding step detects the lowering condition when the morphism modules are projective.
 -/
 
 public section
@@ -62,7 +61,7 @@ def oneStep (X : AdditiveEnlargement.{u, w, z} R C) : Filtration X 1 where
 /-- The one-step filtration is full at every positive index. -/
 @[simp]
 theorem oneStep_step (X : AdditiveEnlargement.{u, w, z} R C) (p : ℕ) (i : C) :
-    (oneStep X).step p i = if p = 0 then ⊥ else ⊤ := rfl
+    (oneStep X).step p i = if p = 0 then ⊥ else ⊤ := (rfl)
 
 /-- After the common bound every step is the full multiplicity module. -/
 theorem step_eq_top {p : ℕ} (hp : N ≤ p) (i : C) : F.step p i = ⊤ :=
@@ -168,32 +167,20 @@ theorem evalMod_eq_zero {i j : C} {t : Component X X (i, j)}
     (Submodule.Quotient.mk_eq_zero _).mpr (F.mem_lowering_iff.mp hf p x hx),
     TensorProduct.zero_tmul]
 
-/-- With a free morphism module, vanishing on the successive quotients detects the
+/-- With a projective morphism module, vanishing on the successive quotients detects the
 lowering condition. -/
-theorem mem_loweringComponent_iff {i j : C} [Module.Free R (homModule (R := R) i j)]
+theorem mem_loweringComponent_iff {i j : C} [Module.Projective R (homModule (R := R) i j)]
     (t : Component X X (i, j)) :
     t ∈ F.loweringComponent i j ↔
       ∀ p, ∀ x ∈ F.step (p + 1) i, F.evalMod i j p x t = 0 := by
-  classical
   refine ⟨F.evalMod_eq_zero, fun h ↦ ?_⟩
-  let B := Module.Free.chooseBasis R (homModule (R := R) i j)
-  let e := TensorProduct.equivFinsuppOfBasisRight (M := X.obj i →ₗ[R] X.obj j) B
-  have he (k) (p : ℕ) (x : X.obj i) :
-      TensorProduct.equivFinsuppOfBasisRight B (F.evalMod i j p x t) k =
-        (F.step p j).mkQ (e t k x) := by
-    clear h
-    induction t using TensorProduct.inductionOn with
-    | add a b ha hb => simp only [map_add, add_apply, LinearMap.add_apply, ha, hb]
-    | tmul f a =>
-      rw [F.evalMod_tmul]
-      simp only [e, TensorProduct.equivFinsuppOfBasisRight_apply_tmul_apply,
-        LinearMap.smul_apply, map_smul]
-  rw [← e.symm_apply_apply t, TensorProduct.equivFinsuppOfBasisRight_symm_apply, Finsupp.sum]
-  refine Submodule.sum_mem _ fun k _ ↦ F.tmul_mem_loweringComponent ?_ _
+  rw [loweringComponent, Submodule.tensor_mem_range_iff_forall_tensorComponent_mem]
+  intro φ
   refine F.mem_lowering_iff.mpr fun p x hx ↦ ?_
-  have hk := he k p x
-  rw [h p x hx, map_zero, zero_apply, Submodule.mkQ_apply] at hk
-  exact (Submodule.Quotient.mk_eq_zero _).mp hk.symm
+  have ht := congrArg (LinearMap.tensorComponent φ) (h p x hx)
+  simpa only [evalMod, LinearMap.tensorComponent_rTensor, LinearMap.comp_apply,
+    LinearMap.applyₗ_apply_apply, Submodule.mkQ_apply, Submodule.Quotient.mk_eq_zero,
+    map_zero] using ht
 
 end AdditiveEnlargement.Filtration
 

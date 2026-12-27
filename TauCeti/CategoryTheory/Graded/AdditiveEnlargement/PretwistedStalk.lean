@@ -18,7 +18,7 @@ The Maurer–Cartan equation (TM2) is separate. Only a graded linear quiver is n
 A twist is triangular if its tensor components are spanned by terms with filtration-lowering
 coefficients for one common filtration. This says there exists a suitable presentation.
 An arbitrary presentation may contain cancelling terms that do not lower the filtration.
-When the original morphism modules are free, in particular over a field, this is equivalent
+When the original morphism modules are projective, this is equivalent
 to vanishing after restriction to each step and projection modulo the preceding step.
 Thus the test that the induced twists on successive quotients vanish is independent of
 presentations, as in Lemma 5.2 of the same paper.
@@ -99,18 +99,18 @@ theorem isTriangularWith_iff_mem_span {N : ℕ} (F : Filtration P.obj N) :
     · rw [projection_inclusion_of_ne _ _ e]
       exact Submodule.zero_mem _
 
-/-- For free original Hom-modules, (TM1) for a given filtration says precisely that every
+/-- For projective Hom-modules, (TM1) for a given filtration says precisely that every
 component, restricted to any step, vanishes modulo the preceding step. -/
 theorem isTriangularWith_iff_evalMod_eq_zero
-    [∀ i j : C, Module.Free R (homModule (R := R) i j)] {N : ℕ} (F : Filtration P.obj N) :
+    [∀ i j : C, Module.Projective R (homModule (R := R) i j)] {N : ℕ} (F : Filtration P.obj N) :
     P.IsTriangularWith F ↔ ∀ i j p, ∀ x ∈ F.step (p + 1) i,
       F.evalMod i j p x (projection P.obj P.obj i j P.twist) = 0 := by
   simp only [P.isTriangularWith_iff, F.mem_loweringComponent_iff]
 
-/-- Over free Hom-modules a stalk is triangular exactly when a common finite filtration
+/-- With projective Hom-modules a stalk is triangular exactly when a common filtration
 makes all twist components vanish after evaluation modulo the preceding step. -/
 theorem isTriangular_iff_exists_evalMod_eq_zero
-    [∀ i j : C, Module.Free R (homModule (R := R) i j)] :
+    [∀ i j : C, Module.Projective R (homModule (R := R) i j)] :
     P.IsTriangular ↔ ∃ (N : ℕ) (F : Filtration P.obj N),
       ∀ i j p, ∀ x ∈ F.step (p + 1) i,
         F.evalMod i j p x (projection P.obj P.obj i j P.twist) = 0 := by
@@ -124,16 +124,16 @@ def ofObj (X : AdditiveEnlargement.{u, w, z} R C) : PretwistedStalk.{u, v, w, z}
 
 @[simp]
 theorem ofObj_obj (X : AdditiveEnlargement.{u, w, z} R C) :
-    (ofObj X).obj = X := rfl
+    (ofObj X).obj = X := (rfl)
 
 @[simp]
 theorem ofObj_twist (X : AdditiveEnlargement.{u, w, z} R C) :
-    (ofObj X).twist = 0 := rfl
+    (ofObj X).twist = 0 := (rfl)
 
 /-- The zero twist lowers every filtration. -/
 @[simp]
 theorem isTriangularWith_ofObj (X : AdditiveEnlargement.{u, w, z} R C) {N : ℕ}
-    (F : Filtration X N) : (ofObj X).IsTriangularWith F := by
+    (F : Filtration (ofObj X).obj N) : (ofObj X).IsTriangularWith F := by
   rw [isTriangularWith_iff]
   intro i j
   rw [ofObj_twist, map_zero]
@@ -143,7 +143,7 @@ theorem isTriangularWith_ofObj (X : AdditiveEnlargement.{u, w, z} R C) {N : ℕ}
 @[simp]
 theorem isTriangular_ofObj (X : AdditiveEnlargement.{u, w, z} R C) :
     (ofObj X).IsTriangular :=
-  (isTriangular_iff _).mpr ⟨1, Filtration.oneStep X, isTriangularWith_ofObj X _⟩
+  (isTriangular_iff _).mpr ⟨1, Filtration.oneStep _, isTriangularWith_ofObj X _⟩
 
 end PretwistedStalk
 

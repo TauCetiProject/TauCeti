@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.Homology.CochainComplex.SingleFunctors
 public import TauCeti.Algebra.Homology.HomotopyCategory.Bounded.Mk
+import TauCeti.CategoryTheory.Limits.Shapes.ZeroMorphisms
 
 /-!
 # Additive functors on bounded homotopy categories
@@ -39,6 +40,8 @@ identifications `TauCeti.HomotopyCategory.Bounded.mkSingleIsoShift` of shifted s
 
 ## Main results
 
+* `CategoryTheory.Functor.bounded_mapHomologicalComplex_iff`: a faithful functor preserves and
+  reflects boundedness of complexes.
 * `CategoryTheory.Functor.mkMap_comp_mapHomotopyCategoryBoundedMkIso_inv`: naturality of
   `mapHomotopyCategoryBoundedMkIso`.
 * `CategoryTheory.Functor.essImage_mapHomotopyCategoryBounded_comp_ι_quotient_obj_iff`: the
@@ -76,6 +79,15 @@ theorem bounded_mapHomologicalComplex {K : CochainComplex C ℤ}
   let := ha
   let := hb
   exact (CochainComplex.bounded_iff D _).mpr ⟨a, b, inferInstance, inferInstance⟩
+
+/-- A faithful functor which preserves zero morphisms preserves and reflects boundedness of
+complexes. -/
+@[simp]
+theorem bounded_mapHomologicalComplex_iff [F.Faithful] {K : CochainComplex C ℤ} :
+    CochainComplex.bounded D ((F.mapHomologicalComplex (.up ℤ)).obj K) ↔
+      CochainComplex.bounded C K := by
+  simp only [CochainComplex.bounded_iff_exists_finset_isZero_X, mapHomologicalComplex_obj_X,
+    isZero_obj_iff]
 
 end Complex
 

@@ -110,17 +110,11 @@ theorem elementaryComparison_b2ElementarySpecialIsogeny (E : ChevalleyDatum (B 2
     (h : E.weightLattice ≤ D.weightLattice) (g : D.elementarySubgroup K) :
     elementaryComparison K E h (D.b2ElementarySpecialIsogeny K g) =
       E.b2ElementarySpecialIsogeny K ⟨elementaryComparison K E h g,
-        (range_elementaryComparison E h).le ⟨g, rfl⟩⟩ := by
-  let c : D.elementarySubgroup K →* E.elementarySubgroup K :=
-    (elementaryComparison K E h).codRestrict _ fun g => (range_elementaryComparison E h).le ⟨g, rfl⟩
-  have hc : (elementaryComparison K E h).comp (D.b2ElementarySpecialIsogeny K) =
-      (E.elementarySubgroup K).subtype.comp ((E.b2ElementarySpecialIsogeny K).comp c) := by
-    refine D.elementarySubgroup_hom_ext K (fun i u => ?_) (fun i u => ?_) <;>
-    · rw [← ofAdd_toAdd u]
-      simp only [MonoidHom.comp_apply, b2ElementarySpecialIsogeny_rootSubgroupPoints,
-        elementaryComparison_rootSubgroupPoints, c, MonoidHom.codRestrict_apply,
-        Subgroup.coe_subtype]
-  exact DFunLike.congr_fun hc g
+        (range_elementaryComparison E h).le ⟨g, rfl⟩⟩ :=
+  elementaryComparison_apply_of_rootSubgroupPoints E h b2SpecialRootPerm
+    (fun γ u => u ^ b2SpecialRootExponent γ)
+    (D.b2ElementarySpecialIsogeny_rootSubgroupPoints K)
+    (E.b2ElementarySpecialIsogeny_rootSubgroupPoints K) g
 
 variable (ht) in
 /-- On the simply connected datum, the exceptional isogeny is the exceptional isogeny
@@ -137,16 +131,10 @@ theorem b2ElementarySpecialIsogeny_scChevalleyDatum :
 the Frobenius `x ↦ x ^ 2` of the matrix entries. -/
 theorem b2ElementarySpecialIsogeny_apply_apply (g : D.elementarySubgroup K) :
     (D.b2ElementarySpecialIsogeny K (D.b2ElementarySpecialIsogeny K g) : D.points K) =
-      D.frobenius 2 1 K g := by
-  have h : (D.elementarySubgroup K).subtype.comp
-        ((D.b2ElementarySpecialIsogeny K).comp (D.b2ElementarySpecialIsogeny K)) =
-      (D.frobenius 2 1 K).comp (D.elementarySubgroup K).subtype := by
-    refine D.elementarySubgroup_hom_ext K (fun i u => ?_) (fun i u => ?_) <;>
-    · rw [← ofAdd_toAdd u]
-      simp only [MonoidHom.comp_apply, b2ElementarySpecialIsogeny_rootSubgroupPoints,
-        Subgroup.coe_subtype, frobenius_rootSubgroupPoints, b2SpecialRootPerm_apply_apply,
-        ← pow_mul, b2SpecialRootExponent_mul_b2SpecialRootExponent, pow_one]
-  exact DFunLike.congr_fun h g
+      D.frobenius 2 1 K g :=
+  D.apply_apply_eq_frobenius_of_rootSubgroupPoints_pow b2SpecialRootPerm b2SpecialRootExponent
+    (D.b2ElementarySpecialIsogeny_rootSubgroupPoints K) b2SpecialRootPerm_apply_apply
+    (fun γ => (b2SpecialRootExponent_mul_b2SpecialRootExponent γ).trans (pow_one 2).symm) g
 
 /-- **The exceptional isogeny is bijective over a perfect field**, since its square is the
 Frobenius, which is bijective on `E'_D(K)` when `x ↦ x ^ 2` is bijective on `K`. -/

@@ -51,6 +51,8 @@ cutting out the lattice charts of the loop Grassmannian of `GL_n` (Zhu, §1.1).
 * `Module.Grassmannian.stableLocus_le_ker_iff`: the base change of `N` along `f` is stable exactly
   when `f` kills `N.stableLocus t`.
 * `Module.Grassmannian.mem_invtSubmodule_map`: base change preserves stable points.
+* `Module.Grassmannian.mem_invtSubmodule_baseChangeEquiv_iff`: stability is unchanged by base
+  change of the module and of the endomorphism.
 * `Module.Grassmannian.stableLocus_baseChangeEquiv`: the ideal is unchanged by base change of the
   module and of the endomorphism.
 * `Module.Grassmannian.stableLocus_fg`: for `M` finite over `R`, the ideal is finitely generated.
@@ -172,6 +174,15 @@ namespace Module.Grassmannian
 variable {R R' : Type*} [CommRing R] [CommRing R'] [Algebra R R'] {M : Type v} [AddCommGroup M]
   [Module R M] {k : ℕ} {A : Type w} [CommRing A] [Algebra R A] [Algebra R' A]
   [IsScalarTower R R' A]
+
+/-- The image of `N` under `A ⊗[R'] (R' ⊗[R] M) ≃ A ⊗[R] M` is stable under `t` exactly when `N` is
+stable under the base change of `t` to `R'`. -/
+theorem mem_invtSubmodule_baseChangeEquiv_iff (N : G(k, A ⊗[R'] (R' ⊗[R] M); A))
+    (t : Module.End R M) :
+    (baseChangeEquiv R' N).toSubmodule ∈ Module.End.invtSubmodule (t.baseChange A) ↔
+      N.toSubmodule ∈ Module.End.invtSubmodule ((t.baseChange R').baseChange A) := by
+  rw [Module.End.mem_invtSubmodule_iff_map_le, Module.End.mem_invtSubmodule_iff_map_le,
+    map_toSubmodule_baseChangeEquiv_le_iff]
 
 /-- **The stable locus is compatible with base change of the module.** For an `R`-algebra `R'`
 and a point `N` of the Grassmannian of `R' ⊗[R] M` over an `R'`-algebra `A`, the stable locus of

@@ -223,7 +223,7 @@ theorem sphereCircleTorusFlow_mk (huv : ⟪v, (u : E)⟫ = 0) (ε : ℝ)
     sphereCircleTorusFlow huv ε σ (SmoothMappingTorus.mk _ t (γ 0)) =
       SmoothMappingTorus.mk _ t (γ σ) := by
   have h := SmoothMappingTorus.isMIntegralCurve_mk_neg_mgradient_liftOfInvariant
-    (sphereCircleHeight_sphereCircleReflection huv ε) hY (contMDiff_sphereCircleHeight u ε) t hγ
+    (sphereCircleHeight_sphereCircleReflection huv ε) hY t hγ
   rw [← sphereCircleTorusHeight_eq_liftOfInvariant huv ε] at h
   exact globalFlow_eq_of_isMIntegralCurve _ _ h σ
 

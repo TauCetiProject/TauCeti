@@ -70,7 +70,8 @@ preadditive category is the constant sheaf with value a zero object.
 * `TopCat.Sheaf.pullback_hom_ext`: morphisms out of an inverse image are determined after the unit.
 * `TopCat.Sheaf.pullbackToPushforwardOfCompEq`: for `f ≫ g = h`, the morphism `g^* F ⟶ f_* h^* F`
   adjoint to `TopCat.Sheaf.pullbackCompIsoOfEq`, with its characterization
-  `TopCat.Sheaf.unit_app_hom_app_comp_pullbackToPushforwardOfCompEq_hom_app` and the laws
+  `TopCat.Sheaf.unit_app_hom_app_comp_pullbackToPushforwardOfCompEq_hom_app`, the naturality
+  `TopCat.Sheaf.pullbackToPushforwardOfCompEq_naturality` in `F`, and the laws
   `TopCat.Sheaf.pullbackToPushforwardOfCompEq_id` and
   `TopCat.Sheaf.pullbackToPushforwardOfCompEq_comp`.
 * `Topology.IsOpenEmbedding.sheafPullback_obj_obj_map`: the restriction maps of the restriction of
@@ -277,6 +278,16 @@ theorem unit_app_hom_app_comp_pullbackToPushforwardOfCompEq_hom_app {f : X ⟶ Y
   refine (congrArg (fun φ ↦ φ.hom.app (op U)) hφ).trans (congrArg (_ ≫ ·) ?_)
   simp only [Functor.sheafPushforwardContinuousComp'_inv_app_hom_app]
   exact congrArg _ (Subsingleton.elim _ _)
+
+/-- `TopCat.Sheaf.pullbackToPushforwardOfCompEq` is natural in the sheaf. -/
+@[reassoc]
+theorem pullbackToPushforwardOfCompEq_naturality {f : X ⟶ Y} {g : Y ⟶ Z} {h : X ⟶ Z}
+    (hfg : f ≫ g = h) {F G : Z.Sheaf A} (α : F ⟶ G) :
+    (pullback A g).map α ≫ pullbackToPushforwardOfCompEq hfg G =
+      pullbackToPushforwardOfCompEq hfg F ≫ (pushforward A f).map ((pullback A h).map α) := by
+  rw [pullbackToPushforwardOfCompEq, pullbackToPushforwardOfCompEq,
+    ← Adjunction.homEquiv_naturality_left, ← Adjunction.homEquiv_naturality_right]
+  exact congrArg _ ((pullbackCompIsoOfEq A hfg).hom.naturality α)
 
 /-- `TopCat.Sheaf.pullbackToPushforwardOfCompEq` for the identity is the identity. -/
 @[simp]

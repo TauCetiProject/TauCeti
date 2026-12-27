@@ -167,9 +167,7 @@ theorem exists_isOpenImmersion_section_of_mem_rankOneNonspecialLocus
   · rw [Over.comp_left]
     infer_instance
   · rw [Over.comp_left, Scheme.Hom.comp_apply]
-  · have hcomp : (Over.pullback f).map (c₂ ≫ c₁) =
-      (Over.pullback f).map c₂ ≫ (Over.pullback f).map c₁ := Functor.map_comp _ _ _
-    rw [hcomp, Over.comp_left, ← LineBundleClass.pullback_comp, LineBundleClass.pullback_mk,
+  · rw [LineBundleClass.pullback_overPullback_map_comp, LineBundleClass.pullback_mk,
       LineBundleClass.pullback_mk]
 
 end Chart
@@ -223,7 +221,7 @@ theorem val_eq_comap_zeroIdealSheaf_of_abelMap_app_eq {T : Over S} (b : T ⟶ Ov
       (QuotientGroup.mk (LineBundleClass.mk M))) :
     D.val = (M.zeroIdealSheaf s).comap ((Over.pullback f).map b).left := by
   have hD := (mem_relativeEffectiveCartierSubfunctor_obj_iff f).mp D.property
-  rw [abelMap_app_apply, relativePicardPresheaf_map_mk] at h
+  rw [abelMap_app_apply, relativePicardPresheaf_map_mk, divisorBundleClass_def] at h
   obtain ⟨n, hn⟩ := MonoidHom.mem_range.mp (QuotientGroup.eq.mp h)
   rw [LineBundleClass.pullbackHom_apply, inv_inv] at hn
   choose V hV htV hnV using fun t : T.left ↦ n.exists_isAffineOpen_pullback_fromSpec_eq_one t
@@ -231,7 +229,7 @@ theorem val_eq_comap_zeroIdealSheaf_of_abelMap_app_eq {T : Over S} (b : T ⟶ Ov
   -- On `T' t` the class `n` from the base vanishes.
   let j (t : T.left) : T' t ⟶ T := Over.homMk (hV t).fromSpec
   refine baseChangeIdealSheaf_ext_of_forall_exists f fun t ↦
-    ⟨T' t, j t, inferInstanceAs (IsOpenImmersion (hV t).fromSpec), ?_, ?_⟩
+    ⟨T' t, j t, inferInstanceAs (Flat (hV t).fromSpec), ?_, ?_⟩
   · simp only [j, Over.homMk_left, (hV t).range_fromSpec]
     exact htV t
   · let u := ((Over.pullback f).map (j t)).left
@@ -243,7 +241,7 @@ theorem val_eq_comap_zeroIdealSheaf_of_abelMap_app_eq {T : Over S} (b : T ⟶ Ov
     rw [← Scheme.IdealSheafData.comap_comp, ← Over.comp_left, ← hcomp]
     refine eq_comap_zeroIdealSheaf_of_mk_eq f hM hs (j t ≫ b) hD' ?_
     rw [← Scheme.IdealSheafData.IsEffectiveCartier.pullback_mk_toInvertibleSheaf
-      hD.isEffectiveCartier, hcomp, Over.comp_left, ← LineBundleClass.pullback_comp]
+      hD.isEffectiveCartier, LineBundleClass.pullback_overPullback_map_comp]
     have h1 : LineBundleClass.pullback u (LineBundleClass.pullback (pullback.fst T.hom f) n) =
         1 := by
       rw [LineBundleClass.pullback_comp, hu.w, ← LineBundleClass.pullback_comp]
