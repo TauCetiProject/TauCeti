@@ -48,6 +48,8 @@ with multiplication by `u`, which acts on `HC(M)` as `S`.
 
 ## Main results
 
+* `TauCeti.MixedComplex.normShortComplexSplitting_s_d`: the section of the splitting commutes with
+  the differentials up to `B` applied to the `u ^ 0`-component.
 * `TauCeti.MixedComplex.normShortComplex_shortExact`: the short exact sequence of chain complexes.
 * `TauCeti.MixedComplex.exact_homologyMap_negativeCyclicToPeriodicCyclic_principalPart`,
   `TauCeti.MixedComplex.exact_periodicCyclicHomologyPrincipalPart_cyclicHomologyNorm`,
@@ -62,9 +64,9 @@ with multiplication by `u`, which acts on `HC(M)` as `S`.
   the maps `B`.
 * `TauCeti.MixedComplex.periodicCyclicHomologyU_principalPart`,
   `TauCeti.MixedComplex.cyclicHomologyS_cyclicHomologyNorm`: compatibility with `u`.
-* `TauCeti.MixedComplex.isIso_homologyMap_negativeCyclicToPeriodicCyclic_of_nonpos`,
+* `TauCeti.MixedComplex.isIso_homologyMap_negativeCyclicToPeriodicCyclic_of_isZero`,
   `TauCeti.MixedComplex.isIso_periodicCyclicHomologyPrincipalPart_of_isZero`: for `M` vanishing in
-  negative degrees `HC⁻_n(M) ≅ HP_n(M)` for `n ≤ 0`, and for `M` vanishing in degrees above `N`
+  degrees below `a` `HC⁻_n(M) ≅ HP_n(M)` for `n ≤ a`, and for `M` vanishing in degrees above `N`
   `HP_n(M) ≅ HC_{n - 2}(M)` for `n ≥ N + 2`.
 
 ## References
@@ -382,6 +384,14 @@ noncomputable def normShortComplexSplitting (n : ℤ) :
       toPeriodicCyclic_f_periodicCyclicPrincipalPart_f_assoc, Category.comp_id,
       periodicCyclicStagePrincipalPart_f, stageRegularPart_add_principalPart]
 
+private lemma normShortComplexSplitting_r (n : ℤ) :
+    (M.normShortComplexSplitting n).r = M.regularPart n := by
+  rw [normShortComplexSplitting]
+
+private lemma normShortComplexSplitting_s (n : ℤ) :
+    (M.normShortComplexSplitting n).s = M.principalPartι n := by
+  rw [normShortComplexSplitting]
+
 /-- The retraction `CP(M)_n ⟶ CC⁻(M)_n` of the splitting takes the regular part: its coefficient of
 `u ^ i` on the stage `r` is the coefficient of `u ^ i` there, which has index `i + r`. -/
 @[reassoc (attr := simp)]
@@ -389,8 +399,7 @@ lemma toPeriodicCyclic_f_normShortComplexSplitting_r_π (r : ℕ) (n : ℤ) (i :
     (M.toPeriodicCyclic r).f n ≫ (M.normShortComplexSplitting n).r ≫ M.negativeCyclicπ n i =
       M.periodicCyclicStageπ r n (i + r) ≫
         (M.complex.XIsoOfEq (by push_cast; omega)).hom := by
-  have h : (M.normShortComplexSplitting n).r = M.regularPart n := by rw [normShortComplexSplitting]
-  rw [h, regularPart, toPeriodicCyclic_f_periodicCyclicXDesc_assoc]
+  rw [normShortComplexSplitting_r, regularPart, toPeriodicCyclic_f_periodicCyclicXDesc_assoc]
   exact M.stageRegularPart_π n r i
 
 /-- The section `CC(M)_{n - 2} ⟶ CP(M)_n` of the splitting sends the column of `u ^ (-i)` to the
@@ -400,19 +409,19 @@ lemma cyclicι_normShortComplexSplitting_s (n : ℤ) (i : ℕ) :
     M.cyclicι (n - 2) i ≫ (M.normShortComplexSplitting n).s =
       (M.complex.XIsoOfEq (by push_cast; omega)).hom ≫
         M.periodicCyclicStageιZero (i + 1) n ≫ (M.toPeriodicCyclic (i + 1)).f n := by
-  have h : (M.normShortComplexSplitting n).s = M.principalPartι n := by
-    rw [normShortComplexSplitting]
-  rw [h, cyclicι_principalPartι]
+  rw [normShortComplexSplitting_s, cyclicι_principalPartι]
 
-/-- The differential of a principal part, regarded as a Laurent series, is the differential of
-`CC(M)` up to `B` applied to the coefficient of `u ^ (-1)`, which lands in the coefficient of
-`u ^ 0`. -/
+/-- The differential of a principal part, regarded as a Laurent series by the section of the
+splitting, is the differential of `CC(M)` up to `B` applied to the coefficient of `u ^ (-1)`, which
+lands in the coefficient of `u ^ 0`. -/
 @[reassoc]
-private lemma principalPartι_d (n m : ℤ) :
-    M.principalPartι n ≫ M.periodicCyclic.d n m =
-      M.cyclic.d (n - 2) (m - 2) ≫ M.principalPartι m +
+lemma normShortComplexSplitting_s_d (n m : ℤ) :
+    (M.normShortComplexSplitting n).s ≫ M.periodicCyclic.d n m =
+      (M.cyclic.d (n - 2) (m - 2) ≫ (M.normShortComplexSplitting m).s :
+          M.cyclic.X (n - 2) ⟶ M.periodicCyclic.X m) +
         M.cyclicπZero (n - 2) ≫ M.B (n - 2) m ≫ M.negativeCyclicιZero m ≫
           M.negativeCyclicToPeriodicCyclic.f m := by
+  rw [normShortComplexSplitting_s, normShortComplexSplitting_s]
   refine M.cyclic_hom_ext (n := n - 2) fun i ↦ ?_
   have h (r : ℕ) : (M.periodicCyclicStageInclusion r).f m ≫ (M.toPeriodicCyclic (r + 1)).f m =
       (M.toPeriodicCyclic r).f m :=
@@ -439,7 +448,8 @@ private lemma comp_principalPartι_d {n : ℤ} {A : C} (z : A ⟶ M.cyclic.X (n 
         M.negativeCyclicToPeriodicCyclic.f (n - 1) := by
   have hz' : z ≫ M.cyclic.d (n - 2) (n - 1 - 2) = 0 := by
     rwa [show n - 1 - 2 = n - 2 - 1 by omega]
-  rw [Category.assoc, principalPartι_d, Preadditive.comp_add, reassoc_of% hz', zero_comp, zero_add]
+  rw [← normShortComplexSplitting_s, Category.assoc, normShortComplexSplitting_s_d,
+    Preadditive.comp_add, reassoc_of% hz', zero_comp, zero_add]
   simp only [Category.assoc]
 
 /-- For a cycle `z` of `CP(M)_n`, its principal part is a cycle of `CC(M)_{n - 2}`. -/
@@ -711,14 +721,14 @@ lemma isIso_homologyMap_negativeCyclicToPeriodicCyclic {n : ℤ}
     (h₂.eq_of_tgt _ _)
   isIso_of_mono_of_epi _
 
-/-- If `M` vanishes in negative degrees, the canonical map `HC⁻_n(M) ⟶ HP_n(M)` is an isomorphism
-for `n ≤ 0`. -/
-lemma isIso_homologyMap_negativeCyclicToPeriodicCyclic_of_nonpos
-    (hM : ∀ i < 0, IsZero (M.complex.X i)) {n : ℤ} (hn : n ≤ 0) :
+/-- If `M` vanishes in degrees below `a`, the canonical map `HC⁻_n(M) ⟶ HP_n(M)` is an isomorphism
+for `n ≤ a`. -/
+lemma isIso_homologyMap_negativeCyclicToPeriodicCyclic_of_isZero {a : ℤ}
+    (hM : ∀ i < a, IsZero (M.complex.X i)) {n : ℤ} (hn : n ≤ a) :
     IsIso (HomologicalComplex.homologyMap M.negativeCyclicToPeriodicCyclic n) :=
   M.isIso_homologyMap_negativeCyclicToPeriodicCyclic
-    (M.isZero_cyclic_homology_of_neg hM (by omega))
-    (M.isZero_cyclic_homology_of_neg hM (by omega))
+    (ShortComplex.isZero_homology_of_isZero_X₂ _ (M.isZero_cyclic_X fun _ ↦ hM _ (by omega)))
+    (ShortComplex.isZero_homology_of_isZero_X₂ _ (M.isZero_cyclic_X fun _ ↦ hM _ (by omega)))
 
 /-- If `HC⁻_n(M)` and `HC⁻_{n - 1}(M)` vanish, the map `HP_n(M) ⟶ HC_{n - 2}(M)` is an
 isomorphism. -/
