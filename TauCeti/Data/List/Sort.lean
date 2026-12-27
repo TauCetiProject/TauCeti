@@ -17,8 +17,11 @@ import Mathlib.Data.List.Chain
 # Increasing lists and insertion sort
 
 A weakly increasing list stays weakly increasing after appending an entry exactly when its last
-entry, if any, is at most the new one. A list without repeated entries is strictly increasing
-exactly when it is weakly increasing (`List.Nodup.sortedLT_iff_sortedLE`).
+entry, if any, is at most the new one. A prefix `l.take m` is weakly increasing if and only if its
+entries increase with index (`List.sortedLE_take_iff`), and a suffix `l.drop m` is weakly
+decreasing if and only if its entries decrease with index (`List.sortedGE_drop_iff`). A list
+without repeated entries is strictly increasing exactly when it is weakly increasing
+(`List.Nodup.sortedLT_iff_sortedLE`).
 
 For a linear order, inserting two entries into a list in either order gives the same list
 (`List.orderedInsert_comm`), and two lists which are permutations of each other have the same
@@ -61,6 +64,32 @@ theorem sortedLE_append_singleton {l : List α} {a : α} :
     (l ++ [a]).SortedLE ↔ l.SortedLE ∧ ∀ b ∈ l.getLast?, b ≤ a := by
   rw [sortedLE_iff_isChain, sortedLE_iff_isChain, isChain_append]
   cases l.getLast? <;> simp
+
+/-- A prefix `l.take m` is weakly increasing if and only if `l[a] ≤ l[b]` for all indices
+`a ≤ b` with `b < l.length` and `b < m`. -/
+theorem sortedLE_take_iff {l : List α} {m : ℕ} :
+    (l.take m).SortedLE ↔
+      ∀ a b (hab : a ≤ b) (hb : b < l.length), b < m → l[a] ≤ l[b] := by
+  refine ⟨fun h a b hab hb hbm ↦ ?_,
+    fun h ↦ sortedLE_of_getElem_le_getElem_of_le fun a b _ hb hab ↦ ?_⟩
+  · have hle := h.getElem_le_getElem_of_le (i := a) (j := b)
+      (hi := by simp; omega) (hj := by simp; omega) hab
+    simpa [getElem_take] using hle
+  · simp only [length_take, Nat.lt_min] at hb
+    simpa [getElem_take] using h a b hab hb.right hb.left
+
+/-- A suffix `l.drop m` is weakly decreasing if and only if `l[b] ≤ l[a]` for all indices
+`m ≤ a ≤ b < l.length`. -/
+theorem sortedGE_drop_iff {l : List α} {m : ℕ} :
+    (l.drop m).SortedGE ↔
+      ∀ a b (hab : a ≤ b) (hb : b < l.length), m ≤ a → l[b] ≤ l[a] := by
+  refine ⟨fun h a b hab hb hma ↦ ?_,
+    fun h ↦ sortedGE_of_getElem_ge_getElem_of_le fun a b ha hb hba ↦ ?_⟩
+  · have hle := h.getElem_ge_getElem_of_le (i := b - m) (j := a - m)
+      (hi := by simp; omega) (hj := by simp; omega) (by omega)
+    simpa [getElem_drop, Nat.add_sub_cancel' hma, Nat.add_sub_cancel' (hma.trans hab)] using hle
+  · simp only [length_drop] at ha hb
+    simpa [getElem_drop] using h (m + b) (m + a) (by omega) (by omega) (by omega)
 
 /-- A list without repeated entries is strictly increasing exactly when it is weakly increasing. -/
 theorem Nodup.sortedLT_iff_sortedLE {α : Type*} [PartialOrder α] {l : List α} (hl : l.Nodup) :
