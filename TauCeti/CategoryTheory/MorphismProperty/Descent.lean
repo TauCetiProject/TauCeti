@@ -15,9 +15,10 @@ Let `P` be a property of morphisms. A morphism `f : X ⟶ Y` has `P` *over* a mo
 `u : U ⟶ Y`, for instance over an open subscheme `U` of a scheme `Y`, when the base change
 `X ×_Y U ⟶ U` has `P`. Mathlib's `CategoryTheory.MorphismProperty.DescendsAlong` says when `P`
 itself can be checked after a base change. This file shows that the same holds for `P` over a
-locus: if `P` descends along a property `Q` stable under base change, and `h : Y' ⟶ Y` has `Q`,
-then `f` has `P` over `u` exactly when the base change of `f` along `h` has `P` over the base
-change of `u` (`CategoryTheory.MorphismProperty.pullback_snd_iff_of_isPullback`).
+locus: if `P` is stable under base change and descends along a property `Q` stable under base
+change, and `h : Y' ⟶ Y` has `Q`, then `f` has `P` over `u` exactly when the base change of `f`
+along `h` has `P` over the base change of `u`
+(`CategoryTheory.MorphismProperty.pullback_snd_iff_of_isPullback`).
 
 For schemes this applies to a finite morphism which is étale over the complement of its branch
 locus, and to the base change of such a morphism along a field extension.

@@ -96,9 +96,9 @@ the two factors exchanged. -/
 theorem pullback_map_snd [HasPullback pX pY] [HasPullback pX' pY'] (hX : IsPullback pX' iX f pX)
     (wY : pY' ≫ f = iY ≫ pY) :
     IsPullback (pullback.map pX' pY' pX pY iX iY f hX.w wY)
-      (pullback.snd pX' pY') (pullback.snd pX pY) iY := by
-  refine .of_right (h₁₂ := pullback.fst pX pY) ?_ (by simp) (IsPullback.of_hasPullback pX pY)
-  simpa [wY] using (IsPullback.of_hasPullback pX' pY').paste_horiz hX.flip
+      (pullback.snd pX' pY') (pullback.snd pX pY) iY :=
+  hX.flip.paste_twist_right (.of_hasPullback pX pY) pY' iY wY _ _ (.of_hasPullback pX' pY')
+    (by simp) (by simp)
 
 /-- **Base change preserves fibre products.** If `X' ⟶ S'` and `Y' ⟶ S'` are the base changes of
 `X ⟶ S` and `Y ⟶ S` along `f : S' ⟶ S`, then `X' ×_{S'} Y'`, as an object over `S'`, is the base
