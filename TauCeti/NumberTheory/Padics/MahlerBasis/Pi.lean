@@ -222,7 +222,9 @@ theorem mvMahlerCoeff_fwdDiff_iter (f : (ι → ℤ_[p]) → E) (i : ι) (a : �
     mvMahlerCoeff_fwdDiff_iter_of_eq_zero _ (update_self i 0 α)]
   congr 1
   funext j
-  rcases eq_or_ne j i with rfl | hj <;> simp [*]
+  rcases eq_or_ne j i with rfl | hj
+  · simp [add_comm]
+  · simp [hj]
 
 /-- The Mahler coefficients of a constant function `c` are `c` at `0` and vanish elsewhere. -/
 @[simp]
@@ -335,12 +337,6 @@ section AddCommGroup
 
 variable {E : Type*} [AddCommGroup E]
 
-/-- The sum `|γ|` of a multi-index decreases strictly when a nonzero entry is set to `0`. -/
-private theorem sum_update_zero_lt {κ : Type*} [Fintype κ] [DecidableEq κ] {γ : κ → ℕ} {k : κ}
-    (hk : γ k ≠ 0) : ∑ j, update γ k 0 j < ∑ j, γ j :=
-  sum_lt_sum (fun j _ ↦ by simp only [update_apply]; split_ifs <;> omega)
-    ⟨k, mem_univ k, by simp only [update_self]; omega⟩
-
 /-- **Vandermonde's identity** for Mahler coefficients: the Mahler coefficient of
 `(x, y) ↦ f (x + y)` at a multi-index `γ` of the coordinates `ι ⊕ ι` is the Mahler coefficient of
 `f` at the sum of the two halves of `γ`. For a binomial function it is the expansion
@@ -368,11 +364,17 @@ theorem mvMahlerCoeff_comp_sumAdd (f : (ι → ℤ_[p]) → E) (γ : ι ⊕ ι �
     funext z
     rw [comp_apply, ← hφ]
     exact fwdDiff_iter_comp_addMonoidHom φ f _ _ z
-  rw [mvMahlerCoeff_eq_mvMahlerCoeff_fwdDiff_iter _ γ k, hΔ,
-    ih _ (hn ▸ sum_update_zero_lt hk) _ _ rfl, mvMahlerCoeff_fwdDiff_iter]
+  -- Lowering the `k`-th entry to `0` strictly decreases `|γ|`.
+  have hlt := Fintype.sum_strictMono (update_lt_self_iff.2 (Nat.pos_of_ne_zero hk))
+  rw [mvMahlerCoeff_eq_mvMahlerCoeff_fwdDiff_iter _ γ k, hΔ, ih _ (hn ▸ hlt) _ _ rfl,
+    mvMahlerCoeff_fwdDiff_iter]
   congr 1
   funext i
-  rcases k with k | k <;> rcases eq_or_ne i k with rfl | hik <;> simp [*, add_comm]
+  rcases k with k | k <;> rcases eq_or_ne i k with rfl | hik
+  · simp [add_comm]
+  · simp [hik]
+  · simp [add_comm]
+  · simp [hik]
 
 end AddCommGroup
 
@@ -401,12 +403,15 @@ theorem norm_mvMahlerCoeff_comp_sub_left_le (f : C(ι → ℤ_[p], E)) (c : ι �
     funext x
     rw [fwdDiff_iter_comp_sub_left, Pi.smul_apply, sub_right_comm]
     simp only [F, ContinuousMap.coe_mk]
+  have hlt := Fintype.sum_strictMono (update_lt_self_iff.2 (Nat.pos_of_ne_zero hi))
   rw [mvMahlerCoeff_eq_mvMahlerCoeff_fwdDiff_iter _ γ i, hΔ, mvMahlerCoeff_smul]
   refine (IsUltrametricDist.norm_zsmul_le _ _).trans
-    (ih _ (hn ▸ sum_update_zero_lt hi) F _ (fun β ↦ ?_) rfl)
+    (ih _ (hn ▸ hlt) F _ (fun β ↦ ?_) rfl)
   have hγβ : update γ i 0 + β + Pi.single i (γ i) = γ + β := by
     funext j
-    rcases eq_or_ne j i with rfl | hj <;> simp [*, add_comm]
+    rcases eq_or_ne j i with rfl | hj
+    · simp [add_comm]
+    · simp [hj]
   rw [ContinuousMap.coe_mk, mvMahlerCoeff_fwdDiff_iter, hγβ]
   exact hf β
 
