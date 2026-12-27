@@ -39,6 +39,8 @@ cofaces, because `φ` is compatible with the unit and the comultiplication.
   is the inclusion `M^G ⊆ M^N`.
 * `TauCeti.Comodule.Cohomology.isIso_cohomologyRestrict`: restriction along an isomorphism of
   bialgebras is an isomorphism.
+* `BialgHom.cohomologyRestrict_one_injective`: restriction in degree one is injective when
+  `id_M ⊗ φ` is injective.
 
 ## References
 
@@ -253,6 +255,27 @@ theorem coe_cohomologyZeroIso_hom_cohomologyRestrict (φ : H →ₐc[R] K)
     iCycles_cocyclesMk, cochainsRestrict_zero, LinearMap.id_apply]
 
 variable {M} {N : Type (max v w)} [AddCommGroup N] [Module R N] [Comodule R H N]
+
+/-- Restriction on first cohomology is injective if the induced map `id_M ⊗ φ` on degree-one
+cochains is injective. -/
+theorem _root_.BialgHom.cohomologyRestrict_one_injective (φ : H →ₐc[R] K)
+    (hφ : Function.Injective (φ.toCoalgHom.toLinearMap.lTensor M)) :
+    letI := Corestrict (M := M) φ.toCoalgHom
+    Function.Injective (cohomologyRestrict.{u, v, w} M φ 1).hom := by
+  let := Corestrict (M := M) φ.toCoalgHom
+  have hinj : Function.Injective (cochainsRestrict.{u, v, w} M φ 1) := by
+    rw [cochainsRestrict_succ, cochainsRestrict_zero, ← LinearMap.lTensor_def]
+    exact hφ
+  intro z z' he
+  obtain ⟨x, hx, rfl⟩ := exists_homologyπ_cocyclesMk_eq z
+  obtain ⟨y, hy, rfl⟩ := exists_homologyπ_cocyclesMk_eq z'
+  rw [cohomologyRestrict_homologyπ_cocyclesMk, cohomologyRestrict_homologyπ_cocyclesMk,
+    homologyπ_cocyclesMk_eq_iff] at he
+  obtain ⟨a, ha⟩ := he
+  refine (homologyπ_cocyclesMk_eq_iff x y hx hy).mpr ⟨a, hinj ?_⟩
+  rw [map_add, ← hochschildDifferential_cochainsRestrict, cochainsRestrict_zero,
+    LinearMap.id_apply]
+  exact ha
 
 /-- Restriction of cochains is natural in the coefficients. -/
 theorem cochainsRestrict_comp_cochainsMap (φ : H →ₐc[R] K) (f : Hom R H M N) (n : ℕ) :
