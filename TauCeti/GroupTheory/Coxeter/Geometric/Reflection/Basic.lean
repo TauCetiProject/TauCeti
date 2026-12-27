@@ -306,14 +306,24 @@ private theorem simpleReflection_mapsTo_compl (i : I) {β : cs.posGeometricRoots
 
 private noncomputable def simpleConjRootCompl (i : I)
     (β : {β : cs.posGeometricRoots // β ≠ cs.simplePositiveRoot i}) :
-    {β : cs.posGeometricRoots // β ≠ cs.simplePositiveRoot i} := by
-  obtain ⟨hpos, hne⟩ := simpleReflection_mapsTo_compl i β.property
-  exact ⟨⟨_, hpos⟩, fun h ↦ hne (by simpa using congrArg Subtype.val h)⟩
+    {β : cs.posGeometricRoots // β ≠ cs.simplePositiveRoot i} :=
+  ⟨⟨M.geometricReflection i β.val.val, (simpleReflection_mapsTo_compl i β.property).1⟩,
+    fun h ↦ (simpleReflection_mapsTo_compl i β.property).2 (by
+      simpa using congrArg Subtype.val h)⟩
+
+@[simp]
+private theorem simpleConjRootCompl_val (i : I)
+    (β : {β : cs.posGeometricRoots // β ≠ cs.simplePositiveRoot i}) :
+    (simpleConjRootCompl i β).val.val = M.geometricReflection i β.val.val :=
+  rfl
 
 private noncomputable def simpleConjRootComplEquiv (i : I) :
     Equiv.Perm {β : cs.posGeometricRoots // β ≠ cs.simplePositiveRoot i} :=
-  Function.Involutive.toPerm (f := simpleConjRootCompl i) fun β ↦
-    Subtype.ext (Subtype.ext (LinearMap.congr_fun (M.geometricReflection_mul_self i) β.val.val))
+  Function.Involutive.toPerm (f := simpleConjRootCompl i) fun β ↦ by
+    apply Subtype.ext
+    apply Subtype.ext
+    simp only [simpleConjRootCompl_val, ← mul_apply_eq_comp,
+      M.geometricReflection_mul_self, one_apply_eq_self]
 
 /-- The action of a simple reflection on positive roots, with its own root fixed. Under the
 root/reflection bijection this is conjugation by the simple reflection. -/
@@ -342,8 +352,9 @@ theorem coe_simpleConjRootEquiv_of_ne (i : I) {β : cs.posGeometricRoots}
 theorem simpleConjRootEquiv_symm (i : I) :
     (cs.simpleConjRootEquiv i).symm = cs.simpleConjRootEquiv i := by
   classical
-  rw [simpleConjRootEquiv, ← Equiv.Perm.inv_def, ← map_inv]
-  rfl
+  rw [simpleConjRootEquiv, ← Equiv.Perm.inv_def, ← map_inv, Equiv.Perm.inv_def,
+    simpleConjRootComplEquiv]
+  exact congrArg _ (Function.Involutive.toPerm_symm _)
 
 /-- Conjugating twice by the same simple reflection recovers the original positive root. -/
 @[simp]

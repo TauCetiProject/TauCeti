@@ -76,6 +76,11 @@ private theorem rootHeight_pos (α : cs.posGeometricRoots) : 0 < rootHeight α.v
 private noncomputable def normalizeRoot (α : cs.posGeometricRoots) : I →₀ ℝ :=
   (rootHeight α.val)⁻¹ • α.val
 
+private theorem normalizeRoot_simplePositiveRoot (i : I) :
+    normalizeRoot (cs.simplePositiveRoot i) = Finsupp.single i 1 := by
+  classical
+  simp [normalizeRoot, rootHeight_apply, Finsupp.sum_single_index]
+
 private theorem normalizeRoot_injective : Function.Injective (normalizeRoot (cs := cs)) := by
   intro α β h
   have hp := (rootHeight_pos α).ne'
@@ -159,24 +164,24 @@ theorem exists_isReflectionOrder_with_greatest (cs : CoxeterSystem M W) (i : I) 
       ∀ β, o.le β (cs.simplePositiveRoot i) := by
   classical
   let key (j : I) : Bool := decide (j ≠ i)
-  let first := TauCeti.refineLinearOrder key
-  let o := @lexRootOrder _ _ _ _ cs first
-  refine ⟨o, @isReflectionOrder_lexRootOrder _ _ _ _ cs first, fun β ↦ ?_⟩
+  let : LinearOrder I := TauCeti.refineLinearOrder key
+  let o := lexRootOrder (cs := cs)
+  refine ⟨o, isReflectionOrder_lexRootOrder (cs := cs), fun β ↦ ?_⟩
   by_cases hβ : β = cs.simplePositiveRoot i
   · rw [hβ]
     exact o.le_refl _
-  · have hmin (j : I) : ¬ first.lt j i := by
+  · have hmin (j : I) : ¬ j < i := by
       by_cases hj : j = i
       · subst j
-        exact @lt_irrefl I first.toPreorder i
-      · have hij : first.lt i j :=
+        exact lt_irrefl i
+      · have hij : i < j :=
           TauCeti.refineLinearOrder_lt_of_lt key (by simp [key, hj, Bool.lt_iff])
-        exact @lt_asymm I first.toPreorder _ _ hij
-    apply @le_of_lt _ o.toPreorder
-    exact (@lexRootOrder_lt_iff _ _ _ _ cs first _ _).2
-      ⟨i, fun j hj ↦ (hmin j hj).elim, by
-        simpa [normalizeRoot, rootHeight, Finsupp.linearCombination_single] using
-          (normalizeRoot_apply_lt_one β hβ)⟩
+        exact lt_asymm hij
+    have hlt : o.lt β (cs.simplePositiveRoot i) :=
+      (lexRootOrder_lt_iff (cs := cs)).2 ⟨i, fun j hj ↦ (hmin j hj).elim, by
+        simpa [normalizeRoot_simplePositiveRoot] using (normalizeRoot_apply_lt_one β hβ)⟩
+    let : Preorder cs.posGeometricRoots := o.toPreorder
+    exact le_of_lt hlt
 
 /-- A chosen simple root can be the least root in a reflection order. -/
 theorem exists_isReflectionOrder_with_least (cs : CoxeterSystem M W) (i : I) :
@@ -191,8 +196,9 @@ private noncomputable def conjRootKey (i : I) (β : cs.posGeometricRoots) :
   exact toLex (decide (β ≠ cs.simplePositiveRoot i), cs.simpleConjRootEquiv i β)
 
 private noncomputable abbrev conjRootOrder (o : LinearOrder cs.posGeometricRoots) (i : I) :
-    LinearOrder cs.posGeometricRoots :=
-  @LinearOrder.lift' _ _ (@Prod.Lex.instLinearOrder _ _ inferInstance o) (conjRootKey i)
+    LinearOrder cs.posGeometricRoots := by
+  letI := o
+  exact LinearOrder.lift' (conjRootKey i)
     (fun _ _ h ↦ (cs.simpleConjRootEquiv i).injective (congrArg (fun p ↦ (ofLex p).2) h))
 
 private theorem conjRootOrder_lt_iff (o : LinearOrder cs.posGeometricRoots) (i : I)
@@ -201,11 +207,11 @@ private theorem conjRootOrder_lt_iff (o : LinearOrder cs.posGeometricRoots) (i :
       (α = cs.simplePositiveRoot i ∧ β ≠ cs.simplePositiveRoot i) ∨
       (α ≠ cs.simplePositiveRoot i ∧ β ≠ cs.simplePositiveRoot i ∧
         o.lt (cs.simpleConjRootEquiv i α) (cs.simpleConjRootEquiv i β)) := by
-  refine (@Prod.Lex.toLex_lt_toLex Bool cs.posGeometricRoots inferInstance o.toLT
-    (ofLex (conjRootKey i α)) (ofLex (conjRootKey i β))).trans ?_
+  let : LT cs.posGeometricRoots := o.toLT
+  refine (Prod.Lex.lt_iff (x := conjRootKey i α) (y := conjRootKey i β)).trans ?_
   by_cases hα : α = cs.simplePositiveRoot i <;> by_cases hβ : β = cs.simplePositiveRoot i
   · subst α β
-    simp [conjRootKey, @lt_irrefl _ o.toPreorder]
+    simp [conjRootKey, o.lt_iff_le_not_ge]
   all_goals simp [conjRootKey, hα, hβ, Bool.lt_iff]
 
 private theorem simpleConjRootEquiv_lt_simplePositiveRoot_of_ne
