@@ -169,7 +169,7 @@ variable (B M)
 
 /-- The negative alpha-induction functor is the alpha-induction functor for the reverse
 braiding of `B`. -/
-theorem alphaInductionMinus_def :
+theorem alphaInductionMinus_eq_alphaInductionPlus_reverseBraiding :
     alphaInductionMinus R B M = letI := reverseBraiding B; alphaInductionPlus R B M := (rfl)
 
 variable {B M}
@@ -289,6 +289,7 @@ end Braided
 /-- For a symmetric monoidal category the two alpha-induction functors coincide. -/
 theorem alphaInductionMinus_eq_alphaInductionPlus [SymmetricCategory B] :
     alphaInductionMinus R B M = alphaInductionPlus R B M := by
-  rw [alphaInductionMinus_def, SymmetricCategory.reverseBraiding_eq]
+  rw [alphaInductionMinus_eq_alphaInductionPlus_reverseBraiding,
+    SymmetricCategory.reverseBraiding_eq]
 
 end TauCeti

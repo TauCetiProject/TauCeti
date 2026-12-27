@@ -316,9 +316,7 @@ noncomputable def actionFunctorCoreMonoidal : (actionFunctor R C M).CoreMonoidal
     rw [Category.id_comp, actionModuleFunctor_μₗ]
     exact HalfBraiding.actionLineator_tensorUnit _ (fun c ↦ by simp) c m⟩
   μIso Z Z' := ModuleFunctor.isoMk
-    (NatIso.ofComponents (fun m => (αₗ Z.1 Z'.1 m).symm) fun {m m'} f => by
-      change Z.1 ⊴ₗ Z'.1 ⊴ₗ f ≫ (αₗ Z.1 Z'.1 m').inv = (αₗ Z.1 Z'.1 m).inv ≫ (Z.1 ⊗ Z'.1) ⊴ₗ f
-      simp) ⟨fun c m => by
+    (by exact (((actionAssocNatIso C M).app Z.1).app Z'.1).symm) ⟨fun c m => by
     rw [ModuleFunctor.tensorObj_μₗ]
     change (Functor.LaxLeftLinear.μₗ (actionModuleFunctor R M Z).toFunctor c (Z'.1 ⊙ₗ m) ≫
         Z.1 ⊴ₗ Functor.LaxLeftLinear.μₗ (actionModuleFunctor R M Z').toFunctor c m) ≫
@@ -330,22 +328,41 @@ noncomputable def actionFunctorCoreMonoidal : (actionFunctor R C M).CoreMonoidal
     exact (Category.assoc _ _ _).trans
       (HalfBraiding.actionLineator_tensor Z.2 Z'.2 (Z ⊗ Z').2 (fun c ↦ by simp) c m)⟩
   μIso_hom_natural_left {Z Z'} f Z'' := by
+    apply ModuleFunctor.hom_ext
+    simp only [ModuleFunctor.comp_val, ModuleFunctor.whiskerRight_eq_compWhiskerLeft,
+      ModuleFunctor.compWhiskerLeft_val, actionFunctor_map_val]
     ext m
     exact congrArg (fun t => t.unmop.app m)
       (Functor.LaxMonoidal.μ_natural_left (curriedActionMop C M) f.f Z''.1)
   μIso_hom_natural_right {Z Z'} Z'' f := by
+    apply ModuleFunctor.hom_ext
+    simp only [ModuleFunctor.comp_val, ModuleFunctor.whiskerLeft_eq_compWhiskerRight,
+      ModuleFunctor.compWhiskerRight_val, actionFunctor_map_val]
     ext m
     exact congrArg (fun t => t.unmop.app m)
       (Functor.LaxMonoidal.μ_natural_right (curriedActionMop C M) Z''.1 f.f)
   associativity Z Z' Z'' := by
+    apply ModuleFunctor.hom_ext
+    simp only [ModuleFunctor.comp_val, ModuleFunctor.whiskerRight_eq_compWhiskerLeft,
+      ModuleFunctor.compWhiskerLeft_val, ModuleFunctor.associator_hom_val,
+      ModuleFunctor.whiskerLeft_eq_compWhiskerRight, ModuleFunctor.compWhiskerRight_val,
+      actionFunctor_map_val]
     ext m
     exact congrArg (fun t => t.unmop.app m)
       (Functor.LaxMonoidal.associativity (curriedActionMop C M) Z.1 Z'.1 Z''.1)
   left_unitality Z := by
+    apply ModuleFunctor.hom_ext
+    simp only [ModuleFunctor.comp_val, ModuleFunctor.leftUnitor_hom_val,
+      ModuleFunctor.whiskerRight_eq_compWhiskerLeft, ModuleFunctor.compWhiskerLeft_val,
+      actionFunctor_map_val]
     ext m
     exact congrArg (fun t => t.unmop.app m)
       (Functor.LaxMonoidal.left_unitality (curriedActionMop C M) Z.1)
   right_unitality Z := by
+    apply ModuleFunctor.hom_ext
+    simp only [ModuleFunctor.comp_val, ModuleFunctor.rightUnitor_hom_val,
+      ModuleFunctor.whiskerLeft_eq_compWhiskerRight, ModuleFunctor.compWhiskerRight_val,
+      actionFunctor_map_val]
     ext m
     exact congrArg (fun t => t.unmop.app m)
       (Functor.LaxMonoidal.right_unitality (curriedActionMop C M) Z.1)
