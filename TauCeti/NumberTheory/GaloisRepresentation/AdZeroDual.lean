@@ -28,7 +28,8 @@ the identification `M(1) ≅ M` under which the cohomology of `ad⁰ ρ` is self
 
 ## Main definitions
 
-* `TauCeti.adZeroKummerDual hψ hζ`: the equivariant map `M → Hom(M, μ_p)` above.
+* `TauCeti.adZeroKummerDual hψ hζ`: the equivariant map `M → Hom(M, μ_p)` above, defined for any
+  commutative `ZMod p`-algebra `k`.
 
 ## Main results
 
@@ -44,9 +45,12 @@ open Matrix
 
 namespace TauCeti
 
-variable {K : Type*} [Field K] {p : ℕ} [NeZero p] {n k : Type*} [Fintype n] [DecidableEq n]
-  [Field k] [Algebra (ZMod p) k] {ρ : Field.absoluteGaloisGroup K →* GL n k}
+variable {K : Type*} [Field K] {p : ℕ} [NeZero p] {n : Type*} [Fintype n] [DecidableEq n]
   {M : Type*} [AddCommGroup M] [DistribMulAction (AbsoluteGaloisGroup K) M]
+
+section CommRing
+
+variable {k : Type*} [CommRing k] [Algebra (ZMod p) k] {ρ : Field.absoluteGaloisGroup K →* GL n k}
   {ψ : M ≃+ LinearMap.ker (traceLinearMap n k k)}
   (hψ : ∀ (σ : Field.absoluteGaloisGroup K) (m : M),
     ψ (absoluteGaloisGroupRestrictEquiv K σ • m) = adZeroRepresentation ρ σ (ψ m))
@@ -78,6 +82,16 @@ theorem adZeroKummerDual_apply (m m' : M) :
       hζ.kummerCoeffTrivialization (adZeroTraceDual p (ψ m) (ψ m')) :=
   (rfl)
 
+end CommRing
+
+section Field
+
+variable {k : Type*} [Field k] [Algebra (ZMod p) k] {ρ : Field.absoluteGaloisGroup K →* GL n k}
+  {ψ : M ≃+ LinearMap.ker (traceLinearMap n k k)}
+  (hψ : ∀ (σ : Field.absoluteGaloisGroup K) (m : M),
+    ψ (absoluteGaloisGroupRestrictEquiv K σ • m) = adZeroRepresentation ρ σ (ψ m))
+  {ζ : K} (hζ : IsPrimitiveRoot ζ p)
+
 /-- **`ad⁰ ρ` is Kummer self-dual when `μ_p ⊂ K`.** For a finite field `k` of characteristic `p`
 and a matrix size `n` nonzero in `k`, the trace-form Kummer duality `M → Hom(M, μ_p)` is
 bijective. -/
@@ -91,5 +105,7 @@ theorem adZeroKummerDual_bijective [Fact p.Prime] [Finite k] (hn : (Fintype.card
       f.toAddMonoidHom).comp ψ.symm.toAddMonoidHom)
     refine ⟨ψ.symm X, InternalHom.ext (AddMonoidHom.ext fun m' ↦ ?_)⟩
     simp [hX]
+
+end Field
 
 end TauCeti

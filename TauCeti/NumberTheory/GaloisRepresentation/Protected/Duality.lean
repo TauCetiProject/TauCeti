@@ -28,7 +28,8 @@ When `K` contains the `p`-th roots of unity, `M` is isomorphic to its Kummer dua
 
 * under any such identification the line `L_v` is its own annihilator for local Tate duality.
   Since `L_v = H¹_ur(K, M)` and an equivariant isomorphism preserves unramified classes, this is
-  the exact annihilation of the unramified subgroups under local Tate duality.
+  the exact annihilation of the unramified subgroups under local Tate duality. It is the protected
+  case of `TauCeti.firstOrderMatrix_sub_one_sq_eq_zero_iff_forall_dualityMap1_eq_zero`.
 * the local cohomology of `M` has `#H⁰(K, M) = #H²(K, M) = #k` and `#H¹(K, M) = (#k) ^ 2`, that is
   `h⁰ = h² = 1` and `h¹ = 2` over `k`. The invariants are counted in
   `MonoidHom.IsProtectedAt.natCard_H0_eq_natCard_of_hasEnoughRootsOfUnity`; local duality and the
@@ -101,13 +102,15 @@ theorem firstOrderMatrix_sub_one_sq_eq_zero_iff_forall_dualityMap1_eq_zero
             (explicitCoeff1 (AbsoluteGaloisGroup K) M d continuous_of_discreteTopology c) = 0 := by
   have := charP_residueField K ℓ
   have hℓp : ¬ ℓ ∣ p := (Nat.Prime.coprime_iff_not_dvd Fact.out).1 (ringChar.eq 𝓀[K] ℓ ▸ hp.symm)
-  have hLv := h.mem_unramifiedH1_iff_firstOrderMatrix_sub_one_sq_eq_zero hc hp h2 hτ hψ
-  rw [← hLv, ← d.explicitCoeff1_mem_unramifiedH1_iff hd,
-    ClassFieldTheory.mem_unramifiedH1_internalHom_iff_forall_dualityMap1_eq_zero ℓ
-      (AddGroup.not_dvd_natCard_of_nsmul_eq_zero Fact.out hℓp (nsmul_eq_zero ψ)) (nsmul_eq_zero ψ)]
-  refine ⟨fun H c' hc' ↦ H _ ((hLv c').2 hc'), fun H x hx ↦ ?_⟩
-  induction x using QuotientAddGroup.induction_on with
-  | H c' => exact H c' ((hLv c').1 hx)
+  -- A protected `ρ` is trivial on wild inertia and sends `τ` to a conjugate of `U`.
+  have hw : wildInertiaSubgroup K ≤ ρ.ker := wildInertiaSubgroup_le_ker_of_pow_eq_one hc hp
+    fun σ hσ ↦ by
+      simpa using h.pow_eq_one (r := 1) (by simpa using (Fact.out : p.Prime).two_le) σ hσ
+  exact TauCeti.firstOrderMatrix_sub_one_sq_eq_zero_iff_forall_dualityMap1_eq_zero ℓ hψ hw
+    (Ne.isUnit h2) hτ (h.map_inertiaSubgroup_eq_zpowers_and_isConj hc hp
+      (topologicalClosure_zpowers_inertiaPadicTameCharacter_eq_top hp hτ)).2
+    (AddGroup.not_dvd_natCard_of_nsmul_eq_zero Fact.out hℓp (nsmul_eq_zero ψ)) (nsmul_eq_zero ψ)
+    d hd c
 
 /-- **`H²` at a protected place when `μ_p ⊂ K`.** For `K` a nonarchimedean local field containing
 the `p`-th roots of unity, `ρ` locally constant and protected over a finite field `k` of
