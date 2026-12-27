@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Analysis.CStarAlgebra.Representation.Nondegenerate
 public import TauCeti.Analysis.CStarAlgebra.Trace.GNS.Basic
-import TauCeti.Algebra.Star.Polarization
 import TauCeti.Analysis.CStarAlgebra.ApproximateUnit.LeftIdeal
 import TauCeti.Topology.MetricSpace.Equicontinuity
 
@@ -133,18 +132,6 @@ theorem isClosed_graph_toGNS (hτ : IsTrace τ) (hlsc : LowerSemicontinuousOn τ
 
 /-! ### Approximate units -/
 
-/-- A class `Λ_τ(xᵢ)` converges to `Λ_τ(x)` when `τ((x - xᵢ)⋆(x - xᵢ)) → 0`. -/
-private theorem tendsto_toGNS_of_tendsto_map (hτ : IsTrace τ) {α : Type*} {l : Filter α}
-    {f : α → hτ.sqIntegrableSubmodule} {x : hτ.sqIntegrableSubmodule}
-    (h : Tendsto (fun a ↦ τ (star ((x : B) - f a) * ((x : B) - f a))) l (𝓝 0)) :
-    Tendsto (fun a ↦ hτ.toGNS (f a)) l (𝓝 (hτ.toGNS x)) := by
-  rw [tendsto_iff_norm_sub_tendsto_zero]
-  have h' := ((ENNReal.tendsto_toReal ENNReal.zero_ne_top).comp h).sqrt
-  rw [ENNReal.toReal_zero, Real.sqrt_zero] at h'
-  refine h'.congr fun a ↦ ?_
-  rw [norm_sub_rev, ← map_sub, ← Real.sqrt_sq (norm_nonneg (hτ.toGNS (x - f a))), norm_toGNS_sq,
-    Submodule.coe_sub, Function.comp_apply]
-
 /-- For a contraction `e`, `τ((x - e x)⋆(x - e x)) + τ((x + e x)⋆(x + e x)) ≤ 4 τ(x⋆x)`, by the
 parallelogram identity `(x - e x)⋆(x - e x) + (x + e x)⋆(x + e x) = 2 (x⋆x + x⋆e⋆e x)` and
 `x⋆e⋆e x ≤ ‖e‖² x⋆x`. -/
@@ -198,7 +185,7 @@ private theorem tendsto_gnsRightNonUnitalStarAlgHom_apply_toGNS_of_norm_le_one (
     Tendsto (fun e ↦ hτ.gnsRightNonUnitalStarAlgHom (op e) (hτ.toGNS x)) l
       (𝓝 (hτ.toGNS x)) := by
   simp only [gnsRightNonUnitalStarAlgHom_apply_toGNS, unop_op]
-  refine hτ.tendsto_toGNS_of_tendsto_map ?_
+  refine hτ.tendsto_toGNS_iff.2 ?_
   -- By the trace identity, `τ((x - x e)⋆(x - x e)) = τ((x⋆ - e⋆x⋆)⋆(x⋆ - e⋆x⋆))`.
   have hex' : Tendsto (fun e ↦ star e * star (x : B)) l (𝓝 (star (x : B))) := by
     simpa only [star_mul] using hex.star
