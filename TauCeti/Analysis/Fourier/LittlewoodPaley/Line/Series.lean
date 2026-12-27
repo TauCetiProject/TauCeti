@@ -5,15 +5,15 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Fourier.LittlewoodPaley.Line.ProjectionFamily
+public import TauCeti.Analysis.Fourier.LittlewoodPaley.Line
 public import TauCeti.Analysis.Normed.Module.ProjectionFamily.Steinhaus
 public import TauCeti.Probability.Distributions.Steinhaus.InfinitePi
 import TauCeti.Analysis.Fourier.Haar.UMDBound
 import TauCeti.Analysis.Fourier.Multiplier.OperatorNorm
-import TauCeti.MeasureTheory.Function.Lp.Basic
-import TauCeti.Analysis.Fourier.Multiplier.Extension
+import TauCeti.Analysis.Fourier.RieszTransform.Hilbert.ProjectionFamily
 import TauCeti.Analysis.Normed.Module.UMD.Randomized.Comparison
 import TauCeti.Analysis.Normed.Module.UMD.ScalarField
+import TauCeti.MeasureTheory.Function.Lp.Basic
 
 /-!
 # Sharp Littlewood–Paley series on the line
@@ -91,7 +91,8 @@ theorem FourierMultiplierBound.steinhausMoment_bounds_dyadicLineBand
     And.intro (ENNReal.toReal_mono (by finiteness) hu) (ENNReal.toReal_mono (by finiteness) hl)
 
 /-- The two-sided finite estimates with negative scales grouped into the central
-interval. Its contribution costs at most one extra Hilbert bound in each direction. -/
+interval. In each direction this adds at most `C * B`, the product of the Hilbert
+transform bound and the complex UMD bound. -/
 theorem FourierMultiplierBound.steinhausMoment_bounds_inhomogeneousLineBand
     (h : FourierMultiplierBound (.ofReal p)
       (fun ξ ↦ rieszSymbol (1 : ℝ) ξ • ContinuousLinearMap.id ℂ X) C)
@@ -162,7 +163,7 @@ theorem exists_unconditional_dyadicLineBand_and_inhomogeneousLineBand
   constructor
   · obtain ⟨D, _, hd, hD⟩ := h.exists_intervalProjectionFamily ht ENNReal.ofReal_ne_top
       exists_dyadicLineBand_eq_Ioo pairwise_disjoint_dyadicLineBand
-      (fun _ ↦ exists_finset_dyadicLineBand_cover_ae)
+      (fun _ hK ↦ hK.exists_finset_dyadicLineBand_cover_ae)
     refine ⟨D, hD, ?_⟩
     refine D.unconditional_and_hasPhaseSeriesBounds_of_steinhausMoment_bounds
       (p := p) (A := 18 * K) (B := 18 * K) hd ?_
@@ -177,7 +178,7 @@ theorem exists_unconditional_dyadicLineBand_and_inhomogeneousLineBand
       | some b => rw [inhomogeneousLineBand_some]; exact exists_dyadicLineBand_eq_Ioo _
     obtain ⟨D, _, hd, hD⟩ := h.exists_intervalProjectionFamily ht ENNReal.ofReal_ne_top
       hi pairwise_disjoint_inhomogeneousLineBand
-      (fun _ hK _ ↦ exists_finset_inhomogeneousLineBand_cover_ae hK)
+      (fun _ hK _ ↦ hK.exists_finset_inhomogeneousLineBand_cover_ae)
     refine ⟨D, hD, ?_⟩
     refine D.unconditional_and_hasPhaseSeriesBounds_of_steinhausMoment_bounds
       (p := p) (A := 19 * K) (B := 19 * K) hd ?_

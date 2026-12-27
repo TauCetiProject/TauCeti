@@ -8,8 +8,8 @@ module
 public import TauCeti.Analysis.Fourier.Multiplier.Basic
 public import TauCeti.Analysis.Fourier.Multiplier.Extension
 public import TauCeti.Analysis.Normed.Module.ProjectionFamily.Basic
-import TauCeti.Analysis.Fourier.FinsetSum
 import TauCeti.Analysis.Fourier.Multiplier.LowFrequency
+import TauCeti.Analysis.Fourier.Partition
 
 /-!
 # Orthogonal projections from Fourier symbols
@@ -19,7 +19,7 @@ symbols, even when the symbol identities hold only almost everywhere. The proof 
 composition on the inverse Fourier core and its density at finite exponents. This gives
 the algebraic projection identities needed for sharp frequency decompositions without
 a uniform bound on the family or any particular geometry of its frequency sets.
-For disjoint bands covering compact sets away from zero up to null sets with finitely
+For almost disjoint bands covering compact sets away from zero up to null sets with finitely
 many members, finite sums of ranges are dense at finite exponents above one.
 
 ## References
@@ -85,12 +85,13 @@ theorem orthogonalIdempotents_of_fourier [DecidableEq ι] (hp : p ≠ ∞)
     simpa only [Function.comp_apply, mul_apply_eq_comp, ite_eq_right hjk, hz] using hDjDk
 
 open Set Function in
-/-- Density of finite sums of frequency projections for a disjoint cover that
+/-- Density of finite sums of frequency projections for an almost disjoint cover that
 admits finite subcovers almost everywhere on compact sets away from zero. -/
 theorem ProjectionFamily.dense_finiteSumsOfRanges_of_fourier_indicator
     [Nontrivial V] (D : ProjectionFamily ι ℂ (Lp X p (volume : Measure V)))
     (hp : 1 < p) (ht : p ≠ ∞)
-    {S : ι → Set V} (hm : ∀ i, MeasurableSet (S i)) (hd : Pairwise (Disjoint on S))
+    {S : ι → Set V} (hm : ∀ i, NullMeasurableSet (S i) volume)
+    (hd : Pairwise (AEDisjoint volume on S))
     (hc : ∀ K : Set V, IsCompact K → 0 ∉ K →
       ∃ s : Finset ι, ∀ᵐ ξ, ξ ∈ K → ξ ∈ ⋃ i ∈ s, S i)
     (hD : ∀ i (a : V → X) (_ha : Integrable a) (hap : MemLp (𝓕⁻ a) p volume),
@@ -99,20 +100,21 @@ theorem ProjectionFamily.dense_finiteSumsOfRanges_of_fourier_indicator
   refine (dense_image_toLp_hasCompactSupport_zero_notMem_tsupport hp ht).mono ?_
   rintro _ ⟨a, ⟨ha, ha0⟩, rfl⟩
   obtain ⟨s, hs⟩ := hc _ ha ha0
-  let g (i : ι) := (S i).indicator (a : V → X)
-  have he : (∑ i ∈ s, g i) =ᵐ[volume] (a : V → X) := by
-    filter_upwards [hs] with ξ hξ
-    unfold g
-    rw [Finset.sum_apply, ← Finset.indicator_biUnion_apply s S (hd.set_pairwise _)]
-    exact indicator_apply_eq_self.mpr fun h ↦ image_eq_zero_of_notMem_tsupport (mt hξ h)
+  have hcov : ∀ᵐ ξ, ξ ∉ (⋃ i : s, S i) → (a : V → X) ξ = 0 := by
+    filter_upwards [hs] with ξ hξ h
+    rw [iUnion_subtype (· ∈ s) fun i ↦ S i] at h
+    exact image_eq_zero_of_notMem_tsupport (mt hξ h)
   refine (D.mem_finiteSumsOfRanges_iff _).mpr ⟨s, toLp a, ?_⟩
   rw [D.partialSum_apply]
   apply Lp.ext
-  have hsum := Real.fourierInv_finsetSum s (g := g)
-    (fun i _ ↦ (integrable a).indicator (hm i))
   refine (toLp_ae a).trans ?_
-  rw [← funext (Real.fourierInv_congr_ae he), hsum, toLp_def]
-  exact ((Lp.coeFn_finsetSum s _).trans
+  rw [toLp_def]
+  refine Filter.EventuallyEq.trans ?_ ((Lp.coeFn_finsetSum s _).trans
     (eventuallyEq_sum fun i _ ↦ hD i a (integrable a) (memLp a))).symm
+  refine Filter.Eventually.of_forall fun x ↦ ?_
+  rw [Finset.sum_apply, ← Finset.sum_coe_sort]
+  exact ((integrable a).hasSum_fourierInv_indicator (S := fun i : s ↦ S i)
+    (fun i ↦ hm i) (fun _ _ h ↦ hd (Subtype.val_injective.ne h)) hcov x).unique
+      (hasSum_fintype _)
 
 end TauCeti

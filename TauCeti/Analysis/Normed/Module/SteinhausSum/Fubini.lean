@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Normed.Module.SteinhausSum.Lp
 import TauCeti.MeasureTheory.Function.Lp.Basic
+import TauCeti.Probability.RandomSums.Bochner
 
 /-!
 # Steinhaus moments of Bochner functions
@@ -24,7 +25,7 @@ open scoped ENNReal
 namespace TauCeti
 
 variable {α X : Type*} [MeasurableSpace α] [NormedAddCommGroup X] [NormedSpace ℂ X]
-  {μ : Measure α} [SFinite μ] {p : ℝ} {n : ℕ}
+  {μ : Measure α} {p : ℝ} {n : ℕ}
 
 /-- The Steinhaus moment in Bochner Lᵖ, computed with any representatives of the inputs. -/
 theorem ofReal_steinhausMoment_Lp [Fact (1 ≤ ENNReal.ofReal p)]
@@ -39,16 +40,8 @@ theorem ofReal_steinhausMoment_Lp [Fact (1 ≤ ENNReal.ofReal p)]
     simpa only [Equiv.refl_symm, Equiv.coe_refl, Function.comp_id] using
       hr.eLpNorm_sum_smul_eq_ofReal_steinhausMoment (Equiv.refl _) f p
   have hc (i) : Continuous (r i) := by unfold r; fun_prop
-  have hm : AEStronglyMeasurable (fun z : α × Ω ↦ ∑ i, r i z.2 • f i z.1)
-      (μ.prod volume) :=
-    Finset.aestronglyMeasurable_fun_sum _ fun i _ ↦
-      (hc i).aestronglyMeasurable.comp_snd.smul
-        (Lp.aestronglyMeasurable (f i)).comp_fst
-  have hcont : Continuous (fun ω ↦ ∑ i, r i ω • f i) := by fun_prop
-  refine hphase.symm.trans ?_
-  rw [← eLpNorm_eNorm _ hcont.aestronglyMeasurable]
-  simp_rw [Lp.eNorm_sum_smul_eq_eLpNorm f Finset.univ (fun i ↦ r i _)]
-  rw [← eLpNorm_prod_eq_eLpNorm_eLpNorm_left hm, eLpNorm_prod_eq_eLpNorm_eLpNorm hm,
+  rw [← hphase, eLpNorm_sum_smul_Lp_eq_eLpNorm_eLpNorm
+    (a := r) (fun i ↦ (hc i).aestronglyMeasurable) ENNReal.ofReal_ne_top,
     ← eLpNorm_ofReal _ (.of_forall fun _ ↦ steinhausMoment_nonneg _)]
   apply eLpNorm_congr_ae
   filter_upwards [ae_all_iff.mpr hg] with x hx

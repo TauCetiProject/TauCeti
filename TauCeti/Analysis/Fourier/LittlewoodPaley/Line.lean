@@ -17,6 +17,7 @@ import TauCeti.Analysis.Normed.Module.UMD.Randomized.Comparison
 import TauCeti.Analysis.Normed.Module.UMD.ScalarField
 import TauCeti.MeasureTheory.Function.Lp.Iterated
 import TauCeti.MeasureTheory.Measure.Haar.Basic
+import Mathlib.Algebra.Order.Interval.Set.Group
 import Mathlib.Order.SuccPred.IntervalSucc
 
 /-!
@@ -101,6 +102,92 @@ theorem ae_existsUnique_mem_dyadicLineBand : ∀ᵐ ξ : ℝ, ∃! b, ξ ∈ dya
     · simpa [hξ', abs_of_neg (not_le.mp hξ')] using ht
   exact ⟨_, hm, fun _ hb ↦ pairwise_disjoint_dyadicLineBand.eq fun hd ↦
     disjoint_left.mp hd hb hm⟩
+
+/-- Each signed dyadic band is a bounded open interval. -/
+theorem exists_dyadicLineBand_eq_Ioo (b : Bool × ℤ) :
+    ∃ a c : ℝ, dyadicLineBand b = Ioo a c := by
+  rcases b with ⟨_ | _, k⟩
+  · refine ⟨-(2 ^ (k + 1)), -(2 ^ k), ?_⟩
+    ext x
+    simp only [mem_dyadicLineBand, Bool.false_eq_true, ite_false, Set.neg_mem_Ioo_iff]
+  · exact ⟨2 ^ k, 2 ^ (k + 1), by ext; simp⟩
+
+/-- The absolute frequency in a signed dyadic band lies between the dyadic endpoints. -/
+theorem abs_mem_Ioo_of_mem_dyadicLineBand {b : Bool × ℤ} {ξ : ℝ} (h : ξ ∈ dyadicLineBand b) :
+    |ξ| ∈ Ioo ((2 : ℝ) ^ b.2) (2 ^ (b.2 + 1)) := by
+  rw [mem_dyadicLineBand] at h
+  have he := abs_of_pos ((zpow_pos two_pos _).trans h.1)
+  have heq : |ξ| = (if b.1 then ξ else -ξ) := by simpa [apply_ite abs] using he
+  rwa [heq]
+
+/-- Finitely many signed bands cover almost all of a compact set avoiding zero. -/
+theorem _root_.IsCompact.exists_finset_dyadicLineBand_cover_ae {K : Set ℝ}
+    (hK : IsCompact K) (h0 : 0 ∉ K) :
+    ∃ s : Finset (Bool × ℤ), ∀ᵐ ξ, ξ ∈ K → ξ ∈ ⋃ i ∈ s, dyadicLineBand i := by
+  rcases K.eq_empty_or_nonempty with rfl | hne
+  · exact ⟨∅, by simp⟩
+  obtain ⟨x, hx, hmin⟩ := hK.exists_isMinOn hne continuous_abs.continuousOn
+  obtain ⟨y, hy, hmax⟩ := hK.exists_isMaxOn hne continuous_abs.continuousOn
+  have hpos {t : ℝ} (ht : t ∈ K) : 0 < |t| :=
+    abs_pos.mpr (ne_of_mem_of_not_mem ht h0)
+  obtain ⟨l, hl⟩ := exists_mem_Ico_zpow (hpos hx) (one_lt_two : (1 : ℝ) < 2)
+  obtain ⟨u, hu⟩ := exists_mem_Ico_zpow (hpos hy) (one_lt_two : (1 : ℝ) < 2)
+  refine ⟨Finset.univ ×ˢ Finset.Icc l u, ?_⟩
+  filter_upwards [ae_existsUnique_mem_dyadicLineBand] with ξ hξ hξK
+  obtain ⟨b, hb, _⟩ := hξ
+  have h := abs_mem_Ioo_of_mem_dyadicLineBand hb
+  have hmono := zpow_right_strictMono₀ (one_lt_two : (1 : ℝ) < 2)
+  have hlo := hmono.lt_iff_lt.mp ((hl.1.trans (hmin hξK)).trans_lt h.2)
+  have hhi := hmono.lt_iff_lt.mp (h.1.trans_le (hmax hξK) |>.trans hu.2)
+  exact mem_iUnion₂.mpr ⟨b, Finset.mem_product.mpr
+    ⟨Finset.mem_univ _, Finset.mem_Icc.mpr (by omega)⟩, hb⟩
+
+/-- The central interval indexed by `none` and signed bands at nonnegative scales. -/
+def inhomogeneousLineBand : Option (Bool × ℕ) → Set ℝ
+  | none => Ioo (-1) 1
+  | some (s, k) => dyadicLineBand (s, k)
+
+@[simp]
+theorem inhomogeneousLineBand_none : inhomogeneousLineBand none = Ioo (-1) 1 := (rfl)
+
+@[simp]
+theorem inhomogeneousLineBand_some (b : Bool × ℕ) :
+    inhomogeneousLineBand (some b) = dyadicLineBand (b.1, b.2) := by cases b; rfl
+
+/-- The central interval is disjoint from all retained signed bands. -/
+theorem pairwise_disjoint_inhomogeneousLineBand :
+    Pairwise (Disjoint on inhomogeneousLineBand) := by
+  have h (b : Bool × ℕ) : Disjoint (Ioo (-1 : ℝ) 1) (dyadicLineBand (b.1, b.2)) := by
+    refine disjoint_left.mpr fun x hx hb ↦ ?_
+    have hl : 1 ≤ (2 : ℝ) ^ (b.2 : ℤ) := by simp [one_le_pow₀]
+    exact (abs_lt.mpr hx).not_ge (hl.trans (abs_mem_Ioo_of_mem_dyadicLineBand hb).1.le)
+  rintro (_ | b) (_ | c) hne <;> simp only [Function.onFun, inhomogeneousLineBand_none,
+    inhomogeneousLineBand_some]
+  · exact (hne rfl).elim
+  · exact h c
+  · exact (h b).symm
+  · apply pairwise_disjoint_dyadicLineBand
+    simpa [Prod.ext_iff] using hne
+
+/-- The central interval lets a finite inhomogeneous subfamily cover almost all
+of any compact set, including one meeting zero. -/
+theorem _root_.IsCompact.exists_finset_inhomogeneousLineBand_cover_ae {K : Set ℝ}
+    (hK : IsCompact K) :
+    ∃ s : Finset (Option (Bool × ℕ)), ∀ᵐ ξ, ξ ∈ K → ξ ∈ ⋃ i ∈ s, inhomogeneousLineBand i := by
+  let c (b : Bool × ℤ) := some (b.1, b.2.toNat)
+  have hK' := hK.inter_right (isOpen_Ioo (a := -1) (b := 1)).isClosed_compl
+  obtain ⟨s, hs⟩ := hK'.exists_finset_dyadicLineBand_cover_ae (by simp)
+  refine ⟨insert none (s.image c), ?_⟩
+  filter_upwards [hs] with ξ hξ hξK
+  by_cases hx : ξ ∈ Ioo (-1 : ℝ) 1
+  · exact mem_iUnion₂.mpr ⟨none, Finset.mem_insert_self _ _, by simpa using hx⟩
+  obtain ⟨b, hb, h⟩ := mem_iUnion₂.mp (hξ ⟨hξK, hx⟩)
+  have hk : 0 ≤ b.2 := by
+    by_contra! hneg
+    exact hx (abs_lt.mp ((abs_mem_Ioo_of_mem_dyadicLineBand h).2.trans_le
+      (zpow_le_one_of_nonpos₀ one_le_two (by omega))))
+  refine mem_iUnion₂.mpr ⟨c b, Finset.mem_insert_of_mem (Finset.mem_image_of_mem c hb), ?_⟩
+  simpa only [c, inhomogeneousLineBand_some, Int.toNat_of_nonneg hk, Prod.mk.eta] using h
 
 variable {ι X : Type*} [NormedAddCommGroup X] [NormedSpace ℂ X] [CompleteSpace X]
   {p : ℝ≥0∞} {B C : ℝ≥0} {g : ℝ → X}

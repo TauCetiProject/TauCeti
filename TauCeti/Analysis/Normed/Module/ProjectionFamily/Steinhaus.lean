@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Normed.Module.ProjectionFamily.LpSeries
 public import TauCeti.Analysis.Normed.Module.SteinhausSum.Fubini
+import TauCeti.Algebra.BigOperators.Pi
 import TauCeti.MeasureTheory.Function.Lp.Unconditional.Product
 
 /-!
@@ -62,16 +63,10 @@ theorem steinhausMoment_bounds_of_ne (D : ProjectionFamily ι ℂ E) {p : ℝ} (
     have H := h (b ∘ e) (hb.comp e.injective)
       (fun k he ↦ i.succAbove_ne k (hb he)) f
     have hs : Pi.single i (x i) + Function.extend e (x ∘ e) 0 = x := by
-      funext k
-      by_cases hk : k = i
-      · subst k
-        have hne : i ∉ Set.range e := by simp [e]
-        rw [Pi.add_apply, Pi.single_eq_same, Function.extend_apply' _ _ _ hne,
-          Pi.zero_apply, add_zero]
-      have hk' : k ∈ Set.range e := by simpa [e] using hk
-      obtain ⟨l, rfl⟩ := hk'
-      rw [Pi.add_apply, Pi.single_eq_of_ne hk, e.injective.extend_apply, zero_add]
-      rfl
+      rw [e.injective.extend_zero_eq_sum_single]
+      have hsum := Finset.univ_sum_single x
+      rw [Fin.sum_univ_succAbove _ i] at hsum
+      exact hsum
     have ht := steinhausMoment_add_le hp (Pi.single i (x i)) (Function.extend e (x ∘ e) 0)
     rw [hs, steinhausMoment_single (zero_lt_one.trans_le hp), steinhausMoment_extend_zero] at ht
     have hle (y) := (D.component (b i)).le_of_opNorm_le_of_le hC (le_refl ‖y‖)
