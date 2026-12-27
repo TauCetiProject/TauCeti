@@ -40,6 +40,8 @@ only up to torsion.
   the tame symbol at every codimension-one point of the model.
 * `TauCeti.IntegralCertificate.nonempty_iff`: on a smooth geometrically connected curve, an integral
   certificate exists exactly when the class lies in the tame kernel of the model.
+* `TauCeti.RegularProperModel.mem_tameKernel_iff_exists_integralCertificate`: the tame kernel of a
+  model of such a curve consists of the classes of the integrally certified candidates.
 
 ## References
 
@@ -90,6 +92,30 @@ structure IntegralCertificate (M : RegularProperModel O F C (C ↘ Spec (.of F))
   fibre over a maximal ideal of the finite set. -/
   tameHom_eq_zero : ∀ p ∈ primes, ∀ y : CodimensionOnePoint M.X,
     (M.toBase y).asIdeal = p.asIdeal → M.tameHom y (toK2 α) = 0
+
+namespace RegularProperModel
+
+variable [Smooth (C ↘ Spec (.of F))] [GeometricallyConnected (C ↘ Spec (.of F))]
+
+/-- The maximal ideals whose fibre is not smooth and irreducible, or contains a codimension-one
+point at which some function of the candidate has nonzero order, are finite in number. -/
+theorem finite_setOf_not_smooth_and_irreducibleSpace_or_exists_ord_ne_zero
+    (M : RegularProperModel O F C (C ↘ Spec (.of F))) (α : SymbolCandidate C.functionField) :
+    {p : HeightOneSpectrum O |
+      ¬ (Smooth (M.toBase.fiberToSpecResidueField ⟨p.asIdeal, p.isPrime⟩) ∧
+        IrreducibleSpace (M.toBase.fiber ⟨p.asIdeal, p.isPrime⟩)) ∨
+      ∃ fg ∈ α.support, ∃ y : CodimensionOnePoint M.X, (M.toBase y).asIdeal = p.asIdeal ∧
+        (M.X.ord (M.functionFieldEquiv (fg.1 : C.functionField)) y ≠ 0 ∨
+          M.X.ord (M.functionFieldEquiv (fg.2 : C.functionField)) y ≠ 0)}.Finite := by
+  refine (M.finite_setOf_not_smooth_and_irreducibleSpace_fiber.union
+    (α.support.finite_toSet.biUnion fun fg _ ↦ (M.finite_setOf_exists_ord_ne_zero fg.1).union
+      (M.finite_setOf_exists_ord_ne_zero fg.2))).subset ?_
+  rintro p (hp | ⟨fg, hfg, y, hy, h | h⟩)
+  · exact .inl hp
+  · exact .inr (Set.mem_biUnion hfg (.inl ⟨y, hy, h⟩))
+  · exact .inr (Set.mem_biUnion hfg (.inr ⟨y, hy, h⟩))
+
+end RegularProperModel
 
 namespace IntegralCertificate
 
@@ -236,24 +262,6 @@ section Smooth
 
 variable [Smooth (C ↘ Spec (.of F))] [GeometricallyConnected (C ↘ Spec (.of F))]
 
-variable (M α) in
-/-- The maximal ideals whose fibre is not smooth and irreducible, or contains a codimension-one
-point at which some function of the candidate has nonzero order, are finite in number. -/
-theorem finite_setOf_not_smooth_and_irreducibleSpace_or_exists_ord_ne_zero :
-    {p : HeightOneSpectrum O |
-      ¬ (Smooth (M.toBase.fiberToSpecResidueField ⟨p.asIdeal, p.isPrime⟩) ∧
-        IrreducibleSpace (M.toBase.fiber ⟨p.asIdeal, p.isPrime⟩)) ∨
-      ∃ fg ∈ α.support, ∃ y : CodimensionOnePoint M.X, (M.toBase y).asIdeal = p.asIdeal ∧
-        (M.X.ord (M.functionFieldEquiv (fg.1 : C.functionField)) y ≠ 0 ∨
-          M.X.ord (M.functionFieldEquiv (fg.2 : C.functionField)) y ≠ 0)}.Finite := by
-  refine (M.finite_setOf_not_smooth_and_irreducibleSpace_fiber.union
-    (α.support.finite_toSet.biUnion fun fg _ ↦ (M.finite_setOf_exists_ord_ne_zero fg.1).union
-      (M.finite_setOf_exists_ord_ne_zero fg.2))).subset ?_
-  rintro p (hp | ⟨fg, hfg, y, hy, h | h⟩)
-  · exact .inl hp
-  · exact .inr (Set.mem_biUnion hfg (.inl ⟨y, hy, h⟩))
-  · exact .inr (Set.mem_biUnion hfg (.inr ⟨y, hy, h⟩))
-
 /-- The integral certificate of a candidate on a smooth geometrically connected curve whose class
 lies in the tame kernel of the model. Its horizontal support consists of the zeros and poles of the
 functions of the candidate, and its primes are those whose fibre is not smooth and irreducible,
@@ -263,7 +271,7 @@ noncomputable def ofMemTameKernel (hC : topologicalKrullDim C = 1) (hα : toK2 �
   toSymbolCertificate := .ofForallTameEqOne ((isFunctionField_functionField_iff F).2 hC)
     (toK2_mem_tameKernel_iff.1 (M.tameKernel_le_tameKernel_functionField
       (fun x ↦ by exact_mod_cast hC ▸ coheight_le_topologicalKrullDim x) hα))
-  primes := (finite_setOf_not_smooth_and_irreducibleSpace_or_exists_ord_ne_zero M α).toFinset
+  primes := (M.finite_setOf_not_smooth_and_irreducibleSpace_or_exists_ord_ne_zero α).toFinset
   smooth_fiber p hp := by
     simp only [Set.Finite.mem_toFinset, Set.mem_ofPred_eq, not_or, not_not] at hp
     exact hp.1.1
@@ -272,8 +280,8 @@ noncomputable def ofMemTameKernel (hC : topologicalKrullDim C = 1) (hα : toK2 �
     exact hp.1.2
   ord_eq_zero p hp y hy fg hfg := by
     by_contra h
-    refine hp ((finite_setOf_not_smooth_and_irreducibleSpace_or_exists_ord_ne_zero
-      M α).mem_toFinset.2 (.inr ⟨fg, hfg, y, hy, ?_⟩))
+    refine hp ((M.finite_setOf_not_smooth_and_irreducibleSpace_or_exists_ord_ne_zero
+      α).mem_toFinset.2 (.inr ⟨fg, hfg, y, hy, ?_⟩))
     rwa [← not_and_or]
   tameHom_eq_zero _ _ y _ := M.mem_tameKernel_iff.1 hα y
 
@@ -296,7 +304,7 @@ theorem mem_ofMemTameKernel_primes (hC : topologicalKrullDim C = 1) (hα : toK2 
       ∃ fg ∈ α.support, ∃ y : CodimensionOnePoint M.X, (M.toBase y).asIdeal = p.asIdeal ∧
         (M.X.ord (M.functionFieldEquiv (fg.1 : C.functionField)) y ≠ 0 ∨
           M.X.ord (M.functionFieldEquiv (fg.2 : C.functionField)) y ≠ 0) :=
-  (finite_setOf_not_smooth_and_irreducibleSpace_or_exists_ord_ne_zero M α).mem_toFinset
+  (M.finite_setOf_not_smooth_and_irreducibleSpace_or_exists_ord_ne_zero α).mem_toFinset
 
 /-- **Existence of integral certificates.** On a smooth geometrically connected curve, a symbol
 candidate has an integral certificate relative to a regular proper model if and only if its class
@@ -305,19 +313,26 @@ theorem nonempty_iff (hC : topologicalKrullDim C = 1) :
     Nonempty (IntegralCertificate M α) ↔ toK2 α ∈ M.tameKernel :=
   ⟨fun ⟨c⟩ ↦ c.toK2_mem_tameKernel, fun h ↦ ⟨ofMemTameKernel hC h⟩⟩
 
+end Smooth
+
+end IntegralCertificate
+
+namespace RegularProperModel
+
+variable [Smooth (C ↘ Spec (.of F))] [GeometricallyConnected (C ↘ Spec (.of F))]
+  (M : RegularProperModel O F C (C ↘ Spec (.of F)))
+
 /-- **The tame kernel of a model of a smooth geometrically connected curve consists of the classes
 of the integrally certified candidates.** -/
 theorem mem_tameKernel_iff_exists_integralCertificate (hC : topologicalKrullDim C = 1)
     {x : MilnorK.degree C.functionField 2} :
     x ∈ M.tameKernel ↔
       ∃ α : SymbolCandidate C.functionField, toK2 α = x ∧ Nonempty (IntegralCertificate M α) := by
-  simp only [nonempty_iff hC]
+  simp only [IntegralCertificate.nonempty_iff hC]
   refine ⟨fun hx ↦ ?_, fun ⟨_, h, hα⟩ ↦ h ▸ hα⟩
   obtain ⟨α, rfl⟩ := toK2_surjective x
   exact ⟨α, rfl, hx⟩
 
-end Smooth
-
-end IntegralCertificate
+end RegularProperModel
 
 end TauCeti

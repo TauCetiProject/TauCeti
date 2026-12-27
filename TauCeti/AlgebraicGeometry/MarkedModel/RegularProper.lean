@@ -404,6 +404,12 @@ instance isIso_stalkMap_genericFibreInclusion (M : RegularProperModel O F C toFi
     IsIso (M.genericFibreInclusion.stalkMap x) :=
   M.genericFibreInclusion.isIso_stalkMap_of_flat_of_surjectiveOnStalks x
 
+/-- A scheme over `F` with a regular proper model over `O` is regular: its local rings are local
+rings of the total space. -/
+theorem isRegularLocalRing_stalk (M : RegularProperModel O F C toField) (x : C) :
+    IsRegularLocalRing (C.presheaf.stalk x) :=
+  .of_ringEquiv (asIso (M.genericFibreInclusion.stalkMap x)).commRingCatIsoToRingEquiv
+
 /-- A point of a regular proper model lies on the marked generic fibre exactly when it lies over the
 zero ideal of the base. -/
 theorem mem_range_genericFibreInclusion_iff (M : RegularProperModel O F C toField) {y : M.X} :
