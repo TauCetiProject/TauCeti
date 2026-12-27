@@ -18,7 +18,8 @@ Let `E` be a finite-dimensional real inner product space, `W ⊆ E` open and `V`
 multiplicity `θ`** at `x` when the dilations `V_{x,r}` (`Euclidean.blowUp`) converge to
 `θ v(T, 1)` as `r → 0⁺` (`Euclidean.HasTangentSpace`). Here `v(T, 1)` is the rectifiable varifold of
 the plane `T` with multiplicity one, on all of `E` (`Euclidean.rectifiableVarifold`): its weight is
-`μHE[k]⌞T` and its plane is `T` at every point. Its basic properties, used here, are in
+`μHE[k]⌞T` and its plane is `T` at almost every point
+(`Euclidean.ae_snd_eq_rectifiableVarifold_range`). Its basic properties, used here, are in
 `TauCeti.Geometry.MeasureTheory.Varifold.Rectifiable.Plane`.
 
 This is a statement about the varifold, not only about its weight: by
