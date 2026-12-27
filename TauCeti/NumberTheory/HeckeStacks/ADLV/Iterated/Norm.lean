@@ -313,7 +313,8 @@ theorem coe_wittCyclicSphericalLocusIso_hom_app
   simpa only [NatTrans.comp_app, ConcreteCategory.comp_apply, Subfunctor.ι_app, TypeCat.hom_ofHom,
     TypeCat.Fun.coe_mk] using h
 
-/-- The isomorphism preserves the lattice of index `0`. -/
+/-- The isomorphism preserves the lattice of index `0`. By `CategoryTheory.Iso.inv_comp_eq`, so does
+its inverse. -/
 @[reassoc]
 theorem wittCyclicSphericalLocusIso_hom_comp_ι_comp_π_zero :
     (wittCyclicSphericalLocusIso.{w} r b μ).hom ≫ Subfunctor.ι _ ≫ FunctorToTypes.pi.π _ 0 =
