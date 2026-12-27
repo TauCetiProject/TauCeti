@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Topology.Algebra.ContinuousMonoidHom
 public import Mathlib.Topology.Algebra.Group.Matrix
 public import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Dilation
 public import TauCeti.Topology.Instances.Matrix
@@ -32,6 +33,8 @@ on its parameter.
   range induces a map of special linear groups with discrete range.
 * `Matrix.SpecialLinearGroup.tendsto_iff_tendsto_apply`: convergence in `SL(n, R)` is entrywise
   convergence.
+* `Matrix.SpecialLinearGroup.toGLContinuousMonoidHom`: the inclusion into the general linear
+  group, as a continuous homomorphism.
 * `Matrix.SpecialLinearGroup.continuous_transvection`: transvections depend continuously on the
   parameter.
 * `Matrix.SpecialLinearGroup.continuous_dilation` gives continuity of the real dilation family.
@@ -92,6 +95,16 @@ theorem tendsto_iff_tendsto_apply {l : Filter α} {M : α → SpecialLinearGroup
     Tendsto M l (𝓝 D) ↔ ∀ i j, Tendsto (fun x ↦ M x i j) l (𝓝 (D i j)) := by
   exact (IsInducing.subtypeVal (t := {A : Matrix n n R | A.det = 1})).tendsto_nhds_iff.trans
     Matrix.tendsto_iff_tendsto_apply
+
+/-- The inclusion of `SL(n, R)` into the general linear group, as a continuous homomorphism. -/
+def toGLContinuousMonoidHom [IsTopologicalRing R] : SpecialLinearGroup n R →ₜ* GL n R :=
+  ⟨toGL, continuous_toGL⟩
+
+/-- The continuous inclusion into the general linear group is `SpecialLinearGroup.toGL`. -/
+@[simp]
+theorem coe_toGLContinuousMonoidHom [IsTopologicalRing R] :
+    ⇑(toGLContinuousMonoidHom : SpecialLinearGroup n R →ₜ* GL n R) = toGL :=
+  (rfl)
 
 /-- The transvections at a fixed pair of distinct indices depend continuously on the
 parameter. -/

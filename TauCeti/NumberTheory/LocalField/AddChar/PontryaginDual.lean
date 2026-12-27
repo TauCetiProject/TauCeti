@@ -9,6 +9,7 @@ public import TauCeti.NumberTheory.LocalField.AddChar.SelfDualMeasure
 public import TauCeti.Topology.Algebra.PontryaginDual.Pairing
 public import TauCeti.NumberTheory.LocalField.Topology
 import TauCeti.Topology.Algebra.AddChar
+import TauCeti.Topology.Algebra.PontryaginDual.Profinite
 
 /-!
 # Pontryagin self-duality of a nonarchimedean local field
@@ -33,6 +34,7 @@ a decreasing family of closed sets as `m` grows; a point in the intersection wor
 
 ## Main results
 
+* `AddChar.exists_continuous_ne_one`: `K` has a nontrivial continuous character.
 * `AddChar.exists_forall_mem_eq_mul_of_continuous`: on each fractional ideal, `χ` agrees with
   some `ψ (· y)`.
 * `AddChar.exists_eq_mulShift_of_continuous`, `AddChar.existsUnique_eq_mulShift_of_continuous`:
@@ -64,6 +66,15 @@ namespace AddChar
 
 variable {K : Type*} [Field K] [ValuativeRel K] [TopologicalSpace K]
   [IsNonarchimedeanLocalField K] {ψ : AddChar K Circle}
+
+variable (K) in
+/-- A nonarchimedean local field has a nontrivial continuous additive character. -/
+theorem exists_continuous_ne_one : ∃ ψ : AddChar K Circle, Continuous ψ ∧ ψ ≠ 1 := by
+  have : T1Space (Multiplicative K) := inferInstanceAs (T1Space K)
+  obtain ⟨χ, hχ⟩ := PontryaginDual.exists_apply_ne_one_of_nonarchimedean
+    (G := Multiplicative K) (x := .ofAdd 1) (by simp)
+  exact ⟨AddChar.toMonoidHomEquiv.symm χ.toMonoidHom, χ.continuous_toFun,
+    fun h ↦ hχ (DFunLike.congr_fun h 1)⟩
 
 /-- A continuous character of `K` is trivial on some fractional ideal `P ^ n` with `n ≥ k`. -/
 private theorem exists_forall_eq_one_of_continuous {χ : AddChar K Circle} (hχ : Continuous χ)

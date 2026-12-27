@@ -6,17 +6,14 @@ Authors: The Tau Ceti contributors
 module
 
 -- `AddChar.IsPrimitive.existsUnique_mulShift_eq` parametrizes the additive characters of
--- `Fin n → R`, hence the characters of `Uₙ₊₁(R)`; `RCLike` occurs in the statements of the
+-- `R`, hence the characters of `Uₙ₊₁(R)`; `RCLike` occurs in the statements of the
 -- finite-ring section.
 public import TauCeti.Analysis.Fourier.FiniteAbelian.PontryaginDuality
 -- `diagGLConj` occurs in the statements about conjugation by the diagonal torus, and with it
 -- `superdiagonalSubgroup` and `transvection`, which occur in the statements.
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperUnitriangular.DiagonalConjugation
--- `AddChar.apply_eq_prod_single` decomposes the additive characters of `Fin n → R` in the proof of
--- `existsUnique_eq_adjacentChar`.
-import TauCeti.Algebra.Group.AddChar.Basic
 -- Non-public: `map_superdiagonalSubgroup_two_eq_one` (every character is trivial on `U²`, the
--- commutator subgroup) in the proofs of `existsUnique_eq_adjacentChar` and
+-- commutator subgroup) in the proofs of `simpleRootChar_injective` and
 -- `exists_comp_diagGLConj_eq_of_isRegularChar`.
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperUnitriangular.Commutator
 
@@ -60,6 +57,8 @@ yields a primitive additive character when `n ≥ 1`, and `U₁(F)` is trivial.
   `u ↦ ψ (∑ᵢ aᵢ uᵢ,ᵢ₊₁)` with coefficients `a`, defined for values in any monoid.
 * `TauCeti.UpperUnitriangularGroup.IsRegularChar`: characters (homomorphisms to a commutative
   monoid) nontrivial on every simple root subgroup; `isRegularChar_def` unfolds it.
+* `TauCeti.UpperUnitriangularGroup.simpleRootChar`: the restriction of a character to a simple root
+  subgroup; `simpleRootChar_injective`: these restrictions determine the character.
 * `TauCeti.UpperUnitriangularGroup.isRegularChar_comp_iff_of_injective`: regularity is unchanged
   under composition with an injective homomorphism of commutative monoids.
 * `TauCeti.UpperUnitriangularGroup.isRegularChar_adjacentChar_iff`: for primitive `ψ`,
@@ -160,6 +159,43 @@ theorem isRegularChar_def {χ : upperUnitriangularGroup (Fin (n + 1)) R →* M} 
     IsRegularChar χ ↔ ∀ i : Fin n, ∃ c : R, χ (transvection i.castSucc_lt_succ c) ≠ 1 :=
   Iff.rfl
 
+/-- The additive character `c ↦ χ (eᵢ,ᵢ₊₁(c))` of `R` given by a character `χ` of `Uₙ₊₁(R)` and a
+simple positive root. -/
+def simpleRootChar (χ : upperUnitriangularGroup (Fin (n + 1)) R →* M) (i : Fin n) :
+    AddChar R M where
+  toFun c := χ (transvection i.castSucc_lt_succ c)
+  map_zero_eq_one' := by rw [transvection_zero, map_one]
+  map_add_eq_mul' c d := by rw [transvection_add, map_mul]
+
+@[simp]
+theorem simpleRootChar_apply (χ : upperUnitriangularGroup (Fin (n + 1)) R →* M) (i : Fin n)
+    (c : R) : simpleRootChar χ i c = χ (transvection i.castSucc_lt_succ c) :=
+  (rfl)
+
+/-- A character is regular exactly when its restrictions to the simple root subgroups are
+nontrivial. -/
+theorem isRegularChar_iff_simpleRootChar_ne_one
+    {χ : upperUnitriangularGroup (Fin (n + 1)) R →* M} :
+    IsRegularChar χ ↔ ∀ i, simpleRootChar χ i ≠ 1 := by
+  simp only [isRegularChar_def, AddChar.ne_one_iff, simpleRootChar_apply]
+
+/-- **A character of `Uₙ₊₁(R)` is determined by its restrictions to the simple root subgroups.**
+The other root subgroups lie in the commutator subgroup. -/
+theorem simpleRootChar_injective :
+    Function.Injective (simpleRootChar (R := R) (n := n) (M := M)) := by
+  intro χ χ' h
+  refine MonoidHom.eq_of_eqOn_dense (s := superdiagonalTransvections 1) ?_ ?_
+  · rw [← superdiagonalSubgroup_eq_closure, superdiagonalSubgroup_one]
+  · intro g hg
+    obtain ⟨i, j, hij, -, c, rfl⟩ := mem_superdiagonalTransvections_iff.1 hg
+    rcases Nat.lt_or_ge j.val (i.val + 2) with hj | hj
+    · obtain ⟨k, rfl⟩ : ∃ k : Fin n, i = k.castSucc := ⟨⟨i, by omega⟩, rfl⟩
+      obtain rfl : j = k.succ := Fin.ext (by simp [Fin.lt_def] at hij hj ⊢; omega)
+      exact DFunLike.congr_fun (congrFun h k) c
+    · have hmem := transvection_mem_superdiagonalSubgroup hij hj c
+      rw [map_superdiagonalSubgroup_two_eq_one χ hmem,
+        map_superdiagonalSubgroup_two_eq_one χ' hmem]
+
 /-- Composing a character with an injective homomorphism of commutative monoids, such as the
 inclusion of the units of a commutative ring, preserves regularity. -/
 theorem isRegularChar_comp_iff_of_injective {N : Type w} [CommMonoid N] {f : M →* N}
@@ -172,6 +208,21 @@ end
 section CommMonoid
 
 variable {R : Type u} [CommRing R] {n : ℕ} {M : Type v} [CommMonoid M]
+
+/-- On the `i`-th simple root subgroup, the character with coefficients `a` is `c ↦ ψ (aᵢ c)`. -/
+@[simp]
+theorem simpleRootChar_adjacentChar (ψ : AddChar R M) (a : Fin n → R) (i : Fin n) :
+    simpleRootChar (adjacentChar ψ a) i = ψ.mulShift (a i) := by
+  ext c
+  rw [simpleRootChar_apply, adjacentChar_transvection, AddChar.mulShift_apply]
+
+/-- A character whose restriction to each simple root subgroup is a shift of `ψ` is a character
+with coefficients. -/
+theorem eq_adjacentChar_iff {ψ : AddChar R M} {a : Fin n → R}
+    {χ : upperUnitriangularGroup (Fin (n + 1)) R →* M} :
+    χ = adjacentChar ψ a ↔ ∀ i, simpleRootChar χ i = ψ.mulShift (a i) := by
+  rw [← simpleRootChar_injective.eq_iff, funext_iff]
+  simp only [simpleRootChar_adjacentChar]
 
 /-- For a primitive additive character `ψ`, the character with coefficients `a` is regular exactly
 when none of the coefficients vanishes. -/
@@ -213,37 +264,8 @@ that is unique for this fixed `ψ`. -/
 theorem existsUnique_eq_adjacentChar {ψ : AddChar R M} (hψ : ψ.IsPrimitive)
     (χ : upperUnitriangularGroup (Fin (n + 1)) R →* M) :
     ∃! a : Fin n → R, χ = adjacentChar ψ a := by
-  -- through its units, `χ` is a group homomorphism trivial on the kernel of `adjacentHom`
-  have hker : (adjacentHom R n).ker ≤ χ.toHomUnits.ker := fun g hg =>
-    Units.ext ((MonoidHom.coe_toHomUnits χ g).trans
-      (map_superdiagonalSubgroup_two_eq_one χ (by rw [← ker_adjacentHom]; exact hg)))
-  let f' := MonoidHom.liftOfSurjective _ adjacentHom_surjective ⟨_, hker⟩
-  have hcomp' : f'.comp (adjacentHom R n) = χ.toHomUnits :=
-    MonoidHom.liftOfRightInverse_comp ..
-  let f : Multiplicative (Fin n → R) →* M := (Units.coeHom M).comp f'
-  have hcomp : f.comp (adjacentHom R n) = χ := by
-    rw [MonoidHom.comp_assoc, hcomp']
-    ext u
-    simp only [MonoidHom.comp_apply, Units.coeHom_apply, MonoidHom.coe_toHomUnits]
-  obtain ⟨φ, hφ⟩ : ∃ φ : AddChar (Fin n → R) M, ∀ b : Fin n → R, f (Multiplicative.ofAdd b) = φ b :=
-    ⟨_, fun b => (AddChar.toMonoidHomEquiv_symm_apply _ b).symm⟩
-  -- each coordinate character of `φ` is a shift of `ψ`
-  have hcoord : ∀ i, ∃ aᵢ : R, ∀ x, φ (Pi.single i x) = ψ (aᵢ * x) := by
-    intro i
-    obtain ⟨aᵢ, haᵢ, -⟩ := hψ.existsUnique_mulShift_eq
-      (φ.compAddMonoidHom (AddMonoidHom.single (fun _ => R) i))
-    refine ⟨aᵢ, fun x => ?_⟩
-    simpa only [AddChar.mulShift_apply, AddChar.compAddMonoidHom_apply,
-      AddMonoidHom.single_apply] using (DFunLike.congr_fun haᵢ x).symm
-  choose a ha using hcoord
-  have hφval (b : Fin n → R) : φ b = ψ (∑ i, a i * b i) := by
-    rw [AddChar.apply_eq_prod_single, AddChar.map_sum_eq_prod]
-    exact Finset.prod_congr rfl fun i _ => ha i (b i)
-  have key : χ = adjacentChar ψ a := by
-    ext u
-    rw [← hcomp, MonoidHom.comp_apply, ← ofAdd_toAdd (adjacentHom R n u), hφ, hφval,
-      adjacentChar_apply]
-    simp only [toAdd_adjacentHom_apply]
+  choose a ha _ using fun i ↦ hψ.existsUnique_mulShift_eq (simpleRootChar χ i)
+  have key : χ = adjacentChar ψ a := eq_adjacentChar_iff.2 fun i ↦ (ha i).symm
   exact ⟨a, key, fun b hb => adjacentChar_injective hψ (hb.symm.trans key)⟩
 
 /-- **The regular characters of `Uₙ₊₁(R)`** over a finite commutative ring with values in an
@@ -315,15 +337,8 @@ character is primitive. -/
 private theorem exists_isPrimitive_addChar (i : Fin n)
     {χ : upperUnitriangularGroup (Fin (n + 1)) F →* M} (hχ : IsRegularChar χ) :
     ∃ ψ : AddChar F M, ψ.IsPrimitive := by
-  obtain ⟨c, hc⟩ := hχ i
-  refine ⟨⟨fun c => χ (transvection i.castSucc_lt_succ c), ?_, fun c d => ?_⟩,
-    AddChar.IsPrimitive.of_ne_one ?_⟩
-  · rw [transvection_zero]
-    exact χ.map_one
-  · rw [transvection_add]
-    exact χ.map_mul _ _
-  · rw [AddChar.ne_one_iff]
-    exact ⟨c, hc⟩
+  exact ⟨simpleRootChar χ i,
+    AddChar.IsPrimitive.of_ne_one (isRegularChar_iff_simpleRootChar_ne_one.1 hχ i)⟩
 
 end Field
 
