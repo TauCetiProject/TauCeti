@@ -33,9 +33,10 @@ matrix rings over the radical quotients of the `End (t k)`:
 
 (`CategoryTheory.Limits.Bicone.IsBilimit.quotientJacobsonEndRingEquivPiMatrix`). The entry `(i, j)`
 of the `k`-th matrix is the residue of the component of an endomorphism from the copy `j` to the
-copy `i` of `t k`. In the quotient category `C ⧸ J(C)` the summands become orthogonal and their
-endomorphism rings become the radical quotients, so this is the matrix description of the
-endomorphism ring of a biproduct of orthogonal objects
+copy `i` of `t k`. In the quotient category `C ⧸ J(C)` the summands become orthogonal
+(`TauCeti.homOrthogonal_quotientFunctor_obj_jacobsonRadicalIdeal`) and their endomorphism rings
+become the radical quotients (`TauCeti.quotientJacobsonEndRingEquiv`), so this is the matrix
+description of the endomorphism ring of a biproduct of orthogonal objects
 (`CategoryTheory.Limits.Bicone.IsBilimit.endRingEquivPiMatrix`) read in `C ⧸ J(C)`.
 
 When the `End (t k)` are local, the `End (t k) ⧸ rad` are division rings. If moreover `End M` is
@@ -46,14 +47,13 @@ automorphisms of `M` gives
 `#{nilpotent φ ∈ End M} / #Aut M = ∏ₖ Q_k ^ (n k (n k - 1)) / #GL_{n k}(𝔽_{Q_k})`
 
 (`CategoryTheory.Limits.Bicone.IsBilimit.natCard_isNilpotent_div_natCard_units_end`), where the
-factors with `n k = 0` are `1`. This is the ratio by which a nilpotent endomorphism of a coherent
-sheaf on a curve over a finite field is weighted when the mass of nilpotent pairs is written as an
-exponential of counts of absolutely indecomposable sheaves.
+factors with `n k = 0` are `1`. For a coherent sheaf `M` on a curve over a finite field, this ratio
+is the total mass of the nilpotent pairs `(M, θ)` with underlying sheaf `M`. The product formula is
+used to write the mass of all nilpotent pairs as an exponential of counts of absolutely
+indecomposable sheaves.
 
 ## Main results
 
-* `TauCeti.homOrthogonal_quotientFunctor_obj_jacobsonRadicalIdeal`: objects with only radical
-  morphisms between distinct members become orthogonal in `C ⧸ J(C)`.
 * `CategoryTheory.Limits.Bicone.IsBilimit.quotientJacobsonEndRingEquivPiMatrix`: the radical
   quotient of `End M` as a product of matrix rings.
 * `CategoryTheory.Limits.Bicone.IsBilimit.endRingHomPiMatrixQuotientJacobson`: the corresponding
@@ -75,25 +75,6 @@ exponential of counts of absolutely indecomposable sheaves.
 public section
 
 open CategoryTheory CategoryTheory.Limits
-
-namespace TauCeti
-
-variable {C : Type*} [Category C] [Preadditive C]
-
-/-- If every morphism between distinct members of a family `t` is radical, the images of the `t k`
-in the quotient category `C ⧸ J(C)` have no nonzero morphisms between distinct members. -/
-theorem homOrthogonal_quotientFunctor_obj_jacobsonRadicalIdeal {κ : Type*} {t : κ → C}
-    (hrad : Pairwise fun k l ↦ jacobsonRadical (t k) (t l) = ⊤) :
-    HomOrthogonal fun k ↦ (jacobsonRadicalIdeal C).quotientFunctor.obj (t k) := by
-  intro k l hkl
-  have h0 (f : (jacobsonRadicalIdeal C).quotientFunctor.obj (t k) ⟶
-      (jacobsonRadicalIdeal C).quotientFunctor.obj (t l)) : f = 0 := by
-    obtain ⟨f, rfl⟩ := (jacobsonRadicalIdeal C).quotientFunctor.map_surjective f
-    rw [MorphismIdeal.quotientFunctor_map_eq_zero_iff, jacobsonRadicalIdeal_hom, hrad hkl]
-    trivial
-  exact ⟨fun f g ↦ (h0 f).trans (h0 g).symm⟩
-
-end TauCeti
 
 namespace CategoryTheory.Limits.Bicone.IsBilimit
 
@@ -238,9 +219,7 @@ theorem natCard_isNilpotent_div_natCard_units_end [Finite (End b.pt)] (hb : b.Is
   -- On the summands that occur, the residue rings are finite division rings, hence fields.
   have hfin (k : {k // n k ≠ 0}) : Finite (End (t k.val) ⧸ Ring.jacobson (End (t k.val))) :=
     -- The first copy of `t k` is a retract of `b.pt`.
-    let r : Retract (t k.val) b.pt :=
-      ⟨b.ι ⟨k, 0, Nat.pos_of_ne_zero k.prop⟩, b.π ⟨k, 0, Nat.pos_of_ne_zero k.prop⟩, by simp⟩
-    have := r.finite_end
+    have := (b.retract ⟨k.val, 0, Nat.pos_of_ne_zero k.prop⟩).finite_end
     Finite.of_surjective _ Ideal.Quotient.mk_surjective
   -- Restrict the residue matrices to the summands that occur.
   let g : End b.pt →+* ∀ k : {k // n k ≠ 0},
