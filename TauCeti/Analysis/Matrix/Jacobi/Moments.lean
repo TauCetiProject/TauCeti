@@ -127,7 +127,8 @@ def jacobiSpectralCoordEquiv (n : ℕ) :
     MeasurableEquiv.sumPiEquivProdPi]
 
 /-- Odd coordinates of `jacobiCoordEquiv n (a, b)` recover the subdiagonal entries `b`. -/
-@[simp] theorem jacobiCoordEquiv_apply_odd (n : ℕ) (a : Fin (n + 1) → ℝ) (b : Fin n → ℝ) (k : Fin n) :
+@[simp] theorem jacobiCoordEquiv_apply_odd (n : ℕ) (a : Fin (n + 1) → ℝ) (b : Fin n → ℝ)
+    (k : Fin n) :
     jacobiCoordEquiv n (a, b) ⟨2 * k.val + 1, by omega⟩ = b k := by
   have hindex : finSuccSumFinInterleaveEquiv n (.inr k) = ⟨2 * k.val + 1, by omega⟩ :=
     Fin.ext (val_finSuccSumFinInterleaveEquiv_inr k)
@@ -167,7 +168,8 @@ def jacobiSpectralCoordEquiv (n : ℕ) :
 
 /-- The eigenvalue component of `(jacobiSpectralCoordEquiv n).symm y`
 reads the first `n + 1` entries. -/
-@[simp] theorem jacobiSpectralCoordEquiv_symm_fst (n : ℕ) (y : Fin (2 * n + 1) → ℝ) (k : Fin (n + 1)) :
+@[simp] theorem jacobiSpectralCoordEquiv_symm_fst (n : ℕ) (y : Fin (2 * n + 1) → ℝ)
+    (k : Fin (n + 1)) :
     ((jacobiSpectralCoordEquiv n).symm y).1 k = y ⟨k.val, by omega⟩ := by
   exact (jacobiSpectralCoordEquiv_apply_left n _ _ k).symm.trans
     (congrFun ((jacobiSpectralCoordEquiv n).apply_symm_apply y) _)
@@ -316,7 +318,8 @@ theorem jacobiSpectralMomentMap_apply (n : ℕ) (y : Fin (2 * n + 1) → ℝ) (r
         ((jacobiSpectralCoordEquiv n).symm y).1 k ^ (r.val + 1) := by rfl
 
 /-- Evaluating the spectral moment map on spectral coordinates gives the corresponding moment. -/
-@[simp] theorem jacobiSpectralMomentMap_jacobiSpectralCoordEquiv_apply (n : ℕ) (lam : Fin (n + 1) → ℝ)
+@[simp] theorem jacobiSpectralMomentMap_jacobiSpectralCoordEquiv_apply (n : ℕ)
+    (lam : Fin (n + 1) → ℝ)
     (q' : {i : Fin (n + 1) // i ≠ Fin.last n} → ℝ) (r : Fin (2 * n + 1)) :
     jacobiSpectralMomentMap n (jacobiSpectralCoordEquiv n (lam, q')) r =
       ∑ k : Fin (n + 1), dirichletChart (Fin.last n) q' k * lam k ^ (r.val + 1) := by
