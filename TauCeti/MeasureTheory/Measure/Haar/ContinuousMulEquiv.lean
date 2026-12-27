@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Group.Prod
-public import Mathlib.MeasureTheory.Integral.Prod
 public import Mathlib.MeasureTheory.Measure.Haar.Unique
 -- Proof-only: a product measure is right invariant iff both factors are.
 import TauCeti.MeasureTheory.Group.Measure

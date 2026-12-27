@@ -5,9 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.GroupTheory.Coset.Pullback
 public import TauCeti.MeasureTheory.Group.OrbitCutoff.Basic
 public import TauCeti.MeasureTheory.Measure.Haar.ContinuousMulEquiv
-import TauCeti.MeasureTheory.Group.Action
 
 /-!
 # Class decomposition of integrals over quotients of product groups
@@ -17,12 +17,12 @@ countable subgroup, and let `K ≤ G₂` be a subgroup. Suppose finitely many re
 `h : C → G₂` index the double cosets of `Γ` and `K` in the second factor: every `g ∈ G` can be
 translated on the left by some `γ ∈ Γ` into `G₁ × h c · K`, and distinct `c` yield disjoint double
 cosets. For each `c`, the stabilizer of `h c · K` in `Γ` is the subgroup
-`classStabilizer e Γ K (h c)` of `γ ∈ Γ` with `(h c)⁻¹ (e⁻¹ γ)₂ (h c) ∈ K`.
+`TauCeti.classStabilizer e Γ K (h c)` of `γ ∈ Γ` with `(h c)⁻¹ (e⁻¹ γ)₂ (h c) ∈ K`.
 
 If `β c : G₁ → ℝ≥0∞` is a measurable weight whose translates under all elements of
-`classStabilizer e Γ K (h c)` acting through their first coordinates sum to `1`, then the sum over
-`c` of `classWeight e K h β c` (equal to `β c (e⁻¹ g)₁` on `G₁ × h c · K` and `0` elsewhere) is an
-orbit cutoff for `Γ` on `G` (`MeasureTheory.isOrbitCutoff_sum_classWeight`).
+`TauCeti.classStabilizer e Γ K (h c)` acting through their first coordinates sum to `1`, then the
+sum over `c` of `classWeight e K h β c` (equal to `β c (e⁻¹ g)₁` on `G₁ × h c · K` and `0`
+elsewhere) is an orbit cutoff for `Γ` on `G` (`MeasureTheory.isOrbitCutoff_sum_classWeight`).
 
 When `e : G₁ × G₂ ≃ₜ* G` is an isomorphism of locally compact second countable topological groups,
 `μ` and `ν₁` are Haar measures on `G` and `G₁`, and `K` is compact and open in `G₂`, integrating
@@ -32,7 +32,6 @@ up to a positive constant depending only on `e`, `μ`, `ν₁`, and `K`.
 
 ## Main definitions
 
-* `MeasureTheory.classStabilizer`: the stabilizer in `Γ` of a coset `x K` in the second factor.
 * `MeasureTheory.classWeight`: the weight on `G` equal to `β c (e⁻¹ g)₁` when `(e⁻¹ g)₂ ∈ h c · K`
   and `0` otherwise.
 
@@ -57,7 +56,7 @@ group is the adelic Bessel group of a graded hermitian space; here it is any pro
 public section
 noncomputable section
 
-open MeasureTheory Measure Set
+open MeasureTheory Measure Set TauCeti
 open scoped ENNReal
 
 namespace MeasureTheory
@@ -65,19 +64,6 @@ namespace MeasureTheory
 section Cutoff
 
 variable {G₁ G₂ G C : Type*} [Group G₁] [Group G₂] [Group G]
-
-/-- The stabilizer in `Γ ≤ G` of the left coset `x K` in the second factor of `e : G₁ × G₂ ≃* G`:
-the elements `γ ∈ Γ` whose second component satisfies `x⁻¹ (e⁻¹ γ)₂ x ∈ K`. -/
-def classStabilizer (e : G₁ × G₂ ≃* G) (Γ : Subgroup G) (K : Subgroup G₂) (x : G₂) :
-    Subgroup Γ :=
-  (K.comap (MulAut.conj x⁻¹ : G₂ →* G₂)).comap
-    ((MonoidHom.snd G₁ G₂).comp (e.symm.toMonoidHom.comp Γ.subtype))
-
-/-- Membership in `classStabilizer`: `γ` stabilizes `x K` iff `x⁻¹ (e⁻¹ γ)₂ x ∈ K`. -/
-@[simp] theorem mem_classStabilizer_iff (e : G₁ × G₂ ≃* G) (Γ : Subgroup G) (K : Subgroup G₂)
-    (x : G₂) (γ : Γ) :
-    γ ∈ classStabilizer e Γ K x ↔ x⁻¹ * (e.symm γ).2 * x ∈ K := by
-  simp [classStabilizer]
 
 /-- The weight on `G` that equals `β c (e⁻¹ g)₁` when `(e⁻¹ g)₂ ∈ h c · K` and `0` otherwise. -/
 def classWeight (e : G₁ × G₂ ≃* G) (K : Subgroup G₂) (h : C → G₂) (β : C → G₁ → ℝ≥0∞)
@@ -112,6 +98,44 @@ theorem measurable_classWeight [MeasurableSpace G₁] [MeasurableSpace G₂] [Me
   refine (hβ.comp (measurable_fst.comp he)).indicator ?_
   exact ((measurable_const_mul (h c)⁻¹).comp (measurable_snd.comp he)) hK
 
+private theorem tsum_sum_classWeight [Fintype C] {e : G₁ × G₂ ≃* G} {Γ : Subgroup G}
+    {K : Subgroup G₂} {h : C → G₂} {β : C → G₁ → ℝ≥0∞}
+    (h_cover : ∀ g : G, ∃ (γ : Γ) (c : C), (h c)⁻¹ * (e.symm (γ * g)).2 ∈ K)
+    (h_disj : ∀ (c d : C) (γ : Γ), (h c)⁻¹ * (e.symm γ).2 * h d ∈ K → c = d)
+    (hβ_one : ∀ (c : C) (s : G₁),
+      ∑' u : classStabilizer e Γ K (h c), β c ((e.symm u.val).1 * s) = 1) (g : G) :
+    ∑' γ : Γ, ∑ c : C, classWeight e K h β c (γ • g) = 1 := by
+  -- Move `g` into `G₁ × h d · K` for some class `d`.
+  wlog hg : ∃ d : C, (h d)⁻¹ * (e.symm g).2 ∈ K generalizing g with h_moved
+  · obtain ⟨γ₀, d, hd⟩ := h_cover g
+    rw [← (Equiv.mulRight γ₀).tsum_eq]
+    simpa only [Equiv.coe_mulRight, mul_smul] using h_moved (γ₀ • g) ⟨d, hd⟩
+  obtain ⟨d, hd⟩ := hg
+  -- Only the class `d` and the stabilizer of `h d · K` contribute.
+  have h_mem_iff {γ : Γ} {c : C} :
+      (h c)⁻¹ * (e.symm γ).2 * h d ∈ K ↔ (h c)⁻¹ * (e.symm (γ * g)).2 ∈ K := by
+    rw [← K.mul_mem_cancel_right hd, map_mul, Prod.snd_mul]
+    simp only [mul_assoc, mul_inv_cancel_left]
+  have h_ne {γ : Γ} {c : C} (hc : classWeight e K h β c (γ • g) ≠ 0) :
+      c = d ∧ γ ∈ classStabilizer e Γ K (h d) := by
+    rw [classWeight_def] at hc
+    have hmem := Set.mem_of_indicator_ne_zero hc
+    have hconj : (h c)⁻¹ * (e.symm γ).2 * h d ∈ K := h_mem_iff.2 hmem
+    obtain rfl := h_disj c d γ hconj
+    exact ⟨rfl, (mem_classStabilizer_iff e Γ K (h c) γ).2 hconj⟩
+  have h_term (u : classStabilizer e Γ K (h d)) :
+      classWeight e K h β d (u.val • g) = β d ((e.symm u.val).1 * (e.symm g).1) := by
+    have hu : (h d)⁻¹ * (e.symm (u.val * g)).2 ∈ K :=
+      h_mem_iff.1 ((mem_classStabilizer_iff e Γ K (h d) u.val).1 u.property)
+    simpa only [Subgroup.smul_def, smul_eq_mul, map_mul, Prod.fst_mul] using
+      classWeight_of_mem (e := e) (K := K) (h := h) (β := β) hu
+  calc ∑' γ : Γ, ∑ c : C, classWeight e K h β c (γ • g)
+      = ∑' γ : Γ, classWeight e K h β d (γ • g) :=
+        tsum_congr fun γ ↦ Fintype.sum_eq_single d fun c hcd ↦ by_contra fun hc ↦ hcd (h_ne hc).1
+    _ = ∑' u : classStabilizer e Γ K (h d), classWeight e K h β d (u.val • g) :=
+        (tsum_subtype_eq_of_support_subset (fun γ hγ ↦ (h_ne hγ).2)).symm
+    _ = 1 := by simp only [h_term, hβ_one]
+
 /-- **The sum of the class weights is an orbit cutoff for `Γ` acting on `G`.**
 Suppose finitely many representatives `h : C → G₂` cover the `Γ`-orbits modulo `K` in the second
 factor with disjoint double cosets, and for each `c : C` the measurable weight `β c` on `G₁` has
@@ -127,42 +151,10 @@ theorem isOrbitCutoff_sum_classWeight [Fintype C] [MeasurableSpace G₁] [Measur
     (h_disj : ∀ (c d : C) (γ : Γ), (h c)⁻¹ * (e.symm γ).2 * h d ∈ K → c = d)
     (hβ_one : ∀ (c : C) (s : G₁),
       ∑' u : classStabilizer e Γ K (h c), β c ((e.symm u.val).1 * s) = 1) :
-    IsOrbitCutoff (count : Measure Γ) (fun g : G ↦ ∑ c : C, classWeight e K h β c g) := by
-  refine isOrbitCutoff_count_iff.2
-    ⟨Finset.measurable_sum _ fun c _ ↦ measurable_classWeight he hK h (hβ_meas c), fun g ↦ ?_⟩
-  -- Move `g` into `G₁ × h d · K` for some class `d`.
-  wlog hg : ∃ d : C, (h d)⁻¹ * (e.symm g).2 ∈ K generalizing g with h_moved
-  · obtain ⟨γ₀, d, hd⟩ := h_cover g
-    rw [← (Equiv.mulRight γ₀).tsum_eq]
-    simpa only [Equiv.coe_mulRight, mul_smul] using h_moved (γ₀ • g) ⟨d, hd⟩
-  obtain ⟨d, hd⟩ := hg
-  -- Only the class `d` and the stabilizer of `h d · K` contribute.
-  have h_mem_iff {γ : Γ} {c : C} :
-      (h c)⁻¹ * (e.symm γ).2 * h d ∈ K ↔ (h c)⁻¹ * (e.symm (γ * g)).2 ∈ K := by
-    rw [← K.mul_mem_cancel_right hd, map_mul, Prod.snd_mul]
-    simp only [mul_assoc, mul_inv_cancel_left]
-  have h_mem_imp {γ : Γ} {c : C} (hc : (h c)⁻¹ * (e.symm (γ * g)).2 ∈ K) :
-      c = d ∧ γ ∈ classStabilizer e Γ K (h d) := by
-    have hconj : (h c)⁻¹ * (e.symm γ).2 * h d ∈ K := h_mem_iff.2 hc
-    obtain rfl := h_disj c d γ hconj
-    exact ⟨rfl, (mem_classStabilizer_iff e Γ K (h c) γ).2 hconj⟩
-  have h_ne {γ : Γ} {c : C} (hc : classWeight e K h β c (γ • g) ≠ 0) :
-      c = d ∧ γ ∈ classStabilizer e Γ K (h d) :=
-    h_mem_imp (by_contra fun hnot ↦ hc (classWeight_of_notMem hnot))
-  have h_term (u : classStabilizer e Γ K (h d)) :
-      classWeight e K h β d (u.val • g) = β d ((e.symm u.val).1 * (e.symm g).1) := by
-    have hu : (h d)⁻¹ * (e.symm (u.val * g)).2 ∈ K :=
-      h_mem_iff.1 ((mem_classStabilizer_iff e Γ K (h d) u.val).1 u.property)
-    simpa only [Subgroup.smul_def, smul_eq_mul, map_mul, Prod.fst_mul] using
-      classWeight_of_mem (e := e) (K := K) (h := h) (β := β) hu
-  calc ∑' γ : Γ, ∑ c : C, classWeight e K h β c (γ • g)
-      = ∑' γ : Γ, classWeight e K h β d (γ • g) :=
-        tsum_congr fun γ ↦ Finset.sum_eq_single d
-          (fun c _ hcd ↦ by_contra fun hc ↦ hcd (h_ne hc).1)
-          (fun hd' ↦ absurd (Finset.mem_univ d) hd')
-    _ = ∑' u : classStabilizer e Γ K (h d), classWeight e K h β d (u.val • g) :=
-        (Subtype.val_injective.tsum_eq fun γ hγ ↦ ⟨⟨γ, (h_ne hγ).2⟩, rfl⟩).symm
-    _ = 1 := by simp only [h_term, hβ_one]
+    IsOrbitCutoff (count : Measure Γ) (fun g : G ↦ ∑ c : C, classWeight e K h β c g) :=
+  isOrbitCutoff_count_iff.2
+    ⟨Finset.measurable_sum _ fun c _ ↦ measurable_classWeight he hK h (hβ_meas c),
+      tsum_sum_classWeight h_cover h_disj hβ_one⟩
 
 end Cutoff
 
@@ -176,9 +168,9 @@ variable {G₁ G₂ G : Type*} [Group G₁] [TopologicalSpace G₁] [IsTopologic
 /-- **Class decomposition of integrals over `Γ \ G`.**
 Let `e : G₁ × G₂ ≃ₜ* G` be an isomorphism of locally compact second countable topological groups,
 `μ` and `ν₁` Haar measures on `G` and `G₁`, `K` an open compact subgroup of `G₂`, and `Γ` a
-countable subgroup of `G` with measurable singletons. Suppose finitely many representatives
-`h : C → G₂` index the double cosets of `Γ` and `K` in the second factor, with cutoffs `β c` on
-`G₁` for `classStabilizer e Γ K (h c)`.
+countable subgroup of `G`. Suppose finitely many representatives `h : C → G₂` index the double
+cosets of `Γ` and `K` in the second factor, with cutoffs `β c` on `G₁` for
+`classStabilizer e Γ K (h c)`.
 
 Then there is a constant `c > 0` such that for every normed space `W` over `ℝ` with its Borel
 σ-algebra and every measurable `F : G → W` that is left `Γ`-invariant, right `K`-invariant, and
@@ -187,7 +179,7 @@ integrable over `Γ.cutoffMeasure μ`:
 2. `∫ r, F r ∂Γ.cutoffMeasure μ = c • ∑ i : C, ∫ s, (β i s).toReal • F (e (s, h i)) ∂ν₁`. -/
 theorem exists_integral_cutoffMeasure_eq_sum {C : Type*} [Fintype C] (e : G₁ × G₂ ≃ₜ* G)
     (μ : Measure G) [μ.IsHaarMeasure] (ν₁ : Measure G₁) [ν₁.IsHaarMeasure]
-    {Γ : Subgroup G} [Countable Γ] [MeasurableSingletonClass Γ]
+    {Γ : Subgroup G} [Countable Γ]
     {K : Subgroup G₂} (hKo : IsOpen (K : Set G₂)) (hKc : IsCompact (K : Set G₂))
     (h : C → G₂) (β : C → G₁ → ℝ≥0∞)
     (hβ_meas : ∀ i, Measurable (β i))
@@ -211,12 +203,17 @@ theorem exists_integral_cutoffMeasure_eq_sum {C : Type*} [Fintype C] (e : G₁ �
     hKc.locallyCompactSpace_of_mem_nhds_of_group (hKo.mem_nhds K.one_mem)
   have : LocallyCompactSpace G := e.symm.toHomeomorph.isClosedEmbedding.locallyCompactSpace
   have : SecondCountableTopology G := e.symm.toHomeomorph.secondCountableTopology
-  have : MeasurableSMul₂ Γ G := measurableSMul₂_of_countable
+  have : SFinite (count : Measure Γ) := by rw [Measure.count]; infer_instance
   obtain ⟨c, hc, h_coset⟩ := e.exists_integral_eq_smul_integral_fst μ ν₁ ⟨1, K.one_mem⟩ hKo hKc
   set w := classWeight e.toMulEquiv K h β
+  have hw_meas : Measurable (fun g : G ↦ ∑ i : C, w i g) :=
+    Finset.measurable_sum _ fun i _ ↦
+      measurable_classWeight e.symm.continuous.measurable hKo.measurableSet h (hβ_meas i)
   have h_cut : IsOrbitCutoff (count : Measure Γ) (fun g : G ↦ ∑ i : C, w i g) :=
-    isOrbitCutoff_sum_classWeight e.symm.continuous.measurable hKo.measurableSet hβ_meas
-      h_cover h_disj hβ_one
+    ⟨hw_meas, fun g ↦ by
+      rw [lintegral_count' (f := fun γ : Γ ↦ ∑ i : C, w i (γ • g))
+        (hw_meas.comp (measurable_smul_const g))]
+      exact tsum_sum_classWeight h_cover h_disj hβ_one g⟩
   refine ⟨c, hc, fun {W} _ _ _ _ {F} hF hF_left hF_right hF_int ↦ ?_⟩
   have h_fin : ∀ᵐ g : G ∂μ, ∑ i : C, w i g < ∞ := h_cut.ae_lt_top
   have h_wd_sum : Integrable F (μ.withDensity (fun g : G ↦ ∑ i : C, w i g)) :=
