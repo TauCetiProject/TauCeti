@@ -394,6 +394,13 @@ theorem IsProConstructible.image [PrespectralSpace Y] [T0Space Y] {f : X → Y}
     WithTopology.image_toTopology] at himage
   exact himage.isClosed
 
+/-- The range of a spectral map from a compact, quasi-sober, quasi-separated prespectral space
+to a T₀ prespectral space is pro-constructible. -/
+theorem _root_.IsSpectralMap.isProConstructible_range [PrespectralSpace Y] [T0Space Y]
+    {f : X → Y} (hf : IsSpectralMap f) : IsProConstructible (range f) := by
+  rw [← image_univ]
+  exact isProConstructible_univ.image hf
+
 /-- **The closure of a pro-constructible subset is its set of specializations.** In a compact,
 quasi-sober, quasi-separated prespectral space (for instance a spectral space), every point of the
 closure of a pro-constructible subset `s` is a specialization of a point of `s`. -/
@@ -456,6 +463,36 @@ theorem _root_.IsSpectralMap.isQuotientMap_of_generalizingMap [CompactSpace X] [
   rw [Set.image_preimage_eq t hsurj, ← stableUnderGeneralization_compl_iff]
   convert hg.stableUnderGeneralization_image ht.isOpen_compl.stableUnderGeneralization
   rw [← Set.preimage_compl, Set.image_preimage_eq _ hsurj]
+
+/-- An injective generalizing spectral map into a spectral space is an embedding when the
+source is compact, quasi-sober, quasi-separated and prespectral. The range is pro-constructible
+by `IsSpectralMap.isProConstructible_range` and stable under generalization by
+`GeneralizingMap.stableUnderGeneralization_range`. -/
+theorem _root_.IsSpectralMap.isEmbedding_of_generalizingMap [CompactSpace X] [QuasiSober X]
+    [PrespectralSpace X] [QuasiSeparatedSpace X] [SpectralSpace Y] {f : X → Y}
+    (hf : IsSpectralMap f) (hg : GeneralizingMap f) (hi : Function.Injective f) :
+    IsEmbedding f := by
+  let : SpectralSpace (range f) := hf.isProConstructible_range.spectralSpace
+  have hs : IsSpectralMap (rangeFactorization f) := by
+    refine isSpectralMap_of_isTopologicalBasis
+      (IsEmbedding.subtypeVal.isInducing.isTopologicalBasis
+        (PrespectralSpace.isTopologicalBasis (X := Y))) hf.continuous.rangeFactorization ?_
+    rintro _ ⟨U, ⟨ho, hc⟩, rfl⟩
+    rw [← preimage_comp]
+    exact hf.isCompact_preimage_of_isOpen ho hc
+  have hgen : GeneralizingMap (rangeFactorization f) := by
+    intro x y hy
+    obtain ⟨z, hz, he⟩ := hg ((subtype_specializes_iff _ _).mp hy)
+    exact ⟨z, hz, Subtype.ext he⟩
+  have hq := hs.isQuotientMap_of_generalizingMap hgen rangeFactorization_surjective
+  have hinj := rangeFactorization_injective.mpr hi
+  have hopen : IsOpenMap (rangeFactorization f) := by
+    intro U hU
+    apply hq.isOpen_preimage.mp
+    rwa [hinj.preimage_image]
+  have he := isOpenEmbedding_iff_continuous_injective_isOpenMap.mpr
+    ⟨hs.continuous, hinj, hopen⟩
+  exact IsEmbedding.subtypeVal.comp he.isEmbedding
 
 /-- In a quasi-sober, quasi-separated prespectral space, a compact subset `K` and a disjoint closed
 subset `F` that is stable under generalization can be separated by disjoint open subsets. Ambient
