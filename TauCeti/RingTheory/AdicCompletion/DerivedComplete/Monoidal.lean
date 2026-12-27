@@ -197,6 +197,7 @@ theorem derivedCompleteAtTensorIsoCurriedTensor_leftUnitor
     ← cancel_epi (((derivedTensorCompReflectorIso S).hom.app _).app X),
     derivedTensorCompReflectorIso_hom_comp_reflectorDerivedCompleteAtTensorIso_hom_assoc,
     ← Functor.map_comp, derivedTensorIsoCurriedTensor_leftUnitor]
+  -- The unit of `D(A)` is `A` in degree `0` by definition (`DerivedCategory.tensorUnit_eq`).
   exact derivedTensorCompReflectorIso_left_unitality S X
 
 /-- The isomorphism `derivedCompleteAtTensorIsoCurriedTensor` takes the right unitor of the
@@ -213,6 +214,7 @@ theorem derivedCompleteAtTensorIsoCurriedTensor_rightUnitor
     ← cancel_epi (((derivedTensorCompReflectorIso S).hom.app X).app _),
     derivedTensorCompReflectorIso_hom_comp_reflectorDerivedCompleteAtTensorIso_hom_assoc,
     ← Functor.map_comp, derivedTensorIsoCurriedTensor_rightUnitor]
+  -- The unit of `D(A)` is `A` in degree `0` by definition (`DerivedCategory.tensorUnit_eq`).
   exact derivedTensorCompReflectorIso_right_unitality S X
 
 /-- **The monoidal category of derived `S`-complete objects is closed.** The internal Hom out of

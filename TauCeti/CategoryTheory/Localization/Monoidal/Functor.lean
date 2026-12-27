@@ -105,8 +105,8 @@ lemma isoCurriedTensor_hom_app_app (X Y : C) :
     ((isoCurriedTensor L W e).hom.app (L.obj X)).app (L.obj Y) =
       (e.hom.app X).app Y ≫ OplaxMonoidal.δ L X Y := by
   let : Lifting₂ L L W W (curriedTensor C ⋙ (whiskeringRight C C D).obj L) T := ⟨e⟩
-  rw [isoCurriedTensor, lift₂NatIso_hom, lift₂NatTrans_app_app,
-    lifting₂CurriedTensor_iso_inv_app_app, Iso.refl_hom, NatTrans.id_app, NatTrans.id_app]
+  simp only [isoCurriedTensor, lift₂NatIso_hom, lift₂NatTrans_app_app,
+    lifting₂CurriedTensor_iso_inv_app_app, Iso.refl_hom, NatTrans.id_app]
   -- The lifting isomorphism of `T` is `e` by definition.
   exact congr(_ ≫ $(Category.id_comp _))
 

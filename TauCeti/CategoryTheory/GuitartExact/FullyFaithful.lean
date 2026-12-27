@@ -48,7 +48,7 @@ theorem full_right [∀ X, Mono (w.app X)] : R.Full where
     refine ⟨a ≫ T.map b ≫ e.hom, ?_⟩
     have h : R.map (a ≫ T.map b) = g ≫ R.map e.inv := by
       rw [← cancel_mono (w.app _), Category.assoc, ← comm, R.map_comp, Category.assoc]
-      exact congr(_ ≫ $(w.naturality b))
+      simpa only [Functor.comp_map] using congr(R.map a ≫ $(w.naturality b))
     rw [← Category.assoc, R.map_comp, h, Category.assoc, ← R.map_comp, e.inv_hom_id, R.map_id,
       comp_id]
 

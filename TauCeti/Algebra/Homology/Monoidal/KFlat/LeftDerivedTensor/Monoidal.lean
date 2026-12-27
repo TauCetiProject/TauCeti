@@ -97,7 +97,8 @@ theorem tensorUnit_eq : 𝟙_ (DerivedCategory C) = (singleFunctor C 0).obj (�
 /-- The unit comparison of the functor from K-flat complexes to the derived category is the
 identity of `𝟙_ C` placed in degree `0`. -/
 @[simp]
-theorem toDerivedCategory_ε : LaxMonoidal.ε (KFlat.toDerivedCategory C) = 𝟙 _ := (rfl)
+theorem _root_.CochainComplex.KFlat.toDerivedCategory_ε :
+    LaxMonoidal.ε (KFlat.toDerivedCategory C) = 𝟙 _ := (rfl)
 
 end Braided
 
@@ -189,7 +190,9 @@ theorem derivedTensorIsoCurriedTensor_leftUnitor (X : DerivedCategory C) :
   refine Localization.Monoidal.isoCurriedTensor_leftUnitor _ _ (derivedTensorKFlatIso C)
     (derivedTensorLeftUnitor C).hom (fun K ↦ ?_) X
   have hε : (derivedTensor C).map (LaxMonoidal.ε (KFlat.toDerivedCategory C)) = 𝟙 _ := by
-    rw [toDerivedCategory_ε]
+    rw [KFlat.toDerivedCategory_ε]
+    -- The image of the unit of K-flat complexes is the unit of `D(C)` by definition
+    -- (`kFlatUnitIso`), but not syntactically, so `rw` does not find the identity.
     exact (derivedTensor C).map_id _
   rw [hε, derivedTensorKFlatIso_hom_app_app, KFlat.toDerivedCategory_map]
   -- The unit and the left unitor of K-flat complexes are those of complexes, by definition of the
@@ -206,7 +209,9 @@ theorem derivedTensorIsoCurriedTensor_rightUnitor (X : DerivedCategory C) :
     (derivedTensorRightUnitor C).hom (fun K ↦ ?_) X
   have hε : ((derivedTensor C).obj ((KFlat.toDerivedCategory C).obj K)).map
       (LaxMonoidal.ε (KFlat.toDerivedCategory C)) = 𝟙 _ := by
-    rw [toDerivedCategory_ε]
+    rw [KFlat.toDerivedCategory_ε]
+    -- The image of the unit of K-flat complexes is the unit of `D(C)` by definition
+    -- (`kFlatUnitIso`), but not syntactically, so `rw` does not find the identity.
     exact ((derivedTensor C).obj _).map_id _
   rw [hε, derivedTensorKFlatIso_hom_app_app, KFlat.toDerivedCategory_map]
   -- The unit and the right unitor of K-flat complexes are those of complexes, by definition of the

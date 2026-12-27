@@ -68,8 +68,7 @@ noncomputable def rightAdjointCompMonoidal [R.LaxMonoidal] [adj.IsMonoidal] (H :
   have hH {X Y : C} (f : X ⟶ Y) (_ : IsIso (L.map f)) : IsIso (H.map f) := by
     have h : H.map f ≫ H.map (adj.unit.app Y) =
         H.map (adj.unit.app X) ≫ H.map (R.map (L.map f)) := by
-      rw [← H.map_comp, ← H.map_comp]
-      exact congr(H.map $(adj.unit.naturality f))
+      simpa only [H.map_comp] using congr(H.map $(adj.unit_naturality f)).symm
     exact .of_isIso_fac_right h
   have : IsIso (ε (R ⋙ H)) := by
     have := hH (ε R) adj.isIso_map_ε
