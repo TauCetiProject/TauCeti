@@ -68,10 +68,10 @@ theorem exists_prod_linearEquiv_fin [Module.Finite R P] [Module.Projective R P] 
   exact ⟨ker f, _, _, ‹_›, ‹_›, n, ⟨(LinearEquiv.prodComm R P (ker f)).trans e.symm⟩⟩
 
 /-- **The Eilenberg swindle for modules.** A projective module `P` is absorbed by a free module of
-infinite rank: `P × (ℕ × P →₀ R)` is free. Indeed `P × N` is the free module `F` on the elements
-of `P` for some `N`, and shifting one copy of `P` gives
-`P × F^(ℕ) ≃ (P × P^(ℕ)) × N^(ℕ) ≃ P^(ℕ) × N^(ℕ) ≃ F^(ℕ)`. -/
+infinite rank: `P × (ℕ × P →₀ R)` is free. -/
 theorem free_prod_finsupp [Module.Projective R P] : Module.Free R (P × (ℕ × P →₀ R)) := by
+  -- `P × N` is the free module `F` on the elements of `P` for some `N`, and shifting one copy of
+  -- `P` gives `P × F^(ℕ) ≃ (P × P^(ℕ)) × N^(ℕ) ≃ P^(ℕ) × N^(ℕ) ≃ F^(ℕ)`.
   obtain ⟨s, hs⟩ := Module.projective_def'.mp ‹Module.Projective R P›
   let π := Finsupp.linearCombination R (_root_.id : P → P)
   have hπ := exact_subtype_ker_map π

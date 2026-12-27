@@ -93,28 +93,28 @@ private theorem adjoin_symbols_eq_top :
       Set.range fun x ↦ σ 1 (ιLie R A L x)) = ⊤ := by
   set C := Algebra.adjoin R (Set.range (fun a ↦ σ 0 (ιAlg R A L a)) ∪
       Set.range fun x ↦ σ 1 (ιLie R A L x))
-  rw [← Algebra.toSubmodule_eq_top, eq_top_iff,
-    ← laurentCoeffSubalgebra.iSup_range_symbol (one_mem_filtration_one R A L)]
-  refine iSup_le fun p ↦ ?_
-  rintro _ ⟨⟨v, hv⟩, rfl⟩
-  rw [Subalgebra.mem_toSubmodule]
-  rw [← totalSymbol_of_mem]
-  induction hv using filtration_induction with
-  | zero =>
-    rw [laurentCoeffSubalgebra.totalSymbol_zero]
-    exact zero_mem C
-  | add v w hv hw ihv ihw =>
-    rw [laurentCoeffSubalgebra.totalSymbol_add _ hv hw]
-    exact add_mem ihv ihw
-  | mul_prod a l hl =>
-    obtain hl | rfl := hl.lt_or_eq
-    · rw [totalSymbol_eq_zero_of_mem _ (ιAlg_mul_prod_mem_filtration a (by omega))]
+  refine Algebra.eq_top_iff.2 fun u ↦ ?_
+  induction u using laurentCoeffSubalgebra.AssociatedGraded.induction with
+  | add u v hu hv => exact add_mem hu hv
+  | symbol p v =>
+    obtain ⟨v, hv⟩ := v
+    rw [← totalSymbol_of_mem]
+    induction hv using filtration_induction with
+    | zero =>
+      rw [laurentCoeffSubalgebra.totalSymbol_zero]
       exact zero_mem C
-    · rw [← zero_add (l.length : ℤ), ← totalSymbol_mul_totalSymbol _ (ιAlg_mem_filtration_zero a)
-        (prod_mem_filtration le_rfl), totalSymbol_prod]
-      refine mul_mem (Algebra.subset_adjoin (.inl ⟨a, rfl⟩)) (list_prod_mem fun y hy ↦ ?_)
-      obtain ⟨x, -, rfl⟩ := List.mem_map.1 hy
-      exact Algebra.subset_adjoin (.inr ⟨x, rfl⟩)
+    | add v w hv hw ihv ihw =>
+      rw [laurentCoeffSubalgebra.totalSymbol_add _ hv hw]
+      exact add_mem ihv ihw
+    | mul_prod a l hl =>
+      obtain hl | rfl := hl.lt_or_eq
+      · rw [totalSymbol_eq_zero_of_mem _ (ιAlg_mul_prod_mem_filtration a (by omega))]
+        exact zero_mem C
+      · rw [← zero_add (l.length : ℤ), ← totalSymbol_mul_totalSymbol _ (ιAlg_mem_filtration_zero a)
+          (prod_mem_filtration le_rfl), totalSymbol_prod]
+        refine mul_mem (Algebra.subset_adjoin (.inl ⟨a, rfl⟩)) (list_prod_mem fun y hy ↦ ?_)
+        obtain ⟨x, -, rfl⟩ := List.mem_map.1 hy
+        exact Algebra.subset_adjoin (.inr ⟨x, rfl⟩)
 
 private theorem totalSymbol_ιAlg_mul_ιAlg (a b : A) :
     σ 0 (ιAlg R A L a) * σ 0 (ιAlg R A L b) = σ 0 (ιAlg R A L b) * σ 0 (ιAlg R A L a) := by
@@ -198,25 +198,6 @@ theorem symbol_mul_symbol {p q : ℤ} (v : filtration R A L p) (w : filtration R
 theorem symbol_zero_one : symbol R A L 0 ⟨1, SetLike.GradedOne.one_mem⟩ = 1 :=
   laurentCoeffSubalgebra.symbol_zero_one _
 
-/-- Symbols of distinct degrees are independent: if a finite sum of symbols of distinct degrees
-vanishes, then so does each of them. -/
-theorem symbol_eq_zero_of_sum_eq_zero {κ : Type*} {s : Finset κ} {d : κ → ℤ}
-    (hd : Function.Injective d) (v : ∀ k, filtration R A L (d k))
-    (h : ∑ k ∈ s, symbol R A L (d k) (v k) = 0) {k : κ} (hk : k ∈ s) :
-    symbol R A L (d k) (v k) = 0 := by
-  let G := laurentCoeffSubalgebra.gradedPiece (filtration R A L) (one_mem_filtration_one R A L)
-  have hv (j : κ) : AssociatedGraded.equivRees R A L (symbol R A L (d j) (v j)) ∈ G (d j) :=
-    (laurentCoeffSubalgebra.mem_gradedPiece_iff _).2 ⟨v j, rfl⟩
-  -- The component of degree `d k` of the sum is the symbol of `v k`.
-  have h' := congrArg
-    (fun u ↦ (DirectSum.decompose G (AssociatedGraded.equivRees R A L u) (d k)).val) h
-  beta_reduce at h'
-  rw [map_sum, DirectSum.decompose_sum, DFinsupp.finsetSum_apply, AddSubmonoidClass.coe_finsetSum,
-    Finset.sum_eq_single_of_mem k hk
-      fun j _ hj ↦ DirectSum.decompose_of_mem_ne G (hv j) (hd.ne hj),
-    DirectSum.decompose_of_mem_same G (hv k)] at h'
-  exact (AssociatedGraded.equivRees R A L).injective (by simpa using h')
-
 /-- The structure map of the `A`-algebra `gr V(A, L)` sends `a : A` to its symbol of degree `0`. -/
 instance : Algebra A (AssociatedGraded R A L) :=
   RingHom.toAlgebra
@@ -233,9 +214,9 @@ theorem algebraMap_associatedGraded_apply (a : A) :
 
 /-- Two symbols agree if their degrees and their representatives do. -/
 theorem symbol_congr {p q : ℤ} (hpq : p = q) {v : filtration R A L p} {w : filtration R A L q}
-    (hvw : (v : EnvelopingAlgebra R A L) = w) : symbol R A L p v = symbol R A L q w := by
-  subst hpq
-  rw [Subtype.ext hvw]
+    (hvw : (v : EnvelopingAlgebra R A L) = w) : symbol R A L p v = symbol R A L q w :=
+  (AssociatedGraded.equivRees R A L).injective <| by
+    simpa using laurentCoeffSubalgebra.symbol_congr hpq hvw
 
 /-- The scalar multiplication of `A` on symbols is left multiplication by elements of `A` on
 representatives. -/
@@ -257,13 +238,13 @@ theorem AssociatedGraded.induction {motive : AssociatedGraded R A L → Prop}
     (symbol : ∀ p v, motive (symbol R A L p v))
     (add : ∀ u v, motive u → motive v → motive (u + v)) (u : AssociatedGraded R A L) :
     motive u := by
-  have hu : equivRees R A L u ∈ (⊤ : Submodule R _) := trivial
-  rw [← laurentCoeffSubalgebra.iSup_range_symbol (one_mem_filtration_one R A L)] at hu
-  refine Submodule.iSup_induction _ (motive := fun w ↦ motive ((equivRees R A L).symm w)) hu
-    ?_ ?_ fun v w ↦ add _ _
-  · rintro p _ ⟨v, rfl⟩
-    exact symbol p v
-  · simpa using symbol 0 0
+  induction h : equivRees R A L u using laurentCoeffSubalgebra.AssociatedGraded.induction
+    generalizing u with
+  | symbol p v => exact (equivRees R A L).injective h ▸ symbol p v
+  | add v w hv hw =>
+    obtain rfl := (equivRees R A L).eq_symm_apply.2 h
+    rw [map_add]
+    exact add _ _ (hv _ (by simp)) (hw _ (by simp))
 
 /-! ### Functoriality -/
 
@@ -328,14 +309,15 @@ theorem pbwAssociatedGradedMap_ι (x : L) :
 
 /-- The canonical map sends a product of `n` elements of `L` to the symbol of degree `n` of their
 product in the enveloping algebra. -/
-theorem pbwAssociatedGradedMap_prod (l : List L) :
+theorem pbwAssociatedGradedMap_prod_map_ι (l : List L) :
     pbwAssociatedGradedMap R A L (l.map (SymmetricAlgebra.ι A L)).prod =
       symbol R A L l.length ⟨(l.map (ιLie R A L)).prod, prod_mem_filtration le_rfl⟩ := by
-  induction l with
-  | nil => simp
-  | cons x l ih =>
-    rw [List.map_cons, List.prod_cons, map_mul, ih, pbwAssociatedGradedMap_ι, symbol_mul_symbol]
-    exact symbol_congr (by simp [add_comm]) (by simp)
+  refine (AssociatedGraded.equivRees R A L).injective ?_
+  rw [AssociatedGraded.equivRees_symbol, ← totalSymbol_of_mem, totalSymbol_prod, map_list_prod,
+    map_list_prod, List.map_map, List.map_map]
+  refine congrArg List.prod (List.map_congr_left fun x _ ↦ ?_)
+  rw [Function.comp_apply, Function.comp_apply, pbwAssociatedGradedMap_ι,
+    AssociatedGraded.equivRees_symbol, totalSymbol_of_mem]
 
 variable (R A L) in
 /-- The canonical map `Sym_A(L) → gr V(A, L)` is surjective, for every Lie–Rinehart algebra. -/
@@ -343,21 +325,32 @@ theorem pbwAssociatedGradedMap_surjective :
     Function.Surjective (pbwAssociatedGradedMap R A L) := by
   intro u
   rw [← AlgHom.mem_range]
-  induction u using AssociatedGraded.induction with
-  | add u v hu hv => exact add_mem hu hv
-  | symbol p v =>
-    obtain ⟨v, hv⟩ := v
-    induction hv using filtration_induction with
-    | zero => exact (map_zero (symbol R A L p)).symm ▸ zero_mem _
-    | add v w hv hw ihv ihw =>
-      exact (map_add (symbol R A L p) ⟨v, hv⟩ ⟨w, hw⟩).symm ▸ add_mem ihv ihw
-    | mul_prod a l hl =>
-      obtain hl | rfl := hl.lt_or_eq
-      · rw [(symbol_eq_zero_iff _).2 (ιAlg_mul_prod_mem_filtration a (by omega))]
-        exact zero_mem _
-      · exact ⟨a • (l.map (SymmetricAlgebra.ι A L)).prod, by
-          rw [AlgHom.toRingHom_eq_coe, RingHom.coe_coe, map_smul, pbwAssociatedGradedMap_prod,
-            smul_symbol]⟩
+  -- The range contains the generators of the associated graded algebra.
+  have hA (a : A) : (AssociatedGraded.equivRees R A L).symm (totalSymbol (filtration R A L)
+      (one_mem_filtration_one R A L) 0 (ιAlg R A L a)) ∈ (pbwAssociatedGradedMap R A L).range := by
+    rw [totalSymbol_of_mem _ (ιAlg_mem_filtration_zero a), ← AssociatedGraded.equivRees_symbol,
+      RingEquiv.symm_apply_apply, ← algebraMap_associatedGraded_apply]
+    exact algebraMap_mem _ a
+  suffices h : ∀ w ∈ (⊤ : Subalgebra R _),
+      (AssociatedGraded.equivRees R A L).symm w ∈ (pbwAssociatedGradedMap R A L).range by
+    simpa using h (AssociatedGraded.equivRees R A L u) trivial
+  intro w hw
+  rw [← adjoin_symbols_eq_top] at hw
+  induction hw using Algebra.adjoin_induction with
+  | mem w hw =>
+    obtain ⟨a, rfl⟩ | ⟨x, rfl⟩ := hw
+    · exact hA a
+    · refine ⟨SymmetricAlgebra.ι A L x, ?_⟩
+      rw [AlgHom.toRingHom_eq_coe, RingHom.coe_coe, pbwAssociatedGradedMap_ι,
+        RingEquiv.eq_symm_apply, AssociatedGraded.equivRees_symbol]
+      exact (totalSymbol_of_mem _ _).symm
+  | algebraMap r =>
+    have hr := hA (algebraMap R A r)
+    rwa [AlgHom.commutes, Algebra.algebraMap_eq_smul_one, laurentCoeffSubalgebra.totalSymbol_smul _
+      SetLike.GradedOne.one_mem, laurentCoeffSubalgebra.totalSymbol_zero_one,
+      ← Algebra.algebraMap_eq_smul_one] at hr
+  | add v w _ _ hv hw => rw [map_add]; exact add_mem hv hw
+  | mul v w _ _ hv hw => rw [map_mul]; exact mul_mem hv hw
 
 /-- The canonical map `Sym_A(L) → gr V(A, L)` is natural in the Lie–Rinehart algebra. -/
 theorem map_pbwAssociatedGradedMap {A' L' : Type*} [CommRing A'] [Algebra R A'] [LieRing L']

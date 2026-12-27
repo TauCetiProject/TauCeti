@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.LieRinehartAlgebra.EnvelopingAlgebra.AssociatedGraded
-import TauCeti.Algebra.Lie.UniversalEnveloping.PBW.Polynomial.Rep
+import TauCeti.Algebra.LieRinehartAlgebra.PolynomialRep
 import TauCeti.Algebra.LieRinehartAlgebra.SemiDirectSum
 import TauCeti.Algebra.Module.Projective.FreeComplement
 import TauCeti.Data.Finsupp.Multiset
@@ -22,8 +22,10 @@ that the canonical map of `A`-algebras
 
 from the symmetric algebra to the associated graded algebra of the enveloping algebra is an
 isomorphism. For `A = R` with zero anchor, `V(A, L)` is the universal enveloping algebra of a Lie
-algebra (`TauCeti.LieRinehartAlgebra.EnvelopingAlgebra.universalEnvelopingAlgebraEquiv`), and for
-`L = Derivation R A A` the theorem computes the symbols of the elements of `V(A, L)`.
+algebra (`TauCeti.LieRinehartAlgebra.EnvelopingAlgebra.universalEnvelopingAlgebraEquiv`); the
+theorem applies to it through the instance `LieModule.IsTrivial.lieRinehartAlgebra` of
+`TauCeti.Algebra.LieRinehartAlgebra.Trivial`. It applies to `L = Derivation R A A` when that module
+is projective over `A`.
 
 ## The argument
 
@@ -150,10 +152,8 @@ private theorem exists_symbol_eq {n : ℕ} {P : MvPolynomial ι A} (hP : P.IsHom
   set w := (Finsupp.toMultiset σ).sort (· ≤ ·) with hw
   have hσw : Multiset.toFinsupp (w : Multiset ι) = σ := by simp [hw]
   have hlen : ((w.map b).length : ℤ) = n := by
-    have hdeg : σ.degree = n := by
-      rw [Finsupp.degree_eq_weight_one]
-      exact hP (mem_support_iff.1 hσ)
-    simp [hw, Finsupp.card_toMultiset, ← hdeg, Finsupp.degree_apply, Finsupp.sum]
+    rw [List.length_map, hw, Multiset.length_sort, Finsupp.card_toMultiset_eq_degree,
+      not_imp_comm.1 hP.coeff_eq_zero (mem_support_iff.1 hσ)]
   refine ⟨⟨_, ιAlg_mul_prod_mem_filtration (P.coeff σ) hlen.le⟩, ?_, ?_⟩
   · rw [eval_ιAlg_mul, eval_word b (Multiset.pairwise_sort _ _), hσw, smul_monomial, smul_eq_mul,
       mul_one]
@@ -165,7 +165,7 @@ private theorem exists_symbol_eq {n : ℕ} {P : MvPolynomial ι A} (hP : P.IsHom
         SymmetricAlgebra.equivMvPolynomial b ((w.map b).map (SymmetricAlgebra.ι A L)).prod := by
       rw [hword, Module.Basis.equivMvPolynomial_symmetricAlgebra_apply, smul_monomial,
         smul_eq_mul, mul_one]
-    rw [hmon, map_smul, AlgEquiv.symm_apply_apply, map_smul, pbwAssociatedGradedMap_prod,
+    rw [hmon, map_smul, AlgEquiv.symm_apply_apply, map_smul, pbwAssociatedGradedMap_prod_map_ι,
       smul_symbol]
     exact symbol_congr hlen.symm rfl
 
@@ -180,17 +180,25 @@ private theorem pbwAssociatedGradedMap_injective_of_basis :
   have hsum : ∑ n ∈ Finset.range (P.totalDegree + 1), symbol R A L n (v n) = 0 := by
     simp only [hv', ← map_sum, sum_homogeneousComponent]
     simpa [hP] using hs
+  -- Symbols of distinct degrees are independent.
+  have hsymbol (n : ℕ) (hn : n ∈ Finset.range (P.totalDegree + 1)) : symbol R A L n (v n) = 0 := by
+    have hind := (laurentCoeffSubalgebra.iSupIndep_gradedPiece (one_mem_filtration_one R A L)).comp
+      (Nat.cast_injective (R := ℤ))
+    refine (AssociatedGraded.equivRees R A L).injective ?_
+    rw [map_zero]
+    exact (iSupIndep_iff_finsetSum_eq_zero_imp_eq_zero _).1 hind _
+      (fun n ↦ AssociatedGraded.equivRees R A L (symbol R A L n (v n)))
+      (fun n _ ↦ (laurentCoeffSubalgebra.mem_gradedPiece_iff _).2 ⟨v n, by simp⟩)
+      (by rw [← map_sum, hsum, map_zero]) n hn
   have hzero (n : ℕ) (hn : n ∈ Finset.range (P.totalDegree + 1)) :
       homogeneousComponent n P = 0 := by
-    have h := eval_mem b ((symbol_eq_zero_iff _).1
-      (symbol_eq_zero_of_sum_eq_zero Nat.cast_injective v hsum hn))
+    have h := eval_mem b ((symbol_eq_zero_iff _).1 (hsymbol n hn))
     rw [hv, mem_totalDegreeLE] at h
     refine MvPolynomial.ext _ _ fun σ ↦ ?_
     by_contra hσ
     have h1 := h σ (mem_support_iff.2 hσ)
-    have h2 : σ.degree = n := by
-      rw [Finsupp.degree_eq_weight_one]
-      exact homogeneousComponent_isHomogeneous n P hσ
+    have h2 : σ.degree = n :=
+      not_imp_comm.1 (homogeneousComponent_isHomogeneous n P).coeff_eq_zero hσ
     omega
   have : P = 0 := by rw [← sum_homogeneousComponent P, Finset.sum_eq_zero hzero]
   simpa [hP] using this
@@ -218,16 +226,12 @@ theorem pbwAssociatedGradedMap_injective : Function.Injective (pbwAssociatedGrad
   have hretract : Function.LeftInverse
       (SymmetricAlgebra.mapₛₗ (LinearMap.snd A _ L ∘ₗ ρ.semiDirectSumEquivProd.toLinearMap))
       (SymmetricAlgebra.mapₛₗ ρ.inr.toLinearMap') := fun s ↦ by
-    induction s using SymmetricAlgebra.induction with
-    | algebraMap a =>
-      rw [SymmetricAlgebra.mapₛₗ_algebraMap, SymmetricAlgebra.mapₛₗ_algebraMap]
+    have hinr (x : L) : (ρ.semiDirectSumEquivProd (ρ.inr.toLinearMap' x)).2 = x := by
+      rw [LieRinehartAlgebra.Hom.toLinearMap'_apply]
       simp
-    | ι x =>
-      rw [SymmetricAlgebra.mapₛₗ_ι, SymmetricAlgebra.mapₛₗ_ι,
-        LieRinehartAlgebra.Hom.toLinearMap'_apply]
-      simp
-    | mul s t hs ht => rw [map_mul, map_mul, hs, ht]
-    | add s t hs ht => rw [map_add, map_add, hs, ht]
+    rw [← RingHom.comp_apply, SymmetricAlgebra.mapₛₗ_comp_mapₛₗ _ _ (LinearMap.id (R := A))
+      (fun _ ↦ rfl) hinr, SymmetricAlgebra.mapₛₗ_eq_id (fun _ ↦ rfl) LinearMap.id_apply,
+      RingHom.id_apply]
   have hnat : AssociatedGraded.map ρ.inr ∘ pbwAssociatedGradedMap R A L =
       pbwAssociatedGradedMap R A ρ.SemiDirectSum ∘ SymmetricAlgebra.mapₛₗ ρ.inr.toLinearMap' :=
     funext (map_pbwAssociatedGradedMap ρ.inr)

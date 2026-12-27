@@ -13,8 +13,7 @@ public import Mathlib.Algebra.GradedMonoid
 
 The enveloping algebra `V(A, L)` of a Lie–Rinehart algebra `(A, L)` over `R` is filtered by the
 number of factors from `L`: the step of index `p` is spanned by the products `a x₁ ⋯ xₙ` with
-`a : A`, `xᵢ : L` and `n ≤ p`. For `L = Derivation R A A` this is the filtration by the order of a
-differential operator, read on the enveloping algebra.
+`a : A`, `xᵢ : L` and `n ≤ p`.
 
 The filtration is indexed by `ℤ`, as the associated graded algebra
 `TauCeti.laurentCoeffSubalgebra.AssociatedGraded` requires; its steps of negative index vanish and
