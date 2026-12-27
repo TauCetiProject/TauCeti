@@ -85,6 +85,7 @@ theorem snd_realWaveData (z : HomogeneousH1 E) :
   simp [realWaveData]
 
 /-- Encoding the recovered real pair returns the original profile. -/
+@[simp↓]
 theorem fst_realWaveData_add_I_smul_invSqrtNegLaplacian_snd (z : HomogeneousH1 E) :
     (realWaveData E z).fst + I • invSqrtNegLaplacian (realWaveData E z).snd = z := by
   rw [fst_realWaveData, snd_realWaveData, LinearIsometryEquiv.apply_symm_apply]
