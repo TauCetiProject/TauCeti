@@ -121,6 +121,26 @@ theorem ker_toQuotient (I : Ideal R) {K : Ideal R} (hK : ∃ n : ℕ, I ^ n ≤ 
     exact sup_eq_left.mpr (Ideal.map_mono hn)
   simpa only [toQuotient_eq I _ hn, ← RingHom.comap_ker, Ideal.Quotient.factor_ker] using hpullback
 
+/-- For finitely generated `I` and an ideal `K` containing a power of `I`, an element of the
+`I`-adic completion reduces to the class of `a` modulo `K` precisely when their difference
+lies in the extension of `K`. -/
+theorem toQuotient_eq_mk_iff (I : Ideal R) {K : Ideal R} (hK : ∃ n : ℕ, I ^ n ≤ K)
+    (hfg : I.FG) (x : AdicCompletion I R) (a : R) :
+    toQuotient I hK x = Ideal.Quotient.mk K a ↔
+      x - of I R a ∈ K.map (algebraMap R (AdicCompletion I R)) := by
+  rw [← ker_toQuotient I hK hfg, RingHom.sub_mem_ker_iff, toQuotient_of]
+
+/-- The order-`n` residue of a completed element agrees with that of `a` precisely when
+their difference is divisible by the nth power of the completed parameter. -/
+theorem toQuotient_span_singleton_eq_mk_iff (t : R) (n : ℕ)
+    (x : AdicCompletion (Ideal.span {t}) R) (a : R) :
+    toQuotient (Ideal.span {t}) (K := Ideal.span {t ^ n})
+        ⟨n, by rw [Ideal.span_singleton_pow]⟩ x = Ideal.Quotient.mk _ a ↔
+      of (Ideal.span {t}) R t ^ n ∣ x - of (Ideal.span {t}) R a := by
+  rw [toQuotient_eq_mk_iff _ _ (Submodule.fg_span_singleton _), Ideal.map_span,
+    Set.image_singleton, Ideal.mem_span_singleton, map_pow, algebraMap_apply,
+    Algebra.algebraMap_self_apply]
+
 /-- The projection `R̂ → R ⧸ K` sends the image of `r ∈ R` to the class of `r`. -/
 @[simp]
 theorem toQuotient_algebraMap {K : Ideal R} (hK : ∃ n : ℕ, I ^ n ≤ K) (r : R) :

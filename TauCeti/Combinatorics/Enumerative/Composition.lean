@@ -148,6 +148,11 @@ namespace Composition
 
 variable {n : ℕ}
 
+/-- The only composition of `0` is the empty one. -/
+instance instUniqueZero : Unique (Composition 0) where
+  default := ones 0
+  uniq c := Composition.ext (by rw [c.blocks_eq_nil.mpr rfl, (ones 0).blocks_eq_nil.mpr rfl])
+
 /-- A block `k` of a composition of `n` and the number of blocks satisfy `k + c.length ≤ n + 1`,
 since each of the other blocks is at least `1`. In particular a composition with at least two
 blocks has all its blocks smaller than `n`. -/
@@ -726,6 +731,23 @@ theorem nearAppend_append_single_blocks (α : Composition m) (β : Composition n
   ext x
   simp only [Finset.mem_erase, Finset.mem_union, Finset.mem_image (f := (_ + ·)),
     Finset.mem_insert, Finset.mem_singleton]
+  grind
+
+/-- For `m ≠ 0`, the boundaries of `α.append (single b hb)` other than `0` and `m + b` are `m` and
+the boundaries of `α` other than `0` and `m`. -/
+theorem erase_boundaries_append_single (α : Composition m) {b : ℕ} (hb : 0 < b) (hm : m ≠ 0) :
+    (((α.append (single b hb)).boundaries.map Fin.valEmbedding).erase 0).erase (m + b) =
+      insert m (((α.boundaries.map Fin.valEmbedding).erase 0).erase m) := by
+  have hα : ∀ x ∈ α.boundaries.image Fin.val, x ≤ m := fun x hx => by
+    obtain ⟨i, -, rfl⟩ := Finset.mem_image.1 hx
+    exact Nat.lt_succ_iff.1 i.isLt
+  have hm' : m ∈ α.boundaries.image Fin.val :=
+    Finset.mem_image.2 ⟨Fin.last m, α.last_mem_boundaries, rfl⟩
+  simp only [Finset.map_eq_image, Fin.valEmbedding_apply, image_val_boundaries_append,
+    boundaries_single, Finset.image_insert, Finset.image_singleton, Fin.val_zero, Fin.val_last,
+    Nat.add_zero]
+  ext x
+  simp only [Finset.mem_erase, Finset.mem_union, Finset.mem_insert, Finset.mem_singleton]
   grind
 
 /-! ### Coarsenings of concatenations

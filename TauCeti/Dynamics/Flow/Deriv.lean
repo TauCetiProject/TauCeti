@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.Calculus.Deriv.Basic
 public import Mathlib.Dynamics.Flow
+import Mathlib.Analysis.Calculus.Deriv.Comp
 import Mathlib.Analysis.Calculus.Deriv.Shift
 
 /-!
@@ -22,6 +23,7 @@ trajectory of `x` shifted in time by `t`.
 ## Main results
 
 * `Flow.hasDerivAt_apply_flow_iff`: derivatives along a trajectory at any time.
+* `HasDerivAt.flow_reverse`: derivatives along a trajectory of the reversed flow.
 -/
 
 public section
@@ -43,5 +45,13 @@ theorem hasDerivAt_apply_flow_iff {F : Type*} [NormedAddCommGroup F] [NormedSpac
   refine (HasDerivAt.comp_sub_const t t (by rwa [sub_self])).congr_of_eventuallyEq
     (Filter.Eventually.of_forall fun s ↦ ?_)
   simp only [sub_add_cancel]
+
+/-- **Derivatives along a reversed trajectory.** If `s ↦ g (ϕ s x)` has derivative `g'` at time
+`-t`, then `s ↦ g (ϕ.reverse s x)` has derivative `-g'` at time `t`. -/
+theorem _root_.HasDerivAt.flow_reverse {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
+    {g : α → F} {g' : F} {t : ℝ} (h : HasDerivAt (fun s ↦ g (ϕ s x)) g' (-t)) :
+    HasDerivAt (fun s ↦ g (ϕ.reverse s x)) (-g') t := by
+  simpa only [Function.comp_def, ϕ.reverse_apply, neg_one_smul] using
+    HasDerivAt.scomp t h (hasDerivAt_neg t)
 
 end Flow

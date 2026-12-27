@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Topology.ContinuousMap.Compact
 public import TauCeti.Topology.VectorBundle.Riemannian.Hermitian
-public import TauCeti.Topology.VectorBundle.Section
+public import TauCeti.Topology.VectorBundle.Section.Basic
 import Mathlib.Topology.VectorBundle.FiniteDimensional
 import TauCeti.Topology.FiberBundle.Trivial
 import TauCeti.Topology.VectorBundle.Riemannian.Hermitian.Convergence
@@ -51,6 +51,8 @@ each orbit is continuous since the base is compact.
   sup norm over a compact base.
 * `TauCeti.ContinuousSection.toSubmodule`: the identification with
   `TauCeti.VectorBundle.continuousSectionsSubmodule`.
+* The `C(B, 𝕜)`-module structure on `TauCeti.ContinuousSection 𝕜 F E`, by pointwise
+  multiplication (`TauCeti.ContinuousSection.continuousMap_smul_apply`).
 * `TauCeti.ContinuousSection.evalCLM`: evaluation at a point, a continuous linear map of norm at
   most `1` for the sup norm.
 * `TauCeti.ContinuousSection.compBundleMap`: transport along a bundle map, functorial by
@@ -193,6 +195,33 @@ theorem sub_apply (s t : ContinuousSection 𝕜 F E) (x : B) : (s - t) x = s x -
 
 theorem smul_apply (c : 𝕜) (s : ContinuousSection 𝕜 F E) (x : B) : (c • s) x = c • s x :=
   (rfl)
+
+/-! ### The module over the continuous functions -/
+
+/-- A continuous scalar function acts on a continuous section by pointwise multiplication. -/
+instance : SMul C(B, 𝕜) (ContinuousSection 𝕜 F E) where
+  smul f s := mk 𝕜 (fun x ↦ f x • s x) <| continuous_iff_continuousAt.2 fun _ ↦
+    f.continuous.continuousAt.smul_section s.continuous.continuousAt
+
+/-- The action of a continuous scalar function on a continuous section is pointwise. -/
+@[simp]
+theorem continuousMap_smul_apply (f : C(B, 𝕜)) (s : ContinuousSection 𝕜 F E) (x : B) :
+    (f • s) x = f x • s x :=
+  (rfl)
+
+/-- The continuous sections of a vector bundle over `B` form a module over the ring `C(B, 𝕜)` of
+continuous scalar functions, by pointwise multiplication. -/
+instance : Module C(B, 𝕜) (ContinuousSection 𝕜 F E) where
+  one_smul s := ext fun x ↦ by simp
+  mul_smul f g s := ext fun x ↦ by simp [mul_smul]
+  smul_zero f := ext fun x ↦ by simp
+  smul_add f s t := ext fun x ↦ by simp
+  add_smul f g s := ext fun x ↦ by simp [add_smul]
+  zero_smul s := ext fun x ↦ by simp
+
+/-- The action of the scalars is the action of the constant functions. -/
+instance : IsScalarTower 𝕜 C(B, 𝕜) (ContinuousSection 𝕜 F E) where
+  smul_assoc c f s := ext fun x ↦ by simp [mul_smul]
 
 /-! ### The sup norm -/
 

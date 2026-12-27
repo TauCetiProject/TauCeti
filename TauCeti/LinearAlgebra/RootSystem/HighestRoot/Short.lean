@@ -49,6 +49,10 @@ condition that `0` lie in that alcove reads `ℓ ≥ m h^∨` or `ℓ ≥ h`, wi
 * `RootPairing.Base.isPos_highestShortRoot`: `θ_s` is a positive root.
 * `RootPairing.Base.coroot'_le_coroot'_highestShortRoot`: `θ_s^∨` is the largest coroot at a
   weight where the simple coroots are nonnegative.
+* `RootPairing.Base.exists_natCast_eq_coroot'_root_highestRoot` and
+  `RootPairing.Base.exists_natCast_eq_coroot'_root_highestShortRoot`: `θ` and `θ_s` are dominant
+  integral weights.
+* `RootPairing.Base.pairingIn_highestShortRoot_highestRoot`: `⟨θ_s, θ^∨⟩ = 1` if `θ_s ≠ θ`.
 * `RootPairing.Base.lacingNumber_eq_one_of_support_eq_singleton`: in rank one, `θ = θ_s = α` and
   `m = 1`.
 * `RootPairing.opposition_highestShortRoot`: the opposition involution `-w₀` fixes `θ_s`.
@@ -115,6 +119,25 @@ theorem isPos_highestShortRoot : b.IsPos b.highestShortRoot := by
   have := P.flip_isReduced
   exact (b.isPos_flip_iff P b.highestShortRoot).mp b.flip.isPos_highestRoot
 
+omit [P.IsReduced] in
+/-- **The highest root is a dominant integral weight**: every simple coroot takes a natural number
+as value at it. -/
+theorem exists_natCast_eq_coroot'_root_highestRoot {i : ι} (hi : i ∈ b.support) :
+    ∃ n : ℕ, P.coroot' i (P.root b.highestRoot) = n := by
+  obtain ⟨n, hn⟩ := Int.eq_ofNat_of_zero_le (b.pairingIn_highestRoot_nonneg hi)
+  exact ⟨n, by rw [root_coroot'_eq_pairing, ← P.algebraMap_pairingIn ℤ, hn]; simp⟩
+
+/-- **The highest short root is a dominant integral weight**: every simple coroot takes a natural
+number as value at it. -/
+theorem exists_natCast_eq_coroot'_root_highestShortRoot {i : ι} (hi : i ∈ b.support) :
+    ∃ n : ℕ, P.coroot' i (P.root b.highestShortRoot) = n := by
+  have := P.flip_isReduced
+  have h : 0 ≤ P.pairingIn ℤ b.highestShortRoot i := by
+    simpa [highestShortRoot_def] using
+      b.flip.pairingIn_highestRoot_right_nonneg (j := i) (by simpa using b.isPos_of_mem_support hi)
+  obtain ⟨n, hn⟩ := Int.eq_ofNat_of_zero_le h
+  exact ⟨n, by rw [root_coroot'_eq_pairing, ← P.algebraMap_pairingIn ℤ, hn]; simp⟩
+
 section RankOne
 
 /-! ### Semisimple rank one
@@ -154,6 +177,27 @@ theorem one_le_lacingNumber [Fintype ι] : 1 ≤ b.lacingNumber := by
 /-- **The lacing number is positive.** -/
 theorem lacingNumber_pos [Fintype ι] : 0 < b.lacingNumber :=
   zero_lt_one.trans_le b.one_le_lacingNumber
+
+/-- **The coroot of the highest root is `1` at the highest short root**, if these two roots are
+different, that is, if there are two root lengths. -/
+theorem pairingIn_highestShortRoot_highestRoot (h : b.highestShortRoot ≠ b.highestRoot) :
+    P.pairingIn ℤ b.highestShortRoot b.highestRoot = 1 := by
+  refine (b.pairingIn_highestRoot_right_eq_zero_or_eq_one b.isPos_highestShortRoot
+    h).resolve_left fun h0 ↦ ?_
+  -- `θ_s^∨ - θ^∨` is a natural combination of simple coroots, so `⟨θ, θ_s^∨⟩ ≥ ⟨θ, θ^∨⟩ = 2`
+  have := P.flip_isReduced
+  obtain ⟨c, hc⟩ := (mem_posRootCone P.flip b.flip).mp
+    (b.flip.root_highestRoot_sub_mem_posRootCone b.highestRoot)
+  have h1 : P.pairingIn ℤ b.highestRoot b.highestShortRoot - 2 =
+      ∑ k ∈ b.support, c k * P.pairingIn ℤ b.highestRoot k := by
+    apply (algebraMap ℤ R).injective_int
+    have h2 := congrArg (P.toLinearMap (P.root b.highestRoot)) hc
+    simpa [← highestShortRoot_def, map_sum, ← P.algebraMap_pairingIn ℤ] using h2
+  have h3 := Finset.sum_nonneg fun k hk ↦
+    mul_nonneg (Int.natCast_nonneg (c k)) (b.pairingIn_highestRoot_nonneg hk)
+  have : Module.IsReflexive R M := .of_isPerfPair P.toLinearMap
+  rw [← h1, P.pairingIn_eq_zero_iff.mp h0] at h3
+  exact absurd h3 (by decide)
 
 section Order
 

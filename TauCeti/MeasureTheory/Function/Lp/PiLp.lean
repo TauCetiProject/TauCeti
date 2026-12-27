@@ -13,10 +13,10 @@ import Mathlib.Analysis.Normed.Lp.LpEquiv
 import TauCeti.Analysis.Normed.Lp.PiLp.ExponentComparison
 import TauCeti.MeasureTheory.Function.Lp.Iterated
 import TauCeti.MeasureTheory.Function.Lp.Norm
-import TauCeti.MeasureTheory.Function.Lp.Restriction
 import TauCeti.MeasureTheory.Function.StronglyMeasurable.Pi
 import TauCeti.MeasureTheory.Function.LpSeminorm.Lintegral
 import TauCeti.MeasureTheory.Function.LpSeminorm.Count
+import TauCeti.MeasureTheory.Integral.Bochner.Holder
 import TauCeti.MeasureTheory.Measure.Prod
 
 /-!
@@ -69,8 +69,8 @@ same hypotheses the slices identify `Lᵖ(μ ⊗ count)` linear-isometrically wi
 unitary `L²(Ω × ι) ≅ L²(Ω)^ι`.
 
 In the other direction, `TauCeti.norm_toLp_smul_setIntegral_le` bounds the `ℓᵖ` norm of the
-rescaled set integrals `(c i ∫_{A i} f)ᵢ` over pairwise disjoint cells `A i` by `‖f‖_p`, when
-`μ(A i) ^ (1 - 1 / p) ‖c i‖ ≤ 1`.
+rescaled set integrals `(c i ∫_{A i} f)ᵢ` over almost everywhere disjoint cells `A i` by `‖f‖_p`,
+when `μ(A i) ^ (1 - 1 / p) ‖c i‖ ≤ 1`.
 -/
 
 public noncomputable section
@@ -461,20 +461,20 @@ open _root_.MeasureTheory
 
 variable {α F : Type*} [MeasurableSpace α] [NormedAddCommGroup F] {μ : Measure α} {p : ℝ≥0∞}
 
-/-- On pairwise disjoint measurable sets `A i` of finite measure, the set integrals `∫_{A i} f`,
-rescaled by scalars with `μ(A i) ^ (1 - 1 / p) ‖c i‖ ≤ 1`, form a family whose `ℓᵖ` norm is at
-most `‖f‖_p`, for `1 ≤ p ≤ ∞`. For `c i = μ(A i) ^ (1 / p - 1)` the coordinate on a cell of
-positive measure is the weighted average `μ(A i) ^ (1 / p) ⨍_{A i} f`; on a null cell the set
-integral, and hence the coordinate, is zero. -/
-theorem norm_toLp_smul_setIntegral_le [NormedSpace ℝ F] {𝕜 : Type*} [NormedField 𝕜]
-    [NormedSpace 𝕜 F] [Fact (1 ≤ p)] {ι : Type*} [Fintype ι] {A : ι → Set α}
-    (hA : ∀ i, MeasurableSet (A i)) (hμA : ∀ i, μ (A i) ≠ ∞)
-    (hd : Pairwise (Function.onFun Disjoint A)) {c : ι → 𝕜}
+/-- On null-measurable sets `A i` of finite measure that are pairwise disjoint up to null sets, the
+set integrals `∫_{A i} f`, rescaled by scalars with `μ(A i) ^ (1 - 1 / p) ‖c i‖ ≤ 1`, form a family
+whose `ℓᵖ` norm is at most `‖f‖_p`, for `1 ≤ p ≤ ∞`. For `c i = μ(A i) ^ (1 / p - 1)` the
+coordinate on a cell of positive measure is the weighted average `μ(A i) ^ (1 / p) ⨍_{A i} f`; on a
+null cell the set integral, and hence the coordinate, is zero. -/
+theorem norm_toLp_smul_setIntegral_le [NormedSpace ℝ F] {𝕜 : Type*} [SeminormedRing 𝕜]
+    [Module 𝕜 F] [IsBoundedSMul 𝕜 F] [Fact (1 ≤ p)] {ι : Type*} [Fintype ι] {A : ι → Set α}
+    (hA : ∀ i, NullMeasurableSet (A i) μ) (hμA : ∀ i, μ (A i) ≠ ∞)
+    (hd : Pairwise (Function.onFun (AEDisjoint μ) A)) {c : ι → 𝕜}
     (hc : ∀ i, μ.real (A i) ^ (1 - p.toReal⁻¹) * ‖c i‖ ≤ 1) (f : Lp F p μ) :
     ‖WithLp.toLp p fun i => c i • ∫ a in A i, f a ∂μ‖ ≤ ‖f‖ := by
   have hf := Lp.aestronglyMeasurable f
   have hle (i : ι) : ‖c i • ∫ a in A i, f a ∂μ‖ₑ ≤ eLpNorm f p (μ.restrict (A i)) :=
-    eNorm_smul_setIntegral_le Fact.out (hμA i) (hc i) hf.restrict
+    eNorm_smul_setIntegral_le Fact.out (hμA i) (hc i) f
   rcases eq_or_ne p ∞ with rfl | hp
   · rw [PiLp.norm_eq_ciSup]
     refine Real.iSup_le (fun i => ?_) (norm_nonneg f)
@@ -488,7 +488,7 @@ theorem norm_toLp_smul_setIntegral_le [NormedSpace ℝ F] {𝕜 : Type*} [Normed
         ≤ ∑ i, eLpNorm f p (μ.restrict (A i)) ^ p.toReal :=
           Finset.sum_le_sum fun i _ => ENNReal.rpow_le_rpow (hle i) hp'.le
       _ = ∫⁻ a in ⋃ i, A i, ‖f a‖ₑ ^ p.toReal ∂μ := by
-          rw [lintegral_iUnion hA hd, tsum_fintype]
+          rw [lintegral_iUnion₀ hA hd, tsum_fintype]
           exact Finset.sum_congr rfl fun i _ =>
             (lintegral_rpow_enorm_eq_eLpNorm_rpow hp₀ hp hf.restrict).symm
       _ ≤ ∫⁻ a, ‖f a‖ₑ ^ p.toReal ∂μ := setLIntegral_le_lintegral _ _
