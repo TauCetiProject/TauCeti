@@ -82,27 +82,23 @@ instance henselianLocalRing_eventuallyOne [∀ i, CommRing (B i)] [∀ i, Hensel
   let L := Localization (Submonoid.eventuallyOne (U : Filter ι) B)
   let I : Ideal (∀ i, B i) := Ideal.pi fun i ↦ IsLocalRing.maximalIdeal (B i)
   have surj := IsLocalization.eventuallyOne_algebraMap_surjective (U : Filter ι) B L
+  have hens := (algebraMap (∀ i, B i) L).henselianRing_of_surjective surj I
   have hI : I.map (algebraMap (∀ i, B i) L) = IsLocalRing.maximalIdeal L := by
-    refine le_antisymm (Ideal.map_le_iff_le_comap.mpr fun a ha ↦ ?_) fun x hx ↦ ?_
-    · rw [Ideal.mem_comap, IsLocalRing.mem_maximalIdeal, mem_nonunits_iff,
-        IsLocalization.eventuallyOne_isUnit_algebraMap_iff (l := (U : Filter ι))]
-      intro h
-      obtain ⟨i, hi⟩ := h.exists
-      exact (IsLocalRing.mem_maximalIdeal _).mp (ha i) hi
-    · obtain ⟨a, rfl⟩ := surj x
-      rw [IsLocalRing.mem_maximalIdeal, mem_nonunits_iff,
-        IsLocalization.eventuallyOne_isUnit_algebraMap_iff (l := (U : Filter ι)),
-        ← Ultrafilter.eventually_not] at hx
-      -- Replace the coordinates of `a` that are units by zero; this does not change the image.
-      let b : ∀ i, B i := fun i ↦ if IsUnit (a i) then 0 else a i
-      have hb : b ∈ I := fun i ↦ by
-        by_cases hi : IsUnit (a i) <;> simp [b, hi]
-      have hab : algebraMap (∀ i, B i) L a = algebraMap (∀ i, B i) L b :=
-        (IsLocalization.eventuallyOne_algebraMap_eq_iff (l := (U : Filter ι))).mpr
-          (hx.mono fun i hi ↦ by simp [b, hi])
-      exact hab ▸ Ideal.mem_map_of_mem _ hb
-  have : HenselianRing L (IsLocalRing.maximalIdeal L) :=
-    hI ▸ (algebraMap (∀ i, B i) L).henselianRing_of_surjective surj I
+    refine le_antisymm (hens.jac.trans (IsLocalRing.ringJacobson_eq_maximalIdeal L).le)
+      fun x hx ↦ ?_
+    obtain ⟨a, rfl⟩ := surj x
+    rw [IsLocalRing.mem_maximalIdeal, mem_nonunits_iff,
+      IsLocalization.eventuallyOne_isUnit_algebraMap_iff (l := (U : Filter ι)),
+      ← Ultrafilter.eventually_not] at hx
+    -- Replace the coordinates of `a` that are units by zero; this does not change the image.
+    let b : ∀ i, B i := fun i ↦ if IsUnit (a i) then 0 else a i
+    have hb : b ∈ I := fun i ↦ by
+      by_cases hi : IsUnit (a i) <;> simp [b, hi]
+    have hab : algebraMap (∀ i, B i) L a = algebraMap (∀ i, B i) L b :=
+      (IsLocalization.eventuallyOne_algebraMap_eq_iff (l := (U : Filter ι))).mpr
+        (hx.mono fun i hi ↦ by simp [b, hi])
+    exact hab ▸ Ideal.mem_map_of_mem _ hb
+  have : HenselianRing L (IsLocalRing.maximalIdeal L) := hI ▸ hens
   exact TauCeti.HenselianRing.henselianLocalRing L
 
 /-- Total divisibility passes to ultraproducts even in the presence of zero divisors. -/
