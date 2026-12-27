@@ -134,7 +134,7 @@ theorem gaugeCoeff_X_pow_smul
     omega
   · rw [hsum, HahnSeries.coeff_mul_add_of_forall_le
       (fun n hn ↦ by simpa using HahnSeries.nsmul_le_of_mem_support_pow hj m n hn)
-      (fun n hn ↦ not_lt.mp fun h ↦ hn (hF' n h)), hjCoeff, one_mul]
+      hFsupp, hjCoeff, one_mul]
 
 section Generation
 
