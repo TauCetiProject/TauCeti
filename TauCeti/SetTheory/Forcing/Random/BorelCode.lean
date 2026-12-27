@@ -57,6 +57,9 @@ noncomputable def toZFSet : BorelCode ℕ → ZFSet.{u}
 noncomputable def sequenceCode (f : ℕ → BorelCode ℕ) : ZFSet.{u} :=
   range fun n : ℕ ↦ pair (n : Ordinal).toZFSet (f n).toZFSet
 
+theorem sequenceCode_def (f : ℕ → BorelCode ℕ) :
+    sequenceCode f = range fun n : ℕ ↦ pair (n : Ordinal).toZFSet (f n).toZFSet.{u} := (rfl)
+
 @[simp]
 theorem toZFSet_basic (n : ℕ) :
     (basic n).toZFSet = pair (n : Ordinal).toZFSet (∅ : ZFSet.{u}) := by
@@ -78,6 +81,7 @@ theorem toZFSet_iUnion (f : ℕ → BorelCode ℕ) :
 
 variable {f : ℕ → BorelCode ℕ} {s z M : ZFSet.{u}}
 
+@[simp low]
 theorem mem_sequenceCode :
     z ∈ sequenceCode f ↔ ∃ n : ℕ, pair (n : Ordinal).toZFSet (f n).toZFSet = z := by
   rw [sequenceCode, mem_range]
@@ -500,6 +504,10 @@ on which it is true. This can grow when `M` grows. -/
 noncomputable def evalIn (c : BorelCode ℕ) (M : ZFSet.{u}) : ZFSet.{u} :=
   (M ∩ powerset omega).sep (fun x ↦ x ∈ c.eval
     (fun n : ℕ ↦ {r : ZFSet.{u} | (n : Ordinal).toZFSet ∈ r}))
+
+theorem evalIn_def (c : BorelCode ℕ) (M : ZFSet.{u}) :
+    c.evalIn M = (M ∩ powerset omega).sep (fun x ↦ x ∈ c.eval
+      (fun n : ℕ ↦ {r : ZFSet.{u} | (n : Ordinal).toZFSet ∈ r})) := (rfl)
 
 @[simp]
 theorem mem_evalIn :
