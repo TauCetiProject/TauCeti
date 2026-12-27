@@ -143,6 +143,7 @@ theorem tensorAdjunction_unit_eq (af : f ⊣ f') (ag : g ⊣ g') :
   dsimp only [Adjunction.comp, Adjunction.compUnit]
   rw [StrictPseudofunctor.mapAdjunction_unit', StrictPseudofunctor.mapAdjunction_unit']
   apply eq_of_heq
+  dsimp only [tensorLeft, tensorRight]
   dsimp only [bicategoricalComp, BicategoricalCoherence.iso, BicategoricalCoherence.refl,
     BicategoricalCoherence.whiskerLeft, BicategoricalCoherence.whiskerRight,
     BicategoricalCoherence.tensorRight, BicategoricalCoherence.tensorRight',
@@ -174,6 +175,7 @@ theorem tensorAdjunction_counit_eq (af : f ⊣ f') (ag : g ⊣ g') :
   dsimp only [Adjunction.comp, Adjunction.compCounit]
   rw [StrictPseudofunctor.mapAdjunction_counit', StrictPseudofunctor.mapAdjunction_counit']
   apply eq_of_heq
+  dsimp only [tensorLeft, tensorRight]
   dsimp only [bicategoricalComp, BicategoricalCoherence.iso, BicategoricalCoherence.refl,
     BicategoricalCoherence.whiskerLeft, BicategoricalCoherence.whiskerRight,
     BicategoricalCoherence.tensorRight, BicategoricalCoherence.tensorRight',
