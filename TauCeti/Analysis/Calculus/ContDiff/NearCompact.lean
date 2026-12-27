@@ -6,51 +6,45 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Calculus.ContDiff.Defs
-import Mathlib.Analysis.Calculus.ContDiff.Basic
-import Mathlib.Topology.UniformSpace.HeineCantor
+import Mathlib.Analysis.Calculus.ContDiff.Comp
+import TauCeti.Analysis.Calculus.FDeriv.Remainder
+import TauCeti.Topology.UniformSpace.HeineCantor
 
 /-!
-# Uniform estimates near a compact set
+# Uniform estimates for a `C¹` map near a compact set
 
-A function that is continuous at the points of a compact set `K` moves points close to `K` by a
-uniformly small amount (`IsCompact.eventually_forall_dist_lt`): the second point need not lie in
-`K`. For a `C¹` map on an open neighbourhood of `K` this applies to the map and to its derivative
-(`ContDiffOn.eventually_forall_norm_fderiv_sub_lt`).
+The values and the derivatives of a `C¹` map on an open neighbourhood of a compact set `K` change by
+a uniformly small amount between a point of `K` and the points close to it, which need not lie in
+`K` (`ContDiffOn.eventually_forall_norm_fderiv_sub_lt`). This is the case of a single map in the
+estimates for compact families `IsCompact.exists_pos_forall_dist_lt` and
+`IsCompact.exists_pos_forall_norm_fderiv_sub_le`.
 -/
 
 public section
 
 open Filter Metric Set
-open scoped Topology ContDiff
-
-/-- Let `f` be continuous at the points of a compact set `K`. For every `ε > 0` and all small
-`ρ > 0`, a point `y` at distance less than `ρ` from a point `x` of `K` satisfies
-`dist (f y) (f x) < ε`. -/
-theorem IsCompact.eventually_forall_dist_lt {X Y : Type*} [PseudoMetricSpace X]
-    [PseudoMetricSpace Y] {K : Set X} (hK : IsCompact K) {f : X → Y}
-    (hf : ∀ x ∈ K, ContinuousAt f x) {ε : ℝ} (hε : 0 < ε) :
-    ∀ᶠ ρ in 𝓝[>] (0 : ℝ), ∀ x ∈ K, ∀ y ∈ ball x ρ, dist (f y) (f x) < ε := by
-  obtain ⟨δ, hδ, h⟩ := Metric.mem_uniformity_dist.1
-    (hK.uniformContinuousAt_of_continuousAt f hf (Metric.dist_mem_uniformity hε))
-  filter_upwards [Ioo_mem_nhdsGT hδ] with ρ hρ x hx y hy
-  rw [dist_comm]
-  exact h ((mem_ball'.1 hy).trans hρ.2) hx
+open scoped Topology
 
 /-- Let `f` be `C¹` on an open set `O` which contains the compact set `K`. For every `ε > 0` and all
 small `ρ > 0`, a point `y` at distance less than `ρ` from a point `x` of `K` lies in `O`, and the
 values and the derivatives of `f` at `x` and `y` differ by less than `ε`. -/
-theorem ContDiffOn.eventually_forall_norm_fderiv_sub_lt {𝕜 E F : Type*} [NontriviallyNormedField 𝕜]
-    [NormedAddCommGroup E] [NormedSpace 𝕜 E] [NormedAddCommGroup F] [NormedSpace 𝕜 F] {f : E → F}
-    {K O : Set E} (hf : ContDiffOn 𝕜 1 f O) (hK : IsCompact K) (hO : IsOpen O) (hKO : K ⊆ O)
-    {ε : ℝ} (hε : 0 < ε) :
-    ∀ᶠ ρ in 𝓝[>] (0 : ℝ), ∀ x ∈ K, ∀ y ∈ ball x ρ,
-      y ∈ O ∧ ‖f y - f x‖ < ε ∧ ‖fderiv 𝕜 f y - fderiv 𝕜 f x‖ < ε := by
-  obtain ⟨δ, hδ, hδO⟩ := hK.exists_thickening_subset_open hO hKO
-  filter_upwards [Ioo_mem_nhdsGT hδ,
-    hK.eventually_forall_dist_lt
-      (fun x hx ↦ hf.continuousOn.continuousAt (hO.mem_nhds (hKO hx))) hε,
-    hK.eventually_forall_dist_lt (fun x hx ↦ (hf.continuousOn_fderiv_of_isOpen hO
-      le_rfl).continuousAt (hO.mem_nhds (hKO hx))) hε] with ρ hρ h₁ h₂ x hx y hy
-  refine ⟨hδO (mem_thickening_iff.2 ⟨x, hx, (mem_ball.1 hy).trans hρ.2⟩), ?_, ?_⟩
-  · simpa only [dist_eq_norm] using h₁ x hx y hy
-  · simpa only [dist_eq_norm] using h₂ x hx y hy
+theorem ContDiffOn.eventually_forall_norm_fderiv_sub_lt {E F : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] [NormedAddCommGroup F] [NormedSpace ℝ F] {f : E → F} {K O : Set E}
+    (hf : ContDiffOn ℝ 1 f O) (hK : IsCompact K) (hO : IsOpen O) (hKO : K ⊆ O) {ε : ℝ}
+    (hε : 0 < ε) : ∀ᶠ ρ in 𝓝[>] (0 : ℝ), ∀ x ∈ K, ∀ y ∈ ball x ρ,
+      y ∈ O ∧ ‖f y - f x‖ < ε ∧ ‖fderiv ℝ f y - fderiv ℝ f x‖ < ε := by
+  have hfK (x : E) (hx : x ∈ K) : ContDiffAt ℝ 1 (fun q : E × E ↦ f q.2) (x, id x) :=
+    (hf.contDiffAt (hO.mem_nhds (hKO hx))).snd''
+  obtain ⟨δ₀, hδ₀, h₀⟩ := hK.exists_thickening_subset_open hO hKO
+  obtain ⟨δ₁, hδ₁, h₁⟩ := hK.exists_pos_forall_dist_lt continuousOn_id
+    (fun x hx ↦ (hfK x hx).continuousAt) hε
+  obtain ⟨δ₂, hδ₂, h₂⟩ := hK.exists_pos_forall_norm_fderiv_sub_le (F := fun _ ↦ f) hfK
+    continuousOn_id (half_pos hε)
+  filter_upwards [Ioo_mem_nhdsGT (lt_min hδ₀ (lt_min hδ₁ hδ₂))] with ρ hρ x hx y hy
+  simp only [mem_Ioo, lt_min_iff] at hρ
+  have hy' := mem_ball.1 hy
+  refine ⟨h₀ (mem_thickening_iff.2 ⟨x, hx, hy'.trans hρ.2.1⟩), ?_,
+    (h₂ x hx y ?_).trans_lt (half_lt_self hε)⟩
+  · simpa only [dist_eq_norm, id] using h₁ x hx y (hy'.trans hρ.2.2.1)
+  · rw [← dist_eq_norm]
+    exact (hy'.trans hρ.2.2.2).le

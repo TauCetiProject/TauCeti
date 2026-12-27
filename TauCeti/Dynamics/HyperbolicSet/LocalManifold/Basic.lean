@@ -32,7 +32,7 @@ distance of `M`; for a hyperbolic set `g` is an adapted metric. Families of loca
 of a diffeomorphism are the families of local stable manifolds of its inverse.
 
 The distance of `M` is an extended distance, so that `M` may have several components. The conditions
-on the orbits are unchanged if it is replaced by its truncation `min 1 d`, as long as `K r < 1`.
+on the orbits are unchanged if it is replaced by its truncation `min 1 d`, as long as `2 K r₀ < 1`.
 
 Existence for hyperbolic sets is proved in
 `TauCeti.Dynamics.HyperbolicSet.LocalManifold.Existence`.
@@ -202,8 +202,12 @@ theorem mono (h : IsLocalStableManifoldFamily g hf P r₀ K C lam φ) {r₁ : �
 
 /-- The orbits of two points of a plaque are asymptotic. -/
 theorem tendsto_edist_iterate (h : IsLocalStableManifoldFamily g hf P r₀ K C lam φ) (x : Λ)
-    {y y' : M} (hy : y ∈ localPlaque g φ x r₀) (hy' : y' ∈ localPlaque g φ x r₀)
-    (hyy' : edist y y' ≠ ⊤) : Tendsto (fun n : ℕ ↦ edist (f^[n] y) (f^[n] y')) atTop (𝓝 0) := by
+    {y y' : M} (hy : y ∈ localPlaque g φ x r₀) (hy' : y' ∈ localPlaque g φ x r₀) :
+    Tendsto (fun n : ℕ ↦ edist (f^[n] y) (f^[n] y')) atTop (𝓝 0) := by
+  have hyy' : edist y y' ≠ ⊤ := ne_top_of_le_ne_top
+    (ENNReal.add_ne_top.2 ⟨ENNReal.ofReal_ne_top, ENNReal.ofReal_ne_top⟩)
+    ((edist_triangle_left y y' x).trans (add_le_add (h.edist_iterate_le_of_mem x r₀ le_rfl y hy 0)
+      (h.edist_iterate_le_of_mem x r₀ le_rfl y' hy' 0)))
   have hlam : Tendsto (fun n : ℕ ↦ C * lam ^ n) atTop (𝓝 0) := by
     simpa using
       (tendsto_pow_atTop_nhds_zero_of_lt_one (zero_le (a := lam)) h.lam_lt_one).const_mul C
@@ -213,9 +217,10 @@ theorem tendsto_edist_iterate (h : IsLocalStableManifoldFamily g hf P r₀ K C l
     fun n ↦ h.edist_iterate_le x y hy y' hy' n
 
 /-- The restriction of `φ x` to the closed ball of radius `r₀` is an embedding. -/
-theorem isEmbedding [T2Space M] [FiniteDimensional ℝ E]
+theorem isEmbedding [FiniteDimensional ℝ E]
     (h : IsLocalStableManifoldFamily g hf P r₀ K C lam φ) (x : Λ) :
     Topology.IsEmbedding fun v : {v : P x | √(g.inner x v v) ≤ r₀} ↦ φ x v := by
+  have := I.t1Space M
   have := isCompact_iff_compactSpace.1 (isCompact_setOf_sqrt_inner_le g (P x) r₀)
   refine (Continuous.isClosedEmbedding ?_ ?_).isEmbedding
   · exact continuousOn_iff_continuous_domRestrict.1

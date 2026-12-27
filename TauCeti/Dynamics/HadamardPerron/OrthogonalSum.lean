@@ -69,6 +69,8 @@ of the product; the factor `1 + γ` in `μ'` compares the two norms on the unsta
   `f n` at zero is the split linear map, then the graphs are tangent to `E` at zero.
 * `TauCeti.HadamardPerron.exists_isC1PerturbedSplit_of_norm_fderiv_sub_le`: a map whose derivatives
   are close to that at zero satisfies the hypotheses of the theorem.
+* `TauCeti.HadamardPerron.IsC1PerturbedSplit.mul_norm_projection_le`: expansion of the components in
+  `E` on a graph.
 * `TauCeti.HadamardPerron.RateConditions.exists_isHadamardPerronFamily`: the theorem for given
   constants, complete subspaces and surjective linear parts `A n`.
 * `TauCeti.HadamardPerron.exists_isHadamardPerronFamily_of_surjective`: the theorem for complete
@@ -549,6 +551,22 @@ theorem IsC1PerturbedSplit.surjective {E F : Submodule ℝ V} [FiniteDimensional
   have hx₀ : A x = 0 := by simpa using hx
   rw [hx₀, norm_zero] at hx'
   exact norm_le_zero_iff.1 (nonpos_of_mul_nonpos_right hx' hμ)
+
+/-- A perturbed split map expands the components in `E` of the points of an invariant graph at least
+by the factor `μ - (1 + γ) δ`, where `γ` is the slope of the graph. -/
+theorem IsC1PerturbedSplit.mul_norm_projection_le {E F : Submodule ℝ V}
+    [E.HasOrthogonalProjection] [F.HasOrthogonalProjection] (hEF : Eᗮ = F) {A : E →L[ℝ] E}
+    {B : F →L[ℝ] F} {μ lam : ℝ} {γ δ : ℝ≥0} {r : ℝ} {f : V → V}
+    (hf : IsC1PerturbedSplit E F A B μ lam δ r f) (hsmall : δ * (1 + γ) ^ 2 ≤ γ * (μ - lam))
+    {φ : E → F} (hφ : IsGraphMap γ r φ) (hmaps : MapsTo φ (ball 0 r) (ball 0 r)) {z : V}
+    (hz : z ∈ hadamardPerronGraph r φ) :
+    (μ - (1 + γ) * δ) * ‖E.orthogonalProjectionOnto z‖ ≤ ‖E.orthogonalProjectionOnto (f z)‖ := by
+  obtain ⟨hz₁, hz₂⟩ := (mem_hadamardPerronGraph_iff_projection hEF).1 hz
+  have h := (hf.cone_step hEF hsmall (hadamardPerronGraph_subset_hadamardPerronBox hEF hmaps hz)
+    (zero_mem_hadamardPerronBox ((norm_nonneg _).trans_lt hz₁)) (by
+      rw [sub_zero, hz₂]
+      exact hφ.norm_apply_le (mem_ball_zero_iff.2 hz₁))).2
+  rwa [hf.map_zero, sub_zero, sub_zero] at h
 
 /-- **The Hadamard–Perron theorem**, for complete subspaces. Let `V` be the orthogonal sum of `E`
 and `F`, and let `max 1 λ < μ`. For every small enough slope `γ > 0` there is `δ₀ > 0` such that for

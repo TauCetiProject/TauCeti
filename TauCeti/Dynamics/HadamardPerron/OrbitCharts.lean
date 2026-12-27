@@ -29,6 +29,11 @@ graphs, the *plaques*, are the local stable manifolds of `f` at the points `pt i
 
 The parametrisations are only assumed to be bi-Lipschitz, so the results do not mention manifolds.
 Unstable manifolds are obtained by exchanging `f` and `f⁻¹`.
+
+## References
+
+* A. Katok, B. Hasselblatt, *Introduction to the Modern Theory of Dynamical Systems* (1995),
+  §6.4.
 -/
 
 public section

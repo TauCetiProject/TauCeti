@@ -97,7 +97,7 @@ private theorem exists_eventually_norm_mvfderiv_extChartAt_le
         √(g.inner y v v) ≤ K * ‖mvfderiv I (extChartAt I p) y v‖ := by
   let : RiemannianBundle (TangentSpace I : M → Type _) := ⟨g.toRiemannianMetric⟩
   obtain ⟨C, hC, h₁⟩ := eventually_norm_mfderiv_extChartAt_lt I p
-  obtain ⟨D, hD, h₂⟩ := eventually_norm_symmL_trivializationAt_lt E (TangentSpace I : M → Type _) p
+  obtain ⟨D, _, h₂⟩ := eventually_norm_symmL_trivializationAt_lt E (TangentSpace I : M → Type _) p
   have hnorm (y : M) (v : TangentSpace I y) : √(g.inner y v v) = ‖v‖ :=
     (RiemannianMetric.norm_eq_sqrt_inner g.toRiemannianMetric y v).symm
   refine ⟨⟨max C D, hC.le.trans (le_max_left _ _)⟩, ?_⟩
@@ -131,7 +131,7 @@ private theorem exists_open_chart_estimates
         ‖mvfderiv I (extChartAt I p) y v‖ ≤ K * √(g.inner y v v) ∧
           √(g.inner y v v) ≤ K * ‖mvfderiv I (extChartAt I p) y v‖ := by
   obtain ⟨K₁, h₁⟩ := exists_eventually_norm_mvfderiv_extChartAt_le g p
-  obtain ⟨U, hpU, hUs, hU, r, hr, e, he, ⟨C, hC⟩, ⟨D, hD⟩⟩ :=
+  obtain ⟨U, hpU, hUs, hU, _, _, e, he, ⟨C, hC⟩, ⟨D, hD⟩⟩ :=
     exists_bilipschitz_chart_ball_inter_range (I := I) h₁
   refine ⟨max K₁ (max C D), U, U.isOpen, hpU, hUs, fun y hy z hz ↦ ⟨?_, ?_⟩, fun y hy v ↦ ⟨?_, ?_⟩⟩
   · have h := hC ⟨y, hy⟩ ⟨z, hz⟩
@@ -143,6 +143,30 @@ private theorem exists_open_chart_estimates
   · exact (hU hy v).1.trans (by gcongr; exact le_max_left _ _)
   · exact (hU hy v).2.trans (by gcongr; exact le_max_left _ _)
 
+omit [IsManifold I 1 M] [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
+  [IsRiemannianManifold I M] [IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace I x)] in
+/-- Around the points of a compact subset `N` of an open set `O` in the source of a chart, the balls
+of a small radius, in the chart and in `M`, lie in `O`. -/
+private theorem eventually_ball_subset [I.Boundaryless] {p : M} {N O : Set M} (hN : IsCompact N)
+    (hO : IsOpen O) (hNO : N ⊆ O) (hOs : O ⊆ (extChartAt I p).source) :
+    ∀ᶠ ρ in 𝓝[>] (0 : ℝ), ∀ x ∈ N,
+      ball (extChartAt I p x) ρ ⊆ (extChartAt I p).target ∩ (extChartAt I p).symm ⁻¹' O ∧
+        ∀ y, edist x y < ENNReal.ofReal ρ → y ∈ O := by
+  obtain ⟨δ₁, hδ₁, h₁⟩ := (hN.image_of_continuousOn ((continuousOn_extChartAt p).mono
+    (hNO.trans hOs))).exists_thickening_subset_open
+      (isOpen_extChartAt_target_inter_preimage (I := I) hO p) (by
+        rintro _ ⟨x, hx, rfl⟩
+        have hxs := hOs (hNO hx)
+        exact ⟨(extChartAt I p).map_source hxs, by
+          rw [mem_preimage, (extChartAt I p).left_inv hxs]; exact hNO hx⟩)
+  obtain ⟨δ₂, hδ₂, h₂⟩ := hN.exists_thickening_subset_open hO hNO
+  filter_upwards [Ioo_mem_nhdsGT (lt_min hδ₁ hδ₂)] with ρ hρ x hx
+  refine ⟨fun a ha ↦ h₁ (mem_thickening_iff.2 ⟨_, mem_image_of_mem _ hx,
+    (mem_ball.1 ha).trans (hρ.2.trans_le (min_le_left _ _))⟩), fun y hy ↦ h₂ ?_⟩
+  refine (mem_thickening_iff_exists_edist_lt _ _).2 ⟨x, hx, ?_⟩
+  rw [edist_comm]
+  exact hy.trans_le (ENNReal.ofReal_le_ofReal (hρ.2.le.trans (min_le_right _ _)))
+
 /-- **Uniform charts exist.** On a Riemannian manifold without boundary, modelled on a
 finite-dimensional space, every compact set has uniform charts, for every continuous Riemannian
 metric `g`, which need not be the metric that defines the distance. -/
@@ -152,7 +176,7 @@ theorem nonempty_uniformCharts [FiniteDimensional ℝ E] [I.Boundaryless]
   have := Manifold.locallyCompact_of_finiteDimensional (M := M) I
   choose K O hO hpO hOs hdist hderiv using exists_open_chart_estimates (I := I) g
   choose N hN hpN hNO using fun p ↦ exists_compact_subset (hO p) (hpO p)
-  obtain ⟨T, hTΛ, hT⟩ := hΛ.elim_nhds_subcover (fun p ↦ interior (N p))
+  obtain ⟨T, _, hT⟩ := hΛ.elim_nhds_subcover (fun p ↦ interior (N p))
     fun p _ ↦ isOpen_interior.mem_nhds (hpN p)
   -- the centre of `x ∈ Λ` is a point `p` of the finite set `T` with `x ∈ N p`
   have hcentre (x : M) : ∃ p, x ∈ Λ → p ∈ T ∧ x ∈ N p := by
@@ -162,32 +186,13 @@ theorem nonempty_uniformCharts [FiniteDimensional ℝ E] [I.Boundaryless]
     · exact ⟨x, fun h ↦ (hx h).elim⟩
   choose c hc using hcentre
   -- one radius for the finitely many centres
-  have hradius : ∀ᶠ ρ in 𝓝[>] (0 : ℝ), ∀ p ∈ (T : Set M),
-      (∀ x ∈ N p, ball (extChartAt I p x) ρ ⊆ (extChartAt I p).target ∩
-        (extChartAt I p).symm ⁻¹' O p) ∧
-      ∀ x ∈ N p, ∀ y, edist x y < ENNReal.ofReal ρ → y ∈ O p := by
-    refine (eventually_all_finite T.finite_toSet).2 fun p _ ↦ ?_
-    have hcompact : IsCompact (extChartAt I p '' N p) :=
-      (hN p).image_of_continuousOn ((continuousOn_extChartAt p).mono ((hNO p).trans (hOs p)))
-    obtain ⟨δ₁, hδ₁, h₁⟩ := hcompact.exists_thickening_subset_open
-      (isOpen_extChartAt_target_inter_preimage (I := I) (hO p) p) (by
-        rintro _ ⟨x, hx, rfl⟩
-        have hxs := hOs p (hNO p hx)
-        exact ⟨(extChartAt I p).map_source hxs, by
-          rw [mem_preimage, (extChartAt I p).left_inv hxs]; exact hNO p hx⟩)
-    obtain ⟨δ₂, hδ₂, h₂⟩ := (hN p).exists_thickening_subset_open (hO p) (hNO p)
-    filter_upwards [Ioo_mem_nhdsGT (lt_min hδ₁ hδ₂)] with ρ hρ
-    refine ⟨fun x hx a ha ↦ h₁ (mem_thickening_iff.2 ⟨_, mem_image_of_mem _ hx,
-      (mem_ball.1 ha).trans (hρ.2.trans_le (min_le_left _ _))⟩), fun x hx y hy ↦ h₂ ?_⟩
-    refine (mem_thickening_iff_exists_edist_lt _ _).2 ⟨x, hx, ?_⟩
-    rw [edist_comm]
-    exact hy.trans_le (ENNReal.ofReal_le_ofReal (hρ.2.le.trans (min_le_right _ _)))
-  obtain ⟨ρ, hρ, hρ₀⟩ := (hradius.and self_mem_nhdsWithin).exists
+  obtain ⟨ρ, hρ, hρ₀⟩ := (((eventually_all_finite T.finite_toSet).2 fun p _ ↦
+    eventually_ball_subset (I := I) (hN p) (hO p) (hNO p) (hOs p)).and self_mem_nhdsWithin).exists
   have hK {x : M} (hx : x ∈ Λ) : K (c x) ≤ T.sup K := Finset.le_sup (hc x hx).1
   -- the points of the ball are the chart images of points of `O`
   have hball {x : M} (hx : x ∈ Λ) {a : E} (ha : a ∈ ball (extChartAt I (c x) x) ρ) :
       a ∈ (extChartAt I (c x)).target ∧ (extChartAt I (c x)).symm a ∈ O (c x) :=
-    (hρ _ (hc x hx).1).1 x (hc x hx).2 ha
+    (hρ _ (hc x hx).1 x (hc x hx).2).1 ha
   refine ⟨⟨c, N, T.sup K, ρ, hρ₀, T.finite_toSet.subset (image_subset_iff.2 fun x hx ↦ (hc x hx).1),
     fun x _ ↦ hN _, fun x hx ↦ (hc x hx).2, fun x _ ↦ (hNO _).trans (hOs _),
     fun x hx v ↦ ((hderiv _ x (hNO _ (hc x hx).2) v).1).trans (by gcongr; exact hK hx),
@@ -202,7 +207,7 @@ theorem nonempty_uniformCharts [FiniteDimensional ℝ E] [I.Boundaryless]
     rw [(extChartAt I (c x)).right_inv (hball hx ha).1,
       (extChartAt I (c x)).right_inv (hball hx hb).1] at h
     exact h.trans (by gcongr; exact hK hx)
-  · have hyO := (hρ _ (hc x hx).1).2 x (hc x hx).2 y hy
+  · have hyO := (hρ _ (hc x hx).1 x (hc x hx).2).2 y hy
     exact ⟨hOs _ hyO, ((hdist _ x (hNO _ (hc x hx).2) y hyO).1).trans (by gcongr; exact hK hx)⟩
 
 end Existence
@@ -224,12 +229,44 @@ theorem exists_continuousLinearEquiv {x : M} (hx : x ∈ Λ) :
   exact ⟨J.trans (NormedSpace.fromTangentSpace _), fun v ↦
     congrArg (NormedSpace.fromTangentSpace _) (congrArg (· v) hJ)⟩
 
+/-- The estimates of `eventually_transition` for one pair of charts and a compact set. -/
+private theorem eventually_transition_of_isCompact [I.Boundaryless] {h : M → M}
+    (hh : ContMDiff I I 1 h) {p q : M} {Q : Set M}
+    (hQ : IsCompact Q) (hp : Q ⊆ (extChartAt I p).source)
+    (hq : MapsTo h Q (extChartAt I q).source) {ε : ℝ} (hε : 0 < ε) :
+    ∀ᶠ ρ in 𝓝[>] (0 : ℝ), ∀ x ∈ Q, ∀ a ∈ ball (extChartAt I p x) ρ,
+      a ∈ (extChartAt I p).target ∧ h ((extChartAt I p).symm a) ∈ (extChartAt I q).source ∧
+        ContDiffAt ℝ 1 (extChartAt I q ∘ h ∘ (extChartAt I p).symm) a ∧
+        ‖extChartAt I q (h ((extChartAt I p).symm a)) - extChartAt I q (h x)‖ < ε ∧
+        ‖fderiv ℝ (extChartAt I q ∘ h ∘ (extChartAt I p).symm) a -
+          fderiv ℝ (extChartAt I q ∘ h ∘ (extChartAt I p).symm) (extChartAt I p x)‖ < ε := by
+  have hO : IsOpen ((extChartAt I p).target ∩
+      (extChartAt I p).symm ⁻¹' (h ⁻¹' (extChartAt I q).source)) :=
+    isOpen_extChartAt_target_inter_preimage
+      ((isOpen_extChartAt_source q).preimage hh.continuous) p
+  have hG : ContDiffOn ℝ 1 (extChartAt I q ∘ h ∘ (extChartAt I p).symm)
+      ((extChartAt I p).target ∩ (extChartAt I p).symm ⁻¹' (h ⁻¹' (extChartAt I q).source)) := by
+    refine contMDiffOn_iff_contDiffOn.1 ((contMDiffOn_extChartAt (x := q)).comp
+      (hh.comp_contMDiffOn ((contMDiffOn_extChartAt_symm p).mono inter_subset_left))
+      fun a ha ↦ ?_)
+    rw [mem_preimage, ← extChartAt_source I]
+    exact ha.2
+  filter_upwards [hG.eventually_forall_norm_fderiv_sub_lt
+    (hQ.image_of_continuousOn ((continuousOn_extChartAt p).mono hp)) hO (by
+      rintro _ ⟨x, hx, rfl⟩
+      refine ⟨(extChartAt I p).map_source (hp hx), ?_⟩
+      rw [mem_preimage, (extChartAt I p).left_inv (hp hx)]
+      exact hq hx) hε] with ρ hρ x hx a ha
+  obtain ⟨haO, h₁, h₂⟩ := hρ _ (mem_image_of_mem _ hx) a ha
+  refine ⟨haO.1, haO.2, hG.contDiffAt (hO.mem_nhds haO), ?_, h₂⟩
+  simpa only [comp_apply, (extChartAt I p).left_inv (hp hx)] using h₁
+
 /-- **Uniform estimates for a map in uniform charts.** Let `Λ` be compact and let `h` be a `C¹` map
 with `h(Λ) ⊆ Λ`. For `ε > 0` and all small `ρ > 0`, for every `x ∈ Λ`, the expression of `h` in the
 charts at `x` and at `h x` is defined and `C¹` at the points of the ball of radius `ρ` around the
 image of `x`, and its values and derivatives there differ by less than `ε` from those at the image
 of `x`. -/
-theorem eventually_transition [T2Space M] [I.Boundaryless] {h : M → M}
+theorem eventually_transition [I.Boundaryless] {h : M → M}
     (hh : ContMDiff I I 1 h) (hΛ : IsCompact Λ) (hmaps : MapsTo h Λ Λ) {ε : ℝ} (hε : 0 < ε) :
     ∀ᶠ ρ in 𝓝[>] (0 : ℝ), ∀ x ∈ Λ, ∀ a ∈ ball (extChartAt I (A.centre x) x) ρ,
       a ∈ (extChartAt I (A.centre x)).target ∧
@@ -240,49 +277,26 @@ theorem eventually_transition [T2Space M] [I.Boundaryless] {h : M → M}
       ‖fderiv ℝ (extChartAt I (A.centre (h x)) ∘ h ∘ (extChartAt I (A.centre x)).symm) a -
         fderiv ℝ (extChartAt I (A.centre (h x)) ∘ h ∘ (extChartAt I (A.centre x)).symm)
           (extChartAt I (A.centre x) x)‖ < ε := by
+  have := I.t1Space M
   -- it is enough to treat the finitely many pairs of centres
-  have key : ∀ᶠ ρ in 𝓝[>] (0 : ℝ), ∀ p ∈ A.centre '' Λ, ∀ q ∈ A.centre '' Λ,
-      ∀ x ∈ Λ ∩ A.nbhd p ∩ h ⁻¹' A.nbhd q, ∀ a ∈ ball (extChartAt I p x) ρ,
-        a ∈ (extChartAt I p).target ∩ (extChartAt I p).symm ⁻¹' (h ⁻¹' (extChartAt I q).source) ∧
-        ContDiffAt ℝ 1 (extChartAt I q ∘ h ∘ (extChartAt I p).symm) a ∧
-        ‖extChartAt I q (h ((extChartAt I p).symm a)) - extChartAt I q (h x)‖ < ε ∧
-        ‖fderiv ℝ (extChartAt I q ∘ h ∘ (extChartAt I p).symm) a -
-          fderiv ℝ (extChartAt I q ∘ h ∘ (extChartAt I p).symm) (extChartAt I p x)‖ < ε := by
-    refine (eventually_all_finite A.finite_image_centre).2 fun p hp ↦
-      (eventually_all_finite A.finite_image_centre).2 fun q hq ↦ ?_
-    obtain ⟨xp, hxp, rfl⟩ := hp
-    obtain ⟨xq, hxq, rfl⟩ := hq
-    set p := A.centre xp
-    set q := A.centre xq
-    have hcompact : IsCompact (Λ ∩ A.nbhd p ∩ h ⁻¹' A.nbhd q) :=
-      (hΛ.inter (A.isCompact_nbhd xp hxp)).inter_right
-        ((A.isCompact_nbhd xq hxq).isClosed.preimage hh.continuous)
-    have hsource : Λ ∩ A.nbhd p ∩ h ⁻¹' A.nbhd q ⊆ (extChartAt I p).source :=
-      fun x hx ↦ A.nbhd_subset xp hxp hx.1.2
-    have hO : IsOpen ((extChartAt I p).target ∩
-        (extChartAt I p).symm ⁻¹' (h ⁻¹' (extChartAt I q).source)) :=
-      isOpen_extChartAt_target_inter_preimage
-        ((isOpen_extChartAt_source q).preimage hh.continuous) p
-    have hG : ContDiffOn ℝ 1 (extChartAt I q ∘ h ∘ (extChartAt I p).symm)
-        ((extChartAt I p).target ∩ (extChartAt I p).symm ⁻¹' (h ⁻¹' (extChartAt I q).source)) := by
-      refine contMDiffOn_iff_contDiffOn.1 ((contMDiffOn_extChartAt (x := q)).comp
-        (hh.comp_contMDiffOn ((contMDiffOn_extChartAt_symm p).mono inter_subset_left))
-        fun a ha ↦ ?_)
-      rw [mem_preimage, ← extChartAt_source I]
-      exact ha.2
-    filter_upwards [hG.eventually_forall_norm_fderiv_sub_lt
-      (hcompact.image_of_continuousOn ((continuousOn_extChartAt p).mono hsource)) hO (by
-        rintro _ ⟨x, hx, rfl⟩
-        refine ⟨(extChartAt I p).map_source (hsource hx), ?_⟩
-        rw [mem_preimage, (extChartAt I p).left_inv (hsource hx)]
-        exact A.nbhd_subset xq hxq hx.2) hε] with ρ hρ x hx a ha
-    obtain ⟨haO, h₁, h₂⟩ := hρ _ (mem_image_of_mem _ hx) a ha
-    refine ⟨haO, hG.contDiffAt (hO.mem_nhds haO), ?_, h₂⟩
-    simpa only [comp_apply, (extChartAt I p).left_inv (hsource hx)] using h₁
+  have key := (eventually_all_finite A.finite_image_centre).2 fun p hp ↦
+    (eventually_all_finite A.finite_image_centre).2 fun q hq ↦
+      eventually_transition_of_isCompact (I := I) (p := p) (q := q)
+        (Q := Λ ∩ A.nbhd p ∩ h ⁻¹' A.nbhd q) hh
+        (by
+          obtain ⟨xp, hxp, rfl⟩ := hp
+          obtain ⟨xq, hxq, rfl⟩ := hq
+          exact (hΛ.inter (A.isCompact_nbhd xp hxp)).inter_right
+            ((A.isCompact_nbhd xq hxq).isClosed.preimage hh.continuous))
+        (by
+          obtain ⟨xp, hxp, rfl⟩ := hp
+          exact fun x hx ↦ A.nbhd_subset xp hxp hx.1.2)
+        (by
+          obtain ⟨xq, hxq, rfl⟩ := hq
+          exact fun x hx ↦ A.nbhd_subset xq hxq hx.2) hε
   filter_upwards [key] with ρ hρ x hx a ha
-  obtain ⟨⟨h₁, h₂⟩, h₃, h₄, h₅⟩ := hρ _ (mem_image_of_mem _ hx) _ (mem_image_of_mem _ (hmaps hx)) x
+  exact hρ _ (mem_image_of_mem _ hx) _ (mem_image_of_mem _ (hmaps hx)) x
     ⟨⟨hx, A.mem_nbhd x hx⟩, A.mem_nbhd _ (hmaps hx)⟩ a ha
-  exact ⟨h₁, h₂, h₃, h₄, h₅⟩
 
 /-- The chain rule for the expression of a map `h` in uniform charts: at the image of `x`, its
 derivative is the differential of `h` at `x`, read in the differentials of the charts. -/
