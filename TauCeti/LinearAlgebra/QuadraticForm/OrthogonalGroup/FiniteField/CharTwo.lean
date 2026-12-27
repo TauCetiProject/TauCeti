@@ -10,6 +10,7 @@ public import TauCeti.LinearAlgebra.QuadraticForm.OrthogonalGroup.Basic
 import Mathlib.FieldTheory.Finiteness
 import Mathlib.GroupTheory.Index
 import TauCeti.Algebra.CharP.Two
+import TauCeti.LinearAlgebra.BilinearForm.Orthogonal
 import TauCeti.LinearAlgebra.QuadraticForm.Arf.ZeroCount
 import TauCeti.LinearAlgebra.QuadraticForm.Hyperbolic
 import TauCeti.LinearAlgebra.QuadraticForm.OrthogonalGroup.FiniteField.Basic
@@ -90,7 +91,6 @@ variable [CharP K 2]
 private theorem exists_polar_eq_one_and_span_eq_top (hQ : Q.polarBilin.Nondegenerate)
     (hdim : finrank K V = 2) {v : V} (hv : Q v ≠ 0) :
     ∃ w, polar Q v w = 1 ∧ span K {v, w} = ⊤ := by
-  have hvv : polar Q v v = 0 := by rw [polar_self, two_nsmul, CharTwo.add_self_eq_zero]
   have hv0 : v ≠ 0 := by rintro rfl; simp at hv
   obtain ⟨y, hy⟩ : ∃ y, polar Q v y ≠ 0 := by
     by_contra! h
@@ -98,12 +98,8 @@ private theorem exists_polar_eq_one_and_span_eq_top (hQ : Q.polarBilin.Nondegene
   have hvw : polar Q v ((polar Q v y)⁻¹ • y) = 1 := by simp [polar_smul_right, hy]
   refine ⟨_, hvw, ?_⟩
   have hli : LinearIndependent K ![v, (polar Q v y)⁻¹ • y] :=
-    LinearIndependent.pair_iff.mpr fun a b hab ↦ by
-      have h := congrArg (polar Q v) hab
-      simp only [polar_add_right, polar_smul_right, hvv, hvw, smul_eq_mul, mul_zero, mul_one,
-        zero_add, polar_zero_right] at h
-      subst h
-      simpa [hv0] using hab
+    LinearMap.BilinForm.IsAlt.linearIndependent_pair_of_mem_nonZeroDivisors Q.isAlt_polarBilin
+      (by rw [polarBilin_apply_apply, hvw]; exact one_mem _)
   rw [← Matrix.range_cons_cons_empty v _ ![]]
   exact hli.span_eq_top_of_card_eq_finrank (by simp [hdim])
 
@@ -113,7 +109,7 @@ transvection `x ↦ x + (polar Q v x / Q v) • v`. -/
 private theorem natCard_stabilizer_of_finrank_eq_two (hQ : Q.polarBilin.Nondegenerate)
     (hdim : finrank K V = 2) {v : V} (hv : Q v ≠ 0) :
     Nat.card (MulAction.stabilizer (orthogonalGroup Q) v) = 2 := by
-  have hvv : polar Q v v = 0 := by rw [polar_self, two_nsmul, CharTwo.add_self_eq_zero]
+  have hvv : polar Q v v = 0 := polar_self_eq_zero_of_charTwo Q v
   obtain ⟨w, hvw, hspan⟩ := exists_polar_eq_one_and_span_eq_top hQ hdim hv
   have hext {g h : orthogonalGroup Q} (hv' : (g : V ≃ₗ[K] V) v = (h : V ≃ₗ[K] V) v)
       (hw' : (g : V ≃ₗ[K] V) w = (h : V ≃ₗ[K] V) w) : g = h :=
@@ -158,9 +154,7 @@ private theorem natCard_stabilizer_of_finrank_eq_two (hQ : Q.polarBilin.Nondegen
     · rintro (rfl | rfl)
       · simp
       · exact hτv
-  rw [show Nat.card (MulAction.stabilizer (orthogonalGroup Q) v) =
-      (MulAction.stabilizer (orthogonalGroup Q) v : Set (orthogonalGroup Q)).ncard from
-    Nat.card_coe_set_eq _, hstab, Set.ncard_pair hτ.symm]
+  rw [← SetLike.coe_sort_coe, Nat.card_coe_set_eq, hstab, Set.ncard_pair hτ.symm]
 
 variable [Finite K]
 
@@ -216,6 +210,7 @@ private theorem natCard_orthogonalGroup_of_anisotropic (hQ : Q.polarBilin.Nondeg
     ext u
     refine ⟨?_, fun h ↦ exists_orthogonalGroup_smul_eq_of_anisotropic hQa (Eq.symm h)⟩
     rintro ⟨g, rfl⟩
+    simp only [Set.mem_ofPred_eq, smul_apply]
     exact map_app_of_mem_orthogonalGroup g.property v
   rw [← Subgroup.card_mul_index (MulAction.stabilizer (orthogonalGroup Q) v),
     MulAction.index_stabilizer, natCard_stabilizer_of_finrank_eq_two hQ hdim hQv, horbit,

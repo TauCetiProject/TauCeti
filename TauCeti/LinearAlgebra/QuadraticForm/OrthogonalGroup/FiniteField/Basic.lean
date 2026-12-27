@@ -72,20 +72,12 @@ include he hf hef
 
 /-- The coordinates `x ↦ x 0 • e + x 1 • f` of the span of a hyperbolic pair `e, f`. -/
 private noncomputable def planeLinearEquiv : (Fin 2 → K) ≃ₗ[K] span K {e, f} :=
-  LinearEquiv.ofBijective
-    (((LinearMap.proj (R := K) (φ := fun _ : Fin 2 ↦ K) 0).smulRight e +
-      (LinearMap.proj 1).smulRight f).codRestrict (span K {e, f})
-        fun x ↦ mem_span_pair.mpr ⟨x 0, x 1, rfl⟩) <| by
-    refine ⟨(injective_iff_map_eq_zero _).mpr fun x hx ↦ ?_, fun ⟨u, hu⟩ ↦ ?_⟩
-    · obtain ⟨h₀, h₁⟩ := LinearIndependent.pair_iff.mp
-        (QuadraticForm.linearIndependent_pair_of_polar_eq_one he hf hef) (x 0) (x 1)
-          (congrArg Subtype.val hx)
-      exact funext fun i ↦ by fin_cases i <;> simp [h₀, h₁]
-    · obtain ⟨a, b, rfl⟩ := mem_span_pair.mp hu
-      exact ⟨![a, b], Subtype.ext (by simp)⟩
+  ((Basis.span (QuadraticForm.linearIndependent_pair_of_polar_eq_one he hf hef)).map
+    (LinearEquiv.ofEq _ _ (by rw [Matrix.range_cons_cons_empty]))).equivFun.symm
 
 private theorem coe_planeLinearEquiv_apply (x : Fin 2 → K) :
-    (planeLinearEquiv he hf hef x : V) = x 0 • e + x 1 • f := rfl
+    (planeLinearEquiv he hf hef x : V) = x 0 • e + x 1 • f := by
+  simp [planeLinearEquiv, Basis.equivFun_symm_apply, Fin.sum_univ_two, Basis.span_apply]
 
 /-- The span of a hyperbolic pair `e, f` is the `xy`-plane, through `x ↦ x 0 • e + x 1 • f`. -/
 private noncomputable def planeIsometry :
@@ -98,7 +90,8 @@ private noncomputable def planeIsometry :
     simp [binaryQuadraticForm_apply]
 
 private theorem coe_planeIsometry_apply (x : Fin 2 → K) :
-    (planeIsometry he hf hef x : V) = x 0 • e + x 1 • f := rfl
+    (planeIsometry he hf hef x : V) = x 0 • e + x 1 • f :=
+  coe_planeLinearEquiv_apply he hf hef x
 
 /-- A hyperbolic pair `e, f` splits `Q` as the `xy`-plane plus the polar orthogonal complement `W`
 of `span {e, f}`, through `(x, w) ↦ x 0 • e + x 1 • f + w`. -/
