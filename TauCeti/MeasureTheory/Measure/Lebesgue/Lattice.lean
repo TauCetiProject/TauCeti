@@ -22,9 +22,9 @@ lattice `∏ᵢ (aᵢ + hᵢ ℤ)` in `ι → ℝ`. The point `x` lies in the ce
 
 * `TauCeti.map_volume_floor_sub_div`: the cells all have volume `|∏ᵢ hᵢ|`: the position of the cell
   carries Lebesgue measure to `|∏ᵢ hᵢ|` times counting measure.
-* `TauCeti.map_withDensity_floor_sub_div`: every measure on `ι → ℤ` is the image, under the position
-  of the cell, of the measure on `ι → ℝ` that spreads each mass uniformly over the corresponding
-  cell.
+* `MeasureTheory.Measure.map_withDensity_floor_sub_div`: every measure on `ι → ℤ` is the image,
+  under the position of the cell, of the measure on `ι → ℝ` that spreads each mass uniformly over
+  the corresponding cell.
 -/
 
 public section
@@ -62,23 +62,27 @@ theorem map_volume_floor_sub_div (a : ι → ℝ) {h : ι → ℝ} (hh : ∀ i, 
     ← ENNReal.ofReal_prod_of_nonneg fun i _ ↦ abs_nonneg _, ← Finset.abs_prod]
   simp
 
+end TauCeti
+
+namespace MeasureTheory.Measure
+
 /-- **Spreading masses over the cells of a lattice.** For a measure `μ` on `ι → ℤ` and spans
 `h i ≠ 0`, the density at `x` that is the mass under `μ` of the position of the cell of `x`, divided
 by the volume `|∏ᵢ hᵢ|` of the cells, defines a measure on `ι → ℝ` whose image under the position of
 the cell is `μ`. -/
-theorem map_withDensity_floor_sub_div (μ : Measure (ι → ℤ)) (a : ι → ℝ) {h : ι → ℝ}
-    (hh : ∀ i, h i ≠ 0) :
+theorem map_withDensity_floor_sub_div {ι : Type*} [Fintype ι] (μ : Measure (ι → ℤ)) (a : ι → ℝ)
+    {h : ι → ℝ} (hh : ∀ i, h i ≠ 0) :
     ((volume : Measure (ι → ℝ)).withDensity fun x ↦
       ENNReal.ofReal |∏ i, h i|⁻¹ * μ {fun i ↦ ⌊(x i - a i) / h i⌋}).map
         (fun x i ↦ ⌊(x i - a i) / h i⌋) = μ := by
-  have hmap := Measure.map_withDensity_comp (μ := volume)
+  have hmap := map_withDensity_comp (μ := volume)
     (g := fun m ↦ ENNReal.ofReal |∏ i, h i|⁻¹ * μ {m})
-    (measurable_floor_sub_div a h).aemeasurable Measurable.of_discrete.aemeasurable
-  refine hmap.trans (Measure.ext_of_singleton fun m ↦ ?_)
+    (TauCeti.measurable_floor_sub_div a h).aemeasurable Measurable.of_discrete.aemeasurable
+  refine hmap.trans (ext_of_singleton fun m ↦ ?_)
   have hvol : ENNReal.ofReal |∏ i, h i|⁻¹ * ENNReal.ofReal |∏ i, h i| = 1 := by
     have hpos : 0 < |∏ i, h i| := abs_pos.2 (Finset.prod_ne_zero_iff.2 fun i _ ↦ hh i)
     rw [← ENNReal.ofReal_mul (by positivity), inv_mul_cancel₀ hpos.ne', ENNReal.ofReal_one]
-  simp [map_volume_floor_sub_div a hh, withDensity_apply_singleton .of_discrete,
+  simp [TauCeti.map_volume_floor_sub_div a hh, withDensity_apply_singleton .of_discrete,
     mul_right_comm _ (μ {m}), hvol]
 
-end TauCeti
+end MeasureTheory.Measure

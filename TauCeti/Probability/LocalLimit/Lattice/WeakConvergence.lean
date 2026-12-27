@@ -69,7 +69,7 @@ private theorem tendstoInDistribution_of_localLimit_lattice_of_forall_ne_zero
   have hρ (i : ι) : (ρ i).map (L i) = (μ i).map (Y i) := by
     simp only [ρ, g, L, ENNReal.ofReal_mul (inv_nonneg.2 (abs_nonneg _)),
       ofReal_measureReal (measure_ne_top _ _)]
-    exact map_withDensity_floor_sub_div _ _ (hh i)
+    exact Measure.map_withDensity_floor_sub_div _ _ (hh i)
   have hρ1 (i : ι) : IsProbabilityMeasure (ρ i) := by
     rw [← Measure.isProbabilityMeasure_map_iff (hL i).aemeasurable, hρ]
     exact (Measure.isProbabilityMeasure_map_iff (hY i)).2 inferInstance
