@@ -8,6 +8,7 @@ module
 public import Mathlib.RingTheory.Coprime.Basic
 public import Mathlib.RingTheory.MatrixPolynomialAlgebra
 import Mathlib.LinearAlgebra.Matrix.Adjugate
+import TauCeti.LinearAlgebra.Matrix.Adjugate.Basic
 import TauCeti.LinearAlgebra.Matrix.Polynomial.Basic
 
 /-!
@@ -75,8 +76,7 @@ theorem eq_and_eq_of_mul_eq_mul_of_isCoprime {M₁ M₂ P₁ P₂ : Matrix n n R
     (hcop : IsCoprime P₂.det M₁.det) : P₁ = P₂ ∧ M₁ = M₂ := by
   set p := P₂.det
   have hp : p.Monic := monic_det_of_monic_matPolyEquiv hP₂
-  have hcancel {A B : Matrix n n R[X]} (hAB : p • A = p • B) : A = B :=
-    hp.isRegular.left.matrix hAB
+  have hreg : IsRegular P₂ := isRegular_of_isLeftRegular_det hp.isRegular.left
   -- Clearing denominators: `det M₁ • (P₁ * adj P₂) = det P₂ • (adj M₁ * M₂)`.
   have key : M₁.det • (P₁ * P₂.adjugate) = p • (M₁.adjugate * M₂) := by
     calc M₁.det • (P₁ * P₂.adjugate) = M₁.adjugate * (M₁ * P₁) * P₂.adjugate := by
@@ -87,26 +87,28 @@ theorem eq_and_eq_of_mul_eq_mul_of_isCoprime {M₁ M₂ P₁ P₂ : Matrix n n R
   have hdvd (k l : n) : p ∣ (P₁ * P₂.adjugate) k l :=
     hcop.dvd_of_dvd_mul_left ⟨(M₁.adjugate * M₂) k l, by
       simpa using congrFun (congrFun key k) l⟩
-  choose W hW using hdvd
-  have hPW : P₁ = of W * P₂ := hcancel <| by
-    calc p • P₁ = P₁ * (P₂.adjugate * P₂) := by rw [adjugate_mul, Matrix.mul_smul, mul_one]
-      _ = (P₁ * P₂.adjugate) * P₂ := by rw [mul_assoc]
-      _ = p • (of W * P₂) := by
-          rw [show P₁ * P₂.adjugate = p • of W by ext k l; simp [hW], Matrix.smul_mul]
+  -- Hence `P₁ = W * P₂`, by the adjugate divisibility criterion applied to the transposes.
+  obtain ⟨L, hL⟩ : ∃ L, P₂ᵀ * L = P₁ᵀ := by
+    refine (exists_mul_eq_iff_forall_det_dvd_adjugate_mul ?_).mpr fun k l ↦ ?_
+    · rw [det_transpose]
+      exact hp.mem_nonZeroDivisors
+    · rw [det_transpose, ← adjugate_transpose, ← transpose_mul, transpose_apply]
+      exact hdvd l k
+  set W := Lᵀ
+  have hPW : P₁ = W * P₂ := by
+    rw [← transpose_transpose P₁, ← hL, transpose_mul, transpose_transpose]
   -- The cofactor `W` of the monic polynomials of equal degree is monic of degree `0`, so `W = 1`.
-  have hW1 : of W = 1 := by
-    have hmul : matPolyEquiv P₁ = matPolyEquiv (of W) * matPolyEquiv P₂ := by
+  have hW1 : W = 1 := by
+    have hmul : matPolyEquiv P₁ = matPolyEquiv W * matPolyEquiv P₂ := by
       rw [hPW, map_mul]
-    have hWm : (matPolyEquiv (of W)).Monic := hP₂.of_mul_monic_right (hmul ▸ hP₁)
+    have hWm : (matPolyEquiv W).Monic := hP₂.of_mul_monic_right (hmul ▸ hP₁)
     have hd := hWm.natDegree_mul hP₂
     rw [← hmul, hdeg] at hd
     apply matPolyEquiv.injective
     rw [map_one]
     exact hWm.natDegree_eq_zero.mp (by omega)
   have hP : P₁ = P₂ := by rw [hPW, hW1, one_mul]
-  refine ⟨hP, hcancel ?_⟩
-  rw [hP] at h
-  calc p • M₁ = M₁ * (P₂ * P₂.adjugate) := by rw [mul_adjugate, Matrix.mul_smul, mul_one]
-    _ = p • M₂ := by rw [← mul_assoc, h, mul_assoc, mul_adjugate, Matrix.mul_smul, mul_one]
+  refine ⟨hP, hreg.right ?_⟩
+  rwa [hP] at h
 
 end Matrix

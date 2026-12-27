@@ -838,6 +838,33 @@ theorem charpoly_schlesingerStepInv (q : Kˣ) (L : (Matrix n n K)ˣ) (i : Fin d)
     exact this.symm
   · rw [ite_eq_right hji] at h1 ⊢; exact h1.symm
 
+/-- The step equation of `T_i⁻¹` extends to twisted windows of `m` periods translated by `k`
+periods: the window of `T_i⁻¹ X` at `i - d + k d` has the same product as that of `X` at
+`i + 1 - d + k d`. -/
+theorem twistedProd_schlesingerStepInv_add_mul (q : Kˣ) (L : (Matrix n n K)ˣ) (i : Fin d)
+    {X : Fin d → Matrix n n K} (h : CanSchlesingerStepInv q L i X) (k : ℤ) (m : ℕ) :
+    twistedProd q L (schlesingerStepInv q L i X) ((i : ℤ) - d + k * d) (m * d) =
+      twistedProd q L X ((i : ℤ) + 1 - d + k * d) (m * d) := by
+  have hprod := twistedProd_schlesingerStep_add_mul q L i
+    (canSchlesingerStep_schlesingerStepInv q L i h) k m
+  rw [schlesingerStep_schlesingerStepInv q L i h] at hprod
+  exact hprod.symm
+
+/-- The entry of the twisted sequence of `T_i⁻¹ X` at `k d + r` has the characteristic polynomial
+of the entry of the twisted sequence of `X` at the same place, except in slot `i`, where it is the
+entry one period later. -/
+theorem charpoly_twistedSeq_schlesingerStepInv (q : Kˣ) (L : (Matrix n n K)ˣ) (i : Fin d)
+    {X : Fin d → Matrix n n K} (h : CanSchlesingerStepInv q L i X) (k : ℤ) (r : Fin d) :
+    (twistedSeq q L (schlesingerStepInv q L i X) (k * d + r)).charpoly =
+      (twistedSeq q L X ((if r = i then k + 1 else k) * d + r)).charpoly := by
+  have h1 := charpoly_twistedSeq_schlesingerStep q L i
+    (canSchlesingerStep_schlesingerStepInv q L i h) (if r = i then k + 1 else k) r
+  rw [schlesingerStep_schlesingerStepInv q L i h] at h1
+  split_ifs at h1 ⊢
+  · rw [add_sub_cancel_right] at h1
+    exact h1.symm
+  · exact h1.symm
+
 /-- A diagonal tuple with disjoint window spectra and commuting `L` is forward-admissible. -/
 theorem canSchlesingerStep_diagonal_of_pairwise (q : Kˣ) (L : (Matrix n n K)ˣ)
     (i : Fin d) {a : Fin d → n → K} (hL : ∀ r, Commute (L : Matrix n n K) (diagonal (a r)))
