@@ -38,6 +38,8 @@ It also records the monomial `R`-basis of that exterior algebra.
   `d (p • x) = ∑ j ∈ p.vars, MvPolynomial.pderiv j p • (ι (D (X j)) * x)`.
 * `TauCeti.KaehlerDeRham.restrictScalarsIntegerGrading_mvPolynomial_eq_bot_of_card_lt`: for finite
   `σ`, there are no forms of degree above the number of variables.
+* `TauCeti.KaehlerDeRham.mvPolynomialFormBasis_eq_smul_prod`: the monomial basis form of index
+  `(a, s)` as `X ^ a` times a product of coordinate differentials.
 -/
 
 public section
@@ -116,5 +118,14 @@ theorem mvPolynomialFormBasis_apply (x : (σ →₀ ℕ) × Finset σ) :
     mvPolynomialFormBasis R σ x = MvPolynomial.monomial x.1 (1 : R) •
       (KaehlerDifferential.mvPolynomialBasis R σ).ExteriorAlgebra x.2 := by
   rw [mvPolynomialFormBasis, Module.Basis.smulTower_apply, MvPolynomial.coe_basisMonomials]
+
+/-- The basis vector of `mvPolynomialFormBasis` of index `(a, s)` is the monomial `X ^ a` times the
+product of the coordinate differentials `dX_j`, taken over `s` in increasing order. -/
+theorem mvPolynomialFormBasis_eq_smul_prod (x : (σ →₀ ℕ) × Finset σ) :
+    mvPolynomialFormBasis R σ x = MvPolynomial.monomial x.1 (1 : R) •
+      (x.2.sort.map fun j ↦ ExteriorAlgebra.ι (MvPolynomial σ R)
+        (KaehlerDifferential.D R (MvPolynomial σ R) (MvPolynomial.X j))).prod := by
+  rw [mvPolynomialFormBasis_apply, Module.Basis.exteriorAlgebra_eq_prod_map_sort, List.map_map]
+  simp [Function.comp_def]
 
 end TauCeti.KaehlerDeRham

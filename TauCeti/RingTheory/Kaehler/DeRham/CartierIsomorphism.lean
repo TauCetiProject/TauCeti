@@ -131,12 +131,6 @@ section Basis
 
 variable [LinearOrder σ]
 
-private theorem mvPolynomialFormBasis_eq_smul_prod (x : (σ →₀ ℕ) × Finset σ) :
-    mvPolynomialFormBasis A σ x = monomial x.1 (1 : A) •
-      (x.2.sort.map fun j ↦ ExteriorAlgebra.ι _ (D A (MvPolynomial σ A) (X j))).prod := by
-  rw [mvPolynomialFormBasis_apply, Module.Basis.exteriorAlgebra_eq_prod_map_sort, List.map_map]
-  simp [Function.comp_def]
-
 /-- The weight of the monomial form `X ^ a • dXₛ` in the variable `i`: its eigenvalue for the Lie
 derivative along `X i ∂ᵢ`. -/
 private def weight (x : (σ →₀ ℕ) × Finset σ) (i : σ) : ℕ :=
