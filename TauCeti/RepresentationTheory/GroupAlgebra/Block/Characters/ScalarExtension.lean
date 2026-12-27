@@ -10,7 +10,6 @@ public import TauCeti.RepresentationTheory.CharacterTable.BaseChange
 import TauCeti.RepresentationTheory.AsAlgebraHom
 import TauCeti.RepresentationTheory.GroupAlgebra.Split
 import TauCeti.RepresentationTheory.Irreducible.Absolute.BaseChange
-import TauCeti.RepresentationTheory.Irreducible.Absolute.Independence
 
 /-!
 # Ordinary block characters under scalar extension
@@ -27,27 +26,6 @@ open CategoryTheory MonoidAlgebra
 open scoped MonoidAlgebra
 
 namespace TauCeti
-
-/-- An absolutely irreducible character belongs to a block exactly when the block acts as the
-identity on its representation. -/
-private theorem character_mem_blockCharacters_iff_of_isAbsolutelyIrreducible
-    {O K G V : Type*} [CommSemiring O] [Field K] [Group G] [Algebra O K]
-    [AddCommGroup V] [Module K V] {b : O[G]} {ρ : Representation K G V}
-    (hρ : ρ.IsAbsolutelyIrreducible) :
-    ρ.character ∈ blockCharacters K b ↔
-      ρ.asAlgebraHom (mapRingHom G (algebraMap O K) b) = 1 := by
-  have := hρ.isIrreducible
-  have := hρ.finiteDimensional
-  rw [mem_blockCharacters_iff]
-  have key {n : ℕ} (σ : Representation K G (Fin n → K)) [σ.IsIrreducible]
-      (h : σ.character = ρ.character) :
-      σ.asAlgebraHom (mapRingHom G (algebraMap O K) b) = 1 ↔
-        ρ.asAlgebraHom (mapRingHom G (algebraMap O K) b) = 1 := by
-    obtain ⟨φ⟩ := Representation.nonempty_equiv_of_character_eq_of_isAbsolutelyIrreducible hρ h.symm
-    rw [← φ.conjAlgEquiv_asAlgebraHom, map_eq_one_iff _ (φ.toLinearEquiv.conjAlgEquiv K).injective]
-  refine ⟨fun ⟨n, σ, hσ, h, hb⟩ ↦ (key σ h).mp hb, fun hb ↦ ?_⟩
-  obtain ⟨n, σ, hσ, h⟩ := mem_irreducibleCharacters_iff.mp (character_mem_irreducibleCharacters ρ)
-  exact ⟨n, σ, hσ, h, (key σ h).mpr hb⟩
 
 variable {O O' K L G : Type*} [CommSemiring O] [CommSemiring O'] [Field K] [Field L]
   [Algebra O K] [Algebra O' L] [Algebra K L] [Group G] [Finite G]
