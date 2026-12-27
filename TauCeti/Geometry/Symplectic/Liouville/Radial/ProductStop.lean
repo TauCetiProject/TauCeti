@@ -40,17 +40,17 @@ theorem relativeSkeleton_def (s : Set E) :
   rw [relativeSkeleton]
 
 /-- A nonzero vector belongs exactly when its direction lies in the stop. -/
-theorem mem_relativeSkeleton {x : E} {s : Set E} :
+@[simp, grind =] theorem mem_relativeSkeleton {x : E} {s : Set E} :
     x ∈ relativeSkeleton s ↔ x = 0 ∨ normalize x ∈ s := Iff.rfl
 
 /-- The origin belongs to every relative skeleton. -/
-@[simp] theorem zero_mem_relativeSkeleton (s : Set E) : (0 : E) ∈ relativeSkeleton s :=
+theorem zero_mem_relativeSkeleton (s : Set E) : (0 : E) ∈ relativeSkeleton s :=
   mem_relativeSkeleton.mpr (Or.inl rfl)
 
 /-- With no stopped directions only the origin remains. -/
 @[simp] theorem relativeSkeleton_empty : relativeSkeleton (∅ : Set E) = {0} := by
   ext x
-  simp [mem_relativeSkeleton]
+  simp
 
 /-- Enlarging a stop enlarges its cone. -/
 @[gcongr] theorem relativeSkeleton_mono {s t : Set E} (h : s ⊆ t) :
@@ -72,7 +72,7 @@ theorem mem_relativeSkeleton {x : E} {s : Set E} :
   ext x
   by_cases hx : x = 0
   · simp [hx]
-  simp [mem_relativeSkeleton, hx, norm_normalize hx]
+  simp [hx, norm_normalize hx]
 
 /-- The cone on a closed set of directions is closed, including at the origin. -/
 theorem isClosed_relativeSkeleton {s : Set E} (hs : IsClosed s) :
@@ -90,7 +90,7 @@ theorem productStop_def (s : Set E) (t : Set F) :
   rw [productStop]
 
 /-- Membership requires unit norm and membership of each component in its cone. -/
-theorem mem_productStop {p : E × F} {s : Set E} {t : Set F} :
+@[simp, grind =] theorem mem_productStop {p : E × F} {s : Set E} {t : Set F} :
     p ∈ productStop s t ↔ ‖p‖ = 1 ∧ p.1 ∈ relativeSkeleton s ∧ p.2 ∈ relativeSkeleton t := by
   rw [productStop_def, mem_inter_iff, Metric.mem_sphere, dist_zero_right, mem_prod]
 
@@ -98,7 +98,7 @@ theorem mem_productStop {p : E × F} {s : Set E} {t : Set F} :
 @[simp] theorem preimage_swap_productStop (s : Set E) (t : Set F) :
     Prod.swap ⁻¹' productStop t s = productStop s t := by
   ext p
-  simp [mem_productStop, Prod.norm_def, max_comm, and_comm]
+  simp [Prod.norm_def, max_comm, and_comm]
 
 /-- The product stop is monotone in each factor. -/
 @[gcongr] theorem productStop_mono {s s' : Set E} {t t' : Set F} (hs : s ⊆ s') (ht : t ⊆ t') :
@@ -130,9 +130,9 @@ theorem isClosed_productStop {s : Set E} {t : Set F} (hs : IsClosed s) (ht : IsC
     (isClosed_relativeSkeleton ht))
 
 /-- Positive dilations preserve membership in the relative skeleton in both directions. -/
-@[simp] theorem smul_mem_relativeSkeleton_iff {r : ℝ} (hr : 0 < r) (x : E) (s : Set E) :
+theorem smul_mem_relativeSkeleton_iff {r : ℝ} (hr : 0 < r) (x : E) (s : Set E) :
     r • x ∈ relativeSkeleton s ↔ x ∈ relativeSkeleton s := by
-  simp [relativeSkeleton, normalize_smul_of_pos hr, hr.ne']
+  simp [normalize_smul_of_pos hr, hr.ne']
 
 /-- Taking the cone on the product stop recovers the product of the two cones, including
 the two strata where exactly one factor is zero. -/
