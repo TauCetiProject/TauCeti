@@ -64,8 +64,8 @@ theorem gammaPDFReal_add_le (ha : 0 < a) (ha₁ : a ≤ 1) (hr : 0 < r) (hs : 0 
       mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_left hpow hc)
         (Real.exp_pos _).le) (Real.exp_pos _).le
 
-/-- For a gamma law of shape at most one, every positive moment of the excess over a
-nonnegative threshold is bounded by the corresponding raw moment times the same exponential. -/
+/-- For a gamma law of shape `0 < a ≤ 1` and rate `r > 0`, every positive moment of the excess
+over a threshold `s ≥ 0` is at most `exp (-r s)` times the corresponding raw moment. -/
 theorem integral_max_sub_zero_rpow_gammaMeasure_le (ha : 0 < a) (ha₁ : a ≤ 1) (hr : 0 < r)
     (hs : 0 ≤ s) {p : ℝ} (hp : 0 < p) :
     ∫ x, max (x - s) 0 ^ p ∂gammaMeasure a r ≤

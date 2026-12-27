@@ -27,10 +27,9 @@ The same factor compares the optimal cotype constants.
 * `TauCeti.TypeCotype.cot_le_sqrt_log_mul_of_isStandardGaussianLaw` bounds unit cotype by
   Gaussian cotype. For the reverse comparison see `TauCeti.TypeCotype.eLpNorm_mul_cot_le_cot`.
 
-The threshold splitting of `MeasureTheory.Measure.lawNorm_le_add_excess` allows us to apply
-`TauCeti.TypeCotype.eLpNorm_lawNorm_smul_le_of_sixfold` only to the excess above a cutoff.
-The Gaussian excess has exponentially smaller moments, so a cutoff proportional to
-`√(q log (80 √q C))` suffices.
+The threshold comparison `TauCeti.TypeCotype.lawNorm_le_add_excess_mul_of_sixfold` charges the
+cotype constant only to the excess above a cutoff. The Gaussian excess has exponentially smaller
+moments, so a cutoff proportional to `√(q log (80 √q C))` suffices.
 
 ## References
 
@@ -56,42 +55,21 @@ theorem lawNorm_le_add_exp_mul_of_isStandardGaussianLaw (hg : IsStandardGaussian
     lawNorm g (.ofReal q) x ≤
       ENNReal.ofReal (t + 144 * C * q * exp (-t ^ 2 / (12 * q))) * lawNorm u (.ofReal q) x := by
   have := hg.isProbabilityMeasure
-  have : 0 < q := by linarith
-  let f (z : 𝕜) : 𝕜 := (max (‖z‖ - t) 0 : ℝ)
-  let M := ENNReal.ofReal √(6 * q)
-  have hM : eLpNorm id (.ofReal (6 * q)) g ≤ M :=
+  have hM : eLpNorm id (.ofReal (6 * q)) g ≤ ENNReal.ofReal √(6 * q) :=
     (hg.eLpNorm_id_le_sqrt_sub_one (by linarith)).trans
       (ENNReal.ofReal_le_ofReal (sqrt_le_sqrt (by linarith)))
-  have he (i : ι) : eLpNorm (fun z : ι → 𝕜 ↦ f (z i)) (.ofReal (6 * q)) (Measure.pi fun _ ↦ g) ≤
-      ENNReal.ofReal (exp (-t ^ 2 / (12 * q))) * M := by
-    have hf : Continuous f := by unfold f; fun_prop
-    refine (eLpNorm_comp_measurePreserving hf.aestronglyMeasurable
-      (measurePreserving_eval (fun _ : ι ↦ g) i)).trans_le ?_
-    have heq : eLpNorm f (.ofReal (6 * q)) g =
-        eLpNorm (fun z ↦ max (‖z‖ - t) 0) (.ofReal (6 * q)) g :=
-      eLpNorm_congr_norm_ae hf.aestronglyMeasurable (by fun_prop)
-        (.of_forall fun z ↦ by simp [f, Real.norm_eq_abs])
-    rw [heq, show (12 : ℝ) * q = 2 * (6 * q) by ring]
+  have he : eLpNorm (fun z ↦ max (‖z‖ - t) 0) (.ofReal (6 * q)) g ≤
+      ENNReal.ofReal (exp (-t ^ 2 / (12 * q)) * √(6 * q)) := by
+    rw [ENNReal.ofReal_mul (exp_nonneg _), show 12 * q = 2 * (6 * q) by ring]
     exact (hg.eLpNorm_excess_le (by positivity) ht).trans (mul_le_mul' le_rfl hM)
-  rw [ENNReal.ofReal_add ht (by positivity), add_mul]
-  refine (lawNorm_le_add_excess hu hg.symmetricLaw (ENNReal.one_le_ofReal.mpr hq) x ht).trans
-    (add_le_add le_rfl ?_)
-  refine (eLpNorm_le_eLpNorm_of_exponent_le (ENNReal.ofReal_le_ofReal (by linarith))).trans
-    ((eLpNorm_lawNorm_smul_le_of_sixfold hg.symmetricLaw hu hq (hg.memLp_id ENNReal.ofReal_ne_top)
-      hC (fun i (z : ι → 𝕜) ↦ f (z i)) x).trans ?_)
-  refine (mul_le_mul' (mul_le_mul' (mul_le_mul' le_rfl hM) le_rfl) (iSup_le he)).trans_eq ?_
-  have hsq : M ^ 2 = 6 * ENNReal.ofReal q := by
-    unfold M
-    rw [← ENNReal.ofReal_pow (sqrt_nonneg _), sq_sqrt (by positivity),
-      ENNReal.ofReal_mul (by norm_num), ENNReal.ofReal_ofNat]
-  simp only [ENNReal.ofReal_mul (by positivity : 0 ≤ 144 * (C : ℝ) * q),
-    ENNReal.ofReal_mul (by positivity : 0 ≤ 144 * (C : ℝ)),
-    ENNReal.ofReal_mul (by norm_num : (0 : ℝ) ≤ 144), ENNReal.ofReal_ofNat,
-    ENNReal.ofReal_coe_nnreal]
-  calc
-    _ = 24 * C * M ^ 2 * ENNReal.ofReal (exp (-t ^ 2 / (12 * q))) * lawNorm u (.ofReal q) x :=
-      by ring
-    _ = _ := by rw [hsq]; ring
+  refine (lawNorm_le_add_excess_mul_of_sixfold hg.symmetricLaw hu hq
+    (hg.memLp_id ENNReal.ofReal_ne_top) hC x ht).trans (mul_le_mul' ?_ le_rfl)
+  rw [ENNReal.ofReal_add ht (by positivity)]
+  refine add_le_add le_rfl ((mul_le_mul' (mul_le_mul' le_rfl hM) he).trans_eq ?_)
+  rw [← ENNReal.ofReal_coe_nnreal, ← ENNReal.ofReal_ofNat, ← ENNReal.ofReal_mul (by norm_num),
+    ← ENNReal.ofReal_mul (by positivity), ← ENNReal.ofReal_mul (by positivity)]
+  congr 1
+  linear_combination 24 * C * exp (-t ^ 2 / (12 * q)) * sq_sqrt (by positivity : 0 ≤ 6 * q)
 
 private theorem one_le_log_of_cot_gaussian_le [Nontrivial E] (hg : IsStandardGaussianLaw g)
     (hq : 1 ≤ q) (hC : cot E g (.ofReal q) (.ofReal q) ≤ C) :

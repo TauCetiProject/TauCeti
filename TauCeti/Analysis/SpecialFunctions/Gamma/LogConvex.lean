@@ -92,8 +92,8 @@ theorem Gamma_add_le_rpow_mul_Gamma {y a : ℝ} (hy : 0 < y) (ha0 : 0 ≤ a) (ha
       ring
     _ = y ^ a * Gamma y := by rw [← rpow_add' hΓ.le (by simp), add_sub_cancel, rpow_one]
 
-/-- For a shift of at least one, the last unit interval bounds the growth of the Gamma
-function over the entire shift. In particular this bounds the moments of a gamma law. -/
+/-- For `x > 0` and a shift `a ≥ 1`, `Γ(x + a) / Γ(x) ≤ (x + a - 1)^a`. In particular this
+bounds the moments of order at least one of a gamma law. -/
 theorem Gamma_add_div_Gamma_le_rpow_of_one_le {x a : ℝ} (hx : 0 < x) (ha : 1 ≤ a) :
     Gamma (x + a) / Gamma x ≤ (x + a - 1) ^ a := by
   have ha₀ : 0 < a := zero_lt_one.trans_le ha

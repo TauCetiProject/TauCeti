@@ -14,10 +14,10 @@ import TauCeti.MeasureTheory.Function.L1Space.Integrable
 import TauCeti.MeasureTheory.Function.Lp.Norm
 import TauCeti.MeasureTheory.Function.Lp.Order
 import TauCeti.Probability.Distributions.Gamma.Maximum
-import TauCeti.Probability.Distributions.Gamma.StopLoss
 import TauCeti.Probability.Distributions.Gaussian.Maximum
 import TauCeti.Probability.Distributions.Gaussian.ProperComplex.Tail
 import TauCeti.Probability.Distributions.Relations
+import TauCeti.Probability.RandomSums.Gaussian.Moments
 
 /-!
 # Maxima of standard Gaussian moduli
@@ -76,19 +76,8 @@ variable {𝕜 : Type*} [RCLike 𝕜] [MeasurableSpace 𝕜] [BorelSpace 𝕜] {
 `‖g‖²` over `s` is at most `exp (-s / 2)`. -/
 theorem IsStandardGaussianLaw.integral_max_norm_sq_sub_zero_le (hν : IsStandardGaussianLaw ν)
     {s : ℝ} (hs : 0 ≤ s) : ∫ z, max (‖z‖ ^ 2 - s) 0 ∂ν ≤ exp (-(s / 2)) := by
-  set c : ℝ := (1 + ‖(RCLike.I : 𝕜)‖) / 2 with hc_def
-  have hc : 1 / 2 ≤ c ∧ c ≤ 1 := by
-    rw [hc_def, RCLike.norm_I]
-    split_ifs <;> norm_num
-  rw [← integral_map (φ := fun z : 𝕜 ↦ ‖z‖ ^ 2) (f := fun x : ℝ ↦ max (x - s) 0)
-    (by fun_prop) (by fun_prop), hν.map_norm_sq]
-  calc ∫ x, max (x - s) 0 ∂gammaMeasure c c
-      ≤ exp (-(c * s)) * (c / c) :=
-        integral_max_sub_zero_gammaMeasure_le (by linarith) hc.2 (by linarith) hs
-    _ ≤ exp (-(s / 2)) := by
-        rw [div_self (by linarith), mul_one]
-        gcongr
-        nlinarith
+  simpa only [div_self (two_ne_zero' ℝ), Real.rpow_one, Real.rpow_two, hν.integral_norm_sq,
+    mul_one] using hν.integral_max_norm_sq_sub_zero_rpow_le two_pos hs
 
 /-- **Expected maximum of squared standard Gaussian moduli.** If each of `g₁, …, g_N` has a
 standard Gaussian law over `𝕜`, then `E maxᵢ ‖gᵢ‖² ≤ log N / ((1 + ‖I‖) / 2) + 1`.
