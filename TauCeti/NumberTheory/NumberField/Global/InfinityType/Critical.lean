@@ -260,8 +260,10 @@ theorem prod_zpow {G : Type*} [DivisionCommMonoid G] [Fintype (K →+* ℂ)]
   congr 1
   · refine Finset.prod_congr (by ext; simp) fun σ _ ↦ ?_
     rw [h.apply_eq_neg_valueIndex, zpow_neg, zpow_natCast]
-  · refine Finset.prod_congr (by ext; simp) fun σ _ ↦ ?_
-    rw [h.apply_eq_dualIndex σ, zpow_natCast]
+  · refine Finset.prod_equiv (Equiv.subtypeEquivRight fun _ ↦ CMType.mem_star.symm)
+      (by simp) fun σ _ ↦ ?_
+    rw [Equiv.subtypeEquivRight_apply, h.apply_eq_dualIndex ⟨σ, CMType.mem_star.mpr σ.property⟩,
+      zpow_natCast]
 
 /-- **The monomial of a critical type.** For `μ` critical for `Φ`, with value index `α` and dual
 index `β`, the monomial `x ↦ ∏ σ, σ(x) ^ μ(σ)` is

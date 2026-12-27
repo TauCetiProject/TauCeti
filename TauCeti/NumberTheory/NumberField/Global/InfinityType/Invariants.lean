@@ -82,6 +82,7 @@ theorem unitTorusRepresentation_apply_of_mem_weightSpace (u : (𝓞 K)ˣ)
 /-- On the critical component indexed by `(a, β)`, the complementary coordinates contribute
 positive powers and the selected coordinates contribute inverse powers, including the
 determinant factor. This formula holds in the units of the coefficient ring itself. -/
+@[simp]
 theorem torusCharacter_ofIndices (Φ : CMType K) [Fintype Φ] [Fintype ↥(star Φ)]
     (a : Φ → ℕ) (β : ↥(star Φ) → ℕ) (s : (K →+* ℂ) → Rˣ) :
     torusCharacter s (ofIndices Φ a β) =
