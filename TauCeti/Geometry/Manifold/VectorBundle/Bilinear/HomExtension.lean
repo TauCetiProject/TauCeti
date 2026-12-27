@@ -5,8 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Geometry.Manifold.VectorBundle.Bilinear.Section
 public import TauCeti.Geometry.Manifold.VectorBundle.Hom.Basic
-import TauCeti.Geometry.Manifold.VectorBundle.Bilinear.Section
 import TauCeti.Topology.VectorBundle.Hom
 import TauCeti.Topology.VectorBundle.Trivialization
 
@@ -36,7 +36,6 @@ For the evaluation `Hom(V, W) × V → W` it is the composition of bundle maps
 
 * `ContMDiffSection.homExtension`: the extension, as a `C^n` section of
   `Hom(Hom(T, U), Hom(V, Hom(T, W)))`.
-* `ContMDiffSection.flip`: the bilinear map with the variables interchanged.
 * `ContMDiffSection.homExtensionRight`: the extension in the second variable.
 * `ContMDiffSection.compSection`: composition of bundle maps, as a `C^n` bilinear map.
 
@@ -146,38 +145,6 @@ theorem homExtension_apply
   homExtensionAux_apply_apply (N := N) (T := T) b x a v X
 
 /-! ### The second variable -/
-
-/-- The interchange of the variables on a fibre. -/
-private def flipAux (b : Cₛ^n⟮I; K →L[𝕜] F →L[𝕜] G, fun x ↦ U x →L[𝕜] V x →L[𝕜] W x⟯) (x : M) :
-    V x →L[𝕜] U x →L[𝕜] W x :=
-  have := VectorBundle.isNormableSpace 𝕜 K U x
-  have := VectorBundle.isNormableSpace 𝕜 F V x
-  have := VectorBundle.isNormableSpace 𝕜 G W x
-  (b x).flip
-
-omit [CompleteSpace 𝕜] [FiniteDimensional 𝕜 K] [∀ x, IsTopologicalAddGroup (U x)]
-  [∀ x, ContinuousSMul 𝕜 (U x)] in
-private theorem contMDiff_flipAux
-    (b : Cₛ^n⟮I; K →L[𝕜] F →L[𝕜] G, fun x ↦ U x →L[𝕜] V x →L[𝕜] W x⟯) :
-    ContMDiff I (I.prod 𝓘(𝕜, F →L[𝕜] K →L[𝕜] G)) n
-      (fun x ↦ TotalSpace.mk' (F →L[𝕜] K →L[𝕜] G)
-        (E := fun x ↦ V x →L[𝕜] U x →L[𝕜] W x) x (flipAux b x)) := by
-  have := VectorBundle.isNormableSpace 𝕜 K U
-  have := VectorBundle.isNormableSpace 𝕜 F V
-  have := VectorBundle.isNormableSpace 𝕜 G W
-  exact b.contMDiff.clm_bundle_flip
-
-/-- Interchanging the two variables of a `C^n` fibrewise bilinear map `b : U × V → W`. -/
-def flip (b : Cₛ^n⟮I; K →L[𝕜] F →L[𝕜] G, fun x ↦ U x →L[𝕜] V x →L[𝕜] W x⟯) :
-    Cₛ^n⟮I; F →L[𝕜] K →L[𝕜] G, fun x ↦ V x →L[𝕜] U x →L[𝕜] W x⟯ :=
-  ⟨flipAux b, contMDiff_flipAux b⟩
-
-omit [CompleteSpace 𝕜] [FiniteDimensional 𝕜 K] [∀ x, IsTopologicalAddGroup (U x)]
-  [∀ x, ContinuousSMul 𝕜 (U x)] in
-@[simp]
-theorem flip_apply (b : Cₛ^n⟮I; K →L[𝕜] F →L[𝕜] G, fun x ↦ U x →L[𝕜] V x →L[𝕜] W x⟯) (x : M)
-    (v : V x) (u : U x) : b.flip x v u = b x u v :=
-  (rfl)
 
 variable [FiniteDimensional 𝕜 F] [∀ x, IsTopologicalAddGroup (V x)] [∀ x, ContinuousSMul 𝕜 (V x)]
 

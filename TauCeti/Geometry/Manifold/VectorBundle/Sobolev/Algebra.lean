@@ -110,6 +110,8 @@ over `H^s`.
   sections, `TauCeti.SquareChartPartition.sobolevBilinOfFinrankLtTwoMulL_ofContMDiffSection`.
 * `TauCeti.SquareChartPartition.sobolevBilinOfFinrankLtTwoMulL_swap`: interchanging the variables of
   the fibrewise bilinear map interchanges those of the induced one.
+* `TauCeti.SquareChartPartition.sobolevBilinOfFinrankLtTwoMulL_ofContMDiffSection_of_forall_eq`: a
+  smooth section acting as a scalar on the fibres acts as that scalar on `H^s`.
 * `TauCeti.SquareChartPartition.sobolevBilinOfFinrankLtTwoMulL_assoc`: associativity identities
   between fibrewise bilinear maps hold on `H^s`.
 * `TauCeti.SquareChartPartition.inclusion_sobolevBilinOfFinrankLtTwoMulL`: the induced bilinear
@@ -736,6 +738,25 @@ theorem sobolevBilinOfFinrankLtTwoMulL_comm
       A.sobolevBilinOfFinrankLtTwoMulL A A₂ Q hs β α :=
   A.sobolevBilinOfFinrankLtTwoMulL_swap A A₂ (fun x v w ↦ hQ x w v) hs β α
 
+/-- **The scalar law for fibrewise bilinear maps on `H^s` sections.** If, for the fibrewise bilinear
+map `Q : W × W' → W'`, the smooth section `a` acts as multiplication by the constant `c` on the
+fibres, then it acts as multiplication by `c` on `H^s(W')`. For `c = 1` this is the unit law. -/
+theorem sobolevBilinOfFinrankLtTwoMulL_ofContMDiffSection_of_forall_eq
+    [∀ x, IsTopologicalAddGroup (W' x)] [∀ x, ContinuousSMul ℝ (W' x)]
+    {Q : Cₛ^∞⟮𝓘(ℝ, E); G →L[ℝ] G' →L[ℝ] G', fun x ↦ W x →L[ℝ] W' x →L[ℝ] W' x⟯}
+    {a : Cₛ^∞⟮𝓘(ℝ, E); G, W⟯} {c : ℝ} (h : ∀ x w, Q x (a x) w = c • w)
+    (hs : finrank ℝ E < 2 * s) (β : A'.sobolevSpace s) :
+    A.sobolevBilinOfFinrankLtTwoMulL A' A' Q hs (A.ofContMDiffSection s a) β = c • β := by
+  refine (A'.denseRange_ofContMDiffSection s).induction_on
+    (p := fun β ↦ A.sobolevBilinOfFinrankLtTwoMulL A' A' Q hs (A.ofContMDiffSection s a) β =
+      c • β) β
+    (isClosed_eq (A.sobolevBilinOfFinrankLtTwoMulL A' A' Q hs _).continuous
+      (continuous_const_smul c)) fun σ ↦ ?_
+  rw [sobolevBilinOfFinrankLtTwoMulL_ofContMDiffSection, ← map_smul]
+  congr 1
+  ext x
+  simp [h]
+
 /-- Lowering the order commutes with the bilinear map of Sobolev spaces induced by `Q`. -/
 theorem inclusion_sobolevBilinOfFinrankLtTwoMulL {r : ℝ} (hr : finrank ℝ E < 2 * r)
     (hs : finrank ℝ E < 2 * s) (hrs : r ≤ s) (α : A.sobolevSpace s) (β : A'.sobolevSpace s) :
@@ -977,14 +998,9 @@ theorem sobolevSMulL_comm (hs : finrank ℝ E < 2 * s) (f g : A.sobolevSpace s) 
 constant value `c`, then `v χ = c χ`. For `c = 1` this is the unit law. -/
 theorem sobolevSMulL_ofContMDiffSection_of_forall_eq (hs : finrank ℝ E < 2 * s)
     {v : Cₛ^∞⟮𝓘(ℝ, E); ℝ, Trivial M ℝ⟯} {c : ℝ} (hv : ∀ x, v x = c) (χ : B.sobolevSpace s) :
-    A.sobolevSMulL B hs (A.ofContMDiffSection s v) χ = c • χ := by
-  refine (B.denseRange_ofContMDiffSection s).induction_on
-    (p := fun χ ↦ A.sobolevSMulL B hs (A.ofContMDiffSection s v) χ = c • χ) χ
-    (isClosed_eq (A.sobolevSMulL B hs _).continuous (continuous_const_smul c)) fun σ ↦ ?_
-  rw [sobolevSMulL_ofContMDiffSection, ← map_smul]
-  congr 1
-  ext x
-  simp [hv]
+    A.sobolevSMulL B hs (A.ofContMDiffSection s v) χ = c • χ :=
+  A.sobolevBilinOfFinrankLtTwoMulL_ofContMDiffSection_of_forall_eq B
+    (fun x w ↦ by simp [hv]) hs χ
 
 end Smul
 

@@ -15,9 +15,9 @@ maps `Q : End V × W → W` (`TauCeti.EndOperation`), by which the endomorphism 
 on the sections of `W`. Examples are evaluation, for `W = V`, and composition on the left and on the
 right, for `W = End V`.
 
-For a further bundle `T` of finite rank, such an operation extends to the homomorphisms `T → W` by
-`(φ, a) ↦ (X ↦ Q(φ, a X))` (`TauCeti.EndOperation.hom`). For `T = TM` these are the one-forms with
-values in `W`. The extension is unital, a left action or a right action if `Q` is, and extensions of
+Over a complete field, for `W` and a further bundle `T` of finite rank, such an operation extends to
+the homomorphisms `T → W` by `(φ, a) ↦ (X ↦ Q(φ, a X))` (`TauCeti.EndOperation.hom`). For `T = TM`
+these are the one-forms with values in `W`. The extension is unital, a left action or a right action if `Q` is, and extensions of
 commuting operations commute.
 
 ## Main definitions
@@ -65,11 +65,13 @@ section Mul
 
 variable [CompleteSpace 𝕜] [FiniteDimensional 𝕜 F]
 
-/-- Composition on the left, `End V × End V → End V`, `(φ, ψ) ↦ φ ∘ ψ`. -/
+/-- Composition on the left, `End V × End V → End V`, `(φ, ψ) ↦ φ ∘ ψ`, for `V` of finite rank over a
+complete field. -/
 def leftMul : EndOperation I n F V (F →L[𝕜] F) fun x ↦ V x →L[𝕜] V x :=
   ContMDiffSection.compSection I n F V F V F V
 
-/-- Composition on the right, `End V × End V → End V`, `(φ, ψ) ↦ ψ ∘ φ`. -/
+/-- Composition on the right, `End V × End V → End V`, `(φ, ψ) ↦ ψ ∘ φ`, for `V` of finite rank over
+a complete field. -/
 def rightMul : EndOperation I n F V (F →L[𝕜] F) fun x ↦ V x →L[𝕜] V x :=
   (ContMDiffSection.compSection I n F V F V F V).flip
 
@@ -91,28 +93,9 @@ theorem rightMul_apply [CompleteSpace 𝕜] [FiniteDimensional 𝕜 F] (x : M) (
     rightMul I n F V x φ ψ = ψ ∘L φ := by
   rw [rightMul, ContMDiffSection.flip_apply, ContMDiffSection.compSection_apply]
 
-/-- Evaluation is unital. -/
-theorem eval_id (x : M) (v : V x) : eval I n F V x (ContinuousLinearMap.id 𝕜 (V x)) v = v := by
-  simp
-
-/-- Evaluation is a left action. -/
-theorem eval_comp (x : M) (φ ψ : V x →L[𝕜] V x) (v : V x) :
-    eval I n F V x (φ ∘L ψ) v = eval I n F V x φ (eval I n F V x ψ v) := by
-  simp
-
 section Mul
 
 variable [CompleteSpace 𝕜] [FiniteDimensional 𝕜 F]
-
-/-- Composition on the left is unital. -/
-theorem leftMul_id (x : M) (χ : V x →L[𝕜] V x) :
-    leftMul I n F V x (ContinuousLinearMap.id 𝕜 (V x)) χ = χ := by
-  rw [leftMul_apply, ContinuousLinearMap.id_comp]
-
-/-- Composition on the right is unital. -/
-theorem rightMul_id (x : M) (χ : V x →L[𝕜] V x) :
-    rightMul I n F V x (ContinuousLinearMap.id 𝕜 (V x)) χ = χ := by
-  rw [rightMul_apply, ContinuousLinearMap.comp_id]
 
 /-- Composition on the left is a left action. -/
 theorem leftMul_comp (x : M) (φ ψ χ : V x →L[𝕜] V x) :
@@ -140,7 +123,7 @@ variable [CompleteSpace 𝕜] [FiniteDimensional 𝕜 G]
   (Q Q' : EndOperation I n F V G W)
 
 /-- The operation of `End V` on the homomorphisms `T → W`, `(φ, a) ↦ (X ↦ Q(φ, a X))`, extending
-an operation `Q` on `W`. -/
+an operation `Q` on `W`, for `W` and `T` of finite rank over a complete field. -/
 def hom : EndOperation I n F V (N →L[𝕜] G) fun x ↦ T x →L[𝕜] W x :=
   ContMDiffSection.homExtensionRight N T Q
 
