@@ -191,7 +191,6 @@ def levelPrimeFormRep : Representation ℂ (GL (Fin n₀) (∀ w : Σ_N, w.val.a
     (D.levelPrimeEmbed ι)
 
 /-- A matrix `a` at `Σ_N` acts on forms on `X₀` by right translation by `δ₀ i_{Σ_N}(a) δ₀⁻¹`. -/
-@[simp]
 theorem levelPrimeFormRep_apply_apply (a : GL (Fin n₀) (∀ w : Σ_N, w.val.adicCompletion E))
     (φ : Representation.coindV (X₀).finiteRationalEmbedding
       ((X₀).coefficientRep D.sourceWeightRep)) (g : finiteAdelicUnitaryGroup E (Fin n₀)) :
