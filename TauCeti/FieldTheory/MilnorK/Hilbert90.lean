@@ -10,9 +10,9 @@ import Mathlib.FieldTheory.KummerPolynomial
 import Mathlib.RingTheory.Adjoin.PowerBasis
 import TauCeti.FieldTheory.Galois.Cyclic
 import TauCeti.FieldTheory.Galois.Hilbert90
-import TauCeti.FieldTheory.GaloisCohomology.FaithfulHilbert90
 import TauCeti.FieldTheory.IntermediateField.Adjoin.PrimitiveElement
 import TauCeti.FieldTheory.MilnorK.SymbolGenerators
+import TauCeti.RingTheory.Hilbert90.AdjoinRoot
 import TauCeti.RingTheory.MilnorK.Homogeneous
 import TauCeti.RingTheory.Norm.Basic
 import TauCeti.RingTheory.Polynomial.Resultant.AdjoinRoot

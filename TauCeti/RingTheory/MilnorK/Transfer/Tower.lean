@@ -49,8 +49,8 @@ every polynomial over `F` of degree less than its dimension splits.
   (`TauCeti.MilnorK.degreeMap_algebraMap_towerTransfer_of_splits`). The right-hand side does not
   involve `l`.
 * So for two generating lists `l` and `l'` the class `N_l(x) - N_{l'}(x)` vanishes in `K_nᴹ(M)`, and
-  is killed by `[M : F]` (`TauCeti.MilnorK.finrank_nsmul_towerTransfer_eq`). This is where a proof of
-  Kato's theorem starts: the difference of two tower transfers is torsion, and can be studied one
+  is killed by `[M : F]` (`TauCeti.MilnorK.finrank_nsmul_towerTransfer_eq`). This is where a proof
+  of Kato's theorem starts: the difference of two tower transfers is torsion, and can be studied one
   prime at a time.
 * If `E` has a power basis over `F` of dimension `d` and every polynomial over `F` of degree less
   than `d` splits, then `N_l` does not depend on `l`, and it is invariant under isomorphisms of
