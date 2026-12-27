@@ -131,8 +131,7 @@ theorem HasOffDiagKernel.hasPairingOneBMO_of_norm_le_mul_eLpNorm_two
   have hur : u ∈ ball x r := hg (subset_tsupport g hu)
   have hr : 0 < r := pos_of_mem_ball hur
   have hV : FiniteDimensional ℝ V :=
-    (hηc.eq_zero_or_finiteDimensional ℝ η.continuous).resolve_left fun h0 ↦ by
-      simpa [h0] using hη u (ball_subset_ball (by linarith) hur)
+    (SchwartzMap.eq_zero_or_finiteDimensional_of_tsupport_subset_ball hηc hη hg).resolve_left hgne
   have := μ.isLocallyFiniteMeasure_of_measure_closedBall_lt_top fun ρ hρ ↦
     (hμ x ρ hρ).trans_lt (by finiteness)
   have hgc : HasCompactSupport g := .of_tsupport_subset_ball hg
@@ -216,47 +215,35 @@ theorem HasStandardKernel.hasOffDiagKernel (h : HasStandardKernel T K C δ)
 
 /-- Let `b` represent `T1` modulo constants, and let the Schwartz function `η` be `1` on
 `ball x₀ (2 * r)`. Then `T η x + ∫ y, (K x y - K x₀ y) * (1 - η y)` differs from `b x` by a constant
-on `ball x₀ r`, at almost every point `x` for which the integral converges. -/
+at almost every point `x` of `ball x₀ r`. -/
 private theorem exists_ae_apply_add_integral_eq (h : HasStandardKernel T K C δ) {b : V → ℂ}
     (hb : IsApplyModConst T K (fun _ ↦ 1) b) {x₀ : V} {r : ℝ} {η : 𝓢(V, ℂ)}
     (hη : ∀ y ∈ ball x₀ (2 * r), η y = 1) :
-    ∃ c : ℂ, ∀ᵐ x, x ∈ ball x₀ r → Integrable (fun y ↦ (K x y - K x₀ y) * (1 - η y)) →
+    ∃ c : ℂ, ∀ᵐ x, x ∈ ball x₀ r →
       T (η.toLp 2 volume) x + ∫ y, (K x y - K x₀ y) * (1 - η y) = b x + c := by
-  have hind : MemLp ((ball x₀ (2 * r)).indicator fun _ ↦ (1 : ℂ)) 2 volume :=
-    memLp_indicator_const 2 measurableSet_ball.nullMeasurableSet 1 (.inr measure_ball_lt_top.ne)
-  -- The difference `w` of `η` and the indicator vanishes on the ball, so `T w` is given by `K`.
-  set w : Lp ℂ 2 (volume : Measure V) := η.toLp 2 volume - hind.toLp _
-  have hw : ∀ᵐ y, w y = η y - (ball x₀ (2 * r)).indicator (fun _ ↦ (1 : ℂ)) y := by
-    filter_upwards [Lp.coeFn_sub (η.toLp 2 volume) (hind.toLp _),
-      η.coeFn_toLp two_ne_zero volume, hind.coeFn_toLp] with y h₁ h₂ h₃
-    rw [h₁, Pi.sub_apply, h₂, h₃]
-  have hw0 : ∀ᵐ y, y ∈ ball x₀ (2 * r) → w y = 0 := hw.mono fun y hy hy' ↦ by
-    rw [hy, indicator_of_mem hy', hη y hy', sub_self]
-  have hTw : T w =ᵐ[volume] T (η.toLp 2 volume) - T (hind.toLp _) := by
-    simpa only [w, map_sub] using Lp.coeFn_sub (T (η.toLp 2 volume)) (T (hind.toLp _))
-  obtain ⟨a, ha⟩ := isApplyModConst_iff.1 hb x₀ (2 * r) (hind.toLp _) hind.coeFn_toLp
-  rw [mul_div_cancel_left₀ r two_ne_zero, ae_restrict_iff' measurableSet_ball] at ha
-  refine ⟨(∫ y, K x₀ y • w y) - a, ?_⟩
-  filter_upwards [ha, hTw, h.ae_apply_eq_integral_of_isOpen w isOpen_ball hw0]
-    with x hbx hTx hwx hx hF
-  have hr : r ≤ 2 * r := by linarith [pos_of_mem_ball hx]
-  have hx2 : x ∈ ball x₀ (2 * r) := ball_subset_ball hr hx
-  have hi := h.integrable_smul_of_isOpen isOpen_ball hw0 hx2
-  have hi₀ := h.integrable_smul_of_isOpen isOpen_ball hw0
-    (mem_ball_self ((pos_of_mem_ball hx).trans_le hr))
-  have key : ∫ y in (ball x₀ (2 * r))ᶜ, (K x y - K x₀ y) • (1 : ℂ) =
-      (∫ y, (K x y - K x₀ y) * (1 - η y)) + (∫ y, K x y • w y) - ∫ y, K x₀ y • w y := by
-    rw [← integral_indicator measurableSet_ball.compl]
-    refine (integral_congr_ae (hw.mono fun y hy ↦ ?_)).trans
-      ((integral_sub (hF.add hi) hi₀).trans
-        (congrArg (· - ∫ y, K x₀ y • w y) (integral_add hF hi)))
-    by_cases hy2 : y ∈ ball x₀ (2 * r)
-    · simp [hy, hy2, hη y hy2]
-    · simp only [indicator_of_mem (mem_compl hy2), indicator_of_notMem hy2, hy,
-        Pi.add_apply, smul_eq_mul, mul_one, sub_zero]
-      ring
-  rw [hbx hx, key, ← hwx hx2, hTx, Pi.sub_apply]
-  ring
+  -- `b - T η` represents `T (1 - η)`, and `1 - η` vanishes on `ball x₀ (2 * r)`.
+  have hd := hb.add (((h.isApplyModConst_apply (η.toLp 2 volume)).congr_ae_left
+    (η.coeFn_toLp two_ne_zero volume)).smul (-1)) h (memLp_top_const 1)
+    ((η.memLp ∞ ENNReal.top_ne_zero volume).const_smul (-1))
+  have hsub (y : V) : ((fun _ ↦ 1 : V → ℂ) + (-1 : ℂ) • ⇑η) y = 1 - η y := by
+    rw [Pi.add_apply, Pi.smul_apply, neg_one_smul, sub_eq_add_neg]
+  have hzero := Lp.coeFn_zero ℂ 2 (volume : Measure V)
+  obtain ⟨a, ha⟩ := isApplyModConst_iff.1 hd x₀ (2 * r) 0 <| hzero.trans <| .of_forall fun y ↦ by
+    by_cases hy : y ∈ ball x₀ (2 * r)
+    · rw [indicator_of_mem hy, hsub, hη y hy, sub_self, Pi.zero_apply]
+    · rw [indicator_of_notMem hy, Pi.zero_apply]
+  rw [mul_div_cancel_left₀ r two_ne_zero, ae_restrict_iff' measurableSet_ball, map_zero] at ha
+  refine ⟨-a, ?_⟩
+  filter_upwards [ha, hzero] with x hx hx0 hxr
+  have hint : ∫ y in (ball x₀ (2 * r))ᶜ,
+      (K x y - K x₀ y) • ((fun _ ↦ 1 : V → ℂ) + (-1 : ℂ) • ⇑η) y =
+        ∫ y, (K x y - K x₀ y) * (1 - η y) := by
+    simp only [hsub, smul_eq_mul]
+    exact setIntegral_eq_integral_of_forall_compl_eq_zero fun y hy ↦ by
+      rw [hη y (notMem_compl_iff.1 hy), sub_self, mul_zero]
+  have hbx := hx hxr
+  rw [hint, hx0, Pi.zero_apply, zero_add, Pi.add_apply, Pi.smul_apply, smul_eq_mul] at hbx
+  linear_combination -hbx
 
 /-- **`⟨T1, g⟩` for a bounded operator.** Let the bounded operator `T` on `L²` have the standard
 kernel `K`, let `B f g = ∫ x, T f x * g x` on Schwartz functions, and let `b` represent `T1` modulo
@@ -281,11 +268,10 @@ theorem HasStandardKernel.pairingOne_eq_integral (h : HasStandardKernel T K C δ
         ∫ y, (K x y - K x₀ y) * (1 - η y) * g x) := (integral_add hTg hF.integral_prod_left).symm
     _ = ∫ x, (b x * g x + c * g x) := by
         refine integral_congr_ae ?_
-        filter_upwards [hc, hF.prod_right_ae] with x hx hFx
+        filter_upwards [hc] with x hx
         obtain h0 | h0 := eq_or_ne (g x) 0
         · simp [h0]
-        have hFx' := (integrable_mul_const_iff (isUnit_iff_ne_zero.2 h0) _).1 hFx
-        rw [integral_mul_const, ← add_mul, hx (hg (subset_tsupport g h0)) hFx', add_mul]
+        rw [integral_mul_const, ← add_mul, hx (hg (subset_tsupport g h0)), add_mul]
     _ = ∫ x, b x * g x := by
         rw [integral_add hbg (g.integrable.const_mul c), integral_const_mul, hg0, mul_zero,
           add_zero]
