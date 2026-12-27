@@ -9,9 +9,12 @@ public import Mathlib.Algebra.Homology.DerivedCategory.Ext.ExactSequences
 public import Mathlib.Algebra.Homology.DerivedCategory.Ext.EnoughInjectives
 public import Mathlib.Algebra.Homology.DerivedCategory.Ext.EnoughProjectives
 public import Mathlib.Algebra.Homology.DerivedCategory.Ext.Linear
+public import Mathlib.Algebra.Homology.DerivedCategory.TStructure
+public import Mathlib.CategoryTheory.Abelian.Projective.Dimension
 public import TauCeti.Algebra.Exact.LongSequence
 public import TauCeti.Algebra.Homology.ShortComplex.ShortExact
 import Mathlib.Algebra.FiveLemma
+import TauCeti.Algebra.Homology.DerivedCategory.TStructure
 import TauCeti.CategoryTheory.Abelian.Projective.Dimension.Basic
 
 /-!
@@ -91,7 +94,10 @@ This file collects general `Ext` API that Mathlib does not state in this form:
   `Ext¹(Q, S.X₁) = 0`
   (`CategoryTheory.ShortComplex.ShortExact.subsingleton_ext_one_of_hasLiftingProperty`);
 * the vanishing of morphisms from `X` placed in degree `n` to `Y` placed in degree zero in the
-  derived category when `Extⁿ(X, Y) = 0` (`DerivedCategory.singleFunctor_hom_eq_zero_of_ext`).
+  derived category when `Extⁿ(X, Y) = 0` (`DerivedCategory.singleFunctor_hom_eq_zero_of_ext`), and
+  of morphisms from `S` placed in degree `n` to an object of `D^{≤ p}` when `S` has projective
+  dimension `< d` and `p + d ≤ n`
+  (`DerivedCategory.singleFunctor_hom_eq_zero_of_hasProjectiveDimensionLT`).
 
 The exactness statements are `CategoryTheory.Abelian.Ext.covariant_sequence_exact₂` and
 `CategoryTheory.Abelian.Ext.contravariant_sequence_exact₂` with the vanishing of the composite
@@ -746,5 +752,24 @@ lemma singleFunctor_hom_eq_zero_of_ext {X Y : C} {n : ℕ} (h : ∀ e : Ext.{w} 
   rw [h e, ← Ext.hom, Ext.zero_hom] at he
   rw [Functor.map_zero, ← cancel_epi (((singleFunctors C).shiftIso (n : ℤ) 0 n
     (add_zero _)).inv.app X), ← he, comp_zero]
+
+omit [HasExt.{w} C] in
+/-- If `S` has projective dimension `< d` and `X` lies in `D^{≤ p}` with `p + d ≤ n`, then every
+morphism from `S` placed in degree `n` to `X` is zero. The object `X` may be unbounded below. -/
+theorem singleFunctor_hom_eq_zero_of_hasProjectiveDimensionLT (S : C) (d : ℕ)
+    [HasProjectiveDimensionLT S d] {X : DerivedCategory C} {n p : ℤ} [X.IsLE p]
+    (hn : p + d ≤ n) (f : (singleFunctor C n).obj S ⟶ X) : f = 0 := by
+  let := HasExt.standard C
+  have : ((singleFunctor C n).obj S).IsGE p := TStructure.t.isGE_of_ge _ p n (by lia)
+  obtain ⟨Y, u, v, rfl⟩ := exists_comp_singleFunctor_eq p f
+  obtain ⟨i, rfl⟩ : ∃ i : ℕ, n = p + i := ⟨(n - p).toNat, by lia⟩
+  -- After the shift by `p`, the morphism `u` goes from `S` in degree `i` to `Y` in degree zero.
+  suffices hu : u = 0 by rw [hu, zero_comp]
+  let e₁ := ((singleFunctors C).shiftIso p i (p + i) rfl).app S
+  let e₂ := ((singleFunctors C).shiftIso p 0 p (add_zero p)).app Y
+  refine (shiftFunctor _ p).map_injective ?_
+  rw [Functor.map_zero, ← cancel_mono e₂.hom, ← cancel_epi e₁.inv, zero_comp, comp_zero]
+  exact singleFunctor_hom_eq_zero_of_ext
+    (fun x ↦ x.eq_zero_of_hasProjectiveDimensionLT d (by lia)) _
 
 end DerivedCategory
