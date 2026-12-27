@@ -8,9 +8,7 @@ module
 public import Mathlib.Algebra.Homology.Additive
 public import Mathlib.Algebra.Homology.Monoidal
 public import Mathlib.CategoryTheory.Monoidal.Preadditive
-public import TauCeti.Algebra.Homology.Bifunctor.Single
-public import TauCeti.Algebra.Homology.Monoidal.Tensor.Coefficients
-import TauCeti.Algebra.Homology.Bifunctor.TwoTermSupport
+import TauCeti.Algebra.Homology.Bifunctor.Single
 import TauCeti.Algebra.Homology.Monoidal.Summand
 import TauCeti.CategoryTheory.GradedObject.Monoidal
 
@@ -25,11 +23,6 @@ with coefficients in `M`.
 
 This is Mathlib's `HomologicalComplex.rightUnitor` with an arbitrary object in place of the
 monoidal unit.
-
-On the other side, for a cochain complex `P`, the complex `N ⊗ P` with terms `N ⊗ Pⁿ`
-(`HomologicalComplex.tensorCoefficients`) is the tensor product `N[0] ⊗ P`
-(`CochainComplex.tensorCoefficientsIsoSingleTensor`). This tensor product always exists, since each
-degree has only one summand which can be nonzero.
 -/
 
 public section
@@ -136,62 +129,3 @@ lemma tensorSingleIso_hom_naturality_right {M' : C} [HasTensor K ((single C c 0)
 end Naturality
 
 end HomologicalComplex
-
-namespace CochainComplex
-
-open HomologicalComplex
-
-variable {C : Type*} [Category* C] [Preadditive C] [MonoidalCategory C] [MonoidalPreadditive C]
-  [HasZeroObject C] (P : CochainComplex C ℤ) (N : C)
-
-/-- The complex `N ⊗ P` is the tensor product of `N`, placed in degree zero, with `P`. -/
-def tensorCoefficientsIsoSingleTensor :
-    P.tensorCoefficients.obj N ≅ tensorObj ((single C (.up ℤ) 0).obj N) P :=
-  -- For the bifunctor `F = curriedTensor C`, the left side is by definition the image of `P` under
-  -- `F.obj N`, applied to each term, and the right side is the totalization of `F`.
-  (((curriedTensor C).mapBifunctorSingleRowZeroNatIso N).app P).symm
-
-/-- In degree `n`, `tensorCoefficientsIsoSingleTensor` identifies `N` with the term in degree zero
-of the single complex and includes the summand of bidegree `(0, n)`. -/
-@[simp]
-theorem tensorCoefficientsIsoSingleTensor_hom_f (n : ℤ) :
-    (P.tensorCoefficientsIsoSingleTensor N).hom.f n =
-      (singleObjXSelf (.up ℤ) 0 N).inv ▷ P.X n ≫ ιTensorObj _ P 0 n n (zero_add n) :=
-  -- `ιTensorObj` is by definition `ιMapBifunctor` for the bifunctor `curriedTensor C`
-  (curriedTensor C).mapBifunctorSingleRowZeroNatIso_inv_app_f N P n
-
-/-- On the summand of bidegree `(0, n)`, the inverse of `tensorCoefficientsIsoSingleTensor` is the
-identification of the term in degree zero of the single complex with `N`. -/
-@[reassoc (attr := simp)]
-theorem ι_tensorCoefficientsIsoSingleTensor_inv_f (n : ℤ) :
-    ιTensorObj ((single C (.up ℤ) 0).obj N) P 0 n n (zero_add n) ≫
-        (P.tensorCoefficientsIsoSingleTensor N).inv.f n =
-      (singleObjXSelf (.up ℤ) 0 N).hom ▷ P.X n :=
-  -- `ιTensorObj` is by definition `ιMapBifunctor` for the bifunctor `curriedTensor C`
-  (curriedTensor C).ι_mapBifunctorSingleRowZeroNatIso_hom_app_f N P n
-
-variable {N} in
-/-- `tensorCoefficientsIsoSingleTensor` is natural in the object of coefficients. -/
-@[reassoc]
-theorem tensorCoefficientsIsoSingleTensor_hom_naturality_left {N' : C}
-    (f : N ⟶ N') :
-    (P.tensorCoefficientsIsoSingleTensor N).hom ≫
-        tensorHom ((single C (.up ℤ) 0).map f) (𝟙 P) =
-      P.tensorCoefficients.map f ≫ (P.tensorCoefficientsIsoSingleTensor N').hom := by
-  -- `P.tensorCoefficients.map f` and `tensorHom` are by definition the maps induced by `f` for the
-  -- bifunctor `curriedTensor C`
-  exact ((curriedTensor C).mapBifunctorSingleRowZeroNatIso_inv_naturality f P).symm
-
-variable {P} in
-/-- `tensorCoefficientsIsoSingleTensor` is natural in the complex. -/
-@[reassoc]
-theorem tensorCoefficientsIsoSingleTensor_hom_naturality_right {P' : CochainComplex C ℤ}
-    (φ : P ⟶ P') :
-    (P.tensorCoefficientsIsoSingleTensor N).hom ≫
-        tensorHom (𝟙 ((single C (.up ℤ) 0).obj N)) φ =
-      (tensorCoefficientsMap φ).app N ≫ (P'.tensorCoefficientsIsoSingleTensor N).hom := by
-  rw [tensorCoefficientsMap_app]
-  -- `tensorHom` is by definition the map induced by `φ` for the bifunctor `curriedTensor C`
-  exact (((curriedTensor C).mapBifunctorSingleRowZeroNatIso N).inv.naturality φ).symm
-
-end CochainComplex

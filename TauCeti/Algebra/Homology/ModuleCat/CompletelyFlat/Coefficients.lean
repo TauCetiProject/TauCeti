@@ -9,8 +9,8 @@ public import TauCeti.Algebra.Homology.ModuleCat.CompletelyFlat.Basic
 public import TauCeti.Algebra.Homology.ModuleCat.Tensor.Coefficients
 import TauCeti.Algebra.Category.ModuleCat.Quotient
 import TauCeti.Algebra.Category.ModuleCat.RestrictScalars
+import TauCeti.Algebra.Homology.Bifunctor.TwoTermSupport
 import TauCeti.Algebra.Homology.ModuleCat.KFlat.BaseChange
-import TauCeti.Algebra.Homology.Monoidal.Tensor.Single
 import TauCeti.Algebra.Module.Torsion.Ideal.Power
 
 /-!
@@ -83,7 +83,10 @@ theorem isZero_homologyCoefficients_of_hasCompleteTorAmplitude [P.IsKFlat]
       ((derivedTensor _).obj (Q.obj P')).mapIso
         ((DerivedCategory.singleFunctorIsoCompQ _ 0).app _) ≪≫
       derivedTensorKFlatLeftIso P' L ≪≫
-      Q.mapIso (β_ P' L ≪≫ (P'.tensorCoefficientsIsoSingleTensor _).symm)
+      -- For the bifunctor `F = curriedTensor _`, the complex `L ⊗ P'` is by definition the
+      -- totalization of `F`, and `N ⊗ P'` is by definition the image of `P'` under `F.obj N`,
+      -- applied to each term.
+      Q.mapIso (β_ P' L ≪≫ ((curriedTensor _).mapBifunctorSingleRowZeroNatIso _).app P')
   -- `P'` is the base change along `algebraMap A (A ⧸ I)` too, since `Ideal.Quotient.mk I` is
   -- `algebraMap A (A ⧸ I)` by definition (`Ideal.Quotient.algebraMap_eq`).
   have := (P.isZero_homologyCoefficients_restrictScalars_iff (algebraMap A (A ⧸ I))
