@@ -9,6 +9,7 @@ public import TauCeti.Algebra.AlgebraicGroup.Symplectic.Smooth
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.Adjoint.Unipotent
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.Smooth
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Symplectic.RootSubgroup.Index
+public import TauCeti.RingTheory.StableRange
 import TauCeti.Algebra.AlgebraicGroup.Symplectic.RootSubgroup.Basic
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Symplectic.RootSubgroup.Generation
 
@@ -20,9 +21,10 @@ Let `B` be a commutative algebra over a commutative ring `R`, and let `𝔤` be 
 `B ⊗[R] 𝔤` is a `ℚ`-module, their points over `B` act on it by exponentials of some `ad x`
 (`Derivation.adjointLieAut_mapDomain_eq_exp_ad`), and they lie in `Derivation.adjointExpSubgroup`.
 
-Suppose that `B` is a local ring and `B ⊗[R] 𝔤` is a `ℚ`-module, for instance that `B` is a field of
-characteristic zero. The root subgroups generate `Sp₂ₘ(B)`
-(`TauCeti.GLSymplecticFin.eq_top_of_root_subgroups_of_isLocalRing`), so
+Suppose that `B` has Bass stable range at most `1`, as a local or semilocal ring does, and that
+`B ⊗[R] 𝔤` is a `ℚ`-module; for instance, `B` can be a field of characteristic zero. The root
+subgroups generate `Sp₂ₘ(B)`
+(`TauCeti.GLSymplecticFin.eq_top_of_root_subgroups_of_hasStableRangeLE_one`), so
 `Derivation.adjointExpSubgroup` is the whole of `Sp₂ₘ(B)`. In particular the points over such a `B`
 preserve every invariant form on `𝔤`, and by localization the same holds over every commutative
 `R`-algebra `B` containing `ℚ`. The corresponding results for `SLₙ` are in
@@ -32,8 +34,8 @@ preserve every invariant form on `𝔤`, and by localization the same holds over
 
 * `TauCeti.Symplectic.rootSubgroupIndex_hom_mem_adjointExpSubgroup`: the elements of the root
   subgroups lie in `Derivation.adjointExpSubgroup`.
-* `TauCeti.Symplectic.adjointExpSubgroup_eq_top`: if `B` is a local ring and `B ⊗[R] 𝔤` is a
-  `ℚ`-module, the points acting by exponentials generate `Sp₂ₘ(B)`.
+* `TauCeti.Symplectic.adjointExpSubgroup_eq_top`: if `B` has stable range at most `1` and
+  `B ⊗[R] 𝔤` is a `ℚ`-module, the points acting by exponentials generate `Sp₂ₘ(B)`.
 * `TauCeti.Symplectic.adjointFormStabilizer_eq_top`: for every commutative `R`-algebra `B`
   containing `ℚ`, every point of `Sp₂ₘ(B)` preserves every invariant form.
 
@@ -73,15 +75,16 @@ theorem rootSubgroupIndex_hom_mem_adjointExpSubgroup (root : GLSymplecticFin.Roo
   rw [CommHopfAlgCat.Hom.mapPointsFunctor_app_apply] at h
   rw [h, pointsMulEquiv_rootSubgroupPoints, MulEquiv.apply_symm_apply]
 
-variable (R m B) in
-/-- **The points acting by exponentials generate `Sp₂ₘ(B)`** over a local ring `B` such that
-`B ⊗[R] 𝔤` is a `ℚ`-module, in particular over a field of characteristic zero. -/
-theorem adjointExpSubgroup_eq_top [IsLocalRing B] :
+variable (R m) in
+/-- **The points acting by exponentials generate `Sp₂ₘ(B)`** over a ring `B` of Bass stable range at
+most `1`, for instance a semilocal ring, such that `B ⊗[R] 𝔤` is a `ℚ`-module. In particular this
+holds over a field of characteristic zero. -/
+theorem adjointExpSubgroup_eq_top (hB : HasStableRangeLE B 1) :
     adjointExpSubgroup R (coordinateHopfAlgebra R m) B = ⊤ := by
   let e := (pointsMulEquiv (R := R) (A := B) m).symm
   refine Subgroup.comap_injective (f := e.toMonoidHom) e.surjective ?_
   rw [Subgroup.comap_top]
-  exact GLSymplecticFin.eq_top_of_root_subgroups_of_isLocalRing _
+  exact GLSymplecticFin.eq_top_of_root_subgroups_of_hasStableRangeLE_one hB _
     rootSubgroupIndex_hom_mem_adjointExpSubgroup
 
 end Module
@@ -94,6 +97,6 @@ theorem adjointFormStabilizer_eq_top [Algebra ℚ B] {Φ : LinearMap.BilinForm R
     (hΦ : Φ.lieInvariant (Module.Dual R (Bialgebra.CotangentSpace R (coordinateHopfAlgebra R m)))) :
     adjointFormStabilizer B Φ = ⊤ :=
   adjointFormStabilizer_eq_top_of_localization_maximal hΦ fun _ _ _ ↦
-    adjointExpSubgroup_eq_top _ _ _
+    adjointExpSubgroup_eq_top _ _ (hasStableRangeLE_one_of_isLocalRing _)
 
 end TauCeti.Symplectic

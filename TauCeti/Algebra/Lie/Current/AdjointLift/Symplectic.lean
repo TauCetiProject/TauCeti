@@ -140,7 +140,7 @@ theorem completedEnvelopingAut_symplectic_apply_eq_self_of_mem_center
   let _ : Module ℚ (currentAlgebra K 𝔤) := Module.compHom _ (algebraMap ℚ K)
   refine completedEnvelopingAut_apply_eq_self_of_mem_adjointExpSubgroup hΦ hΦs a
     (derivedSeries_one_eq_top_of_isKilling K 𝔤) ?_ hz
-  rw [Symplectic.adjointExpSubgroup_eq_top]
+  rw [Symplectic.adjointExpSubgroup_eq_top _ _ (hasStableRangeLE_one_of_isLocalRing _)]
   exact Subgroup.mem_top _
 
 /-! ### The action on modules with a fixed central character -/
