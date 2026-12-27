@@ -13,8 +13,8 @@ public import Mathlib.Data.Set.Lattice.Indexed
 This file packages two bookkeeping steps used after substantive classification arguments. A family
 of reconstruction maps and retained parameter sets determines a union of image sets. Branch
 coverage, exact fiber reduction, soundness, and invariance then give classification up to an
-equivalence relation. A covered pairwise-inequivalent subset upgrades this to a unique-orbit-
-representative statement.
+equivalence relation. A pairwise-inequivalent set of classified representatives covering the
+retained set upgrades this to a unique-orbit-representative statement.
 
 ## Main results
 
@@ -51,12 +51,12 @@ theorem iff_exists_mem_iUnion_image_rel {R : A → A → Prop}
     obtain ⟨i, z, hz, rfl⟩ := Set.mem_iUnion.1 hb
     exact (hinvariant hab).mpr (hsound i z hz)
 
-/-- If a classified set is covered by a subset of pairwise inequivalent representatives, every
-classified object has exactly one representative in that subset. -/
+/-- If a classified set is covered by pairwise inequivalent classified representatives, every
+classified object has exactly one representative in that set. -/
 theorem iff_existsUnique_mem_rel {R : A → A → Prop}
     (hsymm : ∀ ⦃a b⦄, R a b → R b a)
     (htrans : ∀ ⦃a b c⦄, R a b → R b c → R a c) (P : A → Prop) (L C : Set A)
-    (hclass : ∀ a, P a ↔ ∃ b ∈ L, R a b) (hCL : C ⊆ L)
+    (hclass : ∀ a, P a ↔ ∃ b ∈ L, R a b) (hCP : ∀ c ∈ C, P c)
     (hcover : ∀ b ∈ L, ∃ c ∈ C, R b c)
     (hpair : ∀ c₁ ∈ C, ∀ c₂ ∈ C, R c₁ c₂ → c₁ = c₂) :
     ∀ a, P a ↔ ∃! c, c ∈ C ∧ R a c := by
@@ -70,7 +70,8 @@ theorem iff_existsUnique_mem_rel {R : A → A → Prop}
     rintro d ⟨hdC, had⟩
     exact (hpair c hcC d hdC (htrans (hsymm hac) had)).symm
   · rintro ⟨c, ⟨hcC, hac⟩, -⟩
-    exact (hclass a).mpr ⟨c, hCL hcC, hac⟩
+    obtain ⟨b, hbL, hcb⟩ := (hclass c).mp (hCP c hcC)
+    exact (hclass a).mpr ⟨b, hbL, htrans hac hcb⟩
 
 end TauCeti
 
