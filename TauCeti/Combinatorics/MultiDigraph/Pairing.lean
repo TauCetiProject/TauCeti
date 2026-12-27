@@ -9,7 +9,6 @@ public import TauCeti.Combinatorics.Enumerative.PerfectMatching.Weighted
 public import TauCeti.Combinatorics.MultiDigraph.RotationMap
 public import Mathlib.Basic.Real.Basic
 import Mathlib.Tactic.Linarith
-import TauCeti.Combinatorics.Enumerative.PerfectMatching.Internal
 
 /-!
 # Neighbourhoods in the pairing model
@@ -36,8 +35,7 @@ deficiency exceeds `(a + b) * |S|` with `0 ≤ b`, then either `t + r > a * |S|`
 of `S`, namely `N(S) ∩ S`, contains more than `(1 + b) * |U|` internal pairs
 (`TauCeti.PerfectMatching.lt_or_exists_subset_of_lt_card_mul_card_sub`). To show that a uniformly
 random matching gives a vertex expander, it is enough to bound the probabilities of these two
-events. For expansion by `d - 1.01`, we give the exact integer threshold and extract a
-prescribed matching on a subset of the half-edges in the second event.
+events.
 
 ## References
 
@@ -178,46 +176,6 @@ theorem lt_or_exists_subset_of_lt_card_mul_card_sub {a b : ℝ} (hb : 0 ≤ b)
   have hU : (#((ofRotationMap D.val).outNeighborFinset S ∩ S) : ℝ) ≤ #S :=
     mod_cast card_le_card inter_subset_right
   linarith [mul_le_mul_of_nonneg_left hU hb]
-
-/-- Failure of expansion by `d - 1.01` up to size `K` gives either many internal
-pairs and boundary repeats combined or a dense set with prescribed pairs.
-For a witness of size `s` the integer threshold is the first integer
-strictly above `1.005 s`, even when `200 ∣ s`. In the dense case the prescription
-has exactly that many pairs, in the form used by the matching completion count. -/
-theorem exists_le_card_internalPairs_add_repeatCount_or_prescribed_pairs
-    {K : ℝ} (h : ¬ ∀ S : Finset V, (#S : ℝ) ≤ K →
-      (Fintype.card P - 101 / 100 : ℝ) * #S ≤ #((ofRotationMap D.val).outNeighborFinset S)) :
-    (∃ S : Finset V, S.Nonempty ∧ (#S : ℝ) ≤ K ∧
-      #S + #S / 200 + 1 ≤ #(D.internalPairs S) +
-        (ofRotationMap D.val).repeatCount S) ∨
-    ∃ U : Finset V, U.Nonempty ∧ (#U : ℝ) ≤ K ∧
-      ∃ T ∈ powersetCard (2 * (#U + #U / 200 + 1)) (U ×ˢ (univ : Finset P)),
-        ∃ Q : PerfectMatching T, ∀ x : T, D.val x = Q.val x := by
-  obtain ⟨S, hS⟩ := not_forall.mp h
-  obtain ⟨hK, hfail⟩ := not_imp.mp hS
-  have hn : S.Nonempty := by
-    by_contra he
-    simp [not_nonempty_iff_eq_empty.mp he] at hfail
-  have threshold (s b : ℕ) (hb : (1 + 1 / 200 : ℝ) * s < b) :
-      s + s / 200 + 1 ≤ b := by
-    have : 201 * s < 200 * b := by
-      exact_mod_cast (by linarith : (201 : ℝ) * s < 200 * b)
-    omega
-  rcases D.lt_or_exists_subset_of_lt_card_mul_card_sub S
-      (a := 1 + 1 / 200) (b := 1 / 200) (by norm_num) (by linarith) with
-    hmany | ⟨U, hU, hdense⟩
-  · left
-    refine ⟨S, hn, hK, threshold _ _ ?_⟩
-    rwa [Nat.cast_add]
-  · right
-    have hu : U.Nonempty := by
-      by_contra he
-      simp [not_nonempty_iff_eq_empty.mp he] at hdense
-    have hm := Nat.mul_le_mul_left 2 (threshold _ _ hdense)
-    rw [internalPairs, two_mul_card_edgeFinset_inter_sym2] at hm
-    obtain ⟨T, ht, hc, hQ⟩ := D.two_mul_le_card_filter_iff.mp hm
-    exact ⟨U, hu, (Nat.cast_le.mpr (card_le_card hU)).trans hK,
-      T, mem_powersetCard.mpr ⟨ht, hc⟩, hQ⟩
 
 end Deficiency
 

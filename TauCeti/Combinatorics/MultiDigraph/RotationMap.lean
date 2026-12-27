@@ -118,18 +118,13 @@ theorem interedges_ofRotationMap (S T : Finset V) :
 /-- For an involution, discarding the vertices of `S` outside its out-neighbourhood
 preserves every internal arc. Reversing an internal arc witnesses that its source
 is itself a neighbour. -/
+@[simp]
 theorem interedges_inter_outNeighborFinset_ofRotationMap (hR : Function.Involutive R)
     (S : Finset V) :
     let G := ofRotationMap R
     G.interedges (G.outNeighborFinset S ∩ S) (G.outNeighborFinset S ∩ S) = G.interedges S S := by
-  dsimp only
-  apply Subset.antisymm (interedges_mono inter_subset_right inter_subset_right)
-  intro p hp
-  rw [mem_interedges] at hp ⊢
-  refine ⟨mem_inter.mpr ⟨mem_outNeighborFinset.mpr ⟨R p, ?_, ?_⟩, hp.1⟩,
-    mem_inter.mpr ⟨mem_outNeighborFinset.mpr ⟨p, hp.1, rfl⟩, hp.2⟩⟩
-  · simpa only [ofRotationMap_src, ofRotationMap_tgt] using hp.2
-  · rw [ofRotationMap_tgt, hR p, ofRotationMap_src]
+  apply (ofRotationMap R).interedges_inter_outNeighborFinset
+  exact fun p ↦ ⟨R p, rfl, by rw [ofRotationMap_tgt, hR p, ofRotationMap_src]⟩
 
 end MultiDigraph
 

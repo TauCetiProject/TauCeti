@@ -186,6 +186,19 @@ theorem IsRegularOfDegree.card_outNeighborFinset_le {r : ℕ}
   simpa [h.outDegree_eq, mul_comm] using G.card_outNeighborFinset_le S
 
 variable (G) in
+/-- If every arc has a reverse, both endpoints of every internal arc of `S` are
+out-neighbours of `S`. Restricting to these neighbours preserves all internal arcs. -/
+theorem interedges_inter_outNeighborFinset
+    (hrev : ∀ e, ∃ e', G.src e' = G.tgt e ∧ G.tgt e' = G.src e) (S : Finset V) :
+    G.interedges (G.outNeighborFinset S ∩ S) (G.outNeighborFinset S ∩ S) = G.interedges S S := by
+  apply Subset.antisymm (interedges_mono inter_subset_right inter_subset_right)
+  intro e he
+  rw [mem_interedges] at he ⊢
+  obtain ⟨e', hs, ht⟩ := hrev e
+  exact ⟨mem_inter.mpr ⟨mem_outNeighborFinset.mpr ⟨e', hs.symm ▸ he.2, ht⟩, he.1⟩,
+    mem_inter.mpr ⟨mem_outNeighborFinset.mpr ⟨e, he.1, rfl⟩, he.2⟩⟩
+
+variable (G) in
 /-- The targets of the edges from `S` to `T` are the out-neighbours of `S` in `T`. -/
 @[simp]
 theorem image_tgt_interedges (S T : Finset V) :

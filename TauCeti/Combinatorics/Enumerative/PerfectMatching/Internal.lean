@@ -23,33 +23,7 @@ open Finset
 
 namespace TauCeti.PerfectMatching
 
-variable {α : Type*} (M : PerfectMatching α) {H : Finset α} {m : ℕ}
-
-/-- From a union of at least `m` pairs one can select exactly `m` whole pairs. -/
-theorem exists_subset_card_eq_two_mul_of_mapsTo (hH : ∀ x ∈ H, M.val x ∈ H)
-    (hm : 2 * m ≤ #H) : ∃ T ⊆ H, #T = 2 * m ∧ ∀ x ∈ T, M.val x ∈ T := by
-  classical
-  induction m generalizing H with
-  | zero => exact ⟨∅, by simp⟩
-  | succ m ih =>
-    obtain ⟨a, ha⟩ := card_pos.mp (by omega : 0 < #H)
-    have hpair : ({a, M.val a} : Finset α) ⊆ H :=
-      insert_subset ha (singleton_subset_iff.mpr (hH a ha))
-    have hc := card_pair (M.apply_ne a).symm
-    have hrest : 2 * m ≤ #(H \ {a, M.val a}) := by
-      rw [card_sdiff_of_subset hpair, hc]
-      omega
-    obtain ⟨T, hT, ht, hclosed⟩ := ih
-      (fun _ hx ↦ map_mem_sdiff_pair hH (fun x _ ↦ M.apply_apply x) ha hx) hrest
-    refine ⟨T ∪ {a, M.val a}, union_subset (hT.trans sdiff_subset) hpair, ?_, ?_⟩
-    · rw [card_union_of_disjoint (sdiff_disjoint.mono_left hT), ht, hc, Nat.mul_succ]
-    · intro x hx
-      rcases mem_union.mp hx with hx | hx
-      · exact mem_union_left _ (hclosed x hx)
-      · simp only [mem_insert, mem_singleton] at hx
-        rcases hx with rfl | rfl <;> simp
-
-variable [DecidableEq α]
+variable {α : Type*} (M : PerfectMatching α) {H : Finset α} {m : ℕ} [DecidableEq α]
 
 /-- Spanning at least `m` pairs is equivalent to extending a perfect matching on
 some `2 * m` points of `H`. The prescription can be counted independently of `M`. -/
@@ -63,12 +37,14 @@ theorem two_mul_le_card_filter_iff :
       intro x hx
       rw [mem_filter] at hx
       simp [hx]
-    obtain ⟨T, hT, ht, hmap⟩ := M.exists_subset_card_eq_two_mul_of_mapsTo hclosed hm
-    let f : T → T := fun x ↦ ⟨M.val x, hmap x x.prop⟩
-    have hf : Function.Involutive f := fun x ↦ Subtype.ext (M.apply_apply x)
+    obtain ⟨T, hT, ht, hmap⟩ :=
+      exists_subset_card_eq_two_mul_of_mapsTo hclosed
+        (fun x _ ↦ M.apply_apply x) (fun x _ ↦ M.apply_ne x) hm
+    let f : T → T := Subtype.map M.val hmap
+    have hf : Function.Involutive f := Subtype.map_involutive hmap M.prop.involutive
     have hne : ∀ x, f x ≠ x := fun x h ↦ M.apply_ne x (congrArg Subtype.val h)
     refine ⟨T, hT.trans (filter_subset _ H), ht, ofInvolutive hf hne, fun x ↦ ?_⟩
-    rw [ofInvolutive_apply]
+    simp [ofInvolutive_apply, f]
   · rintro ⟨T, hT, ht, Q, hQ⟩
     rw [← ht]
     refine card_le_card fun x hx ↦ mem_filter.mpr ⟨hT hx, ?_⟩

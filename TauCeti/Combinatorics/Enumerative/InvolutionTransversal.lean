@@ -144,6 +144,35 @@ theorem map_mem_sdiff_pair [DecidableEq α]
   · rw [← hinvol x hxS, h]
   · rw [← hinvol x hxS, h, hinvol a ha]
 
+open Finset in
+/-- From a union of at least `m` pairs one can select exactly `m` whole pairs. -/
+theorem exists_subset_card_eq_two_mul_of_mapsTo {m : ℕ}
+    (hS : ∀ x ∈ S, f x ∈ S) (hinvol : ∀ x ∈ S, f (f x) = x) (hfree : ∀ x ∈ S, f x ≠ x)
+    (hm : 2 * m ≤ #S) : ∃ T ⊆ S, #T = 2 * m ∧ ∀ x ∈ T, f x ∈ T := by
+  classical
+  induction m generalizing S with
+  | zero => exact ⟨∅, by simp⟩
+  | succ m ih =>
+    obtain ⟨a, ha⟩ := card_pos.mp (by omega : 0 < #S)
+    have hpair : ({a, f a} : Finset α) ⊆ S :=
+      insert_subset ha (singleton_subset_iff.mpr (hS a ha))
+    have hc := card_pair (hfree a ha).symm
+    have hrest : 2 * m ≤ #(S \ {a, f a}) := by
+      rw [card_sdiff_of_subset hpair, hc]
+      omega
+    obtain ⟨T, hT, ht, hclosed⟩ := ih
+      (fun _ hx ↦ map_mem_sdiff_pair hS hinvol ha hx)
+      (fun x hx ↦ hinvol x (sdiff_subset hx)) (fun x hx ↦ hfree x (sdiff_subset hx)) hrest
+    refine ⟨T ∪ {a, f a}, union_subset (hT.trans sdiff_subset) hpair, ?_, ?_⟩
+    · rw [card_union_of_disjoint (sdiff_disjoint.mono_left hT), ht, hc, Nat.mul_succ]
+    · intro x hx
+      rcases mem_union.mp hx with hx | hx
+      · exact mem_union_left _ (hclosed x hx)
+      · simp only [mem_insert, mem_singleton] at hx
+        rcases hx with rfl | rfl
+        · simp
+        · simp [hinvol a ha]
+
 /-- Adjoining an element `c` of the orbit `{a, f a}` to a transversal of `S \ {a, f a}` gives a
 transversal of `S`. -/
 private lemma isInvolutionTransversal_insert_of_sdiff_pair [DecidableEq α]
