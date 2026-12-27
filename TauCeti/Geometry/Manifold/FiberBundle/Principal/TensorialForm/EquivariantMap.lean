@@ -37,6 +37,8 @@ adjoint bundles `ad P → ad Q`, `[p, v] ↦ [f p, N v]`.
 
 ## Main results
 
+* `TauCeti.PrincipalBundle.mpullback_fiberwiseMap_mpullback_proj`: a form pulled back from the base
+  to `Q` pulls back along `f` to the same form pulled back from the base to `P`.
 * `TauCeti.PrincipalBundle.IsAdTensorialForm.mapCoeff_mpullback_fiberwiseMap`: restriction.
 * `TauCeti.PrincipalBundle.IsAdTensorialForm.eq_of_mpullback_fiberwiseMap_eq`,
   `TauCeti.PrincipalBundle.IsAdTensorialForm.apply_fiberwiseMap_eq`: uniqueness, and the comparison
@@ -83,6 +85,19 @@ variable {B G H : Type*}
   [TopologicalSpace H] [ChartedSpace HH H]
   {Q : B → Type*} [TopologicalSpace (TotalSpace H Q)] [∀ b, TopologicalSpace (Q b)]
   [FiberBundle H Q] {f : ∀ b, P b → Q b} {k : ℕ}
+
+/-- **Forms on the base pulled back along a map of fibres.** For a smooth map of fibres
+`f : P → Q` and a form `a` on the base, `f^* (π_Q^* a) = π_P^* a`. -/
+theorem mpullback_fiberwiseMap_mpullback_proj [IsManifold IB ∞ B] [IsManifold IG ∞ G]
+    [ContMDiffFiberBundle ∞ G P IB IG] [IsManifold IH ∞ H] [ContMDiffFiberBundle ∞ H Q IB IH]
+    {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
+    (hf : ContMDiff (IB.prod IG) (IB.prod IH) ∞ (fiberwiseMap (F := G) (F' := H) f))
+    (a : SmoothForm IB B F k) :
+    SmoothForm.mpullback _ hf
+        (SmoothForm.mpullback _ (ManifoldTotalSpace.contMDiff_proj ∞ H Q IB IH) a) =
+      SmoothForm.mpullback _ (ManifoldTotalSpace.contMDiff_proj ∞ G P IB IG) a := by
+  rw [SmoothForm.mpullback_mpullback]
+  exact SmoothForm.mpullback_congr _ _ (funext fun x ↦ proj_fiberwiseMap f x) _
 
 variable [Group G] [∀ b, MulAction Gᵐᵒᵖ (P b)] [PrincipalBundle G P]
   [Group H] [∀ b, MulAction Hᵐᵒᵖ (Q b)] [PrincipalBundle H Q]
