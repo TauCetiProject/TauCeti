@@ -6,8 +6,10 @@ Authors: Codex
 module
 
 public import Mathlib.CategoryTheory.Monoidal.Cartesian.Mod
+public import Mathlib.CategoryTheory.MorphismProperty.Descent
 public import TauCeti.CategoryTheory.Monoidal.Grp.Translation.Basic
 public import TauCeti.CategoryTheory.Monoidal.Mod.Basic
+import Mathlib.CategoryTheory.Limits.Constructions.Over.Products
 
 /-!
 # Orbit morphisms and translations for internal actions
@@ -28,7 +30,10 @@ action for which `(g, x) ↦ (g • x, x)` is an isomorphism, trivialises it ove
 (`TauCeti.isIso_lift_smul_snd_of_isIso_leftSMul`). A morphism equivariant along a morphism of the
 acting monoids intertwines these morphisms (`TauCeti.leftSMul_comp_tensorHom`), so being a
 pseudo-torsor is invariant under equivariant isomorphisms
-(`TauCeti.isIso_leftSMul_iff_of_tensorHom_comp_smul`).
+(`TauCeti.isIso_leftSMul_iff_of_tensorHom_comp_smul`). In a slice category `Over S`, let `X` be a
+pseudo-torsor under `G` with a point over `Z`. A property of morphisms that is stable under base
+change and descends along `Z ⟶ S` passes from `G ⟶ S` to `X ⟶ S`
+(`CategoryTheory.MorphismProperty.of_isIso_leftSMul`).
 
 A pseudo-torsor `X` under `G` has a **difference morphism** `TauCeti.ModObj.diff G X : X ⊗ X ⟶ G`,
 sending `(x, y)` to the unique `g` with `g • x = y` (`TauCeti.ModObj.lift_diff_smul`,
@@ -41,6 +46,8 @@ multiplication (`TauCeti.isModHom_orbitMap`).
 A group object acts on itself from the left by right translation, `g • x = x * g⁻¹`
 (`TauCeti.ModObj.rightRegular`). Restricted to a subgroup object, this is the action whose
 quotient is the space of left cosets.
+Two homomorphisms `f₁ f₂ : K ⟶ G` make `K` act on `G` by `k • x = f₁(k) * x * f₂(k)⁻¹`
+(`TauCeti.ModObj.twoSided`).
 
 The points `(g, x)` of `G ⊗ X` are the arrows, from `x` to `g • x`, of the action groupoid. Their
 composition `TauCeti.ModObj.actionComp`, identities `TauCeti.ModObj.actionUnit` and inverses
@@ -421,6 +428,34 @@ theorem smul_scalarRestriction_rightRegular {K : C} [MonObj K] (f : K ⟶ G) [Is
   rw [Hom.smul_def, scalarRestriction_rightRegular_smul, MonObj.comp_mul, GrpObj.comp_inv,
     lift_snd, lift_fst_assoc]
 
+/-- The two-sided action of a monoid object `K` on a group object `G` through two homomorphisms
+`f₁ f₂ : K ⟶ G`, on points `k • x = f₁(k) * x * f₂(k)⁻¹` (`TauCeti.ModObj.smul_twoSided`). -/
+@[instance_reducible]
+def twoSided {K : C} [MonObj K] (f₁ f₂ : K ⟶ G) [IsMonHom f₁] [IsMonHom f₂] : ModObj K G where
+  smul := (fst K G ≫ f₁) * snd K G * (fst K G ≫ f₂)⁻¹
+  one_smul := by
+    simp [MonObj.comp_mul, GrpObj.comp_inv, MonObj.one_eq_one, MonObj.comp_one, leftUnitor_hom]
+  mul_smul := by
+    simp [MonObj.comp_mul, MonObj.mul_comp, GrpObj.comp_inv, MonObj.mul_eq_mul,
+      _root_.mul_assoc]
+
+/-- The action morphism of the two-sided action is `(k, x) ↦ f₁(k) * x * f₂(k)⁻¹`. -/
+@[simp]
+theorem twoSided_smul {K : C} [MonObj K] (f₁ f₂ : K ⟶ G) [IsMonHom f₁] [IsMonHom f₂] :
+    letI := twoSided f₁ f₂
+    γ[K,G] = (fst K G ≫ f₁) * snd K G * (fst K G ≫ f₂)⁻¹ :=
+  (rfl)
+
+/-- On points, the two-sided action through `f₁` and `f₂` takes `(k, x)` to
+`f₁(k) * x * f₂(k)⁻¹`. -/
+theorem smul_twoSided {K : C} [MonObj K] (f₁ f₂ : K ⟶ G) [IsMonHom f₁] [IsMonHom f₂]
+    {T : C} (k : T ⟶ K) (x : T ⟶ G) :
+    letI := twoSided f₁ f₂
+    k • x = (k ≫ f₁) * x * (k ≫ f₂)⁻¹ := by
+  let := twoSided f₁ f₂
+  rw [Hom.smul_def, twoSided_smul]
+  simp only [MonObj.comp_mul, GrpObj.comp_inv, lift_snd, lift_fst_assoc]
+
 end ModObj
 
 /-- Translation of an acted-on object by a global group point. -/
@@ -483,6 +518,29 @@ theorem orbitMap_smul (g : 𝟙_ C ⟶ G) (x : 𝟙_ C ⟶ X) :
   simp [orbitMap, ← Hom.mul_def, comp_smul, SemigroupAction.mul_smul]
 
 end TauCeti
+
+namespace CategoryTheory.MorphismProperty
+
+/-- Let a monoid object `G` act on `X` in a slice category `Over S` with a cartesian monoidal
+structure, such that `(g, x) ↦ (g • x, x)` is an isomorphism `G ⊗ X ≅ X ⊗ X`. Let `P` be a property
+of morphisms that is stable under base change and descends along morphisms with `Q`. If `X` has a
+point over some `Z` whose structure morphism `Z ⟶ S` has `Q`, and `G ⟶ S` has `P`, then `X ⟶ S`
+has `P`. -/
+theorem of_isIso_leftSMul {C : Type*} [Category* C] {P Q : MorphismProperty C}
+    [P.IsStableUnderBaseChange] [P.DescendsAlong Q] {S : C} [CartesianMonoidalCategory (Over S)]
+    {G X Z : Over S} [MonObj G] [ModObj G X] [IsIso (ModObj.leftSMul G X)] (x : Z ⟶ X)
+    (hZ : Q Z.hom) (hG : P G.hom) : P X.hom := by
+  have : P.RespectsIso := IsStableUnderBaseChange.respectsIso
+  have hpb (Y : Over S) : IsPullback (fst Y Z).left (snd Y Z).left Y.hom Z.hom :=
+    Over.isPullback_of_binaryFan_isLimit _ (tensorProductIsBinaryProduct Y Z)
+  -- The base changes of `X` and `G` to `Z` are isomorphic over `Z`, by `(g, z) ↦ (g • x z, z)`.
+  have := TauCeti.isIso_lift_smul_snd_of_isIso_leftSMul (G := G) x
+  refine of_isPullback_of_descendsAlong (hpb X).flip hZ ?_
+  rw [← P.cancel_left_of_respectsIso (lift (fst G Z • (snd G Z ≫ x)) (snd G Z)).left,
+    ← Over.comp_left, lift_snd]
+  exact P.of_isPullback (hpb G) hG
+
+end CategoryTheory.MorphismProperty
 
 namespace CategoryTheory.Functor
 

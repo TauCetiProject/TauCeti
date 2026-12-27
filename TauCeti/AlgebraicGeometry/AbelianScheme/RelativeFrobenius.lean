@@ -85,7 +85,7 @@ theorem relativeFrobenius_naturality {B : AbelianScheme S} (f : A ⟶ B) :
 /-- The relative Frobenius of an abelian scheme is a finite flat surjective homomorphism. -/
 theorem isIsogeny_relativeFrobenius : IsIsogeny (A.relativeFrobenius p hS) := by
   apply (isIsogeny_iff_isFinite_and_surjective _).2
-  have hFinite := Scheme.Hom.isFinite_relativeFrobenius_of_smooth A.toOver.hom hS
+  have hFinite := Scheme.Hom.isFinite_relativeFrobenius A.toOver.hom p hS
   have hHomeo := Scheme.Hom.isUniversalHomeomorphism_relativeFrobenius A.toOver.hom p hS
   rw [toOverHom_relativeFrobenius_left]
   exact ⟨hFinite, hHomeo.surjective⟩

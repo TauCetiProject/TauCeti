@@ -21,11 +21,9 @@ order-preserving linear endomorphism of `Symbol n V W m`. Iterating `1 - Δ_ξ` 
 
 * `TauCeti.Symbol.oneSubFrequencyLaplacian`: the linear operator `1 - Δ_ξ : Symbol n V W m →ₗ[ℂ]
   Symbol n V W m`.
-* `TauCeti.Symbol.IsUniform.oneSubFrequencyLaplacian`,
-  `TauCeti.Symbol.IsUniform.iterate_oneSubFrequencyLaplacian`,
-  `TauCeti.Symbol.HasCompactSpatialSupport.oneSubFrequencyLaplacian`,
+* `TauCeti.Symbol.HasCompactSpatialSupport.oneSubFrequencyLaplacian`,
   `TauCeti.Symbol.HasCompactSpatialSupport.iterate_oneSubFrequencyLaplacian`: preservation of
-  uniform symbol estimates and compact spatial support.
+  compact spatial support.
 * `TauCeti.Symbol.spatialDeriv_iterate_oneSubFrequencyLaplacian`,
   `TauCeti.Symbol.frequencyDeriv_iterate_oneSubFrequencyLaplacian`: commutation with position and
   frequency derivatives.
@@ -54,20 +52,6 @@ theorem coefficient_oneSubFrequencyLaplacian (a : Symbol n V W m)
     (oneSubFrequencyLaplacian a).coefficient p =
       a.coefficient p - (frequencyLaplacian a).coefficient p := by
   simp [oneSubFrequencyLaplacian]
-
-theorem IsUniform.oneSubFrequencyLaplacian {a : Symbol n V W m} (ha : a.IsUniform) :
-    (Symbol.oneSubFrequencyLaplacian a).IsUniform :=
-  ha.sub <| IsUniform.inclusion (by
-    rw [frequencyLaplacian_eq_sum]
-    exact IsUniform.sum fun j _ ↦ ((ha.frequencyDeriv j).frequencyDeriv j).inclusion (by linarith))
-    (by linarith)
-
-theorem IsUniform.iterate_oneSubFrequencyLaplacian {a : Symbol n V W m} (ha : a.IsUniform) :
-    ∀ N : ℕ, ((Symbol.oneSubFrequencyLaplacian (m := m))^[N] a).IsUniform
-  | 0 => ha
-  | N + 1 => by
-    rw [Function.iterate_succ_apply]
-    exact ha.oneSubFrequencyLaplacian.iterate_oneSubFrequencyLaplacian N
 
 theorem HasCompactSpatialSupport.oneSubFrequencyLaplacian {a : Symbol n V W m}
     (ha : a.HasCompactSpatialSupport) :
