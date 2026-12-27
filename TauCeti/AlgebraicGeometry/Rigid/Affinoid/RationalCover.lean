@@ -72,7 +72,7 @@ theorem isSheafFor_ofArrows_of_isRationalDomain {ι : Type*} [Finite ι]
   obtain ⟨T, hspan, hTU⟩ := hA.out.exists_span_eq_top_forall_subset_of_isRationalDomain hU
     (Set.iUnion_eq_univ_iff.mpr hcov)
   refine isSheafFor_ofArrows_of_refinement U (standardCover K hspan)
-    (exists_mem_standardCover hspan) ?_
+    (fun _ ↦ le_top) (fun _ ↦ le_top) (fun x _ ↦ exists_mem_standardCover hspan x) ?_
     (isSheafFor_ofArrows_of_span_eq_top hspan _ (mem_standardCover_iff hspan))
   intro t
   obtain ⟨i, hi⟩ := hTU t t.property
