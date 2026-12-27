@@ -13,6 +13,7 @@ import TauCeti.Analysis.Asymptotics.Sum.EulerMaclaurin
 import TauCeti.Analysis.Complex.SlitPlane
 import TauCeti.Analysis.SpecialFunctions.Complex.Exp.Basic
 import TauCeti.Analysis.SpecialFunctions.Exp.Image
+import TauCeti.Analysis.SpecialFunctions.Integrals.Basic
 import TauCeti.Analysis.SpecialFunctions.Polylogarithm.Holomorphy
 
 /-!
@@ -102,26 +103,15 @@ private theorem integral_radialDeriv_zero (hw : 1 - w ∈ Complex.slitPlane) (h�
 
 /-- The integral of the last derivative in the Euler–Maclaurin formula of order `k + 1` is
 `O(ε ^ k)`. -/
-private theorem integral_norm_radialDeriv_le {M : ℝ} (hε : 0 ≤ ε) (k : ℕ)
+private theorem integral_norm_radialDeriv_le {M : ℝ} (hε : 0 < ε) (k : ℕ)
     (hM : ∀ t ∈ Icc (0 : ℝ) 1, ‖polylog (1 - (k + 1 : ℕ)) ((t : ℂ) * w)‖ ≤ M * t) (N : ℕ) :
     ∫ x in (0 : ℝ)..N, ‖radialDeriv w ε (k + 1) x‖ ≤ M * ε ^ k := by
-  have hM₀ : 0 ≤ M := by simpa using (norm_nonneg _).trans (hM 1 (by simp))
-  have hE (x : ℝ) : HasDerivAt (fun x ↦ -(M * ε ^ k * Real.exp (-ε * x)))
-      (M * ε ^ (k + 1) * Real.exp (-ε * x)) x := by
-    refine ((((hasDerivAt_id x).const_mul (-ε)).exp).const_mul (M * ε ^ k)).neg.congr_deriv ?_
-    simp only [id_eq]
-    ring
-  have hEc : Continuous fun x : ℝ ↦ M * ε ^ (k + 1) * Real.exp (-ε * x) := by fun_prop
-  refine (Real.le_norm_self _).trans ((intervalIntegral.norm_integral_le_of_norm_le N.cast_nonneg
-    (Eventually.of_forall fun x hx ↦ ?_) (hEc.intervalIntegrable 0 N)).trans ?_)
-  · rw [norm_norm, radialDeriv, norm_mul, norm_pow, norm_neg, Complex.norm_real,
-      Real.norm_of_nonneg hε]
-    exact (mul_le_mul_of_nonneg_left (hM _ (Real.exp_neg_mul_mem_Icc hε hx.1.le))
-      (by positivity)).trans_eq (by ring)
-  · rw [intervalIntegral.integral_eq_sub_of_hasDerivAt (fun x _ ↦ hE x)
-      (hEc.intervalIntegrable 0 N)]
-    have : 0 ≤ M * ε ^ k * Real.exp (-ε * N) := by positivity
-    simpa using this
+  refine (Real.le_norm_self _).trans ((norm_integral_le_of_exp_bound (M := M * ε ^ (k + 1)) hε
+    N.cast_nonneg fun x hx ↦ ?_).trans_eq (by rw [pow_succ]; field_simp))
+  rw [norm_norm, radialDeriv, norm_mul, norm_pow, norm_neg, Complex.norm_real,
+    Real.norm_of_nonneg hε.le, ← neg_mul]
+  exact (mul_le_mul_of_nonneg_left (hM _ (Real.exp_neg_mul_mem_Icc hε.le hx.1))
+    (by positivity)).trans_eq (by ring)
 
 /-- The terms of the Euler–Maclaurin formula at the endpoint `0`. -/
 private theorem sum_range_bernoulli_mul_polylog_eq (w : ℂ) (ε : ℝ) (k : ℕ) :
@@ -162,12 +152,11 @@ private theorem exists_norm_logQPochhammerInf_exp_neg_sub_le (hK : IsCompact K)
     (((continuousOn_radialDeriv (hKΩ hw) hε.le (k + 1)).mono
       Icc_subset_Ici_self).intervalIntegrable_of_Icc (by simp))).trans
     (mul_le_mul_of_nonneg_left
-      (by simpa using integral_norm_radialDeriv_le hε.le k (hM w hw) N) hD₀)
+      (by simpa using integral_norm_radialDeriv_le hε k (hM w hw) N) hD₀)
   have hsum : Tendsto (fun N : ℕ ↦ ∑ j ∈ range N, radialDeriv w ε 0 (0 + j + 0)) atTop
       (𝓝 (-logQPochhammerInf w (Real.exp (-ε)))) := by
-    have h := (summable_log_one_sub_mul_pow hq w).hasSum.neg.tendsto_sum_nat
-    rw [← logQPochhammerInf_def] at h
-    refine h.congr fun N ↦ sum_congr rfl fun j _ ↦ ?_
+    refine (hasSum_logQPochhammerInf hq w).neg.tendsto_sum_nat.congr fun N ↦
+      sum_congr rfl fun j _ ↦ ?_
     rw [zero_add, add_zero, radialDeriv_zero, polylog_one, mul_comm (-ε), Real.exp_natCast_mul,
       Complex.ofReal_pow, mul_comm w]
   have hlim (n : ℤ) : Tendsto (fun N : ℕ ↦ polylog n ((Real.exp (-ε * N) : ℂ) * w)) atTop (𝓝 0) :=

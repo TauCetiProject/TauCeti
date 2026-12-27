@@ -10,6 +10,7 @@ import Mathlib.Analysis.Analytic.Uniqueness
 import Mathlib.Analysis.Complex.CauchyIntegral
 import Mathlib.Analysis.SpecialFunctions.Complex.LogDeriv
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
+import TauCeti.Analysis.Calculus.Taylor.LipschitzDeriv
 import TauCeti.Analysis.Complex.SlitPlane
 import TauCeti.Analysis.SpecialFunctions.Complex.Log.Basic
 import TauCeti.Analysis.SpecialFunctions.Polylogarithm.DiscSeries
@@ -272,48 +273,36 @@ theorem exists_norm_polylog_exp_neg_mul_sub_sum_le (n : ℤ) (k : ℕ) {K : Set 
     ∃ C, 0 ≤ C ∧ ∀ u w : ℂ, (∀ t ∈ Icc (0 : ℝ) 1, Complex.exp (-(t * u)) * w ∈ K) →
       ‖polylog n (Complex.exp (-u) * w) -
         ∑ l ∈ Finset.range k, (-u) ^ l / l ! * polylog (n - l) w‖ ≤ C * ‖u‖ ^ k := by
-  induction k generalizing n with
-  | zero =>
-    obtain ⟨C, hC⟩ := hK.exists_bound_of_continuousOn
-      ((analyticOnNhd_polylog n).continuousOn.mono hKΩ)
-    refine ⟨|C|, abs_nonneg C, fun u w huw ↦ ?_⟩
-    simpa using (hC _ (by simpa using huw 1 (by simp))).trans (le_abs_self C)
-  | succ k ih =>
-    obtain ⟨C, hC₀, hC⟩ := ih (n - 1)
-    refine ⟨C, hC₀, fun u w huw ↦ ?_⟩
-    have hderiv (t : ℝ) (ht : t ∈ Icc (0 : ℝ) 1) :
-        HasDerivAt (fun t : ℝ ↦ polylog n (Complex.exp (-(t * u)) * w) -
-            ∑ l ∈ Finset.range (k + 1), (-(t * u)) ^ l / l ! * polylog (n - l) w)
-          (-u * (polylog (n - 1) (Complex.exp (-(t * u)) * w) -
-            ∑ l ∈ Finset.range k, (-(t * u)) ^ l / l ! * polylog (n - 1 - l) w)) t := by
-      have hlin : HasDerivAt (fun t : ℝ ↦ -(t * u)) (-u) t := by
-        simpa using ((hasDerivAt_id t).ofReal_comp.mul_const u).fun_neg
-      have h1 := (differentiableAt_polylog n (hKΩ (huw t ht))).hasDerivAt.comp t
-        (hlin.cexp.mul_const w)
-      have h2 (l : ℕ) : HasDerivAt
-          (fun t : ℝ ↦ (-(t * u)) ^ (l + 1) / (l + 1)! * polylog (n - (l + 1 : ℕ)) w)
-          (-u * ((-(t * u)) ^ l / l ! * polylog (n - 1 - l) w)) t := by
-        refine (((hlin.pow (l + 1)).div_const ((l + 1)! : ℂ)).mul_const _).congr_deriv ?_
-        have : ((l : ℂ) + 1) ≠ 0 := by exact_mod_cast l.succ_ne_zero
-        rw [show n - (l + 1 : ℕ) = n - 1 - l by push_cast; ring, Nat.factorial_succ]
-        push_cast
-        field_simp
-      simp only [Finset.sum_range_succ' _ k, pow_zero]
-      refine (h1.fun_sub ((HasDerivAt.fun_sum fun l _ ↦ h2 l).add_const _)).congr_deriv ?_
-      rw [← mul_deriv_polylog n (hKΩ (huw t ht)), mul_sub, Finset.mul_sum]
-      ring
-    have h := norm_image_sub_le_of_norm_deriv_le_segment_01' (C := C * ‖u‖ ^ (k + 1))
-      (fun t ht ↦ (hderiv t ht).hasDerivWithinAt) fun t ht ↦ ?_
-    · simpa [Finset.sum_range_succ', sub_eq_zero] using h
-    · have ht' := Ico_subset_Icc_self ht
-      have hb := hC (t * u) w fun r hr ↦ by
-        simpa [mul_assoc] using huw (r * t) (unitInterval.mul_mem hr ht')
-      have hu : ‖(t : ℂ) * u‖ ≤ ‖u‖ := by
-        rw [norm_mul, Complex.norm_real, Real.norm_of_nonneg ht'.1]
-        exact mul_le_of_le_one_left (norm_nonneg u) ht'.2
-      rw [norm_mul, norm_neg]
-      calc _ ≤ ‖u‖ * (C * ‖u‖ ^ k) := by gcongr; exact hb.trans (by gcongr)
-        _ = _ := by ring
+  obtain ⟨C, hC⟩ := hK.exists_bound_of_continuousOn
+    ((analyticOnNhd_polylog (n - k)).continuousOn.mono hKΩ)
+  refine ⟨|C|, abs_nonneg C, fun u w huw ↦ ?_⟩
+  -- The successive derivatives of `t ↦ polylog n (exp (-t u) w)`.
+  let W (l : ℕ) (t : ℝ) : ℂ := (-u) ^ l * polylog (n - l) (Complex.exp (-(t * u)) * w)
+  have hW (l : ℕ) (t : ℝ) (ht : t ∈ Icc (0 : ℝ) 1) :
+      HasDerivWithinAt (W l) (W (l + 1) t) (Icc 0 1) t := by
+    have hlin : HasDerivAt (fun t : ℝ ↦ -(t * u)) (-u) t := by
+      simpa using ((hasDerivAt_id t).ofReal_comp.mul_const u).fun_neg
+    refine (((differentiableAt_polylog (n - l) (hKΩ (huw t ht))).hasDerivAt.comp t
+      (hlin.cexp.mul_const w)).const_mul ((-u) ^ l)).hasDerivWithinAt.congr_deriv ?_
+    simp only [W]
+    rw [show n - (l + 1 : ℕ) = n - l - 1 by push_cast; ring,
+      ← mul_deriv_polylog (n - l) (hKΩ (huw t ht))]
+    ring
+  have hb (t : ℝ) (ht : t ∈ Icc (0 : ℝ) 1) : ‖W k t‖ ≤ |C| * ‖u‖ ^ k := by
+    rw [norm_mul, norm_pow, norm_neg, mul_comm]
+    gcongr
+    exact (hC _ (huw t ht)).trans (le_abs_self C)
+  rcases k with _ | k
+  · simpa [W] using hb 1 (by simp)
+  have hL : LipschitzOnWith (.mk (|C| * ‖u‖ ^ (k + 1)) (by positivity)) (W k) (Icc 0 1) :=
+    (convex_Icc 0 1).lipschitzOnWith_of_nnNorm_hasDerivWithin_le (hW k) fun t ht ↦
+      NNReal.coe_le_coe.1 (hb t ht)
+  have h := norm_sub_sum_smul_le_of_lipschitzOnWith (fun l _ ↦ hW l) hL (s := 0) (u := 1)
+    (by simp) (by simp)
+  rw [NNReal.coe_mk, sub_zero, abs_one, one_pow, mul_one] at h
+  refine (Eq.trans_le ?_ h).trans (div_le_self (by positivity)
+    (by exact_mod_cast (k + 1).factorial_pos))
+  simp [W, div_eq_inv_mul, mul_assoc]
 
 private lemma polylog_sub_one_div_eq_mul_deriv_on_Ioc (n : ℤ) {z : ℂ}
     (hz : 1 - z ∈ Complex.slitPlane) {t : ℝ} (ht : t ∈ Ioc (0 : ℝ) 1) :

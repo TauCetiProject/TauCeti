@@ -25,6 +25,7 @@ expansions of `(w; q)_∞` are stated.
 
 ## Main results
 
+* `TauCeti.hasSum_logQPochhammerInf`: for `‖q‖ < 1` it is the sum of a convergent series.
 * `TauCeti.exp_logQPochhammerInf`: its exponential is `(w; q)_∞`.
 * `TauCeti.logQPochhammerInf_of_one_le_norm`: the value `0` for `1 ≤ ‖q‖`.
 * `TauCeti.logQPochhammerInf_eq_add`: splitting off the first factor.
@@ -69,6 +70,11 @@ theorem summable_log_one_sub_mul_pow (hq : ‖q‖ < 1) (w : ℂ) :
   simpa [sub_eq_add_neg] using
     Complex.summable_log_one_add_of_summable ((summable_geometric_of_norm_lt_one hq).mul_left (-w))
 
+/-- For `‖q‖ < 1` the logarithms of the factors of `(w; q)_∞` have sum `logQPochhammerInf w q`. -/
+theorem hasSum_logQPochhammerInf (hq : ‖q‖ < 1) (w : ℂ) :
+    HasSum (fun n : ℕ ↦ Complex.log (1 - w * q ^ n)) (logQPochhammerInf w q) :=
+  (summable_log_one_sub_mul_pow hq w).hasSum
+
 /-- If no factor vanishes, the exponential of `logQPochhammerInf w q` is `(w; q)_∞`. -/
 theorem exp_logQPochhammerInf (hq : ‖q‖ < 1) {w : ℂ} (hw : ∀ n : ℕ, w * q ^ n ≠ 1) :
     Complex.exp (logQPochhammerInf w q) = ∏' n : ℕ, (1 - w * q ^ n) :=
@@ -77,9 +83,9 @@ theorem exp_logQPochhammerInf (hq : ‖q‖ < 1) {w : ℂ} (hw : ∀ n : ℕ, w 
 /-- Splitting off the first factor: the logarithm of `(w; q)_∞ = (1 - w) (w q; q)_∞`. -/
 theorem logQPochhammerInf_eq_add (hq : ‖q‖ < 1) (w : ℂ) :
     logQPochhammerInf w q = Complex.log (1 - w) + logQPochhammerInf (w * q) q := by
-  rw [logQPochhammerInf_def, (summable_log_one_sub_mul_pow hq w).tsum_eq_zero_add,
-    logQPochhammerInf_def]
-  simp only [pow_zero, mul_one, pow_succ', mul_assoc]
+  have h := hasSum_logQPochhammerInf hq (w * q)
+  simp only [mul_assoc, ← pow_succ'] at h
+  simpa using (hasSum_logQPochhammerInf hq w).unique h.zero_add
 
 /-- For `1 ≤ ‖q‖` the value of `logQPochhammerInf w q` is `0`: the logarithms of the factors are
 not summable, unless they all vanish. -/
@@ -124,9 +130,10 @@ theorem logQPochhammerInf_eq_sum_range (w q : ℂ) {d : ℕ} (hd : d ≠ 0) :
     simp only [logQPochhammerInf_of_one_le_norm hq, logQPochhammerInf_of_one_le_norm hqd,
       sum_const_zero]
   have : NeZero d := ⟨hd⟩
-  simp only [logQPochhammerInf_def]
-  rw [← ((summable_log_one_sub_mul_pow hq w).hasSum.sum_fin_mul_add_nat d).tsum_eq, sum_range,
-    ← Summable.tsum_finsetSum fun r _ ↦ summable_log_one_sub_mul_pow (norm_pow_lt_one hq hd) _]
-  exact tsum_congr fun n ↦ sum_congr rfl fun r _ ↦ by ring_nf
+  refine ((hasSum_logQPochhammerInf hq w).sum_fin_mul_add_nat d).unique ?_
+  rw [sum_range]
+  refine (hasSum_sum fun (r : Fin d) _ ↦
+    hasSum_logQPochhammerInf (norm_pow_lt_one hq hd) (w * q ^ (r : ℕ))).congr_fun fun n ↦ ?_
+  exact sum_congr rfl fun r _ ↦ by ring_nf
 
 end TauCeti
