@@ -11,6 +11,7 @@ public import Mathlib.Topology.ContinuousMap.ZeroAtInfty
 public import TauCeti.Probability.Process.SkorokhodSpace.MartingaleApproximation
 public import TauCeti.Topology.ContinuousMap.CompactConvergence.Dense
 import TauCeti.MeasureTheory.Measure.Tight.Basic
+import TauCeti.Probability.Process.SkorokhodSpace.Map.Law
 import TauCeti.Probability.Process.SkorokhodSpace.Map.OnePoint
 import TauCeti.Probability.Process.SkorokhodSpace.Map.Tight
 import TauCeti.Probability.Process.SkorokhodSpace.Measurable
@@ -100,7 +101,7 @@ theorem isTightMeasureSet_of_isMartingaleApproximable
     IsTightMeasureSet (range fun i ↦ (μ i).map (X i)) := by
   -- The space `E` is not assumed separable, so it is not immediate that `X i` is almost everywhere
   -- measurable. The other indices do not matter for tightness.
-  refine isTightMeasureSet_range_map_of_aemeasurable <|
+  refine IsTightMeasureSet.range_map_of_aemeasurable <|
     (isTightMeasureSet_iff_map (forall_mem_image.2 fun f _ ↦ f.continuous) hH).2
       ⟨fun T η hη ↦ ?_, forall_mem_image.2 fun f hfH ↦ ?_⟩
   · obtain ⟨K, hKc, hKμ⟩ := hK T η hη
@@ -142,23 +143,6 @@ theorem isTightMeasureSet_of_isMartingaleApproximable_of_separatesPoints
 
 /-! ### Functions vanishing at infinity -/
 
-/-- If the functions `f` vanishing at infinity for which the family of processes `f (X i)` is
-martingale approximable are dense in `C₀(E, ℝ)`, then the laws of the paths `f (X i)` are tight for
-every `f` vanishing at infinity. -/
-private theorem isTightMeasureSet_map_zeroAtInfty (hX : ∀ i, Adapted (F i) fun t ω ↦ X i ω t)
-    (hD : Dense {f : C₀(E, ℝ) |
-      IsMartingaleApproximable F μ (fun i t ω ↦ f (X i ω t)) cofinite}) (f : C₀(E, ℝ)) :
-    IsTightMeasureSet (range fun i ↦ (μ i).map fun ω ↦ map f (X i ω)) := by
-  have hclosed : IsClosed {f : C₀(E, ℝ) |
-      IsMartingaleApproximable F μ (fun i t ω ↦ f (X i ω t)) cofinite} :=
-    (IsMartingaleApproximable.isClosed_setOf_comp fun i t ω ↦ X i ω t).preimage
-      ZeroAtInftyContinuousMap.isometry_toBCF.continuous
-  have h (g : C₀(E, ℝ)) : IsMartingaleApproximable F μ (fun i t ω ↦ g (X i ω t)) cofinite :=
-    hclosed.closure_subset (hD g)
-  refine isTightMeasureSet_map_of_isMartingaleApproximable (f := f.toBCF) hX
-    (subset_closure (h f)) (subset_closure ?_)
-  simpa [sq] using h (f * f)
-
 /-- **Tightness in the one-point compactification through martingale approximations** (Ethier and
 Kurtz, Chapter 3, Corollary 9.3 and Theorem 9.4). Let `X i` be random càdlàg paths in `E`, on
 probability spaces which may depend on `i` and adapted to filtrations `F i`. Suppose that the
@@ -180,15 +164,14 @@ theorem isTightMeasureSet_map_onePoint_of_isMartingaleApproximable
   have he : IsInducing fun x : E ↦ e x :=
     e.isInducing.comp OnePoint.isOpenEmbedding_coe.isInducing
   have : SecondCountableTopology E := he.secondCountableTopology
-  have hXm (i : ι) : Measurable (X i) :=
-    -- The Borel σ-algebra of `E` may be smaller than the given one.
-    (@measurable_iff_eval E _ _ (borel E) (@BorelSpace.mk E _ (borel E) rfl) _ _ _).2 fun _ ↦
-      (hX i).measurable.mono le_rfl OpensMeasurableSpace.borel_le
+  have hXm (i : ι) : Measurable (X i) := by
+    simpa only [map_id] using
+      continuous_id.measurable_cadlagMap_comp (X := X i) fun _ ↦ (hX i).measurable
   have h := (dense_univ.cadlag_isTightMeasureSet_map_onePoint_iff e
     (S := range fun i ↦ (μ i).map (X i))).2 fun f _ ↦ by
       simpa only [← range_comp, comp_def,
         Measure.map_map (map_continuous f).cadlagMap.measurable (hXm _)] using
-        isTightMeasureSet_map_zeroAtInfty hX hD f
+        isTightMeasureSet_map_zeroAtInfty_of_isMartingaleApproximable hX hD f
   simpa only [← range_comp, comp_def,
     Measure.map_map he.continuous.cadlagMap.measurable (hXm _)] using h
 
@@ -203,17 +186,21 @@ and let `Z` be a random càdlàg path in `E`. Suppose that
 
 Then `X i → Z` in distribution for the J1 topology. No compact containment condition is assumed;
 the limit is assumed to have its paths in `E`. -/
-theorem tendstoInDistribution_of_isMartingaleApproximable [BorelSpace E]
-    [WeaklyLocallyCompactSpace E] [SecondCountableTopology E] {L : Filter ι} {Ω' : Type*}
-    [MeasurableSpace Ω'] {μ' : Measure Ω'} [IsProbabilityMeasure μ'] {Z : Ω' → Cadlag E}
+theorem tendstoInDistribution_of_isMartingaleApproximable [WeaklyLocallyCompactSpace E]
+    [SecondCountableTopology E] {L : Filter ι} {Ω' : Type*} [MeasurableSpace Ω']
+    {μ' : Measure Ω'} [IsProbabilityMeasure μ'] {Z : Ω' → Cadlag E}
     (hX : ∀ i, Adapted (F i) fun t ω ↦ X i ω t)
     (hD : Dense {f : C₀(E, ℝ) |
       IsMartingaleApproximable F μ (fun i t ω ↦ f (X i ω t)) cofinite})
     {S : Set ℝ≥0} (hS : Dense S)
     (hfdd : ∀ J : Finset ℝ≥0, ↑J ⊆ S →
       TendstoInDistribution (fun i ω (t : J) ↦ X i ω t) L (fun ω (t : J) ↦ Z ω t) μ μ') :
-    TendstoInDistribution X L Z μ μ' :=
-  dense_univ.cadlag_tendstoInDistribution_of_isTight_map
-    (fun f _ ↦ isTightMeasureSet_map_zeroAtInfty hX hD f) hS hfdd
+    TendstoInDistribution X L Z μ μ' := by
+  have ht := isTightMeasureSet_map_zeroAtInfty_of_isMartingaleApproximable hX hD
+  -- The Borel σ-algebra of `E` may be smaller than the given one.
+  let mB : MeasurableSpace E := borel E
+  have : BorelSpace E := ⟨rfl⟩
+  exact dense_univ.cadlag_tendstoInDistribution_of_isTight_map (fun f _ ↦ ht f) hS
+    fun J hJ ↦ (hfdd J hJ).continuous_comp continuous_id
 
 end TauCeti.Cadlag

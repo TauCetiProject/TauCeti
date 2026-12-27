@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Examples.Probability.LevyProcesses.Dynkin
 public import TauCeti.Probability.Process.SkorokhodSpace.MartingaleApproximation.Convergence
+import TauCeti.Analysis.SpecialFunctions.Trigonometric.Sinc
 import TauCeti.Probability.InfinitelyDivisible.Convergence
 import TauCeti.Probability.LevyProcesses.Limit
 import TauCeti.Probability.Process.SkorokhodSpace.FiniteDimensional
@@ -93,14 +94,10 @@ theorem exponent_walkTriplet (n : ℕ) (u : ℝ) : (walkTriplet n).exponent u =
       integral_add_measure (hi _ _) (hi _ _), integral_dirac, integral_dirac, NNReal.smul_def]
     push_cast [Complex.cos, Complex.real_smul]
     ring_nf
-  have hdouble : u / (n + 1) = 2 * (u / (2 * (n + 1))) := by field_simp
-  rw [hcos, hdouble, Real.cos_two_mul_eq_one_sub]
-  rcases eq_or_ne u 0 with rfl | hu
-  · simp
-  · rw [Real.sinc_of_ne_zero (by positivity)]
-    congr 1
-    field_simp
-    ring
+  rw [hcos, ← neg_sub, Real.one_sub_cos_eq_sq_div_two_mul_sinc_sq, div_div,
+    mul_comm ((n : ℝ) + 1) 2]
+  congr 1
+  field_simp
 
 /-- The exponents of the walks converge to the exponent of the standard normal law. -/
 theorem tendsto_exponent_walkTriplet (u : ℝ) :
