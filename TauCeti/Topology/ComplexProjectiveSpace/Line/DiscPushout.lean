@@ -5,10 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.SpecialFunctions.Complex.CircleAddChar
+public import Mathlib.Analysis.SpecialFunctions.Complex.Circle
 public import TauCeti.Topology.Category.CompHaus.Pushout
 public import TauCeti.Topology.Circle.Degree.Disc
 public import TauCeti.Topology.ComplexProjectiveSpace.Charts
+import Mathlib.Analysis.Complex.Tietze
 
 /-!
 # The projective line glued from two closed discs
@@ -24,18 +25,20 @@ second.
 
 ## Main definitions
 
-* `TauCeti.ComplexProjectiveSpace.discInl T`, `TauCeti.ComplexProjectiveSpace.discInr T`: the
-  inclusions of the circle `AddCircle T` as the boundary of `D₀` and of `D∞`.
-* `TauCeti.ComplexProjectiveSpace.discPushoutHomeomorph T`: the pushout of the two inclusions is
-  the projective line.
-
 * `TauCeti.ComplexProjectiveSpace.discParam k`: the parametrization of the `k`-th disc in the
   projective line, `z ↦ [z : 1]` for `k = 1` and `w ↦ [1 : w]` for `k = 0`.
+* `TauCeti.ComplexProjectiveSpace.discBoundaryLeft T`,
+  `TauCeti.ComplexProjectiveSpace.discBoundaryRight T`: the inclusions of the circle `AddCircle T`
+  as the boundary of `D₀` and of `D∞`.
+* `TauCeti.ComplexProjectiveSpace.discPushoutHomeomorph T`: the pushout of the two inclusions is
+  the projective line.
 
 ## Main results
 
 * `TauCeti.ComplexProjectiveSpace.affineParam_one_eq_affineParam_zero_iff`: `[z : 1] = [1 : w]`
   exactly when `z w = 1`.
+* `TauCeti.ComplexProjectiveSpace.exists_discParam_one_eq_or_exists_discParam_zero_eq`: the two
+  discs cover the projective line.
 
 ## References
 
@@ -66,17 +69,29 @@ theorem affineParam_one_eq_affineParam_zero_iff {z w : ℂ} :
     have h₀ : z = w⁻¹ := by simpa [hz] using h₀
     rw [h₀, inv_mul_cancel₀ hw]
   · have hw : w ≠ 0 := right_ne_zero_of_mul_eq_one h
-    rw [← affineParam_ratio 1 (p := affineParam 0 fun _ ↦ w) (by simpa using hw)]
-    congr 1
-    ext j
-    fin_cases j
-    simpa using eq_inv_of_mul_eq_one_left h
+    have hs (c : ℂ) : (fun _ : Fin 1 ↦ c) = Pi.single 0 c := by ext j; simp [Subsingleton.elim j 0]
+    rw [hs, hs, affineParam_zero_single_eq hw, eq_inv_of_mul_eq_one_left h]
+
+/-- The inclusion of the closed unit disc in the projective line by the affine parametrization
+`TauCeti.ComplexProjectiveSpace.affineParam k`, which is `z ↦ [z : 1]` for `k = 1` and
+`w ↦ [1 : w]` for `k = 0`. -/
+def discParam (k : Fin 2) : C(closedBall (0 : ℂ) 1, ComplexProjectiveSpace 1) where
+  toFun z := affineParam k fun _ ↦ z
+  continuous_toFun := by fun_prop
+
+@[simp]
+theorem discParam_apply (k : Fin 2) (z : closedBall (0 : ℂ) 1) :
+    discParam k z = affineParam k fun _ ↦ (z : ℂ) :=
+  (rfl)
+
+/-- Each disc is embedded in the projective line. -/
+theorem discParam_injective (k : Fin 2) : Function.Injective (discParam k) := fun z w h ↦
+  Subtype.ext <| by simpa using congr_fun (congrArg (affineChart k) h) 0
 
 /-- Every point of the projective line is `[z : 1]` or `[1 : w]` with `z` or `w` in the closed unit
 disc. -/
-theorem exists_affineParam_eq_of_norm_le_one (p : ComplexProjectiveSpace 1) :
-    (∃ z : closedBall (0 : ℂ) 1, affineParam 1 (fun _ ↦ (z : ℂ)) = p) ∨
-      ∃ w : closedBall (0 : ℂ) 1, affineParam 0 (fun _ ↦ (w : ℂ)) = p := by
+theorem exists_discParam_one_eq_or_exists_discParam_zero_eq (p : ComplexProjectiveSpace 1) :
+    (∃ z, discParam 1 z = p) ∨ ∃ w, discParam 0 w = p := by
   -- `[a : b]` is `[a / b : 1]` or `[1 : b / a]`, according to which coordinate is larger.
   have key (k : Fin 2) (hk : p ∈ affineOpen k) :
       affineParam k (fun _ ↦ ratio k (k.succAbove 0) p) = p := by
@@ -85,8 +100,8 @@ theorem exists_affineParam_eq_of_norm_le_one (p : ComplexProjectiveSpace 1) :
     ext j
     rw [Subsingleton.elim j 0]
   have hne (k : Fin 2) (hk : p ∈ affineOpen k) (hr : ‖ratio k (k.succAbove 0) p‖ ≤ 1) :
-      ∃ z : closedBall (0 : ℂ) 1, affineParam k (fun _ ↦ (z : ℂ)) = p :=
-    ⟨⟨_, by simpa using hr⟩, key k hk⟩
+      ∃ z, discParam k z = p :=
+    ⟨⟨_, mem_closedBall_zero_iff.2 hr⟩, (discParam_apply k _).trans (key k hk)⟩
   obtain ⟨v, rfl⟩ := mk_surjective 1 p
   have hv : v.val 0 ≠ 0 ∨ v.val 1 ≠ 0 := by
     by_contra! h
@@ -108,13 +123,13 @@ theorem exists_affineParam_eq_of_norm_le_one (p : ComplexProjectiveSpace 1) :
 variable (T : ℝ) [hT : Fact (0 < T)]
 
 /-- The circle `AddCircle T` as the boundary of the disc `D₀`: the map `x ↦ e^{2πix/T}`. -/
-def discInl : CompHaus.of (AddCircle T) ⟶ CompHaus.of (closedBall (0 : ℂ) 1) :=
+def discBoundaryLeft : CompHaus.of (AddCircle T) ⟶ CompHaus.of (closedBall (0 : ℂ) 1) :=
   CompHausLike.ofHom _
     ((circleToClosedBall zero_le_one).comp ⟨AddCircle.toCircle, AddCircle.continuous_toCircle⟩)
 
 /-- The circle `AddCircle T` as the boundary of the disc `D∞`, whose coordinate is the reciprocal of
 that of `D₀`: the map `x ↦ e^{-2πix/T}`. -/
-def discInr : CompHaus.of (AddCircle T) ⟶ CompHaus.of (closedBall (0 : ℂ) 1) :=
+def discBoundaryRight : CompHaus.of (AddCircle T) ⟶ CompHaus.of (closedBall (0 : ℂ) 1) :=
   CompHausLike.ofHom _ ((circleToClosedBall zero_le_one).comp
     ⟨fun x ↦ AddCircle.toCircle (-x), AddCircle.continuous_toCircle.comp continuous_neg⟩)
 
@@ -122,52 +137,56 @@ variable {T}
 
 /-- The boundary inclusion of the first disc is `x ↦ e^{2πix/T}`. -/
 @[simp]
-theorem coe_discInl_apply (x : AddCircle T) : (discInl T x : ℂ) = x.toCircle := by
-  simp [discInl]
+theorem coe_discBoundaryLeft_apply (x : AddCircle T) : (discBoundaryLeft T x : ℂ) = x.toCircle := by
+  simp [discBoundaryLeft]
 
 /-- The boundary inclusion of the second disc is `x ↦ e^{-2πix/T}`. -/
 @[simp]
-theorem coe_discInr_apply (x : AddCircle T) : (discInr T x : ℂ) = (x.toCircle : ℂ)⁻¹ := by
-  simp [discInr, AddCircle.toCircle_neg]
+theorem coe_discBoundaryRight_apply (x : AddCircle T) :
+    (discBoundaryRight T x : ℂ) = (x.toCircle : ℂ)⁻¹ := by
+  simp [discBoundaryRight, AddCircle.toCircle_neg]
 
 variable (T)
 
 /-- The boundary inclusion of the circle in the first disc is injective. -/
-theorem discInl_injective : Function.Injective (discInl T) := fun x y h ↦
+theorem discBoundaryLeft_injective : Function.Injective (discBoundaryLeft T) := fun x y h ↦
   AddCircle.injective_toCircle hT.out.ne' <| Circle.ext <| by
-    rw [← coe_discInl_apply, h, coe_discInl_apply]
+    rw [← coe_discBoundaryLeft_apply, h, coe_discBoundaryLeft_apply]
 
 /-- The boundary inclusion of the circle in the second disc is injective. -/
-theorem discInr_injective : Function.Injective (discInr T) := fun x y h ↦
+theorem discBoundaryRight_injective : Function.Injective (discBoundaryRight T) := fun x y h ↦
   AddCircle.injective_toCircle hT.out.ne' <| Circle.ext <| inv_injective <| by
-    rw [← coe_discInr_apply, h, coe_discInr_apply]
+    rw [← coe_discBoundaryRight_apply, h, coe_discBoundaryRight_apply]
 
-/-- The inclusion of the closed unit disc in the projective line by the affine parametrization
-`TauCeti.ComplexProjectiveSpace.affineParam k`, which is `z ↦ [z : 1]` for `k = 1` and
-`w ↦ [1 : w]` for `k = 0`. -/
-def discParam (k : Fin 2) : C(closedBall (0 : ℂ) 1, ComplexProjectiveSpace 1) where
-  toFun z := affineParam k fun _ ↦ z
-  continuous_toFun := by fun_prop
+/-- Restriction to the boundary circle of the first disc is surjective on continuous functions. -/
+theorem surjective_compRightRingHom_discBoundaryLeft :
+    Function.Surjective (compRightRingHom ℂ (discBoundaryLeft T)) := by
+  rw [coe_compRightRingHom]
+  exact surjective_comp_of_injective _ (discBoundaryLeft_injective T)
 
-@[simp]
-theorem discParam_apply (k : Fin 2) (z : closedBall (0 : ℂ) 1) :
-    discParam k z = affineParam k fun _ ↦ (z : ℂ) :=
-  (rfl)
+/-- The boundary circle of the first disc is nullhomotopic in the disc. -/
+theorem nullhomotopic_discBoundaryLeft :
+    (ConcreteCategory.hom (C := CompHaus) (discBoundaryLeft T)).Nullhomotopic := by
+  rw [discBoundaryLeft, CompHausLike.hom_ofHom]
+  exact (nullhomotopic_circleToClosedBall zero_le_one).comp_left _
 
-/-- Each disc is embedded in the projective line. -/
-theorem discParam_injective (k : Fin 2) : Function.Injective (discParam k) := fun z w h ↦
-  Subtype.ext <| by simpa using congr_fun (congrArg (affineChart k) h) 0
+/-- The boundary circle of the second disc is nullhomotopic in the disc. -/
+theorem nullhomotopic_discBoundaryRight :
+    (ConcreteCategory.hom (C := CompHaus) (discBoundaryRight T)).Nullhomotopic := by
+  rw [discBoundaryRight, CompHausLike.hom_ofHom]
+  exact (nullhomotopic_circleToClosedBall zero_le_one).comp_left _
 
 /-- The two boundary inclusions of the circle agree in the projective line:
 `[z : 1] = [1 : z⁻¹]`. -/
-theorem discParam_discInl (x : AddCircle T) :
-    discParam 1 (discInl T x) = discParam 0 (discInr T x) := by
+theorem discParam_discBoundaryLeft (x : AddCircle T) :
+    discParam 1 (discBoundaryLeft T x) = discParam 0 (discBoundaryRight T x) := by
   rw [discParam_apply, discParam_apply, affineParam_one_eq_affineParam_zero_iff,
-    coe_discInl_apply, coe_discInr_apply, mul_inv_cancel₀ (Circle.coe_ne_zero _)]
+    coe_discBoundaryLeft_apply, coe_discBoundaryRight_apply, mul_inv_cancel₀ (Circle.coe_ne_zero _)]
 
 /-- The images of the two discs in the projective line meet only in the circle. -/
-theorem exists_discInl_eq_discInr_eq {z w : closedBall (0 : ℂ) 1}
-    (h : discParam 1 z = discParam 0 w) : ∃ x, discInl T x = z ∧ discInr T x = w := by
+theorem exists_discBoundaryLeft_eq_discBoundaryRight_eq {z w : closedBall (0 : ℂ) 1}
+    (h : discParam 1 z = discParam 0 w) :
+    ∃ x, discBoundaryLeft T x = z ∧ discBoundaryRight T x = w := by
   rw [discParam_apply, discParam_apply, affineParam_one_eq_affineParam_zero_iff] at h
   have hz : ‖(z : ℂ)‖ = 1 := by
     have hz := mem_closedBall_zero_iff.1 z.property
@@ -180,31 +199,32 @@ theorem exists_discInl_eq_discInr_eq {z w : closedBall (0 : ℂ) 1}
   have hx : (x.toCircle : ℂ) = z := by
     simpa [AddCircle.homeomorphCircle_apply] using congrArg ((↑) : Circle → ℂ) hx
   refine ⟨x, Subtype.ext ?_, Subtype.ext ?_⟩
-  · rw [coe_discInl_apply, hx]
-  · rw [coe_discInr_apply, hx, eq_comm]
+  · rw [coe_discBoundaryLeft_apply, hx]
+  · rw [coe_discBoundaryRight_apply, hx, eq_comm]
     exact eq_inv_of_mul_eq_one_right h
 
 /-- **The projective line is glued from two discs**: the pushout of the two boundary inclusions of
 the circle is homeomorphic to `CP¹`, by `z ↦ [z : 1]` on the first disc and `w ↦ [1 : w]` on the
 second. -/
 def discPushoutHomeomorph :
-    (pushout (discInl T) (discInr T) : CompHaus) ≃ₜ ComplexProjectiveSpace 1 :=
-  pushoutHomeomorph (discInl T) (discInr T) (discParam 1) (discParam 0) (discParam_discInl T)
-    (discParam_injective 1) (discParam_injective 0) (fun _ _ ↦ exists_discInl_eq_discInr_eq T)
-    exists_affineParam_eq_of_norm_le_one
+    (pushout (discBoundaryLeft T) (discBoundaryRight T) : CompHaus) ≃ₜ ComplexProjectiveSpace 1 :=
+  pushoutHomeomorph (discBoundaryLeft T) (discBoundaryRight T) (discParam 1) (discParam 0)
+    (discParam_discBoundaryLeft T) (discParam_injective 1) (discParam_injective 0)
+    (fun _ _ ↦ exists_discBoundaryLeft_eq_discBoundaryRight_eq T)
+    exists_discParam_one_eq_or_exists_discParam_zero_eq
 
 /-- On the first disc the homeomorphism is `z ↦ [z : 1]`. -/
 @[simp]
 theorem discPushoutHomeomorph_inl (z : closedBall (0 : ℂ) 1) :
-    discPushoutHomeomorph T (pushout.inl (discInl T) (discInr T) z) =
+    discPushoutHomeomorph T (pushout.inl (discBoundaryLeft T) (discBoundaryRight T) z) =
       affineParam 1 fun _ ↦ (z : ℂ) :=
-  pushoutHomeomorph_inl ..
+  (pushoutHomeomorph_inl ..).trans (discParam_apply 1 z)
 
 /-- On the second disc the homeomorphism is `w ↦ [1 : w]`. -/
 @[simp]
 theorem discPushoutHomeomorph_inr (w : closedBall (0 : ℂ) 1) :
-    discPushoutHomeomorph T (pushout.inr (discInl T) (discInr T) w) =
+    discPushoutHomeomorph T (pushout.inr (discBoundaryLeft T) (discBoundaryRight T) w) =
       affineParam 0 fun _ ↦ (w : ℂ) :=
-  pushoutHomeomorph_inr ..
+  (pushoutHomeomorph_inr ..).trans (discParam_apply 0 w)
 
 end TauCeti.ComplexProjectiveSpace

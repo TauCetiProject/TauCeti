@@ -324,6 +324,23 @@ theorem affineParam_zero_mem_affineOpen_iff (k l : Fin (n + 1)) :
   · obtain ⟨j, rfl⟩ := Fin.exists_succAbove_eq h
     simp
 
+/-- For `z ≠ 0`, the point `[1 : z : 0 : ⋯ : 0]` lies in the affine open `X₁ ≠ 0`. -/
+theorem affineParam_zero_single_mem_affineOpen_one {z : ℂ} (hz : z ≠ 0) :
+    affineParam 0 (Pi.single 0 z : Fin (n + 1) → ℂ) ∈ affineOpen 1 := by
+  rw [affineParam_mem_affineOpen_iff]
+  simpa using hz
+
+/-- For `z ≠ 0`, the point `[1 : z : 0 : ⋯ : 0]` is `[z⁻¹ : 1 : 0 : ⋯ : 0]`. -/
+theorem affineParam_zero_single_eq {z : ℂ} (hz : z ≠ 0) :
+    affineParam 0 (Pi.single 0 z : Fin (n + 1) → ℂ) = affineParam 1 (Pi.single 0 z⁻¹) := by
+  rw [← affineParam_ratio 1 (affineParam_zero_single_mem_affineOpen_one hz)]
+  congr 1
+  ext j
+  rw [ratio_affineParam]
+  induction j using Fin.cases with
+  | zero => simp
+  | succ j => simp [Fin.succAbove, Fin.lt_def]
+
 /-- The transition between standard affine charts is the usual homogeneous-ratio formula. -/
 @[simp↓]
 theorem affineChart_transition (k l : Fin (n + 1)) (z : Fin n → ℂ) (j : Fin n) :

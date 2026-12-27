@@ -79,6 +79,7 @@ def affineFrame (k : Fin (n + 1)) (z : Fin n → ℂ) {p : ComplexProjectiveSpac
       (congrArg _ h))).equivFun.symm
 
 /-- As a vector of `ℂⁿ⁺¹`, the image of `v` in the affine frame is `v 0 • affineVector k z`. -/
+@[simp]
 theorem coe_affineFrame_apply (k : Fin (n + 1)) (z : Fin n → ℂ) {p : ComplexProjectiveSpace n}
     (h : affineParam k z = p) (v : Fin 1 → ℂ) :
     (affineFrame k z h v : EuclideanSpace ℂ (Fin (n + 1))) = v 0 • affineVector k z := by

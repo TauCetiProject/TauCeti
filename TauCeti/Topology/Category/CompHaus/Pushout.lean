@@ -200,40 +200,48 @@ variable (f : C(X, T)) (g : C(Y, T)) (h : ∀ s, f (i s) = g (j s))
   (hfg : ∀ x y, f x = g y → ∃ s, i s = x ∧ j s = y)
   (hT : ∀ t, (∃ x, f x = t) ∨ ∃ y, g y = t)
 
+include hf hg hfg hT in
+/-- The map glued from two injective maps is bijective if their images cover the target and meet only
+in the images of the points of `S`. -/
+private theorem bijective_continuousMapPushoutDesc :
+    Function.Bijective (continuousMapPushoutDesc i j f g h) := by
+  have hc (s : S) : pushout.inl i j (i s) = pushout.inr i j (j s) :=
+    congr($(pushout.condition (f := i) (g := j)) s)
+  refine ⟨fun m m' hm ↦ ?_, fun t ↦ ?_⟩
+  · obtain ⟨x, rfl⟩ | ⟨y, rfl⟩ := pushout_jointly_surjective i j m <;>
+      obtain ⟨x', rfl⟩ | ⟨y', rfl⟩ := pushout_jointly_surjective i j m' <;>
+      simp only [continuousMapPushoutDesc_inl, continuousMapPushoutDesc_inr] at hm
+    · rw [hf hm]
+    · obtain ⟨s, rfl, rfl⟩ := hfg _ _ hm
+      exact hc s
+    · obtain ⟨s, rfl, rfl⟩ := hfg _ _ hm.symm
+      exact (hc s).symm
+    · rw [hg hm]
+  · obtain ⟨x, rfl⟩ | ⟨y, rfl⟩ := hT t
+    exacts [⟨_, continuousMapPushoutDesc_inl i j f g h x⟩,
+      ⟨_, continuousMapPushoutDesc_inr i j f g h y⟩]
+
 /-- **Recognizing a pushout of compact Hausdorff spaces.** Suppose that a Hausdorff space `T` is
 covered by the images of two injective maps `f : X → T` and `g : Y → T` that agree on `S`, and that
 points of `X` and `Y` have the same image in `T` only if they come from the same point of `S`. Then
 gluing `f` and `g` is a homeomorphism of `pushout i j` with `T`. -/
 def pushoutHomeomorph : (pushout i j : CompHaus.{u}) ≃ₜ T :=
   (continuousMapPushoutDesc i j f g h).continuous.homeoOfEquivCompactToT2
-    (f := .ofBijective (continuousMapPushoutDesc i j f g h) (by
-      have hc (s : S) : pushout.inl i j (i s) = pushout.inr i j (j s) :=
-        congr($(pushout.condition (f := i) (g := j)) s)
-      refine ⟨fun m m' hm ↦ ?_, fun t ↦ ?_⟩
-      · obtain ⟨x, rfl⟩ | ⟨y, rfl⟩ := pushout_jointly_surjective i j m <;>
-          obtain ⟨x', rfl⟩ | ⟨y', rfl⟩ := pushout_jointly_surjective i j m' <;>
-          simp only [continuousMapPushoutDesc_inl, continuousMapPushoutDesc_inr] at hm
-        · rw [hf hm]
-        · obtain ⟨s, rfl, rfl⟩ := hfg _ _ hm
-          exact hc s
-        · obtain ⟨s, rfl, rfl⟩ := hfg _ _ hm.symm
-          exact (hc s).symm
-        · rw [hg hm]
-      · obtain ⟨x, rfl⟩ | ⟨y, rfl⟩ := hT t
-        exacts [⟨_, continuousMapPushoutDesc_inl i j f g h x⟩,
-          ⟨_, continuousMapPushoutDesc_inr i j f g h y⟩]))
+    (f := .ofBijective _ (bijective_continuousMapPushoutDesc i j f g h hf hg hfg hT))
 
 /-- On `X` the homeomorphism is `f`. -/
 @[simp]
 theorem pushoutHomeomorph_inl (x : X) :
     pushoutHomeomorph i j f g h hf hg hfg hT (pushout.inl i j x) = f x :=
-  continuousMapPushoutDesc_inl i j f g h x
+  by rw [← Homeomorph.coe_toEquiv, pushoutHomeomorph, Continuous.toEquiv_homeoOfEquivCompactToT2,
+    Equiv.ofBijective_apply, continuousMapPushoutDesc_inl]
 
 /-- On `Y` the homeomorphism is `g`. -/
 @[simp]
 theorem pushoutHomeomorph_inr (y : Y) :
     pushoutHomeomorph i j f g h hf hg hfg hT (pushout.inr i j y) = g y :=
-  continuousMapPushoutDesc_inr i j f g h y
+  by rw [← Homeomorph.coe_toEquiv, pushoutHomeomorph, Continuous.toEquiv_homeoOfEquivCompactToT2,
+    Equiv.ofBijective_apply, continuousMapPushoutDesc_inr]
 
 end Homeomorph
 

@@ -12,7 +12,6 @@ public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.DeterminantK1
 public import TauCeti.Topology.ComplexProjectiveSpace.AffineFrame
 public import TauCeti.Topology.ComplexProjectiveSpace.Line.DiscPushout
 public import TauCeti.Topology.VectorBundle.Pushout.MilnorBoundary
-import Mathlib.Analysis.Complex.Tietze
 
 /-!
 # The boundary of the degree-one clutching function is the Bott class
@@ -32,7 +31,7 @@ So `L` is clutched along the function `z`, of degree one, and `δ [z]` is the **
 The signs depend on the conventions: the clutching function carries coordinates in the first frame
 to coordinates in the second, and the discs are ordered, `D₀` first. Then `δ [z⁻¹] = -β`, and
 exchanging the two discs replaces `δ` by `-δ`
-(`TauCeti.ComplexProjectiveSpace.map_milnorBoundary_discInr_discInl`).
+(`TauCeti.ComplexProjectiveSpace.map_milnorBoundary_discBoundaryRight_discBoundaryLeft`).
 
 For a function `v : S¹ → ℂˣ` the boundary is `δ [v] = n β`, where `n` is the winding number of `v`:
 a function of winding number zero extends to a function without zeros on the disc, on which `δ`
@@ -53,8 +52,8 @@ topological K-theory of `CP¹` is made, and the relation `β² = 0` is not prove
 
 * `TauCeti.ComplexProjectiveSpace.clutchingBoundary_ofUnits_fourierUnit_one`: `δ [z] = β`, and
   `TauCeti.ComplexProjectiveSpace.clutchingBoundary_ofUnits_fourierUnit`: `δ [zⁿ] = n β`.
-* `TauCeti.ComplexProjectiveSpace.map_milnorBoundary_discInr_discInl`: exchanging the discs changes
-  the sign of the boundary.
+* `TauCeti.ComplexProjectiveSpace.map_milnorBoundary_discBoundaryRight_discBoundaryLeft`: exchanging
+  the discs changes the sign of the boundary.
 * `TauCeti.ComplexProjectiveSpace.clutchingBoundary_ofUnits`: `δ [v]` is the winding number of `v`
   times `β`.
 * `TauCeti.ComplexProjectiveSpace.zsmul_bottClass_eq_zero_iff`: `β` has infinite order.
@@ -85,54 +84,64 @@ variable (T : ℝ) [hT : Fact (0 < T)]
 `(z, 1) = z (1, z⁻¹)`, so the coordinate `v` in the first frame is the coordinate `z v` in the
 second. -/
 def tautologicalLineClutchingFrames :
-    ClutchingFrames (discInl T) (discInr T)
+    ClutchingFrames (discBoundaryLeft T) (discBoundaryRight T)
       (GeneralLinearGroup.scalar (Fin 1) (AddCircle.fourierUnit ℂ 1))
       ((discPushoutHomeomorph T).toContinuousMap *ᵖ (tautologicalLine 1)) where
   inl z := affineFrame 1 (fun _ ↦ z) (discPushoutHomeomorph_inl T z).symm
   inr w := affineFrame 0 (fun _ ↦ w) (discPushoutHomeomorph_inr T w).symm
+  -- The components of `pullbackTotalSpaceEmbedding` are the projection and the lift to `L`.
   continuous_inl := (inducing_pullbackTotalSpaceEmbedding _ _ _).continuous_iff.2 <|
-    ((ConcreteCategory.hom (pushout.inl (discInl T) (discInr T))).continuous.comp
+    ((ConcreteCategory.hom (pushout.inl (discBoundaryLeft T) (discBoundaryRight T))).continuous.comp
       continuous_fst).prodMk <| continuous_mk_affineFrame 1
         (continuous_pi fun _ ↦ continuous_subtypeVal) fun z ↦ (discPushoutHomeomorph_inl T z).symm
   continuous_inr := (inducing_pullbackTotalSpaceEmbedding _ _ _).continuous_iff.2 <|
-    ((ConcreteCategory.hom (pushout.inr (discInl T) (discInr T))).continuous.comp
+    ((ConcreteCategory.hom (pushout.inr (discBoundaryLeft T) (discBoundaryRight T))).continuous.comp
       continuous_fst).prodMk <| continuous_mk_affineFrame 0
         (continuous_pi fun _ ↦ continuous_subtypeVal) fun w ↦ (discPushoutHomeomorph_inr T w).symm
   mk_inl_eq_mk_inr s v := by
     refine mk_affineFrame_eq_mk_affineFrame _ _
-      congr($(pushout.condition (f := discInl T) (g := discInr T)) s) ?_
+      congr($(pushout.condition (f := discBoundaryLeft T) (g := discBoundaryRight T)) s) ?_
     have h₁ (z : ℂ) : affineVector (1 : Fin 2) (fun _ ↦ z) 0 = z :=
       affineVector_apply_succAbove 1 _ 0
     have h₀ (w : ℂ) : affineVector (0 : Fin 2) (fun _ ↦ w) 1 = w :=
       affineVector_apply_succAbove 0 _ 0
-    have hs₁ := coe_discInl_apply (T := T) s
-    have hs₀ := coe_discInr_apply (T := T) s
+    have hs₁ := coe_discBoundaryLeft_apply (T := T) s
+    have hs₀ := coe_discBoundaryRight_apply (T := T) s
     ext j
     fin_cases j
     · simp [h₁, hs₁, mul_comm]
     · simp [h₀, hs₀, mul_right_comm _ (v 0)]
 
-/-! ### The Bott class -/
+-- The two lemmas below are for `rw`. They are not `@[simp]`: the fibre of the pulled back line is a
+-- subspace of `ℂ²` only after unfolding `Bundle.Pullback`, so `simp` does not match them. For the
+-- same reason the ambient type is given to `Subtype.val`.
+/-- As a vector of `ℂ²`, the frame over the first disc sends `v` to `v 0 • (z, 1)`. -/
+theorem coe_tautologicalLineClutchingFrames_inl_apply (z : closedBall (0 : ℂ) 1) (v : Fin 1 → ℂ) :
+    Subtype.val (α := EuclideanSpace ℂ (Fin 2)) ((tautologicalLineClutchingFrames T).inl z v) =
+      v 0 • affineVector 1 fun _ ↦ (z : ℂ) :=
+  coe_affineFrame_apply ..
 
-/-- Restriction to the boundary circle of the first disc is surjective on continuous functions. -/
-theorem surjective_compRightRingHom_discInl :
-    Function.Surjective (compRightRingHom ℂ (discInl T)) := by
-  rw [coe_compRightRingHom]
-  exact surjective_comp_of_injective _ (discInl_injective T)
+/-- As a vector of `ℂ²`, the frame over the second disc sends `v` to `v 0 • (1, w)`. -/
+theorem coe_tautologicalLineClutchingFrames_inr_apply (w : closedBall (0 : ℂ) 1) (v : Fin 1 → ℂ) :
+    Subtype.val (α := EuclideanSpace ℂ (Fin 2)) ((tautologicalLineClutchingFrames T).inr w v) =
+      v 0 • affineVector 0 fun _ ↦ (w : ℂ) :=
+  coe_affineFrame_apply ..
+
+/-! ### The Bott class -/
 
 /-- The continuous sections of the tautological line over `CP¹` form a finitely generated module
 over the continuous functions. -/
 instance : Module.Finite C(ComplexProjectiveSpace 1, ℂ)
     (ContinuousSection ℂ (Fin 1 → ℂ) (tautologicalLine 1)) :=
   (tautologicalLineClutchingFrames 1).finite_continuousSection_of_homeomorph
-    (.inl (surjective_compRightRingHom_discInl 1))
+    (.inl (surjective_compRightRingHom_discBoundaryLeft 1))
 
 /-- The continuous sections of the tautological line over `CP¹` form a projective module over the
 continuous functions. -/
 instance : Module.Projective C(ComplexProjectiveSpace 1, ℂ)
     (ContinuousSection ℂ (Fin 1 → ℂ) (tautologicalLine 1)) :=
   (tautologicalLineClutchingFrames 1).projective_continuousSection_of_homeomorph
-    (.inl (surjective_compRightRingHom_discInl 1))
+    (.inl (surjective_compRightRingHom_discBoundaryLeft 1))
 
 /-- **The Bott class** `β = [L] - 1` of the tautological line `L = O(-1)` over `CP¹`, in the `K₀` of
 the ring of continuous functions on `CP¹`: the class of the module of continuous sections of `L`
@@ -153,17 +162,19 @@ decomposition of `CP¹` into the ordered discs `D₀` and `D∞` that meet in th
 def clutchingBoundary :
     Additive (AlgebraicK1 C(AddCircle T, ℂ)) →+ KZero C(ComplexProjectiveSpace 1, ℂ) :=
   (KZero.map (pullbackRingEquivOfHomeomorph ℂ (discPushoutHomeomorph T) :
-    ↥((compRightRingHom ℂ (discInl T)).pullback (compRightRingHom ℂ (discInr T))) →+*
+    ↥((compRightRingHom ℂ (discBoundaryLeft T)).pullback
+      (compRightRingHom ℂ (discBoundaryRight T))) →+*
       C(ComplexProjectiveSpace 1, ℂ))).comp
-    (RingHom.milnorBoundary _ _ (.inl (surjective_compRightRingHom_discInl T)))
+    (RingHom.milnorBoundary _ _ (.inl (surjective_compRightRingHom_discBoundaryLeft T)))
 
 /-- The boundary of the two discs is the boundary of the Milnor square of their rings of functions,
 read in the functions on `CP¹`. -/
 theorem clutchingBoundary_apply (x : Additive (AlgebraicK1 C(AddCircle T, ℂ))) :
     clutchingBoundary T x = KZero.map (pullbackRingEquivOfHomeomorph ℂ (discPushoutHomeomorph T) :
-      ↥((compRightRingHom ℂ (discInl T)).pullback (compRightRingHom ℂ (discInr T))) →+*
+      ↥((compRightRingHom ℂ (discBoundaryLeft T)).pullback
+      (compRightRingHom ℂ (discBoundaryRight T))) →+*
         C(ComplexProjectiveSpace 1, ℂ))
-      (RingHom.milnorBoundary _ _ (.inl (surjective_compRightRingHom_discInl T)) x) :=
+      (RingHom.milnorBoundary _ _ (.inl (surjective_compRightRingHom_discBoundaryLeft T)) x) :=
   (rfl)
 
 /-- **The boundary of the degree-one clutching function `z` is the Bott class.** -/
@@ -172,7 +183,7 @@ theorem clutchingBoundary_ofUnits_fourierUnit_one :
       bottClass := by
   rw [AlgebraicK1.ofUnits_apply, clutchingBoundary_apply, bottClass_def]
   exact (tautologicalLineClutchingFrames T).map_milnorBoundary_mk_of_homeomorph
-    (.inl (surjective_compRightRingHom_discInl T))
+    (.inl (surjective_compRightRingHom_discBoundaryLeft T))
 
 /-- The boundary of the clutching function `zⁿ` is `n β`. In particular the boundary of the
 conjugate `z⁻¹` of `z` is `-β`. -/
@@ -184,32 +195,20 @@ theorem clutchingBoundary_ofUnits_fourierUnit (n : ℤ) :
 
 /-- **Exchanging the two discs changes the sign**: for the decomposition of `CP¹` into the ordered
 discs `D∞` and `D₀`, the boundary is `-δ`, so that of `z` is `-β`. -/
-theorem map_milnorBoundary_discInr_discInl (x : Additive (AlgebraicK1 C(AddCircle T, ℂ))) :
-    KZero.map (((compRightRingHom ℂ (discInr T)).pullbackComm
-        (compRightRingHom ℂ (discInl T))).trans
+theorem map_milnorBoundary_discBoundaryRight_discBoundaryLeft
+    (x : Additive (AlgebraicK1 C(AddCircle T, ℂ))) :
+    KZero.map (((compRightRingHom ℂ (discBoundaryRight T)).pullbackComm
+        (compRightRingHom ℂ (discBoundaryLeft T))).trans
           (pullbackRingEquivOfHomeomorph ℂ (discPushoutHomeomorph T)) :
-      ↥((compRightRingHom ℂ (discInr T)).pullback (compRightRingHom ℂ (discInl T))) →+*
+      ↥((compRightRingHom ℂ (discBoundaryRight T)).pullback
+      (compRightRingHom ℂ (discBoundaryLeft T))) →+*
         C(ComplexProjectiveSpace 1, ℂ))
-      (RingHom.milnorBoundary _ _ (.inr (surjective_compRightRingHom_discInl T)) x) =
+      (RingHom.milnorBoundary _ _ (.inr (surjective_compRightRingHom_discBoundaryLeft T)) x) =
       -clutchingBoundary T x := by
   rw [RingEquiv.toRingHom_trans, ← KZero.map_map, KZero.map_pullbackComm_milnorBoundary, map_neg,
     clutchingBoundary_apply]
 
 /-! ### The winding number -/
-
-/-- The boundary circle of the first disc is nullhomotopic in the disc, which is contractible. -/
-theorem nullhomotopic_discInl :
-    (ConcreteCategory.hom (C := CompHaus) (discInl T)).Nullhomotopic := by
-  have := contractibleSpace_closedBall (x := (0 : ℂ)) zero_le_one
-  simpa using (id_nullhomotopic _).comp_left
-    (ConcreteCategory.hom (C := CompHaus) (discInl T))
-
-/-- The boundary circle of the second disc is nullhomotopic in the disc, which is contractible. -/
-theorem nullhomotopic_discInr :
-    (ConcreteCategory.hom (C := CompHaus) (discInr T)).Nullhomotopic := by
-  have := contractibleSpace_closedBall (x := (0 : ℂ)) zero_le_one
-  simpa using (id_nullhomotopic _).comp_left
-    (ConcreteCategory.hom (C := CompHaus) (discInr T))
 
 variable {T} in
 /-- The restriction to the circle of a unit on a space where the circle is nullhomotopic has winding
@@ -222,6 +221,7 @@ private theorem windingNumberHom_map_compRightRingHom {X : CompHaus}
     rw [Units.coe_map, MonoidHom.coe_ofClass, coe_compRightRingHom]
 
 /-- **The boundary of a clutching function is its winding number times the Bott class.** -/
+@[simp]
 theorem clutchingBoundary_ofUnits (v : C(AddCircle T, ℂ)ˣ) :
     clutchingBoundary T (.ofMul (AlgebraicK1.ofUnits _ v)) =
       (ContinuousMap.windingNumberHom T v).toAdd • bottClass := by
@@ -230,9 +230,10 @@ theorem clutchingBoundary_ofUnits (v : C(AddCircle T, ℂ)ˣ) :
   have h : ContinuousMap.windingNumberHom T (v / AddCircle.fourierUnit ℂ n) = 1 := by
     rw [map_div, ContinuousMap.windingNumberHom_fourierUnit, ofAdd_toAdd, div_self']
   obtain ⟨u, hu⟩ := (ContinuousMap.windingNumberHom_eq_one_iff_exists_comp_eq
-    (nullhomotopic_discInl T) ((ConcreteCategory.hom (C := CompHaus)
-      (discInl T)).continuous.isClosedEmbedding (discInl_injective T))).1 h
-  have hv : v = Units.map (compRightRingHom ℂ (discInl T)) u * AddCircle.fourierUnit ℂ n := by
+    (nullhomotopic_discBoundaryLeft T) ((ConcreteCategory.hom (C := CompHaus)
+      (discBoundaryLeft T)).continuous.isClosedEmbedding (discBoundaryLeft_injective T))).1 h
+  have hv : v =
+      Units.map (compRightRingHom ℂ (discBoundaryLeft T)) u * AddCircle.fourierUnit ℂ n := by
     rw [← div_eq_iff_eq_mul]
     ext1
     rw [← hu, Units.coe_map, MonoidHom.coe_ofClass, coe_compRightRingHom]
@@ -245,15 +246,15 @@ that extend to the two discs. -/
 theorem windingNumberHom_det_eq_one_of_clutchingBoundary_eq_zero
     {x : AlgebraicK1 C(AddCircle T, ℂ)} (hx : clutchingBoundary T (.ofMul x) = 0) :
     ContinuousMap.windingNumberHom T (AlgebraicK1.det _ x) = 1 := by
-  have h₀ : RingHom.milnorBoundary _ _ (.inl (surjective_compRightRingHom_discInl T))
+  have h₀ : RingHom.milnorBoundary _ _ (.inl (surjective_compRightRingHom_discBoundaryLeft T))
       (.ofMul x) = 0 :=
     (KZero.map_ringEquiv_bijective _).injective (hx.trans (map_zero _).symm)
   obtain ⟨⟨y₁, y₂⟩, rfl⟩ := (RingHom.milnorBoundary_ofMul_eq_zero_iff
-    (.inl (surjective_compRightRingHom_discInl T)) x).1 h₀
+    (.inl (surjective_compRightRingHom_discBoundaryLeft T)) x).1 h₀
   simp only [div_apply, MonoidHom.comp_apply, MonoidHom.coe_fst, MonoidHom.coe_snd,
     map_div, AlgebraicK1.det_map]
-  rw [windingNumberHom_map_compRightRingHom (nullhomotopic_discInl T),
-    windingNumberHom_map_compRightRingHom (nullhomotopic_discInr T), div_self']
+  rw [windingNumberHom_map_compRightRingHom (nullhomotopic_discBoundaryLeft T),
+    windingNumberHom_map_compRightRingHom (nullhomotopic_discBoundaryRight T), div_self']
 
 /-- The boundary of a clutching function vanishes exactly when its winding number does. -/
 theorem clutchingBoundary_ofUnits_eq_zero_iff (v : C(AddCircle T, ℂ)ˣ) :
@@ -263,6 +264,7 @@ theorem clutchingBoundary_ofUnits_eq_zero_iff (v : C(AddCircle T, ℂ)ˣ) :
   simpa using windingNumberHom_det_eq_one_of_clutchingBoundary_eq_zero T h
 
 /-- **The Bott class has infinite order** in `K₀(C(CP¹, ℂ))`. -/
+@[simp]
 theorem zsmul_bottClass_eq_zero_iff {n : ℤ} : n • bottClass = 0 ↔ n = 0 := by
   rw [← clutchingBoundary_ofUnits_fourierUnit 1, clutchingBoundary_ofUnits_eq_zero_iff,
     ContinuousMap.windingNumberHom_fourierUnit, ofAdd_eq_one]

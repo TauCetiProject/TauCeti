@@ -8,6 +8,7 @@ module
 public import TauCeti.Topology.ContinuousMap.Algebra
 public import TauCeti.Topology.VectorBundle.ContinuousSection
 public import TauCeti.Topology.VectorBundle.Pullback
+import TauCeti.Topology.FiberBundle.Pullback
 
 /-!
 # Pullback of continuous sections
@@ -44,10 +45,9 @@ precomposition with `f`. -/
 def pullback (f : C(B', B)) : ContinuousSection 𝕜 F E →ₛₗ[
     (ContinuousMap.compRightAlgHom 𝕜 𝕜 f : C(B, 𝕜) →+* C(B', 𝕜))]
       ContinuousSection 𝕜 F (f *ᵖ E) where
-  toFun s := .mk 𝕜 (sectionPullback f s) <|
-    (inducing_pullbackTotalSpaceEmbedding F E f).continuous_iff.2 <| by
-      simpa [Function.comp_def, pullbackTotalSpaceEmbedding] using
-        continuous_id.prodMk (s.continuous.comp f.continuous)
+  toFun s := .mk 𝕜 (sectionPullback f s) <| by
+    simpa only [sectionPullback_apply] using
+      Pullback.continuous_section_comp s.continuous f.continuous
   -- The fibre of `f *ᵖ E` over `y` is the fibre `E (f y)` with its own operations.
   map_add' _ _ := ext fun _ ↦ by simp [add_apply]; rfl
   map_smul' _ _ := ext fun _ ↦ by simp; rfl
@@ -73,13 +73,17 @@ theorem pullback_bijective (f : B' ≃ₜ B) : Function.Bijective
   have h (b : B) : ∃ e : E b, TotalSpace.mk' F b e =
       Pullback.lift f.toContinuousMap (TotalSpace.mk' F (f.symm b) (t (f.symm b))) := by
     obtain ⟨y, rfl⟩ := f.surjective b
-    exact ⟨t y, by rw [f.symm_apply_apply]; rfl⟩
+    refine ⟨t y, ?_⟩
+    rw [f.symm_apply_apply, Pullback.lift_mk f.toContinuousMap y (t y)]
+    -- `f.toContinuousMap y` is `f y` by definition. It cannot be rewritten, since the type of `t`
+    -- depends on it.
+    rfl
   choose s hs using h
   refine ⟨.mk 𝕜 s ?_, ext fun y ↦ ?_⟩
   · simp only [hs]
     exact (Pullback.continuous_lift F E _).comp (t.continuous.comp f.symm.continuous)
   · have := hs (f y)
-    rw [f.symm_apply_apply] at this
+    rw [f.symm_apply_apply, Pullback.lift_mk f.toContinuousMap y (t y)] at this
     rw [pullback_apply, coe_mk]
     exact TotalSpace.mk_inj.1 this
 
@@ -108,5 +112,12 @@ theorem pullbackEquiv_apply_apply (f : B' ≃ₜ B) (s : ContinuousSection 𝕜 
   rw [pullbackEquiv]
   -- The function underlying `LinearEquiv.ofBijective` is, by definition, the given linear map.
   exact pullback_apply f.toContinuousMap s y
+
+/-- The inverse of pullback along a homeomorphism `f` sends `t` to the section with value `t y` at
+`f y`. -/
+theorem pullbackEquiv_symm_apply_apply (f : B' ≃ₜ B)
+    (t : ContinuousSection 𝕜 F (f.toContinuousMap *ᵖ E)) (y : B') :
+    (pullbackEquiv f).symm t (f y) = t y := by
+  rw [← pullbackEquiv_apply_apply, LinearEquiv.apply_symm_apply]
 
 end TauCeti.ContinuousSection
