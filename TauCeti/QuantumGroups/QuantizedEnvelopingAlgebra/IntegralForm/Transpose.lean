@@ -15,7 +15,8 @@ import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.Generators
 
 Let `U_R = R ⊗_A U_A` be the specialization of Lusztig's integral form over a commutative
 `A = ℤ[v, v⁻¹]`-algebra `R`. The anti-involution `reverse` of `U_v`, which fixes the `Eᵢ` and `Fᵢ`
-and sends `K_y` to `K_(-y)`, preserves `U_A`, so it gives an anti-involution of `U_R`. Its composite
+and sends `K_y` to `K_(-y)`, preserves `U_A` (`integralFormReverse`), so it gives an
+anti-involution of `U_R`. Its composite
 `τ` with the Chevalley involution is an anti-involution of `U_R` that exchanges the `Eᵢ^(n)` and the
 `Fᵢ^(n)` and fixes the torus. As for the Chevalley involution, there is no hypothesis on `R`.
 
@@ -24,7 +25,6 @@ With `τ`, the linear dual of a left `U_R`-module is again a left `U_R`-module, 
 
 ## Main definitions
 
-* `TauCeti.QuantizedEnvelopingAlgebra.integralFormReverse`: the anti-involution `reverse` of `U_A`.
 * `TauCeti.QuantizedEnvelopingAlgebra.specializedReverse`: the anti-involution `reverse` of `U_R`.
 * `TauCeti.QuantizedEnvelopingAlgebra.specializedTranspose`: the anti-involution `τ` of `U_R`.
 
@@ -49,35 +49,6 @@ namespace TauCeti.QuantizedEnvelopingAlgebra
 
 variable {ι X Y : Type*} [AddCommGroup X] [AddCommGroup Y] [DecidableEq ι] {D : CartanDatum ι X Y}
 
-section IntegralForm
-
-variable {K : Type*} [Field K] [Algebra ℤ[T;T⁻¹] K]
-
-variable (D K) in
-/-- The anti-involution `reverse` of `U_A`, the restriction of the one of `U_v`. -/
-def integralFormReverse : integralForm D K ≃ₐ[ℤ[T;T⁻¹]] (integralForm D K)ᵐᵒᵖ :=
-  let r (x : integralForm D K) : integralForm D K :=
-    ⟨reverse D (laurentParameter K) x, reverse_mem_integralForm x.property⟩
-  have hr (x : integralForm D K) : r (r x) = x := Subtype.ext (reverse_reverse D _ _)
-  { toFun x := op (r x)
-    invFun x := r x.unop
-    left_inv := hr
-    right_inv x := congrArg op (hr x.unop)
-    map_mul' x y := congrArg op (Subtype.ext (reverse_mul D (laurentParameter K) x.val y.val))
-    map_add' x y := congrArg op
-      (Subtype.ext (map_add (reverse D (laurentParameter K)) x.val y.val))
-    map_smul' a x := congrArg op (Subtype.ext
-      ((reverse D (laurentParameter K)).toLinearMap.map_smul_of_tower a x.val)) }
-
-/-- The anti-involution of `U_A` is `reverse` on underlying elements. -/
-@[simp]
-theorem coe_unop_integralFormReverse (x : integralForm D K) :
-    ((integralFormReverse D K x).unop : QuantizedEnvelopingAlgebra D (laurentParameter K)) =
-      reverse D (laurentParameter K) x :=
-  (rfl)
-
-end IntegralForm
-
 variable {R : Type*} [CommRing R] [Algebra ℤ[T;T⁻¹] R]
 
 local notation "K₀" => FractionRing ℤ[T;T⁻¹]
@@ -96,9 +67,7 @@ under `reverse`. -/
 @[simp]
 theorem specializedReverse_tmul (r : R) (x : integralForm D K₀) :
     specializedReverse D R (r ⊗ₜ x) = op (r ⊗ₜ (integralFormReverse D K₀ x).unop) := by
-  -- `Algebra.TensorProduct.congr` acts on pure tensors factor by factor, by definition.
-  exact Algebra.TensorProduct.opAlgEquiv_tmul ℤ[T;T⁻¹] R R (integralForm D K₀) (op r)
-    (integralFormReverse D K₀ x)
+  simp [specializedReverse]
 
 /-- Applying `reverse` twice gives the identity of `U_R`. -/
 @[simp]
@@ -107,8 +76,8 @@ theorem specializedReverse_unop_specializedReverse (u : IntegralFormBaseChange D
   induction u using TensorProduct.inductionOn with
   | add u u' hu hu' => rw [map_add, unop_add, map_add, hu, hu', op_add]
   | tmul r x =>
-    rw [specializedReverse_tmul, unop_op, specializedReverse_tmul]
-    exact congrArg (fun x => op (r ⊗ₜ x)) (Subtype.ext (by simp))
+    rw [specializedReverse_tmul, unop_op, specializedReverse_tmul,
+      integralFormReverse_unop_integralFormReverse, unop_op]
 
 /-- The anti-involution `reverse` of `U_R` fixes `Eᵢ^(n)`. -/
 @[simp]
@@ -131,6 +100,23 @@ theorem specializedReverse_specializedK (y : Y) :
   rw [specializedK_def, specializedReverse_tmul, specializedK_def]
   exact congrArg (fun x => op (1 ⊗ₜ x)) (Subtype.ext (by simp))
 
+/-- The anti-involution `reverse` of `U_R` sends `[K_y; c choose n]` to `[K_(-y); c choose n]`. -/
+@[simp]
+theorem specializedReverse_specializedToralBinomial (y : Y) (c : ℤ) (n : ℕ) :
+    specializedReverse D R (specializedToralBinomial D R y c n) =
+      op (specializedToralBinomial D R (-y) c n) := by
+  rw [specializedToralBinomial_def, specializedReverse_tmul, specializedToralBinomial_def]
+  exact congrArg (fun x => op (1 ⊗ₜ x)) (Subtype.ext (by simp))
+
+/-- The anti-involution `reverse` of `U_R` sends `[Kᵢ; 0 choose n]`, taken in the parameter `vᵢ`, to
+`[Kᵢ⁻¹; 0 choose n]` in `vᵢ`. -/
+theorem specializedReverse_specializedSimpleToralBinomial (i : ι) (n : ℕ) :
+    specializedReverse D R (specializedSimpleToralBinomial D R i n) =
+      op (1 ⊗ₜ ⟨toralBinomial D (laurentParameter K₀) (laurentParameter K₀ ^ D.symmetrizer i)
+        (-D.simpleTorus i) 0 n, toralBinomial_neg_simpleTorus_mem_integralForm i n⟩) := by
+  rw [specializedSimpleToralBinomial_def, specializedReverse_tmul]
+  exact congrArg (fun x => op (1 ⊗ₜ x)) (Subtype.ext (by simp [simpleToralBinomial_def]))
+
 /-! ### The transpose -/
 
 variable (D R) in
@@ -146,6 +132,7 @@ theorem specializedTranspose_apply (u : IntegralFormBaseChange D R) :
 
 /-- The anti-involution `τ` sends `r ⊗ x` to `r ⊗ x'`, where `x'` is the image of `x` under the
 Chevalley involution followed by `reverse`. -/
+@[simp]
 theorem specializedTranspose_tmul (r : R) (x : integralForm D K₀) :
     specializedTranspose D R (r ⊗ₜ x) =
       op (r ⊗ₜ (integralFormReverse D K₀ (integralFormChevalleyInvolution D K₀ x)).unop) := by
