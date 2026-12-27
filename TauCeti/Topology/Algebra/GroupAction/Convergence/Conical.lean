@@ -89,8 +89,8 @@ theorem isConicalPoint_congr [SMul G Y] [SMul H Z] {φ : G → H} (hφ : Surject
   exact e.symm_apply_apply p ▸ h.map (f.inverse' e.symm (rightInverse_surjInv hφ) e.left_inv
     e.right_inv) e.symm.continuous e.symm.bijective
 
-/-- On a two-point space, a constant sequence at any element acting injectively witnesses
-conicality of both points. For a monoid action one can take the identity. -/
+/-- If some element acts injectively on a two-point space, every point is conical.
+For a monoid action the identity acts injectively. -/
 theorem isConicalPoint_of_card_eq_two [SMul G Y] (g : G) (hg : Injective (g • · : Y → Y))
     (hY : Nat.card Y = 2) (p : Y) : IsConicalPoint G p := by
   obtain ⟨q, hq, hpq⟩ := (Nat.card_eq_two_iff' p).1 hY
