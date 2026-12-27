@@ -123,17 +123,17 @@ theorem setIntegral_truncation_plumbedReceivingMap :
   have hL2 : 0 ≤ L / 2 := by linarith
   have hR₀ : 0 ≤ R := hL2.trans hR
   have hw := contMDiffOn_plumbedReceivingMap hu hq (by linarith)
-  have hmT := measurableSet_preimage_truncation R
-  have hm (c : ℝ) : MeasurableSet {z : ℝ × ℝ | (positiveEndCoord q z).1 ≤ c} :=
-    measurableSet_le (measurable_positiveEndCoord q).fst measurable_const
+  have hm (c : ℝ) : MeasurableSet (Complex.equivRealProdCLM.symm ⁻¹' truncation R ∩
+      {z | (positiveEndCoord q z).1 ≤ c}) := by
+    simpa only [fst_positiveEndCoord] using measurableSet_preimage_truncation_inter q R c
   refine setIntegral_truncation_eq_setIntegral_inter (p := q) hL2 hR
     (integrableOn_preimage_truncation_apply_mfderiv hφ hw R) ?_
-    (setIntegral_apply_mfderiv_congr φ (hmT.inter (hm 0)) fun z hz ↦
+    (setIntegral_apply_mfderiv_congr φ (hm 0) fun z hz ↦
       plumbedReceivingMap_eventuallyEq hq (by linarith) (mem_preimage_truncation_iff.1 hz.1).1
         hz.2) ?_
   · refine ((integrableOn_preimage_truncation_apply_mfderiv hφ
       (contMDiffOn_comp_plumbedInnerClamp hq hL hu) R).mono_set inter_subset_left).congr_fun
-        (fun z hz ↦ ?_) (hmT.inter (hm _))
+        (fun z hz ↦ ?_) (hm _)
     exact apply_mfderiv_congr_of_eventuallyEq φ (comp_plumbedInnerClamp_eventuallyEq hq hL u
       (mem_preimage_truncation_iff.1 hz.1).1 hz.2)
   · -- Along the end `q` the receiving half is `u` with the height clamped to `[0, L / 2]`.
@@ -173,17 +173,17 @@ theorem setIntegral_truncation_plumbedInsertedMap :
   have hL2 : 0 ≤ L / 2 := by linarith
   have hR₀ : 0 ≤ R := hL2.trans hR
   have hw := contMDiffOn_plumbedInsertedMap hu hq hL
-  have hmT := measurableSet_preimage_truncation R
-  have hm (c : ℝ) : MeasurableSet {z : ℝ × ℝ | (positiveEndCoord inf z).1 ≤ c} :=
-    measurableSet_le (measurable_positiveEndCoord inf).fst measurable_const
+  have hm (c : ℝ) : MeasurableSet (Complex.equivRealProdCLM.symm ⁻¹' truncation R ∩
+      {z | (positiveEndCoord inf z).1 ≤ c}) := by
+    simpa only [fst_positiveEndCoord] using measurableSet_preimage_truncation_inter inf R c
   refine setIntegral_truncation_eq_setIntegral_inter (p := inf) hL2 hR
     (integrableOn_preimage_truncation_apply_mfderiv hφ hw R) ?_
-    (setIntegral_apply_mfderiv_congr φ (hmT.inter (hm 0)) fun z hz ↦
+    (setIntegral_apply_mfderiv_congr φ (hm 0) fun z hz ↦
       plumbedInsertedMap_eventuallyEq hq (by linarith) (mem_preimage_truncation_iff.1 hz.1).1
         hz.2) ?_
   · refine ((integrableOn_preimage_truncation_apply_mfderiv hφ
       (contMDiffOn_comp_plumbedOuterClamp hq hL hu) R).mono_set inter_subset_left).congr_fun
-        (fun z hz ↦ ?_) (hmT.inter (hm _))
+        (fun z hz ↦ ?_) (hm _)
     exact apply_mfderiv_congr_of_eventuallyEq φ (comp_plumbedOuterClamp_eventuallyEq hq hL u
       (mem_preimage_truncation_iff.1 hz.1).1 hz.2)
   · -- Along its output end the inserted half is `u` with the height `s + L` clamped to
@@ -233,8 +233,8 @@ theorem setIntegral_plumbedTruncation_eq_add :
   have hU := preimage_plumbedTruncation hq L R
   have hd := aedisjoint_inter_image_plumbingMap (L := L) hq
   simp only [← fst_positiveEndCoord] at hU hd
-  have hBm : MeasurableSet B := (measurableSet_preimage_truncation R).inter
-    (measurableSet_le (measurable_positiveEndCoord inf).fst measurable_const)
+  have hBm : MeasurableSet B := by
+    simpa only [B, fst_positiveEndCoord] using measurableSet_preimage_truncation_inter inf R (L / 2)
   -- The truncation is a compact subset of the plumbed sphere.
   have hsub : Complex.equivRealProdCLM.symm ⁻¹' q.plumbedTruncation L R ⊆ {z : ℝ × ℝ |
       (Complex.equivRealProdCLM.symm z ≠ 0 ∧ Complex.equivRealProdCLM.symm z ≠ 1) ∧

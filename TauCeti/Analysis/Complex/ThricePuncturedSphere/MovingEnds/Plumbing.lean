@@ -82,22 +82,30 @@ private theorem norm_plumbingMap_sub_plumbingMap_of_ne_inf (hq : q ≠ inf) (v v
 /-- The part of the receiving sphere lies in the truncation of the plumbed sphere. -/
 private theorem mem_puncturedSphereTruncation_plumbed_of_le (hq : q ≠ inf) (hrq : r ≠ q)
     (hr : r ≠ inf) (hL : 0 ≤ L) (hR : L / 2 ≤ R) {w : ℂ} (hw : w ∈ truncation R)
-    (h : Real.exp (-(π * L)) / 2 ≤ ‖w - q.endCenter‖) :
+    (h : (q.endCoord w).re ≤ L / 2) :
     w ∈ puncturedSphereTruncation (q.plumbedCenters r L) (q.plumbedScales r L) R := by
   obtain ⟨-, h₂, h₃⟩ := (mem_truncation_iff_of_ne hq hrq hr).1 hw
-  refine (mem_puncturedSphereTruncation_plumbed_iff hq hr).2 ⟨?_, ?_, h₂, h₃⟩
-  all_goals
-    have hm₀ : 0 < Real.exp (-(π * L)) := Real.exp_pos _
-    have hm₁ : Real.exp (-(π * L)) ≤ 1 := Real.exp_le_one_iff.2 (by nlinarith [Real.pi_pos])
-    have he₁ : Real.exp (-(2 * π * R)) ≤ 1 := Real.exp_le_one_iff.2 (by nlinarith [Real.pi_pos])
-    have hmm : Real.exp (-(π * L)) ^ 2 ≤ Real.exp (-(π * L)) := by nlinarith
-    have hsmall : Real.exp (-(π * L)) ^ 2 / 4 * Real.exp (-(2 * π * R)) / 2 ≤
-        Real.exp (-(π * L)) ^ 2 / 8 := by nlinarith [sq_nonneg (Real.exp (-(π * L)))]
-  · linarith
-  · have h1 := norm_plumbingMap_sub_plumbingMap_of_ne_inf (L := L) hq 1 0
-    rw [plumbingMap_zero, sub_zero, norm_one, mul_one] at h1
-    have := norm_sub_le_norm_sub_add_norm_sub w (q.plumbingMap L 1) q.endCenter
-    linarith
+  -- `‖w - c_q‖ ≥ 2 ‖f‖`, and `‖ψ(1) - c_q‖ = ‖f‖`, for the plumbing factor `f`.
+  have hf := two_mul_norm_plumbingFactor_le_norm_sub_endCenter hq hL
+    (ne_endCenter ((mem_truncation.1 hw).imp_right And.left) q) h
+  have h1 := norm_sub_le_norm_sub_add_norm_sub w (q.plumbingMap L 1) q.endCenter
+  rw [plumbingMap_one_sub_endCenter] at h1
+  rw [norm_plumbingFactor_eq_sq_div_of_ne_inf hq, show 2 * π * (L / 2) = π * L by ring] at hf h1
+  have he := mul_le_mul_of_nonneg_left
+    (Real.exp_le_one_iff.2 (by nlinarith [Real.pi_pos]) : Real.exp (-(2 * π * R)) ≤ 1)
+    (sq_nonneg (Real.exp (-(π * L))))
+  refine (mem_puncturedSphereTruncation_plumbed_iff hq hr).2 ⟨?_, ?_, h₂, h₃⟩ <;>
+    nlinarith [sq_nonneg (Real.exp (-(π * L)))]
+
+/-- The plumbing map carries the disc of radius `2 exp (πL)` onto the disc of the middle circle,
+of radius `exp (-πL) / 2` about `c_q`. -/
+private theorem norm_le_iff_norm_plumbingMap_sub_endCenter_le (hq : q ≠ inf) {v : ℂ} :
+    ‖v‖ ≤ 2 * (Real.exp (-(π * L)))⁻¹ ↔
+      ‖q.plumbingMap L v - q.endCenter‖ ≤ Real.exp (-(π * L)) / 2 := by
+  have h := norm_sub_endCenter_div_plumbingFactor_le_iff hq L (L / 2) (w := q.plumbingMap L v)
+  rw [plumbingMap_sub_endCenter_div_plumbingFactor, show 2 * π * (L / 2) = π * L by ring,
+    show 2 * π * (L - L / 2) = π * L by ring] at h
+  rwa [← Real.exp_neg, neg_neg]
 
 /-- The image of the part of the inserted sphere lies in the truncation of the plumbed sphere. -/
 private theorem plumbingMap_mem_puncturedSphereTruncation_plumbed (hq : q ≠ inf) (hrq : r ≠ q)
@@ -114,10 +122,8 @@ private theorem plumbingMap_mem_puncturedSphereTruncation_plumbed (hq : q ≠ in
   have hψ := norm_plumbingMap_sub_plumbingMap_of_ne_inf (L := L) hq v 0
   rw [plumbingMap_zero, sub_zero] at hψ
   -- The image lies in the disc of the middle circle.
-  have hle : Real.exp (-(π * L)) ^ 2 / 4 * ‖v‖ ≤ Real.exp (-(π * L)) / 2 := by
-    refine (mul_le_mul_of_nonneg_left h (by positivity)).trans_eq ?_
-    field_simp
-    ring
+  have hle : Real.exp (-(π * L)) ^ 2 / 4 * ‖v‖ ≤ Real.exp (-(π * L)) / 2 :=
+    hψ ▸ (norm_le_iff_norm_plumbingMap_sub_endCenter_le hq).1 h
   have hc := norm_sub_le_norm_sub_add_norm_sub q.endCenter (q.plumbingMap L v) r.endCenter
   rw [norm_sub_rev q.endCenter (q.plumbingMap L v), hψ, norm_endCenter_sub_endCenter hq hr hrq]
     at hc
@@ -139,15 +145,12 @@ private theorem exists_plumbingMap_eq_of_mem_puncturedSphereTruncation_plumbed (
     ∃ v ∈ truncation R, ‖v‖ ≤ 2 * (Real.exp (-(π * L)))⁻¹ ∧ q.plumbingMap L v = w := by
   obtain ⟨h₀, h₁, -, -⟩ := (mem_puncturedSphereTruncation_plumbed_iff hq hr).1 hw
   obtain ⟨v, rfl⟩ : ∃ v, q.plumbingMap L v = w := ⟨_, plumbingMap_sub_endCenter_div q L w⟩
+  have hv := (norm_le_iff_norm_plumbingMap_sub_endCenter_le hq).2 h.le
   have hψ := norm_plumbingMap_sub_plumbingMap_of_ne_inf (L := L) hq v 0
   rw [plumbingMap_zero, sub_zero] at hψ
   rw [hψ] at h h₀
   rw [norm_plumbingMap_sub_plumbingMap_of_ne_inf hq] at h₁
   have hm : 0 < Real.exp (-(π * L)) ^ 2 / 4 := by positivity
-  have hv : ‖v‖ ≤ 2 * (Real.exp (-(π * L)))⁻¹ := by
-    refine le_of_mul_le_mul_left (h.le.trans_eq ?_) hm
-    field_simp
-    ring
   refine ⟨v, (mem_truncation_iff_of_ne (q := zero) (r := one) (by decide) (by decide)
     (by decide)).2 ⟨?_, ?_, hv.trans ?_⟩, hv, rfl⟩
   · rw [endCenter_zero, sub_zero]
@@ -182,8 +185,7 @@ theorem puncturedSphereTruncation_plumbed (hq : q ≠ inf) (hrq : r ≠ q) (hr :
         exists_plumbingMap_eq_of_mem_puncturedSphereTruncation_plumbed hq hr hR hw h
       exact Or.inr ⟨v, hv, (neg_half_le_re_endCoord_inf_iff hv).2 hvm, hvz⟩
   · rintro (⟨hw, h⟩ | ⟨v, hv, h, rfl⟩)
-    · exact mem_puncturedSphereTruncation_plumbed_of_le hq hrq hr hL hR hw
-        ((re_endCoord_le_half_iff hq hw).1 h)
+    · exact mem_puncturedSphereTruncation_plumbed_of_le hq hrq hr hL hR hw h
     · exact plumbingMap_mem_puncturedSphereTruncation_plumbed hq hrq hr hL hR hv
         ((neg_half_le_re_endCoord_inf_iff hv).1 h)
 

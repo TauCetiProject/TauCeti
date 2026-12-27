@@ -16,8 +16,9 @@ A map `u` of the plumbed four-punctured sphere `Σ_L = ℂ ∖ {0, 1, ψ(1)}`, f
 length `L`, is cut along the middle circle of the neck into a receiving half
 `TauCeti.Floer.plumbedReceivingMap q L u` and an inserted half
 `TauCeti.Floer.plumbedInsertedMap q L u`, two maps of the pair of pants. The radial clamps which
-define them move only points near the middle circle, so away from the neck the halves are `u` and
-`u ∘ ψ`, also near each point there. This file records these germs, which let integrals of
+define them collapse everything beyond the middle circle onto it and are the identity on the other
+side, off an annulus next to the circle. So away from the neck the halves are `u` and `u ∘ ψ`, also
+near each point there. This file records these germs, which let integrals of
 two-forms over the halves be computed from those of `u` on the parts of the pair of pants away
 from the neck.
 

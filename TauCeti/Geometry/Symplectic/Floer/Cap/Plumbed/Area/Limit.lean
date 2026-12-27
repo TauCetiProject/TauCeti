@@ -117,7 +117,8 @@ private theorem exists_cap_and_tendsto_setIntegral_area_plumbedInsertedHom {q : 
                 q₂)) -
           area hσ hdσ (hω y₁) hc₁ q₁ - area hσ hdσ (hω y₂) hc₂ q₂)) := by
   have hI := contMDiffOn_plumbedInsertedMap hu hq hL
-  have hcn := exists_isSmoothBasedCap_plumbedNeckLoop hq hL hu hγ₁ hγ₂ q₁ q₂
+  have hcn := exists_isSmoothBasedCap_plumbedNeckLoop hq hL hu hγ₁ hγ₂
+    (exists_isSmoothBasedCap_iff.1 hc₁).1 (exists_isSmoothBasedCap_iff.1 hc₂).1
   have hδ₁ (t : unitInterval) :=
     tendsto_plumbedInsertedMap_endChart hq (by linarith) (by decide) (hγ₁ t)
   have hδ₂ (t : unitInterval) :=

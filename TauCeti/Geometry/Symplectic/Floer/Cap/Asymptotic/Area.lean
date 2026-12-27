@@ -18,9 +18,10 @@ its loop `γ₀` at height `0` to its asymptotic loop `γ₁` (`TauCeti.asymptot
 clamped at the height `0`), and caps of `γ₀` lift along `F` to caps of `γ₁`
 (`TauCeti.Floer.RawCap.transportAlong`). For a free homotopy given by a smooth map of the square,
 lifting changes the area of a cap by minus the integral of the closed two-form over the square
-(`TauCeti.Floer.RawCap.area_transportAlong_of_forall_apply_eq`). This file proves the same for the
+(`TauCeti.Floer.RawCap.area_transportAlong_of_forall_apply_eq`). The same holds for the
 half-infinite cylinder, so that areas of cap classes of asymptotic orbits are integrals over the
-ends of the maps that reach them.
+ends of the maps that reach them: `TauCeti.Geometry.Symplectic.Floer.Cap.Asymptotic.LoopLimit`
+proves it as a limit, and this file derives its integrable forms.
 
 **The hypothesis.** The loops converge in `C¹` to a smooth loop
 (`TauCeti.Floer.HasLoopLimit`): their points and velocities converge in the tangent bundle of `M`.
@@ -35,8 +36,9 @@ unbounded length does not.
 **The results.** For a closed `C¹` two-form `φ`, if `γ₀` and `γ₁` have smooth based caps, then for
 every raw cap `D` of `γ₀` the integrals of `φ` over `u` on `[0, T] × [0, 1]` converge as `T → ∞`,
 to the area of `D` minus the area of the lifted cap
-(`TauCeti.Floer.RawCap.tendsto_rectangleIntegral_area_sub_area_transportAlong`). If `u^* φ` is
-integrable over the half-cylinder `[0, ∞) × [0, 1]`,
+(`TauCeti.Floer.RawCap.tendsto_rectangleIntegral_area_sub_area_transportAlong`, proved in
+`TauCeti.Geometry.Symplectic.Floer.Cap.Asymptotic.LoopLimit`). This file derives from it that, if
+`u^* φ` is integrable over the half-cylinder `[0, ∞) × [0, 1]`,
 
 `area (transportAlong F D) = area D - ∫_{[0, ∞) × [0, 1]} u^* φ`
 
