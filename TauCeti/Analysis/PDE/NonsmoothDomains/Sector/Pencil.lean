@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Calculus.ContDiff.Defs
 public import Mathlib.Analysis.Calculus.Deriv.Basic
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Complex
+import TauCeti.Analysis.Calculus.Deriv.MeanValue
 import TauCeti.Analysis.ODE.SecondOrder.Oscillator
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.Deriv
 
@@ -69,17 +70,21 @@ theorem sector_dirichlet_pencil_iff (hω : 0 < ω) (lam : ℂ) :
   have hωmem : ω ∈ Icc 0 ω := ⟨hω.le, le_rfl⟩
   constructor
   · rintro ⟨φ, hφ, ⟨θ₀, hθ₀, hne⟩, hode, h0, hωφ⟩
+    have hφo : ContDiffOn ℝ 2 φ (Ioo 0 ω) := hφ.contDiffOn
+    have hφ₀ : ContinuousOn φ (Icc 0 ω) := hφ.continuous.continuousOn
+    have hφ₁ : ContinuousOn (deriv φ) (Icc 0 ω) := (hφ.continuous_deriv one_le_two).continuousOn
     have hode' : ∀ θ ∈ Ioo 0 ω, deriv (deriv φ) θ + lam ^ 2 * φ θ = 0 :=
       fun θ hθ ↦ hode θ (Ioo_subset_Icc_self hθ)
     by_cases hlam : lam = 0
     · -- at `λ = 0` the solution is `φ'(0) θ`, and `φ(ω) = 0` forces `φ'(0) = 0`
       subst hlam
-      have hgen := eqOn_add_smul_of_deriv_deriv_eq_zero hφ (fun θ hθ ↦ by simpa using hode' θ hθ)
+      have hgen := eqOn_add_smul_of_deriv_deriv_eq_zero hφo hφ₀ hφ₁
+        (fun θ hθ ↦ by simpa using hode' θ hθ)
       have hω0 := hgen hωmem
       simp only [h0, hωφ, sub_zero, zero_add] at hω0
       have hd : deriv φ 0 = 0 := (smul_eq_zero.1 hω0.symm).resolve_left hω.ne'
       exact absurd (by simpa [h0, hd] using hgen hθ₀) hne
-    · have hgen := eqOn_cos_add_sin_of_deriv_deriv_add_sq_mul_eq_zero hlam hφ hode'
+    · have hgen := eqOn_cos_add_sin_of_deriv_deriv_add_sq_mul_eq_zero hlam hφo hφ₀ hφ₁ hode'
       have hω0 := hgen hωmem
       simp only [h0, hωφ, Complex.ofReal_zero, sub_zero, zero_mul, zero_add] at hω0
       rcases mul_eq_zero.1 hω0.symm with h | h
@@ -111,17 +116,22 @@ theorem sector_mixed_pencil_iff (hω : 0 < ω) (lam : ℂ) :
   have hωmem : ω ∈ Icc 0 ω := ⟨hω.le, le_rfl⟩
   constructor
   · rintro ⟨φ, hφ, ⟨θ₀, hθ₀, hne⟩, hode, h0, hωφ⟩
+    have hφo : ContDiffOn ℝ 2 φ (Ioo 0 ω) := hφ.contDiffOn
+    have hφ₀ : ContinuousOn φ (Icc 0 ω) := hφ.continuous.continuousOn
+    have hφ₁ : ContinuousOn (deriv φ) (Icc 0 ω) := (hφ.continuous_deriv one_le_two).continuousOn
     have hode' : ∀ θ ∈ Ioo 0 ω, deriv (deriv φ) θ + lam ^ 2 * φ θ = 0 :=
       fun θ hθ ↦ hode θ (Ioo_subset_Icc_self hθ)
-    have hω0 := eqOn_deriv_cos_sub_sin_of_deriv_deriv_add_sq_mul_eq_zero hφ hode' hωmem
+    have hω0 := eqOn_deriv_cos_sub_sin_of_deriv_deriv_add_sq_mul_eq_zero hφo hφ₀ hφ₁ hode'
+      hωmem
     simp only [h0, hωφ, Complex.ofReal_zero, sub_zero, mul_zero, zero_mul] at hω0
     rcases mul_eq_zero.1 hω0.symm with h | h
     · -- `φ(0) = φ'(0) = 0`, so `φ` vanishes on `[0, ω]`
       by_cases hlam : lam = 0
       · subst hlam
-        have hgen := eqOn_add_smul_of_deriv_deriv_eq_zero hφ (fun θ hθ ↦ by simpa using hode' θ hθ)
+        have hgen := eqOn_add_smul_of_deriv_deriv_eq_zero hφo hφ₀ hφ₁
+          (fun θ hθ ↦ by simpa using hode' θ hθ)
         exact absurd (by simpa [h0, h] using hgen hθ₀) hne
-      · have hgen := eqOn_cos_add_sin_of_deriv_deriv_add_sq_mul_eq_zero hlam hφ hode'
+      · have hgen := eqOn_cos_add_sin_of_deriv_deriv_add_sq_mul_eq_zero hlam hφo hφ₀ hφ₁ hode'
         exact absurd (by simpa [h0, h] using hgen hθ₀) hne
     · obtain ⟨k, hk⟩ := Complex.cos_eq_zero_iff.1 h
       refine ⟨k, ?_⟩
@@ -155,12 +165,16 @@ theorem sector_neumann_pencil_iff (hω : 0 < ω) (lam : ℂ) :
   have hωmem : ω ∈ Icc 0 ω := ⟨hω.le, le_rfl⟩
   constructor
   · rintro ⟨φ, hφ, ⟨θ₀, hθ₀, hne⟩, hode, h0, hωφ⟩
+    have hφo : ContDiffOn ℝ 2 φ (Ioo 0 ω) := hφ.contDiffOn
+    have hφ₀ : ContinuousOn φ (Icc 0 ω) := hφ.continuous.continuousOn
+    have hφ₁ : ContinuousOn (deriv φ) (Icc 0 ω) := (hφ.continuous_deriv one_le_two).continuousOn
     by_cases hlam : lam = 0
     · exact ⟨0, by simp [hlam]⟩
     have hode' : ∀ θ ∈ Ioo 0 ω, deriv (deriv φ) θ + lam ^ 2 * φ θ = 0 :=
       fun θ hθ ↦ hode θ (Ioo_subset_Icc_self hθ)
-    have hgen := eqOn_cos_add_sin_of_deriv_deriv_add_sq_mul_eq_zero hlam hφ hode'
-    have hω0 := eqOn_deriv_cos_sub_sin_of_deriv_deriv_add_sq_mul_eq_zero hφ hode' hωmem
+    have hgen := eqOn_cos_add_sin_of_deriv_deriv_add_sq_mul_eq_zero hlam hφo hφ₀ hφ₁ hode'
+    have hω0 := eqOn_deriv_cos_sub_sin_of_deriv_deriv_add_sq_mul_eq_zero hφo hφ₀ hφ₁ hode'
+      hωmem
     simp only [h0, hωφ, Complex.ofReal_zero, sub_zero, zero_mul, zero_sub, zero_eq_neg] at hω0
     rcases mul_eq_zero.1 hω0 with h | h
     · rcases mul_eq_zero.1 h with h | h

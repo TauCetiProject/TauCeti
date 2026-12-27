@@ -9,28 +9,28 @@ public import Mathlib.Analysis.Calculus.ContDiff.Defs
 public import Mathlib.Analysis.Calculus.Deriv.Basic
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
 import Mathlib.Analysis.Calculus.ContDiff.Deriv
-import Mathlib.Analysis.Calculus.MeanValue
+import TauCeti.Analysis.Calculus.Deriv.MeanValue
 import TauCeti.Analysis.ODE.Wronskian
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.Deriv
 
 /-!
 # The equation `φ'' + λ² φ = 0` on an interval
 
-For a complex number `λ`, this file finds every function `φ : ℝ → ℂ` that is `C²` on `ℝ` and
-solves the constant coefficient equation `φ'' + λ² φ = 0` on a real interval `(a, b)`. When
-`λ ≠ 0` it is the combination of `cos (λ (θ - a))` and `sin (λ (θ - a))` fixed by the Cauchy data
-at `a`,
+For a complex number `λ`, this file finds every function `φ : ℝ → ℂ` that is `C²` on a real
+interval `(a, b)`, continuous on `[a, b]` together with its derivative, and solves the constant
+coefficient equation `φ'' + λ² φ = 0` on `(a, b)`. When `λ ≠ 0` it is the combination of
+`cos (λ (θ - a))` and `sin (λ (θ - a))` fixed by the Cauchy data at `a`,
 
 `φ θ = φ a cos (λ (θ - a)) + (φ' a / λ) sin (λ (θ - a))` for `θ ∈ [a, b]`
 
 (`TauCeti.eqOn_cos_add_sin_of_deriv_deriv_add_sq_mul_eq_zero`). For every `λ`, `0` included, its
 derivative is `φ' θ = φ' a cos (λ (θ - a)) - λ φ a sin (λ (θ - a))` on `[a, b]`
 (`TauCeti.eqOn_deriv_cos_sub_sin_of_deriv_deriv_add_sq_mul_eq_zero`). When `λ = 0` the equation
-is `φ'' = 0`, and for `φ` with values in any real normed space the solution is the affine function
-`φ a + (θ - a) φ' a` (`TauCeti.eqOn_add_smul_of_deriv_deriv_eq_zero`), with constant derivative
-(`TauCeti.eqOn_deriv_of_deriv_deriv_eq_zero`). The equation is only assumed on the open interval,
-and the Cauchy data are taken at its end `a`, where the equation is not assumed; the identities
-hold on the closed interval.
+is `φ'' = 0`, whose solutions are the affine functions `φ a + (θ - a) φ' a`
+(`TauCeti.eqOn_add_smul_of_deriv_deriv_eq_zero` in `TauCeti.Analysis.Calculus.Deriv.MeanValue`);
+the formula above needs `λ ≠ 0`. The equation is only assumed on the open interval, and the Cauchy
+data are taken at its end `a`, where the equation is not assumed; the identities hold on the
+closed interval.
 
 Separating variables `r^λ φ(θ)` in the Laplacian in a plane sector of opening `ω` leads to this
 equation on `(0, ω)`, and the boundary conditions on the two sides of the sector then select the
@@ -40,8 +40,7 @@ computed.
 For `λ ≠ 0` the proof writes a solution through the fundamental pair `cos (λ (θ - a))`,
 `sin (λ (θ - a)) / λ` (`TauCeti.eqOn_of_fundamental_pair`,
 `TauCeti.eqOn_deriv_of_fundamental_pair`), which compares Wronskians on `[a, b]`. For `λ = 0` the
-derivative is constant on `(a, b)`, hence on `[a, b]` by continuity, and `φ` agrees with the affine
-function of the same derivative and the same value at `a`.
+derivative is constant on `[a, b]` (`TauCeti.eqOn_deriv_of_deriv_deriv_eq_zero`).
 
 ## References
 
@@ -57,48 +56,12 @@ namespace TauCeti
 
 variable {a b : ℝ}
 
-section Zero
-
-variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] {φ : ℝ → E}
-  (hφ : ContDiff ℝ 2 φ) (h : ∀ θ ∈ Ioo a b, deriv (deriv φ) θ = 0)
-include hφ h
-
-/-- **The derivative of a solution of `φ'' = 0`.** A function `φ`, `C²` on `ℝ`, that solves
-`φ'' = 0` on `(a, b)` has constant derivative `φ' a` on `[a, b]`. -/
-theorem eqOn_deriv_of_deriv_deriv_eq_zero : EqOn (deriv φ) (fun _ ↦ deriv φ a) (Icc a b) := by
-  intro θ hθ
-  rcases eq_or_lt_of_le (hθ.1.trans hθ.2) with rfl | hab
-  · rw [le_antisymm hθ.2 hθ.1]
-  have hm : (a + b) / 2 ∈ Ioo a b := ⟨by linarith, by linarith⟩
-  have hEq : EqOn (deriv φ) (fun _ ↦ deriv φ ((a + b) / 2)) (Ioo a b) := fun t ht ↦
-    isOpen_Ioo.is_const_of_deriv_eq_zero isPreconnected_Ioo
-      hφ.differentiable_deriv_two.differentiableOn (fun x hx ↦ h x hx) ht hm
-  have hcl := hEq.of_subset_closure ((hφ.continuous_deriv one_le_two).continuousOn)
-    continuousOn_const Ioo_subset_Icc_self (closure_Ioo hab.ne).ge
-  exact (hcl hθ).trans (hcl ⟨le_rfl, hab.le⟩).symm
-
-/-- **The general solution of `φ'' = 0`.** A function `φ`, `C²` on `ℝ`, that solves `φ'' = 0` on
-`(a, b)` is the affine function `φ a + (θ - a) φ' a` on `[a, b]`. For complex values this is the
-counterpart for `λ = 0` of `TauCeti.eqOn_cos_add_sin_of_deriv_deriv_add_sq_mul_eq_zero`, whose
-formula needs `λ ≠ 0`. -/
-theorem eqOn_add_smul_of_deriv_deriv_eq_zero :
-    EqOn φ (fun θ ↦ φ a + (θ - a) • deriv φ a) (Icc a b) := by
-  have hd' := eqOn_deriv_of_deriv_deriv_eq_zero hφ h
-  have hg (t : ℝ) : HasDerivAt (fun θ ↦ φ a + (θ - a) • deriv φ a) (deriv φ a) t := by
-    simpa using (((hasDerivAt_id t).sub_const a).smul_const (deriv φ a)).const_add (φ a)
-  refine eq_of_has_deriv_right_eq (f' := fun _ ↦ deriv φ a) (fun t ht ↦ ?_)
-    (fun t _ ↦ (hg t).hasDerivWithinAt) hφ.continuous.continuousOn
-    (fun t _ ↦ (hg t).continuousAt.continuousWithinAt) (by simp)
-  exact ((hφ.differentiable two_ne_zero t).hasDerivAt.congr_deriv
-    (hd' (Ico_subset_Icc_self ht))).hasDerivWithinAt
-
-end Zero
-
 section Nonzero
 
-variable {lam : ℂ} (hlam : lam ≠ 0) {φ : ℝ → ℂ} (hφ : ContDiff ℝ 2 φ)
+variable {lam : ℂ} (hlam : lam ≠ 0) {φ : ℝ → ℂ} (hφ : ContDiffOn ℝ 2 φ (Ioo a b))
+  (hφ₀ : ContinuousOn φ (Icc a b)) (hφ₁ : ContinuousOn (deriv φ) (Icc a b))
   (h : ∀ θ ∈ Ioo a b, deriv (deriv φ) θ + lam ^ 2 * φ θ = 0)
-include hlam hφ h
+include hlam hφ hφ₀ hφ₁ h
 
 /-- The two identities of the general solution for `λ ≠ 0`, proved together. -/
 private lemma eq_and_deriv_eq_cos_add_sin {θ : ℝ} (hθ : θ ∈ Icc a b) :
@@ -123,10 +86,14 @@ private lemma eq_and_deriv_eq_cos_add_sin {θ : ℝ} (hθ : θ ∈ Icc a b) :
   have hs2 : ContDiff ℝ 2 s := (contDiff_csin_mul_sub lam a).div_const lam
   have hφq : ∀ t ∈ Ioo a b, deriv (deriv φ) t = (fun _ ↦ -lam ^ 2) t * φ t :=
     fun t ht ↦ by linear_combination h t ht
-  have h1 := eqOn_of_fundamental_pair hc2 hs2 hφ (fun t _ ↦ hc'' t) (fun t _ ↦ hs'' t) hφq
-    (by simp [c]) (by simp [hc']) (by simp [s]) (by simp [hs', c]) hθ
-  have h2 := eqOn_deriv_of_fundamental_pair hc2 hs2 hφ (fun t _ ↦ hc'' t) (fun t _ ↦ hs'' t) hφq
-    (by simp [c]) (by simp [hc']) (by simp [s]) (by simp [hs', c]) hθ
+  have h1 := eqOn_of_fundamental_pair hc2.contDiffOn hc2.continuous.continuousOn
+    (hc2.continuous_deriv one_le_two).continuousOn hs2.contDiffOn hs2.continuous.continuousOn
+    (hs2.continuous_deriv one_le_two).continuousOn hφ hφ₀ hφ₁ (fun t _ ↦ hc'' t)
+    (fun t _ ↦ hs'' t) hφq (by simp [c]) (by simp [hc']) (by simp [s]) (by simp [hs', c]) hθ
+  have h2 := eqOn_deriv_of_fundamental_pair hc2.contDiffOn hc2.continuous.continuousOn
+    (hc2.continuous_deriv one_le_two).continuousOn hs2.contDiffOn hs2.continuous.continuousOn
+    (hs2.continuous_deriv one_le_two).continuousOn hφ hφ₀ hφ₁ (fun t _ ↦ hc'' t)
+    (fun t _ ↦ hs'' t) hφq (by simp [c]) (by simp [hc']) (by simp [s]) (by simp [hs', c]) hθ
   refine ⟨h1.trans ?_, h2.trans ?_⟩
   · simp only [c, s]
     ring
@@ -134,26 +101,30 @@ private lemma eq_and_deriv_eq_cos_add_sin {θ : ℝ} (hθ : θ ∈ Icc a b) :
     simp only [c]
     ring
 
-/-- **The general solution of `φ'' + λ² φ = 0`, `λ ≠ 0`.** A function `φ : ℝ → ℂ`, `C²` on `ℝ`,
-that solves the equation on `(a, b)` is
+/-- **The general solution of `φ'' + λ² φ = 0`, `λ ≠ 0`.** A function `φ : ℝ → ℂ` that is `C²`
+on `(a, b)`, continuous on `[a, b]` together with its derivative, and solves the equation on
+`(a, b)` is
 `φ θ = φ a cos (λ (θ - a)) + (φ' a / λ) sin (λ (θ - a))` on `[a, b]`. -/
 theorem eqOn_cos_add_sin_of_deriv_deriv_add_sq_mul_eq_zero :
     EqOn φ (fun θ ↦ φ a * Complex.cos (lam * (θ - a)) +
       deriv φ a / lam * Complex.sin (lam * (θ - a))) (Icc a b) :=
-  fun _ hθ ↦ (eq_and_deriv_eq_cos_add_sin hlam hφ h hθ).1
+  fun _ hθ ↦ (eq_and_deriv_eq_cos_add_sin hlam hφ hφ₀ hφ₁ h hθ).1
 
 end Nonzero
 
 /-- **The derivative of the general solution of `φ'' + λ² φ = 0`.** For every `λ ∈ ℂ`, `0`
-included, a function `φ : ℝ → ℂ`, `C²` on `ℝ`, that solves the equation on `(a, b)` has
+included, a function `φ : ℝ → ℂ` that is `C²` on `(a, b)`, continuous on `[a, b]` together with
+its derivative, and solves the equation on `(a, b)` has
 `φ' θ = φ' a cos (λ (θ - a)) - λ φ a sin (λ (θ - a))` on `[a, b]`. -/
 theorem eqOn_deriv_cos_sub_sin_of_deriv_deriv_add_sq_mul_eq_zero {lam : ℂ} {φ : ℝ → ℂ}
-    (hφ : ContDiff ℝ 2 φ) (h : ∀ θ ∈ Ioo a b, deriv (deriv φ) θ + lam ^ 2 * φ θ = 0) :
+    (hφ : ContDiffOn ℝ 2 φ (Ioo a b)) (hφ₀ : ContinuousOn φ (Icc a b))
+    (hφ₁ : ContinuousOn (deriv φ) (Icc a b))
+    (h : ∀ θ ∈ Ioo a b, deriv (deriv φ) θ + lam ^ 2 * φ θ = 0) :
     EqOn (deriv φ) (fun θ ↦ deriv φ a * Complex.cos (lam * (θ - a)) -
       lam * φ a * Complex.sin (lam * (θ - a))) (Icc a b) := by
   intro θ hθ
   rcases eq_or_ne lam 0 with rfl | hlam
-  · simpa using eqOn_deriv_of_deriv_deriv_eq_zero hφ (fun t ht ↦ by simpa using h t ht) hθ
-  · exact (eq_and_deriv_eq_cos_add_sin hlam hφ h hθ).2
+  · simpa using eqOn_deriv_of_deriv_deriv_eq_zero hφ hφ₁ (fun t ht ↦ by simpa using h t ht) hθ
+  · exact (eq_and_deriv_eq_cos_add_sin hlam hφ hφ₀ hφ₁ h hθ).2
 
 end TauCeti

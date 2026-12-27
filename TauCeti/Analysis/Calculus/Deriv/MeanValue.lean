@@ -10,6 +10,7 @@ public import Mathlib.Analysis.Calculus.Deriv.MeanValue
 public import Mathlib.Analysis.Calculus.IteratedDeriv.Defs
 import Mathlib.Analysis.Calculus.ContDiff.Deriv
 import Mathlib.Analysis.Calculus.Deriv.Shift
+import Mathlib.Analysis.Calculus.FDeriv.Extend
 import Mathlib.Analysis.Calculus.MeanValue
 
 /-!
@@ -70,6 +71,10 @@ equating it with a derivative value, and covers `u = v`.
   `[p, q]` has a derivative bounded by `2 C / (q - p)` somewhere in `(p, q)`.
 * `TauCeti.eqOn_Iio_of_deriv_eq`: two functions differentiable on `(-∞, a)` with equal derivatives
   there and a common limit at `a⁻` coincide on `(-∞, a)`.
+* `TauCeti.eqOn_deriv_of_deriv_deriv_eq_zero`, `TauCeti.eqOn_add_smul_of_deriv_deriv_eq_zero`:
+  a function `C²` on `(a, b)` with values in a real normed space, continuous on `[a, b]` together
+  with its derivative, that solves `φ'' = 0` on `(a, b)` has constant derivative `φ' a` on
+  `[a, b]` and is the affine function `φ a + (θ - a) φ' a` there.
 
 ## The mean value theorem for second differences
 
@@ -419,5 +424,54 @@ theorem eqOn_Iio_of_deriv_eq {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ
     simpa using tendsto_nhds_unique h hfL
   intro t ht
   simpa [hC0] using hC ht
+
+section SecondDerivZero
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] {φ : ℝ → E} {a b : ℝ}
+
+/-- **The derivative of a solution of `φ'' = 0`.** A function `φ` that is `C²` on `(a, b)`, whose
+derivative is continuous on `[a, b]`, and that solves `φ'' = 0` on `(a, b)` has constant
+derivative `φ' a` on `[a, b]`. -/
+theorem eqOn_deriv_of_deriv_deriv_eq_zero (hφ : ContDiffOn ℝ 2 φ (Ioo a b))
+    (hφ₁ : ContinuousOn (deriv φ) (Icc a b)) (h : ∀ θ ∈ Ioo a b, deriv (deriv φ) θ = 0) :
+    EqOn (deriv φ) (fun _ ↦ deriv φ a) (Icc a b) := by
+  intro θ hθ
+  rcases eq_or_lt_of_le (hθ.1.trans hθ.2) with rfl | hab
+  · rw [le_antisymm hθ.2 hθ.1]
+  have hm : (a + b) / 2 ∈ Ioo a b := ⟨by linarith, by linarith⟩
+  have hEq : EqOn (deriv φ) (fun _ ↦ deriv φ ((a + b) / 2)) (Ioo a b) := fun t ht ↦
+    isOpen_Ioo.is_const_of_deriv_eq_zero isPreconnected_Ioo
+      ((hφ.deriv_of_isOpen isOpen_Ioo (m := 1) (by norm_num)).differentiableOn one_ne_zero)
+      (fun x hx ↦ h x hx) ht hm
+  have hcl := hEq.of_subset_closure hφ₁ continuousOn_const Ioo_subset_Icc_self
+    (closure_Ioo hab.ne).ge
+  exact (hcl hθ).trans (hcl ⟨le_rfl, hab.le⟩).symm
+
+/-- **The general solution of `φ'' = 0`.** A function `φ` that is `C²` on `(a, b)`, continuous on
+`[a, b]` together with its derivative, and that solves `φ'' = 0` on `(a, b)` is the affine function
+`φ a + (θ - a) φ' a` on `[a, b]`. -/
+theorem eqOn_add_smul_of_deriv_deriv_eq_zero (hφ : ContDiffOn ℝ 2 φ (Ioo a b))
+    (hφ₀ : ContinuousOn φ (Icc a b)) (hφ₁ : ContinuousOn (deriv φ) (Icc a b))
+    (h : ∀ θ ∈ Ioo a b, deriv (deriv φ) θ = 0) :
+    EqOn φ (fun θ ↦ φ a + (θ - a) • deriv φ a) (Icc a b) := by
+  have hd' := eqOn_deriv_of_deriv_deriv_eq_zero hφ hφ₁ h
+  have hd : DifferentiableOn ℝ φ (Ioo a b) := hφ.differentiableOn two_ne_zero
+  have hg (t : ℝ) : HasDerivAt (fun θ ↦ φ a + (θ - a) • deriv φ a) (deriv φ a) t := by
+    simpa using (((hasDerivAt_id t).sub_const a).smul_const (deriv φ a)).const_add (φ a)
+  refine eq_of_has_deriv_right_eq (f' := fun _ ↦ deriv φ a) (fun t ht ↦ ?_)
+    (fun t _ ↦ (hg t).hasDerivWithinAt) hφ₀
+    (fun t _ ↦ (hg t).continuousAt.continuousWithinAt) (by simp)
+  have hab : a < b := ht.1.trans_lt ht.2
+  rcases eq_or_lt_of_le ht.1 with hat | hat
+  · -- at the endpoint `a`, the right derivative is the limit of the constant `φ'`
+    rw [← hat]
+    refine hasDerivWithinAt_Ici_of_tendsto_deriv hd
+      ((hφ₀ a ⟨le_rfl, hab.le⟩).mono Ioo_subset_Icc_self) (Ioo_mem_nhdsGT hab) ?_
+    exact tendsto_const_nhds.congr' (Filter.mem_of_superset (Ioo_mem_nhdsGT hab)
+      fun x hx ↦ (hd' (Ioo_subset_Icc_self hx)).symm)
+  · exact (((hd t ⟨hat, ht.2⟩).differentiableAt (Ioo_mem_nhds hat ht.2)).hasDerivAt.congr_deriv
+      (hd' ⟨ht.1, ht.2.le⟩)).hasDerivWithinAt
+
+end SecondDerivZero
 
 end TauCeti
