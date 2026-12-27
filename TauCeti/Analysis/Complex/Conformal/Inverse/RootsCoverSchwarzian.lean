@@ -32,10 +32,7 @@ noncomputable def inverseCoverQ (N : ℕ) (u : ℂ) : ℂ :=
 
 /-- The Schwarzian derivative written through the third derivative and the logarithmic derivative
 of the second derivative. -/
-lemma schwarzian_eq_of_deriv_ne_zero {f : ℂ → ℂ} {u : ℂ}
-    (_h1 : deriv f u ≠ 0)
-    (_h2 : DifferentiableAt ℂ (deriv f) u)
-    (_h3 : DifferentiableAt ℂ (deriv (deriv f)) u) :
+lemma schwarzian_eq_deriv {f : ℂ → ℂ} {u : ℂ} :
     schwarzian f u = deriv (deriv (deriv f)) u / deriv f u -
       (3 / 2 : ℂ) * (deriv (deriv f) u / deriv f u) ^ 2 := by
   rw [schwarzian_eq_div_sub_sq]
@@ -157,33 +154,9 @@ theorem schwarzian_inverseRatio_of_den_ne_zero {N : ℕ} (hN : 2 ≤ N) {u : ℂ
     schwarzian (inverseRatio N) u =
       (((N : ℂ) ^ 2 - 1) * u ^ (N - 2) + u ^ (2 * N - 2)) /
         (2 * (u ^ N - 1) ^ 2) := by
-  have h₂ : AnalyticAt ℂ (inverseRatioDen N) u := analyticAt_inverseRatioDen hu
   have hJ1 := deriv_inverseRatio_of_den_ne_zero hN hu hden
   have hJ2 := deriv_deriv_inverseRatio_of_den_ne_zero hN hu hden
   have hJ3 := deriv_deriv_deriv_inverseRatio_of_den_ne_zero hN hu hden
-  have hJev := eventually_deriv_inverseRatio_eq_inv_sq hN hu hden
-  have hg_diff : DifferentiableAt ℂ
-      (fun v => (inverseRatioDen N v)⁻¹ ^ 2) u :=
-    (h₂.differentiableAt.inv hden).pow 2
-  have h_diff1 : DifferentiableAt ℂ (deriv (inverseRatio N)) u :=
-    (Filter.EventuallyEq.differentiableAt_iff hJev).mpr hg_diff
-  have hball : ∀ᶠ v in 𝓝 u, ‖v ^ N‖ < 1 :=
-    (continuous_norm.comp (continuous_pow N)).continuousAt.eventually_lt continuousAt_const hu
-  have hne : ∀ᶠ v in 𝓝 u, inverseRatioDen N v ≠ 0 :=
-    h₂.continuousAt.eventually_ne hden
-  have h2ev : ∀ᶠ v in 𝓝 u, deriv (deriv (inverseRatio N)) v =
-      -2 * (inverseRatioDen N v)⁻¹ ^ 3 * deriv (inverseRatioDen N) v := by
-    filter_upwards [hball, hne] with v hv hvne
-    exact deriv_deriv_inverseRatio_of_den_ne_zero hN hv hvne
-  have hh_diff : DifferentiableAt ℂ
-      (fun v => -2 * (inverseRatioDen N v)⁻¹ ^ 3 * deriv (inverseRatioDen N) v) u :=
-    ((h₂.differentiableAt.inv hden).pow 3 |>.const_mul (-2)).mul h₂.deriv.differentiableAt
-  have h_diff2 : DifferentiableAt ℂ (deriv (deriv (inverseRatio N))) u :=
-    (Filter.EventuallyEq.differentiableAt_iff h2ev).mpr hh_diff
-  have ht_ne : inverseRatioDen N u ≠ 0 := hden
-  have hd_ne : deriv (inverseRatio N) u ≠ 0 := by
-    rw [hJ1]
-    exact pow_ne_zero 2 (inv_ne_zero ht_ne)
   set t : ℂ := inverseRatioDen N u
   set t' : ℂ := deriv (inverseRatioDen N) u
   set t'' : ℂ := deriv (deriv (inverseRatioDen N)) u
@@ -207,18 +180,10 @@ theorem schwarzian_inverseRatio_of_den_ne_zero {N : ℕ} (hN : 2 ≤ N) {u : ℂ
       (4 * (u ^ N - 1) ^ 2) := by
     field_simp [hfac] at hODE ⊢
     linear_combination hODE
-  have ht_ne' : t ≠ 0 := by simpa [t] using ht_ne
-  rw [schwarzian_eq_of_deriv_ne_zero hd_ne h_diff1 h_diff2, hJ3', hJ2', hJ1', ht'']
+  have ht_ne' : t ≠ 0 := by simpa [t] using hden
+  rw [schwarzian_eq_deriv, hJ3', hJ2', hJ1', ht'']
   field_simp [ht_ne', hfac]
   ring
-
-/-- The inverse-ratio Schwarzian in the named `roots_inverse_schwarzian` form. -/
-theorem roots_inverse_schwarzian {N : ℕ} (hN : 2 ≤ N) {u : ℂ}
-    (hu : ‖u ^ N‖ < 1) (hden : inverseRatioDen N u ≠ 0) :
-    schwarzian (inverseRatio N) u =
-      (((N : ℂ) ^ 2 - 1) * u ^ (N - 2) + u ^ (2 * N - 2)) /
-        (2 * (u ^ N - 1) ^ 2) :=
-  schwarzian_inverseRatio_of_den_ne_zero hN hu hden
 
 /-- At the origin the formula specializes to `3 / 2` for `N = 2` and to `0` for `N ≥ 3`. -/
 theorem schwarzian_inverseRatio_zero {N : ℕ} (hN : 2 ≤ N) :
