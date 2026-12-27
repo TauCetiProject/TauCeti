@@ -70,13 +70,11 @@ theorem isNowhereDense_iUnion (hf : LocallyFinite f) (hn : ∀ i, IsNowhereDense
       ⟨isClosed_iUnion_of_finite fun i : I ↦ hc i,
         IsNowhereDense.iUnion fun i : I ↦ (hn i).closure⟩).2
   obtain ⟨y, hy, hyU, hy'⟩ :=
-    hD.inter_nhds_nonempty (Filter.inter_mem hU (hf.closure.iInter_compl_mem_nhds hc x))
+    hD.inter_nhds_nonempty (Filter.inter_mem hU (hf.closure.eventually_subset hc x))
   refine ⟨y, hyU, ?_⟩
   rintro h
   obtain ⟨i, hi⟩ := Set.mem_iUnion.mp h
-  by_cases hx : x ∈ s i
-  · exact hy (Set.mem_iUnion.mpr ⟨⟨i, hx⟩, hi⟩)
-  exact Set.mem_iInter₂.mp hy' i hx hi
+  exact hy (Set.mem_iUnion.mpr ⟨⟨i, hy' hi⟩, hi⟩)
 
 /-- Let `f` be a locally finite family and, for each `i`, let `g i` be a locally finite family of
 subsets of `f i`. Then all the members `g i k`, indexed by `Σ i, κ i`, form a locally finite
