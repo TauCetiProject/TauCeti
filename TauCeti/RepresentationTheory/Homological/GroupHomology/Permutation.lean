@@ -294,16 +294,10 @@ theorem fixedPointMap_comp_map {Y : Type u} [MulAction G Y]
     (hF : F.hom (MonoidAlgebra.single x 1) = MonoidAlgebra.single (g • y) 1)
     (hg : ∀ h, f' h = g⁻¹ * f h * g) (n : ℕ) :
     fixedPointMap k f x hx n ≫ map (MonoidHom.id G) F n = fixedPointMap k f' y hy n := by
-  -- Conjugation by `g⁻¹`, together with the action of `g⁻¹` on `k[Y]`, is the identity on
-  -- `Hₙ(G, k[Y])`; it carries `f` to `f'` and `[g • y]` to `[y]`.
-  let c : G →* G := (MulAut.conj g⁻¹).toMonoidHom
-  have hc (t : G) : c t = g⁻¹ * t * g := by simp [c]
-  have hid := map_eq_id_of_inner g c hc (Rep.ofMulAction k G Y) (innerConjCoeff g c hc _)
-    (innerConjCoeff_hom_apply g c hc _) n
-  rw [← Category.comp_id (fixedPointMap k f x hx n ≫ _), ← hid, fixedPointMap_def,
-    fixedPointMap_def, ← map_comp, ← map_comp, ← map_comp, ← map_comp]
-  refine map_congr (MonoidHom.ext fun h ↦ ?_) ?_ n
-  · simp [hc, hg]
+  -- The two sides are induced by compatible pairs conjugate by `g`, whose action carries `[y]` to
+  -- `[g • y]`.
+  rw [fixedPointMap_def, fixedPointMap_def, ← map_comp, ← map_comp, ← map_comp]
+  refine map_eq_of_conj g _ _ (fun h ↦ by simp [hg]) ?_ n
   simp only [Rep.hom_comp_toLinearMap, resMap_hom_toLinearMap]
   apply LinearMap.ext_ring
   simp [hF]
