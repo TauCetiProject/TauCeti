@@ -37,6 +37,8 @@ basis constructed over a generic coefficient ring `R` across a concrete base-cha
 * `TauCeti.CellularBasis.cellRep_baseChange_tmul`, `TauCeti.CellularBasis.gramMatrix_baseChange`,
   `TauCeti.CellularBasis.det_gramMatrix_baseChange`: `baseChange` maps `cellRep`, `gramMatrix`, and
   Gram determinants along `algebraMap R S`.
+* `TauCeti.CellularBasis.cellCharacter_baseChange_tmul`: `baseChange` maps cell characters along
+  `algebraMap R S`.
 * `TauCeti.CellularBasis.cellForm_baseChangeCellModuleEquiv`: `baseChangeCellModuleEquiv` identifies
   the cell form of `c.baseChange S` with `(c.cellForm μ).baseChange S`.
 
@@ -188,6 +190,14 @@ theorem cellRep_baseChange_tmul (μ : Λ) (s : S) (a : A) :
   rw [cellRep_apply, baseChange_basis, Algebra.TensorProduct.tmul_mul_tmul, mul_one,
     baseChange_basis_repr_tmul, Matrix.smul_apply, Matrix.map_apply, cellRep_apply,
     Algebra.smul_def, smul_eq_mul, mul_comm]
+
+/-- The cell characters of `c.baseChange S` on pure tensors are those of `c` mapped along
+`algebraMap R S`. -/
+@[simp]
+theorem cellCharacter_baseChange_tmul (μ : Λ) (s : S) (a : A) :
+    (c.baseChange S).cellCharacter μ (s ⊗ₜ[R] a) = s * algebraMap R S (c.cellCharacter μ a) := by
+  rw [cellCharacter_apply, cellRep_baseChange_tmul, Matrix.trace_smul,
+    ← AddMonoidHom.map_trace (algebraMap R S), cellCharacter_apply, smul_eq_mul]
 
 /-- The Gram matrix of `c.baseChange S` at `μ` is `(c.gramMatrix μ).map (algebraMap R S)`. -/
 @[simp]
