@@ -77,9 +77,10 @@ local invariants are defined. The algebra is finite-dimensional, central and sim
 is cyclic because it is Galois of prime degree. -/
 private theorem exists_isGalois_isSplittingField_of_type (K : Type) [Field K] [NumberField K]
     (D : Type) [Ring D] [Algebra K D] [Algebra.IsCentral K D] [IsSimpleRing D]
-    [FiniteDimensional K D] (hp : (Algebra.deg K D).Prime) :
+    (hp : (Algebra.deg K D).Prime) :
     ∃ (L : Type) (_ : Field L) (_ : NumberField L) (_ : Algebra K L),
       IsGalois K L ∧ finrank K L = Algebra.deg K D ∧ Algebra.IsSplittingField K D L := by
+  have : FiniteDimensional K D := finite_of_finrank_pos (Algebra.deg_sq K D ▸ pow_pos hp.pos 2)
   obtain ⟨L, _, _, _, hgal, -, hL, h⟩ := exists_isCyclic_finrank_eq_and_brBaseChange_eq_zero K hp
     (brauerGroupEquivBr K (.ofMul (BrauerGroup.mk (CSA.of K D))))
     (addOrderOf_dvd_iff_nsmul_eq_zero.1 <|
@@ -128,7 +129,6 @@ theorem exists_isCyclic_algHom_forall_exists_generator (K : Type u) [Field K] [N
     _root_.Algebra.finrank_eq_of_equiv_equiv e ψ.toRingEquiv
       (RingHom.ext fun _ ↦ (ψ.commutes _).symm)
   have hdeg : Algebra.deg K₀ D₀ = Algebra.deg K D := Algebra.deg_eq_of_finrank_eq hfin
-  have : FiniteDimensional K₀ D₀ := finite_of_finrank_pos (hfin ▸ finrank_pos)
   obtain ⟨L, _, _, _, _, hL, hsplit⟩ :=
     exists_isGalois_isSplittingField_of_type K₀ D₀ (hdeg ▸ hp)
   obtain ⟨f₀⟩ := hsplit.nonempty_algHom_of_finrank_eq_deg hL
