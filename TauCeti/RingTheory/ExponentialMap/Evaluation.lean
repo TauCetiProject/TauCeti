@@ -35,7 +35,7 @@ noncomputable section
 
 variable {R A : Type*} [CommSemiring R] [CommRing A] [Algebra R A] (φ : ExponentialMap R A)
 
-/-- The addition law after specialization of both parameters in an arbitrary algebra. -/
+/-- The addition law after specialization of both parameters in a commutative `A`-algebra. -/
 theorem eval₂_aeval_apply {B : Type*} [CommSemiring B] [Algebra A B] (x y : B) (a : A) :
     (φ a).eval₂ ((aeval x).toRingHom.comp (φ : A →+* A[X])) y =
       aeval (x + y) (φ a) := by
@@ -101,12 +101,14 @@ theorem evalAtInvariant_algebraMap (r : R) :
     φ.evalAtInvariant (algebraMap R φ.invariants r) = φ.evalAt r := (rfl)
 
 theorem evalAt_apply (r : R) (a : A) :
-    φ.evalAt r a = (φ a).eval (algebraMap R A r) :=
-  φ.evalAtInvariant_apply (algebraMap R φ.invariants r) a
+    φ.evalAt r a = (φ a).eval (algebraMap R A r) := by
+  simpa only [evalAt, Subalgebra.coe_algebraMap] using
+    φ.evalAtInvariant_apply (algebraMap R φ.invariants r) a
 
 theorem evalAt_symm_apply (r : R) (a : A) :
-    (φ.evalAt r).symm a = (φ a).eval (-algebraMap R A r) :=
-  φ.evalAtInvariant_symm_apply (algebraMap R φ.invariants r) a
+    (φ.evalAt r).symm a = (φ a).eval (-algebraMap R A r) := by
+  simpa only [evalAt, Subalgebra.coe_algebraMap] using
+    φ.evalAtInvariant_symm_apply (algebraMap R φ.invariants r) a
 
 @[simp]
 theorem evalAt_zero : φ.evalAt 0 = 1 := by simp [evalAt]
@@ -167,51 +169,57 @@ theorem forall_evalAt_mem_iff_coeff_mem {K : Type*} [Field K] [Infinite K] [Alge
     exact W.sum_mem fun n _ ↦ W.smul_mem _ (h n)
 
 private def parameterHom (z : A[X]) : A[X] →ₐ[R] A[X] :=
-  eval₂AlgHom (((aeval (R := A) z).restrictScalars R).comp φ.toAlgHom) X
-    (fun _ ↦ Commute.all _ _)
-
-private theorem parameterHom_C (z : A[X]) (a : A) :
-    φ.parameterHom z (C a) = aeval z (φ a) := by
-  simp [parameterHom, eval₂AlgHom_apply]
-
-private theorem parameterHom_X (z : A[X]) : φ.parameterHom z X = X := by
-  simp [parameterHom, eval₂AlgHom_apply]
+  aevalTower (((aeval (R := A) z).restrictScalars R).comp φ.toAlgHom) X
 
 private theorem parameterHom_comp_neg (z : A[X]) (hz : φ.parameterHom (-z) z = z) :
     (φ.parameterHom (-z)).comp (φ.parameterHom z) = AlgHom.id R A[X] := by
   apply Polynomial.algHom_ext'
   · ext a : 1
-    simp only [AlgHom.comp_apply, CAlgHom_apply, parameterHom_C, AlgHom.id_apply]
+    simp only [AlgHom.comp_apply, CAlgHom_apply, AlgHom.id_apply]
+    rw [parameterHom.eq_def φ z]
+    simp only [aevalTower_C, AlgHom.comp_apply, AlgHom.restrictScalars_apply, coe_toAlgHom]
     rw [aeval_def, ← AlgHom.coe_toRingHom, hom_eval₂]
     simp only [AlgHom.coe_toRingHom, hz]
+    -- Restricting scalars preserves the underlying ring homomorphism.
     have hcomp : ((φ.parameterHom (-z)) : A[X] →+* A[X]).comp (algebraMap A A[X]) =
         (aeval (-z)).toRingHom.comp (φ : A →+* A[X]) := by
-      ext b : 1
-      exact φ.parameterHom_C (-z) b
+      rw [parameterHom, aevalTower_comp_algebraMap, AlgHom.comp_toRingHom]
+      rfl
     rw [hcomp, φ.eval₂_aeval_apply, neg_add_cancel]
     simp [← coeff_zero_eq_aeval_zero']
-  · simp [parameterHom_X]
+  · simp [parameterHom]
 
 /-- The extension fixing the polynomial variable. Its inverse specializes
 the exponential map at `-X` on constants. -/
 def polynomialEquiv : A[X] ≃ₐ[R] A[X] :=
-  AlgEquiv.ofAlgHom _ _ (by simpa using φ.parameterHom_comp_neg (-X) (by simp [parameterHom_X]))
-    (φ.parameterHom_comp_neg X (φ.parameterHom_X _))
+  AlgEquiv.ofAlgHom _ _ (by simpa using φ.parameterHom_comp_neg (-X) (by simp [parameterHom]))
+    (φ.parameterHom_comp_neg X (by simp [parameterHom]))
 
 @[simp]
-theorem polynomialEquiv_C (a : A) : φ.polynomialEquiv (C a) = φ a :=
-  (φ.parameterHom_C X a).trans (aeval_X_left_apply _)
+theorem polynomialEquiv_C (a : A) : φ.polynomialEquiv (C a) = φ a := by
+  simp [polynomialEquiv, parameterHom]
 
 @[simp]
 theorem polynomialEquiv_symm_C (a : A) :
-    φ.polynomialEquiv.symm (C a) = aeval (-X : A[X]) (φ a) :=
-  φ.parameterHom_C (-X) a
+    φ.polynomialEquiv.symm (C a) = aeval (-X : A[X]) (φ a) := by
+  simp [polynomialEquiv, parameterHom]
 
 @[simp]
-theorem polynomialEquiv_X : φ.polynomialEquiv X = X := φ.parameterHom_X X
+theorem polynomialEquiv_symm_apply (a : A) : φ.polynomialEquiv.symm (φ a) = C a := by
+  simpa only [polynomialEquiv_C] using φ.polynomialEquiv.symm_apply_apply (C a)
 
 @[simp]
-theorem polynomialEquiv_symm_X : φ.polynomialEquiv.symm X = X := φ.parameterHom_X (-X)
+theorem polynomialEquiv_aeval_neg_X (a : A) :
+    φ.polynomialEquiv (aeval (-X : A[X]) (φ a)) = C a := by
+  simpa only [polynomialEquiv_symm_C] using φ.polynomialEquiv.apply_symm_apply (C a)
+
+@[simp]
+theorem polynomialEquiv_X : φ.polynomialEquiv X = X := by
+  simp [polynomialEquiv, parameterHom]
+
+@[simp]
+theorem polynomialEquiv_symm_X : φ.polynomialEquiv.symm X = X := by
+  simp [polynomialEquiv, parameterHom]
 
 end
 
