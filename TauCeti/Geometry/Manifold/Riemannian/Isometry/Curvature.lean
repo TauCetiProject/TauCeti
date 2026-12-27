@@ -34,8 +34,9 @@ tensor, so the differential of an isometry preserves the product splitting of ea
 Combined with the determination of isometries by their first-order data, this is the input for
 identifying the full isometry groups of such model spaces.
 
-For the curvature operator, the curvature tensor and the Ricci tensor this is a case of the
-statements for nondegenerate metrics of any signature in
+For the curvature operator, the curvature tensor, the constant-curvature equation, the Ricci tensor
+and the scalar curvature this is a case of the statements for nondegenerate metrics of any
+signature in
 `TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.LeviCivita.Nondegenerate.Curvature.LocalIsometry`.
 
 ## Main results
@@ -150,24 +151,12 @@ theorem isConstantCurvatureTensor_iff_of_surjective (hf : IsLocalRiemannianIsome
     (∀ (x : M) (w u v : TangentSpace I x),
       (leviCivitaConnection I M).curvatureTensor x w u v =
         κ • (inner ℝ u v • w - inner ℝ w v • u)) := by
-  have hpoint (x : M) (w u v : TangentSpace I x) :
-      (leviCivitaConnection J N).curvatureTensor (f x)
-        (mfderiv I J f x w) (mfderiv I J f x u) (mfderiv I J f x v) =
-          κ • (inner ℝ (mfderiv I J f x u) (mfderiv I J f x v) • mfderiv I J f x w -
-            inner ℝ (mfderiv I J f x w) (mfderiv I J f x v) • mfderiv I J f x u) ↔
-      (leviCivitaConnection I M).curvatureTensor x w u v =
-        κ • (inner ℝ u v • w - inner ℝ w v • u) := by
-    rw [← (hf.mfderiv_injective x).eq_iff, hf.mfderiv_curvatureTensor]
-    simp only [map_sub, map_smul, hf.inner_mfderiv]
-  constructor
-  · intro h x w u v
-    exact (hpoint x w u v).1 (h (f x) _ _ _)
-  · intro h y w u v
-    obtain ⟨x, rfl⟩ := hsurj y
-    obtain ⟨w, rfl⟩ := hf.mfderiv_surjective x w
-    obtain ⟨u, rfl⟩ := hf.mfderiv_surjective x u
-    obtain ⟨v, rfl⟩ := hf.mfderiv_surjective x v
-    exact (hpoint x w u v).2 (h x w u v)
+  have hx (x : M) := (isLocalIsometry_ofRiemannianBundle_iff.mpr hf)
+    |>.curvatureTensor_eq_smul_apply_sub_iff
+      (isLeviCivitaConnection_ofRiemannianBundle_leviCivitaConnection I M)
+      (isLeviCivitaConnection_ofRiemannianBundle_leviCivitaConnection J N) x κ
+  simp only [ofRiemannianBundle_apply] at hx
+  simp only [hsurj.forall, hx]
 
 /-- A local Riemannian isometry preserves the curvature tensor paired with the metric:
 `⟪R(df_x u, df_x v) (df_x w), df_x z⟫ = ⟪R(u, v) w, z⟫`. -/
@@ -205,10 +194,13 @@ theorem ricciTensor_mfderiv (hf : IsLocalRiemannianIsometry I J f) (x : M)
 theorem scalarCurvature_map (hf : IsLocalRiemannianIsometry I J f) (x : M) :
     (leviCivitaConnection J N).scalarCurvature (f x) =
       (leviCivitaConnection I M).scalarCurvature x := by
-  obtain ⟨e, he⟩ := hf.exists_linearIsometryEquiv_eq_mfderiv x
-  let b := stdOrthonormalBasis ℝ (TangentSpace I x)
-  rw [scalarCurvature_eq_sum _ x b, scalarCurvature_eq_sum _ (f x) (b.map e)]
-  simp only [OrthonormalBasis.map_apply, he, hf.ricciTensor_mfderiv]
+  rw [← scalarCurvature_eq_of_apply_eq_inner (ofRiemannianBundle J N) _
+      (ofRiemannianBundle_apply J N (f x)),
+    ← scalarCurvature_eq_of_apply_eq_inner (ofRiemannianBundle I M) _
+      (ofRiemannianBundle_apply I M x)]
+  exact (isLocalIsometry_ofRiemannianBundle_iff.mpr hf).scalarCurvature_map
+    (isLeviCivitaConnection_ofRiemannianBundle_leviCivitaConnection I M)
+    (isLeviCivitaConnection_ofRiemannianBundle_leviCivitaConnection J N) x
 
 /-- A local Riemannian isometry preserves the full Riemann curvature norm. -/
 theorem riemannCurvatureNorm_map (hf : IsLocalRiemannianIsometry I J f) (x : M) :

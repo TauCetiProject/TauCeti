@@ -9,7 +9,6 @@ public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.LeviCiv
 public import TauCeti.Geometry.Manifold.VectorBundle.NondegenerateMetric.LocalIsometry
 import TauCeti.Geometry.Manifold.IsManifold.Basic
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Regularity
-import TauCeti.Geometry.Manifold.VectorBundle.Section.Extension
 import TauCeti.LinearAlgebra.BilinearForm.Trace
 
 /-!
@@ -32,8 +31,8 @@ In the namespace `TauCeti.Manifold.ContMDiffNondegenerateMetric`:
 * `IsLocalIsometry.mfderiv_curvatureTensor` and `IsLocalIsometry.ricciTensor_mfderiv`: naturality of
   the curvature tensor and of the Ricci tensor.
 * `IsLocalIsometry.curvatureTensor_eq_zero_iff` and
-  `IsLocalIsometry.curvatureTensor_eq_smul_iff`: flatness and constant curvature at a point are
-  preserved and reflected.
+  `IsLocalIsometry.curvatureTensor_eq_smul_apply_sub_iff`: flatness and constant curvature at a
+  point are preserved and reflected.
 * `IsLocalIsometry.scalarCurvature_map` and `IsLocalIsometry.einsteinTensor_mfderiv`: naturality of
   the scalar curvature and of the Einstein tensor.
 
@@ -103,18 +102,12 @@ theorem mfderiv_curvatureTensor (hf : g.IsLocalIsometry g' f)
     (u v w : TangentSpace I x) :
     mfderiv I J f x (cov.curvatureTensor x u v w) =
       cov'.curvatureTensor (f x) (mfderiv I J f x u) (mfderiv I J f x v) (mfderiv I J f x w) := by
-  have hext (u : TangentSpace I x) : ∃ X : Π y : N, TangentSpace J y, CMDiff ∞ (T% X) ∧
-      mpullback I J f X x = u ∧ X (f x) = mfderiv I J f x u ∧
-        CMDiff ∞ (T% (mpullback I J f X)) := by
-    obtain ⟨X, hX, hXu⟩ := FiberBundle.exists_contMDiff_section_eq J F ∞ (mfderiv I J f x u)
-    refine ⟨X, hX, (hf.isInvertible_mfderiv x).injective ?_, hXu,
-      hX.mpullback_vectorField hf.contMDiff hf.isInvertible_mfderiv (by simp)⟩
-    rw [hf.mfderiv_apply_mpullback, hXu]
-  obtain ⟨X, hX, hXu, hXf, hX'⟩ := hext u
-  obtain ⟨Y, hY, hYv, hYf, hY'⟩ := hext v
-  obtain ⟨Z, hZ, hZw, hZf, hZ'⟩ := hext w
+  obtain ⟨X, hX, hXu, hXf⟩ := hf.exists_contMDiff_mpullback_apply_eq u
+  obtain ⟨Y, hY, hYv, hYf⟩ := hf.exists_contMDiff_mpullback_apply_eq v
+  obtain ⟨Z, hZ, hZw, hZf⟩ := hf.exists_contMDiff_mpullback_apply_eq w
   rw [← hXf, ← hYf, ← hZf, curvatureTensor_apply _ _ hX hY hZ, ← hXu, ← hYv, ← hZw,
-    curvatureTensor_apply _ _ hX' hY' hZ']
+    curvatureTensor_apply _ _ (hf.contMDiff_mpullback hX) (hf.contMDiff_mpullback hY)
+      (hf.contMDiff_mpullback hZ)]
   exact hf.mfderiv_curvatureOperator_mpullback h h' hX hY hZ x
 
 /-- Vanishing of the curvature tensor is preserved and reflected by a local isometry of
@@ -132,7 +125,7 @@ theorem curvatureTensor_eq_zero_iff (hf : g.IsLocalIsometry g' f)
 
 /-- Constant curvature `κ` at a point, in the form `R(u, v) w = κ (g(v, w) u - g(u, w) v)`, is
 preserved and reflected by a local isometry of nondegenerate metrics. -/
-theorem curvatureTensor_eq_smul_iff (hf : g.IsLocalIsometry g' f)
+theorem curvatureTensor_eq_smul_apply_sub_iff (hf : g.IsLocalIsometry g' f)
     (h : g.IsLeviCivitaConnection cov) (h' : g'.IsLeviCivitaConnection cov') (x : M) (κ : ℝ) :
     (∀ u v w : TangentSpace J (f x),
       cov'.curvatureTensor (f x) u v w = κ • (g' (f x) v w • u - g' (f x) u w • v)) ↔
@@ -149,7 +142,8 @@ theorem ricciTensor_mfderiv (hf : g.IsLocalIsometry g' f)
     (u v : TangentSpace I x) :
     cov'.ricciTensor (f x) (mfderiv I J f x u) (mfderiv I J f x v) = cov.ricciTensor x u v := by
   obtain ⟨e, he⟩ := hf.isInvertible_mfderiv x
-  have he' (z : TangentSpace I x) : mfderiv I J f x z = e z := by rw [← he]; rfl
+  have he' (z : TangentSpace I x) : mfderiv I J f x z = e z := by
+    rw [← he, ContinuousLinearEquiv.coe_coe]
   rw [ricciTensor_apply, ricciTensor_apply, ← LinearMap.trace_conj' _ e.toLinearEquiv]
   congr 1
   ext z
@@ -163,12 +157,15 @@ theorem scalarCurvature_map (hf : g.IsLocalIsometry g' f)
     (h : g.IsLeviCivitaConnection cov) (h' : g'.IsLeviCivitaConnection cov') (x : M) :
     g'.scalarCurvature cov' (f x) = g.scalarCurvature cov x := by
   obtain ⟨e, he⟩ := hf.isInvertible_mfderiv x
-  have he' (z : TangentSpace I x) : mfderiv I J f x z = e z := by rw [← he]; rfl
+  have he' (z : TangentSpace I x) : mfderiv I J f x z = e z := by
+    rw [← he, ContinuousLinearEquiv.coe_coe]
   rw [scalarCurvature_def, scalarCurvature_def]
   refine LinearMap.BilinForm.traceOf_eq_of_linearEquiv _ e.toLinearEquiv _ _ (fun v w ↦ ?_)
     fun v w ↦ ?_
-  · simpa only [he'] using! hf.apply_mfderiv x v w
-  · simpa only [he'] using! hf.ricciTensor_mfderiv h h' x v w
+  · simpa only [he', ContinuousLinearMap.toBilinForm_apply,
+      ContinuousLinearEquiv.coe_toLinearEquiv] using hf.apply_mfderiv x v w
+  · simpa only [he', ContinuousLinearMap.toBilinForm_apply,
+      ContinuousLinearEquiv.coe_toLinearEquiv] using hf.ricciTensor_mfderiv h h' x v w
 
 /-- **Naturality of the Einstein tensor under local isometries** of nondegenerate metrics:
 `G'(df_x u, df_x v) = G(u, v)`. -/
