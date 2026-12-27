@@ -398,19 +398,11 @@ theorem _root_.Diffeomorph.mapFundamentalClass_toHomologicalOrientation [Compact
     [CompactSpace N] {k : WithTop ℕ∞} (Φ : M ≃ₘ^k⟮I, J⟯ N)
     (hΦ : ∀ x, IsOrientationPreservingAt o o' Φ x) :
     (o.toHomologicalOrientation hE).mapFundamentalClass hE Φ.toHomeomorph.toContinuousMap =
-      (o'.toHomologicalOrientation hF).fundamentalClass hF := by
-  -- The local classes agree at every point `Φ x`, whose only preimage is `x`.
-  refine (o'.toHomologicalOrientation hF).eq_fundamentalClass hF
-    (γ := (o.toHomologicalOrientation hE).mapFundamentalClass hE
-      Φ.toHomeomorph.toContinuousMap) fun y ↦ ?_
-  obtain ⟨x, rfl⟩ : ∃ x, Φ.toHomeomorph.toContinuousMap x = y := Φ.surjective y
-  have hx : Φ.toHomeomorph.toContinuousMap ⁻¹' {Φ.toHomeomorph.toContinuousMap x} ⊆ {x} :=
-    fun z hz ↦ Φ.injective hz
-  rw [HomologicalOrientation.mapFundamentalClass_def, singularHomologyFunctor_obj_map_hom_apply,
-    singularHomologyToLocalHomology_singularHomologyMap _ _ hx,
-    HomologicalOrientation.singularHomologyToLocalHomology_fundamentalClass]
-  exact localHomologyMap_toHomologicalOrientation_of_isOrientationPreservingAt hE hF o o' _ rfl hx
-    (hΦ x)
+      (o'.toHomologicalOrientation hF).fundamentalClass hF :=
+  (o.toHomologicalOrientation hE).mapFundamentalClass_eq_fundamentalClass_of_localHomologyMap hE
+    (o'.toHomologicalOrientation hF) hF Φ.toHomeomorph fun x hx ↦
+      localHomologyMap_toHomologicalOrientation_of_isOrientationPreservingAt hE hF o o' _ rfl hx
+        (hΦ x)
 
 /-- **Inverses of orientation-preserving diffeomorphisms preserve fundamental classes.** If a
 `C^k` diffeomorphism `Φ : M ≃ N`, `k ≠ 0`, between compact manifolds preserves the orientations

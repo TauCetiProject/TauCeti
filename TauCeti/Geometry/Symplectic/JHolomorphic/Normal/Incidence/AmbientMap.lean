@@ -6,8 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Symplectic.JHolomorphic.Normal.Incidence
-import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.CauchyRiemann.Pullback
 import TauCeti.Geometry.Symplectic.JHolomorphic.Normal.AmbientMap.Equiv
+import TauCeti.Geometry.Symplectic.JHolomorphic.Normal.Incidence.BundleEquiv
 
 /-!
 # The incidence sign under pseudoholomorphic maps of the target
@@ -21,9 +21,9 @@ signs of `f` and `g` through the same points of `S` agree
 The differential of `v` induces an isomorphism of the complex normal bundle of `f` with that of `g`
 over the identity of `S` (`TauCeti.SmoothEmbedding.normalEquivOfComp`), which carries the normal
 Cauchy–Riemann operator of `f` to that of `g`
-(`TauCeti.SmoothEmbedding.normalCauchyRiemannOperator_normalEquivOfComp`), and the incidence sign of
-a real Cauchy–Riemann operator is invariant under bundle isomorphisms
-(`TauCeti.IsRealCauchyRiemannOperator.incidenceSign_eq_of_bundleEquiv`). The metrics on `X` and `X'`
+(`TauCeti.SmoothEmbedding.normalCauchyRiemannOperator_normalEquivOfComp`), and the incidence sign is
+invariant under such isomorphisms of complex normal bundles
+(`TauCeti.SmoothEmbedding.normalIncidenceSign_eq_of_bundleEquiv`). The metrics on `X` and `X'`
 through which the two operators are defined are unrelated.
 
 ## References
@@ -91,15 +91,6 @@ theorem normalIncidenceSign_of_comp_left_eq (h : v ∘ f = g) (hv : ContMDiff I'
   let := g.normalSpaceVectorBundle hn hdim'
   let := VectorBundle.restrictScalars ℝ ℂ G (JN).Fiber
   let := VectorBundle.restrictScalars ℝ ℂ G' (KN).Fiber
-  have := f.contMDiffVectorBundle_normalComplexStructure hn J G (m := ∞) (by simp) hdim hJ
-  have := g.contMDiffVectorBundle_normalComplexStructure hn K G' (m := ∞) (by simp) hdim' hK
-  have : Fact ((1 : ℝ≥0∞) ≤ 4) := ⟨by norm_num⟩
-  obtain ⟨A⟩ := FiniteBundleAtlas.nonempty (E := ℂ) (M := S) (F := G) (V := (JN).Fiber)
-  obtain ⟨B⟩ := FiniteBundleAtlas.nonempty (E := ℂ) (M := S) (F := G') (V := (KN).Fiber)
-  rw [f.normalIncidenceSign_eq J hn hdim hJ hf x A (p := 4) (by norm_num) (by norm_num)
-      (SobolevSection.HasContinuousRepresentatives.of_two_lt_mul (by norm_num)),
-    g.normalIncidenceSign_eq K hn hdim' hK hg x B (p := 4) (by norm_num) (by norm_num)
-      (SobolevSection.HasContinuousRepresentatives.of_two_lt_mul (by norm_num))]
   have hvJf (x : S) : IsPseudoholomorphicAt J K v (f x) := hvJ.isPseudoholomorphicAt (f x)
   let φ : S ≃ₘ⟮𝓘(ℝ, ℂ), 𝓘(ℝ, ℂ)⟯ S := .refl _ _ _
   let Φ : ∀ x, (JN).Fiber x ≃L[ℂ] ((φ : S → S) *ᵖ (KN).Fiber) x :=
@@ -111,8 +102,12 @@ theorem normalIncidenceSign_of_comp_left_eq (h : v ∘ f = g) (hv : ContMDiff I'
         ((Φ x).restrictScalars' ℝ : (JN).Fiber x →L[ℝ] ((φ : S → S) *ᵖ (KN).Fiber) x) :=
     contMDiff_hom_normalEquivOfComp G G' hn hn hdim hdim' hJ hK h hvi hvJf (m := ∞) (by simp)
       (by simp) hv
-  refine (IsRealCauchyRiemannOperator.incidenceSign_eq_of_bundleEquiv (φ := φ) (Φ := Φ) B
-    (isPseudoholomorphic_id _) _ _ _ _ A hΦ (fun s hs y w ↦ ?_) _ _ _ _ x).symm
+  -- `Φ` carries the normal operator of `f` to that of `g`, so the sign of `f` through `x` is that
+  -- of `g` through `φ ∘ x = x`.
+  have key := normalIncidenceSign_eq_of_bundleEquiv (Φ := Φ) hn hdim' hdim hK hJ hg hf
+    (isPseudoholomorphic_id _) hΦ (fun s _ hs y w ↦ ?_) x
+  · rw [Diffeomorph.coe_refl, Function.id_comp] at key
+    exact key.symm
   have hD := normalCauchyRiemannOperator_normalEquivOfComp (G := G) hn hn hdim hdim' hJ hK
     h hvi hvJf (by simp) (by simp) (hv.of_le (by simp)) (.of_forall hf.isPseudoholomorphicAt)
     (.of_forall hvJ.isPseudoholomorphicAt) ((hs y).mdifferentiableAt one_ne_zero) w

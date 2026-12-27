@@ -204,9 +204,13 @@ theorem contMDiff_hom_normalEquivOfComp :
     (f.contMDiff_normalComplexStructure hn J hm hdim hJ) G'
     (g.contMDiff_normalComplexStructure hn' K hm' hdim' hK) (f := ContinuousMap.id M)
     (normalSpaceEquivOfComp_normalComplexStructure hn hn' hdim hdim' hJ hK h hvi hvJ)
-    (hN.congr fun p ↦ .trans
-      (congrArg (TotalSpace.mk' P' p.proj) (normalSpaceEquivOfComp_apply f g hn hn' h (hvi _) _))
-      (normalBundleMap_apply f g (u := fun x ↦ x) hn hn' h p).symm)
+    (hN.congr fun p ↦ by
+      -- The base point on the left is `ContinuousMap.id M p.proj`, which is `p.proj` only by
+      -- unfolding the coercion of `ContinuousMap.id M`. The fibre depends on it, so neither
+      -- `rw [ContinuousMap.coe_id]` nor `rw [normalSpaceEquivOfComp_apply]` applies there.
+      rw [normalBundleMap_apply]
+      exact congrArg (TotalSpace.mk' P' p.proj)
+        (normalSpaceEquivOfComp_apply f g hn hn' h (hvi _) _))
 
 include hm hm' hv in
 /-- The isomorphism of the complex normal bundles of `f` and `g = v ∘ f` carries `C^m` sections to

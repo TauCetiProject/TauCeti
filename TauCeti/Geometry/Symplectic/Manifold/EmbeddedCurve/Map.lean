@@ -7,9 +7,7 @@ module
 
 public import TauCeti.Geometry.Symplectic.Manifold.EmbeddedCurve.IncidenceSign
 public import TauCeti.Geometry.Symplectic.Manifold.EmbeddedCurve.TorusLabel
-import TauCeti.Geometry.Manifold.Diffeomorph.Basic
 import TauCeti.Geometry.Manifold.Diffeomorph.Regularity
-import TauCeti.Geometry.Manifold.Immersion.Basic
 import TauCeti.Geometry.Symplectic.JHolomorphic.Normal.Incidence.AmbientMap
 import TauCeti.Geometry.Symplectic.JHolomorphic.Normal.Torus.AmbientMap
 

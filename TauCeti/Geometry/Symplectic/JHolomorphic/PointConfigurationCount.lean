@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Symplectic.JHolomorphic.ConfigurationCount
 public import TauCeti.Geometry.Symplectic.JHolomorphic.GoodCycle
+import TauCeti.Algebra.BigOperators.Finsupp.EquivMapDomain
 import TauCeti.Data.Finset.Basic
 
 /-!
@@ -28,7 +29,7 @@ of the point configurations. Without points this is the count of index-zero clas
 (`TauCeti.pointConfigurationCount_of_isEmpty`). The finiteness, area-cutoff and conditional
 comparison statements carry over, and the count does not depend on how the points are labelled
 (`TauCeti.pointConfigurationCount_map_equiv`) or on how the candidates are
-(`TauCeti.pointConfigurationCount_image_equiv`). If compatible candidates carry disjoint sets of
+(`TauCeti.pointConfigurations_image_equiv`, `TauCeti.pointConfigurationCount_image_equiv`). If compatible candidates carry disjoint sets of
 points, the components of a point configuration partition the points
 (`TauCeti.sum_card_eq_card_of_mem_pointConfigurations`). With at least one point, the count in
 class zero vanishes (`TauCeti.pointConfigurationCount_zero`), and with infinitely many points the
@@ -132,6 +133,26 @@ theorem pointConfigurations_map_equiv (e : P ≃ Q) :
     pointConfigurations r cls (fun c ↦ (pts c).map e.toEmbedding) s A =
       pointConfigurations r cls pts s A :=
   (pointConfigurations_eq_of_surjective e.surjective (by simp)).symm
+
+/-- **Relabeling the candidates of point configurations.** If a bijection `σ` of two types of
+candidates preserves, on `s`, the mutual compatibility of distinct candidates, their classes and the
+points on them, then relabeling along `σ` carries the point configurations of candidates from `s`
+onto those of candidates from `σ '' s`. -/
+theorem pointConfigurations_image_equiv {κ : Type*} {r' : κ → κ → Prop} {cls' : κ → H}
+    {pts' : κ → Finset P} (σ : ι ≃ κ)
+    (hr : ∀ c ∈ s, ∀ d ∈ s, c ≠ d → (r' (σ c) (σ d) ∧ r' (σ d) (σ c) ↔ r c d ∧ r d c))
+    (hcls : ∀ c ∈ s, cls' (σ c) = cls c) (hpts : ∀ c ∈ s, pts' (σ c) = pts c) :
+    pointConfigurations r' cls' pts' (σ '' s) A =
+      Finsupp.equivMapDomain σ '' pointConfigurations r cls pts s A := by
+  rw [pointConfigurations_eq_inter, pointConfigurations_eq_inter,
+    compatibleConfigurations_image_equiv σ hr hcls, ← Set.image_inter_preimage]
+  refine congrArg _ (Set.ext fun l ↦ and_congr_right fun hl ↦ forall_congr' fun p ↦ ?_)
+  rw [σ.symm.exists_congr_left]
+  refine exists_congr fun c ↦ ?_
+  simp only [Equiv.symm_symm, Finsupp.mem_support_iff, Finsupp.equivMapDomain_apply,
+    Equiv.symm_apply_apply]
+  exact and_congr_right fun hc ↦ by
+    rw [hpts c ((mem_compatibleConfigurations.1 hl).1 (Finsupp.mem_support_iff.2 hc))]
 
 /-- With infinitely many points there is no point configuration: the finitely many components
 of a configuration carry only finitely many points. -/
@@ -300,18 +321,8 @@ theorem pointConfigurationCount_image_equiv {κ : Type*} {r' : κ → κ → Pro
     (hw : ∀ c ∈ s, w' (σ c) = w c) :
     pointConfigurationCount r' cls' pts' w' (σ '' s) A =
       pointConfigurationCount r cls pts w s A := by
-  have himage : pointConfigurations r' cls' pts' (σ '' s) A =
-      Finsupp.equivMapDomain σ '' pointConfigurations r cls pts s A := by
-    rw [pointConfigurations_eq_inter, pointConfigurations_eq_inter,
-      compatibleConfigurations_image_equiv σ hr hcls, ← Set.image_inter_preimage]
-    refine congrArg _ (Set.ext fun l ↦ and_congr_right fun hl ↦ forall_congr' fun p ↦ ?_)
-    rw [σ.symm.exists_congr_left]
-    refine exists_congr fun c ↦ ?_
-    simp only [Equiv.symm_symm, Finsupp.mem_support_iff, Finsupp.equivMapDomain_apply,
-      Equiv.symm_apply_apply]
-    exact and_congr_right fun hc ↦ by
-      rw [hpts c ((mem_compatibleConfigurations.1 hl).1 (Finsupp.mem_support_iff.2 hc))]
-  rw [pointConfigurationCount_def, pointConfigurationCount_def, himage]
+  rw [pointConfigurationCount_def, pointConfigurationCount_def,
+    pointConfigurations_image_equiv σ hr hcls hpts]
   exact finsum_mem_image_equivMapDomain_prod σ
     (fun l hl ↦ (mem_compatibleConfigurations.1 hl.1).1) hw
 

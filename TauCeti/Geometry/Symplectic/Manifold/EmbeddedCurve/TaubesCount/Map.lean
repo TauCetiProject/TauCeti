@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Symplectic.Manifold.EmbeddedCurve.TaubesCount
-import TauCeti.Geometry.Manifold.Diffeomorph.Basic
 import TauCeti.Geometry.Symplectic.JHolomorphic.ConfigurationCount.Map
 import TauCeti.Geometry.Symplectic.Manifold.AlmostComplex.IntersectionForm
 import TauCeti.Geometry.Symplectic.Manifold.EmbeddedCurve.Map
@@ -151,12 +150,20 @@ theorem taubesCount_map (hv : IsPseudoholomorphic J K v) (hE : finrank ℝ E = 4
   let vStar := (((singularHomologyFunctor (ModuleCat.{0} ℤ) 2).obj
     (ModuleCat.of ℤ (ULift.{0} ℤ))).mapIso
       (TopCat.isoOfHomeo (X := .of X) (Y := .of X') v.toHomeomorph)).toLinearEquiv
+  have hvStar (a : secondHomology X) : vStar a =
+      ((((singularHomologyFunctor (ModuleCat.{0} ℤ) 2).obj (ModuleCat.of ℤ (ULift.{0} ℤ))).map
+        (TopCat.ofHom v.toHomeomorph.toContinuousMap)).hom) a := by
+    rw [CategoryTheory.Iso.toLinearEquiv_apply, CategoryTheory.Functor.mapIso_hom,
+      TopCat.isoOfHomeo_hom]
+  -- The candidates are relabeled along `S ↦ v '' S`.
+  have hσ (S : Set X) : Equiv.setCongr v.toEquiv S = v '' S := by
+    rw [Equiv.setCongr_apply, Diffeomorph.coe_toEquiv]
   -- The embedded images of `X'` are the images of those of `X`.
   have himage : {S | IsEmbeddedPseudoholomorphicImage K S} =
       Equiv.setCongr v.toEquiv '' {S | IsEmbeddedPseudoholomorphicImage J S} := by
     ext S'
     obtain ⟨S, rfl⟩ := (Equiv.setCongr v.toEquiv).surjective S'
-    rw [(Equiv.setCongr v.toEquiv).injective.mem_set_image]
+    rw [(Equiv.setCongr v.toEquiv).injective.mem_set_image, mem_ofPred_eq, mem_ofPred_eq, hσ]
     exact isEmbeddedPseudoholomorphicImage_image_iff hv
   rw [taubesCount_def, taubesCount_def, himage]
   refine (pointConfigurationCount_image_equiv (Equiv.setCongr v.toEquiv)
@@ -164,12 +171,15 @@ theorem taubesCount_map (hv : IsPseudoholomorphic J K v) (hE : finrank ℝ E = 4
     (pts := fun S ↦ (toFinite {i | y i ∈ S}).toFinset)
     (fun S _ T _ _ ↦ ?_) (fun S _ ↦ ?_) (fun S _ ↦ ?_) (fun S _ ↦ ?_)).trans
     (pointConfigurationCount_comp_of_injective vStar.injective A)
-  · exact and_congr (disjoint_image_iff v.injective) (disjoint_image_iff v.injective)
-  · exact embeddedCurveClass_image hv S
+  · rw [hσ, hσ]
+    exact and_congr (disjoint_image_iff v.injective) (disjoint_image_iff v.injective)
+  · rw [hσ, Function.comp_apply, LinearMap.toAddMonoidHom_coe, LinearEquiv.coe_toLinearMap, hvStar]
+    exact embeddedCurveClass_image hv S
   · ext i
-    simp only [Finite.mem_toFinset]
+    rw [hσ, Finite.mem_toFinset, Finite.mem_toFinset]
     exact v.injective.mem_set_image
-  · exact embeddedCurveWeight_image hv hE (hv.intersectionForm_map hE)
+  · rw [hσ]
+    exact embeddedCurveWeight_image hv hE (hv.intersectionForm_map hE)
       (congrArg _ (pointIncidenceSign_image hv hE y S))
 
 /-- **Moving the points by a symmetry does not change the count.** If a pseudoholomorphic

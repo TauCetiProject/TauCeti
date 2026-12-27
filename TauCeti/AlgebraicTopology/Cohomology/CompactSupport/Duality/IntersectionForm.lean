@@ -314,6 +314,10 @@ theorem intersectionForm_map_of_homeomorph {N F : Type} [TopologicalSpace N] [T2
         (o.secondPoincareDualEquiv hn h ((TopCat.singularCohomologyMap f 2).hom α)) =
       o'.secondPoincareDualEquiv hn' h α := by
     refine (uliftIntHomologyIso (TopCat.of N) 2).toLinearEquiv.injective ?_
+    -- `homologyMap_comp_uliftIntHomologyIso_hom` and the descriptions of `PD` through
+    -- `uliftIntHomologyIso` are stated on `SSet.homology` and `SSet.homologyMap`, which are
+    -- `secondHomology` and `singularHomologyFunctor.map` only up to unfolding, so these steps are
+    -- composed as terms rather than rewritten.
     refine (congr(($(homologyMap_comp_uliftIntHomologyIso_hom f 2)).hom
       (o.secondPoincareDualEquiv hn h ((TopCat.singularCohomologyMap f 2).hom α)))).trans ?_
     refine Eq.trans ?_ (o'.uliftIntHomologyIso_hom_secondPoincareDualEquiv hn' h α).symm

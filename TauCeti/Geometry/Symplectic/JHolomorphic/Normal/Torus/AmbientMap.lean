@@ -8,7 +8,6 @@ module
 public import TauCeti.Geometry.Manifold.SmoothEmbedding.Diffeomorph
 public import TauCeti.Geometry.Symplectic.JHolomorphic.Normal.AmbientMap.Equiv
 public import TauCeti.Geometry.Symplectic.JHolomorphic.Normal.Torus.Label
-import TauCeti.Geometry.Manifold.Diffeomorph.Basic
 
 /-!
 # Taubes's label of a torus under pseudoholomorphic diffeomorphisms
@@ -27,6 +26,7 @@ Taubes's labels `(σ, i)` (`TauCeti.NormallyFramedTorus.label_map`).
 
 ## Main results
 
+* `TauCeti.NormallyFramedTorus.normalOperator_map`: the image has the same normal operator.
 * `TauCeti.NormallyFramedTorus.twistSign_map`: the image has the same twisted signs.
 * `TauCeti.NormallyFramedTorus.label_map`: the image has the same label.
 
@@ -115,10 +115,13 @@ variable [I'.Boundaryless]
   [RiemannianBundle (fun y : X' ↦ TangentSpace I' y)]
   [IsContMDiffRiemannianBundle I' ∞ W (fun y : X' ↦ TangentSpace I' y)]
 
-/-- The normal operators of a framed torus and of its image agree on constants. -/
-private theorem normalOperator_map_const (T : NormallyFramedTorus J hW) (v : X ≃ₘ⟮I', I'⟯ X')
-    (hv : IsPseudoholomorphic J K v) (c : ℂ) (x : ℂ ⧸ T.lattice) :
-    (T.map v hv).normalOperator (fun _ ↦ c) x = T.normalOperator (fun _ ↦ c) x := by
+/-- **The normal operators of a framed torus and of its image agree**: the normal operators of `T`
+and of `T.map v hv`, each read in its own frame, agree on functions differentiable at the point
+considered. -/
+theorem normalOperator_map (T : NormallyFramedTorus J hW) (v : X ≃ₘ⟮I', I'⟯ X')
+    (hv : IsPseudoholomorphic J K v) {σ : ℂ ⧸ T.lattice → ℂ} {x : ℂ ⧸ T.lattice}
+    (hσ : MDifferentiableAt 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) σ x) :
+    (T.map v hv).normalOperator σ x = T.normalOperator σ x := by
   have : IsContMDiffRiemannianBundle I' 1 W (fun y : X ↦ TangentSpace I' y) :=
     .of_le (n := ∞) (by simp)
   have : IsContMDiffRiemannianBundle I' 1 W (fun y : X' ↦ TangentSpace I' y) :=
@@ -127,7 +130,7 @@ private theorem normalOperator_map_const (T : NormallyFramedTorus J hW) (v : X �
   exact SmoothEmbedding.lineFrameOperator_normalEquivOfComp (P := ℂ) (P' := ℂ) _ _ _ _ _ _
     (SmoothEmbedding.coe_transDiffeomorph _ v).symm (fun _ ↦ v.isInvertible_mfderiv (by simp))
     (by simp) (by simp) (v.contMDiff.of_le (by simp)) T.isPseudoholomorphic hv T.frame_ne_zero _
-    (fun _ ↦ rfl) (T.contMDiff_frame.mdifferentiable (by simp) x) mdifferentiableAt_const
+    (fun _ ↦ rfl) (T.contMDiff_frame.mdifferentiable (by simp) x) hσ
 
 /-- **The twisted signs of a framed torus are invariant under pseudoholomorphic
 diffeomorphisms**: the twisted signs of a framed torus and of its image agree. -/
@@ -137,12 +140,17 @@ theorem twistSign_map (T : NormallyFramedTorus J hW) (v : X ≃ₘ⟮I', I'⟯ X
   have : Fact ((1 : ℝ≥0∞) ≤ 2) := ⟨one_le_two⟩
   have h (c : ℂ) (x : ℂ ⧸ T.lattice) : (T.map v hv).normalOperator (fun _ ↦ c) x (1 : ℂ) =
       T.normalOperator (fun _ ↦ c) x (1 : ℂ) :=
-    congrArg (fun L : ℂ →L[ℝ] ℂ ↦ L 1) (normalOperator_map_const T v hv c x)
+    DFunLike.congr_fun (normalOperator_map T v hv mdifferentiableAt_const) (1 : ℂ)
+  -- The lattice of `T.map v hv` is `T.lattice` by unfolding `map`, so one atlas of the trivial
+  -- line over `ℂ ⧸ T.lattice` computes the twisted signs of both tori.
   obtain ⟨A⟩ := FiniteBundleAtlas.nonempty (E := ℂ) (M := ℂ ⧸ T.lattice) (F := ℂ)
     (V := Trivial (ℂ ⧸ T.lattice) ℂ)
-  refine ((T.map v hv).torusTwistSign_normalOperator A (p := 2) (by simp) (by simp)).symm.trans
-    (Eq.trans ?_ (T.torusTwistSign_normalOperator A (p := 2) (by simp) (by simp)))
+  rw [← (T.map v hv).torusTwistSign_normalOperator A (p := 2) (by simp) (by simp),
+    ← T.torusTwistSign_normalOperator A (p := 2) (by simp) (by simp)]
   refine torusTwistSign_congr _ _ _ _ _ (funext fun x ↦ ?_) (funext fun x ↦ ?_) _ _
+  -- The two coefficients are formed over `(T.map v hv).lattice` and over `T.lattice`, which agree
+  -- only by unfolding `map`. Neither `rw` nor `simp` matches the second coefficient formula
+  -- across this, so the formulas are chained as terms.
   · exact (torusLinearCoeff_apply _ x).trans ((congrArg₂ (fun a b : ℂ ↦ (a - Complex.I * b) / 2)
       (h 1 x) (h Complex.I x)).trans (torusLinearCoeff_apply _ x).symm)
   · exact (torusConjCoeff_apply _ x).trans ((congrArg₂ (fun a b : ℂ ↦ (a + Complex.I * b) / 2)
@@ -153,9 +161,10 @@ torus under a pseudoholomorphic diffeomorphism of four-manifolds has the same la
 metrics on the two manifolds, through which the normal operators are defined, are unrelated. -/
 @[simp]
 theorem label_map (T : NormallyFramedTorus J hW) (v : X ≃ₘ⟮I', I'⟯ X')
-    (hv : IsPseudoholomorphic J K v) : (T.map v hv).label = T.label :=
-  Prod.ext ((label_fst _).trans ((congrFun (twistSign_map T v hv) 0).trans (label_fst T).symm))
-    ((label_snd _).trans ((congrArg (twistLabel (ZLattice.finrank_addSubgroup_eq_two T.lattice))
-      (twistSign_map T v hv)).trans (label_snd T).symm))
+    (hv : IsPseudoholomorphic J K v) : (T.map v hv).label = T.label := by
+  rw [Prod.ext_iff, label_fst, label_fst, label_snd, label_snd, twistSign_map]
+  -- The two twist labels are taken over `(T.map v hv).lattice` and `T.lattice`, which agree by
+  -- unfolding `map`.
+  exact ⟨rfl, rfl⟩
 
 end TauCeti.NormallyFramedTorus

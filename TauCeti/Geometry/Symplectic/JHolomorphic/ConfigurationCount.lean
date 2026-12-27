@@ -11,6 +11,7 @@ public import Mathlib.LinearAlgebra.BilinearForm.Basic
 public import TauCeti.Geometry.Symplectic.JHolomorphic.TorusWeight
 public import TauCeti.LinearAlgebra.Finsupp.LinearCombination
 public import TauCeti.RingTheory.NovikovSeries.PowerSeries
+import TauCeti.Algebra.BigOperators.Finsupp.EquivMapDomain
 
 /-!
 # Weighted counts of compatible configurations of pseudoholomorphic curves
@@ -116,8 +117,6 @@ intersections are inputs here; the geometric theorems supplying them are separat
   containing the classes of the candidates.
 * `TauCeti.compatibleConfigurations_image_equiv`: relabeling the candidates along a bijection
   carries configurations to configurations.
-* `TauCeti.finsum_mem_image_equivMapDomain_prod`: relabeling the candidates along a bijection
-  preserving their weights preserves sums of weights of configurations.
 * `TauCeti.configurationCount_image_equiv`, `TauCeti.configurationCount_insert_eq_insert`,
   `TauCeti.configurationCount_insert_insert_eq_insert_insert`: the count does not change when the
   candidates are relabeled, or one or two of them are replaced, keeping classes, weights and
@@ -405,18 +404,6 @@ theorem configurationCount_eq_zero_of_notMem {S : AddSubmonoid H} (hcls : ∀ c 
 section Relabel
 
 variable {κ : Type*} {r' : κ → κ → Prop} {cls' : κ → H} {w' : κ → ℕ → R}
-
-/-- **Relabeling the weights of configurations.** If a bijection `σ` of two types of candidates
-preserves the weights of the candidates of `s`, then relabeling along `σ` preserves the sum of the
-weights of a set `T` of configurations supported in `s`. -/
-theorem finsum_mem_image_equivMapDomain_prod (σ : ι ≃ κ) {T : Set (ι →₀ ℕ)}
-    (hT : ∀ l ∈ T, ↑l.support ⊆ s) (hw : ∀ c ∈ s, w' (σ c) = w c) :
-    ∑ᶠ l ∈ Finsupp.equivMapDomain σ '' T, l.prod w' = ∑ᶠ l ∈ T, l.prod w := by
-  rw [finsum_mem_image (g := Finsupp.equivMapDomain σ) fun l _ l' _ h ↦
-    (Finsupp.equivCongrLeft σ).injective h]
-  refine finsum_mem_congr rfl fun l hl ↦ ?_
-  rw [Finsupp.prod_equivMapDomain]
-  exact Finsupp.prod_congr fun c hc ↦ by rw [hw c (hT l hl hc)]
 
 /-- **Relabeling the candidates of configurations.** If a bijection `σ` of two types of candidates
 preserves, on `s`, the mutual compatibility of distinct candidates and their classes, then
