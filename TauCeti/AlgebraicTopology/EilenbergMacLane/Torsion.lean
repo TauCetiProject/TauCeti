@@ -68,15 +68,17 @@ noncomputable section
 
 open AlgebraicTopology
 
+universe u
+
 namespace TauCeti
 
-variable (k : Type) [CommRing k] {A : Type} [AddCommGroup A]
+variable (k : Type u) [CommRing k] {A : Type u} [AddCommGroup A]
 
 /-- **`K(A, 1)` spaces of torsion groups are acyclic.** If the order of every element of the
 abelian group `A` is a unit of the commutative ring `k`, then every `K(A, 1)` space has no homology
 in positive degrees with coefficients in `k`. -/
 theorem IsEilenbergMacLaneSpaceOne.subsingleton_singularHomology_of_forall_isUnit_addOrderOf
-    (hA : ∀ a : A, IsUnit (addOrderOf a : k)) {X : Type} [TopologicalSpace X] {x : X}
+    (hA : ∀ a : A, IsUnit (addOrderOf a : k)) {X : Type u} [TopologicalSpace X] {x : X}
     (hX : IsEilenbergMacLaneSpaceOne (Multiplicative A) X x) (n : ℕ) :
     Subsingleton (((singularChains k).obj (TopCat.of X)).homology (n + 1)) :=
   have := subsingleton_groupHomology_of_forall_isUnit_addOrderOf k hA n
@@ -87,7 +89,7 @@ abelian group `A` is a unit of the commutative ring `k`, then every `K(A, n)` sp
 no homology in positive degrees with coefficients in `k`. For `k = ℚ`: a `K(A, n)` space of a
 torsion abelian group has the rational homology of a point. -/
 theorem IsEilenbergMacLaneSpace.subsingleton_singularHomology_of_forall_isUnit_addOrderOf
-    (hA : ∀ a : A, IsUnit (addOrderOf a : k)) {n : ℕ} [NeZero n] {X : Type} [TopologicalSpace X]
+    (hA : ∀ a : A, IsUnit (addOrderOf a : k)) {n : ℕ} [NeZero n] {X : Type u} [TopologicalSpace X]
     {x : X} (hX : IsEilenbergMacLaneSpace (Multiplicative A) n X x) (i : ℕ) :
     Subsingleton (((singularChains k).obj (TopCat.of X)).homology (i + 1)) :=
   subsingleton_singularHomology_of_isEilenbergMacLaneSpaceOne k

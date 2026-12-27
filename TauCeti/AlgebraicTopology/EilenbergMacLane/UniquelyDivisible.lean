@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicTopology.EilenbergMacLane.Homology
 public import TauCeti.AlgebraicTopology.EilenbergMacLane.PathFibration
+import TauCeti.AlgebraicTopology.EilenbergMacLane.Torsion
 
 /-!
 # Eilenberg--Mac Lane spaces of uniquely divisible groups
@@ -36,10 +37,8 @@ simply connected space with the mod-two homology of a point are uniquely two-div
   space of a uniquely `m`-divisible abelian group is acyclic modulo `m`.
 * `TauCeti.IsEilenbergMacLaneSpace.subsingleton_singularHomology_of_isUniquelyTwoDivisible`: a
   `K(A, n)` space of a uniquely two-divisible abelian group has the mod-two homology of a point.
-* `TauCeti.IsEilenbergMacLaneSpace.subsingleton_singularHomology_of_isUnit_natCard`: a `K(A, n)`
-  space of a finite abelian group is `k`-acyclic when the order is a unit of `k`.
-* `TauCeti.IsEilenbergMacLaneSpace.subsingleton_singularHomology_of_odd_natCard`: a `K(A, n)` space
-  of a finite abelian group of odd order, such as `K(ℤ/3, 1)`, has the mod-two homology of a point.
+* `TauCeti.IsEilenbergMacLaneSpace.subsingleton_singularHomology_of_odd_natCard`: so does a
+  `K(A, n)` space of a finite abelian group of odd order, such as `K(ℤ/3, 1)`.
 
 ## References
 
@@ -85,33 +84,16 @@ theorem subsingleton_singularHomology_of_isUniquelyTwoDivisible (hk : (2 : k) = 
     ((isUniquelyTwoDivisible_iff A).1 hA) hX i
 
 omit [IsSemisimpleRing k] in
-/-- **`K(A, n)` spaces of finite groups are acyclic when the order is invertible.** If `Nat.card A`
-is a unit of the commutative ring `k`, then every `K(A, n)` space, for every `n ≥ 1`, has no
-homology in positive degrees with coefficients in `k`. For infinite `A`, where `Nat.card A = 0`, the
-hypothesis says that `k` is the zero ring. -/
-theorem subsingleton_singularHomology_of_isUnit_natCard {A : Type u} [AddCommGroup A]
-    (hA : IsUnit (Nat.card A : k)) {n : ℕ} [NeZero n] {X : Type u} [TopologicalSpace X] {x : X}
-    (hX : IsEilenbergMacLaneSpace (Multiplicative A) n X x) (i : ℕ) :
-    Subsingleton (((singularChains k).obj (TopCat.of X)).homology (i + 1)) := by
-  rcases finite_or_infinite A with _ | _
-  · refine subsingleton_singularHomology_of_isEilenbergMacLaneSpaceOne k (fun hX i ↦ ?_) hX i
-    have := groupHomology.subsingleton_of_isUnit_natCard (Rep.trivial k (Multiplicative A) k) hA i
-    exact (hX.nonempty_singularHomologyIsoGroupHomology k (i + 1)).some.toLinearEquiv.toEquiv
-      |>.subsingleton
-  · have : Subsingleton k := isUnit_zero_iff.1 (by simpa using hA) |> subsingleton_of_zero_eq_one
-    exact Module.subsingleton k _
-
-omit [IsSemisimpleRing k] in
 /-- **Mod-two acyclicity of `K(A, n)` spaces of finite groups of odd order.** For an abelian group
 `A` with `Nat.card A` odd, such as `ℤ/3`, and every `n ≥ 1`, every `K(A, n)` space has the mod-two
-homology of a point, with coefficients in a commutative ring `k` in which `2 = 0`: `Nat.card A` is
-`1` in `k`. -/
+homology of a point, with coefficients in a commutative ring `k` in which `2 = 0`: the order of
+every element of `A` is odd, so it is `1` in `k`. -/
 theorem subsingleton_singularHomology_of_odd_natCard (hk : (2 : k) = 0) {A : Type u}
     [AddCommGroup A] (hA : Odd (Nat.card A)) {n : ℕ} [NeZero n] {X : Type u}
     [TopologicalSpace X] {x : X} (hX : IsEilenbergMacLaneSpace (Multiplicative A) n X x) (i : ℕ) :
     Subsingleton (((singularChains k).obj (TopCat.of X)).homology (i + 1)) := by
-  refine subsingleton_singularHomology_of_isUnit_natCard k ?_ hX i
-  obtain ⟨m, hm⟩ := hA
+  refine subsingleton_singularHomology_of_forall_isUnit_addOrderOf k (fun a ↦ ?_) hX i
+  obtain ⟨m, hm⟩ := hA.of_dvd_nat (addOrderOf_dvd_natCard a)
   simp [hm, hk]
 
 end IsEilenbergMacLaneSpace
