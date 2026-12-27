@@ -44,6 +44,8 @@ length (`IncidenceAlgebra.zeta_sub_one_pow_apply`). The indicator of the coverin
   order and of the covering relation.
 * `TauCeti.numChains_eq_card_strictChains`: counting the chains of length `k` from `a` to `b` as
   sets (`TauCeti.numChains`) or as lists (`TauCeti.strictChains`) gives the same number.
+* `TauCeti.numChains_eq_natCard_strictMono`: the same number counts the strictly increasing maps
+  `Fin (k + 1) → P` from `a` to `b`.
 
 ## References
 
@@ -190,5 +192,19 @@ theorem numChains_eq_card_strictChains [PartialOrder P] [LocallyFiniteOrder P]
     IncidenceAlgebra.indicator_pow_apply_eq_card_filter_strictChains,
     filter_true_of_mem fun l hl => (mem_strictChains.1 hl).2.2.2] at h
   exact_mod_cast h.symm
+
+/-- The number `TauCeti.numChains k a b` of chains of length `k` from `a` to `b` is the number of
+strictly increasing maps `t : Fin (k + 1) → P` with `t 0 = a` and `t k = b`. The weakly increasing
+ones are counted by `TauCeti.numMultichains`. -/
+theorem numChains_eq_natCard_strictMono [PartialOrder P] [LocallyFiniteOrder P]
+    [DecidableEq P] (k : ℕ) (a b : P) : numChains k a b =
+      Nat.card {t : Fin (k + 1) → P // StrictMono t ∧ t 0 = a ∧ t (Fin.last k) = b} := by
+  classical
+  have h := IncidenceAlgebra.zeta_sub_one_pow_apply (R := ℤ) k a b
+  rw [← IncidenceAlgebra.indicator_lt, IncidenceAlgebra.indicator_pow_apply, Nat.cast_inj] at h
+  rw [← h]
+  exact Nat.card_congr <| Equiv.subtypeEquivRight fun t => by
+    rw [Fin.strictMono_iff_lt_succ]
+    exact and_rotate.symm
 
 end TauCeti

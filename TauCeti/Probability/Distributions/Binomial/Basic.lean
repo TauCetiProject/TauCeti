@@ -14,7 +14,10 @@ public import Mathlib.Probability.ProductMeasure
 public import TauCeti.Probability.GeneratingFunction
 import Mathlib.Order.Interval.Set.Nat
 import Mathlib.Probability.Independence.InfinitePi
+import TauCeti.MeasureTheory.Integral.ContinuousMap
+import TauCeti.MeasureTheory.Measure.Dirac
 import TauCeti.Probability.Distributions.Bernoulli.Basic
+import TauCeti.Probability.Distributions.Binomial.Support
 
 /-!
 # Elementary theory of the binomial distribution
@@ -28,6 +31,9 @@ characterization of Mathlib's binomial measure.  The native law remains
 
 * `TauCeti.Probability.pgf_binomial` computes the probability-generating function on the native
   carrier;
+* `TauCeti.Probability.continuous_integral_binomial` and
+  `TauCeti.Probability.integrable_integral_binomial` prove continuity and finite-measure
+  integrability of parameter-dependent binomial expectations;
 * `TauCeti.Probability.variance_id_map_cast_binomial` computes the variance of the cast law;
 * `TauCeti.Probability.integral_sq_id_map_cast_binomial` computes its second raw moment;
 * `TauCeti.Probability.integrableExpSet_binomial` and
@@ -39,6 +45,8 @@ characterization of Mathlib's binomial measure.  The native law remains
 * `TauCeti.Probability.charFun_map_cast_binomial` computes its characteristic function;
 * `TauCeti.Probability.binomial_zero_right` and `TauCeti.Probability.binomial_one_right` identify
   the degenerate laws `Bin(n, 0) = δ₀` and `Bin(n, 1) = δₙ`;
+* `TauCeti.Probability.binomial_singleton_eq_one_iff`: `Bin(n, p)` is the point mass at `k`
+  exactly when `k = 0` and `n = 0` or `p = 0`, or `k = n` and `p = 1`;
 * `TauCeti.Probability.binomial_half_real_singleton`: the fair binomial law `Bin(n, 1/2)` gives
   mass `C(n, k) / 2ⁿ` to `k`;
 * `TauCeti.Probability.binomial_conv_binomial` proves additivity of the native binomial laws;
@@ -47,6 +55,8 @@ characterization of Mathlib's binomial measure.  The native law remains
   and of `Bin(n, p)` with weight `1 - p`;
 * `TauCeti.Probability.iIndepFun.hasLaw_sum_bernoulli` identifies a finite sum of independent
   Bernoulli variables with a binomial law.
+* `TauCeti.Probability.hasLaw_sum_pi_bernoulliMeasure` gives the law `Bin(n, p)` of the sum of
+  the coordinates of the product of `n` Bernoulli laws.
 * `TauCeti.Probability.map_sum_range_infinitePi_bernoulliMeasure` gives the law `Bin(n, p)` of the
   sum of the first `n` coordinates of the product of countably many Bernoulli laws.
 * `ProbabilityTheory.HasLaw.pgf_binomial` computes the probability-generating function of a
@@ -88,6 +98,26 @@ theorem pgf_binomial (n : ℕ) (p : unitInterval) (t : ℝ) :
   apply Finset.sum_congr rfl
   intro k _
   ring
+
+/-- If `f · k : unitInterval → E` is continuous for every `k ≤ n`, then the binomial expectation
+`p ↦ ∫ k, f p k ∂Bin(n, p)` is continuous on `unitInterval`. -/
+theorem continuous_integral_binomial {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    (n : ℕ) {f : unitInterval → ℕ → E}
+    (hf : ∀ k ≤ n, Continuous fun p ↦ f p k) :
+    Continuous fun p : unitInterval ↦ ∫ k, f p k ∂Bin(n, p) := by
+  by_cases hE : CompleteSpace E; swap
+  · simpa [integral_of_not_completeSpace hE] using continuous_const
+  simp_rw [integral_binomial]
+  refine continuous_finsetSum _ fun k hk ↦ Continuous.smul ?_ (hf k (Finset.mem_Iic.1 hk))
+  fun_prop
+
+/-- If `f · k : unitInterval → E` is continuous for every `k ≤ n`, then the binomial expectation
+`p ↦ ∫ k, f p k ∂Bin(n, p)` is integrable against every finite measure on `unitInterval`. -/
+theorem integrable_integral_binomial {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    (n : ℕ) {f : unitInterval → ℕ → E}
+    (hf : ∀ k ≤ n, Continuous fun p ↦ f p k) (π : Measure unitInterval) [IsFiniteMeasure π] :
+    Integrable (fun p : unitInterval ↦ ∫ k, f p k ∂Bin(n, p)) π :=
+  (continuous_integral_binomial n hf).integrable_of_compactSpace
 
 /-- Every real observable of a native binomial law has full exponential-integrability domain. -/
 @[simp]
@@ -163,6 +193,34 @@ theorem binomial_zero_right (n : ℕ) : Bin(n, 0) = Measure.dirac 0 := by
 @[simp]
 theorem binomial_one_right (n : ℕ) : Bin(n, 1) = Measure.dirac n := by
   simp [binomial, Set.ncard_Iio_nat]
+
+/-- The binomial law `Bin(n, p)` is the point mass at `k` exactly when `k = 0` and either `n = 0`
+or `p = 0`, or when `k = n` and `p = 1`. -/
+@[simp]
+theorem binomial_singleton_eq_one_iff {n k : ℕ} {p : unitInterval} :
+    Bin(n, p) {k} = 1 ↔ (k = 0 ∧ (n = 0 ∨ p = 0)) ∨ (k = n ∧ p = 1) := by
+  rcases eq_or_ne p 0 with rfl | hp0
+  · simp [Pi.single_apply, eq_comm]
+  rcases eq_or_ne p 1 with rfl | hp1
+  · -- The first alternative `k = 0 ∧ n = 0` is a case of the second, `k = n`.
+    rw [or_iff_right_of_imp fun ⟨hk, hn⟩ ↦ ⟨hk.trans (hn.resolve_right hp0).symm, rfl⟩,
+      and_iff_left rfl]
+    simp [Pi.single_apply, eq_comm]
+  simp only [hp0, hp1, or_false, and_false]
+  constructor
+  · intro h
+    -- Full mass at `k` makes `Bin(n, p)` the point mass at `k`, so it charges no `j ≠ k`.
+    have hz : ∀ j ≠ k, Bin(n, p) {j} = 0 := fun j hj ↦ by
+      rw [Measure.eq_dirac_of_measure_singleton_eq_one h]
+      simp [hj.symm]
+    -- Both `0` and `n` carry positive mass, so both are `k`.
+    have h0 : 0 = k := by_contra fun hk ↦
+      ((binomial_singleton_pos_iff n 0 p).2 ⟨n.zero_le, .inr rfl, .inl hp1⟩).ne' (hz 0 hk)
+    have hn : n = k := by_contra fun hn ↦
+      ((binomial_singleton_pos_iff n n p).2 ⟨le_rfl, .inl hp0, .inr rfl⟩).ne' (hz n hn)
+    exact ⟨h0.symm, hn.trans h0.symm⟩
+  · rintro ⟨rfl, rfl⟩
+    simp [binomial_zero]
 
 /-- The convolution of two native binomial laws with the same success probability is binomial,
 with the numbers of trials added. -/
@@ -247,6 +305,14 @@ theorem iIndepFun.hasLaw_sum_bernoulli {ι : Type*} [Fintype ι] {p : unitInterv
   rw [hcomp]
   exact hsumCast
 
+/-- On the product of finitely many Bernoulli laws `Ber(p)` on `ℕ`, the sum of the coordinates has
+the binomial law `Bin(n, p)`, with as many trials as the index type has elements. -/
+theorem hasLaw_sum_pi_bernoulliMeasure {ι : Type*} [Fintype ι] (p : unitInterval) :
+    HasLaw (fun ω : ι → ℕ ↦ ∑ i, ω i) Bin(Fintype.card ι, p)
+      (Measure.pi fun _ : ι ↦ Ber((1 : ℕ), 0, p)) :=
+  iIndepFun.hasLaw_sum_bernoulli (iIndepFun_pi (X := fun _ (k : ℕ) ↦ k) fun _ ↦ aemeasurable_id)
+    fun i ↦ (measurePreserving_eval (fun _ : ι ↦ Ber((1 : ℕ), 0, p)) i).hasLaw
+
 /-- On the product of countably many Bernoulli laws `Ber(p)` on `ℕ`, the sum of the first `n`
 coordinates has the binomial law `Bin(n, p)`. -/
 theorem map_sum_range_infinitePi_bernoulliMeasure (p : unitInterval) (n : ℕ) :
@@ -265,12 +331,8 @@ theorem map_sum_range_infinitePi_bernoulliMeasure (p : unitInterval) (n : ℕ) :
 theorem variance_id_map_cast_binomial (n : ℕ) (p : unitInterval) :
     Var[id; Bin(ℝ, n, p)] = (p : ℝ) * (1 - p) * n := by
   let μ : Fin n → Measure ℕ := fun _ ↦ Ber((1 : ℕ), 0, p)
-  have hcoord (i : Fin n) : HasLaw (fun ω : Fin n → ℕ ↦ ω i) (μ i) (Measure.pi μ) :=
-    (measurePreserving_eval μ i).hasLaw
   have hsum : HasLaw (fun ω : Fin n → ℕ ↦ ∑ i, ω i) Bin(n, p) (Measure.pi μ) := by
-    simpa only [Fintype.card_fin, id_eq] using
-      iIndepFun.hasLaw_sum_bernoulli
-        (iIndepFun_pi (μ := μ) (fun _ ↦ aemeasurable_id)) hcoord
+    simpa only [Fintype.card_fin] using hasLaw_sum_pi_bernoulliMeasure (ι := Fin n) p
   have hcast : HasLaw (Nat.cast : ℕ → ℝ) Bin(ℝ, n, p) Bin(n, p) :=
     ⟨Measurable.of_discrete.aemeasurable, rfl⟩
   have hsumCast : HasLaw (∑ i : Fin n, fun ω : Fin n → ℕ ↦ (ω i : ℝ))

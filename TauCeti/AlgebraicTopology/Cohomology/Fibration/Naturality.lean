@@ -225,7 +225,10 @@ theorem serreCohomologySpectralSequenceFirstPageXIsoPi_hom_naturality (hf : f �
   have e₃ := preimageSkeletonPairSingularCohomologyIsoPi_hom_naturality (C := C) hp R k M hp' hf n q
     (fun j ↦ f.preimageMap hf {map n j 0}) (fun j x ↦ f.coe_preimageMap_apply hf _ x)
   rw [serreCohomologySpectralSequenceFirstPageXIsoPi_hom,
-    serreCohomologySpectralSequenceFirstPageXIsoPi_hom, reassoc_of% e₁, reassoc_of% e₂, e₃]
+    serreCohomologySpectralSequenceFirstPageXIsoPi_hom,
+    serreCohomologySpectralSequenceFirstPageXIsoPreimageSkeletonPair_hom,
+    serreCohomologySpectralSequenceFirstPageXIsoPreimageSkeletonPair_hom,
+    Category.assoc, Category.assoc, reassoc_of% e₁, reassoc_of% e₂, e₃]
   simp only [Category.assoc]
 
 include hp hp' in
@@ -326,7 +329,10 @@ theorem serreCohomologySpectralSequenceFirstPageXIsoPi_hom_coefficient_naturalit
   have e₃ := preimageSkeletonPairSingularCohomologyIsoPi_hom_coefficient_naturality (C := C) hp R k
     M g n q
   rw [serreCohomologySpectralSequenceFirstPageXIsoPi_hom,
-    serreCohomologySpectralSequenceFirstPageXIsoPi_hom, reassoc_of% e₁, reassoc_of% e₂, e₃]
+    serreCohomologySpectralSequenceFirstPageXIsoPi_hom,
+    serreCohomologySpectralSequenceFirstPageXIsoPreimageSkeletonPair_hom,
+    serreCohomologySpectralSequenceFirstPageXIsoPreimageSkeletonPair_hom,
+    Category.assoc, Category.assoc, reassoc_of% e₁, reassoc_of% e₂, e₃]
   simp only [Category.assoc]
 
 variable (C) in

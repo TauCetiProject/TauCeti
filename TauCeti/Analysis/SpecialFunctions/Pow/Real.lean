@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Convex.Quasiconvex
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 public import Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics
+import TauCeti.Analysis.Convex.Function.Basic
 import TauCeti.Analysis.Real.Sqrt
 import TauCeti.Order.Monotone.Basic
 import Mathlib.Analysis.Convex.SpecificFunctions.Basic
@@ -244,6 +245,8 @@ with the corresponding integral of `q`-th powers.
   `M * R' ^ p < ε`.
 * `Real.exists_pos_mul_rpow_lt`: for `0 < ε` and a nonzero exponent `δ`, some `r > 0` satisfies
   `K * r ^ δ < ε`.
+* `ENNReal.eq_zero_of_forall_le_ofReal_mul_rpow`: `x = 0` in `ℝ≥0∞` when `x ≤ K * r ^ s` for all
+  `r > 0`, for a nonzero exponent `s`.
 * `Real.rpow_sub_mul_mul_rpow_mul`: `x ^ ((s - a) t) x ^ (a t) = x ^ (s t)` for `0 < x`.
 * `Real.rpow_sub_pow_mul_rpow_mul_natCast`: `(x ^ (s - a)) ^ n x ^ (a n) = x ^ (s n)` for
   `0 < x`.
@@ -251,6 +254,7 @@ with the corresponding integral of `q`-th powers.
 * `Real.pow_sub_eq_rpow_sub`: `x ^ (n - j) = x ^ ((n : ℝ) - j)` for natural numbers `j ≤ n`.
 * `Real.rpow_neg_natCast_eq_inv_pow`: `x ^ (-(n : ℝ)) = (x ^ n)⁻¹` for all `x : ℝ`, `n : ℕ`.
 * `Real.rpow_neg_natCast_add`: `x ^ (-(n + a)) = x⁻¹ ^ n x ^ (-a)` for `0 < x`.
+* `Real.pow_mul_rpow_neg_add`: `x ^ k x ^ (-(a + k)) = x ^ (-a)` for `x ≠ 0` and natural `k`.
 * `Real.rpow_mul_le_rpow_add_one`: `T ^ S * x ≤ R' ^ (S + 1)` for `0 < R' ≤ T`, `x ≤ T` and
   `S + 1 ≤ 0`.
 * `Function.HasFiniteSupport.hasFiniteMulSupport_fun_rpow`: real powers with finitely supported
@@ -841,6 +845,18 @@ theorem exists_pos_mul_rpow_lt (K : ℝ) {ε δ : ℝ} (hε : 0 < ε) (hδ : δ 
   field_simp
   linarith
 
+open scoped ENNReal in
+/-- An extended nonnegative real bounded by `K * r ^ s` for every `r > 0`, with `s ≠ 0`, is zero:
+let `r` tend to `0` when `s > 0` and to `∞` when `s < 0`. -/
+theorem _root_.ENNReal.eq_zero_of_forall_le_ofReal_mul_rpow {x : ℝ≥0∞} {K s : ℝ} (hs : s ≠ 0)
+    (h : ∀ r : ℝ, 0 < r → x ≤ ENNReal.ofReal (K * r ^ s)) : x = 0 := by
+  by_contra hx
+  have hx' : x ≠ ∞ := ((h 1 one_pos).trans_lt ENNReal.ofReal_lt_top).ne
+  have hpos : 0 < x.toReal := ENNReal.toReal_pos hx hx'
+  obtain ⟨r, hr, hlt⟩ := exists_pos_mul_rpow_lt K hpos hs
+  rw [← ENNReal.ofReal_lt_ofReal_iff hpos, ENNReal.ofReal_toReal hx'] at hlt
+  exact hlt.not_ge (h r hr)
+
 /-- If `0 < R' ≤ T`, `x ≤ T` and `S + 1 ≤ 0`, then `T ^ S * x ≤ R' ^ (S + 1)`: the bound
 `T ^ S * x ≤ T ^ (S + 1)` followed by antitonicity of `r ↦ r ^ (S + 1)` for a nonpositive
 exponent. -/
@@ -908,6 +924,12 @@ theorem pow_sub_eq_rpow_sub (x : ℝ) {j n : ℕ} (hjn : j ≤ n) : x ^ (n - j) 
 theorem rpow_neg_natCast_add {x : ℝ} (hx : 0 < x) (n : ℕ) (a : ℝ) :
     x ^ (-((n : ℝ) + a)) = x⁻¹ ^ n * x ^ (-a) := by
   rw [neg_add, rpow_add hx, rpow_neg hx.le, rpow_natCast, inv_pow]
+
+/-- A natural power cancels against the same part of a negative exponent:
+`x ^ k x ^ (-(a + k)) = x ^ (-a)` for `x ≠ 0`. -/
+theorem pow_mul_rpow_neg_add {x : ℝ} (hx : x ≠ 0) (a : ℝ) (k : ℕ) :
+    x ^ k * x ^ (-(a + k)) = x ^ (-a) := by
+  rw [show -a = -(a + k) + k by ring, rpow_add_natCast hx, mul_comm]
 
 /-- For `0 < x` and natural numbers `a ≤ b`, `(x ^ a / x ^ b) ^ M = x ^ (-(M |b - a|))`. -/
 theorem pow_div_pow_pow_eq_rpow_of_le {x : ℝ} (hx : 0 < x) {a b : ℕ} (hab : a ≤ b) (M : ℕ) :
@@ -1036,14 +1058,9 @@ theorem monotone_max_zero_rpow {q : ℝ} (hq : 0 ≤ q) : Monotone fun t : ℝ �
 /-- For `1 ≤ q`, the function `t ↦ (max t 0) ^ q` is convex, as the composition of the convex
 function `t ↦ max t 0` with the monotone convex function `t ↦ t ^ q` on `[0, ∞)`. -/
 theorem convexOn_max_zero_rpow {q : ℝ} (hq : 1 ≤ q) :
-    ConvexOn ℝ Set.univ fun t : ℝ ↦ max t 0 ^ q := by
-  have himage : (fun t : ℝ ↦ max t 0) '' Set.univ = Set.Ici 0 := by
-    ext t
-    exact ⟨fun ⟨s, _, hs⟩ ↦ hs ▸ le_max_right s 0, fun ht ↦ ⟨t, trivial, max_eq_left ht⟩⟩
-  refine ConvexOn.comp (g := fun t : ℝ ↦ t ^ q) ?_
-    ((convexOn_id convex_univ).sup (convexOn_const 0 convex_univ)) ?_ <;> rw [himage]
-  · exact convexOn_rpow hq
-  · exact fun s hs t _ hst ↦ rpow_le_rpow hs hst (by linarith)
+    ConvexOn ℝ Set.univ fun t : ℝ ↦ max t 0 ^ q :=
+  (convexOn_rpow hq).comp_of_mapsTo ((convexOn_id convex_univ).sup (convexOn_const 0 convex_univ))
+    (monotoneOn_rpow_Ici_of_exponent_nonneg (zero_le_one.trans hq)) fun t _ ↦ le_max_right t 0
 
 /-- Lower bound for a geometric sum: `(q : ℝ) * x ^ (((q : ℝ) - 1) / 2) ≤ ∑ j : Fin q, x ^ (j : ℕ)`
 for every `q : ℕ` and `0 ≤ x`. -/

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.ModularForms.QExpansion.Laurent
+import Mathlib.NumberTheory.ModularForms.Petersson
 import TauCeti.Analysis.Complex.Periodic.Basic
 import TauCeti.Analysis.Complex.UpperHalfPlane.Topology
 import TauCeti.Analysis.SpecialFunctions.Exp.Periodic
@@ -35,6 +36,10 @@ If the multiplier `exp (2πi s)` is the `t`-th power of `exp (2πi r)`, then
   multiplier equation.
 * `image_support_laurentQExpansion_pnat_mul_exponentGauge` preserves the nonzero
   coefficients paired with their actual exponents `(n + r) / h`.
+* `isBigO_exp_of_laurentQExpansion_exponentGauge_coeff_eq_zero` bounds `f` by
+  `exp (-2π c Im τ / h)` when its gauge at a real `r` has no coefficient at an index `n` with
+  `n + r < c`, and `tendsto_zero_of_laurentQExpansion_exponentGauge_coeff_eq_zero` gives the limit
+  `0` at `i∞` when there is none with `n + r ≤ 0`.
 * `laurentQExpansion_exponentGauge_sum_smul` expands a finite linear combination `∑ c_j f_j` at the
   exponent `s`, when each `f_j` with `c_j ≠ 0` has an exponent `e_j = s + m_j` with `m_j` an
   integer and its gauge at `e_j` is meromorphic at the cusp. Its coefficient at `n` is
@@ -52,8 +57,8 @@ If the multiplier `exp (2πi s)` is the `t`-th power of `exp (2πi r)`, then
 
 public section
 
-open UpperHalfPlane Complex Real Function
-open scoped Manifold
+open UpperHalfPlane Complex Real Function Filter
+open scoped Manifold Topology
 
 namespace TauCeti.UpperHalfPlane
 
@@ -277,6 +282,68 @@ theorem image_support_laurentQExpansion_pnat_mul_exponentGauge (hh : 0 < h)
   push_cast
   rw [← hd, ← mul_div_mul_left ((n : ℂ) + r) (h : ℂ) (by positivity : (t : ℂ) ≠ 0)]
   ring
+
+/-! ### Growth at the cusp -/
+
+/-- **Growth from the lowest exponent.** Let the gauge of `f` at the real exponent `r` be periodic
+of period `h` and meromorphic at the cusp. If the coefficients of the gauge at the indices `n` with
+`n + r < c` all vanish, then `f = O(exp (-2π c Im τ / h))` at `i∞`. -/
+theorem isBigO_exp_of_laurentQExpansion_exponentGauge_coeff_eq_zero (hh : 0 < h) {r c : ℝ}
+    (hp : Periodic (exponentGauge h r f ∘ ofComplex) h)
+    (hm : MeromorphicAt (cuspFunction h (exponentGauge h r f)) 0)
+    (h0 : ∀ n : ℤ, n + r < c → (laurentQExpansion h (exponentGauge h r f)).coeff n = 0) :
+    f =O[atImInfty] fun τ ↦ Real.exp (-(2 * π * c * τ.im / h)) := by
+  -- Raise the exponent to `m + r`, where `m` is the least integer with `c ≤ m + r`.
+  set m : ℤ := ⌈c - r⌉
+  have hcm : c ≤ m + r := by linarith [Int.le_ceil (c - r)]
+  have hgauge : exponentGauge h ((m + r : ℝ) : ℂ) f = exponentGauge h m (exponentGauge h r f) := by
+    rw [exponentGauge_exponentGauge]
+    push_cast
+    rfl
+  have hp' : Periodic (exponentGauge h ((m + r : ℝ) : ℂ) f ∘ ofComplex) h := by
+    simpa using periodic_pnat_mul_exponentGauge (t := 1) (s := ((m + r : ℝ) : ℂ)) (d := -m) hp
+      (by simp)
+  have hm' : MeromorphicAt (cuspFunction h (exponentGauge h ((m + r : ℝ) : ℂ) f)) 0 := by
+    rw [hgauge]
+    exact meromorphicAt_cuspFunction_exponentGauge_intCast hm m
+  have hlim := tendsto_laurentQExpansion_coeff_zero hh hp' hm' <|
+    HahnSeries.le_orderTop_iff_forall.2 fun n hn ↦ by
+      rw [hgauge, laurentQExpansion_coeff_exponentGauge_intCast hh hm]
+      refine h0 _ ?_
+      have : ((n + m : ℤ) : ℝ) < c - r := Int.lt_ceil.1 (by
+        have : n < 0 := by exact_mod_cast hn
+        omega)
+      linarith
+  have hexp : (fun τ : ℍ ↦ Complex.exp (2 * π * I * ((m + r : ℝ) : ℂ) * τ / h)) =O[atImInfty]
+      fun τ ↦ Real.exp (-(2 * π * c * τ.im / h)) := by
+    refine .of_norm_le fun τ ↦ ?_
+    rw [Complex.norm_exp, Real.exp_le_exp]
+    have hre : (2 * π * I * ((m + r : ℝ) : ℂ) * τ / h).re = -(2 * π * (m + r) * τ.im / h) := by
+      rw [Complex.div_ofReal_re]
+      simp
+      ring
+    rw [hre, neg_le_neg_iff]
+    have := τ.im_pos
+    gcongr
+  simpa only [exp_mul_exponentGauge, mul_one] using hexp.mul (hlim.isBigO_one ℝ)
+
+/-- **Decay from positive exponents.** Let the gauge of `f` at the real exponent `r` be periodic of
+period `h` and meromorphic at the cusp. If the coefficients of the gauge at the indices `n` with
+`n + r ≤ 0` all vanish, then `f` tends to zero at `i∞`. -/
+theorem tendsto_zero_of_laurentQExpansion_exponentGauge_coeff_eq_zero (hh : 0 < h) {r : ℝ}
+    (hp : Periodic (exponentGauge h r f ∘ ofComplex) h)
+    (hm : MeromorphicAt (cuspFunction h (exponentGauge h r f)) 0)
+    (h0 : ∀ n : ℤ, n + r ≤ 0 → (laurentQExpansion h (exponentGauge h r f)).coeff n = 0) :
+    Tendsto f atImInfty (𝓝 0) := by
+  -- The least positive exponent is `⌊-r⌋ + 1 + r`.
+  have hc : 0 < ⌊-r⌋ + 1 + r := by linarith [Int.lt_floor_add_one (-r)]
+  refine IsZeroAtImInfty.of_exp_decay ⟨2 * π * (⌊-r⌋ + 1 + r) / h, by positivity,
+    (isBigO_exp_of_laurentQExpansion_exponentGauge_coeff_eq_zero hh hp hm (c := ⌊-r⌋ + 1 + r)
+      fun n hn ↦ h0 n ?_).congr_right fun τ ↦ by ring_nf⟩
+  have : n ≤ ⌊-r⌋ := by
+    have : (n : ℝ) < ((⌊-r⌋ + 1 : ℤ) : ℝ) := by push_cast; linarith
+    exact Int.lt_add_one_iff.1 (by exact_mod_cast this)
+  linarith [Int.le_floor.1 this]
 
 /-! ### Linear combinations whose exponents differ by integers -/
 

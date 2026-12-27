@@ -41,7 +41,7 @@ nonreduced or non-noetherian.
 
 ## References
 
-* [The Stacks Project, Section 15.92](https://stacks.math.columbia.edu/tag/0BNI).
+* [The Stacks Project, Section 15.93](https://stacks.math.columbia.edu/tag/0BNI).
 * A. Beauville, Y. Laszlo, *Un lemme de descente*, C. R. Acad. Sci. Paris Sér. I Math. 320
   (1995), 335–340.
 -/

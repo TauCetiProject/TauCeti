@@ -11,7 +11,6 @@ public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperUnitriangular
 
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Bruhat
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperUnitriangular.Transvection
-import TauCeti.Order.WellFounded.Injective
 
 /-!
 # Lifts of monomial matrices and the Bruhat decomposition
@@ -161,14 +160,19 @@ theorem entry_eq_and_perm_eq [Nontrivial R] {y y' : MonomialLift ι R} {u u' v v
       (y'.perm i) * y'.entry (y'.perm i) = 1 := by
     rw [← coe_toGL_inv_mul_mul_toGL_apply, he]
     exact (UpperUnitriangularGroup.mem_iff.1 (mul_mem hu' (inv_mem hv'))).apply_diag i
-  have hle (i : ι) : y.perm i ≤ y'.perm i := by
-    by_contra hlt
-    have h0 := (UpperUnitriangularGroup.mem_iff.1 hw).isUpperTriangular (not_le.1 hlt)
-    simpa [h0] using hdiag i
-  have hperm : y.perm = y'.perm := by
-    have hid := (y.perm.injective.comp y'.perm.symm.injective).eq_id_of_le_id fun j ↦ by
-      simpa using hle (y'.perm.symm j)
-    exact Equiv.ext fun i ↦ by simpa using congrFun hid (y'.perm i)
+  -- The diagonal factor of a monomial matrix is absorbed by the upper-triangular group `B`, so both
+  -- permutations index the double coset `B P B` of the same matrix.
+  have hmem {z : MonomialLift ι R} {a a' : GL ι R} (ha : a ∈ upperUnitriangularGroup ι R)
+      (ha' : a' ∈ upperUnitriangularGroup ι R) :
+      a * z.toGL * a' ∈ DoubleCoset.doubleCoset (permutationGL (k := R) z.perm)
+        (upperTriangularGroup ι R) (upperTriangularGroup ι R) :=
+    DoubleCoset.mem_doubleCoset.2 ⟨a * GeneralLinearGroup.diagonal z.entry,
+      mul_mem (UpperTriangularGroup.upperUnitriangularGroup_le_upperTriangularGroup ha)
+        (diagGL_mem_upperTriangularGroup _), a',
+      UpperTriangularGroup.upperUnitriangularGroup_le_upperTriangularGroup ha', by
+        rw [toGL, ← mul_assoc]⟩
+  have hperm : y.perm = y'.perm :=
+    eq_of_mem_doubleCoset_permutationGL (hmem hu hu') (h ▸ hmem hv hv')
   refine ⟨funext fun j ↦ ?_, hperm⟩
   have h1 := hdiag (y.perm.symm j)
   rw [← hperm, Equiv.apply_symm_apply,

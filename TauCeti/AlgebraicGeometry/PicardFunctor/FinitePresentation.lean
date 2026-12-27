@@ -155,17 +155,9 @@ theorem relativePicardToFppfSheaf_app_surjective_of_surjective_appTop {T : Over 
     exact ⟨z, CategoryTheory.comp_apply _ _ _⟩
   -- The diagonal is a section of `X ×_S X ⟶ X`, so the line bundle classes of the base change of
   -- `f` to `X` already form a sheaf.
-  have := isIso_relativePicardToFppfSheaf_of_hasTrivialRigidifiedAutomorphisms (pullback.fst f f)
+  exact (relativePicardToFppfSheaf_app_map_obj_bijective_of_hasTrivialRigidifiedAutomorphisms f f
     (pullback.diagonal f) (pullback.diagonal_fst f)
-    (hasTrivialRigidifiedAutomorphisms_of_surjective_appTop _ _ _ hΓ')
-  intro σ
-  let e := (sheafToPresheaf _ _).mapIso (relativePicardFppfSheafBaseChangeIso f f)
-  obtain ⟨τ, rfl⟩ :=
-    (ConcreteCategory.bijective_of_isIso (e.hom.app (op (Over.mk g)))).surjective σ
-  obtain ⟨a, rfl⟩ := (ConcreteCategory.bijective_of_isIso
-    ((relativePicardToFppfSheaf (pullback.fst f f)).app (op (Over.mk g)))).surjective τ
-  obtain ⟨a, rfl⟩ := relativePicardAddPresheafMk_surjective _ _ a
-  exact ⟨_, (relativePicardFppfSheafBaseChangeIso_hom_app_toFppfSheaf_mk f f a).symm⟩
+    (hasTrivialRigidifiedAutomorphisms_of_surjective_appTop _ _ _ hΓ') (Over.mk g)).2
 
 variable [Flat f] [LocallyOfFinitePresentation f] [Surjective f]
 
