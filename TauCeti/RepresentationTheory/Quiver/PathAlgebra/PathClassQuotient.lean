@@ -45,20 +45,15 @@ theorem mk_ofPath_mem_pathClassIdeal {p : Quiver.TotalPath Q} (hp : p ∈ S) :
 /-- The path-class ideal is the least two-sided ideal containing the chosen classes. -/
 theorem pathClassIdeal_le_iff {K : Ideal (pathAlgebra k Q ⧸ I)} [K.IsTwoSided] :
     pathClassIdeal I S ≤ K ↔ ∀ p ∈ S, Ideal.Quotient.mk I (ofPath p) ∈ K := by
-  refine ⟨fun h _ hp ↦ h (mk_ofPath_mem_pathClassIdeal I S hp), fun h ↦ ?_⟩
-  apply le_trans (TwoSidedIdeal.asIdeal.monotone (TwoSidedIdeal.span_le.mpr ?_))
-    (Ideal.asIdeal_toTwoSided K).le
-  rintro _ ⟨_, ⟨p, hp, rfl⟩, rfl⟩
-  exact Ideal.mem_toTwoSided.mpr (h p hp)
+  rewrite [pathClassIdeal, TwoSidedIdeal.asIdeal_span_le_iff, Set.image_subset_iff,
+    Set.image_subset_iff]
+  simp only [Set.subset_def, Set.mem_preimage, SetLike.mem_coe]
 
 /-- Adding the paths as relations gives the preimage of their ideal in the quotient. -/
 theorem comap_pathClassIdeal :
     (pathClassIdeal I S).comap (Ideal.Quotient.mk I) =
       I ⊔ (TwoSidedIdeal.span (ofPath '' S)).asIdeal := by
-  rw [pathClassIdeal, ← TwoSidedIdeal.map_span,
-    TwoSidedIdeal.asIdeal_map_of_surjective (f := Ideal.Quotient.mk I)
-      Ideal.Quotient.mk_surjective]
-  exact Ideal.comap_map_quotientMk I _
+  rw [pathClassIdeal, Ideal.comap_mk_asIdeal_span_image]
 
 end
 
