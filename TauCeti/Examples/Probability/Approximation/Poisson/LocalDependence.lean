@@ -40,34 +40,16 @@ each index be the index alone. The law of the pair is
 public section
 
 open MeasureTheory ProbabilityTheory TauCeti.Probability
-open TauCeti.RestrictedBoltzmannMachine (parityLaw parityLaw_real_singleton)
+open TauCeti.RestrictedBoltzmannMachine
+  (parityLaw parityLaw_real_apply parityLaw_real_setOf_eq_true ae_eq_parityLaw)
 
 namespace TauCeti.Examples.EqualIndicators
 
-/-- The probability of an event under the law of two equal fair indicators. -/
-theorem parityLaw_real_apply (s : Set (Fin 2 → Bool)) :
-    parityLaw.real s =
-      (s.indicator 1 (fun _ ↦ true) + s.indicator 1 (fun _ ↦ false)) / 2 := by
-  classical
-  rw [← s.coe_toFinset, ← sum_measureReal_singleton, ← Finset.sum_ite_mem_eq,
-    ← (finTwoArrowEquiv Bool).symm.sum_comp]
-  simp [Fintype.sum_prod_type, Matrix.cons_fin_one, Matrix.vecCons_const, Set.indicator_apply,
-    add_div, ite_div]
-
-/-- Each indicator is `true` with probability `1/2`. -/
-theorem parityLaw_real_setOf_eq_true (i : Fin 2) :
-    parityLaw.real {x | x i = true} = 1 / 2 := by
-  simp [parityLaw_real_apply]
-
 /-- The mean number of occurrences is `1`. -/
+@[simp]
 theorem intensity_parityLaw : intensity parityLaw = 1 := by
   ext
-  simp [coe_intensity, parityLaw_real_setOf_eq_true]
-
-/-- Almost surely, the two indicators are equal. -/
-theorem ae_eq_parityLaw (i j : Fin 2) : ∀ᵐ x ∂parityLaw, x i = x j := by
-  rw [ae_iff, ← measureReal_eq_zero_iff, parityLaw_real_apply]
-  simp
+  simp [coe_intensity]
 
 /-- With the neighbourhood `{i}` of each index `i`, the term `b₃` of `parityLaw` is `1`: each
 indicator is a function of the other. -/
@@ -96,8 +78,9 @@ theorem sum_integral_abs_condExp_sub_parityLaw :
       filter_upwards [hcond] with x hx
       rw [hx, parityLaw_real_setOf_eq_true]
       cases x j <;> norm_num [abs_of_pos, abs_of_neg]
-    simp [integral_congr_ae habs]
-  simp [h]
+    rw [integral_congr_ae habs]
+    simp
+  rw [Fin.sum_univ_two, h, h, add_halves]
 
 /-- **The term `b₃` cannot be dropped.** With the neighbourhood `{i}` of each index `i`, the law of
 the number of occurrences of `parityLaw` is farther from the Poisson law than
@@ -113,7 +96,7 @@ theorem lt_tvDist_parityLaw :
     rw [map_measureReal_apply (measurable_of_finite _) .of_discrete, parityLaw_real_apply]
     simp [occurrences_def]
   have hpoi : (poissonMeasure 1).real {0, 2} = 3 / 2 * Real.exp (-1) := by
-    rw [show ({0, 2} : Set ℕ) = {0} ∪ {2} from rfl, measureReal_union (by simp) .of_discrete]
+    rw [Set.insert_eq, measureReal_union (by simp) .of_discrete]
     simp only [poissonMeasure_real_singleton]
     norm_num
     ring

@@ -314,22 +314,22 @@ theorem measureReal_mul_integral_sub_eq_of_isCoupling {ξ : Measure (ι → Bool
   simp only [integral_const, probReal_univ, smul_eq_mul, mul_one]
   ring
 
-/-- A one-sided bound on the mean of the Poisson Stein operator for each event at positive
-intensity gives a total variation bound for the count, also valid at zero intensity. -/
+/-- A one-sided bound `c` on the mean of the Poisson Stein operator, for the Stein solutions of all
+events, gives the total variation bound `2 c` for the count. At intensity `0` the Stein solutions
+vanish, so the hypothesis reads `0 ≤ c`, and the count and the Poisson law are both `0` almost
+surely. -/
 theorem tvDist_le_of_integral_stein_le (ξ : Measure (ι → Bool)) [IsProbabilityMeasure ξ]
-    {b : ℝ} (hstein : 0 < intensity ξ → ∀ A : Set ℕ,
+    {c : ℝ} (hstein : ∀ A : Set ℕ,
       ∫ x, ((intensity ξ : ℝ) * poissonSteinSolution (intensity ξ) A (occurrences x + 1) -
-        occurrences x * poissonSteinSolution (intensity ξ) A (occurrences x)) ∂ξ ≤
-          (1 - Real.exp (-(intensity ξ : ℝ))) / intensity ξ * b) :
-    tvDist (ξ.map occurrences) (poissonMeasure (intensity ξ)) ≤
-      2 * ((1 - Real.exp (-(intensity ξ : ℝ))) / intensity ξ) * b := by
+        occurrences x * poissonSteinSolution (intensity ξ) A (occurrences x)) ∂ξ ≤ c) :
+    tvDist (ξ.map occurrences) (poissonMeasure (intensity ξ)) ≤ 2 * c := by
   rcases eq_zero_or_pos (intensity ξ) with h0 | hr
-  · simp [map_occurrences_eq_dirac_zero h0, h0, poissonMeasure_zero]
-  rw [mul_assoc]
+  · have hc : 0 ≤ c := by simpa [h0] using hstein ∅
+    simpa [map_occurrences_eq_dirac_zero h0, h0, poissonMeasure_zero] using hc
   refine tvDist_poissonMeasure_le_of_integral_stein_le _ hr fun A ↦ ?_
   rw [integral_map (measurable_of_finite _).aemeasurable
     (measurable_of_countable _).aestronglyMeasurable]
-  exact hstein hr A
+  exact hstein A
 
 /-- **The Chen-Stein reduction** for a count of indicators. Let `λ` be the intensity of `ξ` and
 `D = (1 - e^(-λ)) / λ`. If `|E[λ f(W + 1) - W f(W)]| ≤ D c` for every `f : ℕ → ℝ` that is
@@ -342,7 +342,8 @@ theorem tvDist_le_of_abs_integral_stein_le (ξ : Measure (ι → Bool)) [IsProba
           (1 - Real.exp (-(intensity ξ : ℝ))) / intensity ξ * c) :
     tvDist (ξ.map occurrences) (poissonMeasure (intensity ξ)) ≤
       2 * ((1 - Real.exp (-(intensity ξ : ℝ))) / intensity ξ) * c := by
-  refine tvDist_le_of_integral_stein_le ξ fun _ A ↦ ?_
+  rw [mul_assoc]
+  refine tvDist_le_of_integral_stein_le ξ fun A ↦ ?_
   exact (le_abs_self _).trans (h _ (abs_poissonSteinSolution_sub_le (intensity ξ) A))
 
 end TauCeti.Probability
