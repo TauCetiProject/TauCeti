@@ -230,12 +230,7 @@ theorem isBasic_mk_iff_exists_forall_eq_of_hasNewtonSlopes (hπ : Irreducible π
     IsBasic (.mk _ b : KottwitzSet E (GeneralLinear.coordinateHopfAlgebra E n)) ↔
       ∃ q, ∀ i, s i = q := by
   rw [← AlgEquiv.toAlgHom_toRingHom] at hs
-  have hs₁ : (Comodule.semilinearEndOfPoint (Fin n → E) (frobenius E : Breve E →ₐ[E] Breve E)
-      b).HasNewtonSlopes (algebraMap E (Breve E) π) s := by
-    refine hs.of_linearEquiv (TensorProduct.piScalarRight E (Breve E) (Breve E) (Fin n)).symm
-      fun x ↦ ?_
-    rw [LinearEquiv.symm_apply_eq, GeneralLinear.piScalarRight_semilinearEndOfPoint,
-      LinearEquiv.apply_symm_apply]
+  have hs₁ := (GeneralLinear.hasNewtonSlopes_semilinearEndOfPoint_iff n).2 hs
   rw [isBasic_mk_iff_exists_slopeSpace_standardComodule_eq_top hπ]
   exact exists_congr fun q ↦ hs₁.slopeSpace_eq_top_iff (frobenius_valuation_eq (E := E))
     hπ.algebraMap_breve_ne_zero hπ.valuation_algebraMap_breve_lt_one.ne
