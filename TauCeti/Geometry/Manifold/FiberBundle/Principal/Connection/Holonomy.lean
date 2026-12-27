@@ -535,8 +535,8 @@ namespace IsHorizontalSectionOn
 
 variable {σ : B → ManifoldTotalSpace G P} {U : Set B}
 
-/-- **Holonomy over a horizontal local section is trivial.** Only the segment of the path
-between the two times needs to stay in the open set. If the lift projects, a smooth change of
+/-- A connection form has trivial holonomy along paths whose segment between the two times
+stays in the open domain of a horizontal local section. If the lift projects, a smooth change of
 time confines the path to this interval without changing the transport. In the fallback case
 the lift is constant. -/
 theorem holonomy_eq_one (hs : IsHorizontalSectionOn A σ U) (hA : IsConnectionForm A)

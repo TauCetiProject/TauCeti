@@ -410,8 +410,8 @@ theorem exists_holonomyGroup_eq_smul [PreconnectedSpace B] (hA : IsConnectionFor
 end IsConnectionForm
 
 omit [CompleteSpace EG] in
-/-- **A global horizontal section has trivial holonomy**: if `A` has a horizontal section over the
-whole base, its holonomy group at every point is trivial. -/
+/-- If a connection form `A` has a horizontal section over the whole base, its holonomy group
+at every point is trivial. -/
 theorem IsHorizontalSectionOn.holonomyGroup_eq_bot
     {A : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 1} {σ : B → ManifoldTotalSpace G P}
     (hσ : IsHorizontalSectionOn A σ univ) (hA : IsConnectionForm A) (x₀ : ManifoldTotalSpace G P) :
@@ -422,8 +422,8 @@ theorem IsHorizontalSectionOn.holonomyGroup_eq_bot
   exact mem_singleton_iff.2 (hσ.holonomy_eq_one hA isOpen_univ (fun _ _ ↦ mem_univ _))
 
 omit [CompleteSpace EG] in
-/-- **Trivial restricted holonomy** when the leaf projection is a quotient covering.
-For a flat connection use
+/-- A connection form whose leaf projection is a quotient covering has trivial restricted
+holonomy. For flat connections with finite-dimensional boundaryless base and group models use
 `TauCeti.PrincipalBundle.WithHorizontalLeafTopology.isQuotientCoveringMap_proj`. -/
 theorem IsConnectionForm.restrictedHolonomyGroup_eq_bot_of_isQuotientCoveringMap
     {A : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 1} (hA : IsConnectionForm A)

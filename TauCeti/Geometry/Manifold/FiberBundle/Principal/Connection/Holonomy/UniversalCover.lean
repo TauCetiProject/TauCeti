@@ -208,9 +208,9 @@ theorem _root_.IsQuotientCoveringMap.mfderiv_universalCoverLift_mem
 variable [PrincipalBundle G P] (hA : IsConnectionForm A)
 
 include hA in
-/-- **The horizontal lift along a curve**: the image of a differentiable curve `C` in the universal
-cover under the horizontal lift is the horizontal lift of the curve `π ∘ C` in the base, where `π`
-is the covering projection. -/
+/-- Suppose the leaf projection of a connection form is a quotient covering. The horizontal
+lift of the universal covering map `π` sends a differentiable curve `C` to the horizontal lift
+of the projected curve `π ∘ C` through its value at time `s`. -/
 theorem _root_.IsQuotientCoveringMap.universalCoverLift_comp_eq_horizontalLift
     {C : ℝ → UniversalCover b₀}
     (hC : MDifferentiable 𝓘(ℝ, ℝ) IB C) (s : ℝ) :
@@ -222,9 +222,9 @@ theorem _root_.IsQuotientCoveringMap.universalCoverLift_comp_eq_horizontalLift
       hC fun _ ↦ hsd _) (fun t ↦ proj_universalCoverLift hp x₀ hx₀ _) s
 
 include hA in
-/-- **A projected path to a deck translate computes holonomy.** A differentiable curve in the
-universal cover from the constant path to its translate by `γ⁻¹` projects to a loop whose holonomy
-is the value of the holonomy representation at `γ`. -/
+/-- Suppose the leaf projection of a connection form is a quotient covering. A differentiable
+curve in the universal cover from the constant path to its translate by `γ⁻¹` projects to a loop
+whose holonomy is the value of the holonomy representation at `γ`. -/
 theorem _root_.IsQuotientCoveringMap.holonomy_proj_eq
     {γ : FundamentalGroup B b₀} {C : ℝ → UniversalCover b₀}
     (hC : MDifferentiable 𝓘(ℝ, ℝ) IB C) {s t : ℝ} (hs : C s = basepointLift b₀)
@@ -239,8 +239,9 @@ theorem _root_.IsQuotientCoveringMap.holonomy_proj_eq
 end Smooth
 
 omit [LocallyPathConnectedSpace B] [SemilocallySimplyConnectedSpace B] in
-/-- **The holonomies of `C²` loops form the range of the holonomy representation.** To realize a
-representation value, project a smooth curve from the constant path to its deck translate. -/
+/-- For a connection form whose leaf projection is a quotient covering, the holonomies of `C²`
+loops form the range of the holonomy representation. To realize a representation value, project
+a `C²` curve from the constant path to its deck translate. -/
 theorem holonomySet_eq_range_holonomy [PrincipalBundle G P] (hA : IsConnectionForm A)
     (hp : IsQuotientCoveringMap (proj : WithHorizontalLeafTopology A → B) Gᵐᵒᵖ) {b : B}
     (x₀ : ManifoldTotalSpace G P) (hx₀ : ManifoldTotalSpace.proj G P x₀ = b) :
@@ -265,8 +266,8 @@ theorem holonomySet_eq_range_holonomy [PrincipalBundle G P] (hA : IsConnectionFo
 
 end WithHorizontalLeafTopology
 
-/-- When the leaf projection is a quotient covering, the holonomies of `C²` loops and the image
-of the holonomy representation have the same centralizer. -/
+/-- For a connection form whose leaf projection is a quotient covering, the holonomies of `C²`
+loops and the image of the holonomy representation have the same centralizer. -/
 theorem IsConnectionForm.centralizer_holonomySet_eq_centralizer_range_holonomy
     [PrincipalBundle G P] (hA : IsConnectionForm A)
     (hp : IsQuotientCoveringMap

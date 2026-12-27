@@ -15,8 +15,8 @@ import TauCeti.Geometry.Lie.Functor
 # Horizontal lifts, holonomy, curvature and covariant derivatives along equivariant maps
 
 Let `P` be a smooth principal `G`-bundle and `Q` a smooth principal `H`-bundle over the same base
-`B`, let `φ : G →* H` be a homomorphism with differential `dφ : 𝔤 → 𝔥`, and let `f : P → Q` be a
-smooth map of fibres which is equivariant along `φ`. Let `A` and `A'` be connection forms on `P` and
+`B`, let `φ : G →* H` be a smooth homomorphism with differential `dφ : 𝔤 → 𝔥`, and let `f : P → Q`
+be a smooth fibrewise map equivariant along `φ`. Let `A` and `A'` be connection forms on `P` and
 `Q` with `f^* A' = dφ ∘ A`, for instance the pushforward `A'` of `A`
 (`TauCeti.PrincipalBundle.IsConnectionForm.mpullback_pushforwardForm`). Then `f` carries horizontal
 vectors to horizontal vectors. The following comparisons hold.
@@ -24,17 +24,20 @@ vectors to horizontal vectors. The following comparisons hold.
 * When the source group model is complete, `f` carries the horizontal lift of a `C²` path through
   `p` to the horizontal lift through `f(p)`. The holonomy of `A'` based at `f(p)` is then the image
   under `φ` of the holonomy of `A` based at `p`.
-* If both group models are complete and `f^* η = L ∘ b` for a linear map `L`, the horizontal period
-  of `η` along a `C²` path, based at `f(p)`, is the image under `L` of the horizontal period of `b`
-  based at `p`.
-* `f^* F_{A'} = dφ ∘ F_A`, so `A'` is flat as soon as `dφ` vanishes on the values of `F_A`. This
-  happens when the values of `F_A` are central and `φ` is trivial on the kernel of `Ad`
+* If both group models are complete and `f^* η = L ∘ b` for a continuous linear map `L`, the
+  horizontal period of `η` along a `C²` path, based at `f(p)`, is the image under `L` of the
+  horizontal period of `b` based at `p`.
+* When both group models are complete, `f^* F_{A'} = dφ ∘ F_A`. For finite-dimensional group
+  models with boundaryless base and target models, `A'` is flat as soon as `dφ` vanishes on the
+  values of `F_A`. This holds if these values are central and `φ` is trivial on the kernel of `Ad`
   (`MonoidHom.groupLieAlgebraMap_eq_zero_of_forall_lie_eq_zero`).
-* For `G`-equivariant linear maps `N : 𝔤 → 𝔥` and `r : 𝔥 → 𝔤`, the extension `b ↦ N_* b` and the
+* For finite-dimensional boundaryless group models and `G`-equivariant continuous linear maps
+  `N : 𝔤 → 𝔥` and `r : 𝔥 → 𝔤`, the extension `b ↦ N_* b` and the
   restriction `η ↦ r ∘ f^* η` of tensorial forms
   (`TauCeti.PrincipalBundle.extendAdTensorialForms`,
   `TauCeti.PrincipalBundle.restrictAdTensorialForms`) commute with the covariant derivatives
   `d_A` and `d_{A'}`, because `N [A(v), a] = [A'(df v), N a]` and `r [A'(df v), T] = [A(v), r T]`.
+  For the exterior derivatives of one-forms the base model is also assumed boundaryless.
 
 ## Main results
 
@@ -113,8 +116,8 @@ theorem mfderiv_fiberwiseMap_mem_horizontalDistribution
   rw [mem_horizontalDistribution.1 hv]
   exact map_zero _
 
-/-- **An equivariant map carries horizontal lifts to horizontal lifts.** Suppose the source
-group model is complete and `f^* A' = dφ ∘ A`. The image under `f` of the horizontal lift of
+/-- Suppose the source group model is complete and a smooth fibrewise map `f` satisfies
+`f^* A' = dφ ∘ A` for connection forms `A` and `A'`. The image under `f` of the horizontal lift of
 a `C²` path through `p` is the horizontal lift through `f(p)`. Outside the initial fibre both lifts
 are constant. -/
 theorem fiberwiseMap_horizontalLift (hA : IsConnectionForm A) (hA' : IsConnectionForm A')
@@ -129,9 +132,10 @@ theorem fiberwiseMap_horizontalLift (hA : IsConnectionForm A) (hA' : IsConnectio
   · rw [horizontalLift_of_proj_ne A γ s p hp, horizontalLift_of_proj_ne A' γ s _
       (fun h ↦ hp ((proj_fiberwiseMap f p).symm.trans h))]
 
-/-- **Holonomy along an equivariant map.** Suppose the source group model is complete, `f` is
-equivariant along `φ` and `f^* A' = dφ ∘ A`. The holonomy of `A'` along a `C²` path based at `f(p)`
-is the image under `φ` of the holonomy of `A` based at `p`. -/
+/-- **Holonomy along an equivariant map.** Suppose the source group model is complete and a
+smooth fibrewise map `f` equivariant along `φ` satisfies `f^* A' = dφ ∘ A` for connection forms
+`A` and `A'`. The holonomy of `A'` along a `C²` path based at `f(p)` is the image under `φ` of
+the holonomy of `A` based at `p`. -/
 theorem holonomy_fiberwiseMap (hA : IsConnectionForm A) (hA' : IsConnectionForm A')
     (hAA' : SmoothForm.mpullback _ hf A' =
       SmoothForm.mapCoeff (F := EG) (G := EH) (φ.groupLieAlgebraMap IG IH) A)
@@ -145,10 +149,10 @@ theorem holonomy_fiberwiseMap (hA : IsConnectionForm A) (hA' : IsConnectionForm 
       (fun b p a ↦ hfφ b p a.unop) (op (holonomy A γ s t p)) p
   · rw [holonomy_eq_one_of_ne hts, holonomy_eq_one_of_ne hts, map_one]
 
-/-- **Horizontal periods along an equivariant map.** Suppose both group models are complete.
-Let `f^* A' = dφ ∘ A`, and let `b` and `η` be one-forms on `P` and `Q` with `f^* η = L ∘ b` for a
-linear map `L : 𝔤 → 𝔥`. The horizontal period of `η` along a `C²` path based at `f(p)` is the
-image under `L` of the horizontal period of `b` based at `p`. -/
+/-- **Horizontal periods along a smooth fibrewise map.** Suppose both group models are complete
+and `f^* A' = dφ ∘ A` for connection forms `A` and `A'`. Let `b` and `η` be one-forms on `P` and `Q`
+with `f^* η = L ∘ b` for a continuous linear map `L : 𝔤 → 𝔥`. The horizontal period of `η` along a
+`C²` path based at `f(p)` is the image under `L` of the horizontal period of `b` based at `p`. -/
 theorem horizontalPeriod_fiberwiseMap [CompleteSpace EH]
     (hA : IsConnectionForm A) (hA' : IsConnectionForm A')
     (hAA' : SmoothForm.mpullback _ hf A' =

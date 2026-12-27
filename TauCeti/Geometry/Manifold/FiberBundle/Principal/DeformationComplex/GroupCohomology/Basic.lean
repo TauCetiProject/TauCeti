@@ -167,7 +167,8 @@ private theorem d₀₁_adHolonomyRep_apply
 
 namespace IsConnectionForm
 
-/-- A continuous leaf projection makes every covariant derivative closed. -/
+/-- For a connection form with continuous leaf projection, the covariant derivative of each
+adjoint section is covariantly closed. -/
 private theorem adCovariantDeriv_mem_ker_of_continuous_proj
     [FiniteDimensional ℝ EG] [IB.Boundaryless] [IG.Boundaryless]
     (hβ : ∀ a b : GroupLieAlgebra IG G, β a b = ⁅a, b⁆) (hA : IsConnectionForm A)

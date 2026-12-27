@@ -28,9 +28,9 @@ parallel: its inverse maps every slice `U × {g}` to a horizontal local section
 the total space covering the identity of the base pushes the horizontal local sections of `f^* A`
 forward to horizontal local sections of `A`
 (`TauCeti.PrincipalBundle.IsHorizontalSectionOn.comp_of_mpullback`).
-A function on the total space constant along a horizontal local section `s` has zero derivative
-on the horizontal vectors at the points of `s`, since such a vector is the image under `ds` of its
-projection to the base
+For a connection form, a differentiable function constant along a horizontal local section `s`
+on an open set has zero derivative on horizontal vectors at the points of `s`. Each such vector
+is the image under `ds` of its projection to the base
 (`TauCeti.PrincipalBundle.IsConnectionForm.mfderiv_apply_eq_zero_of_isHorizontalSectionOn`).
 
 ## Main definitions
@@ -40,18 +40,23 @@ projection to the base
 
 ## Main results
 
+For the following results, take the domains of the sections to be open and assume `A` is a
+connection form. The pullback result also holds for an arbitrary one-form.
+
 * `TauCeti.PrincipalBundle.IsHorizontalSectionOn.op_smul`: the right translates of a horizontal
   local section are horizontal local sections.
-* `TauCeti.PrincipalBundle.IsHorizontalSectionOn.comp_of_mpullback`: a map of the total space over
-  the identity sends horizontal local sections of the pulled back form to those of the form.
+* `TauCeti.PrincipalBundle.IsHorizontalSectionOn.comp_of_mpullback`: a smooth map of the total space
+  over the identity sends horizontal sections of the pulled back form to those of the form.
 * `TauCeti.PrincipalBundle.IsHorizontalSectionOn.trivializationOfSection_symm`: the trivialization
   determined by a horizontal local section maps every slice to a horizontal local section.
 * `TauCeti.PrincipalBundle.IsConnectionForm.mfderiv_apply_eq_zero_of_isHorizontalSectionOn`: a
-  function constant along a horizontal local section has zero derivative on horizontal vectors.
+  differentiable function constant along a horizontal section has zero derivative on horizontal
+  vectors there.
 * `TauCeti.PrincipalBundle.IsConnectionForm.eqOn_of_isHorizontalSectionOn`: two horizontal local
-  sections agreeing at a point of a preconnected open set in both of their domains agree on it.
+  sections of a connection form agreeing at a point of a preconnected open set in their common
+  domain agree throughout that set.
 * `TauCeti.PrincipalBundle.IsHorizontalSectionOn.eventuallyEq_of_apply_eq`: two horizontal local
-  sections on open sets which agree at a common point agree near it.
+  sections of a connection form agreeing at a common point agree near it.
 
 ## References
 
@@ -126,8 +131,8 @@ theorem comp_of_mpullback {f : ManifoldTotalSpace G P → ManifoldTotalSpace G P
 
 variable [∀ b, MulAction Gᵐᵒᵖ (P b)] [PrincipalBundle G P]
 
-/-- **The right translates of a horizontal local section are horizontal.** If `s` is a horizontal
-local section over an open set `U`, so is `b ↦ s b · g` for every `g`. -/
+/-- If `s` is a horizontal local section of a connection form over an open set `U`, so is
+its right translate `b ↦ s b · g` for every `g`. -/
 theorem op_smul (hs : IsHorizontalSectionOn A s U) (hA : IsConnectionForm A) (hU : IsOpen U)
     (g : G) : IsHorizontalSectionOn A (fun b ↦ op g • s b) U := by
   have hg : ContMDiff (IB.prod IG) (IB.prod IG) ∞ fun y : ManifoldTotalSpace G P ↦ op g • y :=
@@ -139,7 +144,7 @@ theorem op_smul (hs : IsHorizontalSectionOn A s U) (hA : IsConnectionForm A) (hU
     exact hA.mfderiv_op_smul_mem_horizontalDistribution g (hs.mfderiv_mem b hb v)
 
 /-- **The trivialization of a horizontal local section is parallel.** If a section `σ` of `P` is a
-horizontal local section over an open set `U`, the inverse of the trivialization
+horizontal section for a connection form over an open set `U`, the inverse of the trivialization
 `TauCeti.PrincipalBundle.trivializationOfSection` that it determines maps every slice `U × {g}` to
 a horizontal local section. -/
 theorem trivializationOfSection_symm [IsTopologicalGroup G] {σ : ∀ b, P b}
@@ -158,9 +163,9 @@ variable [∀ b, MulAction Gᵐᵒᵖ (P b)] [PrincipalBundle G P]
 namespace IsConnectionForm
 
 /-- **Functions constant along a horizontal section are horizontally constant.** If a
-differentiable function `F` on the total space is constant along a horizontal local section `s`
-near `b`, then its derivative at `s b` vanishes on every horizontal vector: such a vector is the
-image under `ds` of its projection to the base. -/
+differentiable function `F` on the total space is constant near `b` along a horizontal local
+section `s` of a connection form, its derivative at `s b` vanishes on every horizontal vector.
+Such a vector is the image under `ds` of its projection to the base. -/
 theorem mfderiv_apply_eq_zero_of_isHorizontalSectionOn (hA : IsConnectionForm A)
     {s : B → ManifoldTotalSpace G P} {V : Set B} (hs : IsHorizontalSectionOn A s V) (hV : IsOpen V)
     {b : B} (hb : b ∈ V)
@@ -206,8 +211,9 @@ theorem eqOn_of_isHorizontalSectionOn (hA : IsConnectionForm A)
 
 end IsConnectionForm
 
-/-- **Horizontal local sections agree near a common value.** Two horizontal local sections over
-open sets which agree at a point `b` agree on a neighbourhood of `b`. -/
+/-- **Horizontal local sections agree near a common value.** Suppose `A` is a connection form.
+If two horizontal local sections of `A` over open sets agree at a common point `b`, they agree on a
+neighbourhood of `b`. -/
 theorem IsHorizontalSectionOn.eventuallyEq_of_apply_eq {U V : Set B}
     {s t : B → ManifoldTotalSpace G P}
     (hs : IsHorizontalSectionOn A s U) (hA : IsConnectionForm A) (hU : IsOpen U) (hV : IsOpen V)
