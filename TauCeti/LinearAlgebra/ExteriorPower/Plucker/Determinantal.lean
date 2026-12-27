@@ -248,8 +248,8 @@ theorem sum_powersetCard_det_mul_prod_eq [DecidableEq F] {K : Type*} [Field K] [
     rw [transpose_submatrix, ← submatrix_mul _ _ _ _ _ Function.bijective_id]
   have hQ : (A.submatrix r id)ᵀ * (A.submatrix r id * (A.submatrix r id)ᵀ)⁻¹ * A.submatrix r id =
       Aᵀ * (A * Aᵀ)⁻¹ * A := by
-    rw [hAA, inv_submatrix_equiv, transpose_submatrix, submatrix_mul_equiv, submatrix_mul_equiv,
-      submatrix_id_id]
+    rw [hAA, inv_submatrix_equiv, transpose_submatrix]
+    exact submatrix_mul_reindex_mul_submatrix Aᵀ (A * Aᵀ)⁻¹ A r.symm r.symm
   have h := sum_plucker_sq_mul_prod_eq (A.submatrix r id) S x
   rw [hQ, hAA, det_submatrix_equiv_self] at h
   -- `convert` reconciles the given decidable equality with that of the linear order.

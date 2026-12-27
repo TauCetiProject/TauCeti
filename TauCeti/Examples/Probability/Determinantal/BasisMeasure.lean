@@ -55,21 +55,13 @@ def oneRow : Matrix (Fin 1) (Fin 2) ℝ := !![1, 1]
 /-- The entries of `oneRow`. -/
 theorem oneRow_def : oneRow = !![1, 1] := (rfl)
 
-private theorem transpose_oneRow : oneRowᵀ = !![1; 1] := by
-  ext i j
-  fin_cases i <;> fin_cases j <;> rfl
-
 /-- The projection onto the line spanned by `(1, 1)` has all its entries equal to `1/2`. -/
 theorem oneRow_projection :
     oneRowᵀ * (oneRow * oneRowᵀ)⁻¹ * oneRow = !![1 / 2, 1 / 2; 1 / 2, 1 / 2] := by
-  have hinv : (oneRow * oneRowᵀ)⁻¹ = !![1 / 2] := inv_eq_right_inv <| by
-    rw [transpose_oneRow, oneRow]
-    ext i j
-    fin_cases i, j
-    norm_num [Matrix.mul_apply, Fin.sum_univ_two]
-  rw [hinv, transpose_oneRow, oneRow]
+  rw [inv_subsingleton]
   ext i j
-  fin_cases i <;> fin_cases j <;> norm_num [Matrix.mul_apply]
+  fin_cases i <;> fin_cases j <;>
+    norm_num [oneRow, Matrix.mul_apply, transpose_apply, Ring.inverse_eq_inv]
 
 /-- Each of the two columns of `(1, 1)` is the random basis with probability `1/2`. -/
 theorem basisMeasure_oneRow_mem (e : Fin 2) : oneRow.basisMeasure.real {B | e ∈ B} = 1 / 2 := by
@@ -91,17 +83,12 @@ def threeRows : Matrix (Fin 3) (Fin 4) ℝ := !![1, 0, 0, 1; 0, 1, 0, 1; 0, 0, 1
 /-- The entries of `threeRows`. -/
 theorem threeRows_def : threeRows = !![1, 0, 0, 1; 0, 1, 0, 1; 0, 0, 1, 1] := (rfl)
 
-private theorem transpose_threeRows :
-    threeRowsᵀ = !![1, 0, 0; 0, 1, 0; 0, 0, 1; 1, 1, 1] := by
-  ext i j
-  fin_cases i <;> fin_cases j <;> rfl
-
 /-- The Gram matrix of the rows of `threeRows`. -/
 private theorem threeRows_mul_transpose :
     threeRows * threeRowsᵀ = !![2, 1, 1; 1, 2, 1; 1, 1, 2] := by
-  rw [transpose_threeRows, threeRows]
   ext i j
-  fin_cases i <;> fin_cases j <;> norm_num [Matrix.mul_apply, Fin.sum_univ_four]
+  fin_cases i <;> fin_cases j <;>
+    norm_num [threeRows, Matrix.mul_apply, transpose_apply, Fin.sum_univ_four]
 
 /-- The total weight of the bases of `threeRows` is `4`. -/
 theorem det_threeRows_mul_transpose : (threeRows * threeRowsᵀ).det = 4 := by
@@ -124,9 +111,10 @@ theorem threeRows_projection :
       rw [threeRows_mul_transpose]
       ext i j
       fin_cases i <;> fin_cases j <;> norm_num [Matrix.mul_apply, Fin.sum_univ_three]
-  rw [hinv, transpose_threeRows, threeRows]
+  rw [hinv]
   ext i j
-  fin_cases i <;> fin_cases j <;> norm_num [Matrix.mul_apply, Fin.sum_univ_three]
+  fin_cases i <;> fin_cases j <;>
+    norm_num [threeRows, Matrix.mul_apply, transpose_apply, Fin.sum_univ_three]
 
 /-- The basis `{0, 1, 2}` of `threeRows` has probability `1/4`. -/
 theorem basisMeasure_threeRows_zero_one_two :

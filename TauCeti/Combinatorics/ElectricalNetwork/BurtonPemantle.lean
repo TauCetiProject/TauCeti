@@ -9,6 +9,7 @@ public import TauCeti.Combinatorics.ElectricalNetwork.GroundedIncMatrix
 public import TauCeti.Combinatorics.ElectricalNetwork.UniformSpanningTree
 public import TauCeti.Probability.Determinantal.BasisMeasure
 import TauCeti.Data.Set.PowersetCard
+import TauCeti.LinearAlgebra.Matrix.Minor
 
 /-!
 # The transfer-current theorem
@@ -118,17 +119,13 @@ private theorem integral_ust_prod_add_eq_det_dart (hN : N.graph.Connected)
   have h := integral_basisMeasure_prod_add_eq_det hA (univ.map ⟨f, hf⟩) (Function.extend f t 0)
   rw [N.det_submatrix_transpose_groundedIncMatrix_mul_inv_mul_add_diagonal O z] at h
   simp only [prod_map, Function.Embedding.coeFn_mk, hx] at h
-  let g : ι ≃ univ.map ⟨f, hf⟩ :=
-    Equiv.ofBijective (fun i => ⟨f i, by simp⟩)
-      ⟨fun i j hij => hf (congrArg Subtype.val hij), fun ⟨d, hd⟩ => by simpa using hd⟩
-  have hg (i : ι) : (g i).val = f i := rfl
   rw [N.ust_eq_map_basisMeasure O z, integral_map (measurable_of_finite _).aemeasurable
     (measurable_of_finite _).aestronglyMeasurable]
   simp only [O.edge_injective.mem_finset_image]
-  rw [h, ← det_submatrix_equiv_self g]
+  rw [h, ← principalMinor_def, ← principalMinor_submatrix, principalMinor_univ]
   congr 1
   ext i j
-  simp [hg, diagonal_apply, hf.eq_iff, hx]
+  simp [diagonal_apply, hf.eq_iff, hx]
 
 /-- The transfer-current theorem in generating form for edges of the graph, with arbitrary
 orientations: reversing `e i` changes the sign of the row and of the column `i`. -/

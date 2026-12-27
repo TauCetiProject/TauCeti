@@ -118,14 +118,22 @@ end Def
 
 variable [Fintype E]
 
+/-- **The total weight** of the determinantal measure is `det (A Aᵀ)`. This is the Cauchy–Binet
+formula, for the index set in the definition of `Matrix.basisMeasure`. -/
+private theorem sum_det_submatrix_mul_transpose_eq (A : Matrix m E ℝ) :
+    ∑ B ∈ (Set.toFinite {B : Finset E | #B = Fintype.card m}).toFinset,
+        (A.submatrix id (fun e : B ↦ (e : E)) * (A.submatrix id (fun e : B ↦ (e : E)))ᵀ).det =
+      (A * Aᵀ).det := by
+  rw [Set.Finite.toFinset_ofPred, univ_filter_card_eq, ← det_mul_transpose_eq_sum_powersetCard]
+
 /-- The determinantal measure is the sum over the sets `B` of as many columns as there are rows of
 the Dirac masses at `B`, weighted by `det (A_B A_Bᵀ) / det (A Aᵀ)`. -/
 theorem basisMeasure_eq_sum (A : Matrix m E ℝ) :
     A.basisMeasure = ∑ B ∈ powersetCard (Fintype.card m) univ,
       ENNReal.ofReal ((A.submatrix id (fun e : B ↦ (e : E)) *
         (A.submatrix id (fun e : B ↦ (e : E)))ᵀ).det / (A * Aᵀ).det) • Measure.dirac B := by
-  rw [basisMeasure_def, finiteBoltzmannMeasure_def, Set.Finite.toFinset_ofPred, univ_filter_card_eq,
-    ← det_mul_transpose_eq_sum_powersetCard]
+  rw [basisMeasure_def, finiteBoltzmannMeasure_def, sum_det_submatrix_mul_transpose_eq,
+    Set.Finite.toFinset_ofPred, univ_filter_card_eq]
 
 /-- **The expectation under the determinantal measure**: the integral of a function `f` of sets of
 columns is `∑_B (det (A_B A_Bᵀ) / det (A Aᵀ)) • f B`, the sum running over the sets `B` of as many
@@ -136,8 +144,8 @@ theorem integral_basisMeasure {F : Type*} [NormedAddCommGroup F] [NormedSpace �
       ((A.submatrix id (fun e : B ↦ (e : E)) *
         (A.submatrix id (fun e : B ↦ (e : E)))ᵀ).det / (A * Aᵀ).det) • f B := by
   rw [basisMeasure_def, integral_finiteBoltzmannMeasure _ fun B _ ↦
-    det_mul_transpose_nonneg _, Set.Finite.toFinset_ofPred, univ_filter_card_eq,
-    ← det_mul_transpose_eq_sum_powersetCard]
+    det_mul_transpose_nonneg _, sum_det_submatrix_mul_transpose_eq, Set.Finite.toFinset_ofPred,
+    univ_filter_card_eq]
 
 /-- A set `B` of as many columns as there are rows has probability `det (A_B A_Bᵀ) / det (A Aᵀ)`
 under the determinantal measure. -/
@@ -147,8 +155,7 @@ theorem basisMeasure_real_singleton (A : Matrix m E ℝ) {B : Finset E}
     A.basisMeasure.real {B} = (A.submatrix id (fun e : B ↦ (e : E)) *
       (A.submatrix id (fun e : B ↦ (e : E)))ᵀ).det / (A * Aᵀ).det := by
   rw [measureReal_def, basisMeasure_def, finiteBoltzmannMeasure_singleton _ _ (by exact hB),
-    Set.Finite.toFinset_ofPred, univ_filter_card_eq, ← det_mul_transpose_eq_sum_powersetCard,
-    ENNReal.toReal_ofReal]
+    sum_det_submatrix_mul_transpose_eq, ENNReal.toReal_ofReal]
   exact div_nonneg (det_mul_transpose_nonneg _) (det_mul_transpose_nonneg A)
 
 section Finite
@@ -189,7 +196,7 @@ theorem isProbabilityMeasure_basisMeasure {A : Matrix m E ℝ} (hA : LinearIndep
   rw [basisMeasure_def]
   refine isProbabilityMeasure_finiteBoltzmannMeasure _
     (fun B _ ↦ det_mul_transpose_nonneg _) ?_
-  rw [Set.Finite.toFinset_ofPred, univ_filter_card_eq, ← det_mul_transpose_eq_sum_powersetCard]
+  rw [sum_det_submatrix_mul_transpose_eq]
   exact det_mul_transpose_pos_iff.2 hA
 
 /-- The determinantal measure of `A` is the zero measure exactly when the rows of `A` are linearly

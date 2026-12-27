@@ -96,7 +96,7 @@ theorem mul_transpose_self_mul_mul_transpose_self_eq_of_mul_eq
 
 /-- The entries of the Gram matrix of the rows of `A` restricted to the columns in `B`, as sums
 over `B`. -/
-theorem submatrix_mul_transpose_apply {m n R : Type*} [NonUnitalNonAssocSemiring R]
+theorem submatrix_mul_transpose_apply {m n R : Type*} [Mul R] [AddCommMonoid R]
     (A : Matrix m n R) (B : Finset n) (i j : m) :
     (A.submatrix id (fun e : B ↦ (e : n)) * (A.submatrix id (fun e : B ↦ (e : n)))ᵀ) i j =
       ∑ e ∈ B, A i e * A j e := by

@@ -604,9 +604,9 @@ theorem PosSemidef.conjTranspose_sub_mul_mul_sub_le {G : Matrix m m R} (hG : G.P
 
 end Parallelogram
 
-/-- The matrix `Aᴴ (A Aᴴ)⁻¹ A`, the orthogonal projection onto the row space of `A` when `A Aᴴ` is
-invertible, is positive semidefinite. No hypothesis on `A` is needed: when `A Aᴴ` is singular its
-inverse is `0`. -/
+/-- The matrix `Aᴴ (A Aᴴ)⁻¹ A`, the orthogonal projection onto the column space of `Aᴴ` when `A Aᴴ`
+is invertible, is positive semidefinite. No hypothesis on `A` is needed: when `A Aᴴ` is singular
+its inverse is `0`. -/
 theorem posSemidef_conjTranspose_mul_inv_mul {R m n : Type*} [CommRing R] [PartialOrder R]
     [StarRing R] [StarOrderedRing R] [Fintype m] [DecidableEq m] [Fintype n] (A : Matrix m n R) :
     (Aᴴ * (A * Aᴴ)⁻¹ * A).PosSemidef :=
