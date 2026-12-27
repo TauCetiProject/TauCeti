@@ -42,7 +42,9 @@ counting the embeddings inducing `v`. It is `TauCeti.sectionDegreeOfNorms` for t
   `TauCeti.HermitianBundle.sectionDegree_eq_sectionDegree`: on a line, any two nonzero sections
   compute the same degree (the product formula).
 * `TauCeti.HermitianMetric.sectionDegree_map_eq_add_log_cardQuot_range`: the lattice index term
-  `deg(L') = deg(L) + log #(L' / L)`.
+  `deg(L') = deg(L) + log #(L' / L)`, for a norm-preserving map from a flat module;
+  `TauCeti.HermitianMetric.sectionDegree_map_eq_add_log_cardQuot_range_of_injective` is the version
+  for an injective map from any module that preserves the norms of the section.
 * `TauCeti.HermitianMetric.sectionDegree_le_sectionDegree_map_add`: the comparison of the section
   degrees of `s` and `f s` for an injective map `f` with a bound of the norms.
 * `TauCeti.HermitianBundle.sectionDegree_trivial`: every nonzero section of `Ō_K` has degree `0`.
@@ -167,17 +169,33 @@ theorem sectionDegree_eq_sectionDegree [Module.Finite (𝓞 K) E] [Module.Flat (
   exact sectionDegreeOfNorms_eq_of_finrank_eq_one hE (h.norm_one_tmul_smul)
     (fun σ _ hx ↦ (h.norm_pos (Codomain.one_tmul_ne_zero σ hx)).ne') hs ht
 
-/-- **Lattice index term.** Let `f : E → F` be an injective `𝓞 K`-linear map preserving the norms,
-so that `E` is a sublattice of `F` with the same metrics. For a section `s` of `E` generating a
-sublattice of finite index, and `F / f E` finite, the degree of `F` computed with `f s` is the
-degree of `E` computed with `s` plus `log #(F / f E)`. -/
-theorem sectionDegree_map_eq_add_log_cardQuot_range {g : HermitianMetric K F}
-    (f : E →ₗ[𝓞 K] F) (hf : Function.Injective f)
-    (hnorm : ∀ σ x, g.norm σ (1 ⊗ₜ f x) = h.norm σ (1 ⊗ₜ x)) (s : E)
+/-- **Lattice index term**, for an injective map. Let `f : E → F` be an injective `𝓞 K`-linear map
+preserving the norms of a section `s` of `E`. If `s` generates a sublattice of finite index and
+`F / f E` is finite, the degree of `F` computed with `f s` is the degree of `E` computed with `s`
+plus `log #(F / f E)`. If `E` is flat and `f` preserves all norms, the injectivity is automatic, see
+`TauCeti.HermitianMetric.sectionDegree_map_eq_add_log_cardQuot_range`. -/
+theorem sectionDegree_map_eq_add_log_cardQuot_range_of_injective {g : HermitianMetric K F}
+    (f : E →ₗ[𝓞 K] F) (hf : Function.Injective f) (s : E)
+    (hnorm : ∀ σ, g.norm σ (1 ⊗ₜ f s) = h.norm σ (1 ⊗ₜ s))
     [Finite (E ⧸ Submodule.span (𝓞 K) {s})] [Finite (F ⧸ LinearMap.range f)] :
     g.sectionDegree (f s) = h.sectionDegree s + Real.log (LinearMap.range f).cardQuot := by
   unfold sectionDegree
-  exact sectionDegreeOfNorms_map_eq_add_log_cardQuot_range f hf hnorm s
+  exact sectionDegreeOfNorms_map_eq_add_log_cardQuot_range f hf s hnorm
+
+/-- **Lattice index term.** Let `E` be flat and `f : E → F` an `𝓞 K`-linear map preserving the
+norms. Then `f` is injective, so that `E` is a sublattice of `F` with the same metrics. For a
+section `s` of `E` generating a sublattice of finite index, and `F / f E` finite, the degree of `F`
+computed with `f s` is the degree of `E` computed with `s` plus `log #(F / f E)`. -/
+theorem sectionDegree_map_eq_add_log_cardQuot_range [Module.Flat (𝓞 K) E]
+    {g : HermitianMetric K F} (f : E →ₗ[𝓞 K] F)
+    (hnorm : ∀ σ x, g.norm σ (1 ⊗ₜ f x) = h.norm σ (1 ⊗ₜ x)) (s : E)
+    [Finite (E ⧸ Submodule.span (𝓞 K) {s})] [Finite (F ⧸ LinearMap.range f)] :
+    g.sectionDegree (f s) = h.sectionDegree s + Real.log (LinearMap.range f).cardQuot := by
+  refine h.sectionDegree_map_eq_add_log_cardQuot_range_of_injective f ?_ s (hnorm · s)
+  obtain ⟨σ⟩ : Nonempty (K →+* ℂ) := inferInstance
+  refine (injective_iff_map_eq_zero f).2 fun x hx ↦ by_contra fun h0 ↦ ?_
+  exact (h.norm_pos (Codomain.one_tmul_ne_zero σ h0)).ne'
+    (by rw [← hnorm σ, hx, TensorProduct.tmul_zero, norm_zero])
 
 /-- Let `f : E → F` be an injective `𝓞 K`-linear map with `F / f E` finite and `E` flat, and let
 `s ≠ 0` be a section of `E` with `‖f s‖_σ ≤ C σ * ‖s‖_σ` at every `σ`. Then the section degree of
