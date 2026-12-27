@@ -42,6 +42,10 @@ from the same bound for these finite subsets. Continuity from below also holds a
 generated filter: the measure of the complement of the intersection of its members is the supremum
 of the measures of their complements.
 
+By continuity from above, if countably many sets cover a set `A` of finite measure up to a set of
+measure less than `ε`, then so do finitely many of them. The sets only need to be null measurable
+for the restriction of the measure to `A`, and `A` need not be measurable.
+
 In a densely ordered target, a uniform bound on the distribution function over a set of levels
 also holds at its greatest lower bound, by `exists_lt_lt_measure_setOf_lt`.
 
@@ -56,6 +60,8 @@ also holds at its greatest lower bound, by `exists_lt_lt_measure_setOf_lt`.
 * `MeasureTheory.Measure.tendsto_measure_inter_setOf_lt_nhdsGT`: if `t < f` on a set `s` of
   finite measure, the measure of `s ∩ {y | f y < r}` tends to `0` as `r` decreases to `t`, when
   these sets are null measurable.
+* `MeasureTheory.exists_finset_measure_sdiff_biUnion_lt`: if countably many sets cover a set of
+  finite measure up to measure less than `ε`, then so do finitely many of them.
 * `TauCeti.tendsto_measure_symmDiff_iUnion_of_monotone`: the sets of an increasing family whose
   union has finite measure converge in measure to the union.
 * `TauCeti.exists_lt_measure_inter_setOf_forall_ge`: if almost every point is eventually in `G n`,
@@ -181,6 +187,37 @@ theorem tendsto_measureReal_ne_boolIndicator (s : ℕ → Set X)
 end BoolIndicator
 
 end MeasureTheory.Measure
+
+namespace MeasureTheory
+
+/-- If countably many sets `f i`, `i ∈ s`, cover a set `A` of finite measure up to a set of measure
+less than `ε`, then so do finitely many of them. The sets `f i` only need to be null measurable for
+the restriction of `μ` to `A`; neither disjointness of the family nor measurability of `A` is
+needed. -/
+theorem exists_finset_measure_sdiff_biUnion_lt {α ι : Type*} [MeasurableSpace α] {μ : Measure α}
+    {f : ι → Set α} {s : Set ι} {A : Set α} {ε : ℝ≥0∞} (hs : s.Countable)
+    (hf : ∀ i ∈ s, NullMeasurableSet (f i) (μ.restrict A)) (hA : μ A ≠ ∞)
+    (h : μ (A \ ⋃ i ∈ s, f i) < ε) :
+    ∃ F : Finset ι, ↑F ⊆ s ∧ μ (A \ ⋃ i ∈ F, f i) < ε := by
+  have := hs.to_subtype
+  have hrestrict {B : Set α} (hB : NullMeasurableSet B (μ.restrict A)) :
+      μ.restrict A Bᶜ = μ (A \ B) := by
+    rw [Measure.restrict_apply₀ hB.compl, inter_comm, Set.sdiff_eq]
+  have hmeas (F : Finset s) : NullMeasurableSet (⋃ i ∈ F, f i) (μ.restrict A) :=
+    F.nullMeasurableSet_biUnion fun i _ ↦ hf i i.property
+  have hunion : ⋃ F : Finset s, ⋃ i ∈ F, f i = ⋃ i ∈ s, f i := by
+    rw [← iUnion_eq_iUnion_finset, biUnion_eq_iUnion]
+  -- Continuity from above of `μ.restrict A` along the complements of the finite unions.
+  have hlim := tendsto_measure_iInter_atTop (μ := μ.restrict A)
+    (s := fun F : Finset s ↦ (⋃ i ∈ F, f i)ᶜ) (fun F ↦ (hmeas F).compl)
+    (fun F G hFG ↦ compl_subset_compl.2 (biUnion_subset_biUnion_left hFG))
+    ⟨∅, by rw [hrestrict (hmeas ∅)]; exact measure_ne_top_of_subset sdiff_subset hA⟩
+  rw [← compl_iUnion, hunion, hrestrict (B := ⋃ i ∈ s, f i) (.biUnion hs hf)] at hlim
+  obtain ⟨F, hF⟩ := (hlim.eventually_lt_const h).exists
+  rw [Function.comp_apply, hrestrict (hmeas F)] at hF
+  exact ⟨F.map (Function.Embedding.subtype (· ∈ s)), by simp, by simpa using hF⟩
+
+end MeasureTheory
 
 namespace TauCeti
 
