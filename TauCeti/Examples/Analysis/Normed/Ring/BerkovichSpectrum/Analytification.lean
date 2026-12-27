@@ -49,9 +49,9 @@ example : Subsingleton (AffineAnalytification ℚ ℚ) :=
 
 variable (p : ℕ) [Fact p.Prime]
 
-/-- The Gauss point of radius `r` of `(𝔸¹_ℤ / ℤ)^an` over the `p`-adic absolute value lies over
-it, gives the coordinate the value `r`, and has kernel zero; its image in `𝔸¹_ℤ`, the generic
-point, is not a closed point. -/
+/-- The Gauss point `ζ(0, r)` of centre `0` and radius `r` of `(𝔸¹_ℤ / ℤ)^an` over the `p`-adic
+absolute value lies over it, gives the coordinate the value `r`, and has kernel zero; its image in
+`𝔸¹_ℤ`, the generic point, is not a closed point. -/
 example {r : ℝ} (hr : 0 < r) :
     toSpectrum (gaussPoint _ (isNonarchimedean_padic p (padicParam p)) 0 r hr) =
         padic p (padicParam p) ∧

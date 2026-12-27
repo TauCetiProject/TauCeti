@@ -23,8 +23,10 @@ absolute value. A seminorm `p` with nonzero kernel is reduced to that case throu
 value `MulRingSeminorm.kerLift p` that `p` induces on `R ⧸ p.ker`: the Gauss norm of a polynomial
 for `p` is that of its reduction modulo `p.ker` for `p.kerLift`.
 
-For a nonarchimedean point of the Berkovich spectrum of `R`, this seminorm is the Gauss point of
-radius `r` of the analytic affine line over that point.
+For a nonarchimedean point of the Berkovich spectrum of `R`, this seminorm is the Gauss point
+`ζ(0, r)`, of centre `0` and radius `r`, of the analytic affine line over that point.
+`TauCeti.AffineAnalytification.gaussPoint` obtains the Gauss point `ζ(a, r)` of any other centre
+`a` by composing it with `Polynomial.taylorAlgHom a`.
 
 ## Main definitions and results
 
