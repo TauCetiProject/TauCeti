@@ -8,9 +8,9 @@ module
 public import TauCeti.LinearAlgebra.RootSystem.OrbitSum.FixedWeylGroup
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.BasedAut
 import TauCeti.LinearAlgebra.RootSystem.DualAction
-import TauCeti.LinearAlgebra.RootSystem.FundamentalDomain
 import TauCeti.LinearAlgebra.RootSystem.Indivisible
 import TauCeti.LinearAlgebra.RootSystem.Inversions.Flip
+import TauCeti.LinearAlgebra.RootSystem.Weyl.DotAction
 import TauCeti.LinearAlgebra.RootSystem.Weyl.MinimalCosetRep
 
 /-!
@@ -65,9 +65,12 @@ namespace RootPairing
 
 open MulAction TauCeti
 
-variable {ι R M N : Type*} [CommRing R] [LinearOrder R] [IsStrictOrderedRing R]
-  [AddCommGroup M] [Module R M] [AddCommGroup N] [Module R N] {P : RootPairing ι R M N}
-  [Finite ι] [P.IsCrystallographic]
+variable {ι R M N : Type*} [CommRing R] [AddCommGroup M] [Module R M] [AddCommGroup N] [Module R N]
+  {P : RootPairing ι R M N} [Finite ι] [P.IsCrystallographic]
+
+section Commute
+
+variable [LT R] [CharZero R] [IsDomain R]
 
 /-- **The element whose inversions are the positive roots pairing negatively with `x`** commutes
 with every based automorphism fixing the weight `x`. -/
@@ -75,15 +78,16 @@ theorem commute_of_inversions_eq_setOf_isPos_and_coroot'_neg {b : P.Base} {w : P
     (hw : inversions P b w = {i | b.IsPos i ∧ P.coroot' i x < 0}) {g : P.Aut} (hg : g ∈ b.basedAut)
     (hx : g • x = x) : Commute (w : P.Aut) g := by
   -- `g` permutes the positive roots pairing negatively with `x`, so `g w g⁻¹` is `w`.
-  have hconj : b.conjWeylGroup ⟨g, hg⟩ w = w :=
-    (existsUnique_inversions_eq_setOf_isPos_and_coroot'_neg P b x).unique (by
-      ext i
-      obtain ⟨i, rfl⟩ := g.indexEquiv.surjective i
-      have hcoroot : P.coroot' (g.indexEquiv i) x = P.coroot' i x := by
-        conv_lhs => rw [← hx, coroot'_smul, _root_.Equiv.symm_apply_apply]
-      rw [Base.inversions_conjWeylGroup, g.indexEquiv.injective.mem_set_image, hw,
-        Set.mem_ofPred_eq, Set.mem_ofPred_eq, hcoroot,
-        b.isPos_indexEquiv_iff (Base.mem_basedAut_iff_forall_mem_support.mp hg)]) hw
+  have := b.isReduced
+  have hconj : b.conjWeylGroup ⟨g, hg⟩ w = w := by
+    refine inversionsFinset_injective P b (Finset.coe_injective ?_)
+    ext i
+    obtain ⟨i, rfl⟩ := g.indexEquiv.surjective i
+    have hcoroot : P.coroot' (g.indexEquiv i) x = P.coroot' i x := by
+      conv_lhs => rw [← hx, coroot'_smul, _root_.Equiv.symm_apply_apply]
+    rw [coe_inversionsFinset, coe_inversionsFinset, Base.inversions_conjWeylGroup,
+      g.indexEquiv.injective.mem_set_image, hw, Set.mem_ofPred_eq, Set.mem_ofPred_eq, hcoroot,
+      b.isPos_indexEquiv_iff (Base.mem_basedAut_iff_forall_mem_support.mp hg)]
   have h := congrArg Subtype.val hconj
   rw [Base.coe_conjWeylGroup_apply, mul_inv_eq_iff_eq_mul] at h
   exact h.symm
@@ -102,6 +106,10 @@ theorem commute_of_inversions_eq_setOf_isPos_and_root'_neg {b : P.Base} {w : P.w
       (by rw [Equiv.autFlip_smul_coweight, hx])
   simpa only [inversions_weylGroupFlipEquiv, Base.isPos_flip_iff, ← P.flip.flip_root',
     RootPairing.flip_flip] using hw
+
+end Commute
+
+variable [LinearOrder R] [IsStrictOrderedRing R]
 
 /-- **Every weight `x` is carried into the dominant chamber by an element of the Weyl group
 commuting with all based automorphisms fixing `x`.** -/
