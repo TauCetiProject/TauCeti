@@ -60,6 +60,15 @@ theorem covariantDeriv_smul (c : ℂ) :
   rw [covariantDeriv_def, covariantDeriv_def, Derivation.map_smul, mul_smul_comm, smul_add,
     smul_comm c]
 
+/-- A smooth multiplier contributes its ordinary derivative, while the connection acts
+on the field. -/
+theorem covariantDeriv_mul (f φ : C^∞⟮J, M; 𝓘(ℝ, ℂ), ℂ⟯) :
+    covariantDeriv e d a (f * φ) =
+      Derivation.complexify d f * φ + f * covariantDeriv e d a φ := by
+  rw [covariantDeriv_def, covariantDeriv_def, Derivation.leibniz, smul_eq_mul, smul_eq_mul,
+    mul_comm φ, add_comm (f * _), add_assoc, mul_add, mul_smul_comm,
+    mul_left_comm (ContMDiffMap.ofReal a) f]
+
 /-- The real pairing of a complex Euler coefficient with a field variation. -/
 def pairing (u v : C^∞⟮J, M; 𝓘(ℝ, ℂ), ℂ⟯) : C^∞⟮J, M; ℝ⟯ :=
   (2 : ℝ) • (v * ContMDiffMap.conj u).re
@@ -154,11 +163,9 @@ theorem covariantDeriv_generator_add (ε : C^∞⟮J, M; ℝ⟯) (i : ι) :
     covariantDeriv e (D i) a (generator e φ D ε).2 +
         (Complex.I * e) • (ContMDiffMap.ofReal ((generator e φ D ε).1 i) * φ) =
       (generator e (covariantDeriv e (D i) a φ) D ε).2 := by
-  rw [generator_fst, generator_snd, generator_snd, covariantDeriv, covariantDeriv,
-    Derivation.map_smul, Derivation.leibniz, Derivation.complexify_apply_ofReal]
-  ext x
-  simp [smul_eq_mul, -Derivation.complexify_apply]
-  ring
+  rw [generator_fst, generator_snd, generator_snd, covariantDeriv_smul, covariantDeriv_mul,
+    Derivation.complexify_apply_ofReal, smul_add, add_right_comm, neg_smul, neg_add_cancel,
+    zero_add]
 
 /-- The gauge variation is pointwise orthogonal to the field. -/
 theorem pairing_generator_self (ε : C^∞⟮J, M; ℝ⟯) :
