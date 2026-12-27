@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.DifferentialForm.VectorField
 import TauCeti.Geometry.Manifold.VectorBundle.Trivial
+import Mathlib.Data.Fin.Tuple.Reflection
 
 /-!
 # Evaluation of differential forms on smooth vector fields
@@ -26,7 +27,7 @@ namespace TauCeti
 
 variable {E H M F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [TopologicalSpace M] [ChartedSpace H M]
-  [IsManifold I ∞ M] [NormedAddCommGroup F] [NormedSpace ℝ F]
+  [IsManifold I 1 M] [NormedAddCommGroup F] [NormedSpace ℝ F]
 
 namespace SmoothForm
 
@@ -80,16 +81,13 @@ theorem evalFields_one (b : SmoothForm I M F 1) (x : M) :
     evalFields b ![X] x = b.val x ![X x] := by
   rw [evalFields_apply]
   congr 1
-  funext i
-  fin_cases i
-  rfl
+  exact (FinVec.map_eq (fun Z : Cₛ^∞⟮I; E, (TangentSpace I : M → Type _)⟯ ↦ Z x) ![X]).symm
 
 theorem evalFields_two (η : SmoothForm I M F 2) (x : M) :
     evalFields η ![X, Y] x = η.val x ![X x, Y x] := by
   rw [evalFields_apply]
   congr 1
-  funext i
-  fin_cases i <;> rfl
+  exact (FinVec.map_eq (fun Z : Cₛ^∞⟮I; E, (TangentSpace I : M → Type _)⟯ ↦ Z x) ![X, Y]).symm
 
 /-- Exchanging the two directions reverses the sign of a two-form component. -/
 theorem evalFields_swap (η : SmoothForm I M F 2) :

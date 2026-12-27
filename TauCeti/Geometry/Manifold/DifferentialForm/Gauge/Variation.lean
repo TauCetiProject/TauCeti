@@ -30,7 +30,7 @@ namespace TauCeti
 
 variable {E H M 𝔨 : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [TopologicalSpace M] [ChartedSpace H M]
-  [IsManifold I ∞ M] [NormedAddCommGroup 𝔨] [NormedSpace ℝ 𝔨]
+  [IsManifold I 2 M] [NormedAddCommGroup 𝔨] [NormedSpace ℝ 𝔨]
 
 variable (β : 𝔨 →L[ℝ] 𝔨 →L[ℝ] 𝔨) (A b : SmoothForm I M 𝔨 1)
   (hβ : ∀ u v, β u v = -β v u)

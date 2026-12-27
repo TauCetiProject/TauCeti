@@ -6,6 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.DifferentialForm.Gauge.Components
+public import Mathlib.Analysis.Calculus.Deriv.Basic
+import Mathlib.Analysis.Calculus.Deriv.Add
+import Mathlib.Analysis.Calculus.Deriv.Comp
+import Mathlib.Analysis.Calculus.Deriv.Mul
+import TauCeti.Algebra.CharP.Invertible
 
 /-!
 # The density pairing on gauge two-forms
@@ -26,10 +31,11 @@ open scoped Manifold ContDiff
 namespace TauCeti.YangMills
 
 open SmoothForm ContMDiffMap
+open ContinuousLinearMap (pair pair_apply pair_smul_left pair_smul_right)
 
 variable {E H M 𝔨 : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [TopologicalSpace M] [ChartedSpace H M]
-  [IsManifold I ∞ M] [NormedAddCommGroup 𝔨] [NormedSpace ℝ 𝔨]
+  [IsManifold I 1 M] [NormedAddCommGroup 𝔨] [NormedSpace ℝ 𝔨]
 
 variable {ι : Type*} [Fintype ι]
 variable (X : ι → Cₛ^∞⟮I; E, (TangentSpace I : M → Type _)⟯)
@@ -75,8 +81,7 @@ theorem raisedDensity_swap (i j : ι) :
 @[simp]
 theorem raisedDensity_self (i : ι) : raisedDensity X ρ g F i i = 0 := by
   have h := raisedDensity_swap X ρ g F i i
-  rw [eq_neg_iff_add_eq_zero, ← two_smul ℝ] at h
-  exact (smul_eq_zero.mp h).resolve_left two_ne_zero
+  exact TauCeti.eq_zero_of_eq_neg_of_invertible_two (R := ℝ) h
 
 /-- With at most one coordinate direction every two-form has zero raised density. -/
 theorem raisedDensity_eq_zero_of_subsingleton [Subsingleton ι] :
@@ -149,7 +154,20 @@ theorem contraction_comm (hg : ∀ i j, g i j = g j i) (hs : ∀ u v, κ u v = �
 theorem contraction_self_eq_zero (hg : ∀ i j, g i j = g j i) (hs : ∀ u v, κ u v = -κ v u) :
     contraction X κ ρ g F F = 0 := by
   have h := contraction_swap X κ ρ g F F hg (-1) (fun u v ↦ by rw [neg_one_smul, hs])
-  rw [neg_one_smul, eq_neg_iff_add_eq_zero, ← two_smul ℝ] at h
-  exact (smul_eq_zero.mp h).resolve_left two_ne_zero
+  rw [neg_one_smul] at h
+  exact TauCeti.eq_zero_of_eq_neg_of_invertible_two (R := ℝ) h
+
+/-- Product rule for the self-contraction of a family of two-forms, at an arbitrary
+parameter. Only differentiability of the components at the evaluation point is needed. -/
+theorem hasDerivAt_contraction {t₀ : ℝ} (x : M) (P : ℝ → SmoothForm I M 𝔨 2)
+    (Q : SmoothForm I M 𝔨 2)
+    (h : ∀ v, HasDerivAt (fun t ↦ (P t).val x v) (Q.val x v) t₀) :
+    HasDerivAt (fun t ↦ contraction X κ ρ g (P t) (P t) x)
+      (contraction X κ ρ g Q (P t₀) x + contraction X κ ρ g (P t₀) Q x) t₀ := by
+  simp only [contraction_apply, ← Finset.sum_add_distrib]
+  refine HasDerivAt.fun_sum fun p _ ↦ HasDerivAt.fun_sum fun q _ ↦ ?_
+  rw [← smul_add]
+  exact HasDerivAt.const_smul _ ((κ.hasFDerivAt.comp_hasDerivAt t₀
+    (h ![X q.1 x, X q.2 x])).clm_apply (h ![X p.1 x, X p.2 x]))
 
 end TauCeti.YangMills

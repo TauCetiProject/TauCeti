@@ -33,13 +33,18 @@ open scoped Manifold ContDiff
 
 namespace TauCeti.YangMills
 
-open SmoothForm ContMDiffMap
+open SmoothForm ContMDiffMap ContMDiffSection
+open ContinuousLinearMap (pair)
 
 variable {E H M 𝔨 : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [TopologicalSpace M] [ChartedSpace H M]
-  [IsManifold I ∞ M] [NormedAddCommGroup 𝔨] [NormedSpace ℝ 𝔨]
+  [NormedAddCommGroup 𝔨] [NormedSpace ℝ 𝔨]
 
 variable {ι : Type*} [Fintype ι]
+
+section
+
+variable [IsManifold I 2 M]
 variable (X : ι → Cₛ^∞⟮I; E, (TangentSpace I : M → Type _)⟯)
 variable (β : 𝔨 →L[ℝ] 𝔨 →L[ℝ] 𝔨) (κ : 𝔨 →L[ℝ] 𝔨 →L[ℝ] ℝ)
 variable (ρ : C^∞⟮I, M; ℝ⟯) (g : ι → ι → C^∞⟮I, M; ℝ⟯)
@@ -49,7 +54,7 @@ variable (hX : ∀ i j x, mlieBracket I (X i) (X j) x = 0)
   (hβ : ∀ u v, β u v = -β v u) (hκ : ∀ a u v, κ (β a u) v + κ u (β a v) = 0)
   (hg : ∀ i j, g i j = g j i) (hs : ∀ u v, κ u v = κ v u)
 
-/-- The Yang–Mills Lagrangian density `-ρ κ(Fᵢⱼ, Fⁱʲ)/4` in a coordinate chart. -/
+/-- The Yang–Mills Lagrangian density `-ρ κ(Fⁱʲ, Fᵢⱼ)/4` in a coordinate chart. -/
 def lagrangian : C^∞⟮I, M; ℝ⟯ :=
   (-1 / 4 : ℝ) • contraction X κ ρ g (gaugeCurvature β A) (gaugeCurvature β A)
 
@@ -90,17 +95,6 @@ theorem euler_add_apply (a : SmoothForm I M 𝔨 1) (j : ι) (x : M) :
     map_add, add_apply]
   exact (add_assoc _ _ _).symm
 
-private theorem hasDerivAt_contraction (x : M) (P : ℝ → SmoothForm I M 𝔨 2)
-    (Q : SmoothForm I M 𝔨 2)
-    (h : ∀ v, HasDerivAt (fun t ↦ (P t).val x v) (Q.val x v) 0) :
-    HasDerivAt (fun t ↦ contraction X κ ρ g (P t) (P t) x)
-      (contraction X κ ρ g Q (P 0) x + contraction X κ ρ g (P 0) Q x) 0 := by
-  simp only [contraction_apply, smul_eq_mul, ← Finset.sum_add_distrib]
-  refine HasDerivAt.fun_sum fun p _ ↦ HasDerivAt.fun_sum fun q _ ↦ ?_
-  rw [← mul_add]
-  exact HasDerivAt.const_mul _ ((κ.hasFDerivAt.comp_hasDerivAt (0 : ℝ)
-    (h ![X q.1 x, X q.2 x])).clm_apply (h ![X p.1 x, X p.2 x]))
-
 include hβ hg hs in
 /-- The derivative before integration by parts. No equation of motion is imposed on `A`. -/
 theorem hasDerivAt_lagrangian (x : M) :
@@ -130,18 +124,6 @@ theorem hasDerivAt_half_contraction_curvature (x : M) :
     ring
   · ring
 
-include hX hβ hκ hg hs in
-/-- **Yang–Mills first variation with boundary current.** Every metric and density factor
-remains inside the divergence. -/
-theorem hasDerivAt_lagrangian_euler_add_boundary (x : M) :
-    HasDerivAt (fun t : ℝ ↦ lagrangian X β κ ρ g (A + t • b) x)
-      (((∑ j, pair κ (euler X β ρ g A j) (evalFields b ![X j])) +
-        ∑ i, vectorFieldDerivation (X i) (boundary X κ ρ g (gaugeCurvature β A) b i)) x) 0 := by
-  simp only [euler_def]
-  rw [← green_two X β κ ρ g A (gaugeCurvature β A) b hX hκ,
-    ContMDiffMap.coe_smul, Pi.smul_apply, smul_eq_mul]
-  exact hasDerivAt_lagrangian X β κ ρ g A b hβ hg hs x
-
 include hβ hκ in
 private theorem contraction_wedge_add (F : SmoothForm I M 𝔨 2) (x : M) :
     let G := SmoothForm.wedgeWith β F (SmoothForm.ofFunction ε)
@@ -170,5 +152,29 @@ theorem hasDerivAt_lagrangian_gauge
     contraction_wedge_add X β κ ρ g ε hβ hκ (gaugeCurvature β A) x, mul_zero] at h
   simp only [lagrangian_def, ContMDiffMap.coe_smul, Pi.smul_apply, smul_eq_mul]
   exact h
+
+end
+
+variable [IsManifold I ∞ M]
+variable (X : ι → Cₛ^∞⟮I; E, (TangentSpace I : M → Type _)⟯)
+variable (β : 𝔨 →L[ℝ] 𝔨 →L[ℝ] 𝔨) (κ : 𝔨 →L[ℝ] 𝔨 →L[ℝ] ℝ)
+variable (ρ : C^∞⟮I, M; ℝ⟯) (g : ι → ι → C^∞⟮I, M; ℝ⟯)
+variable (A b : SmoothForm I M 𝔨 1) (ε : C^∞⟮I, M; 𝓘(ℝ, 𝔨), 𝔨⟯)
+
+variable (hX : ∀ i j x, mlieBracket I (X i) (X j) x = 0)
+  (hβ : ∀ u v, β u v = -β v u) (hκ : ∀ a u v, κ (β a u) v + κ u (β a v) = 0)
+  (hg : ∀ i j, g i j = g j i) (hs : ∀ u v, κ u v = κ v u)
+
+include hX hβ hκ hg hs in
+/-- **Yang–Mills first variation with boundary current.** Every metric and density factor
+remains inside the divergence. -/
+theorem hasDerivAt_lagrangian_euler_add_boundary (x : M) :
+    HasDerivAt (fun t : ℝ ↦ lagrangian X β κ ρ g (A + t • b) x)
+      (((∑ j, pair κ (euler X β ρ g A j) (evalFields b ![X j])) +
+        ∑ i, vectorFieldDerivation (X i) (boundary X κ ρ g (gaugeCurvature β A) b i)) x) 0 := by
+  simp only [euler_def]
+  rw [← green_two X β κ ρ g A (gaugeCurvature β A) b hX hκ,
+    ContMDiffMap.coe_smul, Pi.smul_apply, smul_eq_mul]
+  exact hasDerivAt_lagrangian X β κ ρ g A b hβ hg hs x
 
 end TauCeti.YangMills

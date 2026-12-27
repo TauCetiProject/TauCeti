@@ -5,10 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-
 public import TauCeti.Geometry.Manifold.VectorField.Derivation
 import TauCeti.Geometry.Manifold.DifferentialForm.VectorField
 import TauCeti.Geometry.Manifold.DifferentialForm.Squared
+import TauCeti.Algebra.BigOperators.Finset.OffDiagonal
+import TauCeti.Algebra.CharP.Invertible
 
 /-!
 # Commutators of derivations along smooth vector fields
@@ -60,5 +61,17 @@ theorem vectorFieldDerivation_comm_of_mlieBracket_eq_zero
   ext x
   rw [← sub_eq_zero, X.vectorFieldDerivation_sub_eq_mvfderiv_mlieBracket Y,
     hX, map_zero]
+
+/-- The double divergence of any antisymmetric array along commuting fields vanishes. -/
+theorem sum_vectorFieldDerivation_sum_eq_zero_of_antisymm {ι : Type*} [Fintype ι]
+    (Z : ι → Cₛ^∞⟮I; E, (TangentSpace I : M → Type _)⟯)
+    (hZ : ∀ i j x, mlieBracket I (Z i) (Z j) x = 0)
+    (U : ι → ι → C^∞⟮I, M; ℝ⟯) (hU : ∀ i j, U i j = -U j i) :
+    (∑ i, vectorFieldDerivation (Z i) (∑ j, vectorFieldDerivation (Z j) (U j i))) = 0 := by
+  simp only [map_sum]
+  refine Finset.sum_sum_eq_zero_of_diag _ (fun i _ ↦ ?_) fun i _ j _ _ ↦ ?_
+  · rw [TauCeti.eq_zero_of_eq_neg_of_invertible_two (R := ℝ) (hU i i), map_zero, map_zero]
+  · rw [(Z i).vectorFieldDerivation_comm_of_mlieBracket_eq_zero (Z j) (hZ i j),
+      hU j i, map_neg, map_neg, neg_add_cancel]
 
 end ContMDiffSection

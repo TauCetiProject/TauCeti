@@ -28,14 +28,18 @@ noncomputable section
 open Bundle VectorField
 open scoped Manifold ContDiff
 
-namespace TauCeti
+namespace ContMDiffSection
 
-open SmoothForm ContMDiffMap
+open TauCeti TauCeti.SmoothForm ContMDiffMap
+open ContinuousLinearMap (pair pair_apply)
 
 variable {E H M 𝔨 : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [TopologicalSpace M] [ChartedSpace H M]
-  [IsManifold I ∞ M] [NormedAddCommGroup 𝔨] [NormedSpace ℝ 𝔨]
+  [NormedAddCommGroup 𝔨] [NormedSpace ℝ 𝔨]
 
+section
+
+variable [IsManifold I 2 M]
 variable (X Y : Cₛ^∞⟮I; E, (TangentSpace I : M → Type _)⟯)
 
 variable (β : 𝔨 →L[ℝ] 𝔨 →L[ℝ] 𝔨) (κ : 𝔨 →L[ℝ] 𝔨 →L[ℝ] ℝ)
@@ -57,19 +61,6 @@ theorem covDeriv_apply (f : C^∞⟮I, M; 𝓘(ℝ, 𝔨), 𝔨⟯) (x : M) :
     RoughForm.ofFunction_apply, mextDeriv_ofFunction_apply,
     mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply, NormedSpace.fromTangentSpace_apply]
 
-/-- The connection differentiates the scalar coefficient and acts on the section. -/
-theorem covDeriv_smul (f : C^∞⟮I, M; ℝ⟯) (u : C^∞⟮I, M; 𝓘(ℝ, 𝔨), 𝔨⟯) :
-    covDeriv X β A (f • u) = vectorFieldDerivation X f • u + f • covDeriv X β A u := by
-  ext x
-  rw [covDeriv_apply, ContMDiffMap.coe_add, Pi.add_apply, ContMDiffMap.coe_smul',
-    ContMDiffMap.coe_smul', ContMDiffMap.coe_smul', Pi.smul_apply', Pi.smul_apply',
-    Pi.smul_apply', covDeriv_apply, map_smul,
-    ContMDiffSection.vectorFieldDerivation_apply_apply,
-    mvfderiv_smul (f.contMDiff.mdifferentiable (by simp) x)
-      (u.contMDiff.mdifferentiable (by simp) x), add_apply,
-    smul_apply, ContinuousLinearMap.smulRight_apply, smul_add]
-  abel
-
 /-- In commuting directions the covariant exterior differential of a one-form is the
 difference of the directional covariant derivatives of its components. -/
 theorem evalFields_gaugeCovariantExtDeriv (h : ∀ x, mlieBracket I X Y x = 0)
@@ -88,7 +79,7 @@ theorem evalFields_gaugeCovariantExtDeriv (h : ∀ x, mlieBracket I X Y x = 0)
 
 /-- In commuting directions the commutator of the covariant derivatives is the
 adjoint action of the curvature. -/
-theorem covDeriv_comm (h : ∀ x, mlieBracket I X Y x = 0)
+theorem covDeriv_covDeriv_sub_covDeriv_covDeriv (h : ∀ x, mlieBracket I X Y x = 0)
     (hβ : ∀ u v, β u v = -β v u)
     (hJ : ∀ a u v, β a (β u v) = β (β a u) v + β u (β a v))
     (f : C^∞⟮I, M; 𝓘(ℝ, 𝔨), 𝔨⟯) :
@@ -100,6 +91,27 @@ theorem covDeriv_comm (h : ∀ x, mlieBracket I X Y x = 0)
   ext x
   rw [evalFields_two, SmoothForm.wedgeWith_apply_zero_right, SmoothForm.coe_ofFunction,
     RoughForm.ofFunction_apply, pair_apply, evalFields_two]
+
+end
+
+variable [IsManifold I ∞ M]
+variable (X Y : Cₛ^∞⟮I; E, (TangentSpace I : M → Type _)⟯)
+
+variable (β : 𝔨 →L[ℝ] 𝔨 →L[ℝ] 𝔨) (κ : 𝔨 →L[ℝ] 𝔨 →L[ℝ] ℝ)
+variable (A : SmoothForm I M 𝔨 1)
+
+/-- The connection differentiates the scalar coefficient and acts on the section. -/
+theorem covDeriv_smul (f : C^∞⟮I, M; ℝ⟯) (u : C^∞⟮I, M; 𝓘(ℝ, 𝔨), 𝔨⟯) :
+    covDeriv X β A (f • u) = vectorFieldDerivation X f • u + f • covDeriv X β A u := by
+  ext x
+  rw [covDeriv_apply, ContMDiffMap.coe_add, Pi.add_apply, ContMDiffMap.coe_smul',
+    ContMDiffMap.coe_smul', ContMDiffMap.coe_smul', Pi.smul_apply', Pi.smul_apply',
+    Pi.smul_apply', covDeriv_apply, map_smul,
+    ContMDiffSection.vectorFieldDerivation_apply_apply,
+    mvfderiv_smul (f.contMDiff.mdifferentiable (by simp) x)
+      (u.contMDiff.mdifferentiable (by simp) x), add_apply,
+    _root_.smul_apply, ContinuousLinearMap.smulRight_apply, smul_add]
+  abel
 
 /-- The product rule for an invariant pairing uses the covariant derivative on both factors.
 Neither symmetry nor nondegeneracy is needed. -/
@@ -117,4 +129,4 @@ theorem vectorFieldDerivation_pair (hκ : ∀ a u v, κ (β a u) v + κ u (β a 
     κ.mvfderiv_comp_apply hu, Function.comp_apply, map_add, add_apply, map_add]
   linear_combination -(hκ (A.val x ![X x]) (u x) (v x))
 
-end TauCeti
+end ContMDiffSection

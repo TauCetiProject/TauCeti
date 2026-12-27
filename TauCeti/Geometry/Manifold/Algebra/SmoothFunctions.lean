@@ -116,6 +116,17 @@ theorem coe_smul' {𝕜 : Type*} [NontriviallyNormedField 𝕜]
     ⇑(f • g) = ⇑f • ⇑g :=
   rfl
 
+/-- Constant scalars act through scalar-valued maps on vector-valued maps. -/
+instance {𝕜 : Type*} [NontriviallyNormedField 𝕜]
+    {E : Type*} [NormedAddCommGroup E] [NormedSpace 𝕜 E]
+    {H : Type*} [TopologicalSpace H] {I : ModelWithCorners 𝕜 E H}
+    {N : Type*} [TopologicalSpace N] [ChartedSpace H N] {n : ℕ∞ω}
+    {V : Type*} [NormedAddCommGroup V] [NormedSpace 𝕜 V] :
+    IsScalarTower 𝕜 C^n⟮I, N; 𝕜⟯ C^n⟮I, N; 𝓘(𝕜, V), V⟯ where
+  smul_assoc c f u := by
+    ext x
+    exact smul_assoc c (f x) (u x)
+
 /-- Pointwise evaluation of `ContMDiffMap.restrictMonoidHom`: restricting a `C^n` map from `V` to
 `U ≤ V` evaluates it via `Set.inclusion h`. -/
 @[to_additive (attr := simp) /-- Pointwise evaluation of `ContMDiffMap.restrictAddMonoidHom`:
