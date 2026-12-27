@@ -6,7 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.ModularForms.VectorValued.PrincipalParts.ChosenExponentConstruction.Scalar.Basic
-public import TauCeti.NumberTheory.ModularForms.VectorValued.PrincipalParts.ChosenExponentConstruction.PolynomialAction
+public import TauCeti.NumberTheory.ModularForms.VectorValued.PrincipalParts.ChosenExponentConstruction.Basic
+public import Mathlib.Algebra.Polynomial.AlgebraMap
 import TauCeti.RingTheory.LaurentSeries.PolynomialPart
 
 /-!

@@ -11,6 +11,7 @@ public import Mathlib.LinearAlgebra.Finsupp.LSum
 public import Mathlib.LinearAlgebra.Quotient.Basic
 public import TauCeti.Analysis.Complex.ModularForms.LevelOne.JInputs
 public import TauCeti.NumberTheory.ModularForms.PrincipalParts.Basic
+import Mathlib.LinearAlgebra.Basis.VectorSpace
 import TauCeti.Analysis.Complex.UpperHalfPlane.Topology
 
 /-!
@@ -230,10 +231,6 @@ theorem coeff_jPowEnd (e : Exponent ρ) (n : ℕ) (F : S.weakSpace)
     (((S.exact_weakSpace F.val).mp F.property).meromorphicAt_cuspFunction_gaugeComponent
       e.translation_eq j),
     UpperHalfPlane.laurentQExpansion_pow TauCeti.ModularForm.meromorphicAt_cuspFunction_j]
-/-- The zero actual function has zero principal part at every exponent. -/
-@[simp]
-theorem principalMap_zero (e : Exponent ρ) : S.principalMap e 0 = 0 :=
-  map_zero _
 /-- The actual functions with zero principal part at a specified exponent. -/
 abbrev Kernel (e : Exponent ρ) := LinearMap.ker (S.principalMap e)
 /-- The actual obstruction space at a specified exponent. -/
@@ -261,12 +258,6 @@ def shiftedKernelJet (e : Exponent ρ) (b : Fin d → ℕ) :
   map_smul' c F := by
     funext a
     simp
-/-- Rows with cutoff zero contribute no coordinates to the finite positive jet. -/
-theorem positiveJet_no_coordinate_of_eq_zero (_e : Exponent ρ) (b : Fin d → ℕ)
-    {j : Fin d} (hj : b j = 0) (a : PositiveJetIndex b) : a.1 ≠ j := by
-  intro h
-  subst h
-  simpa [hj] using a.2.isLt
 /-- Multiplication by `q⁻¹` on one row of the principal-part carrier. -/
 def raiseRow (j : Fin d) : PrincipalParts d →ₗ[ℂ] PrincipalParts d where
   toFun p i := if i = j then Finsupp.lmapDomain ℂ ℂ Nat.succ (p i) else p i
@@ -601,30 +592,6 @@ theorem principalMap_addRow_surjective_of_kernelStepCoeff_surjective
   change S.principalMap (e.addRow j) F +
     (p - S.principalMap (e.addRow j) F) = p
   abel
-/-- A surjective one-step coefficient map lowers the finite kernel dimension by exactly one. -/
-theorem kernel_finrank_addRow_add_one {e : Exponent ρ} (j : Fin d)
-    [FiniteDimensional ℂ (S.Kernel e)]
-    (hstep : Function.Surjective (S.kernelStepCoeff e j)) :
-    Module.finrank ℂ (S.Kernel (e.addRow j)) + 1 = Module.finrank ℂ (S.Kernel e) := by
-  let _ : FiniteDimensional ℂ (S.Kernel (e.addRow j)) :=
-    FiniteDimensional.of_injective (V := S.Kernel (e.addRow j)) (V₂ := S.Kernel e)
-      (S.kernelInclusion e j)
-      (S.kernelInclusion_injective e j)
-  have hrange : LinearMap.range (S.kernelStepCoeff e j) = ⊤ :=
-    LinearMap.range_eq_top.mpr hstep
-  calc
-    Module.finrank ℂ (S.Kernel (e.addRow j)) + 1 =
-        Module.finrank ℂ (LinearMap.range (S.kernelInclusion e j)) +
-          Module.finrank ℂ (LinearMap.range (S.kernelStepCoeff e j)) := by
-      rw [LinearMap.finrank_range_of_inj (S.kernelInclusion_injective e j), hrange]
-      simp
-    _ = Module.finrank ℂ (LinearMap.ker (S.kernelStepCoeff e j)) +
-          Module.finrank ℂ (LinearMap.range (S.kernelStepCoeff e j)) := by
-      rw [S.range_kernelInclusion_eq_ker_kernelStepCoeff e j]
-    _ = Module.finrank ℂ (S.Kernel e) := by
-      simpa only [add_comm] using
-        (LinearMap.finrank_range_add_finrank_ker (K := ℂ) (V := S.Kernel e)
-          (V₂ := ℂ) (S.kernelStepCoeff e j))
 /-- A concrete integer lift between two retained logarithm vectors. -/
 structure IntegerGauge (e μ : Exponent ρ) where
   /-- The integer added in each row. -/
@@ -637,8 +604,7 @@ def IntegerGauge.addInt (e : Exponent ρ) (m : Fin d → ℤ) :
   shift := m
   value_eq _ := rfl
 /-- The number of forward one-entry shifts in a nonnegative integer gauge. -/
-@[expose] def IntegerGauge.length {e μ : Exponent ρ} (g : IntegerGauge e μ)
-    (_h : ∀ j, 0 ≤ g.shift j) : ℕ :=
+@[expose] def IntegerGauge.length {e μ : Exponent ρ} (g : IntegerGauge e μ) : ℕ :=
   ∑ j, (g.shift j).toNat
 /-- A positive native coefficient simultaneously minimal in every row. -/
 structure FirstPositive (e : Exponent ρ) (F : S.weakSpace) where
@@ -872,15 +838,27 @@ theorem kernel_finiteDimensional {e : Exponent ρ} (I : S.ConditionalInputs e)
     (S.shiftedKernelJet_injective I μ)
 /-- A positive-dimensional surjective stage admits a row shift with exact dimension drop. -/
 theorem exists_surjective_addRow_finrank_drop {e : Exponent ρ}
-    [FiniteDimensional ℂ (S.Kernel e)] (hsurj : Function.Surjective (S.principalMap e))
+    (hsurj : Function.Surjective (S.principalMap e))
     (hpos : 0 < Module.finrank ℂ (S.Kernel e)) :
     ∃ j : Fin d, Function.Surjective (S.principalMap (e.addRow j)) ∧
       Module.finrank ℂ (S.Kernel (e.addRow j)) + 1 = Module.finrank ℂ (S.Kernel e) := by
+  let _ : Module.Free ℂ (S.Kernel e) := Module.Free.of_divisionRing ℂ (S.Kernel e)
+  let _ : FiniteDimensional ℂ (S.Kernel e) := Module.finite_of_finrank_pos hpos
   obtain ⟨F, hF⟩ :=
     (Module.finrank_pos_iff_exists_ne_zero (R := ℂ) (M := S.Kernel e)).mp hpos
   let p := S.firstPositiveOfNeZero F hF
   have hstep := p.kernelStepCoeff_surjective (S := S)
+  have hseq := S.oneRow_exactSequence e p.row
+  let _ : FiniteDimensional ℂ (S.Kernel (e.addRow p.row)) :=
+    FiniteDimensional.of_injective (V₂ := S.Kernel e)
+      (S.kernelInclusion e p.row : S.Kernel (e.addRow p.row) →ₗ[ℂ] S.Kernel e)
+      (S.kernelInclusion_injective e p.row)
+  have hdim := LinearMap.finrank_range_add_finrank_ker
+    (K := ℂ) (V := S.Kernel e) (V₂ := ℂ) (S.kernelStepCoeff e p.row)
+  rw [← hseq.exact_at_oldKernel, LinearMap.finrank_range_of_inj hseq.kernelInclusion_injective,
+    LinearMap.range_eq_top.mpr hstep] at hdim
+  simp only [finrank_top, Module.finrank_self] at hdim
   exact ⟨p.row, S.principalMap_addRow_surjective_of_kernelStepCoeff_surjective
-    e p.row hsurj hstep, S.kernel_finrank_addRow_add_one p.row hstep⟩
+    e p.row hsurj hstep, by simpa only [add_comm] using hdim⟩
 end ActualPrincipalFamily
 end TauCeti.ModularForm.VectorValued

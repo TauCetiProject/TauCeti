@@ -193,7 +193,7 @@ theorem rowsGauge_nonneg (e : Exponent ρ) (rows : List (Fin d)) :
     ∀ i, 0 ≤ (rowsGauge e rows).shift i := fun _ ↦ by simp [rowsGauge]
 /-- The gauge length is exactly the number of row shifts in the list. -/
 theorem rowsGauge_length (e : Exponent ρ) (rows : List (Fin d)) :
-    (rowsGauge e rows).length (rowsGauge_nonneg e rows) = rows.length := by
+    (rowsGauge e rows).length = rows.length := by
   unfold IntegerGauge.length
   simp only [rowsGauge, Int.toNat_natCast]
   rw [← List.sum_toFinset_count_eq_length rows]
@@ -203,12 +203,17 @@ theorem rowsGauge_length (e : Exponent ρ) (rows : List (Fin d)) :
   rw [List.count_eq_zero]
   simpa using hi
 /-- The canonical row list has length equal to the sum of the requested shifts. -/
-theorem rowsOfNat_length (e : Exponent ρ) (b : Fin d → ℕ) :
+theorem rowsOfNat_length (b : Fin d → ℕ) :
     (rowsOfNat b).length = ∑ j, b j := by
-  have h := rowsGauge_length e (rowsOfNat b)
-  unfold IntegerGauge.length at h
-  simp only [rowsGauge, Int.toNat_natCast, rowsOfNat_count] at h
-  exact h.symm
+  rw [← List.sum_toFinset_count_eq_length (rowsOfNat b)]
+  calc
+    ∑ j ∈ (rowsOfNat b).toFinset, (rowsOfNat b).count j =
+        ∑ j : Fin d, (rowsOfNat b).count j := by
+      apply Finset.sum_subset (Finset.subset_univ _)
+      intro j _ hj
+      rw [List.count_eq_zero]
+      simpa using hj
+    _ = ∑ j, b j := by simp only [rowsOfNat_count]
 /-- The positive natural part of an integral gauge. -/
 def IntegerGauge.positivePart {e μ : Exponent ρ} (g : IntegerGauge e μ) (j : Fin d) : ℕ :=
   (g.shift j).toNat
@@ -281,8 +286,8 @@ theorem principalIndex_eq_sub_sum_integerGauge {η : Exponent ρ}
     (rowsOfNat g.negativePart)
   have hpositive := S.principalIndex_applyRows (e := g.lowerExponent) I
     (rowsOfNat g.positivePart)
-  rw [g.applyRows_negativePart, rowsOfNat_length g.lowerExponent] at hnegative
-  rw [g.applyRows_positivePart, rowsOfNat_length g.lowerExponent] at hpositive
+  rw [g.applyRows_negativePart, rowsOfNat_length] at hnegative
+  rw [g.applyRows_positivePart, rowsOfNat_length] at hpositive
   have hsum : (∑ j, g.shift j) =
       (∑ j, (g.positivePart j : ℤ)) - ∑ j, (g.negativePart j : ℤ) := by
     rw [← Finset.sum_sub_distrib]
@@ -345,12 +350,10 @@ private theorem exists_terminating_rows_of_finrank_le {η : Exponent ρ}
   induction n with
   | zero =>
       intro e hdim hsurj
-      let _ := S.kernel_finiteDimensional I e
       have hz : Module.finrank ℂ (S.Kernel e) = 0 := by omega
       exact ⟨[], ⟨hinj_zero e hz, hsurj⟩, by simpa using hz.symm⟩
   | succ n ih =>
       intro e hdim hsurj
-      let _ := S.kernel_finiteDimensional I e
       by_cases hz : Module.finrank ℂ (S.Kernel e) = 0
       · exact ⟨[], ⟨hinj_zero e hz, hsurj⟩, by simpa using hz.symm⟩
       · have hpos : 0 < Module.finrank ℂ (S.Kernel e) := Nat.pos_of_ne_zero hz
@@ -371,7 +374,7 @@ structure ChosenExponentResult (η : Exponent ρ) where
   /-- The actual principal map at the chosen exponent is bijective. -/
   principal_bijective : Function.Bijective (S.principalMap exponent)
   /-- The number of one-entry shifts equals the initial kernel dimension. -/
-  shift_count : gauge.length gauge_nonneg = Module.finrank ℂ (S.Kernel η)
+  shift_count : gauge.length = Module.finrank ℂ (S.Kernel η)
 /-- Initial surjectivity and eventual injectivity produce an exponent whose principal map is
 bijective. -/
 noncomputable def chosenExponentResult (η : Exponent ρ) (I : S.ConditionalInputs η) :

@@ -37,7 +37,25 @@ theorem principalMap_surjective_of_scalar_multiplier {k : ℤ} {ρ : Representat
       gaugeComponent e.value ((Polynomial.aeval (S.jPowEnd 1) P) G).val 0 =
         (fun τ ↦ aeval (TauCeti.ModularForm.j τ) P) * gaugeComponent e.value G.val 0 := by
     funext τ
-    rw [gaugeComponent_apply, S.aeval_jPowEnd_apply, Pi.mul_apply, gaugeComponent_apply]
+    have hp : ((Polynomial.aeval (S.jPowEnd 1) P) G).val τ 0 =
+        Polynomial.aeval (TauCeti.ModularForm.j τ) P * G.val τ 0 := by
+      have hpow (n : ℕ) :
+          ((S.jPowEnd 1 ^ n) G).val τ 0 = TauCeti.ModularForm.j τ ^ n * G.val τ 0 := by
+        induction n with
+        | zero => simp
+        | succ n ih =>
+          rw [pow_succ', mul_apply_eq_comp, S.jPowEnd_apply, ih]
+          simp [pow_succ', mul_assoc]
+      induction P using Polynomial.induction_on' with
+      | add P Q hP hQ =>
+        simpa only [map_add, LinearMap.add_apply, Submodule.coe_add, Pi.add_apply,
+          add_mul] using congrArg₂ (· + ·) hP hQ
+      | monomial n c =>
+        simp only [Polynomial.aeval_monomial, Algebra.smul_def, mul_apply_eq_comp,
+          Module.algebraMap_end_apply, Submodule.coe_smul, Pi.smul_apply,
+          hpow]
+        rw [mul_assoc]
+    rw [gaugeComponent_apply, hp, Pi.mul_apply, gaugeComponent_apply]
     ring
   intro p
   let g := UpperHalfPlane.laurentQExpansion 1 (gaugeComponent e.value G.val 0)
