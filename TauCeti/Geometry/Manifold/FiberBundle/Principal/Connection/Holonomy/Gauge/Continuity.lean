@@ -36,7 +36,7 @@ topology (`TauCeti.PrincipalBundle.flatConnectionFormsFrameTopology`,
 
 By definition of the topologies this reduces to the continuity of `A ↦ hol_(x₀)(A)(c)` for each
 class `c` in `π₁(B, b)`. Project a `C³` curve in the universal cover from the constant path to
-its translate by `c⁻¹`. The resulting loop computes the holonomy at `c` for every connection
+its translate by `c⁻¹`. The resulting loop computes the holonomy at `c` for every flat connection
 (`IsQuotientCoveringMap.holonomy_proj_eq`), so we can use
 continuity of holonomy along a fixed loop
 (`TauCeti.PrincipalBundle.continuous_holonomy_of_continuous_apply`).

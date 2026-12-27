@@ -11,8 +11,9 @@ import TauCeti.Geometry.Manifold.FiberBundle.Principal.Connection.Horizontal.Fam
 /-!
 # Horizontally constant extensions of holonomy-invariant functions
 
-Let `A` be a connection form on a smooth principal `G`-bundle `P → B` over a preconnected base, and
-fix a point `x₀` of the total space over `b₀`. Every point `y` of `P` is a right translate
+Let `A` be a connection form on a smooth principal `G`-bundle `P → B` over a preconnected base.
+Assume the model space of `G` is complete. Fix a point `x₀` of the total space over `b₀`.
+Every point `y` of `P` is a right translate
 `y = z · k` of the parallel transport `z` of `x₀` along a smooth path from `b₀` to the base point
 of `y` (`TauCeti.PrincipalBundle.IsConnectionForm.exists_op_smul_horizontalLift_eq`). Two paths give
 transports differing by the holonomy of the loop that runs out along the first and back along the
@@ -53,14 +54,16 @@ For `v` in the Lie algebra fixed by the adjoint action of the holonomies, the ch
 
 ## Main results
 
+Assume `c` is invariant under left multiplication by the based holonomies of `A` at `x₀`.
+
 * `TauCeti.PrincipalBundle.IsConnectionForm.horizontalExtension_eq`: the value at `y = z · k` is
-  `c k` for the transport `z` of `x₀` along any path.
+  `c k` for the transport `z` of `x₀` along any `C²` path.
 * `TauCeti.PrincipalBundle.IsConnectionForm.horizontalExtension_horizontalLift`: the horizontal
-  extension is invariant under parallel transport.
+  extension is invariant under parallel transport along `C²` paths.
 * `TauCeti.PrincipalBundle.IsConnectionForm.horizontalExtension_op_smul`: equivariance.
 * `TauCeti.PrincipalBundle.IsConnectionForm.contMDiff_horizontalExtension`: smoothness.
 * `TauCeti.PrincipalBundle.IsConnectionForm.mfderiv_horizontalExtension_apply_eq_zero`: the
-  derivative vanishes on horizontal vectors.
+  derivative vanishes on horizontal vectors over interior points of the base.
 
 ## References
 
@@ -224,8 +227,9 @@ private theorem horizontalExtension_horizontalLift_of_rest {y : ManifoldTotalSpa
       hγ₁ 1 le_rfl]
     exact hγ₁ _ (by linarith)
 
-/-- **The horizontal extension is invariant under parallel transport** along every `C²` path,
-between any two times. -/
+/-- If `c` is invariant under left multiplication by the based holonomies of `A` at `x₀`, its
+horizontal extension is invariant under parallel transport along any `C²` path between any two
+times. -/
 theorem horizontalExtension_horizontalLift {y : ManifoldTotalSpace G P} {γ : ℝ → B}
     (hγ : ContMDiff 𝓘(ℝ, ℝ) IB 2 γ) {s : ℝ} (t : ℝ) :
     horizontalExtension A x₀ c (horizontalLift A γ s y t) = horizontalExtension A x₀ c y := by
@@ -236,9 +240,9 @@ theorem horizontalExtension_horizontalLift {y : ManifoldTotalSpace G P} {γ : �
     (fun _ hτ ↦ (comp_smoothTransition_of_nonpos γ s t hτ).trans hy.symm)
     (fun _ hτ ↦ comp_smoothTransition_of_one_le γ s t hτ)
 
-/-- **The horizontal extension does not depend on the path.** If `y` is the right translate by
-`k` of the transport of `x₀` along a `C²` path, the horizontal extension of `c` takes the value
-`c k` at `y`. -/
+/-- **Path independence.** Suppose `c` is invariant under left multiplication by the based
+holonomies of `A` at `x₀`. If `y` is the right translate by `k` of the transport of `x₀` along
+any `C²` path, the horizontal extension of `c` takes the value `c k` at `y`. -/
 theorem horizontalExtension_eq {y : ManifoldTotalSpace G P} {γ : ℝ → B}
     (hγ : ContMDiff 𝓘(ℝ, ℝ) IB 2 γ) {s t : ℝ} {k : G}
     (hk : op k • horizontalLift A γ s x₀ t = y) :
@@ -295,8 +299,10 @@ theorem contMDiff_horizontalExtension [IB.Boundaryless] [FiniteDimensional ℝ E
   conv_lhs => rw [← hrep]
   exact hσu (h y)
 
-/-- Over an interior point of the base, the derivative of the horizontal extension vanishes
-on horizontal vectors. They are velocities of horizontal lifts, along which it is constant. -/
+/-- Suppose `c` is invariant under left multiplication by the based holonomies of `A` at `x₀`.
+Over an interior point of the base, the derivative of its horizontal extension vanishes on
+horizontal vectors. They are velocities of horizontal lifts along which the extension is
+constant. -/
 theorem mfderiv_horizontalExtension_apply_eq_zero
     {x : ManifoldTotalSpace G P} (hx : IB.IsInteriorPoint (proj G P x))
     {v : TangentSpace (IB.prod IG) x} (hv : v ∈ horizontalDistribution A x) :

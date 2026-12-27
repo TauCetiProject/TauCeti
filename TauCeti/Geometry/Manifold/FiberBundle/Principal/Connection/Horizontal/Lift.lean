@@ -90,7 +90,8 @@ transport follows the section: the horizontal lift of a path through `s (γ t₀
 * `TauCeti.PrincipalBundle.IsConnectionForm.eq_horizontalLift`: every differentiable horizontal
   curve is the horizontal lift of its projection through any of its values.
 * `TauCeti.PrincipalBundle.IsConnectionForm.apply_horizontalLift_of_proj_of_mfderiv_mem`:
-  a horizontal bundle map carries a projecting lift to the lift of the image path.
+  a differentiable map covering a base map carries a projecting horizontal lift to the lift of
+  the image path if its differential preserves horizontal vectors.
 * `TauCeti.PrincipalBundle.IsConnectionForm.mfderiv_horizontalLift_self_apply_one`: a horizontal
   vector is the initial velocity of the horizontal lift of any path with velocity its projection.
 * `TauCeti.PrincipalBundle.IsConnectionForm.horizontalLift_op_smul_eq_op_rightEvolution_smul`:
@@ -556,7 +557,9 @@ variable {H : Type*} {EH : Type*} [NormedAddCommGroup EH] [NormedSpace ℝ EH]
   {p : ManifoldTotalSpace G P}
 
 omit [CompleteSpace EG] [PrincipalBundle G P] [∀ b, MulAction Gᵐᵒᵖ (P b)] in
-/-- A horizontal map carries a projecting lift to the lift of its image path. -/
+/-- Let `f` be differentiable and cover the base map `h`. If its differential carries horizontal
+vectors for `A` to horizontal vectors for the connection form `A'`, then `f` carries a horizontal
+lift projecting to `γ` to the horizontal lift of `h ∘ γ` through the image point. -/
 theorem apply_horizontalLift_of_proj_of_mfderiv_mem
     (hA' : IsConnectionForm A') (hf : MDifferentiable (IB.prod IG) (IB'.prod IH) f)
     (hfh : ∀ x, proj H Q (f x) = h (proj G P x))

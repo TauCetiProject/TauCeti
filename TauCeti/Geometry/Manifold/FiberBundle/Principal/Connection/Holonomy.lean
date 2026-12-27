@@ -177,7 +177,8 @@ theorem holonomy_self [PrincipalBundle G P]
 /-- The set of **based holonomies** of `A` at a point `x₀` of the total space: the holonomies
 `hol_(x₀)(γ)` (`TauCeti.PrincipalBundle.holonomy`) of `A` along the `C²` loops `γ` of the base at
 the base point of `x₀`, from any time `s` to any time `t` with `γ t = γ s`. For a connection form
-it is a subgroup of `G`, the holonomy group `TauCeti.PrincipalBundle.holonomyGroup A x₀`
+on a principal bundle with complete group model this is a subgroup of `G`, the holonomy group
+`TauCeti.PrincipalBundle.holonomyGroup A x₀`
 (`TauCeti.PrincipalBundle.IsConnectionForm.coe_holonomyGroup`). -/
 def holonomySet (A : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 1)
     (x₀ : ManifoldTotalSpace G P) : Set G :=
