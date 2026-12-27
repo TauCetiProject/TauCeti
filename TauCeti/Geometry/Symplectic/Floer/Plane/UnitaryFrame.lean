@@ -16,6 +16,7 @@ import TauCeti.Geometry.Manifold.Flow.TimeDependent.Complete
 import TauCeti.Geometry.Symplectic.Floer.EndLinearization.OrbitFrame.Existence
 import TauCeti.Geometry.Symplectic.Manifold.AlmostComplex.UnitaryFrame.Matching
 import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Invertible
+import TauCeti.Topology.Compactness.Compact
 
 /-!
 # Unitary frames along a PSS plane which are orbit frames on the end
@@ -75,21 +76,26 @@ attribute [local instance] InnerProductSpace.complexToReal
 private def endPart (T : ℝ) : Set (ℝ × ℝ) :=
   {z | Real.exp (2 * π * T) < ‖Complex.equivRealProdCLM.symm z‖}
 
-private theorem isOpen_endPart (T : ℝ) : IsOpen (endPart T) :=
-  isOpen_lt continuous_const Complex.equivRealProdCLM.symm.continuous.norm
+private theorem mem_endPart {T : ℝ} {z : ℝ × ℝ} :
+    z ∈ endPart T ↔ Real.exp (2 * π * T) < ‖Complex.equivRealProdCLM.symm z‖ := Iff.rfl
+
+private theorem isOpen_endPart (T : ℝ) : IsOpen (endPart T) := by
+  simpa only [endPart] using
+    isOpen_lt continuous_const Complex.equivRealProdCLM.symm.continuous.norm
 
 private theorem realChart_mem_endPart (p : PSSPlane) {T : ℝ} {ζ : ℝ × ℝ} :
     realChart p.cylindricalEndLift ζ ∈ endPart T ↔ T < p.endSign * ζ.1 :=
-  p.exp_lt_norm_symm_realChart_cylindricalEndLift_iff
+  mem_endPart.trans p.exp_lt_norm_symm_realChart_cylindricalEndLift_iff
 
 private theorem exists_eq_realChart_of_mem_endPart (p : PSSPlane) {T : ℝ} {z : ℝ × ℝ}
     (hz : z ∈ endPart T) :
     ∃ ζ : ℝ × ℝ, T < p.endSign * ζ.1 ∧ realChart p.cylindricalEndLift ζ = z := by
-  obtain ⟨ζ, hζ, -, hζz⟩ := p.exists_realChart_cylindricalEndLift_eq hz
+  obtain ⟨ζ, hζ, -, hζz⟩ := p.exists_realChart_cylindricalEndLift_eq (mem_endPart.1 hz)
   exact ⟨ζ, hζ, hζz⟩
 
 private theorem endPart_mono {T T' : ℝ} (h : T ≤ T') : endPart T' ⊆ endPart T := fun _ hz ↦
-  (Real.exp_le_exp.2 (mul_le_mul_of_nonneg_left h Real.two_pi_pos.le)).trans_lt hz
+  mem_endPart.2 <| (Real.exp_le_exp.2 (mul_le_mul_of_nonneg_left h Real.two_pi_pos.le)).trans_lt
+    (mem_endPart.1 hz)
 
 /-- **The retraction of the end.** For heights `T < T'` there is a smooth map `r` of the part of the
 end above a height `b ∈ (T, T')` into itself which fixes the points of height at most some
@@ -122,7 +128,8 @@ private theorem exists_retraction_endPart (p : PSSPlane) {T T' : ℝ} (hTT' : T 
     linear_combination -(2 * π * (P (p.endSign * ζ.1) : ℂ)) * hε
   refine ⟨b, c, hTb, hbc, hcT', r, fun z hz ↦ ContDiffAt.contDiffWithinAt ?_, fun z hz ↦ ?_,
     fun z hz hzc ↦ ?_, fun ζ hζ ↦ by rw [hr, hPT' _ hζ]⟩
-  · have hz₀ : Complex.equivRealProdCLM.symm z ≠ 0 := norm_pos_iff.1 ((Real.exp_pos _).trans hz)
+  · have hz₀ : Complex.equivRealProdCLM.symm z ≠ 0 :=
+      norm_pos_iff.1 ((Real.exp_pos _).trans (mem_endPart.1 hz))
     have hh : ContDiffAt ℝ ∞ h z :=
       ((Complex.equivRealProdCLM.symm.contDiff.contDiffAt.norm ℝ hz₀).log
         (norm_ne_zero_iff.2 hz₀)).div_const _
@@ -187,12 +194,13 @@ theorem exists_contMDiff_unitary_frame_eq_comp_loop [T2Space M] [SigmaCompactSpa
     isClosed_le continuous_const Complex.equivRealProdCLM.symm.continuous.norm
   obtain ⟨χ, k, hχ, hχJ, hχσ, -, hkn, -, hχψ⟩ :=
     SmoothTwoForm.exists_contMDiffOn_unitary_frame_eq_comp (Ω := univ) (isOpen_endPart b)
-      (subset_univ _) (fun z hz ↦ (Real.exp_lt_exp.2
+      (subset_univ _) (fun z hz ↦ mem_endPart.2 <| (Real.exp_lt_exp.2
         (mul_lt_mul_of_pos_left hbd Real.two_pi_pos)).trans_le hz) (isOpen_univ.sdiff hC)
       hφ.contMDiffOn (fun z _ ↦ hφJ z) (fun z _ ↦ hφσ z)
-      (hψ.mono (prod_mono_left fun _ ↦ hbT)) (fun z hz ↦ hψJ z (hbT hz))
-      (fun z hz ↦ hψσ z (hbT hz)) (hr.of_le (mod_cast le_top)).contMDiffOn hrb
-      fun z hz ↦ hrc z hz.1 fun hzc ↦ hz.2 (le_of_lt (mem_ofPred.1 (endPart_mono hdc.le hzc)))
+      (hψ.mono (prod_mono_left fun _ hz ↦ mem_endPart.1 (hbT hz)))
+      (fun z hz ↦ hψJ z (mem_endPart.1 (hbT hz))) (fun z hz ↦ hψσ z (mem_endPart.1 (hbT hz)))
+      (hr.of_le (mod_cast le_top)).contMDiffOn hrb
+      fun z hz ↦ hrc z hz.1 fun hzc ↦ hz.2 (le_of_lt (mem_endPart.1 (endPart_mono hdc.le hzc)))
   have hbT' : b < p.endSign * (p.endSign * T') := by
     rw [← mul_assoc, endSign_mul_endSign, one_mul]
     exact hbc.trans hcT'
@@ -222,15 +230,11 @@ private theorem exists_forall_mem_of_tendsto_endLoopMap (p : PSSPlane) {y : ℝ 
     ∃ T, T₀ ≤ T ∧ ∀ ζ : ℝ × ℝ, T ≤ p.endSign * ζ.1 →
       ((ζ.2 : AddCircle (1 : ℝ)), u (realChart p.cylindricalEndLift ζ)) ∈ W := by
   have hev : ∀ᶠ s : ℝ in atTop, ∀ t ∈ Icc (0 : ℝ) 1,
-      ((t : AddCircle (1 : ℝ)), p.endLoopMap u (s, t)) ∈ W := by
-    have h := isCompact_Icc.mem_prod_nhdsSet_of_forall (l := (atTop : Filter ℝ))
-      (s := {q : ℝ × ℝ | ((q.2 : AddCircle (1 : ℝ)), p.endLoopMap u q) ∈ W}) fun t ht ↦
-        (((AddCircle.contMDiff_coe 1 0).continuous.tendsto t).comp tendsto_snd).prodMk_nhds
-          (hux ⟨t, ht⟩)
-          (hW.mem_nhds (hyW t))
-    obtain ⟨S, hS, V, hV, hSV⟩ := mem_prod_iff.1 h
-    filter_upwards [hS] with s hs t ht
-    exact hSV (mk_mem_prod hs (subset_of_mem_nhdsSet hV ht))
+      ((t : AddCircle (1 : ℝ)), p.endLoopMap u (s, t)) ∈ W :=
+    isCompact_Icc.eventually_forall_mem_of_tendsto_prod_nhds
+      (g := fun t : ℝ ↦ ((t : AddCircle (1 : ℝ)), y t)) hW
+      (fun t ht ↦ (((AddCircle.contMDiff_coe 1 0).continuous.tendsto t).comp
+        tendsto_snd).prodMk_nhds (hux ⟨t, ht⟩)) fun t _ ↦ hyW t
   obtain ⟨T, hT⟩ := eventually_atTop.1 hev
   refine ⟨max T₀ T, le_max_left _ _, fun ζ hζ ↦ ?_⟩
   -- Both coordinates have period one in the angle, so the angle can be taken in `[0, 1)`.
@@ -289,7 +293,7 @@ private theorem exists_unitary_frame_of_orbitFrame (p : PSSPlane)
       (p.contMDiffAt_comp_im_endCoord (f := fun t (_ : ℝ) ↦ (t : AddCircle (1 : ℝ)))
         (fun t ↦ funext fun _ ↦ AddCircle.coe_add_period 1 t)
         ((AddCircle.contMDiff_coe 1 n).comp contMDiff_fst)
-        (norm_pos_iff.1 ((Real.exp_pos _).trans hz)) 0)
+        (norm_pos_iff.1 ((Real.exp_pos _).trans (mem_endPart.1 hz))) 0)
       (Complex.equivRealProdCLM.symm.contDiff.contMDiff.contMDiffAt.prodMk contMDiffAt_const)
   let ψ (z : ℝ × ℝ) : F ≃L[ℝ] TangentSpace I (u z) :=
     if h : (Θ (a z) (u z)).IsInvertible then h.toContinuousLinearEquiv
@@ -378,13 +382,17 @@ theorem exists_contMDiff_unitary_frame_isUnitaryOrbitFrame [CompactSpace M] (p :
     (J := fun z ↦ J z (u z)) (fun ζ hζ ↦ hJe ζ (hT₀.trans hζ) _) hu hW hTW hΘs hΘW
   obtain ⟨χ, g, hχ, hχJ, hχσ, hg, hg1, hχψ⟩ := p.exists_contMDiff_unitary_frame_eq_comp_loop
     hσ.isNondegenerate (J := fun z ↦ J z (u z)) (fun z ↦ hJσ z (u z))
-    (fun z ↦ (hJ z).comp z (contMDiffAt_id.prodMk hu.contMDiffAt)) (lt_add_one T) hψ hψJ hψσ
-  refine ⟨T + 1, hT₀.trans (by linarith), χ, _, _, hχ,
+    (fun z ↦ (hJ z).comp z (contMDiffAt_id.prodMk hu.contMDiffAt)) (lt_add_one T)
+    (hψ.mono (prod_mono_left fun _ ↦ mem_endPart.2)) (fun z hz ↦ hψJ z (mem_endPart.2 hz))
+    fun z hz ↦ hψσ z (mem_endPart.2 hz)
+  refine ⟨T + 1, hT₀.trans (by linarith), χ,
+    fun t y ↦ Θ t y ∘L (g t : F →L[ℂ] F).restrictScalars ℝ,
+    fun t ↦ Ψ t ∘L (g t : F →L[ℂ] F).restrictScalars ℝ, hχ,
     ⟨hχ.continuous, fun z v w ↦ by rw [hχσ, imInnerSymplecticForm_apply]⟩,
     fun z v ↦ (hχJ z v).symm, hΘ.comp_unitary_loop
       (fun v ↦ (hg v).of_le (WithTop.coe_le_coe.2 hn)) hg1, fun ζ hζ v ↦ ?_⟩
   rw [hχψ ζ hζ, hψΘ ζ ((lt_add_one T).trans_le hζ)]
-  rfl -- the maps of the new orbit frame are the composites `Θ_t(y) ∘ g_t`
+  simp
 
 end Frame
 

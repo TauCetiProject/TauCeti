@@ -360,11 +360,10 @@ that `u(φ(ε s, t))` converges to `x(t)` and `∂_s (u ∘ φ)` at `(ε s, t)` 
 uniformly in `t`. Let `F` be a complex inner product space of complex dimension `n`.
 
 Then there is a `C⁴` unitary frame `χ` of `u^* TM` over the whole plane in which the linearized
-operator `D_u : W^{1,2}(ℂ, F) → L²(ℂ, F)`, for the cylindrical metric of the plane and any
-torsion-free connection, is Fredholm. For every cap class `κ` of `x` its index is
+operator `D_u : W^{1,2}(ℂ, F) → L²(ℂ, F)`, for the cylindrical metric of the plane and the given
+torsion-free connection, is Fredholm. In this one frame, for every cap class `κ` of `x` its index is
 `n + ε (μ(x, κ) + 2 c₁(κ_u - κ))`, where `μ` is the Conley–Zehnder grading and `κ_u` the cap class
-of `x` swept by the plane. The frame is one of
-`TauCeti.Floer.PSSPlane.exists_contMDiff_unitary_frame_isUnitaryOrbitFrame`. -/
+of `x` swept by the plane. -/
 theorem exists_unitary_frame_isFredholm_and_index_eq (p : PSSPlane)
     (hσ : σ.IsSymplectic) (hF : Module.finrank ℝ F = Module.finrank ℝ E)
     (hc : ∀ y a, c (hurewiczIntHom M y 1 a) = hσ.isNondegenerate.firstChernHom y a)
@@ -397,8 +396,7 @@ theorem exists_unitary_frame_isFredholm_and_index_eq (p : PSSPlane)
     (hus : ∀ t ∈ Icc (0 : ℝ) 1, Tendsto (fun z : ℝ × ℝ ↦
         (⟨u (realChart p.cylindricalEndLift (p.endSign * z.1, z.2)), curveVelocity I
           (fun s ↦ u (realChart p.cylindricalEndLift (s, z.2))) (p.endSign * z.1)⟩ :
-            TangentBundle I M)) (atTop ×ˢ 𝓝[Icc 0 1] t) (𝓝 ⟨x.val t, 0⟩))
-    (κ : OrbitCapClass ω c x) :
+            TangentBundle I M)) (atTop ×ˢ 𝓝[Icc 0 1] t) (𝓝 ⟨x.val t, 0⟩)) :
     ∃ χ : ∀ z, F ≃L[ℝ] TangentSpace I (u z),
       (∀ v, ContMDiff 𝓘(ℝ, ℝ × ℝ) I.tangent 4 fun z ↦ (⟨u z, χ z v⟩ : TangentBundle I M)) ∧
       IsSymplecticFrame σ (imInnerSymplecticForm F) u χ ∧
@@ -410,23 +408,25 @@ theorem exists_unitary_frame_isFredholm_and_index_eq (p : PSSPlane)
             (fun z y ↦ K (Complex.equivRealProdCLM.symm z) y Complex.I) u
             fun z ↦ (χ z : F →L[ℝ] TangentSpace I (u z)))).comp
         (H1 F univ cylindricalWeight).subtypeL
-      let μ : ℤ := CappedOrbit.grading
-        (hσ.isNondegenerate.contMDiff_hamiltonianVectorField_uncurry le_rfl hHs) hσ
-        (fun _ ↦ hσ.isNondegenerate.isHamiltonianVectorField_hamiltonianVectorField _)
-        (fun t ↦ (hHs.comp (contMDiff_const (c := t) |>.prodMk contMDiff_id)).of_le (by simp))
-        hc ⟨x, κ⟩
-      D.IsFredholm ∧ (D.index : ℝ) = Module.finrank ℂ F + p.endSign *
-        (μ + 2 * PeriodGroup.chern _ _ (p.orbitCapClass ω c hu.continuous hux -ᵥ κ)) := by
+      D.IsFredholm ∧ ∀ κ : OrbitCapClass ω c x,
+        let μ : ℤ := CappedOrbit.grading
+          (hσ.isNondegenerate.contMDiff_hamiltonianVectorField_uncurry le_rfl hHs) hσ
+          (fun _ ↦ hσ.isNondegenerate.isHamiltonianVectorField_hamiltonianVectorField _)
+          (fun t ↦ (hHs.comp (contMDiff_const (c := t) |>.prodMk contMDiff_id)).of_le (by simp))
+          hc ⟨x, κ⟩
+        (D.index : ℝ) = Module.finrank ℂ F + p.endSign *
+          (μ + 2 * PeriodGroup.chern _ _ (p.orbitCapClass ω c hu.continuous hux -ᵥ κ)) := by
   obtain ⟨T, hT, χ, Θ, Ψ, hχ, hχσ, hχJ, hΘ, hχe⟩ :=
     p.exists_contMDiff_unitary_frame_isUnitaryOrbitFrame (n := 4) hσ le_rfl hF hH
       (hHs.of_le (WithTop.coe_le_coe.2 (le_top : (4 + 2 : ℕ∞) ≤ ⊤))) hJσ hJe hJₑ hJ hu hux
   have hχv (v : F) : ContMDiff 𝓘(ℝ, ℝ × ℝ) I.tangent 4 fun z ↦
       (⟨u z, χ z v⟩ : TangentBundle I M) :=
     hχ.comp (contMDiff_id.prodMk contMDiff_const)
-  exact ⟨χ, hχv, hχσ, hχJ,
-    p.isFredholm_jetOperator_floerFrameConformalJetCoeff_and_index_eq hσ hc cov htor hH hHs
-      (fun w y hw hwT ↦ hKH w y hw (hT.trans hwT)) (fun ζ hζ ↦ hJe ζ (hT.trans hζ))
-      (hJₑ.of_le (by norm_num)) (fun z ↦ (hJ z).of_le (by norm_num)) hK hfl hx hu.continuous hux
-      hus hχσ (fun v ↦ (hχv v).of_le (by norm_num)) hχJ hΘ hχe κ⟩
+  have hD := p.isFredholm_jetOperator_floerFrameConformalJetCoeff_and_index_eq (ω := ω)
+    hσ hc cov htor hH hHs
+    (fun w y hw hwT ↦ hKH w y hw (hT.trans hwT)) (fun ζ hζ ↦ hJe ζ (hT.trans hζ))
+    (hJₑ.of_le (by norm_num)) (fun z ↦ (hJ z).of_le (by norm_num)) hK hfl hx hu.continuous hux
+    hus hχσ (fun v ↦ (hχv v).of_le (by norm_num)) hχJ hΘ hχe
+  exact ⟨χ, hχv, hχσ, hχJ, (hD (p.orbitCapClass ω c hu.continuous hux)).1, fun κ ↦ (hD κ).2⟩
 
 end TauCeti.Floer.PSSPlane
