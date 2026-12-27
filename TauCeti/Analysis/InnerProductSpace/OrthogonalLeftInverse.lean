@@ -327,7 +327,7 @@ theorem contDiff_idempotentRangeProjection :
     have h : (star : (F →L[ℝ] F) → F →L[ℝ] F) = fun e ↦ adjoint (id e) :=
       funext star_eq_adjoint
     rw [h]
-    exact contDiff_id.adjoint
+    exact contDiff_id.clm_adjoint
   have hd : ContDiff ℝ n fun e : F →L[ℝ] F ↦ idempotentProjectionDenom e := by
     simp_rw [idempotentProjectionDenom_def]
     exact contDiff_const.sub ((contDiff_id.sub hs).pow 2)

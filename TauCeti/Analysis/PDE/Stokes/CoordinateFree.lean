@@ -238,7 +238,7 @@ theorem contDiffAt_stressOperator (μ : ℝ) {k : WithTop ℕ∞} {u : F → F} 
     (hu : ContDiffAt ℝ (k + 1) u x) (hp : ContDiffAt ℝ k p x) :
     ContDiffAt ℝ k (stressOperator μ u p) x := by
   have hDu : ContDiffAt ℝ k (fderiv ℝ u) x := hu.fderiv_right le_rfl
-  exact ((hDu.add hDu.adjoint).const_smul μ).sub (hp.smul contDiffAt_const)
+  exact ((hDu.add hDu.clm_adjoint).const_smul μ).sub (hp.smul contDiffAt_const)
 
 @[simp]
 theorem stressOperator_zero (μ : ℝ) (x : F) :
