@@ -7,6 +7,7 @@ module
 
 public import TauCeti.FieldTheory.FunctionField.Place.RatFunc.Basic
 public import TauCeti.FieldTheory.RatFunc.Specialization
+import TauCeti.FieldTheory.RatFunc.LatticeApproximation
 import TauCeti.FieldTheory.RatFunc.Laurent.Regular
 
 /-!
@@ -25,7 +26,14 @@ at `T = ∞`. Both are `K`-algebras, `T` is a uniformizer of `A₀` and `T⁻¹`
 
 * `TauCeti.exists_eq_algebraMap_add_X_mul_of_mem_regularSubring_zero` and
   `TauCeti.exists_eq_algebraMap_add_X_inv_mul_of_mem_integers_infty`: the decompositions
-  `A₀ = K + T A₀` and `A_∞ = K + T⁻¹ A_∞`.
+  `A₀ = K + T A₀` and `A_∞ = K + T⁻¹ A_∞`. The versions inside the rings are
+  `TauCeti.exists_eq_algebraMap_add_zeroUniformizer_mul` and
+  `TauCeti.exists_eq_algebraMap_add_inftyUniformizer_mul`.
+* `TauCeti.not_isUnit_zeroUniformizer` and `TauCeti.not_isUnit_inftyUniformizer`: the uniformizers
+  are not units.
+* `RatFunc.exists_zeroUniformizer_pow_mul_eq_algebraMap` and
+  `RatFunc.exists_inftyUniformizer_pow_mul_eq_algebraMap`: a power of the uniformizer moves a given
+  rational function into the ring.
 * `Submodule.ratFunc_X_smul_mem_of_regularSubring_zero` and
   `Submodule.ratFunc_X_inv_smul_mem_of_integers_infty`: modules over `A₀` are stable under `T`, and
   modules over `A_∞` under `T⁻¹`.
@@ -61,6 +69,37 @@ theorem coe_zeroUniformizer : (zeroUniformizer K : RatFunc K) = RatFunc.X := by
 @[simp]
 theorem coe_inftyUniformizer : (inftyUniformizer K : RatFunc K) = RatFunc.X⁻¹ := by
   rw [inftyUniformizer]
+
+variable (K) in
+/-- `T` is not a unit of the ring of functions regular at `T = 0`. -/
+theorem not_isUnit_zeroUniformizer : ¬ IsUnit (zeroUniformizer K) := by
+  simp [isUnit_iff_regularEval_ne_zero]
+
+variable (K) in
+/-- `T⁻¹` is not a unit of the ring of functions regular at `T = ∞`. -/
+theorem not_isUnit_inftyUniformizer : ¬ IsUnit (inftyUniformizer K) :=
+  ((Place.infty K).irreducible_of_isUniformizer
+    (coe_inftyUniformizer (K := K) ▸ Place.isUniformizer_infty)).not_isUnit
+
+/-- Every rational function is moved into the ring of functions regular at `T = 0` by a power of
+the uniformizer. -/
+theorem _root_.RatFunc.exists_zeroUniformizer_pow_mul_eq_algebraMap (f : RatFunc K) :
+    ∃ (n : ℕ) (r : regularSubring (0 : K)),
+      algebraMap (regularSubring (0 : K)) (RatFunc K) (zeroUniformizer K) ^ n * f =
+        algebraMap (regularSubring (0 : K)) (RatFunc K) r := by
+  obtain ⟨n, hn⟩ := f.exists_X_pow_mul_mem_regularSubring
+  exact ⟨n, ⟨_, hn⟩, by simp only [Algebra.algebraMap_ofSubring, Subring.subtype_apply,
+    coe_zeroUniformizer]⟩
+
+/-- Every rational function is moved into the ring of functions regular at `T = ∞` by a power of
+the uniformizer. -/
+theorem _root_.RatFunc.exists_inftyUniformizer_pow_mul_eq_algebraMap (f : RatFunc K) :
+    ∃ (n : ℕ) (r : (Place.infty K).integers),
+      algebraMap (Place.infty K).integers (RatFunc K) (inftyUniformizer K) ^ n * f =
+        algebraMap (Place.infty K).integers (RatFunc K) r := by
+  obtain ⟨n, hn⟩ := f.exists_X_inv_pow_mul_mem_integers_infty
+  exact ⟨n, ⟨_, hn⟩, by simp only [ValuationSubring.algebraMap_apply,
+    coe_inftyUniformizer]⟩
 
 section SMul
 
@@ -111,5 +150,19 @@ theorem exists_eq_algebraMap_add_X_inv_mul_of_mem_integers_infty {f : RatFunc K}
   have h' := congrArg (RatFunc.branchPointAut K (swap 0 2)) h
   rwa [RatFunc.branchPointAut_swap_zero_two_apply_apply, map_add, map_mul, AlgEquiv.commutes,
     RatFunc.branchPointAut_swap_zero_two_X] at h'
+
+/-- `A₀ = K + T A₀`, as a statement inside the ring `A₀` of functions regular at `T = 0`. -/
+theorem exists_eq_algebraMap_add_zeroUniformizer_mul (r : regularSubring (0 : K)) :
+    ∃ (c : K) (g : regularSubring (0 : K)),
+      r = algebraMap K (regularSubring (0 : K)) c + zeroUniformizer K * g := by
+  obtain ⟨c, g, hg, h⟩ := exists_eq_algebraMap_add_X_mul_of_mem_regularSubring_zero r.property
+  exact ⟨c, ⟨g, hg⟩, Subtype.ext (by simpa using h)⟩
+
+/-- `A_∞ = K + T⁻¹ A_∞`, as a statement inside the ring `A_∞` of functions regular at `T = ∞`. -/
+theorem exists_eq_algebraMap_add_inftyUniformizer_mul (r : (Place.infty K).integers) :
+    ∃ (c : K) (g : (Place.infty K).integers),
+      r = algebraMap K (Place.infty K).integers c + inftyUniformizer K * g := by
+  obtain ⟨c, g, hg, h⟩ := exists_eq_algebraMap_add_X_inv_mul_of_mem_integers_infty r.property
+  exact ⟨c, ⟨g, hg⟩, Subtype.ext (by simpa using h)⟩
 
 end TauCeti

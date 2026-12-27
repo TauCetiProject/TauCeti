@@ -88,6 +88,9 @@ these classes are closed under quotients and direct sums, and under submodules.
   `[Kᵢ; 0 choose n + 1]` kills `M_λ` when `⟨λ, hᵢ⟩ = 0`.
 * `TauCeti.QuantizedEnvelopingAlgebra.inf_iSup_weightSpace`: a `U`-submodule meets `⨆ λ, M_λ` in
   `⨆ λ, (S ⊓ M_λ)`, for every `q`.
+* `TauCeti.QuantizedEnvelopingAlgebra.IsTypeOneWeightModule.mem_of_forall_mem_e_smul_eq_zero`: in a
+  type-1 weight module, the vectors killed by the `Eᵢ` with `i ∈ S` are sums of weight vectors
+  killed by the same `Eᵢ`, for every `q`.
 * `TauCeti.QuantizedEnvelopingAlgebra.list_prod_e_smul_mem_weightSpace`,
   `TauCeti.QuantizedEnvelopingAlgebra.list_prod_f_smul_mem_weightSpace`: words in the `Eᵢ` raise,
   and words in the `Fᵢ` lower, weights by the sum of the corresponding simple roots.
@@ -531,6 +534,25 @@ theorem inf_iSup_weightSpace (S : Submodule (QuantizedEnvelopingAlgebra D q) M) 
   simp_rw [weightSpace_eq_iInf_eigenspace]
   exact (S.restrictScalars K).inf_iSup_iInf_eigenspace (fun y _ hx => S.smul_mem (k D q y) hx)
     fun lam y => q ^ D.pairing lam y
+
+/-- In a type-1 weight module, let `P` be a subspace that contains all weight vectors killed by the
+`Eᵢ` with `i ∈ S`. Then `P` contains all vectors killed by these `Eᵢ`, since their weight components
+are killed by the same `Eᵢ`. Here `q` is arbitrary. -/
+theorem IsTypeOneWeightModule.mem_of_forall_mem_e_smul_eq_zero (h : IsTypeOneWeightModule D q M)
+    {S : Set ι} {P : Submodule K M}
+    (hP : ∀ lam, ∀ m ∈ weightSpace D q M lam, (∀ i ∈ S, e D q i • m = 0) → m ∈ P) {m : M}
+    (hm : ∀ i ∈ S, e D q i • m = 0) : m ∈ P := by
+  let N : Submodule K M := ⨅ i ∈ S, LinearMap.ker (DistribSMul.toLinearMap K M (e D q i))
+  have hN {n : M} : n ∈ N ↔ ∀ i ∈ S, e D q i • n = 0 := by simp [N]
+  -- `N` is stable under the `K_y`, so it is the sum of its intersections with the weight spaces.
+  have hstable (y : Y) : Set.MapsTo (DistribSMul.toLinearMap K M (k D q y)) N N := fun n hn =>
+    hN.mpr fun i hi => by
+      rw [DistribSMul.toLinearMap_apply, ← mul_smul, e_mul_k, smul_assoc, mul_smul, hN.mp hn i hi,
+        smul_zero, smul_zero]
+  have hsum := N.inf_iSup_iInf_eigenspace hstable fun lam y => q ^ D.pairing lam y
+  simp_rw [← weightSpace_eq_iInf_eigenspace, isTypeOneWeightModule_iff.mp h, inf_top_eq] at hsum
+  have hle : N ≤ P := hsum.le.trans (iSup_le fun lam n hn => hP lam n hn.2 (hN.mp hn.1))
+  exact hle (hN.mpr hm)
 
 /-! ### Highest-weight vectors -/
 

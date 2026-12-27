@@ -8,7 +8,7 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.BaseChange.Basic
 public import TauCeti.Algebra.AlgebraicGroup.CharacterValue
 public import TauCeti.Algebra.Bialgebra.GroupLike.ScalarTower
-import TauCeti.RingTheory.TensorProduct.Maps
+import TauCeti.Algebra.AlgebraicGroup.BaseChange.ScalarConjugation
 
 /-!
 # Evaluating characters after a change of coefficients
@@ -32,14 +32,13 @@ variable {k H L M : Type*} [CommSemiring k] [Semiring H] [HopfAlgebra k H]
   [CommSemiring L] [Algebra k L]
 
 /-- Evaluating a scalar conjugate of a character at a rational point conjugates its value. -/
-theorem characterValue_smul_pointsBaseChange (σ : L ≃ₐ[k] L)
-    (χ : GroupLike L (L ⊗[k] H)) (x : WithConv (H →ₐ[k] k)) :
+theorem characterValue_smul_pointsBaseChange (χ : GroupLike L (L ⊗[k] H))
+    (σ : L ≃ₐ[k] L) (x : WithConv (H →ₐ[k] k)) :
     (σ • χ).characterValue L (AlgHom.pointsBaseChange L x) =
       Units.map (σ : L →* L) (χ.characterValue L (AlgHom.pointsBaseChange L x)) := by
   apply Units.ext
-  simp only [val_characterValue, ScalarAut.val_smul, Units.coe_map,
-    AlgHom.ofConv_pointsBaseChange, ← ScalarAut.tensorProductMap_eq_smul]
-  exact x.ofConv.sectionBaseChange_rTensor σ.toAlgHom χ.val
+  simp only [val_characterValue, ScalarAut.val_smul, Units.coe_map]
+  exact AlgHom.pointsBaseChange_smul σ x χ.val
 
 variable [CommSemiring M] [Algebra k M] [Algebra L M] [IsScalarTower k L M]
 
