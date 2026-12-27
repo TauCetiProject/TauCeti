@@ -52,6 +52,8 @@ pairs nontrivially with some smooth `l`-form
   `TauCeti.SmoothForm.integralTopForm_inner_zero_left`,
   `TauCeti.SmoothForm.integralTopForm_inner_smul_left`,
   `TauCeti.SmoothForm.integralTopForm_inner_add_left`: symmetry and bilinearity of the pairing.
+* `TauCeti.RoughForm.integralTopForm_inner_hodgeStar_smul_riemannianVolumeForm`: the Hodge star is
+  an isometry for the pairing.
 * `TauCeti.SmoothForm.integralTopForm_inner_add_add_self`,
   `TauCeti.SmoothForm.neg_add_le_two_mul_integralTopForm_inner`: expansion of `∫_M |α + β|² vol`
   and Young's inequality for compactly supported smooth forms.
@@ -139,6 +141,20 @@ theorem _root_.TauCeti.RoughForm.integralTopForm_inner_smul_riemannianVolumeForm
   congr 1
   funext x
   rw [alternatingFormInner_comm]
+
+/-- **The Hodge star is an isometry for the `L²` pairing**: `∫_M ⟨⋆α, ⋆β⟩ vol = ∫_M ⟨α, β⟩ vol`. -/
+theorem _root_.TauCeti.RoughForm.integralTopForm_inner_hodgeStar_smul_riemannianVolumeForm {l : ℕ}
+    (o : Manifold.Orientation I M (Fin m)) (hkl : k + l = m) (α β : RoughForm I M ℝ k) :
+    integralTopForm o (fun x ↦ alternatingFormInner (TangentSpace I x) l
+      (RoughForm.hodgeStar o hkl α x) (RoughForm.hodgeStar o hkl β x) •
+        riemannianVolumeForm o x) =
+      integralTopForm o (fun x ↦ alternatingFormInner (TangentSpace I x) k (α x) (β x) •
+        riemannianVolumeForm o x) := by
+  congr 1
+  funext x
+  let := o.fact_finrank_tangentSpace x
+  rw [RoughForm.hodgeStar_apply, RoughForm.hodgeStar_apply,
+    Orientation.alternatingFormInner_formHodgeStar]
 
 end RoughPairing
 

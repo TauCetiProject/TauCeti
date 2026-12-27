@@ -23,8 +23,11 @@ next to Mathlib's `IsCompact.mul`, and in a commutative one so are finite pointw
 compact sets. The partial products `Fin.partialProd` of a tuple of continuous
 functions into a topological monoid are continuous, next to Mathlib's `continuous_list_prod`, and so
 is the homomorphism `MonoidHom.noncommPiCoprod` out of a finite product built from continuous
-homomorphisms with commuting images. In a Hausdorff monoid with separately continuous
-multiplication, the powers of an element tend to `1` only when the element is `1`.
+homomorphisms with commuting images, in particular `Subgroup.noncommPiCoprod` for commuting
+subgroups. In a Hausdorff monoid with separately continuous
+multiplication, the powers of an element tend to `1` only when the element is `1`. A jointly
+continuous family `(t, x) ↦ g t x` indexed by a topological magma stays jointly continuous when its
+parameter `t` is translated.
 
 ## Main definitions
 
@@ -35,6 +38,8 @@ multiplication, the powers of an element tend to `1` only when the element is `1
 
 ## Main results
 
+* `Continuous.uncurry_comp_mul_left`: if `(t, x) ↦ g t x` is continuous, then so is
+  `(t, x) ↦ g (a * t) x`, with additive version `Continuous.uncurry_comp_add_left`.
 * `Continuous.finPartialProd`: the partial products of a tuple of continuous functions into a
   topological monoid are continuous, with additive version `Continuous.finPartialSum`.
 * `IsCompact.isOpen_setOf_mapsTo_mul`: the right translations carrying a compact set into an open
@@ -74,6 +79,17 @@ theorem compSwapShearMulRight_apply_apply (Ψ : C(X, C(X, Z))) (x y : X) :
 
 end ContinuousMap
 
+/-- **Translating the parameter of a jointly continuous family**: if `(t, x) ↦ g t x` is
+continuous, then so is `(t, x) ↦ g (a * t) x`. -/
+@[to_additive /-- **Translating the parameter of a jointly continuous family**: if
+`(t, x) ↦ g t x` is continuous, then so is `(t, x) ↦ g (a + t) x`. For instance, a jointly
+continuous time-dependent vector field stays so when its time is shifted by a phase `a`. -/]
+theorem Continuous.uncurry_comp_mul_left {T X Y : Type*} [TopologicalSpace T] [Mul T]
+    [SeparatelyContinuousMul T] [TopologicalSpace X] [TopologicalSpace Y] {g : T → X → Y}
+    (hg : Continuous (Function.uncurry g)) (a : T) :
+    Continuous (Function.uncurry fun t ↦ g (a * t)) :=
+  hg.comp ((continuous_const_mul a).prodMap continuous_id)
+
 /-- **The partial products of continuous functions are continuous.** -/
 @[to_additive /-- **The partial sums of continuous functions are continuous.** -/]
 theorem Continuous.finPartialProd {X M : Type*} [TopologicalSpace X] [Monoid M]
@@ -105,6 +121,18 @@ theorem MonoidHom.continuous_noncommPiCoprod {ι M : Type*} [Fintype ι] [Monoid
     exact Finset.noncommProd_toFinset _ _ _ (Finset.nodup_toList _)
   rw [funext h]
   exact continuous_list_prod _ fun i _ ↦ (hϕ i).comp (continuous_apply i)
+
+/-- The homomorphism `Subgroup.noncommPiCoprod` out of the product of finitely many pairwise
+commuting subgroups of a group with continuous multiplication is continuous. -/
+@[to_additive /-- The homomorphism `AddSubgroup.noncommPiCoprod` out of the product of finitely many
+pairwise commuting additive subgroups of an additive group with continuous addition is
+continuous. -/]
+theorem Subgroup.continuous_noncommPiCoprod {ι G : Type*} [Fintype ι] [Group G]
+    [TopologicalSpace G] [ContinuousMul G] {H : ι → Subgroup G}
+    (hcomm : Pairwise fun i j ↦ ∀ x y : G, x ∈ H i → y ∈ H j → Commute x y) :
+    Continuous (Subgroup.noncommPiCoprod hcomm) :=
+  MonoidHom.continuous_noncommPiCoprod (Subgroup.commute_subtype_of_commute hcomm)
+    fun _ ↦ continuous_subtypeVal
 
 namespace IsCompact
 

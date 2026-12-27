@@ -1,0 +1,235 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Algebra.AlgebraicGroup.FrobeniusTorsor.Pullback
+public import TauCeti.Algebra.Category.CommAlgCat.BaseChange
+public import TauCeti.Algebra.Category.CommAlgCat.Perfect
+public import TauCeti.NumberTheory.LocalField.Unramified.RamifiedWittVector
+public import TauCeti.RingTheory.WittVector.Ramified.Functor
+
+import TauCeti.RingTheory.Perfect.Basic
+
+/-!
+# Families of `G`-isocrystals
+
+Let `E` be a nonarchimedean local field with uniformizer `π` and residue field `𝔽_q`, and let `G` be
+an affine group over `E` with coordinate ring `H`. For a perfect `𝔽_q`-algebra `R` let
+`L_R = E ⊗ W_π(R)`, the ring of ramified Witt vectors of `R` with `π` inverted, and let `σ_R` be its
+Frobenius. In equal characteristic `L_R` is `R((π))`. A **family of `G`-isocrystals** over `R` is a
+`G`-torsor over `L_R` with an isomorphism to its pullback along `σ_R`. Families can be pulled back
+along maps of perfect algebras, and they form a pseudofunctor
+`TauCeti.MaxUnramifiedCompletion.isocrystalPrestack`, with groupoids as values.
+
+Let `R` be the residue field of `Breve E`, an algebraic closure of `𝔽_q`. Then `L_R` is
+`Breve E` and `σ_R` is the arithmetic Frobenius. So the families over `R` are the `G`-torsors over
+`Breve E` with a Frobenius. For a linear algebraic group `G`, these correspond to the isocrystals
+with `G`-structure of Kottwitz by the Tannakian formalism, which is not used here.
+
+## Main definitions
+
+* `TauCeti.MaxUnramifiedCompletion.coefficientFunctor π`: the functor `R ↦ L_R`, with its Frobenius
+  `TauCeti.MaxUnramifiedCompletion.coefficientFrobenius π`.
+* `TauCeti.MaxUnramifiedCompletion.isocrystalPrestack π H`: the pseudofunctor of families of
+  `G`-isocrystals.
+* `TauCeti.MaxUnramifiedCompletion.coefficientEquiv π`: the isomorphism `L_R ≃ Breve E` for the
+  residue field `R` of `Breve E`.
+
+## Main results
+
+* `TauCeti.MaxUnramifiedCompletion.coefficientEquiv_frobenius`: the isomorphism `L_R ≃ Breve E`
+  respects the Frobenii.
+
+## References
+
+* R. Kottwitz, *Isocrystals with additional structure*, Compositio Math. 56 (1985).
+* L. Fargues and P. Scholze, *Geometrization of the local Langlands correspondence*, §III.2.
+* X. Zhu, *Affine Grassmannians and the geometric Satake in mixed characteristic*, Ann. of Math. 185
+  (2017).
+-/
+
+public section
+
+open CategoryTheory Bicategory IsLocalRing TensorProduct ValuativeRel
+
+namespace TauCeti
+
+universe u v w
+
+namespace MaxUnramifiedCompletion
+
+open RamifiedWittVector
+
+variable {E : Type u} [Field E] [ValuativeRel E] [TopologicalSpace E]
+  [IsNonarchimedeanLocalField E] (π : 𝒪[E]) [Fact (𝓂[E] = Ideal.span {π})]
+  [Fact (π ∈ nonZeroDivisors 𝒪[E])]
+
+-- The body is exposed so that the rings `(coefficientFunctor π).obj R` are seen to be
+-- `E ⊗ W_π(R)`.
+/-- The functor `R ↦ L_R = E ⊗ W_π(R)` on the perfect algebras over the residue field of `E`. The
+characteristic of these algebras is that of the residue field. -/
+@[expose]
+noncomputable def coefficientFunctor :
+    CommAlgCat.PerfectFpAlgCat.{w} (ringChar 𝓀[E]) 𝓀[E] ⥤ CommAlgCat.{max u w} E :=
+  (CommAlgCat.isPerfectFpAlgebra (ringChar 𝓀[E])).ι ⋙ CommAlgCat.restrictScalars (residue 𝒪[E]) ⋙
+    functor π ⋙ CommAlgCat.extendScalars 𝒪[E] E
+
+/-- The value of the coefficient functor at `R` is `E ⊗ W_π(R)`, where `𝒪[E]` acts on `R` through
+the residue field of `E`. -/
+theorem coefficientFunctor_obj (R : CommAlgCat.PerfectFpAlgCat.{w} (ringChar 𝓀[E]) 𝓀[E]) :
+    (coefficientFunctor π).obj R =
+      .of E (E ⊗[𝒪[E]] RamifiedWittVector π (CommAlgCat.restrictScalarsObj (residue 𝒪[E]) R.obj)) :=
+  (rfl)
+
+/-- The coefficient functor sends `f` to `id ⊗ W_π(f)`. -/
+theorem coefficientFunctor_map_hom {R S : CommAlgCat.PerfectFpAlgCat.{w} (ringChar 𝓀[E]) 𝓀[E]}
+    (f : R ⟶ S) :
+    ((coefficientFunctor π).map f).hom = Algebra.TensorProduct.map (AlgHom.id E E)
+      (RamifiedWittVector.map (π := π)
+        (CommAlgCat.restrictScalarsMap (residue 𝒪[E]) f.hom).hom) :=
+  (rfl)
+
+-- This lemma and `coefficientFrobenius_app_hom_tmul` are not `@[simp]`: `simp` indexes the type of
+-- `x` by unfolding `CommAlgCat.restrictScalarsObj`, and then does not find them for a general `R`.
+/-- The coefficient functor sends `f` to the map `c ⊗ x ↦ c ⊗ W_π(f) x`. -/
+theorem coefficientFunctor_map_hom_tmul
+    {R S : CommAlgCat.PerfectFpAlgCat.{w} (ringChar 𝓀[E]) 𝓀[E]} (f : R ⟶ S) (c : E)
+    (x : RamifiedWittVector π (CommAlgCat.restrictScalarsObj (residue 𝒪[E]) R.obj)) :
+    ((coefficientFunctor π).map f).hom
+        (c ⊗ₜ x : E ⊗[𝒪[E]]
+          RamifiedWittVector π (CommAlgCat.restrictScalarsObj (residue 𝒪[E]) R.obj)) =
+      (c ⊗ₜ RamifiedWittVector.map (CommAlgCat.restrictScalarsMap (residue 𝒪[E]) f.hom).hom x :
+        E ⊗[𝒪[E]] RamifiedWittVector π (CommAlgCat.restrictScalarsObj (residue 𝒪[E]) S.obj)) := by
+  rw [coefficientFunctor_map_hom]
+  exact Algebra.TensorProduct.map_tmul ..
+
+/-- The Frobenius `σ_R` of `L_R`, naturally in `R`. -/
+noncomputable def coefficientFrobenius :
+    coefficientFunctor.{u, w} π ⟶ coefficientFunctor.{u, w} π :=
+  Functor.whiskerLeft _ (Functor.whiskerLeft _
+    (Functor.whiskerRight (frobeniusHom π) _))
+
+/-- The Frobenius `σ_R` of `L_R = E ⊗ W_π(R)` is `id ⊗ F`, for the Frobenius `F` of `W_π(R)`. -/
+theorem coefficientFrobenius_app_hom
+    (R : CommAlgCat.PerfectFpAlgCat.{w} (ringChar 𝓀[E]) 𝓀[E]) :
+    ((coefficientFrobenius π).app R).hom =
+      Algebra.TensorProduct.map (AlgHom.id E E) (RamifiedWittVector.frobenius (π := π)) := by
+  rw [coefficientFrobenius, Functor.whiskerLeft_app, Functor.whiskerLeft_app,
+    Functor.whiskerRight_app]
+  exact (CommAlgCat.extendScalars_map_hom ..).trans (congrArg _ (frobeniusHom_app_hom π _))
+
+/-- The Frobenius `σ_R` of `L_R = E ⊗ W_π(R)` sends `c ⊗ x` to `c ⊗ F x`. -/
+theorem coefficientFrobenius_app_hom_tmul
+    (R : CommAlgCat.PerfectFpAlgCat.{w} (ringChar 𝓀[E]) 𝓀[E]) (c : E)
+    (x : RamifiedWittVector π (CommAlgCat.restrictScalarsObj (residue 𝒪[E]) R.obj)) :
+    ((coefficientFrobenius π).app R).hom
+        (c ⊗ₜ x : E ⊗[𝒪[E]]
+          RamifiedWittVector π (CommAlgCat.restrictScalarsObj (residue 𝒪[E]) R.obj)) =
+      (c ⊗ₜ RamifiedWittVector.frobenius x :
+        E ⊗[𝒪[E]] RamifiedWittVector π (CommAlgCat.restrictScalarsObj (residue 𝒪[E]) R.obj)) := by
+  rw [coefficientFrobenius_app_hom]
+  exact Algebra.TensorProduct.map_tmul ..
+
+/-- **Families of `G`-isocrystals.** The pseudofunctor sending a perfect algebra `R` over the
+residue field of `E` to the groupoid of `G`-torsors over `L_R` with a Frobenius over `σ_R`. -/
+noncomputable abbrev isocrystalPrestack (H : Type v) [Semiring H] [Bialgebra E H] :
+    LocallyDiscrete (CommAlgCat.PerfectFpAlgCat.{w} (ringChar 𝓀[E]) 𝓀[E]) ⥤ᵖ
+      Cat.{max u v w, max u v w + 1} :=
+  FrobeniusTorsor.pseudofunctor H (coefficientFunctor π) (coefficientFrobenius π)
+
+variable (E) in
+/-- The residue field of `Breve E` is a perfect algebra over that of `E`. -/
+theorem isPerfectFpAlgebra_residueField (p : ℕ) [CharP 𝓀[E] p] :
+    CommAlgCat.isPerfectFpAlgebra p (.of 𝓀[E] 𝓀[Breve E]) := by
+  have : Fact p.Prime := ⟨CharP.char_is_prime 𝓀[E] p⟩
+  exact CommAlgCat.isPerfectFpAlgebra_iff_perfectRing.2 (inferInstanceAs (PerfectRing 𝓀[Breve E] p))
+
+variable (E) in
+/-- The residue field of `Breve E`, an algebraic closure of that of `E`, as a perfect algebra. -/
+noncomputable abbrev geometricPoint : CommAlgCat.PerfectFpAlgCat.{u} (ringChar 𝓀[E]) 𝓀[E] :=
+  ⟨.of 𝓀[E] 𝓀[Breve E], isPerfectFpAlgebra_residueField E _⟩
+
+variable (E) in
+/-- The residue field of `Breve E`, with the action of `𝒪[E]` through the residue field of `E`, is
+the residue field of `Breve E` with its own action of `𝒪[E]`. The map is the identity. -/
+noncomputable def geometricPointResidueEquiv :
+    CommAlgCat.restrictScalarsObj (residue 𝒪[E]) (geometricPoint E).obj ≃ₐ[𝒪[E]] 𝓀[Breve E] :=
+  AlgEquiv.ofCommutes
+    (A₁ := CommAlgCat.restrictScalarsObj (residue 𝒪[E]) (geometricPoint E).obj)
+    (RingEquiv.refl 𝓀[Breve E]) fun r ↦
+      (RingEquiv.refl_apply 𝓀[Breve E] _).trans <|
+        (CommAlgCat.algebraMap_restrictScalarsObj (residue 𝒪[E]) (geometricPoint E).obj r).trans
+          (IsScalarTower.algebraMap_apply 𝒪[E] 𝓀[E] 𝓀[Breve E] r).symm
+
+-- This lemma and `geometricPointResidueEquiv_symm_apply`, `coefficientEquiv_tmul` and
+-- `coefficientEquiv_symm_coe` below are not `@[simp]`: on their left-hand sides `simp` starts
+-- instance searches over `𝒪[Breve E]` which time out when many modules are imported.
+/-- The map `geometricPointResidueEquiv E` is the identity on elements. -/
+theorem geometricPointResidueEquiv_apply (a : 𝓀[Breve E]) :
+    geometricPointResidueEquiv E a = a :=
+  (rfl)
+
+/-- The inverse of `geometricPointResidueEquiv E` is the identity on elements. -/
+theorem geometricPointResidueEquiv_symm_apply (a : 𝓀[Breve E]) :
+    (geometricPointResidueEquiv E).symm a = a :=
+  (rfl)
+
+/-- For the residue field `R` of `Breve E`, the ring `W_π(R)` is a strict lift of that field through
+the zeroth coordinate. -/
+theorem isStrictLift_geometricPoint :
+    IsStrictLift π ((geometricPointResidueEquiv E : _ →ₐ[𝒪[E]] 𝓀[Breve E]).comp
+      (ghostComponent 0 : RamifiedWittVector π (CommAlgCat.restrictScalarsObj (residue 𝒪[E])
+        (geometricPoint E).obj) →ₐ[𝒪[E]] _)) :=
+  let e := geometricPointResidueEquiv E
+  have h := isStrictLift_integer (π := π) Fact.out
+  have := h.perfectRing
+  have := e.symm.toMulEquiv.perfectRing (Nat.card 𝓀[E])
+  (isStrictLift_ghostComponent_zero
+    (by rw [← e.symm.commutes, h.algebraMap_eq_zero, map_zero])).algEquiv_comp e
+
+/-- **The coefficient ring `L_R` at the residue field `R` of `Breve E` is `Breve E`.** -/
+noncomputable def coefficientEquiv :
+    (coefficientFunctor.{u, u} π).obj (geometricPoint E) ≃ₐ[E] Breve E :=
+  (isStrictLift_geometricPoint π).tensorEquiv
+
+/-- The isomorphism `L_R ≃ Breve E` extends the isomorphism of `W_π(R)` with the ring of integers of
+`Breve E`, for the residue field `R` of `Breve E`. -/
+theorem coefficientEquiv_tmul (c : E) (x : RamifiedWittVector π
+    (CommAlgCat.restrictScalarsObj (residue 𝒪[E]) (geometricPoint E).obj)) :
+    coefficientEquiv π (c ⊗ₜ x : E ⊗[𝒪[E]] RamifiedWittVector π
+        (CommAlgCat.restrictScalarsObj (residue 𝒪[E]) (geometricPoint E).obj)) =
+      c • ((isStrictLift_geometricPoint π).breveIntegerEquiv x : Breve E) := by
+  rw [coefficientEquiv]
+  exact IsStrictLift.tensorEquiv_tmul _ c x
+
+/-- The inverse of the isomorphism `L_R ≃ Breve E` on the ring of integers of `Breve E`. -/
+theorem coefficientEquiv_symm_coe (y : 𝒪[Breve E]) :
+    (coefficientEquiv π).symm (y : Breve E) =
+      (1 ⊗ₜ (isStrictLift_geometricPoint π).breveIntegerEquiv.symm y : E ⊗[𝒪[E]]
+        RamifiedWittVector π (CommAlgCat.restrictScalarsObj (residue 𝒪[E])
+          (geometricPoint E).obj)) := by
+  rw [coefficientEquiv]
+  exact IsStrictLift.tensorEquiv_symm_coe _ y
+
+/-- The isomorphism `L_R ≃ Breve E` carries the Frobenius to the arithmetic Frobenius. -/
+@[simp]
+theorem coefficientEquiv_frobenius
+    (x : (coefficientFunctor.{u, u} π).obj (geometricPoint E)) :
+    coefficientEquiv π (((coefficientFrobenius π).app (geometricPoint E)).hom x) =
+      frobenius E (coefficientEquiv π x) := by
+  rw [coefficientFrobenius_app_hom, coefficientEquiv]
+  have hσ (s : RamifiedWittVector π (CommAlgCat.restrictScalarsObj (residue 𝒪[E])
+      (geometricPoint E).obj)) :
+      geometricPointResidueEquiv E (ghostComponent 0 (RamifiedWittVector.frobenius s)) =
+        geometricPointResidueEquiv E (ghostComponent 0 s) ^ Nat.card 𝓀[E] := by
+    have hπ := (isStrictLift_geometricPoint π).algebraMap_eq_zero
+    rw [← (geometricPointResidueEquiv E).commutes, map_eq_zero_iff _ (AlgEquiv.injective _)] at hπ
+    rw [ghostComponent_zero, ghostComponent_zero, coeff_frobenius_of_algebraMap_eq_zero hπ, map_pow]
+  exact IsStrictLift.tensorEquiv_frobenius _ hσ x
+
+end MaxUnramifiedCompletion
+
+end TauCeti

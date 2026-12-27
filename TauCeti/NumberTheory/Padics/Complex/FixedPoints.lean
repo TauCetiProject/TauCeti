@@ -6,10 +6,14 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.FieldTheory.Galois.Infinite
+public import TauCeti.FieldTheory.IntermediateField.ScalarTower
 public import TauCeti.NumberTheory.Padics.Complex.GaloisAction
 
+import Mathlib.Topology.Algebra.Module.FiniteDimension
 import TauCeti.FieldTheory.Galois.AxSen
+import TauCeti.FieldTheory.Galois.FixedField
 import TauCeti.NumberTheory.Padics.Complex.Basic
+import TauCeti.Topology.Algebra.ConstMulAction
 
 /-!
 # The Ax–Sen–Tate theorem
@@ -23,7 +27,9 @@ that is the completion of `L`.
 The closure cannot be dropped: for the field `ℚ_p(μ_{p^∞})` the fixed points form its completion,
 which is strictly larger. When `L` is finite over `ℚ_p` it is complete, hence closed in `ℂ_p`, and
 the fixed points are exactly `L`; in particular the elements of `ℂ_p` fixed by `G_{ℚ_p}` are
-`ℚ_p`, so that `ℂ_p` has no transcendental Galois invariants.
+`ℚ_p`, so that `ℂ_p` has no transcendental Galois invariants. If `M` is finite over a field `k`
+between `ℚ_p` and `PadicAlgCl p`, which need not be complete, then the fixed points of `G_M` are
+spanned by `M` over those of `G_k`.
 
 By infinite Galois theory the closure of a subgroup `H` of `G_{ℚ_p}` is the group `G_L`, with `L`
 the fixed field of `H`, and `H` has the same fixed points as its closure, so the theorem also
@@ -48,6 +54,8 @@ conjugates are close to them, hence by elements of `L`.
   `G_{ℚ_p}` are the closure of the fixed field of `H`.
 * `PadicComplex.fixedPoints_algEquiv_eq_range`: for `K` finite over `ℚ_p`, the fixed points of
   `G_K` in `ℂ_p` are `K`.
+* `PadicComplex.mem_span_range_coe_of_forall_smul_eq`: for `M` finite over `k`, the fixed points of
+  `G_M` lie in the span of `M` over the fixed points of `G_k`, the completion of `k`.
 * `PadicComplex.mem_range_coe_iff_eventually_smul_eq`: an element of `ℂ_p` lies in
   `PadicAlgCl p` exactly when it is fixed by all `σ` near `1`.
 * `PadicComplex.eventually_smul_comm`: every algebraic scalar `a : PadicAlgCl p` eventually
@@ -107,6 +115,49 @@ theorem fixedPoints_algEquiv_eq_range (K : IntermediateField ℚ_[p] (PadicAlgCl
     MulAction.fixedPoints (PadicAlgCl p ≃ₐ[K] PadicAlgCl p) ℂ_[p] =
       Set.range fun a : K ↦ ((a : PadicAlgCl p) : ℂ_[p]) :=
   TauCeti.fixedPoints_algEquiv_completion_eq_range ℚ_[p] hp.out (PadicAlgCl.norm_p_lt_one p)
+
+/-- **The completion of a finite extension.** Let `M` be a finite extension of `k`, both between
+`ℚ_p` and `PadicAlgCl p`. Every element of `ℂ_p` fixed by `Gal(PadicAlgCl p / M)` lies in the span
+of `M` over the field of `Gal(PadicAlgCl p / k)`-invariants of `ℂ_p`, the completion of `k`. -/
+theorem mem_span_range_coe_of_forall_smul_eq {k : Type*} [Field k] [Algebra ℚ_[p] k]
+    [Algebra k (PadicAlgCl p)] [IsScalarTower ℚ_[p] k (PadicAlgCl p)]
+    {M : IntermediateField k (PadicAlgCl p)} [FiniteDimensional k M] {y : ℂ_[p]}
+    (hy : ∀ σ : PadicAlgCl p ≃ₐ[M] PadicAlgCl p, σ • y = y) :
+    y ∈ Submodule.span (FixedPoints.subfield (PadicAlgCl p ≃ₐ[k] PadicAlgCl p) ℂ_[p])
+      (Set.range fun m : M ↦ ((m : PadicAlgCl p) : ℂ_[p])) := by
+  set F : Subfield ℂ_[p] := FixedPoints.subfield (PadicAlgCl p ≃ₐ[k] PadicAlgCl p) ℂ_[p]
+  -- The span is finite-dimensional over the complete field `F`, hence closed.
+  have hF : IsClosed (F : Set ℂ_[p]) := by
+    rw [FixedPoints.coe_subfield]
+    exact TauCeti.isClosed_fixedPoints_of_continuousConstSMul
+  have : CompleteSpace F := hF.completeSpace_coe
+  have hnorm : ∃ c : F, 1 < ‖c‖ := by
+    refine ⟨(p : F)⁻¹, ?_⟩
+    rw [norm_inv, AddSubgroupClass.coe_norm, SubringClass.coe_natCast, PadicComplex.norm_p, inv_inv]
+    exact_mod_cast hp.out.one_lt
+  let : NontriviallyNormedField F := { (inferInstance : NormedField F) with non_trivial := hnorm }
+  let b := Module.finBasis k M
+  let V : Submodule F ℂ_[p] :=
+    Submodule.span F (Set.range fun i ↦ ((b i : PadicAlgCl p) : ℂ_[p]))
+  have hMV : (Set.range fun m : M ↦ ((m : PadicAlgCl p) : ℂ_[p])) ⊆ V := by
+    refine Set.range_subset_iff.mpr fun m ↦ ?_
+    let c (i) : F := ⟨(algebraMap k (PadicAlgCl p) (b.repr m i) : PadicAlgCl p),
+      FixedPoints.mem_subfield.mpr fun σ ↦
+        (algEquiv_smul_coe σ _).trans (congrArg _ (σ.commutes _))⟩
+    have h : ((m : PadicAlgCl p) : ℂ_[p]) = ∑ i, c i • ((b i : PadicAlgCl p) : ℂ_[p]) := by
+      have h := congrArg (fun m : M ↦ algebraMap (PadicAlgCl p) ℂ_[p] m) (b.sum_repr m)
+      simp only [c, Subfield.smul_def, smul_eq_mul]
+      simpa [PadicComplex.coe_eq, Algebra.smul_def] using h.symm
+    rw [h]
+    exact Submodule.sum_mem _ fun i _ ↦ V.smul_mem _ (Submodule.subset_span ⟨i, rfl⟩)
+  have : FiniteDimensional F V := FiniteDimensional.span_of_finite F (Set.finite_range _)
+  have hyc := (TauCeti.fixedPoints_algEquiv_completion_eq_closure (F := M) hp.out
+    (PadicAlgCl.norm_p_lt_one p)).subset hy
+  simp only [IntermediateField.algebraMap_apply] at hyc
+  have hyV : y ∈ V := closure_minimal hMV V.isClosed_of_finiteDimensional hyc
+  refine Submodule.span_mono ?_ hyV
+  rintro _ ⟨i, rfl⟩
+  exact ⟨b i, rfl⟩
 
 /-- **The elements of `ℂ_p` fixed near `1` are the algebraic ones.** An element of `ℂ_p` lies in
 `PadicAlgCl p` exactly when it is fixed by every `σ` in some neighbourhood of `1` in

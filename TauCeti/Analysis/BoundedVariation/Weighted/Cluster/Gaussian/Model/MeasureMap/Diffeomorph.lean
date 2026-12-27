@@ -285,14 +285,9 @@ theorem hasStrictFDerivAt_invFun_modelMeasureMap (x : simplexTangent (Fin q)) :
   have hT : Continuous T := by fun_prop
   have hT0 : T 0 = modelMeasureMap q x := by simp [T, -modelMeasureMap_apply]
   -- Near `0`, the points `Ψ(x) + w` lie in the open simplex.
-  have hmem : ∀ᶠ w in 𝓝 0, T w ∈ {v | (∀ i, 0 < v i) ∧ ∑ i, v i = 1} := by
-    have hpos : ∀ᶠ w in 𝓝 0, ∀ i, 0 < T w i := Filter.eventually_all.2 fun i =>
-      (show Continuous fun w => T w i by fun_prop).continuousAt.eventually_const_lt
-        (by beta_reduce; rw [hT0]; exact modelMeasureMap_pos x i)
-    filter_upwards [hpos] with w hw
-    refine ⟨hw, ?_⟩
-    simp [T, Finset.sum_add_distrib, sum_modelMeasureMap hq0 x, mem_simplexTangent.1 w.property,
-      -modelMeasureMap_apply]
+  have hmem : ∀ᶠ w in 𝓝 0, T w ∈ {v | (∀ i, 0 < v i) ∧ ∑ i, v i = 1} :=
+    simplexTangent.eventually_forall_add_pos_and_sum_eq_one (modelMeasureMap_pos x)
+      (sum_modelMeasureMap hq0 x)
   have hcont : ContinuousAt (fun w => Function.invFun (modelMeasureMap q) (T w)) 0 :=
     ((contDiffOn_invFun_modelMeasureMap q).continuousOn _ hmem.self_of_nhds).tendsto.comp
       (tendsto_nhdsWithin_iff.2 ⟨hT.continuousAt, hmem⟩)

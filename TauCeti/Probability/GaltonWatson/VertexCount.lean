@@ -52,6 +52,11 @@ and when `ν {0} ≠ 0` all large `n ≡ 1 (mod d)` occur.
   if `ν {0} = 0`.
 * `MeasureTheory.Measure.modEq_offspringSpan_of_bgwLaw_vertexCount_ne_zero` and
   `MeasureTheory.Measure.eventually_bgwLaw_vertexCount_ne_zero`: the span condition.
+* `MeasureTheory.Measure.nhds_top_inf_principal_bgwLaw_vertexCount_ne_zero_le_map`: a property of
+  the sizes `d j + 1` with `j` large holds for all large sizes of positive probability, if the tree
+  is almost surely finite.
+* `MeasureTheory.Measure.bgwLaw_setOf_le_vertexCount_ne_zero`: `P(|T| ≥ n) ≠ 0` for every `n` if the
+  offspring mean is not zero.
 
 ## References
 
@@ -71,13 +76,16 @@ and when `ν {0} ≠ 0` all large `n ≡ 1 (mod d)` occur.
   trees of nonzero weight) and `BGW.LocallyFinite.WalkLaw` (theorem
   `natCast_mul_bienaymeLaw_sizeEvent_eq_pi`, Kemperman's formula with the product measure, as in
   `natCast_mul_partitionFunction_eq_pi`). In v1.1.3, the module `BGW.Spine.SizeLocalLimit` (theorem
-  `bienaymeLaw_poisson_one_sizeEvent_toReal`) proves Borel's law for Poisson offspring of mean `1`.
+  `bienaymeLaw_poisson_one_sizeEvent_toReal`) proves Borel's law for Poisson offspring of mean `1`,
+  and the module `BGW.LocallyFinite.SizeTailConditioning` (theorem
+  `bienaymeLaw_sizeGeEvent_ne_zero_of_exists_pos_degree`) proves `P(|T| ≥ n) ≠ 0` when `ν {0} ≠ 0`
+  and `ν` charges some `k ≥ 1`, through complete trees. The proof here uses generation sizes.
 -/
 
 public section
 
 open MeasureTheory ProbabilityTheory TauCeti
-open scoped ENNReal NNReal
+open scoped ENNReal NNReal Topology
 
 namespace MeasureTheory.Measure
 
@@ -297,15 +305,16 @@ theorem bgwLaw_vertexCount_eq_zero_of_apply_zero {ν : Measure ℕ} [IsProbabili
   omega
 
 /-- **The span condition, necessity.** If the BGW tree has `n` vertices with positive probability,
-then `n ≡ 1` modulo the span of the offspring law (Janson, Corollary 14.6). -/
-theorem modEq_offspringSpan_of_bgwLaw_vertexCount_ne_zero {ν : Measure ℕ}
-    [IsProbabilityMeasure ν] {n : ℕ}
+then `n ≡ 1` modulo the span of the offspring law (Janson, Corollary 14.6). When `ν` is not a
+probability measure, `bgwLaw ν` is the zero measure and the hypothesis fails. -/
+theorem modEq_offspringSpan_of_bgwLaw_vertexCount_ne_zero {ν : Measure ℕ} {n : ℕ}
     (h : bgwLaw ν {T : LocallyFiniteTree | T.vertexCount = n} ≠ 0) :
     n ≡ 1 [MOD ν.offspringSpan] := by
-  obtain ⟨x, hx, hν⟩ := (bgwLaw_vertexCount_ne_zero_iff ν).1 h
-  have hdvd : ν.offspringSpan ∣ ∑ i, x i := Finset.dvd_sum fun i _ ↦ offspringSpan_dvd (hν i)
-  rw [← hx]
-  simpa using (Nat.modEq_zero_iff_dvd.2 hdvd).add_right 1
+  have : IsProbabilityMeasure ν := by
+    by_contra hν
+    simp [bgwLaw_of_not_isProbabilityMeasure hν] at h
+  rw [bgwLaw_vertexCount] at h
+  exact PlaneTree.modEq_one_of_partitionFunction_ne_zero (fun _ hk ↦ offspringSpan_dvd hk) h
 
 /-- **The span condition, sufficiency.** If `ν {0} ≠ 0`, then the BGW tree has `d * j + 1` vertices
 with positive probability for all large `j`, where `d` is the span of the offspring law `ν`
@@ -323,5 +332,40 @@ theorem eventually_bgwLaw_vertexCount_ne_zero {ν : Measure ℕ} [IsProbabilityM
   rw [h, mul_zero, Nat.add_sub_cancel] at hK
   rw [convolutionPower_one, add_zero, ← hK] at hle
   exact mul_ne_zero hj h0 (nonpos_iff_eq_zero.1 hle)
+
+/-- When the BGW tree is almost surely finite, its large sizes of positive probability are among the
+numbers `d * j + 1` with `j` large, where `d` is the span of the offspring law `ν`. So a limit along
+`j ↦ d * j + 1` is a limit along all sizes of positive probability. The tree has to be finite: an
+infinite size of positive probability is not of this form. -/
+theorem nhds_top_inf_principal_bgwLaw_vertexCount_ne_zero_le_map {ν : Measure ℕ}
+    (hfin : ∀ᵐ T ∂bgwLaw ν, T.IsFinite) :
+    𝓝 (⊤ : ℕ∞) ⊓ Filter.principal {n | bgwLaw ν {T : LocallyFiniteTree | T.vertexCount = n} ≠ 0} ≤
+      Filter.map (fun j : ℕ ↦ ((ν.offspringSpan * j + 1 : ℕ) : ℕ∞)) Filter.atTop := by
+  by_cases hν : IsProbabilityMeasure ν
+  swap
+  · simp [bgwLaw_of_not_isProbabilityMeasure hν]
+  intro S hS
+  obtain ⟨J, hJ⟩ := Filter.mem_atTop_sets.1 (Filter.mem_map.1 hS)
+  rw [Filter.mem_inf_principal]
+  filter_upwards [lt_mem_nhds (ENat.natCast_lt_top (ν.offspringSpan * J + 1))] with n hn hn0
+  induction n with
+  | top =>
+    refine absurd ?_ hn0
+    simpa [← LocallyFiniteTree.vertexCount_ne_top_iff, ae_iff] using hfin
+  | coe n =>
+    have hlt := Nat.cast_lt.1 hn
+    obtain ⟨j, hj⟩ := (Nat.modEq_iff_dvd' (by omega)).1
+      (modEq_offspringSpan_of_bgwLaw_vertexCount_ne_zero hn0).symm
+    obtain rfl : n = ν.offspringSpan * j + 1 := by omega
+    exact hJ j (Nat.lt_of_mul_lt_mul_left (Nat.lt_of_add_lt_add_right hlt)).le
+
+/-- If the offspring mean is not zero, then the BGW tree has at least `n` vertices with positive
+probability, for every `n`. The mean may be infinite. For the point mass at `0` the tree has one
+vertex. -/
+theorem bgwLaw_setOf_le_vertexCount_ne_zero {ν : Measure ℕ} [IsProbabilityMeasure ν]
+    (hm : ν.offspringMean ≠ 0) (n : ℕ) :
+    bgwLaw ν {T : LocallyFiniteTree | (n : ℕ∞) ≤ T.vertexCount} ≠ 0 := fun h ↦
+  hm (bgwLaw_setOf_generationSize_ne_zero_eq_zero_iff.1 (measure_mono_null (fun _ hT ↦
+    (LocallyFiniteTree.lt_vertexCount_of_generationSize_ne_zero hT).le) h)).2
 
 end MeasureTheory.Measure

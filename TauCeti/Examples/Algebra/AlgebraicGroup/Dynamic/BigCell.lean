@@ -115,11 +115,8 @@ private theorem sl2Coroot_comp_coordinateMap :
 private theorem sl2OppositeCoroot_comp_coordinateMap :
     (sl2Coroot R).oppositeCocharacter.comp (SpecialLinear.coordinateMap R 2).hom =
       GeneralLinear.weightCocharacter (R := R) ![-1, 1] := by
-  have h : (sl2Coroot R).oppositeCocharacter.comp (SpecialLinear.coordinateMap R 2).hom =
-      ((sl2Coroot R).comp (SpecialLinear.coordinateMap R 2).hom).oppositeCocharacter := by
-    simp only [BialgHom.oppositeCocharacter_eq_comp_domCongrBialgEquiv_neg, BialgHom.comp_assoc]
-  rw [h, sl2Coroot_comp_coordinateMap, ← BialgHom.powCocharacter_neg_one,
-    GeneralLinear.powCocharacter_weightCocharacter]
+  rw [← BialgHom.oppositeCocharacter_comp, sl2Coroot_comp_coordinateMap,
+    ← BialgHom.powCocharacter_neg_one, GeneralLinear.powCocharacter_weightCocharacter]
   congr 1
   funext i
   fin_cases i <;> norm_num

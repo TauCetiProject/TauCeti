@@ -70,6 +70,11 @@ variable (R : Type*) [CommSemiring R]
 noncomputable def cdSubst : FreeAlgebra R (Fin 2) →ₐ[R] FreeAlgebra R (Fin 2) :=
   lift R ![ι R 0 + ι R 1, ι R 0 * ι R 1 + ι R 1 * ι R 0]
 
+/-- The defining algebra map of cd-substitution. -/
+theorem cdSubst_def : cdSubst R =
+    lift R ![ι R 0 + ι R 1, ι R 0 * ι R 1 + ι R 1 * ι R 0] :=
+  (rfl)
+
 /-- The substitution sends `c` to `a + b`. -/
 @[simp]
 theorem cdSubst_ι_zero : cdSubst R (ι R 0) = ι R 0 + ι R 1 := by

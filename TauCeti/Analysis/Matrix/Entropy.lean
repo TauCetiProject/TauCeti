@@ -13,11 +13,13 @@ public import TauCeti.LinearAlgebra.Matrix.Trace.Partial
 import Mathlib.Data.EReal.BigOperators
 import TauCeti.Analysis.Matrix.Kronecker
 import TauCeti.Analysis.Matrix.Spectrum
+import TauCeti.Analysis.Matrix.Trace.Gram
 import TauCeti.Analysis.SpecialFunctions.Log.MulLog
 import TauCeti.InformationTheory.KullbackLeibler.KLFun
 import TauCeti.LinearAlgebra.Matrix.MulVec.Kernel
 import TauCeti.LinearAlgebra.Matrix.PosDef.Basic
 import TauCeti.LinearAlgebra.Matrix.PosSemidef
+import TauCeti.LinearAlgebra.Matrix.Trace.Basic
 
 /-!
 # Entropy and relative entropy of finite matrices
@@ -65,6 +67,10 @@ spin systems.
 
 ## Main results
 
+* `Matrix.vonNeumannEntropy_transpose`, `Matrix.vonNeumannEntropy_reindex` — invariance under
+  transposition and under reindexing along an equivalence;
+* `Matrix.vonNeumannEntropy_conjTranspose_mul_self` — the two Gram matrices `Aᴴ * A` and `A * Aᴴ`
+  of a rectangular matrix have the same entropy;
 * `Matrix.continuousOn_vonNeumannEntropy` — the entropy is continuous on the Hermitian matrices;
 * `Matrix.PosSemidef.tendsto_vonNeumannEntropy_add_smul_one` — the entropy is continuous along
   the regularization `ρ + t • 1`, `t → 0⁺`, after any continuous positivity-preserving map;
@@ -142,6 +148,25 @@ theorem vonNeumannEntropy_zero : (0 : Matrix n n 𝕜).vonNeumannEntropy = 0 := 
 @[simp]
 theorem vonNeumannEntropy_one : (1 : Matrix n n 𝕜).vonNeumannEntropy = 0 := by
   simp [vonNeumannEntropy_def, cfc_apply_one]
+
+/-- The von Neumann entropy is invariant under transposition. -/
+@[simp]
+theorem vonNeumannEntropy_transpose (ρ : Matrix n n 𝕜) :
+    ρᵀ.vonNeumannEntropy = ρ.vonNeumannEntropy := by
+  simp [vonNeumannEntropy_def]
+
+/-- The von Neumann entropy is invariant under reindexing rows and columns along one
+equivalence. -/
+theorem vonNeumannEntropy_reindex {m : Type*} [Fintype m] [DecidableEq m] (e : n ≃ m)
+    (ρ : Matrix n n 𝕜) : (reindex e e ρ).vonNeumannEntropy = ρ.vonNeumannEntropy := by
+  rw [vonNeumannEntropy_def, cfc_reindex, trace_reindex_self, vonNeumannEntropy_def]
+
+/-- The Gram matrices `Aᴴ * A` and `A * Aᴴ` of a rectangular matrix have the same von Neumann
+entropy. -/
+theorem vonNeumannEntropy_conjTranspose_mul_self {m : Type*} [Fintype m] [DecidableEq m]
+    (A : Matrix m n 𝕜) : (Aᴴ * A).vonNeumannEntropy = (A * Aᴴ).vonNeumannEntropy := by
+  rw [vonNeumannEntropy_def, trace_cfc_conjTranspose_mul_self A Real.negMulLog_zero,
+    vonNeumannEntropy_def]
 
 /-- The von Neumann entropy is continuous on the Hermitian matrices. -/
 theorem continuousOn_vonNeumannEntropy :
