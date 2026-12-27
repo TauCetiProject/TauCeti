@@ -8,6 +8,7 @@ module
 public import TauCeti.ModelTheory.OMinimal.OrderDual
 public import TauCeti.Topology.Order.NeighborhoodBasis
 import Mathlib.Order.Interval.Set.Infinite
+import TauCeti.Topology.Connected.Clopen
 
 /-!
 # Definable subsets of the line
@@ -29,6 +30,8 @@ a definable property can be propagated along an interval as in real induction.
 * `TauCeti.OMinimalStructure.Definable.inter_Ioi_subset`: definable induction on an interval.
 * `TauCeti.OMinimalStructure.Definable.subset_or_subset_of_ordConnected`: if the order is dense, its
   order-connected subsets are definably connected in the order topology.
+* `TauCeti.OMinimalStructure.Definable.subset_or_disjoint_of_disjoint_frontier`: if the order is
+  dense, an order-connected set that avoids the frontier of `A` lies in `A` or is disjoint from `A`.
 * `TauCeti.OMinimalStructure.Definable.eventually_nhdsWithin_or`,
   `TauCeti.OMinimalStructure.Definable.eventually_nhdsGT_or`,
   `TauCeti.OMinimalStructure.Definable.eventually_nhdsLT_or`: a definable set contains all or none
@@ -234,6 +237,16 @@ theorem Definable.subset_or_subset_of_ordConnected [DenselyOrdered R] {U V : Set
   · exact hyU hxU
   · exact key (B := Uᶜ) hU.compl (fun _ => hVn)
       (fun z hz h => by simpa using hUn hz (not_not.1 h)) hy hx hyx hyU hxU
+
+/-- In a dense order, an order-connected set that avoids the frontier of a definable set `A` lies in
+`A` or is disjoint from `A`. -/
+theorem Definable.subset_or_disjoint_of_disjoint_frontier [DenselyOrdered R]
+    (hA : S.Definable 1 {x | x 0 ∈ A}) (hI : I.OrdConnected) (h : Disjoint (frontier A) I) :
+    I ⊆ A ∨ Disjoint I A := by
+  have hclopen := isClopen_preimage_val_of_disjoint_frontier h
+  exact (hA.subset_or_subset_of_ordConnected hI hclopen.isOpen (V := Aᶜ)
+    (by simpa only [preimage_compl] using hclopen.compl.isOpen) (by simp)
+    (disjoint_compl_right.mono inter_subset_right inter_subset_right)).imp_right disjoint_left.2
 
 /-- All but finitely many points of a definable subset of the line are interior points. -/
 theorem Definable.finite_diff_interior (hA : S.Definable 1 {x | x 0 ∈ A}) :

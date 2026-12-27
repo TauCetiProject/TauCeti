@@ -6,14 +6,19 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Data.Nat.ModEq
-public import Mathlib.NumberTheory.Padics.PadicIntegers
-import Mathlib.NumberTheory.Padics.RingHoms
+public import Mathlib.NumberTheory.Padics.RingHoms
+public import Mathlib.RingTheory.RootsOfUnity.PrimitiveRoots
+import Mathlib.RingTheory.ZMod.Torsion
+import TauCeti.NumberTheory.Padics.RingHoms
 import TauCeti.RingTheory.ZMod.PrimitiveRoot
 
 /-!
-# Primitive roots modulo `p` congruent to `1` modulo `N` in `ℤ_[p]`-algebras
+# Lifting primitive roots modulo `p` to `ℤ_[p]` and its algebras
 
-Given a prime `p` and a natural number `N` coprime to `p`,
+For a prime `p`, some unit of `ℤ_[p]` reduces to a primitive `(p - 1)`-st root of unity in `ZMod p`
+(`PadicInt.exists_unit_isPrimitiveRoot_toZMod`).
+
+Given moreover a natural number `N` coprime to `p`,
 `Nat.Coprime.exists_modEq_one_isPrimitiveRoot` lifts a primitive `(p - 1)`-st root of unity in
 `ZMod p` to a natural number `a ≡ 1 [MOD N]` coprime to `p`.
 
@@ -23,19 +28,32 @@ unit in `R` for every `k : ℕ` not divisible by `p - 1`
 
 ## Main results
 
+* `PadicInt.exists_unit_isPrimitiveRoot_toZMod`: there is a unit of `ℤ_[p]` whose reduction modulo
+  `p` is a primitive `(p - 1)`-st root of unity.
 * `Nat.Coprime.exists_modEq_one_forall_isUnit_pow_sub_one`: for a prime `p` coprime to `N` and any
   `ℤ_[p]`-algebra `R`, there is `a : ℕ` with `a ≡ 1 [MOD N]`, `p.Coprime a`, and
   `IsUnit ((a : R) ^ k - 1)` for all `k : ℕ` with `¬ (p - 1) ∣ k`.
 
 ## Provenance
 
-Adapted from grh-lean (https://github.com/lsernau/grh-lean at commit
-72fead102f663d5c7a407964a13dc0cf9d977207, Apache 2.0, Copyright 2026 Anthropic, PBC), file
-src/Lib/Cyclotomic/Kolyvagin/ReciprocityComponentBounds.lean
+`Nat.Coprime.exists_modEq_one_forall_isUnit_pow_sub_one` is adapted from grh-lean
+(https://github.com/lsernau/grh-lean at commit 72fead102f663d5c7a407964a13dc0cf9d977207, Apache 2.0,
+Copyright 2026 Anthropic, PBC), file src/Lib/Cyclotomic/Kolyvagin/ReciprocityComponentBounds.lean
 (`exists_modEq_one_forall_isUnit_pow_sub_one`).
 -/
 
 public section
+
+/-- **A primitive root modulo `p` lifts to a unit of `ℤ_[p]`**: there is a unit `u` of `ℤ_[p]` whose
+reduction modulo `p` is a primitive `(p - 1)`-st root of unity, that is, generates `(ZMod p)ˣ`. -/
+theorem PadicInt.exists_unit_isPrimitiveRoot_toZMod (p : ℕ) [Fact p.Prime] :
+    ∃ u : ℤ_[p]ˣ, IsPrimitiveRoot (toZMod (u : ℤ_[p])) (p - 1) := by
+  obtain ⟨ζ, hζ⟩ := HasEnoughRootsOfUnity.exists_isPrimitiveRoot (ZMod p) (p - 1)
+  have hp : p - 1 ≠ 0 := Nat.sub_ne_zero_of_lt (Fact.out : p.Prime).one_lt
+  obtain ⟨u, hu⟩ := IsLocalRing.surjective_units_map_of_local_ringHom toZMod
+    (ZMod.ringHom_surjective _) inferInstance (hζ.isUnit hp).unit
+  have hu : toZMod (u : ℤ_[p]) = ζ := by simpa using congrArg Units.val hu
+  exact ⟨u, hu ▸ hζ⟩
 
 namespace Nat.Coprime
 

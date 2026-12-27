@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.Adjoint.NilpotentCone.Basic
+public import TauCeti.RingTheory.Ideal.Quotient.Operations
+import TauCeti.LinearAlgebra.SymmetricAlgebra.Evaluation
 
 /-!
 # The points of the nilpotent cone with values in an algebra
@@ -30,14 +32,20 @@ scales it by the order `q` of the residue field.
 ## Main definitions
 
 * `TauCeti.nilpotentConePoints`: the `A`-points of the nilpotent cone, as a subset of `A ⊗ 𝔤`.
+* `TauCeti.nilpotentConePointsAlgHomEquiv`: the `A`-points of the cone as homomorphisms from its
+  coordinate ring.
+* `TauCeti.genericNilpotentConePoint`: the universal point of the cone.
 
 ## Main results
 
 * `TauCeti.mem_nilpotentConePoints_iff_homogeneous`: it is enough to test the homogeneous invariant
   polynomials of positive degree.
 * `TauCeti.zero_mem_nilpotentConePoints`, `TauCeti.smul_mem_nilpotentConePoints`,
-  `TauCeti.neg_mem_nilpotentConePoints_iff`: the points are a cone, stable under negation.
+  `TauCeti.nsmul_mem_nilpotentConePoints`, `TauCeti.neg_mem_nilpotentConePoints_iff`: the points are
+  a cone, stable under natural multiples and negation.
 * `AlgHom.rTensor_mem_nilpotentConePoints`: functoriality in the algebra `A`.
+* `TauCeti.rTensor_genericNilpotentConePoint`: every point is a specialization of the universal
+  point.
 * `AlgHom.endOfPoint_mem_nilpotentConePoints_iff`: stability under the adjoint action of `G(A)`.
 * `BialgHom.baseChange_dualCotangentMap_mem_nilpotentConePoints`: the differential of a homomorphism
   of groups maps the cone to the cone.
@@ -113,6 +121,12 @@ theorem smul_mem_nilpotentConePoints (a : A) {z : A ⊗[k] 𝔤}
   rw [map_smul, SymmetricAlgebra.lift_smul_of_mem_homogeneousSubmodule k _ _ a hpn,
     hz n hn p hp hpn, smul_zero]
 
+/-- The nilpotent cone is stable under natural multiples. -/
+theorem nsmul_mem_nilpotentConePoints (n : ℕ) {z : A ⊗[k] 𝔤}
+    (hz : z ∈ nilpotentConePoints k H A) : n • z ∈ nilpotentConePoints k H A := by
+  rw [← Nat.cast_smul_eq_nsmul A n z]
+  exact smul_mem_nilpotentConePoints _ hz
+
 /-- The nilpotent cone is stable under negation. -/
 @[simp]
 theorem neg_mem_nilpotentConePoints_iff {z : A ⊗[k] 𝔤} :
@@ -137,12 +151,79 @@ theorem _root_.AlgHom.rTensor_mem_nilpotentConePoints {B : Type*} [CommRing B] [
     f.toLinearMap.rTensor 𝔤 z ∈ nilpotentConePoints k H B := by
   rw [mem_nilpotentConePoints] at hz ⊢
   intro p hp hp₀
-  have h : SymmetricAlgebra.lift ((Module.Dual.baseChange B).flip (f.toLinearMap.rTensor 𝔤 z)) =
-      f.comp (SymmetricAlgebra.lift ((Module.Dual.baseChange A).flip z)) := by
-    ext φ
-    simpa [Module.Dual.baseChangeEvaluation_one_tmul] using
-      f.baseChangeEvaluation_rTensor (1 ⊗ₜ[k] φ) z
-  rw [h, AlgHom.comp_apply, hz p hp hp₀, map_zero]
+  rw [f.lift_flip_baseChange_rTensor, AlgHom.comp_apply, hz p hp hp₀, map_zero]
+
+variable (k H A) in
+/-- **The coordinate ring represents the nilpotent cone**: the `A`-points of the cone are the
+algebra homomorphisms to `A` from the quotient of the polynomial functions on `𝔤` by the ideal of
+the cone. -/
+noncomputable def nilpotentConePointsAlgHomEquiv :
+    nilpotentConePoints k H A ≃ (P ⧸ nilpotentConeIdeal k H →ₐ[k] A) :=
+  ((LinearMap.tensorComponentEquiv.toEquiv.trans SymmetricAlgebra.lift).subtypeEquiv fun z ↦ by
+    rw [mem_nilpotentConePoints_iff_le_ker, Equiv.trans_apply, LinearEquiv.coe_toEquiv,
+      LinearMap.tensorComponentEquiv_eq_flip_baseChange]).trans
+    (Ideal.Quotient.liftₐEquiv k (nilpotentConeIdeal k H))
+
+/-- The homomorphism of a point `z` of the cone sends the class of a polynomial `p` to its value at
+`z`. -/
+@[simp]
+theorem nilpotentConePointsAlgHomEquiv_mk (z : nilpotentConePoints k H A) (p : P) :
+    nilpotentConePointsAlgHomEquiv k H A z (Ideal.Quotient.mk _ p) =
+      SymmetricAlgebra.lift ((Module.Dual.baseChange A).flip z.val) p := by
+  simp [nilpotentConePointsAlgHomEquiv, LinearMap.tensorComponentEquiv_eq_flip_baseChange]
+
+/-- The evaluation of polynomials at the point of the cone attached to a homomorphism `φ` from the
+coordinate ring is the composite of `φ` with the quotient map. -/
+@[simp]
+theorem lift_flip_baseChange_nilpotentConePointsAlgHomEquiv_symm
+    (φ : P ⧸ nilpotentConeIdeal k H →ₐ[k] A) :
+    SymmetricAlgebra.lift ((Module.Dual.baseChange A).flip
+        ((nilpotentConePointsAlgHomEquiv k H A).symm φ).val) =
+      φ.comp (Ideal.Quotient.mkₐ k (nilpotentConeIdeal k H)) := by
+  refine AlgHom.ext fun p ↦ ?_
+  rw [← nilpotentConePointsAlgHomEquiv_mk, Equiv.apply_symm_apply, AlgHom.comp_apply,
+    Ideal.Quotient.mkₐ_eq_mk]
+
+/-- The description of the points of the cone by the coordinate ring is natural in the coefficient
+algebra. -/
+@[simp]
+theorem nilpotentConePointsAlgHomEquiv_rTensor {B : Type*} [CommRing B] [Algebra k B]
+    (φ : A →ₐ[k] B) (z : nilpotentConePoints k H A) :
+    nilpotentConePointsAlgHomEquiv k H B
+        ⟨φ.toLinearMap.rTensor 𝔤 z.val, φ.rTensor_mem_nilpotentConePoints z.property⟩ =
+      φ.comp (nilpotentConePointsAlgHomEquiv k H A z) := by
+  refine Ideal.Quotient.algHom_ext _ (AlgHom.ext fun p ↦ ?_)
+  simp
+
+variable (k H) in
+/-- **The universal point of the nilpotent cone**, with values in its coordinate ring. -/
+noncomputable def genericNilpotentConePoint :
+    nilpotentConePoints k H (P ⧸ nilpotentConeIdeal k H) :=
+  (nilpotentConePointsAlgHomEquiv k H _).symm (AlgHom.id k _)
+
+/-- The value of a polynomial at the universal point of the nilpotent cone is its class in the
+coordinate ring. -/
+@[simp]
+theorem lift_flip_baseChange_genericNilpotentConePoint :
+    SymmetricAlgebra.lift ((Module.Dual.baseChange (P ⧸ nilpotentConeIdeal k H)).flip
+      (genericNilpotentConePoint k H).val) = Ideal.Quotient.mkₐ k (nilpotentConeIdeal k H) := by
+  rw [genericNilpotentConePoint, lift_flip_baseChange_nilpotentConePointsAlgHomEquiv_symm,
+    AlgHom.id_comp]
+
+/-- The universal point of the nilpotent cone corresponds to the identity of its coordinate ring. -/
+@[simp]
+theorem nilpotentConePointsAlgHomEquiv_genericNilpotentConePoint :
+    nilpotentConePointsAlgHomEquiv k H _ (genericNilpotentConePoint k H) = AlgHom.id k _ :=
+  Equiv.apply_symm_apply _ _
+
+/-- **Every point of the nilpotent cone is a specialization of the universal point**, along the
+homomorphism from the coordinate ring that corresponds to it. -/
+@[simp]
+theorem rTensor_genericNilpotentConePoint (z : nilpotentConePoints k H A) :
+    (nilpotentConePointsAlgHomEquiv k H A z).toLinearMap.rTensor 𝔤
+      (genericNilpotentConePoint k H).val = z := by
+  refine SymmetricAlgebra.lift_flip_baseChange_injective k A (AlgHom.ext fun p ↦ ?_)
+  simp
 
 /-- **The nilpotent cone is stable under the adjoint action of `G(A)`.** A vector lies on the cone
 if and only if its translate by an `A`-valued point of the group does. -/
