@@ -339,6 +339,10 @@ def patchingFunctorCompExtendScalarsIso :
       (op_comp_op_eq_op_comp_op (pullbackFst_comp_pullbackMap φ₁ φ₂ ψ h₁ h₂).symm))
     (finiteProjectiveModulesExtendScalarsCompIso _ _ _ _
       (op_comp_op_eq_op_comp_op (pullbackSnd_comp_pullbackMap φ₁ φ₂ ψ h₁ h₂).symm))
+    -- By definition the squares of `extendScalarsCospanTransform h₁ h₂` are the isomorphisms
+    -- `finiteProjectiveModulesExtendScalarsCompIso` of the squares `h₁` and `h₂`, and its base is
+    -- extension of scalars along `ψ`. The `simps` lemmas that say so do not rewrite here, because
+    -- the types of the squares contain the functors of the transformation.
     fun P ↦ (Iso.eq_inv_comp ((finiteProjectiveModulesExtendScalarsCompIso _ _ _ _
       (op_comp_op_eq_op_comp_op h₁.symm)).app _)).2
         (finiteProjectiveModulesExtendScalarsCompIso_cube _ _ _ _ _ _ P).symm
@@ -398,6 +402,9 @@ theorem patchedModuleFunctorCompExtendScalarsIso_hom_app (T : π₁.PatchingTrip
       (patchingUnitIso hπ' _).hom ≫ (patchedModuleFunctor π₁' π₂' hπ').map
         ((patchingFunctorCompExtendScalarsIso h₁ h₂).inv.app _ ≫
           (patchingTriplesExtendScalars h₁ h₂).map (patchingCounitIso hπ T).hom) :=
+  -- By definition the isomorphism is that of `CatCommSq.hInv`, and the unit and counit of
+  -- `patchingEquivalence` have the components `patchingUnitIso` and `patchingCounitIso`; see
+  -- `patchingEquivalence_unitIso_hom_app` and `patchingEquivalence_counitIso_hom_app`.
   (CatCommSq.hInv_iso_hom_app (patchingEquivalence π₁ π₂ hπ) _ _ (patchingEquivalence π₁' π₂' hπ')
     ⟨patchingFunctorCompExtendScalarsIso h₁ h₂⟩ T).trans
       (congrArg (_ ≫ ·) ((patchedModuleFunctor π₁' π₂' hπ').map_comp _ _).symm)

@@ -23,9 +23,8 @@ extension of scalars `Sᵐᵒᵖ ⊗_{Rᵐᵒᵖ} P` along `fᵐᵒᵖ : Rᵐᵒ
 preserves finitely generated projective modules without any flatness hypothesis, and it is
 additive, so it descends to split Grothendieck groups. The construction is covariantly functorial:
 `K₀(id) = id` and `K₀(g ∘ f) = K₀(g) ∘ K₀(f)`. The composition law comes from the natural
-isomorphism `RingHom.finiteProjectiveModulesExtendScalarsCompIso` comparing the two ways of
-extending around a commuting square of ring homomorphisms; this isomorphism also glues the two
-extensions of a module over a fibre product of rings in Milnor's patching construction.
+isomorphism `RingHom.finiteProjectiveModulesExtendScalarsOfCompIso` between extension of scalars
+along a composite and repeated extension.
 
 On generators, `K₀(f)` sends the free module of rank one `[R]` to `[S]`, and in the idempotent
 description of `K₀` (`TauCeti.IdempotentMonoid.kZeroEquiv`) it applies `f` to the entries: the

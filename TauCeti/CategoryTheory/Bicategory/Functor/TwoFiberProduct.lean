@@ -159,9 +159,13 @@ def map {X Y : Cᵒᵖ} (f : X ⟶ Y) : Fiber α β X ⥤ Fiber α β Y where
             right := (G.map f.toLoc).toFunctor
             squareLeft := ⟨(Cat.Hom.toNatIso (α.naturality f.toLoc)).symm⟩
             squareRight := ⟨(Cat.Hom.toNatIso (β.naturality f.toLoc)).symm⟩ }
+        -- By definition the inverse of the isomorphism of a naturality square is that of the
+        -- naturality 2-cell, so `ψ` and `mapIso` have the same comparisons.
         have h (z : Fiber α β X) :
             ((CategoricalPullback.map ψ).obj z).iso.hom = (mapIso α β f z).hom :=
           CategoricalPullback.map_obj_iso_hom ψ z
+        -- The square is that of the morphism `(CategoricalPullback.map ψ).map φ`, whose components
+        -- are by definition the images of those of `φ` under the pullback functors.
         exact congr(_ ≫ $(h y)).symm.trans
           (((CategoricalPullback.map ψ).map φ).w.trans congr($(h x) ≫ _)) }
   map_id x := by ext <;> simp
@@ -213,6 +217,7 @@ lemma mapComp_w {X Y Z : Cᵒᵖ} (f : X ⟶ Y) (g : Y ⟶ Z) (fg : X ⟶ Z)
 def mapIdIso (X : Cᵒᵖ) : map α β (𝟙 X) ≅ 𝟭 (Fiber α β X) :=
   mkNatIso (Functor.isoWhiskerLeft (π₁ _ _) (Cat.Hom.toNatIso (F.mapId' (𝟙 X).toLoc)))
     (Functor.isoWhiskerLeft (π₂ _ _) (Cat.Hom.toNatIso (G.mapId' (𝟙 X).toLoc)))
+    -- The components of the two whiskered isomorphisms are by definition those in `mapId_w`.
     (mkNatIso_coherence (map α β (𝟙 X)) (𝟭 (Fiber α β X)) _ _ (mapId_w α β X))
 
 /-- The composition isomorphism of the 2-fiber product at a factorization `f ≫ g = fg`, from the
@@ -224,6 +229,7 @@ def mapCompIso {X Y Z : Cᵒᵖ} (f : X ⟶ Y) (g : Y ⟶ Z) (fg : X ⟶ Z) (h :
       (Cat.Hom.toNatIso (F.mapComp' f.toLoc g.toLoc fg.toLoc (congrArg Quiver.Hom.toLoc h))))
     (Functor.isoWhiskerLeft (π₂ _ _)
       (Cat.Hom.toNatIso (G.mapComp' f.toLoc g.toLoc fg.toLoc (congrArg Quiver.Hom.toLoc h))))
+    -- The components of the two whiskered isomorphisms are by definition those in `mapComp_w`.
     (mkNatIso_coherence (map α β fg) (map α β f ⋙ map α β g) _ _
       (mapComp_w α β f g fg (congrArg Quiver.Hom.toLoc h)))
 
