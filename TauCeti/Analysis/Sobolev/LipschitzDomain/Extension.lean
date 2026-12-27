@@ -311,11 +311,13 @@ theorem W1p.norm_lipschitzChartExtensionL_le
 /-- The extension through a chart has operator norm at most `4 M (1 + L)²`. -/
 theorem W1p.opNorm_lipschitzChartExtensionL_le
     (h : (Ω : Set (WithLp 2 (ℝ × E))).IsLipschitzChartWith L e φ a b)
-    (hψ : ContDiff ℝ ∞ ψ) (hM : 0 ≤ M)
+    (hψ : ContDiff ℝ ∞ ψ)
     (hψM : ∀ x ∈ Ω, |ψ x| ≤ M) (hgM : ∀ x ∈ Ω, ‖∇ ψ x‖ ≤ M)
     (hs : tsupport ψ ⊆ e ⁻¹' normalCylinder (a - 2 * L * b) b) :
-    ‖W1p.lipschitzChartExtensionL (p := p) h ψ hψ hψM hgM hs‖ ≤ 4 * M * (1 + L) ^ 2 :=
-  ContinuousLinearMap.opNorm_le_bound _ (by positivity)
+    ‖W1p.lipschitzChartExtensionL (p := p) h ψ hψ hψM hgM hs‖ ≤ 4 * M * (1 + L) ^ 2 := by
+  obtain ⟨x, hx⟩ := h.nonempty
+  have hM : 0 ≤ M := (abs_nonneg _).trans (hψM x hx)
+  exact ContinuousLinearMap.opNorm_le_bound _ (by positivity)
     (W1p.norm_lipschitzChartExtensionL_le h hψ hψM hgM hs)
 
 end TauCeti

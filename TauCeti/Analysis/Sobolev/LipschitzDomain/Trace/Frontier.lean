@@ -406,14 +406,17 @@ theorem W1p.opNorm_frontierTrace_le (hp : p ≠ (∞ : ℝ≥0∞))
     (hb : Bornology.IsBounded (Ω : Set (WithLp 2 (ℝ × E))))
     (h : ∀ i, (Ω : Set (WithLp 2 (ℝ × E))).IsLipschitzChartWith (L' i) (e' i) (φ' i) (a' i)
       (b' i))
-    (hψ : ∀ i, ContDiff ℝ ∞ (ψ' i)) (hM : ∀ i, 0 ≤ M' i)
+    (hψ : ∀ i, ContDiff ℝ ∞ (ψ' i))
     (hψM : ∀ i, ∀ x ∈ Ω, |ψ' i x| ≤ M' i) (hgM : ∀ i, ∀ x ∈ Ω, ‖∇ (ψ' i) x‖ ≤ M' i)
     (hs : ∀ i, tsupport (ψ' i) ⊆ e' i ⁻¹' normalCylinder (a' i) (b' i))
     (hsum : ∀ x ∈ frontier (Ω : Set (WithLp 2 (ℝ × E))), ∑ i, ψ' i x = 1) :
     ‖W1p.frontierTrace hp hΩ hb‖ ≤
       ∑ i, 2 * M' i * p.toReal ^ p.toReal⁻¹ *
-        (1 + (L' i : ℝ)) ^ (1 + (finrank ℝ E : ℝ) / p.toReal) :=
-  ContinuousLinearMap.opNorm_le_bound _
+        (1 + (L' i : ℝ)) ^ (1 + (finrank ℝ E : ℝ) / p.toReal) := by
+  have hM (i) : 0 ≤ M' i := by
+    obtain ⟨x, hx⟩ := (h i).nonempty
+    exact (abs_nonneg _).trans (hψM i x hx)
+  exact ContinuousLinearMap.opNorm_le_bound _
     (Finset.sum_nonneg fun i _ => by have := hM i; positivity)
     (W1p.norm_frontierTrace_le hp hΩ hb h hψ hψM hgM hs hsum)
 
@@ -447,13 +450,16 @@ theorem W1p.opNorm_frontierTrace_two_le
     (hb : Bornology.IsBounded (Ω : Set (WithLp 2 (ℝ × E))))
     (h : ∀ i, (Ω : Set (WithLp 2 (ℝ × E))).IsLipschitzChartWith (L' i) (e' i) (φ' i) (a' i)
       (b' i))
-    (hψ : ∀ i, ContDiff ℝ ∞ (ψ' i)) (hM : ∀ i, 0 ≤ M' i)
+    (hψ : ∀ i, ContDiff ℝ ∞ (ψ' i))
     (hψM : ∀ i, ∀ x ∈ Ω, |ψ' i x| ≤ M' i) (hgM : ∀ i, ∀ x ∈ Ω, ‖∇ (ψ' i) x‖ ≤ M' i)
     (hs : ∀ i, tsupport (ψ' i) ⊆ e' i ⁻¹' normalCylinder (a' i) (b' i))
     (hsum : ∀ x ∈ frontier (Ω : Set (WithLp 2 (ℝ × E))), ∑ i, ψ' i x = 1) :
     ‖(W1p.frontierTrace ENNReal.ofNat_ne_top hΩ hb : W1p volume Ω 2 →L[ℝ] _)‖ ≤
-      ∑ i, 2 * M' i * (1 + (L' i : ℝ)) ^ (1 + (finrank ℝ E : ℝ) / 2) :=
-  ContinuousLinearMap.opNorm_le_bound _
+      ∑ i, 2 * M' i * (1 + (L' i : ℝ)) ^ (1 + (finrank ℝ E : ℝ) / 2) := by
+  have hM (i) : 0 ≤ M' i := by
+    obtain ⟨x, hx⟩ := (h i).nonempty
+    exact (abs_nonneg _).trans (hψM i x hx)
+  exact ContinuousLinearMap.opNorm_le_bound _
     (Finset.sum_nonneg fun i _ => by have := hM i; positivity)
     (W1p.norm_frontierTrace_two_le hΩ hb h hψ hψM hgM hs hsum)
 

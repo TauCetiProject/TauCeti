@@ -101,12 +101,14 @@ theorem W1p.norm_lipschitzChartTrace_le (hp : p ≠ (∞ : ℝ≥0∞))
 /-- For `1 ≤ p < ∞`, the local trace has operator norm at most `2 M p ^ (1 / p) (1 + L)`. -/
 theorem W1p.opNorm_lipschitzChartTrace_le (hp : p ≠ (∞ : ℝ≥0∞))
     (h : (Ω : Set (WithLp 2 (ℝ × E))).IsLipschitzChartWith L e φ a b)
-    (hψ : ContDiff ℝ ∞ ψ) (hM : 0 ≤ M)
+    (hψ : ContDiff ℝ ∞ ψ)
     (hψM : ∀ x ∈ Ω, |ψ x| ≤ M) (hgM : ∀ x ∈ Ω, ‖∇ ψ x‖ ≤ M)
     (hs : tsupport ψ ⊆ e ⁻¹' normalCylinder a b) :
     ‖W1p.lipschitzChartTrace hp h ψ hψ hψM hgM hs‖ ≤
-      2 * M * p.toReal ^ p.toReal⁻¹ * (1 + L) :=
-  ContinuousLinearMap.opNorm_le_bound _ (by positivity)
+      2 * M * p.toReal ^ p.toReal⁻¹ * (1 + L) := by
+  obtain ⟨x, hx⟩ := h.nonempty
+  have hM : 0 ≤ M := (abs_nonneg _).trans (hψM x hx)
+  exact ContinuousLinearMap.opNorm_le_bound _ (by positivity)
     (W1p.norm_lipschitzChartTrace_le hp h hψ hψM hgM hs)
 
 /-- The local `H¹` trace estimate, with explicit cutoff and graph constants:
@@ -130,12 +132,14 @@ theorem W1p.norm_lipschitzChartTrace_two_le
 /-- The local `H¹` trace has operator norm at most `2 M (1 + L)`. -/
 theorem W1p.opNorm_lipschitzChartTrace_two_le
     (h : (Ω : Set (WithLp 2 (ℝ × E))).IsLipschitzChartWith L e φ a b)
-    (hψ : ContDiff ℝ ∞ ψ) (hM : 0 ≤ M)
+    (hψ : ContDiff ℝ ∞ ψ)
     (hψM : ∀ x ∈ Ω, |ψ x| ≤ M) (hgM : ∀ x ∈ Ω, ‖∇ ψ x‖ ≤ M)
     (hs : tsupport ψ ⊆ e ⁻¹' normalCylinder a b) :
     ‖W1p.lipschitzChartTrace (p := 2) ENNReal.ofNat_ne_top h ψ hψ hψM hgM hs‖ ≤
-      2 * M * (1 + L) :=
-  ContinuousLinearMap.opNorm_le_bound _ (by positivity)
+      2 * M * (1 + L) := by
+  obtain ⟨x, hx⟩ := h.nonempty
+  have hM : 0 ≤ M := (abs_nonneg _).trans (hψM x hx)
+  exact ContinuousLinearMap.opNorm_le_bound _ (by positivity)
     (W1p.norm_lipschitzChartTrace_two_le h hψ hψM hgM hs)
 
 /-- A function with zero Sobolev boundary values has zero trace in every localized chart. -/

@@ -137,11 +137,7 @@ theorem W1p.norm_lipschitzChartLocalizeL_le
     (hψM : ∀ x ∈ Ω, |ψ x| ≤ M) (hgM : ∀ x ∈ Ω, ‖∇ ψ x‖ ≤ M)
     (hs : tsupport ψ ⊆ e ⁻¹' normalCylinder a b) (u : W1p volume Ω p) :
     ‖W1p.lipschitzChartLocalizeL h ψ hψ hψM hgM hs u‖ ≤ 2 * M * ‖u‖ := by
-  -- If `Ω` is empty, `u` is zero; otherwise the bound on `ψ` gives `0 ≤ M`.
-  rcases (Ω : Set (WithLp 2 (ℝ × E))).eq_empty_or_nonempty with hΩ | ⟨x, hx⟩
-  · obtain rfl : u = 0 := W1p.ext_value_ae <|
-      (ae_restrict_iff' Ω.isOpen.measurableSet).2 (.of_forall fun x hx => (hΩ.subset hx).elim)
-    simp
+  obtain ⟨x, hx⟩ := h.nonempty
   have hM : 0 ≤ M := (abs_nonneg _).trans (hψM x hx)
   rw [W1p.lipschitzChartLocalizeL_apply]
   exact (W1p.norm_compAffineIsometryEquivL_le _ _ _).trans

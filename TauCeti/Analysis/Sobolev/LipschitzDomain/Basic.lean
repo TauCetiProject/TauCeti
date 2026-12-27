@@ -743,6 +743,21 @@ theorem IsLipschitzChart.isLipschitzChartWith {Omega : Set F} {L : ℝ≥0}
     Omega.IsLipschitzChartWith L e φ a b :=
   ⟨hφ, h⟩
 
+/-- A set with a centered Lipschitz boundary chart is nonempty: the graph passes through the origin
+of the chart, so the set contains the points of the cylinder directly above it. -/
+theorem IsLipschitzChartWith.nonempty {Omega : Set F} {L : ℝ≥0}
+    {e : F ≃ᵃⁱ[ℝ] WithLp 2 (ℝ × E)} {φ : E → ℝ} {a b : ℝ}
+    (h : Omega.IsLipschitzChartWith L e φ a b) : Omega.Nonempty := by
+  obtain ⟨hφ, hc⟩ := h
+  have ha := hc.height_pos
+  have hb := hc.radius_pos
+  have hz : WithLp.toLp 2 (a / 2, (0 : E)) ∈ {x | φ x.snd < x.fst} ∩ normalCylinder a b := by
+    refine ⟨by simpa [hφ] using ha, ?_⟩
+    have hneg : -a < a / 2 := by linarith
+    simp [mem_normalCylinder, ha, hb, hneg]
+  rw [← hc.image_inter_normalCylinder] at hz
+  exact Set.image_nonempty.1 ⟨_, hz.1⟩
+
 /-- A centered Lipschitz boundary chart written out as a rigid-coordinate graph condition. -/
 theorem isLipschitzChartWith_iff (Omega : Set F) (L : ℝ≥0)
     (e : F ≃ᵃⁱ[ℝ] WithLp 2 (ℝ × E)) (φ : E → ℝ) (a b : ℝ) :

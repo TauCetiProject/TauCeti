@@ -220,12 +220,15 @@ theorem W1p.opNorm_lipschitzChartCoverExtensionL_le
     (h : ∀ i, (Ω : Set (WithLp 2 (ℝ × E))).IsLipschitzChartWith (K i) (e i) (φ i) (a i) (b i))
     (hψ₀ : ContDiff ℝ ∞ ψ₀) (hM₀ : 0 ≤ M₀)
     (hψ₀M : ∀ x ∈ Ω, |ψ₀ x| ≤ M₀) (hg₀M : ∀ x ∈ Ω, ‖∇ ψ₀ x‖ ≤ M₀) (hs₀ : tsupport ψ₀ ⊆ Ω)
-    (hψ : ∀ i, ContDiff ℝ ∞ (ψ i)) (hM : ∀ i, 0 ≤ M i)
+    (hψ : ∀ i, ContDiff ℝ ∞ (ψ i))
     (hψM : ∀ i, ∀ x ∈ Ω, |ψ i x| ≤ M i) (hgM : ∀ i, ∀ x ∈ Ω, ‖∇ (ψ i) x‖ ≤ M i)
     (hs : ∀ i, tsupport (ψ i) ⊆ e i ⁻¹' normalCylinder (a i - 2 * K i * b i) (b i)) :
     ‖W1p.lipschitzChartCoverExtensionL (p := p) h ψ₀ hψ₀ hψ₀M hg₀M hs₀ ψ hψ hψM hgM hs‖ ≤
-      2 * M₀ + ∑ i, 4 * M i * (1 + K i) ^ 2 :=
-  ContinuousLinearMap.opNorm_le_bound _
+      2 * M₀ + ∑ i, 4 * M i * (1 + K i) ^ 2 := by
+  have hM (i) : 0 ≤ M i := by
+    obtain ⟨x, hx⟩ := (h i).nonempty
+    exact (abs_nonneg _).trans (hψM i x hx)
+  exact ContinuousLinearMap.opNorm_le_bound _
     (add_nonneg (by positivity) (Finset.sum_nonneg fun i _ => by have := hM i; positivity))
     (W1p.norm_lipschitzChartCoverExtensionL_le h hψ₀ hψ₀M hg₀M hs₀ hψ hψM hgM hs)
 
