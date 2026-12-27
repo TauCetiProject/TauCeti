@@ -46,6 +46,11 @@ complex structure this is `TauCeti.OrthonormalFrameBundle.unitaryFrameLift`.
 * `TauCeti.OrthonormalFrameBundle.reductionLift`: a locally trivial reduction of the frames
   modelled on `ℝⁿ` as a lift of the orthonormal frame bundle.
 
+## Main results
+
+* `TauCeti.OrthonormalFrameBundle.isInducing_reductionLift_toFrame`: the total space of the
+  reduction carries the topology induced from the orthonormal frame bundle.
+
 ## References
 
 * S. Kobayashi, K. Nomizu, *Foundations of Differential Geometry*, Vol. I, Interscience, 1963,
@@ -264,6 +269,12 @@ theorem reductionLift_P : (reductionLift hS).P = ReductionFiber S :=
 theorem reductionLift_toFrame (p : TotalSpace H (ReductionFiber S)) :
     (reductionLift hS).toFrame p = ⟨p.proj, p.snd.val.frame⟩ :=
   (rfl)
+
+/-- The total space of the reduction carries the topology induced from the orthonormal frame bundle,
+so that continuity of a map into it can be tested on the underlying frames. -/
+theorem isInducing_reductionLift_toFrame :
+    Topology.IsInducing (reductionLift hS).toFrame :=
+  Topology.IsInducing.subtypeVal.comp (reductionTotalSpaceHomeomorph H S).isInducing
 
 end Lift
 

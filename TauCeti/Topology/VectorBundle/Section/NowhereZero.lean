@@ -21,10 +21,10 @@ larger than the dimension of `X`, then `E` has a continuous section without zero
 (`TauCeti.exists_continuous_section_forall_ne_zero_of_finrank_lt`). Neither the bundle nor the
 base is assumed to be smooth.
 
-Locally this is an approximation statement: a continuous map from a closed subset of `X` to a
-normed space `F` of larger dimension is uniformly close to the restriction of a continuous map
-`X → F` without zeros (`ContinuousOn.exists_continuous_forall_ne_zero_dist_lt`), because the range
-of a differentiable map `X → F` has dense complement. Over a compact base finitely many such
+Locally this is an approximation statement: a continuous map from a compact subset of a chart domain
+to a normed space `F` of dimension larger than that of `X` is uniformly close to a map without zeros
+(`OpenPartialHomeomorph.exists_continuousOn_forall_ne_zero_dist_lt`), because the range of a
+differentiable map `X → F` has dense complement. Over a compact base finitely many such
 corrections, each too small to create a zero where the section is already nonzero, remove all the
 zeros of the zero section.
 
@@ -51,23 +51,6 @@ variable {X B F : Type*} [NormedAddCommGroup X] [NormedSpace ℝ X]
   [NormedAddCommGroup F] [NormedSpace ℝ F] {E : B → Type*} [TopologicalSpace (TotalSpace F E)]
   [∀ x, AddCommGroup (E x)] [∀ x, Module ℝ (E x)] [∀ x, TopologicalSpace (E x)]
   [FiberBundle F E] [VectorBundle ℝ F E]
-
-omit [ChartedSpace X B] [T2Space B] [CompactSpace B] in
-/-- The approximation of a map to `F` by maps without zeros, on a compact subset of the source of a
-chart. -/
-private theorem exists_continuousOn_forall_ne_zero_dist_lt [FiniteDimensional ℝ X]
-    (hdim : finrank ℝ X < finrank ℝ F) (φ : OpenPartialHomeomorph B X)
-    {T : Set B} (hT : IsCompact T) (hTφ : T ⊆ φ.source) {g : B → F} (hg : ContinuousOn g T)
-    {δ : ℝ} (hδ : 0 < δ) :
-    ∃ h : B → F, ContinuousOn h φ.source ∧ (∀ x, h x ≠ 0) ∧ ∀ x ∈ T, dist (h x) (g x) < δ := by
-  have hφ : MapsTo φ.symm (φ '' T) T := by
-    rintro _ ⟨x, hx, rfl⟩
-    rwa [φ.left_inv (hTφ hx)]
-  obtain ⟨h, hh, hh₀, hhg⟩ := ContinuousOn.exists_continuous_forall_ne_zero_dist_lt hdim
-    (hT.image_of_continuousOn (φ.continuousOn.mono hTφ)).isClosed
-    (hg.comp (φ.continuousOn_symm.mono (φ.mapsTo.mono_left hTφ).image_subset) hφ) hδ
-  exact ⟨h ∘ φ, hh.comp_continuousOn φ.continuousOn, fun x ↦ hh₀ (φ x), fun x hx ↦ by
-    simpa [φ.left_inv (hTφ hx)] using hhg _ (mem_image_of_mem φ hx)⟩
 
 /-- Every point has a closed neighbourhood `N` such that a continuous section without zeros on a
 closed set `K` can be replaced by one without zeros on `K ∪ N`. -/
@@ -99,7 +82,7 @@ private theorem exists_nhds_forall_exists_section_ne_zero [FiniteDimensional ℝ
   obtain ⟨δ, hδ, hδg⟩ := (hT.inter_left hK).exists_forall_le' (f := fun x ↦ ‖g x‖)
     (hg.mono (inter_subset_right.trans hχU)).norm hg₀
   -- Add the difference to a nowhere-zero approximation `h`, cut off by `χ`.
-  obtain ⟨h, hh, hh₀, hhg⟩ := exists_continuousOn_forall_ne_zero_dist_lt hdim φ hT
+  obtain ⟨h, hh, hh₀, hhg⟩ := φ.exists_continuousOn_forall_ne_zero_dist_lt hdim hT
     (hχU.trans inter_subset_left) (hg.mono hχU) hδ
   let τ : ∀ x, E x := fun x ↦ e.symmL ℝ x (h x - g x)
   have hτ : ContinuousOn (fun x ↦ (⟨x, τ x⟩ : TotalSpace F E)) U :=

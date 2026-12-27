@@ -8,6 +8,7 @@ module
 public import TauCeti.Topology.CWComplex.Classical.Map
 public import TauCeti.Topology.CWComplex.Classical.Skeleton.Compression
 public import TauCeti.Topology.CWComplex.Classical.Skeleton.Homotopy
+import Mathlib.LinearAlgebra.Dimension.Constructions
 
 /-!
 # The cellular approximation theorem

@@ -46,6 +46,8 @@ the isomorphism classes of `Spinᶜ` structures, is onto the classes inducing th
 * `TauCeti.SpinCStructure.vectorField_eq_zero_iff`, `TauCeti.SpinCStructure.continuous_vectorField`:
   the vector field vanishes exactly where the spinor field does, and is continuous if the spinor
   field is.
+* `TauCeti.SpinCStructure.vectorField_smul`: the vector field depends quadratically on the spinor
+  field.
 * `TauCeti.SpinCStructure.nonempty_vectorFieldSpinCStructure_vectorField_equiv`: a `Spinᶜ` structure
   with a nowhere-zero spinor field is that of its vector field.
 * `TauCeti.VectorFieldClass.range_toSpinCIsoClass`: the `Spinᶜ` structures of nowhere vanishing
@@ -67,6 +69,8 @@ noncomputable section
 
 open Bundle CliffordAlgebra Metric Module MulOpposite Set Topology
 
+universe w
+
 namespace TauCeti
 
 /-- The Euclidean space `ℝ³`. -/
@@ -77,7 +81,9 @@ local notation "Spinᶜ₃" => realCliffordSpinCGroupZero 3
 
 namespace SpinCStructure
 
-variable {X : Type*} [TopologicalSpace X] {F : Type*} {E : X → Type}
+section VectorField
+
+variable {X : Type*} [TopologicalSpace X] {F : Type*} {E : X → Type w}
   [∀ x, NormedAddCommGroup (E x)] [∀ x, InnerProductSpace ℝ (E x)]
   [TopologicalSpace (TotalSpace F E)] (t : SpinCStructure F E 3)
 
@@ -120,6 +126,29 @@ theorem vectorField_eq_zero_iff {ψ : ∀ x, t.ThreeSpinorBundle x} {x : X} :
   rw [← norm_eq_zero, norm_vectorField ψ p, sq_eq_zero_iff, norm_eq_zero,
     AssociatedBundle.sectionFunction_eq_iff, AssociatedBundle.mk_zero, eq_comm]
 
+/-- The vector field of a spinor field depends quadratically on the spinor field. -/
+@[simp]
+theorem vectorField_smul (r : X → ℝ) (ψ : ∀ x, t.ThreeSpinorBundle x) (x : X) :
+    vectorField (fun y ↦ r y • ψ y) x = r x ^ 2 • vectorField ψ x := by
+  let p := Classical.arbitrary (t.P x)
+  have h : AssociatedBundle.sectionFunction (fun y ↦ r y • ψ y) ⟨x, p⟩ =
+      r x • AssociatedBundle.sectionFunction ψ ⟨x, p⟩ := by
+    rw [AssociatedBundle.sectionFunction_eq_iff, AssociatedBundle.mk_smul_scalar,
+      AssociatedBundle.mk_sectionFunction]
+  rw [vectorField_eq _ p, h, ThreeSpinor.toVector_smul, map_smul, vectorField_eq ψ p]
+
+variable (t) in
+/-- **Nowhere-zero spinor fields exist in dimension at most three.** Over a compact Hausdorff space
+locally homeomorphic to a normed space `H` of dimension at most three, the spinor bundle of a
+`Spinᶜ` structure of rank three has a continuous section without zeros. -/
+theorem exists_continuous_threeSpinorBundle_ne_zero [T2Space X] [CompactSpace X] (H : Type*)
+    [NormedAddCommGroup H] [NormedSpace ℝ H] [ChartedSpace H X] (hH : finrank ℝ H ≤ 3) :
+    ∃ ψ : ∀ x, t.ThreeSpinorBundle x,
+      Continuous (fun x ↦ (⟨x, ψ x⟩ : TotalSpace ThreeSpinor t.ThreeSpinorBundle)) ∧
+        ∀ x, ψ x ≠ 0 :=
+  exists_continuous_section_forall_ne_zero_of_finrank_lt H
+    (by rw [ThreeSpinor.finrank_eq_four]; omega)
+
 variable [NormedAddCommGroup F] [NormedSpace ℝ F] [FiberBundle F E] [VectorBundle ℝ F E]
 
 /-- The vector field of a continuous spinor field is continuous. -/
@@ -132,7 +161,16 @@ theorem continuous_vectorField {ψ : ∀ x, t.ThreeSpinorBundle x}
       (AssociatedBundle.continuous_sectionFunction ψ hψ)))).congr fun ⟨x, p⟩ ↦ ?_
   simp only [Function.comp_apply, vectorField_eq ψ p, t.toFrame_mk]
 
-/-! ### The `Spinᶜ` structure of the vector field of a spinor field -/
+end VectorField
+
+/-! ### The `Spinᶜ` structure of the vector field of a spinor field
+
+The `Spinᶜ` structure of a vector field is defined for bundles with fibres in `Type`. -/
+
+variable {X : Type*} [TopologicalSpace X] {F : Type*} {E : X → Type}
+  [∀ x, NormedAddCommGroup (E x)] [∀ x, InnerProductSpace ℝ (E x)]
+  [TopologicalSpace (TotalSpace F E)] {t : SpinCStructure F E 3}
+  [NormedAddCommGroup F] [NormedSpace ℝ F] [FiberBundle F E] [VectorBundle ℝ F E]
 
 section Equivalence
 
@@ -251,14 +289,11 @@ private theorem IsAdapted.continuousOn_toFrame {U : Set X} {q : ∀ x, t.P x}
     (hq : ContinuousOn (fun x ↦ TotalSpace.mk' Spinᶜ₃ x (q x)) U) (hqa : ∀ x, IsAdapted ψ (q x)) :
     ContinuousOn (fun x ↦ TotalSpace.mk' axisRotationGroup
       (E := (spinorFrameLift s o hψ hψ₀ hF).P) x ((hqa x).toFrame s o hψ hψ₀ hF hs)) U := by
-  refine (IsInducing.subtypeVal.comp (OrthonormalFrameBundle.reductionTotalSpaceHomeomorph
-    axisRotationGroup _).isInducing).continuousOn_iff.2
-      ((t.continuousOn_mk_frameAt hq).congr fun x _ ↦ ?_)
-  exact (congrArg Subtype.val (congrFun
-    OrthonormalFrameBundle.coe_reductionTotalSpaceHomeomorph _)).trans
-      ((OrthonormalFrameBundle.coe_reductionTotalSpaceEquiv_apply _).trans
-        (congrArg (OrthonormalFrameBundle.mk x)
-          ((hqa x).val_frame_toFrame s o hψ hψ₀ hF hs)))
+  -- `spinorFrameLift` is a `reductionLift`, by the definition of `planeFieldFrameLift`.
+  have h : IsInducing (spinorFrameLift s o hψ hψ₀ hF).toFrame :=
+    OrthonormalFrameBundle.isInducing_reductionLift_toFrame _
+  refine h.continuousOn_iff.2 ((t.continuousOn_mk_frameAt hq).congr fun x _ ↦ ?_)
+  rw [Function.comp_apply, OrthonormalFrameLift.toFrame_mk, IsAdapted.frameAt_toFrame]
 
 omit [NormedAddCommGroup F] [NormedSpace ℝ F] [FiberBundle F E] [VectorBundle ℝ F E]
   [ContinuousFiberNorm F E] in
@@ -338,18 +373,6 @@ section Surjective
 
 variable {H : Type*} [NormedAddCommGroup H] [NormedSpace ℝ H] [ChartedSpace H X] [T2Space X]
   [CompactSpace X]
-
-omit [NormedAddCommGroup F] [NormedSpace ℝ F] [FiberBundle F E] [VectorBundle ℝ F E] in
-variable (H t) in
-/-- **Nowhere-zero spinor fields exist in dimension at most three.** Over a compact Hausdorff space
-locally homeomorphic to a normed space `H` of dimension at most three, the spinor bundle of a
-`Spinᶜ` structure of rank three has a continuous section without zeros. -/
-theorem exists_continuous_threeSpinorBundle_ne_zero (hH : finrank ℝ H ≤ 3) :
-    ∃ ψ : ∀ x, t.ThreeSpinorBundle x,
-      Continuous (fun x ↦ (⟨x, ψ x⟩ : TotalSpace ThreeSpinor t.ThreeSpinorBundle)) ∧
-        ∀ x, ψ x ≠ 0 :=
-  exists_continuous_section_forall_ne_zero_of_finrank_lt H
-    (by rw [ThreeSpinor.finrank_eq_four]; omega)
 
 variable [ContinuousFiberNorm F E] (s : VectorBundleOrientation F E (Fin 3))
   (o : Orientation ℝ ℝ³ (Fin 3))

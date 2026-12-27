@@ -277,13 +277,12 @@ theorem toVector_spinC_smul (c : realCliffordSpinCGroupZero 3) (ψ : ThreeSpinor
     toVector (c • ψ) = WithLp.toLp 2 ((spinCGroup.toSpecialOrthogonal _ hQ₃ c :
       (Fin (3 + 0) → ℝ) ≃ₗ[ℝ] (Fin (3 + 0) → ℝ)) (WithLp.ofLp (toVector ψ))) := by
   obtain ⟨⟨x, z⟩, rfl⟩ := spinCGroup.mk_surjective _ hQ₃ c
-  apply WithLp.ofLp_injective
-  apply realCliffordThreeZeroPureQuaternionEquiv.injective
-  apply Subtype.ext
-  rw [spinCGroup.toSpecialOrthogonal_mk, coe_spinToSpecialOrthogonal_apply, ← spinGroup_smul_apply]
-  refine (coe_realCliffordThreeZeroPureQuaternionEquiv_toVector _).trans
-    (.trans ?_ (realSpinThreeEquivQuaternionUnitary_action x _).symm)
-  rw [coe_realCliffordThreeZeroPureQuaternionEquiv_toVector, toQuaternion_mk_smul,
+  refine WithLp.ofLp_injective _ (EquivLike.injective realCliffordThreeZeroPureQuaternionEquiv
+    (Subtype.ext ?_))
+  rw [spinCGroup.toSpecialOrthogonal_mk, coe_spinToSpecialOrthogonal_apply, ← spinGroup_smul_apply,
+    WithLp.ofLp_toLp, realSpinThreeEquivQuaternionUnitary_action,
+    coe_realCliffordThreeZeroPureQuaternionEquiv_toVector,
+    coe_realCliffordThreeZeroPureQuaternionEquiv_toVector, toQuaternion_mk_smul,
     coe_circleQuaternion_inv]
   have hj := circleQuaternion_mul_j_mul_star z⁻¹
   rw [star_mul, star_mul]
