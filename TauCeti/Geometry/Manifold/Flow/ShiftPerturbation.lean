@@ -11,6 +11,7 @@ import TauCeti.Analysis.Normed.Operator.Surjective
 import TauCeti.Geometry.Manifold.Flow.Locality
 import TauCeti.Geometry.Manifold.Flow.Parametric
 import TauCeti.Geometry.Manifold.Flow.RestPoint
+import TauCeti.Geometry.Manifold.IntegralCurve.Interval
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.MFDeriv
 import TauCeti.Geometry.Manifold.VectorField.Chart.PartialDiffeomorph
 import TauCeti.Topology.Algebra.Support
@@ -250,12 +251,11 @@ theorem exists_linearMap_flowOf_add_eq_flowOf_add_sub {v : (x : M) → TangentSp
   -- Localize the shift in `N` away from the rest of the trajectory.
   have hcurve := (isMIntegralCurveOn_flowOf hv p).mono
     (Icc_subset_uIcc.trans (uIcc_subset_setOf_mem_flowDomain hP))
-  obtain ⟨V, hV, hσV, -, hVR⟩ :=
-    hcurve.exists_isOpen_image_symm_subset_sdiff
-      φ.toOpenPartialHomeomorph (fun t : ℝ ↦ t • u) (σ := σ) (fun _ _ ↦ hv.contMDiffAt)
-      (by simpa only [flowOf_zero] using hmin)
-      (fun τ hτ ↦ hrO (hball τ (Ioo_subset_Icc_self hτ)))
-      fun τ hτ ↦ (hv_axis τ (Ioo_subset_Icc_self hτ)).2
+  obtain ⟨V, hV, hσV, -, hVR⟩ := hcurve.exists_isOpen_image_symm_subset_sdiff
+    φ.toOpenPartialHomeomorph (fun t : ℝ ↦ t • u) (σ := σ) (fun _ _ ↦ hv.contMDiffAt)
+    (by simpa only [flowOf_zero] using hmin)
+    (fun τ hτ ↦ hrO (hball τ (Ioo_subset_Icc_self hτ)))
+    fun τ hτ ↦ (hv_axis τ (Ioo_subset_Icc_self hτ)).2
   obtain ⟨W, hW, ⟨K, hKUV, hK, hWK⟩, δ₁, hδ₁, hshift⟩ :=
     exists_linearMap_flowOf_add_symm_eq_symm_add (m := ⊤) (by simp) φ hφv hℓ hσ
       (fun τ hτ ↦ (hrO (hball τ hτ)).1) (V := V) fun τ hτ ↦

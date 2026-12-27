@@ -10,6 +10,7 @@ public import TauCeti.Geometry.Manifold.Flow.Monodromy
 public import TauCeti.Geometry.Manifold.Flow.Transverse.Dilation
 public import TauCeti.LinearAlgebra.Eigenspace.Smul
 import TauCeti.Geometry.Manifold.Flow.RestPoint
+import TauCeti.Geometry.Manifold.IntegralCurve.Interval
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.MFDeriv
 import TauCeti.Geometry.Manifold.VectorField.Chart.PartialDiffeomorph
 import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.RankOneUpdate
@@ -117,12 +118,11 @@ theorem exists_contMDiff_returnDerivative_add_smul_eq_exp_smul {v : (x : M) → 
     exists_contDiff_hasFDerivAt_flowOf_add_smul hℓ (s₀ := σ / 3) (s₁ := 2 * σ / 3) (by linarith)
   have hcurve := (isMIntegralCurveOn_flowOf hv p).mono
     (Icc_subset_uIcc.trans (uIcc_subset_setOf_mem_flowDomain hP))
-  obtain ⟨V, hV, hσV, hVφ, hVR⟩ :=
-    hcurve.exists_isOpen_image_symm_subset_sdiff
-      φ.toOpenPartialHomeomorph (fun t : ℝ ↦ t • u) (σ := σ) (fun _ _ ↦ hv.contMDiffAt)
-      (by simpa only [flowOf_zero] using hmin)
-      (fun τ hτ ↦ hrO (hball τ (Ioo_subset_Icc_self hτ)))
-      fun τ hτ ↦ (hv_axis τ (Ioo_subset_Icc_self hτ)).2
+  obtain ⟨V, hV, hσV, hVφ, hVR⟩ := hcurve.exists_isOpen_image_symm_subset_sdiff
+    φ.toOpenPartialHomeomorph (fun t : ℝ ↦ t • u) (σ := σ) (fun _ _ ↦ hv.contMDiffAt)
+    (by simpa only [flowOf_zero] using hmin)
+    (fun τ hτ ↦ hrO (hball τ (Ioo_subset_Icc_self hτ)))
+    fun τ hτ ↦ (hv_axis τ (Ioo_subset_Icc_self hτ)).2
   have hmid : Icc (σ / 3) (2 * σ / 3) ⊆ Ioo 0 σ := Icc_subset_Ioo (by positivity) (by linarith)
   obtain ⟨χ, hχ, -, hχ1, -, -, W, hW, hWφ, hWzero, K, hKU, hK, hWK⟩ :=
     φ.exists_contMDiff_cutoff_transplant (m := ⊤) (U := V) (by simp)
