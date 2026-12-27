@@ -25,8 +25,10 @@ inflation `H²(G ⧸ N, M) → H²(G, M)` is zero and `B → C` has a continuous
 
 The example is Kaletha's cohomology set for rigid inner twists. There `G` is an extension of the
 absolute Galois group of a local field by the profinite group `N = u`, `M` is a finite central
-subgroup `Z` of an algebraic group `B`, and the surjectivity says that each inner twist has a
-rigidification. The finiteness of the set follows from the finiteness of `H¹(G ⧸ N, C)` and
+subgroup `Z` of an algebraic group `B`, and `C = B/Z`. Surjectivity lifts classes in
+`H¹(G ⧸ N, B/Z)`. To rigidify every inner twist one also needs surjectivity of the map from
+this set to `H¹(G ⧸ N, B_ad)`, as in §1.7 for `Z = Z(B_der)`. The finiteness of the set follows
+from the finiteness of `H¹(G ⧸ N, C)` and
 `H¹(G, M)`.
 
 ## Main definitions

@@ -6,12 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Algebra.Rat
+public import Mathlib.Algebra.Polynomial.Div
 public import Mathlib.Algebra.Polynomial.HasseDeriv
 public import Mathlib.Algebra.Polynomial.Lifts
+public import Mathlib.Algebra.Polynomial.Taylor
 public import Mathlib.Algebra.Ring.Subring.Basic
 public import Mathlib.RingTheory.Ideal.Maps
-import Mathlib.Algebra.Polynomial.Div
-import Mathlib.Algebra.Polynomial.Taylor
 import Mathlib.RingTheory.Ideal.Quotient.Basic
 import Mathlib.RingTheory.Polynomial.Basic
 import TauCeti.Algebra.Polynomial.Monic
@@ -43,6 +43,9 @@ subring of a field of characteristic zero.
   exposes the highest coefficient that does not lift.
 * `Polynomial.mem_lifts_of_eq_map_mul`: the quotient of a lifted polynomial by a lifted monic
   polynomial lifts.
+* `Polynomial.divByMonic_mem_lifts`, `Polynomial.modByMonic_mem_lifts`: division of a lifted
+  polynomial by a lifted monic polynomial has lifted quotient and remainder.
+* `Polynomial.taylor_mem_lifts`: the Taylor shift of a lifted polynomial by a lifted scalar lifts.
 * `Polynomial.mem_lifts_of_forall_map_eq`: a polynomial over `B` fixed by `Polynomial.map σ` for
   every `σ ∈ S` lifts along `f`.
 * `Polynomial.Monic.exists_monic_map_sub_mem_map_C`: monic lifts of the same degree modulo an
@@ -77,6 +80,36 @@ theorem mem_lifts_of_eq_map_mul {R S : Type*} [Ring R] [Ring S] {f : R →+* S} 
   obtain ⟨F', rfl⟩ := (mem_lifts _).1 hF
   refine (mem_lifts H).2 ⟨F' /ₘ g, ?_⟩
   rw [map_divByMonic f hg, hFH, mul_divByMonic_cancel_left H (hg.map f)]
+
+/-- The quotient of a lifted polynomial by a lifted monic polynomial lifts. (If `q` is not monic,
+then `p /ₘ q = 0`.) -/
+theorem divByMonic_mem_lifts {R S : Type*} [Ring R] [Ring S] {f : R →+* S} {p q : S[X]}
+    (hp : p ∈ lifts f) (hq : q ∈ lifts f) : p /ₘ q ∈ lifts f := by
+  by_cases hqm : q.Monic
+  swap
+  · rw [divByMonic_eq_of_not_monic p hqm]
+    exact zero_mem _
+  obtain ⟨q', rfl, -, hq'm⟩ := lifts_and_natDegree_eq_and_monic hq hqm
+  obtain ⟨p', rfl⟩ := (mem_lifts p).1 hp
+  exact (mem_lifts _).2 ⟨p' /ₘ q', map_divByMonic f hq'm⟩
+
+/-- The remainder of a lifted polynomial modulo a lifted monic polynomial lifts. (If `q` is not
+monic, then `p %ₘ q = p`.) -/
+theorem modByMonic_mem_lifts {R S : Type*} [Ring R] [Ring S] {f : R →+* S} {p q : S[X]}
+    (hp : p ∈ lifts f) (hq : q ∈ lifts f) : p %ₘ q ∈ lifts f := by
+  by_cases hqm : q.Monic
+  swap
+  · rwa [modByMonic_eq_of_not_monic p hqm]
+  obtain ⟨q', rfl, -, hq'm⟩ := lifts_and_natDegree_eq_and_monic hq hqm
+  obtain ⟨p', rfl⟩ := (mem_lifts p).1 hp
+  exact (mem_lifts _).2 ⟨p' %ₘ q', map_modByMonic f hq'm⟩
+
+/-- The Taylor shift `p(X + r)` of a lifted polynomial `p` by a scalar `r` in the image lifts. -/
+theorem taylor_mem_lifts {p : B[X]} (hp : p ∈ lifts f) {r : B} (hr : r ∈ Set.range f) :
+    taylor r p ∈ lifts f := by
+  obtain ⟨p', rfl⟩ := (mem_lifts p).1 hp
+  obtain ⟨r', rfl⟩ := hr
+  exact (mem_lifts _).2 ⟨taylor r' p', map_taylor p' r' f⟩
 
 /-- If a polynomial does not lift, subtracting a polynomial that lifts can expose a leading
 coefficient outside the image. The remainder has minimal degree among all such differences. -/
