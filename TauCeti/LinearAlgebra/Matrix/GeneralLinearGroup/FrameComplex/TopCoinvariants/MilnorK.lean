@@ -5,19 +5,21 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.FrameComplex.Semilocal
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.FrameComplex.TopCoinvariants.Basic
 public import TauCeti.RingTheory.MilnorK.Basic
+import TauCeti.RingTheory.MilnorK.Exchange
 
 /-!
 # The top homology of the complex of frames and Milnor K-theory
 
-For an infinite field `F`, the coinvariants `Sₙ(F)` of the top homology of the complex of frames of
-`Fⁿ` are presented by the classes `⟨a₁, …, aₙ⟩` with the exchange relation
-(`TauCeti.topFrameCoinvariantsLift`). The Milnor symbols `{a₁, …, aₙ}` satisfy the same relation
+Let `F` be a field for which tuples of vectors of `Fⁿ` in general position have common extensions
+(`TauCeti.HasGeneralPositionVector`): an infinite field, or any field if `n ≤ 1`. Then the
+coinvariants `Sₙ(F)` of the top homology of the complex of frames of `Fⁿ` are presented by the
+classes `⟨a₁, …, aₙ⟩` with the exchange relation (`TauCeti.topFrameCoinvariantsLift`). The
+Milnor symbols `{a₁, …, aₙ}` satisfy the same relation
 (`TauCeti.MilnorK.symbol_ofFn_mul_sub_symbol_ofFn`), so there is a homomorphism
 `Sₙ(F) → K_nᴹ(F)` with `⟨a₁, …, aₙ⟩ ↦ {a₁, …, aₙ}`, and it is onto. For `n = 1` it is the
-identification of both sides with `Fˣ`, but for `n = 2` it kills the nonzero class `⟨1, 1⟩`.
+identification of both sides with `Fˣ`, but for even `n ≠ 0` it kills the nonzero class `⟨1, …, 1⟩`.
 
 ## Main definitions
 
@@ -29,7 +31,7 @@ identification of both sides with `Fˣ`, but for `n = 2` it kills the nonzero cl
   `{a₁, …, aₙ}`.
 * `TauCeti.topFrameCoinvariantsToMilnorK_surjective`: it is surjective.
 * `TauCeti.topFrameCoinvariantsToMilnorK_one`: its value for `n = 1`.
-* `TauCeti.not_injective_topFrameCoinvariantsToMilnorK_two`: it is not injective for `n = 2`.
+* `TauCeti.not_injective_topFrameCoinvariantsToMilnorK`: it is not injective for even `n ≠ 0`.
 
 ## References
 
@@ -44,10 +46,11 @@ noncomputable section
 
 namespace TauCeti
 
-variable (F : Type*) [Field F] [Infinite F] (n : ℕ)
+variable (F : Type*) [Field F] (n : ℕ) [HasGeneralPositionVector F (Fin n)]
 
 /-- The homomorphism `Sₙ(F) → K_nᴹ(F)` from the coinvariants of the top homology of the complex of
-frames of `Fⁿ`, for an infinite field `F`, sending `⟨a₁, …, aₙ⟩` to the symbol `{a₁, …, aₙ}`. -/
+frames of `Fⁿ`, for an infinite field `F` or `n ≤ 1`, sending `⟨a₁, …, aₙ⟩` to the symbol
+`{a₁, …, aₙ}`. -/
 def topFrameCoinvariantsToMilnorK : topFrameCoinvariants ℤ F n →+ MilnorK.degree F n :=
   (topFrameCoinvariantsLift
     (fun a ↦ (⟨_, MilnorK.symbol_ofFn_mem_degree a⟩ : MilnorK.degree F n)) fun a l u hu ↦
@@ -90,13 +93,12 @@ theorem topFrameCoinvariantsToMilnorK_one (x : topFrameCoinvariants ℤ F 1) :
   refine topFrameCoinvariants_addHom_ext fun a ↦ Subtype.ext ?_
   simp
 
-variable (F) in
-/-- For `n = 2` the homomorphism `Sₙ(F) → K_nᴹ(F)` is not injective: it sends the nonzero class
-`⟨1, 1⟩` to `{1, 1} = 0`. -/
-theorem not_injective_topFrameCoinvariantsToMilnorK_two :
-    ¬ Function.Injective (topFrameCoinvariantsToMilnorK F 2) := fun h ↦ by
-  refine topFrameClass_ne_zero (k := ℤ) (R := F) even_two 1 (h (Subtype.ext ?_))
+/-- For even `n ≠ 0` the homomorphism `Sₙ(F) → K_nᴹ(F)` is not injective: it sends the nonzero class
+`⟨1, …, 1⟩` to `{1, …, 1} = 0`. -/
+theorem not_injective_topFrameCoinvariantsToMilnorK (hn : Even n) (h0 : n ≠ 0) :
+    ¬ Function.Injective (topFrameCoinvariantsToMilnorK F n) := fun h ↦ by
+  refine topFrameClass_ne_zero (k := ℤ) (R := F) hn 1 (h (Subtype.ext ?_))
   rw [coe_topFrameCoinvariantsToMilnorK_topFrameClass, map_zero]
-  simp
+  simp [Pi.one_def, h0]
 
 end TauCeti

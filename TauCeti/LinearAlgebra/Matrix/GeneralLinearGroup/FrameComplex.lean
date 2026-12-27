@@ -271,6 +271,7 @@ theorem inclusionHom_hom_single (h : ∀ p, F.carrier p ⊆ F'.carrier p) (p : �
   MulActionHom.toRepRes_hom_single _ A r
 
 /-- The inclusions of column systems commute with the differentials. -/
+@[reassoc (attr := simp)]
 theorem inclusionHom_comp_d (h : ∀ p, F.carrier p ⊆ F'.carrier p) (p : ℕ) :
     inclusionHom k h (p + 1) ≫ F'.d k p = F.d k p ≫ inclusionHom k h p := by
   have hf (i : Fin (p + 1)) (A : F.carrier (p + 1)) :
@@ -285,10 +286,11 @@ def chainComplexInclusion (h : ∀ p, F.carrier p ⊆ F'.carrier p) :
   f p := (F.chainComplexXIso k p).hom ≫ inclusionHom k h p ≫ (F'.chainComplexXIso k p).inv
   comm' := by
     rintro _ p rfl
-    simp [reassoc_of% inclusionHom_comp_d k h p]
+    simp
 
 /-- The chain map of an inclusion of column systems, through the identifications
 `chainComplexXIso`. -/
+@[simp]
 theorem chainComplexInclusion_f (h : ∀ p, F.carrier p ⊆ F'.carrier p) (p : ℕ) :
     (chainComplexInclusion k h).f p =
       (F.chainComplexXIso k p).hom ≫ inclusionHom k h p ≫ (F'.chainComplexXIso k p).inv :=

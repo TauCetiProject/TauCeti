@@ -7,15 +7,16 @@ module
 
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.FrameComplex.GeneralPosition
 public import Mathlib.RepresentationTheory.Coinvariants
-import TauCeti.RepresentationTheory.Coinvariants
+import TauCeti.Algebra.Homology.HomologicalComplex.Basic
+import TauCeti.RepresentationTheory.OfMulAction.Coinvariants
 
 /-!
 # The coinvariants of the top homology of the complex of frames
 
-Let `R` be a commutative ring. The augmented complex of unimodular frames of `Rⁿ`, with
-`GL_n(R)` acting, ends in degree `n`, and for the rings considered here its homology is
-concentrated there (`TauCeti.frameSystem_chainComplex_exactAt_of_lt`). This file studies this top
-homology `TauCeti.topFrameHomology k R n` and its coinvariants
+Let `R` be a commutative ring. If `R` is nontrivial, the augmented complex of unimodular frames of
+`Rⁿ`, with `GL_n(R)` acting, ends in degree `n`, and if `R` is semilocal, the complex is exact in
+degrees `< n` (`TauCeti.frameSystem_chainComplex_exactAt_of_lt`). This file studies the homology in
+degree `n`, the top homology `TauCeti.topFrameHomology k R n`, and its coinvariants
 `TauCeti.topFrameCoinvariants k R n`, for which Suslin writes `Sₙ(R)` when `k = ℤ`. When `k` and
 `R` lie in the same universe, Mathlib's `groupHomology.H0Iso` identifies the coinvariants with the
 zeroth homology `H₀(GL_n(R), -)`.
@@ -27,8 +28,9 @@ cycle of `(e₁, …, eₙ, ∑ aᵢ eᵢ)`. The classes satisfy Suslin's exchan
 `⟨l₁ a₁, …, lₙ aₙ⟩ - ⟨a₁, …, aₙ⟩ = ∑ᵢ (-1) ^ (n + i) ⟨a₁ (l₁ - lᵢ), …, aₙ (lₙ - lᵢ), lᵢ⟩`,
 
 where the `i`-th entry `aᵢ (lᵢ - lᵢ)` is omitted from the `i`-th term, whenever the `lᵢ` and their
-differences are units. Over a ring with finitely many maximal ideals and infinite residue fields,
-for instance an infinite field, the classes generate the coinvariants and these are all the
+differences are units. If tuples in general position have common extensions
+(`TauCeti.HasGeneralPositionVector`), for instance over an infinite field, or over any ring when
+`n ≤ 1`, the classes generate the coinvariants, and if `R` is nontrivial these are all the
 relations: the complex of tuples in general position is exact and continues the complex of frames,
 so its terms in degrees `n + 1` and `n + 2` present the top homology, and taking coinvariants is
 right exact.
@@ -37,6 +39,8 @@ right exact.
 
 * `TauCeti.topFrameHomology k R n`: the degree-`n` homology of the complex of frames of `Rⁿ`, as a
   representation of `GL_n(R)`.
+* `TauCeti.topFrameHomologyι k R n`: the inclusion of the top homology in the chains, for nontrivial
+  `R`.
 * `TauCeti.topFrameBoundary k R n`: the map sending an `(n + 1)`-tuple in general position to the
   class of the alternating sum of its faces.
 * `TauCeti.topFrameCoinvariants k R n`: the coinvariants of the top homology.
@@ -44,18 +48,21 @@ right exact.
 * `TauCeti.topFrameCoinvariantsLift f hf`: the linear map out of the coinvariants sending `⟨a⟩` to
   `f a`, for a function `f` which satisfies the exchange relation.
 * `TauCeti.topFrameCoinvariantsZeroEquiv`, `TauCeti.topFrameCoinvariantsOneEquiv`: the
-  coinvariants are `k` for `n = 0`, and `Rˣ` written additively for `n = 1` and `k = ℤ`.
+  coinvariants are `k` for `n = 0` and nontrivial `R`, and `Rˣ` written additively for `n = 1` and
+  `k = ℤ`.
 
 ## Main results
 
 * `TauCeti.topFrameClass_mul_sub_topFrameClass`: the exchange relation, over every commutative ring.
+* `TauCeti.topFrameHomologyι_topFrameBoundary_single`: for nontrivial `R`, the class of a tuple in
+  general position is that of the alternating sum of its faces.
 * `TauCeti.topFrameBoundary_surjective`, `TauCeti.exact_d_topFrameBoundary`: the presentation of the
   top homology by tuples in general position.
 * `TauCeti.span_range_topFrameClass`: the classes `⟨a⟩` generate the coinvariants, so that
   linear maps (`TauCeti.topFrameCoinvariants_hom_ext`) and, for `k = ℤ`, additive maps
   (`TauCeti.topFrameCoinvariants_addHom_ext`) are determined by their values on them.
-
-* `TauCeti.topFrameClass_ne_zero`: the classes `⟨a₁, …, aₙ⟩` are nonzero for even `n`.
+* `TauCeti.topFrameClass_ne_zero`: the classes `⟨a₁, …, aₙ⟩` are nonzero for even `n` and
+  nontrivial `k` and `R`.
 
 ## References
 
@@ -102,60 +109,23 @@ abbrev topFrameCoinvariants : Type _ :=
 `n`, since they agree in degrees `≤ n`. -/
 private instance isIso_cyclesMap :
     IsIso (HomologicalComplex.cyclesMap (ColumnSystem.chainComplexInclusion k
-      (frameSystem_carrier_subset (R := R) (m := Fin n))) n) :=
+      (frameSystem_carrier_subset_generalPositionSystem_carrier (R := R) (m := Fin n))) n) :=
   ShortComplex.isIso_cyclesMap_of_isIso_of_mono' _
     (ColumnSystem.isIso_chainComplexInclusion_f k _
-      (generalPositionSystem_carrier_of_le (by simp)).symm)
+      (generalPositionSystem_carrier_eq_frameSystem_carrier_of_le (by simp)).symm)
     (ColumnSystem.mono_chainComplexInclusion_f k _ _)
 
 /-- The map sending an `(n + 1)`-tuple of vectors of `Rⁿ` in general position to the class of the
 alternating sum of its faces, a cycle of the complex of frames; see
-`TauCeti.topFrameBoundary_hom_single`. -/
+`TauCeti.topFrameHomologyι_topFrameBoundary_single`. -/
 def topFrameBoundary :
     Rep.ofMulAction k (GL (Fin n) R) ((generalPositionSystem R (Fin n)).carrier (n + 1)) ⟶
       topFrameHomology k R n :=
   ((generalPositionSystem R (Fin n)).chainComplexXIso k (n + 1)).inv ≫
     ((generalPositionSystem R (Fin n)).chainComplex k).toCycles (n + 1) n ≫
       inv (HomologicalComplex.cyclesMap (ColumnSystem.chainComplexInclusion k
-        (frameSystem_carrier_subset (R := R) (m := Fin n))) n) ≫
+        (frameSystem_carrier_subset_generalPositionSystem_carrier (R := R) (m := Fin n))) n) ≫
         ((frameSystem R (Fin n)).chainComplex k).homologyπ n
-
-variable {R n} in
-/-- `TauCeti.topFrameBoundary` sends a tuple `A` in general position to the homology class of every
-cycle `z` of frames which is the alternating sum of the faces of `A`. -/
-theorem topFrameBoundary_hom_single (A : (generalPositionSystem R (Fin n)).carrier (n + 1))
-    (z : ((frameSystem R (Fin n)).chainComplex k).cycles n)
-    (hz : (ColumnSystem.inclusionHom k (frameSystem_carrier_subset (R := R) (m := Fin n)) n).hom
-      (((frameSystem R (Fin n)).chainComplexXIso k n).hom.hom
-        ((((frameSystem R (Fin n)).chainComplex k).iCycles n).hom z)) =
-          ∑ i : Fin (n + 1), (-1 : ℤ) ^ (i : ℕ) •
-            MonoidAlgebra.single (ColumnSystem.face _ i A) 1) :
-    (topFrameBoundary k R n).hom (MonoidAlgebra.single A 1) =
-      (((frameSystem R (Fin n)).chainComplex k).homologyπ n).hom z := by
-  let D := generalPositionSystem R (Fin n)
-  let ι := ColumnSystem.chainComplexInclusion k (frameSystem_carrier_subset (R := R) (m := Fin n))
-  have h₁ : (D.chainComplexXIso k (n + 1)).inv ≫ (D.chainComplex k).toCycles (n + 1) n ≫
-      (D.chainComplex k).iCycles n = D.d k n ≫ (D.chainComplexXIso k n).inv := by simp
-  have h₂ : HomologicalComplex.cyclesMap ι n ≫ (D.chainComplex k).iCycles n =
-      ((frameSystem R (Fin n)).chainComplex k).iCycles n ≫
-        ((frameSystem R (Fin n)).chainComplexXIso k n).hom ≫
-          ColumnSystem.inclusionHom k frameSystem_carrier_subset n ≫
-            (D.chainComplexXIso k n).inv := by
-    rw [HomologicalComplex.cyclesMap_i, ColumnSystem.chainComplexInclusion_f]
-  -- `z` and the boundary of `A` are the same cycle of tuples in general position
-  have hz' : ((D.chainComplex k).toCycles (n + 1) n).hom
-      ((D.chainComplexXIso k (n + 1)).inv.hom (MonoidAlgebra.single A 1)) =
-        (HomologicalComplex.cyclesMap ι n).hom z := by
-    refine (Rep.mono_iff_injective ((D.chainComplex k).iCycles n)).1 inferInstance ?_
-    refine (congrArg (fun f ↦ f.hom (MonoidAlgebra.single A 1)) h₁).trans
-      (.trans ?_ (congrArg (fun f ↦ f.hom z) h₂).symm)
-    simp only [Rep.hom_comp, Representation.IntertwiningMap.comp_apply]
-    rw [hz, ColumnSystem.d_hom_single]
-  rw [topFrameBoundary]
-  simp only [Rep.hom_comp, Representation.IntertwiningMap.comp_apply]
-  refine (congrArg _ (congrArg _ hz')).trans ?_
-  exact congrArg (fun f ↦ f.hom z) (IsIso.hom_inv_id_assoc (HomologicalComplex.cyclesMap ι n)
-    (((frameSystem R (Fin n)).chainComplex k).homologyπ n))
 
 /-- The boundary of an `(n + 2)`-tuple in general position has trivial class. -/
 @[reassoc (attr := simp)]
@@ -166,7 +136,53 @@ theorem d_comp_topFrameBoundary :
   rw [topFrameBoundary, ← cancel_epi ((generalPositionSystem R (Fin n)).chainComplexXIso k _).hom,
     reassoc_of% h, zero_comp, comp_zero]
 
+/-- Over a nontrivial ring there are no frames of `Rⁿ` with `n + 1` columns, so the top homology of
+the complex of frames consists of cycles. -/
+private instance isIso_homologyπ [Nontrivial R] :
+    IsIso (((frameSystem R (Fin n)).chainComplex k).homologyπ n) := by
+  have : IsEmpty ((frameSystem R (Fin n)).carrier (n + 1)) := by
+    rw [frameSystem_carrier]
+    exact isEmpty_unimodularFrames_of_card_lt (by simp)
+  exact HomologicalComplex.isIso_homologyπ _ (n + 1) n (by simp)
+    ((Rep.isZero_ofMulAction_of_isEmpty.of_iso
+      ((frameSystem R (Fin n)).chainComplexXIso k _)).eq_of_src _ _)
+
+/-- For a nontrivial ring `R`, the inclusion of the top homology, a group of cycles, in the chains
+on the `n`-tuples of vectors of `Rⁿ` in general position, which are the frames with `n` columns
+(`TauCeti.generalPositionSystem_carrier_eq_frameSystem_carrier_of_le`). -/
+def topFrameHomologyι [Nontrivial R] : topFrameHomology k R n ⟶
+    Rep.ofMulAction k (GL (Fin n) R) ((generalPositionSystem R (Fin n)).carrier n) :=
+  inv (((frameSystem R (Fin n)).chainComplex k).homologyπ n) ≫
+    HomologicalComplex.cyclesMap (ColumnSystem.chainComplexInclusion k
+      (frameSystem_carrier_subset_generalPositionSystem_carrier (R := R) (m := Fin n))) n ≫
+      ((generalPositionSystem R (Fin n)).chainComplex k).iCycles n ≫
+        ((generalPositionSystem R (Fin n)).chainComplexXIso k n).hom
+
+instance mono_topFrameHomologyι [Nontrivial R] : Mono (topFrameHomologyι k R n) := by
+  rw [topFrameHomologyι]
+  infer_instance
+
+/-- The cycle attached to an `(n + 1)`-tuple in general position is its boundary. -/
+@[reassoc (attr := simp)]
+theorem topFrameBoundary_comp_topFrameHomologyι [Nontrivial R] :
+    topFrameBoundary k R n ≫ topFrameHomologyι k R n =
+      (generalPositionSystem R (Fin n)).d k n := by
+  simp only [topFrameBoundary, topFrameHomologyι, Category.assoc, IsIso.hom_inv_id_assoc,
+    IsIso.inv_hom_id_assoc]
+  simp
+
 variable {R n}
+
+/-- The class attached to an `(n + 1)`-tuple `A` in general position is that of the alternating sum
+of its faces. -/
+@[simp]
+theorem topFrameHomologyι_topFrameBoundary_single [Nontrivial R]
+    (A : (generalPositionSystem R (Fin n)).carrier (n + 1)) (r : k) :
+    (topFrameHomologyι k R n).hom ((topFrameBoundary k R n).hom (MonoidAlgebra.single A r)) =
+      ∑ i : Fin (n + 1), (-1 : ℤ) ^ (i : ℕ) •
+        MonoidAlgebra.single (ColumnSystem.face _ i A) r :=
+  (congrArg (fun f ↦ f.hom (MonoidAlgebra.single A r))
+    (topFrameBoundary_comp_topFrameHomologyι k R n)).trans (ColumnSystem.d_hom_single ..)
 
 /-- The class `⟨a₁, …, aₙ⟩` in the coinvariants of the top homology of the complex of frames of
 `Rⁿ`: that of the alternating sum of the faces of `(e₁, …, eₙ, ∑ aᵢ eᵢ)`. -/
@@ -176,6 +192,7 @@ def topFrameClass (a : Fin n → Rˣ) : topFrameCoinvariants k R n :=
 
 /-- The class of the alternating sum of the faces of an `(n + 1)`-tuple in general position is
 `⟨a₁, …, aₙ⟩`, for `aᵢ` the coordinates of its last vector in the basis formed by the others. -/
+@[simp]
 theorem mk_topFrameBoundary_hom_single
     (A : (generalPositionSystem R (Fin n)).carrier (n + 1)) (r : k) :
     (Representation.Coinvariants.mk (topFrameHomology k R n).ρ
@@ -198,7 +215,7 @@ theorem topFrameClass_mul_sub_topFrameClass (a l : Fin n → Rˣ) (u : Fin n →
     (hu : ∀ i k, k ≠ i → (u i k : R) = l k - l i) :
     topFrameClass k (l * a) - topFrameClass k a = ∑ i : Fin n, (-1 : ℤ) ^ (n + 1 + i) •
       topFrameClass k (i.castSucc.removeNth (Fin.snoc (a * u i) (l i) : Fin (n + 1) → Rˣ)) := by
-  obtain ⟨B, h1, h2, h3⟩ := exists_forall_generalPositionCoord_face_eq a l u hu
+  obtain ⟨B, h1, h2, h3⟩ := exists_mem_generalPositionSystem_generalPositionCoord_face_eq a l u hu
   have h : ∑ i : Fin (n + 2), (-1 : ℤ) ^ (i : ℕ) • topFrameClass k
       (generalPositionCoord (ColumnSystem.face _ i B)) = 0 := by
     have h := congrArg (fun f ↦ (Representation.Coinvariants.mk (topFrameHomology k R n).ρ
@@ -225,6 +242,25 @@ theorem topFrameClass_singleton_mul (a b : Rˣ) :
     ext i; fin_cases i; simp
   · simp
 
+/-- For even `n` and nontrivial commutative rings `k` and `R`, the classes `⟨a₁, …, aₙ⟩` are
+nonzero. -/
+theorem topFrameClass_ne_zero [Nontrivial k] [Nontrivial R] (hn : Even n) (a : Fin n → Rˣ) :
+    topFrameClass k a ≠ 0 := by
+  -- the sum of the coefficients of a chain defines a linear form with the value `1` on `⟨a⟩`
+  let ε : (Representation.ofMulAction k (GL (Fin n) R)
+      ((generalPositionSystem R (Fin n)).carrier n)).Coinvariants →ₗ[k] k :=
+    Representation.ofMulActionCoinvariantsLift (fun _ ↦ 1) fun _ _ ↦ rfl
+  have h1 : ε (Representation.Coinvariants.map _ _ (topFrameHomologyι k R n).hom
+      (topFrameClass k a)) = 1 := by
+    rw [topFrameClass, Representation.Coinvariants.map_mk,
+      topFrameHomologyι_topFrameBoundary_single]
+    simp only [map_sum, map_zsmul, ε, Representation.ofMulActionCoinvariantsLift_mk_single,
+      one_smul, ← Finset.sum_smul]
+    rw [Fin.sum_neg_one_pow, ite_eq_right (by simpa [Nat.even_add_one] using hn), one_smul]
+  intro h0
+  rw [h0, map_zero, map_zero] at h1
+  exact zero_ne_one h1
+
 end Class
 
 section Presentation
@@ -240,19 +276,15 @@ which sends a tuple with coordinates `a` to `f a`. -/
 private def generalPositionLift (f : (Fin n → Rˣ) → M) :
     Representation.Coinvariants (Representation.ofMulAction k (GL (Fin n) R)
       ((generalPositionSystem R (Fin n)).carrier (n + 1))) →ₗ[k] M :=
-  Representation.Coinvariants.lift _
-    ((MonoidAlgebra.basis _ k).constr k fun A ↦ f (generalPositionCoord A))
-    fun g ↦ (MonoidAlgebra.basis _ k).ext fun A ↦ by
-      rw [LinearMap.comp_apply, MonoidAlgebra.basis_apply, Representation.ofMulAction_single,
-        ← MonoidAlgebra.basis_apply, ← MonoidAlgebra.basis_apply, Module.Basis.constr_basis,
-        Module.Basis.constr_basis, generalPositionCoord_smul]
+  Representation.ofMulActionCoinvariantsLift (f ∘ generalPositionCoord) fun g A ↦ by
+    rw [Function.comp_apply, Function.comp_apply, generalPositionCoord_smul]
 
 private theorem generalPositionLift_mk_single (f : (Fin n → Rˣ) → M)
     (A : (generalPositionSystem R (Fin n)).carrier (n + 1)) :
     generalPositionLift (k := k) f (Representation.Coinvariants.mk _ (MonoidAlgebra.single A 1)) =
       f (generalPositionCoord A) := by
-  rw [generalPositionLift, Representation.Coinvariants.lift_mk, ← MonoidAlgebra.basis_apply,
-    Module.Basis.constr_basis]
+  rw [generalPositionLift, Representation.ofMulActionCoinvariantsLift_mk_single, one_smul,
+    Function.comp_apply]
 
 private theorem generalPositionLift_comp_d {f : (Fin n → Rˣ) → M}
     (hf : ∀ (a l : Fin n → Rˣ) (u : Fin n → Fin n → Rˣ),
@@ -262,7 +294,7 @@ private theorem generalPositionLift_comp_d {f : (Fin n → Rˣ) → M}
     generalPositionLift (k := k) f ∘ₗ Representation.Coinvariants.map _ _
       ((generalPositionSystem R (Fin n)).d k (n + 1)).hom = 0 := by
   refine Representation.Coinvariants.hom_ext ((MonoidAlgebra.basis _ k).ext fun B ↦ ?_)
-  obtain ⟨a, l, u, hu, h1, h2, h3⟩ := exists_generalPositionCoord_face_eq B
+  obtain ⟨a, l, u, hu, h1, h2, h3⟩ := exists_units_generalPositionCoord_face_eq B
   rw [LinearMap.comp_apply, LinearMap.comp_apply, Representation.Coinvariants.map_mk,
     MonoidAlgebra.basis_apply, ColumnSystem.d_hom_single]
   simp only [map_sum, map_zsmul, generalPositionLift_mk_single]
@@ -272,16 +304,14 @@ private theorem generalPositionLift_comp_d {f : (Fin n → Rˣ) → M}
 
 end Lift
 
-variable [Finite (MaximalSpectrum R)] [∀ 𝔪 : MaximalSpectrum R, Infinite (R ⧸ 𝔪.asIdeal)]
+variable [HasGeneralPositionVector R (Fin n)]
 
 variable (R n) in
 /-- The top homology of the complex of frames is generated by the classes of the tuples in general
 position. -/
 theorem topFrameBoundary_surjective : Function.Surjective (topFrameBoundary k R n).hom := by
-  have : Epi (((generalPositionSystem R (Fin n)).chainComplex k).toCycles (n + 1) n) :=
-    Preadditive.epi_of_isZero_cokernel' _
-      (HomologicalComplex.homologyIsCokernel _ (n + 1) n (by simp))
-      (generalPositionSystem_chainComplex_exactAt k n).isZero_homology
+  have := HomologicalComplex.epi_toCycles_of_exactAt (i := n + 1)
+    (generalPositionSystem_chainComplex_exactAt (R := R) (m := Fin n) k n) (by simp)
   rw [← Rep.epi_iff_surjective, topFrameBoundary]
   infer_instance
 
@@ -290,13 +320,6 @@ variable (R n) in
 homology of the complex of frames are generated by the boundaries of the `(n + 2)`-tuples. -/
 theorem exact_d_topFrameBoundary [Nontrivial R] : Function.Exact
     ((generalPositionSystem R (Fin n)).d k (n + 1)).hom (topFrameBoundary k R n).hom := by
-  have : IsEmpty ((frameSystem R (Fin n)).carrier (n + 1)) := by
-    rw [frameSystem_carrier]
-    exact isEmpty_unimodularFrames_of_card_lt (by simp)
-  have hπ : IsIso (((frameSystem R (Fin n)).chainComplex k).homologyπ n) :=
-    HomologicalComplex.isIso_homologyπ _ (n + 1) n (by simp)
-      ((Rep.isZero_ofMulAction_of_isEmpty.of_iso
-        ((frameSystem R (Fin n)).chainComplexXIso k _)).eq_of_src _ _)
   let D := generalPositionSystem R (Fin n)
   have hD := (HomologicalComplex.exactAt_iff' _ (n + 2) (n + 1) n (by simp) (by simp)).1
     (generalPositionSystem_chainComplex_exactAt (R := R) (m := Fin n) k (n + 1))
@@ -305,16 +328,12 @@ theorem exact_d_topFrameBoundary [Nontrivial R] : Function.Exact
   let φ : S ⟶ (D.chainComplex k).sc' (n + 2) (n + 1) n :=
     { τ₁ := (D.chainComplexXIso k _).inv
       τ₂ := (D.chainComplexXIso k _).inv
-      τ₃ := inv (((frameSystem R (Fin n)).chainComplex k).homologyπ n) ≫
-        HomologicalComplex.cyclesMap (ColumnSystem.chainComplexInclusion k
-          (frameSystem_carrier_subset (R := R) (m := Fin n))) n ≫ (D.chainComplex k).iCycles n
+      τ₃ := topFrameHomologyι k R n ≫ (D.chainComplexXIso k n).inv
       comm₁₂ := by simp [S]
-      comm₂₃ := by simp [S, topFrameBoundary, D, -HomologicalComplex.cyclesMap_i] }
+      comm₂₃ := by simp [S, D, topFrameBoundary_comp_topFrameHomologyι_assoc] }
   have : IsIso φ.τ₁ := inferInstanceAs (IsIso (D.chainComplexXIso k _).inv)
   have : IsIso φ.τ₂ := inferInstanceAs (IsIso (D.chainComplexXIso k _).inv)
-  have : Mono φ.τ₃ := by
-    dsimp only [φ]
-    infer_instance
+  have : Mono φ.τ₃ := inferInstanceAs (Mono (topFrameHomologyι k R n ≫ _))
   exact (Rep.exact_iff_function_exact S).1
     ((ShortComplex.exact_iff_of_epi_of_isIso_of_mono φ).2 hD)
 
@@ -340,28 +359,23 @@ variable {k} {M : Type*} [AddCommGroup M] [Module k M]
 
 /-- Linear maps out of the coinvariants of the top homology agreeing on every `⟨a₁, …, aₙ⟩` are
 equal. -/
-@[ext]
+@[ext (high + 1)]
 theorem topFrameCoinvariants_hom_ext {f g : topFrameCoinvariants k R n →ₗ[k] M}
     (h : ∀ a, f (topFrameClass k a) = g (topFrameClass k a)) : f = g :=
   LinearMap.ext_on_range (span_range_topFrameClass k R n) h
 
 /-- Additive maps out of the coinvariants of the top integral homology agreeing on every
 `⟨a₁, …, aₙ⟩` are equal. -/
+@[ext (high + 1)]
 theorem topFrameCoinvariants_addHom_ext {f g : topFrameCoinvariants ℤ R n →+ M}
     (h : ∀ a, f (topFrameClass ℤ a) = g (topFrameClass ℤ a)) : f = g := by
-  refine AddMonoidHom.ext fun x ↦ ?_
-  obtain ⟨y, rfl⟩ := Representation.Coinvariants.mk_surjective _ x
-  obtain ⟨z, rfl⟩ := topFrameBoundary_surjective ℤ R n y
-  induction z using MonoidAlgebra.induction_linear with
-  | zero => simp only [map_zero]
-  | add z w hz hw => simp only [map_add, hz, hw]
-  | single A r =>
-    -- the `ℤ`-module structure of the coinvariants is that of the underlying additive group
-    have e := int_smul_eq_zsmul (Representation.Coinvariants.instModule
-      (topFrameHomology ℤ R n).ρ) r (topFrameClass ℤ (generalPositionCoord A))
-    rw [mk_topFrameBoundary_hom_single]
-    refine (congrArg f e).trans (.trans ?_ (congrArg g e).symm)
-    rw [map_zsmul, map_zsmul, h]
+  -- the `ℤ`-module structure of the coinvariants is that of the underlying additive group
+  let inst : Module ℤ (topFrameCoinvariants ℤ R n) := Representation.Coinvariants.instModule _
+  let L (f : topFrameCoinvariants ℤ R n →+ M) : topFrameCoinvariants ℤ R n →ₗ[ℤ] M :=
+    { f with
+      map_smul' := fun r x ↦ (congrArg f (int_smul_eq_zsmul inst r x)).trans (map_zsmul f r x) }
+  have hL : L f = L g := topFrameCoinvariants_hom_ext h
+  exact AddMonoidHom.ext fun x ↦ DFunLike.congr_fun hL x
 
 /-- **The presentation of the coinvariants of the top homology**: a function `f` of `n` units
 which satisfies the exchange relation `TauCeti.topFrameClass_mul_sub_topFrameClass` extends to a
@@ -383,70 +397,80 @@ def topFrameCoinvariantsLift [Nontrivial R] (f : (Fin n → Rˣ) → M)
 @[simp]
 theorem topFrameCoinvariantsLift_topFrameClass [Nontrivial R] (f : (Fin n → Rˣ) → M)
     (hf) (a : Fin n → Rˣ) : topFrameCoinvariantsLift (k := k) f hf (topFrameClass k a) = f a := by
-  -- by definition of `topFrameClass`, and of `Coinvariants.map` on the class of a vector
   have h : topFrameClass k a = Representation.Coinvariants.map _ _ (topFrameBoundary k R n).hom
-    (Representation.Coinvariants.mk _ (MonoidAlgebra.single (standardGeneralPosition a) 1)) := rfl
+    (Representation.Coinvariants.mk _ (MonoidAlgebra.single (standardGeneralPosition a) 1)) := by
+    rw [topFrameClass, Representation.Coinvariants.map_mk]
   rw [topFrameCoinvariantsLift, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, h,
     Function.Exact.linearEquivOfSurjective_symm_apply]
   exact (generalPositionLift_mk_single f _).trans
     (congrArg f (generalPositionCoord_standardGeneralPosition a))
 
-/-- For even `n` the classes `⟨a₁, …, aₙ⟩` do not vanish: some linear form takes the value `1` on
-all of them. -/
-theorem topFrameClass_ne_zero [Nontrivial k] [Nontrivial R] (hn : Even n) (a : Fin n → Rˣ) :
-    topFrameClass k a ≠ 0 := by
-  intro h
-  have h1 := topFrameCoinvariantsLift_topFrameClass (k := k) (R := R) (fun _ ↦ (1 : k))
-    (fun _ _ _ _ ↦ by
-      simp only [sub_self, pow_add _ (n + 1), mul_smul, ← Finset.smul_sum, ← Finset.sum_smul]
-      rw [Fin.sum_neg_one_pow, ite_eq_left hn, zero_smul, smul_zero]) a
-  rw [h, map_zero] at h1
-  exact zero_ne_one h1
+end Presentation
 
-variable (k R) [Nontrivial R]
+section LowDegrees
 
-/-- For `n = 0` the coinvariants are the coefficient ring, with basis the class `⟨⟩` of the empty
-frame. -/
-def topFrameCoinvariantsZeroEquiv : topFrameCoinvariants k R 0 ≃ₗ[k] k :=
+variable (k : Type w) [CommRing k] (R : Type u) [CommRing R]
+
+/-- For `n = 0` and a nontrivial ring the coinvariants are the coefficient ring, with basis the
+class `⟨⟩` of the empty frame. -/
+def topFrameCoinvariantsZeroEquiv [Nontrivial R] : topFrameCoinvariants k R 0 ≃ₗ[k] k :=
   .ofLinearMap (topFrameCoinvariantsLift (fun _ ↦ 1) fun _ _ _ _ ↦ by simp)
     (LinearMap.toSpanSingleton k _ (topFrameClass k ![]))
-    (by ext; simp) (by
-      refine topFrameCoinvariants_hom_ext fun a ↦ ?_
-      simp [Subsingleton.elim a ![]])
+    (by ext; simp) (by ext a; simp [Subsingleton.elim a ![]])
 
 @[simp]
-theorem topFrameCoinvariantsZeroEquiv_topFrameClass (a : Fin 0 → Rˣ) :
+theorem topFrameCoinvariantsZeroEquiv_topFrameClass [Nontrivial R] (a : Fin 0 → Rˣ) :
     topFrameCoinvariantsZeroEquiv k R (topFrameClass k a) = 1 := by
   simp [topFrameCoinvariantsZeroEquiv]
 
 @[simp]
-theorem topFrameCoinvariantsZeroEquiv_symm_apply (r : k) :
+theorem topFrameCoinvariantsZeroEquiv_symm_apply [Nontrivial R] (r : k) :
     (topFrameCoinvariantsZeroEquiv k R).symm r = r • topFrameClass k ![] :=
   (rfl)
+
+/-- The homomorphism `a ↦ ⟨a⟩` from the units of `R` to the integral coinvariants for `n = 1`. -/
+private def topFrameClassOneHom : Additive Rˣ →+ topFrameCoinvariants ℤ R 1 :=
+  AddMonoidHom.mk' (fun a ↦ topFrameClass ℤ ![a.toMul]) fun a b ↦
+    topFrameClass_singleton_mul ℤ a.toMul b.toMul
+
+private theorem topFrameClassOneHom_ofMul (a : Fin 1 → Rˣ) :
+    topFrameClassOneHom R (Additive.ofMul (a 0)) = topFrameClass ℤ a := by
+  have ha : ![a 0] = a := funext fun i ↦ by simp [Subsingleton.elim i 0]
+  rw [topFrameClassOneHom, AddMonoidHom.mk'_apply, toMul_ofMul, ha]
+
+private theorem topFrameClassOneHom_bijective : Function.Bijective (topFrameClassOneHom R) := by
+  refine ⟨?_, AddMonoidHom.range_eq_top.1 ?_⟩
+  · -- over the zero ring there is only one unit, and otherwise `⟨a⟩ ↦ a` is defined
+    obtain _ | _ := subsingleton_or_nontrivial R
+    · exact Function.injective_of_subsingleton _
+    have h0 : ∀ i : Fin 1, i.castSucc.succAbove 0 = Fin.last 1 := by decide
+    let f := topFrameCoinvariantsLift (k := ℤ) (R := R) (n := 1)
+      (fun a ↦ Additive.ofMul (a 0)) fun a l u _ ↦ by
+        -- `Fin.last 1` is not to be evaluated, so that `Fin.snoc_last` applies
+        simp [Fin.removeNth_apply, h0, Fin.snoc_last, -Fin.reduceLast]
+    refine Function.LeftInverse.injective (g := f) fun a ↦ ?_
+    exact (topFrameCoinvariantsLift_topFrameClass ..).trans (by simp)
+  · -- the quotient map by the range vanishes on every class `⟨a⟩`
+    refine (QuotientAddGroup.ker_mk' _).symm.trans (AddMonoidHom.ker_eq_top_iff.2 ?_)
+    refine topFrameCoinvariants_addHom_ext fun a ↦ ?_
+    exact (QuotientAddGroup.eq_zero_iff _).2 ⟨_, topFrameClassOneHom_ofMul R a⟩
 
 /-- For `n = 1` and integral coefficients the coinvariants are the units of `R`, written additively,
 the class `⟨a⟩` corresponding to `a`. -/
 def topFrameCoinvariantsOneEquiv : topFrameCoinvariants ℤ R 1 ≃+ Additive Rˣ :=
-  AddMonoidHom.toAddEquiv
-    (topFrameCoinvariantsLift (fun a ↦ Additive.ofMul (a 0)) fun a l u _ ↦ by
-      simp [Fin.removeNth, Fin.snoc]).toAddMonoidHom
-    (AddMonoidHom.mk' (fun a : Additive Rˣ ↦ topFrameClass ℤ ![a.toMul]) fun a b ↦
-      topFrameClass_singleton_mul ℤ a.toMul b.toMul)
-    (topFrameCoinvariants_addHom_ext fun a ↦ by
-      have ha : ![a 0] = a := funext fun i ↦ by simp [Subsingleton.elim i 0]
-      simp [ha])
-    (by ext; simp)
-
-@[simp]
-theorem topFrameCoinvariantsOneEquiv_topFrameClass (a : Fin 1 → Rˣ) :
-    topFrameCoinvariantsOneEquiv R (topFrameClass ℤ a) = Additive.ofMul (a 0) := by
-  simp [topFrameCoinvariantsOneEquiv]
+  (AddEquiv.ofBijective _ (topFrameClassOneHom_bijective R)).symm
 
 @[simp]
 theorem topFrameCoinvariantsOneEquiv_symm_apply (a : Additive Rˣ) :
     (topFrameCoinvariantsOneEquiv R).symm a = topFrameClass ℤ ![a.toMul] :=
   (rfl)
 
-end Presentation
+@[simp]
+theorem topFrameCoinvariantsOneEquiv_topFrameClass (a : Fin 1 → Rˣ) :
+    topFrameCoinvariantsOneEquiv R (topFrameClass ℤ a) = Additive.ofMul (a 0) := by
+  rw [topFrameCoinvariantsOneEquiv, AddEquiv.symm_apply_eq, AddEquiv.ofBijective_apply,
+    topFrameClassOneHom_ofMul]
+
+end LowDegrees
 
 end TauCeti

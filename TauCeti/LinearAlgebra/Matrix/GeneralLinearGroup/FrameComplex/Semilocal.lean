@@ -54,8 +54,7 @@ computes from the stabiliser of one frame.
   transitively on the frames of `Rⁿ` with `p` columns.
 * `TauCeti.exists_forall_of_vecCons_mem_unimodularFrames`: over a commutative semilocal ring with
   infinite residue fields, finitely many frames of `Rⁿ`, each with fewer than `n` columns, admit a
-  common vector prepending to each of them as a frame. This applies to infinite fields by the
-  instance `TauCeti.infinite_quotient_maximalSpectrum`.
+  common vector prepending to each of them as a frame.
 * `TauCeti.frameSystem_chainComplex_exactAt_of_lt`: over a semilocal ring, the augmented complex of
   unimodular frames of `Rⁿ` is exact in every degree `p < n`.
 
@@ -91,11 +90,6 @@ instance isPretransitive_frameSystem [Finite (MaximalSpectrum R)] [DecidableEq n
       simpa using A'.property
     obtain ⟨g, hg⟩ := exists_smul_eq_of_mul_eq_one hB hB'
     exact ⟨g, Subtype.ext (by simpa using hg)⟩
-
-/-- The residue fields of an infinite field are infinite. -/
-instance infinite_quotient_maximalSpectrum {F : Type*} [Field F] [Infinite F]
-    (𝔪 : MaximalSpectrum F) : Infinite (F ⧸ 𝔪.asIdeal) :=
-  .of_injective _ (Ideal.Quotient.mk 𝔪.asIdeal).injective
 
 /-- **Vectors in general position.** Over a semilocal ring whose residue fields are all infinite,
 finitely many unimodular frames `Aᵢ` of `Rⁿ`, each with fewer than `n` columns, admit a common

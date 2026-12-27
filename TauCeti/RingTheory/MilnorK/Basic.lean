@@ -13,9 +13,7 @@ public import Mathlib.RingTheory.Ideal.Maps
 public import Mathlib.RingTheory.TwoSidedIdeal.Operations
 public import TauCeti.RingTheory.MilnorK.SteinbergPairing
 import Mathlib.Tactic.FieldSimp
-import Mathlib.Tactic.NoncommRing
 import Mathlib.Tactic.Ring
-import TauCeti.Algebra.BigOperators.Group.List.OfFn
 import TauCeti.Algebra.Ring.Parity
 import TauCeti.RingTheory.TwoSidedIdeal.Operations
 
@@ -96,9 +94,6 @@ Permutation-sign rules and general repeated-entry torsion live in
   `TauCeti.MilnorK.ofUnit_mul_ofUnit_self`, `TauCeti.MilnorK.symbol_append_cons_cons_swap`: over a
   field, `{a, -a} = 0`, `{a, b} = -{b, a}`, `{a, a} = {a, -1}`, and swapping adjacent entries
   negates a symbol.
-* `TauCeti.MilnorK.symbol_ofFn_mul_sub_symbol_ofFn`: over a field, the exchange identity, which
-  expresses `{l₁ a₁, …, lₙ aₙ} - {a₁, …, aₙ}` for pairwise distinct `lᵢ` through symbols in the
-  differences `lₖ - lᵢ`.
 * `TauCeti.MilnorK.symbol_append_cons_cons_self`: over a field, `{…, a, a, …} = {…, a, -1, …}`.
 * `TauCeti.MilnorK.involute_of_mem_degree`: `σ` is multiplication by `(-1) ^ n` on `K_nᴹ(R)`.
 * `TauCeti.MilnorK.ofUnit_mul_involute`, `TauCeti.MilnorK.mul_comm_of_mem_degree`: over a field,
@@ -113,9 +108,6 @@ Permutation-sign rules and general repeated-entry torsion live in
 * J. Milnor, *Algebraic K-theory and quadratic forms*, Invent. Math. 9 (1970), 318–344, §1.
 * C. A. Weibel, *The K-book: An Introduction to Algebraic K-Theory*, Graduate Studies in
   Mathematics 145 (2013), Chapter III, Definition 7.1 and Theorem 6.1.
-* A. A. Suslin, *Homology of `GL_n`, characteristic classes and Milnor K-theory*, in Algebraic
-  K-theory, number theory, geometry and analysis, Lecture Notes in Math. 1046, Springer, 1984,
-  357–375, §2 (the exchange identity).
 -/
 
 public section
@@ -318,6 +310,11 @@ theorem symbol_def (l : List Rˣ) : symbol l = (l.map ofUnit).prod :=
 @[simp]
 theorem symbol_append (l₁ l₂ : List Rˣ) : symbol (l₁ ++ l₂) = symbol l₁ * symbol l₂ := by
   simp [symbol]
+
+/-- The symbol of a tuple splits off its last entry. -/
+theorem symbol_ofFn_succ' {n : ℕ} (f : Fin (n + 1) → Rˣ) :
+    symbol (List.ofFn f) = symbol (List.ofFn fun k ↦ f k.castSucc) * ofUnit (f (Fin.last n)) := by
+  rw [List.ofFn_succ', List.concat_eq_append, symbol_append, symbol_singleton]
 
 /-- The symbol `{a, …, a}` with `n` entries is the `n`-th power of `{a}`. -/
 @[simp]
@@ -867,15 +864,14 @@ theorem ofUnit_mul_ofUnit_eq_of_sub_eq {a b h : Fˣ} (hab : (a : F) - b = h) :
   abel
 
 /-- Over a field, for units `a, b` with differences `h = a - b` and `h' = b - a`,
-`{a, b} = {h, b} - {h', a}`. This is the two-entry case of
+`{a, b} = {h, b} - {h', a}`. This is the case `n = 2`, `a₁ = a₂ = 1` of
 `TauCeti.MilnorK.symbol_ofFn_mul_sub_symbol_ofFn`. -/
 theorem ofUnit_mul_ofUnit_eq_sub_of_sub_eq {a b h h' : Fˣ} (hab : (a : F) - b = h)
     (hba : (b : F) - a = h') :
     ofUnit a * ofUnit b = ofUnit h * ofUnit b - ofUnit h' * ofUnit a := by
   have hh : h' = -1 * h := Units.ext (by simp [← hab, ← hba])
-  rw [ofUnit_mul_ofUnit_eq_of_sub_eq hab, hh, ofUnit_mul, add_mul, ofUnit_mul_ofUnit_comm (-1) a,
-    neg_ofUnit_mul_ofUnit_neg_one, sub_add_eq_sub_sub, sub_right_comm,
-    sub_eq_add_neg _ (ofUnit a * ofUnit (-1)), neg_ofUnit_mul_ofUnit_neg_one]
+  rw [ofUnit_mul_ofUnit_eq_of_sub_eq hab, hh, ofUnit_mul, add_mul, ofUnit_mul_ofUnit_comm (-1) a]
+  grind [neg_ofUnit_mul_ofUnit_neg_one]
 
 /-- Over a field, interchanging two neighbouring entries negates a Milnor symbol. -/
 theorem symbol_append_cons_cons_swap (l₁ l₂ : List Fˣ) (a b : Fˣ) :
@@ -979,107 +975,6 @@ theorem span_ofUnit_image_mul_self_le {H S : Set Fˣ} (hH : -1 ∈ H)
   rw [ofUnit_mul_ofUnit_eq_of_sub_eq hst'.symm, ofUnit_mul_ofUnit_comm h t,
     ofUnit_mul_ofUnit_comm h s]
   exact add_mem (sub_mem (neg_mem (hmem ht hh)) (neg_mem (hmem hs hh))) (hmem hs hH)
-
-/-! ### The exchange identity -/
-
-/-- The symbol of a tuple splits off its last entry. -/
-private theorem symbol_ofFn_succ {n : ℕ} (f : Fin (n + 1) → Fˣ) :
-    symbol (List.ofFn f) = symbol (List.ofFn fun k ↦ f k.castSucc) * ofUnit (f (Fin.last n)) := by
-  rw [List.ofFn_succ', List.concat_eq_append, symbol_append, symbol_singleton]
-
-/-- The symbol of the tuple `f` with its `i`-th entry omitted, as a product of `n` factors the
-`i`-th of which is `1`. -/
-private def omitSymbol {n : ℕ} (i : Fin n) (f : Fin n → Fˣ) : MilnorK F :=
-  (List.ofFn (Function.update (fun k ↦ ofUnit (f k)) i 1)).prod
-
-private theorem symbol_ofFn_removeNth_snoc {n : ℕ} (i : Fin n) (f : Fin n → Fˣ) (x : Fˣ) :
-    symbol (List.ofFn (i.castSucc.removeNth (Fin.snoc f x : Fin (n + 1) → Fˣ))) =
-      omitSymbol i f * ofUnit x := by
-  have h : ofUnit ∘ i.castSucc.removeNth (Fin.snoc f x : Fin (n + 1) → Fˣ) =
-      i.castSucc.removeNth
-        (Fin.snoc (fun k ↦ ofUnit (f k)) (ofUnit x) : Fin (n + 1) → MilnorK F) := by
-    funext k
-    rw [Function.comp_apply, Fin.removeNth_apply, Fin.removeNth_apply]
-    exact congrFun (Fin.comp_snoc ofUnit f x) _
-  rw [symbol_def, List.map_ofFn, h, List.prod_ofFn_removeNth, ← Fin.snoc_update,
-    List.prod_ofFn_snoc, omitSymbol]
-
-private theorem omitSymbol_castSucc {n : ℕ} (i : Fin n) (f : Fin (n + 1) → Fˣ) :
-    omitSymbol i.castSucc f = omitSymbol i (fun k ↦ f k.castSucc) * ofUnit (f (Fin.last n)) := by
-  rw [omitSymbol, omitSymbol, ← List.prod_ofFn_snoc, Fin.snoc_update]
-  congr 3
-  exact (Fin.snoc_init_self fun k ↦ ofUnit (f k)).symm
-
-private theorem omitSymbol_last {n : ℕ} (f : Fin (n + 1) → Fˣ) :
-    omitSymbol (Fin.last n) f = symbol (List.ofFn fun k ↦ f k.castSucc) := by
-  rw [omitSymbol, ← List.prod_ofFn_removeNth, Fin.removeNth_last, symbol_def, List.map_ofFn,
-    Function.comp_def]
-  congr 2
-
-/-- The exchange identity, with the omitted entries written as factors `1`. By induction on `n`:
-the two-entry identity for `lᵢ` and the last entry `lₙ` splits each term, and the resulting pieces
-are the identities for the first `n` entries, once with the scalars `lᵢ` and once with the scalars
-`lᵢ - lₙ`. -/
-private theorem symbol_ofFn_mul_sub_symbol_ofFn_eq_sum_omitSymbol {n : ℕ} (a l : Fin n → Fˣ)
-    (u : Fin n → Fin n → Fˣ) (hu : ∀ i k, k ≠ i → (u i k : F) = l k - l i) :
-    symbol (List.ofFn (l * a)) - symbol (List.ofFn a) =
-      ∑ i : Fin n, (-1 : ℤ) ^ (n + 1 + i : ℕ) • (omitSymbol i (a * u i) * ofUnit (l i)) := by
-  induction n with
-  | zero => simp
-  | succ n ih =>
-    let a' : Fin n → Fˣ := fun k ↦ a k.castSucc
-    let l' : Fin n → Fˣ := fun k ↦ l k.castSucc
-    let μ : Fin n → Fˣ := fun k ↦ u (Fin.last n) k.castSucc
-    let u' : Fin n → Fin n → Fˣ := fun i k ↦ u i.castSucc k.castSucc
-    have hμ (k) : (μ k : F) = l' k - l (Fin.last n) := hu _ _ (Fin.castSucc_ne_last k)
-    have hu' (i k) (h : k ≠ i) : (u' i k : F) = l' k - l' i :=
-      hu _ _ ((Fin.castSucc_injective n).ne h)
-    have h₁ := ih a' l' u' hu'
-    have h₂ := ih a' μ u' fun i k h ↦ by rw [hu' i k h, hμ, hμ, sub_sub_sub_cancel_right]
-    have key (i : Fin n) : (-1 : ℤ) ^ (n + 1 + 1 + (i.castSucc : ℕ) : ℕ) •
-        (omitSymbol i.castSucc (a * u i.castSucc) * ofUnit (l i.castSucc)) =
-        ((-1 : ℤ) ^ (n + 1 + i : ℕ) • (omitSymbol i (a' * u' i) * ofUnit (l' i))) *
-            (ofUnit (a (Fin.last n)) + ofUnit (l (Fin.last n))) -
-          ((-1 : ℤ) ^ (n + 1 + i : ℕ) • (omitSymbol i (a' * u' i) * ofUnit (μ i))) *
-            ofUnit (l (Fin.last n)) := by
-      have hx := ofUnit_mul_ofUnit_eq_sub_of_sub_eq (a := l' i) (b := l (Fin.last n))
-        (hμ i).symm (hu i.castSucc (Fin.last n) (Fin.castSucc_ne_last i).symm).symm
-      have hy := ofUnit_mul_ofUnit_comm (a (Fin.last n)) (l' i)
-      have hz : omitSymbol i.castSucc (a * u i.castSucc) = omitSymbol i (a' * u' i) *
-          (ofUnit (a (Fin.last n)) + ofUnit (u i.castSucc (Fin.last n))) := by
-        rw [omitSymbol_castSucc, Pi.mul_apply, ofUnit_mul]
-        congr 1
-      rw [hz, Fin.val_castSucc, add_right_comm (n + 1), pow_succ, mul_neg_one, neg_smul]
-      simp only [smul_mul_assoc, mul_add, add_mul, mul_assoc]
-      rw [hx, hy]
-      simp only [mul_sub, mul_neg, smul_add, smul_sub, smul_neg]
-      abel
-    have hlast : (fun k : Fin n ↦ (a * u (Fin.last n)) k.castSucc) = μ * a' :=
-      funext fun _ ↦ mul_comm _ _
-    have hla : (fun k : Fin n ↦ (l * a) k.castSucc) = l' * a' := rfl
-    have hs : (-1 : ℤ) ^ (n + 1 + 1 + (Fin.last n : ℕ)) = 1 :=
-      Even.neg_one_pow ⟨n + 1, by rw [Fin.val_last]; omega⟩
-    rw [Fin.sum_univ_castSucc, Finset.sum_congr rfl fun i _ ↦ key i, Finset.sum_sub_distrib,
-      ← Finset.sum_mul, ← Finset.sum_mul, ← h₁, ← h₂, omitSymbol_last, symbol_ofFn_succ,
-      symbol_ofFn_succ, hs, one_smul, hlast, hla, Pi.mul_apply, ofUnit_mul]
-    noncomm_ring
-
-/-- **The exchange identity for Milnor symbols** (Suslin). Let `a` and `l` be `n`-tuples of
-units of a field, the entries of `l` being pairwise distinct. Then
-`{l₁ a₁, …, lₙ aₙ} - {a₁, …, aₙ} = ∑ᵢ (-1) ^ (n + i) {a₁ (l₁ - lᵢ), …, aₙ (lₙ - lᵢ), lᵢ}`,
-where the `i`-th entry `aᵢ (lᵢ - lᵢ)` is omitted from the `i`-th term and `i` runs from `1` to `n`.
-Here the index `i : Fin n` starts at `0`, which changes the sign to `(-1) ^ (n + 1 + i)`, and
-`u i k` is the unit `lₖ - lᵢ`; the values `u i i` do not matter.
-
-These are the relations between the classes `⟨a₁, …, aₙ⟩` in the top homology of the complex of
-frames of `Fⁿ`, see `TauCeti.topFrameClass_mul_sub_topFrameClass`. -/
-theorem symbol_ofFn_mul_sub_symbol_ofFn {n : ℕ} (a l : Fin n → Fˣ) (u : Fin n → Fin n → Fˣ)
-    (hu : ∀ i k, k ≠ i → (u i k : F) = l k - l i) :
-    symbol (List.ofFn (l * a)) - symbol (List.ofFn a) =
-      ∑ i : Fin n, (-1 : ℤ) ^ (n + 1 + i : ℕ) •
-        symbol (List.ofFn
-          (i.castSucc.removeNth (Fin.snoc (a * u i) (l i) : Fin (n + 1) → Fˣ))) := by
-  simp only [symbol_ofFn_removeNth_snoc, symbol_ofFn_mul_sub_symbol_ofFn_eq_sum_omitSymbol a l u hu]
 
 end Field
 
