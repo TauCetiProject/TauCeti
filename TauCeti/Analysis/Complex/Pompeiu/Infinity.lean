@@ -31,7 +31,7 @@ reciprocal tail `M / (w - c)` up to an error of order `‖w‖⁻²`:
 * `‖(T f)' w + ((w - c)²)⁻¹ • M‖ ≤ 6 π⁻¹ r ‖f‖₁ / ‖w - c‖³` for `2 r < ‖w - c‖`.
 
 In particular `T f → 0` at infinity (`HasCompactSupport.tendsto_cauchyTransform_cobounded`),
-while for nonzero mass `T f` belongs to no `Lᵖ`, `0 < p ≤ 2`, on the complement of any disc, in
+while for nonzero mass `T f` belongs to no `Lᵖ`, `p ≤ 2`, on the complement of any disc, in
 particular not to `Lᵖ(ℂ)`. In contrast its derivative is in `Lᵖ` of the complement of every
 disc `ball c R` with `r < R`, for every `1 < p < ∞`. This is why the global `Lᵖ` estimate for the
 Cauchy transform concerns only its derivative.
@@ -104,7 +104,7 @@ theorem norm_cauchyTransform_sub_inv_smul_le_of_two_mul_lt (hf : Integrable f)
 
 /-- **A lower bound for the Cauchy transform at infinity.** Far enough from the disc, the
 reciprocal tail dominates the remainder: `‖M‖ / (2 ‖w - c‖) ≤ ‖T f w‖`. -/
-theorem div_le_norm_cauchyTransform_of_two_mul_lt (hf : Integrable f)
+theorem div_le_norm_cauchyTransform_of_two_mul_lt
     (hsupp : support f ⊆ closedBall c r) (hw : 2 * (r : ℝ) < ‖w - c‖)
     (hwM : 4 * π⁻¹ * r * (∫ z, ‖f z‖) / ‖(Real.pi : ℂ)⁻¹ • ∫ z, f z‖ < ‖w - c‖) :
     ‖(Real.pi : ℂ)⁻¹ • ∫ z, f z‖ / 2 / ‖w - c‖ ≤ ‖cauchyTransform f w‖ := by
@@ -113,6 +113,7 @@ theorem div_le_norm_cauchyTransform_of_two_mul_lt (hf : Integrable f)
   rcases (norm_nonneg M).eq_or_lt with hM0 | hM0
   · rw [← hM0, zero_div, zero_div]
     exact norm_nonneg _
+  have hf : Integrable f := .of_integral_ne_zero fun h ↦ hM0.ne' (by simp [M, h])
   have hrem := norm_cauchyTransform_sub_inv_smul_le_of_two_mul_lt hf hsupp hw
   have htri := norm_sub_norm_le ((w - c)⁻¹ • M) (cauchyTransform f w)
   rw [norm_sub_rev, norm_smul, norm_inv] at htri
@@ -213,7 +214,6 @@ theorem not_memLp_cauchyTransform_compl_closedBall (hsupp : support f ⊆ closed
     (hf0 : ∫ z, f z ≠ 0) (R : ℝ) {p : ℝ≥0∞}
     (hp_top : p ≠ ∞) (hp : p.toReal ≤ 2) :
     ¬ MemLp (cauchyTransform f) p (volume.restrict (closedBall c R)ᶜ) := by
-  have hf : Integrable f := .of_integral_ne_zero hf0
   set M : F := (Real.pi : ℂ)⁻¹ • ∫ z, f z
   have hM0 : 0 < ‖M‖ := norm_pos_iff.mpr
     (smul_ne_zero (inv_ne_zero (ofReal_ne_zero.mpr Real.pi_ne_zero)) hf0)
@@ -232,20 +232,11 @@ theorem not_memLp_cauchyTransform_compl_closedBall (hsupp : support f ⊆ closed
     filter_upwards [ae_restrict_mem measurableSet_closedBall.compl] with w hw
     have hρ : R₁ < ‖w - c‖ := by simpa [mem_closedBall, dist_eq_norm] using hw
     rw [pow_one, norm_div, norm_real, Real.norm_of_nonneg (by positivity)]
-    exact div_le_norm_cauchyTransform_of_two_mul_lt hf hsupp
+    exact div_le_norm_cauchyTransform_of_two_mul_lt hsupp
       (((le_max_left _ _).trans (le_max_right _ _)).trans_lt hρ)
       (((le_max_right _ _).trans (le_max_right _ _)).trans_lt hρ)
-  rcases eq_or_ne p 0 with rfl | hp0
-  · -- The lower bound has no zero outside the disc, a set of infinite measure.
-    refine ((measure_mono ?_).trans_lt (memLp_zero_iff.1 hlow).2).ne
-      (by rw [Measure.restrict_apply_self, measure_compl measurableSet_closedBall
-        measure_closedBall_lt_top.ne, measure_univ_of_isAddLeftInvariant,
-        ENNReal.top_sub measure_closedBall_lt_top.ne])
-    intro w hw
-    have hw0 : w - c ≠ 0 := fun h ↦ hw (by simp [sub_eq_zero.1 h, hR₁.le])
-    simp [hw0, hM0.ne']
   rw [memLp_div_sub_pow_compl_closedBall_iff (ofReal_ne_zero.mpr (by positivity)) c hR₁ 1
-    hp0 hp_top] at hlow
+    hp_top] at hlow
   push_cast at hlow
   linarith
 
@@ -273,7 +264,7 @@ theorem memLp_deriv_cauchyTransform_compl_ball [CompleteSpace F] (hf : Integrabl
     positivity
   have hdom : MemLp (fun w : ℂ ↦ (K : ℂ) / (w - c) ^ 2) p
       (volume.restrict (closedBall c R')ᶜ) :=
-    (memLp_div_sub_pow_compl_closedBall_iff (ofReal_ne_zero.mpr hK.ne') c hR' 2 hp0
+    (memLp_div_sub_pow_compl_closedBall_iff (ofReal_ne_zero.mpr hK.ne') c hR' 2
       hp_top).mpr (by push_cast; linarith)
   have hsub : (ball c R)ᶜ ⊆ (closedBall c R')ᶜ :=
     compl_subset_compl.mpr (closedBall_subset_ball (by simp only [R']; linarith))
