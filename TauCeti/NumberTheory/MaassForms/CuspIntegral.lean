@@ -101,6 +101,11 @@ theorem im_pt (x : ℝ) (hy : 0 < y) : (pt x y).im = y := by
   rw [← coe_im, coe_pt x hy]
   simp
 
+/-- A point of the upper half-plane is recovered from its coordinates. -/
+@[simp]
+theorem pt_re_im (z : ℍ) : pt z.re z.im = z := by
+  rw [pt_def, UpperHalfPlane.re_add_im, ofComplex_apply]
+
 /-- For `y > 0`, translating `x` by `t` is the action of `t` on `ℍ` by translation. -/
 theorem pt_add (x t : ℝ) (hy : 0 < y) : pt (x + t) y = t +ᵥ pt x y := by
   ext1

@@ -464,7 +464,7 @@ theorem IsMaassForm.eq_of_fourierCoefficient_eq_of_constantTerm_eq [NeZero N] {M
   have hfz := hf.hasSum_fourierCoefficient z.re z.im_pos
   have hgz := hg.hasSum_fourierCoefficient z.re z.im_pos
   rw [← h, ← h₀ z.im z.im_pos] at hgz
-  simpa [pt_def, UpperHalfPlane.re_add_im] using hfz.unique hgz
+  simpa using hfz.unique hgz
 
 /-- **A Maass cusp form is determined by its Fourier coefficients at `∞`**, among the Maass cusp
 forms of the same eigenvalue, of any level and nebentypus. -/

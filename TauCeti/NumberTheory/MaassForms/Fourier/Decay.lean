@@ -164,7 +164,7 @@ private theorem IsMaassForm.isBigO_sub_ite_constantTerm [NeZero N] (hf : IsMaass
   filter_upwards [(tendsto_comap : Tendsto UpperHalfPlane.im atImInfty atTop).eventually_ge_atTop
     (y₀ + w)] with z hz
   have hexp := hf.hasSum_fourierCoefficientAt hν z.re z.im_pos
-  rw [show pt z.re z.im = z by rw [pt_def, UpperHalfPlane.re_add_im, ofComplex_apply]] at hexp
+  rw [pt_re_im] at hexp
   have h := tsum_of_norm_bounded (hsum.hasSum.mul_left _) fun n ↦ by
     simpa only [ofReal_add, ofReal_intCast] using
       hf.norm_whittaker_term_le (hνn n) (hδν n) (hmode _ (hνn n)) hz z.im_pos z.re
