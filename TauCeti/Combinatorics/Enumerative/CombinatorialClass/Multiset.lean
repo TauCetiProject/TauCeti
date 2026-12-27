@@ -86,16 +86,26 @@ integer. -/
 private def sizePNat (hA : A.FiniteSizes) (h0 : A.count 0 = 0) (a : A.Carrier) : ℕ+ :=
   ⟨A.size a, Nat.pos_of_ne_zero (hA.size_ne_zero h0 a)⟩
 
+@[simp]
+private theorem coe_sizePNat (hA : A.FiniteSizes) (h0 : A.count 0 = 0) (a : A.Carrier) :
+    (sizePNat hA h0 a : ℕ) = A.size a :=
+  PNat.mk_coe _ _
+
+private theorem finite_setOf_sizePNat_le (hA : A.FiniteSizes) (h0 : A.count 0 = 0) (d : ℕ) :
+    {a | (sizePNat hA h0 a : ℕ) ≤ d}.Finite := by
+  simpa only [coe_sizePNat] using hA.finite_setOf_size_le d
+
 /-- The multisets of total size `d` of objects of a class without objects of size `0` are their
 multiplicity functions: the points of the weighted antidiagonal over the objects of size at most
 `d`. -/
 private noncomputable def msetSizeEquiv (hA : A.FiniteSizes) (h0 : A.count 0 = 0) (d : ℕ) :
     {M : A.mset.Carrier // A.mset.size M = d} ≃
-      ((hA.finite_setOf_size_le d).toFinset.weightedFinsuppAntidiag (sizePNat hA h0) d) := by
+      ((finite_setOf_sizePNat_le hA h0 d).toFinset.weightedFinsuppAntidiag (sizePNat hA h0) d) := by
   classical
   refine Multiset.toFinsupp.toEquiv.subtypeEquiv fun M => ?_
   rw [Finset.mem_weightedFinsuppAntidiag_iff_weight_eq (m := sizePNat hA h0)
-    fun a ha => (hA.finite_setOf_size_le d).mem_toFinset.2 ha, size_mset]
+    fun a ha => (finite_setOf_sizePNat_le hA h0 d).mem_toFinset.2 ha, size_mset]
+  simp only [coe_sizePNat]
   exact (Finsupp.weight_toFinsupp A.size M).congr_left.symm
 
 /-- The Euler product over `ℤ`, grouped by the positive sizes of the objects. -/
@@ -105,16 +115,14 @@ private theorem hasProd_mset_int (hA : A.FiniteSizes) (h0 : A.count 0 = 0) :
   have hcount (r : ℕ+) : Nat.card (sizePNat hA h0 ⁻¹' {r}) = A.count r := by
     rw [count_def]
     refine Nat.card_congr (Equiv.subtypeEquivRight fun a => ?_)
-    exact PNat.coe_injective.eq_iff.symm
+    rw [Set.mem_preimage, Set.mem_singleton_iff, ← PNat.coe_injective.eq_iff, coe_sizePNat]
   have h := hasProd_expand_invOneSubPow_zpow_natCard_fiber (R := ℤ) (m := sizePNat hA h0)
-    hA.finite_setOf_size_le
+    (finite_setOf_sizePNat_le hA h0)
   simp_rw [hcount] at h
   convert h using 1
   ext d
   rw [coeff_ogf, coeff_mk, count_def, Nat.card_congr (msetSizeEquiv hA h0 d),
     Nat.card_eq_finsetCard]
-  -- The two finite sets agree because the value of `sizePNat hA h0 a` is `A.size a`.
-  rfl
 
 /-- If `A` has finite sizes and no object of size `0`, then `MSET(A)` has finitely many objects of
 each size. -/
