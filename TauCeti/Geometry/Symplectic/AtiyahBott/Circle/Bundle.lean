@@ -39,6 +39,9 @@ Write `ξ` for the generator of `t ↦ exp (i t)` in the Lie algebra of the circ
   `a ↦ a - λ_ū`, which is the gauge action `TauCeti.circleGaugeAction` on the trivial bundle.
   The translation formula `TauCeti.gaugeGroup_smul_add_mpullback_proj_eq_circleGaugeAction`
   holds for arbitrary connection forms and real one-forms, including over bases with corners.
+  For any connection form `A₀`, the gauge orbits of its translates by closed forms are
+  determined by the logarithmic derivatives
+  (`TauCeti.exists_gaugeGroup_smul_add_mpullback_proj_eq_iff_mem_circleLogDerivSubgroup`).
 
 Hence the gauge orbits of flat connections on `P` are the classes of closed forms modulo the real
 logarithmic derivatives (`TauCeti.flatModuliCircleEquivClosedFormsQuotient`), that is
@@ -154,7 +157,8 @@ theorem gaugeGroup_smul_add_mpullback_proj_eq_circleGaugeAction
 /-- Two translates of a connection form `A₀` by closed one-forms are related by a gauge
 transformation exactly when the one-forms differ by the real logarithmic derivative of a
 circle-valued map. -/
-private theorem exists_smul_add_lift_eq_iff (hA₀ : PrincipalBundle.IsConnectionForm A₀)
+theorem exists_gaugeGroup_smul_add_mpullback_proj_eq_iff_mem_circleLogDerivSubgroup
+    (hA₀ : PrincipalBundle.IsConnectionForm A₀)
     (a b : closedForms IB B 1) :
     (∃ u : gaugeGroup Circle P IB (𝓡 1), u • (A₀ + liftξ a.val) = A₀ + liftξ b.val) ↔
       -b + a ∈ circleLogDerivSubgroup IB B := by
@@ -244,7 +248,8 @@ def flatModuliCircleEquivClosedFormsQuotient (hA₀ : A₀ ∈ flatConnectionFor
     flatModuli Circle P IB (𝓡 1) hβ ≃ closedForms IB B 1 ⧸ circleLogDerivSubgroup IB B :=
   (Quotient.congr (closedFormsEquivFlatCircleConnectionForms hβ hA₀) fun a b ↦ by
     rw [QuotientAddGroup.leftRel_apply, MulAction.orbitRel_apply, MulAction.mem_orbit_iff,
-      ← exists_smul_add_lift_eq_iff ((mem_flatConnectionForms_iff hβ).1 hA₀).1 b a]
+      ← exists_gaugeGroup_smul_add_mpullback_proj_eq_iff_mem_circleLogDerivSubgroup
+        ((mem_flatConnectionForms_iff hβ).1 hA₀).1 b a]
     simp only [Subtype.ext_iff, SubMulAction.val_smul,
       coe_closedFormsEquivFlatCircleConnectionForms_apply]).symm
 

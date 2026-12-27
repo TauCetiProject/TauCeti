@@ -184,7 +184,7 @@ theorem op_negOne_smul_ne_self (s : SpinStructure F E n)
       (nondegenerate_realCliffordForm n 0).ne_zero) • p.snd = p.snd :=
     TotalSpace.mk_inj.1 h
   exact spinGroup.negOne_ne_one (realCliffordForm n 0) (nondegenerate_realCliffordForm n 0).ne_zero
-    (PrincipalBundle.smul_eq_self_iff.1 hfib)
+    (op_smul_eq_self_iff.1 hfib)
 
 /-- Every fibre of `s.toFrame` over its image has cardinality `2`. -/
 @[simp]

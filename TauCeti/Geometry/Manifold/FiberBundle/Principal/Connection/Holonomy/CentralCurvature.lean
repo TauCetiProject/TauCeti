@@ -54,8 +54,9 @@ representation which sends the class of every `C²` loop to the adjoint action o
 
 ## Main definitions
 
-* `TauCeti.PrincipalBundle.IsFlatCompanion`: a flat connection on a principal bundle that `P` maps
-  to, together with an equivariant embedding of `𝔤` with an equivariant retraction.
+* `TauCeti.PrincipalBundle.IsFlatCompanion`: a flat connection form on a smooth fibre bundle
+  with a fibrewise right action, an equivariant map from `P` and an equivariant embedding of
+  `𝔤` with an equivariant retraction. The holonomy comparison assumes both bundles are principal.
 * `TauCeti.PrincipalBundle.IsConnectionForm.adHolonomyRepresentation`: the adjoint holonomy
   representation of a connection with central curvature.
 
@@ -126,10 +127,10 @@ variable {H : Type*} {EH : Type*} [NormedAddCommGroup EH] [NormedSpace ℝ EH]
   {β' : EH →L[ℝ] EH →L[ℝ] EH} {A' : SmoothForm (IB.prod IH) (ManifoldTotalSpace H Q) EH 1}
   {f : ∀ b, P b → Q b} {φ : G →* H} {N : EG →L[ℝ] EH} {r : EH →L[ℝ] EG}
 
-/-- A **flat companion** of a connection form `A` on `P`: a flat connection form `A'` on a principal
-`H`-bundle `Q`, a smooth fibrewise map `f : P → Q` equivariant along a smooth homomorphism
-`φ : G → H` with `f^* A' = dφ ∘ A`, and a continuous linear embedding `N : 𝔤 → 𝔥` with a
-continuous linear retraction `r`, both `G`-equivariant. -/
+/-- A **flat companion** of a connection form `A` on `P`: a flat connection form `A'` on a smooth
+fibre bundle `Q` with a fibrewise right `H`-action, a smooth fibrewise map `f : P → Q`
+equivariant along a smooth homomorphism `φ : G → H` with `f^* A' = dφ ∘ A`, and a continuous
+linear embedding `N : 𝔤 → 𝔥` with a continuous linear retraction `r`, both `G`-equivariant. -/
 structure IsFlatCompanion (β : EG →L[ℝ] EG →L[ℝ] EG) (β' : EH →L[ℝ] EH →L[ℝ] EH)
     (A : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 1)
     (A' : SmoothForm (IB.prod IH) (ManifoldTotalSpace H Q) EH 1)
@@ -163,10 +164,11 @@ variable [PrincipalBundle G P] [PrincipalBundle H Q] [CompleteSpace EG]
   (hp : IsQuotientCoveringMap (WithHorizontalLeafTopology.proj (A := A')) Hᵐᵒᵖ) {b₀ : B}
   {x₀ : ManifoldTotalSpace G P} (hx₀ : proj H Q (fiberwiseMap f x₀) = b₀)
 
-/-- Suppose the source group model is complete and the leaf projection of the flat companion
-is a quotient covering for the right action of `H`. On the class of a `C²` loop at `b₀`, the
-companion's holonomy representation based at `f(x₀)` gives the image under `φ` of the holonomy
-of `A` based at `x₀`. The image of the source lift gives a projecting lift in the companion
+/-- Suppose both bundles are principal, the source group model is complete, and the leaf
+projection of the flat companion is a quotient covering for the right action of `H`.
+On the class of a `C²` loop at `b₀`, the companion's holonomy representation based at `f(x₀)`
+gives the image under `φ` of the holonomy of `A` based at `x₀`.
+The image of the source lift gives a projecting lift in the companion
 without a completeness assumption on the target group model. -/
 theorem holonomy_ofCurve_eq (h : IsFlatCompanion β β' A A' f φ N r) {c : ℝ → B}
     (hc : ContMDiff 𝓘(ℝ, ℝ) IB 2 c) {s t : ℝ} (hs : c s = b₀) (ht : c t = b₀) :

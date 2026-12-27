@@ -185,7 +185,7 @@ private theorem exists_evalKerAdCovariantDeriv_eq (hA : IsConnectionForm A)
       (SmoothForm.ofFunction F : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 0) :=
     ⟨fun _ _ i _ ↦ i.elim0, fun g y w ↦ by
       rw [hξ, hξ]
-      exact hA.horizontalExtension_op_smul hc
+      exact horizontalExtension_op_smul (c := c)
         (fun h u ↦ Lie.adjointContinuousLinearMap (I := IG) h⁻¹ u)
         (fun k h ↦ by
           simp only [hcdef]
@@ -197,7 +197,7 @@ private theorem exists_evalKerAdCovariantDeriv_eq (hA : IsConnectionForm A)
       rw [SmoothForm.ofFunction_apply_zero, hF, ContMDiffMap.coeFn_mk]
       exact hA.mfderiv_horizontalExtension_apply_eq_zero hc BoundarylessManifold.isInteriorPoint hw
   refine ⟨⟨⟨_, mem_adTensorialForms.2 hten⟩, (mem_ker_adCovariantDeriv_iff hβ hA).2 hd⟩, ?_⟩
-  rw [evalKerAdCovariantDeriv_apply, hξ, hA.horizontalExtension_self hc]
+  rw [evalKerAdCovariantDeriv_apply, hξ, horizontalExtension_self hc]
   simp only [hcdef, inv_one, Lie.adjointContinuousLinearMap_one, ContinuousLinearMap.id_apply]
 
 /-- **The parallel sections of the adjoint bundle are the holonomy invariants.** Over a connected

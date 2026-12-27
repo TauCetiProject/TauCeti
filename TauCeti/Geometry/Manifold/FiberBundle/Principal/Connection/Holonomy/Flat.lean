@@ -379,9 +379,7 @@ theorem isQuotientCoveringMap_proj (hA : IsConnectionForm A) (hF : gaugeCurvatur
     have hcc' : c = c' := by
       rw [← hs.proj_apply c hc, ← hs.proj_apply c' hc', ← hgc', ManifoldTotalSpace.proj_smul]
     subst hcc'
-    have h1 : g.unop = 1 :=
-      (op_smul_eq_op_smul_iff (x := s c)).1 (by rwa [op_unop, op_one, one_smul])
-    rw [← op_unop g, h1, op_one]
+    exact IsCancelSMul.eq_one_of_smul hgc'
 
 end Flat
 

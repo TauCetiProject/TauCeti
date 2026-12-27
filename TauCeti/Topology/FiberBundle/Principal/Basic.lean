@@ -31,7 +31,7 @@ class `TauCeti.PrincipalBundle` asks for it on every trivialization of the atlas
 preferred trivialization at each point. No second topology is put on the total space.
 
 From equivariance alone each fibre is a `G`-torsor: the action is free
-(`MulOpposite.op_smul_eq_op_smul_iff`, `TauCeti.PrincipalBundle.isCancelSMul`) and transitive
+(`TauCeti.op_smul_eq_op_smul_iff`, `TauCeti.PrincipalBundle.isCancelSMul`) and transitive
 (`TauCeti.PrincipalBundle.isPretransitive`). The *division map*
 `TauCeti.PrincipalBundle.division G p q` is the unique `g` with `p • g = q`; in any equivariant
 trivialization whose base set contains the base point it reads `(e p).2⁻¹ * (e q).2`. Coordinate
@@ -227,11 +227,6 @@ instance isCancelSMul (b : B) : IsCancelSMul Gᵐᵒᵖ (P b) where
     rw [← op_unop g, ← op_unop h, (trivializationAt G P b).snd_apply_smul hb,
       (trivializationAt G P b).snd_apply_smul hb, mul_right_inj] at he
     exact he
-
-/-- An element of `G` fixes a point of a fibre only if it is `1`. -/
-@[simp]
-theorem smul_eq_self_iff {p : P b} {g : G} : op g • p = p ↔ g = 1 := by
-  simpa only [op_one, one_smul] using op_smul_eq_op_smul_iff (x := p) (g := g) (h := 1)
 
 variable (G) in
 /-- The division map of a principal bundle: for points `p` and `q` of the fibre over `b`, the unique
