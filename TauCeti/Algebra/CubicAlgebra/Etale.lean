@@ -19,11 +19,12 @@ exactly when the discriminant of `f` is a unit. Over a field `K` this says that 
 `disc(f) ≠ 0`. The criterion holds over every field, including imperfect fields of positive
 characteristic, where a cubic algebra can be a field without being étale.
 
-Base changing along a ring map `φ : R →+* K` to a field, the cubic algebra of the form `f` mapped
-to `K` is étale iff `φ (disc f) ≠ 0`. For `φ` the inclusion `ℤ → ℚ` this says that the forms of
-nonzero discriminant are exactly those for which `R(f) ⊗ ℚ` is an étale `ℚ`-algebra, a product of
-number fields; for `φ` the reduction `ℤ → 𝔽_p` it says that `R(f) ⊗ 𝔽_p` is étale iff `p` does
-not divide `disc(f)`.
+For a field `K` that is an `R`-algebra, the base change `K ⊗[R] R(f)` is étale over `K` iff
+`disc(f)` has nonzero image in `K`. For the inclusion `ℤ → ℚ` this says that the forms of nonzero
+discriminant are exactly those for which `R(f) ⊗ ℚ` is an étale `ℚ`-algebra, a product of number
+fields; for the reduction `ℤ → 𝔽_p` it says that `R(f) ⊗ 𝔽_p` is étale iff `p` does not divide
+`disc(f)`. The same criterion holds for the cubic algebra over `K` of the form `f` mapped along a
+ring map `φ : R →+* K`.
 
 The proof combines the discriminant criterion for finite free algebras
 (`TauCeti.Algebra.etale_iff_isUnit_discr`) with the identification of the trace-form discriminant
@@ -35,10 +36,14 @@ of the basis `1, ω, θ` with `Cubic.discr` (`Cubic.CubicAlgebra.discr_basis`).
   `disc(f)` is a unit.
 * `Cubic.CubicAlgebra.etale_iff_discr_ne_zero`: over a field, `R(f)` is étale iff
   `disc(f) ≠ 0`.
-* `Cubic.CubicAlgebra.etale_map_iff`: the cubic algebra of `f` base changed along `φ : R →+* K`
-  to a field is étale iff `φ (disc f) ≠ 0`.
-* `Cubic.CubicAlgebra.etale_map_iff_discr_ne_zero`: for an injective `φ`, for instance
-  `ℤ → ℚ`, it is étale iff `disc(f) ≠ 0`.
+* `Cubic.CubicAlgebra.etale_baseChange_iff`: for a field `K` over `R`, the base change
+  `K ⊗[R] R(f)` is étale over `K` iff the image of `disc(f)` in `K` is nonzero.
+* `Cubic.CubicAlgebra.etale_baseChange_iff_discr_ne_zero`: if `R → K` is injective, for instance
+  `ℤ → ℚ`, then `K ⊗[R] R(f)` is étale iff `disc(f) ≠ 0`.
+* `Cubic.CubicAlgebra.etale_map_iff`: the cubic algebra over a field `K` of the form `f` mapped
+  along `φ : R →+* K` is étale iff `φ (disc f) ≠ 0`.
+* `Cubic.CubicAlgebra.etale_map_iff_discr_ne_zero`: for an injective `φ` it is étale iff
+  `disc(f) ≠ 0`.
 
 ## References
 
@@ -48,6 +53,8 @@ of the basis `1, ω, θ` with `Cubic.discr` (`Cubic.CubicAlgebra.discr_basis`).
 -/
 
 public section
+
+open scoped TensorProduct
 
 namespace Cubic
 
@@ -65,17 +72,29 @@ theorem etale_iff_discr_ne_zero {K : Type*} [Field K] {P : Cubic K} :
     Algebra.Etale K P.CubicAlgebra ↔ P.discr ≠ 0 :=
   etale_iff_isUnit_discr.trans isUnit_iff_ne_zero
 
-/-- The cubic algebra of a form `f` over `R`, base changed along a ring map `φ : R →+* K` to a
-field, is étale over `K` iff `φ (disc f) ≠ 0`. For `φ : ℤ →+* ZMod p` this says that `R(f) ⊗ 𝔽_p`
-is étale iff `p` does not divide `disc(f)`. -/
+/-- For a field `K` over `R`, the base change `K ⊗[R] R(f)` of the cubic algebra of `f` is étale
+over `K` iff the image of `disc(f)` in `K` is nonzero. For `K = ZMod p` over `ℤ` this says that
+`R(f) ⊗ 𝔽_p` is étale iff `p` does not divide `disc(f)`. -/
+theorem etale_baseChange_iff {R : Type*} [CommRing R] (K : Type*) [Field K] [Algebra R K]
+    {P : Cubic R} : Algebra.Etale K (K ⊗[R] P.CubicAlgebra) ↔ algebraMap R K P.discr ≠ 0 := by
+  rw [← discr_basis, TauCeti.Algebra.algebraMap_discr_ne_zero_iff_etale_baseChange (basis P) K]
+
+/-- If `R → K` is an injective map to a field, the base change `K ⊗[R] R(f)` is étale over `K` iff
+`disc(f) ≠ 0`. For `ℤ → ℚ`: an integral binary cubic form has nonzero discriminant iff `R(f) ⊗ ℚ`
+is an étale `ℚ`-algebra, that is a finite product of number fields. -/
+theorem etale_baseChange_iff_discr_ne_zero {R K : Type*} [CommRing R] [Field K] [Algebra R K]
+    (hK : Function.Injective (algebraMap R K)) {P : Cubic R} :
+    Algebra.Etale K (K ⊗[R] P.CubicAlgebra) ↔ P.discr ≠ 0 :=
+  (etale_baseChange_iff K).trans (map_ne_zero_iff _ hK)
+
+/-- The cubic algebra over a field `K` of the form `f` mapped along a ring map `φ : R →+* K` is
+étale over `K` iff `φ (disc f) ≠ 0`. -/
 theorem etale_map_iff {R K : Type*} [CommRing R] [Field K] (φ : R →+* K) {P : Cubic R} :
     Algebra.Etale K (P.map φ).CubicAlgebra ↔ φ P.discr ≠ 0 := by
   rw [etale_iff_discr_ne_zero, discr_map]
 
-/-- The cubic algebra of a form `f` over `R`, base changed along an injective ring map
-`φ : R →+* K` to a field, is étale over `K` iff `disc(f) ≠ 0`. For `ℤ → ℚ`: an integral binary
-cubic form has nonzero discriminant iff `R(f) ⊗ ℚ` is an étale `ℚ`-algebra, that is a finite
-product of number fields. -/
+/-- The cubic algebra over a field `K` of the form `f` mapped along an injective ring map
+`φ : R →+* K` is étale over `K` iff `disc(f) ≠ 0`. -/
 theorem etale_map_iff_discr_ne_zero {R K : Type*} [CommRing R] [Field K] {φ : R →+* K}
     (hφ : Function.Injective φ) {P : Cubic R} :
     Algebra.Etale K (P.map φ).CubicAlgebra ↔ P.discr ≠ 0 :=

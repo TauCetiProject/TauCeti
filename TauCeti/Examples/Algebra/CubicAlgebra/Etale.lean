@@ -76,9 +76,6 @@ theorem isField_cubeRootForm : IsField cubeRootForm.CubicAlgebra := by
 vanishes in characteristic `3`. -/
 theorem not_etale_cubeRootForm : ¬ Algebra.Etale (RatFunc (ZMod 3)) cubeRootForm.CubicAlgebra := by
   refine fun h ↦ etale_iff_discr_ne_zero.mp h ?_
-  have h27 : (27 : RatFunc (ZMod 3)) = 0 := by
-    rw [← map_ofNat (algebraMap (ZMod 3) (RatFunc (ZMod 3))) 27]
-    simp [show (27 : ZMod 3) = 0 by decide]
-  simp [Cubic.discr, h27]
+  simp [Cubic.discr, CharP.ofNat_eq_zero' (RatFunc (ZMod 3)) 3 27 (by norm_num)]
 
 end TauCeti.CubicAlgebraEtaleChecks
