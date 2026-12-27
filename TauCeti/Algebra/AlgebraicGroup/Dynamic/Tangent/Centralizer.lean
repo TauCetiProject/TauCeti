@@ -34,10 +34,11 @@ subgroup scheme of the centralizer `C_G(h)`
 In characteristic zero, both closed subgroup schemes have the same Lie algebra `ker (ad h)`
 (`BialgHom.lieSubalgebra_leviDefiningHopfIdeal_eq_centralizerHopfIdeal`).
 
-Rational points of `Z_G(l)` fix all values of the differential of `l` under the adjoint action. In
-characteristic zero a cocharacter is determined by its unit tangent differential `h`, because the
-weight spaces of `l` on the regular representation are the eigenspaces of `h`. So a rational point
-lies in `Z_G(l)` exactly when it fixes `h`.
+Rational points of `Z_G(l)` fix all values of the differential of `l` under the adjoint action. Over
+a domain of characteristic zero, for instance a field, and for a torsion-free coordinate ring, a
+cocharacter is determined by its unit tangent differential `h`, because the weight spaces of `l` on
+the regular representation are the eigenspaces of `h`. So a rational point lies in `Z_G(l)` exactly
+when it fixes `h`.
 
 The values of the differential of `l` have weight zero, and a rational point of the dynamic
 parabolic `P_G(l)` moves them by sums of vectors of positive weight. This holds over every
@@ -58,10 +59,11 @@ in `Z_G(l)`.
   fix the values of the differential of `l`;
   `BialgHom.adjointRepresentation_derivationComp_eq_self_of_forall_mem_levi` is the analogue for
   homomorphisms from a split torus.
-* `BialgHom.eq_of_derivationComp_tangentLinearEquiv_symm_one_eq`: in characteristic zero, a
-  cocharacter is determined by its unit tangent differential.
-* `BialgHom.mem_levi_iff_adjointRepresentation_derivationComp_eq`: in characteristic zero, `Z_G(l)`
-  consists of the rational points that fix `dl(1)`.
+* `BialgHom.eq_of_derivationComp_tangentLinearEquiv_symm_one_eq`: over a domain of characteristic
+  zero, for a torsion-free coordinate ring, a cocharacter is determined by its unit tangent
+  differential.
+* `BialgHom.mem_levi_iff_adjointRepresentation_derivationComp_eq`: under the same hypotheses, the
+  rational points of `Z_G(l)` are those that fix `dl(1)`.
 * `BialgHom.cotangentLinearEquiv_symm_derivationComp_mem_cocharacterWeightSpace`: the values of the
   differential of `l` have weight zero.
 * `BialgHom.adjointRepresentation_derivationComp_sub_mem_of_mem_parabolic`: rational points of
@@ -205,7 +207,8 @@ theorem eq_of_derivationComp_tangentLinearEquiv_symm_one_eq {l l' : H →ₐc[R]
     rw [l.cocharacterWeightSpace_eq_eigenspace H n, l'.cocharacterWeightSpace_eq_eigenspace H n, h]
 
 /-- **In characteristic zero, the rational points of the dynamic Levi subgroup `Z_G(l)` are those
-that fix the unit tangent differential of `l`.** -/
+that fix the unit tangent differential of `l`.** This holds over every domain over which the
+coordinate ring is torsion-free. -/
 theorem mem_levi_iff_adjointRepresentation_derivationComp_eq {l : H →ₐc[R] LaurentPolynomial R}
     {g : WithConv (H →ₐ[R] R)} :
     g ∈ levi R l ↔ Derivation.adjointRepresentation R H R g

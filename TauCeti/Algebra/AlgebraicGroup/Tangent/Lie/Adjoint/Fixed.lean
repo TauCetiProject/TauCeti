@@ -59,6 +59,20 @@ theorem coact_adjointComodule_eq_tmul_one_iff_mem_center_of_geometricallyConnect
   · intro hx d
     exact hx _
 
+/-- Every algebra-valued point of a geometrically connected affine group over a field of
+characteristic zero fixes the scalar extension of each central tangent vector. The value algebra may
+be nonreduced. -/
+theorem endOfPoint_tmul_of_mem_center
+    {k : Type u} [Field k] [CharZero k] {H : FiniteTypeCommHopfAlgCat.{u, u} k}
+    (hH : geometricallyConnectedCommHopfAlgProperty k H.obj)
+    {x : Module.Dual k (Bialgebra.CotangentSpace k H)}
+    (hx : x ∈ LieAlgebra.center k (Module.Dual k (Bialgebra.CotangentSpace k H)))
+    {A : Type*} [CommSemiring A] [Algebra k A] (g : H →ₐ[k] A) (a : A) :
+    Comodule.endOfPoint (Module.Dual k (Bialgebra.CotangentSpace k H)) g (a ⊗ₜ[k] x) =
+      a ⊗ₜ[k] x :=
+  Comodule.endOfPoint_tmul_of_coact_eq_tmul_one
+    ((coact_adjointComodule_eq_tmul_one_iff_mem_center_of_geometricallyConnected hH x).mpr hx) g a
+
 variable {k : Type u} [Field k] [CharZero k] [IsAlgClosed k]
 variable (H : FiniteTypeCommHopfAlgCat.{u, u} k) [ConnectedSpace (PrimeSpectrum H)]
 
@@ -87,17 +101,5 @@ theorem forall_adjointRepresentation_eq_iff_mem_center
   refine forall_congr' fun g ↦ ?_
   rw [Derivation.cotangentDualLieEquiv_apply,
     ← Derivation.cotangentLinearEquiv_basePointsRepresentation, EmbeddingLike.apply_eq_iff_eq]
-
-/-- Every algebra-valued point fixes the scalar extension of each central tangent vector
-of a connected affine group over an algebraically closed field of characteristic zero.
-The value algebra may be nonreduced. -/
-theorem endOfPoint_tmul_of_mem_center
-    (x : Module.Dual k (Bialgebra.CotangentSpace k H))
-    (hx : x ∈ LieAlgebra.center k (Module.Dual k (Bialgebra.CotangentSpace k H)))
-    {A : Type*} [CommSemiring A] [Algebra k A] (g : H →ₐ[k] A) (a : A) :
-    Comodule.endOfPoint (Module.Dual k (Bialgebra.CotangentSpace k H)) g (a ⊗ₜ[k] x) =
-      a ⊗ₜ[k] x :=
-  Comodule.endOfPoint_tmul_of_coact_eq_tmul_one
-    ((coact_adjointComodule_eq_tmul_one_iff_mem_center H x).mpr hx) g a
 
 end TauCeti.FiniteTypeCommHopfAlgCat
