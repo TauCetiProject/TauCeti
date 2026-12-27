@@ -97,7 +97,9 @@ variable (I φ) in
 /-- The **Jacobian** `J_S φ(y)` of a map `φ` from a Riemannian manifold to a Euclidean space along a
 `k`-plane `S` of `T_y M`: the factor by which `dφ_y` multiplies `k`-dimensional volume on `S`. -/
 abbrev euclideanJacobian (p : grassmannBundle E (TangentSpace I : M → Type _) k) : ℝ :=
-  jacobian (E' := Trivial F F) φ (fun y ↦ mvfderiv I φ y) p
+  -- With `Trivial F F` in place of `fun _ ↦ F`, the inner product on the fibres is not found when `F`
+  -- is a tangent space, and the lemmas on `jacobian` do not apply.
+  jacobian (E' := fun _ : F ↦ F) φ (fun y ↦ mvfderiv I φ y) p
 
 private theorem jacobian_fiberDeriv (p : grassmannBundle E (TangentSpace I : M → Type _) k) :
     jacobian (toTop φ) (fiberDeriv I φ) p = euclideanJacobian I φ p := by
