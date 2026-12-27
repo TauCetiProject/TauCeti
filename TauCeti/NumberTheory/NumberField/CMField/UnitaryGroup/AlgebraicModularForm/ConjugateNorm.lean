@@ -5,9 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AlgebraicModularForm.WeylTwistedLattice
+public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AlgebraicModularForm.TwistedLattice
+import TauCeti.Algebra.Group.Hom.Defs
+import TauCeti.Algebra.Star.Pi
 import TauCeti.Analysis.Matrix.PosSemidef.Determinant
 import TauCeti.LinearAlgebra.Matrix.Kronecker.Basic
+import TauCeti.LinearAlgebra.Matrix.MulVec.Basic
 
 /-!
 # Conjugate squared norms of algebraic modular forms
@@ -19,42 +22,48 @@ weighted double-coset class sum
 `∑_{Γ g K} Re ((σ ∘ e (φ g))ᴴ Q (σ ∘ e (φ g))) / #(Γ ∩ g K g⁻¹)`
 (`TauCeti.FramedHermitianSpace.levelFormNormSqAt`).
 
-When `Q` is positive semidefinite over `ℂ`, this norm is nonnegative and satisfies the conjugate
-Cauchy–Schwarz inequality for class-sum pairings
+When `Q` is positive semidefinite over `ℂ`, this norm is nonnegative. If moreover there are only
+finitely many classes, it satisfies the conjugate Cauchy–Schwarz inequality for class-sum pairings
 (`TauCeti.FramedHermitianSpace.norm_map_doubleCosetClassSum_gramPairing_le`), pairing `σ` with
-`conj ∘ σ ∘ conj`. At a level whose class stabilisers are trivial, the conjugate pairing equals the
-value-coordinate pairing for the block-diagonal Gram matrix `1 ⊗ₖ Q`
+`conj ∘ σ ∘ conj`. For finitely many classes with finite stabilisers, injective coordinates `e` and
+positive definite `Q`, it is positive on nonzero forms
+(`TauCeti.FramedHermitianSpace.levelFormNormSqAt_pos`).
+
+At a level whose class stabilisers are trivial, the conjugate pairing equals the value-coordinate
+pairing for the block-diagonal Gram matrix `1 ⊗ₖ Q`
 (`TauCeti.FramedHermitianSpace.doubleCosetClassSum_gramPairing_eq_levelClassCoord`), and
 `levelFormNormSqAt` agrees with the unweighted sum over classes, with the value-coordinate Gram
 norm (`TauCeti.FramedHermitianSpace.levelFormNormSqAt_eq_re_levelClassCoord`), and with
-`TauCeti.TwistedLattice.normSqAt` for `twistedLatticeOfLevelForms` and
-`weylTwistedLatticeOfLevelForms`.
+`TauCeti.TwistedLattice.normSqAt` for `twistedLatticeOfLevelForms`. The specialization to forms with
+values in a Weyl module is in
+`TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AlgebraicModularForm.WeylTwistedLattice`.
 
 ## Main definitions
 
 * `TauCeti.FramedHermitianSpace.levelFormNormSqAt`: the conjugate squared norm of an algebraic
   modular form as a weighted double-coset class sum.
-* `TauCeti.FramedHermitianSpace.weylLevelFormNormSqAt`: the specialization to Weyl-valued forms
-  with `WeylCoord.toCoords` and `prodGramMatrix ℚ N μ`.
 
 ## Main results
 
 * `TauCeti.FramedHermitianSpace.levelFormNormSqAt_nonneg`: nonnegativity for positive semidefinite
   `Q`.
+* `TauCeti.FramedHermitianSpace.levelFormNormSqAt_pos`: positivity on nonzero forms, for finitely
+  many classes with finite stabilisers, injective coordinates and positive definite `Q`.
 * `TauCeti.FramedHermitianSpace.norm_map_doubleCosetClassSum_gramPairing_le`: conjugate
-  Cauchy–Schwarz for weighted class-sum pairings.
+  Cauchy–Schwarz for weighted class-sum pairings, for positive semidefinite `Q` and finitely many
+  classes.
 * `TauCeti.FramedHermitianSpace.doubleCosetClassSum_gramPairing_eq_levelClassCoord` and
   `TauCeti.FramedHermitianSpace.levelFormNormSqAt_eq_re_levelClassCoord`: at a free level, the
   class-sum conjugate pairing and conjugate squared norm are computed in `levelClassCoord` with
   Gram matrix `1 ⊗ₖ Q`.
-* `TauCeti.FramedHermitianSpace.twistedLatticeOfLevelForms_normSqAt_eq` and
-  `TauCeti.FramedHermitianSpace.weylTwistedLatticeOfLevelForms_normSqAt_eq`: at a free
-  distinguished level, the twisted lattice's `normSqAt` equals the form's conjugate squared norm.
+* `TauCeti.FramedHermitianSpace.twistedLatticeOfLevelForms_normSqAt_eq`: at a free distinguished
+  level, the twisted lattice's `normSqAt` equals the form's conjugate squared norm.
 
 ## Provenance
 
-Adapted from `New.LevelPlaces.LevelForm.normSqAt`, `New.LevelPlaces.LevelForm.norm_map_inner_le`,
-`New.norm_map_stdClassSum_gramForm_le`, `New.LevelPlaces.LevelForm.stdClassSum_gramForm_eq`, and
+Adapted from `New.LevelPlaces.LevelForm.normSqAt`, `New.LevelPlaces.LevelForm.normSqAt_pos`,
+`New.LevelPlaces.LevelForm.norm_map_inner_le`, `New.norm_map_stdClassSum_gramForm_le`,
+`New.LevelPlaces.LevelForm.stdClassSum_gramForm_eq`, and
 `New.LevelPlaces.LevelForm.normSqAt_eq_re_valueCoord` in
 `src/Lib/Adelic/AutomorphicForms/PAdicGauge.lean` of
 [lsernau/grh-lean](https://github.com/lsernau/grh-lean) (Apache 2.0, Copyright 2026 Anthropic,
@@ -65,7 +74,7 @@ hermitian spaces, levels, characters, and rational Gram matrices.
 public section
 noncomputable section
 
-open Matrix NumberField TauCeti.DualWeylModule
+open Matrix NumberField
 open scoped ComplexOrder InnerProductSpace Kronecker
 
 namespace TauCeti.FramedHermitianSpace
@@ -75,7 +84,7 @@ variable {E : Type*} [Field E] [NumberField E] [IsCMField E] {ι : Type*} [Finty
 
 section General
 
-variable {W : Type*} [AddCommGroup W] [Module ℂ W]
+variable {W : Type*} [AddCommMonoid W] [Module ℂ W]
   (ρ : Representation ℂ (infiniteAdelicUnitaryGroup E s) W)
   (K : Subgroup (finiteAdelicUnitaryGroup E ι)) (χ : K →* ℂ)
   {J : Type*} [Fintype J] (e : W →ₗ[ℂ] (J → ℂ)) (Q : Matrix J J ℚ)
@@ -112,11 +121,12 @@ theorem levelFormNormSqAt_def (σ : ℂ ≃+* ℂ) (φ : Forms) :
   congr 1
   funext g
   have hcomp : σ ∘ e ((c • φ).val.val g) = σ c • (σ ∘ e (φ.val.val g)) := by
-    funext j
-    simp [map_mul]
-  rw [hcomp, star_smul, mulVec_smul, dotProduct_smul, smul_dotProduct, smul_eq_mul, smul_eq_mul,
-    ← mul_assoc, Complex.star_def, Complex.mul_conj', ← Complex.ofReal_pow, Complex.re_ofReal_mul,
-    Pi.smul_apply, smul_eq_mul]
+    rw [← TauCeti.map_comp_smul, ← map_smul]
+    rfl
+  have hscale := (Q.map (algebraMap ℚ ℂ)).comp_smul_dotProduct_mulVec_smul (starRingEnd ℂ) (σ c)
+    (σ ∘ e (φ.val.val g))
+  simp only [TauCeti.starRingEnd_comp_eq_star, Complex.conj_mul', ← Complex.ofReal_pow] at hscale
+  rw [hcomp, hscale, Complex.re_ofReal_mul, Pi.smul_apply, smul_eq_mul]
 
 /-- The conjugate squared norm is nonnegative whenever the rational Gram matrix `Q` is positive
 semidefinite over `ℂ`. -/
@@ -128,6 +138,29 @@ theorem levelFormNormSqAt_nonneg (hQ : (Q.map (algebraMap ℚ ℂ)).PosSemidef)
   rw [Rat.smul_def]
   refine mul_nonneg (by positivity) ?_
   exact (Complex.nonneg_iff.mp (hQ.dotProduct_mulVec_nonneg _)).1
+
+/-- The conjugate squared norm of a nonzero form is positive when there are finitely many classes,
+all with finite stabilisers, the coefficient coordinates are injective and the rational Gram matrix
+`Q` is positive definite over `ℂ`. -/
+theorem levelFormNormSqAt_pos [Finite Classes]
+    (hstab : ∀ q : Classes, Finite (mackeySubgroup q.out K V.finiteRationalPoints))
+    (he : Function.Injective e) (hQ : (Q.map (algebraMap ℚ ℂ)).PosDef)
+    (σ : ℂ ≃+* ℂ) {φ : Forms} (hφ : φ ≠ 0) :
+    0 < V.levelFormNormSqAt ρ K χ e Q σ φ := by
+  -- A nonzero form is nonzero at the representative of some class.
+  obtain ⟨q, hq⟩ : ∃ q : Classes, φ.val.val q.out ≠ 0 := by
+    by_contra! h
+    exact hφ (V.algebraicModularFormsOfLevel_ext ρ _ DoubleCoset.out_eq' h)
+  have hne : σ ∘ e (φ.val.val q.out) ≠ 0 := fun h ↦ hq <| he <| by
+    rw [map_zero]
+    exact funext fun j ↦ (map_eq_zero σ).mp (congrFun h j)
+  have := hstab q
+  rw [levelFormNormSqAt_def, doubleCosetClassSum_def]
+  refine finsum_pos (fun q ↦ ?_) ⟨q, ?_⟩ (Set.toFinite _)
+  · exact smul_nonneg (by positivity)
+      (Complex.nonneg_iff.mp (hQ.posSemidef.dotProduct_mulVec_nonneg _)).1
+  · exact smul_pos (inv_pos.2 (Nat.cast_pos.2 Nat.card_pos))
+      (Complex.pos_iff.mp (hQ.dotProduct_mulVec_pos hne)).1
 
 /-- **Conjugate Cauchy–Schwarz inequality for class-sum pairings.** For a positive semidefinite
 rational Gram matrix `Q` and finitely many double cosets, applying `σ : ℂ ≃+* ℂ` to the weighted
@@ -170,16 +203,15 @@ theorem norm_map_doubleCosetClassSum_gramPairing_le [Finite Classes]
       ← Complex.re_eq_norm.mpr (hQ.dotProduct_mulVec_nonneg _)] at hcs
     rw [← Real.sqrt_mul (ha q)]
     refine Real.le_sqrt_of_sq_le ?_
-    rw [Rat.smul_def, map_mul, map_ratCast, hmap, norm_mul, mul_pow, Complex.norm_ratCast,
-      Rat.cast_inv, Rat.cast_natCast, abs_of_nonneg (by positivity : 0 ≤ w q)]
+    have hw : ‖(((Nat.card (mackeySubgroup q.out K V.finiteRationalPoints) : ℚ)⁻¹ : ℚ) : ℂ)‖ =
+        w q := by simp [w]
+    rw [map_rat_smul, hmap, Rat.smul_def, norm_mul, mul_pow, hw]
     calc
       w q ^ 2 * ‖star (σ' ∘ e (φ'.val.val q.out)) ⬝ᵥ
           (Q.map (algebraMap ℚ ℂ) *ᵥ (σ ∘ e (φ.val.val q.out)))‖ ^ 2
         ≤ w q ^ 2 * (b q * a q) := by gcongr
       _ = w q * a q * (w q * b q) := by ring
-  rw [doubleCosetClassSum_def, finsum_eq_sum_of_fintype, map_sum,
-    levelFormNormSqAt_def, levelFormNormSqAt_def, doubleCosetClassSum_def, doubleCosetClassSum_def,
-    finsum_eq_sum_of_fintype, finsum_eq_sum_of_fintype]
+  simp only [levelFormNormSqAt_def, doubleCosetClassSum_def, finsum_eq_sum_of_fintype, map_sum]
   exact (norm_sum_le _ _).trans <| (Finset.sum_le_sum fun q _ ↦ hterm q).trans <| by
     simpa only [w, a, b, Rat.smul_def, Rat.cast_inv, Rat.cast_natCast] using
       Real.sum_sqrt_mul_sqrt_le Finset.univ ha hb
@@ -196,6 +228,29 @@ theorem levelFormNormSqAt_eq_sum [Fintype Classes]
   simp only [hfree, Nat.cast_one, inv_one, one_smul]
 
 end General
+
+section Seminormed
+
+variable {W : Type*} [SeminormedAddCommGroup W] [InnerProductSpace ℂ W]
+  (ρ : Representation ℂ (infiniteAdelicUnitaryGroup E s) W)
+  (K : Subgroup (finiteAdelicUnitaryGroup E ι)) (χ : K →* ℂ)
+  {J : Type*} [Fintype J] (e : W →ₗ[ℂ] (J → ℂ)) (Q : Matrix J J ℚ)
+
+/-- If the coordinates `e` and the Gram matrix `Q` realize the inner product of `W`, then at the
+identity automorphism `levelFormNormSqAt` is the weighted class sum of the pointwise squared
+norms. -/
+@[simp] theorem levelFormNormSqAt_refl
+    (hinner : ∀ x y : W, ⟪x, y⟫_ℂ = star (e x) ⬝ᵥ (Q.map (algebraMap ℚ ℂ) *ᵥ e y))
+    (φ : V.algebraicModularFormsOfLevel ρ K χ) :
+    V.levelFormNormSqAt ρ K χ e Q (.refl ℂ) φ =
+      doubleCosetClassSum V.finiteRationalPoints K fun g ↦ ‖φ.val.val g‖ ^ 2 := by
+  rw [levelFormNormSqAt_def]
+  congr 1
+  funext g
+  simp only [RingEquiv.coe_refl, Function.id_comp, ← hinner, ← RCLike.re_to_complex,
+    inner_self_eq_norm_sq]
+
+end Seminormed
 
 section InnerProduct
 
@@ -236,25 +291,12 @@ theorem levelFormNormSqAt_eq_re_levelClassCoord [Fintype Classes] [DecidableEq C
         ((((1 : Matrix Classes Classes ℚ) ⊗ₖ Q).map (algebraMap ℚ ℂ)) *ᵥ
           (σ ∘ V.levelClassCoord ρ K χ e φ))).re := by
   rw [← V.doubleCosetClassSum_gramPairing_eq_levelClassCoord ρ K χ e Q hfree σ φ φ,
-    levelFormNormSqAt_def, doubleCosetClassSum_def, doubleCosetClassSum_def,
-    finsum_eq_sum_of_fintype, finsum_eq_sum_of_fintype, Complex.re_sum]
-  simp only [hfree, Nat.cast_one, inv_one, one_smul]
+    levelFormNormSqAt_def]
+  exact (map_doubleCosetClassSum Complex.reAddGroupHom _).symm
 
-/-- At the identity automorphism, `levelFormNormSqAt` is the weighted class sum of the pointwise
-squared norms. -/
-@[simp] theorem levelFormNormSqAt_refl
-    (hinner : ∀ x y : W, ⟪x, y⟫_ℂ = star (e x) ⬝ᵥ (Q.map (algebraMap ℚ ℂ) *ᵥ e y))
-    (φ : Forms) :
-    V.levelFormNormSqAt ρ K χ e Q (.refl ℂ) φ =
-      doubleCosetClassSum V.finiteRationalPoints K fun g ↦ ‖φ.val.val g‖ ^ 2 := by
-  rw [levelFormNormSqAt_def]
-  congr 1
-  funext g
-  simp only [RingEquiv.coe_refl, Function.id_comp, ← hinner, ← RCLike.re_to_complex,
-    inner_self_eq_norm_sq]
-
-/-- At a free level and the identity automorphism, `levelFormNormSqAt` equals the squared class
-norm of the form. -/
+/-- If the coordinates `e` and the Gram matrix `Q` realize the inner product of `W`, then at a free
+level and the identity automorphism `levelFormNormSqAt` equals the squared class norm of the
+form. -/
 theorem levelFormNormSqAt_refl_eq_norm_sq [Fintype Classes]
     (hfree : ∀ q : Classes, Nat.card (mackeySubgroup q.out K V.finiteRationalPoints) = 1)
     (hinner : ∀ x y : W, ⟪x, y⟫_ℂ = star (e x) ⬝ᵥ (Q.map (algebraMap ℚ ℂ) *ᵥ e y))
@@ -267,7 +309,8 @@ theorem levelFormNormSqAt_refl_eq_norm_sq [Fintype Classes]
     Real.sq_sqrt (Finset.sum_nonneg fun _ _ ↦ sq_nonneg _)]
   simp only [hfree, Nat.cast_one, inv_one, one_smul]
 
-/-- **Conjugate Cauchy–Schwarz for the class inner product at a free level.** -/
+/-- **Conjugate Cauchy–Schwarz for the class inner product at a free level.** Here the coordinates
+`e` and the positive semidefinite Gram matrix `Q` realize the inner product of `W`. -/
 theorem norm_map_levelClassInnerProductSpace_inner_le [Fintype Classes]
     (hfree : ∀ q : Classes, Nat.card (mackeySubgroup q.out K V.finiteRationalPoints) = 1)
     (hQ : (Q.map (algebraMap ℚ ℂ)).PosSemidef)
@@ -321,58 +364,5 @@ theorem twistedLatticeOfLevelForms_normSqAt_eq
   rfl
 
 end TwistedLattice
-
-section Weyl
-
-variable {Φ : Type*} [Fintype Φ] [DecidableEq Φ] (N : Φ → ℕ) (μ : Φ → YoungDiagram)
-  (ρ : Representation ℂ (infiniteAdelicUnitaryGroup E s) (WeylCoord N μ))
-
-/-- **Conjugate squared norm of a Weyl-valued algebraic modular form.** The specialization of
-`levelFormNormSqAt` to `WeylCoord.toCoords N μ` and `prodGramMatrix ℚ N μ`. -/
-abbrev weylLevelFormNormSqAt (K : Subgroup (finiteAdelicUnitaryGroup E ι)) (χ : K →* ℂ)
-    (σ : ℂ ≃+* ℂ) (φ : V.algebraicModularFormsOfLevel ρ K χ) : ℝ :=
-  V.levelFormNormSqAt ρ K χ (WeylCoord.toCoords N μ).toLinearMap (prodGramMatrix ℚ N μ) σ φ
-
-/-- The conjugate squared norm of a Weyl-valued form is the weighted class sum of the squared
-`WeylCoord` norms of the coordinatewise `σ`-conjugates of its values. -/
-theorem weylLevelFormNormSqAt_eq_doubleCosetClassSum_norm_sq
-    (K : Subgroup (finiteAdelicUnitaryGroup E ι)) (χ : K →* ℂ) (σ : ℂ ≃+* ℂ)
-    (φ : V.algebraicModularFormsOfLevel ρ K χ) :
-    V.weylLevelFormNormSqAt N μ ρ K χ σ φ =
-      doubleCosetClassSum V.finiteRationalPoints K fun g ↦
-        ‖WeylCoord.ofCoords (N := N) (μ := μ) (σ ∘ (φ.val.val g).coords)‖ ^ 2 := by
-  rw [weylLevelFormNormSqAt, levelFormNormSqAt_def]
-  congr 1
-  funext g
-  rw [WeylCoord.norm_sq_eq, prodGramMatrix_map]
-  simp only [LinearEquiv.coe_toLinearMap, WeylCoord.toCoords_apply]
-
-/-- At a free distinguished level, the conjugate squared norm of `weylTwistedLatticeOfLevelForms`
-equals the Weyl-valued form's conjugate squared norm `weylLevelFormNormSqAt`. -/
-theorem weylTwistedLatticeOfLevelForms_normSqAt_eq
-    {T U : Type*} [One T] [AddCommMonoid U] [Module ℂ U]
-    (K : T → Subgroup (finiteAdelicUnitaryGroup E ι)) (χ : ∀ t, K t →* ℂ)
-    [∀ t, Fintype (DoubleCoset.Quotient
-      (V.finiteRationalPoints : Set (finiteAdelicUnitaryGroup E ι))
-      (K t : Set (finiteAdelicUnitaryGroup E ι)))]
-    (lift : ∀ t, U →ₗ[ℂ] V.algebraicModularFormsOfLevel ρ (K t) (χ t))
-    (allowed : T → Nat.Primes → Prop)
-    (hfree : ∀ q : DoubleCoset.Quotient
-      (V.finiteRationalPoints : Set (finiteAdelicUnitaryGroup E ι))
-      (K 1 : Set (finiteAdelicUnitaryGroup E ι)),
-      Nat.card (mackeySubgroup q.out (K 1) V.finiteRationalPoints) = 1)
-    (σ : ℂ ≃+* ℂ) (u : U) :
-    letI : ∀ t, NormedAddCommGroup (V.algebraicModularFormsOfLevel ρ (K t) (χ t)) :=
-      fun t ↦ V.levelClassNormedAddCommGroup ρ (K t) (χ t)
-    letI : ∀ t, InnerProductSpace ℂ (V.algebraicModularFormsOfLevel ρ (K t) (χ t)) :=
-      fun t ↦ V.levelClassInnerProductSpace ρ (K t) (χ t)
-    (V.weylTwistedLatticeOfLevelForms N μ ρ K χ lift allowed).normSqAt σ u =
-      V.weylLevelFormNormSqAt N μ ρ (K 1) (χ 1) σ (lift 1 u) := by
-  rw [V.weylTwistedLatticeOfLevelForms_normSqAt, weylLevelFormNormSqAt,
-    V.levelFormNormSqAt_eq_sum ρ (K 1) (χ 1) _ _ hfree]
-  simp only [prodGramMatrix_map, LinearEquiv.coe_toLinearMap, WeylCoord.toCoords_apply]
-  rfl
-
-end Weyl
 
 end TauCeti.FramedHermitianSpace
