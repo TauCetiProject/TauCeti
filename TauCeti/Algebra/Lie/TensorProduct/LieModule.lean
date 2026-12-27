@@ -44,6 +44,7 @@ variable {R L M N P : Type*} [CommRing R] [LieRing L] [LieAlgebra R L]
 
 /-- If the second module has trivial action, the diagonal Lie action on
 a pure tensor acts on the first factor alone. -/
+@[simp high] -- Simplify before lie_tmul_right expands the diagonal action into a sum.
 theorem lie_tmul_of_isTrivial_right [_root_.LieModule.IsTrivial L N] (x : L) (m : M) (n : N) :
     ⁅x, m ⊗ₜ[R] n⁆ = ⁅x, m⁆ ⊗ₜ[R] n := by
   rw [lie_tmul_right, trivial_lie_zero L N, TensorProduct.tmul_zero, add_zero]
