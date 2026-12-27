@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.CocharacterClass.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Cocharacter.BaseChange
 import TauCeti.Algebra.AlgebraicGroup.GaloisPoints.Conjugation
+import TauCeti.Algebra.GroupAction.OrbitRelQuotient
 
 /-!
 # Changing the base ring of a conjugacy class of cocharacters
@@ -36,10 +37,9 @@ variable (S : Type u) [CommRing S] [Algebra R S]
 /-- Extend the scalars of the group and of a cocharacter representing the class. -/
 noncomputable def baseChange (C : CocharacterClass G) :
     CocharacterClass (TauCeti.CommHopfAlgCat.baseChange (K := S) G) :=
-  Quotient.lift (fun μ : G ⟶ L ↦
+  MulAction.orbitRelQuotientLift (fun μ : G ⟶ L ↦
     ofHom (CommHopfAlgCat.ofHom (μ.hom.baseChangeCocharacter S))) (by
-      intro μ ν h
-      obtain ⟨g, rfl⟩ := MulAction.orbitRel_apply.mp h
+      intro g ν
       dsimp only
       rw [CommHopfAlgCat.smul_hom_def g ν, CommHopfAlgCat.hom_comp,
         BialgHom.baseChangeCocharacter_comp,
@@ -52,7 +52,7 @@ noncomputable def baseChange (C : CocharacterClass G) :
 theorem baseChange_ofHom (μ : G ⟶ L) :
     baseChange S (ofHom μ) = ofHom (G := TauCeti.CommHopfAlgCat.baseChange (K := S) G)
       (CommHopfAlgCat.ofHom (μ.hom.baseChangeCocharacter S)) := by
-  rw [ofHom_eq_mk, baseChange, Quotient.lift_mk]
+  rw [ofHom_eq_mk, baseChange, MulAction.orbitRelQuotientLift_mk]
 
 /-- Taking the image class under a group homomorphism commutes with scalar extension. -/
 theorem baseChange_map {H : CommHopfAlgCat.{u} R} (f : H ⟶ G) (C : CocharacterClass G) :

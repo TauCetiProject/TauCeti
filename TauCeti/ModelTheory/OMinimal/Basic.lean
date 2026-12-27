@@ -63,8 +63,12 @@ first factor are read in `Fin.append` coordinates.
   `TauCeti.OMinimalStructure.DefinableMapOn.comp`: for a map `f` definable on `A`, the image
   `f '' A` and, for definable `B`, the preimage `A ∩ f ⁻¹' B` taken within `A` are definable, and
   definable maps compose.
+* `TauCeti.OMinimalStructure.DefinableMapOn.exists_leftInvOn`: a definable map that is injective on
+  `A` has a definable left inverse on `A`.
 * `TauCeti.OMinimalStructure.definableMapOn_iff_forall_definableFunOn`: on a definable set, a map
   into `Rᵏ` is definable exactly when each of its coordinates is.
+* `TauCeti.OMinimalStructure.DefinableMapOn.append`: two definable maps are the blocks of a
+  definable map.
 * `TauCeti.OMinimalStructure.DefinableFunOn.definable_inter_setOf_lt`,
   `TauCeti.OMinimalStructure.DefinableFunOn.definable_inter_setOf_eq`: the part of `A` where one
   function definable on `A` is smaller than another, or equal to it, is definable.
@@ -572,6 +576,22 @@ theorem union (hA : S.DefinableMapOn f A) (hB : S.DefinableMapOn f B) :
   rw [definableMapOn_def, image_union]
   exact hA.definable_graph.union hB.definable_graph
 
+/-- A map definable and injective on `A` has a left inverse on `A` that is definable on the image
+of `A`. -/
+theorem exists_leftInvOn [Nonempty R] (hf : S.DefinableMapOn f A) (hinj : InjOn f A) :
+    ∃ g : (Fin k → R) → Fin m → R, S.DefinableMapOn g (f '' A) ∧ LeftInvOn g f A := by
+  have hg := hinj.leftInvOn_invFunOn
+  refine ⟨Function.invFunOn f A, ?_, hg⟩
+  -- The graph of the left inverse is the graph of `f` with the two blocks exchanged.
+  rw [definableMapOn_def, image_image]
+  convert hf.definable_graph.preimage_comp (finAddFlip (m := m) (n := k)) using 1
+  have hflip (x : Fin m → R) (y : Fin k → R) (z : Fin (k + m) → R) :
+      Fin.append x y = z ∘ finAddFlip ↔ Fin.append y x = z := by
+    simp [funext_iff, Fin.forall_fin_add, and_comm]
+  ext z
+  simp only [mem_image, mem_preimage, hflip]
+  exact exists_congr fun x => and_congr_right fun hx => by rw [hg hx]
+
 end DefinableMapOn
 
 section Maps
@@ -869,6 +889,15 @@ theorem DefinableFunOn.definableMapOn_finCons {f : (Fin m → R) → R} {g : (Fi
   (definableMapOn_iff_forall_definableFunOn hf.definable).mpr <|
     Fin.cases (by simpa using hf) fun i => by simpa using hg.definableFunOn_apply i
 
+/-- Two maps definable on `A` are the blocks of a map definable on `A`, read in `Fin.append`
+coordinates. -/
+theorem DefinableMapOn.append {l : ℕ} {f : (Fin m → R) → Fin k → R} {g : (Fin m → R) → Fin l → R}
+    (hf : S.DefinableMapOn f A) (hg : S.DefinableMapOn g A) :
+    S.DefinableMapOn (fun x => Fin.append (f x) (g x)) A :=
+  (definableMapOn_iff_forall_definableFunOn hf.definable).mpr <| Fin.addCases
+    (fun i => by simpa using hf.definableFunOn_apply i)
+    fun i => by simpa using hg.definableFunOn_apply i
+
 /-- The vertical fibre `{t | Fin.cons t y ∈ s}` of a definable set over a point `y`, read as a
 subset of `R¹`, is definable. -/
 theorem Definable.setOf_cons_mem {s : Set (Fin (n + 1) → R)} (hs : S.Definable (n + 1) s)
@@ -922,6 +951,15 @@ theorem DefinableFunOn.add [Add R] (hadd : S.Definable 3 {x | x 2 = x 0 + x 1})
     {f g : (Fin m → R) → R} (hf : S.DefinableFunOn f A) (hg : S.DefinableFunOn g A) :
     S.DefinableFunOn (fun x => f x + g x) A :=
   (definableFunOn_univ_iff_definable_graph.mpr hadd).comp₂ hf hg
+
+/-- The multiples `k • f` of a function `f` definable on `A` are definable on `A`, provided the
+graph of addition is definable. -/
+theorem DefinableFunOn.nsmul [AddMonoid R] (hadd : S.Definable 3 {x | x 2 = x 0 + x 1})
+    {f : (Fin m → R) → R} (hf : S.DefinableFunOn f A) (k : ℕ) :
+    S.DefinableFunOn (fun x => k • f x) A := by
+  induction k with
+  | zero => simpa using definableFunOn_const hf.definable 0
+  | succ k ih => simpa only [succ_nsmul] using ih.add hadd hf
 
 /-- The product of two functions definable on `A` is definable on `A`, provided the graph of
 multiplication is definable. -/
