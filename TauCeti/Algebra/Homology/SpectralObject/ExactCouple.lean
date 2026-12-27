@@ -163,7 +163,7 @@ lemma exactCouple_E (x : ℤ × ℤ) :
 
 /-- The transition of the exact couple is induced by extending the upper endpoint of
 `⊥ ≤ x.2 + 1`. -/
-@[reassoc]
+@[reassoc (attr := simp)]
 lemma exactCouple_i {x y : ℤ × ℤ} (h : x + (-1, 1) = y) :
     X.exactCouple.i h ≫ eqToHom (X.exactCouple_D y) =
       eqToHom (by
@@ -177,7 +177,7 @@ lemma exactCouple_i {x y : ℤ × ℤ} (h : x + (-1, 1) = y) :
   simp
 
 /-- At a fixed bidegree, the map from `D` to `E` is induced by the quotient arrow. -/
-@[reassoc]
+@[reassoc (attr := simp)]
 lemma exactCouple_j (x : ℤ × ℤ) :
     X.exactCouple.j (add_zero x) ≫ eqToHom (X.exactCouple_E x) =
       eqToHom (X.exactCouple_D x) ≫
@@ -189,7 +189,7 @@ lemma exactCouple_j (x : ℤ × ℤ) :
   erw [eqToHom_refl, id_comp, comp_id]
 
 /-- The map from `E` to `D` is the connecting morphism of the triple starting at `⊥`. -/
-@[reassoc]
+@[reassoc (attr := simp)]
 lemma exactCouple_k {x y : ℤ × ℤ} (h : x + (2, -1) = y) :
     X.exactCouple.k h ≫ eqToHom (X.exactCouple_D y) =
       eqToHom (X.exactCouple_E x) ≫
@@ -241,7 +241,7 @@ lemma exactCoupleFunctor_obj (X : SpectralObject C EInt) :
   (rfl)
 
 /-- On `D` the functor is given by the spectral-object map on `⊥ ≤ x.2 + 1`. -/
-@[reassoc]
+@[reassoc (attr := simp)]
 lemma exactCoupleFunctor_map_homD {X Y : SpectralObject C EInt} (φ : X ⟶ Y) (x : ℤ × ℤ) :
     (exactCoupleFunctor.map φ).homD x ≫
       eqToHom ((congrArg (·.D x) (exactCoupleFunctor_obj Y)).trans (Y.exactCouple_D x)) =
@@ -252,7 +252,7 @@ lemma exactCoupleFunctor_map_homD {X Y : SpectralObject C EInt} (φ : X ⟶ Y) (
   erw [eqToHom_refl, eqToHom_refl, comp_id, id_comp]
 
 /-- On `E` the functor is given by the spectral-object map on `x.2 ≤ x.2 + 1`. -/
-@[reassoc]
+@[reassoc (attr := simp)]
 lemma exactCoupleFunctor_map_homE {X Y : SpectralObject C EInt} (φ : X ⟶ Y) (x : ℤ × ℤ) :
     (exactCoupleFunctor.map φ).homE x ≫
       eqToHom ((congrArg (·.E x) (exactCoupleFunctor_obj Y)).trans (Y.exactCouple_E x)) =
