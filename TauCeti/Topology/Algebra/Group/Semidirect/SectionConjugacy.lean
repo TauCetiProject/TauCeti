@@ -165,6 +165,16 @@ theorem map_conjugate [IsTopologicalGroup J]
 
 end Conjugation
 
+/-- Conjugating a lift by an element of a commutative kernel fixed by each `η g`
+leaves the lift unchanged. -/
+theorem conjugate_eq_self_of_trivial_action {A : Type*} [CommGroup A] [TopologicalSpace A]
+    [IsTopologicalGroup A] {β : Q →* MulAut A} (x : A)
+    (hx : ∀ g, β (η g) x = x) (s : ContinuousLift β η) :
+    conjugate x (continuous_const.congr fun g ↦ (hx g).symm) s = s := by
+  apply ext
+  intro g
+  rw [conjugate_left, hx, mul_comm x, mul_inv_cancel_right]
+
 end Monoid
 
 end ContinuousLift
@@ -448,25 +458,16 @@ theorem classOf_map_restrict (f : Δ →ₜ* Γ) (u : H →ₜ* J)
   -- unchanged by definition. In particular η.comp (id Γ) reduces to η.
   classOf_map_restrict (ContinuousMonoidHom.id Γ) u hu s
 
-variable {A : Type*} [CommGroup A] [TopologicalSpace A]
+variable {A : Type*} [CommGroup A] [TopologicalSpace A] {β : Q →* MulAut A}
 
-/-- For the trivial action on a commutative kernel every conjugate is the original lift. -/
-theorem conjugate_eq_self_of_trivial_action [IsTopologicalGroup A] (x : A)
-    (s : ContinuousLift (1 : Q →* MulAut A) η) :
-    conjugate (β := 1) x continuous_const s = s := by
-  apply ext
-  intro g
-  rw [conjugate_left (β := (1 : Q →* MulAut A)) x continuous_const s g, one_apply,
-    MulAut.one_apply, mul_comm x, mul_inv_cancel_right]
-
-/-- For the trivial action on a commutative kernel the class determines the lift.
-This applies in particular to parameters for split tori. -/
-theorem classOf_injective_of_trivial_action :
-    Function.Injective (classOf (β := (1 : Q →* MulAut A)) (η := η)) := by
-  let := MulDistribMulAction.compHom A ((1 : Q →* MulAut A).comp (η : Γ →* Q))
+/-- If each `η g` acts trivially on a commutative kernel, the class determines the lift.
+For tori this applies after restriction to any place where the torus splits. -/
+theorem classOf_injective_of_trivial_action (hβ : ∀ g a, β (η g) a = a) :
+    Function.Injective (classOf (β := β) (η := η)) := by
+  let := MulDistribMulAction.compHom A (β.comp (η : Γ →* Q))
   have h (g : Γ) (a : A) : g • a = a := by
-    rw [MulAction.compHom_smul_def, MulAut.smul_def, MonoidHom.comp_apply, one_apply,
-      MulAut.one_apply]
+    rw [MulAction.compHom_smul_def, MulAut.smul_def, MonoidHom.comp_apply]
+    exact hβ g a
   intro s t he
   rw [classOf_def, classOf_def] at he
   have eq := congrArg

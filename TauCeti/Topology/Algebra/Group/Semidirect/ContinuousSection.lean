@@ -117,32 +117,48 @@ theorem continuous_cocycle (s : ContinuousLift β η) : Continuous (cocycle s) :
   Subtype.ext (ContinuousMonoidHom.ext fun g ↦ SemidirectProduct.ext (h g)
     ((s.right_apply g).trans (t.right_apply g).symm))
 
-/-- For the trivial action, lifts of any `η` correspond to continuous homomorphisms into
-the kernel, including for a monoid source. -/
-def continuousMonoidHomEquiv (η : Γ →ₜ* Q) :
-    (Γ →ₜ* H) ≃ ContinuousLift (1 : Q →* MulAut H) η :=
-  -- Pullback of the trivial action along η reduces to the trivial action.
-  -- Thus the two crossed cocycle types in this composition coincide.
-  Equiv.trans
-    ((Equiv.subtypeEquiv CrossedCocycle.equivMonoidHom
-      (p := fun c : CrossedCocycle (1 : Γ →* MulAut H) ↦ Continuous c)
-      (q := fun r : Γ →* H ↦ Continuous r) (fun c ↦ by
-        rw [funext (CrossedCocycle.equivMonoidHom_apply c)])).trans
-      { toFun := fun r ↦ ⟨r.val, r.property⟩
-        invFun := fun r ↦ ⟨r.toMonoidHom, r.continuous⟩
-        left_inv := fun _ ↦ rfl
-        right_inv := fun _ ↦ rfl }).symm
-    (equiv 1 η)
+/-- If every `η g` acts trivially on the kernel, the first coordinate identifies lifts of
+`η` with continuous homomorphisms into the kernel, even for a monoid source. -/
+def continuousMonoidHomEquiv (h : ∀ g x, β (η g) x = x) :
+    (Γ →ₜ* H) ≃ ContinuousLift β η := by
+  refine Equiv.trans
+    { toFun := fun r ↦
+        ⟨CrossedCocycle.ofMonoidHom r.toMonoidHom (fun g d ↦ h g (r d)), by
+          rw [funext (CrossedCocycle.ofMonoidHom_apply _ _)]
+          exact r.continuous⟩
+      invFun := fun c ↦
+        { toFun := c.val
+          map_one' := c.val.apply_one
+          map_mul' := fun g d ↦ by
+            rw [c.val.apply_mul, MonoidHom.comp_apply]
+            exact congrArg (c.val g * ·) (h g (c.val d))
+          continuous_toFun := c.property }
+      left_inv := ?_
+      right_inv := ?_ }
+    (equiv β η)
+  · intro r
+    apply ContinuousMonoidHom.ext
+    intro g
+    exact CrossedCocycle.ofMonoidHom_apply (α := β.comp (η : Γ →* Q))
+      r.toMonoidHom (fun a b ↦ h a (r b)) g
+  · intro c
+    apply Subtype.ext
+    apply CrossedCocycle.ext
+    intro g
+    rw [CrossedCocycle.ofMonoidHom_apply]
+    -- The inverse homomorphism has the underlying function of the cocycle as its toFun.
+    rfl
 
-@[simp] theorem continuousMonoidHomEquiv_apply_left (η : Γ →ₜ* Q) (r : Γ →ₜ* H) (g : Γ) :
-    ((continuousMonoidHomEquiv η r).val g).left = r g :=
-  (equiv_apply_left (β := 1) (η := η) _ g).trans
-    (CrossedCocycle.equivMonoidHom_symm_apply r.toMonoidHom g)
+@[simp] theorem continuousMonoidHomEquiv_apply_left (h : ∀ g x, β (η g) x = x)
+    (r : Γ →ₜ* H) (g : Γ) :
+    ((continuousMonoidHomEquiv h r).val g).left = r g :=
+  (equiv_apply_left (β := β) (η := η) _ g).trans
+    (CrossedCocycle.ofMonoidHom_apply r.toMonoidHom (fun a b ↦ h a (r b)) g)
 
-@[simp] theorem continuousMonoidHomEquiv_symm_apply
-    (s : ContinuousLift (1 : Q →* MulAut H) η) (g : Γ) :
-    (continuousMonoidHomEquiv η).symm s g = (s.val g).left :=
-  (CrossedCocycle.equivMonoidHom_apply (cocycle s) g).trans (cocycle_apply s g)
+@[simp] theorem continuousMonoidHomEquiv_symm_apply (h : ∀ g x, β (η g) x = x)
+    (s : ContinuousLift β η) (g : Γ) :
+    (continuousMonoidHomEquiv h).symm s g = (s.val g).left :=
+  equiv_symm_apply s g
 
 end ContinuousLift
 
