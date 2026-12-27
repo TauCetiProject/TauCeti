@@ -49,6 +49,9 @@ has curvature `dx ∧ dy ≠ 0`, yet every derivation of `A` maps `x` and `y` in
   the curvature vanishes as soon as it vanishes on every pair of derivations.
 * `TauCeti.ModuleConnection.isIntegrable_iff_isFlat`: the flatness criterion, for projective `Ω`.
 
+It suffices to check evaluated curvature on a spanning family of derivations
+(`TauCeti.ModuleConnection.isFlat_iff_evalCurvature_on`).
+
 ## References
 
 * N. M. Katz, *Nilpotent connections and the monodromy theorem*, Publ. Math. IHÉS 39 (1970),
@@ -193,4 +196,29 @@ theorem isIntegrable_iff_isFlat [Module.Projective A Ω[A⁄R]] :
     c.IsIntegrable (KaehlerDeRham.isExtDeriv_extDeriv R A) ↔ c.IsFlat := by
   rw [isIntegrable_iff_forall_evalCurvature_eq_zero, isFlat_iff_forall_evalCurvature_eq_zero]
 
+/-- The bracket identity for a connection can be checked on pairs of generating
+directions, for example on coordinate derivations in the Gauss–Manin calculation. -/
+theorem isFlat_iff_evalCurvature_on (c : ModuleConnection (KaehlerDifferential.D R A) M)
+    {s : Set (Derivation R A A)} (hs : Submodule.span A s = ⊤) :
+    c.IsFlat ↔ ∀ D ∈ s, ∀ E ∈ s, c.evalCurvature D E = 0 := by
+  rw [isFlat_iff_forall_evalCurvature_eq_zero]
+  refine ⟨fun h D _ E _ ↦ h D E, ?_⟩
+  intro h D E
+  let I : Derivation R A A →ₗ[A] Module.End A (ExteriorAlgebra A Ω[A⁄R]) :=
+    contractLeft (Q := (0 : QuadraticForm A Ω[A⁄R])) ∘ₗ
+      (KaehlerDifferential.linearMapEquivDerivation R A).symm.toLinearMap
+  let T : Module.Dual A (ExteriorAlgebra A Ω[A⁄R]) →ₗ[A] Module.End A M :=
+    (c.curvature (KaehlerDeRham.isExtDeriv_extDeriv R A)).lcomp A M ∘ₗ LinearMap.tensorComponent
+  let J : Derivation R A A →ₗ[A] Module.Dual A (ExteriorAlgebra A Ω[A⁄R]) :=
+    ExteriorAlgebra.algebraMapInv.toLinearMap.compRight A ∘ₗ I
+  have test (u : Derivation R A A →ₗ[A] Module.End A M) (hu : ∀ X ∈ s, u X = 0)
+      (X : Derivation R A A) : u X = 0 :=
+    LinearMap.congr_fun (LinearMap.ext_on hs (g := 0) hu : u = 0) X
+  have he (X Y : Derivation R A A) : c.evalCurvature X Y = T ((J Y).comp (I X)) := by
+    have hp : X.evalForm Y = (J Y).comp (I X) := LinearMap.ext (X.evalForm_apply Y)
+    rw [evalCurvature_def, hp]
+    rfl
+  simp only [he] at h ⊢
+  refine test (T ∘ₗ (J E).compRight A ∘ₗ I) (fun X hX ↦ ?_) D
+  exact test (T ∘ₗ (I X).lcomp A A ∘ₗ J) (h X hX) E
 end TauCeti.ModuleConnection
