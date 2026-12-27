@@ -48,10 +48,10 @@ private theorem preservesFiniteProducts_of_isSheaf (hF : Presieve.IsSheaf (fpqcT
   -- condition to a disjoint coproduct and to the empty cover of the initial object.
   let X (i : Fin n) := (K.obj ⟨i⟩).unop
   let π (i : Fin n) := (Sigma.ι X i).unop
-  -- Forgetting via rings under R preserves limits. Applied to the opposite of the
-  -- coproduct cofan this gives exactly the function underlying RingHom.pi.
-  let U := unopUnop (CommAlgCat.{u} R) ⋙ (commAlgCatEquivUnder (CommRingCat.of R)).functor ⋙
-    Under.forget _ ⋙ forget CommRingCat
+  -- Transport limit preservation from rings under R to the forgetful functor.
+  have : PreservesLimits (forget₂ (CommAlgCat.{u} R) CommRingCat.{u}) :=
+    preservesLimits_of_natIso (underForgetIsoForget₂ R)
+  let U := unopUnop (CommAlgCat.{u} R) ⋙ forget₂ _ CommRingCat.{u} ⋙ forget CommRingCat
   have hπ : Function.Bijective (RingHom.pi fun i ↦ (π i).hom.toRingHom) := by
     have h := isLimitFanMkObjOfIsLimit U (fun i ↦ op (X i)) (fun i ↦ (Sigma.ι X i).op)
       (Cofan.IsColimit.op (coproductIsCoproduct X))
@@ -59,9 +59,8 @@ private theorem preservesFiniteProducts_of_isSheaf (hF : Presieve.IsSheaf (fpqcT
         fun x i ↦ U.map (Sigma.ι X i).op x := by
       funext x i
       simp only [U, π, Functor.comp_map, unopUnop_map, Quiver.Hom.unop_op,
-        commAlgCatEquivUnder_functor_map, RingHom.pi_apply, AlgHom.toRingHom_eq_coe,
-        RingHom.coe_coe]
-      exact (AlgHom.toUnder_right (R := CommRingCat.of R) (π i).hom x).symm
+        CommAlgCat.forget₂_commRingCat_map, TypeCat.ofHom_apply, RingHom.pi_apply]
+      exact (CommRingCat.ofHom_apply (π i).hom.toRingHom x).symm
     rw [he]
     exact (Types.nonempty_isLimit_fan_iff_bijective _).mp ⟨h⟩
   have (i : Fin n) : Mono ((Cofan.mk (∐ X) (Sigma.ι X)).inj i) := by
