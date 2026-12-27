@@ -129,14 +129,17 @@ theorem exists_lpOne_synthesis [CompleteSpace E] {D : ℝ≥0} (ha : ∀ i, ‖a
     ((ContinuousLinearMap.lsmul 𝕜 𝕜).flip.compLpL₂ p μ).flip (a i)
   have hbound (i : ι) : ‖T i‖ ≤ D := by
     refine (T i).opNorm_le_bound D.coe_nonneg fun v ↦ ?_
-    exact (Lp.norm_toSpanSingleton_compLp (a i) v).trans_le
-      (mul_le_mul_of_nonneg_right (by exact_mod_cast ha i) (norm_nonneg v))
+    simp only [T, ContinuousLinearMap.flip_apply, ContinuousLinearMap.compLpL₂_apply_apply,
+      ContinuousLinearMap.lsmul_flip_apply, Lp.norm_toSpanSingleton_compLp]
+    exact mul_le_mul_of_nonneg_right (by exact_mod_cast ha i) (norm_nonneg v)
   let A := lp.mapCLM 1 T D.coe_nonneg hbound
   refine ⟨(lp.tsumCLM 𝕜 ι (Lp E p μ)).comp A, ?_, fun x ↦ ?_⟩
   · rw [← NNReal.coe_le_coe, coe_nnNorm]
     refine (ContinuousLinearMap.opNorm_comp_le ..).trans ?_
     exact (mul_le_mul lp.norm_tsumCLM_le (lp.norm_mapCLM_le 1 T D.coe_nonneg hbound)
       (norm_nonneg _) zero_le_one).trans_eq (one_mul _)
-  · exact (A x).memℓp.summable_of_one.hasSum
+  · rw [ContinuousLinearMap.comp_apply, lp.tsumCLM_apply]
+    refine (A x).memℓp.summable_of_one.hasSum.congr_fun fun i ↦ ?_
+    simp [A, T]
 
 end TauCeti
