@@ -54,15 +54,13 @@ theorem centralizer_range_mulLeft_X_union (ℱ : Set (Module.End R (LaurentRing 
       (Set.range (fun i : K ↦ LinearMap.mulLeft R (X i : LaurentRing R K)) ∪ ℱ) =
       (Subalgebra.lmulCentralizer R ℱ).map (Algebra.lmul R _) := by
   refine le_antisymm ?_ (Subalgebra.map_lmulCentralizer_le_centralizer_union ?_)
-  · intro f hf
-    simp only [Subalgebra.mem_centralizer_iff, Set.mem_union, or_imp, forall_and,
-      Set.forall_mem_range] at hf
-    obtain ⟨hX, hℱ⟩ := hf
-    have hf : Algebra.lmul R (LaurentRing R K) (f 1) = f := by
-      rw [Algebra.lmul_eq_mulLeft]
-      exact (commute_mulLeft_X_iff.mp fun i ↦ (hX i).symm).symm
-    refine Subalgebra.mem_map.mpr ⟨f 1, ?_, hf⟩
-    rwa [Subalgebra.lmulCentralizer_def, Subalgebra.mem_comap, hf, Subalgebra.mem_centralizer_iff]
+  · rw [Subalgebra.lmulCentralizer_def, Subalgebra.map_comap_eq]
+    refine le_inf (Subalgebra.centralizer_le R _ _ Set.subset_union_right) ?_
+    intro f hf
+    refine ⟨f 1, ?_⟩
+    rw [AlgHom.toRingHom_eq_coe, RingHom.coe_coe, Algebra.lmul_eq_mulLeft]
+    exact (commute_mulLeft_X_iff.mp fun i ↦
+      ((Subalgebra.mem_centralizer_iff R).mp hf _ (Or.inl ⟨i, rfl⟩)).symm).symm
   · rintro _ ⟨i, rfl⟩
     exact ⟨X i, Algebra.lmul_eq_mulLeft _ _ _⟩
 

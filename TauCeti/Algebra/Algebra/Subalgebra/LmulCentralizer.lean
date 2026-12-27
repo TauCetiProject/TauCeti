@@ -156,14 +156,12 @@ theorem map_lmulCentralizer_le_centralizer_union {R B : Type*} [CommSemiring R]
     [CommSemiring B] [Algebra R B] {ℱ s : Set (Module.End R B)}
     (hs : s ⊆ Set.range (Algebra.lmul R B)) :
     (lmulCentralizer R ℱ).map (Algebra.lmul R B) ≤ centralizer R (s ∪ ℱ) := by
+  rw [lmulCentralizer_def, map_comap_eq]
   intro f hf
-  obtain ⟨p, hp, rfl⟩ := mem_map.mp hf
-  rw [lmulCentralizer_def, mem_comap, mem_centralizer_iff] at hp
-  rw [mem_centralizer_iff]
-  intro G hG
-  rcases hG with hG | hG
-  · exact (mem_centralizer_iff R).mp (apply_mem_centralizer_range R (Algebra.lmul R B) p) G (hs hG)
-  · exact hp G hG
+  rw [← SetLike.mem_coe, coe_centralizer, Set.centralizer_union]
+  refine ⟨Set.centralizer_subset hs ?_, hf.1⟩
+  obtain ⟨p, rfl⟩ := hf.2
+  exact apply_mem_centralizer_range R (Algebra.lmul R B) p
 
 section Ring
 

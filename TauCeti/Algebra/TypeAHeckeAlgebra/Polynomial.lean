@@ -169,7 +169,10 @@ theorem range_laurentRepresentation_sup_range_lmul :
       LaurentRing.demazureLusztigSubalgebra ((q : R) ^ 2) n := by
   have hT (i : Fin (n - 1)) : laurentRepresentation R q n (T q i) =
       (↑q⁻¹ : R) • LaurentRing.adjDemazureLusztig ((q : R) ^ 2) n i := by
-    rw [laurentRepresentation, lift_T]
+    rw [laurentRepresentation_T, LaurentRing.adjDemazureLusztig_def]
+    congr 1
+    exact LaurentRing.demazureLusztig_congr _ (Fin.ext (val_strand i))
+      (Fin.ext (val_strandSucc i)) _ _
   refine le_antisymm (sup_le ?_ ?_) (LaurentRing.demazureLusztigSubalgebra_le_iff.mpr
     ⟨fun i ↦ Algebra.mem_sup_left ⟨(q : R) • T q i, ?_⟩, fun p ↦
       Algebra.mem_sup_right ⟨p, by
