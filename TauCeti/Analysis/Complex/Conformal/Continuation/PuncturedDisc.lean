@@ -126,7 +126,8 @@ theorem IsAnalyticContinuationAlong.eventuallyEq_comp_log_add_intCast_of_loop
     simpa [Complex.logBranch_def] using Complex.logBranch_ofReal_add (Real.log r) 0 hq
   have h0 : γ 0 = (r : ℂ) := by
     rw [← hexp 0, hℓ0, ← Complex.ofReal_exp, Real.exp_log hr]
-  have hg0' : g 0 =ᶠ[𝓝 (γ 0)] fun q ↦ G (Complex.logBranch (ℓ 0) q / (2 * Real.pi * Complex.I)) := by
+  have hg0' : g 0 =ᶠ[𝓝 (γ 0)] fun q ↦
+      G (Complex.logBranch (ℓ 0) q / (2 * Real.pi * Complex.I)) := by
     rw [h0]
     filter_upwards [hg0, hprincipal] with q hq hq'
     rw [hq, hq']
