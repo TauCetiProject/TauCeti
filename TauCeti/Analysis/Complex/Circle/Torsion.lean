@@ -48,7 +48,7 @@ root of unity placed in any single coordinate is one, and different coordinates 
 elements.
 
 A group isomorphism preserves the `n`-torsion elements, so an infinite product of circles is not
-isomorphic, even as an abstract group, to a finite one (`Circle.isEmpty_mulEquiv_pi`). In
+isomorphic, even as an abstract group, to a finite one (`Circle.isEmpty_pi_mulEquiv_pi`). In
 particular the product `ℕ → S¹` of countably many circles is not isomorphic as a topological group
 to any torus `(S¹)ʳ` (`Circle.not_exists_continuousMulEquiv_pi_fin`). It is nevertheless a compact
 connected commutative topological group, and it is aspherical (`Circle.isAspherical_pi`), so it
@@ -72,8 +72,6 @@ finite group `{±1}ʳ`.
   circle-valued homomorphisms.
 * `Circle.infinite_setOf_pow_eq_one_pi`: for `n ≥ 2` the `n`-torsion of an infinite product of
   circles is infinite.
-* `Circle.isEmpty_mulEquiv_pi`: an infinite product of circles is not isomorphic as a group to a
-  finite one.
 * `Circle.not_exists_continuousMulEquiv_pi_fin`: an infinite product of circles is not isomorphic
   as a topological group to a torus `(S¹)ʳ`.
 
@@ -143,23 +141,11 @@ theorem infinite_setOf_pow_eq_one_pi {ι : Type*} [Infinite ι] {n : ℕ} (hn : 
   exact infinite_of_injective_forall_mem (Pi.mulSingle_left_injective (hζ.ne_one (by omega)))
     fun i ↦ by simp [← Pi.mulSingle_pow, hζ.pow_eq_one]
 
-/-- **An infinite product of circles is not a finite one.** For an infinite index type `ι` and a
-finite index type `κ`, the products `ι → S¹` and `κ → S¹` are not isomorphic as groups: the former
-has infinitely many elements whose square is `1`, the latter finitely many. -/
-theorem isEmpty_mulEquiv_pi {ι κ : Type*} [Infinite ι] [Finite κ] :
-    IsEmpty ((ι → Circle) ≃* (κ → Circle)) := by
-  refine ⟨fun e ↦ infinite_setOf_pow_eq_one_pi (ι := ι) le_rfl ?_⟩
-  have h : {f : ι → Circle | f ^ 2 = 1} = e ⁻¹' {g : κ → Circle | g ^ 2 = 1} := by
-    ext f
-    simp [← map_pow, map_eq_one_iff e e.injective]
-  rw [h]
-  exact (finite_setOf_pow_eq_one_pi two_ne_zero).preimage e.injective.injOn
-
 /-- **An infinite product of circles is not a torus.** For an infinite index type `ι`, for instance
 `ℕ`, the product `ι → S¹` is not isomorphic as a topological group to any torus `(S¹)ʳ`. -/
 theorem not_exists_continuousMulEquiv_pi_fin {ι : Type*} [Infinite ι] :
     ¬∃ r : ℕ, Nonempty ((ι → Circle) ≃ₜ* (Fin r → Circle)) :=
-  fun ⟨_, ⟨e⟩⟩ ↦ isEmpty_mulEquiv_pi.false e.toMulEquiv
+  fun ⟨_, ⟨e⟩⟩ ↦ isEmpty_pi_mulEquiv_pi.false e.toMulEquiv
 
 /-! ### Rational rotations and the subgroups they generate -/
 

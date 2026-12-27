@@ -16,7 +16,7 @@ public import TauCeti.CategoryTheory.Abelian.CommSq.Basic
 The short complex of a bicartesian square in an abelian category is short exact. Its first map
 is the difference of the two maps out of the initial corner and its second map is the sum of
 the two maps into the final corner. The same holds for a pushout square whose top map is a
-monomorphism.
+monomorphism. Conversely, a commutative square whose short complex is short exact is bicartesian.
 -/
 
 public section
@@ -25,10 +25,12 @@ namespace CategoryTheory
 
 open Limits
 
+variable {C : Type*} [Category* C] [Abelian C] {P B T Z : C} {a : P ⟶ B} {b : P ⟶ T} {c : B ⟶ Z}
+  {d : T ⟶ Z}
+
 /-- The short complex of a bicartesian square in an abelian category is short exact. -/
-theorem BicartesianSq.shortExact_shortComplex {C : Type*} [Category* C] [Abelian C]
-    {P B T Z : C} {a : P ⟶ B} {b : P ⟶ T} {c : B ⟶ Z} {d : T ⟶ Z}
-    (sq : BicartesianSq a b c d) : sq.toIsPushout.shortComplex.ShortExact where
+theorem BicartesianSq.shortExact_shortComplex (sq : BicartesianSq a b c d) :
+    sq.toIsPushout.shortComplex.ShortExact where
   exact := sq.toIsPushout.exact_shortComplex
   mono_f :=
     ((ShortComplex.exact_and_mono_f_iff_of_iso
@@ -38,11 +40,18 @@ theorem BicartesianSq.shortExact_shortComplex {C : Type*} [Category* C] [Abelian
 
 /-- The short complex of a pushout square in an abelian category is short exact if the top map of
 the square is a monomorphism. -/
-theorem IsPushout.shortExact_shortComplex {C : Type*} [Category* C] [Abelian C]
-    {X₁ X₂ X₃ X₄ : C} {t : X₁ ⟶ X₂} {l : X₁ ⟶ X₃} {r : X₂ ⟶ X₄} {b : X₃ ⟶ X₄}
-    (sq : IsPushout t l r b) [Mono t] : sq.shortComplex.ShortExact where
+theorem IsPushout.shortExact_shortComplex (sq : IsPushout a b c d) [Mono a] :
+    sq.shortComplex.ShortExact where
   exact := sq.exact_shortComplex
-  mono_f := mono_of_mono_fac (biprod.lift_fst t (-l))
+  mono_f := mono_of_mono_fac (biprod.lift_fst a (-b))
   epi_g := sq.epi_shortComplex_g
+
+/-- A commutative square in an abelian category is bicartesian if its short complex is short
+exact. -/
+theorem BicartesianSq.of_shortExact_shortComplex (sq : CommSq a b c d)
+    (h : sq.shortComplex.ShortExact) : BicartesianSq a b c d :=
+  have := h.epi_g
+  .of_isPullback_isPushout (.of_exact_shortComplex sq h.exact h.mono_f)
+    (.of_exact_shortComplex sq h.exact)
 
 end CategoryTheory
