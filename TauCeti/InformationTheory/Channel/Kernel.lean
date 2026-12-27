@@ -16,7 +16,8 @@ A channel from `A` to a finite alphabet `B` is the matrix of a Markov kernel, re
 
 ## Main statements
 
-* `TauCeti.isChannel_toMatrix`: the real singleton masses of a Markov kernel form a channel.
+* `ProbabilityTheory.Kernel.isChannel_toMatrix`: the real singleton masses of a Markov kernel form
+  a channel.
 * `TauCeti.isChannel_iff_exists_toMatrix`: on a discrete input space, a matrix is a channel
   exactly when it is the matrix of a Markov kernel.
 
@@ -28,12 +29,12 @@ A channel from `A` to a finite alphabet `B` is the matrix of a Markov kernel, re
 
 public section
 
-open MeasureTheory ProbabilityTheory
-
-namespace TauCeti
+open MeasureTheory ProbabilityTheory TauCeti
 
 variable {A B : Type*} [MeasurableSpace A] [MeasurableSpace B] [Fintype B]
   [MeasurableSingletonClass B]
+
+namespace ProbabilityTheory.Kernel
 
 /-- The real singleton masses `κ a {b}` of a Markov kernel `κ` form a channel. -/
 theorem isChannel_toMatrix (κ : Kernel A B) [IsMarkovKernel κ] :
@@ -42,6 +43,10 @@ theorem isChannel_toMatrix (κ : Kernel A B) [IsMarkovKernel κ] :
   sum_eq_one a := by
     simp only [Kernel.toMatrix_apply, ENNReal.coe_toNNReal_eq_toReal, ← measureReal_def,
       sum_measureReal_singleton, Finset.coe_univ, probReal_univ]
+
+end ProbabilityTheory.Kernel
+
+namespace TauCeti
 
 /-- On a discrete input space, a matrix is a channel exactly when it is the matrix of a Markov
 kernel. -/
@@ -55,6 +60,6 @@ theorem isChannel_iff_exists_toMatrix [DiscreteMeasurableSpace A] {W : A → B �
     rw [Kernel.toMatrix_apply, Kernel.ofPMF_apply_singleton, PMF.ofFintype_apply,
       ENNReal.coe_toNNReal_eq_toReal, ENNReal.toReal_ofReal (hW.nonneg a b)]
   · obtain rfl : W = fun a b => (κ.toMatrix a b : ℝ) := funext₂ fun a b => (hκ a b).symm
-    exact isChannel_toMatrix κ
+    exact κ.isChannel_toMatrix
 
 end TauCeti
