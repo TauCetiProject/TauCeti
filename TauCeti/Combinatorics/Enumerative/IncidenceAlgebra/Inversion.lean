@@ -22,6 +22,8 @@ implication for orders with a bottom element.
 * `IncidenceAlgebra.sum_Iic_eq_iff`: `g x = ∑_{y ≤ x} f y` for all `x` if and only if
   `f x = ∑_{y ≤ x} μ(y, x) g y` for all `x`.
 * `IncidenceAlgebra.sum_Ici_eq_iff`: the dual form, for finite principal order filters `Ici x`.
+* `IncidenceAlgebra.eq_of_sum_Ici_eq`: a function with values in a cancellative commutative monoid
+  is determined by its sums over the finite principal order filters `Ici x`.
 * `IncidenceAlgebra.sum_Ico_mu_smul_sum_Icc`: Möbius inversion on an interval `[a, b]` with the term
   of the greatest element `b` removed:
   `∑_{a ≤ t < b} μ(t, b) • ∑_{a ≤ s ≤ t} f s = -∑_{a ≤ s < b} f s`.
@@ -63,6 +65,20 @@ theorem sum_Ici_eq_iff [LocallyFiniteOrderTop α] (f g : α → 𝕜) :
     (∀ x, g x = ∑ y ∈ Ici x, f y) ↔ ∀ x, f x = ∑ y ∈ Ici x, mu 𝕜 x y * g y := by
   simpa [OrderDual.forall, Iic_toDual] using
     sum_Iic_eq_iff (f ∘ OrderDual.ofDual) (g ∘ OrderDual.ofDual)
+
+/-- **Uniqueness in Möbius inversion**: two functions on a partial order with finite principal order
+filters `Ici x`, with values in a cancellative commutative monoid, agree if their sums over all
+`Ici x` agree. -/
+theorem eq_of_sum_Ici_eq {ι M : Type*} [PartialOrder ι] [LocallyFiniteOrderTop ι]
+    [AddCancelCommMonoid M] {f g : ι → M} (h : ∀ x, ∑ y ∈ Ici x, f y = ∑ y ∈ Ici x, g y) :
+    f = g := by
+  funext x
+  induction x using WellFoundedGT.induction with
+  | _ x ih =>
+    have hx := h x
+    rw [← add_sum_Ioi_eq_sum_Ici, ← add_sum_Ioi_eq_sum_Ici,
+      sum_congr rfl fun y hy ↦ ih y (mem_Ioi.mp hy)] at hx
+    exact add_right_cancel hx
 
 /-- **Möbius inversion** on an interval of a locally finite partial order, with the term of the
 greatest element `b` removed: the sums `∑_{a ≤ s ≤ t} f s` for `t ∈ [a, b)`, weighted by `μ(t, b)`,

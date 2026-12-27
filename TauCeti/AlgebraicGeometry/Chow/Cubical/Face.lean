@@ -163,14 +163,8 @@ private lemma height_add_one_ne_of_mem_support {α : cubicalCycles X j (n + 2)} 
   have hadm' := (isAdmissibleCubeSupport_succ_iff.mp hadm).2 i ε
   obtain ⟨b, hb, hbj⟩ := ((isAdmissibleCubeSupport_succ_iff.mp hadm').2 l δ).exists_height_le
     (y := z) (specializes_iff_mem_closure.mp hvx)
-  obtain ⟨m, hm, hmj⟩ := mem_pointsOfDimension.mp hdim
-  rw [Scheme.Hom.height_apply_eq_height, Scheme.Hom.height_apply_eq_height, hm]
-  intro h
-  have hbm : m ≤ b + 1 := by
-    have : (m : ℕ∞) ≤ b + 1 := h.symm.le.trans (by gcongr)
-    exact_mod_cast this
-  push_cast at hmj
-  omega
+  rw [Scheme.Hom.height_apply_eq_height, Scheme.Hom.height_apply_eq_height]
+  exact (height_add_one_lt_height_of_mem_pointsOfDimension hdim hb (by push_cast; omega)).ne
 
 /-- **The cubical identity for face maps on cycles**, with the indexing of
 `TauCeti.CubicalModule`. -/

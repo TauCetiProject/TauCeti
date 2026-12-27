@@ -412,7 +412,7 @@ lemma isPullback_cubeFace_of_appTop_cubeFaceEquation {m : ℕ} {i : Fin (m + 1)}
 /-- The ideal sheaf of a section `s` of the projection forgetting the coordinate `x_i` is generated
 by its equation, the difference of `x_i` and the function on the smaller cube to which `x_i`
 restricts. -/
-lemma ker_of_comp_cubeForget {i : Fin (n + 1)}
+lemma ker_of_comp_cubeForget_eq_id {i : Fin (n + 1)}
     {s : 𝔸(ULift.{u} (Fin n); S) ⟶ 𝔸(ULift.{u} (Fin (n + 1)); S)}
     (hs : s ≫ cubeForget S i = 𝟙 _) :
     s.ker = Scheme.IdealSheafData.ofIdealTop (Ideal.span {(coord S (ULift.up i) -
@@ -437,7 +437,7 @@ lemma ker_of_comp_cubeForget {i : Fin (n + 1)}
 lemma ker_cubeFace (i : Fin (n + 1)) (a : Γ(S, ⊤)) :
     (cubeFace S i a).ker =
       Scheme.IdealSheafData.ofIdealTop (Ideal.span {cubeFaceEquation S i a}) := by
-  rw [ker_of_comp_cubeForget (cubeFace_cubeForget i a), ← cubeFaceEquation_eq_sub]
+  rw [ker_of_comp_cubeForget_eq_id (cubeFace_cubeForget i a), ← cubeFaceEquation_eq_sub]
 
 /-- The points of a face are the zeros of its equation. -/
 lemma mem_range_cubeFace_iff {i : Fin (n + 1)} {a : Γ(S, ⊤)}
@@ -448,7 +448,7 @@ lemma mem_range_cubeFace_iff {i : Fin (n + 1)} {a : Γ(S, ⊤)}
 
 /-- The points of a section of a coordinate projection are not generic in their fibre: the fibre is
 an affine line, which contains other points. -/
-lemma not_isFiberGenericPoint_of_comp_cubeForget {i : Fin (n + 1)}
+lemma not_isFiberGenericPoint_of_comp_cubeForget_eq_id {i : Fin (n + 1)}
     {s : 𝔸(ULift.{u} (Fin n); S) ⟶ 𝔸(ULift.{u} (Fin (n + 1)); S)}
     (hs : s ≫ cubeForget S i = 𝟙 _) (x : 𝔸(ULift.{u} (Fin n); S)) :
     ¬ (cubeForget S i).IsFiberGenericPoint (s x) := fun hx ↦ by
@@ -468,7 +468,7 @@ coordinate. -/
 lemma not_isFiberGenericPoint_cubeFace (i : Fin (n + 1)) (a : Γ(S, ⊤))
     (x : 𝔸(ULift.{u} (Fin n); S)) :
     ¬ (cubeForget S i).IsFiberGenericPoint (cubeFace S i a x) :=
-  not_isFiberGenericPoint_of_comp_cubeForget (cubeFace_cubeForget i a) x
+  not_isFiberGenericPoint_of_comp_cubeForget_eq_id (cubeFace_cubeForget i a) x
 
 /-- **Dimension of a degenerate point.** Over a locally Noetherian base, the generic point `y` of a
 fibre of a cubical coordinate projection satisfies `dim {y}⁻ = dim {π y}⁻ + 1`, for `π` the

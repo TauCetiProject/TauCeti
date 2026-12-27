@@ -181,14 +181,8 @@ private lemma height_add_one_ne_of_mem_support_simplicialCycles
     have hc := simplexMap_comp (S := X) l.succAbove i.succAbove
     rw [← Scheme.Hom.comp_apply, hc] at hvx
     exact specializes_iff_mem_closure.mp hvx)
-  obtain ⟨m, hm, hmj⟩ := mem_pointsOfDimension.mp hdim
-  rw [Scheme.Hom.height_apply_eq_height, Scheme.Hom.height_apply_eq_height, hm]
-  intro h
-  have hbm : m ≤ b + 1 := by
-    have : (m : ℕ∞) ≤ b + 1 := h.symm.le.trans (by gcongr)
-    exact_mod_cast this
-  push_cast at hmj
-  omega
+  rw [Scheme.Hom.height_apply_eq_height, Scheme.Hom.height_apply_eq_height]
+  exact (height_add_one_lt_height_of_mem_pointsOfDimension hdim hb (by push_cast; omega)).ne
 
 /-- The simplicial identity `∂_i ∂_{l+1} = ∂_l ∂_i` for `i ≤ l`. -/
 theorem simplicialFace_simplicialFace {i l : Fin (n + 2)} (h : i ≤ l)
@@ -223,7 +217,7 @@ private lemma simplicialFace_simplicialDegen_of_section {i : Fin (n + 1)} {l : F
   -- The generic points of the fibres do not lie on the face.
   by_contra h
   obtain ⟨z, rfl⟩ := mem_range_simplexMap_succAbove_iff.mpr h
-  exact not_isFiberGenericPoint_of_comp_cubeForget hl z hx
+  exact not_isFiberGenericPoint_of_comp_cubeForget_eq_id hl z hx
 
 /-- The simplicial identity `∂_i σ_i = id`. -/
 @[simp]
@@ -359,6 +353,7 @@ def simplicialCycleComplexXZeroEquiv (X : Scheme.{u}) [X.Over (Spec (.of k))]
   simplicialCyclesZeroEquiv X j
 
 /-- The identification in degree zero is that of `simplicialCyclesZeroEquiv`. -/
+@[simp]
 lemma simplicialCycleComplexXZeroEquiv_apply (α : simplicialCycles X j 0) :
     simplicialCycleComplexXZeroEquiv k X j α = simplicialCyclesZeroEquiv X j α :=
   (rfl)

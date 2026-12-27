@@ -7,9 +7,9 @@ module
 
 public import Mathlib.AlgebraicTopology.SimplicialObject.Basic
 public import TauCeti.AlgebraicGeometry.AffineSpace.Cubical
-import Mathlib.Combinatorics.Enumerative.IncidenceAlgebra
 import TauCeti.AlgebraicGeometry.IdealSheaf.OfIdealTop
 import TauCeti.AlgebraicGeometry.Morphisms.Separated
+import TauCeti.Combinatorics.Enumerative.IncidenceAlgebra.Inversion
 import TauCeti.Data.Fin.SuccAbove
 
 /-!
@@ -62,14 +62,6 @@ universe u
 
 variable {S T X : Scheme.{u}} {l m n : ℕ}
 
-/-- Two tuples in a ring agree if their sums over all final segments agree, by Möbius inversion. -/
-private lemma apply_eq_of_sum_Ici_eq {A : Type*} [Ring A] {a b : Fin (n + 1) → A}
-    (h : ∀ j, ∑ i ∈ Finset.Ici j, a i = ∑ i ∈ Finset.Ici j, b i) (i : Fin (n + 1)) :
-    a i = b i := by
-  rw [IncidenceAlgebra.moebius_inversion_top a _ (fun _ ↦ rfl) i,
-    IncidenceAlgebra.moebius_inversion_top b _ (fun _ ↦ rfl) i]
-  simp only [h]
-
 /-- The barycentric coordinates `t_0, …, t_n` on the algebraic `n`-simplex over `S`, whose
 underlying scheme is the affine `n`-space over `S` with coordinates `x_i = t_i + ⋯ + t_n` for
 `1 ≤ i ≤ n`. The coordinate `x_i` is `coord S (ULift.up k)` for the index `k = i - 1`. -/
@@ -115,8 +107,8 @@ lemma simplex_hom_ext {f g : X ⟶ 𝔸(ULift.{u} (Fin n); S)}
 @[simp]
 lemma map_appTop_simplexCoord (f : S ⟶ T) (i : Fin (n + 1)) :
     (map (ULift.{u} (Fin n)) f).appTop (simplexCoord T n i) = simplexCoord S n i := by
-  refine apply_eq_of_sum_Ici_eq (a := fun i ↦ (map _ f).appTop (simplexCoord T n i))
-    (fun j ↦ ?_) i
+  refine congrFun (IncidenceAlgebra.eq_of_sum_Ici_eq
+    (f := fun i ↦ (map _ f).appTop (simplexCoord T n i)) fun j ↦ ?_) i
   rw [← map_sum, sum_Ici_simplexCoord, sum_Ici_simplexCoord]
   cases j using Fin.cases <;> simp
 
@@ -144,8 +136,9 @@ coordinates of the vertices over `i`. -/
 @[simp]
 lemma simplexMap_appTop_simplexCoord (φ : Fin (m + 1) → Fin (n + 1)) (i : Fin (n + 1)) :
     (simplexMap S φ).appTop (simplexCoord S n i) = ∑ l with φ l = i, simplexCoord S m l := by
-  refine apply_eq_of_sum_Ici_eq (a := fun i ↦ (simplexMap S φ).appTop (simplexCoord S n i))
-    (b := fun i ↦ ∑ l with φ l = i, simplexCoord S m l) (fun j ↦ ?_) i
+  refine congrFun (IncidenceAlgebra.eq_of_sum_Ici_eq
+    (f := fun i ↦ (simplexMap S φ).appTop (simplexCoord S n i))
+    (g := fun i ↦ ∑ l with φ l = i, simplexCoord S m l) fun j ↦ ?_) i
   have h : ∑ i ∈ Finset.Ici j, ∑ l with φ l = i, simplexCoord S m l =
       ∑ l with j ≤ φ l, simplexCoord S m l := by
     simp only [Finset.sum_filter]
@@ -217,6 +210,25 @@ instance (i : Fin (n + 2)) : IsClosedImmersion (simplexMap S i.succAbove) :=
     ext1
     exact (simplexMap_comp φ.toOrderHom ψ.toOrderHom).symm
 
+/-- The underlying scheme of the algebraic `n`-simplex is the affine `n`-space over `S`. -/
+@[simp]
+lemma algebraicSimplex_obj_left (n : SimplexCategory) :
+    ((algebraicSimplex S).obj n).left = 𝔸(ULift.{u} (Fin n.len); S) :=
+  (rfl)
+
+/-- The structure morphism of the algebraic `n`-simplex is that of the affine `n`-space. -/
+@[simp]
+lemma algebraicSimplex_obj_hom (n : SimplexCategory) :
+    ((algebraicSimplex S).obj n).hom = 𝔸(ULift.{u} (Fin n.len); S) ↘ S :=
+  (rfl)
+
+/-- The structure maps of the cosimplicial scheme are the morphisms induced by the maps of
+vertices. -/
+@[simp]
+lemma algebraicSimplex_map_left {a b : SimplexCategory} (φ : a ⟶ b) :
+    ((algebraicSimplex S).map φ).left = simplexMap S φ.toOrderHom :=
+  (rfl)
+
 /-- The cofaces of the cosimplicial scheme are the inclusions of the faces. -/
 @[simp]
 lemma algebraicSimplex_δ_left (i : Fin (n + 2)) :
@@ -256,7 +268,7 @@ lemma simplexMap_succAbove_zero :
     rw [this, coord_eq_sum_simplexCoord]
     exact Finset.sum_congr (by ext; simp) fun _ _ ↦ rfl
 
-/-- The face opposite to the last vertex is the face `x_n = 0` of the cube. -/
+/-- The face opposite to the last vertex is the face `x_{n+1} = 0` of the cube. -/
 lemma simplexMap_succAbove_last :
     simplexMap S (Fin.last (n + 1)).succAbove = cubeFace S (Fin.last n) 0 := by
   refine hom_ext (by simp) fun ⟨k⟩ ↦ ?_
@@ -303,7 +315,8 @@ lemma ker_simplexMap_succAbove (i : Fin (n + 2)) :
       Scheme.IdealSheafData.ofIdealTop (Ideal.span {simplexCoord S (n + 1) i}) := by
   cases i using Fin.lastCases with
   | last =>
-    rw [← Fin.succ_last, ker_of_comp_cubeForget (simplexMap_succAbove_succ_cubeForget (Fin.last n)),
+    rw [← Fin.succ_last,
+      ker_of_comp_cubeForget_eq_id (simplexMap_succAbove_succ_cubeForget (Fin.last n)),
       cubeForget_appTop_simplexMap_appTop_coord, coord_eq_sum_simplexCoord]
     have : ({l | (Fin.last n).succ ≤ (Fin.last n).succ.succAbove ((Fin.last n).predAbove l)} :
         Finset (Fin (n + 2))) = ∅ := by
@@ -312,7 +325,7 @@ lemma ker_simplexMap_succAbove (i : Fin (n + 2)) :
     rw [this, Fin.succ_last, ← Fin.top_eq_last, Finset.Ici_top, Finset.sum_empty,
       Finset.sum_singleton, sub_zero]
   | cast j =>
-    rw [ker_of_comp_cubeForget (simplexMap_succAbove_castSucc_cubeForget j),
+    rw [ker_of_comp_cubeForget_eq_id (simplexMap_succAbove_castSucc_cubeForget j),
       cubeForget_appTop_simplexMap_appTop_coord, coord_eq_sum_simplexCoord]
     have : ({l | j.succ ≤ j.castSucc.succAbove (j.predAbove l)} : Finset (Fin (n + 2))) =
         insert j.castSucc (Finset.Ici j.succ) := by
