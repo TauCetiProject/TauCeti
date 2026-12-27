@@ -13,9 +13,8 @@ public import TauCeti.Topology.LocallyFinsupp.Indicator
 import TauCeti.Algebra.BigOperators.Finprod
 import TauCeti.AlgebraicGeometry.AlgebraicCycle.Basic
 import TauCeti.AlgebraicGeometry.IdealSheaf.BaseChange
+import TauCeti.AlgebraicGeometry.IdealSheaf.GenericPoint
 import TauCeti.AlgebraicGeometry.IdealSheaf.Over
-import TauCeti.AlgebraicGeometry.IdealSheaf.Stalk
-import TauCeti.AlgebraicGeometry.IdealSheaf.VanishingIdeal
 import TauCeti.AlgebraicGeometry.RationalPoint.Basic
 import TauCeti.AlgebraicGeometry.Scheme.LocalDimension
 import TauCeti.AlgebraicGeometry.Scheme.LocalSpectrum
@@ -157,16 +156,7 @@ theorem principalIntersection_single_apply [DecidableEq X] (f : Γ(X, ⊤)) {W :
     [IsIntegral W] [IsLocallyNoetherian W] (j : W ⟶ X) [IsClosedImmersion j] (w : W) :
     principalIntersection f (Function.locallyFinsuppWithin.single (j (genericPoint W)) 1) (j w) =
       W.ord (W.germToFunctionField ⊤ (j.appTop f)) w := by
-  have hr : Set.range j = (⟨closure {j (genericPoint W)}, isClosed_closure⟩ : Closeds X) := by
-    have h := (genericPoint_spec W).image j.continuous
-    rw [Set.image_univ, j.isClosedEmbedding.isClosed_range.closure_eq] at h
-    exact h.symm
-  let e := IsClosedImmersion.lift (vanishingIdeal
-      ⟨closure {j (genericPoint W)}, isClosed_closure⟩).subschemeι j
-    (by simpa using vanishingIdeal_le_ker_of_range_subset j hr.le)
-  have he : e ≫ (vanishingIdeal ⟨closure {j (genericPoint W)}, isClosed_closure⟩).subschemeι = j :=
-    IsClosedImmersion.lift_fac _ _ _
-  have : IsIso e := j.isIso_lift_subschemeι_vanishingIdeal hr
+  obtain ⟨e, _, he⟩ := j.exists_isIso_subschemeι_closure_genericPoint
   have hw : j w = (vanishingIdeal ⟨closure {j (genericPoint W)}, isClosed_closure⟩).subschemeι
       (e w) := by rw [← Scheme.Hom.comp_apply, he]
   rw [principalIntersection, cartierIntersection_single, one_smul, hw,
