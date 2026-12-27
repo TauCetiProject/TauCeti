@@ -11,9 +11,9 @@ public import Mathlib.CategoryTheory.ObjectProperty.FunctorCategory.PreservesLim
 /-!
 # Colimits of accessible functors
 
-For a regular cardinal `κ`, a pointwise colimit of `κ`-accessible functors is `κ`-accessible
-when the colimit over the indexing category exists. The same conclusion holds for the point of
-any colimit cocone of such functors.
+Let `κ` be a regular cardinal and let `E` be a category with colimits of shape `K`. Then the colimit
+of a `K`-indexed diagram of `κ`-accessible functors `D ⥤ E`, and more generally the point of any
+colimit cocone of such a diagram, is `κ`-accessible.
 -/
 
 public section
@@ -31,14 +31,16 @@ universe v₁ v₂ v₃ u₁ u₂ u₃
 variable {D : Type u₁} [Category.{v₁} D] {E : Type u₂} [Category.{v₂} E]
   {K : Type u₃} [Category.{v₃} K] (F : K ⥤ D ⥤ E)
 
-/-- Any colimit cocone of `κ`-accessible functors has a `κ`-accessible point. -/
+/-- If `E` has colimits of shape `K`, the point of any colimit cocone of a `K`-indexed diagram of
+`κ`-accessible functors `D ⥤ E` is `κ`-accessible. -/
 lemma Functor.isCardinalAccessible_of_isColimit {c : Cocone F} (hc : IsColimit c)
     (κ : Cardinal.{w}) [Fact κ.IsRegular] [HasColimitsOfShape K E]
     [∀ k, (F.obj k).IsCardinalAccessible κ] : c.pt.IsCardinalAccessible κ :=
   ⟨fun J _ _ ↦ (ObjectProperty.preservesColimitsOfShape J).prop_of_isColimit hc
     fun k ↦ (F.obj k).preservesColimitsOfShape_of_isCardinalAccessible κ J⟩
 
-/-- A pointwise colimit of `κ`-accessible functors is `κ`-accessible. -/
+/-- If `E` has colimits of shape `K`, the colimit of a `K`-indexed diagram of `κ`-accessible
+functors `D ⥤ E` is `κ`-accessible. -/
 lemma Functor.isCardinalAccessible_colimit (κ : Cardinal.{w}) [Fact κ.IsRegular]
     [HasColimitsOfShape K E] [∀ k, (F.obj k).IsCardinalAccessible κ] :
     (colimit F).IsCardinalAccessible κ :=

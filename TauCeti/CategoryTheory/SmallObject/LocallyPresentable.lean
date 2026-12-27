@@ -103,14 +103,14 @@ instance hasSmallObjectArgument_of_isLocallyPresentable [IsLocallyPresentable.{w
 
 section LlpRlpFactorizationData
 
-variable [IsLocallyPresentable.{w} C] [I.IsSmall.{w}]
+variable [HasSmallObjectArgument.{w} I]
 
-local instance llpRlpFactorizationData_smallObjectκ_isRegular : Fact I.smallObjectκ.IsRegular :=
-  HasSmallObjectArgument.exists_cardinal.choose_spec.choose
+attribute [local instance] smallObjectκ_isRegular
 
-/-- The small-object functorial factorization of a small family `I` of morphisms in a locally
-presentable category, using the regular cardinal chosen by Mathlib's `HasSmallObjectArgument`.
-The prefix `llpRlp` denotes the left lifting class `I.rlp.llp`. -/
+/-- The functorial factorization given by the small object argument for a class `I` of morphisms
+that permits it, using the regular cardinal chosen by Mathlib's `HasSmallObjectArgument`. In a
+locally presentable category every small class permits the small object argument. The prefix
+`llpRlp` denotes the left lifting class `I.rlp.llp`. -/
 @[expose]
 noncomputable def llpRlpFactorizationData : FunctorialFactorizationData I.rlp.llp I.rlp :=
   SmallObject.functorialFactorizationData I I.smallObjectκ
