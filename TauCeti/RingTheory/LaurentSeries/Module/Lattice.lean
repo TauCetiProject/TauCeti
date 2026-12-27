@@ -23,9 +23,10 @@ inherit the power-series action. No freeness or finite-dimensionality of `V` is 
 
 The map `LinearMap.powerSeriesLatticeMap` makes each lattice functorial in the coefficient module.
 
-For the topology in which the lattices form a basis of neighbourhoods of zero, multiplication by a
-fixed Laurent series is continuous on `HahnModule ℤ R V`, and `R⟦X⟧` with the `X`-adic topology is a
-topological subspace of `HahnModule ℤ R R` (`HahnModule.isEmbedding_of_coe_powerSeries`).
+For the topology in which the lattices form a basis of neighbourhoods of zero, `R⟦X⟧` with the
+`X`-adic topology is a topological subspace of `HahnModule ℤ R R`
+(`HahnModule.isEmbedding_of_coe_powerSeries`). So every continuous action of `R⸨X⸩` restricts to a
+continuous action of `R⟦X⟧` (`Continuous.continuousSMul_compHom_ofPowerSeries`).
 -/
 
 public section
@@ -94,12 +95,6 @@ open _root_.HahnModule HahnSeries
 section Semiring
 
 variable (R V : Type*) [Semiring R] [AddCommMonoid V] [Module R V]
-
-/-- The comparison from Hahn modules to Hahn series preserves lattice membership. -/
-@[simp]
-theorem of_symm_mem_lattice_iff {a : ℤ} {f : HahnModule ℤ R V} :
-    (of R).symm f ∈ LaurentSeries.lattice R V a ↔ f ∈ lattice R V a := by
-  rw [← of_mem_lattice_iff, Equiv.apply_symm_apply]
 
 /-- The power-series submodule `U_a(V)` of module-valued Laurent series vanishing below `a`. -/
 noncomputable def powerSeriesLattice (a : ℤ) : Submodule R⟦X⟧ (HahnModule ℤ R V) where
@@ -387,56 +382,24 @@ section Topology
 open Filter Topology TauCeti.HahnModule
 open scoped PowerSeries.WithPiTopology
 
-variable {R V : Type*} [Ring R] [AddCommGroup V] [Module R V]
-
-/-- Multiplication by a Laurent series is continuous on module-valued Laurent series. -/
-instance : ContinuousConstSMul R⸨X⸩ (HahnModule ℤ R V) where
-  continuous_const_smul f := by
-    refine continuous_of_continuousAt_zero (DistribSMul.toAddMonoidHom (HahnModule ℤ R V) f) ?_
-    have hb := hasBasis_nhds_zero_lattice R V
-    rw [ContinuousAt, map_zero]
-    exact (hb.tendsto_iff hb).mpr fun a _ ↦ ⟨a - f.order, trivial, fun g hg ↦ by
-      simpa using smul_mem_lattice (f := f) (TauCeti.LaurentSeries.mem_lattice_iff.mpr fun _ ↦
-        HahnSeries.coeff_eq_zero_of_lt_order) hg⟩
-
-/-- The product `f • g` of a Laurent series `f` and a module-valued Laurent series `g` is jointly
-continuous. The topology on `R⸨X⸩` is that of `HahnModule ℤ R R`. -/
-theorem continuous_of_symm_smul :
-    Continuous fun p : HahnModule ℤ R R × HahnModule ℤ R V ↦ (of R).symm p.1 • p.2 := by
-  have hb := hasBasis_nhds_zero_lattice R V
-  refine continuous_of_continuousAt_zero₂ (G := HahnModule ℤ R R) (H := HahnModule ℤ R V)
-    { toFun f := DistribSMul.toAddMonoidHom (HahnModule ℤ R V) ((of R).symm f)
-      map_zero' := by ext1 g; simp
-      map_add' f g := by ext1 h; simp [_root_.add_smul] } ?_
-    (fun f ↦ (continuous_const_smul ((of R).symm f)).continuousAt) fun g ↦ ?_
-  · have h : Tendsto (fun p : HahnModule ℤ R R × HahnModule ℤ R V ↦ (of R).symm p.1 • p.2)
-        (𝓝 0 ×ˢ 𝓝 0) (𝓝 0) := ?_
-    · simpa [ContinuousAt, nhds_prod_eq] using h
-    refine hb.tendsto_right_iff.mpr fun a _ ↦ ?_
-    filter_upwards [prod_mem_prod (lattice_mem_nhds_zero R R 0) (lattice_mem_nhds_zero R V a)]
-      with p hp
-    simpa using smul_mem_lattice ((of_symm_mem_lattice_iff R R).mpr hp.1) hp.2
-  · have h : Tendsto (fun f : HahnModule ℤ R R ↦ (of R).symm f • g) (𝓝 0) (𝓝 0) := ?_
-    · simpa [ContinuousAt] using h
-    refine hb.tendsto_right_iff.mpr fun a _ ↦ ?_
-    filter_upwards [lattice_mem_nhds_zero R R (a - ((of R).symm g).order)] with f hf
-    simpa using smul_mem_lattice ((of_symm_mem_lattice_iff R R).mpr hf) (mem_lattice_order R V g)
+variable {R : Type*} [Ring R]
 
 /-- Over a discrete ring, `R⟦X⟧` with its `X`-adic topology is a topological subspace of the Laurent
 series. -/
 theorem isEmbedding_of_coe_powerSeries [TopologicalSpace R] [DiscreteTopology R] :
     IsEmbedding fun p : R⟦X⟧ ↦ of R (p : R⸨X⸩) := by
   let F : R⟦X⟧ →+ HahnModule ℤ R R :=
-    { toFun p := of R (p : R⸨X⸩), map_zero' := by simp, map_add' p q := by simp }
+    (ofLinearEquiv R).toLinearMap.toAddMonoidHom.comp (HahnSeries.ofPowerSeries ℤ R).toAddMonoidHom
+  have hcoe : ⇑F = fun p : R⟦X⟧ ↦ of R (p : R⸨X⸩) := funext fun p ↦ by simp [F]
   have hF (p : R⟦X⟧) (n : ℕ) : F p ∈ lattice R R n ↔ ∀ i < n, PowerSeries.coeff i p = 0 := by
-    refine (mem_lattice_iff R R).trans ⟨fun h i hi ↦ ?_, fun h i hi ↦ ?_⟩
-    · simpa [F] using h i (by omega)
-    · obtain hi₀ | hi₀ := lt_or_ge i 0
-      · simp [F, PowerSeries.coeff_coe, hi₀]
-      · lift i to ℕ using hi₀
-        simpa [F] using h i (by omega)
-  refine ⟨(IsTopologicalAddGroup.isInducing_iff_nhds_zero (f := F)).mpr (le_antisymm ?_ ?_),
-    (of R).injective.comp HahnSeries.ofPowerSeries_injective⟩
+    rw [hcoe, of_mem_lattice_iff, TauCeti.LaurentSeries.mem_lattice_iff_exists,
+      ← PowerSeries.X_pow_dvd_iff]
+    simp only [← HahnSeries.ofPowerSeries_X_pow, ← map_mul,
+      HahnSeries.ofPowerSeries_injective.eq_iff, dvd_def, eq_comm]
+  have hinj : Function.Injective F :=
+    hcoe ▸ (of R).injective.comp HahnSeries.ofPowerSeries_injective
+  rw [← hcoe]
+  refine ⟨IsTopologicalAddGroup.isInducing_iff_nhds_zero.mpr (le_antisymm ?_ ?_), hinj⟩
   · refine ((hasBasis_nhds_zero_lattice R R).comap F).ge_iff.mpr fun a _ ↦ ?_
     have h : ∀ᶠ p in 𝓝 (0 : R⟦X⟧), ∀ i < a.toNat, PowerSeries.coeff i p = 0 :=
       (Set.finite_Iio a.toNat).eventually_all.mpr fun i _ ↦
@@ -449,6 +412,16 @@ theorem isEmbedding_of_coe_powerSeries [TopologicalSpace R] [DiscreteTopology R]
     refine tendsto_nhds_of_eventually_eq ?_
     filter_upwards [preimage_mem_comap (lattice_mem_nhds_zero R R (n + 1 : ℕ))] with p hp
     simpa using (hF p _).mp hp n n.lt_succ_self
+
+/-- Over a discrete ring, the restriction of a continuous action of `R⸨X⸩` to `R⟦X⟧` is
+continuous. The topology on `R⸨X⸩` is that of `HahnModule ℤ R R`. -/
+theorem _root_.Continuous.continuousSMul_compHom_ofPowerSeries {M : Type*} [AddCommMonoid M]
+    [TopologicalSpace M] [Module R⸨X⸩ M] [TopologicalSpace R] [DiscreteTopology R]
+    (hc : Continuous fun p : HahnModule ℤ R R × M ↦ (of R).symm p.1 • p.2) :
+    letI := Module.compHom M (HahnSeries.ofPowerSeries ℤ R)
+    ContinuousSMul R⟦X⟧ M :=
+  letI := Module.compHom M (HahnSeries.ofPowerSeries ℤ R)
+  ⟨hc.comp (isEmbedding_of_coe_powerSeries.continuous.prodMap continuous_id)⟩
 
 end Topology
 

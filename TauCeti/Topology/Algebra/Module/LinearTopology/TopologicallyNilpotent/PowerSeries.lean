@@ -15,9 +15,11 @@ import TauCeti.Topology.Algebra.Nonarchimedean.LinearTopology
 /-!
 # The power series action of a topologically nilpotent endomorphism
 
-Let `R` be a commutative ring with the discrete topology, so that `R⟦X⟧` carries the `X`-adic
-topology, and let `M` be a complete Hausdorff linearly topologized `R`-module. A continuous
-endomorphism `T` of `M` is topologically nilpotent exactly when `M` has a continuous
+Let `R` be a commutative ring with a topology, let `R⟦X⟧` carry the topology of coefficientwise
+convergence, and let `M` be a complete Hausdorff linearly topologized `R`-module on which `R` acts
+continuously. The main case is that of a discrete ring `R`: then `R⟦X⟧` carries the `X`-adic
+topology, and `R` acts continuously by `IsLinearTopology.continuousSMul_of_discreteTopology`. A
+continuous endomorphism `T` of `M` is topologically nilpotent exactly when `M` has a continuous
 `R⟦X⟧`-module structure, extending that of `R`, for which `X` acts by `T`. This structure is unique
 and is given by `(∑ aₙ Xⁿ) • m = ∑ aₙ Tⁿ m`.
 
@@ -61,7 +63,7 @@ namespace ContinuousLinearMap
 
 section Module
 
-variable {R M : Type*} [CommSemiring R] [AddCommMonoid M] [Module R M] [TopologicalSpace M]
+variable {R M : Type*} [Semiring R] [AddCommMonoid M] [Module R M] [TopologicalSpace M]
   {T : M →L[R] M}
 
 /-- If `X` acts by `T` in a continuous `R⟦X⟧`-module structure, then `T` is topologically nilpotent,
@@ -73,26 +75,28 @@ theorem isTopologicallyNilpotent_of_continuousSMul [TopologicalSpace R] [Module 
     rw [← smul_iterate_apply, FunLike.coe_pow_eq_iterate]
     exact congrArg (·^[n] x) (funext h)
   have hX : Tendsto (fun n : ℕ ↦ (X : R⟦X⟧) ^ n) atTop (𝓝 0) :=
-    WithPiTopology.isTopologicallyNilpotent_of_constantCoeff_zero constantCoeff_X
+    (WithPiTopology.tendsto_iff_coeff_tendsto R _ _ _).mpr fun d ↦
+      tendsto_atTop_of_eventually_const (i₀ := d + 1) fun n hn ↦ by
+        simp [coeff_X_pow, show d ≠ n by omega]
   simpa [hpow] using (hX.comp tendsto_fst).smul (tendsto_snd (f := atTop) (g := 𝓝 m))
 
 end Module
 
 namespace IsTopologicallyNilpotent
 
-variable {R M : Type*} [CommRing R] [AddCommGroup M] [Module R M] [UniformSpace M]
-  [IsUniformAddGroup M] [IsLinearTopology R M] [CompleteSpace M] {T : M →L[R] M}
-
 /-- The series `∑ aₙ Tⁿ m` converges in a complete linearly topologized module if `T` is
 topologically nilpotent. -/
-theorem summable_smul_pow_apply (hT : T.IsTopologicallyNilpotent) (a : ℕ → R) (m : M) :
+theorem summable_smul_pow_apply {R M : Type*} [Ring R] [AddCommGroup M] [Module R M]
+    [UniformSpace M] [IsUniformAddGroup M] [IsLinearTopology R M] [CompleteSpace M] {T : M →L[R] M}
+    (hT : T.IsTopologicallyNilpotent) (a : ℕ → R) (m : M) :
     Summable fun n ↦ a n • (T ^ n) m := by
   have := IsLinearTopology.nonarchimedeanAddGroup R (M := M)
   refine NonarchimedeanAddGroup.summable_of_tendsto_cofinite_zero ?_
   rw [Nat.cofinite_eq_atTop]
   exact IsLinearTopology.tendsto_smul_zero R a _ (hT.tendsto_pow_apply m)
 
-variable [T2Space M]
+variable {R M : Type*} [CommRing R] [AddCommGroup M] [Module R M] [UniformSpace M]
+  [IsUniformAddGroup M] [IsLinearTopology R M] [CompleteSpace M] [T2Space M] {T : M →L[R] M}
 
 /-- The map `(∑ aₙ Xⁿ, m) ↦ ∑ aₙ Tⁿ m`, as a linear map in the power series. It underlies the
 algebra homomorphism `ContinuousLinearMap.IsTopologicallyNilpotent.aeval`. -/
@@ -127,34 +131,32 @@ private theorem eventually_forall_aevalLinearMap_apply_mem (hT : T.IsTopological
   filter_upwards [hT.eventually_forall_pow_apply_mem (hU.mem_nhds U.zero_mem)] with m hm p
   exact hT.aevalLinearMap_apply_mem hU fun n ↦ U.smul_mem _ (hm n)
 
-private theorem continuous_aevalLinearMap [TopologicalSpace R] [DiscreteTopology R]
+private theorem continuous_aevalLinearMap [TopologicalSpace R] [ContinuousSMul R M]
     (hT : T.IsTopologicallyNilpotent) :
     Continuous fun p : R⟦X⟧ × M ↦ hT.aevalLinearMap p.1 p.2 := by
-  have hb := IsLinearTopology.hasBasis_open_submodule R (M := M)
-  refine continuous_of_continuousAt_zero₂
-    (LinearMap.toAddMonoidHom'.comp hT.aevalLinearMap.toAddMonoidHom) ?_ ?_ ?_
-  · refine hb.tendsto_right_iff.mpr ?_ |>.trans_eq (by simp)
-    intro U hU
-    rw [nhds_prod_eq]
-    filter_upwards [(hT.eventually_forall_aevalLinearMap_apply_mem hU).prod_inr (𝓝 0)]
-      with p hp using hp p.1
-  · refine fun p ↦ hb.tendsto_right_iff.mpr ?_ |>.trans_eq (by simp)
-    intro U hU
-    filter_upwards [hT.eventually_forall_aevalLinearMap_apply_mem hU] with m hm using hm p
-  · -- For fixed `m` only finitely many terms of the series lie outside `U`.
-    refine fun m ↦ hb.tendsto_right_iff.mpr ?_ |>.trans_eq (by simp)
-    intro U hU
-    obtain ⟨N, hN⟩ := eventually_atTop.mp
-      ((hT.tendsto_pow_apply m).eventually (hU.mem_nhds U.zero_mem))
-    have hcoeff : ∀ᶠ p in 𝓝 (0 : R⟦X⟧), ∀ n ∈ Finset.range N, coeff n p = 0 :=
-      (Finset.eventually_all _).mpr fun n _ ↦
-        (WithPiTopology.continuous_coeff R n).tendsto' 0 0 (map_zero _)
-          ((isOpen_discrete {0}).mem_nhds rfl)
-    filter_upwards [hcoeff] with p hp
-    refine hT.aevalLinearMap_apply_mem hU fun n ↦ ?_
-    obtain hn | hn := lt_or_ge n N
-    · simp [hp n (Finset.mem_range.mpr hn)]
-    · exact U.smul_mem _ (hN n hn)
+  refine continuous_iff_continuousAt.mpr fun ⟨p₀, m₀⟩ ↦ tendsto_sub_nhds_zero_iff.mp <|
+    (IsLinearTopology.hasBasis_open_submodule R).tendsto_right_iff.mpr fun U hU ↦ ?_
+  have hU₀ := hU.mem_nhds U.zero_mem
+  -- Only finitely many terms of the series for `m₀` lie outside `U`, and these are continuous in
+  -- the coefficients.
+  obtain ⟨N, hN⟩ := eventually_atTop.mp ((hT.tendsto_pow_apply m₀).eventually hU₀)
+  have hp : ∀ᶠ p in 𝓝 p₀, ∀ n ∈ Finset.range N, coeff n (p - p₀) • (T ^ n) m₀ ∈ U := by
+    refine (Finset.eventually_all _).mpr fun n _ ↦ ?_
+    have h : Continuous fun p : R⟦X⟧ ↦ coeff n p • (T ^ n) m₀ :=
+      (WithPiTopology.continuous_coeff R n).smul continuous_const
+    simpa [sub_smul] using (tendsto_sub_nhds_zero_iff.mpr (h.tendsto p₀)).eventually hU₀
+  have hm : ∀ᶠ m in 𝓝 m₀, ∀ p, hT.aevalLinearMap p (m - m₀) ∈ U :=
+    (tendsto_sub_nhds_zero_iff.mpr tendsto_id).eventually
+      (hT.eventually_forall_aevalLinearMap_apply_mem hU)
+  rw [nhds_prod_eq]
+  filter_upwards [hp.prod_mk hm] with ⟨p, m⟩ ⟨hp, hm⟩
+  have hsub : hT.aevalLinearMap p m - hT.aevalLinearMap p₀ m₀ =
+      hT.aevalLinearMap p (m - m₀) + hT.aevalLinearMap (p - p₀) m₀ := by simp
+  rw [hsub]
+  refine U.add_mem (hm p) (hT.aevalLinearMap_apply_mem hU fun n ↦ ?_)
+  obtain hn | hn := lt_or_ge n N
+  · exact hp n (Finset.mem_range.mpr hn)
+  · exact U.smul_mem _ (hN n hn)
 
 /-- The action of polynomials. -/
 private theorem aevalLinearMap_coe (hT : T.IsTopologicallyNilpotent) (f : Polynomial R) :
@@ -172,6 +174,7 @@ noncomputable def aeval (hT : T.IsTopologicallyNilpotent) : R⟦X⟧ →ₐ[R] M
     (by
       let _ : TopologicalSpace R := ⊥
       have : DiscreteTopology R := ⟨rfl⟩
+      have := IsLinearTopology.continuousSMul_of_discreteTopology R M
       have hc := hT.continuous_aevalLinearMap
       refine fun p q ↦ LinearMap.ext fun m ↦ ?_
       -- Both sides are continuous in `(p, q)`, so it suffices to compare them on polynomials.
@@ -205,8 +208,8 @@ theorem aeval_coe (hT : T.IsTopologicallyNilpotent) (f : Polynomial R) :
 theorem aeval_X (hT : T.IsTopologicallyNilpotent) : hT.aeval X = (T : M →ₗ[R] M) := by
   simpa using hT.aeval_coe Polynomial.X
 
-/-- The action of a power series on a vector is jointly continuous. -/
-theorem continuous_aeval [TopologicalSpace R] [DiscreteTopology R]
+/-- The action of a power series on a vector is jointly continuous if `R` acts continuously. -/
+theorem continuous_aeval [TopologicalSpace R] [ContinuousSMul R M]
     (hT : T.IsTopologicallyNilpotent) : Continuous fun p : R⟦X⟧ × M ↦ hT.aeval p.1 p.2 :=
   hT.continuous_aevalLinearMap
 
@@ -216,8 +219,8 @@ theorem eventually_forall_aeval_apply_mem (hT : T.IsTopologicallyNilpotent) {U :
   obtain ⟨W, hW, hWU⟩ := (IsLinearTopology.hasBasis_open_submodule R).mem_iff.mp hU
   exact (hT.eventually_forall_aevalLinearMap_apply_mem hW).mono fun m hm p ↦ hWU (hm p)
 
-/-- `ContinuousLinearMap.IsTopologicallyNilpotent.aeval` is the only homomorphism
-`R⟦X⟧ →ₐ[R] End_R M` which sends `X` to `T` and is pointwise continuous, for any topology on `R`. -/
+/-- For any topology on `R`, every pointwise continuous homomorphism `R⟦X⟧ →ₐ[R] End_R M` which
+sends `X` to `T` is equal to `ContinuousLinearMap.IsTopologicallyNilpotent.aeval`. -/
 theorem eq_aeval [TopologicalSpace R] (hT : T.IsTopologicallyNilpotent)
     {φ : R⟦X⟧ →ₐ[R] Module.End R M} (hφ : ∀ m, Continuous fun p ↦ φ p m)
     (h : φ X = (T : M →ₗ[R] M)) : φ = hT.aeval := by
@@ -227,7 +230,7 @@ theorem eq_aeval [TopologicalSpace R] (hT : T.IsTopologicallyNilpotent)
   refine ((hasSum_of_monomials_self p).map
     ((LinearMap.applyₗ m).comp φ.toLinearMap) (hφ m)).congr_fun fun n ↦ ?_
   have hn : monomial n (coeff n p) = coeff n p • (X : R⟦X⟧) ^ n := by
-    rw [X_pow_eq, ← map_smul, smul_eq_mul, mul_one]
+    rw [monomial_eq_C_mul_X_pow, smul_eq_C_mul]
   simp [hn, h, ← ContinuousLinearMap.toLinearMap_pow]
 
 /-- In every continuous `R⟦X⟧`-module structure which extends the `R`-module structure and for which
@@ -264,6 +267,13 @@ theorem powerSeriesModule_smul_def (hT : T.IsTopologicallyNilpotent) (p : R⟦X�
     p • m = hT.aeval p m :=
   (rfl)
 
+/-- In the `R⟦X⟧`-module structure given by `T`, the variable acts by `T`. -/
+@[simp]
+theorem X_smul_powerSeriesModule (hT : T.IsTopologicallyNilpotent) (m : M) :
+    letI := hT.powerSeriesModule
+    (X : R⟦X⟧) • m = T m := by
+  simp [powerSeriesModule_smul_def]
+
 /-- The `R⟦X⟧`-module structure given by `T` extends the `R`-module structure. -/
 theorem isScalarTower_powerSeriesModule (hT : T.IsTopologicallyNilpotent) :
     letI := hT.powerSeriesModule
@@ -271,8 +281,8 @@ theorem isScalarTower_powerSeriesModule (hT : T.IsTopologicallyNilpotent) :
   letI := hT.powerSeriesModule
   ⟨fun a p m ↦ by simp [powerSeriesModule_smul_def]⟩
 
-/-- The `R⟦X⟧`-module structure given by `T` is continuous. -/
-theorem continuousSMul_powerSeriesModule [TopologicalSpace R] [DiscreteTopology R]
+/-- The `R⟦X⟧`-module structure given by `T` is continuous if `R` acts continuously. -/
+theorem continuousSMul_powerSeriesModule [TopologicalSpace R] [ContinuousSMul R M]
     (hT : T.IsTopologicallyNilpotent) :
     letI := hT.powerSeriesModule
     ContinuousSMul R⟦X⟧ M :=
@@ -283,23 +293,22 @@ end IsTopologicallyNilpotent
 
 section Iff
 
-variable {R M : Type*} [CommRing R] [TopologicalSpace R] [DiscreteTopology R] [AddCommGroup M]
-  [Module R M] [UniformSpace M] [IsUniformAddGroup M] [IsLinearTopology R M] [CompleteSpace M]
-  [T2Space M] {T : M →L[R] M}
+variable {R M : Type*} [CommRing R] [TopologicalSpace R] [AddCommGroup M] [Module R M]
+  [UniformSpace M] [ContinuousSMul R M] [IsUniformAddGroup M] [IsLinearTopology R M]
+  [CompleteSpace M] [T2Space M] {T : M →L[R] M}
 
-/-- **Topological nilpotence and power series.** Let `R` be discrete and `M` a complete Hausdorff
-linearly topologized `R`-module. A continuous endomorphism `T` of `M` is topologically nilpotent
-exactly when there is a unique continuous `R⟦X⟧`-module structure on `M`, extending the `R`-module
-structure, for which `X` acts by `T`. -/
+/-- **Topological nilpotence and power series.** Let `M` be a complete Hausdorff linearly
+topologized `R`-module on which `R` acts continuously, for example with `R` discrete. A continuous
+endomorphism `T` of `M` is topologically nilpotent exactly when there is a unique continuous
+`R⟦X⟧`-module structure on `M`, extending the `R`-module structure, for which `X` acts by `T`. -/
 theorem isTopologicallyNilpotent_iff_existsUnique_module :
     T.IsTopologicallyNilpotent ↔ ∃! _ : Module R⟦X⟧ M,
       IsScalarTower R R⟦X⟧ M ∧ ContinuousSMul R⟦X⟧ M ∧ ∀ m : M, (X : R⟦X⟧) • m = T m := by
   refine ⟨fun hT ↦ ⟨hT.powerSeriesModule, ⟨hT.isScalarTower_powerSeriesModule,
-    hT.continuousSMul_powerSeriesModule, fun m ↦ ?_⟩, ?_⟩,
+    hT.continuousSMul_powerSeriesModule, hT.X_smul_powerSeriesModule⟩, ?_⟩,
     fun ⟨_, ⟨_, _, h⟩, _⟩ ↦ isTopologicallyNilpotent_of_continuousSMul h⟩
-  · simp [hT.powerSeriesModule_smul_def]
-  · rintro inst ⟨_, _, h⟩
-    exact Module.ext' _ _ (hT.smul_eq_aeval_apply h)
+  rintro inst ⟨_, _, h⟩
+  exact Module.ext' _ _ (hT.smul_eq_aeval_apply h)
 
 /-- The form of `ContinuousLinearMap.isTopologicallyNilpotent_iff_existsUnique_module` with algebra
 homomorphisms `R⟦X⟧ →ₐ[R] End_R M` in place of module structures. -/

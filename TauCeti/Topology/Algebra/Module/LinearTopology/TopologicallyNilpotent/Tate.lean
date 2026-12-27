@@ -14,7 +14,8 @@ public import TauCeti.Topology.Algebra.Module.LinearTopology.TopologicallyNilpot
 For a Tate module `M` over a commutative ring `R`, a continuous endomorphism `T` is topologically
 nilpotent exactly when for all lattices `L` and `L'` one has `Tⁿ L' ⊆ L` for all sufficiently large
 `n` (`TauCeti.IsTate.isTopologicallyNilpotent_iff_isTateLattice`). Topological nilpotence is usually
-defined in this way for Tate modules.
+defined in this way for Tate modules. The criterion holds for all topological modules in which the
+lattices form a basis of neighbourhoods of zero.
 
 Tate modules are complete, Hausdorff and linearly topologized, so the general results on power
 series and Laurent series actions apply to them. We state the two characterizations without
@@ -25,7 +26,8 @@ kind.
 
 ## Main results
 
-* `TauCeti.IsTate.isTopologicallyNilpotent_iff_isTateLattice`: the criterion in terms of lattices.
+* `Filter.HasBasis.isTopologicallyNilpotent_iff_isTateLattice`,
+  `TauCeti.IsTate.isTopologicallyNilpotent_iff_isTateLattice`: the criterion in terms of lattices.
 * `TauCeti.IsTate.isTopologicallyNilpotent_iff_existsUnique_module`: topologically nilpotent
   endomorphisms of Tate modules and `R⟦X⟧`-module structures.
 * `TauCeti.IsTate.isTopologicallyNilpotent_and_isUnit_iff_existsUnique_module`: topologically
@@ -42,19 +44,16 @@ public section
 open ContinuousLinearMap Filter Topology PowerSeries
 open scoped PowerSeries.WithPiTopology LaurentSeries
 
-namespace TauCeti.IsTate
-
-variable {R M : Type*} [CommRing R] [AddCommGroup M] [Module R M] [TopologicalSpace M] [IsTate R M]
-  {T : M →L[R] M}
-
-/-- **Topological nilpotence in terms of lattices.** An endomorphism `T` of a Tate module is
-topologically nilpotent exactly when for all lattices `L` and `L'` one has `Tⁿ L' ⊆ L` for all
-sufficiently large `n`. -/
-theorem isTopologicallyNilpotent_iff_isTateLattice :
+/-- **Topological nilpotence in terms of lattices.** Let `M` be a topological module in which the
+lattices form a basis of neighbourhoods of zero. An endomorphism `T` of `M` is topologically
+nilpotent exactly when for all lattices `L` and `L'` one has `Tⁿ L' ⊆ L` for all sufficiently large
+`n`. -/
+theorem Filter.HasBasis.isTopologicallyNilpotent_iff_isTateLattice {R M : Type*} [Ring R]
+    [AddCommGroup M] [Module R M] [TopologicalSpace M] [SeparatelyContinuousAdd M] {T : M →L[R] M}
+    (hb : (𝓝 (0 : M)).HasBasis (fun L : Submodule R M ↦ L.IsTateLattice)
+      fun L ↦ (L : Set M)) :
     T.IsTopologicallyNilpotent ↔ ∀ L L' : Submodule R M, L.IsTateLattice → L'.IsTateLattice →
       ∀ᶠ n : ℕ in atTop, L'.map ((T ^ n : M →L[R] M) : M →ₗ[R] M) ≤ L := by
-  have := IsTate.isTopologicalAddGroup R M
-  have hb := IsTate.hasBasis_isTateLattice R M
   refine ⟨fun hT L L' hL hL' ↦ ?_, fun h ↦ isTopologicallyNilpotent_iff.mpr fun m ↦ ?_⟩
   · -- `Tⁿ` maps some open `V` into `L`, and `L'` is finitely generated modulo `V`.
     obtain ⟨V, hV, hVL⟩ := hb.mem_iff.mp
@@ -78,11 +77,26 @@ theorem isTopologicallyNilpotent_iff_isTateLattice :
       (Submodule.mem_sup_right (Submodule.mem_span_singleton_self m)))] with p hp
     exact hp.1 (Submodule.mem_map_of_mem hp.2)
 
-/-- **Drinfeld's lemma.** Let `R` be discrete. A continuous endomorphism `T` of a Tate module `M` is
-topologically nilpotent exactly when there is a unique continuous `R⟦X⟧`-module structure on `M`,
-extending the `R`-module structure, for which `X` acts by `T`. -/
+namespace TauCeti.IsTate
+
+variable {R M : Type*} [CommRing R] [AddCommGroup M] [Module R M] [TopologicalSpace M] [IsTate R M]
+  {T : M →L[R] M}
+
+/-- An endomorphism `T` of a Tate module is topologically nilpotent exactly when for all lattices
+`L` and `L'` one has `Tⁿ L' ⊆ L` for all sufficiently large `n`. -/
+theorem isTopologicallyNilpotent_iff_isTateLattice :
+    T.IsTopologicallyNilpotent ↔ ∀ L L' : Submodule R M, L.IsTateLattice → L'.IsTateLattice →
+      ∀ᶠ n : ℕ in atTop, L'.map ((T ^ n : M →L[R] M) : M →ₗ[R] M) ≤ L :=
+  have := IsTate.isTopologicalAddGroup R M
+  (IsTate.hasBasis_isTateLattice R M).isTopologicallyNilpotent_iff_isTateLattice
+
+/-- **Drinfeld's lemma.** Let `M` be a Tate module on which `R` acts continuously. A continuous
+endomorphism `T` of `M` is topologically nilpotent exactly when there is a unique continuous
+`R⟦X⟧`-module structure on `M`, extending the `R`-module structure, for which `X` acts by `T`. If
+`R` is discrete, then it acts continuously on every Tate module, by
+`IsLinearTopology.continuousSMul_of_discreteTopology`. -/
 theorem isTopologicallyNilpotent_iff_existsUnique_module [TopologicalSpace R]
-    [DiscreteTopology R] :
+    [ContinuousSMul R M] :
     T.IsTopologicallyNilpotent ↔ ∃! _ : Module R⟦X⟧ M,
       IsScalarTower R R⟦X⟧ M ∧ ContinuousSMul R⟦X⟧ M ∧ ∀ m : M, (X : R⟦X⟧) • m = T m := by
   have := IsTate.isTopologicalAddGroup R M

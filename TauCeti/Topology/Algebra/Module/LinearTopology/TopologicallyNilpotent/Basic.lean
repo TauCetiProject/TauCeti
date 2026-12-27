@@ -36,7 +36,8 @@ every neighbourhood `U` of zero contains `Tⁿ V` for all `n`, for some neighbou
   `ContinuousLinearMap.IsTopologicallyNilpotent.of_leftInverse`: products of commuting
   endomorphisms, powers, direct sums, and direct summands.
 * `ContinuousLinearMap.IsTopologicallyNilpotent.subsingleton_of_mul_eq_one`: if `T` and a left
-  inverse of `T` are both topologically nilpotent, then the module is zero.
+  inverse of `T` are both topologically nilpotent and the module is T₁, then the module is zero.
+* `ContinuousLinearEquiv.isTopologicallyNilpotent_conj_iff`: invariance under conjugation.
 
 ## References
 
@@ -128,8 +129,8 @@ theorem prodMap (hT : T.IsTopologicallyNilpotent) {S : N →L[R] N}
   exact ((hT m.1).comp (tendsto_id.prodMap continuous_fst.continuousAt)).prodMk_nhds
     ((hS m.2).comp (tendsto_id.prodMap continuous_snd.continuousAt))
 
-/-- If the topologically nilpotent endomorphism `T` has a topologically nilpotent left inverse, then
-the module is zero. -/
+/-- If a topologically nilpotent endomorphism of a T₁ module has a topologically nilpotent left
+inverse, then the module is zero. -/
 theorem subsingleton_of_mul_eq_one [T1Space M] (hS : S.IsTopologicallyNilpotent)
     (hT : T.IsTopologicallyNilpotent) (h : S * T = 1) : Subsingleton M := by
   refine subsingleton_of_forall_eq 0 fun m ↦ tendsto_const_nhds_iff.mp <|
@@ -140,7 +141,7 @@ theorem subsingleton_of_mul_eq_one [T1Space M] (hS : S.IsTopologicallyNilpotent)
 end IsTopologicallyNilpotent
 
 /-- Topological nilpotence is invariant under conjugation by a topological isomorphism. -/
-theorem isTopologicallyNilpotent_conj_iff (e : M ≃L[R] N) :
+theorem _root_.ContinuousLinearEquiv.isTopologicallyNilpotent_conj_iff (e : M ≃L[R] N) :
     ((e : M →L[R] N) ∘L T ∘L (e.symm : N →L[R] M)).IsTopologicallyNilpotent ↔
       T.IsTopologicallyNilpotent :=
   ⟨fun h ↦ h.of_leftInverse e e.symm e.left_inv (by simp),
