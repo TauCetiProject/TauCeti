@@ -28,7 +28,8 @@ crystals, onto a component of the crystal of integral paths.
 ## Main definitions
 
 * `TauCeti.LSPath.toPathHom`: the strict embedding in the crystal of paths.
-* `TauCeti.LSPath.pathComponentIso`: the strict isomorphism with the component of the straight path.
+* `TauCeti.LSPath.toPathComponentIso`: the strict isomorphism with the component of the straight
+  path.
 
 ## References
 
@@ -52,12 +53,6 @@ variable {ι κ X Y : Type*} [AddCommGroup X] [AddCommGroup Y] {D : CartanDatum 
   [Module 𝕜 V] {r : X →+ V} (hr : Function.Injective r) {F : ι → Module.Dual 𝕜 V}
   (hF : ∀ i x, F i (r x) = (D.pairing x (D.coroot i) : 𝕜))
 
-include σ hF in
-omit [Finite κ] [P.IsReduced] [LinearOrder 𝕜] [IsStrictOrderedRing 𝕜] [FloorRing 𝕜] in
-/-- The functional `Fᵢ` induces on the weights the coroot of `P` with index `σ i`. -/
-private theorem apply_eq_coroot' (i : ι) (x : X) : F i (r x) = (P.coroot' (σ i) x : 𝕜) := by
-  rw [hF, RootPairing.coroot', LinearMap.flip_apply, σ.toLinearMap_eq, σ.coroot_apply]
-
 /-- **The Lakshmibai–Seshadri paths of dominant shape `λ` in the crystal of paths**: drawing a path
 in `V` is a morphism of Kashiwara crystals. -/
 def toPathHom : KashiwaraCrystal.Hom ((crystal hlam).toKashiwaraCrystal σ)
@@ -68,13 +63,13 @@ def toPathHom : KashiwaraCrystal.Hom ((crystal hlam).toKashiwaraCrystal σ)
       NormalCrystal.toKashiwaraCrystal_wt, crystal_wt, apply_weight 𝕜 r π]
   ε_of_toFun_eq_some {i π ρ} h := by
     rw [KashiwaraCrystal.path_ε, ← Option.some_injective _ h, NormalCrystal.toKashiwaraCrystal_ε,
-      minHeight_toPLPath_eq_neg_crystal_ε hlam r (σ i) (F i) (apply_eq_coroot' σ hF i), neg_neg,
-      Int.floor_natCast]
+      minHeight_toPLPath_eq_neg_crystal_ε hlam r (σ i) (F i)
+        (fun x => by rw [hF, σ.coroot'_apply]), neg_neg, Int.floor_natCast]
   f_of_toFun_eq_some {i π π' ρ ρ'} hf h h' := by
     rw [NormalCrystal.toKashiwaraCrystal_f] at hf
     rw [KashiwaraCrystal.path_f_eq_some_iff, ← Option.some_injective _ h,
       ← Option.some_injective _ h', ← σ.root_apply,
-      lower_toPLPath hlam r (σ i) (F i) (apply_eq_coroot' σ hF i), hf, Option.map_some]
+      lower_toPLPath hlam r (σ i) (F i) (fun x => by rw [hF, σ.coroot'_apply]), hf, Option.map_some]
 
 @[simp]
 theorem toPathHom_apply (π : LSPath P b lam) :
@@ -91,39 +86,47 @@ theorem isEmbedding_toPathHom : (toPathHom σ hlam hr hF).IsEmbedding := by
   refine KashiwaraCrystal.Hom.isEmbedding_iff.2 ⟨fun π => by simp, fun π ρ h => ?_⟩
   refine toPLPath_injective_of_compatible (F := fun j => F (σ.toEquiv.symm j)) hlam
     (fun j x => ?_) (congrArg Subtype.val (Option.some_injective _ h))
-  rw [apply_eq_coroot' σ hF, σ.apply_toEquiv_symm_apply]
-
-/-- The crystal graph of the Lakshmibai–Seshadri paths of dominant shape `λ` is connected. -/
-theorem connected_toKashiwaraCrystal_graph :
-    ((crystal hlam).toKashiwaraCrystal σ).graph.Connected := by
-  rw [NormalCrystal.graph_toKashiwaraCrystal]
-  exact connected_crystal_graph hlam
-
-/-- The straight path to `λ` in `V` is drawn from the straight path of shape `λ`. -/
-theorem toPathHom_straight :
-    toPathHom σ hlam hr hF (straight lam) =
-      some ⟨PLPath.straight 𝕜 (r lam), PLPath.mem_integralEndpointPaths.2 ⟨lam, by simp⟩⟩ := by
-  rw [toPathHom_apply]
-  exact congrArg some (Subtype.ext (toPLPath_straight 𝕜 r))
+  rw [hF, ← σ.coroot'_apply, σ.apply_toEquiv_symm_apply]
 
 /-- **Littelmann's path-model theorem as a strict isomorphism of Kashiwara crystals.** It goes from
 the Lakshmibai–Seshadri paths of dominant shape `λ` to the connected component of the straight path
 to `λ` in the crystal of all paths with endpoint in the weight lattice. -/
-def pathComponentIso :
+def toPathComponentIso :
     KashiwaraCrystal.StrictIso ((crystal hlam).toKashiwaraCrystal σ)
       ((KashiwaraCrystal.path hr hF).component
         ((KashiwaraCrystal.path hr hF).graph.connectedComponentMk
           ⟨PLPath.straight 𝕜 (r lam), PLPath.mem_integralEndpointPaths.2 ⟨lam, by simp⟩⟩)) :=
-  (isStrict_toPathHom σ hlam hr hF).componentIso
+  (isStrict_toPathHom σ hlam hr hF).componentIso (x := straight lam)
     (KashiwaraCrystal.Hom.isEmbedding_iff.1 (isEmbedding_toPathHom σ hlam hr hF)).2
-    (connected_toKashiwaraCrystal_graph σ hlam) (toPathHom_straight σ hlam hr hF)
+    (by simpa using connected_crystal_graph hlam) (by simp)
+
+/-- The isomorphism, followed by the inclusion of the component, is `toPathHom`. -/
+@[simp]
+theorem some_toPathComponentIso_apply (π : LSPath P b lam) :
+    some (toPathComponentIso σ hlam hr hF π).val = toPathHom σ hlam hr hF π :=
+  KashiwaraCrystal.Hom.IsStrict.some_componentIso_apply _ _ _ _ π
 
 /-- The isomorphism sends a Lakshmibai–Seshadri path to the path that it describes in `V`. -/
 @[simp]
-theorem val_val_pathComponentIso_apply (π : LSPath P b lam) :
-    (pathComponentIso σ hlam hr hF π).val.val = π.toPLPath 𝕜 r :=
+theorem val_val_toPathComponentIso_apply (π : LSPath P b lam) :
+    (toPathComponentIso σ hlam hr hF π).val.val = π.toPLPath 𝕜 r :=
   congrArg Subtype.val <| Option.some_injective _ <|
-    (KashiwaraCrystal.Hom.IsStrict.some_componentIso_apply _ _ _ _ π).trans
-      (toPathHom_apply σ hlam hr hF π)
+    (some_toPathComponentIso_apply σ hlam hr hF π).trans (toPathHom_apply σ hlam hr hF π)
+
+/-- `toPathHom` sends the image of `z` under the inverse isomorphism to `z`. -/
+theorem toPathHom_toPathComponentIso_symm
+    (z : (KashiwaraCrystal.path hr hF).graph.connectedComponentMk
+      ⟨PLPath.straight 𝕜 (r lam), PLPath.mem_integralEndpointPaths.2 ⟨lam, by simp⟩⟩) :
+    toPathHom σ hlam hr hF ((toPathComponentIso σ hlam hr hF).symm z) = some z.val := by
+  rw [← some_toPathComponentIso_apply, KashiwaraCrystal.StrictIso.apply_symm_apply]
+
+/-- The inverse isomorphism sends a path in the component to the Lakshmibai–Seshadri path that
+describes it. -/
+@[simp]
+theorem toPLPath_toPathComponentIso_symm
+    (z : (KashiwaraCrystal.path hr hF).graph.connectedComponentMk
+      ⟨PLPath.straight 𝕜 (r lam), PLPath.mem_integralEndpointPaths.2 ⟨lam, by simp⟩⟩) :
+    ((toPathComponentIso σ hlam hr hF).symm z).toPLPath 𝕜 r = z.val.val := by
+  rw [← val_val_toPathComponentIso_apply σ hlam hr hF, KashiwaraCrystal.StrictIso.apply_symm_apply]
 
 end TauCeti.LSPath

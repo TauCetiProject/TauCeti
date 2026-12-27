@@ -81,9 +81,7 @@ def toKashiwaraCrystal (c : NormalCrystal P b B) : KashiwaraCrystal D B where
   ε i x := ((c.ε (σ i) x : ℤ) : WithBot ℤ)
   φ i x := ((c.φ (σ i) x : ℤ) : WithBot ℤ)
   φ_eq_ε_add i x := by
-    have h := c.φ_sub_ε (σ i) x
-    rw [σ.toLinearMap_eq, σ.coroot_apply] at h
-    rw [← h, ← WithBot.coe_add, add_sub_cancel]
+    rw [← (c.φ_sub_ε (σ i) x).trans (σ.coroot'_apply i (c.wt x)), ← WithBot.coe_add, add_sub_cancel]
   f_eq_some_iff := c.f_eq_some_iff
   wt_of_e_eq_some h := by rw [c.wt_of_e_eq_some h, σ.root_apply]
   ε_of_e_eq_some h := by
@@ -254,8 +252,8 @@ theorem toKashiwaraCrystal_tensor (c : NormalCrystal P b B₁) (d : NormalCrysta
   refine KashiwaraCrystal.ext (funext fun x => by simp) (funext₂ fun i x => ?_)
     (funext₂ fun i x => ?_)
   · simp [tensor_e, KashiwaraCrystal.tensor_e]
-  · rw [toKashiwaraCrystal_ε, tensor_ε_eq_max, σ.toLinearMap_eq, σ.coroot_apply, sub_eq_add_neg,
-      WithBot.coe_max, WithBot.coe_add]
+  · have h : P.toLinearMap (c.wt x.1) (P.coroot (σ i)) = _ := σ.coroot'_apply i (c.wt x.1)
+    rw [toKashiwaraCrystal_ε, tensor_ε_eq_max, h, sub_eq_add_neg, WithBot.coe_max, WithBot.coe_add]
     simp
 
 /-- The Kashiwara crystal of the dual of a normal crystal is the dual of its Kashiwara crystal. -/

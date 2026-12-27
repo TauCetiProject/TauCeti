@@ -76,6 +76,14 @@ theorem root_apply (i : ι) : P.root (σ i) = D.root i := σ.root_toFun i
 @[simp]
 theorem coroot_apply (i : ι) : P.coroot (σ i) = D.coroot i := σ.coroot_toFun i
 
+/-- The simple roots of `P`, as functionals on `Y`, are those of `D`. -/
+theorem root'_apply (i : ι) (y : Y) : P.root' (σ i) y = D.pairing (D.root i) y := by
+  rw [RootPairing.root', σ.toLinearMap_eq, σ.root_apply]
+
+/-- The simple coroots of `P`, as functionals on `X`, are those of `D`. -/
+theorem coroot'_apply (i : ι) (x : X) : P.coroot' (σ i) x = D.pairing x (D.coroot i) := by
+  rw [RootPairing.coroot', LinearMap.flip_apply, σ.toLinearMap_eq, σ.coroot_apply]
+
 @[simp]
 theorem apply_toEquiv_symm_apply (j : b.support) : σ (σ.toEquiv.symm j) = j :=
   σ.toEquiv.apply_symm_apply j
