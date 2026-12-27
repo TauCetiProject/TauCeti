@@ -40,7 +40,7 @@ has integral zero by convention, and deleting an entry does not increase the ran
 
 * `MeasureTheory.Measure.lawNorm_setIntegral_le_lintegral_lawNorm`: for a σ-finite law invariant
   under negation, `‖∑ᵢ zᵢ • ∫_{sᵢ} fᵢ dμ‖_{Lᵖ} ≤ ∫ ‖∑ᵢ zᵢ • fᵢ(t)‖_{Lᵖ} dμ(t)`.
-* `MeasureTheory.Measure.lawNorm_integral_smul_le_lintegral_lawNorm`: for a field-symmetric
+* `MeasureTheory.Measure.lawNorm_integral_smul_le_mul_lintegral_lawNorm`: for a field-symmetric
   probability law and weights with `‖φᵢ‖ ≤ M`,
   `‖∑ᵢ zᵢ • ∫ φᵢ • fᵢ dμ‖_{Lᵖ} ≤ M ∫ ‖∑ᵢ zᵢ • fᵢ(t)‖_{Lᵖ} dμ(t)`, by the contraction principle.
 -/
@@ -123,7 +123,7 @@ probability law of the coefficients and `1 ≤ p ≤ ∞`, the random norm of th
 `∫ φᵢ • fᵢ dμ` is at most `M` times the integral of the random norms of the tuples of values
 `fᵢ(t)`. Neither the weights nor the functions need be measurable, and the products need not be
 integrable. -/
-theorem lawNorm_integral_smul_le_lintegral_lawNorm [IsProbabilityMeasure ν]
+theorem lawNorm_integral_smul_le_mul_lintegral_lawNorm [IsProbabilityMeasure ν]
     (hν : TauCeti.SymmetricLaw 𝕜 id ν) (hp : 1 ≤ p) (f : ι → Ω → E) {φ : ι → Ω → 𝕜} {M : ℝ≥0}
     (hφ : ∀ i, ∀ᵐ t ∂μ, ‖φ i t‖ ≤ M) :
     ν.lawNorm p (fun i ↦ ∫ t, φ i t • f i t ∂μ) ≤ M * ∫⁻ t, ν.lawNorm p (fun i ↦ f i t) ∂μ := by

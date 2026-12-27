@@ -83,7 +83,7 @@ variable [IsProbabilityMeasure ν] [ν.IsNegInvariant]
 
 /-- **The range of a field of operators with an `L¹` derivative map.** Let `L : X → Y` and
 `D : X → L¹(I, μ; Y)` be bounded operators with `f t x = L x + ∫ s in I ∩ (-∞, t), D x s ∂μ` for
-`t ∈ I`. Then for every coefficient law invariant under negation and `1 ≤ p`, a moment comparison
+`t ∈ I`. Then for every probability law invariant under negation and `1 ≤ p`, a moment comparison
 `MomentBound ν Y p 1 a` bounds the family bound of `f '' I` at equal moments `p` by
 `‖L‖ + a * ‖D‖`. The set `I` and the measure `μ` are arbitrary. -/
 theorem familyBound_image_le_eNorm_add_mul_eNorm (hp : 1 ≤ p) {a : ℝ≥0}
@@ -116,7 +116,7 @@ variable [CompleteSpace X] [CompleteSpace Y]
 /-- **Fields of operators whose orbits are primitives have R-bounded range.** Let `X` and `Y` be
 Banach spaces and `I ⊆ ℝ` order-connected. If every orbit `t ↦ f t x` is on `I` a constant plus the
 primitive, from the left end of `I`, of an integrable function, then `f '' I` has finite family
-bound at equal moments `1 ≤ p`, for every coefficient law invariant under negation for which the
+bound at equal moments `1 ≤ p`, for every probability law invariant under negation for which the
 moments `p` and `1` of random sums in `Y` are comparable. -/
 theorem familyBound_image_lt_top_of_forall_eq_add_setIntegral (hp : 1 ≤ p) {a : ℝ≥0}
     (ha : MomentBound ν Y p 1 a) (hI : I.OrdConnected)
@@ -131,7 +131,7 @@ omit [CompleteSpace Y] in
 /-- **Fields of operators with `W^{1,1}` orbits have R-bounded range.** Let `X` be a Banach
 space. If every orbit `t ↦ f t x` is continuous on `(b, c)` with an integrable weak derivative
 there, then the operators `f t` with `t ∈ (b, c)` have finite family bound at equal moments `1 ≤ p`,
-for every coefficient law invariant under negation for which the moments `p` and `1` of random sums
+for every probability law invariant under negation for which the moments `p` and `1` of random sums
 in `Y` are comparable. Completeness of `Y` is part of the definition of a weak derivative. -/
 theorem familyBound_image_Ioo_lt_top_of_hasWeakLineDerivOn (hp : 1 ≤ p) {a : ℝ≥0}
     (ha : MomentBound ν Y p 1 a) {b c : ℝ}

@@ -25,8 +25,8 @@ of integral means of `A` against weights of modulus at most one:
 `F x = ∫ φ(t) • A(t) x dμ(t)` for every `x`, with `‖φ‖ ≤ 1` almost everywhere,
 
 for instance the means against the closed unit ball of `L∞(μ)`. Such a family is R-bounded in two
-situations, with explicit constants, for every field-symmetric coefficient law, such as uniform
-signs or phases (R-bounds) or standard Gaussians (γ-bounds).
+situations, with explicit constants, for every field-symmetric probability law of the coefficients,
+such as uniform signs or phases (R-bounds) or standard Gaussians (γ-bounds).
 
 * `TauCeti.RBounded.familyBound_le_lintegral_eNorm_of_forall_eq_integral_smul`: at every equal
   moment `1 ≤ p ≤ ∞` the family bound of `T` is at most `∫⁻ ‖A(t)‖ₑ dμ`. The operator norm need not
@@ -46,16 +46,16 @@ signs or phases (R-bounds) or standard Gaussians (γ-bounds).
   `L¹(μ; Y)` in general is not.
 
 If the weights are indicators, so that `F x` is an integral over a measurable set, these bounds hold
-for every coefficient law invariant under negation, such as signs with complex scalars.
+for every probability law invariant under negation, such as signs with complex scalars.
 
 * `TauCeti.RBounded.familyBound_le_lintegral_eNorm_of_forall_eq_setIntegral`: the bound
-  `∫⁻ ‖A(t)‖ₑ dμ` for the integrals `F x = ∫ t in s, A(t) x dμ(t)`. Here the law need only be
-  σ-finite.
+  `∫⁻ ‖A(t)‖ₑ dμ` for the integrals `F x = ∫ t in s, A(t) x dμ(t)`. Here the law need not be a
+  probability law, only σ-finite.
 * `TauCeti.RBounded.familyBound_one_le_eNorm_of_forall_eq_setIntegral`: the bound `‖D‖` at output
   moment `1` for the integrals `F x = ∫ t in s, (D x)(t) dμ(t)`.
 
 The measure `μ` is arbitrary. Minkowski's integral inequality for random sums and the
-contraction principle (`MeasureTheory.Measure.lawNorm_integral_smul_le_lintegral_lawNorm`,
+contraction principle (`MeasureTheory.Measure.lawNorm_integral_smul_le_mul_lintegral_lawNorm`,
 `MeasureTheory.Measure.lawNorm_setIntegral_le_lintegral_lawNorm`) bound the random sum of the means
 by the integral of the random sums of the values `A(t) xᵢ`. Under a norm majorant, each of these is
 at most `‖A(t)‖ₑ` times the random sum of the `xᵢ`. At moment one, Tonelli's theorem instead
@@ -94,9 +94,9 @@ private theorem familyBound_le_lintegral_eNorm_of_forall_lawNorm_le {A : Ω → 
         exact h
     _ = (∫⁻ t, ‖A t‖ₑ ∂μ) * lawNorm ν p x := lintegral_mul_const' _ _ hx
 
-/-- If every finite test of `T` at moment `1` is at most the integral of the tests of the values of
-`D : X → L¹(μ; Y)`, then the family bound of `T` from any input moment `1 ≤ q` to the output moment
-`1` is at most `‖D‖`. -/
+/-- If, for a probability law of the coefficients, every finite test of `T` at moment `1` is at most
+the integral of the tests of the values of `D : X → L¹(μ; Y)`, then the family bound of `T` from any
+input moment `1 ≤ q` to the output moment `1` is at most `‖D‖`. -/
 private theorem familyBound_one_le_eNorm_of_forall_lawNorm_le (hq : 1 ≤ q) (D : X →L[𝕜] Lp Y 1 μ)
     (hT : ∀ (k : ℕ) (F : Fin k → X →L[𝕜] Y), (∀ i, F i ∈ T) → ∀ x : Fin k → X,
       lawNorm ν 1 (fun i ↦ F i (x i)) ≤ ∫⁻ t, lawNorm ν 1 (fun i ↦ D (x i) t) ∂μ) :
@@ -118,8 +118,8 @@ variable [NormedSpace ℝ Y]
 /-- **Integral means against bounded weights under a norm majorant.** Let the operators of `T` be
 integral means `F x = ∫ φ(t) • A(t) x dμ(t)` of an operator field `A` against weights with
 `‖φ‖ ≤ 1` almost everywhere. Then at every equal moment `1 ≤ p ≤ ∞` and for every field-symmetric
-coefficient law, the family bound of `T` is at most `∫⁻ ‖A(t)‖ₑ dμ`. The measure is arbitrary, and
-neither the orbits of `A` nor its operator norm need be measurable. -/
+probability law of the coefficients, the family bound of `T` is at most `∫⁻ ‖A(t)‖ₑ dμ`. The measure
+`μ` is arbitrary, and neither the orbits of `A` nor its operator norm need be measurable. -/
 theorem familyBound_le_lintegral_eNorm_of_forall_eq_integral_smul (hν : SymmetricLaw 𝕜 id ν)
     (hp : 1 ≤ p) {A : Ω → X →L[𝕜] Y}
     (hT : ∀ F ∈ T, ∃ φ : Ω → 𝕜, (∀ᵐ t ∂μ, ‖φ t‖ ≤ 1) ∧
@@ -128,7 +128,7 @@ theorem familyBound_le_lintegral_eNorm_of_forall_eq_integral_smul (hν : Symmetr
   refine familyBound_le_lintegral_eNorm_of_forall_lawNorm_le fun k F hF x ↦ ?_
   choose φ hφ hFφ using fun i ↦ hT (F i) (hF i)
   simpa only [hFφ, ENNReal.coe_one, one_mul] using
-    lawNorm_integral_smul_le_lintegral_lawNorm hν hp (M := 1) (fun i t ↦ A t (x i)) hφ
+    lawNorm_integral_smul_le_mul_lintegral_lawNorm hν hp (M := 1) (fun i t ↦ A t (x i)) hφ
 
 omit [IsProbabilityMeasure ν] in
 /-- **Integrals over sets under a norm majorant.** Let the operators of `T` be integrals
@@ -146,9 +146,10 @@ theorem familyBound_le_lintegral_eNorm_of_forall_eq_setIntegral [SigmaFinite ν]
 
 /-- **Integral means against bounded weights of a map into `L¹`.** Let `D : X → L¹(μ; Y)` be a
 bounded operator and let the operators of `T` be integral means `F x = ∫ φ(t) • (D x)(t) dμ(t)`
-against weights with `‖φ‖ ≤ 1` almost everywhere. Then for every field-symmetric coefficient law
-the family bound of `T` from any input moment `1 ≤ q` to the output moment `1` is at most `‖D‖`.
-The measure is arbitrary, and `D` need not come from a field of operators `X →L[𝕜] Y`. -/
+against weights with `‖φ‖ ≤ 1` almost everywhere. Then for every field-symmetric probability law of
+the coefficients the family bound of `T` from any input moment `1 ≤ q` to the output moment `1` is
+at most `‖D‖`. The measure `μ` is arbitrary, and `D` need not come from a field of operators
+`X →L[𝕜] Y`. -/
 theorem familyBound_one_le_eNorm_of_forall_eq_integral_smul (hν : SymmetricLaw 𝕜 id ν)
     (hq : 1 ≤ q) (D : X →L[𝕜] Lp Y 1 μ)
     (hT : ∀ F ∈ T, ∃ φ : Ω → 𝕜, (∀ᵐ t ∂μ, ‖φ t‖ ≤ 1) ∧
@@ -157,13 +158,13 @@ theorem familyBound_one_le_eNorm_of_forall_eq_integral_smul (hν : SymmetricLaw 
   refine familyBound_one_le_eNorm_of_forall_lawNorm_le hq D fun k F hF x ↦ ?_
   choose φ hφ hFφ using fun i ↦ hT (F i) (hF i)
   simpa only [hFφ, ENNReal.coe_one, one_mul] using
-    lawNorm_integral_smul_le_lintegral_lawNorm hν le_rfl (M := 1) (fun i ↦ ⇑(D (x i))) hφ
+    lawNorm_integral_smul_le_mul_lintegral_lawNorm hν le_rfl (M := 1) (fun i ↦ ⇑(D (x i))) hφ
 
 /-- **Integrals over sets of a map into `L¹`.** Let `D : X → L¹(μ; Y)` be a bounded operator and let
 the operators of `T` be integrals `F x = ∫ t in s, D x t ∂μ` over null measurable sets `s`. Then for
-every coefficient law invariant under negation the family bound of `T` from any input moment
-`1 ≤ q` to the output moment `1` is at most `‖D‖`. The measure is arbitrary, and `D` need not come
-from a field of operators `X →L[𝕜] Y`. -/
+every probability law of the coefficients invariant under negation the family bound of `T` from any
+input moment `1 ≤ q` to the output moment `1` is at most `‖D‖`. The measure `μ` is arbitrary, and
+`D` need not come from a field of operators `X →L[𝕜] Y`. -/
 theorem familyBound_one_le_eNorm_of_forall_eq_setIntegral [ν.IsNegInvariant] (hq : 1 ≤ q)
     (D : X →L[𝕜] Lp Y 1 μ)
     (hT : ∀ F ∈ T, ∃ s : Set Ω, NullMeasurableSet s μ ∧ ∀ x, F x = ∫ t in s, D x t ∂μ) :
@@ -188,9 +189,9 @@ theorem familyBound_le_mul_eNorm_of_forall_eq_integral_smul (hν : SymmetricLaw 
 integral means `F x = ∫ φ(t) • A(t) x dμ(t)` of an operator field `A` with almost everywhere
 strongly measurable orbits, against weights with `‖φ‖ ≤ 1` almost everywhere. If
 `∫⁻ ‖A(t) x‖ₑ dμ ≤ C ‖x‖ₑ` for every `x`, so that the orbits are integrable when `C < ∞`, then
-for every field-symmetric coefficient law the family bound of `T` from any input moment `1 ≤ q` to
-the output moment `1` is at most `C`. The measure is arbitrary, and no bound on the operator norms
-is needed. -/
+for every field-symmetric probability law of the coefficients the family bound of `T` from any input
+moment `1 ≤ q` to the output moment `1` is at most `C`. The measure `μ` is arbitrary, and no bound
+on the operator norms is needed. -/
 theorem familyBound_one_le_of_forall_eq_integral_smul (hν : SymmetricLaw 𝕜 id ν) (hq : 1 ≤ q)
     {A : Ω → X →L[𝕜] Y} (hA : ∀ x, AEStronglyMeasurable (fun t ↦ A t x) μ) {C : ℝ≥0∞}
     (hC : ∀ x, ∫⁻ t, ‖A t x‖ₑ ∂μ ≤ C * ‖x‖ₑ)
@@ -233,9 +234,10 @@ theorem familyBound_le_mul_of_forall_eq_integral_smul (hν : SymmetricLaw 𝕜 i
 
 /-- **Integral means against bounded weights and the orbit map.** For Banach spaces and an
 operator field with integrable orbits, the orbit map `X → L¹(μ; Y)` is bounded
-(`TauCeti.orbitLpCLM`). Under a moment comparison `MomentBound ν Y p 1 a`, the integral means of
-the field against weights with `‖φ‖ ≤ 1` almost everywhere have family bound at most `a` times the
-norm of the orbit map, from any input moment `1 ≤ q` to the output moment `p`. -/
+(`TauCeti.orbitLpCLM`). For a field-symmetric probability law `ν` of the coefficients with a moment
+comparison `MomentBound ν Y p 1 a`, the integral means of the field against weights with `‖φ‖ ≤ 1`
+almost everywhere have family bound at most `a` times the norm of the orbit map, from any input
+moment `1 ≤ q` to the output moment `p`. -/
 theorem familyBound_le_mul_eNorm_orbitLpCLM [CompleteSpace X] [CompleteSpace Y]
     (hν : SymmetricLaw 𝕜 id ν) (hq : 1 ≤ q) {a : ℝ≥0} (ha : MomentBound ν Y p 1 a)
     {A : Ω → X →L[𝕜] Y} (hA : ∀ x, MemLp (fun t ↦ A t x) 1 μ)
