@@ -77,17 +77,19 @@ theorem map_laplacian_of_intertwining [IsManifold I 1 M] [IsManifold J 1 N]
 
 /-- **The Laplacian commutes with pullback when its two operator families do.** If smooth pullback
 along `φ` intertwines the differentials `D'` on `N` with `D` on `M` and the codifferentials `δ'`
-with `δ`, it intertwines the Laplacians `δ' D' + D' δ'` and `δ D + D δ`. -/
+with `δ`, it intertwines the Laplacians `δ' D' + D' δ'` and `δ D + D δ`, for `G`-valued forms and
+`S`-linear families on both manifolds. -/
 theorem laplacian_mpullback [IsManifold I ∞ M] [IsManifold J ∞ N] {φ : M → N}
-    (hφ : ContMDiff I J ∞ φ)
-    {D : ∀ k, SmoothForm I M ℝ k →ₗ[ℝ] SmoothForm I M ℝ (k + 1)}
-    {δ : ∀ {k l : ℕ}, k + 1 + l = m → SmoothForm I M ℝ (k + 1) →ₗ[ℝ] SmoothForm I M ℝ k}
-    {D' : ∀ k, SmoothForm J N ℝ k →ₗ[ℝ] SmoothForm J N ℝ (k + 1)}
-    {δ' : ∀ {k l : ℕ}, k + 1 + l = m → SmoothForm J N ℝ (k + 1) →ₗ[ℝ] SmoothForm J N ℝ k}
-    (hD : ∀ k (α : SmoothForm J N ℝ k), D k (mpullback φ hφ α) = mpullback φ hφ (D' k α))
-    (hδ : ∀ {k l : ℕ} (hkl : k + 1 + l = m) (β : SmoothForm J N ℝ (k + 1)),
+    (hφ : ContMDiff I J ∞ φ) {G : Type*} [NormedAddCommGroup G] [NormedSpace ℝ G]
+    {S : Type*} [Semiring S] [Module S G] [ContinuousConstSMul S G] [SMulCommClass ℝ S G]
+    {D : ∀ k, SmoothForm I M G k →ₗ[S] SmoothForm I M G (k + 1)}
+    {δ : ∀ {k l : ℕ}, k + 1 + l = m → SmoothForm I M G (k + 1) →ₗ[S] SmoothForm I M G k}
+    {D' : ∀ k, SmoothForm J N G k →ₗ[S] SmoothForm J N G (k + 1)}
+    {δ' : ∀ {k l : ℕ}, k + 1 + l = m → SmoothForm J N G (k + 1) →ₗ[S] SmoothForm J N G k}
+    (hD : ∀ k (α : SmoothForm J N G k), D k (mpullback φ hφ α) = mpullback φ hφ (D' k α))
+    (hδ : ∀ {k l : ℕ} (hkl : k + 1 + l = m) (β : SmoothForm J N G (k + 1)),
       δ hkl (mpullback φ hφ β) = mpullback φ hφ (δ' hkl β))
-    {k l : ℕ} (hkl : k + l = m) (α : SmoothForm J N ℝ k) :
+    {k l : ℕ} (hkl : k + l = m) (α : SmoothForm J N G k) :
     laplacian D δ hkl (mpullback φ hφ α) = mpullback φ hφ (laplacian D' δ' hkl α) :=
   (map_laplacian_of_intertwining (fun _ ↦ (mpullback φ hφ).toAddMonoidHom)
     (fun k α ↦ (hD k α).symm) (fun hkl β ↦ (hδ hkl β).symm) hkl α).symm
