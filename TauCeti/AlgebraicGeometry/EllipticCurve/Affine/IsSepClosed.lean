@@ -15,9 +15,10 @@ import TauCeti.FieldTheory.IsSepClosed
 
 Fixing `x = a` in the Weierstrass equation leaves the monic quadratic
 `Y² + (a₁a + a₃)Y − (a³ + a₂a² + a₄a + a₆)` in `Y`, whose derivative is `2Y + (a₁a + a₃)`. A
-separably closed field has a root of it unless that derivative vanishes identically, which happens
-only in characteristic `2` at an `a` with `a₁a + a₃ = 0`. So `a` is the `x`-coordinate of a
-solution away from that case. Combined with the general coordinate descent lemma from
+separably closed field has a root of it whenever that derivative does not vanish identically. It
+vanishes identically only in characteristic `2` at an `a` with `a₁a + a₃ = 0`, and there the
+quadratic need not have a root in the field. So `a` is the `x`-coordinate of a solution away from
+that case. Combined with the general coordinate descent lemma from
 `Affine.BaseChange`, this shows that a solution whose `x`-coordinate is already rational has a
 rational `y`-coordinate too.
 

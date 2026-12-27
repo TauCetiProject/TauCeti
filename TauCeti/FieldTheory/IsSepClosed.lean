@@ -24,10 +24,10 @@ or separability assumption is needed on its other elements.
 
 ## Quadratics over a separably closed field
 
-A separably closed field solves every quadratic **except** those whose derivative is the zero
-polynomial. The derivative of `a X² + b X + c` with `a ≠ 0` is `2a X + b`, which is zero exactly
-when `2 = 0` and `b = 0`; away from that case the equation has a root in the field itself. The
-condition is weaker than separability of the quadratic, which also excludes a double root: where
+Over a separably closed field, every quadratic `a X² + b X + c` with `a ≠ 0` and nonzero derivative
+has a root in the field itself. The derivative is `2a X + b`, which is the zero polynomial exactly
+when `2 = 0` and `b = 0`; a quadratic with zero derivative need not have a root. A nonzero
+derivative is weaker than separability of the quadratic, which also excludes a double root: where
 `2 ≠ 0`, the polynomial `X²` has a nonzero derivative and is not separable.
 
 Both halves are already available. Where `2 ≠ 0` the quadratic formula applies as soon as the
@@ -35,8 +35,8 @@ discriminant is a square, and a separably closed field supplies square roots
 (`IsSepClosed.isSquare`). Where `2 = 0` the polynomial `a X² + b X + c` with `b ≠ 0` is
 separable, and `IsSepClosed.exists_root_C_mul_X_pow_add_C_mul_X_add_C` is exactly that case.
 
-The excluded case is genuinely excluded: over an imperfect separably closed field of
-characteristic `2`, such as the separable closure of `𝔽₂(t)`, the equation `X² = t` has no
+The hypothesis on the derivative cannot simply be dropped: over an imperfect separably closed field
+of characteristic `2`, such as the separable closure of `𝔽₂(t)`, the equation `X² = t` has no
 solution.
 
 ## Separable elements and embeddings of separably closed fields
