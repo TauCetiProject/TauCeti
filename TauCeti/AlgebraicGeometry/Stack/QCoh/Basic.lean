@@ -232,15 +232,38 @@ variable (X) in
 def pullbackId : pullback (Pseudofunctor.StrongTrans.id X.toSchPseudofunctor) ≅ 𝟭 (QCoh X) :=
   leftUnitorNatIso (B := SchPseudofunctor.{u}) _ _
 
+/-- The components of `pullbackId` are identities. -/
+@[simp]
+lemma valueMap_pullbackId_hom_app (F : QCoh X) (T : Scheme.{u})
+    (x : X.toSchPseudofunctor.obj (.mk (op T))) :
+    (valueMap ((pullbackId X).hom.app F) T).app x = 𝟙 _ :=
+  (rfl)
+
 /-- Pullback along a composite is the composite of the pullbacks. -/
 def pullbackComp (f : Hom X Y) (g : Hom Y Z) :
     pullback (Pseudofunctor.StrongTrans.vcomp f g) ≅ pullback g ⋙ pullback f :=
   associatorNatIsoRight (B := SchPseudofunctor.{u}) f g _
 
+/-- The components of `pullbackComp` are identities. -/
+@[simp]
+lemma valueMap_pullbackComp_hom_app (f : Hom X Y) (g : Hom Y Z) (F : QCoh Z) (T : Scheme.{u})
+    (x : X.toSchPseudofunctor.obj (.mk (op T))) :
+    (valueMap ((pullbackComp f g).hom.app F) T).app x = 𝟙 _ :=
+  (rfl)
+
 /-- Isomorphic morphisms of stacks have isomorphic pullback functors. -/
 def pullbackCongr {f g : X.toSchPseudofunctor ⟶ Y.toSchPseudofunctor} (e : f ≅ g) :
     pullback f ≅ pullback g :=
   (precomposing (B := SchPseudofunctor.{u}) _ _ _).mapIso e
+
+/-- The component of `pullbackCongr e` at `F` and `x` is the value of `F` at the isomorphism
+`f x ≅ g x` given by `e`. -/
+@[simp]
+lemma valueMap_pullbackCongr_hom_app {f g : X.toSchPseudofunctor ⟶ Y.toSchPseudofunctor}
+    (e : f ≅ g) (F : QCoh Y) (T : Scheme.{u}) (x : X.toSchPseudofunctor.obj (.mk (op T))) :
+    (valueMap ((pullbackCongr e).hom.app F) T).app x =
+      (F.value T).map ((e.hom.as.app (.mk (op T))).toNatTrans.app x) :=
+  (rfl)
 
 /-- Pullback along an equivalence of stacks is an equivalence of categories. -/
 theorem isEquivalence_pullback {f : Hom X Y} (hf : f.IsFiberwiseEquiv) :
@@ -268,6 +291,13 @@ lemma ofSchemeEquiv_functor :
   rw [ofScheme.objEquiv_eq_ofPresheaf_objEquiv]
   exact qcohPseudofunctor.yonedaEquiv_functor U
 
+/-- The inverse of `ofSchemeEquiv` sends a quasi-coherent module `M` on `U` to the family of its
+pullbacks along the morphisms to `U`. -/
+@[simp]
+lemma ofSchemeEquiv_inverse :
+    (ofSchemeEquiv U).inverse = qcohPseudofunctor.yonedaPullback.{u + 1} U :=
+  qcohPseudofunctor.yonedaEquiv_inverse U
+
 variable {U} {V : Scheme.{u}}
 
 /-- The morphism of stacks given by a morphism of schemes `g : V ⟶ U` sends the identity of `V` to
@@ -286,17 +316,44 @@ lemma ofSheafMap_yoneda_map_app_obj_id (g : V ⟶ U) :
     V).apply_symm_apply (𝟙 V))).trans
     (Category.id_comp g)
 
+/-- Pullback along `g : V ⟶ U` followed by `ofSchemeEquiv V` is evaluation at the restriction along
+`g` of the identity of `U`. -/
+lemma pullback_comp_ofSchemeEquiv_functor (g : V ⟶ U) :
+    pullback (ofSheafMap (Scheme.fppfTopology.yoneda.map g) : Hom (ofScheme V) (ofScheme U)) ⋙
+        (ofSchemeEquiv V).functor =
+      evaluation (((ofScheme U).toSchPseudofunctor.map g.op.toLoc).toFunctor.obj
+        ((ofScheme.objEquiv U U).symm (𝟙 U))) :=
+  (congrArg (pullback _ ⋙ ·) (ofSchemeEquiv_functor V)).trans
+    (congrArg evaluation (ofSheafMap_yoneda_map_app_obj_id g))
+
+/-- `ofSchemeEquiv U` followed by pullback along `g : V ⟶ U` is evaluation at the identity of `U`
+followed by the restriction functor of `qcohPseudofunctor`. -/
+lemma ofSchemeEquiv_functor_comp_pullback (g : V ⟶ U) :
+    (ofSchemeEquiv U).functor ⋙ QuasicoherentSheaf.pullback g =
+      evaluation ((ofScheme.objEquiv U U).symm (𝟙 U)) ⋙
+        (qcohPseudofunctor.map g.op.toLoc).toFunctor :=
+  congrArg₂ (· ⋙ ·) (ofSchemeEquiv_functor U)
+    (Descent.qcohPseudofunctor_map_toFunctor g.op.toLoc).symm
+
 /-- Under the equivalences `ofSchemeEquiv`, pullback along the morphism of stacks given by a
 morphism of schemes `g : V ⟶ U` is pullback of quasi-coherent modules along `g`. -/
 def pullbackOfSchemeIso (g : V ⟶ U) :
     pullback (ofSheafMap (Scheme.fppfTopology.yoneda.map g) : Hom (ofScheme V) (ofScheme U)) ⋙
         (ofSchemeEquiv V).functor ≅
       (ofSchemeEquiv U).functor ⋙ QuasicoherentSheaf.pullback g :=
-  eqToIso ((congrArg (pullback _ ⋙ ·) (ofSchemeEquiv_functor V)).trans
-      (congrArg evaluation (ofSheafMap_yoneda_map_app_obj_id g))) ≪≫
-    evaluationMapIso g _ ≪≫
-      eqToIso (congrArg₂ (· ⋙ ·) (ofSchemeEquiv_functor U).symm
-        (Descent.qcohPseudofunctor_map_toFunctor g.op.toLoc))
+  eqToIso (pullback_comp_ofSchemeEquiv_functor g) ≪≫ evaluationMapIso g _ ≪≫
+    eqToIso (ofSchemeEquiv_functor_comp_pullback g).symm
+
+/-- Up to the identifications of objects, the component of `pullbackOfSchemeIso g` at `F` is the
+restriction isomorphism of `F` along `g`. -/
+lemma pullbackOfSchemeIso_hom_app (g : V ⟶ U) (F : QCoh (ofScheme U)) :
+    (pullbackOfSchemeIso g).hom.app F =
+      eqToHom (Functor.congr_obj (pullback_comp_ofSchemeEquiv_functor g) F) ≫
+        (F.restrictIso g ((ofScheme.objEquiv U U).symm (𝟙 U))).hom ≫
+          eqToHom (Functor.congr_obj (ofSchemeEquiv_functor_comp_pullback g).symm F) :=
+  congrArg₂ (· ≫ ·) (eqToHom_app (pullback_comp_ofSchemeEquiv_functor g) F)
+    (congrArg₂ (· ≫ ·) (evaluationMapIso_hom_app F g _)
+      (eqToHom_app (ofSchemeEquiv_functor_comp_pullback g).symm F))
 
 end OfScheme
 

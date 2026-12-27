@@ -59,10 +59,10 @@ variable {C : Type*} [Category* C] {F : LocallyDiscrete Cᵒᵖ ⥤ᵖ Cat} {X X
   {M N L : F.obj (.mk (op X))} {f₁ f₂ f₃ : P ⟶ X}
 
 /-- Restriction of local morphisms commutes with changing the two objects: the restriction along `k`
-of the composite of `φ : f₁^* M' ⟶ f₂^* N` with the pullbacks of `a : M ⟶ M'` and `b : N ⟶ N'` is the
-composite of the restriction of `φ` with the pullbacks of `a` and `b`. -/
-lemma pullHom_map_comp_comp_map {Y₁ Y₂ : C} {M M' : F.obj (.mk (op Y₁))} {N N' : F.obj (.mk (op Y₂))}
-    {f₁ : P ⟶ Y₁} {f₂ : P ⟶ Y₂} (a : M ⟶ M')
+of the composite of `φ : f₁^* M' ⟶ f₂^* N` with the pullbacks of `a : M ⟶ M'` and `b : N ⟶ N'` is
+the composite of the restriction of `φ` with the pullbacks of `a` and `b`. -/
+lemma pullHom_map_comp_comp_map {Y₁ Y₂ : C} {M M' : F.obj (.mk (op Y₁))}
+    {N N' : F.obj (.mk (op Y₂))} {f₁ : P ⟶ Y₁} {f₂ : P ⟶ Y₂} (a : M ⟶ M')
     (φ : (F.map f₁.op.toLoc).toFunctor.obj M' ⟶ (F.map f₂.op.toLoc).toFunctor.obj N)
     (b : N ⟶ N') (k : Q ⟶ P) (x : Q ⟶ Y₁) (y : Q ⟶ Y₂) (hx : k ≫ f₁ = x) (hy : k ≫ f₂ = y) :
     pullHom ((F.map f₁.op.toLoc).toFunctor.map a ≫ φ ≫ (F.map f₂.op.toLoc).toFunctor.map b)
