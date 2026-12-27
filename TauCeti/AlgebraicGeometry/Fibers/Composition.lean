@@ -12,6 +12,7 @@ public import Mathlib.AlgebraicGeometry.Morphisms.Smooth
 public import Mathlib.AlgebraicGeometry.IdealSheaf.Functorial
 import TauCeti.AlgebraicGeometry.IdealSheaf.Reduced
 import TauCeti.CategoryTheory.Comma.Over
+import TauCeti.CategoryTheory.MorphismProperty.Limits
 
 /-!
 # Fibres of a composite morphism
@@ -82,6 +83,15 @@ namespace AlgebraicGeometry.Scheme.Hom
 universe u
 
 variable {X Y S : Scheme.{u}}
+
+/-- A base-change-stable property of the restriction to the fibre of `g` through `y`
+passes to the fibre of `f` at `y`. -/
+theorem fiberToSpecResidueField_mem_of_pullback_fiberι (P : MorphismProperty Scheme.{u})
+    [P.IsStableUnderBaseChange] (f : X ⟶ Y) (g : Y ⟶ S) (y : Y)
+    (h : P (pullback.snd f (g.fiberι (g y)))) : P (f.fiberToSpecResidueField y) := by
+  unfold Scheme.Hom.fiberToSpecResidueField
+  exact MorphismProperty.pullback_snd_of_comp_eq f (g.fiberι (g y)) (g.asFiberHom y)
+    (g.asFiberHom_fiberι y) h
 
 /-- The fibres of a separated morphism are separated over the residue fields. -/
 instance isSeparated_fiberToSpecResidueField (f : X ⟶ S) [IsSeparated f] (s : S) :
@@ -233,17 +243,14 @@ theorem fiberToSpecResidueField_mem {P : MorphismProperty Scheme.{u}}
     [P.IsStableUnderBaseChange] (f : X ⟶ Y) (y : Y.left)
     (h : P ((Over.pullback (S.fromSpecResidueField (Y.hom y))).map f).left) :
     P (f.left.fiberToSpecResidueField y) := by
-  -- The residue-field point of `y` factors through the base fibre of `Y`.
-  have houter : IsPullback (f.left.fiberι y) (f.left.fiberToSpecResidueField y) f.left
-      (Y.hom.asFiberHom y ≫ Y.hom.fiberι (Y.hom y)) := by
-    rw [Scheme.Hom.asFiberHom_fiberι]
-    unfold Scheme.Hom.fiberι Scheme.Hom.fiberToSpecResidueField
-    exact IsPullback.of_hasPullback _ _
   have hbase : IsPullback (X.hom.fiberι (Y.hom y))
       ((Over.pullback (S.fromSpecResidueField (Y.hom y))).map f).left f.left
       (Y.hom.fiberι (Y.hom y)) := by
     unfold Scheme.Hom.fiberι
     exact (Over.isPullback_pullback_map_left (S.fromSpecResidueField (Y.hom y)) f).flip
-  exact P.of_isPullback (houter.of_right' hbase) h
+  apply f.left.fiberToSpecResidueField_mem_of_pullback_fiberι P Y.hom y
+  have hp := (P.cancel_left_of_respectsIso hbase.isoPullback.inv _).mpr h
+  rw [hbase.isoPullback_inv_snd] at hp
+  exact hp
 
 end CategoryTheory.Over.Hom
