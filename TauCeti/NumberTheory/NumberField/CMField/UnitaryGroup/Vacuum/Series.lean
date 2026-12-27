@@ -29,9 +29,10 @@ The moduli are summable when `E` contains roots of `X² + X + 1` and `X² + 1`, 
 `|c(r(q))| ≤ [L : L ∩ r(q)⁻¹L]^{-M/2}` on the representatives
 (`summable_norm_cosetRep_of_le_vacuumCoeffNorm`).
 
-On bounded functions the series of translates is injective in two cases. If
-`Σ_q |c(r(q))| < 2 |c(r(q₀))|` for some coset `q₀`, then `rallisSeries c A y = 0` forces `y = 0`
-(`eq_zero_of_rallisSeries_eq_zero_of_tsum_lt`). For arbitrary `A`, let `E` contain roots of
+On bounded functions the series of translates is injective in two cases. If the moduli
+`|c(r(q))|` are summable and `Σ_q |c(r(q))| < 2 |c(r(q₀))|` for some coset `q₀`, then
+`rallisSeries c A y = 0` forces `y = 0`
+(`Summable.eq_zero_of_rallisSeries_eq_zero_of_tsum_lt`). For arbitrary `A`, let `E` contain roots of
 `X² + X + 1` and `X² + 1`, let `2n < M`, and on the elements supported on `A ∪ conj A` let
 `|c(u)| ≤ [L : L ∩ u⁻¹L]^{-M/2}` and let `c` be multiplicative for disjoint supports, right
 invariant under `K₀` and nonzero at `1`; then `rallisSeries c A y = 0` forces `y = 0` for `y` fixed
@@ -202,16 +203,17 @@ theorem rallisSeries_mul_ofFinite_of_mem_supportedOn_compl {k : finiteAdelicUnit
     (cosetRep_mem_supportedOn q)).eq
   rw [mul_assoc, ← map_mul, h_comm, map_mul, ← mul_assoc, hy]
 
-/-- **Small-tail injectivity of the series of translates.** If `Σ_q ‖c(r(q))‖ < 2 ‖c(r(q₀))‖` for
-some coset `q₀`, `y` is bounded and `rallisSeries c A y = 0`, then `y = 0`. -/
-theorem eq_zero_of_rallisSeries_eq_zero_of_tsum_lt
+/-- **Small-tail injectivity of the series of translates.** If `Σ_q ‖c(r(q))‖` converges and is
+less than `2 ‖c(r(q₀))‖` for some coset `q₀`, `y` is bounded and `rallisSeries c A y = 0`, then
+`y = 0`. -/
+theorem _root_.Summable.eq_zero_of_rallisSeries_eq_zero_of_tsum_lt
     {q₀ : finiteAdelicUnitaryGroup E ι ⧸ integralOn E ι A}
     (hc_lt : ∑' q : finiteAdelicUnitaryGroup E ι ⧸ integralOn E ι A, ‖c (cosetRep q)‖ <
       2 * ‖c (cosetRep q₀)‖)
     (hy_zero : rallisSeries c A y = 0) :
     y = 0 :=
-  eq_zero_of_hasSum_smul_comp_of_tsum_norm_lt
-    (σ := fun q g ↦ g * adelicUnitaryGroup.ofFinite E s (cosetRep q)) hc hy
+  hc.eq_zero_of_hasSum_smul_comp_of_tsum_norm_lt
+    (σ := fun q g ↦ g * adelicUnitaryGroup.ofFinite E s (cosetRep q)) hy
     (mul_right_surjective _) hc_lt fun g ↦ by
       simpa [hy_zero] using hasSum_rallisSeries hc hy g
 
@@ -230,7 +232,7 @@ private theorem eq_zero_of_rallisSeries_eq_zero_of_tsum_vacuumCoeffNorm_le {M : 
     (hy_zero : rallisSeries c A y = 0) :
     y = 0 := by
   have hc := h_sum.of_nonneg_of_le (fun _ ↦ norm_nonneg _) hc_le
-  refine eq_zero_of_rallisSeries_eq_zero_of_tsum_lt hc hy
+  refine hc.eq_zero_of_rallisSeries_eq_zero_of_tsum_lt hy
     (q₀ := ((1 : finiteAdelicUnitaryGroup E ι) : _ ⧸ integralOn E ι A)) ?_ hy_zero
   rw [hc_one, norm_one]
   linarith [hc.tsum_le_tsum hc_le h_sum]

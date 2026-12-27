@@ -74,9 +74,10 @@ Specializing the norm-summable bilinear Cauchy products to continuous-linear-map
 `HasSum.sum_clm_apply_antidiagonal_of_summable_norm` and
 `HasSum.sum_clm_apply_range_of_summable_norm` without any ultrametric or completeness hypothesis.
 
-If the norm of one coefficient `c k₀` exceeds the sum of the norms of the others, the operator
-`y ↦ ∑' k, c k • (y ∘ σ k)` is injective on bounded functions when `σ k₀` is surjective
-(`TauCeti.eq_zero_of_hasSum_smul_comp_of_tsum_norm_lt`).
+Let the coefficients `c` be summable in norm, let the norm of one coefficient `c k₀` exceed the sum
+of the norms of the others, and let `σ k₀` be surjective. Then a bounded function `y` for which the
+series `∑ k, c k • y (σ k x)` converges to `0` at every `x` is zero
+(`Summable.eq_zero_of_hasSum_smul_comp_of_tsum_norm_lt`).
 
 For a sequence `g` in a real Banach space, convergence of `∑_d ‖g(d)‖ / √d` gives convergence of
 `∑_d g(d) / d` (`TauCeti.summable_inv_smul_of_summable_norm_div_sqrt`), by comparison of the
@@ -629,12 +630,12 @@ theorem summable_mul_of_norm_le_one {R ι : Type*} [SeminormedRing R] [IsUltrame
     summable_smul_of_tendsto_of_norm_le_one hf.tendsto_cofinite_zero hc
 
 /-- **Injectivity from a dominant coefficient.** Let `y` be a bounded function on `X` and let
-`σ k : X → X` be maps with `σ k₀` surjective. If `∑ k, ‖c k‖ < 2 * ‖c k₀‖` and the series
-`∑ k, c k • y (σ k x)` sums to `0` for every `x`, then `y = 0`. For right translations
-`σ k x = x * h k` on a group, every `σ k` is surjective. -/
-theorem eq_zero_of_hasSum_smul_comp_of_tsum_norm_lt {R F κ X : Type*} [SeminormedRing R]
-    [NormedAddCommGroup F] [Module R F] [NormSMulClass R F] {c : κ → R} {σ : κ → X → X}
-    {y : X → F} {C : ℝ} {k₀ : κ} (hc : Summable fun k ↦ ‖c k‖) (hy : ∀ x, ‖y x‖ ≤ C)
+`σ k : X → X` be maps with `σ k₀` surjective. If `∑ k, ‖c k‖` converges and is less than
+`2 * ‖c k₀‖`, and the series `∑ k, c k • y (σ k x)` converges to `0` for every `x`, then `y = 0`.
+For right translations `σ k x = x * h k` on a group, every `σ k` is surjective. -/
+theorem _root_.Summable.eq_zero_of_hasSum_smul_comp_of_tsum_norm_lt {R F κ X : Type*}
+    [SeminormedRing R] [NormedAddCommGroup F] [Module R F] [NormSMulClass R F] {c : κ → R}
+    {σ : κ → X → X} {y : X → F} {C : ℝ} {k₀ : κ} (hc : Summable fun k ↦ ‖c k‖) (hy : ∀ x, ‖y x‖ ≤ C)
     (hσ : Function.Surjective (σ k₀)) (hc_lt : ∑' k, ‖c k‖ < 2 * ‖c k₀‖)
     (h_zero : ∀ x, HasSum (fun k ↦ c k • y (σ k x)) 0) : y = 0 := by
   classical
