@@ -15,7 +15,9 @@ public import Mathlib.Topology.UnitInterval
 
 `TauCeti.intervalCellMap` is the affine parametrization of the unit interval on the closed
 real unit ball, extended by projection to the interval. Its partial equivalence identifies
-the open ball with the open interval.
+the open ball with the open interval. The equations `TauCeti.intervalCellMap_source` and
+`TauCeti.intervalCellMap_target` identify these sets, and `TauCeti.intervalCellMap_apply` and
+`TauCeti.intervalCellMap_symm_apply` give the two coordinate formulas.
 -/
 
 public section
@@ -50,11 +52,20 @@ def intervalCellMap : PartialEquiv ℝ I where
   right_inv' s _ := by
     rw [sub_add_cancel, mul_div_cancel_left₀ _ two_ne_zero, projIcc_val]
 
+@[simp]
 theorem intervalCellMap_source : intervalCellMap.source = ball 0 1 :=
+  (rfl)
+
+@[simp]
+theorem intervalCellMap_target : intervalCellMap.target = Ioo 0 1 :=
   (rfl)
 
 theorem intervalCellMap_apply (t : ℝ) :
     intervalCellMap t = projIcc 0 1 zero_le_one ((t + 1) / 2) :=
+  (rfl)
+
+/-- The affine inverse coordinate of the interval cell map. -/
+theorem intervalCellMap_symm_apply (s : I) : intervalCellMap.symm s = 2 * (s : ℝ) - 1 :=
   (rfl)
 
 theorem coe_intervalCellMap_apply_of_mem_closedBall {t : ℝ} (ht : t ∈ closedBall 0 1) :
@@ -69,17 +80,16 @@ theorem continuous_intervalCellMap : Continuous intervalCellMap :=
 theorem continuous_intervalCellMap_symm : Continuous intervalCellMap.symm :=
   (continuous_const.mul continuous_subtypeVal).sub continuous_const
 
-theorem image_ball_intervalCellMap : intervalCellMap '' ball 0 1 = Ioo 0 1 :=
-  intervalCellMap_source ▸ intervalCellMap.image_source_eq_target
-
-theorem image_closedBall_intervalCellMap : intervalCellMap '' closedBall 0 1 = univ := by
-  refine eq_univ_of_forall fun s ↦ ⟨2 * s - 1, ?_, ?_⟩
-  · rw [Real.closedBall_eq_Icc, zero_sub, zero_add, mem_Icc]
-    constructor <;> linarith [s.property.1, s.property.2]
-  · rw [intervalCellMap_apply, sub_add_cancel, mul_div_cancel_left₀ _ two_ne_zero, projIcc_val]
+theorem image_ball_intervalCellMap : intervalCellMap '' ball 0 1 = Ioo 0 1 := by
+  simpa only [intervalCellMap_source, intervalCellMap_target] using
+    intervalCellMap.image_source_eq_target
 
 theorem image_sphere_intervalCellMap : intervalCellMap '' sphere 0 1 = {0, 1} := by
   rw [Real.sphere_eq_pair 0 zero_le_one, image_pair, intervalCellMap_apply, intervalCellMap_apply]
   norm_num [projIcc_left, projIcc_right]
+
+theorem image_closedBall_intervalCellMap : intervalCellMap '' closedBall 0 1 = univ := by
+  rw [← ball_union_sphere, image_union, image_ball_intervalCellMap, image_sphere_intervalCellMap,
+    Ioo_union_both zero_le_one, unitInterval.univ_eq_Icc]
 
 end TauCeti

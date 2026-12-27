@@ -6,16 +6,17 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Normed.Module.Ball.Homeomorph
+public import TauCeti.Analysis.Normed.Module.Ball.Retraction
 import Mathlib.Tactic.TypeStar
-import TauCeti.Analysis.Normed.Module.Ball.Retraction
 
 /-!
 # Parametrizations into a closed unit ball
 
 `ContinuousLinearEquiv.closedUnitBallParam` sends a point through
 `ContinuousLinearEquiv.unitBallHomeomorph` and retracts the result into the closed unit ball.
-On the closed unit ball of the domain it agrees with the homeomorphism. It preserves the open
-unit ball and the unit sphere there.
+`ContinuousLinearEquiv.closedUnitBallParam_apply` gives this formula on the whole space.
+On the closed unit ball of the domain the parametrization agrees with the homeomorphism. It
+preserves the open unit ball and the unit sphere there.
 -/
 
 public section
@@ -32,6 +33,12 @@ variable {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [NormedAddComm
 /-- The unit-ball homeomorphism followed by radial retraction to the closed unit ball. -/
 def closedUnitBallParam (x : E) : closedBall (0 : F) 1 :=
   radialRetractionToClosedBall zero_le_one (L.unitBallHomeomorph x)
+
+/-- The value of the parametrization at any point is the radial retraction of its image under the
+unit-ball homeomorphism. -/
+theorem closedUnitBallParam_apply (x : E) :
+    L.closedUnitBallParam x = radialRetractionToClosedBall zero_le_one (L.unitBallHomeomorph x) :=
+  (rfl)
 
 theorem continuous_closedUnitBallParam : Continuous L.closedUnitBallParam :=
   (continuous_radialRetractionToClosedBall zero_le_one).comp L.unitBallHomeomorph.continuous

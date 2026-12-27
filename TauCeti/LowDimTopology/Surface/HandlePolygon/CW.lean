@@ -6,15 +6,14 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Complex.Coordinates
+public import TauCeti.Analysis.Normed.Module.Ball.Interval
 public import TauCeti.Analysis.Normed.Module.Ball.Parametrization
 public import TauCeti.LowDimTopology.Surface.HandlePolygon.Basic
 public import TauCeti.Topology.CWComplex.Classical.FiniteCWType
-import Mathlib.Tactic.TypeStar
 import Mathlib.Topology.MetricSpace.Isometry
-import TauCeti.Analysis.Normed.Module.Ball.Interval
 import TauCeti.Data.Fin.Basic
 import TauCeti.Topology.CWComplex.Classical.ClosedBall
-import TauCeti.Topology.Separation.InvFunOn
+import TauCeti.Topology.MetricSpace.PartialEquiv
 
 /-!
 # CW structure of the canonical handle polygon
@@ -32,6 +31,8 @@ closed disk. The quotient has finite CW type for every genus.
 * `TauCeti.HandlePolygon.cellOneEquiv` indexes the edges by `Fin g × Fin 2`.
 * `TauCeti.HandlePolygon.map_one_apply` and `TauCeti.HandlePolygon.map_two_apply` give the
   edge and face characteristic maps in the coordinates `edgeParam` and `faceParam`.
+* `TauCeti.HandlePolygon.edgeParam_apply` and `TauCeti.HandlePolygon.faceParam_apply` give
+  these coordinates on the whole domain.
 * `TauCeti.HandlePolygon.openCell_zero`, `TauCeti.HandlePolygon.openCell_one`, and
   `TauCeti.HandlePolygon.openCell_two` identify the vertex, open edges and open face.
 * `TauCeti.HandlePolygon.card_cell_zero` counts one vertex.
@@ -96,13 +97,10 @@ private theorem edgePath_coordinates_eq_of_mem_Ioo_of_eq {g : ℕ} {d e : Edge g
   rcases (mk_eq_mk_sidePoint_iff ht).mp h.symm with h | h
   · obtain ⟨hde, htu⟩ := sidePoint_coordinates_eq_of_mem_Ioo_of_eq ht h.symm
     exact ⟨edgeSide_injective g hde, htu⟩
-  · have ht' : (t : ℝ) ∈ Ioo 0 1 :=
-      ⟨unitInterval.coe_pos.mpr ht.1, unitInterval.coe_lt_one.mpr ht.2⟩
-    have hs : (unitInterval.symm t : ℝ) ∈ Ioo 0 1 := by
-      rw [unitInterval.coe_symm_eq]
-      exact Set.Ioo.one_sub_mem ht'
-    have hm := (sidePoint_coordinates_eq_of_mem_Ioo_of_eq
-      ⟨unitInterval.coe_pos.mp hs.1, unitInterval.coe_lt_one.mp hs.2⟩ h.symm).1
+  · have hs : unitInterval.symm t ∈ Ioo 0 1 := by
+      simpa only [unitInterval.symm_one, unitInterval.symm_zero] using
+        unitInterval.strictAnti_symm.mapsTo_Ioo ht
+    have hm := (sidePoint_coordinates_eq_of_mem_Ioo_of_eq hs h.symm).1
     exact (edgeSide_ne_mate e d hm.symm).elim
 
 private theorem edgePath_ne_vertex {g : ℕ} (d : Edge g) {t : unitInterval}
@@ -113,6 +111,10 @@ private theorem edgePath_ne_vertex {g : ℕ} (d : Edge g) {t : unitInterval}
 /-- The interval parameter of an edge, increasing from `0` to `1` on the closed unit ball. -/
 def edgeParam : (Fin 1 → ℝ) → unitInterval :=
   intervalCellMap ∘ IsometryEquiv.funUnique (Fin 1) ℝ
+
+/-- The edge coordinate is the interval cell map of its sole real coordinate. -/
+theorem edgeParam_apply (v : Fin 1 → ℝ) : edgeParam v = intervalCellMap (v default) :=
+  (rfl)
 
 /-- The positive affine coordinate of an edge on the closed unit ball. -/
 theorem edgeParam_val {v : Fin 1 → ℝ} (hv : v ∈ closedBall 0 1) :
@@ -177,19 +179,10 @@ private theorem edgeMap_eq_vertex_of_mem_sphere {g : ℕ} (d : Edge g) {v : Fin 
   rw [edgeMap_apply, edgePath, mk_eq_vertex_iff d.1.pos, sidePoint_mem_vertices_iff]
   simpa only [mem_insert_iff, mem_singleton_iff] using h
 
-private theorem continuousOn_toPartialEquiv_ball_symm {X : Type*} [TopologicalSpace X] [T2Space X]
-    {n : ℕ} {f : (Fin n → ℝ) → X} (hf : ContinuousOn f (closedBall 0 1))
-    (hinj : InjOn f (ball 0 1)) (hdisj : Disjoint (f '' sphere 0 1) (f '' ball 0 1)) :
-    ContinuousOn (hinj.toPartialEquiv f (ball 0 1)).symm
-      (hinj.toPartialEquiv f (ball 0 1)).target := by
-  rw [InjOn.toPartialEquiv, BijOn.toPartialEquiv_symm_apply, BijOn.toPartialEquiv_target]
-  exact hf.continuousOn_invFunOn_image_of_isCompact (isCompact_closedBall 0 1)
-    ball_subset_closedBall hinj (by simpa only [closedBall_sdiff_ball] using hdisj)
-
 private theorem continuousOn_edgeCell_symm {g : ℕ} (d : Edge g) :
     ContinuousOn (edgeCell d).symm (edgeCell d).target := by
-  refine continuousOn_toPartialEquiv_ball_symm (continuous_edgeMap d).continuousOn
-    (edgeMap_injOn_ball d) (disjoint_left.mpr ?_)
+  refine (edgeMap_injOn_ball d).continuousOn_toPartialEquiv_ball_symm
+    (continuous_edgeMap d).continuousOn (isCompact_closedBall 0 1) (disjoint_left.mpr ?_)
   rintro _ ⟨v, hv, rfl⟩ ⟨w, hw, h⟩
   rw [edgeMap_eq_vertex_of_mem_sphere d hv, edgeMap_apply] at h
   exact edgePath_ne_vertex d (edgeParam_mem_Ioo hw) h
@@ -199,6 +192,12 @@ private abbrev squareLinearEquiv : (Fin 2 → ℝ) ≃L[ℝ] ℂ :=
 
 /-- The square-to-disk coordinate of the face induced by the complex basis `1, I`. -/
 def faceParam : (Fin 2 → ℝ) → Disk := squareLinearEquiv.closedUnitBallParam
+
+/-- The face coordinate is the closed-unit-ball parametrization for the complex basis `1, I`. -/
+theorem faceParam_apply (v : Fin 2 → ℝ) :
+    faceParam v =
+      (TauCeti.periodCoordEquiv TauCeti.im_conj_one_mul_I_ne_zero).closedUnitBallParam v :=
+  (rfl)
 
 /-- On the closed square the face coordinate is the rescaled homeomorphism for the basis
 `1, I`. -/
@@ -239,8 +238,8 @@ private theorem faceMap_ne_mk_of_norm_eq_one (g : ℕ) {v : Fin 2 → ℝ} (hv :
 
 private theorem continuousOn_faceCell_symm (g : ℕ) :
     ContinuousOn (faceCell g).symm (faceCell g).target := by
-  refine continuousOn_toPartialEquiv_ball_symm (continuous_faceMap g).continuousOn
-    (faceMap_injOn_ball g) (disjoint_left.mpr ?_)
+  refine (faceMap_injOn_ball g).continuousOn_toPartialEquiv_ball_symm
+    (continuous_faceMap g).continuousOn (isCompact_closedBall 0 1) (disjoint_left.mpr ?_)
   rintro _ ⟨v, hv, rfl⟩ ⟨w, hw, h⟩
   rw [faceMap_apply g v] at h
   exact faceMap_ne_mk_of_norm_eq_one g hw

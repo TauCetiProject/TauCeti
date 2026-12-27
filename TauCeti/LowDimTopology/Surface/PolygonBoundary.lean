@@ -21,6 +21,9 @@ The unit circle bounding the closed complex disk is divided into `m` arcs using 
 ## Main definitions and results
 
 * `TauCeti.PolygonBoundary.clockPoint` evaluates the clock in the closed disk.
+  `TauCeti.PolygonBoundary.continuous_clockPoint`, `TauCeti.PolygonBoundary.clockPoint_period`,
+  and `TauCeti.PolygonBoundary.clockPoint_injOn` give its continuity, period endpoint equation
+  and injectivity on the half-open period.
 * `TauCeti.PolygonBoundary.schemaPoint` parametrizes one closed arc.
 * `TauCeti.PolygonBoundary.schemaPoint_coordinates_eq_of_mem_Ioo_of_eq` gives uniqueness
   of coordinates on open arcs.
@@ -60,11 +63,14 @@ theorem clockPoint_val (m : ℕ) (s : ℝ) :
     (clockPoint m s : ℂ) = (Circle.exp (2 * Real.pi / (m : ℝ) * s) : ℂ) :=
   congrArg ((↑) : Circle → ℂ) (AddCircle.toCircle_apply_mk s)
 
-private theorem continuous_clockPoint (m : ℕ) : Continuous (clockPoint m) :=
+/-- The boundary clock depends continuously on its real parameter. -/
+theorem continuous_clockPoint (m : ℕ) : Continuous (clockPoint m) :=
   (continuous_subtypeVal.comp (AddCircle.continuous_toCircle.comp
     (AddCircle.continuous_mk' (m : ℝ)))).subtype_mk _
 
-private theorem clockPoint_period (m : ℕ) : clockPoint m m = clockPoint m 0 := by
+/-- The endpoints of one clock period give the same boundary point. -/
+@[simp]
+theorem clockPoint_period (m : ℕ) : clockPoint m m = clockPoint m 0 := by
   apply Subtype.ext
   simp only [clockPoint, clockCircle, AddCircle.coe_period, AddCircle.coe_zero]
 
@@ -89,7 +95,8 @@ theorem norm_schemaPoint (m : ℕ) (j : Fin m) (t : unitInterval) :
     ‖(schemaPoint m j t : ℂ)‖ = 1 :=
   Circle.norm_coe _
 
-private theorem clockPoint_injOn {m : ℕ} : InjOn (clockPoint m) (Ico 0 (m : ℝ)) := by
+/-- The real clock coordinate of a boundary point is unique within a half-open period. -/
+theorem clockPoint_injOn {m : ℕ} : InjOn (clockPoint m) (Ico 0 (m : ℝ)) := by
   intro x hx y hy hxy
   have hp : 0 < (m : ℝ) := hx.1.trans_lt hx.2
   let : Fact (0 < (m : ℝ)) := ⟨hp⟩
