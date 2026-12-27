@@ -169,10 +169,8 @@ theorem apply_symmetricLaurentEquivCenter (hρ : Function.Injective ρ)
     (p : symmetricLaurentSubalgebra (Fin n) R (LaurentRing R (Fin n))) :
     ρ (symmetricLaurentEquivCenter ρ hρ hr p) =
       LinearMap.mulLeft R (p : LaurentRing R (Fin n)) := by
-  rw [← Subalgebra.coe_equivMapOfInjective_apply _ ρ hρ, symmetricLaurentEquivCenter,
-    AlgEquiv.trans_apply, AlgEquiv.apply_symm_apply, AlgEquiv.trans_apply,
-    Subalgebra.equivOfEq_apply, Subalgebra.coe_equivMapOfInjective_apply,
-    TauCeti.Algebra.lmul_eq_mulLeft]
+  rw [← Subalgebra.coe_equivMapOfInjective_apply _ ρ hρ, ← TauCeti.Algebra.lmul_eq_mulLeft]
+  simp [symmetricLaurentEquivCenter]
 
 /-- The symmetric Laurent polynomial of a central element is the value of its action at one. -/
 @[simp]

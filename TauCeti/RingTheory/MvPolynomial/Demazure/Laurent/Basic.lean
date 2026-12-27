@@ -10,6 +10,7 @@ public import TauCeti.Algebra.MvPolynomial.Laurent.Polynomial
 public import TauCeti.Algebra.MvPolynomial.Laurent.PermRepresentation
 import Mathlib.Tactic.LinearCombination
 import TauCeti.Algebra.Algebra.Bilinear
+import TauCeti.Algebra.Algebra.Subalgebra.Basic
 import TauCeti.GroupTheory.Perm.AdjacentSwap.Closure
 
 /-!
@@ -585,8 +586,8 @@ its lattice-permutation representation. -/
 noncomputable def groupAlgebraEquivDemazureLusztigSubalgebraOne (n : ℕ) :
     MonoidAlgebra R (Multiplicative (Fin n →₀ ℤ) ⋊[SplitTorus.characterRelabel] Equiv.Perm (Fin n))
       ≃ₐ[R] demazureLusztigSubalgebra (1 : R) n :=
-  (AlgEquiv.ofInjective _ (asAlgebraHom_latticePermRep_injective R (Fin n))).trans
-    (Subalgebra.equivOfEq _ _ (demazureLusztigSubalgebra_one n).symm)
+  (latticePermRep R (Fin n)).asAlgebraHom.equivOfRangeEq
+    (asAlgebraHom_latticePermRep_injective R (Fin n)) (demazureLusztigSubalgebra_one n).symm
 
 /-- The isomorphism sends a group algebra element to the operator by which it acts. -/
 @[simp]
@@ -595,6 +596,6 @@ theorem coe_groupAlgebraEquivDemazureLusztigSubalgebraOne_apply (n : ℕ)
       (Multiplicative (Fin n →₀ ℤ) ⋊[SplitTorus.characterRelabel] Equiv.Perm (Fin n))) :
     (groupAlgebraEquivDemazureLusztigSubalgebraOne n a : Module.End R (LaurentRing R (Fin n))) =
       (latticePermRep R (Fin n)).asAlgebraHom a :=
-  (rfl)
+  AlgHom.coe_equivOfRangeEq_apply _ _ _ _
 
 end TauCeti.LaurentRing
