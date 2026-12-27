@@ -21,8 +21,8 @@ Sato–Tate groups of motives of weight `w` with Hodge numbers `H` by three axio
 
 * (ST1) **self-duality**: `G` lies in the ambient group of the weight, the unitary symplectic group
   `USp(d)` in odd weight and the orthogonal group `O(d)` in even weight (`IsSelfDual`);
-* (ST2) the **Hodge condition**: the Hodge circles of `G` topologically generate its identity
-  component (`TauCeti.SatoTate.HodgeCondition`);
+* (ST2) the **Hodge condition**: `G` has a Hodge circle, and the Hodge circles of `G`
+  topologically generate its identity component (`TauCeti.SatoTate.HodgeCondition`);
 * (ST3) **rationality**: every mixed moment of the coefficients of `det (1 - T g)` on every
   component of `G` is an integer (`TauCeti.SatoTate.IsRational`).
 
@@ -135,7 +135,8 @@ the third field alone. -/
 structure IsSatoTateGroup (H : HodgeNumbers w d) (G : ClosedSubgroup (U d)) : Prop where
   /-- (ST1) `G` lies in the ambient group of the weight. -/
   isSelfDual : IsSelfDual w G
-  /-- (ST2) The Hodge circles topologically generate the identity component. -/
+  /-- (ST2) A Hodge circle exists, and the Hodge circles topologically generate the identity
+  component. -/
   hodgeCondition : HodgeCondition H G
   /-- (ST3) Every mixed moment of the coefficients on every component is an integer. -/
   isRational : IsRational G
