@@ -42,6 +42,8 @@ built on it are in `TauCeti/LinearAlgebra/Matrix/IndefiniteUnitaryGroup/Bessel/B
   is hermitian, and so is the split form, when `T` is hermitian.
 * `TauCeti.hyperbolicGram_mem_matrix`: it is integral when `T` is.
 * `TauCeti.star_dotProduct_splitGram_mulVec`: the value `h(v, v)` of the split form for `ϱ = 1`.
+* `TauCeti.conjTranspose_fromBlocks_mul_splitGram_mul_fromBlocks`: congruence by
+  `diag(1, A, 1)` turns the middle block `T` of the split form into `Aᴴ * T * A`.
 * `TauCeti.isHermitian_middleGram`: `middleGram N` is hermitian when `star N = N`.
 * `TauCeti.map_middleGram`: `(middleGram N).map f = middleGram (f N)` for a ring map `f`.
 * `TauCeti.isUnit_splitGram`, `TauCeti.isUnit_middleGram`: the split form of an invertible middle
@@ -175,6 +177,18 @@ theorem splitGram_mul_splitGram {R : Type*} [NonAssocSemiring R] {μ : Type*} [F
     (ϱ : ℕ) (A B : Matrix μ μ R) :
     splitGram ϱ A * splitGram ϱ B = fromBlocks 1 0 0 (fromBlocks (A * B) 0 0 1) := by
   ext (i | i | i) (j | j | j) <;> simp [Matrix.mul_apply, Fintype.sum_sum_type, Matrix.one_apply]
+
+/-- Congruence by the block-diagonal matrix `diag(1, A, 1)` keeps the hyperbolic pairs and replaces
+the middle block `T` of the split form by `Aᴴ * T * A`. -/
+theorem conjTranspose_fromBlocks_mul_splitGram_mul_fromBlocks {R : Type*} [Semiring R] [StarRing R]
+    {μ ν : Type*} [Fintype μ] (ϱ : ℕ) (T : Matrix μ μ R) (A : Matrix μ ν R) :
+    (fromBlocks 1 0 0 (fromBlocks A 0 0 1) : Matrix (SplitIndex ϱ μ) (SplitIndex ϱ ν) R)ᴴ *
+        splitGram ϱ T * fromBlocks 1 0 0 (fromBlocks A 0 0 1) =
+      splitGram ϱ (Aᴴ * T * A) := by
+  -- `splitGram ϱ` is the abbreviation `hyperbolicGram (Fin ϱ)`
+  rw [splitGram, splitGram, hyperbolicGram_eq_fromBlocks, hyperbolicGram_eq_fromBlocks]
+  simp [fromBlocks_conjTranspose, fromBlocks_multiply, fromCols_mul_fromBlocks,
+    fromBlocks_mul_fromRows]
 
 /-- The split Gram matrix of an invertible middle block is invertible: its inverse is the split
 Gram matrix of the inverse block. -/
