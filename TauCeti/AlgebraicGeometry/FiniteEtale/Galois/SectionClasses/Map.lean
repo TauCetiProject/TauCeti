@@ -111,6 +111,7 @@ theorem map_eq_mapOfMulEquiv {v : Spec (.of Ω) ⟶ Y} (hv : x' ≫ f = v) (hvq 
         (mapFiberIso q hvq hz γ).continuousConjAut
         (arithmeticExtension_rightHom_mapAutFiberPath hw hz f hf hv hvq γ) := by
   subst hv
+  rw [map]
   exact ContinuousConjClasses.mapOfMulEquiv_eq_of_conj _ _ _ _ _ (mapAutFiberPath_eq_conj f rfl γ _)
 
 /-- The identity of `X` induces the identity on classes of Galois sections. -/
@@ -206,8 +207,8 @@ theorem basePointEquiv_symm :
   (rfl)
 
 @[simp]
-theorem basePointEquiv_self (c : SectionClasses p hx hy) : basePointEquiv hx hy hx hy c = c :=
-  map_id (Category.id_comp p) c
+theorem basePointEquiv_self (c : SectionClasses p hx hy) : basePointEquiv hx hy hx hy c = c := by
+  rw [basePointEquiv_apply, map_id]
 
 /-- The bijections between the sets of classes for different base points compose: changing the base
 point twice is changing it once. -/

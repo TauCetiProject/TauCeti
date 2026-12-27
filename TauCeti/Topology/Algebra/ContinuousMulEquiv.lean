@@ -45,7 +45,7 @@ isomorphism composed with its inverse is the identity, as `MulEquiv.toMonoidHom_
 `MulEquiv.toMonoidHom_comp_toMonoidHom_symm` say without topologies. As multiplicative
 equivalences, taking the inverse commutes with forgetting the topologies
 (`ContinuousMulEquiv.symm_toMulEquiv`). The inverse of the identity is the identity
-(`ContinuousMulEquiv.symm_refl`).
+(`ContinuousMulEquiv.refl_symm`).
 
 ## Main definitions
 
@@ -398,10 +398,10 @@ theorem _root_.ContinuousMulEquiv.symm_toMulEquiv (e : M ≃ₜ* N) :
   rfl
 
 /-- The inverse of the identity topological isomorphism is the identity. This is the analogue of
-`MulEquiv.symm_refl`. -/
+`MulEquiv.refl_symm`. -/
 @[to_additive (attr := simp) /-- The inverse of the identity topological isomorphism of additive
-groups is the identity. This is the analogue of `AddEquiv.symm_refl`. -/]
-theorem _root_.ContinuousMulEquiv.symm_refl :
+groups is the identity. This is the analogue of `AddEquiv.refl_symm`. -/]
+theorem _root_.ContinuousMulEquiv.refl_symm :
     (ContinuousMulEquiv.refl M).symm = ContinuousMulEquiv.refl M :=
   rfl
 

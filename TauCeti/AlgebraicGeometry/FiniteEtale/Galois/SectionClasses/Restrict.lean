@@ -54,6 +54,9 @@ the bijectivity says that the fundamental group of `X_K` does not change under t
 * `TauCeti.FiniteEtaleScheme.SectionClasses.restrict_map`: restriction is compatible with the maps
   induced by morphisms.
   `TauCeti.FiniteEtaleScheme.SectionClasses.baseChange_map` is the case of base changes.
+* `TauCeti.FiniteEtaleScheme.SectionClasses.restrict_basePointEquiv`,
+  `TauCeti.FiniteEtaleScheme.SectionClasses.baseChange_basePointEquiv`: restriction is compatible
+  with the change of base points.
 * `TauCeti.FiniteEtaleScheme.SectionClasses.restrict_id`,
   `TauCeti.FiniteEtaleScheme.SectionClasses.restrict_restrict`: restriction to `k` itself, and
   restriction in stages. `TauCeti.FiniteEtaleScheme.SectionClasses.baseChange_id` and
@@ -192,6 +195,7 @@ theorem restrict_eq_restrictOfPullback (e : Aut (fiber w) ≃* Aut (fiber x))
         (by rw [arithmeticExtension_rightHom]; exact (mapAutFiber p' hz).continuous)
         (mapAutFiberPath g hv γ).continuous (mapAutFiberPath _ hzv _).continuous := by
   subst hv hv₁
+  rw [restrict]
   exact ContinuousConjClasses.restrictOfPullback_eq_of_conj _ _ _ _ _ _ _ _ _ _ _ _ _ _
     (mapAutFiberPath_eq_conj g rfl γ _)
 
@@ -202,8 +206,15 @@ theorem restrict_congr (ι₂ : K →+* K')
     {v₂ : Spec (.of Ω') ⟶ Limits.pullback p (Spec.algebraMap k K)}
     (hv₂ : w ≫ geometricMap hg ι₂ hι₂ = v₂)
     (H₂ : Function.Bijective (mapAutFiber (geometricMap hg ι₂ hι₂) hv₂)) :
-    restrict (hx := hx) (hy := hy) hw hz hg ι hι hv₀ H = restrict hw hz hg ι₂ hι₂ hv₂ H₂ :=
-  restrict_eq_restrictOfPullback hw hz hg ι hι hv₀ H _ _ _ _ _ _
+    restrict (hx := hx) (hy := hy) hw hz hg ι hι hv₀ H = restrict hw hz hg ι₂ hι₂ hv₂ H₂ := by
+  have := connectedSpace_of_connectedSpace_pullback p (Spec.algebraMap k K)
+  obtain ⟨γ⟩ := nonempty_fiber_iso (w' ≫ g) x'
+  have hzv : z ≫ Spec.algebraMap k k' = (w' ≫ g) ≫ p := by rw [Category.assoc, hg, reassoc_of% hz]
+  -- Compute both restrictions with the same path and the same isomorphism of geometric groups.
+  obtain ⟨e, he⟩ := exists_mulEquiv_mapAutFiberPath_comp_arithmeticExtension_inl
+    (hx := hx) (hy := hy) hw hz hg rfl γ H
+  rw [restrict_eq_restrictOfPullback hw hz hg ι hι hv₀ H rfl rfl hzv γ e he,
+    restrict_eq_restrictOfPullback hw hz hg ι₂ hι₂ hv₂ H₂ rfl rfl hzv γ e he]
 
 /-- **Characterisation of the restriction.** For any étale path `γ`, the class of a Galois section
 `s` of `X` restricts to the class of the Galois section `t` of `X'` if and only if one element `n`
@@ -274,32 +285,36 @@ theorem restrict_id (hg : 𝟙 X ≫ p = p ≫ Spec.algebraMap k k) (ι : K →+
 
 section Map
 
-variable {Y Y' : Scheme.{u}} [CompactSpace Y] [QuasiSeparatedSpace Y] [CompactSpace Y']
+variable {L L' : Type u} [Field L] [IsSepClosed L] [Algebra k L] [Algebra.IsAlgebraic k L]
+  [Field L'] [IsSepClosed L'] [Algebra k' L'] [Algebra.IsAlgebraic k' L'] (κ : L →+* L')
+  (hκ : κ.comp (algebraMap k L) = (algebraMap k' L').comp (algebraMap k k'))
+  {Y Y' : Scheme.{u}} [CompactSpace Y] [QuasiSeparatedSpace Y] [CompactSpace Y']
   [QuasiSeparatedSpace Y'] {q : Y ⟶ Spec (.of k)} {q' : Y' ⟶ Spec (.of k')}
-  [ConnectedSpace ↥(Limits.pullback q (Spec.algebraMap k K))]
-  [ConnectedSpace ↥(Limits.pullback q' (Spec.algebraMap k' K'))]
+  [ConnectedSpace ↥(Limits.pullback q (Spec.algebraMap k L))]
+  [ConnectedSpace ↥(Limits.pullback q' (Spec.algebraMap k' L'))]
   {Ω₁ Ω₂ : Type u} [Field Ω₁] [IsSepClosed Ω₁] [Field Ω₂] [IsSepClosed Ω₂]
-  {s : Spec (.of Ω₁) ⟶ Limits.pullback q (Spec.algebraMap k K)} {s' : Spec (.of Ω₁) ⟶ Y}
+  {s : Spec (.of Ω₁) ⟶ Limits.pullback q (Spec.algebraMap k L)} {s' : Spec (.of Ω₁) ⟶ Y}
   {b : Spec (.of Ω₁) ⟶ Spec (.of k)}
-  (hs : s ≫ Limits.pullback.fst q (Spec.algebraMap k K) = s') (hb : s' ≫ q = b)
-  {t : Spec (.of Ω₂) ⟶ Limits.pullback q' (Spec.algebraMap k' K')} {t' : Spec (.of Ω₂) ⟶ Y'}
+  (hs : s ≫ Limits.pullback.fst q (Spec.algebraMap k L) = s') (hb : s' ≫ q = b)
+  {t : Spec (.of Ω₂) ⟶ Limits.pullback q' (Spec.algebraMap k' L')} {t' : Spec (.of Ω₂) ⟶ Y'}
   {c : Spec (.of Ω₂) ⟶ Spec (.of k')}
-  (ht : t ≫ Limits.pullback.fst q' (Spec.algebraMap k' K') = t') (hc : t' ≫ q' = c)
+  (ht : t ≫ Limits.pullback.fst q' (Spec.algebraMap k' L') = t') (hc : t' ≫ q' = c)
   {h : Y' ⟶ Y} (hh : h ≫ q = q' ≫ Spec.algebraMap k k')
-  {u₀ : Spec (.of Ω₂) ⟶ Limits.pullback q (Spec.algebraMap k K)}
-  (hu₀ : t ≫ geometricMap hh ι hι = u₀)
-  (Hh : Function.Bijective (mapAutFiber (geometricMap hh ι hι) hu₀))
+  {u₀ : Spec (.of Ω₂) ⟶ Limits.pullback q (Spec.algebraMap k L)}
+  (hu₀ : t ≫ geometricMap hh κ hκ = u₀)
+  (Hh : Function.Bijective (mapAutFiber (geometricMap hh κ hκ) hu₀))
 
 /-- **Restriction is compatible with the maps induced by morphisms.** For morphisms `f : X ⟶ Y` over
 `k` and `f' : X' ⟶ Y'` over `k'` that are compatible with `X' ⟶ X` and `Y' ⟶ Y`, restricting the
-image of a class under `f` gives the image under `f'` of the restricted class. -/
+image of a class under `f` gives the image under `f'` of the restricted class. The base points of
+`X` and `Y`, and of `X'` and `Y'`, may lie over different separably closed algebraic extensions. -/
 theorem restrict_map (f : X ⟶ Y) (hf : f ≫ q = p) (f' : X' ⟶ Y') (hf' : f' ≫ q' = p')
     (hff' : f' ≫ h = g ≫ f) (d : SectionClasses p hx hy) :
-    restrict ht hc hh ι hι hu₀ Hh (map hs hb f hf d) =
+    restrict ht hc hh κ hκ hu₀ Hh (map hs hb f hf d) =
       map ht hc f' hf' (restrict hw hz hg ι hι hv₀ H d) := by
   have := connectedSpace_of_connectedSpace_pullback p (Spec.algebraMap k K)
-  have := connectedSpace_of_connectedSpace_pullback q (Spec.algebraMap k K)
-  have := connectedSpace_of_connectedSpace_pullback q' (Spec.algebraMap k' K')
+  have := connectedSpace_of_connectedSpace_pullback q (Spec.algebraMap k L)
+  have := connectedSpace_of_connectedSpace_pullback q' (Spec.algebraMap k' L')
   obtain ⟨γ⟩ := nonempty_fiber_iso (w' ≫ g) x'
   obtain ⟨δ⟩ := nonempty_fiber_iso (x' ≫ f) s'
   obtain ⟨δ'⟩ := nonempty_fiber_iso (w' ≫ f') t'
@@ -316,7 +331,7 @@ theorem restrict_map (f : X ⟶ Y) (hf : f ≫ q = p) (f' : X' ⟶ Y') (hf' : f'
   rw [map_eq_mapOfMulEquiv hs hb f hf rfl (by rw [Category.assoc, hf, hy]) δ,
     map_eq_mapOfMulEquiv ht hc f' hf' rfl (by rw [Category.assoc, hf', hz]) δ',
     restrict_eq_restrictOfPullback hw hz hg ι hι hv₀ H rfl rfl hzv γ e he,
-    restrict_eq_restrictOfPullback ht hc hh ι hι hu₀ Hh rfl rfl hcv ε e' he']
+    restrict_eq_restrictOfPullback ht hc hh κ hκ hu₀ Hh rfl rfl hcv ε e' he']
   refine ContinuousConjClasses.restrictOfPullback_mapOfMulEquiv _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
     (fun σ ↦ ?_) d
   have h₁ := mapAutFiberPath_mapAutFiberPath f' rfl (rfl : f' ≫ h = _) hw₁ rfl hw₂ δ' ε σ
@@ -325,6 +340,25 @@ theorem restrict_map (f : X ⟶ Y) (hf : f ≫ q = p) (f' : X' ⟶ Y') (hf' : f'
     Iso.self_symm_id_assoc _ _
   rw [hε] at h₁
   exact h₁.trans h₂.symm
+
+/-- **Restriction is compatible with the change of base points**, also of base points over different
+separably closed algebraic extensions of `k` and `k'`. -/
+theorem restrict_basePointEquiv [ConnectedSpace ↥(Limits.pullback p (Spec.algebraMap k L))]
+    [ConnectedSpace ↥(Limits.pullback p' (Spec.algebraMap k' L'))]
+    {x₂ : Spec (.of Ω₁) ⟶ Limits.pullback p (Spec.algebraMap k L)} {x₂' : Spec (.of Ω₁) ⟶ X}
+    {y₂ : Spec (.of Ω₁) ⟶ Spec (.of k)}
+    (hx₂ : x₂ ≫ Limits.pullback.fst p (Spec.algebraMap k L) = x₂') (hy₂ : x₂' ≫ p = y₂)
+    {w₂ : Spec (.of Ω₂) ⟶ Limits.pullback p' (Spec.algebraMap k' L')} {w₂' : Spec (.of Ω₂) ⟶ X'}
+    {z₂ : Spec (.of Ω₂) ⟶ Spec (.of k')}
+    (hw₂ : w₂ ≫ Limits.pullback.fst p' (Spec.algebraMap k' L') = w₂') (hz₂ : w₂' ≫ p' = z₂)
+    {v₂ : Spec (.of Ω₂) ⟶ Limits.pullback p (Spec.algebraMap k L)}
+    (hv₂ : w₂ ≫ geometricMap hg κ hκ = v₂)
+    (H₂ : Function.Bijective (mapAutFiber (geometricMap hg κ hκ) hv₂))
+    (d : SectionClasses p hx hy) :
+    restrict hw₂ hz₂ hg κ hκ hv₂ H₂ (basePointEquiv hx hy hx₂ hy₂ d) =
+      basePointEquiv hw hz hw₂ hz₂ (restrict hw hz hg ι hι hv₀ H d) := by
+  rw [basePointEquiv_apply, basePointEquiv_apply]
+  exact restrict_map hw hz hg ι hι hv₀ H κ hκ hx₂ hy₂ hw₂ hz₂ hg hv₂ H₂ _ _ _ _ (by simp) d
 
 end Map
 
@@ -412,33 +446,60 @@ theorem baseChange_def (c : SectionClasses p hx hy) :
 theorem baseChange_sectionClass (a : Spec (.of k) ⟶ X) (ha : a ≫ p = 𝟙 _) :
     baseChange hw₁ hz₁ sq (sectionClass p hx hy a ha) =
       sectionClass p₁ hw₁ hz₁ (sq.lift (Spec.algebraMap k k' ≫ a) (𝟙 _) (by simp [ha]))
-        (sq.lift_snd _ _ _) :=
-  restrict_sectionClass hw₁ hz₁ sq.w _ _ rfl _ a ha _ _ (sq.lift_fst _ _ _)
+        (sq.lift_snd _ _ _) := by
+  rw [baseChange_def]
+  exact restrict_sectionClass hw₁ hz₁ sq.w _ _ rfl _ a ha _ _ (sq.lift_fst _ _ _)
 
 /-- **Restriction to an extension of the base field in `K` is natural**: for morphisms `f : X ⟶ Y`
 over `k` and `f' : X₁ ⟶ Y₁` over `k'` that are compatible with the projections of the base changes,
-restricting the image of a class under `f` gives the image under `f'` of the restricted class. -/
-theorem baseChange_map {Y Y₁ : Scheme.{u}} [CompactSpace Y] [QuasiSeparatedSpace Y]
+restricting the image of a class under `f` gives the image under `f'` of the restricted class. The
+base points of `Y` and `Y₁` may lie over another separably closed algebraic extension `L` of `k`
+that contains `k'`. -/
+theorem baseChange_map {L : Type u} [Field L] [IsSepClosed L] [Algebra k L]
+    [Algebra.IsAlgebraic k L] [Algebra k' L] [IsScalarTower k k' L] [Algebra.IsAlgebraic k' L]
+    {Y Y₁ : Scheme.{u}} [CompactSpace Y] [QuasiSeparatedSpace Y]
     [CompactSpace Y₁] [QuasiSeparatedSpace Y₁] {q : Y ⟶ Spec (.of k)} {q₁ : Y₁ ⟶ Spec (.of k')}
-    [ConnectedSpace ↥(Limits.pullback q (Spec.algebraMap k K))]
-    [ConnectedSpace ↥(Limits.pullback q₁ (Spec.algebraMap k' K))]
+    [ConnectedSpace ↥(Limits.pullback q (Spec.algebraMap k L))]
+    [ConnectedSpace ↥(Limits.pullback q₁ (Spec.algebraMap k' L))]
     {Ω₁ Ω₂ : Type u} [Field Ω₁] [IsSepClosed Ω₁] [Field Ω₂] [IsSepClosed Ω₂]
-    {s : Spec (.of Ω₁) ⟶ Limits.pullback q (Spec.algebraMap k K)} {s' : Spec (.of Ω₁) ⟶ Y}
+    {s : Spec (.of Ω₁) ⟶ Limits.pullback q (Spec.algebraMap k L)} {s' : Spec (.of Ω₁) ⟶ Y}
     {b : Spec (.of Ω₁) ⟶ Spec (.of k)}
-    (hs : s ≫ Limits.pullback.fst q (Spec.algebraMap k K) = s') (hb : s' ≫ q = b)
-    {t : Spec (.of Ω₂) ⟶ Limits.pullback q₁ (Spec.algebraMap k' K)} {t' : Spec (.of Ω₂) ⟶ Y₁}
+    (hs : s ≫ Limits.pullback.fst q (Spec.algebraMap k L) = s') (hb : s' ≫ q = b)
+    {t : Spec (.of Ω₂) ⟶ Limits.pullback q₁ (Spec.algebraMap k' L)} {t' : Spec (.of Ω₂) ⟶ Y₁}
     {c : Spec (.of Ω₂) ⟶ Spec (.of k')}
-    (ht : t ≫ Limits.pullback.fst q₁ (Spec.algebraMap k' K) = t') (hc : t' ≫ q₁ = c)
+    (ht : t ≫ Limits.pullback.fst q₁ (Spec.algebraMap k' L) = t') (hc : t' ≫ q₁ = c)
     {h₁ : Y₁ ⟶ Y} (sqY : IsPullback h₁ q₁ q (Spec.algebraMap k k')) (f : X ⟶ Y) (hf : f ≫ q = p)
     (f' : X₁ ⟶ Y₁) (hf' : f' ≫ q₁ = p₁) (hff' : f' ≫ h₁ = g₁ ≫ f) (d : SectionClasses p hx hy) :
-    baseChange ht hc sqY (map hs hb f hf d) = map ht hc f' hf' (baseChange hw₁ hz₁ sq d) :=
-  restrict_map hw₁ hz₁ sq.w _ _ rfl _ hs hb ht hc sqY.w rfl _ f hf f' hf' hff' d
+    baseChange ht hc sqY (map hs hb f hf d) = map ht hc f' hf' (baseChange hw₁ hz₁ sq d) := by
+  rw [baseChange_def, baseChange_def]
+  exact restrict_map hw₁ hz₁ sq.w _ _ rfl _ _ _ hs hb ht hc sqY.w rfl _ f hf f' hf' hff' d
+
+/-- Restriction to an extension of the base field in `K` is compatible with the change of base
+points, also of base points over another separably closed algebraic extension `L` of `k` that
+contains `k'`. -/
+theorem baseChange_basePointEquiv {L : Type u} [Field L] [IsSepClosed L] [Algebra k L]
+    [Algebra.IsAlgebraic k L] [Algebra k' L] [IsScalarTower k k' L] [Algebra.IsAlgebraic k' L]
+    [ConnectedSpace ↥(Limits.pullback p (Spec.algebraMap k L))]
+    [ConnectedSpace ↥(Limits.pullback p₁ (Spec.algebraMap k' L))]
+    {Ω₁ Ω₂ : Type u} [Field Ω₁] [IsSepClosed Ω₁] [Field Ω₂] [IsSepClosed Ω₂]
+    {x₂ : Spec (.of Ω₁) ⟶ Limits.pullback p (Spec.algebraMap k L)} {x₂' : Spec (.of Ω₁) ⟶ X}
+    {y₂ : Spec (.of Ω₁) ⟶ Spec (.of k)}
+    (hx₂ : x₂ ≫ Limits.pullback.fst p (Spec.algebraMap k L) = x₂') (hy₂ : x₂' ≫ p = y₂)
+    {w₂ : Spec (.of Ω₂) ⟶ Limits.pullback p₁ (Spec.algebraMap k' L)} {w₂' : Spec (.of Ω₂) ⟶ X₁}
+    {z₂ : Spec (.of Ω₂) ⟶ Spec (.of k')}
+    (hw₂ : w₂ ≫ Limits.pullback.fst p₁ (Spec.algebraMap k' L) = w₂') (hz₂ : w₂' ≫ p₁ = z₂)
+    (d : SectionClasses p hx hy) :
+    baseChange hw₂ hz₂ sq (basePointEquiv hx hy hx₂ hy₂ d) =
+      basePointEquiv hw₁ hz₁ hw₂ hz₂ (baseChange hw₁ hz₁ sq d) := by
+  rw [baseChange_def, baseChange_def]
+  exact restrict_basePointEquiv hw₁ hz₁ sq.w _ _ rfl _ _ _ hx₂ hy₂ hw₂ hz₂ rfl _ d
 
 /-- Restriction to `k` itself is the identity. -/
 @[simp]
 theorem baseChange_id (sq : IsPullback (𝟙 X) p p (Spec.algebraMap k k))
-    (c : SectionClasses p hx hy) : baseChange hx hy sq c = c :=
-  restrict_id sq.w _ _ rfl _ c
+    (c : SectionClasses p hx hy) : baseChange hx hy sq c = c := by
+  rw [baseChange_def]
+  exact restrict_id sq.w _ _ rfl _ c
 
 /-- **Restriction to extensions of the base field in `K`, in stages.** For extensions `k''/k'/k` in
 `K`, restricting classes of Galois sections to `k'` and then to `k''` is restricting them to
@@ -453,8 +514,9 @@ theorem baseChange_baseChange {k'' : Type u} [Field k''] [Algebra k' k''] [Algeb
     {g₂ : X₂ ⟶ X₁} (sq₂ : IsPullback g₂ p₂ p₁ (Spec.algebraMap k' k'')) {g₃ : X₂ ⟶ X}
     (hg₃ : g₂ ≫ g₁ = g₃) (sq₃ : IsPullback g₃ p₂ p (Spec.algebraMap k k''))
     (d : SectionClasses p hx hy) :
-    baseChange ht hc sq₂ (baseChange hw₁ hz₁ sq d) = baseChange ht hc sq₃ d :=
-  restrict_restrict hw₁ hz₁ sq.w _ _ rfl _ ht hc sq₂.w _ _ rfl _ hg₃ sq₃.w _ _ rfl _ d
+    baseChange ht hc sq₂ (baseChange hw₁ hz₁ sq d) = baseChange ht hc sq₃ d := by
+  rw [baseChange_def, baseChange_def, baseChange_def]
+  exact restrict_restrict hw₁ hz₁ sq.w _ _ rfl _ ht hc sq₂.w _ _ rfl _ hg₃ sq₃.w _ _ rfl _ d
 
 end BaseChange
 
