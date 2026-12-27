@@ -8,7 +8,6 @@ module
 public import TauCeti.Probability.LargeDeviations.LegendreRate
 import Mathlib.Analysis.SpecialFunctions.Log.ENNRealLogExp
 import TauCeti.Analysis.SpecialFunctions.Log.ENNRealLog.Basic
-import TauCeti.Data.EReal.Operations
 import TauCeti.Probability.LargeDeviations.Chernoff
 import TauCeti.Probability.LargeDeviations.Cramer.LowerBound
 import TauCeti.Probability.LargeDeviations.Cramer.UpperBound
@@ -35,7 +34,8 @@ principle gives the upper bound only. For the lower bound there are two cases.
 ## Main results
 
 * `MeasureTheory.Measure.hasLDP_sampleMeanLaw_real`: Cramér's theorem on `ℝ`.
-* `MeasureTheory.Measure.tendsto_log_sampleMeanLaw_Ici`: the Cramér–Chernoff limit.
+* `MeasureTheory.Measure.tendsto_log_sampleMeanLaw_Ici`: the Cramér–Chernoff limit, for an
+  integrable probability law and `x` at least its mean.
 
 ## References
 
@@ -56,11 +56,11 @@ open scoped ENNReal NNReal RealInnerProductSpace
 
 namespace MeasureTheory.Measure
 
-/-- **Cramér's theorem on the real line.** For every probability law `ν` on `ℝ`, or measure of total
-mass at most `1`, with no moment assumption, the laws of the means of `n + 1` independent
-observations satisfy the large deviation principle at the inverse speed `(n + 1)⁻¹` with the rate
-`legendreRate ν.logMGF`. The rate is convex (`TauCeti.Probability.convex_epigraph_legendreRate`) and
-need not be good. -/
+/-- **Cramér's theorem on the real line.** Let `ν` be a measure on `ℝ` of total mass at most `1`,
+with no moment assumption. The measures `ν.sampleMeanLaw n`, for a probability law `ν` the laws of
+the means of `n + 1` independent observations, satisfy the large deviation principle at the inverse
+speed `(n + 1)⁻¹` with the rate `legendreRate ν.logMGF`. The rate is convex
+(`TauCeti.Probability.convex_epigraph_legendreRate`) and need not be good. -/
 theorem hasLDP_sampleMeanLaw_real (ν : Measure ℝ) (hν : ν univ ≤ 1) :
     HasLDP atTop (fun n : ℕ ↦ ((n + 1 : ℕ) : ℝ≥0)⁻¹) ν.sampleMeanLaw (legendreRate ν.logMGF) where
   lowerSemicontinuous := lowerSemicontinuous_legendreRate _
@@ -89,13 +89,7 @@ private theorem neg_legendreRate_le_log_measure_Ici {ν : Measure ℝ} [IsFinite
     have hlog := ENNReal.coe_mul_log_ofReal_exp_div_mul one_pos (t * x)
       (∫⁻ y, ENNReal.ofReal (Real.exp (t * (y - x))) ∂ν)
     simp only [NNReal.coe_one, EReal.coe_one, one_mul] at hlog
-    rw [logMGF_def, h, hlog, Real.inner_apply]
-    generalize ENNReal.log (∫⁻ y, ENNReal.ofReal (Real.exp (t * (y - x))) ∂ν) = a
-    generalize (t : ℝ) * x = c
-    induction a with
-    | bot => simp
-    | top => simp
-    | coe a => exact_mod_cast (by linarith : -a ≤ c - (c + a))
+    rw [logMGF_def, h, hlog, Real.inner_apply, EReal.sub_add_cancel_left]
   have hlim : Tendsto (fun t : ℕ ↦ ∫⁻ y, ENNReal.ofReal (Real.exp (t * (y - x))) ∂ν) atTop
       (𝓝 (∫⁻ y, (Ici x).indicator 1 y ∂ν)) := by
     refine tendsto_lintegral_of_dominated_convergence (fun _ ↦ 1) (fun _ ↦ by fun_prop)

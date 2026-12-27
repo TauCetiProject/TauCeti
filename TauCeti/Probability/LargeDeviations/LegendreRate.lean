@@ -18,8 +18,6 @@ import TauCeti.Analysis.Convex.EffectiveDomain.Basic
 import TauCeti.Analysis.Convex.EffectiveDomain.Cover
 import TauCeti.Analysis.Convex.EffectiveDomain.Infimum
 import TauCeti.Analysis.SpecialFunctions.Log.ENNRealLog.Basic
-import TauCeti.Data.EReal.Operations
-import TauCeti.MeasureTheory.Constructions.Pi
 import TauCeti.MeasureTheory.Integral.Lebesgue.Semicontinuity
 import TauCeti.MeasureTheory.Integral.MeanInequalities
 import TauCeti.MeasureTheory.Integral.Pi
@@ -38,7 +36,9 @@ moment is infinite, so it never takes the junk value of Mathlib's real `cgf`. Th
 transform `TauCeti.Probability.legendreRate Λ x = sup_t (⟪t, x⟫ - Λ t)` of `Λ : E → EReal` is
 Tau Ceti's `fenchelConjugate` for the inner product pairing, truncated below at `0` into `ℝ≥0∞`;
 the truncation is invisible when `Λ 0 ≤ 0`, in particular for `Λ = ν.logMGF` with `ν univ ≤ 1`.
-The law of the mean of `n + 1` independent observations from `ν` is `ν.sampleMeanLaw n`.
+The measure `ν.sampleMeanLaw n` is the image of the product measure `ν ^ (n + 1)` under the mean
+`x ↦ (n + 1)⁻¹ ∑ i, x i`. For a probability law `ν` it is the law of the mean of `n + 1` independent
+observations from `ν`.
 
 The Legendre transform of any `Λ` is lower semicontinuous with a convex epigraph, and in finite
 dimension it is a good rate function as soon as `Λ` is finite near `0`; `ν.logMGF` has a convex
@@ -51,7 +51,8 @@ subject to the truncation at zero.
 
 * `MeasureTheory.Measure.logMGF ν t`: the extended-real logarithmic moment generating function.
 * `TauCeti.Probability.legendreRate Λ x`: the Legendre transform, truncated at `0`.
-* `MeasureTheory.Measure.sampleMeanLaw ν n`: the law of the mean of `n + 1` observations.
+* `MeasureTheory.Measure.sampleMeanLaw ν n`: the image of the product of `n + 1` copies of `ν` under
+  the mean, for a probability law `ν` the law of the mean of `n + 1` independent observations.
 
 ## Main results
 
@@ -94,12 +95,12 @@ subject to the truncation at zero.
   rate vanishes at `m`.
 * `MeasureTheory.Measure.logMGF_sampleMeanLaw_smul`: the logarithmic moment generating
   function of a sample mean at a scaled argument.
-* `MeasureTheory.Measure.pow_measure_le_sampleMeanLaw_of_convex`: the law of the mean of `n + 1`
-  observations gives a convex set `s` mass at least `ν s ^ (n + 1)`.
+* `MeasureTheory.Measure.pow_measure_le_sampleMeanLaw_of_convex`: `ν.sampleMeanLaw n` gives a convex
+  set `s` mass at least `ν s ^ (n + 1)`.
 * `MeasureTheory.Measure.iSup_logMGF_restrict_closedBall`: the logarithmic moment generating
   functions of the restrictions to balls have that of the measure as their supremum.
-* `MeasureTheory.Measure.differentiable_toReal_logMGF`: the logarithmic moment generating function
-  of a measure with bounded support is differentiable.
+* `MeasureTheory.Measure.differentiable_toReal_logMGF`: for a measure `ν` with bounded support, the
+  real-valued function `t ↦ (ν.logMGF t).toReal` is differentiable.
 
 ## References
 
@@ -466,7 +467,9 @@ end Normed
 
 section BoundedSupport
 
-variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [MeasurableSpace E]
+section Seminormed
+
+variable {E : Type*} [SeminormedAddCommGroup E] [InnerProductSpace ℝ E] [MeasurableSpace E]
 
 /-- **The logarithmic moment generating functions of the restrictions to balls** of radius `k`
 about `0` have the supremum `ν.logMGF`. -/
@@ -479,10 +482,9 @@ theorem iSup_logMGF_restrict_closedBall (ν : Measure E) (t : E) :
     setLIntegral_iUnion_of_directed _ hd]
   exact (ENNReal.logOrderIso.map_iSup _).symm
 
-variable {ν : Measure E} {K : ℝ}
-
 /-- The exponential moments of a finite measure with bounded support are finite. -/
-theorem logMGF_lt_top_of_ae_norm_le [IsFiniteMeasure ν] (hK : ∀ᵐ x ∂ν, ‖x‖ ≤ K) (t : E) :
+theorem logMGF_lt_top_of_ae_norm_le {ν : Measure E} [IsFiniteMeasure ν] {K : ℝ}
+    (hK : ∀ᵐ x ∂ν, ‖x‖ ≤ K) (t : E) :
     ν.logMGF t < ⊤ := by
   rw [logMGF_def, lt_top_iff_ne_top, Ne, ENNReal.log_eq_top_iff, ← Ne, ← lt_top_iff_ne_top]
   calc ∫⁻ x, ENNReal.ofReal (Real.exp ⟪t, x⟫) ∂ν
@@ -495,10 +497,16 @@ theorem logMGF_lt_top_of_ae_norm_le [IsFiniteMeasure ν] (hK : ∀ᵐ x ∂ν, �
         rw [lintegral_const]
         exact ENNReal.mul_lt_top ENNReal.ofReal_lt_top (measure_lt_top ν univ)
 
-/-- **The logarithmic moment generating function of a measure with bounded support is
-differentiable.** If the measure is not finite, then it is `⊤` and its real value is `0`. -/
-theorem differentiable_toReal_logMGF [BorelSpace E] [SecondCountableTopology E]
-    (hK : ∀ᵐ x ∂ν, ‖x‖ ≤ K) :
+end Seminormed
+
+variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [MeasurableSpace E]
+
+/-- **For a measure `ν` with bounded support, `t ↦ (ν.logMGF t).toReal` is differentiable.** If `ν`
+is finite and not zero, then `ν.logMGF` takes only real values, and this is the logarithmic moment
+generating function itself. For `ν = 0` that function is identically `⊥`, and for a measure `ν` of
+infinite mass it is identically `⊤`; its real value is then `0` everywhere. -/
+theorem differentiable_toReal_logMGF [OpensMeasurableSpace E] [SecondCountableTopology E]
+    {ν : Measure E} {K : ℝ} (hK : ∀ᵐ x ∂ν, ‖x‖ ≤ K) :
     Differentiable ℝ fun t ↦ (ν.logMGF t).toReal := by
   have h (t : E) : (ν.logMGF t).toReal = Real.log (∫ x, Real.exp ⟪t, x⟫ ∂ν) := by
     rw [logMGF_def, ENNReal.toReal_log, integral_eq_lintegral_of_nonneg_ae
@@ -526,11 +534,13 @@ section SampleMean
 
 variable {E : Type*} [SeminormedAddCommGroup E] [InnerProductSpace ℝ E] [MeasurableSpace E]
 
-/-- The law of the sample mean of `n + 1` independent observations from `ν`. -/
+/-- The image of the product measure of `n + 1` copies of `ν` under the mean
+`x ↦ (n + 1)⁻¹ ∑ i, x i`. For a probability law `ν` it is the law of the mean of `n + 1` independent
+observations from `ν`. -/
 def sampleMeanLaw (ν : Measure E) (n : ℕ) : Measure E :=
   (Measure.pi fun _ : Fin (n + 1) ↦ ν).map fun x ↦ ((n + 1 : ℕ) : ℝ)⁻¹ • ∑ i, x i
 
-/-- The defining formula of the law of the sample mean. -/
+/-- The defining formula of `ν.sampleMeanLaw n`. -/
 theorem sampleMeanLaw_def (ν : Measure E) (n : ℕ) :
     ν.sampleMeanLaw n =
       (Measure.pi fun _ : Fin (n + 1) ↦ ν).map fun x ↦ ((n + 1 : ℕ) : ℝ)⁻¹ • ∑ i, x i :=
@@ -541,7 +551,11 @@ instance (ν : Measure E) (n : ℕ) [IsProbabilityMeasure ν] :
   rw [sampleMeanLaw_def]
   infer_instance
 
-/-- The sample mean of one observation has the law of the observation. -/
+instance (ν : Measure E) (n : ℕ) [IsFiniteMeasure ν] : IsFiniteMeasure (ν.sampleMeanLaw n) := by
+  rw [sampleMeanLaw_def]
+  infer_instance
+
+/-- For `n = 0`, the mean of one point, `ν.sampleMeanLaw n` is `ν`. -/
 @[simp]
 theorem sampleMeanLaw_zero (ν : Measure E) : ν.sampleMeanLaw 0 = ν := by
   have h : (fun x : Fin (0 + 1) → E ↦ ((0 + 1 : ℕ) : ℝ)⁻¹ • ∑ i, x i) = Function.eval 0 := by
@@ -553,25 +567,30 @@ theorem sampleMeanLaw_zero (ν : Measure E) : ν.sampleMeanLaw 0 = ν := by
 variable [OpensMeasurableSpace E] [MeasurableAdd₂ E] [MeasurableConstSMul ℝ E]
 
 omit [OpensMeasurableSpace E] in
-/-- The law of the sample mean is monotone in the law of one observation. -/
+/-- `ν.sampleMeanLaw n` is monotone in `ν`. -/
 theorem sampleMeanLaw_mono {ν ν' : Measure E} (h : ν ≤ ν') (n : ℕ) :
     ν.sampleMeanLaw n ≤ ν'.sampleMeanLaw n := by
   rw [sampleMeanLaw_def, sampleMeanLaw_def]
   exact Measure.map_mono (Measure.pi_mono fun _ ↦ h) (by fun_prop)
 
 omit [OpensMeasurableSpace E] in
-/-- The total mass of the law of the sample mean is the `(n + 1)`-st power of that of `ν`. -/
+/-- The total mass of `ν.sampleMeanLaw n` is the `(n + 1)`-st power of that of `ν`, for every
+measure `ν`. -/
 @[simp]
-theorem sampleMeanLaw_univ (ν : Measure E) [SigmaFinite ν] (n : ℕ) :
+theorem sampleMeanLaw_univ (ν : Measure E) (n : ℕ) :
     ν.sampleMeanLaw n univ = ν univ ^ (n + 1) := by
-  rw [sampleMeanLaw_def, Measure.map_apply (by fun_prop) MeasurableSet.univ, preimage_univ,
-    Measure.pi_univ, Finset.prod_const, Finset.card_univ, Fintype.card_fin]
-
-instance (ν : Measure E) (n : ℕ) [IsFiniteMeasure ν] : IsFiniteMeasure (ν.sampleMeanLaw n) :=
-  ⟨by rw [sampleMeanLaw_univ]; exact ENNReal.pow_lt_top (measure_lt_top ν univ)⟩
+  rw [sampleMeanLaw_def, Measure.map_apply (by fun_prop) MeasurableSet.univ, preimage_univ]
+  by_cases hν : IsFiniteMeasure ν
+  · rw [Measure.pi_univ, Finset.prod_const, Finset.card_univ, Fintype.card_fin]
+  -- If `ν` has infinite mass, then so has the product.
+  have : NeZero ν := ⟨by rintro rfl; exact hν inferInstance⟩
+  have hpi : ¬ IsFiniteMeasure (Measure.pi fun _ : Fin (n + 1) ↦ ν) := fun _ ↦
+    hν (Measure.isFiniteMeasure_of_pi (μ := fun _ : Fin (n + 1) ↦ ν) 0)
+  rw [not_isFiniteMeasure_iff] at hν hpi
+  rw [hpi, hν, ENNReal.top_pow n.succ_ne_zero]
 
 omit [OpensMeasurableSpace E] in
-/-- If `ν` has total mass at most `1`, then so has the law of the sample mean. -/
+/-- If `ν` has total mass at most `1`, then so has `ν.sampleMeanLaw n`. -/
 theorem sampleMeanLaw_le_one {ν : Measure E} (hν : ν univ ≤ 1) (n : ℕ) (s : Set E) :
     ν.sampleMeanLaw n s ≤ 1 := by
   have : IsFiniteMeasure ν := ⟨hν.trans_lt ENNReal.one_lt_top⟩
@@ -580,7 +599,7 @@ theorem sampleMeanLaw_le_one {ν : Measure E} (hν : ν univ ≤ 1) (n : ℕ) (s
   exact pow_le_one₀ zero_le hν
 
 omit [OpensMeasurableSpace E] in
-/-- Scaling `ν` by `c` scales the law of the mean of `n + 1` observations by `c ^ (n + 1)`. -/
+/-- Scaling `ν` by `c` scales `ν.sampleMeanLaw n` by `c ^ (n + 1)`. -/
 theorem sampleMeanLaw_smul (c : ℝ≥0) (ν : Measure E) [SigmaFinite ν] (n : ℕ) :
     (c • ν).sampleMeanLaw n = c ^ (n + 1) • ν.sampleMeanLaw n := by
   rw [sampleMeanLaw_def, sampleMeanLaw_def, Measure.pi_smul (fun _ ↦ c) fun _ ↦ ν,
@@ -589,8 +608,8 @@ theorem sampleMeanLaw_smul (c : ℝ≥0) (ν : Measure E) [SigmaFinite ν] (n : 
   fun_prop
 
 omit [OpensMeasurableSpace E] in
-/-- For a convex set `s`, not necessarily measurable, the law of the mean of `n + 1` observations
-gives `s` mass at least `ν s ^ (n + 1)`, since the mean lies in `s` when all observations do. -/
+/-- For a convex set `s`, not necessarily measurable, `ν.sampleMeanLaw n` gives `s` outer measure at
+least `ν s ^ (n + 1)`, since the mean of `n + 1` points of `s` lies in `s`. -/
 theorem pow_measure_le_sampleMeanLaw_of_convex (ν : Measure E) [SigmaFinite ν] {s : Set E}
     (hs : Convex ℝ s) (n : ℕ) : ν s ^ (n + 1) ≤ ν.sampleMeanLaw n s := by
   have h : ν s ^ (n + 1) = Measure.pi (fun _ : Fin (n + 1) ↦ ν) (univ.pi fun _ ↦ s) := by

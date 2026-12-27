@@ -14,10 +14,11 @@ import TauCeti.Probability.LargeDeviations.Chernoff
 /-!
 # The upper bound in Cramér's theorem on the real line
 
-Let `ν` be a probability law on `ℝ`, or a measure of total mass at most `1`, with no moment
-assumption, and let `M_n` be the mean of `n + 1` independent observations from `ν`, with law
-`ν.sampleMeanLaw n`. For an arbitrary, possibly nonmeasurable, set `F`, the value
-`ν.sampleMeanLaw n F` is the outer probability that `M_n ∈ F`. Write `I = legendreRate ν.logMGF` for
+Let `ν` be a measure on `ℝ` of total mass at most `1`, with no moment assumption, and let
+`ν.sampleMeanLaw n` be the image of the product of `n + 1` copies of `ν` under the mean. For an
+arbitrary, possibly nonmeasurable, set `F`, the value `ν.sampleMeanLaw n F` is the outer measure of
+`F`. For a probability law `ν` it is the outer probability that the mean `M_n` of `n + 1`
+independent observations from `ν` lies in `F`. Write `I = legendreRate ν.logMGF` for
 the Cramér rate. This file proves the upper half of Cramér's theorem: every set `F`, in particular
 every closed one, satisfies `limsup (n + 1)⁻¹ log (ν.sampleMeanLaw n F) ≤ -inf_F I`, in the form of
 the closed-set bound of `TauCeti.Probability.HasLDP` at the inverse speed `(n + 1)⁻¹`. It comes from
@@ -35,9 +36,10 @@ a bound valid for every `n`: if `I ≥ c` on `F`, then `ν.sampleMeanLaw n F ≤
 Dembo and Zeitouni split according to the position of the mean, which here may be infinite or
 undefined. Instead, for `c > 0`, each point `x` with `I x > c` has a slope `t` with
 `t x - ν.logMGF t > c`; the points with such a slope `t ≥ 0` form an open set `U`, and those
-with a slope `t ≤ 0` an open set `V`, so `F ⊆ U ∪ V`. By inner regularity, the probability of `U`
-is the supremum of those of its compact subsets; a nonempty one lies above its least point, which
-is in `U`, so Chernoff's bound beyond that point gives probability at most `exp (-(n + 1) c)`.
+with a slope `t ≤ 0` an open set `V`, so `F ⊆ U ∪ V`. By inner regularity, the measure of `U` under
+`ν.sampleMeanLaw n` is the supremum of those of its compact subsets; a nonempty one lies above its
+least point, which is in `U`, so by Chernoff's bound beyond that point it has measure at most
+`exp (-(n + 1) c)`.
 Symmetrically for `V`, using greatest points. If the rate is only at least `c` on `F`, this bound
 holds at every level below `c`, and so at `c` by continuity.
 
@@ -59,8 +61,8 @@ namespace MeasureTheory.Measure
 variable {ν : Measure ℝ} [IsFiniteMeasure ν] {c : ℝ}
 
 /-- The points `x` at which some slope `t ∈ S` and some real bound `r` on `ν.logMGF t` give
-`c < t x - r`. Chernoff's bound makes the half-lines beyond such a point exponentially
-unlikely. -/
+`c < t x - r`. By Chernoff's bound the half-lines beyond such a point have exponentially small
+measure under `ν.sampleMeanLaw n`. -/
 private def slopeSet (ν : Measure ℝ) (c : ℝ) (S : Set ℝ) : Set ℝ :=
   {x | ∃ t ∈ S, ∃ r : ℝ, ν.logMGF t ≤ r ∧ c < t * x - r}
 
@@ -74,8 +76,8 @@ private theorem isOpen_slopeSet (S : Set ℝ) : IsOpen (slopeSet ν c S) := by
     (by fun_prop)
 
 /-- Chernoff's bound beyond a point of `slopeSet`: if `q ∈ slopeSet ν c S` and every point of `A`
-lies beyond `q` for all slopes in `S`, then the outer probability `ν.sampleMeanLaw n A` that
-`M_n ∈ A` is at most `exp (-(n + 1) c)`. -/
+lies beyond `q` for all slopes in `S`, then the outer measure `ν.sampleMeanLaw n A` is at most
+`exp (-(n + 1) c)`. -/
 private theorem sampleMeanLaw_le_of_mem_slopeSet {S : Set ℝ} {q : ℝ} (hq : q ∈ slopeSet ν c S)
     {A : Set ℝ} (hA : ∀ t ∈ S, ∀ y ∈ A, t * q ≤ t * y) (n : ℕ) :
     ν.sampleMeanLaw n A ≤ ENNReal.ofReal (Real.exp (-((n + 1 : ℕ) * c))) := by
@@ -104,8 +106,8 @@ private theorem mem_slopeSet_union (hc : 0 ≤ c) {x : ℝ}
   · exact .inl (hmem _ h0)
   · exact .inr (hmem _ h0)
 
-/-- The open set `slopeSet ν c S` has probability at most `exp (-(n + 1) c)` under the sample
-mean when every nonempty compact set has a point lying, for all slopes in `S`, below all its other
+/-- The open set `slopeSet ν c S` has measure at most `exp (-(n + 1) c)` under `ν.sampleMeanLaw n`
+when every nonempty compact set has a point lying, for all slopes in `S`, below all its other
 points: by inner regularity it suffices to bound its compact subsets, each of which lies beyond
 such a point of `slopeSet ν c S`. -/
 private theorem sampleMeanLaw_slopeSet_le {S : Set ℝ}
@@ -149,9 +151,9 @@ private theorem sampleMeanLaw_le_two_mul_ofReal_exp_of_lt {F : Set ℝ}
 omit [IsFiniteMeasure ν] in
 /-- **Cramér's bound for every `n`.** Let `ν` have total mass at most `1`. If the Cramér rate
 `legendreRate ν.logMGF` is at least `c` at every point of a set `F`, not necessarily measurable,
-then for every `n` the outer probability `ν.sampleMeanLaw n F` that the mean `M_n` of `n + 1`
-independent observations from `ν` lies in `F` is at most `2 exp (-(n + 1) c)`. No moment assumption
-on `ν`, and no topological assumption on `F`, is needed. -/
+then for every `n` the outer measure `ν.sampleMeanLaw n F` is at most `2 exp (-(n + 1) c)`. For a
+probability law `ν` this is the outer probability that the mean of `n + 1` independent observations
+lies in `F`. No moment assumption on `ν`, and no topological assumption on `F`, is needed. -/
 theorem sampleMeanLaw_le_two_mul_ofReal_exp {F : Set ℝ}
     (hν : ν univ ≤ 1) (hFc : ∀ x ∈ F, (c : EReal) ≤ legendreRate ν.logMGF x) (n : ℕ) :
     ν.sampleMeanLaw n F ≤ 2 * ENNReal.ofReal (Real.exp (-((n + 1 : ℕ) * c))) := by
@@ -165,13 +167,13 @@ theorem sampleMeanLaw_le_two_mul_ofReal_exp {F : Set ℝ}
   exact sampleMeanLaw_le_two_mul_ofReal_exp_of_lt hν
     (fun x hx ↦ (EReal.coe_lt_coe_iff.2 hc').trans_le (hFc x hx)) n
 
-/-- **The upper bound of Cramér's theorem on `ℝ`.** For every probability law `ν` on `ℝ`, or measure
-of total mass at most `1`, with no moment assumption, and every set `F`, not necessarily measurable,
-the outer probabilities `ν.sampleMeanLaw n F` that the mean `M_n` of `n + 1` independent
-observations from `ν` lies in `F` satisfy
+/-- **The upper bound of Cramér's theorem on `ℝ`.** For every measure `ν` on `ℝ` of total mass at
+most `1`, with no moment assumption, and every set `F`, not necessarily measurable, the outer
+measures `ν.sampleMeanLaw n F` satisfy
 `limsup (n + 1)⁻¹ log (ν.sampleMeanLaw n F) ≤ -inf_F legendreRate ν.logMGF`. For closed `F` this is
-the closed-set bound of a large deviation principle at the inverse speed `(n + 1)⁻¹`.
--/
+the closed-set bound of a large deviation principle at the inverse speed `(n + 1)⁻¹`. For a
+probability law `ν`, `ν.sampleMeanLaw n F` is the outer probability that the mean of `n + 1`
+independent observations lies in `F`. -/
 theorem limsup_coe_mul_log_sampleMeanLaw_le (ν : Measure ℝ) (hν : ν univ ≤ 1)
     (F : Set ℝ) :
     limsup (fun n : ℕ ↦ ((((n + 1 : ℕ) : ℝ≥0)⁻¹ : ℝ≥0) : ℝ) * ENNReal.log (ν.sampleMeanLaw n F))

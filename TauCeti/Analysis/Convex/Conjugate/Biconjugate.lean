@@ -16,16 +16,20 @@ Legendre–Fenchel conjugate as `f`. By the Fenchel–Moreau theorem it is there
 `f⋆⋆` when it is convex, in particular when `f` is convex, and `f⋆` is not identically `⊤`: no
 lower semicontinuity of `f` is assumed.
 
-Together with `TauCeti.fenchelConjugate_iInf`, the conjugate of an infimum, this computes the limit
-of the conjugates of an increasing sequence of functions: the regularization of the infimum of a
-decreasing sequence of convex functions is convex by `Antitone.epiTendsto` and
-`TauCeti.EpiTendsto.convex_epigraph`.
+This applies to the conjugates `f_n⋆` of an increasing sequence of functions. They decrease and are
+convex. Their epi-limit is the regularization of their pointwise infimum (`Antitone.epiTendsto`),
+which can be smaller than the infimum itself, and it is convex by
+`TauCeti.EpiTendsto.convex_epigraph`. If the conjugate of the infimum is not identically `⊤`, the
+epi-limit is therefore the biconjugate of the infimum, and by `TauCeti.fenchelConjugate_iInf` this
+is the conjugate of `sup_n f_n⋆⋆`.
 
 ## Main results
 
-* `TauCeti.fenchelConjugate_lscRegularization`: the regularization has the same conjugate.
+* `TauCeti.fenchelConjugate_lscRegularization`: the regularization has the same conjugate, for a
+  pairing `B` for which every `x ↦ B x y` is continuous.
 * `TauCeti.fenchelConjugate_flip_fenchelConjugate_eq_lscRegularization`: the biconjugate of a
-  function with convex regularization is that regularization.
+  function with convex regularization is that regularization, if the conjugate is not identically
+  `⊤` and the functionals `x ↦ B x y` are exactly the continuous ones on a locally convex space.
 
 ## References
 

@@ -8,6 +8,7 @@ module
 public import Mathlib.Probability.Distributions.Cauchy
 public import Mathlib.Probability.Distributions.Gaussian.Real
 public import TauCeti.Probability.LargeDeviations.LegendreRate
+import TauCeti.Analysis.Convex.Legendre.Basic
 import TauCeti.Probability.Distributions.Cauchy.Basic
 import TauCeti.Probability.LargeDeviations.Cramer.Real
 
@@ -47,18 +48,18 @@ theorem logMGF_gaussianReal_zero_one (t : ℝ) :
 /-- **Check: the Cramér rate of the standard Gaussian law** is `x² / 2`. -/
 theorem legendreRate_logMGF_gaussianReal_zero_one (x : ℝ) :
     legendreRate (gaussianReal 0 1).logMGF x = ENNReal.ofReal (x ^ 2 / 2) := by
-  refine le_antisymm (legendreRate_le_iff.2 fun t ↦ ?_)
-    (EReal.coe_ennreal_le_coe_ennreal_iff.1 ?_)
-  · rw [logMGF_gaussianReal_zero_one, Real.inner_apply, ← EReal.coe_sub,
-      EReal.coe_ennreal_ofReal, max_eq_left (by positivity)]
-    exact EReal.coe_le_coe_iff.2 (by nlinarith [sq_nonneg (t - x)])
-  · refine le_trans (le_of_eq ?_) (sub_le_coe_legendreRate _ x x)
-    rw [logMGF_gaussianReal_zero_one, Real.inner_apply, ← EReal.coe_sub,
-      EReal.coe_ennreal_ofReal, max_eq_left (by positivity)]
-    congr 1
-    ring
+  have h : (gaussianReal 0 1).logMGF = fun t : ℝ ↦ ((‖t‖ ^ 2 / 2 : ℝ) : EReal) := by
+    ext t
+    rw [logMGF_gaussianReal_zero_one, Real.norm_eq_abs, sq_abs]
+  -- The half squared norm is its own Legendre transform.
+  rw [legendreRate_def, h, ← coe_legendreTransformToReal
+    (fenchelConjugate_coe_ne_top_of_quadratic_minorant one_pos 0 0 (fun t ↦ le_of_eq ?_) x),
+    legendreTransformToReal_norm_sq_div_two, EReal.real_coe_toENNReal, Real.norm_eq_abs, sq_abs]
+  rw [zero_apply]
+  ring
 
-/-- **Check: the tail of the mean of standard Gaussians** decays at the rate `x² / 2`. -/
+/-- **Check: the tail of the mean of standard Gaussians** beyond `x ≥ 0` decays at the rate
+`x² / 2`. -/
 theorem tendsto_log_sampleMeanLaw_Ici_gaussianReal {x : ℝ} (hx : 0 ≤ x) :
     Tendsto (fun n : ℕ ↦ (((n + 1 : ℕ) : ℝ)⁻¹ : ℝ) *
       ENNReal.log ((gaussianReal 0 1).sampleMeanLaw n (Ici x))) atTop
@@ -71,17 +72,15 @@ theorem tendsto_log_sampleMeanLaw_Ici_gaussianReal {x : ℝ} (hx : 0 ≤ x) :
 /-! ### The standard Cauchy law -/
 
 /-- **Check: the Cramér rate of the standard Cauchy law** is identically `0`, as no exponential
-moment is finite. -/
+moment at a parameter other than `0` is finite. -/
 theorem legendreRate_logMGF_cauchyMeasure (x : ℝ) :
     legendreRate (cauchyMeasure 0 1).logMGF x = 0 := by
   refine legendreRate_eq_zero_iff.2 fun t ↦ ?_
   rcases eq_or_ne t 0 with rfl | ht
   · simp
-  rw [Measure.logMGF_eq_top_iff.2 fun h ↦ ht ?_]
-  · exact le_top
-  have ht' : t ∈ integrableExpSet id (cauchyMeasure 0 1) := by
-    simpa only [integrableExpSet, mem_ofPred_eq, Real.inner_apply, id_eq] using h
-  rwa [integrableExpSet_id_cauchyMeasure 0 one_ne_zero, mem_singleton_iff] at ht'
+  rw [Measure.logMGF_eq_top_iff.2 (by
+    simpa only [Real.inner_apply] using not_integrable_exp_mul_id_cauchyMeasure 0 one_ne_zero ht)]
+  exact le_top
 
 /-- **Non-example: the rate in Cramér's theorem need not be good.** -/
 theorem not_isGoodRateFunction_cauchyMeasure :

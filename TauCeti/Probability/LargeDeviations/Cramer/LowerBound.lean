@@ -6,10 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.LargeDeviations.LegendreRate
-import Mathlib.Analysis.SpecialFunctions.Log.ENNRealLogExp
+import Mathlib.MeasureTheory.Measure.ProbabilityMeasure
 import TauCeti.Analysis.Convex.Conjugate.Biconjugate
 import TauCeti.Analysis.SpecialFunctions.Log.ENNRealLog.Basic
-import TauCeti.Data.EReal.Operations
 import TauCeti.Probability.LargeDeviations.GartnerEllis.Steep
 import TauCeti.Topology.Instances.EReal
 import TauCeti.Topology.Semicontinuity.EpiConvergence
@@ -18,8 +17,9 @@ import TauCeti.Topology.Semicontinuity.EpiConvergence
 # The lower bound in Cramér's theorem
 
 Let `ν` be a finite measure on a finite-dimensional real inner product space `E`, with no moment
-assumption, and let `ν.sampleMeanLaw n` be the law of the mean of `n + 1` independent
-observations from `ν`. This file proves the lower half of Cramér's theorem: for every open set `G`,
+assumption, and let `ν.sampleMeanLaw n` be the image of the product of `n + 1` copies of `ν` under
+the mean, for a probability law `ν` the law of the mean of `n + 1` independent observations. This
+file proves the lower half of Cramér's theorem: for every open set `G`,
 `-inf_G I ≤ liminf (n + 1)⁻¹ log (ν.sampleMeanLaw n G)`,
 where `I = legendreRate ν.logMGF` is the Cramér rate.
 
@@ -27,9 +27,10 @@ where `I = legendreRate ν.logMGF` is the Cramér rate.
 
 By scaling, `ν` may be assumed to have total mass at most `1`. Let `ν_k` be the restriction of `ν`
 to the closed ball of radius `k` about `0`, and let `I_k` be its Cramér rate. The function
-`ν_k.logMGF` is less than `⊤` and differentiable, so the Gärtner–Ellis theorem gives the lower bound
-for `ν_k` with the rate `I_k`. As `ν_k ≤ ν`, the bound with the rate `I_k` holds for `ν` too, for
-every `k`, and so does the bound with the rate `J = inf_k I_k`.
+`ν_k.logMGF` is less than `⊤`, and `t ↦ (ν_k.logMGF t).toReal` is differentiable, so the
+Gärtner–Ellis theorem gives the lower bound for `ν_k` with the rate `I_k`. As `ν_k ≤ ν`, the bound
+with the rate `I_k` holds for `ν` too, for every `k`, and so does the bound with the rate `J = inf_k
+I_k`.
 
 The functions `ν_k.logMGF` increase to `ν.logMGF`. By the Fenchel–Moreau theorem the conjugate of
 `J` is `sup_k ν_k.logMGF = ν.logMGF`, so `I` is the biconjugate of `J`. Since the `I_k` are convex
@@ -64,8 +65,8 @@ namespace MeasureTheory.Measure
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [MeasurableSpace E]
   [BorelSpace E] [FiniteDimensional ℝ E]
 
-/-- The lower bound of Cramér's theorem for a law with bounded support, by the Gärtner–Ellis
-theorem. -/
+/-- The lower bound of Cramér's theorem for a measure of total mass at most `1` with bounded
+support, by the Gärtner–Ellis theorem. -/
 private theorem neg_legendreRate_le_liminf_of_ae_norm_le {ν : Measure E} (hν : ν univ ≤ 1) {K : ℝ}
     (hK : ∀ᵐ x ∂ν, ‖x‖ ≤ K) {G : Set E} (hG : IsOpen G) {y : E} (hy : y ∈ G) :
     -(legendreRate ν.logMGF y : EReal) ≤
@@ -145,10 +146,10 @@ private theorem neg_biInf_legendreRate_le_liminf_of_measure_univ_le_one {ν : Me
     (.of_forall fun n ↦ sampleMeanLaw_mono Measure.restrict_le_self n G)
 
 /-- **The lower bound of Cramér's theorem.** Let `ν` be a finite measure on a finite-dimensional
-real inner product space, with no moment assumption. For every open set `G`, the laws
-`ν.sampleMeanLaw n` of the means of `n + 1` independent observations satisfy
+real inner product space, with no moment assumption. For every open set `G`,
 `-inf_G (legendreRate ν.logMGF) ≤ liminf (n + 1)⁻¹ log (ν.sampleMeanLaw n G)`. This is the open-set
-bound of a large deviation principle at the inverse speed `(n + 1)⁻¹`. -/
+bound of a large deviation principle at the inverse speed `(n + 1)⁻¹`. For a probability law `ν`,
+`ν.sampleMeanLaw n` is the law of the mean of `n + 1` independent observations. -/
 theorem neg_biInf_legendreRate_le_liminf_sampleMeanLaw {ν : Measure E} [IsFiniteMeasure ν]
     {G : Set E} (hG : IsOpen G) :
     -((⨅ x ∈ G, legendreRate ν.logMGF x : ℝ≥0∞) : EReal) ≤
@@ -157,15 +158,13 @@ theorem neg_biInf_legendreRate_le_liminf_sampleMeanLaw {ν : Measure E} [IsFinit
   rcases le_total (ν univ) 1 with hν | hν
   · exact neg_biInf_legendreRate_le_liminf_of_measure_univ_le_one hν hG
   -- Otherwise `ν = c p` for a probability law `p` and `c ≥ 1`.
-  obtain ⟨c, hcν⟩ : ∃ c : ℝ≥0, (c : ℝ≥0∞) = ν univ :=
-    ⟨_, ENNReal.coe_toNNReal (measure_ne_top ν univ)⟩
-  have hc : 1 ≤ c := by exact_mod_cast hcν ▸ hν
-  have hc₀ : c ≠ 0 := (zero_lt_one.trans_le hc).ne'
-  set p := c⁻¹ • ν with hp
-  have hp₁ : p univ ≤ 1 := by
-    rw [hp, smul_apply, ← hcν, ENNReal.smul_def, smul_eq_mul, ← ENNReal.coe_mul,
-      inv_mul_cancel₀ hc₀, ENNReal.coe_one]
-  have hνp : ν = c • p := (smul_inv_smul₀ hc₀ ν).symm
+  obtain ⟨c, p, _, hc, hνp⟩ :
+      ∃ (c : ℝ≥0) (p : Measure E), IsProbabilityMeasure p ∧ 1 ≤ c ∧ ν = c • p := by
+    let μ : FiniteMeasure E := ⟨ν, inferInstance⟩
+    refine ⟨μ.mass, μ.normalize, inferInstance, ?_,
+      congrArg FiniteMeasure.toMeasure μ.self_eq_mass_smul_normalize⟩
+    exact_mod_cast hν.trans_eq μ.ennreal_mass.symm
+  have : 0 < c := zero_lt_one.trans_le hc
   set l := Real.log c
   have hl : ENNReal.log c = l := by
     rw [← ENNReal.ofReal_coe_nnreal, ENNReal.log_ofReal_of_pos (by positivity)]
@@ -184,13 +183,12 @@ theorem neg_biInf_legendreRate_le_liminf_sampleMeanLaw {ν : Measure E} [IsFinit
       EReal.coe_inv_mul_cancel_left hn]
   simp only [hlog, EReal.liminf_coe_add]
   refine TauCeti.EReal.neg_coe_ennreal_biInf_le_iff.2 fun x hx ↦ ?_
-  calc -(legendreRate ν.logMGF x : EReal) = l + -(legendreRate ν.logMGF x + (l : EReal)) := by
-        rw [EReal.neg_add (.inr (EReal.coe_ne_top l)) (.inr (EReal.coe_ne_bot l)),
-          add_comm (l : EReal), EReal.sub_add_cancel]
+  calc -(legendreRate ν.logMGF x : EReal) = l + -(legendreRate ν.logMGF x + (l : EReal)) :=
+        EReal.sub_add_cancel_right.symm
     _ ≤ l + -(legendreRate p.logMGF x : EReal) :=
         add_le_add le_rfl (EReal.neg_le_neg_iff.2 (hrate x))
     _ ≤ _ := add_le_add le_rfl ((EReal.neg_le_neg_iff.2
         (EReal.coe_ennreal_le_coe_ennreal_iff.2 (biInf_le _ hx))).trans
-          (neg_biInf_legendreRate_le_liminf_of_measure_univ_le_one hp₁ hG))
+          (neg_biInf_legendreRate_le_liminf_of_measure_univ_le_one prob_le_one hG))
 
 end MeasureTheory.Measure
