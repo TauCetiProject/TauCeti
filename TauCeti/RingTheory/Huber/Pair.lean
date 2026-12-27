@@ -596,6 +596,57 @@ theorem Hom.quotientHom_comp_liftQuotient {S : Pair A} {T : Pair B} {J : Ideal A
     (quotientHom S J).comp (b.liftQuotient hJ g hg hgb) = b :=
   Hom.ext (by simpa using hgb)
 
+section QuotientMaps
+
+variable {C : Type*} [CommRing C] [TopologicalSpace C] [IsTopologicalRing C] [IsHuberRing C]
+  {S : Pair A} {T : Pair B} {U : Pair C} {I : Ideal A} {J : Ideal B} {K : Ideal C}
+
+/-- A quotient with discrete topology and full plus ring is the discrete pair.
+For an ideal of definition this reduction models the complement of the analytic locus. -/
+theorem quotient_eq_discrete [DiscreteTopology (A ⧸ I)] (hS : S.plus = ⊤) :
+    S.quotient I = discrete (A ⧸ I) := by
+  apply Pair.ext
+  rw [discrete_plus, eq_top_iff]
+  intro x _
+  obtain ⟨a, rfl⟩ := Ideal.Quotient.mk_surjective x
+  rw [← Hom.toRingHom_quotientHom]
+  exact (S.quotientHom I).map_mem_plus a (by rw [hS]; exact Subring.mem_top _)
+
+/-- The map of quotient pairs induced by a morphism carrying `I` into `J`. -/
+noncomputable def Hom.mapQuotient (f : Hom S T) (h : I ≤ J.comap f.toRingHom) :
+    Hom (S.quotient I) (T.quotient J) :=
+  ((T.quotientHom J).comp f).quotientLift I fun a ha => by
+    rw [RingHom.mem_ker, Hom.toRingHom_comp, RingHom.comp_apply, Hom.toRingHom_quotientHom]
+    exact Ideal.Quotient.eq_zero_iff_mem.mpr (h ha)
+
+/-- The underlying ring map is the canonical map of quotients. -/
+@[simp]
+theorem Hom.toRingHom_mapQuotient (f : Hom S T) (h : I ≤ J.comap f.toRingHom) :
+    (f.mapQuotient h).toRingHom = Ideal.quotientMap J f.toRingHom h := (rfl)
+
+/-- The induced map commutes with the quotient maps. -/
+@[simp]
+theorem Hom.mapQuotient_comp_quotientHom (f : Hom S T) (h : I ≤ J.comap f.toRingHom) :
+    (f.mapQuotient h).comp (S.quotientHom I) = (T.quotientHom J).comp f :=
+  Hom.quotientLift_comp_quotientHom I ((T.quotientHom J).comp f) _
+
+/-- The identity induces the identity on the quotient pair. -/
+@[simp]
+theorem Hom.mapQuotient_id :
+    (Hom.id S).mapQuotient (I := I) (J := I) (by simp) = Hom.id (S.quotient I) :=
+  Hom.ext (Ideal.Quotient.ringHom_ext (RingHom.ext fun _ ↦ rfl))
+
+/-- Passing to quotient pairs preserves composition. -/
+theorem Hom.mapQuotient_comp_mapQuotient (f : Hom S T) (g : Hom T U)
+    (hf : I ≤ J.comap f.toRingHom) (hg : J ≤ K.comap g.toRingHom) :
+    (g.mapQuotient hg).comp (f.mapQuotient hf) =
+      (g.comp f).mapQuotient (J := K) (fun _ ha => by
+        rw [Ideal.mem_comap, Hom.toRingHom_comp, RingHom.comp_apply]
+        exact hg (hf ha)) :=
+  Hom.ext (Ideal.Quotient.ringHom_ext (RingHom.ext fun _ ↦ rfl))
+
+end QuotientMaps
+
 end Quotient
 
 end Pair
