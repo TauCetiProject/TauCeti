@@ -8,6 +8,9 @@ module
 public import TauCeti.CategoryTheory.Bicategory.Functor.TwoFiberProduct
 public import TauCeti.CategoryTheory.Sites.Descent.GroupoidObject.Cocone
 
+import TauCeti.CategoryTheory.Sites.Descent.StrongTrans
+import TauCeti.CategoryTheory.Sites.Descent.TwoFiberProduct
+
 /-!
 # The arrows of a groupoid object as a 2-fibre product
 
@@ -16,12 +19,15 @@ Let `G = (X, R, s, t, e, c, i)` be a groupoid object in presheaves of sets on a 
 tautological arrow define a comparison `R ⟶ X ×_H X`. It is fibrewise an equivalence if `ψ` has
 fully faithful components: then an isomorphism between the images of `x` and `y` in `H` is an arrow
 from `x` to `y`. For the projection to the quotient stack this is Stacks, Lemma 78.22.2 (04M9).
+For the identity of `(X, R)` it follows that `R` is a sheaf if `X` is one and `(X, R)` is a prestack.
 
 ## Main declarations
 
 * `TauCeti.CategoryTheory.GroupoidObject.toTwoFiberProduct ψ`: the comparison `R ⟶ X ×_H X`.
 * `TauCeti.CategoryTheory.GroupoidObject.isEquivalence_toTwoFiberProduct_app`: it is fibrewise an
   equivalence if the components of `ψ` are fully faithful.
+* `TauCeti.CategoryTheory.GroupoidObject.isSheaf_R`: if the pseudofunctor of `G` is a prestack and
+  `X` is a sheaf, then `R` is a sheaf.
 
 ## References
 
@@ -141,5 +147,17 @@ theorem isEquivalence_toTwoFiberProduct_app [(ψ.app a).toFunctor.Full]
   faithful := inferInstance
   full := full_toTwoFiberProduct_app ψ a
   essSurj := essSurj_toTwoFiberProduct_app ψ a
+
+/-- **The presheaf of arrows is a sheaf** if the presheaf of objects is a sheaf and the
+pseudofunctor of `G` is a prestack. The converse for the prestack condition is
+`TauCeti.CategoryTheory.GroupoidObject.isPrestack_toPseudofunctor`. -/
+theorem isSheaf_R {J : GrothendieckTopology C} [(toPseudofunctor.{w'} G).IsPrestack J]
+    (hX : Presieve.IsSheaf J G.X) : Presieve.IsSheaf J G.R := by
+  -- The presheaf of arrows is the 2-fibre product of `X` with itself over `(X, R)`, which is a
+  -- stack.
+  have : (ofPresheaf.{w'} G.X).IsStack J := (isStack_ofPresheaf_iff _ J).2 hX
+  exact (isStack_ofPresheaf_iff.{w'} _ J).1 ((isStack_iff_of_isEquivalence
+    (toTwoFiberProduct (𝟙 (toPseudofunctor.{w'} G)))
+    fun U ↦ isEquivalence_toTwoFiberProduct_app (𝟙 _) (.mk (op U))).2 inferInstance)
 
 end TauCeti.CategoryTheory.GroupoidObject

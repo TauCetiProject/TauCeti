@@ -9,6 +9,7 @@ import Mathlib.AlgebraicGeometry.Morphisms.LocalFlatDescent
 public import TauCeti.AlgebraicGeometry.Sites.Fppf.Covering
 public import TauCeti.AlgebraicGeometry.Stack.Algebraic
 public import TauCeti.CategoryTheory.Sites.Descent.GroupoidObject.Quotient
+public import TauCeti.CategoryTheory.Sites.Descent.GroupoidObject.TwoFiberProduct
 import TauCeti.AlgebraicGeometry.Descent.MorphismProperty
 import TauCeti.AlgebraicGeometry.Morphisms.Affine.TargetLocal
 import TauCeti.AlgebraicGeometry.Stack.Algebraic.OfSmoothAtlas
@@ -19,8 +20,9 @@ import TauCeti.AlgebraicGeometry.Stack.Representable.Property.Comp
 /-!
 # Quotient stacks of groupoids in algebraic spaces and schemes
 
-Let `𝒢 = (X, R, s, t, e, c, i)` be a groupoid object in presheaves of sets on schemes whose presheaf
-of arrows `R` is an fppf sheaf. The quotient stack `[X/R]` is the stack in groupoids
+Let `𝒢 = (X, R, s, t, e, c, i)` be a groupoid object in presheaves of sets on schemes whose
+pseudofunctor `T ↦ (X(T), R(T))` is a prestack for the fppf topology, for instance because the
+presheaf of arrows `R` is an fppf sheaf. The quotient stack `[X/R]` is the stack in groupoids
 `TauCeti.AlgebraicGeometry.StackInGroupoids.quotient 𝒢` on the big fppf site of all schemes, an
 instance of the general construction `TauCeti.Stack.quotient`.
 
@@ -40,6 +42,9 @@ locally algebraic spaces are algebraic spaces; that case is not treated here.
 
 * `TauCeti.AlgebraicGeometry.StackInGroupoids.quotient`: the quotient stack `[X/R]`.
 * `TauCeti.AlgebraicGeometry.StackInGroupoids.quotient.π`: the projection `X ⟶ [X/R]`.
+* `TauCeti.AlgebraicGeometry.StackInGroupoids.quotient.representableProperty_fst_π_iff`,
+  `TauCeti.AlgebraicGeometry.StackInGroupoids.quotient.representableProperty_snd_π_iff`: the
+  projections of `X ×_[X/R] X` have the representable properties of `s` and `t`.
 * `TauCeti.AlgebraicGeometry.StackInGroupoids.quotient.representableProperty_presheaf_π`:
   properties of affine morphisms pass from `s` to `X ⟶ [X/R]`.
 * `TauCeti.AlgebraicGeometry.StackInGroupoids.quotient.smoothAtlas_comp_π`: étale atlases of `X`
@@ -102,18 +107,25 @@ instance isLocallyEssSurj_π : (π 𝒢 hX).IsLocallyEssSurj Scheme.fppfTopology
 
 variable {𝒢}
 
+include hX in
+/-- The presheaf of arrows of `𝒢` is an fppf sheaf if the presheaf of objects is, because the
+pseudofunctor of `𝒢` is a prestack. -/
+lemma isSheaf_R : Presheaf.IsSheaf Scheme.fppfTopology 𝒢.R :=
+  (isSheaf_iff_isSheaf_of_type _ _).2
+    (GroupoidObject.isSheaf_R.{u + 1} ((isSheaf_iff_isSheaf_of_type _ _).1 hX))
+
 /-- **The base change of `X ⟶ [X/R]` along itself is `s : R ⟶ X`.** So the first projection
 `X ×_[X/R] X ⟶ X` has the representable property `P` exactly when `s` induces a morphism of stacks
 with this property. -/
-theorem representableProperty_fst_π_iff (hR : Presheaf.IsSheaf Scheme.fppfTopology 𝒢.R)
-    (P : MorphismProperty SchemePresheaf.{u}) :
+theorem representableProperty_fst_π_iff (P : MorphismProperty SchemePresheaf.{u}) :
     RepresentableProperty P (Stack.twoFiberProduct.fst.{u + 1, u} (π 𝒢 hX) (π 𝒢 hX)) ↔
-      RepresentableProperty P (ofSheafMap (F := ⟨𝒢.R, hR⟩) (G := ⟨𝒢.X, hX⟩) ⟨𝒢.s⟩) := by
+      RepresentableProperty P
+        (ofSheafMap (F := ⟨𝒢.R, isSheaf_R hX⟩) (G := ⟨𝒢.X, hX⟩) ⟨𝒢.s⟩) := by
   -- By definition, `π 𝒢 hX` is the projection `Stack.quotient.π` of the general construction
   -- (`π_def`) and the pseudofunctor of `ofSheaf F` is `ofPresheaf F.obj`
   -- (`ofSheaf_toSchPseudofunctor`). The types below, and the statements about `Stack.quotient`
   -- applied to `κ`, are identified in this way.
-  let κ : (ofSheaf ⟨𝒢.R, hR⟩).toSchPseudofunctor ⟶
+  let κ : (ofSheaf ⟨𝒢.R, isSheaf_R hX⟩).toSchPseudofunctor ⟶
       Stack.twoFiberProduct.{u + 1, u} (π 𝒢 hX) (π 𝒢 hX) :=
     Stack.quotient.toTwoFiberProduct Scheme.fppfTopology 𝒢
   have (S : LocallyDiscrete Scheme.{u}ᵒᵖ) : (κ.app S).toFunctor.IsEquivalence :=
@@ -121,7 +133,24 @@ theorem representableProperty_fst_π_iff (hR : Presheaf.IsSheaf Scheme.fppfTopol
   refine (representableProperty_iff_of_sourceEquiv κ (Iso.symm ?_)).symm
   refine whiskerRightIso (eqToIso (Stack.quotient.toTwoFiberProduct_def Scheme.fppfTopology 𝒢)) _ ≪≫
     Stack.twoFiberProduct.liftCompFst.{u + 1, u} _ _ _ _ _ ≪≫ eqToIso ?_
-  exact (ofSheafMap_def (F := ⟨𝒢.R, hR⟩) (G := ⟨𝒢.X, hX⟩) ⟨𝒢.s⟩).symm
+  exact (ofSheafMap_def (F := ⟨𝒢.R, isSheaf_R hX⟩) (G := ⟨𝒢.X, hX⟩) ⟨𝒢.s⟩).symm
+
+/-- The second projection `X ×_[X/R] X ⟶ X` has the representable property `P` exactly when the
+target map `t : R ⟶ X` induces a morphism of stacks with this property. -/
+theorem representableProperty_snd_π_iff (P : MorphismProperty SchemePresheaf.{u}) :
+    RepresentableProperty P (Stack.twoFiberProduct.snd.{u + 1, u} (π 𝒢 hX) (π 𝒢 hX)) ↔
+      RepresentableProperty P
+        (ofSheafMap (F := ⟨𝒢.R, isSheaf_R hX⟩) (G := ⟨𝒢.X, hX⟩) ⟨𝒢.t⟩) := by
+  -- The types are identified as in `representableProperty_fst_π_iff`.
+  let κ : (ofSheaf ⟨𝒢.R, isSheaf_R hX⟩).toSchPseudofunctor ⟶
+      Stack.twoFiberProduct.{u + 1, u} (π 𝒢 hX) (π 𝒢 hX) :=
+    Stack.quotient.toTwoFiberProduct Scheme.fppfTopology 𝒢
+  have (S : LocallyDiscrete Scheme.{u}ᵒᵖ) : (κ.app S).toFunctor.IsEquivalence :=
+    Stack.quotient.isEquivalence_toTwoFiberProduct_app Scheme.fppfTopology 𝒢 S
+  refine (representableProperty_iff_of_sourceEquiv κ (Iso.symm ?_)).symm
+  refine whiskerRightIso (eqToIso (Stack.quotient.toTwoFiberProduct_def Scheme.fppfTopology 𝒢)) _ ≪≫
+    Stack.twoFiberProduct.liftCompSnd.{u + 1, u} _ _ _ _ _ ≪≫ eqToIso ?_
+  exact (ofSheafMap_def (F := ⟨𝒢.R, isSheaf_R hX⟩) (G := ⟨𝒢.X, hX⟩) ⟨𝒢.t⟩).symm
 
 /-- **Properties of affine morphisms pass from the source map to the quotient.** Let `Q` be a
 property of affine morphisms of schemes which is stable under base change, local on the target and
@@ -130,16 +159,16 @@ projection `X ⟶ [X/R]`. -/
 theorem representableProperty_presheaf_π {Q : MorphismProperty Scheme.{u}}
     [Q.IsStableUnderBaseChange] [IsZariskiLocalAtTarget Q]
     [Q.DescendsAlong (@Surjective ⊓ @Flat ⊓ @LocallyOfFinitePresentation)] (hQ : Q ≤ @IsAffineHom)
-    (hR : Presheaf.IsSheaf Scheme.fppfTopology 𝒢.R) (hs : Q.presheaf 𝒢.s) :
+    (hs : Q.presheaf 𝒢.s) :
     RepresentableProperty Q.presheaf (π 𝒢 hX) :=
   twoFiberProduct.representableProperty_presheaf_of_fst_of_le_isAffineHom hQ (π 𝒢 hX) (π 𝒢 hX)
-    ((representableProperty_fst_π_iff hX hR _).2
+    ((representableProperty_fst_π_iff hX _).2
       ((representableProperty_presheaf_ofSheafMap_iff _).2 hs))
 
 /-- **Smooth atlases of quotient stacks.** Let `𝒢 = (X, R, s, t, e, c, i)` be a groupoid of fppf
 sheaves whose source map `s` is representable by smooth affine morphisms of schemes, and let
 `a : U ⟶ X` be an étale atlas. The composite `U ⟶ X ⟶ [X/R]` is a smooth atlas. -/
-theorem smoothAtlas_comp_π (hR : Presheaf.IsSheaf Scheme.fppfTopology 𝒢.R)
+theorem smoothAtlas_comp_π
     (hs : (@Smooth ⊓ @IsAffineHom : MorphismProperty Scheme.{u}).presheaf 𝒢.s) {U : Scheme.{u}}
     {a : yoneda.obj U ⟶ 𝒢.X} (ha : Spaces.EtaleAtlas a) :
     SmoothAtlas ((ofSheafMap (F := Scheme.fppfTopology.yoneda.obj U) (G := ⟨𝒢.X, hX⟩) ⟨a⟩ :
@@ -165,7 +194,7 @@ theorem smoothAtlas_comp_π (hR : Presheaf.IsSheaf Scheme.fppfTopology 𝒢.R)
       rw [IsSplitEpi.id]; infer_instance
     ⟨_, _, _, hs.rep.isPullback g, ⟨(hs.property_snd g).1, .of_comp (section_ (hs.rep.snd g)) _⟩,
       (hs.property_snd g).2⟩
-  have hπ := (representableProperty_presheaf_π hX (Q := Q) inf_le_right hR hs').of_le
+  have hπ := (representableProperty_presheaf_π hX (Q := Q) inf_le_right hs').of_le
     (MorphismProperty.relative_monotone inf_le_left)
   have ha' : P.presheaf a :=
     ⟨ha.relativelyRepresentable, fun _ _ g _ snd h ↦
@@ -185,10 +214,10 @@ representable by smooth affine morphisms of schemes. Then the quotient stack `[X
 stack (the case of an affine source map of Stacks, Theorem 94.17.3 (04TK)). -/
 theorem IsAlgebraicStack.quotient (𝒢 : GroupoidObject.{u} Scheme.{u})
     [(toPseudofunctor.{u + 1} 𝒢).IsPrestack Scheme.fppfTopology]
-    (hX : Spaces.IsAlgebraicSpace 𝒢.X) (hR : Presheaf.IsSheaf Scheme.fppfTopology 𝒢.R)
+    (hX : Spaces.IsAlgebraicSpace 𝒢.X)
     (hs : (@Smooth ⊓ @IsAffineHom : MorphismProperty Scheme.{u}).presheaf 𝒢.s) :
     IsAlgebraicStack (StackInGroupoids.quotient 𝒢) := by
   obtain ⟨U, a, ha⟩ := hX.exists_etaleAtlas
-  exact .of_smoothAtlas (StackInGroupoids.quotient.smoothAtlas_comp_π hX.isSheaf hR hs ha)
+  exact .of_smoothAtlas (StackInGroupoids.quotient.smoothAtlas_comp_π hX.isSheaf hs ha)
 
 end TauCeti.AlgebraicGeometry

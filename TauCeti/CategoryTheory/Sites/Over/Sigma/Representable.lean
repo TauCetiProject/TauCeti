@@ -17,18 +17,18 @@ import Mathlib.CategoryTheory.Limits.Types.Pullbacks
 Let `P` be a presheaf of types on the slice category `Over S`, and `sigmaPresheaf P` its total
 presheaf `T ↦ Σ (h : T ⟶ S), P (T, h)` on the ambient category. If `P` is represented by an object
 `Y` over `S`, then `sigmaPresheaf P` is represented by the underlying object of `Y`
-(`CategoryTheory.Over.sigmaPresheafIsoYoneda`), compatibly with morphisms of presheaves. The total
-presheaf of a fibre product is the fibre product of the total presheaves
-(`CategoryTheory.Over.isPullback_sigmaPresheafMap`).
+(`CategoryTheory.Functor.RepresentableBy.sigmaPresheafIsoYoneda`), compatibly with morphisms of
+presheaves. The total presheaf of a fibre product is the fibre product of the total presheaves
+(`CategoryTheory.IsPullback.sigmaPresheafMap`).
 
 ## Main declarations
 
-* `CategoryTheory.Over.sigmaPresheafIsoYoneda`: the total presheaf of a presheaf represented by `Y`
-  is represented by `Y.left`.
-* `CategoryTheory.Over.sigmaPresheafMap_comp_sigmaPresheafIsoYoneda_hom`: under these isomorphisms,
-  the morphism of total presheaves induced by `φ : P ⟶ Q` is the morphism of representing objects
-  corresponding to `φ`.
-* `CategoryTheory.Over.isPullback_sigmaPresheafMap`: total presheaves preserve fibre products.
+* `CategoryTheory.Functor.RepresentableBy.sigmaPresheafIsoYoneda`: the total presheaf
+  of a presheaf represented by `Y` is represented by `Y.left`.
+* `CategoryTheory.Functor.RepresentableBy.sigmaPresheafMap_comp_sigmaPresheafIsoYoneda_hom`:
+  under these isomorphisms, the morphism of total presheaves induced by `φ : P ⟶ Q` is the morphism
+  of representing objects corresponding to `φ`.
+* `CategoryTheory.IsPullback.sigmaPresheafMap`: total presheaves preserve fibre products.
 -/
 
 public section
@@ -37,11 +37,13 @@ universe w v u
 
 open CategoryTheory Opposite
 
-namespace CategoryTheory.Over
+namespace CategoryTheory
+
+open Over
 
 variable {C : Type u} [Category.{v} C] {S : C}
 
-section Representable
+namespace Functor.RepresentableBy
 
 variable {P Q : (Over S)ᵒᵖ ⥤ Type v}
 
@@ -77,7 +79,7 @@ def sigmaPresheafIsoYoneda {Y : Over S} (e : P.RepresentableBy Y) :
 @[simp]
 lemma sigmaPresheafIsoYoneda_hom_app_apply {Y : Over S} (e : P.RepresentableBy Y) (T : Cᵒᵖ)
     (x : (sigmaPresheaf P).obj T) :
-    (sigmaPresheafIsoYoneda e).hom.app T x = (e.homEquiv.symm x.2).left :=
+    e.sigmaPresheafIsoYoneda.hom.app T x = (e.homEquiv.symm x.2).left :=
   (rfl)
 
 /-- The inverse of `sigmaPresheafIsoYoneda e` sends a morphism `f : T ⟶ Y.left` to the pair of
@@ -85,7 +87,7 @@ lemma sigmaPresheafIsoYoneda_hom_app_apply {Y : Over S} (e : P.RepresentableBy Y
 @[simp]
 lemma sigmaPresheafIsoYoneda_inv_app_apply {Y : Over S} (e : P.RepresentableBy Y) (T : Cᵒᵖ)
     (f : T.unop ⟶ Y.left) :
-    (sigmaPresheafIsoYoneda e).inv.app T f =
+    e.sigmaPresheafIsoYoneda.inv.app T f =
       ⟨f ≫ Y.hom, e.homEquiv (homMk f : mk (f ≫ Y.hom) ⟶ Y)⟩ :=
   (rfl)
 
@@ -94,24 +96,24 @@ by `φ : P ⟶ Q` corresponds to the morphism of representing objects given by `
 @[reassoc]
 lemma sigmaPresheafMap_comp_sigmaPresheafIsoYoneda_hom {Y Z : Over S} (e : P.RepresentableBy Y)
     (e' : Q.RepresentableBy Z) (φ : P ⟶ Q) :
-    sigmaPresheafMap φ ≫ (sigmaPresheafIsoYoneda e').hom =
-      (sigmaPresheafIsoYoneda e).hom ≫
+    sigmaPresheafMap φ ≫ e'.sigmaPresheafIsoYoneda.hom =
+      e.sigmaPresheafIsoYoneda.hom ≫
         yoneda.map (e'.homEquiv.symm (φ.app _ (e.homEquiv (𝟙 Y)))).left := by
   ext T ⟨h, x⟩
   have key : e'.homEquiv.symm (φ.app _ x) =
       e.homEquiv.symm x ≫ e'.homEquiv.symm (φ.app _ (e.homEquiv (𝟙 Y))) := by
     rw [e'.comp_homEquiv_symm, ← NatTrans.naturality_apply, ← e.homEquiv_comp, Category.comp_id,
       Equiv.apply_symm_apply]
-  exact (congrArg ((sigmaPresheafIsoYoneda e').hom.app T)
+  exact (congrArg (e'.sigmaPresheafIsoYoneda.hom.app T)
     (sigmaPresheafMap_app_apply φ T ⟨h, x⟩)).trans (congrArg CommaMorphism.left key)
 
-end Representable
+end Functor.RepresentableBy
 
 /-- **Total presheaves preserve fibre products.** -/
-theorem isPullback_sigmaPresheafMap {R P Q B : (Over S)ᵒᵖ ⥤ Type w} {p : R ⟶ P} {q : R ⟶ Q}
+theorem IsPullback.sigmaPresheafMap {R P Q B : (Over S)ᵒᵖ ⥤ Type w} {p : R ⟶ P} {q : R ⟶ Q}
     {f : P ⟶ B} {g : Q ⟶ B} (h : IsPullback p q f g) :
-    IsPullback (sigmaPresheafMap p) (sigmaPresheafMap q) (sigmaPresheafMap f)
-      (sigmaPresheafMap g) := by
+    IsPullback (Over.sigmaPresheafMap p) (Over.sigmaPresheafMap q) (Over.sigmaPresheafMap f)
+      (Over.sigmaPresheafMap g) := by
   have h' (T : (Over S)ᵒᵖ) := (Limits.Types.isPullback_iff _ _ _ _).1 (h.app T)
   refine .of_forall_isPullback_app fun T ↦ (Limits.Types.isPullback_iff _ _ _ _).2 ⟨?_, ?_, ?_⟩
   · rw [← NatTrans.comp_app, ← NatTrans.comp_app, ← sigmaPresheafMap_comp, h.w,
@@ -126,4 +128,4 @@ theorem isPullback_sigmaPresheafMap {R P Q B : (Over S)ᵒᵖ ⥤ Type w} {p : R
     exact ⟨⟨a, r⟩, (sigmaPresheafMap_app_apply p T _).trans (sigmaPresheaf_mk_inj.2 hr),
       (sigmaPresheafMap_app_apply q T _).trans (sigmaPresheaf_mk_inj.2 hr')⟩
 
-end CategoryTheory.Over
+end CategoryTheory

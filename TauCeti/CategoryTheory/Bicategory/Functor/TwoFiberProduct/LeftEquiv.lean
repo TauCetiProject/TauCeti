@@ -68,6 +68,14 @@ def mapLeftCompFst : mapLeft β κ e ≫ fst α β ≅ fst α' β ≫ κ :=
 def mapLeftCompSnd : mapLeft β κ e ≫ snd α β ≅ snd α' β :=
   liftCompSnd α β (fst α' β ≫ κ) (snd α' β) (mapLeftSquareIso β κ e)
 
+/-- The 2-cell `iso α β` restricted along `mapLeft` is the pasted 2-cell `mapLeftSquareIso`, up to
+the identifications `mapLeftCompFst` and `mapLeftCompSnd` of the projections. -/
+lemma whiskerLeft_mapLeft_iso_hom :
+    mapLeft β κ e ◁ (iso α β).hom =
+      (α_ _ _ _).inv ≫ (mapLeftCompFst β κ e).hom ▷ α ≫ (mapLeftSquareIso β κ e).hom ≫
+        (mapLeftCompSnd β κ e).inv ▷ β ≫ (α_ _ _ _).hom :=
+  whiskerLeft_lift_iso_hom α β _ _ _
+
 /-- On each fibre, the comparison of left factors is the comparison of right factors conjugated by
 the interchange of the factors. -/
 private def swapMapRightSwapAppIso (U : LocallyDiscrete Cᵒᵖ) :
@@ -110,10 +118,5 @@ instance isEquivalence_mapLeft_app (U : LocallyDiscrete Cᵒᵖ)
   exact (Functor.isEquivalence_iff_of_iso (swapMapRightSwapAppIso β κ e U)).1
     (@Functor.isEquivalence_trans _ _ _ _ _ _ _ _ (isEquivalence_swap_app α' β U)
       (@Functor.isEquivalence_trans _ _ _ _ _ _ _ _ h (isEquivalence_swap_app β α U)))
-
-/-- Replacing the left leg by an isomorphic one gives an equivalence on fibres. -/
-instance isEquivalence_mapLeft_id_app {α' : F ⟶ H} (e : α' ≅ 𝟙 F ≫ α) (U : LocallyDiscrete Cᵒᵖ) :
-    ((mapLeft β (𝟙 F) e).app U).toFunctor.IsEquivalence :=
-  isEquivalence_mapLeft_app β (𝟙 F) e U
 
 end TauCeti.Stack.twoFiberProduct

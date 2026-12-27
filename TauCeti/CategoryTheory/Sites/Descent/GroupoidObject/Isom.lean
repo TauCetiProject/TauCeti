@@ -378,13 +378,8 @@ instance isPrestack_toPseudofunctor [H.IsPrestack J] :
 
 /-- **The presheaf of arrows is a sheaf** if `P` is a sheaf and `H` is a prestack. -/
 theorem isSheaf_R [H.IsPrestack J] (hP : Presieve.IsSheaf J P) :
-    Presieve.IsSheaf J (isom h).R := by
-  -- The presheaf of arrows is the 2-fibre product `P ×_H P`, which is a stack.
-  have : (ofPresheaf.{w'} (isom h).X).IsStack J := (isStack_ofPresheaf_iff _ J).2 hP
-  exact (isStack_ofPresheaf_iff.{w'} _ J).1 ((isStack_iff_of_isEquivalence
-    (toTwoFiberProduct (toStrongTrans h))
-    fun U ↦ isEquivalence_toTwoFiberProduct_app (toStrongTrans h) (.mk (op U))).2
-      inferInstance)
+    Presieve.IsSheaf J (isom h).R :=
+  GroupoidObject.isSheaf_R.{w'} (G := isom h) hP
 
 section Isotropy
 

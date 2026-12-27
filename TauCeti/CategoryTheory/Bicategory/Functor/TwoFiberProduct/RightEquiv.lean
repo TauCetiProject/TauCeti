@@ -56,6 +56,14 @@ the chosen map of right-hand factors. -/
 def mapRightCompSnd : mapRight α κ e ≫ snd α β ≅ snd α β' ≫ κ :=
   liftCompSnd α β (fst α β') (snd α β' ≫ κ) (mapRightSquareIso α κ e)
 
+/-- The 2-cell `iso α β` restricted along `mapRight` is the pasted 2-cell `mapRightSquareIso`, up to
+the identifications `mapRightCompFst` and `mapRightCompSnd` of the projections. -/
+lemma whiskerLeft_mapRight_iso_hom :
+    mapRight α κ e ◁ (iso α β).hom =
+      (α_ _ _ _).inv ≫ (mapRightCompFst α κ e).hom ▷ α ≫ (mapRightSquareIso α κ e).hom ≫
+        (mapRightCompSnd α κ e).inv ▷ β ≫ (α_ _ _ _).hom :=
+  whiskerLeft_lift_iso_hom α β _ _ _
+
 /-- On each fibre, the comparison 2-cell pastes the original structure isomorphism with the
 component of the invertible triangle. -/
 @[simp]

@@ -102,7 +102,7 @@ variable {C : Type u} [Category.{v} C] {S : C} (P : (Over S)ᵒᵖ ⥤ Type w)
 
 /-- For `h = h'`, transporting `s ∈ P (T, h')` along the identity of `T`, viewed as a morphism
 `(T, h) ⟶ (T, h')` over `S`, does not change the pair `⟨h', s⟩`. -/
-lemma sigma_mk_map_homMk_id {T : C} {h h' : T ⟶ S} (e : h = h') (s : P.obj (op (mk h'))) :
+private lemma sigma_mk_map_homMk_id {T : C} {h h' : T ⟶ S} (e : h = h') (s : P.obj (op (mk h'))) :
     (⟨h, P.map (homMk (𝟙 T) (by simp [e]) : mk h ⟶ mk h').op s⟩ :
       Σ k : T ⟶ S, P.obj (op (mk k))) = ⟨h', s⟩ := by
   subst e
@@ -141,7 +141,7 @@ lemma sigmaPresheaf_map {T T' : Cᵒᵖ} (g : T ⟶ T') (h : T.unop ⟶ S)
 /-- Pairs over the same morphism to `S` are equal exactly when their sections are. -/
 lemma sigmaPresheaf_mk_inj {T : Cᵒᵖ} {h : T.unop ⟶ S} {s t : P.obj (op (mk h))} :
     (⟨h, s⟩ : (sigmaPresheaf P).obj T) = ⟨h, t⟩ ↔ s = t :=
-  Sigma.mk.inj_iff.trans ⟨fun e ↦ eq_of_heq e.2, fun e ↦ ⟨rfl, heq_of_eq e⟩⟩
+  sigma_mk_injective.eq_iff
 
 /-- Restricting the pair `⟨Y.hom, s⟩` along the underlying morphism of `f : Z ⟶ Y` over `S`
 gives the pair `⟨Z.hom, f^* s⟩`. -/

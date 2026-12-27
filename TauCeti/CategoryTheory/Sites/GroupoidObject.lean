@@ -39,7 +39,8 @@ arrow from `x` to `g • x` (Stacks, Section 39.15 (0234), there for group schem
 ## Main declarations
 
 * `TauCeti.CategoryTheory.GroupoidObject C`: groupoid objects in presheaves of sets on `C`.
-* `TauCeti.CategoryTheory.GroupoidObject.isSplitEpi_s`: the source `s` is a split epimorphism.
+* `TauCeti.CategoryTheory.GroupoidObject.isSplitEpi_s`: the source `s` is a split epimorphism, and
+  `TauCeti.CategoryTheory.GroupoidObject.isSplitEpi_t`: so is the target `t`.
 * `TauCeti.CategoryTheory.GroupoidObject.e_unique`, `TauCeti.CategoryTheory.GroupoidObject.i_i`: the
   identities are determined by the other data, and the inverse is an involution.
 * `TauCeti.CategoryTheory.GroupoidObject.isSeparated_X`: `X` is separated if `R` is.
@@ -168,6 +169,11 @@ lemma e_unique {e' : G.X ⟶ G.R}
 /-- The source `s : R ⟶ X` is a split epimorphism, because the identities `e : X ⟶ R` are a section
 of it. -/
 instance isSplitEpi_s : IsSplitEpi G.s :=
+  .mk' ⟨G.e, by ext U x; simp⟩
+
+/-- The target `t : R ⟶ X` is a split epimorphism, because the identities `e : X ⟶ R` are a section
+of it. -/
+instance isSplitEpi_t : IsSplitEpi G.t :=
   .mk' ⟨G.e, by ext U x; simp⟩
 
 variable {G} in

@@ -64,15 +64,6 @@ abbrev yonedaActionGroupoid : GroupoidObject.{v} C :=
 def uliftYonedaToYoneda : (yonedaActionGroupoid J G X).X ⟶ yoneda.obj X where
   app T := ↾(GrothendieckTopology.uliftYonedaMulActionSheafSectionEquiv G X T)
 
-omit [HasPullbacks C] in
-/-- The comparison `uliftYonedaToYoneda` sends an object of the action groupoid to the corresponding
-morphism to `X`. -/
-@[simp]
-lemma uliftYonedaToYoneda_app_apply (T : Cᵒᵖ) (x : (yonedaActionGroupoid J G X).X.obj T) :
-    (uliftYonedaToYoneda J G X).app T x =
-      GrothendieckTopology.uliftYonedaMulActionSheafSectionEquiv G X T x :=
-  (rfl)
-
 variable [(actionCategory G.X X).IsPrestack J]
 
 /-- The projection from the sheaf of objects of the action groupoid to `[X/G]`. -/
