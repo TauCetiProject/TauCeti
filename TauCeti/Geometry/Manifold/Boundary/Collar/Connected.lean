@@ -31,8 +31,8 @@ variable {M N : Type*} [TopologicalSpace M] [TopologicalSpace N] {f : N → M}
 
 include hc
 
-/-- Push collar depths up to at least `t`, fixing the complement of the open band.
-Closedness of the band through depth `t` suffices for continuity at the edge of the chart. -/
+/-- If the collar band through depth `t < 1` is closed in `M`, there is a continuous
+retraction of `M` onto the complement of the open band `collarPart c t`. -/
 theorem exists_retraction_compl_collarPart {t : ℝ} (ht : t < 1)
     (hclosed : IsClosed (c '' {p | (p.2 : ℝ) ≤ t})) :
     ∃ r : C(M, M), range r = (collarPart c t)ᶜ ∧ EqOn r id (collarPart c t)ᶜ := by

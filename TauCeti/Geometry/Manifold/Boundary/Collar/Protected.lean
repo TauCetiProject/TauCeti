@@ -49,8 +49,8 @@ variable
 
 include hc hs hdim he hd hec hP hPd
 
-/-- The common complement of the closed collar band, protected discs and marks is open,
-lies in the interior and is preconnected in the interior charts. -/
+/-- The common complement of the closed collar band, protected discs and marks is open
+and lies in `I.interior M`. Its preimage under the inclusion of this subtype is preconnected. -/
 theorem isOpen_isPreconnected_preimage_compl_image_le_sdiff_discs_and_marks
     [PreconnectedSpace M] :
     let U := ((c '' {p | (p.2 : ℝ) ≤ s})ᶜ \ ⋃ j, e j '' closedBall (a j) (r j)) \ P
