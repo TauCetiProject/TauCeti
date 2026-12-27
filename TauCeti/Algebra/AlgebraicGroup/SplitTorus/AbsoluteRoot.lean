@@ -123,8 +123,11 @@ private theorem characterRestriction_one_tmul
       simp [Algebra.ofId_apply]
   have hx := congrArg (fun f ↦ f.hom.hom x) <|
     (Iso.eq_comp_inv T.coordinateIso).mpr T.mkQuotient_comp_coordinateIso_hom
-  rw [hev, Bialgebra.TensorProduct.map_tmul, BialgHom.id_apply]
-  exact congrArg _ hx
+  simp only [ObjectProperty.FullSubcategory.comp_hom, ObjectProperty.homMk_hom,
+    CommHopfAlgCat.hom_comp, BialgHom.comp_apply] at hx
+  -- After the rewriting, the two sides differ only in that `T.coordinateIso` presents the quotient
+  -- of `H.obj` bundled again from its underlying Hopf algebra, which is `H.obj` by definition.
+  rw [hev, Bialgebra.TensorProduct.map_tmul, BialgHom.id_apply, ← hx]
 
 /-- **The absolute roots of a chosen split maximal torus are the nontrivial adjoint weights over the
 ground field.** -/
