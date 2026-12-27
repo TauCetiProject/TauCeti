@@ -9,6 +9,7 @@ public import TauCeti.RepresentationTheory.SU2.WignerSmallD.Basic
 public import Mathlib.Analysis.Calculus.Deriv.Basic
 import Mathlib.Analysis.Calculus.Deriv.Polynomial
 import TauCeti.Algebra.Polynomial.Derivative
+import TauCeti.Algebra.Polynomial.OfFn
 import TauCeti.RepresentationTheory.SU2.MatrixElement.Infinitesimal
 
 /-!
@@ -137,27 +138,26 @@ theorem hasDerivAt_wignerSmallD (d i k : ℕ) (hk : k ≤ d) (β : ℝ) :
 open Polynomial in
 /-- The generating function of the column `k` of `d^j(β)` as a polynomial. -/
 private noncomputable def columnPoly (d k : ℕ) (β : ℝ) : ℂ[X] :=
-  ∑ i ∈ range (d + 1), C ((wignerSmallD d i k β : ℂ) /
-    (Real.sqrt (i.factorial * (d - i).factorial) : ℂ)) * X ^ i
+  ofFn (d + 1) fun i ↦ (wignerSmallD d i k β : ℂ) /
+    (Real.sqrt (i.val.factorial * (d - i.val).factorial) : ℂ)
 
 private theorem eval_columnPoly {d k : ℕ} (hk : k ≤ d) (β : ℝ) (w : ℂ) :
     (columnPoly d k β).eval w = (w * Real.cos (β / 2) - Real.sin (β / 2)) ^ k *
         (w * Real.sin (β / 2) + Real.cos (β / 2)) ^ (d - k) /
         (Real.sqrt (k.factorial * (d - k).factorial) : ℂ) := by
-  rw [wignerSmallD_generatingFunction d k hk, columnPoly, Polynomial.eval_finsetSum]
+  rw [wignerSmallD_generatingFunction d k hk, columnPoly, Polynomial.eval_ofFn,
+    ← Fin.sum_univ_eq_sum_range]
   refine sum_congr rfl fun i _ ↦ ?_
-  simp only [Polynomial.eval_mul, Polynomial.eval_C, Polynomial.eval_pow, Polynomial.eval_X]
   ring
 
 private theorem coeff_columnPoly (d k i : ℕ) (β : ℝ) :
     (columnPoly d k β).coeff i =
       (wignerSmallD d i k β : ℂ) / (Real.sqrt (i.factorial * (d - i).factorial) : ℂ) := by
-  simp only [columnPoly, Polynomial.finsetSum_coeff, Polynomial.coeff_C_mul_X_pow]
-  rw [sum_ite_eq]
-  split_ifs with hi
-  · rfl
-  · -- beyond the last row both sides vanish
-    rw [wignerSmallD_eq_zero_of_lt_left (by simpa using hi)]
+  unfold columnPoly
+  rcases lt_or_ge i (d + 1) with hi | hi
+  · exact Polynomial.ofFn_coeff_eq_val_of_lt _ hi
+  · -- Beyond the last row both sides vanish.
+    rw [Polynomial.ofFn_coeff_eq_zero_of_ge _ hi, wignerSmallD_eq_zero_of_lt_left hi]
     simp
 
 /-- The normalizations of neighbouring columns: since
