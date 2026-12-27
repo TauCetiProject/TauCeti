@@ -95,7 +95,7 @@ variable {B G : Type*} {P : B → Type*}
   [TopologicalSpace (TotalSpace G P)] [∀ b, TopologicalSpace (P b)]
   [FiberBundle G P] [∀ b, MulAction Gᵐᵒᵖ (P b)]
   [IsManifold IB ∞ B] [LieGroup IG ∞ G] [ContMDiffFiberBundle ∞ G P IB IG] [PrincipalBundle G P]
-  [FiniteDimensional ℝ EG] [IG.Boundaryless] [T2Space G] [ContinuousMul G]
+  [FiniteDimensional ℝ EG] [T2Space G] [ContinuousMul G]
   [FiniteDimensional ℝ EB] [Nontrivial EB] [T2Space B] [SigmaCompactSpace B] [PreconnectedSpace B]
   {A : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 1}
 
@@ -119,7 +119,7 @@ theorem mem_gaugeIneffectiveKernel_iff_apply_mem_centralizer (hA : IsConnectionF
   exact hA.eq_of_mem_gaugeStabilizer_of_apply_eq (gaugeIneffectiveKernel_le_gaugeStabilizer hA hv)
     hu hvu ▸ hv
 
-variable [IB.Boundaryless] [CompactSpace G]
+variable [IB.Boundaryless] [IG.Boundaryless] [CompactSpace G]
   {β : EG →L[ℝ] EG →L[ℝ] EG} (hβ : ∀ a b : GroupLieAlgebra IG G, β a b = ⁅a, b⁆)
 
 /-- **The Lie algebra of the centralizer of the holonomy lies in that of the centralizer of the

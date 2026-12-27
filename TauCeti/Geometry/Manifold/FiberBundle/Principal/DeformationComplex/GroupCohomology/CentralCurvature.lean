@@ -120,7 +120,7 @@ variable {H : Type*} {EH : Type*} [NormedAddCommGroup EH] [NormedSpace ℝ EH]
 namespace IsFlatCompanion
 
 variable [PrincipalBundle G P] [PrincipalBundle H Q] [FiniteDimensional ℝ EG]
-  [FiniteDimensional ℝ EH] [IG.Boundaryless] [IH.Boundaryless] [IB.Boundaryless]
+  [FiniteDimensional ℝ EH] [IH.Boundaryless] [IB.Boundaryless]
 
 /-! #### The horizontal lift of the universal cover -/
 
@@ -183,6 +183,8 @@ private theorem horizontalPrimitive_eq (h : IsFlatCompanion β β' A A' f φ N r
       map_zero T, sub_zero]
 
 /-! #### The period map -/
+
+variable [IG.Boundaryless]
 
 /-- The extension of closed forms. -/
 private def extendKer (h : IsFlatCompanion β β' A A' f φ N r) :

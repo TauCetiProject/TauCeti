@@ -148,7 +148,7 @@ structure IsFlatCompanion (β : EG →L[ℝ] EG →L[ℝ] EG) (β' : EH →L[ℝ
 namespace IsFlatCompanion
 
 variable [PrincipalBundle G P] [PrincipalBundle H Q] [FiniteDimensional ℝ EG]
-  [FiniteDimensional ℝ EH] [IG.Boundaryless] [IH.Boundaryless]
+  [FiniteDimensional ℝ EH]
   (hp : IsQuotientCoveringMap (WithHorizontalLeafTopology.proj (A := A')) Hᵐᵒᵖ) {b₀ : B}
   {x₀ : ManifoldTotalSpace G P} (hx₀ : proj H Q (fiberwiseMap f x₀) = b₀)
 
@@ -205,9 +205,8 @@ end Companion
 namespace IsConnectionForm
 
 variable [PrincipalBundle G P] [FiniteDimensional ℝ EB] [FiniteDimensional ℝ EG]
-  [IB.Boundaryless] [IG.Boundaryless] [T2Space B] [SigmaCompactSpace B]
+  [IB.Boundaryless] [T2Space B] [SigmaCompactSpace B]
 
-omit [IG.Boundaryless] in
 /-- **A connection with central curvature has a flat companion**: the pushforward of `A` to the
 extension of the structure group along a homomorphism `φ` which is trivial on `ker Ad`. -/
 private theorem isFlatCompanion_extend {H EH HH : Type*} [NormedAddCommGroup EH] [NormedSpace ℝ EH]
@@ -242,7 +241,6 @@ variable (hβ : ∀ a b : GroupLieAlgebra IG G, β a b = ⁅a, b⁆) (hA : IsCon
   (hF : ∀ x v z, β ((gaugeCurvature β A).val x v) z = 0)
 
 include hβ hA hF in
-omit [IG.Boundaryless] in
 /-- **A connection with central curvature has a flat companion**: the pushforward of `A` to the
 extension of the structure group along `Ad ⊕ 1 : G → GL(𝔤 × ℝ)`. -/
 theorem exists_isFlatCompanion :
