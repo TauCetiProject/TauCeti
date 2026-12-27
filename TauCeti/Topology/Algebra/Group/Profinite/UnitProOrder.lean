@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Topology.Algebra.Nonarchimedean.Basic
+public import TauCeti.Topology.Algebra.Nonarchimedean.OpenSubgroupBasis
 public import TauCeti.Algebra.Algebra.NatCast
 public import TauCeti.Topology.Algebra.Group.Profinite.Order
 public import TauCeti.Topology.Algebra.Group.Profinite.ProP.Basic
@@ -82,8 +83,6 @@ non-discrete totally disconnected topological group admitting a compact open pro
   coinitiality characterizations of `HasCofinalUnitProOrder`.
 * `TauCeti.HasCofinalUnitProOrder.exists_openNormalSubgroup`: if `G` has cofinal invertible
   pro-order in `A`, then every compact subgroup has an open normal subgroup of invertible pro-order.
-* `TauCeti.isTopologicalGroup_of_hasBasis_openSubgroup`: separate continuity and a basis of
-  open subgroups at `1` give a topological group.
 * `TauCeti.HasCofinalUnitProOrder.isTopologicalGroup`: a group with separately continuous
   multiplication and cofinal unit pro-order is a topological group.
 * `TauCeti.HasCofinalUnitProOrder.nonarchimedeanGroup`,
@@ -647,19 +646,6 @@ theorem HasCofinalUnitProOrder.directedOn_ge (hG : HasCofinalUnitProOrder A G) :
   rintro K₁ - K₂ -
   obtain ⟨K, hKc, hKu, hK⟩ := hG.exists_le (K₁ ⊓ K₂)
   exact ⟨K, ⟨hKc, hKu⟩, le_inf_iff.mp hK⟩
-
-/-- A group with separately continuous multiplication is a topological group if the neighbourhoods
-of `1` have a basis of open subgroups. -/
-theorem isTopologicalGroup_of_hasBasis_openSubgroup [SeparatelyContinuousMul G]
-    {p : OpenSubgroup G → Prop}
-    (hb : (𝓝 (1 : G)).HasBasis p (fun K : OpenSubgroup G ↦ (K : Set G))) :
-    IsTopologicalGroup G := by
-  refine .of_nhds_one ?_ ?_ (fun x ↦ ?_) fun x ↦ ?_
-  · exact (hb.prod_self.tendsto_iff hb).2 fun K hK ↦ ⟨K, hK, fun _ h ↦ K.mul_mem h.1 h.2⟩
-  · exact (hb.tendsto_iff hb).2 fun K hK ↦ ⟨K, hK, fun _ h ↦ K.inv_mem h⟩
-  · simpa only [Homeomorph.coe_mulLeft, mul_one] using
-      ((Homeomorph.mulLeft x).map_nhds_eq 1).symm
-  · exact ((continuous_mul_const x⁻¹).comp (continuous_const_mul x)).tendsto' 1 1 (by simp)
 
 /-- A group with separately continuous multiplication and `HasCofinalUnitProOrder A G` is a
 topological group. -/

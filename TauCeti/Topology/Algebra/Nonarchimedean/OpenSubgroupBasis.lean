@@ -42,3 +42,22 @@ theorem nhds_one_hasBasis_openSubgroup :
     fun ⟨V, _, hV⟩ ↦ mem_of_superset V.mem_nhds_one hV⟩⟩
 
 end NonarchimedeanGroup
+
+namespace TauCeti
+
+variable {G : Type*} [Group G] [TopologicalSpace G]
+
+/-- A group with separately continuous multiplication is a topological group if the neighbourhoods
+of `1` have a basis of open subgroups. -/
+theorem isTopologicalGroup_of_hasBasis_openSubgroup [SeparatelyContinuousMul G]
+    {p : OpenSubgroup G → Prop}
+    (hb : (𝓝 (1 : G)).HasBasis p (fun K : OpenSubgroup G ↦ (K : Set G))) :
+    IsTopologicalGroup G := by
+  refine .of_nhds_one ?_ ?_ (fun x ↦ ?_) fun x ↦ ?_
+  · exact (hb.prod_self.tendsto_iff hb).2 fun K hK ↦ ⟨K, hK, fun _ h ↦ K.mul_mem h.1 h.2⟩
+  · exact (hb.tendsto_iff hb).2 fun K hK ↦ ⟨K, hK, fun _ h ↦ K.inv_mem h⟩
+  · simpa only [Homeomorph.coe_mulLeft, mul_one] using
+      ((Homeomorph.mulLeft x).map_nhds_eq 1).symm
+  · exact ((continuous_mul_const x⁻¹).comp (continuous_const_mul x)).tendsto' 1 1 (by simp)
+
+end TauCeti

@@ -68,9 +68,7 @@ theorem eq_zero_of_forall_le_stabilizer [IsSmooth ρ] (hB : IsInvariantSesqForm 
     refine congrArg Subtype.val (LinearMap.eq_of_forall_sesq_eq hW
       (u := ⟨ρ g v, σ.apply_mem_span_range_apply w ⟨g, hg⟩ v.property⟩) (v := v) fun x ↦ ?_)
     have hx : ρ g⁻¹ x ∈ W := σ.apply_mem_span_range_apply w ⟨g⁻¹, inv_mem hg⟩ x.property
-    have hlx : l (ρ g⁻¹ x) = l x := by
-      simpa only [dual_apply, Dual.transpose_apply, LinearMap.comp_apply] using
-        LinearMap.congr_fun (mem_stabilizer.1 (hl hg)) (x : V)
+    have hlx := mem_stabilizer_dual_iff.1 (hl (inv_mem hg)) (x : V)
     simp only [LinearMap.compl₂_apply, LinearMap.comp_apply, Submodule.subtype_apply]
     rw [hB.apply_left, hv _ hx, hv _ x.property, hlx]
   have hv0 : (v : V) = 0 := not_not.1 fun h ↦ hdef v h ((hv v v.property).trans (h0 v hvK))

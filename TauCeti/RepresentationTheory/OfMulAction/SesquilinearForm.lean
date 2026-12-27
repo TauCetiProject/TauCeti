@@ -42,7 +42,7 @@ theorem sesqForm_ofMulAction (g : G) (f' f : R[X]) :
       MonoidAlgebra.sesqForm f' f := by
   have h : MonoidAlgebra.map (starRingEnd R : R →+ R) (ofMulAction R G X g f') =
       ofMulAction R G X g (MonoidAlgebra.map (starRingEnd R : R →+ R) f') :=
-    MonoidAlgebra.map_mapDomain (starRingEnd R : R →+ R) (g • ·) f'
+    by ext x; simp [MonoidAlgebra.coeff_map, coeff_ofMulAction]
   rw [MonoidAlgebra.sesqForm_eq_permutationForm, MonoidAlgebra.sesqForm_eq_permutationForm, h,
     TauCeti.permutationForm_ofMulAction_invariant]
 

@@ -432,8 +432,7 @@ theorem HasCompactMatrixCoefficients.isCompact_of_le_stabilizer_dual
   -- The matrix coefficient of `l` and `w` is constant on `K`, with the value `l w ≠ 0`.
   refine (hasCompactSupport_matrixCoefficient hs w).isCompact.of_isClosed_subset K.isClosed
     fun k hk ↦ subset_tsupport _ ?_
-  have h := LinearMap.congr_fun (mem_stabilizer.1 (hl (inv_mem hk))) w
-  rw [dual_apply, Dual.transpose_apply, LinearMap.comp_apply, inv_inv] at h
+  have h := mem_stabilizer_dual_iff.1 (hl hk) w
   rwa [mem_support, matrixCoefficient_apply, h]
 
 omit [SeparatelyContinuousMul G] [HasCompactMatrixCoefficients ρ] in

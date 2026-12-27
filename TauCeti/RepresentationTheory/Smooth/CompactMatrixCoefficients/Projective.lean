@@ -11,6 +11,7 @@ public import TauCeti.RepresentationTheory.Smooth.Projective
 import TauCeti.LinearAlgebra.SesquilinearForm.Separating
 import TauCeti.RepresentationTheory.OfMulAction.SesquilinearForm
 import TauCeti.RepresentationTheory.Smooth.Dual.Annihilator
+import TauCeti.RepresentationTheory.Smooth.Dual.Biduality
 import TauCeti.RepresentationTheory.Smooth.Dual.Exact
 import TauCeti.RepresentationTheory.Smooth.Dual.SesquilinearForm
 

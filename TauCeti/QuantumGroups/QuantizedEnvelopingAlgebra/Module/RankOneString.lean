@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.LinearAlgebra.End.OperatorString
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Module.Weight
 public import TauCeti.QuantumGroups.QuantumInteger.Factorial
 import TauCeti.Algebra.Group.Action.Pow
@@ -78,6 +79,8 @@ integrable modules behind Lusztig's braid operators on them.
   `IsStringDecomposition.unique_normalizedF`: existence and uniqueness.
 * `TauCeti.QuantizedEnvelopingAlgebra.IsStringDecomposition.eq_zero_of_e_pow_smul_eq_zero`: only
   the terms with `n < N` occur when `Eᵢᴺ u = 0`.
+* `TauCeti.QuantizedEnvelopingAlgebra.IsStringDecomposition.isStringSum`: a string decomposition
+  writes a vector as a sum of members of strings in the sense of `TauCeti.IsStringSum`.
 
 ## References
 
@@ -635,6 +638,22 @@ theorem IsStringDecomposition.map {N : Type*} [AddCommGroup N] [Module K N]
   · exact h.le_pairing fun hu => hn (by rw [Finsupp.mapRange_apply, hu, map_zero])
   · rw [Finsupp.sum_mapRange_index fun _ => smul_zero _, h.eq_sum, map_finsuppSum]
     exact Finsupp.sum_congr fun _ _ => g.map_smul _ _
+
+/-- A vector with a string decomposition `Σ x^(n) uₙ` is a sum of members of strings in the class
+`C`, if for each `uₙ ≠ 0` the sequence `k ↦ x^(k) uₙ` is in `C` with a length `N ≥ n`. -/
+theorem IsStringDecomposition.isStringSum
+    (h : IsStringDecomposition D q i x lam u us) {C : (ℕ → M) → ℕ → Prop}
+    (hC : ∀ n, us n ≠ 0 →
+      ∃ N, C (fun k => quantumDividedPower (q ^ D.symmetrizer i) x k • us n) N ∧ n ≤ N) :
+    IsStringSum C u := by
+  choose! N hN using hC
+  refine isStringSum_iff.mpr ⟨us.support.sup id + 1,
+    fun n k => quantumDividedPower (q ^ D.symmetrizer i) x k • us n, N, fun n => ?_, ?_⟩
+  · by_cases h0 : us n = 0
+    · exact .inl (funext fun k => by simp [h0])
+    · exact .inr (hN n h0)
+  · rw [h.eq_sum]
+    exact Finsupp.sum_of_support_subset _ us.support.subset_range_sup_succ _ (by simp)
 
 end API
 
