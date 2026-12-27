@@ -8,6 +8,8 @@ module
 public import TauCeti.AlgebraicGeometry.PuncturedSpectrum
 public import Mathlib.AlgebraicGeometry.Restrict
 public import Mathlib.RingTheory.Depth.Basic
+public import TauCeti.RingTheory.KrullDimension.Connectedness
+import Mathlib.RingTheory.Ideal.MinimalPrime.Noetherian
 import TauCeti.AlgebraicGeometry.PuncturedSpectrum.Sections
 import TauCeti.AlgebraicGeometry.Scheme.Connected.Basic
 
@@ -17,7 +19,9 @@ import TauCeti.AlgebraicGeometry.Scheme.Connected.Basic
 If `R` is a Noetherian local ring of depth at least two, then its punctured spectrum
 `U = Spec R ∖ {𝔪}` is connected (`TauCeti.IsLocalRing.connectedSpace_puncturedSpectrum`). It is
 nonempty since `R` has positive Krull dimension
-(`TauCeti.IsLocalRing.nonempty_puncturedSpectrum_iff`).
+(`TauCeti.IsLocalRing.nonempty_puncturedSpectrum_iff`). In terms of the connectedness dimension
+`c(R)` of `TauCeti.ringConnectednessDim`, this says `c(R) ≥ 1`
+(`TauCeti.IsLocalRing.one_le_ringConnectednessDim_of_two_le_depth`).
 
 Connectedness comes from the algebraic Hartogs principle: in depth at least two, restriction
 `R = Γ(Spec R, 𝒪) → Γ(U, 𝒪)` is bijective. A decomposition of `U` into two disjoint nonempty open
@@ -36,6 +40,8 @@ as in Stacks, Lemma 58.19.7 (0BLJ).
 
 * `TauCeti.IsLocalRing.connectedSpace_puncturedSpectrum`: the punctured spectrum of a Noetherian
   local ring of depth at least two is connected.
+* `TauCeti.IsLocalRing.one_le_ringConnectednessDim_of_two_le_depth`: equivalently, such a ring has
+  connectedness dimension at least one.
 
 ## References
 
@@ -66,5 +72,16 @@ theorem connectedSpace_puncturedSpectrum [IsNoetherianRing R]
     ((Scheme.ΓSpecIso (.of R)).symm ≪≫
       asIso (puncturedSpectrum R).ι.appTop).commRingCatIsoToRingEquiv.isLocalRing
   exact Scheme.connectedSpace_of_isLocalRing_Γ _
+
+/-- A Noetherian local ring of depth at least two has connectedness dimension at least one, since
+its punctured spectrum is connected. -/
+theorem one_le_ringConnectednessDim_of_two_le_depth [IsNoetherianRing R]
+    (hdepth : 2 ≤ _root_.IsLocalRing.depth (ModuleCat.of R R)) : 1 ≤ ringConnectednessDim R := by
+  have := connectedSpace_puncturedSpectrum R hdepth
+  rw [one_le_ringConnectednessDim_iff (minimalPrimes.finite_of_isNoetherianRing R),
+    ← coe_puncturedSpectrum, isConnected_iff_connectedSpace]
+  -- The underlying space of the open subscheme `puncturedSpectrum R` is the subspace of
+  -- `Spec R` on its points, by definition of `Opens.toScheme`.
+  exact this
 
 end TauCeti.IsLocalRing

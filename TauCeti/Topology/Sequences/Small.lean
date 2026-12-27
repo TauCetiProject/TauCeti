@@ -37,7 +37,8 @@ theorem small_closure {X : Type*} [TopologicalSpace X] [T2Space X] (s : Set X) [
     Small.{w} (closure s) := by
   refine small_of_injective (β := Set (Set s))
     (f := fun x : closure s ↦ (Filter.comap ((↑) : s → X) (𝓝 x.val)).sets) fun x y hxy ↦ ?_
-  have hxy : Filter.comap ((↑) : s → X) (𝓝 x.val) = Filter.comap (↑) (𝓝 y.val) := Filter.filter_eq hxy
+  have hxy : Filter.comap ((↑) : s → X) (𝓝 x.val) = Filter.comap (↑) (𝓝 y.val) :=
+    Filter.filter_eq hxy
   have : (Filter.comap ((↑) : s → X) (𝓝 x.val)).NeBot := mem_closure_iff_comap_neBot.mp x.property
   exact Subtype.ext
     (tendsto_nhds_unique Filter.tendsto_comap (Filter.tendsto_comap.mono_left hxy.le))

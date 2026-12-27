@@ -77,8 +77,9 @@ square of opposite rings.
   product in this sense, and `RingHom.existsUnique_op_pullbackFst_eq_and_op_pullbackSnd_eq`: so is
   its opposite ring, over the square `RingHom.op_pullback_comm_sq` of opposite rings.
 * `TauCeti.BalancedExtension.map_lid_comp_commSqEquiv`: the gluing isomorphism of a square whose
-  sides are identities is the identity, and `TauCeti.BalancedExtension.commSqEquiv_paste`: gluing
-  isomorphisms paste.
+  sides are identities is the identity, and `TauCeti.BalancedExtension.commSqEquiv_paste` and
+  `TauCeti.BalancedExtension.commSqEquiv_cube`: gluing isomorphisms paste, and are compatible around
+  a commutative cube.
 
 ## References
 
@@ -278,6 +279,23 @@ theorem map_comp (g₁ : P₁ →ₗ[A₁] P₁') (g₂ : P₂ →ₗ[A₂] P₂
       (map g₁' g₂' hg').comp (map g₁ g₂ hg) :=
   LinearMap.ext fun _ ↦ rfl
 
+/-- **Patched modules and idempotent images.** Let `(i₁, i₂)` and `(r₁, r₂)` be morphisms of
+patching triples in opposite directions with `iⱼ ∘ rⱼ ∘ iⱼ = iⱼ`. The image of the map of patched
+modules induced by `(i₁, i₂)` consists of the pairs `(x, y)` fixed by the idempotents `iⱼ ∘ rⱼ`.
+This applies to the inclusion and retraction of a direct summand, and to `iⱼ = rⱼ = eⱼ` for an
+idempotent endomorphism `(e₁, e₂)`. -/
+theorem mem_range_map_iff {i₁ : P₁ →ₗ[A₁] P₁'} {i₂ : P₂ →ₗ[A₂] P₂'} {r₁ : P₁' →ₗ[A₁] P₁}
+    {r₂ : P₂' →ₗ[A₂] P₂}
+    (hi : ∀ x, α' (BalancedExtension.map π₁ i₁ x) = BalancedExtension.map π₂ i₂ (α x))
+    (hr : ∀ x, α (BalancedExtension.map π₁ r₁ x) = BalancedExtension.map π₂ r₂ (α' x))
+    (h₁ : ∀ x, i₁ (r₁ (i₁ x)) = i₁ x) (h₂ : ∀ x, i₂ (r₂ (i₂ x)) = i₂ x)
+    {x : PatchedModule h α'} :
+    x ∈ (map (h := h) i₁ i₂ hi).range ↔ i₁ (r₁ x.fst) = x.fst ∧ i₂ (r₂ x.snd) = x.snd := by
+  refine ⟨?_, fun hx ↦ ⟨map r₁ r₂ hr x, PatchedModule.ext (by simpa using hx.1)
+    (by simpa using hx.2)⟩⟩
+  rintro ⟨y, rfl⟩
+  simp [h₁, h₂]
+
 end Map
 
 section EquivOfEq
@@ -392,7 +410,8 @@ end Gluing
 
 section Pasting
 
-variable {A B A' B' A'' B'' : Type*} [Ring A] [Ring B] [Ring A'] [Ring B'] [Ring A''] [Ring B'']
+variable {A B A' B' A'' B'' C' C'' : Type*} [Ring A] [Ring B] [Ring A'] [Ring B'] [Ring A'']
+  [Ring B''] [Ring C'] [Ring C'']
   (X : Type*) [AddCommGroup X] [Module A X]
 
 /-- **The gluing isomorphism of a square with identity sides.** For a square `j ∘ f = f ∘ i` whose
@@ -405,17 +424,20 @@ theorem BalancedExtension.map_lid_comp_commSqEquiv (f : A →+* B) {i : A →+* 
       ((congrRingHom hj).trans (lid B (BalancedExtension f X))).toLinearMap :=
   hom_ext₂ fun _ ↦ by simp
 
-/-- **The gluing isomorphisms paste.** Let `h ∘ f = f' ∘ g` and `h' ∘ f' = f'' ∘ g'` be squares
-pasted along `f'`, let `h₂ ∘ f = f'' ∘ g₂` be a third square, and let `i ∘ g₂ = g' ∘ g`,
-`j ∘ h₂ = h' ∘ h` and `j ∘ f'' = f'' ∘ i` compare it with the pasted one. Then the two composites of
-gluing isomorphisms `B'' ⊗_{B''} (B'' ⊗_B (B ⊗_A X)) ≃ B'' ⊗_{A''} (A'' ⊗_{A'} (A' ⊗_A X))` agree:
-through the third square, or through the first square and then the second. -/
-theorem BalancedExtension.commSqEquiv_paste {f : A →+* B} {g : A →+* A'} {h : B →+* B'}
-    {f' : A' →+* B'} {g' : A' →+* A''} {h' : B' →+* B''} {f'' : A'' →+* B''} {g₂ : A →+* A''}
-    {h₂ : B →+* B''} {i : A'' →+* A''} {j : B'' →+* B''} (hsq : h.comp f = f'.comp g)
-    (hsq' : h'.comp f' = f''.comp g') (hsq₂ : h₂.comp f = f''.comp g₂)
-    (hf'' : j.comp f'' = f''.comp i) (hA : i.comp g₂ = g'.comp g) (hB : j.comp h₂ = h'.comp h) :
-    (map f'' (commSqEquiv hA X).toLinearMap ∘ₗ
+/-- **The gluing isomorphisms are compatible around a cube.** Consider a commutative cube of ring
+homomorphisms from `A` to `C''`, with the faces `h ∘ f = f' ∘ g`, `h' ∘ f' = k ∘ g'` and
+`j ∘ h₂ = h' ∘ h` on one side and `h₂ ∘ f = f'' ∘ g₂`, `j ∘ f'' = k ∘ i` and `i ∘ g₂ = g' ∘ g` on
+the other. Then the two composites of gluing isomorphisms
+`C'' ⊗_{B''} (B'' ⊗_B (B ⊗_A X)) ≃ C'' ⊗_{C'} (C' ⊗_{A'} (A' ⊗_A X))` agree. When `i` and `j` are
+identities, this says that the gluing isomorphisms of two squares pasted along `f'` compose to the
+gluing isomorphism of the pasted square. -/
+theorem BalancedExtension.commSqEquiv_cube {f : A →+* B} {g : A →+* A'} {h : B →+* B'}
+    {f' : A' →+* B'} {g' : A' →+* C'} {h' : B' →+* C''} {f'' : A'' →+* B''} {k : C' →+* C''}
+    {g₂ : A →+* A''} {h₂ : B →+* B''} {i : A'' →+* C'} {j : B'' →+* C''}
+    (hsq : h.comp f = f'.comp g) (hsq' : h'.comp f' = k.comp g')
+    (hsq₂ : h₂.comp f = f''.comp g₂) (hf'' : j.comp f'' = k.comp i)
+    (hA : i.comp g₂ = g'.comp g) (hB : j.comp h₂ = h'.comp h) :
+    (map k (commSqEquiv hA X).toLinearMap ∘ₗ
         (commSqEquiv hf'' (BalancedExtension g₂ X)).toLinearMap) ∘ₗ
       map j (commSqEquiv hsq₂ X).toLinearMap =
     ((commSqEquiv hsq' (BalancedExtension g X)).toLinearMap ∘ₗ
@@ -430,6 +452,22 @@ theorem BalancedExtension.commSqEquiv_paste {f : A →+* B} {g : A →+* A'} {h 
       simp only [RingHom.comp_apply] at hs
       simp [hs]
     | add y y' hy hy' => simp only [tmul_add, _root_.map_add, hy, hy']
+
+/-- **The gluing isomorphisms paste.** Let `h ∘ f = f' ∘ g` and `h' ∘ f' = f'' ∘ g'` be squares
+pasted along `f'`. The gluing isomorphism of the pasted square `(h' ∘ h) ∘ f = f'' ∘ (g' ∘ g)` is
+the composite of the gluing isomorphisms of the two squares, read through the cancellations
+`B'' ⊗_{B'} (B' ⊗_B -) ≃ B'' ⊗_B -` and `A'' ⊗_{A'} (A' ⊗_A -) ≃ A'' ⊗_A -` of base change. -/
+theorem BalancedExtension.commSqEquiv_paste {f : A →+* B} {g : A →+* A'} {h : B →+* B'}
+    {f' : A' →+* B'} {g' : A' →+* A''} {h' : B' →+* B''} {f'' : A'' →+* B''}
+    (hsq : h.comp f = f'.comp g) (hsq' : h'.comp f' = f''.comp g') :
+    map f'' (cancelBaseChange g g').symm.toLinearMap ∘ₗ
+        (commSqEquiv (p₁ := f) (π₁ := h'.comp h) (p₂ := g'.comp g) (π₂ := f'')
+          (by rw [RingHom.comp_assoc, hsq, ← RingHom.comp_assoc, hsq', RingHom.comp_assoc])
+          X).toLinearMap =
+      ((commSqEquiv hsq' (BalancedExtension g X)).toLinearMap ∘ₗ
+          map h' (commSqEquiv hsq X).toLinearMap) ∘ₗ
+        (cancelBaseChange h h' (P := BalancedExtension f X)).symm.toLinearMap :=
+  hom_ext₂ fun _ ↦ by simp
 
 end Pasting
 

@@ -16,6 +16,7 @@ import Mathlib.Analysis.Normed.Algebra.Ultra
 import TauCeti.Analysis.AbsoluteValue.Nonarchimedean
 import TauCeti.Analysis.Normed.Field.TopologicalTrdeg.AlgClosure
 import TauCeti.Analysis.Normed.Field.TopologicalTrdeg.Basic
+import TauCeti.Analysis.Normed.Group.Ultra
 import TauCeti.FieldTheory.IsAlgClosed.ULift
 
 /-!
@@ -168,7 +169,7 @@ private theorem modifiedTopologicalTrdeg_le_of_isAlgClosed (E : Type w) [NormedF
   let i : Shrink.{v} E ≃ᵢ E := ⟨eK.toEquiv, he⟩
   have : CompleteSpace (Shrink.{v} E) := i.completeSpace
   have : IsUltrametricDist (Shrink.{v} E) :=
-    ⟨fun x y z ↦ by simpa only [he.dist_eq] using dist_triangle_max (eK x) (eK y) (eK z)⟩
+    AddMonoidHomClass.isUltrametricDist_of_norm eK fun _ ↦ rfl
   have : IsAlgClosed (Shrink.{v} E) := .of_ringEquiv' eK.symm.toRingEquiv
   let : NormedAlgebra L (Shrink.{v} E) := NormedAlgebra.induced L (Shrink.{v} E) E eL
   have : IsScalarTower K L (Shrink.{v} E) := .of_algebraMap_eq fun x ↦ eL.injective <| by

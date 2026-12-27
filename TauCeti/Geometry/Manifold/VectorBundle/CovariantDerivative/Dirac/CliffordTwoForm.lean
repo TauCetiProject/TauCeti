@@ -74,6 +74,7 @@ form are the divergence hypotheses of Taubes's gradient bound
 ## Main results
 
 * `TauCeti.cliffordTwoForm_apply_swap`: `σ_ψ` is alternating.
+* `TauCeti.abs_cliffordTwoForm_apply_le`: `|σ_ψ(u, w)| ≤ |ψ|² |u| |w|`.
 * `CovariantDerivative.derivBilinearTensor_cliffordTwoForm`: the covariant derivative of `σ_ψ`.
 * `CovariantDerivative.divergenceBilinearTensor_cliffordTwoForm`: its divergence,
   `-2 ⟪D ψ, c(a) J ψ⟫ + 2 ⟪∇_a ψ, J ψ⟫`.
@@ -140,6 +141,24 @@ theorem cliffordTwoForm_apply_swap {y : M}
   have h := (c y).apply_apply_add_swap_eq_neg_two_inner hcl w u (J y (ψ y))
   rw [cliffordTwoForm_apply, cliffordTwoForm_apply, eq_neg_iff_add_eq_zero, ← inner_add_right, h,
     inner_smul_right, hJ, mul_zero]
+
+/-- **The comass of the Clifford two-form.** If `c(v)` is skew-adjoint with `c(v)² = -⟪v, v⟫` and
+`J` is a skew-adjoint complex structure at `y`, then `c(v)` scales norms by `|v|` and `J` preserves
+them, so `|σ_ψ(u, w)| ≤ |ψ|² |u| |w|`. -/
+theorem abs_cliffordTwoForm_apply_le {y : M}
+    (hskew : ∀ (v : TangentSpace I y) (s t : V y), ⟪c y v s, t⟫ = -⟪s, c y v t⟫)
+    (hcl : ∀ (v : TangentSpace I y) (s : V y), c y v (c y v s) = -⟪v, v⟫ • s)
+    (hJskew : ∀ s t : V y, ⟪J y s, t⟫ = -⟪s, J y t⟫) (hJJ : ∀ s : V y, J y (J y s) = -s)
+    (u w : TangentSpace I y) :
+    |cliffordTwoForm c J ψ y u w| ≤ ‖ψ y‖ ^ 2 * ‖u‖ * ‖w‖ := by
+  have hcn (v : TangentSpace I y) (s : V y) : ‖c y v s‖ = ‖v‖ * ‖s‖ := by
+    rw [← sq_eq_sq₀ (norm_nonneg _) (by positivity), ← real_inner_self_eq_norm_sq, hskew, hcl,
+      inner_smul_right, real_inner_self_eq_norm_sq, real_inner_self_eq_norm_sq]
+    ring
+  rw [cliffordTwoForm_apply]
+  refine (abs_real_inner_le_norm _ _).trans_eq ?_
+  rw [hcn, hcn, norm_apply_of_skew_of_sq_neg_id hJskew hJJ]
+  ring
 
 end TauCeti
 

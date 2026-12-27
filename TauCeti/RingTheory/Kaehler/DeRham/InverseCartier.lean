@@ -55,6 +55,8 @@ isomorphism.
 * `TauCeti.KaehlerDeRham.eq_inverseCartier`: these values determine `C⁻¹` among ring
   homomorphisms.
 * `TauCeti.KaehlerDeRham.inverseCartier_smul`: `C⁻¹` is semilinear along the Frobenius of `S`.
+* `TauCeti.KaehlerDeRham.inverseCartier_prod_ι_D`:
+  `C⁻¹ (db₁ ∧ ⋯ ∧ dbₙ) = [(b₁ ⋯ bₙ) ^ (p - 1) db₁ ∧ ⋯ ∧ dbₙ]`.
 * `TauCeti.KaehlerDeRham.inverseCartier_mem_cohomologyGrading`: `C⁻¹` maps `n`-forms to classes
   of degree `n`.
 * `TauCeti.KaehlerDeRham.inverseCartier_units_inv_smul_ι_D`: `C⁻¹ (u⁻¹ du) = [u⁻¹ du]`.
@@ -96,6 +98,16 @@ theorem algebraMap_pow_mem_cycles {n : ℕ} (hn : (n : S) = 0) (s : S) :
     algebraMap S (ExteriorAlgebra S Ω[S⁄R]) (s ^ n) ∈ (isDGAlgebra R S).cycles := by
   rw [IsDGAlgebra.mem_cycles, extDeriv_algebraMap,
     (D R S).map_pow_eq_zero_of_natCast_eq_zero hn, map_zero]
+
+/-- The form `(b₁ ⋯ bₖ) ^ n db₁ ∧ ⋯ ∧ dbₖ` is closed. -/
+theorem prod_pow_smul_prod_ι_D_mem_cycles (l : List S) (n : ℕ) :
+    l.prod ^ n • (l.map fun b ↦ ExteriorAlgebra.ι S (D R S b)).prod ∈
+      (isDGAlgebra R S).cycles := by
+  induction l with
+  | nil => simp
+  | cons b l ih =>
+    rw [List.map_cons, List.prod_cons, List.prod_cons, mul_pow, ← smul_mul_smul_comm]
+    exact mul_mem (pow_smul_ι_D_mem_cycles b n) ih
 
 /-- The class of a cycle whose underlying form vanishes is zero. -/
 private theorem quotientMk_eq_zero_of_coe_eq_zero {z : (isDGAlgebra R S).cycles}
@@ -296,6 +308,19 @@ theorem inverseCartier_smul (a : S) (x : ExteriorAlgebra S Ω[S⁄R]) :
       inverseCartier p R S (algebraMap S (ExteriorAlgebra S Ω[S⁄R]) a) *
         inverseCartier p R S x := by
   rw [Algebra.smul_def, map_mul]
+
+/-- The inverse Cartier operator on a product of exact `1`-forms:
+`C⁻¹ (db₁ ∧ ⋯ ∧ dbₖ) = [(b₁ ⋯ bₖ) ^ (p - 1) db₁ ∧ ⋯ ∧ dbₖ]`. -/
+theorem inverseCartier_prod_ι_D (l : List S) :
+    inverseCartier p R S (l.map fun b ↦ ExteriorAlgebra.ι S (D R S b)).prod =
+      Ideal.Quotient.mk _ ⟨_, prod_pow_smul_prod_ι_D_mem_cycles (R := R) l (p - 1)⟩ := by
+  induction l with
+  | nil =>
+    conv_lhs => rw [List.map_nil, List.prod_nil, map_one, ← map_one (Ideal.Quotient.mk _)]
+    exact congrArg _ (Subtype.ext (by simp))
+  | cons b l ih =>
+    conv_lhs => rw [List.map_cons, List.prod_cons, map_mul, inverseCartier_ι_D, ih, ← map_mul]
+    exact congrArg _ (Subtype.ext (by simp [mul_pow, mul_smul, smul_comm (b ^ (p - 1))]))
 
 /-- The inverse Cartier operator maps `n`-forms to cohomology classes of degree `n`. -/
 theorem inverseCartier_mem_cohomologyGrading {n : ℕ} {x : ExteriorAlgebra S Ω[S⁄R]}
