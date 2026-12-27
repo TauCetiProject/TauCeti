@@ -9,18 +9,12 @@ public import TauCeti.RingTheory.MvPolynomial.AlgebraicSet
 public import TauCeti.RingTheory.MvPolynomial.Evaluation.BoundedDegree
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
 
-import TauCeti.LinearAlgebra.Matrix.StdBasis
-import TauCeti.RingTheory.MvPolynomial.AlgebraicSet.Submodule
-
 /-!
 # Translations of algebraic sets in matrix coordinates
 
 For a representation `ρ`, each entry of `ρ (a * x * b)` is a linear combination of
 entries of `ρ x`. Thus the preimage of an algebraic set under a two-sided translation
 is algebraic in the same coordinates. The representation need not be faithful.
-
-A linear constraint on the value of a polynomial matrix also defines an
-algebraic set.
 -/
 
 public section
@@ -103,18 +97,5 @@ theorem hasAlgebraicTranslates_matrixCoordinates [CommSemiring R]
     (translate_mem_polynomialsDegLEVia
       (coord_mem_polynomialsDegLEVia (c := matrixCoordinates ρ) (i, j)) a b)
   exact ⟨p, hp⟩
-
-open MvPolynomial in
-/-- A linear constraint on a matrix of polynomial functions is algebraic. -/
-theorem isAlgebraicSet_eval_matrix_mem {A σ K : Type*} [Field K] (c : A → σ → K)
-    (P : Matrix ι ι (MvPolynomial σ K)) (V : Submodule K (Matrix ι ι K)) :
-    IsAlgebraicSet c {a | (eval (c a)).mapMatrix P ∈ V} := by
-  let deg := fun ij : ι × ι ↦ (P ij.1 ij.2).totalDegree
-  refine isAlgebraicSet_mem_submodule_of_basis (d := Finset.univ.sup deg)
-    (Matrix.stdBasis K ι ι) ?_ V
-  rintro ⟨i, j⟩
-  simp only [Matrix.stdBasis_repr_apply, RingHom.mapMatrix_apply, Matrix.map_apply]
-  exact polynomialsDegLEVia_mono c (Finset.le_sup (f := deg) (Finset.mem_univ (i, j)))
-    ((P i j).eval_mem_polynomialsDegLEVia c)
 
 end TauCeti

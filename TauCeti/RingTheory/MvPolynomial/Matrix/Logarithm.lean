@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.MvPolynomial.Matrix.Coordinates
+import TauCeti.RingTheory.MvPolynomial.AlgebraicSet.Submodule
 import TauCeti.LinearAlgebra.Charpoly.Nilpotent
 import Mathlib.LinearAlgebra.Matrix.MvPolynomial
 public import TauCeti.RingTheory.Nilpotent.Log
