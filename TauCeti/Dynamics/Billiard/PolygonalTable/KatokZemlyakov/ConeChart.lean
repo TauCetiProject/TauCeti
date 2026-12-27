@@ -82,10 +82,6 @@ private theorem natCast_mul_eq {m n : ℕ} (hn : n ≠ 0) (hα : α = π * m / n
   rw [hα]
   field_simp
 
-private theorem negOnePow_mul_eq_or {δ : ℤ} (hδ : δ = 1 ∨ δ = -1) (j : ℤ) :
-    (j.negOnePow : ℤ) * δ = 1 ∨ (j.negOnePow : ℤ) * δ = -1 :=
-  Int.isUnit_iff.1 (j.negOnePow.isUnit.mul (Int.isUnit_iff.2 hδ))
-
 /-- An angle on the side shared by the copies `j` and `j + δ` has the same position in both. -/
 private theorem negOnePow_add_mul_sub {t : ℝ} {j δ : ℤ} (hδ : δ = 1 ∨ δ = -1)
     (ht : t - j * α = δ * (α / 2)) :
@@ -132,7 +128,7 @@ private theorem wedgePoint_eq_wedgePoint (h : T.IsVertexRadius v u α ρ) {r t :
       refine ⟨1, .inl rfl, by exact_mod_cast h₂, ?_⟩
       push_cast
       nlinarith
-  have hsj := negOnePow_mul_eq_or hδ j
+  have hsj := Int.units_mul_eq_one_or_eq_neg_one hδ j.negOnePow
   have hjj : j + (j.negOnePow : ℤ) * ((j.negOnePow : ℤ) * δ) = j + δ := by
     rw [← mul_assoc, Int.units_coe_mul_self, one_mul]
   rw [wedgePoint, wedgePoint, negOnePow_add_mul_sub hδ htj]
@@ -255,7 +251,7 @@ private theorem exists_eq_add_of_turn_eq (h : T.IsVertexRadius v u α ρ) {m n :
       (by rw [← coe_wedgeLabel h, hk, coe_wedgeLabel]) hβ
   · -- On a side, the copies are equal or neighbours.
     obtain ⟨δ, hδ, htδ⟩ := exists_eq_intCast_mul_of_abs_eq hbd
-    have hsj := negOnePow_mul_eq_or hδ i
+    have hsj := Int.units_mul_eq_one_or_eq_neg_one hδ i.negOnePow
     rw [htδ, ← mul_assoc, ← Int.cast_mul] at hc hk
     rcases (h.mem_isotropy_iff_eq_one_or_eq_conjReflection hsj hr hc).1 hk with h₁ | h₁
     · rw [inv_mul_eq_one] at h₁
@@ -380,7 +376,6 @@ private theorem continuousOn_coneInv (h : T.IsVertexRadius v u α ρ) {m n : ℕ
     ContinuousOn (coneInv h m) (closedBall 0 (min 1 (ρ / 2))) := by
   -- Polar coordinates map a compact rectangle onto the disc.
   set K : Set (ℝ × ℝ) := Icc 0 (min 1 (ρ / 2)) ×ˢ Icc (-π) π
-  have hK : IsCompact K := isCompact_Icc.prod isCompact_Icc
   have hcont : ContinuousOn (fun p : ℝ × ℝ => turn h (p.1 ^ m / m) (m * p.2)) K := by
     refine (continuousOn_turn h n (half_lt_self h.pos)).comp
       (f := fun p : ℝ × ℝ => (p.1 ^ m / m, m * p.2)) (Continuous.continuousOn (by fun_prop))
@@ -388,22 +383,18 @@ private theorem continuousOn_coneInv (h : T.IsVertexRadius v u α ρ) {m n : ℕ
     have hm0 : (0 : ℝ) ≤ m := Nat.cast_nonneg m
     rw [natCast_mul_eq hn hα]
     exact ⟨by nlinarith [hm0, hp.2.1], by nlinarith [hm0, hp.2.2]⟩
-  refine continuousOn_iff_isClosed.2 fun C hC =>
-    ⟨(fun p : ℝ × ℝ => (p.1 : ℂ) * Circle.exp p.2) ''
-      (K ∩ (fun p : ℝ × ℝ => turn h (p.1 ^ m / m) (m * p.2)) ⁻¹' C), ?_, ?_⟩
-  · refine (IsCompact.image ?_ (by fun_prop)).isClosed
-    exact hK.of_isClosed_subset (hcont.preimage_isClosed_of_isClosed hK.isClosed hC)
-      inter_subset_left
-  · ext ζ
-    constructor
-    · rintro ⟨hζ, hζR⟩
-      have hs : ‖ζ‖ ∈ Icc 0 (min 1 (ρ / 2)) := ⟨norm_nonneg _, by simpa using hζR⟩
-      exact ⟨⟨(‖ζ‖, ζ.arg), ⟨⟨hs, (Complex.neg_pi_lt_arg ζ).le, Complex.arg_le_pi ζ⟩, hζ⟩,
-        (Complex.eq_norm_mul_exp_arg ζ).symm⟩, hζR⟩
-    · rintro ⟨⟨p, ⟨hp, hpC⟩, rfl⟩, hζR⟩
-      refine ⟨?_, hζR⟩
-      rw [mem_preimage, coneInv_mul_exp h hm hn hmn hα hp.1]
-      exact hpC
+  have : CompactSpace K := isCompact_iff_compactSpace.1 (isCompact_Icc.prod isCompact_Icc)
+  let q (p : K) : closedBall (0 : ℂ) (min 1 (ρ / 2)) := ⟨p.val.1 * Circle.exp p.val.2, by
+    rw [mem_closedBall_zero_iff, norm_mul, Circle.norm_coe, mul_one, Complex.norm_real,
+      Real.norm_of_nonneg p.property.1.1]
+    exact p.property.1.2⟩
+  have hq : IsQuotientMap q := by
+    refine .of_surjective_continuous (fun ζ => ?_) (by fun_prop)
+    exact ⟨⟨(‖(ζ : ℂ)‖, (ζ : ℂ).arg), ⟨norm_nonneg _, mem_closedBall_zero_iff.1 ζ.property⟩,
+      (Complex.neg_pi_lt_arg _).le, Complex.arg_le_pi _⟩,
+      Subtype.ext (Complex.eq_norm_mul_exp_arg _).symm⟩
+  rw [continuousOn_iff_continuous_domRestrict, hq.continuous_iff]
+  exact hcont.domRestrict.congr fun p => (coneInv_mul_exp h hm hn hmn hα p.property.1 p.val.2).symm
 
 /-- The image of the open disc consists of the points close to `v` of the copies around it. -/
 private theorem point_mem_image_coneInv (h : T.IsVertexRadius v u α ρ) {m n : ℕ} (hm : m ≠ 0)

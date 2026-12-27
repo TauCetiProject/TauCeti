@@ -47,6 +47,8 @@ translations. The reflection group may be infinite in this file.
   of a side are such sets.
 * `TauCeti.PolygonalTable.sideChart_point`, `TauCeti.PolygonalTable.sideChart_point_mul_reflection`:
   the values of the chart at a side on its two copies.
+* `TauCeti.PolygonalTable.sideChart_point_mul_reflection_eq_add_of_mem_side`: on the second copy the
+  chart is `g σ_S` up to a translation.
 * `TauCeti.PolygonalTable.interiorChart_mul_smul`, `TauCeti.PolygonalTable.sideChart_mul_smul`:
   relabelling the copies by `h` multiplies the charts by `h`.
 
@@ -328,14 +330,6 @@ private def sideSource (g : T.reflectionGroup) (s : T.Side) (W : Set ℂ) :
     ∃ x : T.carrier, sideLineReflection s x ∈ W ∧
       T.mirrorStructure.point (g * T.mirrorStructure.reflection s) x = p}
 
-private theorem mul_reflection_mul_reflection (g : T.reflectionGroup) (s : T.Side) :
-    g * T.mirrorStructure.reflection s * T.mirrorStructure.reflection s = g := by
-  rw [mul_assoc, ← pow_two, reflection_mirrorStructure_sq, mul_one]
-
-private theorem mul_reflection_ne (g : T.reflectionGroup) (s : T.Side) :
-    g * T.mirrorStructure.reflection s ≠ g :=
-  fun h => reflection_mirrorStructure_ne_one s (mul_eq_left.1 h)
-
 private theorem point_mem_sideSource (hW : IsSideNhd s W) {x : T.carrier} :
     T.mirrorStructure.point k x ∈ sideSource g s W ↔ (k = g ∧ (x : ℂ) ∈ W) ∨
       (k = g * T.mirrorStructure.reflection s ∧ sideLineReflection s x ∈ W) := by
@@ -521,16 +515,26 @@ theorem sideChart_point (g : T.reflectionGroup) (hW : IsSideNhd s W) (x : T.carr
     sideChart g hW (T.mirrorStructure.point g x) = (g : ℂ ≃ₗᵢ[ℝ] ℂ) x :=
   sideFun_point g s x
 
-/-- **On the copy `g σ_S` the chart at the side `S` is `x ↦ g (σ_S x) + g (x₀ - σ_S x₀)`**, for
-every point `x₀` of `S`. -/
-theorem sideChart_point_mul_reflection (g : T.reflectionGroup) (hW : IsSideNhd s W) {x₀ : ℂ}
-    (hx₀ : x₀ ∈ T.side s) {x : T.carrier} (hx : sideLineReflection s x ∈ W) :
+/-- **On the copy `g σ_S` the chart at the side `S` is `x ↦ g (ρ_S x)`**, where `ρ_S` is the
+reflection in the line through `S`. -/
+@[simp]
+theorem sideChart_point_mul_reflection (g : T.reflectionGroup) (hW : IsSideNhd s W) {x : T.carrier}
+    (hx : sideLineReflection s x ∈ W) :
+    sideChart g hW (T.mirrorStructure.point (g * T.mirrorStructure.reflection s) x) =
+      (g : ℂ ≃ₗᵢ[ℝ] ℂ) (sideLineReflection s x) :=
+  sideFun_point_mul hW hx
+
+/-- On the copy `g σ_S` the chart at the side `S` is `x ↦ g (σ_S x) + g (x₀ - σ_S x₀)`, for every
+point `x₀` of `S`. -/
+theorem sideChart_point_mul_reflection_eq_add_of_mem_side (g : T.reflectionGroup)
+    (hW : IsSideNhd s W) {x₀ : ℂ} (hx₀ : x₀ ∈ T.side s) {x : T.carrier}
+    (hx : sideLineReflection s x ∈ W) :
     sideChart g hW (T.mirrorStructure.point (g * T.mirrorStructure.reflection s) x) =
       ((g * T.mirrorStructure.reflection s : T.reflectionGroup) : ℂ ≃ₗᵢ[ℝ] ℂ) x +
-        (g : ℂ ≃ₗᵢ[ℝ] ℂ) (x₀ - Billiard.sideReflection s.direction x₀) :=
-  (sideFun_point_mul hW hx).trans <| by
-    rw [sideLineReflection_eq_add_of_mem_side hx₀, map_add, Subgroup.coe_mul,
-      LinearIsometryEquiv.coe_mul, Function.comp_apply, coe_reflection_mirrorStructure]
+        (g : ℂ ≃ₗᵢ[ℝ] ℂ) (x₀ - Billiard.sideReflection s.direction x₀) := by
+  rw [sideChart_point_mul_reflection g hW hx, sideLineReflection_eq_add_of_mem_side hx₀,
+    map_add, Subgroup.coe_mul, LinearIsometryEquiv.coe_mul, Function.comp_apply,
+    coe_reflection_mirrorStructure]
 
 /-- Relabelling by `h` carries the domain of the chart at the side `S` on the copies `g` and `g σ_S`
 to that of the chart on the copies `h g` and `h g σ_S`. -/
@@ -568,7 +572,8 @@ theorem isDevelopingOn_sideChart (g : T.reflectionGroup) (hW : IsSideNhd s W) :
     obtain ⟨rfl, -⟩ | ⟨rfl, hx'⟩ := (point_mem_source_sideChart hW).1 hx
     · exact .inl (by rw [sideChart_point, sub_self])
     · exact .inr (by
-        rw [sideChart_point_mul_reflection g hW s.start_mem_side hx', add_sub_cancel_left]
+        rw [sideChart_point_mul_reflection_eq_add_of_mem_side g hW s.start_mem_side hx',
+          add_sub_cancel_left]
         exact mem_singleton _)
 
 end SideChart

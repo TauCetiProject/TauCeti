@@ -96,6 +96,17 @@ theorem reflection_mirrorStructure_ne_one (s : T.Side) : T.mirrorStructure.refle
       ← map_one rotation] at h'
     exact Complex.rotation_ne_conjReflection _ _ h'
 
+/-- Multiplying twice by a side reflection changes nothing: `g σ_S σ_S = g`. -/
+@[simp]
+theorem mul_reflection_mul_reflection (g : T.reflectionGroup) (s : T.Side) :
+    g * T.mirrorStructure.reflection s * T.mirrorStructure.reflection s = g := by
+  rw [mul_assoc, ← pow_two, reflection_mirrorStructure_sq, mul_one]
+
+/-- The two copies `g` and `g σ_S` glued along a side `S` are different. -/
+theorem mul_reflection_ne (g : T.reflectionGroup) (s : T.Side) :
+    g * T.mirrorStructure.reflection s ≠ g :=
+  fun h => reflection_mirrorStructure_ne_one s (mul_eq_left.1 h)
+
 variable (T)
 
 /-- The **Katok–Zemlyakov surface** `S_P = (G × P)/∼` of a polygonal table `P` with reflection

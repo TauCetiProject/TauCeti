@@ -88,8 +88,7 @@ theorem area_translationSurface_setOf_mem_frontier :
         · have hys := (hW.mem_interior_or_mem_sideInterior_of_reflection h
             y.property).resolve_left hi
           rw [(point_eq_point_iff_of_mem_sideInterior hys (h := g)).2
-            ⟨rfl, .inr (by rw [mul_assoc, ← pow_two, reflection_mirrorStructure_sq, mul_one])⟩,
-            sideChart_point]
+            ⟨rfl, .inr (mul_reflection_mul_reflection g s).symm⟩, sideChart_point]
     · exact ((g : ℂ ≃ₗᵢ[ℝ] ℂ).toAffineIsometryEquiv.addHaar_image volume _).trans
         T.volume_frontier_carrier
 

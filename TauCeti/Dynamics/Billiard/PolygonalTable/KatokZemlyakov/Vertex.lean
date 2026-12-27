@@ -201,16 +201,12 @@ angle. -/
 theorem exists_isVertexRadius {v : ℂ} (hv : v ∈ frontier T.carrier) :
     ∃ u ρ, T.IsVertexRadius v u (T.interiorAngle v) ρ := by
   obtain ⟨u, hu⟩ := exists_isSectorAt_interiorAngle hv
-  have h₁ : ∀ᶠ z in 𝓝 v, ∀ t : T.Side, z ∈ T.side t → v ∈ T.side t := by
-    refine eventually_all.2 fun t => ?_
-    by_cases ht : v ∈ T.side t
-    · exact .of_forall fun _ _ => ht
-    · filter_upwards [(T.isClosed_side t).isOpen_compl.mem_nhds ht] with z hz hzt
-      exact absurd hzt hz
-  have h₂ : ∀ᶠ z in 𝓝 v, z ∈ T.vertexSet → z = v := by
-    filter_upwards [(T.finite_vertexSet.subset (sdiff_subset (t := {v}))).isClosed.isOpen_compl
-      |>.mem_nhds fun h => h.2 rfl] with z hz hzv
-    exact by_contra fun hne => hz ⟨hzv, hne⟩
+  have h₁ : ∀ᶠ z in 𝓝 v, ∀ t : T.Side, z ∈ T.side t → v ∈ T.side t :=
+    ((locallyFinite_of_finite T.side).eventually_subset T.isClosed_side v).mono
+      fun _ h t ht => h ht
+  have h₂ : ∀ᶠ z in 𝓝 v, z ∈ T.vertexSet → z = v :=
+    (eventually_nhdsWithin_iff.1 (nhdsNE_le_cofinite v T.finite_vertexSet.compl_mem_cofinite)).mono
+      fun _ h hz => by_contra fun hne => h hne hz
   obtain ⟨ρ, hρ, h⟩ := Metric.eventually_nhds_iff_ball.1 (((hu.eventually_mem_iff.and
     (eventually_nhdsWithin_iff.1 hu.eventually_mem_interior_iff)).and h₁).and h₂)
   exact ⟨u, ρ, hρ, hu.mem_Ioo, fun z hz => (h z hz).1.1.1, fun z hz => (h z hz).1.1.2,
