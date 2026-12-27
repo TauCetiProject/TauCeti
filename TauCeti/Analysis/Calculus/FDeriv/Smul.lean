@@ -171,6 +171,7 @@ theorem norm_fderiv_const_smul_id (a : 𝕜) (x : E) :
 
 /-- The Jacobian determinant of the dilation `x ↦ a • x` is `a ^ n` at every point, where `n` is
 the dimension. -/
+@[simp]
 theorem det_fderiv_const_smul_id (a : 𝕜) (x : E) :
     (fderiv 𝕜 (fun x : E => a • x) x).det = a ^ Module.finrank 𝕜 E := by
   simp [fderiv_const_smul_id, ContinuousLinearMap.det, LinearMap.det_smul]

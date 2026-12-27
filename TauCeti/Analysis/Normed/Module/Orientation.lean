@@ -10,7 +10,7 @@ public import TauCeti.LinearAlgebra.Orientation.Basic
 public import TauCeti.LinearAlgebra.Orientation.ShortExact
 import TauCeti.Analysis.Normed.Module.Alternating.TopDegree
 import TauCeti.Analysis.Normed.Module.FiniteDimension
-import TauCeti.Analysis.Normed.Operator.FiniteDimensional
+import TauCeti.Analysis.Normed.Operator.Surjective
 import TauCeti.LinearAlgebra.Basis.Exact
 import TauCeti.LinearAlgebra.Orientation.Basis
 
@@ -274,7 +274,7 @@ theorem TauCeti.eventually_exists_basis_orientation_eq_and_pos {V W : Type*}
     omega
   -- Vectors of the kernels converging to a basis of the limiting kernel, and their opposites.
   set b₀ := Module.finBasisOfFinrankEq ℝ _ hLk
-  obtain ⟨v, hv, hvker⟩ := TauCeti.exists_tendsto_and_eventually_apply_eq_zero hC hL
+  obtain ⟨v, hv, hvker⟩ := ContinuousLinearMap.exists_tendsto_mem_ker_of_surjective hC hL
     (LinearMap.mem_ker.1 (b₀ 0).property)
   set b₀' := b₀.map (LinearEquiv.neg ℝ)
   have hv₁ : Tendsto (fun n (_ : Fin 1) ↦ v n) l (𝓝 fun i ↦ (b₀ i : V)) :=
