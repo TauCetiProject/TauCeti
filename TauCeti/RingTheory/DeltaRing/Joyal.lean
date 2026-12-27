@@ -100,7 +100,7 @@ def iterateDeltaPolynomial (n : ℕ) : MvPolynomial ℕ ℤ :=
 
 /-- **The zeroth coordinate of `δ^[n] z`** is the value of a universal integer polynomial at the
 coordinates of the Witt vector `z`. -/
-theorem coeff_zero_iterate_delta (z : 𝕎 R) (n : ℕ) :
+theorem _root_.WittVector.coeff_zero_iterate_delta (z : 𝕎 R) (n : ℕ) :
     ((delta p)^[n] z).coeff 0 = aeval z.coeff (iterateDeltaPolynomial p n) := by
   have h : Function.Semiconj (map (eval₂Hom (Int.castRingHom R) z.coeff)) (delta p) (delta p) :=
     fun y ↦ _root_.WittVector.map_delta _ y
@@ -136,11 +136,8 @@ theorem iterateDeltaPolynomial_sub_X_mem_supported (n : ℕ) :
         (coeff_delta_mk_X_sub_mem_supported (p := p) i)
       simpa using add_mem h (X_mem_supported.2 (Nat.succ_lt_succ hi))
     -- Substituting the `Dᵢ` with `i < n` gives a polynomial in `X₀, …, Xₙ`.
-    have hsub : aeval D (iterateDeltaPolynomial p n - X n) ∈ supported ℤ (Set.Iio (n + 1)) := by
-      rw [supported] at ih
-      refine Subalgebra.mem_comap _ _ _ |>.mp (Algebra.adjoin_le ?_ ih)
-      rintro _ ⟨i, hi, rfl⟩
-      simpa using hD i hi
+    have hsub : aeval D (iterateDeltaPolynomial p n - X n) ∈ supported ℤ (Set.Iio (n + 1)) :=
+      algHom_apply_mem_of_mem_supported (fun i hi ↦ by simpa using hD i hi) ih
     have hn := supported_mono (R := ℤ) (Set.Iic_subset_Iio.2 n.lt_succ_self)
       (coeff_delta_mk_X_sub_mem_supported (p := p) n)
     rw [map_sub, aeval_X, ← iterateDeltaPolynomial_succ] at hsub
@@ -170,7 +167,7 @@ theorem bijective_aeval_iterateDeltaPolynomial :
 variable (p) in
 /-- The integer polynomial `Jₙ` in `X₀, X₁, …` which is inverse to the `Eₙ` under substitution: the
 `n`-th coordinate of a Witt vector `z` is the value of `Jₙ` at the zeroth coordinates of the
-iterates `δ^[i] z` (`TauCeti.WittVector.coeff_eq_aeval_joyalPolynomial`). -/
+iterates `δ^[i] z` (`WittVector.coeff_eq_aeval_joyalPolynomial`). -/
 def joyalPolynomial (n : ℕ) : MvPolynomial ℕ ℤ :=
   (AlgEquiv.ofBijective _ (bijective_aeval_iterateDeltaPolynomial (p := p))).symm (X n)
 
@@ -180,9 +177,17 @@ theorem aeval_iterateDeltaPolynomial_joyalPolynomial (n : ℕ) :
     aeval (iterateDeltaPolynomial p) (joyalPolynomial p n) = X n :=
   (AlgEquiv.ofBijective _ (bijective_aeval_iterateDeltaPolynomial (p := p))).apply_symm_apply _
 
+/-- Substituting `Jᵢ` for `Xᵢ` in `Eₙ` gives `Xₙ`. -/
+@[simp]
+theorem aeval_joyalPolynomial_iterateDeltaPolynomial (n : ℕ) :
+    aeval (joyalPolynomial p) (iterateDeltaPolynomial p n) = X n := by
+  refine (bijective_aeval_iterateDeltaPolynomial (p := p)).injective ?_
+  rw [comp_aeval_apply]
+  simp only [aeval_iterateDeltaPolynomial_joyalPolynomial, aeval_X, aeval_X_left_apply]
+
 /-- **The coordinates of a Witt vector `z` are universal integer polynomials** in the zeroth
 coordinates of the iterates `δ^[i] z`. -/
-theorem coeff_eq_aeval_joyalPolynomial (z : 𝕎 R) (n : ℕ) :
+theorem _root_.WittVector.coeff_eq_aeval_joyalPolynomial (z : 𝕎 R) (n : ℕ) :
     z.coeff n = aeval (fun i ↦ ((delta p)^[i] z).coeff 0) (joyalPolynomial p n) := by
   conv_lhs => rw [← aeval_X (R := ℤ) z.coeff n,
     ← aeval_iterateDeltaPolynomial_joyalPolynomial (p := p)]
@@ -196,17 +201,12 @@ theorem joyalPolynomial_sub_X_mem_supported (n : ℕ) :
   induction n using Nat.strong_induction_on with
   | _ n ih =>
   -- `Xₙ - Jₙ` is obtained from `Eₙ - Xₙ` by substituting the `Jᵢ`.
-  set q := iterateDeltaPolynomial p n - X n with hq
-  have hJ : X n - joyalPolynomial p n = aeval (joyalPolynomial p) q := by
-    refine (bijective_aeval_iterateDeltaPolynomial (p := p)).injective ?_
-    rw [comp_aeval_apply]
-    simp only [aeval_iterateDeltaPolynomial_joyalPolynomial, map_sub, aeval_X,
-      aeval_X_left_apply, q]
-  have hmem : aeval (joyalPolynomial p) q ∈ supported ℤ (Set.Iio n) := by
-    have hqs := iterateDeltaPolynomial_sub_X_mem_supported (p := p) n
-    rw [← hq, supported] at hqs
-    refine Subalgebra.mem_comap _ _ _ |>.mp (Algebra.adjoin_le ?_ hqs)
-    rintro _ ⟨i, hi, rfl⟩
+  have hJ : X n - joyalPolynomial p n =
+      aeval (joyalPolynomial p) (iterateDeltaPolynomial p n - X n) := by simp
+  have hmem : aeval (joyalPolynomial p) (iterateDeltaPolynomial p n - X n) ∈
+      supported ℤ (Set.Iio n) := by
+    refine algHom_apply_mem_of_mem_supported (fun i hi ↦ ?_)
+      (iterateDeltaPolynomial_sub_X_mem_supported (p := p) n)
     have h := add_mem (supported_mono (R := ℤ) (Set.Iio_subset_Iio (Set.mem_Iio.1 hi).le) (ih i hi))
       (X_mem_supported.2 hi)
     simpa using h
@@ -273,17 +273,6 @@ theorem joyalDelta_one (x : A) : joyalDelta p 1 x = delta p x :=
 theorem joyalDelta_apply_zero (n : ℕ) : joyalDelta p n (0 : A) = 0 := by
   rw [← coeff_toWittVector, map_zero, zero_coeff]
 
-/-- The canonical `δ`-map `A → W(A)` sends an element of rank one, that is with `δ x = 0`, to its
-Teichmüller representative. -/
-theorem toWittVector_eq_teichmuller {x : A} (hx : delta p x = 0) :
-    toWittVector p A x = teichmuller p x := by
-  refine TauCeti.WittVector.eq_of_forall_coeff_zero_iterate_delta fun n ↦ ?_
-  cases n with
-  | zero => simp
-  | succ n =>
-    rw [Function.iterate_succ_apply, Function.iterate_succ_apply, delta_teichmuller_wittVector,
-      ← (isDeltaMap_toWittVector p A).map_delta, hx, map_zero]
-
 /-- The higher Joyal operations vanish on elements of rank one. -/
 theorem joyalDelta_eq_zero {x : A} (hx : delta p x = 0) {n : ℕ} (hn : n ≠ 0) :
     joyalDelta p n x = 0 := by
@@ -291,6 +280,7 @@ theorem joyalDelta_eq_zero {x : A} (hx : delta p x = 0) {n : ℕ} (hn : n ≠ 0)
     teichmuller_coeff_pos p x n (Nat.pos_of_ne_zero hn)]
 
 /-- The higher Joyal operations vanish on `1`. -/
+@[simp]
 theorem joyalDelta_apply_one {n : ℕ} (hn : n ≠ 0) : joyalDelta p n (1 : A) = 0 :=
   joyalDelta_eq_zero delta_one hn
 
@@ -319,18 +309,13 @@ theorem IsDeltaMap.map_joyalDelta {f : A →+* B} (hf : IsDeltaMap p f) (n : ℕ
     f (joyalDelta p n x) = joyalDelta p n (f x) := by
   rw [← coeff_toWittVector, ← coeff_toWittVector, ← hf.map_toWittVector, map_coeff]
 
-private theorem coeff_zero_iterate_delta_toWittVector (n : ℕ) (x : A) :
-    ((delta p)^[n] (toWittVector p A x)).coeff 0 = (delta p)^[n] x := by
-  rw [← Function.Semiconj.iterate_right (isDeltaMap_toWittVector p A).map_delta n x,
-    coeff_zero_toWittVector]
-
 /-- **The iterates of `δ` in terms of the Joyal operations**: `δ^[n] x = Eₙ(δ₀ x, δ₁ x, …)` for the
 universal integer polynomial `Eₙ`, which is `Xₙ` plus a polynomial without constant term in
 `X₀, …, Xₙ₋₁`. -/
 theorem iterate_delta_eq_aeval_joyalDelta (n : ℕ) (x : A) :
     (delta p)^[n] x =
       aeval (fun i ↦ joyalDelta p i x) (TauCeti.WittVector.iterateDeltaPolynomial p n) := by
-  rw [← coeff_zero_iterate_delta_toWittVector, TauCeti.WittVector.coeff_zero_iterate_delta]
+  rw [← coeff_zero_iterate_delta_toWittVector, _root_.WittVector.coeff_zero_iterate_delta]
   simp only [← coeff_toWittVector]
 
 /-- **The Joyal operations in terms of the iterates of `δ`**: `δₙ x = Jₙ(x, δ x, δ^[2] x, …)` for
@@ -339,7 +324,7 @@ the universal integer polynomial `Jₙ`, which is `Xₙ` plus a polynomial witho
 theorem joyalDelta_eq_aeval_iterate_delta (n : ℕ) (x : A) :
     joyalDelta p n x =
       aeval (fun i ↦ (delta p)^[i] x) (TauCeti.WittVector.joyalPolynomial p n) := by
-  rw [← coeff_toWittVector, TauCeti.WittVector.coeff_eq_aeval_joyalPolynomial]
+  rw [← coeff_toWittVector, _root_.WittVector.coeff_eq_aeval_joyalPolynomial]
   simp only [coeff_zero_iterate_delta_toWittVector]
 
 /-! ### Ideals generated by Joyal operations -/
