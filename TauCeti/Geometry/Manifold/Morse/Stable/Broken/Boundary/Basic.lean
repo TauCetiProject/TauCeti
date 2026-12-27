@@ -460,7 +460,7 @@ omit hc hdense in
 /-- **Between consecutive indices the trajectory space is discrete.** For points `x` and `y` with
 `ind x ≤ ind y + 1`, the trajectory space `L(x, y)` is finite
 (`IsMorseSmale.finite_coe_morseBrokenTrajectorySpace`), hence discrete: between critical points in
-index difference one it is the finite set of rigid trajectories. -/
+index difference one it is the finite set of records of the rigid trajectories. -/
 theorem discreteTopology_morseBrokenTrajectorySpace {x y : M}
     (hxy : manifoldMorseIndex 𝓘(ℝ, E) f x ≤ manifoldMorseIndex 𝓘(ℝ, E) f y + 1) :
     DiscreteTopology (hX.morseBrokenTrajectorySpace c x y) := by

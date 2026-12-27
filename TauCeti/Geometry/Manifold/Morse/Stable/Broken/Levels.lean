@@ -6,8 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.Morse.Stable.Broken.TrajectorySpace
-import TauCeti.Data.Fin.Basic
-import TauCeti.Order.Interval.Set.Basic
 
 /-!
 # Changing the levels on which broken trajectories are recorded
