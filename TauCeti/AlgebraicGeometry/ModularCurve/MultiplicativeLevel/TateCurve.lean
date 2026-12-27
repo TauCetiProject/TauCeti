@@ -395,6 +395,13 @@ theorem cuspTateMarkedCurve_def (γ : SL(2, ℤ)) : cuspTateMarkedCurve hζ γ =
       (Spec.map (CommRingCat.ofHom (algebraMap L L⸨X⸩)))) N _
       (orderOf_mk_tateCuspParameter_row hζ γ) := (rfl)
 
+/-- The curve underlying the marked Tate curve at a cusp is `Tate(q)`, base changed along
+`q ↦ X ^ N`. -/
+@[simp]
+theorem cuspTateMarkedCurve_curve (γ : SL(2, ℤ)) : (cuspTateMarkedCurve hζ γ).curve =
+    (tateCurveLaurent L).map (_root_.LaurentSeries.expand L N.toPNat' : L⸨X⸩ →+* L⸨X⸩) := by
+  rw [cuspTateMarkedCurve_def, tateMarkedCurve_curve]
+
 /-- **The Tate curve with the canonical marking** `μ_N ⊆ 𝔾_m`: the Tate curve over `L⸨X⸩` with
 parameter `q = X` and the marking which carries a primitive `N`-th root of unity `ζ` of `L` to its
 own class in `𝔾_m / q^ℤ`. It does not depend on `ζ`
@@ -409,6 +416,14 @@ theorem canonicalTateMarkedCurve_def : canonicalTateMarkedCurve hζ =
     tateMarkedCurve (hζ.isPrimitiveSection.pullback
       (Spec.map (CommRingCat.ofHom (algebraMap L L⸨X⸩)))) 1 _
       (orderOf_mk_tateCuspParameter_one_zero hζ) := (rfl)
+
+/-- The curve underlying the Tate curve with the canonical marking is `Tate(q)`. -/
+@[simp]
+theorem canonicalTateMarkedCurve_curve :
+    (canonicalTateMarkedCurve hζ).curve = tateCurveLaurent L := by
+  rw [canonicalTateMarkedCurve_def, tateMarkedCurve_curve_eq_tateCurveAt,
+    ← tateCurveAt_unitX L xAdicNormedField_norm_unitX_lt_one]
+  simp only [pow_one]
 
 open scoped MonObj in
 /-- The canonical marking of the Tate curve does not depend on the choice of the primitive root of

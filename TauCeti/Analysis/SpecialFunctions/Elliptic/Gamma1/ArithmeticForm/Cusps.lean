@@ -14,8 +14,8 @@ public import TauCeti.Analysis.SpecialFunctions.Elliptic.Gamma1.ArithmeticForm.B
 Let `f` be a weak arithmetic modular form of weight `k` on `Γ₁(N)` over `ℂ`. Its analytic avatar
 `z ↦ (2 π i)⁻ᵏ f(E_z, α_z)` (`TauCeti.analyticAvatar`) is a weak form on `Γ₁(N)`, and the
 expansions of the avatar at the cusps are Tate expansions of `f`
-(`TauCeti.IsWeakArithmeticForm.laurentQExpansion_slash_analyticAvatar`). Since every Tate expansion
-of `f` is obtained from one of these by extending the coefficients, the conditions on `f` at the
+(`TauCeti.IsWeakArithmeticForm.laurentQExpansion_slash_analyticAvatar_eq_cusp`). Since every Tate
+expansion of `f` is obtained from one of these by extending the coefficients, the conditions on `f` at the
 Tate curves and the conditions on the avatar at the cusps agree:
 
 * `f` is an arithmetic modular form exactly when its avatar is a modular form
@@ -61,13 +61,15 @@ theorem laurentQExpansion_analyticAvatar (hf : IsWeakArithmeticForm k f) :
       (by simpa using
         orderOf_mk_tateCuspParameter_one_zero (Complex.isPrimitiveRoot_exp N (NeZero.ne N)))
 
-/-- The Tate expansion of `f` with parameter `exp (2 π i d / N) X ^ c`, for the bottom row `(c, d)`
-of `γ`, is the expansion of the translate of the avatar by `γ`, at the strict level of `Γ₁(N)`. -/
-private theorem apply_cuspTateMarkedCurve_eq (hf : IsWeakArithmeticForm k f) (γ : SL(2, ℤ)) :
-    f (.of ℂ ℂ⸨X⸩) (cuspTateMarkedCurve (Complex.isPrimitiveRoot_exp N (NeZero.ne N)) γ) =
-      laurentQExpansion (Gamma1 N).strictLevel (analyticAvatar k f ∣[k] γ) := by
-  rw [strictLevel_Gamma1, hf.laurentQExpansion_slash_analyticAvatar N γ rfl _,
-    cuspTateMarkedCurve_def]
+/-- **The expansions of the avatar at the cusps.** The Laurent expansion in `exp (2 π i z / N)` of the
+translate of the avatar by `γ ∈ SL₂(ℤ)` is the value of `f` at the marked Tate curve over `ℂ⸨X⸩` at
+the cusp of `γ`, which carries `exp (2 π i / N)` to `exp (2 π i d / N) X ^ c` for the bottom row
+`(c, d)` of `γ`. -/
+theorem laurentQExpansion_slash_analyticAvatar_eq_cusp (hf : IsWeakArithmeticForm k f)
+    (γ : SL(2, ℤ)) : laurentQExpansion N (analyticAvatar k f ∣[k] γ) =
+      f (.of ℂ ℂ⸨X⸩) (cuspTateMarkedCurve (Complex.isPrimitiveRoot_exp N (NeZero.ne N)) γ) := by
+  rw [cuspTateMarkedCurve_def]
+  exact hf.laurentQExpansion_slash_analyticAvatar N γ rfl _
 
 /-- **Arithmetic modular forms over `ℂ` are holomorphic modular forms.** A weak arithmetic modular
 form of weight `k` on `Γ₁(N)` over `ℂ` is an arithmetic modular form exactly when its avatar is a
@@ -77,7 +79,8 @@ theorem isArithmeticForm_iff_exists_modularForm (hf : IsWeakArithmeticForm k f) 
   rw [exists_modularForm_coe_eq_iff, and_iff_right hf.isWeakForm_analyticAvatar,
     hf.isArithmeticForm_iff (Complex.isPrimitiveRoot_exp N (NeZero.ne N))]
   refine forall_congr' fun γ ↦ ?_
-  rw [hf.isWeakForm_analyticAvatar.isBoundedAtImInfty_slash_iff, hf.apply_cuspTateMarkedCurve_eq]
+  rw [hf.isWeakForm_analyticAvatar.isBoundedAtImInfty_slash_iff, strictLevel_Gamma1,
+    hf.laurentQExpansion_slash_analyticAvatar_eq_cusp]
 
 /-- **Arithmetic cusp forms over `ℂ` are holomorphic cusp forms.** A weak arithmetic modular form of
 weight `k` on `Γ₁(N)` over `ℂ` is an arithmetic cusp form exactly when its avatar is a cusp form of
@@ -87,7 +90,8 @@ theorem isArithmeticCuspForm_iff_exists_cuspForm (hf : IsWeakArithmeticForm k f)
   rw [exists_cuspForm_coe_eq_iff, and_iff_right hf.isWeakForm_analyticAvatar,
     hf.isArithmeticCuspForm_iff (Complex.isPrimitiveRoot_exp N (NeZero.ne N))]
   refine forall_congr' fun γ ↦ ?_
-  rw [hf.isWeakForm_analyticAvatar.isZeroAtImInfty_slash_iff, hf.apply_cuspTateMarkedCurve_eq]
+  rw [hf.isWeakForm_analyticAvatar.isZeroAtImInfty_slash_iff, strictLevel_Gamma1,
+    hf.laurentQExpansion_slash_analyticAvatar_eq_cusp]
 
 end IsWeakArithmeticForm
 

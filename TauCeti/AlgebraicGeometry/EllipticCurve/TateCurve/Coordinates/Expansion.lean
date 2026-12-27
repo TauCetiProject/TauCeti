@@ -81,14 +81,13 @@ private theorem hasExpansion_const (a : K) :
     convert hasSum_ite_eq 0 (φ a) using 2 with n
     rcases eq_or_ne n 0 with rfl | hn <;> simp [coeff_C, *]⟩
 
-/-- A series of monomials `a i * w ^ e i` over `K` in which every exponent occurs finitely often has
-an expansion as soon as it converges. -/
-private theorem hasExpansion_of_hasSum {ι : Type*} {e : ι → ℕ} (he : ∀ n, (e ⁻¹' {n}).Finite)
-    (a : ι → K) (hF : ∀ (L : Type v) [NormedField L] [CompleteSpace L] (φ : K →+* L) (w : Lˣ),
-      ‖φ ε‖ = 1 → ‖(w : L)‖ < 1 → HasSum (fun i ↦ φ (a i) * (w : L) ^ e i) (F L φ w)) :
-    HasExpansion ε F := by
-  refine ⟨mk fun n ↦ ∑ i ∈ (he n).toFinset, a i, fun L _ _ φ w hε hw ↦ ?_⟩
-  refine ((hF L φ w hε hw).sum_fiberwise_of_finite e he).congr_fun fun n ↦ ?_
+/-- A convergent series of monomials `a i * w ^ e i` in which every exponent occurs finitely often is
+a power series in `w`. -/
+private theorem hasSum_coeff_mk_sum_fiber {ι : Type*} {e : ι → ℕ} (he : ∀ n, (e ⁻¹' {n}).Finite)
+    (a : ι → K) {L : Type v} [NormedField L] (φ : K →+* L) {w s : L}
+    (h : HasSum (fun i ↦ φ (a i) * w ^ e i) s) :
+    HasSum (fun n ↦ φ (coeff n (mk fun n ↦ ∑ i ∈ (he n).toFinset, a i)) * w ^ n) s := by
+  refine (h.sum_fiberwise_of_finite e he).congr_fun fun n ↦ ?_
   rw [coeff_mk, map_sum, Finset.sum_mul]
   refine Finset.sum_congr rfl fun i hi ↦ ?_
   rw [((he n).mem_toFinset.mp hi : e i = n)]
@@ -118,20 +117,22 @@ private theorem summable_norm_coeff_mul_pow {L : Type v} [NormedField L] {φ : K
 /-- If `R z = ∑ a(k) z ^ (k + 1)`, then `R (εˢ w ^ r)` has an expansion. -/
 private theorem hasExpansion_term :
     HasExpansion ε fun L _ _ φ w ↦ R L (φ ↑(ε ^ s) * (w : L) ^ r) := by
-  refine hasExpansion_of_hasSum (e := fun k ↦ r * (k + 1)) (fun n ↦ ?_)
-    (fun k ↦ a k * ((ε ^ s : Kˣ) : K) ^ (k + 1)) fun L _ _ φ w hε hw ↦ ?_
-  · refine (Set.finite_Iio (n + 1)).subset fun k hk ↦ ?_
+  have he (n : ℕ) : ((fun k ↦ r * (k + 1)) ⁻¹' {n}).Finite := by
+    refine (Set.finite_Iio (n + 1)).subset fun k hk ↦ ?_
     simp only [Set.mem_preimage, Set.mem_singleton_iff] at hk
     simp only [Set.mem_Iio]
     nlinarith
-  · obtain ⟨h, hs⟩ := summable_norm_coeff_mul_pow ε s hr m ha hε hw
-    have hs' : Summable fun k ↦ (a k : L) * (φ ↑(ε ^ s) * (w : L) ^ r) ^ (k + 1) :=
-      .of_norm ((hs.mul_right ‖φ ↑(ε ^ s) * (w : L) ^ r‖).congr fun k ↦ by
-        rw [norm_mul (a k : L), norm_pow, pow_succ, mul_assoc])
-    rw [← hR L _ h]
-    refine hs'.hasSum.congr_fun fun k ↦ ?_
-    simp only [map_mul, map_natCast, map_pow, mul_pow, pow_mul]
-    ring
+  refine ⟨_, fun L _ _ φ w hε hw ↦
+    hasSum_coeff_mk_sum_fiber he (fun k ↦ a k * ((ε ^ s : Kˣ) : K) ^ (k + 1)) φ ?_⟩
+  obtain ⟨h, hs⟩ := summable_norm_coeff_mul_pow ε s hr m ha hε hw
+  have hs' : Summable fun k ↦ (a k : L) * (φ ↑(ε ^ s) * (w : L) ^ r) ^ (k + 1) :=
+    .of_norm ((hs.mul_right ‖φ ↑(ε ^ s) * (w : L) ^ r‖).congr fun k ↦ by
+      rw [norm_mul (a k : L), norm_pow, pow_succ, mul_assoc])
+  beta_reduce
+  rw [← hR L _ h]
+  refine hs'.hasSum.congr_fun fun k ↦ ?_
+  simp only [map_mul, map_natCast, map_pow, mul_pow, pow_mul]
+  ring
 
 /-- If `R z = ∑ a(k) z ^ (k + 1)`, then `∑ₙ R (εˢ w ^ (M n + r))` has an expansion. -/
 private theorem hasExpansion_tsum (M : ℕ) :
@@ -139,31 +140,32 @@ private theorem hasExpansion_tsum (M : ℕ) :
   obtain rfl | hM := eq_or_ne M 0
   · -- the sum of a constant over `ℕ` is `0` by convention
     exact (hasExpansion_const ε 0).congr fun L _ _ φ w _ _ ↦ by simp [tsum_const]
-  refine hasExpansion_of_hasSum (e := fun p : ℕ × ℕ ↦ (M * p.1 + r) * (p.2 + 1)) (fun n ↦ ?_)
-    (fun p ↦ a p.2 * ((ε ^ s : Kˣ) : K) ^ (p.2 + 1)) fun L _ _ φ w hε hw ↦ ?_
-  · refine ((Set.finite_Iio (n + 1)).prod (Set.finite_Iio (n + 1))).subset fun p hp ↦ ?_
+  have he (n : ℕ) : ((fun p : ℕ × ℕ ↦ (M * p.1 + r) * (p.2 + 1)) ⁻¹' {n}).Finite := by
+    refine ((Set.finite_Iio (n + 1)).prod (Set.finite_Iio (n + 1))).subset fun p hp ↦ ?_
     simp only [Set.mem_preimage, Set.mem_singleton_iff] at hp
     have hM' := Nat.pos_of_ne_zero hM
     simp only [Set.mem_prod, Set.mem_Iio]
     constructor <;> nlinarith [Nat.zero_le (M * p.1 * p.2), Nat.zero_le (r * p.2)]
-  · obtain ⟨-, hs⟩ := summable_norm_coeff_mul_pow ε s hr m ha hε hw
-    have hwM : (w : L) ^ M ≠ 0 := pow_ne_zero _ w.ne_zero
-    have hq : ‖(w : L) ^ M‖ < 1 := by
-      rw [norm_pow]
-      exact pow_lt_one₀ (norm_nonneg _) hw hM
-    have hz (n : ℕ) : ((w : L) ^ M) ^ (n + 1) * (φ ↑(ε ^ s) * (w : L) ^ r / (w : L) ^ M) =
-        φ ↑(ε ^ s) * (w : L) ^ (M * n + r) := by
-      field_simp
-      ring
-    have hd := Summable.summable_lambert (c := fun k ↦ (a k : L))
-      (w := φ ↑(ε ^ s) * (w : L) ^ r / (w : L) ^ M) (by rwa [mul_div_cancel₀ _ hwM]) hq
-    simp only [hz] at hd
-    have hn (n : ℕ) : ‖φ ↑(ε ^ s) * (w : L) ^ (M * n + r)‖ < 1 :=
-      (summable_norm_coeff_mul_pow ε s (by omega) m ha hε hw).1
-    simp only [← hR L _ (hn _)]
-    rw [← hd.tsum_prod]
-    refine hd.hasSum.congr_fun fun p ↦ ?_
-    simp only [map_mul, map_natCast, map_pow, mul_pow, pow_mul, mul_assoc]
+  refine ⟨_, fun L _ _ φ w hε hw ↦
+    hasSum_coeff_mk_sum_fiber he (fun p ↦ a p.2 * ((ε ^ s : Kˣ) : K) ^ (p.2 + 1)) φ ?_⟩
+  obtain ⟨-, hs⟩ := summable_norm_coeff_mul_pow ε s hr m ha hε hw
+  have hwM : (w : L) ^ M ≠ 0 := pow_ne_zero _ w.ne_zero
+  have hq : ‖(w : L) ^ M‖ < 1 := by
+    rw [norm_pow]
+    exact pow_lt_one₀ (norm_nonneg _) hw hM
+  have hz (n : ℕ) : ((w : L) ^ M) ^ (n + 1) * (φ ↑(ε ^ s) * (w : L) ^ r / (w : L) ^ M) =
+      φ ↑(ε ^ s) * (w : L) ^ (M * n + r) := by
+    field_simp
+    ring
+  have hd := Summable.summable_lambert (c := fun k ↦ (a k : L))
+    (w := φ ↑(ε ^ s) * (w : L) ^ r / (w : L) ^ M) (by rwa [mul_div_cancel₀ _ hwM]) hq
+  simp only [hz] at hd
+  have hn (n : ℕ) : ‖φ ↑(ε ^ s) * (w : L) ^ (M * n + r)‖ < 1 :=
+    (summable_norm_coeff_mul_pow ε s (by omega) m ha hε hw).1
+  simp only [← hR L _ (hn _)]
+  rw [← hd.tsum_prod]
+  refine hd.hasSum.congr_fun fun p ↦ ?_
+  simp only [map_mul, map_natCast, map_pow, mul_pow, pow_mul, mul_assoc]
 
 end Lambert
 
