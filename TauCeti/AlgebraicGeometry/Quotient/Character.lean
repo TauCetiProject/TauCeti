@@ -9,6 +9,7 @@ public import Mathlib.FieldTheory.IsAlgClosed.Basic
 public import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.NaturalAction
 public import TauCeti.Algebra.Coalgebra.Comodule.LinearlyReductive
 public import TauCeti.AlgebraicGeometry.AffineGroupScheme.Comodule.Action
+public import TauCeti.AlgebraicGeometry.AffineGroupScheme.Comodule.Orbit
 public import TauCeti.AlgebraicGeometry.GroupAction.Orbit.Basic
 public import TauCeti.AlgebraicGeometry.Quotient.ComoduleAlgebra
 public import TauCeti.AlgebraicGeometry.RationalPoint.Affine
@@ -26,13 +27,9 @@ import TauCeti.AlgebraicGeometry.Scheme.SpecOver
 Let `G = Spec H` be a linearly reductive group of finite type over an algebraically closed field
 `k`, and let it act on affine schemes `Spec A` of finite type. A homomorphism `ψ : A^{co H} → k` of
 algebras is a rational point of the affine quotient. This file describes the rational points
-`q : A → k` of `Spec A` with a closed orbit that lie above `ψ`, and extends such points along
+`q : A → k` of `Spec A` with a closed orbit
+(`TauCeti.ComoduleAlgebra.HasClosedOrbit`) that lie above `ψ`, and extends such points along
 equivariant maps.
-
-## Main definitions
-
-* `TauCeti.ComoduleAlgebra.HasClosedOrbit`: the orbit of the rational point of `q : A → k` is
-  closed. The rational point of `q` is `AlgHom.toSection q`.
 
 ## Main results
 
@@ -77,49 +74,6 @@ local notation "𝐗[" R ", " A "]" =>
   Functor.obj (algSpec (CommRingCat.of R)) (op (CommAlgCat.of R A))
 
 attribute [local instance] specModObj
-
-section Section
-
-variable {R H A : Type u} [CommRing R] [CommRing H] [HopfAlgebra R H]
-  [CommRing A] [Algebra R A] [ComoduleAlgebra R H A]
-
-/-- The translate of the section of `q` by the section of `g` is the section of the translate of `q`
-by `g⁻¹`. -/
-theorem toSection_smul_toSection (g : WithConv (H →ₐ[R] R)) (q : A →ₐ[R] R) :
-    (show 𝟙_ (Over (Spec (CommRingCat.of R))) ⟶ 𝐆[R, H] from g.ofConv.toSection) •
-      q.toSection = (q.pointAct g⁻¹).toSection := by
-  refine (cancel_epi (toUnit 𝐗[R, R])).1 ?_
-  refine (ModObj.comp_smul _ _ _).trans ?_
-  rw [AlgHom.toUnit_comp_toSection, AlgHom.toUnit_comp_toSection, AlgHom.pointAct_def]
-  -- The scheme of `𝐆[R, H]` is `𝐗[R, H]` by definition.
-  have hg : toUnit 𝐗[R, R] ≫
-      (show 𝟙_ (Over (Spec (CommRingCat.of R))) ⟶ 𝐆[R, H] from g.ofConv.toSection) =
-        (algSpec (CommRingCat.of R)).map (CommAlgCat.ofHom g.ofConv).op :=
-    AlgHom.toUnit_comp_toSection g.ofConv
-  have hi : (g⁻¹).ofConv = g.ofConv.comp (HopfAlgebra.antipodeAlgHom R H) :=
-    AlgHom.ext fun h ↦ WithConv.algHom_inv_apply g h
-  simp only [hg, hi]
-  exact specModObj_smul_map R H A R g.ofConv q
-
-variable (H) in
-/-- The orbit of the rational point of `q : A → R` under the group scheme `Spec H` is closed. -/
-def HasClosedOrbit (q : A →ₐ[R] R) : Prop :=
-  IsClosed (SchemeAction.orbit 𝐆[R, H] q.toSection)
-
-/-- The orbit of `q` is closed exactly when the orbit of the section of `q` is closed. -/
-theorem hasClosedOrbit_iff {q : A →ₐ[R] R} :
-    HasClosedOrbit H q ↔ IsClosed (SchemeAction.orbit 𝐆[R, H] q.toSection) :=
-  Iff.rfl
-
-/-- The orbit of a translate is closed exactly when the orbit is closed. -/
-@[simp]
-theorem hasClosedOrbit_pointAct_iff {q : A →ₐ[R] R} (g : WithConv (H →ₐ[R] R)) :
-    HasClosedOrbit H (q.pointAct g) ↔ HasClosedOrbit H q := by
-  have h := toSection_smul_toSection g⁻¹ q
-  rw [inv_inv] at h
-  rw [hasClosedOrbit_iff, hasClosedOrbit_iff, ← h, SchemeAction.orbit_smul]
-
-end Section
 
 section Field
 
@@ -167,7 +121,7 @@ theorem exists_hasClosedOrbit_comp_val_eq [Algebra.FiniteType k A]
     AffineQuotient.existsUnique_isClosed_orbit_subset_preimage_projection_of_isLinearlyReductive
       hH hp
   obtain ⟨q, rfl⟩ := AlgHom.toSection_bijective.2 x
-  refine ⟨q, hc, (AlgHom.specMap_apply_inj a).1 ?_⟩
+  refine ⟨q, hasClosedOrbit_iff.2 hc, (AlgHom.specMap_apply_inj a).1 ?_⟩
   exact (AffineQuotient.projection_toSection_left_apply (H := H) q a).symm.trans
     (hsub (SchemeAction.left_apply_mem_orbit 𝐆[k, H] _ _))
 
@@ -181,7 +135,9 @@ theorem HasClosedOrbit.exists_pointAct_eq (hH : Coalgebra.IsLinearlyReductive.{u
   let a : (𝟙_ (Over (Spec (CommRingCat.of k)))).left := IsLocalRing.closedPoint k
   have hO :=
     AffineQuotient.orbit_eq_orbit_of_isLinearlyReductive_of_isClosed_of_projection_eq
-      hH hq hr a ((AffineQuotient.projection_toSection_left_apply_eq_iff q r a).2 h)
+      hH (hasClosedOrbit_iff.1 hq)
+      (hasClosedOrbit_iff.1 hr) a
+      ((AffineQuotient.projection_toSection_left_apply_eq_iff q r a).2 h)
   obtain ⟨y, hy⟩ := (SchemeAction.left_apply_mem_orbit_iff 𝐆[k, H] _ _ a).1
     (hO ▸ SchemeAction.left_apply_mem_orbit 𝐆[k, H] r.toSection a)
   obtain ⟨g, rfl⟩ := AlgHom.toSection_bijective (R := k) (A := H).2 y
@@ -226,7 +182,8 @@ theorem exists_forall_existsUnique_hasClosedOrbit_comp_eq
     rw [← AlgHom.toSection_comp]
     refine
       AffineQuotient.orbit_subset_orbitClosure_of_isLinearlyReductive_of_isClosed_of_projection_eq
-        hH (hq i) a ((AffineQuotient.projection_toSection_left_apply_eq_iff _ _ a).2 ?_)
+        hH (hasClosedOrbit_iff.1 (hq i))
+        a ((AffineQuotient.projection_toSection_left_apply_eq_iff _ _ a).2 ?_)
         (SchemeAction.left_apply_mem_orbit 𝐆[k, H] _ a)
     rw [hqψ, ← hψ, ← hqψ j]
     exact AlgHom.ext fun _ ↦ by simp
@@ -242,7 +199,7 @@ theorem exists_forall_existsUnique_hasClosedOrbit_comp_eq
   · obtain ⟨r, rfl⟩ := AlgHom.toSection_bijective.2 w
     refine ⟨r, ⟨⟨?_, ?_⟩, ?_⟩, fun r' ⟨⟨hr', hrψ'⟩, hrf'⟩ ↦ ?_⟩
     · rw [hasClosedOrbit_iff, ← hg₀, SchemeAction.orbit_smul]
-      exact hq j
+      exact hasClosedOrbit_iff.1 (hq j)
     · rw [← hqψ j, ← AffineQuotient.projection_toSection_left_apply_eq_iff _ _ a, ← hg₀]
       exact AffineQuotient.projection_smul_left_apply _ _ _
     · exact AlgHom.toSection_bijective.1 ((AlgHom.toSection_comp r f).trans hw)

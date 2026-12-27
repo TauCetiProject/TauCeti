@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Topology.Sheaves.Presheaf
 public import Mathlib.Topology.Sheaves.SheafCondition.UniqueGluing
+public import TauCeti.Topology.Sheaves.CoverSystems
 import TauCeti.CategoryTheory.Thin
 import TauCeti.Order.CompleteBooleanAlgebra
 
@@ -29,6 +30,9 @@ any functor out of a thin category.
   followed by restriction is the pointwise pullback colimit map.
 * `TopCat.Presheaf.isCompatible_of_forall_exists_map_eq`: a family of sections, any two of which are
   restrictions of a common section, is compatible.
+* `TopCat.Presheaf.exists_isCompatible_refinement_of_locally_eq`: locally agreeing sections
+  become compatible on a refinement if the cover admits a locally finite shrinking and
+  the empty open has at most one section.
 * `TopCat.Presheaf.IsSheaf.existsUnique_gluing_sup`: two sections of a sheaf that agree on the
   intersection of their domains glue to a unique section over the union.
 * `TopCat.Presheaf.IsSheaf.eq_of_locally_eq_inf`: two sections of a sheaf over `U' ≤ ⨆ k, U k`
@@ -74,6 +78,58 @@ theorem isCompatible_of_forall_exists_map_eq {FC : C → C → Type*} {CC : C �
   obtain ⟨W, t, hiW, hjW, hi, hj⟩ := h i j
   rw [← hi, ← hj]
   exact F.map_map_apply_eq_map_map_apply _ _ _ _ t
+
+open Topology TauCeti.Topology in
+/-- If a cover admits a locally finite open shrinking, sections that agree locally on each
+overlap become compatible after refinement. The presheaf need not be separated. We require at
+most one section on the empty open to handle disjoint members of the refinement.
+
+The neighborhood argument is adapted from
+[SubdivisionCochain.lean](https://github.com/Paul-Lez/HodgeConjecture/blob/2ead713179628a3c738197d5996f51c8a9c886ac/HodgeConjecture/Lemmas/AlgebraicTopology/Singular/Sheaf/SubdivisionCochain.lean#L544-L650).
+-/
+theorem exists_isCompatible_refinement_of_locally_eq
+    {FC : C → C → Type*} {CC : C → Type*} [∀ X Y, FunLike (FC X Y) (CC X) (CC Y)]
+    [ConcreteCategory C FC] (F : Presheaf C T) [Subsingleton (ToType (F.obj (op ⊥)))]
+    {ι : Type*} (U : ι → Opens T)
+    (hU : ∃ V : ι → Opens T, IsOpenCover V ∧ LocallyFinite (fun i ↦ (V i : Set T)) ∧
+      ∀ i, closure (V i : Set T) ⊆ U i)
+    (s : ∀ i, ToType (F.obj (op (U i))))
+    (h : ∀ i j (x : T), x ∈ U i → x ∈ U j →
+      ∃ (O : Opens T) (hi : O ≤ U i) (hj : O ≤ U j), x ∈ O ∧
+        F.map (homOfLE hi).op (s i) = F.map (homOfLE hj).op (s j)) :
+    ∃ (W : PointOpenCover T) (r : T → ι) (hr : ∀ x, W.opens x ≤ U (r x)),
+      IsCompatible F W.opens (fun x ↦ F.map (homOfLE (hr x)).op (s (r x))) := by
+  classical
+  obtain ⟨V, hc, hf, hu⟩ := hU
+  let v (i : ι) := closure (V i : Set T)
+  choose O hi hj hx he using fun (x : T) (i j : ι) (a : x ∈ v i) (b : x ∈ v j) ↦
+    h i j x (hu i a) (hu j b)
+  let N (x : T) : Set T := {y | ∀ i (a : x ∈ v i) j (b : x ∈ v j), y ∈ O x i j a b}
+  have hN (x : T) : N x ∈ 𝓝 x := by
+    let I := {i // x ∈ v i}
+    have : Finite I := (hf.closure.point_finite x).to_subtype
+    have hxy : ∀ᶠ y in 𝓝 x, ∀ i j : I, y ∈ O x i j i.property j.property :=
+      Filter.eventually_all.2 fun i ↦ Filter.eventually_all.2 fun j ↦
+        (O x i j i.property j.property).isOpen.eventually_mem (hx x i j i.property j.property)
+    -- Unfold `N` and filter membership to expose the eventual predicate proved by `hxy`.
+    change ∀ᶠ y in 𝓝 x, ∀ i (a : x ∈ v i) j (b : x ∈ v j), y ∈ O x i j a b
+    exact hxy.mono fun _ hy i a j b ↦ hy ⟨i, a⟩ ⟨j, b⟩
+  obtain ⟨W, r, hw, hm⟩ := PointOpenCover.exists_refinement_mem_closure_of_mem_of_mem V hc hf hN
+  refine ⟨W, r, fun x y hy ↦ hu _ (subset_closure ((hw x).1 hy)), fun x z ↦ ?_⟩
+  by_cases e : ∃ y, y ∈ W.opens x ⊓ W.opens z
+  · obtain ⟨y, hy, hz⟩ := e
+    have a : x ∈ v (r x) := subset_closure ((hw x).1 (W.mem_opens x))
+    have b : x ∈ v (r z) := hm x y z hy hz
+    have hl : W.opens x ⊓ W.opens z ≤ O x (r x) (r z) a b :=
+      fun t ht ↦ (hw x).2 ht.1 (r x) a (r z) b
+    exact (F.map_map_apply_eq_map_map_apply _ _ _ (homOfLE hl).op _).trans
+      ((congrArg (F.map (homOfLE hl).op) (he x _ _ a b)).trans
+        (F.map_map_apply_eq_map_map_apply _ _ _ _ _))
+  · have hbot : W.opens x ⊓ W.opens z = ⊥ := eq_bot_iff.2 fun y hy ↦ (e ⟨y, hy⟩).elim
+    have : Subsingleton (ToType (F.obj (op (W.opens x ⊓ W.opens z)))) := by
+      rw [hbot]
+      infer_instance
+    exact Subsingleton.elim _ _
 
 /-- Two sections of a sheaf over `U` and `V` that agree on `U ⊓ V` glue to a unique section over
 `U ⊔ V`, for a sheaf valued in a concrete category whose forgetful functor preserves pullbacks. -/

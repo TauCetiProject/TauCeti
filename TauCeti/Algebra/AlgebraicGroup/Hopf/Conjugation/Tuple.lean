@@ -47,6 +47,12 @@ def tupleEval (x : ι → WithConv (C →ₐ[O] S)) : (⨂[O] _ : ι, C) →ₐ[
   productMap fun i ↦ (x i).ofConv
 
 omit [DecidableEq ι] in
+/-- The evaluation at a tuple is the product map of its algebra maps. -/
+theorem tupleEval_def (x : ι → WithConv (C →ₐ[O] S)) :
+    tupleEval x = productMap fun i ↦ (x i).ofConv :=
+  (rfl)
+
+omit [DecidableEq ι] in
 @[simp]
 theorem tupleEval_tprod (x : ι → WithConv (C →ₐ[O] S)) (c : ι → C) :
     tupleEval x (tprod O c) = ∏ i, (x i).ofConv (c i) :=
@@ -64,6 +70,13 @@ theorem tupleEval_singleAlgHom (x : ι → WithConv (C →ₐ[O] S)) (i : ι) (c
     tupleEval x (singleAlgHom (R := O) (A := fun _ : ι ↦ C) i c) = (x i).ofConv c :=
   AlgHom.congr_fun (tupleEval_comp_singleAlgHom x i) c
 
+/-- Each algebra map out of the tensor power is the evaluation at the tuple of its restrictions to
+the factors. -/
+@[simp]
+theorem _root_.AlgHom.tupleEval_toConv_comp_singleAlgHom (p : (⨂[O] _ : ι, C) →ₐ[O] S) :
+    tupleEval (fun i ↦ toConv (p.comp (singleAlgHom (R := O) (A := fun _ : ι ↦ C) i))) = p := by
+  simp only [tupleEval_def, productMap_comp_singleAlgHom']
+
 omit [DecidableEq ι] in
 /-- The evaluation at a tuple of points determines the tuple. -/
 theorem tupleEval_injective :
@@ -78,9 +91,7 @@ theorem tupleEval_surjective :
     Surjective (tupleEval : (ι → WithConv (C →ₐ[O] S)) → (⨂[O] _ : ι, C) →ₐ[O] S) :=
   fun p ↦ by
     classical
-    refine ⟨fun i ↦ toConv (p.comp (singleAlgHom (R := O) (A := fun _ : ι ↦ C) i)),
-      PiTensorProduct.algHom_ext fun i ↦ ?_⟩
-    rw [tupleEval_comp_singleAlgHom, WithConv.ofConv_toConv]
+    exact ⟨_, p.tupleEval_toConv_comp_singleAlgHom⟩
 
 variable (O C ι) in
 /-- The universal `ι`-tuple of points of `H`, with values in the coordinate algebra of `H^ι`. -/

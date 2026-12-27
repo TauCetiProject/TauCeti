@@ -5,9 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.NaturalAction
 public import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.Orbit
 public import TauCeti.AlgebraicGeometry.AffineGroupScheme.Comodule.Action
 public import TauCeti.AlgebraicGeometry.GroupAction.Orbit.Basic
+public import TauCeti.AlgebraicGeometry.RationalPoint.Affine
 import TauCeti.Algebra.HopfAlgebra.Antipode
 import TauCeti.AlgebraicGeometry.AffineGroupScheme.HopfSpec
 
@@ -20,8 +22,19 @@ an algebra map `q : A → R`. This file describes the orbit of `x` by the orbit 
 `TauCeti.ComoduleAlgebra.orbitAlgHom : A → H` of `q`. The action is the left action
 `g • x = x · g⁻¹`, so the orbit morphism `G ⟶ X` contains the antipode of `H`.
 
+The section of `q` is `AlgHom.toSection q`.
+
+## Main definitions
+
+* `TauCeti.ComoduleAlgebra.HasClosedOrbit`: the orbit of the rational point of `q : A → R` is
+  closed.
+
 ## Main results
 
+* `TauCeti.ComoduleAlgebra.toSection_smul_toSection`: the translate of the section of `q` by the
+  section of `g` is the section of the translate of `q` by `g⁻¹`.
+* `TauCeti.ComoduleAlgebra.hasClosedOrbit_pointAct_iff`: the orbit of a translate is closed exactly
+  when the orbit is closed.
 * `TauCeti.ComoduleAlgebra.orbitMap_eq_map_antipodeAlgHom_comp_orbitAlgHom`: the orbit morphism of a
   section is the spectrum of its orbit map, composed with the antipode.
 * `TauCeti.ComoduleAlgebra.orbitClosure_eq_zeroLocus_ker_orbitAlgHom`: the orbit closure of a
@@ -91,5 +104,41 @@ theorem orbitClosure_eq_zeroLocus_ker_orbitAlgHom
     SchemeAction.orbit_def, orbitMap_eq_map_antipodeAlgHom_comp_orbitAlgHom hq,
     algSpec_map_left_ofAlgHom]
   exact PrimeSpectrum.closure_range_comap _
+
+/-- The translate of the section of `q` by the section of `g` is the section of the translate of `q`
+by `g⁻¹`. -/
+theorem toSection_smul_toSection (g : WithConv (H →ₐ[R] R)) (q : A →ₐ[R] R) :
+    (show 𝟙_ (Over (Spec (CommRingCat.of R))) ⟶ 𝐆[R, H] from g.ofConv.toSection) •
+      q.toSection = (q.pointAct g⁻¹).toSection := by
+  refine (cancel_epi (toUnit 𝐗[R, R])).1 ?_
+  refine (ModObj.comp_smul _ _ _).trans ?_
+  rw [AlgHom.toUnit_comp_toSection, AlgHom.toUnit_comp_toSection, AlgHom.pointAct_def]
+  -- The scheme of `𝐆[R, H]` is `𝐗[R, H]` by definition.
+  have hg : toUnit 𝐗[R, R] ≫
+      (show 𝟙_ (Over (Spec (CommRingCat.of R))) ⟶ 𝐆[R, H] from g.ofConv.toSection) =
+        (algSpec (CommRingCat.of R)).map (CommAlgCat.ofHom g.ofConv).op :=
+    AlgHom.toUnit_comp_toSection g.ofConv
+  have hi : (g⁻¹).ofConv = g.ofConv.comp (HopfAlgebra.antipodeAlgHom R H) :=
+    AlgHom.ext fun h ↦ WithConv.algHom_inv_apply g h
+  simp only [hg, hi]
+  exact specModObj_smul_map R H A R g.ofConv q
+
+variable (H) in
+/-- The orbit of the rational point of `q : A → R` under the group scheme `Spec H` is closed. -/
+def HasClosedOrbit (q : A →ₐ[R] R) : Prop :=
+  IsClosed (SchemeAction.orbit 𝐆[R, H] q.toSection)
+
+/-- The orbit of `q` is closed exactly when the orbit of the section of `q` is closed. -/
+theorem hasClosedOrbit_iff {q : A →ₐ[R] R} :
+    HasClosedOrbit H q ↔ IsClosed (SchemeAction.orbit 𝐆[R, H] q.toSection) :=
+  Iff.rfl
+
+/-- The orbit of a translate is closed exactly when the orbit is closed. -/
+@[simp]
+theorem hasClosedOrbit_pointAct_iff {q : A →ₐ[R] R} (g : WithConv (H →ₐ[R] R)) :
+    HasClosedOrbit H (q.pointAct g) ↔ HasClosedOrbit H q := by
+  have h := toSection_smul_toSection g⁻¹ q
+  rw [inv_inv] at h
+  rw [hasClosedOrbit_iff, hasClosedOrbit_iff, ← h, SchemeAction.orbit_smul]
 
 end TauCeti.ComoduleAlgebra
