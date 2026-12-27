@@ -33,15 +33,18 @@ the divergence behind Rényi differential privacy.
   number `log H / (α - 1)` is never negative, so the definition loses nothing to truncation.
 * `toReal_renyiDiv`: for probability measures and `α ≥ 0`, the identity
   `(renyiDiv α P Q).toReal = log H / (α - 1)`, and `hellingerIntegral_eq_ofReal_exp`
-  recovers the Hellinger integral from a finite divergence.
+  recovers the Hellinger integral from a finite divergence; `hellingerIntegral_le_ofReal_exp` and
+  `hellingerIntegral_le_ofReal_exp_of_renyiDiv_le` give the upper bound for `α > 1` without
+  assuming total mass `1`.
 * `renyiDiv_cond`: the divergence of a conditional law `Q[|A]` from `Q` is `-log Q(A)` for every
   order `α` with `0 < α`, `α ≠ 1`.
 * `ofReal_one_sub_mul_renyiDiv_eq_ofReal_mul_renyiDiv_one_sub`: the skew symmetry
   `(1 - α) D_α(P ‖ Q) = α D_{1-α}(Q ‖ P)` for `0 < α < 1`.
-* `renyiDiv_eq_top_of_not_absolutelyContinuous`: for `α > 1` the divergence is `∞` unless
-  `P ≪ Q`.
-* `renyiDiv_eq_top_of_mutuallySingular`: the divergence of mutually singular σ-finite measures is
-  `∞` for every order `α` with `0 < α`, `α ≠ 1`.
+* `absolutelyContinuous_of_renyiDiv_ne_top`, `renyiDiv_eq_top_of_not_absolutelyContinuous`: for
+  `α > 1` the divergence is `∞` unless `P ≪ Q`, for arbitrary measures `P` and `Q`.
+* `renyiDiv_eq_top_of_mutuallySingular`, `renyiDiv_dirac_of_ne`: the divergence of mutually
+  singular σ-finite measures (in particular distinct Dirac masses) is `∞` for every order `α` with
+  `0 < α`, `α ≠ 1`.
 * `renyiDiv_one`: at `α = 1` the definition gives `0` for a nonzero finite `P` and a σ-finite `Q`.
 * `renyiDiv_eq_zero_iff`: for probability measures and an order `α`, the divergence vanishes
   exactly when `P = Q`.
@@ -58,7 +61,7 @@ the divergence behind Rényi differential privacy.
 public section
 
 open MeasureTheory Set
-open scoped ENNReal ProbabilityTheory
+open scoped ENNReal NNReal ProbabilityTheory
 
 namespace TauCeti
 
@@ -188,6 +191,38 @@ theorem hellingerIntegral_eq_ofReal_exp [IsProbabilityMeasure P] [IsProbabilityM
   rw [toReal_renyiDiv hα, mul_div_cancel₀ _ (sub_ne_zero.mpr hα1),
     Real.exp_log (ENNReal.toReal_pos h0 htop), ENNReal.ofReal_toReal htop]
 
+/-- For `α > 1` and any measures `P` and `Q` with finite Rényi divergence, the Hellinger integral
+is bounded above by `exp ((α - 1) D_α(P ‖ Q))`. Unlike `hellingerIntegral_eq_ofReal_exp`, this
+bound does not require `P` and `Q` to be probability measures because `ENNReal.ofReal` truncates
+negative values upward to `0`. -/
+theorem hellingerIntegral_le_ofReal_exp (hα : 1 < α) (h : renyiDiv α P Q ≠ ∞) :
+    hellingerIntegral α P Q ≤ ENNReal.ofReal (Real.exp ((α - 1) * (renyiDiv α P Q).toReal)) := by
+  obtain ⟨h0, htop⟩ := renyiDiv_ne_top_iff.mp h
+  have hD : renyiDiv α P Q =
+      ENNReal.ofReal (Real.log (hellingerIntegral α P Q).toReal / (α - 1)) :=
+    renyiDiv_eq_of_hellingerIntegral_ne_zero_ne_top h0 htop
+  have hle : Real.log (hellingerIntegral α P Q).toReal / (α - 1) ≤ (renyiDiv α P Q).toReal := by
+    rw [hD, ENNReal.toReal_ofReal']
+    exact le_max_left _ 0
+  have hlog : Real.log (hellingerIntegral α P Q).toReal ≤ (α - 1) * (renyiDiv α P Q).toReal := by
+    rwa [div_le_iff₀ (sub_pos.mpr hα), mul_comm] at hle
+  calc hellingerIntegral α P Q
+      = ENNReal.ofReal (hellingerIntegral α P Q).toReal := (ENNReal.ofReal_toReal htop).symm
+    _ = ENNReal.ofReal (Real.exp (Real.log (hellingerIntegral α P Q).toReal)) := by
+        rw [Real.exp_log (ENNReal.toReal_pos h0 htop)]
+    _ ≤ ENNReal.ofReal (Real.exp ((α - 1) * (renyiDiv α P Q).toReal)) :=
+        ENNReal.ofReal_le_ofReal (Real.exp_le_exp.mpr hlog)
+
+/-- If `α > 1` and `renyiDiv α P Q ≤ ρ` for `ρ : ℝ≥0`, then
+`hellingerIntegral α P Q ≤ exp ((α - 1) ρ)`. -/
+theorem hellingerIntegral_le_ofReal_exp_of_renyiDiv_le (hα : 1 < α) {ρ : ℝ≥0}
+    (hD : renyiDiv α P Q ≤ ρ) :
+    hellingerIntegral α P Q ≤ ENNReal.ofReal (Real.exp ((α - 1) * ρ)) := by
+  have hne : renyiDiv α P Q ≠ ∞ := ne_top_of_le_ne_top ENNReal.coe_ne_top hD
+  refine (hellingerIntegral_le_ofReal_exp hα hne).trans (ENNReal.ofReal_le_ofReal ?_)
+  exact Real.exp_le_exp.mpr (mul_le_mul_of_nonneg_left
+    (by simpa using ENNReal.toReal_mono ENNReal.coe_ne_top hD) (sub_pos.mpr hα).le)
+
 /-- The Rényi divergence of a probability measure from itself is `0`, for every order. -/
 @[simp]
 theorem renyiDiv_self (α : ℝ) (P : Measure X) [IsProbabilityMeasure P] : renyiDiv α P P = 0 := by
@@ -220,11 +255,22 @@ theorem renyiDiv_cond [IsFiniteMeasure Q] {A : Set X} (hA : MeasurableSet A) (hQ
   · rw [hellingerIntegral_cond hA hQA hα0]
     exact ENNReal.rpow_ne_top_of_ne_zero hQA hQA'
 
+/-- For `α > 1` and arbitrary measures `P` and `Q`, finiteness of `renyiDiv α P Q` forces
+absolute continuity `P ≪ Q`. -/
+theorem absolutelyContinuous_of_renyiDiv_ne_top (hα : 1 < α) (h : renyiDiv α P Q ≠ ∞) :
+    P ≪ Q := by
+  obtain ⟨h0, htop⟩ := renyiDiv_ne_top_iff.mp h
+  refine Measure.AbsolutelyContinuous.mk fun s _ hQs ↦ ?_
+  have hle := measure_le_hellingerIntegral_rpow_mul_rpow_of_ne_zero_ne_top hα.le h0 htop s
+  rw [hQs, ENNReal.zero_rpow_of_pos (div_pos (sub_pos.mpr hα) (zero_lt_one.trans hα)),
+    mul_zero] at hle
+  exact le_antisymm hle zero_le
+
 /-- For `α > 1`, the Rényi divergence is `∞` unless `P` is absolutely continuous with respect to
 `Q`. The converse fails: a finite Hellinger integral is not implied by `P ≪ Q`. -/
-theorem renyiDiv_eq_top_of_not_absolutelyContinuous [SigmaFinite P] [SigmaFinite Q]
-    (hα : 1 < α) (hPQ : ¬P ≪ Q) : renyiDiv α P Q = ∞ :=
-  renyiDiv_eq_top_iff.mpr (.inr (hellingerIntegral_eq_top_of_not_absolutelyContinuous hα hPQ))
+theorem renyiDiv_eq_top_of_not_absolutelyContinuous (hα : 1 < α) (hPQ : ¬P ≪ Q) :
+    renyiDiv α P Q = ∞ :=
+  not_not.mp fun h ↦ hPQ (absolutelyContinuous_of_renyiDiv_ne_top hα h)
 
 /-- The Rényi divergence of mutually singular σ-finite measures is `∞` for every order `α` with
 `0 < α`, `α ≠ 1`. -/
@@ -238,6 +284,15 @@ theorem renyiDiv_eq_top_of_mutuallySingular [SigmaFinite P] [SigmaFinite Q] (hα
       ((hellingerIntegral_eq_zero_iff_of_one_le hα1.le).mpr
         (Measure.eq_zero_of_absolutelyContinuous_of_mutuallySingular hac hPQ))
   · exact renyiDiv_eq_top_of_not_absolutelyContinuous hα1 hac
+
+/-- Distinct Dirac masses on a measurable space with measurable singletons have infinite Rényi
+divergence for every order `0 < α`, `α ≠ 1`. -/
+@[simp]
+theorem renyiDiv_dirac_of_ne [MeasurableSingletonClass X] {x y : X} (hxy : x ≠ y)
+    (hα0 : 0 < α) (hα1 : α ≠ 1) :
+    renyiDiv α (Measure.dirac x) (Measure.dirac y) = ∞ :=
+  renyiDiv_eq_top_of_mutuallySingular hα0 hα1
+    (mutuallySingular_dirac_iff.mpr (by simp [hxy.symm]))
 
 /-- For probability measures and `α ≥ 0`, the Rényi divergence vanishes exactly when the
 Hellinger integral is `1`. -/
