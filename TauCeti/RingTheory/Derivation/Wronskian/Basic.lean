@@ -66,8 +66,9 @@ theorem det_eq_prod_mul_wronskian_of_triangular_expansion (D : Derivation k F F)
   let C : Matrix (Fin n) (Fin n) F := Matrix.of fun i j ↦ if j.val ≤ i.val then c i.val j.val else 0
   have htri : C.IsLowerTriangular := by
     intro i j hij
-    change (if j.val ≤ i.val then c i.val j.val else 0) = 0
-    rw [ite_eq_right (not_le_of_gt (show i.val < j.val from hij))]
+    have hij' : i < j := OrderDual.toDual_lt_toDual.mp hij
+    simp only [C, Matrix.of_apply]
+    rw [ite_eq_right (not_le_of_gt (Fin.lt_def.mp hij'))]
   have hmatrix :
       (Matrix.of fun i j : Fin n ↦ E i.val (f j)) =
         C * Matrix.of fun i j : Fin n ↦ (D : F → F)^[i.val] (f j) := by

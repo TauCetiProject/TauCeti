@@ -102,9 +102,8 @@ theorem monicDifferentialCoeff_normalizedDerivation_val (k : ℂ) (n i : ℕ) :
 /-- The coefficient of `D^[t]` in `∂_k^[j]` vanishes above the diagonal `t = j`. -/
 theorem serreIterCoeff_eq_zero_of_lt (k : ℂ) {j t : ℕ} (h : j < t) :
     serreIterCoeff k j t = 0 := by
-  rw [← monicDifferentialCoeff_normalizedDerivation_val]
-  exact congrArg Subtype.val
-    (monicDifferentialCoeff_of_lt normalizedDerivation (serreStepCoeff k) h)
+  rw [← monicDifferentialCoeff_normalizedDerivation_val,
+    monicDifferentialCoeff_of_lt _ _ h, Subalgebra.coe_zero]
 
 /-- The leading coefficient of `∂_k^[j]` in terms of `D^[j]` is one. -/
 @[simp] theorem serreIterCoeff_self (k : ℂ) (j : ℕ) : serreIterCoeff k j j = 1 := by
