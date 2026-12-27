@@ -7,9 +7,8 @@ module
 
 public import TauCeti.Geometry.Manifold.Riemannian.SelfDual.Contraction
 public import TauCeti.Geometry.Manifold.Riemannian.VolumeForm.Measure
-import TauCeti.Analysis.InnerProductSpace.AlternatingForm
-import TauCeti.Geometry.Manifold.Riemannian.FormMetric
 import TauCeti.Geometry.Manifold.Riemannian.HodgeStar.Pairing
+import TauCeti.Geometry.Manifold.Riemannian.L2Form.Interior
 
 /-!
 # The energy identity of a two-form split along a unit vector field, in an orthonormal basis
@@ -20,8 +19,8 @@ curvature `F` enters through a sum `∑ᵢ F(T, eᵢ) ℓ(eᵢ)` over an orthono
 is a functional on the tangent space made from the spinor. This file evaluates such a sum when
 `ℓ(v) = ⟨ds ∧ v♭, F⁺⟩` for `v ⊥ T`, as the curvature equation of the Seiberg–Witten equations
 provides. The vector `∑ᵢ F(T, eᵢ) eᵢ` is the metric dual of `ι_T F`, and it is orthogonal to `T`, so
-the sum is `⟨ds ∧ ι_T F, F⁺⟩`, by
-`ContinuousAlternatingMap.sum_apply_mul_eq_alternatingFormInner_wedge_curryLeft`. Its integral is
+the sum is `⟨ds ∧ ι_T F, F⁺⟩`. By
+`TauCeti.SmoothForm.integral_sum_apply_mul_eq_integralTopForm` its integral is
 
 `2 ∫ ∑ᵢ F(T, eᵢ) ℓ(eᵢ) dV = ∫ |ι_T F|² dV + (∫_M F ∧ F) / 2`
 
@@ -30,8 +29,6 @@ for the Riemannian volume `dV`, by
 
 ## Main results
 
-* `TauCeti.SmoothForm.integral_sum_apply_mul_eq_integralTopForm`: the integral of the sum when
-  `ℓ(v) = ⟨ds ∧ v♭, G⟩` for `v ⊥ T` and any two-form `G`.
 * `TauCeti.SmoothForm.two_mul_integral_sum_apply_mul_eq`: the integral of the sum for a compactly
   supported two-form, and `TauCeti.SmoothForm.two_mul_integral_sum_apply_mul_eq_sub`, the same for
   `ℓ(v) = ⟨ds ∧ v♭, F⁺ - η⟩`.
@@ -66,10 +63,6 @@ variable [IsManifold I ∞ M] [IsContMDiffRiemannianBundle I ∞ E (fun x : M �
 
 attribute [local instance] IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundleTangentOfInfty
 
-/-- `contMDiff_alternatingFormInner` needs `C^(∞ + 1)` charts. -/
-local instance contractionVolumeIsManifoldTopAddOne : IsManifold I (∞ + 1) M := by
-  simpa using (inferInstance : IsManifold I ∞ M)
-
 omit [T2Space M] in
 /-- **Vanishing from the energy `∫ |ι_T F|² dV + (∫_M F ∧ F) / 2`.** On an oriented Riemannian
 four-manifold, let `T` be a smooth vector field and `F` a compactly supported two-form with
@@ -88,47 +81,6 @@ theorem interior_eq_zero_and_integralTopForm_wedge_eq_zero_of_integral_add_nonpo
   refine interior_eq_zero_and_integralTopForm_wedge_eq_zero_of_integralTopForm_add_nonpos o hTs hF
     ?_ hpos
   rwa [← integral_alternatingFormInner_interior_eq_integralTopForm o hTs hF]
-
-omit [T2Space M] in
-/-- **The integral of a contraction with `ι_T F` in an orthonormal basis.** On an oriented
-Riemannian four-manifold, let `T` be a smooth vector field, `F` a compactly supported two-form,
-`G` a two-form, and `ℓ` a functional on each tangent space with `ℓ(v) = ⟨T♭ ∧ v♭, G⟩` for `v ⊥ T`.
-Let `(eᵢ)` be an orthonormal basis of each tangent space; neither the bases nor `ℓ` need vary
-continuously. Then `∫ ∑ᵢ F(T, eᵢ) ℓ(eᵢ) dV = ∫_M ⟨T♭ ∧ ι_T F, G⟩ vol`. -/
-theorem integral_sum_apply_mul_eq_integralTopForm (o : Manifold.Orientation I M (Fin (2 + 2)))
-    (hTs : ContMDiff I I.tangent ∞ fun x ↦ (T x : TangentBundle I M))
-    {F : SmoothForm I M ℝ 2} (hF : F ∈ compactlySupportedForms I M 2) (G : SmoothForm I M ℝ 2)
-    {ℓ : ∀ x : M, TangentSpace I x →ₗ[ℝ] ℝ}
-    (hℓ : ∀ x (v : TangentSpace I x), ⟪v, T x⟫ = 0 →
-      ℓ x v = alternatingFormInner (TangentSpace I x) 2
-        ((ContinuousAlternatingMap.ofSubsingleton ℝ (TangentSpace I x) ℝ (0 : Fin 1)
-          (innerSL ℝ (T x))).wedge
-          (ContinuousAlternatingMap.ofSubsingleton ℝ (TangentSpace I x) ℝ (0 : Fin 1)
-            (innerSL ℝ v))) (G.val x))
-    {ι : Type*} [Fintype ι] (b : ∀ x, OrthonormalBasis ι ℝ (TangentSpace I x)) :
-    ∫ x, ∑ i, F.val x ![T x, b x i] * ℓ x (b x i) ∂riemannianVolume I M =
-      integralTopForm o (fun x ↦ alternatingFormInner (TangentSpace I x) 2
-        ((RoughForm.wedge (fun x ↦ ContinuousAlternatingMap.ofSubsingleton ℝ (TangentSpace I x) ℝ 0
-          (innerSL ℝ (T x))) (RoughForm.interior T F.val)) x) (G.val x) •
-            riemannianVolumeForm o x) := by
-  let ds : RoughForm I M ℝ 1 := fun x ↦
-    ContinuousAlternatingMap.ofSubsingleton ℝ (TangentSpace I x) ℝ 0 (innerSL ℝ (T x))
-  have hpt (x : M) : ∑ i, F.val x ![T x, b x i] * ℓ x (b x i) =
-      alternatingFormInner (TangentSpace I x) 2 ((ds.wedge (RoughForm.interior T F.val)) x)
-        (G.val x) := by
-    rw [RoughForm.wedge_def, RoughForm.wedgeWith_apply', ← ContinuousAlternatingMap.wedge_def,
-      RoughForm.interior_apply_eq_curryLeft]
-    exact (F.val x).sum_apply_mul_eq_alternatingFormInner_wedge_curryLeft (b x) (hℓ x)
-  -- The integrand is continuous and compactly supported.
-  obtain ⟨a, ha, hads⟩ := exists_mem_compactlySupportedForms_coe_eq_wedge_interior hTs
-    (fun _ ↦ rfl) hF
-  have hcont := (a.isSmoothForm.contMDiff_alternatingFormInner G.isSmoothForm).continuous
-  have hsupp := (mem_compactlySupportedForms I).mp ha
-  rw [hads] at hcont hsupp
-  rw [integral_congr_ae (.of_forall hpt)]
-  exact (integralTopForm_smul_riemannianVolumeForm o hcont (by
-    simpa only [formMetric_inner] using (formMetric I M 2).hasCompactSupport_inner
-      (.inl hsupp))).symm
 
 omit [T2Space M] in
 /-- **The integrated curvature term of a two-form split along a unit vector field, with a

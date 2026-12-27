@@ -11,6 +11,7 @@ public import TauCeti.Geometry.Manifold.FiberBundle.Principal.Curvature.Central.
 public import TauCeti.Geometry.Manifold.Riemannian.SelfDual.Contraction.Volume
 import TauCeti.Analysis.InnerProductSpace.Complex.Basic
 import TauCeti.Geometry.Manifold.Riemannian.HodgeStar.Pairing
+import TauCeti.Geometry.Manifold.Riemannian.L2Form.Interior
 import TauCeti.Geometry.Manifold.Riemannian.SelfDual.Contraction.Bound
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Dirac.Energy.Prod
 import TauCeti.Geometry.Manifold.VectorBundle.SpinC.Connection.Curvature.Determinant

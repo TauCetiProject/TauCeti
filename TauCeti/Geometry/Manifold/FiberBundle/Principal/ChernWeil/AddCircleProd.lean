@@ -87,12 +87,8 @@ theorem exists_integralTopForm_wedge_curvaturePairing_mpullback_snd_eq
   refine ⟨ζ, n, hn, fun A hA ↦ ?_⟩
   -- The form `c_χ(A) / 2π` represents the first Chern class.
   have h2π : (2 * π : ℝ) ≠ 0 := by positivity
-  have hA' := h ((2 * π)⁻¹ • ⟨hA.curvaturePairing hβ
-    (χ.groupLieAlgebraWeight_adjointContinuousLinearMap (IG := IG)),
-      hA.isClosed_curvaturePairing.mem_closedForms⟩) fun z ↦ by
-    rw [closedFormHomologyPeriod_smul, AddMonoidHom.smul_apply, smul_eq_mul,
-      IsConnectionForm.closedFormHomologyPeriod_curvaturePairing_groupLieAlgebraWeight hβ hA χ z,
-      inv_mul_cancel_left₀ h2π]
+  have hA' := h _
+    (hA.closedFormHomologyPeriod_inv_two_pi_smul_curvaturePairing_groupLieAlgebraWeight hβ χ)
   rw [← hA', Submodule.coe_smul, Submodule.coe_smul, RoughForm.wedge_smul_left,
     integralTopForm_smul, mul_inv_cancel_left₀ h2π]
 

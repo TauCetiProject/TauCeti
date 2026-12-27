@@ -12,7 +12,6 @@ import TauCeti.Analysis.PDE.SeibergWitten.Product.Label
 import TauCeti.Geometry.Manifold.DifferentialForm.Pullback.Product
 import TauCeti.Geometry.Manifold.FiberBundle.Principal.ChernWeil.AddCircleProd
 import TauCeti.Geometry.Manifold.Riemannian.HodgeStar.Pairing
-import TauCeti.Geometry.Manifold.VectorBundle.SpinC.Connection.Curvature
 import TauCeti.Geometry.Manifold.VectorField.AddCircle
 
 /-!
@@ -159,22 +158,17 @@ theorem exists_pos_forall_not_exists_halfSpinorDiracOperator_eq_zero_and_selfDua
             alternatingFormEquiv (TangentSpace (𝓘(ℝ).prod I) x) 2
               (s.quadraticTwoForm o hQ b ρ hρ x (ψ x)) + η.val x := by
   borelize (AddCircle p × Y)
-  have hLC := (leviCivitaConnection (𝓘(ℝ).prod I)
-    (AddCircle p × Y)).isConnectionForm_orthonormalFrameConnectionForm
-      (isMetricCompatible_leviCivitaConnection _) (V := EuclideanSpace ℝ (Fin 4))
-  have hβ := GroupLieAlgebra.bracketCLM_apply IC SpinC
-  have hTs : ContMDiff (𝓘(ℝ).prod I) (𝓘(ℝ).prod I).tangent ∞ (T% T) :=
-    (AddCircle.contMDiff_totalSpaceMk_tangentSpaceProdEquiv_symm_one_zero p).congr fun x ↦
-      congrArg (TotalSpace.mk x) ((hT x).trans (tangentSpaceProdEquiv_symm_apply x _).symm)
   have hc : (TopCat.of (AddCircle p × Y)).uliftIntegralCohomologyEquiv 2 s.firstChernClass ∉
       range_pr₂^*[p, Y] := fun h ↦
     he ((SeibergWitten.two_smul_sub_mem_range_singularCohomologyMap_snd_addCircle_iff hκ).1
       (hl ▸ h))
-  rw [s.firstChernClass_eq_characterFirstChernClass] at hl hc
+  -- `c₁(s)` is the class of the identity character on the determinant circle bundle.
+  rw [s.firstChernClass_eq_lineFirstChernClass_extend, ← characterFirstChernClass_id] at hc
   -- A closed two-form `α = pr₂^* ζ` with `ι_T α = 0` and `∫_X F ∧ α = 2π n ≠ 0` for every
   -- connection.
   obtain ⟨ζ, n, hn, hζ⟩ :=
-    PrincipalBundle.exists_integralTopForm_wedge_curvaturePairing_mpullback_snd_eq hE oY hβ _ hc
+    PrincipalBundle.exists_integralTopForm_wedge_curvaturePairing_mpullback_snd_eq hE oY
+      (GroupLieAlgebra.bracketCLM_apply (𝓡 1) Circle) _ hc
   obtain ⟨α, hα⟩ : ∃ α, α = (closedForms.mpullback (Prod.snd : AddCircle p × Y → Y)
     (contMDiff_snd (I := 𝓘(ℝ))) 2 ζ).val := ⟨_, rfl⟩
   have hαT : RoughForm.interior T α.val = 0 := by
@@ -188,12 +182,12 @@ theorem exists_pos_forall_not_exists_halfSpinorDiracOperator_eq_zero_and_selfDua
   refine ⟨(2 * Real.pi * n) ^ 2 / (16 * (_ + 1)),
     div_pos hπn (mul_pos (by norm_num) (add_pos_of_nonneg_of_pos hK one_pos)), fun η hη ↦ ?_⟩
   rintro ⟨A', hA', ψ, hψ, hD, hF⟩
-  have hA := s.isConnectionForm_connectionForm hs _ A' hLC hA'
-  have hnonneg := SeibergWitten.integralTopForm_wedge_self_curvaturePairing_nonneg_addCircle_prod hE
-    oY hβ hA _ hκ hl hd
-  have hint := hζ _ hA
-  rw [s.curvaturePairing_connectionForm_det hs hβ hLC hA'] at hnonneg hint
-  have h := s.sq_integralTopForm_wedge_le_of_halfSpinorDiracOperator_eq_zero hs hA' hTs hTpar hT1
+  have hnonneg :=
+    s.integralTopForm_wedge_self_circleCurvature_nonneg_addCircle_prod hE oY hκ hl hd hA'
+  have hint := hζ _ hA'
+  rw [← IsConnectionForm.circleCurvature_def] at hint
+  have h := s.sq_integralTopForm_wedge_le_of_halfSpinorDiracOperator_eq_zero hs hA'
+    (AddCircle.contMDiff_totalSpaceMk_of_forall_eq_one_zero p hT) hTpar hT1
     ((AddCircle.orientation p).prod oY) (by simp [compactlySupportedForms_eq_top]) hψ
     isClosed_closure.isCompact hD (by simp [compactlySupportedForms_eq_top]) hF hnonneg (α := α)
     (by simp [compactlySupportedForms_eq_top]) hαT
