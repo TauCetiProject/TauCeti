@@ -306,6 +306,20 @@ private noncomputable def regularTorsorPointsHom :
     -- The regular module action on points is multiplication.
     exact congrArg (uliftYonedaGrpObjEquiv H W g * ·) (Equiv.apply_symm_apply _ _).symm
 
+omit [IsAffineHom G.X.hom] in
+private lemma regularTorsorPointsHom_apply {W : Over T.left}
+    (v : ((Scheme.fppfTopology.over S).uliftYonedaGrp.{u + 1}.obj G).obj.obj
+      (op (T.iteratedSliceBackward.obj W).left)) :
+    ((Scheme.fppfTopology.over T.left).isTorsor_self
+      ((Over.pullback T.hom).mapGrp.obj G)).toTorsorSectionEquiv (op W)
+      ((regularTorsorPointsHom G T).hom.hom.app (op W) v) =
+        (baseChangePointMulEquiv T.hom G W).symm (uliftYonedaGrpObjEquiv G _ v) := by
+  -- Unfolding regularTorsorPointsHom gives the inverse section equivalence
+  -- applied to the point obtained from uliftYonedaGrpOverIso.
+  refine (Equiv.apply_symm_apply _ _).trans ?_
+  rw [uliftYonedaGrpObjEquiv_uliftYonedaGrpOverIso_hom]
+  exact (baseChangePointMulEquiv_symm_apply _ _ _ _).symm
+
 /-- The trivial torsor is the pullback group scheme acting on itself by left multiplication.
 The isomorphism is induced by the base change identification on points. -/
 noncomputable def trivialIsoRegular :
@@ -314,6 +328,27 @@ noncomputable def trivialIsoRegular :
   ((Scheme.fppfTopology.over T.left).fullyFaithfulToTorsorFunctor
     ((Over.pullback T.hom).mapGrp.obj G)).preimageIso
     ((torsorOverEquivalenceFunctorCompIso G T).app _ ≪≫ i)
+
+/-- On sections over `W`, the trivialization sends a point of `G` to its transpose
+under the pullback adjunction for `T.hom`. -/
+lemma trivialIsoRegular_hom_apply {W : Over T.left}
+    (v : ((Scheme.fppfTopology.over S).uliftYonedaGrp.{u + 1}.obj G).obj.obj
+      (op (T.iteratedSliceBackward.obj W).left)) :
+    ((Scheme.fppfTopology.over T.left).isTorsor_self
+      ((Over.pullback T.hom).mapGrp.obj G)).toTorsorSectionEquiv (op W)
+      (((torsorOverEquivalenceFunctorCompIso.{u + 1} G T).inv.app
+          (Sheaf.Torsor.trivial
+            (((Scheme.fppfTopology.over S).uliftYonedaGrp.{u + 1}.obj G).over T)) ≫
+        ((Scheme.fppfTopology.over T.left).toTorsorFunctor.{u + 1}
+          ((Over.pullback T.hom).mapGrp.obj G)).map
+          (trivialIsoRegular G T).hom).hom.hom.app (op W) v) =
+        (baseChangePointMulEquiv T.hom G W).symm (uliftYonedaGrpObjEquiv G _ v) := by
+  rw [trivialIsoRegular]
+  -- In the fibre of geometric torsors the functor of points cancels the fully
+  -- faithful preimage, leaving the comparison followed by regularTorsorPointsHom.
+  erw [Functor.FullyFaithful.preimageIso_hom, Functor.FullyFaithful.map_preimage,
+    Iso.trans_hom, Iso.app_hom, Iso.inv_hom_id_app_assoc]
+  exact regularTorsorPointsHom_apply G T v
 
 private lemma regularTorsorPointsHom_comp_map_conj (g : T ⟶ G.X) :
     regularTorsorPointsHom G T ≫
@@ -370,17 +405,13 @@ lemma comp_trivialIsoRegular_inv_autTrivialMulEquiv_symm_hom
         ((Over.pullback T.hom).mapGrp.obj G)).map φ).hom.hom.app (op W) (d z)) =
     h.toTorsorSectionEquiv (op W)
       (d (((Sheaf.Torsor.trivialOverEndEquiv H T).symm x).asHom.hom.hom.app (op U) z)) at he
+  -- The fibre morphism φ is a morphism of geometric torsors after unfolding
+  -- torsorPseudofunctor, and the trivial sheaf torsor over T evaluates at U.left.
   erw [toTorsorFunctor_map, IsTorsor.toTorsorSectionEquiv_toTorsorHomEquiv_symm_apply,
     Sheaf.Torsor.trivialOverEndEquiv_symm_apply_asHom_hom_hom_app] at he
   let b := (baseChangePointMulEquiv T.hom G W).symm
-  have hd (v : H.obj.obj (op U.left)) :
-      h.toTorsorSectionEquiv (op W) ((regularTorsorPointsHom G T).hom.hom.app (op W) v) =
-        b (uliftYonedaGrpObjEquiv G _ v) := by
-    refine (Equiv.apply_symm_apply _ _).trans ?_
-    rw [uliftYonedaGrpObjEquiv_uliftYonedaGrpOverIso_hom]
-    exact (baseChangePointMulEquiv_symm_apply _ _ _ _).symm
   -- The underlying object of U is (Over.map T.hom).obj W by definition.
-  erw [hd, hd] at he
+  erw [regularTorsorPointsHom_apply, regularTorsorPointsHom_apply] at he
   simp only [map_mul, map_inv] at he
   have hz : b (uliftYonedaGrpObjEquiv G (op U.left) z) = y := by
     rw [MulEquiv.apply_symm_apply, MulEquiv.symm_apply_apply]

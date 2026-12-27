@@ -8,9 +8,9 @@ module
 public import TauCeti.AlgebraicGeometry.Stack.PrincipalBundle
 public import TauCeti.AlgebraicGeometry.Geometrically.GlobalSections
 import TauCeti.AlgebraicGeometry.AffineScheme.BaseChange
-import TauCeti.AlgebraicGeometry.BaseChangeSection
 import TauCeti.AlgebraicGeometry.RationalPoint.Finite.Basic
-import TauCeti.AlgebraicGeometry.Scheme.SpecAlgHom
+import TauCeti.CategoryTheory.Aut.Conjugation
+import TauCeti.CategoryTheory.Endomorphism
 
 /-!
 # The fppf stack of bundles on all schemes
@@ -115,6 +115,57 @@ lemma autTrivialEquiv_symm_apply_asIso_hom (g : (Over.pullback p).obj (Over.mk a
         ((principalBundleStack.autTrivialMulEquiv (Over.mk p) G (Over.mk a)).symm g).asIso.hom :=
   (rfl)
 
+variable {A' : Scheme.{u}} (g : A' ⟶ A)
+
+/-- Pullback along `g` takes the trivial bundle over `a` to the trivial bundle over `g ≫ a`. -/
+noncomputable def mapTrivialIso :
+    ((bunG p G).toSchPseudofunctor.map g.op.toLoc).toFunctor.obj (trivial p G a) ≅
+      trivial p G (g ≫ a) :=
+  -- Pullback in bunG is sigmaOver.map. Naturality moves it inside the fibre inclusion.
+  (ιNatIso (principalBundleStack (Over.mk p) G) (lift g a)).symm.app
+      (principalBundleStack.trivial (Over.mk p) G (Over.mk a)) ≪≫
+    (Pseudofunctor.sigmaOver.ι (principalBundleStack (Over.mk p) G) (g ≫ a)).mapIso
+      (principalBundleStack.mapTrivialIso (Over.mk p) G (lift g a))
+
+/-- The pullback isomorphism is the one in the relative bundle stack transported
+through the naturality isomorphism of the fibre inclusions. -/
+lemma mapTrivialIso_def :
+    mapTrivialIso p G a g =
+      (ιNatIso (principalBundleStack (Over.mk p) G) (lift g a)).symm.app
+          (principalBundleStack.trivial (Over.mk p) G (Over.mk a)) ≪≫
+        (Pseudofunctor.sigmaOver.ι (principalBundleStack (Over.mk p) G) (g ≫ a)).mapIso
+          (principalBundleStack.mapTrivialIso (Over.mk p) G (lift g a)) :=
+  (rfl)
+
+/-- Under the canonical identification of trivial bundles, pulling back an
+automorphism restricts its section along the induced map of base changes. -/
+theorem autTrivialEquiv_autMulEquivOfIso_mapAut (φ : Aut (trivial p G a)) :
+    autTrivialEquiv p G (g ≫ a)
+        (Aut.autMulEquivOfIso (mapTrivialIso p G a g) (Functor.mapAut _ _ φ)) =
+      (Over.pullback p).map (lift g a) ≫ autTrivialEquiv p G a φ := by
+  let F := principalBundleStack (Over.mk p) G
+  let t := principalBundleStack.trivial (Over.mk p) G (Over.mk a)
+  let e := principalBundleStack.mapTrivialIso (Over.mk p) G (lift g a)
+  obtain ⟨ψ, rfl⟩ := ((fullyFaithfulι F a).autMulEquivOfFullyFaithful t).surjective φ
+  have h := Functor.mapAut_eq_autMulEquivOfIso_app (ιNatIso F (lift g a)).symm t ψ
+  rw [Functor.comp_mapAut, Functor.comp_mapAut] at h
+  have h' := (Pseudofunctor.sigmaOver.ι F (g ≫ a)).mapAut_autMulEquivOfIso e
+    ((pull F (lift g a)).mapAut t ψ)
+  rw [h, ← MulEquiv.trans_apply, ← Aut.autMulEquivOfIso_trans] at h'
+  -- The automorphism equivalence of the fibre inclusion acts by mapAut.
+  have hi {C : Scheme.{u}} (c : C ⟶ B)
+      (σ : Aut (principalBundleStack.trivial (Over.mk p) G (Over.mk c))) :
+      autTrivialEquiv p G c ((Pseudofunctor.sigmaOver.ι F c).mapAut _ σ) =
+        principalBundleStack.autTrivialMulEquiv (Over.mk p) G (Over.mk c) σ := by
+    rw [← (fullyFaithfulι F c).autMulEquivOfFullyFaithful_apply]
+    exact congrArg (principalBundleStack.autTrivialMulEquiv (Over.mk p) G (Over.mk c))
+      (MulEquiv.symm_apply_apply _ σ)
+  rw [mapTrivialIso_def, Functor.FullyFaithful.autMulEquivOfFullyFaithful_apply]
+  -- Pullback in bunG is sigmaOver.map along the underlying arrow of lift g a.
+  erw [← h', hi, hi]
+  exact principalBundleStack.autTrivialMulEquiv_autMulEquivOfIso_mapAut
+    (Over.mk p) G (lift g a) ψ
+
 section Constant
 
 open scoped CategoryTheory.Obj
@@ -174,20 +225,8 @@ theorem finite_aut_trivial_of_baseChange {k : Type u} [Field k] [Finite k]
     (H : Grp (Over B)) [IsAffineHom H.X.hom] [LocallyOfFiniteType H.X.hom]
     (s : Spec (.of k) ⟶ B) :
     Finite (Aut (trivial p ((Over.pullback p).mapGrp.obj H) s)) := by
-  let e := autTrivialEquivOfBaseChange p H s
-  have := (Limits.pullback.fst s H.X.hom).finite_points (L := k)
-  refine Finite.of_injective (fun a ↦
-    (⟨graphSection (T := Over.mk s) (f := H.X.hom) (e a),
-      by rw [Spec.algebraMap_self]; exact graphSection_fst _⟩ :
-      {x : Spec (.of k) ⟶ Limits.pullback s H.X.hom //
-        x ≫ Limits.pullback.fst _ _ = Spec.algebraMap k k})) ?_
-  intro a b h
-  apply e.injective
-  apply Over.OverMorphism.ext
-  -- The projections of Over.mk s and Over.mk H.X.hom are definitionally s and H.X.hom.
-  exact (graphSection_snd (T := Over.mk s) (f := H.X.hom) (e a)).symm.trans
-    ((congrArg (fun x ↦ x.val ≫ Limits.pullback.snd s H.X.hom) h).trans
-      (graphSection_snd (T := Over.mk s) (f := H.X.hom) (e b)))
+  have := Scheme.Hom.finite_over_hom s H.X
+  exact Finite.of_equiv _ (autTrivialEquivOfBaseChange p H s).symm.toEquiv
 
 end bunG
 
