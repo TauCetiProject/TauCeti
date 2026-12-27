@@ -15,19 +15,19 @@ import TauCeti.Topology.EMetricSpace.BoundedVariation.RightContinuous
 # Processes of finite variation
 
 A process `X : ι → Ω → E`, indexed by a linear order and with values in an extended pseudometric
-space, has *finite variation* (`TauCeti.HasFiniteVariation X`) if every path `t ↦ X t ω` is
-right-continuous and has bounded variation on every closed interval `[a, b]`. The condition is
-imposed on every path, not almost every one, so that it is preserved by operations on paths without
-any measurability. Together with adaptedness, it defines the class `𝒱` of adapted processes of
-finite variation: the finite-variation parts of semimartingales, and the integrators of the pathwise
-Stieltjes integral.
+space (or, more generally, a `WeakPseudoEMetricSpace` such as `ℝ≥0∞`), has *finite variation*
+(`TauCeti.HasFiniteVariation X`) if every path `t ↦ X t ω` is right-continuous and has bounded
+variation on every closed interval `[a, b]`. The condition is imposed on every path, not almost
+every one, so that it is preserved by operations on paths without any measurability. Together
+with adaptedness, it defines the class `𝒱` of adapted processes of finite variation: the
+finite-variation parts of semimartingales, and the integrators of the pathwise Stieltjes integral.
 
 This file gives the basic API of the class.
 
 * *Examples.* Processes constant in time, real processes with nondecreasing right-continuous paths,
   and, on a locally finite order such as `ℕ`, all processes with values in a pseudometric space
   have finite variation
-  (`TauCeti.hasFiniteVariation_const`, `TauCeti.hasFiniteVariation_of_monotone`,
+  (`TauCeti.hasFiniteVariation_const_fun`, `TauCeti.hasFiniteVariation_of_monotone`,
   `TauCeti.hasFiniteVariation_of_locallyFiniteOrder`).
 * *Paths.* For complete values, the paths of a process of finite variation are càdlàg
   (`TauCeti.HasFiniteVariation.isCadlag`).
@@ -69,7 +69,8 @@ namespace TauCeti
 
 section Definition
 
-variable {ι Ω E : Type*} [LinearOrder ι] [TopologicalSpace ι] [PseudoEMetricSpace E]
+variable {ι Ω E : Type*} [LinearOrder ι] [TopologicalSpace ι] [TopologicalSpace E]
+  [WeakPseudoEMetricSpace E]
 
 /-- A process has *finite variation* if each of its paths is right-continuous and has bounded
 variation on every closed interval. Together with adaptedness, this defines the class `𝒱` of
@@ -85,10 +86,11 @@ end Definition
 
 section Examples
 
-variable {ι Ω E : Type*} [LinearOrder ι] [TopologicalSpace ι] [PseudoEMetricSpace E]
+variable {ι Ω E : Type*} [LinearOrder ι] [TopologicalSpace ι] [TopologicalSpace E]
+  [WeakPseudoEMetricSpace E]
 
 /-- A process constant in time has finite variation. -/
-theorem hasFiniteVariation_const (Y : Ω → E) : HasFiniteVariation (fun _ : ι ↦ Y) where
+theorem hasFiniteVariation_const_fun (Y : Ω → E) : HasFiniteVariation (fun _ : ι ↦ Y) where
   isRightContinuous _ := IsRightContinuous.const
   locallyBoundedVariationOn _ _ _ _ _ := by
     simp [BoundedVariationOn, eVariationOn.constant_on]
@@ -96,7 +98,7 @@ theorem hasFiniteVariation_const (Y : Ω → E) : HasFiniteVariation (fun _ : ι
 /-- The zero process has finite variation. -/
 @[simp]
 theorem hasFiniteVariation_zero [Zero E] : HasFiniteVariation (0 : ι → Ω → E) :=
-  hasFiniteVariation_const 0
+  hasFiniteVariation_const_fun 0
 
 /-- A real process whose paths are nondecreasing and right-continuous has finite variation. -/
 theorem hasFiniteVariation_of_monotone {X : ι → Ω → ℝ} (hX : ∀ ω, Monotone (X · ω))
@@ -113,9 +115,8 @@ theorem hasFiniteVariation_of_locallyFiniteOrder {F : Type*} [PseudoMetricSpace 
   let := LinearLocallyFiniteOrder.succOrder ι
   let := LinearLocallyFiniteOrder.predOrder ι
   have : DiscreteTopology ι := DiscreteTopology.of_predOrder_succOrder
-  refine ⟨fun ω ↦ continuous_of_discreteTopology.isRightContinuous, fun ω a b _ _ ↦ ?_⟩
-  rw [BoundedVariationOn, univ_inter, eVariationOn.Icc_eq_sum_edist_succ]
-  exact ENNReal.sum_ne_top.2 fun _ _ ↦ edist_ne_top _ _
+  exact ⟨fun ω ↦ continuous_of_discreteTopology.isRightContinuous, fun ω a b _ _ ↦ by
+    simpa only [univ_inter] using BoundedVariationOn.of_finite (X · ω) (Icc a b)⟩
 
 end Examples
 
@@ -190,11 +191,11 @@ protected theorem const_smul {𝕜 : Type*} [SeminormedRing 𝕜] [Module 𝕜 E
     (hX : HasFiniteVariation X) (c : 𝕜) : HasFiniteVariation (c • X) :=
   (lipschitzWith_smul c).comp_hasFiniteVariation hX
 
-/-- Subtracting its initial value from a process of finite variation gives a process of finite
-variation, which vanishes at `⊥`. -/
-theorem sub_bot [OrderBot ι] (hX : HasFiniteVariation X) :
-    HasFiniteVariation (fun t ω ↦ X t ω - X ⊥ ω) :=
-  hX.sub (hasFiniteVariation_const (X ⊥))
+/-- Subtracting its value at a time `a` from a process of finite variation gives a process of
+finite variation, which vanishes at `a`. For `a = ⊥`, this removes the initial value. -/
+theorem sub_const (hX : HasFiniteVariation X) (a : ι) :
+    HasFiniteVariation (fun t ω ↦ X t ω - X a ω) :=
+  hX.sub (hasFiniteVariation_const_fun (X a))
 
 end HasFiniteVariation
 
@@ -202,8 +203,8 @@ end Normed
 
 section Stopping
 
-variable {ι Ω E : Type*} [LinearOrder ι] [OrderBot ι] [TopologicalSpace ι] [PseudoEMetricSpace E]
-  [Zero E] {X : ι → Ω → E}
+variable {ι Ω E : Type*} [LinearOrder ι] [OrderBot ι] [TopologicalSpace ι] [TopologicalSpace E]
+  [WeakPseudoEMetricSpace E] [Zero E] {X : ι → Ω → E}
 
 /-- Stopping a process of finite variation at a random time `τ` and killing its paths where
 `τ = ⊥` gives a process of finite variation. The time `τ` need not be a stopping time. -/
@@ -219,7 +220,7 @@ theorem isStable_hasFiniteVariation [OrderClosedTopology ι] {mΩ : MeasurableSp
 
 /-- The strongly adapted processes of finite variation, the class `𝒱`, form a stable class. -/
 theorem isStable_stronglyAdapted_hasFiniteVariation [OrderTopology ι] [SecondCountableTopology ι]
-    {mΩ : MeasurableSpace Ω} (𝓕 : Filtration ι mΩ) :
+    [TopologicalSpace.PseudoMetrizableSpace E] {mΩ : MeasurableSpace Ω} (𝓕 : Filtration ι mΩ) :
     IsStable 𝓕 fun X : ι → Ω → E ↦ StronglyAdapted 𝓕 X ∧ HasFiniteVariation X :=
   isStable_iff_stopIndicator.2 fun _ hX τ hτ ↦
     ⟨hX.1.stopIndicator hX.2.isRightContinuous hτ, hX.2.stopIndicator τ⟩
