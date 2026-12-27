@@ -5,9 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.MeasureTheory.Function.Lp.Norm
 public import TauCeti.Probability.KalmanFilter.GaussianModel
 public import TauCeti.Probability.KalmanFilter.Orthogonality
+import TauCeti.MeasureTheory.Integral.Bochner.Basic
 
 /-!
 # The filtered mean is the best affine estimator
@@ -177,7 +177,8 @@ theorem lintegral_sq_error_filtMean_eq_trace (h : M.IsSecondOrderModel P x y w v
     ∫⁻ ω, ‖x k ω - M.filtMean (fun j ↦ y j ω) k‖ₑ ^ 2 ∂P =
       ENNReal.ofReal (M.filtCov k).trace := by
   have he := h.memLp_filtError k
-  rw [← h.integral_norm_sq_filtError hR, he.ofReal_integral_norm_sq_eq_lintegral_enorm]
+  rw [← h.integral_norm_sq_filtError hR,
+    (he.integrable_norm_pow two_ne_zero).lintegral_enorm_pow_eq_ofReal_integral.symm]
 
 /-- **The filtered mean is the best affine estimator.** In a second-order model on a probability
 space whose observation-noise covariances up to time `k` are positive definite, no affine
@@ -190,7 +191,8 @@ theorem lintegral_sq_error_filtMean_le_affine (h : M.IsSecondOrderModel P x y w 
       ∫⁻ ω, ‖x k ω - g (obsWindow y k ω)‖ₑ ^ 2 ∂P := by
   have he : MemLp (fun ω ↦ x k ω - g (obsWindow y k ω)) 2 P :=
     (h.memLp_state k).sub (h.memLp_affineMap_obsWindow g)
-  rw [h.lintegral_sq_error_filtMean_eq_trace hR, ← he.ofReal_integral_norm_sq_eq_lintegral_enorm,
+  rw [h.lintegral_sq_error_filtMean_eq_trace hR,
+    (he.integrable_norm_pow two_ne_zero).lintegral_enorm_pow_eq_ofReal_integral,
     h.integral_norm_sq_sub_affineMap hR g]
   exact ENNReal.ofReal_le_ofReal (le_add_of_nonneg_right (integral_nonneg fun _ ↦ sq_nonneg _))
 

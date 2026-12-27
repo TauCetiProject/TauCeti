@@ -91,6 +91,30 @@ theorem frobenius_bijective : Function.Bijective (D.frobenius p k A) := by
   rw [← h]
   exact (D.frobeniusEquiv p k A).bijective
 
+open Multiplicative in
+variable {p k A} in
+omit [PerfectRing A p] in
+/-- An elementary endomorphism acting by powers on root parameters squares to the
+`p ^ k`-power Frobenius if the root map is involutive and successive exponents multiply
+to `p ^ k`. -/
+theorem apply_apply_eq_frobenius_of_rootSubgroupPoints_pow
+    (π : Fin t.numRoots → Fin t.numRoots) (q : Fin t.numRoots → ℕ)
+    {τ : D.elementarySubgroup A →* D.elementarySubgroup A}
+    (hτ : ∀ γ u, τ ⟨D.rootSubgroupPoints γ A (ofAdd u),
+        D.rootSubgroupPoints_mem_elementarySubgroup A γ _⟩ =
+      ⟨D.rootSubgroupPoints (π γ) A (ofAdd (u ^ q γ)),
+        D.rootSubgroupPoints_mem_elementarySubgroup A _ _⟩)
+    (hπ : ∀ γ, π (π γ) = γ) (hq : ∀ γ, q γ * q (π γ) = p ^ k)
+    (g : D.elementarySubgroup A) :
+    (τ (τ g) : D.points A) = D.frobenius p k A g := by
+  have h : (D.elementarySubgroup A).subtype.comp (τ.comp τ) =
+      (D.frobenius p k A).comp (D.elementarySubgroup A).subtype := by
+    refine D.elementarySubgroup_hom_ext A (fun i u => ?_) (fun i u => ?_) <;>
+    · rw [← ofAdd_toAdd u]
+      simp only [MonoidHom.comp_apply, hτ, Subgroup.coe_subtype, frobenius_rootSubgroupPoints,
+        hπ, ← pow_mul, hq]
+  exact DFunLike.congr_fun h g
+
 variable {D p k A} in
 /-- **A square root of Frobenius is bijective on the elementary subgroup.** Over a perfect ring,
 a self-map `τ` of the elementary subgroup `E(A)` with `τ (τ g)` the `p ^ k`-power Frobenius of

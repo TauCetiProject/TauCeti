@@ -8,16 +8,19 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Functoriality
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Conjugation
 public import TauCeti.Algebra.HopfAlgebra.HopfIdeal.Kernel
-import TauCeti.Algebra.Bialgebra.MonoidAlgebra.GroupLike
+public import TauCeti.Algebra.Bialgebra.MonoidAlgebra.GroupLike
 
 /-!
-# Conjugate diagonalizable subgroups and their characters
+# Transport of characters under conjugacy
 
-A conjugation carrying one closed diagonalizable subgroup onto another induces an
-isomorphism of their character groups. Pulling a point back along this isomorphism
-agrees with conjugation, for points over every commutative algebra. This compares
-coordinates on split maximal tori even when their character groups use different
-index types.
+Let `π` and `ι` present closed subgroups `D(X)` and `D(Y)` of `Spec H` over a commutative
+ring with connected prime spectrum. If `D(Y) = g D(X) g⁻¹`, conjugation by `g` pulls
+characters back from `Y` to `X`. Connectedness lets us recover the characters as the
+group-like elements of the two group algebras.
+
+The coordinate equation characterizes the isomorphism `u : Y ≃* X`. For any commutative
+algebra `A` and any point `t : X →* Aˣ`, the point `t ∘ u` of `D(Y)` is the conjugate
+of the point `t` of `D(X)` by the image of `g`.
 -/
 
 public section
@@ -26,45 +29,78 @@ open WithConv
 
 namespace TauCeti.DiagonalizableGroup
 
-variable {R H X Y : Type*} [CommRing R] [ConnectedSpace (PrimeSpectrum R)]
-  [CommRing H] [HopfAlgebra R H] [CommGroup X] [CommGroup Y]
+variable {R H X Y : Type*} [CommRing R] [CommRing H] [HopfAlgebra R H]
+  [CommGroup X] [CommGroup Y]
+  (π : H →ₐc[R] MonoidAlgebra R X) (ι : H →ₐc[R] MonoidAlgebra R Y)
+  (hπ : Function.Surjective π) (hι : Function.Surjective ι) (g : WithConv (H →ₐ[R] R))
+  (h : HopfIdeal.kerOfSurjective ι hι = (HopfIdeal.kerOfSurjective π hπ).conjugate g)
 
-/-- For conjugate closed embeddings of two diagonalizable groups, the conjugating
-element identifies their characters. The same identification works on all points
-over commutative algebras over the base. -/
-theorem exists_mulEquiv_of_kerOfSurjective_eq_conjugate
-    (π : H →ₐc[R] MonoidAlgebra R X) (ι : H →ₐc[R] MonoidAlgebra R Y)
-    (hπ : Function.Surjective π) (hι : Function.Surjective ι) (g : WithConv (H →ₐ[R] R))
-    (h : HopfIdeal.kerOfSurjective ι hι = (HopfIdeal.kerOfSurjective π hπ).conjugate g) :
-    ∃ u : Y ≃* X, ∀ (A : Type*) [CommSemiring A] [Algebra R A] (t : X →* Aˣ),
-      ι.mapDomain (pointsMulEquiv.symm (t.comp u.toMonoidHom)) =
-        AlgHom.mapValue (Algebra.ofId R A) g * π.mapDomain (pointsMulEquiv.symm t) *
-          (AlgHom.mapValue (Algebra.ofId R A) g)⁻¹ := by
-  let e := (HopfIdeal.kerLiftBialgEquiv ι hι).symm.trans
+private noncomputable def conjugateCoordinateEquiv :
+    MonoidAlgebra R Y ≃ₐc[R] MonoidAlgebra R X :=
+  (HopfIdeal.kerLiftBialgEquiv ι hι).symm.trans
     ((HopfIdeal.quotientConjugationEquiv _ _ g h).trans (HopfIdeal.kerLiftBialgEquiv π hπ))
-  let u : Y ≃* X :=
-    ((MonoidAlgebra.groupLikeEquiv R (H := Y)).symm.trans e.mapGroupLike).trans
-      (MonoidAlgebra.groupLikeEquiv R (H := X))
-  have hu : u.toMonoidHom = MonoidAlgebra.mapDomainBialgHomPreimage R e.toBialgHom := by
-    ext y
-    symm
-    apply (MonoidAlgebra.mapDomainBialgHomPreimage_apply_eq_iff R _ _ _).mpr
-    unfold u
-    rw [BialgEquiv.coe_toBialgHom, MulEquiv.coe_toMonoidHom, MulEquiv.trans_apply,
-      MulEquiv.trans_apply, MonoidAlgebra.single_groupLikeEquiv, one_smul,
-      BialgEquiv.val_mapGroupLike, MonoidAlgebra.val_groupLikeEquiv_symm]
-  refine ⟨u, ?_⟩
-  intro A _ _ t
-  rw [← pointsMap_pointsMulEquiv_symm_apply, pointsMap, hu,
-    MonoidAlgebra.mapDomainBialgHom_mapDomainBialgHomPreimage,
+
+private theorem conjugateCoordinateEquiv_apply (x : H) :
+    conjugateCoordinateEquiv π ι hπ hι g h (ι x) = π (HopfAlgebra.pointConjugationAlgHom g x) := by
+  rw [conjugateCoordinateEquiv, BialgEquiv.trans_apply, HopfIdeal.kerLiftBialgEquiv_symm_apply,
+    BialgEquiv.trans_apply, HopfIdeal.quotientConjugationEquiv_mk,
+    HopfIdeal.kerLiftBialgEquiv_apply, HopfIdeal.kerLiftBialgHom_mk]
+
+variable [ConnectedSpace (PrimeSpectrum R)]
+
+/-- Over a base with connected prime spectrum, pull characters back along conjugation by
+`g` from the closed subgroup `D(Y)` to `D(X)`. -/
+noncomputable def characterEquivOfConjugate : Y ≃* X :=
+  MonoidAlgebra.mapDomainBialgEquivPreimage R (conjugateCoordinateEquiv π ι hπ hι g h)
+
+/-- On coordinate algebras the character isomorphism restricts conjugation by `g` to
+the two closed subgroups over a base with connected prime spectrum. -/
+theorem characterEquivOfConjugate_comp :
+    π.toAlgHom.comp (HopfAlgebra.pointConjugationAlgHom g) =
+      (MonoidAlgebra.domCongr R R (characterEquivOfConjugate π ι hπ hι g h)).toAlgHom.comp
+        ι.toAlgHom := by
+  rw [characterEquivOfConjugate, MonoidAlgebra.domCongr_toAlgHom,
+    MonoidAlgebra.coe_mapDomainBialgEquivPreimage]
+  apply AlgHom.ext
+  intro x
+  rw [AlgHom.comp_apply, AlgHom.comp_apply, BialgHom.coe_toAlgHom, BialgHom.coe_toAlgHom,
+    ← conjugateCoordinateEquiv_apply π ι hπ hι g h]
+  -- The underlying algebra map of mapDomainBialgHom is mapDomainAlgHom by construction.
+  exact BialgHom.congr_fun (MonoidAlgebra.mapDomainBialgHom_mapDomainBialgHomPreimage R
+    (conjugateCoordinateEquiv π ι hπ hι g h).toBialgHom).symm (ι x)
+
+/-- For a base with connected prime spectrum the coordinate equation determines the
+isomorphism of characters uniquely. -/
+theorem characterEquivOfConjugate_unique (w : Y ≃* X)
+    (hw : π.toAlgHom.comp (HopfAlgebra.pointConjugationAlgHom g) =
+      (MonoidAlgebra.domCongr R R w).toAlgHom.comp ι.toAlgHom) :
+    w = characterEquivOfConjugate π ι hπ hι g h := by
+  let : Nontrivial R := PrimeSpectrum.nonempty_iff_nontrivial.mp inferInstance
+  have he := (AlgHom.cancel_right (f := ι.toAlgHom) hι).mp
+    (hw.symm.trans (characterEquivOfConjugate_comp π ι hπ hι g h))
+  rw [MonoidAlgebra.domCongr_toAlgHom, MonoidAlgebra.domCongr_toAlgHom,
+    ← MulEquiv.toMonoidHom_eq_coe, ← MulEquiv.toMonoidHom_eq_coe] at he
+  exact MulEquiv.toMonoidHom_injective <| MonoidAlgebra.mapDomainBialgHom_injective R <|
+    BialgHom.coe_toAlgHom_injective he
+
+/-- For a base with connected prime spectrum, conjugation by the image of `g` carries the
+point of `D(X)` given by `t` to the point of `D(Y)` obtained by precomposing `t` with
+the character isomorphism. This holds over every commutative algebra over the base. -/
+theorem characterEquivOfConjugate_points (A : Type*) [CommSemiring A] [Algebra R A]
+    (t : X →* Aˣ) :
+    ι.mapDomain
+        (pointsMulEquiv.symm (t.comp (characterEquivOfConjugate π ι hπ hι g h).toMonoidHom)) =
+      AlgHom.mapValue (Algebra.ofId R A) g * π.mapDomain (pointsMulEquiv.symm t) *
+        (AlgHom.mapValue (Algebra.ofId R A) g)⁻¹ := by
+  rw [← pointsMap_pointsMulEquiv_symm_apply, pointsMap,
     ← HopfAlgebra.comp_pointConjugationAlgHom]
+  have he := characterEquivOfConjugate_comp π ι hπ hι g h
+  rw [MonoidAlgebra.domCongr_toAlgHom, ← MulEquiv.toMonoidHom_eq_coe] at he
   apply ofConv_injective
   ext x
-  unfold e
   rw [ofConv_toConv, AlgHom.comp_apply, BialgHom.mapDomain_apply_apply,
-    BialgHom.mapDomain_apply_apply, BialgHom.mapDomain_apply_apply, BialgEquiv.coe_toBialgHom,
-    BialgEquiv.trans_apply, HopfIdeal.kerLiftBialgEquiv_symm_apply, BialgEquiv.trans_apply,
-    HopfIdeal.quotientConjugationEquiv_mk, HopfIdeal.kerLiftBialgEquiv_apply,
-    HopfIdeal.kerLiftBialgHom_mk]
+    BialgHom.mapDomain_apply_apply, BialgHom.mapDomain_apply_apply]
+  let f := (pointsMulEquiv (R := R) (A := A) (G := X)).symm t
+  exact congrArg (fun a ↦ f.ofConv a) (AlgHom.congr_fun he x).symm
 
 end TauCeti.DiagonalizableGroup

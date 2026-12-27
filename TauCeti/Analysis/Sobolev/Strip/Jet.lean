@@ -24,6 +24,7 @@ import Mathlib.MeasureTheory.Group.Measure
 import Mathlib.MeasureTheory.SpecificCodomains.Pi
 import Mathlib.Tactic.Module
 import TauCeti.Analysis.Calculus.SecondDerivative
+import TauCeti.MeasureTheory.Function.Lp.Basic
 import TauCeti.MeasureTheory.Function.Lp.Norm
 import TauCeti.Analysis.Normed.Operator.Prod
 import Mathlib.MeasureTheory.Function.StronglyMeasurable.Inner
@@ -160,6 +161,17 @@ theorem stripMeasure_eq_restrict_univ_prod_Ioo :
   rw [stripMeasure_eq_prod, Measure.restrict_congr_set (μ := volume (α := ℝ))
     (Ioo_ae_eq_Icc (a := (0 : ℝ)) (b := 1)).symm, Measure.volume_eq_prod,
     ← Measure.prod_restrict, Measure.restrict_univ]
+
+/-- For `p < ∞` and a nonzero space `E`, the space `Lᵖ(ℝ × [0, 1], E)` is nonzero: the unit square
+has measure one. -/
+theorem nontrivial_Lp_stripMeasure {E : Type*} [NormedAddCommGroup E] [Nontrivial E] {p : ℝ≥0∞}
+    (hp : p ≠ ∞) : Nontrivial (Lp E p stripMeasure) := by
+  have h : stripMeasure (Icc (0 : ℝ) 1 ×ˢ Icc (0 : ℝ) 1) = 1 := by
+    rw [stripMeasure_eq_prod, Measure.prod_prod]
+    simp
+  exact (nontrivial_Lp_iff hp).2
+    ⟨inferInstance, _, measurableSet_Icc.prod measurableSet_Icc,
+      h ▸ one_ne_zero, h ▸ ENNReal.one_ne_top⟩
 
 /-- The jet `(ξ, ∂s ξ, ∂t ξ)` of a map `ξ : ℝ × ℝ → V`. -/
 def jet (ξ : ℝ × ℝ → V) (z : ℝ × ℝ) : V × V × V :=
@@ -1117,8 +1129,8 @@ theorem fst_ae_eq_of_forall_toJetClosure {X : Type*} [TopologicalSpace X]
       =ᵐ[stripMeasure] fun z ↦ T (toJetClosure p S ξ) (φ z))
     (x : jetClosure p S) :
     (fun z ↦ ((x : Lp (V × V × V) p stripMeasure) z).1) =ᵐ[stripMeasure] fun z ↦ T x (φ z) :=
-  ae_comp_eq_of_denseRange (denseRange_toJetClosure p S) continuous_subtypeVal hT continuous_fst
-    h x
+  ae_comp_eq_of_denseRange (denseRange_toJetClosure p S) continuous_subtypeVal
+    (fun z ↦ hT.eval_const (φ z)) continuous_fst h x
 
 /-- **Bounds on the values pass to the closure.** If the elements of `S` are bounded almost
 everywhere on the strip by `C` times the `Lᵖ` norms of their jets, then the value, the first

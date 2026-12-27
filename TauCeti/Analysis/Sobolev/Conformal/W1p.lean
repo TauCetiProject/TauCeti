@@ -366,6 +366,14 @@ theorem IsWeight.volume_restrict_absolutelyContinuous (hρ : IsWeight U ρ) :
     (hρ.continuousOn.aemeasurable hρ.isOpen.measurableSet)
     ((ae_restrict_iff' hρ.isOpen.measurableSet).2 (Eventually.of_forall hρ.pos))
 
+/-- A map continuous on `U` whose orthonormal jet vanishes almost everywhere for the area measure
+vanishes on `U`. -/
+theorem eqOn_zero_of_ae_orthonormalJet_eq_zero (hρ : IsWeight U ρ) (hξ : ContinuousOn ξ U)
+    (h : ∀ᵐ z ∂areaMeasure U ρ, orthonormalJet ρ ξ z = 0) : EqOn ξ 0 U :=
+  Measure.eqOn_open_of_ae_eq (μ := volume) (hρ.volume_restrict_absolutelyContinuous.ae_le
+    (h.mono fun z hz ↦ by simpa [orthonormalJet_apply] using congrArg Prod.fst hz))
+    hρ.isOpen hξ continuousOn_const
+
 /-- **Lebesgue integrals against the area measure.** For `h` vanishing outside `U`, the integral
 of `ρ⁻¹ h` against the area measure `ρ ds dt` is the Lebesgue integral of `h`. -/
 theorem integral_inv_smul_areaMeasure (hρ : IsWeight U ρ) {E : Type*} [NormedAddCommGroup E]
@@ -833,9 +841,9 @@ theorem fst_ae_eq_continuousValue (hρ : HasBoundedGeometry U ρ) (hp : 2 < p) (
     ∀ᵐ z ∂(areaMeasure U ρ),
       ((x : Lp (V × V × V) p (areaMeasure U ρ)) z).1 = continuousValue p hρ x z := by
   refine ae_comp_eq_of_denseRange (denseRange_toW1p p hρ.isWeight) continuous_subtypeVal
-    (continuousValue p hρ).continuous continuous_fst (φ := id) (fun ξ ↦ ?_) x
+    (continuousValue p hρ).continuous.eval_const continuous_fst (fun ξ ↦ ?_) x
   filter_upwards [coeFn_jetLp p hρ.isWeight ξ] with z hz
-  simp only [coe_toW1p, hz, orthonormalJet_apply, id, coe_continuousValue_toW1p hρ hp hpt]
+  simp only [coe_toW1p, hz, orthonormalJet_apply, coe_continuousValue_toW1p hρ hp hpt]
 
 end Embedding
 
