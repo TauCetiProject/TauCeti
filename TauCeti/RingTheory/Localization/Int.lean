@@ -239,12 +239,12 @@ by a positive integer `k`, which can be chosen such that `B` contains no other i
 multiples of `k`. -/
 theorem exists_eq_span_natCast_of_isLocalization_int {B : Ideal A} (hB : B ≠ ⊥) :
     ∃ k : ℕ, k ≠ 0 ∧ B = Ideal.span {(k : A)} ∧ ∀ z : ℤ, (z : A) ∈ B ↔ (k : ℤ) ∣ z := by
-  obtain ⟨k, hk⟩ : ∃ k : ℕ, B.under ℤ = Ideal.span {(k : ℤ)} :=
-    ⟨_, (Int.ideal_span_absNorm_eq_self _).symm⟩
+  obtain ⟨k, hk, hmem⟩ : ∃ k : ℕ, B.under ℤ = Ideal.span {(k : ℤ)} ∧
+      ∀ z : ℤ, (z : A) ∈ B ↔ (k : ℤ) ∣ z :=
+    ⟨_, (Int.ideal_span_absNorm_eq_self _).symm, fun _ ↦ Int.cast_mem_ideal_iff⟩
   have hspan : B = Ideal.span {(k : A)} := by
     rw [← IsLocalization.map_under M A B, hk, Ideal.map_span, Set.image_singleton, map_natCast]
-  refine ⟨k, fun h ↦ hB (by simp [hspan, h]), hspan, fun z ↦ ?_⟩
-  rw [← Ideal.mem_span_singleton, ← hk, Ideal.mem_comap, eq_intCast]
+  exact ⟨k, fun h ↦ hB (by simp [hspan, h]), hspan, hmem⟩
 
 /-- Let `B` be a nonzero ideal of a localization of `ℤ`, and let `m` be a generator of `B ∩ ℤ`. An
 integer that is congruent modulo `B` to an element invertible modulo `B` is prime to `m`. -/
