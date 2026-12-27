@@ -63,6 +63,7 @@ instance preservesFiniteLimits_forgetToLocallyRingedSpace :
     PreservesFiniteLimits forgetToLocallyRingedSpace.{u} :=
   have := PreservesFiniteLimits.overPost (X := Spec (.of (ULift.{u} ℂ)))
     (F := Scheme.forgetToLocallyRingedSpace.{u})
+  -- `forgetToLocallyRingedSpace` is this composite by definition.
   comp_preservesFiniteLimits (ObjectProperty.ι _)
     (Over.post (X := Spec (.of (ULift.{u} ℂ))) Scheme.forgetToLocallyRingedSpace.{u})
 
@@ -78,6 +79,7 @@ private def compCoyonedaIso (A : ComplexAnalyticSpace.{u}) :
       forgetToLocallyRingedSpace ⋙ coyoneda.obj (op A.obj) :=
   NatIso.ofComponents (fun X ↦ (homEquiv X A).toIso) fun f ↦ by
     ext l
+    -- The maps of `coyoneda.obj _` are composition by definition.
     exact homEquiv_comp_map l f
 
 /-- Analytification preserves every limit which the forgetful functor to locally ringed spaces over

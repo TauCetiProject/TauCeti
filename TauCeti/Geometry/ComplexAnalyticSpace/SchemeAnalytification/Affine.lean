@@ -208,6 +208,7 @@ theorem LocallyOfFiniteTypeComplexScheme.exists_isOpenImmersion_specQuotient
     inferInstanceAs (IsOpenImmersion (Spec.map ψ.inv ≫ g)), Spec.map ψ.hom z, ?_⟩
   have hz : Spec.map ψ.hom ≫ Spec.map ψ.inv ≫ g = g := by
     rw [← Spec.map_comp_assoc, ψ.inv_hom_id, Spec.map_id, Category.id_comp]
+  -- The scheme morphism underlying `ObjectProperty.homMk (Over.homMk k _)` is `k` by definition.
   exact (Scheme.Hom.comp_apply _ _ z).symm.trans (congrArg (fun k : Spec R ⟶ _ ↦ k z) hz)
 
 end TauCeti

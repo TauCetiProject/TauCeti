@@ -98,7 +98,10 @@ theorem affineClosedInclusion_hom_comp_toSpecQuotient :
         (Spec.map (CommRingCat.ofHom (Ideal.Quotient.factor h).ulift)).toLRSHom := by
     rw [LocallyOfFiniteTypeComplexScheme.forgetToLocallyRingedSpace_map_left,
       specQuotientInclusion_hom_left]
-  -- `(Spec.map φ).toLRSHom` is `Spec.locallyRingedSpaceMap φ` by definition.
+  rw [Over.comp_left]
+  -- `(Spec.map φ).toLRSHom` is `Spec.locallyRingedSpaceMap φ` by definition. `Over.comp_left` holds
+  -- by definition for the composite on the right too, but `rw` fails there: the target of
+  -- `J.toSpecQuotient` is only definitionally the source of the next map.
   exact (congrArg (· ≫ (Ideal.toSpecQuotient I).left) hleft).trans
     (((Category.assoc _ _ _).trans (congrArg _ (Category.assoc _ _ _))).trans
       (key.trans (congrArg (J.toSpecQuotient.left ≫ ·) hright.symm)))
@@ -234,6 +237,7 @@ theorem LocallyOfFiniteTypeComplexScheme.exists_chart_of_isClosedImmersion (i : 
     rw [Category.assoc, pullback.condition, reassoc_of% hq]
   have hk : (ε.hom ≫ pullback.fst i.hom.left j') ≫ X.obj.hom = s J := by
     rw [← Over.w i.hom, ← Category.assoc, hw, Category.assoc, hj', hc]
+  -- The scheme morphism underlying `ObjectProperty.homMk (Over.homMk k _)` is `k` by definition.
   refine ⟨n, I, J, hIJ, j, ObjectProperty.homMk (Over.homMk _ hk), hj,
     (inferInstance : IsOpenImmersion (ε.hom ≫ pullback.fst i.hom.left j')), hy,
     ObjectProperty.hom_ext _ (Over.OverMorphism.ext ?_), ?_⟩
@@ -244,7 +248,7 @@ theorem LocallyOfFiniteTypeComplexScheme.exists_chart_of_isClosedImmersion (i : 
   rintro x ⟨z, hz⟩
   obtain ⟨p, hp, -⟩ := Scheme.Pullback.exists_preimage_pullback (g := j') x z hz.symm
   refine ⟨ε.inv p, ?_⟩
-  -- The morphism of schemes underlying `ObjectProperty.homMk (Over.homMk _ hk)`.
+  -- As above, this is the morphism underlying `ObjectProperty.homMk (Over.homMk _ hk)`.
   change (ε.hom ≫ pullback.fst i.hom.left j') (ε.inv p) = x
   rw [← Scheme.Hom.comp_apply, ε.inv_hom_id_assoc, hp]
 
@@ -432,11 +436,18 @@ private theorem stalkIdeal_ker_map_le (x : (complexSchemeAnalytification.obj X).
       (forgetToLocallyRingedSpace.map (specQuotientInclusion h)).left ≫
         (forgetToLocallyRingedSpace.map j).left := by
     rw [← Over.comp_left, ← Over.comp_left, ← Functor.map_comp, ← Functor.map_comp, hkj]
+  -- `(forgetToLocallyRingedSpace.map f).left` is `f.hom.left.toLRSHom` by definition, with the same
+  -- map on points as `f.hom.left`.
+  have hr'' : (forgetToLocallyRingedSpace.map i).left.base ⁻¹'
+      Set.range (forgetToLocallyRingedSpace.map j).left.base ⊆
+        Set.range (forgetToLocallyRingedSpace.map k).left.base := hr'
   have h₃ := LocallyRingedSpace.map_stalkIdeal_ker_of_isOpenImmersion
     (p := (forgetToLocallyRingedSpace.map k).left) (f := (forgetToLocallyRingedSpace.map i).left)
     (f' := (forgetToLocallyRingedSpace.map (specQuotientInclusion h)).left)
     (q := (forgetToLocallyRingedSpace.map j).left)
-    hkj' hr' (I.toSpecQuotient.left.base v)
+    hkj' hr'' (I.toSpecQuotient.left.base v)
+  rw [LocallyOfFiniteTypeComplexScheme.forgetToLocallyRingedSpace_map_left
+    (specQuotientInclusion h)] at h₃
   have h₄ := LocallyRingedSpace.map_stalkMap_eq_of_comp_eq
     (forgetToLocallyRingedSpace.map i).left.ker
     (p := a.hom.left) (f := (comparison Y).left) (f' := I.toSpecQuotient.left)
@@ -473,8 +484,10 @@ theorem exists_comp_map_eq_iff {A : ComplexAnalyticSpace.{u}}
     (∃ m : A ⟶ complexSchemeAnalytification.obj X, m ≫ complexSchemeAnalytification.map i = l) ↔
       (forgetToLocallyRingedSpace.map i).left.ker ≤
         (l.hom.left ≫ (comparison Y).left).ker := by
-  have : LocallyRingedSpace.IsClosedImmersion (forgetToLocallyRingedSpace.map i).left :=
-    LocallyRingedSpace.isClosedImmersion_toLRSHom i.hom.left
+  have : LocallyRingedSpace.IsClosedImmersion (forgetToLocallyRingedSpace.map i).left := by
+    rw [LocallyOfFiniteTypeComplexScheme.forgetToLocallyRingedSpace_map_left]
+    -- `(forgetToLocallyRingedSpace.obj X).left` is `X.obj.left.toLocallyRingedSpace` by definition.
+    exact LocallyRingedSpace.isClosedImmersion_toLRSHom i.hom.left
   rw [← LocallyRingedSpace.IsClosedImmersion.exists_comp_eq_iff]
   constructor
   · rintro ⟨m, rfl⟩

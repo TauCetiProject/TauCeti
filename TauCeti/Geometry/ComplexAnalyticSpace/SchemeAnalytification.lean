@@ -369,6 +369,8 @@ theorem complexPoint_comparison_map_base (f : X ⟶ Y)
         ((complexSchemeAnalytification.map f).hom.left.base x) =
       SchemePointTopology.map (R := ULift.{u} ℂ) f.hom.left (Over.w f.hom)
         (complexPoint (f := X.obj.hom) (comparison X) x) :=
+  -- `forgetToLocallyRingedSpace.obj X` is `Over.mk X.obj.hom.toLRSHom`, and
+  -- `(forgetToLocallyRingedSpace.map f).left` is `f.hom.left.toLRSHom`, both by definition.
   (complexPoint_comp (f := Y.obj.hom) (complexSchemeAnalytification.map f)
     (comparison Y) x).symm.trans <|
       complexPoint_map (f := X.obj.hom) (g := Y.obj.hom) (comparison X) f.hom.left (Over.w f.hom) _

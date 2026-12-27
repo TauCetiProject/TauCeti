@@ -58,6 +58,8 @@ private theorem isPullback_toLRSHom_of_isAffine {P X Y S : Scheme.{u}} [IsAffine
   let e (Z : Scheme.{u}) [IsAffine Z] := forgetToLocallyRingedSpace.mapIso Z.isoSpec.symm
   have he {Z W : Scheme.{u}} [IsAffine Z] [IsAffine W] (k : Z ⟶ W) :
       Spec.toLocallyRingedSpace.map k.appTop.op ≫ (e W).hom = (e Z).hom ≫ k.toLRSHom :=
+    -- `Spec.toLocallyRingedSpace.map φ.op` is `(Spec.map φ).toLRSHom` by definition, and `toLRSHom`
+    -- sends composites to composites by definition.
     congrArg Hom.toLRSHom (isoSpec_inv_naturality k)
   exact h₃.of_iso (e P) (e X) (e Y) (e S) (he fst) (he snd) (he f) (he g)
 
@@ -92,6 +94,7 @@ private theorem exists_comp_ι_eq {T : LocallyRingedSpace.{u}} (l : T ⟶ X.toLo
       m ≫ U.ι.toLRSHom = l :=
   have hr : Set.range l.base ⊆ Set.range U.ι.toLRSHom.base := by
     rintro _ ⟨t, rfl⟩
+    -- `U.ι` and `U.ι.toLRSHom` have the same map on points by definition.
     exact U.range_ι.ge (hl t)
   ⟨LocallyRingedSpace.IsOpenImmersion.lift _ l hr,
     LocallyRingedSpace.IsOpenImmersion.lift_fac _ _ _⟩
@@ -101,8 +104,8 @@ as morphisms of locally ringed spaces. -/
 @[reassoc]
 private theorem resLE_toLRSHom_comp_ι_toLRSHom (f : X ⟶ Y) (U : Y.Opens) (V : X.Opens)
     (e : V ≤ f ⁻¹ᵁ U) :
-    (f.resLE U V e).toLRSHom ≫ U.ι.toLRSHom = V.ι.toLRSHom ≫ f.toLRSHom :=
-  congrArg Hom.toLRSHom (f.resLE_comp_ι e)
+    (f.resLE U V e).toLRSHom ≫ U.ι.toLRSHom = V.ι.toLRSHom ≫ f.toLRSHom := by
+  rw [← Hom.comp_toLRSHom, ← Hom.comp_toLRSHom, f.resLE_comp_ι e]
 
 /-- The two composites of a commutative square of locally ringed spaces, whose second maps are
 morphisms of schemes, agree at every point. -/
@@ -182,7 +185,7 @@ theorem isPullback_toLRSHom (h : IsPullback fst snd f g) :
     exact ⟨LocallyRingedSpace.glueMorphisms N hN k hk,
       LocallyRingedSpace.hom_ext_of_ofRestrict N hN fun t ↦ by simp [hk₁],
       LocallyRingedSpace.hom_ext_of_ofRestrict N hN fun t ↦ by simp [hk₂]⟩
-  refine ⟨⟨congrArg Hom.toLRSHom h.w⟩, ⟨PullbackCone.IsLimit.mk _
+  refine ⟨⟨by rw [← Hom.comp_toLRSHom, ← Hom.comp_toLRSHom, h.w]⟩, ⟨PullbackCone.IsLimit.mk _
     (fun s ↦ (key s.fst s.snd s.condition).choose)
     (fun s ↦ (key s.fst s.snd s.condition).choose_spec.1)
     (fun s ↦ (key s.fst s.snd s.condition).choose_spec.2) fun s m hm₁ hm₂ ↦ ?_⟩⟩
@@ -192,6 +195,7 @@ theorem isPullback_toLRSHom (h : IsPullback fst snd f g) :
 /-- The inclusion of schemes into locally ringed spaces preserves fibre products. -/
 instance preservesLimitsOfShape_walkingCospan_forgetToLocallyRingedSpace :
     PreservesLimitsOfShape WalkingCospan forgetToLocallyRingedSpace.{u} :=
+  -- `forgetToLocallyRingedSpace.map f` is `f.toLRSHom` by definition.
   preservesLimitsOfShape_walkingCospan_of_forall_isPullback fun _ _ _ f g _ ↦
     ⟨_, _, _, .of_hasPullback f g, isPullback_toLRSHom (.of_hasPullback f g)⟩
 

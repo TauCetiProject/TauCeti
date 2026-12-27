@@ -85,14 +85,15 @@ closed immersion. -/
 instance isClosedImmersion_diagonal_hom_left
     {X Y : (MorphismProperty.overObj @LocallyOfFiniteType (X := S)).FullSubcategory} (f : X ⟶ Y)
     [IsSeparated f.hom.left] : IsClosedImmersion (pullback.diagonal f).hom.left := by
-  let F := (MorphismProperty.overObj @LocallyOfFiniteType (X := S)).ι ⋙ Over.forget _
-  -- The fibre product is that of schemes, so this is the diagonal of the morphism of schemes.
-  have h : IsPullback (F.map (pullback.fst f f)) (F.map (pullback.snd f f)) (F.map f) (F.map f) :=
+  -- The fibre product is that of schemes, so this is the diagonal of the morphism of schemes. The
+  -- functors `ObjectProperty.ι _` and `Over.forget _` send `g` to `g.hom.left` by definition.
+  have h : IsPullback (pullback.fst f f).hom.left (pullback.snd f f).hom.left f.hom.left
+      f.hom.left :=
     ((IsPullback.of_hasPullback f f).map (ObjectProperty.ι _)).map (Over.forget _)
-  have hδ : F.map (pullback.diagonal f) ≫ h.isoPullback.hom = pullback.diagonal (F.map f) := by
-    ext1 <;> simp [← Functor.map_comp]
-  have hs : IsClosedImmersion (pullback.diagonal (F.map f)) :=
-    IsSeparated.isClosedImmersion_diagonal (f := f.hom.left)
+  have hδ : (pullback.diagonal f).hom.left ≫ h.isoPullback.hom = pullback.diagonal f.hom.left := by
+    ext1 <;> simp [← Over.comp_left, ← ObjectProperty.FullSubcategory.comp_hom]
+  have hs : IsClosedImmersion (pullback.diagonal f.hom.left) :=
+    IsSeparated.isClosedImmersion_diagonal
   rw [← hδ, MorphismProperty.cancel_right_of_respectsIso @IsClosedImmersion] at hs
   exact hs
 
