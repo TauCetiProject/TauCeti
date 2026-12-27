@@ -8,12 +8,13 @@ module
 public import TauCeti.LinearAlgebra.Matrix.Alternating.ModIdeal
 public import TauCeti.LinearAlgebra.QuadraticForm.HalfDiscriminant
 public import TauCeti.LinearAlgebra.QuadraticForm.Matrix
+import Mathlib.LinearAlgebra.TensorProduct.Pi
 import TauCeti.Data.Matrix.DotProduct
 import TauCeti.LinearAlgebra.QuadraticForm.FppfNormalForm
-import TauCeti.RingTheory.Flat.FaithfullyFlat.LinearSystem
+import TauCeti.LinearAlgebra.TensorProduct.Range
 
 /-!
-# Quadratic forms as polar values of a nondegenerate form of odd rank
+# Quadratic forms as polar values of a nondegenerate form
 
 Let `q` be a nondegenerate quadratic form on `Aˡ` over a commutative ring `A`, with coefficient
 matrix `M` and polar form `b_q`. If `l` is even, the Gram matrix `M + Mᵀ` of `b_q` is invertible, so
@@ -21,14 +22,14 @@ every quadratic form on `Aˡ` is `x ↦ b_q(x, E x)` for some matrix `E`.
 
 If `l` is odd, this fails when `2` is not invertible: over a field of characteristic two `b_q` has a
 nonzero radical, and `x ↦ b_q(x, E x)` vanishes on it. But `q` does not vanish there. This file
-shows that, for `l` odd, **every quadratic form on `Aˡ` is `x ↦ b_q(x, E x) + c q(x)`** for some
+shows that, for every `l`, **every quadratic form on `Aˡ` is `x ↦ b_q(x, E x) + c q(x)`** for some
 matrix `E` and some scalar `c`. Moreover, if its coefficients lie in an ideal `I`, then `E` and `c`
 can be chosen with entries in `I`. These are the equations for the infinitesimal deformations of the
 isometries of `q`.
 
-For the standard split form the solution is explicit, and it can be transported along isometries. In
-general `q` is split over a faithfully flat algebra, and since the equations are linear in `E` and
-`c`, their solutions descend (`LinearMap.mem_range_of_algebraMap_comp_mem_span`).
+In odd rank, the solution is explicit for the standard split form, and it can be transported along
+isometries. In general `q` is split over a faithfully flat algebra, and since the equations are
+linear in `E` and `c`, their solutions descend (`LinearMap.one_tmul_mem_range_baseChange_iff`).
 
 ## Main results
 
@@ -40,6 +41,7 @@ general `q` is split over a faithfully flat algebra, and since the equations are
 public section
 
 open Matrix
+open scoped TensorProduct
 open TauCeti.QuadraticForm (splitForm splitForm_single polar_splitForm_single)
 
 namespace QuadraticForm
@@ -191,33 +193,41 @@ private theorem IsRepresenting.of_map [Fintype ι] (S : Type*) [CommRing S] [Alg
     obtain ⟨⟨E, c⟩, h⟩ := h
     refine ⟨E, c, formCoeff_eq_zero_iff.mp ?_⟩
     rw [map_sub, ← hF, h, sub_self]
-  refine LinearMap.mem_range_of_algebraMap_comp_mem_span S F ?_
   set f := algebraMap R S
+  -- Compare vectors in `S ⊗ R^κ = S^κ`.
+  let e := TensorProduct.piScalarRight R S S (ι × ι)
+  have he (s : S) (v : ι × ι → R) : e (s ⊗ₜ v) = s • (f ∘ v) := by
+    ext p
+    simp [e, f, Algebra.smul_def, mul_comm]
   obtain ⟨E, c, h⟩ := hM (C.map f)
   have hP : M.map f + (M.map f)ᵀ = (M + Mᵀ).map f := by
     rw [Matrix.map_add _ (map_add f), transpose_map]
   rw [← formCoeff_eq_zero_iff, map_sub, sub_eq_zero, hP, map_add, map_smul] at h
-  rw [← formCoeff_map, h]
-  refine add_mem ?_ (Submodule.smul_mem _ _ (Submodule.subset_span ⟨(0, 1), ?_⟩))
-  · rw [matrix_eq_sum_single E, Matrix.mul_sum, map_sum]
-    refine sum_mem fun i _ ↦ ?_
-    rw [Matrix.mul_sum, map_sum]
-    refine sum_mem fun j _ ↦ ?_
-    have hE : (M + Mᵀ).map f * single i j (E i j) =
-        E i j • ((M + Mᵀ) * single i j 1).map f := by
-      rw [Matrix.map_mul, map_single, map_one, ← Matrix.mul_smul, smul_single, smul_eq_mul, mul_one]
-    rw [hE, map_smul]
-    refine Submodule.smul_mem _ _ (Submodule.subset_span ⟨(single i j 1, 0), ?_⟩)
-    simp only [hF, zero_smul, add_zero, formCoeff_map, f]
-  · simp only [hF, Matrix.mul_zero, zero_add, one_smul, formCoeff_map, f]
+  have hE (i j : ι) : (M + Mᵀ).map f * single i j (E i j) =
+      E i j • ((M + Mᵀ) * single i j 1).map f := by
+    rw [Matrix.map_mul, map_single, map_one, ← Matrix.mul_smul, smul_single, smul_eq_mul, mul_one]
+  rw [← LinearMap.one_tmul_mem_range_baseChange_iff (A := S)]
+  refine ⟨∑ i, ∑ j, E i j ⊗ₜ (single i j 1, 0) + c ⊗ₜ (0, 1), e.injective ?_⟩
+  simp only [map_add, map_sum, LinearMap.baseChange_tmul, he, hF, one_smul, zero_smul, add_zero,
+    Matrix.mul_zero, zero_add, ← formCoeff_map]
+  rw [h]
+  conv_rhs => rw [matrix_eq_sum_single E]
+  simp only [Matrix.mul_sum, map_sum, hE, map_smul]
 
 end Descent
 
-/-- A nondegenerate form of odd rank represents all forms. -/
-private theorem IsDiscrNondegenerate.isRepresenting {A : Type u} [CommRing A] {l : ℕ} (hl : Odd l)
+/-- A nondegenerate form represents all forms. -/
+private theorem IsDiscrNondegenerate.isRepresenting {A : Type u} [CommRing A] {l : ℕ}
     {q : QuadraticForm A (Fin l → A)} (hq : q.IsDiscrNondegenerate) :
     IsRepresenting (coefficientMatrix q (Pi.basisFun A _)) := by
-  obtain ⟨n, rfl⟩ := hl
+  obtain hl | ⟨n, rfl⟩ := Nat.even_or_odd l
+  · -- In even rank the polar form is perfect.
+    have h := (isDiscrNondegenerate_iff_of_even (Pi.basisFun A (Fin l)) (by simpa using hl)).mp hq
+    rw [polarDiscr_def, toMatrix_polarBilin_eq_coefficientMatrix_add_transpose] at h
+    set M := coefficientMatrix q (Pi.basisFun A (Fin l))
+    refine fun C ↦ ⟨(M + Mᵀ)⁻¹ * C, 0, ?_⟩
+    rw [zero_smul, add_zero, mul_nonsing_inv_cancel_left _ _ h, sub_self]
+    exact .zero
   obtain ⟨S, _, _, P, _, hP⟩ := isFlatLocallySplit_iff.mp hq.isFlatLocallySplit
   refine .of_map S ((isRepresenting_splitForm S n).of_congr P ?_)
   rw [isAltMod_bot_iff]
@@ -227,19 +237,19 @@ private theorem IsDiscrNondegenerate.isRepresenting {A : Type u} [CommRing A] {l
     Algebra.algebraMap_self, RingHom.coe_id, Matrix.map_id] at h
   rw [sub_mulVec, dotProduct_sub, Matrix.dotProduct_transpose_mul_mul_mulVec, h, sub_self]
 
-/-- **Every quadratic form is `x ↦ b_q(x, E x) + c q(x)`**, for `q` nondegenerate of odd rank over
-any commutative ring, with coefficient matrix `M`: for every matrix `C` with entries in an ideal `I`
+/-- **Every quadratic form is `x ↦ b_q(x, E x) + c q(x)`**, for `q` nondegenerate over any
+commutative ring, with coefficient matrix `M`: for every matrix `C` with entries in an ideal `I`
 there are a matrix `E` with entries in `I` and a scalar `c ∈ I` such that `C` and
 `(M + Mᵀ) E + c M` have the same quadratic form. Nothing is assumed of `2`. -/
 theorem IsDiscrNondegenerate.exists_isAltMod_sub_mul_add_smul {A : Type u} [CommRing A] {l : ℕ}
-    (hl : Odd l) {q : QuadraticForm A (Fin l → A)} (hq : q.IsDiscrNondegenerate) {I : Ideal A}
+    {q : QuadraticForm A (Fin l → A)} (hq : q.IsDiscrNondegenerate) {I : Ideal A}
     {C : Matrix (Fin l) (Fin l) A} (hC : ∀ i j, C i j ∈ I) :
     letI M := coefficientMatrix q (Pi.basisFun A (Fin l))
     ∃ (E : Matrix (Fin l) (Fin l) A) (c : A), (∀ i j, E i j ∈ I) ∧ c ∈ I ∧
       IsAltMod ⊥ (C - ((M + Mᵀ) * E + c • M)) := by
   set M := coefficientMatrix q (Pi.basisFun A (Fin l))
   -- Solve the equation for the matrix units, and combine the solutions linearly.
-  choose E c h using fun p : Fin l × Fin l ↦ hq.isRepresenting hl (single p.1 p.2 1)
+  choose E c h using fun p : Fin l × Fin l ↦ hq.isRepresenting (single p.1 p.2 1)
   refine ⟨∑ p, C p.1 p.2 • E p, ∑ p, C p.1 p.2 * c p,
     fun i j ↦ ?_, sum_mem fun p _ ↦ I.mul_mem_right _ (hC _ _), ?_⟩
   · rw [Matrix.sum_apply]

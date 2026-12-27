@@ -38,6 +38,8 @@ although it is not smooth in general.
   of `SO(q)` is smooth, for `q` nondegenerate of odd rank.
 * `TauCeti.QuadraticOrthogonal.smooth_detKernelGroupScheme`: the structure morphism of `SO(q)` is
   smooth.
+* `TauCeti.QuadraticOrthogonal.faithfullyFlat_detKernelCoordinateHopfAlgebra`: `SO(q)` is
+  faithfully flat over `R`, for `q` nondegenerate of odd rank.
 * `TauCeti.QuadraticOrthogonal.faithfullyFlat_coordinateHopfAlgebra`: `O(q)` is faithfully flat over
   `R`, for `q` nondegenerate of any rank.
 
@@ -64,7 +66,10 @@ instance finitePresentation_detKernelCoordinateHopfAlgebra :
     Algebra.FinitePresentation R (detKernelCoordinateHopfAlgebra R n q) := by
   refine Algebra.FinitePresentation.quotient ?_
   rw [detKernelHopfIdeal_def, HopfIdeal.sup_toIdeal, SpecialLinear.definingHopfIdeal_toIdeal]
-  exact Submodule.FG.sup (definingHopfIdeal_toIdeal_fg R n q) (Submodule.fg_span_singleton _)
+  have h := Algebra.FinitePresentation.ker_fG_of_surjective
+    (Ideal.Quotient.mkₐ R (definingHopfIdeal R n q).toIdeal) (Ideal.Quotient.mkₐ_surjective _ _)
+  rw [AlgHom.toRingHom_eq_coe, Ideal.Quotient.mkₐ_ker] at h
+  exact Submodule.FG.sup h (Submodule.fg_span_singleton _)
 
 variable {R n q}
 
@@ -88,8 +93,8 @@ private theorem formallySmooth_detKernelCoordinateHopfAlgebra (hn : Odd n)
       ← IsScalarTower.algebraMap_eq]
   let g := detKernelPointsMulEquiv R n q (B ⧸ I) (toConv f)
   obtain ⟨hg, hg1⟩ := (mem_detKernelPointsSubgroup_iff _).mp g.property
-  obtain ⟨G, hG, h, h1⟩ := Matrix.GeneralLinearGroup.exists_map_eq_and_det_eq_one hcard hI hd
-    (fun C hC ↦ hMB ▸ hqB.exists_isAltMod_sub_mul_add_smul hn hC)
+  obtain ⟨G, hG, h, h1⟩ := Matrix.GeneralLinearGroup.exists_map_eq_and_det_eq_one hI hd
+    (fun C hC ↦ hMB ▸ hqB.exists_isAltMod_sub_mul_add_smul hC)
     (g : GL (Fin n) (B ⧸ I)) (hMI ▸ (mem_pointsSubgroup_iff_isAltMod _).mp hg) hg1
   refine ⟨((detKernelPointsMulEquiv R n q B).symm ⟨G, (mem_detKernelPointsSubgroup_iff G).mpr
     ⟨(mem_pointsSubgroup_iff_isAltMod G).mpr h, h1⟩⟩).ofConv, toConv_injective ?_⟩
@@ -117,6 +122,12 @@ theorem smooth_detKernelGroupScheme (hn : Odd n) (hq : IsDiscrNondegenerate q) :
   (smoothAffineGroupSchemeProperty_iff _ _).mp <|
     (algebraSmooth_iff_smooth_hopfSpec R (detKernelCoordinateHopfAlgebra R n q)).mp
       (smoothCommHopfAlgProperty_detKernelCoordinateHopfAlgebra hn hq)
+
+/-- **`SO(q)` is faithfully flat over `R`**, for `q` nondegenerate of odd rank. -/
+theorem faithfullyFlat_detKernelCoordinateHopfAlgebra (hn : Odd n) (hq : IsDiscrNondegenerate q) :
+    Module.FaithfullyFlat R (detKernelCoordinateHopfAlgebra R n q) :=
+  have := algebraSmooth_detKernelCoordinateHopfAlgebra hn hq
+  Bialgebra.faithfullyFlat_of_flat
 
 /-- **`O(q)` is faithfully flat over `R`** for a nondegenerate form `q` of any rank. In even rank it
 is smooth, and in odd rank it is the product of `μ₂`, whose coordinate algebra is free, and the

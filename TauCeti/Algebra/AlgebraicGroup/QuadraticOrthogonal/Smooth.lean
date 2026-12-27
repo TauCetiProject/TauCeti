@@ -66,8 +66,11 @@ variable (R : Type u) [CommRing R] (n : ℕ) (q : QuadraticForm R (Fin n → R))
 
 /-- **`O(q)` is of finite presentation over `R`**, for every quadratic form `q`. -/
 instance finitePresentation_coordinateHopfAlgebra :
-    Algebra.FinitePresentation R (coordinateHopfAlgebra R n q) :=
-  Algebra.FinitePresentation.quotient (definingHopfIdeal_toIdeal_fg R n q)
+    Algebra.FinitePresentation R (coordinateHopfAlgebra R n q) := by
+  -- The defining ideal is spanned by the finitely many alternating relations.
+  refine Algebra.FinitePresentation.quotient ?_
+  rw [definingHopfIdeal_toIdeal, relationSet_def, Matrix.altRelationSet_def]
+  exact Submodule.fg_span ((Set.finite_range _).union (Set.finite_range _))
 
 variable {R n q}
 

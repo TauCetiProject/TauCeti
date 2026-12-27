@@ -6,8 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.Matrix.IdealEntries
-import Mathlib.Data.Fintype.EquivFin
 import Mathlib.Tactic.LinearCombination
+import TauCeti.LinearAlgebra.Matrix.BilinearForm
 
 /-!
 # Matrices alternating modulo an ideal
@@ -35,8 +35,8 @@ every characteristic: `g` preserves the form with coefficient matrix `M` exactly
 * `Matrix.IsAltMod.map`: stability under a ring morphism carrying the ideal into another.
 * `Matrix.altRelationSet`: the diagonal entries and symmetric sums, which generate the smallest
   ideal modulo which the matrix is alternating (`Matrix.span_altRelationSet_le_iff`), with
-  `Matrix.mem_altRelationSet_iff`, `Matrix.finite_altRelationSet`, `Matrix.image_altRelationSet`
-  and `Matrix.IsAltMod.apply_mem_of_map`.
+  `Matrix.mem_altRelationSet_iff`, `Matrix.image_altRelationSet` and
+  `Matrix.IsAltMod.apply_mem_of_map`.
 * `Matrix.isAltMod_bot_iff`: alternating modulo `⊥` means the quadratic form vanishes.
 * `Matrix.isAltMod_bot_map_mk_iff`: alternating modulo `I` means alternating over the quotient ring.
 * `Matrix.IsAltMod.exists_eq_add_sub_transpose`: a matrix alternating modulo `I` is the sum of a
@@ -188,11 +188,6 @@ theorem mem_altRelationSet_iff {N : Matrix ι ι S} {x : S} :
     x ∈ N.altRelationSet ↔ (∃ i, N i i = x) ∨ ∃ i j, N i j + N j i = x := by
   rw [altRelationSet_def, Set.mem_union, Set.mem_range, Set.mem_range, Prod.exists]
 
-/-- The set of alternating relations of a matrix with finitely many entries is finite. -/
-theorem finite_altRelationSet [Finite ι] (N : Matrix ι ι S) : N.altRelationSet.Finite := by
-  rw [altRelationSet_def]
-  exact (Set.finite_range _).union (Set.finite_range _)
-
 /-- The image of the alternating relations of `N` under a ring morphism `f` is the set of
 alternating relations of `N.map f`. -/
 theorem image_altRelationSet {T F : Type*} [CommSemiring T] [FunLike F S T]
@@ -286,17 +281,20 @@ theorem isAltMod_bot_map_mk_iff {I : Ideal S} {N : Matrix ι ι S} :
 theorem IsAltMod.exists_eq_add_sub_transpose [Finite ι] {I : Ideal S} {N : Matrix ι ι S}
     (hN : IsAltMod I N) :
     ∃ C Z : Matrix ι ι S, (∀ i j, C i j ∈ I) ∧ N = C + (Z - Zᵀ) := by
+  classical
   have := Fintype.ofFinite ι
-  let _ : LinearOrder ι := LinearOrder.lift' _ (Fintype.equivFin ι).injective
-  -- `Z` is the part of `N` below the diagonal.
-  let Z : Matrix ι ι S := of fun i j ↦ if j < i then N i j else 0
-  have hZ (i j : ι) : Z i j = if j < i then N i j else 0 := rfl
-  refine ⟨N - (Z - Zᵀ), Z, fun i j ↦ ?_, (sub_add_cancel _ _).symm⟩
-  rw [Matrix.sub_apply, Matrix.sub_apply, transpose_apply, hZ, hZ]
-  rcases lt_trichotomy i j with h | rfl | h
-  · simpa [h, h.not_gt] using hN.add_transpose_mem i j
-  · simpa using hN.diag_mem i
-  · simp [h, h.not_gt]
+  -- Over `S ⧸ I` the matrix is the Gram matrix of an alternating form, so it is `Y - Yᵀ`; lift `Y`.
+  have halt : (N.map (Ideal.Quotient.mk I)).toBilin'.IsAlt := fun x ↦ by
+    rw [toBilin'_apply']
+    exact (isAltMod_bot_iff _).mp (isAltMod_bot_map_mk_iff.mpr hN) x
+  obtain ⟨Y, hY⟩ :=
+    LinearMap.BilinForm.exists_toMatrix_eq_sub_transpose_of_isAlt (Pi.basisFun (S ⧸ I) ι) halt
+  rw [LinearMap.BilinForm.toMatrix_basisFun, LinearMap.BilinForm.toMatrix'_toBilin'] at hY
+  choose Z hZ using fun i j ↦ Ideal.Quotient.mk_surjective (Y i j)
+  refine ⟨N - (of Z - (of Z)ᵀ), of Z, fun i j ↦ ?_, (sub_add_cancel _ _).symm⟩
+  have h := congrFun₂ hY i j
+  rw [← Ideal.Quotient.eq_zero_iff_mem]
+  simpa [hZ, sub_eq_zero] using h
 
 /-- If `W` carries the quadratic form of `M'` to that of `M`, it carries the polar Gram matrix
 `M' + M'ᵀ` to `M + Mᵀ`. -/
