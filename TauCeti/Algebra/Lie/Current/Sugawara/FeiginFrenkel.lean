@@ -10,6 +10,7 @@ public import TauCeti.Algebra.Lie.Killing.SymmetricAlgebra
 public import TauCeti.Algebra.Lie.Sl2.Killing
 public import TauCeti.RingTheory.JetAlgebra.Derivation
 import TauCeti.Algebra.Lie.Current.Sugawara.Symbol
+import TauCeti.Algebra.Lie.Killing.ArcCasimir
 import TauCeti.Algebra.Lie.SpecialLinear.ArcInvariants
 import TauCeti.Algebra.Lie.UniversalEnveloping.Induced.Symbol
 
@@ -57,6 +58,8 @@ hypothesis on invariants is `TauCeti.currentInvariants_sl_two_eq_adjoin`.
 
 ## Main definitions
 
+* `TauCeti.CurrentAlgebra.sugawaraCenterEquiv`: the isomorphism of topological algebras
+  `q_j ↦ S_{-j-2}`, if the modes topologically generate the critical center.
 * `TauCeti.CurrentAlgebra.slTwoSugawaraMode`: the modes `Sₙ` in the standard basis of `sl₂`.
 * `TauCeti.CurrentAlgebra.slTwoFeiginFrenkelEquiv`: the Feigin--Frenkel isomorphism for `sl₂`,
   an isomorphism of topological algebras.
@@ -68,6 +71,8 @@ hypothesis on invariants is `TauCeti.currentInvariants_sl_two_eq_adjoin`.
 * `TauCeti.CurrentAlgebra.sugawaraCenterHom_surjective_of_currentInvariants_le`: the modes generate
   the critical center if the jet coordinates of the Casimir element generate the invariants on
   arcs.
+* `TauCeti.CurrentAlgebra.sugawaraCenterHom_surjective_of_lieEquiv_slTwo`: the modes generate the
+  critical center of every Lie algebra isomorphic to `sl₂`.
 * `TauCeti.CurrentAlgebra.slTwoFeiginFrenkelEquiv_slTwoSugawaraMode`: the generator law.
 * `TauCeti.CurrentAlgebra.eq_slTwoFeiginFrenkelEquiv`: uniqueness.
 * `TauCeti.CurrentAlgebra.proj_slTwoFeiginFrenkelEquiv_eq_zero_iff`: the stages of the center.
@@ -175,6 +180,39 @@ theorem sugawaraCenterHom_surjective_of_currentInvariants_le
   obtain ⟨x, hx⟩ := exists_sub_sugawaraCenterHom_mem h hL z N
   exact ⟨_, ⟨x, rfl⟩, by simpa using neg_mem hx⟩
 
+/-- The Segal--Sugawara modes topologically generate the critical center of every Lie algebra
+isomorphic to `sl₂`, in characteristic zero. -/
+theorem sugawaraCenterHom_surjective_of_lieEquiv_slTwo [CharZero K]
+    (e : L ≃ₗ⁅K⁆ LieAlgebra.SpecialLinear.sl (Fin 2) K) (h : (2 * a) • Φ = killingForm K L) :
+    Function.Surjective (sugawaraCenterHom (hΦ := hΦ) (hΦs := hΦs) h) :=
+  sugawaraCenterHom_surjective_of_currentInvariants_le h <|
+    currentInvariants_le_adjoin_jetCoord_symmetricCasimir_of_lieEquiv e
+      (currentInvariants_sl_two_eq_adjoin K).le
+
+section Equiv
+
+variable [Nontrivial L] (h : (2 * a) • Φ = killingForm K L)
+  (hs : Function.Surjective (sugawaraCenterHom (hΦ := hΦ) (hΦs := hΦs) h))
+
+/-- If the Segal--Sugawara modes topologically generate the critical center, then the homomorphism
+`TauCeti.CurrentAlgebra.sugawaraCenterHom`, `q_j ↦ S_{-j-2}`, is an isomorphism of topological
+algebras from the coordinate algebra of Laurent series onto the center. -/
+def sugawaraCenterEquiv : LaurentCoordinateAlgebra Unit K ≃A[K] Z where
+  toAlgEquiv := AlgEquiv.ofBijective _ ⟨sugawaraCenterHom_injective h, hs⟩
+  -- the underlying function of `AlgEquiv.ofBijective f _` is `f` (`AlgEquiv.coe_ofBijective`)
+  continuous_toFun := continuous_sugawaraCenterHom h
+  continuous_invFun := (isClosedEmbedding_sugawaraCenterHom h).isInducing.continuous_iff.2 <|
+    continuous_id.congr fun z ↦ (AlgEquiv.ofBijective_apply_symm_apply _
+      ⟨sugawaraCenterHom_injective h, hs⟩ z).symm
+
+@[simp]
+theorem sugawaraCenterEquiv_apply (x : LaurentCoordinateAlgebra Unit K) :
+    sugawaraCenterEquiv h hs x = sugawaraCenterHom h x :=
+  -- by construction, `AlgEquiv.ofBijective_apply`
+  (rfl)
+
+end Equiv
+
 end Generation
 
 /-! ### The case of `sl₂` -/
@@ -236,26 +274,11 @@ theorem sugawaraCenterHom_slTwo_bijective :
   ⟨sugawaraCenterHom_injective h, sugawaraCenterHom_surjective_of_currentInvariants_le h
     (currentInvariants_sl_two_eq_adjoin K).le⟩
 
-/-- The homomorphism `TauCeti.CurrentAlgebra.sugawaraCenterHom` for `sl₂` as an isomorphism of
-topological algebras. -/
-private def slTwoSugawaraCenterEquiv : LaurentCoordinateAlgebra Unit K ≃A[K] Z where
-  toAlgEquiv := AlgEquiv.ofBijective _ (sugawaraCenterHom_slTwo_bijective h)
-  -- the underlying function of `AlgEquiv.ofBijective f _` is `f` (`AlgEquiv.coe_ofBijective`)
-  continuous_toFun := continuous_sugawaraCenterHom h
-  continuous_invFun := (isClosedEmbedding_sugawaraCenterHom h).isInducing.continuous_iff.2 <|
-    continuous_id.congr fun z ↦ (AlgEquiv.ofBijective_apply_symm_apply _
-      (sugawaraCenterHom_slTwo_bijective h) z).symm
-
-private theorem slTwoSugawaraCenterEquiv_apply (x : LaurentCoordinateAlgebra Unit K) :
-    slTwoSugawaraCenterEquiv (hΦ := hΦ) (hΦs := hΦs) h x = sugawaraCenterHom h x :=
-  -- by construction, `AlgEquiv.ofBijective_apply`
-  rfl
-
 /-- **The Feigin--Frenkel isomorphism for `sl₂`**: the isomorphism of topological algebras from the
 critical center to the coordinate algebra of Laurent series `q = ∑ⱼ q_j tʲ`, normalised by
 `Sₙ ↦ q_{-n-2}` for the modes `TauCeti.CurrentAlgebra.slTwoSugawaraMode`. -/
 def slTwoFeiginFrenkelEquiv : Z ≃A[K] LaurentCoordinateAlgebra Unit K :=
-  (slTwoSugawaraCenterEquiv h).symm.trans
+  (sugawaraCenterEquiv h (sugawaraCenterHom_slTwo_bijective h).2).symm.trans
     (LaurentCoordinateAlgebra.scaleEquiv (Units.mk0 2 two_ne_zero)⁻¹)
 
 /-- **The generator law**: `Sₙ ↦ q_{-n-2}`. -/
@@ -265,9 +288,10 @@ theorem slTwoFeiginFrenkelEquiv_slTwoSugawaraMode (n : ℤ) :
         ⟨slTwoSugawaraMode Φ hΦ hΦs a n, slTwoSugawaraMode_mem_center h n⟩ =
       LaurentCoordinateAlgebra.coord () (-n - 2) := by
   have hS : (⟨slTwoSugawaraMode Φ hΦ hΦs a n, slTwoSugawaraMode_mem_center h n⟩ : Z) =
-      slTwoSugawaraCenterEquiv h ((2 : K) • LaurentCoordinateAlgebra.coord () (-n - 2)) := by
+      sugawaraCenterEquiv h (sugawaraCenterHom_slTwo_bijective h).2
+        ((2 : K) • LaurentCoordinateAlgebra.coord () (-n - 2)) := by
     refine Subtype.ext ((slTwoSugawaraMode_eq_two_smul n).trans ?_)
-    rw [map_smul, slTwoSugawaraCenterEquiv_apply, Subalgebra.coe_smul, coe_sugawaraCenterHom_coord,
+    rw [map_smul, sugawaraCenterEquiv_apply, Subalgebra.coe_smul, coe_sugawaraCenterHom_coord,
       show -(-n - 2) - 2 = n by ring]
   rw [slTwoFeiginFrenkelEquiv, ContinuousAlgEquiv.trans_apply, hS,
     ContinuousAlgEquiv.symm_apply_apply, map_smul, LaurentCoordinateAlgebra.scaleEquiv_coord,
@@ -305,7 +329,8 @@ theorem proj_slTwoFeiginFrenkelEquiv_eq_zero_iff {N : ℕ} {z : Z} :
   obtain ⟨x, rfl⟩ := (sugawaraCenterHom_slTwo_bijective h).2 z
   rw [sugawaraCenterHom_mem_centerOrderIdeal_iff, slTwoFeiginFrenkelEquiv,
     ContinuousAlgEquiv.trans_apply, LaurentCoordinateAlgebra.proj_scaleEquiv_eq_zero_iff,
-    ← slTwoSugawaraCenterEquiv_apply, ContinuousAlgEquiv.symm_apply_apply]
+    ← sugawaraCenterEquiv_apply h (sugawaraCenterHom_slTwo_bijective h).2,
+    ContinuousAlgEquiv.symm_apply_apply]
 
 /-! ### Central characters -/
 

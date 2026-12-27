@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.Tangent.Basic
+import TauCeti.Algebra.Lie.GeneralLinear.Finrank
 
 /-!
 # The cotangent-dual Lie algebra of the special linear group
@@ -17,6 +18,7 @@ both scalar multiplication and the Lie bracket. The equivalence includes `n = 0`
 
 The construction composes `Derivation.cotangentDualLieEquiv` with
 `TauCeti.SpecialLinear.tangentLieEquivSl`; its matrix is the existing tangent matrix.
+In particular this Lie algebra has rank `n ^ 2 - 1`, and is nontrivial for `n ≥ 2`.
 -/
 
 public section
@@ -52,5 +54,24 @@ theorem cotangentDualLieEquivSl_symm_apply (X : LieAlgebra.SpecialLinear.sl (Fin
         (B := R)).symm ((tangentLieEquivSl (R := R) (B := R) n).symm X) := by
   simp only [cotangentDualLieEquivSl, LieEquiv.symm_trans, LieEquiv.trans_apply,
     Derivation.cotangentDualLieEquiv_symm_apply]
+
+section Nontrivial
+
+variable [Nontrivial R]
+
+/-- The Lie algebra of `SLₙ`, in its cotangent-dual model, has rank `n ^ 2 - 1`. For `n = 0` both
+sides are zero. -/
+@[simp]
+theorem finrank_dual_cotangentSpace :
+    Module.finrank R (Module.Dual R (Bialgebra.CotangentSpace R (coordinateHopfAlgebra R n))) =
+      n ^ 2 - 1 := by
+  rw [(cotangentDualLieEquivSl (R := R) n).toLinearEquiv.finrank_eq, finrank_sl, Fintype.card_fin]
+
+/-- The Lie algebra of `SLₙ`, in its cotangent-dual model, is nontrivial for `n ≥ 2`. -/
+instance [Nontrivial (Fin n)] :
+    Nontrivial (Module.Dual R (Bialgebra.CotangentSpace R (coordinateHopfAlgebra R n))) :=
+  (cotangentDualLieEquivSl (R := R) n).toLinearEquiv.toEquiv.nontrivial
+
+end Nontrivial
 
 end TauCeti.SpecialLinear
