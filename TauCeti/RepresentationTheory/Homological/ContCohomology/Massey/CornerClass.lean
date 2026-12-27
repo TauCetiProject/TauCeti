@@ -48,6 +48,8 @@ The quantifier is over lifts: one lift `β` can have `β*u ≠ 0` while another 
   class of the value of `D` is `-β*u` for `β = D.toQuotientLift`.
 * `TauCeti.ContCohomology.masseyContainsZero_iff_exists_pullbackCornerExtensionClass_eq_zero`:
   the Massey product contains zero exactly when some lift `β` has `β*u = 0`.
+* `TauCeti.ContCohomology.exists_lift_of_pullbackCornerExtensionClass_eq_zero`: lifting a
+  continuous homomorphism `β : Γ → U/Z` to `Γ → U` when its corner class `β*u` vanishes.
 
 ## References
 

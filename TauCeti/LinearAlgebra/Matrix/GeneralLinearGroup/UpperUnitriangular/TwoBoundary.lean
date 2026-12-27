@@ -67,6 +67,9 @@ problem for homomorphisms of Galois groups into `Uₙ₊₁(𝔽_p)/Z` studied b
   the two-boundary positions lie in `P_(r,s)`.
 * `TauCeti.UpperUnitriangularGroup.twoBoundarySubgroup_hom_ext`: for `r + s < n`, homomorphisms
   from `P_(r,s)` to a commutative monoid are determined by their values on these transvections.
+* `TauCeti.UpperUnitriangularGroup.twoBoundaryConjHom` and
+  `TauCeti.UpperUnitriangularGroup.twoBoundaryQuotientConjHom`: conjugation actions of
+  `Uₙ₊₁(R)/Z` on `P_(r,s)` and `P_(r,s)/Z`.
 
 ## References
 

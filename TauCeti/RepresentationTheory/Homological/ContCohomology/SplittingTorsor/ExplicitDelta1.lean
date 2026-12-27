@@ -58,6 +58,22 @@ namespace TauCeti.ContCohomology
 
 universe uG uA uB uC uN
 
+/-- For a finitely generated discrete `G`-module `C`, the conjugation action on
+`InternalHom G C A` is continuous (transported through `PointwiseHom.internalHomHomeomorph`). -/
+theorem continuousSMul_internalHom_of_fg
+    {G : Type uG} [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
+    {A : Type uA} [AddCommGroup A] [TopologicalSpace A] [DiscreteTopology A] [DistribMulAction G A]
+    [ContinuousSMul G A]
+    {C : Type uC} [AddCommGroup C] [TopologicalSpace C] [DiscreteTopology C] [DistribMulAction G C]
+    [ContinuousSMul G C] [AddMonoid.FG C] :
+    ContinuousSMul G (InternalHom G C A) := by
+  let e := PointwiseHom.internalHomHomeomorph (G := G) (M := C) (N := A)
+  refine ⟨(e.continuous.comp (continuous_smul.comp (continuous_id.prodMap e.symm.continuous))).congr
+    fun ⟨g, f⟩ ↦ ?_⟩
+  simp only [Function.comp_apply, Prod.map_apply, id_eq, e,
+    PointwiseHom.internalHomHomeomorph_apply, PointwiseHom.internalHomHomeomorph_symm_apply,
+    PointwiseHom.toInternalHom_smul, AddEquiv.apply_symm_apply]
+
 namespace DiscreteShortExact
 
 section CupFormula
@@ -99,17 +115,6 @@ theorem explicitDelta1_eq_explicitCup11_explicitSplittingClass [Nonempty S.AddSe
       (explicitCup11_mk G (PointwiseHom G C A) C A PointwiseHom.evalPairing
         PointwiseHom.continuous_evalPairing PointwiseHom.evalPairing_equivariant
         ⟨S.splittingCocycle s, S.splittingCocycle_mem_Z1 s⟩ f).symm
-
-/-- For a finitely generated discrete `G`-module `C`, the conjugation action on
-`InternalHom G C A` is continuous (transported through `PointwiseHom.internalHomHomeomorph`). -/
-theorem continuousSMul_internalHom_of_fg [AddMonoid.FG C] :
-    ContinuousSMul G (InternalHom G C A) := by
-  let e := PointwiseHom.internalHomHomeomorph (G := G) (M := C) (N := A)
-  refine ⟨(e.continuous.comp (continuous_smul.comp (continuous_id.prodMap e.symm.continuous))).congr
-    fun ⟨g, f⟩ ↦ ?_⟩
-  simp only [Function.comp_apply, Prod.map_apply, id_eq, e,
-    PointwiseHom.internalHomHomeomorph_apply, PointwiseHom.internalHomHomeomorph_symm_apply,
-    PointwiseHom.toInternalHom_smul, AddEquiv.apply_symm_apply]
 
 /-- **The explicit splitting class in `H¹(G, InternalHom G C A)`**, for finitely generated `C`:
 the image of `TauCeti.ContCohomology.DiscreteShortExact.explicitSplittingClass` under the

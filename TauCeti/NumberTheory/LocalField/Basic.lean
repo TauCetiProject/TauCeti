@@ -61,6 +61,22 @@ theorem isLocalField_iff (K : Type*) [Field K] :
         Nonempty (K ≃+* ℝ) ∨ Nonempty (K ≃+* ℂ) :=
   Iff.rfl
 
+end TauCeti
+
+namespace RingEquiv
+
+/-- Every field isomorphic to `ℝ` is a local field. -/
+theorem isLocalField_of_real {K : Type*} [Field K] (e : K ≃+* ℝ) : TauCeti.IsLocalField K :=
+  (TauCeti.isLocalField_iff K).2 (Or.inr (Or.inl ⟨e⟩))
+
+/-- Every field isomorphic to `ℂ` is a local field. -/
+theorem isLocalField_of_complex {K : Type*} [Field K] (e : K ≃+* ℂ) : TauCeti.IsLocalField K :=
+  (TauCeti.isLocalField_iff K).2 (Or.inr (Or.inr ⟨e⟩))
+
+end RingEquiv
+
+namespace TauCeti
+
 namespace IsLocalField
 
 /-- Every nonarchimedean local field is a local field. -/
@@ -70,11 +86,11 @@ theorem of_isNonarchimedeanLocalField (K : Type*) [Field K] [ValuativeRel K] [To
 
 /-- `ℝ` is a local field. -/
 theorem real : IsLocalField ℝ :=
-  (isLocalField_iff ℝ).2 (Or.inr (Or.inl ⟨RingEquiv.refl ℝ⟩))
+  (RingEquiv.refl ℝ).isLocalField_of_real
 
 /-- `ℂ` is a local field. -/
 theorem complex : IsLocalField ℂ :=
-  (isLocalField_iff ℂ).2 (Or.inr (Or.inr ⟨RingEquiv.refl ℂ⟩))
+  (RingEquiv.refl ℂ).isLocalField_of_complex
 
 /-- **A finite extension of a local field is a local field.** In the nonarchimedean case this is
 `TauCeti.finiteExtension_isNonarchimedeanLocalField`; a finite extension of a field isomorphic to
@@ -105,15 +121,3 @@ theorem finiteExtension {K L : Type*} [Field K] [Field L] [Algebra K L] [FiniteD
 end IsLocalField
 
 end TauCeti
-
-namespace RingEquiv
-
-/-- Every field isomorphic to `ℝ` is a local field. -/
-theorem isLocalField_of_real {K : Type*} [Field K] (e : K ≃+* ℝ) : TauCeti.IsLocalField K :=
-  (TauCeti.isLocalField_iff K).2 (Or.inr (Or.inl ⟨e⟩))
-
-/-- Every field isomorphic to `ℂ` is a local field. -/
-theorem isLocalField_of_complex {K : Type*} [Field K] (e : K ≃+* ℂ) : TauCeti.IsLocalField K :=
-  (TauCeti.isLocalField_iff K).2 (Or.inr (Or.inr ⟨e⟩))
-
-end RingEquiv

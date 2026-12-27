@@ -77,33 +77,6 @@ private theorem subsingleton_H2_of_subsingleton_cohomFp {K : Type} [Field K] {p 
     (cohomFpLinearEquiv p (absoluteGaloisGroupRestrictEquiv K) 2).symm.toEquiv.subsingleton
   exact (cohomFpAddEquivH2 p (AbsoluteGaloisGroup K) fun _ _ ↦ rfl).symm.toEquiv.subsingleton
 
-private theorem surjective_dualityMap1_zmod_of_addEquiv {G : Type*} [Group G]
-    [TopologicalSpace G] [IsTopologicalGroup G] {p : ℕ}
-    {C : Type*} [AddCommGroup C] [TopologicalSpace C] [DiscreteTopology C]
-    [DistribMulAction G C] [ContinuousSMul G C] [Finite C]
-    [DistribMulAction G (ZMod p)] [ContinuousSMul G (ZMod p)]
-    {N : Type*} [AddCommGroup N] [TopologicalSpace N] [DiscreteTopology N]
-    [DistribMulAction G N] [ContinuousSMul G N]
-    (e : ZMod p ≃+ N) (he : ∀ (g : G) (a : ZMod p), e (g • a) = g • e a)
-    (hsurj : Function.Surjective (dualityMap1 G C N)) :
-    Function.Surjective (dualityMap1 G C (ZMod p)) := by
-  let f : ZMod p →+[G] N :=
-    { toFun := e, map_zero' := e.map_zero, map_add' := e.map_add, map_smul' := he }
-  let f1 := AddEquiv.ofBijective
-    (explicitCoeff1 G (InternalHom G C (ZMod p)) (InternalHom.postcomp G f)
-      continuous_of_discreteTopology)
-    (explicitCoeff1_bijective G (InternalHom G C (ZMod p))
-      (InternalHom.postcomp_bijective e.bijective))
-  let f2 := AddEquiv.ofBijective
-    (explicitCoeff2 G (ZMod p) f continuous_of_discreteTopology)
-    (explicitCoeff2_bijective G (ZMod p) e.bijective)
-  intro φ
-  obtain ⟨x, hx⟩ := hsurj ((f2.toAddMonoidHom.comp φ).comp f1.symm.toAddMonoidHom)
-  refine ⟨x, AddMonoidHom.ext fun z ↦ f2.injective ?_⟩
-  have h := DFunLike.congr_fun hx (f1 z)
-  simp only [AddMonoidHom.comp_apply, AddEquiv.coe_toAddMonoidHom, AddEquiv.symm_apply_apply] at h
-  exact (explicitCoeff2_dualityMap1 f x z).trans h
-
 private theorem exists_twoBoundary_lift_of_kummer_duality {K : Type} [Field K] {p n r s : ℕ}
     [Fact p.Prime] (hrs : r + s + 1 = n) (hpU : IsUnit (p : K))
     {ζ : K} (hζ : IsPrimitiveRoot ζ p)
@@ -126,10 +99,30 @@ private theorem exists_twoBoundary_lift_of_kummer_duality {K : Type} [Field K] {
   let _ : ContinuousSMul (AbsoluteGaloisGroup K) (ZMod p) := ⟨continuous_snd⟩
   let _ := continuousSMul_twoBoundaryQuotientModule (by omega : r + s < n) ρ hρ
   let e : ZMod p ≃+ KummerCoeff K p := (kummerCoeffAddEquivZMod hpU).symm
-  have he (g : AbsoluteGaloisGroup K) (t : ZMod p) : e (g • t) = g • e t :=
-    (smul_kummerCoeff_eq_self hζ g (e t)).symm
+  let f : ZMod p →+[AbsoluteGaloisGroup K] KummerCoeff K p :=
+    { toFun := e
+      map_zero' := e.map_zero
+      map_add' := e.map_add
+      map_smul' := fun g t ↦ (smul_kummerCoeff_eq_self hζ g (e t)).symm }
   exact exists_twoBoundary_lift_of_surjective_dualityMap1 hrs (fun _ _ ↦ rfl) ρ hρ
-    (surjective_dualityMap1_zmod_of_addEquiv e he hdual)
+    ((dualityMap1_surjective_iff_of_bijective (f := f) e.bijective).2 hdual)
+
+private theorem exists_twoBoundary_lift_of_lift
+    {Γ : Type*} [Group Γ] [TopologicalSpace Γ] {p n r s : ℕ}
+    {ρ : Γ →* upperUnitriangularGroup (Fin (n + 1)) (ZMod p) ⧸
+      Subgroup.center (upperUnitriangularGroup (Fin (n + 1)) (ZMod p))}
+    {ρ' : Γ →* upperUnitriangularGroup (Fin (n + 1)) (ZMod p)}
+    (hρ' : IsOpen (ρ'.ker : Set Γ))
+    (hcomp : (QuotientGroup.mk' _).comp ρ' = ρ) :
+    ∃ ρ'' : Γ →* upperUnitriangularGroup (Fin (n + 1)) (ZMod p),
+      IsOpen (ρ''.ker : Set Γ) ∧
+        ∀ g : Γ, ∃ x : upperUnitriangularGroup (Fin (n + 1)) (ZMod p),
+          IsTwoBoundary n r s
+              ((x : GL (Fin (n + 1)) (ZMod p)) : Matrix (Fin (n + 1)) (Fin (n + 1)) (ZMod p)) ∧
+            (QuotientGroup.mk (ρ'' g * x) : upperUnitriangularGroup (Fin (n + 1)) (ZMod p) ⧸
+              Subgroup.center (upperUnitriangularGroup (Fin (n + 1)) (ZMod p))) = ρ g :=
+  ⟨ρ', hρ', fun g ↦ ⟨1, mem_twoBoundarySubgroup_iff.1 (one_mem _),
+    by simpa using congrFun (congrArg DFunLike.coe hcomp) g⟩⟩
 
 private theorem exists_twoBoundary_lift_of_trivial_hom
     {Γ : Type*} [Group Γ] [TopologicalSpace Γ] {p n r s : ℕ}
@@ -143,8 +136,7 @@ private theorem exists_twoBoundary_lift_of_trivial_hom
               ((x : GL (Fin (n + 1)) (ZMod p)) : Matrix (Fin (n + 1)) (Fin (n + 1)) (ZMod p)) ∧
             (QuotientGroup.mk (ρ' g * x) : upperUnitriangularGroup (Fin (n + 1)) (ZMod p) ⧸
               Subgroup.center (upperUnitriangularGroup (Fin (n + 1)) (ZMod p))) = ρ g :=
-  ⟨1, by simp, fun g ↦
-    ⟨1, mem_twoBoundarySubgroup_iff.1 (one_mem _), by simp [h1 g]⟩⟩
+  exists_twoBoundary_lift_of_lift (ρ' := 1) (by simp) (MonoidHom.ext fun g ↦ by simp [h1 g])
 
 /-- **Direct local lifting in characteristic `p` or without primitive `p`th roots of unity.**
 For a nonarchimedean local field `K`, if `p = 0` in `K` or `K` contains no primitive `p`th root of
@@ -161,17 +153,14 @@ theorem exists_lift_nonarchimedean_of_charP_or_not_mu (K : Type) [Field K] [Valu
       IsOpen (ρ'.ker : Set (AbsoluteGaloisGroup K)) ∧ (QuotientGroup.mk' _).comp ρ' = ρ := by
   let _ : ContinuousSMul (AbsoluteGaloisGroup K) (ZMod p) := ⟨continuous_snd⟩
   have hsub2 : Subsingleton (H2 (AbsoluteGaloisGroup K) (ZMod p)) := by
-    rcases h with hp0 | hmu
+    by_cases hp0 : (p : K) = 0
     · have : CharP K p := (CharP.charP_iff_prime_eq_zero Fact.out).2 hp0
       exact subsingleton_H2_of_subsingleton_cohomFp
         (subsingleton_cohomFp_two_absoluteGaloisGroup_of_charP p K)
-    · by_cases hp0 : (p : K) = 0
-      · have : CharP K p := (CharP.charP_iff_prime_eq_zero Fact.out).2 hp0
-        exact subsingleton_H2_of_subsingleton_cohomFp
-          (subsingleton_cohomFp_two_absoluteGaloisGroup_of_charP p K)
-      · have : NeZero (p : K) := ⟨hp0⟩
-        exact subsingleton_H2_of_subsingleton_cohomFp
-          (subsingleton_cohomFp_two_absoluteGaloisGroup_of_not_mu p K hmu)
+    · have hmu : ¬ ∃ ζ : K, IsPrimitiveRoot ζ p := h.resolve_left hp0
+      have : NeZero (p : K) := ⟨hp0⟩
+      exact subsingleton_H2_of_subsingleton_cohomFp
+        (subsingleton_cohomFp_two_absoluteGaloisGroup_of_not_mu p K hmu)
   exact exists_lift_of_pullbackCornerExtensionClass_eq_zero (fun _ _ ↦ rfl) ρ hρ (hsub2.elim _ 0)
 
 /-- **Refined local lifting for nonarchimedean local fields.** Every continuous homomorphism
@@ -194,8 +183,7 @@ theorem refinedLocalLifting_nonarchimedean (K : Type) [Field K] [ValuativeRel K]
   by_cases hp0 : (p : K) = 0
   · obtain ⟨ρ', hρ', hcomp⟩ :=
       exists_lift_nonarchimedean_of_charP_or_not_mu K p (Or.inl hp0) ρ hρ
-    exact ⟨ρ', hρ', fun g ↦ ⟨1, mem_twoBoundarySubgroup_iff.1 (one_mem _),
-      by simpa using congrFun (congrArg DFunLike.coe hcomp) g⟩⟩
+    exact exists_twoBoundary_lift_of_lift hρ' hcomp
   · by_cases hmu : ∃ ζ : K, IsPrimitiveRoot ζ p
     · obtain ⟨ζ, hζ⟩ := hmu
       have hpU : IsUnit (p : K) := isUnit_iff_ne_zero.2 hp0
@@ -210,8 +198,7 @@ theorem refinedLocalLifting_nonarchimedean (K : Type) [Field K] [ValuativeRel K]
             fun a ↦ by simp [nsmul_eq_mul])).2
     · obtain ⟨ρ', hρ', hcomp⟩ :=
         exists_lift_nonarchimedean_of_charP_or_not_mu K p (Or.inr hmu) ρ hρ
-      exact ⟨ρ', hρ', fun g ↦ ⟨1, mem_twoBoundarySubgroup_iff.1 (one_mem _),
-        by simpa using congrFun (congrArg DFunLike.coe hcomp) g⟩⟩
+      exact exists_twoBoundary_lift_of_lift hρ' hcomp
 
 /-- **Refined local lifting over `ℝ`.** Every homomorphism `ρ : G_ℝ → Uₙ₊₁(𝔽_p)/Z` agrees modulo
 `P_(r,s)` with a continuous homomorphism `ρ' : G_ℝ → Uₙ₊₁(𝔽_p)` whenever `r + s + 1 = n`. -/

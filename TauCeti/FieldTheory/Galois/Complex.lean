@@ -22,7 +22,10 @@ conjugation is a nontrivial automorphism (`conjAe_ne_one`). The quadratic-extens
 makes the Galois structure of `ℂ/ℝ` available to that API.
 
 Since `ℂ` is an algebraic closure of `ℝ` of degree `2`, `AbsoluteGaloisGroup ℝ` is finite of
-order `2` (`natCard_absoluteGaloisGroup_real`, `finite_absoluteGaloisGroup_real`).
+order `2` (`natCard_absoluteGaloisGroup_real`, `finite_absoluteGaloisGroup_real`). The same
+holds for fields isomorphic to `ℝ` or `ℂ` via
+`RingEquiv.natCard_absoluteGaloisGroup_of_ringEquiv_real` and
+`RingEquiv.subsingleton_absoluteGaloisGroup_of_ringEquiv_complex`.
 -/
 
 public section
