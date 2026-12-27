@@ -8,7 +8,6 @@ module
 public import TauCeti.Probability.Process.Debut
 public import Mathlib.Data.Set.Card
 import TauCeti.Order.WellFounded.Set
-import TauCeti.Probability.Process.Predictable.Time
 
 /-!
 # Successive debuts and the exhaustion of thin sets
@@ -268,6 +267,37 @@ theorem iUnion_stochGraph_nthDebut_prod
   rw [iUnion_prod']
   exact iUnion_congr fun k ↦ iUnion_stochGraph_nthDebut (hF k)
 
+/-- A countable union of measurable sets, for some σ-algebra on time × sample space, whose sections
+have finitely many points before each of their points is the disjoint union of the graphs of a
+sequence of random times, each of them a successive debut of a set of the same kind. -/
+private theorem exists_seq_iUnion_stochGraph_eq [Countable κ] {m' : MeasurableSpace (ι × Ω)}
+    {p : (Ω → WithTop ι) → Prop}
+    (hp : ∀ G : Set (ι × Ω), MeasurableSet[m'] G →
+      (∀ ω b, (b, ω) ∈ G → ({s | (s, ω) ∈ G} ∩ Iic b).Finite) → ∀ n, p (nthDebut G n))
+    (hF : ∀ k, MeasurableSet[m'] (F k))
+    (hF_fin : ∀ k ω b, (b, ω) ∈ F k → ({s | (s, ω) ∈ F k} ∩ Iic b).Finite) :
+    ∃ T : ℕ → Ω → WithTop ι, (∀ n, p (T n)) ∧ Pairwise (Disjoint on fun n ↦ stochGraph (T n)) ∧
+      ⋃ n, stochGraph (T n) = ⋃ k, F k := by
+  -- Enumerate the family by `ℕ`, then make it disjoint.
+  obtain ⟨G, hG, hG_fin, hGF⟩ : ∃ G : ℕ → Set (ι × Ω), (∀ k, MeasurableSet[m'] (G k)) ∧
+      (∀ k ω b, (b, ω) ∈ G k → ({s | (s, ω) ∈ G k} ∩ Iic b).Finite) ∧ ⋃ k, G k = ⋃ k, F k := by
+    rcases isEmpty_or_nonempty κ with hκ | hκ
+    · exact ⟨fun _ ↦ ∅, fun _ ↦ MeasurableSet.empty, by simp, by simp⟩
+    · obtain ⟨f, hf⟩ := exists_surjective_nat κ
+      exact ⟨fun n ↦ F (f n), fun n ↦ hF _, fun n ↦ hF_fin _, hf.iUnion_comp F⟩
+  have hD_fin (k : ℕ) (ω : Ω) (b : ι) (hb : (b, ω) ∈ disjointed G k) :
+      ({s | (s, ω) ∈ disjointed G k} ∩ Iic b).Finite :=
+    (hG_fin k ω b (disjointed_subset G k hb)).subset
+      (inter_subset_inter_left _ fun _ hs ↦ disjointed_subset G k hs)
+  refine ⟨fun n ↦ nthDebut (disjointed G (Nat.pairEquiv.symm n).1) (Nat.pairEquiv.symm n).2,
+    fun n ↦ hp _ (MeasurableSet.disjointed hG _) (hD_fin _) _,
+    (pairwise_disjoint_stochGraph_nthDebut_prod (disjoint_disjointed G) fun k ω ↦
+      (IsPWO.of_finite_inter_Iic (hD_fin k ω)).isWF).comp_of_injective
+        Nat.pairEquiv.symm.injective, ?_⟩
+  rw [← hGF, ← iUnion_disjointed (f := G), ← iUnion_stochGraph_nthDebut_prod hD_fin]
+  exact Nat.pairEquiv.symm.surjective.iUnion_comp
+    fun q : ℕ × ℕ ↦ stochGraph (nthDebut (disjointed G q.1) q.2)
+
 end Family
 
 end TauCeti
@@ -334,10 +364,8 @@ theorem exists_isStoppingTime_iUnion_stochGraph_eq (P : Measure Ω) [SFinite P]
     (hF : ∀ k, MeasurableSet[ℱ.progressive] (F k))
     (hF_fin : ∀ k ω b, (b, ω) ∈ F k → ({s | (s, ω) ∈ F k} ∩ Iic b).Finite) :
     ∃ T : ℕ → Ω → WithTop ι, (∀ n, IsStoppingTime ℱ (T n)) ∧
-      Pairwise (Disjoint on fun n ↦ stochGraph (T n)) ∧ ⋃ n, stochGraph (T n) = ⋃ k, F k := by
-  rw [← iUnion_stochGraph_nthDebut_prod hF_fin]
-  exact exists_isStoppingTime_pairwise_disjoint_stochGraph fun p : κ × ℕ ↦
-    (hF p.1).isStoppingTime_nthDebut P p.2
+      Pairwise (Disjoint on fun n ↦ stochGraph (T n)) ∧ ⋃ n, stochGraph (T n) = ⋃ k, F k :=
+  exists_seq_iUnion_stochGraph_eq (fun _ hG _ ↦ hG.isStoppingTime_nthDebut P) hF hF_fin
 
 /-- **Exhaustion of a predictable thin set.** A countable union of predictable sets whose
 sections have finitely many points before each of their points is the disjoint union of the graphs
@@ -349,16 +377,12 @@ theorem exists_isStoppingTime_predictable_iUnion_stochGraph_eq (P : Measure Ω) 
     (hF_fin : ∀ k ω b, (b, ω) ∈ F k → ({s | (s, ω) ∈ F k} ∩ Iic b).Finite) :
     ∃ T : ℕ → Ω → WithTop ι,
       (∀ n, IsStoppingTime ℱ (T n) ∧ MeasurableSet[ℱ.predictable] (stochGraph (T n))) ∧
-      Pairwise (Disjoint on fun n ↦ stochGraph (T n)) ∧ ⋃ n, stochGraph (T n) = ⋃ k, F k := by
-  have hT (p : κ × ℕ) : IsPredictableTime ℱ (nthDebut (F p.1) p.2) :=
-    (isPredictableTime_iff_measurableSet_stochGraph
-      ((ℱ.predictable_le_progressive _ (hF p.1)).isStoppingTime_nthDebut P p.2)).2 <|
-      (hF p.1).measurableSet_predictable_stochGraph_nthDebut
-        (fun ω ↦ (IsPWO.of_finite_inter_Iic (hF_fin p.1 ω)).isWF) P p.2
-  obtain ⟨T, hT, hT_disj, hTF⟩ := exists_isPredictableTime_pairwise_disjoint_stochGraph hT
-  exact ⟨T, fun n ↦ ⟨(hT n).isStoppingTime,
-    (isPredictableTime_iff_measurableSet_stochGraph (hT n).isStoppingTime).1 (hT n)⟩, hT_disj,
-    hTF.trans (iUnion_stochGraph_nthDebut_prod hF_fin)⟩
+      Pairwise (Disjoint on fun n ↦ stochGraph (T n)) ∧ ⋃ n, stochGraph (T n) = ⋃ k, F k :=
+  exists_seq_iUnion_stochGraph_eq
+    (p := fun τ ↦ IsStoppingTime ℱ τ ∧ MeasurableSet[ℱ.predictable] (stochGraph τ))
+    (fun _ hG hG_fin n ↦ ⟨(ℱ.predictable_le_progressive _ hG).isStoppingTime_nthDebut P n,
+      hG.measurableSet_predictable_stochGraph_nthDebut
+        (fun ω ↦ (IsPWO.of_finite_inter_Iic (hG_fin ω)).isWF) P n⟩) hF hF_fin
 
 /-- **Thin sets are determined by stopping times.** A countable union of progressive sets whose
 sections have finitely many points before each of their points is evanescent (its projection on the

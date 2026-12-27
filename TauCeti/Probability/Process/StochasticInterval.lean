@@ -10,7 +10,6 @@ public import Mathlib.Probability.Process.Stopping
 public import Mathlib.MeasureTheory.Integral.Lebesgue.Basic
 public import Mathlib.Order.Disjointed
 import TauCeti.Probability.Process.Predictable.Basic
-import TauCeti.Probability.Process.Stopping
 import TauCeti.Topology.Order.WithTop
 
 /-!
@@ -36,12 +35,9 @@ event `A` (equal to `⊤` off `A`) is the part of the graph of `τ` over `A`. In
 of a sequence of random times can be made disjoint, without changing their union, by restricting
 each time to the event that it differs from the previous ones
 (`MeasureTheory.stochGraph_piecewise_top_eq_disjointed`,
-`MeasureTheory.exists_seq_pairwise_disjoint_stochGraph`); these restrictions are again stopping
-times if the times of the sequence are
-(`MeasureTheory.exists_isStoppingTime_pairwise_disjoint_stochGraph`). Two processes agree almost
-surely at `τ`, on the event that `τ` is finite, if and only if the set where they differ meets the
-graph of `τ` in an evanescent set
-(`MeasureTheory.measure_snd_image_stochGraph_inter_ne_eq_zero_iff`).
+`MeasureTheory.exists_seq_pairwise_disjoint_stochGraph`). Two processes agree almost surely at `τ`,
+on the event that `τ` is finite, if and only if the set where they differ meets the graph of `τ` in
+an evanescent set (`MeasureTheory.measure_snd_image_stochGraph_inter_ne_eq_zero_iff`).
 
 For stopping times `σ` and `τ` on a raw filtration, the stochastic intervals `(σ,τ]`
 and `[0,τ]` are predictable. An event known at `σ` can also be imposed on `(σ,τ]`.
@@ -70,12 +66,8 @@ The definitions of the stochastic intervals `MeasureTheory.stochIcc`, `MeasureTh
 `MeasureTheory.stochIoc`, `MeasureTheory.stochIoo` and of the graph `MeasureTheory.stochGraph`
 follow brownian-motion (https://github.com/RemyDegenne/brownian-motion), commit
 `3d15729500be9c7306cd6afa050b24e05d0d98f5`, Apache 2.0: file
-`BrownianMotion/StochasticIntegral/StochasticInterval.lean` by Raphael Coelho. No code of that file
-was copied; the statements and proofs are written from the mathematics.
-
-The replacement of countably many times by times with pairwise disjoint graphs is adapted from the
-same commit, Copyright (c) 2026 Rémy Degenne: file
-`BrownianMotion/GeneralTheory/AccessibleTime.lean` by Rémy Degenne.
+`BrownianMotion/StochasticIntegral/StochasticInterval.lean` by Raphael Coelho. No code was copied;
+the statements and proofs are written from the mathematics.
 -/
 public section
 
@@ -337,18 +329,6 @@ theorem stochIco_inter_stochIco (σ₁ τ₁ σ₂ τ₂ : Ω → WithTop ι) :
   ext p
   simp only [mem_inter_iff, mem_stochIco, Pi.sup_apply, Pi.inf_apply, sup_le_iff, lt_inf_iff]
   tauto
-
-/-- Countably many stopping times can be replaced by a sequence of stopping times with pairwise
-disjoint graphs and the same union of graphs. -/
-theorem exists_isStoppingTime_pairwise_disjoint_stochGraph [TopologicalSpace ι] [OrderTopology ι]
-    [SecondCountableTopology ι] {mΩ : MeasurableSpace Ω} {ℱ : Filtration ι mΩ} {κ : Type*}
-    [Countable κ] {T : κ → Ω → WithTop ι} (hT : ∀ k, IsStoppingTime ℱ (T k)) :
-    ∃ S : ℕ → Ω → WithTop ι, (∀ n, IsStoppingTime ℱ (S n)) ∧
-      Pairwise (Disjoint on fun n ↦ stochGraph (S n)) ∧
-      ⋃ n, stochGraph (S n) = ⋃ k, stochGraph (T k) :=
-  exists_seq_pairwise_disjoint_stochGraph (isStoppingTime_top ℱ)
-    (fun _ hσ n ↦ (hσ n).piecewise_top <|
-      (hσ n).measurableSet_forall_ne (to_countable (Iio n)) fun k _ ↦ hσ k) hT
 
 /-- On a second-countable linear order, one countable set `S` of times writes every open ray
 `]]σ, ∞[[` as the union over `q ∈ S` of the rectangles `(q, ∞) × {σ ≤ q}`. -/

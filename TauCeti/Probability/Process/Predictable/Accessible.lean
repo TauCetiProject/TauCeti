@@ -23,8 +23,10 @@ those, like the jumps of a Poisson process, which do not.
 
 ## Main statements
 
-* `MeasureTheory.IsAccessibleTime.exists_pairwise_disjoint`: the graph of an accessible time is
-  covered by the pairwise disjoint graphs of a sequence of predictable times.
+* `MeasureTheory.exists_isPredictableTime_pairwise_disjoint_stochGraph`: countably many predictable
+  times can be replaced by predictable times with pairwise disjoint graphs and the same union of
+  graphs. In particular the graph of an accessible time is covered by disjoint graphs of predictable
+  times (`MeasureTheory.IsAccessibleTime.exists_pairwise_disjoint`).
 * `MeasureTheory.IsTotallyInaccessibleTime.measure_snd_image_inter_eq_zero`: the graphs of a totally
   inaccessible time and of an accessible time meet in an evanescent set.
 * `MeasureTheory.IsStoppingTime.exists_isAccessibleTime_isTotallyInaccessibleTime`: for an s-finite
@@ -248,6 +250,18 @@ section SecondCountable
 variable [LinearOrder ι] [OrderBot ι] [TopologicalSpace ι] [OrderTopology ι]
   [SecondCountableTopology ι] {𝓕 : Filtration ι m} {τ : Ω → WithTop ι} {P : Measure Ω}
 
+/-- Countably many predictable times can be replaced by a sequence of predictable times with
+pairwise disjoint graphs and the same union of graphs. -/
+theorem exists_isPredictableTime_pairwise_disjoint_stochGraph [Countable κ]
+    {σ : κ → Ω → WithTop ι} (hσ : ∀ k, IsPredictableTime 𝓕 (σ k)) :
+    ∃ ρ : ℕ → Ω → WithTop ι, (∀ n, IsPredictableTime 𝓕 (ρ n)) ∧
+      Pairwise (Disjoint on fun n ↦ stochGraph (ρ n)) ∧
+      ⋃ n, stochGraph (ρ n) = ⋃ k, stochGraph (σ k) := by
+  refine exists_seq_pairwise_disjoint_stochGraph (.top 𝓕) (fun ρ hρ n ↦ ?_) hσ
+  refine (hρ n).piecewise_top ?_
+  simp only [ofPred_forall]
+  exact .iInter fun k ↦ .iInter fun _ ↦ ((hρ k).measurableSet_leftMeasurableSpace_eq (ρ n)).compl
+
 /-- The graph of an accessible time is covered by the pairwise disjoint graphs of a sequence of
 predictable times. -/
 theorem IsAccessibleTime.exists_pairwise_disjoint (hτ : IsAccessibleTime 𝓕 τ) :
@@ -316,7 +330,10 @@ theorem exists_isAccessibleTime_or_isTotallyInaccessibleTime_iUnion_stochGraph_e
           ({ω | ∀ k < n, σ k ω ≠ σ n ω}.piecewise (σ n) fun _ ↦ ⊤) P := by
     have hstop (k) : IsStoppingTime 𝓕 (σ k) :=
       (hσ k).elim IsAccessibleTime.isStoppingTime IsTotallyInaccessibleTime.isStoppingTime
-    have hE := (hstop n).measurableSet_forall_ne (to_countable (Iio n)) fun k _ ↦ hstop k
+    have hE : MeasurableSet[(hstop n).measurableSpace] {ω | ∀ k < n, σ k ω ≠ σ n ω} := by
+      simp only [ofPred_forall, ne_comm (b := σ n _)]
+      exact .iInter fun k ↦ .iInter fun _ ↦
+        ((hstop n).measurableSet_eq_stopping_time (hstop k)).compl
     exact (hσ n).imp (·.piecewise_top hE) (·.piecewise_top hE)
   obtain ⟨S, hS, hS_disj, hSU⟩ := exists_seq_pairwise_disjoint_stochGraph
     (p := fun σ ↦ IsAccessibleTime 𝓕 σ ∨ IsTotallyInaccessibleTime 𝓕 σ P)
