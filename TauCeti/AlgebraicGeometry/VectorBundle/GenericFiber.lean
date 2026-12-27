@@ -71,6 +71,11 @@ def genericFiber :
     FiniteLocallyFreeSheaf X ⥤ (finiteProjectiveModules X.functionField).FullSubcategory :=
   pullback (X.fromSpecStalk (genericPoint X)) ⋙ (finiteProjectiveEquiv X.functionField).inverse
 
+/-- The factorization of the generic fiber through pullback to the generic point. -/
+theorem genericFiber_def :
+    genericFiber X = pullback (X.fromSpecStalk (genericPoint X)) ⋙
+      (finiteProjectiveEquiv X.functionField).inverse := (rfl)
+
 variable {X}
 
 /-- The underlying `k(X)`-module of the generic fiber of `E` is `Γ(Spec k(X), η^* E)`. -/
