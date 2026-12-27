@@ -225,7 +225,7 @@ theorem ConvexAlongGeneralizedGeodesics.generalizedGeodesicallyConvex
     (h : ConvexAlongGeneralizedGeodesics m φ μ) : GeneralizedGeodesicallyConvex m φ μ := by
   rw [generalizedGeodesicallyConvex_def]
   intro ν₀ ν₁ h₀ h₁
-  obtain ⟨γ, hγ⟩ := exists_isGeneralizedGeodesicPlan two_ne_zero
+  obtain ⟨γ, hγ⟩ := exists_isGeneralizedGeodesicPlan 2
     ((μ : ProbabilityMeasure E) : Measure E) ((ν₀ : ProbabilityMeasure E) : Measure E)
     ((ν₁ : ProbabilityMeasure E) : Measure E) ⟨_, isCoupling_prod _ _⟩ ⟨_, isCoupling_prod _ _⟩
   exact ⟨γ, hγ, h h₀ h₁ hγ⟩

@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.ModularForms.QExpansion.Laurent
-public import Mathlib.Geometry.Manifold.MFDeriv.NormedSpace
 import Mathlib.NumberTheory.ModularForms.Petersson
 import TauCeti.Analysis.Complex.Periodic.Basic
 import TauCeti.Analysis.Complex.UpperHalfPlane.Topology

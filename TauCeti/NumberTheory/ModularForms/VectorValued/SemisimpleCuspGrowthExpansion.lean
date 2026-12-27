@@ -318,40 +318,12 @@ theorem eventually_hasSum_component_of_isBigO_exp_strip_component {F : ℍ → V
     ⟨C + 2 * Real.pi * (D.shift j).re / D.width,
       UpperHalfPlane.isBigO_exponentGauge_strip (D.shift j) hgrowth⟩
 
-/-- A proof-specific common lower support witness, also valid for an empty index type. -/
-private def commonLowerBound [Fintype ι] (F : ℍ → V) : ℤ :=
-  -∑ j, |(UpperHalfPlane.laurentQExpansion D.width
-    (UpperHalfPlane.exponentGauge D.width (D.shift j) (D.component F j))).order|
-
-/-- Every coefficient below `commonLowerBound` vanishes. -/
-private theorem coeff_eq_zero_of_lt_commonLowerBound [Fintype ι] (F : ℍ → V) (j : ι) {n : ℤ}
-    (hn : n < D.commonLowerBound F) : D.coeff F j n = 0 := by
-  apply HahnSeries.coeff_eq_zero_of_lt_order
-  apply lt_of_lt_of_le hn
-  simp only [commonLowerBound]
-  have hj : |(UpperHalfPlane.laurentQExpansion D.width
-      (UpperHalfPlane.exponentGauge D.width (D.shift j) (D.component F j))).order| ≤
-      ∑ k, |(UpperHalfPlane.laurentQExpansion D.width
-        (UpperHalfPlane.exponentGauge D.width (D.shift k) (D.component F k))).order| :=
-    Finset.single_le_sum (fun k _ ↦ abs_nonneg
-      (UpperHalfPlane.laurentQExpansion D.width
-        (UpperHalfPlane.exponentGauge D.width (D.shift k) (D.component F k))).order)
-      (Finset.mem_univ j)
-  calc
-    -∑ k, |(UpperHalfPlane.laurentQExpansion D.width
-        (UpperHalfPlane.exponentGauge D.width (D.shift k) (D.component F k))).order| ≤
-        -|(UpperHalfPlane.laurentQExpansion D.width
-          (UpperHalfPlane.exponentGauge D.width (D.shift j) (D.component F j))).order| :=
-          neg_le_neg hj
-    _ ≤ (UpperHalfPlane.laurentQExpansion D.width
-        (UpperHalfPlane.exponentGauge D.width (D.shift j) (D.component F j))).order :=
-      neg_abs_le _
-
 /-- The finite family has a common lower Laurent support bound. -/
 theorem exists_coeff_eq_zero_of_lt [Finite ι] (F : ℍ → V) :
     ∃ N : ℤ, ∀ j n, n < N → D.coeff F j n = 0 := by
-  let : Fintype ι := Fintype.ofFinite ι
-  exact ⟨D.commonLowerBound F, fun j _ hn ↦ D.coeff_eq_zero_of_lt_commonLowerBound F j hn⟩
+  obtain ⟨N, hN⟩ := Finite.exists_ge fun j ↦ (UpperHalfPlane.laurentQExpansion D.width
+    (UpperHalfPlane.exponentGauge D.width (D.shift j) (D.component F j))).order
+  exact ⟨N, fun j _ hn ↦ HahnSeries.coeff_eq_zero_of_lt_order (hn.trans_le (hN j))⟩
 
 /-- Every normalized shift stored in `D` has zero imaginary part. -/
 def HasRealShifts : Prop := ∀ j, (D.shift j).im = 0

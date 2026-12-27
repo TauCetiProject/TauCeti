@@ -9,6 +9,7 @@ public import Mathlib.Geometry.Manifold.BumpFunction
 public import TauCeti.Geometry.Manifold.ContMDiffMap.Chart.Differential
 public import TauCeti.Geometry.Manifold.ContMDiffMap.Chart.ManifoldFamily
 import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
+import TauCeti.Geometry.Manifold.VectorBundle.Tangent.ExtChartAt
 
 /-!
 # Bump functions realizing covectors
@@ -38,6 +39,8 @@ this linearization, which are not proved here.
   function `β`.
 * `SmoothBumpFunction.mvfderiv_bumpCovector` and `ContMDiffMap.mvfderivCLM_comp_bumpCovectorCLM`:
   their derivative at the centre is `ξ`, so they split the derivative at a point.
+* `SmoothBumpFunction.eventually_mvfderiv_bumpCovector`: near the centre, their derivative is `ξ`
+  read through the tangent trivialization at the centre.
 * `ContMDiffMap.surjective_mvfderivCLM`: every covector is the derivative at `x` of a `C^n` map.
 * `SmoothBumpFunction.tsupport_bumpCovector_subset` and
   `SmoothBumpFunction.hasCompactSupport_bumpCovector`: the realizing functions are supported in
@@ -107,6 +110,17 @@ theorem mvfderiv_bumpCovector (β : SmoothBumpFunction I x) (ξ : E →L[ℝ] F)
     TauCeti.mvfderiv_apply_of_eventuallyEq_extChartAt EventuallyEq.rfl]
   -- A tangent vector at `x` is a vector of the model space `E`.
   rfl
+
+/-- Near the centre `x` of the bump function, the derivative of `bumpCovector β ξ` is `ξ` read
+through the tangent trivialization at `x`: near `x` the function is `ξ ∘ φ`. At `x` itself this is
+`SmoothBumpFunction.mvfderiv_bumpCovector`. -/
+theorem eventually_mvfderiv_bumpCovector (β : SmoothBumpFunction I x) (ξ : E →L[ℝ] F) :
+    ∀ᶠ y in 𝓝 x, mvfderiv I (bumpCovector (n := n) β ξ) y =
+      ξ ∘L (trivializationAt E (TangentSpace I) x).continuousLinearMapAt ℝ y := by
+  filter_upwards [(bumpCovector_eventuallyEq (n := n) β ξ).eventuallyEq_nhds,
+    EventuallyEq.eventually_mvfderiv_eq_continuousLinearMapAt (I := I) EventuallyEq.rfl,
+    (chartAt H x).open_source.mem_nhds (mem_chart_source H x)] with y hy hd hs
+  rw [hy.mvfderiv_eq, ξ.mvfderiv_comp (mdifferentiableAt_extChartAt hs), hd]
 
 /-- The functions `bumpCovector β ξ`, as a continuous linear map of the covector `ξ` into the
 `C^n` maps with the weak Whitney topology. -/

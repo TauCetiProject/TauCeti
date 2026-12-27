@@ -329,6 +329,15 @@ theorem tensorOneIso_inv_app (𝓕 : DGLocalSystem.{uM} B b R) :
       (DGRightModuleCat.restrictScalarsIdApp 𝓕).inv ≫ eqToHom (by rw [tensor, twist_one]) := by
   simp [tensorOneIso, ← Iso.app_inv, DGRightModuleCat.restrictScalarsId_app]
 
+/-- The isomorphism `tensorOneIso` is the identity of the underlying elements. -/
+theorem tensorOneIso_hom_app_apply (𝓕 : DGLocalSystem.{uM} B b R)
+    (x : (1 : RankOneLocalSystem B b R).tensor.obj 𝓕) :
+    tensorOneIso.hom.app 𝓕 x =
+      DGRightModuleCat.restrictScalarsEquiv (1 : RankOneLocalSystem B b R).twist 𝓕 x := by
+  rw [tensorOneIso_hom_app, DGRightModuleCat.comp_apply]
+  exact (DGRightModuleCat.restrictScalarsIdApp_hom_apply _ _).trans
+    (DGRightModuleCat.restrictScalarsEquiv_eqToHom_apply twist_one _ _ _)
+
 /-- **Tensoring with a product is tensoring twice**, `𝓕 ⊗ (L L') ≅ (𝓕 ⊗ L) ⊗ L'`. -/
 def tensorMulIso (L L' : RankOneLocalSystem B b R) :
     tensor.{uM} (L * L') ≅ L.tensor ⋙ L'.tensor :=
