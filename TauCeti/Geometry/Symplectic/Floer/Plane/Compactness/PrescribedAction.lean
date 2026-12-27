@@ -494,9 +494,10 @@ theorem exists_subseq_tendstoLocallyUniformly_fderiv_floerPlanes
   refine isClosed_Icc.mem_of_tendsto hyA ((eventually_gt_atTop T₀).mono fun s hs ↦ ?_)
   refine isClosed_Icc.mem_of_tendsto
     (ω.tendsto_comp_and_tendsto_hamiltonianAction_of_tendstoLocallyUniformlyOn hHs.continuous
-      isOpen_univ hv₁.contDiffOn (fun n ↦ (contDiff_one_of_mem_floerPlanes (hu (φ n))).contDiffOn)
-      hconv hdconv (contDiff_realChart positive.contDiff_cylindricalEndLift) (mapsTo_univ _ _)
-      hs).2 (.of_forall fun n ↦ ?_)
+      isOpen_univ hv₁.contDiffOn
+      (.of_forall fun n ↦ (contDiff_one_of_mem_floerPlanes (hu (φ n))).contDiffOn) hconv hdconv
+      isOpen_univ (contDiff_realChart positive.contDiff_cylindricalEndLift).contDiffOn
+      (mapsTo_univ _ _) (s := s) fun _ _ ↦ mem_univ _).2 (.of_forall fun n ↦ ?_)
   exact hamiltonianAction_comp_realChart_mem_Icc_of_mem_floerPlanes hKH hH hHs hJet hJeq hE₀
     (hu (φ n)) (contDiff_of_mem_floerPlanes (ℓ := 2) (hKs.of_le (by simp)) (hKt.of_le (by simp))
       (hJ.of_le (hle (n := 2))) (hu (φ n))) hs
