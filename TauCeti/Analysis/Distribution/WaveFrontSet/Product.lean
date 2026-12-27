@@ -13,7 +13,6 @@ import TauCeti.Analysis.Calculus.BumpFunction.Cutoff
 import TauCeti.Analysis.Convolution.ConeDecay
 import TauCeti.Analysis.Distribution.TestFunction.FourierAtom
 import TauCeti.Analysis.Distribution.TestFunction.Postcomp
-import TauCeti.Analysis.Normed.Module.Cone
 import TauCeti.Analysis.Normed.Module.OppositeCones
 
 /-!

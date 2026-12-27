@@ -9,7 +9,6 @@ public import TauCeti.Analysis.Calculus.FDeriv.Basic
 public import TauCeti.Analysis.Distribution.WaveFrontSet.NormalTopology.LatticeSeries
 public import TauCeti.Analysis.Distribution.WaveFrontSet.Submersion
 import TauCeti.Algebra.Module.ZLattice.Scaling
-import TauCeti.Analysis.Normed.Module.Cone
 import TauCeti.Topology.Algebra.Module.Conic
 
 /-!

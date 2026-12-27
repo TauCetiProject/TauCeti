@@ -10,7 +10,6 @@ public import TauCeti.Analysis.Distribution.WaveFrontSet.Pullback.Basic
 import TauCeti.Algebra.Module.ZLattice.Scaling
 import TauCeti.Analysis.Distribution.WaveFrontSet.NormalTopology.LatticeSeries
 import TauCeti.Analysis.Normed.Lp.ProdLp
-import TauCeti.Analysis.Normed.Module.Cone
 import TauCeti.Topology.Algebra.Module.Conic
 
 /-!

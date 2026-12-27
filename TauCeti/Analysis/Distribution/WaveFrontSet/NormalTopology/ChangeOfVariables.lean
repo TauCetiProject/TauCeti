@@ -16,7 +16,6 @@ import TauCeti.Analysis.Distribution.TestFunction.LatticeSeries
 import TauCeti.Analysis.Distribution.TestFunction.PartitionOfUnity
 import TauCeti.Analysis.Fourier.NonstationaryPhase.Basic
 import TauCeti.Analysis.LocallyConvex.DominatedSeries
-import TauCeti.Analysis.Normed.Module.Cone
 import TauCeti.Topology.Algebra.Module.Conic
 
 /-!
