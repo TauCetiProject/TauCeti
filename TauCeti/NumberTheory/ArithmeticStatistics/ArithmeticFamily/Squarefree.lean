@@ -129,7 +129,7 @@ theorem mod_four_ne_zero_of_mem_posSquarefree (h : n ∈ posSquarefree) : n % 4 
   Nat.prime_two.not_isUnit (mem_posSquarefree.1 h 2 (Nat.dvd_of_mod_eq_zero h4))
 
 /-- There are infinitely many positive squarefree integers. -/
-theorem posSquarefree_infinite : posSquarefree.Infinite :=
+theorem infinite_posSquarefree : posSquarefree.Infinite :=
   Nat.infinite_setOfPred_prime.mono fun _ hp ↦ mem_posSquarefree.2 (Nat.Prime.prime hp).squarefree
 
 /-! ### Counting the squarefree integers in the classes modulo eight -/
@@ -151,26 +151,28 @@ private theorem modEq_inter_posSquarefree_eq (q r : ℕ) :
   ext n
   simp [and_comm]
 
-/-- The odd classes modulo `8` are coprime to `8`, and so contain `X / π² + O(√X)` squarefree
-integers up to `X`. -/
+/-- An odd class modulo `2 ^ k` is coprime to `2 ^ k`, and so contains `8 x / (2 ^ k π²) + O(√x)`
+squarefree integers up to `x`. -/
+private theorem abs_card_squarefree_modEq_two_pow_sub_le {k a : ℕ} (hk : k ≠ 0) (ha : Odd a)
+    {x : ℝ} (hx : 0 ≤ x) :
+    |(#{n ∈ Finset.Icc 1 ⌊x⌋₊ | Squarefree n ∧ n ≡ a [MOD 2 ^ k]} : ℝ) -
+        8 / (2 ^ k * π ^ 2) * x| ≤ 2 * √x + 5 / 3 := by
+  have h := abs_card_squarefree_modEq_sub_le ((Nat.coprime_two_right.2 ha).pow_right k) hx
+  rw [Nat.primeFactors_prime_pow hk Nat.prime_two, Finset.prod_singleton] at h
+  convert h using 4
+  push_cast
+  field_simp
+  norm_num
+
+/-- The odd classes modulo `8` contain `X / π² + O(√X)` squarefree integers up to `X`. -/
 private theorem abs_count_modEq_eight_sub_le_of_odd {r : ℕ} (hr : r % 2 = 1) {X : ℝ}
     (hX : 0 ≤ X) :
     |(natFamily.count ({n | n ≡ r [MOD 8]} ∩ posSquarefree) X : ℝ) - X / π ^ 2| ≤
       2 * √X + 5 / 3 := by
-  have hcop : r.Coprime 8 := by
-    rw [Nat.Coprime, Nat.gcd_comm, Nat.gcd_rec]
-    have : r % 8 = 1 ∨ r % 8 = 3 ∨ r % 8 = 5 ∨ r % 8 = 7 := by omega
-    rcases this with h | h | h | h <;> simp [h]
-  have h := abs_card_squarefree_modEq_sub_le hcop hX
-  have hpf : Nat.primeFactors 8 = {2} := Nat.primeFactors_prime_pow (k := 3) (by norm_num)
-    Nat.prime_two
-  have hmain : (6 / π ^ 2 / ((8 : ℕ) : ℝ) * ∏ p ∈ Nat.primeFactors 8, (1 - 1 / (p : ℝ) ^ 2)⁻¹) *
-      X = X / π ^ 2 := by
-    rw [hpf, Finset.prod_singleton]
-    field_simp
-    norm_num
-  rw [hmain] at h
-  rwa [modEq_inter_posSquarefree_eq, count_natFamily_setOf (fun h ↦ not_squarefree_zero h.1)]
+  have h := abs_card_squarefree_modEq_two_pow_sub_le (k := 3) three_ne_zero (Nat.odd_iff.2 hr) hX
+  rw [modEq_inter_posSquarefree_eq, count_natFamily_setOf (fun h ↦ not_squarefree_zero h.1)]
+  convert h using 3
+  ring
 
 /-- A squarefree `n ≡ r (mod 8)` with `r ≡ 2 (mod 4)` is `2 m` with `m` squarefree and
 `m ≡ r / 2 (mod 4)`, so the class of `r` up to `X` is counted by the class of `r / 2` modulo `4`
@@ -203,26 +205,12 @@ private theorem abs_count_modEq_eight_sub_le_of_mod_four_eq_two {r : ℕ} (hr : 
     {X : ℝ} (hX : 0 ≤ X) :
     |(natFamily.count ({n | n ≡ r [MOD 8]} ∩ posSquarefree) X : ℝ) - X / π ^ 2| ≤
       2 * √X + 5 / 3 := by
-  have hX2 : 0 ≤ X / 2 := by positivity
-  have hcop : (r / 2).Coprime 4 := by
-    rw [Nat.Coprime, Nat.gcd_comm, Nat.gcd_rec]
-    have : r / 2 % 4 = 1 ∨ r / 2 % 4 = 3 := by omega
-    rcases this with h | h <;> simp [h]
-  have h := abs_card_squarefree_modEq_sub_le hcop hX2
-  have hpf : Nat.primeFactors 4 = {2} := Nat.primeFactors_prime_pow (k := 2) (by norm_num)
-    Nat.prime_two
-  have hmain : (6 / π ^ 2 / ((4 : ℕ) : ℝ) * ∏ p ∈ Nat.primeFactors 4, (1 - 1 / (p : ℝ) ^ 2)⁻¹) *
-      (X / 2) = X / π ^ 2 := by
-    rw [hpf, Finset.prod_singleton]
-    field_simp
-    norm_num
-    ring
-  rw [hmain] at h
+  have h := abs_card_squarefree_modEq_two_pow_sub_le (k := 2) two_ne_zero
+    (Nat.odd_iff.2 (by omega : r / 2 % 2 = 1)) (div_nonneg hX zero_le_two)
   rw [count_modEq_eight_eq_count_modEq_four hr, modEq_inter_posSquarefree_eq,
     count_natFamily_setOf (fun h ↦ not_squarefree_zero h.1)]
-  refine h.trans ?_
-  gcongr
-  linarith
+  rw [show 8 / (2 ^ 2 * π ^ 2) * (X / 2) = X / π ^ 2 by ring] at h
+  exact h.trans (by gcongr; linarith)
 
 /-- **Squarefree integers in the classes modulo `8`.** For `r` not divisible by `4`, the
 squarefree `n ≤ X` with `n ≡ r (mod 8)` number `X / π² + O(√X)`, with error at most
@@ -251,8 +239,8 @@ private theorem tendsto_div_of_abs_sub_le {f : ℝ → ℝ} {c : ℝ}
     abs_of_pos hX, div_le_iff₀ hX]
   calc |f X - c * X| ≤ 2 * √X + 5 / 3 := h X hX.le
     _ = (2 * (√X)⁻¹ + 5 / 3 * X⁻¹) * X := by
-      field_simp
-      linear_combination 6 * mul_self_sqrt hX.le
+      rw [add_mul, mul_assoc, mul_assoc, inv_mul_cancel₀ hX.ne', ← div_eq_inv_mul, div_sqrt,
+        mul_one]
 
 /-- The positive squarefree integers have asymptotic density `6 / π²` in the natural
 numbers. -/
@@ -299,7 +287,7 @@ theorem hasDensity_evenParityClasses :
 integers. -/
 theorem hasDensity_posSquarefree_sdiff_evenParityClasses :
     natFamily.HasDensity (posSquarefree \ evenParityClasses) posSquarefree (1 / 2) := by
-  have h := hasDensity_evenParityClasses.sdiff posSquarefree_infinite.nonempty
+  have h := hasDensity_evenParityClasses.sdiff infinite_posSquarefree.nonempty
   norm_num at h
   exact h
 
