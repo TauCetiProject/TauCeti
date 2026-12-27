@@ -29,6 +29,7 @@ theorem AlgEquiv.coe_toMul_smul {R A : Type*} [CommSemiring R] [Semiring A] [Alg
     (g : A ≃ₐ[R] A) (u : Additive Aˣ) : ((g • u).toMul : A) = g (u.toMul : A) := by
   rw [Additive.toMul_smul, AlgEquiv.smul_units_def, Units.coe_map, MonoidHom.coe_ofClass]
 
+-- Not a `simp` lemma: the `simp` lemma `AlgEquiv.smul_units_def` rewrites its left-hand side.
 /-- An algebra automorphism fixes the units coming from the base ring. -/
 theorem AlgEquiv.smul_units_map_algebraMap {R A : Type*} [CommSemiring R] [Semiring A]
     [Algebra R A] (g : A ≃ₐ[R] A) (a : Rˣ) :
