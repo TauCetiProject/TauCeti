@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.GaloisPoints.Conjugation
 public import TauCeti.Algebra.AlgebraicGroup.SlopeProtorus.Newton.Existence
 public import TauCeti.NumberTheory.LocalField.Unramified.Points
+import TauCeti.Algebra.AlgebraicGroup.Representation.PointsAction.SemilinearTranslation
 import TauCeti.Algebra.AlgebraicGroup.Representation.PointsAction.SlopeSpace.Basic
 import TauCeti.LinearAlgebra.Submodule.EqOn
 

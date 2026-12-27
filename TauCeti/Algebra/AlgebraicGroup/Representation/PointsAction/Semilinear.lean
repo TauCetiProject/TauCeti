@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Algebra.Coalgebra.Comodule.Algebra.PointsAction
 public import TauCeti.Algebra.AlgebraicGroup.Hopf.Map
-public import TauCeti.Algebra.AlgebraicGroup.Representation.PointsAction.BaseChange
 public import TauCeti.Algebra.TensorProduct.BaseChange
 public import TauCeti.LinearAlgebra.TensorProduct.ScalarExtension
 import TauCeti.RingTheory.Flat.IsBaseChange
@@ -47,8 +46,6 @@ that `b` is a `G`-isocrystal in the sense of Kottwitz.
   bialgebras, `b` acts like its image under the morphism of points.
 * `TauCeti.IsRightComoduleAlgebra.semilinearEndOfPoint_mul`: on a comodule algebra the map is
   multiplicative.
-* `TauCeti.Comodule.semilinearEndOfPoint_regular_apply`: on the regular comodule the map is
-  `σ ⊗ id` followed by right translation by `b`.
 * `BialgHom.baseChange_semilinearEndOfPoint_regular`: morphisms of bialgebras intertwine the maps on
   the regular comodules.
 * `TauCeti.Comodule.semilinearEndOfPoint_injective`: the map is injective if `H` is a Hopf algebra,
@@ -273,21 +270,6 @@ theorem semilinearEndOfPoint_bijective (σ : A ≃ₐ[R] A) (b : WithConv (H →
   exact hb.comp (σ.toLinearEquiv.rTensor V).bijective
 
 end HopfAlgebra
-
-section Regular
-
-variable {R H A : Type*} [CommSemiring R] [CommSemiring H] [HopfAlgebra R H] [CommSemiring A]
-  [Algebra R A]
-
-/-- **The semilinear action on functions.** On the regular comodule the semilinear action of `b` is
-`σ ⊗ id` followed by right translation by the point of `A ⊗[R] H` that `b` defines. -/
-theorem semilinearEndOfPoint_regular_apply (σ : A →ₐ[R] A) (b : WithConv (H →ₐ[R] A))
-    (x : A ⊗[R] H) :
-    semilinearEndOfPoint H σ b x = HopfAlgebra.rightTranslationAlgHom
-      (AlgHom.baseChangePointsMulEquiv (K := A) b) (σ.toLinearMap.rTensor H x) := by
-  rw [semilinearEndOfPoint_apply, HopfAlgebra.rightTranslationAlgHom_baseChangePointsMulEquiv]
-
-end Regular
 
 end Comodule
 
