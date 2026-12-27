@@ -68,8 +68,7 @@ theorem twistedKillingForm_apply_self_pos {K L : Type*} [Field K] [LinearOrder K
   exact neg_pos.2 (hθ.isCartanInvolution_derivedSeries.killingForm_apply_apply_neg hd)
 
 /-- **An inner product adapted to a reductive Cartan involution**: there is a positive definite
-symmetric bilinear form for which the adjoint of `ad x` is `-ad (θ x)`. It is the sum of the twisted
-Killing form, which vanishes on the centre, and an inner product of the central components. -/
+symmetric bilinear form for which the adjoint of `ad x` is `-ad (θ x)`. -/
 theorem exists_posDef_forall_apply_lie {L : Type*} [LieRing L] [LieAlgebra ℝ L]
     [FiniteDimensional ℝ L] {θ : L ≃ₗ⁅ℝ⁆ L} (hθ : θ.IsReductiveCartanInvolution) :
     ∃ Q : LinearMap.BilinForm ℝ L, Q.IsSymm ∧ Q.toQuadraticMap.PosDef ∧
@@ -79,6 +78,8 @@ theorem exists_posDef_forall_apply_lie {L : Type*} [LieRing L] [LieAlgebra ℝ L
   let f : L →ₗ[ℝ] EuclideanSpace ℝ (Fin (finrank ℝ L)) := e ∘ₗ centerProjection hc
   let q : LinearMap.BilinForm ℝ L := (innerₗ (EuclideanSpace ℝ (Fin (finrank ℝ L)))).compl₁₂ f f
   have hq (x y : L) : q x y = inner ℝ (f x) (f y) := rfl
+  -- the sum of the twisted Killing form, which vanishes on the centre, and an inner product of the
+  -- central components
   refine ⟨θ.twistedKillingForm + q, ⟨fun x y ↦ ?_⟩, fun x hx ↦ ?_, fun x y z ↦ ?_⟩
   · rw [LinearMap.add_apply, LinearMap.add_apply, LinearMap.add_apply, LinearMap.add_apply, hq, hq,
       real_inner_comm, (θ.isSymm_twistedKillingForm hθ.involutive).eq]

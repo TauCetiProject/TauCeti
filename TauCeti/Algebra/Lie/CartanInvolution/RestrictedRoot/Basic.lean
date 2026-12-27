@@ -68,6 +68,7 @@ in a maximal abelian subspace of `𝔭`, by Zorn's lemma.
   subspace of `𝔭`.
 * `LieEquiv.IsMaximalAbelianInP.restrictedRootSpace_zero_inf_cartanP`: `𝔞` is its own
   centralizer in `𝔭`.
+* `LieEquiv.IsMaximalAbelianInP.lie_apply_mem`: `[x, θ x] ∈ 𝔞` for `x ∈ 𝔤_λ`.
 * `LieEquiv.IsMaximalAbelianInP.restrictedRootSpace_zero_eq_sup`: `𝔤_0 = 𝔪 + 𝔞` with
   `𝔪 = 𝔤_0 ∩ 𝔨`.
 * `LieEquiv.IsMaximalAbelianInP.disjoint_restrictedRootSpace_zero_of_disjoint`: a subspace meeting
@@ -377,6 +378,16 @@ theorem restrictedRootSpace_zero_inf_cartanP (h𝔞 : θ.IsMaximalAbelianInP �
   refine le_antisymm (fun x ⟨hx0, hxp⟩ ↦ ?_) (le_inf h𝔞.le_restrictedRootSpace_zero h𝔞.le_cartanP)
   exact (isMaximalAbelianInP_iff_isMaximalAbelianIn.mp h𝔞).mem_of_forall_lie_eq_zero hxp
     fun t ht ↦ mem_restrictedRootSpace_zero.mp hx0 ⟨t, ht⟩
+
+/-- For an involution `θ` and a maximal abelian subspace `𝔞` of `𝔭`, `[x, θ x] ∈ 𝔞` for every `x` in
+a restricted root space, since `𝔤_0 ∩ 𝔭 = 𝔞`. -/
+theorem lie_apply_mem (h𝔞 : θ.IsMaximalAbelianInP 𝔞) (hθ : Function.Involutive θ)
+    (hx : x ∈ 𝔞.restrictedRootSpace μ) : ⁅x, θ x⁆ ∈ 𝔞 := by
+  have h := lie_mem_restrictedRootSpace hx (apply_mem_restrictedRootSpace_neg h𝔞.le_cartanP hx)
+  rw [add_neg_cancel] at h
+  rw [← h𝔞.restrictedRootSpace_zero_inf_cartanP]
+  refine ⟨h, ?_⟩
+  rw [SetLike.mem_coe, mem_cartanP, map_lie, hθ x, lie_skew]
 
 /-- The centralizer `𝔤_0` of a maximal abelian subspace `𝔞` of `𝔭` is the sum of `𝔞` and
 `𝔪 = 𝔤_0 ∩ 𝔨`, for an involution when `2` is a unit. This states only the sum; that it is

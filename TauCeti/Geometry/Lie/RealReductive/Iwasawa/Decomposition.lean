@@ -208,7 +208,7 @@ theorem disjoint_K_A_sup_N : Disjoint D.K (D.A ⊔ D.N) := by
 /-! ### Existence -/
 
 /-- `𝔤 = 𝔨 ⊕ (𝔞 + 𝔫)`. -/
-theorem isCompl_𝔞_sup_𝔫 :
+theorem isCompl_lieSubalgebraOfSubgroup_K_𝔞_sup_𝔫 :
     IsCompl (lieSubalgebraOfSubgroup (I := I) D.K).toSubmodule (D.𝔞 ⊔ D.𝔫.toSubmodule) :=
   ⟨D.disjoint_lieSubalgebraOfSubgroup_K_𝔞.disjoint_sup_right_of_disjoint_sup_left
       D.isCompl_sup.disjoint,
@@ -224,7 +224,7 @@ private theorem 𝔞_sup_𝔫_le :
 /-- `K A N` is a neighbourhood of `1`. -/
 private theorem mul_mem_nhds_one : (D.K : Set G) * ((D.A ⊔ D.N : Subgroup G) : Set G) ∈ 𝓝 1 := by
   have h := Submodule.isLocalDiffeomorphAt_lieExpMulLieExp_zero_of_isCompl (I := I) (G := G) _ _
-    D.isCompl_𝔞_sup_𝔫
+    D.isCompl_lieSubalgebraOfSubgroup_K_𝔞_sup_𝔫
   dsimp only at h
   have hmem := h.localInverse_open_source.mem_nhds h.localInverse_mem_source
   rw [Submodule.lieExpMulLieExp_zero] at hmem
@@ -400,7 +400,7 @@ theorem iwasawaDecomposition {K A N : Subgroup G} (hKAN : IsIwasawaTriple I K A 
   simpa only [eq_comm] using D.bijective_mul_mul.existsUnique g
 
 /-- The subgroup `N` of an Iwasawa triple is nilpotent. -/
-theorem IsIwasawaTriple.isNilpotent {K A N : Subgroup G} (hKAN : IsIwasawaTriple I K A N) :
+theorem IsIwasawaTriple.isNilpotent_N {K A N : Subgroup G} (hKAN : IsIwasawaTriple I K A N) :
     Group.IsNilpotent N := by
   obtain ⟨D, rfl, rfl, rfl⟩ := isIwasawaTriple_iff.1 hKAN
   exact D.isNilpotent_N

@@ -58,16 +58,6 @@ namespace LieEquiv.IsReductiveCartanInvolution
 variable {L : Type*} [LieRing L] [LieAlgebra ℝ L] {θ : L ≃ₗ⁅ℝ⁆ L} {𝔞 : Submodule ℝ L}
   {𝔫 : LieSubalgebra ℝ L}
 
-/-- `⁅x, -θ x⁆` lies in `𝔞` for a restricted root vector `x`, since `𝔤_0 ∩ 𝔭 = 𝔞`. -/
-private theorem lie_neg_apply_mem (hθ : θ.IsReductiveCartanInvolution)
-    (h𝔞 : θ.IsMaximalAbelianInP 𝔞) {μ : Dual ℝ 𝔞} {x : L} (hx : x ∈ 𝔞.restrictedRootSpace μ) :
-    ⁅x, -θ x⁆ ∈ 𝔞 := by
-  have hθx : θ x ∈ 𝔞.restrictedRootSpace (-μ) := apply_mem_restrictedRootSpace_neg h𝔞.le_cartanP hx
-  rw [← h𝔞.restrictedRootSpace_zero_inf_cartanP]
-  refine ⟨by simpa using Submodule.lie_mem_restrictedRootSpace hx (neg_mem hθx), ?_⟩
-  rw [SetLike.mem_coe, mem_cartanP, LieEquiv.map_lie, map_neg, hθ.involutive, lie_neg, lie_neg,
-    neg_neg, lie_skew]
-
 /-- `Q (⁅x, -θ x⁆, H) = μ(H) Q (θ x, θ x)` for `x` in the restricted root space of `μ`. -/
 private theorem apply_lie_neg_apply (h𝔞 : θ.IsMaximalAbelianInP 𝔞) {Q : LinearMap.BilinForm ℝ L}
     (hadj : ∀ x y z, Q ⁅x, y⁆ z = Q y ⁅-θ x, z⁆) {μ : Dual ℝ 𝔞} {x : L}
@@ -87,10 +77,9 @@ private theorem trace_restrict_ad_lie_neg_apply_pos (hθ : θ.IsReductiveCartanI
     (hd : Disjoint (θ.toLieHom.fixedSubalgebra.toSubmodule ⊔ 𝔞) 𝔫.toSubmodule)
     {Q : LinearMap.BilinForm ℝ L} (hQ : Q.IsSymm) (hpos : Q.toQuadraticMap.PosDef)
     (hadj : ∀ x y z, Q ⁅x, y⁆ z = Q y ⁅-θ x, z⁆) {μ : Dual ℝ 𝔞} {x : L} (hx𝔫 : x ∈ 𝔫)
-    (hx : x ∈ 𝔞.restrictedRootSpace μ) (hx0 : x ≠ 0) :
+    (hx : x ∈ 𝔞.restrictedRootSpace μ) (hx0 : x ≠ 0) (hh : ⁅x, -θ x⁆ ∈ 𝔞) :
     0 < LinearMap.trace ℝ _ ((ad ℝ L ⁅x, -θ x⁆).restrict (p := 𝔫.toSubmodule)
-      (q := 𝔫.toSubmodule) (h𝔫 _ (hθ.lie_neg_apply_mem h𝔞 hx))) := by
-  have hh := hθ.lie_neg_apply_mem h𝔞 hx
+      (q := 𝔫.toSubmodule) (h𝔫 _ hh)) := by
   -- `ad ⁅x, -θ x⁆` is the commutator of `ad x` with its adjoint
   have had : ad ℝ L ⁅x, -θ x⁆ = ad ℝ L x ∘ₗ ad ℝ L (-θ x) - ad ℝ L (-θ x) ∘ₗ ad ℝ L x := by
     ext y
@@ -141,77 +130,13 @@ private theorem exists_le_positiveRestrictedRootSpace (hθ : θ.IsReductiveCarta
   · exact zero_mem _
   refine Submodule.restrictedRootSpace_le_positiveRestrictedRootSpace ?_ hx
   -- `μ(H₀) Q (θ x, θ x) = Q (⁅x, -θ x⁆, H₀) = χ ⁅x, -θ x⁆ > 0`
-  have hχ : 0 < χ ⟨_, hθ.lie_neg_apply_mem h𝔞 hx⟩ :=
-    hθ.trace_restrict_ad_lie_neg_apply_pos h𝔞 h𝔫 hd hQ hpos hadj hx𝔫 hx hx0
+  have hh : ⁅x, -θ x⁆ ∈ 𝔞 := by
+    rw [lie_neg]
+    exact neg_mem (h𝔞.lie_apply_mem hθ.involutive hx)
+  have hχ : 0 < χ ⟨_, hh⟩ :=
+    hθ.trace_restrict_ad_lie_neg_apply_pos h𝔞 h𝔫 hd hQ hpos hadj hx𝔫 hx hx0 hh
   rw [← hH₀, hQ.eq, apply_lie_neg_apply h𝔞 hadj hx] at hχ
   exact pos_of_mul_pos_left hχ (hpos.nonneg (θ x))
-
-omit [FiniteDimensional ℝ L] in
-/-- An element of `𝔫₊` commuting with `H₀` vanishes. -/
-private theorem eq_zero_of_mem_positiveRestrictedRootSpace_of_lie_eq_zero {H₀ : 𝔞} {n : L}
-    (hspan : ⨆ μ : Dual ℝ 𝔞, 𝔞.restrictedRootSpace μ = ⊤)
-    (hn : n ∈ 𝔞.positiveRestrictedRootSpace H₀) (h : ⁅(H₀ : L), n⁆ = 0) : n = 0 := by
-  have hker : n ∈ LinearMap.ker (ad ℝ L (H₀ : L)) := h
-  rw [Submodule.ker_ad_eq_iSup_restrictedRootSpace hspan] at hker
-  rw [Submodule.positiveRestrictedRootSpace_eq_iSup] at hn
-  have hd := (Submodule.iSupIndep_restrictedRootSpace (𝔞 := 𝔞)).disjoint_biSup_biSup
-    (s := {ν | ν H₀ = 0}) (t := {ν | 0 < ν H₀}) (Set.disjoint_left.2 fun ν h h' ↦ by
-      rw [Set.mem_ofPred_eq] at h h'
-      exact h'.ne' h)
-  simp only [Set.mem_ofPred_eq] at hd
-  exact Submodule.disjoint_def.1 hd n hker hn
-
-/-- **`𝔤₀ = 𝔨 + 𝔞 + 𝔫₊` only for regular elements**: if the sum `𝔫₊` of the restricted root spaces
-positive at `H₀ ∈ 𝔞` spans the Lie algebra together with `𝔨 + 𝔞`, no restricted root vanishes at
-`H₀`. The converse is `isCompl_fixedSubalgebra_sup_positiveRestrictedRootSubalgebra`. -/
-theorem apply_ne_zero_of_codisjoint_positiveRestrictedRootSpace
-    (hθ : θ.IsReductiveCartanInvolution) (h𝔞 : θ.IsMaximalAbelianInP 𝔞) {H₀ : 𝔞}
-    (hc : Codisjoint (θ.toLieHom.fixedSubalgebra.toSubmodule ⊔ 𝔞)
-      (𝔞.positiveRestrictedRootSpace H₀)) {μ : Dual ℝ 𝔞} (hμ : μ ∈ 𝔞.restrictedRoots) :
-    μ H₀ ≠ 0 := by
-  intro h0
-  have hab : ∀ x ∈ 𝔞, ∀ y ∈ 𝔞, ⁅x, y⁆ = 0 := fun _ hx _ hy ↦ h𝔞.lie_eq_zero hx hy
-  obtain ⟨hμ0, hbot⟩ := Submodule.mem_restrictedRoots.1 hμ
-  obtain ⟨x, hx, hx0⟩ := (Submodule.ne_bot_iff _).1 hbot
-  have hθx := apply_mem_restrictedRootSpace_neg h𝔞.le_cartanP hx
-  rw [Submodule.mem_restrictedRootSpace] at hx hθx
-  -- write `x = k + a + n`, so that `x - θ x = 2 a + n - θ n`
-  obtain ⟨_, hka, n, hn, hsum⟩ := Submodule.mem_sup.1 (hc.eq_top ▸ Submodule.mem_top (x := x))
-  obtain ⟨k, hk, a, ha, rfl⟩ := Submodule.mem_sup.1 hka
-  have hθk : θ k = k := LieHom.mem_fixedSubalgebra.1 hk
-  have hsub : x - θ x = (2 : ℝ) • a + (n - θ n) := by
-    rw [← hsum, map_add, map_add, hθk,
-      mem_cartanP.1 (h𝔞.le_cartanP ha), two_smul]
-    abel
-  have hθn : θ n ∈ 𝔞.positiveRestrictedRootSpace (-H₀) := by
-    rw [← map_positiveRestrictedRootSpace h𝔞.le_cartanP]
-    exact Submodule.mem_map_of_mem hn
-  -- `ad H₀` kills `x - θ x` and `a`, hence `n` and `θ n`, so `n = 0`
-  have hbr : ⁅(H₀ : L), n⁆ = ⁅(H₀ : L), θ n⁆ := by
-    have h1 := congrArg (⁅(H₀ : L), ·⁆) hsub
-    simp only [lie_sub, lie_add, lie_smul, hx H₀, hθx H₀, h0, LinearMap.neg_apply, neg_zero,
-      zero_smul, sub_zero, hab _ H₀.property a ha, smul_zero, zero_add] at h1
-    exact sub_eq_zero.1 h1.symm
-  have hbr0 : ⁅(H₀ : L), n⁆ = 0 := Submodule.disjoint_def.1
-    (Submodule.disjoint_restrictedRootSpace_zero_sup_positiveRestrictedRootSpace.mono_left
-      le_sup_right) _ (Submodule.lie_mem_positiveRestrictedRootSpace_of_mem H₀.property hn)
-    (hbr ▸ Submodule.lie_mem_positiveRestrictedRootSpace_of_mem (H₀ := -H₀) H₀.property hθn)
-  have hn0 : n = 0 := eq_zero_of_mem_positiveRestrictedRootSpace_of_lie_eq_zero
-    (hθ.iSup_restrictedRootSpace_eq_top h𝔞.le_cartanP hab) hn hbr0
-  rw [hn0, map_zero, sub_zero, add_zero] at hsub
-  -- now `x - θ x = 2 a`, and `ad H` maps it to `μ H • (x + θ x)`
-  obtain ⟨H, hH⟩ := not_forall.1 fun h ↦ hμ0 (LinearMap.ext h)
-  have hadd : x + θ x = 0 := by
-    have h1 := congrArg (⁅(H : L), ·⁆) hsub
-    simp only [lie_sub, lie_smul, hx H, hθx H, LinearMap.neg_apply, neg_smul, sub_neg_eq_add,
-      hab _ H.property a ha, smul_zero, ← smul_add] at h1
-    exact (smul_eq_zero.1 h1).resolve_left hH
-  have hxa : x = a := by
-    rw [← neg_eq_of_add_eq_zero_right hadd, sub_neg_eq_add, ← two_smul ℝ x] at hsub
-    exact smul_right_injective L two_ne_zero hsub
-  have h1 := hx H
-  rw [hxa, hab _ H.property a ha, ← hxa] at h1
-  exact hx0 ((smul_eq_zero.1 h1.symm).resolve_left hH)
 
 /-- **Every `𝔞`-stable complement of `𝔨 + 𝔞` is a sum of positive restricted root spaces.** Let `θ`
 be a reductive Cartan involution with fixed subalgebra `𝔨`, let `𝔞` be a maximal abelian subspace of
@@ -231,7 +156,7 @@ theorem exists_eq_positiveRestrictedRootSubalgebra (hθ : θ.IsReductiveCartanIn
   have heq : 𝔫.toSubmodule = 𝔞.positiveRestrictedRootSpace H₀ :=
     eq_of_le_of_inf_le_of_sup_le hle (hd.symm.eq_bot.trans_le bot_le)
       (le_top.trans hc.symm.sup_eq_top.ge)
-  refine ⟨H₀, fun μ ↦ hθ.apply_ne_zero_of_codisjoint_positiveRestrictedRootSpace h𝔞
+  refine ⟨H₀, fun μ ↦ h𝔞.apply_ne_zero_of_codisjoint_positiveRestrictedRootSpace
     (heq ▸ hc.codisjoint), ?_⟩
   rw [← LieSubalgebra.toSubmodule_inj, Submodule.toSubmodule_positiveRestrictedRootSubalgebra, heq]
 

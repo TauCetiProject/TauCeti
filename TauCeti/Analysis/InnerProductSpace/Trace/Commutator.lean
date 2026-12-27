@@ -15,10 +15,9 @@ import Mathlib.Analysis.InnerProductSpace.Trace
 
 Let `T` be an endomorphism of an inner product space with an adjoint `T*`, and `W` a
 finite-dimensional subspace invariant under `T` and under `[T, T*] = T T* - T* T`. The trace of
-`[T, T*]` on `W` is nonnegative, and it is positive unless `W` is invariant under `T*`: in an
-orthonormal basis `b` of `W` it is `∑ i, (‖T* (b i)‖² - ‖T (b i)‖²)`, and `T` maps `W` to itself
-with the Hilbert-Schmidt norm of the compression of `T*` to `W`. If `W` is the whole space the trace
-is zero.
+`[T, T*]` on `W` is positive unless `W` is invariant under `T*`: in an orthonormal basis `b` of `W`
+it is `∑ i, (‖T* (b i)‖² - ‖T (b i)‖²)`, and the Hilbert-Schmidt norm of `T` on `W` equals that of
+the compression of `T*` to `W`.
 
 The operators `T` and `S = T*` are given by the relation `⟪T x, y⟫ = ⟪x, S y⟫`, so that the result
 also applies to an adjoint pair for a positive definite bilinear form on a space without a chosen
@@ -26,6 +25,8 @@ norm.
 
 ## Main results
 
+* `OrthonormalBasis.sum_norm_sq_apply_eq_sum_norm_sq_starProjection`: the equality of the two
+  Hilbert-Schmidt norms.
 * `LinearMap.trace_restrict_commutator_pos`: positivity, for an inner product space over `ℝ` or
   `ℂ`.
 * `LinearMap.BilinForm.trace_restrict_commutator_pos`: positivity, for a real vector space with a
@@ -43,9 +44,9 @@ variable {𝕜 E : Type*} [RCLike 𝕜] [NormedAddCommGroup E] [InnerProductSpac
 
 /-- For an operator `T` mapping `W` to itself, with adjoint `S`, the Hilbert-Schmidt norm of `T` on
 `W` is that of the compression of `S` to `W`. -/
-private theorem sum_norm_sq_apply_eq {ι : Type*} [Fintype ι] {T S : E →ₗ[𝕜] E}
-    (hTS : ∀ x y, ⟪T x, y⟫_𝕜 = ⟪x, S y⟫_𝕜) {W : Submodule 𝕜 E} [W.HasOrthogonalProjection]
-    (hT : ∀ x ∈ W, T x ∈ W) (b : OrthonormalBasis ι 𝕜 W) :
+theorem OrthonormalBasis.sum_norm_sq_apply_eq_sum_norm_sq_starProjection {ι : Type*} [Fintype ι]
+    {W : Submodule 𝕜 E} [W.HasOrthogonalProjection] (b : OrthonormalBasis ι 𝕜 W)
+    {T S : E →ₗ[𝕜] E} (hTS : ∀ x y, ⟪T x, y⟫_𝕜 = ⟪x, S y⟫_𝕜) (hT : ∀ x ∈ W, T x ∈ W) :
     ∑ i, ‖T (b i)‖ ^ 2 = ∑ i, ‖W.starProjection (S (b i))‖ ^ 2 := by
   have h1 (i) : ‖T (b i)‖ ^ 2 = ∑ j, ‖⟪T (b i), (b j : E)⟫_𝕜‖ ^ 2 :=
     (b.sum_sq_norm_inner_left ⟨T (b i), hT _ (b i).property⟩).symm
@@ -73,7 +74,7 @@ theorem LinearMap.trace_restrict_commutator_pos {T S : E →ₗ[𝕜] E}
       RCLike.conj_re, inner_self_eq_norm_sq]
   rw [LinearMap.trace_eq_sum_inner _ b, map_sum]
   simp only [hterm]
-  rw [Finset.sum_sub_distrib, sub_pos, sum_norm_sq_apply_eq hTS hT b]
+  rw [Finset.sum_sub_distrib, sub_pos, b.sum_norm_sq_apply_eq_sum_norm_sq_starProjection hTS hT]
   -- some `S (b i)` is not in `W`, so its norm drops under the projection to `W`
   obtain ⟨i, hi⟩ : ∃ i, S (b i) ∉ W := by
     by_contra! h

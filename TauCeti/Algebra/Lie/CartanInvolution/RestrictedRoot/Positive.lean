@@ -51,6 +51,8 @@ and `𝔤₀ = 𝔨 ⊕ 𝔞 ⊕ 𝔫` are in `TauCeti.Algebra.Lie.CartanInvolut
   `𝔫⁻` are independent; `Submodule.disjoint_restrictedRootSpace_zero_positiveRestrictedRootSpace`
   and `Submodule.disjoint_positiveRestrictedRootSpace`: `𝔤_0 ∩ 𝔫 = 0`, and `𝔞 ∩ 𝔫 = 0` for abelian
   `𝔞`.
+* `Submodule.eq_zero_of_mem_positiveRestrictedRootSpace_of_lie_eq_zero`: an element of `𝔫`
+  commuting with `H₀` vanishes.
 * `Submodule.nonnegEigenspaces_ad_sup_positiveRestrictedRootSpace_neg_eq_top`: if the
   restricted root spaces span `𝔤₀`, then `𝔤₀` is the sum of `𝔫⁻` and the eigenspaces of `ad H₀`
   with nonnegative eigenvalue.
@@ -153,6 +155,18 @@ theorem disjoint_restrictedRootSpace_zero_positiveRestrictedRootSpace [IsDomain 
   refine (iSupIndep_restrictedRootSpace.disjoint_biSup (y := {μ | 0 < μ H₀})
     (by simp)).mono_right ?_
   exact positiveRestrictedRootSpace_le_iff.mpr fun μ hμ ↦ le_biSup _ hμ
+
+/-- An element of `𝔫` commuting with `H₀` vanishes, since `ad H₀` has only positive eigenvalues on
+`𝔫`. -/
+theorem eq_zero_of_mem_positiveRestrictedRootSpace_of_lie_eq_zero [IsDomain R]
+    [IsTorsionFree R L] (hx : x ∈ 𝔞.positiveRestrictedRootSpace H₀) (h : ⁅(H₀ : L), x⁆ = 0) :
+    x = 0 := by
+  have hd := (End.eigenspaces_iSupIndep (ad R L (H₀ : L))).disjoint_biSup (x := 0)
+    (y := {c | 0 < c}) (by simp)
+  refine disjoint_def.mp hd x (End.mem_eigenspace_iff.mpr (by rw [ad_apply, h, zero_smul])) ?_
+  exact positiveRestrictedRootSpace_le_iff.mpr (fun μ hμ ↦
+    (restrictedRootSpace_le_eigenspace_ad H₀ μ).trans
+      (le_biSup (ad R L (H₀ : L)).eigenspace hμ)) hx
 
 /-- An abelian submodule `𝔞` and `𝔫` are independent. -/
 theorem disjoint_positiveRestrictedRootSpace [IsDomain R] [IsTorsionFree R L]

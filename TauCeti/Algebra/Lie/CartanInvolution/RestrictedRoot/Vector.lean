@@ -93,13 +93,7 @@ theorem lie_apply_eq_smul_killingEquivDual_symm (h𝔞 : θ.IsMaximalAbelianInP 
     ⁅E, θ E⁆ =
       killingForm K L E (θ E) • ((hθ.killingEquivDual h𝔞.le_cartanP).symm μ : L) := by
   have hθE := apply_mem_restrictedRootSpace_neg h𝔞.le_cartanP hE
-  have h0 : ⁅E, θ E⁆ ∈ 𝔞.restrictedRootSpace 0 := by
-    simpa using Submodule.lie_mem_restrictedRootSpace hE hθE
-  have hp : ⁅E, θ E⁆ ∈ θ.cartanP := by
-    rw [mem_cartanP, LieEquiv.map_lie, hθ.involutive E, ← lie_skew]
-  have hX : ⁅E, θ E⁆ ∈ 𝔞 := by
-    rw [← h𝔞.restrictedRootSpace_zero_inf_cartanP]
-    exact Submodule.mem_inf.mpr ⟨h0, hp⟩
+  have hX : ⁅E, θ E⁆ ∈ 𝔞 := h𝔞.lie_apply_mem hθ.involutive hE
   have key : (⟨⁅E, θ E⁆, hX⟩ : 𝔞) =
       (hθ.killingEquivDual h𝔞.le_cartanP).symm (killingForm K L E (θ E) • μ) := by
     rw [eq_killingEquivDual_symm_iff]
