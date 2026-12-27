@@ -21,6 +21,37 @@ public section
 
 open scoped InnerProductSpace
 
+namespace TauCeti
+
+/-- The span of the all-ones vector in a real Euclidean space. -/
+abbrev constantSpace (ι : Type*) : Submodule ℝ (EuclideanSpace ℝ ι) :=
+  ℝ ∙ (WithLp.toLp 2 fun _ : ι ↦ (1 : ℝ))
+
+variable {ι : Type*}
+
+/-- Membership in the constant subspace is equivalent to a single common coordinate. -/
+theorem mem_constantSpace_iff {v : EuclideanSpace ℝ ι} :
+    v ∈ constantSpace ι ↔ ∃ c : ℝ, v = WithLp.toLp 2 fun _ ↦ c := by
+  rw [constantSpace, Submodule.mem_span_singleton]
+  constructor
+  · rintro ⟨c, rfl⟩
+    exact ⟨c, by ext; simp⟩
+  · rintro ⟨c, rfl⟩
+    exact ⟨c, by ext; simp⟩
+
+/-- The constant space has dimension `1` when the observation type is nonempty. -/
+@[simp]
+theorem finrank_constantSpace [Nonempty ι] :
+    Module.finrank ℝ (constantSpace ι) = 1 := by
+  obtain ⟨r₀⟩ := ‹Nonempty ι›
+  have hne : (WithLp.toLp 2 fun _ : ι ↦ (1 : ℝ) : EuclideanSpace ℝ ι) ≠ 0 := by
+    intro h0
+    have := congrArg (fun v : EuclideanSpace ℝ ι ↦ v r₀) h0
+    simp at this
+  exact finrank_span_singleton hne
+
+end TauCeti
+
 namespace EuclideanSpace
 
 open TauCeti
