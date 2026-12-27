@@ -127,26 +127,16 @@ theorem exists_lpOne_synthesis [CompleteSpace E] {D : ℝ≥0} (ha : ∀ i, ‖a
       ∀ x, HasSum (fun i ↦ (ContinuousLinearMap.toSpanSingleton 𝕜 (x i)).compLp (a i)) (S x) := by
   let T (i : ι) : E →L[𝕜] Lp E p μ :=
     ((ContinuousLinearMap.lsmul 𝕜 𝕜).flip.compLpL₂ p μ).flip (a i)
-  have hT (i : ι) (v : E) :
-      T i v = (ContinuousLinearMap.toSpanSingleton 𝕜 v).compLp (a i) := by
-    simp only [T, ContinuousLinearMap.flip_apply, ContinuousLinearMap.compLpL₂_apply_apply,
-      ContinuousLinearMap.lsmul_flip_apply]
   have hbound (i : ι) : ‖T i‖ ≤ D := by
     refine (T i).opNorm_le_bound D.coe_nonneg fun v ↦ ?_
-    rw [hT, Lp.norm_toSpanSingleton_compLp]
-    exact mul_le_mul_of_nonneg_right (by exact_mod_cast ha i) (norm_nonneg v)
+    exact (Lp.norm_toSpanSingleton_compLp (a i) v).trans_le
+      (mul_le_mul_of_nonneg_right (by exact_mod_cast ha i) (norm_nonneg v))
   let A := lp.mapCLM 1 T D.coe_nonneg hbound
   refine ⟨(lp.tsumCLM 𝕜 ι (Lp E p μ)).comp A, ?_, fun x ↦ ?_⟩
   · rw [← NNReal.coe_le_coe, coe_nnNorm]
     refine (ContinuousLinearMap.opNorm_comp_le ..).trans ?_
     exact (mul_le_mul lp.norm_tsumCLM_le (lp.norm_mapCLM_le 1 T D.coe_nonneg hbound)
       (norm_nonneg _) zero_le_one).trans_eq (one_mul _)
-  · rw [ContinuousLinearMap.comp_apply, lp.tsumCLM_apply]
-    have hAx : ⇑(A x) = fun i ↦
-        (ContinuousLinearMap.toSpanSingleton 𝕜 (x i)).compLp (a i) := by
-      funext i
-      rw [lp.coe_mapCLM_apply, hT]
-    rw [← hAx]
-    exact (A x).memℓp.summable_of_one.hasSum
+  · exact (A x).memℓp.summable_of_one.hasSum
 
 end TauCeti

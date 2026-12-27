@@ -121,9 +121,7 @@ theorem exists_injective_lpOne_of_nnNorm_le
   · intro x y hxy
     have heq : S x = S y := by simpa only [coe_codRestrict_apply] using congrArg Subtype.val hxy
     exact lp.ext (hi.eq_of_hasSum_compLp_toSpanSingleton hmean ha (hsum x) (heq.symm ▸ hsum y))
-  · rw [← NNReal.coe_le_coe, coe_nnNorm]
-    refine opNorm_le_bound _ D.coe_nonneg fun x ↦ ?_
-    rw [← Submodule.norm_coe, coe_codRestrict_apply]
-    exact S.le_of_opNorm_le (by exact_mod_cast hS) x
+  · rw [← NNReal.coe_le_coe, coe_nnNorm, (S.codRestrict V hmem).opNorm_ext S (fun _ ↦ rfl)]
+    exact_mod_cast hS
 
 end ProbabilityTheory.iIndepFun
