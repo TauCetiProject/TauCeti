@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.SetTheory.ZFC.Cardinal
 public import TauCeti.SetTheory.ZFC.TransitiveClosure
 public import TauCeti.SetTheory.ZFC.VonNeumann
 
@@ -45,9 +46,6 @@ place. This file proves their basic properties.
 * `ZFSet.IsTransitive.mem_hereditarilyLT_iff`, `ZFSet.powerset_toZFSet_ord_mem_hereditarilyLT_iff`:
   a transitive set lies in `H_ κ` exactly when it has fewer than `κ` members; in particular the
   power set of `μ.ord` lies in `H_ κ` exactly when `2 ^ μ < κ`.
-* `ZFSet.card_iUnion_lt_of_isRegular`, `ZFSet.card_lt_aleph0_iff_finite`: a union of fewer than
-  `κ` sets with fewer than `κ` members each has fewer than `κ` members for regular `κ`, and a set
-  has fewer than `ℵ₀` members exactly when it is finite.
 * `ZFSet.mem_hereditarilyLT_iff_of_isRegular`: the characterization of `H_ κ` for regular `κ`, and
   `ZFSet.exists_subset_hereditarilyLT_notMem_of_not_isRegular`: its failure for singular `κ`.
 * `ZFSet.hereditarilyLT_subset_vonNeumann`, `ZFSet.hereditarilyLT_eq_vonNeumann`,
@@ -65,7 +63,7 @@ place. This file proves their basic properties.
 
 public section
 
-universe u v
+universe u
 
 open Cardinal Order
 open scoped Ordinal
@@ -132,21 +130,6 @@ theorem mem_hereditarilyLT_of_subset_toZFSet_ord (h : μ < κ) (hy : y ⊆ μ.or
 /-- The set `H_ κ` is included in the level `V_ κ.ord` of the cumulative hierarchy. -/
 theorem hereditarilyLT_subset_vonNeumann (κ : Cardinal.{u}) : H_ κ ⊆ V_ κ.ord :=
   sep_subset
-
-/-- For a regular cardinal `κ`, a union of fewer than `κ` sets, each with fewer than `κ` members,
-has fewer than `κ` members. -/
-theorem card_iUnion_lt_of_isRegular {ι : Type v} [Small.{u} ι] {f : ι → ZFSet.{u}}
-    (hκ : κ.IsRegular) (hι : lift.{u} #ι < lift κ) (h : ∀ i, card (f i) < κ) :
-    card (⋃ i, f i) < κ := by
-  rw [← lift_lt.{u, v}]
-  refine lift_card_iUnion_le_sum_card.trans_lt ?_
-  rw [← lift_id'.{v, u} (sum _), lift_sum]
-  exact sum_lt_lift_of_isRegular hκ.lift hι fun i ↦ lift_lt.2 (h i)
-
-/-- A set has fewer than `ℵ₀` members exactly when it is finite. -/
-theorem card_lt_aleph0_iff_finite : card x < ℵ₀ ↔ (x : Set ZFSet.{u}).Finite := by
-  rw [← lift_lt.{u, u + 1}, lift_aleph0, ← cardinalMk_coe_sort, ← SetLike.coe_sort_coe,
-    mk_lt_aleph0_iff, Set.finite_coe_iff]
 
 /-- For a regular cardinal `κ`, a set lies in `H_ κ` exactly when it is included in `H_ κ` and
 has fewer than `κ` members. -/
