@@ -5,6 +5,7 @@ Authors: Codex
 -/
 module
 
+public import Mathlib.RingTheory.Localization.Finiteness
 public import TauCeti.RingTheory.Huber.NoetherianCech.Completion
 public import TauCeti.RingTheory.Huber.LocalizationTopology.TensorProduct
 import TauCeti.Topology.Algebra.Module.TensorProduct
@@ -106,7 +107,12 @@ theorem tensorTermTopology_eq_pi :
         fun S ↦ faceTensorTopology f P M hf p S.val :=
   (rfl)
 
-variable [Module.Finite B M] [IsNoetherianRing P.ringOfDefinition]
+variable [IsNoetherianRing P.ringOfDefinition]
+
+section Face
+
+variable [Module.Finite (Localization.Away (∏ i ∈ S, f i))
+  (LocalizedModule (.powers (∏ i ∈ S, f i)) M)]
 
 /-- The completed localized module is the tensor product with the completed face ring. -/
 noncomputable def completedFaceTensorHomeomorph :
@@ -149,7 +155,9 @@ theorem completedFaceTensorHomeomorph_coe_smul (b : B)
 /-- Restriction of algebraic sections becomes change of coefficients on tensors.
 The formula holds for any algebra homomorphism between the two completed face rings. -/
 theorem completedFaceTensorHomeomorph_coe_restriction
-    {U : Finset ι} (hUS : U ⊆ S) (q : ℕ)
+    {U : Finset ι} [Module.Finite (Localization.Away (∏ i ∈ U, f i))
+      (LocalizedModule (.powers (∏ i ∈ U, f i)) M)]
+    (hUS : U ⊆ S) (q : ℕ)
     (ρ : faceRatLoc f P hf p U →ₐ[B] faceRatLoc f P hf q S)
     (x : LocalizedModule (.powers (∏ i ∈ U, f i)) M) :
     completedFaceTensorHomeomorph f P M hf q S
@@ -163,6 +171,10 @@ theorem completedFaceTensorHomeomorph_coe_restriction
     _ _ (hasDenominatorPower_toFinset f P hf q S)
     (isModuleTopology_faceModuleUniformSpace f P M hf q S)
     (cechLocalizationRestriction M f hUS) (cechLocalizationRestriction_mk M f hUS) ρ x
+
+end Face
+
+variable [Module.Finite B M]
 
 /-- The completed Čech term as a product of tensor products with completed rational
 localizations, as in Huber's complex (*). -/

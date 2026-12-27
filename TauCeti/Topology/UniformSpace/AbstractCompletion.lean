@@ -5,9 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Topology.Algebra.ContinuousMonoidHom
-public import Mathlib.Topology.Algebra.GroupCompletion
-public import Mathlib.Topology.Algebra.IsUniformGroup.Constructions
 public import Mathlib.Topology.UniformSpace.Completion
 public import Mathlib.Topology.UniformSpace.Pi
 
@@ -71,23 +68,5 @@ variable {α}
 @[simp]
 theorem piEquiv_coe (x : ∀ i, α i) : piEquiv α x = fun i ↦ (x i : Completion (α i)) :=
   cPkg.compare_coe _ x
-
-variable (α) [∀ i, AddCommGroup (α i)] [∀ i, IsUniformAddGroup (α i)]
-
-/-- For uniform additive groups the product comparison is an additive homeomorphism. -/
-noncomputable def piContinuousAddEquiv : Completion (∀ i, α i) ≃ₜ+ ∀ i, Completion (α i) := by
-  let e := (piEquiv α).toHomeomorph
-  refine ContinuousAddEquiv.mk' e fun x y ↦ induction_on₂ x y ?_ ?_
-  · exact isClosed_eq (e.continuous.comp (continuous_fst.add continuous_snd))
-      ((e.continuous.comp continuous_fst).add (e.continuous.comp continuous_snd))
-  · intro x y
-    simp only [e, UniformEquiv.toHomeomorph_apply, ← coe_add, piEquiv_coe]
-    exact funext fun i ↦ coe_add (x i) (y i)
-
-/-- The additive comparison completes each coordinate of a family. -/
-@[simp]
-theorem piContinuousAddEquiv_coe (x : ∀ i, α i) :
-    piContinuousAddEquiv α x = fun i ↦ (x i : Completion (α i)) :=
-  piEquiv_coe x
 
 end UniformSpace.Completion

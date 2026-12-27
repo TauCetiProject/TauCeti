@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.Huber.NoetherianCech.Continuous
-public import TauCeti.Topology.UniformSpace.AbstractCompletion
+public import TauCeti.Topology.Algebra.GroupCompletion
 
 /-!
 # The separated completed rational-localization Čech complex

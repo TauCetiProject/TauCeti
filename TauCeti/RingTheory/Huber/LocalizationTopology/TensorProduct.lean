@@ -10,16 +10,16 @@ public import TauCeti.RingTheory.Huber.LocalizationTopology.RatLoc
 import TauCeti.Algebra.Algebra.IsUnit
 import TauCeti.RingTheory.Huber.LocalizationTopology.Noetherian
 import Mathlib.RingTheory.Localization.BaseChange
-import Mathlib.RingTheory.Localization.Finiteness
 
 /-!
 # Completing localized modules
 
-Over a Huber ring with a noetherian ring of definition, completing a finite module localized
-at `s` for the natural module topology over the uncompleted rational localization gives the
-tensor product with `ratLoc P T s hden`. The comparison uses
-`PairOfDefinition.completedBaseChangeEquiv` for localization, in the direction from completed
-fractions to tensors. It carries restrictions to changes of coefficients on the ring factor.
+Let `B` be a Huber ring with a noetherian ring of definition. Suppose that the localization
+of `M` at `s` is finite over the uncompleted rational localization. Completing it for the
+natural module topology gives the tensor product of `ratLoc P T s hden` with `M` over `B`.
+The comparison uses `PairOfDefinition.completedBaseChangeEquiv` for localization, in the
+direction from completed fractions to tensors. It carries restrictions to changes of
+coefficients on the ring factor.
 
 ## References
 
@@ -36,7 +36,8 @@ namespace TauCeti.Huber.PairOfDefinition
 variable {B : Type*} [CommRing B] [TopologicalSpace B] [IsTopologicalRing B]
   (P : PairOfDefinition B) (T : Finset B) (s : B)
   (hden : P.HasDenominatorPower T s (Localization.Away s))
-  (M : Type*) [AddCommGroup M] [Module B M] [Module.Finite B M]
+  (M : Type*) [AddCommGroup M] [Module B M]
+  [Module.Finite (Localization.Away s) (LocalizedModule (.powers s) M)]
   [IsNoetherianRing P.ringOfDefinition]
   [UniformSpace (LocalizedModule (.powers s) M)] [IsUniformAddGroup (LocalizedModule (.powers s) M)]
   (hM : letI := P.locTopology T s _ hden
@@ -101,6 +102,7 @@ This applies to any algebra homomorphism between the completed localizations and
 map between the localized modules that preserves the original generators. -/
 theorem ratLocTensorHomeomorph_coe_restriction
     (T' : Finset B) (s' : B) (hden' : P.HasDenominatorPower T' s' (Localization.Away s'))
+    [Module.Finite (Localization.Away s') (LocalizedModule (.powers s') M)]
     [UniformSpace (LocalizedModule (.powers s') M)]
     [IsUniformAddGroup (LocalizedModule (.powers s') M)]
     (hM' : letI := P.locTopology T' s' _ hden'

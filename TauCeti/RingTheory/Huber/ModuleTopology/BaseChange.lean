@@ -32,12 +32,16 @@ open TensorProduct UniformSpace
 
 namespace TauCeti.Huber.PairOfDefinition
 
-variable {R A M N : Type*} [CommRing R] [CommRing A] [Algebra R A]
-  [UniformSpace A] [IsUniformAddGroup A] [IsTopologicalRing A] [UniformContinuousConstSMul R A]
-  [AddCommGroup M] [Module R M] [AddCommGroup N] [Module R N] [Module A N]
+variable {R A M N : Type*} [CommSemiring R] [CommRing A] [Algebra R A]
+  [UniformSpace A] [IsUniformAddGroup A] [IsTopologicalRing A]
+  [AddCommMonoid M] [Module R M] [AddCommGroup N] [Module R N] [Module A N]
   [IsScalarTower R A N] [Module.Finite A N] [UniformSpace N] [IsUniformAddGroup N]
-  [IsModuleTopology A N] [UniformContinuousConstSMul A N]
-  [TopologicalSpace (Completion A ⊗[R] M)]
+  [IsModuleTopology A N]
+
+attribute [local instance] IsModuleTopology.toContinuousSMul
+  uniformContinuousConstSMul_of_continuousConstSMul
+
+variable [TopologicalSpace (Completion A ⊗[R] M)]
   [IsModuleTopology (Completion A) (Completion A ⊗[R] M)]
   (P : PairOfDefinition A) [IsNoetherianRing P.ringOfDefinition]
   {g : M →ₗ[R] N} (hg : IsBaseChange A g)
