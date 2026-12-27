@@ -62,21 +62,14 @@ namespace TauCeti
 
 variable {τ : ℂ} (hτ : 0 < τ.im)
 
-include hτ in
-/-- The period `2K` does not vanish. -/
-private theorem two_mul_jacobiK_ne_zero : 2 * jacobiK τ ≠ 0 := by
-  rw [jacobiK_def]
-  exact mul_ne_zero two_ne_zero <| mul_ne_zero
-    (div_ne_zero (ofReal_ne_zero.2 Real.pi_ne_zero) two_ne_zero)
-    (pow_ne_zero 2 (jacobiThetaThree_zero_ne_zero hτ))
-
 /-- The zeros of `θ_s(·|τ)` in the variable `z = u/(2K)` are the points of the lattice `ℤτ + ℤ`. -/
 theorem nevilleTheta_s_two_mul_jacobiK_mul_eq_zero_iff (z : ℂ) :
     nevilleTheta .s τ (2 * jacobiK τ * z) = 0 ↔ z ∈ (mk τ hτ).periodPair.lattice := by
   rw [(nevilleTheta_eq_zero_iff hτ _).1, PeriodPair.mem_lattice, exists_comm]
   refine exists_congr fun n ↦ exists_congr fun m ↦ ?_
   rw [periodPair_ω₁, periodPair_ω₂, mul_one, show 2 * m * jacobiK τ + 2 * n * τ * jacobiK τ =
-    2 * jacobiK τ * (n * τ + m) by ring, mul_right_inj' (two_mul_jacobiK_ne_zero hτ), eq_comm]
+    2 * jacobiK τ * (n * τ + m) by ring,
+    mul_right_inj' (mul_ne_zero two_ne_zero (jacobiK_ne_zero hτ)), eq_comm]
 
 /-! ### The function `ns²(2Kz)` -/
 
@@ -100,7 +93,7 @@ private theorem tendsto_sq_mul_jacobiGlaisherTau_n_s_sq :
         (𝓝 (0 ^ 2 * jacobiGlaisherTau .n .s τ 0 ^ 2)) :=
       ((continuous_pow 2).mul continuous_const).tendsto 0
     simpa [hK₀] using h.mono_left nhdsWithin_le_nhds
-  have hK := two_mul_jacobiK_ne_zero hτ'
+  have hK := mul_ne_zero two_ne_zero (jacobiK_ne_zero hτ')
   have hm : Tendsto (fun z ↦ 2 * jacobiK τ * z) (𝓝[≠] 0) (𝓝[≠] 0) := by
     have h := ((Homeomorph.mulLeft₀ _ hK).map_punctured_nhds_eq 0).le
     simp only [Homeomorph.coe_mulLeft₀, mul_zero] at h
@@ -118,7 +111,7 @@ private theorem exists_jacobiGlaisherTau_n_s_sq_eq_add : ∃ b : ℂ,
       (mk τ hτ).periodPair.weierstrassP z / (2 * jacobiK τ) ^ 2 + b := by
   set L := (mk τ hτ).periodPair
   set f : ℂ → ℂ := fun z ↦ jacobiGlaisherTau .n .s τ (2 * jacobiK τ * z) ^ 2
-  have hK := two_mul_jacobiK_ne_zero hτ
+  have hK := mul_ne_zero two_ne_zero (jacobiK_ne_zero hτ)
   have hg : AnalyticAt ℂ (fun z ↦ 2 * jacobiK τ * z) 0 := by fun_prop
   have ha : AnalyticOnNhd ℂ f (L.lattice : Set ℂ)ᶜ := by
     refine DifferentiableOn.analyticOnNhd (fun z hz ↦ ?_) L.isClosed_lattice.isOpen_compl
@@ -210,7 +203,7 @@ theorem weierstrassP_div_two_mul_jacobiK {u : ℂ} (hu : nevilleTheta .s τ u �
     (mk τ hτ).periodPair.weierstrassP (u / (2 * jacobiK τ)) / (2 * jacobiK τ) ^ 2 =
       jacobiGlaisherTau .n .s τ u ^ 2 - (1 + thetaModulus τ ^ 2) / 3 := by
   have hK : 2 * jacobiK τ * (u / (2 * jacobiK τ)) = u :=
-    mul_div_cancel₀ _ (two_mul_jacobiK_ne_zero hτ)
+    mul_div_cancel₀ _ (mul_ne_zero two_ne_zero (jacobiK_ne_zero hτ))
   rw [weierstrassP_eq_jacobiGlaisherTau_n_s_sq hτ, hK]
   rwa [← nevilleTheta_s_two_mul_jacobiK_mul_eq_zero_iff, hK]
 
@@ -262,7 +255,7 @@ theorem weierstrassP_add_one_half_sub {u : ℂ} (hu : nevilleTheta .c τ u ≠ 0
     ((mk τ hτ).periodPair.weierstrassP (u / (2 * jacobiK τ) + 1 / 2) -
         (mk τ hτ).periodPair.weierstrassP (1 / 2)) / (2 * jacobiK τ) ^ 2 =
       thetaComplModulus τ ^ 2 * jacobiGlaisherTau .s .c τ u ^ 2 := by
-  have hK := right_ne_zero_of_mul (two_mul_jacobiK_ne_zero hτ)
+  have hK := jacobiK_ne_zero hτ
   have hs : nevilleTheta .s τ (u + jacobiK τ) ≠ 0 := fun h ↦ hu <| by
     obtain ⟨m, n, hmn⟩ := (nevilleTheta_eq_zero_iff hτ _).1.1 h
     exact (nevilleTheta_eq_zero_iff hτ u).2.1.2 ⟨m - 1, n, by push_cast; linear_combination hmn⟩
@@ -281,7 +274,7 @@ theorem weierstrassP_add_one_add_tau_div_two_sub {u : ℂ} (hu : nevilleTheta .d
     ((mk τ hτ).periodPair.weierstrassP (u / (2 * jacobiK τ) + (1 + τ) / 2) -
         (mk τ hτ).periodPair.weierstrassP ((1 + τ) / 2)) / (2 * jacobiK τ) ^ 2 =
       -(thetaModulus τ ^ 2 * thetaComplModulus τ ^ 2 * jacobiGlaisherTau .s .d τ u ^ 2) := by
-  have hK := right_ne_zero_of_mul (two_mul_jacobiK_ne_zero hτ)
+  have hK := jacobiK_ne_zero hτ
   have hs : nevilleTheta .s τ (u + jacobiK τ + τ * jacobiK τ) ≠ 0 := fun h ↦ hu <| by
     obtain ⟨m, n, hmn⟩ := (nevilleTheta_eq_zero_iff hτ _).1.1 h
     exact (nevilleTheta_eq_zero_iff hτ u).2.2.1.2
@@ -302,7 +295,7 @@ theorem weierstrassP_add_tau_div_two_sub {u : ℂ} (hu : nevilleTheta .n τ u �
     ((mk τ hτ).periodPair.weierstrassP (u / (2 * jacobiK τ) + τ / 2) -
         (mk τ hτ).periodPair.weierstrassP (τ / 2)) / (2 * jacobiK τ) ^ 2 =
       thetaModulus τ ^ 2 * jacobiSnTau τ u ^ 2 := by
-  have hK := right_ne_zero_of_mul (two_mul_jacobiK_ne_zero hτ)
+  have hK := jacobiK_ne_zero hτ
   have hs : nevilleTheta .s τ (u + τ * jacobiK τ) ≠ 0 := fun h ↦ hu <| by
     obtain ⟨m, n, hmn⟩ := (nevilleTheta_eq_zero_iff hτ _).1.1 h
     exact (nevilleTheta_eq_zero_iff hτ u).2.2.2.2

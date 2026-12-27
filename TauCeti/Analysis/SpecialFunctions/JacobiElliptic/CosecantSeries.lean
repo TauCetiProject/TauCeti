@@ -6,15 +6,17 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.SpecialFunctions.JacobiElliptic.QuarterPeriods
-import Mathlib.Analysis.Calculus.Deriv.Slope
+import Mathlib.Analysis.Calculus.Deriv.Inverse
 import Mathlib.Analysis.Complex.LocallyUniformLimit
 import Mathlib.Analysis.Complex.UpperHalfPlane.Basic
+import TauCeti.Analysis.Complex.UpperHalfPlane.PeriodPair
 import TauCeti.Analysis.Contour.Residue.Germ
 import TauCeti.Analysis.SpecialFunctions.Elliptic.Liouville
 import TauCeti.Analysis.SpecialFunctions.JacobiElliptic.Periods
 import TauCeti.Analysis.SpecialFunctions.JacobiElliptic.Zeros
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.Bounds
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.Cosecant.Strip
+import TauCeti.Analysis.SpecialFunctions.Trigonometric.SymmetricSineProd
 import TauCeti.Topology.Algebra.InfiniteSum.Real
 
 /-!
@@ -174,9 +176,7 @@ private lemma differentiableOn_cosecRegular (b : ℤ) (τ : ℍ) :
     have him : 0 < |(π * (w - n * τ)).im| := lt_of_lt_of_le
       (mul_pos (by positivity) (by exact_mod_cast Int.natAbs_pos.2 hn))
       (le_abs_im_pi_mul_sub_of_abs_im_le (τ := τ) n (mem_cosecantStrip.mp hw).le)
-    obtain ⟨k, hk⟩ := sin_eq_zero_iff.1 h0
-    rw [hk] at him
-    simp at him
+    exact sin_ne_zero_of_im_ne_zero (abs_pos.mp him) h0
   · split_ifs with hn
     · rw [norm_zero]
       exact mul_nonneg (mul_nonneg Real.pi_pos.le (cosecConst_nonneg τ)) (by positivity)
@@ -215,16 +215,12 @@ private lemma analyticAt_tsum_cosecTerm (b : ℤ) (τ : ℍ) {t₀ : ℂ}
 /-- The residue of the cosecant series at `0` is `1`. -/
 private lemma tendsto_mul_tsum_cosecTerm (b : ℤ) (τ : ℍ) :
     Tendsto (fun t ↦ t * ∑' n, cosecTerm b τ t n) (𝓝[≠] 0) (𝓝 1) := by
-  -- `t · π / sin(πt) → 1`, from the slope of `sin(π ·)` at `0`
-  have hd : HasDerivAt (fun t : ℂ ↦ sin (π * t)) π 0 := by
-    simpa using ((hasDerivAt_id (0 : ℂ)).const_mul (π : ℂ)).csin
   have h1 : Tendsto (fun t : ℂ ↦ t * (π / sin (π * t))) (𝓝[≠] 0) (𝓝 1) := by
-    have h := (tendsto_const_nhds (x := (π : ℂ))).div (hasDerivAt_iff_tendsto_slope.1 hd)
-      (ofReal_ne_zero.2 Real.pi_ne_zero)
-    rw [div_self (ofReal_ne_zero.2 Real.pi_ne_zero)] at h
-    refine h.congr fun t ↦ ?_
-    simp [slope_def_field, div_div_eq_mul_div]
-    ring
+    have hp : Tendsto (fun t : ℂ ↦ π * t) (𝓝[≠] 0) (𝓝[≠] 0) := by
+      simpa only [mul_zero] using (hasDerivAt_const_mul (x := 0) (π : ℂ)).tendsto_nhdsNE
+        (ofReal_ne_zero.2 Real.pi_ne_zero)
+    simpa only [Function.comp_def, inv_div, inv_one, ← mul_div_assoc, mul_comm (π : ℂ)]
+      using (Complex.tendsto_sin_div_nhdsNE_zero.comp hp).inv₀ one_ne_zero
   -- the regular part is continuous at `0`
   have h0 := zero_mem_cosecantStrip τ.im_pos
   have hR := ((differentiableOn_cosecRegular b τ).differentiableAt
@@ -297,10 +293,7 @@ private lemma tendsto_mul_glaisher_s (hr : r ≠ .s) (τ : ℍ) :
       (𝓝[≠] 0) (𝓝 1) := by
   have hK := mul_ne_zero two_ne_zero (jacobiK_ne_zero τ.im_pos)
   have hg : Tendsto (fun t : ℂ ↦ 2 * jacobiK τ * t) (𝓝[≠] 0) (𝓝[≠] 0) :=
-    tendsto_nhdsWithin_of_tendsto_nhds_of_eventually_within _
-      (((continuous_const.mul continuous_id).tendsto' 0 0 (mul_zero _)).mono_left
-        nhdsWithin_le_nhds)
-      (eventually_nhdsWithin_of_forall fun t ht ↦ mul_ne_zero hK ht)
+    by simpa only [mul_zero] using (hasDerivAt_const_mul (x := 0) _).tendsto_nhdsNE hK
   have h := (tendsto_mul_jacobiGlaisherTau_s τ r).comp hg
   have h1 : nevilleTheta r τ 0 = 1 := by
     obtain ⟨-, -, hc, hd, hn⟩ := nevilleTheta_zero τ.im_pos
@@ -330,15 +323,11 @@ private lemma sin_pi_mul_intCast_add_half_sub_ne_zero (τ : ℍ) (k n : ℤ) :
   intro h
   obtain ⟨j, l, hjl⟩ := exists_eq_of_not_forall_sin_ne_zero (τ := τ) (z := k + 1 / 2)
     (fun h' ↦ h' n h)
-  have him := congrArg Complex.im hjl
-  have hre := congrArg Complex.re hjl
-  simp only [add_im, intCast_im, div_ofNat_im, one_im, zero_div, add_zero, mul_im, intCast_re,
-    zero_mul, zero_add, coe_im] at him
-  obtain rfl : l = 0 := by exact_mod_cast (mul_eq_zero.1 him.symm).resolve_right τ.im_pos.ne'
-  simp only [add_re, intCast_re, div_ofNat_re, one_re, Int.cast_zero, zero_mul, add_zero] at hre
-  have : ((2 * (j - k) : ℤ) : ℝ) = 1 := by push_cast; linarith
-  have : 2 * (j - k) = 1 := by exact_mod_cast this
-  omega
+  apply τ.periodPair.ω₂_div_two_notMem_lattice
+  rw [periodPair_ω₂, show (1 : ℂ) / 2 = l * τ + ↑(j - k) by
+    push_cast
+    linear_combination hjl]
+  exact intCast_mul_add_intCast_mem_lattice_periodPair τ l (j - k)
 
 /-- The difference of `2K rs(2K·)` and the cosecant series picks up the factor `(−1)^{m + bj}`
 under translation by `m + jτ`. -/
@@ -389,18 +378,16 @@ private lemma exists_glaisher_s_sub_tsum_eventuallyEq_const
     (hr : r = .n ∧ b = 0 ∨ r = .d ∧ b = 1) (τ : ℍ) :
     ∃ c : ℂ, (fun t ↦ 2 * jacobiK τ * jacobiGlaisherTau r .s τ (2 * jacobiK τ * t) -
       ∑' n, cosecTerm b τ t n) =ᶠ[codiscrete ℂ] fun _ ↦ c := by
-  have hind : LinearIndependent ℝ ![(2 : ℂ), 2 * τ] := by
-    refine LinearIndependent.pair_iff.2 fun x y h ↦ ?_
-    have hy : y = 0 := by simpa [τ.im_pos.ne'] using congrArg Complex.im h
-    subst hy
-    exact ⟨by simpa using congrArg Complex.re h, rfl⟩
-  refine PeriodPair.IsEllipticFunction.exists_eventuallyEq_const (L := ⟨2, 2 * τ, hind⟩)
+  refine PeriodPair.IsEllipticFunction.exists_eventuallyEq_const
+    (L := Units.mk0 (2 : ℂ) two_ne_zero • τ.periodPair)
     ⟨fun z ↦ (meromorphic_glaisher_s r τ z).sub (meromorphic_tsum_cosecTerm b τ z),
       fun l hl z ↦ ?_⟩ (meromorphicOrderAt_glaisher_s_sub_tsum_nonneg hr τ)
-  obtain ⟨m, n, rfl⟩ := PeriodPair.mem_lattice.1 hl
+  obtain ⟨n, m, rfl⟩ := PeriodPair.mem_lattice.1 hl
+  simp only [PeriodPair.smul_ω₁, PeriodPair.smul_ω₂, periodPair_ω₁, periodPair_ω₂,
+    Units.val_mk0, mul_one]
   have h := glaisher_s_sub_tsum_add hr τ z (2 * m) (2 * n)
   push_cast at h
-  rw [show (m : ℂ) * 2 + n * (2 * τ) = 2 * m + 2 * n * τ by ring, h,
+  rw [show (n : ℂ) * (2 * τ) + m * 2 = 2 * m + 2 * n * τ by ring, h,
     show b * (2 * n) = 2 * (b * n) by ring, zpow_mul, zpow_mul]
   norm_num
 

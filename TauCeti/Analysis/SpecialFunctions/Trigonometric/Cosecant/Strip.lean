@@ -25,8 +25,8 @@ namespace Complex
 /-- The strip `|Im t| < ¾ Im τ`. -/
 def cosecantStrip (τ : ℂ) : Set ℂ := {t | |t.im| < 3 / 4 * τ.im}
 
-theorem mem_cosecantStrip {τ t : ℂ} :
-    t ∈ cosecantStrip τ ↔ |t.im| < 3 / 4 * τ.im := Iff.rfl
+@[simp] theorem mem_cosecantStrip {τ t : ℂ} :
+    t ∈ cosecantStrip τ ↔ |t.im| < 3 / 4 * τ.im := (Iff.rfl)
 
 theorem zero_mem_cosecantStrip {τ : ℂ} (hτ : 0 < τ.im) : (0 : ℂ) ∈ cosecantStrip τ := by
   rw [mem_cosecantStrip]
