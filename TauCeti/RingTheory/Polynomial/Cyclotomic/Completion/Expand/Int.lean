@@ -218,9 +218,7 @@ theorem zexpand_comp_zexpand (h₁ : ∀ m ∈ T, 0 < m → m / m.gcd a.natAbs �
     (h₂ : ∀ m ∈ U, 0 < m → m / m.gcd b.natAbs ∈ T) :
     (zexpand R b h₂).comp (zexpand R a h₁) =
       zexpand R (b * a) (by simpa only [Int.natAbs_mul] using div_gcd_mul_mem h₁ h₂) :=
-  eq_zexpand _ (by
-    rw [AlgHom.comp_apply, zexpand_fromPoly, aeval_X, zpow_mul]
-    exact Units.map_val_zpow (by simp) a)
+  eq_zexpand _ (by simp)
 
 /-- The composition law `(q ^ a) ^ b = q ^ (b * a)` of integer power maps, on elements. -/
 @[simp]
@@ -255,10 +253,7 @@ theorem expand_zexpand {b : ℕ} (h₁ : ∀ m ∈ T, 0 < m → m / m.gcd a.natA
 theorem restrict_zexpand (h : ∀ m ∈ T, 0 < m → m / m.gcd a.natAbs ∈ S) (hUT : U ⊆ T)
     (x : CycloCompletion R S) :
     restrict R hUT (zexpand R a h x) = zexpand R a (fun m hm ↦ h m (hUT hm)) x :=
-  AlgHom.congr_fun (eq_zexpand _ (φ := (restrict R hUT).comp (zexpand R a h))
-    (by
-      simpa using Units.map_val_zpow (g := restrict R hUT) (u := unitX R T) (v := unitX R U)
-        (by simp) a)) x
+  AlgHom.congr_fun (eq_zexpand _ (φ := (restrict R hUT).comp (zexpand R a h)) (by simp)) x
 
 /-- The integer power map out of `R[q]^U`, `U ⊆ S`, after restriction from `R[q]^S` is the power
 map out of `R[q]^S`. -/
@@ -276,8 +271,7 @@ theorem map_comp_zexpand {R' : Type*} [CommRing R'] (φ : R →+* R')
   refine ringHom_ext_of_continuous ((continuous_map φ T).comp (continuous_zexpand h))
     ((continuous_zexpand h).comp (continuous_map φ S)) (Polynomial.ringHom_ext (fun r ↦ ?_) ?_)
   · simp
-  · simp only [RingHom.comp_apply, RingHom.coe_coe, zexpand_fromPoly, aeval_X, map_fromPoly, map_X]
-    exact Units.map_val_zpow (by simp) a
+  · simp
 
 /-- Integer power maps commute with coefficient change. -/
 @[simp]
