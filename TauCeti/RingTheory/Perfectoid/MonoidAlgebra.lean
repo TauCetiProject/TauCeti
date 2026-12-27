@@ -8,10 +8,7 @@ module
 public import Mathlib.Algebra.MonoidAlgebra.Basic
 public import TauCeti.RingTheory.Perfectoid.Away
 public import TauCeti.RingTheory.Perfectoid.Plus
-import Mathlib.RingTheory.AdicCompletion.LocalRing
 import TauCeti.Algebra.MonoidAlgebra.Basic
-import TauCeti.RingTheory.AdicCompletion.Frobenius
-import TauCeti.RingTheory.AdicCompletion.Regular.Basic
 import TauCeti.RingTheory.Ideal.Quotient.MonoidAlgebra
 
 /-!
@@ -80,18 +77,7 @@ theorem isPerfectoidTateRing_addMonoidAlgebra (hplus : IsRingOfIntegralElements 
     have hbij := hplus.bijective_frobeniusModPow hϖ hdvd
     exact ⟨AddMonoidAlgebra.frobeniusModPow_injective hbij.1 hM.1 hdvd₁,
       AddMonoidAlgebra.frobeniusModPow_surjective hbij.2 hM.2 hdvd₁⟩
-  let f := algebraMap (AddMonoidAlgebra Rplus M)
-    (AdicCompletion (span {π}) (AddMonoidAlgebra Rplus M))
-  have hdvd₂ : f π ^ p ∣ (p : AdicCompletion (span {π}) (AddMonoidAlgebra Rplus M)) := by
-    simpa using map_dvd f hdvd₁
-  have : IsAdicComplete (span {f π}) (AdicCompletion (span {π}) (AddMonoidAlgebra Rplus M)) := by
-    simpa [map_span] using
-      AdicCompletion.isAdicComplete_self (span {π}) (Submodule.fg_span_singleton π)
-  have hreg₂ : f π ∈ (AdicCompletion (span {π}) (AddMonoidAlgebra Rplus M))⁰ :=
-    isRegular_iff_mem_nonZeroDivisors.mp (isRegular_iff_mem_nonZeroDivisors.mpr hreg).adicCompletion
-  exact ⟨isTateRing_of_hasBasis h, completeSpace_of_hasBasis h hreg₂, t2Space_of_hasBasis h hreg₂,
-    isPerfectoidTateRing_of_bijective_frobeniusModPow h hreg₂
-      ((frobeniusModPow_adicCompletion_bijective_iff hdvd₁ hdvd₂).mpr hbij₁)⟩
+  exact isPerfectoidTateRing_away_adicCompletion_of_bijective_frobeniusModPow h hdvd₁ hreg hbij₁
 
 /-- **Perfected Tate algebras are perfectoid.** Let `R⁺` be a ring of integral elements of a
 perfectoid Tate ring `R`, let `ϖ ∈ R⁺` be a pseudouniformiser of `R` with `ϖ ^ p ∣ p` in `R⁺`, and
