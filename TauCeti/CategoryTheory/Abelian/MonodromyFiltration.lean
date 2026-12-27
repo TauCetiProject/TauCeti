@@ -103,13 +103,11 @@ private theorem subobjectModule_mapSubobject_finset_sup {d : ℕ} (hd : N ^ d = 
       Module.End.monodromyFiltration (F.map N.asHom).hom a := by
   have h : (F.map N.asHom).hom ^ d = 0 := by
     rw [← F.hom_map_asHom_pow, hd, End.zero_asHom, F.map_zero, ModuleCat.hom_zero]
-  rw [Module.End.monodromyFiltration_eq_finset_sup _ h, F.mapSubobject_finset_sup, map_finset_sup]
-  -- `imageSubobject` abbreviates a `Subobject.mk`, so `mapSubobject_mk` would hide the image.
-  simp [Function.comp_def, F.mapSubobject_inf, F.mapSubobject_imageSubobject,
-    -Functor.mapSubobject_mk]
+  simp [Module.End.monodromyFiltration_eq_finset_sup _ h, Function.comp_def, F.mapSubobject_inf]
 
 /-- An exact functor to modules sends the monodromy filtration of a nilpotent endomorphism to the
 monodromy filtration of the induced linear map. -/
+@[simp]
 theorem subobjectModule_mapSubobject_monodromyFiltration (hN : IsNilpotent N) (a : ℤ) :
     (F.obj X).subobjectModule (F.mapSubobject X (N.monodromyFiltration a)) =
       Module.End.monodromyFiltration (F.map N.asHom).hom a := by
@@ -130,7 +128,7 @@ theorem isMonodromyFiltration_iff_module [F.Faithful] {c : ℤ} {M : ℤ → Sub
   · rw [← ModuleCat.subobjectModule_exists, ← F.mapSubobject_exists, OrderIso.le_iff_le,
       F.mapSubobject_le_iff_le]
     exact h.exists_le i
-  · simpa [F.mapSubobject_sup, F.mapSubobject_exists] using
+  · simpa using
       congrArg (fun B ↦ (F.obj X).subobjectModule (F.mapSubobject X B)) (h.exists_pow_sup r)
   · simpa [F.mapSubobject_inf, F.mapSubobject_pullback] using
       congrArg (fun B ↦ (F.obj X).subobjectModule (F.mapSubobject X B)) (h.inf_pullback_pow r)
@@ -139,7 +137,7 @@ theorem isMonodromyFiltration_iff_module [F.Faithful] {c : ℤ} {M : ℤ → Sub
   · rw [← F.mapSubobject_le_iff_le, ← OrderIso.le_iff_le (F.obj X).subobjectModule,
       F.mapSubobject_exists, ModuleCat.subobjectModule_exists]
     exact h.map_le i
-  · simpa [F.mapSubobject_sup, F.mapSubobject_exists] using h.map_pow_sup r
+  · simpa using h.map_pow_sup r
   · simpa [F.mapSubobject_inf, F.mapSubobject_pullback] using h.inf_comap_pow r
 
 end Module
@@ -177,9 +175,7 @@ theorem kernelSubobject_pow_inf_imageSubobject_pow_le_monodromyFiltration (hN : 
   obtain ⟨R, _, F, _, _, _, _⟩ := Abelian.freyd_mitchell C
   rw [← F.mapSubobject_le_iff_le, ← OrderIso.le_iff_le (F.obj X).subobjectModule,
     subobjectModule_mapSubobject_monodromyFiltration N F hN]
-  -- `imageSubobject` abbreviates a `Subobject.mk`, so `mapSubobject_mk` would hide the image.
-  simpa [F.mapSubobject_inf, F.mapSubobject_imageSubobject, -Functor.mapSubobject_mk] using
-    Module.End.ker_pow_inf_range_pow_le_monodromyFiltration _ h
+  simpa using Module.End.ker_pow_inf_range_pow_le_monodromyFiltration _ h
 
 /-- For a nilpotent endomorphism, the kernel-image filtration shifted to `c` is a monodromy
 filtration centred at `c`. -/

@@ -13,7 +13,6 @@ public import Mathlib.CategoryTheory.Subobject.ArtinianObject
 public import Mathlib.CategoryTheory.Subobject.Limits
 public import Mathlib.CategoryTheory.Subobject.NoetherianObject
 import Mathlib.CategoryTheory.Limits.Preserves.Shapes.BinaryProducts
-import TauCeti.CategoryTheory.Subobject.Image
 import TauCeti.CategoryTheory.Subobject.Limits
 
 /-!
@@ -127,7 +126,7 @@ end Zero
 section Images
 
 variable [F.PreservesEpimorphisms] [HasImages C] [HasEqualizers C] [Balanced D] [HasImages D]
-  [HasEqualizers D] {X} {Y : C}
+  {X} {Y : C}
 
 /-- A functor that preserves monomorphisms and epimorphisms, with balanced target, commutes with
 images of morphisms. -/
@@ -135,9 +134,20 @@ images of morphisms. -/
 @[simp high]
 theorem mapSubobject_imageSubobject (f : X ⟶ Y) :
     F.mapSubobject Y (imageSubobject f) = imageSubobject (F.map f) := by
-  rw [mapSubobject_apply, ← imageSubobject_mono,
-    ← imageSubobject_comp_eq_of_epi (F.map (factorThruImageSubobject f)), ← F.map_comp,
-    imageSubobject_arrow_comp]
+  -- `F` sends the image factorization of `f` to an epimorphism followed by a monomorphism.
+  let Φ : MonoFactorisation (F.map f) :=
+    { I := F.obj (image f)
+      m := F.map (image.ι f)
+      e := F.map (factorThruImage f)
+      fac := by rw [← F.map_comp, image.fac] }
+  have : Epi (factorThruImage (F.map f) ≫ image.lift Φ) := by
+    rw [image.fac_lift]
+    exact F.map_epi (factorThruImage f)
+  -- The comparison with the image of `F.map f` is a monomorphism and an epimorphism.
+  have : Epi (image.lift Φ) := epi_of_epi (factorThruImage (F.map f)) _
+  have : IsIso (image.lift Φ) := isIso_of_mono_of_epi _
+  rw [mapSubobject_mk]
+  exact (Subobject.mk_eq_mk_of_comm _ _ (asIso (image.lift Φ)) (image.lift_fac Φ)).symm
 
 /-- A functor that preserves monomorphisms and epimorphisms, with balanced target, commutes with
 images of subobjects. -/
@@ -156,26 +166,22 @@ target, commutes with suprema of subobjects. -/
 @[simp]
 theorem mapSubobject_sup (A B : Subobject X) :
     F.mapSubobject X (A ⊔ B) = F.mapSubobject X A ⊔ F.mapSubobject X B := by
-  have hF : coprodComparison F (A : C) (B : C) ≫ F.map (coprod.desc A.arrow B.arrow) =
-      coprod.desc (F.map A.arrow) (F.map B.arrow) := by
-    ext <;> simp [← F.map_comp]
-  have hS : coprod.map (Subobject.underlyingIso (F.map A.arrow)).inv
-        (Subobject.underlyingIso (F.map B.arrow)).inv ≫
-      coprod.desc (Subobject.mk (F.map A.arrow)).arrow (Subobject.mk (F.map B.arrow)).arrow =
-        coprod.desc (F.map A.arrow) (F.map B.arrow) := by simp
-  -- Both sides are the image of `F.obj A ⨿ F.obj B ⟶ F.obj X`.
-  calc F.mapSubobject X (A ⊔ B)
-      = imageSubobject (F.map (coprod.desc A.arrow B.arrow)) := by
-        rw [Subobject.sup_eq_imageSubobject, mapSubobject_imageSubobject]
-    _ = imageSubobject (coprod.desc (F.map A.arrow) (F.map B.arrow)) := by
-        rw [← imageSubobject_congr hF, imageSubobject_iso_comp]
-    _ = F.mapSubobject X A ⊔ F.mapSubobject X B := by
-        rw [← imageSubobject_congr hS, imageSubobject_iso_comp,
-          ← Subobject.sup_eq_imageSubobject, mapSubobject_apply, mapSubobject_apply]
+  refine le_antisymm ?_ ((F.mapSubobject X).monotone.le_map_sup A B)
+  have hA := (F.mapSubobject_apply X A).ge.trans
+    (le_sup_left : _ ≤ F.mapSubobject X A ⊔ F.mapSubobject X B)
+  have hB := (F.mapSubobject_apply X B).ge.trans
+    (le_sup_right : _ ≤ F.mapSubobject X A ⊔ F.mapSubobject X B)
+  -- The left side is the image of `F.obj (A ⨿ B) ≅ F.obj A ⨿ F.obj B ⟶ F.obj X`.
+  rw [Subobject.sup_eq_imageSubobject A B, mapSubobject_imageSubobject]
+  refine imageSubobject_le _ (CategoryTheory.inv (coprodComparison F (A : C) (B : C)) ≫
+    coprod.desc (Subobject.ofMkLE _ _ hA) (Subobject.ofMkLE _ _ hB)) ?_
+  rw [Category.assoc, IsIso.inv_comp_eq]
+  ext <;> simp [← F.map_comp]
 
 open scoped ZeroObject in
 /-- A functor that preserves monomorphisms, epimorphisms and binary coproducts, with balanced
 target, commutes with finite suprema of subobjects. -/
+@[simp]
 theorem mapSubobject_finset_sup [HasZeroObject C] [HasZeroObject D] {ι : Type*} (s : Finset ι)
     (B : ι → Subobject X) :
     F.mapSubobject X (s.sup B) = s.sup fun i ↦ F.mapSubobject X (B i) := by
