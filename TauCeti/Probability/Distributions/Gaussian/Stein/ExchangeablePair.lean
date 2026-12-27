@@ -192,20 +192,27 @@ private theorem abs_integral_stein_le_of_identDistrib (hm : m ≤ mΩ)
   rw [abs_div, abs_of_pos ha, ← div_div]
   gcongr
 
-/-- **Normal approximation by a family of Stein pairs.** Let `W` be integrable and measurable with
-respect to a σ-algebra `m`, and let finitely many variables `W′ᵢ`, each with the law of `W`, satisfy
-`E|W′ᵢ - W|³ < ∞` and `E[∑ᵢ (W′ᵢ - W) | m] = -a W` almost surely for some `a > 0`. Then the law of
-`W` is within `√(2/π) E|1 - E[∑ᵢ (W′ᵢ - W)² | m] / (2a)| + ∑ᵢ E|W′ᵢ - W|³ / (3a)` of the standard
-normal law in the `1`-Wasserstein distance. -/
+/-- **Normal approximation by a family of Stein pairs.** Let `m` be a σ-algebra, and let finitely
+many variables `W′ᵢ`, each with the law of `W`, satisfy `E|W′ᵢ - W|³ < ∞` and
+`E[∑ᵢ (W′ᵢ - W) | m] = -a W` almost surely for some `a > 0`. Then the law of `W` is within
+`√(2/π) E|1 - E[∑ᵢ (W′ᵢ - W)² | m] / (2a)| + ∑ᵢ E|W′ᵢ - W|³ / (3a)` of the standard normal law in
+the `1`-Wasserstein distance. The last identity makes `W` integrable and almost everywhere equal to
+an `m`-measurable function, so neither is assumed. -/
 theorem wassersteinEDist_le_of_identDistrib_of_condExp_sum_eq (hm : m ≤ mΩ)
-    (hW : AEStronglyMeasurable[m] W P) (hid : ∀ i, IdentDistrib W (W' i) P P)
-    (hint : Integrable W P) (h3 : ∀ i, MemLp (fun ω => W' i ω - W ω) 3 P) (ha : 0 < a)
+    (hid : ∀ i, IdentDistrib W (W' i) P P) (h3 : ∀ i, MemLp (fun ω => W' i ω - W ω) 3 P)
+    (ha : 0 < a)
     (hcond : P[fun ω => ∑ i, (W' i ω - W ω) | m] =ᵐ[P] fun ω => -a * W ω) :
     wassersteinEDist 1 (P.map W) (gaussianReal 0 1) ≤
       ENNReal.ofReal (√(2 / π) * ∫ ω, |1 -
         P[fun ω => ∑ i, (W' i ω - W ω) ^ 2 | m] ω / (2 * a)| ∂P +
-          (∑ i, ∫ ω, |W' i ω - W ω| ^ 3 ∂P) / (3 * a)) :=
-  wassersteinEDist_map_le_of_abs_integral_stein_le hint.aemeasurable fun _ hf =>
+          (∑ i, ∫ ω, |W' i ω - W ω| ^ 3 ∂P) / (3 * a)) := by
+  -- `W = -a⁻¹ E[∑ᵢ (W′ᵢ - W) | m]`
+  have hWc : (fun ω => (-a)⁻¹ * P[fun ω => ∑ i, (W' i ω - W ω) | m] ω) =ᵐ[P] W :=
+    hcond.mono fun ω hω => by simp only [hω, inv_mul_cancel_left₀ (neg_ne_zero.2 ha.ne')]
+  have hW : AEStronglyMeasurable[m] W P :=
+    (stronglyMeasurable_condExp.const_mul _).aestronglyMeasurable.congr hWc
+  have hint : Integrable W P := (integrable_condExp.const_mul _).congr hWc
+  exact wassersteinEDist_map_le_of_abs_integral_stein_le hint.aemeasurable fun _ hf =>
     abs_integral_stein_le_of_identDistrib hm hW hid hint h3 ha hcond hf
 
 end Family
@@ -234,7 +241,7 @@ theorem wassersteinEDist_le_of_identDistrib_of_condExp_eq (hm : m ≤ mΩ)
     rw [Pi.sub_apply, h2, h3]
     ring
   simpa using wassersteinEDist_le_of_identDistrib_of_condExp_sum_eq (ι := Unit)
-    (W' := fun _ => W') hm hW (fun _ => hid) hint (fun _ => h3) ha (by simpa using hcond')
+    (W' := fun _ => W') hm (fun _ => hid) (fun _ => h3) ha (by simpa using hcond')
 
 /-- **Normal approximation by an exchangeable pair.** Let `(W, W′)` be an exchangeable pair of
 real random variables, with `W` integrable and measurable with respect to a σ-algebra `m`,

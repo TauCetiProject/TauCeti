@@ -10,6 +10,7 @@ public import Mathlib.Probability.Moments.Variance
 public import TauCeti.Probability.Distributions.Gaussian.Stein.Wasserstein
 public import TauCeti.Probability.Distributions.Rademacher.Basic
 import Mathlib.Probability.HasLaw
+import TauCeti.Algebra.BigOperators.Group.Finset.Piecewise
 import TauCeti.Analysis.SpecialFunctions.Pow.TwoDivPi
 import TauCeti.Data.ENNReal.Holder
 import TauCeti.MeasureTheory.Function.ConditionalExpectation.Prod
@@ -78,9 +79,8 @@ private theorem identDistrib_sum_add_sub (hindep : iIndepFun X P)
   convert (hindep.identDistrib_update_prod hX (.refl (hX i))).comp hsum using 1
   · rfl
   · funext z
-    simp only [Function.comp_apply, Finset.sum_update_of_mem (Finset.mem_univ i)]
-    rw [← Finset.add_sum_erase _ _ (Finset.mem_univ i), Finset.sdiff_singleton_eq_erase]
-    ring
+    simp only [Function.comp_apply]
+    linarith [Finset.sum_update_add_apply_of_mem (Finset.mem_univ i) (fun j => X j z.1) (X i z.2)]
 
 /-- Given the first coordinate, the increments `Xᵢ′ - Xᵢ` of a centred family have conditional mean
 `-Xᵢ`. -/
@@ -136,19 +136,14 @@ theorem wassersteinEDist_map_sum_le_integral_abs_sum_sq_sub_one_add (hindep : iI
   have hX1 (i : ι) : Integrable (X i) P := (hX i).integrable (by norm_num)
   have hX2 (i : ι) : MemLp (X i) 2 P := (hX i).mono_exponent (by norm_num)
   have hW : Integrable (fun ω => ∑ i, X i ω) P := integrable_finsetSum _ fun i _ => hX1 i
-  -- the sum of the first coordinate is measurable with respect to that coordinate
-  have hWm : AEStronglyMeasurable[mΩ.comap Prod.fst] (fun z : Ω × Ω => ∑ i, X i z.1)
-      (P.prod P) :=
-    AEStronglyMeasurable.comp_ae_measurable' (f := fun ω => ∑ i, X i ω)
-      (by rw [measurePreserving_fst.map_eq]; exact hW.1) measurable_fst.aemeasurable
   have hmap : P.map (fun ω => ∑ i, X i ω) = (P.prod P).map fun z : Ω × Ω => ∑ i, X i z.1 :=
     ((⟨hW.aemeasurable, rfl⟩ : HasLaw (fun ω => ∑ i, X i ω) _ P).comp
       measurePreserving_fst.hasLaw).map_eq.symm
   have hD (i : ι) : MemLp (fun z : Ω × Ω => X i z.2 - X i z.1) 3 (P.prod P) :=
     ((hX i).comp_snd P).sub ((hX i).comp_fst P)
   have hmain := wassersteinEDist_le_of_identDistrib_of_condExp_sum_eq (P := P.prod P)
-    (W' := fun i z => ∑ j, X j z.1 + (X i z.2 - X i z.1)) measurable_fst.comap_le hWm
-    (identDistrib_sum_add_sub hindep fun i => (hX1 i).aemeasurable) (hW.comp_fst P)
+    (W' := fun i z => ∑ j, X j z.1 + (X i z.2 - X i z.1)) measurable_fst.comap_le
+    (identDistrib_sum_add_sub hindep fun i => (hX1 i).aemeasurable)
     (fun i => by simpa using hD i) one_pos
     (by simpa using condExp_sum_sub_prod hX1 hX0)
   simp only [add_sub_cancel_left] at hmain
