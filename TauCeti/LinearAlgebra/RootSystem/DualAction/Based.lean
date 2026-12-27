@@ -11,9 +11,9 @@ public import TauCeti.LinearAlgebra.RootSystem.DualAction
 # The dual action on a based root pairing
 
 The action on the root datum of a pinned dual group preserves the dual
-base. Given a monoid action preserving the original base, `dualAction`
+base. Given a monoid action preserving the original base, `dualGaloisAction`
 constructs the corresponding action on the dual base. Forgetting the
-base recovers `RootPairing.dualGaloisAction` by `subtype_comp_dualAction`.
+base recovers `RootPairing.dualGaloisAction` by `subtype_comp_dualGaloisAction`.
 
 Dualization commutes with restriction along a homomorphism. Applying it
 twice recovers the original action, so the dual action is trivial exactly
@@ -34,47 +34,48 @@ variable {ι R M N Γ : Type*} [CommRing R] [AddCommGroup M] [Module R M]
   (b : P.Base) [Monoid Γ] (a : Γ →* b.basedAut)
 
 /-- The action on the dual based root pairing. -/
-def dualAction : Γ →* b.flip.basedAut :=
+def dualGaloisAction : Γ →* b.flip.basedAut :=
   b.basedAutFlip.toMonoidHom.comp a
 
 @[simp]
-theorem dualAction_apply (g : Γ) : b.dualAction a g = b.basedAutFlip (a g) :=
+theorem dualGaloisAction_apply (g : Γ) : b.dualGaloisAction a g = b.basedAutFlip (a g) :=
   (rfl)
 
 /-- Forgetting the base gives the dual action on the underlying root pairing. -/
-theorem subtype_comp_dualAction :
-    b.flip.basedAut.subtype.comp (b.dualAction a) =
-      dualGaloisAction (b.basedAut.subtype.comp a) := by
+theorem subtype_comp_dualGaloisAction :
+    b.flip.basedAut.subtype.comp (b.dualGaloisAction a) =
+      RootPairing.dualGaloisAction (b.basedAut.subtype.comp a) := by
   refine MonoidHom.ext fun g ↦ ?_
-  simp only [MonoidHom.comp_apply, Subgroup.subtype_apply, dualAction_apply,
-    coe_basedAutFlip_apply, dualGaloisAction_apply]
+  simp only [MonoidHom.comp_apply, Subgroup.subtype_apply, dualGaloisAction_apply,
+    coe_basedAutFlip_apply, RootPairing.dualGaloisAction_apply]
 
 /-- Dualization commutes with restriction or inflation of the acting monoid. -/
 @[simp]
-theorem dualAction_comp {Δ : Type*} [Monoid Δ] (f : Δ →* Γ) :
-    b.dualAction (a.comp f) = (b.dualAction a).comp f := (rfl)
+theorem dualGaloisAction_comp {Δ : Type*} [Monoid Δ] (f : Δ →* Γ) :
+    b.dualGaloisAction (a.comp f) = (b.dualGaloisAction a).comp f := (rfl)
 
 /-- Dualizing the trivial based action gives the trivial action on the dual base. -/
 @[simp]
-theorem dualAction_one : b.dualAction (1 : Γ →* b.basedAut) = 1 :=
+theorem dualGaloisAction_one : b.dualGaloisAction (1 : Γ →* b.basedAut) = 1 :=
   MonoidHom.comp_one _
 
 /-- Dualizing twice recovers the original based action. -/
 @[simp]
-theorem dualAction_dualAction : b.flip.dualAction (b.dualAction a) = a := by
+theorem dualGaloisAction_dualGaloisAction : b.flip.dualGaloisAction (b.dualGaloisAction a) = a := by
   refine MonoidHom.ext fun g ↦ Subtype.ext ?_
-  have h := DFunLike.congr_fun (dualGaloisAction_dualGaloisAction (b.basedAut.subtype.comp a)) g
-  rw [← subtype_comp_dualAction, ← subtype_comp_dualAction] at h
+  have h := DFunLike.congr_fun
+    (RootPairing.dualGaloisAction_dualGaloisAction (b.basedAut.subtype.comp a)) g
+  rw [← subtype_comp_dualGaloisAction, ← subtype_comp_dualGaloisAction] at h
   exact h
 
 /-- The dual based action is trivial if and only if the original based action is trivial. -/
 @[simp]
-theorem dualAction_eq_one_iff : b.dualAction a = 1 ↔ a = 1 := by
+theorem dualGaloisAction_eq_one_iff : b.dualGaloisAction a = 1 ↔ a = 1 := by
   constructor
   · intro h
-    exact (b.dualAction_dualAction a).symm.trans
-      ((congrArg b.flip.dualAction h).trans b.flip.dualAction_one)
+    exact (b.dualGaloisAction_dualGaloisAction a).symm.trans
+      ((congrArg b.flip.dualGaloisAction h).trans b.flip.dualGaloisAction_one)
   · rintro rfl
-    exact dualAction_one b
+    exact dualGaloisAction_one b
 
 end RootPairing.Base

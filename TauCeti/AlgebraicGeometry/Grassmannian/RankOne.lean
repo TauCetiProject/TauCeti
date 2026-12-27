@@ -287,4 +287,16 @@ theorem chartToProj_toProjIso_inv (x : M) :
     chartToProj R x ≫ (toProjIso R).inv = chartι R (fun _ : Fin 1 ↦ x) := by
   rw [Iso.comp_inv_eq, toProjIso_hom, chartι_toProj]
 
+/-- The standard chart of `Proj (Sym M)` at `x`, followed by the inverse of `toProjIso R`, is the
+chart of `G(1, M)` at `x`, through the identification `ChartAlgebra.awayEquiv R x` of the coordinate
+rings. -/
+@[reassoc]
+theorem awayι_toProjIso_inv (x : M) :
+    Proj.awayι (homogeneousSubmodule R M) (SymmetricAlgebra.ι R M x)
+        (ι_mem_homogeneousSubmodule R M x) one_pos ≫ (toProjIso R).inv =
+      Spec.map (ChartAlgebra.awayEquiv R x).toRingEquiv.toCommRingCatIso.hom ≫
+        chartι R (fun _ : Fin 1 ↦ x) := by
+  rw [← chartToProj_toProjIso_inv, chartToProj_def, Category.assoc, ← Spec.map_comp_assoc,
+    Iso.inv_hom_id, Spec.map_id, Category.id_comp]
+
 end Module.Grassmannian

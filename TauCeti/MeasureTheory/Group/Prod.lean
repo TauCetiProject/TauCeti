@@ -8,17 +8,30 @@ module
 public import Mathlib.MeasureTheory.Function.StronglyMeasurable.AEStronglyMeasurable
 public import Mathlib.MeasureTheory.Group.Measure
 public import Mathlib.MeasureTheory.Measure.Prod
+import Mathlib.MeasureTheory.Group.Prod
 import TauCeti.MeasureTheory.Constructions.Baire.Haar
 import TauCeti.MeasureTheory.Group.ModularCharacter
+import TauCeti.MeasureTheory.Measure.Prod
+import TauCeti.MeasureTheory.Measure.Typeclasses.Finite
 
 /-!
-# Product measures on groups: skew translations and strong measurability
+# Product measures on groups: skew translations, factorization and strong measurability
 
 On a product `G × H` of right invariant s-finite measures, a skew translation
 `(x, y) ↦ (x * a, y * g x)` with measurable `g` preserves the product measure, since it translates
 the base and each fibre. Likewise, on a product `μ.prod P` with `μ` right invariant and `P`
 arbitrary, translating the first coordinate by a constant or by a further variable preserves almost
 everywhere strong measurability.
+
+Suppose `G` is a σ-compact group with measurable multiplication `MeasurableMul₂ G` and measurable
+inversion, and `F` is a σ-compact space, where both are R₁ spaces (for instance Hausdorff) whose
+open sets are measurable. A measure on `G × F` that is finite on compact sets and invariant under
+left translations in the first factor is the product of any chosen Haar measure on `G` and a
+transverse measure finite on compact sets. The transverse factor is unique among s-finite measures.
+The proof restricts the first coordinate to a closed compact cell of positive Haar measure, takes
+the second marginal, and normalizes by the Haar measure of the cell.
+The comparison over compact windows uses Mathlib's
+`MeasureTheory.measure_eq_div_smul` from `Mathlib.MeasureTheory.Group.Prod`.
 
 On a locally compact Hausdorff group `G` that is not assumed second countable, `borel (G × G)` can
 be strictly larger than the product σ-algebra `borel G × borel G`, so `G` need not satisfy
@@ -54,6 +67,14 @@ product measures without `MeasurableMul₂ G`.
   under inversion, `(u, h) ↦ (φ h u⁻¹, h⁻¹)` preserves the product measure when `φ` is jointly
   measurable and every `φ h` preserves the first measure; its additive form is
   `MeasureTheory.Measure.measurePreserving_prod_apply_neg_neg`.
+* `MeasureTheory.Measure.isMulLeftInvariant_map_fst_restrict_prod` and
+  `MeasureTheory.Measure.isAddLeftInvariant_map_fst_restrict_prod`: first-coordinate invariance
+  passes to the first marginal of the measure restricted to a measurable transverse window.
+* `MeasureTheory.Measure.exists_eq_prod_of_map_mul_fst_eq` and
+  `MeasureTheory.Measure.existsUnique_eq_prod_of_map_mul_fst_eq`: existence and uniqueness of the
+  transverse factor of a measure invariant under translations in the first coordinate; their
+  additive forms are `MeasureTheory.Measure.exists_eq_prod_of_map_add_fst_eq` and
+  `MeasureTheory.Measure.existsUnique_eq_prod_of_map_add_fst_eq`.
 * `MeasureTheory.AEStronglyMeasurable.comp_inv_mul_prod`,
   `MeasureTheory.AEStronglyMeasurable.comp_inv_mul_swap_prod`,
   `MeasureTheory.AEStronglyMeasurable.comp_mul_prod`, and
@@ -70,11 +91,14 @@ product measures without `MeasurableMul₂ G`.
   of leanprover-community/riemann-hypothesis at `bc0e48a9c6`
   (https://github.com/leanprover-community/riemann-hypothesis, Apache 2.0, Copyright 2026
   Anthropic, PBC, descended from https://github.com/lsernau/grh-lean).
+* L. Simon, *Lectures on Geometric Measure Theory*, Proceedings of the Centre for Mathematical
+  Analysis, Australian National University 3, 1983.
 -/
 
 public section
 
 open Function Set
+open scoped ENNReal
 
 namespace MeasureTheory
 
@@ -174,6 +198,119 @@ theorem AEStronglyMeasurable.comp_div_fst_prod [MeasurableMul₂ G] [MeasurableI
     (.of_forall fun a => ((measurePreserving_div_right μ a).prod (.id P)).quasiMeasurePreserving))
 
 end MeasureTheory
+
+namespace MeasureTheory.Measure
+
+variable {G F : Type*}
+
+/-- If a measure is invariant under left multiplication in the first factor, its first marginal
+after restriction to `univ ×ˢ T` for measurable `T` is left invariant. -/
+@[to_additive isAddLeftInvariant_map_fst_restrict_prod
+/-- If a measure is invariant under left addition in the first factor, its first marginal after
+restriction to `univ ×ˢ T` for measurable `T` is left invariant. -/]
+theorem isMulLeftInvariant_map_fst_restrict_prod
+    [Mul G] [MeasurableSpace G] [MeasurableMul G] [MeasurableSpace F]
+    (μ : Measure (G × F))
+    (hμ : ∀ a : G, μ.map (fun p ↦ (a * p.1, p.2)) = μ)
+    {T : Set F} (hT : MeasurableSet T) :
+    ((μ.restrict (univ ×ˢ T)).map Prod.fst).IsMulLeftInvariant := by
+  refine ⟨fun a ↦ ?_⟩
+  ext A hA
+  rw [map_apply (measurable_const_mul a) hA,
+    map_fst_restrict_prod_apply μ univ T (hA.preimage (measurable_const_mul a)), inter_univ,
+    map_fst_restrict_prod_apply μ univ T hA, inter_univ]
+  have heq := congrArg (fun m : Measure (G × F) ↦ m (A ×ˢ T)) (hμ a)
+  rwa [map_apply ((measurable_fst.const_mul a).prodMk measurable_snd) (hA.prod hT),
+    ← prod_preimage_left] at heq
+
+variable [TopologicalSpace G] [Group G] [MeasurableSpace G]
+  [MeasurableMul₂ G] [MeasurableInv G] [OpensMeasurableSpace G] [R1Space G] [SigmaCompactSpace G]
+  [TopologicalSpace F] [MeasurableSpace F]
+
+@[to_additive measure_prod_eq_of_subset_compact_add]
+private theorem measure_prod_eq_of_subset_compact (η : Measure G) [η.IsHaarMeasure]
+    (μ : Measure (G × F)) [IsFiniteMeasureOnCompacts μ]
+    (hμ : ∀ a : G, μ.map (fun p ↦ (a * p.1, p.2)) = μ)
+    {C : Set G} (hC : MeasurableSet C) (hC0 : η C ≠ 0) (hCfin : η C ≠ ∞)
+    (A : Set G) (hA : MeasurableSet A) (T : Set F) (hT : MeasurableSet T)
+    (K : Set F) (hK : IsCompact K) (hTK : T ⊆ K) :
+    μ (A ×ˢ T) = η A * ((η C)⁻¹ * μ (C ×ˢ T)) := by
+  let mT := (μ.restrict (univ ×ˢ T)).map Prod.fst
+  have : IsFiniteMeasureOnCompacts mT :=
+    isFiniteMeasureOnCompacts_map_fst_restrict_prod μ hK hTK
+  have : mT.IsMulLeftInvariant := isMulLeftInvariant_map_fst_restrict_prod μ hμ hT
+  have hmarg := congrArg (fun m : Measure G ↦ m A) (measure_eq_div_smul mT η hC0 hCfin)
+  simp only [mT, smul_apply, smul_eq_mul, map_fst_restrict_prod_apply μ univ T hC,
+    map_fst_restrict_prod_apply μ univ T hA, inter_univ, ENNReal.div_eq_inv_mul] at hmarg
+  exact hmarg.trans (mul_comm _ _)
+
+variable [OpensMeasurableSpace F] [R1Space F] [SigmaCompactSpace F]
+
+/-- A measure finite on compact sets and invariant under all left translations in the first
+factor is a product of any chosen Haar measure and a transverse measure finite on compact sets. -/
+@[to_additive exists_eq_prod_of_map_add_fst_eq
+/-- A measure finite on compact sets and invariant under all translations in the first factor is
+a product of any chosen additive Haar measure and a transverse measure finite on compact sets. -/]
+theorem exists_eq_prod_of_map_mul_fst_eq (η : Measure G) [η.IsHaarMeasure]
+    (μ : Measure (G × F)) [IsFiniteMeasureOnCompacts μ]
+    (hμ : ∀ a : G, μ.map (fun p ↦ (a * p.1, p.2)) = μ) :
+    ∃ ν : Measure F, IsFiniteMeasureOnCompacts ν ∧ μ = η.prod ν := by
+  obtain ⟨C, hC, hCm, hC0⟩ : ∃ C : Set G, IsCompact C ∧ MeasurableSet C ∧ η C ≠ 0 := by
+    obtain ⟨C, hC, hC0⟩ := η.exists_isCompact_measure_ne_zero (NeZero.ne η)
+    exact ⟨closure C, hC.closure, isClosed_closure.measurableSet,
+      (measure_pos_of_superset subset_closure hC0).ne'⟩
+  let ν₀ := (μ.restrict (C ×ˢ univ)).map Prod.snd
+  let ν := (η C)⁻¹ • ν₀
+  have : IsFiniteMeasureOnCompacts ν₀ :=
+    isFiniteMeasureOnCompacts_map_snd_restrict_prod μ hC Subset.rfl
+  have hνfin : IsFiniteMeasureOnCompacts ν :=
+    IsFiniteMeasureOnCompacts.smul ν₀ (ENNReal.inv_ne_top.mpr hC0)
+  have hν (T : Set F) (hT : MeasurableSet T) :
+      ν T = (η C)⁻¹ * μ (C ×ˢ T) := by
+    rw [smul_apply, smul_eq_mul, map_snd_restrict_prod_apply μ _ _ hT, inter_univ]
+  refine ⟨ν, hνfin, ?_⟩
+  symm
+  apply prod_eq
+  intro A T hA hT
+  let Tn (n : ℕ) := T ∩ closure (compactCovering F n)
+  have hTm (n : ℕ) : MeasurableSet (Tn n) := hT.inter isClosed_closure.measurableSet
+  have hTn : Monotone Tn := fun n m hnm ↦ inter_subset_inter_right _
+    (closure_mono (compactCovering_subset F hnm))
+  have hcover : ⋃ n, Tn n = T := by simp [Tn, ← inter_iUnion, iUnion_closure_compactCovering]
+  have hprod : ⋃ n, A ×ˢ Tn n = A ×ˢ T := by rw [← prod_iUnion, hcover]
+  have hAn : Monotone (fun n ↦ A ×ˢ Tn n) := fun i j hij ↦
+    Set.prod_mono Subset.rfl (hTn hij)
+  have hνsup : ν T = ⨆ n, ν (Tn n) := by rw [← hcover, hTn.measure_iUnion]
+  calc
+    μ (A ×ˢ T) = ⨆ n, μ (A ×ˢ Tn n) := by rw [← hprod, hAn.measure_iUnion]
+    _ = ⨆ n, η A * ν (Tn n) := by
+      apply iSup_congr
+      intro n
+      rw [hν (Tn n) (hTm n)]
+      exact measure_prod_eq_of_subset_compact η μ hμ hCm hC0 hC.measure_ne_top A hA (Tn n) (hTm n)
+        _ (isCompact_compactCovering F n).closure inter_subset_right
+    _ = η A * ν T := by rw [← ENNReal.mul_iSup, ← hνsup]
+
+/-- For a measure finite on compact sets and invariant under all left translations in the first
+factor, the transverse factor exists and is unique among s-finite measures. -/
+@[to_additive existsUnique_eq_prod_of_map_add_fst_eq
+/-- For a measure finite on compact sets and invariant under all translations in the first factor,
+the transverse factor exists and is unique among s-finite measures. -/]
+theorem existsUnique_eq_prod_of_map_mul_fst_eq (η : Measure G) [η.IsHaarMeasure]
+    (μ : Measure (G × F)) [IsFiniteMeasureOnCompacts μ]
+    (hμ : ∀ a : G, μ.map (fun p ↦ (a * p.1, p.2)) = μ) :
+    ∃! ν : Measure F, SFinite ν ∧ μ = η.prod ν := by
+  obtain ⟨ν, hν, hμν⟩ := exists_eq_prod_of_map_mul_fst_eq η μ hμ
+  have := hν
+  refine ⟨ν, ⟨inferInstance, hμν⟩, ?_⟩
+  intro ν' hν'
+  have := hν'.1
+  apply eq_of_prod_eq_left (μ := η)
+  · obtain ⟨C, hC, hC0⟩ := η.exists_isCompact_measure_ne_zero (NeZero.ne η)
+    exact ⟨C, hC0, hC.measure_ne_top⟩
+  · exact hν'.2.symm.trans hμν
+
+end MeasureTheory.Measure
 
 open MeasureTheory
 

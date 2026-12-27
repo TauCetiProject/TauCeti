@@ -9,9 +9,14 @@ public import Mathlib.AlgebraicGeometry.Fiber
 public import Mathlib.AlgebraicGeometry.Morphisms.Finite
 public import Mathlib.AlgebraicGeometry.Morphisms.Flat
 public import Mathlib.AlgebraicGeometry.Morphisms.FinitePresentation
+import Mathlib.CategoryTheory.MorphismProperty.Comma
 import Mathlib.RingTheory.Finiteness.ModuleFinitePresentation
+import TauCeti.AlgebraicGeometry.Fibers.BaseChange
+import TauCeti.AlgebraicGeometry.Pullback.SpecMap
 import TauCeti.CategoryTheory.MorphismProperty.Limits
 import TauCeti.RingTheory.Flat.Fiber.Basic
+import TauCeti.AlgebraicGeometry.Scheme.LocalSpectrum
+import TauCeti.AlgebraicGeometry.Morphisms.Flat.Basic
 
 /-!
 # The fibrewise criterion for flatness of finite morphisms
@@ -27,16 +32,21 @@ between two families over `S` (for instance multiplication by a nonzero integer 
 curve over `S`), flatness of `f` reduces to flatness of its restrictions to the fibres, which are
 morphisms of schemes over fields.
 
-The proof reduces to `S`, `Y` and `X` affine and then applies the algebraic criterion
-`Module.Flat.of_flat_fiber` to the finitely presented `Γ(Y)`-module `Γ(X)`. Along the way the
-hypothesis is used in the equivalent form that the base change of `f` along
-`Y ×_S Spec K ⟶ Y` is flat for every field `K` and every morphism `Spec K ⟶ S`; every such
-morphism factors through the residue field of its image point.
+The proof works over the local rings at `y` and `g y`. Finiteness makes the source affine
+after this base change. The local criterion `Module.Free.of_flat_fiber` then gives freeness
+over the target local ring from flatness on the fibre through `y`.
 
 ## Main results
 
+* `AlgebraicGeometry.Scheme.Hom.flat_pullback_fromSpecStalk_of_flat_pullback_fiberι`:
+  flatness on the fibre through a point gives flatness over its local ring.
+* `AlgebraicGeometry.Scheme.Hom.flat_of_specializes_flat_pullback_fiberι`: it suffices
+  to test fibres through specializations of points in the image.
 * `AlgebraicGeometry.Scheme.Hom.flat_of_flat_pullback_fiberι`: the fibrewise criterion for
   flatness of a finite, locally finitely presented morphism.
+* `AlgebraicGeometry.Scheme.Hom.flat_of_flat_pullback_closedFiber`: over a local ring with
+  universally closed source family, flatness on the closed fibre suffices. Each source point
+  specializes to a point over the closed point of the base.
 
 ## References
 
@@ -56,20 +66,29 @@ universe u
 
 variable {X Y S : Scheme.{u}}
 
-/-- Precomposition with an isomorphism keeps a morphism flat. Inside the main proof below, instance
-search for this times out, so it is stated separately. -/
-private lemma flat_iso_hom_comp {X' Z : Scheme.{u}} (e : X' ≅ X) (k : X ⟶ Z) (_ : Flat k) :
-    Flat (e.hom ≫ k) :=
-  inferInstance
+/-- Translate flatness of a base change on spectra into flatness of the tensor product. -/
+private lemma flat_tensor_of_flat_pullback {R B A : CommRingCat.{u}}
+    [Algebra R B] [Algebra B A] (κ : Type u) [CommRing κ] [Algebra R κ]
+    (h₁ : Flat (pullback.snd (Spec.map (CommRingCat.ofHom (algebraMap B A)))
+      (pullback.fst (Spec.map (CommRingCat.ofHom (algebraMap R B)))
+        (Spec.map (CommRingCat.ofHom (algebraMap R κ)))))) :
+    Module.Flat (B ⊗[R] κ) ((B ⊗[R] κ) ⊗[B] A) := by
+  set F := B ⊗[R] κ
+  have h₂ := MorphismProperty.pullback_snd_of_comp_eq (P := @Flat) _ _ _
+    (pullbackSpecIso_inv_fst' R B κ) h₁
+  let e := TauCeti.AlgebraicGeometry.pullbackSpecIsoOfAlgEquiv B A F (F ⊗[B] A)
+    AlgEquiv.refl
+  have h₃ : Flat (Spec.algebraMap F (F ⊗[B] A)) :=
+    (MorphismProperty.over_iso_iff @Flat e).mp h₂
+  rw [Spec.algebraMap, Flat.SpecMap_iff] at h₃
+  exact RingHom.flat_algebraMap_iff.mp h₃
 
-/-- The affine case of `flat_of_flat_baseChange_field`, for `Spec A ⟶ Spec B ⟶ Spec R`, by the
-algebraic criterion `Module.Flat.of_flat_fiber`. -/
-private lemma flat_SpecMap_of_flat_baseChange_field {R B A : CommRingCat.{u}} (φ : B ⟶ A)
-    (ψ : R ⟶ B) [IsFinite (Spec.map φ)] [LocallyOfFinitePresentation (Spec.map φ)]
-    [Flat (Spec.map φ ≫ Spec.map ψ)]
-    (h : ∀ (K : Type u) [Field K] (s : Spec (.of K) ⟶ Spec R),
-      Flat (pullback.snd (Spec.map φ) (pullback.fst (Spec.map ψ) s))) :
-    Flat (Spec.map φ) := by
+/-- Over a local target it suffices to test the fibre over the image of its closed point. -/
+private lemma flat_specMap_of_flat_closedFiber {R B A : CommRingCat.{u}} [IsLocalRing B]
+    (φ : B ⟶ A) (ψ : R ⟶ B) [IsFinite (Spec.map φ)]
+    [LocallyOfFinitePresentation (Spec.map φ)] [Flat (Spec.map φ ≫ Spec.map ψ)]
+    (h : Flat (pullback.snd (Spec.map φ)
+      ((Spec.map ψ).fiberι (Spec.map ψ (IsLocalRing.closedPoint B))))) : Flat (Spec.map φ) := by
   have hfin : φ.hom.Finite := (IsFinite.SpecMap_iff _).mp ‹_›
   have hfp : φ.hom.FinitePresentation := HasRingHomProperty.Spec_iff.mp ‹_›
   have hflat : (φ.hom.comp ψ.hom).Flat := by
@@ -77,74 +96,83 @@ private lemma flat_SpecMap_of_flat_baseChange_field {R B A : CommRingCat.{u}} (�
   rw [Flat.SpecMap_iff]
   algebraize [ψ.hom, φ.hom, φ.hom.comp ψ.hom]
   have : Module.FinitePresentation B A := .of_finite_of_finitePresentation _ _
-  refine Module.Flat.of_flat_fiber (R := R) fun p _ ↦ ?_
-  set κ := p.ResidueField
-  set F := B ⊗[R] κ
-  have h₁ := h κ (Spec.map (CommRingCat.ofHom (algebraMap R κ)))
-  -- `algebraize` defines the algebra structures through `ψ` and `φ`.
-  have e₁ : ψ = CommRingCat.ofHom (algebraMap R B) := rfl
-  have e₂ : φ = CommRingCat.ofHom (algebraMap B A) := rfl
-  -- The base change of `Spec A ⟶ Spec B` to the fibre `Spec F` is `Spec` of `F ⟶ A ⊗[B] F`.
-  rw [e₁, e₂, ← pullbackSpecIso_hom_fst' R B κ] at h₁
-  have h₂ := MorphismProperty.pullback_snd_of_comp_eq (P := @Flat) _ _ _
-    (Iso.inv_hom_id_assoc (pullbackSpecIso R B κ) _) h₁
-  rw [← pullbackSpecIso_hom_snd B A F] at h₂
-  have h₃ := flat_iso_hom_comp (pullbackSpecIso B A F).symm _ h₂
-  rw [Iso.symm_hom, Iso.inv_hom_id_assoc, Flat.SpecMap_iff] at h₃
-  rw [← RingHom.flat_algebraMap_iff]
-  have : algebraMap F (F ⊗[B] A) =
-      (Algebra.TensorProduct.comm B A F).toRingHom.comp
-        (Algebra.TensorProduct.includeRight (R := B) (A := A) (B := F)).toRingHom := by
-    ext x <;> simp [F, κ]
-  rw [this]
-  exact .comp h₃ (.of_bijective (Algebra.TensorProduct.comm B A F).bijective)
+  let p : PrimeSpectrum R := Spec.map ψ (IsLocalRing.closedPoint B)
+  let K := p.asIdeal.ResidueField
+  let s := Spec.map (CommRingCat.ofHom (algebraMap R K))
+  have hf : Flat (pullback.snd (Spec.map φ) (pullback.fst (Spec.map ψ) s)) := by
+    have he : Spec.map (Scheme.Spec.residueFieldIso R p).hom ≫
+        (Spec R).fromSpecResidueField p = s := by
+      rw [← Scheme.Spec.map_residueFieldIso_inv_eq_fromSpecResidueField, ← Category.assoc,
+        ← Spec.map_comp, Iso.inv_hom_id, Spec.map_id, Category.id_comp]
+    rw [← he]
+    exact MorphismProperty.pullback_snd_pullback_fst_comp (P := @Flat) _ _ _ _ h
+  have : Module.Free B A := Module.Free.of_flat_fiber (R := R)
+    (flat_tensor_of_flat_pullback (R := R) (B := B) (A := A) K hf)
+  exact inferInstanceAs (Module.Flat B A)
 
-/-- The fibrewise criterion with the fibres replaced by base changes to arbitrary fields. -/
-private theorem flat_of_flat_baseChange_field (f : X ⟶ Y) (g : Y ⟶ S) [IsFinite f]
-    [LocallyOfFinitePresentation f] [Flat (f ≫ g)]
-    (h : ∀ (K : Type u) [Field K] (s : Spec (.of K) ⟶ S),
-      Flat (pullback.snd f (pullback.fst g s))) :
+private lemma flat_of_flat_closedFiber_local {B R : CommRingCat.{u}} [IsLocalRing B]
+    (f : X ⟶ Spec B) (g : Spec B ⟶ Spec R) [IsFinite f] [LocallyOfFinitePresentation f]
+    [Flat (f ≫ g)] (h : Flat (pullback.snd f (g.fiberι (g (IsLocalRing.closedPoint B))))) :
     Flat f := by
-  have : IsZariskiLocalAtTarget @Flat.{u} :=
-    HasRingHomProperty.instIsZariskiLocalAtTarget @Flat.{u} (Q := @RingHom.Flat)
-  wlog hS : ∃ R, S = Spec R generalizing X Y S with H
-  · rw [IsZariskiLocalAtTarget.iff_of_openCover (P := @Flat.{u}) (S.affineCover.pullback₁ g)]
-    intro (i : S.affineCover.I₀)
-    dsimp [Scheme.Cover.pullbackHom]
-    set u := S.affineCover.f i
-    have : Flat (pullback.snd f (pullback.fst g u) ≫ pullback.snd g u) := by
-      rw [← pullbackRightPullbackFstIso_hom_snd]
-      exact flat_iso_hom_comp _ _ inferInstance
-    refine H (pullback.snd f (pullback.fst g u)) (pullback.snd g u) (fun K _ s ↦ ?_) ⟨_, rfl⟩
-    exact MorphismProperty.pullback_snd_pullback_snd (P := @Flat) f _ _ _
-      (pullbackLeftPullbackSndIso g u s).hom (by simp) (h K (s ≫ u))
-  obtain ⟨R, rfl⟩ := hS
-  wlog hY : ∃ B, Y = Spec B generalizing X Y with H
-  · rw [IsZariskiLocalAtTarget.iff_of_openCover (P := @Flat.{u}) Y.affineCover]
-    intro j
-    set v := Y.affineCover.f j
-    dsimp [Scheme.Cover.pullbackHom]
-    have : Flat (pullback.snd f v ≫ v ≫ g) := by
-      rw [← Category.assoc, ← pullback.condition, Category.assoc]
+  have : IsAffine X := isAffine_of_isAffineHom f
+  have hf : Flat ((X.isoSpec.inv ≫ f) ≫ g) := by rw [Category.assoc]; infer_instance
+  have hp := MorphismProperty.pullback_snd_comp_left (P := @Flat) f _ X.isoSpec.inv
+    inferInstance h
+  have : Flat (X.isoSpec.inv ≫ f) := by
+    obtain ⟨φ, he⟩ := Spec.map_surjective (X.isoSpec.inv ≫ f)
+    obtain ⟨ψ, rfl⟩ := Spec.map_surjective g
+    have hfin : IsFinite (Spec.map φ) := he ▸ inferInstance
+    have hfp : LocallyOfFinitePresentation (Spec.map φ) := he ▸ inferInstance
+    rw [← he] at hf hp ⊢
+    exact flat_specMap_of_flat_closedFiber φ ψ hp
+  rw [← X.isoSpec.hom_inv_id_assoc f]
+  infer_instance
+
+/-- For a finite locally finitely presented morphism from a flat family, flatness on the
+fibre through `y` implies flatness after base change to the local ring at `y`. -/
+theorem Scheme.Hom.flat_pullback_fromSpecStalk_of_flat_pullback_fiberι
+    (f : X ⟶ Y) (g : Y ⟶ S) [IsFinite f] [LocallyOfFinitePresentation f] [Flat (f ≫ g)]
+    (y : Y) (h : Flat (pullback.snd f (g.fiberι (g y)))) :
+    Flat (pullback.snd f (Y.fromSpecStalk y)) := by
+  -- Restrict the target and base to their local rings.
+  let v := Y.fromSpecStalk y
+  let t := S.fromSpecStalk (g y)
+  let p := Spec.map (g.stalkMap y)
+  have he : p ≫ t = v ≫ g := Scheme.SpecMap_stalkMap_fromSpecStalk g
+  have hf : Flat (pullback.snd f v ≫ p) := by
+    have hc : Flat ((pullback.snd f v ≫ p) ≫ t) := by
+      rw [Category.assoc, he, ← Category.assoc, ← pullback.condition, Category.assoc]
       exact Flat.comp _ _
-    refine H (pullback.snd f v) (v ≫ g) (fun K _ s ↦ ?_) ⟨_, rfl⟩
-    refine MorphismProperty.pullback_snd_pullback_snd (P := @Flat) f _ _ _
-      ((pullbackRightPullbackFstIso g s v).inv ≫ pullback.snd v (pullback.fst g s)) ?_ (h K s)
-    rw [Category.assoc, ← pullback.condition, ← Category.assoc,
-      pullbackRightPullbackFstIso_inv_fst]
-  obtain ⟨B, rfl⟩ := hY
-  wlog hX : ∃ A, X = Spec A generalizing X with H
-  · have : IsAffine X := isAffine_of_isAffineHom f
-    have : Flat ((X.isoSpec.inv ≫ f) ≫ g) := by rw [Category.assoc]; infer_instance
-    have := H (X.isoSpec.inv ≫ f)
-      (fun K _ s ↦ MorphismProperty.pullback_snd_comp_left (P := @Flat) f _ _ inferInstance (h K s))
-      ⟨_, rfl⟩
-    rw [← X.isoSpec.hom_inv_id_assoc f]
-    infer_instance
-  obtain ⟨A, rfl⟩ := hX
-  obtain ⟨φ, rfl⟩ := Spec.map_surjective f
-  obtain ⟨ψ, rfl⟩ := Spec.map_surjective g
-  exact flat_SpecMap_of_flat_baseChange_field φ ψ h
+    exact (MorphismProperty.IsStableUnderBaseChange.hasOfPostcompProperty_monomorphisms
+      (P := @Flat)).of_postcomp _ t (inferInstanceAs (Mono t)) hc
+  apply flat_of_flat_closedFiber_local _ p
+  -- The fibre over the local base maps to the original fibre through y.
+  let c : Spec (Y.presheaf.stalk y) := IsLocalRing.closedPoint (Y.presheaf.stalk y)
+  have hz : t (p c) = g y := by
+    rw [← Scheme.Hom.comp_apply p t, he, Scheme.Hom.comp_apply v g]
+    exact congrArg g (Scheme.fromSpecStalk_closedPoint (x := y))
+  have ht : Flat (pullback.snd f (g.fiberι (t (p c)))) := by rw [hz]; exact h
+  have H : CommSq v p g t := ⟨he.symm⟩
+  exact MorphismProperty.pullback_snd_pullback_snd (P := @Flat) f v _ _
+    (H.fiberBaseChangeMap (p c)) (H.fiberBaseChangeMap_comp_fiberι (p c)).symm ht
+
+/-- It suffices for each point in the image of `f` to specialize to a target point
+where the restriction of `f` to the corresponding base fibre is flat. -/
+theorem Scheme.Hom.flat_of_specializes_flat_pullback_fiberι (f : X ⟶ Y) (g : Y ⟶ S)
+    [IsFinite f] [LocallyOfFinitePresentation f] [Flat (f ≫ g)]
+    (h : ∀ x : X, ∃ y : Y, f x ⤳ y ∧ Flat (pullback.snd f (g.fiberι (g y)))) :
+    Flat f := by
+  apply Flat.of_stalkMap
+  intro x
+  obtain ⟨y, hxy, hy⟩ := h x
+  let v := Y.fromSpecStalk y
+  have hx : x ∈ Set.range (pullback.fst f v) := by
+    rw [Scheme.Pullback.range_fst, Set.mem_preimage, Scheme.range_fromSpecStalk]
+    exact hxy
+  obtain ⟨z, rfl⟩ := hx
+  have : Flat (pullback.snd f v) := f.flat_pullback_fromSpecStalk_of_flat_pullback_fiberι g y hy
+  have : Flat (pullback.fst f v ≫ f) := by rw [pullback.condition]; infer_instance
+  exact (pullback.fst f v).flat_stalkMap_of_comp f z (Flat.stalkMap _ _) (Flat.stalkMap _ _)
 
 /-- **The fibrewise criterion for flatness of a finite morphism.** Let `f : X ⟶ Y` be finite and
 locally of finite presentation, and `g : Y ⟶ S` such that `X` is flat over `S`. If for every
@@ -153,8 +181,19 @@ point `s` of `S` the base change `X ×_Y Y_s ⟶ Y_s` of `f` to the fibre `Y_s` 
 theorem Scheme.Hom.flat_of_flat_pullback_fiberι (f : X ⟶ Y) (g : Y ⟶ S) [IsFinite f]
     [LocallyOfFinitePresentation f] [Flat (f ≫ g)]
     (h : ∀ s : S, Flat (pullback.snd f (g.fiberι s))) : Flat f := by
-  refine flat_of_flat_baseChange_field f g fun K _ s ↦ ?_
-  rw [← Scheme.descResidueField_stalkClosedPointTo_fromSpecResidueField K S s]
-  exact MorphismProperty.pullback_snd_pullback_fst_comp (P := @Flat) f g _ _ (h _)
+  exact f.flat_of_specializes_flat_pullback_fiberι g fun x ↦ ⟨f x, specializes_refl _, h _⟩
+
+/-- A finite, locally finitely presented map from a flat, universally closed family over
+a local ring is flat if its restriction to the closed fibre is flat. -/
+theorem Scheme.Hom.flat_of_flat_pullback_closedFiber {R : Type u} [CommRing R] [IsLocalRing R]
+    (f : X ⟶ Y) (g : Y ⟶ Spec (.of R)) [IsFinite f] [LocallyOfFinitePresentation f]
+    [Flat (f ≫ g)] [UniversallyClosed (f ≫ g)]
+    (h : Flat (pullback.snd f (g.fiberι (IsLocalRing.closedPoint R)))) : Flat f := by
+  refine f.flat_of_specializes_flat_pullback_fiberι g fun x ↦ ?_
+  obtain ⟨x', hxx', hx'⟩ :=
+    (f ≫ g).isClosedMap.specializingMap (IsLocalRing.specializes_closedPoint ((f ≫ g) x))
+  have hy : g (f x') = IsLocalRing.closedPoint R :=
+    (Scheme.Hom.comp_apply f g x').symm.trans hx'
+  exact ⟨f x', hxx'.map f.continuous, hy ▸ h⟩
 
 end AlgebraicGeometry

@@ -5,13 +5,16 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.MeasureTheory.Function.ConvergenceInDistribution
 public import TauCeti.Probability.Process.SkorokhodSpace.Topology
 public import TauCeti.Probability.Process.SkorokhodSpace.RunningSup
 public import TauCeti.Probability.Process.SkorokhodSpace.MaxJump
 
+import TauCeti.MeasureTheory.Function.TendstoInDistribution
 import TauCeti.Probability.Process.SkorokhodSpace.Evaluation
 import TauCeti.Probability.Process.SkorokhodSpace.LogConvergence
 import TauCeti.Probability.Process.SkorokhodSpace.LogSlope.Limit
+import TauCeti.Probability.Process.SkorokhodSpace.Measurable
 
 /-!
 # J1 continuity of running suprema and largest jumps
@@ -33,8 +36,12 @@ continuity of the path `x.runningSup` are in `RunningSup`.
 * `TauCeti.Cadlag.continuous_runningSup`: J1-continuity of the running supremum.
 * `TauCeti.Cadlag.continuousAt_runningSup_apply`: continuity of the running supremum at a fixed
   time.
+* `MeasureTheory.TendstoInDistribution.cadlag_runningSup_apply`: convergence in law of the running
+  supremum at a time at which the limit is almost surely continuous.
 * `TauCeti.Cadlag.continuousAt_maxJump_apply`: continuity of the largest jump at a fixed time as
   a functional on paths.
+* `MeasureTheory.TendstoInDistribution.cadlag_maxJump_apply`: convergence in law of the largest jump
+  up to a time at which the limit is almost surely continuous.
 * `TauCeti.Cadlag.eventually_nhds_forall_edist_lt`,
   `Filter.Tendsto.limsup_iSup_edist_le_maxJump`: the bound on the uniform distance, near a path and
   along a J1-convergent family.
@@ -51,7 +58,7 @@ continuity of the path `x.runningSup` are in `RunningSup`.
 
 public section
 
-open Filter Function Set
+open Filter Function MeasureTheory Set
 open scoped ENNReal NNReal Topology
 
 namespace TauCeti.Cadlag
@@ -81,6 +88,21 @@ theorem continuousAt_runningSup_apply {x : Cadlag ℝ} {t : ℝ≥0} (hx : Conti
   have heval : ContinuousAt (fun z : Cadlag ℝ ↦ z t) x.runningSup :=
     continuousAt_eval_iff.2 (continuousAt_runningSup hx)
   simpa only [Function.comp_def] using heval.comp continuous_runningSup.continuousAt
+
+/-- If random càdlàg paths converge in law for the J1 topology, their running suprema at time `t`
+converge in law, provided that the limit is almost surely continuous at `t`. -/
+theorem _root_.MeasureTheory.TendstoInDistribution.cadlag_runningSup_apply {ι Ω' : Type*}
+    {Ω : ι → Type*} {m : ∀ i, MeasurableSpace (Ω i)} {μ : ∀ i, Measure (Ω i)}
+    [∀ i, IsProbabilityMeasure (μ i)] {m' : MeasurableSpace Ω'} {μ' : Measure Ω'}
+    [IsProbabilityMeasure μ'] {l : Filter ι} {X : ∀ i, Ω i → Cadlag ℝ}
+    {Z : Ω' → Cadlag ℝ} (h : TendstoInDistribution X l Z μ μ') {t : ℝ≥0}
+    (hZ : ∀ᵐ ω ∂μ', ContinuousAt (Z ω) t) :
+    TendstoInDistribution (fun i ω ↦ (X i ω).runningSup t) l (fun ω ↦ (Z ω).runningSup t)
+      μ μ' := by
+  refine h.comp_of_ae_continuousAt (g := fun x ↦ x.runningSup t)
+    (fun _ ↦ ((measurable_eval t).comp continuous_runningSup.measurable).aemeasurable) ?_
+  exact ((ae_map_iff h.aemeasurable_limit (measurableSet_setOf_continuousAt t)).2 hZ).mono
+    fun _ ↦ continuousAt_runningSup_apply
 
 /-- The largest jump up to `t` is J1-continuous at every path continuous at `t`. -/
 theorem continuousAt_maxJump_apply {E : Type*} [PseudoMetricSpace E]
@@ -155,5 +177,19 @@ theorem upperSemicontinuous_maxJump_apply {E : Type*} [PseudoMetricSpace E] (T :
 theorem measurable_maxJump {E : Type*} [PseudoMetricSpace E] (T : ℝ≥0) :
     Measurable fun x : Cadlag E ↦ x.maxJump T :=
   (upperSemicontinuous_maxJump_apply T).measurable
+
+/-- If random càdlàg paths converge in law for the J1 topology, their largest jumps up to time `t`
+converge in law, provided that the limit is almost surely continuous at `t`. -/
+theorem _root_.MeasureTheory.TendstoInDistribution.cadlag_maxJump_apply {E ι Ω' : Type*}
+    [PseudoMetricSpace E] {Ω : ι → Type*} {m : ∀ i, MeasurableSpace (Ω i)}
+    {μ : ∀ i, Measure (Ω i)} [∀ i, IsProbabilityMeasure (μ i)] {m' : MeasurableSpace Ω'}
+    {μ' : Measure Ω'} [IsProbabilityMeasure μ'] {l : Filter ι} {X : ∀ i, Ω i → Cadlag E}
+    {Z : Ω' → Cadlag E} (h : TendstoInDistribution X l Z μ μ') {t : ℝ≥0}
+    (hZ : ∀ᵐ ω ∂μ', ContinuousAt (Z ω) t) :
+    TendstoInDistribution (fun i ω ↦ (X i ω).maxJump t) l (fun ω ↦ (Z ω).maxJump t) μ μ' := by
+  refine h.comp_of_ae_continuousAt (g := fun x ↦ x.maxJump t)
+    (fun _ ↦ (measurable_maxJump t).aemeasurable) ?_
+  exact (ae_map_iff h.aemeasurable_limit (measurableSet_of_continuousAt _)).2
+    (hZ.mono fun _ ↦ continuousAt_maxJump_apply)
 
 end TauCeti.Cadlag

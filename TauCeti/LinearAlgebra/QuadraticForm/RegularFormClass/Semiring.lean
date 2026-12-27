@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.QuadraticForm.RegularFormClass.TensorProduct
+import TauCeti.LinearAlgebra.QuadraticForm.Binary.Basic
 
 /-!
 # The semiring of regular-form classes
@@ -24,6 +25,8 @@ composition.
 * `TauCeti.RegularFormClass.rankHom`: rank as a semiring homomorphism to `ℕ`.
 * `TauCeti.RegularFormClass.mk_const_one`: the diagonal form `⟨1, …, 1⟩` of rank `n` is the
   image `n⟨1⟩` of `n` in the semiring.
+* `TauCeti.RegularFormClass.one_add_mk_rankOne_mul_one_add_mk_rankOne`: if `⟨x, z⟩` represents the
+  unit `e`, then `⟨1, x⟩ ⊗ ⟨1, z⟩ ≅ ⟨1, e⟩ ⊗ ⟨1, x z⟩`.
 
 ## References
 
@@ -101,6 +104,31 @@ instance instCommSemiringRegularFormClass : CommSemiring (RegularFormClass K) :=
     zero_mul := fun x ↦ by rw [mul_comm, hmul_zero]
     mul_zero := hmul_zero
   }
+
+/-- If the binary form `⟨x, z⟩` takes the unit value `e` at `(u, v)`, then
+`⟨1, x⟩ ⊗ ⟨1, z⟩ ≅ ⟨1, e⟩ ⊗ ⟨1, x z⟩`. -/
+theorem RegularFormClass.one_add_mk_rankOne_mul_one_add_mk_rankOne {x z e : Kˣ} (u v : K)
+    (h : (x : K) * u ^ 2 + z * v ^ 2 = e) :
+    (1 + Quotient.mk (regularFormSetoid K) ⟨1, fun _ ↦ x⟩) *
+        (1 + Quotient.mk (regularFormSetoid K) ⟨1, fun _ ↦ z⟩) =
+      (1 + Quotient.mk (regularFormSetoid K) ⟨1, fun _ ↦ e⟩) *
+        (1 + Quotient.mk (regularFormSetoid K) ⟨1, fun _ ↦ x * z⟩) := by
+  have key {a b c : RegularFormClass K} (h : a + b = c + a * b * c) :
+      (1 + a) * (1 + b) = (1 + c) * (1 + a * b) :=
+    calc (1 + a) * (1 + b) = 1 + (a + b) + a * b := by ring
+      _ = 1 + (c + a * b * c) + a * b := by rw [h]
+      _ = (1 + c) * (1 + a * b) := by ring
+  -- The binary form `⟨x, z⟩` is isometric to `⟨e, x z e⟩`.
+  have hsum : Quotient.mk (regularFormSetoid K) ⟨1, fun _ ↦ x⟩ +
+      Quotient.mk (regularFormSetoid K) ⟨1, fun _ ↦ z⟩ =
+      Quotient.mk (regularFormSetoid K) ⟨1, fun _ ↦ e⟩ +
+        Quotient.mk (regularFormSetoid K) ⟨1, fun _ ↦ x * z⟩ *
+          Quotient.mk (regularFormSetoid K) ⟨1, fun _ ↦ e⟩ := by
+    simp only [mk_rankOne_mul_mk_rankOne, ← mk_binary, mk_eq_mk_iff, presentedForm_two,
+      Matrix.cons_val_zero, Matrix.cons_val_one, Units.val_mul]
+    exact ⟨(isometryEquivBinaryNormalForm (x : K) z u v e h).symm⟩
+  rw [← mk_rankOne_mul_mk_rankOne x z] at hsum ⊢
+  exact key hsum
 
 /-! ### Rank -/
 
