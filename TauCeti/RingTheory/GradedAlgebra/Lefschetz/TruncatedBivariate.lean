@@ -44,6 +44,9 @@ primitive pieces reduces the Hodge–Riemann relations for their tensor product 
 * `TauCeti.TruncatedBivariate.finrank_grading` and
   `TauCeti.TruncatedBivariate.finrank_grading_of_le`: the degree-`n` piece has dimension
   `min a n + 1 - (n - b)`, which is `q + 1` in degree `q ≤ min a b`.
+* `TauCeti.TruncatedBivariate.grading_eq_bot_of_lt` and
+  `TauCeti.TruncatedBivariate.eq_zero_of_forall_deg_mul_eq_zero`: the pieces vanish above the
+  top degree `a + b`, and the degree pairing between complementary degrees is nondegenerate.
 * `TauCeti.TruncatedBivariate.powMul_bijective`: hard Lefschetz for `x + y`.
 * `TauCeti.TruncatedBivariate.posDef_restrict_primitive`: the Hodge–Riemann relations for
   `x + y`.
@@ -270,6 +273,43 @@ theorem finrank_grading_of_le [Nontrivial K] {q : ℕ} (hqa : q ≤ a) (hqb : q 
     finrank K (grading K a b q) = q + 1 := by
   rw [finrank_grading]
   omega
+
+variable {K a b} in
+/-- The pieces above the top degree `a + b` vanish. -/
+theorem grading_eq_bot_of_lt {n : ℕ} (hn : a + b < n) : grading K a b n = ⊥ := by
+  rw [← span_x_pow_mul_y_pow, Submodule.span_eq_bot]
+  rintro _ ⟨i, rfl⟩
+  have := Finset.mem_Icc.mp i.property
+  omega
+
+variable {K a b} in
+/-- **Poincaré duality for `K[x, y] / (x ^ (a + 1), y ^ (b + 1))`.** An element of degree `n` whose
+products with all elements of the complementary degree `a + b - n` have degree zero vanishes. -/
+theorem eq_zero_of_forall_deg_mul_eq_zero {n : ℕ} {w : TruncatedBivariate K a b}
+    (hw : w ∈ grading K a b n) (h : ∀ u ∈ grading K a b (a + b - n), deg K a b (w * u) = 0) :
+    w = 0 := by
+  classical
+  rcases lt_or_ge (a + b) n with hn | hn
+  · simpa [grading_eq_bot_of_lt hn] using hw
+  -- Pair the monomial expansion of `w` with the complementary monomial of each exponent.
+  have hsum := (basisGrading K a b n).sum_repr ⟨w, hw⟩
+  apply_fun Subtype.val at hsum
+  simp only [Submodule.coe_sum, Submodule.coe_smul, coe_basisGrading] at hsum
+  suffices hc : ∀ j, (basisGrading K a b n).repr ⟨w, hw⟩ j = 0 by
+    rw [← hsum]
+    simp [hc]
+  intro j
+  have hj := Finset.mem_Icc.mp j.property
+  have hu := x_pow_mul_y_pow_mem_grading (K := K) (a := a) (b := b) (a - j) (b - (n - j))
+  rw [show a - j + (b - (n - j)) = a + b - n by omega] at hu
+  have hd := h _ hu
+  rw [← hsum, Finset.sum_mul, map_sum] at hd
+  simp_rw [smul_mul_assoc, map_smul, show ∀ i : ℕ, (x : TruncatedBivariate K a b) ^ i *
+      y ^ (n - i) * (x ^ (a - j) * y ^ (b - (n - j))) =
+      x ^ (i + (a - j)) * y ^ (n - i + (b - (n - j))) from fun i ↦ by ring,
+    deg_x_pow_mul_y_pow, smul_eq_mul, mul_ite, mul_one, mul_zero] at hd
+  rwa [Finset.sum_eq_single j (fun i _ hij ↦ ite_eq_right fun h ↦ hij (Subtype.ext (by
+      have := Finset.mem_Icc.mp i.property; omega))) (by simp), ite_eq_left (by omega)] at hd
 
 /-- The degree-one class `x + y`. -/
 def lefschetzClass : grading K a b 1 :=
