@@ -53,12 +53,21 @@ noncomputable def unitTorusRepresentation : Representation R (𝓞 K)ˣ V :=
     ((pointsMulEquiv (R := R) (A := R) (σ := K →+* ℂ)).symm.toMonoidHom.comp
       (MonoidHom.pi fun σ ↦ Units.map (e σ).toMonoidHom))
 
+/-- The unit representation is the pullback of the torus action along the tuple of
+embeddings on units. This identity also applies before restriction to a subgroup. -/
+theorem unitTorusRepresentation_def :
+    unitTorusRepresentation e V =
+      (Comodule.basePointsRepresentation V).comp
+        ((pointsMulEquiv (R := R) (A := R) (σ := K →+* ℂ)).symm.toMonoidHom.comp
+          (MonoidHom.pi fun σ ↦ Units.map (e σ).toMonoidHom)) :=
+  (rfl)
+
 /-- The action of a unit is the rational point action at its tuple of images. -/
 theorem unitTorusRepresentation_apply (u : (𝓞 K)ˣ) :
     unitTorusRepresentation e V u =
       Comodule.basePointsRepresentation V
         (pointsMulEquiv.symm fun σ ↦ Units.map (e σ).toMonoidHom u) := by
-  rw [unitTorusRepresentation]
+  rw [unitTorusRepresentation_def]
   rfl
 
 variable {V} [Fintype (K →+* ℂ)] {μ : AlgebraicInfinityType K} {v : V}
@@ -94,8 +103,7 @@ theorem map_torusCharacter_eq_embeddingCharacter (μ : AlgebraicInfinityType K) 
   apply Units.ext
   rw [coe_embeddingCharacter_apply, torusCharacter_def, Units.coe_prod]
   refine Finset.prod_congr rfl fun σ _ ↦ ?_
-  rw [Units.val_zpow_eq_zpow_val, Units.coe_map, Units.coe_map, Units.coe_map,
-    MonoidHom.coe_ofClass, RingHom.coe_toMonoidHom, RingHom.coe_toMonoidHom, he]
+  simp [he]
 
 variable (hι : Function.Injective ι) (Γ : Subgroup (𝓞 K)ˣ)
 
@@ -106,8 +114,8 @@ theorem mem_admissibleTypes_iff_torusCharacter_eq_one :
       ∀ u : Γ, (torusCharacter (fun σ ↦ Units.map (e σ).toMonoidHom u.val) μ : R) = 1 := by
   rw [mem_admissibleTypes_iff, Subtype.forall]
   refine forall_congr' fun u ↦ forall_congr' fun _ ↦ ?_
-  rw [← map_torusCharacter_eq_embeddingCharacter e ι he, Units.ext_iff,
-    Units.coe_map, Units.val_one, MonoidHom.coe_ofClass, ← map_one ι, hι.eq_iff]
+  rw [← map_torusCharacter_eq_embeddingCharacter e ι he,
+    map_eq_one_iff _ (Units.map_injective (f := (ι : R →* ℂ)) hι), Units.val_eq_one]
 
 variable (V : Type*) [AddCommGroup V] [Module R V]
   [Comodule R (MonoidAlgebra R (Multiplicative ((K →+* ℂ) →₀ ℤ))) V]
@@ -122,7 +130,7 @@ theorem invariants_unitTorusRepresentation :
     Representation.invariants ((unitTorusRepresentation e V).comp Γ.subtype) =
       ⨆ μ : admissibleTypes Γ, Comodule.weightSpace R _ V (weightCharacter μ.val) := by
   let : IsCancelMulZero R := hι.isCancelMulZero ι (map_zero ι) (map_mul ι)
-  rw [unitTorusRepresentation, MonoidHom.comp_assoc, MonoidHom.comp_assoc,
+  rw [unitTorusRepresentation_def, MonoidHom.comp_assoc, MonoidHom.comp_assoc,
     invariants_basePointsRepresentation_comp]
   simp only [iSup_subtype, mem_admissibleTypes_iff_torusCharacter_eq_one e ι he hι,
     MonoidHom.comp_apply, Subgroup.subtype_apply, torusCharacter_def, MonoidHom.pi_apply]

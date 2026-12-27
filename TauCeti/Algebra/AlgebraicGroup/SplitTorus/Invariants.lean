@@ -9,6 +9,7 @@ public import TauCeti.Algebra.AlgebraicGroup.Representation.PointsAction.Basic
 public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.Weight
 public import TauCeti.Algebra.Coalgebra.Comodule.MonoidAlgebra.Basic
 public import TauCeti.RepresentationTheory.Invariants.Diagonal
+import TauCeti.Algebra.Coalgebra.Comodule.Weight.MonoidAlgebra
 
 /-!
 # Weight spaces and invariants of a split torus
@@ -45,8 +46,8 @@ theorem basePointsRepresentation_apply_of_mem_weightSpace [AddCommMonoid V] [Mod
     (hv : v ∈ Comodule.weightSpace R _ V (weightCharacter μ)) :
     Comodule.basePointsRepresentation V (pointsMulEquiv.symm s) v =
       (torusCharacter s μ : R) • v := by
-  rw [Comodule.basePointsRepresentation_apply,
-    Comodule.endOfPoint_tmul_of_mem_weightSpace _ _ hv, one_mul, TensorProduct.lid_tmul,
+  rw [← Comodule.groupLikeWeightSpace_single_one] at hv
+  rw [Comodule.basePointsRepresentation_apply_of_mem_weightSpace _ hv,
     ← DiagonalizableGroup.charOfPoint_apply_coe, charOfPoint_weightCharacter,
     MulEquiv.apply_symm_apply]
 

@@ -254,15 +254,14 @@ theorem prod_zpow {G : Type*} [DivisionCommMonoid G] [Fintype (K →+* ℂ)]
     ∏ σ, s σ ^ μ σ =
       (∏ σ : ↥(star Φ), s σ ^ μ.dualIndex Φ σ) / ∏ σ : Φ, s σ ^ μ.valueIndex Φ σ := by
   classical
-  rw [← (Equiv.sumCompl (· ∈ Φ)).prod_comp,
-    Fintype.prod_sum_type, div_eq_inv_mul, ← Finset.prod_inv_distrib]
+  rw [← Fintype.prod_subtype_mul_prod_subtype (· ∈ Φ) (fun σ ↦ s σ ^ μ σ),
+    div_eq_inv_mul, ← Finset.prod_inv_distrib]
+  -- The subtype products can use different Fintype instances from the two CM types.
   congr 1
-  · refine Fintype.prod_congr _ _ fun σ ↦ ?_
-    rw [Equiv.sumCompl_apply_inl, h.apply_eq_neg_valueIndex, zpow_neg, zpow_natCast]
-  · exact Fintype.prod_equiv (Equiv.subtypeEquivRight fun _ ↦ CMType.mem_star.symm) _ _
-      fun σ ↦ by
-        rw [Equiv.sumCompl_apply_inr, Equiv.subtypeEquivRight_apply,
-          h.apply_eq_dualIndex ⟨σ, CMType.mem_star.2 σ.property⟩, zpow_natCast]
+  · refine Finset.prod_congr (by ext; simp) fun σ _ ↦ ?_
+    rw [h.apply_eq_neg_valueIndex, zpow_neg, zpow_natCast]
+  · refine Finset.prod_congr (by ext; simp) fun σ _ ↦ ?_
+    rw [h.apply_eq_dualIndex σ, zpow_natCast]
 
 /-- **The monomial of a critical type.** For `μ` critical for `Φ`, with value index `α` and dual
 index `β`, the monomial `x ↦ ∏ σ, σ(x) ^ μ(σ)` is
