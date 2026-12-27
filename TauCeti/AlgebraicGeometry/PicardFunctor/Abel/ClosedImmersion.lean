@@ -229,9 +229,6 @@ theorem isClosedImmersion_abelJacobi {S X : Scheme.{u}} (f : X ⟶ S) [IsProper 
   let Y := pullback ξ f
   have : GeometricallyConnected (Y ↘ Spec (.of K)) :=
     inferInstanceAs (GeometricallyConnected (pullback.fst ξ f))
-  have : ConnectedSpace Y :=
-    GeometricallyConnected.connectedSpace_of_subsingleton (f := Y ↘ Spec (.of K))
-  have := finiteDimensional_cohomology_one_trivial_of_smooth K Y
   have := hg K ξ
   have hξ := isClosedImmersion_abelJacobi_of_isAlgClosed (X := Y)
     (baseChangeSection_fst f x₀ hx₀ (Over.mk ξ))

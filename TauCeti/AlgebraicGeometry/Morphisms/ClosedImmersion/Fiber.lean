@@ -10,8 +10,8 @@ public import Mathlib.FieldTheory.IsAlgClosed.Basic
 import Mathlib.AlgebraicGeometry.ZariskisMainTheorem
 import Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure
 import TauCeti.AlgebraicGeometry.Descent.MorphismProperty
+import TauCeti.AlgebraicGeometry.Morphisms.Flat.Descent
 import TauCeti.AlgebraicGeometry.Morphisms.FormallyUnramified.Basic
-import TauCeti.CategoryTheory.MorphismProperty.Limits
 
 /-!
 # Closed immersions detected on geometric fibres
@@ -48,15 +48,9 @@ theorem isClosedImmersion_iff_forall_isAlgClosed [IsProper f] :
   refine ⟨fun _ _ _ _ _ ↦ inferInstance, fun h ↦ ?_⟩
   -- The base change along any field-valued point descends from an algebraic closure.
   have h' (K : Type u) [Field K] (s : Spec (.of K) ⟶ Y) : IsClosedImmersion (pullback.snd f s) := by
-    let q : Spec (.of (AlgebraicClosure K)) ⟶ Spec (.of K) :=
-      Spec.map (CommRingCat.ofHom (algebraMap K (AlgebraicClosure K)))
-    have : Surjective q := inferInstanceAs (Surjective (Spec.map (CommRingCat.ofHom _)))
-    have : Flat q := inferInstanceAs (Flat (Spec.map (CommRingCat.ofHom _)))
-    exact MorphismProperty.of_pullback_snd_of_descendsAlong (P := @IsClosedImmersion)
-      (Q := @Surjective ⊓ @Flat ⊓ @QuasiCompact) (f := pullback.snd f s) (g := q)
-      ⟨⟨inferInstance, inferInstance⟩, inferInstance⟩
-      (MorphismProperty.pullback_snd_pullback_snd (P := @IsClosedImmersion) f s q (q ≫ s) (𝟙 _)
-        (by simp) (h _ (q ≫ s)))
+    let q := Spec.algebraMap K (AlgebraicClosure K)
+    exact MorphismProperty.of_isPullback_of_surjective_of_flat_of_quasiCompact
+      ((IsPullback.of_hasPullback f (q ≫ s)).of_right' (.of_hasPullback f s)).flip (h _ (q ≫ s))
   have : FormallyUnramified f :=
     f.formallyUnramified_of_formallyUnramified_baseChange_field fun K _ s ↦
       have := h' K s
