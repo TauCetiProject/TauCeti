@@ -65,6 +65,8 @@ instance jointlyMono₂_uliftYoneda_map {R X Y : C} (p : R ⟶ X) (q : R ⟶ Y) 
     ext T x
     refine ULift.down_injective
       (JointlyMono₂.right_cancellation (p₁ := p) (p₂ := q) _ _ ?_ ?_)
+    -- Sheaf composition evaluates pointwise. By definition, the underlying map of
+    -- `J.uliftYoneda.map p` sends `z` to `ULift.up (z.down ≫ p)`, and likewise for `q`.
     · exact congrArg (fun k ↦ (k.hom.app T x).down) hp
     · exact congrArg (fun k ↦ (k.hom.app T x).down) hq
 

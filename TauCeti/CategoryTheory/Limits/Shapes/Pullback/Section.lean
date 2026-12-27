@@ -177,20 +177,17 @@ theorem _root_.CategoryTheory.IsKernelPair.pullbackLift {A₁ A₂ X₁ X₂ B Z
     (w : (g₁ ≫ p₁) ≫ f₁ = (g₂ ≫ p₂) ≫ f₂) :
     IsKernelPair (pullback.lift (g₁ ≫ p₁) (g₂ ≫ p₂) w) t' s' := by
   refine IsPullback.mk' (pullback.hom_ext ?_ ?_) (fun X m m' ht hs ↦ ?_) (fun X x y h ↦ ?_)
-  · rw [Category.assoc, Category.assoc, pullback.lift_fst, ← Category.assoc,
-      ← Category.assoc, ht'₁, hs'₁, Category.assoc, Category.assoc, k₁.w]
-  · rw [Category.assoc, Category.assoc, pullback.lift_snd, ← Category.assoc,
-      ← Category.assoc, ht'₂, hs'₂, Category.assoc, Category.assoc, k₂.w]
+  · simp [reassoc_of% ht'₁, reassoc_of% hs'₁, k₁.w]
+  · simp [reassoc_of% ht'₂, reassoc_of% hs'₂, k₂.w]
   · refine hR.hom_ext (k₁.hom_ext ?_ ?_) (k₂.hom_ext ?_ ?_)
     · simpa only [Category.assoc, ht'₁] using ht =≫ g₁
     · simpa only [Category.assoc, hs'₁] using hs =≫ g₁
     · simpa only [Category.assoc, ht'₂] using ht =≫ g₂
     · simpa only [Category.assoc, hs'₂] using hs =≫ g₂
-  · have h₁ := h =≫ pullback.fst _ _
-    have h₂ := h =≫ pullback.snd _ _
-    simp only [Category.assoc, pullback.lift_fst,
-      pullback.lift_snd] at h₁ h₂
-    rw [← Category.assoc, ← Category.assoc] at h₁ h₂
+  · have h₁ : (x ≫ g₁) ≫ p₁ = (y ≫ g₁) ≫ p₁ := by
+      simpa using h =≫ pullback.fst _ _
+    have h₂ : (x ≫ g₂) ≫ p₂ = (y ≫ g₂) ≫ p₂ := by
+      simpa using h =≫ pullback.snd _ _
     let l₁ := IsPullback.lift k₁ _ _ h₁
     let l₂ := IsPullback.lift k₂ _ _ h₂
     have hl : l₁ ≫ r₁ = l₂ ≫ r₂ := by
