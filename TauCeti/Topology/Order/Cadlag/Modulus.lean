@@ -56,6 +56,8 @@ the Skorokhod space of càdlàg paths.
   modulus is finite.
 * `IsCadlag.tendsto_cadlagModulus`: for a càdlàg function and `T > 0`, `w'(f, δ, T) → 0` as
   `δ → 0`; this follows from Billingsley's partition lemma `IsCadlag.exists_partition_edist_lt`.
+  In particular `w'(f, 0, T) = 0`, so the gap condition is what lets the modulus detect jumps
+  (`IsCadlag.cadlagModulus_zero_eq_zero`).
 * `IsCadlag.cadlagModulus_le_of_oscillationExit`: if the `r`-oscillation exit times of a càdlàg
   function before `T > 0` are each followed by a gap longer than `δ`, then `w'(f, δ, T) ≤ 2 r`. This
   holds for an arbitrary function with an exit time that is at least `T`
@@ -523,6 +525,15 @@ theorem _root_.IsCadlag.tendsto_cadlagModulus (hf : IsCadlag f) (hT : 0 < T) :
     have hosci := hosc ⟨i, hi⟩
     rw [Fin.castSucc_mk, Fin.succ_mk] at hosci
     exact (hosci s hs r hr).le
+
+/-- **Without the gap condition the modulus vanishes.** For a càdlàg function and `T > 0`, the
+modulus `w'(f, 0, T)`, an infimum over the partitions whose points merely increase, is `0`: the
+partitions can cut arbitrarily close to the jumps. This is the converse of
+`TauCeti.isCadlag_of_forall_cadlagModulus_zero_eq_zero`. -/
+theorem _root_.IsCadlag.cadlagModulus_zero_eq_zero (hf : IsCadlag f) (hT : 0 < T) :
+    cadlagModulus f 0 T = 0 :=
+  tendsto_nhds_unique (tendsto_pure_nhds _ _)
+    ((hf.tendsto_cadlagModulus hT).mono_left (pure_le_nhds 0))
 
 /-- **Càdlàg functions are characterised by their modulus.** For complete `E`, a function
 `f : ℝ≥0 → E` is càdlàg iff `w'(f, δ, T) → 0` as `δ ↓ 0` for every `T > 0`. -/
