@@ -12,9 +12,12 @@ public import TauCeti.Probability.Combinatorics.BinomialRandomGraph.LogTime
 import Mathlib.Analysis.Complex.ExponentialBounds
 import TauCeti.Analysis.SpecialFunctions.Exp.BinomialApproximation
 import TauCeti.Analysis.SpecialFunctions.Exp.Bounds
+import TauCeti.Analysis.SpecialFunctions.Exp.Unimodality
+import TauCeti.Analysis.SpecialFunctions.Log.ScaledExp
 import TauCeti.MeasureTheory.Measure.TotalVariation.Basic
 import TauCeti.Probability.Approximation.Poisson.SizeBias
 import TauCeti.Probability.Approximation.Poisson.Zero
+import TauCeti.Probability.Combinatorics.BinomialRandomGraph.Threshold
 import TauCeti.Probability.Distributions.Poisson.Basic
 
 /-!
@@ -29,7 +32,8 @@ of the Poisson law with mean `λ` in total variation.
 
 This is at most `15 (1 + n p) e^(-n p)`, so the approximation holds as soon as `n p` is large. Near
 the threshold `p = log n / n` for connectivity, that is when `n p - log n` tends to a real number
-`c`, the distance is `O(log n / n)` and `λ` tends to `e^(-c)`. So the number of isolated vertices is
+`c`, the distance is `O(log n / n)` and `λ` tends to `e^(-c)`
+(`SimpleGraph.tendsto_integral_isolatedCount_nhds_exp_neg`). So the number of isolated vertices is
 asymptotically Poisson with mean `e^(-c)`, and the probability that there is none tends to
 `exp(-e^(-c))`; for `n p = log n + c` the error of this last limit is at most
 `5 e^(-c) (1 + log n + c)² / n`.
@@ -121,48 +125,10 @@ private theorem one_sub_pow_add_le_mul_exp (n : ℕ) :
   have hp₀ : (0 : ℝ) ≤ p := unitInterval.nonneg p
   have hp₁ : (p : ℝ) ≤ 1 := unitInterval.le_one p
   have he : Real.exp 1 ≤ 2.72 := by linarith [Real.exp_one_lt_d9]
-  have h₁ : (1 - p : ℝ) ^ (n - 1) ≤ 2.72 * Real.exp (-(n * p)) :=
-    (Real.one_sub_pow_sub_le_exp_mul_exp_neg hp₀ hp₁ n 1).trans <| by
-      gcongr
-      exact (Real.exp_le_exp.2 (by simpa using hp₁)).trans he
-  have h₂ : (1 - p : ℝ) ^ (n - 2) ≤ 7.4 * Real.exp (-(n * p)) :=
-    (Real.one_sub_pow_sub_le_exp_mul_exp_neg hp₀ hp₁ n 2).trans <| by
-      gcongr
-      calc Real.exp ((2 : ℕ) * p) ≤ Real.exp 1 ^ 2 := by
-            rw [← Real.exp_natCast_mul]
-            gcongr
-        _ ≤ 2.72 ^ 2 := by gcongr
-        _ ≤ 7.4 := by norm_num
-  calc
-    _ ≤ 2.72 * Real.exp (-(n * p)) + n * p * (7.4 * Real.exp (-(n * p))) := by
-      gcongr
-      linarith
-    _ = _ := by ring
-
-/-- The mean `n (1 - p)^(n - 1)` of the number of isolated vertices is close to `n e^(-n p)`. -/
-private theorem abs_mul_one_sub_pow_sub_mul_exp_le (n : ℕ) :
-    |n * (1 - p : ℝ) ^ (n - 1) - n * Real.exp (-(n * p))| ≤
-      (2 * (n * p) + (n * p) ^ 2) * Real.exp (-(n * p)) := by
-  have hp₀ : (0 : ℝ) ≤ p := unitInterval.nonneg p
-  have hp₁ : (p : ℝ) ≤ 1 := unitInterval.le_one p
-  have hn : (0 : ℝ) ≤ n := n.cast_nonneg
-  have hexp : Real.exp p ≤ 1 + 2 * p := by
-    have h := Real.abs_exp_sub_one_le (x := p) (by rwa [abs_of_nonneg hp₀])
-    rw [abs_of_nonneg hp₀] at h
-    linarith [le_abs_self (Real.exp p - 1)]
-  have hup : (1 - p : ℝ) ^ (n - 1) ≤ (1 + 2 * p) * Real.exp (-(n * p)) :=
-    (Real.one_sub_pow_sub_le_exp_mul_exp_neg hp₀ hp₁ n 1).trans <| by
-      gcongr
-      simpa using hexp
-  have hlow : (1 - n * (p : ℝ) ^ 2) * Real.exp (-(n * p)) ≤ (1 - p : ℝ) ^ (n - 1) :=
-    (Real.one_sub_mul_sq_mul_exp_neg_le_one_sub_pow hp₁ n).trans
-      (pow_le_pow_of_le_one (by linarith) (by linarith) (Nat.sub_le n 1))
-  have hup' := mul_le_mul_of_nonneg_left hup hn
-  have hlow' := mul_le_mul_of_nonneg_left hlow hn
-  have h₁ : 0 ≤ (n * p : ℝ) * Real.exp (-(n * p)) := by positivity
-  have h₂ : 0 ≤ (n * p : ℝ) ^ 2 * Real.exp (-(n * p)) := by positivity
-  rw [abs_le]
-  constructor <;> linarith
+  refine (Real.one_sub_pow_add_mul_one_sub_pow_le_mul_exp_neg hp₀ hp₁ n).trans ?_
+  gcongr
+  · exact (Real.exp_le_exp.2 hp₁).trans he
+  · exact (Real.exp_le_pow_of_exp_one_le (n := 2) he (by push_cast; linarith)).trans (by norm_num)
 
 /-- **Poisson approximation of the number of isolated vertices, in terms of `n p`.** The law of the
 number of isolated vertices of `G(V, p)` on `n` vertices is within `15 (1 + n p) e^(-n p)` of the
@@ -204,7 +170,8 @@ theorem abs_binomialRandom_real_setOf_forall_not_isIsolated_sub_exp_neg_mul_exp_
       (2 * (n * p) + (n * p) ^ 2) * Real.exp (-(n * p)) := by
     refine (Real.abs_exp_sub_exp_le (by simp) (neg_nonpos.2 (by positivity))).trans ?_
     rw [Real.exp_zero, one_mul, neg_sub_neg, abs_sub_comm, hlam]
-    exact abs_mul_one_sub_pow_sub_mul_exp_le p n
+    exact Real.abs_mul_one_sub_pow_sub_mul_exp_neg_le (unitInterval.nonneg p)
+      (unitInterval.le_one p) n
   have h₃ : (1 - Real.exp (-lam)) * ((1 - p : ℝ) ^ (n - 1) +
       ((n : ℝ) - 1) * p * (1 - p) ^ (n - 2)) ≤
         (2.72 + 7.4 * (n * p)) * Real.exp (-(n * p)) :=
@@ -221,23 +188,6 @@ theorem abs_binomialRandom_real_setOf_forall_not_isIsolated_sub_exp_neg_mul_exp_
 
 section Threshold
 
-/-- `e^(-n p)` for `n p = log n + c`. -/
-private theorem exp_neg_eq_exp_neg_div {n : ℕ} (hn : n ≠ 0) {x c : ℝ} (h : x = Real.log n + c) :
-    Real.exp (-x) = Real.exp (-c) / n := by
-  rw [h, neg_add_rev, Real.exp_add, Real.exp_neg (Real.log n),
-    Real.exp_log (by positivity), div_eq_mul_inv]
-
-/-- The function `(1 + x) e^(-x)` decreases for `x ≥ 0`. -/
-private theorem one_add_mul_exp_neg_le {x y : ℝ} (hx : 0 ≤ x) (hxy : x ≤ y) :
-    (1 + y) * Real.exp (-y) ≤ (1 + x) * Real.exp (-x) := by
-  have h : 1 + y ≤ (1 + x) * Real.exp (y - x) := by
-    nlinarith [Real.add_one_le_exp (y - x)]
-  calc
-    _ ≤ (1 + x) * Real.exp (y - x) * Real.exp (-y) := by gcongr
-    _ = _ := by
-      rw [mul_assoc, ← Real.exp_add]
-      ring_nf
-
 /-- The Poisson approximation of the number of isolated vertices of `G(V, p)` on `n` vertices for
 `n p = log n + c`: the distance is at most `15 e^(-c) (1 + log n + c) / n`. -/
 theorem tvDist_isolatedCount_le_of_card_mul_eq_log_add {c : ℝ} {lam : ℝ≥0}
@@ -250,7 +200,7 @@ theorem tvDist_isolatedCount_le_of_card_mul_eq_log_add {c : ℝ} {lam : ℝ≥0}
     obtain rfl : lam = 0 := NNReal.eq (by simpa using hlam)
     simpa using tvDist_isolatedCount_le p hlam
   refine (tvDist_isolatedCount_le_mul_exp p hlam).trans_eq ?_
-  rw [exp_neg_eq_exp_neg_div Fintype.card_ne_zero h, h]
+  rw [h, Real.exp_neg_log_add (Nat.cast_pos.2 Fintype.card_pos)]
   ring
 
 /-- For `n p = log n + c`, the probability that `G(V, p)` on `n` vertices has no isolated vertex is
@@ -261,8 +211,8 @@ theorem abs_binomialRandom_real_setOf_forall_not_isIsolated_sub_exp_neg_exp_neg_
       5 * Real.exp (-c) * (1 + Real.log (Fintype.card V) + c) ^ 2 / Fintype.card V := by
   have hmain :=
     abs_binomialRandom_real_setOf_forall_not_isIsolated_sub_exp_neg_mul_exp_le (V := V) p
-  rw [exp_neg_eq_exp_neg_div Fintype.card_ne_zero h,
-    mul_div_cancel₀ _ (Nat.cast_ne_zero.2 Fintype.card_ne_zero), h] at hmain
+  rw [h, Real.exp_neg_log_add (Nat.cast_pos.2 Fintype.card_pos),
+    mul_div_cancel₀ _ (Nat.cast_ne_zero.2 Fintype.card_ne_zero)] at hmain
   refine hmain.trans_eq ?_
   ring
 
@@ -273,18 +223,14 @@ of binomial random graphs for which `n p` tends to infinity, the total variation
 the law of the number of isolated vertices and the Poisson law with the same mean tends to `0`. The
 means need not converge. -/
 theorem tendsto_tvDist_isolatedCount {lam : ι → ℝ≥0}
-    (hlam : ∀ i, (lam i : ℝ) =
+    (hlam : ∀ᶠ i in l, (lam i : ℝ) =
       Fintype.card (V i) * (1 - p i : ℝ) ^ (Fintype.card (V i) - 1))
     (h : Tendsto (fun i ↦ (Fintype.card (V i) : ℝ) * p i) l atTop) :
     Tendsto (fun i ↦ tvDist (G(V i, p i).map isolatedCount) (poissonMeasure (lam i))) l (𝓝 0) := by
-  refine squeeze_zero (fun _ ↦ tvDist_nonneg)
-    (fun i ↦ tvDist_isolatedCount_le_mul_exp (p i) (hlam i)) ?_
-  have h₀ := (Real.tendsto_pow_mul_exp_neg_atTop_nhds_zero 0).comp h
-  have h₁ := (Real.tendsto_pow_mul_exp_neg_atTop_nhds_zero 1).comp h
-  convert (h₀.add h₁).const_mul 15 using 2
-  · simp only [Function.comp_apply]
-    ring
-  · simp
+  refine squeeze_zero' (.of_forall fun _ ↦ tvDist_nonneg)
+    (hlam.mono fun i hi ↦ tvDist_isolatedCount_le_mul_exp (p i) hi) ?_
+  simpa [Function.comp_def, add_comm, mul_assoc] using
+    ((tendsto_mul_add_mul_exp_neg_mul_atTop_nhds_zero one_pos 1 1).comp h).const_mul 15
 
 variable {c : ℝ}
 
@@ -299,7 +245,7 @@ private theorem tendsto_card_mul_atTop (hV : Tendsto (fun i ↦ Fintype.card (V 
 isolated vertices of `G(V, p)` on `n` vertices is within `O(log n / n)` of the Poisson law with the
 same mean. -/
 theorem isBigO_tvDist_isolatedCount {lam : ι → ℝ≥0}
-    (hlam : ∀ i, (lam i : ℝ) =
+    (hlam : ∀ᶠ i in l, (lam i : ℝ) =
       Fintype.card (V i) * (1 - p i : ℝ) ^ (Fintype.card (V i) - 1))
     (hV : Tendsto (fun i ↦ Fintype.card (V i)) l atTop)
     (h : l.IsBoundedUnder (· ≥ ·) fun i ↦
@@ -311,19 +257,23 @@ theorem isBigO_tvDist_isolatedCount {lam : ι → ℝ≥0}
     Real.tendsto_log_atTop.comp (tendsto_natCast_atTop_atTop.comp hV)
   refine .of_bound (15 * (2 * Real.exp (-b))) ?_
   filter_upwards [hV.eventually_ge_atTop 1, hlog.eventually_ge_atTop (max 1 (max (-b) (b + 1))),
-    hb] with i hn hL hi
+    hb, hlam] with i hn hL hi hlami
   obtain ⟨hL₁, hL₂, hL₃⟩ := by simpa only [max_le_iff] using hL
   set n := Fintype.card (V i)
   rw [Real.norm_of_nonneg tvDist_nonneg, Real.norm_of_nonneg (by positivity)]
   calc
     _ ≤ 15 * (1 + (n : ℝ) * p i) * Real.exp (-(n * p i)) :=
-      tvDist_isolatedCount_le_mul_exp (p i) (hlam i)
+      tvDist_isolatedCount_le_mul_exp (p i) hlami
     _ ≤ 15 * ((1 + (Real.log n + b)) * Real.exp (-(Real.log n + b))) := by
+      -- The function `(1 + x) e^(-x)` decreases for `x ≥ 0`.
+      have hanti := strictAntiOn_mul_exp_one_sub.antitoneOn
+        (show 1 + (Real.log n + b) ∈ Set.Ici 1 by rw [Set.mem_Ici]; linarith)
+        (show 1 + (n : ℝ) * p i ∈ Set.Ici 1 by rw [Set.mem_Ici]; linarith) (by linarith)
+      simp only [sub_add_cancel_left] at hanti
       rw [mul_assoc]
-      exact mul_le_mul_of_nonneg_left (one_add_mul_exp_neg_le (by linarith) (by linarith))
-        (by norm_num)
+      gcongr
     _ ≤ 15 * (2 * Real.log n * (Real.exp (-b) / n)) := by
-      rw [exp_neg_eq_exp_neg_div (Nat.one_le_iff_ne_zero.1 hn) rfl]
+      rw [Real.exp_neg_log_add (Nat.cast_pos.2 hn)]
       gcongr
       linarith
     _ = _ := by ring
@@ -342,33 +292,23 @@ theorem tendsto_binomialRandom_real_setOf_isolatedCount_eq
   let lam (i : ι) : ℝ≥0 :=
     ⟨Fintype.card (V i) * (1 - p i : ℝ) ^ (Fintype.card (V i) - 1),
       mul_nonneg (Nat.cast_nonneg _) (pow_nonneg (sub_nonneg.2 (unitInterval.le_one (p i))) _)⟩
-  -- The means tend to `e^(-c)`, since they are close to `n e^(-n p)`.
+  have hlam (i : ι) : (lam i : ℝ) =
+      Fintype.card (V i) * (1 - p i : ℝ) ^ (Fintype.card (V i) - 1) := NNReal.coe_mk _ _
   have hmean : Tendsto (fun i ↦ (lam i : ℝ)) l (𝓝 (Real.exp (-c))) := by
-    have h₁ : Tendsto (fun i ↦ Fintype.card (V i) * Real.exp (-(Fintype.card (V i) * p i))) l
-        (𝓝 (Real.exp (-c))) := by
-      refine h.neg.rexp.congr' ?_
-      filter_upwards [hV.eventually_ne_atTop 0] with i hi
-      rw [exp_neg_eq_exp_neg_div (x := Fintype.card (V i) * p i) hi (add_sub_cancel _ _).symm,
-        mul_div_cancel₀ _ (Nat.cast_ne_zero.2 hi)]
-    refine (tendsto_iff_of_dist ?_).2 h₁
-    refine squeeze_zero (fun _ ↦ dist_nonneg)
-      (fun i ↦ abs_mul_one_sub_pow_sub_mul_exp_le (p i) (Fintype.card (V i))) ?_
-    have h₂ := (Real.tendsto_pow_mul_exp_neg_atTop_nhds_zero 1).comp hx
-    have h₃ := (Real.tendsto_pow_mul_exp_neg_atTop_nhds_zero 2).comp hx
-    convert (h₂.const_mul 2).add h₃ using 2
-    · simp only [Function.comp_apply]
-      ring
-    · simp
+    simpa only [hlam, integral_isolatedCount] using
+      tendsto_integral_isolatedCount_nhds_exp_neg hV h
   have hmass : Tendsto (fun i ↦ (poissonMeasure (lam i)).real {j}) l
       (𝓝 (Real.exp (-Real.exp (-c)) * Real.exp (-c) ^ j / j !)) := by
     simp only [poissonMeasure_real_singleton]
     exact (hmean.neg.rexp.mul (hmean.pow j)).div_const _
   refine (tendsto_iff_of_dist ?_).2 hmass
   refine squeeze_zero (fun _ ↦ dist_nonneg) (fun i ↦ ?_)
-    (tendsto_tvDist_isolatedCount (lam := lam) (fun _ ↦ rfl) hx)
+    (tendsto_tvDist_isolatedCount (.of_forall hlam) hx)
   have hj := abs_measureReal_sub_le_tvDist (μ := G(V i, p i).map isolatedCount)
     (ν := poissonMeasure (lam i)) (measurableSet_singleton j)
-  rwa [map_measureReal_apply (measurable_of_finite _) (measurableSet_singleton j)] at hj
+  rw [map_measureReal_apply (measurable_of_finite _) (measurableSet_singleton j),
+    Set.preimage_singleton] at hj
+  rwa [Real.dist_eq]
 
 /-- **The probability of no isolated vertex at the threshold for connectivity.** If `n → ∞` and
 `n p - log n → c`, then the probability that `G(V, p)` on `n` vertices has no isolated vertex tends
