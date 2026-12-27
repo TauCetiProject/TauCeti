@@ -125,7 +125,7 @@ theorem tensorAdjunction_map_heq {s t : (a ⟶ b) × (c ⟶ d)} (η : s ⟶ t) :
       tensorLeftMap₂ a η.2 ▷ tensorRightMap s.1 d ≫
         tensorLeftMap a t.2 ◁ tensorRightMap₂ η.1 d := by
   exact (tensorPrelaxFunctor_map₂_eq_map (a := (a, c)) (b := (b, d)) η).symm.trans
-    (tensorPrelaxFunctor_map₂ η)
+    (tensorPrelaxFunctor_map₂ (a := (a, c)) (b := (b, d)) η)
 
 /-- The transported unit is the binary tensor of the units, followed by its compositor.
 The local functor's public object formula supplies the two endpoint identifications. -/
@@ -143,7 +143,7 @@ theorem tensorAdjunction_unit_eq (af : f ⊣ f') (ag : g ⊣ g') :
   dsimp only [Adjunction.comp, Adjunction.compUnit]
   rw [StrictPseudofunctor.mapAdjunction_unit', StrictPseudofunctor.mapAdjunction_unit']
   apply eq_of_heq
-  dsimp only [bicategoricalComp, BicategoricalCoherence.refl,
+  dsimp only [bicategoricalComp, BicategoricalCoherence.iso, BicategoricalCoherence.refl,
     BicategoricalCoherence.whiskerLeft, BicategoricalCoherence.whiskerRight,
     BicategoricalCoherence.tensorRight, BicategoricalCoherence.tensorRight',
     BicategoricalCoherence.left, BicategoricalCoherence.left',
@@ -174,7 +174,7 @@ theorem tensorAdjunction_counit_eq (af : f ⊣ f') (ag : g ⊣ g') :
   dsimp only [Adjunction.comp, Adjunction.compCounit]
   rw [StrictPseudofunctor.mapAdjunction_counit', StrictPseudofunctor.mapAdjunction_counit']
   apply eq_of_heq
-  dsimp only [bicategoricalComp, BicategoricalCoherence.refl,
+  dsimp only [bicategoricalComp, BicategoricalCoherence.iso, BicategoricalCoherence.refl,
     BicategoricalCoherence.whiskerLeft, BicategoricalCoherence.whiskerRight,
     BicategoricalCoherence.tensorRight, BicategoricalCoherence.tensorRight',
     BicategoricalCoherence.left, BicategoricalCoherence.left',
