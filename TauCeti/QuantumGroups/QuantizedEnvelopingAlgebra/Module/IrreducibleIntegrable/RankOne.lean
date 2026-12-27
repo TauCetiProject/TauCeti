@@ -8,7 +8,7 @@ module
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Module.IrreducibleIntegrable
 
 /-!
-# Integrable modules in rank one
+# The modules `V(λ)` in rank one
 
 Let `D` be a Cartan datum with one simple root `i`, let `q` be generic (nonzero and not a root of
 unity) in a field `K` of any characteristic, and let `U = QuantizedEnvelopingAlgebra D q` and
@@ -22,8 +22,8 @@ where `u_(-1) = u_(l+1) = 0` (`simpleK_smul_quantumDividedPower_f_smul`,
 hold for every Cartan datum). This is the module `Vᵢ(l)` of the rank-one theory.
 
 An integrable `U`-module is a type-1 weight module on which `Eᵢ` and `Fᵢ` act locally nilpotently.
-It lies in `O_int`, so it is a direct sum of modules `V(λ)` with `λ` dominant by
-`InOint.isSemisimpleModule` and `InOint.exists_linearEquiv_directSum` in
+It lies in `O_int` (`IsIntegrable.inOint_of_subsingleton`), so it is a direct sum of modules `V(λ)`
+with `λ` dominant by `InOint.isSemisimpleModule` and `InOint.exists_linearEquiv_directSum` in
 `Module/CompleteReducibility.lean`. There is no finiteness condition on the module. For a datum with
 more simple roots, this applies to the restriction of an integrable module to the algebra of one
 simple root (`IsIntegrable.restrict`), which contains the whole torus.
@@ -36,11 +36,6 @@ integrable module is a type-1 weight module.
 
 * `TauCeti.QuantizedEnvelopingAlgebra.IrreducibleIntegrable.dividedPowerBasisOfSubsingleton`: the
   basis `Fᵢ^(k) u_λ`, `0 ≤ k ≤ ⟨λ, hᵢ⟩`, of `V(λ)`.
-
-## Main results
-
-* `TauCeti.QuantizedEnvelopingAlgebra.IsIntegrable.inOint_of_subsingleton`: every integrable module
-  lies in `O_int`.
 
 ## References
 
@@ -57,8 +52,6 @@ namespace TauCeti.QuantizedEnvelopingAlgebra
 
 variable {ι X Y K : Type*} [AddCommGroup X] [AddCommGroup Y] [Field K] [DecidableEq ι]
   {D : CartanDatum ι X Y} {q : K} {lam : X}
-
-/-! ### The modules `V(λ)` in rank one -/
 
 variable [Subsingleton ι]
 
@@ -79,20 +72,5 @@ theorem dividedPowerBasisOfSubsingleton_apply (hq : IsGenericQuantumParameter q)
   simp [dividedPowerBasisOfSubsingleton, Basis.isUnitSMul_apply, quantumDividedPower_def]
 
 end IrreducibleIntegrable
-
-/-! ### Integrable modules in rank one -/
-
-variable {M : Type*} [AddCommGroup M] [Module K M] [Module (QuantizedEnvelopingAlgebra D q) M]
-  [IsScalarTower K (QuantizedEnvelopingAlgebra D q) M]
-
-/-- With at most one simple root, every integrable module lies in `O_int`, for every `q`. -/
-theorem IsIntegrable.inOint_of_subsingleton (hM : IsIntegrable D q M) : InOint D q M := by
-  refine .mk hM fun m => ?_
-  rcases isEmpty_or_nonempty ι with h | ⟨⟨i⟩⟩
-  · exact ⟨1, fun w hw => by simp [Unique.eq_default w] at hw⟩
-  · obtain ⟨l, hl⟩ := hM.exists_pow_e_smul_eq_zero i m
-    refine ⟨l, fun w hw => ?_⟩
-    rw [List.eq_replicate_of_mem (l := w) fun j _ => Subsingleton.elim j i, List.map_replicate,
-      List.prod_replicate, hw, hl]
 
 end TauCeti.QuantizedEnvelopingAlgebra

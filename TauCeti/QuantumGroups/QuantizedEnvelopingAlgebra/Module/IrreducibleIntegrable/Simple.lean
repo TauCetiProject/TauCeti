@@ -7,6 +7,7 @@ module
 
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Module.HighestWeight.Vector
 import TauCeti.LinearAlgebra.Span.Basic
+import TauCeti.LinearAlgebra.Span.Singleton
 import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Casimir.HighestWeight
 import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Module.IrreducibleIntegrable.Integrable
 
@@ -115,12 +116,10 @@ theorem IsIntegrable.isSimpleModule_span_singleton (hM : IsIntegrable D q M)
       (Submodule.span (QuantizedEnvelopingAlgebra D q) {m}) := by
   let N := Submodule.span (QuantizedEnvelopingAlgebra D q) {m}
   let n : N := ⟨m, Submodule.mem_span_singleton_self m⟩
-  refine (hM.submodule N).isSimpleModule_of_span_singleton_eq_top hq (v := n)
+  exact (hM.submodule N).isSimpleModule_of_span_singleton_eq_top hq (v := n)
     (mem_weightSpace.mpr fun y => Subtype.ext (mem_weightSpace.mp hm y))
-    (fun i => Subtype.ext (he i)) ?_ fun h => hm0 (congrArg Subtype.val h)
-  refine Submodule.map_injective_of_injective N.subtype_injective ?_
-  rw [Submodule.map_span, Set.image_singleton, Submodule.map_top, Submodule.range_subtype]
-  rfl
+    (fun i => Subtype.ext (he i)) (Submodule.span_singleton_mk_eq_top _ m)
+    fun h => hm0 (congrArg Subtype.val h)
 
 /-! ### The modules `V(λ)` -/
 

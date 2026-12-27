@@ -11,19 +11,21 @@ public import Mathlib.LinearAlgebra.Span.Basic
 # Endomorphisms that are scalars on submodules
 
 Let `T` be an endomorphism of a module `M` that acts on each member of a set of submodules by a
-scalar of a division semiring, which may depend on the submodule. Then `T` and `T²` have the same
-image on the sum of these submodules (`Submodule.exists_mem_sSup_apply_apply_eq`). An example is an
-endomorphism of a module over an algebra that is a scalar on each simple submodule, on the sum of
-the simple submodules.
+scalar of a division semiring, which may depend on the submodule. For each `y` in the sum of these
+submodules there is `s` in the sum with `T (T s) = T y`
+(`Submodule.exists_mem_sSup_apply_apply_eq`). So `T` and `T²` have the same image on the sum, since
+`T` preserves each member. An example is an endomorphism of a module over an algebra that is a
+scalar on each simple submodule, on the sum of the simple submodules.
 -/
 
 public section
 
 namespace Submodule
 
-/-- Let `T` be an endomorphism that is a scalar on each member of a set `𝒩` of submodules. On the
-sum of the members, `T` and `T²` have the same image. The scalars lie in a division semiring `K`,
-which may differ from the ring `A` over which the submodules and `T` are given. -/
+/-- Let `T` be an endomorphism that is a scalar on each member of a set `𝒩` of submodules. For
+each `y` in the sum of the members there is `s` in the sum with `T (T s) = T y`. The scalars lie in
+a division semiring `K`, which may differ from the ring `A` over which the submodules and `T` are
+given. -/
 theorem exists_mem_sSup_apply_apply_eq {K A M : Type*} [DivisionSemiring K] [Semiring A]
     [SMul K A] [AddCommMonoid M] [Module K M] [Module A M] [IsScalarTower K A M] {T : M →ₗ[A] M}
     {𝒩 : Set (Submodule A M)} (hT : ∀ N ∈ 𝒩, ∃ c : K, ∀ y ∈ N, T y = c • y) {y : M}

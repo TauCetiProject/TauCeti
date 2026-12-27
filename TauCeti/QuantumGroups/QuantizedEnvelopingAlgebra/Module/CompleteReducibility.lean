@@ -64,6 +64,10 @@ killed by every `Eᵢ`.
 * M. Kashiwara, *Global crystal bases of quantum groups*, Duke Math. J. 69 (1993), 455–485, §1.3.
 * G. Lusztig, *Introduction to Quantum Groups*, Progress in Mathematics 110, Birkhäuser, 1993,
   Chapter 6.
+* T. Tanisaki, *Characters of integrable highest weight modules over a quantum group*, Theorem 5.6,
+  arXiv:1506.00826. This is complete reducibility by the quantum Casimir operator for `q` not a root
+  of unity in a field of any characteristic, for integrable modules with finite-dimensional weight
+  spaces whose weights lie in finitely many `λ - Q⁺`.
 -/
 
 public section
@@ -135,7 +139,7 @@ theorem IsIntegrable.isSemisimpleModule_of_isPositiveLocallyFinite (hM : IsInteg
   -- An element `s ∈ S` of weight `μ` with `T (T s) = T (T m)`
   obtain ⟨s₀, hs₀, hTs₀⟩ := Submodule.exists_mem_sSup_apply_apply_eq (K := K) (T := T)
     (fun N (hN : IsSimpleModule _ N) => by
-      obtain ⟨nu, hc⟩ := exists_casimirOperator_apply_eq_of_isSimpleModule hq hwt hfin hφ N
+      obtain ⟨nu, -, -, hc⟩ := exists_casimirOperator_apply_eq_of_isSimpleModule hq hwt hfin hφ N
       exact ⟨q ^ φ nu - q ^ φ mu, fun y hy => by rw [hT, hc y hy, sub_smul]⟩) hTm
   obtain ⟨s, hs, hTs⟩ := (hwt.submodule S).exists_mem_weightSpace_map_eq
     (g := T ∘ₗ T ∘ₗ S.subtype) (map_mem_weightSpace T (map_mem_weightSpace T hm)) ⟨⟨s₀, hs₀⟩, hTs₀⟩
