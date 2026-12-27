@@ -12,6 +12,7 @@ public import TauCeti.Probability.PointProcess.Poisson.Basic
 import TauCeti.MeasureTheory.Integral.Cadlag
 import TauCeti.Probability.Independence.Process.HasIndepIncrements
 import TauCeti.Probability.Independence.Process.Windows
+import TauCeti.Probability.LevyProcesses.CadlagLaw
 import TauCeti.Probability.LevyProcesses.Jump.Exponential
 import TauCeti.Probability.LevyProcesses.LargeJumpSum
 import TauCeti.Probability.Moments.LaplaceDeterminacy.Multivariate
@@ -27,7 +28,9 @@ import TauCeti.Topology.Order.Cadlag.Jumps
 Let `X` be a Lévy process with càdlàg paths whose law at time `1` has the Lévy–Khintchine triplet
 `T`, with Lévy measure `ν`. The random measure `N = ∑ δ_{(s, ΔX_s)}` of its jumps is a Poisson
 random measure on `ℝ≥0 × ℝ` of intensity `ds ⊗ ν`
-(`TauCeti.IsLevyProcess.isPoissonRandomMeasure_levyJumpMeasure`).
+(`TauCeti.IsLevyProcess.isPoissonRandomMeasure_levyJumpMeasure`). If the paths are only almost
+surely càdlàg, `N` is almost surely equal to such a random measure
+(`TauCeti.IsLevyProcess.exists_isPoissonRandomMeasure_ae_eq_levyJumpMeasure`).
 
 The proof compares `N` with a Poisson random measure `M` of intensity `ds ⊗ ν`.
 
@@ -332,5 +335,16 @@ theorem IsLevyProcess.isPoissonRandomMeasure_levyJumpMeasure (hX : IsLevyProcess
       (levyJumpMeasure_univ_prod_singleton_zero X ω)]
     exact (levyJumpMeasure_Ioc_prod_lt_top X ω
       (MeasurableSet.diff hK.1 (measurableSet_singleton 0)) hK.2 _ _).ne
+
+/-- The jump measure of any Lévy process, whose paths need only be càdlàg almost surely, is almost
+surely equal to a Poisson random measure of intensity `ds ⊗ ν`. -/
+theorem IsLevyProcess.exists_isPoissonRandomMeasure_ae_eq_levyJumpMeasure (hX : IsLevyProcess X P)
+    (hT : HasLevyTriplet (P.map (X 1)) T) :
+    ∃ N, IsPoissonRandomMeasure P N (nnvolume.prod T.levyMeasure) ∧ levyJumpMeasure X =ᵐ[P] N := by
+  obtain ⟨Y, -, hY, hXY⟩ := hX.exists_cadlag_ae_forall_eq
+  refine ⟨_, hY.isPoissonRandomMeasure_levyJumpMeasure (fun ω ↦ (Y ω).isCadlag)
+    (Measure.map_congr (hXY.mono fun ω hω ↦ hω 1) ▸ hT), ?_⟩
+  filter_upwards [hXY] with ω hω
+  simp only [levyJumpMeasure_def, hω]
 
 end TauCeti
