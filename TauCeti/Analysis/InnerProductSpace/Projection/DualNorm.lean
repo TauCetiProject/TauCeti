@@ -14,7 +14,10 @@ import TauCeti.Analysis.InnerProductSpace.UnitVector
 A uniform bound on the inner product with vectors in a subspace is equivalent to the
 same bound on the norm of the orthogonal projection onto that subspace. Over `ℝ`, the supremum of
 `⟪g, u⟫` over the unit sphere of a subspace `L` is the norm of the orthogonal projection of `g`
-onto `L` (`Submodule.iSup_inner_inter_sphere`).
+onto `L` (`Submodule.iSup_inner_inter_sphere`). For `L = ⊤` this is the supremum `‖g‖` of
+`⟪g, u⟫` over the unit sphere (`TauCeti.iSup_sphere_inner_eq_norm`). Hence for a family `y i`, the
+supremum of `⟪v, y i⟫` over all indices `i` and unit vectors `v` is the supremum of `‖y i‖`
+(`TauCeti.iSup_prod_sphere_inner_eq_iSup_norm`).
 -/
 
 public section
@@ -104,3 +107,34 @@ theorem iSup_inner_inter_sphere (L : Submodule ℝ F) [L.HasOrthogonalProjection
 end Real
 
 end Submodule
+
+namespace TauCeti
+
+variable {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℝ F]
+
+/-- On the unit sphere of a real inner product space, the supremum of `⟪g, u⟫` is `‖g‖`. In the
+zero space the sphere is empty and both sides are `0`. -/
+theorem iSup_sphere_inner_eq_norm (g : F) : ⨆ u : Metric.sphere (0 : F) 1, ⟪g, (u : F)⟫ = ‖g‖ := by
+  have hS : ((⊤ : Submodule ℝ F) : Set F) ∩ Metric.sphere 0 1 = Metric.sphere 0 1 := by simp
+  rw [← hS]
+  exact (Submodule.iSup_inner_inter_sphere ⊤ g).trans
+    (Submodule.norm_orthogonalProjectionOnto_apply ⊤ Submodule.mem_top)
+
+/-- For a family `y` of vectors, the supremum of `⟪v, y i⟫` over indices `i` and unit vectors `v`
+is the supremum of `‖y i‖`. If the norms are unbounded, both sides are `0`, and so they are for an
+empty index type. -/
+theorem iSup_prod_sphere_inner_eq_iSup_norm {ι : Type*} (y : ι → F) :
+    ⨆ p : ι × Metric.sphere (0 : F) 1, ⟪(p.2 : F), y p.1⟫ = ⨆ i, ‖y i‖ := by
+  by_cases hb : BddAbove (Set.range fun p : ι × Metric.sphere (0 : F) 1 ↦ ⟪(p.2 : F), y p.1⟫)
+  · rw [ciSup_prod hb]
+    exact iSup_congr fun i ↦ by
+      simpa only [real_inner_comm (y i)] using iSup_sphere_inner_eq_norm (y i)
+  -- Bounded norms would bound the inner products, so both families are unbounded.
+  have hy : ¬BddAbove (Set.range fun i ↦ ‖y i‖) := by
+    rintro ⟨B, hB⟩
+    refine hb ⟨B, Set.forall_mem_range.2 fun p ↦ (real_inner_le_norm _ _).trans ?_⟩
+    rw [mem_sphere_zero_iff_norm.1 p.2.property, one_mul]
+    exact hB (Set.mem_range_self p.1)
+  rw [Real.iSup_of_not_bddAbove hb, Real.iSup_of_not_bddAbove hy]
+
+end TauCeti

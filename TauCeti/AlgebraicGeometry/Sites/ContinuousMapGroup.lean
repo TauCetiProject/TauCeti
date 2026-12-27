@@ -17,7 +17,8 @@ group `C(T, G)`. This is the analogue for groups of Mathlib's
 `isSheaf_fpqcTopology_continuousMapPresheafGrp` is proved as in Mathlib's
 `AlgebraicGeometry.isSheaf_fpqcTopology_continuousMapPresheafAb`, from the fpqc sheaf theorem
 `AlgebraicGeometry.isSheaf_fpqcTopology_continuousMapPresheaf` for continuous maps.
-Its restriction `Scheme.continuousMapGroup S G` to the big fppf site of `S` is a sheaf.
+So it is a sheaf `continuousMapSheafGrp G` for the fppf topology, whose restriction to the big fppf
+site of a scheme `S` is `Scheme.continuousMapGroup S G`.
 The construction is functorial in continuous homomorphisms of the target group.
 For discrete `G` this is the constant group sheaf.
 -/
@@ -53,6 +54,16 @@ lemma isSheaf_fpqcTopology_continuousMapPresheafGrp (G : Type v) [TopologicalSpa
   Presheaf.isSheaf_of_isSheaf_comp _ _ (CategoryTheory.forget GrpCat)
     (isSheaf_fpqcTopology_continuousMapPresheaf G)
 
+/-- The sheaf of groups `T ↦ C(T, G)` on the big fppf site of schemes, for a topological group `G`.
+If `G` is discrete, this is the constant sheaf of groups with value `G`.
+
+The body is exposed because the sections over `T` are, by definition, the continuous maps
+`C(T, G)`. -/
+@[expose] def continuousMapSheafGrp (G : Type v) [TopologicalSpace G] [Group G]
+    [IsTopologicalGroup G] : Sheaf Scheme.fppfTopology.{u} GrpCat.{max v u} :=
+  ⟨continuousMapPresheafGrp G, Presheaf.IsSheaf.of_le Scheme.fppfTopology_le_fpqcTopology
+    (isSheaf_fpqcTopology_continuousMapPresheafGrp G)⟩
+
 namespace Scheme
 
 /-- The sheaf of groups `T ↦ C(T, G)` on the big fppf site of a scheme `S`, for a topological
@@ -62,9 +73,7 @@ The body is exposed because the sections over `T` are, by definition, the contin
 `C(T, G)`. Use `continuousMapGroup_map_apply` rather than unfolding the restrictions. -/
 @[expose] def continuousMapGroup (S : Scheme.{u}) (G : Type u) [TopologicalSpace G] [Group G]
     [IsTopologicalGroup G] : Sheaf (Scheme.fppfTopology.over S) GrpCat.{u} :=
-  Sheaf.over
-    ⟨continuousMapPresheafGrp G, Presheaf.IsSheaf.of_le Scheme.fppfTopology_le_fpqcTopology
-      (isSheaf_fpqcTopology_continuousMapPresheafGrp G)⟩ S
+  (continuousMapSheafGrp G).over S
 
 variable (S : Scheme.{u}) {H G : Type u} [TopologicalSpace H] [Group H] [IsTopologicalGroup H]
   [TopologicalSpace G] [Group G] [IsTopologicalGroup G]

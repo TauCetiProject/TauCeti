@@ -52,6 +52,9 @@ tensor expressions in the regular cocycle identity.
 * `TauCeti.Comodule.pointCochain`: evaluation of a regular one-cochain at a point.
 * `TauCeti.Comodule.rTensor_pointCochain` and `TauCeti.Comodule.pointCochain_rTensor`: this
   evaluation is natural in the value algebra and in the coefficient module.
+* `TauCeti.Comodule.pointCochain_ofId_comp` and
+  `TauCeti.Comodule.liftBaseChange_pointCochain_ofId_comp`: the value at the image in `A` of an
+  `R`-valued point.
 * `TauCeti.Comodule.endOfPoint_pointCochain`: a point acts on the value of a cochain by coacting
   on its coefficients.
 * `TauCeti.Comodule.endOfPoint_comm_lTensor`, `TauCeti.Comodule.endOfPoint_comm_lTensor_coact`:
@@ -93,6 +96,9 @@ tensor expressions in the regular cocycle identity.
   convolution monoid of points on the scalar extension.
 * `TauCeti.Comodule.pointsMulDistribMulAction`: the action of the convolution monoid of points
   on the scalar extension written multiplicatively, with formula `WithConv.points_smul_def`.
+* `TauCeti.Comodule.rTensor_comp_endOfPoint`: the action is natural in the value algebra;
+  `TauCeti.Comodule.cancelBaseChange_baseChange_endOfPoint`: for a tower `R → A → A'`, the scalar
+  extension to `A'` of the action of an `A`-valued point is the action of its image.
 * `TauCeti.Comodule.baseChange_comp_endOfPoint`: the action is functorial in the
   comodule.
 * `TauCeti.Comodule.isNilpotent_endOfPoint_sub_one_of_injective`: nilpotence of `ρ(g) - 1` pulls
@@ -184,6 +190,27 @@ theorem pointCochain_rTensor {W : Type*} [AddCommMonoid W] [Module R W] (u : V �
   rw [pointCochain, pointCochain, TensorProduct.baseChange_evalBaseChange,
     LinearMap.restrictScalars_self]
 
+variable (V) in
+/-- **Values at base-valued points.** The value of a regular cochain `b : V ⊗[R] H` at the image in
+`A` of a point `s` with values in `R` is `1 ⊗ b(s)`, where `b(s)` is read in `R ⊗[R] V ≃ V`. -/
+theorem pointCochain_ofId_comp (s : H →ₐ[R] R) (b : V ⊗[R] H) :
+    pointCochain V ((Algebra.ofId R A).comp s) b =
+      1 ⊗ₜ[R] TensorProduct.lid R V (pointCochain V s b) := by
+  induction b using TensorProduct.inductionOn with
+  | tmul v h => simp [Algebra.ofId_apply, Algebra.algebraMap_eq_smul_one, TensorProduct.smul_tmul]
+  | add b₁ b₂ h₁ h₂ => simp only [map_add, TensorProduct.tmul_add, h₁, h₂]
+
+variable (V) in
+/-- **Values of a family of cochains at base-valued points.** Let `u : W → V ⊗[R] H` be a linear
+family of regular cochains. Evaluation at the image in `A` of a point `s` with values in `R`,
+extended to `A ⊗[R] W`, is the base change to `A` of the evaluation at `s`. -/
+theorem liftBaseChange_pointCochain_ofId_comp {W : Type*} [AddCommMonoid W] [Module R W]
+    (s : H →ₐ[R] R) (u : W →ₗ[R] V ⊗[R] H) :
+    (pointCochain V ((Algebra.ofId R A).comp s) ∘ₗ u).liftBaseChange A =
+      ((TensorProduct.lid R V).toLinearMap ∘ₗ pointCochain V s ∘ₗ u).baseChange A := by
+  refine TensorProduct.AlgebraTensorModule.ext fun a w ↦ ?_
+  simp [pointCochain_ofId_comp, TensorProduct.smul_tmul']
+
 end Cochain
 
 
@@ -249,6 +276,22 @@ lemma rTensor_comp_endOfPoint (φ : A →ₐ[R] A') (g : H →ₐ[R] A) :
   simp only [LinearMap.coe_comp, Function.comp_apply, LinearMap.restrictScalars_apply,
     LinearMap.rTensor_tmul, endOfPoint_tmul, AlgHom.rTensor_toLinearMap_apply_smul, hc,
     AlgHom.toLinearMap_apply]
+
+/-- Cancelling the base change `A' ⊗[A] (A ⊗[R] V) ≃ A' ⊗[R] V` carries the scalar extension of the
+action of a point to the action of its image in the value algebra `A'`. -/
+theorem cancelBaseChange_baseChange_endOfPoint [Algebra A A'] [IsScalarTower R A A']
+    (g : H →ₐ[R] A) (x : A' ⊗[A] (A ⊗[R] V)) :
+    AlgebraTensorModule.cancelBaseChange R A A' A' V ((endOfPoint V g).baseChange A' x) =
+      endOfPoint V ((IsScalarTower.toAlgHom R A A').comp g)
+        (AlgebraTensorModule.cancelBaseChange R A A' A' V x) := by
+  induction x with
+  | add x y hx hy => simp only [map_add, hx, hy]
+  | tmul a y =>
+    have h := LinearMap.congr_fun (rTensor_comp_endOfPoint V (IsScalarTower.toAlgHom R A A') g) y
+    rw [LinearMap.comp_apply, LinearMap.comp_apply, LinearMap.restrictScalars_apply,
+      LinearMap.restrictScalars_apply] at h
+    rw [LinearMap.baseChange_tmul, AlgebraTensorModule.cancelBaseChange_tmul_eq_smul_rTensor,
+      AlgebraTensorModule.cancelBaseChange_tmul_eq_smul_rTensor, map_smul, h]
 
 /-- Acting with a point on the first factor of `(A ⊗[R] V) ⊗[R] B` is acting with its image in the
 value algebra `A ⊗[R] B`. -/
