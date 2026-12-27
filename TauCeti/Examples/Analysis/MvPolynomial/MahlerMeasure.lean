@@ -19,7 +19,7 @@ and `MvPolynomial.mahlerMeasure`, and of the theorems about them, on small polyn
 variables `x = X 0`, `y = X 1` (and `z = X 2`) with complex coefficients.
 
 * **The definitions.** The torus point of the angles `0`, `1/2`, `1/4` has the coordinates `1`,
-  `-1`, `i`. In any number of variables `m(2) = log 2`, `m(x) = 0`, `m(0) = 0` and
+  `-1`, `i`. In any number of variables `m(2) = log 2`, `m(xᵢ) = 0`, `m(0) = 0` and
   `M(1) = 1`, `M(2) = 2`; `M(0) = 0` although `e^{m(0)} = 1`. With no variables `m(c) = log ‖c‖`.
   The zero set of `x - y` on the torus is null and `m(x - y) = 0`, while the zero set of `0` is
   not null.
@@ -61,18 +61,6 @@ namespace TauCeti.Examples.MvPolynomialMahlerMeasure
 section OneVariable
 
 variable {σ : Type*} [Fintype σ]
-
-/-- `M(a xᵢ + b) = max ‖a‖ ‖b‖`. -/
-private theorem mahlerMeasure_C_mul_X_add_C (i : σ) (a b : ℂ) :
-    mahlerMeasure (C a * X i + C b : MvPolynomial σ ℂ) = max ‖a‖ ‖b‖ := by
-  rw [show C a * X i + C b = Polynomial.aeval (X i : MvPolynomial σ ℂ)
-    (Polynomial.C a * Polynomial.X + Polynomial.C b) by simp, mahlerMeasure_polynomial_aeval_X,
-    Polynomial.mahlerMeasure_C_mul_X_add_C]
-
-/-- `m(a xᵢ + b) = log (max ‖a‖ ‖b‖)`. -/
-private theorem logMahlerMeasure_C_mul_X_add_C (i : σ) (a b : ℂ) :
-    logMahlerMeasure (C a * X i + C b : MvPolynomial σ ℂ) = Real.log (max ‖a‖ ‖b‖) := by
-  rw [logMahlerMeasure_eq_log_mahlerMeasure, mahlerMeasure_C_mul_X_add_C]
 
 /-- `m(2 + xᵢ) = log 2`. -/
 private theorem logMahlerMeasure_two_add_X (i : σ) :
@@ -154,8 +142,16 @@ example {σ : Type*} [Fintype σ] : logMahlerMeasure (2 : MvPolynomial σ ℂ) =
   rw [← map_ofNat C 2, logMahlerMeasure_C]
   norm_num
 
-/-- `m(x) = 0`. -/
-example : logMahlerMeasure (X 0 : MvPolynomial (Fin 2) ℂ) = 0 := logMahlerMeasure_X 0
+/-- `m(xᵢ) = 0` in any number of variables. -/
+example {σ : Type*} [Fintype σ] (i : σ) : logMahlerMeasure (X i : MvPolynomial σ ℂ) = 0 :=
+  logMahlerMeasure_X i
+
+/-- `m(0) = 0` in any number of variables. -/
+example {σ : Type*} [Fintype σ] : logMahlerMeasure (0 : MvPolynomial σ ℂ) = 0 :=
+  logMahlerMeasure_zero
+
+/-- `M(1) = 1` in any number of variables. -/
+example {σ : Type*} [Fintype σ] : mahlerMeasure (1 : MvPolynomial σ ℂ) = 1 := mahlerMeasure_one
 
 /-- `M(2) = 2` in any number of variables. -/
 example {σ : Type*} [Fintype σ] : mahlerMeasure (2 : MvPolynomial σ ℂ) = 2 := by
@@ -342,19 +338,21 @@ example : logMahlerMeasure (1 + X 0 + X 1 : MvPolynomial (Fin 3) ℂ) =
   simpa using h
 
 /-- The length and the sum of the squared norms of the coefficients of `1 + x + y`. -/
-private theorem sum_support_one_add_X_add_X (f : ℂ → ℝ) (hf : f 0 = 0) :
+private theorem sum_support_one_add_X_add_X (f : ℂ → ℝ) :
     ∑ ν ∈ (1 + X 0 + X 1 : MvPolynomial (Fin 2) ℂ).support,
       f ((1 + X 0 + X 1 : MvPolynomial (Fin 2) ℂ).coeff ν) = 3 * f 1 := by
-  have h := sum_support_bilinear 1 1 1 0 f hf
-  simp only [map_one, one_mul, map_zero, zero_mul, add_zero, hf] at h
-  rw [h]
-  ring
+  -- Only the values of `f` at nonzero coefficients matter, so `f` may be taken to vanish at `0`.
+  have h := sum_support_bilinear 1 1 1 0 (fun z ↦ if z = 0 then 0 else f z) (ite_eq_left rfl)
+  simp only [map_one, one_mul, map_zero, zero_mul, add_zero, one_ne_zero, ite_true,
+    ite_false] at h
+  refine (Finset.sum_congr rfl fun ν hν ↦ ?_).trans (h.trans (by ring))
+  exact (ite_eq_right (mem_support_iff.1 hν)).symm
 
 /-- **Landau's inequality** for `1 + x + y`: `M(1 + x + y) ≤ √3`. -/
 theorem mahlerMeasure_one_add_X_add_X_le :
     mahlerMeasure (1 + X 0 + X 1 : MvPolynomial (Fin 2) ℂ) ≤ Real.sqrt 3 :=
   (mahlerMeasure_le_sqrt_sum_sq_norm_coeff _).trans_eq <| by
-    rw [sum_support_one_add_X_add_X (‖·‖ ^ 2) (by simp)]
+    rw [sum_support_one_add_X_add_X (‖·‖ ^ 2)]
     norm_num
 
 /-- `m(1 + x + y) < log 2`. -/
@@ -463,7 +461,7 @@ example : mahlerMeasure (1 + X 0 + X 1 : MvPolynomial (Fin 2) ℂ) ≤ Real.sqrt
     3 ≤ 2 ^ 2 * mahlerMeasure (1 + X 0 + X 1 : MvPolynomial (Fin 2) ℂ) := by
   have hL : ∑ ν ∈ (1 + X 0 + X 1 : MvPolynomial (Fin 2) ℂ).support,
       ‖(1 + X 0 + X 1 : MvPolynomial (Fin 2) ℂ).coeff ν‖ = 3 := by
-    rw [sum_support_one_add_X_add_X (‖·‖) norm_zero, norm_one, mul_one]
+    rw [sum_support_one_add_X_add_X (‖·‖), norm_one, mul_one]
   have h1 : 1 ≤ mahlerMeasure (1 + X 0 + X 1 : MvPolynomial (Fin 2) ℂ) := by
     have h := one_le_mahlerMeasure_map_int (σ := Fin 2) (P := 1 + X 0 + X 1)
       fun h ↦ by simpa using congrArg (eval 0) h
@@ -471,13 +469,15 @@ example : mahlerMeasure (1 + X 0 + X 1 : MvPolynomial (Fin 2) ℂ) ≤ Real.sqrt
   exact ⟨mahlerMeasure_one_add_X_add_X_le, hL, by linarith⟩
 
 /-- The coefficients of `1 + x + y - xy`. -/
-private theorem sum_support_one_add_X_add_X_sub (f : ℂ → ℝ) (hf : f 0 = 0) (hf' : f (-1) = f 1) :
+private theorem sum_support_one_add_X_add_X_sub (f : ℂ → ℝ) (hf : f (-1) = f 1) :
     ∑ ν ∈ (1 + X 0 + X 1 - X 0 * X 1 : MvPolynomial (Fin 2) ℂ).support,
       f ((1 + X 0 + X 1 - X 0 * X 1 : MvPolynomial (Fin 2) ℂ).coeff ν) = 4 * f 1 := by
-  have h := sum_support_bilinear 1 1 1 (-1) f hf
-  simp only [map_one, one_mul, map_neg, neg_one_mul, ← sub_eq_add_neg, hf'] at h
-  rw [h]
-  ring
+  -- Only the values of `f` at nonzero coefficients matter, so `f` may be taken to vanish at `0`.
+  have h := sum_support_bilinear 1 1 1 (-1) (fun z ↦ if z = 0 then 0 else f z) (ite_eq_left rfl)
+  simp only [map_one, one_mul, map_neg, neg_one_mul, ← sub_eq_add_neg, one_ne_zero,
+    neg_eq_zero, ite_false, hf] at h
+  refine (Finset.sum_congr rfl fun ν hν ↦ ?_).trans (h.trans (by ring))
+  exact (ite_eq_right (mem_support_iff.1 hν)).symm
 
 /-- For `1 + x + y - xy`: `M ≤ ‖P‖₂ = 2 ≤ L = 4`. -/
 example : mahlerMeasure (1 + X 0 + X 1 - X 0 * X 1 : MvPolynomial (Fin 2) ℂ) ≤ 2 ∧
@@ -485,9 +485,9 @@ example : mahlerMeasure (1 + X 0 + X 1 - X 0 * X 1 : MvPolynomial (Fin 2) ℂ) �
       ‖(1 + X 0 + X 1 - X 0 * X 1 : MvPolynomial (Fin 2) ℂ).coeff ν‖ = 4 := by
   constructor
   · refine (mahlerMeasure_le_sqrt_sum_sq_norm_coeff _).trans_eq ?_
-    rw [sum_support_one_add_X_add_X_sub (‖·‖ ^ 2) (by simp) (by simp), norm_one, one_pow,
+    rw [sum_support_one_add_X_add_X_sub (‖·‖ ^ 2) (by simp), norm_one, one_pow,
       mul_one, show (4 : ℝ) = 2 ^ 2 by norm_num, Real.sqrt_sq (by norm_num)]
-  · rw [sum_support_one_add_X_add_X_sub (‖·‖) norm_zero (by simp), norm_one, mul_one]
+  · rw [sum_support_one_add_X_add_X_sub (‖·‖) (by simp), norm_one, mul_one]
 
 /-! ### Integer polynomials -/
 
