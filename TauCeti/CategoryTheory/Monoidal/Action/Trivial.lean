@@ -50,6 +50,9 @@ theorem actionHomRight_eq (s : S) {X Y : C} (f : X ⟶ Y) : s ⊴ₗ f = f := rf
 theorem actionHomLeft_eq {s t : S} (f : s ⟶ t) (X : C) : f ⊵ₗ X = 𝟙 X := rfl
 
 @[simp]
+theorem actionHom_eq {s t : S} (f : s ⟶ t) {X Y : C} (g : X ⟶ Y) : f ⊙ₗₘ g = g := rfl
+
+@[simp]
 theorem actionAssocIso_eq (s t : S) (X : C) : αₗ s t X = Iso.refl X := rfl
 
 @[simp]
