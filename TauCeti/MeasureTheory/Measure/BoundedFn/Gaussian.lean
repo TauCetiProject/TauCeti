@@ -60,22 +60,19 @@ private theorem exists_pos_le_measure_of_gaussian {L : Measure (BoundedFn T)}
   · exact (TauCeti.Probability.gaussianReal_Ici_pos 0 one_ne_zero 1).trans_le
       (measure_mono fun x hx ↦ (mem_Ici.1 hx).trans (le_abs_self x))
   · obtain ⟨v, hv⟩ := hG s t
+    have hlaw : HasLaw (fun z : BoundedFn T ↦ z s - z t) (gaussianReal 0 v) L :=
+      ⟨(measurable_sub_eval s t).aemeasurable, hv⟩
     have hsq : ∫ z, (z s - z t) ^ 2 ∂L = (v : ℝ) := by
-      simpa using (HasLaw.mk (measurable_sub_eval s t).aemeasurable hv).integral_sq_gaussianReal
+      simpa using hlaw.integral_sq_gaussianReal
     rw [canonicalDist_def, hsq] at hpos ⊢
     have hset : MeasurableSet {x : ℝ | √(v : ℝ) ≤ |x|} :=
       (isClosed_le continuous_const continuous_abs).measurableSet
-    have hmap : gaussianReal 0 v = (gaussianReal 0 1).map (√(v : ℝ) * ·) :=
-      (TauCeti.Probability.gaussianReal_zero_one_map_const_mul √(v : ℝ)
-        (Real.sq_sqrt v.coe_nonneg)).symm
-    have hpre : (√(v : ℝ) * ·) ⁻¹' {x : ℝ | √(v : ℝ) ≤ |x|} = {x : ℝ | 1 ≤ |x|} := by
-      ext x
-      simp only [mem_preimage, mem_ofPred_eq, abs_mul, abs_of_pos hpos]
-      exact ⟨fun h ↦ le_of_mul_le_mul_left (by rwa [mul_one]) hpos,
-        fun h ↦ by simpa only [mul_one] using mul_le_mul_of_nonneg_left h hpos.le⟩
-    have hLset : L {z | √(v : ℝ) ≤ |z s - z t|} = gaussianReal 0 v {x | √(v : ℝ) ≤ |x|} := by
-      rw [← hv, Measure.map_apply (measurable_sub_eval s t) hset, preimage_ofPred_eq]
-    rw [hLset, hmap, Measure.map_apply (measurable_const_mul _) hset, hpre]
+    have hscale : HasLaw (fun x : ℝ ↦ √(v : ℝ) * x) (gaussianReal 0 v) (gaussianReal 0 1) :=
+      ⟨(measurable_const_mul _).aemeasurable,
+        TauCeti.Probability.gaussianReal_zero_one_map_const_mul √(v : ℝ)
+          (Real.sq_sqrt v.coe_nonneg)⟩
+    rw [hlaw.measure_eq hset, ← hscale.measure_eq hset]
+    simp only [abs_mul, abs_of_pos hpos, le_mul_iff_one_le_right hpos, le_rfl]
 
 /-- **Total boundedness of the intrinsic semimetric for a tight centred Gaussian law on `ℓ^∞(T)`**
 (van der Vaart, Lemma 18.15). If `L` is a tight Borel law on `ℓ^∞(T)` whose increments

@@ -331,7 +331,7 @@ private theorem exists_finset_compl_closedBall_le
     exact hF₁.trans (biUnion_subset_biUnion_left fun x hx ↦ Finset.mem_union_right F₀ hx)
   · push Not at hk
     have hinv_k : ((k : ℝ) + 1)⁻¹ < δ :=
-      (inv_anti₀ (by positivity) (by exact_mod_cast Nat.add_le_add_right hk 1)).trans_lt hk₀
+      lt_of_le_of_lt (by simpa only [one_div] using Nat.one_div_le_one_div (α := ℝ) hk) hk₀
     have hdist : ∀ᶠ i in l, (μ i).real {ω | r / 2 <
         ‖BoundedFn.piecewiseCLM (S k) (π k)
             (BoundedFn.marginal (BoundedFn.finsetEnum (S k)) (X i ω)) -
@@ -381,7 +381,7 @@ private theorem tendstoInOuterDistribution_of_mapClusterPt_piecewise
         (Metric.ball_mem_nhds _ (show 0 < ε / 3 by positivity)))).and_eventually
       (eventually_ge_atTop k₀)).exists
   have hinv_k : ((k : ℝ) + 1)⁻¹ < δ :=
-    (inv_anti₀ (by positivity) (by exact_mod_cast Nat.add_le_add_right hk_ge 1)).trans_lt hk₀
+    lt_of_le_of_lt (by simpa only [one_div] using Nat.one_div_le_one_div (α := ℝ) hk_ge) hk₀
   let A (i : ι) (ω : Ω i) : BoundedFn T :=
     BoundedFn.piecewiseCLM (S k) (π k) (BoundedFn.marginal (BoundedFn.finsetEnum (S k)) (X i ω))
   filter_upwards [hμ, (tendstoInOuterDistribution_iff.1 (hL k) f).eventually

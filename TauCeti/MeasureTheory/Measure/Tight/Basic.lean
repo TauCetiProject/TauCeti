@@ -123,23 +123,15 @@ theorem isTightMeasureSet_of_forall_exists_finset_compl_closedBall_le {β : Type
       ∃ F : Finset β, ∀ μ ∈ S, μ (⋃ x ∈ F, Metric.closedBall x r)ᶜ ≤ ε) :
     IsTightMeasureSet S := by
   refine isTightMeasureSet_of_forall_exists_isCompact_closure (ι := ℕ) fun ε hε ↦ ?_
-  choose F hF using fun m : ℕ ↦ h ((m : ℝ) + 1)⁻¹ (by positivity) (ε m) (hε m)
-  refine ⟨fun m ↦ (⋃ x ∈ F m, Metric.closedBall x ((m : ℝ) + 1)⁻¹)ᶜ, fun μ hμ m ↦ hF m μ hμ, ?_⟩
-  have hclosed : IsClosed (⋂ m : ℕ, ⋃ x ∈ F m, Metric.closedBall x ((m : ℝ) + 1)⁻¹) :=
-    isClosed_iInter fun m ↦
-      (F m).finite_toSet.isClosed_biUnion fun _ _ ↦ Metric.isClosed_closedBall
-  have hcomp : IsCompact (⋂ m : ℕ, ⋃ x ∈ F m, Metric.closedBall x ((m : ℝ) + 1)⁻¹) := by
-    refine isCompact_iff_totallyBounded_isComplete.2 ⟨Metric.totallyBounded_iff.2 fun r hr ↦ ?_,
-      hclosed.isComplete⟩
-    obtain ⟨m, hm⟩ := exists_nat_one_div_lt hr
-    rw [one_div] at hm
-    exact ⟨(F m : Set β), (F m).finite_toSet,
-      (iInter_subset _ m).trans (iUnion₂_mono fun _ _ ↦ Metric.closedBall_subset_ball hm)⟩
-  have heqset : (⋃ m : ℕ, (⋃ x ∈ F m, Metric.closedBall x ((m : ℝ) + 1)⁻¹)ᶜ)ᶜ =
-      ⋂ m : ℕ, ⋃ x ∈ F m, Metric.closedBall x ((m : ℝ) + 1)⁻¹ := by
-    simp [compl_iUnion]
-  rw [heqset, hclosed.closure_eq]
-  exact hcomp
+  choose F hF using fun m : ℕ ↦ h (1 / ((m : ℝ) + 1)) (by positivity) (ε m) (hε m)
+  refine ⟨fun m ↦ (⋃ x ∈ F m, Metric.closedBall x (1 / ((m : ℝ) + 1)))ᶜ, fun μ hμ m ↦ hF m μ hμ,
+    ?_⟩
+  rw [compl_iUnion]
+  simp only [compl_compl]
+  refine (Metric.uniformity_basis_dist_le_inv_nat_succ.totallyBounded_iff.2 fun m _ ↦
+    ⟨(F m : Set β), (F m).finite_toSet, (iInter_subset _ m).trans fun y hy ↦ by
+      simpa only [mem_iUnion, exists_prop, Finset.mem_coe, mem_ofPred_eq,
+        Metric.mem_closedBall] using hy⟩).closure.isCompact_of_isClosed isClosed_closure
 
 omit [TopologicalSpace.IsCompletelyPseudoMetrizableSpace α] [SecondCountableTopology α]
   [BorelSpace α] in

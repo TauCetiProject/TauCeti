@@ -600,7 +600,7 @@ theorem exists_finset_forall_abs_sub_lt_of_totallyBounded {K : Set (BoundedFn T)
     (LipschitzWith.uniformEquicontinuous (fun (t : T) (z : BoundedFn T) ↦ z t) 1
       (lp.lipschitzWith_one_eval ∞)).equicontinuous.equicontinuousOn (closure K)
   have hKcl : IsCompact (closure K) :=
-    isCompact_iff_totallyBounded_isComplete.2 ⟨hK.closure, isClosed_closure.isComplete⟩
+    hK.closure.isCompact_of_isClosed isClosed_closure
   have hpt : ∀ z ∈ closure K, TotallyBounded (range fun t : T ↦ z t) := fun z _ ↦
     Metric.totallyBounded_range_of_dist_le (c := 0) (M := ‖z‖) fun t ↦ by
       simpa only [Real.dist_0_eq_abs] using lp.infty_abs_apply_le_norm z t

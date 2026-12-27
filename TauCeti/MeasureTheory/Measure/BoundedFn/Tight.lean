@@ -83,8 +83,7 @@ theorem tendsto_measure_closure_modulus_zero {L : Measure (BoundedFn T)} [IsFini
   let F : ℕ → Set (BoundedFn T) := fun k ↦
     closure {z : BoundedFn T | ∃ s t, ρ s t < ((k : ℝ) + 1)⁻¹ ∧ ε < |z s - z t|}
   have hFanti : Antitone F := fun k₁ k₂ hk ↦ closure_mono fun z ⟨s, t, hst, hgt⟩ ↦
-    ⟨s, t, hst.trans_le (inv_anti₀ (by positivity)
-      (by exact_mod_cast Nat.add_le_add_right hk 1)), hgt⟩
+    ⟨s, t, hst.trans_le (by simpa only [one_div] using Nat.one_div_le_one_div (α := ℝ) hk), hgt⟩
   have hFinter : (⋂ k, F k) ⊆ (uniformContinuousSubmodule ρ : Set (BoundedFn T))ᶜ := by
     intro z hz hUCz
     obtain ⟨δ, hδ, hst⟩ :=
