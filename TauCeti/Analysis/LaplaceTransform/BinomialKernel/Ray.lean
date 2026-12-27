@@ -214,8 +214,8 @@ private theorem rayLaplace_kernel_eq_zero {a : ℂ} (ha : a.re ≤ 0) (c : ℂ) 
 /-- **Convergence of the Laplace integral of a binomial kernel along a ray.** For `Re a > 0`,
 `|θ| < π` and `Re w > 0`, the integrand `e^{-w r} q (r e^{iθ})` of `rayLaplace`, with
 `q (t) = t^{a - 1} (1 + t)^c`, is absolutely integrable on `(0, ∞)`. -/
-theorem _root_.Complex.integrableOn_cexp_neg_mul_smul_ray_cpow_mul_one_add_cpow {a : ℂ} (ha : 0 < a.re) (c : ℂ)
-    {θ : ℝ} (hθ : |θ| < π) {w : ℂ} (hw : 0 < w.re) :
+theorem _root_.Complex.integrableOn_cexp_neg_mul_smul_ray_cpow_mul_one_add_cpow
+    {a : ℂ} (ha : 0 < a.re) (c : ℂ) {θ : ℝ} (hθ : |θ| < π) {w : ℂ} (hw : 0 < w.re) :
     IntegrableOn (fun r : ℝ ↦ cexp (-(w * r)) •
       ((r * cexp (θ * I)) ^ (a - 1) * (1 + r * cexp (θ * I)) ^ c)) (Ioi 0) :=
   integrableOn_cexp_neg_mul_smul_ray (σ := w.re / 2) le_rfl le_rfl
@@ -269,8 +269,8 @@ theorem _root_.Complex.eqOn_rayLaplace_cpow_mul_one_add_cpow (a c : ℂ) {θ θ'
 `∫₀^{∞ e^{iθ}} e^{-z t} t^{a - 1} (1 + t)^c dt ∼ ∑ (c choose k) Γ(a + k) z^{-a-k}` as `z → ∞` in
 `|arg z + θ| ≤ π / 2 - δ`, where `z = exp ζ`, `arg z` means `Im ζ`, and `z^{-a-k}` means
 `exp (-(a + k) ζ)`. -/
-theorem _root_.Complex.hasAsymptoticExpansion_rayLaplace_cpow_mul_one_add_cpow {a : ℂ} (ha : 0 < a.re) (c : ℂ)
-    {θ δ : ℝ} (hθ : |θ| < π) (hδ : 0 < δ) :
+theorem _root_.Complex.hasAsymptoticExpansion_rayLaplace_cpow_mul_one_add_cpow
+    {a : ℂ} (ha : 0 < a.re) (c : ℂ) {θ δ : ℝ} (hθ : |θ| < π) (hδ : 0 < δ) :
     HasAsymptoticExpansion (comap re atTop ⊓ 𝓟 {ζ | |ζ.im + θ| ≤ π / 2 - δ})
       (fun k ζ ↦ cexp (-((a + k) * ζ))) (fun k ↦ Gamma (a + k) * Ring.choose c k)
       (rayLaplace (fun t ↦ t ^ (a - 1) * (1 + t) ^ c) θ) :=
