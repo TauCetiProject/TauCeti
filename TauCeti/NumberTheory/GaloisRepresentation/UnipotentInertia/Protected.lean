@@ -181,7 +181,8 @@ theorem forall_charpoly_eq_iff_sub_one_sq_eq_zero {A : ArtinLocalAlg Λ k} (ρ :
     ρ.toMonoidHom.isOfFinOrder_of_finite_range ρ.isLocallyConstant.range_finite τ
   obtain ⟨m, hm⟩ := (hfin.mem_powers_iff_mem_zpowers).mpr hmem
   obtain ⟨i, j, hij, h0⟩ := h.exists_ne_apply_ne_zero τ.property
-    (h.apply_ne_one_of_topologicalClosure_zpowers_eq_top hc hp hτ)
+    (h.apply_ne_one_of_topologicalClosure_zpowers_eq_top hc hp
+      (topologicalClosure_zpowers_inertiaPadicTameCharacter_eq_top hp hτ))
   have hu : IsUnit ((ρ τ : Matrix (Fin 2) (Fin 2) A.obj.left) i j) := by
     rwa [ArtinLocalAlg.isUnit_iff_augmentation_ne_zero, Lift.augmentation_apply_apply]
   rw [← hm, Units.val_pow_eq_pow_val]
@@ -315,10 +316,8 @@ theorem exists_isUnipotentInertiaNormalForm [HenselianLocalRing Λ]
   have : Fact p.Prime := ⟨CharP.char_prime_of_ne_zero k (ne_zero_of_coprime_ringChar hp)⟩
   have : IsLocalHom (algebraMap Λ k) := .of_surjective _ hk
   -- Normalise `ρbar(τ)` to the standard transvection, by a matrix lifted to `Λ`.
-  obtain ⟨Pbar, hPbar⟩ := isConj_iff.mp
-    (GeneralLinearGroup.isConj_upperRightHom_one_of_isNilpotent_sub_one
-      (h.isNilpotent_sub_one _ τ.property)
-      (h.apply_ne_one_of_topologicalClosure_zpowers_eq_top hc hp hτ))
+  obtain ⟨Pbar, hPbar⟩ := isConj_iff.mp (h.map_inertiaSubgroup_eq_zpowers_and_isConj hc hp
+    (topologicalClosure_zpowers_inertiaPadicTameCharacter_eq_top hp hτ)).2
   obtain ⟨P, rfl⟩ := GeneralLinearGroup.map_surjective (algebraMap Λ k) hk Pbar
   have hw := h.wildInertiaSubgroup_le_ker hc hp
   obtain ⟨ρ', hρ', -⟩ := (existsUnique_comp_toIwasawaGroup_eq_iff hσ hτ

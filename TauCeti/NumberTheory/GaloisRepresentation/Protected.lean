@@ -24,8 +24,8 @@ A protected place has nontrivial unipotent residual inertia. In dimension two aw
 coefficient prime `p`, this supplies an order-`p` subgroup on which to detect cohomology.
 We compute the inertia and arithmetic Frobenius matrices and show exactly when a finite
 extension preserves protection. In any dimension, away from the coefficient prime `p`, a locally
-constant protected representation is trivial on wild inertia and nontrivial at every topological
-generator of tame inertia. A twist trivial on inertia and passage to the dual preserve the condition
+constant protected representation is trivial on wild inertia and nontrivial at every lift of a
+topological generator of `ℤ_p(1)`. A twist trivial on inertia and passage to the dual preserve the condition
 in any dimension.
 
 The motivating case is the order-five inertia subgroup used by CaptainSude,
@@ -168,16 +168,14 @@ theorem wildInertiaSubgroup_le_ker : wildInertiaSubgroup K ≤ ρ.ker :=
   wildInertiaSubgroup_le_ker_of_pow_eq_one hc (hp.pow_left (Fintype.card n))
     (h.pow_eq_one (Nat.lt_pow_self (Fact.out : p.Prime).one_lt).le)
 
-/-- Away from the residue characteristic, a topological generator of tame inertia acts nontrivially
-in a locally constant protected representation. -/
+/-- Away from the residue characteristic, a lift of any topological generator of `ℤ_p(1)` acts
+nontrivially in a locally constant protected representation. -/
 theorem apply_ne_one_of_topologicalClosure_zpowers_eq_top {τ : inertiaSubgroup K}
-    (hτ : (Subgroup.zpowers (inertiaTameCharacter K τ)).topologicalClosure = ⊤) : ρ τ ≠ 1 := by
-  intro h1
-  let : TopologicalSpace (GL n k) := ⊥
-  have : DiscreteTopology (GL n k) := ⟨rfl⟩
-  apply h.not_le_ker
-  rw [← Subgroup.map_eq_bot_iff, map_inertiaSubgroup_eq_zpowers_of_discrete hc.continuous
-    (h.wildInertiaSubgroup_le_ker hc hp) hτ, h1, Subgroup.zpowers_one_eq_bot]
+    (hτ : (Subgroup.zpowers (inertiaPadicTameCharacter K hp τ)).topologicalClosure = ⊤) :
+    ρ τ ≠ 1 := fun h1 ↦ h.not_le_ker <| by
+  rw [← Subgroup.map_eq_bot_iff, map_inertiaSubgroup_eq_zpowers_of_pow_eq_one hc hp
+    (Fintype.card n) (h.pow_eq_one (Nat.lt_pow_self (Fact.out : p.Prime).one_lt).le) hτ, h1,
+    Subgroup.zpowers_one_eq_bot]
 
 variable (hn : Fintype.card n ≤ p)
 include hn
@@ -220,11 +218,10 @@ include h hc hp
 and acts as the standard transvection in a suitable basis. -/
 theorem map_inertiaSubgroup_eq_zpowers_and_isConj {τ : inertiaSubgroup K}
     (hτ : (Subgroup.zpowers (inertiaPadicTameCharacter K hp τ)).topologicalClosure = ⊤) :
-    (inertiaSubgroup K).map ρ = Subgroup.zpowers (ρ τ) ∧ IsConj (ρ τ) (upperRightHom 1) := by
-  have hm := map_inertiaSubgroup_eq_zpowers_of_pow_eq_one hc hp 1 h.pow_eq_one_fin_two hτ
-  refine ⟨hm, isConj_upperRightHom_one_of_isNilpotent_sub_one
-    (h.isNilpotent_sub_one _ τ.property) fun he ↦ h.not_le_ker ?_⟩
-  rw [← Subgroup.map_eq_bot_iff, hm, he, Subgroup.zpowers_one_eq_bot]
+    (inertiaSubgroup K).map ρ = Subgroup.zpowers (ρ τ) ∧ IsConj (ρ τ) (upperRightHom 1) :=
+  ⟨map_inertiaSubgroup_eq_zpowers_of_pow_eq_one hc hp 1 h.pow_eq_one_fin_two hτ,
+    isConj_upperRightHom_one_of_isNilpotent_sub_one (h.isNilpotent_sub_one _ τ.property)
+      (h.apply_ne_one_of_topologicalClosure_zpowers_eq_top hc hp hτ)⟩
 
 /-- In a basis normalizing a nontrivial inertia element to the standard transvection,
 arithmetic Frobenius is upper triangular with diagonal ratio the residue cardinality. -/
